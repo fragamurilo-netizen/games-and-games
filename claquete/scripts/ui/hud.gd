@@ -79,7 +79,7 @@ func _cartao(filho: Control, listras := false) -> PanelContainer:
 
 
 func _claquete() -> Control:
-	nome_l = Ui.tit(m.estudio.nome.to_upper(), 34, Ui.AMARELO)
+	nome_l = Ui.tit(m.estudio.nome.to_upper(), 29, Ui.AMARELO)
 	estrelas = Control.new()
 	estrelas.custom_minimum_size = Vector2(132, 26)
 	estrelas.size_flags_vertical = SIZE_SHRINK_CENTER
@@ -92,7 +92,11 @@ func _claquete() -> Control:
 			if v > 0.03:
 				var t := Icone.tex("estrela", 24, Ui.AMARELO)
 				estrelas.draw_texture_rect_region(t, Rect2(r.position, Vector2(24 * v, 24)), Rect2(0, 0, t.get_width() * v, t.get_height())))
-	return _cartao(Ui.linha([nome_l, estrelas], 18), true)
+	Ui.corta(nome_l)
+	nome_l.custom_minimum_size.x = 224
+	nome_l.tooltip_text = m.estudio.nome
+	var botao := Ui.bot_ic("casa", jogo.ir.bind("diretoria"), "Abrir a diretoria", 20, "Diretoria")
+	return _cartao(Ui.linha([nome_l, estrelas, botao], 12), true)
 
 
 func _relogio() -> Control:

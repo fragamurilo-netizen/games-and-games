@@ -30,6 +30,20 @@ n = len(G)
 for nome, tab in (("filmes", F), ("séries", S)):
     ligs = [i for r in tab for c in r[(8 if tab is F else 9):(14 if tab is F else 11)] if isinstance(c, list) for i in c if isinstance(i, int)]
     ok(ligs and all(0 <= i < n for i in ligs), f"elenco e equipe dos {nome} apontam para gente que existe")
+cartazes = ler("mundo/cartazes.json")
+guias = ler("fonte/cartazes.json")
+ok(all(cartazes["guias"][q][:6] == guia for q, guia in guias.items()), "os estudos de cor estão atualizados")
+for tab, meio in ((F, "filmes"), (S, "series")):
+    mapa = cartazes[meio]
+    ok(len(mapa) == len(tab), f"cobertura da arte de {meio}")
+    ok(all(0 <= k >> 8 < len(guias) and 0 <= k & 255 <= len(cartazes["temas"]) for k in mapa), f"índices de referência de {meio}")
+    ok(all(cartazes["ordem"][k >> 8] == "Q" + str(o[0]) for k,o in zip(mapa,tab) if "Q" + str(o[0]) in guias), f"estudos específicos de {meio}")
+origens = ler("mundo/fontes_titulos.json")
+catalogo = {"Q" + str(r[0]): r for r in F + S}
+ok(all(q in catalogo and v[0] in (0, 1, 2, 3) and isinstance(v[1], str) for q, v in origens.items()), "a procedência de cada título aponta para uma obra")
+ok(sum(1 for v in origens.values() if v[0] == 1) > 15000, "nomes com campo brasileiro preservado")
+ok(catalogo["Q47703"][1:3] == ["O Poderoso Chefão", "The Godfather"], "título brasileiro preserva a pesquisa em inglês")
+ok("Gisaengchung" in origens["Q61448040"][1] and catalogo["Q61448040"][1] == "Parasita", "apelido junto do título exibido")
 ng = ler("mundo/nomes_gente.json")
 ok(all(l["iso"] in ng["pais"] or l["iso"] in ng["alias"] for l in ler("lugares.json")["locacoes"]), "todo país com locação tem nomes próprios")
 rostos = ler("mundo/rostos.json")
@@ -40,5 +54,17 @@ ok(all(g in T["uma"] and g in T["frase"] for g in generos), "todo gênero tem pe
 ok(all(c in capas["composicoes"] for g in capas["generos"].values() for c in g["comp"]), "composições das capas existem")
 ok(all(c in capas["composicoes"] for e in capas["estilos"] for c in e["comp"]), "composições dos estilos existem")
 ok(limpo("''[[Cidade de Deus (filme)|Cidade de Deus]]'' <ref>x</ref>") == "Cidade de Deus", "título da ficha sai limpo")
+if (RAIZ / "data/mundo/fotos.json").exists():
+    from fotos_mundo import permissao
+    fotos = ler("mundo/fotos.json")
+    blocos = {}
+    for q, (pac, off, tam, autor, lic, url, termos) in fotos.items():
+        if pac not in blocos:
+            blocos[pac] = (RAIZ / "data/fotos" / (pac + ".bin")).read_bytes()
+        img = blocos[pac][off:off+tam]
+        ok(len(img) == tam and img[:4] == b"RIFF" and img[8:12] == b"WEBP", "WebP íntegro de Q" + q)
+        ok(autor and url.startswith("https://commons.wikimedia.org/wiki/File:") and termos and termos == permissao(lic), "atribuição de Q" + q)
+    print(f"Fotos individuais com origem e licença: {len(fotos)}")
+
 print("pipeline:", "0 falhas" if not falhas else f"{len(falhas)} falhas")
 sys.exit(bool(falhas))

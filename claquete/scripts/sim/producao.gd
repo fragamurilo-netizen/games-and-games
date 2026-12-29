@@ -2,6 +2,7 @@ class_name Producao
 extends RefCounted
 ## Do roteiro comprado ao corte final: equipe, verbas, locações, cenas filmadas, imprevistos, montagem e nota.
 
+const Negativo := preload("res://scripts/sim/negativo.gd")
 const FASES := ["pre", "filmagem", "pos"]
 const NOME_FASE := {"desenvolvimento": "Em desenvolvimento", "pre": "Pré-produção", "filmagem": "Filmagem", "pos": "Pós-produção", "pronto": "Pronto para lançar", "cartaz": "Em cartaz", "catalogo": "Catálogo", "cancelado": "Cancelado"}
 const FINAIS := {"roteiro": ["Como no roteiro", 0, 0], "feliz": ["Final feliz", -2, 4], "aberto": ["Final aberto", 3, -4], "amargo": ["Final amargo", 2, -3]}
@@ -11,6 +12,7 @@ static func criar(m: Mundo, r: Dictionary) -> Dictionary:
 	var f := r.duplicate(true)
 	f.id = m.novo_id("f")
 	f.estudio = "jogador"
+	Roteiro.construir_arco(f)
 	f.roteiro_preco = r.preco
 	f.merge({"equipe": {}, "alocacao": Banco.generos[r.genero].pesos.duplicate(), "formato": formato_padrao(m), "tecnica": "live", "locais": [], "ensaio": 1,
 		"fase": "desenvolvimento", "semana_fase": 0, "prazo": {}, "gasto": float(r.preco), "fomento": 0.0, "ajuste": 0.0, "aj_critica": 0.0, "aj_publico": 0.0,
@@ -85,12 +87,12 @@ static func orc_ideal(m: Mundo, f: Dictionary) -> float:
 
 ## Quanto custa trabalhar onde o filme é feito (1 = Estados Unidos).
 static func custo_local(m: Mundo, f: Dictionary) -> float:
-	var casa: float = Banco.custo_pais(m.estudio.pais)
+	var casa: float = Sedes.rodagem(m)
 	if f.locais.is_empty() or f.tecnica != "live": return casa
 	var v := 0.0
 	for id in f.locais:
 		var l := Banco.locacao(id)
-		v += Viagens.fator(m, id) * float(l.custo) * (0.12 + 0.88 * Banco.custo_pais(l.iso)) * (1.0 if l.iso == m.estudio.pais else 1.12)
+		v += Viagens.fator(m, id) * float(l.custo) * (0.12 + 0.88 * Banco.custo_pais(l.iso)) * (1.0 if Sedes.presente(m, l.iso) else 1.12)
 	return casa * 0.45 + v / f.locais.size() * 0.55
 
 
@@ -144,6 +146,7 @@ static func socios(m: Mundo, f: Dictionary) -> Array:
 		v.append({"nome": e[0] if m.ano() >= 1990 else "Coprodutora " + Banco.do_pais(e[1]), "iso": e[1], "parte": 0.4, "fica": 0.42, "txt": "Coprodução: o filme estreia mais forte em %s." % Banco.pais(e[1])})
 	if nota >= 50.0:
 		v.append({"nome": "Fundo de investidores", "iso": "", "parte": 0.5, "fica": 0.54, "txt": "Metade do risco sai do seu cofre. Mais da metade do ganho também."})
+	v.append_array(Sedes.coprodutores(m))
 	return v
 
 
@@ -170,6 +173,7 @@ static func semanas_ate_filmar(m: Mundo, f: Dictionary) -> int:
 
 static func sinal_verde(m: Mundo, f: Dictionary) -> void:
 	f.prazo = prazos(m, f)
+	Constituicao.preparar(m,f)
 	f.fase = "pre"
 	f.semana_fase = 0
 	f.sinal = m.semana
@@ -179,6 +183,7 @@ static func sinal_verde(m: Mundo, f: Dictionary) -> void:
 		var id := quem(f, c)
 		var a := {"direcao": [m.semana, fim + int(f.prazo.pos) / 2], "montagem": [fim, fim + int(f.prazo.pos)], "musica": [fim, fim + int(f.prazo.pos)]}.get(c, [ini - (2 if f.ensaio > 1 else 0), fim]) as Array
 		m.compromisso(id, a[0], a[1], f.titulo, f.id)
+	Fundador.agendar(m, f)
 	Rivais.trocar_elenco(m, f)
 
 
@@ -203,11 +208,13 @@ static func avancar(m: Mundo, f: Dictionary) -> float:
 			"filmagem":
 				for k in f.cenas.size():
 					if f.cenas[k].filmada < 0: filmar_cena(m, f, k)
+				if f.semana_fase < f.prazo.filmagem: return gasto
 				f.fase = "pos"
 				if f.corte.is_empty(): f.corte = corte_padrao(m, f)
 			"pos":
 				finalizar(m, f)
 				f.fase = "pronto"
+				f.copia = Negativo.copia(m, f)
 		f.semana_fase = 0
 	return gasto
 
@@ -261,37 +268,101 @@ static func escolha_da_direcao(m: Mundo, f: Dictionary, c: Dictionary) -> String
 	return melhor
 
 
-static func filmar_cena(m: Mundo, f: Dictionary, k: int) -> void:
+## Uma diária extra é paga imediatamente. Sete diárias acumuladas ocupam outra semana de calendário.
+## Quem volta para uma reação usa a sala pequena. Recriar uma estação exige equipe, figurantes e agenda.
+static func previa(m: Mundo, f: Dictionary, k: int, ab := "") -> Dictionary:
 	var c: Dictionary = f.cenas[k]
-	if c.abordagem == "": c.abordagem = escolha_da_direcao(m, f, c)
+	var d := Negativo.direcao(c)
+	var refaz: bool = c.filmada >= 0
+	var dupla: bool = d.plano == "cobertura"
+	var pequeno: bool = d.plano in ["close", "detalhe"]
+	var grande: bool = not pequeno and (c.multidao or c.set in ["estacao", "aeroporto", "palco", "teatro"])
+	if ab == "": ab = c.get("nova_abordagem", c.abordagem)
+	var abordagem: Dictionary = Banco.roteiros.abordagens.get(ab, {})
+	var diarias := int(dupla) + int(d.ensaio)
+	var dias := int(f.get("diarias", 0)) + diarias
+	var semanas := int(abordagem.get("semanas", 0)) + dias / 7
+	var ids := []
+	for cargo in ["direcao", "fotografia"]:
+		var id := quem(f, cargo)
+		if id != "": ids.append(id)
+	var equipe := 0.0
+	if refaz:
+		semanas += 2 if grande else 1
+		for i in c.quem:
+			if pequeno and i != c.quem[d.foco]: continue
+			var p: Dictionary = f.papeis[i]
+			equipe += float(p.cache) * 0.018
+			if p.ator != "": ids.append(p.ator)
+		equipe += float(f.equipe.direcao.cache + f.equipe.fotografia.cache) * 0.012
+	var conflito := ""
+	if refaz:
+		for id in ids:
+			for a in m.vivo(id).get("agenda", []):
+				if a.filme != f.id and int(a.ate) >= m.semana and int(a.de) < m.semana + semanas:
+					conflito = "%s tem compromisso em %s." % [m.pessoa(id).nome, a.txt]
+	var remontar := (0.065 if grande else (0.012 if pequeno else 0.035)) if refaz else 0.0
+	var taxa := float(abordagem.get("custo", 0.0)) + remontar + (0.009 if dupla else 0.0) + (0.003 if d.ensaio else 0.0)
+	var custo: float = f.orcamento * taxa + equipe
+	return {"custo": custo, "casa": custo * (1.0 - float(f.socio.parte)), "semanas": semanas, "diarias": diarias, "resto": dias % 7,
+		"grupo": "Reconstrução do cenário" if grande else ("Equipe reduzida" if pequeno else "Equipe completa"), "conflito": conflito, "ids": ids}
+
+
+static func _rodar(m: Mundo, f: Dictionary, k: int, previsao: Dictionary, refaz: bool) -> void:
+	var c: Dictionary = f.cenas[k]
 	var A: Dictionary = Banco.roteiros.abordagens[c.abordagem]
-	c.nota = clampf(valor_cena(m, f, c, c.abordagem) + m.rng.randfn(1.0, float(A.risco)) + f.ajuste * 0.3, 4, 99)
+	var d := Negativo.direcao(c)
+	var risco := float(A.risco) * (0.6 if d.ensaio else 1.0) * (0.8 if refaz else 1.0)
+	var efeito := 1.6 if d.ensaio else 0.0
+	if d.intencao == "aberta": efeito += 2.0 if c.tipo in ["humor", "confronto", "acao"] else -1.5
+	if d.intencao == "hesita": efeito += 1.6 if c.tipo in ["emocao", "susto", "tensao"] else -0.6
+	c.nota = clampf(valor_cena(m, f, c, c.abordagem) + m.rng.randfn(2.0 if refaz else 1.0, risco) + f.ajuste * 0.3 + efeito, 4, 99)
 	c.filmada = m.semana
 	c.antologica = c.nota >= 90.0
-	m.paga_filme(f, float(A.custo) * f.orcamento)
-	f.prazo.filmagem = int(f.prazo.filmagem) + int(A.semanas)
-	f.aj_critica += float(A.critica) * (c.nota - 45.0) / 110.0
-	f.aj_publico += float(A.publico) * (c.nota - 45.0) / 110.0
-	f.diario.push_front([m.semana, "Cena \"%s\": %s. %s" % [c.nome, A.nome.to_lower(), "Tomada antológica." if c.antologica else ("Saiu muito bem." if c.nota >= 72 else ("Funcionou." if c.nota >= 54 else "Ficou abaixo do esperado."))]])
-	if c.antologica:
-		f.hype += 5.0
-		m.noticia("producao", "Quem viu os copiões de %s só fala da cena \"%s\"." % [f.titulo, c.nome], f.id)
+	m.paga_filme(f, previsao.custo)
+	f.diarias = previsao.resto
+	f.prazo[f.fase] = int(f.prazo[f.fase]) + int(previsao.semanas)
+	if previsao.semanas > 0:
+		for id in gente(f): m.estender(id, f.id, previsao.semanas)
+		if refaz:
+			for id in previsao.ids:
+				if not m.vivo(id).get("agenda", []).any(func(x): return x.filme == f.id and x.ate >= m.semana + previsao.semanas):
+					m.compromisso(id, m.semana, m.semana + previsao.semanas, f.titulo, f.id)
+	Negativo.registrar(m, f, k, previsao.casa, previsao.semanas)
+	var etiqueta := "%s · tomada %s · %s" % [c.nome, String.chr(65 + int(c.escolhida)), Negativo.PLANOS[d.plano]]
+	f.diario.push_front([m.semana, "%s. %s, nota %d. Extra de %s e %d sem." % [etiqueta, A.nome, int(c.nota), m.dinheiro(previsao.casa), previsao.semanas]])
+	if not refaz:
+		f.aj_critica += float(A.critica) * (c.nota - 45.0) / 110.0
+		f.aj_publico += float(A.publico) * (c.nota - 45.0) / 110.0
+		if c.antologica:
+			f.hype += 5.0
+			m.noticia("producao", "Quem viu os copiões de %s só fala da cena “%s”." % [f.titulo, c.nome], f.id)
+	else: c.refeita = true
 
 
-static func custo_refazer(f: Dictionary) -> float:
-	return f.orcamento * 0.035
-
-
-static func refazer_cena(m: Mundo, f: Dictionary, k: int, ab: String) -> void:
+static func filmar_cena(m: Mundo, f: Dictionary, k: int) -> bool:
+	if f.fase != "filmagem" or k < 0 or k >= f.cenas.size(): return false
 	var c: Dictionary = f.cenas[k]
-	var antes: float = c.nota
-	var custo := custo_refazer(f)
-	m.paga_filme(f, custo)
+	if c.filmada >= 0: return false
+	if c.abordagem == "": c.abordagem = escolha_da_direcao(m, f, c)
+	_rodar(m, f, k, previa(m, f, k), false)
+	return true
+
+
+static func refazer_cena(m: Mundo, f: Dictionary, k: int, ab: String) -> bool:
+	if f.fase not in ["filmagem", "pos"] or k < 0 or k >= f.cenas.size(): return false
+	var c: Dictionary = f.cenas[k]
+	if c.filmada < 0 or ab not in abordagens(m, c) or c.get("tomadas", []).size() >= Negativo.MAX_TOMADAS: return false
+	var p := previa(m, f, k, ab)
+	if not p.conflito.is_empty() or p.casa > m.estudio.caixa: return false
+	if Negativo.tomada(c).is_empty(): Negativo.registrar(m, f, k, 0, 0, true)
 	c.abordagem = ab
-	c.nota = clampf(maxf(antes - 4.0, valor_cena(m, f, c, ab) + m.rng.randfn(2.0, float(Banco.roteiros.abordagens[ab].risco) * 0.8)), 4, 99)
-	c.antologica = c.nota >= 90.0
-	c.refeita = true
-	f.prazo[f.fase] = int(f.prazo[f.fase]) + 1
+	_rodar(m, f, k, p, true)
+	return true
+
+
+static func parecer_corte(f: Dictionary) -> Array:
+	return Negativo.continuidade(f).avisos.slice(0, 2).map(func(x): return "Aos %d min, %s" % [x.min, String(x.texto).left(1).to_lower() + String(x.texto).substr(1)])
 
 
 static func quimica(m: Mundo, f: Dictionary) -> float:
@@ -318,7 +389,7 @@ static func nota_corte(m: Mundo, f: Dictionary) -> float:
 		if c.corte: tem[c.slot] = true
 	for s in [0, 1, 3, 5, 6]:
 		if not tem.has(s): no -= 9.0
-	return clampf(no, 8, 96)
+	return clampf(no - float(Negativo.continuidade(f).custo), 8, 96)
 
 
 static func nota_cenas(f: Dictionary) -> float:
@@ -366,7 +437,7 @@ static func finalizar(m: Mundo, f: Dictionary) -> void:
 	for k in pesos: q += f.comp[k] * float(pesos[k])
 	q = q * 0.8 + f.comp.cenas * 0.2 + f.ajuste
 	if Bastidores.ligado(m): q += (m.bastidores.clima - 62.0) * 0.025
-	f.sorte = f.get("sorte", m.rng.randfn(0.0, 3.6))
+	if not f.has("sorte"): f.sorte = m.rng.randfn(0.0, 3.6)
 	# Tudo bom ao mesmo tempo é raro: a curva abre as pontas para a obra-prima e o desastre existirem.
 	q = 60.0 + (q + f.sorte - regua(m, f)) * 1.5
 	f.qualidade = clampf(q, 4.0, 98.0)

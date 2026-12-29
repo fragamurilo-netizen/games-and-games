@@ -1,13 +1,14 @@
 class_name Dados
 extends RefCounted
 ## Estatísticas do cinema inteiro até a data da partida: rankings, história por década e caminhos entre pessoas.
-## Dinheiro sai sempre corrigido pelo preço do ingresso (em unidades do índice); quem mostra multiplica por m.indice().
+## BIL e CUSTO saem em unidades do índice. NOMINAL usa US$ milhões da estreia, ING usa milhões de ingressos.
 
-enum {ID, TIT, ANO, G1, G2, PAIS, BIL, EST, NOTA, CUSTO, DUR, N, ELENCO, DIR, OUTROS, CASA, MEU}
+enum {ID, TIT, ANO, G1, G2, PAIS, BIL, EST, NOTA, CUSTO, DUR, N, ELENCO, DIR, OUTROS, CASA, MEU, NOMINAL, ING, FONTE, ING_EST}
 const QUEM := {"filmes": "Filmes", "ator": "Elenco", "direcao": "Direção", "roteiro": "Roteiro", "musica": "Música", "fotografia": "Fotografia", "montagem": "Montagem", "casas": "Produtoras", "paises": "Países", "generos": "Gêneros"}
-const POR := {"bil": "Bilheteria", "nota": "Nota da crítica", "retorno": "Retorno por dólar gasto", "custo": "Custo", "dur": "Duração", "tombo": "Maior prejuízo", "n": "Número de filmes", "media": "Nota média", "bons": "Filmes elogiados", "premios": "Prêmios", "porfilme": "Bilheteria por filme"}
-const DE_FILME := ["bil", "nota", "retorno", "tombo", "custo", "dur"]
-const DE_GENTE := ["bil", "n", "media", "bons", "porfilme", "premios"]
+const FONTES := {"": "Todas as origens", "arquivo": "Documentada", "estimada": "Estimada", "partida": "Simulada"}
+const POR := {"bil": "Renda corrigida", "nominal": "Renda nominal", "ing": "Ingressos", "nota": "Nota da crítica", "retorno": "Retorno por dólar gasto", "custo": "Custo", "dur": "Duração", "tombo": "Perda estimada", "n": "Número de filmes", "media": "Nota média", "bons": "Filmes elogiados", "premios": "Prêmios", "porfilme": "Bilheteria por filme"}
+const DE_FILME := ["bil", "nominal", "ing", "nota", "retorno", "tombo", "custo", "dur"]
+const DE_GENTE := ["bil", "nominal", "ing", "n", "media", "bons", "porfilme", "premios"]
 const CAMPO := {"roteiro": 10, "musica": 11, "fotografia": 12, "montagem": 13}
 
 static var _chave := ""
@@ -18,32 +19,52 @@ static var _teia := {}      ## última origem calculada: {"de", "passo", "pai", 
 
 ## Uma linha por filme já lançado na data da partida, real, inventado ou da casa.
 static func base(m: Mundo) -> Array:
-	var ch := "%d|%d" % [m.get_instance_id(), m.semana]
+	var ch := "%d|%d|%d|%d" % [m.get_instance_id(), m.semana, m.lancados().size(), m.alterados.size()]
 	if ch == _chave: return _base
 	_chave = ch
 	_hist = {}
 	_teia = {}
 	_base = []
 	var hoje := m.ano()
+	var precos := {}
 	for i in Banco.F.size():
 		var f: Array = Banco.F[i]
 		var a := int(f[3])
-		if a > hoje or (a == hoje and m.semana_abs(a, Rivais.semana_de(i)) > m.semana): continue
-		var ix := Banco.indice(a)
+		if a > mini(hoje, Rivais.ULTIMO_REAL): continue
 		var id := "Q%d" % int(f[0])
-		var alt: Dictionary = m.alterados.get(id, {})
-		_base.append([id, f[1], a, int(f[6][0]) if f[6] else 3, int(f[6][1]) if f[6].size() > 1 else -1, String(f[7]).get_slice(",", 0), Banco.corrige(absf(f[14]), a) * alt.get("mult", 1.0), f[14] < 0.0, float(f[5]), float(f[15]) / ix, int(f[16]), int(f[4]), f[8], f[9], i, f[18], false])
+		if a >= hoje - 1 or m.alterados.has(id):
+			var o := Rivais.real(m, i)
+			if o.semana_abs > m.semana: continue
+			var linha := _da_obra(o, false)
+			linha[OUTROS] = i
+			linha[CASA] = f[18]
+			linha[BIL] = Banco.corrige(o.bil, a)
+			if not m.alterados.has(id): linha[DIR] = f[9]
+			_base.append(linha)
+			continue
+		if not precos.has(a): precos[a] = Bilheteria.preco_ingresso(a)
+		_base.append([id, f[1], a, int(f[6][0]) if f[6] else 3, int(f[6][1]) if f[6].size() > 1 else -1, String(f[7]).get_slice(",", 0), Banco.corrige(absf(f[14]), a), f[14] < 0.0, float(f[5]), float(f[15]) / Banco.indice(a), int(f[16]), int(f[4]), f[8], f[9], i, f[18], false, absf(f[14]), absf(f[14]) / precos[a], "estimada" if f[14] < 0 else "arquivo", true])
 	for a in m.gerados:
 		for o in m.gerados[a]: if o.semana_abs <= m.semana: _base.append(_da_obra(o, false))
-	for f in m.lancados(): _base.append(_da_obra(m.obra(f.id), true))
+	for f in m.lancados():
+		var o := m.obra(f.id)
+		o.ingressos = f.ingressos
+		_base.append(_da_obra(o, true))
 	return _base
 
 
 static func _da_obra(o: Dictionary, meu: bool) -> Array:
 	var ix := Banco.indice(o.ano)
 	var el := []
-	for p in o.elenco: if p != "": el.append(chave_de(p))
-	return [o.id, o.titulo, int(o.ano), Banco.GEN.find(o.genero), Banco.GEN.find(o.get("genero2", "")), o.pais, o.bil / ix, false, float(o.critica), float(o.get("custo", 0.0)) / ix, int(o.get("dur", 0)), int(o.get("n", 10)), el, [chave_de(o.diretor)] if o.diretor != "" else [], -1, [o.estudio], meu]
+	for p in o.elenco:
+		if p == "": continue
+		var chave: Variant = chave_de(p)
+		if chave not in el: el.append(chave)
+	var origem := "partida"
+	if o.real and not o.get("alternativa", false): origem = "estimada" if o.est else "arquivo"
+	var estimado := not o.has("ingressos") or o.has("ingressos_parciais")
+	var ingressos: float = o.bil / Bilheteria.preco_ingresso(o.ano) if estimado else o.ingressos
+	return [o.id, o.titulo, int(o.ano), Banco.GEN.find(o.genero), Banco.GEN.find(o.get("genero2", "")), o.pais, o.bil / ix, o.get("est", false), float(o.critica), float(o.get("custo", 0.0)) / ix, int(o.get("dur", 0)), int(o.get("n", 10)), el, [chave_de(o.diretor)] if o.diretor != "" else [], -1, [o.estudio], meu, o.bil, ingressos, origem, estimado]
 
 
 ## Gente real vira a linha da base; gente inventada fica com o próprio código.
@@ -60,14 +81,42 @@ static func _casa(k: Variant) -> String:
 	return k if k is String else Banco.nomes.produtoras[int(k)]
 
 
-## filtro: {de, ate, genero, pais}
+## Filtro por ano de estreia, gênero, país e origem da receita.
 static func filtra(m: Mundo, o: Dictionary) -> Array:
 	var de: int = o.get("de", 0)
 	var ate: int = o.get("ate", 9999)
 	var g := Banco.GEN.find(o.get("genero", ""))
 	var p: String = o.get("pais", "")
-	if de == 0 and ate == 9999 and g < 0 and p == "": return base(m)
-	return base(m).filter(func(x): return x[ANO] >= de and x[ANO] <= ate and (g < 0 or x[G1] == g or x[G2] == g) and (p == "" or x[PAIS] == p))
+	var fonte: String = o.get("fonte", "")
+	if de == 0 and ate == 9999 and g < 0 and p == "" and fonte == "": return base(m)
+	return base(m).filter(func(x): return x[ANO] >= de and x[ANO] <= ate and (g < 0 or x[G1] == g or x[G2] == g) and (p == "" or x[PAIS] == p) and (fonte == "" or fonte == x[FONTE]))
+
+
+## Uma única regra de atribuição na tabela e na abertura da amostra.
+static func _creditos(m: Mundo, x: Array, quem: String) -> Array:
+	match quem:
+		"filmes": return [x[ID]]
+		"ator": return x[ELENCO]
+		"direcao": return x[DIR]
+		"casas": return x[CASA].map(_casa)
+		"paises": return [x[PAIS]] if x[PAIS] != "" else []
+		"generos": return [x[G1]]
+	if x[OUTROS] >= 0: return Banco.F[x[OUTROS]][CAMPO[quem]]
+	if x[MEU]:
+		var f: Dictionary = m.filmes[x[ID]]
+		var id: String = f.autor if quem == "roteiro" else f.equipe.get(quem, {}).get("id", "")
+		if id != "" and m.pessoa(id): return [chave_de(id)]
+	return []
+
+
+static func _por_pessoa(quem: String) -> bool:
+	return quem in ["ator", "direcao", "roteiro", "musica", "fotografia", "montagem"]
+
+
+static func _obras(m: Mundo, quem: String, o: Dictionary) -> Array:
+	var filtro := o.duplicate()
+	if _por_pessoa(quem): filtro.erase("pais")
+	return filtra(m, filtro)
 
 
 ## Ranking pronto para a tela: [{id, nome, v, sub, est, n}], do primeiro ao último.
@@ -78,36 +127,32 @@ static func ranking(m: Mundo, quem: String, por: String, o := {}, quantos := 50)
 			var v := 0.0
 			match por:
 				"bil": v = x[BIL]
-				"nota": v = x[NOTA] + minf(x[N], 200) / 1000.0 if x[NOTA] > 0 and x[N] >= 12 else 0.0
+				"nominal": v = x[NOMINAL]
+				"ing": v = x[ING]
+				"nota": v = x[NOTA] if x[NOTA] > 0 and x[N] >= 12 else 0.0
 				"custo": v = x[CUSTO]
-				"retorno": v = x[BIL] / x[CUSTO] if x[CUSTO] > 0.05 and not x[EST] else 0.0
+				"retorno": v = x[NOMINAL] / (x[CUSTO] * Banco.indice(x[ANO])) if x[CUSTO] > 0.05 and not x[EST] else 0.0
 				"tombo": v = x[CUSTO] - x[BIL] * 0.5 if x[CUSTO] > 0.0 and not x[EST] else 0.0
 				"dur": v = x[DUR]
 			if v > 0.0: r.append([v, x])
-		r.sort_custom(func(a, b): return a[0] > b[0])
-		return r.slice(0, quantos).map(func(q): return {"id": q[1][ID], "nome": q[1][TIT], "v": q[0], "sub": "%d, %s" % [q[1][ANO], Banco.genero(Banco.GEN[q[1][G1]]).to_lower()], "est": q[1][EST] and por == "bil", "meu": q[1][MEU], "pais": q[1][PAIS]})
-	var gente := quem in ["ator", "direcao", "roteiro", "musica", "fotografia", "montagem"]
+		r.sort_custom(func(a, b): return a[1][N] > b[1][N] if a[0] == b[0] else a[0] > b[0])
+		return r.slice(0, quantos).map(func(q): return {"id": q[1][ID], "nome": q[1][TIT], "v": q[0], "sub": "%d, %s" % [q[1][ANO], Banco.genero(Banco.GEN[q[1][G1]]).to_lower()], "est": q[1][ING_EST] if por == "ing" else q[1][EST] and por in ["bil", "nominal"], "meu": q[1][MEU], "pais": q[1][PAIS]})
+	var gente := _por_pessoa(quem)
 	var pais_dela: String = o.get("pais", "") if gente else ""
-	var filtro := o.duplicate()
-	if gente: filtro.erase("pais")    # para pessoas, o país é o de quem está no ranking
-	var s := {}   # chave -> [bilheteria, filmes, soma das notas, filmes com nota, elogiados]
-	for x in filtra(m, filtro):
-		var ks: Array
-		match quem:
-			"ator": ks = x[ELENCO]
-			"direcao": ks = x[DIR]
-			"casas": ks = x[CASA]
-			"paises": ks = [x[PAIS]] if x[PAIS] != "" else []
-			"generos": ks = [x[G1]]
-			_: ks = Banco.F[x[OUTROS]][CAMPO[quem]] if x[OUTROS] >= 0 else []
-		for k in ks:
+	var s := {}   # bilheteria, filmes, soma das notas, filmes com nota, elogiados, renda nominal, ingressos
+	for x in _obras(m, quem, o):
+		for k in _creditos(m, x, quem):
+			if k is String and k.is_empty(): continue
 			if k is float: k = int(k)
 			var q: Array = s.get(k, [])
 			if q.is_empty():
-				q = [0.0, 0, 0.0, 0, 0]
+				q = [0.0, 0, 0.0, 0, 0, 0.0, 0.0, false]
 				s[k] = q
 			q[0] += x[BIL]
 			q[1] += 1
+			q[5] += x[NOMINAL]
+			q[6] += x[ING]
+			if (x[ING_EST] if por == "ing" else x[EST] and por in ["bil", "porfilme", "nominal"]): q[7] = true
 			if x[NOTA] > 0.0:
 				q[2] += x[NOTA]
 				q[3] += 1
@@ -119,13 +164,15 @@ static func ranking(m: Mundo, quem: String, por: String, o := {}, quantos := 50)
 		var v := 0.0
 		match por:
 			"bil": v = q[0]
+			"nominal": v = q[5]
+			"ing": v = q[6]
 			"n": v = q[1]
 			"media": v = q[2] / q[3] if q[3] >= minimo and (q[3] * 2 >= q[1] or quem in ["paises", "generos"]) else 0.0
 			"bons": v = q[4]
 			"porfilme": v = q[0] / q[1] if q[1] >= minimo else 0.0
 			"premios": v = _premios(m, k, o) if gente else 0.0
-		if v > 0.0: r.append([v + q[0] * 0.0000001, k, q])
-	r.sort_custom(func(a, b): return a[0] > b[0])
+		if v > 0.0: r.append([v, k, q])
+	r.sort_custom(func(a, b): return a[2][0] > b[2][0] if a[0] == b[0] else a[0] > b[0])
 	return r.slice(0, quantos).map(func(q): return _linha(m, quem, q))
 
 
@@ -137,7 +184,7 @@ static func _linha(m: Mundo, quem: String, q: Array) -> Dictionary:
 		"paises": id = q[1]; nome = Banco.pais(q[1])
 		"generos": id = Banco.GEN[q[1]]; nome = Banco.genero(id)
 		_: id = id_da(q[1]); nome = m.pessoa(id).get("nome", "")
-	return {"id": id, "nome": nome, "v": q[0], "sub": "%s %s" % [milhar(q[2][1]), "filme" if q[2][1] == 1 else "filmes"], "est": false, "meu": quem == "casas" and nome == m.estudio.nome, "pais": m.pessoa(id).get("pais", "") if quem not in ["casas", "paises", "generos"] else ""}
+	return {"id": id, "nome": nome, "v": q[0], "sub": "%s %s" % [milhar(q[2][1]), "filme" if q[2][1] == 1 else "filmes"], "est": q[2][7], "meu": quem == "casas" and nome == m.estudio.nome, "pais": m.pessoa(id).get("pais", "") if quem not in ["casas", "paises", "generos"] else ""}
 
 
 static func milhar(n: int) -> String:
@@ -195,12 +242,12 @@ static func teia(m: Mundo, de: String) -> Dictionary:
 	# filmes que a base de gente não indexa: os da casa e os inventados depois de 2026
 	var extra := {}
 	for x in _base:
-		if x[OUTROS] >= 0: continue
+		if x[OUTROS] >= 0 and not m.alterados.has(x[ID]): continue
 		for k in x[ELENCO] + x[DIR]:
 			if not extra.has(k): extra[k] = []
 			extra[k].append(x)
 	var valido := {}
-	for x in _base: if x[OUTROS] >= 0: valido[x[OUTROS]] = x
+	for x in _base: if x[OUTROS] >= 0 and not m.alterados.has(x[ID]): valido[x[OUTROS]] = x
 	var pai := {ini: null}
 	var por := {}
 	var usado := {}
@@ -276,3 +323,80 @@ static func parceiros_da_casa(m: Mundo) -> Array:
 	for x in v: x.nota /= x.n
 	v.sort_custom(func(a, b): return a.n * 1000.0 + a.nota > b.n * 1000.0 + b.nota)
 	return v
+
+
+## Fotografia anterior ao débito. Conserva a data e o caixa da empresa certa,
+## mesmo quando o titular abre outra produtora anos depois.
+static func expansao(m: Mundo, setor: String, custo: float) -> void:
+	if custo <= 0.0: return
+	var origem := []
+	for f in m.lancados():
+		if f.get("marca", {}).get("nome", m.estudio.nome) != m.estudio.nome: continue
+		var repasse := 0.0
+		for x in f.get("extrato_salas", []):
+			if x.semana > m.semana - 13 and x.semana <= m.semana: repasse += x.caixa
+		if repasse > 0.0: origem.append({"id": f.id, "valor": repasse})
+	origem.sort_custom(func(a, b): return a.valor > b.valor)
+	m.mercado_vivo.get_or_add("expansoes", []).push_front({"s": m.semana, "empresa": m.estudio.nome,
+		"setor": setor, "valor": custo, "caixa": m.estudio.caixa, "repasses": origem})
+
+
+## Devolve apenas as obras que entram no indicador. Uma nota ausente não é zero.
+static func componentes(m: Mundo, quem: String, por: String, id: String, o: Dictionary) -> Array:
+	var v := []
+	var alvo: Variant = id
+	if _por_pessoa(quem): alvo = chave_de(id)
+	elif quem == "generos": alvo = Banco.GEN.find(id)
+	for x in _obras(m, quem, o):
+		if por == "bons" and x[NOTA] < 75.0 or por == "media" and x[NOTA] <= 0: continue
+		if quem == "filmes":
+			if x[ID] == id: return [x]
+			continue
+		for k in _creditos(m, x, quem):
+			if k is float: k = int(k)
+			if typeof(k) == typeof(alvo) and k == alvo:
+				v.append(x)
+				break
+	v.sort_custom(func(a, b): return a[BIL] > b[BIL])
+	return v
+
+
+static func trofeus(m: Mundo, id: String, o: Dictionary) -> Array:
+	return Elenco.premios_ate(m, id).filter(func(x):
+		return (x[1] >= o.get("de", 0) and x[1] <= o.get("ate", m.ano())))
+
+
+static func definicao(m: Mundo, por: String, o: Dictionary) -> String:
+	var minimo := 5 if o.get("de", 0) == 0 and o.get("genero", "") == "" else 3
+	match por:
+		"bil": return "Renda bruta em dólares de %d pelo índice de ingressos. O ajuste reduz o peso das reestreias anteriores a 1972." % m.ano()
+		"nominal": return "Renda bruta em dólares do ano de estreia. A soma nominal não corrige as diferenças de preços entre épocas."
+		"ing": return "Entradas nas sessões simuladas. Sem contagem, estimamos pela renda nominal dividida pelo preço médio do ano."
+		"n": return "Títulos lançados com este crédito. Uma coprodução conta uma vez para cada produtora."
+		"nota": return "Nota da crítica de 0 a 100, a partir de 12 avaliações. Empates favorecem a maior amostra."
+		"retorno": return "Renda bruta nominal dividida pelo custo informado da produção. Exclui rendas estimadas e custos muito baixos."
+		"tombo": return "Custo menos metade da renda corrigida em dólares de %d. A parte do estúdio é uma hipótese." % m.ano()
+		"custo": return "Custo de produção em dólares de %d. Só entram obras com orçamento registrado." % m.ano()
+		"dur": return "Duração da cópia em horas e minutos, quando informada."
+		"media": return "Média de pelo menos %d notas. Para pessoas e produtoras, exigimos nota em pelo menos metade dos títulos." % minimo
+		"porfilme": return "Renda corrigida em dólares de %d dividida pelos filmes do recorte, a partir de %d títulos." % [m.ano(), minimo]
+		"bons": return "Títulos que chegaram a 75 de 100 na crítica."
+		"premios": return "Prêmios e homenagens de carreira no período. O filtro de obra seleciona as pessoas, não limita os troféus."
+	return ""
+
+
+## Cada linha do CSV conserva a unidade original e a data do corte.
+static func exportar(m: Mundo, v: Array, destino: String) -> int:
+	var arq := FileAccess.open(destino, FileAccess.WRITE)
+	if arq == null: return FileAccess.get_open_error()
+	arq.store_csv_line(["Até", "ID", "Obra", "Ano", "País", "Gênero", "Origem da renda", "Renda nominal (USD)",
+		"Renda corrigida (USD de %d)" % m.ano(), "Ingressos", "Origem do público", "Custo corrigido (USD de %d)" % m.ano(),
+		"Crítica (0 a 100)", "Duração (min)"], ";")
+	for x in v:
+		arq.store_csv_line([m.data_curta(m.semana), x[ID], Licencas._texto(x[TIT]), str(x[ANO]), x[PAIS],
+			Banco.genero(Banco.GEN[x[G1]]), FONTES[x[FONTE]], str(roundi(x[NOMINAL] * 1e6)),
+			str(roundi(x[BIL] * m.indice() * 1e6)), str(roundi(x[ING] * 1e6)), "Estimado" if x[ING_EST] else "Simulado",
+			str(roundi(x[CUSTO] * m.indice() * 1e6)) if x[CUSTO] else "", str(x[NOTA]) if x[NOTA] else "",
+			str(x[DUR]) if x[DUR] else ""], ";")
+	arq.flush()
+	return arq.get_error()

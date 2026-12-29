@@ -23,14 +23,15 @@ static func olho(r: Rosto, l: float) -> void:
 	var cx := r.olho_x
 	var w := 0.145 * tam
 	var pisca: float = clampf(ex.get("pisca", 0.0) + 0.16 * maxf(ex.get("sorriso", 0.0), 0.0), 0.0, 1.0)
-	var abre: float = (1.0 + 0.22 * p.olho_abre + 0.35 * ex.get("arregala", 0.0) - 0.16 * velho) * (1.0 - pisca)
+	var dif := l * float(p.get("assimetria", 0.0))
+	var abre: float = (1.0 + 0.085 * dif + 0.22 * p.olho_abre + 0.35 * ex.get("arregala", 0.0) - 0.16 * velho) * (1.0 - pisca)
 	var hs := (0.066 + 0.006 * fem) * tam * abre
 	var hi := 0.037 * tam * (1.0 - 0.75 * pisca) * (1.0 - 0.25 * maxf(ex.get("sorriso", 0.0), 0.0))
 	var dobra: float = p.palpebra
 	var giro: float = 0.1 * p.olho_giro + 0.04 * fem - 0.05 * velho + 0.05 * maxf(0.0, -dobra)
 	var q := func(u: float, v: float) -> Vector2:
 		var x := u * w
-		return r.pos(l * (cx + x * cos(giro) + v * sin(giro)), v - x * sin(giro), -0.02)
+		return r.pos(l * (cx + x * cos(giro) + v * sin(giro)), v - x * sin(giro) + 0.008 * dif, -0.02)
 	var cima := PackedVector2Array([q.call(-1.0, 0.018), q.call(-0.7, -hs * 0.6), q.call(-0.2, -hs), q.call(0.4, -hs * 0.9), q.call(0.82, -hs * 0.42), q.call(1.04, 0.002)])
 	var baixo := PackedVector2Array([q.call(1.04, 0.002), q.call(0.62, hi * 0.82), q.call(0.05, hi), q.call(-0.55, hi * 0.72), q.call(-1.0, 0.018)])
 	# Volume da pálpebra: sombra no canto de dentro, pele iluminada no meio.
@@ -46,7 +47,7 @@ static func olho(r: Rosto, l: float) -> void:
 		s.forma(Svg.oval(ce, 0.4, 0.3), s.radial(ce + Vector2(0.03 * r.luz, 0.01), w * 1.15, [[0.0, Color("e9e2dc")], [0.5, Color("dcd2cb")], [0.85, Color("b9a49c")], [1.0, Color("93776f")]]))
 		var olhar: Vector2 = ex.get("olhar", Vector2.ZERO)
 		var ic: Vector2 = ce + Vector2(olhar.x * 0.06 + r.sy * 0.014, olhar.y * 0.03 - 0.013)
-		var ra := 0.0625 * tam
+		var ra := 0.0625 * tam * float(p.get("iris", 1.0))
 		var cor := Color(Fisico.OLHOS.get(p.olhos, p.olhos))
 		s.borrao(ic, ra * 1.28, ra * 1.28, Color(0.12, 0.08, 0.08, 0.5))
 		s.forma(Svg.oval(ic, ra, ra), s.radial(ic + Vector2(-ra * 0.2 * r.luz, ra * 0.42), ra * 1.35, [[0.0, cor.lightened(0.3)], [0.42, cor.lerp(cor.lightened(0.12), 0.5)], [0.75, cor.darkened(0.36)], [1.0, cor.darkened(0.78)]]))
@@ -119,7 +120,7 @@ static func sobrancelha(r: Rosto, l: float) -> void:
 	var ex := r.ex
 	var cor := Fisico.cor_cabelo(p).darkened(0.18).lerp(Color("2a1d17"), 0.35)
 	if p.get("gris", 0.0) > 0.4: cor = Fisico.cor_cabelo(p).darkened(0.12)
-	var y: float = -0.178 - 0.03 * p.sob_alt - 0.05 * ex.get("sobr", 0.0) + 0.016 * (1.0 - r.fem) + 0.012 * r.velho
+	var y: float = -0.178 + 0.021 * l * float(p.get("assimetria", 0.0)) - 0.03 * p.sob_alt - 0.05 * ex.get("sobr", 0.0) + 0.016 * (1.0 - r.fem) + 0.012 * r.velho
 	var arco: float = 0.024 + 0.025 * p.sob_arco + 0.018 * r.fem
 	var giro: float = 0.02 * p.sob_giro
 	var cenho: float = ex.get("cenho", 0.0) - 0.25 * clampf(-float(p.sob_giro), 0.0, 1.5)
@@ -185,8 +186,10 @@ static func boca(r: Rosto) -> void:
 	var sup: float = 0.05 * (1.0 + 0.45 * p.labio_sup + 0.16 * fem - 0.42 * velho) * (1.0 - 0.3 * maxf(sor, 0.0))
 	var inf: float = 0.071 * (1.0 + 0.42 * p.labio_inf + 0.14 * fem - 0.32 * velho) * (1.0 - 0.22 * maxf(sor, 0.0))
 	var ab := 0.2 * abre + (0.05 * smoothstep(0.5, 0.9, sor) if abre == 0.0 else 0.0)
-	var canto := -0.05 * sor + 0.008
-	var ce: float = canto - (0.03 * ex.get("torto", 0.0))
+	var meio := -0.05 * sor + 0.008
+	var lado := r.luz * float(p.get("sorriso_lado", 0.0))
+	var canto := meio - lado
+	var ce: float = meio + lado - (0.03 * ex.get("torto", 0.0))
 	var arco: float = 0.018 * (1.0 + 0.6 * p.labio_arco)
 	var bat: float = clampf(p.batom, 0.0, 1.0)
 	var lab := r.pele.lerp(Color(0.62, 0.2, 0.2), 0.3 + 0.1 * fem).darkened(0.07 + 0.12 * p.pele)

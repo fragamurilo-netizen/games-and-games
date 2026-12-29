@@ -31,6 +31,8 @@ static func palavra(nota: float) -> String:
 func _ready() -> void:
 	add_theme_constant_override("separation", 18)
 	if g.is_empty(): g.merge({"levas": [], "leva": -1, "sel": {}, "estilo": CINEMA, "ano": 0, "genero": d.genero, "comp": "", "segura": [], "n": 24, "aba": "leva", "ordem": "parede", "par": {}})
+	g.segura = t.est.get("presas|" + f.id, g.segura)
+	t.est["presas|" + f.id] = g.segura
 	Fabrica.pronta.connect(_chegou)
 	if g.levas.is_empty(): _nova_leva()
 	_monta()
@@ -71,6 +73,12 @@ func _op() -> Dictionary:
 
 func _poe_leva(nome: String, capas: Array) -> void:
 	g.levas = g.levas.slice(maxi(0, g.levas.size() - 11))
+	var vistas := {}
+	for x in capas:
+		Cartaz._herda(x.e, base, g.segura)
+		var k := Cartaz.assinatura(x.e)
+		x.repete = vistas.has(k)
+		vistas[k] = true
 	g.levas.append({"nome": nome, "capas": capas})
 	g.leva = g.levas.size() - 1
 	g.aba = "leva"
@@ -81,6 +89,24 @@ func _poe_leva(nome: String, capas: Array) -> void:
 func _nova_leva() -> void:
 	_poe_leva("%d propostas" % g.n, Cartaz.leva(_pedido(), hash([d.id, d.titulo, g.levas.size(), g.get("sorte", 0)]), g.n, _op()))
 	g.sorte = g.get("sorte", 0) + 1
+
+
+func _do_roteiro() -> void:
+	_poe_leva("O objeto de cena", Cartaz.ideias(_pedido(), base, g.segura))
+	_monta()
+
+
+func _provar() -> void:
+	var provas := []
+	for x in _leva():
+		var info := Fabrica.dados(Capa.chave(x.e, LARGURA))
+		if not info:
+			t.jogo.avisar("Espere todas as provas ficarem prontas.")
+			return
+		var y := Cartaz.corrigir(x.e, info, g.segura, x.get("repete", false))
+		provas.append({"e": y, "txt": Cartaz.conceito(y)})
+	_poe_leva("Revisão · originais na leva anterior", provas)
+	_monta()
 
 
 func _gera() -> void:
@@ -183,7 +209,7 @@ func _comandos() -> Control:
 	mini.size_flags_vertical = SIZE_SHRINK_BEGIN
 	var partes := Ui.fluxo([], 4)
 	for k in Cartaz.PARTES:
-		if k == "texto": continue
+
 		var b := Ui.bot(Cartaz.PARTES[k][0], func():
 			if k in g.segura: g.segura.erase(k)
 			else: g.segura.append(k)
@@ -198,7 +224,9 @@ func _comandos() -> Control:
 	var gera := Ui.bot("Gerar capas", _gera, true)
 	gera.icon = Icone.tex("dado", 22, Ui.ESCURO)
 	gera.add_theme_font_size_override("font_size", 19)
-	var tudo := Ui.coluna([cabeca.call(), rol, gera], 11)
+	var corrige := Ui.bot("Revisar leva", _provar)
+	corrige.disabled = g.aba != "leva" or not _leva()
+	var tudo := Ui.coluna([cabeca.call(), Ui.linha([Ui.cresce(Ui.bot("Do roteiro", _do_roteiro)), Ui.cresce(corrige)], 5), rol, gera], 9)
 	tudo.custom_minimum_size.x = 268
 	return tudo
 
@@ -265,6 +293,7 @@ func _confere() -> void:
 			var a := Cartaz.avaliar(t.m, d, fo.x.e, info)
 			fo.x.nota = a.nota
 			fo.x.itens = a.itens
+			fo.x.alertas = Cartaz.conferir(fo.x.e, info, fo.x.get("repete", false))
 			fo.queue_redraw()
 		if melhor == null or fo.x.nota > melhor.x.nota: melhor = fo
 	if falta == 0 and melhor and not g.sel:
@@ -325,7 +354,12 @@ func _monta_lado() -> void:
 		_lado.add_child(gr)
 		var pior: Array = x.itens[0]
 		for q in x.itens: if q[1] < pior[1]: pior = q
-		_lado.add_child(Ui.rot(pior[2], 13, Ui.TINTA, false, true))
+		var avisos: Array = x.get("alertas", [])
+		if avisos:
+			var text := " · ".join(avisos.map(func(k): return Cartaz.AVISOS[k]))
+			_lado.add_child(Ui.rot(text, 13, Ui.MEDIO, false, true))
+		else:
+			_lado.add_child(Ui.rot(pior[2], 13, Ui.TINTA, false, true))
 	var tem := _onde(guardadas(), x.e) >= 0
 	var bots := Ui.grade(2, [], 6)
 	bots.add_child(Ui.bot_ic("mais", _varia, "18 versões desta capa, cada uma com uma parte trocada", 16, "Variações"))

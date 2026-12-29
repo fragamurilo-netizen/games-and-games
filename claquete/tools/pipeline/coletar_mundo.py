@@ -360,14 +360,26 @@ def etapa_titulos():
     for l in em_lotes([f["id"] for n in ("filmes", "series") for f in ler(n)], """SELECT ?f ?br ?w WHERE { VALUES ?f { $IDS } OPTIONAL { ?f rdfs:label ?br FILTER(LANG(?br)="pt-br") }
       OPTIONAL { ?a schema:about ?f; schema:isPartOf <https://pt.wikipedia.org/>; schema:name ?w } FILTER(BOUND(?br) || BOUND(?w)) }""", 350, "títulos"):
         fora[l["f"]] = [l.get("br", ""), l.get("w", ""), ""]
+    completar_fichas(fora)
+
+
+def etapa_fichas():
+    """Retoma as fichas pt-BR a partir do último pacote, sem repetir a busca da Wikidata."""
+    import lzma
+    for n in ("filmes", "series", "titulos"):
+        if not (SAIDA / (n + ".json")).exists():
+            pasta = RAIZ / "data/fonte/coleta"
+            gravar(n, json.loads(lzma.decompress((pasta / (n + ".json.xz")).read_bytes())))
+    completar_fichas(ler("titulos"))
+
+
+def completar_fichas(fora):
     # A ficha do artigo guarda o nome com que o filme passou no Brasil. Começa pelos mais conhecidos, aproveita o que já foi lido
     # antes (quarto campo = ficha vista) e grava no caminho: a Wikipédia libera poucos pedidos por minuto.
     antes = ler("titulos") if (SAIDA / "titulos.json").exists() else {}
     for q, v in fora.items():
         a = antes.get(q, [])
-        v.append(1 if len(a) > 3 and a[3] or len(a) > 2 and a[2] else 0)
-        if v[3]:
-            v[2] = a[2]
+        v[2:] = [a[2] if len(a) > 2 else "", int(bool((len(a) > 3 and a[3]) or (len(a) > 2 and a[2])))]
     fama = {f["id"]: f.get("n", 0) for n in ("filmes", "series") for f in ler(n)}
     por = {v[1]: q for q, v in fora.items() if v[1] and not v[3]}
     nomes = sorted(por, key=lambda t: (-fama.get(por[t], 0), t))
@@ -381,7 +393,7 @@ def etapa_titulos():
             if pg.get("title") not in por or "revisions" not in pg:
                 continue
             fora[por[pg["title"]]][2:] = [no_brasil(pg["revisions"][0]["slots"]["main"]["content"]), 1]
-        if i % 1000 == 0:
+        if i % 250 == 0:
             print(f"  fichas: {i}/{len(nomes)}", flush=True)
             gravar("titulos", fora)
     gravar("titulos", fora)

@@ -63,8 +63,9 @@ func monta() -> void:
 			var x := 4.4 + k * 1.3
 			if x > 14.2 and x < 17.8: continue
 			cena.objeto("poltrona", x - 0.45, y - 0.1, [0.95, 0.95, 1.1], _poltrona)
-			if r.randf() < 0.1: continue
-			var g := plateia((k * 5 + fila * 3) % 16, true)
+			var convidado: bool = fila == 0 and k == 7 and not m.fundador.is_empty()
+			if r.randf() < 0.1 and not convidado: continue
+			var g := boneco(Fundador.ID, x, y) if convidado else plateia((k * 5 + fila * 3) % 16, true)
 			g.gx = x
 			g.gy = y + 0.25
 			g.ritmo = r.randf_range(0.9, 1.6)

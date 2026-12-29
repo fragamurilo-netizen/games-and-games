@@ -182,6 +182,7 @@
 },
 {
 "id":"veneza",
+"reserva_estreia":true,
 "nome":"Veneza",
 "iso":"IT",
 "lat":45.4,
@@ -211,6 +212,7 @@
 },
 {
 "id":"berlim",
+"reserva_estreia":true,
 "nome":"Berlim",
 "iso":"DE",
 "lat":52.5,
@@ -625,7 +627,7 @@
 "policial",
 "romance"
 ],
-"frase":"A equipe mais rápida do mundo."
+"frase":"Da margem do rio Han, as luzes da cidade desenham um segundo horizonte."
 },
 {
 "id":"bangkok",
@@ -941,6 +943,81 @@
 "romance"
 ],
 "frase":"O século XVIII inteiro numa ladeira."
+},
+{
+"id": "poa",
+"nome": "Porto Alegre",
+"iso": "BR",
+"lat": -30.03,
+"lon": -51.23,
+"visual": "cidade",
+"custo": 0.78,
+"bom": [
+"suspense",
+"drama",
+"romance"
+],
+"frase": "No cais do Guaíba, o último sol se reflete nas janelas dos armazéns."
+},
+{
+"id": "lagos",
+"nome": "Lagos",
+"iso": "NG",
+"lat": 6.52,
+"lon": 3.38,
+"visual": "cidade",
+"custo": 1.05,
+"bom": [
+"drama",
+"comedia",
+"policial"
+],
+"frase": "Barcos, pontes e avenidas se cruzam ao redor da lagoa."
+},
+{
+"id": "chennai",
+"nome": "Chennai",
+"iso": "IN",
+"lat": 13.08,
+"lon": 80.27,
+"visual": "cidade",
+"custo": 0.9,
+"bom": [
+"romance",
+"musical",
+"drama"
+],
+"frase": "Uma praia extensa de um lado e os palcos de Kodambakkam do outro."
+},
+{
+"id": "hyderabad",
+"nome": "Hyderabad",
+"iso": "IN",
+"lat": 17.39,
+"lon": 78.49,
+"visual": "cidade",
+"custo": 0.92,
+"bom": [
+"acao",
+"musical",
+"historico"
+],
+"frase": "O casario da cidade antiga emoldura as quatro torres do Charminar."
+},
+{
+"id": "busan",
+"nome": "Busan",
+"iso": "KR",
+"lat": 35.18,
+"lon": 129.08,
+"visual": "cidade",
+"custo": 0.86,
+"bom": [
+"acao",
+"policial",
+"suspense"
+],
+"frase": "Os barcos do porto acendem as luzes antes do anoitecer."
 }
 ],
 "festivais":[
@@ -963,6 +1040,7 @@
 },
 {
 "id":"cannes",
+"reserva_estreia":true,
 "nome":"Festival de Cannes",
 "premio":"Palma de Ouro",
 "iso":"FR",
@@ -1127,6 +1205,7 @@
 },
 {
 "id":"gramado",
+"reserva_estreia":true,
 "nome":"Festival de Gramado",
 "premio":"Kikito",
 "iso":"BR",
@@ -1211,6 +1290,7 @@
 },
 {
 "id":"sundance",
+"reserva_estreia":true,
 "nome":"Festival de Sundance",
 "premio":"Grande prêmio do júri",
 "iso":"US",

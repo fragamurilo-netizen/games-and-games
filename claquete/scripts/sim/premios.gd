@@ -66,14 +66,33 @@ static func vencedor_real(chave: String, ano: int) -> Dictionary:
 
 # ---------------------------------------------------------------- indicações
 
+## As premiações nacionais incluem as coproduções e os lançamentos locais que não
+## entraram no recorte de destaque mundial. Nunca antecipa uma estreia adiada.
+static func elegiveis(m: Mundo, c: Dictionary, ano: int) -> Array:
+	var ate := mini(m.semana, m.semana_abs(ano + 1, 0) - 1)
+	var inicio := m.semana_abs(ano, 0)
+	var obras := []
+	if c.so == "" or ano > Rivais.ULTIMO_REAL:
+		for o in Rivais.calendario(m, ano):
+			if o.semana_abs >= inicio and o.semana_abs <= ate and (not c.so or o.pais == c.so): obras.append(o)
+		return obras
+	# O arquivo nacional não inclui as produções das antigas casas da partida.
+	for o in m.gerados.get(ano, []):
+		if o.pais == c.so and o.semana_abs >= inicio and o.semana_abs <= ate: obras.append(o)
+	for a in [ano - 1, ano]:
+		for i in Banco.filmes_do_ano(a):
+			if c.so not in String(Banco.F[i][7]).split(","): continue
+			var dia := Rivais.estreia_real(m, i)
+			if dia >= inicio and dia <= ate: obras.append(Rivais.real(m, i))
+	return obras
+
+
 static func _indicar(m: Mundo, c: Dictionary) -> void:
 	var a := m.ano()
 	if m.temporada.get(c.id, {}).get("ano", 0) == a: return
 	var cats := {}
 	var fim := m.semana_abs(a, 0)
-	var obras := []
-	for o in Rivais.calendario(m, a - 1):
-		if c.so == "" or o.pais == c.so: obras.append(o)
+	var obras := elegiveis(m, c, a - 1)
 	for f in m.filmes.values():
 		if f.lancado >= fim - 52 and f.lancado < fim and not f.semanas_bil.is_empty() and (c.so == "" or m.estudio.pais == c.so):
 			obras.append(m.obra(f.id))
@@ -94,6 +113,7 @@ static func _indicar(m: Mundo, c: Dictionary) -> void:
 		m.estudio.prestigio = minf(100.0, m.estudio.prestigio + minhas * 0.3 * c.peso / 100.0 * (1.05 - m.estudio.prestigio / 100.0))
 		m.noticia("premio", "%s tem %d indicaç%s ao %s." % [m.estudio.nome, minhas, "ão" if minhas == 1 else "ões", c.nome])
 		var i: float = m.indice() * c.peso / 100.0
+		if c.so != "": i *= maxf(0.06, Banco.custo_pais(c.so))
 		m.pendencias.append({"tipo": "campanha", "cerimonia": c.id, "titulo": "Indicações ao " + c.nome, "texto": "%s recebeu %d indicaç%s. A festa é em %d semanas. Vale fazer campanha?" % [m.estudio.nome, minhas, "ão" if minhas == 1 else "ões", ANTECEDENCIA], "opcoes": [
 			{"t": "Campanha completa", "det": m.dinheiro(7.0 * i), "custo": 7.0 * i, "forca": 5.5, "r": "Sessões, anúncios e jantares por quatro semanas."},
 			{"t": "Campanha discreta", "det": m.dinheiro(1.6 * i), "custo": 1.6 * i, "forca": 2.4, "r": "Algumas sessões para quem vota."},
@@ -110,6 +130,19 @@ static func _lista(m: Mundo, c: Dictionary, k: String, obras: Array, ano: int, p
 		if o.get("serie", false) != serie: continue
 		var x := _candidatura(m, c, k, o, palpite)
 		if x: v.append(x)
+	# Uma campanha só pesa se houver disputa. A escala local torna as notas
+	# comparáveis em circuitos pequenos e reduz a dispersão em categorias sem concorrência.
+	if c.get("calibrar", false) and v.size() > 1:
+		var soma := 0.0
+		for x in v: soma += float(x.nota)
+		var media := soma / v.size()
+		var variancia := 0.0
+		for x in v: variancia += pow(float(x.nota) - media, 2)
+		var esc := clampf(8.0 / maxf(1.0, sqrt(variancia / v.size())), 0.65, 1.45)
+		for x in v:
+			x.bruta = x.nota
+			x.amostra = v.size()
+			x.nota = clampf(68.0 + (float(x.nota) - media) * esc, 0.0, 99.0)
 	if palpite:
 		v.sort_custom(func(a, b): return a.nota > b.nota)
 		return v.slice(0, 5)
@@ -187,7 +220,11 @@ static func _premiar(m: Mundo, c: Dictionary) -> void:
 	for k in t.cats:
 		var l: Array = t.cats[k].duplicate(true)
 		for x in l:
-			x.fim = x.nota + (float(t.campanha) if x.meu else 0.0) + (m.rng.randfn(0.0, 1.2) if x.meu else 0.0)
+			var escala := clampf(float(x.get("amostra", 20)) / 20.0, 0.25, 1.0)
+			var campanha := minf(5.5, float(t.campanha)) * escala if x.meu else 0.0
+			# O mesmo júri avalia todos os indicados de um prêmio nacional.
+			var juri := m.rng.randfn(0.0, 2.4) if c.get("calibrar", false) else (m.rng.randfn(0.0, 1.2) if x.meu else 0.0)
+			x.fim = x.nota + campanha + juri
 		l.sort_custom(func(a, b): return a.fim > b.fim)
 		var g: Dictionary = l[0]
 		var mudou: bool = g.meu and l.any(func(x): return x.real)
@@ -230,6 +267,7 @@ static func _guarda(m: Mundo, q: Dictionary) -> void:
 	if m.premiacoes.size() > 260: m.premiacoes.resize(260)
 	var cs := {}
 	for x in q.cats:
+		Trajetoria.premio(m, q, x)
 		var g: Dictionary = x.indicados.filter(func(i): return i.obra == x.vence)[0]
 		cs[x.cat if not q.get("festival", false) else "filme"] = [g.obra, g.titulo, g.pessoa, x.meu, x.no_lugar]
 	if not m.anais.has(q.cerimonia): m.anais[q.cerimonia] = {}
@@ -295,9 +333,7 @@ static func _id_de(nome: String) -> String:
 ## Quem sairia na frente se a votação fosse hoje, só com o que já estreou neste ano.
 static func palpites(m: Mundo, c: Dictionary) -> Dictionary:
 	var a := m.ano()
-	var obras := []
-	for o in Rivais.calendario(m, a):
-		if o.semana_abs <= m.semana and (c.so == "" or o.pais == c.so): obras.append(o)
+	var obras := elegiveis(m, c, a)
 	for f in m.filmes.values():
 		if f.lancado >= m.semana_abs(a, 0) and not f.semanas_bil.is_empty() and (c.so == "" or m.estudio.pais == c.so): obras.append(m.obra(f.id))
 	for s in m.series.values():
@@ -311,7 +347,7 @@ static func palpites(m: Mundo, c: Dictionary) -> Dictionary:
 
 ## Chance de cada indicado, de 0 a 1, contando a campanha.
 static func chances(l: Array, campanha := 0.0, incerteza := 2.4) -> Array:
-	var p := l.map(func(x): return exp((x.nota + (campanha if x.meu else 0.0) - l[0].nota) / incerteza))
+	var p := l.map(func(x): return exp((x.nota + (campanha * clampf(float(x.get("amostra", 20)) / 20.0, 0.25, 1.0) if x.meu else 0.0) - l[0].nota) / incerteza))
 	var t := 0.0
 	for x in p: t += x
 	return p.map(func(x): return x / t)
@@ -342,12 +378,15 @@ static func _selecionar(m: Mundo, c: Dictionary) -> void:
 	for f in m.filmes.values():
 		if f.festival != c.id or f.get("fest_fase", "") != "inscrito": continue
 		var n: float = f.critica + m.estudio.prestigio * 0.12 + (6.0 if f.genero in c.bom else -5.0) + m.rng.randfn(0, 4)
+		if f.fase == "pos":
+			n += maxf(0.0, float(Bilheteria.leitura(m, f).critica) - float(f.critica))
 		var passa: bool = n > 52.0 + c.peso * 0.22
 		f.fest_fase = "selecionado" if passa else "recusado"
 		if passa:
 			f.hype += c.peso * 0.08
 			m.noticia("festival", "%s está na competição do %s." % [f.titulo, c.nome], f.id)
 		else:
+			f.reserva_festival = 0
 			f.festival = ""
 			m.noticia("festival", "%s ficou fora da seleção do %s." % [f.titulo, c.nome], f.id)
 
@@ -368,6 +407,7 @@ static func _festival(m: Mundo, c: Dictionary) -> void:
 	for f in m.filmes.values():
 		if f.festival == c.id and f.get("fest_fase", "") == "selecionado":
 			f.fest_fase = "exibido"
+			f.reserva_festival = 0
 			Viagens.sessao(m, f, c)
 			meu = f
 			concorre.append({"obra": f.id, "titulo": f.titulo, "nota": f.critica + (4.0 if f.genero in c.bom else 0.0) + m.rng.randfn(1.0, 4.0), "meu": true, "real": false, "pessoa": f.equipe.direcao.id})

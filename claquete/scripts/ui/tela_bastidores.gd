@@ -389,7 +389,7 @@ func _tons(f: Dictionary) -> Control:
 		g.add_child(b)
 	var cab := Ui.linha([Ui.tit(f.titulo, 40), Ui.espaco()], 12)
 	if atual: cab.add_child(Ui.bot("Voltar ao tom normal", func(): Censura.definir(m, f, "", 0); jogo.atualizar()))
-	var c := Ui.coluna([cab, Ui.rot("O tom muda a classificação, a moda que o filme pega e a conversa com a censura. Nada é mostrado: o que é forte fica fora do quadro. Filme sensual só leva elenco e direção inventados, maiores de 21.", 15, Ui.CINZA, false, true), g], 10)
+	var c := Ui.coluna([cab, Ui.rot("O tom muda a classificação, a moda que o filme pega e a conversa com a censura. Na montagem, use Efeitos para dirigir a cena. Filme sensual só leva elenco e direção inventados, maiores de 21.", 15, Ui.CINZA, false, true), g], 10)
 	if atual:
 		var ops := Ui.linha([], 10)
 		for i in [1, 2, 3]:

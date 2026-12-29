@@ -50,3 +50,25 @@ jobs:
           name: Claquete-Windows
           path: claquete/build/windows
           retention-days: 14
+  testar-windows:
+    needs: verificar
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: Claquete-Windows
+          path: teste
+      - name: Abrir o executável exportado e testar a carreira no Windows
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($grupo in @('diretoria', 'fundador', 'direcao', 'mercado')) {
+            $log = Join-Path $env:RUNNER_TEMP "claquete-$grupo.log"
+            $proc = Start-Process -FilePath .\teste\Claquete.exe -ArgumentList "--headless --log-file `"$log`" -- --tool=teste --so=$grupo" -PassThru -Wait
+            $texto = Get-Content -LiteralPath $log -Raw
+            Write-Output $texto
+            if ($proc.ExitCode -ne 0 -or $texto -match 'SCRIPT ERROR|FALHOU|^ERROR:' -or $texto -notmatch ', 0 falhas') {
+              throw "Falha no grupo $grupo, código $($proc.ExitCode)"
+            }
+          }

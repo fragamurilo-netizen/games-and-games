@@ -16,3 +16,13 @@ godot --headless --path . --export-release "Windows" build/windows/Claquete.exe 
 if grep -qE "SCRIPT ERROR|^ERROR" build/exportar.log; then exit 1; fi
 [[ $(stat -c %s build/windows/Claquete.exe) -gt 40000000 ]] || { echo "Executável pequeno demais"; exit 1; }
 ls -la build/windows
+cp CREDITOS.md build/windows/
+mkdir -p build/windows/Licencas
+cp assets/fontes/*.txt build/windows/Licencas/
+python3 tools/pipeline/creditos.py
+cp tools/LEIA-ME.txt build/windows/
+
+for foto in data/fotos/perfis-*.bin; do
+  grep -Fq "res://$foto" build/exportar.log || { echo "Pacote ausente na exportação: $foto"; exit 1; }
+done
+for arq in FOTOS.txt CREDITOS.md LEIA-ME.txt; do test -s "build/windows/$arq"; done

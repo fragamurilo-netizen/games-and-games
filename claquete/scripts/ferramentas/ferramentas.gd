@@ -18,6 +18,7 @@ func rodar(nome: String, args: Dictionary, raiz: Node) -> int:
 		"teste": return teste(args.get("so", ""), int(args.get("parte", -1)))
 		"robo": return load("res://scripts/ferramentas/robo.gd").rodar(args)
 		"arte": return load("res://scripts/ferramentas/arte.gd").new().rodar(args)
+		"vagas": return await load("res://scripts/ferramentas/teste_vagas.gd").new().rodar(raiz)
 		"cena": return await load("res://scripts/ferramentas/cena.gd").new().rodar(raiz, args)
 		"checar": return checar("res://scripts")
 	print("Ferramenta desconhecida: ", nome)
@@ -54,7 +55,8 @@ func _toca(m: Mundo, semanas: int) -> void:
 ## --so=dados|regras|talentos|bastidores|series|viagens|jornal|estatisticas|acervo|noites|sets|partidas roda só um grupo; --parte=0..3 divide os bastidores em quatro e --parte=0..4 as partidas em cinco.
 func teste(so := "", parte_ := -1) -> int:
 	parte = parte_
-	for p in ["dados", "regras", "talentos", "bastidores", "series", "viagens", "jornal", "estatisticas", "acervo", "noites", "sets", "partidas"]: if so in ["", p]: call("_" + p)
+	for p in ["dados", "regras", "talentos", "bastidores", "series", "viagens", "jornal", "estatisticas", "acervo", "noites", "sets", "partidas", "mercado", "fundador", "direcao", "diretoria", "trajetoria", "oficina"]: if so in ["", p]: call("_" + p)
+	if feitos == 0: return 2
 	print("%d verificações, %d falhas" % [feitos, falhas])
 	return 1 if falhas else 0
 
@@ -317,6 +319,24 @@ func _estatisticas() -> void:
 
 ## Acervo: movimentos, prateleiras, prêmios, coleção e sabatina.
 func _acervo() -> void:
+	var a := Banco.artes
+	ok(a.filmes.size() == Banco.F.size() and a.series.size() == Banco.S.size(), "cada obra do catálogo tem uma indicação visual")
+	var erros := []
+	for g in a.guias.values():
+		if not Banco.capas.paletas.has(g[0]) or not Fundos.nome(g[1]) or not Motivos.TODOS.has(g[2]) or not Banco.capas.fontes.has(g[3]) or Banco.capas.composicoes.get(g[4], ["", 0, ""])[2] not in ["longe","conceito"]: erros.append(g[6])
+	for t in a.temas:
+		if not Motivos.TODOS.has(t[0]) or not Fundos.nome(t[1]): erros.append(t)
+	ok(erros.is_empty(), "elementos conhecidos nos estudos e temas %s" % str(erros.slice(0,5)))
+	var arquivista := Mundo.novo("Acervo", "medio", 2027, "BR", 34)
+	var rng_acervo := arquivista.rng.state
+	for q in ["Q220741","Q1079","Q61448040","Q106582931","Q189505","Q790457"]:
+		var obra := arquivista.obra(q)
+		var e := Cartaz.de(arquivista, obra)
+		ok(e.estudo and e.referencia == q and e.titulo == obra.titulo and e == Cartaz.de(arquivista, obra), "arte da obra identificada e reproduzível " + q)
+		Capa.fontes(e)
+		var prova := Capa.monta(e, 120)
+		ok(prova.img.get_size() == Vector2i(120, 180) and prova.titulo.size.x > 0.0, "capa completa em miniatura " + q)
+	ok(rng_acervo == arquivista.rng.state, "abrir cartazes preserva a partida")
 	for x in Banco.movimentos.movimentos:
 		ok(int(x.de) < int(x.ate) and x.txt.length() > 40 and x.regiao in Banco.movimentos.regioes, "movimento %s completo" % x.nome)
 		ok(Acervo.gente_do(x).size() >= 2, "movimento %s tem gente da base" % x.nome)
@@ -456,3 +476,27 @@ func _sets() -> void:
 				s._process(0.5)
 			ok(s.atores.size() == f.cenas[0].quem.size() and s.equipe.direcao.nome != "", "set %s de %d roda com o elenco" % [nome, ano])
 			s.free()
+
+
+func _mercado() -> void:
+	load("res://scripts/ferramentas/teste_mercado.gd").rodar(self)
+
+
+func _fundador() -> void:
+	load("res://scripts/ferramentas/teste_fundador.gd").rodar(self)
+
+
+func _oficina() -> void:
+	load("res://scripts/ferramentas/teste_oficina.gd").rodar(self)
+
+
+func _trajetoria() -> void:
+	load("res://scripts/ferramentas/teste_trajetoria.gd").rodar(self)
+
+
+func _direcao() -> void:
+	load("res://scripts/ferramentas/teste_direcao.gd").rodar(self)
+
+
+func _diretoria() -> void:
+	load("res://scripts/ferramentas/teste_diretoria.gd").rodar(self)

@@ -1,7 +1,56 @@
 # Claquete: documento de design
 
 Nome provisório. Simulador do mundo do cinema para PC, em Godot 4.7.2, um jogador, em português do Brasil.
-Documento escrito em 28/12/2026, junto da versão 0.1.0. O que já existe está separado do que falta.
+Revisão 1.2.0 de 29/12/2026. As seções iniciais abaixo descrevem as regras atuais. Onde houver diferença, elas substituem o desenho original da versão 0.1.
+
+## 1.2 · Corpo, figurino e efeitos de cena
+
+O intérprete tem uma estrutura física que o acompanha ao longo da carreira. Além de altura, peso, musculatura e envelhecimento, o desenho leva em conta a largura dos ombros, o volume do tórax, a cintura, os quadris e as pernas. O provador ilustra os trajes em corpo inteiro, com seis combinações de cores e cinco alternativas de calçado além do original. Os tecidos, os acessórios e as peças são desenhados pelo motor 2D do jogo.
+
+O jogador escolhe entre Natural, Mais leve, Resistência, Força, Mais volume e Potência para cada papel de um adulto fictício. O corpo muda a cada semana da pré-produção. O jogador decide se o intérprete conserva o novo porte depois da filmagem ou retorna ao habitual em 40 semanas ou dois anos. O envelhecimento continua nos três casos. Cancelar a produção inicia o retorno a partir do ponto alcançado. O retrato do papel fica registrado com a idade e o porte da época. O plano de preparação faz parte do histórico profissional.
+
+O corte permite um evento visual e uma camada de clima por cena. No modo automático, o gênero e o momento dramático orientam a escolha de efeitos. O editor oferece aparição, fantasma, espírito de luz, sangue, gore de criatura, super-herói, portal, explosão, descarga elétrica e nudez artística. Os planos de ação especiais são inserções ilustradas originais. O usuário pode acrescentar chuva, cinzas, vagalumes, neve ou tempestade. O filme conta a história em uma sessão condensada, com duração diferente da metragem comercial simulada.
+
+Sangue requer classificação 16 ou 18. Gore de criatura e nudez artística exigem classificação 18 e a opção de temas adultos. A cena de nudez mostra de costas uma figura adulta fictícia desenhada junto ao lago. Essas duas inserções dependem de escolha explícita para cada montagem. O trailer automático as omite. Durante a reprodução é possível suavizar os efeitos.
+
+## 1.1 · O elenco dentro e fora de cena
+
+**Identidade.** A semente de cada artista fictício orienta a anatomia do rosto e as proporções corporais. As camadas do desenho 2D respondem à idade, à expressão, à luz e ao ponto de vista. A prova no Camarim permite comparar o mesmo rosto em três idades, sem avançar o calendário. O jogo desenha os intérpretes diretamente, sem retratos gerados por IA.
+
+**Carreira.** A companhia inicial reúne 24 intérpretes. Quem já trabalhou pode trazer um histórico fictício compatível com a época, com filmes, séries e papéis. A crítica e a recepção popular afetam indicadores distintos do artista e o valor da negociação. A ficha reúne também indicações, vitórias e uma cronologia. O memorial preserva o legado. A mortalidade simulada se restringe aos artistas fictícios elegíveis e poupa o fundador e os que estão em produção. Para o elenco histórico, o calendário respeita o ano registrado.
+
+**Conversa.** O jogador escuta ambições, conversa sobre papéis e decide que compromisso pode assumir. Uma promessa vale por 16 semanas para entrar no elenco e por 26 para protagonizar. O início de um filme ou piloto com o papel combinado cumpre a promessa. Uma simples reserva de agenda é insuficiente. A relação e o histórico guardam as consequências.
+
+**Exibição.** A interpretação articula ombros, cotovelos, mãos, cabeça e tronco. A expressão acompanha as falas e a escuta. A cobertura automática intercala reações e detalhes na cena. Em Montagem, o jogador pode manter os planos originais. O trailer reaproveita trechos da obra e preserva a revelação.
+
+## 1.0 · A vida fora do próprio estúdio
+
+**Convites.** Uma agência apresenta trabalho de atuação ou produção executiva. É possível pedir mais dinheiro, negociar bônus, adiar a rodagem ou rejeitar. Um papel concorre com o tempo necessário ao próprio projeto. O método escolhido altera a avaliação e os contatos. A entrega paga o profissional e a estreia liquida o bônus se a meta for alcançada. Uma extensão do set procura outra janela livre sem empurrar o contrato seguinte. A ficha dos trabalhos externos registra o crédito pessoal, a nota e o valor recebido. Essas obras usam uma simulação resumida, sem renda de salas.
+
+**A produtora que ficou para trás.** Ao mudar de empresa, a casa anterior recebe seu catálogo e mantém o histórico que a levou a escolher novos projetos. Pode retomar uma franquia, contratar equipes, financiar filmes, mudar datas para evitar a concorrência e disputar sessões e prêmios. A transferência separa contas mesmo com nomes iguais. A nova empresa não pode explorar direitos que ficaram com a antiga.
+
+**Uma segunda estreia.** F2 abre a coleção pessoal. O jogador pode deixar notas e voltar à obra pela ficha de cada intérprete. Uma exibição de repertório usa salas culturais separadas do circuito de estreia. Cinema de bairro, mostra regional e circuito nacional oferecem 420, 4.440 e 32.200 lugares por programação. A sessão popular privilegia a nota do público, o debate privilegia a crítica e a sessão restaurada exige a nova cópia. A previsão considera a história local, aniversários, prêmios e o pessoal de imprensa e distribuição. Os ingressos da reprise não alteram a curva original. O caixa registra o resultado após participações.
+
+**Distribuição.** Muitas estreias internacionais em 52 semanas consomem a capacidade de distribuição da casa. Espaçar estreias, negociar uma pré-venda local, estabelecer parceiros ou filiais e contratar uma chefia ajudam em mercados diferentes. Estreias domésticas de baixo orçamento têm incentivo de proximidade para independentes em circuitos limitados ou itinerantes. O efeito é de procura, sem garantia de lucro.
+
+**Direção de arte.** A prancheta permite comparar estudos de cinema e TV no cartaz do próprio filme. A correção de título respeita os elementos bloqueados e permite comparar a leitura antes de aplicar. Nas 24 provas com semente 741, as regras detectaram 20 problemas de leitura antes do ajuste e nenhum depois. O teste é geométrico e de contraste.
+
+## A carreira do fundador
+
+O jogador é uma pessoa que pode continuar a trabalhar depois de deixar de controlar uma empresa. Sua primeira escolha é onde colocar o tempo e o dinheiro. Um salário reduz a reserva da produtora e vira renda pessoal. Uma participação altera dividendos e votos. A sede, a residência, a origem do artista, a língua da obra e o país de estreia são campos separados. Mudar a sede ou abrir uma filial altera os custos e a rede de distribuição.
+
+**Primeira hora.** A sala alugada pode ficar sem nenhum projeto. Há 14 funções na seleção. O mesmo roteiro pode ser apresentado aos finalistas, com nova pergunta sobre uma redução de 20% no orçamento. A mesa compara três planos antes do compromisso e conserva os rascunhos. No ensaio com semente 713, contratar desenvolvimento reduziu o prazo do tratamento de quatro para duas semanas. Contratar produção fez a preparação começar mais cedo. A consulta a uma proposta não muda a data nem consome dinheiro.
+
+**Produzir e atuar.** Uma mesma identidade pode assinar roteiro, produção e atuação. Um papel reserva agenda até a montagem. O cachê do longa vai ao patrimônio ao fim da filmagem. O jogador pode abrir mão do valor ou receber metade. Uma série registra produção e personagem por temporada. Assumir a atuação e a produção reserva uma única agenda e acrescenta uma ou duas semanas conforme o papel. O jogador vê o reflexo dessas decisões na filmografia.
+
+**A obra.** Na sala de elenco, a leitura em dupla complementa o relatório de olheiro. A posição da câmera, o objeto relevante, o ritmo e as reações são preservados nas tomadas. Uma montagem pode entregar uma pista cedo ou perder a preparação do desfecho. A cópia de exibição retém o corte, os capítulos e a identidade da época. É possível restaurá-la cinco anos depois sem substituir o original. As campanhas selecionam material liberado. A promessa afeta a adesão. O ateliê admite revisões e bloqueios. Cartazes históricos recebem direção visual de uma biblioteca de 512 estudos, complementada por desenho procedural e pelo título.
+
+**Público e memória.** A grade semanal distribui sessões por território, com concorrência, preço, horário, ocupação e retorno dos espectadores. O lançamento amplo inclui cópias e entrega internacional. Uma campanha local de pequeno orçamento ganha concentração. Os créditos de uma estreia, os números semanais e as escolhas da partida alimentam o anuário e a investigação. A temporada de um rival a partir de 2027 tem renda construída semana a semana. O arquivo histórico e a linha alternativa da partida permanecem distinguíveis.
+
+**Equilíbrio observado.** Uma carreira automatizada de 2012 a 2042 no Brasil lançou 163 filmes. A dos EUA, de 2027 a 2057, lançou 114. A parcela de filmes encerrados com lucro foi de 88% e 57%, respectivamente. São portes e épocas diferentes, com uma única semente por cenário. A seleção do robô ainda favorece franquias e excesso de caixa no fim de algumas partidas. Ver [medições](DESEMPENHO.md), [cobertura](COBERTURA.md) e [handoff](HANDOFF.md).
+
+## Desenho original da versão 0.1 e metas históricas
+
 
 ## 1. A ideia
 

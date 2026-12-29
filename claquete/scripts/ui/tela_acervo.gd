@@ -149,15 +149,25 @@ func _obra(o: Dictionary) -> Control:
 	if o.estudio != "": meta.add_child(Ui.rot(o.estudio, 16, Ui.CINZA))
 	var c := Ui.coluna([Ui.tit(o.titulo, 58 if o.titulo.length() < 26 else 42)], 12)
 	c.get_child(0).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	if orig != "": c.add_child(Ui.rot("Título em inglês: %s" % orig, 15, Ui.CINZA))
+	if orig != "": c.add_child(Ui.rot("Título em inglês · %s" % orig, 15, Ui.CINZA))
+	if o.has("i"):
+		var arte := Cartaz.AcervoArte.legenda(o, m.ano())
+		if arte: c.add_child(Ui.rot(arte, 15, Ui.AMARELO, false, true))
+		var fonte: Array = Banco.fontes_titulos.get(o.id, [0, ""])
+		var rotulos := ["Nome de catálogo · título brasileiro por confirmar", "Brasil · ficha da Wikipédia em português", "Brasil · rótulo pt-BR da Wikidata", "Nome do artigo em português · lançamento brasileiro por confirmar"]
+		c.add_child(Ui.rot("%s · %s" % [rotulos[int(fonte[0])], o.id], 13, Ui.CINZA, false, true))
+		if fonte[1]: c.add_child(Ui.rot("Também conhecido como " + fonte[1], 14, Ui.CINZA, false, true))
 	c.add_child(meta)
+	if o.get("anterior", false):
+		c.add_child(Ui.rot("Obra fictícia da carreira anterior de %s no papel de %s." % [m.pessoa(o.elenco[0]).nome, o.papel], 16, Ui.CINZA, false, true))
+		if o.trofeu: c.add_child(Ui.rot("Troféu Ribalta de interpretação   ·   %d" % o.ano, 16, Ui.AMARELO))
 	c.add_child(_numeros(o, serie))
 	var g := Ui.fluxo([], 8)
 	for q in o.elenco.slice(0, 12): if q != "" and not m.pessoa(q).is_empty(): g.add_child(Pecas.cartao(m, q, jogo.abrir_pessoa.bind(q), {"w": 112.0}) if Elenco.idade(m, q) >= 18 else _jovem(q))
 	if g.get_child_count(): c.add_child(secao("Elenco", g))
 	var eq := _equipe(o)
 	if eq: c.add_child(secao("Equipe", eq))
-	if not serie and o.bil > 0.0: c.add_child(secao("Bilheteria semana a semana, na partida", Grafico.colunas(range(16).map(func(k): return Rivais.renda_semana(o, k)), {"alt": 150, "rotulos": range(16).map(func(k): return "%dª" % (k + 1)), "fmt": func(y): return m.dinheiro(y)})))
+	if not serie and o.bil > 0.0 and not o.get("anterior", false): c.add_child(secao("Bilheteria semana a semana, na partida", Grafico.colunas(range(16).map(func(k): return Rivais.renda_semana(o, k)), {"alt": 150, "rotulos": range(16).map(func(k): return "%dª" % (k + 1)), "fmt": func(y): return m.dinheiro(y)})))
 	# --- a coluna da direita
 	var d := Ui.coluna([], 18)
 	var pr := Acervo.premios(m, o)
@@ -210,7 +220,9 @@ func _equipe(o: Dictionary) -> Control:
 		for q in x[1].slice(0, 2):
 			var id: String = q if q is String else Banco.id_de(int(q))
 			if not m.pessoa(id).is_empty(): l.add_child(Ui.cresce(Pecas.pessoa(m, id, jogo, x[0].capitalize(), null, 44)))
-	return l if l.get_child_count() else null
+	if l.get_child_count(): return l
+	l.free()
+	return null
 
 
 func _mini(ids: Array) -> Control:

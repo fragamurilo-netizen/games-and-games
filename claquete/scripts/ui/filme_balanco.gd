@@ -14,13 +14,19 @@ static func geral(t: Tela, f: Dictionary) -> Control:
 	if f.comp:
 		esq.add_child(Tela.secao("O que fez a nota", Grafico.radar(comp.keys().map(func(k): return comp[k]), [{"nome": "Nota", "v": comp.keys().map(func(k): return f.comp[k])}], {"alt": 250})))
 	var dir := Ui.coluna([], 14)
+	dir.add_child(FilmeSet.lata(t, f))
 	var seg := []
-	for s in f.seg: seg.append([Banco.mercado.segmentos[s].nome, f.seg[s], Ui.cor_nota(f.seg[s]).darkened(0.1)])
-	dir.add_child(Tela.secao("Quem gostou", Grafico.barras(seg, {"max": 100.0, "nome": 104, "num": 30, "fmt": func(v): return str(int(round(v)))})))
-	var conta := [["Roteiro, verba e cachês", -Producao.custo_total(f) * (1.0 - float(f.socio.parte))], ["Campanha e cópias", -maxf(0.0, f.gasto - Producao.custo_total(f) * (1.0 - float(f.socio.parte)))], ["Parte das salas", f.receita_salas * (1.0 - float(f.socio.fica))], ["Janelas e outros", maxf(0.0, f.receita - f.receita_salas * (1.0 - float(f.socio.fica)))]]
-	var cl := Ui.coluna([], 4)
-	for x in conta: if absf(x[1]) > 0.0001: cl.add_child(Ui.linha([Ui.cresce(Ui.rot(x[0], 15, Ui.CINZA)), Ui.rot(m.dinheiro(x[1]), 15, Ui.TINTA, true)]))
-	dir.add_child(Tela.secao("A conta", cl))
+	for s in f.seg:
+		if f.get("plateia", {}).get("grupos", {}).get(s, {}).get("n", -1) == 0: continue
+		seg.append([Banco.mercado.segmentos[s].nome, f.seg[s], Ui.cor_nota(f.seg[s]).darkened(0.1)])
+	if seg: dir.add_child(Tela.secao("Quem gostou", Grafico.barras(seg, {"max": 100.0, "nome": 104, "num": 30, "fmt": func(v): return str(int(round(v)))})))
+	dir.add_child(_conta(m, f))
+	if f.get("recortes", []):
+		var recortes := Ui.coluna([], 7)
+		for r in f.recortes:
+			recortes.add_child(Ui.rot("%s · %s" % [m.data_curta(r.s), r.assinatura], 13, Ui.CINZA))
+			recortes.add_child(Ui.rot(r.txt, 15, Ui.TINTA, false, true))
+		dir.add_child(Tela.secao("Recortes de imprensa", recortes))
 	if f.premios or f.indicacoes:
 		var pr := Ui.coluna([], 4)
 		for p in f.premios: pr.add_child(Pecas.corpo_icone("trofeu", "%s, %s (%d)" % [p[0], Banco.categorias.get(p[1], p[1]), p[2]], Ui.AMARELO, 15))
@@ -28,8 +34,51 @@ static func geral(t: Tela, f: Dictionary) -> Control:
 		if ind: pr.add_child(Ui.rot("Mais %d indicaç%s." % [ind.size(), "ão" if ind.size() == 1 else "ões"], 14, Ui.CINZA))
 		dir.add_child(Tela.secao("Prêmios", pr))
 	if f.get("trailer", {}).has("cortes"): dir.add_child(Ui.bot("Rever o trailer", func(): TocaTrailer.abre(t.jogo, f, f.trailer)))
-	if f.fase == "catalogo" and not f.sequencia: dir.add_child(Ui.bot("Pensar numa continuação", func(): t.jogo.estado("roteiros").aba = "franquias"; t.jogo.ir("roteiros")))
+	if f.fase == "catalogo" and not f.get("empresa_anterior", false) and not f.sequencia: dir.add_child(Ui.bot("Pensar numa continuação", func(): t.jogo.estado("roteiros").aba = "franquias"; t.jogo.ir("roteiros")))
 	return Ui.linha([Ui.enche(Tela.rola("b1", esq), 1.5), Ui.enche(Tela.rola("b2", dir))], 26)
+
+
+static func _conta(m: Mundo, f: Dictionary) -> Control:
+	var totais := {}
+	for semana in f.get("extrato_salas", []):
+		for k in ["bruta", "exibidor", "distribuicao", "imposto", "participacoes", "coproducao", "caixa"]:
+			totais[k] = totais.get(k, 0.0) + semana[k]
+	var linhas := []
+	if totais:
+		linhas.append(["Bilheteria bruta", totais.bruta])
+		for k in [["exibidor", "Exibidores"], ["distribuicao", "Distribuição"], ["imposto", "Impostos simulados"], ["participacoes", "Participações"], ["coproducao", "Coprodução"]]:
+			linhas.append([k[1], -totais[k[0]]])
+		linhas.append(["Repasse líquido", totais.caixa])
+	var gasto := 0.0
+	for v in f.marketing.values(): gasto += v
+	for tr in f.get("campanha_video", []): gasto += tr.get("verba", 0.0)
+	gasto *= 1.0 - float(f.socio.parte)
+	linhas.append(["Demais receitas", f.receita - totais.get("caixa", 0.0)])
+	linhas.append(["Publicidade", -gasto])
+	linhas.append(["Outras despesas da obra", gasto - f.gasto])
+	linhas.append(["Resultado realizado", m.lucro(f)])
+	var c := Ui.coluna([], 4)
+	for linha in linhas:
+		if absf(linha[1]) < 0.000001: continue
+		var forte: bool = linha[0] in ["Repasse líquido", "Resultado realizado"]
+		c.add_child(Ui.linha([Ui.cresce(Ui.rot(linha[0], 15, Ui.TINTA if forte else Ui.CINZA, forte)), Ui.rot(m.dinheiro(linha[1]), 15, Ui.TINTA, true)]))
+	return Tela.secao("O que entrou no caixa", c)
+
+
+static func _amostra(m: Mundo, f: Dictionary, a: Dictionary) -> Control:
+	var c := Ui.coluna([], 8)
+	c.add_child(Ui.rot("%s votos simulados · desvio de %.1f em 100 · %d%% recomendam e %d%% rejeitam" % [Dados.milhar(a.n), a.desvio, roundi(100 * a.recomenda), roundi(100 * a.rejeita)], 15, Ui.CINZA, false, true))
+	c.add_child(Ui.rot("Recomendação a partir de 4 estrelas. Rejeição até 2. A amostra reúne quem foi à sessão.", 14, Ui.CINZA, false, true))
+	if a.evolucao.size() > 1:
+		c.add_child(Grafico.linha([{"nome": "Nota semanal", "v": a.evolucao.map(func(x): return [x.s, x.nota])}], {"alt": 135, "min": 0, "fmt": func(v): return "%.1f" % v, "fmt_x": func(v): return m.data_curta(int(v)).left(-5)}))
+	var lista: Array = a.cenas.filter(func(x): return x.n > 2)
+	lista.sort_custom(func(x, y): return x.desvio > y.desvio)
+	if lista:
+		var papel := Ui.coluna([Pecas.maquina_forte("CENAS QUE DIVIDIRAM A PLATEIA", 15)], 5)
+		for x in lista.slice(0, 3):
+			papel.add_child(Pecas.maquina("%s · desvio %.1f · %d respostas" % [x.nome, x.desvio, x.n], 14))
+		c.add_child(Pecas.folha(papel, 13))
+	return c
 
 
 static func criticas(t: Tela, f: Dictionary) -> Control:
@@ -43,7 +92,9 @@ static func criticas(t: Tela, f: Dictionary) -> Control:
 		g.add_child(Pecas.folha(Ui.linha([Ui.larg(Ui.tit(str(r.nota), 54, Ui.cor_nota(r.nota).darkened(0.5)), 58), tx], 14), 14))
 	var dir := Ui.coluna([], 14)
 	var fr: Array = f.histograma
-	dir.add_child(Tela.secao("Notas do público", Grafico.colunas(fr.map(func(x): return x * 100.0), {"alt": 150, "limpo": true, "rotulos": ["½", "1", "1½", "2", "2½", "3", "3½", "4", "4½", "5"], "fmt": func(v): return "%d%%" % int(round(v)), "cor": Grafico.SERIE[3]})))
+	if fr: dir.add_child(Tela.secao("Notas do público", Grafico.colunas(fr.map(func(x): return x * 100.0), {"alt": 150, "limpo": true, "rotulos": ["½", "1", "1½", "2", "2½", "3", "3½", "4", "4½", "5"], "fmt": func(v): return "%d%%" % int(round(v)), "cor": Grafico.SERIE[3]})))
+	if f.get("plateia", {}).get("n", 0): dir.add_child(_amostra(m, f, f.plateia))
+	elif not fr: dir.add_child(Ui.rot("Sem pesquisa presencial de plateia.", 14, Ui.CINZA))
 	var pos := m.redes.filter(func(p): return p.filme == f.id)
 	if pos:
 		var l := Ui.coluna([], 6)
@@ -58,10 +109,18 @@ static func salas(t: Tela, f: Dictionary) -> Control:
 	var isos: Array = f.por_pais.keys()
 	isos.sort_custom(func(a, b): return f.por_pais[a] > f.por_pais[b])
 	var mp := Mapa.novo(360)
-	var topo: float = f.por_pais[isos[0]]
+	var topo: float = maxf(0.000001, f.por_pais[isos[0]])
 	for i in isos:
 		mp.valores[i] = pow(f.por_pais[i] / topo, 0.4)
 		mp.dicas[i] = "%s\n%s" % [Banco.pais(i), m.dinheiro(f.por_pais[i])]
 	var it := []
 	for i in isos.slice(0, 18): it.append([Banco.pais(i), f.por_pais[i], Grafico.SERIE[0]])
-	return Ui.linha([Ui.enche(Ui.coluna([mp, Ui.rot("%s. %s ficou com %d%% da renda." % ["1 país" if isos.size() == 1 else "%d países" % isos.size(), Banco.pais(isos[0]), int(100 * topo / maxf(0.001, f.bilheteria))], 15, Ui.CINZA)], 8), 1.6), Ui.enche(Tela.rola("s2", Grafico.barras(it, {"fmt": func(v): return m.dinheiro(v), "num": 92, "nome": 130})))], 24)
+	var direita := Ui.coluna([], 10)
+	if f.get("extrato_salas", []):
+		var grade := Ui.coluna([Pecas.maquina_forte("SESSÕES E OCUPAÇÃO  /  SIMULAÇÃO", 15)], 4)
+		for e in f.extrato_salas:
+			grade.add_child(Pecas.maquina("%s   %s sessões   %d%%" % [m.data_curta(e.semana), Dados.milhar(e.sessoes), roundi(100 * e.ocupacao)], 14))
+		direita.add_child(Pecas.folha(grade, 14))
+	direita.add_child(Grafico.barras(it, {"fmt": func(v): return m.dinheiro(v), "num": 92, "nome": 130}))
+	var legenda := "%s. %s ficou com %d%% da renda." % ["1 país" if isos.size() == 1 else "%d países" % isos.size(), Banco.pais(isos[0]), int(100 * topo / maxf(0.001, f.bilheteria))]
+	return Ui.linha([Ui.enche(Ui.coluna([mp, Ui.rot(legenda, 15, Ui.CINZA, false, true)], 8), 1.6), Ui.enche(Tela.rola("s2", direita))], 24)

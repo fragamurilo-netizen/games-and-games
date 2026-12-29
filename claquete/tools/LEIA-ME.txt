@@ -1,0 +1,39 @@
+CLAQUETE   |   1.2.0   •   Windows x64
+
+Extraia o arquivo inteiro para uma pasta e abra Claquete.exe.
+O jogo funciona sem internet. Os valores usam dólares da época.
+
+PRIMEIRA SESSÃO
+
+• Guarde uma cópia da sua partida antiga antes de salvar na versão nova.
+• Em Elenco, abra uma ficha e entre no Provador. Escolha a roupa, as cores e o sapato. Confirme em “Vestir e guardar”. Os trajes modernos chegam a partir de 1992.
+• Em Filmes, abra Preparação antes do sinal verde. Para cada intérprete fictício adulto, compare o corpo de hoje com o do papel e escolha um figurino. A transformação avança durante a pré-produção. Você escolhe se o novo porte continua na carreira ou regride em 40 semanas ou dois anos.
+• Para filmar terror, encomende uma história de Terror com tema Sobrenatural. Na pós-produção, abra Montagem e entre em Efeitos. Escolha uma cena e ajuste a aparição, o clima e o momento de entrada. Na aba Trailer, você pode editar os cortes separadamente.
+• Sangue requer classificação 16 ou 18. Gore de criatura e nudez artística são opcionais e exigem classificação 18 e “Com polêmicas e temas adultos” ao começar a carreira. Use “Suavizar” na sessão para esconder os efeitos fortes.
+• Dentro de uma partida, pressione F3 para entrar no Camarim. Abra a ficha de um intérprete fictício e use Prova de câmera para comparar idade, luz, ângulo e expressão. Na aba Conversa, ouça o que ele procura antes de oferecer um trabalho.
+• Para cumprir uma promessa, inicie a produção do filme ou do piloto com a pessoa escalada. São 16 semanas para um lugar no elenco e 26 para o papel principal.
+• Em Montagem, alterne entre Cobertura automática e Planos originais antes de fechar o corte.
+• Em “Criar minha carreira”, faça seu perfil, compare sedes e escolha o capital. Comece em uma sala alugada para ter só uma vaga fixa, ou use a produtora independente para contar com mais caixa.
+• Em “Jogar O Último Rolo”, revise o início em Porto Alegre. Você decide se vai produzir o suspense, mudar a ideia ou arquivá-la. Comece entrevistando os três candidatos. O tempo fica parado enquanto você decide.
+• Na Diretoria, escolha uma ideia no Caderno. Abra Reunião para comparar três planos. Detalhes do roteiro e ajustes na seleção continuam editáveis até a confirmação.
+• Entre no filme para negociar, escalar e dar o sinal verde. Ao filmar, compare a reação da protagonista com a pista que ela viu. O plano duplo consome outra diária.
+• Em Minha carreira ou na tela do filme, use “Produzir e atuar”. Escolha o papel e o cachê antes de aprovar a filmagem. A origem Intérprete fica na biografia e é opcional.
+• Para uma série, escolha produção e atuação ao criá-la ou abra o elenco durante o desenvolvimento. “Cartaz da série” permite comparar seis artes inspiradas no acervo.
+• Em Montagem, organize a edição, faça uma sessão de teste e confira a cópia. Crie um cartaz no Ateliê e um trailer com as cenas liberadas.
+• Na Prancheta do Ateliê, a aba Ideias oferece referências da época. As artes do acervo são originais. A ficha indica quais obras receberam um estudo próprio e quais seguem a direção visual de outra.
+• Reserve a primeira exibição para um festival ou vá direto para o circuito. Depois da estreia, acompanhe sessões, repasses, opinião do público e contratos.
+
+O salvamento automático fica em %APPDATA%\Godot\app_userdata\Claquete\partidas.
+O anuário exportado e outros arquivos locais ficam na pasta de dados do jogo.
+Quem já tem uma partida pode criar um perfil sem pagar novamente pela empresa.
+O menu de pausa tem três arquivos independentes. A última carreira automática também é copiada para “Carreira anterior” ao começar outra partida.
+
+Retratos de arquivo e atribuições estão em FOTOS.txt. Os personagens em cena são ilustrados. A simulação cria histórias fictícias e estimativas.
+
+CARREIRA E ACERVO
+
+• F1 abre o guia da semana. Ele usa o caixa, os prazos e a situação do filme selecionado. Fechar o guia mantém o relógio parado.
+• Na Diretoria, abra Convites para atuar ou produzir em outros estúdios. Negocie valor, data e bônus. O cachê é seu. A produtora continua pagando as próprias despesas enquanto você estiver fora.
+• F2 abre a Cinemateca. Busque um título, registre uma lembrança, reveja uma cópia ou programe uma sessão de repertório. Deixe os direitos livres no fim da carreira em salas se quiser fazer a reprise logo.
+• Em Minha carreira, Legado, você pode deixar uma empresa e começar outra. Consulte Bilheteria, Produtoras para acompanhar a antiga casa. O catálogo acompanha a empresa vendida.
+• Esc abre a pausa no lote. Em Opções, ajuste volume, tamanho da interface, tela cheia e pausa antes do vencimento de convites. F11 alterna tela cheia. Espaço pausa, 1 a 3 ajustam o ritmo e 4 avança até uma decisão ou por até 12 semanas.

@@ -27,11 +27,12 @@ static func resolucao(largura: float) -> int:
 
 
 static func ficha(m: Mundo, o: Dictionary) -> Dictionary:
-	if o.has("papeis"): return Cartaz.de(m, o)
-	if not _fichas.has(o.id):
+	if o.has("papeis") or o.get("meu", false): return Cartaz.de(m, o)
+	var chave := "%s|%d|%s" % [o.id, int(o.get("serie", false)), o.titulo]
+	if not _fichas.has(chave):
 		if _fichas.size() > 3000: _fichas.clear()
-		_fichas[o.id] = Cartaz.de(m, o)
-	return _fichas[o.id]
+		_fichas[chave] = Cartaz.de(m, o)
+	return _fichas[chave]
 
 
 func _draw() -> void:

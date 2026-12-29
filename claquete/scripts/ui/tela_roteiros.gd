@@ -177,7 +177,7 @@ func _pedido(o: Dictionary) -> Control:
 	lista.add_child(linha0)
 	for id in autores.slice(0, 40):
 		var tv := Elenco.talento_visto(m, id)
-		lista.add_child(Pecas.pessoa(m, id, jogo, "Talento %d%s, forte em %s" % [int(tv.v), " ± %d" % tv.margem if tv.margem > 2 else "", Banco.genero(m.pessoa(id).fortes[0]).to_lower()], Ui.rot(m.dinheiro(m.custo_encomenda(id)), 14, Ui.CINZA), 36.0, o.autor == id, func(): o.autor = id; refaz()))
+		lista.add_child(Pecas.pessoa(m, id, jogo, "Talento %d%s, forte em %s" % [int(tv.v), " ± %d" % tv.margem if tv.margem > 2 else "", (Banco.genero(m.pessoa(id).fortes[0]).to_lower() if m.pessoa(id).fortes else "formação geral")], Ui.rot(m.dinheiro(m.custo_encomenda(id)), 14, Ui.CINZA), 36.0, o.autor == id, func(): o.autor = id; refaz()))
 	var busca := LineEdit.new()
 	busca.placeholder_text = "Procurar roteirista"
 	busca.text_submitted.connect(func(t): est.autores = Elenco.procurar(m, {"cargo": "roteiro", "texto": t, "quantos": 40}) if t.strip_edges() else []; refaz())
@@ -189,7 +189,7 @@ func _pedido(o: Dictionary) -> Control:
 # ---------------------------------------------------------------- continuações
 
 func _franquias() -> Control:
-	var fs := m.lancados().filter(func(f): return not f.sequencia and f.fase == "catalogo")
+	var fs := m.lancados().filter(func(f): return not f.get("empresa_anterior", false) and not f.sequencia and f.fase == "catalogo")
 	if fs.is_empty(): return vazio("Nada para continuar ainda", "Quando um filme seu sair de cartaz, a continuação pode ser encomendada aqui.")
 	fs.sort_custom(func(a, b): return a.bilheteria > b.bilheteria)
 	var g := Ui.fluxo([], 16)

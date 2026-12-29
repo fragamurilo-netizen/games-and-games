@@ -1,15 +1,17 @@
 extends Tela
 ## Central de estatísticas: rankings do cinema inteiro, números da casa, duelo lado a lado, um século em gráficos e caminhos entre pessoas.
 
+const Pesquisa = preload("res://scripts/sim/investigacao.gd")
 const OURO := [Color("e8c15a"), Color("c3ccd8"), Color("c98a5a")]
 
 
 func topo() -> Control:
-	return abas("aba", [["ranking", "Rankings"], ["casa", "Meu estúdio"], ["duelo", "Lado a lado"], ["seculo", "Um século"], ["teia", "Conexões"]], "ranking")
+	return abas("aba", [["ranking", "Rankings"], ["memoria", "Investigar"], ["casa", "Meu estúdio"], ["duelo", "Lado a lado"], ["seculo", "Um século"], ["teia", "Conexões"]], "ranking")
 
 
 func monta() -> Control:
 	match est.get("aba", "ranking"):
+		"memoria": return _memoria()
 		"casa": return _casa()
 		"duelo": return _duelo()
 		"seculo": return _seculo()
@@ -20,6 +22,11 @@ func monta() -> Control:
 func _valor(por: String, v: float) -> String:
 	match por:
 		"bil", "custo", "tombo", "porfilme": return m.dinheiro(v * m.indice())
+		"nominal": return m.dinheiro(v)
+		"ing":
+			if v > 1000: return ("%.2f bi" % (v / 1000)).replace(".", ",")
+			return ("%.1f mi" % v).replace(".", ",") if v >= 1.0 else Mundo.gente_txt(v)
+		"media", "nota": return ("%.1f" % v).replace(".", ",")
 		"retorno": return ("%.1f x" % v).replace(".", ",")
 		"dur": return "%dh%02d" % [int(v) / 60, int(v) % 60]
 	return Dados.milhar(int(v))
@@ -60,20 +67,32 @@ func _abrir(quem: String, id: String) -> Callable:
 func _ranking() -> Control:
 	var quem: String = est.get("quem", "filmes")
 	var gente := quem not in ["filmes", "casas", "paises", "generos"]
-	var pors: Array = Dados.DE_FILME if quem == "filmes" else (Dados.DE_GENTE if gente else Dados.DE_GENTE.slice(0, 5))
+	var pors: Array = Dados.DE_FILME if quem == "filmes" else (Dados.DE_GENTE if gente else Dados.DE_GENTE.slice(0, -1))
 	var por: String = est.get("por", "bil")
 	if por not in pors: por = pors[0]
 	var dec: int = est.get("dec", 0)
-	var o := {"genero": est.get("genero", "") if quem != "generos" else "", "pais": est.get("pais", "") if quem != "paises" else ""}
+	var o := {"fonte": est.get("fonte", ""), "genero": est.get("genero", "") if quem != "generos" else "", "pais": est.get("pais", "") if quem != "paises" else ""}
 	if dec > 0: o.merge({"de": dec, "ate": dec + 9})
+	if est.get("numero", "") != "":
+		var alvo: String = est.numero
+		return _detalhe(quem, por, alvo, o)
 	# --- à esquerda, a pergunta
 	var ps := Ui.coluna([], 2)
 	for k in Dados.QUEM: ps.add_child(Ui.clicavel(Ui.linha([Icone.no({"filmes": "rolo", "ator": "mascara", "direcao": "megafone", "roteiro": "lapis", "musica": "play", "fotografia": "camera", "montagem": "tesoura", "casas": "claquete", "paises": "globo", "generos": "grade"}[k], 18, Ui.destaque if k == quem else Ui.CINZA), Ui.rot(Dados.QUEM[k], 16, Ui.TINTA, k == quem)], 10), muda.bind("quem", k), k == quem, 8))
 	var fil := Ui.coluna([Ui.rot("Época", 14, Ui.CINZA), _menu([[0, "Todos os tempos"]] + _decadas().map(func(d): return [d, "%d a %d" % [d, mini(d + 9, m.ano())]]), "dec", 0)], 6)
 	if quem != "generos": fil.add_child(Ui.rot("Gênero", 14, Ui.CINZA)); fil.add_child(_menu([["", "Todos"]] + Banco.GEN.map(func(g): return [g, Banco.genero(g)]), "genero", ""))
-	if quem != "paises": fil.add_child(Ui.rot("País" if quem != "ator" else "País de quem atua", 14, Ui.CINZA)); fil.add_child(_menu(_paises_menu("Mundo todo"), "pais", ""))
-	if o.genero != "" or o.pais != "" or dec > 0: fil.add_child(Ui.bot("Limpar", func(): for k in ["dec", "genero", "pais"]: est.erase(k); refaz()))
-	var esq := rola("quem", Ui.coluna([ps, Ui.painel(fil, 14)], 14))
+	if quem != "paises": fil.add_child(Ui.rot("País" if not gente else "País da pessoa", 14, Ui.CINZA)); fil.add_child(_menu(_paises_menu("Mundo todo"), "pais", ""))
+	fil.add_child(Ui.rot("Origem da renda", 14, Ui.CINZA))
+	fil.add_child(_menu(Dados.FONTES.keys().map(func(k): return [k, Dados.FONTES[k]]), "fonte", ""))
+	if o.genero != "" or o.pais != "" or dec > 0 or o.fonte != "":
+		fil.add_child(Ui.bot("Limpar", func():
+			for k in ["dec", "genero", "pais", "fonte"]: est.erase(k)
+			refaz()))
+	var filtro := {"quem": quem, "por": por, "dec": dec, "genero": o.genero, "pais": o.pais, "fonte": o.fonte}
+	var atalho := Ui.fluxo([Ui.bot("Salvar filtro", _guardar.bind(filtro))], 4)
+	if m.mercado_vivo.has("filtro"):
+		atalho.add_child(Ui.bot("Aplicar salvo", func(): est.merge(m.mercado_vivo.filtro, true); refaz()))
+	var esq := rola("quem", Ui.coluna([atalho, ps, Ui.painel(fil, 14)], 12))
 	# --- no centro, o pódio e a lista
 	var v := Dados.ranking(m, quem, por, o, 60)
 	var c := Ui.coluna([Ui.escolha(pors.map(func(k): return [k, Dados.POR[k]]), por, muda.bind("por"), 14, true)], 12)
@@ -88,20 +107,22 @@ func _ranking() -> Control:
 		var x: Dictionary = v[i]
 		var b := ColorRect.new()
 		b.color = Ui.AMARELO if x.meu else Grafico.SERIE[0]
-		b.custom_minimum_size = Vector2(maxf(3.0, 400.0 * x.v / v[0].v), 9)
+		b.custom_minimum_size = Vector2(maxf(3.0, 262.0 * x.v / v[0].v), 9)
 		b.size_flags_vertical = SIZE_SHRINK_CENTER
-		var tx := Ui.coluna([Ui.corta(Ui.rot(x.nome, 16, Ui.AMARELO if x.meu else Ui.TINTA, true)), Ui.corta(Ui.rot(x.sub + (", renda estimada" if x.est else ""), 13, Ui.CINZA))], 0)
+		var tx := Ui.coluna([Ui.corta(Ui.rot(x.nome, 16, Ui.AMARELO if x.meu else Ui.TINTA, true)), Ui.corta(Ui.rot(x.sub + (", inclui estimativa" if x.est else ""), 13, Ui.CINZA))], 0)
 		var li := Ui.linha([Ui.larg(Ui.ao_lado(Ui.tit(str(i + 1), 26, Ui.CINZA)), 36)], 12)
-		if _figura(quem, x, 32.0): li.add_child(_figura(quem, x, 32.0))
+		var fig := _figura(quem, x, 32.0)
+		if fig: li.add_child(fig)
 		li.add_child(Ui.cresce(tx))
-		li.add_child(Ui.larg(Ui.linha([b]), 404))
-		li.add_child(Ui.larg(Ui.ao_lado(Ui.rot(_valor(por, x.v), 16, Ui.TINTA, true)), 104))
+		li.add_child(Ui.larg(Ui.linha([b]), 266))
 		var ac := _abrir(quem, x.id)
-		l.add_child(Ui.clicavel(li, ac, false, 4) if ac.is_valid() else Ui.margem(li, 4, 4))
-	var nota_ := {"bil": "Em dinheiro de %d, corrigido pelo preço do ingresso. Filmes antigos e pequenos entram com renda estimada; dos clássicos, descontamos as reestreias." % m.ano(), "retorno": "Só filmes com custo e renda conhecidos.", "tombo": "Custo menos metade da renda, a parte que costuma voltar. Só números conhecidos.", "custo": "Em dinheiro de %d, só orçamentos conhecidos." % m.ano(), "media": "Pelo menos %d filmes com nota, e nota em metade da carreira." % (5 if dec == 0 and o.genero == "" else 3), "porfilme": "Pelo menos %d filmes, em dinheiro de %d." % [5 if dec == 0 and o.genero == "" else 3, m.ano()], "bons": "Filmes com nota 75 ou mais.", "premios": "Prêmios e homenagens registrados até aqui."}.get(por, "") as String
+		var item: Control = Ui.clicavel(li, ac, false, 4) if ac.is_valid() else Ui.margem(li, 4, 4)
+		var numero := Ui.larg(Ui.ao_lado(Ui.rot(_valor(por, x.v), 16, Ui.TINTA, true)), 122)
+		l.add_child(Ui.linha([Ui.cresce(item), Ui.clicavel(numero, _ver_numero.bind(x), false, 7, Ui.PAINEL)]))
+	var nota_ := Dados.definicao(m, por, o)
 	var corpo_ := Ui.coluna([pod, l], 14)
 	c.add_child(Ui.enche(rola("lista|%s|%s" % [quem, por], corpo_)))
-	if nota_ != "": c.add_child(Ui.rot(nota_, 13, Ui.CINZA))
+	c.add_child(Ui.rot("Clique no valor para abrir a amostra.  " + nota_, 14, Ui.CINZA, false, true))
 	return dividir(esq, Ui.enche(c), 230)
 
 
@@ -135,7 +156,7 @@ func _degrau(quem: String, por: String, x: Dictionary, i: int) -> Control:
 	var nome := Ui.ao_lado(Ui.rot(x.nome, 18, Ui.AMARELO if x.meu else Ui.TINTA, true, true), HORIZONTAL_ALIGNMENT_CENTER)
 	nome.max_lines_visible = 2
 	c.add_child(nome)
-	c.add_child(Ui.ao_lado(Ui.rot(x.sub, 13, Ui.CINZA), HORIZONTAL_ALIGNMENT_CENTER))
+	c.add_child(Ui.ao_lado(Ui.rot(x.sub + ("  ·  estimativa" if x.est else ""), 13, Ui.CINZA), HORIZONTAL_ALIGNMENT_CENTER))
 	var bl := PanelContainer.new()
 	var sb := Ui.caixa(OURO[i].darkened(0.62), 4, 8, OURO[i])
 	sb.set_border_width_all(0)
@@ -145,7 +166,9 @@ func _degrau(quem: String, por: String, x: Dictionary, i: int) -> Control:
 	var tx := Ui.linha([Ui.tit(str(i + 1), [64, 50, 42][i], OURO[i]), Ui.tit(_valor(por, x.v), [38, 32, 28][i])], 14)
 	tx.alignment = BoxContainer.ALIGNMENT_CENTER
 	bl.add_child(tx)
-	c.add_child(bl)
+	var acao := Ui.clicavel(bl, _ver_numero.bind(x), false, 2)
+	acao.tooltip_text = "Ver definição e amostra de " + x.nome
+	c.add_child(acao)
 	return c
 
 
@@ -478,3 +501,132 @@ func _acha(k: String, nome: String, id: String) -> Control:
 			for x in Elenco.procurar(m, {"texto": t, "quantos": 3}): achados.add_child(Ui.cresce(Pecas.pessoa(m, x, jogo, "", null, 34, false, muda.bind(k, x)))))
 	var so := Ui.bot("Sortear", func(): muda(k, Elenco.procurar(m, {"cargo": "ator", "quantos": 400}).pick_random()))
 	return Ui.cresce(Ui.coluna([Ui.linha([Ui.rot(nome, 15, Ui.CINZA), Ui.cresce(busca), so], 10), achados], 6))
+
+
+func _guardar(filtro: Dictionary) -> void:
+	m.mercado_vivo.filtro = filtro
+	jogo.avisar("Filtro salvo com a carreira." if m.salvar() == OK else "O filtro vale nesta sessão. A gravação falhou.")
+	refaz()
+
+
+func _ver_numero(x: Dictionary) -> void:
+	est.nome_numero = x.nome
+	est.pagina = 0
+	est.rol_ranking = rolagens()
+	muda("numero", x.id)
+
+
+func _voltar_ranking() -> void:
+	muda("numero", "")
+	repoe.call_deferred(est.get("rol_ranking", {}))
+
+
+func _paginar(total: int, pagina: int, chave: String) -> Control:
+	var fim := maxi(1, ceili(total / 30.0))
+	var ant := Ui.bot("‹", muda.bind(chave, pagina - 1))
+	var prox := Ui.bot("›", muda.bind(chave, pagina + 1))
+	ant.disabled = pagina == 0
+	prox.disabled = pagina + 1 == fim
+	return Ui.linha([ant, Ui.rot("%d / %d" % [pagina + 1, fim], 14, Ui.CINZA), prox], 8)
+
+
+func _detalhe(quem: String, por: String, alvo: String, o: Dictionary) -> Control:
+	var premio := por == "premios"
+	var v := Dados.trofeus(m, alvo, o) if premio else Dados.componentes(m, quem, por, alvo, o)
+	var pagina := clampi(est.get("pagina", 0), 0, maxi(0, ceili(v.size() / 30.0) - 1))
+	var cab := Ui.linha([Ui.bot("‹ Rankings", _voltar_ranking), Ui.corta(Ui.tit(est.get("nome_numero", alvo), 30))], 12)
+	if not premio: cab.add_child(Ui.bot("Exportar amostra · CSV", _csv.bind(v)))
+	if v.size() > 30: cab.add_child(_paginar(v.size(), pagina, "pagina"))
+	var periodo := "Até " + m.data_curta(m.semana)
+	if o.has("de"): periodo = "%d a %d" % [o.de, mini(o.ate, m.ano())]
+	var resumo := Ui.coluna([Pecas.maquina_forte("%s    /    %s    /    %d registros" % [Dados.POR[por].to_upper(), periodo, v.size()], 18),
+		Pecas.maquina(Dados.definicao(m, por, o))], 6)
+	var linhas := Ui.coluna([], 6)
+	if not premio:
+		var n := [0, 0, 0]
+		var nominal := 0.0
+		var corr := 0.0
+		var ing := 0.0
+		for x in v:
+			n[["arquivo", "estimada", "partida"].find(x[Dados.FONTE])] += 1
+			nominal += x[Dados.NOMINAL]
+			corr += x[Dados.BIL]
+			ing += x[Dados.ING]
+		resumo.add_child(Pecas.maquina("Rendas documentadas %d   ·   estimadas %d   ·   simuladas %d" % n))
+		resumo.add_child(Pecas.maquina("Nominal %s   ·   Em %d %s   ·   Público %s" % [m.dinheiro(nominal), m.ano(), m.dinheiro(corr * m.indice()), _valor("ing", ing)]))
+	for x in v.slice(pagina * 30, pagina * 30 + 30):
+		if premio:
+			linhas.add_child(Ui.rot("%s  ·  %s  ·  %s" % [str(x[1]) if x[1] else "Sem ano", x[0], x[2] if x[2] else "Sem obra associada"], 16, Ui.TINTA, false, true))
+			continue
+		var info := "%d  ·  %s  ·  %s  ·  %s  ·  %s" % [x[Dados.ANO], Dados.FONTES[x[Dados.FONTE]], Banco.genero(Banco.GEN[x[Dados.G1]]),
+			"Crítica %d" % x[Dados.NOTA] if x[Dados.NOTA] else "Sem nota", "%d min" % x[Dados.DUR] if x[Dados.DUR] else "Duração ausente"]
+		var titulo := Ui.coluna([Ui.corta(Ui.rot(x[Dados.TIT], 17, Ui.TINTA, true)), Ui.corta(Ui.rot(info, 14, Ui.CINZA))], 3)
+		var renda := Ui.coluna([Ui.rot("%s nominais  ·  %s corrigidos" % [m.dinheiro(x[Dados.NOMINAL]), m.dinheiro(x[Dados.BIL] * m.indice())]),
+			Ui.rot("%s ingressos %s  ·  %s" % [_valor("ing", x[Dados.ING]), "estimados" if x[Dados.ING_EST] else "simulados",
+				"Custo de %s em %d" % [m.dinheiro(x[Dados.CUSTO] * m.indice()), m.ano()] if x[Dados.CUSTO] else "Custo desconhecido"], 14, Ui.CINZA)], 3)
+		linhas.add_child(Ui.clicavel(Ui.linha([Ui.cresce(titulo), renda], 15), jogo.abrir_obra.bind(x[Dados.ID]), false, 10, Ui.PAINEL))
+	return Ui.coluna([cab, Pecas.folha(resumo, 16), Ui.enche(rola("amostra%d" % pagina, linhas))], 12)
+
+
+func _csv(v: Array) -> void:
+	var box := FileDialog.new()
+	box.file_mode = FileDialog.FILE_MODE_SAVE_FILE
+	box.access = FileDialog.ACCESS_FILESYSTEM
+	box.add_filter("*.csv", "Obras da amostra")
+	box.current_dir = OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)
+	box.current_file = "Amostra-%d.csv" % m.ano()
+	box.file_selected.connect(func(path):
+		jogo.avisar("Amostra exportada." if Dados.exportar(m, v, path) == OK else "Falha ao gravar o CSV.")
+		box.queue_free())
+	box.canceled.connect(box.queue_free)
+	add_child(box)
+	box.popup_centered_ratio(0.65)
+
+
+func _abrir_fonte(x: Dictionary) -> void:
+	if m.series.has(x.obra):
+		jogo.estado("series").merge({"aba": "minhas", "temp": x.get("temporada", 0), "ep": x.get("ep", 0)}, true)
+	jogo.abrir_obra(x.obra)
+
+
+func _memoria() -> Control:
+	var tipo: String = est.get("pergunta", "perdas")
+	var chaves := Pesquisa.PERGUNTAS.keys()
+	var menu := Ui.coluna([], 4)
+	for k in chaves:
+		var txt := Ui.rot(Pesquisa.PERGUNTAS[k][0], 16, Ui.TINTA, k == tipo, true)
+		menu.add_child(Ui.clicavel(txt, muda.bind("pergunta", k), k == tipo, 11, Ui.PAINEL))
+	var linhas := Pesquisa.apurar(m, tipo)
+	var q: Array = Pesquisa.PERGUNTAS[tipo]
+	var folha := Ui.coluna([Pecas.maquina_forte(q[0], 20), Pecas.maquina(q[1]),
+		Pecas.maquina("%s    /    %d registros" % [m.data_curta(m.semana), linhas.size()], 14, Pecas.CINZA_PAPEL)], 8)
+	if tipo == "carreira" and m.fundador:
+		var d := m.fundador
+		folha.add_child(Pecas.maquina("Patrimônio %s  ·  Participação %.1f%%  ·  Pró-labore recebido %s  ·  Dividendos %s" % [
+			m.dinheiro(d.patrimonio), d.participacao, m.dinheiro(d.pagos), m.dinheiro(d.dividendos)]))
+		if d.sucessor: folha.add_child(Pecas.maquina("Sucessão de %s" % d.sucessor))
+	var c := Ui.coluna([Pecas.folha(folha, 16)], 12)
+	if not linhas: c.add_child(Ui.rot("Ainda não há dados suficientes para esta comparação.", 16, Ui.CINZA, false, true))
+	var chave := "pag_" + tipo
+	var pg := clampi(est.get(chave, 0), 0, maxi(0, ceili(linhas.size() / 30.0) - 1))
+	if linhas.size() > 30: c.add_child(_paginar(linhas.size(), pg, chave))
+	for x in linhas.slice(pg * 30, pg * 30 + 30):
+		var cab := Ui.linha([Ui.corta(Ui.rot(x.titulo, 18, Ui.TINTA, true)), Ui.rot(x.valor, 18, Ui.destaque, true)], 10)
+		if x.pessoa: cab.add_child(Ui.bot("Carreira", jogo.abrir_pessoa.bind(x.pessoa)))
+		if x.obra and not x.has("obras"): cab.add_child(Ui.bot("Ver obra", _abrir_fonte.bind(x)))
+		var bloco := Ui.coluna([cab, Ui.rot(x.texto, 15, Ui.CINZA, false, true)], 6)
+		if x.get("obras", []):
+			var itens: Array = x.obras
+			var lista := []
+			for obra in itens:
+				var detalhe: String = obra.get("texto", "")
+				if obra.has("valor"): detalhe = m.dinheiro(obra.valor)
+				if obra.has("audiencia"): detalhe = Mundo.gente_txt(obra.audiencia)
+				lista.append(m.obra(obra.id).get("titulo", obra.id) + ("    ·    " + detalhe if detalhe else ""))
+			var indice := [0]
+			var op := Ui.opcoes(lista, 0, func(i): indice[0] = i)
+			op.fit_to_longest_item = false
+			op.clip_text = true
+			bloco.add_child(Ui.linha([Ui.cresce(op), Ui.bot("Ver obra", func(): _abrir_fonte({"obra": itens[indice[0]].id}))], 12))
+		c.add_child(Ui.painel(bloco, 14))
+	return dividir(rola("investigar", menu), rola("%s_%d" % [tipo, pg], c), 262)

@@ -10,8 +10,8 @@ static func avaliar(m: Mundo, f: Dictionary) -> void:
 	var g: Dictionary = Banco.generos[f.genero]
 	var fm: Dictionary = Banco.mercado.formatos[f.formato]
 	var final: Array = Producao.FINAIS[f.corte.final]
-	f.sorte_critica = f.get("sorte_critica", m.rng.randfn(0, 3.0))
-	f.sorte_publico = f.get("sorte_publico", m.rng.randfn(0, 3.0))
+	if not f.has("sorte_critica"): f.sorte_critica = m.rng.randfn(0, 3.0)
+	if not f.has("sorte_publico"): f.sorte_publico = m.rng.randfn(0, 3.0)
 	var base_c: float = f.qualidade + float(g.critica) + (f.partes.original - 52.0) * 0.17 + (50.0 - f.tom) * 0.03 + f.aj_critica + final[1] + float(fm.critica) * (1.0 if m.ano() > 1968 or f.formato != "pb" else 0.0) + f.sorte_critica
 	var base_p: float = f.qualidade + 8.5 + (f.partes.comercial - 50.0) * 0.17 + (f.comp.efeitos - 60.0) * 0.06 + f.aj_publico + final[2] + f.sorte_publico
 	if f.formato == "mudo" and m.ano() >= 1930: base_p -= 9.0
@@ -69,15 +69,92 @@ static func resenhar(m: Mundo, f: Dictionary) -> void:
 		f.resenhas.append({"c": i, "nota": int(n), "txt": _texto(m, f, cr, n, visto)})
 	f.resenhas.sort_custom(func(a, b): return a.nota > b.nota)
 	if not lista.is_empty(): f.critica = clampf(soma / lista.size() * 0.75 + f.critica * 0.25, 3, 99)
-	# Distribuição das notas do público, de 0,5 a 5 estrelas.
-	var h := []
-	var d := 13.0 + absf(f.partes.original - 50.0) * 0.12
-	for k in 10:
-		var x := 10.0 * k + 7.0
-		h.append(exp(-pow(x - f.publico_nota - 6.0, 2.0) / (2.0 * d * d)) + (0.05 if k in [0, 9] else 0.0))
-	var t := 0.0
-	for x in h: t += x
-	f.histograma = h.map(func(x): return x / t)
+	# Até a primeira sessão ainda não há votos. O corte, a promessa de
+	# campanha e as expectativas ficam congelados para toda a pesquisa.
+	f.histograma = []
+	f.plateia = _questionario(f)
+
+
+static func _questionario(f: Dictionary) -> Dictionary:
+	var tr := Trailer.publicado(f)
+	var prometido := Trailer.genero(f, tr.get("promessa", "fiel"))
+	var titulo: float = f.get("lembranca", 60.0)
+	var a := {"n": 0, "soma": 0, "quadrados": 0, "votos": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+		"grupos": {}, "evolucao": [], "cenas": [], "promessa": prometido, "recomenda": 0.0, "rejeita": 0.0, "desvio": 0.0}
+	var campanha := 0.0
+	for canal in f.marketing: campanha += f.marketing[canal]
+	for s in Banco.mercado.segmentos:
+		var gosto := float(Banco.generos[f.genero].seg[s])
+		var expectativa := float(Banco.generos[prometido].seg[s])
+		var peso: float = Banco.mercado.segmentos[s].peso * (gosto * 0.37 + expectativa * 0.63)
+		for canal in f.marketing:
+			if s in Banco.mercado.canais[canal].seg: peso *= 1.0 + 0.42 * f.marketing[canal] / maxf(0.001, campanha)
+		if s == tr.get("alvo", ""): peso *= 1.6
+		if s == "familia" and f.publico in ["16", "18"]: peso *= 0.04
+		if s == "cinefilos": peso *= 1.38 if f.gancho_campanha == "critica" else 0.95
+		if s == "jovens": peso *= 1.30 if f.gancho_campanha == "espetaculo" else 1.0
+		if s in ["casais", "familia"]: peso *= 0.92 + f.capa_nota / 430.0
+		if s == "maduros": peso *= 0.90 + titulo / 600.0
+		var base: float = f.seg[s] - maxf(0.0, expectativa - gosto) * 27.0
+		a.grupos[s] = {"peso": peso, "base": base, "soma": 0, "n": 0}
+	for c in f.cenas:
+		if not c.corte: continue
+		var divisao := absf(f.tom - 55.0) * 0.12 + maxf(0.0, f.partes.original - 55.0) * 0.16
+		if c.nota < 54: divisao += 7.0
+		a.cenas.append({"nome": c.nome, "nota": c.nota, "divisao": divisao, "soma": 0, "quadrados": 0, "n": 0})
+	if a.cenas and f.corte.final in ["amargo", "aberto"]: a.cenas[-1].divisao += 17.0
+	return a
+
+
+## Uma entrevista por ingresso, limitada à amostra semanal. O público que
+## chega mais tarde escolhe também pelas recomendações do próprio grupo.
+static func ouvir(m: Mundo, f: Dictionary, ingressos: float) -> void:
+	if ingressos <= 0.0: return
+	if not f.has("plateia"): f.plateia = _questionario(f)
+	var a: Dictionary = f.plateia
+	var qtd := mini(floori(ingressos * 1000000.0), clampi(roundi(190 * sqrt(ingressos)), 12, 380))
+	if qtd <= 0: return
+	var total := 0.0
+	var grupos := []
+	for g in a.grupos.values():
+		var eco := clampf(0.55 + g.soma / maxf(1, g.n) / 130.0, 0.55, 1.35) if g.n else 1.0
+		total += g.peso * eco
+		grupos.append([total, g])
+	var soma := 0
+	for i in qtd:
+		var limiar := m.rng.randf() * total
+		var grupo: Dictionary = grupos[-1][1]
+		for linha in grupos:
+			if linha[0] >= limiar:
+				grupo = linha[1]
+				break
+		var nota: float = grupo.base + m.rng.randfn(0.0, 9.0)
+		if a.cenas:
+			var cena: Dictionary = m.sortear(a.cenas)
+			var reacao: float = (cena.nota - 65.0) * 0.2 + cena.divisao * (1 if m.rng.randf() < 0.5 else -1)
+			nota += reacao
+			cena.soma += reacao
+			cena.quadrados += reacao * reacao
+			cena.n += 1
+		var voto := clampi(roundi(nota / 10.0), 1, 10)
+		a.votos[voto - 1] += 1
+		grupo.n += 1
+		grupo.soma += voto * 10
+		soma += voto * 10
+		a.quadrados += voto * voto * 100
+	a.n += qtd
+	a.soma += soma
+	f.histograma = a.votos.map(func(x): return float(x) / a.n)
+	f.publico_nota = float(a.soma) / a.n
+	a.recomenda = f.histograma[7] + f.histograma[8] + f.histograma[9]
+	a.rejeita = f.histograma[0] + f.histograma[1] + f.histograma[2] + f.histograma[3]
+	a.desvio = sqrt(maxf(0.0, float(a.quadrados) / a.n - f.publico_nota * f.publico_nota))
+	a.evolucao.append({"s": m.semana, "n": qtd, "nota": float(soma) / qtd})
+	for s in a.grupos:
+		var g: Dictionary = a.grupos[s]
+		if g.n: f.seg[s] = float(g.soma) / g.n
+	for c in a.cenas:
+		if c.n: c.desvio = sqrt(maxf(0.0, float(c.quadrados) / c.n - pow(float(c.soma) / c.n, 2)))
 
 
 static func _texto(m: Mundo, f: Dictionary, cr: Dictionary, nota: float, visto: Dictionary) -> String:

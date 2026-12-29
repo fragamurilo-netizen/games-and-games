@@ -1,7 +1,7 @@
 class_name Censura
 extends RefCounted
 ## Cinema para maiores de 18: o tom ousado que o filme assume, quem topa fazer e o que a censura de cada país e época
-## deixa passar. Nada é mostrado nem descrito: o jogo decide tom, cortes, classificação e repercussão.
+## deixa passar. O corte e a classificação limitam os efeitos que podem entrar na cópia.
 ## Filme sensual só leva elenco e direção inventados, maiores de 21; gente real nunca é escalada nele.
 
 const OUSADIA := ["", "Sugerido", "Ousado", "Sem concessões"]

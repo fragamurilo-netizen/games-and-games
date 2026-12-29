@@ -5,7 +5,8 @@ extends RefCounted
 ## f.trailer = {cortes, promessa, seg, revela, semente, solto, nota, itens, vistas}
 ## corte: {t, dur, cena, plano, foco, sem, mov, trans, txt, sub, parte}. t: quadro, cartela, estudio, credito, titulo, data, preto, selo.
 
-const DURACOES := {30: "Teaser, 30 s", 60: "Trailer, 1 min", 90: "Trailer longo, 1 min 30"}
+const PECAS := {"teaser": "Teaser", "principal": "Principal", "spot": "Spot", "internacional": "Internacional"}
+const DURACOES := {15: "Spot, 15 s", 30: "Teaser, 30 s", 60: "Trailer, 1 min", 90: "Trailer longo, 1 min 30"}
 const REVELA := ["Quase nada", "O bastante", "O filme inteiro"]
 const MOVS := {"aprox": "Aproxima", "afasta": "Afasta", "dir": "Corre à direita", "esq": "Corre à esquerda", "sobe": "Sobe", "desce": "Desce", "treme": "Câmera na mão", "fixo": "Parada"}
 const TRANS := {"corte": "Corte seco", "fade": "Fusão", "preto": "Pelo preto", "flash": "Clarão", "iris": "Íris", "cortina": "Cortina"}
@@ -25,14 +26,18 @@ static func formato(ano: int) -> float:
 
 
 static func pode(f: Dictionary) -> bool:
-	return cenas_prontas(f, 2).size() >= 4
+	return f.get("cenas", []).filter(func(c): return c.filmada >= 0).size() >= 4
 
 
 ## Cenas que já existem em película. revela 0 esconde a segunda metade; 1 guarda o final; 2 mostra tudo.
 static func cenas_prontas(f: Dictionary, revela: int) -> Array:
-	var teto: int = [4, 5, 9][revela]
+	var teto: int = [4, 5, 9][clampi(revela, 0, 2)]
 	var v := []
-	for i in f.cenas.size(): if int(f.cenas[i].filmada) >= 0 and int(f.cenas[i].slot) <= teto: v.append(i)
+	for i in f.cenas.size():
+		var c: Dictionary = f.cenas[i]
+		if int(c.filmada) < 0 or int(c.slot) > teto or not c.get("corte", true): continue
+		if revela < 2 and (c.get("segredo", false) or c.get("tipo", "") == "revelacao"): continue
+		v.append(i)
 	return v
 
 
@@ -48,6 +53,7 @@ static func genero(f: Dictionary, promessa: String) -> String:
 
 
 static func musica(f: Dictionary, tr: Dictionary) -> Dictionary:
+	if tr.has("som"): return tr.som
 	return Banco.trailers.musicas[genero(f, tr.promessa)]
 
 
@@ -64,16 +70,25 @@ static func _nomes(f: Dictionary, t: String) -> String:
 ## Monta o trailer inteiro. op: {promessa, seg, revela, semente}.
 static func montar(m: Mundo, f: Dictionary, op := {}) -> Dictionary:
 	var tr := {"promessa": "fiel", "seg": 60, "revela": 1, "semente": hash(f.id)}.merged(op, true)
-	tr.merge({"solto": -1, "nota": 0.0, "itens": [], "vistas": 0.0})
+	tr.merge({"solto": -1, "nota": 0.0, "itens": [], "vistas": 0.0, "verba": 0.0, "alvo": "todos", "ritmo": 1.0,
+		"peca": "spot" if tr.seg <= 15 else ("teaser" if tr.seg <= 30 else "principal")})
+	if not op.has("revela") and tr.peca in ["teaser", "spot"]: tr.revela = 0
 	var r := RandomNumberGenerator.new()
 	r.seed = tr.semente
 	var g := genero(f, tr.promessa)
 	var ano: int = m.ano()
 	var e := era(ano)
-	var b: float = 60.0 / float(musica(f, tr).bpm)   # uma batida
+	var b: float = 60.0 / (float(musica(f, tr).bpm) * clampf(tr.ritmo, 0.75, 1.25))   # uma batida
 	var ks := cenas_prontas(f, tr.revela)
-	if ks.size() < 3: ks = cenas_prontas(f, 2)
-	if ks.is_empty(): return tr
+	if ks.is_empty():
+		# Mesmo sem material autorizado ainda se pode fazer uma chamada tipográfica.
+		tr.cortes = [_corte("estudio", 2.6, "abre", {"txt": m.estudio.nome}),
+			_corte("cartela", 3.2, "vira", {"txt": "Até onde você iria?"}),
+			_corte("preto", 0.6, "climax"), _corte("titulo", 4.0, "fim"),
+			_corte("data", 3.0, "fim", {"txt": _data(m, f, e)})]
+		tr.ano = ano
+		avaliar(m, f, tr)
+		return tr
 	var fortes: Array = ks.filter(func(k): return f.cenas[k].tipo in FORTES[g])
 	var calmas: Array = ks.filter(func(k): return f.cenas[k].tipo in CALMOS)
 	if fortes.size() < 2: fortes = ks
@@ -104,6 +119,15 @@ static func montar(m: Mundo, f: Dictionary, op := {}) -> Dictionary:
 		return ["aprox", "aprox", "afasta", "dir", "esq", "sobe"][r.randi() % 6]
 	var fr: Array = Banco.trailers.frases[g]
 	var falas: Array = fr[r.randi() % fr.size()].map(func(x): return _nomes(f, x))
+	# Um gancho do próprio roteiro. Só cita uma tomada que o jogador liberou.
+	if tr.promessa == "fiel":
+		var ganchos := []
+		for k in ks:
+			var cena: Dictionary = f.cenas[k]
+			if cena.get("segredo", false) or cena.get("entrada", 0) > 3 or cena.get("funcao", "") not in ["pergunta", "pista", "pacto"]: continue
+			var frase := str(Producao.Negativo.tomada(cena).get("fala", "")).strip_edges()
+			if frase.length() >= 8 and frase.length() <= 58 and frase not in ganchos: ganchos.append(frase)
+		for i in mini(ganchos.size(), falas.size()): falas[i] = ganchos[i]
 	var gritos: Array = Banco.trailers.gritos[g]
 	var troca: String = {"mudo": "iris", "classico": "cortina", "moderno": "corte", "video": "fade", "atual": "preto"}[e]
 	var le := func(s: float) -> float: return maxf(2.0, roundf(s / b))   # tempo de leitura, em batidas inteiras
@@ -137,13 +161,13 @@ static func montar(m: Mundo, f: Dictionary, op := {}) -> Dictionary:
 		var antes: Array = m.lancados().filter(func(x): return x.id != f.id and x.critica >= 70.0)
 		antes.sort_custom(func(x, y): return x.bilheteria > y.bilheteria)
 		if antes.size() and not curto: cred.push_front(["Do estúdio de", antes[0].titulo])
-	var passos: Array = [[3, 2], [2, 2, 2], [2, 1, 2], [2, 1, 1, 1], [1, 1, 1, 1]] if longo else ([[2, 1]] if curto else [[3, 2], [2, 2], [2, 1, 1], [1, 1, 1]])
+	var passos: Array = [[3, 2], [2, 2, 2], [2, 1, 2], [2, 1, 1, 1], [1, 1, 1, 1]] if longo else ([[3, 2], [2, 2], [2, 1]] if curto else [[3, 2], [2, 2], [2, 1, 1], [1, 1, 1]])
 	for i in passos.size():
 		for x in passos[i]: v.append(_corte("quadro", b * x, "sobe", pega.call(fortes if r.randf() < 0.65 else ks, ["medio", "dois", "geral", "ombro", "close", "contra", "detalhe"]).merged({"mov": mov.call("sobe"), "trans": "cortina" if e == "classico" and r.randf() < 0.3 else "corte"})))
 		if i < cred.size(): v.append(_corte("credito", b * le.call(1.7 if ano < 1980 else 1.35), "sobe", {"txt": cred[i][1], "sub": cred[i][0]}))
 	for i in range(passos.size(), cred.size()): v.append(_corte("credito", b * le.call(1.35), "sobe", {"txt": cred[i][1], "sub": cred[i][0]}))
 	# clímax: rajada
-	var rajada := 6 if curto else (18 if longo else 12)
+	var rajada := 5 if curto else (18 if longo else 12)
 	if ano < 1965: rajada = rajada / 2
 	for i in rajada:
 		var meio: bool = ano >= 1965 and (i % 4 > 1 or i > rajada * 0.6)
@@ -160,6 +184,26 @@ static func montar(m: Mundo, f: Dictionary, op := {}) -> Dictionary:
 	if sobra > b and estica.size():
 		var cada := floorf(sobra / b / estica.size())
 		for x in estica: x.dur += b * minf(cada, 3.0)
+	if tr.peca == "spot":
+		v = [_corte("quadro", 2.5, "abre", pega.call(calmas, ["geral"])),
+			_corte("cartela", 2.5, "vira", {"txt": falas[0]}),
+			_corte("quadro", 2.0, "sobe", pega.call(fortes, ["medio"])),
+			_corte("quadro", 1.5, "climax", pega.call(fortes, ["close"])),
+			_corte("preto", 0.5, "fim"), _corte("titulo", 3.2, "fim"), v[-1]]
+		v[-1].dur = 2.8
+	elif tr.peca == "internacional":
+		v.insert(1, _corte("cartela", 2.8, "abre", {"txt": Banco.pais(f.pais).to_upper(), "trans": "fade"}))
+	if ks.size() < 3:
+		# Com pouco negativo, menos repetição. Nunca se amplia a permissão para preencher a duração.
+		var resto := []
+		var limite := ks.size() * 3
+		for p in v:
+			if p.t == "quadro":
+				if limite <= 0: continue
+				limite -= 1
+			resto.append(p)
+		v = resto
+	Trucagem.aplicar(m,f,v,true)
 	tr.cortes = v
 	tr.ano = ano
 	avaliar(m, f, tr)
@@ -245,26 +289,75 @@ static func avaliar(m: Mundo, f: Dictionary, tr: Dictionary) -> void:
 	tr.nota = clampf(tot, 1, 99)
 
 
-## Lança o trailer: uma vez por filme, antes da estreia. Dá assunto, mexe nas redes e fica valendo para a campanha.
+static func publicado(f: Dictionary) -> Dictionary:
+	var tr: Dictionary = f.get("trailer", {})
+	if tr.get("solto", -1) >= 0: return tr
+	return f.campanha_video[-1] if f.get("campanha_video", []) else {}
+
+
+static func disponiveis(f: Dictionary) -> Array:
+	return PECAS.keys().filter(func(k): return not f.get("campanha_video", []).any(func(x): return x.peca == k))
+
+
+static func congelar(m: Mundo, f: Dictionary, tr: Dictionary) -> void:
+	tr.imagens = {}
+	tr.marca = f.get("marca", {"nome": m.estudio.nome}).duplicate(true)
+	tr.titulo = f.titulo
+	tr.capa = Cartaz.de(m, f).duplicate(true)
+	tr.versao = 1
+	tr.genero = genero(f, tr.promessa)
+	tr.formato = f.formato
+	tr.som = musica(f, tr).duplicate(true)
+	tr.som.bpm *= float(tr.get("ritmo", 1.0))
+	for c in tr.cortes:
+		if c.t != "quadro": continue
+		var x: Dictionary = f.cenas[c.cena]
+		var t := Producao.Negativo.tomada(x)
+		c.fonte = str(t.get("id", "antiga-%d" % c.cena))
+		if tr.imagens.has(c.fonte): continue
+		var d: Dictionary = t.quadro if t else Quadro.base(m, f, c.cena, {"ano": m.ano0 + int(x.filmada) / 52})
+		tr.imagens[c.fonte] = d.duplicate(true)
+
+
+## Uma publicação de cada formato. A verba extra sai aqui e não reaparece no plano de lançamento.
 static func soltar(m: Mundo, f: Dictionary) -> bool:
 	var tr: Dictionary = f.get("trailer", {})
 	if tr.is_empty() or int(tr.solto) >= 0 or f.lancado >= 0: return false
+	var peca: String = tr.get("peca", "principal")
+	var verba := float(tr.get("verba", 0.0))
+	if peca not in disponiveis(f) or verba < 0 or verba * (1.0 - float(f.socio.parte)) > m.estudio.caixa: return false
+	var permitidas := cenas_prontas(f, tr.revela)
+	if tr.cortes.any(func(c): return c.t == "quadro" and c.cena not in permitidas): return false
+	if not f.has("campanha_video"): f.campanha_video = []
+	tr.peca = peca
+	tr.alvo = tr.get("alvo", "todos")
 	avaliar(m, f, tr)
+	congelar(m, f, tr)
 	tr.solto = m.semana
+	if verba > 0: m.paga_filme(f, verba)
+	var saturacao := 0.0
+	for x in f.campanha_video:
+		var mesmo: bool = x.alvo == tr.alvo or x.alvo == "todos" or tr.alvo == "todos"
+		saturacao += (0.32 if mesmo else 0.16) / (1.0 + float(m.semana - x.solto) / 4.0)
+	tr.saturacao = minf(0.85, saturacao)
+	var ganho := 1.0 - float(tr.saturacao)
 	var forca: float = (tr.nota - 40.0) / 60.0
-	f.hype += maxf(0.0, 2.0 + 11.0 * forca) * (0.6 if tr.seg <= 30 else 1.0)
+	var impulso := 1.0 + 0.28 * log(1.0 + verba / maxf(m.indice() * 0.1, 0.0001))
+	f.hype += ganho * maxf(0.0, 2.0 + 11.0 * forca) * (0.6 if tr.seg <= 30 else 1.0) * impulso
 	var ho: float = tr.itens[5][1]
-	if ho < 75.0: f.aj_publico -= (75.0 - ho) / 9.0
+	if ho < 75.0: f.aj_publico -= ganho * (75.0 - ho) / 9.0
 	var alc: float = pow(tr.nota / 60.0, 2.2) * (0.35 + Bilheteria.estrela(m, f) * 2.4 + f.hype / 60.0)
-	tr.vistas = snappedf(clampf(alc * (4.0 if m.ano() >= 2006 else 0.8) * m.rng.randf_range(0.75, 1.35), 0.02, 180.0), 0.01)
-	m.noticia("estreia", "%s solta o trailer de %s. %s" % [m.estudio.nome, f.titulo, "Ninguém fala de outra coisa." if tr.nota >= 78 else ("A recepção é boa." if tr.nota >= 58 else "A recepção é morna.")], f.id)
+	tr.vistas = snappedf(clampf(alc * impulso * (4.0 if m.ano() >= 2006 else 0.8) * m.rng.randf_range(0.75, 1.35), 0.02, 180.0), 0.01)
+	tr.incremento = tr.vistas * ganho
+	tr.conversao = clampf(ho * 0.0015 * ganho * (0.5 + tr.nota * 0.006), 0.002, 0.3)
+	f.campanha_video.append(tr.duplicate(true))
+	m.noticia("estreia", "%s divulga %s de %s. %s" % [m.estudio.nome, PECAS[peca].to_lower(), f.titulo, "Ninguém fala de outra coisa." if tr.nota >= 78 else ("A recepção é boa." if tr.nota >= 58 else "A recepção é morna.")], f.id)
 	Critica.comentar(m, f, "anuncio", 3 if tr.nota >= 60 else 1)
-	m.salvar()
 	return true
 
 
 ## Quanto a verba de trailer rende com este trailer. Sem trailer próprio, o departamento monta um correto.
 static func peso(f: Dictionary) -> float:
-	var tr: Dictionary = f.get("trailer", {})
+	var tr := publicado(f)
 	var n: float = tr.nota if not tr.is_empty() and int(tr.get("solto", -1)) >= 0 else 48.0
 	return 0.66 + n / 142.0

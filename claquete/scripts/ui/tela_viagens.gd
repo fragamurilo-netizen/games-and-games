@@ -130,6 +130,7 @@ func _inscricao(c: Dictionary) -> Control:
 		l.add_child(Ui.rot("Dá para inscrever filmes na pós-produção ou prontos, antes da estreia.", 15, Ui.CINZA, false, true))
 	else:
 		l.add_child(Ui.rot("Inscrever um filme custa %s" % m.dinheiro(0.08 * m.indice()), 14, Ui.CINZA))
+		if Viagens.exclusivo(c): l.add_child(Ui.rot("Exige a primeira exibição. Reserva as salas e a venda de direitos até a sessão.", 14, Ui.MEDIO, false, true))
 		for f in fs.slice(0, 3):
 			var ch := Viagens.chance(m, f, c)
 			var tarde: bool = f.data >= 0 and f.data < m.semana + Viagens.semanas_ate(m, c)
@@ -147,7 +148,7 @@ static func _passou(x: Dictionary) -> String:
 
 func _inscreve(f: Dictionary, c: Dictionary) -> void:
 	if m.inscrever(f, c.id): f.comitiva = 0
-	else: jogo.avisar("Não há dinheiro para a inscrição.")
+	else: jogo.avisar("Confira o caixa, as licenças e a exigência de primeira exibição.")
 	refaz()
 
 
@@ -163,6 +164,8 @@ func _comitiva(c: Dictionary, f: Dictionary) -> Control:
 		b.tooltip_text = q[1]
 		g.add_child(Ui.cresce(b))
 	l.add_child(g)
+	if f.get("reserva_festival", 0) > m.semana:
+		l.add_child(Ui.bot("Desistir da sessão e perder a taxa", func(): m.retirar_festival(f); m.salvar(); refaz()))
 	l.add_child(Ui.rot(Viagens.COMITIVAS[int(f.get("comitiva", 0))][1], 13, Ui.CINZA, false, true))
 	return l
 

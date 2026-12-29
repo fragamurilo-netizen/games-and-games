@@ -6,7 +6,7 @@ var f := {}
 
 func topo() -> Control:
 	var n := m.meus("pronto").filter(func(x): return x.data < 0).size()
-	return abas("aba", [["estreias", "Marcar estreia (%d)" % n if n else "Marcar estreia"], ["parada", "Parada da semana"], ["mundo", "Países"], ["recordes", "Recordes"]], "estreias" if n else "parada")
+	return abas("aba", [["estreias", "Marcar estreia (%d)" % n if n else "Marcar estreia"], ["parada", "Parada da semana"], ["mundo", "Países"], ["recordes", "Recordes"], ["rivais", "Produtoras"]], "estreias" if n else "parada")
 
 
 func monta() -> Control:
@@ -14,6 +14,7 @@ func monta() -> Control:
 		"estreias": return _estreias()
 		"mundo": return _mundo()
 		"recordes": return _recordes()
+		"rivais": return _companhias()
 	return _parada()
 
 
@@ -25,13 +26,15 @@ func _estreias() -> Control:
 		var c := vazio("Nenhum filme pronto", "Quando a pós-produção acabar, o filme aparece aqui para ganhar data, circuito e campanha.")
 		return c
 	f = filme_em_foco(fs)
-	var tira := Ui.linha([], 8)
+	var faixa := []
 	if fs.size() > 1:
+		var tira := Ui.linha([], 8)
+		faixa.append(tira)
 		for x in fs: tira.add_child(Ui.clicavel(Ui.linha([Poster.novo(m, x, 30), Ui.rot(x.titulo, 15, Ui.TINTA, true)], 8), func(): muda("filme", x.id), x.id == f.id, 5, Ui.PAINEL))
-	if f.data >= 0: return Ui.coluna([tira, _marcada()], 12)
+	if f.data >= 0: return Ui.coluna(faixa + [_marcada()], 12)
 	var P: Dictionary = _plano()
 	var visto := Bilheteria.leitura(m, f)
-	var prev := Bilheteria.prever(m, f, P.data, P.estreia, P.plano, P.alcance, P.gancho, visto)
+	var prev := _simular(P, visto)
 	var esq := _col_filme(visto, P)
 	var meio := _col_plano(P)
 	var dir := _col_conta(P, prev)
@@ -40,7 +43,7 @@ func _estreias() -> Control:
 	dir.custom_minimum_size.x = 340
 	esq.size_flags_horizontal = SIZE_FILL
 	dir.size_flags_horizontal = SIZE_FILL
-	return Ui.coluna(([tira] if fs.size() > 1 else []) + [_faixa_calendario(P), Ui.enche(corpo_)], 12)
+	return Ui.coluna(faixa + [_faixa_calendario(P), Ui.enche(corpo_)], 12)
 
 
 func _plano() -> Dictionary:
@@ -52,12 +55,12 @@ func _plano() -> Dictionary:
 		var ver := {"estreia": mp.get("estreia", "limitado"), "alcance": mp.get("alcance", "casa"), "plano": mp.get("plano", {}).duplicate(), "gancho": "historia", "data": data}
 		est[k] = ver
 	var P: Dictionary = est[k]
-	P.data = maxi(P.data, maxi(m.semana + 1, int(f.get("livre_em", 0))))
+	P.data = maxi(P.data, maxi(m.semana + 1, maxi(int(f.get("livre_em", 0)), int(f.get("reserva_festival", 0)))))
 	return P
 
 
 func _melhor_data() -> int:
-	var a := maxi(m.semana + 2, int(f.get("livre_em", 0)))
+	var a := maxi(m.semana + 2, maxi(int(f.get("livre_em", 0)), int(f.get("reserva_festival", 0))))
 	var b := a
 	var topo_ := -1.0
 	for s in range(a, a + 40):
@@ -72,11 +75,11 @@ func _faixa_calendario(P: Dictionary) -> Control:
 	c.custom_minimum_size = Vector2(300, 148)
 	Ui.cresce(c)
 	var a := m.semana + 1
-	var livre := maxi(a, int(f.get("livre_em", 0)))
+	var livre := maxi(a, maxi(int(f.get("livre_em", 0)), int(f.get("reserva_festival", 0))))
 	var dados := []
 	for s in range(a, a + 48):
 		var rs := Rivais.proximos(m, s, 0).filter(func(o): return o.id != f.id)
-		rs.sort_custom(func(x, y): return x.bil > y.bil)
+		rs.sort_custom(func(x, y): return x.get("escala", 0.0) > y.get("escala", 0.0))
 		dados.append({"s": s, "v": Bilheteria.calendario(f, s % 52) * Bilheteria.concorrencia(m, f, s), "rivais": rs.slice(0, 5)})
 	var sobre := [-1]
 	c.draw.connect(func():
@@ -93,7 +96,7 @@ func _faixa_calendario(P: Dictionary) -> Control:
 			c.draw_style_box(Ui.caixa(cor, 2), Rect2(i * w + 1.5, 112 - h, w - 3, h))
 			var mes := int(m.data_txt(d.s).to_int())
 			if not d.rivais.is_empty():
-				var big: float = d.rivais[0].bil / m.indice()
+				var big: float = d.rivais[0].get("escala", 0.0) / m.indice()
 				c.draw_circle(Vector2((i + 0.5) * w, 121), clampf(1.5 + sqrt(maxf(big, 0.0)) * 0.22, 1.5, 6.5), Color("e76624"), true, -1, true)
 			var mm: String = m.data_curta(d.s).split(" ")[1]
 			if hash(mm) != ult:
@@ -113,7 +116,7 @@ func _faixa_calendario(P: Dictionary) -> Control:
 			refaz())
 	c.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	var rs: Array = dados.filter(func(d): return absi(d.s - P.data) <= 1).reduce(func(ac, d): return ac + d.rivais, [])
-	rs.sort_custom(func(x, y): return x.bil > y.bil)
+	rs.sort_custom(func(x, y): return x.get("escala", 0.0) > y.get("escala", 0.0))
 	var ao := Ui.linha([Ui.tit(m.data_txt(P.data), 30, Ui.AMARELO), Ui.rot(Bilheteria.temporada(P.data % 52).nome, 15, Ui.CINZA), Ui.espaco(), Ui.rot("Na mesma época:" if rs else "Sem concorrente forte por perto", 14, Ui.CINZA)], 12)
 	for o in rs.slice(0, 4): ao.add_child(Ui.clicavel(Ui.linha([Poster.novo(m, o, 22), Ui.rot(o.titulo if String(o.titulo).length() < 24 else String(o.titulo).left(22) + "…", 14)], 6), jogo.abrir_obra.bind(o.id), false, 2))
 	return Ui.coluna([ao, c], 6)
@@ -125,11 +128,42 @@ func _col_filme(visto: Dictionary, P: Dictionary) -> Control:
 	c.add_child(Ui.rot("Estimativa da casa, com erro de até %d." % int(visto.margem), 13, Ui.CINZA, false, true))
 	if f.testado.is_empty(): c.add_child(Ui.bot("Testar com o público", func(): jogo.filme_sel = f.id; jogo.ir("montagem")))
 	if f.capa_nota < 60: c.add_child(Ui.bot("Melhorar a capa (%d)" % int(f.capa_nota), func(): jogo.filme_sel = f.id; jogo.ir("atelie")))
+	if f.get("reserva_festival", 0) > m.semana:
+		c.add_child(Ui.rot("Sessão de festival reservada. Estreia em salas a partir de " + m.data_curta(f.reserva_festival) + ".", 15, Ui.MEDIO, false, true))
+		c.add_child(Ui.bot("Retirar inscrição sem reembolso", func(): m.retirar_festival(f); m.salvar(); refaz()))
+		return rola("e1", c)
+	var trava := Licencas.disponivel(m, f, "*", "*", true)
+	if trava:
+		c.add_child(Ui.rot(trava, 15, Ui.MEDIO, false, true))
+		return rola("e1", c)
 	var od := m.oferta_direta(f)
 	c.add_child(Ui.separador())
 	c.add_child(Ui.rot("%s paga %s para o filme pular as salas." % ["Um streaming" if m.ano() >= 2013 else "Uma emissora", m.dinheiro(od)], 14, Ui.CINZA, false, true))
 	c.add_child(Ui.bot("Vender direto", func(): jogo.janela(Ui.coluna([Ui.tit("Pular as salas?", 38), Ui.rot("%s recebe %s agora. O filme não estreia no cinema." % [m.estudio.nome, m.dinheiro(od)], 17, Ui.TINTA, false, true), Ui.linha([Ui.bot("Vender", func(): m.vender_direto(f); m.salvar(); jogo._fecha_camada(); jogo.atualizar(), true), Ui.bot("Manter nas salas", jogo._fecha_camada)])], 14), 520, true)))
 	return rola("e1", c)
+
+
+func _condicoes(P: Dictionary) -> Dictionary:
+	return {"horario": P.get("horario", "normal"), "preco_rel": P.get("preco_rel", 1.0), "mercado_estreia": P.get("pais", m.estudio.pais)}
+
+
+func _simular(P: Dictionary, visto := {}) -> Dictionary:
+	var copia := f.merged(_condicoes(P), true)
+	return Bilheteria.prever(m, copia, P.data, P.estreia, P.plano, P.alcance, P.gancho, visto)
+
+
+func _sessoes(P: Dictionary) -> Control:
+	var col := Ui.coluna([], 7)
+	if P.alcance == "casa":
+		var isos := Sedes.paises()
+		var pais: String = P.get("pais", m.estudio.pais)
+		var escolha := Ui.opcoes(isos.map(func(x): return Banco.pais(x)), isos.find(pais), func(i): P.pais = isos[i]; refaz())
+		col.add_child(Ui.fluxo([Ui.rot("Estreia exclusiva", 15), escolha, Ui.rot("Filmes pequenos ganham público com estreia exclusiva na sede.", 14, Ui.CINZA)]))
+	var horas: Dictionary = Rivais.Circuito.HORAS
+	col.add_child(Ui.escolha(horas.keys().map(func(k): return [k, horas[k][0]]), P.get("horario", "normal"), func(x): P.horario = x; refaz(), 14, true))
+	col.add_child(Ui.escolha([[0.8, "Ingresso −20%"], [1.0, "Preço local"], [1.2, "Ingresso +20%"]], P.get("preco_rel", 1.0), func(x): P.preco_rel = x; refaz(), 14, true))
+	col.add_child(Ui.rot("Matinês têm preço 11% menor e mais sessões. O horário nobre cobra 15% a mais e tem menos vagas.", 13, Ui.CINZA, false, true))
+	return secao("Grade e preço", col)
 
 
 func _col_plano(P: Dictionary) -> Control:
@@ -144,10 +178,16 @@ func _col_plano(P: Dictionary) -> Control:
 	for k in Bilheteria.ALCANCES:
 		var a: Array = Bilheteria.ALCANCES[k]
 		var pode: bool = m.estudio.prestigio >= a[2]
-		var o := _opc(a[0], ("%d países" % _paises(k) if _paises(k) != 1 else Banco.pais(m.estudio.pais)) if pode else "Pede prestígio %d" % a[2], P.alcance == k, func(): if pode: P.alcance = k; refaz())
+		var o := _opc(a[0], ("%d países" % _paises(k) if _paises(k) != 1 else Banco.pais(P.get("pais", m.estudio.pais))) if pode else "Pede prestígio %d" % a[2], P.alcance == k, func(): if pode: P.alcance = k; refaz())
 		if not pode: o.modulate = Color(1, 1, 1, 0.45)
 		l2.add_child(o)
 	c.add_child(secao("Praças", l2))
+	if P.alcance in ["principais", "mundo"]:
+		var entrega := Bilheteria.operacao(m, f, P.estreia, P.alcance)
+		var taxa := Bilheteria.sobrecarga(m, f, P.data)
+		if taxa > 0: c.add_child(Ui.rot("Agenda de distribuição sobrecarregada. Alcance até %d%% menor fora da rede. Espaçar as estreias ou contratar uma chefia pode ajudar." % roundi(taxa * 100), 14, Ui.MEDIO, false, true))
+		c.add_child(Ui.rot("Cópias e entrega já incluídas no total (%s). Filiais, parceiros e pré-vendas dão acesso direto às salas locais. Uma chefia de distribuição reduz em 20%% a tarifa internacional." % m.dinheiro(entrega), 14, Ui.CINZA, false, true))
+	c.add_child(_sessoes(P))
 	var l3 := Ui.fluxo([], 8)
 	for k in Bilheteria.GANCHOS:
 		var g := f.duplicate(false)
@@ -193,7 +233,7 @@ func _col_conta(P: Dictionary, prev: Dictionary) -> Control:
 
 
 func _recalcula(P: Dictionary) -> void:
-	_preenche(P, Bilheteria.prever(m, f, P.data, P.estreia, P.plano, P.alcance, P.gancho))
+	_preenche(P, _simular(P))
 
 
 func _preenche(P: Dictionary, prev: Dictionary) -> void:
@@ -211,6 +251,8 @@ func _preenche(P: Dictionary, prev: Dictionary) -> void:
 	_alvo.add_child(cl)
 	var falta: float = prev.custo - m.estudio.caixa
 	var b := Ui.bot("Marcar estreia por %s" % m.dinheiro(prev.custo), func():
+		var cond := _condicoes(P)
+		f.merge(cond, true)
 		if m.agendar(f, P.data, P.estreia, P.plano, P.alcance, P.gancho):
 			m.salvar()
 			jogo.avisar("%s estreia em %s." % [f.titulo, m.data_txt(P.data)])
@@ -269,10 +311,11 @@ func _parada() -> Control:
 		rot.append(m.data_curta(s - k).left(-5))
 	dir.add_child(secao("Movimento das salas, 26 semanas", Grafico.colunas(hist, {"alt": 150, "limpo": true, "rotulos": rot, "fmt": func(x): return m.dinheiro(x), "marca": 25})))
 	var ano := []
-	for o in Rivais.maiores(m, m.ano(), m.ano(), 10): ano.append(["%s" % o.titulo, o.bil, Ui.AMARELO if o.meu else Grafico.SERIE[0], jogo.abrir_obra.bind(o.id)])
-	dir.add_child(secao("Os maiores de %d" % m.ano(), Grafico.barras(ano, {"nome": 190, "num": 92, "fmt": func(x): return m.dinheiro(x)})))
+	var consulta := m.ano0 + floori(s / 52.0)
+	for o in Rivais.maiores(m, consulta, consulta, 10, false, s): ano.append(["%s" % o.titulo, o.bil, Ui.AMARELO if o.meu else Grafico.SERIE[0], jogo.abrir_obra.bind(o.id)])
+	dir.add_child(secao("Os maiores de %d até esta semana" % consulta, Grafico.barras(ano, {"nome": 190, "num": 92, "fmt": func(x): return m.dinheiro(x)})))
 	var vem := Ui.coluna([], 2)
-	var prox := Rivais.proximos(m, m.semana + 5, 4).filter(func(o): return o.semana_abs > m.semana)
+	var prox := Rivais.proximos(m, s + 5, 4).filter(func(o): return o.semana_abs > s)
 	prox.sort_custom(func(a, b): return a.semana_abs < b.semana_abs)
 	for o in prox.slice(0, 10): vem.add_child(Pecas.obra(m, o, jogo, "%s, %s" % [m.data_curta(o.semana_abs).left(-5), Banco.genero(o.genero).to_lower()], null, 26))
 	dir.add_child(secao("Vem aí", vem))
@@ -327,6 +370,9 @@ func _pais(iso: String, fat: Dictionary) -> Control:
 		var pos: Array = fat.keys()
 		pos.sort_custom(func(a, b): return fat[a] > fat[b])
 		c.add_child(Ui.linha([Pecas.numero("%dº" % (pos.find(iso) + 1), "maior mercado"), Pecas.numero(("%.1f%%" % (100.0 * fat[iso] / tot)).replace(".", ","), "das bilheterias do mundo"), Pecas.numero("%d%%" % int(100 * Banco.custo_pais(iso)), "do custo dos EUA")], 26))
+		var oferta: Dictionary = m.mercado_vivo.get("oferta", {}).get(iso, {})
+		if oferta:
+			c.add_child(Pecas.folha(Pecas.maquina("%s sessões simuladas. %s usadas pelos filmes em disputa, %s pelo arquivo e %s reservadas ao restante do circuito." % [Dados.milhar(oferta.sessoes), Dados.milhar(oferta.ocupadas), Dados.milhar(oferta.arquivo), Dados.milhar(oferta.reserva)]), 14))
 		var ch := Bilheteria.choque(m.ano_f(), iso)
 		if ch < 0.95: c.add_child(Pecas.corpo_icone("alerta", "Salas em crise: %d%% do movimento normal." % int(ch * 100), Ui.RUIM, 15))
 		var hist := []
@@ -357,6 +403,115 @@ func _pais(iso: String, fat: Dictionary) -> Control:
 
 
 # ---------------------------------------------------------------- recordes
+
+func _companhias() -> Control:
+	var empresas: Array = m.mercado_vivo.get("casas", {}).values()
+	if m.ano() <= Rivais.ULTIMO_REAL: empresas = empresas.filter(func(x): return x.has("id"))
+	if empresas.is_empty():
+		return vazio("Marcos históricos" if not m.estudio.get("historia_alternativa", true) else "História alternativa", "Até 2026, o calendário acompanha os títulos de arquivo com datas semanais estimadas. A partir de 2027 as produtoras administram a própria carteira.")
+	empresas.sort_custom(func(a, b):
+		if a.has("id") != b.has("id"): return a.has("id")
+		if a.has("id"): return a.saida > b.saida
+		return a.pais < b.pais if a.pais != b.pais else a.nome < b.nome)
+	var escolha := 0
+	for i in empresas.size():
+		var empresa: Dictionary = empresas[i]
+		if est.has("empresa"):
+			if est.empresa == empresa.get("id", empresa.nome + "|" + empresa.pais): escolha = i
+		elif not empresas[0].has("id") and empresa.carteira.size() > empresas[escolha].carteira.size(): escolha = i
+	var lista := Ui.coluna([], 5)
+	for i in empresas.size():
+		var x: Dictionary = empresas[i]
+		var linha := Ui.linha([Bandeira.no(x.pais, 16), Ui.corta(Ui.rot(x.nome, 16, Ui.TINTA, true)), Ui.rot(str(x.carteira.size()), 14, Ui.CINZA)])
+		var id: String = x.get("id", x.nome + "|" + x.pais)
+		var item := Ui.coluna([linha], 5)
+		if x.has("id"):
+			item.add_child(Ui.rot("Sua antiga empresa  ·  Venda em " + m.data_curta(x.saida), 13, Ui.AMARELO, false, true))
+		lista.add_child(Ui.clicavel(item, muda.bind("empresa", id), i == escolha, 9, Ui.PAINEL))
+	if empresas[0].has("id") and m.ano() <= Rivais.ULTIMO_REAL:
+		lista.add_child(Ui.rot("As empresas que você vendeu continuam disputando o público com os filmes de arquivo. A partir de 2027, as outras produtoras também administram suas carteiras.", 14, Ui.CINZA, false, true))
+	var e: Dictionary = empresas[escolha]
+	if e.has("id"):
+		return dividir(rola("empresas", lista), rola("legado_" + e.id, _legado(e)), 340)
+	var folha := Ui.coluna([Pecas.maquina_forte("MERCADO SIMULADO    /    " + m.data_curta(m.semana), 16),
+		Pecas.maquina_forte(e.nome, 23), Pecas.maquina("%s   ·   Aposta em %s" % [Banco.pais(e.pais), e.estrategia]),
+		Pecas.maquina("%d em carteira   ·   %d no catálogo" % [e.carteira.size(), e.catalogo.size()]),
+		Pecas.maquina("Caixa %s    Dívida %s" % [m.dinheiro(e.caixa), m.dinheiro(e.divida)]),
+		Pecas.maquina("Cifras e decisões desta partida. Não representam as empresas reais.", 13, Pecas.CINZA_PAPEL)], 7)
+	var lado := Ui.coluna([Pecas.folha(folha, 20)], 12)
+	var proximos: Array = e.carteira.keys()
+	proximos.sort_custom(func(a, b): return e.carteira[a] < e.carteira[b])
+	var fila := Ui.coluna([], 4)
+	for id in proximos.slice(0, 8):
+		var o := m.obra(id)
+		if o: fila.add_child(Pecas.obra(m, o, jogo, "%s  ·  %s" % [m.data_curta(o.semana_abs), Banco.genero(o.genero)], null, 34))
+	if fila.get_child_count(): lado.add_child(secao("Em cartaz e próximas estreias", fila))
+	for x in e.ultimos:
+		var linha := Ui.coluna([Ui.rot(x.titulo, 16, Ui.TINTA, true, true), Ui.rot("%s  ·  %s" % [m.data_curta(x.s), x.acao], 14, Ui.CINZA, false, true)], 4)
+		lado.add_child(Ui.clicavel(linha, jogo.abrir_obra.bind(x.id), false, 8, Ui.PAINEL2))
+	return dividir(rola("empresas", lista), rola("concorrente", lado), 340)
+
+
+## A ficha distingue o acervo produzido pelo jogador das decisões posteriores
+## da gestão independente. Bilheteria bruta e repasse não se somam.
+func _legado(e: Dictionary) -> Control:
+	var gestao: String = "Gestão do conselho" if e.gestao == "Conselho" else "Gestão de " + e.gestao
+	var titulo := Ui.coluna([Ui.corta(Ui.tit(e.nome, 34)), Ui.rot("Fundada em %d   ·   %s   ·   Venda em %s" % [e.fundado, Banco.pais(e.pais), m.data_curta(e.saida)], 15, Ui.CINZA, false, true),
+		Ui.rot("%s   ·   Aposta em %s   ·   Prestígio %d" % [gestao, e.estrategia, roundi(e.prestigio)], 16, Ui.TINTA, false, true)], 4)
+	var lado := Ui.coluna([Ui.linha([Vinheta.nova(e.marca, false), Ui.cresce(titulo)], 16)], 14)
+	var liquido: float = e.caixa - e.divida - e.inicial
+	var resumo := Ui.linha([], 16)
+	for x in [[m.dinheiro(e.caixa), "Caixa atual", Ui.TINTA], [m.dinheiro(e.divida), "Dívida", Ui.CINZA],
+			[m.dinheiro(e.bil), "Bilheteria após a venda", Ui.TINTA], [m.dinheiro(liquido), "Resultado líquido", Ui.BOM if liquido >= 0 else Ui.RUIM]]:
+		resumo.add_child(Ui.cresce(Pecas.numero(x[0], x[1], x[2], 31)))
+	lado.add_child(Ui.painel(resumo, 14, Ui.PAINEL2))
+	var n: int = e.lancados
+	var publicos := Mundo.gente_txt(snappedf(e.ingressos, 0.1)) if e.ingressos >= 1.0 else Mundo.gente_txt(e.ingressos)
+	var dados := "%s   ·   Ingressos vendidos · %s   ·   %s" % ["1 estreia" if n == 1 else "%d estreias" % n, publicos if e.ingressos else "0",
+		"1 disputa de data com você" if e.disputas == 1 else "%d disputas de data com você" % e.disputas]
+	lado.add_child(Ui.rot(dados, 15, Ui.CINZA, false, true))
+	var proximos: Array = e.carteira.keys()
+	proximos.sort_custom(func(a, b): return e.carteira[a] < e.carteira[b])
+	var fila := Ui.coluna([], 4)
+	for id in proximos:
+		var o := m.obra(id)
+		if not o: continue
+		var txt := "Em cartaz" if o.semana_abs <= m.semana else "Estreia em " + m.data_curta(o.semana_abs)
+		txt += "   ·   " + Banco.genero(o.genero)
+		if o.diretor: txt += "   ·   Direção de " + m.pessoa(o.diretor).nome
+		var valor := m.dinheiro(o.bil) if o.semana_abs <= m.semana else "Orçamento " + m.dinheiro(o.custo)
+		fila.add_child(Pecas.obra(m, o, jogo, txt, Ui.rot(valor, 15, Ui.TINTA, true), 44))
+	if not proximos: fila.add_child(Ui.rot("A próxima pauta será definida em " + m.data_curta(e.proxima) + ".", 15, Ui.CINZA))
+	lado.add_child(secao("Em cartaz e próximas estreias", fila))
+	var aba: String = est.get("livro", "lancados")
+	lado.add_child(Ui.escolha([["lancados", "Após a venda"], ["antes", "Na sua gestão"], ["livro", "Balanço"], ["eventos", "Decisões"]], aba, func(v): muda("livro", v), 14, true))
+	match aba:
+		"eventos":
+			if not e.ultimos: lado.add_child(Ui.rot("O conselho ainda não anunciou a primeira produção.", 15, Ui.CINZA))
+			for x in e.ultimos:
+				var linha := Ui.coluna([Ui.rot(x.titulo, 16, Ui.TINTA, true, true), Ui.rot("%s  ·  %s" % [m.data_curta(x.s), x.acao], 14, Ui.CINZA, false, true)], 4)
+				lado.add_child(Ui.clicavel(linha, jogo.abrir_obra.bind(x.id), false, 8, Ui.PAINEL2))
+		"livro":
+			var folha := Ui.coluna([Pecas.maquina_forte("MOVIMENTO DESDE A VENDA", 19)], 7)
+			for linha in [["Caixa transferido", e.inicial], ["Repasse das salas (43%)", e.bil * 0.43], ["Reprises do catálogo", e.reprises],
+					["Filmes, roteiros e divulgação", -e.investiu], ["Juros", -e.juros], ["Patrimônio líquido", e.caixa - e.divida]]:
+				folha.add_child(Ui.linha([Ui.cresce(Pecas.maquina(linha[0])), Pecas.maquina_forte(m.dinheiro(linha[1]))]))
+			lado.add_child(Pecas.folha(folha, 18))
+		_:
+			var anterior := aba == "antes"
+			var catalogo: Array = e.anterior + e.series if anterior else e.catalogo.duplicate()
+			catalogo.reverse()
+			if anterior: lado.add_child(Ui.rot("Bilheteria anterior à venda   ·   " + m.dinheiro(e.renda_anterior), 15, Ui.CINZA))
+			if not catalogo: lado.add_child(Ui.rot("Nenhuma obra lançada na sua gestão." if anterior else "Os resultados de cada filme aparecem quando ele sai de cartaz.", 15, Ui.CINZA))
+			for id in catalogo:
+				var o := m.obra(id)
+				if not o: continue
+				var sub := "%d   ·   %s" % [o.ano, Banco.genero(o.genero)]
+				var valor := "Série" if o.get("serie", false) else m.dinheiro(o.bil)
+				if not anterior: sub += "   ·   Resultado nas salas " + m.dinheiro(o.resultado)
+				lado.add_child(Pecas.obra(m, o, jogo, sub, Ui.linha([Ui.rot(valor, 16, Ui.TINTA, true), Ui.selo(o.critica, 34)]), 46))
+	return lado
+
 
 func _recordes() -> Control:
 	var de: int = est.get("de", 0)

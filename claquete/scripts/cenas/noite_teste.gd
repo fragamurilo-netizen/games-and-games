@@ -15,6 +15,12 @@ var mesa: Array[Figurante] = []
 var corpo: VBoxContainer
 var tira: HFlowContainer
 var no_palco := ""
+var pagina := {}
+var fila := []
+var parceiro := ""
+var dupla := []
+var relogio := -1.0
+var marca_resposta := 0.0
 
 
 func ceu_cores() -> Array:
@@ -25,7 +31,22 @@ func monta() -> void:
 	f = m.filmes[p.filme]
 	pular = "Ver o resultado"
 	papel = f.papeis[String(p.cargo).substr(1).to_int()]
-	ids = p.ids.duplicate()
+	ids = p.ids.filter(func(id): return not m.pessoa(id).is_empty())
+	var n := String(p.cargo).substr(1).to_int()
+	for c in f.cenas:
+		if n in c.quem and (pagina.is_empty() or c.quem.size() > 1):
+			pagina = c
+			if c.quem.size() > 1: break
+	if pagina.is_empty(): pagina = f.cenas[0]
+	for i in pagina.quem:
+		if i == n: continue
+		var outro: String = f.papeis[i].ator
+		if outro != "" and outro not in fila: fila.append(outro)
+		for id in f.get("testes", {}).get("p%d" % i, {}).get("ids", []):
+			if id not in fila and not m.pessoa(id).is_empty(): fila.append(id)
+	for id in ids:
+		if id not in fila: fila.append(id)
+	parceiro = fila[0] if fila else ""
 	cena.dens = 2.0
 	cena.mundo = Rect2(0, 0, 23, 20)
 	var d: Dictionary = CenarioIso.SETS.palco
@@ -73,15 +94,20 @@ func _movel(n: String, x: float, y: float) -> void:
 	sp.self_modulate = Color(0.7, 0.74, 0.86) if Vector2(x, y).distance_to(CenarioIso.MEIO) > 5.0 else Color.WHITE
 
 
-## Roupa do dia a dia, a mesma do retrato.
+## Só intérpretes originais entram no palco. As fichas identificam quem disputou o papel.
 func _candidato(id: String, x: float, y: float) -> Figurante:
 	var q := m.pessoa(id)
-	return cena.anda(Figurante.fino(Figurino.ficha(q, m.ano()), {"idade": Figurino.idade(q, m.ano()), "roupa": Figurino.traje(q, m.ano()), "fiel": true}, x, y))
+	if not q.get("ficticio", false):
+		var duplo := plateia(100 + posmod(hash(id), 47), false)
+		duplo.gx = x
+		duplo.gy = y
+		return duplo
+	return cena.anda(Figurante.fino(Figurino.ficha(q, m.ano()), {"idade": Figurino.idade(q, m.ano()), "roupa": m.roupa_de(q, m.ano()), "fiel": true}, x, y))
 
 
 func _abre() -> void:
 	som("pizzicato", -10.0)
-	mostra(Ui.coluna([Ui.rot("%d pessoas na fila, quase todas sem nenhum crédito." % ids.size(), 20, Ui.TINTA, true, true), Ui.rot("Cada uma tem um minuto no palco. A nota é uma primeira impressão: um teste de câmera ou o trabalho no set diz mais.", 16, Ui.CINZA, false, true)], 6), corpo)
+	mostra(Ui.coluna([Ui.rot("%d pessoas na fila, quase todas sem nenhum crédito." % ids.size(), 20, Ui.TINTA, true, true), Ui.rot("Um minuto por pessoa na mesma cena. Ao final, combine duas leituras ou peça um retorno. No palco, dublês ilustrados representam pessoas reais.", 16, Ui.CINZA, false, true)], 6), corpo)
 
 
 func _sobe(i: int) -> void:
@@ -124,7 +150,7 @@ func _quem(id: String) -> Control:
 	var v := Elenco.talento_visto(m, id)
 	var n := _nota(id)
 	return Ui.coluna([Ui.linha([Retrato.novo(m, id, 168, 210), Ui.cresce(Ui.coluna([t, Ui.linha([Bandeira.no(q.pais, 14), Ui.rot("%d anos, %d,%02d m" % [Elenco.idade(m, id), int(q.altura) / 100, int(q.altura) % 100], 16)], 8), Ui.rot("Forte em %s." % " e ".join(q.fortes.slice(0, 2).map(func(g): return Banco.genero(g).to_lower())), 15, Ui.CINZA, false, true)], 6))], 16),
-		Ui.linha([Pecas.numero(str(int(n)), "combina com o papel", Ui.cor_nota(n), 52), Pecas.numero("%d a %d" % [maxf(1, v.v - v.margem), minf(99, v.v + v.margem)], "talento aparente", Ui.TINTA, 52)], 30), Ui.rot(_impressao(n), 16, Ui.TINTA, false, true)], 12)
+		Ui.linha([Pecas.numero(str(int(n)), "combina com o papel", Ui.cor_nota(n), 52), Pecas.numero("%d a %d" % [maxf(1, v.v - v.margem), minf(99, v.v + v.margem)], "talento aparente", Ui.TINTA, 52)], 30), Ui.rot(_impressao(n), 16, Ui.TINTA, false, true), _trecho()], 10)
 
 
 func _impressao(n: float) -> String:
@@ -144,17 +170,113 @@ func fim() -> void:
 	_desce()
 	super()
 	tira.visible = false
+	_lista()
+	for g in gente.values(): g.faz("parado", 90.0)
+	acorde([0, 4, 7], "cordas", -14.0)
+
+
+func _trecho() -> Control:
+	var texto := str(pagina.get("fala", ""))
+	if texto == "": texto = str(pagina.texto)
+	return Ui.painel(Ui.coluna([Ui.rot("CENA   /   " + str(pagina.nome).to_upper(), 12, Ui.AMARELO, true, true),
+		Ui.rot("“%s”" % texto.left(200), 16, Ui.TINTA, false, true)], 5), 10)
+
+
+func _lista() -> void:
+	_recolhe()
 	var l := Ui.coluna([], 6)
 	var ordem := ids.duplicate()
 	ordem.sort_custom(func(a, b): return _nota(a) > _nota(b))
 	for id in ordem:
 		var q := m.pessoa(id)
-		var tx := Ui.coluna([Ui.corta(Ui.rot(q.nome, 17, Ui.TINTA, true)), Ui.rot("%d anos, %s" % [Elenco.idade(m, id), Banco.pais(q.pais)], 14, Ui.CINZA)], 0)
-		Ui.cresce(tx)
-		l.add_child(Ui.clicavel(Ui.linha([Retrato.novo(m, id, 44, 52), tx, Pecas.numero(str(int(_nota(id))), "encaixe", Ui.cor_nota(_nota(id)), 30)], 12), _escolhe.bind(id), false, 8, Ui.PAINEL))
-	mostra(Ui.enche(Ui.coluna([Ui.rot("Quem chamar para conversar?", 20, Ui.TINTA, true), Tela.rola("teste", l)], 8)), corpo)
-	for g in gente.values(): g.faz("parado", 90.0)
-	acorde([0, 4, 7], "cordas", -14.0)
+		var tx := Ui.coluna([Ui.corta(Ui.rot(q.nome, 16, Ui.TINTA, true)), Ui.rot("%d anos · %s" % [Elenco.idade(m, id), Banco.pais(q.pais)], 13, Ui.CINZA)], 0)
+		var linha := Ui.linha([Retrato.novo(m, id, 39, 46), Ui.cresce(tx), Ui.selo(_nota(id), 39), Ui.bot("Rever", _ler.bind(id))], 8)
+		l.add_child(Ui.painel(linha, 7))
+	mostra(Ui.enche(Ui.coluna([Ui.rot("Escolha uma leitura para rever", 18, Ui.TINTA, true), Tela.rola("teste", l)], 8)), corpo)
+
+
+func _recolhe() -> void:
+	relogio = -1.0
+	for id in dupla:
+		var g: Figurante = gente[id]
+		g.rota.clear()
+		g.self_modulate = Color(0.6, 0.64, 0.78)
+		if id in ids:
+			var i := ids.find(id)
+			g.gx = FILA.x + 0.35 + (i % 2) * 1.5
+			g.gy = FILA.y + 0.4 + (i / 2) * 1.7
+			g.faz("senta", 90.0)
+		else: g.visible = false
+	dupla.clear()
+
+
+func _ler(id: String) -> void:
+	_recolhe()
+	var opts := fila.filter(func(y): return y != id)
+	if parceiro not in opts: parceiro = opts[0] if opts else ""
+	dupla = [id, parceiro] if parceiro != "" else [id]
+	for i in dupla.size():
+		var quem: String = dupla[i]
+		if not gente.has(quem): gente[quem] = _candidato(quem, 0, 0)
+		var g: Figurante = gente[quem]
+		g.rota.clear()
+		g.visible = true
+		g.self_modulate = Color.WHITE
+		g.gx = CenarioIso.MEIO.x + i * 2 - 1
+		g.gy = CenarioIso.MEIO.y
+		g.faz("fala" if i == 0 else "parado", 0 if i == 0 else 180)
+	relogio = 0.0
+	var q := m.pessoa(id)
+	var av := Elenco.avaliar(m, id, f, p.cargo)
+	var visto := Elenco.talento_visto(m, id)
+	var l := Ui.coluna([Ui.linha([Ui.cresce(Ui.corta(Ui.rot(q.nome, 20, Ui.AMARELO, true))), Ui.selo(_nota(id), 44)]), _trecho()], 10)
+	if opts:
+		var pares := Ui.opcoes(opts.map(func(y): return m.pessoa(y).nome), opts.find(parceiro), func(i):
+			parceiro = opts[i]
+			_ler(id))
+		pares.fit_to_longest_item = false
+		pares.clip_text = true
+		var afinidade := Elenco.quimica(m, id, parceiro)
+		marca_resposta = 2.9 if afinidade >= 0 else 2.05
+		var rel := "Já escalado" if parceiro in Producao.gente(f) else "Leitura de apoio"
+		l.add_child(Ui.linha([Ui.rot("Em dupla com", 14, Ui.CINZA), Ui.cresce(pares)]))
+		l.add_child(Ui.rot("%s · Química em cena %+.1f" % [rel, afinidade], 15, Ui.BOM if afinidade >= 0 else Ui.MEDIO, true, true))
+		l.add_child(Ui.rot("Os dois esperam a última palavra para responder." if afinidade >= 0 else "A resposta começa antes do fim da fala. Vale reservar tempo de ensaio.", 14, Ui.CINZA, false, true))
+	var dados := "Encaixe %d · Talento estimado %d a %d" % [_nota(id), maxf(1, visto.v - visto.margem), minf(99, visto.v + visto.margem)]
+	l.add_child(Ui.rot(dados, 15, Ui.TINTA, false, true))
+	var rivais := Elenco.agenda(m, id).filter(func(a): return a.filme != f.id)
+	if rivais:
+		var outro: Dictionary = rivais[0]
+		var nome: String = "produção histórica" if str(outro.real).begins_with("Q") and not m.estudio.get("historia_alternativa", true) else outro.txt
+		l.add_child(Ui.rot("Disputa de agenda com %s, de %s a %s." % [nome, m.data_txt(outro.de), m.data_txt(outro.ate)], 14, Ui.MEDIO, false, true))
+	else: l.add_child(Ui.rot("Nenhuma filmagem concorrente na agenda.", 14, Ui.CINZA, false, true))
+	l.add_child(Ui.rot("Cachê pedido de " + m.dinheiro(av.pedido) if av.aceita else "Sem interesse no acordo atual.", 15, Ui.TINTA, true))
+	var custo := Olheiros.custo_teste(m)
+	var feito: bool = m.vivo(id).get("testado", false)
+	var b := Ui.bot("Retorno concluído" if feito else "Nova leitura na câmera · " + m.dinheiro(custo), func():
+		if Olheiros.testar(m, id):
+			var teste: Dictionary = f.testes[p.cargo]
+			if not teste.has("retornos"): teste.retornos = {}
+			teste.retornos[id] = {"s": m.semana, "cena": pagina.nome, "par": parceiro, "encaixe": _nota(id)}
+			m.salvar()
+			_ler(id))
+	b.disabled = feito or custo > m.estudio.caixa
+	l.add_child(b)
+	var barra := Ui.linha([Ui.bot("Fila", _lista), Ui.cresce(Ui.bot("Negociar o papel", _escolhe.bind(id), true))])
+	mostra(Ui.enche(Ui.coluna([Tela.rola("releitura", l), barra])), corpo)
+
+
+func _process(dt: float) -> void:
+	super(dt)
+	if relogio < 0 or dupla.size() != 2: return
+	var antes := relogio
+	relogio += dt
+	if antes < marca_resposta and relogio >= marca_resposta: gente[dupla[1]].faz("fala", 180)
+	if antes < 2.5 and relogio >= 2.5: gente[dupla[0]].faz("parado", 0)
+	if relogio >= 5.6:
+		gente[dupla[1]].faz("parado", 180)
+		gente[dupla[0]].faz("fala", 0)
+		relogio = 0.0
 
 
 func _escolhe(id: String) -> void:

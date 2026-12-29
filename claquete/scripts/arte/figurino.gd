@@ -3,6 +3,7 @@ extends RefCounted
 ## Veste os personagens: a aparência de cada papel no cartaz e no set, sempre a mesma para o mesmo papel.
 ## Personagem é gente inventada. Só ator inventado empresta o próprio rosto; ator real entra com aparência sorteada pelo papel.
 
+const Identidade := preload("res://scripts/arte/identidade.gd")
 const REGIAO := {"US": "america_norte", "CA": "america_norte", "AU": "norte_europa", "NZ": "norte_europa", "JP": "leste_asia", "KR": "leste_asia", "CN": "leste_asia", "HK": "leste_asia", "TW": "leste_asia", "KP": "leste_asia", "MN": "leste_asia",
 	"MO": "leste_asia", "TH": "sudeste_asia", "VN": "sudeste_asia", "PH": "sudeste_asia", "MY": "sudeste_asia", "SG": "sudeste_asia", "ID": "sudeste_asia", "KH": "sudeste_asia", "LA": "sudeste_asia", "MM": "sudeste_asia", "BN": "sudeste_asia",
 	"IN": "sul_asia", "PK": "sul_asia", "BD": "sul_asia", "LK": "sul_asia", "NP": "sul_asia", "BT": "sul_asia", "AF": "sul_asia", "EG": "oriente_medio", "MA": "oriente_medio", "SA": "oriente_medio", "AE": "oriente_medio", "IR": "oriente_medio",
@@ -90,6 +91,7 @@ static func ficha(p: Dictionary, ano := 2027) -> Dictionary:
 	f.merge({"altura": float(p.altura), "peso": float(p.peso), "semente": hash(p.id) & 0x7fffffff, "palpebra": 0.3}, true)
 	if p.sexo == "F": f.merge({"batom": 0.35, "sombra": 0.25}, true)
 	f.merge(t, true)
+	_enfatizar(f, t)
 	var q := String(p.id).substr(1)
 	var fim := int(p.morte) if int(p.morte) > 0 else 2100
 	if Banco.cabelos.has(q) and ano >= mini(2004, fim - 25) and ano <= fim:
@@ -114,28 +116,58 @@ static func _molde(f: Dictionary, ano: int) -> void:
 	f.espelha = lado < 0.0
 
 
+## Ilustração estática. Acentua as diferenças observadas em relação ao desenho-base.
+## Não mexe nas medidas da base, na cor ou na idade, nem cria medidas para um campo ausente.
+const PERFIL_MEDIO := [0.318, 0.562, 0.623, 0.647, 0.644, 0.633, 0.612, 0.585, 0.538, 0.461, 0.333, 0.217]
+const ACENTOS := {"olho_tam": 0.26, "olho_abre": 0.27, "olho_giro": 0.24, "olho_dist": 0.23, "sob_arco": 0.28,
+	"sob_giro": 0.21, "sob_alt": 0.26, "sob_esp": 0.20, "nariz_comp": 0.27, "nariz_larg": 0.25, "nariz_ponta": 0.23,
+	"boca_alt": 0.20, "boca_larg": 0.25, "labio_sup": 0.21, "labio_inf": 0.21, "mandibula": 0.24, "queixo_larg": 0.3, "queixo_alt": 0.26, "cab_larg": 0.23}
+
+
+static func _enfatizar(f: Dictionary, t: Dictionary) -> void:
+	for k in ACENTOS:
+		if not t.has(k): continue
+		var v := float(t[k])
+		f[k] = v + v * maxf(0.0, 1.0 - absf(v) / 1.5) * ACENTOS[k]
+	if t.get("contorno", []).size() != PERFIL_MEDIO.size(): return
+	f.contorno = t.contorno.duplicate()
+	for i in PERFIL_MEDIO.size():
+		var d := float(t.contorno[i]) - float(PERFIL_MEDIO[i])
+		# As três curvas do maxilar recebem mais contraste que a testa.
+		f.contorno[i] += clampf(d * (0.48 if i >= 7 else 0.26), -0.037, 0.037)
+
+
 ## Idade em que a pessoa aparece desenhada. Quem já morreu fica na idade em que era conhecido.
 static func idade(p: Dictionary, ano: int) -> int:
 	var morte := int(p.morte)
-	if morte > 0 and ano >= morte: return clampi(mini(48, morte - int(p.nasc)), 18, 95)
+	if morte > 0 and ano >= morte: return clampi(morte - int(p.nasc), 18, 95 if p.get("ficticio", false) else 48)
 	return clampi(ano - int(p.nasc), 18, 95)
 
 
 ## Roupa de quem posa para o retrato: sempre a mesma para a mesma pessoa, no gosto da época.
 static func traje(p: Dictionary, ano: int) -> String:
+	if p.has("roupa") and Corpo.ROUPAS.has(p.roupa): return p.roupa
+	var ano_foto := mini(ano, int(p.morte)) if int(p.get("morte", 0)) > 0 else ano
+	if ano_foto >= 1992: return Moda.escolher(p, ano_foto)
 	var l: Array
 	if p.sexo == "F":
 		l = ["melindrosa", "vestido", "gala_prata", "vestido_flor"] if ano < 1932 else (["vestido", "vestido_flor", "gala", "gala_prata", "blazer", "gala_azul"] if ano < 1967 else ["blazer", "vestido", "camisa", "gala_preto", "couro", "vestido_flor", "gala_azul", "blazer", "gala_ouro", "camiseta"])
 	else:
 		l = ["terno", "terno_risca", "smoking", "colete", "terno_cinza"] if ano < 1967 else ["camisa", "terno", "blazer", "couro", "polo", "terno_cinza", "camiseta", "smoking", "blazer", "camisa"]
-	return l[absi(hash(p.id)) % l.size()]
+	return l[absi(int(p.get("visual", hash(p.id)))) % l.size()]
 
 
 ## Aparência de alguém inventado pelo jogo, sempre a mesma para a mesma pessoa.
 static func ficticia(p: Dictionary, ano := 2027) -> Dictionary:
+	if p.has("ficha_propria"):
+		var propria: Dictionary=p.ficha_propria.duplicate(true)
+		Constituicao.base(propria,p)
+		return propria
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(p.id)
+	rng.seed = int(p.get("visual", hash(p.id)))
 	var f := Fisico.sortear(rng, {"fem": 1.0 if p.sexo == "F" else 0.0, "regiao": regiao(p.pais), "altura": float(p.altura), "peso": float(p.peso)})
+	Identidade.formar(f)
+	Constituicao.base(f,p)
 	# O penteado é o da década em que a pessoa aparece: em 1950 ninguém posa com corte de 2020.
 	var e: Dictionary = Cabelo.ESTILOS.get(f.cabelo, {"e": [0, 3000]})
 	if ano < int(e.e[0]) or ano > int(e.e[1]):

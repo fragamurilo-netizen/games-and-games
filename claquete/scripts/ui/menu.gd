@@ -4,6 +4,22 @@ extends Control
 var jogo
 var fundo: Lote
 var hora := 19.4
+var opt := {}
+var onde := {"ano": 2027, "cidade": "poa", "iso": "BR", "pinos": []}
+var criacao := {"estudio": "Estúdio Alvorada", "porte": "medio", "bastidor": 2, "semente": ""}
+var editor := {}
+var anterior := {}
+var vaga_aberta := "auto"
+var pagina: MarginContainer
+var atual := 0
+var local: Label
+var aviso: Label
+var cartela: Vinheta
+var previa: VBoxContainer
+var auxiliar := Mundo.new()
+const AMENDOIM := Color("f0dabc")
+const AGUA := EditorFundador.AGUA
+const ETAPAS := ["Minha história", "A sede", "O estúdio", "Abrir as portas"]
 
 
 func com(j) -> Control:
@@ -22,59 +38,261 @@ func _ready() -> void:
 	fundo.define_hora(21.0)
 	var veu := TextureRect.new()
 	var g := Gradient.new()
-	g.colors = PackedColorArray([Color(0.03, 0.04, 0.07, 0.86), Color(0.03, 0.04, 0.07, 0.35), Color(0.03, 0.04, 0.07, 0.9)])
-	g.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+	g.colors = PackedColorArray([Color(0.03, 0.04, 0.07, 0.89), Color(0.03, 0.04, 0.07, 0.52), Color(0.03, 0.04, 0.07, 0.9)])
+	g.offsets = PackedFloat32Array([0.0, 0.53, 1.0])
 	var gt := GradientTexture2D.new()
 	gt.gradient = g
 	veu.texture = gt
 	veu.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(veu)
-	var nome := LineEdit.new()
-	nome.placeholder_text = "Nome do estúdio"
-	nome.text = "Estúdio Alvorada"
-	nome.max_length = 28
-	var escolha := {"v": "medio"}
-	var lista := Ui.coluna([], 6)
-	var desenhar := func(eu: Callable):
-		Ui.limpar(lista)
-		for i in Banco.mercado.inicios:
-			var d: Dictionary = Banco.mercado.inicios[i]
-			lista.add_child(Ui.clicavel(Ui.coluna([Ui.rot(d.nome, 17, Ui.TINTA, true), Ui.rot(d.desc, 15, Ui.CINZA, false, true)], 2),
-				func(): escolha.v = i; eu.call(eu), escolha.v == i, 10, Ui.PAINEL2))
-	desenhar.call(desenhar)
-	var onde := {"ano": 2027, "pais": "BR", "bastidor": 2}
-	var dado := Ui.bot_ic("dado", func(): nome.text = Nomes.estudio(Caderno._sorte(), onde.pais), "Sortear o nome")
-	var isos: Array = Banco.paises.keys().filter(func(i): return not Banco.paises[i].get("extinto", false))
-	isos.sort_custom(func(a, b): return Banco.simples(Banco.pais(a)) < Banco.simples(Banco.pais(b)))
-	var pais := Ui.opcoes(isos.map(func(i): return Banco.pais(i)), isos.find("BR"), func(n): onde.pais = isos[n])
-	var ano_l := Ui.tit("2027", 30, Ui.AMARELO)
-	var ano := Ui.desliza(2027, Mundo.ANO_MIN, Mundo.ANO_MAX, 1, func(v):
-		onde.ano = int(v)
-		ano_l.text = str(int(v)))
-	Ui.cresce(ano)
-	var bast := Ui.opcoes(Bastidores.NIVEIS.map(func(x): return x[0]), 2, func(n): onde.bastidor = n)
-	var quando := Ui.grade(2, [Ui.rot("Começar em", 15, Ui.CINZA), Ui.linha([ano, ano_l], 12), Ui.rot("País", 15, Ui.CINZA), pais, Ui.rot("Bastidores", 15, Ui.CINZA), bast], 10)
-	for i in 6: if i % 2: Ui.cresce(quando.get_child(i))
-	bast.tooltip_text = "Romances, subornos e escândalos só acontecem com personagens inventados. Nada explícito."
-	var forma := Ui.coluna([Ui.tit("Nova partida", 34), Ui.linha([Ui.cresce(nome), dado], 6), quando, lista,
-		Ui.bot("Abrir o estúdio", func(): jogo.comecar(nome.text if nome.text.strip_edges() else "Estúdio Alvorada", escolha.v, onde.ano, onde.pais, 0, onde.bastidor), true)], 12)
-	if Mundo.existe():
-		forma.add_child(Ui.bot("Continuar partida salva", func():
-			var x := Mundo.abrir()
-			if x: jogo.iniciar(x)
-			else: nome.placeholder_text = "Não foi possível abrir a partida salva"))
-	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", Ui.caixa(Color(Ui.PAINEL, 0.96), 6, 0, Color("48536a")))
-	p.add_child(Ui.coluna([Ui.faixa(Color("e9e9e4"), 14), Ui.margem(forma, 26, 14, 26, 24)], 0))
-	p.custom_minimum_size.x = 470
-	var marca := Ui.coluna([Ui.tit("CLAQUETE", 210, Ui.AMARELO), Ui.rot("O cinema do mundo inteiro, de 1920 até o futuro.\nMonte seu estúdio e faça parte da história.", 20, Ui.TINTA)], 0)
-	marca.alignment = BoxContainer.ALIGNMENT_CENTER
-	var centro := CenterContainer.new()
-	centro.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	centro.add_child(Ui.linha([marca, p], 90))
-	add_child(centro)
+	opt = Fundador.opcoes()
+	pagina = MarginContainer.new()
+	pagina.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	add_child(pagina)
+	etapa(0)
 
 
 func _process(dt: float) -> void:
 	hora += dt * 0.03
 	fundo.alvo_foco.x += sin(hora * 4.0) * dt * 6.0
+
+
+func _unhandled_key_input(e: InputEvent) -> void:
+	if not e.is_pressed() or e.is_echo(): return
+	var foco := get_viewport().gui_get_focus_owner()
+	if e.is_action_pressed("ui_cancel") and atual > 0:
+		etapa(atual - 1)
+	elif foco is LineEdit or foco is TextEdit or e.is_command_or_control_pressed() or e.alt_pressed:
+		return
+	elif atual == 0:
+		match e.keycode:
+			KEY_N: _criar()
+			KEY_R: _exemplo()
+			KEY_C:
+				if not Mundo.existe(): return
+				_continuar()
+			_: return
+	elif e.keycode >= KEY_1 and e.keycode <= KEY_4: etapa(e.keycode - KEY_0)
+	elif e.keycode == KEY_PAGEUP: etapa(atual - 1)
+	elif e.keycode == KEY_PAGEDOWN and atual < 4: etapa(atual + 1)
+	else: return
+	if is_inside_tree(): get_viewport().set_input_as_handled()
+
+
+func etapa(n: int) -> void:
+	Ui.limpar(pagina)
+	Ui.destaque = Color("478278")
+	atual = n
+	aviso = Ui.rot("", 15, Ui.RUIM, true, true)
+	if n == 0:
+		pagina.add_child(_inicio())
+		return
+	var cab := Ui.linha([Ui.tit("CLAQUETE", 54, AMENDOIM), Ui.espaco()], 16)
+	for i in ETAPAS.size():
+		var b := Ui.bot("0%d    %s" % [i + 1, ETAPAS[i]], etapa.bind(i + 1))
+		Ui.marca(b, i + 1 == n)
+		cab.add_child(b)
+	var centro: Control
+	match n:
+		1: centro = EditorFundador.novo(opt, onde.ano, editor)
+		2: centro = EscolheSede.nova(onde, _local)
+		3: centro = _estudio()
+		_: centro = _revisar()
+	local = Ui.rot("", 16, AGUA, true)
+	_local()
+	var proximo := Ui.bot("Avançar   ›" if n < 4 else "Abrir o estúdio", etapa.bind(n + 1) if n < 4 else _abrir, true)
+	var rodape := Ui.linha([Ui.bot_ic("voltar", etapa.bind(n - 1), "Esc", 17, "Voltar"), local, aviso, Ui.rot("1 a 4   ·   Etapas       Esc   ·   Voltar", 14, Ui.CINZA), proximo], 18)
+	var caixa := Ui.painel(Ui.coluna([cab, Ui.faixa(Color("b5c5bd"), 10), Ui.enche(centro), Ui.separador(), rodape], 15), 24, Color(Ui.FUNDO, 0.965))
+	pagina.add_child(Ui.margem(caixa, 63, 32, 63, 32))
+
+
+func _local() -> void:
+	opt.cidade = onde.cidade
+	var corte: Array = Cabelo.ESTILOS.get(opt.ficha.cabelo, {}).get("e", [1920, 2100])
+	if onde.ano < corte[0] or onde.ano > corte[1]: opt.ficha.cabelo = "coque"
+	if opt.roupa not in EditorFundador.roupas_de(onde.ano): opt.roupa = "colete"
+	local.text = "%s   /   %s   /   %d" % [Sedes.nome(onde.cidade), onde.iso, onde.ano]
+
+
+func _inicio() -> Control:
+	if anterior:
+		onde = anterior.onde
+		opt = anterior.opt
+		criacao = anterior.criacao
+		editor = anterior.editor
+		anterior = {}
+	var marca := Ui.coluna([Ui.tit("CLAQUETE", 186, AMENDOIM), Ui.rot("O cinema do mundo inteiro, de 1920 até o futuro.", 21),
+		Ui.rot("Funde um estúdio, produza e atue nos seus filmes.", 21), Ui.espaco(12), Ui.rot("VERSÃO  1.0     /     F1   GUIA DA SEMANA      F11   TELA CHEIA", 14, AGUA, true), Ui.espaco(40),
+		Ui.rot("PORTO ALEGRE    /    2012", 16, AGUA, true),
+		Ui.espaco(10), Ui.linha([Ui.bot("Jogar O Último Rolo", _exemplo, true), Ui.espaco()]),
+		Ui.espaco(8), Ui.rot("Uma ideia no caderno e três finalistas para entrevistar.", 16, AMENDOIM),
+		Ui.espaco(30), Ui.rot("N   ·   Nova carreira      R   ·   O Último Rolo" + ("      C   ·   Continuar" if Mundo.existe() else ""), 15, AGUA)], 0)
+	marca.alignment = BoxContainer.ALIGNMENT_CENTER
+	var v := Ui.coluna([Ui.tit("Nova carreira", 44), Ui.rot("Quem vai assinar os seus filmes?", 17, AGUA, true),
+		Ui.bot("Criar minha carreira", _criar, true), Ui.espaco(4), Ui.separador(), Ui.tit("Entrada rápida", 28, AMENDOIM),
+		Ui.rot("Comece com um perfil pronto ou ajuste as escolhas antes de assinar.", 15, Ui.CINZA, false, true),
+		_editor_nome(), _porte(), _bastidores(), Ui.bot("Revisar e começar", etapa.bind(4))], 12)
+	var pastas := []
+	var nomes := []
+	for chave in ["auto", "anterior", "manual1", "manual2", "manual3"]:
+		if not Mundo.existe(chave): continue
+		pastas.append(chave)
+		nomes.append({"auto": "Automática", "anterior": "Carreira anterior"}.get(chave, "Arquivo " + chave.right(1)))
+	if pastas:
+		vaga_aberta = pastas[0]
+		v.add_child(Ui.separador())
+		var sel := Ui.opcoes(nomes, 0, func(k): vaga_aberta = pastas[k])
+		v.add_child(Ui.linha([Ui.cresce(sel), Ui.bot_ic("play", _continuar, "Abrir esta partida", 18, "Continuar")]))
+	v.add_child(aviso)
+	var p := Ui.painel(Ui.coluna([Ui.faixa(Ui.TINTA, 14), Ui.margem(v, 25, 13, 25, 12)], 0), 0, Color(Ui.PAINEL, 0.97))
+	p.custom_minimum_size.x = 478
+	var centro := CenterContainer.new()
+	centro.add_child(Ui.linha([marca, p], 118))
+	return centro
+
+
+func _exemplo() -> void:
+	anterior = {"onde": onde, "opt": opt, "editor": editor, "criacao": criacao}
+	onde = {"ano": 2012, "cidade": "poa", "iso": "BR", "pinos": []}
+	criacao = {"estudio": "Usina Filmes", "porte": "independente", "bastidor": 0, "semente": "713"}
+	editor = {"iniciado": true}
+	opt = Fundador.opcoes("BR", 2012)
+	opt.sala = false
+	opt.ambicao = "Levar O Último Rolo aos cinemas"
+	etapa(4)
+
+
+func _criar() -> void:
+	if not editor.has("iniciado"):
+		criacao.porte = "sala"
+		editor.iniciado = true
+	etapa(1)
+
+
+func _continuar() -> void:
+	var x := Mundo.abrir(vaga_aberta)
+	if not x:
+		aviso.text = "Não foi possível abrir a partida salva."
+		return
+	if vaga_aberta != "auto" and not x.assumir_vaga():
+		aviso.text = "Falha ao preservar a partida atual. Confira o espaço livre."
+		return
+	jogo.iniciar(x)
+
+
+func _editor_nome() -> Control:
+	var nome := EditorFundador.campo(criacao, "estudio", 36, _marca, "Nome do estúdio")
+	var dado := Ui.bot_ic("dado", func():
+		var gerador := Mundo.new()
+		gerador.rng.seed = hash([criacao.estudio, onde.cidade])
+		criacao.estudio = Nomes.estudio(gerador.rng, onde.iso).left(36)
+		nome.text = criacao.estudio
+		_marca(), "Sortear nome")
+	return Ui.linha([Ui.cresce(nome), dado], 6)
+
+
+func _porte() -> Control:
+	return EditorFundador.opcao(criacao, "porte", Fundador.ESPACOS.keys(), Fundador.ESPACOS.values(), _resumo)
+
+
+func _bastidores() -> Control:
+	return EditorFundador.opcao(criacao, "bastidor", [0, 1, 2], Bastidores.NIVEIS.map(func(n): return "Bastidores · " + n[0]))
+
+
+func _estudio() -> Control:
+	var tipos := Fundador.CAPITAIS.keys()
+	var porte := _porte()
+	var capital := EditorFundador.opcao(opt, "capital", tipos, Fundador.CAPITAIS.values(), _resumo)
+	var cor := Ui.fluxo([], 8)
+	for i in Vinheta.PALETAS.size():
+		var pal: Array = Vinheta.PALETAS[i]
+		var b := Ui.bot("Aa", func(): opt.cores = pal.duplicate(); _marca())
+		b.custom_minimum_size = Vector2(54, 39)
+		for estado in ["normal", "hover", "pressed"]:
+			b.add_theme_stylebox_override(estado, Ui.caixa(Color(pal[0]), 3, 4, Ui.LINHA if estado == "normal" else Ui.TINTA))
+			b.add_theme_color_override("font_color" if estado == "normal" else "font_" + estado + "_color", Color(pal[1]))
+		cor.add_child(b)
+	cartela = Vinheta.nova(Fundador.marca(opt, criacao.estudio, onde.iso))
+	cartela.custom_minimum_size.y = 235
+	previa = Ui.coluna([], 9)
+	var titulo := Ui.linha([Ui.tit("Abertura de cada filme", 28, AGUA), Ui.espaco(), Ui.bot_ic("repetir", cartela.repetir, "Repetir a vinheta")])
+	var dir := Ui.coluna([titulo, Ui.enche(cartela), Ui.rola(previa)], 13)
+	var v := Ui.coluna([Ui.tit("Que empresa vou construir?", 36, AMENDOIM), EditorFundador.item("Nome do estúdio", _editor_nome()),
+		Ui.linha([EditorFundador.item("Espaço e estrutura", porte), EditorFundador.item("Origem do capital", capital)]),
+		EditorFundador.item("Linha editorial", EditorFundador.campo(opt, "editorial", 160)),
+		EditorFundador.item("Lema nos créditos", EditorFundador.campo(opt, "lema", 56, _marca)),
+		Ui.linha([EditorFundador.item("Logotipo", EditorFundador.opcao(opt, "simbolo", [0,1,2,3], Vinheta.SIMBOLOS, _marca)),
+			EditorFundador.item("Vinheta", EditorFundador.opcao(opt, "vinheta", [0,1,2], Vinheta.MOVIMENTOS, _marca))]),
+		EditorFundador.item("Cores do estúdio", cor), Ui.separador(),
+		EditorFundador.item("Clube Refletor · só personagens fictícios", _bastidores()),
+		Ui.linha([EditorFundador.item("Agenda histórica", EditorFundador.opcao(opt, "historia_alternativa", [true,false], ["História alternativa", "Preservar marcos"])),
+			EditorFundador.item("Semente da partida", EditorFundador.campo(criacao, "semente", 15, Callable(), "Automática"))]),
+		Ui.rot("No modo alternativo, uma contratação pode mudar o elenco histórico. Em ambos os modos, a carreira continua depois de 2027.", 15, Ui.CINZA, false, true)], 12)
+	_resumo()
+	return Ui.linha([Ui.rola(v), Ui.enche(Ui.painel(dir, 16, Ui.PAINEL))], 21)
+
+
+func _marca() -> void:
+	if atual != 3 or not is_instance_valid(cartela): return
+	cartela.marca = Fundador.marca(opt, criacao.estudio, onde.iso)
+	cartela.repetir()
+
+
+func _resumo() -> void:
+	opt.sala = criacao.porte == "sala"
+	if atual < 3 or not is_instance_valid(previa): return
+	Ui.limpar(previa)
+	var porte: String = "independente" if opt.sala else criacao.porte
+	var plano := Fundador.plano(porte, onde.ano, onde.iso, opt)
+	var c: String = "Uma sala alugada. Sem pessoal fixo, sem filmes e com uma vaga no orçamento." if opt.sala else Banco.mercado.inicios[porte].desc
+	if porte == "independente" and not opt.sala: c = "Produtora independente com um palco próprio e estrutura para o primeiro longa."
+	previa.add_child(Ui.rot(c, 15, Ui.CINZA, false, true))
+	var prazo := floori(plano.total / plano.base)
+	previa.add_child(Ui.linha([Ui.dado("Caixa da empresa", auxiliar.dinheiro(plano.total), AGUA),
+		Ui.dado("Seu aporte", auxiliar.dinheiro(plano.aporte)), Ui.dado("Patrimônio restante", auxiliar.dinheiro(plano.saldo))], 25))
+	previa.add_child(Ui.rot("%d%% das ações e dos votos  ·  %s de aluguel por semana" % [plano.votos, auxiliar.dinheiro(plano.aluguel)], 16, Ui.TINTA, true, true))
+	if plano.credito:
+		previa.add_child(Ui.rot("Crédito de %s em 104 amortizações semanais de %s, mais juros de 9%% ao ano sobre o saldo." % [auxiliar.dinheiro(plano.credito), auxiliar.dinheiro(plano.parcela)], 15, Ui.VINHO2, false, true))
+	elif plano.socio:
+		previa.add_child(Ui.rot("Sócio aporta %s. Veta orçamentos acima de 80%% do caixa livre após coprodução." % auxiliar.dinheiro(plano.socio), 15, Ui.VINHO2, false, true))
+	else: previa.add_child(Ui.rot("Você assume o risco e decide os orçamentos sem veto.", 15, AGUA, false, true))
+	if plano.folha > 0: previa.add_child(Ui.rot("Seis contratos por 104 semanas. Folha estimada em %s por semana, incluída na previsão." % auxiliar.dinheiro(plano.folha), 15, AGUA, false, true))
+	previa.add_child(Ui.rot("Estimativa de %d semanas sem receitas, a %s por semana, antes de novas contratações e despesas variáveis." % [prazo, auxiliar.dinheiro(plano.base)], 15, Ui.CINZA, false, true))
+
+
+func _revisar() -> Control:
+	previa = Ui.coluna([], 13)
+	var v := Ui.coluna([Ui.tit("O Último Rolo" if anterior else "Seu primeiro dia no estúdio", 42, AMENDOIM), Ui.rot(criacao.estudio, 24, AGUA, true, true),
+		Ui.rot("Ao abrir o estúdio você recebe a ideia no caderno e três finalistas para a direção de produção. Entrevistar é gratuito. A contratação e o início das filmagens ficam a seu critério." if anterior else opt.editorial, 16, Ui.TINTA, false, true), Ui.separador(), previa, Ui.separador(),
+		Ui.rot("%s  /  %s" % [Bastidores.NIVEIS[criacao.bastidor][0], "História alternativa" if opt.historia_alternativa else "Marcos históricos preservados"], 15, Ui.CINZA, false, true),
+		Ui.rot("A carreira não tem data para acabar. Os cálculos usam dólares do ano da partida.", 15, Ui.CINZA, false, true),
+		Ui.bot("Ajustar escolhas", etapa.bind(3))], 12)
+	_resumo()
+	var perfil := Ui.coluna([Ui.enche(EditorFundador.estudo(opt, opt.idade)), Ui.corta(Ui.tit(opt.artistico if opt.artistico.strip_edges() else opt.civil, 38, AMENDOIM)),
+		Ui.rot("%s · %d anos · %s · %s" % [Banco.pais(opt.nacionalidade), opt.idade, opt.pronomes, opt.profissao], 16, Ui.TINTA, false, true),
+		Ui.rot("Moro em %s. %s." % [Sedes.nome(opt.moradia), opt.ambicao], 16, AGUA, false, true), Ui.bot("Editar meu perfil", etapa.bind(1))], 10)
+	return Ui.linha([Ui.enche(perfil), Ui.rola(v)], 36)
+
+
+func _abrir() -> void:
+	var semente := String(criacao.semente).strip_edges()
+	if not opt.civil.strip_edges() or not criacao.estudio.strip_edges():
+		aviso.text = "Informe o nome civil e o nome do estúdio."
+		return
+	if semente and (not semente.is_valid_int() or int(semente) <= 0):
+		aviso.text = "Use uma semente inteira positiva ou deixe o campo em branco."
+		return
+	opt.sala = criacao.porte == "sala"
+	var porte: String = "independente" if opt.sala else criacao.porte
+	var partida := Mundo.novo(String(criacao.estudio).strip_edges(), porte, onde.ano, onde.iso, int(semente), criacao.bastidor, opt)
+	var vaga := {}
+	if anterior:
+		Pauta.criar(partida, true)
+		vaga = Diretoria.abrir_vaga(partida, "producao")
+	if not partida.assumir_vaga():
+		aviso.text = "Não foi possível guardar a carreira. Confira o espaço livre."
+		return
+	jogo.iniciar(partida)
+	if anterior:
+		jogo.estado("diretoria").merge({"aba": "selecao", "cargo": vaga.cargo, "fonte": vaga.fonte, "vaga": vaga.id, "candidato": 0}, true)
+	jogo.ir("diretoria")
