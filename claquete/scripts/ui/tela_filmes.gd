@@ -136,7 +136,7 @@ func _geral() -> Control:
 	dir.add_child(secao("Para onde vai o dinheiro", _contas()))
 	dir.add_child(secao("Calendário", Ui.coluna([_linha_tempo(p), Ui.rot("Pronto em %d semanas, por volta de %s." % [tot, m.data_txt(m.semana + tot)], 15, Ui.CINZA)], 6)))
 	var tex := Ui.coluna([Pecas.folha(FolhaRoteiro.monta(m, f, true), 18)], 14)
-	tex.add_child(Ui.linha([Ui.bot("Contratar todo mundo", Escalacao.abre.bind(jogo, f)), Ui.bot("Abandonar o projeto", _cancela)], 8))
+	tex.add_child(Ui.bot("Abandonar o projeto", _cancela))
 	return Ui.linha([Ui.enche(esq, 0.8), Ui.enche(rola("resumo", dir), 1.0), Ui.enche(rola("texto", tex), 0.95)], 22)
 
 

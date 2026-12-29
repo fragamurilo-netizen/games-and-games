@@ -131,7 +131,7 @@ static func _do_filme(m: Mundo, f: Dictionary) -> Array:
 			if f.orcamento < ideal * 0.3 and livre(m) > ideal * 1.4:
 				v.append(_t("verba|" + f.id, "", "filmes", "bom", "%s está com pouca verba" % f.titulo, "A história pede perto de %s e tem %s." % [m.dinheiro(ideal), m.dinheiro(f.orcamento)], o.merged({"faz": "verba", "bot": "Ajustar para %s" % m.dinheiro(minf(ideal * 0.8, livre(m) * 0.45)), "aba": "equipe"})))
 		"pronto":
-			if f.trailer.is_empty() and Trailer.pode(f) and f.data < 0:
+			if f.get("trailer", {}).is_empty() and Trailer.pode(f) and f.data < 0:
 				v.append(_t("trailer|" + f.id, "arte", "montagem", "bom", "%s ainda não tem trailer" % f.titulo, "O trailer faz o público saber que o filme existe. Eu monto uma versão sem entregar o final.", o.merged({"faz": "trailer", "bot": "Montar e publicar", "aba": "trailer", "ir": "Montar eu mesmo"})))
 			if f.capa_nota < 72.0 and not f.get("lia_capa", false) and f.data < 0:
 				v.append(_t("capa|" + f.id, "arte", "atelie", "bom", "A capa de %s pode vender mais" % f.titulo, "A atual tem nota %d. Peço doze provas novas e fico com a melhor." % int(f.capa_nota), o.merged({"faz": "capa", "bot": "Fazer doze provas", "ir": "Abrir o ateliê"})))
@@ -288,7 +288,7 @@ static func semana(m: Mundo) -> void:
 		var meu: bool = cuida(m, t.area) or (t.filme != "" and m.filmes[t.filme].get("auto", false))
 		if t.faz == "" or not meu or t.custo > livre(m) * (0.7 if t.faz == "sinal" else 0.25): continue
 		if t.faz in ["equipe", "agenda"] and int(m.filmes[t.filme].get("lia_tentou", -9)) > m.semana - 3: continue
-		if t.faz == "estreia" and (Trailer.pode(m.filmes[t.filme]) and m.filmes[t.filme].trailer.is_empty() and (cuida(m, "arte") or m.filmes[t.filme].get("auto", false))): continue
+		if t.faz == "estreia" and (Trailer.pode(m.filmes[t.filme]) and m.filmes[t.filme].get("trailer", {}).is_empty() and (cuida(m, "arte") or m.filmes[t.filme].get("auto", false))): continue
 		if t.filme: m.filmes[t.filme].lia_tentou = m.semana
 		var r := fazer(m, t)
 		if r: anotar(m, r)
