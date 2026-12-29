@@ -137,7 +137,7 @@ static func crawl(u: float, kick := 1.0, ar := 0.0) -> Dictionary:
 	for s: int in [1, -1]:
 		var f := u if s > 0 else u + 0.5
 		_mao(r, s, caminho(CRAWL, f, 1), caminho(CRAWL, f, 2), caminho(CRAWL, f, 3), caminho(CRAWL, f, 4), 1.0)
-	_pernas(r, u, kick, 7.0)
+	_pernas(r, u, kick, 5.5)
 	return r
 
 
@@ -208,10 +208,10 @@ static func borboleta(ph: float, respira := 1.0) -> Dictionary:
 	for s: int in [1, -1]:
 		_mao(r, s, caminho(BORBOLETA, ph, 1), caminho(BORBOLETA, ph, 2), caminho(BORBOLETA, ph, 3), caminho(BORBOLETA, ph, 4), 1.0)
 	# o joelho dobra quando a coxa já desce, para o pé chegar à superfície sem saltar dela
-	var th := Vector3(5 + 19 * ond - 7 * up, 2, 0)
+	var th := Vector3(9 + 16 * ond - 5 * up, 2, 0)
 	r["tl"] = th
 	r["tr"] = th
-	r["kl"] = 6.0 + 36.0 * maxf(0.0, cos(TAU * (x - 0.09)))
+	r["kl"] = 5.0 + 27.0 * maxf(0.0, cos(TAU * (x - 0.12)))
 	r["kr"] = r["kl"]
 	r["alk"] = 48.0 + 10.0 * ond
 	r["ark"] = r["alk"]

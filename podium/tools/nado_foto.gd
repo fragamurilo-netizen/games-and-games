@@ -12,6 +12,11 @@ func _ready() -> void:
 		if "=" in s:
 			a[s.get_slice("=", 0).trim_prefix("--")] = s.get_slice("=", 1)
 	Gfx.apply(int(a.get("nivel", 2)))
+	if OS.get_cmdline_user_args().has("--sem3d"):
+		# só o placar sobre um fundo liso: muitas telas por minuto
+		get_viewport().disable_3d = true
+		RenderingServer.set_default_clear_color(Color("#3f8fae"))
+		Cast.stub = true
 	for id in str(a["ev"]).split(","):
 		await _run(id, a)
 	OS.kill(OS.get_process_id())
@@ -23,7 +28,7 @@ func _run(id: String, a: Dictionary) -> void:
 	hud = Hud.new()
 	var s: Sport = (load("res://scripts/sports/%s.gd" % ev["script"]) as Script).new()
 	add_child(s)
-	if Gfx.at(Gfx.ALTA):
+	if Gfx.at(Gfx.ALTA) and not Cast.stub:
 		s.add_child(Gfx.broadcast_grade())
 	add_child(hud)
 	hud.sport = s
@@ -31,7 +36,7 @@ func _run(id: String, a: Dictionary) -> void:
 	var sd := int(a.get("sd", 1))
 	s.setup(ev, Roster.make(ev, str(a.get("pais", "BRA")), sd), hud, sd + 77)
 	Cast.wait(Cast.start(s.specs()))
-	Sport.draw_anim = true
+	Sport.draw_anim = not Cast.stub
 	s.build()
 	Ctl.clear()
 	Ctl.bot_on = true
@@ -56,7 +61,9 @@ func _run(id: String, a: Dictionary) -> void:
 				continue
 			if est == qq[0] and lp >= int(qq[1]):
 				visto = k
-			Sport.draw_anim = str(s.get("state")) != "prova" or lp >= int(qq[1]) - 1 or lp < 1
+			var d0 := float(rr["s"]) - lp * 50.0
+			var perto: bool = lp == int(qq[1]) and (qq[0] not in ["nado", "fim"] or d0 > (float(qq[2]) if qq[0] == "nado" else 50.0) - 6.0)
+			Sport.draw_anim = not Cast.stub and (str(s.get("state")) != "prova" or perto or (lp == int(qq[1]) - 1 and qq[0] != "nado" and d0 > 43.0))
 		s.advance(1.0 / 60.0, true)
 		tt += 1.0 / 60.0
 		if s.phase == "intro" or (s.get("run") as Array).is_empty():
@@ -75,6 +82,8 @@ func _run(id: String, a: Dictionary) -> void:
 		if agora == "nado":
 			v = float(r["s"]) - int(r["lap"]) * 50.0
 		hud._process(1.0 / 60.0)
+		if q[0] == "alerta" and agora == "rapido" and not (s.get("alerta") as Dictionary).is_empty():
+			agora = "alerta"       # um rival atacou durante as voltas aceleradas
 		if agora == q[0] and int(r["lap"]) >= int(q[1]) and v >= float(q[2]):
 			var c2: Camera3D = null
 			if q.size() > 3 and q[3] != "hud":

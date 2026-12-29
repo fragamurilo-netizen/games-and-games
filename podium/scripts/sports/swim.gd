@@ -55,6 +55,7 @@ var ref: Athlete                   # árbitro de partida
 var ref_p: Dictionary = {}
 var sb: Dictionary = {}            # placar físico
 var wr: Node3D                     # linha do recorde
+var chegadas: Array = []            # colocação e tempo projetados em cada raia
 var dolly: Node3D                  # câmera de trilho
 var msg := ""
 var msg_t := 9.0
@@ -304,6 +305,7 @@ func _setup() -> void:
 	sb = o["placar"]
 	dolly = o["trilho"]
 	wr = o["recorde"]
+	chegadas = PropsNado.chegadas(self)
 	for i in people.size():
 		var f := Fx.burst(self, "agua", 46)
 		f.one_shot = false
@@ -414,6 +416,8 @@ func _new_round(lanes: Array) -> void:
 			Props.board_text(sb, "n%d" % ln, "%d  %s  %s" % [ln + 1, people[i]["pais"], nome.to_upper().left(14)], Vector2(-0.12, 0.29 - 0.095 * ln), 0.08, Props.GOLD if i == me else Color.WHITE)
 	if wr != null:
 		wr.visible = false
+	for l: Label3D in chegadas:
+		l.visible = false
 
 
 func pessoa_ini(i: int) -> Dictionary:
@@ -1535,6 +1539,14 @@ func _touch(i: int) -> void:
 	if OS.has_environment("DBG"):
 		print("PLACAR %s%s r%d raia %d %s fez %.2f frente %.2f W %.2f q %.2f tq %.2f trocas %s parciais %s %s" % ["EU " if i == me else "   ", ev["id"], round, ln + 1, people[i]["pais"], float(run[i]["done"]), float(run[i]["frente"]), float(run[i]["W"]), media_q if i == me else float(run[i]["q0"]), float(run[i]["tq"]),
 			str((run[i]["trocas"] as Array).map(func(x: float) -> String: return "%.2f" % x)), _parciais_txt(i), run[i]["dsq"]])
+	if ln < chegadas.size():
+		var l := chegadas[ln] as Label3D
+		var fora: bool = run[i]["dsq"] != ""
+		l.text = "DESCLASSIFICADO" if fora else "%dº  %s  %s" % [pos, str(people[i]["pais"]), Sport.fmt_time(run[i]["done"])]
+		l.modulate = Hud.CORAL if fora else (Hud.GOLD if pos == 1 else (Hud.TEAL.lightened(0.35) if i == me else Color.WHITE))
+		l.position.x = _x(total) - _dir(laps - 1) * (l.text.length() * 0.18 + 1.9)
+		l.position.z = _lane_z(i) + 0.25
+		l.visible = true
 	if not Sport.draw_anim:
 		return
 	var a := nad(i)
@@ -1881,10 +1893,14 @@ func _extras() -> void:
 		var d := _dir(int(minf(s, total - 0.01) / 50.0))
 		for k in 4:
 			(wr.get_node("rastro%d" % k) as Node3D).position.x = -d * (0.2 + 0.30 * k)
-		for n: String in ["txt-3", "txt3"]:
-			var l := wr.get_node_or_null(n) as Node3D
+		# o nome vai atrás da linha, na raia de cada lado da do jogador
+		for k in 2:
+			var l := wr.get_node_or_null("txt%d" % k) as Label3D
 			if l != null:
-				l.position.x = clampf(wr.position.x + 3.2 * d, -21.9, 21.9) - wr.position.x
+				l.text = "RECORDE MUNDIAL  %s" % Sport.fmt_time(rm)
+				var meia := l.text.length() * 0.125 + 0.5
+				l.position.x = clampf(wr.position.x - d * (meia + 1.4), -24.6 + meia, 24.6 - meia) - wr.position.x
+				l.position.z = clampf(_lane_z(me) + [-2.5, 2.5][k], -8.75, 8.75) + 0.55
 
 
 # ------------------------------------------------------------------ câmeras

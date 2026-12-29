@@ -163,10 +163,10 @@ static func _submerso(s: Sport, h: Hud, r: Dictionary) -> void:
 		var mt := float(r["mt"])
 		var alvo := maxf(0.2, float(r["alvo_t"]))
 		if float(r["pull"]) < 0.0:
-			h.ring(mt / alvo, absf(mt - alvo) < 0.14, "down", "BRAÇADA")
+			h.ring(mt / alvo, absf(mt - alvo) < 0.14, "down", "BRAÇADA", Vector2(h.W * 0.5, h.H - 178))
 		else:
 			var u := mt - float(r["pull"])
-			h.ring(u / alvo, absf(u - alvo) < 0.14, "up", "PERNADA E SOBE")
+			h.ring(u / alvo, absf(u - alvo) < 0.14, "up", "PERNADA E SOBE", Vector2(h.W * 0.5, h.H - 178))
 		h.hint("Filipina: {down} uma braçada longa, depois {up} pernada para subir", h.H - 50, 26)
 		return
 	# régua dos 15 m

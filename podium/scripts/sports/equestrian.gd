@@ -640,7 +640,7 @@ func _rivals() -> void:
 		if kind == "adestramento":
 			# figuras e conjunto pesam mais que a média; o susto do cavalo acontece com todos
 			var f := clampf((0.4 * power(i) + 0.25 * dom(i, "figuras") + 0.2 * dom(i, "conjunto") + 0.15 * dom(i, "cavalo") - 0.35) / 0.65, 0.0, 1.05)
-			var x := 68.5 + 18.5 * f + rng.randfn(0.0, 1.9 + 0.55 * gallop)
+			var x := 69.9 + 18.4 * f + rng.randfn(0.0, 1.9 + 0.55 * gallop)
 			if rng.randf() < 0.34 - 0.22 * dom(i, "cavalo"):
 				x -= rng.randf_range(1.5, 5.0)
 			rival.append([snappedf(clampf(x, 58.0, 93.5), 0.001)])
