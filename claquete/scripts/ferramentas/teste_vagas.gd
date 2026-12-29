@@ -93,6 +93,20 @@ func rodar(raiz: Node) -> int:
 	_botao(menu, "Abrir o estúdio")
 	_ok(jogo.m.fundador.nome == "Inês Luz" and jogo.m.fundador.votos == 65 and not Mundo.existe("anterior"), "primeira carreira")
 	_arquivo("auto", _dados(jogo.m))
+	var estado_rng: int = jogo.m.rng.state
+	jogo.menu_pausa()
+	_botao(jogo.camada, "Opções")
+	_botao(jogo.camada, "Ampliada")
+	_ok(is_equal_approx(jogo.get_window().content_scale_factor, 1.1), "a escala muda sem sair da partida")
+	_botao(jogo.camada, "Normal")
+	_botao(jogo.camada, "Voltar à pausa")
+	_botao(jogo.camada, "Guia da semana   ·   F1")
+	_ok(jogo.camada.visible and jogo.veloc == 0 and jogo.m.rng.state == estado_rng, "o guia da partida não avança tempo ou sorteios")
+	_botao(jogo.camada, "Voltar à partida")
+	jogo.estado("fundador").externo = "antigo"
+	jogo.abrir_convites()
+	_ok(jogo.local == "fundador" and jogo.estado("fundador").externo == jogo.m.fundador.agencia.ativos[0].id, "o atalho abre a oferta com prazo mais próximo")
+	jogo.voltar()
 	var proposta: Dictionary = jogo.m.diretoria.vagas[0].lista[0]
 	Diretoria.entrevistar(jogo.m, proposta, Pauta.atual(jogo.m))
 	proposta.pretensao = 90
@@ -150,5 +164,29 @@ func rodar(raiz: Node) -> int:
 	_arquivo("anterior", b)
 	_ok(DirAccess.remove_absolute(destino) == OK, "escrita disponível novamente")
 	if not jogo.m: _retomar("Carreira anterior", b, arquivos[1])
+	_acervo()
 	print("%d verificações, %d falhas" % [feitos, falhas])
 	return mini(falhas, 1)
+
+
+func _acervo() -> void:
+	# A busca vazia precisa trazer tudo. Em GDScript, "" in "filme" é falso.
+	var m := Mundo.novo("Acervo do Sul", "medio", 2027, "BR", 908)
+	var f := m.comprar_roteiro(m.roteiros[0].id)
+	f.merge({"fase": "catalogo", "titulo": "Estação das Flores", "lancado": 1, "favorito": true, "memoria_pessoal": "A luz era azul."}, true)
+	var s := Series.criar(m, {"formato": "curta", "genero": "drama", "titulo": "Mar de Outubro"})
+	s.estreou = 2
+	s.temporadas.append({"aud": [0.2], "critica": 78.0})
+	m.semana = 4
+	_ok(m.salvar("acervo") == OK, "salva filmes e séries")
+	var tela = load("res://scripts/ui/tela_cinemateca.gd").new()
+	tela.m = Mundo.abrir("acervo")
+	var antes: int = tela.m.rng.state
+	var obras: Array = tela._lista()
+	_ok(obras.size() == 2 and obras[0].id == s.id, "a coleção abre com todos os lançamentos em ordem")
+	tela.est.tipo = "favorito"
+	_ok(tela._lista().size() == 1 and tela.m.filmes[f.id].memoria_pessoal == "A luz era azul.", "notas e favoritos persistem ao carregar")
+	tela.est = {"busca": "OUTUBRO", "tipo": "serie"}
+	var filtradas: Array = tela._lista()
+	_ok(filtradas.size() == 1 and filtradas[0].id == s.id and tela.m.rng.state == antes, "a busca na TV ignora maiúsculas e preserva os sorteios")
+	tela.free()

@@ -587,7 +587,7 @@ static func avaliar(m: Mundo, d: Dictionary, e: Dictionary, info: Dictionary) ->
 	var fbase: String = e.fonte.get_slice(":", 0)
 	var lido := (_faixa(con, 1.25, 6.5) * 0.55 + _faixa(letra, 0.045, 0.3) * 0.45) * float(DIFICEIS.get(fbase, 1.0))
 	var tx := "O título se lê do outro lado da rua."
-	if con < 2.2: tx = "O título se perde no fundo. Mude a cor da letra ou reforce o véu."
+	if con < 3.5: tx = "O título se perde no fundo. Mude a cor da letra ou reforce o véu."
 	elif letra < 0.1: tx = "O título está pequeno: some quando a capa vira miniatura."
 	elif DIFICEIS.get(fbase, 1.0) < 0.85: tx = "A letra é bonita, mas custa a ser lida de longe."
 	elif lido < 75: tx = "Dá para ler, mas o título ainda não manda na capa."
@@ -618,7 +618,7 @@ static func avaliar(m: Mundo, d: Dictionary, e: Dictionary, info: Dictionary) ->
 	# 4. composição
 	var co := 82.0
 	tx = "O olhar entra e sai no lugar certo."
-	var t: Rect2 = info.get("titulo", Rect2())
+	var t := Capa.area_titulo(e, info.get("titulo", Rect2()))
 	var tapa := 0.0
 	var fora := 0.0
 	for q in info.get("rostos", []):
@@ -722,16 +722,11 @@ static func assinatura(e: Dictionary) -> int:
 
 ## Confere a área efetiva da letra, mesmo em escada e após o giro.
 static func conferir(e: Dictionary, info: Dictionary, repetiu := false) -> Array:
-	var a: Rect2 = info.get("titulo", Rect2())
-	var giro := -6.0 if e.fmt == "escada" and e.giro == 0.0 else float(e.giro)
-	if giro != 0 and e.fmt != "vertical":
-		var r := Vector2.RIGHT.rotated(deg_to_rad(giro)).abs()
-		var lado := r * a.size.x + Vector2(r.y, r.x) * a.size.y
-		a = Rect2(a.get_center() - lado * 0.5, lado)
+	var a := Capa.area_titulo(e, info.get("titulo", Rect2()))
 	var v := []
 	if not SEGURA.encloses(a): v.append("fora")
-	if info.get("contraste", 0) < 2.7: v.append("contraste")
-	if float(info.get("letra", 0)) * 52.0 < (6.5 if e.fonte.get_slice(":", 0) in FINAS else 4.6): v.append("mini")
+	if info.get("contraste", 0) < 3.5: v.append("contraste")
+	if float(info.get("letra", 0)) < _minima(e.fonte): v.append("mini")
 	for q in info.get("rostos", []):
 		if a.intersection(q).get_area() > 0.16 * maxf(0.001, q.get_area()):
 			v.append("rosto")
@@ -740,41 +735,79 @@ static func conferir(e: Dictionary, info: Dictionary, repetiu := false) -> Array
 	return v
 
 
-## Nunca muda o texto, o elenco ou uma trava. Refaz a prova depois para expor conflitos restantes.
-static func corrigir(e: Dictionary, info: Dictionary, travas := [], repetiu := false, em_cima := false) -> Dictionary:
+## A vitrine de 104 px exige mais altura de fontes finas.
+static func _minima(fonte: String) -> float:
+	return (6.5 if fonte.get_slice(":", 0) in FINAS else 4.6) / 52.0
+
+
+## Compara a tinta real sem desenhar o cenário nem montar os caminhos SVG.
+## Prefere manter a letra, depois outra da mesma escola, antes de usar uma condensada.
+static func _tipografia(x: Dictionary) -> void:
+	var orig: String = x.fonte
+	var familia: Array = escola(x).get("fonte", [])
+	var melhor := -INF
+	var escolha := [orig, x.fmt]
+	for fonte in [orig] + familia + ["Anton", "Staatliches", "LeagueGothic"]:
+		x.fonte = fonte
+		for fmt in ["bloco", "linha", "pilha"]:
+			x.fmt = fmt
+			var t := Capa._titulo(x, false)
+			if not SEGURA.encloses(t.caixa): continue
+			var razao := float(t.alts.min()) / _minima(fonte)
+			var pontos := minf(razao, 1.45)
+			if razao >= 1.0: pontos += 1.0
+			if fonte == orig: pontos += 0.26
+			elif fonte in familia: pontos += 0.13
+			if pontos > melhor:
+				melhor = pontos
+				escolha = [fonte, fmt]
+	x.fonte = escolha[0]
+	x.fmt = escolha[1]
+
+
+## Escolhe a posição pelo espaço que o título realmente ocupa e pelo que encobriria.
+static func _posicionar(x: Dictionary, rostos: Array, em_cima: bool) -> void:
+	var original: float = x.ty
+	var melhor := INF
+	var altura := original
+	for y in ([0.13, 0.21, 0.28] if em_cima else [original, 0.84, 0.76, 0.68, 0.13, 0.21, 0.28]):
+		x.ty = y
+		var a := Capa.area_titulo(x, Capa._titulo(x, false).caixa)
+		var custo := absf(original - y) * 0.1
+		if not SEGURA.encloses(a): custo += 10.0
+		for rosto in rostos:
+			var bate := a.intersection(rosto).get_area() / maxf(0.001, rosto.get_area())
+			custo += bate + (1.0 if bate > 0.16 else 0.0)
+		if x.comp in ["motivo", "vista"] and x.motivo != "":
+			var simbolo := Rect2(Vector2(x.mx, x.my) - Vector2.ONE * x.mt * 0.43, Vector2.ONE * x.mt * 0.86)
+			custo += a.intersection(simbolo).get_area() / maxf(0.001, a.get_area())
+		if custo < melhor:
+			melhor = custo
+			altura = y
+	x.ty = altura
+
+
+## A revisão em lote só mexe em provas com alerta. A prancheta pode pedir alternativas.
+static func corrigir(e: Dictionary, info: Dictionary, travas := [], repetiu := false, em_cima := false, alternativa := false) -> Dictionary:
 	var avisos := conferir(e, info, repetiu)
 	var x := e.duplicate(true)
-	if avisos.is_empty(): return x
-	if "letra" not in travas:
-		x.fmt = "bloco"
-		x.cor_t = -1
-		if "mini" in avisos: x.fonte = "Anton"
-		if "contraste" in avisos: x.efeito = "faixa"
+	if avisos.is_empty() and not alternativa: return x
+	if repetiu and "comp" not in travas: x.lado *= -1
+	if avisos == ["repete"] and not alternativa: return x
 	if "comp" not in travas:
-		x.giro = 0.0
-		x.tam = 0.95
-		x.alinhar = ""
-		x.veu = -1.0
-		var alto := 0.0
-		var baixo := 0.0
-		for a in info.get("rostos", []):
-			alto += a.intersection(Rect2(0, 0.18, 2, 0.83)).get_area()
-			baixo += a.intersection(Rect2(0, 1.75, 2, 0.83)).get_area()
-		x.ty = 0.15 if em_cima or alto < baixo else 0.805
-		if repetiu: x.lado *= -1
-	if "mini" in avisos and "letra" not in travas:
-		var melhor := -1.0
-		var y := x.duplicate()
-		for fonte in ["LeagueGothic", "Anton", "Staatliches"]:
-			for fmt in ["bloco", "linha"]:
-				y.fonte = fonte
-				y.fmt = fmt
-				var altura := float(Capa._titulo(y).alts.min())
-				if altura > melhor:
-					melhor = altura
-					x.fonte = fonte
-					x.fmt = fmt
-	_herda(x, e, travas)
+		if "fora" in avisos or alternativa:
+			x.giro = 0.0
+			x.alinhar = ""
+		if "mini" in avisos or "fora" in avisos or alternativa: x.tam = 1.0
+		if "contraste" in avisos: x.veu = -1.0
+	if "letra" not in travas:
+		if "fora" in avisos: x.fmt = "bloco"
+		if "mini" in avisos or alternativa: _tipografia(x)
+		if "contraste" in avisos or alternativa:
+			x.cor_t = -1
+			if "contraste" in avisos and x.comp not in ["janela", "tipos"]: x.efeito = "faixa"
+			elif alternativa: x.efeito = "sombra"
+	if "comp" not in travas: _posicionar(x, info.get("rostos", []), em_cima)
 	return x
 
 

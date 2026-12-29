@@ -83,6 +83,18 @@ static func projecao(m: Mundo, f: Dictionary) -> float:
 	return clampf((f.critica - 58.0) / 70.0 + m.estudio.prestigio / 300.0 + estrela(m, f) * 0.35 + f.premios.size() * 0.08 + (float(Banco.generos[f.genero].exporta) - 0.8) * 0.4, 0.04, 0.9)
 
 
+## Um distribuidor pequeno perde espaço se emplacar muitas estreias simultâneas.
+## Não afeta a praça de origem nem as praças com contrato, parceiro ou filial.
+static func sobrecarga(m: Mundo, f: Dictionary, data: int) -> float:
+	var custo := float(f.orcamento) / m.indice()
+	var rede := 2.0 + minf(3.0, custo / 30.0) + (1.0 if Diretoria.pessoa(m, "distribuicao") else 0.0)
+	var titulos := 0
+	for x in m.filmes.values():
+		if x.id == f.id or x.get("empresa_anterior", false) or x.fase == "cancelado" or x.get("alcance", "") not in ["mundo", "principais"]: continue
+		if x.data >= 0 and x.data > data - 52 and x.data <= data: titulos += 1
+	return clampf((titulos + 1.0 - rede) / 4.0, 0.0, 1.0) * 0.52 * smoothstep(1974, 1990, m.ano_f())
+
+
 ## Fora da rede própria, o pacote de entrega disputa espaço com os
 ## distribuidores locais. Uma pré-venda ou coprodução dá acesso direto.
 static func acesso(m: Mundo, f: Dictionary, iso: String) -> float:
@@ -97,7 +109,7 @@ static func acesso(m: Mundo, f: Dictionary, iso: String) -> float:
 	if Diretoria.pessoa(m, "distribuicao"): v += 0.13
 	# Cópias em rodízio para micro-orçamentos e lançamentos antes da estreia simultânea.
 	var intensidade := smoothstep(1974.0, 1990.0, m.ano_f()) * smoothstep(2.0, 10.0, float(f.orcamento) / m.indice())
-	return lerpf(1.0, minf(1.0, v), intensidade)
+	return lerpf(1.0, minf(1.0, v), intensidade) * (1.0 - f.get("sobrecarga", 0.0))
 
 
 static func afinidade(m: Mundo, f: Dictionary, iso: String) -> float:
@@ -117,6 +129,8 @@ static func afinidade(m: Mundo, f: Dictionary, iso: String) -> float:
 	if iso == casa and f.get("alcance", "") == "casa":
 		var local := 1.0 - smoothstep(1.0, 5.0, float(f.orcamento) / m.indice())
 		a *= 1.0 + 0.60 * local
+		if m.estudio.porte == "independente" and f.get("estreia", "") in ["limitado", "turne"]:
+			a *= 1.0 + 0.22 * (1.0 - smoothstep(1.0, 4.5, float(f.orcamento) / m.indice()))
 	a *= float(p.get("gosta", {}).get(f.genero, 1.0))
 	if f.locais.any(func(l): return Banco.locacao(l).iso == iso): a *= 1.12
 	if iso != casa and f.socio.iso == iso: a *= 1.35
@@ -216,6 +230,7 @@ static func concorrencia(m: Mundo, f: Dictionary, semana: int) -> float:
 
 static func estrear(m: Mundo, f: Dictionary) -> void:
 	var e: Dictionary = Banco.mercado.estreias[f.estreia]
+	f.sobrecarga = sobrecarga(m, f, m.semana)
 	f.potencial = potencial(m, f)
 	f.con = conhecimento(m, f)
 	var t := calendario(f, m.semana % 52)
@@ -261,6 +276,7 @@ static func prever(m: Mundo, f: Dictionary, data: int, estreia: String, plano: D
 	# Durante uma comparação, o elenco e as praças são os mesmos em todas
 	# as opções de campanha. Não guardamos a cotação além dessa chamada.
 	if not cotacoes.has(alcance):
+		g.sobrecarga = sobrecarga(m, g, data)
 		var fat := Banco.fatias(m.ano())
 		var est := maxf(0.05, estrela(m, g))
 		var total := 0.0

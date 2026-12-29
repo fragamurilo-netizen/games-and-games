@@ -1,6 +1,6 @@
 # Handoff do Claquete
 
-Versão 0.3.0, 28/12/2026. O PR 338 parte de `712dd67` do PR 334, preserva a história e inclui a pasta do jogo e sua verificação. Não foi feito merge. As orientações de desenvolvimento estão em `AGENTS.md`. Consulte também [design](GDD.md), [cobertura](COBERTURA.md) e [medições](DESEMPENHO.md).
+Versão 1.0.0, 28/12/2026. O PR 338 parte de `712dd67` do PR 334, preserva a história e inclui a pasta do jogo e sua verificação. Não foi feito merge. As orientações de desenvolvimento estão em `AGENTS.md`. Consulte também [design](GDD.md), [cobertura](COBERTURA.md) e [medições](DESEMPENHO.md).
 
 ## Por onde começar
 
@@ -11,7 +11,16 @@ Versão 0.3.0, 28/12/2026. O PR 338 parte de `712dd67` do PR 334, preserva a his
 5. No set, grave e compare tomadas. Na montagem, escolha onde mostrar a pista e revise a cópia. Em Ateliê, Prancheta, Ideias, aplique uma referência disponível. Em Séries, experimente **Cartaz da série**. Ao estrear, confira o repasse líquido além da bilheteria. As pré-vendas, os festivais exclusivos e os contratos em vigor podem impedir uma venda.
 6. No menu de pausa, guarde três partidas além da automática. A troca de carreira preserva a automática como **Carreira anterior**. Para manter uma carreira por mais de uma troca, guarde uma cópia manual. A migração de uma partida sem perfil não recobra capital.
 
+7. Pressione **F1** para abrir o guia contextual ou **F2** para a Cinemateca. A coleção aceita uma lembrança por título, favoritos, busca e ordenação. A lista só mostra obras lançadas. Os filmes de uma empresa anterior continuam disponíveis para consulta.
+8. Em **Minha carreira**, **Convites**, selecione o tipo de trabalho, revise o prazo, o início, o bônus e o cachê. Os controles em **Opções** incluem pausa uma semana antes do vencimento e preferências de tela e áudio. Use F11 para alternar tela cheia.
+9. Em **Legado**, venda a participação, resolva os compromissos pendentes e abra outra produtora. A empresa anterior ganha um livro próprio em **Bilheteria**, **Produtoras**. A ficha separa os resultados antes e depois da saída.
+10. Para testar uma reprise, escolha negociar os direitos por território quando o filme sair de cartaz. Na Cinemateca, selecione o país, o tamanho do circuito e o programa. Confira o resultado após duas a quatro semanas.
+
 ## Como continuar no código
+
+- A estrutura de gravação permanece na versão 2. `sim/convites.gd` inicializa a agência na fundação ou migração. `sim/rivais.gd` transfere o catálogo para uma casa única na troca de estúdio. O pressuposto do código legado é que só se pode sair sem compromissos de distribuição.
+- `sim/mostra.gd` usa uma fila em `diretoria.sessoes` e um registro por evento em `filme.mostras`. O valor bruto é dividido com sócios uma vez. `ui/tela_cinemateca.gd` lê os resultados. `ui/guia.gd` só recomenda ações. `preferencias.cfg` vive no diretório de dados, fora das vagas.
+- O CI exercita as preferências e a busca vazia em `teste_vagas.gd`, a reserva e reabertura da mostra em `teste_diretoria.gd`, os compromissos contíguos em `teste_fundador.gd`, a empresa transferida em `teste_mercado.gd` e o ajuste de legibilidade em `teste_direcao.gd`.
 
 - `sim/fundador.gd`, `sedes.gd` e `palcos.gd` separam biografia e patrimônio do estúdio, filiais, participação, agenda e espaços de rodagem. `diretoria.gd`, `pauta.gd` e `licencas.gd` cuidam de contratação, caderno, planejamento, território e restauração. Os caminhos são relativos a `scripts/`.
 - `sim/negativo.gd` guarda as tomadas e uma edição independente. O filme de demonstração usa a semente 334 do teste de direção. A situação inicial jogável usa a 713 e não predetermina a vitória ou o resultado financeiro.
@@ -22,7 +31,7 @@ Versão 0.3.0, 28/12/2026. O PR 338 parte de `712dd67` do PR 334, preserva a his
 ## Limitações e próximos testes
 
 - A galeria tem 512 estudos específicos e releituras por afinidade para as outras obras. É preciso continuar a curadoria por título, especialmente TV antiga e mercados pequenos. Os nomes brasileiros restantes exigem confirmação editorial. Fotos de arquivo cobrem 118 pessoas, e 1.364 perfis têm descrição visual. Os demais usam estudos gráficos.
-- A venda de uma empresa encerra sua gestão e arquiva sua história. A empresa vendida não segue como um novo rival autônomo. A delegação cobre operações específicas. Não há simulação de toda conversa, carreira de cada assistente nem todas as decisões de um conselho.
+- O convite externo usa um ciclo resumido de contratação, filmagem, pagamento e crítica. A bilheteria de um convite não entra no circuito de salas. A antiga empresa do jogador disputa as salas com suas próprias produções. A delegação cobre operações específicas. Não há simulação de toda conversa, carreira de cada assistente nem todas as decisões de um conselho.
 - A IA ainda acumula caixa excessivo em algumas carreiras brasileiras longas. Distribuição, prêmios nacionais e o risco dos pequenos estúdios precisam de mais sessões humanas. A reportagem e a interpretação da crítica usam regras e trechos escritos. As cenas são ilustrações montadas sobre o negativo do jogo.
 - A reprodução completa de um trailer na primeira abertura ainda pode esperar vários segundos. Os picos de som foram medidos. Falta avaliação auditiva e partida manual no Windows. O teste automatizado do Windows executa o binário sem janela.
 
@@ -106,11 +115,11 @@ de capa saem com título pouco legível. Séries, bastidores e festivais só for
 
 ## Verificação
 
-- `bash tools/dev.sh testar rapido` usa 23 processos de regras e verifica as vagas em diretório descartável, sem tocar nas partidas. `bash tools/dev.sh testar` acrescenta 46 capturas. Para medir só uma parte, use `python3 tools/regra.py bastidores:2`. O teste de vagas isolado recusa rodar sem a pasta de teste.
+- `bash tools/dev.sh testar rapido` usa 23 processos de regras e verifica as vagas em diretório descartável, sem tocar nas partidas. `bash tools/dev.sh testar` acrescenta 49 capturas. Para medir só uma parte, use `python3 tools/regra.py bastidores:2`. O teste de vagas isolado recusa rodar sem a pasta de teste.
 - Para reproduzir os cenários, rode `bash tools/dev.sh balanco 6 3` e `CARREIRA=1 bash tools/dev.sh balanco 30 1 2012:BR:medio 2027:US:gigante`. O gerador de dados roda sem internet a partir dos arquivos compactados. `bash tools/dev.sh windows` inclui créditos e checa os pacotes de imagens.
 
 - `bash tools/dev.sh testar` roda tudo o que o GitHub roda. Um grupo por vez: `-- --tool=teste --so=regras` (dados, regras, talentos, bastidores, series, viagens, jornal, estatisticas, acervo, noites, partidas).
-- A integração executa quatro grupos com o próprio Claquete.exe no Windows. A execução 52424063950 passou em Linux e Windows. Consulte o resultado da última revisão no PR. A validação das telas usa renderização por software no Linux.
+- A integração executa quatro grupos com o próprio Claquete.exe no Windows. A revisão de origem passou na execução 52425796644 em Linux e Windows. Consulte o resultado da última revisão no PR. A validação das telas usa renderização por software no Linux.
 - Para ver uma tela sem jogar: `LISTA='nome|lugar|{"aba":"x"}|alvo' bash tools/fotos.sh`. O robô joga as semanas, salva a vaga
   e grava as imagens em `build/telas`. Alvos: `filme:FASE`, `pessoa:Q123`, `escala:p0`, `solta:x`, `rua:1.7`, `caderno:titulo`, `faz:metodo:args`, `rola:600`,
   `fest:cannes:sessao`, `noite:estreia:3`.

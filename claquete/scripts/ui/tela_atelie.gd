@@ -19,7 +19,7 @@ var _mudou := false
 
 
 func _filmes() -> Array:
-	var v := m.filmes.values().filter(func(x): return x.fase != "catalogo" or x.lancado > m.semana - 52)
+	var v := m.filmes.values().filter(func(x): return not x.get("empresa_anterior", false) and (x.fase != "catalogo" or x.lancado > m.semana - 52))
 	v.sort_custom(func(a, b): return _vez(a) < _vez(b))
 	return v
 
@@ -139,7 +139,7 @@ func _avalia() -> void:
 	var avisos := Cartaz.conferir(e, info)
 	if avisos:
 		_aval.add_child(Ui.rot(" · ".join(avisos.map(func(k): return Cartaz.AVISOS[k])), 13, Ui.MEDIO, true, true))
-		_aval.add_child(Ui.bot("Comparar soluções", _revisar.bind(info)))
+	_aval.add_child(Ui.bot("Corrigir título" if avisos else "Comparar títulos", _revisar.bind(info)))
 	for x in _nota.itens:
 		_aval.add_child(Ui.coluna([Ui.linha([Ui.cresce(Ui.rot(x[0], 14, Ui.TINTA, true)), Ui.rot(str(int(x[1])), 14, Ui.cor_nota(x[1]), true)]), Ui.barra(x[1], Ui.cor_nota(x[1]), 5), Ui.rot(x[2], 13, Ui.CINZA, false, true)], 2))
 
@@ -203,7 +203,7 @@ func _sob(p: Vector2) -> String:
 	var i := _info()
 	if i.is_empty(): return ""
 	var presas: Array = est["presas|" + f.id]
-	if i.titulo.grow(0.03).has_point(u): return "" if "comp" in presas else "titulo"
+	if Capa.area_titulo(e, i.titulo).grow(0.03).has_point(u): return "" if "comp" in presas else "titulo"
 	if e.motivo != "" and u.distance_to(Vector2(e.mx, e.my)) < e.mt * 0.5 and e.comp in ["motivo", "vista", "letras", "silhueta"]: return "" if "simbolo" in presas else "motivo"
 	for k in range(i.get("quem", []).size() - 1, -1, -1):
 		var r: Rect2 = i.rostos[k]
@@ -216,7 +216,9 @@ func _alca(q: String) -> Rect2:
 	var i := _info()
 	var k := LARG / 2.0
 	if q == "" or i.is_empty(): return Rect2()
-	if q == "titulo": return Rect2(i.titulo.position * k, i.titulo.size * k)
+	if q == "titulo":
+		var area := Capa.area_titulo(e, i.titulo)
+		return Rect2(area.position * k, area.size * k)
 	if q == "motivo": return Rect2((Vector2(e.mx, e.my) - Vector2.ONE * e.mt * 0.5) * k, Vector2.ONE * e.mt * k)
 	var n := q.get_slice(":", 1).to_int()
 	var j: int = i.get("quem", []).find(n)
@@ -440,7 +442,8 @@ func _vitrine(campo: String, tab: Dictionary, w := 112.0) -> Control:
 func _ideias() -> Control:
 	var lote: int = est.get("lote", 0)
 	var g := Ui.fluxo([], 8)
-	for x in Cartaz.leva(d, hash([f.id, lote]), 9, {"olho": m.nivel("arte")}):
+	var presas: Array = est["presas|" + f.id]
+	for x in Cartaz.leva(d, hash([f.id, lote]), 9, {"olho": m.nivel("arte"), "base": e, "segura": presas}):
 		var t := TextureRect.new()
 		t.texture = Capa.textura(x.e, 240)
 		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -449,21 +452,28 @@ func _ideias() -> Control:
 		g.add_child(Ui.clicavel(t, func(): _troca(x.e), false, 4, Ui.PAINEL))
 	var painel := Ui.coluna([Ui.fluxo([Ui.bot("Outras nove", func(): muda("lote", lote + 1)), Ui.bot("Abrir o gerador", func(): est.ver = "gerador"; jogo.atualizar(), true)], 8)], 10)
 	var pagina := int(est.get("pagina_acervo", 0))
-	var guias := Cartaz.AcervoArte.referencias(d, false, m.ano(), pagina)
+	var tv: bool = est.get("referencia_tv", false)
+	var guias := Cartaz.AcervoArte.referencias(d, tv, m.ano(), pagina)
+	if Banco.artes.get("guias", {}):
+		painel.add_child(Ui.linha([Ui.cresce(Ui.rot("Inspirar-se no acervo", 17, Ui.TINTA, true)), Ui.escolha([[false, "Cinema"], [true, "TV"]], tv, func(v): muda("referencia_tv", v), 14)]))
+		if not guias:
+			painel.add_child(Ui.rot("Ainda não há referências dessa categoria em %d." % m.ano(), 14, Ui.CINZA, false, true))
 	if guias:
-		painel.add_child(Ui.rot("Inspirar-se no acervo", 17, Ui.TINTA, true))
-		painel.add_child(Ui.rot("Escolha uma referência de cor e composição. Sua obra conserva o próprio título e os créditos.", 14, Ui.CINZA, false, true))
-		var opcoes := Ui.fluxo([], 6)
+		painel.add_child(Ui.rot("Veja como a composição e as cores de cada obra ficam no seu cartaz. Clique para aplicar.", 14, Ui.CINZA, false, true))
+		var opcoes := Ui.grade(3, [], 7)
 		for q in guias:
 			var estudo: Array = Banco.artes.guias[q]
-			var aplicar := func():
-				var nova := Cartaz.AcervoArte.assinar(e.duplicate(true), q, false, [], m.ano(), false)
-				_troca(nova)
-			var b := Ui.bot("%s (%d)" % [String(estudo[6]).left(31), estudo[7]], aplicar)
-			b.tooltip_text = estudo[5]
+			var nova := Cartaz.AcervoArte.assinar(e.duplicate(true), q, false, [], m.ano(), false)
+			Cartaz._herda(nova, e, presas)
+			var tex := _amostra(Capa.textura(nova, 160), 140, 210)
+			var nome := Ui.corta(Ui.rot(estudo[6], 13, Ui.TINTA, true))
+			var legenda := Ui.corta(Ui.rot("%d · %s" % [estudo[7], Banco.pais(estudo[9])], 12, Ui.CINZA))
+			var b := Ui.clicavel(Ui.coluna([tex, nome, legenda], 2), _troca.bind(nova), e.get("referencia", "") == q, 5, Ui.PAINEL)
+			b.tooltip_text = "%s (%d)
+%s" % [estudo[6], estudo[7], estudo[5]]
 			opcoes.add_child(b)
-		opcoes.add_child(Ui.bot("Mais referências", func(): muda("pagina_acervo", pagina + 1)))
 		painel.add_child(opcoes)
+		painel.add_child(Ui.bot("Mais referências", func(): muda("pagina_acervo", pagina + 1)))
 	painel.add_child(Ui.rot("Clique numa prova para trazer para a prancheta.", 13, Ui.CINZA, false, true))
 	painel.add_child(g)
 	return painel
@@ -733,21 +743,43 @@ func _amostra(tex: Texture2D, w: float, h: float) -> TextureRect:
 	return t
 
 
+func _medir_prova(x: Dictionary, rotulo: Label, botao: Button) -> void:
+	var chave := Capa.chave(x, 380)
+	var medir := func(k: String):
+		if k != chave or not is_instance_valid(rotulo): return
+		var dados := Fabrica.dados(chave)
+		var avisos := Cartaz.conferir(x, dados)
+		var medidas := ("Contraste %.1f · Letra %.1f px" % [dados.contraste, dados.letra * 52.0]).replace(".", ",")
+		rotulo.text = medidas + "
+" + ("Sem alertas" if not avisos else Cartaz.AVISOS[avisos[0]])
+		rotulo.tooltip_text = "
+".join(avisos.map(func(a): return Cartaz.AVISOS[a]))
+		botao.disabled = false
+	if Fabrica.dados(chave): medir.call(chave)
+	else:
+		Fabrica.pronta.connect(medir)
+		rotulo.tree_exiting.connect(func(): Fabrica.pronta.disconnect(medir))
+
+
 func _revisar(info: Dictionary) -> void:
 	var presas: Array = est["presas|" + f.id]
 	var colunas := Ui.linha([], 18)
 	var vistas := []
 	for i in 3:
-		var y := e if i == 0 else Cartaz.corrigir(e, info, presas, false, i == 2)
+		var y := e if i == 0 else Cartaz.corrigir(e, info, presas, false, i == 2, i == 2 or not Cartaz.conferir(e, info))
 		if y in vistas: continue
 		vistas.append(y)
-		var b := Ui.bot(["Original", "Correção", "Letra no alto"][i], func():
+		var b := Ui.bot(["Manter original", "Aplicar ajuste", "Aplicar alternativa"][i], func():
 			jogo._fecha_camada()
 			if i != 0: _troca(y))
-		colunas.add_child(Ui.coluna([_amostra(Capa.textura(y, 380), 210, 315), b]))
-	var tip := "A prancheta mede a nova prova de novo ao aplicar."
+		b.disabled = i != 0
+		var tex := _amostra(Capa.textura(y, 380), 210, 315)
+		var rotulo := Ui.rot("Medindo a prova…", 13, Ui.TINTA)
+		_medir_prova(y, rotulo, b)
+		colunas.add_child(Ui.coluna([tex, rotulo, b]))
+	var tip := "A altura da menor linha é medida numa miniatura de 104 px. Você pode desfazer o ajuste na prancheta."
 	if presas:
-		tip = "Travas mantidas em %s. Se o conflito continuar, libere uma delas em Campanha." % ", ".join(presas.map(func(k): return Cartaz.PARTES[k][0]))
+		tip += " Camadas travadas em Campanha — " + ", ".join(presas.map(func(k): return Cartaz.PARTES[k][0])) + "."
 	var c := Ui.coluna([Ui.tit("Prova de leitura", 27), colunas, Ui.rot(tip, 14, Ui.MEDIO, false, true)])
 	jogo.janela(c, 756, true)
 

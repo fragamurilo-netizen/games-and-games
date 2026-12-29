@@ -110,3 +110,48 @@ static func _festival_e_memoria(t: RefCounted) -> void:
 	m.semana += d.semanas
 	Licencas.semana(m)
 	t.ok(f.restauro.entregue and hash(f.copia) == original and f.restauro.sessao.capitulos[0][0] == 1, "nova cartela preserva a cópia original")
+	_mostra(t, m, f, original)
+
+
+static func _mostra(t: RefCounted, m: Mundo, f: Dictionary, original: int) -> void:
+	var sorteio := m.rng.state
+	var saldo: float = m.estudio.caixa
+	f.critica = 82.0
+	f.publico_nota = 68.0
+	f.por_pais = {"BR": 0.6, "KR": 0.4}
+	f.bilheteria = 1.0
+	f.socio.parte = 0.25
+	f.socio.fica = 0.30
+	var a := Mundo.Mostra.plano(m, f, "BR", 1, 2)
+	var b := Mundo.Mostra.plano(m, f, "KR", 0, 1)
+	t.ok(not a.trava and not b.trava and b.lugares < a.lugares and a.maximo <= a.lugares and a.data > b.data, "mostra regional e cinema de bairro têm custos, capacidades e prazos próprios")
+	t.ok(sorteio == m.rng.state and saldo == m.estudio.caixa, "a prévia da reprise é só uma estimativa")
+	var falso := a.duplicate(true)
+	falso.casa = 0.0
+	t.ok(Mundo.Mostra.reservar(m, falso) != "" and saldo == m.estudio.caixa, "orçamento adulterado é recusado")
+	Licencas.lote(m, f, 0.2, 3, "Cessão integral")
+	t.ok(Mundo.Mostra.reservar(m, a) != "" and saldo == m.estudio.caixa, "licença mundial impede a reprise")
+	m.semana += 3
+	t.ok(Mundo.Mostra.reservar(m, a) != "", "orçamento vencido")
+	a = Mundo.Mostra.plano(m, f, "BR", 1, 2)
+	t.ok(Mundo.Mostra.reservar(m, a) == "" and Mundo.Mostra.reservar(m, a) != "", "uma única reserva")
+	t.ok(is_equal_approx(saldo - m.estudio.caixa, a.casa) and not Licencas.disponivel(m, f, "*", "*", true).is_empty(), "reserva desconta só a parte da casa e impede a venda global")
+	var slot := "mostra_" + str(OS.get_process_id())
+	t.ok(m.salvar(slot) == OK, "salva sessão agendada")
+	var copia := Mundo.abrir(slot)
+	DirAccess.remove_absolute("%s/%s.sav" % [Mundo.PASTA, slot])
+	for mundo in [m, copia]:
+		mundo.semana = a.data - 1
+		Mundo.Mostra.semana(mundo)
+		t.ok(is_equal_approx(mundo.estudio.caixa, saldo - a.casa), "nenhum ingresso creditado antes da hora")
+		mundo.semana = a.data
+		Mundo.Mostra.semana(mundo)
+		Mundo.Mostra.semana(mundo)
+	var r: Dictionary = f.mostras[0]
+	t.ok(m.rng.state == copia.rng.state and r == copia.filmes[f.id].mostras[0] and m.estudio.caixa == copia.estudio.caixa, "mesmo desfecho após carregar")
+	t.ok(r.pessoas <= r.lugares and r.pessoas >= a.minimo and r.pessoas <= a.maximo and is_equal_approx(saldo + r.saldo, m.estudio.caixa), "lotação e repasse líquido corretos sem duplicidade")
+	t.ok(f.bilheteria == 1.0 and hash(f.copia) == original, "contas da estreia e cópia de época preservadas")
+	t.ok(Mundo.Mostra.plano(m, f, "BR", 0, 0).trava != "" and Mundo.Mostra.plano(m, f, "KR", 0, 0).trava == "", "intervalo de descanso por mercado")
+	m.semana += 52
+	t.ok(Mundo.Mostra.plano(m, f, "BR", 2, 0).trava == "", "retorno após um ano")
+	print("Reprise · %d pessoas, %d fãs, resultado de %s" % [r.pessoas, r.fas, m.dinheiro(r.saldo)])

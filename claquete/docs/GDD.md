@@ -1,9 +1,21 @@
 # Claquete: documento de design
 
 Nome provisório. Simulador do mundo do cinema para PC, em Godot 4.7.2, um jogador, em português do Brasil.
-Revisão 0.3.0 de 28/12/2026. As seções iniciais abaixo descrevem as regras atuais. Onde houver diferença, elas substituem o desenho original da versão 0.1.
+Revisão 1.0.0 de 28/12/2026. As seções iniciais abaixo descrevem as regras atuais. Onde houver diferença, elas substituem o desenho original da versão 0.1.
 
-## 0.3 · A carreira do fundador
+## 1.0 · A vida fora do próprio estúdio
+
+**Convites.** Uma agência apresenta trabalho de atuação ou produção executiva. É possível pedir mais dinheiro, negociar bônus, adiar a rodagem ou rejeitar. Um papel concorre com o tempo necessário ao próprio projeto. O método escolhido altera a avaliação e os contatos. A entrega paga o profissional e a estreia liquida o bônus se a meta for alcançada. Uma extensão do set procura outra janela livre sem empurrar o contrato seguinte. A ficha dos trabalhos externos registra o crédito pessoal, a nota e o valor recebido. Essas obras usam uma simulação resumida, sem renda de salas.
+
+**A produtora que ficou para trás.** Ao mudar de empresa, a casa anterior recebe seu catálogo e mantém o histórico que a levou a escolher novos projetos. Pode retomar uma franquia, contratar equipes, financiar filmes, mudar datas para evitar a concorrência e disputar sessões e prêmios. A transferência separa contas mesmo com nomes iguais. A nova empresa não pode explorar direitos que ficaram com a antiga.
+
+**Uma segunda estreia.** F2 abre a coleção pessoal. O jogador pode deixar notas e voltar à obra pela ficha de cada intérprete. Uma exibição de repertório usa salas culturais separadas do circuito de estreia. Cinema de bairro, mostra regional e circuito nacional oferecem 420, 4.440 e 32.200 lugares por programação. A sessão popular privilegia a nota do público, o debate privilegia a crítica e a sessão restaurada exige a nova cópia. A previsão considera a história local, aniversários, prêmios e o pessoal de imprensa e distribuição. Os ingressos da reprise não alteram a curva original. O caixa registra o resultado após participações.
+
+**Distribuição.** Muitas estreias internacionais em 52 semanas consomem a capacidade de distribuição da casa. Espaçar estreias, negociar uma pré-venda local, estabelecer parceiros ou filiais e contratar uma chefia ajudam em mercados diferentes. Estreias domésticas de baixo orçamento têm incentivo de proximidade para independentes em circuitos limitados ou itinerantes. O efeito é de procura, sem garantia de lucro.
+
+**Direção de arte.** A prancheta permite comparar estudos de cinema e TV no cartaz do próprio filme. A correção de título respeita os elementos bloqueados e permite comparar a leitura antes de aplicar. Nas 24 provas com semente 741, as regras detectaram 20 problemas de leitura antes do ajuste e nenhum depois. O teste é geométrico e de contraste.
+
+## A carreira do fundador
 
 O jogador é uma pessoa que pode continuar a trabalhar depois de deixar de controlar uma empresa. Sua primeira escolha é onde colocar o tempo e o dinheiro. Um salário reduz a reserva da produtora e vira renda pessoal. Uma participação altera dividendos e votos. A sede, a residência, a origem do artista, a língua da obra e o país de estreia são campos separados. Mudar a sede ou abrir uma filial altera os custos e a rede de distribuição.
 
@@ -15,7 +27,7 @@ O jogador é uma pessoa que pode continuar a trabalhar depois de deixar de contr
 
 **Público e memória.** A grade semanal distribui sessões por território, com concorrência, preço, horário, ocupação e retorno dos espectadores. O lançamento amplo inclui cópias e entrega internacional. Uma campanha local de pequeno orçamento ganha concentração. Os créditos de uma estreia, os números semanais e as escolhas da partida alimentam o anuário e a investigação. A temporada de um rival a partir de 2027 tem renda construída semana a semana. O arquivo histórico e a linha alternativa da partida permanecem distinguíveis.
 
-**Equilíbrio observado.** Uma carreira automatizada de 2012 a 2042 no Brasil lançou 164 filmes. A dos EUA, de 2027 a 2057, lançou 110. A parcela de filmes encerrados com lucro foi de 87% e 48%, respectivamente. São portes e épocas diferentes, com uma única semente por cenário. A seleção do robô ainda favorece franquias e excesso de caixa no fim de algumas partidas. Ver [medições](DESEMPENHO.md), [cobertura](COBERTURA.md) e [handoff](HANDOFF.md).
+**Equilíbrio observado.** Uma carreira automatizada de 2012 a 2042 no Brasil lançou 163 filmes. A dos EUA, de 2027 a 2057, lançou 114. A parcela de filmes encerrados com lucro foi de 88% e 57%, respectivamente. São portes e épocas diferentes, com uma única semente por cenário. A seleção do robô ainda favorece franquias e excesso de caixa no fim de algumas partidas. Ver [medições](DESEMPENHO.md), [cobertura](COBERTURA.md) e [handoff](HANDOFF.md).
 
 ## Desenho original da versão 0.1 e metas históricas
 

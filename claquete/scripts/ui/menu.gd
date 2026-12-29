@@ -122,7 +122,7 @@ func _inicio() -> Control:
 		editor = anterior.editor
 		anterior = {}
 	var marca := Ui.coluna([Ui.tit("CLAQUETE", 186, AMENDOIM), Ui.rot("O cinema do mundo inteiro, de 1920 até o futuro.", 21),
-		Ui.rot("Crie seu estúdio e faça o primeiro filme.", 21), Ui.espaco(40),
+		Ui.rot("Funde um estúdio, produza e atue nos seus filmes.", 21), Ui.espaco(12), Ui.rot("VERSÃO  1.0     /     F1   GUIA DA SEMANA      F11   TELA CHEIA", 14, AGUA, true), Ui.espaco(40),
 		Ui.rot("PORTO ALEGRE    /    2012", 16, AGUA, true),
 		Ui.espaco(10), Ui.linha([Ui.bot("Jogar O Último Rolo", _exemplo, true), Ui.espaco()]),
 		Ui.espaco(8), Ui.rot("Uma ideia no caderno e três finalistas para entrevistar.", 16, AMENDOIM),

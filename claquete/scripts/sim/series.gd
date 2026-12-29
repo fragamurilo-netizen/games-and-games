@@ -31,7 +31,7 @@ static func real(m: Mundo, i: int) -> Dictionary:
 static func obra(m: Mundo, s: Dictionary) -> Dictionary:
 	var u: Dictionary = s.temporadas[-1] if s.temporadas else {}
 	var o := {"id": s.id, "serie": true, "real": false, "meu": true, "titulo": s.titulo, "ano": m.ano0 + int(s.get("estreou", m.semana)) / 52, "fim": 0, "semana": 0, "semana_abs": s.get("estreou", m.semana), "genero": s.genero, "genero2": s.genero2, "elenco": s.papeis.map(func(p): return p.ator).filter(func(id): return id != ""),
-		"diretor": s.criacao, "produtor": s.get("produtor", ""), "critica": u.get("critica", 0.0), "bil": 0.0, "est": false, "pais": m.estudio.pais, "estudio": s.canal, "n": 20, "lingua": s.lingua, "eps": s.eps, "temporadas": s.temporada, "dur": 0, "audiencia": u.get("media", 0.0)}
+		"diretor": s.criacao, "produtor": s.get("produtor", ""), "critica": u.get("critica", 0.0), "bil": 0.0, "est": false, "pais": s.get("pais", m.estudio.pais), "estudio": s.canal, "n": 20, "lingua": s.lingua, "eps": s.eps, "temporadas": s.temporada, "dur": 0, "audiencia": u.get("media", 0.0)}
 	if s.get("arte_guia", ""): o.arte_guia = s.arte_guia
 	return o
 
@@ -183,7 +183,7 @@ static func abrir_espaco(m: Mundo, s: Dictionary) -> bool:
 ## Licenças estrangeiras são por território e temporada concluída. O mesmo
 ## comprador não pode revender um pacote ainda licenciado naquele mercado.
 static func venda(m: Mundo, s: Dictionary, iso: String) -> float:
-	if not Banco.fatias(m.ano()).has(iso) or iso == s.get("pais", m.estudio.pais): return 0.0
+	if s.get("empresa_anterior", false) or not Banco.fatias(m.ano()).has(iso) or iso == s.get("pais", m.estudio.pais): return 0.0
 	var total := 0.0
 	for t in s.temporadas:
 		if not t.get("concluida", false) or t.get("exterior", {}).get(iso, -1) > m.semana: continue
@@ -205,7 +205,7 @@ static func exportar(m: Mundo, s: Dictionary, iso: String) -> bool:
 
 
 static func derivada(m: Mundo, s: Dictionary) -> Dictionary:
-	if s.fase != "encerrada" or not s.temporadas or s.has("derivada") or s.papeis.size() < 2: return {}
+	if s.get("empresa_anterior", false) or s.fase != "encerrada" or not s.temporadas or s.has("derivada") or s.papeis.size() < 2: return {}
 	if m.estudio.caixa < m.custo_encomenda(s.criacao) * 0.6: return {}
 	var p: Dictionary = s.papeis[1]
 	var nova := criar(m, {"formato": "curta" if m.ano() >= 1995 else "semanal", "genero": s.genero,

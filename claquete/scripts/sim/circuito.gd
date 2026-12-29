@@ -51,6 +51,7 @@ static func _arquivo(m: Mundo, por: Dictionary, fatias: Dictionary) -> void:
 	for a in [m.ano() - 1, m.ano()]:
 		if a > Rivais.ULTIMO_REAL or a < m.ano() and m.semana % 52 > 26: continue
 		for o in Rivais.calendario(m, a):
+			if not o.real: continue  # As antigas casas já pediram suas próprias sessões.
 			var k: int = m.semana - o.semana_abs
 			if k < 0 or k > 26: continue
 			var renda := Rivais.renda_semana(o, k)

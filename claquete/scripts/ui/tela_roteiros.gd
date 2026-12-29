@@ -189,7 +189,7 @@ func _pedido(o: Dictionary) -> Control:
 # ---------------------------------------------------------------- continuações
 
 func _franquias() -> Control:
-	var fs := m.lancados().filter(func(f): return not f.sequencia and f.fase == "catalogo")
+	var fs := m.lancados().filter(func(f): return not f.get("empresa_anterior", false) and not f.sequencia and f.fase == "catalogo")
 	if fs.is_empty(): return vazio("Nada para continuar ainda", "Quando um filme seu sair de cartaz, a continuação pode ser encomendada aqui.")
 	fs.sort_custom(func(a, b): return a.bilheteria > b.bilheteria)
 	var g := Ui.fluxo([], 16)

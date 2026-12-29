@@ -3,6 +3,7 @@ extends RefCounted
 ## Estado vivo da partida e o relógio semanal. Não conhece tela nenhuma: a interface lê e chama métodos.
 ## Dinheiro em milhões de dólares da época. Quem vive na base mundial só ganha registro aqui quando algo muda.
 
+const Mostra := preload("res://scripts/sim/mostra.gd")
 const VERSAO := 2
 const PASTA := "user://partidas"
 const ANO_MIN := 1920
@@ -154,6 +155,7 @@ static func abrir(vaga := "auto") -> Mundo:
 		for lista in fonte.values():
 			for g in lista: m._obras[g.id] = g
 	Rivais.migrar(m)
+	Fundador.preparar(m)
 	return m
 
 
@@ -330,6 +332,7 @@ func alcance_idioma(f: Dictionary) -> float:
 func obra(id: String) -> Dictionary:
 	if filmes.has(id): return _obra_minha(filmes[id])
 	if series.has(id): return Series.obra(self, series[id])
+	if id.begins_with("ext_"): return Fundador.obra_externa(self, id)
 	if id.begins_with("Q"):
 		var n := int(id.substr(1))
 		if Banco.filme_de.has(n): return Rivais.real(self, Banco.filme_de[n])
@@ -433,7 +436,7 @@ func encomendar(o: Dictionary) -> Dictionary:
 
 func continuar_franquia(origem: Dictionary) -> Dictionary:
 	var custo := 1.2 * indice()
-	if origem.sequencia or custo > estudio.caixa: return {}
+	if origem.get("empresa_anterior", false) or origem.sequencia or custo > estudio.caixa: return {}
 	pagar(custo)
 	origem.sequencia = true
 	var nome: String = origem.franquia if origem.franquia != "" else origem.titulo
@@ -787,6 +790,7 @@ func avancar() -> bool:
 		demanda[g] = clampf(demanda[g] + rng.randfn(0, 0.011) + (base - demanda[g]) * 0.014, 0.3, 1.7)
 	Diretoria.semana(self)
 	Licencas.semana(self)
+	Mostra.semana(self)
 	pagar(custo_fixo() + juros())
 	Fundador.semana(self)
 	for r in recebiveis:

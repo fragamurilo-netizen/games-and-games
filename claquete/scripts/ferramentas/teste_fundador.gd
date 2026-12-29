@@ -1,4 +1,5 @@
 extends RefCounted
+const Convites := preload("res://scripts/sim/convites.gd")
 const Palcos := preload("res://scripts/sim/palcos.gd")
 ## Abertura, carreira e transações com o mesmo relógio e as mesmas regras da interface.
 
@@ -39,6 +40,8 @@ static func rodar(t: Variant) -> void:
 	DirAccess.remove_absolute("%s/%s.sav" % [Mundo.PASTA, vaga])
 	ok.call(salvo == OK and copia != null and copia.fundador == d and copia.rng.state == m.rng.state and copia.estudio.marca == e.marca, "Reabertura preserva perfil, contas, logotipo e sorteios")
 	_dupla(ok)
+	_convites(ok)
+	_escolhas(ok)
 	_legado(ok)
 	_palcos(ok)
 	_migracao(ok)
@@ -60,6 +63,22 @@ static func _legado(ok: Callable) -> void:
 	ok.call(Fundador.cotas(m, 30, "vender").is_empty() and d.gestao == "conselho" and not Sedes.instalar(m, "seul", "filial").is_empty(), "Perda da maioria bloqueia expansão")
 	ok.call(Fundador.cotas(m, 10, "comprar").is_empty() and Fundador.transferir(m, true).is_empty(), "Recompra permite recuperar a gestão")
 	ok.call(Fundador.cotas(m, d.participacao, "vender").is_empty() and Fundador.recomecar(m, "Lua").is_empty() and m.estudio.nome == "Lua" and d.empresas[0].nome == "Sol" and d.votos == 100, "A carreira atravessa a venda e a nova empresa")
+	ok.call(m.mercado_vivo.casas.has(d.empresas[0].rival) and m.mercado_vivo.casas[d.empresas[0].rival].nome == "Sol", "Antiga produtora recebe ficha própria no mercado")
+	var casa: Dictionary = m.mercado_vivo.casas[d.empresas[0].rival]
+	var convite := {}
+	for i in 2:
+		m.semana = d.agencia.proxima
+		Convites.semana(m)
+		for proposta in d.agencia.ativos:
+			if proposta.rival == casa.id: convite = proposta
+		if convite: break
+	ok.call(not convite.is_empty() and Convites.responder(m, convite.id, true).is_empty(), "A empresa anterior pode contratar a pessoa que a fundou")
+	if convite:
+		m.semana = convite.ate
+		Convites.semana(m)
+		m.semana += 3
+		Convites.semana(m)
+		ok.call(convite.estado == "estreou" and casa.ultimos[0].id == convite.id and casa.relacoes.has(Fundador.ID), "A antiga empresa se lembra do contrato externo")
 
 
 static func _migracao(ok: Callable) -> void:
@@ -161,3 +180,106 @@ static func _dupla(ok: Callable) -> void:
 	var copia := Mundo.abrir(vaga)
 	DirAccess.remove_absolute("%s/%s.sav" % [Mundo.PASTA, vaga])
 	ok.call(salvo == OK and copia != null and copia.fundador == d and copia.pessoa(id).atrib.atuacao == ficha.atrib.atuacao and Fundador.funcoes(copia.filmes[f.id]) == creditos, "Créditos, cachês e técnica permanecem ao carregar a carreira")
+
+
+static func _convites(ok: Callable) -> void:
+	var op := Fundador.opcoes("BR", 2012)
+	op.merge({"origem": "interprete", "experiencia": Fundador.sugestao("interprete"), "sala": false, "contato": "Agentes"}, true)
+	var m := Mundo.novo("Aurora", "independente", 2012, "BR", 713, 0, op)
+	var d := m.fundador
+	var id := Fundador.ID
+	var a: Dictionary = d.agencia
+	var x: Dictionary = a.ativos[0]
+	var y: Dictionary = a.ativos[1]
+	var rng := m.rng.state
+	var caixa: float = m.estudio.caixa
+	var saldo: float = d.patrimonio
+	var talento: int = m.pessoa(id).atrib.atuacao
+	ok.call(Fundador.pendentes(m) == 2 and x.atuar and not y.atuar and x.estudio != y.estudio and m.obra(x.id).is_empty(), "Dois convites de produtoras fictícias, sem antecipar o catálogo")
+	ok.call(Convites.negociar(m, x.id, 115, 0, false).is_empty() and x.pct > 100 and not m.vivo(id).agenda and d.patrimonio == saldo, "Negociar não ocupa a agenda nem paga o cachê")
+	ok.call(Convites.responder(m, x.id, true).is_empty() and not Convites.responder(m, y.id, true).is_empty() and m.vivo(id).agenda.size() == 1, "Convites simultâneos disputam a mesma agenda")
+	var f := m.comprar_roteiro(m.roteiros[0].id)
+	ok.call(Fundador.veto(m, f).contains("Agenda") and Fundador.assumir(m, f, "producao").is_empty() and Fundador.veto(m, f).is_empty(), "Trabalho externo ocupa o titular e permite delegar a produção de casa")
+	m.cancelar(f)
+	caixa = m.estudio.caixa
+	rng = m.rng.state
+	ok.call(Convites.negociar(m, y.id, 100, 8, true).is_empty() and y.bonus and y.de == y.inicio + 8 and Convites.responder(m, y.id, true).is_empty(), "Contraproposta remarca o início e inclui prêmio por crítica")
+	ok.call(Convites.metodo(m, x.id, 1).is_empty() and Convites.metodo(m, y.id, 2).is_empty() and Fundador.pendentes(m) == 0 and m.estudio.caixa == caixa and m.rng.state == rng, "Preparação e mudança de agenda não gastam caixa nem sorteios")
+	var vaga := "teste_convites_%d" % OS.get_process_id()
+	var salvo := m.salvar(vaga)
+	var copia := Mundo.abrir(vaga)
+	DirAccess.remove_absolute("%s/%s.sav" % [Mundo.PASTA, vaga])
+	ok.call(salvo == OK and copia != null and copia.fundador == d and copia.vivo(id).agenda == m.vivo(id).agenda and copia.rng.state == rng, "Recarga preserva negociação, datas, método e semente")
+	for i in y.ate + 4:
+		while m.pendencias: m.decidir(0)
+		m.avancar()
+		if m.semana == x.ate:
+			ok.call(x.estado == "montagem" and is_equal_approx(d.patrimonio - saldo, x.valor) and not m.obra(x.id), "Cachê pessoal no fim do trabalho, sem antecipar a estreia")
+		if m.semana == x.ate + 3:
+			ok.call(x.estado == "estreou" and m.obra(x.id).elenco == [id] and m.pessoa(id).atrib.atuacao > talento and a.rede[x.estudio] > 0, "Estreia externa desenvolve atuação, fama e confiança")
+	var ganho: float = x.valor + y.valor + (y.valor * 0.25 if y.critica >= 70 else 0.0)
+	ok.call(y.estado == "estreou" and m.obra(y.id).produtor == id and a.experiencia >= 3 and is_equal_approx(ganho, a.ganhos) and is_equal_approx(ganho, d.patrimonio - saldo), "Produção externa gera experiência e bônus condicionado à nota")
+	ok.call(d.filmografia.size() == 2 and Elenco.carreira(m, id).size() == 2 and a.obras.size() == 2 and not m.lancados(), "Obras de terceiros entram na filmografia, fora da receita e dos lançamentos do estúdio")
+	Convites.semana(m)
+	ok.call(a.obras.size() == 2 and is_equal_approx(ganho, a.ganhos) and not Convites.responder(m, y.id, true).is_empty(), "Não duplica obra, assinatura ou remuneração")
+
+
+static func _escolhas(ok: Callable) -> void:
+	var m := Mundo.novo("Lago", "independente", 1920, "BR", 1118, 0, Fundador.opcoes("BR", 1920))
+	var d := m.fundador
+	var rng := m.rng.state
+	var caixa: float = m.estudio.caixa
+	var saldo: float = d.patrimonio
+	var agencias: Dictionary = d.agencia.duplicate(true)
+	d.erase("agencia")
+	Fundador.preparar(m)
+	Fundador.preparar(m)
+	var a: Dictionary = d.agencia
+	ok.call(a == agencias and m.rng.state == rng and m.estudio.caixa == caixa, "Migração recria convites de 1920 sem cobrança nem alteração dos sorteios")
+	var x: Dictionary = a.ativos[0]
+	var y: Dictionary = a.ativos[1]
+	ok.call(Convites.responder(m, x.id, false).is_empty() and x.estado == "recusado" and a.recusas == 1 and not Convites.responder(m, x.id, true).is_empty(), "Recusa arquivada, sem reserva e sem segunda assinatura")
+	Convites.negociar(m, y.id, 150, 8, true)
+	ok.call(y.estado == "oferta" and y.pct < 150 and y.retorno and Convites.negociar(m, y.id, 150, 8, true).is_empty() and y.estado == "encerrado", "O estúdio faz uma contraproposta e pode desistir na segunda rodada")
+	m.semana = a.proxima
+	Convites.semana(m)
+	x = a.ativos[0]
+	y = a.ativos[1]
+	Convites.responder(m, x.id, true)
+	var rep: float = d.reputacao
+	ok.call(Convites.desistir(m, x.id).is_empty() and not m.vivo(Fundador.ID).agenda and x.estado == "rescindido" and d.reputacao < rep, "Rescisão libera a agenda e afeta a reputação")
+	m.semana = y.prazo + 1
+	Convites.semana(m)
+	ok.call(y.estado == "expirado" and a.vencidos == 1 and d.patrimonio == saldo and m.estudio.caixa == caixa and m.rng.state == rng, "Convites vencem sem pagamento, bloqueio ou sorteios")
+	a.preferencia = "producao"
+	m.semana = a.proxima
+	Convites.semana(m)
+	ok.call(a.ativos.size() == 1 and not a.ativos[0].atuar and Fundador.pendentes(m) == 1, "Preferência pessoal filtra as próximas rodadas")
+	var z: Dictionary = a.ativos[0]
+	var de: int = z.de
+	var fim: int = z.ate
+	Convites.responder(m, z.id, true)
+	m.compromisso(Fundador.ID, m.semana, de, "Diária extra", "diaria")
+	m.semana = de
+	Convites.semana(m)
+	ok.call(z.de == de + 1 and z.ate == fim + 1 and Convites.conflito(m, z).is_empty(), "Atraso após assinatura remarca a reserva sem perder o contrato")
+	a.preferencia = "pausa"
+	m.semana = a.proxima
+	Convites.semana(m)
+	ok.call(Fundador.pendentes(m) == 0 and z.estado != "rescindido", "Pausar convites mantém as entregas já aceitas")
+	var teste := Mundo.novo("Datas", "independente", 2012, "BR", 539, 0, Fundador.opcoes())
+	var agenda: Dictionary = teste.fundador.agencia
+	var primeiro: Dictionary = agenda.ativos[0]
+	var segundo: Dictionary = agenda.ativos[1]
+	primeiro.merge({"de": 4, "ate": 9, "duracao": 6}, true)
+	segundo.merge({"de": 12, "ate": 18, "duracao": 7}, true)
+	Convites.responder(teste, primeiro.id, true)
+	Convites.responder(teste, segundo.id, true)
+	teste.compromisso(Fundador.ID, 1, 6, "Filmagem prorrogada", "extra")
+	teste.semana = 4
+	Convites.semana(teste)
+	ok.call(primeiro.de == 19 and primeiro.ate == 24 and segundo.de == 12 and not Convites.conflito(teste, primeiro), "Uma remarcação pula contratos inteiros preservando a segunda reserva")
+	for semana in range(5, 28):
+		teste.semana = semana
+		Convites.semana(teste)
+	ok.call(primeiro.estado == "estreou" and segundo.estado == "estreou" and agenda.obras.size() == 2, "Dois contratos remarcados concluem sem adiamentos recíprocos")

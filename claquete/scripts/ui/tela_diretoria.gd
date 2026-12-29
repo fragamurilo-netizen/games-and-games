@@ -46,6 +46,8 @@ func _mesa() -> Control:
 	var identidade := Ui.linha([], 16)
 	if m.fundador: identidade.add_child(Retrato.novo(m, Fundador.ID, 94, 116))
 	identidade.add_child(Ui.cresce(quem))
+	if Fundador.pendentes(m) > 0:
+		identidade.add_child(Ui.bot("Convites  ·  %d" % Fundador.pendentes(m), jogo.abrir_convites))
 	identidade.add_child(Ui.bot("Minha carreira" if m.fundador else "Criar fundador", jogo.ir.bind("fundador")))
 	c.add_child(Ui.painel(identidade, 16))
 	var escolha := Ui.grade(2, [], 12)
@@ -55,7 +57,7 @@ func _mesa() -> Control:
 		["04  /  OPERAÇÃO", "Delegar decisões", "Defina quem pode aprovar uma despesa no set.", "equipe"]]:
 		escolha.add_child(Ui.cresce(_pasta(a[0], a[1], a[2], a[3])))
 	c.add_child(escolha)
-	c.add_child(Ui.fluxo([Ui.bot("Balanço e banco", func(): jogo.estado("escritorio").aba = "contas"; jogo.ir("escritorio")), Ui.bot("Andar pelo lote", jogo.fechar), Ui.bot("Salvar agora", _salvar)]))
+	c.add_child(Ui.fluxo([Ui.bot("Balanço e banco", func(): jogo.estado("escritorio").aba = "contas"; jogo.ir("escritorio")), Ui.bot("Cinemateca  ·  F2", jogo.ir.bind("cinemateca")), Ui.bot("Andar pelo lote", jogo.fechar), Ui.bot("Guia  ·  F1", jogo.guia), Ui.bot("Salvar agora", _salvar)]))
 	var pagar := m.custo_fixo() + m.juros() + Fundador.parcela(m)
 	var dir := Ui.coluna([Ui.rot("FÔLEGO DE CAIXA", 14, OURO, true), Ui.tit("%d semanas" % Fundador.autonomia(m), 45), _obs("Sem novas receitas, descontando as obrigações atuais."), Ui.separador()], 10)
 	for v in [["Saldo", m.estudio.caixa], ["Comprometido com produções", m.comprometido()], ["Folha da equipe / semana", Diretoria.folha(m)], ["Despesas e dívida / semana", pagar]]:

@@ -3,6 +3,7 @@ extends RefCounted
 ## A pessoa atravessa empresas. Os lançamentos discriminam patrimônio pessoal, caixa e capital de terceiros.
 ## Todos os cálculos monetários usam milhões de dólares da época, inclusive no diário.
 
+const Convites := preload("res://scripts/sim/convites.gd")
 const Palcos := preload("res://scripts/sim/palcos.gd")
 const ID := "fundador"
 const PONTOS := 18
@@ -125,6 +126,22 @@ static func comecar(m: Mundo, op: Dictionary, migrar := false) -> void:
 	Palcos.preparar(m)
 	m.novatos[ID] = pessoa(d)
 	m.mexe(ID).entrou_com = m.fama(ID)
+	preparar(m)
+
+
+static func preparar(m: Mundo) -> void:
+	Convites.preparar(m)
+
+
+static func pendentes(m: Mundo) -> int:
+	var n := 0
+	for x in m.fundador.get("agencia", {}).get("ativos", []):
+		if x.estado == "oferta": n += 1
+	return n
+
+
+static func obra_externa(m: Mundo, id: String) -> Dictionary:
+	return m.fundador.get("agencia", {}).get("obras", {}).get(id, {})
 
 
 static func marca(d: Dictionary, nome: String, iso: String) -> Dictionary:
@@ -193,6 +210,7 @@ static func semana(m: Mundo) -> void:
 	var d := m.fundador
 	if not d or d.ultima >= m.semana: return
 	d.ultima = m.semana
+	Convites.semana(m)
 	Palcos.semana(m)
 	var e := m.estudio
 	if d.salario > 0:
@@ -569,6 +587,7 @@ static func restricao_nova(m: Mundo) -> String:
 	if m.filmes.values().any(func(f): return f.fase not in ["catalogo", "cancelado"]): return "Conclua ou cancele os filmes em andamento."
 	if m.series.values().any(func(s): return s.fase != "encerrada"): return "Conclua as séries em andamento."
 	if m.diretoria.get("equipe", []) or m.olheiros.equipe or m.olheiros.casa: return "Encerre os contratos profissionais da empresa anterior."
+	if m.filmes.values().any(func(f): return not f.get("empresa_anterior", false) and f.has("restauro") and not f.restauro.entregue): return "Aguarde a entrega da cópia restaurada."
 	if m.recebiveis or m.diretoria.get("direitos", []).any(func(p): return p.fim >= m.semana): return "Aguarde o encerramento dos contratos de distribuição."
 	if m.fundador.patrimonio < capital_inicial("independente", m.ano(), m.estudio.pais, true): return "O patrimônio pessoal não cobre a abertura de uma nova sala."
 	return ""
@@ -583,6 +602,7 @@ static func recomecar(m: Mundo, nome: String) -> String:
 	var v := capital_inicial("independente", m.ano(), e.pais, true)
 	d.empresas.push_front({"nome": e.nome, "s": m.semana, "inicio": e.fundado, "saldo": e.caixa, "prestigio": e.prestigio,
 		"cidade": e.cidade, "marca": e.marca.duplicate(true), "gestao": d.sucessor if d.gestao == "sucessao" else "Conselho"})
+	Rivais.desmembrar(m, d.empresas[0])
 	for f in m.filmes.values():
 		if not f.has("marca"): f.marca = e.marca.duplicate(true)
 	d.merge({"participacao": 100.0, "votos": 100.0, "patrimonio": d.patrimonio - v, "sacado": 0.0, "salario": 0.0,

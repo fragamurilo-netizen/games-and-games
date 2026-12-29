@@ -1,4 +1,33 @@
-# Abertura de telas em Claquete
+# Medições do Claquete
+
+## Versão 1.0.0
+
+Rodei 21 carreiras de até seis anos com o robô, três por combinação. A ordem em cada linha é a das sementes. O retorno divide o valor recebido pelo custo das obras. As falências encerram a medição daquela partida. São resultados do jogo.
+
+| Início e porte | Estreias | Com lucro | Retorno | Falências |
+|---|---|---|---|---|
+| 1925 US médio | 26 / 33 / 29 | 40% / 45% / 40% | 0,95 / 1,05 / 0,99 | 0 |
+| 1950 BR médio | 37 / 9 / 9 | 41% / 11% / 11% | 1,07 / 0,66 / 0,61 | 2 |
+| 1974 US médio | 31 / 33 / 20 | 66% / 61% / 40% | 1,58 / 1,47 / 1,06 | 0 |
+| 1999 KR médio | 36 / 28 / 33 | 70% / 53% / 70% | 1,33 / 1,17 / 1,32 | 0 |
+| 2027 BR independente | 1 / 13 / 2 | 0% / 66% / 50% | 0,89 / 1,28 / 1,03 | 2 |
+| 2027 BR médio | 32 / 33 / 39 | 48% / 60% / 50% | 1,14 / 1,22 / 1,20 | 0 |
+| 2027 US gigante | 44 / 38 / 40 | 48% / 44% / 22% | 1,25 / 1,21 / 1,01 | 0 |
+
+Em outras duas partidas com perfil de fundador, cada uma com 1.560 semanas, o robô atravessou a última safra histórica no Brasil e começou já na safra simulada nos EUA. Os valores abaixo usam a máquina compartilhada, sem interface. O total de lançamentos e de filmes com lucro muda conforme as estratégias e a semente. Não é um teste de FPS.
+
+| Carreira | Mediana semanal | p95 | Pico | Memória estática | Estreias | Com lucro | Retorno |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Brasil médio, 2012 a 2042 | 9,18 ms | 122,67 ms | 886,23 ms | 720,6 MiB | 163 | 88% | 2,17 |
+| EUA grande, 2027 a 2057 | 8,02 ms | 128,31 ms | 830,66 ms | 616,1 MiB | 114 | 57% | 1,34 |
+
+O saldo acumulado no teste brasileiro ainda é excessivo em carreiras longas. A mudança na circulação internacional reduziu o retorno agregado de 2,22 para 2,17 nessa partida, embora uma parcela maior das obras tenha recuperado o custo. No teste americano o retorno subiu de 1,17 para 1,34. A distribuição não é a única variável que muda quando o robô escolhe outro plano para o filme.
+
+Na demonstração gráfica com a fundadora Marta Ribeiro e a semente 713, a cópia de O Último Rolo durou 2 min 11 s. A reprise no Brasil vendeu 353 dos 420 lugares previstos em três sessões, com saldo de aproximadamente US$ 170. A prova de regras de diretoria usa outra obra e escala para testar a divisão dos valores com um sócio.
+
+## Medições de referência anteriores à versão 1.0
+
+### Abertura de telas em Claquete
 
 Medidas em milissegundos na máquina de desenvolvimento. Cada célula informa mediana / p95. Foram usados 5 processos por versão e duas reaberturas por processo. No método de posto mais próximo, com 5 e 10 amostras, o p95 coincide com o maior valor observado. A amostra é pequena e o servidor era compartilhado.
 

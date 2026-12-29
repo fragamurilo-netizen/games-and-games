@@ -625,7 +625,7 @@ static func _linhas(e: Dictionary) -> PackedStringArray:
 
 
 ## Contornos de cada linha e a área que o título ocupa, já no lugar.
-static func _titulo(e: Dictionary) -> Dictionary:
+static func _titulo(e: Dictionary, desenhar := true) -> Dictionary:
 	var ls := _linhas(e)
 	var f: String = e.fonte
 	var fmt: String = e.fmt
@@ -651,7 +651,10 @@ static func _titulo(e: Dictionary) -> Dictionary:
 	var vao := 0.055 * (1.0 if fmt != "pequeno" else 1.6)
 	# embaixo do título ficam a ficha técnica e a data; em cima, os nomes
 	var teto := 0.12 if e.nomes.is_empty() else (0.27 if e.moldura not in ["branca", "deco"] else 0.31)
+	if e.moldura == "arco": teto = 0.29 if e.nomes.is_empty() else 0.43
 	var chao := 2.9 - (0.15 if e.estreia != "" else 0.0) - (0.24 if e.ficha.size() > 0 else 0.0) - (0.06 if e.moldura in ["branca", "deco", "pelicula"] else 0.0)
+	if e.frase != "" and e.ty > 0.5 and (e.comp in ["epico", "porta", "sombra", "circulo"] or CapaIdeias.tem(e.comp) or CapaReal.tem(e.comp)):
+		chao -= 0.115
 	var maximo := (chao - teto) * (0.42 if e.comp not in ["letras", "vista", "silhueta", "motivo"] else (0.72 if e.comp == "letras" else 0.5))
 	if e.comp in ["tiras", "quadrinhos"]: maximo = 0.56
 	elif CapaReal.tem(e.comp): maximo = CapaReal.TITULO[e.comp][1]
@@ -691,7 +694,7 @@ static func _titulo(e: Dictionary) -> Dictionary:
 				var a := (v.x - meio.x) / raio
 				var dist := raio + base - v.y
 				return Vector2(meio.x + sin(a) * dist, base + raio * 0.94 - cos(a) * dist)
-		ds.append(Letras.caminho(ls[i], f, k, pos, 0.0, esp, cur))
+		if desenhar: ds.append(Letras.caminho(ls[i], f, k, pos, 0.0, esp, cur))
 		areas.append(Rect2(x, y, q.size.x * k, q.size.y * k))
 		alts.append(q.size.y * k)
 		y += q.size.y * k + vao
@@ -700,9 +703,14 @@ static func _titulo(e: Dictionary) -> Dictionary:
 	var giro: float = e.giro
 	if fmt == "escada" and giro == 0.0: giro = -6.0
 	if fmt == "vertical":
-		var o := Vector2(0.28, 1.35)
-		caixa = Rect2(o.x - alt * 0.5, o.y - maior * 0.5, alt, maior)
-		return {"d": ds, "areas": areas, "alts": alts, "caixa": caixa, "tr": 'transform="translate(%s) rotate(-90) translate(%s)"' % [Svg.pt(o), Svg.pt(-meio)]}
+		# O eixo vertical passa pelo centro da tinta, mesmo com alinhamento lateral.
+		var o := Vector2(maxf(0.28, 0.105 + alt * 0.5), (teto + chao) * 0.5)
+		var escala := minf(1.0, (chao - teto) / maxf(maior, 0.001))
+		var centro := caixa.get_center()
+		var lados := Vector2(alt, maior) * escala
+		caixa = Rect2(o - lados * 0.5, lados)
+		for i in alts.size(): alts[i] *= escala
+		return {"d": ds, "areas": areas, "alts": alts, "caixa": caixa, "tr": 'transform="translate(%s) rotate(-90) scale(%s) translate(%s)"' % [Svg.pt(o), Svg.g(escala), Svg.pt(-centro)]}
 	return {"d": ds, "areas": areas, "alts": alts, "caixa": caixa, "tr": "" if giro == 0.0 else 'transform="rotate(%s %s)"' % [Svg.g(giro), Svg.pt(meio)]}
 
 
@@ -716,13 +724,24 @@ static func _iguais(cx: Array, larg: float, alt: float) -> Array:
 	return cx.map(func(_q): return k)
 
 
+## A transformação do SVG usa o centro da folha em x, inclusive ao alinhar à esquerda.
+static func area_titulo(e: Dictionary, a: Rect2) -> Rect2:
+	var giro := -6.0 if e.fmt == "escada" and e.giro == 0.0 else float(e.giro)
+	if e.fmt == "vertical" or giro == 0: return a
+	var angulo := deg_to_rad(giro)
+	var r := Vector2.RIGHT.rotated(angulo).abs()
+	var lado := r * a.size.x + Vector2(r.y, r.x) * a.size.y
+	var eixo := Vector2(1.0, a.get_center().y)
+	return Rect2(eixo + (a.get_center() - eixo).rotated(angulo) - lado * 0.5, lado)
+
+
 static func _dentro(a: Rect2) -> Rect2:
 	return a.intersection(Rect2(0.02, 0.02, 1.96, 2.96))
 
 
 static func _letreiro(im: Image, e: Dictionary, c: Array, t: Dictionary, w: int, h: int, r: RandomNumberGenerator, info: Dictionary, cena: Image = null, parte := 0) -> void:
 	var tudo := Rect2i(0, 0, w, h)
-	var area := _dentro(t.caixa)
+	var area := _dentro(area_titulo(e, t.caixa))
 	var claro: bool = (e.fundo in CLAROS and e.comp not in ["tiras", "quadrinhos", "olhos", "janela", "carta", "sombra", "porta", "circulo"]) or e.comp in ["exposicao", "rasgo"] or (e.comp == "circulo" and brilho(im.get_pixel(int(w * 0.04), h / 2)) > 0.3) or (cena != null and brilho(im.get_pixel(0, 0)) > 0.3)
 	var ideia: bool = CapaIdeias.tem(e.comp) or CapaReal.tem(e.comp)
 	if ideia:
@@ -777,6 +796,11 @@ static func _letreiro(im: Image, e: Dictionary, c: Array, t: Dictionary, w: int,
 		var o: Color = c[0].darkened(0.3) if brilho(cor) > 0.25 else c[2].lightened(0.2)
 		_mancha(im, area.get_center(), area.size * 0.95, Color(o, 0.9), w, h)
 		am = _amostra(im, area)
+		if e.cor_t < 0: cor = _cor(am, ops, 3.6)
+	# Em faixa, bloco de tinta ou caixa, o fundo da letra é o papel opaco do efeito.
+	var papel: bool = e.efeito in ["faixa", "tijolo"] or e.fmt == "caixa"
+	if papel and not cena and e.comp != "tipos":
+		am = _fundos(cor, c, e.efeito, t.d.size())
 	info.contraste = _le(cor, am)
 	info.letra = t.alts.min() if t.alts.size() else 0.1
 	info.cor = cor
@@ -826,8 +850,22 @@ static func _desloca(s: Svg, d: String, v: Vector2, cor: Color) -> void:
 	s.pinta(d, cor, 'transform="translate(%s)"' % Svg.pt(v))
 
 
+static func _papel(cor: Color, c: Array, alterna: bool) -> Color:
+	var base: Color = c[0].darkened(0.3) if brilho(cor) > 0.3 else c[2].lightened(0.2)
+	if alterna: base = base.lerp(c[1], 0.4)
+	if contraste(brilho(cor), brilho(base)) >= 4.5: return base
+	return Color.BLACK if brilho(cor) > 0.179 else Color.WHITE
+
+
+static func _fundos(cor: Color, c: Array, efeito: String, linhas: int) -> PackedFloat32Array:
+	var v := PackedFloat32Array([brilho(_papel(cor, c, false))])
+	if efeito == "faixa" and linhas > 1: v.append(brilho(_papel(cor, c, true)))
+	return v
+
+
 static func _efeito(s: Svg, e: Dictionary, c: Array, t: Dictionary, cor: Color, clara: bool) -> void:
 	var opo: Color = c[0].darkened(0.3) if clara else c[2].lightened(0.2)
+	if e.efeito in ["faixa", "tijolo"] or e.fmt == "caixa": opo = _papel(cor, c, false)
 	if e.fmt == "caixa":
 		var q: Rect2 = t.caixa.grow(0.085)
 		s.pinta(Svg.ret(q.position.x, q.position.y, q.size.x, q.size.y), opo)
@@ -848,7 +886,7 @@ static func _efeito(s: Svg, e: Dictionary, c: Array, t: Dictionary, cor: Color, 
 				for k in range(9, 0, -1): _desloca(s, d, Vector2(-a * 0.014, a * 0.018) * k, opo.lerp(c[1], 0.25) if k > 1 else opo)
 				s.pinta(d, cor)
 			"faixa":
-				s.pinta(Svg.reta(PackedVector2Array([Vector2(-0.1, q.position.y - 0.035), Vector2(2.1, q.position.y - 0.035), Vector2(2.1, q.end.y + 0.035), Vector2(-0.1, q.end.y + 0.035)])), opo if i % 2 == 0 else opo.lerp(c[1], 0.4))
+				s.pinta(Svg.reta(PackedVector2Array([Vector2(-0.1, q.position.y - 0.035), Vector2(2.1, q.position.y - 0.035), Vector2(2.1, q.end.y + 0.035), Vector2(-0.1, q.end.y + 0.035)])), opo if i % 2 == 0 else _papel(cor, c, true))
 				s.pinta(d, cor)
 			"duas": s.pinta(d, cor if i % 2 == 0 else (Color.WHITE if clara else c[0]).lerp(c[2] if clara else c[1], 0.6))
 			"neon":
@@ -925,7 +963,7 @@ static func _cabe(s: Svg, txt: String, f: String, tam: float, pos: Vector2, larg
 static func _textos(s: Svg, im: Image, e: Dictionary, c: Array, t: Dictionary, info: Dictionary) -> void:
 	var f2: String = e.fonte2
 	var ops := [c[2], Color.WHITE, c[0], Color.BLACK]
-	var tit: Rect2 = t.caixa
+	var tit := area_titulo(e, t.caixa)
 	var usa := [] # áreas já ocupadas por texto
 	# nomes do elenco
 	var topo := 0.17

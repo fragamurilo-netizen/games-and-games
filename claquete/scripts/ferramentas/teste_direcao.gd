@@ -175,6 +175,37 @@ static func _cartazes(m: Mundo, f: Dictionary, ok: Callable) -> void:
 	print("24 provas, semente 741 · %s · alertas %d antes, %d depois" % [chaves, erros, depois])
 	ok.call(total == 24 and erros > depois and chaves.has("fora") and chaves.has("repete"), "revisão de títulos estreitos acentuados em miniatura")
 
+	ok.call(depois <= 2, "no máximo dois alertas restantes na amostra fixa de 24 cartazes")
+	_prova_leitura(m, d, matriz[0].e, ok)
+
+
+static func _prova_leitura(m: Mundo, d: Dictionary, base: Dictionary, ok: Callable) -> void:
+	var sorte := m.rng.state
+	var e := base.duplicate(true)
+	e.erase("ideia_visual")
+	e.merge({"titulo": "À Espera da Última Sessão", "cores": ["696969", "696969", "696969", "696969"],
+		"cor_t": 0, "veu": 0.0, "efeito": "liso", "fundo": "liso", "motivo": "", "comp": "vista"}, true)
+	var info := Capa.monta(e, 156)
+	var original := e.duplicate(true)
+	ok.call("contraste" in Cartaz.conferir(e, info), "letra cinza no fundo cinza exige revisão")
+	ok.call(Cartaz.corrigir(e, info, Cartaz.PARTES.keys()) == e, "nenhuma revisão rompe as travas da prancheta")
+	var nova := Cartaz.corrigir(e, info)
+	var prova := Capa.monta(nova, 156)
+	ok.call(prova.contraste >= 4.5 and nova.titulo == e.titulo and e == original, "medir a tinta sobre a faixa e conservar o original")
+	ok.call(nova == Cartaz.corrigir(e, info), "revisão determinística")
+	e.fmt = "vertical"
+	e.tam = 1.6
+	e.alinhar = "dir"
+	var vertical := Capa.monta(e, 156)
+	ok.call(Cartaz.SEGURA.encloses(vertical.titulo) and vertical.titulo == Capa._titulo(e, false).caixa, "a prova vertical cabe entre os nomes e os créditos")
+	for tv in [false, true]:
+		var guias := Cartaz.AcervoArte.referencias(d, tv, 2012)
+		ok.call(guias.size() == 6 and guias.all(func(q): return Banco.artes.guias[q][7] <= 2012 and bool(Banco.artes.guias[q][8]) == tv), "seis referências disponíveis na época, TV = %s" % tv)
+		for q in guias:
+			var capa := Cartaz.AcervoArte.assinar(e.duplicate(true), q, false, [], 2012, false)
+			ok.call(not capa.estudo and capa.titulo == e.titulo and capa.pers == e.pers and capa.ficha == e.ficha, "referência %s conserva a identidade da obra" % q)
+	ok.call(m.rng.state == sorte, "a revisão e as referências não consomem sorteios da partida")
+
 
 static func _interpretacao(m: Mundo, f: Dictionary, k: int, ok: Callable) -> void:
 	var frente := Quadro.dados(m, f, k, {"plano": "ombro", "foco": 0})

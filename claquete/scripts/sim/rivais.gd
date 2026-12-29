@@ -127,6 +127,11 @@ static func _na_data(m: Mundo, o: Dictionary, semana: int) -> Dictionary:
 ## Converte só filmes do formato anterior, preservando o que já foi aos livros.
 ## A parte ainda não realizada volta para a competição da próxima semana.
 static func migrar(m: Mundo) -> void:
+	# Uma migração não inventa faturamento retroativo nem consome sorteios.
+	var historia: Array = m.fundador.get("empresas", []).duplicate()
+	historia.reverse()
+	for empresa in historia:
+		if not empresa.has("rival"): desmembrar(m, empresa, true)
 	for a in m.gerados:
 		for o in m.gerados[a]:
 			if o.bil > 0 and not o.has("ingressos"): o.ingressos_parciais = true
@@ -154,7 +159,9 @@ static func calendario(m: Mundo, ano: int) -> Array:
 		var v: Array = Banco.filmes_do_ano(ano).duplicate()
 		v.sort_custom(func(a, b): return _peso(a) > _peso(b))
 		_calend[ano] = v.slice(0, 170)
-	return _calend[ano].map(func(i): return real(m, i))
+	var obras: Array = _calend[ano].map(func(i): return real(m, i))
+	if m.gerados.has(ano): obras.append_array(m.gerados[ano])
+	return obras
 
 
 static func _peso(i: int) -> float:
@@ -228,7 +235,7 @@ static func maiores(m: Mundo, de: int, ate: int, quantos := 20, corrigido := fal
 ## As datas permanecem vivas nos registros. Só é necessário reindexar
 ## na virada do ano e quando um integrante troca de produção.
 static func agenda(m: Mundo, id: String) -> Array:
-	if m.ano() < ULTIMO_REAL: return []
+	if m.ano() < ULTIMO_REAL and not m.mercado_vivo.has("sucessoras"): return []
 	var ano := m.ano()
 	if m._agenda_rivais.get("ano", -1) != ano:
 		var indice := {}
@@ -298,9 +305,111 @@ static func _substituto(m: Mundo, direcao: bool, o: Dictionary, f: Dictionary) -
 	return ""
 
 
+## O antigo dono guarda os créditos, mas não leva o caixa nem os contratos
+## da marca. Duas casas homônimas (até da mesma praça) têm livros distintos.
+static func desmembrar(m: Mundo, empresa: Dictionary, migracao := false) -> Dictionary:
+	var casas: Dictionary = m.mercado_vivo.get_or_add("casas", {})
+	var antigas: Array = m.mercado_vivo.get_or_add("sucessoras", [])
+	var id: String = empresa.get("rival", "legado#%d" % (antigas.size() + 1))
+	if casas.has(id): return casas[id]
+	var marca: Dictionary = empresa.get("marca", {}).duplicate(true)
+	var iso: String = marca.get("pais", m.estudio.pais) if migracao else m.estudio.pais
+	empresa.rival = id
+	if id not in antigas: antigas.append(id)
+	var c := {"id": id, "nome": empresa.nome, "pais": iso, "estrategia": "prestígio",
+		"caixa": empresa.saldo, "divida": 0.0, "catalogo": [], "carteira": {}, "relacoes": {}, "memoria": {}, "ultimos": [],
+		"fundado": empresa.inicio, "saida": empresa.s, "gestao": empresa.gestao, "marca": marca, "prestigio": float(empresa.prestigio),
+		"inicial": empresa.saldo, "anterior": [], "series": [], "renda_anterior": 0.0, "proxima": m.semana + 1,
+		"bil": 0.0, "ingressos": 0.0, "investiu": 0.0, "reprises": 0.0, "juros": 0.0, "lancados": 0, "disputas": 0}
+	casas[id] = c
+	var partes := {}
+	for f in m.lancados():
+		if f.has("casa_origem") or f.lancado > empresa.s or f.get("marca", {}).get("nome", empresa.nome) != empresa.nome: continue
+		f.casa_origem = id
+		f.empresa_anterior = true
+		c.anterior.append(f.id)
+		c.renda_anterior += f.bilheteria
+		var volta: float = f.get("receita", 0.0) / maxf(0.000001, f.get("gasto", 0.0))
+		var raiz: String = f.franquia if f.get("franquia", "") else f.titulo
+		partes[raiz] = maxi(partes.get(raiz, 1), f.get("parte", 1))
+		if volta > c.memoria.get(f.genero, {}).get("retorno", -1.0):
+			c.memoria[f.genero] = {"raiz": raiz, "parte": 1, "retorno": volta}
+		for pessoa in Producao.gente(f):
+			if pessoa and pessoa != Fundador.ID: c.relacoes[pessoa] = mini(8, c.relacoes.get(pessoa, 0) + 2)
+	for lembranca in c.memoria.values(): lembranca.parte = partes[lembranca.raiz]
+	for s in m.series.values():
+		if s.has("casa_origem") or s.get("criada", 0) > empresa.s: continue
+		if s.temporadas and s.temporadas[0].get("estudio", empresa.nome) != empresa.nome: continue
+		s.casa_origem = id
+		s.empresa_anterior = true
+		if s.temporadas: c.series.append(s.id)
+	if c.memoria.values().any(func(x): return x.retorno > 1.05): c.estrategia = "franquias"
+	elif c.prestigio < 40.0: c.estrategia = "volume"
+	if not migracao:
+		m.noticia("mercado", "%s passa a disputar salas com sua nova produtora." % empresa.nome)
+	return c
+
+
+## Escolhe profissionais livres para a filmagem, com preferência pelos nomes
+## que trabalharam na casa. Mercados pequenos também podem revelar estreantes.
+static func _equipe_local(m: Mundo, c: Dictionary, cargo: String, estreia: int, n: int) -> Array:
+	var lista := Elenco.procurar(m, {"cargo": cargo, "pais": c.pais, "quantos": 70})
+	var livres := []
+	for id in lista:
+		if id == Fundador.ID or m.olheiros.get("casa", {}).has(id): continue
+		if Elenco.agenda(m, id).any(func(x): return x.de <= estreia - 26 and x.ate >= estreia - 38): continue
+		var peso: float = m.rng.randf() + 0.11 * c.relacoes.get(id, 0) + m.fama(id) / 300.0
+		livres.append([id, peso])
+	livres.sort_custom(func(a, b): return a[1] > b[1])
+	var equipe: Array = livres.slice(0, n).map(func(x): return x[0])
+	while equipe.size() < n:
+		var novato := m.novo_talento(cargo, c.pais, "F" if m.rng.randf() < 0.5 else "M", m.rng.randi_range(23, 52))
+		novato.id = m.novo_id("n")
+		m.novatos[novato.id] = novato
+		equipe.append(novato.id)
+	return equipe
+
+
+## Obras da antiga empresa seguem o mesmo contrato, calendário, negociação
+## de elenco e sessões das demais. O intervalo e a escala dependem da venda
+## e, depois, da dívida, da reputação e do retorno dos próprios lançamentos.
+static func _pautar(m: Mundo, c: Dictionary) -> void:
+	var estreia := m.semana + m.rng.randi_range(39, 45)
+	var ano := m.ano0 + estreia / 52
+	var g: String = m.sortear(Banco.GEN)
+	var melhor := -1.0
+	for genero in Banco.GEN:
+		var lembranca: Dictionary = c.memoria.get(genero, {})
+		var afinidade := clampf(lembranca.get("retorno", 0.0), 0.0, 1.5) if lembranca else 0.2
+		var valor: float = m.rng.randf() + 0.28 * m.demanda[genero] + 0.38 * afinidade
+		if valor > melhor: melhor = valor; g = genero
+	var orc: float = float(Banco.generos[g].orc) * Banco.indice(ano) * Banco.custo_pais(c.pais)
+	var caixa := maxf(0.0, c.caixa - c.divida)
+	var custo := maxf(orc * 0.045, minf(caixa * 0.28, orc * (0.46 + c.prestigio / 110.0)))
+	var diretor: String = _equipe_local(m, c, "direcao", estreia, 1)[0]
+	var elenco := _equipe_local(m, c, "ator", estreia, 4)
+	elenco.erase(diretor)
+	var elo := 0.0
+	for id in elenco: elo += pow(m.fama(id) / 100.0, 2.4)
+	var q := clampf(m.pessoa(diretor).talento * 0.44 + m.pessoa(elenco[0]).talento * 0.22 + m.rng.randfn(13.0, 11.0) + c.prestigio * 0.08, 12, 97)
+	var r := {"genero": g, "loc": m.sortear(Banco.locacoes).id, "pais": c.pais, "papeis": Nomes.dupla(m, c.pais)}
+	var o := {"id": m.novo_id("g"), "casa_id": c.id, "real": false, "meu": false, "est": false, "estudio": c.nome,
+		"titulo": Roteiro.titulo(m, r), "ano": ano, "semana": estreia % 52, "semana_abs": estreia, "genero": g, "genero2": "",
+		"elenco": elenco, "diretor": diretor, "critica": roundf(q), "ret": retencao(g, q, ano), "n": 20, "bil": 0.0, "semanas_bil": [],
+		"pais": c.pais, "lingua": Banco.paises[c.pais].lingua, "dur": int(Banco.generos[g].duracao),
+		"elo": elo / elenco.size(), "escala": custo, "custo": custo}
+	m.gerados.get_or_add(ano, []).append(o)
+	m._obras[o.id] = o
+	m._agenda_rivais.clear()
+	c.carteira[o.id] = estreia
+	c.proxima = m.semana + (59 if c.divida > c.caixa else (34 if c.estrategia == "volume" else 46))
+	_registrar(m, c, o, "Anunciou a estreia para " + m.data_curta(estreia))
+	m.noticia("mercado", "%s anuncia %s para %s. A antiga produtora volta a disputar salas." % [c.nome, o.titulo, m.data_curta(estreia)], o.id)
+
+
 ## A ficha da companhia é só da simulação. Nunca representa as finanças reais da marca.
 static func companhia(m: Mundo, o: Dictionary) -> Dictionary:
-	var id: String = o.estudio + "|" + o.pais
+	var id: String = o.get("casa_id", o.estudio + "|" + o.pais)
 	var casas: Dictionary = m.mercado_vivo.get_or_add("casas", {})
 	if not casas.has(id):
 		var base := m.indice() * (0.08 + Banco.custo_pais(o.pais))
@@ -331,16 +440,22 @@ static func _adiar(m: Mundo, o: Dictionary, semanas: int, motivo: String) -> voi
 ## Só informações públicas entram na escolha de data. A casa não sabe a
 ## nota, o acaso, a demanda ou a renda futura dos adversários.
 static func _reagir(m: Mundo, o: Dictionary, c: Dictionary, estreias: Array) -> void:
-	if o.has("adiado"): return
+	if o.has("adiado") or o.has("disputa"): return
 	for f in estreias:
 		if f.genero != o.genero or absi(f.data - o.semana_abs) > 1: continue
 		if o.pais not in Bilheteria.praca(m, f) or f.estreia == "limitado" and o.pais != m.estudio.pais: continue
+		if o.has("casa_id"):
+			c.disputas += 1
+			o.disputa = f.id
 		var risco := 0.36 if c.estrategia == "franquias" else 0.74
-		if m.rng.randf() < risco: _adiar(m, o, 3, "disputa de salas com " + f.titulo)
+		if m.rng.randf() < risco and (not o.has("casa_id") or o.semana < 51): _adiar(m, o, 3, "disputa de salas com " + f.titulo)
 		else:
 			o.extras = minf(maxf(c.caixa, 0.0) * 0.08, o.custo * 0.06)
 			c.caixa -= o.extras
-			_registrar(m, c, o, "Reforçou a publicidade")
+			if o.has("casa_id"):
+				c.investiu += o.extras
+				m.noticia("mercado", "%s mantém a estreia de %s na mesma época de %s." % [c.nome, o.titulo, f.titulo], o.id)
+			_registrar(m, c, o, "Reforçou a publicidade" if not o.has("casa_id") else "Manteve a data diante de %s · Verba extra de %s" % [f.titulo, m.dinheiro(o.extras)])
 		return
 
 
@@ -349,9 +464,10 @@ static func _reagir(m: Mundo, o: Dictionary, c: Dictionary, estreias: Array) -> 
 static func _financiar(m: Mundo, o: Dictionary) -> void:
 	var c := companhia(m, o)
 	var custo: float = o.custo * 1.16
-	if c.caixa < custo and c.divida > custo:
+	if o.has("casa_id"): c.investiu += custo
+	elif c.caixa < custo and c.divida > custo:
 		for compradora in m.mercado_vivo.casas.values():
-			if compradora.pais != c.pais or compradora.caixa < custo * 2.0 or compradora.nome == c.nome: continue
+			if compradora.has("id") or compradora.pais != c.pais or compradora.caixa < custo * 2.0 or compradora.nome == c.nome: continue
 			var preco: float = custo * 0.08
 			c.caixa += preco
 			compradora.caixa -= preco
@@ -378,6 +494,9 @@ static func _financiar(m: Mundo, o: Dictionary) -> void:
 		for r in m.roteiros:
 			if r.genero != o.genero or m.semana - r.criado < 6 or r.preco > c.caixa: continue
 			c.caixa -= r.preco
+			if o.has("casa_id"):
+				c.investiu += r.preco
+				o.roteiro_pago = r.preco
 			o.titulo = r.titulo
 			o.critica = 0.7 * o.critica + 0.3 * r.q
 			m.roteiros.erase(r)
@@ -393,13 +512,23 @@ static func _fechar_semana(m: Mundo, o: Dictionary) -> void:
 	var parcela := minf(c.divida, volta * 0.45)
 	c.divida -= parcela
 	c.caixa += volta - parcela
+	if o.has("casa_id"):
+		c.bil += bruto
+		for sala in o.get("em_sala", {}).values(): c.ingressos += sala.ingressos
+		if o.semanas_bil.size() == 1: c.lancados += 1
 	if o.semanas_bil.size() < 15 and (o.semanas_bil.size() < 4 or bruto >= maxf(o.semanas_bil[0] * 0.025, 0.005 * m.indice())): return
 	o.fechado = true
 	o.erase("circuitos")
 	o.erase("em_sala")
 	c.carteira.erase(o.id)
 	c.catalogo.append(o.id)
-	var mult: float = (o.bil * 0.43) / maxf(0.001, o.custo * 1.16 + o.get("extras", 0.0))
+	var mult: float = (o.bil * 0.43) / maxf(0.001, o.custo * 1.16 + o.get("extras", 0.0) + o.get("roteiro_pago", 0.0))
+	if o.has("casa_id"):
+		c.prestigio = clampf(c.prestigio + (o.critica - 58.0) * 0.12 + clampf((mult - 1.0) * 3.0, -4.0, 5.0), 1.0, 100.0)
+		o.resultado = o.bil * 0.43 - o.custo * 1.16 - o.get("extras", 0.0) - o.get("roteiro_pago", 0.0)
+		if mult > 1.3: c.estrategia = "franquias"
+		elif mult < 0.7: c.estrategia = "prestígio" if o.critica >= 73 else "volume"
+		m.noticia("mercado", "%s encerra a carreira de %s nas salas com %s de bilheteria e resultado de %s." % [c.nome, o.titulo, m.dinheiro(o.bil), m.dinheiro(o.resultado)], o.id)
 	c.memoria[o.genero] = {"raiz": o.get("raiz", o.titulo), "parte": o.get("parte", 1), "retorno": mult}
 	_registrar(m, c, o, "Recuperou %d%% do investimento nas salas" % roundi(mult * 100.0))
 	for id in o.elenco.slice(0, 2) + [o.diretor]:
@@ -412,16 +541,27 @@ static func _fechar_semana(m: Mundo, o: Dictionary) -> void:
 
 static func _em_disputa(m: Mundo) -> Array:
 	var rivais := []
-	if m.ano() <= ULTIMO_REAL: return rivais
+	var antigas: Array = m.mercado_vivo.get("sucessoras", [])
+	if m.ano() <= ULTIMO_REAL and not antigas: return rivais
+	for id in antigas:
+		var c: Dictionary = m.mercado_vivo.casas[id]
+		if m.semana >= c.proxima: _pautar(m, c)
 	var marcadas := m.meus("pronto").filter(func(f): return f.data > m.semana and f.data <= m.semana + 4)
 	marcadas.sort_custom(func(a, b): return a.id < b.id)
 	if m.semana % 4 == 0:
 		for c in m.mercado_vivo.get("casas", {}).values():
+			if c.has("id"):
+				var retorno: float = (c.catalogo.size() + c.anterior.size()) * m.indice() * 0.012 * Banco.custo_pais(c.pais)
+				c.reprises += retorno
+				c.juros += c.divida * 0.006
+				c.caixa += retorno
+			elif m.ano() > ULTIMO_REAL: c.caixa += c.catalogo.size() * m.indice() * 0.012
+			else: continue
 			c.divida *= 1.006
-			c.caixa += c.catalogo.size() * m.indice() * 0.012
 	for ano in [m.ano() - 1, m.ano(), m.ano() + 1]:
 		if ano < m.ano() and m.semana % 52 > 15 or ano > m.ano() and m.semana % 52 < 39: continue
 		for o in m.gerados.get(ano, []):
+			if m.ano() <= ULTIMO_REAL and not o.has("casa_id"): continue
 			var falta: int = o.semana_abs - m.semana
 			if falta > 12 or falta < -14 or o.get("fechado", false): continue
 			rivais.append(o)

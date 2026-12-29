@@ -1,4 +1,4 @@
-CLAQUETE   |   0.3   •   Windows x64
+CLAQUETE   |   1.0.0   •   Windows x64
 
 Extraia o arquivo inteiro para uma pasta e abra Claquete.exe.
 O jogo funciona sem internet. Os valores usam dólares da época.
@@ -21,3 +21,11 @@ Quem já tem uma partida pode criar um perfil sem pagar novamente pela empresa.
 O menu de pausa tem três arquivos independentes. A última carreira automática também é copiada para “Carreira anterior” ao começar outra partida.
 
 Retratos de arquivo e atribuições estão em FOTOS.txt. Os personagens em cena são ilustrados. A simulação cria histórias fictícias e estimativas.
+
+CARREIRA E ACERVO
+
+• F1 abre o guia da semana. Ele usa o caixa, os prazos e a situação do filme selecionado. Fechar o guia mantém o relógio parado.
+• Na Diretoria, abra Convites para atuar ou produzir em outros estúdios. Negocie valor, data e bônus. O cachê é seu. A produtora continua pagando as próprias despesas enquanto você estiver fora.
+• F2 abre a Cinemateca. Busque um título, registre uma lembrança, reveja uma cópia ou programe uma sessão de repertório. Deixe os direitos livres no fim da carreira em salas se quiser fazer a reprise logo.
+• Em Minha carreira, Legado, você pode deixar uma empresa e começar outra. Consulte Bilheteria, Produtoras para acompanhar a antiga casa. O catálogo acompanha a empresa vendida.
+• Esc abre a pausa no lote. Em Opções, ajuste volume, tamanho da interface, tela cheia e pausa antes do vencimento de convites. F11 alterna tela cheia. Espaço pausa, 1 a 3 ajustam o ritmo e 4 avança até uma decisão ou por até 12 semanas.

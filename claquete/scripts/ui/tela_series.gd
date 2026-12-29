@@ -79,7 +79,9 @@ func _serie(s: Dictionary) -> Control:
 	var lado := _elenco(s, t)
 	lado.custom_minimum_size.x = 290 if size.x < 1500 else 340
 	var fm: Array = Series.FORMATOS[s.formato]
-	var cab := Ui.linha([Ui.corta(Ui.tit(s.titulo, 38)), Ui.etiqueta(fm[0]), Ui.etiqueta(Banco.genero(s.genero)), Ui.bot("Cartaz da série", _cartaz.bind(s))], 10)
+	var cab := Ui.linha([Ui.corta(Ui.tit(s.titulo, 38)), Ui.etiqueta(fm[0]), Ui.etiqueta(Banco.genero(s.genero))], 10)
+	if s.get("empresa_anterior", false): cab.add_child(Ui.etiqueta("Empresa anterior"))
+	else: cab.add_child(Ui.bot("Cartaz da série", _cartaz.bind(s)))
 
 	var saldo: float = s.receita - s.gasto
 	cab.add_child(Ui.rot("Saldo %s%s" % ["+" if saldo > 0 else "", m.dinheiro(saldo)], 15, Ui.BOM if saldo > 0 else Color("e0a79f"), true))
@@ -242,6 +244,10 @@ func _biblia(s: Dictionary) -> Control:
 func _direitos(s: Dictionary) -> Control:
 	var c := Ui.coluna([], 6)
 	if s.has("reprises"): c.add_child(Ui.rot("Reprises contratadas por %s, em 104 parcelas." % m.dinheiro(s.reprises), 15, Ui.CINZA, false, true))
+	if s.get("empresa_anterior", false):
+		var antiga: Dictionary = m.mercado_vivo.get("casas", {}).get(s.get("casa_origem", ""), {})
+		c.add_child(Ui.rot("A venda de %s transferiu os direitos da série. Você ainda pode consultar os episódios e o histórico de audiência." % antiga.get("nome", "sua antiga empresa"), 15, Ui.CINZA, false, true))
+		return secao("Direitos da série", c)
 	if s.fase == "encerrada" and s.temporadas and not s.has("derivada"):
 		var bt := Ui.bot("Desenvolver derivada com %s · %s" % [s.papeis[1].nome, m.dinheiro(m.custo_encomenda(s.criacao) * 0.6)], func():
 			var nova := Series.derivada(m, s)

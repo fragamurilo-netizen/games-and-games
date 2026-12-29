@@ -76,6 +76,9 @@ static func elegiveis(m: Mundo, c: Dictionary, ano: int) -> Array:
 		for o in Rivais.calendario(m, ano):
 			if o.semana_abs >= inicio and o.semana_abs <= ate and (not c.so or o.pais == c.so): obras.append(o)
 		return obras
+	# O arquivo nacional não inclui as produções das antigas casas da partida.
+	for o in m.gerados.get(ano, []):
+		if o.pais == c.so and o.semana_abs >= inicio and o.semana_abs <= ate: obras.append(o)
 	for a in [ano - 1, ano]:
 		for i in Banco.filmes_do_ano(a):
 			if c.so not in String(Banco.F[i][7]).split(","): continue

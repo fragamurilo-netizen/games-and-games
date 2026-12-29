@@ -1,10 +1,11 @@
 extends Tela
 ## A pasta acompanha o fundador. Ações com movimento de dinheiro só ocorrem após uma escolha explícita.
 
+const Convites := preload("res://scripts/sim/convites.gd")
 const Palcos := preload("res://scripts/sim/palcos.gd")
 const AGUA := EditorFundador.AGUA
 const MARFIM := EditorFundador.MARFIM
-const ABAS := [["perfil", "Perfil"], ["agenda", "Meus filmes"], ["patrimonio", "Patrimônio"], ["sociedade", "Sócios"],
+const ABAS := [["perfil", "Perfil"], ["agenda", "Meus filmes"], ["convites", "Convites"], ["patrimonio", "Patrimônio"], ["sociedade", "Sócios"],
 	["rede", "Sedes"], ["palcos", "Palcos"], ["legado", "Legado"]]
 var opcoes_rede: VBoxContainer
 
@@ -18,6 +19,7 @@ func monta() -> Control:
 	if not m.fundador: return _migrar()
 	match est.get("aba", "perfil"):
 		"agenda": return _agenda()
+		"convites": return _convites()
 		"patrimonio": return _contas()
 		"sociedade": return _socios()
 		"rede": return _rede()
@@ -66,7 +68,7 @@ func _perfil() -> Control:
 	var esquerda := Ui.coluna([Ui.enche(foto), Ui.corta(Ui.tit(d.nome, 40, MARFIM)),
 		_texto("%s   ·   %d anos   ·   %s" % [d.civil, m.ano() - d.nasc, d.pronomes], Ui.TINTA),
 		Ui.bot("Produzir e atuar", dupla.bind(jogo), true),
-		Ui.fluxo([Ui.bot("Meus filmes", _ir.bind("agenda")), Ui.bot("Diretoria", jogo.ir.bind("diretoria")), Ui.bot("Minha ficha", jogo.abrir_pessoa.bind(Fundador.ID))])], 11)
+		Ui.fluxo([Ui.bot("Convites · %d" % Fundador.pendentes(m), _ir.bind("convites")), Ui.bot("Meus filmes", _ir.bind("agenda")), Ui.bot("Diretoria", jogo.ir.bind("diretoria")), Ui.bot("Minha ficha", jogo.abrir_pessoa.bind(Fundador.ID))])], 11)
 	var direita := Ui.coluna([Ui.rot("MINHA HISTÓRIA   /   " + m.data_curta(d.desde).to_upper(), 14, AGUA, true),
 		Ui.corta(Ui.tit(m.estudio.nome, 37)), _texto(m.estudio.editorial, MARFIM), Ui.separador(),
 		_texto("Nacionalidade · %s      Residência · %s      Sede · %s" % [Banco.pais(d.nacionalidade), Sedes.nome(d.moradia), Sedes.nome(m.estudio.cidade)], Ui.TINTA),
@@ -168,9 +170,150 @@ static func dupla(j, filme := {}, cargo := "", taxa := -1) -> void:
 	j.janela(caixa, 716, true)
 
 
+func _mercado(rival: String) -> void:
+	jogo.estado("mercado").merge({"aba": "rivais", "empresa": rival}, true)
+	jogo.ir("mercado")
+
+
+func _resultado(x: Dictionary, erro: String, texto: String) -> void:
+	if erro:
+		jogo.avisar(erro)
+		return
+	est.externo = x.id
+	var salvou := m.salvar()
+	jogo.atualizar()
+	jogo.avisar(texto if salvou == OK else "Alteração aplicada. Falha ao salvar no disco.")
+
+
+func _convites() -> Control:
+	Fundador.preparar(m)
+	var a: Dictionary = m.fundador.agencia
+	var x := Convites.buscar(m, est.get("externo", ""))
+	if not x:
+		if a.ativos: x = a.ativos[0]
+		elif a.historico: x = a.historico[0]
+	var lista := Ui.coluna([Ui.rot("AGÊNCIA   /   TRABALHOS EXTERNOS", 14, AGUA, true),
+		Ui.tit("Convites de estúdios", 36, MARFIM)], 10)
+	var preferencias := ["ambos", "atuacao", "producao", "pausa"]
+	lista.add_child(Ui.opcoes(["Receber todos os convites", "Só atuação", "Só produção", "Pausar novos convites"], preferencias.find(a.preferencia), func(i):
+		a.preferencia = preferencias[i]
+		m.salvar()
+		jogo.atualizar()))
+	if a.preferencia != "pausa":
+		lista.add_child(_texto("Próxima rodada em %s." % m.data_curta(a.proxima)))
+	else: lista.add_child(_texto("Os contratos assinados continuam em vigor."))
+	for ativo in a.ativos: lista.add_child(_cartao_convite(ativo, x))
+	if not a.ativos: lista.add_child(_texto("Nenhuma proposta ou entrega pendente."))
+	lista.add_child(Ui.separador())
+	lista.add_child(Ui.tit("Minha agenda", 28, MARFIM))
+	var agenda := Elenco.agenda(m, Fundador.ID)
+	agenda.sort_custom(func(u, v): return u.de < v.de)
+	for compromisso in agenda:
+		lista.add_child(_texto("%s a %s   ·   %s" % [m.data_curta(compromisso.de), m.data_curta(compromisso.ate), compromisso.txt], AGUA))
+	if not agenda: lista.add_child(_texto("Nenhuma reserva.", AGUA))
+	lista.add_child(Ui.fluxo([Ui.dado("Renda externa", m.dinheiro(a.ganhos)), Ui.dado("Produção", "%d/100" % a.experiencia),
+		Ui.dado("Recusados", str(a.recusas)), Ui.dado("Vencidos", str(a.vencidos))], 14))
+	lista.add_child(Ui.separador())
+	lista.add_child(Ui.tit("Histórico", 28, MARFIM))
+	if a.historico:
+		var encerrados: Array = a.historico.filter(func(c): return c.estado != "expirado" or est.get("vencidos", false))
+		lista.add_child(Ui.bot("Ocultar vencidos" if est.get("vencidos", false) else "Ver também os vencidos", func(): muda("vencidos", not est.get("vencidos", false))))
+		var quantos: int = est.get("convites_max", 12)
+		for item in encerrados.slice(0, quantos): lista.add_child(_cartao_convite(item, x))
+		if encerrados.size() > quantos: lista.add_child(Ui.bot("Mostrar mais", func(): muda("convites_max", quantos + 12)))
+	else: lista.add_child(_texto("As suas decisões ficam registradas aqui."))
+	var ficha := _proposta(x) if x else Ui.coluna([Ui.tit("Trabalhe para outros estúdios", 38, MARFIM),
+		_texto("Escolha quais funções quer receber nas próximas rodadas. Os cachês entram no seu patrimônio pessoal. Pode aceitar convites mesmo depois de entregar a gestão.")])
+	return Ui.linha([Ui.enche(rola("convites", lista), 0.74), Ui.enche(rola("contrato_" + x.get("id", ""), ficha), 1.45)], 26)
+
+
+func _cartao_convite(x: Dictionary, atual: Dictionary) -> Control:
+	var status: String = Convites.FASES[x.estado]
+	if x.estado == "oferta": status = "Até %s" % m.data_curta(x.prazo)
+	var info := Ui.coluna([Ui.linha([Ui.cresce(Ui.corta(Ui.rot(x.tipo, 14, AGUA, true))), Ui.rot(status, 14, MARFIM)]),
+		Ui.corta(Ui.tit(x.titulo, 27)), Ui.corta(Ui.rot(x.estudio, 14, Ui.CINZA))], 3)
+	return Ui.clicavel(info, func(): muda("externo", x.id), x.id == atual.get("id", ""), 12, Ui.PAINEL)
+
+
+func _proposta(x: Dictionary) -> Control:
+	var cor := AGUA if x.estado in ["oferta", "estreou"] else MARFIM
+	var cab := Ui.coluna([Ui.rot("%s     /     %s" % [Convites.FASES[x.estado].to_upper(), Banco.genero(x.genero).to_upper()], 14, cor, true),
+		Ui.corta(Ui.tit(x.titulo, 39, MARFIM)), Ui.rot(x.estudio + "   ·   " + Banco.pais(x.pais), 16, Ui.TINTA, true, true),
+		_texto(x.historia), _texto("%s%s" % [x.tipo, "   ·   " + x.papel if x.atuar else ""], AGUA),
+		_texto(x.tarefa, Ui.TINTA)], 6)
+	var c := Ui.coluna([Ui.painel(Ui.linha([Poster.novo(m, Convites.obra(m, x), 135), Ui.cresce(cab)], 18), 14, Color("192831"))], 13)
+	var premio := "25% se a crítica der 70 ou mais" if x.bonus else "Sem bônus"
+	c.add_child(Ui.fluxo([Ui.dado("Trabalho", "%s a %s" % [m.data_curta(x.de), m.data_curta(x.ate)]),
+		Ui.dado("Cachê", m.dinheiro(x.valor), AGUA), Ui.dado("Na estreia", premio), Ui.dado("Confiança", "%+d" % x.get("depois", m.fundador.agencia.rede.get(x.parceiro, 0)))], 24))
+	if x.retorno: c.add_child(_texto(x.retorno, MARFIM))
+	if x.estado == "oferta":
+		var ocupado := Convites.conflito(m, x)
+		if ocupado: c.add_child(_texto(ocupado + " Negocie a data de início.", Ui.VINHO2))
+		var assinar := Ui.bot("Assinar contrato", func(): _resultado(x, Convites.responder(m, x.id, true), "Datas reservadas na sua agenda."), true)
+		assinar.disabled = not ocupado.is_empty()
+		var chamada := Ui.fluxo([assinar, Ui.bot("Recusar", func(): _resultado(x, Convites.responder(m, x.id, false), "Convite recusado.")),
+			Ui.ao_lado(Ui.rot("Responder até %s" % m.data_txt(x.prazo), 15, MARFIM))], 12)
+		c.add_child(chamada)
+		if x.tentativas < 2: c.add_child(_negociacao(x))
+		c.add_child(_texto("O cachê vai para sua conta quando você entregar o trabalho. O bônus depende da estreia, três semanas depois. A reserva impede contratos simultâneos em filmes e séries."))
+	elif x.estado in ["assinado", "trabalho"]:
+		var progresso := clampf(100.0 * (m.semana - x.de + 1) / x.duracao, 0, 100)
+		c.add_child(Ui.barra(progresso, AGUA, 7))
+		c.add_child(Ui.tit("Como vou trabalhar", 30, MARFIM))
+		var escolhas := ["Seguir o texto", "Ensaiar em grupo", "Improvisar"] if x.atuar else ["Seguir o plano", "Ouvir a equipe", "Apostar na estreia"]
+		c.add_child(Ui.escolha(escolhas, x.metodo, func(i): _resultado(x, Convites.metodo(m, x.id, i), "Escolha registrada."), 15, true))
+		c.add_child(_texto(["Siga o plano da equipe. A crítica avalia o seu desempenho e a qualidade do projeto.", "O estúdio valoriza a parceria. Você conquista mais confiança, mas tem menos tempo para aperfeiçoar o resultado.", "Sua escolha pode render até 12 pontos a mais na crítica ou custar 16."][x.metodo], AGUA))
+		c.add_child(Ui.bot("Rever contrato e desistir", _desistir.bind(x)))
+	elif x.estado == "montagem":
+		c.add_child(_texto("Você recebeu %s. Estreia prevista para %s." % [m.dinheiro(x.pago), m.data_txt(x.ate + 3)], AGUA))
+	elif x.estado == "estreou":
+		c.add_child(Ui.fluxo([Ui.dado("Crítica", "%d/100" % x.critica, Ui.cor_nota(x.critica)),
+			Ui.dado("Atuação" if x.atuar else "Produção", "+%d" % x.ganho),
+			Ui.dado("Reputação", ("%+.1f" % x.reputacao).replace(".", ",")), Ui.dado("Fama", ("%+.1f" % x.fama).replace(".", ",")), Ui.dado("Bônus", m.dinheiro(x.premio))], 25))
+		c.add_child(_texto("A confiança influencia os próximos cachês desta produtora. Experiência e reputação pesam nas futuras propostas.", AGUA))
+		c.add_child(Ui.bot("Ver minha filmografia", _ir.bind("agenda")))
+	if x.rival: c.add_child(Ui.bot("Acompanhar antiga produtora", _mercado.bind(x.rival)))
+	if x.eventos:
+		c.add_child(Ui.separador())
+		c.add_child(Ui.tit("Registro do contrato", 28, MARFIM))
+		for ev in x.eventos: c.add_child(_texto("%s   ·   %s" % [m.data_curta(ev.s), ev.txt]))
+	return c
+
+
+func _negociacao(x: Dictionary) -> Control:
+	var pedido := {"pct": 115, "adiar": x.de - x.inicio, "bonus": x.bonus}
+	var previa := _texto("", AGUA)
+	var atualizar := func():
+		var de: int = x.inicio + pedido.adiar
+		var impedimento := Convites.conflito(m, x, pedido.adiar)
+		previa.text = "%s de %s a %s. %s" % [m.dinheiro(x.base * pedido.pct / 100.0), m.data_curta(de), m.data_curta(de + x.duracao - 1), impedimento if impedimento else "Agenda livre."]
+		previa.add_theme_color_override("font_color", Ui.VINHO2 if impedimento else AGUA)
+	var pct := EditorFundador.opcao(pedido, "pct", Convites.PERCENTUAIS, ["100%", "115%", "130%", "150%"], atualizar)
+	var adiar := EditorFundador.opcao(pedido, "adiar", Convites.ADIAMENTOS, ["Data inicial", "+2 semanas", "+4 semanas", "+8 semanas"], atualizar)
+	var bonus := EditorFundador.opcao(pedido, "bonus", [false, true], ["Sem bônus", "25% se nota ≥ 70"], atualizar)
+	atualizar.call()
+	var enviar := Ui.bot("Enviar pedido", func(): _resultado(x, Convites.negociar(m, x.id, pedido.pct, pedido.adiar, pedido.bonus), "Resposta do estúdio registrada."))
+	var l := Ui.linha([EditorFundador.item("Cachê inicial", pct), EditorFundador.item("Início", adiar), EditorFundador.item("Bônus", bonus), enviar], 12)
+	var aviso := "Restam dois pedidos. Adiar ou pedir bônus reduz a margem para um aumento."
+	if x.tentativas: aviso = "Último pedido. Se o estúdio não puder pagar, a negociação termina."
+	return Ui.painel(Ui.coluna([Ui.tit("Contraproposta", 28, MARFIM), l, previa, _texto(aviso)], 9), 14)
+
+
+func _desistir(x: Dictionary) -> void:
+	var sair := func():
+		jogo._fecha_camada()
+		_resultado(x, Convites.desistir(m, x.id), "Contrato rescindido.")
+	jogo.janela(Ui.coluna([Ui.tit("Deixar a equipe?", 36, MARFIM),
+		_texto("A desistência libera sua agenda. Você perde o cachê de %s e até quatro pontos de reputação e três de confiança com %s." % [m.dinheiro(x.valor), x.estudio]),
+		Ui.linha([Ui.bot("Manter contrato", jogo._fecha_camada, true), Ui.bot("Desistir", sair)])], 14), 570, true)
+
+
 func _abrir_credito(obra: Dictionary) -> void:
 	if obra.get("serie", false):
 		jogo.estado("series").merge({"sel": obra.id, "temp": obra.temporada - 1, "aba": "minhas"}, true)
+		for k in ["ep", "papel"]: jogo.estado("series").erase(k)
+		jogo.ir("series")
+		return
 	jogo.abrir_obra(obra.id)
 
 
@@ -221,7 +364,9 @@ func _agenda() -> Control:
 	for obra in d.filmografia.slice(0, est.get("mostrar", 16)):
 		var f: Dictionary = m.filmes.get(obra.id, {})
 		var ficha := Ui.coluna([_texto("%s · %s" % [m.data_curta(obra.s), obra.estudio]), Ui.corta(Ui.tit(obra.titulo, 31, MARFIM)), _texto("   +   ".join(obra.funcoes), AGUA)])
-		if obra.has("personagem"):
+		if obra.get("externa", false):
+			ficha.add_child(_texto("%s · %s · +%d em %s" % [obra.tipo, m.dinheiro(obra.cache), obra.ganho, "produção" if "Produção" in obra.funcoes else "atuação"]))
+		elif obra.has("personagem"):
 			ficha.add_child(_texto("%s · %s · +%d em atuação" % [obra.tipo, m.dinheiro(obra.cache), obra.ganho]))
 		var linha := Ui.linha([Poster.novo(m, m.obra(obra.id), 96), Ui.cresce(ficha), Icone.no("avante", 17, Ui.CINZA)], 16)
 		direita.add_child(Ui.clicavel(linha, _abrir_credito.bind(obra), false, 12, Ui.PAINEL))
@@ -379,8 +524,10 @@ func _legado() -> Control:
 			_responder(erro, "Nova produtora aberta.")))
 	dir.add_child(Ui.bot("Negociar participação", _ir.bind("sociedade")))
 	for x in d.empresas:
-		dir.add_child(Ui.painel(Ui.coluna([Ui.corta(Ui.tit(x.nome, 31)), _texto("%d a %s · %s" % [x.inicio, m.data_curta(x.s), Sedes.nome(x.cidade)], AGUA),
-			_texto("Gestão na saída · " + x.gestao), _valor("Caixa na saída", x.saldo)])))
+		var item := Ui.coluna([Ui.corta(Ui.tit(x.nome, 31)), _texto("%d a %s · %s" % [x.inicio, m.data_curta(x.s), Sedes.nome(x.cidade)], AGUA),
+			_texto("Gestão na saída · " + x.gestao), _valor("Caixa na saída", x.saldo)])
+		if x.get("rival", ""): item.add_child(Ui.bot("Acompanhar no mercado", _mercado.bind(x.rival)))
+		dir.add_child(Ui.painel(item))
 	return Ui.linha([rola("sucessao", esq), rola("empresas", dir)], 24)
 
 
