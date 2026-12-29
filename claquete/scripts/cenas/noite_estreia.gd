@@ -239,7 +239,7 @@ func _process(dt: float) -> void:
 
 # ---------------------------------------------------------------- desenho
 
-func _rua(i: Iso) -> void:
+static func _rua(i: Iso) -> void:
 	i.topo(-8, -4, 52, 42, 0, Color("8f8a86"))
 	for x in range(-8, 52, 2): i.topo(x, 12, x + 0.06, 25, 0, Color("7f7a77"))
 	for y in range(12, 25, 2): i.topo(-8, y, 52, y + 0.06, 0, Color("7f7a77"))
@@ -252,7 +252,7 @@ func _rua(i: Iso) -> void:
 	for y in range(12, 25): i.topo(18.3, y, 21.9, y + 0.12, 0, Color("a01229"))
 
 
-func _vizinho(i: Iso, q: Array) -> void:
+static func _vizinho(i: Iso, q: Array) -> void:
 	var c := Color(q[5])
 	i.caixa(0, 0, 0, q[2], q[3], q[4], c)
 	i.caixa(-0.15, -0.15, q[4], q[2] + 0.3, q[3] + 0.3, 0.4, c.lightened(0.15))
@@ -262,7 +262,7 @@ func _vizinho(i: Iso, q: Array) -> void:
 	i.s.fecha()
 
 
-func _cordao(i: Iso) -> void:
+static func _cordao(i: Iso) -> void:
 	for y in [0.1, 2.3]:
 		i.cilindro(0.15, y, 0, 0.16, 0.06, Color("a57b28")); i.cilindro(0.15, y, 0, 0.05, 0.95, Color("e0b64a"), Color("fff0b8"))
 	var pts := []
@@ -270,7 +270,7 @@ func _cordao(i: Iso) -> void:
 	i.s.traco(Svg.curva(pts), Color("8e1428"), 0.09 * i.e)
 
 
-func _limusine(i: Iso) -> void:
+static func _limusine(i: Iso) -> void:
 	i.sombra(0, 0, 7.4, 2.0, 1.2)
 	var c := Color("16181f")
 	i.caixa(0, 0, 0.35, 7.4, 2.0, 0.75, c); i.caixa(1.3, 0.15, 1.1, 5.0, 1.7, 0.6, Color("2b3342"), c.lightened(0.12))

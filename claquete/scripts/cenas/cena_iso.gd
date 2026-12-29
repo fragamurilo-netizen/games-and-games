@@ -80,10 +80,12 @@ func predio(nome: String, x: float, y: float, op := {}) -> Sprite2D:
 
 ## Objeto solto: desenha(Iso) a partir do canto (0,0).
 func objeto(nome: String, x: float, y: float, planta: Array, desenha: Callable, com_luz := false) -> Sprite2D:
+	Fabrica.confere(desenha)
+	var esc := ESC * dens
 	var faz := func(so_luz: bool) -> Dictionary:
 		var s := Svg.new()
-		desenha.call(Iso.new(s, ESC * dens, so_luz))
-		return Predios.recorte(s, planta, ESC * dens)
+		desenha.call(Iso.new(s, esc, so_luz))
+		return Predios.recorte(s, planta, esc)
 	return poe("o|" + nome, faz.bind(false), x, y, planta, faz.bind(true) if com_luz else Callable())
 
 
@@ -98,10 +100,12 @@ func piso(chave: String, desenha: Callable, alto := 0.0) -> Sprite2D:
 	var sp := Sprite2D.new()
 	sp.centered = false
 	sp.position = r.position
+	Fabrica.confere(desenha)
+	var k := dens
 	sp.texture = Fabrica.textura("c|" + chave, func():
 		var s := Svg.new()
-		desenha.call(Iso.new(s, ESC * dens))
-		return s.imagem(int(r.size.x * dens), int(r.size.y * dens), Rect2(r.position * dens, r.size * dens)))
+		desenha.call(Iso.new(s, ESC * k))
+		return s.imagem(int(r.size.x * k), int(r.size.y * k), Rect2(r.position * k, r.size * k)))
 	sp.scale = Vector2.ONE / dens
 	chao.add_child(sp)
 	_pintaveis.append(sp)

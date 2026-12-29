@@ -130,9 +130,9 @@ func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, se
 	elif alvo.begins_with("set:"):     # set:bar:2:digital põe o filme mais novo a rodar uma cena no bar, já na ação, do jeito digital
 		var fs := m.filmes.values().filter(func(x): return x.estudio == "jogador" and not x.cenas.is_empty() and x.papeis[0].ator != "")
 		var f: Dictionary = fs[-1]
-		f.fase = "filmagem"
 		var pd := alvo.split(":")
-		if SetIso.SETS.has(pd[1]): f.cenas[0].merge({"set": pd[1], "ext": not SetIso.SETS[pd[1]].has("parede") or SetIso.SETS[pd[1]].has("alto"), "noite": pd.size() > 4, "filmada": -1, "abordagem": pd[3] if pd.size() > 3 else "texto"}, true)
+		f.fase = "pre" if "pre" in pd else "filmagem"
+		if CenarioIso.SETS.has(pd[1]): f.cenas[0].merge({"set": pd[1], "ext": not CenarioIso.SETS[pd[1]].has("parede") or CenarioIso.SETS[pd[1]].has("alto"), "noite": pd.size() > 4, "filmada": -1, "abordagem": pd[3] if pd.size() > 3 and pd[3] != "pre" else "texto"}, true)
 		jogo.estado("filmes").merge({"aba": "set", "cena_" + f.id: 0}, true)
 		jogo.filme_sel = f.id
 	elif alvo.begins_with("solta:"):   # filme pronto, sem data marcada

@@ -41,11 +41,17 @@ func textura(chave: String, desenho: Callable, ja := false) -> ImageTexture:
 	if ja or DisplayServer.get_name() == "headless":
 		_guarda(chave, desenho.call())
 		return t
+	confere(desenho)
 	_espera[chave] = true
 	_tarefas[chave] = WorkerThreadPool.add_task(func(): _guarda.call_deferred(chave, desenho.call()), false, chave)
 	if _tex.size() > LIMITE:
 		_enxuga()
 	return t
+
+
+## O desenho roda em outra thread: se depender de uma tela, quebra quando ela fecha antes. Use função estática, RefCounted ou cópia local.
+func confere(desenho: Callable) -> void:
+	if desenho.get_object() is Node and desenho.get_object() != self: printerr("SCRIPT ERROR: desenho preso a uma tela: ", desenho, " em ", desenho.get_object())
 
 
 func _guarda(chave: String, r) -> void:

@@ -436,9 +436,9 @@ func _series() -> void:
 
 ## Todo lugar de cena tem set montado, e os quatro momentos da tomada rodam em três épocas com todos os jeitos de filmar.
 func _sets() -> void:
-	for x in Banco.roteiros.cenas: ok(SetIso.SETS.has(x.set), "set montado para %s" % x.set)
-	for nome in SetIso.SETS:
-		for q in SetIso.SETS[nome].m: ok(Mobilia.PLANTA.has(q[0]), "móvel %s existe" % q[0])
+	for x in Banco.roteiros.cenas: ok(CenarioIso.SETS.has(x.set), "set montado para %s" % x.set)
+	for nome in CenarioIso.SETS:
+		for q in CenarioIso.SETS[nome].m: ok(Mobilia.PLANTA.has(q[0]), "móvel %s existe" % q[0])
 	var jeitos: Array = Banco.roteiros.abordagens.keys()
 	var n := 0
 	for ano in [1922, 1961, 2027]:
@@ -446,10 +446,10 @@ func _sets() -> void:
 		var f := m.comprar_roteiro(m.roteiros[0].id)
 		m.escalar_tudo(f)
 		f.fase = "filmagem"
-		for nome in SetIso.SETS:
+		for nome in CenarioIso.SETS:
 			n += 1
 			if n % 3 != ano % 3: continue
-			f.cenas[0].merge({"set": nome, "ext": not SetIso.SETS[nome].has("parede"), "noite": n % 2 == 0, "abordagem": jeitos[n % jeitos.size()], "tipo": Banco.roteiros.tipos.keys()[n % Banco.roteiros.tipos.size()]}, true)
+			f.cenas[0].merge({"set": nome, "ext": not CenarioIso.SETS[nome].has("parede"), "noite": n % 2 == 0, "abordagem": jeitos[n % jeitos.size()], "tipo": Banco.roteiros.tipos.keys()[n % Banco.roteiros.tipos.size()]}, true)
 			var s := SetIso.novo({"m": m}, f, 0)
 			for i in 8:
 				s._proximo()

@@ -266,7 +266,7 @@ func saidas() -> Array:
 
 # ---------------------------------------------------------------- desenho
 
-func _sala(i: Iso, moderno: bool) -> void:
+static func _sala(i: Iso, moderno: bool) -> void:
 	i.topo(0, 0, 34, 34, 0, Color("2c1a22"))
 	for y in range(14, 34, 2): i.topo(3.2, y, 29, y + 1.0, 0, Color("331f28"))
 	i.topo(14.6, 12, 17.4, 34, 0, Color("a3152c"))
@@ -296,7 +296,7 @@ func _sala(i: Iso, moderno: bool) -> void:
 	i.face_y(0, 34, 34, 0, 0.3, Color("180c12"))
 
 
-func _poltrona(i: Iso) -> void:
+static func _poltrona(i: Iso) -> void:
 	var c := Color("7a1b2e")
 	i.caixa(0.05, 0.1, 0.0, 0.85, 0.65, 0.42, c.darkened(0.15), c)
 	i.caixa(0.05, 0.75, 0.0, 0.85, 0.16, 0.95, c)

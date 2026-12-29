@@ -109,7 +109,7 @@ func atualiza() -> void:
 		_predio(k)
 
 
-func _chao(i: Iso) -> void:
+static func _chao(i: Iso) -> void:
 	i.topo(-4, 4, 124, 104, 0, Color("86a76f"))
 	var r := RandomNumberGenerator.new()
 	r.seed = 5
@@ -191,7 +191,7 @@ func _vizinhanca() -> void:
 			pos_ += w + r.randf_range(3.5, 7.5)
 
 
-func _casa(i: Iso, t: int, w: float, h: float) -> void:
+static func _casa(i: Iso, t: int, w: float, h: float) -> void:
 	var c := Color(["c9b79a", "b0a59a", "d8c9a8", "9aa6b0", "bf9a80"][t])
 	i.sombra(0, 0, w, 9, h)
 	i.caixa(0, 0, 0, w, 9, h, c)
@@ -211,7 +211,7 @@ func _casa(i: Iso, t: int, w: float, h: float) -> void:
 	i.s.fecha()
 
 
-func _fonte(i: Iso) -> void:
+static func _fonte(i: Iso) -> void:
 	i.cilindro(3.5, 3.5, 0, 3.1, 0.6, Color("d9d3c5"), Color("6fb3c9"))
 	i.cilindro(3.5, 3.5, 0.5, 0.5, 1.2, Color("d9d3c5")); i.cilindro(3.5, 3.5, 1.7, 1.2, 0.25, Color("d9d3c5"), Color("6fb3c9"))
 	if not i.noite:
