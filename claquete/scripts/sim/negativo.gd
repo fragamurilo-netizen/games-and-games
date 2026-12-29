@@ -270,6 +270,7 @@ static func copia(m: Mundo, f: Dictionary) -> Dictionary:
 	var tr := {"versao": VERSAO, "filme": true, "titulo": f.titulo, "ano": ano, "semana": m.semana, "genero": f.genero,
 		"promessa": "fiel", "imagens": imagens, "cortes": v, "capitulos": capitulos, "ritmo": f.corte.ritmo,
 		"marca": marca, "plateia": int(f.get("testado", {}).get("publico", -1)), "formato": f.formato, "capa": Cartaz.de(m, f).duplicate(true), "edicao": f.corte.get("edicao", "sala")}
+	Trucagem.aplicar(m,f,v,false)
 	tr.som = Banco.trailers.musicas[f.genero].duplicate(true)
 	tr.seg = Trailer.duracao(v)
 	return tr

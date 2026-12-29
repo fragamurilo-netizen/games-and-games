@@ -1,10 +1,15 @@
-CLAQUETE   |   1.1.0   •   Windows x64
+CLAQUETE   |   1.2.0   •   Windows x64
 
 Extraia o arquivo inteiro para uma pasta e abra Claquete.exe.
 O jogo funciona sem internet. Os valores usam dólares da época.
 
 PRIMEIRA SESSÃO
 
+• Guarde uma cópia da sua partida antiga antes de salvar na versão nova.
+• Em Elenco, abra uma ficha e entre no Provador. Escolha a roupa, as cores e o sapato. Confirme em “Vestir e guardar”. Os trajes modernos chegam a partir de 1992.
+• Em Filmes, abra Preparação antes do sinal verde. Para cada intérprete fictício adulto, compare o corpo de hoje com o do papel e escolha um figurino. A transformação avança durante a pré-produção. Você escolhe se o novo porte continua na carreira ou regride em 40 semanas ou dois anos.
+• Para filmar terror, encomende uma história de Terror com tema Sobrenatural. Na pós-produção, abra Montagem e entre em Efeitos. Escolha uma cena e ajuste a aparição, o clima e o momento de entrada. Na aba Trailer, você pode editar os cortes separadamente.
+• Sangue requer classificação 16 ou 18. Gore de criatura e nudez artística são opcionais e exigem classificação 18 e “Com polêmicas e temas adultos” ao começar a carreira. Use “Suavizar” na sessão para esconder os efeitos fortes.
 • Dentro de uma partida, pressione F3 para entrar no Camarim. Abra a ficha de um intérprete fictício e use Prova de câmera para comparar idade, luz, ângulo e expressão. Na aba Conversa, ouça o que ele procura antes de oferecer um trabalho.
 • Para cumprir uma promessa, inicie a produção do filme ou do piloto com a pessoa escalada. São 16 semanas para um lugar no elenco e 26 para o papel principal.
 • Em Montagem, alterne entre Cobertura automática e Planos originais antes de fechar o corte.

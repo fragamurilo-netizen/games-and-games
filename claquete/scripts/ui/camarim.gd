@@ -165,7 +165,7 @@ static func prova(t: Tela, id: String) -> Control:
 	var idades := [22, 45, 74]
 	var nomes := ["A notícia", "A ficha cai", "O alívio"] if modo == "expressoes" else (["22 anos", "45 anos", "74 anos"] if modo == "idade" else ["Esquerda", "De frente", "Direita"])
 	for i in 3:
-		var opt := {"expr": "neutro", "luz_teste": luz, "roupa": Figurino.traje(p, m.ano())}
+		var opt := {"expr": "neutro", "luz_teste": luz, "roupa": m.roupa_de(p, m.ano())}
 		if modo == "idade": opt.ano = int(p.nasc) + idades[i]
 		if modo == "giro": opt.giro_teste = [-27, 0, 27][i]
 		if modo == "expressoes": opt.expr = ["surpresa", "tristeza", "riso"][i]

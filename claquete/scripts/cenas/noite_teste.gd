@@ -102,7 +102,7 @@ func _candidato(id: String, x: float, y: float) -> Figurante:
 		duplo.gx = x
 		duplo.gy = y
 		return duplo
-	return cena.anda(Figurante.fino(Figurino.ficha(q, m.ano()), {"idade": Figurino.idade(q, m.ano()), "roupa": Figurino.traje(q, m.ano()), "fiel": true}, x, y))
+	return cena.anda(Figurante.fino(Figurino.ficha(q, m.ano()), {"idade": Figurino.idade(q, m.ano()), "roupa": m.roupa_de(q, m.ano()), "fiel": true}, x, y))
 
 
 func _abre() -> void:

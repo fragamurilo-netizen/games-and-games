@@ -173,6 +173,7 @@ static func semanas_ate_filmar(m: Mundo, f: Dictionary) -> int:
 
 static func sinal_verde(m: Mundo, f: Dictionary) -> void:
 	f.prazo = prazos(m, f)
+	Constituicao.preparar(m,f)
 	f.fase = "pre"
 	f.semana_fase = 0
 	f.sinal = m.semana

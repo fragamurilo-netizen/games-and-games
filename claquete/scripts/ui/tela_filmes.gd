@@ -3,7 +3,7 @@ extends Tela
 
 const Carreira := preload("res://scripts/ui/tela_fundador.gd")
 const ABAS := {
-	"desenvolvimento": [["geral", "Mesa do produtor"], ["roteiro", "Roteiro"], ["equipe", "Equipe e elenco"], ["verba", "Dinheiro"], ["locais", "Locações"], ["cenas", "Storyboard"]],
+	"desenvolvimento": [["geral", "Mesa do produtor"], ["roteiro", "Roteiro"], ["equipe", "Equipe e elenco"], ["preparo","Preparação"], ["verba", "Dinheiro"], ["locais", "Locações"], ["cenas", "Storyboard"]],
 	"producao": [["set", "No set"], ["cenas", "Cenas"], ["equipe", "Equipe e elenco"], ["diario", "Diário"], ["roteiro", "Roteiro"]],
 	"pronto": [["set", "Pronto"], ["cenas", "Cenas"], ["equipe", "Equipe e elenco"], ["diario", "Diário"], ["roteiro", "Roteiro"]],
 	"fim": [["resultado", "Balanço"], ["critica", "Críticas"], ["salas", "Bilheteria"], ["cenas", "Cenas"], ["equipe", "Equipe e elenco"], ["roteiro", "Roteiro"]]}
@@ -46,6 +46,7 @@ func monta() -> Control:
 		"geral": corpo_ = _geral()
 		"roteiro": corpo_ = _roteiro()
 		"equipe": corpo_ = _equipe()
+		"preparo": corpo_ = Provador.papel(self,f)
 		"verba": corpo_ = _verba()
 		"locais": corpo_ = _locais()
 		"cenas": corpo_ = FilmeCenas.monta(self, f)

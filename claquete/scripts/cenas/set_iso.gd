@@ -157,7 +157,7 @@ func _chefe(fn: String, o: Vector2, papel: String, graus: float) -> Figurante:
 		duplo.set_meta("papel", papel + " · representação ilustrada")
 		return duplo
 	var fi := Figurino.ficha(q, m.ano())
-	var g := _poe_gente(fi, {"idade": Figurino.idade(q, m.ano()), "roupa": Figurino.traje(q, m.ano()), "fiel": true}, o, 84.0, q.nome, papel, id)
+	var g := _poe_gente(fi, {"idade": Figurino.idade(q, m.ano()), "roupa": m.roupa_de(q, m.ano()), "fiel": true}, o, 84.0, q.nome, papel, id)
 	g.faz("parado", graus)
 	return g
 

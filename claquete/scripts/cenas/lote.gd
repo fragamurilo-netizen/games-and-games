@@ -322,7 +322,7 @@ func _elenco() -> void:
 		var p := m.pessoa(id)
 		var fi := Figurino.ficha(p, m.ano())
 		if fi.is_empty(): continue
-		var g := Figurante.novo(fi, {"idade": Figurino.idade(p, m.ano()), "roupa": Figurino.traje(p, m.ano()), "fiel": true}, 0, 0, 60.0)
+		var g := Figurante.novo(fi, {"idade": Figurino.idade(p, m.ano()), "roupa": m.roupa_de(p, m.ano()), "fiel": true}, 0, 0, 60.0)
 		g.scale = Vector2(0.5, 0.5)
 		g.nome = p.nome
 		g.veloc = rng.randf_range(1.0, 1.5)

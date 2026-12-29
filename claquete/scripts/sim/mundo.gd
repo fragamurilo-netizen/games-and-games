@@ -278,6 +278,12 @@ func lucro(f: Dictionary) -> float:
 
 # ---------------------------------------------------------------- consultas
 
+func roupa_de(p: Dictionary, ano_foto: int) -> String:
+	var manual: String = vivo(p.id).get("traje_pessoal", "")
+	if manual and Moda.aceita(manual, ano_foto): return manual
+	return Figurino.traje(p, ano_foto)
+
+
 func pessoa(id: String) -> Dictionary:
 	if novatos.has(id): return novatos[id]
 	if id.begins_with("b"): return bastidores.get("gente", {}).get(id, {})
@@ -998,7 +1004,7 @@ func novo_talento(papel: String, iso: String, sexo: String, idade: int, media :=
 	var alt := int(rng.randfn(Banco.ALTURA[sexo] + int(Banco.ALTURA_PAIS.get(iso, 0)), 6))
 	var lingua: String = Banco.paises.get(iso, {}).get("lingua", "en")
 	return {"id": "", "i": -1, "visual": hash([rng.state, nome, iso]), "nome": nome, "bits": int(Banco.PAPEIS[papel]), "sexo": sexo, "nasc": ano() - idade, "dia": rng.randi_range(1, 12) * 100 + rng.randi_range(1, 28), "morte": 0, "pais": iso, "local": "", "iso_nasc": iso,
-		"altura": alt, "altura_est": false, "peso": int(pow(alt / 100.0, 2.0) * lerpf(18.8, 29.4, pow(rng.randf(), 1.35))), "peso_est": false, "linguas": [lingua] + (["en"] if rng.randf() < 0.45 and lingua != "en" else []),
+		"altura": alt, "altura_est": false, "peso": int(pow(alt / 100.0, 2.0) * lerpf(18.3, 36.6, pow(rng.randf(), 1.68))), "peso_est": false, "linguas": [lingua] + (["en"] if rng.randf() < 0.45 and lingua != "en" else []),
 		"talento": t, "atrib": at, "generos": gen, "fortes": fortes.slice(0, 3), "premios": [], "oficios": [], "desc": "talento novo", "ficticio": true, "fama": rng.randf_range(3, 9),
 		"bio": "Personagem do jogo. Chegou ao mercado em %d, com %d anos, vindo %s." % [ano(), idade, Banco.do_pais(iso)] if sexo == "M" else "Personagem do jogo. Chegou ao mercado em %d, com %d anos, vinda %s." % [ano(), idade, Banco.do_pais(iso)]}
 

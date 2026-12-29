@@ -131,6 +131,8 @@ static func idade(p: Dictionary, ano: int) -> int:
 ## Roupa de quem posa para o retrato: sempre a mesma para a mesma pessoa, no gosto da época.
 static func traje(p: Dictionary, ano: int) -> String:
 	if p.has("roupa") and Corpo.ROUPAS.has(p.roupa): return p.roupa
+	var ano_foto := mini(ano, int(p.morte)) if int(p.get("morte", 0)) > 0 else ano
+	if ano_foto >= 1992: return Moda.escolher(p, ano_foto)
 	var l: Array
 	if p.sexo == "F":
 		l = ["melindrosa", "vestido", "gala_prata", "vestido_flor"] if ano < 1932 else (["vestido", "vestido_flor", "gala", "gala_prata", "blazer", "gala_azul"] if ano < 1967 else ["blazer", "vestido", "camisa", "gala_preto", "couro", "vestido_flor", "gala_azul", "blazer", "gala_ouro", "camiseta"])
@@ -141,11 +143,15 @@ static func traje(p: Dictionary, ano: int) -> String:
 
 ## Aparência de alguém inventado pelo jogo, sempre a mesma para a mesma pessoa.
 static func ficticia(p: Dictionary, ano := 2027) -> Dictionary:
-	if p.has("ficha_propria"): return p.ficha_propria.duplicate(true)
+	if p.has("ficha_propria"):
+		var propria: Dictionary=p.ficha_propria.duplicate(true)
+		Constituicao.base(propria,p)
+		return propria
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(p.get("visual", hash(p.id)))
 	var f := Fisico.sortear(rng, {"fem": 1.0 if p.sexo == "F" else 0.0, "regiao": regiao(p.pais), "altura": float(p.altura), "peso": float(p.peso)})
 	Identidade.formar(f)
+	Constituicao.base(f,p)
 	# O penteado é o da década em que a pessoa aparece: em 1950 ninguém posa com corte de 2020.
 	var e: Dictionary = Cabelo.ESTILOS.get(f.cabelo, {"e": [0, 3000]})
 	if ano < int(e.e[0]) or ano > int(e.e[1]):

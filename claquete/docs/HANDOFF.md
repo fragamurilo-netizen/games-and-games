@@ -1,6 +1,14 @@
 # Handoff do Claquete
 
-Versão 1.1.0, 28/12/2026. O PR 338 parte de `712dd67` do PR 334, preserva a história e inclui a pasta do jogo e sua verificação. Não foi feito merge. As orientações de desenvolvimento estão em `AGENTS.md`. Consulte também [design](GDD.md), [cobertura](COBERTURA.md) e [medições](DESEMPENHO.md).
+Versão 1.2.0, 29/12/2026. O PR 338 parte de `712dd67` do PR 334, preserva a história e inclui a pasta do jogo e sua verificação. Não foi feito merge. As orientações de desenvolvimento estão em `AGENTS.md`. Consulte também [design](GDD.md), [cobertura](COBERTURA.md) e [medições](DESEMPENHO.md).
+
+## Novidades da 1.2
+
+- Abra **Elenco → Ficha → Provador** em 2027. Troque o traje, o calçado, as cores e a pose. **Vestir e guardar** grava apenas o conjunto pessoal. O figurino de cada filme tem vida própria. As 32 opções de roupa aparecem aos poucos desde 1992.
+- O editor do fundador permite ajustar ombros, busto e tórax, cintura, quadris e pernas separadamente. Em **Filmes → Preparação**, compare o estado atual de um intérprete fictício adulto com o esperado no papel antes do sinal verde. O campo **Depois das filmagens** permite manter o porte ou voltar ao habitual em 40 semanas ou dois anos. A evolução semanal está em `sim/constituicao.gd`. A ficha do personagem é guardada no papel para preservar a aparência da obra.
+- Em **Montagem → Efeitos**, escolha o plano e ajuste a ação, o clima, a posição, a intensidade e o instante de entrada. Em **Trailer**, as escolhas ficam nos próprios cortes. Para testar cenas adultas use uma partida com temas adultos e uma obra de classificação 18. **Suavizar** permite ocultá-las durante a sessão. As cenas de criatura, de banho no lago e do Guardião do Arco são desenhos originais independentes do elenco.
+- O grupo de testes `oficina` cobre persistência, progressão semanal, figurinos, climas, classificação e cópia. Para reproduzir o curta de teste em Godot, use `godot --path . -- --tool=cena --o=trailer --oficina=filme --copia=1`. Troque `--copia=1` por `--editado=1` para o trailer de demonstração. Ambos contêm material para maiores de 18 anos.
+- Para a migração, mantenha uma cópia dos jogos salvos na versão anterior. O teste econômico de três anos ainda registra uma partida sem lançamentos com o robô da produtora independente brasileira de 2027. A simulação usa uma única semente por cenário.
 
 ## Novidades da 1.1
 

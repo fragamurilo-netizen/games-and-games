@@ -48,6 +48,7 @@ func _trailer(jogo: Node, args: Dictionary) -> void:
 	fs.sort_custom(func(a, b): return a.qualidade > b.qualidade)
 	var f: Dictionary = fs[int(args.get("filme", 0)) % fs.size()]
 	var tr: Dictionary = f.get("copia", {}) if args.has("copia") else Trailer.montar(m, f, {"seg": int(args.get("seg", 60)), "promessa": args.get("promessa", "fiel"), "semente": int(args.get("semente", 1)), "revela": 1})
+	if args.has("editado") and not f.get("trailer",{}).is_empty(): tr=f.trailer
 	if tr.is_empty(): tr = Producao.Negativo.copia(m, f)
 	if tr.is_empty(): return
 	print("%s, %s: %d cortes, %.1f s, nota %d %s" % [f.titulo, f.genero, tr.cortes.size(), Trailer.duracao(tr.cortes), int(tr.get("nota", f.qualidade)), tr.get("itens", []).map(func(x): return "%s %d" % [x[0], int(x[1])])])
@@ -80,6 +81,10 @@ func _trailer(jogo: Node, args: Dictionary) -> void:
 
 
 static func partida(args: Dictionary) -> Mundo:
+	if args.has("oficina"):
+		var ensaio:=Mundo.novo("Lagoa Filmes","medio",2027,"BR",919,2)
+		load("res://scripts/ferramentas/teste_oficina.gd").amostra(ensaio,args.oficina!="pre")
+		return ensaio
 	var vaga: String = args.get("vaga", "")
 	if vaga != "" and Mundo.existe(vaga):
 		var s := Mundo.abrir(vaga)

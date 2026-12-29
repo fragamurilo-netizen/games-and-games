@@ -61,9 +61,15 @@ static func base(m: Mundo, f: Dictionary, k: int, op := {}) -> Dictionary:
 	for i in c.quem:
 		var p: Dictionary = f.papeis[i]
 		var ficha := {}
-		if p.ator != "" and m.pessoa(p.ator).get("ficticio", false): ficha = Figurino.ficticia(m.pessoa(p.ator), ano)
+		var congelado: bool = p.has("retrato_papel") and p.ator_papel==p.ator
+		if congelado: ficha = p.retrato_papel.duplicate(true)
+		elif p.ator != "" and m.pessoa(p.ator).get("ficticio", false): ficha = Figurino.ficticia(m.pessoa(p.ator), ano)
 		pers.append(Figurino.personagem(p, {"genero": f.genero, "epoca": f.epoca, "iso": iso, "tema": f.temas[0] if f.temas else "", "ano": ano}, hash(f.id), ficha).merged({"mal": p.get("tipo", "") == "antagonista"}))
-		if not ficha.is_empty(): pers[-1].op.idade = Figurino.idade(m.pessoa(p.ator), ano)
+		if not ficha.is_empty():
+			pers[-1].op.idade = p.idade_papel if congelado else Figurino.idade(m.pessoa(p.ator), ano)
+			if f.epoca=="atual" and Moda.aceita(p.get("figurino_manual",""),ano):
+				pers[-1].op.roupa=p.figurino_manual
+				pers[-1].op.cores={}
 		if f.get("arco", "") == "projetor" and f.epoca == "atual":
 			pers[-1].op.roupa = "couro" if i == 0 else "camisa"
 			pers[-1].op.cores = {"c1": "7e3534" if i == 0 else "35606a", "c3": "d8c2a5"}

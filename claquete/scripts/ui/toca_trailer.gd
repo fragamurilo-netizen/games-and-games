@@ -102,12 +102,16 @@ var pico_db := -200.0
 var _catalogo := {}
 var _pedidos_iniciados := {}
 var _cancelado := false
+var ocultar_fortes := false
+var _copia_cortada := false
 
 
 static func novo(mundo: Mundo, filme: Dictionary, trailer: Dictionary, op := {}) -> TocaTrailer:
 	var x := TocaTrailer.new()
 	x.m = mundo
 	x.f = filme
+	var censura:Dictionary=filme.get("adulto",{})
+	x._copia_cortada=censura.get("versao","")=="cortada" and int(censura.get("diretor",-1))<0
 	x._genero = trailer.genero if trailer.has("genero") else Trailer.genero(filme, trailer.promessa)
 	x._formato = trailer.get("formato", filme.formato)
 	x._estudio = trailer.get("marca", {}).get("nome", mundo.estudio.nome)
@@ -438,6 +442,7 @@ func _process(dt: float) -> void:
 		volta(t)
 		tocando = not _parado
 		return
+	if tr.get("prova_fx",false) and _parado and not _reduz: t=fposmod(t+dt,total)
 	if tocando:
 		t += minf(dt, 0.1)
 		while _n < _notas.size() and _notas[_n][0] <= t:
@@ -519,6 +524,9 @@ func _pinta(no: Control, k: int) -> void:
 					no.draw_line(Vector2(x1, 0), Vector2(x1 + 2, q.y), Color(1.0, 0.95, 0.79, 0.13), 1.5)
 			if not _reduz and x.get("ar", "") not in ["", "luzes"]: _clima(no, x.ar, s, q, k)
 			if not _reduz and era == "moderno" and k % 4 == 1: _mancha(no, q * Vector2(1.02 - 0.3 * u, 0.2 + 0.3 * u), q.y * 0.9, Color(1.0, 0.45, 0.12, 0.42 * sin(PI * minf(u, 1.0))))
+		var efeito: Dictionary=c.get("fx",{})
+		if efeito and not ((ocultar_fortes or _copia_cortada) and efeito.tipo in ["gore","sangue","nudez"]):
+			EfeitosCena.projetar(no,q,efeito,s,u,c.sem,_reduz,_disco())
 		if c.txt != "":
 			var l: Texture2D = _tex.get(chave_txt(c))
 			if l:
@@ -742,13 +750,15 @@ func _iris(no: Control, q: Vector2, raio: float) -> void:
 ## Contagem de película enquanto os quadros são revelados.
 func _contagem() -> void:
 	var q := _guia.size
+	if q.x < 1 or q.y < 1: return
 	var o := q * 0.5
 	var r := q.y * 0.36
 	_guia.draw_rect(Rect2(Vector2.ZERO, q), Color("b9b4a6"))
 	var volta_ := fmod(_espera, 1.0)
 	var p := PackedVector2Array([o])
 	for i in 41: p.append(o + Vector2.from_angle(-PI / 2 + TAU * volta_ * i / 40.0) * q.length())
-	if volta_ > 0.02: _guia.draw_colored_polygon(p, Color("8d897d"))
+	if volta_ > 0.02 and not Geometry2D.triangulate_polygon(p).is_empty():
+		_guia.draw_colored_polygon(p, Color("8d897d"))
 	_guia.draw_line(Vector2(0, o.y), Vector2(q.x, o.y), Color("2a2824"), 2.0)
 	_guia.draw_line(Vector2(o.x, 0), Vector2(o.x, q.y), Color("2a2824"), 2.0)
 	for k in [1.0, 0.88]: _guia.draw_arc(o, r * k, 0, TAU, 64, Color("f4f1e6"), 5.0, true)
@@ -778,6 +788,12 @@ func _comandos() -> Control:
 	linha.gui_input.connect(func(e):
 		if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or (e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT): volta(total * clampf(e.position.x / linha.size.x, 0, 1)))
 	var l := Ui.linha([Ui.bot_ic("play", func(): pausa() if tocando else toca(), "Tocar e parar"), Ui.bot_ic("repetir", func(): volta(0.0); toca(), "Do começo"), linha], 8)
+	if not _copia_cortada and cortes.any(func(p):return p.get("fx",{}).get("tipo","") in ["sangue","nudez","gore"]):
+		var ocultar:=CheckButton.new()
+		ocultar.text="Suavizar"
+		ocultar.tooltip_text="Ocultar sangue, gore e nudez nesta sessão."
+		ocultar.toggled.connect(func(v):ocultar_fortes=v; _a.queue_redraw(); _b.queue_redraw())
+		l.add_child(ocultar)
 	var som := HSlider.new()
 	som.min_value = 0.0
 	som.max_value = 1.0

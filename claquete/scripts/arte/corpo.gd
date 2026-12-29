@@ -29,6 +29,38 @@ const POSES := {
 
 ## Figurinos: peça do tronco, cores e o resto. c1 principal, c2 segunda, c3 detalhe.
 const ROUPAS := {
+	"denim": {"t": "couro", "c1": "375b7d", "c2": "272934", "c3": "f8eee1", "perna": "calca", "moda": "jeans", "corte": "reta", "pe": "tenis", "desde": 1992, "nome": "Jaqueta jeans", "desc": "Jeans lavado sobre camiseta de algodão"},
+	"varsity": {"t": "moletom", "c1": "872f39", "c2": "314659", "c3": "f7e9d1", "perna": "calca", "moda": "varsity", "corte": "larga", "pe": "tenis", "desde": 1992, "nome": "Universitária", "desc": "Lã bicolor e punhos listrados"},
+	"aviao": {"t": "couro", "c1": "4e5b4b", "c2": "332f32", "c3": "f0e1ce", "perna": "calca", "moda": "bomber", "corte": "cargo", "pe": "bota", "desde": 1992, "nome": "Bomber de náilon", "desc": "Náilon acetinado, zíper de metal e bolsos utilitários"},
+	"marinheiro": {"t": "camisa", "c1": "e3dbc7", "c2": "314560", "c3": "172738", "perna": "calca", "moda": "listra", "corte": "reta", "pe": "mocassim", "desde": 1992, "nome": "Tricô listrado", "desc": "Malha listrada e jeans reto"},
+	"moto": {"t": "couro", "c1": "272931", "c2": "495d76", "c3": "e3e0d9", "perna": "calca", "moda": "biker", "corte": "slim", "pe": "bota", "desde": 1992, "nome": "Jaqueta biker", "desc": "Couro, lapela dupla e zíper diagonal"},
+	"linho": {"t": "camisa", "c1": "cda97b", "c2": "f0e4cd", "c3": "fdf8ea", "perna": "calca", "moda": "linho", "corte": "larga", "pe": "mocassim", "desde": 1992, "nome": "Linho aberto", "desc": "Camisa de linho aberta e pantalona"},
+	"cetim": {"t": "vestido", "c1": "922c40", "c2": "912941", "c3": "e8bb84", "perna": "longa", "moda": "cetim", "corte": "saia", "pe": "salto", "desde": 1992, "nome": "Vestido de cetim", "desc": "Alças finas e caimento enviesado"},
+	"oversized": {"t": "camiseta", "c1": "212931", "c2": "83908e", "c3": "e99866", "perna": "calca", "moda": "box", "corte": "cargo", "pe": "tenis", "desde": 2001, "nome": "Camiseta ampla", "desc": "Malha pesada, estampa gráfica e cargo"},
+	"tweed": {"t": "blazer", "c1": "bc827b", "c2": "302831", "c3": "fff3da", "perna": "media", "moda": "tweed", "corte": "plissada", "pe": "bota", "desde": 2001, "nome": "Casaqueto", "desc": "Tweed, botões dourados e saia plissada"},
+	"track": {"t": "moletom", "c1": "264e67", "c2": "1a2739", "c3": "f3ab4e", "perna": "calca", "moda": "track", "corte": "jogger", "pe": "corrida", "desde": 2001, "nome": "Corta-vento", "desc": "Recortes esportivos, gola alta e elástico"},
+	"canelado": {"t": "camisa", "c1": "32242a", "c2": "bd9777", "c3": "e0c58b", "perna": "calca", "moda": "canelado", "corte": "larga", "pe": "salto", "desde": 2001, "nome": "Gola alta", "desc": "Malha canelada com cinto e calça de cintura alta"},
+	"costume": {"t": "blazer", "c1": "b3997c", "c2": "b3997c", "c3": "fff5d7", "perna": "calca", "moda": "alfaiate", "corte": "larga", "pe": "mocassim", "desde": 2001, "nome": "Alfaiataria ampla", "desc": "Blazer amplo com lapelas e calça de pregas"},
+	"esporte_fino": {"t": "blazer", "c1": "313b50", "c2": "2c3549", "c3": "f0ebe0", "perna": "calca", "moda": "alfaiate", "corte": "reta", "pe": "tenis", "desde": 2001, "nome": "Blazer e malha", "desc": "Blazer com camiseta lisa e tênis de couro"},
+	"urban": {"t": "moletom", "c1": "ad5938", "c2": "2b4358", "c3": "f8ebd6", "perna": "calca", "moda": "capuz", "corte": "larga", "pe": "corrida", "desde": 2001, "nome": "Moletom e jeans", "desc": "Capuz duplo e bolso canguru"},
+	"colete_moderno": {"t": "regata", "c1": "eee0ca", "c2": "403c3b", "c3": "a58164", "perna": "calca", "moda": "colete", "corte": "larga", "pe": "mocassim", "desde": 2008, "nome": "Colete de alfaiataria", "desc": "Colete acinturado, recorte em V e pantalona"},
+	"seda": {"t": "vestido", "c1": "116963", "c2": "0b5e56", "c3": "edc67a", "perna": "longa", "moda": "ombro", "corte": "saia", "pe": "salto", "desde": 2008, "nome": "Ombro único", "desc": "Vestido longo de seda e drapeado lateral"},
+	"workwear": {"t": "camisa", "c1": "8f663d", "c2": "e5d4ac", "c3": "222932", "perna": "calca", "moda": "sarja", "corte": "cargo", "pe": "bota", "desde": 2008, "nome": "Sarja utilitária", "desc": "Sarja pespontada com bolsos e gola contrastante"},
+	"malha": {"t": "polo", "c1": "36645d", "c2": "dfccb0", "c3": "e8d8af", "perna": "calca", "moda": "polo", "corte": "reta", "pe": "mocassim", "desde": 2008, "nome": "Polo de tricô", "desc": "Gola aberta, textura canelada e vivo contrastante"},
+	"cropped": {"t": "couro", "c1": "7695ad", "c2": "313d57", "c3": "f1e5d8", "perna": "media", "moda": "jeans", "corte": "plissada", "pe": "tenis", "desde": 2008, "nome": "Jaqueta curta", "desc": "Jaqueta curta em denim e saia midi"},
+	"metal": {"t": "vestido", "c1": "9a8c86", "c2": "aaa099", "c3": "f8e6ba", "perna": "longa", "moda": "ombro", "corte": "saia", "pe": "salto", "desde": 2008, "nome": "Gala metalizada", "desc": "Lamê de um ombro só e saia longa"},
+	"tenista": {"t": "polo", "c1": "f4eadb", "c2": "41504a", "c3": "ab5141", "perna": "media", "moda": "polo", "corte": "curta", "pe": "tenis", "desde": 1992, "nome": "Saia de pregas", "desc": "Polo de friso duplo e saia curta de pregas"},
+	"saia_midi": {"t": "camisa", "c1": "3a3533", "c2": "9e624c", "c3": "c2995f", "perna": "media", "moda": "canelado", "corte": "plissada", "pe": "bota", "desde": 1992, "nome": "Saia midi", "desc": "Gola alta, cinto e saia terracota"},
+	"saia_lapis": {"t": "blazer", "c1": "eee8d9", "c2": "272637", "c3": "c1966f", "perna": "media", "moda": "tweed", "corte": "lapis", "pe": "salto", "desde": 1992, "nome": "Saia lápis", "desc": "Casaqueto de gola redonda e saia ajustada"},
+	"vestido_curto": {"t": "vestido", "c1": "314361", "c2": "314361", "c3": "e3bb79", "perna": "media", "moda": "cetim", "corte": "vest_curto", "pe": "salto", "desde": 1992, "nome": "Vestido curto", "desc": "Alças de cetim e barra acima do joelho"},
+	"vestido_midi": {"t": "vestido", "c1": "bc5f37", "c2": "bc5f37", "c3": "d6b67e", "perna": "media", "moda": "ombro", "corte": "vest_midi", "pe": "mocassim", "desde": 1992, "nome": "Vestido midi", "desc": "Drapeado de um ombro só em seda"},
+	"shorts": {"t": "camiseta", "c1": "f0dfc6", "c2": "496785", "c3": "ac5231", "perna": "short", "moda": "box", "corte": "short", "pe": "tenis", "desde": 1992, "nome": "Short jeans", "desc": "Camiseta estampada, jeans com barra virada e tênis"},
+	"short_alfaiataria": {"t": "regata", "c1": "e8d1b1", "c2": "a98e6c", "c3": "bb9363", "perna": "short", "moda": "colete", "corte": "short", "pe": "mocassim", "desde": 2001, "nome": "Short de alfaiataria", "desc": "Conjunto de colete e short com pregas"},
+	"bermuda": {"t": "camisa", "c1": "658d96", "c2": "dbc396", "c3": "fbf6e5", "perna": "short", "moda": "linho", "corte": "bermuda", "pe": "tenis", "desde": 1992, "nome": "Bermuda de sarja", "desc": "Camisa solta, camiseta branca e bermuda"},
+	"corrida": {"t": "moletom", "c1": "783643", "c2": "191f2c", "c3": "e9d2af", "perna": "short", "moda": "track", "corte": "short", "pe": "corrida", "desde": 2001, "nome": "Short esportivo", "desc": "Corta-vento e short leve para corrida"},
+	"terno_moderno": {"t": "terno", "c1": "282e3c", "c2": "282e3c", "c3": "963548", "perna": "calca", "moda": "terno", "corte": "slim", "pe": "mocassim", "desde": 1992, "nome": "Terno slim", "desc": "Dois botões, camisa branca e gravata de seda"},
+	"terno_cruzado": {"t": "terno", "c1": "726e68", "c2": "726e68", "c3": "234353", "perna": "calca", "moda": "duplo", "corte": "larga", "pe": "mocassim", "desde": 1992, "nome": "Terno transpassado", "desc": "Abotoamento duplo, pregas e lapela em ponta"},
+	"terno_festa": {"t": "smoking", "c1": "18191e", "c2": "1e1d22", "c3": "15131d", "perna": "calca", "moda": "smoking", "corte": "reta", "pe": "mocassim", "desde": 1992, "nome": "Terno de gala", "desc": "Lapela acetinada, borboleta e camisa de pregas"},
 	"camiseta": {"t": "camiseta", "c1": "e9e6e0", "perna": "calca", "c2": "3a4d66"},
 	"polo": {"t": "polo", "c1": "35684f", "perna": "calca", "c2": "c9b48a"},
 	"camisa": {"t": "camisa", "c1": "dfe8ee", "perna": "calca", "c2": "2b3038"},
@@ -117,7 +149,7 @@ func _init(folha: Svg, ficha: Dictionary, op := {}) -> void:
 	var ps = op.get("pose", "parado")
 	pose = POSES.get(ps, POSES.parado) if ps is String else ps
 	var rp = op.get("roupa", "terno" if p.fem < 0.5 else "vestido")
-	ro = (ROUPAS.get(rp, ROUPAS.camiseta) if rp is String else rp).duplicate()
+	ro = Moda.modelo(rp) if rp is String else rp.duplicate()
 	ro.merge(op.get("cores", {}), true)
 	c1 = Color(ro.get("c1", "888888")); c2 = Color(ro.get("c2", "333333")); c3 = Color(ro.get("c3", "e8e2d6"))
 	fem = p.fem; gord = Fisico.gordura(p); mus = p.musculo
@@ -133,7 +165,15 @@ func _init(folha: Svg, ficha: Dictionary, op := {}) -> void:
 	ch *= 1.0 + 0.065 * forma.x + 0.035 * forma.y
 	ci *= 1.0 + 0.10 * forma.y
 	qu *= 1.0 + 0.095 * forma.z
-	pc *= 1.0 + 0.08 * forma.x + 0.045 * forma.y
+	pc *= 1.0 + 0.08 * forma.x
+	if p.has("busto"):
+		so *= 1.0 + 0.11*float(p.dorso) + 0.067*mus
+		ch *= 1.0 + 0.154*float(p.busto) + 0.046*mus
+		ci *= 1.0 + 0.116*float(p.cintura)
+		qu *= 1.0 + 0.164*float(p.quadril)
+		so = maxf(so,ch+0.136)
+		ci = clampf(ci,0.70,so)
+		qu = clampf(qu,0.99,2.25) + 0.045 * forma.y
 
 
 ## Quantas unidades abaixo dos olhos ficam as solas de quem tem esta altura.
@@ -447,6 +487,9 @@ func _tronco() -> void:
 
 
 func _veste() -> void:
+	if ro.has("moda"):
+		Moda.tronco(self)
+		return
 	var yq := y(0.4)
 	match ro.t:
 		"camiseta", "esporte":
@@ -690,9 +733,12 @@ func _dir(l: float, ang: float) -> Vector2:
 
 
 func _pernas() -> void:
+	if ro.has("moda"):
+		Moda.pernas(self)
+		return
 	var tipo: String = ro.perna
 	var qy := y(0.415)
-	var coxa := lerpf(0.64, 0.66, fem) * (1.0 + 0.28 * gord + 0.14 * mus)
+	var coxa := lerpf(0.64, 0.66, fem) * (1.0 + 0.28 * gord + 0.14 * mus + 0.108*float(p.get("pernas",0)))
 	var pele := s.linear(Vector2(-qu, 0), Vector2(qu, 0), [[0.0, r.pele], [1.0, r.sombra(0.35)]])
 	var sapato := Color(ro.get("sapato", "1d1a19"))
 	var salto: bool = fem > 0.5 and tipo in ["longa", "media", "franja", "lapis", "armada"]
@@ -789,6 +835,10 @@ func _bracos() -> void:
 	elif ro.t == "armadura":
 		manga = c2
 	var folga: float = {"terno": 0.12, "smoking": 0.12, "blazer": 0.1, "sobretudo": 0.18, "couro": 0.15, "jaleco": 0.15, "moletom": 0.18, "espacial": 0.3, "quimono": 0.24, "farda": 0.1, "tatico": 0.08, "heroi": 0.0, "epoca": 0.14, "tunica": 0.18, "toga": 0.1}.get(ro.t, 0.08)
+	if ro.has("moda"):
+		if ro.moda == "varsity": manga = c3
+		if ro.moda in ["capuz", "varsity", "bomber", "track"]: folga = 0.205
+		if ro.moda == "canelado": folga = 0.035
 	for l in [-1.0, 1.0]:
 		var ang: Array = pose.get("be" if l < 0 else "bd", [9, 8])
 		var o := Vector2(l * (so - br * 1.04), 2.12)
@@ -799,6 +849,7 @@ func _bracos() -> void:
 		s.forma(Svg.fita(linha, PackedFloat32Array([br * 0.5, br * 1.6, br * 2.0, br * 2.0, ante * 1.9, ante * 2.05, pulso * 2])), pele_)
 		_mao(c - (c - b).normalized() * 0.04, (c - b).normalized(), l, pose.get("punho", false), pose.get("palma", 0) == l)
 		if sem:
+			if ro.has("moda"): Moda.pulso(self, b, c, l, pulso)
 			if ro.t == "regata":
 				s.borrao(o.lerp(b, 0.4) + Vector2(l * 0.02, 0), br * 0.6, 0.5, r.claro(0.4, 0.25))
 			continue
@@ -819,13 +870,15 @@ func _bracos() -> void:
 		s.recorta(d)
 		_estampa(Rect2(minf(o.x, minf(b.x, c.x)) - 0.6, minf(o.y, minf(b.y, c.y)) - 0.6, absf(o.x - b.x) + absf(b.x - c.x) + 1.3, tot * 0.33))
 		if r.fino:
-			_vincos("manga", Rect2(minf(o.x, minf(b.x, c.x)) - br - 0.3, minf(o.y, minf(b.y, c.y)) - 0.7, absf(o.x - b.x) + absf(b.x - c.x) + br * 2 + 0.6, maxf(absf(c.y - o.y), absf(b.y - o.y)) + 1.2), 0.75)
+			_vincos("manga", Rect2(minf(o.x, minf(b.x, c.x)) - br - 0.3, minf(o.y, minf(b.y, c.y)) - 0.7, absf(o.x - b.x) + absf(b.x - c.x) + br * 2 + 0.6, maxf(absf(c.y - o.y), absf(b.y - o.y)) + 1.2), 0.13 if ro.has("moda") else 0.75)
+		if ro.has("moda"): Moda.manga(self, o, b, c, l, manga, curta, li[-1], w[-1])
 		if not curta and not r.fino:
 			for i in 4:
 				var q := b + (b - o).normalized() * (i - 1.6) * 0.22
 				var t := (b - o).normalized().orthogonal() * (ante + folga)
 				s.traco(Svg.curva(PackedVector2Array([q - t, q + (b - o).normalized() * 0.1, q + t])), esc(manga, 0.55, 0.32), 0.045)
 		s.fecha()
+		if curta and ro.has("moda"): Moda.pulso(self, b, c, l, pulso)
 		if not r.fino: s.traco(d, esc(manga, 0.65, 0.4), 0.03)
 		var fim := (c - b).normalized()
 		if ro.t in ["terno", "smoking"]:

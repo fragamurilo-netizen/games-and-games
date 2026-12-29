@@ -5,7 +5,7 @@ extends RefCounted
 ## Gente real nunca entra nesses acontecimentos. Assédio é sempre denúncia contra terceiros, e abafar nunca compensa.
 
 const NIVEIS := [["Desligado", "Só cinema. Nenhuma fofoca, suborno ou escândalo."], ["Com polêmicas", "Casais, trocas de favor, brigas, vazamentos e gestão de crise."],
-	["Com polêmicas e temas adultos", "Tudo isso, mais filmes para maiores de 18, censura de cada época e denúncias. Nada explícito."]]
+	["Com polêmicas e temas adultos", "Tudo isso, mais filmes para maiores de 18, censura, denúncias e efeitos opcionais de gore e nudez ilustrada."]]
 const JUNTOS := ["boato", "namoro", "noivado", "casados", "crise"]
 const FASE_TXT := {"boato": "Só boatos", "namoro": "Namorando", "noivado": "Noivos", "casados": "Casados", "crise": "Em crise", "separados": "Separados"}
 const MIN_IDADE := 21

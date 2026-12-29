@@ -198,6 +198,7 @@ static func _mesa(t: Tela, f: Dictionary, tr: Dictionary) -> Control:
 			_mudou(t, f))], 6))
 	var dir := Ui.coluna([], 8)
 	if c.t == "quadro" and c.cena >= 0:
+		dir.add_child(IlhaEfeitos.trailer(t,f,tr,i))
 		var cs := Ui.linha([], 4)
 		for k in Trailer.cenas_prontas(f, tr.revela):
 			var q := TextureRect.new()
@@ -208,6 +209,7 @@ static func _mesa(t: Tela, f: Dictionary, tr: Dictionary) -> Control:
 			Ui.cresce(q)
 			var p := Ui.clicavel(Ui.coluna([q, Ui.linha([Ui.corta(Ui.rot(f.cenas[k].nome, 13)), Ui.rot(str(int(f.cenas[k].nota)), 13, Ui.cor_nota(f.cenas[k].nota), true)], 3)], 1), func():
 				c.cena = k
+				c.erase("fx")
 				c.foco = 0
 				_mudou(t, f), k == c.cena, 4, Ui.PAINEL)
 			if int(f.cenas[k].slot) >= 6: p.tooltip_text = "Cena do final do filme: mostrar aqui entrega a história"

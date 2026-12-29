@@ -18,12 +18,14 @@ static func topo(t: Tela, id: String) -> Control:
 	if Trajetoria.pode_conversar(m, id):
 		abas.append(["conversa", "Conversar"])
 		abas.append(["ensaio", "Prova de câmera"])
+	if m.ano() >= 1992: abas.append(["roupa", "Provador"])
 	return Ui.linha([t.abas("ficha", abas, "retrato"), b], 8)
 
 
 static func monta(t: Tela, id: String) -> Control:
 	var m: Mundo = t.m
 	var p := m.pessoa(id)
+	if t.est.get("ficha", "") == "roupa" and m.ano() >= 1992: return Provador.monta(t, id)
 	var meio: Control
 	match t.est.get("ficha", "retrato"):
 		"conversa": meio = Camarim.conversa(t, id) if Trajetoria.pode_conversar(m, id) else Camarim.linha(t, id)
@@ -44,7 +46,7 @@ static func monta(t: Tela, id: String) -> Control:
 static func _coluna(t: Tela, id: String, p: Dictionary) -> Control:
 	var m: Mundo = t.m
 	var q := Banco.foto_de(id)
-	var foto := Retrato.novo(m, id, 270, 304 if q else 340, {"perfil": true, "conversa": t.est.get("ficha", "") == "conversa" and Trajetoria.pode_conversar(m, id)})
+	var foto := Retrato.novo(m, id, 270, 304 if q else 310, {"perfil": true, "conversa": t.est.get("ficha", "") == "conversa" and Trajetoria.pode_conversar(m, id)})
 	var fora := Ui.coluna([foto], 10)
 	if foto.foto:
 		var credito := LinkButton.new()
@@ -62,6 +64,8 @@ static func _coluna(t: Tela, id: String, p: Dictionary) -> Control:
 	var rg := Regua.nova(m, ids, 214)
 	rg.tooltip_text = "Altura e peso em escala%s" % (", ao lado do elenco do filme" if f and ids.size() > 1 else (", ao lado de parceiros de tela" if ids.size() > 1 else ""))
 	fora.add_child(Ui.enche(rg))
+	if m.ano() >= 1992:
+		fora.add_child(Ui.bot("Ver corpo inteiro e vestir", func(): t.muda("ficha","roupa")))
 	var c := Ui.larg(fora, 270)
 	c.size_flags_horizontal = Control.SIZE_FILL
 	return c
@@ -72,7 +76,8 @@ static func _cabeca(t: Tela, id: String, p: Dictionary) -> Control:
 	var ofs := []
 	if id == Fundador.ID: ofs.append("produção")
 	for k in Banco.PAPEIS: if int(p.bits) & int(Banco.PAPEIS[k]): ofs.append(Banco.NOME_PAPEL[k])
-	var med := "%s%d,%02d m, %s%d kg" % ["cerca de " if p.altura_est else "", int(p.altura) / 100, int(p.altura) % 100, "~" if p.peso_est else "", int(p.peso)]
+	var fisico:=Constituicao.medidas(p,m.ano())
+	var med := "%s%d,%02d m, %s%d kg" % ["cerca de " if p.altura_est else "", int(fisico.x) / 100, int(fisico.x) % 100, "~" if p.peso_est else "", int(fisico.y)]
 	var l := Ui.linha([Bandeira.no(p.pais, 18), Ui.rot("%s, %d anos, %s" % [Banco.pais(p.pais), Elenco.idade(m, id), med], 16, Ui.CINZA)], 8)
 	if Trajetoria.morte(m, id):
 		l.get_child(1).text = "%s    ·    %d a %d    ·    Em memória" % [Banco.pais(p.pais), p.nasc, p.morte]

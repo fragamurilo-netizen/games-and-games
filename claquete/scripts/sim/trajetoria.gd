@@ -214,6 +214,7 @@ static func virar_ano(m: Mundo) -> void:
 
 
 static func semana(m: Mundo) -> void:
+	Constituicao.semana(m)
 	for id in m.trajetos.prazos.keys():
 		if m.semana > int(m.trajetos.prazos[id].ate): resolver(m, id, "")
 

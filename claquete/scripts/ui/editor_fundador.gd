@@ -226,6 +226,7 @@ func _experiencia() -> Control:
 
 
 func _traco(k: String, txt: String, minimo := -1.0, maximo := 1.0, passo := 0.05) -> Control:
+	if not d.ficha.has(k): d.ficha[k]=0.0
 	var valor := Ui.larg(Ui.ao_lado(Ui.rot(str(snappedf(d.ficha[k], passo)), 14, AGUA)), 44) as Label
 	var slider := Ui.desliza(d.ficha[k], minimo, maximo, passo, func(x):
 		d.ficha[k] = x
@@ -243,7 +244,7 @@ static func roupas_de(ano: int) -> Array:
 	if ano < 1940: roupas += ["melindrosa", "epoca_m", "epoca_f"]
 	if ano >= 1940: roupas += ["blazer", "xadrez", "vestido_flor", "couro"]
 	if ano >= 1960: roupas += ["executiva", "polo", "camiseta", "moletom"]
-	return roupas
+	return Moda.disponiveis(ano) + roupas
 
 
 func _aparencia() -> Control:
@@ -251,7 +252,7 @@ func _aparencia() -> Control:
 	match est.get("tipo", 0):
 		0:
 			for args in [["altura", "Altura em cm", 140, 215, 1], ["peso", "Peso em kg", 42, 145, 1], ["fem", "Silhueta", 0, 1],
-				["musculo", "Musculatura", 0, 1], ["pele", "Tom de pele", 0, 1], ["subtom", "Subtom de pele"], ["sardas", "Sardas", 0, 1],
+				["musculo", "Musculatura", 0, 1], ["dorso","Ombros"], ["busto","Busto e tórax"], ["cintura","Cintura"], ["quadril","Quadris e glúteos"], ["pernas","Coxas e panturrilhas"], ["pele", "Tom de pele", 0, 1], ["subtom", "Subtom de pele"], ["sardas", "Sardas", 0, 1],
 				["gris_ini", "Primeiros fios brancos", 18, 80, 1], ["calv_ini", "Início das entradas", 20, 99, 1], ["calv_vel", "Avanço das entradas", 0, 2]]:
 				v.add_child(_traco.callv(args))
 		1:
@@ -266,7 +267,7 @@ func _aparencia() -> Control:
 		3:
 			var roupas := roupas_de(ano)
 			if d.roupa not in roupas: roupas.append(d.roupa)
-			v.add_child(item("Guarda-roupa de %d" % ano, opcao(d, "roupa", roupas, roupas.map(func(k): return k.capitalize()), _preview)))
+			v.add_child(item("Guarda-roupa de %d" % ano, opcao(d, "roupa", roupas, roupas.map(func(k): return Moda.nome(k)), _preview)))
 			v.add_child(_lista("oculos", "Óculos", ["", "redondo", "quadrado", "aviador", "gatinho", "escuro", "fino", "tartaruga"]))
 			v.add_child(_lista("chapeu", "Chapéu", ["", "fedora", "palha", "coco", "cowboy", "cartola"]))
 			v.add_child(item("Brincos", opcao(d.ficha, "brinco", [0, 1, 2], ["Sem", "Pequenos", "Longos"], _preview)))

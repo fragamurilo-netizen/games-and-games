@@ -41,7 +41,7 @@ static func novo(m: Mundo, id: Variant, w := 96.0, h := 0.0, op := {}) -> Retrat
 		if r.esboco:
 			r.mouse_filter = Control.MOUSE_FILTER_PASS
 			r.tooltip_text = "Estudo a lápis: a base não tem a aparência desta pessoa."
-		var estilo := {"idade": Figurino.idade(r.p, ano), "roupa": op.get("roupa", Figurino.traje(r.p, ano)), "expr": op.get("expr", ["sorriso", "neutro", "charme", "serio"][absi(hash(r.p.id)) / 7 % 4])}
+		var estilo := {"idade": Figurino.idade(r.p, ano), "roupa": op.get("roupa", m.roupa_de(r.p, ano)), "expr": op.get("expr", ["sorriso", "neutro", "charme", "serio"][absi(hash(r.p.id)) / 7 % 4])}
 		for k in ["giro_teste", "luz_teste"]:
 			if op.has(k): estilo[k] = op[k]
 		r._prova = op.has("luz_teste")

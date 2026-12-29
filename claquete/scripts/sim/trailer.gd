@@ -203,6 +203,7 @@ static func montar(m: Mundo, f: Dictionary, op := {}) -> Dictionary:
 				limite -= 1
 			resto.append(p)
 		v = resto
+	Trucagem.aplicar(m,f,v,true)
 	tr.cortes = v
 	tr.ano = ano
 	avaliar(m, f, tr)

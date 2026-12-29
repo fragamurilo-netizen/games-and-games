@@ -30,7 +30,7 @@ func _init(folha: Svg, ficha: Dictionary, op := {}) -> void:
 	pele = Fisico.cor_pele(p)
 	cabelo = Fisico.cor_cabelo(p)
 	var rp = op.get("roupa", "camisa")
-	ro = (Corpo.ROUPAS.get(rp, Corpo.ROUPAS.camisa) if rp is String else rp).duplicate()
+	ro = Moda.modelo(rp, "camisa") if rp is String else rp.duplicate()
 	ro.merge(op.get("cores", {}), true)
 
 

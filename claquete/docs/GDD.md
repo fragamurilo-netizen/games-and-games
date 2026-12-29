@@ -1,7 +1,17 @@
 # Claquete: documento de design
 
 Nome provisório. Simulador do mundo do cinema para PC, em Godot 4.7.2, um jogador, em português do Brasil.
-Revisão 1.1.0 de 28/12/2026. As seções iniciais abaixo descrevem as regras atuais. Onde houver diferença, elas substituem o desenho original da versão 0.1.
+Revisão 1.2.0 de 29/12/2026. As seções iniciais abaixo descrevem as regras atuais. Onde houver diferença, elas substituem o desenho original da versão 0.1.
+
+## 1.2 · Corpo, figurino e efeitos de cena
+
+O intérprete tem uma estrutura física que o acompanha ao longo da carreira. Além de altura, peso, musculatura e envelhecimento, o desenho leva em conta a largura dos ombros, o volume do tórax, a cintura, os quadris e as pernas. O provador ilustra os trajes em corpo inteiro, com seis combinações de cores e cinco alternativas de calçado além do original. Os tecidos, os acessórios e as peças são desenhados pelo motor 2D do jogo.
+
+O jogador escolhe entre Natural, Mais leve, Resistência, Força, Mais volume e Potência para cada papel de um adulto fictício. O corpo muda a cada semana da pré-produção. O jogador decide se o intérprete conserva o novo porte depois da filmagem ou retorna ao habitual em 40 semanas ou dois anos. O envelhecimento continua nos três casos. Cancelar a produção inicia o retorno a partir do ponto alcançado. O retrato do papel fica registrado com a idade e o porte da época. O plano de preparação faz parte do histórico profissional.
+
+O corte permite um evento visual e uma camada de clima por cena. No modo automático, o gênero e o momento dramático orientam a escolha de efeitos. O editor oferece aparição, fantasma, espírito de luz, sangue, gore de criatura, super-herói, portal, explosão, descarga elétrica e nudez artística. Os planos de ação especiais são inserções ilustradas originais. O usuário pode acrescentar chuva, cinzas, vagalumes, neve ou tempestade. O filme conta a história em uma sessão condensada, com duração diferente da metragem comercial simulada.
+
+Sangue requer classificação 16 ou 18. Gore de criatura e nudez artística exigem classificação 18 e a opção de temas adultos. A cena de nudez mostra de costas uma figura adulta fictícia desenhada junto ao lago. Essas duas inserções dependem de escolha explícita para cada montagem. O trailer automático as omite. Durante a reprodução é possível suavizar os efeitos.
 
 ## 1.1 · O elenco dentro e fora de cena
 
