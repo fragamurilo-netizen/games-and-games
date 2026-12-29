@@ -111,14 +111,17 @@ func athlete_of(i: int) -> Athlete:
 func _setup() -> void:
 	hype_base = 0.16
 	intro_len = 5.0
-	wk = byd(1.2, 1.0, 0.86) * Sport.ease_k()
+	wk = byd(1.2, 1.0, 0.86) * Sport.ease_k() * float(ev["p"].get("folga", 1.0))
 	GymPerf.masc = str(ev["sexo"]) == "m"
 	if GymPerf.PROPRIOS.has(kind):
 		mod = load("res://scripts/sports/%s.gd" % GymPerf.PROPRIOS[kind])
 	for n in GymPerf.slots(kind).size():
-		picks.append(1)
+		picks.append(clampi(int(ev["p"].get("plano", 1)), 0, 2))
 	sel = _abertos()[0]
-	bot_skill = 0.74 + 0.15 * rng.randf()
+	var mao := RandomNumberGenerator.new()
+	mao.seed = hash("%s|%d" % [ev["id"], int(rng.seed)])
+	# no individual geral, o cansaço e o aquecimento mexem com a mão do robô como mexem com as janelas do jogador
+	bot_skill = 0.79 + 0.11 * mao.randf() + 0.5 * (float(ev["p"].get("folga", 1.0)) - 1.0)
 	for j in GymPerf.juizes(kind):
 		rigor.append(rng.randfn(0.0, 0.07))
 	if kind == "nado":
@@ -135,11 +138,7 @@ func _setup() -> void:
 	for i in people.size():
 		if i == me:
 			continue
-		var sk := clampf(0.42 + 0.5 * power(i) + rng.randfn(0.0, 0.04), 0.3, 0.96)
-		var risco := float(decide(i, {"placar": float(ev["p"].get("placar", 0.0)), "resta": float(ev["p"].get("resta", 1.0))})["risco"])
-		var q := GymPerf.make(kind, GymPerf.ai_picks(kind, sk, rng, risco), rng.randi(), 1.0, sk, curta)
-		q.amplitude = athlete_plan(i)
-		q.dm = _dominio(i, sk)
+		var q := rival(i)
 		if i == rv and kind != "nado":
 			rv_v = _view(ath[i], q)
 		else:
@@ -148,6 +147,22 @@ func _setup() -> void:
 	me_v = _view(A(), null)
 	_rest()
 	_board()
+
+
+## Série de people[i], pronta para começar. plano 0 a 2 força a dificuldade; -1 deixa o atleta escolher.
+func rival(i: int, plano := -1) -> GymPerf:
+	var sk := clampf(0.42 + 0.5 * power(i) + rng.randfn(0.0, 0.04), 0.3, 0.96)
+	var lista: Array = []
+	if plano >= 0:
+		for n in GymPerf.slots(kind).size():
+			lista.append(plano)
+	else:
+		var risco := float(decide(i, {"placar": float(ev["p"].get("placar", 0.0)), "resta": float(ev["p"].get("resta", 1.0))})["risco"])
+		lista = GymPerf.ai_picks(kind, sk, rng, risco)
+	var q := GymPerf.make(kind, lista, rng.randi(), 1.0, sk, curta)
+	q.amplitude = athlete_plan(i)
+	q.dm = _dominio(i, sk)
+	return q
 
 
 ## Grupos de elementos que entram na série (todos, ou os da série curta).
@@ -550,7 +565,7 @@ func _tick(dt: float) -> void:
 				me_v.d["placar"] = 1
 				_board()
 				cheer(0.5 + 0.4 * clampf((my_tot - me_v.p.d_plan() - 8.0) / 1.4, 0.0, 1.0))
-			if mt > 4.6:
+			if mt > (3.4 if curta else 4.6):
 				_finish()
 	_cams(dt)
 	_cam_side()
@@ -601,6 +616,8 @@ func _start_serie() -> void:
 		if rv_v.rib != null:
 			rv_v.rib.stick.visible = false
 			rv_v.rib.mesh.clear_surfaces()
+		if kind in ["arco", "bola", "macas"]:
+			mod.call("guarda", rv_v)
 	me_v.p = GymPerf.make(kind, picks, rng.randi(), wk, bot_skill, curta)
 	me_v.p.amplitude = game_plan
 	me_v.p.dm = _dominio(me, bot_skill if Ctl.bot_on else clampf(0.42 + 0.5 * power(me), 0.3, 0.96))
@@ -698,7 +715,7 @@ func _finish() -> void:
 		for a in ath:
 			if a.mode != 0:
 				a.play("parado", {"blend": 0.3})
-	finish(Sport.rank(rows), 3.2)
+	finish(Sport.rank(rows), 0.6 if curta else 3.2)
 
 
 func _row_me() -> Dictionary:
@@ -771,7 +788,7 @@ func _events(v: View, mine: bool) -> void:
 				note("pegou %s" % ("(eu)" if mine else "(rival)"))
 				Sfx.play("barra", 0.6 * k)
 				cheer(0.6 * k)
-				if fx != null:
+				if fx != null and not GymPerf.RITMICA.has(kind):
 					Fx.at(fx, v.a.global_position + Vector3(0, body_L, 0))
 			"parou":
 				Sfx.aww(0.4 * k)
@@ -1706,8 +1723,12 @@ func _cams(_dt: float) -> void:
 			var o := Vector3(4.2, 1.5, 4.2)
 			if p.i >= 0 and p.i % 2 == 1:
 				o = Vector3(-4.4, 1.5, 5.0)
+			if p.st == "voa":
+				# lançamento: o quadro abre para o aparelho lá em cima caber
+				cam.to(q + o * 1.45, q + Vector3(0, 1.9, 0), 50, 2.6)
+				return
 			var acro := kind == "solo" and not p.e.is_empty() and str(p.e["t"]) == "acro"
-			cam.to(q + o * (1.45 if acro else 1.0), q + Vector3(0, 1.0, 0), 33 if kind != "fita" else 38, 3.2)
+			cam.to(q + o * (1.45 if acro else 1.0), q + Vector3(0, 0.74 if mod != null else 1.0, 0), 35 if mod != null else 33 if kind != "fita" else 38, 3.2)
 
 
 ## Na montagem, a rival fica à direita do painel.
@@ -1995,7 +2016,7 @@ func _hud_nado(h: Hud, p: GymPerf) -> void:
 
 func _hud_nota(h: Hud) -> void:
 	var p := me_v.p
-	var cx := h.W * 0.5
+	var cx := h.W * 0.5 - (100.0 if curta else 0.0)
 	var y := h.H - 330.0
 	h.rect(Rect2(cx - 380, y, 760, 250), Color(Hud.NAVY, 0.93), 16)
 	h.flag(P()["pais"], Rect2(cx - 352, y + 18, 44, 32))
