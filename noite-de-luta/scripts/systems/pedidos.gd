@@ -17,6 +17,8 @@ extends RefCounted
 ## Sorteio próprio: nada aqui toca no `w.rng` (menos o desafio aceito pelo jogador, que já usava).
 
 const GAP := 16
+## O mesmo atleta não volta com o mesmo assunto antes disso (semanas).
+const SAME := 52
 const TITLES := {"luta": "%s quer lutar", "comissao": "%s quer rever a sua parte", "adversario": "%s já escolheu {o próximo|a próxima} rival",
 	"revanche": "%s quer a revanche", "camp": "%s quer treinar fora", "treinador": "%s reclama da comissão técnica",
 	"categoria": "%s não quer mais esse corte", "folga": "%s pede um tempo", "adiantamento": "%s pede dinheiro adiantado",
@@ -118,6 +120,10 @@ static func _can_ask(w: GameWorld, f: Fighter) -> bool:
 		and Decisions.of_fighter(w, f.id).is_empty() and not (f.vida.get("ped", {}) as Dictionary).has("p")
 
 
+static func _again(w: GameWorld, f: Fighter, kind: String) -> bool:
+	return ((f.vida.get("ped", {}) as Dictionary).get("log", []) as Array).any(func(e: Array) -> bool: return String(e[1]) == kind and w.week - int(e[0]) < SAME)
+
+
 static func _open(w: GameWorld) -> int:
 	return w.decisions.filter(func(d: Dictionary) -> bool: return String(d["k"]) == "pedido").size()
 
@@ -134,6 +140,8 @@ static func _ask_manager(w: GameWorld) -> void:
 			continue
 		var r := _rng(w, f.id)
 		for c: Array in manager_cases(w, f):
+			if _again(w, f, String(c[1])):
+				continue
 			var s := float(c[0]) * r.randf_range(0.5, 1.3) * lerpf(0.8, 1.2, float(Persona.profile(f).boldness))
 			if s > top:
 				top = s
@@ -154,6 +162,8 @@ static func _ask_president(w: GameWorld) -> void:
 			continue
 		var r := _rng(w, f.id)
 		for c: Array in president_cases(w, f):
+			if _again(w, f, String(c[1])):
+				continue
 			var s := float(c[0]) * r.randf_range(0.5, 1.3) * lerpf(0.8, 1.2, float(Persona.profile(f).ambition)) * (0.8 + f.popularity / 250.0)
 			if s > top:
 				top = s
@@ -542,7 +552,9 @@ static func apply_choice(w: GameWorld, f: Fighter, d: Dictionary, i: int) -> Str
 	var o := w.fighter(int(a.get("o", -1)))
 	var t := w.user_team()
 	var pres := w.is_president()
-	var bump := func(v: float, why: String) -> void: Morale.bump(w, f, v, why)
+	# Silêncio pesa a metade de um não: quem não passou na caixa não ofendeu ninguém.
+	var mute := bool(d.get("auto", false))
+	var bump := func(v: float, why: String) -> void: Morale.bump(w, f, v * (0.5 if mute and v < 0.0 else 1.0), why)
 	var pay := func(v: float, what: String) -> bool:
 		if t.balance < v:
 			return false
@@ -647,10 +659,12 @@ static func apply_choice(w: GameWorld, f: Fighter, d: Dictionary, i: int) -> Str
 			return I18n.t("%s vai treinar com vídeo na internet.") % nm
 		"categoria":
 			if i == 0:
-				bump.call(7.0, "Subiu de categoria, como queria")
-				_note(w, f, kind, "sim")
+				if String(a.to) == f.division:
+					return I18n.t("%s já luta na categoria que queria.") % nm
 				if WeightPlan.block_reason(w, f) != "":
 					return WeightPlan.block_reason(w, f)
+				bump.call(7.0, "Subiu de categoria, como queria")
+				_note(w, f, kind, "sim")
 				return WeightPlan.change(w, f, String(a.to), "cansou do corte de peso")
 			bump.call(-2.0 if i == 1 else -7.0, "Mais uma luta no corte pesado" if i == 1 else "Troca de categoria negada")
 			_note(w, f, kind, "talvez" if i == 1 else "nao")

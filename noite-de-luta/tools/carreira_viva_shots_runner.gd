@@ -93,6 +93,8 @@ func _run() -> void:
 	UIManager.push("inbox")
 	await _shot("07_caixa")
 	UIManager.back()
+	# As edições do mundo guardado podem ser de antes das matérias novas.
+	Career.advance_week(w, true)
 	UIManager.push("combate")
 	await _shot("08_combate")
 	UIManager.back()

@@ -1,6 +1,6 @@
 # Carreiras, pedidos e notícias (para a 4.22)
 
-Pedido do dono em 29/12/2026: "melhor subida, descida, sensações, ertc... realsita de acordo com o mundo real", "atletas podem fazer pedidos, queixas, reclamações" e "noticias mais refinadas, mais capricho, mais detalhes". Base `9a74c49a` da 4.21.2. Esta frente não muda a versão nem o código do APK: a junção das quatro frentes da 4.22 faz isso.
+Pedido do dono em 29/12/2026: "melhor subida, descida, sensações, ertc... realsita de acordo com o mundo real", "atletas podem fazer pedidos, queixas, reclamações" e "noticias mais refinadas, mais capricho, mais detalhes". Base `9a74c49a` da 4.21.2. Estado para continuar: [HANDOFF_CARREIRAS_NOTICIAS.md](HANDOFF_CARREIRAS_NOTICIAS.md). Esta frente não muda a versão nem o código do APK: a junção das quatro frentes da 4.22 faz isso.
 
 ## O que testar no jogo
 
@@ -56,7 +56,9 @@ Fontes: [vitória e nocaute por idade](https://www.ufcalendar.com/blog/when-do-u
 - **Empresário:** luta parada, porcentagem, adversário, revanche, camp fora, comissão técnica, categoria, folga, adiantamento, colega de treino, cinturão, saída e contestação dos juízes.
 - **Presidente:** contrato, cinturão, luta parada, lugar no card, revanche, juízes, luta em casa e liberação.
 - Cada pedido nasce de um fato do mundo e sai na voz de quem pede (`Persona.voice`). No máximo dois ficam abertos na equipe e três na liga, com três a cinco semanas entre um e outro.
-- A resposta fica guardada. Promessa tem prazo, aparece no cartão Momento e é cobrada em público. Sem resposta, vale a opção marcada como Padrão.
+- A resposta fica guardada. Promessa tem prazo, aparece no cartão Momento e é cobrada em público.
+- Sem resposta, vale a opção marcada como Padrão, e o ânimo perde metade do que perderia com um não.
+- O mesmo atleta não volta com o mesmo assunto antes de 52 semanas (`Pedidos.SAME`).
 - Os outros atletas do UFC também reclamam. A organização responde semanas depois e o Combate conta os dois capítulos.
 - No papel de atleta não há pedidos.
 
@@ -76,6 +78,8 @@ Fontes: [vitória e nocaute por idade](https://www.ufcalendar.com/blog/when-do-u
 ```sh
 godot --headless --path . --script res://tools/carreira_viva_test.gd -- --semanas=4
 godot --headless --path . --script res://tools/arcos_carreira_probe.gd -- --anos=3 --semente=2027 --arq=/tmp/arcos.json
+python3 tools/arcos_carreira_resumo.py /tmp/arcos.json
+godot --headless --path . --script res://tools/materias_probe.gd -- --semanas=16 --guarda=/tmp/mundo.json
 godot --headless --path . --script res://tools/materias_probe.gd -- --mundo=/tmp/mundo.json --voltas=6
 ```
 

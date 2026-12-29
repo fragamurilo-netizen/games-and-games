@@ -103,6 +103,8 @@ static func resolve(w: GameWorld, id: int, choice: int) -> String:
 	var f := w.fighter(int(d["f"]))
 	if int(d["f"]) >= 0 and (f == null or f.retired):
 		return ""
+	if choice < 0:
+		d["auto"] = true
 	return _apply(w, d, i, f)
 
 
