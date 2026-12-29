@@ -38,7 +38,7 @@ static func pode_inscrever(f: Dictionary) -> bool:
 
 ## Chance de passar na seleção, pela leitura que a casa faz do filme.
 static func chance(m: Mundo, f: Dictionary, c: Dictionary) -> float:
-	var n: float = float(Bilheteria.leitura(m, f).critica) + m.estudio.prestigio * 0.12 + (6.0 if f.genero in c.bom else -5.0)
+	var n: float = float(Bilheteria.leitura(m, f).critica) + m.estudio.prestigio * 0.12 + (6.0 if f.genero in c.bom else -5.0) + Vivencia.efeito(m, "festival")
 	return clampf(1.0 / (1.0 + exp(-(n - 52.0 - float(c.peso) * 0.22) / 3.2)), 0.02, 0.98)
 
 

@@ -96,12 +96,14 @@ static func _fundar(m: Mundo, t: String, iso: String, ano: int) -> Dictionary:
 		nome = Nomes.estudio(m.rng, iso)
 		if not usados.any(func(u): return _parecem(u, nome)): break
 	var marca := {}
-	Sorteio.marca(m.rng, marca)
+	Sorteio.negocio(m.rng, marca)
+	# O desenho da marca sai do nome. Os três dados jogados fora mantêm cada semente contando a mesma história de antes.
+	for i in 3: m.rng.randi()
 	var forte: float = m.rng.randf_range(0.7, 1.35)
 	var base: float = m.indice() * (0.08 + Banco.custo_pais(iso)) * lerpf(110.0, 230.0, clampf(T.escala, 0.0, 1.0)) * forte
 	var c := {"id": id, "nome": nome, "pais": iso, "temper": t, "estrategia": T.estrategia, "caixa": base, "divida": 0.0, "inicial": base,
 		"catalogo": [], "carteira": {}, "relacoes": {}, "memoria": {}, "ultimos": [], "anterior": [], "series": [], "fundado": ano,
-		"marca": {"nome": nome, "pais": iso, "lema": marca.lema, "simbolo": marca.simbolo, "cores": marca.cores, "vinheta": marca.vinheta},
+		"marca": Marca.de_nome(nome).merged({"pais": iso, "lema": marca.lema, "desde": ano}, true),
 		"prestigio": clampf(m.rng.randfn(46.0 + T.nota * 2.0, 9.0), 14.0, 86.0), "proxima": m.semana + m.rng.randi_range(8, 24), "renda_anterior": 0.0,
 		"bil": 0.0, "ingressos": 0.0, "investiu": 0.0, "reprises": 0.0, "juros": 0.0, "lancados": 0, "disputas": 0,
 		"rixa": m.rng.randf_range(12.0, 34.0) + float(T.briga) * 14.0, "respeito": clampf(m.estudio.prestigio * 0.7 + m.rng.randf_range(0.0, 20.0), 5.0, 70.0), "eu": 0, "eles": 0, "falou": -99, "historia": []}
@@ -109,6 +111,12 @@ static func _fundar(m: Mundo, t: String, iso: String, ano: int) -> Dictionary:
 	m.mercado_vivo.get_or_add("casas", {})[id] = c
 	d.casas.append(id)
 	return c
+
+
+## Partida antiga guardou só um símbolo entre quatro: a marca inteira nasce do nome, com as cores que a casa já tinha.
+static func marca_de(c: Dictionary) -> Dictionary:
+	if c.marca.has("letra"): return c.marca
+	return Marca.de_nome(c.nome, c.marca).merged({"pais": c.pais, "lema": c.marca.get("lema", ""), "desde": c.get("fundado", 0)}, true)
 
 
 ## Duas casas com a mesma palavra forte no nome confundem quem joga.
@@ -181,6 +189,11 @@ static func filmes(m: Mundo, c: Dictionary) -> Array:
 		if not o.is_empty(): v.append(o)
 	v.sort_custom(func(a, b): return a.semana_abs > b.semana_abs)
 	return v
+
+
+## O jeito de quem comanda a sua casa pesa em quanto a rixa cresce.
+static func _esquenta(m: Mundo, c: Dictionary, v: float) -> void:
+	c.rixa = minf(100.0, c.rixa + v * (1.0 + Vivencia.efeito(m, "rixa")))
 
 
 static func laco(c: Dictionary) -> String:
@@ -301,7 +314,7 @@ static func _ataque(m: Mundo, c: Dictionary, o: Dictionary) -> void:
 		o.disputa = f.id
 		c.carteira[o.id] = o.semana_abs
 		c.disputas += 1
-		c.rixa = minf(100.0, c.rixa + 9.0)
+		_esquenta(m, c, 9.0)
 		_marca_duelo(m, c, o, f, "data", 0.0)
 		Rivais._registrar(m, c, o, "Mudou para a mesma data de " + f.titulo)
 		m.noticia("mercado", "%s muda %s para %s, a mesma semana de %s." % [c.nome, o.titulo, m.data_txt(o.semana_abs), f.titulo], o.id)
@@ -338,7 +351,8 @@ static func _duelos(m: Mundo) -> void:
 		if d.placar.size() > 40: d.placar.resize(40)
 		c["eu" if ganhei else "eles"] += 1
 		c.respeito = clampf(c.respeito + (7.0 if ganhei else -3.0), 0.0, 100.0)
-		c.rixa = clampf(c.rixa + (5.0 if ganhei else -2.0), 0.0, 100.0)
+		if ganhei: _esquenta(m, c, 5.0)
+		else: c.rixa = maxf(0.0, c.rixa - 2.0)
 		m.estudio.prestigio = clampf(m.estudio.prestigio + (1.2 if ganhei else -0.6), 1.0, 100.0)
 		if x.valor > 0.0:
 			if ganhei: m.receber(x.valor)
@@ -358,7 +372,7 @@ static func _contratos(m: Mundo) -> void:
 		for c in casas(m):
 			for id in Producao.gente(f):
 				if c.relacoes.get(id, 0) < 2 or id == Fundador.ID: continue
-				c.rixa = minf(100.0, c.rixa + 7.0)
+				_esquenta(m, c, 7.0)
 				_anota(m, c, "%s, da turma da casa, foi filmar %s com você." % [m.pessoa(id).nome, f.titulo])
 				m.noticia("elenco", "%s, presença frequente em %s, filma agora com %s." % [m.pessoa(id).nome, c.nome, m.estudio.nome], f.id, id)
 				break
@@ -584,12 +598,12 @@ static func _decidir(m: Mundo, p: Dictionary, op: Dictionary) -> String:
 				fica = true
 				m.mudar_relacao(x.quem, 6.0)
 			if fica:
-				c.rixa = minf(100.0, c.rixa + 4.0)
+				_esquenta(m, c, 4.0)
 				_anota(m, c, "Tentou levar %s de %s. Não conseguiu." % [q.nome, f.titulo])
 				return "%s fica em %s." % [q.nome, f.titulo]
 			f.papeis[x.p].merge({"ator": "", "cache": 0.0, "pct": 0.0, "bonus": 0.0, "nome_cartaz": false}, true)
 			c.relacoes[x.quem] = clampi(c.relacoes.get(x.quem, 0) + 2, -8, 8)
-			c.rixa = minf(100.0, c.rixa + 6.0)
+			_esquenta(m, c, 6.0)
 			_anota(m, c, "Levou %s, que ia filmar %s." % [q.nome, f.titulo])
 			m.noticia("elenco", "%s deixa %s e acerta com %s." % [q.nome, f.titulo, c.nome], f.id, x.quem)
 			return "%s vai filmar com %s. O papel está vago." % [q.nome, c.nome]
@@ -598,7 +612,7 @@ static func _decidir(m: Mundo, p: Dictionary, op: Dictionary) -> String:
 				if r.id != x.r: continue
 				if op.k == "compra" and op.custo <= m.estudio.caixa:
 					r.preco = op.custo
-					c.rixa = minf(100.0, c.rixa + 5.0)
+					_esquenta(m, c, 5.0)
 					_anota(m, c, "Perdeu para você o roteiro de %s." % r.titulo)
 					return "\"%s\" é seu. Está em Meus filmes." % m.comprar_roteiro(r.id).titulo
 				m.roteiros.erase(r)
@@ -626,7 +640,7 @@ static func _decidir(m: Mundo, p: Dictionary, op: Dictionary) -> String:
 			match op.k:
 				"graca":
 					f.hype += 5.0
-					c.rixa = minf(100.0, c.rixa + 12.0)
+					_esquenta(m, c, 12.0)
 					m.estudio.seguidores += int(60 + m.estudio.seguidores * 0.02)
 					m.noticia("mercado", "%s responde a %s com bom humor, e o público toma partido." % [m.estudio.nome, c.nome], f.id)
 					return "A resposta rodou mais que a provocação. %s ganha assunto." % f.titulo
@@ -649,7 +663,7 @@ static func _decidir(m: Mundo, p: Dictionary, op: Dictionary) -> String:
 			var o := m.obra(x.o)
 			o.disputa = f.id
 			o.duelo = true
-			c.rixa = minf(100.0, c.rixa + 8.0)
+			_esquenta(m, c, 8.0)
 			_marca_duelo(m, c, o, f, "data", 0.0)
 			return "A data é sua. %s também não vai sair de lá." % c.nome
 		"leilao":
@@ -712,7 +726,7 @@ static func _agir(m: Mundo, c: Dictionary, k: String) -> String:
 			var ordem := ["cartaz", "pronto", "pos", "filmagem", "pre"]
 			fs.sort_custom(func(a, b): return ordem.find(a.fase) < ordem.find(b.fase))
 			fs[0].hype += 5.0
-			c.rixa = minf(100.0, c.rixa + 14.0)
+			_esquenta(m, c, 14.0)
 			c.respeito = maxf(0.0, c.respeito - 3.0)
 			_anota(m, c, "Você provocou a casa ao falar de %s." % fs[0].titulo)
 			m.noticia("entrevista", "%s fala de %s e provoca %s." % [m.estudio.nome, fs[0].titulo, c.nome], fs[0].id)

@@ -38,7 +38,7 @@ static func talento_visto(m: Mundo, id: String) -> Dictionary:
 	var p := m.pessoa(id)
 	var erro := clampf((62.0 - m.fama(id)) / 62.0, 0.0, 1.0) * (17.0 - 2.9 * m.nivel("elenco"))
 	if id == Fundador.ID: return {"v": p.talento, "margem": 0}
-	erro *= 1.0 - 0.075 * Fundador.nivel(m, "descoberta")
+	erro *= (1.0 - 0.075 * Fundador.nivel(m, "descoberta")) * (1.0 + Vivencia.efeito(m, "erro"))
 	var visto: Dictionary = m.vivo(id).get("visto", {})
 	if visto and visto.mg < erro * 1.6: return {"v": clampf(visto.v, 20, 99), "margem": int(ceil(minf(visto.mg, erro * 1.6)))}
 	var torto := ((absi(hash(id + "olho")) % 1000) / 500.0 - 1.0) * erro
@@ -276,6 +276,10 @@ static func avaliar(m: Mundo, id: String, f: Dictionary, cargo: String) -> Dicti
 		elif id in m.fundador.rivais:
 			i -= 4.0
 			motivos.append("- Rivalidade profissional")
+		var jeito := Vivencia.efeito(m, "famoso") * clampf((fama - 55.0) / 25.0, 0.0, 1.0) + Vivencia.efeito(m, "novato") * clampf((38.0 - fama) / 20.0, 0.0, 1.0)
+		if jeito >= 1.0: motivos.append("+ Gosta do seu jeito de trabalhar")
+		elif jeito <= -1.0: motivos.append("- Não se vê trabalhando com você")
+		i += jeito
 	if v.rel > 15: motivos.append("+ Boa relação com você")
 	elif v.rel < -10: motivos.append("- A última conversa não terminou bem")
 	if p.pais == m.estudio.pais:
@@ -343,7 +347,7 @@ static func avaliar(m: Mundo, id: String, f: Dictionary, cargo: String) -> Dicti
 	var pedido := preco(m, id) * peso * clampf(1.75 - i / 88.0, 0.72, 1.5) * (1.0 - 0.025 * (m.nivel("elenco") - 1))
 	if "dinheiro" in gosto: pedido *= 1.06
 	if m.fundador:
-		pedido *= 1.0 - 0.012 * Fundador.nivel(m, "negociacao")
+		pedido *= (1.0 - 0.012 * Fundador.nivel(m, "negociacao")) * (1.0 + Vivencia.efeito(m, "cache"))
 		if not fala(m, id, f) and f.lingua not in m.fundador.linguas:
 			pedido *= 1.04
 			motivos.append("- Intérprete necessário na negociação (+4%)")

@@ -89,13 +89,13 @@ static func orc_ideal(m: Mundo, f: Dictionary) -> float:
 
 ## Quanto custa trabalhar onde o filme é feito (1 = Estados Unidos).
 static func custo_local(m: Mundo, f: Dictionary) -> float:
-	var casa: float = Sedes.rodagem(m)
+	var casa: float = Sedes.rodagem(m) * (1.0 + Vivencia.efeito(m, "custo"))
 	if f.locais.is_empty() or f.tecnica != "live": return casa
 	var v := 0.0
 	for id in f.locais:
 		var l := Banco.locacao(id)
 		v += Viagens.fator(m, id) * float(l.custo) * (0.12 + 0.88 * Banco.custo_pais(l.iso)) * (1.0 if Sedes.presente(m, l.iso) else 1.12)
-	return casa * 0.45 + v / f.locais.size() * 0.55
+	return casa * 0.45 + v / f.locais.size() * 0.55 * (1.0 + Vivencia.efeito(m, "custo"))
 
 
 ## A locação conta a favor quando é o próprio lugar da história ou um dublê convincente.
@@ -164,7 +164,7 @@ static func falta_cargos(f: Dictionary) -> Array:
 
 static func prazos(m: Mundo, f: Dictionary) -> Dictionary:
 	var esc := clampf(f.orcamento / (100.0 * m.indice()), 0.04, 2.2)
-	var velho := 0.6 if m.ano() < 1950 else (0.8 if m.ano() < 1975 else 1.0)
+	var velho := (0.6 if m.ano() < 1950 else (0.8 if m.ano() < 1975 else 1.0)) * (1.0 + Vivencia.efeito(m, "prazo"))
 	var tec := float(Banco.mercado.tecnicas[f.tecnica].tempo)
 	return {"pre": maxi(2, int(round((3 + esc * 4.0 + int(f.ensaio) * 1.5) * velho))), "filmagem": maxi(4, int(round((6 + esc * 7.0 + f.locais.size()) * velho * tec))) + Mirins.semanas(f),
 		"pos": maxi(4, int(round((8 + esc * 10.0) * velho * tec)) - m.nivel("pos"))}
@@ -256,7 +256,7 @@ static func valor_cena(m: Mundo, f: Dictionary, c: Dictionary, ab: String) -> fl
 	var b := 0.0
 	for k in T: a += habilidade(m, f, k, c.quem) * float(T[k])
 	for k in A: b += habilidade(m, f, k, c.quem) * float(A[k])
-	return clampf((a * 0.52 + b * 0.48 - 60.0) * 1.12 + 55.0 + m.nivel("producao") * 0.8, 3, 98)
+	return clampf((a * 0.52 + b * 0.48 - 60.0) * 1.12 + 55.0 + m.nivel("producao") * 0.8 + Vivencia.efeito(m, "cena"), 3, 98)
 
 
 static func abordagens(m: Mundo, c: Dictionary) -> Array:
@@ -444,11 +444,12 @@ static func finalizar(m: Mundo, f: Dictionary) -> void:
 	for k in pesos: q += f.comp[k] * float(pesos[k])
 	q = q * 0.8 + f.comp.cenas * 0.2 + f.ajuste
 	if Bastidores.ligado(m): q += (m.bastidores.clima - 62.0) * 0.025
-	if not f.has("sorte"): f.sorte = m.rng.randfn(0.0, 3.6)
+	var solta := 1.0 + Vivencia.efeito(m, "sorte")
+	if not f.has("sorte"): f.sorte = m.rng.randfn(0.0, 3.6) * solta
 	# Tudo bom ao mesmo tempo é raro: a curva abre as pontas para a obra-prima e o desastre existirem.
 	q = 60.0 + (q + f.sorte - regua(m, f)) * 1.5
 	f.qualidade = clampf(q, 4.0, 98.0)
-	if f.acaso == 1.0: f.acaso = clampf(exp(m.rng.randfn(0.0, 0.26)), 0.55, 1.9)
+	if f.acaso == 1.0: f.acaso = clampf(exp(m.rng.randfn(0.0, 0.26) * solta), 0.55, 1.9)
 	Critica.avaliar(m, f)
 
 
@@ -456,7 +457,7 @@ static func finalizar(m: Mundo, f: Dictionary) -> void:
 
 static func sortear_evento(m: Mundo, f: Dictionary) -> Dictionary:
 	var chance: float = {"filmagem": 0.16, "pos": 0.1}.get(f.fase, 0.0)
-	chance *= 1.12 - 0.08 * m.nivel("producao")
+	chance *= (1.12 - 0.08 * m.nivel("producao")) * (1.0 + Vivencia.efeito(m, "imprevisto"))
 	if m.rng.randf() > chance:
 		return {}
 	var a := m.ano()

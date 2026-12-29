@@ -377,7 +377,7 @@ static func historia(m: Mundo, c: Dictionary, k: String) -> Array:
 static func _selecionar(m: Mundo, c: Dictionary) -> void:
 	for f in m.filmes.values():
 		if f.festival != c.id or f.get("fest_fase", "") != "inscrito": continue
-		var n: float = f.critica + m.estudio.prestigio * 0.12 + (6.0 if f.genero in c.bom else -5.0) + m.rng.randfn(0, 4)
+		var n: float = f.critica + m.estudio.prestigio * 0.12 + (6.0 if f.genero in c.bom else -5.0) + Vivencia.efeito(m, "festival") + m.rng.randfn(0, 4)
 		if f.fase == "pos":
 			n += maxf(0.0, float(Bilheteria.leitura(m, f).critica) - float(f.critica))
 		var passa: bool = n > 52.0 + c.peso * 0.22

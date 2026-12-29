@@ -92,6 +92,7 @@ static func novo(nome: String, porte: String, ano := 2027, pais := "BR", semente
 	Mirins.povoar(m)
 	if op.get("selo", "") != "": Selo.fundar(m, op.selo)
 	if op.get("rivais", true): Concorrentes.comecar(m)
+	Vivencia.comecar(m)
 	m.historico.append({"s": 0, "caixa": m.estudio.caixa, "prestigio": m.estudio.prestigio})
 	m.noticia("estudio", "%s abre as portas %s, em %d." % [nome, Banco.no_pais(pais), m.ano0])
 	return m
@@ -314,7 +315,7 @@ func custo_fixo() -> float:
 
 
 func limite_credito() -> float:
-	return maxf(0.0, (12.0 + estudio.prestigio * 1.9) * indice() * (0.06 + 0.94 * Banco.custo_pais(estudio.pais)) - estudio.divida)
+	return maxf(0.0, (12.0 + estudio.prestigio * 1.9) * indice() * (0.06 + 0.94 * Banco.custo_pais(estudio.pais)) * (1.0 + Vivencia.efeito(self, "credito")) - estudio.divida)
 
 
 ## O que as produções em andamento ainda vão gastar até ficarem prontas.
@@ -442,6 +443,7 @@ func postar(conta: String, txt: String, filme: String, curtidas: int, respostas:
 func mudar_relacao(id: String, v: float) -> void:
 	if id == "": return
 	var e := mexe(id)
+	v *= 1.0 + Vivencia.efeito(self, "amizade" if v > 0.0 else "magoa")
 	e.rel = clampf(e.rel + v, -100.0, 100.0)
 
 
@@ -828,6 +830,7 @@ func decidir(indice_: int) -> String:
 		"bastidor": return Bastidores.decidir(self, p, op)
 		"censura": return Censura.decidir(self, p, op)
 		"rival": return Concorrentes.decidir(self, p, op)
+		"vida": return Vivencia.decidir(self, p, op)
 	return ""
 
 
@@ -874,6 +877,7 @@ func avancar() -> bool:
 	Selo.semana(self)
 	Concorrentes.semana(self)
 	Assistente.semana(self)
+	Vivencia.semana(self)
 	return true
 
 

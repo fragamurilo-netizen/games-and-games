@@ -1,5 +1,5 @@
 extends RefCounted
-## Exercita os botões de pausa e o seletor de partidas. Somente com um diretório de dados descartável.
+## Exercita os botões de pausa e a estante das partidas. Somente com um diretório de dados descartável.
 
 var jogo: Node
 var falhas := 0
@@ -21,22 +21,27 @@ func _botao(raiz: Node, nome: String) -> void:
 	_ok(false, "botão ausente · " + nome)
 
 
-func _seletor() -> OptionButton:
-	for o in jogo.get_child(0).find_children("*", "OptionButton", true, false):
-		if o.item_count and o.get_item_text(0) == "Automática": return o
-	return null
+func _comandos() -> Array:
+	return jogo.get_child(0).find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree()).map(func(b): return b.text)
 
 
-func _abrir(nome: String) -> void:
-	var o := _seletor()
-	if o:
-		for i in o.item_count:
-			if o.get_item_text(i) != nome: continue
-			o.select(i)
-			o.item_selected.emit(i)
-			_botao(jogo.get_child(0), "Continuar")
-			return
-	_ok(false, "vaga indisponível · " + nome)
+## Botões da estante com aquela marca ("vaga" abre, "apaga" apaga), por vaga.
+func _estante(meta := "vaga") -> Dictionary:
+	jogo.get_child(0)._estante()
+	return _latas(meta)
+
+
+func _latas(meta: String) -> Dictionary:
+	var r := {}
+	for b in jogo.get_child(0).pagina.find_children("*", "Button", true, false):
+		if b.has_meta(meta) and not b.disabled: r[b.get_meta(meta)] = b
+	return r
+
+
+func _abrir(vaga: String) -> void:
+	var b := _estante()
+	_ok(b.has(vaga), "vaga na estante · " + vaga)
+	if b.has(vaga): b[vaga].pressed.emit()
 
 
 func _pausa(nome: String) -> void:
@@ -64,9 +69,9 @@ func _avancar() -> void:
 	jogo.atualizar()
 
 
-func _retomar(nome: String, esperado: Dictionary, anterior: Dictionary) -> void:
-	_abrir(nome)
-	_ok(_dados(jogo.m) == esperado, "recupera a carreira em " + nome)
+func _retomar(vaga: String, esperado: Dictionary, anterior: Dictionary) -> void:
+	_abrir(vaga)
+	_ok(_dados(jogo.m) == esperado, "recupera a carreira em " + vaga)
 	_arquivo("auto", esperado)
 	_arquivo("anterior", anterior)
 	if jogo.m: _sair()
@@ -81,7 +86,7 @@ func rodar(raiz: Node) -> int:
 	jogo = raiz
 	jogo.mostrar_menu()
 	await jogo.get_tree().process_frame
-	_ok(not Mundo.existe() and not _seletor(), "instalação limpa")
+	_ok(not Mundo.existe() and "Continuar" not in _comandos() and "Nova carreira" in _comandos(), "instalação limpa")
 
 	# Abertura de uma carreira A e três momentos independentes de uma negociação.
 	var menu = jogo.get_child(0)
@@ -127,7 +132,8 @@ func rodar(raiz: Node) -> int:
 
 	# A segunda carreira usa outra pessoa, ano, cidade, país e fonte de capital.
 	menu = jogo.get_child(0)
-	_botao(menu, "Criar minha carreira")
+	_ok("Continuar" in _comandos(), "o menu oferece a última carreira")
+	_botao(menu, "Nova carreira")
 	menu.opt.civil = "Breno Oliveira"
 	menu.opt.artistico = "Breno Mar"
 	menu.criacao.estudio = "Brisa Cinema"
@@ -135,7 +141,7 @@ func rodar(raiz: Node) -> int:
 	menu.criacao.bastidor = 0
 	menu.opt.capital = "credito"
 	menu.onde.merge({"ano": 2025, "iso": "KR", "cidade": "seul"}, true)
-	menu.etapa(4)
+	menu.etapa(menu.FIM)
 	_botao(menu, "Abrir o estúdio")
 	_ok(jogo.m.fundador.nome == "Breno Mar" and jogo.m.estudio.pais == "KR", "segunda carreira")
 	_arquivo("anterior", arquivos[2])
@@ -148,25 +154,63 @@ func rodar(raiz: Node) -> int:
 	_arquivo("manual1", arquivos[0])
 	_arquivo("manual2", arquivos[1])
 	_sair()
-	_ok(_seletor() != null and _seletor().item_count == 5, "há cinco opções ao continuar")
-	_retomar("Carreira anterior", arquivos[2], b)
-	_retomar("Arquivo 1", arquivos[0], arquivos[2])
-	_retomar("Arquivo 3", b, arquivos[0])
-	_retomar("Arquivo 2", arquivos[1], b)
-	_retomar("Automática", arquivos[1], b)
+	_ok(_estante().size() == 5, "há cinco carreiras na estante")
+	_fichas(b)
+	_retomar("anterior", arquivos[2], b)
+	_retomar("manual1", arquivos[0], arquivos[2])
+	_retomar("manual3", b, arquivos[0])
+	_retomar("manual2", arquivos[1], b)
+	_retomar("auto", arquivos[1], b)
 
 	# Simula uma falha de escrita da automática depois de iniciar a cópia da anterior.
 	var destino := Mundo.PASTA.path_join("auto.tmp")
 	_ok(DirAccess.make_dir_absolute(destino) == OK, "simulação de destino indisponível")
-	_abrir("Carreira anterior")
+	_abrir("anterior")
 	_ok(jogo.m == null and not jogo.get_child(0).aviso.text.is_empty(), "a falha mantém o menu e informa a pessoa")
 	_arquivo("auto", arquivos[1])
 	_arquivo("anterior", b)
 	_ok(DirAccess.remove_absolute(destino) == OK, "escrita disponível novamente")
-	if not jogo.m: _retomar("Carreira anterior", b, arquivos[1])
+	if not jogo.m: _retomar("anterior", b, arquivos[1])
+	_apaga(arquivos[2])
+	_vindas()
 	_acervo()
 	print("%d verificações, %d falhas" % [feitos, falhas])
 	return mini(falhas, 1)
+
+
+## A estante lê uma ficha miúda ao lado da partida; quando ela falta, é refeita a partir do arquivo inteiro.
+func _fichas(b: Dictionary) -> void:
+	var f := Mundo.ficha_vaga("manual3")
+	_ok(f.estudio == "Brisa Cinema" and f.fundador == "Breno Mar" and int(f.semana) == int(b.semana), "a ficha resume a carreira")
+	_ok(not f.marca.is_empty() and f.marca.nome == "Brisa Cinema", "a ficha leva a marca para a estante")
+	_ok(DirAccess.remove_absolute(Mundo.PASTA.path_join("manual3.ficha")) == OK, "a ficha fica ao lado da partida")
+	var g := Mundo.ficha_vaga("manual3")
+	_ok(g.estudio == f.estudio and int(g.semana) == int(f.semana) and FileAccess.file_exists(Mundo.PASTA.path_join("manual3.ficha")), "a ficha perdida é refeita")
+	_ok(Mundo.ficha_vaga("copia9").is_empty(), "vaga vazia não tem ficha")
+
+
+func _apaga(resta: Dictionary) -> void:
+	var b := _estante("apaga")
+	b.manual2.pressed.emit()
+	_ok(Mundo.existe("manual2"), "apagar pede um segundo clique")
+	_latas("apaga").manual2.pressed.emit()
+	_ok(not Mundo.existe("manual2") and not FileAccess.file_exists(Mundo.PASTA.path_join("manual2.ficha")), "o segundo clique apaga a partida e a ficha")
+	_ok(_latas("vaga").size() == 4 and Mundo.existe("manual1") and Mundo.existe("manual3"), "as outras carreiras continuam na estante")
+	_ok(not resta.is_empty(), "o teste guardou a carreira A")
+
+
+## O jogo se chamava Claquete e guardava as partidas em outra pasta.
+func _vindas() -> void:
+	var raiz := OS.get_environment("FILMDOM_TESTE_VAGAS")
+	var de := raiz.path_join("antiga")
+	var para := raiz.path_join("nova")
+	DirAccess.make_dir_recursive_absolute(de.path_join("partidas"))
+	DirAccess.make_dir_recursive_absolute(para)
+	DirAccess.copy_absolute(ProjectSettings.globalize_path(Mundo.PASTA).path_join("manual1.sav"), de.path_join("partidas/manual1.sav"))
+	var antes := FileAccess.get_md5(de.path_join("partidas/manual1.sav"))
+	_ok(Mudanca.trazer(de, para) == 1, "traz a partida do nome antigo")
+	_ok(antes != "" and FileAccess.get_md5(para.path_join("partidas/manual1.sav")) == antes and FileAccess.get_md5(de.path_join("partidas/manual1.sav")) == antes, "a cópia é igual e a de origem fica")
+	_ok(Mudanca.trazer(de, para) == 0, "não traz duas vezes nem escreve por cima")
 
 
 func _acervo() -> void:

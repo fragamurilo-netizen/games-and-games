@@ -52,7 +52,7 @@ static func rende(m: Mundo, f: Dictionary, canal: String) -> float:
 static func conhecimento(m: Mundo, f: Dictionary) -> float:
 	var efetivo := 0.0
 	for canal in f.marketing: efetivo += maxf(0.0, f.marketing[canal]) / m.indice() * rende(m, f, canal)
-	efetivo *= (1.0 + 0.08 * (m.nivel("marketing") - 1)) * forca_gancho(m, f) * (0.9 + f.capa_nota / 420.0)
+	efetivo *= (1.0 + 0.08 * (m.nivel("marketing") - 1)) * (1.0 + Vivencia.efeito(m, "campanha")) * forca_gancho(m, f) * (0.9 + f.capa_nota / 420.0)
 	# Estreia pequena fala com um público definido: cada dólar rende mais, com teto menor. Mercado de casa custa menos.
 	efetivo *= float(Banco.mercado.estreias[f.estreia].foco) / sqrt(maxf(0.012, _fatia_praca(m, f, f.alcance)))
 	# A lembrança altera a descoberta uma única vez, limitada a 5%.

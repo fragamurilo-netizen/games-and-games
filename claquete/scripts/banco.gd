@@ -38,6 +38,7 @@ var por_ano_serie := {}
 var generos := {}
 var mercado := {}
 var eventos := []
+var vivencia := []
 var roteiros := {}
 var publico := {}
 var mapa := {}            ## contorno dos países, em décimos de grau
@@ -87,6 +88,7 @@ func carregar() -> void:
 	generos = _json("res://data/generos.json")
 	mercado = _json("res://data/mercado.json")
 	eventos = _json("res://data/eventos.json")
+	vivencia = _json("res://data/vivencia.json")
 	roteiros = _json("res://data/roteiros.json")
 	capas = _json("res://data/capas.json")
 	olheiros = _json("res://data/olheiros.json")

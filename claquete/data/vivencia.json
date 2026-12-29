@@ -1,0 +1,76 @@
+[
+ {"id": "mais_uma", "traco": "perfeccionismo", "fase": "filmagem", "ic": "camera", "titulo": "Mais uma tomada", "texto": "A equipe já desmontava a luz de {filme} quando você pediu para rodar de novo.", "opcoes": [
+  {"t": "Rodar até ficar certo", "e": {"custo": 0.015, "ajuste": 1.4, "clima": -4}, "r": "Saiu na décima nona. Ninguém falou no jantar, mas a cena ficou."},
+  {"t": "Confiar no que está na lata", "e": {"clima": 4}, "r": "A equipe foi para casa cedo e lembrou disso na semana seguinte."}]},
+ {"id": "lanche", "traco": "mao_fechada", "fase": "filmagem", "ic": "dinheiro", "titulo": "O corte do lanche", "texto": "Você tirou o lanche da tarde do set de {filme}. A equipe notou na primeira tarde.", "opcoes": [
+  {"t": "Devolver o lanche", "e": {"custo": 0.004, "clima": 5}, "r": "Voltou o café e voltou a conversa."},
+  {"t": "Manter o corte", "e": {"custo": -0.008, "clima": -6}, "r": "A planilha agradeceu. O maquinista, não."}]},
+ {"id": "porta_aberta", "traco": "carisma", "ic": "pessoas", "titulo": "Todo mundo quer almoçar", "texto": "A agenda da semana tem onze almoços marcados e nenhum deles é com o contador.", "opcoes": [
+  {"t": "Ir a todos", "e": {"caixa": 0.004, "seguidores": 0.6, "rep": 2}, "r": "Onze contas pagas e um telefone que não para."},
+  {"t": "Escolher um só, com calma", "e": {"rep": 1, "clima": 2}, "r": "Foi um almoço longo e bom. Os outros dez entenderam."}]},
+ {"id": "tapete", "traco": "timidez", "fase": "pronto", "ic": "estrela", "titulo": "Cem câmeras na calçada", "texto": "A estreia de {filme} pede você na porta, de frente para os flashes.", "opcoes": [
+  {"t": "Respirar fundo e ir", "e": {"hype": 5, "rep": 2}, "r": "Durou quatro minutos. Nas fotos, ninguém percebeu o susto."},
+  {"t": "Mandar a equipe no seu lugar", "e": {"elenco": 6}, "r": "A equipe desceu do carro como se fosse a estrela da noite. E era."}]},
+ {"id": "aposta", "traco": "risco", "fase": "pronto", "rival": true, "ic": "dado", "titulo": "Uma aposta com {chefe}", "texto": "{chefe}, que comanda a {casa}, duvida de {filme} na frente de todo mundo.", "opcoes": [
+  {"t": "Apostar um jantar para cem pessoas", "aposta": true, "e": {"caixa": 0.02}, "r": ""},
+  {"t": "Sorrir e mudar de assunto", "e": {"respeito": -3}, "r": "{chefe} contou a história com outro final na semana seguinte."}]},
+ {"id": "clausula", "traco": "cautela", "ic": "nota", "titulo": "A cláusula catorze", "texto": "Na terceira leitura do contrato do banco, uma vírgula mudava o valor inteiro.", "opcoes": [
+  {"t": "Cobrar a diferença", "e": {"caixa": -0.012}, "r": "O gerente pediu desculpas por escrito e pagou no mesmo dia."},
+  {"t": "Trocar por um limite maior", "e": {"ef": {"credito": 0.06}}, "r": "A vírgula virou crédito. O gerente agora atende no primeiro toque."}]},
+ {"id": "garagem", "traco": "garimpo", "ic": "olho", "titulo": "Um teste feito em casa", "texto": "Chegou pelo correio um teste filmado numa garagem. A imagem treme. A pessoa, não.", "opcoes": [
+  {"t": "Trazer para um teste de verdade", "e": {"caixa": 0.003, "novato": true}, "r": "{novato} chegou uma hora antes e sabia o texto de todos os papéis."},
+  {"t": "Guardar na gaveta", "e": {}, "r": "Meses depois, você ainda pensava naquele teste."}]},
+ {"id": "tres_noites", "traco": "folego", "fase": "filmagem", "ic": "relogio", "titulo": "Três noites em claro", "texto": "O cronograma de {filme} anda. Quem parou de andar foi você.", "opcoes": [
+  {"t": "Dormir até meio-dia", "e": {"clima": 5}, "r": "O set começou sem você e ninguém precisou de resgate."},
+  {"t": "Mais um café e em frente", "e": {"semanas": -1, "clima": -5}, "r": "Uma semana ganha. O contrarregra achou você dormindo em cima do roteiro."}]},
+ {"id": "conta", "traco": "generosidade", "fase": "filmagem", "ic": "bilhete", "titulo": "A conta do jantar", "texto": "A equipe inteira de {filme} apareceu no restaurante. A conta parou na sua frente.", "opcoes": [
+  {"t": "Pagar para todo mundo", "e": {"custo": 0.006, "elenco": 7, "clima": 4}, "r": "Alguém puxou uma música e o dono do lugar fechou a porta com todos dentro."},
+  {"t": "Dividir na ponta do lápis", "e": {"clima": -2}, "r": "Todo mundo pagou a sua parte e o assunto acabou ali."}]},
+ {"id": "lista", "traco": "memoria", "ic": "lapis", "titulo": "Um nome na sua lista", "texto": "Quem recusou o seu primeiro convite bateu na porta pedindo uma chance.", "opcoes": [
+  {"t": "Abrir a porta", "e": {"rep": 3}, "r": "A história correu os estúdios e fez bem ao seu nome."},
+  {"t": "Lembrar da recusa em voz alta", "e": {"rep": -2, "ef": {"cache": -0.01}}, "r": "Todo agente da cidade entendeu o recado. Agora eles ligam antes de pedir demais."}]},
+ {"id": "sonho", "traco": "nuvens", "fase": "desenvolvimento", "ic": "lua", "titulo": "Um sonho com final", "texto": "Você acordou com a última cena de {filme} pronta na cabeça.", "opcoes": [
+  {"t": "Reescrever o final", "e": {"original": 6, "espera": 2}, "r": "O texto atrasou duas semanas e ganhou o final que merecia."},
+  {"t": "Anotar e seguir o plano", "e": {"estrutura": 2}, "r": "A anotação ficou na parede. O roteiro ficou mais firme por causa dela."}]},
+ {"id": "gato", "traco": "supersticao", "unico": true, "ic": "faisca", "titulo": "O gato preto do estúdio", "texto": "Ele apareceu no portão num dia de sorte e não foi mais embora. A portaria quer uma decisão.", "opcoes": [
+  {"t": "Contratar o gato", "e": {"gato": true, "clima": 5, "ef": {"imprevisto": -0.05}}, "r": "Ganhou crachá, tigela e um lugar ao sol perto do palco."},
+  {"t": "Achar uma casa para ele", "e": {"rep": 1}, "r": "Ele mora com a costureira e volta para visitar nas estreias."}]},
+ {"id": "briga_alheia", "traco": "diplomacia", "rival": true, "ic": "aperto", "titulo": "A briga dos outros", "texto": "{chefe} pediu a sua ajuda para encerrar uma disputa antiga entre casas.", "opcoes": [
+  {"t": "Sentar com os dois lados", "e": {"respeito": 9, "rixa": -10}, "r": "Três cafés depois, os dois saíram pela mesma porta."},
+  {"t": "Assistir de longe", "e": {"rixa": 2}, "r": "A briga durou mais um ano e rendeu bons jornais."}]},
+ {"id": "banda", "traco": "palanque", "fase": "pronto", "ic": "megafone", "titulo": "Banda, fumaça e multidão", "texto": "Você quer fechar a avenida para a estreia de {filme}. A prefeitura quer saber quem paga.", "opcoes": [
+  {"t": "Fechar a avenida", "e": {"custo": 0.03, "hype": 9}, "r": "A cidade parou para ver um filme que ainda nem tinha começado."},
+  {"t": "Só a banda, na calçada", "e": {"custo": 0.006, "hype": 3}, "r": "Tocaram a mesma marcha por duas horas e ninguém reclamou."}]},
+ {"id": "quinze_minutos", "traco": "disciplina", "fase": "filmagem", "ic": "relogio", "titulo": "Quinze minutos de atraso", "texto": "O set de {filme} está pronto. Metade do elenco ainda está no camarim.", "opcoes": [
+  {"t": "Começar sem esperar", "e": {"elenco": -4, "ajuste": 0.6}, "r": "Na manhã seguinte, todo mundo chegou às seis."},
+  {"t": "Esperar em silêncio, olhando o relógio", "e": {"clima": -2, "elenco": 2}, "r": "O silêncio fez o trabalho. Ninguém atrasou de novo naquela semana."}]},
+ {"id": "tres_da_manha", "traco": "notivaga", "fase": "pos", "ic": "lua", "titulo": "Três da manhã", "texto": "A ilha de edição está vazia e você acabou de achar outra abertura para {filme}.", "opcoes": [
+  {"t": "Remontar antes de amanhecer", "e": {"ajuste": 1.2, "clima": -2}, "r": "Quando a equipe chegou, a abertura nova já estava na mesa."},
+  {"t": "Deixar um bilhete e ir dormir", "e": {"ajuste": 0.4, "clima": 2}, "r": "A montagem usou metade da ideia. Era a metade boa."}]},
+ {"id": "mentoria", "mentor": true, "ic": "tv", "titulo": "{mentor} ligou", "texto": "Quer saber como vai a casa. Antes de desligar, oferece um conselho. Só um.", "opcoes": [
+  {"t": "Perguntar sobre dinheiro", "e": {"ef": {"credito": 0.05}}, "r": "\"Peça antes de precisar.\" Você anotou na parede do escritório."},
+  {"t": "Perguntar sobre gente", "e": {"ef": {"amizade": 0.05}}, "r": "\"Aprenda o nome dos filhos.\" Funcionou já na primeira semana."},
+  {"t": "Perguntar sobre o próximo filme", "e": {"ef": {"cena": 0.5}}, "r": "\"Corte a primeira página.\" Desde então, você corta."}]},
+ {"id": "dupla", "dupla": true, "ic": "coracao", "titulo": "{dupla} pergunta quando", "texto": "Vocês combinaram que a primeira chance se dividia. Faz tempo que ninguém fala no assunto.", "opcoes": [
+  {"t": "Prometer um lugar em um ano", "promessa": true, "e": {"dupla": 8}, "r": "Está combinado: um filme juntos antes que o ano vire."},
+  {"t": "Explicar que ainda não dá", "e": {"dupla": -10}, "r": "Do outro lado, um silêncio educado."}]},
+ {"id": "perfil", "ic": "jornal", "titulo": "Um perfil de quatro páginas", "texto": "Uma revista quer contar a história da casa e pede uma tarde com você.", "opcoes": [
+  {"t": "Contar tudo desde o começo", "e": {"rep": 4, "seguidores": 0.5}, "r": "A foto de abertura é a da sua infância. A legenda acertou até o nome da rua."},
+  {"t": "Falar só do próximo filme", "e": {"hype": 4}, "r": "Saiu menor do que o combinado, mas com o título do filme na capa."},
+  {"t": "Agradecer e recusar", "e": {"clima": 2}, "r": "A tarde virou uma reunião de roteiro que você queria ter faz tempo."}]},
+ {"id": "aula", "anos": 6, "ic": "pessoas", "titulo": "Uma aula na escola de cinema", "texto": "Oitenta pessoas numa sala para quarenta. Querem saber como se começa.", "opcoes": [
+  {"t": "Contar os erros", "e": {"rep": 3, "ef": {"novato": 1}}, "r": "Foi a aula mais curta e mais comentada do semestre."},
+  {"t": "Levar um roteiro e filmar ali mesmo", "e": {"caixa": 0.003, "novato": true}, "r": "{novato} segurou o rebatedor, depois a câmera, depois a cena."}]},
+ {"id": "aniversario", "cinco": true, "ic": "trofeu", "titulo": "A casa faz {anos} anos", "texto": "O bolo tem o logotipo em cima e a equipe quer um discurso.", "opcoes": [
+  {"t": "Festa aberta, com a rua inteira", "e": {"caixa": 0.02, "clima": 6, "seguidores": 0.8, "rep": 2}, "r": "Projetaram o primeiro filme da casa na parede do galpão."},
+  {"t": "Bolo na sala de montagem", "e": {"clima": 4}, "r": "O discurso teve uma frase só e bastou."}]},
+ {"id": "carta_antiga", "capitulo": "fracasso", "unico": true, "ic": "bilhete", "titulo": "Uma carta sobre aquele filme", "texto": "Alguém viu o seu fracasso numa sessão da tarde e escreveu cinco páginas de agradecimento.", "opcoes": [
+  {"t": "Responder à mão", "e": {"rep": 4}, "r": "A resposta foi emoldurada. Você soube disso por outra carta."},
+  {"t": "Pendurar no escritório", "e": {"ef": {"cena": 0.5}}, "r": "Fica ao lado da porta. Você lê antes de toda reunião difícil."}]},
+ {"id": "telefone_mudo", "capitulo": "demissao", "unico": true, "anos": 3, "ic": "tv", "titulo": "A casa que mandou você embora", "texto": "Ligaram para saber se você consideraria voltar. O cargo agora é maior.", "opcoes": [
+  {"t": "Agradecer, por telefone", "e": {"rep": 4}, "r": "Durou quarenta segundos. O mesmo tempo da outra ligação."},
+  {"t": "Convidar para a sua próxima estreia", "e": {"rep": 2, "respeito_todos": 3}, "r": "Vieram. Sentaram na fila F e aplaudiram de pé."}]},
+ {"id": "tio_da_heranca", "capitulo": "heranca", "unico": true, "ic": "casa", "titulo": "A família quer ver o set", "texto": "Dezessete parentes chegaram num ônibus para ver onde foi parar a herança.", "opcoes": [
+  {"t": "Pôr todo mundo de figurante", "e": {"clima": 5, "rep": 1}, "r": "A tia que duvidava apareceu por três segundos e não fala de outra coisa."},
+  {"t": "Mostrar as contas", "e": {"ef": {"credito": 0.04}}, "r": "Saíram convencidos. Dois deles ofereceram mais dinheiro."}]}
+]

@@ -98,6 +98,8 @@ static func comecar(m: Mundo, op: Dictionary, migrar := false) -> void:
 	if not ORIGENS.has(d.origem): d.origem = "cinefilo"
 	if pontos(d.experiencia) > PONTOS: d.experiencia = sugestao(d.origem)
 	for k in COMPETENCIAS: d.experiencia[k] = clampi(int(d.experiencia.get(k, 0)), 0, 5)
+	var dons := Vivencia.dons(d)
+	for k in dons: d.experiencia[k] = mini(5, d.experiencia[k] + dons[k])
 	if not d.linguas: d.linguas = [Banco.paises[e.pais].lingua]
 	d.cidade = Sedes.inicial(e.pais, d.cidade)
 	d.sala = d.sala and e.porte == "independente" and not migrar
@@ -172,7 +174,7 @@ static func pessoa(d: Dictionary) -> Dictionary:
 	ficha.semente = absi(hash(ficha))
 	return {"id": ID, "i": -1, "nome": d.nome, "sexo": "X", "bits": 7, "nasc": d.nasc, "dia": 0, "morte": 0,
 		"pais": d.nacionalidade, "local": "", "iso_nasc": d.nacionalidade, "ficticio": true, "ficha_propria": ficha,
-		"roupa": d.roupa, "altura": int(ficha.altura), "altura_est": false, "peso": int(ficha.peso), "peso_est": false,
+		"roupa": d.roupa, "jeito": d.get("jeito", ""), "altura": int(ficha.altura), "altura_est": false, "peso": int(ficha.peso), "peso_est": false,
 		"linguas": d.linguas.duplicate(), "talento": talento, "atrib": atributos, "generos": gen, "fortes": [], "premios": [],
 		"oficios": [], "desc": "Atuação e produção" if interprete else "Fundação e produção", "fama": 16.0 if interprete else 4.0, "bio": "%s · %s\n%s\n%s" % [d.profissao, d.formacao, d.historia, d.ambicao]}
 
@@ -262,7 +264,9 @@ static func estreia(m: Mundo, f: Dictionary) -> void:
 		obra.tipo = Roteiro.TIPOS_PAPEL[p.tipo]
 		registrar(m, "Estreia · %s · %s" % [f.titulo, " / ".join(lista)], 0, 0, false)
 	d.filmografia.push_front(obra)
-	d.reputacao = clampf(d.reputacao + (float(f.critica) - 45.0) * 0.15 + lista.size(), 0, 100)
+	var ganho := (float(f.critica) - 45.0) * 0.15
+	if ganho > 0.0: ganho *= 1.0 + Vivencia.efeito(m, "reputacao")
+	d.reputacao = clampf(d.reputacao + ganho + lista.size(), 0, 100)
 	for id in Producao.gente(f):
 		if id == ID or not m.novatos.has(id): continue
 		var amistoso: bool = f.critica >= 55

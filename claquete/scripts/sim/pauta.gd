@@ -152,7 +152,7 @@ static func aprovar(m: Mundo, i: Dictionary, plano: int) -> Dictionary:
 		op.tom = [35, 52, 62, 28][v.estilo]
 		op.base = 18.0 + float(m.pessoa(v.autor_id).talento) * 0.58
 	else:
-		op.base = 45.0 + Fundador.nivel(m, "criatividade") * 4 + m.nivel("roteiro") * 2
+		op.base = 45.0 + Fundador.nivel(m, "criatividade") * 4 + m.nivel("roteiro") * 2 + Vivencia.efeito(m, "roteiro")
 	var r := Roteiro.criar(m, op)
 	r.preco = 0.0
 	r.premissa = i.premissa

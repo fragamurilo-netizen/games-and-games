@@ -277,11 +277,13 @@ func _inicio() -> void:
 	faixa.offset_right = -36; faixa.offset_bottom = -34
 	faixa.offset_left = faixa.offset_right; faixa.offset_top = faixa.offset_bottom
 	if recado != "": aviso.text = recado; aviso.add_theme_color_override("font_color", Color("9be8b8")); recado = ""
-	_foca.call_deferred(lista.get_child(0))
+	_foca.call_deferred(weakref(lista.get_child(0)))
 
 
-func _foca(c: Control) -> void:
-	if is_instance_valid(c) and c.is_inside_tree(): c.grab_focus()
+## Adiado, porque a página ainda está nascendo; a referência fraca aguenta a página sumir antes da hora.
+func _foca(ref: WeakRef) -> void:
+	var c := ref.get_ref() as Control
+	if c and c.is_inside_tree(): c.grab_focus()
 
 
 ## Um brilho atravessa o letreiro de tempos em tempos.
@@ -389,6 +391,7 @@ func _estante() -> void:
 		c.add_child(Ui.espaco(8))
 		c.add_child(Ui.sombreia(Ui.rot("Cópias no tempo", 17, Ui.TINTA, true)))
 		c.add_child(tempo)
+	else: tempo.free()
 	c.add_child(Ui.espaco(8))
 	c.add_child(acoes)
 	var m := Ui.margem(c, 56, 40, 56, 28)
