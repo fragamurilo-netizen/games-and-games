@@ -20,6 +20,15 @@ const CAPITAIS := {"proprio": "Dinheiro próprio", "credito": "Empréstimo", "so
 const ESPACOS := {"sala": "Sala alugada", "independente": "Produtora independente", "medio": "Estúdio médio", "gigante": "Grande estúdio"}
 const CONTATOS := ["Mostras", "Autores", "Montagem", "Agentes", "Exibidores"]
 const PARCELAS := 104
+## Jeito de ser: até dois. Cada um soma um ponto numa habilidade e tira de outra, em todas as contas do jogo.
+const JEITOS := {"perfeccionista": ["Perfeccionista", "direcao", "financas", "Refaz a tomada até ficar certa. A conta sobe."],
+	"carismatico": ["Do tapete vermelho", "marketing", "leitura", "Encanta a plateia. Lê o roteiro na véspera."],
+	"mao_fechada": ["Mão fechada", "financas", "lideranca", "Nenhum centavo escapa. A equipe reclama do lanche."],
+	"sonhador": ["De cabeça nas nuvens", "criatividade", "negociacao", "Tem a melhor ideia da sala e aceita a primeira oferta."],
+	"garimpeiro": ["Olho clínico", "descoberta", "marketing", "Vê talento antes de todo mundo. Não sabe vender o achado."],
+	"duro": ["Osso duro", "negociacao", "lideranca", "Ninguém ganha uma discussão sua. Nem quem trabalha com você."],
+	"paizao": ["Coração da equipe", "lideranca", "negociacao", "Todo mundo quer voltar a trabalhar com você. Dizer não é difícil."],
+	"estudioso": ["Rato de biblioteca", "leitura", "criatividade", "Conhece a estrutura de cor. Improvisar assusta."]}
 
 
 static func sugestao(origem: String) -> Dictionary:
@@ -45,13 +54,31 @@ static func opcoes(iso := "US", ano := 2027) -> Dictionary:
 	return {"civil": nome, "artistico": nome, "pronomes": "ela/dela", "idade": 31, "nacionalidade": iso,
 		"residencia": iso, "moradia": cidade, "linguas": Sedes.idiomas(cidade) if cidade else ["pt"], "formacao": "Autodidata",
 		"origem": "cinefilo", "profissao": ORIGENS.cinefilo[1], "historia": "", "ambicao": "Dirigir meu primeiro longa",
-		"ficha": ficha, "roupa": "esporte_fino" if ano >= 2001 else ("blazer" if ano >= 1950 else "colete"), "experiencia": sugestao("cinefilo"), "contato": "Mostras",
+		"ficha": ficha, "roupa": "esporte_fino" if ano >= 2001 else ("blazer" if ano >= 1950 else "colete"), "experiencia": sugestao("cinefilo"), "jeito": [], "contato": "Mostras",
 		"mentor": "Rosa Vidal" if iso in ["BR", "PT"] else "Rose Whitman", "historia_alternativa": true, "cidade": cidade, "sala": true, "capital": "proprio",
 		"lema": "Histórias de perto", "editorial": "Revelar talentos locais", "simbolo": 0, "cores": ["142736", "f1ddbf"], "vinheta": 0}
 
 
 static func nivel(m: Mundo, k: String) -> int:
-	return int(m.fundador.get("experiencia", {}).get(k, 0))
+	return com_jeito(m.fundador, k)
+
+
+## Pontos da habilidade com o efeito do jeito de ser.
+static func com_jeito(d: Dictionary, k: String) -> int:
+	var n := int(d.get("experiencia", {}).get(k, 0))
+	for j in d.get("jeito", []):
+		if JEITOS.has(j): n += int(JEITOS[j][1] == k) - int(JEITOS[j][2] == k)
+	return maxi(0, n)
+
+
+## Troca o visual no meio da carreira. Não custa nada e vale a partir do próximo retrato.
+static func mudar_visual(m: Mundo, novo: Dictionary) -> void:
+	var d := m.fundador
+	d.ficha = novo.ficha.duplicate(true)
+	d.roupa = novo.roupa
+	var p: Dictionary = m.novatos[ID]
+	p.merge({"ficha_propria": d.ficha.duplicate(true), "roupa": d.roupa, "altura": int(d.ficha.altura), "peso": int(d.ficha.peso)}, true)
+	m.mexe(ID).erase("traje_pessoal")
 
 
 static func capital_inicial(porte: String, ano: int, iso: String, sala: bool) -> float:
@@ -97,6 +124,7 @@ static func comecar(m: Mundo, op: Dictionary, migrar := false) -> void:
 	d.nome = d.artistico.strip_edges() if d.artistico.strip_edges() else d.civil
 	if not ORIGENS.has(d.origem): d.origem = "cinefilo"
 	if pontos(d.experiencia) > PONTOS: d.experiencia = sugestao(d.origem)
+	d.jeito = d.get("jeito", []).filter(func(j): return JEITOS.has(j)).slice(0, 2)
 	for k in COMPETENCIAS: d.experiencia[k] = clampi(int(d.experiencia.get(k, 0)), 0, 5)
 	if not d.linguas: d.linguas = [Banco.paises[e.pais].lingua]
 	d.cidade = Sedes.inicial(e.pais, d.cidade)
@@ -152,7 +180,8 @@ static func marca(d: Dictionary, nome: String, iso: String) -> Dictionary:
 
 ## A ficha não gasta sorteios. O gênero neutro separa a criação pessoal dos romances aleatórios do clube.
 static func pessoa(d: Dictionary) -> Dictionary:
-	var x: Dictionary = d.experiencia
+	var x := {}
+	for k in COMPETENCIAS: x[k] = com_jeito(d, k)
 	var atributos := {"atuacao": 40 + 6 * x.criatividade + 3 * x.direcao, "carisma": 45 + 8 * x.lideranca,
 		"versatilidade": 44 + x.criatividade * 8, "humor": 40 + x.criatividade * 7, "fisico": 57, "voz": 42 + 7 * x.lideranca,
 		"visao": 38 + x.direcao * 7 + x.criatividade * 4, "elenco": 40 + x.direcao * 6 + x.descoberta * 5,
@@ -166,8 +195,7 @@ static func pessoa(d: Dictionary) -> Dictionary:
 		atributos.carisma += 6
 	var gen := {}
 	for g in Banco.GEN: gen[g] = 45 + 4 * x.criatividade + 4 * x.direcao
-	var ficha: Dictionary = d.ficha.duplicate()
-	ficha.semente = absi(hash(ficha))
+	var ficha: Dictionary = d.ficha.duplicate(true)
 	return {"id": ID, "i": -1, "nome": d.nome, "sexo": "X", "bits": 7, "nasc": d.nasc, "dia": 0, "morte": 0,
 		"pais": d.nacionalidade, "local": "", "iso_nasc": d.nacionalidade, "ficticio": true, "ficha_propria": ficha,
 		"roupa": d.roupa, "altura": int(ficha.altura), "altura_est": false, "peso": int(ficha.peso), "peso_est": false,

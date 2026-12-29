@@ -112,7 +112,7 @@ func busto(ficha: Dictionary, op: Dictionary, w: int, h: int, tipo := "busto") -
 		var s := Svg.new()
 		var q := Corpo.quadro(tipo, 16.4)
 		var dir := op.duplicate()
-		if ficha.has("assimetria") and tipo == "retrato":
+		if (ficha.has("assimetria") or ficha.has("retrato")) and tipo == "retrato":
 			Figurino.Identidade.posar(ficha, dir)
 			q = Rect2(-1.48, -1.41, 2.96, 3.73)
 		var esc := maxf(w / q.size.x, h / q.size.y)

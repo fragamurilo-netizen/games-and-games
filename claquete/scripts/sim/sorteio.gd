@@ -43,6 +43,7 @@ static func fundador(rng: RandomNumberGenerator, iso: String, ano: int, cidade :
 	d.profissao = Fundador.ORIGENS[d.origem][1]
 	d.contato = Fundador.ORIGENS[d.origem][3]
 	d.experiencia = Fundador.sugestao(d.origem)
+	d.jeito = _jeito(hash([d.civil, d.idade]))
 	d.formacao = _de(rng, FORMACOES)
 	d.historia = _de(rng, HISTORIAS)
 	d.ambicao = _de(rng, AMBICOES)
@@ -54,6 +55,14 @@ static func fundador(rng: RandomNumberGenerator, iso: String, ano: int, cidade :
 	var roupas := EditorFundador.roupas_de(ano)
 	d.roupa = _de(rng, roupas)
 	return d
+
+
+## Um ou dois traços que não se anulam, tirados do nome: não gastam o dado e não mudam o resto do sorteio.
+static func _jeito(semente: int) -> Array:
+	var r := novo_dado(maxi(1, absi(semente)))
+	var a: String = _de(r, Fundador.JEITOS.keys())
+	var b: String = _de(r, Fundador.JEITOS.keys())
+	return [a] if a == b or Fundador.JEITOS[a][1] == Fundador.JEITOS[b][2] or Fundador.JEITOS[a][2] == Fundador.JEITOS[b][1] else [a, b]
 
 
 ## {"onde", "criacao", "opt"}: tudo o que a ficha de partida nova precisa.

@@ -62,12 +62,26 @@ func _migrar() -> Control:
 	return Ui.coluna([Ui.enche(c), Ui.separador(), Ui.linha([_texto("Seu estúdio, caixa, equipe e histórico continuam iguais. O registro é gratuito e não altera a partida até você confirmar.", AGUA), registrar])], 13)
 
 
+## A prova acontece num rascunho. Só o Usar este visual muda a carreira.
+func _visual() -> void:
+	var rasc: Dictionary = m.fundador.duplicate(true)
+	rasc.idade = m.ano() - int(rasc.nasc)
+	var ed := EditorFundador.novo(rasc, m.ano(), {"so_visual": true, "tipo": 0})
+	ed.custom_minimum_size = Vector2(1280, 620)
+	jogo.janela(Ui.coluna([Ui.tit("Mudar meu visual", 38), ed, Ui.linha([Ui.rot("Mudar é de graça e vale a partir da próxima foto.", 15, Ui.CINZA), Ui.espaco(), Ui.bot("Deixar como está", jogo._fecha_camada),
+		Ui.bot("Usar este visual", func():
+			Fundador.mudar_visual(m, Visual.de(rasc))
+			jogo._fecha_camada()
+			jogo.atualizar()
+			jogo.avisar("Visual novo. As próximas fotos já saem assim."), true)], 10)], 12), 1340, true)
+
+
 func _perfil() -> Control:
 	var d := m.fundador
 	var foto := EditorFundador.estudo(d, Figurino.idade(m.pessoa(Fundador.ID), m.ano()))
 	var esquerda := Ui.coluna([Ui.enche(foto), Ui.corta(Ui.tit(d.nome, 40, MARFIM)),
 		_texto("%s   ·   %d anos   ·   %s" % [d.civil, m.ano() - d.nasc, d.pronomes], Ui.TINTA),
-		Ui.bot("Produzir e atuar", dupla.bind(jogo), true),
+		Ui.linha([Ui.cresce(Ui.bot("Produzir e atuar", dupla.bind(jogo), true)), Ui.bot_ic("varinha", _visual, "Cabelo, roupa, acessórios, marcas e a foto que aparece no jogo", 18, "Mudar meu visual")], 8),
 		Ui.fluxo([Ui.bot("Convites · %d" % Fundador.pendentes(m), _ir.bind("convites")), Ui.bot("Meus filmes", _ir.bind("agenda")), Ui.bot("Diretoria", jogo.ir.bind("diretoria")), Ui.bot("Minha ficha", jogo.abrir_pessoa.bind(Fundador.ID))])], 11)
 	var direita := Ui.coluna([Ui.rot("MINHA HISTÓRIA   /   " + m.data_curta(d.desde).to_upper(), 14, AGUA, true),
 		Ui.corta(Ui.tit(m.estudio.nome, 37)), _texto(m.estudio.editorial, MARFIM), Ui.separador(),
@@ -83,6 +97,7 @@ func _perfil() -> Control:
 		Ui.dado("Fama", "%d de 100" % m.fama(Fundador.ID)), Ui.dado("Cachê de protagonista", m.dinheiro(Elenco.preco(m, Fundador.ID))),
 		Ui.dado("Cachês recebidos", m.dinheiro(d.get("caches", 0.0)))], 19))
 	direita.add_child(_texto("Atuar desenvolve sua técnica. A recepção de cada filme e os prêmios mudam sua fama e o valor dos próximos contratos."))
+	if d.get("jeito", []): direita.add_child(_texto("Meu jeito · " + ", ".join(d.jeito.map(func(j): return Fundador.JEITOS[j][0])), AGUA))
 	var habilidades := Ui.grade(2, [], 18)
 	for k in Fundador.COMPETENCIAS:
 		var linha := Ui.coluna([_texto("%s   %d/5" % [Fundador.COMPETENCIAS[k], d.experiencia[k]], Ui.TINTA),

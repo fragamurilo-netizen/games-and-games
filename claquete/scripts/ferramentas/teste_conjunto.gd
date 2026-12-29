@@ -42,6 +42,7 @@ static func _grupo(ok: Callable, m: Mundo) -> void:
 	ok.call(absf(Conjunto.ajuste(m, f)) <= 6.0, "o ajuste fica entre -6 e 6")
 	# mãe mais nova que a filha: o público estranha
 	var g := f.duplicate(true)
+	for x in g.papeis: x.erase("laco")   # só a mãe conta: os outros parentes também mudariam com a idade do protagonista
 	g.papeis[3].laco = "mae"
 	var jovens := Elenco.procurar(m, {"cargo": "ator", "idade_min": 20, "idade_max": 24, "quantos": 1})
 	var velhos := Elenco.procurar(m, {"cargo": "ator", "idade_min": 50, "idade_max": 56, "quantos": 2})

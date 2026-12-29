@@ -160,3 +160,38 @@ func _conforto() -> void:
 	var ini := Time.get_ticks_msec()
 	Opcoes.guarda(jogo)
 	print("    cópia da semana em %d ms" % (Time.get_ticks_msec() - ini))
+	await _visual()
+
+
+## Mudar o visual no meio da carreira: modelo, setas, cor, desfazer, refazer e confirmar.
+func _visual() -> void:
+	var m: Mundo = jogo.m
+	if not m.fundador: Fundador.comecar(m, Fundador.opcoes("US", m.ano()), true)
+	jogo.ir("fundador")
+	jogo.estado("fundador").aba = "perfil"
+	jogo.atualizar()
+	await passa()
+	await clica(botoes(jogo, "Mudar meu visual")[0])
+	var ed: EditorFundador = jogo.camada.find_children("*", "EditorFundador", true, false)[0]
+	var chapeu: String = ed.d.ficha.chapeu
+	var cartoes := ed.find_children("*", "TextureRect", true, false).filter(func(t): return t.custom_minimum_size == Vector2(126, 152))
+	ok(cartoes.size() == Visual.modelos(m.ano()).size(), "um cartão por modelo")
+	await clica(cartoes[0])
+	ok(ed.d.ficha.chapeu == "bone" and not ed.desfaz.disabled, "o modelo veste e o desfazer acende")
+	await clica(ed.desfaz)
+	ok(ed.d.ficha.chapeu == chapeu and ed.desfaz.disabled and not ed.refaz.disabled, "desfazer volta ao que era")
+	await clica(ed.refaz)
+	ok(ed.d.ficha.chapeu == "bone", "refazer veste de novo")
+	for i in EditorFundador.PARTES.size():
+		await clica(botoes(ed, EditorFundador.PARTES[i])[0])
+		ok(int(ed.est.tipo) == i, "abre " + EditorFundador.PARTES[i])
+	await clica(botoes(ed, "Acessórios")[0])
+	var oculos: String = ed.d.ficha.oculos
+	await clica(botoes(ed, "›")[0])
+	ok(ed.d.ficha.oculos != oculos, "a seta troca os óculos")
+	await clica(botoes(ed, "Rosto")[0])
+	await clica(botoes(ed, "#4c7fa8")[0])
+	ok(ed.d.ficha.olhos == "4c7fa8", "a amostra pinta os olhos")
+	ok(m.fundador.ficha.olhos != "4c7fa8", "nada muda antes de confirmar")
+	await clica(botoes(jogo.camada, "Usar este visual")[0])
+	ok(m.fundador.ficha.olhos == "4c7fa8" and m.pessoa(Fundador.ID).ficha_propria.chapeu == "bone" and not jogo.camada.visible, "confirmar vale para a carreira")

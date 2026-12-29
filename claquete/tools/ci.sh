@@ -35,6 +35,13 @@ if ! XDG_DATA_HOME="$log/vagas" CLAQUETE_TESTE_VAGAS="$log/vagas" timeout 120s g
   exit 1
 fi
 tail -n +3 "$log/vagas.log"
+echo "== Cliques"
+mkdir -p "$log/cliques"
+if ! XDG_DATA_HOME="$log/cliques" timeout 240s godot --headless --path . -- --tool=cliques > "$log/cliques.log" 2>&1 || grep -qE 'SCRIPT ERROR|^ERROR:|FALHOU' "$log/cliques.log" || ! grep -q ' 0 falhas' "$log/cliques.log"; then
+  cat "$log/cliques.log"
+  exit 1
+fi
+tail -n +3 "$log/cliques.log"
 
 n="$(nproc)"
 (( n > 4 )) && n=4
