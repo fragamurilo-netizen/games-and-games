@@ -252,6 +252,7 @@ func _novo(i: int, k: int) -> Dictionary:
 		"sim": false, "lado": 0.0, "troca": 0.0, "sabe": gira > 0.45, "reserva": lerpf(0.5, 0.28, clampf(dom(i, "linha"), 0.0, 1.0)), "treme": 0.17 * clampf(1.2 - dom(i, "linha"), 0.1, 0.8), "reage": 0.10 + 0.2 * (1.0 - clampf(dom(i, "frieza"), 0.0, 1.0))}
 	if i == me:
 		r["k"] = float(r["k"]) * float(ev["p"].get("eu", 1.0)) * byd(1.05, 1.0, 0.97)
+		r["giro"] = float(r["giro"]) * float(ev["p"].get("eu", 1.0))
 	if c1:
 		r["lado"] = 1.0 if (i * 7 + int(people[i].get("num", i))) % 3 != 0 else -1.0
 	return r
