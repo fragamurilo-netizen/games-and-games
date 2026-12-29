@@ -55,6 +55,8 @@ var starter_look := Vector3.ZERO
 var clock: Array[PainelLed] = []   # as duas faces do relógio da chegada
 var nomes: PainelLed               # a faixa com os nomes atrás dos blocos
 var dolly: Node3D
+var foto: FotoChegada               # imagem da linha de chegada, tira por tira
+var foto_t0 := 0.0
 var pf_said := false
 var pf_t := 0.0
 var recall_who := -1
@@ -257,6 +259,7 @@ func _furniture() -> void:
 	PropsPista.photo_cam(b, Transform3D(Basis.IDENTITY, Vector3(fx, 0, Venues.TR - 2.4)), 2.6)
 	clock = PropsPista.finish_clock(self, Props.facing(Vector3(fx + 4.5, 0, outer + 1.45), Vector3(fx - 30, 0, outer - 4)))
 	_clock()
+	foto = FotoChegada.nova(self, Vector3(fx, 0, Venues.TR + 4 * Venues.LANE), Vector3.RIGHT, 4 * Venues.LANE)
 	if not relay:
 		# atrás dos blocos, de frente para a chegada: raia 8 à esquerda de quem lê
 		nomes = PropsPista.start_screen(self, Transform3D(Basis(Vector3.UP, PI / 2), Vector3(Venues.TL - dist - 4.6, 0, Venues.TR + 4 * Venues.LANE)), 8 * Venues.LANE)
@@ -545,6 +548,7 @@ func _tick(dt: float) -> void:
 		_animate(i, dt)
 	_cams(dt)
 	_clock()
+	_foto_passo(dt)
 	if bool(run[me]["dq"]):
 		_end()
 		return
@@ -554,6 +558,19 @@ func _tick(dt: float) -> void:
 			all = false
 	if (all or gun > float(run[me]["done"]) + 3.0) and float(run[me]["done"]) > 0.0:
 		_end()
+
+
+## A fita da foto começa quando o líder está a dois palmos da linha, para a imagem abrir com ele inteiro.
+func _foto_passo(dt: float) -> void:
+	if foto == null:
+		return
+	if not foto.gravando and not foto.pronta:
+		for r: Dictionary in run:
+			if not bool(r["dq"]) and float(r["s"]) > dist - 0.75:
+				foto.arma(float(r["v"]))
+				foto_t0 = gun
+				break
+	foto.passo(dt)
 
 
 ## Interpola a passagem entre dois quadros. Inclui o tempo de reação e
@@ -1281,7 +1298,9 @@ func _end() -> void:
 			else:
 				var ext := gun + maxf(0.02, (dist - float(r["s"])) / maxf(6.0, float(r["v"])))
 				r["done"] = maxf(plan, ext) if r.has("alvo") else ext
-	finish(_order(), 3.2)
+	if foto != null:
+		foto.encerra()
+	finish(_order(), 3.2 if foto == null or not foto.pronta else 5.6)
 
 
 func _after(dt: float) -> void:
@@ -1299,6 +1318,8 @@ func _after(dt: float) -> void:
 		if a.layers.has(1):
 			a.layers[1] = (a.layers[1] as Vector3) * exp(-dt * 6.0)
 	_cams(dt)
+	if foto != null:
+		foto.encerra()
 	super._after(dt)
 
 
@@ -1322,6 +1343,16 @@ func _hud(h: Hud) -> void:
 		"volta", "dq":
 			return
 	h.board(str(ev["prova"]), _order())
+	if foto != null and foto.pronta and phase == "fim" and pt > 0.4:
+		if pt > 1.6:
+			Locutor.bridge("foto_imagem", 600.0)
+		var ls: Array = []
+		var ord: Array = range(people.size()).filter(func(i: int) -> bool: return float(run[i]["done"]) > 0.0 and not bool(run[i]["dq"]))
+		ord.sort_custom(func(x: int, y: int) -> bool: return float(run[x]["done"]) < float(run[y]["done"]))
+		for k in ord.size():
+			var tf := float(run[ord[k]]["done"])
+			ls.append([tf - foto_t0, "%dº" % (k + 1), str(people[ord[k]]["pais"]), Sport.fmt_time(tf, 3 if k > 0 and tf - float(run[ord[k - 1]]["done"]) < 0.01 else 2), ord[k] == me])
+		foto.desenha(h, ls)
 	var r: Dictionary = run[me]
 	h.bar(Rect2(h.W - 348, 178, 300, 10), clampf(float(r["s"]) / dist, 0, 1), Hud.CORAL)
 	if float(r["done"]) > 0.0 or bool(r["dq"]):

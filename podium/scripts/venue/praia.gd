@@ -178,9 +178,9 @@ static func morro(parent: Node3D, c: Vector3, meia: Vector2, cupulas: Array, sd 
 
 func _enseada(rg: RandomNumberGenerator) -> void:
 	Stage.skyline(self, Vector3(-60, 0, 205), 900, 44, 6, 46.0)
-	Stage.skyline(self, Vector3(-640, 2, -300), 260, 16, 9, 38.0)
 	if Stage.paisagem("mar", deg_to_rad(-130.0), 0.0):
 		return      # costa de foto: serra com casario de um lado, mar aberto do outro
+	Stage.skyline(self, Vector3(-640, 2, -300), 260, 16, 9, 38.0)
 	# ponta esquerda alta, com um pão de granito; ponta direita baixa e comprida; ilha com farol no meio do mar
 	morro(self, Vector3(-560, NIVEL, -610), Vector2(330, 250), [[40, 20, 62, 205, 3.4], [-70, -10, 95, 128, 2.6], [150, 50, 60, 74, 2.8], [-210, 20, 110, 160, 2.4], [215, 80, 45, 34, 2.6]], 4)
 	morro(self, Vector3(690, NIVEL, -720), Vector2(420, 230), [[-240, 40, 70, 58, 2.6], [-110, 10, 90, 104, 2.4], [60, 0, 120, 150, 2.3], [250, -10, 130, 178, 2.2], [-330, 60, 40, 24, 2.6]], 9)

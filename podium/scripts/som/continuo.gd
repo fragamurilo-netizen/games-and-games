@@ -8,13 +8,31 @@ var _v := {}                       # laço -> volume agora
 var _alvo := {}                    # laço -> [volume, tom]
 var _antes := Vector3.ZERO
 var _freio := 0.0
+var _hora := 0.0
+var _vez := {}                     # som solto -> hora da próxima vez
 
 
 func limpa() -> void:
 	_v.clear()
 	_alvo.clear()
 	_antes = Vector3.ZERO
+	_vez.clear()
+	_hora = 0.0
 	Mesa.submersa = false
+
+
+## Som solto que volta de tempos em tempos. O intervalo sai de um hash da hora: não toca no sorteio da prova.
+func _de_vez(n: String, cada: float, folga: float, vol: float, pos: Variant = null) -> void:
+	if not _vez.has(n):
+		_vez[n] = _hora + cada * 0.6
+	if _hora < float(_vez[n]):
+		return
+	var h := float(absi(hash([n, roundi(_hora * 10.0)])) % 1000) / 1000.0
+	_vez[n] = _hora + cada + folga * h
+	if pos is Vector3:
+		Sfx.em(n, pos, vol, 0.93 + 0.14 * h)
+	else:
+		Sfx.play(n, vol, 0.93 + 0.14 * h)
 
 
 func _q(n: String, vol: float, tom := 1.0) -> void:
@@ -25,6 +43,7 @@ func passo(s: Sport, dt: float) -> void:
 	if dt <= 0.0:
 		return
 	_alvo.clear()
+	_hora += dt
 	var perto := 1.35 if s.cam.subjective else 1.0          # nos olhos do atleta o vento enche o ouvido
 	match str(s.ev["script"]):
 		"race_pace": _pace(s, perto)
@@ -36,6 +55,16 @@ func passo(s: Sport, dt: float) -> void:
 		"winter": _q("vento_rosto", 0.45 * perto)
 		"racket": _saibro(s, dt)
 		"golf": _q("mata", 0.30)
+		"equestrian":
+			var c := s.athlete_of(s.me)
+			if c != null:
+				_de_vez("bufa", 7.0, 9.0, 0.34, c.global_position)
+		"swim":
+			var r := _meu(s)
+			if str(s.get("state")) == "prova" and float(r.get("done", -1.0)) <= 0.0 and not Mesa.submersa:
+				_de_vez("golfada", 2.2, 0.8, 0.26)
+	if s.rain > 0.8:
+		_de_vez("trovao", 34.0, 40.0, 0.42)
 	_agua(s)
 	for n: String in _alvo:
 		var a := lerpf(float(_v.get(n, 0.0)), float(_alvo[n][0]), 1.0 - exp(-SUAVE * dt))

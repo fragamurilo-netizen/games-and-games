@@ -167,6 +167,7 @@ static func folha(tex: String) -> ShaderMaterial:
 		var m := ShaderMaterial.new()
 		m.shader = load("res://assets/shaders/folha.gdshader")
 		m.set_shader_parameter("tex", Build.relief(tex))
+		m.set_shader_parameter("escuro", 0.62 if tex == "palma" else 1.0)
 		_folha[tex] = m
 	return _folha[tex]
 

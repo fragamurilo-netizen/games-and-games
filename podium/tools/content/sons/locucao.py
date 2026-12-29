@@ -38,6 +38,9 @@ def main():
         if pr.split(" ")[0] != e["esporte"].split(" ")[0]: t += ". " + pr
         else: t = pr
         F["prova_" + e["id"]] = (t + ("." if tem else ", " + s + "."), 1.08)
+    # comentários de data/comentarios.json que ainda não têm gravação
+    for k, v in json.load(open(DADOS + "/comentarios.json", encoding="utf8")).items():
+        if isinstance(v, str) and not os.path.exists(OUT + "/voz/" + k + ".ogg"): F[k] = (v, 1.0)
     so = sys.argv[1:]; os.makedirs(OUT + "/voz", exist_ok=True)
     def um(k): grava("voz/" + k, diz(*F[k]), 2)
     with ThreadPoolExecutor(3) as ex: list(ex.map(um, [k for k in F if not so or k in so]))
