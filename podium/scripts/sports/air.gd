@@ -283,7 +283,7 @@ func _setup() -> void:
 		mate(me).visible = true
 	var r := RandomNumberGenerator.new()
 	r.seed = hash("%s|%d" % [ev["id"], int(rng.seed)])
-	bot_mao = 0.80 + 0.13 * r.randf()
+	bot_mao = (0.80 if kind != "mesa" else 0.77) + 0.13 * r.randf()
 	r.seed = int(P()["semente"]) + 5
 	folga = float(ev["p"].get("folga", 1.0))
 	preset = [2, 0, 1][clampi(int(ev["p"].get("plano", 1)), 0, 2)]

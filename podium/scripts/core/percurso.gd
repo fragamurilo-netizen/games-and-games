@@ -31,7 +31,7 @@ const FASES := {
 	"argolas": [["Classificação", 3, 0, 8]],
 	"cavalo": [["Classificação", 3, 0, 8]],
 	"geral": [["Classificação", 3, 0, 24]],
-	"ritmica_geral": [["Classificação", 3, 0, 8]],
+	"ritmica_geral": [["Classificação", 3, 0, 10]],
 	"arco_r": [["Classificação", 3, 0, 8]],
 	"bola_r": [["Classificação", 3, 0, 8]],
 	"macas_r": [["Classificação", 3, 0, 8]],
