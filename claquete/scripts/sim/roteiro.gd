@@ -186,8 +186,9 @@ static func _papeis(m: Mundo, r: Dictionary, sexo: String, iso: String) -> Array
 	var g: String = r.genero
 	var conflito := "rival" if g in ["romance", "comedia", "musical", "drama"] else "antagonista"
 	var tipos := [["protagonista", 1.0], ["copro", 0.7], [conflito, 0.46], ["coadjuvante", 0.3]]
-	for i in m.rng.randi_range(0, 2): tipos.append(["coadjuvante", 0.2])
-	if m.rng.randf() < 0.4: tipos.append(["participacao", 0.1])
+	var tam: Array = Conjunto.TAMANHO[g]
+	for i in range(1, m.rng.randi_range(int(tam[0]), int(tam[1]))): tipos.append(["coadjuvante", Conjunto.PESOS[i]])
+	if m.rng.randf() < 0.34: tipos.append(["participacao", 0.08])
 	var fora := []
 	var usados := {}
 	var culturas := [iso, iso, iso, r.pais]
@@ -195,19 +196,35 @@ static func _papeis(m: Mundo, r: Dictionary, sexo: String, iso: String) -> Array
 	r.mirim = mirim
 	if mirim == "heroi": tipos.append(["coadjuvante", 0.3])
 	var jovens: Array = {"heroi": [0, tipos.size() - 1], "par": [1], "apoio": [3]}.get(mirim, [])
+	var idade0 := 0
+	var fila := []
 	for i in tipos.size():
 		var s: String = sexo if i == 0 else ("F" if m.rng.randf() < 0.5 else "M")
 		if i == 1 and (g == "romance" or m.rng.randf() < 0.7): s = "F" if sexo == "M" else "M"
 		var centro: int = m.sortear([22, 26, 30, 34, 38, 42, 47, 54, 62, 70] if i != 1 else [24, 28, 32, 36, 40, 46])
 		var jovem: bool = i in jovens
 		if jovem: centro = Mirins.idade_central(m)
-		var terra: String = m.sortear(culturas)
+		if i == 0:
+			idade0 = centro
+			fila = Conjunto.lacos(m, r, centro if not jovem else 11, tipos.size())
+		var laco := ""
+		if i > 0 and jovem: laco = "j:" + mirim
+		elif i == 1: laco = "par" if g == "romance" and mirim != "heroi" else ("mentor" if mirim == "heroi" else "")
+		elif tipos[i][0] == "participacao": laco = "cameo"
+		elif i > 2:
+			laco = fila.pop_front()
+		if laco != "" and not jovem: centro = Conjunto.centro(m, laco, idade0)
+		var parente: bool = Conjunto.LACOS.has(laco) and Conjunto.LACOS[laco][4]
+		var terra: String = m.sortear(culturas) if not parente else fora[0].iso
 		var n: String = Nomes.personagem(m.rng, terra, s, r.epoca, centro, m.ano())
 		var ch: String = Nomes.apelido(n, terra)
 		for k in 20:
 			if not usados.has(ch): break
 			n = Nomes.personagem(m.rng, terra, s, r.epoca, centro, m.ano())
 			ch = Nomes.apelido(n, terra)
+		if parente and n.contains(" ") and String(fora[0].nome).contains(" ") and r.epoca not in ["antiguidade", "medieval", "espaco", "fabula"]:   # parente usa o sobrenome da casa
+			var casa := Nomes.sobrenome(fora[0].nome, terra)
+			n = "%s %s" % [casa, ch] if String(fora[0].nome).begins_with(casa + " ") else "%s %s" % [ch, casa]
 		usados[ch] = true
 		var tr := []
 		for k in (2 if i < 4 else 1):
@@ -216,7 +233,7 @@ static func _papeis(m: Mundo, r: Dictionary, sexo: String, iso: String) -> Array
 		var pede: Dictionary = Banco.generos[g].atrib.duplicate()
 		for t in tr:
 			for a in R.tracos[t].pede: pede[a] = pede.get(a, 0.0) + float(R.tracos[t].pede[a]) * 1.4
-		fora.append({"nome": n, "chama": ch, "iso": terra, "tipo": tipos[i][0], "peso": tipos[i][1], "sexo": s, "idade_min": maxi(18, centro - 7) if not jovem else maxi(Mirins.MIN, centro - 2), "idade_max": centro + 9 if not jovem else mini(Mirins.ADULTO - 1, centro + 2), "tracos": tr, "pede": pede,
+		fora.append({"nome": n, "chama": ch, "iso": terra, "tipo": tipos[i][0], "laco": laco, "peso": tipos[i][1], "sexo": s, "idade_min": maxi(18, centro - 7) if not jovem else maxi(Mirins.MIN, centro - 2), "idade_max": centro + 9 if not jovem else mini(Mirins.ADULTO - 1, centro + 2), "tracos": tr, "pede": pede,
 			"ator": "", "cache": 0.0, "pct": 0.0, "nome_cartaz": false, "bonus": 0.0})
 	return fora
 

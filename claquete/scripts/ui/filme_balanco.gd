@@ -130,7 +130,8 @@ static func salas(t: Tela, f: Dictionary) -> Control:
 		mp.dicas[i] = "%s\n%s" % [Banco.pais(i), m.dinheiro(f.por_pais[i])]
 	var it := []
 	for i in isos.slice(0, 18): it.append([Banco.pais(i), f.por_pais[i], Grafico.SERIE[0]])
-	var direita := Ui.coluna([], 10)
+	var direita := Ui.coluna([SalasCasa.carreira(t, f)], 14)
+	if f.has("no_ar") or f.has("digital"): direita.add_child(Tela.secao("Em casa", SalasCasa.em_casa(t, f)))
 	if f.get("extrato_salas", []):
 		var grade := Ui.coluna([Pecas.maquina_forte("SESSÕES E OCUPAÇÃO  /  SIMULAÇÃO", 15)], 4)
 		for e in f.extrato_salas:

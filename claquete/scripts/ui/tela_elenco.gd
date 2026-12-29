@@ -181,7 +181,7 @@ func _faixa(f: Dictionary, cargo: String) -> Control:
 	var tx := Ui.coluna([], 2)
 	if cargo.begins_with("p"):
 		var p: Dictionary = f.papeis[cargo.substr(1).to_int()]
-		tx.add_child(Pecas.maquina_forte("%s, %s" % [p.nome, String(Roteiro.TIPOS_PAPEL[p.tipo]).to_lower()], 20))
+		tx.add_child(Pecas.maquina_forte("%s, %s" % [p.nome, Conjunto.baixo(Conjunto.funcao(f, cargo.substr(1).to_int()))], 20))
 		var pede: Array = p.pede.keys() if p.pede is Dictionary else p.pede
 		tx.add_child(Pecas.maquina("%s, %d a %d anos. %s. Pede %s." % [{"F": "Mulher", "M": "Homem"}.get(p.sexo, "Qualquer pessoa"), p.idade_min, p.idade_max, ", ".join(p.tracos.map(func(t): return Banco.roteiros.tracos[t].nome)), " e ".join(pede.slice(0, 2).map(func(a): return String(Banco.NOME_ATRIB.get(a, a)).to_lower()))], 15))
 	else:

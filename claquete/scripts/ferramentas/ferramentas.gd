@@ -55,7 +55,7 @@ func _toca(m: Mundo, semanas: int) -> void:
 ## --so=dados|regras|talentos|bastidores|series|viagens|jornal|estatisticas|acervo|noites|sets|partidas roda só um grupo; --parte=0..3 divide os bastidores em quatro e --parte=0..4 as partidas em cinco.
 func teste(so := "", parte_ := -1) -> int:
 	parte = parte_
-	for p in ["dados", "regras", "talentos", "bastidores", "series", "viagens", "jornal", "estatisticas", "acervo", "noites", "sets", "partidas", "mercado", "fundador", "direcao", "diretoria", "trajetoria", "oficina", "mirins", "exibicao"]: if so in ["", p]: call("_" + p)
+	for p in ["dados", "regras", "talentos", "bastidores", "series", "viagens", "jornal", "estatisticas", "acervo", "noites", "sets", "partidas", "mercado", "fundador", "direcao", "diretoria", "trajetoria", "oficina", "mirins", "exibicao", "conjunto", "selo"]: if so in ["", p]: call("_" + p)
 	if feitos == 0: return 2
 	print("%d verificações, %d falhas" % [feitos, falhas])
 	return 1 if falhas else 0
@@ -488,6 +488,14 @@ func _fundador() -> void:
 
 func _exibicao() -> void:
 	load("res://scripts/ferramentas/teste_exibicao.gd").rodar(self)
+
+
+func _conjunto() -> void:
+	load("res://scripts/ferramentas/teste_conjunto.gd").rodar(self)
+
+
+func _selo() -> void:
+	load("res://scripts/ferramentas/teste_selo.gd").rodar(self)
 
 
 func _mirins() -> void:

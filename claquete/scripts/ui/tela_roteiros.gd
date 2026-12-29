@@ -246,7 +246,7 @@ func _surpresa() -> Control:
 		var lap := P.bot_papel("", func(): Caderno.gente(jogo, {"iso": p.get("iso", r.pais), "sexo": p.sexo, "epoca": r.epoca, "idade": (int(p.idade_min) + int(p.idade_max)) / 2, "atual": p.nome}, func(nome, iso): m.batizar(r, i, nome, iso); refaz()))
 		lap.icon = Icone.tex("lapis", 14, P.TINTA_PAPEL)
 		lap.tooltip_text = "Escrever o nome"
-		c.add_child(Ui.linha([Bandeira.no(p.iso, 13), Ui.larg(P.maquina_forte(p.nome, 16), 200), Ui.cresce(P.maquina("%s, %d a %d anos, %s." % [Roteiro.TIPOS_PAPEL[p.tipo], p.idade_min, p.idade_max, tr], 14, P.CINZA_PAPEL)), d, lap], 7))
+		c.add_child(Ui.linha([Bandeira.no(p.iso, 13), Ui.larg(P.maquina_forte(p.nome, 16), 200), Ui.cresce(P.maquina("%s, %d a %d anos, %s." % [Conjunto.funcao(r, i), p.idade_min, p.idade_max, tr], 14, P.CINZA_PAPEL)), d, lap], 7))
 	c.add_child(FolhaRoteiro._titulo("Cenas que definem o filme"))
 	for k in r.cenas.size(): c.add_child(FolhaRoteiro._par(Ui.larg(P.maquina_forte("%d." % (k + 1), 15, P.CINZA_PAPEL), 26), P.maquina("%s. %s" % [r.cenas[k].nome, r.cenas[k].texto], 14)))
 	# quem escreve e quanto custa

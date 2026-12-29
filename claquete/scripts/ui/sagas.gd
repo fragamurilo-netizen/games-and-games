@@ -111,7 +111,7 @@ static func _ficha(t: Tela, f: Dictionary, tipo: String) -> Control:
 		if not op.has("papel"): op.papel = v[0][0]
 		for q in v.slice(0, 5):
 			var p: Dictionary = f.papeis[q[0]]
-			var linha := Ui.coluna([Ui.rot(Nomes.chama(p), 16, Ui.TINTA, true), Ui.rot("%s, %s" % [Roteiro.TIPOS_PAPEL.get(p.tipo, p.tipo), m.pessoa(p.ator).nome if p.ator != "" else "sem ator"], 13, Ui.CINZA), Ui.linha([Ui.rot("Simpatia", 12, Ui.CINZA), Ui.larg(Ui.barra(q[1], Ui.cor_nota(q[1]), 5), 70)], 6)], 3)
+			var linha := Ui.coluna([Ui.rot(Nomes.chama(p), 16, Ui.TINTA, true), Ui.rot("%s, %s" % [Conjunto.funcao(f, q[0]), m.pessoa(p.ator).nome if p.ator != "" else "sem ator"], 13, Ui.CINZA), Ui.linha([Ui.rot("Simpatia", 12, Ui.CINZA), Ui.larg(Ui.barra(q[1], Ui.cor_nota(q[1]), 5), 70)], 6)], 3)
 			ql.add_child(Ui.clicavel(linha, func():
 				op.papel = q[0]
 				op.erase("titulo")

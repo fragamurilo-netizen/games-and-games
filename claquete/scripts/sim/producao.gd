@@ -73,7 +73,7 @@ static func percentual(f: Dictionary) -> float:
 
 
 static func custo_total(f: Dictionary) -> float:
-	return f.orcamento + custo_pessoas(f)
+	return f.orcamento + custo_pessoas(f) + (Conjunto.custo(f) if not f.has("apoio") else 0.0)
 
 
 ## Verba que resolve bem a história, na moeda do ano: gênero, época da trama, imagem, técnica e país.
@@ -185,6 +185,7 @@ static func sinal_verde(m: Mundo, f: Dictionary) -> void:
 		var id := quem(f, c)
 		var a := {"direcao": [m.semana, fim + int(f.prazo.pos) / 2], "montagem": [fim, fim + int(f.prazo.pos)], "musica": [fim, fim + int(f.prazo.pos)]}.get(c, [ini - (2 if f.ensaio > 1 else 0), fim]) as Array
 		m.compromisso(id, a[0], a[1], f.titulo, f.id)
+	Conjunto.escalar(m, f)
 	Fundador.agendar(m, f)
 	Rivais.trocar_elenco(m, f)
 
@@ -379,7 +380,7 @@ static func corte_padrao(m: Mundo, f: Dictionary) -> Dictionary:
 
 
 static func dur_ideal(m: Mundo, f: Dictionary) -> float:
-	return float(Banco.generos[f.genero].duracao) * (0.72 if m.ano() < 1930 else 1.0) + (f.papeis.size() - 5) * 3.0 + (8.0 if f.epoca not in ["atual", "futuro"] else 0.0)
+	return float(Banco.generos[f.genero].duracao) * (0.72 if m.ano() < 1930 else 1.0) + (f.papeis.size() - 7) * 2.0 + (8.0 if f.epoca not in ["atual", "futuro"] else 0.0)
 
 
 static func nota_corte(m: Mundo, f: Dictionary) -> float:
@@ -417,7 +418,7 @@ static func componentes(m: Mundo, f: Dictionary) -> Dictionary:
 		var w: float = maxf(0.16, f.papeis[i].peso)
 		e += Elenco.encaixe_papel(m, f.papeis[i].ator, f, f.papeis[i]) * w
 		peso += w
-	d.elenco = clampf(e / peso + quimica(m, f) * 0.9 + (int(f.ensaio) - 1) * 1.5 + (Elenco.atrib(m, f.equipe.direcao.id, "elenco") - 65.0) * 0.12, 1, 99)
+	d.elenco = clampf(e / peso + quimica(m, f) * 0.9 + (int(f.ensaio) - 1) * 1.5 + (Elenco.atrib(m, f.equipe.direcao.id, "elenco") - 65.0) * 0.12 + Conjunto.ajuste(m, f), 1, 99)
 	d.fotografia = Elenco.encaixe(m, f.equipe.fotografia.id, f, "fotografia") * 0.62 + nota_verba(m, f, "fotografia") * 0.38
 	d.arte = nota_verba(m, f, "cenarios") * 0.5 + nota_verba(m, f, "figurino") * 0.22 + autenticidade(f) * 0.28
 	d.efeitos = nota_verba(m, f, "efeitos" if float(Banco.generos[f.genero].pesos.efeitos) >= float(Banco.generos[f.genero].pesos.acao) else "acao") * 0.7 + Elenco.atrib(m, f.equipe.direcao.id, "tecnica") * 0.3

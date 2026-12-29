@@ -23,7 +23,7 @@ static func monta(m: Mundo, r: Dictionary, resumo := false) -> VBoxContainer:
 	c.add_child(_titulo("Personagens"))
 	for p in r.papeis:
 		var tr := ", ".join(p.tracos.map(func(t): return String(Banco.roteiros.tracos[t].nome).to_lower()))
-		c.add_child(_par(Ui.larg(P.maquina_forte(p.nome, 15), 190), P.maquina("%s, %s, %d a %d anos. Precisa parecer %s." % [Roteiro.TIPOS_PAPEL[p.tipo], "mulher" if p.sexo == "F" else "homem", p.idade_min, p.idade_max, tr], 14, P.CINZA_PAPEL)))
+		c.add_child(_par(Ui.larg(P.maquina_forte(p.nome, 15), 190), P.maquina("%s, %s, %d a %d anos. Precisa parecer %s." % [Conjunto.funcao(r, r.papeis.find(p)), "mulher" if p.sexo == "F" else "homem", p.idade_min, p.idade_max, tr], 14, P.CINZA_PAPEL)))
 	c.add_child(_titulo("Cenas que definem o filme"))
 	for k in r.cenas.size():
 		var x: Dictionary = r.cenas[k]

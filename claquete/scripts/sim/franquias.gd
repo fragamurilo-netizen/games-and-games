@@ -184,7 +184,7 @@ static func _personagens(m: Mundo, f: Dictionary, r: Dictionary, tipo: String, e
 	var passa := maxi(1, anos_desde(m, f)) if tipo in ["sequencia", "final", "legado"] else 0
 	var pares := []   # [índice no novo, papel antigo, quanto muda a idade, o ator pode voltar?]
 	match tipo:
-		"sequencia", "final": for i in mini(4 if tipo == "final" else 2, mini(f.papeis.size(), r.papeis.size())): pares.append([i, f.papeis[i], passa, true])
+		"sequencia", "final": for i in mini(5 if tipo == "final" else 3, mini(f.papeis.size(), r.papeis.size())): pares.append([i, f.papeis[i], passa, true])
 		"legado": for i in mini(2, r.papeis.size() - 1): pares.append([i + 1, f.papeis[i], passa, true])   # a gente nova ocupa o primeiro papel
 		"preludio": for i in 2: pares.append([i, f.papeis[i], -12, false])
 		"derivado": pares = [[0, f.papeis[estrela], 1, true], [r.papeis.size() - 1, f.papeis[0], 1, true]]
@@ -192,6 +192,7 @@ static func _personagens(m: Mundo, f: Dictionary, r: Dictionary, tipo: String, e
 		"encontro":
 			pares.append([0, f.papeis[0], 1, true])
 			if m.filmes.has(op.get("com", "")): pares.append([1, m.filmes[op.com].papeis[0], 1, true])
+	if tipo in ["derivado", "encontro", "legado"]: Conjunto.solta(r)
 	var usados := {}
 	for q in pares: usados[Nomes.chama(q[1])] = true
 	for i in r.papeis.size():   # ninguém novo repete o nome de quem volta
@@ -210,6 +211,7 @@ static func _personagens(m: Mundo, f: Dictionary, r: Dictionary, tipo: String, e
 		var velho := Nomes.chama(novo)
 		var menor: bool = int(a.idade_max) < 18
 		a.anterior = a.ator if q[3] else ""
+		if tipo in ["derivado", "encontro", "legado"]: a.erase("laco")
 		for k in ["retrato_papel", "ator_papel", "idade_papel", "figurino_manual"]: a.erase(k)
 		var mn := int(a.idade_min) + int(q[2])
 		var mx := int(a.idade_max) + int(q[2]) + (3 if q[2] > 0 else 0)

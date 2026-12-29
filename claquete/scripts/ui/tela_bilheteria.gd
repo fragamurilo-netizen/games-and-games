@@ -6,12 +6,14 @@ var f := {}
 
 func topo() -> Control:
 	var n := m.meus("pronto").filter(func(x): return x.data < 0).size()
-	return abas("aba", [["estreias", "Marcar estreia (%d)" % n if n else "Marcar estreia"], ["parada", "Parada da semana"], ["mundo", "Países"], ["recordes", "Recordes"], ["rivais", "Produtoras"]], "estreias" if n else "parada")
+	var tv := [["streaming", "Streaming"]] if m.ano() >= 2008 else []
+	return abas("aba", [["estreias", "Marcar estreia (%d)" % n if n else "Marcar estreia"], ["parada", "Parada da semana"]] + tv + [["mundo", "Países"], ["recordes", "Recordes"], ["rivais", "Produtoras"]], "estreias" if n else "parada")
 
 
 func monta() -> Control:
 	match est.get("aba", "parada"):
 		"estreias": return _estreias()
+		"streaming": return SalasCasa.streaming(self)
 		"mundo": return _mundo()
 		"recordes": return _recordes()
 		"rivais": return _companhias()
@@ -144,7 +146,9 @@ func _col_filme(visto: Dictionary, P: Dictionary) -> Control:
 
 
 func _condicoes(P: Dictionary) -> Dictionary:
-	return {"horario": P.get("horario", "normal"), "preco_rel": P.get("preco_rel", 1.0), "mercado_estreia": P.get("pais", m.estudio.pais)}
+	var c := {"horario": P.get("horario", "normal"), "preco_rel": P.get("preco_rel", 1.0), "mercado_estreia": P.get("pais", m.estudio.pais)}
+	if Exibicao.tem_janela(m): c.janela_dias = P.get("janela", Exibicao.dias(m, f))
+	return c
 
 
 func _simular(P: Dictionary, visto := {}) -> Dictionary:
@@ -187,6 +191,7 @@ func _col_plano(P: Dictionary) -> Control:
 		var taxa := Bilheteria.sobrecarga(m, f, P.data)
 		if taxa > 0: c.add_child(Ui.rot("Agenda de distribuição sobrecarregada. Alcance até %d%% menor fora da rede. Espaçar as estreias ou contratar uma chefia pode ajudar." % roundi(taxa * 100), 14, Ui.MEDIO, false, true))
 		c.add_child(Ui.rot("Cópias e entrega já incluídas no total (%s). Filiais, parceiros e pré-vendas dão acesso direto às salas locais. Uma chefia de distribuição reduz em 20%% a tarifa internacional." % m.dinheiro(entrega), 14, Ui.CINZA, false, true))
+	if Exibicao.tem_janela(m): c.add_child(SalasCasa.janela(self, P, f))
 	c.add_child(_sessoes(P))
 	var l3 := Ui.fluxo([], 8)
 	for k in Bilheteria.GANCHOS:

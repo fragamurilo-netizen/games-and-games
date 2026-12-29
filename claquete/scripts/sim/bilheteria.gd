@@ -60,7 +60,7 @@ static func conhecimento(m: Mundo, f: Dictionary) -> float:
 	efetivo *= clampf(1.0 + (lembranca - 60.0) * 0.0014, 0.95, 1.05)
 	var tr := Trailer.publicado(f)
 	if tr.has("conversao"): efetivo *= clampf(0.94 + tr.conversao * 0.65, 0.94, 1.11)
-	return clampf(0.05 + 0.95 * (1.0 - exp(-pow(efetivo, 0.8) / 16.0)) + f.hype / 300.0, 0.02, 1.0)
+	return clampf(0.05 + 0.95 * (1.0 - exp(-pow(efetivo, 0.8) / 16.0)) + f.hype / 300.0 + Selo.empurrao(m, f), 0.02, 1.0)
 
 
 ## Força do elenco para levar gente ao cinema, de 0 a 1. Com país, usa a fama que cada um tem ali.
@@ -351,7 +351,8 @@ static func calendario(f: Dictionary, sem: int) -> float:
 
 ## Fração do público que volta a encher a sala na semana seguinte.
 static func retencao(m: Mundo, f: Dictionary) -> float:
-	return pernas(f) if m.ano() >= 1975 else lerpf(pernas(f), 0.86, 0.35)   # antes da estreia em massa os filmes rodavam meses
+	var p := minf(0.9, pernas(f) + Selo.pernas(m, f))
+	return p if m.ano() >= 1975 else lerpf(p, 0.86, 0.35)   # antes da estreia em massa os filmes rodavam meses
 
 
 static func pernas(f: Dictionary) -> float:

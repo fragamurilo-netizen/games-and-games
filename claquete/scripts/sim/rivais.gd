@@ -589,7 +589,7 @@ static func gerar_ano(m: Mundo, ano: int) -> void:
 	var ests := estudios()
 	var v := []
 	var usados := {}
-	var astros := Elenco.procurar(m, {"cargo": "ator", "fama_min": 30.0, "quantos": 900})
+	var astros := Elenco.procurar(m, {"cargo": "ator", "fama_min": 22.0, "quantos": 1700})
 	var dirs := Elenco.procurar(m, {"cargo": "direcao", "fama_min": 22.0, "quantos": 420})
 	# Além dos grandes, cada país com premiação própria e o país do estúdio têm a sua safra.
 	var casas := {m.estudio.pais: 1}
@@ -608,8 +608,8 @@ static func gerar_ano(m: Mundo, ano: int) -> void:
 		var d: String = _pega(m, candidatos.direcao.get(e[1], dirs), usados, e[1], 0.9, [], c.relacoes)
 		if d == "": continue
 		var el := []
-		for j in m.rng.randi_range(3, 6):
-			var a := _pega(m, candidatos.ator.get(e[1], astros), usados, e[1], 0.55 + j * 0.25, el + [d], c.relacoes)
+		for j in m.rng.randi_range(5, 9):
+			var a := _pega(m, candidatos.ator.get(e[1], astros), usados, e[1], 0.42 + j * 0.12, el + [d], c.relacoes)
 			if a != "": el.append(a)
 		if el.is_empty(): continue
 		var g2 := ""
@@ -617,12 +617,13 @@ static func gerar_ano(m: Mundo, ano: int) -> void:
 		var r := {"genero": g, "loc": m.sortear(Banco.locacoes).id, "pais": e[1], "papeis": Nomes.dupla(m, e[1])}
 		var q := clampf(float(m.pessoa(d).talento) * 0.45 + float(m.pessoa(el[0]).talento) * 0.2 + m.rng.randfn(16.0, 13.0), 18, 97)
 		var est := 0.0
-		for a in el: est += pow(m.fama(a) / 100.0, 2.4)
+		var puxam := el.slice(0, 5)   # só os primeiros nomes levam gente ao cinema
+		for a in puxam: est += pow(m.fama(a) / 100.0, 2.4)
 		var orc := float(Banco.generos[g].orc) * clampf(exp(m.rng.randfn(-0.25 if k > 60 else 0.2, 0.5)), 0.15, 2.4) * Banco.custo_pais(e[1])
 		var sem := m.rng.randi() % 51
 		if orc > 95.0: sem = 17 + m.rng.randi() % 15 if m.rng.randf() < 0.6 else 45 + m.rng.randi() % 6
 		var o := {"id": m.novo_id("g"), "real": false, "titulo": Roteiro.titulo(m, r), "ano": ano, "semana": sem, "semana_abs": m.semana_abs(ano, sem), "genero": g, "genero2": g2 if g2 != g else "", "elenco": el, "diretor": d,
-			"critica": float(int(q)), "bil": 0.0, "semanas_bil": [], "elo": est / el.size(), "escala": orc * Banco.indice(ano), "est": false, "pais": e[1], "estudio": e[0], "n": 20, "lingua": Banco.paises[e[1]].lingua, "dur": int(float(Banco.generos[g].duracao) + m.rng.randfn(0, 10)), "custo": orc * Banco.indice(ano), "meu": false}
+			"critica": float(int(q)), "bil": 0.0, "semanas_bil": [], "elo": est / puxam.size(), "escala": orc * Banco.indice(ano), "est": false, "pais": e[1], "estudio": e[0], "n": 20, "lingua": Banco.paises[e[1]].lingua, "dur": int(float(Banco.generos[g].duracao) + m.rng.randfn(0, 10)), "custo": orc * Banco.indice(ano), "meu": false}
 		o.ret = retencao(g, q, ano)
 		c.carteira[o.id] = o.semana_abs
 		v.append(o)

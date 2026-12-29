@@ -311,6 +311,9 @@ static func avaliar(m: Mundo, id: String, f: Dictionary, cargo: String) -> Dicti
 			motivos.append("+ O papel já é dessa pessoa")
 		else: i -= 3.0
 	if f.publico == "18" and fama > 80: i -= 3.0
+	var selo := Selo.convite(m, id, f, cargo)
+	i += selo[0]
+	if selo[1]: motivos.append(selo[1])
 	var ar := Bastidores.peso_convite(m)
 	i += ar
 	if ar < -4.0: motivos.append("- O clima do estúdio anda ruim")
@@ -535,7 +538,7 @@ static func sugerir(m: Mundo, f: Dictionary, cargo: String, quantos := 6) -> Arr
 			var av := avaliar(m, id, f, cargo)
 			if not av.aceita: continue
 			var e := encaixe_visto(m, id, f, cargo)
-			v.append([id, e, av.pedido, av.interesse, e + m.fama(id) * 0.12 - maxf(0.0, av.pedido / teto - 1.0) * 26.0])
+			v.append([id, e, av.pedido, av.interesse, e + m.fama(id) * 0.12 + (Conjunto.combina(m, f, papel, id) if papel else 0.0) - maxf(0.0, av.pedido / teto - 1.0) * 26.0])
 		if v.size() >= quantos: break
 	# quem fez o personagem no filme anterior abre a lista
 	var antes: String = papel.get("anterior", "")

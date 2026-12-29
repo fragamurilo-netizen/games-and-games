@@ -240,7 +240,10 @@ func _roteiro() -> Control:
 func _equipe() -> Control:
 	var pode: bool = f.fase == "desenvolvimento"
 	var g := Ui.fluxo([], 12)
-	for c in Producao.cargos(f): g.add_child(_vaga(c, pode))
+	for c in Producao.cargos(f): if c.begins_with("p"): g.add_child(_vaga(c, pode))
+	var vagas := Ui.coluna([ElencoGrupo.chefia(self, f, pode, func(c, id):
+		if id == Fundador.ID: faz("Função liberada.", func(): Fundador.assumir(m, f, c)).call()
+		else: _trocar(c, id)), g], 14)
 	var col := Ui.coluna([], 12)
 	if m.fundador:
 		var lista := Fundador.funcoes(f)
@@ -256,10 +259,8 @@ func _equipe() -> Control:
 		col.add_child(Ui.linha([Ui.cresce(Ui.rot("Clique num cargo para procurar alguém e negociar." if falta else "Equipe fechada. Dá para trocar pagando 10% do cachê.", 15, Ui.CINZA)),
 			Ui.bot_ic("dado", func(): Sorteio.nomes_novos(m, f); m.salvar(); jogo.atualizar(), "Batizar todas as personagens de novo", 17, "Sortear nomes"),
 			Ui.bot("Deixar o departamento fechar o resto", faz("O departamento de elenco fechou os cargos que faltavam.", func(): m.escalar_tudo(f)))]))
-	col.add_child(rola("vagas", g))
-	if f.papeis[0].ator and f.papeis[1].ator:
-		var q := Producao.quimica(m, f)
-		col.add_child(Pecas.corpo_icone("coracao", "Entre %s e %s: %s" % [m.pessoa(f.papeis[0].ator).nome, m.pessoa(f.papeis[1].ator).nome, "faísca em cena" if q > 5 else ("boa parceria" if q > 1 else ("cada um na sua" if q > -1.5 else "não combinam"))], Ui.BOM if q > 1 else (Ui.CINZA if q > -1.5 else Ui.RUIM), 15))
+	col.add_child(Ui.linha([Ui.enche(rola("vagas", vagas)), Ui.larg(rola("grupo", ElencoGrupo.monta(self, f, pode)), 290)], 18))
+	Ui.enche(col.get_child(-1)).get_child(1).size_flags_horizontal = SIZE_FILL
 	return col
 
 
@@ -267,7 +268,7 @@ func _vaga(c: String, pode: bool) -> Control:
 	var id := Producao.quem(f, c)
 	var pap: Dictionary = f.papeis[c.substr(1).to_int()] if c.begins_with("p") else {}
 	var cab := Ui.rot(Producao.nome_cargo(f, c), 16, Ui.TINTA, true)
-	var sub: String = "%s, %d a %d anos" % [Roteiro.TIPOS_PAPEL[pap.tipo], pap.idade_min, pap.idade_max] if pap else {"direcao": "Comanda o set inteiro", "fotografia": "Luz e câmera", "musica": "Trilha original", "montagem": "O ritmo final"}[c]
+	var sub: String = "%s, %d a %d anos" % [Conjunto.funcao(f, c.substr(1).to_int()), pap.idade_min, pap.idade_max] if pap else {"direcao": "Comanda o set inteiro", "fotografia": "Luz e câmera", "musica": "Trilha original", "montagem": "O ritmo final"}[c]
 	var topo_: Control = Ui.corta(cab)
 	if pap and f.fase in ["desenvolvimento", "pre"]:
 		var i := c.substr(1).to_int()

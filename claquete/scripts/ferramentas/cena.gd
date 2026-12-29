@@ -131,6 +131,13 @@ static func _series(m: Mundo, args: Dictionary) -> void:
 	if args.has("vaga"): m.salvar(args.vaga)
 
 
+## Abre a busca de elenco no papel jovem do filme.
+func args_mirim(jogo: Node, f: Dictionary) -> bool:
+	for k in f.papeis.size():
+		if Mirins.papel(f.papeis[k]) and f.papeis[k].ator == "": jogo.escalando = {"filme": f.id, "cargo": "p%d" % k}
+	return true
+
+
 func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, seg: float) -> void:
 	var m: Mundo = jogo.m
 	if alvo == "carreira":
@@ -142,6 +149,33 @@ func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, se
 		var vaga := Diretoria.abrir_vaga(m, "executivo")
 		for p in vaga.lista: Diretoria.entrevistar(m, p, ideia, true)
 		jogo.estado("diretoria").vaga = vaga.id
+	elif alvo.begins_with("casa"):   # um filme lançado, vendido ao streaming e já com audiência
+		m.estudio.caixa += 900.0
+		var r := Roteiro.criar(m, {"genero": "aventura", "publico": "12", "base": 78.0})
+		var f := Producao.criar(m, r)
+		m.filmes[f.id] = f
+		m.escalar_tudo(f)
+		Producao.sinal_verde(m, f)
+		for i in 150:
+			for p in m.pendencias: if p.tipo == "janela" and p.filme == f.id: m._vender_janela(f, p.opcoes[0])
+			m.pendencias.clear()
+			if f.fase == "pronto" and f.data < 0: m.agendar(f, m.semana + 2, "amplo", {"trailer": 14.0, "digital": 14.0}, "mundo")
+			if f.has("no_ar") and f.no_ar.semanas.size() > 5: break
+			m.avancar()
+		jogo.filme_sel = f.id
+		if f.has("no_ar"): jogo.estado("mercado").svc = f.no_ar.servico
+	elif alvo == "mirim":   # filme com papel jovem, ainda escalando
+		for i in 400:
+			var r := Roteiro.criar(m, {"publico": "livre", "genero": "aventura", "genero2": ""})
+			if r.mirim != "heroi": continue
+			var f := Producao.criar(m, r)
+			m.filmes[f.id] = f
+			jogo.filme_sel = f.id
+			m.estudio.caixa += 200.0
+			var v := Elenco.sugerir(m, f, "p0")
+			if v: m.contratar(f, v[0][0], "p0", {"cache": v[0][2]})
+			if args_mirim(jogo, f): break
+			break
 	elif alvo == "saga":   # uma franquia de mentira, já lançada, para fotografar
 		var v := m.lancados().filter(func(x): return x.fase == "catalogo")
 		v.sort_custom(func(a, b): return a.publico_nota > b.publico_nota)

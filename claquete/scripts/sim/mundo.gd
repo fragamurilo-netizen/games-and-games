@@ -89,6 +89,7 @@ static func novo(nome: String, porte: String, ano := 2027, pais := "BR", semente
 	m._novas_metas()
 	Trajetoria.preparar(m)
 	Mirins.povoar(m)
+	if op.get("selo", "") != "": Selo.fundar(m, op.selo)
 	m.historico.append({"s": 0, "caixa": m.estudio.caixa, "prestigio": m.estudio.prestigio})
 	m.noticia("estudio", "%s abre as portas %s, em %d." % [nome, Banco.no_pais(pais), m.ano0])
 	return m
@@ -495,7 +496,7 @@ func reescrever(f: Dictionary, foco := "estrutura") -> bool:
 
 
 func _renovar_roteiros() -> void:
-	roteiros = roteiros.filter(func(r): return semana - int(r.criado) < 10)
+	roteiros = roteiros.filter(func(r): return semana - int(r.criado) < (26 if r.has("da_casa") else 10))
 	while roteiros.size() < 9 + nivel("roteiro"):
 		var o := {}
 		if rng.randf() < 0.3: o.base = 20.0 + estudio.prestigio * 0.18 + nivel("roteiro") * 2.0 + 30.0 * rng.randf() + 14.0
@@ -805,6 +806,7 @@ func avancar() -> bool:
 	Tomate.semana(self)
 	Franquias.semana(self)
 	Plataformas.semana(self)
+	Selo.semana(self)
 	Assistente.semana(self)
 	return true
 
@@ -934,6 +936,7 @@ func _repercutir(f: Dictionary, peso: float) -> void:
 		noticia("estudio", "%s fecha a carreira nas salas com %s e %s." % [f.titulo, dinheiro(f.bilheteria), "deu lucro" if lucro(f) > 0 else "ainda não se pagou"], f.id)
 	demanda[f.genero] = clampf(demanda[f.genero] + exito * 0.008, 0.3, 1.7)
 	Franquias.encerrou(self, f, exito)
+	Selo.encerrou(self, f, peso)
 
 
 # ---------------------------------------------------------------- o mundo lá fora
