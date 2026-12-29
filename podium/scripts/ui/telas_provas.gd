@@ -180,6 +180,8 @@ const PLANS := {
 		"Ataque", "Arranque mais forte. Sustentar o ritmo custa energia."],
 	"track_cycling": ["Relação leve", "Arranque antes de todos. As pernas giram demais na reta.",
 		"Relação pesada", "Mais velocidade no fim. Demora para embalar."],
+	"track_team": ["Relação leve", "A equipe arranca antes. As pernas giram demais nas últimas voltas.",
+		"Relação pesada", "Mais velocidade no fim. A saída do bloco demora."],
 	"pentathlon": ["Reserva", "Poupe energia na água e na pista para estabilizar a mira.",
 		"Ritmo alto", "Force na água e na pista. Recupere o fôlego para atirar."],
 	"combined": ["Constância", "Menos risco em cada prova: marca segura e pernas para as próximas.",
