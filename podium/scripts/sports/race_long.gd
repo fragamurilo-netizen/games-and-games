@@ -312,7 +312,7 @@ func lap_setup() -> void:
 		var pp: Dictionary = people[i]
 		var f := float(pp["forca"])
 		if i == me:
-			f = lerpf(f, 0.85, 0.5)            # o corpo do jogador fica perto do nível da final; o resto é decisão
+			f = lerpf(f, 0.85 if not relay else 0.79, 0.5)            # o corpo do jogador fica perto do nível da final; o resto é decisão
 		var cs: Array = []
 		if relay:
 			for k in 4:

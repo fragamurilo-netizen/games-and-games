@@ -49,6 +49,10 @@ func _ready() -> void:
 	Ctl.bot_on = true
 	var res: Array = [null]
 	s.finished.connect(func(r: Array) -> void: res[0] = r)
+	if str(ev["script"]) == "combined":
+		await _combinada(s, hud, fotos, out, a)
+		OS.kill(OS.get_process_id())
+		return
 	var era: Array = []
 	var perto := {}
 	var saltos := {}
@@ -132,6 +136,44 @@ func _ready() -> void:
 	if tira:
 		OS.kill(OS.get_process_id())
 	get_tree().quit()
+
+
+## Decatlo e heptatlo: c0 = quadro depois da primeira prova, c8 = depois da nona, r9:300 = décima prova aos 300 m,
+## i2 = apresentação da terceira prova, f = quadro final. --sem3d deixa só o grafismo (rápido).
+func _combinada(s: Sport, hud: Hud, fotos: Array, out: String, a: Dictionary) -> void:
+	if OS.get_cmdline_user_args().has("--sem3d"):
+		get_viewport().disable_3d = true
+		RenderingServer.set_default_clear_color(Color("#5b7a62"))
+	var nf := 0
+	var fim := [false]
+	s.finished.connect(func(_r: Array) -> void: fim[0] = true)
+	var extra := 0
+	while nf < fotos.size() and extra < 200:
+		var q := str(fotos[nf])
+		var k := int(q.substr(1).get_slice(":", 0))
+		var modo := str(s.get("mode"))
+		var c: Sport = s.get("cur")
+		var ja := false
+		match q.left(1):
+			"c": ja = modo == "placar" and int(s.get("stage")) == k and float(s.get("mode_t")) > 0.35
+			"i": ja = int(s.get("stage")) == k and modo == "etapa" and c.phase == "intro" and c.pt > 1.0
+			"f": ja = modo == "fim" and float(s.get("mode_t")) > 1.0
+			"r":
+				if int(s.get("stage")) == k and modo == "etapa" and c.phase == "play" and c.get("run") is Array and not (c.get("run") as Array).is_empty():
+					var rr: Dictionary = c.run[c.me]
+					ja = float(rr.get("s", rr.get("d", 0.0))) >= float(q.get_slice(":", 1))
+			"t": ja = int(s.get("stage")) == k and modo == "etapa" and c.phase == "play" and c.t >= float(q.get_slice(":", 1))
+		Sport.draw_anim = k == int(s.get("stage")) and not a.has("sem3d")
+		if ja:
+			Sport.draw_anim = true
+			for z in 12:
+				s.advance(1.0 / 60.0, true)
+			await _foto("%s_%d.jpg" % [out, nf], s, hud, 0, 0.0)
+			nf += 1
+			continue
+		hud._process(1.0 / 60.0)
+		s.advance(1.0 / 60.0, true)
+		extra += int(fim[0])
 
 
 var _pt := 0.0

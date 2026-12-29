@@ -463,7 +463,7 @@ func _plan() -> void:
 		var pp: Dictionary = people[i]
 		var f := float(pp["forca"])
 		if i == me:
-			f = lerpf(f, media + 0.05, 0.7)
+			f = lerpf(f, media + 0.09, 0.7)
 		var cs: Array = []
 		for k in (4 if relay else 1):
 			var q: Dictionary = leg_people[i][int(ordem[i][k])] if relay else pp

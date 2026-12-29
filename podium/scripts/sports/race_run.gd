@@ -98,7 +98,9 @@ var quadro := {}                   # quadro dos cartões vermelhos
 var zona := {}                     # relógio da zona de punição
 var alvo_d := -1.0                 # onde a imagem volta ao tempo real
 var cena_n := 0
+var garrafas: Array[bool] = []     # postos do jogador: pegou ou não
 var _na_ataque := 0
+var vivo_t := -9.0                 # quando a imagem voltou ao tempo real
 var _dbg_t := {}                   # segundos de jogo por motivo (só para DBG)
 
 
@@ -200,7 +202,7 @@ func _dm(i: int, k: String) -> float:
 		for j in people.size():
 			if j != me:
 				m += dom(j, k) / maxi(1, people.size() - 1)
-		v = lerpf(v, m + 0.03, 0.65)
+		v = lerpf(v, m + 0.06 + 0.007 * (people.size() - 8), 0.7)
 	return clampf(v - 0.75, -0.40, 0.32)
 
 
@@ -311,8 +313,10 @@ func _agenda() -> void:
 	if estrada:
 		# nos postos de água e, na marcha, diante dos juízes; o resto são movimentos do pelotão
 		var usa: Array[float] = postos.duplicate()
-		while usa.size() > (3 if kind == "marcha" else 5):
-			usa.remove_at(rng.randi() % usa.size())
+		while usa.size() > (3 if kind == "marcha" else 4):
+			var fora := rng.randi() % usa.size()
+			if kind != "maratona" or absf(usa[fora] - 30000.0) > 10.0:      # a parede dos 30 km se vê sempre
+				usa.remove_at(fora)
 		for q in usa:
 			agenda.append(q - (52.0 if kind == "maratona" else 40.0))
 		while agenda.size() < n:
@@ -744,8 +748,17 @@ func _estrada(r: Dictionary, antes: float) -> void:
 				arma = ""
 			elif i == me:
 				pegou = rng.randf() < 0.7
+			if i == me:
+				garrafas.append(pegou)
 			if pegou:
 				_bebe(r)
+	if kind == "maratona" and i != me and not r.has("murou") and L - d > 900.0 and _parede(r) > 0.8:
+		r["murou"] = true
+		var g := d - float(run[me]["d"])
+		if g > -25.0 and g < 60.0:
+			_manchete("%s BATEU NA PAREDE" % str(people[i]["sobrenome"]).to_upper(), 3.2)
+	if i == me and kind == "maratona" and antes < L * 0.5 and d >= L * 0.5:
+		hud.pop("MEIA MARATONA EM %s" % Sport.fmt_time(gun, 0), Hud.WHITE)
 	if kind != "marcha":
 		return
 	if bool(r["deve"]):
@@ -876,7 +889,9 @@ func _salta(r: Dictionary, j: int) -> void:
 	var tec := dom(i, "ataque_barreira")
 	var q := clampf(0.66 + 0.45 * (tec - 0.55) + rng.randfn(0.0, 0.13) - 0.28 * lac * lac - (0.10 if float(r["ah"]) < 1.9 else 0.0), 0.0, 1.0)
 	var voo := j == FOSSO and not fem and tec > 0.80 and lac < 0.75
-	if i == me and W <= 1.0:
+	var dbg_e := arma_e
+	var dbg_d := desc
+	if i == me and W <= 1.0 and gun - vivo_t > 1.8:          # quem acabou de voltar ao tempo real não viu a barreira chegar
 		q = (1.0 - smoothstep(0.30 * ease_k(), 1.25 * ease_k(), absf(arma_e))) * (1.0 - 1.1 * maxf(0.0, absf(desc) - 0.08))
 		if arma == "":
 			q = 0.0
@@ -919,6 +934,8 @@ func _salta(r: Dictionary, j: int) -> void:
 		else:
 			hud.pop("PASSADA QUEBRADA", Hud.GOLD)
 		note("barreira %d q=%.2f" % [j + 1, q])
+		if OS.has_environment("DBG"):
+			print("  barreira %d aos %.0f m  q %.2f  arma_e %.2f  desc %.2f  %s" % [j + 1, float(r["d"]), q, dbg_e, dbg_d, "batida" if batida else ""])
 
 
 ## Últimos metros antes da barreira: {up}{down} acertam a passada e o impulso tem hora.
@@ -968,7 +985,7 @@ func _reserva_g(r: Dictionary) -> float:
 	if kind != "maratona":
 		return 0.0
 	var i := int(r["i"])
-	return 0.045 if i == me else lerpf(-0.030, 0.060, clampf(dom(i, "ritmo") * 0.7 + 0.45 * float(r["ph0"]), 0.0, 1.0)) * byd(0.7, 1.0, 1.0)
+	return 0.045 if i == me else lerpf(-0.085, 0.060, clampf(dom(i, "ritmo") * 0.5 + 0.6 * float(r["ph0"]), 0.0, 1.0)) * byd(0.7, 1.0, 1.0)
 
 
 ## Reserva (m) que as barreiras que faltam ainda vão cobrar.
@@ -1341,7 +1358,9 @@ func _tv(dt: float) -> void:
 	if not C.has("W"):
 		return
 	var r: Dictionary = run[me]
-	var falta := L - maxf(float(r["d"]), float(run[ord[0]]["d"]))
+	# o fim é o do líder, se ele estiver à vista; quem ficou para trás não espera em tempo real a prova dos outros
+	var lider := float(run[ord[0]]["d"])
+	var falta := L - (lider if lider - float(r["d"]) < 90.0 else float(r["d"]))
 	if float(r["done"]) > 0.0 or bool(r["out"]):
 		if W > 1.0:
 			_pousa()
@@ -1405,6 +1424,7 @@ func _chama(por: String) -> void:
 
 func _pousa() -> void:
 	W = 1.0
+	vivo_t = gun
 	var por := chamado
 	_dbg_t["n_" + por] = int(_dbg_t.get("n_" + por, 0)) + 1
 	chamado = ""
@@ -1467,7 +1487,10 @@ func _momento() -> void:
 	var lider := ord[0]
 	var g := _D[lider] - float(r["d"])
 	var ri := _V[lider] / maxf(0.1, _justo(run[lider]))
-	if lider == me:
+	if kind == "maratona" and absf(alvo_d - 29948.0) < 5.0:
+		var folga := float(r["G"]) - pow(float(r["v"]) / Vr, 4.0) * (L - float(r["d"])) / (L * float(C["Lg"]))
+		_manchete("KM 30: %s" % ("SOBRA COMBUSTÍVEL PARA ATACAR" if folga > 0.04 else "AGORA A CONTA DO GLICOGÊNIO CHEGA"), 5.0)
+	elif lider == me:
 		_manchete("VOCÊ PUXA O PELOTÃO", 4.0)
 	elif g > 18.0:
 		_manchete("PELOTÃO PARTIDO: A PONTA ESTÁ A %d m" % roundi(g), 4.0)
@@ -1726,6 +1749,8 @@ func _hud(h: Hud) -> void:
 	_painel(h, r)
 	if kind == "marcha":
 		_faltas(h, r)
+	elif kind == "maratona":
+		_agua_hud(h, r)
 	if W > 1.0:
 		var s := "TRANSMISSÃO ACELERADA  %d×" % roundi(W)
 		h.slab(Rect2(h.W * 0.5 - 210, 40, 420, 44), Color(Hud.NAVY, 0.86), 14)
@@ -1845,6 +1870,22 @@ func _faixa(h: Hud, g: float, j: int) -> void:
 		h.hint_at(Vector2(c.x - h.hint_w(s, 22) * 0.5, q.end.y + 22), s, 22, Hud.GOLD)
 
 
+## Maratona: quanto o calor já encarece o passo e as garrafas de cada posto.
+func _agua_hud(h: Hud, r: Dictionary) -> void:
+	var q := Rect2(48, h.H - 250, 290, 104)
+	h.slab(q, Color(Hud.NAVY, 0.84), 16)
+	var c := _calor(r, clampf(float(r["d"]) / L, 0.0, 1.0))
+	h.text(Vector2(q.position.x + 18, q.position.y + 28), "Calor  %s °C" % Sport.num(float(Clima.hoje["temp"]), 0), 20, Hud.WHITE, "texto_forte", -1)
+	h.text(Vector2(q.end.x - 18, q.position.y + 28), "+%s%%" % Sport.num(100.0 * c, 1), 21, Hud.TEAL if c < 0.012 else (Hud.GOLD if c < 0.030 else Hud.CORAL), "numero", 1)
+	h.text(Vector2(q.position.x + 18, q.position.y + 70), "Água", 20, Hud.WHITE, "texto_forte", -1)
+	for k in postos.size():
+		var p := Vector2(q.position.x + 84 + k * 25, q.position.y + 70)
+		if k < garrafas.size():
+			h.draw_circle(p, 8.0, Hud.TEAL if garrafas[k] else Hud.CORAL, true, -1, true)
+		else:
+			h.draw_arc(p, 7.5, 0, TAU, 20, Color(1, 1, 1, 0.45), 2, true)
+
+
 ## Técnica da marcha: contato e joelho, com os cartões recebidos.
 func _faltas(h: Hud, r: Dictionary) -> void:
 	var q := Rect2(48, h.H - 250, 262, 118)
@@ -1940,7 +1981,7 @@ func _bot(_dt: float) -> void:
 		var b := _proxima(float(r["d"]))
 		if float(b[0]) < 14.0:
 			Ctl.bot_dir.y = clampf(-desc * 9.0, -1.0, 1.0) if absf(desc) > 0.06 else 0.0
-			Ctl.bot_btn["x"] = float(b[0]) - TK < 0.05 + 0.25 * sin(gun * 7.0)
+			Ctl.bot_btn["x"] = float(b[0]) - TK < 0.34 + 0.20 * sin(gun * 7.0)
 			return
 	if estrada:
 		if kind == "marcha":
