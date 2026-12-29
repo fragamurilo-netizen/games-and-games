@@ -1,7 +1,7 @@
 extends "res://scripts/sports/time_trial.gd"
 ## Corrida de estrada: todos juntos, vento, subida, descida e chegada em grupo. O ar é o adversário comum: atrás de alguém pesa
 ## menos; com vento de lado o abrigo fica na diagonal e o pelotão se abre em leque, que só cabe até a beira da rua.
-## Quem chega no mesmo grupo recebe o mesmo tempo (UCI 1.2.107 e 2.3.040); a ordem é a da linha.
+## Quem chega no mesmo grupo recebe o mesmo tempo do primeiro dele; a ordem é a da linha.
 const VALE := 96.0
 
 var pos: Array = []

@@ -1,6 +1,6 @@
 extends "res://scripts/sports/velodromo.gd"
 ## Contrarrelógio individual de estrada. Cada um larga sozinho da rampa, a intervalos iguais, e vale o tempo.
-## Regras da UCI (parte 2, capítulo 4): é proibido andar na roda de quem foi alcançado (25 m atrás ou 2 m ao lado); quem se
+## Regras da UCI (parte 2): é proibido andar na roda de quem foi alcançado (2 m ao lado; depois de 1 km, 25 m atrás); quem se
 ## abriga recebe punição em segundos. O corpo, o vento de cada setor e as curvas são os mesmos para todos: muda a cabeça.
 const LARG := 3.6                  # meia largura útil da rua
 const G := 9.81
