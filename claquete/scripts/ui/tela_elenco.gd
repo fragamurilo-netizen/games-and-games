@@ -71,7 +71,7 @@ func _pedido(f: Dictionary, cargo: String) -> Dictionary:
 			o.papel = f.papeis[cargo.substr(1).to_int()]
 			o.erase("sexo")
 			if not est.get("fora_idade", false):
-				o.idade_min = maxi(18, int(o.papel.idade_min) - 4)
+				o.idade_min = maxi(Mirins.MIN if Mirins.papel(o.papel) else 18, int(o.papel.idade_min) - 4)
 				o.idade_max = int(o.papel.idade_max) + 5
 	return o
 

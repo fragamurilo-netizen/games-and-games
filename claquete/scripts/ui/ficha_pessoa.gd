@@ -64,7 +64,7 @@ static func _coluna(t: Tela, id: String, p: Dictionary) -> Control:
 	var rg := Regua.nova(m, ids, 214)
 	rg.tooltip_text = "Altura e peso em escala%s" % (", ao lado do elenco do filme" if f and ids.size() > 1 else (", ao lado de parceiros de tela" if ids.size() > 1 else ""))
 	fora.add_child(Ui.enche(rg))
-	if m.ano() >= 1992:
+	if m.ano() >= 1992 and not Mirins.menor(m, id):
 		fora.add_child(Ui.bot("Ver corpo inteiro e vestir", func(): t.muda("ficha","roupa")))
 	var c := Ui.larg(fora, 270)
 	c.size_flags_horizontal = Control.SIZE_FILL
@@ -92,6 +92,7 @@ static func _perfil(t: Tela, id: String) -> Control:
 	var c := Ui.coluna([], 16)
 	c.add_child(Camarim.indicadores(m, id))
 	c.add_child(Ui.rot(Elenco.biografia(m, id), 16, Ui.TINTA, false, true))
+	if Mirins.menor(m, id): c.add_child(Pecas.corpo_icone("relogio", "%s A família assina filme por filme." % Mirins.regra({"idade_max": Elenco.idade(m, id)}), Ui.TINTA, 15))
 	var ator: bool = int(p.bits) & 1
 	var ks: Array = Banco.ATRIB_ATOR if ator else Banco.ATRIB_TEC
 	var vis := Elenco.talento_visto(m, id)

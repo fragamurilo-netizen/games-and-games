@@ -25,6 +25,7 @@ static func impede(m: Mundo, f: Dictionary, t: Dictionary) -> String:
 	if t.has("paises") and m.estudio.pais not in t.paises: return "Só no cinema %s" % Banco.do_pais(t.paises[0])
 	if f.genero not in t.generos and f.genero2 not in t.generos: return "Não combina com %s" % Banco.genero(f.genero).to_lower()
 	if f.tecnica != "live": return "Só com atores em cena"
+	if Mirins.tem(f): return "O elenco tem criança ou adolescente"
 	if t.get("sensual", false):
 		for c in Producao.cargos(f):
 			var id := Producao.quem(f, c)

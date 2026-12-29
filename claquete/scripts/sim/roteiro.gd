@@ -191,10 +191,16 @@ static func _papeis(m: Mundo, r: Dictionary, sexo: String, iso: String) -> Array
 	var fora := []
 	var usados := {}
 	var culturas := [iso, iso, iso, r.pais]
+	var mirim := Mirins.sortear(m, r)
+	r.mirim = mirim
+	if mirim == "heroi": tipos.append(["coadjuvante", 0.3])
+	var jovens: Array = {"heroi": [0, tipos.size() - 1], "par": [1], "apoio": [3]}.get(mirim, [])
 	for i in tipos.size():
 		var s: String = sexo if i == 0 else ("F" if m.rng.randf() < 0.5 else "M")
 		if i == 1 and (g == "romance" or m.rng.randf() < 0.7): s = "F" if sexo == "M" else "M"
 		var centro: int = m.sortear([22, 26, 30, 34, 38, 42, 47, 54, 62, 70] if i != 1 else [24, 28, 32, 36, 40, 46])
+		var jovem: bool = i in jovens
+		if jovem: centro = Mirins.idade_central(m)
 		var terra: String = m.sortear(culturas)
 		var n: String = Nomes.personagem(m.rng, terra, s, r.epoca, centro, m.ano())
 		var ch: String = Nomes.apelido(n, terra)
@@ -210,7 +216,7 @@ static func _papeis(m: Mundo, r: Dictionary, sexo: String, iso: String) -> Array
 		var pede: Dictionary = Banco.generos[g].atrib.duplicate()
 		for t in tr:
 			for a in R.tracos[t].pede: pede[a] = pede.get(a, 0.0) + float(R.tracos[t].pede[a]) * 1.4
-		fora.append({"nome": n, "chama": ch, "iso": terra, "tipo": tipos[i][0], "peso": tipos[i][1], "sexo": s, "idade_min": maxi(18, centro - 7), "idade_max": centro + 9, "tracos": tr, "pede": pede,
+		fora.append({"nome": n, "chama": ch, "iso": terra, "tipo": tipos[i][0], "peso": tipos[i][1], "sexo": s, "idade_min": maxi(18, centro - 7) if not jovem else maxi(Mirins.MIN, centro - 2), "idade_max": centro + 9 if not jovem else mini(Mirins.ADULTO - 1, centro + 2), "tracos": tr, "pede": pede,
 			"ator": "", "cache": 0.0, "pct": 0.0, "nome_cartaz": false, "bonus": 0.0})
 	return fora
 
@@ -253,6 +259,13 @@ static func _enredo(m: Mundo, r: Dictionary, sexo: String) -> void:
 	var obj := _f(_da_epoca(m, G.objetivo, antigo), sexo)
 	var ant := _f(m.sortear(G.antagonista), sexo)
 	var apo := _f(m.sortear(G.aposta), sexo)
+	if r.get("mirim", "") == "heroi":
+		var h := Mirins.enredo(m, sexo)
+		prot = h.prot
+		gat = h.gat
+		obj = h.obj
+		ant = h.ant
+		apo = h.apo
 	var q := quando(r)
 	var lugar: String = Banco.locacao(r.loc).get("nome", "") if r.epoca not in ["espaco", "fabula"] else ""
 	var ab := ""
@@ -272,12 +285,15 @@ static func cenas(m: Mundo, r: Dictionary) -> Array:
 	var ep := int(Banco.roteiros.epocas[r.epoca].ano)
 	if ep != 0 and ep < 1905 or r.epoca == "fabula":
 		for id in ["declaracao", "perseguicao", "bar_briga", "final_delegacia", "interrogatorio", "abertura_humor"]: usadas[id] = true
+	var todas: Array = Banco.roteiros.cenas
+	if Mirins.tem(r): todas = todas.filter(Mirins.cena_cabe)
 	var slots := [0, 1, 2, 3, 4, 5, 6]
 	if r.dur >= 95 or r.genero in ["romance", "suspense", "comedia"]: slots.insert(3, 3)
 	for slot in slots:
-		var op: Array = Banco.roteiros.cenas.filter(func(c): return r.genero in c.generos and float(slot) in c.slot and not usadas.has(c.id))
-		if op.is_empty() and r.genero2 != "": op = Banco.roteiros.cenas.filter(func(c): return r.genero2 in c.generos and float(slot) in c.slot and not usadas.has(c.id))
-		if op.is_empty(): op = Banco.roteiros.cenas.filter(func(c): return float(slot) in c.slot and not usadas.has(c.id))
+		var op: Array = todas.filter(func(c): return r.genero in c.generos and float(slot) in c.slot and not usadas.has(c.id))
+		if op.is_empty() and r.genero2 != "": op = todas.filter(func(c): return r.genero2 in c.generos and float(slot) in c.slot and not usadas.has(c.id))
+		if op.is_empty(): op = todas.filter(func(c): return float(slot) in c.slot and not usadas.has(c.id))
+		if op.is_empty(): op = todas.filter(func(c): return float(slot) in c.slot)
 		var c: Dictionary = m.sortear(op)
 		usadas[c.id] = true
 		v.append(montar_cena(r, c, slot))

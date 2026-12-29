@@ -275,6 +275,11 @@ func _vaga(c: String, pode: bool) -> Control:
 		for e in ["normal", "hover", "pressed"]: lap.add_theme_stylebox_override(e, Ui.caixa(Ui.SOBRE if e == "hover" else Color.TRANSPARENT, 3, 3))
 		topo_ = Ui.linha([Ui.cresce(Ui.corta(cab)), lap], 2)
 	var col := Ui.coluna([topo_, Ui.corta(Ui.rot(sub, 13, Ui.CINZA))], 2)
+	if Mirins.papel(pap):
+		var sel := Ui.etiqueta("Papel jovem", Ui.destaque)
+		sel.tooltip_text = Mirins.regra(pap)
+		sel.mouse_filter = Control.MOUSE_FILTER_STOP
+		col.add_child(sel)
 	if pap: col.add_child(Ui.corta(Ui.rot(", ".join(pap.tracos.map(func(t): return Banco.roteiros.tracos[t].nome)), 13, Ui.CINZA)))
 	if id:
 		var k := Producao.contrato(f, c)

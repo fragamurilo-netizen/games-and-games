@@ -22,6 +22,8 @@ static func criar(m: Mundo, r: Dictionary) -> Dictionary:
 	for k in ["direcao", "fotografia", "musica", "montagem"]:
 		f.equipe[k] = {"id": "", "cache": 0.0, "pct": 0.0, "bonus": 0.0}
 	f.orcamento = snappedf(orc_ideal(m, f) * 0.6, 0.001)
+	Mirins.regular(m, f)
+	Mirins.agencia(m, f)
 	return f
 
 
@@ -160,7 +162,7 @@ static func prazos(m: Mundo, f: Dictionary) -> Dictionary:
 	var esc := clampf(f.orcamento / (100.0 * m.indice()), 0.04, 2.2)
 	var velho := 0.6 if m.ano() < 1950 else (0.8 if m.ano() < 1975 else 1.0)
 	var tec := float(Banco.mercado.tecnicas[f.tecnica].tempo)
-	return {"pre": maxi(2, int(round((3 + esc * 4.0 + int(f.ensaio) * 1.5) * velho))), "filmagem": maxi(4, int(round((6 + esc * 7.0 + f.locais.size()) * velho * tec))),
+	return {"pre": maxi(2, int(round((3 + esc * 4.0 + int(f.ensaio) * 1.5) * velho))), "filmagem": maxi(4, int(round((6 + esc * 7.0 + f.locais.size()) * velho * tec))) + Mirins.semanas(f),
 		"pos": maxi(4, int(round((8 + esc * 10.0) * velho * tec)) - m.nivel("pos"))}
 
 
@@ -191,7 +193,7 @@ static func sinal_verde(m: Mundo, f: Dictionary) -> void:
 static func avancar(m: Mundo, f: Dictionary) -> float:
 	var parte := {"pre": 0.15, "filmagem": 0.6, "pos": 0.25}
 	var gasto: float = f.orcamento * parte[f.fase] / float(f.prazo[f.fase])
-	if f.fase == "filmagem": gasto += custo_pessoas(f) / float(f.prazo.filmagem)
+	if f.fase == "filmagem": gasto += custo_pessoas(f) / float(f.prazo.filmagem) + Mirins.custo_semana(m, f)
 	if f.semana_fase >= int(f.prazo[f.fase]): gasto *= 0.35
 	gasto *= 1.0 - fomento_parte(m, f) * (0.0 if f.fase == "pos" else 1.0)
 	if f.fase == "filmagem":

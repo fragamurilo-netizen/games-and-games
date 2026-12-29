@@ -197,6 +197,11 @@ func cenas(args: Dictionary) -> Image:
 	for i in n:
 		var g: String = gs[i % gs.size()]
 		var ro := Roteiro.criar(m, {"genero": g})
+		if args.has("mirim"):   # --mirim: só histórias com criança ou adolescente
+			for k in 200:
+				if Mirins.tem(ro): break
+				ro = Roteiro.criar(m, {"publico": "livre"})
+			g = ro.genero
 		var f := {"id": "c%d" % i, "genero": g, "epoca": ro.epoca, "temas": ro.temas, "loc": Banco.locacoes[i % Banco.locacoes.size()].id, "papeis": ro.papeis, "cenas": ro.cenas, "formato": "cor" if ano > 1950 else "pb"}
 		if args.has("sets"):
 			var c: Dictionary = Banco.roteiros.cenas[i % Banco.roteiros.cenas.size()]
@@ -400,3 +405,23 @@ func cartazes(args: Dictionary) -> Image:
 		var prova := Capa.monta(e, w)
 		im.blit_rect(prova.img, Rect2i(0, 0, w, h), Vector2i(esp + (i % col) * (w + esp), esp + (i / col) * (h + esp)))
 	return im
+
+
+## Capas de filmes com atores mirins e adolescentes: --o=mirins [--n=12 --w=300]
+func mirins(args: Dictionary) -> Image:
+	var m := Mundo.novo("Estúdio Alvorada", "medio", int(args.get("ano", 2024)), "US", int(args.get("semente", 5)))
+	var w := int(args.get("w", 300))
+	var es := []
+	for i in int(args.get("n", 14)):
+		var r := {}
+		for k in 300:
+			r = Roteiro.criar(m, {"publico": "livre"})
+			if r.mirim in ["heroi", "par"]: break
+		var f := Producao.criar(m, r)
+		print("%s (%s, %s): %s" % [r.titulo, r.genero, r.mirim, r.premissa])
+		es.append(Cartaz.sugerir(Cartaz.dados(m, f), 31 * i + 5))
+	var v := []
+	v.resize(es.size())
+	var id := WorkerThreadPool.add_group_task(func(i): v[i] = Capa.monta(es[i], w).img, es.size(), 4)
+	WorkerThreadPool.wait_for_group_task_completion(id)
+	return grade(v, int(args.get("colunas", 7)), w + 6, int(w * 1.5) + 6, Color("15181c"))

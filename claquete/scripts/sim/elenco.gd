@@ -8,8 +8,8 @@ const PESO_CARGO := {"direcao": 0.62, "fotografia": 0.12, "musica": 0.13, "monta
 const NOME_CARGO := {"direcao": "Direção", "fotografia": "Fotografia", "musica": "Música", "montagem": "Montagem", "roteiro": "Roteiro"}
 ## Quanto do talento já aparece em cada idade.
 const CURVA := {
-	"fisico": [[18, 0.93], [28, 1.0], [40, 0.95], [55, 0.8], [70, 0.6], [88, 0.42]], "voz": [[18, 0.9], [30, 1.0], [60, 0.96], [85, 0.85]],
-	"carisma": [[18, 0.9], [27, 1.0], [55, 1.0], [85, 0.94]], "resto": [[18, 0.76], [25, 0.87], [33, 0.95], [42, 1.0], [72, 1.0], [90, 0.95]]}
+	"fisico": [[6, 0.5], [18, 0.93], [28, 1.0], [40, 0.95], [55, 0.8], [70, 0.6], [88, 0.42]], "voz": [[6, 0.62], [18, 0.9], [30, 1.0], [60, 0.96], [85, 0.85]],
+	"carisma": [[6, 0.94], [18, 0.9], [27, 1.0], [55, 1.0], [85, 0.94]], "resto": [[6, 0.52], [12, 0.66], [18, 0.76], [25, 0.87], [33, 0.95], [42, 1.0], [72, 1.0], [90, 0.95]]}
 
 
 # ---------------------------------------------------------------- estado
@@ -89,7 +89,7 @@ static func encaixe_visto(m: Mundo, id: String, f: Dictionary, cargo: String) ->
 static func ativo(m: Mundo, id: String) -> bool:
 	var p := m.pessoa(id)
 	var a := m.ano()
-	if m.vivo(id).get("apos", false) or a - int(p.nasc) < 18:
+	if m.vivo(id).get("apos", false) or a - int(p.nasc) < (Mirins.MIN if p.get("mirim", false) else 18):
 		return false
 	return int(p.morte) == 0 or a < int(p.morte)
 
@@ -164,6 +164,7 @@ static func encaixe_papel(m: Mundo, id: String, f: Dictionary, papel: Dictionary
 static func serve(m: Mundo, id: String, cargo: String, papel := {}) -> bool:
 	var p := m.pessoa(id)
 	if cargo.begins_with("p"):
+		if papel and Mirins.papel(papel) != Mirins.menor(m, id): return false
 		return (int(p.bits) & 1) == 1 and (p.sexo == papel.sexo or p.sexo == "X")
 	return int(p.bits) & int(Banco.PAPEIS[cargo])
 
@@ -323,6 +324,10 @@ static func avaliar(m: Mundo, id: String, f: Dictionary, cargo: String) -> Dicti
 			elif par.fase == "separados":
 				i -= 16.0
 				motivos.append("- Não quer dividir o set com " + m.pessoa(x.ator).nome)
+	var idade_nao := Mirins.impede(m, id, f, cargo)
+	if idade_nao:
+		i = -100.0
+		motivos.append("- " + idade_nao)
 	if f.has("adulto"):
 		var nao := Censura.aceita(m, f, id, cargo)
 		if nao:
@@ -356,6 +361,7 @@ static func valor_oferta(m: Mundo, id: String, f: Dictionary, of: Dictionary, pe
 ## Resposta: "aceito", "contra" (com novo pedido) ou "encerrado".
 static func propor(m: Mundo, id: String, f: Dictionary, cargo: String, of: Dictionary) -> Dictionary:
 	if not ativo(m, id): return {"r": "encerrado", "txt": "Fora de atividade."}
+	if Mirins.impede(m, id, f, cargo): return {"r": "encerrado", "txt": Mirins.impede(m, id, f, cargo) + "."}
 	var ch := "%s|%s" % [id, f.id]
 	var n: Dictionary = m.negociacoes.get(ch, {"rodada": 0, "fechada": false, "ofertas": []})
 	if n.fechada:
@@ -430,6 +436,11 @@ static func procurar(m: Mundo, o: Dictionary) -> Array:
 	var sexo: String = papel.get("sexo", o.get("sexo", ""))
 	var i0: int = o.get("idade_min", 18)
 	var i1: int = o.get("idade_max", 120)
+	var jovem: bool = Mirins.papel(papel) or o.get("mirins", false)   # jovens só aparecem quando o papel é de jovem
+	if jovem:
+		i0 = clampi(i0, Mirins.MIN, 17) if i0 < 18 else Mirins.MIN
+		i1 = mini(17, i1)
+	else: i0 = maxi(18, i0)
 	var f0: float = o.get("fama_min", 0.0)
 	var f1: float = o.get("fama_max", 100.0)
 	var pais: String = o.get("pais", "")
@@ -440,7 +451,7 @@ static func procurar(m: Mundo, o: Dictionary) -> Array:
 	var cand := []   # [nota, id]
 	var so_inventados: bool = o.get("ficcao", false) or filme.has("adulto") and Censura.sensual(filme) and (cargo.begins_with("p") or cargo == "direcao")
 	var gf := Banco.GEN.find(filme.get("genero", "")) if filme else -1
-	var disponiveis := PackedInt32Array() if so_inventados else _elegiveis(ano, bit, lin)
+	var disponiveis := PackedInt32Array() if so_inventados or jovem else _elegiveis(ano, bit, lin)
 	for i in disponiveis:
 		var id_ := ano - Banco.g_nasc[i]
 		if id_ < i0 or id_ > i1: continue
@@ -478,7 +489,7 @@ static func procurar(m: Mundo, o: Dictionary) -> Array:
 		var a := ano - int(p.nasc)
 		var fm2 := m.fama(id)
 		if not ativo(m, id): continue
-		if fm2 < 15.0 and not o.get("ficcao", false) and texto == "" and not m.vivo(id).has("achado"): continue
+		if fm2 < 15.0 and not jovem and not o.get("ficcao", false) and texto == "" and not m.vivo(id).has("achado"): continue
 		if a < i0 or a > i1 or fm2 < f0 or fm2 > f1 or m.vivo(id).get("apos", false) or (lin != "" and lin not in p.linguas) or (gen >= 0 and int(p.generos[Banco.GEN[gen]]) < 62): continue
 		cand.append([p.talento * 0.7 + 20.0 if ordem == "encaixe" else (p.talento - fm2 * 0.55 if ordem == "promessa" else (fm2 if ordem != "barato" else -fm2)), id])
 	if ordem == "nome":
@@ -515,7 +526,7 @@ static func sugerir(m: Mundo, f: Dictionary, cargo: String, quantos := 6) -> Arr
 	var teto: float = f.orcamento * (0.32 * peso_cargo(f, cargo) + 0.02)
 	var o := {"cargo": cargo, "papel": papel, "filme": f, "ordem": "encaixe", "quantos": 70, "livre": true}
 	if papel:
-		o.idade_min = maxi(18, int(papel.idade_min) - 3)
+		o.idade_min = maxi(Mirins.MIN if Mirins.papel(papel) else 18, int(papel.idade_min) - 3)
 		o.idade_max = int(papel.idade_max) + 4
 	var v := []
 	for lingua in [f.lingua, ""]:

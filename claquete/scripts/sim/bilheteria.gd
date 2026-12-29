@@ -284,7 +284,7 @@ static func prever(m: Mundo, f: Dictionary, data: int, estreia: String, plano: D
 			var v: float = fat[iso] * afinidade(m, g, iso) * clampf(0.55 + 0.45 * estrela(m, g, iso) / est, 0.7, 1.7) * choque(m.ano_f(), iso)
 			mercados[iso] = v
 			total += v
-			repasse += v * (0.5 if iso == m.estudio.pais else (0.27 if iso == "CN" else 0.4))
+			repasse += v * (0.52 if iso == m.estudio.pais else Exibicao.repasse(iso, "", 0))
 		cotacoes[alcance] = [total, repasse, mercados, concorrencia(m, g, data)]
 	var soma: float = cotacoes[alcance][0]
 	var parte: float = cotacoes[alcance][1]
@@ -294,17 +294,20 @@ static func prever(m: Mundo, f: Dictionary, data: int, estreia: String, plano: D
 	var hora: Array = Rivais.Circuito.HORAS[g.get("horario", "normal")]
 	ab *= pow(float(g.get("preco_rel", 1.0)) * hora[1], -0.27)
 	ab *= Rivais.Circuito.horario(g)
+	if g.has("janela_dias"): ab *= lerpf(1.0, Exibicao.grade(m, g, 0), 0.7)
 	if soma > 0.0: ab = _cabe(m, g, ab * soma) / soma
 	var retem := retencao(m, g)
 	var mult := 0.0
 	for k in (18 if m.ano() >= 1985 else 30):
 		var w := pow(retem, k) * (1.0 - 0.012 * k)
+		if k > 0 and k >= Exibicao.semana_digital(m, g): w *= 0.55
 		mult += w
 		if k >= 3 and w < 0.03: break
 	g.bilheteria = ab * soma * mult
 	var depois := 0.0
 	var js := m.valor_janelas(g)
 	for k in js: depois += js[k][1]
+	depois += Exibicao.digital_total(m, g, ab * soma)
 	var custo := m.custo_lancamento(f, plano, estreia, alcance)
 	var volta: float = ab * parte * mult * (1.0 - Producao.percentual(f) / 100.0) * (1.0 - f.socio.fica)
 	depois *= 1.0 - float(f.socio.fica)
@@ -365,15 +368,18 @@ static func semana(m: Mundo, f: Dictionary) -> float:
 	var ingressos := 0.0
 	var sessoes := 0
 	var locais := {}
+	var exibidor := 0.0
+	var casa: String = f.get("origem_salas", m.estudio.pais)
 	for iso in f.get("em_sala", {}):
 		var sala: Dictionary = f.em_sala[iso]
 		f.por_pais[iso] = f.por_pais.get(iso, 0.0) + sala.bruta
 		bruto += sala.bruta
 		ingressos += sala.ingressos
 		sessoes += sala.sessoes
-		repasse += sala.bruta * (0.50 if iso == f.get("origem_salas", m.estudio.pais) else (0.27 if iso == "CN" else 0.40))
+		var parte := Exibicao.repasse(iso, casa, int(f.cartaz_semana))
+		repasse += sala.bruta * parte
+		exibidor += sala.bruta * (0.95 - parte if iso == casa else 0.45)
 		locais[iso] = [sala.sessoes, sala.ingressos, sala.bruta]
-	var exibidor := bruto * 0.45
 	var imposto := bruto * 0.03
 	var distribuicao := bruto - repasse - exibidor - imposto
 	var participacoes := repasse * Producao.percentual(f) / 100.0

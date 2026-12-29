@@ -355,6 +355,10 @@ static func teste_aberto(m: Mundo, f: Dictionary, cargo: String) -> Array:
 	if custo > m.estudio.caixa or (antes and m.semana - int(antes.s) < 6) or not cargo.begins_with("p"): return antes.get("ids", [])
 	m.paga_filme(f, custo)
 	var p: Dictionary = f.papeis[cargo.substr(1).to_int()]
+	if Mirins.papel(p):   # jovens chegam pela agência, com a família
+		if not f.has("testes"): f.testes = {}
+		f.testes[cargo] = {"s": m.semana, "ids": Mirins.audicao(m, f, p, TESTE_ABERTO)}
+		return f.testes[cargo].ids
 	var iso: String = m.estudio.pais
 	if Banco.paises.get(iso, {}).get("lingua", "") != f.lingua:
 		var falam := Banco.paises.keys().filter(func(x): return Banco.paises[x].get("lingua", "") == f.lingua)
@@ -408,6 +412,7 @@ static func pedido(m: Mundo, id: String, anos: int) -> Dictionary:
 ## of: {anos, salario}. Resposta: "assinado", "recusado" ou "cheio".
 static func assinar(m: Mundo, id: String, of: Dictionary) -> Dictionary:
 	if not Elenco.ativo(m, id): return {"r": "recusado", "txt": "Fora de atividade."}
+	if Mirins.menor(m, id): return {"r": "recusado", "txt": "Antes dos 18 anos, a família assina filme por filme."}
 	if m.olheiros.casa.has(id): return {"r": "recusado", "txt": "Já é da casa."}
 	if m.olheiros.casa.size() >= vagas(m): return {"r": "cheio", "txt": "A casa está cheia. Amplie o setor de elenco ou libere alguém."}
 	if m.semana < int(m.vivo(id).get("sem_conversa", -1)): return {"r": "recusado", "txt": "Pediu um tempo antes de conversar de novo."}

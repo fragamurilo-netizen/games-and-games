@@ -90,7 +90,7 @@ static func morte(m: Mundo, id: String) -> int:
 
 
 static func pode_conversar(m: Mundo, id: String) -> bool:
-	return id != Fundador.ID and m.novatos.has(id) and m.novatos[id].get("ficticio", false) and Elenco.ativo(m, id)
+	return id != Fundador.ID and m.novatos.has(id) and m.novatos[id].get("ficticio", false) and Elenco.ativo(m, id) and not Mirins.menor(m, id)
 
 
 static func perfil(id: String) -> int:
@@ -187,6 +187,7 @@ static func _ocupado(m: Mundo, id: String) -> bool:
 
 
 static func virar_ano(m: Mundo) -> void:
+	Mirins.virar_ano(m)
 	# Ano histórico só entra no memorial quando chega ao calendário.
 	for id in m.favoritos + m.vivos.keys():
 		if m.novatos.has(id) or id in m.trajetos.memorial: continue

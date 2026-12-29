@@ -20,7 +20,7 @@ static func campanha(d: Dictionary, base: Dictionary, semente: int, ano: int) ->
 	v.append({"e": base, "txt": NOMES.final})
 	var G: Dictionary = Banco.capas.generos[d.genero].comp
 	var pode := func(l: Array) -> Array:
-		var q := l.filter(func(k): return Banco.capas.composicoes.has(k) and int(Banco.capas.composicoes[k][1]) <= d.pers.size() and k != base.comp and (Banco.capas.composicoes[k].size() < 4 or int(Banco.capas.composicoes[k][3]) <= d.ano))
+		var q := l.filter(func(k): return Banco.capas.composicoes.has(k) and int(Banco.capas.composicoes[k][1]) <= d.pers.size() and k != base.comp and (not d.get("mirim", false) or Mirins.capa_cabe(k)) and (Banco.capas.composicoes[k].size() < 4 or int(Banco.capas.composicoes[k][3]) <= d.ano))
 		var bons := q.filter(func(k): return G.has(k))
 		return bons if bons.size() > 1 else q
 	# teaser: uma imagem, o título e a data
@@ -56,6 +56,7 @@ static func campanha(d: Dictionary, base: Dictionary, semente: int, ano: int) ->
 	v.append({"e": a, "txt": NOMES.arte})
 	# outra escola, com letra e cor próprias
 	for z in [["fora", d.ano, ""], ["pintado", d.ano, ["aquarela", "gravura"][r.randi() % 2]], ["retro", clampi(d.ano - [30, 40, 50, 60][r.randi() % 4], 1925, 2020), ""], ["meianoite", maxi(1975, d.ano), ["xerox", "risografia"][r.randi() % 2]]]:
+		if z[0] == "meianoite" and d.get("mirim", false): continue   # sessão da meia-noite não é lugar de filme com criança
 		var q := d.duplicate()
 		q.ano = z[1]
 		var es := Cartaz.estilos(q.ano).filter(func(x): return x.has("pal") and not x.has("real") and (not x.has("gen") or d.genero in x.gen))

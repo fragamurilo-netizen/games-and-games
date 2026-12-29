@@ -88,6 +88,7 @@ static func novo(nome: String, porte: String, ano := 2027, pais := "BR", semente
 	m._renovar_roteiros()
 	m._novas_metas()
 	Trajetoria.preparar(m)
+	Mirins.povoar(m)
 	m.historico.append({"s": 0, "caixa": m.estudio.caixa, "prestigio": m.estudio.prestigio})
 	m.noticia("estudio", "%s abre as portas %s, em %d." % [nome, Banco.no_pais(pais), m.ano0])
 	return m
@@ -159,6 +160,7 @@ static func abrir(vaga := "auto") -> Mundo:
 	Rivais.migrar(m)
 	Fundador.preparar(m)
 	Trajetoria.preparar(m)
+	Mirins.povoar(m)
 	return m
 
 
@@ -682,7 +684,11 @@ func retirar_festival(f: Dictionary) -> bool:
 
 
 func oferta_direta(f: Dictionary) -> float:
-	return snappedf(Producao.custo_total(f) * (0.06 + pow(f.publico_nota / 100.0, 1.8) * 1.05 + Bilheteria.estrela(self, f) * 0.35) * (1.0 if ano() >= 2013 else 0.6), 0.001)
+	var disputa := 1.0
+	if ano() >= 2013:   # quem mais quer o filme puxa o preço
+		var l := Plataformas.leilao(self, f, 1.0, 1)
+		disputa = clampf(0.72 + (l[0].valor if l else 0.0) * 0.34, 0.72, 1.2)
+	return snappedf(disputa * Producao.custo_total(f) * (0.06 + pow(f.publico_nota / 100.0, 1.8) * 1.05 + Bilheteria.estrela(self, f) * 0.35) * (1.0 if ano() >= 2013 else 0.6), 0.001)
 
 
 ## Pular as salas: TV e vídeo nas épocas deles, streaming depois de 2013.
@@ -690,7 +696,9 @@ func vender_direto(f: Dictionary) -> void:
 	if f.fase != "pronto" or f.data >= 0 or Licencas.disponivel(self, f, "*", "*", true) != "": return
 	var v := oferta_direta(f)
 	recebe_filme(f, v)
-	f.janela = comprador()
+	var disputa := Plataformas.leilao(self, f, v, 1) if ano() >= 2013 else []
+	f.janela = disputa[0].nome if disputa else comprador()
+	if disputa: Plataformas.entra(self, f, disputa[0].id, 104, v, true)
 	Licencas.lote(self, f, v, 104, f.janela)
 	Producao.Negativo.lacrar(self, f)
 	f.lancado = semana
@@ -796,6 +804,7 @@ func avancar() -> bool:
 	_conferir_conquistas()
 	Tomate.semana(self)
 	Franquias.semana(self)
+	Plataformas.semana(self)
 	Assistente.semana(self)
 	return true
 
@@ -816,6 +825,7 @@ func _andar_filme(f: Dictionary) -> void:
 		"pronto":
 			if f.data >= 0 and f.data <= semana: _estrear(f)
 		"cartaz": _semana_cartaz(f)
+	Exibicao.semana(self, f)
 
 
 ## O departamento de arte faz algumas provas de capa e fica com a melhor.
@@ -872,19 +882,30 @@ func _oferecer_janela(f: Dictionary) -> void:
 		nomes.append(String(js[k][0]).to_lower())
 	if v < 0.002 * indice(): return
 	var c := comprador()
+	var lances := Plataformas.leilao(self, f, v) if ano() >= 2010 else []
+	var maior: Dictionary = {"t": "Vender tudo para uma só compradora", "det": dinheiro(v) + " agora", "v": v, "sem": 0, "pl": c}
+	if lances: maior = _lance(lances[0])
 	pendencias.append({"tipo": "janela", "filme": f.id, "titulo": "Depois das salas",
 		"texto": "%s saiu de cartaz com %s no mundo. Agora vêm %s. Como explorar o filme?" % [f.titulo, dinheiro(f.bilheteria), ", ".join(nomes)],
 		"opcoes": [
-			{"t": "Vender tudo para uma só compradora", "det": dinheiro(v) + " agora", "v": v, "sem": 0, "pl": c},
+			maior,
 			{"t": "Seguir cada janela no seu tempo", "det": dinheiro(v * 1.22) + " em 45 semanas", "v": v * 1.22, "sem": 45, "pl": "janelas"},
 			{"t": "Guardar os direitos no catálogo", "det": dinheiro(v * 1.6) + " em quatro anos", "v": v * 1.6, "sem": 208, "pl": "catálogo próprio"},
-			{"t": "Negociar por território", "det": "Escolher as licenças na Diretoria", "v": 0.0, "sem": -1, "pl": "manual"}]})
+			{"t": "Negociar por território", "det": "Escolher as licenças na Diretoria", "v": 0.0, "sem": -1, "pl": "manual"}] + lances.slice(1).map(_lance)})
+
+
+func _lance(l: Dictionary) -> Dictionary:
+	return {"t": "Fechar com a %s" % l.nome, "det": "%s agora, por %d meses. Bônus de %s se passar de %s em quatro semanas." % [dinheiro(l.valor), int(l.semanas) / 4.33, dinheiro(l.bonus), Plataformas.views(l.meta)], "v": l.valor, "sem": 0, "pl": l.nome, "svc": l.id, "semanas": l.semanas}
 
 
 func _vender_janela(f: Dictionary, op: Dictionary) -> String:
 	if int(op.sem) < 0: return "A mesa de licenças está aberta na Diretoria."
 	if Licencas.disponivel(self, f, "*", "*", true) != "": return "Já há uma licença vigente."
 	f.janela = op.pl
+	if op.has("svc"): Plataformas.entra(self, f, op.svc, op.semanas, op.v)
+	elif op.pl == "janelas" and ano() >= 2010:
+		var l := Plataformas.leilao(self, f, op.v, 1)
+		if l: Plataformas.entra(self, f, l[0].id, 52, op.v * 0.4, false, 8)
 	Licencas.lote(self, f, op.v, maxi(104, op.sem), op.pl)
 	if op.sem == 0:
 		recebe_filme(f, op.v)

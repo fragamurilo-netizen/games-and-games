@@ -24,6 +24,7 @@ static func dados(m: Mundo, f: Dictionary) -> Dictionary:
 	var ps: Array = f.papeis.duplicate()
 	ps.sort_custom(func(a, b): return (a.peso + (0.5 if a.nome_cartaz else 0.0)) > (b.peso + (0.5 if b.nome_cartaz else 0.0)))
 	d.pers = []
+	d.mirim = Mirins.tem(f)
 	for p in ps.slice(0, 6):
 		var fi := {}
 		if p.ator != "":
@@ -185,6 +186,7 @@ static func sugerir(d: Dictionary, semente: int, comp := "", estilo := {}) -> Di
 			var q: Array = C.composicoes[k]
 			if q.size() > 3 and ano < int(q[3]): continue
 			if int(q[1]) > d.pers.size(): continue
+			if d.get("mirim", false) and not Mirins.capa_cabe(k): continue
 			if d.real and q[2] not in ["conceito", "longe"]: continue
 			var p := float(G.comp.get(k, 0)) * (0.0 if es.has("real") else (0.12 if es.has("pal") else 1.0)) + float(es.comp.get(k, 0)) * (2.0 if es.has("pal") else 0.8)
 			if d.real: p = maxf(p, 1.0)

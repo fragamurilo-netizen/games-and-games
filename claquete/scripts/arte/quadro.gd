@@ -98,6 +98,7 @@ static func base(m: Mundo, f: Dictionary, k: int, op := {}) -> Dictionary:
 	var d := {"cinema": f.get("arco", "") == "projetor", "pista": c.get("funcao", "") == "pista", "set": c.set, "tipo": c.tipo, "noite": c.noite, "ext": c.ext, "pers": pers, "semente": hash([f.id, k, sem]), "genero": f.genero, "epoca": f.epoca, "pb": f.formato in ["mudo", "pb"], "iso": iso,
 		"fundo": fundos[hash([f.id, k]) % fundos.size()] if fundos.size() else "montanhas", "plano": op.get("plano", ""), "foco": op.get("foco", 0), "adereco": op.get("adereco", "")}
 	if d.plano == "": d.plano = _plano_padrao(d)
+	if d.plano == "carro" and pers.any(func(q): return float(q.op.idade) < 18.0): d.plano = "medio"   # menor de idade não dirige
 	return d
 
 

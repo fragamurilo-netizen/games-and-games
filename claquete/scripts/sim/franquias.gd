@@ -156,6 +156,7 @@ static func criar(m: Mundo, f: Dictionary, tipo: String, op := {}) -> Dictionary
 	r.partes.comercial = clampf(r.partes.comercial + float(T.comercial), 8, 98)
 	m.titulos[titulo] = true
 	_personagens(m, f, r, tipo, estrela, op)
+	Mirins.regular(m, r)
 	r.q = Roteiro.geral(r)
 	r.leitura = Roteiro.ler(m, r)
 	var novo := Producao.criar(m, r)
@@ -213,7 +214,7 @@ static func _personagens(m: Mundo, f: Dictionary, r: Dictionary, tipo: String, e
 		var mn := int(a.idade_min) + int(q[2])
 		var mx := int(a.idade_max) + int(q[2]) + (3 if q[2] > 0 else 0)
 		if not menor or mn >= 18: mn = maxi(18, mn)
-		a.merge({"ator": "", "cache": 0.0, "pct": 0.0, "nome_cartaz": false, "bonus": 0.0, "idade_min": mn, "idade_max": maxi(mn + 6, mx), "tipo": novo.tipo, "peso": novo.peso}, true)
+		a.merge({"ator": "", "cache": 0.0, "pct": 0.0, "nome_cartaz": false, "bonus": 0.0, "idade_min": mn, "idade_max": maxi(mn + 6, mx) if mn >= 18 else maxi(mn + 2, mx), "tipo": novo.tipo, "peso": novo.peso}, true)
 		r.papeis[i] = a
 		_renomeia(r, velho, Nomes.chama(a))
 

@@ -71,7 +71,10 @@ static func personagem(papel: Dictionary, d: Dictionary, semente: int, ficha := 
 	var cores := {}
 	if veste in TINGE:
 		cores.c1 = TECIDOS[rng.randi() % TECIDOS.size()] if not vilao else ["1d1c22", "3a1620", "2a2f2c"][rng.randi() % 3]
-	return {"f": ficha, "op": {"idade": snappedf(clampf(idade, 18, 90), 1.0), "roupa": veste, "cores": cores, "expr": "serio" if vilao else EXPR[g][rng.randi() % EXPR[g].size()], "pose": POSE[g][rng.randi() % POSE[g].size()]}}
+	var op := {"idade": snappedf(clampf(idade, 18, 90), 1.0), "roupa": veste, "cores": cores, "expr": "serio" if vilao else EXPR[g][rng.randi() % EXPR[g].size()], "pose": POSE[g][rng.randi() % POSE[g].size()]}
+	if Mirins.papel(papel):   # criança e adolescente: roupa, rosto e pose de criança e adolescente
+		op.merge({"idade": clampf(roundf(idade), Mirins.MIN, 17), "roupa": Moda.jovem(veste, fem, semente), "expr": Mirins.EXPR[rng.randi() % Mirins.EXPR.size()], "pose": Mirins.POSES[rng.randi() % Mirins.POSES.size()]}, true)
+	return {"f": ficha, "op": op}
 
 
 ## Traje de gala para tapete vermelho e premiação.
@@ -141,7 +144,7 @@ static func _enfatizar(f: Dictionary, t: Dictionary) -> void:
 static func idade(p: Dictionary, ano: int) -> int:
 	var morte := int(p.morte)
 	if morte > 0 and ano >= morte: return clampi(morte - int(p.nasc), 18, 95 if p.get("ficticio", false) else 48)
-	return clampi(ano - int(p.nasc), 18, 95)
+	return clampi(ano - int(p.nasc), Mirins.MIN if p.get("mirim", false) or p.has("cresceu") else 18, 95)
 
 
 ## Roupa de quem posa para o retrato: sempre a mesma para a mesma pessoa, no gosto da época.

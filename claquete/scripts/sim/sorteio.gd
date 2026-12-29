@@ -118,6 +118,7 @@ static func ideia(m: Mundo, antes := {}, travas := []) -> Dictionary:
 				r.papeis = antes.papeis.duplicate(true)
 				_troca_gente(r, gente)
 				r.dur = antes.dur
+		Mirins.regular(m, r)
 		return r)
 
 

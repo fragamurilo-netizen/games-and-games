@@ -167,7 +167,8 @@ static func revista(ano: int) -> Dictionary:
 
 
 static func _ativos(m: Mundo, fases := ["desenvolvimento", "pre", "filmagem", "pos", "pronto", "cartaz"]) -> Array:
-	return m.meus().filter(func(f): return f.fase in fases)
+	# Filme com criança ou adolescente no elenco fica fora daqui: nem casal, nem favor, nem denúncia, nem crise passam por ele.
+	return m.meus().filter(func(f): return f.fase in fases and not Mirins.tem(f))
 
 
 static func _inventados(m: Mundo, f: Dictionary) -> Array:

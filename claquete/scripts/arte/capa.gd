@@ -274,6 +274,9 @@ static func monta(e: Dictionary, w: int) -> Dictionary:
 		var info := monta(chapa, w)
 		info.img = Caixa.monta(info.img, e, e.caixa)
 		return info
+	if not Mirins.capa_cabe(e.comp) and e.pers.any(func(q): return float(q.op.get("idade", 30)) < 18.0):   # nem escolhendo à mão
+		e = e.duplicate()
+		e.comp = "linha" if e.pers.size() >= 3 else ("dupla" if e.pers.size() == 2 else "solo")
 	if CapaReal.tem(e.comp): return CapaReal.monta(e, w)
 	if CapaAutor.tem(e.comp): return CapaAutor.monta(e, w)
 	var h := int(w * 1.5)

@@ -48,6 +48,11 @@ static func assinar(m: Mundo, f: Dictionary, o: Dictionary) -> String:
 	f.gestao_direitos = true
 	m.diretoria.direitos.append(novo)
 	m.recebe_filme(f, novo.valor)
+	if novo.midia == "streaming":
+		var l := Plataformas.leilao(m, f, novo.valor, 6).filter(func(x): return novo.iso == "*" or Plataformas.dados(x.id).quer != "casa" or Plataformas.dados(x.id).iso == novo.iso)
+		if l:
+			Plataformas.entra(m, f, l[0].id, novo.dur, novo.valor, false, 0 if f.lancado >= 0 else 12)
+			novo.servico = l[0].id
 	Diretoria.registrar(m, "Pré-venda" if novo.pre else "Licença", "%s · %s em %s, %s por %d semanas." % [f.titulo, novo.nome, "todo o mundo" if novo.iso == "*" else Banco.pais(novo.iso), m.dinheiro(novo.valor), novo.dur], f.id)
 	return "Licença registrada até %s." % m.data_curta(novo.fim)
 

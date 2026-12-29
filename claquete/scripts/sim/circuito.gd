@@ -107,7 +107,9 @@ static func _pedir(m: Mundo, por: Dictionary, fatias: Dictionary, o: Dictionary,
 				ganho = 1.01 + (avaliacao - 72.0) / 145.0 + (ocup - 0.52) * 0.24
 			demanda = float(ant.get("demanda", demanda * pow(ret, k - 1))) * ganho
 			limite *= pow(1.38, mini(k, 5)) if pequeno else 1.0
+		if meu: demanda *= Exibicao.folego(m, o, k)
 		var alvo := minf(limite, demanda / clampf(0.66 - 0.29 * (ocup - 0.5), 0.46, 0.79))
+		if meu: alvo *= Exibicao.grade(m, o, k)
 		var pedidos := maxi(0, ceili(alvo * 1000000.0 / LUGARES * float(hora[2])))
 		p.fila.append({"o": o, "meu": meu, "demanda": demanda, "pedidos": pedidos, "preco": preco})
 		p.pedidos += pedidos

@@ -50,6 +50,7 @@ var olheiros := {}        ## lugares de busca, jeitos, cursos e frases dos relat
 var bastidores := {}     ## favores, polêmicas, casais, tons e censores
 var rostos := {}          ## traços de gente real para o boneco ilustrado: id sem o Q -> ajustes da ficha física
 var capas := {}           ## paletas, fontes, estilos e pesos dos cartazes
+var plataformas := {}     ## serviços de streaming, assinantes e gostos
 var trailers := {}        ## promessas, músicas, frases e gritos dos trailers
 var movimentos := {}      ## escolas e ondas da história do cinema, com época, países e nomes
 var jornal := {}          ## títulos, anúncios, tons de entrevista e publicações
@@ -93,6 +94,7 @@ func carregar() -> void:
 	jornal = _json("res://data/jornal.json")
 	movimentos = _json("res://data/movimentos.json")
 	trailers = _json("res://data/trailers.json")
+	plataformas = _json("res://data/plataformas.json")
 	mapa = _json("res://data/mapa.json")
 	bandeiras = _json("res://data/bandeiras.json")
 	rostos = _json("res://data/mundo/rostos.json")
