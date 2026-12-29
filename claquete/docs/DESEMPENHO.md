@@ -36,3 +36,30 @@ A mesma partida da versão anterior avançou até a pós-produção e foi salva 
 
 - Versão anterior com 17 cortes e duração de 28.1 s. Primeira abertura até o primeiro quadro em 92.4 ms e até a prévia em 5072.8 ms. Do início até a reprodução completa pronta, 5072.8 ms. Reabertura até a prévia, mediana / p95 de 43.5 / 62.3 ms. Entre 211 quadros do trecho, a mediana / p95 foi de 12.4 / 24.7 ms. Pico de memória residente de 912.0 MiB, com 11.66 s de processo.
 - Versão atual com 17 cortes e duração de 28.1 s. Primeira abertura até o primeiro quadro em 44.8 ms e até a prévia em 68.3 ms. Do início até a reprodução completa pronta, 6431.4 ms. Reabertura até a prévia, mediana / p95 de 35.1 / 77.7 ms. Entre 266 quadros do trecho, a mediana / p95 foi de 9.9 / 17.5 ms. Pico de memória residente de 924.4 MiB, com 12.59 s de processo.
+
+## Avanço semanal em partidas longas
+
+Duas partidas automáticas sem interface com a opção de carreira. Cada rodada cobre 1.560 semanas e mede a chamada que avança o tempo, sem incluir as escolhas anteriores do robô. Os tempos em milissegundos e a memória estática do Godot são medidas do servidor compartilhado. Não correspondem ao desempenho da máquina do jogador.
+
+| Início | Estúdio | Mediana | p95 | Máximo | Memória estática | Filmes | Retorno |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Brasil, 2012 | Médio | 8,30 | 125,44 | 968,96 | 745,7 MiB | 164 | 2,22 |
+| EUA, 2027 | Grande | 6,65 | 103,06 | 606,17 | 616,5 MiB | 110 | 1,17 |
+
+Na primeira rodada brasileira, antes de reduzir o custo das consultas, o p95 foi de 427,44 ms. Uma revisão intermediária marcou 167,86 ms e abriu a partida de 2042 em 636 ms. Mudanças econômicas alteraram as decisões do robô, portanto as amostras longas não são trajetórias idênticas.
+
+## Economia em seis anos
+
+O robô sem as opções de fundador jogou três sementes em cada combinação. O retorno de uma rodada divide a soma de receitas pela soma de gastos das obras da amostra. Os resultados abaixo são por partida, na ordem das sementes. O fechamento do estúdio pode interromper a rodada antes dos seis anos. Os números são resultados de simulação.
+
+| Ano | Sede e porte | Filmes lançados | Percentual com lucro | Retorno | Falências |
+|---|---|---|---|---|---:|
+| 2027 | BR independente | 1 / 13 / 2 | 0% / 66% / 50% | 0,89 / 1,28 / 1,03 | 2 |
+| 2027 | BR médio | 32 / 33 / 39 | 48% / 60% / 50% | 1,14 / 1,22 / 1,20 | 0 |
+| 1925 | US médio | 26 / 33 / 29 | 40% / 45% / 40% | 0,95 / 1,05 / 0,99 | 0 |
+| 1950 | BR médio | 37 / 9 / 9 | 41% / 11% / 11% | 1,07 / 0,66 / 0,61 | 2 |
+| 1974 | US médio | 29 / 31 / 11 | 89% / 53% / 27% | 1,53 / 1,30 / 0,82 | 1 |
+| 1999 | KR médio | 36 / 28 / 33 | 70% / 53% / 70% | 1,33 / 1,17 / 1,32 | 0 |
+| 2027 | US grande | 41 / 38 / 37 | 63% / 34% / 37% | 1,38 / 1,04 / 1,04 | 0 |
+
+Os cenários mais frágeis são o Brasil de 1950 e a produtora brasileira independente em 2027. No outro extremo, o estúdio médio brasileiro bem estabelecido continua excessivamente lucrativo em 30 anos. As 90 observações de telas ficam em [desempenho.csv.txt](desempenho.csv.txt).

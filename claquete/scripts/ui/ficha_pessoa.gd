@@ -27,7 +27,7 @@ static func monta(t: Tela, id: String) -> Control:
 		"premios": meio = _premios(t, id)
 		_: meio = _perfil(t, id)
 	var f: Dictionary = m.filmes.get(t.jogo.escalando.get("filme", ""), {})
-	var dir := Negociacao.monta(t, id, f, t.jogo.escalando.cargo) if f else _lado(t, id)
+	var dir := Negociacao.monta(t, id, f, t.jogo.escalando.cargo) if f and id != Fundador.ID else _lado(t, id)
 	dir.custom_minimum_size.x = 372
 	dir.size_flags_horizontal = Control.SIZE_FILL
 	return Ui.linha([_coluna(t, id, p), Ui.enche(Ui.coluna([_cabeca(t, id, p), Ui.enche(meio)], 10)), dir], 22)
@@ -63,6 +63,7 @@ static func _coluna(t: Tela, id: String, p: Dictionary) -> Control:
 static func _cabeca(t: Tela, id: String, p: Dictionary) -> Control:
 	var m: Mundo = t.m
 	var ofs := []
+	if id == Fundador.ID: ofs.append("produção")
 	for k in Banco.PAPEIS: if int(p.bits) & int(Banco.PAPEIS[k]): ofs.append(Banco.NOME_PAPEL[k])
 	var med := "%s%d,%02d m, %s%d kg" % ["cerca de " if p.altura_est else "", int(p.altura) / 100, int(p.altura) % 100, "~" if p.peso_est else "", int(p.peso)]
 	var l := Ui.linha([Bandeira.no(p.pais, 18), Ui.rot("%s, %d anos, %s" % [Banco.pais(p.pais), Elenco.idade(m, id), med], 16, Ui.CINZA)], 8)
@@ -134,7 +135,10 @@ static func _filmografia(t: Tela, id: String) -> Control:
 		var nota := Ui.linha([Ui.rot(str(x.ano), 13, Ui.CINZA), Ui.espaco()], 4)
 		if x.nota > 0: nota.add_child(Ui.rot(str(x.nota), 13, Ui.cor_nota(x.nota), true))
 		c.add_child(nota)
-		c.add_child(Ui.corta(Ui.rot(_papel_txt(x.bits), 12, Ui.APAGADO)))
+		var papeis := _papel_txt(x.bits)
+		if x.get("producao", false):
+			c.add_child(Ui.rot("produção", 13, EditorFundador.AGUA, true))
+		if papeis: c.add_child(Ui.rot(papeis, 13, Ui.CINZA, false, true))
 		Ui.larg(c, 104)
 		c.tooltip_text = "%s (%d)\n%s" % [x.titulo, x.ano, "Bilheteria %s%s" % ["estimada " if x.est else "", m.dinheiro(x.bil)] if x.bil > 0.0 else "Sem bilheteria registrada"]
 		g.add_child(Ui.clicavel(c, t.jogo.abrir_obra.bind(x.id), false, 4))
@@ -150,7 +154,7 @@ static func _filmografia(t: Tela, id: String) -> Control:
 				gs.add_child(Ui.clicavel(Ui.linha([Icone.no("tv", 18, Ui.CINZA), Ui.rot("%s (%d)" % [S[1], S[3]], 14)], 6), t.jogo.abrir_obra.bind("S%d" % int(S[0])), false, 6, Ui.PAINEL))
 			tudo.add_child(Tela.secao("Séries", gs))
 	if todos.is_empty(): return Tela.vazio("Nenhum filme ainda", "A carreira começa no seu próximo projeto.")
-	return Ui.coluna([Ui.linha([Ui.rot("%d %s" % [todos.size(), "filme" if todos.size() == 1 else "filmes"], 15, Ui.CINZA), Ui.espaco(), t.abas("ordem_c", [["ano", "Mais recentes"], ["nota", "Melhor nota"], ["bil", "Maior bilheteria"]], "ano")]), Tela.rola("carreira", tudo)], 8)
+	return Ui.coluna([Ui.linha([Ui.rot("%d %s" % [todos.size(), "obra" if todos.size() == 1 else "obras"], 15, Ui.CINZA), Ui.espaco(), t.abas("ordem_c", [["ano", "Mais recentes"], ["nota", "Melhor nota"], ["bil", "Maior bilheteria"]], "ano")]), Tela.rola("carreira", tudo)], 8)
 
 
 static func _numeros(t: Tela, id: String) -> Control:
@@ -208,6 +212,12 @@ static func _lado(t: Tela, id: String) -> Control:
 	var c := Ui.coluna([], 14)
 	var p := m.pessoa(id)
 	c.add_child(Ui.linha([Pecas.numero(m.dinheiro(Elenco.preco(m, id)), "cachê de protagonista" if int(p.bits) & 1 else "cachê de referência", Ui.TINTA, 44)], 20))
+	if id == Fundador.ID:
+		var carreira := preload("res://scripts/ui/tela_fundador.gd")
+		c.add_child(Ui.bot("Produzir e atuar", carreira.dupla.bind(t.jogo), true))
+		c.add_child(Ui.bot("Meus filmes", func(): t.jogo.estado("fundador").aba = "agenda"; t.jogo.ir("fundador")))
+		c.add_child(Tela.secao("Agenda", agenda(m, id)))
+		return Tela.rola("lado", c)
 	var gt := Ui.coluna([], 3)
 	for g in Elenco.gostos(m, id): gt.add_child(Pecas.corpo_icone("ok", Elenco.TXT_GOSTO[g], Ui.destaque, 14))
 	var rel: float = m.vivo(id).rel
@@ -224,13 +234,14 @@ static func _lado(t: Tela, id: String) -> Control:
 			l.add_child(Ui.clicavel(Ui.linha([Poster.novo(m, f, 34), Ui.cresce(Ui.coluna([Ui.corta(Ui.rot(Producao.nome_cargo(f, cg), 15, Ui.TINTA, true)), Ui.corta(Ui.rot(f.titulo, 13, Ui.CINZA))], 0)), Ui.selo(Elenco.encaixe_visto(m, id, f, cg), 32)], 10), ir, false, 6, Ui.PAINEL))
 			if l.get_child_count() >= 8: break
 	if l.get_child_count(): c.add_child(Tela.secao("Convidar para", l))
+	else: l.free()
 	return Tela.rola("lado", c)
 
 
 static func agenda(m: Mundo, id: String) -> Control:
-	var l := Ui.coluna([], 5)
 	var ag := Elenco.agenda(m, id)
 	if ag.is_empty(): return Pecas.corpo_icone("ok", "Agenda livre", Ui.BOM, 15)
+	var l := Ui.coluna([], 5)
 	for a in ag.slice(0, 6):
 		l.add_child(Ui.linha([Ui.larg(Ui.rot("%s a %s" % [m.data_curta(a.de).left(-5), m.data_curta(a.ate)], 13, Ui.CINZA), 138), Ui.corta(Ui.rot(a.txt, 14, Ui.AMARELO if m.filmes.has(a.filme) else Ui.TINTA))], 8))
 	return l

@@ -5,6 +5,7 @@ const Pesquisa = preload("res://scripts/sim/investigacao.gd")
 
 
 static func rodar(t: RefCounted) -> void:
+	_papeis(t)
 	_temporada(t, "novela", 120)
 	_temporada(t, "curta", 10)
 	_datas(t)
@@ -137,3 +138,63 @@ static func _sessoes(t: RefCounted) -> void:
 	Dados.expansao(m, "Galpão", 5.0)
 	var investimento := Pesquisa.apurar(m, "expansoes")
 	t.ok(investimento[0].obras.size() == 1 and investimento[0].obras[0].valor == 3.0 and m.estudio.caixa == saldo, "a consulta identifica a janela de 13 semanas sem cobrar duas vezes")
+
+
+static func _papeis(t: RefCounted) -> void:
+	var op := Fundador.opcoes("BR", 2027)
+	op.sala = false
+	var m := Mundo.novo("Estúdio Farol", "gigante", 2027, "BR", 22, 0, op)
+	var id := Fundador.ID
+	var s := Series.criar(m, {"formato": "curta", "genero": "drama", "titulo": "O Último Trem", "produzir": true, "papel_proprio": 0})
+	var obra := Series.obra(m, s)
+	var guias := Cartaz.AcervoArte.referencias(Cartaz.dados_obra(m, obra), true, m.ano())
+	t.ok(not obra.has("arte_guia") and obra.elenco == [id], "o cartaz automático não inventa elenco para os papéis vagos")
+	if Banco.artes:
+		t.ok(guias.size() == 6 and guias.all(func(k): return Banco.artes.guias[k][8] and Banco.artes.guias[k][7] <= m.ano()), "seis provas de séries disponíveis neste ano")
+		if guias: s.arte_guia = guias[-1]
+	t.ok(Series.produz(s) and Series.papel_proprio(s) == 0 and Series.prazo(s) == 7, "produzir e protagonizar reserva duas semanas a mais")
+	t.ok(Series.assumir(m, s, true, -1) == "" and Series.funcoes(s) == ["Produção"], "a produção pode ficar fora de cena")
+	Series.escalar(m, s)
+	var papel: Dictionary = s.papeis[1]
+	var proposta := papel.duplicate()
+	var original := Series.orcamento(s)
+	var saldo: float = m.estudio.caixa
+	var pessoal: float = m.fundador.patrimonio
+	var atuacao: int = m.pessoa(id).atrib.atuacao
+	t.ok(Series.assumir(m, s, false, 1) == "" and not Series.produz(s) and Series.prazo(s) == 5, "também é possível só atuar")
+	t.ok(Series.assumir(m, s, true, 0) == "" and papel == proposta, "trocar de papel devolve a proposta do elenco")
+	t.ok(Series.assumir(m, s, true, 1) == "" and Series.prazo(s) == 6, "produção e papel de apoio em uma ficha")
+	t.ok(s.papeis.filter(func(x): return x.ator == id).size() == 1 and 1 in Series.cena(s, 1, 0).quem, "um crédito de atuação e presença no primeiro episódio")
+	t.ok(is_equal_approx(Series.orcamento(s).total, original.total - proposta.cache), "o titular não paga a si mesmo pelo elenco")
+	m.compromisso(id, 0, 1, "Outra filmagem", "outro")
+	t.ok(not Series.gravar_piloto(m, s) and m.estudio.caixa == saldo, "o conflito no piloto bloqueia o débito")
+	for k in 2: _avancar(m)
+	t.ok(Series.gravar_piloto(m, s) and not Series.gravar_piloto(m, s), "um piloto, uma cobrança")
+	t.ok(Series.assumir(m, s, false, 0) != "" and Series.papel_proprio(s) == 1, "o elenco do piloto está fechado")
+	m.compromisso(id, 7, 9, "Compromisso prévio", "outra_obra")
+	for k in 5: _avancar(m)
+	while m.pendencias: m.decidir(0)
+	t.ok(s.fase == "producao" and s.contrato.inicio == 10 and s.contrato.prazo == 6, "a série aguarda a próxima data livre")
+	t.ok(Elenco.agenda(m, id).filter(func(c): return c.filme == s.id).size() == 1, "o acúmulo gera só uma reserva")
+	var antes: float = s.gasto
+	for k in 3: _avancar(m)
+	t.ok(antes == s.gasto and s.contrato.pagas == 0, "não vence parcela durante a espera")
+	var vaga := "teste_mercado_serie_creditos"
+	var codigo: String = s.id
+	t.ok(m.salvar(vaga) == OK, "gravar antes da estreia da série")
+	m = Mundo.abrir(vaga)
+	s = m.series[codigo]
+	if guias:
+		t.ok(Cartaz.de(m, Series.obra(m, s)).get("referencia") == guias[-1], "a escolha de cartaz persiste na série")
+		s.erase("arte_guia")
+		t.ok(not Series.obra(m, s).has("arte_guia"), "a arte automática remove a escolha")
+	for k in 6: _avancar(m)
+	t.ok(m.fundador.filmografia.size() == 1 and m.fundador.filmografia[0].funcoes == Series.funcoes(s), "os dois créditos entram juntos na filmografia")
+	t.ok(m.pessoa(id).atrib.atuacao > atuacao and m.fundador.patrimonio == pessoal, "evolução na atuação sem dinheiro em duplicidade")
+	t.ok(is_equal_approx(s.gasto - antes, s.contrato.total) and is_zero_approx(Series.comprometido(s)), "a temporada contratada fecha sem pagar duas vezes")
+	var ficha: Array = Pesquisa.apurar(m, "carreira")
+	t.ok(ficha.size() == 1 and ficha[0].obra == codigo and ficha[0].temporada == 0, "a memória pessoal leva à temporada certa")
+	_avancar(m)
+	t.ok(m.fundador.filmografia.size() == 1 and m.vivo(id).filmes.count(s.id) == 1, "novos episódios não repetem o crédito da estreia")
+	print("  %s · %s · %s · %d semanas" % [m.fundador.nome, s.titulo, " e ".join(Series.funcoes(s)), s.contrato.prazo])
+	DirAccess.remove_absolute(Mundo.PASTA + "/" + vaga + ".sav")

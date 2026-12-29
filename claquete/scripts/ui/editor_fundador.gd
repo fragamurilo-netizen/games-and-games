@@ -185,6 +185,7 @@ func _biografia() -> Control:
 	historia.text_changed.connect(func(): d.historia = historia.text)
 	var origens := Fundador.ORIGENS.keys()
 	var origem := opcao(d, "origem", origens, origens.map(func(k): return Fundador.ORIGENS[k][0]), func():
+		if d.origem == "interprete" and d.ambicao == "Dirigir meu primeiro longa": d.ambicao = "Produzir e atuar no meu primeiro longa"
 		d.profissao = Fundador.ORIGENS[d.origem][1]
 		d.contato = Fundador.ORIGENS[d.origem][3]
 		if not est.get("manual", false): d.experiencia = Fundador.sugestao(d.origem)
@@ -196,6 +197,7 @@ func _biografia() -> Control:
 		item("Idiomas que falo", idiomas),
 		Ui.linha([item("Minha origem no cinema", origem), item("Profissão anterior", campo(d, "profissao"))]),
 		Ui.rot(Fundador.ORIGENS[d.origem][2], 15, AGUA, false, true),
+		Ui.rot("Todas as origens permitem produzir e atuar no mesmo filme. A origem Intérprete dá experiência de palco e mais visibilidade.", 14, Ui.CINZA, false, true),
 		Ui.linha([item("Formação", campo(d, "formacao")), item("Minha ambição", campo(d, "ambicao", 240))]), item("Minha história", historia)
 	], 13)
 

@@ -9,7 +9,7 @@ case "${1:-ajuda}" in
   fotos)    bash tools/fotos.sh "${@:2}" ;;
   arte)     godot --headless --path . -- --tool=arte "--o=${2:-rostos}" "${@:3}" ;;
   balanco)  bash tools/balanco.sh "${@:2}" ;;
-  dados)    python3 tools/pipeline/montar_mundo.py && python3 tools/pipeline/rostos.py && python3 tools/pipeline/cobertura.py && python3 tools/pipeline/teste_pipeline.py ;;
+  dados)    python3 tools/pipeline/montar_mundo.py && python3 tools/pipeline/rostos.py && python3 tools/pipeline/cartazes.py && python3 tools/pipeline/cobertura.py && python3 tools/pipeline/teste_pipeline.py ;;
   coletar)  python3 tools/pipeline/coletar_mundo.py "${@:2}" ;;
   windows)  bash tools/exportar.sh ;;
   *) cat <<'A'

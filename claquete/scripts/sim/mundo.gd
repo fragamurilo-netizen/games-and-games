@@ -340,7 +340,7 @@ func obra(id: String) -> Dictionary:
 
 func _obra_minha(f: Dictionary) -> Dictionary:
 	var l: int = f.lancado if f.lancado >= 0 else (f.data if f.data >= 0 else semana)
-	return {"id": f.id, "real": false, "meu": true, "titulo": f.titulo, "ano": ano0 + l / 52, "semana": l % 52, "semana_abs": l, "genero": f.genero, "genero2": f.genero2, "elenco": f.papeis.map(func(p): return p.ator), "diretor": f.equipe.direcao.id,
+	return {"id": f.id, "real": false, "meu": true, "titulo": f.titulo, "ano": ano0 + l / 52, "semana": l % 52, "semana_abs": l, "genero": f.genero, "genero2": f.genero2, "elenco": f.papeis.map(func(p): return p.ator), "diretor": f.equipe.direcao.id, "produtor": f.get("produtor", ""),
 		"critica": f.critica, "bil": f.bilheteria if f.lancado >= 0 else 0.0, "est": false, "pais": f.get("marca", {}).get("pais", estudio.pais), "estudio": f.get("marca", {}).get("nome", estudio.nome), "n": 20, "lingua": f.lingua, "dur": int(f.corte.get("dur", f.dur)), "custo": Producao.custo_total(f), "ret": 0.5}
 
 
@@ -708,6 +708,7 @@ func vender_direto(f: Dictionary) -> void:
 	Critica.resenhar(self, f)
 	Critica.comentar(self, f, "estreia", 3)
 	_repercutir(f, 0.7)
+	Fundador.estreia(self, f)
 	noticia("streaming", "%s vai direto para a %s." % [f.titulo, f.janela], f.id)
 
 

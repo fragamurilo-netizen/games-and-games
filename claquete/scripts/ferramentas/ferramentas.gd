@@ -319,6 +319,24 @@ func _estatisticas() -> void:
 
 ## Acervo: movimentos, prateleiras, prêmios, coleção e sabatina.
 func _acervo() -> void:
+	var a := Banco.artes
+	ok(a.filmes.size() == Banco.F.size() and a.series.size() == Banco.S.size(), "cada obra do catálogo tem uma indicação visual")
+	var erros := []
+	for g in a.guias.values():
+		if not Banco.capas.paletas.has(g[0]) or not Fundos.nome(g[1]) or not Motivos.TODOS.has(g[2]) or not Banco.capas.fontes.has(g[3]) or Banco.capas.composicoes.get(g[4], ["", 0, ""])[2] not in ["longe","conceito"]: erros.append(g[6])
+	for t in a.temas:
+		if not Motivos.TODOS.has(t[0]) or not Fundos.nome(t[1]): erros.append(t)
+	ok(erros.is_empty(), "elementos conhecidos nos estudos e temas %s" % str(erros.slice(0,5)))
+	var arquivista := Mundo.novo("Acervo", "medio", 2027, "BR", 34)
+	var rng_acervo := arquivista.rng.state
+	for q in ["Q220741","Q1079","Q61448040","Q106582931","Q189505","Q790457"]:
+		var obra := arquivista.obra(q)
+		var e := Cartaz.de(arquivista, obra)
+		ok(e.estudo and e.referencia == q and e.titulo == obra.titulo and e == Cartaz.de(arquivista, obra), "arte da obra identificada e reproduzível " + q)
+		Capa.fontes(e)
+		var prova := Capa.monta(e, 120)
+		ok(prova.img.get_size() == Vector2i(120, 180) and prova.titulo.size.x > 0.0, "capa completa em miniatura " + q)
+	ok(rng_acervo == arquivista.rng.state, "abrir cartazes preserva a partida")
 	for x in Banco.movimentos.movimentos:
 		ok(int(x.de) < int(x.ate) and x.txt.length() > 40 and x.regiao in Banco.movimentos.regioes, "movimento %s completo" % x.nome)
 		ok(Acervo.gente_do(x).size() >= 2, "movimento %s tem gente da base" % x.nome)

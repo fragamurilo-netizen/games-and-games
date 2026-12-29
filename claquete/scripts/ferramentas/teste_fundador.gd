@@ -38,6 +38,7 @@ static func rodar(t: Variant) -> void:
 	var copia := Mundo.abrir(vaga)
 	DirAccess.remove_absolute("%s/%s.sav" % [Mundo.PASTA, vaga])
 	ok.call(salvo == OK and copia != null and copia.fundador == d and copia.rng.state == m.rng.state and copia.estudio.marca == e.marca, "Reabertura preserva perfil, contas, logotipo e sorteios")
+	_dupla(ok)
 	_legado(ok)
 	_palcos(ok)
 	_migracao(ok)
@@ -112,3 +113,51 @@ static func _palcos(ok: Callable) -> void:
 	ok.call(p.uso > 0 and not Palcos.gerir(m, "revisar", 1).is_empty(), "Desgaste pela rodagem e proteção da agenda durante revisão")
 	m.cancelar(f)
 	ok.call(Palcos.gerir(m, "revisar", 1).is_empty() and p.uso == 0 and p.libera == m.semana + 2 and p.obras[0].id == f.id, "Revisão bloqueia o espaço por duas semanas e preserva o histórico")
+
+
+static func _dupla(ok: Callable) -> void:
+	var op := Fundador.opcoes("BR", 2012)
+	op.merge({"origem": "interprete", "experiencia": Fundador.sugestao("interprete"), "sala": false, "contato": "Agentes"}, true)
+	var m := Mundo.novo("Aurora", "independente", 2012, "BR", 713, 0, op)
+	var d := m.fundador
+	var id := Fundador.ID
+	var ficha := m.pessoa(id)
+	var nivel: int = ficha.atrib.atuacao
+	ok.call(Fundador.pontos(d.experiencia) == Fundador.PONTOS and nivel == 86 and m.fama(id) == 16.0, "Intérprete começa com experiência, voz treinada e visibilidade")
+	m.receber(100)
+	var f := m.comprar_roteiro(m.roteiros[0].id)
+	var livre := Producao.custo_total(f)
+	var saldo: float = d.patrimonio
+	var cache := Fundador.cache_atuacao(m, f, "p0")
+	ok.call(Fundador.produzir_e_atuar(m, f, "p1").is_empty() and Producao.custo_total(f) == livre and Fundador.papel(f) == "p1", "Produção com papel sem cachê")
+	ok.call(Fundador.produzir_e_atuar(m, f, "p0", 50).is_empty() and f.papeis[1].ator == "" and is_equal_approx(Producao.custo_total(f), livre + cache / 2), "Trocar de papel libera o anterior e atualiza o orçamento")
+	ok.call(Fundador.produzir_e_atuar(m, f, "p0", 100).is_empty() and is_equal_approx(Producao.custo_total(f), livre + cache) and d.patrimonio == saldo, "Cachê integral entra no orçamento sem antecipação")
+	var creditos := ["Produção", "Atuação · " + f.papeis[0].nome]
+	ok.call(Fundador.funcoes(f) == creditos and Fundador.veto(m, f) == "", "Produção e atuação dão dois créditos e não exigem delegação")
+	for cargo in Producao.cargos(f):
+		if Producao.quem(f, cargo): continue
+		var p := m.novo_talento("ator" if cargo.begins_with("p") else cargo, "BR", Producao.contrato(f, cargo).get("sexo", "F"), 33)
+		p.id = m.novo_id("n")
+		m.novatos[p.id] = p
+		m.contratar(f, p.id, cargo, {"cache": 0.01})
+	var outro: String = f.papeis[1].ator
+	ok.call(not Fundador.produzir_e_atuar(m, f, "p1").is_empty() and f.papeis[1].ator == outro and f.papeis[0].ator == id, "Um contrato alheio exige confirmação antes de qualquer troca")
+	ok.call(m.sinal_verde(f) and m.vivo(id).agenda.size() == 1 and f.cache_em_aberto == cache and not Fundador.produzir_e_atuar(m, f, "p0").is_empty(), "Uma única agenda e cachê fechado no sinal verde")
+	for i in 85:
+		if f.fase == "pronto": break
+		while m.pendencias: m.decidir(0)
+		m.avancar()
+	ok.call(f.fase == "pronto" and is_equal_approx(d.patrimonio, saldo + cache) and d.caches == cache and f.cache_em_aberto == 0, "Ao fim das filmagens o cachê chega uma vez ao patrimônio pessoal")
+	m.vender_direto(f)
+	ok.call(d.filmografia.size() == 1 and m.obra(f.id).produtor == id and id in m.obra(f.id).elenco, "Venda direta registra créditos duplos no mesmo dia")
+	var geral := Elenco.carreira(m, id)
+	ok.call(geral.size() == 1 and geral[0].producao and int(geral[0].bits) & 1, "Ficha geral soma atuação e produção sem duplicar o filme")
+	for i in 2:
+		while m.pendencias: m.decidir(0)
+		m.avancar()
+	ok.call(d.filmografia.size() == 1 and d.filmografia[0].funcoes == creditos and d.filmografia[0].cache == cache and ficha.atrib.atuacao > nivel, "Estreia registra função dupla, cachê e evolução artística uma vez")
+	var vaga := "teste_dupla_%d" % OS.get_process_id()
+	var salvo := m.salvar(vaga)
+	var copia := Mundo.abrir(vaga)
+	DirAccess.remove_absolute("%s/%s.sav" % [Mundo.PASTA, vaga])
+	ok.call(salvo == OK and copia != null and copia.fundador == d and copia.pessoa(id).atrib.atuacao == ficha.atrib.atuacao and Fundador.funcoes(copia.filmes[f.id]) == creditos, "Créditos, cachês e técnica permanecem ao carregar a carreira")

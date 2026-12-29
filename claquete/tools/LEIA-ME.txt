@@ -9,7 +9,10 @@ PRIMEIRA SESSÃO
 • Em “Jogar O Último Rolo”, revise o início em Porto Alegre. Você decide se vai produzir o suspense, mudar a ideia ou arquivá-la. Comece entrevistando os três candidatos. O tempo fica parado enquanto você decide.
 • Na Diretoria, escolha uma ideia no Caderno. Abra Reunião para comparar três planos. Detalhes do roteiro e ajustes na seleção continuam editáveis até a confirmação.
 • Entre no filme para negociar, escalar e dar o sinal verde. Ao filmar, compare a reação da protagonista com a pista que ela viu. O plano duplo consome outra diária.
+• Em Minha carreira ou na tela do filme, use “Produzir e atuar”. Escolha o papel e o cachê antes de aprovar a filmagem. A origem Intérprete fica na biografia e é opcional.
+• Para uma série, escolha produção e atuação ao criá-la ou abra o elenco durante o desenvolvimento. “Cartaz da série” permite comparar seis artes inspiradas no acervo.
 • Em Montagem, organize a edição, faça uma sessão de teste e confira a cópia. Crie um cartaz no Ateliê e um trailer com as cenas liberadas.
+• Na Prancheta do Ateliê, a aba Ideias oferece referências da época. As artes do acervo são originais. A ficha indica quais obras receberam um estudo próprio e quais seguem a direção visual de outra.
 • Reserve a primeira exibição para um festival ou vá direto para o circuito. Depois da estreia, acompanhe sessões, repasses, opinião do público e contratos.
 
 O salvamento automático fica em %APPDATA%\Godot\app_userdata\Claquete\partidas.

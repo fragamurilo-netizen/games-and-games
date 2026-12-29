@@ -156,7 +156,7 @@ func _sessoes(P: Dictionary) -> Control:
 		var isos := Sedes.paises()
 		var pais: String = P.get("pais", m.estudio.pais)
 		var escolha := Ui.opcoes(isos.map(func(x): return Banco.pais(x)), isos.find(pais), func(i): P.pais = isos[i]; refaz())
-		col.add_child(Ui.fluxo([Ui.rot("Estreia exclusiva", 15), escolha, Ui.rot("O idioma e a rede local pesam.", 14, Ui.CINZA)]))
+		col.add_child(Ui.fluxo([Ui.rot("Estreia exclusiva", 15), escolha, Ui.rot("Filmes pequenos ganham público com estreia exclusiva na sede.", 14, Ui.CINZA)]))
 	var horas: Dictionary = Rivais.Circuito.HORAS
 	col.add_child(Ui.escolha(horas.keys().map(func(k): return [k, horas[k][0]]), P.get("horario", "normal"), func(x): P.horario = x; refaz(), 14, true))
 	col.add_child(Ui.escolha([[0.8, "Ingresso −20%"], [1.0, "Preço local"], [1.2, "Ingresso +20%"]], P.get("preco_rel", 1.0), func(x): P.preco_rel = x; refaz(), 14, true))

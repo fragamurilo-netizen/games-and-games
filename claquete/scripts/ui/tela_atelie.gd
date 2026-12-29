@@ -447,7 +447,26 @@ func _ideias() -> Control:
 		t.custom_minimum_size = Vector2(146, 219)
 		t.tooltip_text = x.txt
 		g.add_child(Ui.clicavel(t, func(): _troca(x.e), false, 4, Ui.PAINEL))
-	return Ui.coluna([Ui.linha([Ui.cresce(Ui.rot("Clique numa prova para trazer para a prancheta.", 13, Ui.CINZA, false, true)), Ui.bot("Outras nove", func(): muda("lote", lote + 1)), Ui.bot("Abrir o gerador", func(): est.ver = "gerador"; jogo.atualizar(), true)], 8), g], 10)
+	var painel := Ui.coluna([Ui.fluxo([Ui.bot("Outras nove", func(): muda("lote", lote + 1)), Ui.bot("Abrir o gerador", func(): est.ver = "gerador"; jogo.atualizar(), true)], 8)], 10)
+	var pagina := int(est.get("pagina_acervo", 0))
+	var guias := Cartaz.AcervoArte.referencias(d, false, m.ano(), pagina)
+	if guias:
+		painel.add_child(Ui.rot("Inspirar-se no acervo", 17, Ui.TINTA, true))
+		painel.add_child(Ui.rot("Escolha uma referência de cor e composição. Sua obra conserva o próprio título e os créditos.", 14, Ui.CINZA, false, true))
+		var opcoes := Ui.fluxo([], 6)
+		for q in guias:
+			var estudo: Array = Banco.artes.guias[q]
+			var aplicar := func():
+				var nova := Cartaz.AcervoArte.assinar(e.duplicate(true), q, false, [], m.ano(), false)
+				_troca(nova)
+			var b := Ui.bot("%s (%d)" % [String(estudo[6]).left(31), estudo[7]], aplicar)
+			b.tooltip_text = estudo[5]
+			opcoes.add_child(b)
+		opcoes.add_child(Ui.bot("Mais referências", func(): muda("pagina_acervo", pagina + 1)))
+		painel.add_child(opcoes)
+	painel.add_child(Ui.rot("Clique numa prova para trazer para a prancheta.", 13, Ui.CINZA, false, true))
+	painel.add_child(g)
+	return painel
 
 
 func _gente() -> Control:

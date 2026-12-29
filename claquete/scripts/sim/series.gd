@@ -30,8 +30,10 @@ static func real(m: Mundo, i: int) -> Dictionary:
 
 static func obra(m: Mundo, s: Dictionary) -> Dictionary:
 	var u: Dictionary = s.temporadas[-1] if s.temporadas else {}
-	return {"id": s.id, "serie": true, "real": false, "meu": true, "titulo": s.titulo, "ano": m.ano0 + int(s.get("estreou", m.semana)) / 52, "fim": 0, "semana": 0, "semana_abs": s.get("estreou", m.semana), "genero": s.genero, "genero2": s.genero2, "elenco": s.papeis.map(func(p): return p.ator),
-		"diretor": s.criacao, "critica": u.get("critica", 0.0), "bil": 0.0, "est": false, "pais": m.estudio.pais, "estudio": s.canal, "n": 20, "lingua": s.lingua, "eps": s.eps, "temporadas": s.temporada, "dur": 0, "audiencia": u.get("media", 0.0)}
+	var o := {"id": s.id, "serie": true, "real": false, "meu": true, "titulo": s.titulo, "ano": m.ano0 + int(s.get("estreou", m.semana)) / 52, "fim": 0, "semana": 0, "semana_abs": s.get("estreou", m.semana), "genero": s.genero, "genero2": s.genero2, "elenco": s.papeis.map(func(p): return p.ator).filter(func(id): return id != ""),
+		"diretor": s.criacao, "produtor": s.get("produtor", ""), "critica": u.get("critica", 0.0), "bil": 0.0, "est": false, "pais": m.estudio.pais, "estudio": s.canal, "n": 20, "lingua": s.lingua, "eps": s.eps, "temporadas": s.temporada, "dur": 0, "audiencia": u.get("media", 0.0)}
+	if s.get("arte_guia", ""): o.arte_guia = s.arte_guia
+	return o
 
 
 static func custo_episodio(m: Mundo, genero: String, formato: String, verba := 1.0) -> float:
@@ -54,6 +56,11 @@ static func cena(s: Dictionary, temporada: int, k: int) -> Dictionary:
 	var quem := []
 	var q := 1 + absi(hash("%s%d" % [s.id, k])) % 2
 	for x in c.quem: quem.append(0 if x == "P" else mini(s.papeis.size() - 1, q + quem.filter(func(y): return y > 0).size()))
+	# Na estreia, a pessoa que acumula funções aparece em cena mesmo
+	# quando escolheu uma participação de apoio no elenco.
+	var proprio := papel_proprio(s)
+	if k == 0 and proprio >= 0 and proprio not in quem.slice(0, 2):
+		quem = [quem[0], proprio] if quem else [proprio]
 	return {"set": c.set, "tipo": c.tipo, "noite": c.noite, "ext": c.ext, "quem": quem}
 
 
@@ -134,6 +141,8 @@ static func criar(m: Mundo, o: Dictionary) -> Dictionary:
 	m.pagar(s.preco)
 	s.gasto += s.preco
 	m.series[s.id] = s
+	if m.fundador:
+		assumir(m, s, o.get("produzir", false) and m.fundador.gestao == "direta", int(o.get("papel_proprio", -1)))
 	return s
 
 
@@ -211,6 +220,117 @@ static func derivada(m: Mundo, s: Dictionary) -> Dictionary:
 	return nova
 
 
+# ---------------------------------------------------------------- carreira na televisão
+
+## A participação na produção é independente da escolha de personagem.
+## Uma pessoa pode acumular os dois créditos, com um só compromisso de agenda.
+static func papel_proprio(s: Dictionary) -> int:
+	for k in s.papeis.size():
+		if s.papeis[k].ator == Fundador.ID: return k
+	return -1
+
+
+static func produz(s: Dictionary) -> bool:
+	return s.get("produtor", "") == Fundador.ID
+
+
+static func funcoes(s: Dictionary) -> Array:
+	var v := []
+	if produz(s): v.append("Produção")
+	var k := papel_proprio(s)
+	if k >= 0: v.append("Atuação · " + s.papeis[k].nome)
+	return v
+
+
+static func acumulo(s: Dictionary) -> int:
+	if not produz(s): return 0
+	var k := papel_proprio(s)
+	return 0 if k < 0 else (2 if k == 0 else 1)
+
+
+## Antes do piloto as fichas do elenco são propostas. Ao experimentar um papel,
+## preservamos a proposta anterior para permitir desfazer sem pagar nem sortear.
+static func assumir(m: Mundo, s: Dictionary, produzir: bool, papel: int) -> String:
+	if not m.fundador: return "Crie sua carreira na sala da diretoria."
+	if s.fase != "desenvolvimento": return "Os créditos foram fechados no piloto."
+	if papel < -1 or papel >= s.papeis.size(): return "Papel indisponível nesta série."
+	if produzir and m.fundador.gestao != "direta": return "A produção está com a nova gestão. Você pode entrar no elenco."
+	if papel >= 0 and not Elenco.ativo(m, Fundador.ID): return "Você não está disponível para atuar."
+	var anterior := papel_proprio(s)
+	if anterior == papel and produz(s) == produzir: return ""
+	if anterior != papel:
+		if anterior >= 0:
+			var antigo: Dictionary = s.papeis[anterior]
+			var reserva: Dictionary = antigo.get("suplente", {})
+			antigo.erase("suplente")
+			antigo.ator = ""
+			antigo.cache = 0.0
+			if reserva and m.pessoa(reserva.id) and not s.papeis.any(func(x): return x.ator == reserva.id):
+				antigo.ator = reserva.id
+				antigo.cache = reserva.cache
+		if papel >= 0:
+			var p: Dictionary = s.papeis[papel]
+			if p.ator != "": p.suplente = {"id": p.ator, "cache": p.cache}
+			p.ator = Fundador.ID
+			p.cache = 0.0
+	s.produtor = Fundador.ID if produzir else ""
+	var creditos := funcoes(s)
+	var txt := ", ".join(creditos) if creditos else "Sem participação pessoal"
+	Fundador.registrar(m, "Escolha para o piloto de %s · %s" % [s.titulo, txt], 0, 0, false)
+	return ""
+
+
+static func impedimento_piloto(m: Mundo, s: Dictionary) -> String:
+	if s.fase != "desenvolvimento": return "O piloto já entrou em produção."
+	if not funcoes(s): return ""
+	if not m.fundador: return "A carreira não está disponível."
+	if produz(s) and m.fundador.gestao != "direta": return "Delegue a produção antes de gravar."
+	for c in Elenco.agenda(m, Fundador.ID):
+		if c.filme != s.id and c.de < m.semana + 5 and c.ate >= m.semana:
+			return "Sua agenda inclui %s até %s. Aguarde ou delegue o piloto." % [c.txt, m.data_curta(c.ate)]
+	return ""
+
+
+## A emissora pode encomendar uma temporada durante outra gravação. A conta
+## a pagar entra no contrato agora, mas só vencem parcelas a partir da reserva.
+static func inicio(m: Mundo, s: Dictionary) -> int:
+	var de := m.semana
+	if not funcoes(s): return de
+	var duracao := prazo(s)
+	for c in Elenco.agenda(m, Fundador.ID):
+		if c.filme == s.id or c.ate < de: continue
+		if c.de >= de + duracao: break
+		de = c.ate + 1
+	return de
+
+
+static func _reservar(m: Mundo, s: Dictionary, de: int, n: int, etapa: String) -> void:
+	var creditos := funcoes(s)
+	if not creditos: return
+	var txt := "%s de %s · %s" % [etapa, s.titulo, ", ".join(creditos)]
+	m.compromisso(Fundador.ID, de, de + n - 1, txt, s.id)
+	Fundador.registrar(m, "%s · %s a %s" % [txt, m.data_curta(de), m.data_curta(de + n - 1)], 0, 0, false)
+
+
+static func _creditar(m: Mundo, s: Dictionary, t: Dictionary) -> void:
+	if not m.fundador or not t.get("funcoes", []): return
+	var chave := "%s|%d" % [s.id, t.n]
+	var d := m.fundador
+	if d.reconhecidos.has(chave): return
+	d.reconhecidos[chave] = true
+	var titulo := "%s · T%d" % [s.titulo, t.n]
+	d.filmografia.push_front({"s": m.semana, "id": s.id, "titulo": titulo, "estudio": t.estudio,
+		"funcoes": t.funcoes.duplicate(), "serie": true, "temporada": t.n})
+	d.reputacao = clampf(d.reputacao + (float(t.critica) - 45.0) * 0.1 + t.funcoes.size(), 0, 100)
+	if t.get("ator", -1) >= 0:
+		var p: Dictionary = t.papeis[t.ator]
+		t.ganho = Fundador.aprender(m, p.peso, t.critica)
+		d.filmografia[0].merge({"ganho": t.ganho, "personagem": p.nome, "tipo": Roteiro.TIPOS_PAPEL[p.tipo], "cache": 0.0})
+		var e := m.mexe(Fundador.ID)
+		if s.id not in e.filmes: e.filmes.append(s.id)
+	Fundador.registrar(m, "Estreia de %s em %s · %s" % [titulo, t.canal, ", ".join(t.funcoes)], 0, 0, false)
+
+
 ## A série vista como filme, para usar as mesmas contas de encaixe, interesse e cachê (por temporada).
 static func como_filme(m: Mundo, s: Dictionary) -> Dictionary:
 	var f := {"id": s.id, "titulo": s.titulo, "genero": s.genero, "genero2": s.genero2, "formato": "cor", "tecnica": "live", "lingua": s.lingua, "papeis": s.papeis, "equipe": {"direcao": {"id": "", "cache": 0.0, "pct": 0.0}}, "leitura": {"geral": (s.partes.estrutura + s.partes.personagens + s.partes.dialogos) / 3.0},
@@ -219,10 +339,12 @@ static func como_filme(m: Mundo, s: Dictionary) -> Dictionary:
 
 
 static func cache_temporada(m: Mundo, s: Dictionary, k: int, id: String) -> float:
+	if id == Fundador.ID: return 0.0
 	return Elenco.preco(m, id) * float(s.papeis[k].peso) * (0.8 if s.formato != "novela" else 1.1) * 0.8
 
 
 static func escalar(m: Mundo, s: Dictionary) -> void:
+	if s.fase != "desenvolvimento": return
 	var f := como_filme(m, s)
 	for k in s.papeis.size():
 		if s.papeis[k].ator != "": continue
@@ -236,7 +358,11 @@ static func escalar(m: Mundo, s: Dictionary) -> void:
 
 static func gravar_piloto(m: Mundo, s: Dictionary) -> bool:
 	var c: float = s.custo_ep * 2.0
-	if s.fase != "desenvolvimento" or s.papeis.any(func(p): return p.ator == "") or c > m.estudio.caixa: return false
+	if impedimento_piloto(m, s) or s.papeis.any(func(p): return p.ator == "") or c > m.estudio.caixa: return false
+	for p in s.papeis:
+		p.erase("suplente")
+		if p.ator == Fundador.ID: p.cache = 0.0
+	_reservar(m, s, m.semana, 5, "Piloto")
 	m.pagar(c)
 	s.gasto += c
 	s.fase = "piloto"
@@ -263,14 +389,16 @@ static func qualidade(m: Mundo, s: Dictionary) -> float:
 ## A temporada assinada congela os cachês. Em partidas antigas reconstruímos
 ## somente a parte em aberto, sem cobrar de novo as semanas já pagas.
 static func prazo(s: Dictionary) -> int:
-	return maxi(4, int(s.eps * (0.12 if s.formato == "novela" else 0.5)))
+	return maxi(4, int(s.eps * (0.12 if s.formato == "novela" else 0.5))) + acumulo(s)
 
 
 static func orcamento(s: Dictionary) -> Dictionary:
 	var caches := 0.0
-	for p in s.papeis: caches += float(p.get("cache", 0.0))
+	for p in s.papeis:
+		if p.ator != Fundador.ID: caches += float(p.get("cache", 0.0))
+	var elenco := caches
 	var blocos := []
-	if s.has("biblia"): caches += s.custo_ep * 0.24 * s.biblia.sala.size()
+	if s.has("biblia"): caches += s.custo_ep * 0.24 * s.biblia.sala.filter(func(id): return id != Fundador.ID).size()
 	var total := caches
 	var tam := ceili(s.eps / 3.0)
 	for i in 3:
@@ -278,7 +406,7 @@ static func orcamento(s: Dictionary) -> Dictionary:
 		var v: float = s.custo_ep * n * s.get("blocos", [1, 1, 1])[i]
 		blocos.append(v)
 		total += v
-	return {"prazo": prazo(s), "total": total, "caches": caches, "blocos": blocos, "pagas": 0, "pago": 0.0}
+	return {"prazo": prazo(s), "total": total, "caches": caches, "elenco": elenco, "blocos": blocos, "pagas": 0, "pago": 0.0}
 
 
 static func contrato(s: Dictionary) -> Dictionary:
@@ -319,6 +447,7 @@ static func _pagar_parcela(m: Mundo, s: Dictionary) -> void:
 
 
 static func semana(m: Mundo, s: Dictionary) -> void:
+	if s.fase == "producao" and m.semana <= s.get("contrato", {}).get("inicio", -1): return
 	if s.fase in ["producao", "no_ar"]: _pagar_parcela(m, s)
 	s.semana_fase += 1
 	match s.fase:
@@ -329,7 +458,7 @@ static func semana(m: Mundo, s: Dictionary) -> void:
 				_ofertas(m, s)
 		"producao":
 			# A novela já vai ao ar enquanto os últimos blocos ainda são gravados.
-			var espera := 4 if s.formato == "novela" else int(s.contrato.prazo)
+			var espera := 4 + acumulo(s) if s.formato == "novela" else int(s.contrato.prazo)
 			if s.semana_fase >= espera:
 				s.fase = "no_ar"
 				s.semana_fase = 0
@@ -337,8 +466,10 @@ static func semana(m: Mundo, s: Dictionary) -> void:
 				var q := clampf(qualidade(m, s) + m.rng.randfn(0, 5), 5, 98)
 				var rumo: String = s.get("rumo", "casos")
 				s.temporadas.append({"n": s.temporada, "ano": m.ano(), "eps": s.eps, "canal": s.canal, "custo": s.contrato.total, "papeis": s.papeis.duplicate(true), "s": m.semana,
+					"estudio": s.contrato.get("estudio", m.estudio.nome), "funcoes": funcoes(s), "ator": papel_proprio(s), "produtor": s.get("produtor", ""),
 					"biblia": biblia(s).duplicate(true), "q": q, "rumo": rumo, "critica": clampf(q + m.rng.randfn(0, 4) + (s.partes.original - 50.0) * 0.12 + {"casos": -2.0, "arco": 2.5, "risco": 1.0}[rumo], 4, 99),
 					"publico": clampf(q + 3.0 + m.rng.randfn(0, 4), 4, 99), "aud": [], "notas": [], "media": 0.0})
+				_creditar(m, s, s.temporadas[-1])
 				m.noticia("serie", ("%s estreia em %s." % [s.titulo, s.canal]) if s.temporada == 1 else ("%s volta com a temporada %d em %s." % [s.titulo, s.temporada, s.canal]), s.id)
 		"no_ar": _episodio(m, s)
 
@@ -384,6 +515,7 @@ static func decidir(m: Mundo, p: Dictionary, op: Dictionary) -> String:
 	var s: Dictionary = m.series[p.serie]
 	match p.acao:
 		"vender":
+			if s.fase != "oferta": return "A oferta do piloto já foi decidida."
 			if op.canal == "":
 				s.fase = "encerrada"
 				return "O piloto foi para a gaveta."
@@ -394,6 +526,7 @@ static func decidir(m: Mundo, p: Dictionary, op: Dictionary) -> String:
 			_gravar(m, s)
 			return "%s fechou %d episódios de %s." % [op.canal, s.eps, s.titulo]
 		"renovar":
+			if s.fase != "decisao": return "A renovação já foi decidida."
 			if op.sim:
 				s.temporada += 1
 				s.licenca *= op.fator
@@ -418,7 +551,13 @@ static func _gravar(m: Mundo, s: Dictionary) -> void:
 	s.fase = "producao"
 	s.semana_fase = 0
 	s.contrato = orcamento(s)
-	for p in s.papeis: m.compromisso(p.ator, m.semana, m.semana + int(s.contrato.prazo), s.titulo, s.id)
+	var de := inicio(m, s)
+	s.contrato.inicio = de
+	s.contrato.estudio = m.estudio.nome
+	_reservar(m, s, de, s.contrato.prazo, "Temporada %d" % s.temporada)
+	if de > m.semana: m.noticia("serie", "A gravação de %s começa em %s para respeitar sua agenda." % [s.titulo, m.data_curta(de)], s.id, Fundador.ID)
+	for p in s.papeis:
+		if p.ator != Fundador.ID: m.compromisso(p.ator, de, de + int(s.contrato.prazo) - 1, s.titulo, s.id)
 
 
 ## Público de TV do mundo por época, em milhões de pessoas por episódio de um sucesso médio.
@@ -527,7 +666,7 @@ static func _fim_de_temporada(m: Mundo, s: Dictionary, t: Dictionary, base: floa
 	if t.has("sai") and s.papeis.size() > 2: s.papeis.remove_at(int(t.sai))
 	for p in s.papeis:
 		m.soma_fama(p.ator, clampf((t.publico - 56.0) * 0.06 + log(maxf(0.1, t.media / 6.0)) * 1.2, -1.5, 5.0) * maxf(0.3, p.peso))
-		m.mudar_relacao(p.ator, 3.0)
+		if p.ator != Fundador.ID: m.mudar_relacao(p.ator, 3.0)
 		var e := m.mexe(p.ator)
 		if s.id not in e.filmes: e.filmes.append(s.id)
 	m.estudio.prestigio = clampf(m.estudio.prestigio + (t.critica - 58.0) * 0.045 * (1.1 - m.estudio.prestigio / 110.0), 1, 100)
@@ -569,7 +708,7 @@ static func _proposta(m: Mundo, s: Dictionary, nome: String, n: int, fator: floa
 	var sim := s.duplicate()
 	sim.eps = n
 	var orc := orcamento(sim)
-	var saldo: float = n * s.licenca * fator - orc.total - orc.caches * (ajuste - 1.0)
+	var saldo: float = n * s.licenca * fator - orc.total - orc.elenco * (ajuste - 1.0)
 	return {"t": nome, "det": "%d ep. · %s" % [n, m.dinheiro(saldo)], "custo": 0.0, "sim": true, "eps": n,
 		"fator": fator, "reajuste": ajuste, "final": fim, "saldo": saldo}
 

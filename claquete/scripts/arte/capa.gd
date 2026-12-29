@@ -3,6 +3,7 @@ extends RefCounted
 ## Cartazes. Uma ficha simples (dicionário) descreve a capa inteira e monta() a transforma em imagem, em qualquer tamanho e em qualquer thread.
 ## Medidas em folha de 2 por 3, com y para baixo. Quem aparece no cartaz é sempre o personagem, gente inventada (ver Figurino).
 
+const Gravura := preload("res://scripts/arte/gravuras_acervo.gd")
 const Ensaio := preload("res://scripts/arte/ensaio_capa.gd")
 const FOLHA := Rect2(0, 0, 2, 3)
 const CLAROS := ["formas", "papel", "mapa", "flores", "claro"]
@@ -442,6 +443,9 @@ static func _rasgo(im: Image, c: Array, y: float, semente: int, w: int, h: int) 
 
 static func _motivo(im: Image, e: Dictionary, c: Array, w: int, h: int) -> void:
 	var s := Svg.new()
+	if Gravura.desenha(s, e, c):
+		im.blend_rect(s.imagem(w, h, FOLHA, false), Rect2i(0, 0, w, h), Vector2i.ZERO)
+		return
 	if e.comp == "motivo" and e.get("ideia_visual", "") in Ensaio.NOMES:
 		Ensaio.desenha(s, e, c)
 		im.blend_rect(s.imagem(w, h, FOLHA, false), Rect2i(0, 0, w, h), Vector2i.ZERO)

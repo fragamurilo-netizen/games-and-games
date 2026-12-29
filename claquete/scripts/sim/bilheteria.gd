@@ -87,13 +87,17 @@ static func projecao(m: Mundo, f: Dictionary) -> float:
 ## distribuidores locais. Uma pré-venda ou coprodução dá acesso direto.
 static func acesso(m: Mundo, f: Dictionary, iso: String) -> float:
 	if Sedes.presente(m, iso) or f.socio.iso == iso or iso in f.get("vendas", []): return 1.0
+	# Uma circulação dirigida não exige a infraestrutura de um lançamento simultâneo.
+	if f.get("alcance", "mundo") in ["casa", "lingua"]: return 1.0
 	# O custo de entrega acompanha o tamanho da produção em dólares da época.
 	# A verba publicitária já afeta o conhecimento, não entra uma segunda vez.
 	var escala := clampf(float(f.orcamento) / (65.0 * m.indice()), 0.0, 1.0)
 	var v := 0.25 + 0.75 * sqrt(escala)
 	if Banco.paises[iso].get("lingua", "") == f.lingua or f.formato == "mudo": v += 0.24
 	if Diretoria.pessoa(m, "distribuicao"): v += 0.13
-	return minf(1.0, v)
+	# Cópias em rodízio para micro-orçamentos e lançamentos antes da estreia simultânea.
+	var intensidade := smoothstep(1974.0, 1990.0, m.ano_f()) * smoothstep(2.0, 10.0, float(f.orcamento) / m.indice())
+	return lerpf(1.0, minf(1.0, v), intensidade)
 
 
 static func afinidade(m: Mundo, f: Dictionary, iso: String) -> float:
@@ -108,6 +112,11 @@ static func afinidade(m: Mundo, f: Dictionary, iso: String) -> float:
 	elif f.lingua == "en": a = 0.62 + 0.36 * exp_
 	else: a = (0.07 + 0.62 * projecao(m, f)) * exp_
 	if casa != "US" and iso != casa and f.lingua == "en": a *= 0.55 + 0.45 * clampf(m.estudio.prestigio / 60.0 + estrela(m, f) * 0.6, 0.0, 1.0)
+	# Uma praça de cada vez. O lançamento local de uma produção pequena
+	# concentra a equipe em sessões e entrevistas com a comunidade.
+	if iso == casa and f.get("alcance", "") == "casa":
+		var local := 1.0 - smoothstep(1.0, 5.0, float(f.orcamento) / m.indice())
+		a *= 1.0 + 0.60 * local
 	a *= float(p.get("gosta", {}).get(f.genero, 1.0))
 	if f.locais.any(func(l): return Banco.locacao(l).iso == iso): a *= 1.12
 	if iso != casa and f.socio.iso == iso: a *= 1.35
@@ -138,7 +147,11 @@ static func operacao(m: Mundo, f: Dictionary, estreia: String, alcance: String) 
 	if alcance in ["principais", "mundo"]:
 		var territorios := 1.0 if alcance == "mundo" else 0.70
 		var copias: float = {"massivo": 12.0, "amplo": 7.0, "turne": 1.5}.get(estreia, 0.4)
-		entrega += m.indice() * territorios * copias * (0.8 if Diretoria.pessoa(m, "distribuicao") else 1.0)
+		# Menos cópias eram necessárias na circulação escalonada. Um circuito
+		# pequeno também pode fazer sua tiragem de acordo com a verba do filme.
+		var tiragem := clampf(Producao.custo_total(f) / (30.0 * m.indice()), 0.04, 1.0)
+		var simultaneo := smoothstep(1974.0, 1990.0, m.ano_f())
+		entrega += m.indice() * territorios * copias * tiragem * simultaneo * (0.8 if Diretoria.pessoa(m, "distribuicao") else 1.0)
 	return entrega
 
 

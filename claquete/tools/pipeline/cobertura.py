@@ -41,5 +41,12 @@ for a in sorted(set(decadas[0])|set(decadas[1])):
 doc += ["","## Filmes indianos por idioma principal disponível", "", "| Código da língua | Filmes |", "|---|---:|"]
 for lingua, quantidade in Counter(x[17] or "Sem registro" for x in f if "IN" in x[7].split(",")).most_common():
     doc.append(f"| {lingua} | {quantidade} |")
+arte = dados("cartazes")
+guias = arte["guias"]
+diretas = Counter(v[8] for v in guias.values())
+temas = sum(1 for mapa in (arte["filmes"],arte["series"]) for valor in mapa if valor & 255)
+doc += ["", "## Cartazes do acervo", "",
+        f"O desenhista usa {len(guias)} estudos individuais ({diretas[0]} filmes e {diretas[1]} séries), com origens principais em {len(set(v[9] for v in guias.values()))} países. Cada um sugere uma direção visual e um símbolo. Os outros títulos recebem uma releitura a partir de um desses estudos. Há {temas} casos em que uma palavra do título também sugere cenário e motivo.", "",
+        "O ano, o gênero, o país e o formato orientam a escolha. A ficha identifica a referência específica ou a interpretação por afinidade. São artes originais desenhadas na hora. Não há imagens de pôsteres oficiais, nem a pretensão de que cada lançamento tenha passado por comparação visual individual. A televisão e o ateliê também permitem adaptar essas referências a novas obras."]
 doc += ["", "## Procedência", "", "A chave Q de cada obra remete à Wikidata. As indicações de lançamento brasileiro vêm dos dados abertos da Wikidata e dos campos da Wikipédia em português. A consulta é automática, sujeita a erros de grafia, ano e edição. Os créditos das imagens têm origem e licença por arquivo em `data/mundo/fotos.json`. Os atributos artísticos, as previsões e as consequências de carreira são simulações.", ""]
 (RAIZ / "docs/COBERTURA.md").write_text("\n".join(doc),encoding="utf-8")

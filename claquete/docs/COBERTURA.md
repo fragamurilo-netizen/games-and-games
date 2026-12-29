@@ -263,6 +263,12 @@ A primeira coluna de contagem usa a origem principal de cada pessoa. Ofícios po
 | fa | 1 |
 | or | 1 |
 
+## Cartazes do acervo
+
+O desenhista usa 512 estudos individuais (336 filmes e 176 séries), com origens principais em 37 países. Cada um sugere uma direção visual e um símbolo. Os outros títulos recebem uma releitura a partir de um desses estudos. Há 12198 casos em que uma palavra do título também sugere cenário e motivo.
+
+O ano, o gênero, o país e o formato orientam a escolha. A ficha identifica a referência específica ou a interpretação por afinidade. São artes originais desenhadas na hora. Não há imagens de pôsteres oficiais, nem a pretensão de que cada lançamento tenha passado por comparação visual individual. A televisão e o ateliê também permitem adaptar essas referências a novas obras.
+
 ## Procedência
 
 A chave Q de cada obra remete à Wikidata. As indicações de lançamento brasileiro vêm dos dados abertos da Wikidata e dos campos da Wikipédia em português. A consulta é automática, sujeita a erros de grafia, ano e edição. Os créditos das imagens têm origem e licença por arquivo em `data/mundo/fotos.json`. Os atributos artísticos, as previsões e as consequências de carreira são simulações.

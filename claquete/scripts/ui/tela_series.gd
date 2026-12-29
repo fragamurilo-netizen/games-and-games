@@ -76,14 +76,16 @@ func _serie(s: Dictionary) -> Control:
 		rodape.add_child(Ui.selo(t.notas[ep], 34))
 	var meio := Ui.coluna([tv, rodape], 8)
 	Ui.cresce(meio)
-	var lado := _elenco(s)
+	var lado := _elenco(s, t)
 	lado.custom_minimum_size.x = 290 if size.x < 1500 else 340
 	var fm: Array = Series.FORMATOS[s.formato]
-	var cab := Ui.linha([Ui.corta(Ui.tit(s.titulo, 38)), Ui.etiqueta(fm[0]), Ui.etiqueta(Banco.genero(s.genero)), Ui.espaco()], 10)
+	var cab := Ui.linha([Ui.corta(Ui.tit(s.titulo, 38)), Ui.etiqueta(fm[0]), Ui.etiqueta(Banco.genero(s.genero)), Ui.bot("Cartaz da série", _cartaz.bind(s))], 10)
 
 	var saldo: float = s.receita - s.gasto
 	cab.add_child(Ui.rot("Saldo %s%s" % ["+" if saldo > 0 else "", m.dinheiro(saldo)], 15, Ui.BOM if saldo > 0 else Color("e0a79f"), true))
-	var c := Ui.coluna([cab, Ui.rot(s.premissa, 15, Ui.CINZA, false, true), Ui.linha([meio, lado], 18)], 9)
+	var c := Ui.coluna([cab, Ui.rot(s.premissa, 15, Ui.CINZA, false, true)], 9)
+	if m.fundador and (s.fase == "desenvolvimento" or t.get("funcoes", Series.funcoes(s))): c.add_child(_meus_creditos(s, t))
+	c.add_child(Ui.linha([meio, lado], 18))
 	if s.canal != "":
 		c.add_child(Ui.rot("%s  ·  %s por episódio  ·  meta de %s" % [s.canal, m.dinheiro(s.licenca), s.get("meta_canal", "audiência")], 15, Ui.CINZA, false, true))
 	if s.temporadas.size():
@@ -103,6 +105,89 @@ func _serie(s: Dictionary) -> Control:
 		c.add_child(secao("Audiência", _curva(s, t)))
 		c.add_child(_direitos(s))
 	return rola("serie", c)
+
+
+func _usar_cartaz(s: Dictionary, k: String) -> void:
+	if k: s.arte_guia = k
+	else: s.erase("arte_guia")
+	m.salvar()
+	jogo._fecha_camada()
+	refaz()
+
+
+func _cartaz(s: Dictionary, lote := 0) -> void:
+	var o := Series.obra(m, s)
+	var d := Cartaz.dados_obra(m, o)
+	var atual: String = s.get("arte_guia", "")
+	var guias := Cartaz.AcervoArte.referencias(d, true, m.ano(), lote)
+	var texto := "Escolha uma prova para aplicar o cartaz. Abaixo de cada uma está a série que inspirou a arte."
+	var provas := Ui.linha([], 9)
+	for k in guias:
+		var exemplo := o.merged({"arte_guia": k}, true)
+		var nome: String = Banco.artes.guias[k][6]
+		var rotulo := Ui.rot(nome, 14, Ui.TINTA, k == atual, true)
+		rotulo.max_lines_visible = 3
+		rotulo.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		var cartao := Ui.clicavel(Ui.coluna([Poster.novo(m, exemplo, 118), rotulo], 7), _usar_cartaz.bind(s, k), k == atual, 7, Ui.PAINEL2)
+		cartao.tooltip_text = nome
+		provas.add_child(cartao)
+	if guias.is_empty():
+		texto = "A TV ainda não tem referências no acervo deste ano. A arte automática acompanha o gênero da série."
+		provas.add_child(Poster.novo(m, o, 118))
+	var referencia := "Automática"
+	if Banco.artes.get("guias", {}).has(atual): referencia = Banco.artes.guias[atual][6]
+	var botoes := Ui.linha([Ui.corta(Ui.rot("Arte atual · " + referencia, 15, Ui.CINZA))], 10)
+	if atual: botoes.add_child(Ui.bot("Usar arte automática", _usar_cartaz.bind(s, "")))
+	if guias.size() == 6: botoes.add_child(Ui.bot("Outras provas", _cartaz.bind(s, lote + 1)))
+	botoes.add_child(Ui.bot("Voltar", jogo._fecha_camada))
+	jogo.janela(Ui.coluna([Ui.corta(Ui.tit("Cartaz da série · " + s.titulo, 34)),
+		Ui.rot(texto, 16, Ui.CINZA, false, true), provas, botoes], 14), 912, true)
+
+
+func _trocar_credito(s: Dictionary, produzir: bool, k: int) -> void:
+	var mensagem := Series.assumir(m, s, produzir, k)
+	if mensagem:
+		jogo.avisar(mensagem)
+	else:
+		est.erase("papel")
+		m.salvar()
+	refaz()
+
+
+## Os dois controles são independentes. O papel pode mudar sem perder a produção.
+func _meus_creditos(s: Dictionary, t: Dictionary) -> Control:
+	var papeis: Array = t.get("papeis", s.papeis)
+	var meu := Series.papel_proprio(s)
+	var assino := Series.produz(s)
+	var painel := Ui.coluna([], 5)
+	var foto := Retrato.novo(m, Fundador.ID, 46, 56)
+	if s.fase == "desenvolvimento":
+		var opcoes := ["Não atuar"]
+		for i in s.papeis.size():
+			opcoes.append(("Protagonista" if i == 0 else "Elenco") + " · " + s.papeis[i].nome)
+		var escolher := Ui.opcoes(opcoes, meu + 1, func(i): _trocar_credito(s, assino, i - 1))
+		escolher.fit_to_longest_item = false
+		escolher.clip_text = true
+		var produzir := Ui.escolha([[true, "Produzir"], [false, "Delegar produção"]], assino, func(v): _trocar_credito(s, v, meu), 14)
+		painel.add_child(Ui.linha([Ui.rot("Minha participação", 15, Ui.TINTA, true), produzir, Ui.cresce(escolher)], 12))
+		var aviso := Series.impedimento_piloto(m, s)
+		var dias := Series.acumulo(s)
+		var detalhe := "Escolha um personagem para atuar na série, inclusive se assinar a produção."
+		if meu >= 0 or assino:
+			detalhe = "Sem cachê adicional. Piloto de 5 semanas e temporada de %d." % Series.prazo(s)
+		if dias > 0: detalhe += " Acumular funções acrescenta %s à temporada." % Mundo.semanas_txt(dias)
+		painel.add_child(Ui.rot(aviso if aviso else detalhe, 14, Ui.MEDIO if aviso else Ui.CINZA, false, true))
+	else:
+		var creditos: Array = t.get("funcoes", Series.funcoes(s))
+		var ator: int = t.get("ator", meu)
+		var nome := "Protagonista" if ator == 0 else "Elenco"
+		var detalhe := "   ·   %s" % nome if ator >= 0 and ator < papeis.size() else ""
+		painel.add_child(Ui.rot("%s   ·   %s%s" % [m.fundador.nome, " e ".join(creditos), detalhe], 17, Ui.TINTA, true, true))
+		var txt := "Créditos do piloto"
+		if t: txt = "Temporada %d   ·   %s   ·   %s" % [t.n, t.get("canal", s.canal), m.data_curta(t.get("s", s.get("estreou", s.criada)))]
+		elif s.fase == "producao": txt = "Reserva a partir de %s" % m.data_curta(s.get("contrato", {}).get("inicio", m.semana))
+		painel.add_child(Ui.rot(txt, 14, Ui.CINZA, false, true))
+	return Ui.painel(Ui.linha([foto, Ui.cresce(painel)], 12), 11, Ui.PAINEL2)
 
 
 func _biblia(s: Dictionary) -> Control:
@@ -226,13 +311,14 @@ func _curva(s: Dictionary, t: Dictionary) -> Control:
 
 # ---------------------------------------------------------------- elenco
 
-func _elenco(s: Dictionary) -> Control:
+func _elenco(s: Dictionary, t: Dictionary) -> Control:
 	var k: int = est.get("papel", -1)
-	var pode: bool = s.fase in ["desenvolvimento", "decisao"]
+	var pode: bool = s.fase == "desenvolvimento"
 	if k >= 0 and k < s.papeis.size() and pode: return _escolher(s, k)
 	var c := Ui.coluna([], 5)
-	for i in s.papeis.size():
-		var p: Dictionary = s.papeis[i]
+	var papeis: Array = t.get("papeis", s.papeis)
+	for i in papeis.size():
+		var p: Dictionary = papeis[i]
 		var foto: Control
 		if p.ator != "": foto = Retrato.novo(m, p.ator, 50, 60)
 		else:
@@ -240,7 +326,8 @@ func _elenco(s: Dictionary) -> Control:
 			foto.custom_minimum_size = Vector2(50, 60)
 			foto.add_child(Icone.no("mais", 26, Ui.AMARELO))
 		var tx := Ui.coluna([Ui.corta(Ui.rot(p.nome, 15, Ui.TINTA, true)), Ui.corta(Ui.rot(m.pessoa(p.ator).nome if p.ator else "%s, %d a %d anos" % [{"F": "Mulher", "M": "Homem"}.get(p.sexo, "Qualquer pessoa"), p.idade_min, p.idade_max], 13, Ui.CINZA if p.ator else Ui.AMARELO))], 0)
-		if p.ator: tx.add_child(Ui.rot("%s por temporada" % m.dinheiro(p.cache), 12, Ui.APAGADO))
+		if p.ator == Fundador.ID: tx.add_child(Ui.rot("Meu papel · Sem cachê", 13, Ui.destaque, true))
+		elif p.ator: tx.add_child(Ui.rot("%s por temporada" % m.dinheiro(p.cache), 12, Ui.APAGADO))
 		tx.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		Ui.cresce(tx)
 		c.add_child(Ui.clicavel(Ui.linha([foto, tx], 10), func():
@@ -258,18 +345,26 @@ func _escolher(s: Dictionary, k: int) -> Control:
 	var f := Series.como_filme(m, s)
 	var c := Ui.coluna([Ui.rot("%s, %d a %d anos. %s." % [{"F": "Mulher", "M": "Homem"}.get(p.sexo, "Qualquer pessoa"), p.idade_min, p.idade_max, ", ".join(p.tracos.map(func(t): return Banco.roteiros.tracos[t].nome))], 14, Ui.CINZA, false, true)], 4)
 	var l := Ui.coluna([], 3)
+	if m.fundador:
+		var ja: bool = p.ator == Fundador.ID
+		c.add_child(Ui.bot("Deixar o papel" if ja else "Assumir o papel", _trocar_credito.bind(s, Series.produz(s), -1 if ja else k)))
+		if not ja and not Series.produz(s) and m.fundador.gestao == "direta":
+			c.add_child(Ui.bot("Produzir e atuar", _trocar_credito.bind(s, true, k)))
 	for x in Elenco.sugerir(m, f, "p%d" % k, 14):
 		var id: String = x[0]
 		if s.papeis.any(func(q): return q.ator == id) and p.ator != id: continue
 		var cache := Series.cache_temporada(m, s, k, id)
 		l.add_child(Pecas.pessoa(m, id, jogo, "%s por temporada" % m.dinheiro(cache), Ui.selo(x[1], 34), 40.0, p.ator == id, func():
+			if p.ator == Fundador.ID: Series.assumir(m, s, Series.produz(s), -1)
 			p.ator = id
 			p.cache = cache
 			m.mexe(id)
 			est.papel = -1
 			for i in s.papeis.size(): if s.papeis[i].ator == "": est.papel = i; break
 			jogo.atualizar()))
-	c.add_child(rola("sugestoes", l))
+	var lista := rola("sugestoes", l)
+	lista.custom_minimum_size.y = 205
+	c.add_child(Ui.enche(lista))
 	return secao(p.nome, c, Ui.bot("Voltar", func(): muda("papel", -1)))
 
 
@@ -280,17 +375,21 @@ func _comando(s: Dictionary) -> Control:
 		"desenvolvimento":
 			var custo: float = s.custo_ep * 2.0
 			var falta: int = s.papeis.filter(func(p): return p.ator == "").size()
+			var veto := Series.impedimento_piloto(m, s)
 			var b := Ui.bot("Gravar o piloto, %s" % m.dinheiro(custo), func():
-				if not Series.gravar_piloto(m, s): jogo.avisar("Falta elenco ou caixa.")
+				if Series.gravar_piloto(m, s): m.salvar()
+				else: jogo.avisar("Verifique elenco, agenda e caixa.")
 				jogo.atualizar(), true)
-			b.disabled = falta > 0 or custo > m.estudio.caixa
+			b.disabled = falta > 0 or custo > m.estudio.caixa or veto != ""
 			var aviso := "Falta escalar %d papel%s." % [falta, "" if falta == 1 else "s"] if falta else ("O caixa não cobre o piloto." if custo > m.estudio.caixa else "Cinco semanas de gravação, e os canais fazem fila ou fogem.")
-			aviso = aviso.replace("papels", "papéis")
+			aviso = veto if veto else aviso.replace("papels", "papéis")
 			var custo_total: float = Series.orcamento(s).total
 			return Ui.coluna([_ajustes(s), Ui.rot("Se o canal comprar, a temporada custará %s com cachês." % m.dinheiro(custo_total), 15, Ui.CINZA),
-				Ui.fluxo([b, Ui.rot(aviso, 15, Ui.CINZA)], 14)], 12)
+				Ui.linha([b, Ui.rot(aviso, 15, Ui.CINZA, false, true)], 14)], 12)
 		"no_ar": return _viradas(s)
 		"producao", "piloto":
+			if s.fase == "producao" and s.get("contrato", {}).get("inicio", 0) > m.semana:
+				return Ui.rot("Agenda reservada a partir de %s. A primeira parcela vence após a primeira semana gravada." % m.data_curta(s.contrato.inicio), 16, Ui.MEDIO, true, true)
 			var prazo := 5.0 if s.fase == "piloto" else float(Series.contrato(s).prazo)
 			return Ui.painel(Ui.coluna([Ui.rot("%s: semana %d de %d" % [Series.NOME_FASE[s.fase], s.semana_fase, int(prazo)], 15, Ui.TINTA, true), Ui.barra(s.semana_fase / prazo * 100.0, Ui.MEDIO, 9)], 6), 14)
 		"decisao": return _ajustes(s)
@@ -379,7 +478,8 @@ func _criar() -> Control:
 		if preco > m.estudio.caixa: return
 		var s := Series.criar(m, o)
 		m.noticia("serie", "%s começa a desenvolver %s." % [m.estudio.nome, s.titulo], s.id)
-		est.erase("nova")
+		for k in ["nova", "papel", "ep", "temp", "escrevendo"]: est.erase(k)
+		m.salvar()
 		est.sel = s.id
 		est.aba = "minhas"
 		jogo.atualizar(), true)
@@ -388,7 +488,22 @@ func _criar() -> Control:
 	var folha := P.folha(Ui.coluna([P.maquina_forte("PROPOSTA DE SÉRIE", 22), P.maquina("%s, %s%s" % [Series.FORMATOS[o.formato][0], Banco.genero(o.genero).to_lower(), " com " + Banco.genero(o.genero2).to_lower() if o.genero2 else ""], 16), Ui.espaco(4),
 		P.maquina("Criação: %s" % m.pessoa(o.criacao).get("nome", "ninguém"), 16), P.maquina("Contrato de criação: %s" % m.dinheiro(preco), 16), P.maquina("Piloto: %s" % m.dinheiro(custo * 2.0), 16), P.maquina("Temporada de %d episódios: %s, mais elenco" % [eps, m.dinheiro(custo * eps)], 16),
 		Ui.espaco(4), P.maquina("O canal paga uma licença por episódio. Quanto melhor o piloto, maior a oferta.", 14, P.CINZA_PAPEL)], 5), 24)
-	var dir := Ui.coluna([Televisor.novo(m.ano(), null, 380), folha, bt], 14)
+	var dir := Ui.coluna([Televisor.novo(m.ano(), null, 380), folha], 14)
+	if m.fundador:
+		var modelos := [["Escolher no elenco", false, -1], ["Só atuar", false, 0]]
+		if m.fundador.gestao == "direta":
+			modelos.append_array([["Só produzir", true, -1], ["Produzir e protagonizar", true, 0], ["Produzir e atuar em outro papel", true, 1]])
+		var atual := 0
+		for i in modelos.size():
+			if modelos[i][1] == o.get("produzir", false) and modelos[i][2] == o.get("papel_proprio", -1): atual = i
+		var opcao := Ui.opcoes(modelos.map(func(x): return x[0]), atual, func(i):
+			o.produzir = modelos[i][1]
+			o.papel_proprio = modelos[i][2]
+			refaz())
+		opcao.fit_to_longest_item = false
+		opcao.clip_text = true
+		dir.add_child(secao("Minha participação", Ui.coluna([opcao, Ui.rot("Você pode trocar de papel antes de gravar o piloto.", 14, Ui.CINZA, false, true)], 6)))
+	dir.add_child(bt)
 	var esq := Ui.coluna([secao("Formato", formatos), secao("Gênero", gens, gens2), Ui.linha([Ui.cresce(nome)]), verba,
 		secao("Quem cria", ga, Ui.escolha([["casa", "Do país"], ["mundo", "Do mundo"]], est.get("autores", "casa"), func(v): muda("autores", v), 13))], 14)
 	return Ui.linha([Ui.enche(rola("criar", esq)), lateral(rola("proposta", dir), 420)], 22)

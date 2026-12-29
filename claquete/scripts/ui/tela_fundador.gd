@@ -65,7 +65,8 @@ func _perfil() -> Control:
 	var foto := EditorFundador.estudo(d, Figurino.idade(m.pessoa(Fundador.ID), m.ano()))
 	var esquerda := Ui.coluna([Ui.enche(foto), Ui.corta(Ui.tit(d.nome, 40, MARFIM)),
 		_texto("%s   ·   %d anos   ·   %s" % [d.civil, m.ano() - d.nasc, d.pronomes], Ui.TINTA),
-		Ui.fluxo([Ui.bot("Meus filmes", _ir.bind("agenda"), true), Ui.bot("Diretoria", jogo.ir.bind("diretoria")), Ui.bot("Minha ficha", jogo.abrir_pessoa.bind(Fundador.ID))])], 11)
+		Ui.bot("Produzir e atuar", dupla.bind(jogo), true),
+		Ui.fluxo([Ui.bot("Meus filmes", _ir.bind("agenda")), Ui.bot("Diretoria", jogo.ir.bind("diretoria")), Ui.bot("Minha ficha", jogo.abrir_pessoa.bind(Fundador.ID))])], 11)
 	var direita := Ui.coluna([Ui.rot("MINHA HISTÓRIA   /   " + m.data_curta(d.desde).to_upper(), 14, AGUA, true),
 		Ui.corta(Ui.tit(m.estudio.nome, 37)), _texto(m.estudio.editorial, MARFIM), Ui.separador(),
 		_texto("Nacionalidade · %s      Residência · %s      Sede · %s" % [Banco.pais(d.nacionalidade), Sedes.nome(d.moradia), Sedes.nome(m.estudio.cidade)], Ui.TINTA),
@@ -75,6 +76,11 @@ func _perfil() -> Control:
 	direita.add_child(Ui.linha([Ui.dado("Patrimônio líquido em caixa", m.dinheiro(d.patrimonio)), Ui.dado("Participação", _pct(d.participacao)),
 		Ui.dado("Reputação pessoal", "%d de 100" % d.reputacao), Ui.dado("Obras", str(d.filmografia.size()))], 24))
 	direita.add_child(Ui.separador())
+	direita.add_child(Ui.rot("CARREIRA ARTÍSTICA", 14, AGUA, true))
+	direita.add_child(Ui.fluxo([Ui.dado("Atuação", "%d de 99" % Elenco.atrib_visto(m, Fundador.ID, "atuacao")),
+		Ui.dado("Fama", "%d de 100" % m.fama(Fundador.ID)), Ui.dado("Cachê de protagonista", m.dinheiro(Elenco.preco(m, Fundador.ID))),
+		Ui.dado("Cachês recebidos", m.dinheiro(d.get("caches", 0.0)))], 19))
+	direita.add_child(_texto("Atuar desenvolve sua técnica. A recepção de cada filme e os prêmios mudam sua fama e o valor dos próximos contratos."))
 	var habilidades := Ui.grade(2, [], 18)
 	for k in Fundador.COMPETENCIAS:
 		var linha := Ui.coluna([_texto("%s   %d/5" % [Fundador.COMPETENCIAS[k], d.experiencia[k]], Ui.TINTA),
@@ -88,10 +94,90 @@ func _perfil() -> Control:
 	return Ui.linha([Ui.enche(Ui.painel(esquerda, 17), 0.91), Ui.enche(rola("perfil", direita), 1.2)], 23)
 
 
+## O atalho é o mesmo na carreira e na mesa do filme. Até confirmar, as opções só mudam a prévia.
+static func dupla(j, filme := {}, cargo := "", taxa := -1) -> void:
+	var mundo: Mundo = j.m
+	var ativos := mundo.meus("desenvolvimento")
+	if not ativos:
+		j.janela(Ui.coluna([Ui.tit("Produzir e atuar", 40, MARFIM),
+			Ui.rot("Escolha um roteiro ou aprove uma ideia. Antes do sinal verde, você pode assumir a produção e um papel no mesmo filme.", 17, Ui.TINTA, false, true),
+			Ui.linha([Ui.bot("Voltar", j._fecha_camada), Ui.espaco(), Ui.bot("Abrir caderno", func(): j._fecha_camada(); j.estado("diretoria").aba = "ideias"; j.ir("diretoria")),
+				Ui.bot("Escolher roteiro", func(): j._fecha_camada(); j.ir("roteiros"), true)])], 16), 628, true)
+		return
+	var obra: Dictionary = filme if filme else ativos[-1]
+	var antes := Fundador.papel(obra)
+	if cargo.is_empty():
+		cargo = antes
+		if not cargo:
+			for i in obra.papeis.size():
+				if not obra.papeis[i].ator:
+					cargo = "p%d" % i
+					break
+		if not cargo: cargo = "p0"
+	if taxa < 0: taxa = obra.get("cache_percentual", 0) if antes else 0
+	var k := cargo.substr(1).to_int()
+	var papel: Dictionary = obra.papeis[k]
+	var atual: String = papel.ator
+	var rescindir := atual != "" and atual != Fundador.ID
+	var mercado := Fundador.cache_atuacao(mundo, obra, cargo)
+	var lista := []
+	for p in obra.papeis:
+		var onde: String = "livre" if not p.ator else ("você" if p.ator == Fundador.ID else mundo.pessoa(p.ator).nome)
+		lista.append("%s   ·   %s   /   %s" % [p.nome, Roteiro.TIPOS_PAPEL[p.tipo], onde])
+	var escolher := Ui.opcoes(lista, k, func(i): dupla(j, obra, "p%d" % i, taxa))
+	escolher.fit_to_longest_item = false
+	escolher.clip_text = true
+	var titulo := Ui.opcoes(ativos.map(func(x): return x.titulo), ativos.find(obra), func(i): dupla(j, ativos[i]))
+	titulo.fit_to_longest_item = false
+	titulo.clip_text = true
+	var nivel := Elenco.atrib_visto(mundo, Fundador.ID, "atuacao")
+	var encaixe := Elenco.encaixe(mundo, Fundador.ID, obra, cargo)
+	var ficha := Ui.coluna([Ui.corta(Ui.tit(mundo.fundador.nome, 32, MARFIM)),
+		Ui.rot("Produção   +   Atuação como %s" % papel.nome, 17, AGUA, true, true),
+		Ui.linha([Ui.dado("Atuação", "%d/99" % nivel), Ui.dado("Fama", "%d/100" % mundo.fama(Fundador.ID)),
+			Ui.dado("Encaixe", "%d/99" % encaixe), Ui.dado("Cachê de mercado", mundo.dinheiro(mercado))], 24)], 5)
+	var caixa := Ui.coluna([Ui.rot("CINEMA     /     MEUS CRÉDITOS", 14, AGUA, true), Ui.tit("Produzir e atuar", 42, MARFIM),
+		Ui.linha([EditorFundador.item("Filme", titulo), EditorFundador.item("Meu papel", escolher)], 12),
+		Ui.painel(Ui.linha([Retrato.novo(mundo, Fundador.ID, 94, 112, {"boneco": true}), Ui.cresce(ficha)], 18), 14, Color("16262e")),
+		Ui.rot("Cachê de atuação", 15, Ui.CINZA, true),
+		Ui.escolha([[0, "Sem cachê"], [50, "Metade   ·   " + mundo.dinheiro(mercado / 2)], [100, "Integral   ·   " + mundo.dinheiro(mercado)]], taxa, func(pct): dupla(j, obra, cargo, pct)),
+		Ui.rot("O cachê entra no orçamento do filme. Você recebe ao terminar a filmagem, além do pró-labore pela gestão do estúdio.", 15, Ui.CINZA, false, true)], 11)
+	var veto := ""
+	if obra.equipe.direcao.id == Fundador.ID: veto = "Você dirige este filme. Saia da direção para produzir e atuar ou delegue a produção para dirigir e atuar."
+	elif mundo.fundador.gestao != "direta": veto = "A gestão está delegada. Você pode atuar sem produzir em Meus filmes."
+	else: veto = Censura.aceita(mundo, obra, Fundador.ID, cargo)
+	if veto: caixa.add_child(Ui.rot(veto, 16, Ui.VINHO2, false, true))
+	elif rescindir:
+		var custo: float = papel.cache * 0.1 * (1.0 - obra.socio.parte)
+		caixa.add_child(Ui.rot("A troca encerra o contrato de %s. O estúdio paga %s agora e a relação piora." % [mundo.pessoa(atual).nome, mundo.dinheiro(custo)], 16, Ui.VINHO2, false, true))
+	elif antes and antes != cargo: caixa.add_child(Ui.rot("Você deixará o papel de " + Producao.nome_cargo(obra, antes) + ".", 15, AGUA, false, true))
+	var fechar := func():
+		var erro := Fundador.produzir_e_atuar(mundo, obra, cargo, taxa, rescindir)
+		if erro:
+			j.avisar(erro)
+			return
+		j.filme_sel = obra.id
+		mundo.salvar()
+		j._fecha_camada()
+		j.atualizar()
+		j.avisar("Produção e atuação confirmadas em %s." % obra.titulo)
+	var comandos := Ui.linha([Ui.bot("Voltar", j._fecha_camada),
+		Ui.bot("Meus filmes", func(): j._fecha_camada(); j.estado("fundador").aba = "agenda"; j.ir("fundador")), Ui.espaco()])
+	if not veto: comandos.add_child(Ui.bot("Rescindir e assumir" if rescindir else "Confirmar produção e atuação", fechar, true))
+	caixa.add_child(comandos)
+	j.janela(caixa, 716, true)
+
+
+func _abrir_credito(obra: Dictionary) -> void:
+	if obra.get("serie", false):
+		jogo.estado("series").merge({"sel": obra.id, "temp": obra.temporada - 1, "aba": "minhas"}, true)
+	jogo.abrir_obra(obra.id)
+
+
 func _agenda() -> Control:
 	var d := m.fundador
 	var ativos := m.meus("desenvolvimento")
-	var a := Ui.coluna([Ui.tit("Minha agenda", 34, MARFIM), _texto("Assumir direção ou atuação dispensa o cachê. O calendário fica reservado até a montagem. Para acumular as duas funções, delegue a produção.")], 13)
+	var a := Ui.coluna([Ui.tit("Minha agenda", 34, MARFIM), _texto("Você pode produzir e atuar no mesmo filme e escolher seu cachê. A agenda fica reservada até a montagem. Para dirigir e atuar, delegue a produção.")], 13)
 	var hoje := Elenco.agenda(m, Fundador.ID)
 	for x in hoje: a.add_child(_texto("%s a %s   ·   %s" % [m.data_curta(x.de), m.data_curta(x.ate), x.txt], AGUA))
 	if not hoje: a.add_child(_texto("Agenda livre para o próximo filme.", AGUA))
@@ -101,18 +187,23 @@ func _agenda() -> Control:
 	var direita := Ui.coluna([Ui.tit("Em desenvolvimento", 34, MARFIM)], 12)
 	if not ativos: direita.add_child(_texto("As funções disponíveis aparecem assim que você aprovar uma ideia ou adquirir um roteiro."))
 	for f in ativos:
-		var produtor: bool = f.get("produtor", Fundador.ID if d.gestao == "direta" else "") == Fundador.ID
+		var produtor := Fundador.produz(m, f)
 		var l := Ui.coluna([Ui.corta(Ui.tit(f.titulo, 31)), _texto("Roteiro · %s" % m.pessoa(f.autor).get("nome", "Equipe de criação"), AGUA),
 			_texto(Fundador.apontamento(m, f))], 9)
-		var botoes := Ui.fluxo([Ui.bot("Abrir filme", jogo.abrir_filme.bind(f.id))])
+		var papel := Fundador.papel(f)
+		if papel:
+			var contrato := Producao.contrato(f, papel)
+			l.add_child(_texto("%sAtuação · %s   /   %s" % ["Produção + " if produtor else "", contrato.nome, m.dinheiro(contrato.cache)], MARFIM))
+		var botoes := Ui.fluxo([Ui.bot("Produzir e atuar", dupla.bind(jogo, f)), Ui.bot("Abrir filme", jogo.abrir_filme.bind(f.id))])
 		var delegar := "Delegar produção · %s" % m.dinheiro(Fundador.custo_delegar(m, f)) if produtor else "Assumir produção"
 		botoes.add_child(Ui.bot(delegar, _funcao.bind(f, "producao")))
 		for k in Producao.cargos(f):
 			if k != "direcao" and not k.begins_with("p"): continue
 			var id := Producao.quem(f, k)
 			if id and id != Fundador.ID: continue
+			if papel and k != papel and k.begins_with("p"): continue
 			var nome := Producao.nome_cargo(f, k)
-			var t := "Dirigir" if k == "direcao" else "Atuar · " + nome
+			var t := "Dirigir" if k == "direcao" else "Atuar sem cachê · " + nome
 			if id: t = "Sair · " + nome
 			var b := Ui.bot(t.left(40), _funcao.bind(f, k))
 			b.tooltip_text = "%s · Encaixe estimado %d/99" % [t, Elenco.encaixe(m, Fundador.ID, f, k)]
@@ -125,14 +216,18 @@ func _agenda() -> Control:
 	for f in m.filmes.values():
 		if f.fase not in Producao.FASES + ["pronto"] or not f.get("foto_equipe", []): continue
 		a.add_child(_foto_equipe(f))
-	a.add_child(Ui.tit("Filmografia", 30, MARFIM))
+	direita.add_child(Ui.separador())
+	direita.add_child(Ui.tit("Filmografia", 32, MARFIM))
 	for obra in d.filmografia.slice(0, est.get("mostrar", 16)):
 		var f: Dictionary = m.filmes.get(obra.id, {})
-		if f.get("foto_equipe", []): a.add_child(_foto_equipe(f))
-		a.add_child(Ui.clicavel(Ui.coluna([_texto("%s · %s" % [m.data_curta(obra.s), obra.estudio]), _texto(obra.titulo, Ui.TINTA),
-			_texto(", ".join(obra.funcoes), AGUA)]), jogo.abrir_filme.bind(obra.id), false, 12, Ui.PAINEL))
-	if d.filmografia.size() > est.get("mostrar", 16): a.add_child(Ui.bot("Mostrar mais", func(): muda("mostrar", est.get("mostrar", 16) + 16)))
-	if not d.filmografia: a.add_child(_texto("Aqui ficam os créditos das obras que você lançou."))
+		var ficha := Ui.coluna([_texto("%s · %s" % [m.data_curta(obra.s), obra.estudio]), Ui.corta(Ui.tit(obra.titulo, 31, MARFIM)), _texto("   +   ".join(obra.funcoes), AGUA)])
+		if obra.has("personagem"):
+			ficha.add_child(_texto("%s · %s · +%d em atuação" % [obra.tipo, m.dinheiro(obra.cache), obra.ganho]))
+		var linha := Ui.linha([Poster.novo(m, m.obra(obra.id), 96), Ui.cresce(ficha), Icone.no("avante", 17, Ui.CINZA)], 16)
+		direita.add_child(Ui.clicavel(linha, _abrir_credito.bind(obra), false, 12, Ui.PAINEL))
+		if f.get("foto_equipe", []): direita.add_child(_foto_equipe(f))
+	if d.filmografia.size() > est.get("mostrar", 16): direita.add_child(Ui.bot("Mostrar mais", func(): muda("mostrar", est.get("mostrar", 16) + 16)))
+	if not d.filmografia: direita.add_child(_texto("Aqui ficam os créditos das obras que você lançou."))
 	return Ui.linha([Ui.enche(rola("agenda", a), 0.72), Ui.enche(rola("papeis", direita), 1.25)], 24)
 
 
@@ -162,7 +257,7 @@ func _contas() -> Control:
 	var teto := Fundador.teto_salario(m)
 	var esq := Ui.coluna([Ui.tit("Patrimônio pessoal", 36, MARFIM),
 		_valor("Saldo em dinheiro", d.patrimonio, AGUA), _valor("Ações · estimativa", Fundador.avaliacao(m) * d.participacao / 100.0),
-		_valor("Pró-labore por semana", d.salario), _valor("Remuneração recebida", d.pagos), _valor("Dividendos recebidos", d.dividendos), Ui.separador(),
+		_valor("Pró-labore por semana", d.salario), _valor("Pró-labore recebido", d.pagos), _valor("Cachês recebidos", d.get("caches", 0.0)), _valor("Dividendos recebidos", d.dividendos), Ui.separador(),
 		_movimento("Definir pró-labore semanal", teto, Fundador.salario, d.salario / teto),
 		_movimento("Aportar dinheiro pessoal na produtora", d.patrimonio, Fundador.reinvestir, 0.25),
 		_movimento("Distribuir lucro entre todos os sócios", Fundador.distribuivel(m), Fundador.distribuir, 0.25),

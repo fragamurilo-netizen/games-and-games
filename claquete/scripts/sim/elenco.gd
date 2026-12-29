@@ -529,22 +529,31 @@ static func carreira(m: Mundo, id: String) -> Array:
 	# Inclui papéis menores e filmes em cartaz. A fama só é atualizada no
 	# balanço do rival, mas a obra já entrou em circulação na estreia.
 	var extras := {}
+	var producoes := {}
+	var atuacoes := {}
+	if id == Fundador.ID:
+		# Uma série pode ter papéis diferentes por temporada. A ficha geral reúne os créditos por título.
+		for obra in m.fundador.get("filmografia", []):
+			extras[obra.id] = true
+			if "Produção" in obra.funcoes: producoes[obra.id] = true
+			if obra.funcoes.any(func(x): return x.begins_with("Atuação")): atuacoes[obra.id] = true
 	for fid in m.vivo(id).get("filmes", []): extras[fid] = true
 	for safra in m.gerados.values():
 		for o in safra:
 			if o.semana_abs <= m.semana and (o.diretor == id or id in o.elenco): extras[o.id] = true
 	for f in m.lancados():
-		if id == f.autor or id in Producao.gente(f): extras[f.id] = true
+		if id == f.autor or id == f.get("produtor", "") or id in Producao.gente(f): extras[f.id] = true
 	for fid in extras:
 		var f: Dictionary = m.obra(fid)
 		if not f or f.semana_abs > m.semana: continue
-		var bits := (1 if f.elenco.has(id) else 0) | (2 if f.diretor == id else 0)
+		var bits := (1 if f.elenco.has(id) or atuacoes.has(fid) else 0) | (2 if f.diretor == id else 0)
 		if m.filmes.has(fid):
 			var meu: Dictionary = m.filmes[fid]
+			if meu.get("produtor", "") == id: producoes[fid] = true
 			if meu.autor == id: bits |= 4
 			for cargo in ["musica", "fotografia", "montagem"]:
 				if meu.equipe[cargo].id == id: bits |= int(Banco.PAPEIS[cargo])
-		v.append({"id": fid, "titulo": f.titulo, "ano": f.ano, "bits": bits, "nota": int(f.critica), "bil": f.bil, "est": f.est, "real": f.real})
+		v.append({"id": fid, "titulo": f.titulo, "ano": f.ano, "bits": bits, "producao": producoes.has(fid), "nota": int(f.critica), "bil": f.bil, "est": f.est, "real": f.real})
 	v.sort_custom(func(a, b): return a.ano > b.ano)
 	return v
 

@@ -9,7 +9,7 @@ const PERGUNTAS := {
 	"producao": ["Em que filme economizamos?", "Orçamento direto da casa na reunião, descontada a cota do sócio, menos gastos diretos pagos. Exclui juros e manutenção. Prazo até a estreia. A presença da direção de produção não prova causalidade."],
 	"equipe": ["Quem ficou na equipe?", "Pessoas com contrato na diretoria. Pagamentos em dólares da época, número de projetos aprovados e avaliação da contratação. Os finalistas sem contrato ficam no anuário."],
 	"pareceres": ["O parecer se confirmou?", "Comparamos a primeira faixa de talento do relatório ao teste de câmera posterior. O teste também é uma estimativa. Uma faixa larga é mais fácil de acertar."],
-	"carreira": ["O que assinei?", "Créditos de fundação e parceiros nas obras lançadas. Pessoas distintas por filme, sem contar o titular. A bilheteria não é a renda pessoal."],
+	"carreira": ["O que assinei?", "Créditos de fundação e parceiros nas obras lançadas. Pessoas distintas por filme, sem contar o titular. Filmes mostram bilheteria e séries mostram audiência média, sem confundir com renda pessoal."],
 	"temporadas": ["Que canal reteve público?", "Temporadas da casa. Audiência do último episódio dividida pela estreia. Um valor superior a 100% indica crescimento. Licenças do canal em dólares da época, sem vendas externas."],
 	"canais": ["Qual plataforma lidera?", "Séries em exibição nesta semana. Média da audiência por título em cada canal. Na TV de arquivo a audiência é estimada, nas séries da partida é simulada."],
 	"festivais": ["Onde ganhamos prêmios?", "Troféus de filmes e temporadas da casa, por festival ou cerimônia. Só entram resultados já anunciados na partida."]
@@ -197,6 +197,15 @@ static func _pareceres(m: Mundo) -> Array:
 static func _carreira(m: Mundo) -> Array:
 	var v := []
 	for x in m.fundador.get("filmografia", []):
+		if x.get("serie", false):
+			var s: Dictionary = m.series.get(x.id, {})
+			if not s or x.temporada > s.temporadas.size(): continue
+			var t: Dictionary = s.temporadas[x.temporada - 1]
+			var descricao := "%s  ·  %s  ·  %s  ·  %s." % [m.data_curta(x.s), x.estudio, ", ".join(x.funcoes), t.canal]
+			var item := _linha(x.titulo, Mundo.gente_txt(t.media) if t.aud else "Estreia", descricao, x.id)
+			item.merge({"temporada": x.temporada - 1, "ep": 0})
+			v.append(item)
+			continue
 		var f: Dictionary = m.filmes.get(x.id, {})
 		if not f: continue
 		var equipe := Producao.gente(f)

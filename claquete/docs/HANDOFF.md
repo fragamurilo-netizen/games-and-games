@@ -1,7 +1,30 @@
 # Handoff do Claquete
 
-Documento vivo, atualizado a cada etapa enviada ao PR 334. Quem pegar o jogo no meio do caminho começa aqui, depois lê
-`AGENTS.md` (comandos, regras e onde fica o quê) e `docs/GDD.md` (design).
+Versão 0.3.0, 28/12/2026. O PR 338 parte de `712dd67` do PR 334, preserva a história e inclui a pasta do jogo e sua verificação. Não foi feito merge. As orientações de desenvolvimento estão em `AGENTS.md`. Consulte também [design](GDD.md), [cobertura](COBERTURA.md) e [medições](DESEMPENHO.md).
+
+## Por onde começar
+
+1. Em **Criar minha carreira**, escreva a biografia, escolha a origem profissional e distribua 18 pontos. A opção Intérprete não é necessária para atuar. Compare três sedes. Escolha a origem do capital, verifique votos, custos, semanas em caixa e confirme. A sala alugada começa com uma vaga fixa.
+2. Para uma estreia mais rápida, use **Jogar O Último Rolo** e **Abrir o estúdio**. A sugestão editável é Usina Filmes em Porto Alegre, 2012, semente 713. Os três finalistas estão na Diretoria. É possível mudar a história ou arquivar o projeto.
+3. **Diretoria** reúne Agenda, Contratar, Equipe, Caderno, Reunião, Direitos e Anuário. O relógio começa parado. Compare a resposta ao corte de verba, o calendário dos planos e o caixa mínimo. Confirmar a proposta é uma operação separada.
+4. No filme em desenvolvimento, use **Produzir e atuar**. Atribua um papel e defina 0%, 50% ou 100% do cachê. A reserva de agenda é única. Para dirigir e atuar ao mesmo tempo, delegue a produção. Em **Séries** pode assumir um papel e produzir com crédito por temporada, sem um segundo pagamento.
+5. No set, grave e compare tomadas. Na montagem, escolha onde mostrar a pista e revise a cópia. Em Ateliê, Prancheta, Ideias, aplique uma referência disponível. Em Séries, experimente **Cartaz da série**. Ao estrear, confira o repasse líquido além da bilheteria. As pré-vendas, os festivais exclusivos e os contratos em vigor podem impedir uma venda.
+6. No menu de pausa, guarde três partidas além da automática. A troca de carreira preserva a automática como **Carreira anterior**. Para manter uma carreira por mais de uma troca, guarde uma cópia manual. A migração de uma partida sem perfil não recobra capital.
+
+## Como continuar no código
+
+- `sim/fundador.gd`, `sedes.gd` e `palcos.gd` separam biografia e patrimônio do estúdio, filiais, participação, agenda e espaços de rodagem. `diretoria.gd`, `pauta.gd` e `licencas.gd` cuidam de contratação, caderno, planejamento, território e restauração. Os caminhos são relativos a `scripts/`.
+- `sim/negativo.gd` guarda as tomadas e uma edição independente. O filme de demonstração usa a semente 334 do teste de direção. A situação inicial jogável usa a 713 e não predetermina a vitória ou o resultado financeiro.
+- `sim/circuito.gd` reúne a demanda dos filmes antes de dividir as sessões de cada praça. `rivais.gd` mantém a renda acumulada. Em `sim/series.gd`, as parcelas derradeiras absorvem diferenças de arredondamento. `sim/investigacao.gd` é a origem das consultas do anuário.
+- Altere as receitas de cartaz em `data/fonte/cartazes.json` e rode `bash tools/dev.sh dados`. A saída mantém mapas separados de filme e série. `sim/arte_acervo.gd` aplica a referência sem consumir o sorteio da partida. `arte/gravuras_acervo.gd` acrescenta desenhos específicos. Use `bash tools/dev.sh arte cartazes --ate=512 --colunas=16 --w=106` ou `--ids=Q220741,Q1079`.
+- A base pessoal tem 261 códigos de origem. A sede requer dados de mercado. Há 67 mercados, 45 cidades cadastradas e opções regionais. Só há conversão para reais e won nos anos cobertos em `sedes.gd`. A moeda das contas é o dólar da época.
+
+## Limitações e próximos testes
+
+- A galeria tem 512 estudos específicos e releituras por afinidade para as outras obras. É preciso continuar a curadoria por título, especialmente TV antiga e mercados pequenos. Os nomes brasileiros restantes exigem confirmação editorial. Fotos de arquivo cobrem 118 pessoas, e 1.364 perfis têm descrição visual. Os demais usam estudos gráficos.
+- A venda de uma empresa encerra sua gestão e arquiva sua história. A empresa vendida não segue como um novo rival autônomo. A delegação cobre operações específicas. Não há simulação de toda conversa, carreira de cada assistente nem todas as decisões de um conselho.
+- A IA ainda acumula caixa excessivo em algumas carreiras brasileiras longas. Distribuição, prêmios nacionais e o risco dos pequenos estúdios precisam de mais sessões humanas. A reportagem e a interpretação da crítica usam regras e trechos escritos. As cenas são ilustrações montadas sobre o negativo do jogo.
+- A reprodução completa de um trailer na primeira abertura ainda pode esperar vários segundos. Os picos de som foram medidos. Falta avaliação auditiva e partida manual no Windows. O teste automatizado do Windows executa o binário sem janela.
 
 ## O que a pessoa pediu
 
@@ -40,14 +63,14 @@ Documento vivo, atualizado a cada etapa enviada ao PR 334. Quem pegar o jogo no 
 | Parte | Situação |
 |---|---|
 | Base mundial (`data/mundo`): 43.183 pessoas, 47.134 filmes, 11.977 séries | Pronta |
-| Títulos no Brasil | Parcial. `python3 tools/pipeline/coletar_mundo.py titulos guardar` e depois `montar_mundo.py` completam; a Wikipédia libera poucos pedidos por minuto (mais de uma hora), e retoma do cache |
+| Títulos no Brasil | 25.458 aberturas de artigo consultadas, 15.983 títulos com indicação brasileira no campo de lançamento e 1.328 com rótulo pt-BR. Ver COBERTURA.md |
 | Simulação (`scripts/sim`) | Pronta |
 | Motor 2D de rostos, corpos, figurino, bonecos, prédios, luz e cenários (`scripts/arte`) | Pronto |
 | Rosto esculpido ponto a ponto (`relevo.gd`, `feicoes.gd`, cabelo fio a fio em `cabelo.gd`, dobras em `tecido.gd`) | Pronto. `fino: false` no `op` desliga em figura pequena, que é o que mantém a simulação rápida |
 | Capas realistas: 18 arranjos `real_*` (`capa_real.gd`), 20 paisagens `filme_*` (`paisagem.gd`), 15 escolas com `"real": true` em `data/capas.json` | Pronto; o gerador abre nelas ("Realistas de cinema") |
 | Capas: composições, escolas, símbolos, letras, paletas e técnicas de impressão; ateliê e gerador | Pronto |
 | Trailers: montagem, trilha sintetizada, frases e sala de exibição (`trailer.gd`, `toca_trailer.gd`, `som.gd`) | Pronto |
-| Olheiros e casa de talentos | Pronto; falta tela para `Olheiros.teste_aberto` |
+| Olheiros e casa de talentos | Teste aberto e de química em dupla acessíveis no elenco |
 | Clube Refletor (bastidores): casais, favores, crises, denúncias, censura, tom adulto | Pronto |
 | Séries: criação, piloto, venda, episódios, audiência, viradas | Pronto |
 | Viagens e festivais: 75 cartões-postais (`postal.gd`), comitiva, visitas, passaporte | Pronto |
@@ -56,11 +79,11 @@ Documento vivo, atualizado a cada etapa enviada ao PR 334. Quem pegar o jogo no 
 | Acervo (`acervo.gd`, `tela_acervo.gd`, `data/movimentos.json`): prateleiras, 48 movimentos, sabatina, coleção, ficha de obra | Pronto |
 | Noite de estreia e noite de prêmio em isométrico (`scripts/cenas/noite*.gd`) | Pronto |
 | Menu com ano, país e nível de polêmica | Pronto |
-| Set de filmagem em isométrico com os bonecos do elenco | Falta; hoje a filmagem mostra quadros ilustrados |
-| Fotos recortadas (`tools/pipeline/fotos_mundo.py`) | 126 baixadas; falta testar `recortar` e escrever `empacotar` |
+| Set de filmagem em isométrico com os bonecos do elenco | Set isométrico, marcação e tomadas comparáveis |
+| Fotos recortadas (`tools/pipeline/fotos_mundo.py`) | 118 fotos recortadas em seis pacotes. Autor, licença e endereço no índice e em FOTOS.txt |
 
 Pendências pequenas: `roteiros.json` tem chaves sem uso (`culturas`, `lingua_cultura`, `complementos`, `generos.*.titulos`);
-a nota do título (`Nomes.avalia`) ainda não pesa na campanha; o prêmio local (Grande Otelo) está fácil; algumas combinações
+a nota do título já afeta a campanha. O prêmio local (Grande Otelo) ainda demanda ajuste e algumas combinações
 de capa saem com título pouco legível. Séries, bastidores e festivais só foram equilibrados com o robô, não com gente jogando.
 
 ## As noites
@@ -83,8 +106,11 @@ de capa saem com título pouco legível. Séries, bastidores e festivais só for
 
 ## Verificação
 
+- `bash tools/dev.sh testar rapido` usa 23 processos de regras e verifica as vagas em diretório descartável, sem tocar nas partidas. `bash tools/dev.sh testar` acrescenta 44 capturas. Para medir só uma parte, use `python3 tools/regra.py bastidores:2`. O teste de vagas isolado recusa rodar sem a pasta de teste.
+- Para reproduzir os cenários, rode `bash tools/dev.sh balanco 6 3` e `CARREIRA=1 bash tools/dev.sh balanco 30 1 2012:BR:medio 2027:US:gigante`. O gerador de dados roda sem internet a partir dos arquivos compactados. `bash tools/dev.sh windows` inclui créditos e checa os pacotes de imagens.
+
 - `bash tools/dev.sh testar` roda tudo o que o GitHub roda. Um grupo por vez: `-- --tool=teste --so=regras` (dados, regras, talentos, bastidores, series, viagens, jornal, estatisticas, acervo, noites, partidas).
-- O executável de Windows é gerado e aberto aqui no Linux pelo pacote de dados. **Nunca foi testado num Windows de verdade.**
+- A integração executa quatro grupos com o próprio Claquete.exe no Windows. A execução 52424063950 passou em Linux e Windows. Consulte o resultado da última revisão no PR. A validação das telas usa renderização por software no Linux.
 - Para ver uma tela sem jogar: `LISTA='nome|lugar|{"aba":"x"}|alvo' bash tools/fotos.sh`. O robô joga as semanas, salva a vaga
   e grava as imagens em `build/telas`. Alvos: `filme:FASE`, `pessoa:Q123`, `escala:p0`, `solta:x`, `rua:1.7`, `caderno:titulo`, `faz:metodo:args`, `rola:600`,
   `fest:cannes:sessao`, `noite:estreia:3`.

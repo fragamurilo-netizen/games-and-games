@@ -1,7 +1,24 @@
 # Claquete: documento de design
 
 Nome provisório. Simulador do mundo do cinema para PC, em Godot 4.7.2, um jogador, em português do Brasil.
-Documento escrito em 28/12/2026, junto da versão 0.1.0. O que já existe está separado do que falta.
+Revisão 0.3.0 de 28/12/2026. As seções iniciais abaixo descrevem as regras atuais. Onde houver diferença, elas substituem o desenho original da versão 0.1.
+
+## 0.3 · A carreira do fundador
+
+O jogador é uma pessoa que pode continuar a trabalhar depois de deixar de controlar uma empresa. Sua primeira escolha é onde colocar o tempo e o dinheiro. Um salário reduz a reserva da produtora e vira renda pessoal. Uma participação altera dividendos e votos. A sede, a residência, a origem do artista, a língua da obra e o país de estreia são campos separados. Mudar a sede ou abrir uma filial altera os custos e a rede de distribuição.
+
+**Primeira hora.** A sala alugada pode ficar sem nenhum projeto. Há 14 funções na seleção. O mesmo roteiro pode ser apresentado aos finalistas, com nova pergunta sobre uma redução de 20% no orçamento. A mesa compara três planos antes do compromisso e conserva os rascunhos. No ensaio com semente 713, contratar desenvolvimento reduziu o prazo do tratamento de quatro para duas semanas. Contratar produção fez a preparação começar mais cedo. A consulta a uma proposta não muda a data nem consome dinheiro.
+
+**Produzir e atuar.** Uma mesma identidade pode assinar roteiro, produção e atuação. Um papel reserva agenda até a montagem. O cachê do longa vai ao patrimônio ao fim da filmagem. O jogador pode abrir mão do valor ou receber metade. Uma série registra produção e personagem por temporada. Assumir a atuação e a produção reserva uma única agenda e acrescenta uma ou duas semanas conforme o papel. O jogador vê o reflexo dessas decisões na filmografia.
+
+**A obra.** Na sala de elenco, a leitura em dupla complementa o relatório de olheiro. A posição da câmera, o objeto relevante, o ritmo e as reações são preservados nas tomadas. Uma montagem pode entregar uma pista cedo ou perder a preparação do desfecho. A cópia de exibição retém o corte, os capítulos e a identidade da época. É possível restaurá-la cinco anos depois sem substituir o original. As campanhas selecionam material liberado. A promessa afeta a adesão. O ateliê admite revisões e bloqueios. Cartazes históricos recebem direção visual de uma biblioteca de 512 estudos, complementada por desenho procedural e pelo título.
+
+**Público e memória.** A grade semanal distribui sessões por território, com concorrência, preço, horário, ocupação e retorno dos espectadores. O lançamento amplo inclui cópias e entrega internacional. Uma campanha local de pequeno orçamento ganha concentração. Os créditos de uma estreia, os números semanais e as escolhas da partida alimentam o anuário e a investigação. A temporada de um rival a partir de 2027 tem renda construída semana a semana. O arquivo histórico e a linha alternativa da partida permanecem distinguíveis.
+
+**Equilíbrio observado.** Uma carreira automatizada de 2012 a 2042 no Brasil lançou 164 filmes. A dos EUA, de 2027 a 2057, lançou 110. A parcela de filmes encerrados com lucro foi de 87% e 48%, respectivamente. São portes e épocas diferentes, com uma única semente por cenário. A seleção do robô ainda favorece franquias e excesso de caixa no fim de algumas partidas. Ver [medições](DESEMPENHO.md), [cobertura](COBERTURA.md) e [handoff](HANDOFF.md).
+
+## Desenho original da versão 0.1 e metas históricas
+
 
 ## 1. A ideia
 

@@ -10,6 +10,7 @@ const COMPETENCIAS := {"leitura": "Leitura de roteiro", "criatividade": "Criativ
 	"negociacao": "Negociação", "financas": "Finanças", "lideranca": "Liderança", "descoberta": "Descoberta de talentos", "marketing": "Marketing"}
 const ORIGENS := {
 	"cinefilo": ["Cineclube", "Programação de cinema", "Conheço o público e garimpo talentos. Preciso de ajuda com contratos.", "Mostras", [3, 3, 2, 1, 1, 2, 4, 2]],
+	"interprete": ["Intérprete", "Atuação em teatro e cinema", "Tenho experiência de palco, voz treinada e público local. Posso produzir e atuar no mesmo filme.", "Agentes", [3, 5, 2, 1, 1, 4, 1, 1]],
 	"roteirista": ["Roteiro", "Roteirista", "Escrevo com agilidade. Preciso de apoio na distribuição.", "Autores", [4, 5, 3, 1, 1, 2, 1, 1]],
 	"montador": ["Ilha de edição", "Montagem", "Percebo falhas de ritmo. Tenho pouca prática com dinheiro.", "Montagem", [5, 3, 4, 1, 1, 1, 2, 1]],
 	"agente": ["Agência", "Agenciamento de artistas", "Consigo reuniões e cachês melhores. Preciso aprender a dirigir.", "Agentes", [2, 1, 1, 5, 2, 2, 3, 2]],
@@ -100,7 +101,7 @@ static func comecar(m: Mundo, op: Dictionary, migrar := false) -> void:
 	if migrar: d.capital = "proprio"
 	if not CAPITAIS.has(d.capital): d.capital = "proprio"
 	var a := plano(e.porte, m.ano(), e.pais, d)
-	d.merge({"participacao": a.votos, "votos": a.votos, "salario": 0.0, "dividendos": 0.0, "pagos": 0.0, "sacado": 0.0,
+	d.merge({"participacao": a.votos, "votos": a.votos, "salario": 0.0, "dividendos": 0.0, "caches": 0.0, "pagos": 0.0, "sacado": 0.0,
 		"patrimonio": a.patrimonio if not migrar else 0.0, "gestao": "direta", "empresas": [], "diario": [], "filmografia": [],
 		"amizades": {}, "rivais": {}, "mentores": [d.mentor] if d.mentor.strip_edges() else [], "sucessor": "", "formacao_ate": -1,
 		"desde": m.semana, "ultima": m.semana, "reputacao": 12.0, "reconhecidos": {}, "migrado": migrar}, true)
@@ -139,6 +140,11 @@ static func pessoa(d: Dictionary) -> Dictionary:
 		"ritmo": 38 + x.leitura * 6 + x.direcao * 4 + (8 if d.origem == "montador" else 0),
 		"tecnica": 40 + 9 * x.direcao, "publico": 42 + 8 * x.marketing}
 	var talento: int = 39 + 5 * x.leitura + 6 * x.criatividade
+	var interprete: bool = d.origem == "interprete"
+	if interprete:
+		atributos.atuacao += 10
+		atributos.voz += 10
+		atributos.carisma += 6
 	var gen := {}
 	for g in Banco.GEN: gen[g] = 45 + 4 * x.criatividade + 4 * x.direcao
 	var ficha: Dictionary = d.ficha.duplicate()
@@ -147,7 +153,7 @@ static func pessoa(d: Dictionary) -> Dictionary:
 		"pais": d.nacionalidade, "local": "", "iso_nasc": d.nacionalidade, "ficticio": true, "ficha_propria": ficha,
 		"roupa": d.roupa, "altura": int(ficha.altura), "altura_est": false, "peso": int(ficha.peso), "peso_est": false,
 		"linguas": d.linguas.duplicate(), "talento": talento, "atrib": atributos, "generos": gen, "fortes": [], "premios": [],
-		"oficios": [], "desc": "Fundação e produção", "fama": 4.0, "bio": "%s · %s\n%s\n%s" % [d.profissao, d.formacao, d.historia, d.ambicao]}
+		"oficios": [], "desc": "Atuação e produção" if interprete else "Fundação e produção", "fama": 16.0 if interprete else 4.0, "bio": "%s · %s\n%s\n%s" % [d.profissao, d.formacao, d.historia, d.ambicao]}
 
 
 static func registrar(m: Mundo, texto: String, pessoal := 0.0, empresa := 0.0, publicar := true) -> void:
@@ -205,18 +211,101 @@ static func semana(m: Mundo) -> void:
 			registrar(m, "Crédito de abertura quitado")
 	if d.formacao_ate == m.semana: registrar(m, "%s já pode assumir a gestão" % d.sucessor)
 	for f in m.filmes.values():
-		if f.lancado < d.desde or d.reconhecidos.has(f.id): continue
-		d.reconhecidos[f.id] = true
-		var lista := funcoes(f)
-		if not lista: continue
-		d.filmografia.push_front({"s": f.lancado, "id": f.id, "titulo": f.titulo, "estudio": f.get("marca", e.marca).nome, "funcoes": lista})
-		d.reputacao = clampf(d.reputacao + (float(f.critica) - 45.0) * 0.15 + lista.size(), 0, 100)
-		for id in Producao.gente(f):
-			if id == ID or not m.novatos.has(id): continue
-			var amistoso: bool = f.critica >= 55
-			var rede: Dictionary = d.amizades if amistoso else d.rivais
-			rede[id] = rede.get(id, 0) + 1
-			(d.rivais if amistoso else d.amizades).erase(id)
+		# Producao.avancar já descontou os cachês do orçamento durante a filmagem.
+		# A pessoa recebe ao entrar na montagem. A liquidação não debita a empresa de novo.
+		if f.fase == "pos" and f.get("cache_em_aberto", 0.0) > 0:
+			var cache: float = f.cache_em_aberto
+			f.cache_em_aberto = 0.0
+			f.cache_recebido = cache
+			d.patrimonio += cache
+			d.caches = d.get("caches", 0.0) + cache
+			registrar(m, "Cachê de atuação · " + f.titulo, cache, 0, false)
+		if f.lancado >= d.desde and not d.reconhecidos.has(f.id): estreia(m, f)
+
+
+## Tanto a venda direta como a estreia nas salas registram uma única obra por filme.
+static func estreia(m: Mundo, f: Dictionary) -> void:
+	var d := m.fundador
+	if not d or f.lancado < d.desde or d.reconhecidos.has(f.id): return
+	d.reconhecidos[f.id] = true
+	var lista := funcoes(f)
+	if not lista: return
+	var obra := {"s": f.lancado, "id": f.id, "titulo": f.titulo, "estudio": f.get("marca", m.estudio.marca).nome, "funcoes": lista}
+	var k := papel(f)
+	if k:
+		var p := Producao.contrato(f, k)
+		obra.ganho = aprender(m, p.peso, f.critica)
+		obra.cache = f.get("cache_recebido", 0.0)
+		obra.personagem = p.nome
+		obra.tipo = Roteiro.TIPOS_PAPEL[p.tipo]
+		registrar(m, "Estreia · %s · %s" % [f.titulo, " / ".join(lista)], 0, 0, false)
+	d.filmografia.push_front(obra)
+	d.reputacao = clampf(d.reputacao + (float(f.critica) - 45.0) * 0.15 + lista.size(), 0, 100)
+	for id in Producao.gente(f):
+		if id == ID or not m.novatos.has(id): continue
+		var amistoso: bool = f.critica >= 55
+		var rede: Dictionary = d.amizades if amistoso else d.rivais
+		rede[id] = rede.get(id, 0) + 1
+		(d.rivais if amistoso else d.amizades).erase(id)
+
+
+## O elenco, os testes de câmera e a nota das cenas consultam os mesmos atributos.
+static func aprender(m: Mundo, peso: float, critica: float) -> int:
+	if not m.fundador: return 0
+	var a: Dictionary = m.pessoa(ID).atrib
+	var ganho := mini(99 - int(a.atuacao), 1 + int(peso >= 0.8) + int(critica >= 75))
+	if ganho <= 0: return 0
+	a.atuacao += ganho
+	return ganho
+
+
+static func produz(m: Mundo, f: Dictionary) -> bool:
+	if not m.fundador: return false
+	return f.get("produtor", ID if f.fase == "desenvolvimento" and m.fundador.gestao == "direta" else "") == ID
+
+
+static func papel(f: Dictionary) -> String:
+	for i in f.papeis.size():
+		if f.papeis[i].ator == ID: return "p%d" % i
+	return ""
+
+
+static func cache_atuacao(m: Mundo, f: Dictionary, cargo: String) -> float:
+	return Elenco.preco(m, ID) * Elenco.peso_cargo(f, cargo)
+
+
+## A pessoa pode abrir mão de seu cachê antes do sinal verde, inclusive ao deixar um papel.
+static func _sair(f: Dictionary, cargo: String) -> void:
+	var c := Producao.contrato(f, cargo)
+	c.merge({"cache": 0.0, "pct": 0.0, "bonus": 0.0}, true)
+	if cargo == "direcao": c.id = ""
+	else: c.merge({"ator": "", "nome_cartaz": false}, true)
+
+
+## Uma escolha para as duas funções. Só troca contrato de terceiro com autorização do jogador.
+static func produzir_e_atuar(m: Mundo, f: Dictionary, cargo: String, percentual := 0, substituir := false) -> String:
+	if not m.fundador or f.fase != "desenvolvimento": return "Escolha seu papel antes do sinal verde."
+	if not cargo.begins_with("p") or cargo not in Producao.cargos(f): return "Escolha um papel do roteiro."
+	if percentual not in [0, 50, 100]: return "Escolha um valor de cachê."
+	if m.fundador.gestao != "direta": return "Retome a gestão para produzir. Você ainda pode atuar em Meus filmes."
+	if f.equipe.direcao.id == ID: return "Para atuar e dirigir, delegue a produção. Para produzir e atuar, saia da direção."
+	var recusa := Censura.aceita(m, f, ID, cargo)
+	if recusa: return recusa
+	var atual := Producao.quem(f, cargo)
+	if atual and atual != ID and not substituir: return "Confirme a rescisão do contrato anterior."
+	var antes := papel(f)
+	var valor := cache_atuacao(m, f, cargo) * percentual / 100.0
+	if atual == ID and f.get("produtor", "") == ID and is_equal_approx(Producao.contrato(f, cargo).cache, valor): return ""
+	if antes and antes != cargo: _sair(f, antes)
+	if atual and atual != ID: m.dispensar(f, cargo)
+	if atual != ID:
+		m.contratar(f, ID, cargo, {"cache": valor})
+	else:
+		Producao.contrato(f, cargo).cache = valor
+	f.produtor = ID
+	f.cache_percentual = percentual
+	registrar(m, "Produção e atuação · %s · %s · cachê previsto de %s" % [f.titulo, Producao.nome_cargo(f, cargo), m.dinheiro(valor)])
+	return ""
 
 
 static func funcoes(f: Dictionary) -> Array:
@@ -238,9 +327,9 @@ static func veto(m: Mundo, f: Dictionary) -> String:
 		var teto := maxf(0, m.estudio.caixa - m.comprometido()) * (0.80 if d.votos > 50 else 0.55)
 		if (Producao.custo_total(f) + espaco.custo) * (1.0 - f.socio.parte) > teto + 0.000001:
 			return "Conselho exige custo próprio até %s. Reduza o orçamento ou traga coprodução." % m.dinheiro(teto)
-	if f.equipe.direcao.id == ID and f.papeis.any(func(p): return p.ator == ID) and d.gestao == "direta" and f.get("produtor", ID) == ID:
+	if f.equipe.direcao.id == ID and papel(f) and produz(m, f):
 		return "Para atuar e dirigir, delegue a produção na sua carreira."
-	if f.get("produtor", ID if d.gestao == "direta" else "") == ID or ID in Producao.gente(f):
+	if produz(m, f) or ID in Producao.gente(f):
 		var p := Producao.prazos(m, f)
 		var ate: int = m.semana + p.pre + p.filmagem + p.pos
 		for c in m.vivo(ID).get("agenda", []):
@@ -254,6 +343,8 @@ static func agendar(m: Mundo, f: Dictionary) -> void:
 	Palcos.agendar(m, f)
 	f.marca = m.estudio.marca.duplicate(true)
 	if not f.has("produtor"): f.produtor = ID if m.fundador.gestao == "direta" else ""
+	var k := papel(f)
+	if k: f.cache_em_aberto = Producao.contrato(f, k).cache
 	if ID in Producao.gente(f) or f.produtor == ID:
 		m.compromisso(ID, m.semana, m.semana + int(f.prazo.pre + f.prazo.filmagem + f.prazo.pos), f.titulo, f.id)
 	if funcoes(f):
@@ -316,7 +407,8 @@ static func assumir(m: Mundo, f: Dictionary, cargo: String) -> String:
 		var atual := Producao.quem(f, cargo)
 		titulo = Producao.nome_cargo(f, cargo)
 		if atual == ID:
-			m.dispensar(f, cargo)
+			_sair(f, cargo)
+			if cargo.begins_with("p"): f.erase("cache_percentual")
 			registrar(m, "Saída de " + titulo + " · " + f.titulo)
 			return ""
 		if atual: return "Dispense o contrato anterior na ficha do filme antes de assumir."

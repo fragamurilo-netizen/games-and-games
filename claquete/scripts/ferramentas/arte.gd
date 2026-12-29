@@ -319,3 +319,25 @@ func reais(args: Dictionary) -> Image:
 		c.blend_rect(tx, Rect2i(0, 0, w, 18), Vector2i(0, h))
 		l.append(c)
 	return grade(l, int(args.get("colunas", 8)), w, h + 18)
+
+
+## Parede de artes interpretadas. Usar --ids=Q47703,Q220741 ou --de e --ate para percorrer estudos.
+func cartazes(args: Dictionary) -> Image:
+	var m := Mundo.novo("Arquivo", "medio", 2027, "BR", 721)
+	var lista: Array = Array(String(args.ids).split(",")) if args.has("ids") else Banco.artes.ordem.slice(int(args.get("de", 0)), int(args.get("ate", 12)))
+	var w := int(args.get("w", 240))
+	var h := int(w * 1.5)
+	var esp := maxi(3, int(w * 0.04))
+	var col := int(args.get("colunas", 4))
+	var im := Image.create_empty(col * (w + esp) + esp, ceili(float(lista.size()) / col) * (h + esp) + esp, false, Image.FORMAT_RGBA8)
+	im.fill(Color("111316"))
+	for i in lista.size():
+		var o := m.obra(lista[i])
+		if o.is_empty():
+			push_error("Obra ausente " + str(lista[i]))
+			continue
+		var e := Cartaz.de(m, o)
+		Capa.fontes(e)
+		var prova := Capa.monta(e, w)
+		im.blit_rect(prova.img, Rect2i(0, 0, w, h), Vector2i(esp + (i % col) * (w + esp), esp + (i / col) * (h + esp)))
+	return im

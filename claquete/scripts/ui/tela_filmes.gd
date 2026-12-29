@@ -1,6 +1,7 @@
 extends Tela
 ## A mesa de cada filme: do roteiro ao balanço final. As abas mudam com a fase do projeto.
 
+const Carreira := preload("res://scripts/ui/tela_fundador.gd")
 const ABAS := {
 	"desenvolvimento": [["geral", "Mesa do produtor"], ["roteiro", "Roteiro"], ["equipe", "Equipe e elenco"], ["verba", "Dinheiro"], ["locais", "Locações"], ["cenas", "Storyboard"]],
 	"producao": [["set", "No set"], ["cenas", "Cenas"], ["equipe", "Equipe e elenco"], ["diario", "Diário"], ["roteiro", "Roteiro"]],
@@ -105,6 +106,11 @@ func _geral() -> Control:
 	var plan: int = f.cenas.filter(func(c): return c.abordagem != "").size()
 	var k: float = f.orcamento / maxf(0.0001, ideal)
 	var c := Ui.coluna([], 6)
+	if m.fundador:
+		var papel := Fundador.papel(f)
+		var txt := "Seu nome na produção e no elenco"
+		if papel: txt = ("Produção + " if Fundador.produz(m, f) else "") + "Atuação · " + Producao.nome_cargo(f, papel)
+		c.add_child(Ui.painel(Ui.coluna([Ui.bot_ic("claquete", Carreira.dupla.bind(jogo, f), "Escolher papel e cachê", 19, "Produzir e atuar"), Ui.corta(Ui.rot(txt, 14, Carreira.AGUA))], 4), 9, Color("192e34")))
 	for x in [
 		["lapis", "Roteiro", "Leitura %d, com %d reescrita%s" % [f.leitura.geral, f.reescritas, "" if f.reescritas == 1 else "s"], f.leitura.geral >= 58, "roteiro"],
 		["megafone", "Direção", m.pessoa(f.equipe.direcao.id).nome if f.equipe.direcao.id else "Ninguém ainda", f.equipe.direcao.id != "", "equipe"],
@@ -235,6 +241,15 @@ func _equipe() -> Control:
 	var g := Ui.fluxo([], 12)
 	for c in Producao.cargos(f): g.add_child(_vaga(c, pode))
 	var col := Ui.coluna([], 12)
+	if m.fundador:
+		var lista := Fundador.funcoes(f)
+		if Fundador.produz(m, f) and "Produção" not in lista: lista.push_front("Produção")
+		if lista or pode:
+			var tx: String = m.fundador.nome + "    /    " + ("   +   ".join(lista) if lista else "Sem créditos")
+			var barra := Ui.linha([Retrato.novo(m, Fundador.ID, 42, 49, {"boneco": true}), Ui.cresce(Ui.rot(tx, 16, Carreira.AGUA, true, true))], 14)
+			if pode: barra.add_child(Ui.bot("Produzir e atuar", Carreira.dupla.bind(jogo, f)))
+			barra.add_child(Ui.bot("Meus filmes", func(): jogo.estado("fundador").aba = "agenda"; jogo.ir("fundador")))
+			col.add_child(Ui.painel(barra, 9, Color("192e34")))
 	if pode:
 		var falta := Producao.falta(f)
 		col.add_child(Ui.linha([Ui.cresce(Ui.rot("Clique num cargo para procurar alguém e negociar." if falta else "Equipe fechada. Dá para trocar pagando 10% do cachê.", 15, Ui.CINZA)),
@@ -268,7 +283,9 @@ func _vaga(c: String, pode: bool) -> Control:
 		if k.pct > 0: ct.append("%s%%" % str(k.pct).replace(".", ","))
 		if k.bonus > 0: ct.append("bônus por prêmio")
 		col.add_child(Ui.corta(Ui.rot(" + ".join(ct), 14, Ui.TINTA)))
-		if pode: col.add_child(Ui.bot("Trocar", _trocar.bind(c, id)))
+		if pode:
+			if id == Fundador.ID: col.add_child(Ui.bot("Sair", faz("Função liberada.", func(): Fundador.assumir(m, f, c))))
+			else: col.add_child(Ui.bot("Trocar", _trocar.bind(c, id)))
 	else:
 		var v := Control.new()
 		v.custom_minimum_size = Vector2(156, 204)

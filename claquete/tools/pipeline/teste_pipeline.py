@@ -30,6 +30,14 @@ n = len(G)
 for nome, tab in (("filmes", F), ("séries", S)):
     ligs = [i for r in tab for c in r[(8 if tab is F else 9):(14 if tab is F else 11)] if isinstance(c, list) for i in c if isinstance(i, int)]
     ok(ligs and all(0 <= i < n for i in ligs), f"elenco e equipe dos {nome} apontam para gente que existe")
+cartazes = ler("mundo/cartazes.json")
+guias = ler("fonte/cartazes.json")
+ok(all(cartazes["guias"][q][:6] == guia for q, guia in guias.items()), "os estudos de cor estão atualizados")
+for tab, meio in ((F, "filmes"), (S, "series")):
+    mapa = cartazes[meio]
+    ok(len(mapa) == len(tab), f"cobertura da arte de {meio}")
+    ok(all(0 <= k >> 8 < len(guias) and 0 <= k & 255 <= len(cartazes["temas"]) for k in mapa), f"índices de referência de {meio}")
+    ok(all(cartazes["ordem"][k >> 8] == "Q" + str(o[0]) for k,o in zip(mapa,tab) if "Q" + str(o[0]) in guias), f"estudos específicos de {meio}")
 origens = ler("mundo/fontes_titulos.json")
 catalogo = {"Q" + str(r[0]): r for r in F + S}
 ok(all(q in catalogo and v[0] in (0, 1, 2, 3) and isinstance(v[1], str) for q, v in origens.items()), "a procedência de cada título aponta para uma obra")

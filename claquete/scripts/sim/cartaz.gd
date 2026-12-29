@@ -2,6 +2,7 @@ class_name Cartaz
 extends RefCounted
 ## O lado do cartaz que interessa ao jogo: junta os dados do filme, propõe capas com a cara do gênero e da época e dá nota ao resultado.
 
+const AcervoArte := preload("res://scripts/sim/arte_acervo.gd")
 const AR := {"acao": {"brasas": 4, "feixes": 2, "chuva": 1}, "aventura": {"feixes": 3, "po": 3, "nevoa": 1}, "comedia": {"confete": 2}, "drama": {"po": 2, "feixes": 2, "chuva": 1}, "romance": {"petalas": 3, "luzes": 3, "feixes": 1},
 	"suspense": {"nevoa": 2, "chuva": 2, "feixes": 1}, "terror": {"nevoa": 5, "po": 1}, "ficcao": {"feixes": 3, "po": 2, "luzes": 2}, "fantasia": {"po": 4, "feixes": 3, "nevoa": 1}, "musical": {"luzes": 4, "confete": 3, "feixes": 2},
 	"policial": {"nevoa": 3, "chuva": 2, "feixes": 1}, "historico": {"po": 2, "feixes": 2, "nevoa": 1}}
@@ -52,8 +53,10 @@ static func dados(m: Mundo, f: Dictionary) -> Dictionary:
 ## Filme de outra casa: sem gente identificável, só paisagem, símbolo, silhueta e letra.
 static func dados_obra(m: Mundo, o: Dictionary) -> Dictionary:
 	var d := {"id": o.id, "titulo": o.titulo, "genero": o.genero, "genero2": o.get("genero2", ""), "ano": o.ano, "iso": o.pais, "pais": o.pais, "epoca": "atual", "tema": "", "visual": "", "real": true, "estudio": o.get("estudio", ""), "nomes": [], "fama": 50.0, "ficha": [], "selos": [], "estreia": ""}
-	for a in o.elenco.slice(0, 3): d.nomes.append(m.pessoa(a).nome)
-	if o.get("diretor", "") != "": d.ficha.append(["Um filme de", m.pessoa(o.diretor).nome])
+	for a in o.elenco:
+		if a and m.pessoa(a).get("nome", ""): d.nomes.append(m.pessoa(a).nome)
+		if d.nomes.size() == 3: break
+	if o.get("diretor", "") != "": d.ficha.append(["Criação" if o.get("serie", false) else "Um filme de", m.pessoa(o.diretor).nome])
 	if d.estudio != "": d.ficha.append(["produção", d.estudio])
 	d.pers = [Figurino.personagem({"nome": o.titulo, "sexo": "F" if hash(o.id) % 5 < 2 else "M", "idade_min": 28, "idade_max": 40}, d, hash(o.id))]
 	return d
@@ -65,7 +68,8 @@ static func de(m: Mundo, o: Dictionary) -> Dictionary:
 		if not o.capa.is_empty(): return o.capa
 		var d := dados(m, o)
 		return sugerir(d, hash(o.id))
-	return sugerir(dados_obra(m, o), hash(o.id))
+	if m.filmes.has(o.id): return de(m, m.filmes[o.id])
+	return AcervoArte.catalogo(dados_obra(m, o), o)
 
 
 # ---------------------------------------------------------------- sugestão

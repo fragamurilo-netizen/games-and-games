@@ -19,6 +19,7 @@ var G := []               ## gente: uma linha por pessoa
 var F := []               ## filmes
 var S := []               ## séries
 var fontes_titulos := {}
+var artes := {}
 var galeria := {}
 var nomes := {}
 var linha_de := {}        ## número Q -> linha em G
@@ -106,6 +107,8 @@ func carregar() -> void:
 	cerimonias = pr.cerimonias
 	WorkerThreadPool.wait_for_group_task_completion(grupo)
 	G = lido.gente; F = lido.filmes; S = lido.series; galeria = lido.galeria; nomes = lido.nomes
+	if FileAccess.file_exists("res://data/mundo/cartazes.json"):
+		artes = _json("res://data/mundo/cartazes.json")
 	if FileAccess.file_exists("res://data/mundo/fontes_titulos.json"):
 		fontes_titulos = _json("res://data/mundo/fontes_titulos.json")
 	if FileAccess.file_exists("res://data/mundo/fotos.json"):

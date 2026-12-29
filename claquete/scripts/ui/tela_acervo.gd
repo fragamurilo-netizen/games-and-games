@@ -151,6 +151,8 @@ func _obra(o: Dictionary) -> Control:
 	c.get_child(0).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if orig != "": c.add_child(Ui.rot("Título em inglês · %s" % orig, 15, Ui.CINZA))
 	if o.has("i"):
+		var arte := Cartaz.AcervoArte.legenda(o, m.ano())
+		if arte: c.add_child(Ui.rot(arte, 15, Ui.AMARELO, false, true))
 		var fonte: Array = Banco.fontes_titulos.get(o.id, [0, ""])
 		var rotulos := ["Nome de catálogo · título brasileiro por confirmar", "Brasil · ficha da Wikipédia em português", "Brasil · rótulo pt-BR da Wikidata", "Nome do artigo em português · lançamento brasileiro por confirmar"]
 		c.add_child(Ui.rot("%s · %s" % [rotulos[int(fonte[0])], o.id], 13, Ui.CINZA, false, true))
