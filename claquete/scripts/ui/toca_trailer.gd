@@ -27,14 +27,32 @@ shader_type canvas_item;
 uniform sampler2D tela : hint_screen_texture, repeat_disable, filter_linear;
 uniform float t = 0.0; uniform float grao = 0.06; uniform float riscos = 0.0; uniform float pisca = 0.0;
 uniform float pb = 0.0; uniform vec3 tinta = vec3(1.0); uniform float satura = 1.0; uniform float treme = 0.0; uniform float vinheta = 0.55; uniform float fulgor = 0.0;
+uniform vec3 sombra = vec3(0.0); uniform vec3 alta = vec3(0.0); uniform float borra = 0.0; uniform float falha = 0.0; uniform float soco = 0.0;
 float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void fragment(){
 	float q = floor(t * 24.0);
 	vec2 d = vec2(h(vec2(q, 1.0)) - 0.5, h(vec2(q, 2.0)) - 0.5) * treme * SCREEN_PIXEL_SIZE * 3.0;
-	vec3 c = texture(tela, SCREEN_UV + d).rgb;
+	vec2 sv = SCREEN_UV + d;
+	if (falha > 0.0){
+		float fx = floor(UV.y * 26.0);
+		sv.x += (h(vec2(fx, floor(t * 30.0))) - 0.5) * 0.11 * falha * step(0.55, h(vec2(fx, floor(t * 22.0) + 3.0)));
+	}
+	vec3 c = texture(tela, sv).rgb;
+	if (borra != 0.0){
+		c = vec3(0.0);
+		for (int i = 0; i < 13; i++) c += texture(tela, sv + vec2((float(i) - 6.0) * 0.011 * borra, 0.0)).rgb;
+		c /= 13.0;
+	}
+	float ca = soco * 0.006 + falha * 0.009;
+	if (ca > 0.0){
+		vec2 rr = (UV - 0.5) * ca * 2.0 + vec2(falha * 0.004, 0.0);
+		c.r = texture(tela, sv + rr).r;
+		c.b = texture(tela, sv - rr).b;
+	}
 	float l = dot(c, vec3(0.299, 0.587, 0.114));
 	c = mix(vec3(l), c, satura * (1.0 - pb));
 	c = mix(c, c * tinta * 1.06, step(0.01, abs(tinta.r - tinta.b)));
+	c += sombra * (1.0 - smoothstep(0.0, 0.55, l)) * smoothstep(0.0, 0.09, l) + alta * smoothstep(0.35, 1.0, l);
 	c = mix(c, smoothstep(0.0, 1.0, c), 0.28);
 	c += c * c * fulgor;
 	vec2 u = UV - 0.5;
@@ -47,6 +65,14 @@ void fragment(){
 	COLOR = vec4(c, 1.0);
 }
 """
+
+## Cor das sombras e das luzes por gênero, como um colorista faria. Só na película colorida.
+const GRADE := {"acao": [[-0.012, 0.022, 0.034], [0.05, 0.014, -0.045]], "aventura": [[-0.01, 0.018, 0.02], [0.045, 0.02, -0.03]], "comedia": [[0.018, 0.012, 0.0], [0.03, 0.022, -0.012]], "drama": [[0.0, 0.01, 0.022], [0.03, 0.01, -0.02]],
+	"romance": [[0.026, 0.004, 0.018], [0.05, 0.016, -0.012]], "suspense": [[-0.012, 0.018, 0.016], [0.0, 0.016, -0.02]], "terror": [[-0.016, 0.012, 0.02], [-0.02, 0.016, 0.0]], "ficcao": [[-0.02, 0.012, 0.046], [-0.012, 0.02, 0.03]],
+	"fantasia": [[0.014, 0.0, 0.042], [0.036, 0.018, 0.0]], "musical": [[0.034, 0.0, 0.034], [0.046, 0.01, 0.01]], "policial": [[0.012, 0.012, -0.004], [0.036, 0.022, -0.034]], "historico": [[0.018, 0.009, -0.006], [0.04, 0.018, -0.034]]}
+## Tela dividida: retângulos em fração do quadro para duas, três e quatro imagens.
+const DIVISAO := {2: [[0, 0, 0.5, 1], [0.5, 0, 0.5, 1]], 3: [[0, 0, 0.3333, 1], [0.3333, 0, 0.3334, 1], [0.6667, 0, 0.3333, 1]], 4: [[0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5], [0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5]]}
+const COM_TEXTO := ["cartela", "credito", "titulo", "data", "estudio", "louros", "classifica"]
 
 var m: Mundo
 var f: Dictionary
@@ -62,6 +88,7 @@ var ini := PackedFloat32Array()
 var total := 0.0
 
 var _quadro: Control
+var _fatias := []         ## recortes da tela dividida, quatro por plano
 var _a: Control            ## plano que sai
 var _b: Control            ## plano que entra
 var _pelicula: ColorRect
@@ -156,6 +183,14 @@ func _ready() -> void:
 		_quadro.add_child(q)
 		if i == 0: _a = q
 		else: _b = q
+		for j in 4:
+			var fatia := Control.new()
+			fatia.clip_contents = true
+			fatia.mouse_filter = MOUSE_FILTER_IGNORE
+			fatia.visible = false
+			fatia.draw.connect(_pinta_fatia.bind(fatia, i, j))
+			q.add_child(fatia)
+			_fatias.append(fatia)
 	var br := Shader.new()
 	br.code = BRILHO
 	_b.material = ShaderMaterial.new()
@@ -173,6 +208,11 @@ func _ready() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = sh
 	for q in OLHAR[era]: mat.set_shader_parameter(q, OLHAR[era][q])
+	if _formato not in ["pb", "mudo"] and era in ["moderno", "video", "atual"] and GRADE.has(_genero):
+		var g: Array = GRADE[_genero]
+		var forca := 1.0 if era == "atual" else 0.6
+		mat.set_shader_parameter("sombra", Vector3(g[0][0], g[0][1], g[0][2]) * forca)
+		mat.set_shader_parameter("alta", Vector3(g[1][0], g[1][1], g[1][2]) * forca)
 	if _formato in ["pb", "mudo"]: mat.set_shader_parameter("pb", 1.0)
 	_pelicula.material = mat
 	_quadro.add_child(_pelicula)
@@ -244,7 +284,9 @@ func _prepara() -> void:
 		_guarda_de = chave_lote
 	_tex = _guarda
 	_titulo = "t|titulo||%x" % hash(capa)
-	for c in cortes:
+	var imagens := []
+	for c in cortes: imagens.append_array([c] + _juntos(c).slice(1))
+	for c in imagens:
 		var k := chave(c)
 		if c.t == "quadro" and c.cena >= 0 and not _pedidos.has(k):
 			var d: Dictionary
@@ -255,7 +297,7 @@ func _prepara() -> void:
 				if d.adereco == "": d.adereco = Banco.trailers.adereco.get(d.set, "chave")
 			d.vivo = true
 			_pedidos[k] = func(): return Quadro.camadas(d, largura)
-		if c.t in ["cartela", "credito", "titulo", "data", "estudio"] or (c.t == "quadro" and c.txt != ""):
+		if c.t in COM_TEXTO or (c.t == "quadro" and c.txt != ""):
 			var kt := chave_txt(c)
 			if not _pedidos.has(kt):
 				var d := {"t": c.t, "txt": c.txt, "sub": c.sub, "era": era, "genero": _genero, "cores": _cores(), "capa": capa, "estudio": _estudio, "sobre": c.t == "quadro", "pb": _formato in ["mudo", "pb"]}
@@ -281,7 +323,7 @@ func _pedir() -> void:
 	if _parado:
 		var i := 0
 		while i + 1 < ini.size() and ini[i + 1] <= t: i += 1
-		for k in [chave(cortes[i]), chave_txt(cortes[i])]:
+		for k in _juntos(cortes[i]).map(chave) + [chave_txt(cortes[i])]:
 			if _catalogo.has(k): _pedidos[k] = true
 	else:
 		for k in _catalogo: _pedidos[k] = true
@@ -298,6 +340,13 @@ func _pedir() -> void:
 			_trava.lock()
 			_feito[k] = r
 			_trava.unlock()))
+
+
+## As imagens que dividem a tela neste corte. O próprio corte vem primeiro.
+func _juntos(c: Dictionary) -> Array:
+	var v := [c]
+	for x in c.get("junto", []): v.append(c.merged({"txt": "", "fx": {}, "junto": []}, true).merged(x, true))
+	return v
 
 
 func _falta() -> int:
@@ -475,6 +524,7 @@ func _process(dt: float) -> void:
 	var letra := str(c.get("legenda", ""))
 	if c.has("resposta") and (letra == "" or (c.resposta != "" and t - ini[k] >= float(c.dur) * 0.47)): letra = c.resposta
 	_legenda.text = letra if _legendas else ""
+	_efeitos_de_lente(c, t - ini[k])
 	(_b.material as ShaderMaterial).set_shader_parameter("faixa", ((t - ini[_atual]) / c.dur * 1.9 - 0.45) if c.t in ["titulo", "estudio"] and era != "mudo" and not _reduz else -1.0)
 	_a.queue_redraw()
 	_b.queue_redraw()
@@ -499,6 +549,52 @@ func _transita() -> void:
 			if s < 0.45 and _atual > 0:
 				_a.visible = true
 				_b.size.x = q.x * smoothstep(0.0, 1.0, s / 0.45)
+		"chicote":   # a câmera vira depressa e já está em outro lugar
+			if s < 0.26 and _atual > 0 and not _reduz:
+				var e := 1.0 - pow(1.0 - s / 0.26, 3.0)
+				var l := 1.0 if _atual % 2 == 0 else -1.0
+				_a.visible = true
+				_a.position.x = -q.x * e * l
+				_b.position.x = q.x * (1.0 - e) * l
+	if c.trans != "chicote" or s >= 0.26: _a.position = Vector2.ZERO
+	# tela dividida: cada fatia entra na sua vez
+	for i in 2:
+		var k := _atual - 1 + i
+		var v: Array = cortes[k].get("junto", []) if k >= 0 else []
+		var n := v.size() + 1
+		for j in 4:
+			var x: Control = _fatias[i * 4 + j]
+			x.visible = n > 1 and j < n
+			if not x.visible: continue
+			var d: Array = DIVISAO[n][j]
+			var folga := maxf(2.0, q.y * 0.006)
+			var chega := 1.0 if _reduz else 1.0 - pow(1.0 - clampf((t - ini[k] - j * 0.13) / 0.24, 0.0, 1.0), 3.0)
+			x.size = (Vector2(d[2], d[3]) * q - Vector2(folga, folga)).max(Vector2.ONE)
+			x.position = Vector2(d[0], d[1]) * q + Vector2(folga, folga) * 0.5 + Vector2(0, (1.0 - chega) * q.y * (1.0 if j % 2 == 0 else -1.0))
+			x.queue_redraw()
+
+
+## Borrão do chicote, imagem que falha e o soco do corte forte.
+func _efeitos_de_lente(c: Dictionary, s: float) -> void:
+	var mat := _pelicula.material as ShaderMaterial
+	var borra := 0.0
+	var falha := 0.0
+	var soco := 0.0
+	if not _reduz:
+		if c.trans == "chicote" and s < 0.26: borra = sin(PI * s / 0.26)
+		if c.trans == "falha" and s < 0.34: falha = 1.0 - s / 0.34
+		if (c.trans == "zoom" or (c.t == "titulo" and era == "atual")) and s < 0.3: soco = pow(1.0 - s / 0.3, 2.0) * 2.0
+		elif c.parte == "climax" and c.t == "quadro" and era == "atual" and s < 0.14: soco = 1.0 - s / 0.14
+	mat.set_shader_parameter("borra", borra)
+	mat.set_shader_parameter("falha", falha)
+	mat.set_shader_parameter("soco", soco)
+
+
+func _pinta_fatia(no: Control, i: int, j: int) -> void:
+	var k := _atual - 1 + i
+	if not pronto or k < 0 or not no.visible: return
+	var v := _juntos(cortes[k])
+	if j < v.size(): _imagem(no, v[j], k, clampf(t - ini[k], 0.0, v[j].dur + 0.45), clampf((t - ini[k]) / maxf(v[j].dur, 0.01), 0.0, 1.1), no.size)
 
 
 func _pinta(no: Control, k: int) -> void:
@@ -509,24 +605,7 @@ func _pinta(no: Control, k: int) -> void:
 	var u := clampf(s / maxf(c.dur, 0.01), 0.0, 1.1)
 	no.draw_rect(Rect2(Vector2.ZERO, q), Color.BLACK)
 	if c.t == "quadro" and c.cena >= 0:
-		var x = _tex.get(chave(c))
-		if x:
-			_camada(no, x.fundo, c, s, u, 0.55, q)
-			_luz_ambiente(no, x, q, s, u, c)
-			if not _reduz and x.get("ar", "") == "luzes": _clima(no, "luzes", s, q, k)
-			_camada(no, x.gente, c, s, u, 1.0, q)
-			for ator in x.get("atores", []): _interpreta(no, ator, c, s, u, q)
-			_camada(no, x.frente, c, s, u, 2.1, q)
-			if x.projetando and not _reduz:
-				no.draw_rect(Rect2(Vector2.ZERO, q), Color(0.42, 0.26, 0.11, 0.09 + 0.053 * sin(17.0 * s)))
-				for j in 3:
-					var x1 := q.x * (0.18 + j * 0.26 + 0.002 * sin(13.1 * s + j))
-					no.draw_line(Vector2(x1, 0), Vector2(x1 + 2, q.y), Color(1.0, 0.95, 0.79, 0.13), 1.5)
-			if not _reduz and x.get("ar", "") not in ["", "luzes"]: _clima(no, x.ar, s, q, k)
-			if not _reduz and era == "moderno" and k % 4 == 1: _mancha(no, q * Vector2(1.02 - 0.3 * u, 0.2 + 0.3 * u), q.y * 0.9, Color(1.0, 0.45, 0.12, 0.42 * sin(PI * minf(u, 1.0))))
-		var efeito: Dictionary=c.get("fx",{})
-		if efeito and not ((ocultar_fortes or _copia_cortada) and efeito.tipo in ["gore","sangue","nudez"]):
-			EfeitosCena.projetar(no,q,efeito,s,u,c.sem,_reduz,_disco())
+		if c.get("junto", []).is_empty(): _imagem(no, c, k, s, u, q)
 		if c.txt != "":
 			var l: Texture2D = _tex.get(chave_txt(c))
 			if l:
@@ -535,7 +614,7 @@ func _pinta(no: Control, k: int) -> void:
 	elif c.t == "estudio" and tr.get("marca", {}).has("simbolo"):
 		Vinheta.desenha(no, tr.marca, Rect2(Vector2.ZERO, q), 2.5 if _reduz else s)
 	elif c.t != "preto":
-		if era != "mudo" and c.t != "estudio": _atras(no, k, s, u, q)
+		if era != "mudo" and c.t not in ["estudio", "classifica"]: _atras(no, k, s, u, q)
 		var l: Texture2D = _tex.get(chave_txt(c))
 		if l:
 			var some := clampf((c.dur - s) / 0.25, 0.0, 1.0) if era != "mudo" and c.t != "titulo" else 1.0
@@ -545,7 +624,7 @@ func _pinta(no: Control, k: int) -> void:
 					var soco := 1.0 + (0.5 * pow(1.0 - clampf(s / 0.18, 0.0, 1.0), 2.0) if era in ["atual", "video", "moderno"] and not _reduz else 0.0)
 					no.draw_texture_rect(l, _meio(q, soco * (0.94 + 0.09 * u)), false, Color(1, 1, 1, clampf(s / 0.1, 0, 1)))
 					if not _reduz and era in ["atual", "video"]: no.draw_rect(Rect2(Vector2.ZERO, q), Color(1, 1, 1, 0.75 * pow(1.0 - clampf(s / 0.3, 0.0, 1.0), 2.0)))
-				_: no.draw_texture_rect(l, _meio(q, (0.96 + 0.07 * u) if era != "mudo" else 1.0), false, Color(1, 1, 1, clampf(s / (0.35 if era != "atual" else 0.18), 0, 1) * some))
+				_: no.draw_texture_rect(l, _meio(q, (0.96 + 0.07 * u) if era != "mudo" and c.t != "classifica" else 1.0), false, Color(1, 1, 1, clampf(s / (0.35 if era != "atual" else 0.18), 0, 1) * some))
 	if _reduz: return
 	match c.trans:
 		"flash":
@@ -556,6 +635,15 @@ func _pinta(no: Control, k: int) -> void:
 				var o := q * Vector2(0.3 + 0.4 * float(k % 2) + s * 0.1, 0.36)
 				no.draw_texture_rect(_disco(), Rect2(o - Vector2(q.x * 0.9, q.y * 0.012), Vector2(q.x * 1.8, q.y * 0.024)), false, Color(cor, a))
 				_mancha(no, o, q.y * 0.22, Color(cor, a * 0.8))
+		"zoom":
+			if s < 0.2: no.draw_rect(Rect2(Vector2.ZERO, q), Color(1, 1, 1, 0.3 * (1.0 - s / 0.2)))
+		"queima":   # a película pega fogo e a imagem nova sai de dentro da mancha
+			if s < 0.6:
+				var a := 1.0 - s / 0.6
+				for i in 7:
+					var o := q * Vector2(float(hash([k, i]) % 100) / 100.0, float(hash([k, i, 1]) % 100) / 100.0)
+					_mancha(no, o, q.y * (0.35 + 0.9 * a), Color(1.0, 0.5 + 0.09 * (i % 4), 0.16, a * 0.75))
+				no.draw_rect(Rect2(Vector2.ZERO, q), Color(1.0, 0.93, 0.76, pow(a, 3.0)))
 		"preto": if s < 0.3: no.draw_rect(Rect2(Vector2.ZERO, q), Color(0, 0, 0, 1.0 - s / 0.3))
 		"iris":
 			var fecha := clampf((c.dur - s) / 0.45, 0.0, 1.0)
@@ -563,12 +651,36 @@ func _pinta(no: Control, k: int) -> void:
 			if raio < q.length() * 0.54: _iris(no, q, raio)
 
 
+## Um plano do filme, em camadas, no espaço de q.
+func _imagem(no: Control, c: Dictionary, k: int, s: float, u: float, q: Vector2) -> void:
+	no.draw_rect(Rect2(Vector2.ZERO, q), Color.BLACK)
+	var x = _tex.get(chave(c))
+	if x:
+		_camada(no, x.fundo, c, s, u, 0.55, q)
+		_luz_ambiente(no, x, q, s, u, c)
+		if not _reduz and x.get("ar", "") == "luzes": _clima(no, "luzes", s, q, k)
+		_camada(no, x.gente, c, s, u, 1.0, q)
+		for ator in x.get("atores", []): _interpreta(no, ator, c, s, u, q)
+		_camada(no, x.frente, c, s, u, 2.1, q)
+		if x.get("feixe", 0.0) != 0.0 and not _reduz and era not in ["mudo"]: _feixes(no, q, s, float(x.feixe), k)
+		if x.projetando and not _reduz:
+			no.draw_rect(Rect2(Vector2.ZERO, q), Color(0.42, 0.26, 0.11, 0.09 + 0.053 * sin(17.0 * s)))
+			for j in 3:
+				var x1 := q.x * (0.18 + j * 0.26 + 0.002 * sin(13.1 * s + j))
+				no.draw_line(Vector2(x1, 0), Vector2(x1 + 2, q.y), Color(1.0, 0.95, 0.79, 0.13), 1.5)
+		if not _reduz and x.get("ar", "") not in ["", "luzes"]: _clima(no, x.ar, s, q, k)
+		if not _reduz and era == "moderno" and k % 4 == 1: _mancha(no, q * Vector2(1.02 - 0.3 * u, 0.2 + 0.3 * u), q.y * 0.9, Color(1.0, 0.45, 0.12, 0.42 * sin(PI * minf(u, 1.0))))
+	var efeito: Dictionary=c.get("fx",{})
+	if efeito and not ((ocultar_fortes or _copia_cortada) and efeito.tipo in ["gore","sangue","nudez"]):
+		EfeitosCena.projetar(no,q,efeito,s,u,c.sem,_reduz,_disco())
+
+
 ## Atrás do letreiro, um lugar do filme quase apagado e o ar se mexendo.
 func _atras(no: Control, k: int, s: float, u: float, q: Vector2) -> void:
 	var tx: Texture2D = null
 	for d in range(1, cortes.size()):
 		for j in [k - d, k + d]:
-			if tx == null and j >= 0 and j < cortes.size() and cortes[j].t == "quadro" and cortes[j].cena >= 0 and cortes[j].plano in ["close", "dois", "ombro", "vazio"]:
+			if tx == null and j >= 0 and j < cortes.size() and cortes[j].t == "quadro" and cortes[j].cena >= 0 and cortes[j].plano in ["close", "dois", "ombro", "vazio", "olhos", "espelho"]:
 				var x = _tex.get(chave(cortes[j]))
 				if x: tx = x.fundo
 		if tx: break
@@ -589,6 +701,20 @@ static func expressao(ator: Dictionary, c: Dictionary, s: float) -> String:
 		return "fala" if sin(a * 25.0) + 0.46 * cos(a * 9.0) > 0.0 else ""
 	if not fala and fmod(a + float(ator.ritmo), 4.0) > 2.45: return "escuta"
 	return ""
+
+
+## Raios de luz que cruzam o quadro e um brilho que passeia pela lente.
+func _feixes(no: Control, q: Vector2, s: float, lado: float, k: int) -> void:
+	var cor: Color = _cores()[2].lerp(_cores()[3], 0.35).lightened(0.25)
+	if _formato in ["mudo", "pb"]: cor = Luz._cinza(cor)
+	var o := q * Vector2(0.5 - 0.46 * lado, -0.12)
+	for i in 6:
+		var a := PI * 0.5 - lado * (0.16 + i * 0.13 + 0.02 * sin(s * 0.5 + i * 1.7))
+		var larg := 0.028 + 0.018 * float(hash([k, i]) % 7) / 7.0
+		var forca := 0.085 + 0.05 * sin(s * 0.9 + i * 2.1)
+		var l := q.length() * 1.2
+		no.draw_polygon(PackedVector2Array([o, o + Vector2.from_angle(a - larg) * l, o + Vector2.from_angle(a + larg) * l]), PackedColorArray([Color(cor, forca), Color(cor, 0.0), Color(cor, 0.0)]))
+	_mancha(no, o + Vector2(0, q.y * 0.1), q.y * 0.55, Color(cor, 0.16 + 0.03 * sin(s)))
 
 
 func _luz_ambiente(no: Control, x: Dictionary, q: Vector2, s: float, u: float, c: Dictionary) -> void:
@@ -730,6 +856,7 @@ func _visor(c: Dictionary, s: float, u: float, fundo: float, q: Vector2) -> Rect
 	if c.mov in ["dir", "esq", "sobe", "desce"]: z = 1.03 + 0.1 * fundo
 	# o quadro é 16:9 e cobre a tela inteira, seja ela larga ou quadrada
 	if c.mov == "fixo" and fundo > 0.8: z += 0.018 * k
+	if c.trans == "zoom" and s < 0.3: z += 0.55 * pow(1.0 - s / 0.3, 3.0)
 	if _reduz:
 		z = 1.0
 		d = Vector2.ZERO

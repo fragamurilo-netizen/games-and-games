@@ -9,7 +9,15 @@ const PECAS := {"teaser": "Teaser", "principal": "Principal", "spot": "Spot", "i
 const DURACOES := {15: "Spot, 15 s", 30: "Teaser, 30 s", 60: "Trailer, 1 min", 90: "Trailer longo, 1 min 30"}
 const REVELA := ["Quase nada", "O bastante", "O filme inteiro"]
 const MOVS := {"aprox": "Aproxima", "afasta": "Afasta", "dir": "Corre à direita", "esq": "Corre à esquerda", "sobe": "Sobe", "desce": "Desce", "treme": "Câmera na mão", "fixo": "Parada"}
-const TRANS := {"corte": "Corte seco", "fade": "Fusão", "preto": "Pelo preto", "flash": "Clarão", "iris": "Íris", "cortina": "Cortina"}
+const TRANS := {"corte": "Corte seco", "fade": "Fusão", "preto": "Pelo preto", "flash": "Clarão", "iris": "Íris", "cortina": "Cortina", "chicote": "Chicote", "zoom": "Mergulho", "queima": "Película queimada", "falha": "Falha de sinal"}
+## Jeitos de montar. ano: desde quando existe; bom: gêneros em que funciona melhor.
+const ESTILOS := {"classico": {"nome": "Como manda o figurino", "ano": 0, "bom": [], "desc": "Apresenta, vira o jogo, acelera e termina no título."},
+	"silencio": {"nome": "Quase em silêncio", "ano": 1960, "bom": ["drama", "terror", "suspense", "ficcao", "romance"], "desc": "Poucos planos longos, letra pequena e muito espaço. Chama a crítica e os cinéfilos."},
+	"clipe": {"nome": "Videoclipe", "ano": 1966, "bom": ["musical", "acao", "comedia", "policial", "ficcao"], "desc": "Corte em toda batida, tela dividida e câmera que chicoteia."},
+	"narrado": {"nome": "Com narrador", "ano": 1930, "bom": ["aventura", "historico", "fantasia", "comedia", "policial"], "desc": "Uma voz conta a história por cima das imagens, sem parar para ler letreiro."},
+	"cena": {"nome": "Uma cena inteira", "ano": 1932, "bom": ["suspense", "terror", "drama", "comedia"], "desc": "Mostra uma cena quase completa e corta antes da resposta."},
+	"palavras": {"nome": "Palavra por palavra", "ano": 1964, "bom": ["suspense", "acao", "ficcao", "policial", "terror"], "desc": "Uma frase só, uma palavra gigante por vez, com imagens cada vez mais curtas no meio."}}
+const ELOGIO := ["critica", "louros"]
 const PARTES := {"abre": "Abertura", "vira": "Virada", "sobe": "Subida", "climax": "Clímax", "fim": "Final"}
 const CALMOS := ["emocao", "dialogo", "romance", "humor", "espetaculo", "numero"]
 const FORTES := {"acao": ["acao", "perseguicao", "luta", "espetaculo", "confronto"], "comedia": ["humor", "dialogo", "numero"], "romance": ["romance", "emocao", "dialogo"], "suspense": ["tensao", "susto", "revelacao", "confronto"], "terror": ["susto", "tensao"],
@@ -43,8 +51,7 @@ static func cenas_prontas(f: Dictionary, revela: int) -> Array:
 
 ## Enquadramentos possíveis numa cena.
 static func enquadra(f: Dictionary, k: int) -> Array:
-	var n: int = f.cenas[k].quem.size()
-	return Quadro.PLANOS.keys().filter(func(p): return p == "vazio" or (p == "detalhe" and Banco.trailers.adereco.has(f.cenas[k].set)) or (p not in ["vazio", "detalhe"] and n > (1 if p in ["dois", "ombro"] else 0)))
+	return Quadro.PLANOS.keys().filter(func(p): return Quadro.cabe(p, f.cenas[k], f.epoca))
 
 
 static func genero(f: Dictionary, promessa: String) -> String:
@@ -70,7 +77,7 @@ static func _nomes(f: Dictionary, t: String) -> String:
 ## Monta o trailer inteiro. op: {promessa, seg, revela, semente}.
 static func montar(m: Mundo, f: Dictionary, op := {}) -> Dictionary:
 	var tr := {"promessa": "fiel", "seg": 60, "revela": 1, "semente": hash(f.id)}.merged(op, true)
-	tr.merge({"solto": -1, "nota": 0.0, "itens": [], "vistas": 0.0, "verba": 0.0, "alvo": "todos", "ritmo": 1.0,
+	tr.merge({"solto": -1, "nota": 0.0, "itens": [], "vistas": 0.0, "verba": 0.0, "alvo": "todos", "ritmo": 1.0, "estilo": "",
 		"peca": "spot" if tr.seg <= 15 else ("teaser" if tr.seg <= 30 else "principal")})
 	if not op.has("revela") and tr.peca in ["teaser", "spot"]: tr.revela = 0
 	var r := RandomNumberGenerator.new()
@@ -78,6 +85,8 @@ static func montar(m: Mundo, f: Dictionary, op := {}) -> Dictionary:
 	var g := genero(f, tr.promessa)
 	var ano: int = m.ano()
 	var e := era(ano)
+	if tr.peca == "spot": tr.estilo = "classico"
+	elif not ESTILOS.has(tr.estilo): tr.estilo = _estilo_sugerido(m, f, g, r)
 	var b: float = 60.0 / (float(musica(f, tr).bpm) * clampf(tr.ritmo, 0.75, 1.25))   # uma batida
 	var ks := cenas_prontas(f, tr.revela)
 	if ks.is_empty():
@@ -102,9 +111,8 @@ static func montar(m: Mundo, f: Dictionary, op := {}) -> Dictionary:
 		for k in lista:
 			for p in planos:
 				var n: int = f.cenas[k].quem.size()
-				if p in ["dois", "ombro"] and n < 2 or (n == 0 and p not in ["vazio", "detalhe"]): continue
-				if p == "detalhe" and not Banco.trailers.adereco.has(f.cenas[k].set): continue
-				for q in (n if p in ["close", "medio", "ombro"] else 1):
+				if not Quadro.cabe(p, f.cenas[k], f.epoca): continue
+				for q in (n if p in Quadro.DE_FOCO else 1):
 					var c: float = uso.get([k, p, q], 0) * 6.0 + uso.get(k, 0) * 0.8 + (uso.get(p, 0) * 0.5) - f.cenas[k].nota * 0.012 + r.randf() * 1.6
 					if c < custo:
 						custo = c
@@ -117,6 +125,18 @@ static func montar(m: Mundo, f: Dictionary, op := {}) -> Dictionary:
 		if ano < 1930: return "fixo" if r.randf() < 0.7 else "aprox"
 		if parte == "climax": return ["treme", "aprox", "dir", "esq", "afasta"][r.randi() % 5] if ano >= 1965 else ["aprox", "dir", "esq"][r.randi() % 3]
 		return ["aprox", "aprox", "afasta", "dir", "esq", "sobe"][r.randi() % 6]
+	# transições de cada época: o chicote é dos anos 60, a película queimada dos 70 e o sinal falho dos digitais
+	var corta := func(parte: String) -> String:
+		if e == "classico": return "cortina" if r.randf() < 0.3 and parte == "sobe" else "corte"
+		if ano < 1962: return "corte"
+		var x := r.randf()
+		if tr.estilo == "clipe": return "chicote" if x < 0.24 else ("zoom" if x < 0.44 else "corte")
+		if tr.estilo == "silencio": return "fade" if x < 0.35 else "corte"
+		if x < 0.09 and g in ["acao", "comedia", "policial", "aventura"]: return "chicote"
+		if x < 0.17 and ano >= 1998 and g in ["acao", "ficcao", "aventura", "fantasia"]: return "zoom"
+		if x < 0.15 and ano >= 1999 and g in ["ficcao", "terror", "suspense"]: return "falha"
+		if x < 0.12 and ano in range(1968, 1999): return "queima"
+		return "corte"
 	var fr: Array = Banco.trailers.frases[g]
 	var falas: Array = fr[r.randi() % fr.size()].map(func(x): return _nomes(f, x))
 	# Um gancho do próprio roteiro. Só cita uma tomada que o jogador liberou.
@@ -137,7 +157,7 @@ static func montar(m: Mundo, f: Dictionary, op := {}) -> Dictionary:
 	# abertura: a marca da casa, o lugar e a primeira frase
 	v.append(_corte("estudio", b * le.call(2.4 if curto else 3.2), "abre", {"txt": m.estudio.nome, "trans": "fade"}))
 	var n_abre := 1 if curto else (4 if longo else 3)
-	var abre := [["vazio", "geral"], ["geral", "medio"], ["close", "dois"], ["detalhe", "medio"]]
+	var abre := [["longe", "vazio", "geral"], ["costas", "geral", "medio", "carro"], ["close", "dois", "janela", "espelho"], ["detalhe", "medio", "fresta"]]
 	for i in n_abre:
 		var q: Dictionary = pega.call(calmas, abre[i])
 		v.append(_corte("quadro", b * (4 if curto else (6 if i == 0 else 4)), "abre", q.merged({"mov": mov.call("abre"), "trans": "fade" if e != "mudo" else "iris"})))
@@ -147,7 +167,7 @@ static func montar(m: Mundo, f: Dictionary, op := {}) -> Dictionary:
 	# virada
 	if not curto:
 		v.append(_corte("preto", b * 1, "vira"))
-		v.append(_corte("quadro", b * 3, "vira", pega.call(fortes, ["close", "contra", "ombro"]).merged({"mov": "aprox", "trans": "flash" if ano >= 1965 else "corte"})))
+		v.append(_corte("quadro", b * 3, "vira", pega.call(fortes, ["close", "contra", "ombro", "olhos", "fresta"]).merged({"mov": "aprox", "trans": "flash" if ano >= 1965 else "corte"})))
 		if e != "classico": v.append(_corte("cartela", b * le.call(1.9 if ano >= 1929 else 3.0), "vira", {"txt": falas[2]}))
 	# subida: imagens cada vez mais curtas entre os créditos
 	var cred := []
@@ -163,7 +183,7 @@ static func montar(m: Mundo, f: Dictionary, op := {}) -> Dictionary:
 		if antes.size() and not curto: cred.push_front(["Do estúdio de", antes[0].titulo])
 	var passos: Array = [[3, 2], [2, 2, 2], [2, 1, 2], [2, 1, 1, 1], [1, 1, 1, 1]] if longo else ([[3, 2], [2, 2], [2, 1]] if curto else [[3, 2], [2, 2], [2, 1, 1], [1, 1, 1]])
 	for i in passos.size():
-		for x in passos[i]: v.append(_corte("quadro", b * x, "sobe", pega.call(fortes if r.randf() < 0.65 else ks, ["medio", "dois", "geral", "ombro", "close", "contra", "detalhe"]).merged({"mov": mov.call("sobe"), "trans": "cortina" if e == "classico" and r.randf() < 0.3 else "corte"})))
+		for x in passos[i]: v.append(_corte("quadro", b * x, "sobe", pega.call(fortes if r.randf() < 0.65 else ks, ["medio", "dois", "geral", "ombro", "close", "contra", "detalhe", "carro", "espelho", "janela", "costas", "baixo", "longe", "fresta"]).merged({"mov": mov.call("sobe"), "trans": corta.call("sobe")})))
 		if i < cred.size(): v.append(_corte("credito", b * le.call(1.7 if ano < 1980 else 1.35), "sobe", {"txt": cred[i][1], "sub": cred[i][0]}))
 	for i in range(passos.size(), cred.size()): v.append(_corte("credito", b * le.call(1.35), "sobe", {"txt": cred[i][1], "sub": cred[i][0]}))
 	# clímax: rajada
@@ -171,13 +191,23 @@ static func montar(m: Mundo, f: Dictionary, op := {}) -> Dictionary:
 	if ano < 1965: rajada = rajada / 2
 	for i in rajada:
 		var meio: bool = ano >= 1965 and (i % 4 > 1 or i > rajada * 0.6)
-		v.append(_corte("quadro", b * (0.5 if meio else (2.0 if ano < 1965 and b < 0.62 else 1.0)), "climax", pega.call(fortes, ["close", "contra", "geral", "medio", "ombro", "dois"]).merged({"mov": mov.call("climax"), "trans": "flash" if ano >= 1975 and i % 5 == 4 else "corte"})))
+		v.append(_corte("quadro", b * (0.5 if meio else (2.0 if ano < 1965 and b < 0.62 else 1.0)), "climax", pega.call(fortes, ["close", "contra", "geral", "olhos", "ombro", "dois", "baixo", "grupo", "fresta"]).merged({"mov": mov.call("climax"), "trans": "flash" if ano >= 1975 and i % 5 == 4 else corta.call("climax")})))
 	# final: silêncio, título, última imagem e a data
 	if ano >= 1970: v.append(_corte("preto", b * le.call(1.1), "fim"))
-	if ano >= 1970 and not curto: v.append(_corte("quadro", b * 3, "fim", pega.call(fortes, ["close"]).merged({"mov": "aprox", "trans": "fade"})))
+	if ano >= 1970 and not curto: v.append(_corte("quadro", b * 3, "fim", pega.call(fortes, ["close", "olhos", "costas"]).merged({"mov": "aprox", "trans": "fade"})))
 	v.append(_corte("titulo", b * le.call(4.4), "fim", {"trans": "corte" if e in ["atual", "video"] else "fade"}))
 	if g in ["comedia", "terror", "suspense"] and ano >= 1970 and not curto: v.append(_corte("quadro", b * 2, "fim", pega.call(fortes, ["close", "contra"]).merged({"mov": "treme" if g == "terror" else "fixo"})))
 	v.append(_corte("data", b * le.call(3.4), "fim", {"txt": _data(m, f, e), "sub": f.capa.get("frase", "") if not f.capa.is_empty() else "", "trans": "fade" if e != "atual" else "corte"}))
+	# quem já foi visto e gostado: louros de festival e uma linha da crítica entram antes dos nomes
+	var elogio := _elogios(m, f, b, le)
+	if elogio.size() and tr.peca != "spot":
+		var onde := 0
+		for i in v.size(): if v[i].t == "credito" and onde == 0: onde = i
+		if onde == 0: onde = v.size() - 2
+		for i in elogio.size(): v.insert(mini(onde + i * 3, v.size() - 2), elogio[i])
+	if tr.estilo != "classico" and tr.peca != "spot": v = _montagem(m, f, tr, v, {"b": b, "g": g, "e": e, "pega": pega, "mov": mov, "le": le, "falas": falas, "calmas": calmas, "fortes": fortes, "ks": ks, "r": r})
+	elif ano >= 1966 and not curto and g in ["acao", "comedia", "policial", "musical", "aventura"]: _divide(v, pega, fortes, r, 1)
+	if tr.peca == "principal" and ano >= 1970: v.push_front(_corte("classifica", 2.0, "abre", {"txt": _idade(f), "sub": "Verifique a classificação indicativa do filme."}))
 	# acerta a duração pedida esticando só os planos longos
 	var sobra: float = tr.seg - duracao(v)
 	var estica: Array = v.filter(func(x): return x.t == "quadro" and x.parte in ["abre", "sobe"] and x.dur >= b * 1.9)
@@ -208,6 +238,162 @@ static func montar(m: Mundo, f: Dictionary, op := {}) -> Dictionary:
 	tr.ano = ano
 	avaliar(m, f, tr)
 	return tr
+
+
+static func _idade(f: Dictionary) -> String:
+	var p := str(f.get("publico", "12"))
+	return p if p in ["10", "12", "14", "16", "18"] else "L"
+
+
+## O jeito de montar que combina com o filme e com a época. Metade das vezes, o de sempre.
+static func _estilo_sugerido(m: Mundo, f: Dictionary, g: String, r: RandomNumberGenerator) -> String:
+	var v := ESTILOS.keys().filter(func(k): return k == "classico" or (m.ano() >= ESTILOS[k].ano and g in ESTILOS[k].bom))
+	if m.ano() < 1930 or r.randf() < 0.42: return "classico"
+	if m.estudio.get("selo", {}).get("autor", false) and "silencio" in v and r.randf() < 0.6: return "silencio"
+	return v[r.randi() % v.size()]
+
+
+static func estilos(ano: int) -> Array:
+	return ESTILOS.keys().filter(func(k): return ano >= ESTILOS[k].ano)
+
+
+## Festivais em que o filme entrou, prêmios e a melhor frase da crítica. Só o que aconteceu na partida.
+static func _elogios(m: Mundo, f: Dictionary, b: float, le: Callable) -> Array:
+	var v := []
+	var nomes := []
+	var subs := []
+	for x in f.get("premios", []):
+		if nomes.size() >= 3 or x[0] in nomes: continue
+		nomes.append(x[0])
+		subs.append("Vencedor")
+	if f.get("festival", "") != "" and f.get("fest_fase", "") in ["selecionado", "exibido", "sessao"]:
+		var c := Premios.festival(f.festival)
+		if c and c.nome not in nomes and nomes.size() < 3:
+			nomes.append(c.nome)
+			subs.append("Seleção oficial")
+	if nomes: v.append(_corte("louros", b * le.call(2.6), "vira", {"txt": "|".join(nomes), "sub": "|".join(subs), "trans": "fade"}))
+	if float(f.get("critica", 0.0)) >= 65.0:
+		var rs: Array = f.get("resenhas", []).filter(func(x): return x is Dictionary and float(x.get("nota", 0)) >= 75.0 and str(x.get("txt", x.get("frase", ""))) != "")
+		rs.sort_custom(func(x, y): return float(x.nota) > float(y.nota))
+		for x in rs.slice(0, 2):
+			var frase := str(x.get("txt", x.get("frase", ""))).get_slice(".", 0).strip_edges()
+			if frase.length() in range(8, 78): v.append(_corte("cartela", b * le.call(2.4), "vira", {"txt": "“%s”" % frase, "sub": Banco.publico.criticos[int(x.c)].get("veiculo", Banco.publico.criticos[int(x.c)].nome) if x.has("c") else ""}))
+	return v
+
+
+## Divide a tela em n cortes da subida e do clímax.
+static func _divide(v: Array, pega: Callable, lista: Array, r: RandomNumberGenerator, n: int) -> void:
+	var cabem := range(v.size()).filter(func(i): return v[i].t == "quadro" and v[i].parte in ["sobe", "climax"] and v[i].get("junto", []).is_empty())
+	for i in mini(mini(n, 3), cabem.size() / 3):
+		var k: int = cabem[(cabem.size() / 3) * (i + 1) - 1]
+		var partes: int = [2, 3, 3, 4][r.randi() % 4]
+		var v2 := []
+		for j in partes - 1:
+			var q: Dictionary = pega.call(lista, ["close", "olhos", "medio"] if partes == 3 else ["medio", "geral", "close", "contra", "detalhe"])
+			v2.append({"cena": q.cena, "plano": q.plano, "foco": q.foco, "sem": q.sem, "mov": ["aprox", "sobe", "desce", "afasta"][j % 4]})
+		v[k].junto = v2
+		v[k].dur = maxf(v[k].dur, 0.46 * partes + 0.5)
+		v[k].trans = "corte"
+
+
+## Troca a montagem clássica pela do estilo escolhido, com os mesmos tijolos.
+static func _montagem(m: Mundo, f: Dictionary, tr: Dictionary, v: Array, x: Dictionary) -> Array:
+	var b: float = x.b
+	var r: RandomNumberGenerator = x.r
+	var pega: Callable = x.pega
+	var le: Callable = x.le
+	var fim := v.filter(func(c): return c.t in ["titulo", "data"])
+	var marca: Dictionary = v.filter(func(c): return c.t == "estudio")[0]
+	var nomes := v.filter(func(c): return c.t == "credito")
+	var elogio := v.filter(func(c): return c.t == "louros" or (c.t == "cartela" and c.txt.begins_with("“")))
+	var alvo := float(tr.seg)
+	var n := []
+	match tr.estilo:
+		"silencio":
+			n = [marca]
+			var planos := [["longe", "vazio", "geral"], ["costas", "janela"], ["detalhe", "vazio"], ["olhos", "close"], ["contra", "longe"], ["espelho", "fresta", "medio"], ["dois", "geral"], ["close", "olhos"], ["carro", "vazio"], ["costas", "longe"]]
+			var gasto: float = marca.dur + duracao(fim) + 4.0
+			var i := 0
+			var fila := elogio.duplicate()
+			while gasto < alvo and i < 14:
+				var q: Dictionary = pega.call(x.calmas if i % 3 < 2 else x.fortes, planos[i % planos.size()])
+				var parte: String = "abre" if i < 2 else ("vira" if i < 3 else ("sobe" if i < 7 else "climax"))
+				var d := b * roundf((5.2 - 0.24 * i) / b)
+				n.append(_corte("quadro", d, parte, q.merged({"mov": ["aprox", "fixo", "afasta", "dir"][r.randi() % 4], "trans": ["fade", "corte", "preto"][r.randi() % 3]})))
+				gasto += d
+				if i == 2 or i == 6:
+					var c: Dictionary = _corte("cartela", b * le.call(2.6), parte, {"txt": x.falas[0 if i == 2 else 2], "trans": "fade"})
+					if i == 6 and fila: c = fila.pop_front()
+					n.append(c)
+					gasto += c.dur
+				i += 1
+			for c in nomes.slice(0, 2):
+				c.parte = "fim"
+				n.append(c)
+			n.append(_corte("preto", b * le.call(1.4), "fim"))
+			fim[0].trans = "fade"
+			return n + fim
+		"clipe":
+			n = v.filter(func(c): return c.t != "cartela" or c in elogio)
+			_divide(n, pega, x.fortes, r, 4 if tr.seg > 30 else 2)
+			for c in n:
+				if c.t == "quadro" and c.parte in ["sobe", "climax"] and c.trans == "corte" and r.randf() < 0.3: c.trans = ["chicote", "zoom"][r.randi() % 2]
+				if c.t == "quadro" and c.parte == "abre": c.dur = maxf(b * 2.0, c.dur * 0.6)
+			return n
+		"narrado":
+			# as frases viram voz por cima da imagem
+			var frases: Array = x.falas.duplicate()
+			for c in v:
+				if c.t == "cartela" and c not in elogio: continue
+				n.append(c)
+				if c.t == "quadro" and frases.size() and c.parte in ["abre", "vira"] and c.dur > 0.9:
+					var fala: String = frases.pop_front()
+					c.legenda = "Narrador  —  " + fala
+					c.locutor = -1
+					c.dur = maxf(c.dur, b * roundf((1.0 + fala.length() / 14.0) / b))
+			return n
+		"cena":
+			# a melhor cena com gente, em campo e contracampo, até a hora da resposta
+			var boas: Array = x.fortes.filter(func(k): return f.cenas[k].quem.size() >= 1)
+			if boas.is_empty(): return v
+			var k: int = boas[0]
+			for c in boas: if f.cenas[c].quem.size() > f.cenas[k].quem.size(): k = c
+			var quantos: int = f.cenas[k].quem.size()
+			var t := Producao.Negativo.tomada(f.cenas[k])
+			n = [marca, _corte("quadro", b * roundf(4.0 / b), "abre", {"cena": k, "plano": "geral" if quantos > 1 else "vazio", "trans": "fade"})]
+			var ordem := ["medio", "ombro", "close", "detalhe", "ombro", "close", "olhos", "contra", "close", "olhos"]
+			var gasto: float = marca.dur + n[1].dur + duracao(fim) + duracao(nomes.slice(0, 3)) + 2.0
+			var i := 0
+			while gasto < alvo and i < 22:
+				var p: String = ordem[i % ordem.size()]
+				if not Quadro.cabe(p, f.cenas[k], f.epoca): p = "close"
+				var d := b * maxf(1.0, roundf((3.4 - 0.13 * i) / b))
+				var parte := "abre" if i < 3 else ("vira" if i < 5 else ("sobe" if i < 10 else "climax"))
+				n.append(_corte("quadro", d, parte, {"cena": k, "plano": p, "foco": i % maxi(1, quantos), "sem": i / ordem.size(), "mov": ["aprox", "fixo", "aprox"][i % 3]}))
+				gasto += d
+				i += 1
+			if str(t.get("fala", "")) != "" and n.size() > 4: n[3].legenda = "%s  —  %s" % [t.get("voz", ""), t.fala]
+			n.append(_corte("preto", b * le.call(1.2), "fim"))
+			n.append_array(elogio)
+			n.append_array(nomes.slice(0, 3))
+			return n + fim
+		"palavras":
+			var frase: String = x.falas[2] if x.falas[2].length() > 12 else x.falas[1]
+			var ps: Array = Array(frase.replace(".", "").replace("?", "").replace("!", "").replace(",", "").split(" ", false))
+			var juntas := []
+			for p in ps:
+				if juntas and (p.length() <= 2 or juntas[-1].length() <= 2) and (juntas[-1] + " " + p).length() <= 12: juntas[-1] += " " + p
+				else: juntas.append(p)
+			for c in v:
+				if c.t == "cartela" and c not in elogio: continue
+				n.append(c)
+			var lugares := range(n.size()).filter(func(i): return n[i].t == "quadro" and n[i].parte in ["vira", "sobe", "climax"])
+			var passo := maxf(1.0, lugares.size() * 0.72 / maxf(juntas.size(), 1.0))
+			for j in range(juntas.size() - 1, -1, -1):
+				var onde := int(j * passo)
+				if onde < lugares.size(): n.insert(lugares[onde], _corte("cartela", maxf(b, 0.42) if j < juntas.size() - 1 else b * le.call(1.0), "sobe", {"txt": juntas[j]}))
+			return n
+	return v
 
 
 static func _data(m: Mundo, f: Dictionary, e: String) -> String:
@@ -252,6 +438,10 @@ static func avaliar(m: Mundo, f: Dictionary, tr: Dictionary) -> void:
 		ri = 100.0 - 42.0 * absf(log(ace / alvo)) - maxf(0.0, 9.0 - ds.size()) * 5.0
 		var med: float = duracao(qs) / qs.size()
 		var bom := 2.6 if m.ano() < 1965 else (1.6 if g in ["drama", "romance", "historico"] else 1.15)
+		var jeito: String = tr.get("estilo", "classico")
+		if jeito in ["silencio", "cena"]:   # aqui a demora é de propósito
+			bom = 4.0 if jeito == "silencio" else 2.0
+			ri = maxf(ri, 86.0 - 14.0 * absf(log(ace / 1.5)))
 		ri -= 22.0 * absf(log(med / bom))
 	it.append(["Ritmo", clampf(ri, 5, 99), "Respira, acelera e para na hora certa." if ri > 72 else ("Falta contraste: comece mais devagar e corte mais curto no fim." if ds.size() >= 5 else "Tem pouca imagem para prender alguém.")])
 	# 3. curiosidade
@@ -262,10 +452,13 @@ static func avaliar(m: Mundo, f: Dictionary, tr: Dictionary) -> void:
 		if int(f.cenas[c.cena].slot) >= 6: fim += c.dur
 	var cu := 92.0 - fim * 9.0 - maxf(0.0, usadas.size() - 5.0) * 6.0
 	if tr.revela == 0: cu += 4.0
+	var est: Dictionary = ESTILOS.get(tr.get("estilo", ""), ESTILOS.classico)
+	if est.bom: cu += 6.0 if g in est.bom else -12.0
+	if v.any(func(c): return c.t == "louros"): cu += 5.0
 	it.append(["Curiosidade", clampf(cu, 5, 99), "Dá vontade de saber o resto." if cu > 72 else "Quem viu o trailer já viu o filme."])
 	# 4. clareza
 	var tem := func(t: String) -> bool: return v.any(func(c): return c.t == t)
-	var cl := 34.0 + (30.0 if tem.call("titulo") else 0.0) + (12.0 if tem.call("data") else 0.0) + (14.0 if v.any(func(c): return c.t == "cartela" or c.txt != "" and c.t == "quadro") else 0.0)
+	var cl := 34.0 + (30.0 if tem.call("titulo") else 0.0) + (12.0 if tem.call("data") else 0.0) + (14.0 if v.any(func(c): return c.t == "cartela" or c.txt != "" and c.t == "quadro" or c.get("legenda", "") != "") else 0.0)
 	var cedo := false
 	for c in qs.slice(0, 5): if 0 in f.cenas[c.cena].quem and c.plano not in ["vazio", "detalhe", "contra"]: cedo = true
 	cl += 10.0 if cedo else -6.0

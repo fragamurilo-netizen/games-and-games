@@ -71,7 +71,7 @@ static func _folha(s: Svg, area: Rect2, escala: float, d: Dictionary, cores: Arr
 
 ## Gera as peças do personagem no worker, sem nós ou texturas da GPU.
 static func montar(d: Dictionary, q: Array, i: int, w: int, cores: Array, luz: String, lado: float) -> Dictionary:
-	var esc := clampf(float(q[3]) * w * 0.54, 24, 228)
+	var esc := clampf(float(q[3]) * w * 0.54, 24, 380 if d.plano == "olhos" else 228)
 	var dir := lado if d.plano != "dois" else signf(1.0 - q[1])
 	var dados := d.duplicate()
 	dados.articula = true
@@ -211,10 +211,11 @@ static func desenhar(no: Control, a: Dictionary, c: Dictionary, tempo: float, qu
 		var gesto: float = p.gesto * (1.0 if ativo else 0.43)
 		var ombro: float = 0.089 + gesto * 0.47 + l * p.passo * 0.54
 		var cotovelo: float = 0.16 + 2.30 * gesto + absf(p.passo) * 0.83
+		if a.tipo == "numero" and not a.pernas: cotovelo = 0.4 + 0.9 * gesto
 		if a.tipo == "luta":
 			ombro = 0.51 + gesto * 0.91
 			cotovelo = maxf(0.18, 2.7 - 2.25 * gesto)
-		if a.tipo == "numero": ombro = 0.7 + 1.96 * gesto
+		if a.tipo == "numero": ombro = 0.7 + 1.96 * gesto if a.pernas else 0.16 + 0.3 * gesto   # de perto, o braço não tapa o rosto
 		if segura:
 			ombro = 0.34 + gesto * 0.27
 			cotovelo = 2.49 + gesto * 0.53

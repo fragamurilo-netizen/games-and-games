@@ -52,6 +52,7 @@ func _trailer(jogo: Node, args: Dictionary) -> void:
 	fs.sort_custom(func(a, b): return a.qualidade > b.qualidade)
 	var f: Dictionary = fs[int(args.get("filme", 0)) % fs.size()]
 	var tr: Dictionary = f.get("copia", {}) if args.has("copia") else Trailer.montar(m, f, {"seg": int(args.get("seg", 60)), "promessa": args.get("promessa", "fiel"), "semente": int(args.get("semente", 1)), "revela": 1})
+	if args.has("estilo"): tr = Trailer.montar(m, f, {"seg": int(args.get("seg", 60)), "semente": int(args.get("semente", 1)), "estilo": args.estilo})
 	if args.has("editado") and not f.get("trailer",{}).is_empty(): tr=f.trailer
 	if tr.is_empty(): tr = Producao.Negativo.copia(m, f)
 	if tr.is_empty(): return
@@ -68,7 +69,10 @@ func _trailer(jogo: Node, args: Dictionary) -> void:
 		await x.acabou
 		print("Pico do barramento Trailer %.2f dB · medição digital, sem validação auditiva" % x.pico_db)
 		return
+	# Sem desenhar enquanto espera: rode com --fixed-fps 60 e retire se o jogo ganhar partículas de GPU.
+	RenderingServer.render_loop_enabled = false
 	while not x.pronto: await jogo.get_tree().process_frame
+	RenderingServer.render_loop_enabled = true
 	x.set_process(false)
 	DirAccess.make_dir_recursive_absolute(pasta)
 	var passo := float(args.fotos)

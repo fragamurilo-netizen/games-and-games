@@ -179,6 +179,12 @@ func cenas(args: Dictionary) -> Image:
 			var c: Dictionary = Banco.roteiros.cenas[i % Banco.roteiros.cenas.size()]
 			f.cenas = [c.merged({"quem": [0, 1, 2].slice(0, c.quem.size())}, true)]
 		var pl := Quadro.PLANOS.keys()
+		if args.has("planos"):   # --planos=olhos,longe: cada quadro numa cena em que o plano cabe
+			pl = Array(String(args.planos).split(","))
+			var p: String = pl[i % pl.size()]
+			var cabem := range(f.cenas.size()).filter(func(k): return Quadro.cabe(p, f.cenas[k], f.epoca))
+			ds.append(Quadro.dados(m, f, cabem[i % cabem.size()] if cabem else 0, {"plano": p, "semente": i}))
+			continue
 		ds.append(Quadro.dados(m, f, i % f.cenas.size(), {"plano": args.get("plano", "") if not args.has("misto") else pl[i % pl.size()], "adereco": "chave"}))
 	var v := []
 	v.resize(n)

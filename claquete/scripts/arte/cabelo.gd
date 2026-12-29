@@ -484,6 +484,9 @@ func _borda_lateral(l: float, x_base: float, ate: float, abertura: float, z: flo
 
 ## Camada de trás: cabelo longo, coque e rabo de cavalo, desenhados antes do pescoço.
 func tras() -> void:
+	if e.get("p", "") == "trancas" and not foto.size():
+		for l in [-1.0, 1.0]:
+			if l * r.sy > 0.1: _tranca(_caminho_tranca(l), 0.2)
 	if foto.size():
 		s.pinta(Svg.curva(_miolo_foto(), true, 0.12), esc.darkened(0.28))
 		s.pinta(_contorno_foto(), esc.darkened(0.28))
@@ -571,9 +574,15 @@ func frente() -> void:
 	match e.get("p", ""):
 		"trancas":
 			for l in [-1.0, 1.0]:
-				_tranca(PackedVector2Array([r.proj(l * 0.68, 0.12, 0.0), Vector2(l * 0.76, 0.8), Vector2(l * 0.84, 1.5), Vector2(l * 0.72, 2.35)]), 0.2)
+				if l * r.sy <= 0.1: _tranca(_caminho_tranca(l), 0.2)   # a do lado de lá fica atrás do rosto
 		"dreads":
 			_dreads()
+
+
+func _caminho_tranca(l: float) -> PackedVector2Array:
+	var longe: float = maxf(0.0, l * r.sy)
+	var x: float = r.proj(l * 0.68, 0.12, -0.2 * longe).x
+	return PackedVector2Array([Vector2(x, r.proj(l * 0.68, 0.12, 0.0).y), Vector2(x + l * 0.06, 0.8), Vector2(x + l * (0.14 + 0.2 * longe), 1.5), Vector2(x + l * (0.05 + 0.3 * longe), 2.35)])
 
 
 func _casco(curto: bool) -> void:

@@ -3,7 +3,7 @@ extends RefCounted
 ## Sala do trailer dentro da ilha de edição: projetor, promessa, notas, a fita com todos os cortes e a mesa de cada corte.
 
 const TELA := 455.0
-const TROCAVEIS := {"quadro": "Imagem", "cartela": "Letreiro", "credito": "Nome", "titulo": "Título", "data": "Data", "estudio": "Marca da casa", "preto": "Silêncio"}
+const TROCAVEIS := {"quadro": "Imagem", "cartela": "Letreiro", "credito": "Nome", "titulo": "Título", "data": "Data", "estudio": "Marca da casa", "preto": "Silêncio", "louros": "Louros", "classifica": "Classificação"}
 
 
 static func monta(t: Tela, f: Dictionary) -> Control:
@@ -53,7 +53,7 @@ static func _direita(t: Tela, f: Dictionary, tr: Dictionary) -> Control:
 		notas.add_child(l)
 	if livre(tr):
 		var op := {"promessa": tr.promessa, "seg": tr.seg, "revela": tr.revela, "semente": tr.semente, "peca": tr.get("peca", "principal"),
-			"alvo": tr.get("alvo", "todos"), "ritmo": tr.get("ritmo", 1.0), "verba": tr.get("verba", 0)}
+			"estilo": tr.get("estilo", ""), "alvo": tr.get("alvo", "todos"), "ritmo": tr.get("ritmo", 1.0), "verba": tr.get("verba", 0)}
 		var refaz := func(novo: Dictionary) -> void:
 			f.trailer = Trailer.montar(m, f, op.merged(novo, true))
 			t.est.corte = 1
@@ -61,6 +61,10 @@ static func _direita(t: Tela, f: Dictionary, tr: Dictionary) -> Control:
 		var ps: Array = Banco.trailers.promessas.keys()
 		var pr := Ui.opcoes(ps.map(func(k): return Banco.trailers.promessas[k].nome), ps.find(tr.promessa), func(i): refaz.call({"promessa": ps[i]}))
 		pr.tooltip_text = Banco.trailers.promessas[tr.promessa].desc
+		var es := Trailer.estilos(m.ano())
+		var montagem := Ui.opcoes(es.map(func(k): return Trailer.ESTILOS[k].nome), maxi(0, es.find(op.estilo)), func(i): refaz.call({"estilo": es[i]}))
+		montagem.tooltip_text = Trailer.ESTILOS.get(op.estilo, Trailer.ESTILOS.classico).desc
+		if op.peca == "spot": montagem.disabled = true
 		var tipos := Trailer.disponiveis(f)
 		var troca := Ui.opcoes(tipos.map(func(k): return Trailer.PECAS[k]), tipos.find(op.peca), func(i):
 			var p: String = tipos[i]
@@ -79,7 +83,7 @@ static func _direita(t: Tela, f: Dictionary, tr: Dictionary) -> Control:
 			tr.verba = valores[i] * f.orcamento
 			_mudou(t, f))
 		var grid := Ui.grade(4, [], 6)
-		for item in [["Peça", troca], ["Tempo", du], ["Promessa", pr], ["Revelações", re], ["Público", alvo], ["Ritmo", ritmo], ["Verba extra", verba]]:
+		for item in [["Peça", troca], ["Tempo", du], ["Montagem", montagem], ["Promessa", pr], ["Revelações", re], ["Público", alvo], ["Ritmo", ritmo], ["Verba extra", verba]]:
 			item[1].clip_text = true
 			item[1].fit_to_longest_item = false
 			grid.add_child(Ui.cresce(Ui.coluna([Ui.rot(item[0], 13, Ui.CINZA), item[1]], 2)))
@@ -91,7 +95,7 @@ static func _direita(t: Tela, f: Dictionary, tr: Dictionary) -> Control:
 			else: t.jogo.avisar("Revise a verba e as revelações. Remonte as cenas retiradas do corte.")
 			t.jogo.atualizar())
 		solta.tooltip_text = "O dinheiro é debitado agora e a versão divulgada fica congelada."
-		c.add_child(Ui.fluxo([ver, Ui.bot("Reordenar", func(): refaz.call({"semente": hash([tr.semente, tr.seg, tr.promessa])})), solta], 6))
+		c.add_child(Ui.fluxo([ver, Ui.bot("Reordenar", func(): refaz.call({"semente": hash([tr.semente, tr.seg, tr.promessa]), "estilo": tr.get("estilo", "")})), solta], 6))
 	else:
 		c.add_child(Ui.linha([ver, Pecas.corpo_icone("ok", "No ar desde %s. %s" % [m.data_curta(tr.solto), _vistas(m, tr)], Ui.BOM, 15)], 16))
 		if tr.has("incremento"):
@@ -218,8 +222,17 @@ static func _mesa(t: Tela, f: Dictionary, tr: Dictionary) -> Control:
 		var gente: Array = f.cenas[c.cena].quem
 		var planos: Array = Trailer.enquadra(f, c.cena).map(func(k): return [k, Quadro.PLANOS[k]])
 		dir.add_child(Ui.linha([_nome("Plano"), Ui.cresce(Ui.escolha(planos, c.plano, func(k): c.plano = k; _mudou(t, f), 13, true))], 10))
-		if gente.size() > 1 and c.plano in ["close", "medio", "ombro", "dois"]:
+		if gente.size() > 1 and (c.plano in Quadro.DE_FOCO or c.plano in ["dois", "grupo", "carro"]):
 			dir.add_child(Ui.linha([_nome("Em foco"), Ui.escolha(range(gente.size()).map(func(k): return [k, Nomes.chama(f.papeis[gente[k]])]), int(c.foco), func(k): c.foco = k; _mudou(t, f), 14)], 10))
+		var partes: int = c.get("junto", []).size() + 1
+		if Trailer.era(int(tr.get("ano", t.m.ano()))) not in ["mudo", "classico"]:
+			dir.add_child(Ui.linha([_nome("Tela"), Ui.escolha([[1, "Inteira"], [2, "Em duas"], [3, "Em três"], [4, "Em quatro"]], partes, func(k):
+				var ks := Trailer.cenas_prontas(f, tr.revela)
+				c.junto = []
+				for j in k - 1:
+					var cena: int = ks[(ks.find(c.cena) + j + 1) % ks.size()]
+					c.junto.append({"cena": cena, "plano": "close" if f.cenas[cena].quem.size() else "vazio", "foco": 0, "sem": 0, "mov": "aprox"})
+				_mudou(t, f), 13)], 10))
 		dir.add_child(Ui.linha([_nome("Câmera"), Ui.cresce(Ui.escolha(Trailer.MOVS.keys().map(func(k): return [k, Trailer.MOVS[k]]), c.mov, func(k): c.mov = k; _mudou(t, f), 13, true))], 10))
 	if c.t in ["cartela", "credito", "data"] or (c.t == "quadro" and Trailer.era(int(tr.get("ano", t.m.ano()))) == "classico"):
 		dir.add_child(Ui.linha([_nome("Texto"), Ui.cresce(_campo(c.txt, 60, func(x): c.txt = x; _mudou(t, f)))], 10))

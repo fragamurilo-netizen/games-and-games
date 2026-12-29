@@ -29,10 +29,16 @@ static func desenha(d: Dictionary, w: int, formato: float) -> Image:
 			_estudio(s, d, c, alt)
 		"titulo": return _titulo(d, w, h, formato)
 		"data": _data(s, d, c, alt)
+		"louros": _louros(s, d, c, alt)
+		"classifica":
+			fundo = true
+			_classifica(s, d, alt)
 		_:
 			if d.era == "mudo": _intertitulo(s, d, c, alt)
 			elif d.sobre: _grito(s, d, c, alt)
 			elif d.t == "credito": _credito(s, d, c, o, alt)
+			elif d.txt.begins_with("“"): _aspas(s, d, c, o, alt)
+			elif d.txt.length() <= 9 and not " " in d.txt.strip_edges() and d.era in ["atual", "video", "moderno"]: _palavra(s, d, c, o)
 			else: _frase(s, d, c, o, alt)
 	var im := s.imagem(w, h, Rect2(0, 0, 2, alt), false)
 	im.convert(Image.FORMAT_RGBA8)
@@ -184,3 +190,61 @@ static func _titulo(d: Dictionary, w: int, h: int, formato: float) -> Image:
 	var im := s.imagem(w, h, area, false)
 	im.convert(Image.FORMAT_RGBA8)
 	return im
+
+
+## Uma palavra só, do tamanho da tela.
+static func _palavra(s: Svg, d: Dictionary, c: Array, o: Vector2) -> void:
+	var f := letra(d.era, d.genero)
+	s.borrao(o, 1.0, 0.4, Color(c[3], 0.2))
+	_linhas(s, d.txt.to_upper(), f, 0.42, o, 1.6, Color("f7f5f0"), 0.05, 1, func(p: String, y: float, tam: float) -> void:
+		s.forma(p, s.linear(Vector2(0, y - tam * 0.75), Vector2(0, y), [[0.0, Color.WHITE], [1.0, c[2].lerp(c[3], 0.4)]])))
+
+
+## Trecho de crítica, com o nome do jornal embaixo.
+static func _aspas(s: Svg, d: Dictionary, c: Array, o: Vector2, _alt: float) -> void:
+	s.borrao(o, 0.9, 0.26, Color(c[3], 0.12))
+	_linhas(s, d.txt, "PlayfairDisplay:wght=700", 0.13, o - Vector2(0, 0.03), 1.6, Color("f7f5f0"), 0.0, 1 if d.txt.length() < 26 else (2 if d.txt.length() < 60 else 3))
+	if d.sub != "": _linhas(s, d.sub.to_upper(), "LibreFranklin:wght=700", 0.045, o + Vector2(0, 0.24), 1.5, c[3].lightened(0.25), 0.3)
+
+
+## Coroas de louro dos festivais, uma ou várias lado a lado. txt: nome; várias separadas por "|".
+static func _louros(s: Svg, d: Dictionary, c: Array, alt: float) -> void:
+	var v: PackedStringArray = d.txt.split("|")
+	var subs: PackedStringArray = d.sub.split("|")
+	var n := mini(v.size(), 3)
+	var cor: Color = Color("f3ecd8") if d.era != "video" else c[2].lightened(0.3)
+	for i in n:
+		var o := Vector2(1.0 + (i - (n - 1) * 0.5) * 0.62, alt * 0.5)
+		var t := 0.3 if n < 3 else 0.27
+		for l in [-1.0, 1.0]:
+			var haste := PackedVector2Array()
+			for k in 9:
+				var a := lerpf(PI * 0.5, -PI * 0.36, k / 8.0)
+				var p := o + Vector2(cos(a) * l * t, sin(a) * t * 0.96)
+				haste.append(p)
+				if k == 0: continue
+				var sobe := Vector2(sin(a) * l, -cos(a))   # direção da haste
+				for z in [-1.0, 1.0]:
+					var ponta: Vector2 = p + (sobe + Vector2(cos(a) * l, sin(a)) * 0.75 * z).normalized() * t * (0.3 - 0.012 * k)
+					var meio: Vector2 = p.lerp(ponta, 0.5)
+					var abre: Vector2 = (ponta - p).orthogonal() * 0.2
+					s.pinta(Svg.curva(PackedVector2Array([p, meio + abre, ponta, meio - abre]), true), cor)
+			s.traco(Svg.curva(haste), cor, 0.007)
+		if i < subs.size(): _linhas(s, subs[i].to_upper(), "LibreFranklin:wght=600", 0.032, o - Vector2(0, 0.085), t * 1.35, cor, 0.12)
+		_linhas(s, v[i].to_upper(), "Cinzel:wght=700", 0.066, o + Vector2(0, 0.03), t * 1.38, cor, 0.02, 1 if v[i].length() < 12 else 2)
+
+
+## O aviso de classificação que abre a sessão.
+static func _classifica(s: Svg, d: Dictionary, alt: float) -> void:
+	var n: String = d.txt
+	var cor: Color = {"L": Color("0c9447"), "10": Color("0f7dc2"), "12": Color("f8c411"), "14": Color("e67824"), "16": Color("db2827")}.get(n, Color("16161a"))
+	s.pinta(Svg.ret(0, 0, 2, alt), Color("0c0d10"))
+	var x := 0.42
+	var y := alt * 0.5
+	s.pinta(Svg.ret(x, y - 0.17, 0.34, 0.34, 0.05), cor)
+	if n == "18": s.traco(Svg.ret(x, y - 0.17, 0.34, 0.34, 0.05), Color.WHITE, 0.008)
+	_linhas(s, n, "LibreFranklin:wght=800", 0.26, Vector2(x + 0.17, y), 0.3, Color.WHITE)
+	var t := "Livre para todos os públicos" if n == "L" else "Não recomendado para menores de %s anos" % n
+	var ls := Letras.quebra(t, 2)
+	for i in ls.size(): s.pinta(Letras.caminho(ls[i], "LibreFranklin:wght=700", 0.082, Vector2(x + 0.42, y - 0.05 + i * 0.1), 0.0), Color.WHITE)
+	if d.sub != "": s.pinta(Letras.caminho(d.sub, "LibreFranklin:wght=500", 0.05, Vector2(x + 0.42, y + 0.15), 0.0), Color("b9bcc6"))
