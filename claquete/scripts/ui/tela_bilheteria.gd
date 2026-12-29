@@ -26,10 +26,12 @@ func _estreias() -> Control:
 		var c := vazio("Nenhum filme pronto", "Quando a pós-produção acabar, o filme aparece aqui para ganhar data, circuito e campanha.")
 		return c
 	f = filme_em_foco(fs)
-	var tira := Ui.linha([], 8)
+	var faixa := []
 	if fs.size() > 1:
+		var tira := Ui.linha([], 8)
+		faixa.append(tira)
 		for x in fs: tira.add_child(Ui.clicavel(Ui.linha([Poster.novo(m, x, 30), Ui.rot(x.titulo, 15, Ui.TINTA, true)], 8), func(): muda("filme", x.id), x.id == f.id, 5, Ui.PAINEL))
-	if f.data >= 0: return Ui.coluna([tira, _marcada()], 12)
+	if f.data >= 0: return Ui.coluna(faixa + [_marcada()], 12)
 	var P: Dictionary = _plano()
 	var visto := Bilheteria.leitura(m, f)
 	var prev := _simular(P, visto)
@@ -41,7 +43,7 @@ func _estreias() -> Control:
 	dir.custom_minimum_size.x = 340
 	esq.size_flags_horizontal = SIZE_FILL
 	dir.size_flags_horizontal = SIZE_FILL
-	return Ui.coluna(([tira] if fs.size() > 1 else []) + [_faixa_calendario(P), Ui.enche(corpo_)], 12)
+	return Ui.coluna(faixa + [_faixa_calendario(P), Ui.enche(corpo_)], 12)
 
 
 func _plano() -> Dictionary:

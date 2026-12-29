@@ -499,8 +499,9 @@ func _camada() -> void:
 	camada.visible = m.fim != "" or not m.pendencias.is_empty()
 	if not camada.visible:
 		return
-	var cx := Ui.coluna([], 12)
+	var cx: VBoxContainer
 	if m.fim != "":
+		cx = Ui.coluna([], 12)
 		cx.add_child(Ui.tit("O estúdio fechou", 44))
 		cx.add_child(Ui.rot("Foram 16 semanas no vermelho e o banco encerrou o crédito. %s lançou %d filmes." % [m.estudio.nome, m.meus().filter(func(f): return f.lancado >= 0).size()], 17, Ui.TINTA, false, true))
 		cx.add_child(Ui.bot("Voltar ao menu", mostrar_menu, true))
@@ -520,6 +521,7 @@ func _camada() -> void:
 	if p.tipo in ["bastidor", "censura"]:
 		janela(TelaBastidores.carta(self, p), 760.0)
 		return
+	cx = Ui.coluna([], 12)
 	cx.add_child(Ui.tit(p.titulo, 42))
 	cx.add_child(Ui.rot(p.texto, 17, Ui.TINTA, false, true))
 	for i in p.opcoes.size():
