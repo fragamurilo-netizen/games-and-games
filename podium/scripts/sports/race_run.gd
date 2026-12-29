@@ -161,7 +161,8 @@ func _local() -> void:
 		for k in range(1, 9):
 			postos.append(5000.0 * k)
 		return
-	Venues.athletics(self, "noite" if kind in ["1500", "5000", "10000"] else "tarde")
+	if not OS.has_environment("SEM_CENA"):
+		Venues.athletics(self, "noite" if kind in ["1500", "5000", "10000"] else "tarde")
 	Cena.pista(self, kind, people.size())
 	clock = Cena.chegada(self)
 	if obs:
@@ -197,12 +198,12 @@ func _corpo(i: int, faixa: Array) -> Dictionary:
 ## o que ele tem de melhor e de pior continua valendo, mas a prova se decide na corrida, não na ficha.
 func _dm(i: int, k: String) -> float:
 	var v := dom(i, k)
-	if i == me and kind != "marcha":
+	if i == me:
 		var m := 0.0
 		for j in people.size():
 			if j != me:
 				m += dom(j, k) / maxi(1, people.size() - 1)
-		v = lerpf(v, m + 0.06 + 0.007 * (people.size() - 8), 0.7)
+		v = lerpf(v, m + (0.06 + 0.007 * (people.size() - 8) if kind != "marcha" else 0.0), 0.7)
 	return clampf(v - 0.75, -0.40, 0.32)
 
 

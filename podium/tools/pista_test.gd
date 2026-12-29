@@ -7,21 +7,47 @@ const Bn := preload("res://scripts/athlete/bones.gd")
 ## --mede=1 (sem tela): em vez da foto, escreve a altura das mãos, dos pés, do ombro e do quadril de quem corre.
 ## --vista=0 a câmera da prova; 1 de lado, 2 de frente, 3 do alto, sempre no atleta do jogador, a --dist=6 m.
 
+## --lote=ARQ: uma linha de opções por foto pedida, tudo num processo só (a fila de fotos da máquina é longa).
+## --sem_estadio=1 troca o estádio por um estúdio claro: poses saem em segundos. --tira=1.067 desenha a passagem da barreira.
 func _ready() -> void:
-	var a := {}
+	var linhas: Array = [OS.get_cmdline_user_args()]
 	for s in OS.get_cmdline_user_args():
-		if "=" in s:
-			a[s.get_slice("=", 0).trim_prefix("--")] = s.get_slice("=", 1)
+		if s.begins_with("--lote="):
+			linhas.clear()
+			for l in FileAccess.get_file_as_string(s.substr(7)).split("\n", false):
+				linhas.append(l.split(" ", false))
+	for l: PackedStringArray in linhas:
+		var a := {}
+		for s in l:
+			a[s.get_slice("=", 0).trim_prefix("--")] = s.get_slice("=", 1) if "=" in s else "1"
+		await _um(a)
+	if linhas.size() > 1 or _tirou:
+		OS.kill(OS.get_process_id())
+	get_tree().quit()
+
+
+var _tirou := false
+
+
+func _um(a: Dictionary) -> void:
+	get_viewport().disable_3d = false
+	if a.has("tira"):
+		await _tira(a)
+		return
+	if a.has("sem_estadio"):
+		OS.set_environment("SEM_CENA", "1")
+	elif not a.has("tabela"):
+		OS.unset_environment("SEM_CENA")
 	if a.has("tabela"):
 		await _tabela(a)
-		get_tree().quit()
 		return
 	Sport.draw_anim = true
 	var fotos: Array = []
 	for q in str(a.get("fotos", "")).split(",", false):
 		fotos.append(q)
 	var tira := not fotos.is_empty() or a.has("menu")
-	Cast.stub = not tira or OS.get_cmdline_user_args().has("--stub")
+	Cast.stub = not tira or a.has("stub")
+	_tirou = tira and not a.has("mede")
 	if a.has("nivel"):
 		Gfx.apply(int(a["nivel"]))
 	var out := str(a.get("out", "/tmp/pista_x"))
@@ -31,6 +57,9 @@ func _ready() -> void:
 	var s: Sport = (load("res://scripts/sports/%s.gd" % ev["script"]) as Script).new()
 	add_child(s)
 	add_child(hud)
+	if a.has("sem_estadio"):
+		Stage.studio(s)
+		_chao(s)
 	hud.sport = s
 	hud.set_process(false)
 	var sd := int(a.get("sd", 1))
@@ -51,7 +80,7 @@ func _ready() -> void:
 	s.finished.connect(func(r: Array) -> void: res[0] = r)
 	if str(ev["script"]) == "combined":
 		await _combinada(s, hud, fotos, out, a)
-		OS.kill(OS.get_process_id())
+		_fecha(s, hud)
 		return
 	var era: Array = []
 	var perto := {}
@@ -84,7 +113,7 @@ func _ready() -> void:
 				_mede(s, str(fotos[nf]))
 				nf += 1
 				if nf >= fotos.size():
-					get_tree().quit()
+					_fecha(s, hud)
 					return
 			elif hora:
 				for v in str(a.get("vista", "0")).split(","):
@@ -133,15 +162,74 @@ func _ready() -> void:
 	for c: String in saltos:
 		print("SALTO %s: %s" % [c, ", ".join((saltos[c] as Array).slice(0, 5))])
 	print("fim aos %.0f s, atravessam %d, saltos %d" % [s.t, perto.size(), saltos.size()])
-	if tira:
-		OS.kill(OS.get_process_id())
-	get_tree().quit()
+	_fecha(s, hud)
+
+
+func _fecha(s: Sport, hud: Hud) -> void:
+	Ctl.bot_on = false
+	hud.queue_free()
+	s.queue_free()
+	Sfx.stop_loops()
+
+
+## Chão de tartan para as fotos sem estádio.
+func _chao(p: Node3D) -> void:
+	var m := MeshInstance3D.new()
+	var q := PlaneMesh.new()
+	q.size = Vector2(260, 200)
+	var t := StandardMaterial3D.new()
+	t.albedo_color = Color("#b5573f")
+	t.roughness = 0.95
+	q.material = t
+	m.mesh = q
+	m.position.y = -0.004
+	p.add_child(m)
+
+
+## Tira da passagem de barreira (Cena.barreirista): --tira=1.067 --h=1.86 --sexo=m --esq=1 --out=/tmp/x (lado e frente).
+func _tira(a: Dictionary) -> void:
+	_tirou = true
+	Gfx.apply(int(a.get("nivel", 0)))
+	AthleteBody.warm_up()
+	var spec := {"sexo": a.get("sexo", "m"), "altura": float(a.get("h", 1.86)), "musculo": 0.8, "gordura": 0.25, "cabelo": "curto2", "pele": "#b87a50"}
+	var kit := {"top_sleeve": -1.0, "top_hem": -0.3, "top_col": Color("#0a8f3c"), "bot_leg": 0.1, "bot_col": Color("#1540a0"), "sock": 0.15}
+	var built := AthleteBody.build(spec)
+	var alt := float(a["tira"])
+	for vista: String in ["lado", "frente"]:
+		var frente := vista == "frente"
+		var w := Node3D.new()
+		add_child(w)
+		Stage.studio(w)
+		var zs := [-2.1, -1.6, -1.1, -0.7, -0.35, -0.05, 0.25, 0.6, 1.0, 1.4]
+		for k in zs.size():
+			var q := Athlete.create(spec, kit, built)
+			q.set_process(false)
+			w.add_child(q)
+			q.set_rig(preload("res://scripts/venue/props_fundo.gd").barreirista(zs[k], 2.1, 1.45, q.hip_h, alt, a.has("esq")), 0.0)
+			q.advance(0.02)
+			q.position = Vector3((k % 5 - 2) * (1.7 if frente else 2.5), -2.4 * int(k / 5.0), 0)
+			q.rotation_degrees.y = 14.0 if frente else 90.0
+			var b := PropsPista.hurdle(alt)
+			w.add_child(b)
+			b.transform = q.transform * Transform3D(Basis.IDENTITY, Vector3(0, 0, -zs[k]))
+		var cam := Camera3D.new()
+		w.add_child(cam)
+		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+		cam.size = 5.0 if frente else 6.8
+		cam.position = Vector3(0, -0.1, 12)
+		cam.make_current()
+		for i in 3:
+			await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_jpg("%s_%s.jpg" % [a.get("out", "/tmp/tira"), vista], 0.88)
+		print("foto tira ", vista)
+		w.queue_free()
+		await get_tree().process_frame
 
 
 ## Decatlo e heptatlo: c0 = quadro depois da primeira prova, c8 = depois da nona, r9:300 = décima prova aos 300 m,
 ## i2 = apresentação da terceira prova, f = quadro final. --sem3d deixa só o grafismo (rápido).
 func _combinada(s: Sport, hud: Hud, fotos: Array, out: String, a: Dictionary) -> void:
-	if OS.get_cmdline_user_args().has("--sem3d"):
+	if a.has("sem3d"):
 		get_viewport().disable_3d = true
 		RenderingServer.set_default_clear_color(Color("#5b7a62"))
 	var nf := 0
@@ -174,6 +262,8 @@ func _combinada(s: Sport, hud: Hud, fotos: Array, out: String, a: Dictionary) ->
 		hud._process(1.0 / 60.0)
 		s.advance(1.0 / 60.0, true)
 		extra += int(fim[0])
+		if str(s.get("mode")) != modo:
+			await get_tree().process_frame      # solta da memória a prova que saiu
 
 
 var _pt := 0.0

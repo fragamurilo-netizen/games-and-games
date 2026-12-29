@@ -607,6 +607,10 @@ func _board(h: Hud) -> void:
 	h.text(Vector2(x + w - 26, y + 32), str(evs[stage]["nome"]), 24, Hud.WHITE, "texto_forte", 1)
 	var top := int(pts[o[0]])
 	var novos := _lugares()
+	h.rect(Rect2(x, y + 64, w, 26), Color(Hud.NAVY2, 0.96), 4)
+	for c: Array in [["MARCA", 620.0], ["PONTOS", 720.0], ["SOMA", 860.0], ["DO LÍDER", 960.0], ["CORPO", 1150.0]]:
+		h.text(Vector2(x + float(c[1]), y + 78), str(c[0]), 15, Hud.DIM.lightened(0.35), "texto_forte", 1)
+	y += 26.0
 	for k in o.size():
 		var i: int = o[k]
 		var yy := y + 68.0 + k * 45.0
@@ -638,7 +642,7 @@ func _board(h: Hud) -> void:
 	h.text(Vector2(h.W * 0.5, y2 + 10), "ANTES DE %s%s" % [str(evs[stage + 1]["nome"]).to_upper(), "  ·  UMA NOITE DE DESCANSO ATÉ O SEGUNDO DIA" if _vira_dia() else ""], 20, Hud.WHITE, "texto_forte", 0, 4)
 	var pw := w / 3.0
 	for k in 3:
-		var rc := Rect2(x + k * pw + 4, y2 + 28, pw - 8, 74)
+		var rc := Rect2(x + k * pw + 4, y2 + 28, pw - 8, 88)
 		h.rect(rc, Color(Hud.TEAL, 0.95) if k == prep else Color(Hud.NAVY2, 0.95), 8)
 		var fg2 := Hud.NAVY if k == prep else Hud.WHITE
 		h.text(Vector2(rc.get_center().x, rc.position.y + 22), str(PREPARO[k][0]), 22, fg2, "destaque")
