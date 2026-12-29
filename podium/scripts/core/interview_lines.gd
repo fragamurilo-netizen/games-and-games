@@ -34,7 +34,7 @@ const DETAIL := {
 	"skate_rua": "a aproximação do corrimão", "skate_park": "a velocidade nas transições",
 	"bmx_free": "a volta das rodas à rampa", "bmx_race": "a saída do portão", "mtb": "a frenagem nas descidas",
 	"esc_vel": "a sequência de pés", "esc_guia": "a escolha dos descansos", "esc_boul": "a posição do quadril",
-	"vela_bote": "a mudança de bordo", "vela_wind": "a inclinação da vela", "slalom_k1": "a saída das portas",
+	"vela_bote": "a mudança de bordo", "vela_wind": "a inclinação da vela", "vela_skiff": "a subida do balão", "slalom_k1": "a saída das portas",
 	"slalom_x": "a entrada na corrente", "beisebol": "o tempo da rebatida", "softbol": "a leitura do lançamento",
 	"cricket": "a escolha das bolas pra atacar", "hip_saltos": "a contagem das passadas",
 	"hip_adestramento": "a transição entre andamentos", "hip_cce": "o galope na aproximação dos obstáculos",

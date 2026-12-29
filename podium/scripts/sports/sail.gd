@@ -1,6 +1,6 @@
 class_name SailRace
 extends Sport
-## Vela: bote de uma pessoa e windsurf com fólio. Largada em linha, barla-sota (portão de cima e chegada) e
+## Vela: bote de uma pessoa, windsurf com fólio e skiff de dupla (trapézio e balão, duas voltas no percurso). Largada em linha, barla-sota (portão de cima e chegada) e
 ## regras de verdade: não dá para velejar contra o vento, rajada empurra e quem fica atrás pega vento sujo.
 ## O vento é o do dia (`Clima` e `Ar.vento`): ronda, sopra mais de um lado da raia e cada rajada abre em leque. A linha de
 ## largada nunca sai no esquadro e a ponta mais perto do portão vale metros. Quem escapa volta e larga de novo.
@@ -9,11 +9,15 @@ extends Sport
 ## {left}{right} leme, {up}{down} peso do corpo para fora, {a} vira de bordo sozinho (de novo no anel: virada perfeita),
 ## {b} bombeia a vela e, antes da largada, segura o barco. {y} paga a punição na hora que o jogador quiser.
 
+const Agua := preload("res://scripts/venue/props_agua.gd")
 const POLAR := {
+	"skiff": [[0, 0.0], [28, 0.05], [38, 0.45], [47, 0.73], [60, 0.86], [90, 1.0], [120, 0.92], [145, 0.72], [165, 0.60], [180, 0.55]],
+	"balao": [[0, 0.0], [60, 0.05], [90, 0.60], [105, 1.05], [128, 1.28], [145, 1.18], [160, 0.86], [180, 0.58]],
 	"bote": [[0, 0.0], [25, 0.02], [35, 0.30], [43, 0.50], [60, 0.58], [90, 0.66], [120, 0.70], [145, 0.66], [165, 0.60], [180, 0.56]],
 	"prancha": [[0, 0.0], [35, 0.10], [45, 0.85], [52, 1.12], [70, 1.35], [100, 1.50], [130, 1.45], [145, 1.25], [160, 0.75], [180, 0.45]],
 }
 const CLS := {
+	"skiff": {"W": 7.0, "D": 175.0, "up": 47.0, "down": 146.0, "turn": 1.05, "tau": 1.4, "heel": 27.0, "r": 2.7, "K": 7.0, "pernas": 4, "pb": 18.0, "sombra": 32.0},
 	"bote": {"W": 7.0, "D": 190.0, "up": 43.0, "down": 162.0, "turn": 0.95, "tau": 1.9, "heel": 26.0, "r": 2.3, "K": 8.0},
 	"prancha": {"W": 8.0, "D": 420.0, "up": 53.0, "down": 142.0, "turn": 1.0, "tau": 1.5, "heel": 24.0, "r": 1.7, "K": 5.0},
 }
@@ -41,6 +45,7 @@ var tende := 0.0                   # para onde o vento ronda ao longo da regata 
 var bom := 0.0                     # lado com mais vento: +1 o da lancha, -1 o da boia, com a força
 var vicio := 0.0                   # inclinação da linha de largada (rad); + adianta a ponta da lancha
 var pernas := 2
+var par := 1                       # tripulantes por barco
 var aviso := ""                    # preferência de agora, para o placar
 var aviso_c := Color.WHITE
 
@@ -70,6 +75,22 @@ func _setup() -> void:
 		_place(i, 0.0)
 	intro_len = 6.0
 	hype_base = 0.2
+
+
+func _casting() -> Array:
+	par = 2 if str(ev["p"]["tipo"]) == "skiff" else 1
+	if par == 1:
+		return super._casting()
+	var out: Array = []
+	for p: Dictionary in people:
+		# timoneiro e proeiro
+		out.append([p, str(ev["kit"])])
+		out.append([Roster.mates(p, 1, "tecnico")[0], str(ev["kit"])])
+	return out
+
+
+func athlete_of(i: int) -> Athlete:
+	return ath[i * par] if i >= 0 and i * par < ath.size() else null
 
 
 ## Vento da raia: a força vem do dia, sempre do portão para a linha, porque a comissão monta o percurso pelo vento.
@@ -199,7 +220,37 @@ func _boat(i: int) -> Dictionary:
 	s.material_override = m
 	rig.add_child(s)
 	var r := Build.new()
-	if tipo == "bote":
+	var velas: Array = []
+	if tipo == "skiff":
+		n.add_child(Agua.skiff(c, c2, cod))
+		# trapézio dos dois, extensão da cana, escota da grande e escota do balão
+		for q: Array in [[Color("#d7dbe2"), 0.004], [Color("#d7dbe2"), 0.004], [Color("#17191f"), 0.012], [Color("#f0c030"), 0.0055], [Color("#ff5a3c"), 0.0055]]:
+			var cb := Veleiros.cabo(q[0], q[1])
+			n.add_child(cb)
+			cabos.append(cb)
+		rig.position = Vector3(0, 0.44, 0.85)
+		r.color(Color("#1a1c22"), 0.3).mat("polido")
+		r.tube([Vector3.ZERO, Vector3(0, 4.2, -0.10), Vector3(0, 7.9, -0.42)], [0.042, 0.038, 0.018], 14, false, -1.0)
+		r.tube([Vector3(0, 0.72, -0.03), Vector3(0, 0.68, -2.72)], 0.030, 14)
+		s.mesh = _cloth(6.9, 2.55, 0.050, 1.05)
+		s.position = Vector3(0, 0.86, -0.03)
+		m.set_shader_parameter("cor", Color("#eef0f3"))
+		m.set_shader_parameter("cor2", c)
+		m.set_shader_parameter("quadro", Vector4(0.16, 0.46, 0.64, 0.56))
+		for q: Array in [[Vector3(0, 0.50, 2.35), 5.5, 1.75, 0.272, 0.06, Color("#f3f4f6"), c], [Vector3(0.05, 0.50, 4.12), 7.1, 4.3, 0.455, 0.10, c, c2]]:
+			var pano := MeshInstance3D.new()
+			pano.mesh = _cloth(float(q[1]), float(q[2]), float(q[3]), float(q[4]))
+			pano.position = q[0]
+			var mp := ShaderMaterial.new()
+			mp.shader = m.shader
+			mp.set_shader_parameter("cor", q[5])
+			mp.set_shader_parameter("cor2", q[6])
+			mp.set_shader_parameter("quadro", Vector4(0, 0, 0, 0) if velas.is_empty() else Vector4(0.24, 0.30, 0.76, 0.56))
+			mp.set_shader_parameter("bandeira", Stage.flag_tex(cod))
+			pano.material_override = mp
+			n.add_child(pano)
+			velas.append([pano, mp, Vector3(0, 1, -float(q[3])).normalized()])
+	elif tipo == "bote":
 		n.add_child(Veleiros.dinghy(c, c2, cod))
 		# extensão da cana e a escota: mão, cabine, retranca, popa e a sobra no fundo
 		for q: Array in [[Color("#17191f"), 0.011], [Color("#f0c030"), 0.0055], [Color("#f0c030"), 0.0055], [Color("#f0c030"), 0.0055], [Color("#f0c030"), 0.0055]]:
@@ -240,16 +291,17 @@ func _boat(i: int) -> Dictionary:
 		m.set_shader_parameter("filme", 1.0)
 		m.set_shader_parameter("quadro", Vector4(0.16, 0.44, 0.56, 0.54))
 	rig.add_child(r.node())
-	var a := ath[i]
-	a.get_parent().remove_child(a)
-	n.add_child(a)
-	Gear.vest(a, [Hud.CORAL, Color("#f2f4f7"), Hud.GOLD, Hud.TEAL][i % 4])
-	if tipo != "bote":
-		Gear.helmet(a, "skate", c2)
+	for k in par:
+		var a := ath[i * par + k]
+		a.get_parent().remove_child(a)
+		n.add_child(a)
+		Gear.vest(a, [Hud.CORAL, Color("#f2f4f7"), Hud.GOLD, Hud.TEAL][i % 4])
+		if tipo != "bote":
+			Gear.helmet(a, "skate", c2)
 	var k := 0.945 + 0.065 * clampf((dom(i, "velejo") - 0.35) / 0.65, 0.0, 1.05)
 	if i == me:
 		k = k * float(ev["p"].get("eu", 1.0)) + byd(0.03, 0.0, -0.012)
-	return {"n": n, "rig": rig, "cabos": cabos, "mat": m, "p": Vector2.ZERO, "hd": -0.7, "v": 1.2, "heel": 0.0, "hike": 0.4, "side": 1.0, "E": 1.0, "leg": 0, "done": -1.0, "k": k,
+	return {"n": n, "rig": rig, "cabos": cabos, "velas": velas, "mat": m, "p": Vector2.ZERO, "hd": -0.7, "v": 1.2, "heel": 0.0, "hike": 0.4, "side": 1.0, "E": 1.0, "leg": 0, "done": -1.0, "k": k,
 		"auto": 0.0, "to": 0.0, "roll": 0.0, "perf": 0.0, "tk": 1.0, "tt": rng.randf_range(0, 8), "aim": rng.randf_range(-7.0, 7.0), "over": 0.0, "down": 0.0, "pump": 0.0, "W": 7.0, "a": 0.0,
 		"late": rng.randf_range(0.0, 1.7) * (1.35 - dom(i, "largada")), "largou": false, "escapou": false, "deve": 0.0, "giro": 0.0, "briga": 0.0, "foge": -1, "juiz": 0.0, "plana": 0.0, "voa": false, "bs": 0.0, "kite": 0.0, "ika": false, "voltas": 0, "quer": 0.0,
 		"cede": rng.randf_range(0.85, 1.1) * lerpf(0.85, 1.1, clampf(dom(i, "tatica_vela"), 0.0, 1.0)), "vira": lerpf(0.9, 1.08, clampf(dom(i, "cambada"), 0.0, 1.0)), "firme": clampf(dom(i, "contrapeso"), 0.0, 1.05), "ler": clampf(dom(i, "vento"), 0.0, 1.05), "tat": clampf(dom(i, "tatica_vela"), 0.0, 1.05), "dirty": 0.0, "wet": 0.0, "wob": rng.randf() * TAU, "turn": 0.0, "slack": 0.0, "bp": false}
@@ -286,7 +338,9 @@ func polar(deg: float, qual := "") -> float:
 func need(r: Dictionary) -> float:
 	var g := pow(float(r["W"]) / float(Q["W"]), 2.0)
 	var a := absf(rad_to_deg(float(r["a"])))
-	return clampf(0.52 * pow(g, 0.8) * lerpf(1.0, 0.25, smoothstep(70.0, 160.0, a)) * smoothstep(15.0, 38.0, a), 0.0, 1.0)
+	var x := 0.52 * pow(g, 0.8) * lerpf(1.0, 0.25, smoothstep(70.0, 160.0, a)) * smoothstep(15.0, 38.0, a)
+	# o balão puxa o skiff para o lado: orçar com ele em cima pede os dois pendurados
+	return clampf(x + 0.62 * float(r["kite"]) * (1.0 - smoothstep(112.0, 146.0, a)) + 0.16 * float(r["kite"]), 0.0, 1.0)
 
 
 func _move(i: int, dt: float) -> void:
@@ -368,7 +422,8 @@ func _move(i: int, dt: float) -> void:
 		r["over"] = float(r["over"]) + dt
 		if float(r["over"]) > 1.6 * ease_k():
 			r["motivos"] = str(r.get("motivos", "")) + "VIROU; "
-			r["down"] = 4.2 if tipo == "bote" else 3.4
+			r["down"] = 4.2 if tipo == "bote" else (3.4 if tipo == "prancha" else 5.0)
+			r["ika"] = false
 			hud.pop("VIROU!", Hud.CORAL)
 			Sfx.play("mergulho", 1.0)
 			Sfx.aww(0.7)
@@ -379,7 +434,7 @@ func _move(i: int, dt: float) -> void:
 	# velocidade: curva polar da classe, com a onda ajudando na descida
 	var dirv := Vector2(sin(float(r["hd"])), cos(float(r["hd"])))
 	var slope := (sea.h(p.x + dirv.x, p.y + dirv.y) - sea.h(p.x - dirv.x, p.y - dirv.y)) * 0.5
-	var tv := polar(deg) * W * eff * float(r["k"]) * (1.0 + 0.035 * trim)
+	var tv := _pano(i, r, deg, dt) * W * eff * float(r["k"]) * (1.0 + 0.035 * trim)
 	var pump := false
 	if i == me and not fin:
 		pump = Ctl.held("b") and gun > 0.0 and float(r["E"]) > 0.02
@@ -425,6 +480,21 @@ func sobe(r: Dictionary) -> bool:
 	return int(r["leg"]) % 2 == 0
 
 
+## Rendimento do pano nesta hora. No skiff, mistura as velas de contravento com o balão, que leva uns segundos para subir ou descer.
+func _pano(i: int, r: Dictionary, deg: float, dt: float) -> float:
+	if tipo != "skiff":
+		return polar(deg)
+	if i == me and Ctl.hit("x") and gun > 0.0 and float(r["done"]) < 0.0:
+		r["ika"] = not bool(r["ika"])
+		hud.pop("SOBE O BALÃO!" if r["ika"] else "ARRIA O BALÃO!", Hud.TEAL, Vector2(-1, -1), 0.8)
+		Sfx.play("vento_passa", 0.8, 0.8)
+		note("balão " + ("sobe" if r["ika"] else "desce"))
+	var k := float(r["kite"])
+	r["kite"] = move_toward(k, 1.0 if bool(r["ika"]) else 0.0, dt / (2.4 if bool(r["ika"]) else 1.8))
+	k = float(r["kite"])
+	return lerpf(polar(deg), polar(deg, "balao"), k) * (0.84 if k > 0.01 and k < 0.99 else 1.0)
+
+
 ## O que é próprio de cada classe: planeio e surfe no bote, voo no fólio da prancha. Devolve o multiplicador da velocidade.
 func _classe(i: int, r: Dictionary, W: float, deg: float, eff: float, slope: float, pump: bool, dt: float) -> float:
 	var v := float(r["v"])
@@ -452,7 +522,7 @@ func _classe(i: int, r: Dictionary, W: float, deg: float, eff: float, slope: flo
 	if eu and antes < 0.6 and float(r["plana"]) >= 0.6 and gun - float(r.get("plt", -9.0)) > 8.0:
 		r["plt"] = gun
 		hud.pop("PLANANDO", Hud.TEAL, Vector2(-1, -1), 0.7)
-	var m := 1.0 + 0.17 * float(r["plana"])
+	var m := 1.0 + (0.17 if tipo == "bote" else 0.10) * float(r["plana"])
 	if pump:
 		# regra 42: bombear só vale para pegar onda. O juiz do bote de apoio está olhando
 		m *= 1.12 if deg > 85.0 and slope < 0.02 else 1.05
@@ -566,6 +636,9 @@ func _brain(i: int, r: Dictionary, p: Vector2, phi: float, a: float, deg: float,
 			r["tt"] = 0.0
 		go = phi + PI + tk * dn
 	r["tk"] = tk
+	if tipo == "skiff" and i != me:
+		r["ika"] = _quer_balao(r, p, absf(rad_to_deg(wrapf(go - phi, -PI, PI))))
+	r["quer"] = rad_to_deg(wrapf(go - phi, -PI, PI))
 	if tipo == "prancha":
 		r["bp"] = float(r["E"]) > 0.75 or bool(r["bp"]) and float(r["E"]) > 0.15 or not bool(r["voa"]) and float(r["E"]) > 0.05
 	else:
@@ -650,6 +723,13 @@ func _cede(i: int, j: int) -> String:
 		return ""
 	var phi := wind_from(o["p"])
 	return "barlavento dá passagem a sotavento" if d.dot(Vector2(sin(phi), cos(phi))) > 0.0 else ""
+
+
+## Balão em cima na descida, com espaço para arriar antes do portão de baixo.
+func _quer_balao(r: Dictionary, p: Vector2, rumo: float) -> bool:
+	if sobe(r) or bool(r.get("refaz", false)) or rumo < 105.0:
+		return false
+	return int(r["leg"]) == pernas - 1 or p.y > float(Q["pb"]) + 11.0 + 6.0 * float(r["cede"])
 
 
 ## Antes de virar: o novo rumo cruza de perto com alguém nos próximos segundos?
@@ -953,7 +1033,7 @@ func _place(i: int, dt: float) -> void:
 	r["fly"] = lerpf(float(r.get("fly", 0.0)), foil, 1.0 - exp(-dt * 2.2))
 	foil = float(r["fly"])
 	var y := sea.h(p.x, p.y)
-	var nn := sea.normal(p.x, p.y, 1.6 if tipo == "bote" else 1.0)
+	var nn := sea.normal(p.x, p.y, 1.6 if tipo != "prancha" else 1.0)
 	var up := nn.slerp(Vector3.UP, 0.35 + 0.6 * foil)
 	var f := Vector3(sin(hd), 0, cos(hd))
 	f = (f - up * f.dot(up)).normalized()
@@ -962,12 +1042,12 @@ func _place(i: int, dt: float) -> void:
 	if tipo == "prancha":
 		heel = -absf(float(r["hike"])) * 0.16 * side * foil + float(r["heel"]) * 0.35 * side
 	var trim := -0.02 - (0.035 * smoothstep(2.5, 5.0, v) + 0.035 * float(r["plana"])) * (1.0 - foil)
-	n.transform = Transform3D(B * Basis(Vector3.RIGHT, trim) * Basis(Vector3.BACK, heel), Vector3(p.x, y - (0.12 if tipo == "bote" else 0.05) + 0.62 * foil + 0.05 * foil * sin(gun * 1.7 + i), p.y))
+	n.transform = Transform3D(B * Basis(Vector3.RIGHT, trim) * Basis(Vector3.BACK, heel), Vector3(p.x, y - (0.12 if tipo != "prancha" else 0.05) + 0.62 * foil + 0.05 * foil * sin(gun * 1.7 + i), p.y))
 	# espuma
 	var d := Vector3(sin(hd), 0, cos(hd))
 	var q := Vector3(p.x, 0, p.y)
 	if v > 0.8 and dt > 0.0:
-		if tipo == "bote":
+		if tipo != "prancha":
 			var k := clampf(v / 4.5, 0.2, 1.0)
 			sea.foam(q - d * 2.2, 0.55, 0.55 * k + 0.2)
 			var sx := Vector3(d.z, 0, -d.x)
@@ -985,7 +1065,7 @@ func _place(i: int, dt: float) -> void:
 	var deg := absf(rad_to_deg(a))
 	var rig: Node3D = r["rig"]
 	var luff := maxf(1.0 - smoothstep(16.0, 34.0, deg), float(r["slack"]) * 0.8)
-	var open := lerpf(9.0, 82.0 if tipo == "bote" else 52.0, smoothstep(38.0, 175.0, deg))
+	var open := lerpf(9.0, 82.0 if tipo == "bote" else (46.0 if tipo == "skiff" else 52.0), smoothstep(38.0, 175.0, deg))
 	open = lerpf(open, minf(deg, 80.0), float(r["slack"])) + (4.0 * sin(float(r["pump"]) * TAU) if float(r["pump"]) > 0.0 and Ctl.held("b") and i == me else 0.0)
 	if float(r["down"]) > 0.0:
 		luff = 0.6
@@ -998,8 +1078,23 @@ func _place(i: int, dt: float) -> void:
 	rig.rotation = Vector3.ZERO
 	rig.basis = Basis(Vector3.BACK, -tilt) * Basis(Vector3.RIGHT, rake) * Basis(Vector3.UP, -by)
 	var m: ShaderMaterial = r["mat"]
-	m.set_shader_parameter("barriga", -side * (0.34 if tipo == "bote" else 0.24) * clampf(float(r["W"]) / float(Q["W"]), 0.6, 1.3))
+	m.set_shader_parameter("barriga", -side * (0.34 if tipo != "prancha" else 0.24) * clampf(float(r["W"]) / float(Q["W"]), 0.6, 1.3))
 	m.set_shader_parameter("bate", clampf(luff, 0.0, 1.0))
+	if tipo == "skiff":
+		var k := float(r["kite"])
+		for w in 2:
+			var pano: MeshInstance3D = r["velas"][w][0]
+			var mp: ShaderMaterial = r["velas"][w][1]
+			var eixo: Vector3 = r["velas"][w][2]
+			var abre := (minf(open, 34.0) + 5.0) if w == 0 else lerpf(38.0, 64.0, smoothstep(110.0, 160.0, deg))
+			pano.basis = Basis(eixo, side * deg_to_rad(abre))
+			mp.set_shader_parameter("bate", clampf(luff + (0.0 if w == 0 else 1.2 * (1.0 - k) + 1.0 - smoothstep(70.0, 100.0, deg)), 0.0, 1.0))
+			mp.set_shader_parameter("barriga", -side * (0.22 if w == 0 else 1.15 * k))
+			if w == 1:
+				pano.visible = k > 0.03
+				pano.scale = Vector3(1, maxf(0.05, smoothstep(0.0, 1.0, k)), lerpf(0.35, 1.0, k))
+		_dupla(i, r, side)
+		return
 	_body(i, r, rig, side)
 
 
@@ -1055,6 +1150,58 @@ func _body(i: int, r: Dictionary, rig: Node3D, side: float) -> void:
 	a.set_rig(g, 0.2)
 
 
+## Skiff: os dois em pé na ponta da asa, pendurados no trapézio. O proeiro sai primeiro e cuida da escota; o timoneiro, da cana.
+func _dupla(i: int, r: Dictionary, side: float) -> void:
+	var s := signf(side) if side != 0.0 else 1.0
+	var cross := 1.0 - absf(side)
+	var cb: Array = r["cabos"]
+	var kite := float(r["kite"])
+	for q in 2:
+		var a := ath[i * 2 + q]
+		var k := a.hip_h / 0.95
+		var hk := clampf(float(r["hike"]) * 1.9 - (0.55 if q == 0 else 0.0), 0.0, 1.0) * smoothstep(0.55, 1.0, absf(side))
+		var lean := lerpf(6.0, 74.0, hk)
+		var agacha := maxf(cross, 1.0 - smoothstep(0.05, 0.35, hk))
+		var z := lerpf(-1.05, -1.75, kite) if q == 0 else lerpf(-0.30, -1.05, kite)
+		a.transform = Transform3D(Basis(Vector3.UP, -side * PI * 0.5), Vector3(side * lerpf(0.25, 1.36, absf(side)), lerpf(0.42, 0.55, absf(side)), z))
+		var ca := cos(deg_to_rad(lean))
+		var sa := sin(deg_to_rad(lean))
+		var dentro := Vector3(0, sa, ca)              # do corpo para o barco
+		var acima := Vector3(0, ca, -sa)              # dos pés para a cabeça
+		var hip := (acima * 0.93 * k).lerp(Vector3(0, 0.50 * k, -0.16), agacha)
+		var peito := hip + acima.lerp(Vector3(0, 0.94, 0.34), agacha) * 0.44 * k
+		var g := {"hip": hip, "rot": Vector3(lerpf(-lean * 0.96, 8.0, agacha), 0, 0), "spine": Vector3(lerpf(5.0, 26.0, agacha), 0, 0), "head": Vector3(lerpf(lean * 0.30, -14.0, agacha), s * 42.0 * (1.0 - cross), 0),
+			"fl": Vector3(0.15, 0.09, 0.02), "fr": Vector3(-0.15, 0.09, 0.02 + 0.12 * agacha), "flf": Vector3(0.25, 0, 1), "frf": Vector3(-0.25, 0, 1), "flp": Vector3(0.3, 0.4, 1), "frp": Vector3(-0.3, 0.4, 1),
+			"hlp": Vector3(0.6, -0.7, -0.3), "hrp": Vector3(-0.6, -0.7, -0.3), "hlf": Vector3(0, 0.2, 1), "hrf": Vector3(0, 0.2, 1), "hln": Vector3(0, -1, 0.2), "hrn": Vector3(0, -1, 0.2)}
+		# popa = X local -s
+		var popa := "hr" if s > 0.0 else "hl"
+		var proa := "hl" if s > 0.0 else "hr"
+		if q == 0:
+			g[popa] = peito + Vector3(-s * 0.30, 0, 0) + dentro * 0.20 - acima * 0.20
+			g[proa] = peito + Vector3(s * 0.10, 0, 0) + dentro * 0.30 - acima * 0.12
+		else:
+			g[popa] = peito + Vector3(-s * 0.07, 0, 0) + dentro * 0.34 - acima * 0.06
+			g[proa] = peito + Vector3(s * 0.08, 0, 0) + dentro * 0.44 + acima * 0.02
+		if float(r["down"]) > 0.0:
+			g["hip"] = Vector3(0, 0.55, -0.1)
+			g["rot"] = Vector3(10, 0, 0)
+		_festeja(a, r, g, 0 if s > 0.0 else 1)
+		a.set_rig(g, 0.18)
+		a.grip = [0.9, 0.9]
+		var preso := a.transform * (hip + dentro * 0.13 + acima * 0.06)
+		Veleiros.estica(cb[q], Vector3(0, 6.05, 0.62), preso)
+	var inv := (r["n"] as Node3D).global_transform.affine_inverse()
+	var mp := 1 if s > 0.0 else 0
+	Veleiros.estica(cb[2], Vector3(0.10 * s, 0.52, -1.95), inv * ath[i * 2].palm(mp))
+	var rig: Node3D = r["rig"]
+	var escota := inv * ath[i * 2 + 1].palm(mp)
+	Veleiros.estica(cb[3], rig.transform * Vector3(0, 0.70, -1.35), escota)
+	var balao: MeshInstance3D = r["velas"][1][0]
+	(cb[4] as Node3D).visible = kite > 0.5
+	if kite > 0.5:
+		Veleiros.estica(cb[4], balao.transform * Vector3(0, 0.05, -4.25), inv * ath[i * 2 + 1].palm(1 - mp))
+
+
 ## Escota e extensão da cana seguem as mãos de verdade. mao = lado que segura a escota.
 func _cabos(a: Athlete, r: Dictionary, rig: Node3D, mao: int) -> void:
 	var cb: Array = r["cabos"]
@@ -1096,7 +1243,7 @@ func _cams(dt: float) -> void:
 		cam.to(q + d * 7.5 + sx * 4.0 + Vector3.UP * 2.2, q + Vector3.UP * 1.6, 44, 2.0)
 		return
 	var w := float(r["side"])
-	var back := 8.6 if tipo == "bote" else 7.6
+	var back := 8.6 if tipo == "bote" else (7.6 if tipo == "prancha" else 11.0)
 	cam.to(q - d * back + sx * w * 2.6 + Vector3.UP * 3.7, q + d * 7.0 + sx * w * 0.6 + Vector3.UP * 1.7, 52 + float(r["v"]) * (1.2 if tipo == "bote" else 0.7), 6.0)
 
 
@@ -1187,7 +1334,7 @@ func _hud(h: Hud) -> void:
 	elif gun < 0.0:
 		h.hint("{b} solta a vela e segura o barco  ·  {left}{right} leme  ·  cruze a linha no zero", h.H - 50, 23)
 	else:
-		h.hint("{left}{right} leme  ·  {a} vira de bordo  ·  {up}{down} peso para fora  ·  {b} bombeia", h.H - 50, 23)
+		h.hint("{left}{right} leme  ·  {a} vira de bordo  ·  {up}{down} peso para fora  ·  {b} bombeia" + ("  ·  {x} balão" if tipo == "skiff" else ""), h.H - 50, 23)
 
 
 ## O que o velejador lê na raia: a linha torta, a rondada, o vento sujo e a preferência.
@@ -1212,6 +1359,14 @@ func _hud_tatica(h: Hud, r: Dictionary, x: float) -> void:
 		if absf(ron) > 4.0:
 			tx = "Rondada %s  %d°" % ["contra: pense em virar" if ron > 0.0 else "a favor", int(absf(ron))]
 			cor = Hud.GOLD if ron > 0.0 else Hud.TEAL
+	if tipo == "skiff" and tx == "" or tipo == "skiff" and not sobe(r):
+		var longe := (r["p"] as Vector2).y - float(Q["pb"])
+		if not sobe(r) and not bool(r["ika"]) and (longe > 45.0 or int(r["leg"]) == pernas - 1):
+			tx = "Suba o balão: %s" % Ctl.label("x")
+			cor = Hud.TEAL
+		elif bool(r["ika"]) and (sobe(r) or int(r["leg"]) < pernas - 1 and longe < 34.0):
+			tx = "Hora de arriar o balão: %s" % Ctl.label("x")
+			cor = Hud.GOLD
 	if tx != "":
 		h.text(c + Vector2(128, 140), tx, 20, cor, "destaque", 1, 4)
 
@@ -1235,6 +1390,8 @@ func _bot(dt: float) -> void:
 	var tk := float(r["tk"])
 	var st := _brain(me, r, r["p"], wind_from(r["p"]), a, deg, dt)
 	Ctl.bot_btn["b"] = float(r["bs"]) > 0.5 if gun < 0.0 else bool(r["bp"])
+	if tipo == "skiff" and gun > 1.0:
+		Ctl.bot_btn["x"] = _quer_balao(r, r["p"], absf(float(r["quer"]))) != bool(r["ika"]) and not Ctl.held("x")
 	Ctl.bot_btn["y"] = float(r["deve"]) > 0.0 and float(r["deve"]) < 7.5
 	if tk != float(r["tk"]) and bool(r["largou"]) and signf(a) != float(r["tk"]):
 		Ctl.bot_btn["a"] = true
