@@ -39,6 +39,7 @@ const FASES := {
 	"field_jump": [["Classificação", 2, 0, 8]],
 	"field_throw": [["Classificação", 2, 0, 8]],
 	"swim": [["Eliminatórias", 4, 0, 16], ["Semifinais", 2, 0, 8]],
+	"remo8": [["Eliminatórias", 2, 1, 0], ["Repescagem", 1, 4, 0, true]],
 	"boat_race": [["Eliminatórias", 6, 4, 0], ["Quartas de final", 3, 5, 1], ["Semifinais", 2, 4, 0]],
 	"keirin": [["Primeira rodada", 4, 3, 2], ["Semifinais", 2, 3, 1]],
 	"shooting": [["Classificação", 3, 0, 8]],
