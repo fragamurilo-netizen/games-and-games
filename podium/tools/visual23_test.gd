@@ -24,7 +24,7 @@ func _arrivals() -> void:
 		race.phase = "play"
 		race.state = "prova" if pool else "corrida"
 		race.me = 0
-		race.run = [{"lane": 3, "s": 98.0, "done": -1.0}, {"lane": 4, "s": 90.0, "done": -1.0}]
+		race.run = [{"lane": 3, "s": 98.0, "done": -1.0, "lz": 0.0}, {"lane": 4, "s": 90.0, "done": -1.0, "lz": 0.0}]
 		for frame in 60:
 			lens.finish_line(race, 1.0 / 60.0, pool)
 		check(lens._race_span < 0.94 and lens._race_offset.is_zero_approx(), event + " atleta isolado")

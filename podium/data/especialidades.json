@@ -5,6 +5,7 @@
   "barreiras_longas": [["Ritmo de passadas","ritmo_barreira","resist_vel"],["Ataque da barreira","ataque_barreira","aceleracao"],["Volta controlada","ritmo","curva"]],
   "revezamento_longo": [["Abertura em curva","largada","curva"],["Briga por posição","posicao","bastao"],["Fechamento","resist_vel","frieza"]],
   "obstaculos": [["Passagem do fosso","ataque_barreira","economia"],["Arrancada na última volta","arrancada","sofrimento"],["Ritmo de campeonato","limiar","leitura"]],
+  "combinadas": [["Pontos na pista","vel_max","resist_vel"],["Pontos nos saltos","impulsao","encaixe"],["Pontos nos lançamentos","explosao","soltura"]],
   "marcha": [["Passada limpa","passada","relaxamento"],["Resistência ao calor","resistencia","calor"],["Ritmo constante","ritmo","economia"]],
   "barreiras": [["Ataque da barreira","ataque_barreira","aceleracao"],["Cadência entre barreiras","ritmo_barreira","resist_vel"]],
   "meio_fundo": [["Ritmo de frente","limiar","economia"],["Arrancada na reta","arrancada","posicao"]],
