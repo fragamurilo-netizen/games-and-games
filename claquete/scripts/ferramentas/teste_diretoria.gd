@@ -70,9 +70,7 @@ static func rodar(t: RefCounted) -> void:
 	var retratos := hash(Banco.rostos)
 	for q in Banco.rostos.keys().slice(0, 20): Figurino.ficha(m.pessoa("Q" + q))
 	t.ok(hash(Banco.rostos) == retratos, "a ilustração preserva os dados de origem")
-	for q in Banco.fotos.values():
-		var img := Banco.foto(q)
-		t.ok(img.get_width() == 320 and img.get_height() == 400, "perfil local de 320 por 400")
+	t.ok(not DirAccess.dir_exists_absolute("res://data/fotos") and not FileAccess.file_exists("res://data/mundo/fotos.json"), "o jogo não carrega fotografia de ninguém")
 
 	_festival_e_memoria(t)
 

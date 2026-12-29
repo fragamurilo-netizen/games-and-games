@@ -140,7 +140,7 @@ static func dupla(j, filme := {}, cargo := "", taxa := -1) -> void:
 			Ui.dado("Encaixe", "%d/99" % encaixe), Ui.dado("Cachê de mercado", mundo.dinheiro(mercado))], 24)], 5)
 	var caixa := Ui.coluna([Ui.rot("CINEMA     /     MEUS CRÉDITOS", 14, AGUA, true), Ui.tit("Produzir e atuar", 42, MARFIM),
 		Ui.linha([EditorFundador.item("Filme", titulo), EditorFundador.item("Meu papel", escolher)], 12),
-		Ui.painel(Ui.linha([Retrato.novo(mundo, Fundador.ID, 94, 112, {"boneco": true}), Ui.cresce(ficha)], 18), 14, Ui.sup("16262e")),
+		Ui.painel(Ui.linha([Retrato.novo(mundo, Fundador.ID, 94, 112, {}), Ui.cresce(ficha)], 18), 14, Ui.sup("16262e")),
 		Ui.rot("Cachê de atuação", 15, Ui.CINZA, true),
 		Ui.escolha([[0, "Sem cachê"], [50, "Metade   ·   " + mundo.dinheiro(mercado / 2)], [100, "Integral   ·   " + mundo.dinheiro(mercado)]], taxa, func(pct): dupla(j, obra, cargo, pct)),
 		Ui.rot("O cachê entra no orçamento do filme. Você recebe ao terminar a filmagem, além do pró-labore pela gestão do estúdio.", 15, Ui.CINZA, false, true)], 11)
@@ -380,7 +380,7 @@ func _foto_equipe(f: Dictionary) -> Control:
 	var fotos := Ui.fluxo([], 4)
 	var nomes := []
 	for p in f.foto_equipe:
-		fotos.add_child(Retrato.novo(m, p, 71, 88, {"ano": f.ano_equipe, "boneco": true}))
+		fotos.add_child(Retrato.novo(m, p, 71, 88, {"ano": f.ano_equipe}))
 		nomes.append(p.nome)
 	return Ui.painel(Ui.coluna([_texto("Equipe · %d · %s" % [f.ano_equipe, f.titulo], AGUA), fotos, _texto(", ".join(nomes))], 8), 10, Ui.sup("192731"))
 

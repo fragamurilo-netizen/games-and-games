@@ -406,7 +406,7 @@ func _mostra_teste(id: String) -> void:
 	var t := Elenco.talento_visto(m, id)
 	var fila := Ui.linha([], 10)
 	for e in [["neutro", "Tomada 1: em silêncio"], ["sorriso", "Tomada 2: boa notícia"], ["triste", "Tomada 3: despedida"]]:
-		fila.add_child(Ui.coluna([Retrato.novo(m, id, 196, 236, {"expr": e[0], "boneco": true, "cor": Color("30343c")}), Ui.rot(e[1], 13, Ui.CINZA)], 4))
+		fila.add_child(Ui.coluna([Retrato.novo(m, id, 196, 236, {"expr": e[0], "cor": Color("30343c")}), Ui.rot(e[1], 13, Ui.CINZA)], 4))
 	var ator: bool = int(p.bits) & 1
 	var ks: Array = (Banco.ATRIB_ATOR if ator else Banco.ATRIB_TEC).duplicate()
 	ks.sort_custom(func(a, b): return Elenco.atrib_visto(m, id, a) > Elenco.atrib_visto(m, id, b))

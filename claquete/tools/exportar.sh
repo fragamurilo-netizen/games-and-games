@@ -19,10 +19,7 @@ ls -la build/windows
 cp CREDITOS.md build/windows/
 mkdir -p build/windows/Licencas
 cp assets/fontes/*.txt build/windows/Licencas/
-python3 tools/pipeline/creditos.py
+rm -f build/windows/FOTOS.txt
 cp tools/LEIA-ME.txt build/windows/
 
-for foto in data/fotos/perfis-*.bin; do
-  grep -Fq "res://$foto" build/exportar.log || { echo "Pacote ausente na exportação: $foto"; exit 1; }
-done
-for arq in FOTOS.txt CREDITOS.md LEIA-ME.txt; do test -s "build/windows/$arq"; done
+for arq in CREDITOS.md LEIA-ME.txt; do test -s "build/windows/$arq"; done

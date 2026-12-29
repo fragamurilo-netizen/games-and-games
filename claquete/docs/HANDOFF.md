@@ -28,7 +28,7 @@ Versão 1.3.0, 29/12/2026. Branch `claude/project-thread-k8zbjx`, PR 334, que j�
 1. Abrir o executável num Windows de verdade e ouvir trailers e filmes: aqui só dá para medir o som.
 2. Equilíbrio com gente jogando. O robô devolve entre 0,9 e 1,4 vez o que gasta, de 1925 a 2027; estúdio médio brasileiro em 1950 segue difícil.
 3. Prêmios nos anos em que a base tem os filmes reais: o vencedor sai pela nota e às vezes surpreende.
-4. Mais fotos recortadas (118 de pessoas famosas) e mais rostos medidos em foto.
+4. Mais rostos descritos em `data/fonte/rostos.txt` (hoje 1.375). Não há fotografias no jogo, por pedido da pessoa em 29/12.
 
 ## Novidades da 1.2
 
@@ -102,10 +102,9 @@ Versão 1.3.0, 29/12/2026. Branch `claude/project-thread-k8zbjx`, PR 334, que j�
 
 ## Limites que continuam valendo
 
-- Foto real só recortada, sem alteração, cada pessoa no próprio quadro, com crédito e licença livre. Nunca em cartaz, em
-  cena ou com outras pessoas.
+- Nenhuma fotografia no jogo (decisão da pessoa em 29/12): todo mundo é desenhado pelo motor 2D.
 - Boneco de ator real é ilustrado, feito pelo motor de rostos. Nunca um rosto realista fabricado a partir da foto.
-- Nas fotos o programa só acha onde está o rosto e mede traços de desenho. Nada de reconhecer quem é.
+- As medidas de rosto já tiradas (`data/fonte/medidos.json`) são só traços de desenho.
 - Nas capas e nas cenas os personagens são genéricos ou silhuetas. Só ator inventado pelo jogo empresta o próprio rosto.
 - Nada inventado que manche gente real: crime, doença, vício, romance, morte, fala, má conduta. Gente real só maior de 18 anos.
 - Mirim e adolescente é sempre inventado e fica fora de romance, escândalo, assédio, favores e temas adultos até os 18.
@@ -134,7 +133,6 @@ Versão 1.3.0, 29/12/2026. Branch `claude/project-thread-k8zbjx`, PR 334, que j�
 | Noite de estreia e noite de prêmio em isométrico (`scripts/cenas/noite*.gd`) | Pronto |
 | Menu com ano, país e nível de polêmica | Pronto |
 | Set de filmagem em isométrico com os bonecos do elenco | Set isométrico, marcação e tomadas comparáveis |
-| Fotos recortadas (`tools/pipeline/fotos_mundo.py`) | 118 fotos recortadas em seis pacotes. Autor, licença e endereço no índice e em FOTOS.txt |
 
 Pendências pequenas: `roteiros.json` tem chaves sem uso (`culturas`, `lingua_cultura`, `complementos`, `generos.*.titulos`);
 a nota do título já afeta a campanha. O prêmio local (Grande Otelo) ainda demanda ajuste e algumas combinações

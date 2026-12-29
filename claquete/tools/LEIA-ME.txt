@@ -28,7 +28,7 @@ O anuário exportado e outros arquivos locais ficam na pasta de dados do jogo.
 Quem já tem uma partida pode criar um perfil sem pagar novamente pela empresa.
 O menu de pausa tem três arquivos independentes. A última carreira automática também é copiada para “Carreira anterior” ao começar outra partida.
 
-Retratos de arquivo e atribuições estão em FOTOS.txt. Os personagens em cena são ilustrados. A simulação cria histórias fictícias e estimativas.
+Todas as pessoas são desenhadas pelo jogo; não há fotografias. A simulação cria histórias fictícias e estimativas.
 
 CARREIRA E ACERVO
 

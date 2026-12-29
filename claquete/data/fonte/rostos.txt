@@ -1369,3 +1369,14 @@ Jason Alexander|10|calvo|ce|ca||48,1|24,2|cl4 bo4 nl2 oc2
 James Hong|22|social|pr|ce||50,1.2|56,.5|cl0 bo-1 pa-7 zi2
 Jim Belushi|12|tras|ce|ca||54,.8||cl4 bo5 nl3 se3
 Elliott Gould|14|cacheado_curto|ce|ca|bigode|50,1||cl2 nl4 se4 bo2 ol3
+Hans Zimmer|10|tras|ca|az||48,1||bo3 nl2 cl1
+James Gunn|8|topete|ca|az|curta|44,1.1||cl1 ql2
+John Williams|8|social|ca|az|cheia|42,1.2|38,1|oc3 bo3
+Zack Snyder|10|social|ce|ca|rala|50,.8||cl-1 ma3
+Luc Besson|10|cacheado_curto|le|ca|rala|50,1||cl4 bo5 nl2
+Michael Giacchino|10|social|pr|ce|cavanhaque|52,.8||bo3 cl2
+James Wan|18|topete|pr|ce||58,.7||pa-6 cl2 bo3
+Sam Raimi|10|cacheado_curto|ce|ca||48,1||cl-1 nc2
+M. Night Shyamalan|52|social|pr|ce||52,.8||cl-1 nc2 se2
+Ludwig Göransson|6|longo_m|lo|az|cheia|60||cl-2 nc2
+Alan Silvestri|12|longo_m|ce|ca|curta|46,1.1||nc2 cl1

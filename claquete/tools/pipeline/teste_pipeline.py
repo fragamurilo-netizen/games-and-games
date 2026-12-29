@@ -54,17 +54,7 @@ ok(all(g in T["uma"] and g in T["frase"] for g in generos), "todo gênero tem pe
 ok(all(c in capas["composicoes"] for g in capas["generos"].values() for c in g["comp"]), "composições das capas existem")
 ok(all(c in capas["composicoes"] for e in capas["estilos"] for c in e["comp"]), "composições dos estilos existem")
 ok(limpo("''[[Cidade de Deus (filme)|Cidade de Deus]]'' <ref>x</ref>") == "Cidade de Deus", "título da ficha sai limpo")
-if (RAIZ / "data/mundo/fotos.json").exists():
-    from fotos_mundo import permissao
-    fotos = ler("mundo/fotos.json")
-    blocos = {}
-    for q, (pac, off, tam, autor, lic, url, termos) in fotos.items():
-        if pac not in blocos:
-            blocos[pac] = (RAIZ / "data/fotos" / (pac + ".bin")).read_bytes()
-        img = blocos[pac][off:off+tam]
-        ok(len(img) == tam and img[:4] == b"RIFF" and img[8:12] == b"WEBP", "WebP íntegro de Q" + q)
-        ok(autor and url.startswith("https://commons.wikimedia.org/wiki/File:") and termos and termos == permissao(lic), "atribuição de Q" + q)
-    print(f"Fotos individuais com origem e licença: {len(fotos)}")
+ok(not (RAIZ / "data/mundo/fotos.json").exists() and not (RAIZ / "data/fotos").exists(), "nenhuma fotografia vai para o jogo")
 
 print("pipeline:", "0 falhas" if not falhas else f"{len(falhas)} falhas")
 sys.exit(bool(falhas))

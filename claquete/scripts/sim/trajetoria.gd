@@ -146,6 +146,7 @@ static func publicado(m: Mundo, id: String, chave: String, obra: String, titulo:
 	if id == "": return
 	var e := m.mexe(id)
 	if e.get("trajeto", {}).has(chave): return
+	Estrelato.publicado(m, id, publico, alcance, peso)
 	var impacto := clampf((publico - 55) * 0.22 + alcance, -7.0, 13.0)
 	registrar(m, id, chave, titulo, clampf((nota - 58) * 0.14, -5, 6) * peso, impacto * peso, obra)
 	e.ultimo = titulo
@@ -188,6 +189,7 @@ static func _ocupado(m: Mundo, id: String) -> bool:
 
 static func virar_ano(m: Mundo) -> void:
 	Mirins.virar_ano(m)
+	Estrelato.virar_ano(m)
 	# Ano histórico só entra no memorial quando chega ao calendário.
 	for id in m.favoritos + m.vivos.keys():
 		if m.novatos.has(id) or id in m.trajetos.memorial: continue
@@ -216,6 +218,7 @@ static func virar_ano(m: Mundo) -> void:
 
 static func semana(m: Mundo) -> void:
 	Constituicao.semana(m)
+	Estrelato.semana(m)
 	for id in m.trajetos.prazos.keys():
 		if m.semana > int(m.trajetos.prazos[id].ate): resolver(m, id, "")
 

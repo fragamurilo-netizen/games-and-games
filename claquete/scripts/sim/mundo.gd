@@ -88,6 +88,7 @@ static func novo(nome: String, porte: String, ano := 2027, pais := "BR", semente
 	m._renovar_roteiros()
 	m._novas_metas()
 	Trajetoria.preparar(m)
+	Estrelato.preparar(m)
 	Mirins.povoar(m)
 	if op.get("selo", "") != "": Selo.fundar(m, op.selo)
 	if op.get("rivais", true): Concorrentes.comecar(m)
@@ -162,6 +163,7 @@ static func abrir(vaga := "auto") -> Mundo:
 	Rivais.migrar(m)
 	Fundador.preparar(m)
 	Trajetoria.preparar(m)
+	Estrelato.preparar(m)
 	Mirins.povoar(m)
 	return m
 

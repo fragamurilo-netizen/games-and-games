@@ -250,7 +250,7 @@ func _equipe() -> Control:
 		if Fundador.produz(m, f) and "Produção" not in lista: lista.push_front("Produção")
 		if lista or pode:
 			var tx: String = m.fundador.nome + "    /    " + ("   +   ".join(lista) if lista else "Sem créditos")
-			var barra := Ui.linha([Retrato.novo(m, Fundador.ID, 42, 49, {"boneco": true}), Ui.cresce(Ui.rot(tx, 16, Carreira.AGUA, true, true))], 14)
+			var barra := Ui.linha([Retrato.novo(m, Fundador.ID, 42, 49), Ui.cresce(Ui.rot(tx, 16, Carreira.AGUA, true, true))], 14)
 			if pode: barra.add_child(Ui.bot("Produzir e atuar", Carreira.dupla.bind(jogo, f)))
 			barra.add_child(Ui.bot("Meus filmes", func(): jogo.estado("fundador").aba = "agenda"; jogo.ir("fundador")))
 			col.add_child(Ui.painel(barra, 9, Ui.sup("192e34")))

@@ -109,7 +109,7 @@ Perde quem fica 16 semanas seguidas com o caixa negativo. Não há final obrigat
 
 ### 3.1 Pessoas
 
-Dados fixos: nome, nascimento, país, biografia, filmes marcantes, prêmios, foto com autor e licença.
+Dados fixos: nome, nascimento, país, biografia, filmes marcantes, prêmios. O retrato é sempre desenhado.
 
 Atributos de atuação (1 a 99): atuação, carisma, versatilidade, humor, preparo físico, voz. De direção:
 visão, direção de elenco, ritmo, técnica, apelo de público. Todos têm afinidade com cada um dos 12 gêneros.
@@ -183,10 +183,9 @@ Cartazes são tipográficos e gerados por gênero; nunca montam rosto de gente r
 ## 6. Dados e direitos
 
 - Fatos e identificação: Wikidata (CC0). Textos: Wikipédia em português (CC BY-SA), com crédito na ficha.
-- Fotos: Wikimedia Commons, só licença livre que aceite uso comercial, com autor e licença na ficha. Quem não tem foto
-  livre aparece com as iniciais.
+- Sem fotografias: todas as pessoas são desenhadas pelo motor 2D, com ficha de traços ou estudo a lápis.
 - Atributos são notas de jogo calculadas por regra, sem pretensão de julgar a pessoa.
-- **Antes de vender o jogo**: licença da foto não é autorização de imagem. Usar nome e rosto de gente real num produto
+- **Antes de vender o jogo**: desenhar alguém não é ter autorização de imagem. Usar nome e rosto de gente real num produto
   comercial pede consulta jurídica. O plano B é técnico e simples: trocar `data/gente.json` por um elenco fictício e
   deixar o real como pacote da comunidade.
 
@@ -195,7 +194,7 @@ Cartazes são tipográficos e gerados por gênero; nunca montam rosto de gente r
 **0.1 (feito)**: ciclo completo, 261 atores e 65 diretores, 12 gêneros, 14 temas, 10 imprevistos, 8 rivais, prêmios,
 franquias, streaming, salvamento automático, testes e executável de Windows.
 
-**0.2, elenco do mundo**: coleta da Wikimedia com fotos e biografias, meta de mais de 1.000 pessoas; busca por país;
+**0.2, elenco do mundo**: coleta da Wikimedia com biografias, meta de mais de 1.000 pessoas; busca por país;
 favoritos; comparação lado a lado.
 
 **0.3, profundidade**: roteiristas, compositores e fotografia como pessoas contratáveis; contratos de vários filmes;

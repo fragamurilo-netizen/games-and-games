@@ -37,8 +37,8 @@ falta: `docs/HANDOFF.md`. Design: `docs/GDD.md`.
 
 - Dinheiro em milhões de dólares **da época** (`Banco.indice(ano)`). Sorteio só por `Mundo.rng`: a mesma semente dá a
   mesma partida.
-- Gente real: nada de crime, doença, vício, romance, morte, fala ou má conduta inventados. Só maiores de 18 anos. Foto só
-  de licença livre, com crédito, sem montagem. Boneco sempre ilustrado.
+- Gente real: nada de crime, doença, vício, romance, morte, fala ou má conduta inventados. Só maiores de 18 anos. Nenhuma
+  fotografia no jogo: todo mundo é desenhado pelo motor 2D.
 - Mirins e adolescentes são sempre inventados. Romance, escândalo, assédio, favores e temas +18 só a partir dos 18 anos:
   passe por `Mirins` e rode o grupo `mirins` ao criar sistema que mexa com pessoas.
 - Casas rivais e chefes são inventados e só falam de filmes da partida. Filme real mostra números, nunca crítica inventada.

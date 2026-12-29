@@ -305,8 +305,8 @@ static func _some(m: Mundo, r: Dictionary) -> void:
 	if float(r.v) >= 74.0: m.noticia("olheiro", "%s assina com %s. O relatório estava na sua mesa." % [m.pessoa(r.quem).nome, casa], "", r.quem)
 
 
-## Esquece quem foi visto há muito tempo e não trabalhou com ninguém.
-static func _limpa(m: Mundo) -> void:
+## Quem aparece em alguma obra, teste, casal ou coluna e por isso não pode sumir da partida.
+static func guardados(m: Mundo) -> Dictionary:
 	var guarda := {}
 	for a in m.gerados:
 		for g in m.gerados[a]:
@@ -321,6 +321,12 @@ static func _limpa(m: Mundo) -> void:
 	for c in m.bastidores.get("casais", []):
 		guarda[c.a] = true
 		guarda[c.b] = true
+	return guarda
+
+
+## Esquece quem foi visto há muito tempo e não trabalhou com ninguém.
+static func _limpa(m: Mundo) -> void:
+	var guarda := guardados(m)
 	for id in m.novatos.keys():
 		var p: Dictionary = m.novatos[id]
 		if not p.get("de_olheiro", false) or guarda.has(id) or m.olheiros.casa.has(id) or m.favoritos.has(id): continue

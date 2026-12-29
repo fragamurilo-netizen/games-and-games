@@ -60,7 +60,6 @@ var locacoes := []
 var festivais := []
 var categorias := {}
 var cerimonias := []
-var fotos := {}           ## número Q -> [pacote, posição, tamanho, autor, licença, endereço]
 
 var _obras := []          ## linha em G -> [[linha em F, bits da função]...]
 var _obras_s := []
@@ -121,8 +120,6 @@ func carregar() -> void:
 		fontes_titulos = _json("res://data/mundo/fontes_titulos.json")
 	if FileAccess.file_exists("res://data/mundo/notas.json"):
 		notas = _json("res://data/mundo/notas.json")
-	if FileAccess.file_exists("res://data/mundo/fotos.json"):
-		fotos = _json("res://data/mundo/fotos.json")
 	_indexar()
 
 
@@ -426,19 +423,3 @@ func _json(caminho: String) -> Variant:
 	var v = JSON.parse_string(FileAccess.get_file_as_string(caminho))
 	assert(v != null, "JSON inválido: " + caminho)
 	return v
-
-
-# ---------------------------------------------------------------- fotos livres
-
-func foto_de(id: String) -> Array:
-	return fotos.get(id.substr(1), []) if id.begins_with("Q") else []
-
-
-## Abre a foto recortada de dentro do pacote. Pode rodar em qualquer thread.
-func foto(q: Array) -> Image:
-	var a := FileAccess.open("res://data/fotos/%s.bin" % q[0], FileAccess.READ)
-	var im := Image.new()
-	if a:
-		a.seek(int(q[1]))
-		if im.load_webp_from_buffer(a.get_buffer(int(q[2]))) == OK: return im
-	return Image.create_empty(4, 4, false, Image.FORMAT_RGBA8)
