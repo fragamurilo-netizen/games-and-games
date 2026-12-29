@@ -831,14 +831,14 @@ func _classe(h: Hud) -> void:
 			rows.append({"p": people[i], "txt": "%d" % int(pts[i]) if prova == "tempo" else "%d" % int(float(total[i]) + (float(pts[i]) if state == "prova" else 0.0))})
 		if prova == "pontos":
 			rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["txt"]) > int(b["txt"]))
-		h.board("Pontos" if prova == "tempo" else "Omnium", rows, 48.0, 48.0, 6, 330.0)
+		h.board("Pontos" if prova == "tempo" else "Omnium", _recorta(rows, 6), 48.0, 48.0, 6, 330.0)
 		return
 	l = ordem_final if not ordem_final.is_empty() else ativos.duplicate()
 	if ordem_final.is_empty():
 		l.sort_custom(func(a: int, b: int) -> bool: return pos[a] < pos[b])
 	for i: int in l:
 		rows.append({"p": people[i], "txt": "%d pts" % int(total[i])})
-	h.board(str(NOMES[prova]).capitalize(), rows, 48.0, 48.0, 6, 330.0)
+	h.board(str(NOMES[prova]).capitalize(), _recorta(rows, 6), 48.0, 48.0, 6, 330.0)
 
 
 func _quadro(h: Hud) -> void:

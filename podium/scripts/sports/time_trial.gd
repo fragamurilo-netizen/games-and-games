@@ -708,7 +708,7 @@ func _quem_vai(h: Hud) -> void:
 	var rows: Array = []
 	for k in l.size():
 		rows.append({"p": people[l[k]["i"]], "txt": Sport.fmt_time(float(l[k]["t"]) * TT, 1) if k == 0 else "+" + Sport.num((float(l[k]["t"]) - float(l[0]["t"])) * TT, 1)})
-	h.board("Chegada" if q == 3 else "Parcial %d" % (q + 1), rows, 48.0, 48.0, 8 if q == 3 else 5, 340.0)
+	h.board("Chegada" if q == 3 else "Parcial %d" % (q + 1), _recorta(rows, 8 if q == 3 else 5), 48.0, 48.0, 8 if q == 3 else 5, 340.0)
 
 
 # ------------------------------------------------------------------ robô

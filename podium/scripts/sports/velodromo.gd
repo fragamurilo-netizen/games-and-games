@@ -185,6 +185,17 @@ func _desenha_mapa(h: Hud, c: Vector2, raio: float, pontos: Array, marca := -1.0
 		h.draw_circle(c + Vector2(o.x, o.z) / 47.0 * raio, q[2], q[1], true, -1, true)
 
 
+## Só cabem n linhas no quadro: quem joga aparece sempre, com a colocação certa.
+static func _recorta(rows: Array, n: int) -> Array:
+	for k in rows.size():
+		if not (rows[k] as Dictionary).has("pos"):
+			rows[k]["pos"] = k + 1
+	for k in range(n, rows.size()):
+		if bool(rows[k]["p"].get("eu", false)):
+			return rows.slice(0, n - 1) + [rows[k]]
+	return rows.slice(0, n)
+
+
 ## No meio do pelotão: a seta dourada em cima de quem você conduz.
 func _seta(h: Hud) -> void:
 	var n: Node3D = gr[me]["n"]

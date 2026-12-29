@@ -501,7 +501,7 @@ func _hud(h: Hud) -> void:
 	else:
 		for q: Dictionary in chegada:
 			rows.append({"p": people[q["i"]], "txt": ""})
-	h.board("Chegada" if not chegada.is_empty() else "Na estrada", rows, 48.0, 48.0, 6, 320.0)
+	h.board("Chegada" if not chegada.is_empty() else "Na estrada", _recorta(rows, 6), 48.0, 48.0, 6, 320.0)
 	if float(r["fim"]) >= 0.0:
 		return
 	_seta(h)

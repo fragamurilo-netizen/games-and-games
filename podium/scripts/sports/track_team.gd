@@ -602,7 +602,7 @@ func _cams() -> void:
 	if state in ["chegada", "quadro", "fim"]:
 		_de_dentro(f.s - 2.0, f.x, 10.0, 2.0, 40.0)
 		return
-	var tras := minf(f.s - u.s, 9.0)
+	var tras := minf(f.s - u.s, 12.0)
 	var vira := float(e.fora >= 0)
 	_persegue(f.s - tras, 1.3 + 0.6 * vira, 7.2 + 1.0 * vira, 3.5 + 0.4 * vira, tras * 0.5 + 2.5, 45.0, 6.0)
 
@@ -659,7 +659,7 @@ func _painel(h: Hud, e: RefCounted) -> void:
 		var saiu: bool = k in e.embora
 		h.text(Vector2(px, y - 16), str(times[me][k]["sobrenome"]), 21, Hud.GOLD if na_ponta else (Hud.DIM if saiu else Hud.WHITE), "texto_forte", -1, 0, w - 30)
 		h.bar(Rect2(px, y + 8, w - 34, 16), 0.0 if saiu else b.folego(), Hud.TEAL if b.folego() > 0.30 else Hud.CORAL)
-		h.text(Vector2(px, y + 38), "na ponta" if na_ponta else ("saiu" if saiu else ("voltando" if k == e.fora else "na roda  −%d%%" % roundi(b.abrigo * 100.0))), 16, Hud.DIM.lightened(0.3), "texto", -1)
+		h.text(Vector2(px, y + 38), "na ponta" if na_ponta else ("saiu" if saiu else (("abriu" if vel or k == e.ultima else "voltando") if k == e.fora else "na roda  −%d%%" % roundi(b.abrigo * 100.0))), 16, Hud.DIM.lightened(0.3), "texto", -1)
 	var f: Ciclo = e.c[e.ponta()]
 	h.text(Vector2(x + w * n + 74, y - 2), "%d" % int(f.v * 3.6), 44, Hud.WHITE, "numero")
 	h.text(Vector2(x + w * n + 122, y + 6), "km/h", 18, Hud.DIM.lightened(0.3), "texto_forte", -1)
@@ -699,7 +699,7 @@ func _dicas_vel(h: Hud, e: RefCounted) -> void:
 
 ## O anel fica ao lado dos ciclistas, para não cobrir a fila.
 func _anel(h: Hud, u: float, ok: bool, b: String, txt: String) -> void:
-	var c := Vector2(h.W * 0.78, h.H - 330.0)
+	var c := Vector2(h.W * 0.80, h.H - 410.0)
 	h.ring(u, ok, b, "", c)
 	h.text(c + Vector2(0, 162), txt, 25, Hud.TEAL if ok else Hud.WHITE, "destaque", 0, 6)
 
