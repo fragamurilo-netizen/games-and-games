@@ -1089,7 +1089,7 @@ func _dive_flies(c: Act) -> void:
 		m.ox = 0.62
 		# a parceira tem o tempo dela: boa, mas não perfeita, e não espera ninguém. Nas duplas rivais, as duas
 		# treinaram juntas: a segunda erra em volta do que a primeira faz
-		var s := 0.93 if not c.ai else minf(c.skill, 1.0)
+		var s := 1.0 if not c.ai else minf(c.skill, 1.0)
 		var lead: Dictionary = c.fl[0].plan if c.ai else {"err": 0.0, "dq": 0.0}
 		m.plan = {"err": float(lead["err"]) * 0.5 + rng.randfn(0.0, lerpf(18.0, 5.0, s)), "rip": rng.randf() < lerpf(0.3, 0.9, s), "twe": rng.randfn(0.0, 0.06),
 			"dq": clampf(float(lead["dq"]) + rng.randfn(0.0, lerpf(0.11, 0.03, s)), -0.3, 0.14)}
