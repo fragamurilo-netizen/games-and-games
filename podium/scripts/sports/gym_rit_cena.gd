@@ -643,7 +643,7 @@ static func painel(s: Routine, h: Hud, p: GymRit) -> void:
 			h.draw_circle(Vector2(cx, y - 8), 9, Color(1, 1, 1, 0.45), true, -1, true)
 			var px := lerpf(-205.0, 205.0, clampf(p.sx, 0.0, 1.0))
 			h.draw_circle(Vector2(cx + px, y + p.ly * 20.0), 12, Hud.GOLD if absf(p.ly) < 0.6 else Hud.CORAL, true, -1, true)
-			h.text(Vector2(cx + 262, y - 6), "%d/%d" % [p.volta + 1, int(e["n"])], 24, Hud.WHITE, "numero")
+			h.text(Vector2(cx + 262, y - 6), "%d/%d" % [p.volta + 1, int(e["vz"])], 24, Hud.WHITE, "numero")
 			h.hint("{right} acelera  {left} freia: sobe até o peito, desce depois dele  ·  {up}{down} equilibra", h.H - 50, 22)
 		"palma":
 			_h_palma(h, p, cx)
@@ -664,7 +664,7 @@ static func painel(s: Routine, h: Hud, p: GymRit) -> void:
 			var f := p.falta_aro() - GymRit.TJ * 0.5
 			h.ring(1.0 - f / 0.6 if f > -0.12 else 0.0, absf(f) < 0.10, "a", "SALTE!")
 			var mx := 2.0
-			h.bar(Rect2(cx - 260, h.H - 150, 520, 22), float(p.rw[0]) / mx, Hud.TEAL, Vector2(float(e["lo"]) / mx, float(e["hi"]) / mx), Vector2(-1, -1), "GIRO DO ARCO  ·  %d DE %d" % [mini(p.volta + 1, int(e["n"])), int(e["n"])])
+			h.bar(Rect2(cx - 260, h.H - 150, 520, 22), float(p.rw[0]) / mx, Hud.TEAL, Vector2(float(e["lo"]) / mx, float(e["hi"]) / mx), Vector2(-1, -1), "GIRO DO ARCO  ·  %d DE %d" % [mini(p.volta + 1, int(e["vz"])), int(e["vz"])])
 			h.hint("{a} salta antes de o aro passar pelos pés  ·  {up}{down} giram mais depressa ou mais devagar", h.H - 50, 22)
 		"gira":
 			var c := Vector2(cx, h.H - 250)
@@ -691,7 +691,7 @@ static func painel(s: Routine, h: Hud, p: GymRit) -> void:
 				h.draw_circle(c, 34, Color(Hud.NAVY, 0.85), true, -1, true)
 				h.draw_arc(c, 34.0 + 70.0 * clampf(f / maxf(0.3, float(m["T"])), 0.0, 1.0), 0, TAU, 40, Hud.GOLD if ok else Hud.WHITE, 5.0 if ok else 3.0, true)
 				h.arrow(c, "◀" if q == 0 else "▶", 16, Hud.GOLD if ok else Hud.WHITE)
-			h.text(Vector2(cx, h.H - 220), "%d/%d" % [p.volta, int(e["n"])], 30, Hud.WHITE, "numero")
+			h.text(Vector2(cx, h.H - 220), "%d/%d" % [p.volta, int(e["vz"])], 30, Hud.WHITE, "numero")
 			h.hint("{left} e {right} quando cada maça volta à mão: a pegada cedo joga mais alto, a atrasada mais baixo", h.H - 50, 21)
 
 

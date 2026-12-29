@@ -22,13 +22,13 @@ const FY := 0.108
 const LISTAS := {
 	"arco": [
 		["Rolamento no corpo", "rolo", [
-			["Rolamento de mão a mão", 0.2, 1.2, {"n": 1}],
-			["Rolamento de ida e volta", 0.4, 1.0, {"n": 2}],
-			["Três rolamentos seguidos", 0.6, 0.82, {"n": 3}]]],
+			["Rolamento de mão a mão", 0.2, 1.2, {"vz": 1}],
+			["Rolamento de ida e volta", 0.4, 1.0, {"vz": 2}],
+			["Três rolamentos seguidos", 0.6, 0.82, {"vz": 3}]]],
 		["Salto", "corda", [
-			["Dois saltos por dentro do arco", 0.2, 1.2, {"n": 2, "lo": 0.85, "hi": 1.35}],
-			["Três jetés por dentro do arco", 0.4, 1.0, {"n": 3, "lo": 1.05, "hi": 1.45}],
-			["Cinco saltos com o arco rápido", 0.6, 0.84, {"n": 5, "lo": 1.3, "hi": 1.62}]]],
+			["Dois saltos por dentro do arco", 0.2, 1.2, {"vz": 2, "lo": 0.85, "hi": 1.35}],
+			["Três jetés por dentro do arco", 0.4, 1.0, {"vz": 3, "lo": 1.05, "hi": 1.45}],
+			["Cinco saltos com o arco rápido", 0.6, 0.84, {"vz": 5, "lo": 1.3, "hi": 1.62}]]],
 		["Giro", "gira", [
 			["Pivô com o arco na mão", 0.2, 1.2, {"T": 4.0, "lo": 1.1, "hi": 2.2, "v": 1}],
 			["Pivô duplo com o arco no alto", 0.4, 1.0, {"T": 4.4, "lo": 1.45, "hi": 2.2, "v": 2}],
@@ -44,25 +44,25 @@ const LISTAS := {
 	],
 	"bola": [
 		["Equilíbrio", "palma", [
-			["Bola na palma em arabesque", 0.2, 1.2, {"T": 3.8, "n": 2, "c": "arab"}],
-			["Pivô com a bola na palma", 0.4, 1.0, {"T": 4.4, "n": 3, "c": "pivo", "v": 1}],
-			["Pivô duplo com a bola no alto", 0.6, 0.82, {"T": 5.0, "n": 4, "c": "pivo", "v": 2}]]],
+			["Bola na palma em arabesque", 0.2, 1.2, {"T": 3.8, "vz": 2, "c": "arab"}],
+			["Pivô com a bola na palma", 0.4, 1.0, {"T": 4.4, "vz": 3, "c": "pivo", "v": 1}],
+			["Pivô duplo com a bola no alto", 0.6, 0.82, {"T": 5.0, "vz": 4, "c": "pivo", "v": 2}]]],
 		["Quiques", "quica", [
 			["Série de quiques", 0.2, 1.2, {"qs": [0, 0, 0, 0]}],
 			["Quiques com um alto", 0.4, 1.0, {"qs": [0, 0, 1, 0]}],
 			["Dois quiques altos com giro", 0.6, 0.84, {"qs": [0, 1, 0, 1, 0]}]]],
 		["Rolamento", "rolo", [
-			["Rolamento de mão a mão", 0.2, 1.2, {"n": 1}],
-			["Rolamento de ida e volta", 0.4, 1.0, {"n": 2}],
-			["Três rolamentos seguidos", 0.6, 0.82, {"n": 3}]]],
+			["Rolamento de mão a mão", 0.2, 1.2, {"vz": 1}],
+			["Rolamento de ida e volta", 0.4, 1.0, {"vz": 2}],
+			["Três rolamentos seguidos", 0.6, 0.82, {"vz": 3}]]],
 		["Lançamento", "lanc", [
 			["Lançamento com giro", 0.3, 1.2, {"tz": 0.5, "Tf": 1.3, "rol": 0}],
 			["Lançamento com rolamento", 0.5, 1.0, {"tz": 0.7, "Tf": 1.8, "rol": 1}],
 			["Lançamento alto com dois rolamentos", 0.8, 0.8, {"tz": 0.88, "Tf": 2.3, "rol": 2}]]],
 		["Final", "palma", [
-			["Onda do corpo com a bola", 0.1, 1.2, {"T": 3.0, "n": 1, "c": "onda"}],
-			["Onda com a bola nas pontas dos dedos", 0.3, 1.0, {"T": 3.6, "n": 2, "c": "onda"}],
-			["Penché com a bola na palma", 0.5, 0.8, {"T": 4.2, "n": 3, "c": "arab3"}]]],
+			["Onda do corpo com a bola", 0.1, 1.2, {"T": 3.0, "vz": 1, "c": "onda"}],
+			["Onda com a bola nas pontas dos dedos", 0.3, 1.0, {"T": 3.6, "vz": 2, "c": "onda"}],
+			["Penché com a bola na palma", 0.5, 0.8, {"T": 4.2, "vz": 3, "c": "arab3"}]]],
 	],
 	"macas": [
 		["Moinhos", "moinho", [
@@ -70,13 +70,13 @@ const LISTAS := {
 			["Moinhos no pivô", 0.4, 1.0, {"T": 4.2, "lo": 1.15, "hi": 1.75, "c": "pivo", "v": 1}],
 			["Moinhos rápidos no pivô duplo", 0.6, 0.82, {"T": 4.8, "lo": 1.4, "hi": 1.85, "c": "pivo", "v": 2}]]],
 		["Malabares", "malab", [
-			["Malabares baixos", 0.2, 1.2, {"n": 5, "Te": 0.92, "Td": 0.92}],
-			["Malabares longos", 0.4, 1.0, {"n": 7, "Te": 0.86, "Td": 0.86}],
-			["Malabares rápidos", 0.6, 0.84, {"n": 9, "Te": 0.74, "Td": 0.74}]]],
+			["Malabares baixos", 0.2, 1.2, {"vz": 5, "Te": 0.92, "Td": 0.92}],
+			["Malabares longos", 0.4, 1.0, {"vz": 7, "Te": 0.86, "Td": 0.86}],
+			["Malabares rápidos", 0.6, 0.84, {"vz": 9, "Te": 0.74, "Td": 0.74}]]],
 		["Assimétrico", "malab", [
-			["Uma alta e uma baixa", 0.2, 1.15, {"n": 5, "Te": 1.2, "Td": 0.8}],
-			["Dois tempos contra um", 0.3, 0.98, {"n": 6, "Te": 1.3, "Td": 0.65}],
-			["Três tempos contra dois", 0.5, 0.82, {"n": 8, "Te": 1.14, "Td": 0.76}]]],
+			["Uma alta e uma baixa", 0.2, 1.15, {"vz": 5, "Te": 1.2, "Td": 0.8}],
+			["Dois tempos contra um", 0.3, 0.98, {"vz": 6, "Te": 1.3, "Td": 0.65}],
+			["Três tempos contra dois", 0.5, 0.82, {"vz": 8, "Te": 1.14, "Td": 0.76}]]],
 		["Lançamento", "lanc", [
 			["Duas maças com giro", 0.3, 1.2, {"tz": 0.5, "Tf": 1.35, "rol": 0, "duas": 1}],
 			["Duas maças com rolamento", 0.5, 1.0, {"tz": 0.7, "Tf": 1.8, "rol": 1, "duas": 1}],
@@ -206,9 +206,9 @@ func _abre() -> void:
 			bv = Vector2.ZERO
 			gt = 9.0
 			emp = []
-			var n := int(e["n"])
+			var n := int(e["vz"])
 			for j in n:
-				emp.append([float(e["T"]) * (j + 0.7) / (n + 0.6), Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(2.3, 3.3) * (1.6 - 0.55 * wf)])
+				emp.append([float(e["T"]) * (j + 0.7) / (n + 0.6), Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(1.5, 2.3) * (2.05 - 1.0 * wf)])
 		"quica":
 			bz = HM
 			bvz = 0.0
@@ -231,7 +231,7 @@ func _abre() -> void:
 			rw = [lerpf(float(e["lo"]), float(e["hi"]), 0.5), lerpf(float(e["lo"]), float(e["hi"]), 0.5)]
 			alt_t = 0.0
 		"malab":
-			mal = [{"t": 0.0, "T": float(e["Te"]), "n": 0}, {"t": -0.5 * minf(float(e["Te"]), float(e["Td"])), "T": float(e["Td"]), "n": 0}]
+			mal = [{"t": 0.0, "T": float(e["Te"]), "k": 0}, {"t": -0.5 * minf(float(e["Te"]), float(e["Td"])), "T": float(e["Td"]), "k": 0}]
 			volta = 0
 	_ev("comeca", i)
 	_go("faz")
@@ -278,10 +278,10 @@ func _rolo(dt: float) -> void:
 	sx += vx / LB * dt
 	# lateral: o arco girando se firma sozinho, a bola depende da mão
 	var solto := (3.6 if bola else 5.2 / (0.6 + 1.6 * vx * vx)) * (1.55 - 0.5 * float(e["wf"]))
-	lv += (ly * solto + 0.55 * sin(T * 3.1 + i) * (1.5 - 0.5 * float(e["wf"])) + in_dir.y * 6.0) * dt
+	lv += (ly * solto + 0.75 * sin(T * 3.1 + i) * (2.0 - float(e["wf"])) + in_dir.y * 6.0) * dt
 	lv *= 1.0 - 1.2 * dt
 	ly += lv * dt
-	_mede(1.0 - 0.75 * clampf(absf(vx - VIDEAL) / 0.6, 0.0, 1.0) - 0.45 * absf(ly), dt)
+	_mede(1.0 - 0.75 * clampf(absf(vx - VIDEAL) / (0.6 * float(e["wf"])), 0.0, 1.0) - 0.45 * absf(ly), dt)
 	if absf(ly) >= 1.0:
 		_diz("CAIU DO BRAÇO")
 		_perde(0.4 + 0.5 * vx)
@@ -295,7 +295,7 @@ func _rolo(dt: float) -> void:
 			_ded("Pegada brusca", 0.1)
 		volta += 1
 		_ev("nota", 1.0)
-		if volta >= int(e["n"]):
+		if volta >= int(e["vz"]):
 			_fecha(fq / maxf(fn, 0.1))
 			return
 		sx = 0.0
@@ -459,7 +459,7 @@ func _corda(dt: float) -> void:
 			if bate >= 2:
 				_perde(0.7)
 				return
-		if volta >= int(e["n"]):
+		if volta >= int(e["vz"]):
 			_ev("firme")
 			_fecha(fq / maxf(fn, 0.1))
 
@@ -574,14 +574,14 @@ func _malab(dt: float) -> void:
 				_ded("Pegada imprecisa", 0.1)
 			_ev("nota", 1.0 if q > 0.35 else 0.0)
 			volta += 1
-			if volta >= int(e["n"]):
+			if volta >= int(e["vz"]):
 				_ev("pega")
 				_fecha(fq / maxf(fn, 0.1))
 				return
 			# pegou cedo, a mão estava alta e joga mais alto; tarde, joga baixo e volta depressa
 			m["T"] = float(e["Te" if k == 0 else "Td"]) * clampf(1.0 - 0.55 * er / maxf(0.2, float(m["T"])), 0.8, 1.18)
 			m["t"] = 0.0
-			m["n"] = int(m["n"]) + 1
+			m["k"] = int(m["k"]) + 1
 		elif er > w:
 			_diz("A MAÇA CAIU")
 			e["mao_p"] = k
@@ -756,7 +756,7 @@ func ai() -> Array:
 			"malab":
 				for k in 2:
 					var m: Dictionary = mal[k]
-					if _sorte("jn%d" % k, "%d/%d" % [i, int(m["n"])]):
+					if _sorte("jn%d" % k, "%d/%d" % [i, int(m["k"])]):
 						aip["je%d" % k] = _err("aparelho") * 0.95
 						aip["jp%d" % k] = false
 					if not bool(aip["jp%d" % k]) and float(m["t"]) >= float(m["T"]) + float(aip["je%d" % k]) and float(aip["hd"]) < -0.02:
