@@ -18,16 +18,18 @@ const LUGARES := {
 	"jornal": ["Jornal e redes", Color("6fb27a"), "tela_jornal", "banca", "jornal"], "dados": ["Estatísticas", Color("5b9bd5"), "tela_dados", "dados", "grafico"],
 	"cinemateca": ["Cinemateca", Color("59b8a6"), "tela_cinemateca", "dados", "rolo"],
 	"selo": ["Meu selo", Color("e0523f"), "tela_selo", "escritorio", "selo"],
+	"rivais": ["Rivais e mercado", Color("d1603d"), "tela_rivais", "cinema", "fogo"],
 	"acervo": ["História do cinema", Color("b08a63"), "tela_acervo", "dados", "rolo"]}
 ## Ordem do menu do lado. Cada grupo é uma etapa da vida do estúdio.
 const GRUPOS := [["ESTÚDIO", ["escritorio", "diretoria", "fundador", "selo"]], ["CRIAR", ["roteiros", "elenco", "filmes", "montagem", "atelie", "series"]],
-	["LANÇAR", ["mercado", "viagens", "premios"]], ["MUNDO", ["olheiros", "bastidores", "jornal", "dados", "cinemateca", "acervo"]]]
+	["LANÇAR", ["mercado", "viagens", "premios"]], ["MUNDO", ["rivais", "olheiros", "bastidores", "jornal", "dados", "cinemateca", "acervo"]]]
 ## Nome que cabe no menu e a frase que diz para que serve o lugar.
 const CURTOS := {
 	"escritorio": ["Escritório", "Caixa, dívidas, setores do estúdio e o que precisa de você hoje."],
 	"diretoria": ["Diretoria", "Contrate executivos, apresente ideias e defina quanto cada um decide sem você."],
 	"fundador": ["Minha carreira", "Sua vida de artista: papéis, convites de fora, agenda e palcos."],
 	"selo": ["Meu selo", "A cara da casa: o que ela defende, quem a segue e os filmes que ela compra para lançar."],
+	"rivais": ["Rivais", "O mercado ao vivo: as casas concorrentes, quem as comanda e as estreias de todo mundo."],
 	"roteiros": ["Roteiros", "Compre um texto pronto, encomende uma história ou sorteie uma ideia nova."],
 	"elenco": ["Elenco e equipe", "Procure artistas do mundo todo, compare e contrate."],
 	"filmes": ["Meus filmes", "Cada produção, da equipe e verba até o último dia de filmagem."],
@@ -592,6 +594,9 @@ func _camada() -> void:
 		var n := NoiteGala.new()
 		camada.add_child(n)
 		n.comeca(self, p)
+		return
+	if p.tipo == "rival":
+		janela(load("res://scripts/ui/tela_rivais.gd").carta(self, p), 820.0)
 		return
 	if p.tipo in ["bastidor", "censura"]:
 		janela(TelaBastidores.carta(self, p), 760.0)

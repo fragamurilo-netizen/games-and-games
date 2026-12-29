@@ -235,7 +235,7 @@ static func maiores(m: Mundo, de: int, ate: int, quantos := 20, corrigido := fal
 ## As datas permanecem vivas nos registros. Só é necessário reindexar
 ## na virada do ano e quando um integrante troca de produção.
 static func agenda(m: Mundo, id: String) -> Array:
-	if m.ano() < ULTIMO_REAL and not m.mercado_vivo.has("sucessoras"): return []
+	if m.ano() < ULTIMO_REAL and not m.mercado_vivo.has("sucessoras") and not m.mercado_vivo.has("rivais"): return []
 	var ano := m.ano()
 	if m._agenda_rivais.get("ano", -1) != ano:
 		var indice := {}
@@ -484,7 +484,8 @@ static func _financiar(m: Mundo, o: Dictionary) -> void:
 	o.financiado = true
 	_registrar(m, c, o, "Produção contratada")
 	var memoria: Dictionary = c.memoria.get(o.genero, {})
-	if memoria and c.estrategia == "franquias" and (memoria.retorno > 1.05 or memoria.parte > 1) and m.rng.randf() < 0.65:
+	if memoria and c.estrategia == "franquias" and (memoria.retorno > 1.05 or memoria.parte > 1) and m.semana - int(memoria.get("s", -99)) >= 26 and m.rng.randf() < 0.65:
+		memoria.s = o.semana_abs   # a próxima continuação espera esta passar
 		o.parte = memoria.parte + 1
 		o.raiz = memoria.raiz
 		o.titulo = Franquias.titulo_rival(o.raiz, o.parte, o.genero, o.id)
@@ -529,7 +530,7 @@ static func _fechar_semana(m: Mundo, o: Dictionary) -> void:
 		if mult > 1.3: c.estrategia = "franquias"
 		elif mult < 0.7: c.estrategia = "prestígio" if o.critica >= 73 else "volume"
 		m.noticia("mercado", "%s encerra a carreira de %s nas salas com %s de bilheteria e resultado de %s." % [c.nome, o.titulo, m.dinheiro(o.bil), m.dinheiro(o.resultado)], o.id)
-	c.memoria[o.genero] = {"raiz": o.get("raiz", o.titulo), "parte": o.get("parte", 1), "retorno": mult}
+	c.memoria[o.genero] = {"raiz": o.get("raiz", o.titulo), "parte": o.get("parte", 1), "retorno": mult, "s": o.semana_abs}
 	_registrar(m, c, o, "Recuperou %d%% do investimento nas salas" % roundi(mult * 100.0))
 	for id in o.elenco.slice(0, 2) + [o.diretor]:
 		if not id: continue
@@ -543,7 +544,7 @@ static func _fechar_semana(m: Mundo, o: Dictionary) -> void:
 static func _em_disputa(m: Mundo) -> Array:
 	var rivais := []
 	var antigas: Array = m.mercado_vivo.get("sucessoras", [])
-	if m.ano() <= ULTIMO_REAL and not antigas: return rivais
+	if m.ano() <= ULTIMO_REAL and not antigas and not m.mercado_vivo.has("rivais"): return rivais
 	for id in antigas:
 		var c: Dictionary = m.mercado_vivo.casas[id]
 		if m.semana >= c.proxima: _pautar(m, c)

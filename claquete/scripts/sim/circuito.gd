@@ -31,6 +31,7 @@ static func _estreia(m: Mundo, o: Dictionary, fatias: Dictionary) -> void:
 	var verba := 1.0 + minf(0.2, 3.0 * o.get("extras", 0.0) / maxf(0.1, o.custo))
 	var forca: float = g.alcance * m.indice() * pow(porte, 0.44) * apelo * verba * m.demanda[o.genero]
 	forca *= Bilheteria.calendario(o, o.semana) * m.rng.randf_range(0.67, 1.33) * (1.12 if o.has("parte") else 1.0)
+	forca *= float(o.get("sorte", 1.0))
 	var pracas: Array = _mercados(m, fatias).duplicate() if o.pais == "US" or porte > 1.15 else []
 	if o.pais not in pracas: pracas.append(o.pais)
 	o.circuitos = {}

@@ -90,6 +90,7 @@ static func novo(nome: String, porte: String, ano := 2027, pais := "BR", semente
 	Trajetoria.preparar(m)
 	Mirins.povoar(m)
 	if op.get("selo", "") != "": Selo.fundar(m, op.selo)
+	if op.get("rivais", true): Concorrentes.comecar(m)
 	m.historico.append({"s": 0, "caixa": m.estudio.caixa, "prestigio": m.estudio.prestigio})
 	m.noticia("estudio", "%s abre as portas %s, em %d." % [nome, Banco.no_pais(pais), m.ano0])
 	return m
@@ -289,6 +290,7 @@ func roupa_de(p: Dictionary, ano_foto: int) -> String:
 
 func pessoa(id: String) -> Dictionary:
 	if novatos.has(id): return novatos[id]
+	if id.begins_with("chefe_"): return Concorrentes.chefe(self, id)
 	if id.begins_with("b"): return bastidores.get("gente", {}).get(id, {})
 	return Banco.pessoa(id)
 
@@ -763,6 +765,7 @@ func decidir(indice_: int) -> String:
 		"talento": return Olheiros.decidir(self, p, op)
 		"bastidor": return Bastidores.decidir(self, p, op)
 		"censura": return Censura.decidir(self, p, op)
+		"rival": return Concorrentes.decidir(self, p, op)
 	return ""
 
 
@@ -807,6 +810,7 @@ func avancar() -> bool:
 	Franquias.semana(self)
 	Plataformas.semana(self)
 	Selo.semana(self)
+	Concorrentes.semana(self)
 	Assistente.semana(self)
 	return true
 

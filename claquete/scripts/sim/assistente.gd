@@ -61,6 +61,13 @@ static func tarefas(m: Mundo) -> Array:
 	elif ativos < espaco(m) and rs:
 		v.append(_t("historia", "historias", "roteiros", "ideia", "Cabe mais um filme", "Estúdio parado custa %s por semana. \"%s\" sai por %s." % [m.dinheiro(m.custo_fixo()), rs[0].titulo, m.dinheiro(rs[0].preco)],
 			{"faz": "historia", "roteiro": rs[0].id, "bot": "Comprar esse", "custo": rs[0].preco, "ir": "Ver roteiros"}))
+	for f in m.meus("pronto"):   # estreia rival em cima da sua
+		if f.data <= m.semana + 1: continue
+		for c in Concorrentes.casas(m):
+			for id in c.carteira:
+				var o := m.obra(id)
+				if o.is_empty() or absi(int(o.semana_abs) - int(f.data)) > 1: continue
+				v.append(_t("rival|" + o.id, "", "rivais", "bom", "%s estreia junto com %s" % [o.titulo, f.titulo], ("É de %s e do mesmo gênero. O público vai se dividir." if o.genero == f.genero else "É de %s. Outro gênero, mas as mesmas salas.") % c.nome, {"aba": "agenda", "ir": "Ver o calendário"}))
 	if not Selo.tem(m):
 		if m.lancados(): v.append(_t("selo", "", "selo", "ideia", "Que filmes só esta casa faria?", "Com um selo, o público reconhece o estúdio antes do título. Escolha um rumo e cada filme com essa cara traz fãs.", {"ir": "Escolher o rumo"}))
 	else:

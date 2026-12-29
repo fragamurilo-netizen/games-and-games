@@ -416,6 +416,7 @@ func _pais(iso: String, fat: Dictionary) -> Control:
 
 func _companhias() -> Control:
 	var empresas: Array = m.mercado_vivo.get("casas", {}).values()
+	empresas = empresas.filter(func(x): return not x.has("chefe"))   # estas têm tela própria
 	if m.ano() <= Rivais.ULTIMO_REAL: empresas = empresas.filter(func(x): return x.has("id"))
 	if empresas.is_empty():
 		return vazio("Marcos históricos" if not m.estudio.get("historia_alternativa", true) else "História alternativa", "Até 2026, o calendário acompanha os títulos de arquivo com datas semanais estimadas. A partir de 2027 as produtoras administram a própria carteira.")

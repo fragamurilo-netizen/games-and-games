@@ -78,7 +78,24 @@ static func de(m: Mundo, o: Dictionary) -> Dictionary:
 		var saga := Franquias.capa(m, o, d)
 		return saga if saga else sugerir(d, hash(o.id))
 	if m.filmes.has(o.id): return de(m, m.filmes[o.id])
+	# Filme inventado pela temporada: tem direito a todas as composições, com personagens inventados.
+	if not o.get("real", true) and not o.get("serie", false) and not o.has("i") and o.get("semana_abs", -1) >= 0: return sugerir(dados_temporada(m, o), hash([o.id, o.titulo]))
 	return AcervoArte.catalogo(dados_obra(m, o), o)
+
+
+static func dados_temporada(m: Mundo, o: Dictionary) -> Dictionary:
+	var d := dados_obra(m, o)
+	var h := absi(hash([o.id, "temporada"]))
+	var l: Dictionary = Banco.locacoes[h % Banco.locacoes.size()]
+	d.merge({"real": false, "parte": int(o.get("parte", 1)), "objeto": "", "loc": l.id, "visual": l.get("visual", "cidade"), "iso": l.get("iso", o.pais), "fama": m.fama(o.elenco[0]) if o.elenco else 0.0, "mirim": false}, true)
+	d.estreia = "%s nos cinemas" % String(m.data_txt(o.semana_abs)).left(-8) if o.semana_abs > m.semana else "Em cartaz"
+	d.pers = []
+	for i in 4 + h % 3:
+		var mulher := (h >> i) % 2 == 0
+		var idade := 22 + (h / (7 + i * 3)) % 38
+		var p := {"nome": o.titulo + str(i), "sexo": "F" if mulher else "M", "idade_min": idade, "idade_max": idade + 4, "tipo": ""}
+		d.pers.append(Figurino.personagem(p, d, hash([o.id, "gente"])).merged({"nome": p.nome}))
+	return d
 
 
 # ---------------------------------------------------------------- sugestão

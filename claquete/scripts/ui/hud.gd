@@ -151,11 +151,11 @@ func _comandos() -> Control:
 func _menu() -> void:
 	Ui.limpar(menu)
 	var curto := lado() == LADO_CURTO
-	var c := Ui.coluna([_item("", ["Lote do estúdio", "", ""], "lote", curto)], 1)
+	var c := Ui.coluna([_item("", ["Lote do estúdio", "", ""], "lote", curto)], 0)
 	var avisos := Assistente.avisos(m)
 	for g in jogo.GRUPOS:
 		if curto: c.add_child(Ui.margem(Ui.separador(), 8, 4, 8, 4))
-		else: c.add_child(Ui.margem(Ui.rot(g[0], 12, Ui.APAGADO, true), 12, 6, 0, 0))
+		else: c.add_child(Ui.margem(Ui.rot(g[0], 12, Ui.APAGADO, true), 12, 3, 0, 0))
 		for k in g[1]: c.add_child(_item(k, jogo.CURTOS[k], jogo.LUGARES[k][4], curto, int(avisos.get(k, 0))))
 	c.add_child(Ui.enche(Ui.espaco()))
 	c.add_child(_botao_menu("avante" if curto else "voltar", "Recolher o menu", curto, func():
@@ -179,7 +179,7 @@ func _botao_menu(icone: String, txt: String, curto: bool, acao: Callable, sim :=
 	else: l.add_child(Ui.corta(Ui.rot(txt, 15, Ui.TINTA if sim else Ui.CINZA, sim)))
 	if n > 0 and not curto: l.add_child(Ui.etiqueta(str(n), Ui.AMARELO, Ui.ESCURO, 11))
 	var b := Ui.clicavel(l, acao, false, 6, Color(cor, 0.2) if sim else Color.TRANSPARENT)
-	b.custom_minimum_size.y = 33
+	b.custom_minimum_size.y = 32
 	b.tooltip_text = txt + ("  ·  %d à espera" % n if n else "")
 	return b
 

@@ -181,6 +181,25 @@ func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, se
 			m.pendencias.clear()
 			var k := Selo.mercado(m)
 			if k: Selo.ofertar(m, k.filmes[0], 1.65)
+	elif alvo.begins_with("rival"):   # rival ou rival:roteiro abre um lance; rival:placar inventa disputas para a foto
+		var sub := alvo.get_slice(":", 1) if alvo.contains(":") else ""
+		for i in 34:
+			m.pendencias.clear()
+			m.avancar()
+		m.pendencias.clear()
+		if sub == "placar":
+			for f in m.lancados().slice(-3):
+				var c: Dictionary = m.sortear(Concorrentes.casas(m).filter(func(x): return x.lancados > 0))
+				var o: Dictionary = Concorrentes.filmes(m, c).filter(func(x): return x.bil > 0.0)[0]
+				Concorrentes._marca_duelo(m, c, o, f, "aposta" if m.rng.randf() < 0.5 else "data", 3.0)
+			Concorrentes._duelos(m)
+		elif sub:
+			for c in Concorrentes.casas(m): if m.pendencias.is_empty():
+				c.rixa = 50.0 if sub != "parceria" else 10.0
+				c.respeito = 60.0
+				Concorrentes._tenta(m, sub, c)
+			if m.pendencias.is_empty(): print("sem lance de ", sub)
+			jogo.atualizar()
 	elif alvo == "mirim":   # filme com papel jovem, ainda escalando
 		for i in 400:
 			var r := Roteiro.criar(m, {"publico": "livre", "genero": "aventura", "genero2": ""})
