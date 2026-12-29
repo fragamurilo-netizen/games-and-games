@@ -50,6 +50,7 @@ jobs:
       - name: Faltas, lesões, fôlego e córner
         run: |
           bash tools/ci_run.sh incidentes res://tools/incident_probe.gd -- --n=40 --check
+          bash tools/ci_run.sh placar-golpes res://tools/placar_golpes_probe.gd -- --n=80 --check
           bash tools/ci_run.sh corner res://tools/design_shots.gd -- --runner=corner_minute_runner
       - name: Mundo por um ano (empresário)
         run: bash tools/ci_run.sh mundo-empresario res://tools/world_sim.gd -- --weeks=52

@@ -571,16 +571,24 @@ static func _moment(w: GameWorld, f: Fighter, log: Dictionary, pros: Array, cons
 		return
 	var rows: Array = log.rows
 	var lost := int(f.record.l) > 0
+	# [é ponto forte, texto, prova, peso] pelos últimos resultados.
+	var run: Array = []
 	if f.streak >= 3 and lost:
-		_add(pros, "momento", "fase", "Vive grande fase", I18n.t("%d vitórias seguidas") % f.streak, 3.6 + minf(f.streak, 10) * 0.35)
+		run = [true, "Vive grande fase", I18n.t("%d vitórias seguidas") % f.streak, 3.6 + minf(f.streak, 10) * 0.35]
 	elif f.streak <= -2:
-		_add(cons, "momento", "fase", "Vive má fase", I18n.t("%d derrotas seguidas") % -f.streak, 4.0 + minf(-f.streak, 6) * 0.5)
+		run = [false, "Vive má fase", I18n.t("%d derrotas seguidas") % -f.streak, 4.0 + minf(-f.streak, 6) * 0.5]
 	elif rows.size() >= 5:
 		var good := rows.slice(-5).filter(func(h: Dictionary) -> bool: return h.res == "V").size()
 		if good >= 4 and lost:
-			_add(pros, "momento", "fase", "Boa fase", I18n.t("%d vitórias nas últimas 5") % good, 3.0)
+			run = [true, "Boa fase", I18n.t("%d vitórias nas últimas 5") % good, 3.0]
 		elif good <= 1:
-			_add(cons, "momento", "fase", "Fase ruim", Fmt.plural(good, "vitória nas últimas 5", "vitórias nas últimas 5"), 3.6)
+			run = [false, "Fase ruim", Fmt.plural(good, "vitória nas últimas 5", "vitórias nas últimas 5"), 3.6]
+	# A fase da carreira (Fase) manda: a ficha não fala em boa fase ao lado do cartão que diz o contrário.
+	var tone := Fase.tone(f)
+	if tone != 0 and (run.is_empty() or bool(run[0]) != (tone > 0)):
+		run = [tone > 0, Fase.label(f), I18n.t("Há %s") % Fmt.plural(maxi(1, Fase.months(w, f)), "mês", "meses"), 3.8]
+	if not run.is_empty():
+		_add(pros if run[0] else cons, "momento", "fase", String(run[1]), String(run[2]), float(run[3]))
 	if f.fights() > 0 and f.last_fight_week > -900:
 		var idle := w.week - f.last_fight_week
 		if idle >= 52:
