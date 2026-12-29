@@ -96,9 +96,9 @@ func rodar(raiz: Node) -> int:
 	var estado_rng: int = jogo.m.rng.state
 	jogo.menu_pausa()
 	_botao(jogo.camada, "Opções")
-	_botao(jogo.camada, "Ampliada")
+	_botao(jogo.camada, "110%")
 	_ok(is_equal_approx(jogo.get_window().content_scale_factor, 1.1), "a escala muda sem sair da partida")
-	_botao(jogo.camada, "Normal")
+	_botao(jogo.camada, "100%")
 	_botao(jogo.camada, "Voltar à pausa")
 	_botao(jogo.camada, "Guia da semana   ·   F1")
 	_ok(jogo.camada.visible and jogo.veloc == 0 and jogo.m.rng.state == estado_rng, "o guia da partida não avança tempo ou sorteios")
