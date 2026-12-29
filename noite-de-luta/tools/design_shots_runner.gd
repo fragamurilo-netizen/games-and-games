@@ -97,11 +97,11 @@ func _run() -> void:
 		await get_tree().process_frame
 	await _shot("13b_luta")
 	AppSettings.fight_view = "2d"
-	fs.call("_toggle_view")
+	fs.call("_set_view", "texto")
 	for i in 90:
 		await get_tree().process_frame
 	await _shot("13c_luta_texto")
-	fs.call("_toggle_view")
+	fs.call("_set_view", "2d")
 	for i in 30:
 		await get_tree().process_frame
 	var t0 := Time.get_ticks_msec()

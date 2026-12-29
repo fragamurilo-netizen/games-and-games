@@ -10,6 +10,8 @@ var screen_title: String = ""
 var screen_subtitle: String = ""
 var show_top: bool = true
 var show_nav: bool = true
+## O caixa na barra de cima. A luta esconde até o resultado sair.
+var show_money: bool = true
 
 ## Entrada animada dos cartões: vale na primeira vez que a tela aparece e sempre que alguém
 ## religar (o Início, depois de avançar a semana). `play_intro` consome.

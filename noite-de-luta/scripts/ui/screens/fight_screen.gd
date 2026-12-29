@@ -11,6 +11,9 @@ const Playbook := preload("res://scripts/systems/corner_book.gd")
 ## ajustam o plano sozinhos e o intervalo mostra o que cada um pediu.
 ## Com o aparelho deitado, o placar e o palco ficam à esquerda e as abas, o conteúdo e o rodapé
 ## vão para uma coluna à direita.
+## Desde a 4.23, em pé só ficam o placar, o octógono e os quatro gritos. Vista, velocidade e painel
+## moram num botão só (`FightOptions`), a faixa em cima dos gritos conta o que cada ordem mudou
+## (`CornerEcho`) e a luta para duas ou três vezes para quem joga decidir (`FightMoments`).
 
 const Recording := preload("res://scripts/systems/bout_recording.gd")
 const Review := preload("res://scripts/ui/components/tape_review.gd")
@@ -24,6 +27,12 @@ const Corner := preload("res://scripts/systems/fight_corner.gd")
 const Commentary := preload("res://scripts/ui/fight2d/live_commentary.gd")
 const RoundTV := preload("res://scripts/ui/fight2d/round_broadcast.gd")
 const Theater := preload("res://scripts/ui/components/fight_theater.gd")
+const Moments := preload("res://scripts/systems/fight_moments.gd")
+const CornerEcho := preload("res://scripts/systems/corner_echo.gd")
+const TableDeal := preload("res://scripts/systems/table_deal.gd")
+const EchoStrip := preload("res://scripts/ui/components/fight_echo.gd")
+const MomentCard := preload("res://scripts/ui/components/fight_moment.gd")
+const Options := preload("res://scripts/ui/components/fight_options.gd")
 ## Quem só assiste em tela cheia não precisa tocar a cada intervalo: o round seguinte vem sozinho.
 const NEXT_S := [9.0, 5.0, 3.0]
 const TABS := [["lances", "Lances"], ["numeros", "Números"], ["placar", "Placar"]]
@@ -47,8 +56,19 @@ const SHOUTS := {
 		["finaliza", "Finaliza!", {"por_baixo": 2}, {}],
 	],
 }
-## Quantos lances narrados ficam na tela durante o round.
+## Quantos lances narrados ficam na tela: na coluna do aparelho deitado, embaixo do octógono e na
+## vista em texto, em que eles são a luta.
 const FEED_LINES := 3
+const FEED_SLIM := 2
+const FEED_TEXT := 11
+## Altura guardada para os lances embaixo do octógono, em pé.
+const FEED_H := 84.0
+## Distância dos botões de brecha e toalha até o pé da imagem: o placar da transmissão fica livre.
+const CUE_LIFT := 104
+## Depois de uma decisão a luta corre no ritmo normal por este tempo, para dar para ver.
+const WATCH_S := 22.0
+## Espera máxima (segundos de verdade) para o golpe terminar na imagem antes de a folha abrir.
+const MOMENT_WAIT_S := 2.6
 
 var _exhibition: GameWorld
 var _preview_mode := "2d"
@@ -87,6 +107,7 @@ var _caption: Label
 var _board: PanelContainer
 var _board_holder: MarginContainer
 var _board_matchup: Control
+var _strip: Control
 var _clock_lbl: Label
 var _round_lbl: Label
 var _pips: FightHud.Pips
@@ -106,6 +127,28 @@ var _spotted := {}
 var _spot_used := {}
 var _cue_row: HBoxContainer
 var _cue_key := ""
+## A brecha e a toalha por cima do octógono, acima do placar da transmissão.
+var _cue_host: MarginContainer
+## Faixa em cima dos gritos e a ordem que ela está medindo: {key, tag, from, secs}.
+var _echo: EchoStrip
+var _order := {}
+## Recados com hora marcada na luta: o motor resolve antes, a faixa fala quando a imagem chega.
+var _notes: Array = []
+var _upset := 0
+## Momentos decisivos: a memória da luta, o que está esperando a imagem, a folha aberta e a escolha
+## que ainda corre. `_table` é o presidente na mesa da própria noite.
+var _memo := Moments.memo()
+var _moment := {}
+var _moment_at := 0.0
+var _moment_wait := 0.0
+var _moment_card: MomentCard
+var _trail := {}
+var _slow_until := -1.0
+var _decided: Array = []
+var _table := false
+var _table_info := {}
+## A apresentação dos lutadores está na tela: o rodapé só tem o botão de pular.
+var _held := false
 ## Luta animada (lances do motor encenados) e onde ela está na lista de lances.
 var _stage: RoundTV
 var _tv_tag: Label
@@ -165,6 +208,8 @@ func setup(p: Dictionary) -> void:
 	_exhibition = p.get("exhibition")
 	_preview_mode = String(p.get("view", "2d"))
 	show_nav = false
+	# O caixa volta com o resultado: durante a luta a barra de cima é só o nome da noite.
+	show_money = false
 	screen_title = "Luta"
 	intro_enabled = false
 	_speed = AppSettings.fight_speed
@@ -210,6 +255,9 @@ func _ready() -> void:
 		_show_result(bool(params.get("fresh", false)))
 		return
 	_champ_before = _holder(w, _b)
+	_table = _spectator and _exhibition == null and TableDeal.presides(w, ev)
+	if _table:
+		_table_info = TableDeal.info(w, _b)
 	# A torcida da casa: ginásio pequeno, arena ou noite grande (1.56.0).
 	_booth.setup(w, _b)
 	Sfx.crowd_start(_booth.audience([0.55, 0.9, 1.12][clampi(FightStage2D.production_for(w, ev), 0, 2)]))
@@ -289,6 +337,9 @@ func on_show() -> void:
 
 ## Voltar do Android e Esc saem da tela cheia antes de sair da luta.
 func editor_back() -> bool:
+	if is_instance_valid(_moment_card):
+		_moment_card.leave()
+		return true
 	if _pad != null:
 		_control_menu()
 		return true
@@ -415,11 +466,11 @@ func _sync_cinema() -> void:
 	if _side_col != null:
 		_side_col.visible = not on
 	_scroll_node.visible = not on
-	_tabs_holder.visible = not on and _state == "round"
+	# Em pé as abas moram no botão de ajustes; deitado há uma coluna inteira para elas.
+	_tabs_holder.visible = not on and _state == "round" and _land
 	if _stage_holder != null:
 		_stage_holder.add_theme_constant_override(&"margin_top", 0 if on else UITokens.S2)
 		_stage_holder.add_theme_constant_override(&"margin_bottom", UITokens.S2 if _land and not on else 0)
-		_stage_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL if _land or on else Control.SIZE_FILL
 	if _stage != null:
 		_stage.set_theater(on, AppSettings.theater_score and _pad == null, body_edge.position)
 	if _pad != null:
@@ -483,6 +534,7 @@ func _theater_buttons() -> void:
 		UIKit.clear(_theater.extra)
 		_theater.extra.visible = false
 		UIKit.clear(_theater.cue)
+		UIKit.clear(_theater.note)
 	_next_button = null
 	if _state == "corner":
 		if _next_left <= 0.0:
@@ -514,9 +566,7 @@ func _theater_action(command: String) -> void:
 			_hold(not _desk_paused)
 			_theater_buttons()
 		"speed":
-			_speed = (_speed + 1) % AppSettings.FIGHT_SPEEDS.size()
-			AppSettings.fight_speed = _speed
-			AppSettings.save_settings()
+			_set_speed((_speed + 1) % AppSettings.FIGHT_SPEEDS.size())
 			_theater_buttons()
 		"view":
 			_view_mode = "2d" if _view3d != null else "octagon3d"
@@ -529,14 +579,90 @@ func _theater_action(command: String) -> void:
 
 
 ## Enquanto o relógio espera pela apresentação, pular começa o round.
-## Depois do sino preserva o atalho de simular o restante do round.
+## Depois do sino preserva o atalho de simular o restante do round. Quem pula não decide nada: os
+## momentos só param a luta de quem está assistindo.
 func _advance_broadcast() -> void:
 	_hold(false)
 	if _stage != null and _stage.holding():
 		_stage.skip_intro()
 		return
+	_moment = {}
 	_clock = 99999.0
 	_skip = true
+
+
+## A velocidade escolhida vale daqui em diante, inclusive para quem ainda via a decisão no normal.
+func _set_speed(k: int) -> void:
+	_speed = k
+	_slow_until = -1.0
+	AppSettings.fight_speed = k
+	AppSettings.save_settings()
+
+
+func _set_view(key: String) -> void:
+	if _view_mode == key:
+		return
+	_view_mode = key
+	AppSettings.save_settings()
+	_mount_view()
+	if _state == "round":
+		_controls()
+
+
+# --- Ajustes da transmissão ----------------------------------------------------------------
+
+## Vista, velocidade, painel e o que só se usa de vez em quando, com a luta parada enquanto a folha
+## está aberta.
+func _options_menu() -> void:
+	if _state != "round" or _paused or UIManager.has_modal() or _e == null:
+		return
+	if not _e.round_live:
+		_hold(false)
+		return
+	var keep := _desk_paused
+	_hold(true)
+	var rows: Array = []
+	if _stage != null:
+		rows.append(["cinema", "tela_cheia", I18n.t("Tela cheia")])
+	if _stage_holder != null:
+		rows.append(["play", "glove", I18n.t("Lutar")])
+	rows.append(["damage", "heart", I18n.t("Mapa de danos")])
+	rows.append(["skip", "skip", I18n.t("Pular o round")])
+	var sheet := Options.new()
+	sheet.setup({"view": _view_mode if _stage_holder != null else "", "speed": str(_speed),
+		"tab": "" if _land else _tab, "tabs": TABS, "rows": rows})
+	var after := {"do": ""}
+	sheet.action.connect(_options_action.bind(after))
+	UIManager.show_modal(sheet, true).tree_exited.connect(_options_closed.bind(after, keep), CONNECT_ONE_SHOT)
+
+
+## Vista, velocidade e painel valem na hora, com a folha aberta; o resto fecha a folha antes.
+func _options_action(command: String, value: String, after: Dictionary) -> void:
+	match command:
+		"view":
+			_set_view(value)
+		"speed":
+			_set_speed(int(value))
+		"tab":
+			_set_tab(value)
+		_:
+			after["do"] = command
+			UIManager.close_modal()
+
+
+func _options_closed(after: Dictionary, keep: bool) -> void:
+	if not is_inside_tree():
+		return
+	_hold(keep)
+	match String(after["do"]):
+		"cinema":
+			_set_cinema(true)
+		"play":
+			_control_menu()
+		"damage":
+			_open_damage()
+		"skip":
+			_advance_broadcast()
 
 
 ## Para e solta a luta inteira: relógio, palco e câmera.
@@ -561,24 +687,48 @@ func _tick_next(delta: float) -> void:
 		_start_round()
 
 
+## Em pé, durante o round, o octógono fica com tudo o que sobra do placar e dos gritos.
+func _open_stage() -> bool:
+	return _state == "round" and _tab == "lances" and not _land and not _cinema and _stage != null
+
+
 ## Em pé, o palco encolhe quando a luta acaba: o resultado precisa do espaço.
 func _stage_h() -> float:
 	if _cinema:
 		return 0.0
 	if _land:
 		return 220.0
+	if _open_stage():
+		return 272.0
 	var h := FightStage2D.stage_height()
 	if _state == "recap":
 		return clampf(UILayout.viewport.y - 650.0, 280.0, h)
 	if _state == "round":
-		# Reserva lugar para ler o lance mais recente ou o quadro de alvos.
-		var free := UILayout.viewport.y - (698.0 if _tab == "lances" else 936.0)
-		return maxf(272, minf(h if _tab == "lances" else h * 0.70, free))
+		# Números e placar pedem a tela: o octógono divide o espaço com eles.
+		return maxf(272, minf(h * 0.70, UILayout.viewport.y - 780.0))
 	return h * (0.6 if _state == "done" else 0.5)
 
 
 func _size_stage(animate: bool = false) -> void:
 	var h := _stage_h()
+	var open := _open_stage()
+	if _stage_holder != null:
+		var fill := Control.SIZE_EXPAND_FILL if _land or _cinema or open else Control.SIZE_FILL
+		if animate and _stage_holder.size_flags_vertical == Control.SIZE_EXPAND_FILL and fill == Control.SIZE_FILL:
+			# O palco solto encolhe a partir do tamanho que tinha na tela.
+			for n: Control in [_view3d if _view3d != null else _stage]:
+				if n != null and n.size.y > h:
+					n.custom_minimum_size.y = n.size.y
+		_stage_holder.size_flags_vertical = fill
+	# Com o octógono aberto o placar é o da própria transmissão. A faixa da noite e os nomes de cima
+	# só repetiriam o que já está na imagem.
+	_strip.visible = not open
+	_board_matchup.visible = _stage == null or (_stage.broadcast_profile() == "neutral" and not open)
+	_scroll_node.size_flags_vertical = Control.SIZE_FILL if open else Control.SIZE_EXPAND_FILL
+	_scroll_node.custom_minimum_size.y = FEED_H if open else 0.0
+	_scroll_node.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER if open else ScrollContainer.SCROLL_MODE_AUTO
+	_margin_node.add_theme_constant_override(&"margin_top", UITokens.S1 if open else UITokens.S3)
+	_margin_node.add_theme_constant_override(&"margin_bottom", 0 if open else UITokens.S6)
 	for n: Control in [_view3d if _view3d != null else _stage]:
 		if n == null:
 			continue
@@ -595,7 +745,8 @@ func _build_board(w: GameWorld) -> void:
 	_board = PanelContainer.new()
 	_board.theme_type_variation = "Card"
 	var v := UIKit.vbox(UITokens.S1)
-	v.add_child(_broadcast_strip(w))
+	_strip = _broadcast_strip(w)
+	v.add_child(_strip)
 	var top := UIKit.hbox(UITokens.S2)
 	_board_matchup = top
 	for i in 2:
@@ -886,8 +1037,6 @@ func _mount_view() -> void:
 			_cinema_want = false
 			_refresh_live()
 		_sync_desk()
-	if _board_matchup != null:
-		_board_matchup.visible = _stage == null or _stage.broadcast_profile() == "neutral"
 	_size_stage()
 	_sync_cinema()
 
@@ -955,16 +1104,6 @@ func _open_damage() -> void:
 			_stage.ring_voice.pause(not playing), CONNECT_ONE_SHOT)
 
 
-func _toggle_view() -> void:
-	var i := AppSettings.FIGHT_VIEWS.find(_view_mode)
-	_view_mode = AppSettings.FIGHT_VIEWS[(i + 1) % AppSettings.FIGHT_VIEWS.size()]
-	AppSettings.save_settings()
-	if _stage_holder != null:
-		_mount_view()
-	if _state == "round":
-		_controls()
-
-
 func _set_meter(side: int, metric: int, value: float) -> void:
 	var number: Label = _bar_numbers[side][metric]
 	var amount := clampi(roundi(value), 0, 100)
@@ -1000,6 +1139,8 @@ func _update_board(ev: Dictionary) -> void:
 		_pos_lbl.text = "No clinch"
 	else:
 		_pos_lbl.text = "Em pé"
+	if _echo != null and is_instance_valid(_echo):
+		_echo.rest(I18n.t(_pos_lbl.text))
 
 
 ## Números ao vivo: a linha do placar (luta inteira) e a aba aberta.
@@ -1034,6 +1175,7 @@ func _set_tab(k: String) -> void:
 	_size_stage()
 	if _feed != null:
 		_feed.visible = k == "lances"
+		_trim_feed()
 	if _num_box != null:
 		_num_box.visible = k == "numeros"
 	if _score_box != null:
@@ -1081,7 +1223,11 @@ func _start_round() -> void:
 	c.add_child(_feed)
 	_build_numbers(c)
 	_build_score(c)
-	_tabs_holder.visible = true
+	_tabs_holder.visible = _land
+	_moment = {}
+	_notes.clear()
+	_order = {}
+	_slow_until = -1.0
 	_set_tab(_tab)
 	_ctx = "pe"
 	_mini.visible = false
@@ -1147,32 +1293,62 @@ func _build_score(c: Container) -> void:
 	c.add_child(_score_box)
 
 
+## O rodapé do round. Em pé: a faixa do que o atleta fez, os quatro gritos e o botão de ajustes. Quem
+## só assiste fica com o pular. Na apresentação ninguém grita: o rodapé pula a caminhada.
 func _controls() -> void:
 	var foot := footer()
 	UIKit.clear(foot)
 	_shout_row = null
 	_cue_row = null
+	_echo = null
+	if is_instance_valid(_cue_host):
+		_cue_host.queue_free()
+	_cue_host = null
 	if _theater != null:
 		UIKit.clear(_theater.extra)
 		UIKit.clear(_theater.cue)
+		UIKit.clear(_theater.note)
 	if _pad != null:
 		return
+	if _side >= 0 or _table:
+		_echo = EchoStrip.new()
+		_echo.solo = _theater != null
+		if _side >= 0:
+			_echo.who = _e.f[_side].short_name()
+			_echo.who_ink = FightHud.corner_color(_side).lightened(0.25)
+		if _theater != null:
+			_theater.show_note(_echo)
+		else:
+			foot.add_child(_echo)
+		_echo.rest(I18n.t(_pos_lbl.text))
 	if _side >= 0:
 		# O corner grita e o lutador muda o jeito de lutar dali em diante.
 		_cue_row = UIKit.hbox(UITokens.S1)
 		_cue_row.visible = false
 		_cue_key = ""
-		foot.add_child(_cue_row)
 		_shout_row = UIKit.hbox(UITokens.S1)
 		_shout_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		foot.add_child(_shout_row)
-		_fill_shouts()
 		if _theater != null:
 			# O corner continua valendo: os gritos na bandeja, a janela e a toalha sempre à vista.
-			_cue_row.reparent(_theater.cue, false)
-			_shout_row.reparent(_theater.extra, false)
+			_theater.cue.add_child(_cue_row)
+			_theater.extra.add_child(_shout_row)
 			_theater.extra.visible = true
+		elif _open_stage():
+			# A brecha e a toalha entram por cima da imagem: o octógono não muda de tamanho quando
+			# elas aparecem.
+			_cue_host = UIKit.margin(_cue_row, UITokens.GUTTER_DENSE, 0, UITokens.GUTTER_DENSE, CUE_LIFT)
+			_cue_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_cue_row.size_flags_vertical = Control.SIZE_SHRINK_END
+			_cue_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_stage_holder.add_child(_cue_host)
+		else:
+			foot.add_child(_cue_row)
+		_fill_shouts()
+	if _theater != null:
+		return
 	if _desk != null:
+		if _shout_row != null:
+			foot.add_child(_shout_row)
 		_sync_desk()
 		var commands := UIKit.hbox(UITokens.S2)
 		for button: Button in [UIKit.button(I18n.t("Lutar"), "PrimaryButton", _control_menu), UIKit.button("Pular", "GhostButton", _desk_action.bind("skip"))]:
@@ -1180,36 +1356,17 @@ func _controls() -> void:
 			commands.add_child(button)
 		foot.add_child(commands)
 		return
-	if _stage_holder != null:
-		var modes: Array = []
-		for i in AppSettings.FIGHT_VIEWS.size():
-			modes.append([AppSettings.FIGHT_VIEWS[i], AppSettings.FIGHT_VIEW_NAMES[i]])
-		var views := UIKit.hbox(UITokens.S2)
-		var picker := UIKit.segment(modes,_view_mode,func(k: String):
-			if _view_mode != k:
-				_view_mode = k
-				AppSettings.save_settings()
-				_mount_view()
-				(func():
-					if _state == "round":
-						_controls()).call_deferred())
-		picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		views.add_child(picker)
-		views.add_child(UIKit.button(I18n.t("Lutar"), "PrimaryButton", _control_menu))
-		if _stage != null:
-			views.add_child(UIKit.button("Tela cheia", "GhostButton", _set_cinema.bind(true)))
-		foot.add_child(views)
-	var row := UIKit.hbox(UITokens.S2)
-	var items: Array = []
-	for i in AppSettings.FIGHT_SPEED_NAMES.size():
-		items.append([str(i), AppSettings.FIGHT_SPEED_NAMES[i]])
-	var seg := UIKit.segment(items, str(_speed), func(k: String):
-		_speed = int(k)
-		AppSettings.fight_speed = _speed
-		AppSettings.save_settings())
-	seg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(seg)
-	row.add_child(UIKit.button("Pular", "GhostButton", _advance_broadcast))
+	var row := UIKit.hbox(UITokens.S1)
+	if _held or _shout_row == null:
+		var skip := UIKit.button(I18n.t("Pular apresentação") if _held else I18n.t("Pular o round"), "GhostButton", _advance_broadcast)
+		skip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(skip)
+	if _shout_row != null:
+		_shout_row.visible = not _held
+		row.add_child(_shout_row)
+	var gear := UIKit.icon_button("gear", _options_menu, I18n.t("Transmissão"))
+	gear.custom_minimum_size = Vector2(UITokens.H_BUTTON_SM, UITokens.H_BUTTON_SM)
+	row.add_child(gear)
 	foot.add_child(row)
 
 
@@ -1365,6 +1522,12 @@ func _direct_frame(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or UIManager.has_modal() or UIManager.current() != self:
 		return
+	if is_instance_valid(_moment_card):
+		# Com a folha aberta só valem as escolhas dela: nada de pausar, trocar vista ou pular por baixo.
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_1, KEY_2, KEY_3]:
+			_moment_card.pick_index(event.keycode - KEY_1)
+			get_viewport().set_input_as_handled()
+		return
 	if _pad != null:
 		if not _desk_paused and _pad.handle(event):
 			get_viewport().set_input_as_handled()
@@ -1441,8 +1604,7 @@ func _desk_action(command: String) -> void:
 					_view_mode = command
 					_mount_view()
 			elif command in ["0", "1", "2"]:
-				_speed = int(command)
-				AppSettings.fight_speed = _speed
+				_set_speed(int(command))
 			AppSettings.save_settings()
 	_sync_desk()
 
@@ -1472,7 +1634,8 @@ func _fill_shouts() -> void:
 ## (volta ao equilíbrio).
 func _shout(sh: Array) -> void:
 	var release := _shout_on(sh) and not (sh[3] as Dictionary).is_empty()
-	if not _heard(String(sh[1])):
+	var tag := I18n.t(String(sh[1]))
+	if not _heard(tag, "" if release else String(sh[0])):
 		return
 	var change: Dictionary = sh[3] if release else sh[2]
 	for k: String in change:
@@ -1481,30 +1644,51 @@ func _shout(sh: Array) -> void:
 	_fill_shouts()
 
 
-## Põe o grito na narração. O atleta frio obedece; balançado, no calor da briga ou soterrado de
-## ordens ele segue no automático, e a linha diz por quê.
-func _heard(text: String) -> bool:
+## O atleta frio obedece; balançado, no calor da briga ou soterrado de ordens ele segue no
+## automático ou responde atravessado. A faixa diz qual dos três foi, e por quê. Com `key`, ela
+## volta em alguns segundos contando o que a ordem mudou.
+func _heard(text: String, key: String = "") -> bool:
 	var now := minf(_clock, FightEngine.ROUND_S)
 	var got := Corner.hears(_e, _side, _calls, now - _last_call)
 	_calls += 1
 	_last_call = now
-	if _feed != null:
-		var me := _e.f[_side]
-		var h := UIKit.hbox(8)
-		var t := UIKit.label(Fmt.clock(FightEngine.ROUND_S - now), "Meta")
-		t.custom_minimum_size.x = 52
-		t.add_theme_font_override(&"font", DataTable.tabular_font())
-		h.add_child(t)
-		var mark := ColorRect.new()
-		mark.custom_minimum_size = Vector2(3, 0)
-		mark.color = UIColors.GOLD if got.ok else UIColors.DIM
-		h.add_child(mark)
-		var line := "Corner de %s: “%s”" % [me.short_name(), text]
-		if not got.ok:
-			line = I18n.t("“%s” %s não ouviu: %s.") % [text, me.short_name(), I18n.t(String(got.why))]
-		h.add_child(UIKit.colored(line, UIColors.GOLD if got.ok else UIColors.MUTED, "Small", true))
-		_push_line(h)
-	return bool(got.ok)
+	_order = {}
+	if bool(got.ok):
+		_say(I18n.t("Obedeceu"), "“%s”" % text, 1)
+		if key != "":
+			_order = {"key": key, "tag": text, "from": now, "secs": CornerEcho.WINDOW[clampi(_speed, 0, 2)]}
+		return true
+	var why := Corner.reason(_e.f[_side], String(got.why))
+	if String(got.mood) == "irrita":
+		# Discutir com o córner custa alguns segundos de guarda.
+		Corner.upset(_e, _side)
+		_upset += 1
+		Sfx.vibrate(40)
+		_say(I18n.t("Se irritou"), "%s %s" % [why, I18n.t("Guarda aberta por %d s.") % int(Corner.UPSET_S)], -1)
+	else:
+		_say(I18n.t("Ignorou"), why, -1)
+	return false
+
+
+func _say(tag: String, text: String, tone: int, stay := EchoStrip.STAY) -> void:
+	if _echo != null and is_instance_valid(_echo):
+		_echo.say(tag, text, tone, stay)
+
+
+## A ordem em andamento: quando se cumpre, ou quando a janela fecha, a faixa conta o que mudou.
+func _follow_order() -> void:
+	if _order.is_empty():
+		return
+	var now := minf(_clock, FightEngine.ROUND_S)
+	var over := now >= float(_order.from) + float(_order.secs)
+	var closing := not _e.round_live and _shown >= _events.size()
+	if closing and now - float(_order.from) < CornerEcho.MIN_S:
+		_order = {}
+		return
+	var got := CornerEcho.read(_events.slice(0, _shown), _side, String(_order.key), float(_order.from), now)
+	if over or closing or bool(got.done):
+		_say(String(_order.tag), String(got.text), int(got.tone))
+		_order = {}
 
 
 ## A janela que o córner enxerga no rival e, quando o seu atleta apanha demais, a toalha.
@@ -1537,7 +1721,7 @@ func _call_opening() -> void:
 	if o.is_empty() or _state != "round" or _e.finished:
 		return
 	_spot_used[o.key] = _e.round_no
-	if _heard(String(o.text_f if _e.f[1 - _side].is_female() else o.text)):
+	if _heard(I18n.t(String(o.text_f if _e.f[1 - _side].is_female() else o.text)), String(o.key)):
 		for k: String in (o.plan as Dictionary):
 			_plan[k] = int(o.plan[k])
 		_e.set_plan(_side, _plan)
@@ -1587,12 +1771,20 @@ func _throw_towel() -> void:
 ## Põe uma linha na narração e deixa só as últimas na tela.
 func _push_line(h: Control) -> void:
 	_feed.add_child(h)
+	_trim_feed()
+
+
+## Embaixo do octógono cabem os dois últimos lances; na vista em texto eles são a luta inteira.
+func _trim_feed() -> void:
+	if _feed == null or not is_instance_valid(_feed):
+		return
+	var room := FEED_SLIM if _open_stage() else (FEED_TEXT if _stage == null else FEED_LINES)
 	var kids := _feed.get_children().filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
-	while kids.size() > FEED_LINES:
+	while kids.size() > room:
 		(kids.pop_front() as Node).queue_free()
 	var n := kids.size()
 	for i in n:
-		(kids[i] as Control).modulate.a = [0.4, 0.7, 1.0][clampi(i + 3 - n, 0, 2)]
+		(kids[i] as Control).modulate.a = 1.0 if i == n - 1 else (0.55 if room <= FEED_LINES else 0.75)
 
 
 func _process(delta: float) -> void:
@@ -1608,16 +1800,24 @@ func _process(delta: float) -> void:
 		return
 	# Na apresentação dos lutadores (round 1, vista 2D) o relógio espera; "Pular" passa por cima.
 	var held := _stage != null and _stage_holder.visible and _stage.holding() and _clock < 9000.0
+	if held != _held:
+		_held = held
+		if _pad == null:
+			_controls()
 	var previous := _clock
 	if _pad != null:
 		if not held and not UIManager.has_modal():
 			_direct_frame(delta)
 	else:
 		if not held:
-			_clock += delta * AppSettings.FIGHT_SPEEDS[clampi(_speed, 0, AppSettings.FIGHT_SPEEDS.size() - 1)]
+			var pace: float = AppSettings.FIGHT_SPEEDS[clampi(_speed, 0, AppSettings.FIGHT_SPEEDS.size() - 1)]
+			_clock += delta * (1.0 if _clock < _slow_until else pace)
+		if not _moment.is_empty():
+			# O motor já parou no lance. A imagem alcança, termina o golpe e a folha abre.
+			_clock = minf(_clock, _moment_at)
 		var guard := 0
-		while _e.round_live and _e.t <= _clock and guard < 400:
-			_e.step_round()
+		while _moment.is_empty() and _e.round_live and _e.t <= _clock and guard < 400:
+			_step()
 			guard += 1
 	var last: Dictionary = {}
 	while _shown < _events.size() and float((_events[_shown] as Dictionary)["t"]) <= _clock:
@@ -1629,6 +1829,14 @@ func _process(delta: float) -> void:
 		_refresh_live()
 		_refresh_cue()
 	_feed_stage()
+	_follow_order()
+	while not _notes.is_empty() and float(_notes[0].t) <= _clock:
+		var note: Dictionary = _notes.pop_front()
+		_say(String(note.tag), String(note.text), int(note.tone))
+	if not _moment.is_empty() and _clock >= _moment_at and _shown >= _events.size():
+		_moment_wait += delta
+		if _stage == null or not _stage_holder.visible or _stage.idle() or _moment_wait > MOMENT_WAIT_S:
+			_open_moment()
 	var shown_clock := minf(_clock, FightEngine.ROUND_S)
 	# No intervalo entre ações, o último texto não determina o relógio da luta.
 	if _e.finished and _shown > 0 and _shown >= _events.size():
@@ -1657,6 +1865,86 @@ func _process(delta: float) -> void:
 	if not _e.round_live and _shown >= _events.size() and (_clock >= FightEngine.ROUND_S or _e.finished) and not stage_busy:
 		set_process(false)
 		_end_round()
+
+
+# --- Momentos decisivos --------------------------------------------------------------------
+
+## Anda um trecho da luta e vê se ele pede uma decisão. Quem pulou o round não é interrompido.
+func _step() -> void:
+	var before := _e.t
+	_e.step_round()
+	if _side < 0 and not _table:
+		return
+	if _side >= 0:
+		Moments.watch(_e, _side, _memo, _e.t - before)
+		if not _trail.is_empty() and Moments.due(_e, _trail):
+			_close_trail()
+	if not _trail.is_empty() or _clock > 9000.0 or _e.finished:
+		return
+	_moment = Moments.table(_e, _memo, _table_info) if _table else Moments.spot(_e, _side, _memo)
+	if not _moment.is_empty():
+		_moment_at = _e.t
+		_moment_wait = 0.0
+
+
+## A janela da escolha fechou: guarda o que ela rendeu e devolve o plano de antes.
+func _close_trail() -> void:
+	var got := Moments.outcome(_e, _side, _trail)
+	_plan = (_e.plans[_side] as Dictionary).duplicate()
+	_decided.append([int(_trail.r), roundi(float(_trail.t)), String(_trail.moment), String(_trail.pick), int(got[0]), String(got[1]), String(_trail.text)])
+	_notes.append({"t": minf(_e.t, FightEngine.ROUND_S), "tag": String(_trail.text), "text": String(got[1]), "tone": int(got[0])})
+	_trail = {}
+	_fill_shouts()
+
+
+func _open_moment() -> void:
+	if is_instance_valid(_moment_card):
+		return
+	_hold(true)
+	Sfx.vibrate(40)
+	Sfx.play("sheet", -9.0)
+	_moment_card = MomentCard.new()
+	var leave := "" if _table else (I18n.t("Seguir o plano") if world().role == "atleta" and _exhibition == null else I18n.t("Deixar com o atleta"))
+	if not _table and _exhibition == null and world().role != "atleta" and _e.f[_side].is_female():
+		leave = I18n.t("Deixar com a atleta")
+	_moment_card.setup(_moment, "R%d · %s" % [_e.round_no, Fmt.clock(FightEngine.ROUND_S - _moment_at)], leave,
+		FightHud.corner_color(_side) if _side >= 0 else UIColors.GOLD)
+	_moment_card.chosen.connect(_decide)
+	add_child(_moment_card)
+
+
+## A escolha entra na luta agora e a velocidade volta ao normal por alguns segundos: decidir e não
+## ver o que aconteceu não vale nada.
+func _decide(pick: Dictionary) -> void:
+	var m := _moment
+	_moment = {}
+	if is_instance_valid(_moment_card):
+		_moment_card.queue_free()
+	_moment_card = null
+	if _table:
+		_decide_table(m, pick)
+	else:
+		_trail = Moments.apply(_e, _side, _memo, m, pick)
+		if not pick.is_empty():
+			_plan = (_e.plans[_side] as Dictionary).duplicate()
+			_order = {}
+			_say(String(pick.text), "", 0)
+			_slow_until = _clock + WATCH_S
+			_fill_shouts()
+			if _e.finished:
+				_close_trail()
+	_hold(false)
+
+
+## O presidente decidiu na mesa. O que mexe com os atletas entra no motor; a conta e a palavra dada
+## ficam para o fim da luta (`TableDeal.settle`).
+func _decide_table(m: Dictionary, pick: Dictionary) -> void:
+	if pick.is_empty():
+		pick = (m.picks as Array).back()
+	var done := Moments.table_apply(_e, _memo, m, pick)
+	_decided.append([_e.round_no, roundi(_e.t), String(m.key), String(pick.key), 0, "", String(pick.text), int(m.get("side", -1)), bool(done.get("stopped", false))])
+	_say(String(pick.text), "", 0)
+	_slow_until = _clock + WATCH_S
 
 
 ## Com o painel de lances recolhido, a cabine usa uma única linha na área
@@ -1710,9 +1998,18 @@ func _add_line(ev: Dictionary) -> void:
 	mark.custom_minimum_size = Vector2(3, 0)
 	mark.color = Color(0, 0, 0, 0) if side < 0 else FightHud.corner_color(side)
 	h.add_child(mark)
-	var var_name := "H3" if kind in ["forte", "kd", "fin", "fim", "queda"] else ("Small" if kind == "info" else "")
-	var l := UIKit.label(String(ev["text"]), var_name, true)
-	l.max_lines_visible = 2
+	# Embaixo do octógono cada lance é uma linha só; quem quer a história inteira abre a vista em texto.
+	var slim := _open_stage()
+	var strong := kind in ["forte", "kd", "fin", "fim", "queda"]
+	var l := UIKit.label(String(ev["text"]), "Small" if slim else ("H3" if strong else ("Small" if kind == "info" else "")), not slim)
+	if slim:
+		l.clip_text = true
+		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.add_theme_font_override(&"font", Fonts.ui(700 if strong else 480, 92))
+		l.add_theme_font_size_override(&"font_size", 19)
+	else:
+		l.max_lines_visible = 2
 	if kind in ["kd", "fim"]:
 		l.add_theme_color_override(&"font_color", UIColors.GOLD)
 	elif kind == "fin":
@@ -1725,10 +2022,12 @@ func _add_line(ev: Dictionary) -> void:
 	if not _skip and _clock <= FightEngine.ROUND_S:
 		var line := _booth.receive(ev, _base)
 		if not line.is_empty():
-			var comment := UIKit.colored(line, UIColors.GOLD, "Small", true)
-			comment.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-			comment.max_lines_visible = 2
-			_push_line(comment)
+			if not slim:
+				# A cabine só comenta onde sobra linha. Em pé, os dois últimos lances valem mais.
+				var comment := UIKit.colored(line, UIColors.GOLD, "Small", true)
+				comment.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+				comment.max_lines_visible = 2
+				_push_line(comment)
 			if not _booth.reaction.is_empty():
 				Sfx.react(_booth.reaction, -6.0)
 	if kind == "fim" and not _stage_audible():
@@ -1744,6 +2043,10 @@ func _add_line(ev: Dictionary) -> void:
 func _end_round() -> void:
 	if _caption != null:
 		_caption.hide()
+	if not _trail.is_empty():
+		_close_trail()
+	_notes.clear()
+	_order = {}
 	if _pad != null:
 		# A escolha sobrevive ao intervalo. A reprise recebe somente a fita.
 		_drop_pad()
@@ -2111,10 +2414,18 @@ func _read_for(rs: Array, i: int) -> String:
 
 func _finish() -> void:
 	_state = "done"
+	show_money = true
 	var res := _e.finalize()
+	if _side >= 0:
+		if not _decided.is_empty():
+			res["moments"] = _decided
+		if _upset > 0:
+			res["upset"] = _upset
 	var w := world()
 	if _exhibition == null:
 		Career.resolve(w, _b, res, _e)
+		if _table and not _decided.is_empty():
+			_b.result["table"] = TableDeal.settle(w, _b, _decided, _table_info)
 		GameManager.save_now()
 	else:
 		Exhibition.settle(w, _b, _e, res)
@@ -2131,6 +2442,7 @@ func _finish() -> void:
 	_size_stage(true)
 	_show_result(true)
 	_sync_cinema()
+	UIManager.refresh_chrome()
 
 
 ## Guarda os lances principais da luta para rever no perfil.
@@ -2325,6 +2637,9 @@ func _show_result(fresh: bool = false) -> void:
 			var tone := int(ln[1])
 			yc.add_child(UIKit.colored(String(ln[0]), UIColors.GREEN if tone > 0 else (UIColors.RED if tone < 0 else UIColors.TEXT), "Body", true))
 		rest.append(UIKit.card_panel(yc))
+	var hours := _decisive(res)
+	if hours != null:
+		rest.append(hours)
 	# A entrevista no octógono: uma fala logo depois do resultado (Press).
 	# 1.73: a fala escolhida também sai da boca do lutador na entrevista do palco.
 	var talk := PressKit.talk_card(w, _b, fresh, func(q: String):
@@ -2411,6 +2726,34 @@ func _show_result(fresh: bool = false) -> void:
 		done.call()
 		if fresh:
 			Anim.stagger(c.get_children())
+
+
+## As escolhas dos momentos decisivos (ou da mesa da liga) e o que cada uma rendeu.
+func _decisive(res: Dictionary) -> Control:
+	var rows: Array = []
+	for d: Array in res.get("moments", []):
+		if String(d[5]) != "":
+			rows.append(["R%d %s" % [int(d[0]), Fmt.clock(FightEngine.ROUND_S - float(d[1]))], String(d[6]), String(d[5]), int(d[4])])
+	for d: Array in res.get("table", []):
+		rows.append(["", String(d[0]), String(d[1]), int(d[2])])
+	if rows.is_empty():
+		return null
+	var card := UIKit.card("Card", UITokens.S1)
+	card.add_child(UIKit.label(I18n.t("À mesa") if res.has("table") else I18n.t("Na hora decisiva"), "Section"))
+	for r: Array in rows:
+		var h := UIKit.hbox(UITokens.S1)
+		if String(r[0]) != "":
+			var when := UIKit.label(String(r[0]), "Meta")
+			when.custom_minimum_size.x = 84
+			when.add_theme_font_override(&"font", DataTable.tabular_font())
+			h.add_child(when)
+		var v := UIKit.vbox(0)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.add_child(UIKit.label(String(r[1]), "H3", true))
+		v.add_child(UIKit.colored(String(r[2]), UIColors.GREEN if int(r[3]) > 0 else (UIColors.RED if int(r[3]) < 0 else UIColors.MUTED), "Small", true))
+		h.add_child(v)
+		card.add_child(h)
+	return UIKit.card_panel(card)
 
 
 ## A final da temporada e o título da outra liga são apurados fora

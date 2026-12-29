@@ -218,6 +218,9 @@ static func after_fight(w: GameWorld, f: Fighter, b: Bout, res_code: String, met
 		bump(w, f, -2.0, "Luta sem resultado")
 	else:
 		bump(w, f, -1.0, "Empate")
+	# 4.23: quem gritou fora de hora durante a luta ouve a cobrança no vestiário.
+	if int(b.result.get("upset", 0)) > 0 and w.is_user_fighter(f):
+		bump(w, f, -minf(4.0, 1.5 * float(b.result["upset"])), "Discutiu com o córner")
 
 
 # --- Efeitos ------------------------------------------------------------------------------

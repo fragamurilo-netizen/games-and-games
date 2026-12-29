@@ -166,7 +166,7 @@ func _ready() -> void:
 	row.add_child(menu_btn)
 
 
-func set_state(title: String, subtitle: String, show_back: bool, team: Team) -> void:
+func set_state(title: String, subtitle: String, show_back: bool, team: Team, show_cash: bool = true) -> void:
 	queue_redraw()
 	back_btn.visible = show_back
 	title_lbl.text = title
@@ -174,9 +174,12 @@ func set_state(title: String, subtitle: String, show_back: bool, team: Team) -> 
 	subtitle_lbl.text = subtitle
 	subtitle_lbl.visible = subtitle != ""
 	badge.visible = team != null and not show_back
-	_money_box.visible = team != null
+	_money_box.visible = team != null and show_cash
 	_paint()
-	if team != null:
+	if team != null and not show_cash:
+		# O saldo que estava à vista fica guardado: quando a barra voltar a mostrar, ele conta daqui.
+		badge.team = team
+	elif team != null:
 		badge.team = team
 		var base := UIColors.ON_INK if team.balance >= 0 else UIColors.INK_LOSS
 		money_lbl.add_theme_color_override(&"font_color", base)

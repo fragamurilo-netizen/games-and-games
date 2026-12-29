@@ -121,8 +121,16 @@ static func in_trouble(e: FightEngine, i: int) -> bool:
 
 # --- Gritos -------------------------------------------------------------------------------
 
+## Motivos que podem acabar em resposta atravessada, e não só em grito perdido.
+const TEMPER := ["no calor da briga", "ouvindo ordem demais", "contrariado com a equipe"]
+## Quem discute com o córner tira o olho do rival por alguns segundos.
+const UPSET := {"defesa": -6.0, "qi": -6.0}
+const UPSET_S := 18.0
+
+
 ## O atleta ouve o grito? Cabeça fria e boa relação ajudam; balançado, com raiva ou soterrado de
-## ordens ele segue no automático. Devolve {ok, why}. Sorteio próprio: não mexe na luta.
+## ordens ele segue no automático. Devolve {ok, why, mood}, com `mood` obedece, ignora ou irrita.
+## Sorteio próprio: não mexe na luta.
 static func hears(e: FightEngine, i: int, count: int, since: float) -> Dictionary:
 	var f: Fighter = e.f[i]
 	var st: Dictionary = e.s[i]
@@ -143,7 +151,37 @@ static func hears(e: FightEngine, i: int, count: int, since: float) -> Dictionar
 			worst = float(parts[k])
 			why = k
 	var roll := float(absi(hash([f.id, e.round_no, count, roundi(e.t), "grito"])) % 1000) / 1000.0
-	return {"ok": roll < clampf(p, 0.3, 0.98), "why": why}
+	if roll < clampf(p, 0.3, 0.98):
+		return {"ok": true, "why": "", "mood": "obedece"}
+	var mood := "ignora"
+	if why in TEMPER:
+		var heat := 0.28 + (0.22 if Persona.hothead(f) else 0.0) + 0.3 * clampf((50.0 - f.morale) / 50.0, 0.0, 1.0)
+		heat += 0.07 * minf(4.0, float(count)) - 0.3 * (cool - 0.5)
+		if float(absi(hash([f.id, e.round_no, count, roundi(e.t), "resposta"])) % 1000) / 1000.0 < clampf(heat, 0.08, 0.85):
+			mood = "irrita"
+	return {"ok": false, "why": why, "mood": mood}
+
+
+## O atleta responde ao córner no meio da troca.
+static func upset(e: FightEngine, i: int) -> void:
+	e.incidents.push(e, i, UPSET, UPSET_S)
+
+
+## O motivo numa frase, com o gênero de quem luta.
+static func reason(f: Fighter, why: String) -> String:
+	var fem := f.is_female()
+	match why:
+		"balançado":
+			return I18n.t("Ainda está balançada.") if fem else I18n.t("Ainda está balançado.")
+		"no calor da briga":
+			return I18n.t("Entrou no calor da briga.")
+		"ouvindo ordem demais":
+			return I18n.t("Foi ordem demais em pouco tempo.")
+		"sem gás para obedecer":
+			return I18n.t("Não tem gás para isso.")
+		"contrariado com a equipe":
+			return I18n.t("Está de mal com a equipe.")
+	return I18n.t("A torcida abafou o grito.")
 
 
 ## A abertura que o córner vê no rival agora: {key, text, plan, add}. Vazio quando não há nenhuma.
