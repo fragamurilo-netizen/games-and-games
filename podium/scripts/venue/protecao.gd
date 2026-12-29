@@ -594,6 +594,94 @@ static func bota(a: Athlete, s: int, c: Color, c2: Color) -> void:
 	a.attach(osso, b.node())
 
 
+## Máscara de esgrima medida na cabeça: concha de tela de aço da orelha ao queixo, debrum branco, encosto elástico na nuca e babado
+## que cobre a garganta. No florete a parte de baixo do babado é elétrica (cinza); no sabre a tela inteira é condutora (clara).
+static func mascara_esgrima(a: Athlete, arma := "espada") -> Node3D:
+	var hd: Vector3 = a.gp[Bn.CABECA]
+	var top := a.height() - hd.y
+	var crown: Vector3 = a.body["L"].get("copa", Vector3(0.52 * top, top * 0.52, 0.0))
+	var r := crown.x
+	var olho: Vector3 = ((a.gp[Bn.OLHO_E] as Vector3) + (a.gp[Bn.OLHO_D] as Vector3)) * 0.5 - hd
+	var alto := crown.y + r * 1.34
+	var baixo := olho.y - r * 1.72
+	var c := Vector3(0, (alto + baixo) * 0.5, crown.z + r * 0.16)
+	var e := Vector3(r * 1.27, (alto - baixo) * 0.5, olho.z + r * 0.72 - c.z)
+	var ponto := func(g: float, v: float, k := 1.0) -> Vector3:
+		# g: ângulo a partir da frente; v: -1 queixo, 1 alto da testa
+		var w := pow(maxf(0.0, 1.0 - pow(absf(v), 2.7)), 1.0 / 2.7)
+		var fundo := e.z if cos(g) > 0.0 else r * 1.34
+		var rosto := 1.0 - 0.13 * smoothstep(-0.1, -1.0, v)           # afina para o queixo
+		return c + Vector3(sin(g) * e.x * w * rosto, v * e.y, cos(g) * fundo * w) * Vector3(k, 1.0, k)
+	var b := Build.new()
+	var ng := 28
+	var nv := 18
+	var beira := func(v: float) -> float: return deg_to_rad(lerpf(99.0, 112.0, smoothstep(-0.2, 0.9, v)))
+	b.color(Color("#7d838d") if arma == "sabre" else Color("#30333a"), 0.42).mat("metal_pintado")
+	for j in nv:
+		var v0 := lerpf(-0.985, 0.985, j / float(nv))
+		var v1 := lerpf(-0.985, 0.985, (j + 1) / float(nv))
+		for i in ng:
+			var u0 := lerpf(-1.0, 1.0, i / float(ng))
+			var u1 := lerpf(-1.0, 1.0, (i + 1) / float(ng))
+			var p := [ponto.call(u0 * beira.call(v0), v0), ponto.call(u1 * beira.call(v0), v0), ponto.call(u1 * beira.call(v1), v1), ponto.call(u0 * beira.call(v1), v1)]
+			b.quad(p[0], p[1], p[2], p[3])
+			b.quad(p[3], p[2], p[1], p[0])
+	# arames: em pé e deitados, com o reforço no meio do rosto
+	if Stage.quality > 0:
+		b.color(Color("#d4d7dc") if arma == "sabre" else Color("#666c77"), 0.36).mat("metal_escovado")
+		for i in 15:
+			var u := lerpf(-0.96, 0.96, i / 14.0)
+			var fio: Array = []
+			for j in 13:
+				var v := lerpf(-0.93, 0.93, j / 12.0)
+				fio.append(ponto.call(u * beira.call(v), v, 1.006))
+			b.tube(fio, 0.0010 if i != 7 else 0.0019, 4)
+		for j in 13:
+			var v := lerpf(-0.90, 0.90, j / 12.0)
+			var fio: Array = []
+			for i in 17:
+				fio.append(ponto.call(lerpf(-1.0, 1.0, i / 16.0) * beira.call(v), v, 1.006))
+			b.tube(fio, 0.0010, 4)
+	# debrum branco em volta da concha
+	b.color(Color("#eff1f5"), 0.72).mat("vinil")
+	for s: float in [-1.0, 1.0]:
+		var borda: Array = []
+		for j in 17:
+			var v := lerpf(-0.97, 0.97, j / 16.0)
+			borda.append(ponto.call(s * float(beira.call(v)), v, 1.01))
+		b.tube(borda, r * 0.085, 8)
+	# encosto da nuca: fita elástica de orelha a orelha e a lingueta que desce do alto
+	b.color(Color("#1f232c"), 0.8).mat("tecido")
+	for v: float in [0.10, 0.18]:
+		var fita: Array = []
+		for i in 13:
+			var g := lerpf(float(beira.call(v)), TAU - float(beira.call(v)), i / 12.0)
+			fita.append(ponto.call(g, v, 1.02))
+		b.tube(fita, r * 0.060, 6)
+	b.color(Color("#eff1f5"), 0.72).mat("vinil")
+	var lingua: Array = []
+	for i in 9:
+		var t := deg_to_rad(lerpf(80.0, 176.0, i / 8.0))
+		lingua.append(Vector3(0, crown.y + r * 0.10 + sin(t) * r * 1.22, crown.z + cos(t) * r * 1.26))
+	_fita(b, lingua, r * 0.24, r * 0.060, Vector3(0, crown.y, crown.z))
+	# babado: acompanha a curva do queixo e cai na frente do pescoço
+	var barra := Color("#9aa0ab") if arma != "espada" else Color("#eff1f5")
+	for faixa in 2:
+		b.color(Color("#eff1f5") if faixa == 0 else barra, 0.78).mat("tecido")
+		for i in 14:
+			var g0 := lerpf(-1.55, 1.55, i / 14.0)
+			var g1 := lerpf(-1.55, 1.55, (i + 1) / 14.0)
+			var q: Array = []
+			for gg: Array in [[g0, float(faixa)], [g1, float(faixa)], [g1, faixa + 1.0], [g0, faixa + 1.0]]:
+				var g: float = gg[0]
+				var h: float = gg[1] * 0.5
+				var comprido := r * (0.70 + 0.75 * maxf(0.0, cos(g)))
+				q.append(Vector3(sin(g) * r * lerpf(1.03, 0.98, h), baixo + r * 0.30 * (1.0 - 0.55 * cos(g)) - comprido * h, c.z + cos(g) * lerpf(e.z * 0.78, r * 0.72, h) - r * 0.02))
+			b.quad(q[0], q[1], q[2], q[3])
+			b.quad(q[3], q[2], q[1], q[0])
+	return a.attach(Bn.CABECA, b.node())
+
+
 ## Eixos da mão: x do mínimo ao indicador, y do pulso aos dedos, z para fora do dorso.
 static func _mao(a: Athlete, s: int) -> Transform3D:
 	var side := 1 if s == 0 else -1

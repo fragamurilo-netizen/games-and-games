@@ -26,6 +26,7 @@ func _ready() -> void:
 	Ctl.bot_on = false
 	Ctl.load_map({})
 	Ctl.configure_aids({"ajuda": 1})
+	Clips.load_all()
 	_input_checks()
 	_rhythm()
 	_ring()
@@ -152,6 +153,7 @@ func _ring() -> void:
 	player.t = 0.14
 	game._player()
 	_check(player.buf == "b" and player.buf_low, "direto ao corpo em sequência")
+	player.hit = true      # antes do contato a guarda vira finta
 	_tap([KEY_Z])
 	game._player()
 	_check(player.buf == "", "guarda cancela a sequência")

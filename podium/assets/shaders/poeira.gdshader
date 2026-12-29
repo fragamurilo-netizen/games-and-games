@@ -42,7 +42,7 @@ void fragment() {
 	float z = texture(fundo, SCREEN_UV).x;
 	vec4 p = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, z, 1.0);
 	float folga = -p.z / p.w + VERTEX.z;
-	ALBEDO = pow(COLOR.rgb, vec3(2.2)) * mix(0.82, 1.06, n);
+	ALBEDO = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2)) * mix(0.82, 1.06, n);
 	ROUGHNESS = 1.0;
 	BACKLIGHT = vec3(0.25);
 	ALPHA = clamp(a * COLOR.a * smoothstep(0.0, 0.25, folga) * smoothstep(0.0, 0.08, dado.x) * (1.0 - dado.x * 0.6), 0.0, 1.0);

@@ -248,7 +248,7 @@ void fragment() {
 		}
 		float k = rnd(cu.x * 23.0 + cu.y * 4.0);
 		c = a;
-		float w = fwidth(pat.x) * 6.0;
+		float w = max(fwidth(pat.x) * 6.0, 0.0005);      // largura zero deixaria a listra indefinida e o brilho espalharia o erro
 		if (k > 0.90) { c = mix(a, b, smoothstep(0.25 - w, 0.25 + w, abs(fract(pat.x * 6.0) - 0.5))); }
 		else if (k > 0.82) { c = mix(a, b, step(abs(pat.x - 0.66), 0.09)); }
 		else if (k > 0.76) { c = mix(b, a, step(pat.x, 0.72)); }

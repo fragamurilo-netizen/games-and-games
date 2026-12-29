@@ -327,6 +327,8 @@ static func turban(a: Athlete, style: int, c: Color, accent: Color) -> Node3D:
 
 
 static func helmet(a: Athlete, kind: String, c := Color.WHITE) -> Node3D:
+	if kind == "esgrima":
+		return Protecao.mascara_esgrima(a)
 	var b := Build.new()
 	var hd: Vector3 = a.gp[4]
 	var top := a.height() - hd.y
@@ -444,22 +446,6 @@ static func helmet(a: Athlete, kind: String, c := Color.WHITE) -> Node3D:
 			for s: float in [-1.0, 1.0]:
 				b.tube([o + Vector3(s * r * 0.86, r * 0.35, r * 0.1), o + Vector3(s * r * 0.90, -r * 0.35, r * 0.12), o + Vector3(s * r * 0.62, -r * 0.98, r * 0.42), o + Vector3(0, -r * 1.12, r * 0.62)], r * 0.2, 7)
 			b.tube([o + Vector3(-r * 0.80, r * 0.62, r * 0.35), o + Vector3(0, r * 0.66, r * 0.88), o + Vector3(r * 0.80, r * 0.62, r * 0.35)], r * 0.19, 7)
-		"esgrima":
-			b.color(Color("#2c2f38"), 0.45)
-			b.ball(o + Vector3(0, -r * 0.28, r * 0.2), r * 1.2, 20, Vector3(0.88, 1.18, 1.02))
-			b.color(Color("#f2f3f7"), 0.8)
-			b.ball(o + Vector3(0, -r * 0.18, -r * 0.12), r * 1.24, 20, Vector3(0.9, 1.14, 0.95))
-			b.lathe(o + Vector3(0, -r * 1.75, r * 0.15), [[r * 0.95, 0], [r * 0.85, r * 0.6]], 16)
-			# tela de arame na frente e faixa de cor do lado
-			b.color(Color("#8e939f"), 0.35)
-			for k in 7:
-				var u := (k - 3) / 3.0
-				var w := sqrt(maxf(0.0, 1.0 - u * u * 0.8))
-				b.tube([o + Vector3(u * r * 0.86, -r * 1.25 * w, r * (0.2 + 1.04 * w * 0.55)), o + Vector3(u * r * 0.9, -r * 0.28, r * (0.2 + 1.24 * w)), o + Vector3(u * r * 0.86, r * 0.75 * w, r * (0.2 + 1.04 * w * 0.6))], 0.0016, 4)
-			for k in 7:
-				var v := -1.15 + k * 0.30
-				var w2 := sqrt(maxf(0.0, 1.0 - pow((v + 0.28) / 1.2, 2.0)))
-				b.tube([o + Vector3(-r * 0.92 * w2, r * v, r * 0.45), o + Vector3(0, r * v, r * (0.2 + 1.24 * w2)), o + Vector3(r * 0.92 * w2, r * v, r * 0.45)], 0.0016, 4)
 		"arqueiro":
 			pass
 	var n := b.node()

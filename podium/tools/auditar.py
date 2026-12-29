@@ -58,11 +58,15 @@ def audit():
     rules = data("regras")
     powers = data("potencias")
     countries = {c["cod"] for c in data("paises")["paises"]}
-    keys = Counter(i for group in data("atributos")["provas"].values() for i in group)
+    attributes = data("atributos")
+    keys = Counter(i for group in attributes["provas"].values() for i in group)
     seen = set()
     for event in events:
         key = event["id"]
-        if key in seen or event["esporte"] not in rules or keys[key] != 1:
+        # a modalidade vem da lista de atributos.json ou do campo "mod" da própria prova, nunca das duas
+        own = event.get("mod", "")
+        known = keys[key] == 0 and own in attributes["modalidades"] if own else keys[key] == 1
+        if key in seen or event["esporte"] not in rules or not known:
             errors.append(f"{key} · conferir identificador, regra e cadastro de atributos")
         seen.add(key)
         if f'scripts/sports/{event["script"]}.gd' not in paths:

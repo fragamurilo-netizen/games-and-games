@@ -30,7 +30,7 @@ void fragment() {
 	ALPHA_SCISSOR_THRESHOLD = 0.16;
 	ALPHA_ANTIALIASING_EDGE = 0.40;
 	ALPHA_TEXTURE_COORDINATE = vec2(0.0);
-	vec3 c = pow(COLOR.rgb, vec3(2.2)) * t.rgb * 2.9;
+	vec3 c = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2)) * t.rgb * 2.9;
 	c *= mix(vec3(0.80, 0.92, 0.82), vec3(1.18, 1.06, 0.88), tom);
 	float g = dot(c, vec3(0.25, 0.65, 0.10));
 	c = mix(vec3(g), c, 0.88);

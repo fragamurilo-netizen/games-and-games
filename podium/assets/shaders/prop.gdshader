@@ -89,7 +89,7 @@ void fragment() {
 	int ax = int(fract(UV.y + 0.01) * 4.0);
 	vec4 A = MA[id];
 	vec4 B = MB[id];
-	vec3 c = pow(COLOR.rgb, vec3(2.2)) * tint.rgb;
+	vec3 c = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2)) * tint.rgb;
 	float r = clamp((B.w >= 0.0 ? B.w : COLOR.a) - gloss, 0.04, 1.0);
 	float metal = A.w;
 	float spec = B.z;

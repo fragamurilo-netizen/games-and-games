@@ -5,7 +5,7 @@ render_mode blend_mix, cull_disabled, depth_draw_opaque, shadows_disabled;
 void fragment() {
 	// (com cull_disabled o motor já vira a normal das faces de trás)
 	bool acr = UV.y > 13.5;
-	vec3 c = pow(COLOR.rgb, vec3(2.2));
+	vec3 c = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	float f = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 3.0);
 	float edge = UV2.x;
 	float a = acr ? 0.20 : 0.055;
