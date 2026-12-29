@@ -83,7 +83,7 @@ func segue() -> void:
 	if acabou: return
 	no += 1
 	if no >= passos.size():
-		fim()
+		Ui.no_escuro(fim)
 		return
 	falta = passos[no][0]
 	Ui.no_escuro(passos[no][1])
@@ -102,7 +102,7 @@ func _botoes() -> void:
 ## Vai direto ao fim. Quem monta a noite cuida para que o fim mostre tudo sozinho.
 func pula() -> void:
 	no = passos.size()
-	fim()
+	Ui.no_escuro(fim)
 
 
 func fim() -> void:

@@ -42,6 +42,8 @@ const FONTES_EXTRAS := {
 	"tipos": ["Anton", "AbrilFatface", "LeagueGothic", "Ultra", "Rye", "BebasNeue", "Limelight", "PlayfairDisplay:wght=800"],
 	"inicial": ["Anton", "AbrilFatface", "Ultra"], "ficha_policial": ["SpecialElite"], "selo": ["AbrilFatface"],
 	"taro": ["Cinzel:wght=700"], "jornal": ["UnifrakturCookBold", "PlayfairDisplay:wght=800"],
+	"au_palavras": ["LeagueGothic"], "au_termica": ["VT323"], "au_passaporte": ["LibreFranklin:wght=800", "LibreFranklin:wght=500", "SpecialElite", "VT323"],
+	"au_ingresso": ["BebasNeue", "LibreFranklin:wght=600"], "au_vinil": ["LibreFranklin:wght=800"], "au_revista": ["AbrilFatface", "Anton", "LibreFranklin:wght=700"], "au_letreiro": ["BebasNeue"], "au_planta": ["Caveat:wght=700"],
 	"hq": ["Anton", "Bangers"], "vhs": ["BebasNeue", "Michroma", "Anton"]}
 
 
@@ -170,6 +172,7 @@ static func lugares(comp: String, n: int, h: float) -> Array:
 		"sombra": return [[0, 0.72, 2.1 - 14.6 * 0.066, 0.066, 14, true]]
 		"exposicao": return [[0, 1.0, 1.05, 0.56, 32, false]]
 		"silhueta": return [[0, 1.0, h + 0.12 - 14.6 * 0.058, 0.058, 0, true]]
+	if CapaAutor.tem(comp): return CapaAutor.lugares(comp, n, h)
 	return CapaIdeias.lugares(comp, n, h) if not CapaReal.tem(comp) else CapaReal.lugares(comp, n, h)
 
 
@@ -262,6 +265,7 @@ static func _paineis(s: Svg, e: Dictionary, c: Array, w := 400) -> Array:
 ## Devolve {img, titulo (área), rostos, contraste, letra (altura da menor linha do título), nomes_c}.
 static func monta(e: Dictionary, w: int) -> Dictionary:
 	if CapaReal.tem(e.comp): return CapaReal.monta(e, w)
+	if CapaAutor.tem(e.comp): return CapaAutor.monta(e, w)
 	var h := int(w * 1.5)
 	var c := cores(e)
 	var r := RandomNumberGenerator.new()
@@ -619,7 +623,7 @@ static func _linhas(e: Dictionary) -> PackedStringArray:
 	match e.fmt:
 		"linha", "vertical", "pequeno": return Letras.quebra(t, 1 if n <= 22 else 2)
 		"arco": return Letras.quebra(t, 1 if n <= 16 else 2)
-		"bloco" when CapaReal.tem(e.comp): return Letras.quebra(t, 1 if n <= 11 else (2 if n <= 30 else 3))
+		"bloco" when CapaReal.tem(e.comp) or CapaAutor.tem(e.comp): return Letras.quebra(t, 1 if n <= 11 else (2 if n <= 30 else 3))
 		"pilha", "escada": return Letras.quebra(t, clampi(t.split(" ", false).size(), 1, 4))
 	return Letras.quebra(t, 1 if n <= 8 else (2 if n <= 20 else (3 if n <= 36 else 4)))
 
@@ -653,11 +657,12 @@ static func _titulo(e: Dictionary, desenhar := true) -> Dictionary:
 	var teto := 0.12 if e.nomes.is_empty() else (0.27 if e.moldura not in ["branca", "deco"] else 0.31)
 	if e.moldura == "arco": teto = 0.29 if e.nomes.is_empty() else 0.43
 	var chao := 2.9 - (0.15 if e.estreia != "" else 0.0) - (0.24 if e.ficha.size() > 0 else 0.0) - (0.06 if e.moldura in ["branca", "deco", "pelicula"] else 0.0)
-	if e.frase != "" and e.ty > 0.5 and (e.comp in ["epico", "porta", "sombra", "circulo"] or CapaIdeias.tem(e.comp) or CapaReal.tem(e.comp)):
+	if e.frase != "" and e.ty > 0.5 and (e.comp in ["epico", "porta", "sombra", "circulo"] or CapaIdeias.tem(e.comp) or CapaReal.tem(e.comp) or CapaAutor.tem(e.comp)):
 		chao -= 0.115
 	var maximo := (chao - teto) * (0.42 if e.comp not in ["letras", "vista", "silhueta", "motivo"] else (0.72 if e.comp == "letras" else 0.5))
 	if e.comp in ["tiras", "quadrinhos"]: maximo = 0.56
 	elif CapaReal.tem(e.comp): maximo = CapaReal.TITULO[e.comp][1]
+	elif CapaAutor.tem(e.comp): maximo = CapaAutor.TITULO[e.comp][1]
 	elif CapaIdeias.tem(e.comp): maximo = CapaIdeias.TITULO[e.comp][1]
 	elif e.comp == "janela": maximo = (chao - teto) * 0.84
 	elif e.comp == "rasgo": maximo = 0.62
@@ -743,7 +748,7 @@ static func _letreiro(im: Image, e: Dictionary, c: Array, t: Dictionary, w: int,
 	var tudo := Rect2i(0, 0, w, h)
 	var area := _dentro(area_titulo(e, t.caixa))
 	var claro: bool = (e.fundo in CLAROS and e.comp not in ["tiras", "quadrinhos", "olhos", "janela", "carta", "sombra", "porta", "circulo"]) or e.comp in ["exposicao", "rasgo"] or (e.comp == "circulo" and brilho(im.get_pixel(int(w * 0.04), h / 2)) > 0.3) or (cena != null and brilho(im.get_pixel(0, 0)) > 0.3)
-	var ideia: bool = CapaIdeias.tem(e.comp) or CapaReal.tem(e.comp)
+	var ideia: bool = CapaIdeias.tem(e.comp) or CapaReal.tem(e.comp) or CapaAutor.tem(e.comp)
 	if ideia:
 		var a0 := _amostra(im, area)
 		claro = a0[a0.size() / 2] > 0.3
@@ -757,6 +762,7 @@ static func _letreiro(im: Image, e: Dictionary, c: Array, t: Dictionary, w: int,
 		veu = 0.96 if gente_embaixo else (0.0 if _le(cor, antes) > 3.4 else 0.75)
 		if e.comp == "epico": veu = 0.62
 		if CapaReal.tem(e.comp): veu = 0.0 if e.comp in ["real_branco", "real_dupla_exposicao", "real_fotograma"] else (0.55 if _le(cor, antes) > 4.0 else 0.92)
+		elif CapaAutor.tem(e.comp): veu = 0.0 if e.comp in CapaAutor.SEM_VEU else (0.6 if _le(cor, antes) > 4.0 else 0.94)
 		elif ideia: veu = 0.9 if e.comp in CapaIdeias.COM_VEU else 0.0
 		if e.efeito in ["faixa"] or e.fmt == "caixa": veu *= 0.7 if gente_embaixo else 0.0
 	if veu > 0.0 and parte != 2:
@@ -944,6 +950,37 @@ static func _efeito(s: Svg, e: Dictionary, c: Array, t: Dictionary, cor: Color, 
 				s.recorta(d)
 				for k in 5: s.pinta(Svg.ret(q.position.x - 0.1, q.position.y + q.size.y * (0.42 + k * 0.125), q.size.x + 0.2, q.size.y * (0.02 + k * 0.016)), opo)
 				s.fecha()
+			"costura":   # feltro com pesponto
+				_desloca(s, d, Vector2(a * 0.03, a * 0.04), Color(opo, 0.7))
+				s.traco(d, cor, a * 0.09)
+				s.pinta(d, cor)
+				s.traco(d, opo.lerp(cor, 0.25), clampf(a * 0.022, 0.005, 0.012), 'stroke-dasharray="%s %s"' % [Svg.f(a * 0.07), Svg.f(a * 0.055)])
+			"escorre":   # tinta fresca que desce
+				s.pinta(d, cor)
+				for k in int(q.size.x / 0.085):
+					var h0 := absi(hash([e.semente, i, k]))
+					var x0 := q.position.x + 0.05 + k * 0.085 + (h0 % 40) * 0.001
+					var y0 := q.end.y - a * 0.1
+					var fim := y0 + a * (0.16 + (h0 / 7 % 60) * 0.008)
+					var lg := a * (0.022 + (h0 / 11 % 10) * 0.0025)
+					if h0 % 3 == 0: continue
+					s.recorta(Svg.ret(0, q.position.y, 2, 3))
+					s.traco(Svg.reta(PackedVector2Array([Vector2(x0, y0), Vector2(x0, fim)]), false), cor, lg)
+					s.pinta(Svg.oval(Vector2(x0, fim), lg * 0.8, lg * 1.15), cor)
+					s.fecha()
+			"eco":       # ondas em volta da letra
+				for k in range(5, 0, -1): s.traco(d, (c[3] if k % 2 else opo) as Color, a * 0.075 * k)
+				s.pinta(d, cor)
+			"corte":     # a letra partida ao meio, fora do lugar
+				var meio := q.position.y + q.size.y * 0.52
+				var desvio := a * 0.075
+				for k in 2:
+					s.recorta(Svg.ret(-0.2, q.position.y - 0.1 if k == 0 else meio + a * 0.018, 2.4, q.size.y * 0.52 + 0.1 - a * 0.018 if k == 0 else q.size.y))
+					_desloca(s, d, Vector2(desvio if k else -desvio * 0.3, 0), cor)
+					s.fecha()
+			"aquarelado":
+				for k in 4: _desloca(s, d, Vector2(sin(k * 2.1 + i), cos(k * 1.3)) * a * 0.022, Color(cor.lerp(c[3], 0.15 * k), 0.4))
+				s.forma(d, s.linear(Vector2(q.position.x, 0), Vector2(q.end.x, 0), [[0.0, cor], [0.4, cor.lerp(c[3], 0.35)], [0.7, cor], [1.0, cor.lerp(c[3], 0.5)]]), 0.85)
 			"dupla":
 				s.traco(d, opo, minf(a * 0.3, 0.13))
 				s.traco(d, c[3] if absf(brilho(c[3]) - brilho(cor)) > 0.12 else c[1], minf(a * 0.2, 0.088))
@@ -983,7 +1020,7 @@ static func _textos(s: Svg, im: Image, e: Dictionary, c: Array, t: Dictionary, i
 		var yf := tit.position.y - 0.07 if e.ty > 0.5 and e.fmt != "vertical" else 2.46
 		if e.ty < 0.4 and e.fmt != "vertical" and e.comp in ["silhueta", "vista", "motivo", "real_branco", "real_imensidao"]: yf = tit.end.y + 0.13
 		if e.efeito in ["faixa", "contorno", "neon", "dupla", "tijolo"] or e.fmt == "caixa": yf -= 0.06
-		if (e.comp in ["epico", "porta", "sombra", "circulo"] or CapaIdeias.tem(e.comp) or CapaReal.tem(e.comp)) and e.ty > 0.5: yf = tit.end.y + 0.1   # em cima do título está a cena
+		if (e.comp in ["epico", "porta", "sombra", "circulo"] or CapaIdeias.tem(e.comp) or CapaReal.tem(e.comp) or CapaAutor.tem(e.comp)) and e.ty > 0.5: yf = tit.end.y + 0.1   # em cima do título está a cena
 		elif e.fmt == "arco" and e.ty > 0.5: yf -= 0.05 + tit.size.y * 0.12
 		var cf := _cor(_amostra(im, Rect2(0.2, yf - 0.07, 1.6, 0.09)), ops, 3.5)
 		_cabe(s, e.frase, "LibreFranklin:wght=500", 0.062, Vector2(1, yf), 1.6, cf, 0.02)
@@ -1002,7 +1039,7 @@ static func _textos(s: Svg, im: Image, e: Dictionary, c: Array, t: Dictionary, i
 			base -= 0.13
 		if e.ficha.size() > 0:
 			var espaco: float = base - (tit.end.y if e.ty > 0.5 and e.fmt != "vertical" else 2.4) - 0.04
-			if e.frase != "" and (e.comp in ["epico", "porta", "sombra", "circulo"] or CapaIdeias.tem(e.comp) or CapaReal.tem(e.comp)): espaco -= 0.1
+			if e.frase != "" and (e.comp in ["epico", "porta", "sombra", "circulo"] or CapaIdeias.tem(e.comp) or CapaReal.tem(e.comp) or CapaAutor.tem(e.comp)): espaco -= 0.1
 			_ficha(s, e.ficha, base, minf(espaco, 0.27), _cor(_amostra(im, Rect2(0.2, base - 0.18, 1.6, 0.18)), ops, 3.5))
 
 

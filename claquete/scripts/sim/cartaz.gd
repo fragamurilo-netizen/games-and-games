@@ -303,10 +303,10 @@ static func sugerir(d: Dictionary, semente: int, comp := "", estilo := {}) -> Di
 	e.nomes = d.nomes.slice(0, 3 if r.randf() < 0.6 else 2)
 	e.fonte2 = _um(r, ["LeagueGothic", "LeagueGothic", "BebasNeue", "LibreFranklin:wght=600"])
 	e.frase = _um(r, C.frases[g]) if r.randf() < (0.7 if not d.real else 0.0) else ""
-	if comp == "carta" or comp in CapaIdeias.SEM_FRASE: e.frase = ""
+	if comp == "carta" or comp in CapaIdeias.SEM_FRASE or comp in CapaAutor.SEM_FRASE: e.frase = ""
 	if comp in CapaIdeias.SEM_NOMES: e.nomes = []
-	e.ficha = d.ficha
-	e.estreia = d.estreia
+	e.ficha = d.ficha if comp not in CapaAutor.SEM_FICHA else []
+	e.estreia = d.estreia if comp not in CapaAutor.SEM_FICHA else ""
 	e.estudio = d.estudio
 	e.selos = d.selos.duplicate()
 	return e
@@ -328,6 +328,27 @@ static func _ideia(e: Dictionary, d: Dictionary, r: RandomNumberGenerator) -> vo
 		if e.fmt not in ["bloco", "linha", "pequeno"]: e.fmt = z[2]
 		e.motivo = ""
 		if e.luz == "nenhuma" or (e.luz == "estudio" and e.comp != "real_branco"): e.luz = "cinema"
+		return
+	if CapaAutor.tem(e.comp):
+		var z: Array = CapaAutor.TITULO[e.comp]
+		e.ty = z[0]
+		if e.fmt not in ["bloco", "linha", "pequeno"] or (e.fmt == "pequeno" and e.comp not in ["au_geometria", "au_passos"]): e.fmt = z[2]
+		if e.comp in CapaAutor.SEM_FRASE: e.frase = ""
+		if e.comp in CapaAutor.COM_MOTIVO:
+			var ms: Array = motivos_de(d) + Banco.capas.generos[d.genero].motivo
+			e.motivo = _um(r, ms)
+		else: e.motivo = ""
+		e.clima = ""
+		if e.comp in CapaAutor.LISAS and e.moldura not in ["nenhuma", "fina", "branca"]: e.moldura = "nenhuma"
+		if e.comp in ["au_borda", "au_ingresso", "au_passaporte", "au_planta", "au_revista"]: e.moldura = "nenhuma"
+		if e.comp == "au_borda": e.tam = 0.78
+		if e.comp == "au_letreiro":
+			e.efeito = _um(r, ["neon", "aceso", "neon", "sombra"])
+			e.cor_t = 2
+			if e.fonte.get_slice(":", 0) in FINAS: e.fonte = _um(r, ["Lobster", "BebasNeue", "Righteous", "Limelight"])
+		elif e.comp == "au_quadro": e.efeito = "liso"
+		elif e.comp == "au_revista" and e.fonte.get_slice(":", 0) in FINAS: e.fonte = _um(r, ["Anton", "AbrilFatface", "BebasNeue"])
+		if e.tecnica != "" and e.comp in ["au_termica", "au_passaporte", "au_vitral", "au_linhas", "au_palavras", "au_planta", "au_retrovisor"]: e.tecnica = ""
 		return
 	if not CapaIdeias.tem(e.comp): return
 	var q: Array = CapaIdeias.TITULO[e.comp]
