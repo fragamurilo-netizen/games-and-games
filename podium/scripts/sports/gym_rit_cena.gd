@@ -637,7 +637,7 @@ static func painel(s: Routine, h: Hud, p: GymRit) -> void:
 			var mx := 2.0
 			h.bar(Rect2(cx - 260, h.H - 150, 520, 22), p.vx / mx, Hud.TEAL, Vector2(0.55 / mx, 1.35 / mx), Vector2(0.75 / mx, 1.15 / mx), "VELOCIDADE DO ROLAMENTO")
 			# o corpo visto de frente: onde o aparelho está e para onde está tombando
-			var y := h.H - 232.0
+			var y := h.H - 222.0
 			h.rect(Rect2(cx - 230, y - 34, 460, 56), Color(Hud.NAVY, 0.88), 12)
 			h.draw_line(Vector2(cx - 205, y), Vector2(cx + 205, y), Color(1, 1, 1, 0.35), 4.0)
 			h.draw_circle(Vector2(cx, y - 8), 9, Color(1, 1, 1, 0.45), true, -1, true)
@@ -667,8 +667,8 @@ static func painel(s: Routine, h: Hud, p: GymRit) -> void:
 			h.bar(Rect2(cx - 260, h.H - 150, 520, 22), float(p.rw[0]) / mx, Hud.TEAL, Vector2(float(e["lo"]) / mx, float(e["hi"]) / mx), Vector2(-1, -1), "GIRO DO ARCO  ·  %d DE %d" % [mini(p.volta + 1, int(e["vz"])), int(e["vz"])])
 			h.hint("{a} salta antes de o aro passar pelos pés  ·  {up}{down} giram mais depressa ou mais devagar", h.H - 50, 22)
 		"gira":
-			var c := Vector2(cx, h.H - 250)
-			_rotor(h, c, 52.0, float(p.ra[0]), absf(wrapf(float(p.ra[0]), -0.5, 0.5)) < 0.12, "a")
+			var c := Vector2(cx - 340, h.H - 170)
+			_rotor(h, c, 58.0, float(p.ra[0]), absf(wrapf(float(p.ra[0]), -0.5, 0.5)) < 0.12, "a")
 			var mx := 3.0
 			h.bar(Rect2(cx - 260, h.H - 150, 520, 22), float(p.rw[0]) / mx, Hud.TEAL, Vector2(float(e["lo"]) / mx, float(e["hi"]) / mx), Vector2(-1, -1), "GIRO DO ARCO")
 			s._hud_eq(h, p, "EQUILÍBRIO", 232.0)
@@ -711,8 +711,8 @@ static func _rotor(h: Hud, c: Vector2, r: float, volta: float, on: bool, tecla: 
 
 
 static func _h_palma(h: Hud, p: GymRit, cx: float) -> void:
-	var c := Vector2(cx, h.H - 215)
-	var R := 78.0
+	var c := Vector2(cx - 330, h.H - 250)
+	var R := 92.0
 	h.draw_circle(c, R + 12, Color(Hud.NAVY, 0.86), true, -1, true)
 	h.draw_circle(c, R, Color(1, 1, 1, 0.10), true, -1, true)
 	h.draw_circle(c, R * 0.34, Color(Hud.TEAL, 0.30), true, -1, true)
@@ -727,7 +727,7 @@ static func _h_palma(h: Hud, p: GymRit, cx: float) -> void:
 			h.draw_line(c - ad * (R + 34), c - ad * (R + 6), Color(Hud.GOLD, al), 9.0, true)
 			h.draw_circle(c - ad * (R + 4), 9, Color(Hud.GOLD, al), true, -1, true)
 	h.draw_circle(c + Vector2(p.bp.x, -p.bp.y) * R, 19, Hud.GOLD if p.bp.length() < 0.7 else Hud.CORAL, true, -1, true)
-	h.text(Vector2(cx, h.H - 92), "%s s" % Sport.num(maxf(0.0, float(p.e["T"]) - p.tt), 1), 24, Hud.WHITE, "numero", 0, 5)
+	h.text(c + Vector2(0, R + 34), "%s s" % Sport.num(maxf(0.0, float(p.e["T"]) - p.tt), 1), 24, Hud.WHITE, "numero", 0, 5)
 	h.hint("{left}{right}{up}{down} inclinam a palma: responda ao balanço do corpo  ·  {a} agarra e perde 0,1", h.H - 50, 22)
 
 

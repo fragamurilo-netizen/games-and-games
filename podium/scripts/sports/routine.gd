@@ -1723,8 +1723,12 @@ func _cams(_dt: float) -> void:
 			var o := Vector3(4.2, 1.5, 4.2)
 			if p.i >= 0 and p.i % 2 == 1:
 				o = Vector3(-4.4, 1.5, 5.0)
+			if p.st == "voa":
+				# lançamento: o quadro abre para o aparelho lá em cima caber
+				cam.to(q + o * 1.45, q + Vector3(0, 1.9, 0), 50, 2.6)
+				return
 			var acro := kind == "solo" and not p.e.is_empty() and str(p.e["t"]) == "acro"
-			cam.to(q + o * (1.45 if acro else 1.0), q + Vector3(0, 1.0, 0), 33 if kind != "fita" else 38, 3.2)
+			cam.to(q + o * (1.45 if acro else 1.0), q + Vector3(0, 0.74 if mod != null else 1.0, 0), 35 if mod != null else 33 if kind != "fita" else 38, 3.2)
 
 
 ## Na montagem, a rival fica à direita do painel.
