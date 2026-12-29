@@ -20,9 +20,10 @@ const Desk := preload("res://scripts/systems/combate_redacao.gd")
 ## Edições guardadas no save.
 const KEEP := 12
 ## Chamadas principais por edição, antes do suplemento da redação.
-const PER_EDITION := 4
+const PER_EDITION := 5
 const KIND_NAMES := {"analise": "Análise", "resultado": "Resultado", "previa": "Prévia", "perfil": "Perfil", "promessa": "Promessa",
 	"adeus": "Aposentadoria", "ano": "Retrospectiva", "memoria": "Memória", "rivalidade": "Rivalidade", "invicto": "Sequência", "vida": "Vida", "noite": "A noite", "coluna": "Coluna",
+	"sensacao": "A sensação", "fase": "Carreira", "queixa": "Reclamação",
 	"entrevista": "Entrevista", "raiox": "Raio X", "duelo": "Duelo de estilos", "radar": "Radar", "bastidor": "Na academia"}
 
 
@@ -88,20 +89,30 @@ static func week(w: GameWorld) -> void:
 	var lst: Array = []
 	var recap: Variant = _recap(w)
 	var more: Variant = Noticiario.aftermath(w, -1 if recap == null else int(recap.bout))
-	for a: Variant in [_year_review(w), recap, more, _preview(w), _farewell(w), _profile(w), _prospect(w), _memory(w), _rivalry(w), _streak(w), _life(w), Noticiario.night_article(w), Noticiario.column(w)]:
+	for a: Variant in [_year_review(w), recap, more, _preview(w), _farewell(w), _profile(w), _prospect(w), _memory(w), _rivalry(w), _streak(w), _life(w), _sensation(w), _turn(w), _complaint(w), Noticiario.night_article(w), Noticiario.column(w)]:
 		if a != null:
 			(a as Dictionary)["wk"] = w.week
 			lst.append(a)
 	lst.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["s"]) > float(y["s"]))
-	lst = lst.slice(0, PER_EDITION)
+	lst = _edition(lst)
 	# Só marca como visto quem entrou de fato na edição.
 	var seen: Dictionary = w.site.get("seen", {})
 	for a: Dictionary in lst:
-		if String(a["k"]) in ["perfil", "promessa", "rivalidade", "invicto"] and not (a["f"] as Array).is_empty():
+		if String(a["k"]) in ["perfil", "promessa", "rivalidade", "invicto", "fase", "adeus"] and not (a["f"] as Array).is_empty():
 			var m: Dictionary = seen.get(String(a["k"]), {})
 			m[str(int(a["f"][0]))] = w.week
 			seen[String(a["k"])] = m
 	w.site["seen"] = seen
+	# As falas desta edição não voltam tão cedo (`Pauta.fresh`).
+	var said: Array = w.site.get("falas", [])
+	for a: Dictionary in lst:
+		for t: String in a["p"]:
+			if t.begins_with("“"):
+				said.append(t.get_slice("”", 0).substr(1))
+		if String(a["k"]) == "fase":
+			w.site["fase_k"] = Fase.kind(w.fighter(int(a["f"][0])))
+			w.site["fase_w"] = w.week
+	w.site["falas"] = said.slice(maxi(0, said.size() - 60))
 	lst.append_array(Desk.supplement(w, lst))
 	ed.append({"wk": w.week, "a": lst, "g": _gossip(w)})
 	w.site["ed"] = ed.slice(maxi(0, ed.size() - KEEP))
@@ -114,13 +125,35 @@ static func week(w: GameWorld) -> void:
 	w.site["p4p"] = {"m": p4p(w, false).map(func(f: Fighter) -> int: return f.id), "f": p4p(w, true).map(func(f: Fighter) -> int: return f.id)}
 
 
+## As mais importantes, sem dois perfis do mesmo atleta na mesma edição.
+static func _edition(lst: Array) -> Array:
+	var out: Array = []
+	var told := {}
+	for a: Dictionary in lst:
+		var solo := String(a.k) in ["perfil", "promessa", "invicto", "sensacao", "fase", "queixa", "adeus", "vida"] and not (a.f as Array).is_empty()
+		if solo and told.has(int(a.f[0])):
+			continue
+		if solo:
+			told[int(a.f[0])] = true
+		out.append(a)
+		if out.size() >= PER_EDITION:
+			break
+	return out
+
+
 static func _was_seen(w: GameWorld, kind: String, fid: int, weeks: int) -> bool:
 	var m: Dictionary = (w.site.get("seen", {}) as Dictionary).get(kind, {})
 	return m.has(str(fid)) and w.week - int(m[str(fid)]) < weeks
 
 
 static func _art(kind: String, score: float, title: String, lede: String, paras: Array, ids: Array) -> Dictionary:
-	return {"k": kind, "s": snappedf(score, 0.1), "t": title, "l": lede, "p": paras.filter(func(p: String) -> bool: return p != ""), "f": ids}
+	var body: Array = paras.filter(func(p: String) -> bool: return p != "").map(func(p: String) -> String: return _tidy(p))
+	return {"k": kind, "s": snappedf(score, 0.1), "t": title, "l": _tidy(lede), "p": body, "f": ids}
+
+
+## "Rosas Jr.." no fim de uma frase vira "Rosas Jr.".
+static func _tidy(t: String) -> String:
+	return Pauta.cap(t.replace("...", "…").replace("..", ".").replace(". de ", ". De "))
 
 
 ## Notável o bastante para sair no site.
@@ -130,7 +163,6 @@ static func _notable(w: GameWorld, f: Fighter) -> bool:
 
 # --- Resultado da semana -----------------------------------------------------------------------
 
-const WIN_LINES := {"KO": "%s venceu %s por nocaute.", "TKO": "%s venceu %s por nocaute.", "FIN": "%s venceu %s por finalização.", "DEC": "%s venceu %s na decisão."}
 static func _trait(f: Fighter) -> String:
 	for t: String in ["falastrao", "encrenqueiro", "showman", "humilde", "frio", "guerreiro", "mercenario", "nervoso", "disciplinado", "preguicoso"]:
 		if Persona.has(f, t):
@@ -197,42 +229,15 @@ static func _recap(w: GameWorld) -> Variant:
 	var dq := String(b.result.get("detail", "")).begins_with("desclassifica")
 	if dq and not (lost_belt or defended or b.title):
 		title = I18n.t("%s vence por desclassificação de %s") % [wf.display_name(), lf.display_name()]
-	var lede := String(WIN_LINES.get(method, WIN_LINES["DEC"])) % [wf.display_name(), lf.display_name()]
+	var lede := Materias.result_lede(w, b, wf, lf)
 	if dq:
 		lede = I18n.t("%s venceu %s por desclassificação.") % [wf.display_name(), lf.display_name()]
-	if not Bout.full_time(b.result):
-		lede = _then(lede, "Acabou no %dº round, aos %s." % [int(b.result.get("round", 1)), Fmt.elapsed(float(b.result.get("time", 0.0)))])
-	else:
-		var cards := _cards(b)
-		if cards != "":
-			lede = I18n.t("Os juízes marcaram %s, na ordem %s vs %s.") % [cards, w.fighter(b.a).short_name(), w.fighter(b.b).short_name()]
-	var paras: Array = []
-	if method != "DEC" and _behind_on_all_cards(b, 0 if win_id == b.a else 1):
-		paras.append("Antes do desfecho, %s estava atrás nos três cartões." % wf.short_name())
-	var p1 := "Com a vitória, %s chega a %s." % [wf.short_name(), wf.record_text()]
-	if wf.streak >= 3:
-		p1 = _then(p1, "São %s seguidas." % Fmt.plural(wf.streak, "vitória", "vitórias"))
-	paras.append(p1)
-	var corner := Vida.corner_line(w, wf)
-	if corner != "":
-		paras.append(corner)
-	if lost_belt:
-		paras.append("%s perde o cinturão e cai para %s." % [lf.short_name(), lf.record_text()])
-	elif defended and wf.title_defenses > 0:
-		paras.append("Foi a primeira defesa do cinturão." if wf.title_defenses == 1 else "No total, já são %s." % Fmt.plural(wf.title_defenses, "defesa do cinturão", "defesas do cinturão"))
-		paras.append("%s cai para %s." % [lf.short_name(), lf.record_text()])
-	else:
-		if upset:
-			paras.append("Pouca gente apostava nisso: as apostas favoreciam %s." % lf.short_name())
-		if w.rank_of(wf) > 0:
-			paras.append("No ranking, %s aparece agora em #%d." % [wf.short_name(), w.rank_of(wf)])
-		paras.append("%s cai para %s." % [lf.short_name(), lf.record_text()])
-	paras.append_array(Noticiario.insights(w, b))
-	if not b.press.has("tq") and not b.press.has("followup"):
-		for post: Dictionary in Social.timeline(w, "todas", b.id):
-			if int(post.f) == wf.id and post.k == "vitoria":
-				paras.append(I18n.t("“%s” — %s, nas redes.") % [post.t, wf.short_name()])
-				break
+	var paras: Array = Materias.report(w, b, wf, lf, true)
+	if b.title or b.main_event:
+		var corner := Vida.corner_line(w, wf)
+		if corner != "" and not paras.is_empty():
+			paras[0] = _then(paras[0], corner)
+	paras.append_array(Noticiario.voices(w, b))
 	var ev := w.event(b.event_id)
 	var s := best_s + (20.0 if lost_belt else 0.0)
 	var art := _art("resultado", s, title, lede, paras, [wf.id, lf.id])
@@ -245,19 +250,6 @@ static func _recap(w: GameWorld) -> Variant:
 ## Duas frases num parágrafo (cada uma traduz sozinha).
 static func _then(a: String, b: String) -> String:
 	return a + " " + b
-
-
-static func _behind_on_all_cards(b: Bout, side: int) -> bool:
-	var cards: Array = b.result.get("rcards", [])
-	if cards.size() != 3:
-		return false
-	for card: Array in cards:
-		var margin := 0
-		for score: Array in card:
-			margin += int(score[side]) - int(score[1 - side])
-		if margin >= 0:
-			return false
-	return true
 
 
 ## Cartões dos juízes: "29-28, 29-28, 28-29".
@@ -329,38 +321,30 @@ static func _preview(w: GameWorld) -> Variant:
 	var ev := w.event(b.event_id)
 	var evn := ev.name if ev != null else ""
 	var title := ("%s vs %s vale o cinturão" if b.title else "%s vs %s: o que esperar da luta") % [fa.display_name(), fb.display_name()]
-	var lede := ("O cinturão está em jogo no %s." % evn) if b.title else ("%s e %s fazem a luta principal do %s." % [fa.short_name(), fb.short_name(), evn] if b.main_event else "%s e %s se enfrentam no %s." % [fa.short_name(), fb.short_name(), evn])
-	var paras: Array = []
-	paras.append("%s chega com cartel de %s; %s, com %s." % [fa.short_name(), fa.record_text(), fb.short_name(), fb.record_text()])
-	paras.append("No papel, é %s contra %s." % [Archetype.noun_of(Archetype.of(fa)), Archetype.noun_of(Archetype.of(fb))])
-	var dr := fa.reach_cm - fb.reach_cm
-	if absi(dr) >= 8:
-		paras.append("%s leva vantagem de %d cm na envergadura." % [(fa if dr > 0 else fb).short_name(), absi(dr)])
-	var h2h := Rivalry.h2h_text(fa, fb.id)
-	if h2h != "":
-		paras.append("Eles já se enfrentaram: %s para %s." % [h2h, fa.short_name()])
-	elif Rivalry.heat(w, fa, fb) >= 20.0:
-		paras.append("A rivalidade entre os dois esquentou nas últimas semanas.")
+	var day := Pauta.day(w, b.week)
+	var where := "%s, %s" % [day, Pauta.place(ev.city)] if ev != null else day
+	evn = Pauta.at(evn)
+	var lede := "%s e %s fazem a luta principal %s, %s." % [fa.short_name(), fb.short_name(), "d" + evn.substr(1) if evn.begins_with("n") else evn, where] if b.main_event else "%s e %s se enfrentam %s, %s." % [fa.short_name(), fb.short_name(), evn, where]
+	if b.title:
+		lede = "O cinturão dos %s está em jogo %s, %s." % [Matchmaker.division_name(b.division, true), evn, where]
+	var paras: Array = Materias.preview(w, b, fa, fb)
 	var p := odds(fa, fb)
 	var fav := fa if p >= 0.5 else fb
-	if absf(p - 0.5) < 0.07:
-		paras.append("As apostas estão divididas.")
-	else:
-		paras.append("As apostas favorecem %s." % fav.short_name())
-	paras.append(String(PICK_LINES[_pick_method(fav)]) % fav.short_name())
+	var call := _then(Materias.favorite(fav, maxf(p, 1.0 - p)), String(PICK_LINES[_pick_method(fav)]) % fav.short_name())
 	var tag := Vida.event_tag(ev)
 	if tag != "":
-		paras.insert(0, "É %s." % tag)
+		lede = _then(lede, "É %s." % tag)
 	var pd := Vida.pundit(w)
 	if pd != null and pd.id != fa.id and pd.id != fb.id:
 		var pr := _rng(w, "comentarista")
 		var pick := fa if pr.randf() < p else fb
 		var who := ("ex-campe%s e comentarista" % ("ã" if pd.is_female() else "ão")) if pd.titles_won > 0 else "comentarista"
-		paras.append("Para %s, %s, quem leva é %s." % [pd.display_name(), who, pick.short_name()])
+		call = _then(call, "Para %s, %s, quem leva é %s." % [pd.display_name(), who, pick.short_name()])
+	paras.append(call)
 	var s := 45.0 + (50.0 if b.title else 0.0) + (15.0 if b.main_event else 0.0) + ((25.0 if w.is_user_fighter(fa) or w.is_user_fighter(fb) else 0.0))
 	var art := _art("previa", s, title, lede, paras, [fa.id, fb.id])
 	art["bout"] = b.id
-	art["ev"] = evn
+	art["ev"] = ev.name if ev != null else ""
 	art["poll"] = int(round(odds(fa, fb) * 100.0))
 	return art
 
@@ -377,21 +361,6 @@ static func _pick_method(f: Fighter) -> String:
 
 
 # --- Perfil de quem está em alta ---------------------------------------------------------------
-
-const QUOTE_PROFILE := {
-	"falastrao": ["\"Não existe ninguém nessa categoria que me pare\", garante %s.", "\"O campeão sabe que eu sou o pesadelo dele\", diz %s."],
-	"humilde": ["\"Cada luta é uma prova nova e eu chego sempre para aprender\", diz %s.", "\"Meu sonho é dar uma casa para a minha mãe\", conta %s."],
-	"frio": ["\"Barulho não ganha luta, o treino ganha\", diz %s.", "\"Eu não leio o que falam de mim\", diz %s."],
-	"guerreiro": ["\"Pode ser o primeiro do ranking, eu quero os melhores\", avisa %s.", "\"Prefiro perder numa guerra do que ganhar sem lutar\", diz %s."],
-	"mercenario": ["\"Luta é trabalho e eu sei quanto valho\", diz %s.", "\"Paixão não paga as contas\", diz %s."],
-	"nervoso": ["\"A ansiedade aparece, mas eu aprendi a usar a favor\", conta %s.", "\"Faço terapia e não tenho vergonha de dizer\", conta %s."],
-	"disciplinado": ["\"Rotina, dieta e treino, não tem segredo\", diz %s.", "\"Durmo às nove e acordo às cinco, há dez anos\", diz %s."],
-	"preguicoso": ["\"Talento ajuda, mas sei que preciso treinar mais\", admite %s.", "\"Treino pesado é bom, mas descanso também ganha luta\", diz %s, rindo."],
-	"encrenqueiro": ["\"Se me olhar torto na pesagem, a luta começa ali\", avisa %s.", "\"Não vim fazer amigos\", diz %s."],
-	"showman": ["\"Luta é entretenimento. Eu vendo ingresso\", diz %s.", "\"Quero que a criança na arquibancada saia imitando meu golpe\", diz %s."],
-	"": ["\"Quero chegar ao cinturão e ficar lá por muito tempo\", diz %s.", "\"Cada vitória me deixa mais perto do topo\", diz %s."],
-}
-
 
 ## Uma das falas do traço (sorteio fixo pela semente: a matéria não muda ao reabrir).
 static func _quote(table: Dictionary, tr: String, seed_v: int) -> String:
@@ -430,32 +399,13 @@ static func _profile(w: GameWorld) -> Variant:
 		title = "%s, o nome do momento" % f.display_name()
 	else:
 		title = "A ascensão de %s" % f.display_name()
-	var lede := ("De %s, %s soma %s seguidas." % [Bio.hometown(f), f.short_name(), Fmt.plural(f.streak, "vitória", "vitórias")]) if f.streak >= 2 else ("De %s, %s é um dos nomes mais comentados do circuito." % [Bio.hometown(f), f.short_name()])
-	var paras: Array = []
-	var t := w.team(f.team_id)
-	if t != null:
-		paras.append(_team_line(f, t))
-	paras.append("O cartel é %s, com %s e %s." % [f.record_text(), Fmt.plural(int(f.record.get("ko_w", 0)), "nocaute", "nocautes"), Fmt.plural(int(f.record.get("sub_w", 0)), "finalização", "finalizações")])
-	paras.append("Estilo de luta: %s." % f.style_label())
+	var nm := f.short_name()
+	var lede := "%s soma %s e virou assunto obrigatório entre os %s." % [nm, Fmt.plural(f.streak, "vitória seguida", "vitórias seguidas"), Matchmaker.division_name(f.division, true)] if f.streak >= 2 \
+		else "Poucos nomes enchem uma arena como %s. O Combate foi entender por quê." % nm
 	if rk == 0:
-		if f.title_defenses > 0:
-			paras.append("%s defendeu o cinturão %s." % [f.short_name(), Fmt.plural(f.title_defenses, "vez", "vezes")])
-	elif rk > 0:
-		paras.append("No ranking, %s aparece em #%d." % [f.short_name(), rk])
-	paras.append(_quote(QUOTE_PROFILE, _trait(f), hash([f.id, w.week, "perfil"])) % f.short_name())
-	var nb := w.bout(f.bout_id)
-	if nb != null and nb.status == "marcada":
-		var o := w.fighter(nb.other(f.id))
-		if o != null:
-			paras.append("A próxima luta é contra %s, em %s." % [o.display_name(), GameWorld.fight_date_text(nb.week)])
+		lede = "Todo mundo na categoria treina pensando em %s. O Combate foi ver como é estar do outro lado." % nm
+	var paras: Array = Materias.profile(w, f)
 	return _art("perfil", 30.0 + best_s * 0.4, title, lede, paras, [f.id])
-
-
-## "Fulano treina na Equipe X." ou "Fulano treina na equipe Club Y."
-static func _team_line(f: Fighter, t: Team) -> String:
-	if t.name.begins_with("Equipe ") or t.name.begins_with("Academia "):
-		return "%s treina na %s." % [f.short_name(), t.name]
-	return "%s treina na equipe %s." % [f.short_name(), t.name]
 
 
 # --- Promessa ----------------------------------------------------------------------------------
@@ -493,21 +443,9 @@ static func _prospect(w: GameWorld) -> Variant:
 		return null
 	var f := pick
 	var title := ("Fique de olho: %s" if w.week % 4 == 0 else "Promessa: %s chega com tudo") % f.display_name()
-	var lede := "Com %d anos, %s já chama a atenção de quem acompanha o circuito." % [w.age_of(f), f.short_name()]
-	var paras: Array = []
-	if f.is_pro():
-		paras.append("Como profissional, o cartel é %s." % f.record_text())
-	if int(f.amateur.get("w", 0)) + int(f.amateur.get("l", 0)) > 0:
-		paras.append("No amador, foram %d vitórias e %d derrotas." % [int(f.amateur.get("w", 0)), int(f.amateur.get("l", 0))])
-	var t := w.team(f.team_id)
-	if t != null:
-		paras.append(_team_line(f, t))
-		paras.append("Vem de %s." % Bio.hometown(f))
-	else:
-		paras.append("Ainda sem equipe, vem de %s." % Bio.hometown(f))
-	paras.append("Estilo de luta: %s." % f.style_label())
 	var g := grade(f)
-	paras.append("Quem viu de perto fala em futuro campeão." if g >= 85.0 else ("O teto parece alto." if g >= 74.0 else "Ainda é cedo, mas os números animam."))
+	var lede := ("Com %d anos, %s já faz veterano recusar luta." if g >= 85.0 else "Com %d anos, %s começa a aparecer na lista de quem procura o próximo nome.") % [w.age_of(f), f.short_name()]
+	var paras: Array = Materias.prospect(w, f, g)
 	return _art("promessa", 28.0 + g * 0.25, title, lede, paras, [f.id])
 
 
@@ -525,7 +463,7 @@ static func _farewell(w: GameWorld) -> Variant:
 	var best: Fighter = null
 	var best_s := 0.0
 	for f: Fighter in w.fighters.values():
-		if not f.retired or f.retired_week < since or f.retired_week < 0:
+		if not f.retired or f.retired_week < since or f.retired_week < 0 or _was_seen(w, "adeus", f.id, 20):
 			continue
 		var good := f.fights() >= 15 and float(f.record["w"]) >= f.fights() * 0.6
 		if not good and f.titles_won == 0 and f.popularity < 35.0 and not w.is_user_fighter(f):
@@ -538,20 +476,8 @@ static func _farewell(w: GameWorld) -> Variant:
 		return null
 	var f := best
 	var title := ("Fim de uma era: %s se aposenta" if f.titles_won > 0 else "%s pendura as luvas") % f.display_name()
-	var lede := "Aos %d anos, %s encerra a carreira com cartel de %s." % [w.age_of(f), f.short_name(), f.record_text()]
-	var paras: Array = []
-	if f.titles_won > 0:
-		if f.title_defenses > 0:
-			paras.append("Conquistou o cinturão %s e o defendeu %s." % [Fmt.plural(f.titles_won, "vez", "vezes"), Fmt.plural(f.title_defenses, "vez", "vezes")])
-		else:
-			paras.append("Conquistou o cinturão %s." % Fmt.plural(f.titles_won, "vez", "vezes"))
-	else:
-		paras.append("O cinturão não veio, mas foram %s na carreira." % Fmt.plural(f.fights(), "luta", "lutas"))
-	paras.append("Somou %s e %s." % [Fmt.plural(int(f.record.get("ko_w", 0)), "nocaute", "nocautes"), Fmt.plural(int(f.record.get("sub_w", 0)), "finalização", "finalizações")])
-	var bw := _best_win(w, f)
-	if not bw.is_empty():
-		paras.append(("A vitória mais lembrada: %s, no %s." % [String(bw["opp_name"]), String(bw["event"])]) if String(bw.get("event", "")) != "" else ("A vitória mais lembrada: %s." % String(bw["opp_name"])))
-	paras.append("O Hall da Fama é questão de tempo." if Legacy.legacy_score(f) >= Legacy.HOF_MIN else "Fica o respeito de quem acompanhou cada luta.")
+	var lede := "Aos %d anos, %s encerra a carreira com cartel de %s." % [w.age_of(f), f.short_name(), Pauta.rec(f)]
+	var paras: Array = Materias.farewell(w, f)
 	return _art("adeus", best_s, title, lede, paras, [f.id])
 
 
@@ -586,27 +512,7 @@ static func _life(w: GameWorld) -> Variant:
 		return null
 	var f := w.fighter(int(best[0]))
 	var k := String(best[1])
-	var paras: Array = []
-	var rk := w.rank_of(f)
-	if f.retired:
-		paras.append("Parou com cartel de %s." % f.record_text())
-	elif rk == 0:
-		paras.append("É o dono do cinturão, com cartel de %s." % f.record_text())
-	elif rk > 0:
-		paras.append("Está em %dº no ranking, com cartel de %s." % [rk, f.record_text()])
-	else:
-		paras.append("Tem cartel de %s." % f.record_text())
-	match k:
-		"volta":
-			paras.append("O retorno pede exame médico e um tempo de camp antes da primeira luta.")
-			if f.titles_won > 0:
-				paras.append("Ex-campe%s, já pensa em brigar pelo cinturão de novo." % ("ã" if f.is_female() else "ão"))
-		"boxe":
-			paras.append("A bolsa é maior do que qualquer luta no octógono. Os fãs de MMA torcem o nariz; a organização não gostou.")
-		"greve":
-			paras.append("Enquanto não houver acordo, a categoria anda sem ele.")
-		"policia":
-			paras.append("A comissão atlética abriu processo e a suspensão pode tirar %s do próximo evento." % f.short_name())
+	var paras: Array = Materias.life(w, f, k)
 	var ttl := String(LIFE_TITLES[k]) % f.display_name()
 	if k == "boxe_res":
 		ttl = ("%s vence no boxe" if String((f.vida.get("box", {}) as Dictionary).get("res", "")) == "V" else "%s perde no boxe") % f.display_name()
@@ -705,21 +611,11 @@ static func _rivalry(w: GameWorld) -> Variant:
 	var e: Dictionary = best[2]
 	var paras: Array = []
 	var why := String(e.get("why", ""))
-	if why != "":
-		paras.append("Motivo da rivalidade: %s." % why)
-	var hh := Rivalry.h2h(fa, fb.id)
-	var lead := fa if int(hh[0]) >= int(hh[1]) else fb
-	var trail := fb if lead == fa else fa
-	var h2h := Rivalry.h2h_text(lead, trail.id)
-	if h2h == "":
-		paras.append("Os dois ainda não se enfrentaram.")
-	elif int(hh[0]) == int(hh[1]):
-		paras.append("No retrospecto, empate: %s." % h2h)
-	else:
-		paras.append("No retrospecto, %s leva %s sobre %s." % [lead.short_name(), h2h, trail.short_name()])
+	paras.append_array(Materias.feud(w, fa, fb, why))
 	for f: Fighter in [fa, fb]:
 		var tr := _trait(f)
-		paras.append(_quote(RIVAL_QUOTES, tr, hash([f.id, w.week, "rival"])) % f.short_name())
+		paras.append(_quote(RIVAL_QUOTES, tr, hash([f.id, w.week, "rival"])).replace("Ele ", "Ela " if f.is_female() else "Ele ").replace(" dele", " dela" if f.is_female() else " dele").replace(" ele", " ela" if f.is_female() else " ele") % f.short_name())
+	paras.append(Materias.feud_next(w, fa, fb))
 	var ids: Array = [mini(fa.id, fb.id), maxi(fa.id, fb.id)]
 	var first := fa if fa.id == ids[0] else fb
 	var other := fb if first == fa else fa
@@ -755,7 +651,10 @@ static func _streak(w: GameWorld) -> Variant:
 		# PastFights custava perto de 700 ms nesta edição.
 		var n := maxi(0, f.streak)
 		var unbeaten := int(f.record["l"]) == 0
+		var rk0 := w.rank_of(f)
 		var score := n + (4 if unbeaten else 0)
+		if (rk0 < 0 or rk0 > 40) and f.popularity < 25.0 and not w.is_followed(f) and not w.is_user_fighter(f):
+			continue
 		if n >= 6 and score > best_n:
 			best_n = score
 			best = f
@@ -764,16 +663,95 @@ static func _streak(w: GameWorld) -> Variant:
 	var f := best
 	var unbeaten := int(f.record["l"]) == 0
 	var n := best_n - (4 if unbeaten else 0)
-	var title := ("%s segue invicto: %s" if not f.is_female() else "%s segue invicta: %s") % [f.display_name(), f.record_text()] if unbeaten else "%s não para: %s seguidas" % [f.display_name(), Fmt.plural(n, "vitória", "vitórias")]
-	var paras: Array = []
-	var rk := w.rank_of(f)
-	if rk == 0:
-		paras.append("Ainda por cima é o dono do cinturão dos %s." % Matchmaker.division_name(f.division, true) if not f.is_female() else "Ainda por cima é a dona do cinturão dos %s." % Matchmaker.division_name(f.division, true))
-	elif rk > 0:
-		paras.append("A sequência levou ao %dº lugar do ranking dos %s." % [rk, Matchmaker.division_name(f.division, true)])
-	paras.append("Na carreira, são %s e %s." % [Fmt.plural(int(f.record.get("ko_w", 0)), "nocaute", "nocautes"), Fmt.plural(int(f.record.get("sub_w", 0)), "finalização", "finalizações")])
-	paras.append(_quote(QUOTE_PROFILE, _trait(f), hash([f.id, w.week, "serie"])) % f.short_name())
-	return _art("invicto", 38.0 + n * 2.0 + (8.0 if unbeaten else 0.0), title, "Aos %d anos, %s é o assunto da categoria." % [w.age_of(f), f.short_name()], paras, [f.id])
+	var title := ("%s segue invicto: %s" if not f.is_female() else "%s segue invicta: %s") % [f.display_name(), Pauta.rec(f)] if unbeaten else "%s não para: %s seguidas" % [f.display_name(), Fmt.plural(n, "vitória", "vitórias")]
+	var paras: Array = Materias.run(w, f, n)
+	return _art("invicto", 38.0 + n * 2.0 + (8.0 if unbeaten else 0.0), title, Pauta.pick(w, [f.id, "serie"], ["Faz tempo que ninguém descobre como se vence %s.", "Cada luta aumenta a conta de %s e encurta a lista de voluntários.", "Os adversários mudam. O fim da noite de %s, não."]) % f.short_name(), paras, [f.id])
+
+
+# --- A sensação, a virada e a reclamação --------------------------------------------------------
+
+## O nome do momento (Fase): quando aparece, e o dia em que confirma ou cai.
+static func _sensation(w: GameWorld) -> Variant:
+	var nw: Array = w.site.get("sens_new", [])
+	if nw.size() == 2 and w.week - int(nw[1]) <= 1 and int(w.site.get("sens_pub", -1)) != int(nw[0]):
+		var f := w.fighter(int(nw[0]))
+		if f != null and not f.retired and Fase.sensation(f):
+			w.site["sens_pub"] = f.id
+			var title := Pauta.pick(w, [f.id, "sens"], ["%s é a nova sensação", "Quem segura %s?", "O fenômeno %s", "Decore este nome: %s"]) % f.display_name()
+			return _art("sensacao", 78.0 + f.popularity * 0.2, title, "O nome que mais se repete nas academias dos %s neste mês é o de %s." % [Matchmaker.division_name(f.division, true), f.short_name()],
+				Materias.sensation(w, f), [f.id])
+	for f: Fighter in w.fighters.values():
+		var s: Dictionary = f.vida.get("sens", {})
+		if not String(s.get("st", "")) in ["ok", "caiu"] or int(s.get("e", -9)) != w.week - 1:
+			continue
+		var o := w.fighter(int(s.get("o", -1)))
+		if o == null:
+			continue
+		var b := w.bout(int(s.get("b", -1)))
+		var ok := String(s.st) == "ok"
+		var art := _art("sensacao", 74.0 + f.popularity * 0.25, ("Não era só barulho: %s passa por %s" if ok else "A noite em que %s caiu diante de %s") % [f.display_name(), o.display_name()],
+			"A sensação da categoria pegou um nome do topo e passou no teste." if ok else "Toda sensação encontra um dia ruim. O de %s teve nome e sobrenome." % f.short_name(), Materias.sensation_end(w, f, o, b), [f.id, o.id])
+		if b != null:
+			art["bout"] = b.id
+		return art
+	return null
+
+
+## Quem mudou de patamar, para cima ou para baixo, e o porquê.
+static func _turn(w: GameWorld) -> Variant:
+	if w.week - int(w.site.get("fase_w", -9)) < 2:
+		return null
+	var best: Fighter = null
+	var top := 0.0
+	for f: Fighter in w.fighters.values():
+		if f.retired or not f.vida.has("fase"):
+			continue
+		# Ninguém muda de patamar numa semana: a virada só vira pauta quando já aparece.
+		var since := w.week - int((f.vida.fase as Dictionary).s)
+		if since > 30 or since < (1 if Fase.kind(f) in ["ma_fase", "desgaste", "voando"] else 8):
+			continue
+		if not _notable(w, f) or _was_seen(w, "fase", f.id, 40):
+			continue
+		var r := w.rank_of(f)
+		var s := f.popularity * 0.5 + (22.0 if r == 0 else maxf(0.0, 16.0 - r) if r > 0 else 0.0) + (12.0 if w.is_followed(f) or w.is_user_fighter(f) else 0.0) + (8.0 if Fase.kind(f) in ["renasceu", "salto"] else (-10.0 if Fase.kind(f) == "voando" else 0.0))
+		if Fase.kind(f) == String(w.site.get("fase_k", "")):
+			s -= 14.0
+		if s > top:
+			top = s
+			best = f
+	if best == null or top < 24.0:
+		return null
+	if Fase.why(w, best) == "":
+		return null
+	return _art("fase", 34.0 + top * 0.55, Materias.turn_title(w, best), Materias.turn_lede(w, best), Materias.turn(w, best), [best.id])
+
+
+## Queixa em público (Pedidos): a semana em que estoura e a semana em que se resolve.
+static func _complaint(w: GameWorld) -> Variant:
+	var best: Dictionary = {}
+	var top := 0.0
+	for q: Dictionary in w.site.get("queixas", []):
+		var f := w.fighter(int(q.f))
+		if f == null or f.retired:
+			continue
+		var opened := int(q.wk) == w.week and String(q.st) == "aberta"
+		var closed := int(q.get("end", -1)) == w.week and String(q.st) in ["sim", "nao"]
+		if not opened and not closed:
+			continue
+		var s := 46.0 + f.popularity * 0.4 + (6.0 if closed else 0.0)
+		if s > top:
+			top = s
+			best = q
+	if best.is_empty():
+		return null
+	var f := w.fighter(int(best.f))
+	var ids: Array = [f.id]
+	if w.fighter(int(best.get("o", -1))) != null:
+		ids.append(int(best.o))
+	if String(best.st) == "aberta":
+		return _art("queixa", top, String(Pedidos.TITLES[best.k]) % f.display_name(), "“%s”" % best.q, Materias.complaint(w, f, best), ids)
+	var end := Materias.complaint_end(w, f, best)
+	return _art("queixa", top, end[0], end[1], Materias.complaint_after(w, f, best), ids) if end.size() == 2 else null
 
 
 # --- Retrospectiva (primeira edição do ano) ------------------------------------------------------
@@ -799,7 +777,7 @@ static func _year_review(w: GameWorld) -> Variant:
 		else:
 			var f := w.fighter(int(it.get("id", -1)))
 			if f != null:
-				paras.append("%s: %s." % [String(it["title"]), f.display_name()])
+				paras.append("%s: %s. %s" % [String(it["title"]), f.display_name(), Materias.year_line(w, f, y - 1)])
 				ids.append(f.id)
 	return _art("ano", 120.0, "O ano de %d no Combate" % (y - 1), "Os prêmios da liga e os nomes que marcaram a temporada.", paras, ids.slice(0, 2))
 

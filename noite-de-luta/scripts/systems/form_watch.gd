@@ -82,12 +82,20 @@ static func publish(w: GameWorld) -> void:
 			continue
 		var f: Fighter = best[slot]
 		var m := movement(w, f)
-		var story := "%s · %s, %d anos · %s · %s. " % [headline(w,f,m), f.display_name(), w.age_of(f), league(w,f), f.record_text()]
+		var story := "%s: %s, %d anos, %s. " % [headline(w, f, m), f.display_name(), w.age_of(f), league(w, f)]
+		var last := Pauta.last_fight(w, f)
 		if f.streak >= 2:
-			story += "%d vitórias seguidas. " % f.streak
+			story += "%s soma %s seguidas e %s. " % [f.short_name(), Pauta.count(f.streak, "vitória", "vitórias"), last]
 		elif f.streak <= -2:
-			story += "%d derrotas seguidas. " % -f.streak
-		if m.delta != 0:
-			story += "Geral de %d para %d em %d semanas." % [m.base,m.now,m.weeks]
+			story += "%s soma %s seguidas e %s. " % [f.short_name(), Pauta.count(-f.streak, "derrota", "derrotas"), last]
+		elif last != "":
+			story += "%s %s. " % [f.short_name(), last]
+		var why := Fase.why(w, f)
+		if why != "":
+			story += why
+		elif m.delta >= 2:
+			story += "Quem treina junto diz que é outro atleta em relação ao começo do ano." if not f.is_female() else "Quem treina junto diz que é outra atleta em relação ao começo do ano."
+		elif m.delta <= -2:
+			story += "As pernas já não chegam na hora em que chegavam."
 		w.add_news("carreira", story.strip_edges(), [f.id], w.is_followed(f))
 		f.vida["last_feature"] = w.week

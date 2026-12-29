@@ -692,14 +692,14 @@ static func sign_up(w: GameWorld, f: Fighter, how: String, n: int = CONTRACT, an
 	var mine := w.is_user_fighter(f)
 	if ex_champ != "":
 		# Campeão de liga rival chegando: manchete, e as redes dele fervem.
-		w.add_news("contrato", "Ex-campeão da %s, %s chega ao %s: %s. A pergunta agora é quanto tempo ele leva até o top 15." % [ex_champ, f.display_name(), top_name(), Fmt.plural(n, "luta", "lutas")], [f.id], true)
+		w.add_news("contrato", "%s da %s, %s chega ao %s: %s. A pergunta agora é quanto tempo leva até o top 15." % ["Ex-campeã" if f.is_female() else "Ex-campeão", ex_champ, f.display_name(), top_name(), Fmt.plural(n, "luta", "lutas")], [f.id], true)
 		Social.post(w, f, "treino", "Sonho de criança. Agora é %s. Obrigado a quem acreditou desde a %s." % [top_name(), ex_champ], null, 2.5)
 		Social.bump(f, 1.25)
 		if mine:
 			Morale.bump(w, f, 10.0, "Assinou com o %s" % top_name())
 		return
 	if mine or w.is_followed(f) or how in ["cinturao", "dwcs", "retorno", "presidente"] or f.level() >= 70:
-		var why: String = {"cinturao": "campeão do %s" % (Houses.name_of(from) if from != "" else circuit_name(circuit_of(f))), "dwcs": "impressionou no Contender Series",
+		var why: String = {"cinturao": ("campeã do %s" if f.is_female() else "campeão do %s") % (Houses.name_of(from) if from != "" else circuit_name(circuit_of(f))), "dwcs": "impressionou no Contender Series",
 			"substituto": "venceu como substituto de última hora", "estreia": "venceu na estreia", "ranking": "em alta no ranking", "retorno": "de volta depois de vencer fora", "olheiro": "destaque nos circuitos", "presidente": "escolha da presidência"}.get(how, "")
 		w.add_news("contrato", ("%s assina com o %s: %s, %s." % [f.display_name(), top_name(), Fmt.plural(n, "luta", "lutas"), why]) if why != "" else ("%s assina com o %s: %s." % [f.display_name(), top_name(), Fmt.plural(n, "luta", "lutas")]), [f.id], mine)
 	if mine:
@@ -1208,7 +1208,7 @@ static func replace(w: GameWorld, b: Bout, out_id: int) -> bool:
 	b.purse_b = Matchmaker.purse(w, w.fighter(b.b), 2, false)
 	var mine := w.is_user_fighter(stay)
 	if mine or w.is_followed(best) or not on_roster(w, best):
-		w.add_news("contrato", "%s substitui em cima da hora e enfrenta %s na %s." % [best.display_name(), stay.display_name(), ev.name], [best.id, stay.id], mine)
+		w.add_news("contrato", "%s substitui em cima da hora e enfrenta %s %s." % [best.display_name(), stay.display_name(), Pauta.at(ev.name)], [best.id, stay.id], mine)
 	return true
 
 # --- Mercado da edição com elenco completo ----------------------------------------------------
