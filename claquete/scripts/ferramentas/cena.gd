@@ -164,6 +164,23 @@ func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, se
 			m.avancar()
 		jogo.filme_sel = f.id
 		if f.has("no_ar"): jogo.estado("mercado").svc = f.no_ar.servico
+	elif alvo.begins_with("selo"):   # selo com história: um filme certo, um errado, uma compra, um diretor e a loja
+		m.estudio.caixa += 300.0
+		if alvo != "selo:novo":
+			Selo.fundar(m, "autor")
+			for f in m.lancados().slice(-4): Selo.encerrou(m, f)
+			m.estudio.selo.amor = 71.0
+			m.estudio.selo.fas = 164.0
+			for i in 60:
+				if Selo.mercado(m) and Selo.mercado(m).s == m.semana and i > 20: break
+				if m.pendencias: m.pendencias.clear()
+				m.avancar()
+				var ld := m.lancados()
+				if i == 4 and ld: for k in Selo.PRODUTOS: Selo.lancar_produto(m, ld[-1], k)
+				if i == 8: for id in Selo.candidatos(m).slice(0, 5): Selo.assinar(m, id)
+			m.pendencias.clear()
+			var k := Selo.mercado(m)
+			if k: Selo.ofertar(m, k.filmes[0], 1.65)
 	elif alvo == "mirim":   # filme com papel jovem, ainda escalando
 		for i in 400:
 			var r := Roteiro.criar(m, {"publico": "livre", "genero": "aventura", "genero2": ""})

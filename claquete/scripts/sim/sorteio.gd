@@ -78,6 +78,7 @@ static func marca(rng: RandomNumberGenerator, d: Dictionary) -> void:
 	d.simbolo = rng.randi() % Vinheta.SIMBOLOS.size()
 	d.vinheta = rng.randi() % Vinheta.MOVIMENTOS.size()
 	d.cores = _de(rng, Vinheta.PALETAS).duplicate()
+	d.selo = _de(rng, Selo.MANIFESTOS.keys())
 
 
 # ---------------------------------------------------------------- roteiro proposto

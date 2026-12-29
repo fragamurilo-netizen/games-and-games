@@ -107,7 +107,7 @@ func etapa(n: int) -> void:
 	match n:
 		1: dado = Ui.bot_ic("dado", func():
 			var novo := Sorteio.fundador(Sorteio.novo_dado(), onde.iso, onde.ano, onde.cidade)
-			for k in ["lema", "editorial", "simbolo", "cores", "vinheta", "capital"]: novo[k] = opt[k]
+			for k in ["lema", "editorial", "simbolo", "cores", "vinheta", "capital", "selo"]: novo[k] = opt.get(k, "")
 			opt = novo
 			etapa(1), "Outra pessoa, com outro rosto e outro passado", 18, "Sortear a pessoa")
 		2: dado = Ui.bot_ic("dado", func():
@@ -152,7 +152,7 @@ func _inicio() -> Control:
 	var v := Ui.coluna([Ui.tit("Nova carreira", 44), Ui.rot("Quem vai assinar os seus filmes?", 17, AGUA, true),
 		Ui.bot("Criar minha carreira", _criar, true), Ui.bot_ic("dado", _sortear_tudo, "Fundador, cidade, época, nome, cores e lema. Dá para sortear de novo antes de assinar.", 20, "Sortear um estúdio inteiro"), Ui.espaco(4), Ui.separador(), Ui.tit("Entrada rápida", 28, AMENDOIM),
 		Ui.rot("Comece com um perfil pronto ou ajuste as escolhas antes de assinar.", 15, Ui.CINZA, false, true),
-		_editor_nome(), _porte(), _bastidores(), Ui.bot("Revisar e começar", etapa.bind(4))], 12)
+		_editor_nome(), _porte(), _selo(), _bastidores(), Ui.bot("Revisar e começar", etapa.bind(4))], 12)
 	var pastas := []
 	var nomes := []
 	for chave in ["auto", "anterior", "manual1", "manual2", "manual3"]:
@@ -238,6 +238,13 @@ func _porte() -> Control:
 	return EditorFundador.opcao(criacao, "porte", Fundador.ESPACOS.keys(), Fundador.ESPACOS.values(), _resumo)
 
 
+## A cara da casa: pode nascer com a partida ou ser decidida depois, em Meu selo.
+func _selo() -> Control:
+	if not opt.has("selo"): opt.selo = ""
+	var ids := [""] + Selo.MANIFESTOS.keys()
+	return EditorFundador.opcao(opt, "selo", ids, ids.map(func(k): return "Selo · " + ("decidir depois" if k == "" else Selo.MANIFESTOS[k].nome)))
+
+
 func _bastidores() -> Control:
 	return EditorFundador.opcao(criacao, "bastidor", [0, 1, 2], Bastidores.NIVEIS.map(func(n): return "Bastidores · " + n[0]))
 
@@ -262,6 +269,7 @@ func _estudio() -> Control:
 	var dir := Ui.coluna([titulo, Ui.enche(cartela), Ui.rola(previa)], 13)
 	var v := Ui.coluna([Ui.tit("Que empresa vou construir?", 36, AMENDOIM), EditorFundador.item("Nome do estúdio", _editor_nome()),
 		Ui.linha([EditorFundador.item("Espaço e estrutura", porte), EditorFundador.item("Origem do capital", capital)]),
+		EditorFundador.item("Selo da casa · que filmes só ela faria", _selo()),
 		EditorFundador.item("Linha editorial", EditorFundador.campo(opt, "editorial", 160)),
 		EditorFundador.item("Lema nos créditos", EditorFundador.campo(opt, "lema", 56, _marca)),
 		Ui.linha([EditorFundador.item("Logotipo", EditorFundador.opcao(opt, "simbolo", [0,1,2,3], Vinheta.SIMBOLOS, _marca)),

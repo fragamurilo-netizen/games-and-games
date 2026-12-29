@@ -61,6 +61,11 @@ static func tarefas(m: Mundo) -> Array:
 	elif ativos < espaco(m) and rs:
 		v.append(_t("historia", "historias", "roteiros", "ideia", "Cabe mais um filme", "Estúdio parado custa %s por semana. \"%s\" sai por %s." % [m.dinheiro(m.custo_fixo()), rs[0].titulo, m.dinheiro(rs[0].preco)],
 			{"faz": "historia", "roteiro": rs[0].id, "bot": "Comprar esse", "custo": rs[0].preco, "ir": "Ver roteiros"}))
+	if not Selo.tem(m):
+		if m.lancados(): v.append(_t("selo", "", "selo", "ideia", "Que filmes só esta casa faria?", "Com um selo, o público reconhece o estúdio antes do título. Escolha um rumo e cada filme com essa cara traz fãs.", {"ir": "Escolher o rumo"}))
+	else:
+		var bons: Array = Selo.mercado(m).get("filmes", []).filter(func(x): return x.estado == "aberto" and x.burburinho >= 66.0 and x.pede < livre(m) * 0.16 and Selo.cara(m, x.roteiro).v >= 58.0)
+		if bons: v.append(_t("compra", "", "selo", "bom", "\"%s\" está à venda" % bons[0].titulo, "Filme pronto no %s, com a cara da casa e crítica perto de %d. Pedem %s." % [m.estudio.selo.mercado.nome, int(bons[0].burburinho), m.dinheiro(bons[0].pede)], {"aba": "comprar", "ir": "Ver o mercado"}))
 	var novos: int = m.olheiros.relatorios.filter(func(r): return r.estado == "novo").size()
 	if novos: v.append(_t("relatorios", "", "olheiros", "bom", "%d talento%s para conhecer" % [novos, "" if novos == 1 else "s"], "Os olheiros mandaram relatórios. Quem é bom não espera: outro estúdio pode chegar antes.", {"aba": "caderno", "ir": "Ler os relatórios"}))
 	var parados: Array = m.olheiros.equipe.filter(func(s): return s.missao.is_empty())

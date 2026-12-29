@@ -162,6 +162,7 @@ static func encerrou(m: Mundo, f: Dictionary, peso := 1.0) -> void:
 	var s: Dictionary = m.estudio.selo
 	var c: float = cara(m, f).v
 	f.cara = c
+	s.hist = s.hist.filter(func(x): return x.filme != f.id)
 	var nota: float = f.critica * 0.62 + f.publico_nota * 0.38
 	var alcance := clampf(log(1.0 + f.bilheteria / maxf(0.01, m.indice()) * 2.0), 0.4, 5.0)
 	var bom := (nota - 58.0) / 40.0
@@ -221,7 +222,7 @@ static func candidatos(m: Mundo, n := 8) -> Array:
 	if M.is_empty(): return []
 	var v := []
 	for g in M.generos.slice(0, 3):
-		for id in Elenco.procurar(m, {"cargo": "direcao", "genero": g, "ordem": "promessa", "fama_max": 78.0, "quantos": 40}):
+		for id in Elenco.procurar(m, {"cargo": "direcao", "genero": g, "ordem": "promessa", "fama_max": 78.0, "idade_max": 70, "quantos": 40}):
 			if id not in v and not na_casa(m, id) and id != Fundador.ID: v.append(id)
 	var nota := {}
 	for id in v: nota[id] = float(m.pessoa(id).talento) + minf(20.0, vontade(m, id) - 50.0) * 0.9
@@ -299,7 +300,7 @@ static func mercado(m: Mundo) -> Dictionary:
 ## Chance de levar o filme pagando `vezes` o pedido.
 static func chance(m: Mundo, x: Dictionary, vezes: float) -> float:
 	var disputa: float = clampf((x.burburinho - 48.0) / 50.0, 0.05, 0.95)
-	return clampf(0.92 - disputa * 0.75 + (vezes - 1.0) * 1.1 + (m.estudio.selo.amor - 34.0) * 0.003 + (m.estudio.prestigio - 38.0) * 0.003 + (0.08 if x.genero in manifesto(m).generos else -0.05), 0.04, 0.97)
+	return clampf(0.84 - disputa * 0.75 + (vezes - 1.0) * 1.1 + (m.estudio.selo.amor - 34.0) * 0.003 + (m.estudio.prestigio - 38.0) * 0.003 + (0.08 if x.genero in manifesto(m).generos else -0.05), 0.04, 0.94)
 
 
 ## Faz a oferta. Devolve o filme comprado, ou vazio se outra casa levou.
@@ -445,9 +446,11 @@ static func fala_dos_fas(m: Mundo) -> Array:
 	var s: Dictionary = m.estudio.selo
 	var n := m.estudio.nome as String
 	var v := []
-	for h in s.hist.slice(0, 4):
+	var ditos := {}
+	for h in s.hist.slice(0, 8):
 		var f: Dictionary = m.filmes.get(h.filme, {})
-		if f.is_empty(): continue
+		if f.is_empty() or ditos.has(f.id) or v.size() >= 4: continue
+		ditos[f.id] = true
 		var k := absi(hash([f.id, "fa"]))
 		if h.cara >= 60 and h.nota >= 68: v.append([["Vi o logo da %s e já comprei ingresso. \"%s\" valeu cada minuto." % [n, f.titulo], "Se é %s, eu nem pergunto a sinopse." % n, "Saí de \"%s\" direto para a loja atrás da camiseta." % f.titulo][k % 3], 1])
 		elif h.cara < 44: v.append(["\"%s\"? Desde quando a %s faz isso?" % [f.titulo, n], -1])
