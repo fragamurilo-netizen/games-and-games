@@ -1091,7 +1091,7 @@ func _place(i: int, dt: float) -> void:
 			mp.set_shader_parameter("bate", clampf(luff + (0.0 if w == 0 else 1.2 * (1.0 - k) + 1.0 - smoothstep(70.0, 100.0, deg)), 0.0, 1.0))
 			mp.set_shader_parameter("barriga", -side * (0.22 if w == 0 else 1.15 * k))
 			if w == 1:
-				pano.visible = k > 0.03
+				pano.visible = k > 0.03 and not bool(r.get("some", false))
 				pano.scale = Vector3(1, maxf(0.05, smoothstep(0.0, 1.0, k)), lerpf(0.35, 1.0, k))
 		_dupla(i, r, side)
 		return
@@ -1185,9 +1185,8 @@ func _dupla(i: int, r: Dictionary, side: float) -> void:
 		if float(r["down"]) > 0.0:
 			g["hip"] = Vector3(0, 0.55, -0.1)
 			g["rot"] = Vector3(10, 0, 0)
-		_festeja(a, r, g, 0 if s > 0.0 else 1)
+		_festeja(a, r, g, 0 if s > 0.0 else 1, q == 0)
 		a.set_rig(g, 0.18)
-		a.grip = [0.9, 0.9]
 		var preso := a.transform * (hip + dentro * 0.13 + acima * 0.06)
 		Veleiros.estica(cb[q], Vector3(0, 6.05, 0.62), preso)
 	var inv := (r["n"] as Node3D).global_transform.affine_inverse()
@@ -1218,11 +1217,12 @@ func _cabos(a: Athlete, r: Dictionary, rig: Node3D, mao: int) -> void:
 
 
 ## Cruzada a linha, uma mão continua no barco e a outra fica livre para a reação.
-func _festeja(a: Athlete, r: Dictionary, g: Dictionary, mao: int) -> void:
+func _festeja(a: Athlete, r: Dictionary, g: Dictionary, mao: int, conta := true) -> void:
 	a.grip = [0.9, 0.9]
 	if not r.has("fim_t"):
 		return
-	r["fim_t"] = float(r["fim_t"]) + get_process_delta_time()
+	if conta:
+		r["fim_t"] = float(r["fim_t"]) + get_process_delta_time()
 	if float(r["nota"]) >= 0.4:
 		Reage.punho_no_ar(a, g, mao, float(r["fim_t"]), 0.3, 3.0 if float(r["nota"]) >= 0.7 else 1.4)
 	else:
@@ -1242,9 +1242,32 @@ func _cams(dt: float) -> void:
 	if float(r["done"]) > 0.0:
 		cam.to(q + d * 7.5 + sx * 4.0 + Vector3.UP * 2.2, q + Vector3.UP * 1.6, 44, 2.0)
 		return
+	_abre_vista(p)
 	var w := float(r["side"])
 	var back := 8.6 if tipo == "bote" else (7.6 if tipo == "prancha" else 11.0)
 	cam.to(q - d * back + sx * w * 2.6 + Vector3.UP * 3.7, q + d * 7.0 + sx * w * 0.6 + Vector3.UP * 1.7, 52 + float(r["v"]) * (1.2 if tipo == "bote" else 0.7), 6.0)
+
+
+## Na confusão da boia, o pano de um rival entre a câmera e o barco do jogador some para não tapar a vista.
+func _abre_vista(p: Vector2) -> void:
+	if not draw_anim:
+		return
+	var de := Vector2(cam.position.x, cam.position.z)
+	var eixo := p - de
+	var L := maxf(eixo.length(), 0.1)
+	eixo /= L
+	for i in run.size():
+		if i == me:
+			continue
+		var q: Vector2 = (run[i]["p"] as Vector2) - de
+		var ao := q.dot(eixo)
+		var lado := absf(q.dot(Vector2(eixo.y, -eixo.x)))
+		var tapa := ao > -2.5 and ao < L - 1.0 and lado < (3.2 if bool(run[i].get("some", false)) else 2.5)
+		if tapa != bool(run[i].get("some", false)):
+			run[i]["some"] = tapa
+			(run[i]["rig"] as Node3D).visible = not tapa
+			for v: Array in run[i]["velas"]:
+				(v[0] as Node3D).visible = not tapa
 
 
 func _chase() -> Array:

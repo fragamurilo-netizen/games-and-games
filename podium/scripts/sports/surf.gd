@@ -112,6 +112,15 @@ func _setup() -> void:
 		_place(c, 0.0)
 
 
+## Os surfistas apontam uns para os outros: sem desfazer os pares, eles ficariam na memória depois da prova.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for r in riders:
+			r.par = null
+			r.g = null
+			r.o = null
+
+
 func _casting() -> Array:
 	if rival < 0:
 		# o rival da bateria: alguém de nível parecido
