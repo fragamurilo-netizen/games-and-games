@@ -13,6 +13,7 @@ const DROPS := [[18.0, 0.6, 0.42], [37.0, -1.2, 0.34], [57.0, 0.4, 0.46], [79.0,
 const BLOCKS := [[28.0, 1.0, 2.7], [47.0, -1.0, 2.3], [66.0, 1.0, 2.3], [84.0, -1.0, 2.7], [111.0, 1.0, 2.2], [138.0, 1.0, 2.7], [150.0, -1.0, 2.2]]
 const END := 181.0
 const PARCIAIS := [62.0, 124.0]
+const ROLO := 1.35                 # um rolo de esquimó completo (s)
 const TROCA := 0.75                # a canoa fica sem remar enquanto a mão muda de lado (s)
 const LEAD := 0.6                  # quanto a linha boa antecipa (s)
 
@@ -36,7 +37,7 @@ var c1 := false
 var portas: Array = []             # [s, x, sentido]
 var sombra: Node3D                 # descida do líder, para perseguir
 var parc := 0
-var fala_t := 0.0
+var zona := Vector2(-1, -1)        # caiaque cross: trecho do rolo obrigatório
 
 
 func _setup() -> void:
@@ -53,6 +54,8 @@ func _setup() -> void:
 	rg.seed = 8
 	rp.scenery(rg)
 	rp.hang(portas)
+	if tipo != "slalom":
+		_zona()
 	_world(rg)
 	for g: Dictionary in rp.gates:
 		var s := float(g["s"])
@@ -170,6 +173,72 @@ func _portas(sobem: int) -> void:
 		s += rng.randf_range(8.6, 12.0) * (1.0 if not cross else 2.3)
 
 
+## Zona do rolo: o maior vão entre portas no miolo do canal, marcado por duas faixas amarelas no alto.
+func _zona() -> void:
+	var vao := 0.0
+	for k in portas.size() - 1:
+		var a := float(portas[k][0])
+		var b := float(portas[k + 1][0])
+		if (a + b) * 0.5 > 60.0 and (a + b) * 0.5 < 158.0 and b - a > vao:
+			vao = b - a
+			# depois da porta que sobe ainda se faz a volta: a zona fica mais perto da seguinte
+			var m := lerpf(a, b, 0.62 if int(portas[k][2]) < 0 else 0.5)
+			zona = Vector2(m - 3.6, m + 3.6)
+	for s: float in [zona.x, zona.y]:
+		var y := rp.level(s) + 3.1
+		var t := rp.frame(s)
+		var b := Build.new()
+		b.color(Color("#30343c"), 0.5)
+		for sg: float in [-1.0, 1.0]:
+			b.cyl(rp.point(s, sg * (Rapids.HW + 0.8), rp.level(s) + 0.6), rp.point(s, sg * (Rapids.HW + 0.8), y + 0.3), 0.05, 8)
+		b.at(Transform3D(t.basis, rp.point(s, 0.0, y)))
+		b.color(Color("#ffd21f"), 0.6)
+		b.box(Vector3.ZERO, Vector3((Rapids.HW + 0.8) * 2.0, 0.42, 0.05))
+		b.color(Color("#1b1d23"), 0.6)
+		for k in 7:
+			b.box(Vector3((k - 3) * 1.8, 0, 0), Vector3(0.45, 0.43, 0.06), Basis(Vector3.BACK, 0.5))
+		add_child(b.node())
+	var lb := Stage.label(self, "ZONA DE ROLO", rp.point(zona.x, 0.0, rp.level(zona.x) + 3.75) - rp.frame(zona.x).basis.z * 0.04, 0.55, Color("#ffd21f"))
+	lb.basis = rp.frame(zona.x).basis * Basis(Vector3.UP, PI)
+
+
+## Rolo de esquimó do caiaque cross: uma volta inteira dentro da zona. Quem passa sem rolar vai para o fim da fila.
+func _rola(r: Dictionary, dt: float) -> bool:
+	var eu := int(r["i"]) == me
+	var u := float(r["rolo"])
+	var s := float(r["s"])
+	if u < 0.0:
+		return false
+	if u == 0.0:
+		if s > zona.y:
+			r["rolo"] = -1.0
+			r["lost"] = true
+			if eu:
+				hud.pop("NÃO ROLOU: vai para o fim da fila", Hud.CORAL)
+				Sfx.aww(0.6)
+			return false
+		if s < zona.x:
+			return false
+		if Ctl.hit("x") if eu else s > zona.x + 0.4 + 2.2 * fposmod(float(r["err"]), 1.0):
+			r["rolo"] = 0.001
+			if eu:
+				Sfx.play("mergulho", 0.7, 1.2)
+				note("rolo")
+		return false
+	var dura := ROLO * lerpf(1.12, 0.86, clampf(dom(int(r["i"]), "equilibrio"), 0.0, 1.0))
+	if eu and Ctl.hit("x") and u > 0.12 and not r.has("quadril"):
+		# o golpe de quadril na hora em que o casco passa de cabeça para baixo encurta a volta
+		r["quadril"] = absf(u - 0.55) < 0.10 * ease_k()
+		hud.pop("QUADRIL PERFEITO" if r["quadril"] else ("CEDO" if u < 0.55 else "TARDE"), Hud.GOLD if r["quadril"] else Hud.WHITE, Vector2(-1, -1), 0.8)
+	r["rolo"] = u + dt / dura * (1.9 if bool(r.get("quadril", false)) and u > 0.5 else 1.0)
+	if float(r["rolo"]) >= 1.0:
+		r["rolo"] = -1.0
+		if eu:
+			Fx.at(fx, (r["n"] as Node3D).global_position + Vector3.UP * 0.4)
+			Sfx.play("bracada", 0.6, 0.9)
+	return true
+
+
 # ------------------------------------------------------------------ rivais
 
 ## Cada rival desce de verdade: a mesma física e a mesma leitura da água, com atributos e erros próprios.
@@ -249,7 +318,7 @@ func _novo(i: int, k: int) -> Dictionary:
 	var gira := clampf((dom(i, "manobra") - 0.35) / 0.65, 0.0, 1.05)
 	var r := {"i": i, "s": 2.4 if tipo == "slalom" else 1.6, "x": 0.0 if tipo == "slalom" else (k - 1.5) * 2.3, "vs": 0.0, "vx": 0.0, "psi": 0.0, "w": 0.0, "ph": 0.0, "eff": 0.0, "E": 1.0, "wp": 0, "gate": 0,
 		"pen": 0, "miss": 0, "touch": {}, "done": -1.0, "k": lerpf(0.86, 1.0, pot), "giro": lerpf(0.88, 1.04, gira), "folego": lerpf(1.2, 0.85, clampf(dom(i, "resistencia"), 0.0, 1.0)), "roll": 0.0, "wt": 0.0, "err": i * 1.7, "lost": false, "steer": 0.0, "hit": 0.0,
-		"sim": false, "lado": 0.0, "troca": 0.0, "sabe": gira > 0.45, "reserva": lerpf(0.5, 0.28, clampf(dom(i, "linha"), 0.0, 1.0)), "treme": 0.17 * clampf(1.2 - dom(i, "linha"), 0.1, 0.8), "reage": 0.10 + 0.2 * (1.0 - clampf(dom(i, "frieza"), 0.0, 1.0))}
+		"sim": false, "rolo": 0.0 if tipo != "slalom" else -1.0, "lado": 0.0, "troca": 0.0, "sabe": gira > 0.45, "reserva": lerpf(0.5, 0.28, clampf(dom(i, "linha"), 0.0, 1.0)), "treme": 0.17 * clampf(1.2 - dom(i, "linha"), 0.1, 0.8), "reage": 0.10 + 0.2 * (1.0 - clampf(dom(i, "frieza"), 0.0, 1.0))}
 	if i == me:
 		r["k"] = float(r["k"]) * float(ev["p"].get("eu", 1.0)) * byd(1.05, 1.0, 0.97)
 		r["giro"] = float(r["giro"]) * float(ev["p"].get("eu", 1.0))
@@ -585,6 +654,10 @@ func _tick(dt: float) -> void:
 			else:
 				want = _rival(r, gun)
 				hard = float(r["E"]) > float(r["reserva"]) or s0 > END - 30.0
+			if float(r["done"]) < 0.0 and _rola(r, dt):
+				want = Vector2.ZERO
+				hard = false
+				brake = false
 			_move(r, want, hard, brake, dt)
 			_doors(r, s0, x0)
 			if tipo == "slalom" and i == me:
@@ -850,6 +923,9 @@ func _place(r: Dictionary, dt: float) -> void:
 	var lat := atan2(l0 - l1, 0.9)
 	var n: Node3D = r["n"]
 	n.transform = Transform3D(Basis(Vector3.UP, atan2(f.x, f.z)) * Basis(Vector3.RIGHT, -float(r["pit"])) * Basis(Vector3.BACK, -float(r["roll"]) - lat * 0.5), rp.point(s, x, float(r["yy"]) - 0.10 + bob))
+	if float(r["rolo"]) > 0.0:
+		var u := smoothstep(0.0, 1.0, float(r["rolo"]))
+		n.transform = n.transform * Transform3D(Basis(Vector3.BACK, TAU * u), Vector3(0, 0.10, 0) - Basis(Vector3.BACK, TAU * u) * Vector3(0, 0.10, 0))
 	var a := ath[int(r["i"])]
 	var ph := float(r["ph"])
 	if c1:
@@ -971,6 +1047,13 @@ func _hud(h: Hud) -> void:
 	if phase != "play" or float(r["done"]) > 0.0:
 		return
 	var gi := int(r["gate"])
+	if float(r["rolo"]) >= 0.0 and float(r["s"]) > zona.x - 9.0:
+		var dentro := float(r["s"]) >= zona.x
+		var u := float(r["rolo"])
+		h.slab(Rect2(h.W * 0.5 - 260, 96, 520, 46), Color(Hud.GOLD, 0.92), 12)
+		h.text(Vector2(h.W * 0.5, 119), ("ROLE AGORA: " + Ctl.label("x")) if dentro and u <= 0.0 else ("ZONA DE ROLO À FRENTE" if u <= 0.0 else "QUADRIL: " + Ctl.label("x") + " de cabeça para baixo"), 24, Hud.NAVY, "destaque")
+		if u > 0.0 and not r.has("quadril"):
+			h.ring(clampf(u / 0.55, 0.0, 1.0), absf(u - 0.55) < 0.10 * ease_k(), "x", "Quadril")
 	if gi < rp.gates.size():
 		var g: Dictionary = rp.gates[gi]
 		var up := int(g["d"]) < 0
@@ -999,5 +1082,8 @@ func _bot(_dt: float) -> void:
 		if g < rp.gates.size() and int(rp.gates[g]["d"]) < 0 and signf(float(rp.gates[g]["x"])) != float(run[0]["lado"]):
 			var falta := float(rp.gates[g]["s"]) - float(run[0]["s"])
 			Ctl.bot_btn["x"] = falta > 3.0 and falta < 11.0 and not Ctl.held("x")
+	if tipo != "slalom" and float(run[0]["rolo"]) >= 0.0 and float(run[0]["s"]) > zona.x + 0.8:
+		var u := float(run[0]["rolo"])
+		Ctl.bot_btn["x"] = not Ctl.held("x") and (u == 0.0 or u > 0.53 and not run[0].has("quadril"))
 	Ctl.bot_dir = Vector2(w.y, -w.x)
 	Ctl.bot_btn["a"] = float(run[0]["E"]) > float(run[0]["reserva"]) or float(run[0]["s"]) > END - 30.0

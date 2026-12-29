@@ -1357,7 +1357,7 @@ func _hud_tatica(h: Hud, r: Dictionary, x: float) -> void:
 	elif sobe(r) and float(r["auto"]) <= 0.0:
 		var ron := rad_to_deg(wind_from(r["p"])) * signf(float(r["a"]))
 		if absf(ron) > 4.0:
-			tx = "Rondada %s  %d°" % ["contra: pense em virar" if ron > 0.0 else "a favor", int(absf(ron))]
+			tx = "Rondada %d° %s" % [int(absf(ron)), "contra: pense em virar" if ron > 0.0 else "a favor"]
 			cor = Hud.GOLD if ron > 0.0 else Hud.TEAL
 	if tipo == "skiff" and tx == "" or tipo == "skiff" and not sobe(r):
 		var longe := (r["p"] as Vector2).y - float(Q["pb"])
