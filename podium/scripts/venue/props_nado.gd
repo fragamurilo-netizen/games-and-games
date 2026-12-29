@@ -133,23 +133,42 @@ static func _linha(s: Node3D) -> Node3D:
 		m.position = Vector3(-0.2 - 0.30 * k, Y + 0.035, 0)
 		m.name = "rastro%d" % k
 		n.add_child(m)
-	for z: float in [-3.75, 3.75]:
-		var l := Label3D.new()
-		l.name = "txt%d" % int(z)
-		l.text = "RECORDE MUNDIAL"
-		l.font = load("res://assets/fonts/destaque.ttf")
-		l.font_size = 96
-		l.pixel_size = 0.0062
-		l.shaded = false
-		l.outline_size = 18
-		l.outline_modulate = Color(0.03, 0.08, 0.2, 0.85)
-		l.modulate = Color("#ffe23d")
-		l.position = Vector3(3.2, Y + 0.05, z)
-		l.rotation = Vector3(-PI / 2, 0, 0)
+	for k in 2:
+		var l := _escrito("RECORDE MUNDIAL", 0.46, Color("#ffe23d"))
+		l.name = "txt%d" % k
 		n.add_child(l)
 	n.visible = false
 	s.add_child(n)
 	return n
+
+
+## Letra deitada na água, como a projeção da transmissão. Desenhada depois da água, para a onda não a cobrir.
+static func _escrito(txt: String, alto: float, cor: Color) -> Label3D:
+	var l := Label3D.new()
+	l.text = txt
+	l.font = load("res://assets/fonts/destaque.ttf")
+	l.font_size = 96
+	l.pixel_size = alto / 96.0
+	l.shaded = false
+	l.outline_size = 20
+	l.outline_modulate = Color(0.03, 0.08, 0.2, 0.9)
+	l.modulate = cor
+	l.render_priority = 12
+	l.outline_render_priority = 11
+	l.position = Vector3(0, Y + 0.09, 0)
+	l.rotation = Vector3(-PI / 2, 0, 0)
+	return l
+
+
+## Colocação e tempo projetados em cada raia quando o nadador toca a placa.
+static func chegadas(s: Node3D) -> Array:
+	var out: Array = []
+	for k in 8:
+		var l := _escrito("", 0.80, Color.WHITE)
+		l.visible = false
+		s.add_child(l)
+		out.append(l)
+	return out
 
 
 ## Contador submerso de voltas das provas de 800 e 1500 m: placa na parede da virada, abaixo da placa de toque.
