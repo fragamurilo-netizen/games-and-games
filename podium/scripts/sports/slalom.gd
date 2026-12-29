@@ -221,6 +221,8 @@ func _rola(r: Dictionary, dt: float) -> bool:
 			return false
 		if Ctl.hit("x") if eu else s > zona.x + 0.4 + 2.2 * fposmod(float(r["err"]), 1.0):
 			r["rolo"] = 0.001
+			if OS.has_environment("RASTRO"):
+				print("RASTRO rolo t %.1f" % t)
 			if eu:
 				Sfx.play("mergulho", 0.7, 1.2)
 				note("rolo")
