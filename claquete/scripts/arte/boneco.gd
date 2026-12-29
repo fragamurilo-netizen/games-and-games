@@ -31,6 +31,7 @@ func _init(folha: Svg, ficha: Dictionary, op := {}) -> void:
 	cabelo = Fisico.cor_cabelo(p)
 	var rp = op.get("roupa", "camisa")
 	ro = Moda.modelo(rp, "camisa") if rp is String else rp.duplicate()
+	if rp is String and str(p.get("traje", {}).get("de", "")) == rp.get_slice("~", 0): ro.merge(p.traje, true)   # cores e calçado escolhidos por quem fundou o estúdio
 	ro.merge(op.get("cores", {}), true)
 
 

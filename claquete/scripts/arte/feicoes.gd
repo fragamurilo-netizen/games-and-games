@@ -48,7 +48,8 @@ static func olho(r: Rosto, l: float) -> void:
 		var olhar: Vector2 = ex.get("olhar", Vector2.ZERO)
 		var ic: Vector2 = ce + Vector2(olhar.x * 0.06 + r.sy * 0.014, olhar.y * 0.03 - 0.013)
 		var ra := 0.0625 * tam * float(p.get("iris", 1.0))
-		var cor := Color(Fisico.OLHOS.get(p.olhos, p.olhos))
+		var qual: String = p.olhos2 if l > 0.0 and p.get("olhos2", "") != "" else p.olhos
+		var cor := Color(Fisico.OLHOS.get(qual, qual))
 		s.borrao(ic, ra * 1.28, ra * 1.28, Color(0.12, 0.08, 0.08, 0.5))
 		s.forma(Svg.oval(ic, ra, ra), s.radial(ic + Vector2(-ra * 0.2 * r.luz, ra * 0.42), ra * 1.35, [[0.0, cor.lightened(0.3)], [0.42, cor.lerp(cor.lightened(0.12), 0.5)], [0.75, cor.darkened(0.36)], [1.0, cor.darkened(0.78)]]))
 		# Fibras da íris: claras perto da pupila, escuras na borda.

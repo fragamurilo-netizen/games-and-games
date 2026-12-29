@@ -222,6 +222,9 @@ static func abrir(vaga := "auto") -> Mundo:
 			for g in lista: m._obras[g.id] = g
 	Rivais.migrar(m)
 	Fundador.preparar(m)
+	if m.fundador:   # carreira de versão anterior ganha o álbum e os momentos pessoais
+		Vivencia.traduz(m.fundador)
+		Vivencia.comecar(m)
 	Trajetoria.preparar(m)
 	Estrelato.preparar(m)
 	Mirins.povoar(m)

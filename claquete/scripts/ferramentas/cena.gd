@@ -19,9 +19,11 @@ func rodar(jogo: Node, args: Dictionary) -> int:
 		"menu":
 			jogo.mostrar_menu()
 			if args.has("sorteio"): jogo.get_child(-1)._sortear_tudo()
-			if args.has("editor"): jogo.get_child(-1).editor.merge(JSON.parse_string(args.editor), true)
-			if args.has("faz"): jogo.get_child(-1).call(args.faz)
-			if args.has("etapa"): jogo.get_child(-1).etapa(int(args.etapa))
+			var menu := jogo.get_child(-1)
+			if args.has("editor"): menu.editor.merge(JSON.parse_string(args.editor), true)
+			if args.has("modelo"): menu.opt.merge(Visual.modelo(menu.opt, Visual.MODELOS[int(args.modelo)], menu.onde.ano), true)
+			if args.has("faz"): menu.call(args.faz)
+			if args.has("etapa"): menu.etapa(int(args.etapa))
 			await foto(jogo, args.get("nome", "menu"), float(args.get("seg", 1.2)))
 		"lote":
 			var m := partida(args)

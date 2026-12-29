@@ -160,3 +160,54 @@ func _conforto() -> void:
 	var ini := Time.get_ticks_msec()
 	Opcoes.guarda(jogo)
 	print("    cópia da semana em %d ms" % (Time.get_ticks_msec() - ini))
+	await _visual()
+
+
+## Mudar o visual no meio da carreira: modelo pronto, desfazer, refazer, cor, miniatura e confirmar.
+func _visual() -> void:
+	var m: Mundo = jogo.m
+	if not m.fundador: Fundador.comecar(m, Fundador.opcoes("US", m.ano()), true)
+	jogo.ir("fundador")
+	jogo.estado("fundador").aba = "perfil"
+	jogo.atualizar()
+	await passa()
+	await clica(botoes(jogo, "Mudar meu visual")[0])
+	var p: Penteadeira = jogo.camada.get_child(0)
+	var ed := p.editor
+	var comando := func(n: String) -> Button: return p.find_children(n, "Button", true, false)[0]
+	await passa()
+	var chapeu: String = ed.d.ficha.chapeu
+	var miniaturas := func() -> Array: return ed.find_children("*", "TextureRect", true, false).filter(func(t): return t.get_parent() is PanelContainer and t.get_parent().clip_contents)
+	var fotos: Array = miniaturas.call()
+	ok(fotos.size() == Visual.modelos(m.ano()).size(), "uma foto por visual pronto (%d de %d)" % [fotos.size(), Visual.modelos(m.ano()).size()])
+	await clica(fotos[0])
+	await passa()
+	ok(ed.d.ficha.chapeu == "bone" and not comando.call("Desfazer").disabled, "o visual pronto veste e o desfazer acende")
+	await clica(comando.call("Desfazer"))
+	await passa()
+	ok(ed.d.ficha.chapeu == chapeu and comando.call("Desfazer").disabled and not comando.call("Refazer").disabled, "desfazer volta ao que era")
+	await clica(comando.call("Refazer"))
+	await passa()
+	ok(ed.d.ficha.chapeu == "bone", "refazer veste de novo")
+	for x in EditorFundador.ABAS:
+		if x[0] not in EditorFundador.DO_VISUAL: continue
+		await clica(botoes(ed, x[1])[0])
+		ok(ed.est.aba_pessoa == x[0], "abre " + x[1])
+	for x in [["Rosto", ["Escolher", "Traços", "Pele e olhos", "Maquiagem", "Marcas e tatuagens"]], ["Cabelo", ["Corte", "Barba e bigode", "Com o tempo"]], ["Roupa", ["Guarda-roupa", "Cores e calçado", "Óculos", "Chapéus", "Joias", "Do ofício"]], ["Foto", ["Luz e fundo", "Expressão e pose"]]]:
+		await clica(botoes(ed, x[0])[0])
+		for k in x[1]:
+			await clica(botoes(ed, k)[0])
+			ok(ed._rola.get_child_count() > 0, "abre %s, %s" % [x[0], k])
+	await clica(botoes(ed, "Roupa")[0])
+	await clica(botoes(ed, "Óculos")[0])
+	fotos = miniaturas.call()
+	ok(fotos.size() == Marcas.OCULOS.size(), "uma miniatura por óculos (%d de %d)" % [fotos.size(), Marcas.OCULOS.size()])
+	await clica(fotos[1])
+	ok(ed.d.ficha.oculos == Marcas.OCULOS.keys()[1], "a miniatura põe os óculos")
+	await clica(botoes(ed, "Rosto")[0])
+	await clica(botoes(ed, "Pele e olhos")[0])
+	await clica(botoes(ed, "#4c7fa8")[0])
+	ok(ed.d.ficha.olhos == "4c7fa8", "a amostra pinta os olhos")
+	ok(m.fundador.ficha.olhos != "4c7fa8", "nada muda antes de confirmar")
+	await clica(botoes(jogo.camada, "Usar este visual")[0])
+	ok(m.fundador.ficha.olhos == "4c7fa8" and m.pessoa(Fundador.ID).ficha_propria.chapeu == "bone" and not jogo.camada.visible, "confirmar vale para a carreira")

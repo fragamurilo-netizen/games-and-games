@@ -14,6 +14,10 @@ const FUNDOS := [["172532", "498089", "ffdbb6"], ["201b2a", "80454b", "e4aa7c"],
 	["172126", "596d61", "f0cd9d"], ["1e1924", "806553", "e7d5ab"],
 	["101927", "415676", "85d7ec"], ["171826", "665276", "edc3a2"]]
 
+## Fundos que só aparecem quando a pessoa escolhe: entram depois da lista sorteada para não mudar o retrato de ninguém.
+const EXTRAS := [["2a0f16", "9c2c37", "ffd9a0"], ["2c2010", "b98a3a", "fff0c4"], ["4d5a66", "b7c3cb", "ffffff"], ["2a1712", "a65a3a", "ffcf9e"], ["0d2a2e", "2f9a98", "c8fff0"], ["14161a", "50555e", "d8dde4"], ["2b1030", "c04a94", "ffc6ea"], ["0f1f16", "3f7d4a", "e6f5b8"]]
+const NOMES := ["Azul de palco", "Vinho", "Verde de estúdio", "Âmbar", "Noite de estreia", "Ameixa", "Tapete vermelho", "Dourado", "Névoa clara", "Cobre", "Turquesa", "Grafite", "Néon rosa", "Mata"]
+
 
 static func formar(f: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
@@ -58,15 +62,21 @@ static func posar(f: Dictionary, op: Dictionary) -> void:
 	if op.luz == 0.0: op.luz = -1.0
 	op.cena = op.get("luz_teste", "retrato")
 	op.fundo = rng.randi() % FUNDOS.size()
+	var pose: Dictionary = f.get("retrato", {})   # o que quem fundou o estúdio escolheu para a própria foto
+	if not op.has("giro_teste") and pose.has("vira"):
+		op.vira = float(pose.vira)
+		op.ombros = -op.vira * 0.21
+		op.luz = -1.0 if op.vira < 0.0 else 1.0
+	op.merge({"cena": pose.get("cena", op.cena), "fundo": int(pose.get("fundo", op.fundo)), "ergue": float(pose.get("ergue", op.ergue)), "pende": float(pose.get("pende", op.pende))}, true)
 	if op.expr is String:
 		var e: Dictionary = Fisico.EXPRESSOES.get(op.expr, {}).duplicate()
-		e.olhar = Vector2(-ang / 39.0 + rng.randf_range(-0.07, 0.07), rng.randf_range(-0.12, 0.2))
+		e.olhar = Vector2(-float(op.vira) / 39.0 + rng.randf_range(-0.07, 0.07), rng.randf_range(-0.12, 0.2))
 		op.expr = e
-	elif not op.expr.has("olhar"): op.expr = op.expr.merged({"olhar": Vector2(-ang / 39.0, 0.03)})
+	elif not op.expr.has("olhar"): op.expr = op.expr.merged({"olhar": Vector2(-float(op.vira) / 39.0, 0.03)})
 
 
 static func fundo(s: Svg, op: Dictionary, vb: Rect2) -> void:
-	var pal: Array = FUNDOS[op.fundo]
+	var pal: Array = (FUNDOS + EXTRAS)[int(op.fundo) % (FUNDOS.size() + EXTRAS.size())]
 	var l: float = op.luz
 	var caixa := Svg.ret(vb.position.x - 0.2, vb.position.y - 0.2, vb.size.x + 0.4, vb.size.y + 0.4)
 	var centro := Vector2(-l * 0.84, 0.17)

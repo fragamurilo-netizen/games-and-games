@@ -67,7 +67,7 @@ func _perfil() -> Control:
 	var foto := EditorFundador.estudo(d, Figurino.idade(m.pessoa(Fundador.ID), m.ano()))
 	var esquerda := Ui.coluna([Ui.enche(foto), Ui.corta(Ui.tit(d.nome, 40, MARFIM)),
 		_texto("%s   ·   %d anos   ·   %s" % [d.civil, m.ano() - d.nasc, d.pronomes], Ui.TINTA),
-		Ui.bot("Produzir e atuar", dupla.bind(jogo), true),
+		Ui.linha([Ui.cresce(Ui.bot("Produzir e atuar", dupla.bind(jogo), true)), Ui.bot_ic("varinha", func(): Penteadeira.abrir(jogo), "Cabelo, roupa, acessórios, marcas e a foto que aparece no jogo", 18, "Mudar meu visual")], 8),
 		Ui.fluxo([Ui.bot("Convites · %d" % Fundador.pendentes(m), _ir.bind("convites")), Ui.bot("Meus filmes", _ir.bind("agenda")), Ui.bot("Diretoria", jogo.ir.bind("diretoria")), Ui.bot("Minha ficha", jogo.abrir_pessoa.bind(Fundador.ID))])], 11)
 	var direita := Ui.coluna([Ui.rot("MINHA HISTÓRIA   /   " + m.data_curta(d.desde).to_upper(), 14, AGUA, true),
 		Ui.corta(Ui.tit(m.estudio.nome, 37)), _texto(m.estudio.editorial, MARFIM), Ui.separador(),

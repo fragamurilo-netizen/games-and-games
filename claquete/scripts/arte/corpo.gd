@@ -151,6 +151,7 @@ func _init(folha: Svg, ficha: Dictionary, op := {}) -> void:
 	var rp = op.get("roupa", "terno" if p.fem < 0.5 else "vestido")
 	if float(p.idade) < 18.0: rp = Moda.jovem(rp if rp is String else "", p.fem_rosto > 0.5, int(p.semente))
 	ro = Moda.modelo(rp) if rp is String else rp.duplicate()
+	if rp is String and str(p.get("traje", {}).get("de", "")) == rp.get_slice("~", 0): ro.merge(p.traje, true)   # cores e calçado escolhidos por quem fundou o estúdio
 	ro.merge(op.get("cores", {}), true)
 	c1 = Color(ro.get("c1", "888888")); c2 = Color(ro.get("c2", "333333")); c3 = Color(ro.get("c3", "e8e2d6"))
 	fem = p.fem; gord = Fisico.gordura(p); mus = p.musculo
@@ -207,6 +208,7 @@ func desenha() -> void:
 	_pernas()
 	_pescoco()
 	_tronco()
+	if r.fino: Marcas.colo(self)
 	_cabeca()
 	_bracos()
 
@@ -220,6 +222,7 @@ func busto() -> void:
 	_pescoco()
 	_bracos()
 	_tronco()
+	if r.fino: Marcas.colo(self)
 	if ombros != 0.0: s.fecha(2)
 	_cabeca()
 
@@ -231,6 +234,7 @@ func _cabeca() -> void:
 	cab.frente()
 	cab.oculos()
 	cab.chapeu()
+	if r.fino: Marcas.cabeca(r)
 	s.fecha()
 
 
@@ -349,6 +353,7 @@ func _pescoco() -> void:
 			for i in 2:
 				s.suave(Svg.curva(PackedVector2Array([Vector2(-pc * 0.7, 1.12 + i * 0.16), Vector2(0, 1.18 + i * 0.17), Vector2(pc * 0.7, 1.12 + i * 0.16)])), r.sombra(0.95, 0.25), 0.025, 3)
 		if gord > 0.4: s.borrao(Vector2(sx * 1.6, 1.12), 0.5 + 0.1 * gord, 0.16, r.sombra(0.8, 0.4))
+		Marcas.pescoco(self)
 		s.fecha()
 		return
 	s.borrao(Vector2(sx * 2 - luz * 0.05, 0.98), pc * 1.9, 0.62, r.sombra(1.0, 0.85))
@@ -833,6 +838,23 @@ func _mao(p0: Vector2, dir: Vector2, l: float, punho: bool, palma := false) -> v
 	s.forma(Svg.fita(PackedVector2Array([pol, pol + dir * 0.28 * q + n * (0.3 if palma else 0.14) * q, pol + dir * 0.52 * q + n * (0.42 if palma else 0.12) * q]), PackedFloat32Array([0.2 * q, 0.17 * q, 0.1 * q])), cor)
 
 
+## Braço nu: começa na cor exata do colo iluminado, para o ombro não virar emenda, e volta à pele do antebraço no cotovelo.
+func _pele_braco(l: float, o: Vector2, b: Vector2) -> String:
+	var t := Vector2(_colo.get_size())
+	var soma := Vector3.ZERO
+	var n := 0
+	for i in 5:
+		for j in 4:
+			var q := (Vector2(l * (so - 0.62 + i * 0.05), 2.0 + j * 0.12) - COLO.position) / COLO.size * t
+			if q.x < 0 or q.y < 0 or q.x >= t.x or q.y >= t.y: continue
+			var c := _colo.get_pixelv(Vector2i(q))
+			if c.a < 0.9: continue
+			soma += Vector3(c.r, c.g, c.b)
+			n += 1
+	var base := r.pele if n == 0 else Color(soma.x / n, soma.y / n, soma.z / n)
+	return s.linear(o + Vector2(0, -0.1), b, [[0.0, base], [0.55, base.lerp(r.pele, 0.35)], [1.0, r.pele.lerp(r.sombra(0.3), 0.2 if l * luz > 0 else 0.8)]])
+
+
 func _bracos() -> void:
 	var sem: bool = ro.t in ["gala", "vestido", "regata"]
 	var curta: bool = ro.t in ["camiseta", "polo", "esporte", "sari"]
@@ -859,7 +881,7 @@ func _bracos() -> void:
 		var c := b + _dir(l, ang[0] - ang[1]) * tot * 0.148
 		var topo := o - _dir(l, minf(ang[0], 60.0)) * br * 0.62
 		var linha := PackedVector2Array([topo, o - _dir(l, ang[0]) * br * 0.3, o.lerp(b, 0.12), o.lerp(b, 0.45), b, b.lerp(c, 0.4), c])
-		s.forma(Svg.fita(linha, PackedFloat32Array([br * 0.5, br * 1.6, br * 2.0, br * 2.0, ante * 1.9, ante * 2.05, pulso * 2])), pele_)
+		s.forma(Svg.fita(linha, PackedFloat32Array([br * 0.5, br * 1.6, br * 2.0, br * 2.0, ante * 1.9, ante * 2.05, pulso * 2])), _pele_braco(l, o, b) if sem and r.fino and _colo else pele_)
 		_mao(c - (c - b).normalized() * 0.04, (c - b).normalized(), l, pose.get("punho", false), pose.get("palma", 0) == l)
 		if sem:
 			if ro.has("moda"): Moda.pulso(self, b, c, l, pulso)
@@ -913,5 +935,8 @@ static func quadro(tipo: String, tot_ := 15.4) -> Rect2:
 		"retrato": return Rect2(-1.66, -1.55, 3.32, 4.15)
 		"cartao": return Rect2(-1.6, -1.45, 3.2, 4.5)   # com o nome por cima do peito
 		"meio": return Rect2(-3.2, -1.8, 6.4, 9.0)
+		"pescoco": return Rect2(-0.74, 0.62, 1.48, 1.6)       # do queixo à clavícula
+		"colo": return Rect2(-1.42, -1.12, 2.84, 3.28)     # da testa ao peito: colar, lenço e tatuagem no pescoço
+		"chapeu": return Rect2(-1.42, -1.92, 2.84, 3.26)   # com folga em cima para a cartola
 		"roupa": return Rect2(-2.5, -1.3, 5.0, 6.9)       # miniatura em pé: da cabeça ao quadril, com a roupa inteira de cima
 	return Rect2(-3.4, -1.9, 6.8, tot_ + 1.4)

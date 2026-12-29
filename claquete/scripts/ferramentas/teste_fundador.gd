@@ -45,6 +45,7 @@ static func rodar(t: Variant) -> void:
 	_legado(ok)
 	_palcos(ok)
 	_migracao(ok)
+	_visual(ok)
 
 
 static func _legado(ok: Callable) -> void:
@@ -283,3 +284,46 @@ static func _escolhas(ok: Callable) -> void:
 		teste.semana = semana
 		Convites.semana(teste)
 	ok.call(primeiro.estado == "estreou" and segundo.estado == "estreou" and agenda.obras.size() == 2, "Dois contratos remarcados concluem sem adiamentos recíprocos")
+
+
+## Visual, o jeito de ser de versões anteriores e o arquivo de visuais guardados.
+static func _visual(ok: Callable) -> void:
+	var op := Fundador.opcoes("US", 2027)
+	var rosto: Array = Visual.DE_ROSTO.map(func(k): return op.ficha.get(k))
+	var svgs := {}
+	for x in Visual.MODELOS:
+		var v := Visual.modelo(op, x, 2027)
+		if Visual.DE_ROSTO.map(func(k): return v.ficha.get(k)) != rosto: ok.call(false, "O modelo %s mexeu no rosto" % x[0])
+		var s := Svg.new()
+		Corpo.new(s, v.ficha, {"idade": 31, "roupa": v.roupa}).busto()
+		svgs[hash(s.texto(100, 120, Rect2(-1.5, -1.5, 3, 3.7)))] = true
+	ok.call(svgs.size() == Visual.MODELOS.size(), "Os %d modelos prontos são diferentes e nenhum muda o rosto" % Visual.MODELOS.size())
+	for ano in [1920, 1935, 1965, 1999]:
+		for x in Visual.modelos(ano):
+			if Visual.modelo(op, x, ano).roupa not in EditorFundador.roupas_de(ano): ok.call(false, "%s veste roupa que não existe em %d" % [x[0], ano])
+	op.jeito = ["perfeccionista", "duro", "sonhador", "inventado"]
+	var m := Mundo.novo("Jeito", "independente", 2027, "US", 77, 0, op)
+	ok.call(m.fundador.tracos == ["perfeccionismo", "memoria", "nuvens"] and not m.fundador.has("jeito"), "O jeito de ser da versão anterior vira o traço equivalente")
+	ok.call(Fundador.nivel(m, "direcao") == op.experiencia.direcao and Vivencia.efeito(m, "cena") > 0.0, "O traço muda a filmagem, não os pontos")
+	var antes := m.rng.state
+	var novo := Visual.modelo(m.fundador, Visual.MODELOS[0], 2027)
+	m.mexe(Fundador.ID).traje_pessoal = "denim"
+	Fundador.mudar_visual(m, novo)
+	var p := m.pessoa(Fundador.ID)
+	ok.call(m.rng.state == antes and p.ficha_propria.chapeu == "bone" and m.roupa_de(p, 2027) == novo.roupa and p.nome == m.fundador.nome, "Mudar o visual no meio da carreira não gasta sorteio nem muda a pessoa")
+	var casa := Mundo.PASTA
+	Mundo.PASTA = "user://teste_visuais_%d" % OS.get_process_id()
+	ok.call(Visual.guardados().is_empty() and Visual.guarda("Um", novo).is_empty(), "Guardar um visual cria o arquivo")
+	var lido: Array = Visual.guardados()
+	ok.call(lido.size() == 1 and lido[0].roupa == novo.roupa and lido[0].ficha.chapeu == "bone" and lido[0].ficha.textura is int and lido[0].ficha.retrato.expr == "determinado", "O visual volta do arquivo com os tipos certos")
+	for i in 7: Visual.guarda("Outro %d" % i, novo)
+	ok.call(Visual.guardados().size() == Visual.LUGARES and Visual.guarda("Sem lugar", novo) != "", "Os lugares têm limite e o aviso aparece")
+	ok.call(Visual.apaga("Um").is_empty() and Visual.guardados().size() == Visual.LUGARES - 1, "Apagar libera um lugar")
+	var a := FileAccess.open(Mundo.PASTA + "/visuais.json", FileAccess.WRITE)
+	a.store_string('[{"nome":1,"roupa":"terno","ficha":{"cabelo":"xyz","altura":"alto","barba":4}},{"nome":"x"},7]')
+	a.close()
+	lido = Visual.guardados()
+	ok.call(lido.size() == 1 and lido[0].ficha.cabelo == "lado" and lido[0].ficha.altura is float and lido[0].ficha.barba == "", "Arquivo estragado não derruba o editor")
+	DirAccess.remove_absolute(Mundo.PASTA + "/visuais.json")
+	DirAccess.remove_absolute(Mundo.PASTA)
+	Mundo.PASTA = casa

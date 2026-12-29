@@ -154,7 +154,7 @@ static func idade(p: Dictionary, ano: int) -> int:
 
 ## Roupa de quem posa para o retrato: sempre a mesma para a mesma pessoa, no gosto da época.
 static func traje(p: Dictionary, ano: int) -> String:
-	if p.has("roupa") and Corpo.ROUPAS.has(p.roupa): return p.roupa
+	if p.has("roupa") and Corpo.ROUPAS.has(p.roupa.get_slice("~", 0)): return p.roupa
 	var ano_foto := mini(ano, int(p.morte)) if int(p.get("morte", 0)) > 0 else ano
 	if ano_foto >= 1992: return Moda.escolher(p, ano_foto)
 	var l: Array

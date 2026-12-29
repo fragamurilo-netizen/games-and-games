@@ -482,6 +482,7 @@ func _sinais() -> void:
 
 func _marcas() -> void:
 	_sinais()
+	if fino: Marcas.rosto(self)
 	if p.sardas > 0.05:
 		for i in (int(120 * p.sardas) + 20 if fino else 0):
 			var x := rng.randfn(0.0, 0.2)

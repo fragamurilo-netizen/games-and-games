@@ -25,7 +25,7 @@ static func nova(m: Mundo, ids: Array, alt := 250.0) -> Regua:
 static func corpo(ficha: Dictionary, p: Dictionary, ano: int, traje := "", pose := "", grande := false) -> ImageTexture:
 	var idade := Figurino.idade(p, ano)
 	var roupa := traje if traje else Figurino.traje(p, ano)
-	var posicao: String = pose if pose else ["parado", "relaxado", "cintura", "uma_mao"][absi(ficha.semente) % 4]
+	var posicao: String = pose if pose else ficha.get("retrato", {}).get("pose", ["parado", "relaxado", "cintura", "uma_mao"][absi(ficha.semente) % 4])
 	return Fabrica.textura("corpo|%s|%d|%s|%s|%s" % [hash(ficha), idade, roupa, posicao, grande], func():
 		var s := Svg.new()
 		var c := Corpo.new(s, ficha, {"idade": idade, "roupa": roupa, "pose": posicao, "expr": "neutro"})

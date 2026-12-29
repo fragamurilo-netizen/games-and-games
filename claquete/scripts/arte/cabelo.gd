@@ -108,6 +108,7 @@ func _init(rosto: Rosto, estilo := "") -> void:
 	# grisalho de verdade começa em fios soltos: a mecha clara vira prata antes do resto
 	var gr: float = r.p.get("gris", 0.0)
 	if gr > 0.03: cla = cla.lerp(Color("dcdad6"), smoothstep(0.03, 0.4, gr) * 0.85)
+	if r.p.get("mecha", "") != "": cla = Color(Fisico.CABELO.get(r.p.mecha, r.p.mecha))
 	tex = e.get("x", int(r.p.textura) if int(r.p.textura) < 2 else 1)
 	calv = 1.0 if e.has("careca") else float(r.p.get("calv", 0.0))
 	cha = r.p.get("chapeu", "")
@@ -906,13 +907,19 @@ func oculos() -> void:
 	if t == "":
 		return
 	var arm := Color({"redondo": "2b2420", "quadrado": "15171a", "aviador": "c9a44c", "gatinho": "5a1a26", "escuro": "101113", "fino": "8d9297", "tartaruga": "5f3a1f"}.get(t, "15171a"))
-	var lente := Color(0.08, 0.1, 0.12, 0.86) if t in ["escuro", "aviador"] else Color(0.8, 0.9, 1.0, 0.13)
-	var larg := 0.032 if t in ["quadrado", "tartaruga", "gatinho", "escuro"] else 0.016
+	if r.p.get("oculos_cor", "") != "": arm = Color(r.p.oculos_cor)
+	var lente := Color(0.08, 0.1, 0.12, 0.86) if t in ["escuro", "aviador", "esportivo"] else Color(0.8, 0.9, 1.0, 0.13)
+	if r.p.get("lente", "") != "": lente = Color(Color(r.p.lente), 0.5)
+	var larg := 0.032 if t in ["quadrado", "tartaruga", "gatinho", "escuro", "grande"] else 0.016
 	for l in [-1.0, 1.0]:
 		var pts := []
 		match t:
 			"redondo": pts = [[-0.19, 0.0], [-0.13, -0.15], [0.0, -0.2], [0.13, -0.15], [0.19, 0.0], [0.13, 0.15], [0.0, 0.2], [-0.13, 0.15]]
 			"aviador": pts = [[-0.2, -0.1], [-0.05, -0.145], [0.16, -0.13], [0.22, -0.03], [0.17, 0.15], [0.02, 0.21], [-0.13, 0.13]]
+			"hexagonal": pts = [[-0.2, 0.0], [-0.115, -0.15], [0.085, -0.15], [0.19, 0.0], [0.085, 0.155], [-0.115, 0.155]]
+			"meia_lua": pts = [[-0.17, 0.05], [0.0, 0.045], [0.18, 0.05], [0.14, 0.17], [0.0, 0.2], [-0.13, 0.17]]
+			"grande": pts = [[-0.215, -0.12], [-0.1, -0.2], [0.13, -0.2], [0.24, -0.12], [0.22, 0.13], [0.1, 0.23], [-0.1, 0.22], [-0.21, 0.11]]
+			"esportivo": pts = [[-0.23, -0.07], [0.0, -0.115], [0.26, -0.1], [0.28, -0.02], [0.14, 0.1], [-0.08, 0.1], [-0.2, 0.05]]
 			"gatinho": pts = [[-0.2, -0.07], [0.0, -0.12], [0.27, -0.19], [0.23, 0.02], [0.1, 0.13], [-0.1, 0.13], [-0.19, 0.05]]
 			_: pts = [[-0.2, -0.12], [-0.16, -0.14], [0.17, -0.14], [0.215, -0.11], [0.2, 0.08], [0.14, 0.13], [-0.13, 0.13], [-0.19, 0.08]]
 		var c := PackedVector2Array()
@@ -920,7 +927,11 @@ func oculos() -> void:
 			c.append(r.pos(l * (r.olho_x + 0.012 + v[0] * 0.96), 0.02 + v[1] * 0.96, 0.09))
 		var d := Svg.curva(c, true)
 		s.pinta(d, lente)
-		s.traco(d, arm, larg)
+		if t == "hexagonal" or t == "meia_lua": d = Svg.reta(c) if t == "hexagonal" else d
+		if t != "sobrancelha": s.traco(d, arm, larg)
+		else:   # armação só em cima, fio fino embaixo
+			s.traco(d, arm.lightened(0.45), 0.01)
+			s.traco(Svg.curva(PackedVector2Array([c[7], c[0], c[1], c[2], c[3], c[4]])), arm, 0.05)
 		if t in ["escuro", "aviador"]:
 			s.recorta(d)
 			s.pinta(Svg.reta([c[0] + Vector2(0.02, -0.1), c[0] + Vector2(0.12, -0.1), c[0] + Vector2(0.02, 0.3), c[0] + Vector2(-0.08, 0.3)]), Color(1, 1, 1, 0.13))

@@ -231,9 +231,24 @@ static func roupa_de(lista: Array, ano: int) -> String:
 ## Veste um ponto de partida pronto. O rosto, o nome e o corpo não mudam.
 static func veste(d: Dictionary, k: String, ano: int) -> void:
 	var A: Array = ARQUETIPOS[k]
-	d.merge({"arquetipo": k, "origem": A[2], "tracos": A[3].duplicate(), "capitulos": {"infancia": A[4], "trabalho": A[5], "virada": A[6]}, "meta": A[7], "jeito": A[8],
+	d.merge({"arquetipo": k, "origem": A[2], "tracos": A[3].duplicate(), "capitulos": {"infancia": A[4], "trabalho": A[5], "virada": A[6]}, "meta": A[7],
 		"roupa": roupa_de(A[9], ano), "profissao": Fundador.ORIGENS[A[2]][1], "contato": Fundador.ORIGENS[A[2]][3], "experiencia": Fundador.sugestao(A[2]), "ambicao": AMBICOES[A[7]][0]}, true)
 	d.ensina = fraco(d)
+	d.ficha.get_or_add("retrato", {}).expr = A[8]
+
+
+## Partidas e rascunhos de versões anteriores guardavam o jeito de ser de outra forma: vira o traço equivalente ou a expressão da foto.
+static func traduz(d: Dictionary) -> void:
+	var j = d.get("jeito")
+	if j == null: return
+	d.erase("jeito")
+	if j is String:
+		if j: d.ficha.get_or_add("retrato", {}).get_or_add("expr", j)
+		return
+	if d.get("tracos", []): return
+	var novo := {"perfeccionista": "perfeccionismo", "carismatico": "carisma", "mao_fechada": "mao_fechada", "sonhador": "nuvens", "garimpeiro": "garimpo", "duro": "memoria", "paizao": "generosidade", "estudioso": "disciplina"}
+	d.tracos = []
+	for k in j: if novo.has(k) and d.tracos.size() < MAX_TRACOS: troca_traco(d, novo[k])
 
 
 ## A competência mais fraca é a que a mentoria costuma ensinar.

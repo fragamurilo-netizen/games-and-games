@@ -22,6 +22,7 @@ const CONTATOS := ["Mostras", "Autores", "Montagem", "Agentes", "Exibidores"]
 const PARCELAS := 104
 
 
+
 static func sugestao(origem: String) -> Dictionary:
 	var d := {}
 	var v: Array = ORIGENS[origem][4]
@@ -52,6 +53,16 @@ static func opcoes(iso := "US", ano := 2027) -> Dictionary:
 
 static func nivel(m: Mundo, k: String) -> int:
 	return int(m.fundador.get("experiencia", {}).get(k, 0))
+
+
+## Troca o visual no meio da carreira. Não custa nada, não gasta sorteio e vale a partir do próximo retrato.
+static func mudar_visual(m: Mundo, novo: Dictionary) -> void:
+	var d := m.fundador
+	d.ficha = novo.ficha.duplicate(true)
+	d.roupa = novo.roupa
+	var p: Dictionary = m.novatos[ID]
+	p.merge({"ficha_propria": d.ficha.duplicate(true), "roupa": d.roupa, "altura": int(d.ficha.altura), "peso": int(d.ficha.peso)}, true)
+	m.mexe(ID).erase("traje_pessoal")
 
 
 static func capital_inicial(porte: String, ano: int, iso: String, sala: bool) -> float:
@@ -97,6 +108,7 @@ static func comecar(m: Mundo, op: Dictionary, migrar := false) -> void:
 	d.nome = d.artistico.strip_edges() if d.artistico.strip_edges() else d.civil
 	if not ORIGENS.has(d.origem): d.origem = "cinefilo"
 	if pontos(d.experiencia) > PONTOS: d.experiencia = sugestao(d.origem)
+	Vivencia.traduz(d)
 	for k in COMPETENCIAS: d.experiencia[k] = clampi(int(d.experiencia.get(k, 0)), 0, 5)
 	var dons := Vivencia.dons(d)
 	for k in dons: d.experiencia[k] = mini(5, d.experiencia[k] + dons[k])
@@ -170,11 +182,10 @@ static func pessoa(d: Dictionary) -> Dictionary:
 		atributos.carisma += 6
 	var gen := {}
 	for g in Banco.GEN: gen[g] = 45 + 4 * x.criatividade + 4 * x.direcao
-	var ficha: Dictionary = d.ficha.duplicate()
-	ficha.semente = absi(hash(ficha))
+	var ficha: Dictionary = d.ficha.duplicate(true)
 	return {"id": ID, "i": -1, "nome": d.nome, "sexo": "X", "bits": 7, "nasc": d.nasc, "dia": 0, "morte": 0,
 		"pais": d.nacionalidade, "local": "", "iso_nasc": d.nacionalidade, "ficticio": true, "ficha_propria": ficha,
-		"roupa": d.roupa, "jeito": d.get("jeito", ""), "altura": int(ficha.altura), "altura_est": false, "peso": int(ficha.peso), "peso_est": false,
+		"roupa": d.roupa, "altura": int(ficha.altura), "altura_est": false, "peso": int(ficha.peso), "peso_est": false,
 		"linguas": d.linguas.duplicate(), "talento": talento, "atrib": atributos, "generos": gen, "fortes": [], "premios": [],
 		"oficios": [], "desc": "Atuação e produção" if interprete else "Fundação e produção", "fama": 16.0 if interprete else 4.0, "bio": "%s · %s\n%s\n%s" % [d.profissao, d.formacao, d.historia, d.ambicao]}
 

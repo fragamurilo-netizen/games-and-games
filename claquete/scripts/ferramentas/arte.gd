@@ -434,3 +434,25 @@ func mirins(args: Dictionary) -> Image:
 	var id := WorkerThreadPool.add_group_task(func(i): v[i] = Capa.monta(es[i], w).img, es.size(), 4)
 	WorkerThreadPool.wait_for_group_task_completion(id)
 	return grade(v, int(args.get("colunas", 7)), w + 6, int(w * 1.5) + 6, Color("15181c"))
+
+
+## Cada marca, piercing, colar, adereço, óculos, chapéu e barba do editor: --o=marcas [--so=colar]
+func marcas(args: Dictionary) -> Image:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 12
+	var l := []
+	var grupos := {"cicatriz": Marcas.CICATRIZES, "tatu_rosto": Marcas.TATU_ROSTO, "tatu_pescoco": Marcas.TATU_PESCOCO, "piercing": Marcas.PIERCINGS, "colar": Marcas.COLARES,
+		"adereco": Marcas.ADERECOS, "oculos": Marcas.OCULOS, "chapeu": Marcas.CHAPEUS, "barba": Marcas.BARBAS}
+	for k in grupos:
+		if args.has("so") and k not in String(args.so).split(","): continue
+		for x in grupos[k]:
+			if x == "": continue
+			var f := Fisico.sortear(rng, {"fem": 0.0 if k == "barba" else float(l.size() % 2), "regiao": Fisico.REGIOES.keys()[l.size() % 9]})
+			f.merge({"oculos": "", "chapeu": "", "barba": "", k: x}, true)
+			l.append(corpo(f, {"idade": 32.0, "roupa": "camiseta" if k != "tatu_pescoco" else "gala", "vira": [0.0, 14.0, -14.0][l.size() % 3], "expr": "charme"}, 220, 264, "busto"))
+	for q in [{"vitiligo": 0.5}, {"vitiligo": 1.0}, {"blush": 1.0, "iluminador": 1.0, "delineado": 1.0, "batom": 1.0}, {"pintas": 6}, {"olhos": "azul", "olhos2": "castanho"}, {"mecha": "e0559a"}, {"cor_livre": "3aa0c8"}, {"oculos": "aviador", "lente": "c8742c", "oculos_cor": "e3bd55"}]:
+		if args.has("so"): break
+		var f := Fisico.sortear(rng, {"fem": 1.0, "regiao": Fisico.REGIOES.keys()[(l.size() * 4) % 9]})
+		f.merge(q, true)
+		l.append(corpo(f, {"idade": 28.0, "roupa": "camiseta", "vira": 0.0, "expr": "neutro"}, 220, 264, "busto"))
+	return grade(l, 10, 220, 264)
