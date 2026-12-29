@@ -39,7 +39,7 @@ tail -n +3 "$log/vagas.log"
 n="$(nproc)"
 (( n > 4 )) && n=4
 export -f grupo
-printf '%s\n' bastidores:{0..3} partidas:{0..4} dados regras talentos series viagens jornal estatisticas acervo noites sets mercado fundador direcao diretoria trajetoria oficina mirins exibicao conjunto selo rivais novidades | xargs -P "${JOBS:-$n}" -I{} bash -c 'grupo "$1" "$2"' _ {} "$log"
+printf '%s\n' bastidores:{0..3} partidas:{0..4} dados regras talentos series viagens jornal estatisticas acervo noites sets mercado fundador direcao diretoria trajetoria oficina mirins exibicao conjunto selo rivais novidades estrelato atalhos | xargs -P "${JOBS:-$n}" -I{} bash -c 'grupo "$1" "$2"' _ {} "$log"
 ruim=0
 for f in "$log"/*.txt; do
   echo "-- $(basename "$f" .txt)"; tail -n +3 "$f" | grep -v '^$'

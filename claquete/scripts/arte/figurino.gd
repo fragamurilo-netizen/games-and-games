@@ -85,13 +85,16 @@ static func gala(ficha: Dictionary, rng: RandomNumberGenerator) -> String:
 	return l[rng.randi() % l.size()]
 
 
-## Ficha física de qualquer pessoa: gente real com traços conhecidos ou talento inventado. Quem não tem aparência na base vira um estudo a lápis (Grafite), com `esboco` na ficha.
+## Ficha física de qualquer pessoa: gente real com traços conhecidos ou talento inventado. Quem não tem ficha na curadoria sai por Aparencia, com `aprox` na ficha.
 ## Na época da foto medida usa o cabelo dela; em outras épocas, o penteado escrito na curadoria.
 static func ficha(p: Dictionary, ano := 2027) -> Dictionary:
 	if p.is_empty(): return {}
 	if p.get("ficticio", false): return ficticia(p, ano)
 	var t: Dictionary = Banco.rostos.get(String(p.id).substr(1), {})
-	if t.is_empty(): return Grafite.ficha(p, ano)
+	if t.is_empty():
+		var a := Aparencia.ficha(p, ano)
+		_molde(a, ano)
+		return a
 	var f := Fisico.nova(1.0 if p.sexo == "F" else 0.0)
 	f.merge({"altura": float(p.altura), "peso": float(p.peso), "semente": hash(p.id) & 0x7fffffff, "palpebra": 0.3}, true)
 	if p.sexo == "F": f.merge({"batom": 0.35, "sombra": 0.25}, true)
@@ -108,7 +111,7 @@ static func ficha(p: Dictionary, ano := 2027) -> Dictionary:
 
 ## Cabelo de verdade para quem não tem o seu medido: o mesmo penteado, com o desenho dos fios de um molde. A semente escolhe o molde e o lado.
 static func _molde(f: Dictionary, ano: int) -> void:
-	if ano < 1965 or f.has("linhas") or f.has("esboco"): return
+	if ano < 1965 or f.has("linhas"): return
 	var l: Array = Banco.penteados["F" if float(f.fem) > 0.5 else "M"].get(f.cabelo, [])
 	if l.is_empty(): return
 	var h := absi(hash(["molde", f.semente]))

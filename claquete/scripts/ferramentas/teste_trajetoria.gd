@@ -32,7 +32,7 @@ static func rodar(t: Variant) -> void:
 	var idosa := Fisico.em(f, 75)
 	ok.call(jovem.altura > idosa.altura and idosa.velho > jovem.velho and idosa.gris > jovem.gris, "mudança gradual do corpo, pele e cabelo")
 	var imagem := Retrato.novo(m, a, 160, 200)
-	ok.call(not imagem.esboco and imagem.tex.get_width() >= 160, "o motor desenha o retrato da pessoa fictícia")
+	ok.call(not imagem.aprox and imagem.tex.get_width() >= 160, "o motor desenha o retrato da pessoa fictícia")
 	imagem.free()
 	ok.call(not Trajetoria.pode_conversar(m, "Q38111") and not Trajetoria.responder(m, "Q38111", "ouvir"), "sem atribuir conversa a pessoa real")
 	ok.call(Trajetoria.responder(m, a, "ouvir") and not Trajetoria.responder(m, a, "ouvir"), "uma escuta não repete a recompensa")

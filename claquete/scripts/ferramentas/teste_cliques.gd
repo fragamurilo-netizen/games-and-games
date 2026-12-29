@@ -47,6 +47,8 @@ func botoes(raiz: Node, dica: String) -> Array:
 
 func rodar(raiz: Node) -> int:
 	jogo = raiz
+	Mundo.PASTA = "user://teste_cliques"
+	jogo.PREFS = "user://teste_cliques.cfg"
 	jogo.iniciar(Mundo.novo("Cliques", "medio", 2027, "US", 11))
 	jogo.ir("roteiros")
 	await passa()
@@ -76,5 +78,85 @@ func rodar(raiz: Node) -> int:
 	jogo.tela_no.refaz()
 	await passa()
 	ok(botoes(jogo, "Preso junto").size() == 3, "prender o enredo mostra o que veio junto")
+	await _tarefas()
+	await _conforto()
 	print("Cliques: %d verificações, %d falhas" % [feitos, falhas])
 	return mini(falhas, 1)
+
+
+## Os botões que fazem a tarefa, com o ponteiro.
+func _tarefas() -> void:
+	var m: Mundo = jogo.m
+	jogo._fecha_camada()
+	jogo.ir("roteiros")
+	await passa()
+	var antes: int = m.meus().size()
+	await clica(botoes(jogo.corpo.get_parent().get_parent(), "\"")[0])
+	if m.meus().size() == antes: await clica(botoes(jogo.corpo.get_parent().get_parent(), "\"")[0])   # gasto alto pede o segundo clique
+	ok(m.meus().size() == antes + 1, "comprar a melhor história com um clique")
+	var f: Dictionary = m.meus("desenvolvimento")[-1]
+	jogo.filme_sel = f.id
+	jogo.ir("filmes")
+	await passa()
+	await clica(botoes(jogo, "Mostra um nome")[0])
+	var es: Array = jogo.camada.find_children("*", "Escalacao", true, false)
+	ok(es.size() == 1, "a janela de contratar abre")
+	if es.is_empty(): return
+	var e: Escalacao = es[0]
+	var n := e.fora.size()
+	ok(n >= 8, "um nome por cargo: %d" % n)
+	await clica(botoes(e, "Segurar")[0])
+	var c: String = e.presos.keys()[0]
+	var id: String = e.fora[c].id
+	await clica(botoes(e, "Troca quem não está preso")[0])
+	ok(e.fora[c].id == id, "o cadeado segura a pessoa")
+	await clica(botoes(e, Atalhos.ESTILOS.estrelas[1])[0])
+	ok(e.estilo == "estrelas" and e.fora[c].id == id, "mudar o estilo respeita o cadeado")
+	await clica(botoes(e, Atalhos.ESTILOS.economia[1])[0])
+	var vai: Array = e.find_children("*", "Button", true, false).filter(func(b): return b.text.begins_with("Contratar "))
+	await clica(vai[0])
+	ok(Producao.falta(f).size() <= 1 and not jogo.camada.visible, "um clique contrata todo mundo (faltam %d)" % Producao.falta(f).size())
+
+
+## Opções, destino no calendário, volta de semana e cerimônias desligadas.
+func _conforto() -> void:
+	var m: Mundo = jogo.m
+	for a in Opcoes.ABAS:
+		jogo.opcoes(a[0])
+		await passa()
+		ok(jogo.camada.visible, "opções: " + a[1])
+	await clica(jogo.camada.find_children("*", "Button", true, false).filter(func(b): return b.text == "Pronto")[0])
+	ok(not jogo.camada.visible, "Pronto fecha as opções")
+	jogo._preferencia("noites", "nunca")
+	jogo._preferencia("seguir", true)
+	for k in 6:
+		jogo._passa_semana()
+		await passa(1)
+		while m.pendencias: m.decidir(0)
+		jogo.atualizar()
+	var s: int = m.semana
+	ok(Opcoes.copias(m).any(func(x): return x.vaga == "semana" and x.semana == s - 1), "a cópia da semana anterior existe")
+	var caixa: float = m.estudio.caixa
+	jogo.desfaz_semana()
+	await passa()
+	ok(jogo.m.semana == s - 1, "desfazer volta uma semana")
+	m = jogo.m
+	var d: Array = jogo.destinos()
+	ok(d.size() >= 6 and d.all(func(x): return x[1] > m.semana), "destinos no futuro")
+	jogo.ir_ate(d[0][0], d[0][1])
+	ok(jogo.veloc == 3, "o tempo corre até o destino")
+	for k in 80:
+		if m.semana >= d[0][1]: break
+		if jogo.veloc == 0:
+			while m.pendencias: m.decidir(0)
+			jogo.atualizar()
+			jogo.pular()
+		jogo._passa_semana()
+	ok(m.semana == d[0][1] and jogo.veloc == 0, "e para no dia: %d de %d" % [m.semana, d[0][1]])
+	m.pendencias.append({"tipo": "estreia", "filme": m.meus()[0].id, "titulo": "Teste", "texto": "", "opcoes": [{"t": "Continuar", "det": "", "custo": 0.0, "r": ""}]})
+	jogo.atualizar()
+	await passa()
+	ok(m.pendencias.is_empty() and not jogo.camada.visible, "cerimônia desligada não abre")
+	var ini := Time.get_ticks_msec()
+	Opcoes.guarda(jogo)
+	print("    cópia da semana em %d ms" % (Time.get_ticks_msec() - ini))

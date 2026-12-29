@@ -1,6 +1,6 @@
 class_name Regua
 extends Control
-## Prova de altura: corpos na escala certa, lado a lado, com linhas a cada 10 cm. Quem não tem aparência na base vai a lápis.
+## Prova de altura: corpos na escala certa, lado a lado, com linhas a cada 10 cm.
 
 const BAIXO := 24.0
 var gente := []   # [{nome, altura, peso, tex, est, cor}]
@@ -32,7 +32,6 @@ static func corpo(ficha: Dictionary, p: Dictionary, ano: int, traje := "", pose 
 		c.desenha()
 		var u: float = float(c.p.altura) / c.tot
 		var vb := Rect2(-60.0 / u, -1.0 - (230.0 - float(c.p.altura)) / u, 120.0 / u, 230.0 / u)
-		if ficha.has("esboco"): Grafite.risca(s, vb, false)
 		return s.imagem(624, 1196, vb) if grande else s.imagem(312, 598, vb))
 
 

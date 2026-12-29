@@ -339,7 +339,13 @@ func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, se
 		jogo.lia.abre()
 		if alvo.get_slice_count(":") > 2: jogo.lia._pede(alvo.get_slice(":", 2))
 	if alvo == "busca": jogo.busca()
-	if alvo == "opcoes": jogo.opcoes()
+	if alvo.begins_with("opcoes"): jogo.opcoes(alvo.get_slice(":", 1) if alvo.contains(":") else "tela")
+	if alvo.begins_with("escalacao"):  # escalacao ou escalacao:estrelas
+		Escalacao.abre(jogo, m.meus("desenvolvimento")[-1])
+		if alvo.contains(":"):
+			var es: Escalacao = jogo.camada.find_children("*", "Escalacao", true, false)[0]
+			es.estilo = alvo.get_slice(":", 1)
+			es._mostra()
 	if alvo.begins_with("rola:"):      # desce todas as áreas de rolagem antes da foto: rola:600
 		await foto(jogo, nome, 0.1)
 		for s in jogo.tela_no.find_children("*", "ScrollContainer", true, false): s.scroll_vertical = int(alvo.substr(5))

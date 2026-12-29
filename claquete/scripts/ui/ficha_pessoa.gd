@@ -18,6 +18,7 @@ static func topo(t: Tela, id: String) -> Control:
 	if Trajetoria.pode_conversar(m, id):
 		abas.append(["conversa", "Conversar"])
 		abas.append(["ensaio", "Prova de câmera"])
+	if m.novatos.has(id) and Estrelato.pode_promover(m, id): abas.append(["plano", "Plano de fama"])
 	if m.ano() >= 1992: abas.append(["roupa", "Provador"])
 	return Ui.linha([t.abas("ficha", abas, "retrato"), b], 8)
 
@@ -34,6 +35,7 @@ static func monta(t: Tela, id: String) -> Control:
 		"filmes": meio = _filmografia(t, id)
 		"numeros": meio = _numeros(t, id)
 		"premios": meio = _premios(t, id)
+		"plano": meio = Tela.rola("plano", preload("res://scripts/ui/tela_estrelato.gd").painel(t, id)) if Estrelato.pode_promover(m, id) else _perfil(t, id)
 		_: meio = _perfil(t, id)
 	var f: Dictionary = m.filmes.get(t.jogo.escalando.get("filme", ""), {})
 	var dir := Negociacao.monta(t, id, f, t.jogo.escalando.cargo) if f and id != Fundador.ID and Elenco.ativo(m, id) else _lado(t, id)
@@ -74,7 +76,7 @@ static func _cabeca(t: Tela, id: String, p: Dictionary) -> Control:
 	if Trajetoria.morte(m, id):
 		l.get_child(1).text = "%s    ·    %d a %d    ·    Em memória" % [Banco.pais(p.pais), p.nasc, p.morte]
 	var nome := Ui.tit(p.nome, 58 if String(p.nome).length() < 22 else 44)
-	var ofic := Ui.linha([Pecas.estrelas(m.fama(id), 18), Ui.rot(", ".join(ofs).capitalize(), 15, Ui.TINTA)], 12)
+	var ofic := Ui.linha([Pecas.estrelas(m.fama(id), 18), Ui.rot(Estrelato.nome_degrau(m, id), 15, Ui.TINTA, true), Ui.rot(", ".join(ofs).capitalize(), 15, Ui.TINTA)], 12)
 	return Ui.coluna([Ui.linha([Ui.cresce(nome)]), l, ofic], 2)
 
 
@@ -113,7 +115,10 @@ static func _perfil(t: Tela, id: String) -> Control:
 static func _curva(m: Mundo, id: String) -> Array:
 	var v := []
 	var i := Banco.linha(id)
-	if i < 0: return v
+	if i < 0:
+		v = m.pessoa(id).get("curva", []).duplicate()
+		if v: v.append([m.ano() + 1 if v[-1][0] == m.ano() else m.ano(), m.fama(id)])
+		return v
 	for a in range(maxi(int(Banco.G[i][15]), Banco.g_nasc[i] + 5), (Trajetoria.morte(m, id) if Trajetoria.morte(m, id) else m.ano()) + 1):
 		var x := float(Banco.fama_real(i, a))
 		if a == m.ano(): x = m.fama(id)

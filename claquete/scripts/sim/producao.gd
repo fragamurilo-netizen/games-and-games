@@ -158,6 +158,10 @@ static func falta(f: Dictionary) -> Array:
 	return cargos(f).filter(func(c): return quem(f, c) == "").map(func(c): return nome_cargo(f, c))
 
 
+static func falta_cargos(f: Dictionary) -> Array:
+	return cargos(f).filter(func(c): return quem(f, c) == "")
+
+
 static func prazos(m: Mundo, f: Dictionary) -> Dictionary:
 	var esc := clampf(f.orcamento / (100.0 * m.indice()), 0.04, 2.2)
 	var velho := 0.6 if m.ano() < 1950 else (0.8 if m.ano() < 1975 else 1.0)

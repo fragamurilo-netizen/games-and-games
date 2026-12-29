@@ -1380,3 +1380,2793 @@ Sam Raimi|10|cacheado_curto|ce|ca||48,1||cl-1 nc2
 M. Night Shyamalan|52|social|pr|ce||52,.8||cl-1 nc2 se2
 Ludwig Göransson|6|longo_m|lo|az|cheia|60||cl-2 nc2
 Alan Silvestri|12|longo_m|ce|ca|curta|46,1.1||nc2 cl1
+# Lote de 29/12: descrições curtas.
+David Leitch|10|raspado|ca|az|rala|50|30,1|ma3
+John Landis|10|cacheado_curto|ce|ca|curta|40,1.2||oc2
+David Yates|8|medio_m|ca|az|rala|44,1.1||nc3
+Richard Schiff|10|calvo|ce|ca|curta|42,1.2|28,1.3|nc2
+Roland Emmerich|8|tras|ca|az|rala|42,1.2||nc3
+Xavier Dolan|8|topete|ca|ca|rala|60||cl-2 se2
+Danny Elfman|8|cacheado_curto|ru|az||50,.8||cl-2 nc3
+Sam Mendes|12|cacheado_curto|ce|ca|rala|44,1.2||bo2
+Alexandre Desplat|10|tras|ce|ca|rala|42,1.2||nc3
+Alfonso Cuarón|16|cacheado_curto|ce|ca|rala|44,1.1||nc3
+Chris Columbus|9|social|ca|ca||44,1||oc3 bo3
+Wes Anderson|7|longo_m|cc|az||58,.6||cl-4 nc3 bo-2
+Jacqueline Bisset|10|longo_ondas|ca|ve||62,.7||zi3
+Dennis Dugan|9|social|ca|az||48,1.2|45,1|bo3
+Hwang Dong-hyeok|18|social|pr|ce|rala|48,1.2||pa-6 oc1
+Geraldine Chaplin|10|longo_liso|ce|ca||58,.8||cl-3 nc2 zi3
+Howard Shore|9|cacheado_curto|ce|ca||46,1.2|45,.8|oc1
+Bryan Singer|10|social|ce|ca|rala|50,1||
+Chad Stahelski|11|tras|pr|ca|curta|46,1.1||ma3
+Bill Irwin|9|calvo|ca|az||46,1.2|30,1.3|cl-1 nc2
+James Remar|11|tras|ca|az||52,1||ma3 cl-1 nc2
+Nick Cassavetes|9|raspado|ca|az|rala|46,1|38,1|ma3
+Chloé Zhao|17|longo_liso|pr|ce||60||pa-6 zi3
+James Newton Howard|9|social|ca|az||44,1.2||
+Paul Thomas Anderson|9|medio_m|ca|az|rala|42,1.1||cl-1
+Todd Phillips|11|social|pr|ca|curta|44,1.2||bo2 nc2
+James Mangold|9|social|ca|az|curta|46,1.1||bo2
+Billy Zane|13|calvo|pr|ve|rala|50|26,1.6|bl2 ma2
+Darren Aronofsky|10|raspado|ca|ca|bigode|46,1|40,1|nc3
+Randy Newman|10|cacheado_curto|pr|ca||46,1.2||oc3 bo4
+Lars von Trier|8|raspado|ca|az|curta|50,1.2|42,1|bo2
+Tom McCarthy|9|tras|ca|az||46,1.1||
+Wayne Knight|10|social|ca|ca||56||cl5 bo8 oc2
+Andrew Stanton|9|social|ca|az|cavanhaque|46,1.1||oc3
+Goldie Hawn|9|longo_ondas|lo|az||80||ot5 bl3 ls3
+Robert Rodriguez|24|medio_m|pr|ca|cavanhaque|56||zi2
+Kathleen Turner|9|longo_ondas|le|az||62||ma3 bl2
+Joss Whedon|8|cacheado_curto|ru|az|curta|50,.8|34,1|bo3
+Gore Verbinski|10|cacheado_curto|ca|ca|rala|46,1||nc3
+David Cronenberg|9|tras|ce|az||44,1.4||cl-2 nc3
+Ken Leung|20|social|pr|ce|rala|54||pa-6 cl2
+Jonathan Frakes|10|tras|ce|az|cheia|44,1.3||cl2 bo2
+Shawn Levy|10|cacheado_curto|ce|ca|rala|48,1||nc2
+Ryan Coogler|72|raspado|pr|ce|curta|50||cl1 nl3 li4
+Yorgos Lanthimos|14|cacheado_curto|pr|ca|cheia|44,1||nc2
+Martin Klebba|10|raspado|ca|az|cavanhaque|50||cl3 ma3
+Michael Palin|9|lado|ca|ca||50,1.1||nl1
+Wim Wenders|8|medio_m|ca|az||46,1.3||oc1
+John Carpenter|8|longo_m|lo|az|bigode|38,1.4||cl-3 bo-2
+Brian De Palma|10|calvo|ce|ca|cheia|42,1.2|32,1.1|cl2 bo3
+Scott Glenn|11|tras|ca|az||46,1.3||cl-2 bo-3
+Crispin Glover|8|longo_m|ca|ca||60||cl-3 qa2
+John Powell|8|social|ca|az|rala|46,1||
+Makoto Shinkai|16|medio_m|pr|ce|rala|56||pa-6 oc2
+J. K. Rowling|8|longo_ondas|lo|az||70||cl-1
+Richard Linklater|10|medio_m|ca|ca|rala|52||bo1
+Ramin Djawadi|20|topete|pr|ce|rala|52||
+Catherine Keener|10|longo_ondas|ca|ca||64||bl3 zi2
+Janet McTeer|8|medio|lo|az||62||cl1 ma2
+Sean Gunn|8|social|ca|az||54||cl-3 nc2
+Leigh Whannell|9|topete|ce|az|rala|54||
+Werner Herzog|9|calvo|ca|az|bigode|46,1.2|38,1|cl1
+Mathieu Kassovitz|10|social|ca|ca|rala|48,1||nc3
+Amanda Peet|9|longo_liso|ce|az||66||bl3 ot2 fu2
+Eric Stoltz|6|social|ru|az|cavanhaque|56||sd5
+David Morse|8|social|lo|az||54||cl2 ma2
+Dan Castellaneta|9|calvo|ca|ca||48,1|28,1.3|nc3
+Hilary Duff|9|longo_ondas|lo|ca||80||bl4 bo2 ot2
+Rosanna Arquette|9|longo_ondas|lo|az||72||bl3 ot3
+Brian Tyler|10|medio_m|ce|ca|rala|58||
+Antoine Fuqua|66|raspado|pr|ce|cavanhaque|52||nl3
+Hoyte van Hoytema|7|longo_m|lo|az|cheia|52||
+Francis Lawrence|10|social|ce|ca|rala|50||
+Rian Johnson|8|cacheado_curto|ca|ca|rala|52||oc1 bo2
+Jon Watts|8|social|ca|ca|rala|50||oc2
+Seth MacFarlane|9|social|pr|ca||52,.8||cl1 bo2 se3
+Fyodor Bondarchuk|9|calvo|ce|az|curta|46,1|24,2|cl2
+Paul Verhoeven|9|social|le|az||44,1.4||cl-1
+Barry Levinson|9|tras|ce|ca|curta|42,1.4||oc3
+Keenen Ivory Wayans|68|raspado|pr|ce|cavanhaque|52||nl3 li4
+Wi  Ha-jun|18|cortina_k|pr|ce||||pa-6 cl-2
+Blake Clark|11|social|ca|ca||44,1.3||bo5 nl3
+Keith David|78|raspado|pr|ce|cavanhaque|52||nl4 li4 de2
+Frank Welker|9|social|ca|az||46,1.2||
+Wallace Shawn|9|calvo|ca|ca||46,1.2|26,1.6|bo5 cl3 oc1
+Damien Chazelle|8|cacheado_curto|ce|ca||54||cl-2 nc2
+Thomas Newman|8|social|ca|az||48,1.2||
+George Miller|9|cacheado_curto|ce|ca||44,1.4||oc1 bo3
+Tom Hooper|7|cacheado_curto|ca|az|rala|50||cl-1
+Alan Menken|10|cacheado_curto|ce|ca||46,1.3|40,1|oc1
+Tony Goldwyn|10|social|ca|ca||50,1||ma2 bl2
+Brady Corbet|9|social|ca|az|curta|56||
+Michael Mann|10|social|ca|az||42,1.3||oc2
+Nanni Moretti|12|social|pr|ca|curta|44,1.2||nc2
+Corey Stoll|11|calvo|ce|ca|rala|50|24,2|cl2 ma2
+Luis Gómez|34|cacheado_curto|pr|ce|bigode|48,1||bo4 nl4
+Don Johnson|11|tras|lo|az|rala|50,1||ma2 bl2
+Jerzy Skolimowski|9|calvo|ca|az||44,1.3|36,1.2|
+Trey Parker|9|social|ca|az||54||bo3
+Ali Larter|9|longo_liso|lo|az||80||zi2 cl-1
+Peter Weir|9|social|ca|az||44,1.4||oc3
+Tony Shalhoub|20|cacheado_curto|pr|ce|rala|48,1||nl3 se3
+Dominic Monaghan|8|espetado|le|az|rala|58||ot2 or3
+David Arquette|9|cacheado_curto|ca|az|rala|52||bl3 se2
+Luca Guadagnino|11|calvo|ce|ca|cheia|44,1|28,1.4|bo3
+Junkie XL|7|longo_m|le|az|cheia|48,1||cl2
+Christopher McQuarrie|8|tras|ca|az|curta|38,1.6||cl1
+Jim Jarmusch|8|espetado|br|az||24,3||cl-2 bl1
+Asghar Farhadi|22|social|pr|ce|rala|46,1.2||
+Rob Marshall|10|social|ca|ca||50||
+Paolo Sorrentino|14|medio_m|pr|ca|rala|48,1||nl2
+A. R. Rahman|52|medio_m|pr|ce|rala|56||bo2
+David O. Russell|10|tras|ce|ca||46,1.1||nc3
+Annabelle Wallis|7|longo_ondas|lc|az||80||zi3 ls3
+Gus Van Sant|9|social|ca|az|rala|46,1.1||
+Olivia Williams|8|medio|ce|az||62||zi3 nc2
+Jennifer Morrison|9|longo_ondas|lo|az||80||cl1
+Justin Long|9|espetado|ce|ca||58||cl-2 se3 ot2
+Ashley Tisdale|11|longo_ondas|lo|ca||80||nl-1
+Mike Judge|9|calvo|ca|az||50|32,1.2|cl-1
+Jane Lynch|8|pixie|lo|az||74||cl-1 ma2 nc2
+Jason Priestley|9|topete|ca|az|rala|50||se2
+John Waters|8|lambido|ce|ca|bigodinho|54||cl-4 bo-3
+Bette Midler|8|medio|lo|az||80||nc3 bl4 bo2
+Mena Suvari|8|longo_liso|lo|az||80||ot4 cl1
+Matthew Vaughn|9|social|ca|az|rala|50||
+Joe Hisaishi|18|calvo|pr|ce||46,1.3|38,1|pa-6
+Brad Bird|8|social|ru|az||50,1||oc3
+Adam McKay|9|calvo|ca|az|curta|46,1.1|32,1.2|cl2 oc2 bo3
+Paul Greengrass|8|longo_m|ca|az||40,1.5||oc3
+Janusz Kamiński|10|raspado|ce|az|rala|46,1.1|40,1|
+Guillaume Canet|10|topete|ca|ca|rala|48||
+Bradley Whitford|9|tras|le|az||48,1.1||cl2 bl2
+Stephen Root|10|social|ca|ca||46,1.2|36,1|cl3 bo5
+Ursula Andress|10|longo_ondas|lo|az||72||zi4 ma3
+Mary McDonnell|10|longo_ondas|ca|ca||62||zi2
+Dominic Purcell|12|calvo|ca|ca|rala|50|28,2|cl3 ma4
+Robert Knepper|10|social|ca|ca||52||bl2 of2
+Vinnie Jones|10|raspado|ca|az|rala|46,1|34,1|cl2 ma4 se2
+Miley|10|longo_ondas|lo|az||||bl3 bo2 ot2 na2
+Ted Levine|10|tras|ca|az|bigode|46,1.1||ma3 of3
+Rob Schneider|18|tras|pr|ca||52||pa-2 nl2
+Hanna Schygulla|8|cachos_curtos|lo|az||58||bo2 cl2
+Carlos Saldanha|16|social|pr|ca|rala|48||bo2
+Kim Cattrall|9|longo_ondas|lo|ca||74||zi2
+Sophie Marceau|10|longo_lado|ca|ve||64||cl1 ls3 li3
+Matt LeBlanc|12|social|pr|ca|rala|36,1.4||cl2 bl2 se2
+Tom Berenger|11|tras|ca|az|rala|48,1.1||cl3 bo3
+Dick Van Dyke|9|social|ca|az||48,1.2||cl-1 bl5 qa2
+Giancarlo Giannini|15|tras|pr|ve|rala|48,1.1||of2
+David Ayer|11|raspado|ca|ca|curta|48|32,1|ma3
+Jonny Greenwood|7|medio_m|pr|ca||60||cl-4 zi4
+Hildur Guðnadóttir|6|longo_ondas|le|az||||bo2
+Ruben Fleischer|9|social|ca|az|rala|50||
+Lorne Balfe|8|social|ca|az|curta|50||bo3
+Marc Forster|9|calvo|ca|az||50|26,2|
+Harry Gregson-Williams|8|tras|ca|az||46,1.1||
+Eric Idle|8|medio_m|le|az||52,1||cl-1 nc2 bl2
+Debra Winger|9|longo_cachos|ce|az||58||bl2
+Roger Deakins|7|cacheado_curto|lc|az||44,1.6||bo2
+Michael Haneke|9|tras|ca|ca|cheia|38,1.6||oc3 cl-1
+Anne Fletcher|10|longo_ondas|ca|ca||60||
+David Wenham|7|social|ru|az|rala|52||cl-1
+Clémence Poésy|7|longo_ondas|le|az||||cl-1 zi2
+Miranda Otto|7|longo_ondas|ru|az||70||cl-1
+Marlon Wayans|64|raspado|pr|ce|cavanhaque|56||nl3 bl4 li4
+Téa Leoni|10|longo_ondas|le|az||68||bl3 nc2 cl-1
+Maria Bello|10|longo_ondas|lo|az||70||zi3
+BD Wong|18|espetado|pr|ce||54||pa-6
+Fred Savage|9|social|ca|ca||54||bo3
+Joan Cusack|8|longo_ondas|ca|ca||60||bl5 bo2 ql2
+Daniel Dae Kim|20|social|pr|ce|rala|54||pa-6 ma3
+Paul Reiser|10|cacheado_curto|ce|ca||48,1.1||nc2
+David Zucker|9|social|ca|az||46,1.2||
+Robert Carlyle|9|social|ca|ca|rala|48,1||cl-3 bo-2
+Chris Tucker|82|raspado|pr|ce||56||cl-1 bl5 li5
+Molly Ringwald|6|cachos_curtos|ru|ca||66||ls4 li4 sd4
+Ian McDiarmid|9|social|ca|az||44,1.4||nc4 cl-2
+Barbet Schroeder|10|social|ca|az||44,1.3||
+Christopher Lambert|10|tras|ca|az|rala|50||of5
+Adriano Celentano|14|tras|ce|ca||50,1|40,.8|bl4 nc2
+Mandy Patinkin|11|cacheado_curto|pr|ca|cheia|44,1.3||nc3
+Arnold Vosloo|14|calvo|pr|ca||52|26,2|ma3
+Julian Glover|8|social|ca|az||44,1.3||cl-2 nc3
+Carol Kane|7|longo_cachos|lo|az||66||ot6 cl2
+Billy Dee Williams|48|tras|pr|ce|bigode|46,1||li3
+Xander Berkeley|8|tras|ru|az|rala|46,1.1||cl-1
+Billy Crystal|11|cacheado_curto|ce|ca||52||bo3 bl3
+Marc Webb|8|cacheado_curto|ca|az|rala|50||
+Marco Beltrami|10|social|ce|ca|curta|46,1.1||
+Kurtwood Smith|8|calvo|ca|az||44,1.2|28,1.4|cl-2
+Lara Flynn Boyle|7|longo_liso|pr|az||||cl-1 li3
+Oz Perkins|9|cacheado_curto|ce|ca|curta|50||
+Michael Showalter|9|social|ce|ca|curta|48||oc2
+Kid Cudi|74|crespo_medio|pr|ce|cavanhaque|56||li4
+Alessandro Nivola|11|social|ca|ca|rala|50||
+Lea Thompson|8|longo_ondas|ru|az||72||bo2 na3
+Kat Graham|46|longo_cachos|pr|ve||||li3 zi2
+Matthew Modine|8|tras|ca|az||48,1.2||cl-3
+Michael York|9|social|lo|az||52,1||nl3 bl2 ol3
+Brett Ratner|10|cacheado_curto|ce|ca|curta|50||bo5
+Parker Posey|9|longo_ondas|ce|ca||64||cl-3 bl3
+Jamie Chung|18|longo_ondas|pr|ce||||pa-5 bo2
+Teresa Palmer|8|longo_ondas|lo|az||||bl3 zi2
+Jean-Jacques Annaud|8|cacheado_curto|lo|az||40,1.6||oc1
+Bruce Greenwood|10|social|ca|az||44,1.3||ma2
+Katherine Heigl|9|longo_ondas|lo|ca||||bo2 bl3
+Hank Azaria|12|social|pr|ca|curta|46,1.1||nc2 cl-1
+Kellan Lutz|11|topete|lo|az|rala|||ma4 cl1
+David Bradley|9|longo_m|ca|az||44,1.4||cl-3 nc4 bo-4
+Kevin McNally|9|social|ca|az||46,1.1||bo4
+David Cross|9|calvo|ru|az|curta|48|26,1.8|oc2
+Phill Lewis|58|raspado|pr|ce||54||bo5
+Kim Novak|8|chanel|pl|ve||70||cl2 zi3
+Timothy Hutton|9|social|ca|az|curta|46,1.1||cl-2
+Anthony Anderson|66|raspado|pr|ce|cavanhaque|50||cl4 bo6 nl4
+Ted Danson|10|tras|ca|az||44,1.4||cl-1 ma3
+Jason Lee|10|medio_m|ca|az|bigode|54||
+Josh Lucas|10|tras|le|az|rala|52||bl2 ma2
+William Sadler|10|tras|ca|az||46,1.2||bo-2 of2
+Madeleine Stowe|16|longo_ondas|pr|ca||62||zi4 ls3
+Paul McCartney|9|medio_m|ce|me||54,.9||sg-3 ot3 bo2
+Lily Tomlin|9|medio|ce|ca||58||bl3 cl-1
+Jane Seymour|9|longo_ondas|ca|ve||72||zi2
+Ellen Barkin|10|longo_lado|lo|az||74||og3 bl3 nl2
+Sean Young|8|longo_ondas|ce|ca||60||cl1
+Melanie Griffith|10|longo_ondas|lo|az||76||ls4 li4
+Jaume Collet-Serra|13|social|pr|ca|curta|48||
+Martin McDonagh|8|social|ca|az||38,1.6||cl-1 nc2
+Jacques Audiard|10|calvo|ca|ca|bigode|46,1.2|34,1.2|oc2
+Louis Leterrier|9|social|ca|ca|rala|50||
+Scott Derrickson|9|social|ca|az|cavanhaque|48||oc2
+Peyton Reed|8|social|ca|az||50||oc2
+Paul W. S. Anderson|8|tras|ca|az||48,1||bo2
+Kevin Durand|10|raspado|ca|az|rala|50||cl2 ma5 se2
+Billy Magnussen|9|topete|lo|az||||ma3
+Cybill Shepherd|8|longo_ondas|lo|az||76||cl2 ma2
+Robert Wagner|13|tras|ca|az||50,1||ma2
+Michel Hazanavicius|11|social|pr|ca|rala|48,1.1||nc2
+Lasse Hallström|8|social|ca|az||44,1.3||
+Matt Groening|9|social|ca|ca|cavanhaque|46,1.2||cl4 bo6 oc1
+Shirley Jones|8|medio|lo|az||66||bo2
+Kate Walsh|8|longo_ondas|ru|ve||70||bl3 qa2
+Alice Eve|7|longo_ondas|lo|az||||bo2 ls2
+Neal McDonough|7|social|lc|ac||46||ma3 cl1
+Joseph Fiennes|13|medio_m|pr|ca|curta|52||ot3 se3
+Alain Chabat|12|social|pr|ca|rala|46,1.2||bo3 nl2
+Conan O'Brien|6|pompadour|ru|az||62||cl-2 sd3 bl-1
+Mackenzie Foy|8|longo_ondas|ca|ve||||cl-1
+Jean-Pierre Jeunet|10|social|ce|ca||46,1.1||nc3
+Emir Kusturica|11|longo_m|ce|ca|rala|46,1.1||cl2 nl3
+Ashley Greene|12|longo_ondas|ce|ca||||bl3
+Maggie Grace|8|longo_ondas|lo|az||||cl-1
+Missi Pyle|8|longo_ondas|lo|az||74||bl4 cl-2 nc2
+Terrence Howard|48|cacheado_curto|pr|ve|bigodinho|54||
+Rashida Jones|20|longo_liso|ce|ve||||cl-1 sd3
+Carmen Electra|14|longo_ondas|ca|ca||72||zi3 ls3
+Thomas Jane|10|topete|le|az|rala|52||ma3
+Virginia Madsen|8|longo_ondas|lo|ve||74||bo2
+Katie Cassidy|9|longo_ondas|lo|ve||||cl-1
+Michael Imperioli|14|tras|pr|ca|rala|42,1.4||nc4 cl-2 se3
+Ernie Hudson|72|raspado|pr|ce|cavanhaque|50||cl2 nl4
+Frank Darabont|10|calvo|pr|ca|cavanhaque|46,1.1|30,1.3|bo4
+Jared Padalecki|11|longo_m|ca|ve|rala|||ma2 bl2 co3
+Ryan Phillippe|9|social|lo|az|rala|54||ls3 li3
+Michael Ironside|11|calvo|ce|ca||46,1.1|28,1.4|se4 ma3 cl2
+Jonathan Hyde|9|calvo|ca|az||46,1.1|32,1.3|cl-1
+Sting|9|raspado|lo|az|rala|54||cl-2 zi3
+Seth Green|6|espetado|ru|az|cavanhaque|56||
+Jay Leno|11|pompadour|pr|az||36,1.8||qa9 ql4 cl2 ma4
+Sam Waterston|9|social|ce|ca||46,1.2||se5 cl-2 nc2
+Richard Benjamin|11|social|pr|ca||46,1.2||oc2
+Tara Reid|11|longo_ondas|lo|az||||bl3
+Bonnie Hunt|8|longo_ondas|lo|az||72||bo2
+Bob Gunton|9|social|ca|az||42,1.4||ma2
+Chevy Chase|9|social|ca|ca||50,1.1||cl1 qa3
+Bridget Fonda|8|longo_liso|lo|az||70||cl-1
+Christophe Beck|9|social|ca|az||50||
+Baz Luhrmann|9|social|le|az||42,1.4||cl-1
+François Ozon|11|social|ce|ca||48||
+Robert Englund|8|social|le|az|curta|46,1.2|40,1|nc3 bo-2
+Maria Bakalova|10|longo_liso|ce|ca||||zi2
+Corey Hawkins|78|raspado|pr|ce|cavanhaque|||nl3 li4
+Nestor Carbonell|20|social|pr|ca|rala|50||of2 pa3
+Ariana Greenblatt|18|longo_ondas|ce|ca||||
+Harry Melling|7|cacheado_curto|ce|ca||||ot4 cl-2 nc2 of3
+John Francis Daley|9|social|ca|az||||
+Avan Jogia|32|longo_m|pr|ca|rala|||
+Oona Castilla Chaplin|14|longo_ondas|ce|ca||||cl-1 zi2
+Wunmi Mosaku|80|crespo_curto|pr|ce||||cl3 nl4 li5
+Maria Schrader|9|medio|ce|az||58||zi3
+Tika Sumpter|66|longo_ondas|pr|ce||||nl2 li4
+Joe Wright|9|social|ca|az|curta|44,1.2||
+Terrence Malick|10|calvo|ce|az|cheia|44,1.3|34,1.2|bo3
+Cary Joji Fukunaga|18|longo_m|pr|ce|rala|||pa-3
+Philip Glass|10|cacheado_curto|ce|ca||54||ol4 nc2
+AnnaSophia Robb|8|longo_ondas|lo|ve||||bl3
+Lauren Cohan|10|longo_ondas|ca|ve||||
+Haley Bennett|8|longo_ondas|lo|az||||ls4 li4 bo2
+Rosemarie DeWitt|8|longo_ondas|ce|ca||64||
+Dany Boon|11|social|ce|ca||50||bl4 nc3 cl-2
+Nastassja Kinski|10|longo_ondas|ca|ve||66||li4 ls4 zi3
+Martin Campbell|10|social|ca|az||44,1.4||
+Edward Zwick|9|social|ca|az|cheia|42,1.4||oc1
+Bridget Moynahan|11|longo_liso|ce|ca||64||zi3 cl-1
+Frances Conroy|7|longo_ondas|ru|az||66||cl-2
+Leslie Caron|8|chanel_franja|ca|az||58||bl4 ls3
+John Lasseter|9|social|ca|az||46,1.1|44,1|bo7 cl4 oc1
+Mike Newell|9|social|ca|az|cheia|42,1.5||bo4
+Chad Michael Murray|10|topete|le|az|rala|||
+Ioan Gruffudd|10|social|ce|ca||52||nc2 ma2
+Dominic Cooper|15|tras|pr|ca|curta|52||se3 li3
+Rainn Wilson|8|social|ca|az|rala|50||cl4 bo4
+Tara Strong|10|longo_ondas|ce|ca||||
+John Carroll Lynch|9|calvo|ca|az||48,1|26,1.8|cl4 bo5
+Matthew Lewis|9|social|ce|ca|curta|||ma2
+Kal Penn|42|social|pr|ce|rala|52||
+Cynthia Nixon|7|longo_ondas|ru|az||66||cl-1 bl2
+Joan Chen|16|longo_ondas|pr|ce||60||pa-3 ls4 li4 zi2
+Johnny Galecki|9|cacheado_curto|ce|ca||54||oc2 bl2
+Greg Grunberg|10|social|ca|ca|rala|50||bo5
+Frank Langella|11|social|ce|ca||46,1.3||cl2 li3 nl2
+Marton Csokas|11|social|ca|az|rala|50||ma2
+Laurie Metcalf|8|cachos_curtos|ca|ca||60||cl-2 bl2
+Oliver Platt|9|cacheado_curto|ce|ca||46,1.2||bo6 cl3 bl4
+Vera Miles|8|chanel|lo|az||66||
+Lorraine Bracco|12|longo_ondas|ca|ve||66||nl2 zi2
+Omid Djalili|24|calvo|pr|ce|cavanhaque|48|26,1.6|bo7 cl4
+Alyssa Milano|13|longo_ondas|ce|ca||70||se2
+Brent Spiner|9|tras|ce|az||48,1.1||
+Rade Šerbedžija|13|medio_m|ce|ca|curta|42,1.4||nl3
+Linda Hunt|8|social|ce|az||46,1.3||cl2 bo2
+Tom Courtenay|8|social|ce|ca||46,1.3||cl-4 nc3 bo-3
+Jane Alexander|8|medio|ca|az||54,1.1||
+Tyler Bates|10|longo_m|ca|ca|curta|50||
+Mark Mothersbaugh|9|social|ca|ca||46,1.2||oc2 bo2
+Jon M. Chu|18|social|pr|ce||||pa-6
+Greig Fraser|8|social|ca|az|curta|||
+Susanne Bier|9|longo_ondas|ru|ca||66||
+Alexander Payne|13|social|pr|ca||42,1.2||nc2
+Jafar Panahi|24|social|pr|ce|cavanhaque|46,1.1||bo2 oc2
+Hirokazu Kore-eda|17|cacheado_curto|pr|ce|rala|48,1||pa-6 oc1 bo2
+Matt Reeves|9|social|ca|az||50||oc2 bo4
+Jason Reitman|9|cacheado_curto|ca|ca|rala|50||bo2
+Patrick Doyle|8|social|ca|az||44,1.4||bo3
+Steve McQueen|76|raspado|pr|ce||54||oc2 cl4 bo5
+Randy Quaid|9|social|le|az|rala|44,1.2||cl3 bo4 se2
+Jonathan Groff|8|social|ca|az||||bo2 bl3
+Lisa Gerrard|7|longo_liso|lo|az||74||
+Connie Britton|8|longo_ondas|ru|az||74||bl2
+Abbie Cornish|8|longo_ondas|lo|az||||cl2 bo2
+Mike Epps|76|raspado|pr|ce|cavanhaque|52||
+Ruth Negga|34|chanel|pr|ca||||ot5 cl-1
+Will Patton|9|tras|ca|az||46,1.1||of2
+Ruby Rose|9|pixie|pr|az||||ma2 zi3
+Garret Dillahunt|9|social|le|az|rala|50||cl-1
+Michael Kelly|9|calvo|ca|ca||48|28,1.8|
+James Corden|8|social|ca|az|curta|52||cl5 bo7
+Giuseppe Tornatore|14|calvo|pr|ca|rala|48|30,1.2|nc2
+Debby Ryan|8|longo_ondas|ru|ca||||bo2
+Sienna Guillory|8|longo_ondas|le|az||||zi2
+Kate Bosworth|9|longo_liso|lo|az||||cl-1 zi2
+Leslie Bibb|9|longo_ondas|lo|az||||bl3
+Fisher Stevens|11|cacheado_curto|pr|ca|rala|46,1||nc3
+John Woo|18|social|pr|ce||50,1||pa-6 bo3
+Elizabeth Mitchell|8|longo_ondas|lo|az||72||zi2
+Mary-Louise Parker|9|longo_liso|ce|ca||66||cl-1
+Cam Gigandet|10|raspado|lo|az|rala|||ma2 bl3
+Annie Potts|8|medio|ru|az||70||
+Simon Helberg|9|tigela|ce|ca||||nc2 cl-2
+Harold Perrineau|64|raspado|pr|ce|cavanhaque|52||cl-1
+Paul Adelstein|9|calvo|ca|ca|rala|50|30,1.4|
+Barry Pepper|9|social|le|az|cavanhaque|52||cl-1 of3
+Lucas Till|9|social|lo|az||||bl2
+Mark Addy|8|social|ca|az|cheia|44,1.2||cl5 bo7
+Björk|10|longo_liso|pr|ca||||og4 cl2 bo2 pa-3 ot2
+Doug Jones|8|social|ca|az||50||cl-6 qa3 bo-5
+Franka Potente|8|medio|ru|az||||cl1
+John McTiernan|9|social|ca|az|curta|44,1.2||
+Joshua Jackson|9|social|ca|az|curta|48||cl2
+Wes Studi|40|tras|pr|ce||54,1||nl3 bo-2 zi4 bl2
+John Lurie|10|tras|ca|az||48,1||cl-2 nc4
+Valeria Golino|14|longo_cachos|ce|az||60||li4 bl3
+Joe Morton|66|raspado|pr|ce|cavanhaque|48,1||
+Seann William Scott|10|raspado|ca|ca|rala|||bl4 zi2
+Robin Tunney|8|longo_ondas|ca|ve||||
+Colm Meaney|8|cacheado_curto|ca|az||44,1.2||cl4 bo5 nl3
+Stephen Tobolowsky|9|calvo|ca|az||46,1.2|26,1.8|cl2 bo3 oc2
+Chris O'Donnell|9|social|ca|az||48||bo2
+Ed O'Neill|11|tras|ca|az||44,1.2|44,.8|cl3 nl3
+Tom Selleck|13|social|ce|ca|bigode|52,.9||cl2 se3 co3
+Adam Baldwin|9|social|ca|az||48,1||ma3
+Albert Brooks|11|cacheado_curto|ce|ca||46,1.2||bo3
+David Suchet|12|calvo|ce|ca||46,1.2|28,1.5|cl2 se3
+Julie Kavner|10|cachos_curtos|ca|ca||62||bo3
+Jenny Agutter|8|longo_ondas|ca|ve||66||
+John C. McGinley|9|social|ca|az||46,1.2|38,1|cl-2 nc2
+Jürgen Prochnow|12|social|ca|az||46,1.2||bo-2 of3
+Craig T. Nelson|9|tras|ca|az||44,1.4||cl3 ma3
+Veronica Cartwright|8|cachos_curtos|lo|az||66||
+Doug Liman|10|cacheado_curto|ca|ca|rala|46||
+Robert Richardson|9|longo_m|br|az|cheia|30,2.4||
+Edgar Wright|8|topete|pr|ca|curta|50||bo2
+F. Gary Gray|68|raspado|pr|ce|cavanhaque|52||
+Justin Lin|19|social|pr|ce|rala|50||pa-6
+Ken Loach|8|social|ca|az||44,1.5||oc3 cl-2
+Stephen Frears|9|cacheado_curto|ca|ca||42,1.5||bo4
+Tom McGrath|9|social|ca|az|curta|48||
+Isaach de Bankolé|88|raspado|pr|ce||54||zi4 cl-1
+Alexandra Shipp|44|longo_cachos|pr|ca||||li3
+Austin Abrams|8|cacheado_curto|ca|az||||cl-2
+Callum Turner|9|cacheado_curto|ca|ca|rala|||cl-2 nc3 ma2
+Sofia Carson|20|longo_ondas|ce|ca||||ls4 li4 zi3
+Zoey Deutch|9|longo_ondas|ca|ca||||bl3
+Lake Bell|9|longo_ondas|ca|az||||zi2 nc2
+Dichen Lachman|20|longo_liso|pr|ca||||pa-3 zi4 cl-1
+Storm Reid|72|trancas|pr|ce||||bo2 li4
+Joel McHale|9|topete|ca|az|rala|50||cl-1
+Taissa Farmiga|8|longo_liso|lo|az||||ot3
+Kiernan Shipka|8|longo_ondas|lo|ca||||
+Hannah Waddingham|9|longo_ondas|lo|az||||ma2 bl4
+Lewis Pullman|9|social|ca|az|rala|||cl-1
+Jessica Henwick|16|longo_liso|pr|ca||||pa-3
+James D'Arcy|9|social|ca|az||48,1||cl-3 nc2
+Holt McCallany|11|social|ca|ca||48,1||cl2 ma4 nl3
+Michelle Fairley|8|longo_ondas|ru|az||64||cl-1
+Common|72|raspado|pr|ce|cavanhaque|54||
+Scoot McNairy|9|medio_m|ca|az|bigode|||cl-2
+Renny Harlin|9|longo_m|lo|az||54||
+Andrei Konchalovsky|9|social|ca|az||46,1.2||oc3 bo2
+Hugh Bonneville|9|social|ce|ca||48,1.1||cl4 bo4
+Tim Allen|11|social|ca|az|cavanhaque|48,1.1||cl1
+Yvonne Strahovski|8|longo_ondas|lo|az||||ma2
+Gina Carano|12|longo_ondas|pr|ca||||cl2 ma2
+Alison Pill|7|chanel|lo|az||||bo2 ot2
+Richard Kind|10|social|ce|ca||46,1.2||bo5 nc3 cl2
+Sarah Gadon|7|longo_ondas|lo|az||||bo2
+Anushka Sharma|26|longo_ondas|pr|ca||||li3 ot2
+Haley Joel Osment|9|cacheado_curto|le|az|curta|||cl3 bo5
+Finn Wittrock|9|social|ca|az||||ma2
+Maggie Q|17|longo_liso|pr|ce||||pa-3 zi4 cl-1
+Stephen Dillane|9|social|ca|az||46,1.1||cl-1 nc2
+Jeff Garlin|9|social|ca|ca|rala|46,1||cl4 bo7 oc2
+Lena Olin|10|longo_ondas|ca|ca||62||zi4 bl2
+Leslie Mann|8|longo_ondas|lo|az||||cl-1
+Amy Madigan|8|medio|lo|az||60||
+Alicia Witt|6|longo_ondas|ru|az||||ls4 li4
+Ethan Suplee|10|raspado|ca|az|cheia|||cl2 bo2
+Elisha Cuthbert|9|longo_liso|lo|az||||bo2
+Wade Williams|9|calvo|ca|az||48|28,1.6|cl3 bo4
+Christopher Eccleston|9|raspado|ce|az||48,1||nc3 or4 ab4 cl-1
+Christopher McDonald|10|tras|ca|az||46,1.1||ma3
+Frances Fisher|7|longo_ondas|ru|ve||74||
+Griffin Dunne|9|social|ce|ca||44,1.2||cl-2 nc2
+John Stockwell|10|social|le|az||50||
+Eliza Dushku|12|longo_ondas|ce|ca||||bl3 se2
+Julie Benz|8|longo_ondas|lo|az||||bo2
+Carice van Houten|7|longo_ondas|ru|az||||bo2 ot2
+Molly Shannon|7|longo_ondas|ru|az||70||cl-1
+Tia Carrere|24|longo_ondas|pr|ce||||pa-2 zi3 li4
+Peter Gallagher|11|cacheado_curto|pr|az||48,1.1||se9
+Judd Hirsch|11|cacheado_curto|ce|ca||46,1.2||nc4 cl-1
+Paul Guilfoyle|10|social|ca|ca||44,1.2||
+Alyson Hannigan|7|longo_liso|ru|ve||||bl3 bo2
+Rose McGowan|6|raspado|pr|ca||||bo2 li4
+Michael Emerson|8|social|ca|az||48,1|42,.8|ot5 nc2
+Mark Pellegrino|9|social|lo|az|rala|48||
+Keith Carradine|10|medio_m|le|az||46,1.2||cl-3
+Frank Marshall|9|social|ca|az|curta|44,1.3||oc3
+Judy Davis|7|cachos_curtos|ca|az||62||cl-1 li3
+Bob Balaban|9|calvo|ca|ca|bigode|46,1.2|28,1.5|oc1
+Pierre Richard|9|cacheado_curto|lo|az|rala|46,1.3||nc3 cl-2
+Destin Daniel Cretton|22|longo_m|pr|ce|rala|||
+Baltasar Kormákur|9|social|ca|az|curta|44,1.2||ma2
+Robert Eggers|8|tras|ce|ca|cheia|||cl-1
+Joseph Kosinski|9|social|ca|az|rala|46,1.1||
+Gareth Edwards|8|social|ca|az|rala|50||
+Trent Reznor|9|social|pr|ve|rala|52||ma2
+Daniel Pemberton|7|cacheado_curto|ca|az||||
+J. A. Bayona|13|social|pr|ca|curta|||bo3
+Ally Sheedy|9|longo_ondas|ce|ca||60||
+Mychael Danna|8|social|ca|az||46,1.1||
+Clint Mansell|8|raspado|ca|az|cavanhaque|48,1||
+Aaron Sorkin|10|tras|ca|ca||50||oc2 bo2
+Genndy Tartakovsky|10|social|ca|ca|rala|48||
+Jane Campion|7|longo_liso|lo|az||46,1.6||oc2 cl-1
+Agnieszka Holland|8|social|ca|az||46,1.4||oc1 bo5 cl3
+Aki Kaurismäki|9|tras|ca|az||48,1.1||cl3 bo5
+Wally Pfister|9|social|ca|az|cavanhaque|46,1.2||
+Florence Kasumba|84|raspado|pr|ce||||zi4 cl-1
+Mackenzie Davis|8|pixie|lo|az||||cl-1 ot2
+Marielle Heller|8|medio|ca|az||||
+Sarah Polley|7|longo_liso|lo|az||||cl-1
+Madison Iseman|8|longo_ondas|lo|az||||
+Joel David Moore|8|social|ca|az|rala|||cl-5 qa4 nc4
+Tracy Letts|9|social|ca|az||46,1.1||cl2 bo3
+Gustavo Santaolalla|16|longo_m|pr|ca|cavanhaque|46,1.2||oc1
+Louis C.K.|8|calvo|ru|az|cavanhaque|46,1|28,1.4|cl3 bo5
+Lucas Hedges|8|cacheado_curto|ru|az||||bo2
+Jennifer Beals|30|longo_cachos|pr|ca||66||zi2
+T.I.|64|raspado|pr|ce|cavanhaque|||
+Emily VanCamp|8|longo_ondas|lo|ca||||bo2
+Angourie Rice|7|longo_liso|lo|az||||bo2
+Jimmy Fallon|10|social|ca|ca||54||bl2 na2
+Saïd Taghmaoui|26|social|pr|ce|rala|50||cl-2 nc3
+Mindy Kaling|52|longo_liso|pr|ce||||bo4 cl2
+Alfie Allen|8|cacheado_curto|ca|az|rala|||nc2
+Todd Field|9|social|ca|az|curta|44,1.2||
+Wendell Pierce|74|raspado|pr|ce|bigode|50||cl4 bo6 nl4
+Russ Tamblyn|8|cacheado_curto|ru|az||48,1.1||
+Rita Wilson|13|longo_ondas|lo|ca||72||
+Jennifer Ehle|7|longo_ondas|lo|az||66||bo3 bl-1
+Selma Blair|8|chanel|pr|ca||||cl-1
+Johnny Knoxville|10|social|pr|ca|rala|38,1.6||bl3
+Joseph Morgan|8|cacheado_curto|le|az|rala|||
+Dean Norris|11|calvo|ca|az|cavanhaque|48|26,2|cl4 bo4
+John Hawkes|10|medio_m|ca|az|cavanhaque|50||cl-3 bo-4
+James Cosmo|8|longo_m|br|az|cheia|42,1.8||cl4 bo3
+Jonathan Rhys Meyers|7|social|ce|ac|rala|||ls4 li4 zi4
+Piper Perabo|10|longo_ondas|ca|ca||||bl3
+Nikki Reed|14|longo_ondas|ce|ca||||li3
+Greg Kinnear|9|social|ca|az||48,1||cl-1
+Paul Wesley|9|topete|ca|ve|rala|||se3 ma2
+Delroy Lindo|76|raspado|pr|ce|cavanhaque|48,1||cl3 nl4
+Denis O'Hare|9|calvo|ca|az||46,1.1|32,1.2|nc2
+George Chakiris|18|tras|pr|ca||50,1||
+John Hannah|8|social|ca|az||48,1||
+LeVar Burton|64|raspado|pr|ce|cavanhaque|50||
+Stephen Rea|9|cacheado_curto|ce|ca||46,1.1||ol4 cl-1
+Anthony Michael Hall|8|social|lo|az||50||cl2
+Moon Ga-young|13|longo_liso|pr|ce||||pa-3 ot4 cl-1
+Iggy Pop|14|longo_liso|lo|az||80||cl-2 bo-5 bl2
+Denise Richards|11|longo_ondas|lo|az||||li3 zi2
+Amanda Plummer|7|medio|ca|az||58||cl-1 ot2
+Peter Weller|9|social|ca|az|rala|46,1.1||cl-3 li3 zi3
+Andy Dick|8|social|lo|az||54||oc2 cl-2
+Cheech Marin|30|tras|pr|ce|morsa|50,1||cl2 bo3
+Ralph Macchio|13|social|pr|ca||60||
+Thomas F. Wilson|9|social|ca|az||48,1||cl4 bo4 ma2
+Charles Fleischer|9|cacheado_curto|ca|az|curta|46,1.2||
+Nicholas Britell|9|cacheado_curto|ce|ca|curta|||
+Mercedes Ruehl|13|longo_ondas|pr|ca||60||
+Stefania Sandrelli|11|longo_ondas|ca|ve||66||li3
+James Brolin|11|tras|ca|az|curta|42,1.4||ma3
+Daniel Stern|9|cacheado_curto|ca|az|cheia|46,1.2||cl-1 nc2
+Pete Docter|8|social|ca|az||50||cl-5 qa3 or3
+Patty Jenkins|8|longo_liso|ca|ca||||
+Justin Baldoni|13|tras|pr|ca|curta|||ma3
+Olivia Cooke|8|longo_ondas|ca|ca||||ot3 bo2
+Nathan Fielder|9|social|ce|ca||||nc2
+Jodie Comer|8|longo_ondas|lo|ve||||zi3 bl2
+Pete Davidson|7|raspado|ca|ca|rala|||cl-2 ol5 bl4 ls3 li3
+Teyonah Parris|78|crespo_medio|pr|ce||||zi3 li4
+Maïwenn|14|longo_ondas|ce|ca||||bl4
+Anna Torv|8|longo_ondas|lo|az||||zi2
+Catalina Sandino Moreno|24|longo_ondas|pr|ce||||
+Sarah Shahi|18|longo_ondas|pr|ca||||zi3 ls3
+Regina Hall|60|longo_ondas|pr|ce||||zi3 bl3
+Lana Condor|20|longo_liso|pr|ce||||pa-5 bo3
+Nia Long|58|chanel|pr|ce||||pi3 li3
+Joe Alwyn|7|topete|lo|az||||cl-1
+Nick Robinson|9|social|ca|ca||||
+Matt Lucas|7|calvo|ca|az||60|8,6|cl5 bo7 oc1
+David Krumholtz|10|cacheado_curto|ce|ca|curta|||bo4
+Noah Centineo|16|cacheado_curto|ce|ca|rala|||
+Indira Varma|34|longo_ondas|pr|ca||||zi2
+Logan Marshall-Green|10|social|ca|ca|curta|||ma2
+Emily Beecham|6|longo_ondas|ru|ve||||
+Rob Delaney|9|social|pr|ca|curta|44,1||cl2 ma3 se3
+Tatiana Maslany|9|longo_ondas|ca|ve||||nc2
+Lucy Boynton|6|longo_ondas|lc|az||||ot3
+Prabhu Deva|62|tras|pr|ce|rala|||cl-2
+Fred Armisen|18|social|pr|ca|rala|54||oc2 cl-1
+Ben Falcone|10|social|pr|ca|bigode|||bo5
+Isabelle Fuhrman|10|longo_ondas|ce|ca||||sd2
+Édgar Ramírez|24|cacheado_curto|pr|ca|curta|50||
+Tate Donovan|9|social|ca|az||48,1||
+Edi Gathegi|82|raspado|pr|ce|cavanhaque|||
+Bill Camp|9|raspado|ca|az|rala|44,1.2|38,1|bo3
+B. J. Novak|11|social|ce|ca|rala|||
+Tony Hale|10|social|ca|ca||50||nc4 cl-1
+Charles Martin Smith|8|calvo|lo|az||46,1.2|28,1.4|oc1
+Lee Grant|10|longo_ondas|ru|az||72||
+Angie Dickinson|10|longo_ondas|lo|ca||72||bl2
+Hope Davis|8|longo_ondas|lo|az||66||
+Emile Hirsch|10|cacheado_curto|ca|ca|rala|||bo2
+Jaimie Alexander|9|longo_ondas|pr|ve||||ls3 li3
+Ben Barnes|13|cacheado_curto|pr|ca|curta|||se3 cl-1
+James Badge Dale|10|social|ca|ca|rala|50||ma3
+Simon McBurney|9|social|ca|az|rala|46,1.1||nc3
+Joe Johnston|9|social|ca|az|cheia|42,1.4||
+Joanne Woodward|8|chanel|lo|ve||62||
+Carroll Baker|8|chanel|lo|az||66||
+Stephen King|8|social|pr|az||50,1||cl2 oc1 de3 se3
+Leighton Meester|11|longo_ondas|ca|ca||||
+Naveen Andrews|46|longo_m|pr|ce|cavanhaque|50||
+Jon Stewart|10|social|ce|az|cavanhaque|40,1.6||nc3
+Jennifer Carpenter|9|longo_liso|ca|az||||cl-1
+Jeremy Davies|8|medio_m|ca|az|rala|50||cl-3
+Kamal Haasan|38|social|pr|ce|morsa|48,1||cl1
+Peter Mensah|86|calvo|pr|ce||54|30,2|ma3 zi3
+John Ratzenberger|9|social|ca|az|bigode|46,1.2||bo4
+Giorgio Moroder|15|tras|pr|ca|morsa|44,1.4||
+Ian Somerhalder|10|topete|pr|ac|rala|||ma2 cl-1
+Simon Baker|11|cacheado_curto|lo|az|rala|50,1||
+Amaury Nolasco|34|raspado|pr|ce|rala|||cl2
+Gina Gershon|13|longo_ondas|pr|ve||||bl4 li4
+Radha Mitchell|8|longo_ondas|lo|az||||
+Tom Kenny|8|social|ca|az||50||oc2
+Ed Helms|8|social|ca|az||50||oc2 qa2
+Yeon Sang-ho|18|social|pr|ce|rala|50||pa-6 bo4 oc1
+Bill Conti|12|social|pr|ca||44,1.3||oc2
+Jeffrey Tambor|10|calvo|ca|ca|curta|44,1.2|24,1.8|cl2 bo4
+Michele Placido|15|cacheado_curto|pr|ca|curta|46,1.2||
+Lin Shaye|8|longo_ondas|ru|ca||70||
+Billy Boyd|8|cacheado_curto|ca|ve||52||
+Adam Goldberg|11|medio_m|pr|ca|curta|50||cl-2 nc3
+Jennifer Tilly|13|longo_ondas|pr|ca||||zi3 bl3 li4 bo2
+Armin Mueller-Stahl|9|social|ca|az||44,1.4||
+Thora Birch|8|longo_liso|ca|az||||bo3 li4
+Michael Dorn|72|raspado|pr|ce|cavanhaque|50||cl1 nl3
+Beverly D'Angelo|8|longo_ondas|lo|az||70||
+Rosie O'Donnell|9|medio|ca|ca||54,1||cl4 bo6
+Robert Picardo|10|calvo|ce|ca||48,1|22,2|
+Chazz Palminteri|15|tras|pr|ca|rala|48,1||cl1 nl3
+Cher|22|longo_liso|pr|ca||90||zi5 cl-2 li4 ls4 og2
+Edward Fox|8|social|lo|az||46,1.3||cl-2
+Frankie Faison|76|raspado|pr|ce|bigode|46,1.2||bo5 cl3
+Rodrigo Prieto|22|social|pr|ce|rala|48,1||
+Peter Farrelly|9|social|ca|az||46,1.1||
+David Koepp|9|social|ca|az||48||
+Noah Baumbach|11|medio_m|pr|ca||50||cl-1 nc2
+Alex Garland|9|cacheado_curto|ce|az|rala|46,1.1||
+Sean Baker|8|social|ca|ca|rala|||
+Claire Bloom|8|medio|ce|ca||60||
+Dee Wallace|8|medio|lo|az||70||
+Bill Condon|9|social|ca|az||46,1.2||oc2 bo2
+Ludovico Einaudi|12|calvo|ce|ca|rala|44,1.2|32,1.2|oc1
+Cole Sprouse|8|medio_m|ca|az||||cl-1 zi2
+Haley Lu Richardson|9|longo_ondas|ca|ca||||bl3
+Deborah Ann Woll|6|longo_ondas|ru|az||||bo2
+Amy Sedaris|11|longo_ondas|lo|ca||||
+Carmen Ejogo|42|longo_cachos|pr|ca||||
+Liza Minnelli|10|pixie|pr|ca||74||ot6 nc2 bl3
+Joan Collins|10|longo_ondas|ce|ve||90||zi3 li2
+Steve Guttenberg|12|cacheado_curto|ce|ca||52||bo2
+David Arnold|8|calvo|ca|az|cavanhaque|46|28,1.8|oc2 bo3
+Lee Unkrich|8|social|ca|az||48||oc2 cl-1
+T. J. Miller|8|cacheado_curto|lo|az|curta|||cl3 bo4
+Lambert Wilson|10|tras|ca|az|rala|46,1.2||cl-1 nc2
+Kristin Chenoweth|8|longo_ondas|lo|az||||bo2 bl3
+Rosie Perez|34|longo_cachos|pr|ce||||
+Kelly Reilly|6|longo_ondas|ru|az||||zi2
+Suzy Eddie Izzard|9|medio|lo|az||60||cl3 bo2
+Shahid Kapoor|28|topete|pr|ca|curta|||
+Dennis Haysbert|78|raspado|pr|ce|rala|50||cl3 ma3
+Jimmy Kimmel|12|social|ce|ca|curta|48||bo3
+Katharine Ross|10|longo_ondas|ca|ca||60||
+Alexis Bledel|8|longo_liso|ce|az||||ot4
+Elizabeth Perkins|8|longo_ondas|ru|az||66||
+Ayelet Zurer|15|longo_ondas|ce|ve||||
+Michael Rosenbaum|10|social|ca|ve|rala|||
+Goran Višnjić|14|social|pr|ca|rala|50||ma2 se2
+Željko Ivanek|9|social|ca|az||48,1|44,.8|cl-2
+Colm Feore|9|calvo|ca|az||46,1.1|32,1.3|cl-3 zi3
+Mike Tyson|74|raspado|pr|ce|cavanhaque|48,1||cl3 ma4 nl4
+Kyle Eastwood|9|social|ca|az||48,1||cl-1
+Mario Van Peebles|52|raspado|pr|ce|cavanhaque|50||
+Katheryn Winnick|8|longo_lado|lo|az||||zi2 ma2
+Beau Bridges|9|social|le|az||44,1.4||cl3 bo5
+Jack Davenport|9|social|ce|ca||48,1||
+Matthew Gray Gubler|8|medio_m|ca|ca||||cl-3 zi2
+Blythe Danner|8|medio|lo|az||74||cl-1
+Vittorio Storaro|12|tras|ce|ca|cheia|42,1.5||
+Katie Leung|15|longo_liso|pr|ce||||pa-6
+Elizabeth McGovern|8|longo_ondas|ca|az||62||bo2 ot2
+Summer Glau|9|longo_liso|ce|ca||||
+Embeth Davidtz|8|longo_ondas|ca|ca||||cl-1
+Mark Williams|8|social|ru|az||46,1.1||bo5 cl2
+Christopher Meloni|12|social|pr|az|curta|44,1.2|40,.8|ma4
+Kevin Michael Richardson|74|raspado|pr|ce|cavanhaque|50||bo7 cl4
+Donal Logue|8|cacheado_curto|ru|az|cheia|46,1.1||cl2 bo4
+Stockard Channing|10|medio|ce|az||62||
+Lili Taylor|9|longo_ondas|ce|ca||||
+Magnús Scheving|10|social|ca|az||48||
+Mischa Barton|8|longo_liso|lo|ve||||
+Natasha Henstridge|8|longo_ondas|lo|az||||zi3
+Penelope Ann Miller|8|longo_ondas|lo|az||70||
+Holland Taylor|8|medio|lo|az||66||
+Terry O'Quinn|11|calvo|ca|az|rala|46,1.2|26,1.8|cl1
+Jeremy Piven|11|social|pr|ca|rala|50||
+Chris Noth|12|social|pr|ca||44,1.2||se3 cl2
+Jamie Kennedy|9|social|ca|az||52||
+Jeffrey DeMunn|9|social|ca|az|curta|42,1.4||
+Jim Meskimen|9|social|ca|az||44,1.3||
+William Zabka|9|social|lo|az||54||ma2
+Mark Boone Junior|10|longo_m|ca|az|cheia|||cl3 bo5
+Kevin Pollak|10|social|ca|ca|cavanhaque|46||cl2 bo3
+Farida Jalal|30|longo_liso|pr|ce||||bo3
+Gary Busey|9|tras|lo|az||54||bl5 de4 cl2
+Robert Davi|18|tras|pr|ca||50||of3 nl3 ma3
+Reginald VelJohnson|72|raspado|pr|ce|bigode|||cl4 bo7 nl4
+Pharrell Williams|58|raspado|pr|ce|cavanhaque|64||zi3 cl-1 pa-1
+Morten Tyldum|8|social|ca|az|rala
+Bear McCreary|8|longo_m|ca|ca|cavanhaque
+Adrienne Barbeau|12|longo_ondas|ce|ca||66||zi3
+Ben Stein|9|social|ca|ca||48||oc2 nc3
+Thomas Vinterberg|8|tras|le|az|rala|52||
+Neill Blomkamp|8|raspado|le|az|rala
+Shane Black|9|social|ca|ca|rala|46||
+June Squibb|8|cachos_curtos|lo|az||54||bo3
+Maika Monroe|8|longo_liso|lo|ve||||zi2
+Billie Lourd|8|longo_ondas|lo|ca||||bo2
+Virginia Gardner|8|longo_ondas|lo|az
+Jaeden Martell|7|cacheado_curto|ca|ca||||cl-1
+Greta Lee|18|longo_liso|pr|ce||||pa-5 zi4 cl-1
+Anthony Ramos|28|cacheado_curto|pr|ca|cavanhaque|||sd4
+Justice Smith|40|crespo_curto|pr|ce||||sd2 cl-2
+Maisie Williams|7|chanel|ca|ca||||ot3 cl2 bo2 og-2
+Sophie Turner|6|longo_liso|ru|az||||bo2 cl1
+Keke Palmer|64|longo_ondas|pr|ce||||bl4 li4
+Himesh Patel|48|cacheado_curto|pr|ce|curta
+Caitríona Balfe|7|longo_ondas|ce|az||||cl-2 zi2
+Moisés Arias|24|cacheado_curto|pr|ce||||cl-1
+Alexander Ludwig|9|topete|lo|az|curta|||ma3
+Xavier Samuel|8|cacheado_curto|ca|az|rala
+Dan Fogler|9|cacheado_curto|ce|az|curta|||cl4 bo6
+Sophia Lillis|6|pixie|ru|az||||sd4
+Matthias Schoenaerts|10|social|le|az|rala|52||ma3
+Rhea Seehorn|8|rabo|lo|az||||zi2
+Andy Richter|8|social|lo|az||54||cl4 bo6 oc2
+Leslie Uggams|56|medio|pr|ce||||zi2
+Emma Corrin|7|pixie|lo|az||||cl-1 ot2
+Courtney B. Vance|70|raspado|pr|ce|cavanhaque|46||cl1
+Martin Donovan|9|social|ca|az||46
+Teyana Taylor|62|longo_liso|pr|ce||||zi4 ls4 li4 cl-1
+Carl Lumbly|76|raspado|pr|ce|cavanhaque|46
+Burn Gorman|8|social|ca|ca||||cl-2 nc3 bl3 ls3
+Louis Partridge|8|cacheado_curto|ca|ca||||cl-1
+Joe Mantegna|13|tras|pr|ca|cavanhaque|46||cl1 nl2
+Karan Johar|38|social|pr|ce|rala|50||oc2 cl2
+Nazanin Boniadi|20|longo_ondas|pr|ca||||zi2
+Jake Johnson|10|cacheado_curto|ce|ca|curta|50
+Debra Messing|8|longo_cachos|ru|ca||80||nc3 bl2
+Katee Sackhoff|9|longo_ondas|lo|ve||||ma3
+Janelle Monáe|70|coque_alto|pr|ce||||zi2 ls3
+Jacki Weaver|8|chanel_franja|lo|az||74||ot3 bo2
+Garrett Hedlund|9|social|lo|az|curta|||ma2
+Ron Livingston|10|social|ca|ca|rala|50||cl2
+Rory McCann|9|longo_m|ca|ca|cheia|46||cl3 ma4 nc2
+Rob Cohen|10|social|ce|ca|curta|44
+Rachel Griffiths|8|longo_ondas|ca|ca||||bl3
+Matthew Fox|10|social|ca|ca|rala|46||ma2
+Debbie Harry|8|chanel|pl|az||90||zi5 cl1
+Kristin Davis|10|longo_ondas|ce|ca||||bo2
+Natascha McElhone|9|longo_ondas|ca|az||||zi3 ot3
+Gemma Jones|8|medio|ca|az||52
+Emily Browning|7|longo_liso|ca|az||||ls4 li4 ot3 bo3
+Russell Brand|11|longo_m|pr|ca|cheia|||cl-2
+Masi Oka|17|espetado|pr|ce||||pa-6 cl3 bo5 oc2
+Jackie Earle Haley|9|social|lo|az|rala|50|38,1|cl-2 zi2
+Julie Bowen|8|longo_liso|lo|az||||cl-1
+Lukas Haas|8|cacheado_curto|ce|ca||||or4 ab4 ot3 cl-1
+Hannibal Buress|76|raspado|pr|ce|curta|||cl3 bo4
+Elliot Goldenthal|10|cacheado_curto|ce|ca|curta|44
+Cameron Crowe|9|medio_m|ca|az||48||cl-1
+Neil Jordan|9|cacheado_curto|ce|ca||46||bo3
+Freddie Stroma|8|topete|le|az||||ma2
+Jesse McCartney|9|topete|lo|ca
+Sarah Wayne Callies|9|longo_ondas|ca|ve||||cl-1 zi2
+Sela Ward|10|longo_ondas|ce|ca||70||zi2
+Jayma Mays|7|longo_ondas|ru|az||||ot5
+Shirley Henderson|8|longo_liso|ce|az||||cl-2 ot2
+Paula Patton|34|longo_ondas|pr|ve||||bl3
+Alfred Enoch|46|cacheado_curto|pr|ca|curta|||cl-1
+Talulah Riley|7|longo_ondas|le|ve||||bo2 ls3
+Patti LuPone|9|medio|ce|ca||70||bl3 nc2
+Freddie Highmore|7|social|ca|az||||cl-1 or2
+Laz Alonso|58|raspado|pr|ce|cavanhaque
+Mike Vogel|9|topete|lo|az|rala|||ma2
+Titus Welliver|11|social|pr|ca|rala|44||cl1 of2
+Kevin James|10|social|ca|ca|rala|50||cl4 bo6 ma2
+Jennette McCurdy|7|longo_ondas|lo|az||||bo2
+Melissa Benoist|8|longo_ondas|lo|az
+Nathan Lane|9|social|ce|ca||48||cl3 bo5
+Oprah Winfrey|66|longo_ondas|pr|ce||||cl3 bo4 nl4 li4
+Britt Ekland|9|longo_liso|lo|az||80||ls3 bo2
+Dario Argento|9|longo_m|pr|ca||54||cl-4 bo-5 of4
+Ginnifer Goodwin|8|pixie|pr|ve||||bo5 cl2
+Julia Ormond|9|longo_ondas|ce|ca
+Saffron Burrows|9|longo_liso|ca|ca||||zi3 cl-1
+Shawnee Smith|9|longo_ondas|lo|az
+Alice Krige|8|longo_ondas|ca|az||60||cl-1 zi3
+Margo Martindale|8|medio|ca|ca||60||cl4 bo6
+Alexander Siddig|26|social|pr|ca|curta|46||cl-2
+Billy Burke|9|social|ca|ca|rala|50
+Claire Forlani|10|longo_liso|ce|ve||||cl-1 zi2
+Skeet Ulrich|10|medio_m|ca|ca|rala
+Jason Flemyng|9|social|ca|az|rala|48||cl-2 nc3
+Matt Frewer|8|calvo|lo|az||48|34,1.2|cl-2 qa3
+Dylan Baker|8|social|ca|az||48
+Jung Jae-il|16|longo_m|pr|ce||||pa-6 cl-2
+Claude Lelouch|11|tras|ce|ca|rala|46
+Fanny Ardant|10|longo_ondas|pr|ca||80||zi4 bl4 cl-1
+Geoff Pierson|8|social|ca|az||44
+Jimmy Page|8|longo_m|pr|ve||56||
+Emilie de Ravin|8|longo_ondas|lo|az||||bo2
+Amy Smart|10|longo_ondas|lo|az||||bl3
+Christian Serratos|22|longo_ondas|pr|ce
+Kathy Baker|8|longo_ondas|lo|az||66
+Mark Harmon|10|social|ca|az||44||ma2
+Edward Burns|10|social|ca|ca||48||cl-1
+Elizabeth Reaser|9|longo_ondas|ca|ca||||bo2
+Barry Bostwick|9|social|ce|az||44
+Manisha Koirala|24|longo_liso|pr|ca||||zi3
+M.C. Gainey|10|longo_m|ca|az|guidao|42||cl2
+Yunjin Kim|15|longo_ondas|pr|ce||||pa-3 zi3
+Jon Lovitz|10|cacheado_curto|pr|ca||52||cl4 bo5 nl3
+Scott Bakula|10|social|ca|ve||44||ma2
+Shannon Elizabeth|14|longo_ondas|ce|ca||||bl3
+Roman Coppola|10|cacheado_curto|ce|ca|rala
+Ted Raimi|9|social|ce|ca||||nc2
+Andrey Zvyagintsev|10|raspado|ca|az|curta|46
+Jake Kasdan|9|cacheado_curto|ca|ca|curta|||oc2
+Mike Flanagan|8|social|ca|az|cheia|||oc2 bo4
+Pierre Coffin|10|raspado|ca|ca|rala|46
+Craig Gillespie|9|social|ca|az|rala
+Todd Haynes|8|cacheado_curto|le|az||50
+Nia DaCosta|66|trancas|pr|ce||||bo2
+Joachim Trier|8|social|ce|az|rala
+Max Richter|8|raspado|le|az||48|40,1|cl-1
+Mary Elizabeth Mastrantonio|11|longo_ondas|ce|ca||70
+Ronny Cox|9|social|ca|az||44
+Timur Bekmambetov|22|social|pr|ce||50||pa-5 bo4
+William Sanderson|9|social|ca|az||48||cl-3 nc2
+Dominic Chianese|13|tras|ce|ca||42||oc2
+Alejandro Amenábar|12|social|pr|ca|curta|50||cl-1
+Andrew Niccol|8|longo_m|le|az||50
+James L. Brooks|9|social|ca|ca|cheia|42||nc2
+John Ottman|9|social|le|az
+Matt Ross|8|social|ca|az||46
+John Ortiz|32|raspado|pr|ce|cavanhaque|48
+Paz Vega|16|longo_ondas|ce|ca||||bl3
+Ann Dowd|8|medio|ca|az||54||cl3 bo5
+Mathieu Amalric|10|cacheado_curto|ce|ca|rala|50||ot4 cl-1
+Louis Garrel|12|cacheado_curto|pr|ca|rala|||nc4 cl-1
+Noah Jupe|8|cacheado_curto|ca|ca
+Martin Starr|8|medio_m|ca|ca|curta|||oc2 cl1
+Clifton Collins|24|social|pr|ce|cavanhaque|50
+Catherine Hardwicke|9|longo_ondas|lo|az||72||cl-1
+Stephen Daldry|8|social|ca|az||46
+Barry Sonnenfeld|9|social|ca|ca||44||oc1
+Rafe Spall|8|social|ca|az|curta|||bo2
+Amy Acker|9|longo_ondas|ca|ca||||cl-1
+Dimple Kapadia|28|longo_ondas|ru|ca||||
+Brett Cullen|9|social|ca|az|rala|44
+Michiel Huisman|10|longo_m|ca|ve|curta
+Joely Richardson|7|longo_ondas|lo|az
+Michael Chiklis|12|calvo|ca|az|rala|50|22,2|cl4 bo4 ma4
+Dylan Walsh|9|social|ca|az
+J. B. Smoove|72|raspado|pr|ce|cavanhaque|48
+Tyler Hoechlin|10|topete|pr|ve|curta|||se3 ma3
+Miranda Cosgrove|12|longo_liso|ce|ca||||bo3
+Dylan McDermott|10|social|pr|az|rala|46||ma2
+Alex Kendrick|9|social|ca|ca|curta
+George Lopez|32|social|pr|ce|cavanhaque|46||cl4 bo4
+Rosa Salazar|24|pixie|pr|ce||||ot3
+Robbie Amell|10|topete|ce|ca|rala|||ma3
+John Corbett|10|tras|ca|az|curta|46||nc2
+Brenda Song|20|longo_ondas|pr|ce||||pa-3
+David Letterman|8|social|ca|az||44||de3 cl1
+Cherry Jones|8|medio|ca|az||54
+Lindsay Duncan|7|medio|lo|az||66||cl-1
+Rosalind Chao|18|longo_liso|pr|ce||||pa-6
+Kristen Schaal|8|longo_ondas|ca|ca||||oc2 bo3
+Cara Buono|13|longo_ondas|ce|ca
+Danny McBride|9|cacheado_curto|ca|ca|bigode|||cl3 bo5
+Lucas Black|10|social|ca|az||||cl1
+James Purefoy|10|social|ca|ca|rala|46
+Tim McInnerny|8|social|ca|az||44||cl-1
+Kevin Sussman|8|cacheado_curto|ca|az||||oc2
+Costa-Gavras|13|cacheado_curto|pr|ca||46||nc3
+Peter Facinelli|10|social|ce|az|rala|50
+January Jones|8|longo_liso|lo|az||||cl-1
+Mitch Pileggi|11|calvo|ca|ca||50|26,2|ma3 oc3
+Walter Hill|9|social|ca|az|curta|44
+Don Bluth|9|social|ca|az||44
+Donnie Wahlberg|10|raspado|ca|ve|rala|52
+Vincent Gallo|10|longo_m|ca|az|cheia|50||cl-2 zi2
+Mackenzie Crook|8|social|le|az|rala|||cl-5 bo-4 ot4
+Keisha Castle-Hughes|34|longo_ondas|pr|ce||||zi2 li3
+Alan Ruck|9|social|ca|az||46||bo2
+Pruitt Taylor Vince|9|social|ca|az||46||cl5 bo7
+Tommy Flanagan|10|social|ca|az|cavanhaque|46||bo-1
+Felicity Huffman|8|longo_ondas|lo|az||||cl-1
+Bebe Neuwirth|8|chanel|pr|ca||||zi3 cl-1
+Debi Mazar|11|longo_ondas|pr|ca||||
+Dave Thomas|9|social|ca|az||46||oc2 bo2
+William Devane|11|social|ce|ca||44||bl4 de2
+Kurt Fuller|9|calvo|ca|ca||46|30,1.4|
+Paul Williams|9|longo_m|lo|az||52||oc4 bo3
+Kim Ji-woon|17|medio_m|pr|ce|rala|50||pa-6
+Heather Locklear|9|longo_ondas|lo|ca||80
+Brenda Vaccaro|10|medio|ca|ca||60||bo2
+Aidan Quinn|8|social|ca|ac||48||of2
+Ed Begley, Jr.|8|social|lo|az||48||cl-1
+William Atherton|8|social|ru|az||46||bo2
+Mark Rolston|9|social|ca|az|rala|46||ma3
+Peter Coyote|9|social|ca|az||44||cl-1
+Johnny Lever|60|cacheado_curto|pr|ce||54||bl4
+Bill Cosby|72|crespo_curto|pr|ce||48||nl4 cl3
+Joanna Cassidy|8|longo_ondas|ru|az||70
+John Savage|8|social|le|az|rala|46
+Martin Kove|10|tras|ce|ca||46||ma3
+Nick Cave|8|tras|pr|az||68||cl-4 nc3 qa2
+Sanjay Leela Bhansali|40|social|pr|ce|curta|46
+Nicolas Winding Refn|7|social|ca|az||||oc2 cl-2
+Kenny Ortega|14|social|pr|ca||46
+Jon Turteltaub|9|cacheado_curto|ca|ca
+Fred Hechinger|8|cacheado_curto|ca|ca||||oc1 nc3 cl-2
+Anna Camp|8|longo_ondas|lo|az
+P.J. Byrne|9|social|ca|az||||cl2
+Will Forte|9|social|ca|az||50||ma2 bl3
+Wood Harris|68|raspado|pr|ce|cavanhaque|50
+Bill Burr|6|calvo|ru|az|rala|50|26,2|sd3 cl1
+Marwan Kenzari|28|social|pr|ce|curta|||cl2 nl2
+Jeremy Allen White|10|cacheado_curto|ca|az|rala|||nl2 ma3 ls2
+James Norton|8|social|ca|az|rala
+Danielle Brooks|80|longo_ondas|pr|ce||||cl4 bo5 li4
+Ray Romano|11|social|ce|ca||48||nc4 ol3 cl1
+Vicky Krieps|8|longo_ondas|ca|az||||cl-1
+Julianne Nicholson|6|longo_liso|ru|az||||sd5
+Jovan Adepo|80|raspado|pr|ce|curta
+Bérénice Bejo|14|longo_ondas|ce|ca||||bl3
+Helen Shaver|8|longo_ondas|lo|az
+Thomasin McKenzie|7|longo_liso|lo|az||||ot3
+Colin Hanks|9|cacheado_curto|ca|az|rala
+Max Minghella|12|cacheado_curto|pr|ca|rala
+Nick Kroll|11|social|ce|ca|rala
+Benny Safdie|9|cacheado_curto|ce|ca|cheia|||bo3
+Aunjanue Ellis-Taylor|68|medio|pr|ce||||li3
+Naomi Ackie|68|longo_cachos|pr|ce||||bo2 li4
+Ben Schwartz|10|cacheado_curto|ce|ca|curta
+Gustaf Skarsgård|8|social|lo|az|curta|||cl-1
+Da'Vine Joy Randolph|74|longo_ondas|pr|ce||||cl4 bo6 li4
+Halina Reijn|8|longo_liso|le|az
+Erin Kellyman|22|longo_cachos|ru|ve||||sd8
+Hamish Linklater|8|social|ca|ca||||cl-3 nc3
+Rachel Zegler|18|longo_ondas|ce|ca||||ot4 li2 bo2
+Peter Serafinowicz|9|social|ce|ca|curta|46||cl2
+Alex Wolff|10|cacheado_curto|ce|ca|rala|||nc3
+Esai Morales|22|social|pr|ca|cavanhaque|46
+Diane Baker|8|medio|ca|ca||60
+Rick Moranis|9|social|ca|ca||48||oc2 bo2 cl1
+Tom Tykwer|9|cacheado_curto|ca|az|rala
+Thomas Mann|8|cacheado_curto|ca|ca
+Reid Scott|10|social|ce|ca|rala
+Roxann Dawson|18|medio|pr|ca
+Aziz Ansari|46|social|pr|ce|curta|||cl2 bo2
+Paddy Considine|8|social|ca|az|curta|46
+Sam Riley|8|social|ce|ca|rala|||cl-1 bl2
+Harmony Korine|10|social|ca|ca|rala|46
+Graham McTavish|9|calvo|ca|az|cheia|44|30,1.4|ma4 cl2
+Ellie Kemper|7|longo_ondas|ru|az||||bo3 bl4 sd2
+Jimmy Smits|26|social|pr|ce|cavanhaque|46||cl2
+Bo Burnham|8|medio_m|lo|az||||cl-3
+Nancy Allen|8|longo_ondas|lo|az||72
+Sonam Kapoor|24|longo_ondas|pr|ca||||zi2
+Lenny Kravitz|44|dreads|pr|ca|rala|70||cl-1 nl2
+Peyton List|8|longo_ondas|lo|az||||bl2
+Katie McGrath|6|longo_ondas|pr|ve||||ma3 cl1
+Campbell Scott|8|social|ca|az||46
+Hideaki Anno|17|medio_m|pr|ce|cheia|48||pa-6 oc2
+John Oliver|7|social|ca|ca||||oc2 cl-1 nc3
+Larry David|9|calvo|ca|ca||44|30,1.4|oc1 cl-1 nc2
+Agnès Jaoui|14|longo_cachos|pr|ca||||bl3
+John Abraham|32|social|pr|ca|curta|50||ma4 co3
+Noah Wyle|10|social|ce|ca|cheia|48
+Bobcat Goldthwait|8|calvo|ca|az|cheia|44|34,1.3|bo5 cl3
+Manu Bennett|26|raspado|pr|ca|curta|50||ma4
+John Cameron Mitchell|8|social|ca|az||50||cl-2
+Joseph Mazzello|8|social|ca|az
+Bill Maher|10|social|ce|ca||46||nc5 ol2
+Cedric the Entertainer|74|raspado|pr|ce|cavanhaque|50||cl4 bo6
+Callum Keith Rennie|9|social|le|az|rala|46
+Reggie Lee|24|social|pr|ce||||pa-5
+Jim Beaver|9|social|ca|ca|cheia|42||cl3 bo4
+Sean Hayes|9|social|ce|az||50
+Lynn Collins|9|longo_ondas|ce|az||||zi2
+Rachael Harris|8|longo_ondas|lo|ca||||oc2
+Denis Leary|9|social|lo|az||52||cl-2 zi3 bl2
+Scott Caan|10|topete|lo|az|rala|50||ma3
+Robert Wisdom|82|raspado|pr|ce|cavanhaque|46||ma2
+Phil LaMarr|62|raspado|pr|ce|cavanhaque
+Elias Koteas|12|calvo|ce|ca|cavanhaque|46|30,1.4|
+Peter Mullan|9|social|ca|az|cheia|44
+Bruce Spence|8|calvo|ca|az||48|34,1|cl-4 nc4
+Raymond Cruz|30|raspado|pr|ce|bigode|46
+Mary Lynn Rajskub|8|longo_liso|ca|ca||||bl3 cl-1
+Michael Rapaport|8|social|ru|az|cavanhaque|50||cl2 bo3
+Chris Elliott|8|calvo|ru|az|cheia|46|32,1.3|bo3
+Jerry O'Connell|9|social|ca|az||||bl3
+Steve Schirripa|13|tras|pr|ca|cavanhaque|48||cl5 bo7 oc2
+Dave Chappelle|66|raspado|pr|ce|bigode|50||zi2
+Rubén Blades|28|social|pr|ce|cavanhaque|46
+Kevin Dunn|9|social|ca|az||44||bo3
+Juhi Chawla|24|longo_ondas|pr|ca||||bl3
+Dina Meyer|9|longo_ondas|ce|ca
+Miriam Margolyes|9|cachos_curtos|ce|ca||48||cl5 bo8
+Amy Irving|10|longo_cachos|ca|ve||66||zi2
+Danielle Harris|10|longo_ondas|ca|ca||||bo2
+Freddie Prinze Jr.|18|social|pr|ca|rala|48
+Yasiin Bey|68|raspado|pr|ce|cavanhaque
+Scott Adsit|9|calvo|ca|az|curta|46|28,1.6|bo4 oc2
+Bruce McGill|10|social|ca|az||44||cl4 bo5
+Kim Young-ok|16|cachos_curtos|pr|ce||54||pa-5
+Choi Jin-hyuk|17|social|pr|ce||||pa-3 ma3
+Emmanuelle Béart|10|longo_ondas|ca|az||||ls6 li5 ot3 zi3
+Colleen Camp|9|longo_ondas|lo|az||72
+Rebecca De Mornay|9|longo_ondas|lo|az||76||zi2
+Mary Kay Place|8|medio|lo|az||60||bo2
+Edward Furlong|9|social|ce|ca|rala
+Eric Tsang|20|social|pr|ce|bigodinho|50||pa-6 bo7 cl5
+Bai Ling|17|longo_liso|pr|ce||||pa-3 zi4 ls3
+Robert Sean Leonard|8|social|ca|ca||48||cl-1
+Héctor Elizondo|18|calvo|ce|ca|bigode|42|30,1.5|
+Caroline Aaron|9|medio|ca|ca||||bo3
+Paul Michael Glaser|10|cacheado_curto|ce|az||46||nc2
+James Fox|8|social|lo|az||46||cl-2
+C. Thomas Howell|9|social|ca|ca|cavanhaque|48
+Paweł Pawlikowski|9|social|ca|az|rala|44
+David F. Sandberg|8|social|ca|az|cheia
+Barry Jenkins|72|raspado|pr|ce|curta|||oc2 bo2
+Cristian Mungiu|10|social|ca|ca|rala|46
+Len Wiseman|9|topete|ca|az|curta
+S. S. Rajamouli|44|social|pr|ce|cheia|42
+Mark Ronson|10|topete|ce|ca|rala
+Andy Muschietti|14|medio_m|ca|ca|curta
+Fatih Akin|20|medio_m|pr|ce|cheia|48
+Bonnie Bedelia|9|longo_ondas|ca|ca||66||bo2
+David Caruso|7|social|ru|az||52||sd4 cl-1
+Brian Thompson|10|social|ca|az||50||ma6 cl1 zi3
+Alan Taylor|8|social|ca|az||46
+Judd Apatow|9|cacheado_curto|ca|ca|curta|46||bo2
+Vince Gilligan|8|social|ca|az|cavanhaque|46||oc2
+Dan Hedaya|15|social|pr|ca||50||se6 nl3 of2
+Rob Zombie|9|longo_m|ca|ca|cheia|52||cl-1
+Adam Shankman|10|social|ce|ca|curta
+Paul Schrader|9|social|ca|az|curta|44||cl3 bo4 oc2
+Éric Serra|10|medio_m|ca|ca||52
+Mike Colter|78|calvo|pr|ce|cavanhaque||20,2|ma4 cl2
+Bokeem Woodbine|80|raspado|pr|ce|cavanhaque|50||cl1
+Josh Stewart|9|social|ca|az|rala
+Aldis Hodge|66|raspado|pr|ce|cavanhaque|||ma3
+Jacob Tremblay|7|cacheado_curto|ca|az
+Michael Angarano|10|cacheado_curto|ce|ca|rala
+Lily Rabe|7|longo_ondas|lo|az||||cl-1
+Will Arnett|9|social|ca|az|rala|50||ma2 qa2
+Chris Bauer|8|calvo|ca|az|rala|46|28,1.5|cl3 bo5
+Merritt Wever|8|longo_ondas|ca|ca||||bo4
+Kyle Gallner|8|social|ca|az|rala|||cl-1
+Ike Barinholtz|9|social|ca|ca|curta|||cl2 bo2
+Chris O'Dowd|8|cacheado_curto|ca|ca|curta|50||cl1 nc2
+George MacKay|7|social|lo|az||||cl-2 qa2
+Michel Gondry|10|cacheado_curto|ca|ca||48
+John Madden|8|social|ca|az||44
+Estelle Parsons|8|cachos_curtos|ca|az||54
+Alisa Freindlich|8|cachos_curtos|ca|az||54||cl-1
+Katherine McNamara|6|longo_ondas|ru|ve
+Rob Riggle|9|social|ca|az||||cl3 ma4
+Tobias Menzies|8|social|ce|ca|rala|48||cl-3 bo-3
+Britt Robertson|8|longo_ondas|lo|ve||||bo2
+Li Bingbing|14|longo_ondas|pr|ce||||pa-3 cl-1
+Nawazuddin Siddiqui|58|social|pr|ce|rala|50||cl-1
+Javier Botet|12|longo_m|pr|ca|rala|||cl-6 bo-7
+Jeffrey Donovan|10|social|ca|az||||ma3
+Marianne Jean-Baptiste|76|medio|pr|ce||54||bo2 li4
+Sidse Babett Knudsen|9|medio|ca|ca||||bl3
+Brenton Thwaites|9|cacheado_curto|ca|ca|rala
+Alex Borstein|10|longo_liso|ce|ca||||bo4
+Vidya Balan|34|longo_ondas|pr|ce||||bo4 li3
+Laurie Holden|9|longo_ondas|lo|az||||zi2
+Zoë Bell|9|longo_ondas|lo|az||||ma3
+Jay Baruchel|8|cacheado_curto|ca|ca|curta|||cl-3
+Noah Taylor|8|medio_m|ce|az||50||cl-3 nc3
+Jonny Lee Miller|8|raspado|le|az|rala|50||cl-1
+Boman Irani|28|social|pr|ce|curta|46||bo4
+Silvia Navarro|16|longo_ondas|ce|ca
+Harriet Andersson|8|chanel|ca|az||58
+Kyra Sedgwick|9|longo_ondas|lo|az||||bl4
+Daryl Sabara|7|cacheado_curto|ru|az
+Jason Scott Lee|30|longo_m|pr|ce|rala|50||pa-3 ma3
+Rupert Graves|8|social|ca|ca||44
+Cole Hauser|10|social|ca|az|cheia|50||ma4 cl2
+Michael McKean|8|social|ca|az||46
+David Koechner|9|social|ca|az|bigode|46||cl3 bo4
+Vanessa Williams|34|longo_ondas|ca|az||||zi3
+Jackson Rathbone|9|cacheado_curto|ca|ca|rala|||cl-1
+Jason Biggs|10|social|ce|ca||||bo3 cl2
+Gary Cole|9|social|ca|az||46||cl1
+Alan Dale|9|calvo|ca|az||44|34,1.2|
+Penelope Wilton|8|medio|ca|az||52
+Joe Dante|10|social|ce|ca||44||oc2
+James Ivory|9|social|ca|az||44
+Jennifer Grey|10|longo_ondas|ca|ca||||cl-1
+Eugene Levy|12|cacheado_curto|pr|ca||50||oc2 se9
+William Mapother|9|social|ca|az||||cl1
+Mykelti Williamson|74|raspado|pr|ce|cavanhaque|48
+Sooyoung|13|longo_liso|pr|ce||||pa-3 cl-2
+Pam Grier|56|longo_ondas|pr|ce||66||zi3 li3
+Wil Wheaton|8|social|ca|ca|cheia
+Amy Brenneman|10|longo_ondas|ce|ca
+Dan Butler|9|calvo|ca|az||46|28,1.6|
+Lauren Holly|9|longo_ondas|ce|ve
+Edie McClurg|8|cachos_curtos|ru|az||70||bo4
+Jenette Goldstein|10|longo_ondas|ca|ve
+Stephen Baldwin|9|social|le|az|cavanhaque|50||cl2 bo2
+Anthony Edwards|8|calvo|lo|az|curta|46|32,1.4|
+Kathy Griffin|7|longo_ondas|ru|az||||nc2 bl3
+Jeroen Krabbé|10|social|ce|ca||44||cl2
+Justin Hurwitz|9|cacheado_curto|ce|ca|curta
+Elton John|8|social|ru|ca||80||cl3 bo5 oc1 de2
+Nuri Bilge Ceylan|18|social|pr|ce|curta|44
+Anthony Zerbe|9|social|ca|az||44
+Chris Messina|12|social|pr|ca|rala|50
+Hero Fiennes Tiffin|8|cacheado_curto|ce|ve||||ls3
+Eva Longoria|24|longo_ondas|ce|ca||||bl2 zi2
+Shira Haas|8|longo_ondas|ca|ca||||ot5 cl-1
+Amandla Stenberg|42|cachos_curtos|pr|ca||||li3
+Travis Fimmel|9|social|ca|ac|cheia|||of2
+Melissa Barrera|22|longo_ondas|pr|ca||||bl3
+Emma Caulfield|8|longo_liso|lo|az
+Ludivine Sagnier|8|longo_ondas|lo|az||||bo2
+Jurnee Smollett|40|longo_ondas|pr|ca||||li3
+Justin Chon|18|social|pr|ce|rala|||pa-6
+Sophie Okonedo|46|longo_cachos|pr|ca||||zi2 li3
+Phylicia Rashad|56|medio|pr|ca||54||zi2
+Kingsley Ben-Adir|56|raspado|pr|ce|curta
+Josh Peck|9|social|ca|ca|curta
+Shemar Moore|42|raspado|pr|ca|cavanhaque|||ma3 zi2
+Mark Duplass|9|cacheado_curto|ca|ca|curta
+Noémie Merlant|9|longo_liso|ca|ca||||cl-1
+Damian Lewis|6|social|ru|az||52||cl1 bl-1 sd3
+Matthew Rhys|9|cacheado_curto|ca|az|curta|48
+Harry Shum Jr.|18|social|pr|ce||||pa-6 ma2
+Henry Golding|24|topete|pr|ce|rala|||pa-2 ma3
+Allison Williams|9|longo_liso|ca|az||||cl-1
+Owen Teague|7|cacheado_curto|ca|az
+Danny Ramirez|26|cacheado_curto|pr|ca|rala
+Sergi López|13|social|ca|ca|rala|46||bo3
+Jorma Taccone|10|cacheado_curto|ca|ca|curta
+John Bradley|8|cacheado_curto|ce|ca|curta|||cl5 bo8
+Devon Bostick|8|cacheado_curto|ce|az
+Anson Mount|10|pompadour|ca|az|rala|44||ma3
+Tenoch Huerta|46|raspado|pr|ce|cavanhaque|||nl3 cl2
+John Magaro|11|cacheado_curto|ce|ca|curta
+Antje Traue|9|longo_liso|ce|az||||zi3
+Kristofer Hivju|7|longo_m|ru|az|cheia|||cl4 ma3
+Michael Mando|28|raspado|pr|ce|cavanhaque
+Henry Czerny|8|social|ca|az||44
+Nicholas Galitzine|8|cacheado_curto|ca|az||||zi3 ls3
+Will Yun Lee|20|topete|pr|ce|rala|||pa-5 ma3
+Mr. T|80|moicano|pr|ce|cheia|||cl3
+Mike Leigh|9|calvo|ce|ca|cheia|42|30,1.3|bo3
+Cliff Martinez|14|social|ca|ca||44
+Mira Nair|40|longo_ondas|pr|ce||54
+Riki Lindhome|7|longo_ondas|lo|az||||ot3
+Richard Brake|8|social|ca|az||46||cl-4 zi4 bo-6
+Lucy Hale|11|longo_ondas|ce|ve||||bo2
+Melanie Lynskey|7|longo_liso|ca|ca||||bo4 cl2
+Carrie Preston|7|longo_ondas|ru|ve
+Laura Marano|11|longo_ondas|ce|ca||||bo2
+Danila Kozlovsky|8|social|ca|az|rala
+Scott Grimes|7|social|ru|az|rala|||bo3
+Yvette Nicole Brown|68|longo_liso|pr|ce||||bo5 cl3
+Colin Salmon|60|raspado|pr|ce|rala|48||ma2
+André Holland|76|raspado|pr|ce|cavanhaque
+Elyes Gabel|24|cacheado_curto|pr|ca|rala
+R. Madhavan|30|social|pr|ca|curta|46||bo3
+Tracey Walter|10|social|ce|ca|bigode|46|38,1|cl-1
+Corey Feldman|9|medio_m|ce|ca|||
+Marc Shaiman|9|social|ca|ca|curta|46||bo5
+Conleth Hill|8|calvo|ca|az||48|30,1.4|cl4 bo6
+Jaden Smith|46|dreads|pr|ce||||cl-1
+Lauren Graham|8|longo_ondas|ce|az||||bl2
+Maura Tierney|9|longo_ondas|ca|ca||||cl-1
+Rachael Taylor|8|longo_ondas|lo|az
+Ruth Wilson|8|longo_ondas|ca|az||||ls6 sr4 bl3
+Brandon Routh|9|social|pr|az||||ma2
+Patrick Warburton|10|social|ce|az||48||ma6 cl3
+Aidan Turner|13|cacheado_curto|pr|ca|curta|||se3
+Jodie Whittaker|8|chanel|lo|ca||||bl3
+Dominique Sanda|9|longo_ondas|lo|az||66||zi3
+Justin Bartha|10|social|ce|az|rala
+Emily Osment|8|longo_ondas|lo|az||||bo3
+Valeria Bruni-Tedeschi|10|longo_ondas|lo|az||||bl3
+Hugh Dancy|9|cacheado_curto|ca|az|rala|50
+Jeff Fahey|10|longo_m|ce|ac|rala|46||cl-1
+Brad Garrett|10|social|ce|ca||48||cl2 qa5 ma3
+David Walliams|9|social|pr|ve||||cl2 bo2
+David Zayas|28|raspado|pr|ce|cavanhaque|48||cl4 bo4
+Kirk Acevedo|24|raspado|pr|ce|rala
+Ewen Bremner|7|social|ru|az||||cl-3 or3
+Oded Fehr|20|social|pr|ce|cavanhaque|46||ma2
+Tracey Ullman|8|medio|ca|ca||||bo2
+Evanna Lynch|6|longo_ondas|lo|az||||ot3
+Gina Torres|48|longo_ondas|pr|ce||||zi4 li3
+Anthony LaPaglia|12|social|ce|ca||46||cl2
+DJ Qualls|8|social|ca|ca||||cl-6 bo-7
+Celine Song|17|longo_liso|pr|ce||||pa-6 oc2
+Amber Valletta|8|longo_ondas|lo|az||||zi3
+Lois Smith|8|cachos_curtos|ca|az||52
+Beth Grant|8|medio|lo|az||60||cl-2
+Casper Van Dien|11|social|ca|az|rala|50||ma5 qa2
+Devon Sawa|9|social|lo|az|rala
+Gabriel Macht|11|topete|ca|ca|rala|||ma2
+Desmond Harrington|9|social|ce|ca|rala|||cl-2 bo-3 zi2
+Sylvester McCoy|8|social|ca|az||44||cl-1
+Simon Callow|8|social|ca|az||44||cl4 bo5
+John Boorman|9|social|ca|az||44
+Clint Howard|7|calvo|lo|az||48|22,1.6|cl2 bo2
+Britney Spears|10|longo_ondas|lo|ca||||bl2 bo2
+Ellen Pompeo|8|longo_ondas|lo|ve||||cl-1
+Marg Helgenberger|8|longo_ondas|ru|az||||zi3
+Marina Sirtis|18|longo_cachos|pr|ca||||
+LL Cool J|68|raspado|pr|ce|cavanhaque|54||ma4 li5
+Gong Hyo-jin|15|longo_ondas|pr|ce||||pa-5 cl-1
+Lee Ji-ah|14|longo_liso|pr|ce||||pa-3 cl-1
+Kareem Abdul-Jabbar|74|calvo|pr|ce|cavanhaque|46|30,1.4|cl-2
+William Baldwin|10|tras|ce|az||48||ma3
+Mick Jagger|9|medio_m|ca|az||80||li8 ls7 bl7 cl-2 bo-4
+Judge Reinhold|8|social|ca|az||46||bo2
+William Forsythe|11|tras|ce|ca|cavanhaque|46||cl4 bo4
+Kim Joo-ryoung|15|longo_ondas|pr|ce||||pa-5
+Dean DeBlois|9|raspado|ca|az|cavanhaque|46
+Joachim Rønning|8|social|ca|az|rala
+Pablo Larraín|14|cacheado_curto|pr|ca|curta
+Ruben Östlund|8|social|le|az|rala
+David Gordon Green|8|social|ca|az|cheia
+Atticus Ross|8|longo_m|ca|az|cavanhaque
+Ari Aster|8|social|ca|ca|curta|||oc2 cl-1
+Cha Tae-hyun|17|social|pr|ce||||pa-6 bo2
+JoBeth Williams|8|longo_ondas|ca|az||64
+Jesse Ventura|11|calvo|lo|az|guidao|46|28,1.6|cl3 ma4
+Jeffrey Jones|8|social|ca|az||46||cl3 bo4
+McG|9|cacheado_curto|ca|az|rala
+Keir Dullea|8|social|ca|ac||46||zi2
+Andrew Lloyd Webber|8|social|ce|ca||54||cl3 bo4
+Uwe Boll|9|social|ca|az||46||bo3
+Idina Menzel|11|longo_ondas|ca|ve||||bl4 nc2
+Laura Haddock|8|longo_ondas|ce|az
+Alex Lawther|7|cacheado_curto|ca|az||||cl-3
+Charlie Day|9|cacheado_curto|ca|ca|curta|||cl1
+August Diehl|8|social|ca|az|rala|||cl-1
+Matthias Schweighöfer|7|topete|lo|az|rala
+Laverne Cox|54|longo_ondas|lo|ce||||zi3 li4
+David Dencik|11|calvo|ce|ca||48|28,1.6|
+Tippi Hedren|7|coque|lo|ve||80||zi2
+Klaus Maria Brandauer|9|cacheado_curto|ca|az||46||bo2
+Nancy Meyers|8|medio|lo|ca||70
+Alex Winter|9|social|le|az|rala|50
+Maximiliano Hernández|26|social|pr|ce
+Liu Yifei|10|longo_liso|pr|ce||||pa-1 cl-1
+Kim Dickens|8|longo_ondas|lo|az
+Robert Sheehan|8|cacheado_curto|ce|ve||||ot3
+Michael Pitt|8|medio_m|lo|az||||ls5 li5 bo2
+Beyoncé|34|longo_ondas|lo|ca||||li4 ls3 zi2
+Richard Roxburgh|9|social|ce|ca|rala|48
+Harry Lloyd|8|social|lo|az||||cl-2 nc2
+Gil Birmingham|38|longo_m|pr|ce||54||ma2 nl3
+Vincent Lindon|13|social|ca|az|rala|46||ol4 nc2
+Tzi Ma|22|social|pr|ce||46||pa-6
+Jake Lacy|9|social|ca|az||||ma2
+Ryan Hurst|9|longo_m|ca|az|cheia|||cl2
+Alexandra Maria Lara|14|longo_ondas|ce|ca||||ot3
+Mikael Persbrandt|9|social|le|az|curta|46||ma3
+Craig Robinson|76|raspado|pr|ce|cavanhaque|50||cl4 bo6 nl4
+Xavier Beauvois|10|social|ca|ca|curta|||bo4
+Tracy Morgan|76|raspado|pr|ce|cavanhaque|||cl5 bo6 nl4
+Laura Prepon|8|longo_ondas|ru|ve||||ma2
+Victoria Justice|14|longo_ondas|ce|ca||||bl3 zi2
+Dania Ramirez|42|longo_ondas|pr|ca||||li3
+Marley Shelton|8|longo_ondas|lo|az||||zi2
+Jenna Fischer|8|longo_ondas|ca|ve||||bo2
+Kangana Ranaut|20|longo_cachos|ce|ca
+David Spade|8|medio_m|lo|az||60||cl-1
+Neil deGrasse Tyson|62|crespo_curto|pr|ce|bigode|48||cl3 bo4
+Peter Jacobson|9|calvo|ca|ca||46|28,1.6|cl-1
+Nicole Garcia|11|medio|ca|ca||60
+Sarah Miles|8|longo_ondas|ca|az||60
+Shaun Toub|28|social|pr|ce|curta|44||nc2 bo2
+Rhona Mitra|18|longo_ondas|pr|ca||||li3 zi3
+Amber Tamblyn|9|longo_ondas|ca|ve||||bo2
+Odette Annable|14|longo_ondas|ce|ca
+Frances de la Tour|8|longo_cachos|ru|ca||66||qa3 nc3
+Roger Allam|8|social|ca|ca|curta|44||cl3 bo4
+Gretchen Mol|8|longo_ondas|lo|az||||cl-1
+John Noble|10|tras|ca|ca||44||bo2
+Shawn Ashmore|8|social|ca|az|rala
+Tommy Wiseau|12|longo_m|pr|ca||90||zi3 ol2 ma2
+Bridgit Mendler|8|longo_ondas|lo|ca||||bl3
+Jodi Lyn O'Keefe|9|longo_ondas|ca|az
+Fran Drescher|13|longo_ondas|pr|ca||||bl4 zi2
+Frankie Muñiz|10|social|ca|az||||ot2
+Bryan Brown|11|social|ca|az||44||cl-1
+Grant Heslov|10|cacheado_curto|ce|ca|curta|46
+Tony Curran|7|social|ru|az|rala|48
+Vivica A. Fox|50|longo_liso|pr|ca||||zi4 li3
+Melora Hardin|9|longo_ondas|ca|ca
+Bruce Davison|8|social|lo|az||48
+Paris Hilton|10|longo_liso|lo|az||||cl-2 nc2
+Erick Avari|34|calvo|pr|ce|cavanhaque|44|28,1.5|
+Kim Jung-hyun|16|social|pr|ce||||pa-5
+Jung Yu-mi|13|chanel|pr|ce||||pa-3 bo2
+Ju Ji-hoon|18|social|pr|ce|rala|||pa-6 cl-1
+Park Gyu-young|12|longo_liso|pr|ce||||pa-3 cl-1
+Byeon Woo-seok|15|cortina_k|pr|ce||||pa-3 cl-2
+Kim Da-mi|12|chanel_franja|pr|ce||||pa-6 bo3
+Lee Do-hyun|16|cortina_k|pr|ce||||pa-5
+Go Youn-jung|11|longo_liso|pr|ce||||pa-2 cl-1 ot3
+Leelee Sobieski|7|longo_liso|le|az||||ot2
+Richard O'Brien|8|calvo|lo|az||60|28,1.8|cl-3
+Annette O'Toole|7|longo_ondas|ru|az
+Denise Crosby|8|pixie|lo|az
+David Hyde Pierce|7|social|lo|az||46||cl-1
+Paul Freeman|11|tras|ca|az||44
+Maggie Wheeler|10|longo_cachos|pr|ca||||nc2
+John Glover|8|social|ru|az||46||cl-2
+Joel Grey|8|social|ce|ca||48||cl-1
+Kelly McGillis|8|longo_ondas|lo|az||56||ma3
+Ryan Murphy|8|calvo|ca|az||48|28,1.6|oc2
+Nick Park|8|social|ca|az||46||
+Ava DuVernay|56|dreads|pr|ce||||bo2 oc2
+Pritam Chakraborty|36|social|pr|ce||||oc2 bo4
+Gavin Hood|10|social|ca|az|rala|46
+Brian Eno|8|calvo|lo|az||46|26,1.7|
+Tiffany Haddish|72|longo_ondas|pr|ce||||bl4 li4
+Skyler Gisondo|8|cacheado_curto|ca|ca
+Michael Beach|68|raspado|pr|ce|cavanhaque|48
+Ben Hardy|9|social|lo|az|rala|||ma2
+Dean-Charles Chapman|7|social|lo|az||||bo3
+Emilia Jones|8|longo_ondas|ca|az||||bo2
+Cory Michael Smith|7|social|ca|az||||cl-1
+Álvaro Morte|13|cacheado_curto|ce|ca|curta|46||oc2
+Michaela Coel|86|raspado|pr|ce||||zi5 li4 cl-1
+O'Shea Jackson Jr.|66|raspado|pr|ce|curta|||cl3 bo5
+Willa Fitzgerald|7|longo_ondas|lo|az
+Brianna Hildebrand|8|raspado|ce|ca
+Brittany Snow|8|longo_ondas|lo|az||||bo2
+Adriana Barraza|26|medio|ce|ce||54||bo3
+Salli Richardson|42|longo_ondas|pr|ve
+Laura Harrier|46|longo_ondas|pr|ca||||li3 zi2
+Liana Liberato|8|longo_ondas|ca|az
+Jack Reynor|8|social|lo|az|curta|||ma2
+Adèle Exarchopoulos|12|longo_ondas|ca|ca||||ls5 li4 bo2
+Alanna Ubach|13|longo_ondas|ce|ca
+Nia Vardalos|13|longo_ondas|ce|ca||||bo2
+Adam Pally|10|cacheado_curto|ce|ca|curta|||bo3
+Santiago Cabrera|16|cacheado_curto|ce|ca|curta
+Virginie Efira|8|longo_ondas|lo|az||||bo2 bl3
+Harry Styles|8|cacheado_curto|ca|ve||||co5 bl2 ma2
+Eve Hewson|8|longo_ondas|ce|az||||ot2
+Romain Duris|12|cacheado_curto|pr|ca|rala|||bl4 qa2
+Cristin Milioti|11|longo_ondas|ce|ca||||ot5
+Eric André|42|black|pr|ca|curta
+Simone Ashley|58|longo_ondas|pr|ce||||li3 cl-1
+Derek Luke|74|raspado|pr|ce|cavanhaque|||li3
+Jack Champion|7|cacheado_curto|le|az
+Cameron Monaghan|5|cacheado_curto|ru|ve||||sd4 zi2
+Liya Akhedzhakova|10|cachos_curtos|ce|ca||60||cl1 bo2
+Luke Grimes|10|social|ce|ca|curta
+Iwan Rheon|7|cacheado_curto|ce|az||||cl-1 ot3
+Albert Dupontel|13|social|ce|ca|rala|46||of2
+Barkhad Abdi|88|raspado|pr|ce||||cl-4 bo-6 de4 zi4
+Suki Waterhouse|8|longo_ondas|lo|az||||ot2
+Gabrielle Union|66|longo_liso|pr|ce||||co4 li3
+Emmanuelle Seigner|9|longo_liso|lo|ve||||li4 ls4 ma2
+Elena Anaya|12|medio|ce|ca||||cl-1
+Harriet Walter|8|social|ca|ca||48||nc3 cl-1
+Jenna Coleman|8|longo_liso|ce|ca||||ot4 bo2
+Daniel Wu|18|social|pr|ce|curta|50||pa-3 ma2
+Taylor Kitsch|11|medio_m|ca|ve|curta|||ma2
+Finn Jones|7|cacheado_curto|lo|az|rala
+Rihanna|40|longo_ondas|pr|ve||||li4 ls3 zi3
+Arjun Rampal|34|longo_m|pr|ca|curta|46||ma3
+Jim Sturgess|8|cacheado_curto|ce|ca|rala|||cl-1
+Navid Negahban|28|social|pr|ce|curta|44
+Yvan Attal|15|cacheado_curto|pr|ca|rala|46||nc3
+Sarah Snook|6|longo_ondas|ru|az||||bo3 cl2
+Costas Mandylor|15|social|pr|ca|rala|48||li3 ma3
+Callan Mulvey|14|social|pr|ca|curta
+Takashi Miike|18|raspado|pr|ce|cavanhaque|50||pa-6
+Jerome Flynn|9|calvo|ca|az|cheia|46|28,1.6|
+Marlee Matlin|10|longo_ondas|ca|ca
+Rhea Perlman|10|cachos_curtos|ce|ca||54||cl1 nl2
+Mare Winningham|7|longo_ondas|ru|az||||
+Henry Winkler|11|social|ce|ca||46
+Matthew Davis|10|social|ca|az|rala
+Rachel Bilson|13|longo_ondas|ce|ca||||bo3
+Jaime King|7|longo_ondas|lo|az||||zi2
+Sasha Pieterse|7|longo_ondas|lo|az||||bo3
+Rockmond Dunbar|74|raspado|pr|ce|cavanhaque|||cl2
+Barbara Steele|7|longo_liso|pr|ve||66||ot6 zi6 cl-1
+Herbie Hancock|56|crespo_curto|pr|ce||60||
+Rachel Nichols|8|longo_ondas|ru|ca
+Annabeth Gish|8|longo_ondas|ca|ca||||bo2
+Melissa George|9|longo_ondas|lo|ca
+Sarah Clarke|9|medio|ce|az||||cl-1
+Jeri Ryan|8|longo_ondas|lo|az||||zi2 ls3
+Patricia Velásquez|34|longo_liso|pr|ce||||zi5 li4 cl-1
+Michael Jai White|78|calvo|pr|ce|cavanhaque||24,2|ma4 nl3
+Kevin Zegers|10|topete|ca|az|rala|||ls3 li3
+Corbin Bleu|40|cachos_curtos|pr|ca|rala
+Aparna Sen|30|medio|pr|ce||50
+Lee Chang-dong|18|social|pr|ce||48||pa-6 oc1
+Hong Sang-soo|18|social|pr|ce||48||pa-6
+Na Hong-jin|18|social|pr|ce|rala|||pa-6 bo3
+Jeanne Tripplehorn|9|longo_ondas|ce|ca
+Jon Gries|9|social|ca|az|curta|44
+Samantha Mathis|8|longo_ondas|lo|ca||||bo2
+Catherine Tate|7|longo_ondas|ru|ve||||bo2
+Martha Plimpton|8|medio|lo|az||||cl-1
+Vondie Curtis-Hall|64|raspado|pr|ce|cavanhaque|46
+Mithun Chakraborty|46|social|pr|ce|rala|56
+Camilla Belle|13|longo_ondas|ce|ca||||se4 zi2
+John Billingsley|8|calvo|ca|az||46|30,1.4|bo4 cl2
+Orlando Jones|66|raspado|pr|ce|cavanhaque
+David Patrick Kelly|8|social|ru|az||46||cl-1
+Lisa Edelstein|10|longo_ondas|ce|az
+Bernadette Peters|6|longo_cachos|ru|ca||80||bo3 ls3
+Ray Wise|9|social|pr|az||44||bl4 zi2
+Tim Matheson|9|social|ca|az||46
+Lee Seung-gi|15|social|pr|ce||||pa-6 bo2
+Holly Marie Combs|7|longo_liso|pr|ca||||bo2
+Janeane Garofalo|8|longo_liso|pr|ca||||oc2 bo2
+Bronson Pinchot|9|cacheado_curto|ce|ca||50
+Carel Struycken|8|calvo|ca|az||48|34,1.2|cl-1 qa9 ma7 qa7
+Bill Duke|86|calvo|pr|ce|curta|46|28,1.6|cl2 nl5 of3
+Sherilyn Fenn|8|longo_ondas|ce|az||||ot2 pi5
+Larry Hankin|9|social|ca|az||46||cl-2 nc3
+Yuen Biao|20|social|pr|ce||54||pa-6 nl2
+Brian Doyle-Murray|9|social|ca|ca|bigode|46||bo3
+S. Epatha Merkerson|66|medio|pr|ce||56
+Charles S. Dutton|78|calvo|pr|ce|bigode|46|26,1.8|cl4 bo5 nl4
+Ti West|8|medio_m|ca|ca|curta
+Zach Cregger|8|social|ca|az|curta
+Colin Trevorrow|8|medio_m|ca|ca|curta
+Olivier Assayas|9|tras|ce|ca||46
+James Gray|9|social|ca|ca|curta|46
+David Frankel|9|social|ca|ca
+Daniel Espinosa|18|social|pr|ce|curta
+Gérard Jugnot|10|calvo|ce|ca|bigode|44|26,1.6|bo5 cl3 oc1
+Céline Sciamma|8|pixie|ce|ca||||
+Barbara Bouchet|8|longo_ondas|lo|ve||80||zi2
+Peter Gabriel|8|calvo|ca|az|cavanhaque|44|38,1.2|bo3
+Shonda Rhimes|70|longo_ondas|pr|ce||||bo5
+Michael Nyman|8|calvo|ca|ca||44|28,1.5|oc1
+Richard Curtis|7|social|lo|az||40||oc2
+Duncan Jones|7|cacheado_curto|ru|az|cheia|||bo4 oc2
+Tom Hopper|9|social|lo|az|rala|||ma4
+Stephen McKinley Henderson|72|raspado|pr|ce|cheia|44||bo6 cl4
+Will Sasso|9|raspado|ca|ca|cavanhaque|||cl4 bo6
+Miles Heizer|7|social|ca|az
+Sidharth Malhotra|28|topete|pr|ca|curta|||ma2
+Luke Bracey|9|topete|lo|az|rala|||ma2
+Mark Knopfler|8|calvo|lo|az||46|32,1.3|
+Phillip Noyce|9|social|ca|az||44||bo4
+Josh Radnor|11|social|ce|ca|rala|||nc2
+Mae Whitman|9|medio|ca|ca||||bo3
+Stephen Merchant|7|social|lo|az||||oc2 cl-3 qa3
+Adrianne Palicki|9|longo_ondas|lo|ve||||ma2 cl-1
+Eileen Atkins|8|medio|ca|az||54||cl-2
+Katherine Langford|7|longo_ondas|ca|az||||bo3
+Booboo Stewart|24|longo_m|pr|ce
+Ben Chaplin|8|cacheado_curto|ca|ca|rala|50
+Kristen Connolly|7|longo_ondas|ru|az||||ot2
+Angela Sarafyan|11|longo_ondas|ce|az||||ot4 zi2
+Anton Lesser|8|social|ca|az||44||cl-3
+David Denman|9|social|ca|az|curta|||cl3 ma3
+Michael McElhatton|8|social|ca|az||46
+William Daniels|8|social|ca|az||44
+Taylor Hackford|9|social|ca|az|curta|44
+Josh Holloway|11|longo_m|lo|az|rala|50||co5 ma2
+Hannah Murray|7|longo_liso|ca|ca||||ot4 cl-1
+Mädchen Amick|10|longo_ondas|ce|ca||||zi2
+John Barrowman|11|social|ce|az||||ma3
+Candice King|8|longo_ondas|lo|az
+Celia Imrie|8|medio|ru|az||60||bo2
+Kenan Thompson|74|raspado|pr|ce|cavanhaque|||cl5 bo7
+Harry Lennix|68|raspado|pr|ce|cavanhaque|48
+Derek Mears|9|calvo|ca|az|||18,2.5|ma4 cl2
+Feng Xiaogang|20|social|pr|ce|cavanhaque|46||pa-6 cl-1
+Noah Emmerich|9|cacheado_curto|ca|az||46||cl3 bo4
+Vincent Perez|12|social|ce|ca|rala|48
+Kelly Hu|22|longo_liso|pr|ce||||pa-3 zi2
+Asia Argento|11|longo_ondas|ce|ca||||li4 of2
+Cecilia Roth|10|medio|ru|az
+Fionnula Flanagan|7|medio|ru|az||56
+Ty Burrell|9|social|pr|az||50||nc3
+Stephen Dorff|10|social|ca|az|rala|50||zi2
+Linus Roache|8|social|ca|az||44
+James Frain|9|cacheado_curto|ce|ca|rala|48||zi2
+Amanda Bynes|9|longo_ondas|lo|ve||||bo3
+Julianna Margulies|11|longo_ondas|pr|ca||||zi2 se2
+Sandra Bernhard|9|longo_ondas|ru|ca||||ls6 li5 bl5 cl-1
+Kevin McKidd|7|social|ru|az|rala|50||ma2
+Christopher Guest|8|social|ca|az||44
+Josh Charles|9|social|ca|ca||48
+Fred Melamed|9|calvo|ca|ca|cheia|44|28,1.6|cl4 bo6
+François Cluzet|13|social|ce|ca|rala|46||nc2
+Heather Langenkamp|9|longo_ondas|ca|ca||||bo2
+Tyne Daly|8|medio|lo|az||54||bo3
+Eric Mabius|9|social|ca|az|curta|46
+Andrea Martin|11|medio|ce|ca||60
+Zo In-sung|16|social|pr|ce||||pa-3 cl-2
+Seo Kang-jun|12|cortina_k|pr|ca||||pa-2 cl-1
+Lim Ji-yeon|12|longo_liso|pr|ce||||pa-3 cl-1
+Jeon Do-yeon|13|medio|pr|ce||||pa-5
+Jisoo|11|longo_liso|pr|ce||||pa-2 cl-1 li2
+Song Kang|14|cortina_k|pr|ce||||pa-3 cl-1
+Ok Taec-yeon|17|social|pr|ce||||pa-3 ma3
+Kim Bum|16|social|pr|ce||||pa-3 cl-1
+Emily Deschanel|7|longo_ondas|ca|az||||cl1
+Anne Archer|10|longo_ondas|ca|ca||66
+Camryn Manheim|8|longo_ondas|ce|az||||bo7 cl4
+Dwight Schultz|8|calvo|ca|az||46|32,1.4|
+Barry Corbin|10|calvo|ca|az|cavanhaque|42|30,1.4|bo4 cl3
+Kabir Bedi|26|longo_m|pr|ve|curta|52||ma3
+Doug Hutchison|7|social|lo|az||||cl-2
+Paul Dooley|8|calvo|ca|az||42|34,1.4|bo3
+Alex Cox|8|social|ca|az||42||cl-3
+Armand Assante|15|tras|pr|ca|rala|48||zi2
+Carole Bouquet|9|longo_liso|ce|az||80||cl-1
+Brigitte Nielsen|9|pixie|pl|ve||90||ma4 zi4
+Thalía|14|longo_ondas|ca|ca||||bl3 zi2
+Rita Tushingham|8|medio|ca|az||56||ot6 nc2
+Gaspar Noé|12|calvo|pr|ca|bigode|48|32,1.3|
+Alexandre Aja|11|cacheado_curto|ce|ca|curta
+Mamoru Hosoda|17|social|pr|ce|cavanhaque|||pa-6 oc2
+Marisa Berenson|11|longo_ondas|ca|ve||80||cl-2 zi3
+Tom Baker|8|cacheado_curto|ca|az||50||ot4 bl5 nc3
+Atom Egoyan|18|social|pr|ca||46||oc1
+Emma Myers|7|longo_ondas|ca|ca||||ot3
+Riccardo Scamarcio|15|cacheado_curto|pr|ve|curta
+Issa Rae|74|crespo_curto|pr|ce||||bl3 li3
+Gabriel Luna|24|social|pr|ce|rala|||ma3
+Markiplier|18|topete|pr|ce|curta|||pa-3
+Gina Rodriguez|24|longo_ondas|pr|ce||||bo3 bl3
+Hiam Abbass|22|longo_cachos|pr|ca||60||zi2
+Elizabeth Lail|7|longo_ondas|lo|ca
+Luke Hemsworth|10|social|ca|ca|curta
+Justin Hartley|10|social|ca|az|curta|||ma3
+Betty Gilpin|7|longo_ondas|lo|az||||ot3
+Daveed Diggs|42|dreads|pr|ca|curta
+Karan Soni|46|social|pr|ce
+Anna Chlumsky|8|longo_ondas|ca|az||||bo2
+Marin Hinkle|9|longo_ondas|ca|ca||||cl-1
+Margarita Levieva|10|longo_liso|ce|ca
+Olivia Thirlby|9|longo_ondas|ca|ca||||cl-1
+Regé-Jean Page|42|cacheado_curto|pr|ca|curta|||ma2 zi2
+Meagan Good|56|longo_ondas|pr|ce||||zi3 li4 pi2
+Pablo Schreiber|9|social|ca|az|curta|||ma3
+Jack Dylan Grazer|10|longo_m|ce|ca
+Taylor Russell|40|longo_cachos|pr|ca||||cl-1 ot2
+Dafne Keen|11|longo_liso|ce|ca||||se2
+Lili Reinhart|7|longo_ondas|lo|az||||bo2
+Camila Mendes|18|longo_ondas|pr|ca||||se3 bo2
+Joanna Kulig|7|longo_ondas|lo|az||||zi2
+Tyler Posey|22|cacheado_curto|pr|ca|rala|||ma2
+Sophie Nélisse|6|longo_ondas|lo|az||||bo2
+Vincent Regan|9|social|ca|az|curta|46
+Johnny Flynn|7|cacheado_curto|lo|az|rala
+Charles Melton|20|topete|pr|ce||||pa-3 ma3
+Alba Rohrwacher|6|longo_liso|lo|az||||cl-2 ot3 nc2
+Rose Leslie|6|longo_ondas|ru|az||||bo2 sd3
+Coco Martin|28|social|pr|ce|rala|||pa-2
+Jeremy Irvine|8|cacheado_curto|ca|az
+Gilles Lellouche|12|social|ca|ca|curta|48||bo2
+Pierfrancesco Favino|14|social|pr|ca|curta|48||cl2
+Connor Swindells|8|social|ca|az||||ma3
+Nina Hoss|7|longo_ondas|lo|az||||zi2
+Nico Parker|34|longo_cachos|pr|ca||||cl-1
+Nicholas Braun|7|cacheado_curto|ca|az||||cl-1 qa2
+Simon Russell Beale|8|social|ca|az|curta|44||cl5 bo7
+May Calamawy|24|longo_cachos|pr|ca||||zi2
+Dennis Franz|9|calvo|ca|az|bigode|44|28,1.6|cl4 bo5
+Mani Ratnam|44|social|pr|ce|bigode|42||oc2
+Chris Parnell|8|social|ca|az||48
+Clarke Peters|68|raspado|pr|ce|cavanhaque|44||zi2
+Diego Boneta|16|topete|ca|ca|rala
+Zoe Kazan|7|longo_ondas|ca|az||||bo4 ot3
+Anna Popplewell|8|longo_ondas|ce|az||||li4 ls4
+Minka Kelly|14|longo_ondas|ce|ca||||co3
+Najwa Nimri|18|chanel_franja|pr|ca||||zi3
+Eugenio Derbez|22|social|ce|ca|rala|48
+Ed Speleers|8|topete|le|az|rala
+Rory Cochrane|9|social|ca|az|curta
+Alia Shawkat|18|longo_cachos|ca|ca||||sd5
+Svetlana Khodchenkova|7|longo_ondas|lo|az
+Lochlyn Munro|9|social|lo|az|rala|48
+Ben Miller|8|social|ca|ca||46||bo2
+Julie Newmar|9|longo_ondas|ca|ca||70||zi3
+Marion Ross|8|cachos_curtos|ru|az||62
+Henry Selick|8|social|ca|az||44||cl-3
+Majid Majidi|24|social|pr|ce|cheia|44
+Mayim Bialik|9|longo_liso|ca|ve||||nc4 qa2
+Archie Panjabi|42|longo_ondas|pr|ce||||cl-1
+Dale Dickey|9|longo_ondas|ca|az||||cl-3 bo-4
+Method Man|66|raspado|pr|ce|cavanhaque|50
+Aaron Stanford|8|social|ca|az
+Mark Dacascos|24|social|pr|ce|rala|54||pa-3 zi2
+Nathan Kress|8|topete|ca|ca
+Ulrich Thomsen|9|raspado|ca|az|rala|46
+Martin Henderson|10|social|ca|az|curta|48
+Konstantin Khabensky|9|cacheado_curto|ce|ca|rala|46||cl-2 of2
+Nate Parker|56|raspado|pr|ce|cavanhaque
+Colton Haynes|8|topete|ca|ve|rala|||ma3
+Patrice Leconte|9|social|ca|az||42||oc1
+Damon Albarn|9|cacheado_curto|lo|az|rala|50
+Stewart Copeland|9|social|lo|az||48||oc2
+Drea de Matteo|12|longo_ondas|ca|ca||||bl3
+Mary Stuart Masterson|8|medio|ca|ca||||bl2
+Bridget Regan|8|longo_ondas|ru|az||||zi2
+Cheryl Hines|9|longo_ondas|lo|az
+Aasif Mandvi|42|calvo|pr|ce|cavanhaque|46|32,1.4|
+Tony Amendola|16|calvo|pr|ca|cheia|44|32,1.3|
+Dwight Yoakam|9|calvo|ca|az||50|32,1.4|cl-1
+Sohail Khan|28|social|pr|ce|rala
+Abel Ferrara|12|medio_m|pr|ca||48||cl-2 bo-3 nc3
+István Szabó|9|social|ca|az||44||bo3
+Volker Schlöndorff|8|calvo|ca|az||44|36,1.3|
+James Faulkner|8|social|ca|az||44
+Lucas Grabeel|8|social|ca|az||||cl-1
+Clea DuVall|9|medio|ca|ca||||li3
+Greta Scacchi|8|longo_ondas|lo|az||||zi2
+Brooke Smith|8|medio|ca|ca||||bo3
+Madeline Carroll|8|longo_ondas|lo|az
+Jorge Garcia|22|longo_cachos|pr|ca|curta|||bo8 cl5
+Betty Buckley|8|medio|lo|az||58
+Tom Green|8|social|ca|az|cavanhaque|||qa3 cl-1
+Ray Park|10|raspado|pr|ca
+Moritz Bleibtreu|13|social|ce|ca|rala|||nl2
+Glenn Howerton|9|social|ca|az||||zi3
+Lawrence Kasdan|9|social|ca|ca|cheia|42||oc2
+Teri Hatcher|11|longo_ondas|ce|ca||||zi2 cl-1
+Dana Delany|8|longo_ondas|ca|ve||66||bo2
+Claudia Black|11|longo_ondas|pr|az||||zi2
+Deborah Kara Unger|8|longo_ondas|lo|az||||zi4
+Peter MacNicol|8|cacheado_curto|ca|ca||48
+Ron Rifkin|10|social|ce|ca||42||oc2
+Ingeborga Dapkūnaitė|8|medio|lo|az
+Mark Sheppard|9|social|ce|ca|cavanhaque|46||cl2 bo2
+Jon Seda|24|raspado|pr|ce|rala|50
+Mimi Rogers|9|longo_ondas|ca|ca||66||zi2
+Maria de Medeiros|10|chanel|pr|ca||||ot4 cl-1
+Adrian Pasdar|13|social|pr|ca|rala|48
+Alfonso Arau|24|social|pr|ce|bigode|46
+Gates McFadden|7|longo_ondas|ru|az||66
+Ice-T|46|lambido|pr|ce|cavanhaque|56||cl1
+Deep Roy|46|social|pr|ce||56
+Tony Plana|24|social|pr|ce|cavanhaque|44
+David Rasche|8|social|lo|az||46
+Kang Ha-neul|14|social|pr|ce||||pa-3 bo2
+Jang Hye-jin|15|medio|pr|ce||||pa-6 bo3
+Paul Hogan|15|social|lo|az||52||bl2
+William B. Davis|8|social|ca|az||42||bo2
+Harvey Fierstein|9|social|ce|ca||46||bo5 cl3
+Eric Braeden|13|social|ca|ca|bigode|46
+Mauricio de Sousa|14|social|pr|ca|bigode|46||bo3
+Daniel Olbrychski|8|medio_m|lo|az||46||
+Justine Triet|8|longo_liso|lo|az
+Jonathan Glazer|9|social|ca|ca|rala|46
+Kris Bowers|68|cachos_curtos|pr|ce|curta
+Domee Shi|16|longo_liso|pr|ce||||pa-6 bo3
+Coralie Fargeat|10|longo_liso|ce|ca
+Mike Starr|9|social|ca|az||46||cl5 bo6
+Dave Filoni|9|medio_m|ca|az|cavanhaque|50
+Julian Schnabel|10|cacheado_curto|ce|ca|cheia|42||bo5 cl3
+Kenji Kawai|17|social|pr|ce||50||pa-6 oc2
+Chris Miller|8|social|ca|az||||oc2
+Abdellatif Kechiche|22|social|pr|ce|rala|46
+Kunle Afolayan|82|raspado|pr|ce|cavanhaque
+Lil Rel Howery|78|raspado|pr|ce|curta|||cl4 bo6 oc2
+Bailee Madison|9|longo_ondas|ca|ca||||bo2
+Valérie Lemercier|8|medio|ca|ca||||cl-1 bl3
+Kevin Nash|10|longo_m|ca|az|cavanhaque|42||cl3 ma4
+Alex Pettyfer|9|topete|lo|az|rala|||ls3 li3
+Colin Morgan|6|social|pr|az||||or4 zi4 cl-2
+Jessica Rothe|8|longo_ondas|lo|az
+Aksel Hennie|8|social|ca|az|rala
+Jessica McNamee|8|longo_ondas|ca|ca
+Jessica Barden|7|longo_ondas|ce|az||||ot3
+Brett Gelman|9|calvo|ce|ca|cheia||28,1.6|cl3 bo3 oc2
+Jesper Christensen|8|social|ca|az||42||bo2
+Maud Adams|9|longo_ondas|ca|az||||zi4
+Paul Haggis|9|calvo|ca|az||44|30,1.5|
+Bille August|8|social|ca|az||44
+Alexander Sokurov|9|social|ca|az|bigode|46
+Florian Henckel von Donnersmarck|8|cacheado_curto|ca|az|||
+Nat Wolff|9|cacheado_curto|ce|ca||||bo2
+Sean Harris|8|social|ru|az|curta|46||cl-3 bo-4 zi3
+Erin Moriarty|8|longo_ondas|lo|az
+Ólafur Darri Ólafsson|8|social|ca|az|cheia|||cl5 bo7
+Shaquille O'Neal|72|calvo|pr|ce|cavanhaque||24,2|cl3 bo3 nl4 li4 ma3
+Matt Walsh|8|social|ca|az|rala|46||oc2 bo3
+Laura Vandervoort|8|longo_ondas|lo|az
+Megan Mullally|8|longo_ondas|ce|az||||bl2
+Maribel Verdú|13|longo_ondas|ce|ca||||zi2
+Rossy de Palma|14|longo_liso|pr|ca||||nc9 np4 cl-2 qa3
+Anna Gunn|8|longo_ondas|lo|az||||ma2
+Henry Ian Cusick|13|cacheado_curto|ce|ca|curta|48
+Randy Couture|11|raspado|ca|az|cavanhaque|48||cl3 ma5 nl4 or3
+Christopher Mintz-Plasse|8|cacheado_curto|ca|ca||||cl-2 oc2
+Bella Heathcote|7|longo_ondas|lo|az||||ot5
+Douglas Booth|7|cacheado_curto|ce|ve||||ls5 li5 zi3
+Barbara Sukowa|8|medio|lo|az||66
+Michael Trucco|9|topete|ca|az|rala
+Lennie James|74|raspado|pr|ce|cavanhaque|46||zi2
+Sergey Shnurov|9|social|ca|az|cheia
+Richard Ayoade|46|black|pr|ce||||oc2 cl-1
+Jodelle Ferland|8|longo_ondas|ce|ca||||ot3
+Lucero|13|longo_ondas|ca|ca||||bl3
+Shahab Hosseini|20|social|pr|ca|curta|46
+Sophia Bush|11|longo_ondas|ce|ve||||bo2
+Danielle Panabaker|7|longo_ondas|ru|az
+Rachelle Lefevre|7|longo_ondas|ru|ve
+Aly Michalka|8|longo_liso|lo|az
+Pernilla August|8|medio|ca|az||60||cl2 bo2
+David Costabile|9|calvo|ca|ca|cheia||26,1.8|bo3
+Rick Hoffman|9|social|ca|az||48||bl3
+Jerry Trainor|8|cacheado_curto|ca|ca
+David Hewlett|8|social|ca|az||46||bo3
+James Nesbitt|8|social|ca|az|rala|50
+Austin Nichols|9|social|ca|ca|curta
+Dax Shepard|9|social|le|az|rala|||cl-1 nc3
+Daniella Monet|13|longo_ondas|ce|ca
+Henry Thomas|9|social|ca|az|curta|46
+Jay Hernandez|28|social|pr|ce|rala
+Sebastian Koch|9|social|ca|az|rala|46
+Michael Shanks|9|social|ca|az|rala
+Jonathan Nolan|8|social|ca|az||||cl-1
+Clive Russell|8|longo_m|br|az|cheia|40,2||cl2
+Catherine McCormack|8|longo_ondas|ca|az||||cl-1
+Brenda Blethyn|8|medio|ca|az||52||bo4
+Amanda Righetti|8|longo_ondas|lo|az
+Sasha Alexander|10|longo_ondas|ca|ca
+Jill Hennessy|9|longo_ondas|ce|ca||||cl-1 zi2
+Wendy Crewson|8|medio|lo|az||66
+Scott Speedman|9|social|le|az|curta
+Santiago Segura|12|calvo|pr|ca|cavanhaque|46|34,1.2|cl4 bo7 oc2
+Blair Underwood|60|raspado|pr|ce|cavanhaque|50||ma2
+Alejandro Jodorowsky|13|social|br|ca|curta|40,2||
+Julie Hagerty|7|longo_ondas|lo|az||70||ot4
+Devon Murray|7|social|ca|az
+Brenda Strong|8|longo_ondas|lo|az
+Nick Stahl|8|social|le|az|rala
+Eion Bailey|9|social|ca|az|rala
+Barry Gibb|11|longo_m|le|ca|cheia|52||de2
+Emmanuelle Vaugier|14|longo_ondas|ce|ve
+Nancy Travis|9|longo_ondas|ca|ca||68
+Swoosie Kurtz|8|cachos_curtos|lo|az||66
+Loretta Devine|64|medio|pr|ce||||bo6 cl3
+Marc Anthony|22|tras|pr|ce|rala|||cl-5 bo-6 zi3
+Breckin Meyer|9|cacheado_curto|ca|az|rala
+Neil Flynn|8|social|ca|az||44
+Christine Ebersole|7|medio|lo|az||70
+Kwak Dong-yeon|14|cortina_k|pr|ce||||pa-3
+Choi Siwon|15|social|pr|ce|rala|||pa-3 ma2 zi2
+Jeon Yeo-been|13|longo_liso|pr|ce||||pa-5 cl-1
+Koo Kyo-hwan|16|medio_m|pr|ce|rala|||pa-6 cl-2
+Moon So-ri|15|medio|pr|ce||||pa-5
+Krystal Jung|11|longo_liso|pr|ce||||pa-3 cl-1
+So Ji-sub|18|social|pr|ce|rala|||pa-6
+Park Jin-young|13|social|pr|ce||||pa-3
+Park Ji-hu|12|longo_liso|pr|ce||||pa-5
+Caroline Goodall|8|longo_ondas|lo|az||66
+Annabella Sciorra|13|longo_ondas|pr|ca||||bo2
+Gabrielle Anwar|11|longo_ondas|ca|ca||||cl-2 ot2
+Tommy Chong|24|longo_m|pr|ce|cheia|46||pa-2
+Damon Wayans|66|raspado|pr|ce|cavanhaque|48||nl3
+Josiane Balasko|9|medio|lo|ve||||bo6 cl4
+Jessica Harper|8|longo_ondas|ce|ca||66||ot4
+Heidi Klum|10|longo_ondas|lo|ca||||bl4 zi2
+Kim Min-hee|12|longo_liso|pr|ce||||pa-5 cl-2
+Aida Turturro|12|longo_ondas|ce|ca||||bo7 cl4
+Irène Jacob|9|medio|ca|ve||||bo1
+Kelly Lynch|9|longo_ondas|lo|ve||||zi2
+Tom Arnold|8|social|lo|az|cavanhaque|||bo6 cl3
+David Proval|13|social|pr|ca||44||nl3
+Chris Sarandon|11|social|ce|ca|cavanhaque|46
+Stephen Collins|8|social|ca|az||44
+Chris Isaak|10|pompadour|ce|az||62||nc2 ma2
+John Lee Hancock|9|social|ca|az||44
+Charlie Kaufman|8|cacheado_curto|ca|ca|curta|44||cl-1
+Lee Daniels|60|cachos_curtos|pr|ce|rala|54||oc2
+Joe Carnahan|9|raspado|ca|az|cavanhaque
+Terence Blanchard|66|raspado|pr|ce|cavanhaque|48||oc2
+Marsha Mason|8|medio|ca|ca||64
+Dyan Cannon|11|longo_cachos|lo|az||90||bl4
+Illeana Douglas|8|longo_ondas|ca|ca||||ot4 nc2 bl3
+Richard Wilson|8|calvo|ca|az||42|32,1.4|cl-2
+Everett McGill|10|social|ca|az||44||ma5 se3
+Kevin Macdonald|8|social|ca|az|rala|46
+Damon Herriman|8|social|ca|az|rala|||cl-2 bo-2
+Poorna Jagannathan|44|longo_ondas|pr|ce||||zi3 cl-1
+Uzo Aduba|80|crespo_medio|pr|ce||||de3 li4 bl3
+Ray Fisher|72|raspado|pr|ce|curta|||ma3
+Lars Eidinger|8|social|ca|az||||cl-1
+Charlie Plummer|7|cacheado_curto|lo|az||||cl-2
+Tom Conti|14|social|pr|ca|curta|46||oc1
+Tom Burke|9|cacheado_curto|ce|ca|curta|||ls3 bo2
+Debra Jo Rupp|8|medio|lo|az||66||bo3
+Shelley Hennig|10|longo_ondas|ce|ca||||bl3
+Manuel Garcia-Rulfo|22|cacheado_curto|pr|ca|curta|||ma2
+Holliday Grainger|6|longo_ondas|ru|az||||bo3
+Amber Midthunder|28|longo_liso|pr|ce||||zi3
+Renée Elise Goldsberry|48|longo_cachos|pr|ca||||bl3
+Lena Dunham|8|medio|ca|ca||||bo4
+Marc Maron|10|social|ca|ca|cavanhaque|46||oc2
+Andrew Howard|8|social|ca|az|curta|46
+Gabriel Basso|9|social|ca|az|curta|||ma2
+Mamoudou Athie|82|raspado|pr|ce|rala|||cl-1 zi2
+Kiersey Clemons|50|longo_cachos|pr|ce||||bo2
+Akshaye Khanna|22|calvo|pr|ca|rala||28,1.4|
+Sarita Choudhury|42|longo_cachos|pr|ce||||li4 zi2
+Jane Levy|6|longo_ondas|ru|az||||bo2 ot2
+Yara Shahidi|34|longo_cachos|pr|ce||||cl-1
+Mason Gooding|40|cachos_curtos|pr|ca|rala|||ma2
+Lukas Gage|8|cacheado_curto|ca|az|rala
+Chuk Iwuji|78|raspado|pr|ce|curta|48
+Dagmara Domińczyk|9|longo_ondas|ce|ve||||cl2
+François Chau|22|social|pr|ce||46||pa-6
+Toni Servillo|13|social|ce|ca||42||cl1 nc2 bl2
+Bowen Yang|18|social|pr|ce||||pa-6 oc2 bo2
+Jack Lowden|7|social|lo|az|curta
+Natasha Rothwell|74|crespo_medio|pr|ce||||bo6 cl4
+Zahn McClarnon|38|longo_m|pr|ce||54||zi3
+Patrick Schwarzenegger|10|social|ca|az||||ma3
+Mehcad Brooks|62|raspado|pr|ce|cavanhaque|||ma3
+Lars Mikkelsen|8|social|ca|az|rala|46||zi5 cl-2 bo-3
+Ayo Edebiri|68|crespo_medio|pr|ce||||bo2 ot2
+Michael Dudikoff|9|social|le|az||50
+Jimmi Simpson|8|social|ca|az|rala|||cl-3 bo-3
+Thomas Middleditch|8|cacheado_curto|ce|ca||||cl-1 ot2
+Paul Anderson|8|social|ce|az|bigode|||cl-1
+Jessica Szohr|18|longo_ondas|ce|ve
+Cécile de France|8|pixie|lo|ca||||bl3
+Marisol Nichols|14|longo_ondas|pr|ca
+Leven Rambin|8|longo_ondas|lo|az
+Tuppence Middleton|7|longo_ondas|ca|ve||||pi2 ot2
+Pamela Adlon|11|longo_ondas|ce|ca
+Portia Doubleday|7|longo_ondas|lo|az
+Bow Wow|60|raspado|pr|ce|cavanhaque
+Adam Beach|34|social|pr|ce||||cl2 bo2
+Sergio Castellitto|13|social|ce|ca|rala|46||nc2
+Fares Fares|24|cacheado_curto|pr|ce|curta|||nc6 cl-1
+Rick Yune|20|social|pr|ce|rala|50||pa-5 zi3
+Reginaldo Faria|14|social|ca|ca||44
+Dash Mihok|8|social|ru|az|rala
+Ashley Benson|9|longo_ondas|lo|az||||bo2
+Jacqueline Fernandez|24|longo_ondas|ce|ca||||bl3 zi2
+Jenna Dewan|13|longo_ondas|ce|ca
+Jay Chou|17|cortina_k|pr|ce||||pa-6
+Beren Saat|12|longo_ondas|ca|ve
+Roschdy Zem|24|raspado|pr|ce|rala|46||ma2
+Patrick J. Adams|9|topete|le|az|rala
+Olivier Marchal|10|social|ca|az|curta|44
+Jiang Wen|22|social|pr|ce|rala|48||pa-5 or4 cl2
+Ken Stott|8|social|ca|az||44||ol4 bo2
+Jack Gleeson|6|social|lo|az||||cl-1 ls3
+Paul Shaffer|8|calvo|ca|ca||48|24,1.8|oc1
+Vladimir Mashkov|10|social|ce|ca|rala|46
+Tom Wlaschiha|8|medio_m|ru|az|rala
+Lyndsy Fonseca|9|longo_ondas|ca|ve||||bo2
+Jane Krakowski|8|longo_ondas|lo|az||||zi2
+Jessalyn Gilsig|9|longo_ondas|lo|ca
+Nonso Anozie|82|raspado|pr|ce|cheia|||cl4 bo4
+Janet Montgomery|9|longo_ondas|ce|ca
+Emmanuelle Chriqui|18|longo_ondas|ce|ve||||zi2 li3
+Devin Ratray|8|social|ru|az|cavanhaque|||cl5 bo8
+Shinya Tsukamoto|17|social|pr|ce||50||pa-6
+Mekhi Phifer|76|raspado|pr|ce|cavanhaque
+Emilia Fox|7|longo_ondas|lo|az
+Sophia Myles|7|longo_ondas|lo|az||||bo3
+Laura Harring|18|longo_ondas|pr|ca||||li4 zi3
+Rosemary Harris|8|medio|ca|az||48||
+Michael Welch|8|social|lo|az
+Jake T. Austin|16|cacheado_curto|pr|ve
+Kevin Sorbo|11|longo_m|le|az|rala|50||ma3
+Alison Lohman|8|longo_ondas|lo|az||||bo2
+Tim Russ|62|raspado|pr|ce||50
+John Michael Higgins|8|social|ca|az||42
+Kim Coates|9|social|ca|az|cavanhaque|44||cl-1
+Tom Savini|14|tras|pr|ca|cavanhaque|54
+Rachael Leigh Cook|8|longo_ondas|ce|ca||||ot3
+Lacey Chabert|10|longo_ondas|ce|ca||||ot3
+Michelle Forbes|8|longo_ondas|pr|az||||zi3 cl-1
+Shane West|9|social|pr|ve|rala
+Oleg Menshikov|8|calvo|ce|ca|rala||32,1.3|cl-1
+Fernando Colunga|13|tras|pr|ca||50||ma3
+Kirron Kher|28|medio|pr|ce||60||bo5
+Raveena Tandon|24|longo_ondas|ca|ca||||zi2
+Macy Gray|74|black|pr|ce||||bo2
+James Marsters|7|social|ca|az||48||zi5 cl-2
+Henry Rollins|10|raspado|ca|ca||42||ma5 cl2
+Dominique Pinon|9|social|ca|az||44||ls4 li4 nl4 cl2
+Ahmed Best|58|dreads|pr|ce|cavanhaque
+Timothy Omundson|9|longo_m|ca|az|cheia|46
+Koo Hye-sun|11|longo_ondas|pr|ce||||pa-2 ot5
+Zach Grenier|9|social|ca|ca||44||bo3
+Kyle Gass|8|calvo|ca|az|cavanhaque|46|28,1.6|bo7 cl4
+Andrew Divoff|14|social|pr|ve||46||ma2
+John Larroquette|8|social|ca|az|curta|42||cl1
+Elizabeth Hurley|11|longo_ondas|ca|az||90||zi3 ls3
+Harry Shearer|9|social|ca|ca|cavanhaque|44||bo2
+Song Ji-hyo|12|longo_liso|pr|ce||||pa-3 cl-1
+Yoon Eun-hye|13|longo_ondas|pr|ce||||pa-3 bo2
+Miou-Miou|8|medio|ca|az||||
+Meg Foster|8|longo_ondas|ca|ac||66||zi3 ot2
+George Hamilton|22|tras|pr|ca||60||zi2
+Radu Jude|10|social|ca|ca|curta
+David Lowery|8|calvo|ca|az|morsa||26,1.8|cl-1
+Ryusuke Hamaguchi|16|social|pr|ce||||pa-6
+Scott Cooper|9|social|ca|az|curta
+George R. R. Martin|8|social|br|ca|cheia|36,2.5||bo7 cl4 oc1
+Ric Roman Waugh|9|social|ca|az|cavanhaque
+Julia Ducournau|9|longo_ondas|ce|ca
+Tommy Wirkola|8|social|lo|az|curta
+Florian Zeller|8|cacheado_curto|ca|az|rala
+M. M. Keeravani|46|social|pr|ce|cheia|44||bo4
+Cheryl Ladd|9|longo_ondas|lo|az||76
+Shelley Long|8|longo_ondas|lo|az||66
+Siân Phillips|8|medio|ce|az||54||zi3
+Richard Bohringer|10|tras|ca|az|rala|44||bo-2
+Neil Marshall|8|raspado|ca|az|curta
+Catherine Hicks|7|longo_ondas|ru|az
+Susan Blakely|8|longo_ondas|lo|az
+Marco Bellocchio|11|social|ce|ca||44||bo-1
+Maddie Ziegler|8|longo_ondas|ca|az||||bo1
+Frances O'Connor|8|longo_ondas|ca|ca||||zi2
+Jeanne Balibar|9|longo_ondas|ce|ca||||cl-2
+Alexandre Astier|10|social|ce|ca|rala|46||nc3
+Gaby Hoffmann|9|longo_ondas|ce|ca||||se4
+Philippe Lacheau|11|topete|ca|ca|rala
+Nasim Pedrad|18|longo_ondas|pr|ca
+Theo Rossi|16|social|pr|ca|cheia
+Essie Davis|7|longo_ondas|lo|az||||cl-1
+Amy Seimetz|9|longo_ondas|ca|ca
+Abbey Lee|7|longo_liso|lo|az||||zi3 cl-1
+Nicolas Bedos|10|social|ca|ca|rala
+Chin Han|19|social|pr|ce||50||pa-6
+Toby Huss|8|social|ca|az||42||ma2
+Denis Ménochet|9|social|ca|az|cheia|||cl3 bo3
+Tsui Hark|20|social|pr|ce|cavanhaque|46||pa-6 cl-2
+Sonu Sood|28|social|pr|ce|rala|||ma4
+Willow Shields|7|longo_ondas|lo|az
+Adèle Haenel|8|medio|lo|az||||ma2
+Jake Abel|8|social|lo|az
+Toby Stephens|7|social|ru|az|rala|50||ma2
+Dougray Scott|8|social|ca|ca|rala|48
+Adam DeVine|9|social|ca|az||||bl3 bo2
+Russell Peters|36|raspado|pr|ce|cavanhaque|||bo4
+Tom Everett Scott|9|cacheado_curto|ca|ca||46
+Halston Sage|7|longo_ondas|lo|az||||bo2
+Phil Collins|8|calvo|ca|az||48|30,1.4|
+Adam Godley|7|calvo|ca|az||46|30,1.4|cl-2 or3
+Steve Howey|10|social|ca|ca|curta|||ma3
+Rob Corddry|8|calvo|ca|ca|rala||26,1.8|cl2
+Amanda Crew|9|longo_liso|ca|az
+Stana Katic|11|longo_ondas|ca|ve||||zi3
+Isabel Lucas|8|longo_liso|lo|az
+Vanessa Ferlito|16|longo_ondas|pr|ca||||li3
+Katharine Isabelle|7|longo_ondas|ru|az
+Wanda Sykes|66|cachos_curtos|pr|ce||||nl2
+Andrew Lincoln|9|cacheado_curto|ca|az|cheia|44
+Angus Macfadyen|8|cacheado_curto|ca|az|cheia|46||bo4 cl2
+Sandrine Holt|20|longo_ondas|pr|ce||||pa-2 cl-1
+Clark Duke|8|cacheado_curto|ca|az||||cl3 bo5
+Jake Busey|8|social|lo|az||||de5 bl5 cl1
+Joe Lo Truglio|10|social|pr|ca||||bo2
+Kevin Rankin|7|social|ru|az
+Jim Carter|8|social|ce|ca||42||cl4 bo4 se4 nl2
+Michèle Mercier|9|longo_ondas|lo|ca||70
+Senta Berger|10|longo_ondas|ca|ve||66||zi2
+Gary Lockwood|10|social|ca|az||44
+Carly Simon|10|longo_ondas|ca|az||70||ls5 li5 bl5
+Louise Brealey|7|longo_ondas|ca|ca
+Stephen McHattie|8|social|ce|az||44||bo-4 zi4 cl-2
+Maria Canals-Barrera|18|longo_ondas|ce|ca
+Dawn French|8|chanel|ce|ca||||bo8 cl5
+Viktor Sukhorukov|9|calvo|ca|az||44|28,1.6|
+Amol Palekar|34|social|pr|ce||48
+Christian Clavier|12|social|ce|ca||52||bo3 nl2
+Jamel Debbouze|30|social|pr|ce|curta|||bl3
+Stone Cold Steve Austin|11|calvo|lo|az|cavanhaque||22,2|cl3 ma4
+Bill Smitrovich|9|calvo|ca|az||42|32,1.4|bo4
+Kylie Minogue|9|longo_ondas|lo|az||||bl3 bo2
+Kevin Corrigan|9|cacheado_curto|ce|ca||||ol4
+Keith Richards|11|medio_m|pr|ca|rala|54||bo-5 cl-2 ol5
+Rebecca Mader|6|longo_ondas|ru|az||||zi3
+Mia Kirshner|9|longo_ondas|ce|az||||ot3
+Lara Dutta|28|longo_ondas|pr|ca
+Meghan, Duchess of Sussex|24|longo_liso|ce|ca||||sd4 zi2
+Donna Murphy|10|longo_ondas|ce|ca
+Jeremy Northam|11|social|ce|ca||46||ma2
+Glenn Morshower|9|social|ca|az||42||cl2
+Roselyn Sánchez|22|longo_ondas|ce|ca||||zi2
+Alison Doody|7|longo_ondas|lo|az
+Jon Cryer|9|calvo|ca|az|rala|50|34,1.2|
+Samy Naceri|20|social|pr|ce|rala|46
+Gil Bellows|9|social|ca|ca|rala|46
+Danny Masterson|9|cacheado_curto|ca|az|curta
+Ethan Phillips|8|calvo|ca|az||42|28,1.6|
+Kevin Dillon|10|social|ce|ca||||bl3
+Lee Hye-ri|12|longo_ondas|pr|ce||||pa-3 bo2
+Oh Jung-se|17|social|pr|ce||||pa-6
+Yook Sung-jae|13|cortina_k|pr|ce||||pa-3
+Lee Sung-kyoung|12|longo_ondas|pr|ce||||pa-3 cl-1 ls3
+Jung So-min|12|longo_liso|pr|ce||||pa-3 bo2
+Kim Tae-ri|12|medio|pr|ce||||pa-5 zi2
+Kim Hae-suk|15|cachos_curtos|pr|ce||60||pa-5 bo3
+Han Ji-min|12|longo_liso|pr|ce||||pa-2 ot3
+Park Eun-bin|12|longo_liso|pr|ce||||pa-3 bo2
+Ji Seong|16|social|pr|ce||||pa-3
+Marthe Keller|9|longo_ondas|lo|az||62||zi3
+Willie Nelson|12|trancas|ru|ca|cheia|46||bo-3
+Zoë Wanamaker|8|medio|ru|az||66||bl4 na4
+Lesley Ann Warren|10|longo_ondas|ce|ca||80||bl4
+Theresa Russell|8|longo_ondas|lo|az||||li3
+Paul McGann|8|cacheado_curto|ca|az||46||cl-1
+Anthony Rapp|7|social|lo|az
+Brian Blessed|9|cacheado_curto|pr|az|cheia|42||cl5 bo5
+Eugene|11|longo_liso|pr|ce||||pa-2
+Michael Hui|19|social|pr|ce||48||pa-6
+French Stewart|8|social|ca|az||||pa-4
+Jang Keun-suk|11|cortina_k|pr|ce||||pa-3
+Hayley Mills|8|medio|lo|az||66||bo2 na3
+Kristy Swanson|8|longo_ondas|lo|az
+Laura San Giacomo|11|longo_cachos|pr|ca||||li4
+Marie-Christine Barrault|8|longo_ondas|lo|az||66
+María Conchita Alonso|14|longo_ondas|ce|ca
+Lauren Hutton|11|medio|lo|az||70||de5 zi2
+Stephen Chbosky|8|social|ca|ca
+Rakhee Gulzar|24|longo_ondas|pr|ca||54
+Lois Chiles|9|longo_ondas|ce|ca
+Lee Meriwether|9|longo_ondas|ce|az||60
+Krystyna Janda|8|medio|lo|az
+Brooke Adams|10|longo_ondas|ce|ca
+Kate Capshaw|8|longo_ondas|lo|az
+Farah Khan|30|longo_liso|pr|ce||||bo5
+Milly Alcock|6|longo_liso|lo|ca||||ot3 cl-1
+José Ron|14|social|ca|ca|rala
+Tramell Tillman|78|raspado|pr|ce|bigode|||ma2
+Stacy Martin|8|longo_liso|ce|ca||||cl-2
+Stephanie Beatriz|24|longo_ondas|pr|ce||||bo2
+Leslie Odom Jr.|76|raspado|pr|ce|cavanhaque
+Kim Kardashian|26|longo_liso|pr|ca||||li5 ls5 zi4 se2
+Georgina Campbell|46|longo_cachos|pr|ca
+Ross Butler|19|topete|pr|ce||||pa-3 ma3
+Rob Brydon|10|social|ce|ca||50||qa2
+Julianne Hough|9|longo_ondas|lo|az||||zi2
+Aleksei Serebryakov|9|social|ca|az|curta|44||of3
+Yura Borisov|8|raspado|le|az|rala|||or2
+Tracie Thoms|60|longo_cachos|pr|ce
+Jasmin Savoy Brown|50|longo_cachos|pr|ce||||cl-1
+Monica Barbaro|11|longo_ondas|ce|ca||||bl2
+Taylor Schilling|7|longo_ondas|lo|az||||cl-1
+Antony Starr|9|social|lo|az||50||ma3 bl2
+Emily Hampshire|9|medio|ce|ca||||ot4 bl3
+Chris Diamantopoulos|12|social|ce|ca|rala
+Stephen Moyer|8|social|ca|az|rala|48
+Pierre Niney|9|cacheado_curto|ca|ca||||cl-4 nc4
+Souheila Yacoub|18|longo_ondas|pr|ca
+Babs Olusanmokun|86|raspado|pr|ce|rala|||cl2 ma3
+Charlie Carver|8|social|ca|az||||ma2
+Bel Powley|7|chanel_franja|ce|az||||ot6 bo2
+Eric Stonestreet|8|social|ca|az|curta|||cl5 bo7
+Daniel Mays|7|social|ca|az|rala|||bo2 bl3
+Kit Connor|7|cacheado_curto|ru|ca||||ma2
+Jonah Hauer-King|9|cacheado_curto|ca|az
+Raffey Cassidy|6|longo_liso|ca|az||||ot3
+Shiloh Fernandez|12|social|ce|ve|rala
+Marin Ireland|7|longo_liso|lo|az
+Q'orianka Kilcher|26|longo_liso|pr|ce||||zi3 li3
+MyAnna Buring|7|longo_ondas|lo|az||||bo2
+Daisy Edgar-Jones|7|franja_veu|ca|ca||||ot4 cl-1 bl2
+Elizabeth Marvel|8|longo_ondas|ca|az
+Zach Woods|7|social|ca|az||||cl-5 qa3 bo-3
+Shekhar Kapur|30|cacheado_curto|pr|ce|curta|44
+Leos Carax|9|social|ca|ca|rala|44||cl-2
+Anupam Tripathi|50|social|pr|ce
+Tamannaah Bhatia|14|longo_ondas|pr|ca||||zi2
+Eleanor Tomlinson|7|longo_ondas|ru|az||||bo2
+Parminder Nagra|46|longo_liso|pr|ce
+Crystal Reed|9|longo_ondas|ce|ca||||co3
+John Gallagher, Jr.|8|cacheado_curto|ca|az|rala
+Chace Crawford|9|topete|ca|az|rala|||zi2 ma2
+Oliver Jackson-Cohen|9|social|pr|az|curta|||ma3
+Ian Bohen|9|social|ca|az|curta
+Élodie Yung|20|longo_liso|pr|ce||||pa-3 zi3
+Patrick Fugit|8|social|ca|ca|curta
+Adil Hussain|42|social|pr|ce|rala|44
+Ryan Eggold|9|social|ca|az|curta
+Ghassan Massoud|20|social|pr|ce|curta|44||nc2
+William Levy|12|topete|ca|ve|rala|||ma3
+Eminem|8|raspado|ca|az|curta|||cl-1 zi2
+Trevante Rhodes|76|raspado|pr|ce|cavanhaque|||ma3 li3
+Brian J. Smith|8|social|lo|az|rala
+Mario Casas|14|cacheado_curto|ce|ca|curta|||ma2
+Joel Coen|9|longo_m|pr|ca|rala|44||cl-2 oc2
+Ethan Coen|8|cacheado_curto|ru|ca|curta|46||cl-1 oc1
+Michael Winterbottom|8|social|ca|az||44
+Charisma Carpenter|11|longo_ondas|ce|ca||||bl2
+Gloria Reuben|44|longo_cachos|pr|ca
+Tara Fitzgerald|8|longo_ondas|ce|ca
+Lola Dueñas|13|medio|ce|ca
+Scott Foley|9|social|ca|ca|rala
+Max Casella|11|social|pr|ca
+Sam Trammell|9|social|ca|az|rala
+Paula Malcomson|8|longo_ondas|lo|az
+LisaGay Hamilton|70|longo_cachos|pr|ce
+Brian Geraghty|8|social|lo|az|rala
+Javier Cámara|10|calvo|ca|ca|rala|46|28,1.5|bo3
+Victoria Ruffo|13|longo_ondas|ce|ve
+Brian Tee|20|raspado|pr|ce|cavanhaque|||pa-6 ma3
+Jordi Mollà|14|social|pr|ca|rala|46||cl-1
+Florinda Bolkan|22|longo_ondas|ce|ca||66||zi4
+Mahesh Bhatt|28|calvo|pr|ce|rala|42|32,1.4|bo3
+Barry Manilow|10|medio_m|le|az||90||nc6 cl-3
+Justin Chatwin|9|topete|ce|ca
+Thomas Lennon|8|social|ca|az||46||oc2 cl-1
+Tim Meadows|66|raspado|pr|ce||50||bo2
+Alexa PenaVega|13|longo_ondas|ca|ca||||bo3
+Faizon Love|74|raspado|pr|ce|cavanhaque|||bo8 cl6
+Amanda Tapping|8|medio|lo|az||66
+Lucy Punch|7|longo_ondas|lo|az||||bl4 cl-1
+Matthew Morrison|9|cacheado_curto|ca|az
+Ben Browder|10|social|ca|az|rala|46
+Jenna Elfman|8|longo_ondas|lo|az||||bl3
+Alyson Stoner|10|medio|ca|ca||||bo2
+Sara Gilbert|8|longo_cachos|ce|ca
+Tamara Taylor|42|longo_ondas|pr|ca
+Taryn Manning|8|longo_liso|lo|az
+Isaiah Washington|72|raspado|pr|ce|cavanhaque|48
+Peter Krause|8|social|lo|az||48||ma2
+Jimmy Bennett|8|social|ca|az
+André 3000|60|black|pr|ce|cavanhaque|56
+Kevin Nealon|8|social|ca|az||46||cl-1
+Jeremy Sisto|10|cacheado_curto|ce|ca|curta|48
+Cameron Bright|9|social|ca|az||||bo2
+Joshua Herdman|8|social|ca|az|curta|||cl3 bo4
+Eriq La Salle|72|raspado|pr|ce|cavanhaque|48
+Ken Davitian|18|calvo|pr|ce|cheia|44|28,1.6|bo8 cl5
+Louis Ferreira|11|social|pr|ca|rala|44
+David Morrissey|8|social|ca|az||46||cl3 bo2
+Michael Cudlitz|8|raspado|ru|az|cavanhaque|||cl4 bo3
+Pete Townshend|8|social|ca|az|curta|42||nc9 np4
+Kyle Richards|14|longo_liso|pr|ca
+Jaime Pressly|10|longo_ondas|lo|ve||||zi3
+Kathy Najimy|11|longo_ondas|ce|ca||||bo6 cl3
+Aisha Tyler|56|longo_ondas|pr|ce||||cl-1
+W. Earl Brown|8|social|ca|az|cheia|42||cl3 bo4
+Laura Fraser|7|longo_ondas|ca|az||||bo2
+Takeshi Kaneshiro|16|cortina_k|pr|ce|rala|||pa-2 zi2
+Harry Connick Jr.|9|social|ca|az||48||ma3 cl1
+Misha Collins|9|cacheado_curto|ce|az|rala|50
+Jason Patric|10|social|ce|az|rala|46||ma2 li3
+Sophie Thompson|7|longo_cachos|ru|az
+André Dussollier|9|social|ce|ca||42||cl-1
+Lee Arenberg|8|calvo|ca|az|cheia|44|28,1.6|bo4
+Elizabeth Berkley|9|longo_ondas|lo|az||||ls4 bl3
+Rupert Vansittart|8|social|ca|az||44||cl4 bo6
+Joey Lauren Adams|8|longo_ondas|lo|az||||bo2
+Lou Diamond Phillips|28|social|pr|ce|cavanhaque|50||zi2
+Ralf Moeller|12|longo_m|ca|az||48||ma6 cl3
+Kim Hee-ae|12|medio|pr|ce||||pa-3 cl-1
+Yoo Seung-ho|13|social|pr|ce||||pa-3 cl-1
+Lee Je-hoon|15|social|pr|ce||||pa-6
+Yeardley Smith|7|medio|lo|az||||bo2
+Tom Hulce|8|cacheado_curto|ca|az||44||bl3
+Kane Hodder|10|calvo|ca|az|cavanhaque|46|30,1.4|cl4 ma4
+Sandrine Bonnaire|8|longo_ondas|ce|az||||zi3 bl3
+Peter Davison|8|social|lo|az||46
+Andrew McCarthy|8|social|ca|az||48||bl3 ot2
+Talisa Soto|24|longo_ondas|pr|ce||||zi4 li4
+Curtis Armstrong|9|calvo|ce|ca|curta|44|32,1.4|bo4 oc1
+Meg Tilly|12|longo_ondas|ce|ca||||pa-2 bo2
+Takashi Yamazaki|17|social|pr|ce||48||pa-6 oc2
+J. C. Chandor|9|social|ca|az|curta
+Claire Denis|8|cachos_curtos|lo|az||58
+Ali Abbasi|22|social|pr|ce|curta
+Kaouther Ben Hania|22|longo_cachos|pr|ca
+Jónsi|7|topete|ca|az
+Andrea Arnold|8|longo_liso|lo|az
+Paul King|7|longo_m|ca|az|cheia
+Matteo Garrone|13|calvo|pr|ca|rala|46|28,1.6|
+Greg Berlanti|8|social|ca|az||||oc2
+Moon Geun-young|11|medio|pr|ce||||pa-2 ot3 bo2
+Lesley-Anne Down|9|longo_ondas|ca|az||70||zi3
+G. W. Bailey|9|calvo|ca|az||42|32,1.4|bo4
+Huey Lewis|10|social|ca|ve||48||ma3
+Andrew Robinson|8|social|ca|az||44||bl3
+Michael Berryman|9|calvo|ca|az||10|5,9|cl-2 ta5 ot-3
+Richard Masur|9|cacheado_curto|ca|ca|cheia|44||bo4
+Sam Taylor-Johnson|8|medio|lo|az||||zi2
+Tony Gilroy|9|social|ca|az||42
+Caleb Deschanel|8|social|ca|az|cheia|42
+Lenny Abrahamson|8|cacheado_curto|ca|ca|cheia|46||oc2
+Françoise Fabian|10|medio|ce|ca||60
+Tom Ford|11|social|pr|ca|curta|52||ma2
+Gabriele Muccino|12|cacheado_curto|ca|az|rala
+Raoul Trujillo|34|longo_m|pr|ce||50||zi4
+Shraddha Kapoor|20|longo_ondas|pr|ca||||bo2
+Adrian Martinez|24|social|pr|ce|cavanhaque|||bo8 cl5
+Maude Apatow|8|longo_ondas|ca|ca||||bo2
+Jessica Brown Findlay|8|longo_ondas|ce|az||||li4
+Lauren Vélez|24|longo_ondas|pr|ce
+KJ Apa|14|topete|ru|ca||||ma2 zi2
+Tamlyn Tomita|17|longo_liso|pr|ce||||pa-5
+Randeep Hooda|30|social|pr|ce|rala
+Charlotte Riley|8|longo_ondas|ca|az||||zi2
+Genevieve Nnaji|60|longo_ondas|pr|ce||||zi2 li3
+Jim Rash|8|calvo|ca|az|bigode||24,2|oc2 cl-1
+Amr Waked|22|social|pr|ce|rala|46
+Wu Jing|18|raspado|pr|ce|rala|||pa-6 ma2
+Russell Tovey|8|social|ca|az||||or5 ab4
+Chen Kaige|18|social|pr|ce||48||pa-6
+Shankar Mahadevan|46|social|pr|ce|cavanhaque
+Anu Malik|32|social|pr|ce|rala|48
+Bennett Miller|9|cacheado_curto|ce|ca|curta|44
+Wendi McLendon-Covey|8|longo_ondas|lo|az||||bo2
+Madeline Zima|8|longo_ondas|ce|az||||ls4
+Jessica Stroup|9|longo_ondas|ca|ca
+Freema Agyeman|60|longo_ondas|pr|ce||||bl3
+Rumer Willis|9|longo_ondas|ca|ve||||qa4 ma3
+Jennifer Saunders|8|medio|lo|az
+Beau Garrett|8|longo_ondas|lo|az||||zi3
+Lynda Carter|10|longo_ondas|pr|az||72||zi2
+Mireille Enos|6|longo_ondas|ru|az||||bo1 cl-1
+Alexis Denisof|8|social|ca|az||46
+Chang Chen|17|social|pr|ce|rala|||pa-5 zi2
+Jill St. John|8|longo_ondas|ru|ca||72
+P. J. Soles|8|longo_ondas|lo|az
+Terry Moore|8|medio|ca|az||66
+Vyjayanthimala|28|longo_liso|pr|ce||54
+Rakesh Roshan|26|calvo|pr|ca|curta|42|30,1.5|
+David Byrne|8|social|ce|ca||42||cl-2 of2
+Margarethe von Trotta|8|medio|lo|az||60
+Seth Meyers|9|social|ca|az||48||cl-1
+Malese Jow|18|longo_liso|pr|ce||||pa-2
+Jane Curtin|8|medio|ca|az||60
+Teri Polo|8|longo_ondas|lo|az||||bo2
+Sara Rue|7|longo_ondas|ru|az||||bo3
+Jessica Lucas|40|longo_ondas|pr|ca
+Noel Fisher|8|social|ca|az|rala
+Donald Sumpter|8|social|ca|az|curta|40
+Richard T. Jones|72|raspado|pr|ce|cavanhaque|||cl2
+Christian Camargo|9|social|ce|ca|rala
+Francis Veber|9|social|ca|az||42||oc2
+Kevin Alejandro|22|social|pr|ce|curta
+Tyra Banks|52|longo_ondas|ca|ve||||zi3 li4 ta3
+Kristin Kreuk|14|longo_liso|pr|ve||||pa-1 zi2
+Shannyn Sossamon|16|medio|ce|ca||||zi3 cl-1
+Virginie Ledoyen|10|longo_liso|ce|ca
+Yolande Moreau|8|longo_liso|ca|az||54||bo5 cl3
+Omar Epps|78|raspado|pr|ce|cavanhaque
+Paresh Rawal|36|calvo|pr|ce|bigode|42|30,1.4|bo3
+Shawn Wayans|64|raspado|pr|ce|cavanhaque|||li3
+Enrico Colantoni|12|calvo|pr|ca|rala|44|28,1.6|nc2
+Anne Parillaud|9|medio|ca|ca||||cl-1 zi2
+Eric Christian Olsen|9|cacheado_curto|lo|az|rala|||co2
+Seth Gilliam|64|raspado|pr|ce|cavanhaque|48
+Kristanna Loken|8|longo_liso|lo|az||||ma2 zi2
+Eva Amurri|8|longo_ondas|ca|ca||||ot3
+Aimee Garcia|26|longo_ondas|pr|ce||||bl3
+Michael Vartan|9|social|ca|ve|rala|46||ma2
+Donald Faison|76|raspado|pr|ce|cavanhaque
+Elpidia Carrillo|32|longo_ondas|pr|ce
+Taye Diggs|82|calvo|pr|ce|cavanhaque||22,2|bl3
+Danny Denzongpa|28|longo_m|pr|ce||50||pa-5
+François Berléand|9|calvo|ca|az|curta|42|32,1.4|bo2
+Jason Beghe|9|social|ca|ca|rala|44||cl1
+John Milius|9|social|ca|ca|cheia|42||bo6 cl4 oc2
+Jay O. Sanders|8|social|ca|az||42||cl3 bo4
+Pam Ferris|8|medio|ca|az||54||bo6 cl4
+Kathleen Quinlan|8|longo_ondas|ca|az||66
+Kay Panabaker|7|longo_ondas|ca|ca||||bo2
+Adrian Grenier|11|cacheado_curto|pr|az|curta|||cl-1
+Bruce Boxleitner|10|social|ca|az||44||ma2
+Lainie Kazan|11|longo_ondas|ce|ca||70||bo5
+David Alan Grier|72|raspado|pr|ce|cavanhaque|46||bo2
+Fabrice Luchini|10|social|ce|ca||46||ot3 nc2
+Sunil Shetty|34|social|pr|ce|cavanhaque|48||ma3
+Park Jeong-min|17|social|pr|ce||||pa-6
+Kim Seolhyun|13|longo_liso|pr|ce||||pa-3
+Park Hae-joon|17|social|pr|ce|rala|||pa-5
+Chae Soo-bin|11|longo_liso|pr|ce||||pa-3
+Kim Se-jeong|13|longo_ondas|pr|ce||||pa-3 bo3
+Kim Nam-gil|18|medio_m|pr|ce|rala|||pa-6
+Ro Woon|14|cortina_k|pr|ce||||pa-3 cl-1
+Ha Seok-jin|16|social|pr|ce||||pa-3
+Park Hae-jin|14|social|pr|ce||||pa-3 cl-1
+Gang Dong-won|14|cortina_k|pr|ce||||pa-2 cl-2
+Lee Kwang-soo|18|social|pr|ce||||pa-6 cl-2 bl3
+Cha Seung-won|20|medio_m|pr|ce|cavanhaque|||pa-5 cl-1
+Seo Ji-hye|12|longo_liso|pr|ce||||pa-3 cl-1
+Go Min-si|12|longo_liso|pr|ce||||pa-3
+Lee Se-young|11|longo_liso|pr|ce||||pa-3 ot2
+Lee Jae-wook|14|cortina_k|pr|ce||||pa-5
+Yoo Yeon-seok|15|social|pr|ce||||pa-3
+Yim Si-wan|11|cortina_k|pr|ce||||pa-3 cl-1
+Chun Woo-hee|13|medio|pr|ce||||pa-5
+Cho Bo-ah|11|longo_ondas|pr|ce||||pa-3
+Jenifer Lewis|64|medio|pr|ce||66||bl3 cl2
+Steven Bauer|15|social|pr|ca||46||bl2
+Jang Hyuk|18|social|pr|ce|rala|||pa-5
+Um Ki-joon|15|social|pr|ce||||pa-6 cl-1
+Yoo Ji-tae|17|social|pr|ce||||pa-5 ma2
+Patricia Heaton|8|medio|ca|az
+Fairuza Balk|7|longo_liso|pr|az||||ls5 li5 bl4 ot3
+William Petersen|10|social|ca|az|curta|44||bo2
+James Pickens Jr.|68|raspado|pr|ce|cavanhaque|44
+Renee O'Connor|8|longo_liso|lo|ve
+David Keith|9|social|ca|ca||44||bo2
+Jean-Hugues Anglade|10|social|ce|ca|rala|44
+Tom Atkins|9|social|ca|az|bigode|42
+Jacky Cheung|18|social|pr|ce||54||pa-5 nl3
+Jaclyn Smith|10|longo_ondas|ce|ca||80||zi2
+Megan Follows|7|longo_ondas|ru|az
+Judd Nelson|10|social|ce|ca||46||nl3 li2
+Frank Stallone|12|cacheado_curto|pr|ca||48
+Kim Tae-hee|10|longo_liso|pr|ce||||pa-1 ot4
+Brian May|8|longo_cachos|pr|ca||50||cl-4 nc4 bo-2
+Tuesday Weld|8|longo_ondas|lo|az||66||bo2
+Michael Richards|9|cacheado_curto|ca|az||46||cl-2 qa2
+Michael Winslow|64|raspado|pr|ce|bigode|46
+Damon Wayans Jr.|58|raspado|pr|ce|cavanhaque
+Tom Bateman|9|social|ca|az|curta
+Billie Piper|8|longo_ondas|lo|ca||||bl6 ls5 li4
+Rachel House|30|medio|pr|ce||||bo4 cl3
+Kriti Sanon|22|longo_ondas|pr|ca||||cl-1 zi2
+Quvenzhané Wallis|72|longo_cachos|pr|ce
+Camille Cottin|10|longo_ondas|ca|ca||||cl-1 nc2
+Alana Haim|8|longo_liso|lo|az||||nc3 de2
+Hasan Minhaj|34|social|pr|ce|rala
+Phoebe Tonkin|11|longo_ondas|ca|ve||||zi3
+Laura Benanti|8|longo_ondas|ce|ca
+Michael Chernus|8|cacheado_curto|ca|az|cheia|||bo6 cl4
+Beanie Feldstein|8|longo_ondas|ce|ca||||bo6 cl4
+Robert Aramayo|8|social|ca|az||||of2 zi2
+Aisling Franciosi|9|longo_ondas|pr|ca
+Allen Leech|8|social|ce|ca||||bo3
+Sasha Lane|42|dreads|pr|ca
+Mikey Madison|10|longo_ondas|ce|ca||||ls3 bo1
+Rob Morgan|74|raspado|pr|ce|cavanhaque
+Lewis Tan|20|social|pr|ce|rala|||pa-3 ma3
+Li Jun Li|15|longo_liso|pr|ce||||pa-5 zi2
+Brit Marling|7|longo_liso|lo|az||||cl-1 zi2
+Bobby Moynihan|9|social|ca|ca|curta|||bo7 cl5 oc2
+Percy Hynes White|7|cacheado_curto|ca|az||||cl-2
+Tony Dalton|11|social|ca|ca|bigode|48||ma3
+Troy Kotsur|10|longo_m|ca|az|cheia|46
+Fiona Dourif|7|longo_ondas|ru|az||||bl2 cl-1
+Genevieve O'Reilly|7|chanel|ru|az||||cl-1 zi2
+Kathryn Hunter|11|medio|pr|ca||54||cl-1 nc3
+Cameron Britton|8|social|ca|az||||cl5 bo8
+Amy Schumer|7|longo_ondas|lo|az||||bo6 cl4
+Indya Moore|38|longo_cachos|pr|ce||||cl-1
+Funke Akindele-Bello|70|longo_ondas|pr|ce||||bo4
+Jamie Demetriou|10|cacheado_curto|pr|ca|curta|||cl-1 nc2
+Stephanie Hsu|17|longo_liso|pr|ce||||pa-6 bo2
+Murray Bartlett|11|social|ca|az|bigode|46||ma2
+Ngô Thanh Vân|20|longo_liso|pr|ce||||pa-3 zi2
+Nathan Jones|10|longo_m|ca|az|cavanhaque|||cl4 ma6
+O. T. Fagbenle|66|raspado|pr|ce|curta
+Kim Bodnia|10|raspado|ca|az|cheia|44||cl4 bo5
+Frank Dillane|8|cacheado_curto|ce|ca||||cl-2
+Michele Morrone|14|topete|pr|ca|curta|||ma3 zi2
+Denis Lawson|8|social|ca|az||44
+Heitor Pereira|20|social|pr|ca||46
+Karim Aïnouz|24|raspado|pr|ce|cavanhaque|46|34,1.2|
+Jayme Monjardim|14|social|ca|ca||46
+Petra Costa|12|longo_ondas|ca|ca||||cl-1
+Maria Fernanda Cândido|18|longo_ondas|ce|ca||||zi3 cl-1
+Bruno Barreto|11|social|ca|ca||46
+Lúcia Maria Murat de Vasconcelos|14|medio|ce|ca||54
+Carla Camurati|12|longo_ondas|lo|ca||66
+Bárbara Paz|11|medio|lo|ca||||zi2
+Chico Buarque|12|social|ce|ve||46||ot2
+Marcélia Cartaxo|32|longo_ondas|pr|ce||60
+Bianca Comparato|13|medio|ce|ca||||cl-1
+Ivete Sangalo|28|longo_ondas|ce|ca||||bl4 zi2
+Carlos Alberto Riccelli|14|social|ca|az||46||ma2
+Maria Ribeiro|14|longo_ondas|ca|ca||||bl3
+MV Bill|70|raspado|pr|ce|cavanhaque
+Helena Ignez|10|longo_ondas|lo|ca||66
+Thiago Lacerda|13|cacheado_curto|ce|ca|curta|48||ma3
+Dira Paes|34|longo_ondas|pr|ce||||zi3 bl3
+Dedé Santana|16|social|pr|ca|bigodinho|50
+Alinne Moraes|12|longo_ondas|ce|ve||||ls3 li4 zi2
+Werner Eduardo Schünemann|11|social|ca|az|rala|44||ma2
+Maria Luísa Mendonça|11|longo_ondas|ca|ca
+Sandra Corveloni|14|medio|ce|ca||60
+João Miguel Serrano Leonelli|28|cacheado_curto|pr|ce|cheia|46
+Natália Lage|11|medio|ca|ca||||bo2
+Bruno Garcia|16|cacheado_curto|pr|ca|rala|46
+Regina Duarte|10|medio|ca|ca||66||ot3 bo2
+Norma Blum|9|medio|lo|az||60
+Fábio Assunção|9|social|lo|az|rala|50||ma2
+Maria Flor|13|longo_ondas|ca|ca||||cl-1
+Daniele Suzuki|18|longo_liso|pr|ce||||pa-3 zi2
+Mariana Ximenes|7|medio|lo|az||||cl-1 zi2
+Gisele Bündchen|14|longo_ondas|le|az||||nl2 cl-1 zi3
+Susana Vieira|12|longo_ondas|lo|ca||90||bl3
+Paulo Figueiredo|11|social|ca|ca||44
+Miguel Falabella|10|social|lo|az||60||bo2
+Dalton Vigh|13|social|ce|ca|rala|46||ma2
+Manu Gavassi|9|longo_liso|ca|ca||||cl-1
+Alexandre Borges|13|social|ce|ca|rala|46||ma2
+Karine Teles|14|medio|ce|ca||||cl-1
+Marina Person|11|medio|ca|ca
+Renata Sorrah|11|longo_ondas|ce|ve||62||ot3 bl3
+Gabriel Leone|14|cacheado_curto|ce|ca|curta|||cl-1
+Maria Maya|13|medio|ca|ca
+Márcio Garcia|15|social|ce|ca|rala|50||ma3
+Juliana Baroni|11|longo_ondas|lo|ca
+Ana Paula Arósio|7|longo_liso|pr|az||||zi2 ls3
+Daniela Escobar|12|longo_ondas|ce|ca
+Rosamaria Murtinho|11|medio|ca|ca||60
+Nathalia Timberg|10|medio|ca|ca||54
+Andrucha Waddington|11|social|ca|ca|rala|46
+Cláudia Raia|14|longo_ondas|ca|ca||||bl4 ma2 zi2
+Branco Mello|11|social|ca|ca||46
+José Mayer|13|social|ce|ca|rala|44||of2
+Lília Cabral|11|medio|ca|ca||64||bl2
+Cássia Kis|10|medio|ca|ca||52||zi2 bo-2
+Herson Capri|13|social|ce|ca|curta|44
+Mauro Mendonça|13|social|ce|ca||44
+Adriana Esteves|11|longo_ondas|ca|ca||||bo2 ot2
+Alessandra Negrini|11|longo_ondas|ce|ca||||bo3 ls3 li3
+Júlia Lemmertz|10|medio|ca|ca||54||zi2
+Reynaldo Gianecchini|13|social|pr|ca|rala|42||se3 ma2 bl2
+Priscila Fantin|13|longo_ondas|ce|ca||||bl3 bo2
+Daniel Dantas|10|social|ca|ca||44||nc2
+Walter Lima Jr.|13|social|ca|ca|cheia|44
+Stênio Garcia|16|social|ca|ca|curta|42||cl-1
+Zezé Motta|70|crespo_curto|pr|ce||66||zi3 li3
+Joana Fomm|10|medio|ca|ca||60
+Ary Fontoura|10|social|ca|ca||42||cl-1 nc2
+Anna Muylaert|10|longo_ondas|lo|ca||60
+Júlio Andrade|15|cacheado_curto|pr|ca|cheia|||cl-2 zi2
+Nathalia Dill|10|longo_ondas|ca|ca||||ot3 bl2
+Guilherme Weber|10|social|ca|az||48||cl-1
+Carolina Ferraz|11|longo_ondas|ca|ca||||zi3 bl3
+Fernanda Vasconcellos|12|longo_ondas|ca|ca||||bo2
+Débora Bloch|10|longo_cachos|ru|ca||||bl3
+Micael Borges|32|cacheado_curto|pr|ce|rala
+Cláudia Abreu|9|longo_ondas|lo|az||||bo2 bl2
+Cássio Gabus Mendes|12|social|ce|ca|curta|44||bo5 cl3
+Vinícius de Oliveira|30|cacheado_curto|pr|ce
+Cynthia Falabella|11|longo_ondas|ca|ca
+Roberto Carlos|15|medio_m|ce|ca||62||cl-1
+Antônio Pitanga|74|raspado|pr|ce|rala|46||zi3
+Maria Gadú|24|social|pr|ce
+Heitor Dhalia|14|social|ce|ca|curta
+Silvio Guindane|70|raspado|pr|ce|rala
+Bruno Gagliasso|10|topete|le|az|curta|||ma2 ls3
+Ísis Valverde|14|longo_ondas|ca|ca||||zi3 bl2
+Grazi Massafera|13|longo_ondas|lo|ca||||bl3
+Walter Carvalho|18|social|pr|ca|curta|44
+Marco Ricca|13|social|pr|ca|curta|44||nl2
+Douglas Silva|78|raspado|pr|ce|bigode|||bl3
+André Mattos|15|social|ce|ca|cavanhaque|46||bo8 cl5
+Darlan Cunha|60|raspado|pr|ce
+Vera Holtz|11|longo_m|br|ca||42,2||ma2 cl2
+Marcos Caruso|11|social|ca|ca||44||nc2
+José de Abreu|11|social|br|ca|cheia|40,2||
+Edson Celulari|12|social|ce|ca|rala|44||ma2
+Natália do Vale|11|longo_ondas|ca|ca||66
+José Dumont|28|social|pr|ce|rala|46||bo-3 cl-1
+Fábio Júnior|14|medio_m|ce|ca|cavanhaque|56
+Filipe Matzembacher|10|social|ca|ca|curta
+Wolf Maya|13|social|ca|ca|cavanhaque|44
+Nanda Costa|24|medio|pr|ce||||bl4 li3
+Marcos Palmeira|20|cacheado_curto|pr|ca|rala|46||ma2
+Carolina Dieckmann|9|longo_liso|lo|az||||bo2
+Gabriela Duarte|9|longo_ondas|ca|ca||||bo2
+Otávio Augusto|11|social|ca|ca||44||bo5 cl3 nl2
+Cláudia Ohana|18|longo_cachos|pr|ca||||zi2 li3
+Cristiana Oliveira|13|longo_ondas|ca|ve||||zi3
+Sílvia Pfeifer|10|medio|lo|az||66||zi3
+Júlio Bressane|11|social|ca|ca||44
+Tânia Alves|26|longo_cachos|pr|ce||66||bl4
+Jonas Bloch|12|social|ca|az|curta|44
+Nuno Leal Maia|14|social|le|ca|rala|46
+Márcia Haydée|12|coque|pr|ca||70
+Arlete Salles|11|medio|lo|ca||66||bo2
+Cao Hamburger|10|social|ca|ca||44
+Jesuíta Barbosa|22|cacheado_curto|pr|ca|rala|||cl-2 zi2
+Deborah Secco|12|longo_ondas|ca|ca||||bl3 zi2
+Thiago Fragoso|9|social|lo|az|rala
+Carol Duarte|11|medio|ca|ca||||cl-1
+Fernanda Machado|10|longo_ondas|lo|ca
+Roberta Rodrigues|56|longo_cachos|pr|ce||||bl3
+Gero Camilo|28|raspado|pr|ce|rala|||ot3 cl-1
+Tizuka Yamasaki|20|chanel|pr|ce||60||pa-6
+Neusa Borges|70|crespo_curto|pr|ce||54||bo3
+Maitê Proença|10|longo_ondas|lo|ve||||zi2
+Fafá de Belém|15|longo_cachos|pr|ca||76||bo5 bl5
+Luciano Szafir|14|social|ce|az|rala|48||ma3
+Tamara Taxman|11|medio|lo|ca||70
+Louise Cardoso|10|medio|ca|ca||60||bl3
+Carlos Vereza|11|social|ca|az|curta|44||cl-2 bo-3
+Helô Pinheiro|14|longo_ondas|lo|ve||80
+Nívea Maria|11|medio|ca|ca||64||bo2
+Irene Ravache|10|medio|ca|az||60
+Gabriel Mascaro|14|social|pr|ca|curta
+Marcello Novaes|14|social|ca|ca|rala|48||ma2
+Cléo Pires|15|longo_ondas|ce|ca||||li4 ls3 zi3
+Marina Ruy Barbosa|6|longo_ondas|ru|ca||||ls2 li2 sd3
+Graziella Moretto|10|medio|ca|ca||||bl3
+Babu Santana|64|raspado|pr|ce|cheia|||bo7 cl4
+Rickson Gracie|18|raspado|pr|ca||46||ma3 or3
+Eduardo Moscovis|14|cacheado_curto|ce|ca|curta|44||ma2
+Stepan Nercessian|14|social|ca|ca||44||bo6 cl3
+Chico Díaz|28|social|pr|ce|rala|46||zi2 bo-2
+Bruna Lombardi|10|longo_ondas|lo|ve||80||zi3
+Andréa Beltrão|11|longo_ondas|ca|ca||||bl3
+Suely Franco|10|cachos_curtos|lo|ca||60||bo3
+Elba Ramalho|22|longo_cachos|ca|ca||80||bl4 bo-2
+Marcelo Gomes|15|social|ce|ca|curta|44
+Gregório Duvivier|9|cacheado_curto|ce|ca|curta|||cl-1
+Humberto Carrão|11|cacheado_curto|ce|ca|curta
+Juliana Paiva|14|longo_ondas|ce|ca||||bo2 co3
+Mateus Solano|14|cacheado_curto|ce|ca|curta|||nc2
+Rafael Vitti|13|cacheado_curto|ca|ca|rala|||cl-1
+Paolla Oliveira|14|longo_ondas|ca|ca||||bl3 bo2
+André Lamoglia|22|cacheado_curto|pr|ca
+Débora Nascimento|24|longo_ondas|pr|ca||||li4 zi2
+Gabriel Braga Nunes|10|social|ca|az|rala
+Mel Lisboa|12|longo_ondas|ce|ve||||ot2
+Flávia Alessandra|10|longo_ondas|lo|ve||||bo2
+Alexandre Nero|13|social|pr|ca|curta|42||nl2 cl2
+Daniel de Oliveira|10|social|ca|az|curta|||cl-1
+Thiago Martins|28|raspado|pr|ce|rala|||bl3
+Maria Zilda|10|longo_ondas|lo|ca||70
+Bebel Gilberto|15|longo_ondas|pr|ca
+Juliana Carneiro da Cunha|10|medio|ca|ca||54||cl-1
+Ingra Lyberato|13|longo_ondas|lo|ve
+Luís Melo|13|social|ca|ca|rala|44||nc2
+Ney Matogrosso|20|social|pr|ca||54||cl-2 zi4 bo-3
+Raul Gil|11|social|ca|ca||44
+Débora Duarte|9|medio|ca|az||60
+Ronnie Von|10|social|ca|ve||44
+Wanderléa|12|longo_ondas|lo|ca||80
+Laís Bodanzky|10|medio|ca|ca
+Juliano Cazarré|13|social|ca|ca|cheia|||cl2 ma4
+Regiane Alves|11|longo_ondas|ca|ca||||bo2
+Heloísa Périssé|10|longo_ondas|ca|ca||||bl3 bo2
+Bianca Bin|9|longo_liso|ca|ca||||bo2
+Vanessa Giácomo|13|longo_ondas|ce|ca||||ot2
+Isabela Souza|14|longo_ondas|ce|ca
+Murilo Rosa|14|social|ce|ca|rala|46||ma2
+Letícia Spiller|9|longo_ondas|lo|ve||||bl4 zi2
+Danielle Winits|10|longo_ondas|lo|ca||||ls4 li4
+Leona Cavalli|10|longo_ondas|lo|ca
+Caco Ciocler|12|cacheado_curto|ce|ca|curta|46||nc2
+Simone Spoladore|10|longo_ondas|ce|ca||||cl-1 ot2
+Bianca Rinaldi|9|longo_ondas|lo|az
+Betty Gofman|10|medio|ca|ca||||nc2
+Denise Del Vecchio|10|medio|ca|ca||62||bo2
+Marcos Winter|13|social|ca|ca|rala|46
+Cissa Guimarães|10|medio|lo|az||66||bl3
+Elizabeth Savalla|11|medio|ca|ca||64
+Léo Jaime|10|social|ca|az||48||bo4 cl2
+Maurício Mattar|14|social|ce|ca|cavanhaque|48
+Jussara Freire|10|medio|ca|ca||62
+Fagner|22|longo_m|pr|ca|rala|48
+Eliana Pittman|60|longo_cachos|pr|ce||66
+Hermila Guedes|18|longo_ondas|pr|ca||||cl-1
+Irandhir Santos|42|raspado|pr|ce|rala|||ot2 zi2
+Thomás Aquino|24|cacheado_curto|pr|ca|cheia|||ma2
+Dan Stulbach|9|social|ca|ca|rala|44||cl1
+Marco Pigossi|11|social|ce|ca|curta|||ma3
+Marcello Antony|14|social|ce|ca|rala|46||ma2
+Carmo Dalla Vecchia|10|social|ca|az|rala|46
+Luana Piovani|9|longo_ondas|lo|ve||||bl2 bo2
+Drica Moraes|9|medio|ca|ca||||bl3
+Danton Mello|10|social|ca|ca|rala|48||bo2
+Milhem Cortaz|15|raspado|pr|ca|curta|||ma3
+Beth Goulart|9|medio|ca|ve||60||cl-1
+Floriano Peixoto|12|social|ca|ca|rala|44
+Falcão|24|cacheado_curto|pr|ca||46
+Luíza Tomé|16|longo_ondas|ca|ca||||bl3
+Sidney Magal|18|longo_m|pr|ca||60||bl4
+Ana Lúcia Torre|10|medio|ca|ca||54
+Rosi Campos|11|cachos_curtos|ca|ca||60||bo5 cl2
+Marília Gabriela|10|medio|lo|ve||80||bl2
+Lobão (músico)|10|cacheado_curto|ce|ca||54||oc2
+Lulu Santos|14|social|br|ca|curta|50,2||
+Anitta|22|longo_liso|pr|ca||||li5 ls4 nl-2 zi2
+Monica Iozzi|10|longo_ondas|ca|ca||||bo2
+Camila Queiroz|14|longo_ondas|ca|ca||||li3 zi2
+Vivianne Pasmanter|9|longo_ondas|ca|ve
+Camila Morgado|7|longo_ondas|ru|ca||||zi2 cl-1
+Fernanda Paes Leme|13|longo_ondas|ca|ca||||bl3
+Rafael Cardoso|10|topete|ca|az|curta|||ma2
+Fabíula Nascimento|22|longo_cachos|pr|ca||||bl4 bo3
+Malvino Salvador|24|social|pr|ce|curta|||ma4
+Bruna Linzmeyer|8|medio|ca|az||||li2 zi2
+Carol Abras|11|longo_ondas|ca|ca
+Gloria Perez|10|longo_ondas|ca|ca||66
+Sandy|9|longo_ondas|ca|ca||||cl-1
+Samara Felippo|13|longo_ondas|ce|ca
+Christine Fernandes|9|medio|lo|az
+Daniela Mercury|18|medio|pr|ca||||bl4
+Patrícia França|26|longo_cachos|pr|ca
+Carla Marins|12|longo_ondas|ce|ca
+Giulia Gam|10|medio|ca|ca||||zi2
+Zezé Polessa|10|medio|ca|ca||60||ot2
+Sérgio Mallandro|14|medio_m|ce|ca||60||bl4
+João Moreira Salles|10|social|ca|az||44||oc2
+Maisa Silva|12|longo_cachos|ca|ca||||bo2
+Alice Wegmann|11|longo_ondas|ca|ca||||bl3
+Andréia Horta|12|medio|ce|ca||||bl2 zi2
+Isabelle Drummond|9|longo_ondas|ru|ca||||ot3
+Sérgio Marone|11|social|ce|ve|rala
+Vladimir Brichta|13|social|ca|ca|curta|46||bl2
+Cris Vianna|66|longo_cachos|pr|ce||||zi3
+Totia Meireles|13|medio|ce|ca||60||bl3
+Palomma Duarte|12|medio|ce|ca
+Paula Fernandes|11|longo_ondas|pr|ca
+Denise Fraga|10|medio|ca|ca||||bl4 cl-1
+Vik Muniz|13|social|ca|ca|cavanhaque|46||bo2
+Guel Arraes|13|social|ce|ca|rala|44
+Adriana Lessa|60|longo_cachos|pr|ce
+Adriane Galisteu|11|medio|lo|az||||bl3
+Angélica|8|longo_ondas|lo|ca||||pi6
+Marcelo Serrado|12|social|ce|ca|rala|46||nc2
+Supla|8|espetado|pl|az||90||ma3 qa2
+Adriana Calcanhotto|10|cachos_curtos|ca|ca
+Jorge Furtado|10|social|ca|ca||44||oc2
+Sophia Abrahão|9|longo_ondas|ru|ve
+Fernanda Lima|13|longo_ondas|ca|ca||||bl3 zi3
+Juliana Knust|13|longo_ondas|ca|ca
+Deborah Evelyn|10|medio|lo|ca||62||cl-1
+Marcelo Rossi|10|social|ca|ca||46
+Marisa Orth|11|longo_ondas|ce|ca||||bl5 qa2
+Paulinho Moska|12|social|ca|ca|rala|44
+Beto Brant|11|social|ca|ca|rala|44
+Jung Yoo-jin|12|longo_liso|pr|ce||||pa-3
+Moon Chae-won|11|longo_liso|pr|ce||||pa-3 bo2
+Kim Hee-sun|11|longo_ondas|pr|ce||||pa-2
+Choi Ji-woo|12|longo_ondas|pr|ce||||pa-3
+Bae Yong-joon|14|medio_m|ca|ce||||pa-3 oc2
+Lee El|13|medio|pr|ce||||pa-5 zi2
+Choi Min-ho|15|social|pr|ce||||pa-2 cl-1 ot2
+Kim Byung-chul|17|social|pr|ce||||pa-6
+Lim Semi|12|longo_liso|pr|ce||||pa-3
+Lee Kyu-hyung|16|social|pr|ce||||pa-6
+Park Sung-hoon|15|social|pr|ce||||pa-6
+Park Myung-hoon|18|social|pr|ce||||pa-6
+Woo Do-hwan|15|cortina_k|pr|ce||||pa-6 cl-1
+Yeom Hye-ran|15|medio|pr|ce||||pa-6
+Kim Ha-neul|11|longo_liso|pr|ce||||pa-3 cl-1
+Kim Seon-ho|14|cortina_k|pr|ce||||pa-5 co4
+Namkoong Min|15|social|pr|ce||||pa-3
+Lee Jin-uk|17|social|pr|ce|rala|||pa-3
+Park Hee-soon|19|social|pr|ce|cavanhaque|||pa-6
+Kim Young-kwang|15|cortina_k|pr|ce||||pa-6 cl-1
+Hwang Jung-min|21|social|pr|ce||||pa-6 bo2
+Lee Bo-young|12|longo_liso|pr|ce||||pa-3
+Kim Mu-yeol|17|social|pr|ce||||pa-6 ma2
+Shin Sae-kyeong|11|longo_liso|pr|ce||||pa-2 li3
+Lee Joon|15|social|pr|ce||||pa-5
+Jung Eun-chae|12|longo_liso|pr|ce||||pa-3 cl-1
+Kim Mi-kyung|15|cachos_curtos|pr|ce||||pa-6
+Han Ye-ri|14|medio|pr|ce||||pa-6 cl-1
+Ha Jung-woo|20|social|pr|ce|rala|||pa-6 ma2
+Han Suk-kyu|16|social|pr|ce||||pa-6 oc1
+Cho Jin-woong|18|social|pr|ce|rala|||pa-6 cl4 bo5
+Jung Ziso|12|medio|pr|ce||||pa-6 bo2
+Ryu Seung-ryong|20|social|pr|ce|cavanhaque|||pa-6 bo2
+Jung Woo-sung|17|social|pr|ce|rala|||pa-2 ma2
+Shin Ha-kyun|16|social|pr|ce||||pa-3 bl2
+Jang Dong-geon|17|social|pr|ce||||pa-1 zi2 ma2
+Hwang Jung-eum|12|longo_ondas|pr|ce||||pa-2
+Helen|18|longo_ondas|ce|ca||70||zi2
+Ashutosh Gowariker|34|social|pr|ce|rala
+Mahesh Manjrekar|42|social|pr|ce|cavanhaque|46||bo4
+Uday Chopra|28|social|pr|ce
+Sunny Deol|28|social|pr|ce|curta|54||ma3 cl2
+Prem Chopra|26|tras|pr|ca||54
+Tiger Shroff|24|topete|pr|ca||||ma3
+Arbaaz Khan|28|social|pr|ce|rala
+Randhir Kapoor|20|social|ca|ve||54||bo6 cl4
+Rohit Shetty|44|raspado|pr|ce|cavanhaque
+Emraan Hashmi|28|social|pr|ce|curta
+Sonakshi Sinha|30|longo_ondas|pr|ce||||ta4 bo2 cl2
+Rajkummar Rao|34|topete|pr|ce|rala|||cl-1
+Pooja Bhatt|24|longo_ondas|pr|ca||||bo2
+Sharman Joshi|32|social|pr|ce
+Zoya Akhtar|24|longo_ondas|pr|ca
+Suriya|36|social|pr|ce|curta
+Nandita Das|58|longo_ondas|pr|ce||||zi3 cl-1
+Varun Dhawan|30|topete|pr|ce|curta
+Aditya Chopra|26|social|pr|ce|rala
+Urmila Matondkar|24|longo_ondas|pr|ca||||zi2
+S. Shankar|50|social|pr|ce|cavanhaque
+Poonam Dhillon|22|longo_ondas|pr|ca||70
+Ali Fazal|28|social|pr|ce|curta
+Radhika Apte|34|longo_ondas|pr|ce||||cl-1 zi2
+Riteish Deshmukh|28|topete|pr|ce|curta
+Deepa Mehta|28|medio|pr|ce||50
+Manoj Bajpai|42|social|pr|ce|rala|||of2
+Bobby Deol|28|longo_m|pr|ce|cheia|50
+Arshad Warsi|32|social|pr|ce|rala
+Gulzar|30|social|br|ce|curta|40,2||oc2
+Anushka Shetty|34|longo_ondas|pr|ce||||bo3
+Subhash Ghai|34|social|pr|ce||48||bo5 cl4
+Jimmy Shergill|28|social|pr|ce|curta
+Shilpa Shetty|28|longo_ondas|ce|ca||||zi3 bl2
+Vivek Oberoi|28|social|pr|ce|curta
+Sonali Bendre|18|longo_ondas|ca|ca||||cl-1 zi2
+Ramesh Sippy|28|social|pr|ce||44||bo4
+Alok Nath|34|social|pr|ce||46||bo5
+Prakash Raj|52|social|pr|ce|bigode|46||bo3
+Suraj Sharma|44|cacheado_curto|pr|ce|rala
+Ayushmann Khurrana|28|topete|pr|ce|curta
+Shakti Kapoor|34|social|pr|ce||56
+Kulbhushan Kharbanda|34|calvo|pr|ce|bigode|44|30,1.4|
+Anurag Kashyap|38|cacheado_curto|pr|ce|cheia|42||oc2
+Kabir Khan|28|social|pr|ce|rala|46
+Nassar|62|social|pr|ce|bigode|44||nl4 nc4
+Pankaj Kapur|34|social|pr|ce|curta|44
+Govinda|28|social|pr|ce||||bo4 cl2
+Supriya Pathak|30|longo_liso|pr|ce||||bo3
+Neetu Singh|22|medio|ca|ca||70
+Tanuja|24|medio|pr|ce||54
+Shatrughan Sinha|40|social|pr|ce|bigode|60||cl2
+Vidhu Vinod Chopra|28|cacheado_curto|pr|ce|rala|46
+Vishal Bhardwaj|38|medio_m|pr|ce|rala|46
+Dhanush|58|social|pr|ce|cavanhaque|||cl-3 bo-3
+Kajal Aggarwal|20|longo_ondas|pr|ca||||ot3
+Ram Gopal Varma|50|social|pr|ce|rala|48
+David Dhawan|30|social|pr|ce||46||bo4
+Ameesha Patel|18|longo_ondas|ca|ca
+Saurabh Shukla|38|social|pr|ce|cavanhaque|46||bo8 cl5
+Jeetendra|26|social|pr|ce||54
+Vicky Kaushal|34|topete|pr|ce|curta|||ma2 cl-1
+Disha Patani|20|longo_ondas|ce|ca||||cl-1 li2
+Shriya Saran|22|longo_ondas|pr|ca
+Pankaj Tripathi|42|social|pr|ce|curta|46
+Maite Perroni|16|longo_ondas|ce|ca||||bl3 zi2
+Verónica Castro|14|longo_ondas|ca|ve||80||ot4
+Leticia Calderón|14|longo_ondas|ca|ca
+Stephanie Sigman|24|longo_ondas|pr|ce||||li3 zi3
+Kate del Castillo|22|longo_ondas|ce|ca||||bl2 zi3
+Angelique Boyer|8|longo_ondas|lo|ve||||zi2
+Ana de la Reguera|20|longo_ondas|ce|ca
+Cristo Fernández|26|medio_m|pr|ce|cavanhaque
+Diego Calva|24|cacheado_curto|pr|ce||||zi2
+Alfonso Herrera Rodriguez|16|topete|ce|ca|curta
+Daniel Giménez Cacho|14|social|ce|ca|curta|44
+Arturo Ripstein|12|social|ca|ca|cheia|42||oc1
+Damián Alcázar|22|social|pr|ce|rala|46
+Joaquín Cosío|30|social|pr|ce|bigode|46||cl4 bo4 nl4
+Bárbara Mori|22|longo_ondas|ce|ca||||zi3
+Kuno Becker|12|cacheado_curto|ca|ca|rala
+Erika Buenfil|9|longo_ondas|lo|ve
+Lucía Méndez|10|longo_ondas|lo|ve||90||zi3
+Eduardo Verástegui|16|social|pr|ve|rala|||ma3
+Itatí Cantoral|12|longo_ondas|ce|ca||||bl4 ls3
+Carlos Reygadas|13|social|ca|ca|cheia
+Karla Souza|18|longo_ondas|ce|ca||||bl3
+Yalitza Aparicio|50|longo_liso|pr|ce||||bo4 nl3
+Jaime Camil|14|social|pr|ve|curta|46||ma2
+Giselle Itié|22|longo_ondas|pr|ca||||zi3
+Édgar Vivar Villanueva|18|social|pr|ce|bigode|50||bo8 cl6
+Alba Baptista|13|longo_ondas|ce|ca||||cl-1
+Diogo Morgado|14|medio_m|ce|ca|curta|||ma2
+Sara Sampaio|14|longo_ondas|ce|ve||||zi3 ls2
+Lúcia Moniz|13|longo_ondas|ce|ca
+Beatriz Batarda|10|medio|ca|ca
+Nuno Lopes|14|social|pr|ca|curta|||ma2
+Ricardo Pereira|13|social|ce|ca|curta|||ma2
+Soraia Chaves|16|longo_ondas|ce|ca||||li3
+Paulo Futre|15|medio_m|pr|ca||50
+Daniela Ruah|14|longo_ondas|ce|ca

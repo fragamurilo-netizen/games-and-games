@@ -16,6 +16,7 @@ const MODOS := {
 		"TINTA": "191b21", "CINZA": "545a67", "APAGADO": "737987", "VINHO2": "a8263f", "BOM": "157a45", "MEDIO": "946000", "RUIM": "c0321f", "MAR": "d5e2ec", "TERRA": "a9b6c3"}}
 
 static var claro := false
+static var calmo := false          ## menos movimento: sem transições nem retratos que falam
 static var FUNDO: Color
 static var BARRA: Color        ## barra de cima e menu do lado
 static var PAINEL: Color

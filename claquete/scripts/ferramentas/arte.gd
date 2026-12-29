@@ -357,11 +357,20 @@ func reais(args: Dictionary) -> Image:
 	var so_foto: bool = args.has("foto")
 	for k in Banco.rostos:
 		if not so_foto or Banco.cabelos.has(k): ids.append("Q" + k)
+	if args.has("sem"):   # gente sem ficha na curadoria, algumas de cada país: --sem=US,BR,KR
+		ids = []
+		for iso in String(args.sem).split(","):
+			var n := 0
+			for i in range(int(args.get("de", 0)), Banco.G.size()):
+				if Banco.G[i][7] == iso and not Banco.rostos.has(str(int(Banco.G[i][0]))):
+					ids.append("Q%d" % Banco.G[i][0])
+					n += 1
+					if n >= int(args.get("cada", 5)): break
 	if args.has("nomes"):
 		var quer := Array(String(args.nomes).split(","))
 		ids = ids.filter(func(i): return Banco.pessoa(i).nome in quer)
 		ids.sort_custom(func(a, b): return quer.find(Banco.pessoa(a).nome) < quer.find(Banco.pessoa(b).nome))
-	else:
+	elif not args.has("sem"):
 		ids = ids.slice(int(args.get("de", 0)), int(args.get("ate", 40)))
 	var w := int(args.get("w", 200))
 	var h := int(w * 1.2)

@@ -136,7 +136,7 @@ func _geral() -> Control:
 	dir.add_child(secao("Para onde vai o dinheiro", _contas()))
 	dir.add_child(secao("Calendário", Ui.coluna([_linha_tempo(p), Ui.rot("Pronto em %d semanas, por volta de %s." % [tot, m.data_txt(m.semana + tot)], 15, Ui.CINZA)], 6)))
 	var tex := Ui.coluna([Pecas.folha(FolhaRoteiro.monta(m, f, true), 18)], 14)
-	tex.add_child(Ui.linha([Ui.bot("Escalar tudo com o departamento", faz("O departamento de elenco fechou os cargos que faltavam.", func(): m.escalar_tudo(f))), Ui.bot("Abandonar o projeto", _cancela)], 8))
+	tex.add_child(Ui.linha([Ui.bot("Contratar todo mundo", Escalacao.abre.bind(jogo, f)), Ui.bot("Abandonar o projeto", _cancela)], 8))
 	return Ui.linha([Ui.enche(esq, 0.8), Ui.enche(rola("resumo", dir), 1.0), Ui.enche(rola("texto", tex), 0.95)], 22)
 
 
@@ -258,7 +258,7 @@ func _equipe() -> Control:
 		var falta := Producao.falta(f)
 		col.add_child(Ui.linha([Ui.cresce(Ui.rot("Clique num cargo para procurar alguém e negociar." if falta else "Equipe fechada. Dá para trocar pagando 10% do cachê.", 15, Ui.CINZA)),
 			Ui.bot_ic("dado", func(): Sorteio.nomes_novos(m, f); m.salvar(); jogo.atualizar(), "Batizar todas as personagens de novo", 17, "Sortear nomes"),
-			Ui.bot("Deixar o departamento fechar o resto", faz("O departamento de elenco fechou os cargos que faltavam.", func(): m.escalar_tudo(f)))]))
+			Ui.bot("Contratar todos de uma vez", Escalacao.abre.bind(jogo, f), true)]))
 	col.add_child(Ui.linha([Ui.enche(rola("vagas", vagas)), Ui.larg(rola("grupo", ElencoGrupo.monta(self, f, pode)), 290)], 18))
 	Ui.enche(col.get_child(-1)).get_child(1).size_flags_horizontal = SIZE_FILL
 	return col

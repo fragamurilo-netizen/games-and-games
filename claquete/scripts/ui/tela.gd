@@ -8,6 +8,8 @@ var est := {}              ## o que a pessoa escolheu neste lugar; sobrevive a s
 var _raiz: Control
 var _barra_alta: MarginContainer
 var _barra_nova := false
+var _atalhos: HBoxContainer
+var _arma := ""            ## atalho caro que espera o segundo clique
 
 
 func _ready() -> void:
@@ -34,6 +36,58 @@ func cabeca() -> Control:
 	return _barra_alta
 
 
+## Botões que fazem a tarefa por quem joga, no canto direito do título. Os que não cabem ficam em "Mais".
+func atalhos() -> Control:
+	_atalhos = Ui.linha([], 8)
+	return _atalhos
+
+
+func _enche_atalhos() -> void:
+	Ui.limpar(_atalhos)
+	var v := Atalhos.lista(m, str(get_meta("lugar", "")), str(est.get("filme", jogo.filme_sel)))
+	if v.is_empty(): return
+	_atalhos.add_child(Icone.no("varinha", 18, Ui.legivel(Ui.AMARELO)))
+	for a in v.slice(0, 3 if v.size() <= 3 else 2): _atalhos.add_child(_bot_atalho(a))
+	if v.size() <= 3: return
+	var mais := MenuButton.new()
+	mais.flat = false
+	mais.text = "Mais %d" % (v.size() - 2)
+	mais.size_flags_vertical = SIZE_SHRINK_CENTER
+	mais.tooltip_text = "Outras tarefas que podem ser feitas por você aqui"
+	var pop := mais.get_popup()
+	for i in range(2, v.size()):
+		pop.add_item(v[i].txt + ("  ·  " + m.dinheiro(v[i].custo) if v[i].custo > 0.0 else ""), i)
+		pop.set_item_tooltip(pop.item_count - 1, v[i].dica)
+	pop.id_pressed.connect(func(i): _usa_atalho(v[i]))
+	_atalhos.add_child(mais)
+
+
+func _bot_atalho(a: Dictionary) -> Button:
+	var preco: String = "  ·  " + m.dinheiro(a.custo) if a.custo > 0.0 else ""
+	var b := Ui.bot("Confirmar %s" % m.dinheiro(a.custo) if _arma == a.id else a.txt + preco, _usa_atalho.bind(a), _arma == a.id)
+	b.tooltip_text = a.dica
+	b.set_meta("atalho", a.id)
+	return b
+
+
+## Gasto alto pede um segundo clique, como na gaveta da Lia.
+func _usa_atalho(a: Dictionary) -> void:
+	if a.id == "escalar":
+		Escalacao.abre(jogo, m.filmes[str(est.get("filme", jogo.filme_sel))])
+		return
+	if Opcoes.ler(jogo, "confirmar") and a.custo > maxf(0.0, m.estudio.caixa) * float(Opcoes.ler(jogo, "limite")) / 100.0 and _arma != a.id:
+		_arma = a.id
+		_enche_atalhos()
+		if not _atalhos.get_children().any(func(x): return x.has_meta("atalho") and x.get_meta("atalho") == a.id): jogo.avisar("%s custa %s. Clique de novo para confirmar." % [a.txt, m.dinheiro(a.custo)])
+		return
+	_arma = ""
+	var r: String = a.faz.call()
+	if r: Assistente.anotar(m, r)
+	m.salvar()
+	jogo.atualizar()
+	jogo.avisar(r if r else "Não deu para fazer isso agora. Confira o caixa e as datas.")
+
+
 func refaz() -> void:
 	var rol := rolagens()
 	if is_instance_valid(_barra_alta) and not _barra_nova:
@@ -45,6 +99,7 @@ func refaz() -> void:
 	_raiz = monta()
 	add_child(_raiz)
 	_raiz.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	if is_instance_valid(_atalhos): _enche_atalhos()
 	if rol.size(): repoe.call_deferred(rol)
 
 

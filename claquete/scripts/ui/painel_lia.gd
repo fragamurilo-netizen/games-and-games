@@ -109,9 +109,9 @@ func _cartao(t: Dictionary) -> Control:
 	return Ui.painel(Ui.linha([ic, Ui.cresce(c)], 12), 13, Ui.PAINEL2)
 
 
-## Botão que gasta dinheiro. Acima de um décimo do caixa, o primeiro clique só arma.
+## Botão que gasta dinheiro. Gasto alto, conforme as opções: o primeiro clique só arma.
 func _acao(txt: String, id: String, custo: float, fn: Callable, forte := false) -> Button:
-	var pesa: bool = custo > maxf(0.0, m.estudio.caixa) * 0.1
+	var pesa: bool = Opcoes.ler(jogo, "confirmar") and custo > maxf(0.0, m.estudio.caixa) * float(Opcoes.ler(jogo, "limite")) / 100.0
 	if _confirma == id: return Ui.bot("Confirmar gasto de %s" % m.dinheiro(custo), func(): _confirma = ""; fn.call(), true)
 	return Ui.bot(txt, func():
 		if pesa:

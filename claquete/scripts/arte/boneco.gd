@@ -402,5 +402,4 @@ static func folha(ficha: Dictionary, op: Dictionary, pose: String, fases: int, d
 			s.em(Vector2((f + 0.5) * w, (d + 0.9) * h_))
 			Boneco.new(s, ficha, op).desenha(pose, float(f) / fases, direcoes[d], op.get("sombra", true))
 			s.fecha()
-	if ficha.has("esboco"): Grafite.risca(s, Rect2(), false)
 	return s.imagem(w * fases, h_ * direcoes.size(), Rect2(0, 0, w * fases, h_ * direcoes.size()))

@@ -5,7 +5,7 @@ extends RefCounted
 
 const Mostra := preload("res://scripts/sim/mostra.gd")
 const VERSAO := 2
-const PASTA := "user://partidas"
+static var PASTA := "user://partidas"   ## os testes trocam por outra, para não tocar nas partidas de ninguém
 const ANO_MIN := 1920
 const ANO_MAX := 2027
 
@@ -137,6 +137,18 @@ func assumir_vaga() -> bool:
 
 static func existe(vaga := "auto") -> bool:
 	return FileAccess.file_exists("%s/%s.sav" % [PASTA, vaga])
+
+
+## O que dizer de uma partida guardada sem abri-la inteira.
+static func resumo(vaga: String) -> Dictionary:
+	var a := FileAccess.open_compressed("%s/%s.sav" % [PASTA, vaga], FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+	if a == null: return {}
+	var d = a.get_var()
+	if not d is Dictionary or int(d.get("versao", 0)) != VERSAO: return {}
+	var x := Mundo.new()
+	x.ano0 = d.ano0
+	x.estudio = d.estudio
+	return {"semana": int(d.semana), "semente": d.rng_seed, "estudio": d.estudio.nome, "txt": "%s, %s em caixa, %d filmes" % [x.data_txt(int(d.semana)), x.dinheiro(d.estudio.caixa), d.filmes.values().filter(func(f): return f.get("estudio", "") == "jogador").size()]}
 
 
 static func abrir(vaga := "auto") -> Mundo:

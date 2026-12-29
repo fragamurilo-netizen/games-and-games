@@ -60,6 +60,7 @@ var locacoes := []
 var festivais := []
 var categorias := {}
 var cerimonias := []
+var tracos := {}          ## número Q -> [tom, textura, prega, cabelo, olhos] de registros públicos, para quem não está em rostos
 
 var _obras := []          ## linha em G -> [[linha em F, bits da função]...]
 var _obras_s := []
@@ -118,6 +119,8 @@ func carregar() -> void:
 		artes = _json("res://data/mundo/cartazes.json")
 	if FileAccess.file_exists("res://data/mundo/fontes_titulos.json"):
 		fontes_titulos = _json("res://data/mundo/fontes_titulos.json")
+	if FileAccess.file_exists("res://data/mundo/tracos.json"):
+		tracos = _json("res://data/mundo/tracos.json")
 	if FileAccess.file_exists("res://data/mundo/notas.json"):
 		notas = _json("res://data/mundo/notas.json")
 	_indexar()

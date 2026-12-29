@@ -1,13 +1,13 @@
 class_name Retrato
 extends Control
-## Pessoa num quadro, sempre desenhada pelo motor 2D: busto ilustrado com os traços da pessoa, ou estudo a lápis para quem não
-## tem aparência registrada na base. O jogo não usa fotografia.
+## Pessoa num quadro, sempre desenhada pelo motor 2D: busto ilustrado com os traços da pessoa. Quando a base não
+## descreve a pessoa em detalhe, o retrato é aproximado e a dica diz isso. O jogo não usa fotografia.
 
 const CORES := [Color("3a5a78"), Color("7a5140"), Color("47684f"), Color("6a4a72"), Color("864848"), Color("46686f"), Color("736544"), Color("545a86")]
 var p := {}
 var tex: Texture2D
 var cor := Color.WHITE
-var esboco := false
+var aprox := false
 var _prova := false
 var _gestos := []
 var _tempo := 0.0
@@ -28,10 +28,10 @@ static func novo(m: Mundo, id: Variant, w := 96.0, h := 0.0, op := {}) -> Retrat
 	r.cor = op.get("cor", CORES[absi(hash(r.p.id)) % CORES.size()])
 	var ano: int = op.get("ano", m.ano())
 	var ficha := Figurino.ficha(r.p, ano)
-	r.esboco = ficha.has("esboco")
-	if r.esboco:
+	r.aprox = ficha.has("aprox")
+	if r.aprox:
 		r.mouse_filter = Control.MOUSE_FILTER_PASS
-		r.tooltip_text = "Estudo a lápis: a base não tem a aparência desta pessoa."
+		r.tooltip_text = "Retrato aproximado, pelo país, idade, altura e peso: a base ainda não descreve o rosto desta pessoa."
 	var estilo := {"idade": Figurino.idade(r.p, ano), "roupa": op.get("roupa", m.roupa_de(r.p, ano)), "expr": op.get("expr", ["sorriso", "neutro", "charme", "serio"][absi(hash(r.p.id)) / 7 % 4])}
 	for k in ["giro_teste", "luz_teste"]:
 		if op.has(k): estilo[k] = op[k]
@@ -43,7 +43,7 @@ static func novo(m: Mundo, id: Variant, w := 96.0, h := 0.0, op := {}) -> Retrat
 		r._gestos = [r.tex]
 		for e in [{"pisca": 1.0}, {"abre": 0.27, "sobr": 0.06}, {"abre": 0.48, "sobr": 0.17}, {"cenho": -0.4, "sorriso": 0.09}]:
 			r._gestos.append(Fabrica.busto(ficha, estilo.merged({"expr": e}, true), int(w * zoom), int(h * zoom), "retrato"))
-	r.set_process(not r._gestos.is_empty())
+	r.set_process(not r._gestos.is_empty() and not Ui.calmo)
 	return r
 
 
@@ -82,8 +82,8 @@ static func _fundo() -> GradientTexture2D:
 
 func _draw() -> void:
 	var a := Rect2(Vector2.ZERO, size)
-	draw_rect(a, Grafite.PAPEL if esboco else cor)
-	if not esboco: draw_texture_rect(_fundo(), a, false)
+	draw_rect(a, cor)
+	draw_texture_rect(_fundo(), a, false)
 	if tex == null: return
 	if _prova and tex.get_width() > 8:
 		var t := tex.get_size()

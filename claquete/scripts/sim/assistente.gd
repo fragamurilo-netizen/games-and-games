@@ -274,18 +274,21 @@ static func anotar(m: Mundo, txt: String) -> void:
 
 ## Toda semana, faz o que a pessoa entregou. Gastos grandes seguem o mesmo limite de caixa das sugestões.
 static func semana(m: Mundo) -> void:
-	if m.estudio.get("lia", {}).get("areas", []).is_empty(): return
-	if cuida(m, "decisoes"):
+	var autos := m.meus().filter(func(f): return f.get("auto", false) and f.fase not in ["cartaz", "catalogo", "cancelado"])
+	if m.estudio.get("lia", {}).get("areas", []).is_empty() and autos.is_empty(): return
+	if cuida(m, "decisoes") or autos:
 		while m.pendencias and m.pendencias[0].tipo in ["producao", "janela", "campanha"]:
 			var p: Dictionary = m.pendencias[0]
+			if not cuida(m, "decisoes") and not autos.any(func(f): return f.id == p.get("filme", "")): break
 			var k := escolha(m, p)
 			var o: Dictionary = p.opcoes[k]
 			var r := m.decidir(k)
 			anotar(m, "%s: escolhi \"%s\".%s" % [p.titulo, o.t, " " + r if r else ""])
 	for t in tarefas(m):
-		if t.faz == "" or not cuida(m, t.area) or t.custo > livre(m) * (0.7 if t.faz == "sinal" else 0.25): continue
+		var meu: bool = cuida(m, t.area) or (t.filme != "" and m.filmes[t.filme].get("auto", false))
+		if t.faz == "" or not meu or t.custo > livre(m) * (0.7 if t.faz == "sinal" else 0.25): continue
 		if t.faz in ["equipe", "agenda"] and int(m.filmes[t.filme].get("lia_tentou", -9)) > m.semana - 3: continue
-		if t.faz == "estreia" and (Trailer.pode(m.filmes[t.filme]) and m.filmes[t.filme].trailer.is_empty() and cuida(m, "arte")): continue
+		if t.faz == "estreia" and (Trailer.pode(m.filmes[t.filme]) and m.filmes[t.filme].trailer.is_empty() and (cuida(m, "arte") or m.filmes[t.filme].get("auto", false))): continue
 		if t.filme: m.filmes[t.filme].lia_tentou = m.semana
 		var r := fazer(m, t)
 		if r: anotar(m, r)

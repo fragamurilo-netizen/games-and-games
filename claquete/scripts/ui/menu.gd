@@ -173,11 +173,12 @@ func _inicio() -> Control:
 		jogo.troca_modo()
 		theme = Ui.tema()
 		etapa(0), "Modo claro ou escuro", 20)
-	modo.size_flags_horizontal = SIZE_SHRINK_END
-	modo.size_flags_vertical = SIZE_SHRINK_BEGIN
+	var canto := Ui.linha([Ui.bot_ic("engrenagem", func(): jogo.opcoes(), "Tela, som, tempo, salvamento e teclas", 20, "Opções"), modo], 8)
+	canto.size_flags_horizontal = SIZE_SHRINK_END
+	canto.size_flags_vertical = SIZE_SHRINK_BEGIN
 	var tudo := MarginContainer.new()
 	tudo.add_child(centro)
-	tudo.add_child(Ui.margem(modo, 24, 24))
+	tudo.add_child(Ui.margem(canto, 24, 24, 24))
 	tudo.get_child(1).mouse_filter = MOUSE_FILTER_IGNORE
 	return tudo
 

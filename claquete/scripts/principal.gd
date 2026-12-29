@@ -2,8 +2,10 @@ extends Control
 ## Casca do jogo: menu inicial, lote, relógio, lugares que se abrem por cima e decisões pendentes.
 
 const Guia := preload("res://scripts/ui/guia.gd")
-const PREFS := "user://preferencias.cfg"
+var PREFS := "user://preferencias.cfg"
 var prefs := ConfigFile.new()
+var _alvo := {}            ## destino escolhido em "Avançar até": {nome, ate}
+var _veloc_antes := 0
 const SEG_SEMANA := [0.0, 9.0, 3.6, 1.1]   ## duração de uma semana em cada velocidade
 ## lugar: [nome, cor, script da tela, prédio do lote, ícone]
 const LUGARES := {
@@ -19,10 +21,11 @@ const LUGARES := {
 	"cinemateca": ["Cinemateca", Color("59b8a6"), "tela_cinemateca", "dados", "rolo"],
 	"selo": ["Meu selo", Color("e0523f"), "tela_selo", "escritorio", "selo"],
 	"rivais": ["Rivais e mercado", Color("d1603d"), "tela_rivais", "cinema", "fogo"],
+	"estrelato": ["Estrelato", Color("e8b84a"), "tela_estrelato", "talentos", "estrela"],
 	"acervo": ["História do cinema", Color("b08a63"), "tela_acervo", "dados", "rolo"]}
 ## Ordem do menu do lado. Cada grupo é uma etapa da vida do estúdio.
 const GRUPOS := [["ESTÚDIO", ["escritorio", "diretoria", "fundador", "selo"]], ["CRIAR", ["roteiros", "elenco", "filmes", "montagem", "atelie", "series"]],
-	["LANÇAR", ["mercado", "viagens", "premios"]], ["MUNDO", ["rivais", "olheiros", "bastidores", "jornal", "dados", "cinemateca", "acervo"]]]
+	["LANÇAR", ["mercado", "viagens", "premios"]], ["MUNDO", ["rivais", "estrelato", "olheiros", "bastidores", "jornal", "dados", "cinemateca", "acervo"]]]
 ## Nome que cabe no menu e a frase que diz para que serve o lugar.
 const CURTOS := {
 	"escritorio": ["Escritório", "Caixa, dívidas, setores do estúdio e o que precisa de você hoje."],
@@ -30,6 +33,7 @@ const CURTOS := {
 	"fundador": ["Minha carreira", "Sua vida de artista: papéis, convites de fora, agenda e palcos."],
 	"selo": ["Meu selo", "A cara da casa: o que ela defende, quem a segue e os filmes que ela compra para lançar."],
 	"rivais": ["Rivais", "O mercado ao vivo: as casas concorrentes, quem as comanda e as estreias de todo mundo."],
+	"estrelato": ["Estrelato", "Gente que nasce anônima e pode virar lenda: quem sobe, quem cai e quem você promove."],
 	"roteiros": ["Roteiros", "Compre um texto pronto, encomende uma história ou sorteie uma ideia nova."],
 	"elenco": ["Elenco e equipe", "Procure artistas do mundo todo, compare e contrate."],
 	"filmes": ["Meus filmes", "Cada produção, da equipe e verba até o último dia de filmagem."],
@@ -88,6 +92,12 @@ func _ready() -> void:
 func _notification(o: int) -> void:
 	if o == NOTIFICATION_WM_CLOSE_REQUEST and m and m.fim == "":
 		m.salvar()
+	if o == NOTIFICATION_APPLICATION_FOCUS_OUT and prefs:
+		if m and is_instance_valid(hud) and Opcoes.ler(self, "pausa_foco") and veloc > 0:
+			define_veloc(0)
+			avisar("Pausei enquanto você estava fora.")
+		if Opcoes.ler(self, "mudo_foco"): AudioServer.set_bus_mute(0, true)
+	if o == NOTIFICATION_APPLICATION_FOCUS_IN and prefs: AudioServer.set_bus_mute(0, int(Opcoes.ler(self, "volume")) == 0)
 
 
 func _unhandled_key_input(e: InputEvent) -> void:
@@ -95,10 +105,20 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		_preferencia("cheia", get_window().mode != Window.MODE_FULLSCREEN)
 		get_viewport().set_input_as_handled()
 		return
+	if m == null and e.is_pressed() and e.keycode == KEY_ESCAPE and is_instance_valid(camada) and camada.visible:
+		_fecha_camada()
+		get_viewport().set_input_as_handled()
+		return
 	if m == null or not e.is_pressed() or e.is_echo():
 		return
 	if e.keycode == KEY_K and e.is_command_or_control_pressed() and not camada.visible:
 		busca()
+		get_viewport().set_input_as_handled()
+		return
+	if e.is_command_or_control_pressed() and not camada.visible and e.keycode in [KEY_S, KEY_Z]:
+		if get_viewport().gui_get_focus_owner() is LineEdit or get_viewport().gui_get_focus_owner() is TextEdit: return
+		if e.keycode == KEY_S: _guardar("auto", false)
+		else: desfaz_semana()
 		get_viewport().set_input_as_handled()
 		return
 	if e.keycode == KEY_ESCAPE:
@@ -113,6 +133,10 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		return
 	elif e.keycode == KEY_L:
 		assistente()
+	elif e.keycode == KEY_T:
+		var fs := m.meus("desenvolvimento").filter(func(f): return not Producao.falta_cargos(f).is_empty())
+		if fs: Escalacao.abre(self, m.filmes[filme_sel] if fs.any(func(f): return f.id == filme_sel) else fs[-1])
+		else: avisar("Nenhum filme em preparação tem cargo vazio.")
 	elif e.keycode == KEY_F1:
 		guia()
 	elif e.keycode == KEY_F3:
@@ -211,7 +235,7 @@ func _mostra(t: String) -> void:
 	if t in ["diretoria", "fundador", "escritorio", "roteiros", "elenco", "montagem", "atelie", "cinemateca"]: define_veloc(0)
 	local = t
 	_monta_tela()
-	if novo:
+	if novo and not Ui.calmo:
 		_caixa_tela.modulate.a = 0.0
 		create_tween().tween_property(_caixa_tela, "modulate:a", 1.0, 0.16)
 
@@ -304,7 +328,7 @@ func _monta_tela() -> void:
 	var volta := Ui.bot_ic("voltar", voltar, "Voltar para %s (Esc)" % ("a tela anterior" if _historia.size() else "o lote do estúdio"), 18)
 	var frase := Ui.corta(Ui.rot(CURTOS[local][1], 15, Ui.CINZA))
 	frase.size_flags_vertical = SIZE_SHRINK_END
-	var cab := Ui.linha([volta, Ui.tit(CURTOS[local][0], 34), Ui.cresce(Ui.margem(frase, 4, 0, 0, 5))], 12)
+	var cab := Ui.linha([volta, Ui.tit(CURTOS[local][0], 34), Ui.cresce(Ui.margem(frase, 4, 0, 0, 5)), tela_no.atalhos()], 12)
 	var extra: Control = tela_no.cabeca()
 	var alto := Ui.coluna([cab], 4)
 	if extra: alto.add_child(extra)
@@ -355,23 +379,27 @@ func define_veloc(v: int) -> void:
 	veloc = v
 	if v == 0:
 		pulando = 0
+		_alvo = {}
 	hud.marca_veloc(v)
 
 
-## Corre até uma decisão, uma estreia ou uma mudança de fase, no máximo doze semanas.
+## Corre até uma decisão, uma estreia ou uma mudança de fase, no máximo as semanas escolhidas nas opções.
 func pular() -> void:
 	if camada.visible:
 		return
-	pulando = 12
+	if not _alvo.is_empty():
+		ir_ate(_alvo.nome, _alvo.ate)
+		return
+	var n := int(Opcoes.ler(self, "ate"))
 	define_veloc(3)
-	pulando = 12
+	pulando = n
 
 
 func _process(dt: float) -> void:
 	if m == null or lote == null or not is_instance_valid(lote):
 		return
 	if veloc > 0 and not camada.visible:
-		relogio += dt / SEG_SEMANA[veloc]
+		relogio += dt / (SEG_SEMANA[veloc] * float(Opcoes.ler(self, "ritmo")) / 100.0)
 		if relogio >= 1.0:
 			relogio = 0.0
 			_passa_semana()
@@ -382,24 +410,63 @@ func _process(dt: float) -> void:
 
 func _passa_semana() -> void:
 	var fases := m.meus().map(func(f): return f.fase)
+	var azul: bool = m.estudio.caixa >= 0.0
+	var antes := veloc
+	var alvo := _alvo
+	Opcoes.guarda(self)
 	if not m.avancar():
 		define_veloc(0)
 		atualizar()
 		return
-	if not m.pendencias.is_empty() or m.fim != "" or m.meus().map(func(f): return f.fase) != fases:
-		if pulando > 0 or not m.pendencias.is_empty() or m.fim != "":
-			define_veloc(0)
+	var mudou := m.meus().map(func(f): return f.fase) != fases
+	if not m.pendencias.is_empty() or m.fim != "":
+		_veloc_antes = antes if pulando == 0 else 0
+		define_veloc(0)
+	elif mudou and (pulando > 0 or Opcoes.ler(self, "pausa_fase")) and alvo.is_empty(): define_veloc(0)
 	elif pulando > 0:
 		pulando -= 1
-		if pulando == 0:
+		if pulando == 0: define_veloc(0)
+	if not alvo.is_empty():
+		if int(alvo.ate) > m.semana and veloc == 0 and m.fim == "":   # uma decisão parou no meio; o destino continua valendo
+			_alvo = alvo
+		elif int(alvo.ate) <= m.semana:
 			define_veloc(0)
-	if prefs.get_value("geral", "pausar", true) and m.fundador.get("agencia", {}).get("ativos", []).any(func(x): return x.estado == "oferta" and x.prazo == m.semana + 1):
+			avisar("Chegamos: %s." % alvo.nome)
+	if azul and m.estudio.caixa < 0.0 and Opcoes.ler(self, "pausa_vermelho"):
+		define_veloc(0)
+		avisar("O caixa ficou negativo. Com 16 semanas assim, o banco fecha o estúdio.")
+	if Opcoes.ler(self, "pausar") and m.fundador.get("agencia", {}).get("ativos", []).any(func(x): return x.estado == "oferta" and x.prazo == m.semana + 1):
 		define_veloc(0)
 		avisar("Convite vence em uma semana. Abra Minha carreira ou pressione F1.")
-	if m.semana % 2 == 0 and m.salvar() != OK:
+	if m.semana % int(Opcoes.ler(self, "salvar")) == 0 and m.salvar() != OK:
 		define_veloc(0)
 		avisar("Falha no salvamento automático. Verifique o espaço livre.")
 	atualizar()
+
+
+## Destinos para pular direto: [nome, semana]. Só entram os que ainda não chegaram.
+func destinos() -> Array:
+	var v := []
+	for f in m.meus():
+		if f.fase == "pronto" and int(f.data) > m.semana: v.append(["Estreia de %s" % f.titulo, int(f.data)])
+	var fila := []
+	for c in Banco.cerimonias:
+		if m.ano() < int(c.desde): continue
+		fila.append([c.nome, m.semana + (Viagens.semanas_ate(m, c) if Viagens.semanas_ate(m, c) > 0 else 52), float(c.peso)])
+	fila.sort_custom(func(a, b): return a[2] > b[2])
+	for x in fila.slice(0, 4): v.append([x[0], x[1]])
+	v.append(["Começo de %d" % (m.ano() + 1), m.semana + 52 - m.semana % 52])
+	for n in [4, 13, 26]: v.append(["Daqui a %d semanas" % n, m.semana + n])
+	v.sort_custom(func(a, b): return a[1] < b[1])
+	return v
+
+
+## Corre até a semana pedida. Decisões ainda param o tempo; clicar em Avançar retoma o caminho.
+func ir_ate(nome: String, semana_: int) -> void:
+	if camada.visible: return
+	define_veloc(3)
+	pulando = maxi(1, semana_ - m.semana)
+	_alvo = {"nome": nome, "ate": semana_}
 
 
 ## Usado pelos testes: avança já, sem esperar o relógio.
@@ -511,7 +578,9 @@ func _aplicar_preferencias() -> void:
 	var modo := Window.MODE_FULLSCREEN if prefs.get_value("geral", "cheia", false) else Window.MODE_WINDOWED
 	if DisplayServer.get_name() != "headless" and (get_window().mode == Window.MODE_FULLSCREEN) != (modo == Window.MODE_FULLSCREEN):
 		get_window().mode = modo
-	get_window().content_scale_factor = clampf(float(prefs.get_value("geral", "escala", 100)) / 100.0, 0.9, 1.1)
+	get_window().content_scale_factor = clampf(float(prefs.get_value("geral", "escala", 100)) / 100.0, 0.9, 1.25)
+	Engine.max_fps = maxi(0, int(Opcoes.ler(self, "quadros")))
+	Ui.calmo = Opcoes.ler(self, "calmo")
 
 
 func _preferencia(k: String, v: Variant) -> void:
@@ -520,21 +589,37 @@ func _preferencia(k: String, v: Variant) -> void:
 	if prefs.save(PREFS) != OK and m: avisar("Não foi possível salvar as preferências.")
 
 
-func opcoes() -> void:
-	var v := int(prefs.get_value("geral", "volume", 100))
-	var texto := Ui.rot("Volume geral   ·   %d%%" % v, 16, Ui.TINTA)
-	var des := Ui.desliza(v, 0, 100, 5, func(n):
-		texto.text = "Volume geral   ·   %d%%" % n
-		_preferencia("volume", int(n)))
-	var ver := Ui.escolha([[false, "Janela"], [true, "Tela cheia"]], prefs.get_value("geral", "cheia", false), func(x): _preferencia("cheia", x))
-	var tamanho := Ui.escolha([[90, "Compacta"], [100, "Normal"], [110, "Ampliada"]], prefs.get_value("geral", "escala", 100), func(x): _preferencia("escala", x))
-	var av := Ui.escolha([[true, "Pausar"], [false, "Continuar"]], prefs.get_value("geral", "pausar", true), func(x): _preferencia("pausar", x))
-	var tema_ := Ui.escolha([[false, "Escuro"], [true, "Claro"]], Ui.claro, func(x):
-		if x != Ui.claro:
-			troca_modo()
-			opcoes())
-	janela(Ui.coluna([Ui.tit("Opções", 42), Ui.rot("Cores da tela"), tema_, texto, des, Ui.rot("Modo de exibição   ·   F11"), ver, Ui.rot("Tamanho da interface"), tamanho,
-		Ui.rot("Quando faltar uma semana para um convite vencer"), av, Ui.separador(), Ui.bot("Voltar à pausa", menu_pausa, true)], 13), 570, true)
+func opcoes(aba := "tela") -> void:
+	if m == null:   # aberta do menu inicial, que não tem a camada da partida
+		if not is_instance_valid(camada) or not camada.is_inside_tree():
+			camada = Control.new()
+			camada.set_anchors_preset(PRESET_FULL_RECT)
+			add_child(camada)
+	Opcoes.abre(self, aba)
+
+
+## As cerimônias que abrem em tela cheia, conforme as opções. O que não abre é resolvido do mesmo jeito.
+func _abre_noite(p: Dictionary) -> bool:
+	match str(Opcoes.ler(self, "noites")):
+		"nunca": return false
+		"minhas":
+			if p.tipo == "estreia": return true
+			var q := NoiteGala.achar(m, p)
+			return q.get("cats", []).any(func(c): return c.get("meu", false) or c.get("indicados", []).any(func(x): return x.get("meu", false)))
+	return true
+
+
+## Volta à velocidade em que o tempo corria antes de a decisão parar tudo, se a pessoa quiser.
+func _retoma() -> void:
+	if _veloc_antes > 0 and Opcoes.ler(self, "seguir") and m and m.pendencias.is_empty() and m.fim == "": define_veloc(_veloc_antes)
+	_veloc_antes = 0
+
+
+## Desfaz a última semana, com a cópia guardada antes de ela correr.
+func desfaz_semana() -> void:
+	var v := Opcoes.copias(m).filter(func(x): return x.vaga == "semana" and x.semana < m.semana)
+	if v.is_empty(): avisar("Não há cópia da semana anterior para voltar.")
+	else: Opcoes.voltar(self, "semana")
 
 
 func menu_pausa() -> void:
@@ -570,11 +655,13 @@ func _guardar(chave: String, sair: bool) -> void:
 
 
 func _camada() -> void:
+	if m == null: return
 	if camada.has_meta("fecha"):
 		return
 	Ui.limpar(camada)
 	camada.visible = m.fim != "" or not m.pendencias.is_empty()
 	if not camada.visible:
+		_retoma()
 		return
 	var cx: VBoxContainer
 	if m.fim != "":
@@ -585,6 +672,11 @@ func _camada() -> void:
 		janela(cx)
 		return
 	var p: Dictionary = m.pendencias[0]
+	if p.tipo in ["estreia", "festa"] and not _abre_noite(p):
+		m.decidir(0)
+		avisar("%s: o resultado está no jornal." % p.titulo)
+		atualizar.call_deferred()
+		return
 	if p.tipo == "estreia" and m.filmes.has(p.filme):
 		var n := NoiteEstreia.new()
 		camada.add_child(n)

@@ -120,6 +120,24 @@ func _relogio() -> Control:
 		bot_vel.append(b)
 		l.add_child(b)
 	l.add_child(Ui.bot_ic("pular", func(): jogo.pular(), "Avançar até acontecer algo importante (4)", 18, "Avançar"))
+	var ate := MenuButton.new()
+	ate.flat = false
+	ate.icon = Icone.tex("desce", 12, Ui.TINTA)
+	ate.tooltip_text = "Avançar até uma data"
+	ate.size_flags_vertical = SIZE_SHRINK_CENTER
+	for e in ["normal", "hover", "pressed", "disabled"]:
+		var s: StyleBoxFlat = Ui.tema().get_stylebox(e, "Button").duplicate()
+		s.content_margin_left = 7; s.content_margin_right = 7
+		ate.add_theme_stylebox_override(e, s)
+	ate.custom_minimum_size.y = 34
+	ate.about_to_popup.connect(func():
+		var pop := ate.get_popup()
+		pop.clear()
+		for x in jogo.destinos(): pop.add_item("%s   ·   %s" % [x[0], jogo.m.data_curta(x[1])]))
+	ate.get_popup().index_pressed.connect(func(i):
+		var d: Array = jogo.destinos()
+		if i < d.size(): jogo.ir_ate(d[i][0], d[i][1]))
+	l.add_child(ate)
 	return l
 
 

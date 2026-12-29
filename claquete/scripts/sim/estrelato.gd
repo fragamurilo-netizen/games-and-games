@@ -5,7 +5,7 @@ extends RefCounted
 ## personagens inventados e adultos. Tudo sorteia à parte e não desloca a sorte do resto da partida.
 
 const VERSAO := 1
-const INICIAIS := 150
+const INICIAIS := 240
 ## [fama a partir de, nome F, nome M, o que muda]
 const DEGRAUS := [[0.0, "Anônima", "Anônimo", "Ninguém sabe o nome. O cachê é mínimo e quase todo papel serve."],
 	[15.0, "Promessa", "Promessa", "A crítica já anotou o nome. O público ainda não."],
@@ -85,7 +85,7 @@ static func _nasce(m: Mundo, papel: String, idade: int, id: String) -> Dictionar
 ## Turma nova todo ano. Antes de 2025 a base real ainda traz estreantes; depois ela acaba e a turma cresce.
 static func virar_ano(m: Mundo) -> void:
 	_a_parte(m, "turma", func():
-		for i in (18 if m.ano() < 2025 else 34):
+		for i in (24 if m.ano() < 2025 else 40):
 			var papel: String = "ator" if i % 6 < 4 else m.sortear(["direcao", "roteiro", "fotografia", "musica", "montagem"])
 			var p := _nasce(m, papel, m.rng.randi_range(18, 27) if papel == "ator" else m.rng.randi_range(24, 38), m.novo_id("n"))
 			p.fama = m.rng.randf_range(6, 20))
@@ -121,7 +121,10 @@ static func adulto_inventado(m: Mundo, id: String) -> bool:
 
 ## A cada trimestre, o que aconteceu com quem não está no seu set.
 static func semana(m: Mundo) -> void:
-	if m.semana % 13 != 5: return
+	if m.semana % 13 == 5: _trimestre_a_parte(m)
+
+
+static func _trimestre_a_parte(m: Mundo) -> void:
 	_a_parte(m, "trimestre", func(): _trimestre(m))
 
 
@@ -191,10 +194,11 @@ static func inventados(m: Mundo, atores := true) -> Array:
 	return m.novatos.keys().filter(func(id): return adulto_inventado(m, id) and not m.vivo(id).get("apos", false) and (not atores or int(m.novatos[id].bits) & 1))
 
 
-## Variação de fama contra o começo do ano anterior.
+## Variação de fama em seis a dezoito meses: no primeiro semestre compara com o começo do ano passado.
 static func variacao(m: Mundo, id: String) -> float:
 	var c: Array = m.novatos.get(id, {}).get("curva", [])
-	return m.fama(id) - float(c[-1][1]) if c else 0.0
+	if c.is_empty(): return 0.0
+	return m.fama(id) - float(c[-2 if c.size() > 1 and m.semana % 52 < 26 else -1][1])
 
 
 static func em_alta(m: Mundo, n := 6) -> Array:

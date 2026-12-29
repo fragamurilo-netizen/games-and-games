@@ -125,7 +125,6 @@ func busto(ficha: Dictionary, op: Dictionary, w: int, h: int, tipo := "busto") -
 			c.busto()
 		if dir.has("fundo"):
 			s.forma(Svg.ret(vb.position.x, vb.position.y, vb.size.x, vb.size.y), s.linear(Vector2(0, 0.92), Vector2(0, vb.end.y), [[0, Color(0.035, 0.04, 0.08, 0)], [1, Color(0.035, 0.04, 0.08, 0.52)]]))
-		if ficha.has("esboco"): Grafite.risca(s, vb)
 		return s.imagem(w, h, vb))
 
 
