@@ -270,6 +270,53 @@ static func pe_na_barreira(z: float, hh: float, alt: float) -> Dictionary:
 	return Athlete.sample_keys(keys, z)
 
 
+## Passagem de barreira: a pose depende só de onde o quadril está em relação à travessa (z, em metros), então o pé de
+## ataque passa por cima dela em qualquer velocidade. take e land são o impulso e a queda desta passagem.
+## Perna de ataque direita; esq troca os lados. solto 0 a 1: passagem alta, tronco mais em pé.
+static func barreirista(z: float, take: float, land: float, hh: float, alt: float, esq := false, solto := 0.0) -> Dictionary:
+	var k := hh / 0.95
+	z = 2.1 * z / maxf(take, 0.6) if z < 0.0 else 1.45 * z / maxf(land, 0.6)
+	var topo := maxf(alt + 0.255 * k, 0.95 * k + 0.09) + 0.07 * solto
+	var pe := alt + 0.115                  # tornozelo de ataque sobre a travessa
+	var deita := lerpf(0.5, 1.0, clampf((alt - 0.70) / 0.35, 0.0, 1.0)) * (1.0 - 0.35 * solto)
+	var keys := [
+		[-2.35, {"hip": Vector3(0, 0.93, 0) * k, "rot": Vector3(6, 0, 0), "spine": Vector3(8, 0, 0), "fl": Vector3(0.08, 0.10, -0.12) * k, "flf": Vector3(0.05, -0.25, 1), "flp": Vector3(0.1, 0, 1),
+			"fr": Vector3(-0.09, 0.50, -0.05) * k, "frf": Vector3(0, -0.5, 1), "frp": Vector3(-0.1, 0.2, 1), "al": Vector3(0, 12, 0), "el": 90.0, "ar": Vector3(5, 12, 0), "er": 90.0}],
+		[-2.10, {"hip": Vector3(0, 0.975, 0) * k, "rot": Vector3(9, 0, 0), "spine": Vector3(10, 0, 0), "fl": Vector3(0.07, 0.135, -0.40) * k, "flf": Vector3(0.05, -0.85, 0.7), "flp": Vector3(0.1, 0, 1),
+			"fr": Vector3(-0.09, 0.62, 0.22) * k, "frf": Vector3(0, -0.25, 1), "frp": Vector3(-0.08, 0.5, 1), "al": Vector3(38, 14, 0), "el": 82.0, "ar": Vector3(-34, 14, 0), "er": 88.0}],
+		[-1.45, {"hip": Vector3(0, lerpf(0.975 * k, topo, 0.62), 0), "rot": Vector3(11, 0, 0), "spine": Vector3(12 + 8 * deita, 0, 0), "fl": Vector3(0.09, 0.44, -0.74) * k, "flf": Vector3(0.1, -0.95, 0.15), "flp": Vector3(0.35, -0.1, 1),
+			"fr": Vector3(-0.08 * k, lerpf(0.78 * k, pe, 0.55), 0.60 * k), "frf": Vector3(0, 0.55, 1), "frp": Vector3(-0.05, 0.9, 0.7), "al": Vector3(85, 14, 0), "el": 45.0, "ar": Vector3(-42, 16, 0), "er": 92.0}],
+		[-0.80, {"hip": Vector3(0, topo - 0.015, 0), "rot": Vector3(13, 0, 0), "spine": Vector3(14 + 20 * deita, 0, 0), "fl": Vector3(0.18 * k, lerpf(0.80 * k, alt, 0.35), -0.62 * k), "flf": Vector3(0.45, -0.75, -0.1), "flp": Vector3(1, 0.0, 0.55),
+			"fr": Vector3(-0.07 * k, pe + 0.03, 0.80 * k), "frf": Vector3(0, 0.95, 0.6), "frp": Vector3(-0.05, 1, 0.3), "al": Vector3(100, 10, 0), "el": 22.0, "ar": Vector3(-38, 20, 0), "er": 95.0}],
+		[-0.25, {"hip": Vector3(0, topo, 0), "rot": Vector3(14, 0, 0), "spine": Vector3(14 + 22 * deita, 0, 0), "fl": Vector3(0.36 * k, alt + 0.03, -0.44 * k), "flf": Vector3(0.95, -0.25, 0.15), "flp": Vector3(1, 0.25, 0.35),
+			"fr": Vector3(-0.07 * k, pe - 0.06, 0.78 * k), "frf": Vector3(0, 0.7, 0.8), "frp": Vector3(-0.05, 1, 0.4), "al": Vector3(84, 22, 0), "el": 25.0, "ar": Vector3(-25, 24, 0), "er": 92.0}],
+		[0.12, {"hip": Vector3(0, topo - 0.02, 0), "rot": Vector3(13, 0, 0), "spine": Vector3(13 + 18 * deita, 0, 0), "fl": Vector3(0.37 * k, alt + 0.10, -0.16 * k), "flf": Vector3(0.95, -0.1, 0.35), "flp": Vector3(1, 0.45, 0.35),
+			"fr": Vector3(-0.07 * k, lerpf(pe, 0.55 * k, 0.55), 0.66 * k), "frf": Vector3(0, 0.25, 1), "frp": Vector3(-0.05, 0.5, 1), "al": Vector3(38, 40, 0), "el": 45.0, "ar": Vector3(4, 22, 0), "er": 90.0}],
+		[0.62, {"hip": Vector3(0, lerpf(0.965 * k, topo, 0.66), 0), "rot": Vector3(11, 0, 0), "spine": Vector3(12 + 10 * deita, 0, 0), "fl": Vector3(0.26 * k, maxf(alt * 0.98, 0.80 * k), 0.06 * k), "flf": Vector3(0.6, -0.1, 0.9), "flp": Vector3(0.85, 0.7, 0.8),
+			"fr": Vector3(-0.07, 0.44, 0.44) * k, "frf": Vector3(0, -0.1, 1), "frp": Vector3(-0.05, 0.2, 1), "al": Vector3(-14, 34, 0), "el": 78.0, "ar": Vector3(30, 16, 0), "er": 88.0}],
+		[1.10, {"hip": Vector3(0, lerpf(0.965 * k, topo, 0.26), 0), "rot": Vector3(9, 0, 0), "spine": Vector3(11 + 4 * deita, 0, 0), "fl": Vector3(0.13, 0.74, 0.24) * k, "flf": Vector3(0.15, -0.1, 1), "flp": Vector3(0.3, 0.8, 1),
+			"fr": Vector3(-0.07, 0.21, 0.22) * k, "frf": Vector3(0, -0.4, 1), "frp": Vector3(-0.05, 0.1, 1), "al": Vector3(-34, 20, 0), "el": 90.0, "ar": Vector3(42, 13, 0), "er": 85.0}],
+		[1.45, {"hip": Vector3(0, 0.965, 0) * k, "rot": Vector3(9, 0, 0), "spine": Vector3(10, 0, 0), "fl": Vector3(0.09, 0.62, 0.30) * k, "flf": Vector3(0.05, -0.1, 1), "flp": Vector3(0.12, 0.7, 1),
+			"fr": Vector3(-0.07, 0.125, 0.02) * k, "frf": Vector3(0, -0.6, 1), "frp": Vector3(-0.05, 0.1, 1), "al": Vector3(-40, 14, 0), "el": 90.0, "ar": Vector3(45, 12, 0), "er": 85.0}],
+		[1.85, {"hip": Vector3(0, 0.95, 0) * k, "rot": Vector3(8, 0, 0), "spine": Vector3(9, 0, 0), "fl": Vector3(0.08, 0.50, 0.44) * k, "flf": Vector3(0, 0.1, 1), "flp": Vector3(0.1, 0.4, 1),
+			"fr": Vector3(-0.07, 0.125, -0.36) * k, "frf": Vector3(0, -0.8, 0.7), "frp": Vector3(-0.05, 0.1, 1), "al": Vector3(-20, 13, 0), "el": 90.0, "ar": Vector3(20, 12, 0), "er": 88.0}],
+	]
+	var r := Athlete.sample_keys(keys, z)
+	var frente := (r["rot"] as Vector3).x + (r["spine"] as Vector3).x
+	r["head"] = Vector3(-0.72 * frente, 0, 0)
+	if esq:
+		for p: Array in [["fl", "fr"], ["flf", "frf"], ["flp", "frp"]]:
+			var a: Vector3 = r[p[0]]
+			var b: Vector3 = r[p[1]]
+			r[p[0]] = Vector3(-b.x, b.y, b.z)
+			r[p[1]] = Vector3(-a.x, a.y, a.z)
+		for p: Array in [["al", "ar"], ["el", "er"]]:
+			var a: Variant = r[p[0]]
+			r[p[0]] = r[p[1]]
+			r[p[1]] = a
+	return r
+
+
 # ------------------------------------------------------------------ marcha atlética
 
 ## Circuito de 1 km numa avenida: duas pistas de rua separadas por um canteiro e um retorno em cada ponta.

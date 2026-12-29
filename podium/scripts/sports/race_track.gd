@@ -38,6 +38,7 @@ var starter: Athlete
 var starter_st := {}
 var starter_pos := Vector3.ZERO
 var starter_look := Vector3.ZERO
+var tralha: Node3D                  # blocos, cubos e cestos: os fiscais recolhem antes de a volta passar por ali de novo
 var nomes: PainelLed               # a faixa com os nomes atrás dos blocos
 var dolly: Node3D
 var pf_said := false
@@ -235,6 +236,8 @@ func _marks_paint() -> void:
 
 
 func _blocks() -> void:
+	tralha = Node3D.new()
+	add_child(tralha)
 	var b := Build.new()
 	for i in people.size():
 		var t := lap_start(i) if lap else _pos(i, 0.0)
@@ -242,21 +245,21 @@ func _blocks() -> void:
 			PropsPista.start_block(b, t, BLOCK_GAP[1], 0.3, Stage.CORAL)
 		# cesto de roupa e cubo de número atrás do bloco
 		PropsRaias.basket(b, t * Transform3D(Basis(Vector3.UP, 0.3), Vector3(0.2, 0, -2.6)), Color("#2457c8"))
-		PropsPista.lane_cube(self, b, t * Transform3D(Basis.IDENTITY, Vector3(-0.45, 0, -1.7)), int(run[i]["lane"]) + 1)
-	add_child(b.node())
+		PropsPista.lane_cube(tralha, b, t * Transform3D(Basis.IDENTITY, Vector3(-0.45, 0, -1.7)), int(run[i]["lane"]) + 1)
+	tralha.add_child(b.node())
 	_reblock()
 
 
 ## O bloco do jogador, refeito quando ele muda o ajuste.
 func _reblock() -> void:
-	for c in get_children():
+	for c in tralha.get_children():
 		if c.has_meta("blocos"):
 			c.queue_free()
 	var b := Build.new()
 	PropsPista.start_block(b, lap_start(me) if lap else _pos(me, 0.0), BLOCK_GAP[blk], 0.3, Color("#2a62d8"))
 	var n := b.node()
 	n.set_meta("blocos", true)
-	add_child(n)
+	tralha.add_child(n)
 
 
 func _build_hurdles() -> void:
@@ -312,7 +315,8 @@ func _furniture() -> void:
 	var look: Vector3
 	if lap:
 		var sl := lap_xf(lap_rm(int(run[me]["lane"])), 7.0, 0.0)
-		sp = sl.origin + sl.basis.x * (float(int(run[me]["lane"])) * Venues.LANE + 3.2)
+		# para dentro do trilho da câmera (7 m ao lado do atleta), senão o pedestal passa na frente dele na saída
+		sp = sl.origin + sl.basis.x * (float(int(run[me]["lane"])) * Venues.LANE + 10.5)
 		look = st0.origin
 	elif relay:
 		sp = Venues.track(Venues.track_length(3) - dist + 6.0, -5.0).origin
@@ -531,7 +535,7 @@ func _marks(a: Athlete, ready: bool) -> void:
 		base.merge({"hip": Vector3(0, 0.56 * h, -0.34 - g), "rot": Vector3(62, 0, 0), "spine": Vector3(20, 0, 0), "head": Vector3(-20, 0, 0)})
 		a.set_rig(base, 0.4)
 	else:
-		base.merge({"hip": Vector3(0, 0.88 * h, -0.2 - g), "rot": Vector3(92, 0, 0), "spine": Vector3(14, 0, 0), "head": Vector3(-10, 0, 0)})
+		base.merge({"hip": Vector3(0, 0.80 * h, -0.27 - g), "rot": Vector3(94, 0, 0), "spine": Vector3(14, 0, 0), "head": Vector3(-8, 0, 0)})
 		a.set_rig(base, 0.35)
 
 
@@ -551,11 +555,7 @@ func _play() -> void:
 	st_t = 0.0
 	pick = 1
 	cam.tele = 2.4
-	if lap and relay:
-		hud.say("ORDEM DA EQUIPE", "", Hud.WHITE, 1.4)
-		return
-	Sfx.crowd(0.1)
-	hud.say("MARCA DE SAÍDA" if relay else "BLOCOS", "", Hud.WHITE, 1.4)
+	Sfx.crowd(0.1)          # o título já está no quadro da escolha: um letreiro por cima só o tapava
 
 
 ## Começa (ou recomeça, depois de uma queima) a sequência de largada.
@@ -663,6 +663,8 @@ func _tick(dt: float) -> void:
 			_false_start(worst)
 			return
 	hype_base = 0.45 + 0.4 * clampf(float(run[me]["s"]) / dist, 0, 1)
+	if gun > 10.0 and dist >= 300.0:
+		tralha.visible = false
 	if lap:
 		lap_tick(dt)
 	for i in (0 if lap else people.size()):
@@ -1325,12 +1327,10 @@ func _animate(i: int, dt: float) -> void:
 	var v := float(r["v"])
 	if float(r["jump"]) >= 0.0:
 		r["jump"] = float(r["jump"]) + dt
-		if a.clip != "barreira":
-			var air := (H_TAKE + H_LAND) / maxf(v, 4.0)
-			a.play("barreira", {"blend": 0.08, "speed": Clips.length("barreira") / maxf(air * 1.35, 0.3), "loop": false})
+		var tr := h_first + h_gap * int(r["h"])
+		_sobre(a, float(r["s"]) + float(r["off"]) - tr, float(r["e"]) + H_TAKE, float(r["land"]) - tr, bool(r.get("wrong", false)), 0.7 if bool(r.get("alto", false)) else 0.0)
 		return
-	elif a.clip == "barreira":
-		a.play("corrida", {"blend": 0.12})
+	_pousou(a)
 	a.run_at(v)
 	if i == me and a.clip == "corrida" and float(r["done"]) < 0.0:
 		sync_stride(a, rh.pos, dt)

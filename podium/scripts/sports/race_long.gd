@@ -10,6 +10,7 @@ extends Sport
 ##
 ## p = {"dist": 200 | 400, "barreiras": 10, "revezamento": true (dist 1600), "faixa": [pior, melhor] em segundos}.
 
+const Cena = preload("res://scripts/venue/props_fundo.gd")
 const H_TAKE := 2.10               # distância ideal de impulso antes da barreira
 const H_LAND := 1.45
 const LAP_LANES := [[4, 5, 6, 7], [3, 8], [1, 2]]          # sorteio oficial dos 400 m por ranking
@@ -444,7 +445,6 @@ func lap_menu() -> void:
 		_reblock()
 		lap_menu_i = 1
 		pick = lap_plan
-		hud.say("PLANO DE CORRIDA", "", Hud.WHITE, 1.2)
 		return
 	lap_plan = pick
 	lap_goal()
@@ -898,6 +898,8 @@ func _lap_jump(i: int, e: float, alto: bool, forced: bool) -> void:
 	r["v"] = c.n * c.k
 	r["ar"] = (H_TAKE + H_LAND) / maxf(4.0, float(r["v"]))
 	r["ar0"] = r["ar"]
+	r["tk"] = clampf(h_first + h_gap * k - float(r["s"]), 0.9, 3.0)      # de onde saiu: a pose passa a perna sobre a travessa dali
+	r["alto"] = alto
 	# na curva para a esquerda, atacar com a direita obriga a passar mais por fora da raia
 	if bool(r.get("cv", false)) and int(r["pe"]) == 1:
 		r["y"] = minf(0.85, float(r["y"]) + 0.16)
@@ -1510,11 +1512,10 @@ func lap_anim(i: int, dt: float) -> void:
 	if float(r["fall"]) > 0.0 or float(r["drop"]) >= 0.0:
 		return
 	if float(r["ar"]) > 0.0 and float(r["jump"]) >= 0.0:
-		if a.clip != "barreira":
-			a.play("barreira", {"blend": 0.08, "speed": Clips.length("barreira") / maxf(float(r["ar"]) * 1.35, 0.3), "loop": false, "mirror": int(r["pe"]) == 1})
+		var tk := float(r.get("tk", H_TAKE))
+		_sobre(a, float(r["s"]) - (h_first + h_gap * (int(r["h"]) - 1)), tk, H_TAKE + H_LAND - tk, int(r["pe"]) == 0, 0.7 if bool(r.get("alto", false)) else 0.0)
 		return
-	elif a.clip == "barreira":
-		a.play("corrida", {"blend": 0.12})
+	_pousou(a)
 	a.run_at(v)
 	var c: Corpo = r["c"]
 	var d := float(r["s"]) - (int(r["leg"]) * leg_m if relay else 0.0)
@@ -1538,6 +1539,25 @@ func lap_anim(i: int, dt: float) -> void:
 		a.grip[0] = punho
 	if not relay or float(r["mao"]) > 0.0:
 		a.grip[1] = punho
+
+
+## No ar sobre a barreira: z metros depois da travessa, take de impulso, land de queda.
+func _sobre(a: Athlete, z: float, take: float, land: float, esq: bool, solto: float) -> void:
+	var hh := (0.914 if not fem else 0.762) if lap else (1.067 if not fem else 0.838)
+	a.set_rig(Cena.barreirista(z, take, land, a.hip_h, hh, esq, solto), 0.06)
+	a.hip_turn = Quaternion.IDENTITY
+	a.layers[1] = Vector3.ZERO
+	a.set_meta("voo", 1 if esq else 0)
+
+
+## De volta à corrida: o ciclo recomeça com o pé de ataque no chão e o outro joelho já à frente (LEFT_SWING é o joelho direito à frente).
+func _pousou(a: Athlete) -> void:
+	if not a.has_meta("voo"):
+		return
+	var ph := float(Manner.LEFT_SWING["corrida"]) + 0.25 + 0.5 * int(a.get_meta("voo"))
+	a.remove_meta("voo")
+	if a.mode == 1:
+		a.play("corrida", {"blend": 0.10, "from": fposmod(ph, 1.0) * Clips.length("corrida")})
 
 
 # ------------------------------------------------------------------ câmeras
@@ -1587,7 +1607,7 @@ func lap_cams(_dt: float) -> void:
 		"reta":
 			cam.tele = 1.0
 			cam.tripod = false
-			p = Vector3(Venues.TL + 15.0, 3.6, Venues.TR - 3.0)
+			p = Vector3(Venues.TL + 27.0, 4.4, Venues.TR + 0.6)      # de frente, por cima da raia 1: o poste do foto-finish fica de lado
 			alvo += f * 1.0
 			z = clampf(rad_to_deg(2.0 * atan(3.3 / p.distance_to(alvo))), 5.0, 34.0)
 		"passagem":
@@ -1596,9 +1616,10 @@ func lap_cams(_dt: float) -> void:
 			var lead := 4.0
 			if bool(r["rgo"]):
 				lead = clampf((float(r["rs"]) - s) * 0.5, 0.8, 5.0)
-			p = c.origin + f * (lead + 2.0) + side * (out_y + 9.0) + Vector3(0, 3.2, 0)
-			alvo = c.origin + f * lead + Vector3(0, 0.9, 0)
-			z = 44.0
+			# entre a pista e a arquibancada dos juízes, que ficava na frente da troca
+			p = c.origin + f * (lead + 2.0) + side * (out_y + 5.4) + Vector3(0, 2.7, 0)
+			alvo = c.origin + f * lead + Vector3(0, 0.85, 0)
+			z = 48.0
 		_:
 			cam.tele = 2.2
 			cam.tripod = true
@@ -1710,6 +1731,7 @@ func lap_hud(h: Hud) -> void:
 	var titulo := lap_phase(d)
 	if relay:
 		titulo = "%dª PERNA · %s" % [int(r["leg"]) + 1, titulo]
+	h.slab(Rect2(x0 - 24, y0 - 78, 712, 158), Color(Hud.NAVY, 0.62), 12)
 	h.text(Vector2(h.W * 0.5, y0 - 52), titulo, 22, Hud.WHITE, "destaque", 0, 6)
 	h.bar(Rect2(x0, y0, 400, 18), (float(r["u"]) - U_MIN) / span, Hud.CORAL, Vector2(g - 0.11, g + 0.11), Vector2(g - 0.045, g + 0.045), "ESFORÇO")
 	h.text(Vector2(x0 + 400, y0 - 20), "SOLTO" if bool(r["sol"]) else ("ATAQUE" if bool(r["kick"]) else "%d%%" % roundi(float(r["u"]) * 100.0)), 21, Hud.CORAL if bool(r["atk"]) else (Hud.TEAL if bool(r["sol"]) else Hud.WHITE), "destaque", 1, 5)
@@ -1808,6 +1830,7 @@ func _lap_change_hud(h: Hud, r: Dictionary) -> void:
 	var rc := Rect2(h.W * 0.5 - 330, h.H - 232, 660, 40)
 	var a0 := z.x - 24.0
 	var X := func(p: float) -> float: return rc.position.x + rc.size.x * clampf((p - a0) / (z.y + 2.0 - a0), 0.0, 1.0)
+	h.slab(Rect2(rc.position.x - 20, rc.position.y - 76, rc.size.x + 40, 136), Color(Hud.NAVY, 0.72), 12)
 	h.rect(rc.grow(5), Color(Hud.NAVY, 0.88), 10)
 	var x0: float = X.call(z.x)
 	var x1: float = X.call(z.y)

@@ -1,8 +1,10 @@
 extends Node
+const Bn := preload("res://scripts/athlete/bones.gd")
 ## Confere a cena das corridas de pista sem tela: quem atravessa quem, quem dá salto de um quadro para o outro e como
 ## estão os dois na hora do bastão. bash tools/run.sh pista_test --ev=4x400_x --sd=1 [--dif=1]
 ## Fotos (com --foto no run.sh): --fotos=t2.5,m395,x1,p1 --equipes=3 --nivel=1 --out=/tmp/x, em ordem: t segundos depois do
 ## tiro, m metros do jogador, x1 mãos no bastão da primeira passagem, p1 meio segundo depois dela. --menu=1: a escolha.
+## --mede=1 (sem tela): em vez da foto, escreve a altura das mãos, dos pés, do ombro e do quadril de quem corre.
 ## --vista=0 a câmera da prova; 1 de lado, 2 de frente, 3 do alto, sempre no atleta do jogador, a --dist=6 m.
 
 func _ready() -> void:
@@ -53,7 +55,7 @@ func _ready() -> void:
 	var pernas: Array = []
 	var tt := 0.0
 	var n := s.ath.size()
-	var rl: bool = s.get("relay")
+	var rl: bool = s.get("relay") == true
 	var por := 4 if rl else 1
 	if rl:
 		for i in s.people.size():
@@ -74,7 +76,13 @@ func _ready() -> void:
 				a.erase("menu")
 				if fotos.is_empty():
 					break
-			if hora:
+			if hora and a.has("mede"):
+				_mede(s, str(fotos[nf]))
+				nf += 1
+				if nf >= fotos.size():
+					get_tree().quit()
+					return
+			elif hora:
 				for v in str(a.get("vista", "0")).split(","):
 					await _foto("%s_%d_v%s.jpg" % [out, nf, v], s, hud, int(v), float(a.get("dist", 5.0)))
 				nf += 1
@@ -131,13 +139,18 @@ var _pt := 0.0
 ## Já é hora da foto (ou faltam menos de antes segundos)?
 func _hora(s: Sport, q: String, gt: float, antes: float) -> bool:
 	if gt < 0.0:
-		return q.begins_with("t-") and str(s.get("state")) == "prontos"
+		# t-1: nos blocos, 0,9 s depois de "prontos"; t-2: às suas marcas
+		var e := str(s.get("state"))
+		if antes > 0.0 and e in ["marcas", "prontos"]:
+			return true
+		return q == "t-1" and e == "prontos" and float(s.get("st_t")) > 0.9 or q == "t-2" and e == "marcas" and float(s.get("st_t")) > 1.2
 	var r: Dictionary = s.get("run")[s.me]
 	var x := float(q.substr(1))
 	var v := maxf(2.0, float(r["v"]))
 	match q.left(1):
 		"m":
-			return float(r["s"]) >= x - v * antes
+			var lugar := float(r["s"]) if r.has("s") else float(r["d"]) + float(s.get("off"))
+			return lugar >= x - v * antes
 		"x":
 			if int(r["leg"]) >= int(x):
 				return true
@@ -181,7 +194,7 @@ func _tabela(a: Dictionary) -> void:
 			var res: Array = [null]
 			s.finished.connect(func(r: Array) -> void: res[0] = r)
 			var tt := 0.0
-			while res[0] == null and tt < 400.0:
+			while res[0] == null and tt < 900.0:
 				s.advance(1.0 / 60.0, true)
 				tt += 1.0 / 60.0
 			if res[0] == null:
@@ -192,17 +205,33 @@ func _tabela(a: Dictionary) -> void:
 					var r: Dictionary = res[0][i]
 					ts.append(r["txt"])
 					if r["p"]["eu"]:
-						l += "\n   sd%s %dº %s (q %.2f)" % [sd, i + 1, r["txt"], s.my_q]
+						l += "\n   sd%s %dº %s (%d s)" % [sd, i + 1, r["txt"], roundi(s.t)]
 						soma += i + 1
 						n += 1
 				l += "  " + " ".join(ts)
 				for r: Dictionary in s.run:
 					for k: String in ["card", "fall"]:
-						conta[k] = int(conta.get(k, 0)) + int(float(r[k]) > 0.0)
+						conta[k] = int(conta.get(k, 0)) + int(float(r.get(k, 0.0)) > 0.0)
 			hud.queue_free()
 			s.queue_free()
 			await get_tree().process_frame
 		print("%s média %.1f %s%s" % [id, soma / maxi(n, 1), str(conta), l])
+
+
+func _quem(s: Sport, i: int) -> Athlete:
+	return s.runner(i) if s.has_method("runner") else s.ath[i]
+
+
+func _mede(s: Sport, q: String) -> void:
+	for i in s.people.size():
+		var v := _quem(s, i)
+		var inv := v.global_transform.affine_inverse()
+		var l := "%s %s %-4s %.2f m " % [q, str(s.people[i]["sexo"]), s.people[i]["pais"], v.height()]
+		for b: Array in [["mão", Bn.MAO_E], ["mão", Bn.MAO_D], ["ombro", Bn.BRACO_E], ["quadril", Bn.COXA_E], ["pé", Bn.PE_E], ["pé", Bn.PE_D]]:
+			var o := inv * v.bone_pos(int(b[1]))
+			l += " %s(%.2f %.2f %.2f)" % [b[0], o.x, o.y, o.z]
+		l += " sola %.3f %.3f" % [minf(v.sole_point(0, true).y, v.sole_point(0, false).y), minf(v.sole_point(1, true).y, v.sole_point(1, false).y)]
+		print(l)
 
 
 func _foto(path: String, s: Sport, hud: Hud, vista: int, dist: float) -> void:
@@ -210,7 +239,7 @@ func _foto(path: String, s: Sport, hud: Hud, vista: int, dist: float) -> void:
 	if vista > 0:
 		c = Camera3D.new()
 		add_child(c)
-		var g := (s.runner(s.me) as Athlete).transform
+		var g := _quem(s, s.me).global_transform
 		var hp := g.origin + Vector3(0, 0.95, 0)
 		var d: Vector3 = [Vector3.ZERO, -g.basis.x * 0.95 + g.basis.z * 0.3, g.basis.z + g.basis.x * 0.35, g.basis.x * 0.4 - g.basis.z * 0.5 + Vector3.UP * 1.2][vista]
 		c.position = hp + d.normalized() * dist + Vector3(0, 0.35, 0)

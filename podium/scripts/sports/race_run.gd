@@ -35,7 +35,7 @@ const CFG := {
 	"5000": {"L": 5000.0, "T": 779.0, "D": 190.0, "top": 8.15, "dur": 0.45, "folga": 0.90, "W": 15.0, "fim": 620.0, "momentos": 4},
 	"10000": {"L": 10000.0, "T": 1628.0, "D": 190.0, "top": 8.0, "dur": 0.7, "folga": 0.915, "W": 40.0, "fim": 560.0, "momentos": 5},
 	"marcha": {"L": 21097.5, "T": 5085.0, "amp": 3.8, "D": 110.0, "top": 4.76, "dur": 0.8, "folga": 0.975, "W": 95.0, "fim": 300.0, "momentos": 5, "cv": 1.035, "Lg": 1.32},
-	"maratona": {"L": 42195.0, "T": 7590.0, "amp": 3.4, "D": 175.0, "top": 7.25, "dur": 1.0, "folga": 0.975, "W": 118.0, "fim": 420.0, "momentos": 7, "cv": 1.055, "Lg": 0.985},
+	"maratona": {"L": 42195.0, "T": 7740.0, "amp": 3.4, "D": 175.0, "top": 7.25, "dur": 1.0, "folga": 0.975, "W": 150.0, "fim": 330.0, "momentos": 5, "cv": 1.055, "Lg": 0.985},
 }
 const PERFIL := {"puxador": ["Puxador", "Puxadora"], "chutador": ["Chutador", "Chutadora"], "tatico": ["Tático", "Tática"], "irregular": ["Irregular", "Irregular"]}
 const ZONAS := [[0.0, "SOLTO"], [0.965, "LIMIAR"], [1.035, "FORTE"], [1.15, "MUITO FORTE"], [1.30, "MÁXIMO"]]
@@ -98,6 +98,7 @@ var quadro := {}                   # quadro dos cartões vermelhos
 var zona := {}                     # relógio da zona de punição
 var alvo_d := -1.0                 # onde a imagem volta ao tempo real
 var cena_n := 0
+var _na_ataque := 0
 var _dbg_t := {}                   # segundos de jogo por motivo (só para DBG)
 
 
@@ -185,14 +186,22 @@ func _corpo(i: int, faixa: Array) -> Dictionary:
 	return {"i": i, "d": 0.0, "x": 0.4, "lx": 0.4, "v": 0.0, "vm": Vr, "I": 1.0, "cv": cv, "D": d, "top": top,
 		"eco": (1.0 - 0.008 * _dm(i, "economia")), "res": 1.0 + 0.35 * res, "W": 1.0, "E": 1.0, "L": 0.0, "G": 1.0, "cap": 9.0,
 		"calor": (Clima.cansa(float(C["dur"]), tol) - 1.0) * 0.16, "done": -1.0, "apagou": false, "abrigo": 0.0, "dr": false, "sprint": 0.0,
-		"prox": rng.randf_range(0.4, 1.0), "alvo": -1, "passa": -1.0, "modo": "", "ph": rng.randf(), "raia": -1, "pos": i + 1, "sobe": 0.0,
+		"prox": rng.randf_range(0.4, 1.0), "alvo": -1, "passa": -1.0, "modo": "", "ph": rng.randf(), "ph0": rng.randf(), "raia": -1, "pos": i + 1, "sobe": 0.0,
 		"solto": 0.0, "fechado": 0.0, "gx": 0.0, "out": false, "fr": -1.0, "fl": -1.0, "bar": 0, "salto": -1.0,
 		"agua": 0.0, "tec": dom(i, "passada"), "ct": 0.0, "jo": 0.0, "amar": {}, "verm": {}, "pena": -1.0, "deve": false, "firma": 0.0, "copo": 0.0}
 
 
-## Atributo em volta da elite: 0 = 0,75.
+## Atributo em volta da elite: 0 = 0,75. Quem o jogador comanda chega à final no nível dela, como nas provas de velocidade:
+## o que ele tem de melhor e de pior continua valendo, mas a prova se decide na corrida, não na ficha.
 func _dm(i: int, k: String) -> float:
-	return clampf(dom(i, k) - 0.75, -0.40, 0.32)
+	var v := dom(i, k)
+	if i == me and kind != "marcha":
+		var m := 0.0
+		for j in people.size():
+			if j != me:
+				m += dom(j, k) / maxi(1, people.size() - 1)
+		v = lerpf(v, m + 0.03, 0.65)
+	return clampf(v - 0.75, -0.40, 0.32)
 
 
 ## Jeito de correr: quem puxa, quem espera o chute, quem se coloca bem e quem oscila. Sai dos atributos e do estilo.
@@ -295,7 +304,7 @@ func _largada() -> void:
 func _agenda() -> void:
 	if not C.has("W"):
 		return
-	vivo = {"3000obs": 40.0, "5000": 24.0, "10000": 20.0, "marcha": 17.0, "maratona": 17.0}.get(kind, 24.0)
+	vivo = {"3000obs": 40.0, "5000": 24.0, "10000": 20.0, "marcha": 15.0, "maratona": 13.0}.get(kind, 24.0)
 	var n := int(C["momentos"])
 	var a := 0.10 * L
 	var b := L - float(C["fim"]) * 1.3
@@ -949,13 +958,17 @@ func _justo(r: Dictionary) -> float:
 	var tt := (dl * cf - float(r["W"]) * float(r["D"]) * 0.97 + _pedagio(dl)) / cv
 	var v := top if tt <= dl / top else dl / tt
 	if C.has("Lg"):
-		var vg := Vr * pow(maxf(0.02, float(r["G"]) - _reserva_g(dl)) * L * float(C["Lg"]) / dl, 0.25)
+		var vg := Vr * pow(maxf(0.02, float(r["G"]) - _reserva_g(r)) * L * float(C["Lg"]) / dl, 0.25)
 		v = minf(v, vg / cf) if dl > 900.0 else v
 	return minf(v, top)
 
 
-func _reserva_g(_dl: float) -> float:
-	return 0.0
+## Glicogênio que cada um guarda para não bater na parede. Quem lê mal o próprio ritmo planeja no osso e paga depois dos 30 km.
+func _reserva_g(r: Dictionary) -> float:
+	if kind != "maratona":
+		return 0.0
+	var i := int(r["i"])
+	return 0.045 if i == me else lerpf(-0.030, 0.060, clampf(dom(i, "ritmo") * 0.7 + 0.45 * float(r["ph0"]), 0.0, 1.0)) * byd(0.7, 1.0, 1.0)
 
 
 ## Reserva (m) que as barreiras que faltam ainda vão cobrar.
@@ -1180,7 +1193,7 @@ func _atacou(r: Dictionary) -> void:
 	var g := float(r["d"]) - float(run[me]["d"])
 	if i != me and float(run[me]["done"]) < 0.0 and g > -6.0 and g < 30.0:
 		_manchete("%s ATACOU" % str(people[i]["sobrenome"]).to_upper(), 3.2)
-		if W > 1.0:
+		if W > 1.0 and _na_ataque < (3 if estrada else 9):      # a imagem não para em cada escaramuça do miolo
 			_chama("ataque")
 		cheer(0.45)
 	gesto_em(i, "largada", 0.6)
@@ -1341,7 +1354,7 @@ func _tv(dt: float) -> void:
 		vivo -= dt
 		# um lance em curso perto do jogador segura o tempo real
 		var quente := not ataque.is_empty() and gun - float(ataque["t"]) < 7.0 and absf(float(run[int(ataque["i"])]["d"]) - float(r["d"])) < 30.0
-		if vivo <= 0.0 and not final_ok and not quente and _pode_acelerar(r):
+		if vivo <= 0.0 and not final_ok and (not quente or vivo < (-6.0 if estrada else -14.0)) and _pode_acelerar(r):
 			W = 1.01
 			chamado = ""
 		return
@@ -1398,7 +1411,9 @@ func _pousa() -> void:
 	alvo_d = -1.0
 	if estrada:
 		_corta(por)
-	vivo = maxf(vivo, {"comando": 7.0, "ataque": 11.0, "final": 9999.0}.get(por, 9.0))
+	if por == "ataque":
+		_na_ataque += 1
+	vivo = maxf(vivo, {"comando": 7.0, "ataque": 11.0, "final": 9999.0}.get(por, 9.0) as float * (0.85 if estrada else 1.0))
 	if por == "final":
 		_manchete("RETA FINAL DA PROVA" if estrada else "ÚLTIMOS %d m" % (roundi((L - float(run[me]["d"])) / 50.0) * 50), 2.6)
 
@@ -1629,14 +1644,10 @@ func _no_ar(r: Dictionary, a: Athlete, d: float) -> bool:
 				return false
 		var fim := LD if j != FOSSO else 3.0
 		if z < fim:
-			if a.clip != "barreira" or a.mode != 0:
-				a.play("barreira", {"blend": 0.08, "loop": false})
-			a.speed = 0.0
-			a.clip_t = clampf((z + TK) / (fim + TK) * 0.80, 0.0, 0.98) * Clips.length("barreira")
+			a.set_rig(Cena.barreirista(z, TK, fim, a.hip_h, hb, int(r["i"]) % 3 == 0, 0.35 if j != FOSSO else 0.0), 0.07)
 			a.hip_turn = Quaternion.IDENTITY
+			a.layers[1] = Vector3.ZERO
 			return true
-	if a.clip == "barreira":
-		a.play("corrida", {"blend": 0.12})
 	return false
 
 
