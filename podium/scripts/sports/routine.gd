@@ -2008,7 +2008,7 @@ func _hud_nado(h: Hud, p: GymPerf) -> void:
 
 func _hud_nota(h: Hud) -> void:
 	var p := me_v.p
-	var cx := h.W * 0.5
+	var cx := h.W * 0.5 - (100.0 if curta else 0.0)
 	var y := h.H - 330.0
 	h.rect(Rect2(cx - 380, y, 760, 250), Color(Hud.NAVY, 0.93), 16)
 	h.flag(P()["pais"], Rect2(cx - 352, y + 18, 44, 32))

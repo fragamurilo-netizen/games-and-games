@@ -29,8 +29,8 @@ const APS := {
 const ORDEM := {"m": ["solo", "cavalo", "argolas", "mesa", "simetricas", "barra"], "f": ["mesa", "paralelas", "trave", "solo"], "r": ["arco", "bola", "macas", "fita"]}
 ## Escolhas do intervalo: [nome, explicação, cansaço, rendimento no próximo aparelho].
 const PREPARO := [
-	["AQUECER NO APARELHO", "Sente o aparelho e entra firme, mas gasta corpo.", 0.05, 0.05],
-	["REPASSAR A SÉRIE", "Repete os gestos no chão: descansa um pouco e entra ligado.", -0.03, 0.015],
+	["AQUECER NO APARELHO", "Entra firme, mas gasta corpo.", 0.05, 0.05],
+	["REPASSAR A SÉRIE", "Descansa um pouco e entra ligado.", -0.03, 0.015],
 	["DEITAR E GELO", "Recupera bastante, só que entra frio.", -0.14, -0.03],
 ]
 const PLANO := [["SEGURA", "Elementos fáceis, quase sem queda"], ["NORMAL", "O que se treina todo dia"], ["OUSADA", "Nota de partida alta, chegada difícil"]]
@@ -61,6 +61,8 @@ var _fila_t := 0.0
 var _saiu: Array = []              # últimas notas dos outros aparelhos
 var _prev: Dictionary = {}         # previsão do técnico: "plano/preparo" -> [n, soma, quedas]
 var _prev_n := 0
+var _vivo: Array = []
+var _vivo_t := 0.0
 var _seco: Dictionary = {}         # esportes sem cena que simulam as séries
 var _rng2 := RandomNumberGenerator.new()
 
@@ -281,6 +283,17 @@ func _venceu(a: int, b: int) -> bool:
 	return s[0] > s[1] if absf(float(s[0]) - float(s[1])) > 0.0005 else a < b
 
 
+## Classificação durante a rotação: quem ainda não se apresentou entra com a nota que se espera dele, para comparar iguais.
+func _ao_vivo() -> Array:
+	var v := PackedFloat32Array()
+	for i in people.size():
+		var a := _ap(i, stage)
+		v.append(pts[i] + (0.0 if nt[i].has(a) else _espera(i, a)))
+	var o := range(people.size())
+	o.sort_custom(func(a: int, b: int) -> bool: return v[a] > v[b])
+	return o
+
+
 func _lugares() -> Array:
 	var o := _order()
 	var l: Array = []
@@ -325,6 +338,7 @@ func _make() -> void:
 	cam = cur.cam
 	_fila = []
 	_saiu = []
+	_vivo = []
 	_fila_t = 5.0
 	for i in people.size():
 		if not elenco.has(i):
@@ -428,7 +442,7 @@ func step(dt: float) -> void:
 				else:
 					prep = clampi(prep + d, 0, 2)
 				Sfx.play("bipe_fino", 0.5, 1.2)
-			if (mode_t > 0.8 and (Ctl.hit("a") or Ctl.hit("ok"))) or (Ctl.bot_on and mode_t > 0.5):
+			if (mode_t > 0.8 and (Ctl.hit("a") or Ctl.hit("ok"))) or (Ctl.bot_on and mode_t > maxf(0.5, float(OS.get_environment("GYM_PLACAR")))):
 				mode = "troca"
 				mode_t = 0.0
 				_pronto = false
@@ -531,14 +545,16 @@ func _faixa(h: Hud) -> void:
 	var w := 392.0
 	var x := h.W - 48.0 - w
 	var y := h.H - 168.0
-	var o := _order()
+	if _vivo.is_empty() or t - _vivo_t > 0.4:
+		_vivo = _ao_vivo()
+		_vivo_t = t
+	var o := _vivo
 	var lugar := o.find(me) + 1
 	h.slab(Rect2(x, y, w, 84), Color(Hud.NAVY, 0.92), 14)
 	h.slab(Rect2(x, y, w, 30), Color(Hud.CORAL, 0.96), 14)
 	h.text(Vector2(x + 16, y + 16), "%s  ·  ROTAÇÃO %d DE %d" % [_nome(), stage + 1, aps.size()], 19, Hud.WHITE, "destaque", -1)
 	h.text(Vector2(x + 16, y + 57), Sport.num(pts[me], 3), 32, Hud.WHITE, "numero", -1)
-	if stage > 0:
-		h.text(Vector2(x + 150, y + 57), "%dº" % lugar, 24, Hud.GOLD if lugar <= 3 else Hud.WHITE, "texto_forte", -1)
+	h.text(Vector2(x + 146, y + 57), "%dº" % lugar, 24, Hud.GOLD if lugar <= 3 else Hud.WHITE, "texto_forte", -1)
 	var corpo := 1.0 - fad[me]
 	h.text(Vector2(x + w - 126, y + 62), "corpo", 16, Hud.DIM.lightened(0.3), "texto", 1)
 	h.draw_rect(Rect2(x + w - 116, y + 58, 100, 7), Color(1, 1, 1, 0.15))
