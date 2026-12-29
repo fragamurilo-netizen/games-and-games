@@ -1,4 +1,5 @@
 extends BaseScreen
+const ReadKit := preload("res://scripts/ui/components/athlete_read_kit.gd")
 static var _studio_runtime: GDScript
 ## Card de uma noite visto de fora (empresário, fã): o termômetro de hype com os motivos e as
 ## lutas em blocos, da principal para as preliminares, com o resultado quando já foi. Tocar numa
@@ -155,6 +156,7 @@ func _bout_sheet(w: GameWorld, ev: FightEvent, b: Bout) -> void:
 	if b.status == "marcada":
 		v.add_child(EventKit.thermometer(Hype.bout(w, b), "Hype da luta", "", false, 5))
 		EventKit.add_journeys(v, w, b)
+		v.add_child(ReadKit.matchup(w, b))
 	var rows: Array = []
 	if Tournament.Path.valid(b) and b.status == "feita":
 		rows.append(UIKit.menu_row("list","Ver consequências", "", Tournament.show_result.bind(w,ev,b)))

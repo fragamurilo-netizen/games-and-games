@@ -63,6 +63,8 @@ class Job:
 	## Retrato de passagem (as miniaturas do editor de visual): não vai para o disco.
 	var temp := false
 	var photograph := false
+	## O arquivo da foto existe e não abriu (sendo trocado naquele instante, ou estragado).
+	var unread := false
 	## O que montar, quando o arquivo não está no disco (o PortraitView nasce, monta e some na
 	## própria thread: fora da árvore, nada dele passa pela thread principal).
 	var spec: Dictionary = {}
@@ -384,6 +386,7 @@ func _worker() -> void:
 				job.photograph = job.image != null
 				# Nunca montar um avatar se o arquivo real falhar na leitura.
 				if not job.photograph and job.spec.get("photo_only", false):
+					job.unread = true
 					_lock.lock()
 					_done.append(job)
 					_lock.unlock()
@@ -589,8 +592,12 @@ func _step() -> void:
 		_lock.unlock()
 		if job == null:
 			break
-		if job.spec.get("photo_only", false) and not job.photograph:
-			_publish(job, SILHOUETTE, 0)
+		if job.unread:
+			_unread(job)
+		elif job.spec.get("photo_only", false) and not job.photograph:
+			# 4.22: quem pediu saiu da tela antes de a foto abrir. Isso não é foto ausente: guardar a
+			# silhueta aqui deixava o atleta sem rosto até o jogo fechar.
+			_drop(job)
 		elif job.image != null:
 			loads -= 1
 			loaded += 1
@@ -602,6 +609,17 @@ func _step() -> void:
 			room -= 1
 			_skipped = 0
 			_render(job)
+
+
+## A foto não abriu. A silhueta aparece agora, sem ficar guardada: na próxima vez que o atleta for
+## pedido o arquivo é lido de novo.
+func _unread(job: Job) -> void:
+	_jobs.erase(job.key)
+	var lst: Array = _waiters.get(job.key, [])
+	_waiters.erase(job.key)
+	for who in lst:
+		if is_instance_valid(who):
+			who.call(&"_on_texture", SILHOUETTE)
 
 
 func _drop(job: Job) -> void:

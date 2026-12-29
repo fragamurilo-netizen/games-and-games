@@ -299,12 +299,18 @@ static func timeline(w: GameWorld, f: Fighter) -> Array:
 				if bool(h.get("dethroned", false)) or (bool(h.get("title", false)) and belts > 0):
 					add.call(h, "Perde o cinturão", "%s leva o título: %s." % [String(h["opp_name"]), how.call(h)], "bad")
 			streak = 0
-	if belts > 1:
+	# Defesa é vencer pelo cinturão já sendo o dono dele: outro cinturão ou a reconquista não contam.
+	if f.title_defenses > 0:
 		var last_def: Dictionary = {}
+		var held := false
 		for h: Dictionary in all:
-			if bool(h.get("title", false)) and String(h["res"]) == "V":
+			if not bool(h.get("title", false)):
+				continue
+			if String(h["res"]) == "V" and held:
 				last_def = h
-		add.call(last_def, "%d defesas de cinturão" % (belts - 1), "A mais recente contra %s." % String(last_def["opp_name"]), "gold")
+			held = String(h["res"]) != "D"
+		if not last_def.is_empty():
+			add.call(last_def, Fmt.plural(f.title_defenses, "defesa de cinturão", "defesas de cinturão"), "A mais recente contra %s." % String(last_def["opp_name"]), "gold")
 	if top >= 0 and belts == 0:
 		var h2: Dictionary = all[top]
 		add.call(h2, "A maior vitória", "Bate %s (%s): %s." % [String(h2["opp_name"]), String(h2["opp_rec"]), how.call(h2)], "good")

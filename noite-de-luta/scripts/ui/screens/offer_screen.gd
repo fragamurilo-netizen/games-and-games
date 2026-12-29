@@ -1,4 +1,5 @@
 extends BaseScreen
+const ReadKit := preload("res://scripts/ui/components/athlete_read_kit.gd")
 const OfferPreview := preload("res://scripts/ui/components/offer_preview.gd")
 
 ## Proposta de luta (empresário): quem, onde, quando, quanto, em que lugar do card e quanto a
@@ -93,6 +94,7 @@ func refresh() -> void:
 		var names := {"bolsa": "o valor", "formato": "o formato da bolsa", "data": "a data", "card": "o lugar no card"}
 		money.add_child(UIKit.colored("Já negociado: %s." % ", ".join(asked.map(func(g: String) -> String: return String(names.get(g, g)))), UIColors.MUTED, "Small", true))
 	c.add_child(UIKit.card_panel(money))
+	c.add_child(ReadKit.duel(w, f, opp))
 	var tape := UIKit.card("Card", UITokens.S1)
 	tape.add_child(UIKit.label("Ficha", "Section"))
 	tape.add_child(FightKit.tape(w, f, opp))

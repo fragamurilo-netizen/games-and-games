@@ -1,4 +1,5 @@
 extends BaseScreen
+const ReadKit := preload("res://scripts/ui/components/athlete_read_kit.gd")
 const Board := preload("res://scripts/ui/components/corner_board.gd")
 ## Semana de luta: pesagem, ficha dos dois, leitura do técnico e o plano para o primeiro round.
 
@@ -116,6 +117,7 @@ func refresh() -> void:
 	quick.add_child(more)
 	quick.add_child(ScaleKit.entry(w,b,refresh))
 	c.add_child(UIKit.card_panel(quick))
+	c.add_child(ReadKit.duel(w, me, opp, b))
 	_foot(w, b)
 	if not _open:
 		return

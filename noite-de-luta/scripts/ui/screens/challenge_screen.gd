@@ -1,4 +1,5 @@
 extends BaseScreen
+const ReadKit := preload("res://scripts/ui/components/athlete_read_kit.gd")
 ## Desafio: escolher quem da academia chama o alvo, ver se é possível, quanto a luta interessa
 ## ao público, pedir uma bolsa maior (derruba a chance) e a chance de aceitarem.
 
@@ -86,6 +87,7 @@ func refresh() -> void:
 	c.add_child(UIKit.card_panel(info))
 	if why == "":
 		c.add_child(EventKit.thermometer(Hype.pair(w, mine, target, title, interim), "Hype da luta", "", true, 5))
+	c.add_child(ReadKit.duel(w, mine, target))
 	var tape := UIKit.card("Card", UITokens.S1)
 	tape.add_child(FightKit.tape(w, mine, target))
 	c.add_child(UIKit.card_panel(tape))
