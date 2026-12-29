@@ -1,7 +1,15 @@
-CLAQUETE   |   1.2.0   •   Windows x64
+FILMDOM   |   1.4.0   •   Windows x64
 
-Extraia o arquivo inteiro para uma pasta e abra Claquete.exe.
+Extraia o arquivo inteiro para uma pasta e abra Filmdom.exe.
 O jogo funciona sem internet. Os valores usam dólares da época.
+
+NOVO NA 1.4
+
+• Em “Criar minha carreira”, monte o rosto por modelos prontos ou peça por peça. Em Minha carreira, “Mudar meu visual” troca tudo depois.
+• Em Meu selo, “Mudar o logotipo” abre o ateliê da marca. Ela passa a abrir os seus trailers.
+• No alto das telas, os botões com varinha fazem a tarefa inteira, como contratar a equipe. O preço aparece antes.
+• Em Estrelato, acompanhe quem o jogo inventou e pode virar estrela.
+• Em Opções, escolha voltar no tempo, avançar até uma data, pausas e tamanho da interface.
 
 PRIMEIRA SESSÃO
 
@@ -14,7 +22,7 @@ PRIMEIRA SESSÃO
 • Para cumprir uma promessa, inicie a produção do filme ou do piloto com a pessoa escalada. São 16 semanas para um lugar no elenco e 26 para o papel principal.
 • Em Montagem, alterne entre Cobertura automática e Planos originais antes de fechar o corte.
 • Em “Criar minha carreira”, faça seu perfil, compare sedes e escolha o capital. Comece em uma sala alugada para ter só uma vaga fixa, ou use a produtora independente para contar com mais caixa.
-• Em “Jogar O Último Rolo”, revise o início em Porto Alegre. Você decide se vai produzir o suspense, mudar a ideia ou arquivá-la. Comece entrevistando os três candidatos. O tempo fica parado enquanto você decide.
+• Em “Jogar O Último Rolo”, revise o início em Los Angeles. Você decide se vai produzir o suspense, mudar a ideia ou arquivá-la. Comece entrevistando os três candidatos. O tempo fica parado enquanto você decide.
 • Na Diretoria, escolha uma ideia no Caderno. Abra Reunião para comparar três planos. Detalhes do roteiro e ajustes na seleção continuam editáveis até a confirmação.
 • Entre no filme para negociar, escalar e dar o sinal verde. Ao filmar, compare a reação da protagonista com a pista que ela viu. O plano duplo consome outra diária.
 • Em Minha carreira ou na tela do filme, use “Produzir e atuar”. Escolha o papel e o cachê antes de aprovar a filmagem. A origem Intérprete fica na biografia e é opcional.
@@ -23,7 +31,8 @@ PRIMEIRA SESSÃO
 • Na Prancheta do Ateliê, a aba Ideias oferece referências da época. As artes do acervo são originais. A ficha indica quais obras receberam um estudo próprio e quais seguem a direção visual de outra.
 • Reserve a primeira exibição para um festival ou vá direto para o circuito. Depois da estreia, acompanhe sessões, repasses, opinião do público e contratos.
 
-O salvamento automático fica em %APPDATA%\Godot\app_userdata\Claquete\partidas.
+O salvamento automático fica em %APPDATA%\Godot\app_userdata\Filmdom\partidas.
+O jogo se chamava Claquete. Na primeira abertura, as partidas antigas são copiadas para o Filmdom. A pasta antiga não é alterada.
 O anuário exportado e outros arquivos locais ficam na pasta de dados do jogo.
 Quem já tem uma partida pode criar um perfil sem pagar novamente pela empresa.
 O menu de pausa tem três arquivos independentes. A última carreira automática também é copiada para “Carreira anterior” ao começar outra partida.

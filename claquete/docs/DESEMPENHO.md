@@ -1,4 +1,4 @@
-# Medições do Claquete
+# Medições do Filmdom
 
 ## Versão 1.0.0
 
@@ -27,7 +27,7 @@ Na demonstração gráfica com a fundadora Marta Ribeiro e a semente 713, a cóp
 
 ## Medições de referência anteriores à versão 1.0
 
-### Abertura de telas em Claquete
+### Abertura de telas em Filmdom
 
 Medidas em milissegundos na máquina de desenvolvimento. Cada célula informa mediana / p95. Foram usados 5 processos por versão e duas reaberturas por processo. No método de posto mais próximo, com 5 e 10 amostras, o p95 coincide com o maior valor observado. A amostra é pequena e o servidor era compartilhado.
 

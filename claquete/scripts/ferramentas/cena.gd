@@ -41,6 +41,7 @@ func rodar(jogo: Node, args: Dictionary) -> int:
 			await foto(jogo, args.get("nome", "lote"), float(args.get("seg", 1.2)))
 		"trailer": await _trailer(jogo, args)
 		"logos": await _logos(jogo, args)
+		"promo": await load("res://scripts/ferramentas/promo.gd").new().rodar(jogo, args)
 		"jogo":
 			var m := partida(args)
 			while not m.pendencias.is_empty() and not args.has("decisao"): m.decidir(0)

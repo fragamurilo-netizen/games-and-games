@@ -1,4 +1,4 @@
-# Cobertura do acervo do Claquete
+# Cobertura do acervo do Filmdom
 
 O jogo contém 43.183 profissionais, 47.134 filmes e 11.977 séries. Há 4.163 fichas de traços para o desenho das pessoas.
 

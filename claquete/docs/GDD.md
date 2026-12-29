@@ -1,4 +1,4 @@
-# Claquete: documento de design
+# Filmdom: documento de design
 
 Nome provisório. Simulador do mundo do cinema para PC, em Godot 4.7.2, um jogador, em português do Brasil.
 Revisão 1.3.0 de 29/12/2026. As seções iniciais abaixo descrevem as regras atuais. Onde houver diferença, elas substituem o desenho original da versão 0.1.
@@ -91,7 +91,7 @@ O jogo leva a pergunta a sério e responde com crítica, público e bilheteria.
 *The Movies* ainda é a comparação que os jogadores fazem. No resumo de avaliações de *Movies Tycoon*, as
 queixas são profundidade menor que a de *The Movies*, interface confusa e acabamento. *Studio Sim* (lançado
 em novembro de 2026 na Steam) aposta em cinema e TV nos anos 1980, com banco de dados que a comunidade
-edita. O espaço do Claquete é o cinema mundial de hoje, com Brasil, Índia, Coreia e Nigéria ao lado de
+edita. O espaço do Filmdom é o cinema mundial de hoje, com Brasil, Índia, Coreia e Nigéria ao lado de
 Hollywood, negociação legível e interface limpa em português.
 
 ## 2. O ciclo
@@ -180,10 +180,17 @@ Barra do topo com data, caixa, prestígio e avanço do tempo. Sete telas no menu
 espaço avança uma semana. Vinho na moldura, amarelo só no comando principal, cor livre para cartazes e fotos.
 Cartazes são tipográficos e gerados por gênero; nunca montam rosto de gente real em cena.
 
+### Personagem, marca e fama (1.4)
+
+- **Personagem principal**: 12 modelos, cabelo, barba, chapéu, óculos, marcas, maquiagem, roupa e cores livres, foto de perfil e até dois jeitos de ser, que mexem de leve nas competências. O visual muda no meio da carreira.
+- **Marca do estúdio**: símbolo, moldura, letra, arranjo, material, fundo, entrada, efeitos e som. Abre trailers e filmes; o que já estreou guarda a marca da época. Sorteio com cadeado por grupo.
+- **Estrelato**: gente inventada nasce desconhecida, sobe e desce uma escada de fama conforme os filmes e pode receber um plano de fama.
+- **Atalhos**: em cada tela, botões que fazem a tarefa inteira (contratar a equipe, comprar e produzir, montar campanha), sempre com o preço à vista.
+
 ## 6. Dados e direitos
 
 - Fatos e identificação: Wikidata (CC0). Textos: Wikipédia em português (CC BY-SA), com crédito na ficha.
-- Sem fotografias: todas as pessoas são desenhadas pelo motor 2D, com ficha de traços ou estudo a lápis.
+- Sem fotografias: todas as pessoas são desenhadas pelo motor 2D, em cores: famosos têm ficha descrita um a um, os demais usam traços aproximados pelos registros. O arquivo guarda só traços de desenho, nunca etnia.
 - Atributos são notas de jogo calculadas por regra, sem pretensão de julgar a pessoa.
 - **Antes de vender o jogo**: desenhar alguém não é ter autorização de imagem. Usar nome e rosto de gente real num produto
   comercial pede consulta jurídica. O plano B é técnico e simples: trocar `data/gente.json` por um elenco fictício e

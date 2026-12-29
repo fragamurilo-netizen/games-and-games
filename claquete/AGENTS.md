@@ -1,4 +1,6 @@
-# AGENTS.md — Claquete
+# AGENTS.md: Filmdom
+
+O jogo se chama **Filmdom** desde a 1.4 (antes, Claquete). A pasta `claquete/` e o nome do fluxo no GitHub continuam os mesmos.
 
 Simulador do mundo do cinema para PC (Godot 4.7.2), em português do Brasil. O que foi pedido, o que está pronto e o que
 falta: `docs/HANDOFF.md`. Design: `docs/GDD.md`.
@@ -31,12 +33,14 @@ falta: `docs/HANDOFF.md`. Design: `docs/GDD.md`.
 - **Campo novo no estado**: inclua em `Mundo._campos()` para ser salvo e leia com `get()` nas partidas antigas.
 - **Sorteio que não pode mexer na partida**: use um dado à parte, como `Concorrentes._a_parte` ou `Sorteio._a_parte`.
 - **Teste novo**: `scripts/ferramentas/teste_x.gd` com `static func rodar(t)`, função `_x()` e nome na lista em `ferramentas.gd`, e na linha dos grupos em `tools/ci.sh`.
+- **Marca do jogo**: `node tools/marca/logo.js` refaz logo, ícone e abertura em `assets/marca`. **Trailer do jogo**: `bash tools/promo.sh saída.mp4 [cena]`.
 - **Composição de capa nova**: função em `scripts/arte/capa.gd` e peso em `data/capas.json`.
 
 ## Regras
 
 - Dinheiro em milhões de dólares **da época** (`Banco.indice(ano)`). Sorteio só por `Mundo.rng`: a mesma semente dá a
   mesma partida.
+- Peça de divulgação (trailer do jogo, fotos): só gente, casa e prêmio inventados.
 - Gente real: nada de crime, doença, vício, romance, morte, fala ou má conduta inventados. Só maiores de 18 anos. Nenhuma
   fotografia no jogo: todo mundo é desenhado pelo motor 2D.
 - Mirins e adolescentes são sempre inventados. Romance, escândalo, assédio, favores e temas +18 só a partir dos 18 anos:
