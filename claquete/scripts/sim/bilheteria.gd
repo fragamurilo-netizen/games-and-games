@@ -131,6 +131,8 @@ static func afinidade(m: Mundo, f: Dictionary, iso: String) -> float:
 		a *= 1.0 + 0.60 * local
 		if m.estudio.porte == "independente" and f.get("estreia", "") in ["limitado", "turne"]:
 			a *= 1.0 + 0.22 * (1.0 - smoothstep(1.0, 4.5, float(f.orcamento) / m.indice()))
+	# Cota de tela no Brasil: lei obrigava as salas a passar filme nacional, com peso maior entre 1946 e 1990.
+	if iso == "BR" and casa == "BR": a *= 1.0 + 0.3 * smoothstep(1939.0, 1947.0, m.ano_f()) * (1.0 - smoothstep(1986.0, 1992.0, m.ano_f()))
 	a *= float(p.get("gosta", {}).get(f.genero, 1.0))
 	if f.locais.any(func(l): return Banco.locacao(l).iso == iso): a *= 1.12
 	if iso != casa and f.socio.iso == iso: a *= 1.35
@@ -284,7 +286,7 @@ static func prever(m: Mundo, f: Dictionary, data: int, estreia: String, plano: D
 			var v: float = fat[iso] * afinidade(m, g, iso) * clampf(0.55 + 0.45 * estrela(m, g, iso) / est, 0.7, 1.7) * choque(m.ano_f(), iso)
 			mercados[iso] = v
 			total += v
-			repasse += v * (0.52 if iso == m.estudio.pais else Exibicao.repasse(iso, "", 0))
+			repasse += v * (0.52 + 0.1 * (1.0 - smoothstep(1948.0, 1975.0, m.ano_f())) if iso == m.estudio.pais else Exibicao.repasse(iso, "", 0))
 		cotacoes[alcance] = [total, repasse, mercados, concorrencia(m, g, data)]
 	var soma: float = cotacoes[alcance][0]
 	var parte: float = cotacoes[alcance][1]
@@ -377,7 +379,7 @@ static func semana(m: Mundo, f: Dictionary) -> float:
 		bruto += sala.bruta
 		ingressos += sala.ingressos
 		sessoes += sala.sessoes
-		var parte := Exibicao.repasse(iso, casa, int(f.cartaz_semana))
+		var parte := Exibicao.repasse(iso, casa, int(f.cartaz_semana), m.ano_f())
 		repasse += sala.bruta * parte
 		exibidor += sala.bruta * (0.95 - parte if iso == casa else 0.45)
 		locais[iso] = [sala.sessoes, sala.ingressos, sala.bruta]

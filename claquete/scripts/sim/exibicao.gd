@@ -82,8 +82,9 @@ static func semana(m: Mundo, f: Dictionary) -> void:
 # ---------------------------------------------------------------- divisão com o exibidor
 
 ## Parte do ingresso que volta ao distribuidor. Em casa começa alta e cai; fora é menor e fixa.
-static func repasse(iso: String, casa: String, k: int) -> float:
-	if iso == casa: return PARTE_CASA[mini(k, PARTE_CASA.size() - 1)]
+## Na era dos estúdios as produtoras tinham as próprias salas e a sala era a única janela: a fatia era maior.
+static func repasse(iso: String, casa: String, k: int, ano := 2000.0) -> float:
+	if iso == casa: return PARTE_CASA[mini(k, PARTE_CASA.size() - 1)] + 0.1 * (1.0 - smoothstep(1948.0, 1975.0, ano))
 	return 0.25 if iso == "CN" else 0.4
 
 
