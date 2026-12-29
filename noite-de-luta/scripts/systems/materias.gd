@@ -75,7 +75,7 @@ static func report(w: GameWorld, b: Bout, wf: Fighter, lf: Fighter, full: bool) 
 static func corner(w: GameWorld, f: Fighter, b: Bout) -> String:
 	var r := w.rank_of(f)
 	var nm := f.short_name()
-	var pos := g(f, "é don{o|a} do cinturão") if r == 0 else ("é o %dº do ranking" % r if r > 0 and r <= 15 and not f.is_female() else ("é a %dª do ranking" % r if r > 0 and r <= 15 else "ainda busca um lugar no top 15"))
+	var pos := "é %s dos %s, troca de categoria pela luta" % [g(f, "campe{ão|ã}"), Matchmaker.division_name(f.division, true)] if r == 0 and b.division != f.division else g(f, "é don{o|a} do cinturão") if r == 0 else ("é o %dº do ranking" % r if r > 0 and r <= 15 and not f.is_female() else ("é a %dª do ranking" % r if r > 0 and r <= 15 else "ainda busca um lugar no top 15"))
 	var last := last_fight(w, f)
 	var out: Array = ["%s (%s) %s%s." % [nm, rec(f), pos, " e %s" % last if last != "" else ""]]
 	if f.streak >= 3:

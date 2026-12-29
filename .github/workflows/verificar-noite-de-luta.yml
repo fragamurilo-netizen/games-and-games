@@ -101,6 +101,7 @@ jobs:
           bash tools/ci_run.sh cinturoes res://tools/cinturoes_probe.gd -- --semanas=26
           bash tools/ci_run.sh ranking-painel res://tools/ranking_probe.gd -- --semanas=26 --exemplos=0
           bash tools/ci_run.sh casas res://tools/casas_test.gd -- --semanas=8
+          bash tools/ci_run.sh carreira-viva res://tools/carreira_viva_test.gd -- --semanas=4
       - name: Elenco, agenda e cards do UFC
         run: |
           bash tools/ci_run.sh ufc-carreiras res://tools/ufc_start_probe.gd

@@ -141,7 +141,7 @@ static func week(w: GameWorld) -> void:
 		if fid >= 0:
 			var f := w.fighter(fid)
 			# O presidente não tem equipe: os pedidos vêm dos nomes do elenco da liga.
-			var mine := w.is_user_fighter(f) or (w.is_president() and String(d["k"]) == "pedido" and Org.eligible(w, f))
+			var mine := f != null and (w.is_user_fighter(f) or (w.is_president() and String(d["k"]) == "pedido" and Org.eligible(w, f)))
 			if f == null or f.retired or not mine:
 				w.decisions.erase(d)
 				continue

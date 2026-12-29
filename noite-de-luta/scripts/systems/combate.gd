@@ -87,12 +87,14 @@ static func week(w: GameWorld) -> void:
 		w.site["wire"] = w.week
 		Noticiario.week(w)
 	var lst: Array = []
+	Pauta.press(true)
 	var recap: Variant = _recap(w)
 	var more: Variant = Noticiario.aftermath(w, -1 if recap == null else int(recap.bout))
 	for a: Variant in [_year_review(w), recap, more, _preview(w), _farewell(w), _profile(w), _prospect(w), _memory(w), _rivalry(w), _streak(w), _life(w), _sensation(w), _turn(w), _complaint(w), Noticiario.night_article(w), Noticiario.column(w)]:
 		if a != null:
 			(a as Dictionary)["wk"] = w.week
 			lst.append(a)
+	Pauta.press(false)
 	lst.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["s"]) > float(y["s"]))
 	lst = _edition(lst)
 	# Só marca como visto quem entrou de fato na edição.
@@ -375,10 +377,10 @@ static func _profile(w: GameWorld) -> Variant:
 	for f: Fighter in w.fighters.values():
 		if f.retired or not f.is_pro():
 			continue
+		if f.streak < 3 and f.popularity < 50.0 and int(w.champions.get(f.division, -1)) != f.id:
+			continue
 		var rk := w.rank_of(f)
 		if rk < 0 and f.popularity < 40.0:
-			continue
-		if f.streak < 3 and rk != 0 and f.popularity < 50.0:
 			continue
 		if _was_seen(w, "perfil", f.id, 30):
 			continue
@@ -642,9 +644,8 @@ static func _streak(w: GameWorld) -> Variant:
 	var best: Fighter = null
 	var best_n := 0
 	for f: Fighter in w.fighters.values():
-		if f.retired or not f.is_pro() or not _notable(w, f) or _was_seen(w, "invicto", f.id, 30):
-			continue
-		if f.fights() < 6:
+		# A série vem primeiro: descarta quase todo mundo antes de procurar o nome no ranking.
+		if f.streak < 6 or f.retired or not f.is_pro() or f.fights() < 6 or not _notable(w, f) or _was_seen(w, "invicto", f.id, 30):
 			continue
 		# A série conta as lutas de antes do jogo também: `Fighter.streak` já vem do cartel todo
 		# (LeaguePast/History) e o ranking atualiza a cada luta. Remontar o cartel de cada um com

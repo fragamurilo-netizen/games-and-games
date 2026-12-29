@@ -110,9 +110,19 @@ static func inside(t: String) -> String:
 	return "n" + t if t.substr(0, 2) in ["o ", "a ", "os", "as"] else "em " + t
 
 
+## As falas já usadas na edição que está fechando (só enquanto `Combate.week` monta as matérias).
+static var closing: Array = []
+static var on_press := false
+
+
+static func press(on: bool) -> void:
+	on_press = on
+	closing = []
+
+
 ## Escolhe a fala que o site não repetiu há pouco (`Combate.week` guarda as últimas em w.site.falas).
 static func fresh(w: GameWorld, salt: Variant, opts: Array) -> String:
-	var said_l: Array = w.site.get("falas", [])
+	var said_l: Array = w.site.get("falas", []) + closing
 	var at0 := absi(hash([w.seed, w.week, "pauta", salt]))
 	for i in opts.size():
 		var t := I18n.t(String(opts[(at0 + i) % opts.size()]))
@@ -123,6 +133,8 @@ static func fresh(w: GameWorld, salt: Variant, opts: Array) -> String:
 				piece = clean if clean.length() > piece.length() else piece
 		piece = piece.trim_suffix(".")
 		if not said_l.any(func(q: String) -> bool: return q.contains(piece)):
+			if on_press:
+				closing.append(piece)
 			return t
 	return I18n.t(String(opts[at0 % opts.size()]))
 
@@ -665,7 +677,7 @@ static func line(w: GameWorld, f: Fighter, table: Dictionary, salt: Variant, nam
 
 
 ## O treinador conta o que vê todo dia (só quem tem nome na comissão).
-const COACH_UP := ["Eu mando parar e {ele|ela} pergunta quanto falta. É o tipo de problema que eu quero.", "Já treinei gente mais forte. Mais teimos{o|a}, nunca.",
+const COACH_UP := ["Eu mando parar e {ele|ela} pergunta quanto falta. É o tipo de problema que eu quero.", "Já treinei gente mais forte. Mais teimosa, nunca.",
 	"Quando {ele|ela} acerta a distância, a luta acaba. Falta aprender a ter paciência.", "O que {ele|ela} faz na luta é metade do que faz aqui. A outra metade vem.",
 	"No primeiro dia {ele|ela} apanhou de todo mundo. No segundo, chegou antes de mim.", "Eu não ensinei esse golpe. Só parei de proibir.",
 	"{Ele|Ela} escuta. Você não imagina como isso é raro nesta profissão.", "Tem dia que preciso esconder as luvas para {ele|ela} descansar.",
