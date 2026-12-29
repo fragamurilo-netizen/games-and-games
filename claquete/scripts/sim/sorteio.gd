@@ -63,21 +63,24 @@ static func estudio(rng: RandomNumberGenerator, travas := {}) -> Dictionary:
 	var cidade: String = travas.get("cidade", "la" if rng.randf() < 0.3 else ("ny" if rng.randf() < 0.3 else _de(rng, ks)))
 	var iso: String = Sedes.cidades()[cidade].iso
 	var d := fundador(rng, iso, ano, cidade)
-	marca(rng, d)
+	var nome := Nomes.estudio(rng, iso).left(36)
+	marca(rng, d, nome)
 	d.capital = _de(rng, ["proprio", "proprio", "credito", "socio"])
 	var porte: String = _de(rng, ["sala", "independente", "independente", "medio", "medio", "gigante"])
 	d.sala = porte == "sala"
 	return {"onde": {"ano": ano, "cidade": cidade, "iso": iso, "pinos": []}, "opt": d,
-		"criacao": {"estudio": Nomes.estudio(rng, iso).left(36), "porte": porte, "bastidor": travas.get("bastidor", 2), "semente": ""}}
+		"criacao": {"estudio": nome, "porte": porte, "bastidor": travas.get("bastidor", 2), "semente": ""}}
 
 
-## Cara da casa: lema, linha editorial, símbolo, cores e vinheta.
-static func marca(rng: RandomNumberGenerator, d: Dictionary) -> void:
+## Cara da casa: lema, linha editorial, selo e o logotipo inteiro, que nasce do nome por um dado à parte.
+static func marca(rng: RandomNumberGenerator, d: Dictionary, nome := "") -> void:
+	negocio(rng, d)
+	Marca.vestir(d, Marca.sortear(novo_dado(rng.randi() + 1), nome, d.lema))
+
+
+static func negocio(rng: RandomNumberGenerator, d: Dictionary) -> void:
 	d.lema = _de(rng, LEMAS)
 	d.editorial = _de(rng, EDITORIAIS)
-	d.simbolo = rng.randi() % Vinheta.SIMBOLOS.size()
-	d.vinheta = rng.randi() % Vinheta.MOVIMENTOS.size()
-	d.cores = _de(rng, Vinheta.PALETAS).duplicate()
 	d.selo = _de(rng, Selo.MANIFESTOS.keys())
 
 

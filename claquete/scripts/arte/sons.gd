@@ -36,3 +36,35 @@ static func nota(dono: Node, vozes: Array[AudioStreamPlayer], instrumento: Strin
 	v.pitch_scale = pow(2.0, semitons / 12.0)
 	v.volume_db = linear_to_db(clampf(forca, 0.01, 1.0)) - 5.0
 	v.play()
+
+
+# ---------------------------------------------------------------- toques da interface
+
+const PASTA := "res://assets/sons/"
+static var _toques: Array[AudioStreamPlayer] = []
+static var _ultimo := 0
+
+
+## Som curto de botão, página ou aviso. Os arquivos nascem em tools/sons.
+static func toque(nome: String, forca := 1.0) -> void:
+	if DisplayServer.get_name() == "headless" or not ResourceLoader.exists(PASTA + nome + ".ogg"): return
+	var agora := Time.get_ticks_msec()
+	if nome == "passa" and agora - _ultimo < 45: return
+	_ultimo = agora
+	var v: AudioStreamPlayer = null
+	for x in _toques: if is_instance_valid(x) and not x.playing: v = x
+	if v == null:
+		if _toques.size() >= 6: v = _toques.pop_front()
+		else:
+			v = AudioStreamPlayer.new()
+			v.bus = canal("Interface")
+			Fabrica.add_child(v)
+		_toques.append(v)
+	v.stream = load(PASTA + nome + ".ogg")
+	v.volume_db = linear_to_db(clampf(forca, 0.01, 1.0))
+	v.pitch_scale = randf_range(0.985, 1.015)
+	v.play()
+
+
+static func limpa() -> void:
+	_toques.clear()

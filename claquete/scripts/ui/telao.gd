@@ -91,6 +91,7 @@ var _troca := 1.0
 var _zoom := 1.0
 var _olho := Vector2.ZERO
 var _inteiro := 0.0
+var _razao := Vector2.ONE
 var inteiro := false          ## a pessoa pediu para ver só o cenário
 var com_epoca := true         ## a cor segue a película da década
 
@@ -184,6 +185,7 @@ func mostra(n: String, ano_ := 2027) -> void:
 		_chegou = 1.0 if Ui.calmo and pronta(n) else 0.0
 		_zoom = 1.035 if Ui.calmo else 1.085
 	visible = true
+	if inteiro: _inteiro = 1.0
 	acorda()
 
 
@@ -212,7 +214,13 @@ func _poe(k: String, v: Variant) -> void:
 func _ajusta() -> void:
 	if size.x < 2.0 or size.y < 2.0: return
 	var a := size.x / size.y / (16.0 / 9.0)
-	_poe("razao", Vector2(1.0, 1.0 / a) if a > 1.0 else Vector2(a, 1.0))
+	_razao = Vector2(1.0, 1.0 / a) if a > 1.0 else Vector2(a, 1.0)
+	_poe("razao", _razao)
+
+
+## Onde cai na tela um ponto da pintura, de 0 a 1. Serve para prender peças ao cenário: a tela do cinema, a placa do portão.
+func ponto(u: Vector2) -> Vector2:
+	return ((u - Vector2(0.5, 0.5) - _olho) * _zoom / _razao + Vector2(0.5, 0.5)) * size
 
 
 func define_topo(px: float) -> void:

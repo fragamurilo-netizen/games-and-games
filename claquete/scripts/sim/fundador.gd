@@ -47,7 +47,7 @@ static func opcoes(iso := "US", ano := 2027) -> Dictionary:
 		"origem": "cinefilo", "profissao": ORIGENS.cinefilo[1], "historia": "", "ambicao": "Dirigir meu primeiro longa",
 		"ficha": ficha, "roupa": "esporte_fino" if ano >= 2001 else ("blazer" if ano >= 1950 else "colete"), "experiencia": sugestao("cinefilo"), "contato": "Mostras",
 		"mentor": "Rosa Vidal" if iso in ["BR", "PT"] else "Rose Whitman", "historia_alternativa": true, "cidade": cidade, "sala": true, "capital": "proprio",
-		"lema": "Histórias de perto", "editorial": "Revelar talentos locais", "simbolo": 0, "cores": ["142736", "f1ddbf"], "vinheta": 0}
+		"lema": "Histórias de perto", "editorial": "Revelar talentos locais", "simbolo": "sol", "moldura": "anel", "letra": "gotica", "arranjo": "emblema", "material": "chapado", "efeito": "", "abertura": "nascer", "som": "fanfarra", "cores": ["142736", "f1ddbf", "e8a55a"]}
 
 
 static func nivel(m: Mundo, k: String) -> int:
@@ -147,7 +147,9 @@ static func obra_externa(m: Mundo, id: String) -> Dictionary:
 
 
 static func marca(d: Dictionary, nome: String, iso: String) -> Dictionary:
-	return {"nome": nome, "pais": iso, "lema": d.lema, "simbolo": d.simbolo, "vinheta": d.vinheta, "cores": d.cores.duplicate()}
+	var r := {"nome": nome, "pais": iso}
+	for k in Marca.CHAVES + ["vinheta"]: if d.has(k): r[k] = d[k].duplicate() if d[k] is Array else d[k]
+	return r
 
 
 ## A ficha não gasta sorteios. O gênero neutro separa a criação pessoal dos romances aleatórios do clube.

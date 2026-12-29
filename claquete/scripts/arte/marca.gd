@@ -32,6 +32,19 @@ const X := "#0000ff"     ## recorte
 
 
 ## Preenche a marca com o que o ateliê novo pede, sem mudar o que já foi escolhido.
+## O que define um logotipo. Nome e país vêm do estúdio.
+const CHAVES := ["lema", "simbolo", "moldura", "letra", "arranjo", "material", "efeito", "abertura", "som", "cores"]
+
+
+## Passa um logotipo para a ficha de quem está criando o estúdio. Sem modelo, só completa o que falta.
+static func vestir(op: Dictionary, de := {}) -> Dictionary:
+	var c := completa(op)
+	c.merge(de, true)
+	c = completa(c)
+	for k in CHAVES: op[k] = c[k].duplicate() if c[k] is Array else c[k]
+	return op
+
+
 static func completa(d: Dictionary) -> Dictionary:
 	var r := d.duplicate(true)
 	if r.get("simbolo") is int or r.get("simbolo") is float: r.simbolo = ANTIGOS[clampi(int(r.simbolo), 0, 3)]

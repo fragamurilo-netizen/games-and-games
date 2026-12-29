@@ -90,6 +90,7 @@ func _ready() -> void:
 	_aplicar_preferencias()
 	aplica_modo()
 	mostrar_menu()
+	if vieram: get_child(0).avisa("%s do Claquete veio para cá." % "Uma partida" if vieram == 1 else "%d partidas do Claquete vieram para cá." % vieram)
 
 
 func _notification(o: int) -> void:
@@ -282,6 +283,12 @@ func fechar() -> void:
 	lote.visible = true
 	lote.centra(CenaIso.tela(60, 53), 0.56)
 	atualizar()
+
+
+## A abertura animada da casa em tela cheia, quando uma carreira nova começa. Qualquer tecla ou clique pula.
+func sessao_de_abertura() -> void:
+	if DisplayServer.get_name() == "headless" or m == null or not m.estudio.has("marca"): return
+	add_child(Sessao.nova(m.estudio.marca))
 
 
 func abrir_filme(id: String) -> void:

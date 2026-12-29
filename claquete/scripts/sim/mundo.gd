@@ -116,7 +116,52 @@ func salvar(vaga := "auto") -> Error:
 	var gravado := a.get_error()
 	a.close()
 	if gravado != OK: return gravado
-	return DirAccess.rename_absolute(tmp, "%s/%s.sav" % [PASTA, vaga])
+	var r := DirAccess.rename_absolute(tmp, "%s/%s.sav" % [PASTA, vaga])
+	if r == OK: _guarda_ficha(vaga)
+	return r
+
+
+## O cartão de visita da partida, que o menu mostra sem abrir o arquivo inteiro.
+func ficha() -> Dictionary:
+	var fs := lancados()
+	fs.sort_custom(func(a, b): return a.lancado > b.lancado)
+	var premios := 0
+	for f in fs: premios += f.premios.size()
+	var e := estudio
+	return {"v": 1, "estudio": e.nome, "marca": e.get("marca", {"nome": e.nome, "pais": e.pais}).duplicate(true), "semente": rng.seed, "semana": semana, "ano": ano(), "data": data_txt(semana), "caixa": dinheiro(e.caixa), "vermelho": e.caixa < 0.0,
+		"prestigio": int(e.prestigio), "filmes": fs.size(), "fazendo": meus().filter(func(f): return f.lancado < 0 and f.fase != "cancelado").size(), "premios": premios, "fundador": fundador.get("nome", ""),
+		"cidade": Sedes.nome(e.cidade) if e.has("cidade") else Banco.pais(e.pais), "fim": fim, "capas": fs.slice(0, 5).map(func(f): return Cartaz.de(self, f).duplicate(true)), "titulos": fs.slice(0, 5).map(func(f): return f.titulo)}
+
+
+func _guarda_ficha(vaga: String) -> Dictionary:
+	var d := ficha()
+	d.bytes = _tamanho(vaga)
+	var a := FileAccess.open("%s/%s.ficha" % [PASTA, vaga], FileAccess.WRITE)
+	if a: a.store_var(d)
+	return d
+
+
+static func _tamanho(vaga: String) -> int:
+	var a := FileAccess.open("%s/%s.sav" % [PASTA, vaga], FileAccess.READ)
+	return a.get_length() if a else -1
+
+
+## A ficha de uma vaga. Se faltar, ou se a partida mudou por fora, abre a partida uma vez e refaz.
+static func ficha_vaga(vaga: String) -> Dictionary:
+	if not existe(vaga): return {}
+	var a := FileAccess.open("%s/%s.ficha" % [PASTA, vaga], FileAccess.READ)
+	if a:
+		var d = a.get_var()
+		if d is Dictionary and int(d.get("v", 0)) == 1 and int(d.get("bytes", -2)) == _tamanho(vaga): return d
+	var m := abrir(vaga)
+	return m._guarda_ficha(vaga) if m else {"v": 1, "ruim": true, "estudio": "Arquivo ilegível", "marca": {"nome": "?"}, "capas": [], "titulos": []}
+
+
+## Tira uma partida do disco. Só o menu chama, depois de confirmar.
+static func apagar(vaga: String) -> bool:
+	var ok := DirAccess.remove_absolute("%s/%s.sav" % [PASTA, vaga]) == OK
+	if FileAccess.file_exists("%s/%s.ficha" % [PASTA, vaga]): DirAccess.remove_absolute("%s/%s.ficha" % [PASTA, vaga])
+	return ok
 
 
 ## A vaga anterior só é trocada depois da gravação da nova carreira.
@@ -127,6 +172,8 @@ func assumir_vaga() -> bool:
 	var temporario := dir.path_join("anterior.tmp")
 	var atual := dir.path_join("auto.sav")
 	if DirAccess.copy_absolute(atual, temporario) != OK: return false
+	var velha := dir.path_join("auto.ficha")
+	if FileAccess.file_exists(velha): DirAccess.copy_absolute(velha, dir.path_join("anterior.ficha"))
 	if salvar() != OK:
 		DirAccess.remove_absolute(temporario)
 		return false
