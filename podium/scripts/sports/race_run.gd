@@ -1816,7 +1816,9 @@ func _avisos(h: Hud, r: Dictionary) -> void:
 				if arma == "agua":
 					h.text(c, "ESTIQUE O BRAÇO", 27, Hud.TEAL, "destaque", 0, 6)
 				elif float(r["x"]) < _hi() - 1.5:
-					h.hint_at(c - Vector2(h.hint_w("{right} vá para a mesa de água", 27) * 0.5, 0), "{right} vá para a mesa de água", 27, Hud.GOLD)
+					var hw := h.hint_w("{right} vá para a mesa de água", 27)
+					h.slab(Rect2(c.x - hw * 0.5 - 22, c.y - 26, hw + 44, 52), Color(Hud.NAVY, 0.84), 14)
+					h.hint_at(c - Vector2(hw * 0.5, 0), "{right} vá para a mesa de água", 27, Hud.GOLD)
 				else:
 					h.ring(1.0 - (g - 1.6) / 9.0, absf(g - 1.6) < 1.4 * ease_k(), "x", "GARRAFA", c)
 				return
