@@ -255,13 +255,18 @@ static func _rapido(s: Sport, h: Hud, r: Dictionary) -> void:
 	var x := h.W * 0.5 - w * 0.5
 	var y := h.H - 214.0
 	h.slab(Rect2(x, y, w, 126), Color(Hud.NAVY, 0.92), 20)
-	h.text(Vector2(x + 28, y + 28), "VOLTAS ACELERADAS  %sx" % Sport.num(s.vel_t, 0), 22, Hud.GOLD, "destaque", -1)
+	var z: int = s._zona()
+	var ate := maxf(0.0, float(s.zonas[z][1]) - float(r["s"])) if z >= 0 else 0.0
+	h.text(Vector2(x + 28, y + 28), "VOLTAS ACELERADAS %sx  ·  você assume em %d m" % [Sport.num(s.vel_t, 0), int(ate / 5.0) * 5], 21, Hud.GOLD, "destaque", -1, 0, w - 250)
 	h.text(Vector2(x + w - 28, y + 28), "PISCINA %d DE %d" % [lap + 1, s.laps], 24, Hud.WHITE, "numero", 1)
+	_pelotao(s, h, r)
 	h.text(Vector2(x + 28, y + 64), "%dº  ·  %s" % [s.lugar(s.me), _distancia(s)], 26, Hud.WHITE, "texto_forte", -1)
 	var pl := ""
 	if s.tem_plano() and not (r["sp"] as Array).is_empty():
 		pl = "plano %s s  ·  " % _sinal(s.contra_plano())
-	h.text(Vector2(x + 28, y + 100), pl + str(s.tecnica(r)).to_lower(), 20, Hud.TEAL, "texto_forte", -1)
+	if not s.rev:
+		pl += "chega em %s" % Sport.fmt_time(s._previsto(s.me), 1)
+	h.text(Vector2(x + 28, y + 100), pl, 20, Hud.TEAL, "texto_forte", -1, 0, 420)
 	_esteira(s, h, r, Vector2(48, y))
 	# degraus de ritmo
 	var nomes := ["GUARDA", "LEVE", "PLANO", "FORTE", "TUDO"]
@@ -271,7 +276,7 @@ static func _rapido(s: Sport, h: Hud, r: Dictionary) -> void:
 		h.rect(q, (Hud.TEAL if k < 3 else Hud.CORAL) if on else Color(1, 1, 1, 0.13), 6)
 		h.text(q.get_center() + Vector2(0, 1), nomes[k], 16, Hud.NAVY if on else Hud.DIM, "texto_forte")
 	h.text(Vector2(x + w - 28, y + 104), "tanque para %s" % _autonomia(s, r), 19, Hud.WHITE, "texto", 1)
-	h.hint("{up} {down} ritmo  ·  {y} técnica  ·  {l} {r} raia do vizinho  ·  {a} assume o nado agora", h.H - 50, 24)
+	h.hint("{up} {down} ritmo  ·  {y} %s  ·  {l} {r} raia do vizinho  ·  {a} assume o nado agora" % str(s.tecnica(r)).to_lower(), h.H - 50, 24)
 	if not s.alerta.is_empty():
 		var i := int(s.alerta["i"])
 		var gap := float(s.run[i]["s"]) - float(r["s"])
@@ -280,6 +285,46 @@ static func _rapido(s: Sport, h: Hud, r: Dictionary) -> void:
 		h.flag(str(s.people[i]["pais"]), Rect2(cx - 306, y - 112, 52, 36))
 		h.text(Vector2(cx - 236, y - 94), "%s ATACA  (%s m %s)" % [str(s.people[i]["sobrenome"]).to_upper(), Sport.num(absf(gap), 1), "à frente" if gap > 0.0 else "atrás"], 28, Hud.WHITE, "destaque", -1, 0, 550)
 		h.hint("{up} vai junto por 80 m  ·  {down} segue o seu ritmo", y - 50, 24)
+		# quanto tempo resta para decidir
+		h.rect(Rect2(cx - 330, y - 136, 660.0 * clampf(float(s.alerta["t"]) / 3.2, 0.0, 1.0), 7), Hud.WHITE, 3)
+
+
+## O grupo visto de cima, em metros: quem está ao alcance, quem escapou e onde anda a linha do recorde.
+static func _pelotao(s: Sport, h: Hud, r: Dictionary) -> void:
+	const RAIO := 9.0
+	# entre o placar e o relógio
+	var w := h.W - 548.0 - 482.0
+	var q := Rect2(548, 48, w, 96)
+	h.slab(q, Color(Hud.NAVY, 0.88), 14)
+	var cx := q.get_center().x
+	var esc := (w - 90.0) * 0.5 / RAIO
+	var meio := q.position.y + 45.0
+	for m in range(-8, 9, 2):
+		var px := cx + m * esc
+		h.draw_line(Vector2(px, meio - 30), Vector2(px, meio + 30), Color(1, 1, 1, 0.30 if m == 0 else 0.10), 2.0)
+		if m != 0:
+			h.text(Vector2(px, q.end.y - 11), "%s%d m" % ["+" if m > 0 else "", m], 14, Hud.DIM.lightened(0.2), "texto_forte")
+	var meu := float(r["s"])
+	var rm := float(s.ev.get("rm", 0.0))
+	if rm > 0.0:
+		var g: float = s.fis.recorde_em(s.gun, rm) - meu
+		if absf(g) < RAIO:
+			h.draw_line(Vector2(cx + g * esc, meio - 34), Vector2(cx + g * esc, meio + 30), Hud.GOLD, 4.0)
+			h.text(Vector2(cx + g * esc + 8, q.position.y + 14), "RM", 15, Hud.GOLD, "texto_forte", -1, 4)
+	for i in s.run.size():
+		var o: Dictionary = s.run[i]
+		if o["dsq"] != "":
+			continue
+		var g := clampf(float(o["s"]) - meu, -RAIO, RAIO)
+		# as raias de cima para baixo, como na piscina
+		var p := Vector2(cx + g * esc, q.position.y + 14.0 + 8.4 * float(o["lane"]))
+		if i == s.me:
+			h.draw_circle(p, 9.0, Hud.TEAL, true, -1, true)
+			h.draw_circle(p, 9.0, Hud.WHITE, false, 2.0, true)
+		else:
+			h.flag(str(s.people[i]["pais"]), Rect2(p.x - 12, p.y - 8, 24, 16))
+
+
 
 
 static func _distancia(s: Sport) -> String:
@@ -297,6 +342,8 @@ static func _distancia(s: Sport) -> String:
 		elif g < 0.0:
 			tras = minf(tras, -g)
 	var v := maxf(1.0, float(s.run[s.me]["v_med"]))
+	if s.lugar(s.me) == 1:
+		return "na frente" if tras > 1.0e8 else "na frente por %s s" % Sport.num(tras / v, 2)
 	if frente < 1.0e8:
 		return "%s s atrás de %s" % [Sport.num(frente / v, 2), cod]
 	return "na frente por %s s" % Sport.num(tras / v, 2)
@@ -313,10 +360,12 @@ static func _autonomia(s: Sport, r: Dictionary) -> String:
 static func _decisao(s: Sport, h: Hud, r: Dictionary, al: float) -> void:
 	var x := h.W - 398.0
 	var y := 430.0
-	h.slab(Rect2(x, y, 350, 116), Color(Hud.NAVY, 0.88 * al), 14)
+	h.slab(Rect2(x, y, 350, 146 if not s.rev else 116), Color(Hud.NAVY, 0.88 * al), 14)
 	h.text(Vector2(x + 20, y + 24), "FALTAM %d m" % roundi(s.total - float(r["s"])), 22, Color(Hud.GOLD, al), "destaque", -1)
 	h.text(Vector2(x + 20, y + 54), "%dº  ·  %s" % [s.lugar(s.me), _distancia(s)], 21, Color(Hud.WHITE, al), "texto_forte", -1, 0, 320)
 	h.text(Vector2(x + 20, y + 84), "Tanque para %s" % _autonomia(s, r), 20, Color(Hud.TEAL, al), "texto_forte", -1, 0, 320)
+	if not s.rev:
+		h.text(Vector2(x + 20, y + 114), "Neste ritmo: %s" % Sport.fmt_time(s._previsto(s.me), 1), 20, Color(Hud.WHITE, al), "texto_forte", -1, 0, 320)
 
 
 # ------------------------------------------------------------------ entre séries e escalação

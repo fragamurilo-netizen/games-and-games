@@ -100,8 +100,8 @@ func _run(id: String, a: Dictionary) -> void:
 				if q[3] == "sub":
 					s.call("_olha")
 				hud.visible = false
-			hud.queue_redraw()
-			for z in 2:
+			for z in 14 if Cast.stub else 3:
+				hud.queue_redraw()
 				await get_tree().process_frame
 			get_viewport().get_texture().get_image().save_jpg("%s_%s_%d_%s.jpg" % [a.get("out", "/tmp/n"), id, k, "_".join(q).replace(".", "")], 0.88)
 			print("foto %s %s aos %.1f s" % [id, "/".join(q), s.t])

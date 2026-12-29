@@ -2058,7 +2058,7 @@ func _bot(_dt: float) -> void:
 			var u := float(r["s"]) / total
 			Ctl.bot_btn["x"] = fim_perna(r) - float(r["s"]) < 22.0 or folga > 0.07 or total <= 50.0
 			Ctl.bot_btn["b"] = folga < -0.05 and u < 0.9
-			if st == "livre" and float(r["B"]) < 0.36 and left > 4.0:
+			if st == "livre" and float(r["B"]) < 0.36 and left > 4.0 and _bot_k % 8 < 4:
 				Ctl.bot_dir.y = 1.0
 			if rev and fis.fim_da_perna(lap) and left < 6.4:
 				Ctl.bot_btn["a"] = left / maxf(1.0, float(r["v"])) < SOLTA - 0.13 + (0.35 if test == "troca" else 0.0) and float(r["pe"]) < 0.0
