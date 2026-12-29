@@ -29,7 +29,7 @@ static func estrelas(v: float, tam := 14.0, cor := Ui.AMARELO) -> Control:
 	c.tooltip_text = "Fama: %d de 100" % int(round(v))
 	c.draw.connect(func():
 		var cheia := Icone.tex("estrela", int(tam * 1.5), cor)
-		var vaga := Icone.tex("estrela", int(tam * 1.5), Color("3a4457"))
+		var vaga := Icone.tex("estrela", int(tam * 1.5), Ui.BORDA)
 		for i in 5:
 			var r := Rect2(i * (tam + 1.0), 0, tam, tam)
 			c.draw_texture_rect(vaga, r, false)
@@ -70,14 +70,14 @@ static func cartao(m: Mundo, id: String, acao: Callable, op := {}) -> Control:
 	veu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	c.add_child(veu)
 	var pe := Ui.coluna([], 0)
-	var nome := Ui.tit(p.nome, 23 if String(p.nome).length() < 20 else 19)
+	var nome := Ui.fixa(Ui.tit(p.nome, 23 if String(p.nome).length() < 20 else 19))
 	nome.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	nome.add_theme_constant_override("line_spacing", -5)
 	pe.add_child(nome)
 	var foi: bool = int(p.get("morte", 0)) > 0 and m.ano() >= int(p.morte)
 	var vida := "%d a %d" % [p.nasc, p.morte] if foi else "%d anos" % Elenco.idade(m, id)
-	pe.add_child(Ui.linha(([] if foi else [estrelas(m.fama(id), 11 if w >= 124 else 8)]) + [Ui.rot(vida, 12 if w >= 124 else 11, Color("d5dbe4"))], 6 if w >= 124 else 4))
-	if op.has("sub"): pe.add_child(Ui.corta(Ui.rot(op.sub, 12, Color("d5dbe4"))))
+	pe.add_child(Ui.linha(([] if foi else [estrelas(m.fama(id), 11 if w >= 124 else 8)]) + [Ui.fixa(Ui.rot(vida, 12 if w >= 124 else 11), Color("d5dbe4"))], 6 if w >= 124 else 4))
+	if op.has("sub"): pe.add_child(Ui.fixa(Ui.corta(Ui.rot(op.sub, 12)), Color("d5dbe4")))
 	pe.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	pe.offset_left = 8; pe.offset_right = -6; pe.offset_bottom = -6
 	pe.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -90,7 +90,7 @@ static func cartao(m: Mundo, id: String, acao: Callable, op := {}) -> Control:
 		s.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 		s.position = Vector2(w - 38, 6)
 		c.add_child(s)
-	return Ui.clicavel(c, acao, op.get("marcado", false), 3, Color("222937"))
+	return Ui.clicavel(c, acao, op.get("marcado", false), 3, Ui.BOTAO)
 
 
 ## Fila de cartões que ocupa a largura toda: cabe mais um ou todos crescem um pouco.

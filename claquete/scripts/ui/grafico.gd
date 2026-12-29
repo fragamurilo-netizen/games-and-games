@@ -5,7 +5,6 @@ extends Control
 
 const SERIE := [Color("338ced"), Color("e76624"), Color("00a888"), Color("d28e05"), Color("e24d8b"), Color("0aac23"), Color("9887ef"), Color("eb6263")]
 const RAMPA := [Color("1757ac"), Color("257de0"), Color("519ced"), Color("84b9f3"), Color("cce3fd")]
-const GRADE := Color("2c3443")
 
 var tipo := "linha"
 var series := []           ## [{nome, v, cor}]; linha e pontos: v = [[x, y], ...]; colunas e radar: v = [y, ...]
@@ -88,7 +87,7 @@ static func barras(itens: Array, op_ := {}) -> VBoxContainer:
 		var cor: Color = i[2] if i.size() > 2 and i[2] is Color else SERIE[0]
 		var k := absf(float(i[1])) / maxf(topo, 0.0001)
 		b.draw.connect(func():
-			b.draw_style_box(Ui.caixa(Color("0d1016"), 3), Rect2(0, 2, b.size.x, 10))
+			b.draw_style_box(Ui.caixa(Ui.CAMPO, 3), Rect2(0, 2, b.size.x, 10))
 			if k > 0.004: b.draw_style_box(Ui.caixa(cor, 3), Rect2(0, 2, maxf(4, b.size.x * k), 10)))
 		var l := Ui.linha([Ui.larg(Ui.corta(Ui.rot(i[0], 14)), op_.get("nome", 150)), b, Ui.larg(Ui.ao_lado(Ui.rot(fmt.call(i[1]), 14, Ui.TINTA, true)), op_.get("num", 60))], 10)
 		l.get_child(0).size_flags_horizontal = Control.SIZE_FILL
@@ -127,7 +126,7 @@ func _dica(p: Vector2, linhas: Array) -> void:
 	var q := Vector2(p.x + 14, p.y - h - 6)
 	if q.x + w + 20 > size.x: q.x = p.x - w - 32
 	q = q.clamp(Vector2(0, 0), Vector2(maxf(0, size.x - w - 20), maxf(0, size.y - h)))
-	draw_style_box(Ui.caixa(Color("05070a"), 4, 0, Color("48536a")), Rect2(q, Vector2(w + 20, h)))
+	draw_style_box(Ui.caixa(Ui.PAINEL, 4, 0, Ui.BORDA), Rect2(q, Vector2(w + 20, h)))
 	for i in linhas.size():
 		var x := q.x + 10
 		if linhas[i].size() > 1:
@@ -188,14 +187,14 @@ func _plano() -> void:
 	_a = Rect2(esq + 10, 10 if not op.has("nome_y") else 24, size.x - esq - 22, size.y - 34 - (14 if op.has("nome_y") else 0) - (16 if op.has("nome_x") else 0))
 	for v in ys:
 		var p := _pos([_l[0], v])
-		draw_line(Vector2(_a.position.x, p.y), Vector2(_a.end.x, p.y), GRADE if absf(v) > 0.0001 else Color("48536a"), 1)
+		draw_line(Vector2(_a.position.x, p.y), Vector2(_a.end.x, p.y), Ui.LINHA if absf(v) > 0.0001 else Ui.BORDA, 1)
 		_letra(Vector2(esq + 2, p.y + 5), _fy.call(v), Ui.CINZA, 13, 1.0)
 	var px: float = op.get("passo_x", _passo(_l[1] - _l[0], int(_a.size.x / 74.0)))
 	if not op.has("fmt_x"): px = maxf(1.0, px)
 	var x := ceilf(_l[0] / px) * px
 	while x <= _l[1] + 0.0001:
 		var p := _pos([x, _l[2]])
-		if tipo == "pontos": draw_line(Vector2(p.x, _a.position.y), Vector2(p.x, _a.end.y), GRADE, 1)
+		if tipo == "pontos": draw_line(Vector2(p.x, _a.position.y), Vector2(p.x, _a.end.y), Ui.LINHA, 1)
 		_letra(Vector2(p.x, _a.end.y + 18), _fx.call(x), Ui.CINZA, 13, 0.5)
 		x += px
 	if op.has("nome_y"): _letra(Vector2(0, 13), op.nome_y, Ui.CINZA, 13)
@@ -238,7 +237,7 @@ func _plano() -> void:
 					ls.append(["%s%s" % [s.nome + ": " if s.nome != "" and series.size() > 1 else "", _fy.call(q[1])], s.cor])
 		if ls:
 			var p := _pos([alvo.x, alvo.y])
-			draw_line(Vector2(p.x, _a.position.y), Vector2(p.x, _a.end.y), Color("7b89a3"), 1)
+			draw_line(Vector2(p.x, _a.position.y), Vector2(p.x, _a.end.y), Ui.APAGADO, 1)
 			_dica(p, [[_fx.call(alvo.x)]] + ls)
 
 
@@ -269,7 +268,7 @@ func _calor() -> void:
 		for k in nc:
 			var q := clampf(v[i][k] / topo, 0.0, 1.0) * 3.999
 			var cor: Color = RAMPA[int(q)].lerp(RAMPA[int(q) + 1], q - int(q))
-			if q < 0.4: cor = Color("1a2230").lerp(cor, q / 0.4)
+			if q < 0.4: cor = Ui.PAINEL2.lerp(cor, q / 0.4)
 			var r := Rect2(_a.position + Vector2(k, i) * cel + Vector2(1, 1), cel - Vector2(2, 2))
 			draw_rect(r, cor)
 			if cel.x > 44.0 and v[i][k] > 0.0: _letra(r.get_center() + Vector2(0, 5), _fy.call(v[i][k]), Color("10151d") if q > 1.55 else Ui.TINTA, 13, 0.5)
@@ -314,7 +313,7 @@ func _colunas() -> void:
 	_a = Rect2(esq + 10, 8, size.x - esq - 14, size.y - (30 if ro.size() else 14))
 	var yy := func(q: float) -> float: return _a.end.y - (q - base) / (topo - base) * _a.size.y
 	for q in ys:
-		draw_line(Vector2(_a.position.x, yy.call(q)), Vector2(_a.end.x, yy.call(q)), GRADE if absf(q) > 0.0001 else Color("48536a"), 1)
+		draw_line(Vector2(_a.position.x, yy.call(q)), Vector2(_a.end.x, yy.call(q)), Ui.LINHA if absf(q) > 0.0001 else Ui.BORDA, 1)
 		_letra(Vector2(esq + 2, yy.call(q) + 5), _fy.call(q), Ui.CINZA, 13, 1.0)
 	var passo := _a.size.x / n
 	var larg := clampf(passo * 0.74, 2.0, 44.0)
@@ -353,9 +352,9 @@ func _radar() -> void:
 	for k in [0.25, 0.5, 0.75, 1.0]:
 		var p := PackedVector2Array()
 		for i in n + 1: p.append(c + dir.call(i % n) * r * k)
-		draw_polyline(p, GRADE if k < 1.0 else Color("48536a"), 1.0, true)
+		draw_polyline(p, Ui.LINHA if k < 1.0 else Ui.BORDA, 1.0, true)
 	for i in n:
-		draw_line(c, c + dir.call(i) * r, GRADE, 1.0, true)
+		draw_line(c, c + dir.call(i) * r, Ui.LINHA, 1.0, true)
 	for s in series:
 		var p := PackedVector2Array()
 		for i in n: p.append(c + dir.call(i) * r * clampf(s.v[i] / 100.0, 0.04, 1.0))

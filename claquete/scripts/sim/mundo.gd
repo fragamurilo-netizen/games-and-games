@@ -818,6 +818,7 @@ func avancar() -> bool:
 	elif estudio.negativo >= 16: fim = "falencia"
 	if semana % 4 == 0: historico.append({"s": semana, "caixa": estudio.caixa, "prestigio": estudio.prestigio})
 	_conferir_conquistas()
+	Assistente.semana(self)
 	return true
 
 

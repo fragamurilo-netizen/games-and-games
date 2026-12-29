@@ -43,7 +43,7 @@ func _ready() -> void:
 func _draw() -> void:
 	var h := size.y - BAIXO
 	var k := h / topo
-	draw_style_box(Ui.caixa(Color("141922"), 4), Rect2(Vector2.ZERO, size))
+	draw_style_box(Ui.caixa(Ui.PAINEL2, 4), Rect2(Vector2.ZERO, size))
 	for cm in range(20, int(topo), 10):
 		var y := h - cm * k
 		var forte_ := cm % 50 == 0

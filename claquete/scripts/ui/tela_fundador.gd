@@ -140,7 +140,7 @@ static func dupla(j, filme := {}, cargo := "", taxa := -1) -> void:
 			Ui.dado("Encaixe", "%d/99" % encaixe), Ui.dado("Cachê de mercado", mundo.dinheiro(mercado))], 24)], 5)
 	var caixa := Ui.coluna([Ui.rot("CINEMA     /     MEUS CRÉDITOS", 14, AGUA, true), Ui.tit("Produzir e atuar", 42, MARFIM),
 		Ui.linha([EditorFundador.item("Filme", titulo), EditorFundador.item("Meu papel", escolher)], 12),
-		Ui.painel(Ui.linha([Retrato.novo(mundo, Fundador.ID, 94, 112, {"boneco": true}), Ui.cresce(ficha)], 18), 14, Color("16262e")),
+		Ui.painel(Ui.linha([Retrato.novo(mundo, Fundador.ID, 94, 112, {"boneco": true}), Ui.cresce(ficha)], 18), 14, Ui.sup("16262e")),
 		Ui.rot("Cachê de atuação", 15, Ui.CINZA, true),
 		Ui.escolha([[0, "Sem cachê"], [50, "Metade   ·   " + mundo.dinheiro(mercado / 2)], [100, "Integral   ·   " + mundo.dinheiro(mercado)]], taxa, func(pct): dupla(j, obra, cargo, pct)),
 		Ui.rot("O cachê entra no orçamento do filme. Você recebe ao terminar a filmagem, além do pró-labore pela gestão do estúdio.", 15, Ui.CINZA, false, true)], 11)
@@ -241,7 +241,7 @@ func _proposta(x: Dictionary) -> Control:
 		Ui.corta(Ui.tit(x.titulo, 39, MARFIM)), Ui.rot(x.estudio + "   ·   " + Banco.pais(x.pais), 16, Ui.TINTA, true, true),
 		_texto(x.historia), _texto("%s%s" % [x.tipo, "   ·   " + x.papel if x.atuar else ""], AGUA),
 		_texto(x.tarefa, Ui.TINTA)], 6)
-	var c := Ui.coluna([Ui.painel(Ui.linha([Poster.novo(m, Convites.obra(m, x), 135), Ui.cresce(cab)], 18), 14, Color("192831"))], 13)
+	var c := Ui.coluna([Ui.painel(Ui.linha([Poster.novo(m, Convites.obra(m, x), 135), Ui.cresce(cab)], 18), 14, Ui.sup("192831"))], 13)
 	var premio := "25% se a crítica der 70 ou mais" if x.bonus else "Sem bônus"
 	c.add_child(Ui.fluxo([Ui.dado("Trabalho", "%s a %s" % [m.data_curta(x.de), m.data_curta(x.ate)]),
 		Ui.dado("Cachê", m.dinheiro(x.valor), AGUA), Ui.dado("Na estreia", premio), Ui.dado("Confiança", "%+d" % x.get("depois", m.fundador.agencia.rede.get(x.parceiro, 0)))], 24))
@@ -382,7 +382,7 @@ func _foto_equipe(f: Dictionary) -> Control:
 	for p in f.foto_equipe:
 		fotos.add_child(Retrato.novo(m, p, 71, 88, {"ano": f.ano_equipe, "boneco": true}))
 		nomes.append(p.nome)
-	return Ui.painel(Ui.coluna([_texto("Equipe · %d · %s" % [f.ano_equipe, f.titulo], AGUA), fotos, _texto(", ".join(nomes))], 8), 10, Color("192731"))
+	return Ui.painel(Ui.coluna([_texto("Equipe · %d · %s" % [f.ano_equipe, f.titulo], AGUA), fotos, _texto(", ".join(nomes))], 8), 10, Ui.sup("192731"))
 
 
 func _funcao(f: Dictionary, cargo: String) -> void:

@@ -84,14 +84,14 @@ func _faixa_calendario(P: Dictionary) -> Control:
 	var sobre := [-1]
 	c.draw.connect(func():
 		var w := c.size.x / dados.size()
-		c.draw_style_box(Ui.caixa(Color("141922"), 4), Rect2(Vector2.ZERO, c.size))
+		c.draw_style_box(Ui.caixa(Ui.PAINEL2, 4), Rect2(Vector2.ZERO, c.size))
 		var ult := -1
 		for i in dados.size():
 			var d: Dictionary = dados[i]
 			var h := clampf((d.v - 0.35) / 0.95, 0.04, 1.0) * 92.0
 			var sel: bool = d.s == P.data
 			var cor: Color = Ui.AMARELO if sel else Color("2c5f8f").lerp(Color("7fc4ff"), clampf((d.v - 0.5) / 0.75, 0, 1))
-			if d.s < livre: cor = Color("333b4a")
+			if d.s < livre: cor = Ui.BORDA
 			if i == sobre[0] and not sel: cor = cor.lightened(0.25)
 			c.draw_style_box(Ui.caixa(cor, 2), Rect2(i * w + 1.5, 112 - h, w - 3, h))
 			var mes := int(m.data_txt(d.s).to_int())

@@ -8,7 +8,7 @@ static func post(m: Mundo, p: Dictionary) -> Control:
 	match e:
 		"cartas": return Pecas.folha(Ui.coluna([Pecas.fonte(Pecas.maquina(p.txt, 18), "Caveat"), Pecas.fonte(Pecas.maquina(p.conta, 16, Pecas.CINZA_PAPEL), "Caveat")], 0), 12, Color("f5edda"))
 		"colunas": return Pecas.folha(Ui.coluna([Pecas.maquina_forte(p.conta, 13, Color("8a3b2a")), Pecas.fonte(Pecas.maquina(p.txt, 15), "PlayfairDisplay")], 2), 12, Color("ebe7dd"))
-		"foruns": return Ui.painel(Ui.coluna([Ui.rot(p.conta, 13, Color("7fb2e5"), true), Ui.rot(p.txt, 14, Ui.TINTA, false, true), Ui.rot("%d respostas" % p.respostas, 12, Ui.APAGADO)], 2), 10, Color("151b26"))
+		"foruns": return Ui.painel(Ui.coluna([Ui.rot(p.conta, 13, Color("7fb2e5"), true), Ui.rot(p.txt, 14, Ui.TINTA, false, true), Ui.rot("%d respostas" % p.respostas, 12, Ui.APAGADO)], 2), 10, Ui.PAINEL2)
 	var bola := Control.new()
 	bola.custom_minimum_size = Vector2(38, 38)
 	bola.size_flags_vertical = Control.SIZE_SHRINK_BEGIN

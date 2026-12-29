@@ -97,7 +97,7 @@ func _ficha(o: Dictionary) -> Control:
 	cab.add_child(Ui.fluxo([Ui.bot("Ver episódios" if tv else "Abrir balanço", func():
 		jogo.estado("filmes").aba = "resultado"
 		jogo.abrir_obra(o.id), tv), bot]))
-	var col := Ui.coluna([Ui.painel(Ui.linha([Poster.novo(m, o.id, 203), Ui.cresce(cab)], 23), 20, Color("14282d"))], 14)
+	var col := Ui.coluna([Ui.painel(Ui.linha([Poster.novo(m, o.id, 203), Ui.cresce(cab)], 23), 20, Ui.sup("14282d"))], 14)
 	if tv:
 		for t in f.temporadas:
 			if not t.aud: continue

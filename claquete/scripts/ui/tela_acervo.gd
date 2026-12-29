@@ -265,7 +265,7 @@ func _sabatina() -> Control:
 	for i in q.lista.size():
 		var b := ColorRect.new()
 		b.custom_minimum_size = Vector2(46, 8)
-		b.color = Ui.destaque if i == q.n else (Color("2c3443") if i > q.n else (Ui.BOM if q.hist[i] else Ui.RUIM))
+		b.color = Ui.destaque if i == q.n else (Ui.LINHA if i > q.n else (Ui.BOM if q.hist[i] else Ui.RUIM))
 		pontos_.add_child(b)
 	pontos_.alignment = BoxContainer.ALIGNMENT_CENTER
 	var tit_ := Ui.ao_lado(Ui.tit(p.p, 46), HORIZONTAL_ALIGNMENT_CENTER)

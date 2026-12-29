@@ -111,7 +111,7 @@ func _geral() -> Control:
 		var papel := Fundador.papel(f)
 		var txt := "Seu nome na produção e no elenco"
 		if papel: txt = ("Produção + " if Fundador.produz(m, f) else "") + "Atuação · " + Producao.nome_cargo(f, papel)
-		c.add_child(Ui.painel(Ui.coluna([Ui.bot_ic("claquete", Carreira.dupla.bind(jogo, f), "Escolher papel e cachê", 19, "Produzir e atuar"), Ui.corta(Ui.rot(txt, 14, Carreira.AGUA))], 4), 9, Color("192e34")))
+		c.add_child(Ui.painel(Ui.coluna([Ui.bot_ic("claquete", Carreira.dupla.bind(jogo, f), "Escolher papel e cachê", 19, "Produzir e atuar"), Ui.corta(Ui.rot(txt, 14, Carreira.AGUA))], 4), 9, Ui.sup("192e34")))
 	for x in [
 		["lapis", "Roteiro", "Leitura %d, com %d reescrita%s" % [f.leitura.geral, f.reescritas, "" if f.reescritas == 1 else "s"], f.leitura.geral >= 58, "roteiro"],
 		["megafone", "Direção", m.pessoa(f.equipe.direcao.id).nome if f.equipe.direcao.id else "Ninguém ainda", f.equipe.direcao.id != "", "equipe"],
@@ -250,7 +250,7 @@ func _equipe() -> Control:
 			var barra := Ui.linha([Retrato.novo(m, Fundador.ID, 42, 49, {"boneco": true}), Ui.cresce(Ui.rot(tx, 16, Carreira.AGUA, true, true))], 14)
 			if pode: barra.add_child(Ui.bot("Produzir e atuar", Carreira.dupla.bind(jogo, f)))
 			barra.add_child(Ui.bot("Meus filmes", func(): jogo.estado("fundador").aba = "agenda"; jogo.ir("fundador")))
-			col.add_child(Ui.painel(barra, 9, Color("192e34")))
+			col.add_child(Ui.painel(barra, 9, Ui.sup("192e34")))
 	if pode:
 		var falta := Producao.falta(f)
 		col.add_child(Ui.linha([Ui.cresce(Ui.rot("Clique num cargo para procurar alguém e negociar." if falta else "Equipe fechada. Dá para trocar pagando 10% do cachê.", 15, Ui.CINZA)),
@@ -271,7 +271,7 @@ func _vaga(c: String, pode: bool) -> Control:
 	if pap and f.fase in ["desenvolvimento", "pre"]:
 		var i := c.substr(1).to_int()
 		var lap := Ui.bot_ic("lapis", func(): Caderno.gente(jogo, {"iso": pap.get("iso", f.pais), "sexo": pap.sexo, "epoca": f.epoca, "idade": (int(pap.idade_min) + int(pap.idade_max)) / 2, "atual": pap.nome}, func(n, iso): m.batizar(f, i, n, iso); m.salvar(); jogo.atualizar()), "Mudar o nome da personagem", 13)
-		for e in ["normal", "hover", "pressed"]: lap.add_theme_stylebox_override(e, Ui.caixa(Color("2e3748") if e == "hover" else Color.TRANSPARENT, 3, 3))
+		for e in ["normal", "hover", "pressed"]: lap.add_theme_stylebox_override(e, Ui.caixa(Ui.SOBRE if e == "hover" else Color.TRANSPARENT, 3, 3))
 		topo_ = Ui.linha([Ui.cresce(Ui.corta(cab)), lap], 2)
 	var col := Ui.coluna([topo_, Ui.corta(Ui.rot(sub, 13, Ui.CINZA))], 2)
 	if pap: col.add_child(Ui.corta(Ui.rot(", ".join(pap.tracos.map(func(t): return Banco.roteiros.tracos[t].nome)), 13, Ui.CINZA)))
@@ -291,7 +291,7 @@ func _vaga(c: String, pode: bool) -> Control:
 		var v := Control.new()
 		v.custom_minimum_size = Vector2(156, 204)
 		v.draw.connect(func():
-			v.draw_style_box(Ui.caixa(Color("151a23"), 4, 0, Color("3a4457")), Rect2(Vector2.ZERO, v.size))
+			v.draw_style_box(Ui.caixa(Ui.PAINEL2, 4, 0, Ui.BORDA), Rect2(Vector2.ZERO, v.size))
 			v.draw_texture_rect(Icone.tex("mais", 46, Ui.destaque), Rect2(v.size * 0.5 - Vector2(23, 34), Vector2(46, 46)), false)
 			v.draw_string(Ui.forte, Vector2(0, v.size.y * 0.5 + 40), "Procurar", HORIZONTAL_ALIGNMENT_CENTER, v.size.x, 16, Ui.TINTA))
 		col.add_child(Ui.clicavel(v, jogo.escalar.bind(f.id, c), false, 0) if pode else v)
@@ -389,7 +389,7 @@ func _locais() -> Control:
 		var sim: bool = l.id in f.locais
 		var hist: bool = l.id == f.loc
 		var serve: bool = l.visual == alvo.get("visual", "") or l.iso == alvo.get("iso", "") or f.genero in l.bom
-		mp.marcas.append({"lat": l.lat, "lon": l.lon, "r": 8.0 if sim or hist else (6.0 if serve else 4.0), "cor": Ui.AMARELO if sim else (Color("e76624") if hist else (Color("338ced") if serve else Color("6d7888"))),
+		mp.marcas.append({"lat": l.lat, "lon": l.lon, "r": 8.0 if sim or hist else (6.0 if serve else 4.0), "cor": Ui.AMARELO if sim else (Color("e76624") if hist else (Color("338ced") if serve else Ui.APAGADO)),
 			"txt": "%s, %s\n%s\nCusto %s da média do país" % [l.nome, Banco.pais(l.iso), l.frase, str(l.custo).replace(".", ",")], "acao": func(): _marca_local(l.id)})
 	var c := Ui.coluna([], 8)
 	var aut := Producao.autenticidade(f)

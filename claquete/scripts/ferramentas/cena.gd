@@ -12,6 +12,9 @@ static var pasta := ProjectSettings.globalize_path("res://build/arte")
 func rodar(jogo: Node, args: Dictionary) -> int:
 	OS.low_processor_usage_mode = false
 	if args.has("saida"): pasta = args.saida
+	if args.has("claro"):
+		Ui.modo(true)
+		jogo.theme = Ui.tema()
 	match String(args.get("o", "jogo")):
 		"menu":
 			jogo.mostrar_menu()
@@ -245,6 +248,12 @@ func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, se
 			if x.has_method(alvo.get_slice(":", 1)):
 				x.callv(alvo.get_slice(":", 1), str_to_var(alvo.get_slice(":", 2)) if alvo.get_slice_count(":") > 2 else [])
 				break
+	if alvo.begins_with("lia"):        # gaveta da assistente: lia, lia:piloto, lia:diario ou lia:pede:quero um terror
+		jogo.lia.aba = alvo.get_slice(":", 1) if alvo.get_slice_count(":") == 2 else "agora"
+		jogo.lia.abre()
+		if alvo.get_slice_count(":") > 2: jogo.lia._pede(alvo.get_slice(":", 2))
+	if alvo == "busca": jogo.busca()
+	if alvo == "opcoes": jogo.opcoes()
 	if alvo.begins_with("rola:"):      # desce todas as áreas de rolagem antes da foto: rola:600
 		await foto(jogo, nome, 0.1)
 		for s in jogo.tela_no.find_children("*", "ScrollContainer", true, false): s.scroll_vertical = int(alvo.substr(5))
@@ -254,6 +263,7 @@ func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, se
 		pal.falta = 99.0
 		seg = 1.5
 	await foto(jogo, nome, seg)
+	jogo.lia.fecha()
 	jogo._fecha_camada()
 
 
@@ -267,5 +277,38 @@ static func foto(jogo: Node, nome: String, seg := 0.6) -> void:
 	RenderingServer.render_loop_enabled = true
 	for i in 3: await RenderingServer.frame_post_draw
 	DirAccess.make_dir_recursive_absolute(pasta)
-	jogo.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [pasta, nome])
+	var im := jogo.get_viewport().get_texture().get_image()
+	im.save_png("%s/%s.png" % [pasta, nome])
 	print("foto ", nome, " ", Time.get_ticks_msec() - t0, " ms")
+	_confere(jogo, nome, im)
+
+
+## Lê a foto pronta e acusa texto difícil de ler (contraste abaixo de 3) ou cortado pela borda da janela.
+static func _confere(jogo: Node, nome: String, im: Image) -> void:
+	var tela := Rect2(Vector2.ZERO, im.get_size())
+	var ruins := {}
+	var topo: Control = jogo.camada if jogo.get("camada") and jogo.camada.visible else jogo
+	for l in topo.find_children("*", "Label", true, false) + topo.find_children("*", "Button", true, false):
+		if not l.is_visible_in_tree() or l.text.strip_edges() == "" or (l is Button and l.disabled): continue
+		if jogo.get("lia") and jogo.lia.visible and not jogo.lia.is_ancestor_of(l) and topo == jogo: continue
+		var r: Rect2 = l.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, l.size)
+		var vis := r.intersection(tela)
+		var solto := true
+		var a := 1.0
+		var p: Node = l
+		while p is Control:
+			a *= p.modulate.a * (p.self_modulate.a if p == l else 1.0)
+			if p is ScrollContainer or p.clip_contents:
+				solto = false
+				vis = vis.intersection(p.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, p.size))
+			p = p.get_parent()
+		if solto and not tela.grow(1).encloses(r) and vis.has_area(): ruins["cortado: " + l.text.left(40)] = true
+		if vis.size.x < 8 or vis.size.y < 8 or a < 0.6: continue
+		var luzes := []
+		for y in 9: for x in 24: luzes.append(Ui.luz(im.get_pixelv(Vector2i(vis.position + vis.size * Vector2((x + 0.5) / 24.0, (y + 0.5) / 9.0)))))
+		luzes.sort()
+		var fundo: float = luzes[luzes.size() / 2]
+		var cor := Ui.luz(l.get_theme_color("font_color"))
+		var k := (maxf(cor, fundo) + 0.05) / (minf(cor, fundo) + 0.05)
+		if k < 3.0: ruins["contraste %.1f: %s" % [k, l.text.left(40).replace("\n", " ")]] = true
+	for x in ruins.keys().slice(0, 8): print("aviso ", nome, " ", x)

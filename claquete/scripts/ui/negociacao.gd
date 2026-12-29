@@ -47,7 +47,7 @@ static func _interesse(av: Dictionary) -> Control:
 		var w := b.size.x
 		b.draw_string(Ui.texto, Vector2(0, 13), "Interesse", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Ui.CINZA)
 		b.draw_string(Ui.forte, Vector2(0, 13), str(int(av.interesse)), HORIZONTAL_ALIGNMENT_RIGHT, w, 14, Ui.TINTA)
-		b.draw_style_box(Ui.caixa(Color("0d1016"), 4), Rect2(0, 20, w, 10))
+		b.draw_style_box(Ui.caixa(Ui.CAMPO, 4), Rect2(0, 20, w, 10))
 		b.draw_style_box(Ui.caixa(Ui.BOM if av.aceita else Ui.RUIM, 4), Rect2(0, 20, maxf(8, w * av.interesse / 100.0), 10))
 		b.draw_rect(Rect2(w * Elenco.PISO / 100.0 - 1, 17, 2, 16), Ui.TINTA))
 	b.tooltip_text = "Abaixo do risco, nem senta para conversar"

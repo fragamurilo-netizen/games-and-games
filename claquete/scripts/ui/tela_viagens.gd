@@ -1,7 +1,6 @@
 extends Tela
 ## Aeroporto do estúdio: os festivais do mundo, as locações em cartão-postal e o passaporte com tudo o que a casa já viveu fora.
 
-const MARCA := Color("6d7888")
 const PASSAPORTE := Color("efe3c8")
 
 
@@ -89,7 +88,7 @@ func _festivais() -> Control:
 	_rota(mp, c.lat, c.lon, Ui.destaque.lightened(0.2))
 	_sede(mp)
 	for x in cs:
-		mp.marcas.append({"lat": x.lat, "lon": x.lon, "r": 3.5 + float(x.peso) / 22.0 + (2.0 if x.id == c.id else 0.0), "cor": Ui.AMARELO if meus.has(x.id) else (Ui.destaque if x.id == c.id else Color("e2e8ee") if x.peso >= 84 else MARCA.lightened(0.2)),
+		mp.marcas.append({"lat": x.lat, "lon": x.lon, "r": 3.5 + float(x.peso) / 22.0 + (2.0 if x.id == c.id else 0.0), "cor": Ui.AMARELO if meus.has(x.id) else (Ui.destaque if x.id == c.id else Color("e2e8ee") if x.peso >= 84 else Ui.APAGADO.lightened(0.2)),
 			"txt": "%s\n%s, desde %d\n%s" % [x.nome, x.premio, int(x.desde), "Nesta semana" if Viagens.semanas_ate(m, x) == 0 else "Em %s" % Mundo.semanas_txt(Viagens.semanas_ate(m, x))], "acao": _escolhe.bind(x.id)})
 	return dividir(rola("fests", lado), Ui.linha([Ui.enche(Ui.coluna([mp, _festival(c, meus.get(c.id, {}))], 12)), lateral(_vencedores(c), 250)], 18), 262)
 

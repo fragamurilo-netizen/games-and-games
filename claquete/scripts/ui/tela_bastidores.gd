@@ -196,7 +196,7 @@ func _casal(c: Dictionary) -> Control:
 		Ui.linha([Ui.rot(fase, 14, cor.lightened(0.2), true), Ui.espaco(), Ui.rot("desde %s" % m.data_curta(c.mudou), 13, Ui.CINZA)])], 3)
 	if junto and not c.fingido: x.add_child(Ui.barra(c.forca, cor, 7))
 	x.add_child(Ui.rot("Química em cena %s" % Ui.sinal(q) if absf(q) > 0.1 else "Sem efeito em cena", 13, Ui.CINZA))
-	if c.historia.size(): x.add_child(Ui.larg(Ui.rot(c.historia[-1][1], 13, Color("c9d0da"), false, true), 300))
+	if c.historia.size(): x.add_child(Ui.larg(Ui.rot(c.historia[-1][1], 13, Ui.TINTA, false, true), 300))
 	return Ui.painel(x, 12)
 
 
@@ -299,10 +299,10 @@ func _termometro(v: float) -> Control:
 	t.tooltip_text = "Temperatura do assunto: %d de 100" % int(v)
 	t.draw.connect(func():
 		var cor := _cor_calor(v)
-		t.draw_style_box(Ui.caixa(Color("0e1219"), 9), Rect2(28, 0, 18, 118))
+		t.draw_style_box(Ui.caixa(Ui.CAMPO, 9), Rect2(28, 0, 18, 118))
 		var h := 108.0 * v / 100.0
 		t.draw_style_box(Ui.caixa(cor, 6), Rect2(32, 114 - h, 10, h + 8))
-		t.draw_circle(Vector2(37, 128), 19, Color("0e1219"), true, -1, true)
+		t.draw_circle(Vector2(37, 128), 19, Ui.CAMPO, true, -1, true)
 		t.draw_circle(Vector2(37, 128), 15, cor, true, -1, true)
 		t.draw_string(Ui.forte, Vector2(17, 133), str(int(v)), HORIZONTAL_ALIGNMENT_CENTER, 40, 15, Ui.ESCURO))
 	return t
@@ -378,7 +378,7 @@ func _tons(f: Dictionary) -> Control:
 		var moda: float = Banco.entre(t.moda, m.ano_f())
 		var c := Ui.coluna([Ui.linha([Ui.rot(t.nome, 17, Ui.TINTA if nao == "" else Ui.APAGADO, true), Ui.espaco(), Ui.etiqueta("em alta", ROSA, Color.WHITE, 12) if moda > 1.18 and nao == "" else Ui.espaco()]),
 			Ui.rot(t.desc, 14, Ui.CINZA if nao == "" else Ui.APAGADO, false, true)], 4)
-		if nao: c.add_child(Ui.rot(nao, 13, Color("e0a79f"), true, true))
+		if nao: c.add_child(Ui.rot(nao, 13, Ui.RUIM, true, true))
 		else: c.add_child(Ui.linha([Ui.larg(Ui.rot("Moda em %d" % m.ano(), 13, Ui.CINZA), 100), Ui.barra(clampf((moda - 0.5) * 90.0, 3, 100), ROSA, 6)], 8))
 		c.custom_minimum_size.y = 112
 		var b := Ui.clicavel(c, func():

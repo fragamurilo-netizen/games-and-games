@@ -84,7 +84,7 @@ func _serie(s: Dictionary) -> Control:
 	else: cab.add_child(Ui.bot("Cartaz da série", _cartaz.bind(s)))
 
 	var saldo: float = s.receita - s.gasto
-	cab.add_child(Ui.rot("Saldo %s%s" % ["+" if saldo > 0 else "", m.dinheiro(saldo)], 15, Ui.BOM if saldo > 0 else Color("e0a79f"), true))
+	cab.add_child(Ui.rot("Saldo %s%s" % ["+" if saldo > 0 else "", m.dinheiro(saldo)], 15, Ui.BOM if saldo > 0 else Ui.RUIM, true))
 	var c := Ui.coluna([cab, Ui.rot(s.premissa, 15, Ui.CINZA, false, true)], 9)
 	if m.fundador and (s.fase == "desenvolvimento" or t.get("funcoes", Series.funcoes(s))): c.add_child(_meus_creditos(s, t))
 	c.add_child(Ui.linha([meio, lado], 18))
@@ -531,7 +531,7 @@ func _tv() -> Control:
 		var k: float = v[i][1] / topo_
 		var meu: bool = v[i][2]
 		barra.draw.connect(func():
-			barra.draw_style_box(Ui.caixa(Color("0d1016"), 3), Rect2(0, 1, barra.size.x, 12))
+			barra.draw_style_box(Ui.caixa(Ui.CAMPO, 3), Rect2(0, 1, barra.size.x, 12))
 			barra.draw_style_box(Ui.caixa(Ui.AMARELO if meu else Grafico.SERIE[0], 3), Rect2(0, 1, maxf(4, barra.size.x * k), 12)))
 		var tx := Ui.coluna([Ui.corta(Ui.rot(o.titulo, 16, Ui.AMARELO if meu else Ui.TINTA, true)), Ui.linha([Bandeira.no(o.pais, 11), Ui.corta(Ui.rot("%s%s, desde %d" % [Banco.genero(o.genero).to_lower(), ", " + o.estudio if o.estudio and not String(o.estudio).begins_with("Q") else "", o.ano], 13, Ui.CINZA))], 6)], 0)
 		tx.size_flags_vertical = Control.SIZE_SHRINK_CENTER

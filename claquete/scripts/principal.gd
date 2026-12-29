@@ -10,18 +10,44 @@ const LUGARES := {
 	"fundador": ["Minha carreira", Color("cfaa59"), "tela_fundador", "escritorio", "pessoas"],
 	"diretoria": ["Diretoria", Color("d29f50"), "tela_diretoria", "escritorio", "lapis"],
 	"escritorio": ["Escritório", Color("c9a24a"), "tela_escritorio", "escritorio", "casa"], "roteiros": ["Casa dos roteiros", Color("d2714a"), "tela_roteiros", "roteiros", "lapis"],
-	"elenco": ["Elenco e equipe", Color("2fa79f"), "tela_elenco", "elenco", "pessoas"], "filmes": ["Estúdios de filmagem", Color("d9a441"), "tela_filmes", "som1", "claquete"],
+	"elenco": ["Elenco e equipe", Color("2fa79f"), "tela_elenco", "elenco", "pessoas"], "filmes": ["Meus filmes", Color("d9a441"), "tela_filmes", "som1", "claquete"],
 	"olheiros": ["Casa de talentos", Color("e0739b"), "tela_olheiros", "talentos", "binoculo"], "bastidores": ["Clube Refletor", Color("d8486f"), "tela_bastidores", "clube", "mascara"],
-	"montagem": ["Montagem", Color("7b9cc4"), "tela_montagem", "pos", "tesoura"], "atelie": ["Ateliê de capas", Color("e8833a"), "tela_atelie", "atelie", "pincel"],
+	"montagem": ["Montagem e trailer", Color("7b9cc4"), "tela_montagem", "pos", "tesoura"], "atelie": ["Ateliê de capas", Color("e8833a"), "tela_atelie", "atelie", "pincel"],
 	"mercado": ["Bilheteria", Color("c2405a"), "tela_bilheteria", "cinema", "bilhete"], "premios": ["Sala de prêmios", Color("dcb64c"), "tela_premios", "museu", "trofeu"],
 	"series": ["Séries", Color("a06cd5"), "tela_series", "tv", "tv"], "viagens": ["Viagens e festivais", Color("62b8d9"), "tela_viagens", "aeroporto", "globo"],
 	"jornal": ["Jornal e redes", Color("6fb27a"), "tela_jornal", "banca", "jornal"], "dados": ["Estatísticas", Color("5b9bd5"), "tela_dados", "dados", "grafico"],
 	"cinemateca": ["Cinemateca", Color("59b8a6"), "tela_cinemateca", "dados", "rolo"],
-	"acervo": ["Acervo do cinema", Color("b08a63"), "tela_acervo", "dados", "rolo"]}
+	"selo": ["Meu selo", Color("e0523f"), "tela_selo", "escritorio", "selo"],
+	"acervo": ["História do cinema", Color("b08a63"), "tela_acervo", "dados", "rolo"]}
+## Ordem do menu do lado. Cada grupo é uma etapa da vida do estúdio.
+const GRUPOS := [["ESTÚDIO", ["escritorio", "diretoria", "fundador", "selo"]], ["CRIAR", ["roteiros", "elenco", "filmes", "montagem", "atelie", "series"]],
+	["LANÇAR", ["mercado", "viagens", "premios"]], ["MUNDO", ["olheiros", "bastidores", "jornal", "dados", "cinemateca", "acervo"]]]
+## Nome que cabe no menu e a frase que diz para que serve o lugar.
+const CURTOS := {
+	"escritorio": ["Escritório", "Caixa, dívidas, setores do estúdio e o que precisa de você hoje."],
+	"diretoria": ["Diretoria", "Contrate executivos, apresente ideias e defina quanto cada um decide sem você."],
+	"fundador": ["Minha carreira", "Sua vida de artista: papéis, convites de fora, agenda e palcos."],
+	"selo": ["Meu selo", "A cara da casa: o que ela defende, quem a segue e os filmes que ela compra para lançar."],
+	"roteiros": ["Roteiros", "Compre um texto pronto, encomende uma história ou sorteie uma ideia nova."],
+	"elenco": ["Elenco e equipe", "Procure artistas do mundo todo, compare e contrate."],
+	"filmes": ["Meus filmes", "Cada produção, da equipe e verba até o último dia de filmagem."],
+	"montagem": ["Montagem", "Decida o corte final, teste com plateia e monte o trailer."],
+	"atelie": ["Capas", "Desenhe a capa que vai vender o filme."],
+	"series": ["Séries", "Crie um piloto, negocie com canais e acompanhe a audiência."],
+	"mercado": ["Bilheteria", "Marque estreias e veja como cada filme rende pelo mundo."],
+	"viagens": ["Festivais e viagens", "Inscreva filmes em festivais e leve o elenco pelo mundo."],
+	"premios": ["Prêmios", "Indicações, vencedores e as próximas cerimônias."],
+	"olheiros": ["Talentos", "Mande olheiros para descobrir artistas antes da fama."],
+	"bastidores": ["Bastidores", "Romances, brigas e segredos. Aqui só circulam personagens inventados."],
+	"jornal": ["Jornal e redes", "O que a imprensa e o público dizem do estúdio e do cinema."],
+	"dados": ["Estatísticas", "Rankings, recordes e gráficos da sua história e do mercado."],
+	"cinemateca": ["Cinemateca", "Reveja seus filmes e organize reprises."],
+	"acervo": ["História do cinema", "Filmes, séries e artistas reais, de 1920 até hoje."]}
 
 var m: Mundo
 var lote: Lote
 var hud: Hud
+var lia: PainelLia         ## gaveta da assistente
 var local := ""            ## lugar aberto; vazio quando está no lote
 var filme_sel := ""
 var pessoa_sel := ""
@@ -41,18 +67,19 @@ var _historia := []
 
 
 func _ready() -> void:
-	theme = Ui.tema()
 	set_anchors_preset(PRESET_FULL_RECT)
 	var args := {}
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--"):
 			var kv := a.substr(2).split("=", true, 1)
 			args[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	theme = Ui.tema()
 	if args.has("tool"):
 		get_tree().quit(await load("res://scripts/ferramentas/ferramentas.gd").new().rodar(args.tool, args, self))
 		return
 	if prefs.load(PREFS) != OK: prefs.clear()
 	_aplicar_preferencias()
+	aplica_modo()
 	mostrar_menu()
 
 
@@ -68,8 +95,13 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		return
 	if m == null or not e.is_pressed() or e.is_echo():
 		return
+	if e.keycode == KEY_K and e.is_command_or_control_pressed() and not camada.visible:
+		busca()
+		get_viewport().set_input_as_handled()
+		return
 	if e.keycode == KEY_ESCAPE:
-		if camada.visible:
+		if lia.visible and not camada.visible: lia.fecha()
+		elif camada.visible:
 			if camada.has_meta("fecha"): _fecha_camada()
 		elif local != "": voltar()
 		else: menu_pausa()
@@ -77,6 +109,8 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		return
 	elif get_viewport().gui_get_focus_owner() is LineEdit or get_viewport().gui_get_focus_owner() is TextEdit:
 		return
+	elif e.keycode == KEY_L:
+		assistente()
 	elif e.keycode == KEY_F1:
 		guia()
 	elif e.keycode == KEY_F3:
@@ -98,6 +132,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 
 func mostrar_menu() -> void:
 	m = null
+	hud = null
 	veloc = 0
 	local = ""
 	Ui.destaque = Ui.AMARELO
@@ -128,6 +163,8 @@ func iniciar(mundo: Mundo) -> void:
 	_caixa_tela.visible = false
 	add_child(_caixa_tela)
 	add_child(hud)
+	lia = PainelLia.novo(self)
+	add_child(lia)
 	camada = Control.new()
 	camada.set_anchors_preset(PRESET_FULL_RECT)
 	camada.visible = false
@@ -136,7 +173,7 @@ func iniciar(mundo: Mundo) -> void:
 	aviso.add_theme_stylebox_override("panel", Ui.caixa(Ui.AMARELO, 4, 12))
 	aviso_l = Ui.rot("", 17, Ui.ESCURO, true)
 	aviso.add_child(aviso_l)
-	aviso.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM, PRESET_MODE_MINSIZE, 40)
+	aviso.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM, PRESET_MODE_MINSIZE, 46)
 	aviso.grow_horizontal = GROW_DIRECTION_BOTH
 	aviso.grow_vertical = GROW_DIRECTION_BEGIN
 	aviso.mouse_filter = MOUSE_FILTER_IGNORE
@@ -262,42 +299,26 @@ func _monta_tela() -> void:
 	tela_no.est = estado(local)
 	tela_no.set_meta("lugar", local)
 	Ui.enche(tela_no)
-	var atalhos := Ui.linha([], 4)
-	for k in LUGARES:
-		if k in ["fundador", "diretoria"]: continue
-		var b := Ui.bot_ic(LUGARES[k][4], ir.bind(k), LUGARES[k][0], 17)
-		if k == local: Ui.marca(b, true)
-		atalhos.add_child(b)
-	var cab := Ui.linha([Ui.tit(l[0].to_upper(), 34, l[1].lightened(0.25))], 14)
+	var volta := Ui.bot_ic("voltar", voltar, "Voltar para %s (Esc)" % ("a tela anterior" if _historia.size() else "o lote do estúdio"), 18)
+	var frase := Ui.corta(Ui.rot(CURTOS[local][1], 15, Ui.CINZA))
+	frase.size_flags_vertical = SIZE_SHRINK_END
+	var cab := Ui.linha([volta, Ui.tit(l[0], 34), Ui.cresce(Ui.margem(frase, 4, 0, 0, 5))], 12)
 	var extra: Control = tela_no.topo()
-	if extra: cab.add_child(extra)
-	cab.add_child(Ui.espaco())
-	var ir_para := MenuButton.new()
-	ir_para.text = "Ir para…"
-	var menu := ir_para.get_popup()
-	for k in LUGARES: menu.add_item(LUGARES[k][0])
-	menu.index_pressed.connect(func(idx): ir(LUGARES.keys()[idx]))
-	cab.add_child(ir_para)
-	cab.add_child(atalhos)
-	atalhos.visible = false
-	cab.resized.connect(func():
-		if not is_instance_valid(cab): return
-		var livre := cab.size.x - cab.get_combined_minimum_size().x
-		if atalhos.visible: livre += atalhos.get_combined_minimum_size().x + 14
-		atalhos.visible = livre >= atalhos.get_combined_minimum_size().x + 14
-	)
-	cab.add_child(Ui.bot_ic("voltar", voltar, "Voltar (Esc)", 18, "Voltar" if _historia.size() else "Lote"))
+	var alto := Ui.coluna([cab], 4)
+	if extra: alto.add_child(extra)
 	corpo = MarginContainer.new()
 	Ui.enche(corpo)
-	var tudo := Ui.coluna([Ui.faixa(l[1]), Ui.margem(cab, 20, 6, 20, 2), Ui.enche(Ui.margem(corpo, 20, 2, 20, 14))], 0)
+	var tudo := Ui.coluna([Ui.margem(alto, 20, 10, 20, 8), Ui.enche(Ui.margem(corpo, 20, 4, 20, 14))], 0)
 	tudo.set_anchors_preset(PRESET_FULL_RECT)
-	tudo.offset_top = 92
+	tudo.offset_top = Hud.ALTO
+	tudo.offset_left = hud.lado()
 	_caixa_tela.add_child(tudo)
 	corpo.add_child(tela_no)
 	if rol.size(): tela_no.repoe.call_deferred(rol)
 	hud.modo(false)
 	lote.visible = false
 	hud.atualiza()
+	lia.atualiza()
 	_camada()
 
 
@@ -322,6 +343,7 @@ func atualizar() -> void:
 	hud.modo(true)
 	hud.atualiza()
 	lote.atualiza()
+	lia.atualiza()
 	_camada()
 
 
@@ -404,8 +426,8 @@ func janela(conteudo: Control, largura := 640.0, fecha := false) -> void:
 	centro.set_anchors_preset(PRESET_FULL_RECT)
 	camada.add_child(centro)
 	var pn := PanelContainer.new()
-	pn.add_theme_stylebox_override("panel", Ui.caixa(Ui.PAINEL, 6, 0, Color("48536a")))
-	pn.add_child(Ui.coluna([Ui.faixa(Color("e9e9e4"), 14), Ui.margem(conteudo, 26, 14, 26, 24)], 0))
+	pn.add_theme_stylebox_override("panel", Ui.caixa(Ui.PAINEL, 9, 0, Ui.BORDA))
+	pn.add_child(Ui.margem(conteudo, 28, 22, 28, 26))
 	pn.custom_minimum_size.x = largura
 	centro.add_child(pn)
 
@@ -432,6 +454,48 @@ func abrir_convites() -> void:
 	opcoes_.sort_custom(func(a, b): return a.prazo < b.prazo)
 	estado("fundador").merge({"aba": "convites", "externo": opcoes_[0].id if opcoes_ else ""}, true)
 	ir("fundador")
+
+
+## Abre ou fecha a gaveta da Lia.
+func assistente() -> void:
+	if lia.visible: lia.fecha()
+	else: lia.abre()
+
+
+## Procurar qualquer coisa ou mandar um comando.
+func busca() -> void:
+	define_veloc(0)
+	Procura.abrir(self)
+
+
+## Aplica o modo claro ou escuro guardado nas preferências. Devolve se mudou.
+func aplica_modo() -> void:
+	Ui.modo(prefs.get_value("geral", "claro", false))
+	theme = Ui.tema()
+
+
+func troca_modo() -> void:
+	_preferencia("claro", not Ui.claro)
+	aplica_modo()
+	if m: remonta()
+
+
+## Refaz a moldura e a tela sem mexer na partida.
+func remonta() -> void:
+	var aberta := lia.visible
+	var novo := Hud.novo(self)
+	hud.add_sibling(novo)
+	remove_child(hud)
+	hud.queue_free()
+	hud = novo
+	var g := PainelLia.novo(self)
+	lia.add_sibling(g)
+	remove_child(lia)
+	lia.queue_free()
+	lia = g
+	hud.marca_veloc(veloc)
+	atualizar()
+	if aberta: lia.abre()
 
 
 func guia() -> void:
@@ -463,7 +527,11 @@ func opcoes() -> void:
 	var ver := Ui.escolha([[false, "Janela"], [true, "Tela cheia"]], prefs.get_value("geral", "cheia", false), func(x): _preferencia("cheia", x))
 	var tamanho := Ui.escolha([[90, "Compacta"], [100, "Normal"], [110, "Ampliada"]], prefs.get_value("geral", "escala", 100), func(x): _preferencia("escala", x))
 	var av := Ui.escolha([[true, "Pausar"], [false, "Continuar"]], prefs.get_value("geral", "pausar", true), func(x): _preferencia("pausar", x))
-	janela(Ui.coluna([Ui.tit("Opções", 42), texto, des, Ui.rot("Modo de exibição   ·   F11"), ver, Ui.rot("Tamanho da interface"), tamanho,
+	var tema_ := Ui.escolha([[false, "Escuro"], [true, "Claro"]], Ui.claro, func(x):
+		if x != Ui.claro:
+			troca_modo()
+			opcoes())
+	janela(Ui.coluna([Ui.tit("Opções", 42), Ui.rot("Cores da tela"), tema_, texto, des, Ui.rot("Modo de exibição   ·   F11"), ver, Ui.rot("Tamanho da interface"), tamanho,
 		Ui.rot("Quando faltar uma semana para um convite vencer"), av, Ui.separador(), Ui.bot("Voltar à pausa", menu_pausa, true)], 13), 570, true)
 
 

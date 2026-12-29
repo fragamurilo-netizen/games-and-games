@@ -508,7 +508,7 @@ func _barra_contrato(c: Dictionary) -> Control:
 		var k := (m.semana - int(c.desde)) / maxf(1.0, int(c.ate) - int(c.desde))
 		for i in anos:
 			var x0 := w * i / anos
-			b.draw_rect(Rect2(x0, 4, w / anos - 3, 8), Color("0d1016"))
+			b.draw_rect(Rect2(x0, 4, w / anos - 3, 8), Ui.CAMPO)
 			var cheio := clampf(k * anos - i, 0.0, 1.0)
 			b.draw_rect(Rect2(x0, 4, (w / anos - 3) * cheio, 8), Ui.destaque)
 		b.draw_string(Ui.texto, Vector2(0, 25), "contrato até %s" % m.data_curta(c.ate), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Ui.CINZA))

@@ -79,7 +79,7 @@ func _furos() -> Control:
 		c.draw_rect(Rect2(Vector2.ZERO, c.size), Color("0c0e13"))
 		var x := 8.0
 		while x < c.size.x - 10:
-			c.draw_style_box(Ui.caixa(Color("2b3343"), 2), Rect2(x, 3, 12, 8))
+			c.draw_style_box(Ui.caixa(Ui.BOTAO, 2), Rect2(x, 3, 12, 8))
 			x += 24.0)
 	return c
 
@@ -171,7 +171,7 @@ func _sala(t: Dictionary) -> Control:
 			gente.append([fila, k, 13 + fila * 2, clampf(t.seg[s] + rng.randfn(0, 13), 2, 98) if t else -1.0, s, rng.randf()])
 	c.draw.connect(func():
 		var W := c.size.x
-		c.draw_style_box(Ui.caixa(Color("0d1016"), 5), Rect2(Vector2.ZERO, c.size))
+		c.draw_style_box(Ui.caixa(Ui.CAMPO, 5), Rect2(Vector2.ZERO, c.size))
 		var luz := PackedVector2Array([Vector2(W * 0.28, 0), Vector2(W * 0.72, 0), Vector2(W, 190), Vector2(0, 190)])
 		c.draw_polygon(luz, PackedColorArray([Color(0.75, 0.82, 1, 0.16), Color(0.75, 0.82, 1, 0.16), Color(0.75, 0.82, 1, 0.0), Color(0.75, 0.82, 1, 0.0)]))
 		for g in gente:
@@ -180,7 +180,7 @@ func _sala(t: Dictionary) -> Control:
 			var x: float = (W - larg) * 0.5 + larg * (g[1] + 0.5) / g[2]
 			var e: float = 0.72 + g[0] * 0.09
 			c.draw_style_box(Ui.caixa(Color("4a1622").lerp(Color("7a2334"), g[0] / 6.0), 4), Rect2(x - 11 * e, y + 1, 22 * e, 21 * e))
-			var cor: Color = Color("5c6677") if g[3] < 0 else Ui.cor_nota(g[3])
+			var cor: Color = Ui.APAGADO if g[3] < 0 else Ui.cor_nota(g[3])
 			c.draw_circle(Vector2(x, y + 1), 7.2 * e, cor, true, -1, true)
 			c.draw_circle(Vector2(x, y + 16 * e), 9.5 * e, cor.darkened(0.35), true, -1, true)
 			c.draw_style_box(Ui.caixa(Color("5b1a29").lerp(Color("8c2a3d"), g[0] / 6.0), 4), Rect2(x - 11 * e, y + 13 * e, 22 * e, 13 * e)))

@@ -60,7 +60,7 @@ func muda(k: String, v: Variant) -> void:
 ## Fileira de abas presa a uma chave do estado. itens: [[valor, texto], ...]
 func abas(k: String, itens: Array, padrao: Variant) -> Control:
 	if not est.has(k) or itens.all(func(x): return x[0] != est[k]): est[k] = padrao
-	return Ui.escolha(itens, est[k], func(v): muda(k, v), 15)
+	return Ui.guias(itens, est[k], func(v): muda(k, v))
 
 
 ## O filme que a tela mostra: quem chega de outro lugar traz o seu, quem troca aqui manda.
@@ -93,7 +93,7 @@ static func lateral(c: Control, w: float) -> Control:
 
 
 static func secao(titulo: String, filho: Control, extra: Control = null) -> VBoxContainer:
-	var cab := Ui.linha([Ui.tit(titulo, 24, Ui.destaque.lightened(0.3))])
+	var cab := Ui.linha([Ui.tit(titulo, 24)])
 	if extra:
 		cab.add_child(Ui.espaco())
 		cab.add_child(extra)

@@ -158,7 +158,7 @@ func _setores() -> Control:
 		var pontos := Control.new()
 		pontos.custom_minimum_size = Vector2(150, 16)
 		pontos.draw.connect(func():
-			for i in 5: pontos.draw_style_box(Ui.caixa(Ui.destaque if i < n else Color("2b3343"), 3), Rect2(i * 30, 2, 26, 12)))
+			for i in 5: pontos.draw_style_box(Ui.caixa(Ui.destaque if i < n else Ui.BOTAO, 3), Rect2(i * 30, 2, 26, 12)))
 		var b := Ui.bot("Ampliar por %s" % m.dinheiro(custo) if n < 5 else "No topo", func():
 			if m.melhorar(k):
 				m.salvar()
@@ -178,7 +178,7 @@ func _sala(k: String, n: int) -> Control:
 	c.custom_minimum_size = Vector2(200, 118)
 	c.draw.connect(func():
 		var ic := Icone.tex(Banco.mercado.departamentos[k].icone, 72, Ui.destaque)
-		c.draw_style_box(Ui.caixa(Color("12161e"), 4), Rect2(Vector2.ZERO, c.size))
+		c.draw_style_box(Ui.caixa(Ui.PAINEL2, 4), Rect2(Vector2.ZERO, c.size))
 		for i in 7: c.draw_line(Vector2(c.size.x * i / 6.0, c.size.y), Vector2(c.size.x * 0.5 + (i - 3) * 22.0, 36), Color(1, 1, 1, 0.05), 1)
 		c.draw_texture_rect(ic, Rect2(c.size * 0.5 - Vector2(36, 36), Vector2(72, 72)), false))
 	return c
@@ -207,6 +207,6 @@ func _conquistas() -> Control:
 	for k in Mundo.CONQUISTAS:
 		var x: Array = Mundo.CONQUISTAS[k]
 		var tem: bool = m.conquistas.has(k)
-		var p := Ui.painel(Ui.linha([Icone.no("trofeu" if tem else "cadeado", 40, Ui.AMARELO if tem else Color("48536a")), Ui.cresce(Ui.coluna([Ui.rot(x[0], 18, Ui.TINTA if tem else Ui.CINZA, true), Ui.rot(x[1], 14, Ui.CINZA, false, true), Ui.rot(m.data_txt(m.conquistas[k]) if tem else "", 13, Ui.AMARELO)], 1))], 14), 14)
+		var p := Ui.painel(Ui.linha([Icone.no("trofeu" if tem else "cadeado", 40, Ui.AMARELO if tem else Ui.BORDA), Ui.cresce(Ui.coluna([Ui.rot(x[0], 18, Ui.TINTA if tem else Ui.CINZA, true), Ui.rot(x[1], 14, Ui.CINZA, false, true), Ui.rot(m.data_txt(m.conquistas[k]) if tem else "", 13, Ui.AMARELO)], 1))], 14), 14)
 		g.add_child(Ui.cresce(p))
 	return rola("conq", Ui.coluna([Ui.rot("%d de %d conquistas" % [m.conquistas.size(), Mundo.CONQUISTAS.size()], 16, Ui.CINZA), g], 12))

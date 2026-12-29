@@ -89,7 +89,7 @@ static func _faixa(v: float, risco: float) -> Control:
 	b.custom_minimum_size = Vector2(80, 16)
 	b.draw.connect(func():
 		var w := b.size.x - 34.0
-		b.draw_style_box(Ui.caixa(Color("0d1016"), 3), Rect2(0, 5, w, 8))
+		b.draw_style_box(Ui.caixa(Ui.CAMPO, 3), Rect2(0, 5, w, 8))
 		b.draw_style_box(Ui.caixa(Color(Ui.cor_nota(v), 0.35), 3), Rect2(w * clampf(v - risco, 0, 100) / 100.0, 5, w * (clampf(v + risco, 0, 100) - clampf(v - risco, 0, 100)) / 100.0, 8))
 		b.draw_rect(Rect2(w * v / 100.0 - 1.5, 2, 3, 14), Ui.cor_nota(v))
 		b.draw_string(Ui.forte, Vector2(w + 8, 15), str(int(v)), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Ui.TINTA))

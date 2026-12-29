@@ -70,15 +70,15 @@ func _cor(iso: String) -> Color:
 	if valores.has(iso):
 		var v := clampf(valores[iso], 0.0, 1.0) * 4.0
 		return Grafico.RAMPA[int(v)].lerp(Grafico.RAMPA[mini(int(v) + 1, 4)], v - int(v))
-	return Color("2b3444")
+	return Ui.TERRA
 
 
 func _draw() -> void:
 	var q := _quadro()
-	draw_rect(Rect2(Vector2.ZERO, size), Color("0f1720"))
+	draw_rect(Rect2(Vector2.ZERO, size), Ui.MAR)
 	for i in 5:
 		var y := q.position.y + q.size.y * (0.12 + i * 0.19)
-		draw_line(Vector2(0, y), Vector2(size.x, y), Color("18222e"), 1)
+		draw_line(Vector2(0, y), Vector2(size.x, y), Ui.LINHA, 1)
 	draw_set_transform(q.position, 0, q.size)
 	for iso in _formas:
 		var c := _cor(iso)
@@ -96,7 +96,7 @@ func _draw() -> void:
 			var v := PackedVector2Array()
 			for z in p: v.append(q.position + z * q.size)
 			v.append(v[0])
-			draw_polyline(v, Color("0f1720"), 1.0, true)
+			draw_polyline(v, Ui.MAR, 1.0, true)
 	for r in rotas:
 		var a := ponto(r[0], r[1])
 		var b := ponto(r[2], r[3])
@@ -105,7 +105,7 @@ func _draw() -> void:
 		var k: Dictionary = marcas[i]
 		var p := ponto(k.lat, k.lon)
 		var r: float = k.get("r", 6.0) + (2.0 if i == _marca else 0.0)
-		draw_circle(p, r + 2.0, Color("0f1720"), true, -1, true)
+		draw_circle(p, r + 2.0, Ui.MAR, true, -1, true)
 		draw_circle(p, r, k.get("cor", Ui.AMARELO), true, -1, true)
 	var txt := ""
 	var onde := get_local_mouse_position()
@@ -118,7 +118,7 @@ func _draw() -> void:
 		var w := 0.0
 		for l in ls: w = maxf(w, Ui.forte.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x)
 		var c := (onde + Vector2(14, -ls.size() * 20.0 - 18)).clamp(Vector2(4, 4), size - Vector2(w + 24, ls.size() * 20 + 14))
-		draw_style_box(Ui.caixa(Color("05070a"), 4, 0, Color("48536a")), Rect2(c, Vector2(w + 20, ls.size() * 20 + 10)))
+		draw_style_box(Ui.caixa(Ui.PAINEL, 4, 0, Ui.BORDA), Rect2(c, Vector2(w + 20, ls.size() * 20 + 10)))
 		for i in ls.size(): draw_string(Ui.forte if i == 0 else Ui.texto, c + Vector2(10, 21 + i * 20), ls[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Ui.TINTA if i == 0 else Ui.CINZA)
 
 

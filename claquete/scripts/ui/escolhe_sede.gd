@@ -166,4 +166,4 @@ func _ficha(id: String, k: int, compacta: bool) -> Control:
 		["Profissionais na base", str(z.profissionais)], ["Infraestrutura estimada", "%d de 100" % z.infra], ["Financiamento", z.fontes], ["Salas", z.circuitos], ["Outras janelas", z.janelas]]:
 		g.add_child(Ui.cresce(Ui.coluna([Ui.rot(par[0], 14, cor, true, true), Ui.rot(par[1], 15, Ui.TINTA, false, true)], 3)))
 	v.add_child(g)
-	return Ui.painel(v, 15, Color("202f3a") if k == 0 else Ui.PAINEL2)
+	return Ui.painel(v, 15, Ui.sup("202f3a") if k == 0 else Ui.PAINEL2)

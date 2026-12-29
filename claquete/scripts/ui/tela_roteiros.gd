@@ -142,8 +142,8 @@ func _ficha(t: String, sim: bool, acao: Callable, cor := Color("d2714a"), ponto 
 	var b := Ui.bot(t, acao)
 	b.add_theme_font_size_override("font_size", 14)
 	for e in ["normal", "hover", "pressed"]:
-		var s := Ui.caixa(cor.darkened(0.25) if sim else Color("222937"), 14, 5, cor.lightened(0.2) if sim else (Color(ponto, 0.7) if ponto.a > 0 else Color("3a4457")))
-		if e == "hover" and not sim: s.bg_color = Color("323c50")
+		var s := Ui.caixa(cor.darkened(0.25) if sim else Ui.BOTAO, 14, 5, cor.lightened(0.2) if sim else (Color(ponto, 0.7) if ponto.a > 0 else Ui.BORDA))
+		if e == "hover" and not sim: s.bg_color = Ui.SOBRE
 		s.content_margin_left = 12; s.content_margin_right = 12
 		b.add_theme_stylebox_override(e, s)
 	return b

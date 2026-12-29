@@ -1,28 +1,90 @@
 class_name Ui
 extends RefCounted
-## Peças visuais comuns. Fundo escuro de sala de cinema; a cor forte vem do lugar em que a pessoa está (destaque)
-## e o amarelo de letreiro fica só para o comando principal.
+## Peças visuais comuns, em modo escuro ou claro. A cor forte vem do lugar em que a pessoa está (destaque) e o amarelo
+## de letreiro fica só para o comando principal. Tela nenhuma escreve cor de fundo à mão: usa os nomes daqui, ou
+## sup("1a2b3c") quando a superfície tem cor própria. Texto passa por legivel(), que garante leitura no modo claro.
+## Texto sobre foto, capa ou objeto escuro usa fixa(), porque o que está atrás não muda com o modo.
 
-const FUNDO := Color("11141b")
-const PAINEL := Color("1a1f2a")
-const PAINEL2 := Color("242b39")
-const LINHA := Color("343d4e")
-const TINTA := Color("eef0f3")
-const ESCURO := Color("11141b")
-const CINZA := Color("a3aebd")
-const APAGADO := Color("6d7888")
+const ESCURO := Color("15161a")                ## tinta sobre amarelo e sobre cor clara, igual nos dois modos
+const CLARO := Color("f4f3ef")                 ## tinta sobre foto e objeto escuro, igual nos dois modos
 const AMARELO := Color("f5b700")
 const VINHO := Color("6b1a2b")
-const VINHO2 := Color("f08a9b")
-const BOM := Color("62cf8f")
-const MEDIO := Color("f0c04a")
-const RUIM := Color("ff8375")
+const MODOS := {
+	"escuro": {"FUNDO": "141519", "BARRA": "1a1c21", "PAINEL": "1f2127", "PAINEL2": "2a2d35", "LINHA": "363a44", "BORDA": "474c58", "CAMPO": "0f1013", "BOTAO": "2c3038", "SOBRE": "3b404b",
+		"TINTA": "f1f0ed", "CINZA": "aeb2bc", "APAGADO": "7f8490", "VINHO2": "f08a9b", "BOM": "5fcf8e", "MEDIO": "f0c04a", "RUIM": "ff8375", "MAR": "16191f", "TERRA": "333945"},
+	"claro": {"FUNDO": "e9ebef", "BARRA": "ffffff", "PAINEL": "ffffff", "PAINEL2": "f1f3f6", "LINHA": "d6dae1", "BORDA": "b9bfca", "CAMPO": "ffffff", "BOTAO": "ffffff", "SOBRE": "dfe4ec",
+		"TINTA": "191b21", "CINZA": "545a67", "APAGADO": "737987", "VINHO2": "a8263f", "BOM": "157a45", "MEDIO": "946000", "RUIM": "c0321f", "MAR": "d5e2ec", "TERRA": "a9b6c3"}}
+
+static var claro := false
+static var FUNDO: Color
+static var BARRA: Color        ## barra de cima e menu do lado
+static var PAINEL: Color
+static var PAINEL2: Color
+static var LINHA: Color
+static var BORDA: Color
+static var CAMPO: Color        ## onde se escreve e o trilho das barras
+static var BOTAO: Color
+static var SOBRE: Color        ## com o ponteiro em cima
+static var TINTA: Color
+static var CINZA: Color
+static var APAGADO: Color
+static var VINHO2: Color
+static var BOM: Color
+static var MEDIO: Color
+static var RUIM: Color
+static var MAR: Color          ## mapas
+static var TERRA: Color
+static var _pronto: bool = modo(false)
 
 static var destaque := AMARELO
 static var texto: FontVariation
 static var forte: FontVariation
 static var titulo: Font
 static var _tema: Theme
+
+
+static func modo(claro_: bool) -> bool:
+	claro = claro_
+	var c: Dictionary = MODOS["claro" if claro else "escuro"]
+	FUNDO = Color(c.FUNDO); BARRA = Color(c.BARRA); PAINEL = Color(c.PAINEL); PAINEL2 = Color(c.PAINEL2); LINHA = Color(c.LINHA); BORDA = Color(c.BORDA)
+	CAMPO = Color(c.CAMPO); BOTAO = Color(c.BOTAO); SOBRE = Color(c.SOBRE); TINTA = Color(c.TINTA); CINZA = Color(c.CINZA); APAGADO = Color(c.APAGADO)
+	VINHO2 = Color(c.VINHO2); BOM = Color(c.BOM); MEDIO = Color(c.MEDIO); RUIM = Color(c.RUIM); MAR = Color(c.MAR); TERRA = Color(c.TERRA)
+	_tema = null
+	return true
+
+
+static func luz(c: Color) -> float:
+	var s := c.srgb_to_linear()
+	return 0.2126 * s.r + 0.7152 * s.g + 0.0722 * s.b
+
+
+## Contraste entre duas cores, de 1 a 21.
+static func contraste(a: Color, b: Color) -> float:
+	var x := luz(a)
+	var y := luz(b)
+	return (maxf(x, y) + 0.05) / (minf(x, y) + 0.05)
+
+
+## No modo claro, escurece a cor do texto até dar para ler sobre fundo claro. O tom continua o mesmo.
+static func legivel(c: Color) -> Color:
+	if not claro or c.a < 0.05: return c
+	var r := c
+	for i in 14:
+		if luz(r) <= 0.168: break
+		r = Color.from_hsv(r.h, minf(1.0, r.s * 1.06 + (0.05 if r.s > 0.08 else 0.0)), r.v * 0.9, r.a)
+	return r
+
+
+## Superfície com cor própria: escura no modo escuro, um tom claro da mesma cor no modo claro.
+static func sup(hex: String) -> Color:
+	var c := Color(hex)
+	return c if not claro else Color.from_hsv(c.h, minf(c.s * 0.22, 0.16), 0.965)
+
+
+## Texto sobre foto, capa ou objeto escuro: a cor não muda com o modo.
+static func fixa(l: Label, cor := CLARO) -> Label:
+	l.add_theme_color_override("font_color", cor)
+	return l
 
 
 static func fonte_peso(peso: int) -> FontVariation:
@@ -44,7 +106,7 @@ static func _bolinha() -> ImageTexture:
 
 
 static func _caixinha(icone: String) -> ImageTexture:
-	var s := "<svg xmlns='http://www.w3.org/2000/svg' width='22' height='22'><rect x='2' y='2' width='18' height='18' rx='4' fill='%s' stroke='#7b89a3' stroke-width='1.6'/>%s</svg>" % (["#0d1016", ""] if icone == "" else ["#f7b500", "<path d='M6.5 11.5 L10 15 L16 7.5' fill='none' stroke='#14161c' stroke-width='2.6'/>"])
+	var s := "<svg xmlns='http://www.w3.org/2000/svg' width='22' height='22'><rect x='2' y='2' width='18' height='18' rx='4' fill='%s' stroke='#7f8490' stroke-width='1.6'/>%s</svg>" % (["#0d1016", ""] if icone == "" else ["#f7b500", "<path d='M6.5 11.5 L10 15 L16 7.5' fill='none' stroke='#14161c' stroke-width='2.6'/>"])
 	var im := Image.new()
 	im.load_svg_from_string(s, 1.0)
 	return ImageTexture.create_from_image(im)
@@ -53,7 +115,7 @@ static func _caixinha(icone: String) -> ImageTexture:
 static func caixa(cor: Color, raio := 4, margem := 0, borda := Color.TRANSPARENT) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = cor
-	s.set_corner_radius_all(raio)
+	s.set_corner_radius_all(raio if raio < 4 else raio + 3)
 	s.set_content_margin_all(margem)
 	if borda.a > 0:
 		s.set_border_width_all(1)
@@ -73,17 +135,17 @@ static func tema() -> Theme:
 	t.set_color("font_color", "Label", TINTA)
 	for tipo in ["Button", "OptionButton", "MenuButton"]:
 		t.set_font("font", tipo, forte)
-		var n := caixa(Color("2b3343"), 4, 8, Color("48536a"))
+		var n := caixa(BOTAO, 4, 8, BORDA)
 		n.content_margin_left = 14; n.content_margin_right = 14
-		var h: StyleBoxFlat = n.duplicate(); h.bg_color = Color("38435a"); h.border_color = Color("7b89a3")
-		var p: StyleBoxFlat = n.duplicate(); p.bg_color = Color("1f2633")
-		var d: StyleBoxFlat = n.duplicate(); d.bg_color = Color("1e2430"); d.border_color = Color("2c3443")
+		var h: StyleBoxFlat = n.duplicate(); h.bg_color = SOBRE; h.border_color = APAGADO
+		var p: StyleBoxFlat = n.duplicate(); p.bg_color = LINHA
+		var d: StyleBoxFlat = n.duplicate(); d.bg_color = Color(BOTAO, 0.45); d.border_color = LINHA
 		var foco := caixa(Color.TRANSPARENT, 4, 0, AMARELO); foco.draw_center = false; foco.set_border_width_all(2)
 		t.set_stylebox("normal", tipo, n); t.set_stylebox("hover", tipo, h); t.set_stylebox("pressed", tipo, p)
 		t.set_stylebox("disabled", tipo, d); t.set_stylebox("focus", tipo, foco)
 		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 			t.set_color(c, tipo, TINTA)
-		t.set_color("font_disabled_color", tipo, Color("7d8899"))
+		t.set_color("font_disabled_color", tipo, APAGADO)
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 		t.set_color(c, "CheckBox", TINTA)
 	for e in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
@@ -93,22 +155,22 @@ static func tema() -> Theme:
 		t.set_icon(e[0] + "_disabled", "CheckBox", _caixinha(e[1]))
 	for b in ["VScrollBar", "HScrollBar"]:
 		t.set_stylebox("scroll", b, caixa(Color.TRANSPARENT, 4, 4))
-		t.set_stylebox("grabber", b, caixa(Color("414c60"), 4, 4))
-		t.set_stylebox("grabber_highlight", b, caixa(Color("64728c"), 4, 4))
-		t.set_stylebox("grabber_pressed", b, caixa(Color("8494b0"), 4, 4))
+		t.set_stylebox("grabber", b, caixa(BORDA, 4, 4))
+		t.set_stylebox("grabber_highlight", b, caixa(APAGADO, 4, 4))
+		t.set_stylebox("grabber_pressed", b, caixa(CINZA, 4, 4))
 	for i in ["grabber", "grabber_highlight", "grabber_disabled"]:
 		t.set_icon(i, "HSlider", _bolinha())
 	for tp in ["LineEdit", "TextEdit"]:
-		t.set_stylebox("normal", tp, caixa(Color("0d1016"), 4, 9, Color("48536a")))
+		t.set_stylebox("normal", tp, caixa(CAMPO, 4, 9, BORDA))
 		t.set_stylebox("focus", tp, caixa(Color.TRANSPARENT, 4, 9, AMARELO))
 		t.set_color("font_color", tp, TINTA)
-		t.set_color("font_placeholder_color", tp, Color("8590a1"))
+		t.set_color("font_placeholder_color", tp, APAGADO)
 		t.set_color("caret_color", tp, TINTA)
-	t.set_stylebox("panel", "PopupMenu", caixa(Color("202735"), 4, 6, Color("48536a")))
+	t.set_stylebox("panel", "PopupMenu", caixa(PAINEL, 4, 6, BORDA))
 	t.set_color("font_color", "PopupMenu", TINTA)
 	t.set_color("font_hover_color", "PopupMenu", Color.WHITE)
-	t.set_stylebox("hover", "PopupMenu", caixa(Color("38435a"), 2, 2))
-	t.set_stylebox("background", "ProgressBar", caixa(Color("0d1016"), 3))
+	t.set_stylebox("hover", "PopupMenu", caixa(SOBRE, 2, 2))
+	t.set_stylebox("background", "ProgressBar", caixa(CAMPO, 3))
 	t.set_stylebox("fill", "ProgressBar", caixa(AMARELO, 3))
 	t.set_constant("separation", "HBoxContainer", 10)
 	t.set_constant("separation", "VBoxContainer", 8)
@@ -116,10 +178,10 @@ static func tema() -> Theme:
 	t.set_constant("v_separation", "HFlowContainer", 8)
 	t.set_constant("h_separation", "GridContainer", 10)
 	t.set_constant("v_separation", "GridContainer", 10)
-	t.set_stylebox("panel", "TooltipPanel", caixa(Color("05070a"), 4, 9, Color("48536a")))
+	t.set_stylebox("panel", "TooltipPanel", caixa(PAINEL, 4, 9, BORDA))
 	t.set_color("font_color", "TooltipLabel", TINTA)
 	t.set_font_size("font_size", "TooltipLabel", 15)
-	t.set_stylebox("slider", "HSlider", caixa(Color("0d1016"), 3, 3))
+	t.set_stylebox("slider", "HSlider", caixa(CAMPO, 3, 3))
 	t.set_stylebox("grabber_area", "HSlider", caixa(Color("c2941a"), 3, 3))
 	t.set_stylebox("grabber_area_highlight", "HSlider", caixa(AMARELO, 3, 3))
 	_tema = t
@@ -131,8 +193,8 @@ static func tema() -> Theme:
 static func rot(txt: String, tam := 16, cor := TINTA, negrito := false, quebra := false) -> Label:
 	var l := Label.new()
 	l.text = txt
-	l.add_theme_font_size_override("font_size", tam)
-	l.add_theme_color_override("font_color", cor)
+	l.add_theme_font_size_override("font_size", tam + (1 if tam <= 13 else 0))
+	l.add_theme_color_override("font_color", legivel(cor))
 	if negrito:
 		l.add_theme_font_override("font", forte)
 	if quebra:
@@ -218,10 +280,31 @@ static func escolha(itens: Array, atual: Variant, acao: Callable, tam := 15, que
 	return h
 
 
+## Guias de uma tela: texto grande, a aberta sublinhada na cor do lugar. itens: [[valor, texto], ...]
+static func guias(itens: Array, atual: Variant, acao: Callable) -> HBoxContainer:
+	var h := linha([], 2)
+	for x in itens:
+		var sim: bool = x[0] == atual
+		var b := bot(x[1], acao.bind(x[0]))
+		b.set_meta("valor", x[0])
+		b.add_theme_font_size_override("font_size", 16)
+		for e in ["normal", "hover", "pressed"]:
+			var s := caixa(Color.TRANSPARENT if e == "normal" else Color(SOBRE, 0.7), 4, 7)
+			s.content_margin_left = 14; s.content_margin_right = 14
+			s.corner_radius_bottom_left = 0; s.corner_radius_bottom_right = 0
+			s.border_width_bottom = 3
+			s.border_color = destaque if sim else Color.TRANSPARENT
+			b.add_theme_stylebox_override(e, s)
+		for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: b.add_theme_color_override(k, TINTA if sim or k != "font_color" else CINZA)
+		if sim: b.add_theme_font_override("font", forte)
+		h.add_child(b)
+	return h
+
+
 static func marca(b: Button, sim: bool) -> void:
 	for e in ["normal", "hover", "pressed"]:
-		var s := caixa(destaque if sim else Color("222937"), 4, 6, destaque.lightened(0.2) if sim else Color("3a4457"))
-		if e == "hover" and not sim: s.bg_color = Color("323c50")
+		var s := caixa(destaque if sim else BOTAO, 4, 6, destaque.lightened(0.2) if sim else BORDA)
+		if e == "hover" and not sim: s.bg_color = SOBRE
 		s.content_margin_left = 12; s.content_margin_right = 12
 		b.add_theme_stylebox_override(e, s)
 	var c := (ESCURO if destaque.get_luminance() > 0.4 else Color.WHITE) if sim else TINTA
@@ -373,7 +456,7 @@ static func medidor(nome: String, v: float, largura := 150) -> HBoxContainer:
 static func selo(v: float, tam := 40, vazio := false) -> PanelContainer:
 	var c := cor_nota(v)
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", caixa(Color(c.darkened(0.62)) if not vazio else PAINEL2, 4, 0, c if not vazio else LINHA))
+	p.add_theme_stylebox_override("panel", caixa((c.lerp(Color.WHITE, 0.84) if claro else c.darkened(0.62)) if not vazio else PAINEL2, 6, 0, c if not vazio else LINHA))
 	p.custom_minimum_size = Vector2(tam, tam)
 	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -391,7 +474,11 @@ static func etiqueta(txt: String, cor := PAINEL2, tinta := TINTA, tam := 13) -> 
 	p.add_theme_stylebox_override("panel", s)
 	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_child(rot(txt, tam, tinta, true))
+	var l := rot(txt, tam, tinta, true)
+	if cor.a > 0.5:   # a letra segue o fundo da etiqueta, não o da tela
+		var t := tinta if contraste(tinta, cor) >= 4.0 else legivel(tinta)
+		fixa(l, t if contraste(t, cor) >= 4.0 else (ESCURO if luz(cor) > 0.2 else CLARO))
+	p.add_child(l)
 	return p
 
 
@@ -405,7 +492,7 @@ static func sinal(v: float, sufixo := "") -> String:
 static func clicavel(filho: Control, acao: Callable, marcado := false, margem_ := 7, base := Color.TRANSPARENT) -> PanelContainer:
 	var p := PanelContainer.new()
 	var normal := caixa(Color(destaque, 0.22) if marcado else base, 4, margem_, Color(destaque, 0.8) if marcado else Color.TRANSPARENT)
-	var sobre := caixa(Color(destaque, 0.3) if marcado else Color("2e3748"), 4, margem_, Color(destaque, 0.8) if marcado else Color.TRANSPARENT)
+	var sobre := caixa(Color(destaque, 0.3) if marcado else SOBRE, 4, margem_, Color(destaque, 0.8) if marcado else Color.TRANSPARENT)
 	p.add_theme_stylebox_override("panel", normal)
 	p.add_child(filho)
 	p.focus_mode = Control.FOCUS_ALL
