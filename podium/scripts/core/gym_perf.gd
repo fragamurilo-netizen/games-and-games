@@ -13,7 +13,10 @@ extends RefCounted
 ## se passar do limite, o corpo dá o passo, e cada passo desconta.
 ## Aparelhos com sistema próprio ficam em scripts/sports/gym_*.gd e herdam desta classe (ver make).
 
-const BASE := {"solo": 2.0, "trave": 2.2, "barra": 1.6, "paralelas": 1.75, "fita": 4.6, "nado": 2.6, "argolas": 2.05, "cavalo": 2.2, "simetricas": 2.3, "mesa": 0.0, "arco": 4.7, "bola": 4.7, "macas": 4.7}
+## O que a série encurtada não mostra: os elementos que faltam para os oito que contam, pelo valor médio de uma final.
+const BASE := {"solo": 1.0, "trave": 1.2, "barra": 0.7, "paralelas": 0.5, "fita": 7.4, "nado": 2.6, "argolas": 1.45, "cavalo": 1.6, "simetricas": 1.35, "mesa": 0.0, "arco": 7.5, "bola": 7.5, "macas": 7.5}
+## Grupos da lista que cumprem exigência (o código só tem quatro grupos por aparelho; largada repetida não conta de novo).
+const GRUPOS := {"solo": [0, 1, 2, 4], "trave": [0, 1, 2, 4], "barra": [0, 1, 3, 5], "paralelas": [0, 2, 3, 5], "argolas": [0, 1, 2, 4], "cavalo": [0, 1, 3, 4], "simetricas": [0, 1, 2, 4]}
 const EG := 0.5                    # exigência de grupo cumprida
 ## Grupos que entram na série curta do individual geral.
 const SHORT := {"solo": [0, 2, 4], "trave": [0, 2, 4], "barra": [0, 1, 5], "paralelas": [0, 1, 5], "argolas": [0, 1, 4], "cavalo": [1, 2, 4], "simetricas": [0, 2, 4], "mesa": [0], "arco": [0, 1, 3], "bola": [0, 1, 3], "macas": [0, 1, 3], "fita": [0, 1, 3]}
@@ -169,29 +172,29 @@ const SLOTS := {
 	],
 	"barra": [
 		["1ª largada", "larg", [
-			["Contramovimento afastado", 0.4, 1.15, {"Tf": 0.62, "req": 0.3, "p": "afa"}],
-			["Contramovimento esticado", 0.5, 1.0, {"Tf": 0.66, "req": 0.45, "p": "est"}],
-			["Duplo mortal sobre a barra", 0.8, 0.78, {"Tf": 0.76, "req": 0.65, "p": "duplo"}]]],
+			["Contramovimento afastado", 0.3, 1.15, {"Tf": 0.62, "req": 0.3, "p": "afa"}],
+			["Contramovimento esticado", 0.4, 1.0, {"Tf": 0.66, "req": 0.45, "p": "est"}],
+			["Duplo mortal sobre a barra", 0.5, 0.78, {"Tf": 0.76, "req": 0.65, "p": "duplo"}]]],
 		["Pirueta", "pir", [
 			["Gigante com meia pirueta", 0.2, 1.2, {"tw": 180.0, "req": 0.15}],
 			["Gigante com pirueta", 0.3, 1.0, {"tw": 360.0, "req": 0.25}],
-			["Gigante com pirueta e meia", 0.5, 0.8, {"tw": 540.0, "req": 0.35}]]],
+			["Gigante com pirueta e meia", 0.4, 0.8, {"tw": 540.0, "req": 0.35}]]],
 		["2ª largada", "larg", [
-			["Contramovimento carpado", 0.4, 1.1, {"Tf": 0.62, "req": 0.3, "p": "car"}],
-			["Mortal à frente com retomada", 0.6, 0.92, {"Tf": 0.68, "req": 0.5, "p": "duplo", "um": 1}],
-			["Duplo mortal com pirueta sobre a barra", 0.9, 0.7, {"Tf": 0.8, "req": 0.7, "p": "duplo", "tw": 360.0}]]],
+			["Contramovimento carpado", 0.3, 1.1, {"Tf": 0.62, "req": 0.3, "p": "car"}],
+			["Mortal à frente com retomada", 0.4, 0.92, {"Tf": 0.68, "req": 0.5, "p": "duplo", "um": 1}],
+			["Duplo mortal com pirueta sobre a barra", 0.7, 0.7, {"Tf": 0.8, "req": 0.7, "p": "duplo", "tw": 360.0}]]],
 		["Pegada cubital", "pir", [
 			["Gigante cubital", 0.2, 1.2, {"tw": 180.0, "req": 0.15}],
 			["Gigante cubital com pirueta", 0.3, 1.0, {"tw": 360.0, "req": 0.25}],
-			["Gigante cubital com dupla pirueta", 0.5, 0.78, {"tw": 720.0, "req": 0.38}]]],
+			["Gigante cubital com dupla pirueta", 0.4, 0.78, {"tw": 720.0, "req": 0.38}]]],
 		["3ª largada", "larg", [
 			["Contramovimento afastado com meia-volta", 0.4, 1.1, {"Tf": 0.62, "req": 0.3, "p": "afa", "tw": 180.0}],
 			["Contramovimento esticado com pirueta", 0.5, 0.95, {"Tf": 0.68, "req": 0.45, "p": "est", "tw": 360.0}],
-			["Duplo mortal carpado sobre a barra", 0.8, 0.75, {"Tf": 0.78, "req": 0.66, "p": "duplo"}]]],
+			["Duplo mortal carpado sobre a barra", 0.6, 0.75, {"Tf": 0.78, "req": 0.66, "p": "duplo"}]]],
 		["Saída", "said", [
 			["Duplo esticado", 0.3, 1.15, {"need": 720.0, "T": 1.05, "sh": "est", "req": 0.3}],
 			["Duplo esticado com pirueta", 0.5, 0.95, {"need": 720.0, "T": 1.1, "sh": "est", "tw": 360.0, "req": 0.45}],
-			["Triplo grupado", 0.8, 0.72, {"need": 1080.0, "T": 1.22, "sh": "gru", "req": 0.7}]]],
+			["Triplo grupado", 0.7, 0.72, {"need": 1080.0, "T": 1.22, "sh": "gru", "req": 0.7}]]],
 	],
 	"paralelas": [
 		["Troca para a barra baixa", "troca", [
@@ -412,6 +415,8 @@ static func base_of(k: String, p_curta := false) -> float:
 static func eg_of(k: String, n := 0, v := 0.4) -> float:
 	if k in ["mesa", "nado"] or RITMICA.has(k):
 		return 0.0
+	if GRUPOS.has(k) and not (GRUPOS[k] as Array).has(n):
+		return 0.0
 	if not masc or n == 0:
 		return EG
 	if k != "solo" and n == slots(k).size() - 1:
@@ -476,6 +481,13 @@ func ded_sum() -> float:
 	for d: Array in ded:
 		v += float(d[1])
 	return v
+
+
+## Forma de cada elemento: o que os juízes tiram mesmo sem erro grande (pés, joelhos, amplitude). q = qualidade do gesto.
+## A série mostrada é mais curta que a real, e cada elemento responde pelos que faltam: por isso o tamanho da série entra.
+func forma(q: float) -> void:
+	var k := 5.0 / maxf(1.0, E.size())
+	_ded("Forma e amplitude", snappedf((0.13 + 0.20 * (1.0 - clampf(q, 0.0, 1.0)) + 0.32 * (1.0 - minf(1.0, hab("execucao")))) * k, 0.01))
 
 
 func e_score() -> float:
@@ -652,7 +664,7 @@ func _imp_ded() -> void:
 
 
 func _form(tau: float, wf: float) -> void:
-	_ded("Forma e amplitude", snappedf(0.06 + 0.1 * clampf(absf(tau) / (TH[0] * margin(0) * wf), 0.0, 1.0), 0.01))
+	forma(1.0 - clampf(absf(tau) / (TH[0] * margin(0) * wf), 0.0, 1.0))
 
 
 # ------------------------------------------------------------------ voo, chegada e ligação
@@ -840,7 +852,7 @@ func _solo(dt: float) -> void:
 			if bool(po["fim"]) and not e.has("conta"):
 				e["conta"] = 1
 				e["ok"] = grade < 4
-				_ded("Forma e amplitude", snappedf(0.05 + 0.12 * (1.0 - vq) + 0.10 * (1.0 - hab("execucao")), 0.01))
+				forma(vq)
 				_linha()
 			if fimp:
 				if i + 1 >= E.size():
@@ -1001,14 +1013,14 @@ func _trave(dt: float) -> void:
 				var u := absf(er) / (tol() * 0.62)
 				grade = 0 if u < 0.32 else (1 if u < 0.7 else (2 if u < 1.15 else (3 if u < 1.55 else 4)))
 				sgn = signf(er) if er != 0.0 else 1.0
-				_ded("Forma e amplitude", snappedf(0.06 + 0.10 * (1.0 - vq) + 0.1 * (1.0 - hab("execucao")), 0.01))
+				forma(vq)
 				_na_trave(u)
 		"pousa":
 			var fimp := _pousa(dt)
 			if bool(po["fim"]) and not e.has("conta"):
 				e["conta"] = 1
 				e["ok"] = grade < 4
-				_ded("Forma e amplitude", snappedf(0.05 + 0.12 * (1.0 - vq) + 0.10 * (1.0 - hab("execucao")), 0.01))
+				forma(vq)
 			if fimp:
 				_next()
 		"firma":
@@ -1182,7 +1194,7 @@ func _bars(dt: float) -> void:
 			if bool(po["fim"]) and not e.has("conta"):
 				e["conta"] = 1
 				e["ok"] = grade < 4
-				_ded("Forma e amplitude", snappedf(0.05 + 0.12 * (1.0 - vq) + 0.10 * (1.0 - hab("execucao")), 0.01))
+				forma(vq)
 			if fimp:
 				_crava_saida()
 				_next()

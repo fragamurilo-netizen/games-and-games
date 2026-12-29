@@ -118,7 +118,7 @@ func _setup() -> void:
 	for n in GymPerf.slots(kind).size():
 		picks.append(1)
 	sel = _abertos()[0]
-	bot_skill = 0.66 + 0.28 * rng.randf()
+	bot_skill = 0.74 + 0.15 * rng.randf()
 	for j in GymPerf.juizes(kind):
 		rigor.append(rng.randfn(0.0, 0.07))
 	if kind == "nado":
