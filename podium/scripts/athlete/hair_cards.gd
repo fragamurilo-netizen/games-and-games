@@ -23,6 +23,11 @@ const SWING := {
 ## Cortes curtos, cachos e coques. O miolo fica preso ao couro e a
 ## superfície responde com três molas. Valores em N/kg/m, mm e arrasto.
 const SPRINGS := {
+	"taper_baixo":Vector3(3700, 6, 0.08), "risca_curva":Vector3(2970, 7, 0.11), "franja_partida":Vector3(2080, 9, 0.14),
+	"afro_taper":Vector3(2020, 10, 0.11), "cachos_moicano":Vector3(1570, 15, 0.16), "coque_no":Vector3(2110, 10, 0.08),
+	"topo_plano":Vector3(1950, 10, 0.13), "afro_lateral":Vector3(1050, 16, 0.19),
+	"cachos_laterais":Vector3(1150, 16, 0.15), "coque_leque":Vector3(1650, 12, 0.12),
+	"ivy":Vector3(3400, 6, 0.10), "frances":Vector3(3150, 6, 0.11), "quiff":Vector3(1860, 11, 0.15),
 	"crop": Vector3(3500, 5, 0.10), "pompa": Vector3(2170, 9, 0.14),
 	"burst": Vector3(1490, 13, 0.15), "franja_cacheada": Vector3(1140, 16, 0.18),
 	"coques_duplos": Vector3(1450, 12, 0.12), "cortina": Vector3(1670, 11, 0.15),
@@ -124,7 +129,9 @@ static func fade(spec: Dictionary) -> float:
 	var k := float(p.get("degrade", 0.45))
 	match str(spec.get("cabelo", "")):
 		"degrade", "moicano", "crespo_fade", "crop", "burst": return 1.0
-		"curto4", "topete", "maquina", "pompa": return 0.52 + 0.42 * k
+		"curto4", "topete", "maquina", "pompa", "ivy", "quiff": return 0.52 + 0.42 * k
+		"topo_plano", "frances", "taper_baixo", "afro_taper": return 0.64 + 0.32 * k
+		"risca_curva", "cachos_moicano": return 0.57 + 0.36 * k
 		"curto1", "curto2", "curto3", "raspado", "cortina": return 0.16 + 0.58 * k
 	return 0.0
 
@@ -179,7 +186,10 @@ static func _comb(pos: PackedVector3Array, fio: PackedFloat32Array, style: Strin
 			var half := (pos[i + 1] - pos[i]) * 0.5
 			# num fio de 28 cm preso no elástico, 19% seriam 5 cm de raiz rala na testa
 			var narrow := (0.70 - 0.28 * k) * (1.0 - smoothstep(0.0, 0.03 if tied else 0.19, t))
-			narrow += 0.30 * smoothstep(0.84, 1.0, t)
+			# As mechas de fora fecham em pontas, com o comprimento
+			# variando por grupo. Abaixo delas o cabelo ainda cobre a pele.
+			var shell := smoothstep(0.20, 0.81, fio[f+2])
+			narrow += (0.30 + 0.41 * shell) * smoothstep(0.70 + 0.15*k, 1.0, t)
 			pos[i] += half * narrow
 			pos[i + 1] -= half * narrow
 		delta.y += shift
@@ -246,6 +256,111 @@ static func _comb(pos: PackedVector3Array, fio: PackedFloat32Array, style: Strin
 		# As silhuetas partem da mesma implantação. Só as pontas livres
 		# se afastam do couro; a nuca e a testa têm caimentos distintos.
 		match cut:
+			"taper_baixo":
+				var front := smoothstep(-0.04, 0.078, v.z)
+				var wave_top := free * crown * (1.0 - 0.48 * absf(lateral))
+				delta.y += wave_top * (0.006 + 0.013 * front + 0.003 * sin(lock))
+				delta.x -= 0.006 * lateral * free * (1.0 - crown)
+				delta.z += 0.009 * wave_top * front
+			"risca_curva":
+				# A risca arqueia entre a testa e o vértice. A implantação
+				# continua fechada, a separação aumenta perto das pontas.
+				var mirror := -1.0 if part < 0.0 else 1.0
+				var ridge := 0.028 + 0.012 * sin(v.z*22.0) + 0.004 * part
+				var split := tanh((v.x * mirror - ridge) / 0.009)
+				var brush := free * crown
+				delta.x += mirror * brush * (0.017 * split - 0.007)
+				delta.y += brush * (0.016 - 0.014 * split + 0.003 * sin(lock))
+				delta.z -= brush * (0.013 + 0.010 * cos(v.x*31.0))
+			"franja_partida":
+				var fore := free * smoothstep(0.005, 0.068, v.z)
+				var split := tanh((v.x - 0.008*part) / 0.016)
+				delta.x += fore * (0.024 * split + 0.005 * sin(lock))
+				delta.y += fore * (0.037 - 0.047 * absf(split) + 0.003 * sin(7.0*t + lock))
+				delta.z += 0.013 * fore * (1.0 - 0.45 * absf(split))
+			"afro_taper":
+				var rim := free * (1.0 - smoothstep(0.054, 0.134, v.y))
+				var peak := free * crown * (1.0 - 0.72 * absf(lateral))
+				delta.x -= 0.012 * lateral * rim
+				delta.y += 0.016 * peak + 0.008 * rim + 0.003 * free * sin(lock)
+				delta.z -= peak * 0.007
+			"cachos_moicano":
+				var ridge := 1.0 - smoothstep(0.016, 0.077, absf(v.x))
+				var rear := 1.0 - smoothstep(-0.118, -0.043, v.z)
+				delta.x -= free * lateral * (0.014 + 0.006 * rear)
+				delta.y += free * (0.032 * ridge * crown - 0.027 * rear + 0.005 * sin(lock+t*8.0))
+				delta.z += free * (0.015 * ridge - 0.027 * rear)
+			"bob_curto":
+				var lower := free * (1.0 - smoothstep(-0.071,0.015,v.y))
+				var tucked := smoothstep(0.69, 1.0, t)
+				delta.y += lower * (0.052 - 0.36 * (v.y + 0.095) + 0.004 * sin(lock))
+				delta.x += lower * lateral * (0.007 - 0.017 * tucked)
+				delta.z += 0.009 * lower * tucked
+			"ondas_longas":
+				var length := free * (1.0 - smoothstep(-0.16,0.053,v.y))
+				var flow := 52.0 * v.y + phase + 0.75 * k + 1.7 * lateral
+				delta.x += length * (0.009 * lateral + 0.016 * sin(flow))
+				delta.y += length * (0.026 * k + 0.008 * sin(lock))
+				delta.z += length * (0.014 * cos(flow) - 0.006)
+			"ivy":
+				var crest := free * crown * smoothstep(-0.086, 0.07, v.z)
+				var side := -1.0 if part < 0.0 else 1.0
+				delta.x += crest * side * (0.029 - 0.019 * absf(lateral))
+				delta.y += crest * (0.013 - 0.016 * side * lateral)
+				delta.z -= free * crown * (0.011 + 0.006 * cos(t * PI))
+			"topo_plano":
+				# Comprime as pontas ao plano do corte, sem mover as raízes.
+				var plane := 0.150 + 0.010 * size + 0.002 * sin(lock) + 0.025 * v.z
+				delta.y += (plane - v.y - delta.y) * free * smoothstep(0.09, 0.14, v.y) * 0.87
+				# Só estreita as pontas que já ultrapassaram o alto da testa.
+				# Comprimir a base também enterrava os cachos nas têmporas.
+				var edge := free * smoothstep(0.109, 0.144, v.y)
+				delta.x -= edge * lateral * (0.022 - 0.011 * crown)
+				delta.z -= edge * 0.010 * smoothstep(0.023, 0.08, v.z)
+			"afro_lateral":
+				var side := -1.0 if part < 0.0 else 1.0
+				var swept := smoothstep(-0.081, 0.081, v.x * side)
+				delta.x += side * free * (0.020 + 0.006 * crown)
+				delta.y += free * (0.010 * crown + 0.024 * (1.0 - swept) - 0.026 * swept)
+			"frances":
+				var fringe := free * smoothstep(0.018, 0.077, v.z)
+				var line := 0.046 - 0.008 * absf(lateral) + 0.004 * sin(150.0 * v.x)
+				delta.y += fringe * (line - v.y - delta.y) * (1.0 - smoothstep(0.044, 0.094, v.y))
+				delta.x -= fringe * 0.009 * lateral
+				delta.z += fringe * 0.007
+			"quiff":
+				var tuft := free * smoothstep(-0.015, 0.077, v.z) * (1.0 - 0.70 * absf(lateral))
+				delta.y += tuft * (0.037 + 0.004 * sin(lock)) - 0.008 * free * crown
+				delta.z += tuft * (0.023 * sin(PI * t) - 0.008 * t)
+				delta.x += tuft * (0.014 * part - 0.012 * lateral)
+			"cachos_laterais":
+				var curl := free * absf(lateral) * smoothstep(-0.014, 0.060, v.z)
+				delta.y -= curl * (0.042 + 0.008 * sin(lock + 8.0 * t))
+				delta.x += lateral * curl * (0.008 + 0.004 * cos(lock + 8.0 * t))
+				delta.z += curl * 0.018
+			"chanel_a":
+				var tips := free * (1.0 - smoothstep(-0.10, 0.004, v.y))
+				var front := smoothstep(-0.112, 0.030, v.z)
+				delta.y += tips * (0.073 - 0.132 * front)
+				delta.x += tips * lateral * 0.007
+				delta.z += tips * (0.006 + 0.022 * front)
+			"shag":
+				var ends := free * (1.0 - crown)
+				var neck := 1.0 - smoothstep(-0.096, 0.024, v.z)
+				delta.x += lateral * ends * (0.012 + 0.006 * sin(lock + 8.0 * t))
+				delta.y -= ends * (0.043 * neck + 0.013 * sin(lock))
+				delta.z -= ends * 0.013 * neck
+			"camadas":
+				var ends := smoothstep(0.23, 0.97, t) * (1.0 - smoothstep(-0.13, 0.0, v.y))
+				var front := smoothstep(-0.117, 0.020, v.z)
+				delta.y += ends * (0.016 + 0.108 * front + 0.034 * k)
+				delta.x += ends * lateral * (0.012 + 0.006 * sin(27.0 * v.y + phase))
+				delta.z -= ends * (0.019 - 0.032 * front)
+			"coque_leque":
+				var knot := smoothstep(0.097, 0.158, -v.z) * smoothstep(0.016, 0.102, v.y)
+				delta.x += knot * (0.64 * v.x + 0.005 * sin(lock))
+				delta.y += knot * (0.019 + 0.26 * absf(v.x))
+				delta.z += knot * 0.012
 			"crop":
 				# Franja curta recortada em pequenos grupos acima das têmporas.
 				var edge := free * smoothstep(0.025, 0.084, v.z)
@@ -349,7 +464,92 @@ static func _comb(pos: PackedVector3Array, fio: PackedFloat32Array, style: Strin
 # Fitas do acabamento em gerar_cabelo.py, separadas das camadas que
 # assentam no crânio. A divisão é por fita inteira, inclusive na volta
 # do cabelo que prende o elástico. Os índices dos três níveis não mudam.
-const PAIRS := {"coques_duplos":Vector2i(150,16), "trancas_duplas":Vector2i(45,34), "rabos_duplos":Vector2i(190,13)}
+const PAIRS := {"coques_duplos":Vector2i(150,16), "trancas_duplas":Vector2i(45,34), "rabos_duplos":Vector2i(190,13), "trancas_boxe":Vector2i(45,34)}
+const LONG_TAILS := {"rabo_longo":0.145, "rabo_gomos":0.111, "tranca_longa":0.154, "trancas_boxe":0.143}
+
+
+## O elástico e a implantação permanecem no lugar. Abre e afina cada
+## seção do feixe ao redor da sua linha central, sem esticar a cabeça.
+static func _extend_tail(pos: PackedVector3Array, cut: String, layout: Array, portrait: Dictionary, scale: float, back: Dictionary) -> void:
+	var count := int(layout[0])
+	var steps := int(layout[1])
+	var first := pos.size() - count * steps * 2
+	var chains := 2 if cut == "trancas_boxe" else 1
+	var volume := float(portrait.get("volume", 0.0))
+	var phase := float(portrait.get("fase", 0.0))
+	var wave := float(portrait.get("onda", 0.0))
+	var extra := float(LONG_TAILS[cut]) * scale * (1.0 + wave * 0.13)
+	var chest: Vector3 = back.get("origin",Vector3.ZERO)
+	for c in chains:
+		var side := 1.0 if c == 1 else -1.0
+		var clearance := PackedFloat32Array()
+		clearance.resize(steps)
+		for step in range(1, steps):
+			var t := float(step) / float(steps - 1)
+			var free := smoothstep(0.0, 0.36, t)
+			var center := Vector3.ZERO
+			var n := 0
+			for strip in range(c, count, chains):
+				var i := first + 2 * (strip * steps + step)
+				center += pos[i] + pos[i+1]
+				n += 2
+			center /= float(n)
+			var shift := Vector3(0.0, -extra * t * smoothstep(0.0, 0.33, t), -0.026 * scale * free)
+			var width := 1.0 + volume * 0.12 * free
+			var length_scale := 1.0
+			match cut:
+				"rabo_longo":
+					# A ponta se reúne em ondas, com comprimentos irregulares.
+					width *= 1.0 - 0.33 * smoothstep(0.57,1.0,t)
+					shift.x += 0.015 * sin(8.6 * t + phase) * scale * free
+					shift.z -= 0.009 * cos(8.6 * t + phase) * scale * free
+				"rabo_gomos":
+					# Amarrações discretas em dois pontos. A última seção
+					# ganha folga para as fibras terminarem em alturas distintas.
+					var tie := 0.5 + 0.5 * cos(t * TAU * 3.0)
+					var ends := smoothstep(0.70, 1.0, t)
+					width *= lerpf(1.0, 0.83 - 0.45 * tie, smoothstep(0.0, 0.21, t)) * (1.0 - 0.42 * ends)
+					length_scale = 1.0 - 0.64 * free + 0.49 * ends
+					shift.x += 0.004 * sin(5.0 * t + phase) * scale * free
+					shift.z -= (0.014 + 0.022 * ends) * scale * free
+				"tranca_longa":
+					width *= 1.0 + free * (0.31 - 0.55 * t)
+					shift.x += 0.013 * sin(5.0 * t + phase) * scale * free
+				"trancas_boxe":
+					width *= 1.0 + free * (0.22 - 0.40 * t)
+					shift.x -= side * (0.020 + 0.006 * sin(8.0 * t + phase)) * scale * free
+					shift.z -= 0.015 * scale * free
+			for strip in range(c, count, chains):
+				var i := first + 2 * (strip * steps + step)
+				for j in range(i, i + 2):
+					var d := pos[j] - center
+					pos[j] = center + shift + d * Vector3(width, length_scale, width)
+					if not back.is_empty() and t > 0.14:
+						var p := pos[j] - chest
+						var z := HairSim.back_depth(p.x,p.y,back.x,back.y0,back.y1,back.g)
+						clearance[step] = maxf(clearance[step], p.z - z + 0.009 * scale)
+		# Um obstáculo afasta o feixe inteiro. Espalha-se o deslocamento
+		# sobre os vizinhos para não surgir uma dobra no trapézio.
+		for step in range(steps - 2, 0, -1):
+			clearance[step] = maxf(clearance[step],clearance[step+1] - 0.105 * scale / steps)
+		for step in range(1, steps):
+			clearance[step] = maxf(clearance[step],clearance[step-1] - 0.105 * scale / steps)
+			if clearance[step] <= 0.0:
+				continue
+			for strip in range(c, count, chains):
+				var i := first + 2 * (strip * steps + step)
+				pos[i].z -= clearance[step]
+				pos[i+1].z -= clearance[step]
+		if cut == "rabo_gomos":
+			for strip in count:
+				for side_index in 2:
+					var base := first + 2 * strip * steps + side_index
+					var previous := pos[base]
+					for step in range(1,steps - 1):
+						var k := base + 2 * step
+						var middle := pos[k]
+						pos[k] += 0.16 * (previous + pos[k+2] - 2.0 * middle)
+						previous = middle
 
 
 static func _split(cut: String, pos: PackedVector3Array, fio: PackedFloat32Array, u: float, p: Dictionary) -> void:
@@ -399,27 +599,28 @@ static func _split(cut: String, pos: PackedVector3Array, fio: PackedFloat32Array
 			pos[j] = mount + turn * ((pos[j] - knot) * scale)
 
 
-## Duas amarrações, dois centros de massa. Usa a distância da própria
-## mecha ao elástico. A parte fracionária de CUSTOM0.w escolhe a corrente.
-static func _two_tails(cut: String, pos: PackedVector3Array, cu: PackedFloat32Array, sw: Dictionary, pin: PackedFloat32Array) -> Dictionary:
-	var layout: Vector2i = PAIRS[cut]
+## Mede cada amarração pronta para que a variação de comprimento e
+## a curvatura das costas entrem nos pesos do balanço.
+static func _fitted_tails(cut: String, pos: PackedVector3Array, cu: PackedFloat32Array, sw: Dictionary, pin: PackedFloat32Array) -> Dictionary:
+	var layout := Vector2i(sw.fitas[0], sw.fitas[1])
+	var chains := 2 if PAIRS.has(cut) else 1
 	var first := pos.size() - layout.x * layout.y * 2
 	var nn := int(sw["pontos"])
 	var nodes := PackedVector3Array()
-	for c in 2:
+	for c in chains:
 		var path := PackedVector3Array()
 		var lengths := PackedFloat32Array()
 		for step in layout.y:
 			var center := Vector3.ZERO
 			var count := 0
-			for strip in range(c, layout.x, 2):
+			for strip in range(c, layout.x, chains):
 				var i := first + (strip * layout.y + step) * 2
 				center += (pos[i] + pos[i + 1]) * 0.5
 				count += 1
 			path.append(center / count)
 			lengths.append(0.0 if step == 0 else lengths[-1] + path[-1].distance_to(path[-2]))
 		var total := maxf(lengths[-1], 0.001)
-		for strip in range(c, layout.x, 2):
+		for strip in range(c, layout.x, chains):
 			for step in layout.y:
 				var i := first + (strip * layout.y + step) * 2
 				var free := 1.0 if pin.is_empty() else minf(pin[i], pin[i+1])
@@ -433,7 +634,7 @@ static func _two_tails(cut: String, pos: PackedVector3Array, cu: PackedFloat32Ar
 				step += 1
 			var t := (at - lengths[step-1]) / maxf(0.0001, lengths[step] - lengths[step-1])
 			nodes.append(path[step-1].lerp(path[step], t))
-	return {"rabo":true, "correntes":2, "pontos":nn, "ar":float(sw["ar"]) * 1.08, "dobra":sw["dobra"],
+	return {"rabo":true, "correntes":chains, "pontos":nn, "ar":float(sw["ar"]) * 1.08, "dobra":sw["dobra"],
 		"grossura":float(sw["grossura"]) * 0.83, "limite":9.0, "rigidez":PackedFloat32Array(sw["rigidez"]),
 		"segura":PackedFloat32Array(sw["segura"]), "nos":nodes}
 
@@ -596,8 +797,10 @@ static func _load(style: String) -> Dictionary:
 			idx[k] = t
 		e["pronto"] = {"n": n, "ref": _cut(e, "ref").to_int32_array(), "peso": _cut(e, "peso").to_float32_array(), "desl": _cut(e, "desl").to_float32_array(),
 			"uv": _vec2(_cut(e, "uv").to_float32_array()), "fio": _cut(e, "fio").to_float32_array(), "bones": bo, "weights": we, "idx": idx}
+	# Outra tarefa pode ampliar o registro com a corrente deste penteado.
+	var source: Dictionary = e["pronto"]
 	_mutex.unlock()
-	return e["pronto"]
+	return source
 
 
 ## Onde a corrente do penteado passa e quanto cada ponto das fitas a segue, medido uma vez por penteado.
@@ -635,17 +838,19 @@ static func _chain(style: String, source: Dictionary) -> Dictionary:
 			var at := PackedFloat32Array([0.0])
 			for k in range(1, S):
 				at.append(at[k - 1] + path[k].distance_to(path[k - 1]))
-			for i in range(first, n):
-				var best := 1e9
-				var s := 0.0
-				for k in range(1, S):
-					var d := path[k] - path[k - 1]
-					var t := clampf((pos[i] - path[k - 1]).dot(d) / maxf(d.length_squared(), 1e-9), 0.0, 1.0)
-					var q := pos[i].distance_squared_to(path[k - 1] + d * t)
-					if q < best:
-						best = q
-						s = lerpf(at[k - 1], at[k], t)
-				cw[i] = 1.0 + round(s / at[S - 1] * 4000.0)
+			# As bordas têm de receber a mesma rotação, inclusive na curva
+			# do elástico. Projetá-las separadamente podia abrir uma fita
+			# entre dois elos da corrente, como um espinho na nuca.
+			var offsets := PackedVector3Array()
+			offsets.resize(n - first)
+			for i in range(first, n, 2):
+				var k := int((i - first) / 2) % S
+				var grip := 1.0 + roundf(at[k] / maxf(at[S - 1], 0.0001) * 4000.0)
+				cw[i] = grip
+				cw[i+1] = grip
+				offsets[i - first] = pos[i] - path[0]
+				offsets[i + 1 - first] = pos[i + 1] - path[0]
+			e["offsets"] = offsets
 			for k in nn:
 				# o nó fica entre dois passos das fitas
 				var want := at[S - 1] * k / (nn - 1.0)
@@ -738,7 +943,7 @@ static func _lateral_raspada(col: PackedColorArray, pos: PackedVector3Array, fio
 
 
 ## Superfície do penteado para o corpo P. H é a altura do atleta; casco, a altura do topo do capacete (0 = sem).
-static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float, color: Color, casco := 0.0, spec: Dictionary = {}) -> Dictionary:
+static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float, color: Color, casco := 0.0, spec: Dictionary = {}, back: Dictionary = {}) -> Dictionary:
 	var d := _load(style)
 	var n: int = d["n"]
 	var ref: PackedInt32Array = d["ref"]
@@ -754,6 +959,10 @@ static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float,
 		stretch *= 1.0 + 0.20 * volume
 		if cut == "crespo_curto":
 			stretch *= Vector3(0.46, 0.61, 0.46)
+		elif cut == "afro_taper":
+			stretch *= Vector3(0.61, 0.86, 0.76)
+		elif cut == "cachos_moicano":
+			stretch *= Vector3(0.66, 1.03, 0.92)
 		elif cut == "crespo_fade":
 			stretch *= Vector3(0.47, 0.82, 0.58)
 		elif cut == "burst":
@@ -789,6 +998,19 @@ static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float,
 		cu[i * 4] = fio[a]
 		cu[i * 4 + 1] = fio[a + 1]
 		cu[i * 4 + 2] = fio[a + 2]
+	if style in ["rabo", "rabo_alto", "tranca"]:
+		# O comprimento solto pertence ao elástico. A cabeça de cada
+		# pessoa ajusta a posição do nó, sem projetar a ponta dos fios
+		# em triângulos diferentes do rosto ou do pescoço.
+		var offsets: PackedVector3Array = _chain(style, d)["offsets"]
+		var first := n - offsets.size()
+		var step := 2 * int(SWING[style]["fitas"][1])
+		var knot := Vector3.ZERO
+		for i in range(first, n, step):
+			knot += pos[i] + pos[i+1]
+		knot /= 2.0 * int(SWING[style]["fitas"][0])
+		for i in offsets.size():
+			pos[first + i] = knot + offsets[i] * (H / 1.75)
 	if style == "nago":
 		_cornrows(pos, P, hd, (J["l-eye"] as Vector3).y, H / 1.75, spec)
 	else:
@@ -824,14 +1046,32 @@ static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float,
 				var tint := color
 				tint.a = 1.0 - line
 				col[i] = tint
-		if cut == "crespo_fade" or cut == "burst":
-			_lateral_raspada(col, pos, fio, hd, eye, u, cut != "burst")
-	elif cut == "degrade" or cut == "moicano":
+		if cut in ["crespo_fade","burst","afro_taper","cachos_moicano"]:
+			_lateral_raspada(col, pos, fio, hd, eye, u, cut not in ["burst","cachos_moicano"])
+	elif cut in ["degrade","moicano","taper_baixo"]:
 		_lateral_raspada(col, pos, fio, hd, (J["l-eye"] as Vector3).y, 1.75 / H)
 	if (style == "rabo_alto" or style == "coque") and not PAIRS.has(cut):
 		_encosta(style, pos, fio, H / 1.75)
+	if cut == "coque_no":
+		# Torce o nó no próprio eixo depois de ajustar o elástico.
+		# A origem comum mantém as voltas reunidas em qualquer cabeça.
+		var first: int = n - PAIRS.coques_duplos.x * PAIRS.coques_duplos.y * 2
+		var knot := Vector3.ZERO
+		for i in range(first, n):
+			knot += pos[i]
+		knot /= float(n - first)
+		var scale := H / 1.75
+		for i in range(first, n):
+			var rel := (pos[i] - knot) / scale
+			var twist := clampf(rel.x * 18.0, -0.58, 0.58)
+			rel = rel.rotated(Vector3.RIGHT, twist) * Vector3(1.23, 0.78, 1.06)
+			rel.y += 0.008 + rel.x * 0.27 - 0.004 * cos(92.0 * rel.x)
+			rel.z += 0.004
+			pos[i] = knot + rel * scale
 	if PAIRS.has(cut):
 		_split(cut, pos, fio, H / 1.75, portrait)
+	if LONG_TAILS.has(cut):
+		_extend_tail(pos, cut, SWING[style]["fitas"], portrait, H / 1.75, back)
 	var pin := PackedFloat32Array()
 	if casco > 0.0:
 		pin.resize(n)
@@ -850,16 +1090,23 @@ static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float,
 	tg.resize(n * 4)
 	for i in range(0, n - 1, 2):
 		var t := fio[i * 3 + 1]
-		var i1 := i + 2 if t < 0.999 and i + 2 < n else i
+		var i1 := i + 2 if t < 0.999 and i + 2 < n and fio[i*3] == fio[(i+2)*3] else i
 		var i0 := i - 2 if i >= 2 and fio[i * 3] == fio[(i - 2) * 3] else i
 		var along := (pos[i1] + pos[i1 + 1]) - (pos[i0] + pos[i0 + 1])
 		var f := (pos[i + 1] - pos[i]).cross(along)
 		if f.dot(pos[i] - center) < 0.0:
 			f = -f
-		var v := (f.normalized() * 0.8 + (pos[i] - center).normalized() * 1.6).normalized()
+		var radial := ((pos[i] + pos[i+1]) * 0.5 - center).normalized()
+		var v := (f.normalized() * 0.61 + radial * 1.72).normalized()
 		along = (along - v * along.dot(v)).normalized()
+		# Curvatura transversal das fitas. A luz percorre o feixe
+		# quando a cabeça gira, preservando a tangente da fibra.
+		var edge := along.cross(v)
+		if edge.dot(pos[i+1] - pos[i]) < 0.0:
+			edge = -edge
+		edge *= 0.10 + 0.18 * fio[i*3+2]
 		for q in [i, i + 1]:
-			nrm[q] = v
+			nrm[q] = (v - edge if q == i else v + edge).normalized()
 			tg[q * 4] = along.x
 			tg[q * 4 + 1] = along.y
 			tg[q * 4 + 2] = along.z
@@ -867,8 +1114,8 @@ static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float,
 	var out := {}
 	if SPRINGS.has(style) and Gfx.at(Gfx.ALTA) and casco <= 0.0:
 		out = _springs(style, cut, pos, cu, hd, H / 1.75)
-	elif cut in ["rabos_duplos", "trancas_duplas"] and Gfx.at(Gfx.MEDIA):
-		out = _two_tails(cut, pos, cu, SWING[style], pin)
+	elif (LONG_TAILS.has(cut) or cut in ["rabos_duplos", "trancas_duplas"]) and Gfx.at(Gfx.MEDIA):
+		out = _fitted_tails(cut, pos, cu, SWING[style], pin)
 	elif SWING.has(style) and Gfx.at(Gfx.MEDIA):
 		var e2 := _chain(style, d)
 		var sw: Dictionary = SWING[style]
@@ -876,7 +1123,7 @@ static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float,
 		for i in n:
 			var grip := cw[i]
 			if casco > 0.0 and grip >= 1.0:
-				var free := pin[i]
+				var free := minf(pin[i], pin[i ^ 1])
 				# A parte fracionária guarda a mistura das correntes laterais.
 				grip -= roundf((floorf(grip) - 1.0) * (1.0 - free))
 			cu[i * 4 + 3] = grip
@@ -898,6 +1145,20 @@ static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float,
 	# mesmo quando a topologia de partida é a mesma.
 	if not out.is_empty():
 		match cut:
+			"rabo_longo", "rabo_gomos":
+				out.merge({"ar":0.22, "dobra":42.0, "grossura":0.024, "rigidez":PackedFloat32Array([0,275,110,36,12,5])},true)
+			"tranca_longa", "trancas_boxe":
+				out.merge({"ar":0.115, "dobra":147.0, "grossura":0.015, "rigidez":PackedFloat32Array([0,294,117,46,15,6])},true)
+			"bob_curto":
+				out.merge({"rigidez":PackedFloat32Array([0,632,398,218]), "limite":0.37, "ar":0.090},true)
+			"ondas_longas":
+				out.merge({"rigidez":PackedFloat32Array([0,513,239,128,74]), "limite":0.69, "ar":0.13},true)
+			"chanel_a":
+				out.merge({"rigidez":PackedFloat32Array([0,575,310,158]), "limite":0.50, "ar":0.12},true)
+			"shag":
+				out.merge({"rigidez":PackedFloat32Array([0,370,197]), "limite":0.48, "ar":0.11},true)
+			"camadas":
+				out.merge({"rigidez":PackedFloat32Array([0,525,265,145,67]), "limite":0.73, "ar":0.13},true)
 			"lob":
 				out.merge({"rigidez":PackedFloat32Array([0,540,274,124]), "limite":0.61, "ar":0.127},true)
 			"bixie":

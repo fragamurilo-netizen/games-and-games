@@ -209,6 +209,19 @@ static func personalize(P: PackedVector3Array, J: Dictionary, spec: Dictionary) 
 	var cupid := float(portrait.get("cupido", 0.0))
 	var corners := float(portrait.get("cantos", 0.0))
 	var dimple := float(portrait.get("covinha", 0.0))
+	var nose_axis := float(portrait.get("eixo_nariz", 0.0))
+	var jaw_axis := float(portrait.get("eixo_maxilar", 0.0))
+	var cheek_tilt := float(portrait.get("desnivel_maca", 0.0))
+	var side_volume := float(portrait.get("lateral_face", 0.0))
+	var bridge_curve := float(portrait.get("curva_nasal", 0.0))
+	var lip_pillar := float(portrait.get("arco_labial", 0.0))
+	var chin_corner := float(portrait.get("angulo_queixo", 0.0))
+	var orbit_depth := float(portrait.get("sulco_orbital", 0.0))
+	var brow_plane := float(portrait.get("arco_frontal", 0.0))
+	var jaw_width := float(portrait.get("largura_maxilar", 0.0))
+	var cheek_depth := float(portrait.get("projecao_malar", 0.0))
+	var radix := float(portrait.get("raiz_nasal", 0.0))
+	var mouth_depth := float(portrait.get("projecao_labios", 0.0))
 	# O volume da gordura bucal ocupa a região abaixo da maçã, até o
 	# masseter. A depressão nessa faixa aparece aos poucos com a idade.
 	var female := str(spec.get("sexo", "m")) == "f"
@@ -315,6 +328,39 @@ static func personalize(P: PackedVector3Array, J: Dictionary, spec: Dictionary) 
 		# abaixo dele, onde termina o masseter e começa o queixo.
 		d.x -= side * (1.06 if female else 0.41) * mandibular
 		d.z += mandibular * (0.82 + 0.40 * jaw_angle)
+		# Cada hemiface tem relevo próprio. Deslocamentos em milímetros,
+		# sob as máscaras contínuas do nariz, zigoma e ângulo da mandíbula.
+		d.x += jaw_axis * (1.52 * mandibular + 0.86 * base)
+		d.x += nose_axis * (1.05 * nose_mask + 0.55 * nasal)
+		d.y += cheek_tilt * side * (1.40 * arc + 0.61 * cheek_pad)
+		d.z += side_volume * side * (1.32 * outer + 0.89 * muscle)
+		# A crista do nariz muda de perfil sem alargar as narinas.
+		# O filtro encontra as duas cristas acima do arco do cupido.
+		var bridge_tip := exp(-dorsal.length_squared()) * plane
+		d.z += bridge_curve * (2.3 * bridge_tip - 0.82 * nose_mask)
+		var crest := exp(-pow((x - 0.0047) / 0.0033, 2.0) - pow((low - 0.011) / 0.0066, 2.0))
+		d.z += lip_pillar * (0.87 * crest * plane + 0.65 * lip_mask)
+		# O queixo pode terminar em curva ou em dois ângulos suaves.
+		var edge := smoothstep(0.004, 0.023, x)
+		d.x += side * chin_corner * base * edge * 2.9
+		d.y += chin_corner * base * (0.55 - 2.45 * edge)
+		d.z += chin_corner * base * (2.45 * edge - 0.71)
+		# Passagem da pálpebra inferior à maçã. A máscara orbital no
+		# fim da função mantém o encaixe e a animação do olho.
+		var tear := Vector2((x - eye_x + 0.006) / 0.016, (p.y + 0.016 - (x-eye_x)*0.21) / 0.006)
+		d.z -= orbit_depth * exp(-tear.length_squared()) * front * 1.15
+		# O perfil acima do olho varia de modo independente da ponta
+		# nasal. A glabela une o arco frontal à raiz, abaixo da testa.
+		var glabella := exp(-pow(x / 0.015, 2.0) - pow((p.y - 0.011) / 0.013, 2.0)) * plane
+		d.z += brow_plane * (2.4 * arch_mask + 1.2 * glabella)
+		d.z += radix * (2.4 * glabella + 1.1 * bridge_tip)
+		d.x += side * radix * 0.85 * bridge_tip
+		# Varia a base e a frente da face sem deslocar a linha que
+		# fecha a boca. A projeção dos lábios acompanha as comissuras.
+		d.x += side * jaw_width * (3.05 * jawline + 1.49 * mandibular)
+		d.z += cheek_depth * (2.55 * cheek + 1.65 * arc - 0.85 * muscle)
+		d.y += cheek_depth * (0.86 * arc - 0.54 * cheek_pad)
+		d.z += mouth_depth * (1.78 * lip_mask + 0.75 * mouth_arc)
 		# As maçãs já têm volume na base. Limita só a soma dos ajustes
 		# extremos, deixando espaço para o movimento do sorriso.
 		var peak := smoothstep(0.0, 1.0, cheek)
@@ -431,7 +477,9 @@ static func fit(P: PackedVector3Array, H: float, rest := 0.18) -> Vector4:
 	var gap := (P[LID_UP].y - P[LID_DOWN].y) / (LID_GAP * k)
 	# Uma órbita estreita pede menos fechamento de repouso. A pálpebra
 	# ainda percorre a abertura completa no último instante da piscada.
-	var lowered := rest * lerpf(0.46, 0.91, smoothstep(0.78, 1.28, gap))
+	# A expressão e a direção do olhar também descem a pálpebra.
+	# Preserve a abertura da íris em repouso, sobretudo nos olhos estreitos.
+	var lowered := rest * lerpf(0.29, 0.61, smoothstep(0.78, 1.28, gap))
 	# O centro da órbita esculpida pode estar até 2 mm abaixo
 	# do centro do globo. Calibre a íris de repouso pela abertura
 	# de cada rosto. A pálpebra superior cobre um pouco mais a íris.

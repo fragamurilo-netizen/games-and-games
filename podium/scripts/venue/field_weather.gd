@@ -43,6 +43,12 @@ static func light(parent: Node3D, env: Environment, sun: DirectionalLight3D, sky
 		env.fog_density += 0.15 * rain
 		env.fog_sun_scatter *= 1.0 - 0.65 * rain
 		env.ambient_light_energy *= 1.0 + 0.45 * rain
+		# O céu encoberto alarga os reflexos do sol. À noite a cena
+		# usa os projetores de estádio, sem simular um segundo sol.
+		if not night and Gfx.at(Gfx.ALTA):
+			sun.light_angular_distance = lerpf(sun.light_angular_distance, 1.08, rain)
+			sun.light_specular *= 1.0 - rain * 0.37
+			env.fog_depth_begin = lerpf(env.fog_depth_begin, 7.5, rain)
 		env.tonemap_exposure *= 1.0 + 0.14 * rain
 		if Sport.draw_anim:
 			_rain(parent, rain)

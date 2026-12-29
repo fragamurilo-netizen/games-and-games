@@ -1,6 +1,7 @@
 extends Node
-## Fotos do cavalo: --gait=trote --v=3.6 (várias fases numa imagem) ou --salto. Sai em /tmp/cavalo_NOME.jpg.
+## Fotos do cavalo: --gait=trote --v=3.6 (várias fases numa imagem) ou --salto. Destino opcional em --out=caminho.jpg.
 func _ready() -> void:
+	var out := ""
 	var gt := "parado"
 	var v := 0.0
 	var jump := false
@@ -8,6 +9,8 @@ func _ready() -> void:
 	var nr := false
 	var az := 90.0
 	for q in OS.get_cmdline_user_args():
+		if q.begins_with("--out="):
+			out = q.substr(6)
 		if q.begins_with("--gait="):
 			gt = q.substr(7)
 		if q.begins_with("--v="):
@@ -61,5 +64,7 @@ func _ready() -> void:
 	cam.look_at(Vector3(0, 1.1, -1.2))
 	for i in 10:
 		await get_tree().process_frame
-	get_viewport().get_texture().get_image().save_jpg("/tmp/cavalo_%s.jpg" % ("salto" if jump else gt), 0.9)
-	OS.kill(OS.get_process_id())
+	if out.is_empty():
+		out = "/tmp/cavalo_%s.jpg" % ("salto" if jump else gt)
+	var err := get_viewport().get_texture().get_image().save_jpg(out, 0.95)
+	get_tree().quit(0 if err == OK else 1)

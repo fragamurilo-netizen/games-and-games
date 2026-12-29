@@ -17,6 +17,7 @@ var T := 1.0
 var giro := Vector3.ZERO
 var _h := H
 var _kd := 0.0                     # ½ rho A / m
+var _spin_drag := 0.0
 var _b: Dictionary
 var _amp := 0.0
 var _fase := 0.0
@@ -28,6 +29,7 @@ static func _novo(tipo: String, tempo: float, w: Vector3, flutua: float) -> Voo:
 	v.giro = w
 	v._b = Bola.K[tipo]
 	v._kd = Bola.fator(v._b) * Ar.rho
+	v._spin_drag = Bola.spin_drag(tipo, Ar.rho)
 	v._amp = flutua
 	v._fase = fposmod(flutua * 37.7, TAU)
 	v._h = v.T / maxi(4, ceili(v.T / H))
@@ -72,9 +74,14 @@ func _corre(p: Vector3, v: Vector3, grava: bool) -> Vector3:
 		n = ceili(n * 0.5)
 		passo = T / n
 	var t := 0.0
+	var spin := giro
+	var spinning := not giro.is_zero_approx()
 	for i in n:
-		var a := _acel(v, t)
-		var m := _acel(v + a * (passo * 0.5), t + passo * 0.5)
+		var a := _acel(v, spin, t)
+		var mid := v + a * (passo * 0.5)
+		var decay := exp(-_spin_drag * mid.length() * passo * 0.5) if spinning else 1.0
+		var m := _acel(mid, spin * decay, t + passo * 0.5)
+		spin *= decay * decay
 		p += v * passo + m * (passo * passo * 0.5)
 		v += m * passo
 		t += passo
@@ -84,23 +91,15 @@ func _corre(p: Vector3, v: Vector3, grava: bool) -> Vector3:
 	return p
 
 
-func _acel(v: Vector3, t: float) -> Vector3:
-	var s := v.length()
-	if s < 0.05:
-		return Vector3(0, -Bola.G, 0)
-	var w := giro.length()
-	var S := w * float(_b["r"]) / s
-	var q := _kd * s
-	var a := v * (-q * Bola.cd(_b, s, S))
-	if w > 0.5:
-		a += giro.cross(v) * (q * Bola.cl(_b, S) / w)
+func _acel(v: Vector3, spin: Vector3, t: float) -> Vector3:
+	var a := Bola.air_acceleration(_b, v, spin, _kd)
 	if _amp != 0.0:
+		var s := v.length()
 		# dois períodos que não casam; a força cresce onde o arrasto cai (10 a 18 m/s)
 		var lado := Vector3(-v.z, 0.0, v.x) / maxf(Vector2(v.x, v.z).length(), 0.1)
 		var k := _amp * smoothstep(5.0, 11.0, s)
 		a += lado * (k * (sin(t * 7.9 + _fase) + 0.55 * sin(t * 12.7 + _fase * 2.3)))
 		a.y += absf(k) * 0.45 * sin(t * 9.3 + _fase * 1.7)
-	a.y -= Bola.G
 	return a
 
 
@@ -123,4 +122,7 @@ func pos(u: float) -> Vector3:
 func vel(u: float) -> Vector3:
 	var c := _lugar(u)
 	var i := int(c.x)
-	return V[i].lerp(V[i + 1], c.y)
+	# Derivada da mesma curva usada para a posição no instante do contato.
+	var k := c.y
+	var k2 := k * k
+	return (P[i + 1] - P[i]) * (6.0 * (k - k2) / _h) + V[i] * (3.0 * k2 - 4.0 * k + 1.0) + V[i + 1] * (3.0 * k2 - 2.0 * k)

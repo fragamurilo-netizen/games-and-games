@@ -2,6 +2,31 @@
 // milésimo de UV, com os dois lados espelhados. Cada unha tem eixos
 // próprios para que a meia-lua e o bordo acompanhem a falange.
 uniform vec4 polish : source_color = vec4(0.0);
+uniform sampler2D extremity_relief : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec2 ridge_offset = vec2(0.0);
+uniform float sole_level = 0.8;
+uniform vec4 mat_load = vec4(0.0); // palma E/D, sola E/D
+
+// A polpa dos dedos, a palma e a sola têm cristas mais altas que o dorso.
+// O molde em repouso fixa os sulcos na pele enquanto a articulação gira.
+// O mapa monocanal tem sua própria cadeia de mipmaps, sem textura por atleta.
+float skin_ridges(inout vec3 color, inout float roughness, float force, float pixel, float nail) {
+	float detail = 1.0 - smoothstep(0.00024, 0.00110, pixel);
+	float side = abs(c0.x) * face_dims.x - arm_axis_x.z;
+	float inner = 1.0 - smoothstep(-0.009, 0.008, side);
+	float sole = 1.0 - smoothstep(0.009, 0.038, c1.z * torso_m + sole_level);
+	float pad = c1.w > 0.0 ? inner : sole;
+	float skin = smoothstep(0.41, 0.92, abs(c1.w)) * (1.0 - smoothstep(0.01, 0.32, nail));
+	vec2 uv = suv * 12.0 + ridge_offset;
+	float ridge = texture(extremity_relief, uv).r - 0.5;
+	float level = skin * detail * mix(0.16, 1.0, pad);
+	float contrast = ridge * level;
+	roughness += 0.079 * contrast + 0.041 * pad * skin * detail;
+	color *= 1.0 + contrast * vec3(0.080, 0.115, 0.132);
+	// A carga clareia a pele da zona de pressão e aplaina o microrelevo.
+	color += (1.0 - smoothstep(0.0008, 0.0030, pixel)) * skin * pad * force * vec3(0.031, 0.026, 0.020);
+	return 0.000099 * contrast * (1.0 - 0.41 * force);
+}
 vec2 nail_coords(vec2 uv, bool foot) {
 	vec2 p = uv * 10000.0;
 	vec2 center;

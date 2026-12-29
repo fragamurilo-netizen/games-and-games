@@ -10,11 +10,19 @@ const CUTS := {
 	"longo":"Longo", "rabo":"Rabo baixo", "rabo_alto":"Rabo alto", "coque":"Coque alto", "coque2":"Coque baixo",
 	"rabos_duplos":"Rabos duplos", "coques_duplos":"Coques duplos", "trancas_duplas":"Tranças duplas",
 	"crop":"Crop texturizado", "pompa":"Pompadour", "burst":"Burst fade", "franja_cacheada":"Franja cacheada", "lob":"Long bob", "bixie":"Bixie",
-	"tranca":"Trança", "tranca2":"Trança lisa", "careca":"Sem cabelo"
+	"tranca":"Trança", "tranca2":"Trança lisa", "careca":"Sem cabelo",
+	"ivy":"Risca lateral", "topo_plano":"Topo plano", "afro_lateral":"Afro lateral", "frances":"Franja reta", "quiff":"Topete solto",
+	"cachos_laterais":"Cachos laterais", "chanel_a":"Chanel em A", "shag":"Shag", "camadas":"Camadas", "coque_leque":"Coque leque",
+	"taper_baixo":"Taper baixo", "risca_curva":"Risca curva", "franja_partida":"Franja partida", "afro_taper":"Afro taper",
+	"cachos_moicano":"Moicano cacheado", "bob_curto":"Bob curto", "ondas_longas":"Ondas longas", "coque_no":"Coque nó",
+	"rabo_longo":"Rabo longo", "rabo_gomos":"Rabo em gomos", "tranca_longa":"Trança longa", "trancas_boxe":"Tranças de boxe"
 }
 const BEARDS := {"":"Sem barba", "por_fazer":"Por fazer", "curta":"Curta", "cheia":"Cheia", "longa":"Longa",
 	"bigode":"Bigode", "cavanhaque":"Cavanhaque", "queixo":"Queixo", "costeleta":"Costeletas", "sem_bigode":"Sem bigode",
-	"chevron":"Bigode chevron", "balbo":"Balbo", "ancora":"Âncora", "caixa":"Quadrada curta", "italiana":"Italiana em degradê"}
+	"chevron":"Bigode chevron", "balbo":"Balbo", "ancora":"Âncora", "caixa":"Quadrada curta", "italiana":"Italiana em degradê",
+	"lapis":"Bigode lápis", "ferradura":"Ferradura", "mosca":"Mosca", "van_dyke":"Van Dyke",
+	"maxilar":"Maxilar", "costeleta_larga":"Costeleta larga", "pontuda":"Em ponta", "lenhador":"Lenhador",
+	"degrade_curto":"Degradê curto", "barba_circular":"Circular", "verdi":"Verdi", "bigode_fino":"Bigode fino", "queixo_marcado":"Queixo marcado"}
 const FABRIC := {-1:"Justo", 0:"Normal", 1:"Solto"}
 const HAIR := {"#100e0d":"Preto", "#1b1613":"Ébano", "#26180f":"Café", "#33231d":"Cacau", "#493327":"Noz",
 	"#57372b":"Chocolate", "#6b503f":"Castanho claro", "#766454":"Taupe", "#94734a":"Loiro avelã",
@@ -43,16 +51,18 @@ const PECA := {-1:"Do esporte",0:"Sem",1:"Branca",2:"Preta",3:"Cor do país"}
 const FESTAS := {"":"Pelo jeito","joelhos":"Deslize de joelhos","soco":"Soco no ar","ceu":"Dedos para o céu","coracao":"Coração","frio":"Pose fria"}
 const BASE := {
 	"Perfil":[["Nome","nome"],["Sobrenome","sobrenome"],["Idade","idade",[18,39,1]],["Personalidade","traco"],
-		["Mão e pé bons","mao",{"D":"Direitos","E":"Esquerdos"}],["Comemoração do gol","festa",FESTAS],
+		["Mão dominante","mao",{"D":"Direita","E":"Esquerda"}],["Pé dominante","pe",{"D":"Direito","E":"Esquerdo"}],["Comemoração do gol","festa",FESTAS],
 		["Pele","pele",SKIN],["Olhos","olhos",EYES],["Uniforme","kit"],["Caimento","caimento",FABRIC],["Sortear outro visual","novo"]],
 	"Corpo":[["Modelo de corpo","corpo_modelo"],["Porte por prova","origem_corpo"],["Altura","altura",[1.50,2.10,0.01]],["Músculo","musculo",[0.24,1,0.02]],
 		["Gordura corporal","gordura",[0.06,0.90,0.02]],["Definição muscular","definicao",[-1.0,1.0,0.05]],["Balanço do corpo","balanco",[-1.0,1.0,0.05]],
 		["Ombros","genes.ombros",[-0.85,1,0.05]],["Cintura","genes.cintura",[-0.7,0.75,0.05]],["Quadril","genes.quadril",[-0.7,0.8,0.05]]],
 	"Rosto":[["Comprimento","retrato.face"],["Largura","genes.cabeca_larg"],["Maçãs do rosto","retrato.zigoma"],["Bochechas","genes.bochechas"],
-		["Mandíbula","genes.mandibula"],["Queixo","retrato.queixo"],["Projeção","genes.queixo_proj"],["Orelhas","genes.orelhas"],["Sardas","sardas",[0,1,0.05]]],
+		["Mandíbula","genes.mandibula"],["Queixo","retrato.queixo"],["Projeção","genes.queixo_proj"],["Orelhas","genes.orelhas"],["Sardas","sardas",[0,1,0.05]],
+		["Ângulo do queixo","retrato.angulo_queixo"],["Projeção das maçãs","retrato.projecao_malar"],["Base do maxilar","retrato.largura_maxilar"]],
 	"Traços":[["Altura da cabeça","genes.rosto_comp"],["Profundidade","genes.cabeca_comp"],["Testa","genes.testa"],
 		["Têmporas","retrato.tempora"],["Altura das maçãs","genes.macas"],["Ângulo do maxilar","retrato.masseter"],
-		["Largura do queixo","genes.queixo"],["Abertura das orelhas","genes.orelhas_abertas"],["Cicatriz","cicatriz",[0.0,1.0,0.05]]],
+		["Largura do queixo","genes.queixo"],["Abertura das orelhas","genes.orelhas_abertas"],["Cicatriz","cicatriz",[0.0,1.0,0.05]],
+		["Subtom da pele","retrato.subtom"],["Relevo dos poros","retrato.poros"],["Oleosidade","retrato.oleosidade"]],
 	"Cabelo":[["Corte","cabelo",CUTS],["Cor dos fios","cabelo_cor",HAIR],["Raiz e sobrancelha","barba_cor",HAIR],["Volume","retrato.volume"],
 		["Risca","retrato.risca"],["Ondulação","retrato.onda"],["Linha do cabelo","retrato.implantacao",[-0.0045,0.005,0.0005]],["Degradê","retrato.degrade",[0,1,0.05]],
 		["Mechas e pontas","luzes",STREAKS]],
@@ -65,16 +75,20 @@ const BASE := {
 		["Piercing no lóbulo","piercing",{0:"Sem piercing",1:"Titânio",2:"Dourado",3:"Pérola"}]],
 	"Olhar":[["Tamanho dos olhos","genes.olhos_tam"],["Distância dos olhos","genes.olhos_dist"],["Inclinação","genes.olhos_incl"],
 		["Profundidade","genes.olhos_fundo"],["Dobra da pálpebra","genes.palpebra"],["Pálpebra em repouso","palpebra",[0.06,0.32,0.01]],
-		["Cor da íris","olhos",EYES],["Diâmetro da íris","retrato.iris"],["Anel da íris","retrato.limbo"]],
+		["Cor da íris","olhos",EYES],["Diâmetro da íris","retrato.iris"],["Anel da íris","retrato.limbo"],
+		["Vinco sob os olhos","retrato.sulco_orbital"],["Arco da testa","retrato.arco_frontal"]],
 	"Nariz":[["Largura","genes.nariz_larg"],["Comprimento","genes.nariz_comp"],["Ponte","retrato.ponte"],
 		["Curvatura","genes.nariz_ponte"],["Narinas","retrato.narina"],["Base central","retrato.columela"],["Largura da ponta","genes.nariz_ponta"],
-		["Projeção da ponta","retrato.perfil"],["Rotação da ponta","retrato.ponta"]],
+		["Projeção da ponta","retrato.perfil"],["Rotação da ponta","retrato.ponta"],
+		["Raiz do nariz","retrato.raiz_nasal"],["Relevo do dorso","retrato.curva_nasal"],["Desvio da ponta","retrato.eixo_nariz"]],
 	"Boca":[["Largura","genes.boca_larg"],["Extensão dos cantos","retrato.boca"],["Altura dos cantos","retrato.cantos"],
 		["Lábio superior","genes.labio_sup"],["Lábio inferior","genes.labios"],["Cor dos lábios","labio",[0,1,0.05]],
-		["Arco do cupido","retrato.cupido"],["Sulco central","retrato.sulco"],["Covinhas","retrato.covinha"]],
+		["Arco do cupido","retrato.cupido"],["Sulco central","retrato.sulco"],["Covinhas","retrato.covinha"],
+		["Projeção dos lábios","retrato.projecao_labios"],["Colunas do filtro","retrato.arco_labial"]],
 	"Expressão":[["Intensidade","retrato.expressao"],["Sorriso","retrato.sorriso"],["Assimetria do riso","retrato.assimetria"],
 		["Abertura do riso","retrato.risada"],["Movimento da testa","retrato.sobrolho"],["Ritmo das piscadas","retrato.piscar"],
-		["Firmeza do olhar","retrato.fixacao"],["Arco da sobrancelha","retrato.arco"],["Sobrancelhas","sobrancelha",[0,1,0.05]]],
+		["Firmeza do olhar","retrato.fixacao"],["Arco da sobrancelha","retrato.arco"],["Sobrancelhas","sobrancelha",[0,1,0.05]],
+		["Rubor no esforço","retrato.rubor"],["Transpiração","retrato.transpiracao"]],
 	"Variações":[["Nome completo","sortear_nome"],["Só o prenome","sortear_primeiro"],["Só o sobrenome","sortear_sobre"],
 		["Formato do rosto","sortear_forma"],["Olhos e sobrancelhas","sortear_olhar"],["Nariz e boca","sortear_boca"],
 		["Corte e textura","sortear_cabelo"],["Jeito de sorrir","sortear_sorriso"],["Visual completo","novo"],
@@ -94,10 +108,20 @@ const BASE := {
 		["Posterior de coxa","porte.extensores",[-0.04,0.11,0.005]],["Panturrilhas","porte.panturrilha",[-0.08,0.18,0.01]]]
 }
 ## As abas do uniforme (15 a 19) vêm de Molde, que também sabe aplicar cada campo.
-static var PANELS: Dictionary = BASE.merged(Molde.ABAS)
+const MOVEMENT := 20
+const CONTOURS := 21
+const EXTRAS := {
+	"Movimento":[["Estilo de corrida","movimento.estilo",Manner.STYLES],["Cadência","movimento.cadencia"],["Elevação do joelho","movimento.joelho"],
+		["Retorno do calcanhar","movimento.calcanhar"],["Inclinação do tronco","movimento.inclinacao"],["Giro dos ombros","movimento.ombros"],
+		["Impulso dos braços","movimento.impulso"],["Flexão do cotovelo","movimento.cotovelo"],["Arco das mãos","movimento.arco"]],
+	"Contornos":[["Deltoides","contornos.deltoide",[-0.06,0.085,0.005]],["Bíceps e tríceps","contornos.braco",[-0.08,0.09,0.005]],
+		["Dorsais","contornos.dorso",[-0.05,0.08,0.005]],["Posterior junto ao joelho","contornos.posterior_coxa",[-0.075,0.085,0.005]],
+		["Sóleo","contornos.soleo",[-0.07,0.07,0.005]],["Pico da panturrilha","contornos.pico_panturrilha",[0.235,0.425,0.005]]]
+}
+static var PANELS: Dictionary = BASE.merged(Molde.ABAS).merged(EXTRAS)
 ## Sete assuntos na primeira linha; as abas do assunto escolhido na segunda.
-const GROUPS := [["Pessoa",[0,10]],["Corpo",[1,14]],["Rosto",[2,3,7,8,9]],["Cabelo",[4,5]],["Uniforme",[15,16,17,18,19]],["Estilo",[6,13,12]],["Sortear",[11]]]
-const FIELD_ORDER := [0,10,1,14,2,3,7,8,9,4,5,15,16,17,18,19,6,13,12,11]
+const GROUPS := [["Pessoa",[0,10,MOVEMENT]],["Corpo",[1,14,CONTOURS]],["Rosto",[2,3,7,8,9]],["Cabelo",[4,5]],["Uniforme",[15,16,17,18,19]],["Estilo",[6,13,12]],["Sortear",[11]]]
+const FIELD_ORDER := [0,10,MOVEMENT,1,14,CONTOURS,2,3,7,8,9,4,5,15,16,17,18,19,6,13,12,11]
 const UNIFORME := 15
 const FOTOS_UNIFORME := ["uni.modelo", "uni.gola", "uni.manga", "uni.punho", "uni.tecido", "uni.estampa", "uni.relevo", "uni.baixo", "uni.meia_des", "uni.numero"]
 ## Onde olhar enquanto a peça muda: altura (parte do corpo), abertura (m) e giro.
@@ -144,6 +168,9 @@ var cursor := 0
 var waiting := false
 var repeat := 0.0
 var revision := 0
+var _motion_revision := -1
+var _motion_key := ""
+var _sample_revision := -1
 var drag := false
 var last_x := 0.0
 
@@ -165,6 +192,7 @@ func open(cod: String) -> void:
 
 func choose(i: int) -> void:
 	index = posmod(i, PlayerLooks.SLOTS.size())
+	yaw = -0.28
 	tab = 0
 	row = 0
 	zoom = 1
@@ -181,7 +209,10 @@ func choose(i: int) -> void:
 	typing = ""
 	drag = false
 	draft = generate(index + 1)
-	draft.merge(PlayerLooks.read(slot()).duplicate(true), true)
+	var saved := PlayerLooks.read(slot()).duplicate(true)
+	draft.merge(saved, true)
+	if not saved.has("pe"):
+		draft["pe"] = draft.get("mao", "D")
 	_defaults(draft)
 	revision += 1
 
@@ -200,9 +231,18 @@ func _defaults(card: Dictionary) -> void:
 	for key: String in ["tat_lado","tat_perna","tat_pescoco","tat_tinta","ac_manga","ac_perna","ac_munheq","ac_faixa","ac_oculos","ac_viseira","ac_joelho","ac_fita","ac_cor"]:
 		spec[key] = int(spec.get(key, -1))
 	card["mao"] = "E" if str(card.get("mao","D")) == "E" else "D"
+	card["pe"] = "E" if str(card.get("pe",card["mao"])) == "E" else "D"
 	card["festa"] = str(card.get("festa","")) if FESTAS.has(str(card.get("festa",""))) else ""
 	spec["genes"].merge({"gluteo":0.0})
 	spec["porte"].merge({"extensores":0.0})
+	spec["porte"].merge({"contornos":{}})
+	spec["porte"]["contornos"].merge({"braco":0.0, "deltoide":0.0, "dorso":0.0, "posterior_coxa":0.0, "soleo":0.0, "pico_panturrilha":0.32})
+	if not spec.get("movimento") is Dictionary:
+		spec["movimento"] = {}
+	spec["movimento"].merge({"estilo":""})
+	for axis: String in Manner.AXES:
+		if not spec["movimento"].has(axis):
+			spec["movimento"][axis] = 0.0
 	# Zero reproduz as feições anteriores ao editor avançado.
 	for field: Array in BASE.values():
 		for item: Array in field:
@@ -226,6 +266,9 @@ func generate(sd: int) -> Dictionary:
 func preview(st: Studio, h: Hud, _dt: float) -> Array:
 	# A touca e o capacete saem no close para revelar os fios.
 	var outfit := kind if tab in [0,1,6,12,13,14] or tab >= UNIFORME else "atletismo"
+	var running := editing and tab == MOVEMENT and not Hud.calm
+	if tab == MOVEMENT:
+		outfit = "atletismo"  # a corrida deixa as duas mãos livres
 	if editing and tab == 6 and rows()[row][1] in ["esmalte", "piercing"]:
 		# A prévia remove luvas, protetores e capacetes. Na competição
 		# prevalecem os equipamentos e restrições da modalidade.
@@ -234,7 +277,18 @@ func preview(st: Studio, h: Hud, _dt: float) -> Array:
 		outfit = "atletismo"
 	var show_hair: bool = tab == 4 or (editing and tab == 6 and rows()[row][1] == "piercing")
 	var key := "editor|%d|%s|%s" % [revision, outfit, str(show_hair)]
+	if running:
+		# Um ajuste na corrida não exige outra montagem da malha. Desfazer
+		# uma mudança de corpo ou roupa continua a reconstruir a prévia.
+		if _motion_revision != revision:
+			var appearance := draft.duplicate()
+			appearance.spec = draft.spec.duplicate()
+			appearance.spec.erase("movimento")
+			_motion_key = "corrida|%s|%d" % [slot(), hash(appearance)]
+			_motion_revision = revision
+		key = _motion_key
 	if key != st._want:
+		_sample_revision = -1
 		var card := draft.duplicate(true)
 		# Ao editar os fios, mostre o corte que fica sob o turbante.
 		if show_hair:
@@ -245,7 +299,14 @@ func preview(st: Studio, h: Hud, _dt: float) -> Array:
 	st.tint = Color("#43618a")
 	if st.hero != null:
 		st.hero.face.mood = MOODS.keys()[mood]
-	var height := st.hero.height() if st.hero != null else float(draft["spec"]["altura"])
+		if not waiting and running:
+			if _sample_revision != revision:
+				st.hero.manner.read(draft, draft.spec)
+				_sample_revision = revision
+			st.hero.run_at(7.8)
+		elif not waiting and st.hero.clip == "corrida":
+			st.hero.showcase()
+	var height := st.hero.height() if st.hero != null and not waiting else float(draft["spec"]["altura"])
 	var perto := lerpf(1.0, 0.45, maxf(zoom_free, 0.0)) * lerpf(1.0, 1.7, maxf(-zoom_free, 0.0))
 	var span: float = [2.40, 0.93, 0.49][zoom] * height / 1.75 * perto
 	var y: float = [0.51, 0.849, 0.925][zoom] * height
@@ -265,7 +326,7 @@ func preview(st: Studio, h: Hud, _dt: float) -> Array:
 		elif field in ["pelos", "tatuagem", "tat_lado", "tat_tinta"]:
 			span = (0.40 if field == "pelos" else 0.57) * height / 1.75
 			y = (0.63 if field == "pelos" else 0.73) * height
-	if editing and tab >= UNIFORME and zoom == 1:
+	if editing and tab >= UNIFORME and tab < MOVEMENT and zoom == 1:
 		var f: Array = FOCO.get(str(rows()[row][1]).trim_prefix("uni."), [0.72, 0.95, 0.0])
 		y = float(f[0]) * height
 		span = float(f[1]) * height / 1.75 * perto
@@ -284,7 +345,7 @@ func rows() -> Array:
 			return [fields[0], fields[1], fields[-1]]
 		# O comprimento aparente da barba por fazer é menor que o
 		# do bigode. As duas faixas ainda permitem ajuste de meio mm.
-		if style in ["por_fazer", "bigode", "chevron"]:
+		if style in ["por_fazer", "bigode", "chevron", "lapis", "ferradura"]:
 			var compact := fields.duplicate()
 			var limits := [0.0005,0.0035,0.0005] if style == "por_fazer" else [0.002,0.011,0.0005]
 			compact[2] = [fields[2][0], fields[2][1], limits]
@@ -380,10 +441,12 @@ func options(field: Array) -> Variant:
 
 
 func group(path: String) -> Dictionary:
-	if path in ["nome","sobrenome","traco","mao","festa"]:
+	if path in ["nome","sobrenome","traco","mao","pe","festa"]:
 		return draft
 	if path.begins_with("uni."):
 		return uniforme()
+	if path.begins_with("contornos."):
+		return draft["spec"]["porte"]["contornos"]
 	if path.contains("."):
 		return draft["spec"][path.get_slice(".",0)]
 	return draft["spec"]
@@ -565,12 +628,12 @@ func adjust(d: int, ratio := -1.0) -> void:
 ## Grava a escolha e leva a câmera para onde ela aparece.
 func _set_choice(key: String, target: Dictionary, value: Variant) -> void:
 	target[key] = value
-	if tab >= UNIFORME:
+	if tab >= UNIFORME and tab < MOVEMENT:
 		_foca(key)
 	if key == "barba_tipo":
 		target["barba"] = 0.0 if target[key] == "" else 0.9
 		target["barba_rala"] = 0.0
-		target["barba_comp"] = 0.0
+		target["barba_comp"] = float(Person.BEARD_LENGTHS.get(target[key], 0.0))
 		for style: Array in Person.BEARDS:
 			if style[0] == target[key]:
 				target["barba_comp"] = style[1]
@@ -657,10 +720,11 @@ func apply_model(id: String) -> void:
 		return
 	remember()
 	var model := Roster.person(ev, country, hash("modelo|%s|%d" % [id, _roll.randi() if not picking else pick_i * 7 + index]))
-	for key: String in ["traco","spec","mao"]:
+	for key: String in ["traco","spec","mao","pe"]:
 		if model.has(key):
 			draft[key] = model[key]
 	draft["visual"] = model["semente"]
+	draft["pe"] = model.get("pe", draft["mao"])
 	draft["spec"]["caimento"] = 0
 	draft["spec"]["origem_corpo"] = id
 	_defaults(draft)
@@ -750,9 +814,17 @@ func _tabs(all: Array) -> Array:
 
 
 func step_tab(i: int) -> void:
+	if tab in [MOVEMENT, CONTOURS]:
+		yaw = -0.28
 	tab = posmod(i, PANELS.size())
 	row = 0
 	zoom = 1 if tab == 0 else (0 if tab in [1,6,14] or tab >= UNIFORME else 2)
+	if tab == MOVEMENT:
+		yaw = -1.05
+	elif tab == CONTOURS:
+		yaw = -2.46
+	elif tab in [2, 3, 4, 5, 7, 8, 9, 10] and cos(yaw) < 0.25:
+		yaw = -0.28
 	Hud.speak(PANELS.keys()[tab])
 
 
@@ -1039,6 +1111,11 @@ func draw(h: Hud) -> void:
 			pass
 		elif tab == 1:
 			_fitness(h,sp,x,width,scale)
+		elif tab == MOVEMENT:
+			var hint := "A prévia está parada por causa da opção de movimento reduzido." if Hud.calm else "Os ajustes refinam o estilo sem alterar a velocidade na prova."
+			h.text(Vector2(x,744*scale),hint,19*scale,DIM,"texto",-1,0,width)
+		elif tab == CONTOURS:
+			h.text(Vector2(x,630*scale),"O contorno muda a forma muscular e preserva peso e alcance.",19*scale,DIM,"texto",-1,0,width)
 		elif tab >= UNIFORME:
 			var aviso := "Vale para toda a delegação: %s." % DB.country(country)["nome"] if int(uniforme()["alcance"]) == 1 else "Só para %s." % draft["nome"]
 			if kind in Molde.FIXO:
@@ -1205,6 +1282,8 @@ func draw_field(h: Hud, field: Array, i: int, r: Rect2, s: float) -> void:
 		center = x+w*0.837
 		cap = w*0.165
 		label = "%d" % roundi(u*100)
+		if path.begins_with("movimento."):
+			label = "%+d" % roundi(float(val)*100) if absf(float(val)) > 0.001 else "Neutro"
 		match path:
 			"cicatriz": label = "Sem" if u < 0.01 else "%d" % roundi(u * 20.0)
 			"idade": label = "%d anos" % val

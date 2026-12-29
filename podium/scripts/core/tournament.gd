@@ -153,7 +153,7 @@ func submit(a: int, b: int, won: bool) -> void:
 
 func _simulate(a: int,b: int) -> Array:
 	var edge := clampf(float(teams[a].forca)-float(teams[b].forca),-0.5,0.5)
-	if sport in ["judo", "boxe", "luta"]:
+	if sport in ["judo", "boxe", "luta", "greco"]:
 		return [1, 0] if rng.randf() < 0.50 + edge * 0.8 else [0, 1]
 	var target := int({"volei":3, "praia":2, "tenis":2, "mesa":4, "badminton":2, "squash":3, "tkd":2}.get(sport,0))
 	if target:
@@ -161,10 +161,10 @@ func _simulate(a: int,b: int) -> Array:
 			target = 1
 		var losing := rng.randi_range(0,target-1)
 		return [target,losing] if rng.randf() < 0.50+edge*0.7 else [losing,target]
-	var base := float({"basq":81, "b3":17, "hand":29, "hoq":2, "polo":10, "rug":18, "futsal":3.2, "areia":4.5, "lax":13, "flag":26, "beisebol":4.6, "softbol":3.8, "cricket":148, "espada":13}.get(sport,1.4))
+	var base := float({"basq":81, "b3":17, "hand":29, "hoq":2, "polo":10, "rug":18, "futsal":3.2, "areia":4.5, "lax":13, "flag":26, "beisebol":4.6, "softbol":3.8, "cricket":148, "espada":13, "florete":13, "sabre":13}.get(sport,1.4))
 	# Os jogos paralelos usam a mesma escala de tempo da partida em campo.
 	if duration<3:
-		var compressed := float({"basq":11, "b3":5, "hand":6, "hoq":1.4, "polo":4, "rug":8, "futsal":2.4, "areia":3.2, "lax":6, "flag":14, "beisebol":3.4, "softbol":3.0, "cricket":38, "espada":13}.get(sport,1.1))
+		var compressed := float({"basq":11, "b3":5, "hand":6, "hoq":1.4, "polo":4, "rug":8, "futsal":2.4, "areia":3.2, "lax":6, "flag":14, "beisebol":3.4, "softbol":3.0, "cricket":38, "espada":13, "florete":10, "sabre":10}.get(sport,1.1))
 		base = compressed*float([0.7,1.0,1.8][duration])
 	var spread := sqrt(base)
 	var x := maxi(0,roundi(rng.randfn(base+edge*spread,spread)))

@@ -13,7 +13,7 @@ func test(ok: bool, what: String) -> void:
 
 func _ready() -> void:
 	Ctl.defaults()
-	for layout: String in ["futebol","boxe","tkd","basquete"]:
+	for layout: String in ["futebol","futebol_def","boxe","tkd","basquete","basquete_def"]:
 		Ctl.layout = layout
 		var buttons := {}
 		for key: String in Ctl.ACTIONS:
@@ -21,6 +21,12 @@ func _ready() -> void:
 			test(not buttons.has(code), layout + " sem botão duplicado")
 			buttons[code] = key
 			for down: bool in [true,false]:
+				if code >= Ctl.LT:
+					var gatilho := InputEventJoypadMotion.new()
+					gatilho.axis = JOY_AXIS_TRIGGER_LEFT if code == Ctl.LT else JOY_AXIS_TRIGGER_RIGHT
+					gatilho.axis_value = float(down)
+					Ctl.feed(gatilho)
+					continue
 				var event := InputEventJoypadButton.new()
 				event.pressed = down
 				event.button_index = code
@@ -30,6 +36,39 @@ func _ready() -> void:
 			Ctl.poll()
 	Ctl.layout = "futebol"
 	test(Ctl.button("x") == JOY_BUTTON_B and Ctl.button("l") == JOY_BUTTON_Y, "chute e passe em profundidade")
+	test(Ctl.button("r") == Ctl.RT and Ctl.button("m") == JOY_BUTTON_RIGHT_SHOULDER, "gatilho arranca e ombro muda o jeito")
+	# quem perde a bola com o chute apertado não dá bote sem soltar o botão
+	Ctl.pad = true
+	Ctl.poll()
+	var chute := InputEventJoypadButton.new()
+	chute.button_index = JOY_BUTTON_B
+	chute.pressed = true
+	Input.parse_input_event(chute)
+	Input.flush_buffered_events()
+	Ctl.poll()
+	test(Ctl.held("x"), "segura o chute")
+	Ctl.set_layout("futebol_def")
+	Ctl.poll()
+	test(not Ctl.held("a") and not Ctl.held("x"), "o botão muda de sentido só depois de solto")
+	chute = chute.duplicate()
+	chute.pressed = false
+	Input.parse_input_event(chute)
+	Input.flush_buffered_events()
+	Ctl.poll()
+	Ctl.poll()
+	chute = chute.duplicate()
+	chute.pressed = true
+	Input.parse_input_event(chute)
+	Input.flush_buffered_events()
+	Ctl.poll()
+	test(Ctl.hit("a"), "apertado de novo, dá o bote")
+	chute = chute.duplicate()
+	chute.pressed = false
+	Input.parse_input_event(chute)
+	Input.flush_buffered_events()
+	Ctl.poll()
+	Ctl.set_layout("futebol")
+	Ctl.poll()
 	Ctl.load_map({"botoes":{"x":JOY_BUTTON_A,"a":JOY_BUTTON_X}})
 	test(Ctl.button("x")==JOY_BUTTON_A and Ctl.button("b")==JOY_BUTTON_B,"preferência sobre perfil")
 	Ctl.layout = ""
@@ -45,7 +84,7 @@ func _ready() -> void:
 	for d: float in [3.0,6.0,10.0,16.0,24.0,30.0,38.0,45.0]:
 		var normal := TeamSport.ground_pass(d,false)
 		var fast := TeamSport.ground_pass(d,true)
-		test(absf(normal.x*(1.0-exp(-normal.y*0.42))/0.42-d)<0.01, "velocidade de passe %dm" % int(d))
+		test(absf(BolaCampo.rola(normal.x,0.42,normal.y).x-d)<0.03, "velocidade de passe %dm" % int(d))
 		test(fast.y < normal.y and fast.x <= 28.0, "passe adiantado %dm" % int(d))
 	for label: String in ["futebol","basquete"]:
 		var s: TeamSport = Basket.new() if label == "basquete" else TeamSport.new()

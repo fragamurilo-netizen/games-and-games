@@ -1,14 +1,74 @@
-PODIUM - versão 1.7.0 para Windows
+PODIUM - versão 2.5.0 para Windows
 
 1. Extraia o arquivo zip. O programa não tem assinatura digital.
 2. Verifique a origem do pacote e confira o SHA-256 de Podium.exe com o arquivo SHA256.txt.
    Siga as orientações de segurança do Windows ao abrir Podium.exe.
-3. No menu, "Prova livre" abre qualquer uma das 160 provas direto. Na lista, Q mostra as regras de cada esporte.
+   A primeira abertura demora mais, enquanto a placa de vídeo prepara os materiais.
+3. No menu, "Prova livre" abre qualquer uma das 166 provas direto. Na lista, Q mostra as regras de cada esporte.
 
 Controles no teclado: WASD anda, Espaço é a ação principal, E, Q e Shift são as outras, C arranca, Esc pausa.
 Controles Xbox, PlayStation e Nintendo funcionam. Os botões podem ser trocados em Opções > Controles.
 
+Novidades da 2.5
+- Em Comitê, escolha a prova, o titular e a sessão de treino. Cada dia tem
+  seis horas de preparação. Confira o desgaste antes de confirmar a convocação.
+  Em Ir ao programa, dispute as provas com as escolhas do Comitê.
+- No futebol, alterne a formação na escalação e selecione um titular e um
+  reserva para comparar posição, vigor, pé de preferência e atributos.
+- No Almanaque, vá a Pose e use esquerda ou direita. Retrato aproxima o rosto.
+  Modalidade mostra a postura do esporte. A edição usa posição neutra.
+- Veja o ponto forte na ficha Perfil. O destaque vem das participações e marcas
+  do histórico. Alterar os atributos pode mudar a especialidade.
+- Em Editar elenco e uniforme, experimente os novos cabelos e barbas.
+- No replay, use a legenda de comandos na base da tela para alternar a câmera,
+  pausar, avançar quadro a quadro e voltar ao lance.
+
+Outros recursos
+- No Almanaque, entre em Editar elenco e uniforme. Escolha o país, a modalidade
+  e o atleta antes de abrir a ficha. Salvar aplica a edição à prova livre padrão.
+  A escolha do conjunto vale para a seleção nesse esporte. O duelo online usa o elenco original.
+- Em Acessibilidade, ative Ritmo com um botão. Na corrida, toque a cada passada.
+  No boxe, encadeie até três golpes e cancele o próximo com a guarda.
+- Compare o gramado de Pasadena e de Long Beach em Sede da arena.
+  Veja também a Baía de Tóquio e os Alpes de Innsbruck em campos e ginásios.
+- No hipismo, acompanhe a marca de impulsão. Ela muda com a velocidade da dupla.
+- Confira os penteados e a barba de perto. No solo, observe o apoio dos pés no tablado.
+- Em Música do menu, ouça Costa do Pacífico, Reta final e o tema original.
+
+Outras opções do jogo
+- Almanaque reúne os perfis fictícios das 206 delegações nas 166 provas.
+  Escolha a prova, o país e o atleta. Tab percorre as páginas da ficha.
+  Jogar com a delegação abre a preparação da prova livre com esse país.
+- Em Meus atletas, escolha pé e mão dominantes separadamente. Experimente a aba
+  Movimento para editar a corrida e Contornos para ajustar a musculatura.
+- Observe o primeiro toque, o uso do pé oposto, o drible e a aproximação dos adversários.
+  No futebol, acompanhe o cartão na mão do árbitro e a posição da defesa nas cobranças.
+- A transmissão acompanha as chegadas na pista e na piscina. No estádio, confira
+  o corte da grama, as faixas na arquibancada e os respingos em dias de chuva.
+- No futebol, varie a construção pelos lados e observe o ajuste das coberturas. Um chute
+  desviado pode exigir nova leitura do goleiro. A torcida reage por setor.
+- No esqui, escolha slalom gigante, super-G ou descida livre, no feminino e no masculino.
+- Em Opções > Imagem, ajuste a escala 3D, o detalhe, o filtro de texturas e o MSAA.
+  Use F3 para conferir os tempos de quadro e a média do 1% mais lento.
+
+Outros modos e esportes
+- Vida de atleta, no menu: uma carreira de 2025 a 2036, com treino, Mundiais e Jogos.
+- Meus atletas: dez vagas. A aba Corpo tem dezoito modelos com foto, e o uniforme se edita em cinco abas
+  (molde, gola, estampa, cores e acabamento), para um atleta ou para a delegação inteira.
+- Basquete com a camisa de cada seleção, e as placas do estádio que mostram a prova ao vivo.
+- Tênis em quadra dura, saibro e grama. Em Opções > Jogo, Piso do tênis fixa um deles.
+- Se a imagem ficar lenta, baixe a qualidade em Opções > Imagem. F3 mostra o tempo de cada quadro.
+
 Para jogar em dupla
+- Duelo online é um desafio simultâneo entre dois computadores com esta versão.
+  Quem cria a sala escolhe a prova e informa ao amigo em particular o IPv4 acessível
+  e o convite de seis dígitos. O amigo escolhe Entrar com convite. Ambos confirmam.
+  Ao terminar o carregamento, a apresentação de cinco segundos inicia a rodada.
+  Cada pessoa disputa sua própria tentativa e vê o progresso da outra. Nos coletivos,
+  o adversário em campo é a IA. Cada computador mantém suas ajudas de controle.
+  A conexão é direta por UDP 28728. O endereço local funciona na mesma rede.
+  Pela internet é preciso que o anfitrião seja alcançável. Redes com CGNAT podem
+  impedir essa conexão. Não há servidor intermediário. Use apenas com amigos.
 - Duelo local coloca duas pessoas na mesma prova, por turnos. Usem o mesmo teclado ou controle.
   Joguem com o mesmo atleta e o mesmo sorteio. Depois de cada tentativa, Tab abre as estatísticas.
   A vitória rende um ponto. Os empates são contados à parte. R no placar final inicia outra rodada.
@@ -24,7 +84,8 @@ Na neve
   primeira prova com o filtro Todos. Também é possível escolher Duelo local.
 - Espaço dá a largada. Mova para os lados para trocar de borda, segure Espaço para se abaixar
   e Shift para frear. Siga as portas da sua raia. Perder uma porta soma 2,5 segundos.
-- Em Duração das partidas, Regulamentar soma os tempos das duas descidas. A campanha continua
+- Em Regulamentar, o slalom, o gigante e o snowboard somam duas descidas. Super-G e
+  descida livre têm uma única tomada de tempo. A campanha continua
   com as 156 provas originais de verão.
 
 Na apresentação
@@ -140,7 +201,7 @@ Para controlar os avisos de alto-falante entre as falas da narração, use Chama
 No editor, procure Corte esportivo e Na cabeça entre as opções de corpo e equipamento.
 Os modelos variam por modalidade. A faixa instrumental original toca durante o solo feminino.
 
-Em Meus atletas, escolha uma das seis vagas e use Enter para criar ou editar. Z e C mudam de aba.
+Em Meus atletas, escolha uma das dez vagas e use Enter para criar ou editar. Z e C mudam de aba.
 Use as setas para escolher e ajustar, Tab ou o mouse para girar, V para o enquadramento e N para a expressão.
 Q desfaz uma alteração. E salva e ativa o atleta. Na lista, Q abre sua história e E alterna entre seu atleta
 e a escalação automática. Na aba Detalhes, ajuste os pelos corporais e escolha entre 15 desenhos de tatuagem.
@@ -155,12 +216,21 @@ Na lista de Prova livre, clique no modo ou use Tab, View (Xbox), Create (PlaySta
 - Competição usa a dificuldade e o ritmo das suas opções.
 - Treino reduz a velocidade e a dificuldade. Use o mesmo atalho ou o menu de pausa para abrir o guia.
   Mude de dica com esquerda e direita. Enter retoma. Os resultados do treino não contam para os recordes.
-- Elite usa a dificuldade mais alta. Ganhe um ouro por prova e acompanhe o total de 160.
+- Elite usa a dificuldade mais alta. Ganhe um ouro por prova e acompanhe o total de 166.
 - Rivalidade mantém o elenco e sorteia as condições a cada rodada. Fique à frente do rival
   na classificação final duas vezes. Empate não conta. Use R para jogar a próxima rodada.
   Ao sair da série, só as vitórias em séries completas ficam salvas.
 
 Para jogar em dupla
+- Duelo online é um desafio simultâneo entre dois computadores com esta versão.
+  Quem cria a sala escolhe a prova e informa ao amigo em particular o IPv4 acessível
+  e o convite de seis dígitos. O amigo escolhe Entrar com convite. Ambos confirmam.
+  Ao terminar o carregamento, a apresentação de cinco segundos inicia a rodada.
+  Cada pessoa disputa sua própria tentativa e vê o progresso da outra. Nos coletivos,
+  o adversário em campo é a IA. Cada computador mantém suas ajudas de controle.
+  A conexão é direta por UDP 28728. O endereço local funciona na mesma rede.
+  Pela internet é preciso que o anfitrião seja alcançável. Redes com CGNAT podem
+  impedir essa conexão. Não há servidor intermediário. Use apenas com amigos.
 - Duelo local coloca duas pessoas na mesma prova, por turnos. Usem o mesmo teclado ou controle.
   Joguem com o mesmo atleta e o mesmo sorteio. Depois de cada tentativa, Tab abre as estatísticas.
   A vitória rende um ponto. Os empates são contados à parte. R no placar final inicia outra rodada.
@@ -176,7 +246,8 @@ Na neve
   primeira prova com o filtro Todos. Também é possível escolher Duelo local.
 - Espaço dá a largada. Mova para os lados para trocar de borda, segure Espaço para se abaixar
   e Shift para frear. Siga as portas da sua raia. Perder uma porta soma 2,5 segundos.
-- Em Duração das partidas, Regulamentar soma os tempos das duas descidas. A campanha continua
+- Em Regulamentar, o slalom, o gigante e o snowboard somam duas descidas. Super-G e
+  descida livre têm uma única tomada de tempo. A campanha continua
   com as 156 provas originais de verão.
 
 Na apresentação, use cima e baixo ou clique nas setas para mudar de plano. Esquerda e direita mostram os atletas.
@@ -209,7 +280,7 @@ A narração combina os anúncios da arena e os comentários dos lances. Ajuste 
 
 F3 alterna o painel de desempenho. Mostra quadros por segundo, resolução interna, tempo de GPU
 quando disponível, chamadas de desenho e memória de vídeo estimada pelo motor. P95 é o tempo
-que 95% dos últimos 120 quadros não ultrapassaram. Para 60 quadros/s, a meta é 16,7 ms.
+que 95% dos últimos 300 quadros não ultrapassaram. Para 60 quadros/s, a meta é 16,7 ms.
 A resolução automática reage à carga prolongada e dá tempo para a imagem estabilizar.
 O perfil Natural conserva os contornos sem grão ou separação de cores. Cinema simula uma lente.
 Nos replays dirigidos, a câmera abre espaço na direção do atleta e centraliza o contato.

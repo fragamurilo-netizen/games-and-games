@@ -64,6 +64,23 @@ const HEIGHTS := {
 }
 
 
+## Quanto cada função foge da média do time, em centímetros (elencos masculinos de seleção; o feminino usa 80% disso).
+const POSTOS := {
+	"futebol": {"goleiro": 8.5, "defensor": 5.0, "lateral": -2.0, "meio": -2.0, "atacante": 1.0},
+	"futsal": {"goleiro": 3.5, "defensor": -1.0, "meio": -4.0},
+	"areia": {"goleiro": 4.0, "defensor": 1.0, "meio": -2.0},
+	"handebol": {"goleiro": 2.0, "ala": -7.0, "meio": 2.5, "pivo": 4.0},
+	"basquete": {"armador": -9.0, "ala": 1.0, "pivo": 9.0},
+	"3x3": {"ala": -1.0, "pivo": 5.0},
+	"volei": {"armador": -4.0, "pivo": 5.0, "ala": 1.0, "libero": -11.0},
+	"polo": {"goleiro": 3.0, "ala": -3.0, "defensor": 2.0, "atacante": 1.0},
+}
+
+
+static func posto(mod: String, funcao: String, female: bool) -> float:
+	return float((POSTOS.get(mod, {}) as Dictionary).get(funcao, 0.0)) * (0.8 if female else 1.0) * 0.01
+
+
 static func discipline(sport: String, event_id: String) -> String:
 	match event_id:
 		"110mb", "100mb_f": return "barreiras"
@@ -143,6 +160,8 @@ static func muscle_load(key: String) -> Vector4:
 		"volei_praia": return Vector4(0.019, 0.018, 0.030, 0.002)
 		"volei", "basquete", "basquete3": return Vector4(0.006, 0.011, 0.022, 0.003)
 		"futebol", "hoquei", "skate": return Vector4(0.011, 0.017, 0.022, -0.009)
+		"esqui": return Vector4(0.012, 0.026, 0.010, 0.004)
+		"snowboard": return Vector4(0.011, 0.017, 0.008, 0.0)
 		"taekwondo", "esgrima": return Vector4(0.005, 0.017, 0.016, 0.006)
 		"judo", "luta", "rugby": return Vector4(0.013, 0.012, 0.008, 0.034)
 		"boxe", "handebol", "beisebol", "softbol", "cricket": return Vector4(0.002, 0.001, 0.010, 0.025)
@@ -212,6 +231,14 @@ static func contours(key: String, power: float, balance: float, taper: float, ou
 ## Corpos de partida do editor. Valem para os dois sexos: o molde de cada sexo já traz as proporções. Só mudam o corpo;
 ## altura, rosto e roupa ficam. Ordem: músculo, gordura, definição, balanço; depois os genes e o porte.
 const CORPOS := {
+	"remador": ["Tronco de remador", 0.86, 0.21, 0.33, 0.10, {"ombros":0.54, "pescoco":0.15, "m_bracos":0.42, "m_peito":0.24}, {"torax":0.074, "antebraco":0.11, "coxa":0.05}, {"dorso":0.073, "braco":0.059, "deltoide":0.063}],
+	"escalada": ["Leve de escalada", 0.56, 0.10, 0.49, -0.42, {"cintura":-0.43, "quadril":-0.23, "m_bracos":0.23}, {"abdome":-0.03, "torax":0.018, "antebraco":0.137, "coxa":-0.043}, {"deltoide":0.035, "dorso":0.052, "soleo":-0.026}],
+	"pista": ["Ciclista de pista", 0.87, 0.17, 0.33, -0.08, {"ombros":-0.12, "cintura":-0.25, "gluteo":0.42, "m_bracos":-0.18}, {"coxa":0.12, "quadriceps":0.102, "panturrilha":0.11}, {"posterior_coxa":0.068, "soleo":0.056, "pico_panturrilha":0.29}],
+	"marcha": ["Marcha atlética", 0.45, 0.16, 0.16, -0.25, {"cintura":-0.18, "m_peito":-0.21, "m_bracos":-0.32, "quadril":0.11}, {"torax":-0.027, "coxa":0.011, "extensores":0.027, "panturrilha":0.079}, {"braco":-0.031, "soleo":0.065, "pico_panturrilha":0.4}],
+	"arremesso": ["Arremessador", 0.98, 0.64, -0.28, 0.41, {"ombros":0.76, "cintura":0.52, "quadril":0.19, "m_peito":0.48, "m_bracos":0.79, "pescoco":-0.34}, {"torax":0.085, "abdome":0.058, "antebraco":0.108, "coxa":0.084}, {"deltoide":0.073, "dorso":0.066, "braco":0.072}],
+	"esqui": ["Esqui alpino", 0.84, 0.32, 0.19, 0.14, {"quadril":0.36, "gluteo":0.54, "m_peito":0.20, "cintura":0.06}, {"coxa":0.116, "quadriceps":0.092, "extensores":0.098, "torax":0.023}, {"posterior_coxa":0.080, "pico_panturrilha":0.27}],
+	"saltador": ["Salto vertical", 0.63, 0.11, 0.37, -0.36, {"ombros":-0.16, "cintura":-0.24, "gluteo":0.21, "pescoco":0.4}, {"torax":-0.03, "quadriceps":0.046, "panturrilha":0.047}, {"deltoide":-0.03, "posterior_coxa":0.04, "pico_panturrilha":0.247}],
+	"combate": ["Tronco de luta", 0.92, 0.26, 0.28, 0.12, {"ombros":0.45, "cintura":0.19, "pescoco":-0.45, "m_bracos":0.57, "m_peito":0.42}, {"torax":0.074, "abdome":0.039, "antebraco":0.089, "coxa":0.039}, {"braco":0.062, "dorso":0.072, "deltoide":0.079}],
 	"equilibrado": ["Equilibrado", 0.66, 0.22, 0.10, 0.0, {}, {}],
 	"seco": ["Leve e definido", 0.62, 0.09, 0.45, -0.4, {"cintura": -0.30, "m_bracos": 0.05, "ombros": 0.05}, {}],
 	"fundo": ["Fundista", 0.40, 0.08, 0.30, -0.5, {"ombros": -0.30, "cintura": -0.25, "quadril": -0.30, "gluteo": -0.08, "m_bracos": -0.25}, {"coxa": -0.03, "panturrilha": -0.01}],
@@ -236,10 +263,15 @@ static func corpo_modelo(spec: Dictionary, id: String) -> void:
 		spec["genes"][g] = float((c[5] as Dictionary).get(g, 0.0))
 	for g: String in ["torax", "abdome", "coxa", "quadriceps", "extensores", "panturrilha", "antebraco"]:
 		spec["porte"][g] = float((c[6] as Dictionary).get(g, 0.0))
-	# o contorno por prova volta ao centro: quem manda agora é o modelo
-	for g: String in ["braco", "deltoide", "dorso", "posterior_coxa", "soleo"]:
-		if (spec["porte"] as Dictionary).has("contornos"):
-			spec["porte"]["contornos"][g] = 0.0
+	# O contorno do modelo substitui a escolha anterior por inteiro.
+	var sections := {"braco":0.0, "deltoide":0.0, "dorso":0.0, "posterior_coxa":0.0, "soleo":0.0, "pico_panturrilha":0.32}
+	if c.size() > 7:
+		sections.merge(c[7], true)
+	spec["porte"]["contornos"] = sections
+	# O corpo escolhido no editor também muda a distribuição do relevo.
+	var pattern := str({"remador":"remo", "pista":"keirin", "marcha":"meio_fundo", "saltador":"altura",
+		"combate":"luta", "fundo":"maratona", "velocidade":"atletismo"}.get(id, id))
+	spec.porte.relevo = _regions(spec, pattern)
 	spec["corpo_modelo"] = id
 
 
@@ -253,12 +285,17 @@ const WEIGHT_CLASSES := {
 ## Divide a diferença entre estatura e volume, preservando fibras e proporções
 ## individuais. A massa da ficha continua sendo calculada a partir do corpo.
 static func weigh_in(spec: Dictionary, event_id: String, seed_id: int) -> void:
-	if not WEIGHT_CLASSES.has(event_id):
+	# O limite vem da prova (p.kg); "mais" marca a categoria sem teto. A tabela atende as que não têm o número.
+	var limit: Dictionary = Roster.event(event_id).get("p", {})
+	if not limit.has("kg") and not WEIGHT_CLASSES.has(event_id):
 		return
 	var female: bool = spec.sexo == "f"
-	var cap := float(WEIGHT_CLASSES[event_id])
+	var cap := float(limit.get("kg", WEIGHT_CLASSES.get(event_id, 0)))
 	var fitness_draw := float(posmod(seed_id,997)) / 997.0
 	var target := cap * (1.0 - 0.052 * fitness_draw * fitness_draw)
+	if limit.get("mais", false):
+		target = cap * (1.05 + 0.20 * fitness_draw)
+		cap *= 1.4
 	var h := float(spec.altura)
 	var index := _mass_index(spec,female)
 	var adjust_h := lerpf(h,sqrt(target/index),0.28)
@@ -269,6 +306,16 @@ static func weigh_in(spec: Dictionary, event_id: String, seed_id: int) -> void:
 	var cm := roundf(100.0 * sqrt(target / index))
 	var top := floorf(100.0 * sqrt((cap+0.49) / index))
 	spec.altura = clampf(cm,150.0,minf(top,210.0)) * 0.01
+	# nas categorias mais leves quem já está na menor estatura chega ao peso pela massa: menos volume e tronco mais estreito
+	var porte: Dictionary = spec.get("porte", {})
+	for k in 24:
+		if weight_kg(spec,female) <= cap:
+			break
+		spec.musculo = maxf(float(spec.musculo) - 0.02, 0.22)
+		spec.gordura = maxf(float(spec.gordura) - 0.01, 0.04)
+		for parte: String in ["torax", "abdome", "coxa", "extensores"]:
+			if porte.get(parte) is float and float(porte[parte]) > 0.0:
+				porte[parte] = float(porte[parte]) * 0.88
 
 
 ## Estimativa para a ficha, recalculada também depois de editar o atleta.
@@ -328,6 +375,94 @@ static func fitness(spec: Dictionary) -> Dictionary:
 const Silhouette := preload("res://scripts/core/silhouette.gd")
 const BuildSample := preload("res://scripts/core/anthropometry.gd")
 
+# Direção artística do relevo em repouso, de 0 a 100. São pesos de forma,
+# não medições de composição corporal. Perímetros e massa têm calibração própria.
+const REGIONS := ["ombro","peito","costas","coxa","panturrilha","abdome"]
+
+
+static func _loads(key: String) -> Array:
+	match key:
+		"atletismo", "barreiras": return [66,56,50,87,80,79]
+		"altura", "saltos_pista": return [46,37,39,66,78,68]
+		"meio_fundo": return [31,29,31,48,65,52]
+		"maratona", "triatlo": return [21,18,28,32,55,43]
+		"arremesso": return [93,86,88,85,53,45]
+		"dardo": return [82,71,74,63,62,80]
+		"natacao", "polo": return [87,72,91,42,31,73]
+		"aguas", "artistico": return [65,49,72,40,35,68]
+		"remo": return [78,58,91,75,46,77]
+		"canoagem", "slalom": return [88,74,94,38,30,84]
+		"ciclismo": return [23,18,27,76,74,47]
+		"keirin", "bmx": return [53,39,46,97,80,64]
+		"mtb": return [47,36,52,79,67,58]
+		"arco", "tiro": return [53,32,59,28,23,32]
+		"golfe", "hipismo": return [37,32,44,48,39,50]
+		"peso": return [92,80,93,93,64,62]
+		"ginastica": return [90,82,88,55,57,93]
+		"trampolim", "saltos": return [61,56,68,57,64,87]
+		"ritmica": return [36,24,49,42,66,73]
+		"boxe": return [84,74,77,49,64,88]
+		"taekwondo", "esgrima": return [46,39,51,76,72,73]
+		"judo", "luta": return [86,75,91,74,56,79]
+		"tenis", "badminton", "squash": return [64,49,60,67,72,67]
+		"mesa": return [44,32,45,48,55,47]
+		"volei", "volei_praia": return [69,55,61,73,79,75]
+		"futebol", "hoquei": return [44,39,46,74,75,62]
+		"futsal", "areia": return [46,38,49,80,82,68]
+		"handebol", "lacrosse": return [78,71,73,68,63,72]
+		"basquete", "basquete3": return [66,61,58,61,69,56]
+		"rugby": return [89,85,84,85,73,61]
+		"flag": return [67,60,58,72,74,68]
+		"surfe", "vela": return [74,63,78,53,52,79]
+		"skate": return [39,31,49,66,70,62]
+		"escalada": return [79,51,84,39,53,83]
+		"beisebol", "softbol", "cricket": return [70,57,63,61,43,59]
+		"pentatlo": return [57,50,56,58,66,60]
+		"esqui": return [50,42,58,90,62,76]
+		"snowboard": return [42,39,53,76,61,79]
+	return [46,44,47,51,50,47]
+
+
+static func _regions(spec: Dictionary, key: String) -> Dictionary:
+	var base := _loads(key)
+	var build: Dictionary = spec.porte
+	var contour: Dictionary = build.contornos
+	var fat := float(spec.gordura)
+	var tone := float(spec.musculo)
+	# A projeção do peitoral se concentra junto à clavícula no molde
+	# feminino. A diferença de medidas entre pessoas vem da própria malha.
+	var top := 0.78 if spec.sexo == "f" else 1.0
+	var response := clampf(0.75 + 0.33 * tone - 0.29 * fat, 0.59, 1.06)
+	var adjustments := [contour.get("deltoide",0.0), build.get("torax",0.0), contour.get("dorso",0.0),
+		0.5 * (float(build.get("quadriceps",0.0)) + float(contour.get("posterior_coxa",0.0))),
+		contour.get("soleo",0.0), -float(build.get("abdome",0.0))]
+	var out := {}
+	for i in REGIONS.size():
+		var strength := response * (0.01 * float(base[i]) + float(adjustments[i]))
+		if i == 1:
+			strength *= top
+		out[REGIONS[i]] = clampf(strength, 0.0, 1.0)
+	return out
+
+
+static func _role_relief(spec: Dictionary, role: String) -> void:
+	if not spec.get("porte",{}).has("relevo"):
+		return
+	var delta: Array
+	match role:
+		"goleiro": delta = [23, 17, 18, 0, -7, 7]
+		"defensor": delta = [13, 12, 10, 7, -2, 2]
+		"pivo": delta = [16, 17, 13, 12, -4, 3]
+		"atacante": delta = [3, 4, 1, 13, 5, 6]
+		"lateral", "ala": delta = [-5, -4, -5, 2, 10, 6]
+		"meio", "armador": delta = [-4, -6, -3, -5, 2, 3]
+		"libero": delta = [-8, -6, -5, 8, 6, 10]
+		_: return
+	var profile: Dictionary = spec.porte.relevo
+	for i in REGIONS.size():
+		var part: String = REGIONS[i]
+		profile[part] = clampf(float(profile[part]) + 0.01 * float(delta[i]), 0.0, 1.0)
+
 
 ## Uma estatura sozinha não informa a largura de braço, perna ou tronco.
 ## Usa o volume relativo de quem já foi sorteado nos dois lados da mediana.
@@ -337,7 +472,9 @@ static func calibrate(spec: Dictionary, key: String, event_id: String) -> void:
 	if event_id.begins_with("mtb_"):
 		key = "mtb"
 	if event_id.begins_with("areia_") or event_id.begins_with("futsal_"):
+		spec.porte.relevo = _regions(spec, event_id.get_slice("_",0))
 		return
+	spec.porte.relevo = _regions(spec, key)
 	var female := str(spec.sexo) == "f"
 	var sample: Array = BuildSample.SAMPLE.get(key + ("_f" if female else "_m"), [])
 	if sample.is_empty():
@@ -347,9 +484,31 @@ static func calibrate(spec: Dictionary, key: String, event_id: String) -> void:
 	var volume := tanh(delta / maxf(1.5, width))
 	# Ajuste contínuo na superfície. A massa, os pivôs e o alcance foram
 	# decididos antes, inclusive nas categorias que exigem pesagem.
-	var c: Dictionary = spec.porte.contornos
-	c.braco = clampf(c.braco + 0.022 * volume,-0.083,0.093)
-	c.deltoide = clampf(c.deltoide + 0.014 * volume,-0.062,0.089)
-	c.dorso = clampf(c.dorso + 0.012 * volume,-0.051,0.080)
-	c.posterior_coxa = clampf(c.posterior_coxa + 0.019 * volume,-0.077,0.088)
-	c.soleo = clampf(c.soleo + 0.013 * volume,-0.071,0.072)
+	_adjust(spec.porte.contornos, Vector4(0.022, 0.012, 0.019, 0.013) * volume, 0.014 * volume)
+
+
+## Contorno extra do braço, dorso, posterior de coxa e sóleo. Só para
+## a criação dos colegas. A mudança tática de posição não troca o corpo.
+static func role_contours(spec: Dictionary, sport: String, role: String) -> void:
+	if spec.has("corpo_modelo"):
+		return
+	_role_relief(spec, role)
+	if sport not in ["futebol", "futsal", "areia"]:
+		return
+	var profile := Vector4.ZERO
+	match role:
+		"goleiro": profile = Vector4(0.032, 0.027, 0.012, 0.004)
+		"defensor": profile = Vector4(0.016, 0.018, 0.008, 0.003)
+		"atacante": profile = Vector4(0.005, 0.003, 0.016, 0.006)
+		"lateral": profile = Vector4(-0.010, -0.011, 0.003, 0.008)
+		"meio": profile = Vector4(-0.008, -0.009, -0.007, -0.004)
+		_: return
+	_adjust(spec.porte.contornos, profile, 0.46 * (profile.x + profile.y))
+
+
+static func _adjust(c: Dictionary, delta: Vector4, shoulder: float) -> void:
+	c.braco = clampf(c.braco + delta.x, -0.083, 0.093)
+	c.deltoide = clampf(c.deltoide + shoulder, -0.062, 0.089)
+	c.dorso = clampf(c.dorso + delta.y, -0.051, 0.080)
+	c.posterior_coxa = clampf(c.posterior_coxa + delta.z, -0.077, 0.088)
+	c.soleo = clampf(c.soleo + delta.w, -0.071, 0.072)

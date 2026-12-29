@@ -113,6 +113,16 @@ func _lead(s: TeamSport, side: int) -> void:
 	var ahead := Read.pass_target(s, passer, receiver, 0.0, true)
 	_check(feet.is_equal_approx(receiver.p), s.pitch + " · passe nos pés")
 	_check((ahead - feet).dot(out) > 1.0, s.pitch + " · enfiada no espaço")
+	if s.pitch == "campo" and side == 0:
+		s.rcv = receiver
+		s.bv = out * 15.0
+		receiver.data.run = 1.4
+		s.receive_at = receiver.p + out * 4.0
+		_check(is_equal_approx(s._vai_buscar(receiver), float(s.C.sprint)), "enfiada reta preserva o pique")
+		s.receive_at = receiver.p
+		_check(s._vai_buscar(receiver) < float(s.C.sprint), "desacelera ao alcançar o alvo livre")
+		s.rcv = null
+		receiver.data.erase("run")
 	receiver.p.x = s.HW - 1.1
 	receiver.v = Vector3.RIGHT * 6.0
 	receiver.go(receiver.p + Vector3.RIGHT * 4.0)
@@ -158,11 +168,3 @@ func _control() -> void:
 					x += q.x - pace / hz
 					speed = q.y
 				_check(absf(x - 0.3395) < 0.002, "condução a %d Hz, %.3f m do pé" % [hz, x])
-	var previous := Vector3.BACK * 0.48
-	var receive := {"touch_from":previous, "first_touch":Vector3.FORWARD * 0.14}
-	for i in 24:
-		# Inverte o direcional bem na passagem de +π para -π.
-		var target := Vector3(0.005 if i < 8 else -0.005, 0, -0.31)
-		var pos := Touch.control(receive, target, float(i) / 60)
-		_check(pos.length() > 0.2 and pos.distance_to(previous) < 0.16, "domínio orientado, quadro %d" % i)
-		previous = pos

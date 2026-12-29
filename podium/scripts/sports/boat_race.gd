@@ -127,7 +127,8 @@ func _setup() -> void:
 		var tt := (lerpf(float(fa[0]), float(fa[1]), clampf((pw - 0.35) / 0.65, 0, 1.05)) + (0.0 if i == me else rng.randfn(0.0, 0.25 * K / 4.762))) / K
 		r["tt"] = tt
 		var k := 1.0
-		for _n in 4:
+		# no mesmo passo da prova: com passo largo sobrava fôlego na água e o rival chegava meio minuto antes da conta
+		for _n in 3:
 			k *= pow(_sim(r, k) / (tt * (LOSS_KAY if kay else LOSS_ROW)), 3.0)
 		# o jogador recebe a força de quem cumpriria o plano padrão no tempo da sua seleção
 		r["k"] = k * (float(ev["p"].get("eu", 1.0)) * byd(1.06, 1.0, 0.96) if i == me else 1.0)
@@ -158,7 +159,7 @@ func _plan(tipo: String, skill: float) -> Dictionary:
 
 
 ## Corre o plano de um rival sem vento nem erro e devolve o tempo (s de jogo).
-func _sim(r: Dictionary, k: float, sdt := 0.05) -> float:
+func _sim(r: Dictionary, k: float, sdt := 1.0 / 60.0) -> float:
 	var b := {"s": 0.0, "v": 0.0, "y": 0.0, "h": 0.0, "lean": 0.0, "lw": 0.0, "E": 1.0, "st": "rec", "ut": 9.0, "pf": 1.0, "pw": false, "side": 1, "since": 9.0, "spm": 0.0, "q": 0.8, "cool": 0.0,
 		"was": false, "k": k, "n": 0, "rel": 0.97, "next": 0.0, "resp": 0, "rcool": 0.0, "sim": true, "plan": r["plan"], "lane": 0, "tm": 0.0, "due": 0.0, "go": false}
 	var tt := 0.0
@@ -251,7 +252,7 @@ func _phys(r: Dictionary, dt: float, inp: Dictionary, wind: float, load_k := 0.0
 			out |= EV_TIP
 		r["lw"] = lw
 		r["lean"] = lean
-		r["h"] = float(r["h"]) * (1.0 - 0.6 * dt)
+		r["h"] = float(r["h"]) * exp(-0.6 * dt)
 	else:
 		var hold := bool(inp["hold"])
 		if st == "rec":
@@ -273,11 +274,15 @@ func _phys(r: Dictionary, dt: float, inp: Dictionary, wind: float, load_k := 0.0
 					out |= EV_CATCH | (EV_RUSH if rushed else 0)
 			"drive":
 				var u := ut / TD_ROW
-				if u <= 1.0:
-					acc = F0 * float(r["k"]) * fat * float(r["pf"]) * (1.15 if r["pw"] else 1.0) * PI * 0.5 * sin(PI * u)
-					E -= D / TD_ROW * dt * (1.5 if r["pw"] else 1.0)
-				elif u > 1.1:
-					v -= v * 0.9 * dt          # a pá ficou na água e segura o barco
+				var start := clampf((ut - dt) / TD_ROW, 0.0, 1.0)
+				var stop := minf(1.0, u)
+				if stop > start:
+					# Impulso da pá no trecho da puxada que coube no passo.
+					var stroke := (cos(PI * start) - cos(PI * stop)) * 0.5 * TD_ROW / dt
+					acc = F0 * float(r["k"]) * fat * float(r["pf"]) * (1.15 if r["pw"] else 1.0) * stroke
+					E -= D * (stop - start) * (1.5 if r["pw"] else 1.0)
+				if u > 1.1:
+					v *= exp(-0.9 * minf(dt, ut - TD_ROW * 1.1))
 				if not hold:
 					st = "rec"
 					ut = 0.0
@@ -298,7 +303,7 @@ func _phys(r: Dictionary, dt: float, inp: Dictionary, wind: float, load_k := 0.0
 		var steer := clampf(float(inp["steer"]), -1, 1)
 		if absf(steer) > 0.1:
 			acc *= 0.93
-		r["h"] = float(r["h"]) * (1.0 - 0.5 * dt) + steer * 0.07 * dt
+		r["h"] = lerpf(float(r["h"]), steer * 0.14, 1.0 - exp(-0.5 * dt))
 	r["y"] = float(r["y"]) + (v * sin(float(r["h"])) + wind * (0.5 if kay else 0.7)) * dt
 	r["cool"] = float(r["cool"]) - dt
 	if absf(float(r["y"])) > lim:
@@ -312,10 +317,13 @@ func _phys(r: Dictionary, dt: float, inp: Dictionary, wind: float, load_k := 0.0
 	if load_k != 0.0:
 		acc *= 1.0 + 0.055 * load_k
 		E -= maxf(float(r["E"]) - E, 0.0) * 0.14 * load_k
-	v = maxf(0.0, v + (acc - C * v * v * v) * dt)
+	# Integra o arrasto cúbico entre dois meios impulsos da pá.
+	var before := v
+	var mid := v + 0.5 * acc * dt
+	v = maxf(0.0, mid / sqrt(1.0 + 2.0 * C * mid * mid * dt) + 0.5 * acc * dt)
 	r["E"] = clampf(E, 0.0, 1.0)
 	r["v"] = v
-	r["s"] = float(r["s"]) + v * dt
+	r["s"] = float(r["s"]) + 0.5 * (before + v) * dt
 	r["st"] = st
 	r["ut"] = ut
 	return out
@@ -456,9 +464,16 @@ func _false_start() -> void:
 	set_t = 2.4
 
 
+func _single_paddle() -> bool:
+	return kay and Rhythm.one_button()
+
+
 func _my_input() -> Dictionary:
 	var tap := 0
-	if Ctl.hit("left") or Ctl.hit("l"):
+	if _single_paddle() and Ctl.hit("r") and not Ctl.hit("left") and not Ctl.hit("right"):
+		# As setas continuam escolhendo o lado para corrigir o rumo.
+		tap = -1 if int(run[me]["side"]) >= 0 else 1
+	elif Ctl.hit("left") or Ctl.hit("l"):
 		tap = -1
 	elif Ctl.hit("right") or Ctl.hit("r"):
 		tap = 1
@@ -788,11 +803,11 @@ func _hud(h: Hud) -> void:
 		rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["pos"]) < int(b["pos"]))
 		h.board("RAIAS · " + str(ev["prova"]), rows)
 		if state == "atencao":
-			h.hint("Só reme na luz verde: " + ("{left} e {right} alternados" if kay else "aperte e segure {a}"), -1, 32)
+			h.hint("Só reme na luz verde  ·  " + ("toque {r}" if _single_paddle() else ("{left} e {right} alternados" if kay else "aperte e segure {a}")), -1, 32)
 		elif warned and state == "apresenta":
 			h.hint("Advertência por queimar a largada", -1, 30)
 		else:
-			h.hint(("{left} {right} remam de cada lado  ·  {x} força total" if kay else "Segure {a} na puxada e solte no fim  ·  {up} {down} corrigem o rumo  ·  {x} força total"), -1, 26)
+			h.hint("Toque {r} a cada remada  ·  {x} força total" if _single_paddle() else ("{left} {right} remam de cada lado  ·  {x} força total" if kay else "Segure {a} na puxada e solte no fim  ·  {up} {down} corrigem o rumo  ·  {x} força total"), -1, 26)
 		return
 	h.board(str(ev["prova"]), _order())
 	h.bar(Rect2(h.W - 348, 168, 300, 10), float(r["s"]) / L, Hud.CORAL)
@@ -823,13 +838,18 @@ func _hud(h: Hud) -> void:
 		h.text(Vector2(br.position.x + 4, br.end.y + 18), "CEDO", 17, Hud.CORAL, "texto_forte", -1)
 		h.draw_rect(Rect2(br.position.x + br.size.x * v - 3, br.position.y - 7, 6, br.size.y + 14), Hud.WHITE)
 		var nx := -int(r["side"])
-		h.key(Vector2(cx - 60, y - 36), "left", 34, nx < 0)
-		h.key(Vector2(cx - 10, y - 36), "right", 34, nx > 0)
+		if _single_paddle():
+			h.key(Vector2(cx - 10, y - 36), "r", 34, float(r["since"]) >= TMIN_KAY)
+		else:
+			h.key(Vector2(cx - 60, y - 36), "left", 34, nx < 0)
+			h.key(Vector2(cx - 10, y - 36), "right", 34, nx > 0)
 		h.dial(Vector2(180, h.H - 96), 120, 0.5 + 0.5 * clampf(float(r["lean"]), -1, 1), Vector2(0.28, 0.72), "Equilíbrio")
 		if r["st"] == "brace":
 			h.hint("Apoio no remo: espere o caiaque firmar", h.H - 50, 24)
 		elif absf(float(r["y"])) > lim * 0.55:
 			h.hint("Fugindo da linha: repita " + ("{right}" if float(r["y"]) > 0.0 else "{left}") + " para voltar ao meio", h.H - 50, 24)
+		elif _single_paddle():
+			h.hint("Toque {r} a cada remada  ·  {left} {right} corrigem o rumo  ·  {x} força total", h.H - 50, 24)
 		else:
 			h.hint("Alterne {left} {right}: mais rápido anda mais e cansa mais  ·  {x} força total", h.H - 50, 24)
 	else:

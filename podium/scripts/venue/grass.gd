@@ -34,9 +34,10 @@ static func cut_options(seed_id: int, over: Dictionary) -> Dictionary:
 
 
 const LAWN := 0.028                # altura do gramado de jogo
-const KEYS := ["kind", "col", "col2", "scale", "dir", "corte", "alt", "cel", "gasto", "gasto_n", "furo"]
+const KEYS := ["kind", "col", "col2", "scale", "dir", "corte", "alt", "cel", "gasto", "gasto_n", "furo", "field_noise"]
 
 static var _shader: Shader
+static var _noise: ImageTexture
 static var floors: Array = []      # {mi, poly, y, box, sh (material das cascas ou null), n}
 static var _asked := false
 
@@ -45,6 +46,22 @@ static func shader() -> Shader:
 	if _shader == null:
 		_shader = load("res://assets/shaders/grama3d.gdshader")
 	return _shader
+
+
+## Uma tabela R8 compartilhada pelos três níveis de relva. Cada consulta
+## bilinear substitui os quatro sorteios dos cantos da célula no fragmento.
+static func field_noise() -> ImageTexture:
+	if _noise == null:
+		var generator := RandomNumberGenerator.new()
+		generator.seed = 305081
+		var bytes := PackedByteArray()
+		bytes.resize(256 * 256)
+		for i in range(0, bytes.size(), 4):
+			bytes.encode_u32(i, generator.randi())
+		var img := Image.create_from_data(256, 256, false, Image.FORMAT_R8, bytes)
+		img.generate_mipmaps()
+		_noise = ImageTexture.create_from_image(img)
+	return _noise
 
 
 static func on() -> bool:
@@ -121,6 +138,7 @@ static func shells(mi: MeshInstance3D, base: ShaderMaterial, extra: Dictionary =
 		n = maxi(4, int(n * 0.6))
 		sm.set_shader_parameter("longe", 0.0)
 	sm.set_shader_parameter("camadas", float(n))
+	sm.set_shader_parameter("flat_patch", mi.mesh is PlaneMesh and (mi.mesh as PlaneMesh).orientation == PlaneMesh.FACE_Y)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mi.mesh
@@ -130,6 +148,7 @@ static func shells(mi: MeshInstance3D, base: ShaderMaterial, extra: Dictionary =
 	var s := MultiMeshInstance3D.new()
 	s.multimesh = mm
 	s.material_override = sm
+	s.extra_cull_margin = alt + absf(float(extra.get("base_dy", 0.0)))
 	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.add_child(s)
 	return sm

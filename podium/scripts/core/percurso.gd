@@ -256,7 +256,7 @@ func temporada(p: Dictionary) -> String:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash("ano|%s|%s" % [Person.full(p), ev["id"]])
 	var v := lerpf(float(g["a"]), float(g["b"]), float(p["forca"])) + r.randfn(0.0, float(g["s"]) * 0.35)
-	return texto(v, "")
+	return texto(Recordes.past_limit(ev, p.pais, v), "")
 
 
 func ranking(p: Dictionary) -> int:

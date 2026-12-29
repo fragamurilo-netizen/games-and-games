@@ -163,8 +163,26 @@ static func flutuante(b: Basket, m: Mover) -> void:
 		b.hud.pop("FLUTUANTE", Hud.TEAL)
 	b._contest(m)
 	b.pend = {"m": m, "t": 0.40, "f": func() -> void:
-		var p := 0.50 + 0.26 * b.action_skill(m, "infiltracao") - 0.07 * b._pressure(m) - 0.05 * absf(m.dist(g) - 3.0) + embalo(m)
-		b._launch(m, clampf(p, 0.08, 0.86), b._time_for(m.dist(g)) + 0.26)}
+		var standard := b._time_for(m.dist(g))
+		var flight := standard + 0.26
+		b._launch(m, floater_accuracy(b, m), flight, false, 0.0, flight / standard)}
+
+
+## A infiltração prepara a subida, o toque do arremesso controla o arco.
+## Na soltura, o marcador que fecha a passada pesa como no arremesso
+## comum. O que vem por trás incomoda menos. Vale só a maior pressão.
+static func floater_accuracy(b: Basket, m: Mover) -> float:
+	var g := b.goal_of(int(m.data["s"]))
+	var touch := 0.5 * (b.action_skill(m, "infiltracao") + b.action_skill(m, "arremesso"))
+	var pressure := 0.07 * b._pressure(m)
+	var defender := ajuda(b, m)
+	if defender != null:
+		pressure = maxf(pressure, 0.18 * (1.0 - smoothstep(0.8, 2.4, defender.dist(m.p))))
+		# Mesma penalidade de contestação do arremesso de arco alto.
+		if b._contested(m):
+			pressure += 0.035
+	var p := 0.50 + 0.26 * touch - pressure - 0.05 * absf(m.dist(g) - 3.0) + embalo(m)
+	return clampf(p, 0.08, 0.86)
 
 
 ## Quer o flutuante? No comando, {y} segurado; o robô escolhe quando o garrafão está fechado.

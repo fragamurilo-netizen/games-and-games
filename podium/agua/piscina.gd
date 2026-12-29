@@ -65,7 +65,7 @@ static func nova(pai: Node3D, tamanho: Vector2, pos: Vector3, o := {}) -> AguaPi
 	a.ceu = o.get("ceu", a.ceu)
 	a.respingos = bool(o.get("respingos", true))
 	for z: float in o.get("raias", []):
-		a._raias.append(z - pos.z + tamanho.y * 0.5)
+		a._raias.append(z - pos.z + ceili(tamanho.y / CEL) * CEL * 0.5)
 	pai.add_child(a)
 	a._monta(o)
 	return a
@@ -129,6 +129,30 @@ func nadador(pos: Vector3, vel: Vector3, forca := 1.0, pes := 1.0) -> void:
 	fonte(c - d * (pes + 0.45), 0.30, 0.0, 1.6 * k, 2.6 * k)
 
 
+## A saída submersa empurra água antes de a cabeça romper a superfície.
+## A profundidade alarga e atenua a esteira. A espuma só nasce na subida.
+func submerged(hip: Vector3, velocity: Vector3, kick: float, dt: float) -> void:
+	if not hip.is_finite() or not velocity.is_finite() or dt <= 0.0:
+		return
+	var direction := Vector2(velocity.x, velocity.z)
+	var speed := direction.length()
+	var depth := maxf(0.0, centro.y - hip.y)
+	if speed < 0.08 or depth >= 1.8:
+		return
+	direction /= speed
+	var gain := minf(1.6, speed * 0.48) * exp(-1.96 * depth)
+	var surface := 1.0 - smoothstep(0.12, 0.48, depth)
+	var head := Vector2(hip.x, hip.z) + direction * 0.72
+	var foot := Vector2(hip.x, hip.z) - direction * 0.91
+	var energy := gain * (0.27 + 0.73 * clampf(kick, 0.0, 1.0))
+	if _analitica:
+		if fmod(t, 0.17) < dt:
+			_anel(Vector3(foot.x, centro.y, foot.y), 0.21 * energy)
+		return
+	fonte(head, 0.26 + 0.24 * depth, 0.30 * gain, 0.38 * gain * surface, 0.83 * gain)
+	fonte(foot, 0.22 + 0.17 * depth, -0.23 * energy, 1.6 * energy * surface, 4.5 * energy)
+
+
 ## O ponto pode atravessar a lâmina entre dois quadros. Interpola o
 ## instante de entrada para o jato não nascer já atrás do nadador.
 ## Retorna a intensidade de espuma junto ao pé, para o spray contínuo.
@@ -178,7 +202,10 @@ func fonte(p: Vector2, raio: float, empurra: float, espuma := 0.0, bolha := 0.0)
 	if _n >= MAX_FONTES:
 		return
 	var i := _n * 8
-	_fontes[i] = p.x - centro.x + tam.x * 0.5; _fontes[i + 1] = p.y - centro.z + tam.y * 0.5
+	# O arredondamento da malha pode acrescentar parte de uma célula.
+	# Alinhar o centro da fonte com as coordenadas de uv_de no material.
+	_fontes[i] = p.x - centro.x + _grade.x * CEL * 0.5
+	_fontes[i + 1] = p.y - centro.z + _grade.y * CEL * 0.5
 	_fontes[i + 2] = raio; _fontes[i + 3] = empurra
 	_fontes[i + 4] = espuma; _fontes[i + 5] = bolha
 	_n += 1

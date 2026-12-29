@@ -134,6 +134,12 @@ const SKILLS := {
 	"nado_art": ["Conta os tempos debaixo da água para subir junto com a equipe.", "Ajusta a remada das mãos para sustentar as pernas na vertical.", "Usa a visão lateral para manter a formação nas trocas.", "Na hora em que a música some, a gente conta junto."],
 	"boxe": ["Usa o jab para medir a distância antes de soltar o direto.", "Sai para o lado depois de cada combinação para evitar a resposta.", "Alterna golpes no corpo e na cabeça para abrir a guarda.", "O jab me diz até onde eu posso entrar."],
 	"tkd": ["Disfarça a altura do chute até o último instante.", "Usa a perna da frente para impedir a aproximação.", "Recua meio passo antes de responder com um chute giratório.", "Quero que o chute pareça baixo até o fim."],
+	"florete": ["Avança com a ponta baixa e só estende o braço quando o rival recua.", "Bate na lâmina antes de atacar, para ficar com a prioridade.", "Defende com pouca mão e responde no ombro.", "Quem tem a vez decide. Eu só ataco quando a vez é minha."],
+	"sabre": ["Decide a saída nos primeiros dois passos.", "Deixa o ataque passar e retoma com um corte na cabeça.", "Muda o ritmo do avanço para o rival parar cedo demais.", "No sabre, pensar depois do allez já é tarde."],
+	"greco": ["Ganha a pegada por dentro antes de levantar o rival.", "Usa o quadril para a projeção e cai já controlando.", "Pressiona até o rival recuar para a borda.", "Sem as pernas, tudo começa no abraço."],
+	"carabina50": ["Troca de posição sem apressar a respiração.", "Guarda tempo para a posição em pé, a mais difícil.", "Lê as bandeiras de vento antes de cada tiro.", "Deitado eu descanso. Em pé é que se ganha."],
+	"pistola25": ["Sobe o braço sempre na mesma velocidade.", "Acerta o ritmo dos cinco tiros pelo primeiro.", "Aperta o gatilho em um só movimento, sem corrigir a mira.", "O quinto tiro começa no primeiro."],
+	"duplas": ["Combina com a dupla quem cobre o meio antes de cada ponto.", "Avisa cedo quando sai da posição para buscar a bola.", "Troca de lado com a dupla sem deixar espaço aberto.", "Metade do meu jogo é saber onde a minha dupla está."],
 	"espada": ["Ameaça o punho para abrir caminho até o tronco.", "Provoca o avanço e recua para acertar o antebraço.", "Muda o tamanho dos passos antes do afundo para esconder a distância.", "Às vezes o alvo mais perto é a mão."],
 	"judo": ["Provoca um passo à frente antes de entrar com o quadril.", "Muda a pegada na manga para impedir o contra-ataque.", "Liga a tentativa de queda à imobilização sem largar a gola.", "Preciso sentir o peso mudar de pé."],
 	"luta": ["Baixa o nível do quadril antes de atacar as duas pernas.", "Controla o punho para abrir caminho até as costas.", "Usa a pressão do ombro para conduzir a disputa até a borda.", "A entrada começa lá embaixo, no joelho."],
@@ -164,6 +170,9 @@ const SKILLS := {
 	"vela_bote": ["Procura as manchas escuras na água para antecipar as rajadas.", "Usa o peso do corpo para manter o barco plano na subida contra o vento.", "Prepara a mudança de bordo antes de chegar à boia.", "Tem vento novo chegando naquela faixa escura."],
 	"vela_wind": ["Ajusta a inclinação da vela antes de a rajada alcançar a prancha.", "Transfere o peso para o pé da frente ao sair da curva.", "Mantém o olhar na próxima boia durante a troca de lado da vela.", "Se eu esperar a rajada bater, ela me leva junto."],
 	"ski": ["Faz a troca de pressão dos pés antes da próxima baliza.", "Encosta a caneleira no bastão interno para encurtar a curva.", "Lê a sequência de portas verticais e evita uma virada desnecessária.", "Eu conto duas portas à frente. Se olho só a primeira, já perdi a segunda."],
+	"ski_gigante": ["Começa o arco da curva acima da bandeira para ganhar velocidade na saída.", "Passa o peso ao esqui de fora antes de cruzar a linha da porta.", "Liga duas curvas longas sem deixar a cauda dos esquis derrapar.", "Eu olho a saída da curva. A bandeira já ficou pra trás."],
+	"ski_super_g": ["Memoriza as mudanças de inclinação na inspeção da pista.", "Sustenta um arco longo e fecha a posição nas retas.", "Adianta a troca de borda antes de uma porta escondida pela lombada.", "Tenho uma descida só. Na inspeção eu já escolho onde vou abrir a curva."],
+	"ski_descida": ["Abaixa o tronco e aproxima os punhos para cortar o vento nas retas.", "Absorve as ondulações com os joelhos para manter os esquis na neve.", "Abre a postura antes das curvas de alta velocidade para controlar a entrada.", "Onde a pista fica plana, qualquer correção custa velocidade."],
 	"snow": ["Conserva a velocidade ao trocar a borda do calcanhar pela da ponta dos pés.", "Usa a flexão dos joelhos para passar sobre as ondulações da neve.", "Toma a linha por dentro da bandeira sem derrapar no final da curva.", "Mesmo com a outra prancha ao lado, minha referência é a próxima bandeira."],
 	"slalom_k1": ["Entra de lado na corrente para sair da porta já em aceleração.", "Usa a remada de apoio para girar junto à baliza.", "Traça a saída da porta de subida antes de entrar no remanso.", "Antes de entrar na porta eu já quero ver a saída."],
 	"slalom_x": ["Busca água livre logo depois da rampa de largada.", "Inicia o giro na zona obrigatória com a pá já pronta para a saída.", "Escolhe a porta de subida com menos barcos na aproximação.", "Na primeira onda eu quero um espaço só meu."],
@@ -178,6 +187,7 @@ const SKILLS := {
 
 # Sem evento, o editor mostra a especialidade de origem do personagem.
 const SPECIALTY := {
+	"esqui": "ski", "snowboard": "snow",
 	"atletismo": "100m", "natacao": "50livre", "tiro": "pistola", "saltos": "plataforma",
 	"trampolim": "cama", "ginastica": "mesa", "ritmica": "fita", "artistico": "nado_art",
 	"taekwondo": "tkd", "esgrima": "espada", "volei_praia": "praia", "futebol": "fut",
@@ -225,7 +235,14 @@ static func discipline(p: Dictionary, ev: Dictionary) -> String:
 		"":
 			var sport := str(p.get("modalidade", "atletismo"))
 			return str(SPECIALTY.get(sport, sport))
-	return id.trim_suffix("_m").trim_suffix("_f")
+	var base := id.trim_suffix("_m").trim_suffix("_f")
+	if SKILLS.has(base):
+		return base
+	# duplas e equipes mistas têm técnica própria; as categorias de peso herdam a do esporte
+	var raiz := id.get_slice("_", 0)
+	if id.ends_with("_dm") or id.ends_with("_df") or (id.ends_with("_mx") and raiz in ["tenis", "mesa", "badminton"]):
+		return "duplas"
+	return raiz
 
 
 static func identity(p: Dictionary) -> int:
@@ -248,6 +265,13 @@ static func story(p: Dictionary, ev: Dictionary, base: Array) -> Dictionary:
 	var skill: Array = SKILLS.get(key, ["Estuda os vídeos da equipe para decidir quando acelerar.",
 		"Repete a parte mais difícil no fim do treino.", "Conserva energia para a parte decisiva.", "Tenho um detalhe novo pra testar."])
 	var pick := _index(seed_id, key, 3)
+	if p.get("funcao","") == "goleiro":
+		skill = [
+			"Fecha o primeiro poste e se adianta para reduzir o ângulo da finalização.",
+			"Acompanha a troca de passes em passos curtos e firma o apoio antes da defesa.",
+			"Orienta a cobertura e procura o lado livre para iniciar o contra-ataque.",
+			"Vou avisar quem estiver livre nas costas da defesa."
+		]
 	var arrival := str(past[2])
 	if pick == 0 and _index(seed_id, "lembrete", 2) == 0:
 		arrival = str(skill[3])

@@ -202,7 +202,7 @@ static func malha(kind: String, forma: int, fino := 2) -> Array:
 				st = null
 			_:
 				_arvore(b, st, rg, forma, fino)
-		_malhas[k] = [b.mesh() if b != null else null, st.commit() if st != null else null]
+		_malhas[k] = [Build.com_lods(b.mesh()) if b != null else null, st.commit() if st != null else null]
 	return _malhas[k]
 
 

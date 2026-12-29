@@ -4,7 +4,7 @@ extends Sport
 ## O esporte escreve _match() para começar um confronto, _foes(p, fora) para dizer quem entra
 ## em cena e chama over(venceu, texto) no fim.
 
-const NAMES := {"o":"OITAVAS DE FINAL", "p":"REPESCAGEM",
+const NAMES := {"j":"JOGO ÚNICO", "o":"OITAVAS DE FINAL", "p":"REPESCAGEM",
 	"g1":"GRUPOS · 1ª RODADA", "g2":"GRUPOS · 2ª RODADA", "g3":"GRUPOS · 3ª RODADA",
 	"g4":"GRUPOS · 4ª RODADA", "g5":"GRUPOS · 5ª RODADA", "g6":"GRUPOS · 6ª RODADA",
 	"g7":"GRUPOS · 7ª RODADA",
@@ -30,6 +30,12 @@ var _talk_number := 0
 
 
 func _bracket() -> void:
+	if ev.get("amistoso", false):
+		# só as duas seleções escolhidas na tela da partida
+		stage = "j"
+		foe = 1 if me == 0 else 0
+		who = {"j": foe}
+		return
 	if ev.has("pools") or ev.has("chave"):
 		cup = Tournament.new()
 		cup.start(ev,people,me)
@@ -62,15 +68,15 @@ func _visita(p: Dictionary) -> Array:
 	var out := _side(p, true)
 	for c: Array in out:
 		if (c[0] as Dictionary).has("spec"):
-			c[0]["spec"]["evita"] = Person.col(P()["pais"], 0).to_html(false)
+			c[0]["spec"]["evita"] = Kits.cores(P())[0].to_html(false)
 	return out
 
 
 ## O adversário usa a cor que mais se afasta da nossa camisa: titular (false) ou reserva (true).
 func swap_kit(p: Dictionary) -> bool:
-	var m := Person.col(P()["pais"], 0)
+	var m := Kits.cores(P())[0]
 	var d := func(c: Color) -> float: return Vector3(c.r - m.r, c.g - m.g, c.b - m.b).length()
-	return d.call(Person.col(p["pais"], 1)) > d.call(Person.col(p["pais"], 0))
+	return d.call(Kits.cores(p, true)[0]) > d.call(Kits.cores(p)[0])
 
 
 func _casting() -> Array:
@@ -299,6 +305,11 @@ func _close() -> void:
 		return
 	var order: Array = []
 	var win: bool = log_txt[-1][1]
+	if stage == "j":
+		finish([[me, "Vitória"], [foe, "Derrota"]].map(func(x: Array) -> Dictionary:
+			return {"p": people[x[0]], "valor": 1.0, "txt": x[1]}) if win else [[foe, "Vitória"], [me, "Derrota"]].map(func(x: Array) -> Dictionary:
+			return {"p": people[x[0]], "valor": 1.0, "txt": x[1]}), 0.6)
+		return
 	var a: int = who["f"]
 	var b: int = who["b"]
 	var s: int = who["s"]
@@ -334,4 +345,4 @@ func _places(order: Array) -> void:
 
 ## Nível do adversário (0..1) já com a dificuldade.
 func lv() -> float:
-	return clampf(power(foe) + {"r1": -0.16, "r2": -0.13, "q": -0.10, "s": -0.03, "f": 0.05, "b": 0.0}.get(stage,-0.08), 0.1, 1.1)
+	return clampf(power(foe) + {"r1": -0.16, "r2": -0.13, "q": -0.10, "s": -0.03, "f": 0.05, "b": 0.0, "j": 0.02}.get(stage,-0.08), 0.1, 1.1)

@@ -46,6 +46,7 @@ const int CUT_CRICKET = 27;
 const int CUT_OFFICIAL = 28;
 const int CUT_STAFF = 29;
 uniform int design = 0;
+uniform int panel_cut = 0;
 #include "kit_supplier.gdshaderinc"
 uniform bool tucked = false;
 uniform bool undershirt = false;
@@ -76,6 +77,7 @@ float stitch(float offset, float radius, float pixel) {
 #include "kit_competition.gdshaderinc"
 #include "kit_sand.gdshaderinc"
 #include "kit_tailoring.gdshaderinc"
+#include "kit_basket.gdshaderinc"
 
 // O número é uma película de cor única. Quatro amostras da mesma fonte
 // formam uma borda fina mesmo quando o algarismo cruza uma listra da camisa.
@@ -109,6 +111,8 @@ vec3 transfer(vec3 c, bool back, vec2 center, vec2 size, ivec3 glyph_ids, int co
 // Nome em tira própria: país no peito, em arco suave, ou sobrenome nas costas. A mesma película e a mesma borda do número.
 uniform sampler2D nome_peito : filter_linear_mipmap, repeat_disable;
 uniform sampler2D nome_costas : filter_linear_mipmap, repeat_disable;
+uniform bool letra_bloco = false;    // números e nomes no alfabeto de cantos cortados
+uniform float nome_arco = 0.85;      // curva do nome no peito
 uniform vec2 nome_prop = vec2(0.0);  // largura sobre altura de cada tira; 0 = sem nome
 
 float nome_tinta(bool back, vec2 p, vec2 h) {
@@ -128,13 +132,19 @@ vec3 nome(vec3 c, bool back, float cy, float alto, float largo, float arco, floa
 	h /= vec2(sobra, pow(sobra, 0.55));
 	float x = c0.x * 0.19 * (back ? -1.0 : 1.0);
 	vec2 p = vec2(x, (c1.z - cy) * torso_m + arco * x * x);
+	if (back && letra_bloco) {
+		// nas costas o nome acompanha um círculo: cada letra gira junto com a curva
+		const float RAIO = 0.215;
+		vec2 q = vec2(x, (c1.z - cy) * torso_m + RAIO);
+		p = vec2(atan(q.x, q.y) * RAIO, length(q) - RAIO);
+	}
 	float traco = clamp(pixel * 0.76, 0.06 * h.y, 0.18 * h.y);
 	if (abs(p.x) > h.x + traco || abs(p.y) > h.y + traco) {
 		return c;
 	}
 	float tinta = nome_tinta(back, p, h);
 	float borda = 0.0;
-	if (pixel < traco * 2.5) {
+	if (num_estilo != 1 && pixel < traco * 2.5) {
 		borda = max(max(nome_tinta(back, p + vec2(traco, 0.0), h), nome_tinta(back, p - vec2(traco, 0.0), h)),
 			max(nome_tinta(back, p + vec2(0.0, traco), h), nome_tinta(back, p - vec2(0.0, traco), h)));
 		vec3 outline = dot(text_col, vec3(0.30, 0.59, 0.11)) > 0.40 ? vec3(0.012, 0.019, 0.042) : vec3(0.92);
@@ -151,10 +161,10 @@ vec3 lettering(vec3 c, float d, float pixel) {
 	int side = back ? 2 : 1;
 	if ((back ? nome_prop.y : nome_prop.x) > 0.0) {
 		if (back) {
-			c = nome(c, true, 0.845, 0.0215, 0.128, 0.55, pixel);
+			c = letra_bloco ? nome(c, true, 0.862, 0.0265, 0.119, 0.0, pixel) : nome(c, true, 0.845, 0.0215, 0.128, 0.55, pixel);
 		} else {
 			float cima = 0.985 - top_neck.x - (trim_w + 0.030) / torso_m;
-			c = nome(c, false, min(0.725, cima), 0.0235, 0.104, 0.85, pixel);
+			c = nome(c, false, min(0.725, cima), letra_bloco ? 0.0270 : 0.0235, letra_bloco ? 0.118 : 0.104, nome_arco, pixel);
 		}
 	} else if ((code.w & side) != 0) {
 		float cy = (back && (number.w & 2) != 0) ? 0.88 : 0.74;
@@ -168,6 +178,10 @@ vec3 lettering(vec3 c, float d, float pixel) {
 		int n = number.y < 0 ? 1 : 2;
 		bool large = design == CUT_BASKETBALL;
 		vec2 h = back ? vec2(0.06 * float(n), 0.10) : (large ? vec2(0.047 * float(n), 0.081) : vec2(0.026 * float(n), 0.042));
+		if (letra_bloco) {
+			// o algarismo em bloco já enche a casa: proporção de camisa de seleção, 12 cm na frente e 20 cm nas costas
+			h = back ? vec2(0.054 * float(n), 0.104) : (large ? vec2(0.041 * float(n), 0.070) : vec2(0.025 * float(n), 0.042));
+		}
 		float cy = back ? 0.62 : (large ? 0.515 : max(0.58, top_hem + 0.12));
 		if (design == CUT_BEACH && top_hem > 0.36) {
 			// Uma regata curta precisa de uma caixa menor, centrada
@@ -299,23 +313,17 @@ vec3 panels(vec3 c, bool bottom, bool skirt, float pixel, inout float height) {
 		if (design == CUT_WRESTLING && bottom) {
 			c = mix(c, top_col2, stitch(leg - bot_leg + 0.060, 0.025, s / limbs_m));
 		}
-	} else if (design == CUT_BOXING || design == CUT_BASKETBALL) {
-		// O painel de basquete se abre em cunha perto da barra. O cetim de
-		// boxe recebe a faixa branca de competição nas laterais.
-		float width = bottom ? 0.031 + 0.032 * smoothstep(0.22, bot_leg, leg) : 0.028 + 0.020 * smoothstep(0.35, 0.7, t);
-		if (design == CUT_BOXING) {
-			width = bottom ? 0.023 + 0.019 * smoothstep(0.08,bot_leg,leg) : 0.022 + 0.011 * smoothstep(0.38,0.68,t);
-			width += 0.007 * cos(12.0 * t) * lateral;
-		}
+	} else if (design == CUT_BASKETBALL) {
+		c = basket_panels(c, bottom, s, height);
+	} else if (design == CUT_BOXING) {
+		// O cetim de boxe recebe a faixa branca de competição nas laterais.
+		float width = bottom ? 0.023 + 0.019 * smoothstep(0.08,bot_leg,leg) : 0.022 + 0.011 * smoothstep(0.38,0.68,t);
+		width += 0.007 * cos(12.0 * t) * lateral;
 		float panel = lateral * (1.0 - smoothstep(width - s, width + s, side));
 		float welt = lateral * stitch(side - width - 0.007, 0.0026, s);
-		c = mix(c, design == CUT_BOXING ? white : top_col2, panel * 0.95);
-		c = mix(c, design == CUT_BOXING ? white : top_col3, welt);
+		c = mix(c, white, panel * 0.95);
+		c = mix(c, white, welt);
 		height += 0.00065 * welt;
-		if (design == CUT_BASKETBALL && bottom) {
-			float angle = (bot_leg - leg) * limbs_m - 0.032 - 0.04 * panel;
-			c = mix(c, top_col2, stitch(angle, 0.005, s));
-		}
 	} else if (design == CUT_KEEPER) {
 		// A proteção se estende do quadril à costura lateral. Na camisa,
 		// o recorte do ombro aponta para a pala sob o braço.
@@ -407,6 +415,12 @@ vec3 panels(vec3 c, bool bottom, bool skirt, float pixel, inout float height) {
 		} else {
 			c = street_jersey(c, x, t, s, height);
 		}
+	}
+	// Florete e sabre: colete de fio metálico sobre a jaqueta branca (60 só no tronco, 61 com mangas).
+	if (!bottom && design == CUT_FENCING && top_pattern >= 60 && (!sleeve || top_pattern == 61)) {
+		vec2 trama_m = abs(fract(vec2(x, t * torso_m) * 260.0) - 0.5);
+		float fio = smoothstep(0.10, 0.42, max(trama_m.x, trama_m.y));
+		c = mix(vec3(0.40, 0.42, 0.46), vec3(0.60, 0.62, 0.66), mix(0.5, fio, clamp(1.0 - s * 400.0, 0.0, 1.0)));
 	}
 	// Jaqueta de esgrima, paletó de hipismo e camisas com vista abotoada.
 	if (!bottom && front && !sleeve) {
@@ -625,7 +639,7 @@ void fragment() {
 			vec2 uv = p * vec2(0.70, 0.50) + vec2(0.50, 0.50);
 			uv.x += n == 1 ? 0.0 : 0.50 - index;
 			float mark = glyph(index == 0.0 ? number.x : number.y, uv);
-			vec3 ink = dot(bot_col, vec3(0.299, 0.587, 0.114)) > 0.36 ? vec3(0.01, 0.018, 0.04) : vec3(0.95);
+			vec3 ink = design == CUT_BASKETBALL ? text_col : dot(bot_col, vec3(0.299, 0.587, 0.114)) > 0.36 ? vec3(0.01, 0.018, 0.04) : vec3(0.95);
 			c = mix(c, ink, mark);
 			print_mask = mark;
 		}
@@ -753,9 +767,15 @@ void fragment() {
 	if (canvas && !bottom && c0.z < 0.5 && c0.y > 0.0 && c1.z > 0.42) {
 		edging = c;
 	}
+	bool ribana = design == CUT_BASKETBALL && c0.z < 0.5 && !(bottom || c1.z < 0.5);
+	if (ribana) {
+		edging = basket_binding(edging, d, abs(c0.x) < 0.5, max(px, 0.00035), ridge);
+	}
 	c = mix(edging, c, smoothstep(trim_w - edge_aa, trim_w + edge_aa, d));
 	float stripe = stitch(d - trim_w * 0.63, 0.0011, px);
-	if (crest > 0.5 && !(gola == 1 && !bottom && c0.z < 0.5 && c1.z > 0.6)) {
+	if (design == CUT_BASKETBALL) {
+		c *= 1.0 - 0.30 * stitch(d - trim_w - 0.0022, 0.0005, px) * step(0.3, fract((c0.x * 0.19 + c1.z * torso_m) * 330.0));
+	} else if (crest > 0.5 && !(gola == 1 && !bottom && c0.z < 0.5 && c1.z > 0.6)) {
 		c = mix(c, top_col3, 0.80 * stripe);
 	}
 	float binding = 1.0 - smoothstep(trim_w - 0.0018, trim_w + 0.0018, d);
@@ -803,7 +823,7 @@ void fragment() {
 			// Elástico de quatro carreiras: o pano junta em gomos miúdos e irregulares, presos pelas costuras,
 			// e as pregas descem abertas pelo quadril.
 			float volta_cos = c0.x * 0.19 + c0.y * 0.9;
-			float nitido = 1.0 - smoothstep(0.0009, 0.0034, span);
+			float nitido = 1.0 - smoothstep(0.0008, 0.0022, span);
 			float gomos = sin(volta_cos * 1150.0 + 1.7 * sin(volta_cos * 310.0) + 0.8 * sin(wd * 520.0));
 			float carreira = 0.0;
 			for (int r = 0; r < 4; r++) {
@@ -811,8 +831,11 @@ void fragment() {
 			}
 			float cai = smoothstep(ew - 0.002, ew + 0.004, wd) * (1.0 - smoothstep(ew + 0.012, ew + 0.085, wd));
 			float prega = sin(volta_cos * 390.0 + 2.1 * sin(volta_cos * 120.0) + 6.0 * wd);
-			c *= 1.0 - el * nitido * (0.13 * (0.5 - 0.5 * gomos) + 0.20 * carreira) - 0.10 * cai * nitido * (0.5 - 0.5 * prega);
-			ridge += nitido * (el * (0.00075 * gomos - 0.0009 * carreira) + cai * 0.0011 * prega);
+			// O gomo tem 5 mm e a prega 16 mm: cada um some antes de ficar menor que quatro pixels, senão o relevo serrilha.
+			float rel_gomo = 1.0 - smoothstep(0.0006, 0.0015, span);
+			float rel_prega = 1.0 - smoothstep(0.0018, 0.0042, span);
+			c *= 1.0 - el * nitido * (0.13 * (0.5 - 0.5 * gomos) + 0.20 * carreira) - 0.10 * cai * rel_prega * (0.5 - 0.5 * prega);
+			ridge += el * rel_gomo * (0.00075 * gomos - 0.0009 * carreira) + cai * rel_prega * 0.0011 * prega;
 		}
 		float cord = step(0.0, c0.y) * (1.0 - smoothstep(0.0022, 0.0034, abs(abs(c0.x * 0.19) - 0.012 - 0.05 * max(wd - 0.02, 0.0)))) * step(0.018, wd) * step(wd, 0.085);
 		if (satin) {
@@ -1043,15 +1066,16 @@ void fragment() {
 	vec4 we = texture(malha, wu);
 	// Canais diagonais de ventilação tricotados nas costas e no peito.
 	// A frequência cai antes que o canal fique menor que um pixel.
-	if (!bottom && !canvas && tela > 0.0 && span < 0.005) {
-		float channels = (1.0 - smoothstep(0.0013, 0.0047, span)) * (1.0 - max(patch, print_mask)) * tela;
+	// O relevo sai da diferença entre pixels vizinhos: mais longe que isto ele vira degraus em curva de nível no ombro.
+	if (!bottom && !canvas && tela > 0.0 && span < 0.0021) {
+		float channels = (1.0 - smoothstep(0.0006, 0.0021, span)) * (1.0 - max(patch, print_mask)) * tela;
 		float pitch = warp.x * 1.5 + warp.y + 0.021 * sin(18.0 * warp.y);
 		float wave = 0.5 + 0.5 * cos(pitch * 321.0);
 		float arcs = smoothstep(0.73, 0.98, wave);
 		float zone = smoothstep(0.044, 0.11, abs(x)) + 0.38 * (1.0 - smoothstep(0.02, 0.15, abs(x)));
 		float thread = channels * zone * arcs;
-		c *= 1.0 - 0.113 * thread;
-		ridge += 0.00024 * thread;
+		c *= 1.0 - 0.055 * thread;
+		ridge += 0.00015 * thread;
 	}
 	c *= mix(1.0, 0.66 + 0.62 * fo.a, amt * 0.92);
 	c = mix(c, vec3(1.0), 0.018 * stretch * (1.0 - print_mask));
@@ -1073,6 +1097,48 @@ void fragment() {
 	// A trama aberta é uma alteração de cor e relevo das zonas
 	// ventiladas, preservando a cobertura opaca do uniforme.
 	float weave_px = length(fwidth(warp));
+	// Encaixe do ombro, pala e faixa do calção. Na regata o recorte
+	// desce da cava, na camisa encontra a manga. Nenhum desenho
+	// atravessa os números, o escudo ou a borda da peça.
+	float jacquard = 0.0;
+	float sewn = 0.0;
+	if (panel_cut > 0 && !skirt && !winter && !tie && !canvas && px_m < 0.011) {
+		float ax = abs(x);
+		float arm_cut = top_sleeve < 0.0 ? 0.018 : 0.0;
+		float t = c1.z;
+		float line = ax - 0.13 + 0.05 * smoothstep(0.55,0.99,t) - arm_cut;
+		float mask = smoothstep(0.35,0.58,t);
+		float grain_pos = y;
+		if (bottom) {
+			line = abs(c0.y) - 0.042 + 0.016 * sin(c1.y * 9.0);
+			mask = smoothstep(0.10,0.148,ax);
+			grain_pos = c1.y * limbs_m;
+		} else if (c0.z > 0.5) {
+			line = (c1.x - top_sleeve + 0.045) * arm_m;
+			grain_pos = m.x;
+			mask = 1.0;
+		} else if (panel_cut == 2) {
+			line = y - (0.76 * torso_m + (0.122 - ax) * 0.46);
+		} else if (panel_cut == 3) {
+			line = ax - 0.15 + 0.036 * sin(t * 5.4);
+			mask = 1.0;
+		} else if (panel_cut == 4) {
+			line = y - 0.82 * torso_m;
+		}
+		float px_line = max(0.00025,px_m);
+		mask *= smoothstep(0.002,0.011,d) * (1.0-max(patch,print_mask)) * (1.0-smoothstep(0.004,0.011,px_line));
+		float rail = abs(line+0.002);
+		float seam = stitch(rail-0.0032,0.00076,px_line);
+		float point = 0.78+0.22*cos(1210.0*grain_pos)*(1.0-smoothstep(0.00074,0.002,px_line));
+		sewn = mask * seam * point;
+		float inset = mask * smoothstep(-px_line,px_line,line);
+		float chevron = grain_pos + 0.46 * abs(mod(line,0.031)-0.0155);
+		jacquard = inset * cos(246.0*chevron) * (1.0-smoothstep(0.001,0.006,px_line));
+		float edge = mask * stitch(line+0.008,panel_cut == 4 ? 0.0035 : 0.0016,px_line);
+		c = mix(c,trim_col,edge*(panel_cut == 4 ? 0.82 : 0.53));
+		c *= 1.0-0.105*inset+0.091*jacquard+0.21*sewn;
+		ridge += 0.00036*sewn+0.00016*jacquard+0.00031*edge;
+	}
 	float porous = ventilation(warp,weave_px,bottom,d,stretch,1.0-max(patch,print_mask));
 	ridge -= 0.00048*porous;
 	c *= 1.0-0.37*porous;
@@ -1179,7 +1245,7 @@ void fragment() {
 	// na película d'água e na tinta aplicada sobre a trama.
 	float nap = (1.0 - max(print_mask, patch)) * (1.0 - film) * (1.0 - coating);
 	float finish = mix(0.91, 0.53, coating) + nap * (0.14 * (hea - 0.5) + (canvas ? 0.034 : 0.0)) + 0.070 * buraco - 0.19 * fiber + 0.051 * yarn;
-	finish += 0.048*porous;
+	finish += 0.048*porous - 0.046*jacquard - 0.074*sewn;
 	finish = mix(finish, 0.56 - 0.13 * film, print_mask);
 	finish = mix(finish, 0.72 - 0.16 * film, patch);
 	finish = mix(finish, 0.31 + 0.25 * absorption, film * (0.72 - 0.38 * absorption));
