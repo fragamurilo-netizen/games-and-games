@@ -54,6 +54,7 @@ static func resenhar(m: Mundo, f: Dictionary) -> void:
 	f.resenhas = []
 	var soma := 0.0
 	var lista := criticos(m.ano())
+	var ditas := {}
 	for i in lista:
 		var cr: Dictionary = Banco.publico.criticos[i]
 		var s := 0.0
@@ -66,7 +67,7 @@ static func resenhar(m: Mundo, f: Dictionary) -> void:
 		if f.genero in cr.evita: n -= 6.5
 		n = clampf(n, 2, 100)
 		soma += n
-		f.resenhas.append({"c": i, "nota": int(n), "txt": _texto(m, f, cr, n, visto)})
+		f.resenhas.append({"c": i, "nota": int(n), "txt": _texto(m, f, cr, n, visto, ditas)})
 	f.resenhas.sort_custom(func(a, b): return a.nota > b.nota)
 	if not lista.is_empty(): f.critica = clampf(soma / lista.size() * 0.75 + f.critica * 0.25, 3, 99)
 	# Até a primeira sessão ainda não há votos. O corte, a promessa de
@@ -157,7 +158,7 @@ static func ouvir(m: Mundo, f: Dictionary, ingressos: float) -> void:
 		if c.n: c.desvio = sqrt(maxf(0.0, float(c.quadrados) / c.n - pow(float(c.soma) / c.n, 2)))
 
 
-static func _texto(m: Mundo, f: Dictionary, cr: Dictionary, nota: float, visto: Dictionary) -> String:
+static func _texto(m: Mundo, f: Dictionary, cr: Dictionary, nota: float, visto: Dictionary, ditas := {}) -> String:
 	var R: Dictionary = Banco.publico.resenha
 	var faixa := "0"
 	for x in ["80", "65", "48"]:
@@ -166,18 +167,29 @@ static func _texto(m: Mundo, f: Dictionary, cr: Dictionary, nota: float, visto: 
 			break
 	var ks := visto.keys()
 	ks.sort_custom(func(a, b): return visto[a] * (0.6 + 0.2 * float(cr.pesos[a])) > visto[b] * (0.6 + 0.2 * float(cr.pesos[b])))
-	var t := [m.sortear(R.abre[faixa])]
+	var t := [_nova(m, R.abre[faixa], ditas)]
 	var bom: String = ks[0]
 	var ruim: String = ks[-1]
 	if nota >= 60.0:
-		t.append(m.sortear(R.bom[bom]))
+		t.append(_nova(m, R.bom[bom], ditas))
 		var ant: Array = f.cenas.filter(func(c): return c.antologica and c.corte)
-		if not ant.is_empty() and m.rng.randf() < 0.55: t.append(String(m.sortear(R.cena)).replace("{c}", ant[0].nome))
-		elif nota < 78.0 and visto[ruim] < 62.0: t.append(m.sortear(R.ruim[ruim]))
+		if not ant.is_empty() and m.rng.randf() < 0.55: t.append(_nova(m, R.cena, ditas).replace("{c}", ant[0].nome))
+		elif nota < 78.0 and visto[ruim] < 62.0: t.append(_nova(m, R.ruim[ruim], ditas))
 	else:
-		t.append(m.sortear(R.ruim[ruim]))
-		if visto[bom] >= 66.0: t.append("Salva-se algo: " + _min(m.sortear(R.bom[bom])))
+		t.append(_nova(m, R.ruim[ruim], ditas))
+		if visto[bom] >= 66.0: t.append("Salva-se algo: " + _min(_nova(m, R.bom[bom], ditas)))
 	return " ".join(t).format({"f": f.titulo, "d": m.pessoa(f.equipe.direcao.id).nome, "a": m.pessoa(f.papeis[0].ator).nome})
+
+
+## Sorteia uma frase e, se outro crítico já a usou neste filme, passa para a seguinte.
+static func _nova(m: Mundo, v: Array, ditas: Dictionary) -> String:
+	var i: int = v.find(m.sortear(v))
+	for k in v.size():
+		var t: String = v[(i + k) % v.size()]
+		if ditas.has(t): continue
+		ditas[t] = true
+		return t
+	return v[i]
 
 
 static func _min(t: String) -> String:

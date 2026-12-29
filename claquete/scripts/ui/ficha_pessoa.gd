@@ -164,7 +164,9 @@ static func _filmografia(t: Tela, id: String) -> Control:
 		if o.is_empty(): continue
 		var c := Ui.coluna([Poster.novo(m, o, 104), Ui.corta(Ui.rot(x.titulo, 13, Ui.AMARELO if not x.real else Ui.TINTA, true))], 2)
 		var nota := Ui.linha([Ui.rot(str(x.ano), 13, Ui.CINZA), Ui.espaco()], 4)
-		if x.nota > 0: nota.add_child(Ui.rot(str(x.nota), 13, Ui.cor_nota(x.nota), true))
+		var tom := Tomate.de(m, o)
+		if tom and tom.pct >= 0: nota.add_child(Tomatometro.icone(tom.estado, 16)); nota.add_child(Ui.rot("%d%%" % tom.pct, 13, Ui.TINTA, true))
+		elif x.nota > 0: nota.add_child(Ui.rot(str(x.nota), 13, Ui.cor_nota(x.nota), true))
 		c.add_child(nota)
 		if x.get("serie", false): c.add_child(Ui.rot("Série", 13, Ui.destaque, true))
 		var papeis := _papel_txt(x.bits)

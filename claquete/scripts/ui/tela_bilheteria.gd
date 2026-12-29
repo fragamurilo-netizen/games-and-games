@@ -293,12 +293,12 @@ func _parada() -> Control:
 		var mov := Ui.rot("estreia" if x.semanas == 1 else ("" if not ant.has(o.id) else ("+%d" % (ant[o.id] - i) if ant[o.id] > i else ("%d" % (ant[o.id] - i) if ant[o.id] < i else "="))), 13, Ui.BOM if x.semanas == 1 or ant.get(o.id, i) > i else (Ui.RUIM if ant.get(o.id, i) < i else Ui.CINZA), true)
 		var barra := ColorRect.new()
 		barra.color = Ui.AMARELO if o.meu else Pecas.cor_genero(o.genero)
-		barra.custom_minimum_size = Vector2(maxf(3.0, 230.0 * x.renda / topo_), 8)
+		barra.custom_minimum_size = Vector2(maxf(3.0, 110.0 * x.renda / topo_), 8)
 		barra.size_flags_vertical = SIZE_SHRINK_CENTER
 		var tx := Ui.coluna([Ui.corta(Ui.rot(o.titulo, 16, Ui.AMARELO if o.meu else Ui.TINTA, true)), Ui.linha([Bandeira.no(o.pais, 11), Ui.corta(Ui.rot("%s, %s" % [Banco.genero(o.genero), o.estudio] if o.get("estudio", "") != "" else Banco.genero(o.genero), 13, Ui.CINZA))], 6)], 0)
 		Ui.cresce(tx)
 		tx.size_flags_vertical = SIZE_SHRINK_CENTER
-		l.add_child(Ui.clicavel(Ui.linha([Ui.larg(Ui.ao_lado(Ui.tit(str(i + 1), 30, Ui.TINTA if i < 3 else Ui.CINZA)), 34), Ui.larg(mov, 52), Poster.novo(m, o, 30), tx, Ui.larg(barra, 236) if false else _cx(barra, 236), Ui.larg(Ui.ao_lado(Ui.rot(m.dinheiro(x.renda), 15, Ui.TINTA, true)), 96), Ui.larg(Ui.ao_lado(Ui.rot(m.dinheiro(x.total), 14, Ui.CINZA)), 96), Ui.larg(Ui.ao_lado(Ui.rot("%dª sem." % x.semanas, 13, Ui.CINZA)), 60)], 10), jogo.abrir_obra.bind(o.id), false, 4))
+		l.add_child(Ui.clicavel(Ui.linha([Ui.larg(Ui.ao_lado(Ui.tit(str(i + 1), 30, Ui.TINTA if i < 3 else Ui.CINZA)), 34), Ui.larg(mov, 52), Poster.novo(m, o, 30), tx, _tom(o), _cx(barra, 116), Ui.larg(Ui.ao_lado(Ui.rot(m.dinheiro(x.renda), 15, Ui.TINTA, true)), 96), Ui.larg(Ui.ao_lado(Ui.rot(m.dinheiro(x.total), 14, Ui.CINZA)), 96), Ui.larg(Ui.ao_lado(Ui.rot("%dª sem." % x.semanas, 13, Ui.CINZA)), 60)], 10), jogo.abrir_obra.bind(o.id), false, 4))
 	var cab := Ui.linha([Ui.bot_ic("voltar", func(): muda("atras", int(est.get("atras", 0)) + 1), "Semana anterior", 16), Ui.tit("Semana de " + m.data_txt(s), 28), Ui.bot_ic("avante", func(): muda("atras", maxi(0, int(est.get("atras", 0)) - 1)), "Semana seguinte", 16), Ui.espaco(), Ui.rot("Na semana", 13, Ui.CINZA), Ui.larg(Ui.ao_lado(Ui.rot("Total", 13, Ui.CINZA)), 96), Ui.larg(Control.new(), 76)], 10)
 	var esq := Ui.coluna([cab, rola("parada", l)], 8)
 	var dir := Ui.coluna([], 18)
@@ -323,6 +323,11 @@ func _parada() -> Control:
 	rd.custom_minimum_size.x = 440
 	rd.size_flags_horizontal = SIZE_FILL
 	return Ui.linha([Ui.enche(esq), rd], 24)
+
+
+func _tom(o: Dictionary) -> Control:
+	var p := Tomatometro.par(m, o, 15)
+	return Ui.larg(p if p else Control.new(), 118)
 
 
 func _cx(filho: Control, w: float) -> Control:
@@ -509,7 +514,7 @@ func _legado(e: Dictionary) -> Control:
 				var sub := "%d   ·   %s" % [o.ano, Banco.genero(o.genero)]
 				var valor := "Série" if o.get("serie", false) else m.dinheiro(o.bil)
 				if not anterior: sub += "   ·   Resultado nas salas " + m.dinheiro(o.resultado)
-				lado.add_child(Pecas.obra(m, o, jogo, sub, Ui.linha([Ui.rot(valor, 16, Ui.TINTA, true), Ui.selo(o.critica, 34)]), 46))
+				lado.add_child(Pecas.obra(m, o, jogo, sub, Ui.linha([Ui.rot(valor, 16, Ui.TINTA, true), _tom(o)]), 46))
 	return lado
 
 

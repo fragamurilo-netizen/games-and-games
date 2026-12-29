@@ -333,35 +333,30 @@
  ],
  "resenha": {
   "abre": {
-   "80": ["Raro é o filme que entra na sala e muda a temperatura. {f} muda.", "{f} é daqueles que fazem a plateia ficar sentada nos créditos.", "Dá para sentir o ar parar na sala. {f} é grande cinema.", "Faz tempo que eu não saía tão contente de uma sessão.", "Guarde este título: {f}. Vão falar dele por anos.", "Um filme inteiro, sem uma cena que sobre."],
-   "65": ["{f} sabe aonde quer ir e chega.", "Bom cinema, feito por quem gosta de cinema.", "{f} não reinventa nada e nem precisa.", "Uma sessão que vale o ingresso e o ônibus.", "Há convicção em cada escolha de {f}."],
-   "48": ["{f} tem ideias boas e pressa de sobra.", "Metade de {f} é muito boa. A outra metade também existe.", "Fica no meio do caminho entre o que promete e o que entrega.", "{f} diverte, mas some da memória no estacionamento."],
-   "0": ["{f} é longo mesmo quando é curto.", "Saí da sala procurando o filme que o cartaz prometia.", "Há um bom filme escondido em {f}. Muito bem escondido.", "{f} tropeça cedo e não se levanta mais."]
+   "80": ["Raro é o filme que entra na sala e muda a temperatura. {f} muda.", "{f} é daqueles que fazem a plateia ficar sentada nos créditos.", "Dá para sentir o ar parar na sala. {f} é grande cinema.", "Faz tempo que eu não saía tão contente de uma sessão.", "Guarde este título: {f}. Vão falar dele por anos.", "Um filme inteiro, sem uma cena que sobre.", "Entrei cansado, saí querendo telefonar para todo mundo.", "{f} faz em duas horas o que muito diretor não faz em dez filmes.", "Se alguém perguntar por que ainda existe sala de cinema, mostre {f}.", "É raro, é vivo e não pede desculpa por ser grande.", "{f} tem a segurança dos clássicos e a pressa dos jovens.", "Cada minuto de {f} parece ter sido disputado no grito."],
+   "65": ["{f} sabe aonde quer ir e chega.", "Bom cinema, feito por quem gosta de cinema.", "{f} não reinventa nada e nem precisa.", "Uma sessão que vale o ingresso e o ônibus.", "Há convicção em cada escolha de {f}.", "{f} cumpre o que o cartaz promete, e hoje isso já é notícia.", "Saí satisfeito, com vontade de rever duas ou três cenas.", "Tem cara de filme que melhora na segunda sessão.", "{f} acerta mais do que erra, e quando erra é por ambição.", "Um filme honesto, com três ou quatro momentos de verdade.", "Não é para todo mundo, e {f} sabe disso muito bem."],
+   "48": ["{f} tem ideias boas e pressa de sobra.", "Metade de {f} é muito boa. A outra metade também existe.", "Fica no meio do caminho entre o que promete e o que entrega.", "{f} diverte, mas some da memória no estacionamento.", "{f} quer ser três filmes e termina sendo um e meio.", "Dá para gostar, com alguma boa vontade e pipoca.", "{f} tem tudo no lugar, menos a faísca.", "Fui torcendo a favor. Saí torcendo para acabar.", "Há um curta excelente dentro deste longa.", "{f} anda bem até perceber que precisa chegar a algum lugar."],
+   "0": ["{f} é longo mesmo quando é curto.", "Saí da sala procurando o filme que o cartaz prometia.", "Há um bom filme escondido em {f}. Muito bem escondido.", "{f} tropeça cedo e não se levanta mais.", "Olhei o relógio quatro vezes. Na quinta ele tinha parado, por solidariedade.", "{f} confunde volume com emoção.", "Nem o lanterninha ficou até o fim.", "É difícil dizer onde {f} deu errado, porque foi em vários lugares ao mesmo tempo.", "{f} parece um trailer que esqueceu de terminar.", "A melhor coisa da sessão foi o ar-condicionado."]
   },
   "bom": {
-   "roteiro": ["O texto confia na inteligência de quem assiste.", "O roteiro amarra pontas que a gente nem sabia que estavam soltas.", "As falas têm gosto de conversa ouvida atrás da porta."],
-   "direcao": ["{d} filma com a calma de quem sabe onde está cada coisa.", "Cada plano de {d} tem um motivo.", "A direção de {d} transforma o comum em suspense."],
-   "elenco": ["{a} ocupa a tela como quem mora nela.", "O elenco inteiro joga junto, com {a} à frente.", "{a} encontra um gesto novo em cada cena."],
-   "visual": ["A fotografia merece moldura.", "Cenários e luz contam a parte que o texto cala.", "É um filme para ver na maior tela possível."],
-   "espetaculo": ["As grandes sequências tiram o fôlego sem perder o rumo.", "Quando {f} acelera, ninguém pisca.", "O espetáculo tem peso, poeira e consequência."],
-   "original": ["Não lembra nada que eu tenha visto, e isso é um elogio.", "Arrisca onde os outros copiam.", "Tem coragem de ser estranho."],
-   "emocao": ["O final me pegou desprevenido.", "Emociona sem pedir licença nem fazer chantagem.", "A plateia chorou. Eu disse que era alergia."]
+   "roteiro": ["O texto confia na inteligência de quem assiste.", "O roteiro amarra pontas que a gente nem sabia que estavam soltas.", "As falas têm gosto de conversa ouvida atrás da porta.", "Cada cena empurra a seguinte, sem gordura.", "O texto sabe calar, que é a parte mais difícil.", "Uma trama que se fecha como caixa de relógio."],
+   "direcao": ["{d} filma com a calma de quem sabe onde está cada coisa.", "Cada plano de {d} tem um motivo.", "A direção de {d} transforma o comum em suspense.", "{d} tem mão leve e olho de águia.", "Dá para reconhecer {d} em qualquer enquadramento.", "{d} conduz a sessão como maestro, sem erguer a voz."],
+   "elenco": ["{a} ocupa a tela como quem mora nela.", "O elenco inteiro joga junto, com {a} à frente.", "{a} encontra um gesto novo em cada cena.", "{a} segura o filme no olhar.", "Não há papel pequeno neste elenco.", "{a} acerta o tom e leva todo mundo junto."],
+   "visual": ["A fotografia merece moldura.", "Cenários e luz contam a parte que o texto cala.", "É um filme para ver na maior tela possível.", "A luz deste filme devia ganhar cachê de protagonista.", "Um mundo inteiro cabe no canto de cada quadro.", "As cores contam uma história à parte."],
+   "espetaculo": ["As grandes sequências tiram o fôlego sem perder o rumo.", "Quando {f} acelera, ninguém pisca.", "O espetáculo tem peso, poeira e consequência.", "A ação é clara, inventiva e tem geografia.", "Tamanho aqui é linguagem, não enfeite.", "Vi gente segurando o braço da poltrona do vizinho."],
+   "original": ["Não lembra nada que eu tenha visto, e isso é um elogio.", "Arrisca onde os outros copiam.", "Tem coragem de ser estranho.", "Inventa as próprias regras e as respeita até o fim.", "Finalmente uma ideia que não veio em caixa.", "Dá um passo para o lado quando todo mundo segue em frente."],
+   "emocao": ["O final me pegou desprevenido.", "Emociona sem pedir licença nem fazer chantagem.", "A plateia chorou. Eu disse que era alergia.", "Fiquei com um nó na garganta até a esquina.", "Trata a dor com delicadeza e o riso com respeito.", "É daqueles que voltam à cabeça no meio da semana."]
   },
   "ruim": {
-   "roteiro": ["O roteiro explica tudo duas vezes.", "A história anda em círculos e chama isso de mistério.", "Falta uma cena que justifique o último ato."],
-   "direcao": ["Falta mão firme na hora de escolher o que mostrar.", "A encenação é correta e só.", "O filme muda de tom como quem troca de canal."],
-   "elenco": ["O elenco parece ter ensaiado em cidades diferentes.", "As personagens entram e saem sem deixar marca.", "Falta faísca entre os protagonistas."],
-   "visual": ["A imagem é chapada, sem hora do dia nem lugar.", "Os cenários parecem esperar a mudança.", "O visual não acompanha a ambição."],
-   "espetaculo": ["As cenas grandes parecem pequenas.", "Muito barulho e pouco perigo.", "Os efeitos chegam antes da ideia."],
-   "original": ["Já vimos este filme com outros nomes.", "Segue a receita sem provar o tempero.", "Nada aqui surpreende."],
-   "emocao": ["Falta coração onde sobra discurso.", "O filme pede lágrimas e oferece música alta.", "É difícil torcer por alguém."]
+   "roteiro": ["O roteiro explica tudo duas vezes.", "A história anda em círculos e chama isso de mistério.", "Falta uma cena que justifique o último ato.", "As coincidências fazem hora extra.", "Os diálogos parecem manual de instruções.", "A trama abre dez portas e esquece nove."],
+   "direcao": ["Falta mão firme na hora de escolher o que mostrar.", "A encenação é correta e só.", "O filme muda de tom como quem troca de canal.", "Tudo está enquadrado, nada está dirigido.", "O ritmo engasga justo quando devia correr.", "Falta uma escolha, qualquer escolha."],
+   "elenco": ["O elenco parece ter ensaiado em cidades diferentes.", "As personagens entram e saem sem deixar marca.", "Falta faísca entre os protagonistas.", "Ninguém em cena parece ouvir o outro.", "O elenco é bom. O filme não avisou a ele o que fazer.", "Os personagens trocam de personalidade entre uma cena e outra."],
+   "visual": ["A imagem é chapada, sem hora do dia nem lugar.", "Os cenários parecem esperar a mudança.", "O visual não acompanha a ambição.", "Tudo tem a mesma luz de sala de espera.", "O figurino é novo demais para uma história tão velha.", "A câmera treme para fingir que acontece alguma coisa."],
+   "espetaculo": ["As cenas grandes parecem pequenas.", "Muito barulho e pouco perigo.", "Os efeitos chegam antes da ideia.", "Quanto maior a explosão, menor o interesse.", "O clímax dura mais que a paciência.", "Dá para ver a costura em cada efeito."],
+   "original": ["Já vimos este filme com outros nomes.", "Segue a receita sem provar o tempero.", "Nada aqui surpreende.", "É o terceiro filme igual deste ano.", "Cada virada chega com aviso prévio.", "Um produto muito bem embalado e vazio."],
+   "emocao": ["Falta coração onde sobra discurso.", "O filme pede lágrimas e oferece música alta.", "É difícil torcer por alguém.", "Quer comover e só consegue insistir.", "As lágrimas em cena são muitas. Na plateia, nenhuma.", "O coração do filme ficou na sala de montagem."]
   },
-  "cena": [
-   "A cena \"{c}\" já nasce antológica.",
-   "Só \"{c}\" já pagaria o ingresso.",
-   "Vão estudar \"{c}\" nas escolas.",
-   "Saí pensando em \"{c}\"."
-  ]
+  "cena": ["A cena \"{c}\" já nasce antológica.", "Só \"{c}\" já pagaria o ingresso.", "Vão estudar \"{c}\" nas escolas.", "Saí pensando em \"{c}\".", "\"{c}\" é a cena do ano, e o ano ainda não acabou.", "Quando chega \"{c}\", a sala inteira prende a respiração.", "Eu pagaria de novo só por \"{c}\".", "\"{c}\" vai virar aula, figurinha e tatuagem."]
  },
  "eras": [
   {"id": "cartas", "nome": "Cartas dos leitores", "ate": 1955, "icone": "jornal"},

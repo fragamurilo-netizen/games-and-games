@@ -161,6 +161,8 @@ func _obra(o: Dictionary) -> Control:
 	if o.get("anterior", false):
 		c.add_child(Ui.rot("Obra fictícia da carreira anterior de %s no papel de %s." % [m.pessoa(o.elenco[0]).nome, o.papel], 16, Ui.CINZA, false, true))
 		if o.trofeu: c.add_child(Ui.rot("Troféu Ribalta de interpretação   ·   %d" % o.ano, 16, Ui.AMARELO))
+	var tom := Tomatometro.placar(m, o)
+	if tom: c.add_child(tom)
 	c.add_child(_numeros(o, serie))
 	var g := Ui.fluxo([], 8)
 	for q in o.elenco.slice(0, 12): if q != "" and not m.pessoa(q).is_empty(): g.add_child(Pecas.cartao(m, q, jogo.abrir_pessoa.bind(q), {"w": 112.0}) if Elenco.idade(m, q) >= 18 else _jovem(q))
@@ -191,7 +193,7 @@ func _jovem(q: String) -> Control:
 
 func _numeros(o: Dictionary, serie: bool) -> Control:
 	var l := Ui.fluxo([], 26)
-	if o.critica > 0: l.add_child(Pecas.numero(str(int(o.critica)), "nota da crítica", Ui.cor_nota(o.critica), 42))
+	if o.critica > 0 and Tomate.de(m, o).is_empty(): l.add_child(Pecas.numero(str(int(o.critica)), "nota da crítica", Ui.cor_nota(o.critica), 42))
 	if serie:
 		if int(o.get("temporadas", 0)) > 0: l.add_child(Pecas.numero(str(int(o.temporadas)), "temporada" if int(o.temporadas) == 1 else "temporadas", Ui.TINTA, 42))
 		if int(o.get("eps", 0)) > 0: l.add_child(Pecas.numero(str(int(o.eps)), "episódios", Ui.TINTA, 42))

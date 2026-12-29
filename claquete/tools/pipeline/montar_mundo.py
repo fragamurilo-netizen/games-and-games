@@ -433,6 +433,9 @@ def main():
                    [P[q] for q in por_fama(s, 14)], lista(s, "criador", 4) or lista(s, "dir", 3), int(num(s.get("eps"))), int(num(s.get("temp"))), (s.get("canal") or [""])[0][:40]])
     grava("filmes", lf)
     grava("series", ls)
+    # Porcentagem do Rotten Tomatoes, Metascore e nota do público (IMDb x 10), do jeito que estão na Wikidata. 0 = sem dado.
+    reais = {str(l[0]): [int(round(notas.get(f"Q{l[0]}", {}).get(c, 0))) for c in ("rt", "mc", "pub")] for l in lf + ls}
+    (SAIDA / "notas.json").write_text(json.dumps({k: v for k, v in reais.items() if any(v)}, separators=(",", ":")) + "\n", encoding="utf-8")
     (SAIDA / "fontes_titulos.json").write_text(json.dumps(fontes, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8")
     # Galeria: cada vitória com ano, pessoa e obra.
     gal = defaultdict(set)

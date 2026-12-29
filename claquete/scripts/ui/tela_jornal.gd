@@ -21,12 +21,13 @@ var modo := "papel"
 
 
 func topo() -> Control:
-	return abas("aba", [["jornal", "Edição da semana"], ["publico", Critica.era(m.ano()).nome], ["tempo", "Linha do tempo"]], "jornal")
+	return abas("aba", [["jornal", "Edição da semana"], ["publico", Critica.era(m.ano()).nome], ["tomate", "Tomatômetro"], ["tempo", "Linha do tempo"]], "jornal")
 
 
 func monta() -> Control:
 	match est.get("aba", "jornal"):
 		"publico": return _publico()
+		"tomate": return Tomatometro.pagina(self)
 		"tempo": return _tempo()
 	return _edicao()
 

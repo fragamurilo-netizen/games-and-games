@@ -149,12 +149,12 @@ func _critica(rs: Array, i: int) -> void:
 	if i == 0:
 		mostra(Ui.coluna([], 10), corpo)
 		create_tween().tween_property(cena, "modulate", Color(0.8, 0.8, 0.88), 0.8)
-		_nota(_placar, "Crítica", f.critica)
+		_tomate("critica")
 	var r: Dictionary = rs[i]
 	var cr: Dictionary = Banco.publico.criticos[r.c]
 	var tx := Pecas.maquina(r.txt, 14)
 	tx.max_lines_visible = 5
-	var fo := Pecas.folha(Ui.linha([Ui.larg(Ui.tit(str(r.nota), 50, Ui.cor_nota(r.nota).darkened(0.5)), 54), Ui.cresce(Ui.coluna([tx, Pecas.maquina_forte("%s, %s" % [cr.nome, cr.veiculo], 13, Pecas.CINZA_PAPEL, true)], 4))], 10), 12)
+	var fo := Pecas.folha(Ui.linha([Tomatometro.icone("fresco" if r.nota >= Tomate.FRESCO else "podre", 44), Ui.cresce(Ui.coluna([tx, Pecas.maquina_forte("%s, %s" % [cr.nome, cr.veiculo], 13, Pecas.CINZA_PAPEL, true)], 4))], 10), 12)
 	corpo.get_child(0).add_child(fo)
 	while corpo.get_child(0).get_child_count() > 3: _tira(corpo.get_child(0))
 	fo.modulate.a = 0.0
@@ -169,14 +169,25 @@ func _tira(c: Container) -> void:
 	x.queue_free()
 
 
-func _nota(onde: Container, nome: String, v: float) -> void:
-	var c := Pecas.numero("0", nome, Ui.cor_nota(v), 62)
-	onde.add_child(c)
-	conta(c.get_child(0), v, func(x): return str(int(x)))
+## O número sobe na tela e o tomate (ou a pipoca) só aparece quando ele para.
+func _tomate(qual: String) -> void:
+	var t := Tomate.de(m, f)
+	var v: int = t.pct if qual == "critica" else t.pip
+	var ic := Tomatometro.icone(t.estado if qual == "critica" else Tomate.pipoca(t.pip), 72)
+	var num := Ui.tit("0%", 62)
+	_placar.add_child(Ui.linha([ic, Ui.coluna([num, Ui.rot("Tomatômetro" if qual == "critica" else "Pipocômetro", 15, Ui.CINZA, true)], 0)], 10))
+	conta(num, v, func(x): return "%d%%" % int(x))
+	ic.modulate.a = 0.0
+	ic.pivot_offset = Vector2(36, 36)
+	ic.scale = Vector2(1.7, 1.7)
+	var tw := create_tween()
+	tw.tween_interval(1.1)
+	tw.tween_property(ic, "modulate:a", 1.0, 0.12)
+	tw.parallel().tween_property(ic, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK)
 
 
 func _publico() -> void:
-	_nota(_placar, "Público", f.publico_nota)
+	_tomate("publico")
 	var seg := []
 	for s in f.seg: seg.append([Banco.mercado.segmentos[s].nome, f.seg[s], Ui.cor_nota(f.seg[s]).darkened(0.1)])
 	seg.sort_custom(func(a, b): return a[1] > b[1])
@@ -220,7 +231,7 @@ func _bilheteria() -> void:
 
 func fim() -> void:
 	if acabou: return
-	if _placar.get_child_count() == 0: _nota(_placar, "Crítica", f.critica)
+	if _placar.get_child_count() == 0: _tomate("critica")
 	if _placar.get_child_count() == 1: _publico()
 	_bilheteria()
 	super()

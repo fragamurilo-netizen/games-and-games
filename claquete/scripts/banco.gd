@@ -19,6 +19,8 @@ var G := []               ## gente: uma linha por pessoa
 var F := []               ## filmes
 var S := []               ## séries
 var fontes_titulos := {}
+var notas := {}           ## número do Q -> [% do Rotten Tomatoes, Metascore, público], só o que a Wikidata tem
+var tomate := {}          ## frases do consenso e das resenhas curtas
 var artes := {}
 var galeria := {}
 var nomes := {}
@@ -99,6 +101,7 @@ func carregar() -> void:
 	nomes_gente = _json("res://data/mundo/nomes_gente.json")
 	titulos = _json("res://data/titulos.json")
 	publico = _json("res://data/publico.json")
+	tomate = _json("res://data/tomate.json")
 	var p: Dictionary = _json("res://data/paises.json")
 	paises = p.paises
 	linguas = p.linguas
@@ -114,6 +117,8 @@ func carregar() -> void:
 		artes = _json("res://data/mundo/cartazes.json")
 	if FileAccess.file_exists("res://data/mundo/fontes_titulos.json"):
 		fontes_titulos = _json("res://data/mundo/fontes_titulos.json")
+	if FileAccess.file_exists("res://data/mundo/notas.json"):
+		notas = _json("res://data/mundo/notas.json")
 	if FileAccess.file_exists("res://data/mundo/fotos.json"):
 		fotos = _json("res://data/mundo/fotos.json")
 	_indexar()

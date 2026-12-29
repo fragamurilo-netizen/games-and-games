@@ -354,7 +354,7 @@ static func retencao(m: Mundo, f: Dictionary) -> float:
 
 
 static func pernas(f: Dictionary) -> float:
-	var boca: float = (f.publico_nota * 0.7 + f.critica * 0.3 - 58.0) / 100.0
+	var boca: float = (f.publico_nota * 0.7 + f.critica * 0.3 - 58.0) / 100.0 + Tomate.conversa(f)
 	return clampf(float(Banco.generos[f.genero].pernas) + boca * 0.52 + float(Banco.mercado.estreias[f.estreia].pernas), 0.2, 0.88)
 
 
