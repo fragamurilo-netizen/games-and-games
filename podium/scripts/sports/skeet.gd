@@ -386,14 +386,15 @@ func _larga(i: int) -> void:
 ## Pose com a espingarda: mt 0 = arma baixa (pronta, na cintura), 1 = no ombro. px = elevação da mira.
 func _rig(a: Athlete, g: Node3D, px: float, mt: float, rc: float) -> void:
 	var h := a.hip_h / 0.95
-	var org := Vector3(lerpf(-0.17, -0.13, mt), lerpf(1.12, 1.36, mt) * h, lerpf(0.24, 0.2, mt))
+	# a soleira (0,386 m atrás do guarda-mato) encosta na frente do ombro, sem entrar no corpo; embaixo passa ao lado da cintura
+	var org := Vector3(lerpf(-0.215, -0.135, mt), lerpf(1.12, 1.375, mt) * h, lerpf(0.27, 0.350, mt) * h)
 	var gp := px * lerpf(0.55, 1.0, mt) + (1.0 - mt) * 0.30
 	var f := Vector3(0, sin(gp), cos(gp))
 	g.transform = Transform3D(Basis(Vector3.RIGHT, -gp), org + f * (-0.05 * rc))
 	var x := g.transform
-	var twist := 28.0
+	var twist := lerpf(28.0, 40.0, mt)
 	a.set_rig({"hip": Vector3(0, a.hip_h * 0.97, 0), "rot": Vector3(0, -twist, 0), "spine": Vector3(6 - rad_to_deg(px) * 0.6, 0, 0), "head": Vector3(8 * mt - rad_to_deg(px) * 0.5 * (1.0 - mt), twist, 10 * mt), "fl": Vector3(0.12, 0.085, 0.24), "fr": Vector3(-0.16, 0.085, -0.16), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.6, 0, 1),
-		"hl": x * Vector3(0.0, -0.035, 0.36), "hlp": Vector3(0.4, -1, 0), "hlf": Vector3(-0.3, 0.2, 1), "hln": Vector3(0, 1, 0), "hr": x * Vector3(-0.01, -0.03, -0.05), "hrp": Vector3(-1, -0.4, 0), "hrf": Vector3(0.4, 0.2, 1), "hrn": Vector3(1, 0.3, 0)}, 0.2)
+		"hl": x * Vector3(0.0, -0.035, lerpf(0.36, 0.25, mt)), "hlp": Vector3(0.4, -1, 0), "hlf": Vector3(-0.3, 0.2, 1), "hln": Vector3(0, 1, 0), "hr": x * Vector3(-0.01, -0.03, -0.05), "hrp": Vector3(-1, -0.4, 0), "hrf": Vector3(0.4, 0.2, 1), "hrn": Vector3(1, 0.3, 0)}, 0.2)
 	a.grip = [0.6, 0.8]
 
 
