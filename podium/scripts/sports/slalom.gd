@@ -52,6 +52,7 @@ func _setup() -> void:
 	rp.surface()
 	var rg := RandomNumberGenerator.new()
 	rg.seed = 8
+	rp.chao = minf(-4.6, rp.level(rp.L) - 1.5)      # com o gramado mais alto que isto, a água do terço final sumia debaixo dele
 	rp.scenery(rg)
 	rp.hang(portas)
 	if tipo != "slalom":
@@ -330,10 +331,11 @@ func _novo(i: int, k: int) -> Dictionary:
 
 
 func _world(rg: RandomNumberGenerator) -> void:
-	Stage.ground(self, "mato", Vector2(1400, 1400), Vector3(60, -4.6, 35), {"col": Color("#4f6b34"), "col2": Color("#7d8748")})
+	var y0 := rp.chao
+	Stage.ground(self, "mato", Vector2(1400, 1400), Vector3(60, y0, 35), {"col": Color("#4f6b34"), "col2": Color("#7d8748")})
 	var hh := Node3D.new()
 	add_child(hh)
-	hh.position = Vector3(60, -9, 35)
+	hh.position = Vector3(60, y0 - 4.4, 35)
 	Stage.hills(hh, 520.0, 100.0, Color("#5f7f55"), 6)
 	var t := rp.frame(END)
 	t.origin.y = rp.level(END) + 0.9
@@ -350,14 +352,14 @@ func _world(rg: RandomNumberGenerator) -> void:
 	add_child(b.node())
 	var pts: Array = []
 	for i in 260:
-		var q := Vector3(rg.randf_range(-90, 210), -4.6, rg.randf_range(-110, 180))
+		var q := Vector3(rg.randf_range(-90, 210), y0, rg.randf_range(-110, 180))
 		var np := rp.c.get_closest_point(q)
 		if Vector2(np.x - q.x, np.z - q.z).length() < 23.0:
 			continue
 		pts.append(q)
 	Stage.trees(self, pts, "arvore", 6)
-	Stage.skyline(self, Vector3(60, -4, -260), 420, 34, 8)
-	Stage.stand(self, Vector3(38, -3.4, 96), Vector3(74, -3.4, 90), 11, {"base": 1.4, "seed": 3})
+	Stage.skyline(self, Vector3(60, y0 + 0.6, -260), 420, 34, 8)
+	Stage.stand(self, Vector3(38, y0 + 1.2, 96), Vector3(74, y0 + 1.2, 90), 11, {"base": 1.4, "seed": 3})
 
 
 func _launch() -> void:
