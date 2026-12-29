@@ -250,7 +250,7 @@ func capas(args: Dictionary) -> Image:
 		ps.append([d, Cartaz.leva(d, rng.randi(), 1, {"comp": args.get("comp", ""), "olho": 2})[0].e, null, null])
 		if args.has("varia"):   # percorre uma tabela inteira: --varia=tecnica, fundo, motivo, pal, comp, moldura...
 			var tab: Dictionary = {"tecnica": Impressao.NOMES, "fundo": Fundos.NOMES if not args.has("postais") else Postal.LUGARES, "filme": Paisagem.NOMES, "motivo": Motivos.TODOS, "pal": Banco.capas.paletas, "comp": Banco.capas.composicoes, "moldura": Banco.capas.molduras, "textura": Banco.capas.texturas, "efeito": Banco.capas.efeitos, "fonte": Banco.capas.fontes, "estilo": Banco.capas.estilos.reduce(func(q, x): q[x.nome] = x; return q, {})}[args.varia]
-			var ks: Array = tab.keys().filter(func(q): return String(q).begins_with(args.get("so_com", "")))
+			var ks: Array = tab.keys().filter(func(q): return Array(String(args.get("so_com", "")).split(",")).any(func(z): return String(q).begins_with(z)))
 			var k: String = ks[(i + int(args.get("salta", 0))) % ks.size()]
 			var e: Dictionary = ps[-1][1]
 			if args.varia == "estilo":
@@ -290,6 +290,36 @@ func capas(args: Dictionary) -> Image:
 		t.pinta(Letras.caminho(("%s, %d" % [Banco.capas.composicoes[x[5]][0] if args.get("varia", "") == "comp" else x[5] if x.size() > 5 else x[0].genero, x[0].ano]) if args.has("limpo") else "%d  %s %d  %s" % [x[4], x[0].genero, x[0].ano, x[5] if x.size() > 5 else x[1].comp], "LibreFranklin:wght=700", 0.085, Vector2(0, 0), 0.5), Color.WHITE)
 		c.blend_rect(t.imagem(w, 16, Rect2(-w / 170.0 * 0.5, -0.075, w / 170.0, 0.1)), Rect2i(0, 0, w, 16), Vector2i(3, int(w * 1.5) + 2))
 		return c), int(args.get("colunas", 12)), w + 6, int(w * 1.5) + 20)
+
+
+## Todas as versões de um mesmo filme, uma linha por filme: --o=campanha [--genero=terror --quando=1985 --ano=2027 --n=3]
+func campanha(args: Dictionary) -> Image:
+	var m := Mundo.novo("Estúdio Alvorada", "medio", int(args.get("ano", 2027)), "US", 7)
+	var w := int(args.get("w", 200))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(args.get("semente", 5))
+	var gs: Array = [args.genero] if args.has("genero") else Banco.capas.generos.keys()
+	var linhas := []
+	for i in int(args.get("n", 3)):
+		var g: String = gs[(i * 5) % gs.size()]
+		var ano := int(args.get("quando", 1985 + i * 9))
+		var d := Cartaz.avulsa(m, {"titulo": Nomes.titulo(rng, {"genero": g}, ano), "genero": g, "ano": ano, "semente": rng.randi(), "loc": "", "epoca": "atual"})
+		d.nomes = ["Ana Prado", "Tomás Leal", "Rui Fontes"]
+		d.parte = 3
+		linhas.append(Versoes.campanha(d, Cartaz.sugerir(d, rng.randi()), rng.randi(), m.ano()))
+	var cols: int = linhas.map(func(x): return x.size()).max()
+	var cs := []
+	for l in linhas: for i in cols:
+		var c := Image.create_empty(w + 6, int(w * 1.5) + 20, false, Image.FORMAT_RGBA8)
+		c.fill(Color("1a1f2a"))
+		if i < l.size():
+			c.blit_rect(Capa.monta(l[i].e, w).img, Rect2i(0, 0, w, int(w * 1.5)), Vector2i(3, 0))
+			var t := Svg.new()
+			t.pinta(Letras.caminho(l[i].txt, "LibreFranklin:wght=700", 0.085, Vector2.ZERO, 0.5), Color.WHITE)
+			c.blend_rect(t.imagem(w, 16, Rect2(-w / 170.0 * 0.5, -0.075, w / 170.0, 0.1)), Rect2i(0, 0, w, 16), Vector2i(3, int(w * 1.5) + 2))
+		cs.append(c)
+	var q := int(args.get("colunas", cols))
+	return grade(cs, q, w + 6, int(w * 1.5) + 20)
 
 
 ## Gente real com traços conhecidos, para conferir a semelhança. --de=0 --ate=40, ou --nomes="Fulano,Sicrana"; --ano muda a idade.

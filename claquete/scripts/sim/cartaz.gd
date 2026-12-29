@@ -20,6 +20,7 @@ static func dados(m: Mundo, f: Dictionary) -> Dictionary:
 	var d := {"id": f.id, "titulo": f.titulo, "genero": f.genero, "genero2": f.genero2, "ano": m.ano(), "iso": l.get("iso", f.pais), "pais": f.pais, "epoca": f.epoca, "tema": f.temas[0] if f.temas.size() else "", "visual": l.get("visual", "cidade"), "loc": f.loc,
 		"real": false, "estudio": m.estudio.nome, "nomes": [], "fama": 0.0, "ficha": [], "selos": []}
 	d.objeto = f.get("objeto", "")
+	d.parte = int(f.get("parte", 1))
 	var ps: Array = f.papeis.duplicate()
 	ps.sort_custom(func(a, b): return (a.peso + (0.5 if a.nome_cartaz else 0.0)) > (b.peso + (0.5 if b.nome_cartaz else 0.0)))
 	d.pers = []
@@ -182,6 +183,7 @@ static func sugerir(d: Dictionary, semente: int, comp := "", estilo := {}) -> Di
 		var pesos := {}
 		for k in C.composicoes:
 			var q: Array = C.composicoes[k]
+			if q.size() > 3 and ano < int(q[3]): continue
 			if int(q[1]) > d.pers.size(): continue
 			if d.real and q[2] not in ["conceito", "longe"]: continue
 			var p := float(G.comp.get(k, 0)) * (0.0 if es.has("real") else (0.12 if es.has("pal") else 1.0)) + float(es.comp.get(k, 0)) * (2.0 if es.has("pal") else 0.8)
@@ -305,7 +307,7 @@ static func sugerir(d: Dictionary, semente: int, comp := "", estilo := {}) -> Di
 	e.fonte2 = _um(r, ["LeagueGothic", "LeagueGothic", "BebasNeue", "LibreFranklin:wght=600"])
 	e.frase = _um(r, C.frases[g]) if r.randf() < (0.7 if not d.real else 0.0) else ""
 	if comp == "carta" or comp in CapaIdeias.SEM_FRASE or comp in CapaAutor.SEM_FRASE: e.frase = ""
-	if comp in CapaIdeias.SEM_NOMES: e.nomes = []
+	if comp in CapaIdeias.SEM_NOMES or comp in CapaAutor2.SEM_NOMES: e.nomes = []
 	e.ficha = d.ficha if comp not in CapaAutor.SEM_FICHA else []
 	e.estreia = d.estreia if comp not in CapaAutor.SEM_FICHA else ""
 	e.estudio = d.estudio

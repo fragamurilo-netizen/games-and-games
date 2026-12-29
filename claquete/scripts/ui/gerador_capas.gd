@@ -75,7 +75,7 @@ func _poe_leva(nome: String, capas: Array) -> void:
 	g.levas = g.levas.slice(maxi(0, g.levas.size() - 11))
 	var vistas := {}
 	for x in capas:
-		Cartaz._herda(x.e, base, g.segura)
+		if nome != "Campanha completa": Cartaz._herda(x.e, base, g.segura)
 		var k := Cartaz.assinatura(x.e)
 		x.repete = vistas.has(k)
 		vistas[k] = true
@@ -93,6 +93,12 @@ func _nova_leva() -> void:
 
 func _do_roteiro() -> void:
 	_poe_leva("O objeto de cena", Cartaz.ideias(_pedido(), base, g.segura))
+	_monta()
+
+
+## O mesmo filme em todas as versões: teaser, uma por personagem, arte, outra época e edições para casa.
+func _campanha() -> void:
+	_poe_leva("Campanha completa", Versoes.campanha(_pedido(), g.sel.e if g.sel else base, randi(), t.m.ano()))
 	_monta()
 
 
@@ -136,7 +142,7 @@ func _toca(x: Dictionary, duplo: bool) -> void:
 		return
 	g.sel = x
 	if duplo:
-		prancheta.call(x.e)
+		prancheta.call(_sem_caixa(x.e))
 		return
 	_monta_lado()
 	_marca()
@@ -150,6 +156,13 @@ func _guarda(x: Dictionary) -> void:
 	_monta_lado()
 	_marca()
 	_diz()
+
+
+## Fita, disco e moldura mostram a capa; para a prancheta vai só o papel.
+static func _sem_caixa(e: Dictionary) -> Dictionary:
+	var x := e.duplicate(true)
+	x.erase("caixa")
+	return x
 
 
 static func _onde(v: Array, e: Dictionary) -> int:
@@ -226,7 +239,7 @@ func _comandos() -> Control:
 	gera.add_theme_font_size_override("font_size", 19)
 	var corrige := Ui.bot("Revisar leva", _provar)
 	corrige.disabled = g.aba != "leva" or not _leva()
-	var tudo := Ui.coluna([cabeca.call(), Ui.linha([Ui.cresce(Ui.bot("Do roteiro", _do_roteiro)), Ui.cresce(corrige)], 5), rol, gera], 9)
+	var tudo := Ui.coluna([cabeca.call(), Ui.linha([Ui.cresce(Ui.bot("Do roteiro", _do_roteiro)), Ui.cresce(corrige)], 5), rol, Ui.bot_ic("mais", _campanha, "Teaser, uma por personagem, cartaz de arte, outra época, fita, disco e parede, a partir da capa marcada", 17, "Campanha completa"), gera], 9)
 	tudo.custom_minimum_size.x = 268
 	return tudo
 
@@ -365,10 +378,10 @@ func _monta_lado() -> void:
 	bots.add_child(Ui.bot_ic("mais", _varia, "18 versões desta capa, cada uma com uma parte trocada", 16, "Variações"))
 	bots.add_child(Ui.bot_ic("repetir", _cruza, "Escolha outra capa na parede: nascem filhas com pedaços das duas", 16, "Desistir" if g.par else "Cruzar"))
 	bots.add_child(Ui.bot_ic("estrela" if tem else "estrela_o", _guarda.bind(x), "Tirar das guardadas" if tem else "Guardar para comparar depois", 16, "Guardada" if tem else "Guardar"))
-	if f.id != "avulsa": bots.add_child(Ui.bot_ic("ok", func(): usa.call(x.e, x.get("nota", 60.0)), "Vira a capa oficial sem passar pela prancheta", 16, "Usar já"))
+	if f.id != "avulsa": bots.add_child(Ui.bot_ic("ok", func(): usa.call(_sem_caixa(x.e), x.get("nota", 60.0)), "Vira a capa oficial sem passar pela prancheta", 16, "Usar já"))
 	for b in bots.get_children(): Ui.cresce(b)
 	_lado.add_child(bots)
-	_lado.add_child(Ui.bot("Levar para a prancheta", func(): prancheta.call(x.e), true))
+	_lado.add_child(Ui.bot("Levar para a prancheta", func(): prancheta.call(_sem_caixa(x.e)), true))
 
 
 # ---------------------------------------------------------------- peças

@@ -44,6 +44,9 @@ const FONTES_EXTRAS := {
 	"taro": ["Cinzel:wght=700"], "jornal": ["UnifrakturCookBold", "PlayfairDisplay:wght=800"],
 	"au_palavras": ["LeagueGothic"], "au_termica": ["VT323"], "au_passaporte": ["LibreFranklin:wght=800", "LibreFranklin:wght=500", "SpecialElite", "VT323"],
 	"au_ingresso": ["BebasNeue", "LibreFranklin:wght=600"], "au_vinil": ["LibreFranklin:wght=800"], "au_revista": ["AbrilFatface", "Anton", "LibreFranklin:wght=700"], "au_letreiro": ["BebasNeue"], "au_planta": ["Caveat:wght=700"],
+	"au_envelope": ["LibreFranklin:wght=800", "SpecialElite"], "au_elevador": ["VT323"], "au_metro": ["LibreFranklin:wght=600"], "au_marquise": ["BebasNeue"], "au_livro": ["LibreFranklin:wght=800", "LibreFranklin:wght=600"], "au_investigacao": ["SpecialElite"],
+	"au_barras": ["LibreFranklin:wght=600"], "au_celular": ["LibreFranklin:wght=600", "LibreFranklin:wght=500"], "au_arcade": ["VT323"], "au_cedula": ["AbrilFatface", "LibreFranklin:wght=600", "SpecialElite"], "au_radar": ["VT323"], "au_contato": ["LibreFranklin:wght=600"],
+	"au_raiox": ["LibreFranklin:wght=800", "VT323"], "au_arvore": ["AbrilFatface"], "au_figurinha": ["BebasNeue", "LibreFranklin:wght=800"],
 	"hq": ["Anton", "Bangers"], "vhs": ["BebasNeue", "Michroma", "Anton"]}
 
 
@@ -53,6 +56,7 @@ static func fontes(e: Dictionary) -> void:
 	Letras.fonte(e.fonte2)
 	if e.frase != "": Letras.fonte("LibreFranklin:wght=500")
 	for nome in FONTES_EXTRAS.get(e.comp, []): Letras.fonte(nome)
+	if e.get("caixa", "") != "": for nome in ["LibreFranklin:wght=800", "LibreFranklin:wght=700", "LibreFranklin:wght=600", "Michroma"]: Letras.fonte(nome)
 
 
 static func textura(e: Dictionary, w: int) -> ImageTexture:
@@ -264,6 +268,12 @@ static func _paineis(s: Svg, e: Dictionary, c: Array, w := 400) -> Array:
 
 ## Devolve {img, titulo (área), rostos, contraste, letra (altura da menor linha do título), nomes_c}.
 static func monta(e: Dictionary, w: int) -> Dictionary:
+	if e.get("caixa", "") != "":   # a mesma capa, agora como objeto
+		var chapa := e.duplicate()
+		chapa.erase("caixa")
+		var info := monta(chapa, w)
+		info.img = Caixa.monta(info.img, e, e.caixa)
+		return info
 	if CapaReal.tem(e.comp): return CapaReal.monta(e, w)
 	if CapaAutor.tem(e.comp): return CapaAutor.monta(e, w)
 	var h := int(w * 1.5)

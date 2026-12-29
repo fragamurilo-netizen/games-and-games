@@ -10,12 +10,13 @@ const TITULO := {"au_quadro": [0.72, 0.27, "bloco"], "au_linhas": [0.87, 0.34, "
 	"au_mesa": [0.85, 0.4, "bloco"], "au_xadrez": [0.87, 0.34, "bloco"], "au_passaporte": [0.8, 0.34, "bloco"], "au_ingresso": [0.68, 0.4, "bloco"], "au_vinil": [0.8, 0.44, "bloco"], "au_revista": [0.8, 0.5, "bloco"],
 	"au_letreiro": [0.33, 0.52, "bloco"], "au_campo": [0.86, 0.36, "bloco"], "au_labirinto": [0.86, 0.38, "bloco"], "au_escadas": [0.85, 0.42, "bloco"], "au_lua": [0.84, 0.42, "bloco"], "au_borda": [0.79, 0.28, "bloco"],
 	"au_constelacao": [0.85, 0.4, "bloco"], "au_flores": [0.85, 0.42, "bloco"], "au_quebra": [0.86, 0.38, "bloco"], "au_planta": [0.84, 0.4, "bloco"], "au_retrovisor": [0.8, 0.44, "bloco"], "au_geometria": [0.17, 0.44, "bloco"],
-	"au_praia": [0.84, 0.44, "bloco"], "au_fios": [0.85, 0.42, "bloco"]}
-const COM_MOTIVO := ["au_mesa", "au_xadrez", "au_praia", "au_borda"]
-const SEM_FRASE := ["au_passos", "au_revista", "au_ingresso", "au_passaporte", "au_letreiro"]
-const SEM_FICHA := ["au_passaporte", "au_ingresso"]     ## os créditos já fazem parte do desenho
-const SEM_VEU := ["au_quadro", "au_passos", "au_mesa", "au_xadrez", "au_passaporte", "au_ingresso", "au_vinil", "au_letreiro", "au_labirinto", "au_escadas", "au_borda", "au_planta", "au_geometria", "au_janelas", "au_iris", "au_globo", "au_sombra", "au_trancado"]
-const LISAS := ["au_quadro", "au_passos", "au_mesa", "au_xadrez", "au_passaporte", "au_ingresso", "au_vinil", "au_labirinto", "au_escadas", "au_borda", "au_planta", "au_geometria", "au_praia", "au_sombra"]
+	"au_praia": [0.84, 0.44, "bloco"], "au_fios": [0.85, 0.42, "bloco"],
+	"au_holofote": [0.16, 0.44, "bloco"], "au_corredor": [0.86, 0.38, "bloco"], "au_espiral": [0.86, 0.36, "bloco"], "au_envelope": [0.72, 0.4, "bloco"], "au_mapa": [0.84, 0.42, "bloco"], "au_teclado": [0.17, 0.5, "bloco"], "au_elevador": [0.86, 0.38, "bloco"], "au_metro": [0.83, 0.46, "bloco"], "au_tabuleiro": [0.16, 0.46, "bloco"], "au_marquise": [0.33, 0.44, "bloco"], "au_monstro": [0.87, 0.36, "bloco"], "au_livro": [0.2, 0.42, "bloco"], "au_domino": [0.17, 0.46, "bloco"], "au_investigacao": [0.85, 0.38, "bloco"], "au_cabine": [0.895, 0.26, "bloco"], "au_tarja": [0.34, 0.36, "bloco"], "au_synth": [0.2, 0.5, "bloco"], "au_camadas": [0.86, 0.38, "bloco"], "au_guardachuvas": [0.85, 0.42, "bloco"], "au_fosforos": [0.17, 0.46, "bloco"], "au_porta": [0.86, 0.38, "bloco"], "au_barras": [0.85, 0.32, "bloco"], "au_tinta": [0.85, 0.4, "bloco"], "au_placa": [0.86, 0.38, "bloco"], "au_iceberg": [0.86, 0.36, "bloco"], "au_varal": [0.84, 0.42, "bloco"], "au_celular": [0.89, 0.26, "bloco"], "au_arcade": [0.2, 0.44, "bloco"], "au_cedula": [0.8, 0.4, "bloco"], "au_fundo": [0.17, 0.46, "bloco"], "au_radar": [0.86, 0.38, "bloco"], "au_contato": [0.88, 0.28, "bloco"], "au_raiox": [0.86, 0.38, "bloco"], "au_teia": [0.86, 0.36, "bloco"], "au_arvore": [0.87, 0.34, "bloco"], "au_baloes": [0.86, 0.38, "bloco"], "au_figurinha": [0.76, 0.3, "bloco"], "au_estrada": [0.85, 0.42, "bloco"], "au_trilho": [0.2, 0.5, "bloco"]}
+const COM_MOTIVO := ["au_mesa", "au_xadrez", "au_praia", "au_borda", "au_monstro", "au_placa", "au_investigacao", "au_mapa"]
+const SEM_FRASE := ["au_passos", "au_revista", "au_ingresso", "au_passaporte", "au_letreiro", "au_envelope", "au_marquise", "au_tarja", "au_livro", "au_cedula", "au_figurinha", "au_celular", "au_contato", "au_cabine"]
+const SEM_FICHA := ["au_passaporte", "au_ingresso", "au_envelope", "au_figurinha", "au_cedula"]     ## os créditos já fazem parte do desenho
+const SEM_VEU := ["au_quadro", "au_passos", "au_mesa", "au_xadrez", "au_passaporte", "au_ingresso", "au_vinil", "au_letreiro", "au_labirinto", "au_escadas", "au_borda", "au_planta", "au_geometria", "au_janelas", "au_iris", "au_globo", "au_sombra", "au_trancado", "au_holofote", "au_espiral", "au_envelope", "au_teclado", "au_elevador", "au_metro", "au_tabuleiro", "au_marquise", "au_livro", "au_domino", "au_cabine", "au_tarja", "au_camadas", "au_fosforos", "au_barras", "au_tinta", "au_cedula", "au_contato", "au_figurinha", "au_celular", "au_placa", "au_guardachuvas"]
+const LISAS := ["au_quadro", "au_passos", "au_mesa", "au_xadrez", "au_passaporte", "au_ingresso", "au_vinil", "au_labirinto", "au_escadas", "au_borda", "au_planta", "au_geometria", "au_praia", "au_sombra", "au_holofote", "au_espiral", "au_envelope", "au_teclado", "au_elevador", "au_metro", "au_tabuleiro", "au_marquise", "au_livro", "au_domino", "au_cabine", "au_tarja", "au_camadas", "au_fosforos", "au_barras", "au_tinta", "au_cedula", "au_contato", "au_figurinha", "au_celular", "au_placa", "au_guardachuvas", "au_mapa", "au_investigacao", "au_arcade", "au_synth", "au_raiox", "au_radar", "au_estrada", "au_varal"]
 
 
 static func tem(comp: String) -> bool:
@@ -57,6 +58,7 @@ static func lugares(comp: String, n: int, _h: float) -> Array:
 		"au_fios": v = [[0, 1.0, 1.02, 0.076, 0, true]]
 		"au_xadrez": for i in mini(n, 4): v.append([i, [0.6, 1.4, 0.2, 1.8][i], [0.5, 0.9, 1.3, 1.7][i], 0.125, 0, false])
 		"au_mesa": v = [[0, 1.0, 1.14, 0.15, 6, false]]
+		_: v = CapaAutor2.lugares(comp, n)
 	return v.filter(func(q): return q[0] < n)
 
 
@@ -283,6 +285,7 @@ static func cena(e: Dictionary, c: Array, t: Dictionary, w: int, h: int) -> Arra
 		"au_geometria": _geometria(im, e, c, qs, r, w, h)
 		"au_praia": _praia(im, e, c, r, w, h)
 		"au_fios": _fios(im, e, c, qs, r, w, h)
+		_: im = CapaAutor2.cena(im, e, c, qs, amb, r, w, h, rostos, quem)
 	CapaReal._folha(im, s, w, h)
 	return [im, rostos, quem]
 
@@ -1149,11 +1152,11 @@ static func monta(e: Dictionary, w: int) -> Dictionary:
 	var im: Image = v[0]
 	im.convert(Image.FORMAT_RGBA8)
 	var info := {"rostos": v[1], "quem": v[2], "titulo": t.caixa}
-	if e.comp in ["au_globo", "au_ampulheta", "au_iris", "au_letreiro", "au_retrovisor", "au_lua", "au_flores", "au_fios"]:
+	if e.comp in ["au_globo", "au_ampulheta", "au_iris", "au_letreiro", "au_retrovisor", "au_lua", "au_flores", "au_fios"] or e.comp in CapaAutor2.FILMADAS:
 		CapaReal.revela(im, c, 0.12, e.trato == "pb")
 		Luz.fulgor(im, 0.7, 0.34)
 		Luz.vinheta(im, c[0].darkened(0.6), 0.45)
-	elif e.trato == "pb" and e.comp not in ["au_termica", "au_planta"]: im.adjust_bcs(1.0, 1.05, 0.0)
+	elif e.trato == "pb" and e.comp not in ["au_termica", "au_planta", "au_radar", "au_raiox"]: im.adjust_bcs(1.0, 1.05, 0.0)
 	var tec: String = e.get("tecnica", "")
 	if tec not in Impressao.TUDO: Impressao.aplica(im, tec, c, e.semente)
 	Capa._letreiro(im, e, c, t, w, h, r, info)
