@@ -186,7 +186,7 @@ func _zona() -> void:
 			var m := lerpf(a, b, 0.62 if int(portas[k][2]) < 0 else 0.5)
 			zona = Vector2(m - 3.6, m + 3.6)
 	for s: float in [zona.x, zona.y]:
-		var y := rp.level(s) + 3.1
+		var y := rp.level(s) + 5.1      # acima da câmera, para não tapar a descida
 		var t := rp.frame(s)
 		var b := Build.new()
 		b.color(Color("#30343c"), 0.5)
@@ -199,7 +199,7 @@ func _zona() -> void:
 		for k in 7:
 			b.box(Vector3((k - 3) * 1.8, 0, 0), Vector3(0.45, 0.43, 0.06), Basis(Vector3.BACK, 0.5))
 		add_child(b.node())
-	var lb := Stage.label(self, "ZONA DE ROLO", rp.point(zona.x, 0.0, rp.level(zona.x) + 3.75) - rp.frame(zona.x).basis.z * 0.04, 0.55, Color("#ffd21f"))
+	var lb := Stage.label(self, "ZONA DE ROLO", rp.point(zona.x, 0.0, rp.level(zona.x) + 5.75) - rp.frame(zona.x).basis.z * 0.04, 0.55, Color("#ffd21f"))
 	lb.basis = rp.frame(zona.x).basis * Basis(Vector3.UP, PI)
 
 
