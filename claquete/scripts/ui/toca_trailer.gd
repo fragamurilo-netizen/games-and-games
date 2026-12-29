@@ -77,6 +77,7 @@ const COM_TEXTO := ["cartela", "credito", "titulo", "data", "estudio", "louros",
 var m: Mundo
 var f: Dictionary
 var tr: Dictionary
+var marca := {}
 var cheio := false
 var t := 0.0
 var tocando := false
@@ -91,6 +92,7 @@ var _quadro: Control
 var _fatias := []         ## recortes da tela dividida, quatro por plano
 var _a: Control            ## plano que sai
 var _b: Control            ## plano que entra
+var _casa: Abertura        ## a abertura do estúdio, por cima do plano dela
 var _pelicula: ColorRect
 var _guia: Control
 var _barra: Control
@@ -141,7 +143,8 @@ static func novo(mundo: Mundo, filme: Dictionary, trailer: Dictionary, op := {})
 	x._copia_cortada=censura.get("versao","")=="cortada" and int(censura.get("diretor",-1))<0
 	x._genero = trailer.genero if trailer.has("genero") else Trailer.genero(filme, trailer.promessa)
 	x._formato = trailer.get("formato", filme.formato)
-	x._estudio = trailer.get("marca", {}).get("nome", mundo.estudio.nome)
+	x.marca = trailer.marca if trailer.has("marca") else Trailer.marca_de(mundo, filme)
+	x._estudio = x.marca.get("nome", mundo.estudio.nome)
 	x.tr = trailer
 	x.cheio = op.get("cheio", false)
 	x._parado = op.get("parado", false)
@@ -197,6 +200,12 @@ func _ready() -> void:
 	(_b.material as ShaderMaterial).shader = br
 	_a.draw.connect(func(): _pinta(_a, _atual - 1))
 	_b.draw.connect(func(): _pinta(_b, _atual))
+	if marca.has("simbolo") and cortes.any(func(c): return c.t == "estudio"):   # a casa abre a sessão com a cena dela
+		_casa = Abertura.nova(marca, false)
+		_casa.fim_preto = false
+		_casa.tocando = false
+		_casa.visible = false
+		_quadro.add_child(_casa)
 	_guia = Control.new()
 	_guia.mouse_filter = MOUSE_FILTER_IGNORE
 	_guia.draw.connect(_contagem)
@@ -246,7 +255,8 @@ func _arruma() -> void:
 	var q := Vector2(w, w / formato).floor()
 	_quadro.position = ((area - q) * 0.5).floor()
 	_quadro.size = q
-	for x in [_a, _b, _guia, _pelicula]:
+	for x in [_a, _b, _casa, _guia, _pelicula]:
+		if x == null: continue
 		x.position = Vector2.ZERO
 		x.size = q
 	_legenda.position = Vector2(q.x * 0.1, q.y * 0.54)
@@ -414,6 +424,15 @@ func _som() -> void:
 			# O título da cópia abre a sessão. O do trailer encerra a subida da trilha.
 			if c.t == "titulo": c.t = "cartela"
 	_notas = Som.partitura(mapa, Trailer.musica(f, tr), era)
+	if _casa and era != "mudo" and cortes[0].t == "estudio" and marca.get("som", "fanfarra") != "silencio":   # a assinatura da casa toca por cima do começo da trilha
+		var d: float = cortes[0].dur
+		var abre := []
+		for x in Abertura.partitura(_casa.marca):
+			var s := (float(x[0]) - _da_casa(0.0, d)) / maxf(0.01, _da_casa(d, d) - _da_casa(0.0, d)) * d
+			if s >= 0.0 and s < d - 0.2 and x[1] not in ["projetor", "drone"]: abre.append([s, x[1], x[2], x[3] * 0.8])
+		if abre:
+			_notas = abre + _notas.filter(func(q): return q[0] > d * 0.8)
+			_notas.sort_custom(func(a, b): return a[0] < b[0])
 	if tr.get("filme", false):
 		var notas := []
 		var i := 0
@@ -425,6 +444,22 @@ func _som() -> void:
 			q[3] *= 0.35 if p.t == "quadro" else 0.56
 			notas.append(q)
 		_notas = notas
+
+
+## O corte da marca é mais curto que a abertura inteira: a cena anda um pouco mais depressa e termina com o nome aceso.
+func _da_casa(s: float, dura: float) -> float:
+	var ate := minf(_casa.dur - 0.7, maxf(4.4, dura))
+	return lerpf(maxf(0.0, ate - dura * 1.5), ate, clampf(s / maxf(dura, 0.01), 0.0, 1.0))
+
+
+func _mostra_casa() -> void:
+	if _casa == null: return
+	var c: Dictionary = cortes[_atual]
+	_casa.visible = c.t == "estudio"
+	if not _casa.visible: return
+	var s := t - ini[_atual]
+	_casa.modulate.a = _b.modulate.a * (1.0 if _parado else clampf((c.dur - s) / 0.3, 0.0, 1.0))
+	_casa.quadro(_da_casa(c.dur * 0.92 if _reduz or _parado else s, c.dur))
 
 
 func _nota(q: Array) -> void:
@@ -525,7 +560,8 @@ func _process(dt: float) -> void:
 	if c.has("resposta") and (letra == "" or (c.resposta != "" and t - ini[k] >= float(c.dur) * 0.47)): letra = c.resposta
 	_legenda.text = letra if _legendas else ""
 	_efeitos_de_lente(c, t - ini[k])
-	(_b.material as ShaderMaterial).set_shader_parameter("faixa", ((t - ini[_atual]) / c.dur * 1.9 - 0.45) if c.t in ["titulo", "estudio"] and era != "mudo" and not _reduz else -1.0)
+	(_b.material as ShaderMaterial).set_shader_parameter("faixa", ((t - ini[_atual]) / c.dur * 1.9 - 0.45) if (c.t == "titulo" or c.t == "estudio" and _casa == null) and era != "mudo" and not _reduz else -1.0)
+	_mostra_casa()
 	_a.queue_redraw()
 	_b.queue_redraw()
 	if _barra.visible: _linha.queue_redraw()
@@ -611,9 +647,7 @@ func _pinta(no: Control, k: int) -> void:
 			if l:
 				var e := 1.0 + 0.7 * pow(1.0 - clampf(s / 0.22, 0.0, 1.0), 2.0)
 				no.draw_texture_rect(l, _meio(q, e), false, Color(1, 1, 1, clampf(s / 0.12, 0, 1)))
-	elif c.t == "estudio" and tr.get("marca", {}).has("simbolo"):
-		Vinheta.desenha(no, tr.marca, Rect2(Vector2.ZERO, q), 2.5 if _reduz else s)
-	elif c.t != "preto":
+	elif c.t != "preto" and not (c.t == "estudio" and _casa):
 		if era != "mudo" and c.t not in ["estudio", "classifica"]: _atras(no, k, s, u, q)
 		var l: Texture2D = _tex.get(chave_txt(c))
 		if l:

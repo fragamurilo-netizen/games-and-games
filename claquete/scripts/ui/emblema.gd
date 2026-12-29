@@ -6,6 +6,7 @@ const PARTES := ["simbolo", "nome", "lema"]
 var marca := {}
 var partes := {}          ## nome da parte -> TextureRect
 var medida := {}
+var base := {}            ## onde cada parte descansa, para quem anima
 var vivo := false         ## um reflexo atravessa o logotipo de tempos em tempos
 var so := ""              ## só uma das partes
 var altura := 0           ## resolução pedida; 0 calcula pelo tamanho na tela
@@ -36,9 +37,25 @@ static func ficha(d: Dictionary, lado := 44.0, raio := 5) -> PanelContainer:
 	p.mouse_filter = MOUSE_FILTER_IGNORE
 	if c.simbolo == "" and c.moldura == "": c.simbolo = "monograma"
 	c.arranjo = "emblema"
-	if c.material in ["neon", "vidro", "gravura"]: c.material = "chapado"
+	if c.material in ["neon", "vidro", "gravura", "fogo"]: c.material = "chapado"
 	c.efeito = ""
 	p.add_child(novo(c, false, "simbolo"))
+	return p
+
+
+## Placa larga com a marca inteira sobre a cor de fundo dela: casas rivais, fichas e contratos.
+static func placa(d: Dictionary, tam: Vector2, raio := 5) -> PanelContainer:
+	var c := Marca.completa(d)
+	var p := PanelContainer.new()
+	p.custom_minimum_size = tam
+	p.size_flags_vertical = SIZE_SHRINK_CENTER
+	var s := Ui.caixa(Color(c.cores[0]), raio, 0, Color(Color(c.cores[1]), 0.35))
+	s.set_content_margin_all(maxf(3.0, tam.y * 0.08))
+	p.add_theme_stylebox_override("panel", s)
+	p.material = Ui.brilho()
+	p.mouse_filter = MOUSE_FILTER_IGNORE
+	if tam.x < 150: c.lema = ""
+	p.add_child(novo(c))
 	return p
 
 
@@ -83,10 +100,12 @@ func _arruma() -> void:
 		if refaz:
 			no.texture = Marca.parte(marca, n, clampi(int(px * r.size.y), 24, 1000))
 			Lustro.veste(no.material, marca)
+			(no.material as ShaderMaterial).set_shader_parameter("fundura", clampf(0.46 / r.size.y, 0.36, 1.5))
 		var f := Marca.folga(r)
 		no.position = o + (r.position - Vector2(f, f)) * k
 		no.size = (r.size + Vector2(f, f) * 2.0) * k
 		no.pivot_offset = no.size * 0.5
+		base[n] = no.position
 	if refaz: _feita = px
 
 

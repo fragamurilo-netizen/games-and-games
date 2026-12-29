@@ -11,8 +11,9 @@ const LISTA := {   # id: [nome, descrição, duração]
 	"holofotes": ["Noite de estreia", "Holofotes varrem o céu sobre a cidade.", 7.0], "cortina": ["Cortina de veludo", "A cortina abre e o refletor acha o logotipo.", 6.8], "neon": ["Neon na chuva", "Os tubos piscam até firmar numa parede molhada.", 6.8],
 	"constelacao": ["Constelação", "As estrelas se ligam por linhas de luz.", 7.2], "farol": ["Farol na tempestade", "O facho passa e revela o nome entre as ondas.", 7.2], "forja": ["Forja", "Metal em brasa esfria debaixo de faíscas.", 7.0],
 	"tinta": ["Tinta no papel", "Gotas de tinta se abrem e formam o desenho.", 6.8], "lacre": ["Carta lacrada", "O carimbo desce sobre a cera quente.", 6.4], "recortes": ["Livro de recortes", "Morros de papel se levantam em camadas.", 6.8],
-	"fliperama": ["Fliperama", "Quadradinhos caem e montam o logotipo.", 6.6], "fita": ["Fita de vídeo", "Chuvisco, listras e uma imagem que se acerta.", 6.4], "vitral": ["Vitral", "Cacos coloridos se encaixam contra a luz.", 7.0], "relampago": ["Relâmpago", "Cada clarão mostra um pedaço da montanha.", 6.8]}
-const SONS := {"fanfarra": "Fanfarra", "cordas": "Orquestra", "piano": "Piano solo", "sino": "Coro e sinos", "caixinha": "Caixinha de música", "orgao": "Órgão de cinema", "sinte": "Sintetizador", "tambor": "Tambores", "impacto": "Impacto", "projetor": "Só o projetor", "silencio": "Silêncio"}
+	"fliperama": ["Fliperama", "Quadradinhos caem e montam o logotipo.", 6.6], "fita": ["Fita de vídeo", "Chuvisco, listras e uma imagem que se acerta.", 6.4], "vitral": ["Vitral", "Cacos coloridos se encaixam contra a luz.", 7.0], "relampago": ["Relâmpago", "Cada clarão mostra um pedaço da montanha.", 6.8],
+	"livre": ["Monte a sua", "Você escolhe o fundo, a entrada do logotipo e até quatro efeitos.", 6.2]}
+const SONS := {"fanfarra": "Fanfarra", "cordas": "Orquestra", "piano": "Piano solo", "sino": "Coro e sinos", "caixinha": "Caixinha de música", "orgao": "Órgão de cinema", "sinte": "Sintetizador", "tambor": "Tambores", "impacto": "Impacto", "suspense": "Cordas em suspense", "coro": "Coro", "trovao": "Trovão", "projetor": "Só o projetor", "silencio": "Silêncio"}
 ## Assinatura sonora: [segundo, instrumento, semitons, volume]. O acorde grande cai junto com o nome.
 const NOTAS := {
 	"fanfarra": [[0.0, "tarola", 0, 0.25], [0.12, "tarola", 0, 0.28], [0.24, "tarola", 0, 0.32], [0.36, "tarola", 0, 0.36], [0.5, "metais", 0, 0.5], [0.5, "bumbo", 0, 0.6], [0.95, "metais", 0, 0.45], [1.15, "metais", 4, 0.5], [1.4, "metais", 7, 0.55], [1.9, "metais", 5, 0.5], [2.4, "metais", 12, 0.75], [2.4, "metais", 7, 0.6], [2.4, "metais", 4, 0.6], [2.4, "metais", -12, 0.7], [2.4, "prato", 0, 0.5], [2.4, "bumbo", 0, 0.9], [2.4, "cordas", 0, 0.5], [3.4, "metais", 12, 0.6], [3.4, "metais", 16, 0.6], [3.4, "metais", 7, 0.55], [3.4, "metais", 0, 0.55], [3.4, "prato", 0, 0.6], [3.4, "boom", 0, 0.5], [3.4, "cordas", 12, 0.5], [3.4, "cordas", 4, 0.5]],
@@ -25,6 +26,9 @@ const NOTAS := {
 	"tambor": [[0.2, "bumbo", -5, 0.6], [0.5, "bumbo", -5, 0.5], [0.7, "tarola", -8, 0.3], [0.9, "bumbo", -5, 0.7], [1.2, "bumbo", 0, 0.5], [1.35, "bumbo", 0, 0.5], [1.5, "tarola", -8, 0.4], [1.7, "bumbo", -5, 0.8], [1.95, "tarola", -5, 0.4], [2.1, "tarola", -5, 0.5], [2.25, "tarola", -3, 0.6], [2.4, "boom", 5, 0.9], [2.4, "metais", -12, 0.5], [2.9, "bumbo", -5, 0.6], [3.1, "tarola", -5, 0.5], [3.4, "boom", 0, 1.0], [3.4, "prato", 0, 0.5], [3.4, "coro", 0, 0.4]],
 	"impacto": [[0.0, "drone", 0, 0.5], [0.0, "subida", 0, 0.7], [2.4, "braam", 0, 0.75], [2.4, "boom", 0, 1.0], [3.4, "braam", -4, 0.6], [3.4, "boom", -4, 0.8], [3.4, "coro", 3, 0.35], [4.4, "tique", 0, 0.3]],
 	"projetor": [[0.0, "projetor", 0, 0.5], [1.0, "projetor", 0, 0.5], [2.0, "projetor", 0, 0.5], [3.0, "projetor", 0, 0.45], [4.0, "projetor", 0, 0.4], [5.0, "projetor", 0, 0.3], [2.4, "tique", 0, 0.4], [3.4, "piano", 0, 0.35]],
+	"suspense": [[0.2, "cordas", 0, 0.4], [0.9, "cordas", 1, 0.42], [1.6, "cordas", 6, 0.5], [2.4, "cordas", 7, 0.55], [2.4, "bumbo", -5, 0.6], [2.9, "pizzicato", 12, 0.5], [3.1, "pizzicato", 0, 0.55], [3.4, "cordas", -5, 0.5], [3.4, "piano", -12, 0.5]],
+	"coro": [[0.2, "coro", 0, 0.4], [0.2, "coro", -5, 0.35], [1.3, "coro", 4, 0.45], [2.4, "coro", 7, 0.55], [2.4, "coro", 0, 0.5], [2.4, "bumbo", 0, 0.45], [3.4, "coro", 12, 0.55], [3.4, "coro", 4, 0.45], [3.4, "orgao", 0, 0.3]],
+	"trovao": [[0.0, "drone", 0, 0.45], [0.5, "estatica", 0, 0.3], [0.7, "boom", -5, 0.9], [0.9, "prato", -12, 0.4], [2.4, "boom", 0, 0.8], [2.4, "braam", -5, 0.5], [3.4, "cordas", -12, 0.4], [3.4, "cordas", -11, 0.3]],
 	"silencio": []}
 
 signal acabou
@@ -37,9 +41,11 @@ var tocando := true
 var com_som := true
 var fim_preto := true      ## escurece no fim, como numa cópia de cinema
 var emb: Emblema
+var _ref: Emblema          ## o mesmo logotipo refletido no piso, só quando pedem
 var _camadas := []
 var _vozes: Array[AudioStreamPlayer] = []
 var _ja := 0
+var _ordem := []
 var _c1: Color
 var _c2: Color
 var _c0: Color
@@ -92,6 +98,7 @@ func veste(d: Dictionary) -> void:
 	if id == "relampago" and m.material in ["chapado", "papel", "giz"]: m.material = "prata"
 	_c0 = Color(marca.cores[0]); _c1 = Color(marca.cores[1]); _c2 = Color(marca.cores[2])
 	if emb: emb.veste(m)
+	if emb: _piso(m)
 	quadro(t)
 
 
@@ -103,6 +110,37 @@ func repetir() -> void:
 	for v in _vozes: v.stop()
 
 
+func _piso(m: Dictionary) -> void:
+	var quer: bool = id == "livre" and "reflexo" in marca.enfeites
+	if not quer:
+		if _ref: _ref.queue_free()
+		_ref = null
+		return
+	if _ref == null:
+		_ref = Emblema.novo(m)
+		add_child(_ref)
+		move_child(_ref, emb.get_index())
+	else: _ref.veste(m)
+	_ajusta()
+
+
+## O reflexo copia a posição e o estado de cada parte e vira de cabeça para baixo no pé do logotipo.
+func _espelha() -> void:
+	if _ref == null or not is_instance_valid(_ref): return
+	var pe := 0.0
+	for p in emb.partes: pe = maxf(pe, emb.base[p].y + emb.partes[p].size.y * (0.76 if p != "simbolo" else 0.93))
+	_ref.pivot_offset = emb.pivot_offset
+	_ref.scale = Vector2(emb.scale.x, -emb.scale.y)
+	_ref.position = emb.position + Vector2(0, 2.0 * pe - emb.size.y)
+	for p in _ref.partes:
+		if not emb.partes.has(p): continue
+		var a: TextureRect = emb.partes[p]
+		var b: TextureRect = _ref.partes[p]
+		b.scale = a.scale; b.rotation = a.rotation; b.position = a.position
+		for k in ["aparece", "modo", "tempo", "alfa", "treme", "foco", "brilho", "acende"]: _ref.poe(p, k, (a.material as ShaderMaterial).get_shader_parameter(k))
+		_ref.poe(p, "chao", {"nome": 0.34, "lema": 0.4}.get(p, 0.16 if emb.partes.has("nome") else 0.34))
+
+
 ## Onde o logotipo fica em cada cena: sempre fora do que atrapalha a leitura (sol, prédios, furos da fita).
 func _lugar() -> Rect2:
 	match id:
@@ -112,6 +150,7 @@ func _lugar() -> Rect2:
 		"vitral": return Rect2(W * 0.5 - 430, 268, 860, 468)
 		"lacre": return Rect2(W * 0.5 - 190, 330, 380, 380)
 		"relampago", "farol": return Rect2(W * 0.5 - 560, 150, 1120, 600)
+		"livre": return Rect2(W * 0.5 - 560, 170 if "reflexo" in marca.enfeites else 215, 1120, 620)
 	return Rect2(W * 0.5 - 560, 200, 1120, 620)
 
 
@@ -130,6 +169,9 @@ func _ajusta() -> void:
 	emb.size = r.size * k
 	emb.pivot_offset = emb.size * 0.5
 	emb._arruma()
+	if _ref:
+		_ref.size = emb.size
+		_ref._arruma()
 	quadro(t)
 
 
@@ -147,16 +189,21 @@ func _process(dt: float) -> void:
 	quadro(t)
 
 
+## A assinatura sonora desta casa: cada nome tem o seu tom. [segundo, instrumento, semitons, volume]
+static func partitura(d: Dictionary) -> Array:
+	var tom := int(hash(d.nome) % 7) - 3
+	var v: Array = NOTAS.get(d.som, []).map(func(n): return [n[0], n[1], n[2] + (tom if n[1] not in ["tarola", "prato", "bumbo", "boom", "tique", "projetor", "subida", "estatica"] else 0), n[3]])
+	v.sort_custom(func(a, b): return a[0] < b[0])
+	return v
+
+
 func _toca(_antes: float) -> void:
-	var v: Array = NOTAS.get(marca.som, [])
-	var tom := int(hash(marca.nome) % 7) - 3
-	var ordem := v.duplicate()
-	ordem.sort_custom(func(a, b): return a[0] < b[0])
-	while _ja < ordem.size() and float(ordem[_ja][0]) <= t:
-		var n: Array = ordem[_ja]
+	if _ja == 0: _ordem = partitura(marca)
+	while _ja < _ordem.size() and float(_ordem[_ja][0]) <= t:
+		var n: Array = _ordem[_ja]
 		_ja += 1
 		if t - float(n[0]) > 0.25: continue
-		Sons.nota(self, _vozes, n[1], n[2] + (tom if n[1] not in ["tarola", "prato", "bumbo", "boom", "tique", "projetor", "subida"] else 0), n[3])
+		Sons.nota(self, _vozes, n[1], n[2], n[3])
 
 
 ## Mostra a abertura parada num instante.
@@ -201,6 +248,10 @@ func _coreografa() -> void:
 		"fliperama": quando = {"simbolo": [0.8, 2.3], "nome": [2.0, 3.0], "lema": [3.2, 3.6]}; modo = {"simbolo": "linhas", "nome": "faixas", "lema": "varre"}
 		"fita": quando = {"simbolo": [1.2, 1.4], "nome": [1.2, 1.4], "lema": [1.4, 1.6]}; modo = {"simbolo": "some", "nome": "some", "lema": "some"}
 		"vitral": quando = {"simbolo": [1.9, 3.0], "nome": [2.4, 3.3], "lema": [3.4, 4.1]}; modo.simbolo = "raio"
+		"livre":
+			quando = {"simbolo": [0.45, 1.85], "nome": [1.15, 2.55], "lema": [2.7, 3.5]}
+			var mo: String = {"projecao": "raio", "letras": "faixas", "varre": "varre", "cortina": "meio", "persiana": "persiana"}.get(marca.entrada, "some")
+			modo = {"simbolo": mo, "nome": mo, "lema": "some"}
 	var some := 1.0 - (_u(t, dur - 0.55, dur) if fim_preto else 0.0)
 	emb.modulate = Color(1, 1, 1, 1)
 	emb.scale = Vector2.ONE * (0.965 + 0.05 * _u(t, 0.5, dur))
@@ -215,6 +266,7 @@ func _coreografa() -> void:
 		var no: Control = emb.partes[p]
 		no.scale = Vector2.ONE
 		no.rotation = 0.0
+		no.position = emb.base.get(p, no.position)
 	var passa := (t - 3.7) / 1.1
 	emb.todos("passa", passa * 1.5 - 0.25 if passa > 0.0 and passa < 1.0 else -1.0)
 	emb.todos("quente", 0.0)
@@ -222,8 +274,13 @@ func _coreografa() -> void:
 	emb.todos("pixel", 0.0)
 	emb.todos("treme", 0.0)
 	emb.todos("brilho", 1.0)
+	emb.todos("foco", 0.0)
 	var k := _escala()
 	match id:
+		"livre":
+			if "brilho" not in marca.enfeites: emb.todos("passa", -1.0)
+			for p in ["simbolo", "nome"]: if emb.partes.has(p): _entra(p, clampf((t - quando[p][0]) / (quando[p][1] - quando[p][0]), 0.0, 1.0))
+			_espelha()
 		"nascer":
 			if emb.partes.has("simbolo"): emb.partes.simbolo.position.y += 0.0
 			emb.modulate.a = 1.0
@@ -265,6 +322,43 @@ func _coreografa() -> void:
 		"relampago":
 			var cl := _clarao()
 			emb.todos("brilho", lerpf(0.10 + cl * 1.2, 1.0, _u(t, 3.0, 3.6)))
+
+
+## Uma parte do logotipo entrando na abertura montada à mão. u vai de 0 a 1; em 1 ela descansa no lugar.
+func _entra(p: String, u: float) -> void:
+	var no: TextureRect = emb.partes[p]
+	var e := 1.0 - pow(1.0 - u, 3.0)
+	if u >= 1.0: return
+	match marca.entrada:
+		"nasce":
+			no.position.y += no.size.y * 0.6 * (1.0 - e)
+			emb.poe(p, "aparece", e)
+		"zoom":
+			no.scale = Vector2.ONE * maxf(0.05, lerpf(0.35, 1.0, _pula(u)))
+			emb.poe(p, "aparece", smoothstep(0.0, 0.5, u))
+		"chega":
+			no.scale = Vector2.ONE * lerpf(3.2, 1.0, e)
+			emb.poe(p, "aparece", smoothstep(0.0, 0.5, u))
+		"giro":
+			no.rotation = (e - 1.0) * TAU * (1.0 if p == "simbolo" else 0.06)
+			no.scale = Vector2.ONE * lerpf(0.5, 1.0, e)
+			emb.poe(p, "aparece", smoothstep(0.0, 0.4, u))
+		"moeda":
+			var x := maxf(0.03, absf(cos((1.0 - e) * PI * (3.0 if p == "simbolo" else 1.0))))
+			no.scale.x = x
+			emb.poe(p, "brilho", lerpf(0.6, 1.0, x))
+			emb.poe(p, "aparece", smoothstep(0.0, 0.25, u))
+		"projecao": emb.poe(p, "brilho", 0.85 + 0.15 * sin(t * 47.0))
+		"pousa":
+			no.position.y -= absf(cos(u * PI * 2.5)) * pow(1.0 - u, 1.6) * no.size.y * 1.7
+			emb.poe(p, "aparece", smoothstep(0.0, 0.12, u))
+		"falha":
+			emb.poe(p, "treme", 0.34 * pow(1.0 - u, 0.8))
+			emb.poe(p, "aparece", 1.0 if _s(int(t * 22.0), 3.0) < 0.35 + u else 0.15)
+			emb.poe(p, "brilho", 0.8 + 0.5 * _s(int(t * 22.0), 5.0))
+		"foco":
+			emb.poe(p, "foco", (1.0 - e) * 3.6)
+			emb.poe(p, "aparece", smoothstep(0.0, 0.5, u))
 
 
 func _clarao() -> float:
@@ -336,7 +430,7 @@ func _desenha(c: Control, k: int) -> void:
 	c.draw_set_transform((size - Vector2(W, H) * e) * 0.5, 0.0, Vector2(e, e))
 	call("_c_" + id, c, k)
 	if k == 3:   # vinheta e escurecimento valem para todas
-		for q in 4:
+		for q in (0 if id == "livre" and marca.fundo in ["liso", "papel", "raios"] else 4):
 			var pr := Color(0, 0, 0, 0.42)
 			var z := Color(0, 0, 0, 0)
 			match q:
@@ -897,3 +991,24 @@ func _c_relampago(c: Control, k: int) -> void:
 				var p := Vector2(_s(i, 6.0) * (W + 300.0), fposmod(_s(i, 7.0) * 1300.0 + t * (1300.0 + 500.0 * _s(i, 8.0)), 1300.0) - 100.0)
 				c.draw_line(p, p + Vector2(-16, 58), Color(0.78, 0.86, 1.0, 0.12 + 0.20 * cl), 1.6)
 		4: c.draw_rect(Rect2(0, 0, W, H), Color(0.85, 0.90, 1.0, 0.24 * cl))
+
+
+# ---------------------------------------------------------------- montada à mão
+
+const SOMAM := ["flare", "faiscas", "estrelas", "brasas", "anel", "relampago", "chuva"]   ## efeitos feitos de luz
+
+func _c_livre(c: Control, k: int) -> void:
+	var a := Rect2(0, 0, W, H)
+	var cores := [_c0, _c1, _c2]
+	var ef: Array = marca.enfeites
+	match k:
+		0: Logotipo.fundo(c, marca.fundo, cores, a, t)
+		1: if "feixes" in ef: Logotipo.feixes(c, cores, a, t)
+		3, 4:
+			var r := {}
+			var e := _escala()
+			var o := (size - Vector2(W, H) * e) * 0.5
+			for p in emb.partes: r[p] = Rect2((emb.position + emb.base.get(p, Vector2.ZERO) - o) / e, emb.partes[p].size / e)
+			var nome: Rect2 = r.get("nome", r.get("simbolo", _lugar()))
+			for x in ef:
+				if (x in SOMAM) == (k == 4) and x not in ["brilho", "feixes", "reflexo"]: Logotipo.efeito(c, x, cores, a, t * 0.72, nome, r.get("simbolo", nome))

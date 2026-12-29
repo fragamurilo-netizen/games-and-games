@@ -26,10 +26,7 @@ static func cor_casa(c: Dictionary) -> Color:
 
 ## Símbolo da casa, pequeno, com as cores dela.
 static func marca(c: Dictionary, larg := 72.0) -> Control:
-	var v := Vinheta.nova(c.marca, false)
-	v.custom_minimum_size = Vector2(larg, larg * 0.62)
-	v.size_flags_vertical = SIZE_SHRINK_CENTER
-	return v
+	return Emblema.placa(c.marca, Vector2(larg, larg * 0.62)) if larg > 110 else Emblema.ficha(c.marca, larg * 0.72)
 
 
 # ---------------------------------------------------------------- ao vivo

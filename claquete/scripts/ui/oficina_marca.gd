@@ -7,8 +7,10 @@ extends Control
 signal mudou
 
 const ABAS := [["ideias", "Ideias"], ["simbolo", "Símbolo"], ["moldura", "Moldura"], ["letra", "Letra"], ["arranjo", "Arranjo"], ["material", "Material"], ["cores", "Cores"], ["efeito", "Efeito"], ["abertura", "Abertura"], ["som", "Som"]]
-const DICAS := {"ideias": "Oito propostas para o nome do estúdio. Clique numa delas e ajuste nas outras abas.", "simbolo": "O desenho que o público reconhece antes de ler o nome.", "moldura": "O que segura o símbolo.", "letra": "A voz do nome.",
+const DICAS := {"ideias": "Modelos prontos e propostas do acaso para o nome do estúdio. Clique numa e ajuste nas outras abas.", "simbolo": "O desenho que o público reconhece antes de ler o nome.", "moldura": "O que segura o símbolo.", "letra": "A voz do nome.",
 	"arranjo": "Como símbolo, nome e lema se organizam.", "material": "Do que o logotipo é feito quando a luz bate.", "cores": "Fundo, cor principal e cor de apoio.", "efeito": "O que fica atrás do logotipo.", "abertura": "A cena que passa antes de todo filme da casa.", "som": "A assinatura que o público vai assobiar."}
+const NA_FRASE := {"simbolo": "símbolo", "moldura": "moldura", "letra": "letra", "arranjo": "arranjo", "material": "material", "cores": "cores", "efeito": "efeito", "abertura": "abertura", "som": "som"}
+const JUNTO := {"abertura": ["abertura", "fundo", "entrada", "enfeites"]}   ## o que o cadeado de cada aba segura
 var d := {}                ## a ficha de quem cria o estúdio, ou uma cópia da marca do estúdio
 var nome := Callable()     ## devolve o nome atual
 var pais := "US"
@@ -25,7 +27,9 @@ var _prova: VBoxContainer
 var _ab_nome: Label
 var _ab_txt: Label
 var _antes := []
+var _depois := []
 var _volta: Button
+var _refaz: Button
 var _parado := 4.75
 
 
@@ -61,18 +65,26 @@ func _cria() -> void:
 	_monta()
 
 
-## Sem sala de cinema em volta: tela no meio, apoio dos dois lados e a mesa embaixo.
-func arruma_solta() -> OficinaMarca:
-	var quadro := AspectRatioContainer.new()
-	quadro.ratio = 16.0 / 9.0
-	quadro.add_child(tela)
-	Tela.lateral(esquerda, 300)
-	Tela.lateral(direita, 300)
-	mesa.custom_minimum_size.y = 258
-	var c := Ui.coluna([Ui.enche(Ui.linha([esquerda, Ui.enche(quadro), direita], 14)), mesa], 12)
-	c.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	add_child(c)
-	return self
+const NA_SALA := Rect2(446, 98, 1028, 578)      ## a tela pintada na sala de cinema
+
+
+## No meio da carreira: a mesma sala, com um rascunho da marca. Só "Usar esta marca" muda a casa.
+static func abrir(j, usar: Callable) -> SalaPintada:
+	var m: Mundo = j.m
+	var x: Dictionary = Marca.completa(m.estudio.get("marca", {"nome": m.estudio.nome}))
+	var sala := SalaPintada.abrir(j, "sala")
+	var o := OficinaMarca.nova(x, func(): return m.estudio.nome, {"ano": int(x.desde) if int(x.desde) else m.ano0})
+	o.pais = m.estudio.get("pais", "US")
+	sala.pagina.add_child(o)
+	sala.poe(o.tela, NA_SALA)
+	sala.painel(o.esquerda, 20, 20, 344, 562)
+	sala.painel(o.direita, -344, 20, -20, 562)
+	sala.painel(o.mesa, 20, -322, -20, -72)
+	sala.pe([Ui.bot("Deixar como está", j._fecha_camada), Ui.rot("A marca nova abre os próximos filmes. Os já lançados guardam a que tinham na época.", 14, Ui.CINZA), Ui.espaco(), Ui.bot("Usar esta marca", func():
+		Sons.toque("entra")
+		j._fecha_camada()
+		usar.call(o.marca()), true)])
+	return sala
 
 
 # ---------------------------------------------------------------- esquerda: nome, lema e provas
@@ -90,9 +102,10 @@ func _letreiro() -> Control:
 	v.add_child(Ui.rot("Como fica por aí", 14, Ui.CINZA, true))
 	_prova = Ui.coluna([], 8)
 	v.add_child(Ui.enche(_prova))
-	_volta = Ui.bot_ic("voltar", desfaz, "Desfaz a última escolha", 16, "Desfazer")
-	_volta.disabled = true
-	v.add_child(Ui.linha([Ui.cresce(_volta), Ui.cresce(Ui.bot_ic("dado", sorteia, "Outro logotipo inteiro", 16, "Sortear"))], 8))
+	_volta = Ui.bot_ic("desfaz", desfaz, "Desfazer a última escolha (Ctrl Z)", 17)
+	_refaz = Ui.bot_ic("refaz", refaz, "Refazer (Ctrl Y)", 17)
+	_botoes()
+	v.add_child(Ui.linha([_volta, _refaz, Ui.cresce(Ui.bot_ic("dado", sorteia, "Outro logotipo inteiro. O que estiver com o cadeado fechado fica como está.", 16, "Sortear"))], 8))
 	_provas()
 	return v
 
@@ -163,7 +176,12 @@ func _monta() -> void:
 	_dica.size_flags_vertical = SIZE_SHRINK_CENTER
 	var topo := Ui.linha([Ui.guias(ABAS, aba, func(v): est.aba_marca = v; Sons.toque("passa"); _monta()), Ui.cresce(_dica)], 16)
 	for b in topo.get_child(0).get_children(): b.add_theme_font_size_override("font_size", 15)
-	if aba == "ideias": topo.add_child(Ui.bot_ic("dado", func(): _novas_ideias(); _monta(), "Mais oito propostas para o mesmo nome", 16, "Outras oito"))
+	if aba == "ideias": topo.add_child(Ui.bot_ic("dado", func(): _novas_ideias(); est.das_ideias = "acaso"; _monta(), "Propostas novas para o mesmo nome", 16, "Outras propostas"))
+	else:
+		var presos: Dictionary = est.get_or_add("presos", {})
+		var b := Ui.bot_ic("cadeado", func(): presos[aba] = not presos.get(aba, false); _monta(), "Com o cadeado fechado, o sorteio não mexe em %s" % NA_FRASE[aba], 15, "Preso" if presos.get(aba, false) else "Prender")
+		Ui.marca(b, presos.get(aba, false))
+		topo.add_child(b)
 	mesa.add_child(Ui.coluna([topo, Ui.enche(_miolo)], 8))
 	call("_aba_" + aba)
 
@@ -203,23 +221,38 @@ func _escolhe(k: String, v: Variant) -> void:
 
 func _aba_ideias() -> void:
 	if not est.has("ideias"): _novas_ideias()
+	var de: String = est.get("das_ideias", "prontas")
 	var v := []
-	for x in est.ideias:
-		var m: Dictionary = x.duplicate(true)
+	var lista: Array = Logotipo.MODELOS.map(func(x): return [x[0], Logotipo.modelo(x[0])]) if de == "prontas" else est.ideias.map(func(x): return [Abertura.LISTA[x.abertura][0], x])
+	for x in lista:
+		var m: Dictionary = x[1].duplicate(true)
 		m.nome = nome.call(); m.lema = d.lema
-		v.append(_peca(m, Abertura.LISTA[m.abertura][0], false, func():
+		var veste: Dictionary = x[1].duplicate(true)
+		for k in ["nome", "lema", "desde", "cena", "pais"]: veste.erase(k)
+		v.append(_peca(m, x[0], false, func():
 			_guarda_antes()
-			Marca.vestir(d, x)
+			Marca.vestir(d, veste)
 			Sons.toque("escolhe")
-			_tocou(true), Vector2(172, 134)))
-	_fila(v, 8)
+			_tocou(true), Vector2(172, 118)))
+	_com_filtro(Ui.escolha([["prontas", "Modelos prontos"], ["acaso", "Propostas do acaso"]], de, func(f): est.das_ideias = f; _monta(), 14), v, 8)
+
+
+## Uma linha de escolhas em cima e a galeria embaixo, com rolagem só na galeria.
+func _com_filtro(filtro: Control, v: Array, sep := 6) -> void:
+	var c := Ui.coluna([filtro], 6)
+	var guarda := _miolo
+	_miolo = MarginContainer.new()
+	_fila(v, sep)
+	c.add_child(Ui.enche(_miolo))
+	guarda.add_child(c)
+	_miolo = guarda
 
 
 func _novas_ideias() -> void:
 	var r := RandomNumberGenerator.new()
 	r.randomize()
 	est.ideias = []
-	for i in 8:
+	for i in 12:
 		var m := Marca.sortear(r, nome.call(), d.lema)
 		m.erase("nome"); m.erase("lema"); m.erase("desde")
 		est.ideias.append(m)
@@ -236,14 +269,7 @@ func _aba_simbolo() -> void:
 		x.simbolo = k
 		if k == "": x.arranjo = "so_letras"
 		v.append(_peca(x, Marca.SIMBOLOS[k][0], d.simbolo == k, _escolhe.bind("simbolo", k), Vector2(82, 74), "simbolo" if k != "" else "nome"))
-	var filtro := Ui.escolha(([["Todos", "Todos"]] + Marca.FAMILIAS.map(func(f): return [f, f])), fam, func(f): est.familia = f; _monta(), 14)
-	var c := Ui.coluna([filtro], 6)
-	var guarda := _miolo
-	_miolo = MarginContainer.new()
-	_fila(v)
-	c.add_child(Ui.enche(_miolo))
-	guarda.add_child(c)
-	_miolo = guarda
+	_com_filtro(Ui.escolha(([["Todos", "Todos"]] + Marca.FAMILIAS.map(func(f): return [f, f])), fam, func(f): est.familia = f; _monta(), 14), v)
 
 
 func _aba_moldura() -> void:
@@ -316,20 +342,55 @@ func _aba_cores() -> void:
 
 
 func _aba_abertura() -> void:
+	var parte: String = est.get("da_abertura", "cenas")
+	var livre: bool = d.abertura == "livre"
+	if not livre: parte = "cenas"
 	var v := []
-	for k in Abertura.LISTA:
+	var lista: Dictionary = {"cenas": Abertura.LISTA, "fundo": Logotipo.FUNDOS, "entrada": Logotipo.ENTRADAS, "efeitos": Logotipo.EFEITOS}[parte]
+	for k in lista:
 		var x := marca()
-		x.abertura = k
+		var sim: bool
+		var acao: Callable
+		var quando := 4.6
+		if parte == "cenas":
+			x.abertura = k
+			sim = d.abertura == k
+			acao = func():
+				if k == "livre": est.da_abertura = "fundo"
+				_escolhe("abertura", k)
+		elif parte == "efeitos":
+			x.enfeites = [k]
+			quando = {"flare": 2.4, "anel": 2.3, "relampago": 0.6, "confete": 3.6, "faiscas": 2.2, "brilho": 4.2}.get(k, 4.6)
+			sim = k in d.enfeites
+			acao = _liga_efeito.bind(k)
+		else:
+			x[parte] = k
+			if parte == "entrada": quando = 1.62
+			sim = d[parte] == k
+			acao = func(): _escolhe(parte, k); _tocou(true)
 		var a := Abertura.nova(x, false)
 		a.tocando = false
-		a.t = 4.6
+		a.t = quando
 		a.custom_minimum_size = Vector2(170, 95)
-		var sim: bool = d.abertura == k
-		var l := Ui.ao_lado(Ui.corta(Ui.rot(Abertura.LISTA[k][0], 12, Ui.TINTA if sim else Ui.CINZA, sim)), HORIZONTAL_ALIGNMENT_CENTER)
-		var p := Ui.clicavel(Ui.coluna([a, l], 3), _escolhe.bind("abertura", k), sim, 5)
-		p.tooltip_text = Abertura.LISTA[k][1]
+		var l := Ui.ao_lado(Ui.corta(Ui.rot(lista[k][0] if lista[k] is Array else lista[k], 12, Ui.TINTA if sim else Ui.CINZA, sim)), HORIZONTAL_ALIGNMENT_CENTER)
+		var p := Ui.clicavel(Ui.coluna([a, l], 3), acao, sim, 5)
+		p.tooltip_text = lista[k][1] if lista[k] is Array else lista[k]
 		v.append(p)
-	_fila(v)
+	if livre: _com_filtro(Ui.escolha([["cenas", "Cenas prontas"], ["fundo", "Fundo"], ["entrada", "Entrada"], ["efeitos", "Efeitos · até quatro"]], parte, func(f): est.da_abertura = f; _monta(), 14), v)
+	else: _fila(v)
+
+
+func _liga_efeito(k: String) -> void:
+	_guarda_antes()
+	var x: Array = d.enfeites.duplicate()
+	if k in x: x.erase(k)
+	else:
+		if x.size() >= 4: x.pop_front()
+		x.append(k)
+	d.enfeites = x
+	Sons.toque("escolhe")
+	_tocou(true)
+	_monta()
 
 
 func _aba_som() -> void:
@@ -350,18 +411,35 @@ func _aba_som() -> void:
 
 # ---------------------------------------------------------------- mudanças
 
-func _guarda_antes() -> void:
+func _foto() -> Dictionary:
 	var c := {}
 	for k in Marca.CHAVES: c[k] = d[k].duplicate() if d[k] is Array else d[k]
-	_antes.append(c)
-	if _antes.size() > 40: _antes.pop_front()
-	if is_instance_valid(_volta): _volta.disabled = false
+	return c
 
 
-func desfaz() -> void:
-	if _antes.is_empty(): return
-	d.merge(_antes.pop_back(), true)
-	_volta.disabled = _antes.is_empty()
+func _guarda_antes() -> void:
+	_antes.append(_foto())
+	_depois.clear()
+	if _antes.size() > 60: _antes.pop_front()
+	_botoes()
+
+
+func _botoes() -> void:
+	if is_instance_valid(_volta): _volta.disabled = _antes.is_empty()
+	if is_instance_valid(_refaz): _refaz.disabled = _depois.is_empty()
+
+
+func desfaz() -> void: _anda(_antes, _depois)
+
+
+func refaz() -> void: _anda(_depois, _antes)
+
+
+func _anda(de: Array, para: Array) -> void:
+	if de.is_empty(): return
+	para.append(_foto())
+	d.merge(de.pop_back(), true)
+	_botoes()
 	_tocou()
 	_monta()
 
@@ -370,10 +448,29 @@ func sorteia() -> void:
 	_guarda_antes()
 	var r := RandomNumberGenerator.new()
 	r.randomize()
-	Marca.vestir(d, Marca.sortear(r, nome.call(), d.lema))
+	var novo := Marca.sortear(r, nome.call(), d.lema)
+	var presos: Dictionary = est.get("presos", {})
+	for aba in presos:
+		if presos[aba]: for k in JUNTO.get(aba, [aba]): novo[k] = d[k].duplicate() if d[k] is Array else d[k]
+	Marca.vestir(d, novo)
 	Sons.toque("escolhe")
 	_tocou(true)
 	_monta()
+
+
+## Ctrl Z e Ctrl Y. Devolve se a tecla era para isso.
+func tecla(e: InputEvent) -> bool:
+	if not (e is InputEventKey and e.pressed and e.is_command_or_control_pressed()): return false
+	var foco := get_viewport().gui_get_focus_owner()
+	if foco is LineEdit or foco is TextEdit: return false
+	if e.keycode == KEY_Y or e.keycode == KEY_Z and e.shift_pressed: refaz()
+	elif e.keycode == KEY_Z: desfaz()
+	else: return false
+	return true
+
+
+func _unhandled_key_input(e: InputEvent) -> void:
+	if is_visible_in_tree() and tecla(e): get_viewport().set_input_as_handled()
 
 
 ## Mostra a mudança na tela. Trocar de abertura passa do começo; o resto aparece pronto, com o logotipo aceso.

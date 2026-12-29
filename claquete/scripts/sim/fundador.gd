@@ -166,6 +166,19 @@ static func marca(d: Dictionary, nome: String, iso: String) -> Dictionary:
 	return r
 
 
+## Marca nova no meio da vida da casa. Filme já feito guarda a marca que tinha.
+static func trocar_marca(m: Mundo, d: Dictionary) -> void:
+	var e := m.estudio
+	var velha := Marca.completa(e.get("marca", {"nome": e.nome, "pais": e.pais}))
+	var nova := velha.duplicate(true)
+	for k in Marca.CHAVES: if d.has(k): nova[k] = d[k].duplicate(true) if d[k] is Array else d[k]
+	nova = Marca.completa(nova)
+	if hash(nova) == hash(velha): return
+	e.marca = nova
+	if m.fundador: for k in Marca.CHAVES: m.fundador[k] = nova[k].duplicate(true) if nova[k] is Array else nova[k]
+	m.noticia("estudio", "%s apresenta a marca nova, que estreia na abertura do próximo filme." % e.nome)
+
+
 ## A ficha não gasta sorteios. O gênero neutro separa a criação pessoal dos romances aleatórios do clube.
 static func pessoa(d: Dictionary) -> Dictionary:
 	var x: Dictionary = d.experiencia

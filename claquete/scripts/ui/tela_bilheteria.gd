@@ -469,7 +469,7 @@ func _legado(e: Dictionary) -> Control:
 	var gestao: String = "Gestão do conselho" if e.gestao == "Conselho" else "Gestão de " + e.gestao
 	var titulo := Ui.coluna([Ui.corta(Ui.tit(e.nome, 34)), Ui.rot("Fundada em %d   ·   %s   ·   Venda em %s" % [e.fundado, Banco.pais(e.pais), m.data_curta(e.saida)], 15, Ui.CINZA, false, true),
 		Ui.rot("%s   ·   Aposta em %s   ·   Prestígio %d" % [gestao, e.estrategia, roundi(e.prestigio)], 16, Ui.TINTA, false, true)], 4)
-	var lado := Ui.coluna([Ui.linha([Vinheta.nova(e.marca, false), Ui.cresce(titulo)], 16)], 14)
+	var lado := Ui.coluna([Ui.linha([Emblema.placa(e.marca, Vector2(176, 104)), Ui.cresce(titulo)], 16)], 14)
 	var liquido: float = e.caixa - e.divida - e.inicial
 	var resumo := Ui.linha([], 16)
 	for x in [[m.dinheiro(e.caixa), "Caixa atual", Ui.TINTA], [m.dinheiro(e.divida), "Dívida", Ui.CINZA],

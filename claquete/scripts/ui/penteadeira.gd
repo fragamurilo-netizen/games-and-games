@@ -1,5 +1,5 @@
 class_name Penteadeira
-extends Control
+extends RefCounted
 ## O camarim pintado: o espelho, a plaquinha de latão, os comandos embaixo do vidro e a mesa com as abas.
 ## Na criação mora dentro do menu; no meio da carreira abre em tela cheia para trocar de visual.
 ## A prova acontece num rascunho: só "Usar este visual" muda a carreira.
@@ -8,14 +8,6 @@ const VIDRO := Rect2(130, 150, 740, 620)
 const PLACA := Rect2(265, 782, 470, 86)
 const COMANDOS := Rect2(130, 896, 740, 52)
 
-var jogo
-var m: Mundo
-var d := {}
-var editor: EditorFundador
-var _est := {"aba_pessoa": "visuais"}
-var _telao: Telao
-var _pagina: Control
-var _presos := []
 
 
 ## Monta espelho, placa, comandos e mesa. "poe" recebe (nó, retângulo na pintura de 1920 por 1080) e prende ao cenário.
@@ -97,79 +89,20 @@ static func tecla(ed: EditorFundador, e: InputEvent) -> bool:
 
 # ---------------------------------------------------------------- no meio da carreira
 
-static func abrir(j) -> Penteadeira:
-	var c := Penteadeira.new()
-	c.jogo = j
-	c.m = j.m
-	c.d = j.m.fundador.duplicate(true)
-	c.d.idade = c.m.ano() - int(c.d.nasc)
-	Ui.limpar(j.camada)
-	j.camada.visible = true
-	j.camada.set_meta("fecha", true)
-	j.camada.add_child(c)
-	c.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	return c
-
-
-func _ready() -> void:
-	mouse_filter = MOUSE_FILTER_STOP
-	_telao = Telao.novo()
-	_telao.inteiro = true
-	add_child(_telao)
-	_telao.mostra("espelho", m.ano())
-	_pagina = Control.new()
-	_pagina.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(_pagina)
-	resized.connect(_encaixa)
-	_encaixa()
-	editor = arruma(_poe, d, m.ano(), _est, EditorFundador.DO_VISUAL)
-	var mesa := Ui.painel(editor, 18, Ui.PAINEL)
-	_pagina.add_child(mesa)
-	mesa.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	mesa.offset_left = 748; mesa.offset_top = 22; mesa.offset_right = -20; mesa.offset_bottom = -84
-	var pe := PanelContainer.new()
-	pe.add_theme_stylebox_override("panel", Ui.caixa(Color(Ui.FUNDO, 0.86), 0, 0))
-	pe.add_child(Ui.margem(Ui.linha([Ui.bot("Deixar como está", jogo._fecha_camada), Ui.rot("Mudar é de graça e vale a partir da próxima foto. Atores e críticos vão notar.", 14, Ui.CINZA), Ui.espaco(), Ui.bot("Usar este visual", _usa, true)], 16), 20, 10, 20, 10))
-	_pagina.add_child(pe)
-	pe.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
-	pe.offset_top = -62
-
-
-func _usa() -> void:
-	Fundador.mudar_visual(m, Visual.de(d))
-	Sons.toque("entra")
-	m.salvar()
-	jogo._fecha_camada()
-	jogo.atualizar()
-	jogo.avisar("Visual novo. As próximas fotos já saem assim.")
-
-
-func _poe(no: Control, r: Rect2) -> Control:
-	_pagina.add_child(no)
-	_presos.append([no, r])
-	_prende(no, r)
-	return no
-
-
-func _prende(no: Control, r: Rect2) -> void:
-	var k := _pagina.scale.x
-	var a := _telao.ponto(r.position / Vector2(1920, 1080)) / k
-	var b := _telao.ponto(r.end / Vector2(1920, 1080)) / k
-	no.position = a
-	if absf(no.size.x - (b.x - a.x)) > 0.5 or absf(no.size.y - (b.y - a.y)) > 0.5: no.size = b - a
-
-
-func _process(_dt: float) -> void:
-	for x in _presos: if is_instance_valid(x[0]): _prende(x[0], x[1])
-
-
-func _encaixa() -> void:
-	var k := minf(1.0, minf(size.x / 1600.0, size.y / 900.0))
-	if k <= 0.0: return
-	_pagina.set_anchors_preset(PRESET_TOP_LEFT)
-	_pagina.scale = Vector2(k, k)
-	_pagina.size = size / k
-
-
-func _unhandled_key_input(e: InputEvent) -> void:
-	if tecla(editor, e): get_viewport().set_input_as_handled()
+## Abre o camarim em tela cheia por cima da partida.
+static func abrir(j) -> SalaPintada:
+	var m: Mundo = j.m
+	var d: Dictionary = m.fundador.duplicate(true)
+	d.idade = m.ano() - int(d.nasc)
+	var sala := SalaPintada.abrir(j, "espelho")
+	var ed := arruma(sala.poe, d, m.ano(), {"aba_pessoa": "visuais"}, EditorFundador.DO_VISUAL)
+	sala.painel(Ui.painel(ed, 18, Ui.PAINEL), 748, 22, -20, -84)
+	sala.tecla = func(e): return tecla(ed, e)
+	sala.pe([Ui.bot("Deixar como está", j._fecha_camada), Ui.rot("Mudar é de graça e vale a partir da próxima foto. Atores e críticos vão notar.", 14, Ui.CINZA), Ui.espaco(), Ui.bot("Usar este visual", func():
+		Fundador.mudar_visual(m, Visual.de(d))
+		Sons.toque("entra")
+		m.salvar()
+		j._fecha_camada()
+		j.atualizar()
+		j.avisar("Visual novo. As próximas fotos já saem assim."), true)])
+	return sala

@@ -28,7 +28,7 @@ func _escolher() -> Control:
 	var tem := Selo.tem(m)
 	var c := Ui.coluna([], 14)
 	c.add_child(Ui.linha([Ui.cresce(Ui.coluna([Ui.tit("Que filmes só a sua casa faria?" if not tem else "Mudar de rumo", 40),
-		Ui.rot("Um selo é um gosto que o público reconhece. Cada filme com a cara da casa traz fãs, e fã aparece na estreia pequena, compra na loja e puxa conversa. Filme fora da cara afasta." if not tem else "Quatro em cada dez fãs vão embora quando a casa muda de rumo. Depois, só dá para mudar de novo em dois anos.", 16, Ui.CINZA, false, true)], 4))] + ([Ui.bot("Voltar", func(): muda("trocar", false))] if tem else []), 16))
+		Ui.rot("Um selo é um gosto que o público reconhece. Cada filme com a cara da casa traz fãs, e fã aparece na estreia pequena, compra na loja e puxa conversa. Filme fora da cara afasta." if not tem else "Quatro em cada dez fãs vão embora quando a casa muda de rumo. Depois, só dá para mudar de novo em dois anos.", 16, Ui.CINZA, false, true)], 4))] + ([Ui.bot("Voltar", func(): muda("trocar", false))] if tem else [Ui.bot_ic("varinha", _marca, "Símbolo, letras, material, fundo, entrada, efeitos e som", 18, "Mudar o logotipo")]), 16))
 	var g := Ui.grade(4, [], 12)
 	for id in Selo.MANIFESTOS:
 		var M: Dictionary = Selo.MANIFESTOS[id]
@@ -54,6 +54,23 @@ func _escolher() -> Control:
 
 
 # ---------------------------------------------------------------- identidade
+
+func _marca() -> void:
+	OficinaMarca.abrir(jogo, func(d):
+		Fundador.trocar_marca(m, d)
+		m.salvar()
+		jogo.atualizar()
+		jogo.avisar("Marca nova. Ela abre os próximos filmes; os antigos guardam a deles."))
+
+
+func _cartao_marca() -> Control:
+	var v := Abertura.nova(m.estudio.get("marca", {"nome": m.estudio.nome}), true)
+	v.fim_preto = false
+	v.tocando = false
+	v.t = 4.75
+	v.custom_minimum_size = Vector2(300, 169)
+	return secao("A marca da casa", Ui.coluna([v, Ui.linha([Ui.bot_ic("varinha", _marca, "Símbolo, letra, material, cores, abertura e som", 18, "Mudar o logotipo"), Ui.bot_ic("play", v.repetir, "Ver a abertura com som", 17)], 8)], 8))
+
 
 func _cara() -> Control:
 	var s: Dictionary = m.estudio.selo
@@ -88,7 +105,7 @@ func _cara() -> Control:
 		var l := Ui.linha([Ui.selo(nota[r.id], 38), Ui.cresce(Ui.coluna([Ui.corta(Ui.rot(r.titulo, 16, Ui.TINTA, true)), Ui.corta(Ui.rot("%s. %s" % [Pecas.generos(r), m.dinheiro(r.preco)] + (" · da casa" if r.has("da_casa") else ""), 14, Ui.CINZA))], 0))], 10)
 		lr.add_child(Ui.cresce(Ui.clicavel(l, func(): jogo.estado("roteiros").merge({"aba": "comprar", "sel": r.id}, true); jogo.ir("roteiros"), false, 8, Ui.PAINEL)))
 	esq.add_child(secao("Roteiros à venda com a cara da casa", lr))
-	var dir := Ui.coluna([], 18)
+	var dir := Ui.coluna([_cartao_marca()], 18)
 	if s.hist.size():
 		var h: Array = s.hist.duplicate()
 		var lin := Ui.coluna([], 8)

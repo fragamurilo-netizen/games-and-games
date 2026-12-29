@@ -161,6 +161,7 @@ func _conforto() -> void:
 	Opcoes.guarda(jogo)
 	print("    cópia da semana em %d ms" % (Time.get_ticks_msec() - ini))
 	await _visual()
+	await _marca()
 
 
 ## Mudar o visual no meio da carreira: modelo pronto, desfazer, refazer, cor, miniatura e confirmar.
@@ -172,8 +173,8 @@ func _visual() -> void:
 	jogo.atualizar()
 	await passa()
 	await clica(botoes(jogo, "Mudar meu visual")[0])
-	var p: Penteadeira = jogo.camada.get_child(0)
-	var ed := p.editor
+	var p: Node = jogo.camada.get_child(0)
+	var ed: EditorFundador = p.find_children("*", "EditorFundador", true, false)[0]
 	var comando := func(n: String) -> Button: return p.find_children(n, "Button", true, false)[0]
 	await passa()
 	var chapeu: String = ed.d.ficha.chapeu
@@ -211,3 +212,37 @@ func _visual() -> void:
 	ok(m.fundador.ficha.olhos != "4c7fa8", "nada muda antes de confirmar")
 	await clica(botoes(jogo.camada, "Usar este visual")[0])
 	ok(m.fundador.ficha.olhos == "4c7fa8" and m.pessoa(Fundador.ID).ficha_propria.chapeu == "bone" and not jogo.camada.visible, "confirmar vale para a carreira")
+
+
+## Ateliê do logotipo: abas, cadeado, sorteio, desfazer e confirmar, pela tela do selo.
+func _marca() -> void:
+	var m: Mundo = jogo.m
+	jogo.ir("selo")
+	jogo.atualizar()
+	await passa()
+	await clica(botoes(jogo, "Mudar o logotipo")[0])
+	var at: OficinaMarca = jogo.camada.find_children("*", "OficinaMarca", true, false)[0]
+	for x in OficinaMarca.ABAS:
+		await clica(botoes(jogo.camada, x[1]).filter(func(b): return str(b.get_meta("valor", "")) == x[0])[0])
+		ok(at.est.aba_marca == x[0] and at._miolo.get_child_count() > 0, "abre " + x[1])
+	var era: Dictionary = at.marca()
+	await clica(botoes(jogo.camada, "Letra").filter(func(b): return str(b.get_meta("valor", "")) == "letra")[0])
+	await clica(botoes(jogo.camada, "Prender")[0])
+	ok(at.est.presos.get("letra", false), "o cadeado das letras prende")
+	await clica(botoes(jogo.camada, "Sortear")[0])
+	ok(at.d.letra == era.letra and hash(at.marca()) != hash(era), "sortear troca o resto e respeita o cadeado")
+	await clica(at._volta)
+	ok(hash(at.marca()) == hash(era), "desfazer volta à marca de antes")
+	await clica(at._refaz)
+	await clica(botoes(jogo.camada, "Abertura").filter(func(b): return str(b.get_meta("valor", "")) == "abertura")[0])
+	at._escolhe("abertura", "livre")
+	at.est.da_abertura = "efeitos"
+	at._monta()
+	await passa()
+	at.d.enfeites = []
+	for k in ["neve", "flare", "anel", "poeira", "confete"]: at._liga_efeito(k)
+	ok(at.d.enfeites == ["flare", "anel", "poeira", "confete"], "até quatro efeitos juntos; o quinto tira o primeiro")
+	var nova: Dictionary = at.marca()
+	ok(Marca.completa(m.estudio.get("marca", {})).enfeites != nova.enfeites, "nada muda antes de confirmar")
+	await clica(botoes(jogo.camada, "Usar esta marca")[0])
+	ok(m.estudio.marca.simbolo == nova.simbolo and m.estudio.marca.enfeites == nova.enfeites and not jogo.camada.visible, "confirmar troca a marca da casa")

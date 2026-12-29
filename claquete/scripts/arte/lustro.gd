@@ -4,9 +4,10 @@ extends RefCounted
 ## papel, vidro ou madeira. Também sabe revelar o logotipo: por dissolução, varredura, faixas, raio ou máquina de projeção.
 
 const MATERIAIS := {"chapado": ["Tinta chapada", 0], "ouro": ["Ouro", 1], "prata": ["Prata polida", 2], "cobre": ["Cobre velho", 3], "neon": ["Tubo de neon", 4], "papel": ["Impressão gasta", 5], "gravura": ["Gravura", 6],
-	"vidro": ["Vidro", 7], "madeira": ["Madeira entalhada", 8], "giz": ["Giz", 9], "holo": ["Holográfico", 10], "marmore": ["Mármore", 11], "relevo": ["Tinta em relevo", 12]}
-const EFEITOS := {"": "Limpo", "sombra": "Sombra", "halo": "Halo de luz", "contorno": "Contorno", "halo_sombra": "Halo e sombra"}
-const REVELAR := {"some": 0, "varre": 1, "dissolve": 2, "faixas": 3, "raio": 4, "linhas": 5}
+	"vidro": ["Vidro", 7], "madeira": ["Madeira entalhada", 8], "giz": ["Giz", 9], "holo": ["Holográfico", 10], "marmore": ["Mármore", 11], "relevo": ["Tinta em relevo", 12],
+	"cromo": ["Cromo de carro", 13], "rose": ["Ouro rosé", 14], "gelo": ["Gelo", 15], "fogo": ["Fogo", 16]}
+const EFEITOS := {"": "Limpo", "sombra": "Sombra", "halo": "Halo de luz", "contorno": "Contorno", "halo_sombra": "Halo e sombra", "bloco": "Bloco 3D", "longa": "Sombra longa"}
+const REVELAR := {"some": 0, "varre": 1, "dissolve": 2, "faixas": 3, "raio": 4, "linhas": 5, "meio": 6, "persiana": 7}
 
 const CODIGO := """
 shader_type canvas_item;
@@ -17,6 +18,10 @@ uniform int material = 0;
 uniform float sombra = 0.0;
 uniform float halo = 0.0;
 uniform float contorno = 0.0;
+uniform float bloco = 0.0;
+uniform float longa = 0.0;
+uniform float fundura = 1.0;     // quanto o corpo da letra corre: igual para o símbolo e para o nome
+uniform float chao = 0.0;        // reflexo no piso: some de cima para baixo
 uniform float tempo = 0.0;
 uniform float passa = -1.0;      // onde está o reflexo que atravessa a peça, de 0 a 1
 uniform float acende = 1.0;      // neon e halo ligados
@@ -28,6 +33,7 @@ uniform float alfa = 1.0;
 uniform float brilho = 1.0;
 uniform float pixel = 0.0;       // lado do quadradinho, para o fliperama
 uniform float treme = 0.0;       // fita de vídeo fora do lugar
+uniform float foco = 0.0;        // lente desregulada
 
 float sorte(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float grao(vec2 p) {
@@ -56,6 +62,29 @@ vec3 cobre(float r, float v) {
 	return mix(c, vec3(0.30, 0.56, 0.48) * (0.45 + r * 0.8), smoothstep(0.54, 0.72, v) * 0.75);
 }
 
+vec3 rose(float r) {
+	vec3 c = mix(vec3(0.20, 0.06, 0.06), vec3(0.60, 0.29, 0.27), smoothstep(0.0, 0.36, r));
+	c = mix(c, vec3(0.95, 0.68, 0.60), smoothstep(0.32, 0.60, r));
+	c = mix(c, vec3(1.0, 0.89, 0.85), smoothstep(0.60, 0.82, r));
+	return mix(c, vec3(1.0), smoothstep(0.86, 1.0, r));
+}
+vec3 cromo(float r) {   // céu, linha do horizonte e chão, como num para-choque
+	vec3 c = mix(vec3(0.30, 0.20, 0.13), vec3(0.93, 0.83, 0.70), smoothstep(0.0, 0.42, r));
+	c = mix(c, vec3(0.05, 0.08, 0.15), smoothstep(0.42, 0.47, r));
+	c = mix(c, vec3(0.30, 0.56, 0.86), smoothstep(0.50, 0.72, r));
+	return mix(c, vec3(1.0), smoothstep(0.74, 0.95, r));
+}
+vec3 gelo(float r) {
+	vec3 c = mix(vec3(0.12, 0.30, 0.50), vec3(0.42, 0.70, 0.90), smoothstep(0.0, 0.40, r));
+	c = mix(c, vec3(0.82, 0.95, 1.0), smoothstep(0.36, 0.70, r));
+	return mix(c, vec3(1.0), smoothstep(0.74, 0.96, r));
+}
+vec3 fogo(float v) {
+	vec3 c = mix(vec3(1.0, 0.98, 0.78), vec3(1.0, 0.80, 0.22), smoothstep(0.0, 0.35, v));
+	c = mix(c, vec3(0.98, 0.38, 0.06), smoothstep(0.32, 0.66, v));
+	return mix(c, vec3(0.48, 0.06, 0.03), smoothstep(0.64, 1.0, v));
+}
+
 void fragment() {
 	vec2 px = TEXTURE_PIXEL_SIZE;
 	vec2 tam = 1.0 / px;
@@ -63,7 +92,9 @@ void fragment() {
 	vec2 uv = UV;
 	if (pixel > 0.5) uv = (floor(UV * tam / pixel) + 0.5) * pixel / tam;
 	if (treme > 0.0) uv.x += (sorte(vec2(floor(UV.y * 46.0), floor(tempo * 14.0))) - 0.5) * treme * step(0.62, sorte(vec2(floor(UV.y * 7.0), floor(tempo * 6.0))));
-	vec4 q0 = texture(TEXTURE, uv);
+	if (modo == 7) uv.x += (mod(floor(UV.y * 9.0), 2.0) < 0.5 ? 1.0 : -1.0) * (1.0 - aparece) * 0.9;
+	vec4 q0 = foco > 0.02 ? textureLod(TEXTURE, uv, foco) : texture(TEXTURE, uv);
+	n += foco;
 	float c0 = cheio(q0);
 	float soma = max(q0.r + q0.g, 0.001);
 	float apoio = clamp(q0.g / soma, 0.0, 1.0);
@@ -88,7 +119,7 @@ void fragment() {
 	float a = c0;
 	vec3 c = tinta;
 	vec3 soma_luz = vec3(0.0);
-	if (material == 1 || material == 2 || material == 3 || material == 11 || material == 12) {
+	if (material == 1 || material == 2 || material == 3 || (material >= 11 && material <= 15)) {
 		float ond = nuvem(pp * vec2(2.2, 7.0) + tempo * 0.03) - 0.5;
 		float r = clamp(luz + ond * 0.16 + feixe * 0.45, 0.0, 1.0);
 		if (material == 1) c = mix(ouro(r), ouro(clamp(r * 0.86 + 0.05, 0.0, 1.0)) * mix(vec3(1.0), cor2 * 1.25 + 0.12, 0.65), apoio);
@@ -98,6 +129,14 @@ void fragment() {
 			float veio = abs(nuvem(pp * 2.6 + nuvem(pp * 5.0) * 0.8) - 0.5);
 			vec3 base = mix(vec3(0.42, 0.40, 0.40), mix(vec3(0.97, 0.95, 0.91), tinta, apoio * 0.6), smoothstep(0.0, 0.10, veio));
 			c = base * (0.42 + r * 0.92);
+		} else if (material == 13) {   // o horizonte corta a letra sempre na mesma altura
+			float h = clamp(0.5 + (0.52 - UV.y) * 0.80 + (r - 0.5) * 0.42, 0.0, 1.0);
+			c = mix(cromo(h), cromo(h) * mix(vec3(1.0), cor2 * 1.35 + 0.1, 0.75), apoio) + pow(r, 8.0) * 0.5;
+		}
+		else if (material == 14) c = mix(rose(r), rose(r) * mix(vec3(1.0), cor2 * 1.3 + 0.1, 0.55), apoio);
+		else if (material == 15) {
+			float trinca = 1.0 - smoothstep(0.0, 0.045, abs(nuvem(pp * 4.2 + 3.0) - 0.5));
+			c = mix(gelo(r), tinta, apoio * 0.35) + trinca * 0.22;
 		} else c = tinta * (0.46 + r * 1.02) + pow(r, 9.0) * 0.55;
 		c = mix(c, c * 0.35, (1.0 - smoothstep(0.35, 0.80, c1)) * 0.55 * smoothstep(0.30, 0.75, c2));       // filete escuro na quina
 		c = mix(c, mix(vec3(1.0, 0.16, 0.02), vec3(1.0, 0.92, 0.55), clamp(quente * 1.25 - 0.25 + (c3 - 0.6) * 0.4, 0.0, 1.0)), smoothstep(0.0, 0.5, quente));
@@ -140,6 +179,11 @@ void fragment() {
 		vec3 iris = 0.62 + 0.38 * cos(6.283 * (h + vec3(0.0, 0.33, 0.67)));
 		c = mix(iris, vec3(1.0), pow(luz, 6.0)) * (0.55 + luz * 0.62) + feixe * 0.4;
 		c = mix(c, c * tinta * 1.2, 0.25);
+	} else if (material == 16) {
+		float lingua = nuvem(vec2(pp.x * 6.0, pp.y * 3.2 + tempo * 1.1)) * 0.55 + nuvem(vec2(pp.x * 14.0, pp.y * 7.0 + tempo * 2.0)) * 0.25;
+		c = fogo(clamp((1.0 - UV.y) * 0.72 + lingua * 0.75 - 0.16, 0.0, 1.0));
+		c = mix(c, c * tinta * 1.25, apoio * 0.35) * (0.72 + luz * 0.5);
+		soma_luz += vec3(1.0, 0.42, 0.10) * (c3 * 0.35 + c4 * 0.55) * acende;
 	}
 	if (material != 4) c += feixe * (material == 0 || material == 5 || material == 6 || material == 9 ? 0.28 : 0.10) * c0;
 	// revelação
@@ -150,6 +194,8 @@ void fragment() {
 	else if (modo == 3) { float faixa = floor(UV.x * 14.0); limiar = step(fract(UV.x * 14.0), clamp(aparece * 2.2 - faixa / 14.0 * 1.2, 0.0, 1.0)); }
 	else if (modo == 4) { float v = length((UV - 0.5) * tam / max(tam.x, tam.y)) * 1.7; limiar = smoothstep(aparece * 1.2, aparece * 1.2 - 0.12, v); beira = exp(-pow((v - aparece * 1.2 + 0.05) * 18.0, 2.0)) * step(aparece, 0.995); }
 	else if (modo == 5) { float v = UV.y; limiar = smoothstep(aparece * 1.1, aparece * 1.1 - 0.05, v + (sorte(vec2(floor(UV.y * 60.0), 1.0)) - 0.5) * 0.08); beira = exp(-pow((v - aparece * 1.1 + 0.02) * 34.0, 2.0)) * step(aparece, 0.995); }
+	else if (modo == 6) limiar = smoothstep(aparece * 0.56, aparece * 0.56 - 0.03, abs(UV.x - 0.5));
+	else if (modo == 7) limiar = smoothstep(0.0, 0.25, aparece);
 	else limiar = aparece;
 	a *= limiar;
 	c = mix(c, cor_borda * 1.5, clamp(beira, 0.0, 1.0) * 0.85);
@@ -162,6 +208,19 @@ void fragment() {
 		atras = mix(atras, atras * volta, s) * step(0.001, volta);
 		volta = max(volta, s * 0.62);
 	}
+	if (bloco > 0.0 || longa > 0.0) {   // o corpo da letra corre na diagonal, atrás da face
+		float corre = 0.0, fundo_ = 1.0;
+		for (int i = 1; i <= 16; i++) {
+			float q = cheio(textureLod(TEXTURE, UV - px * exp2(n) * vec2(0.62, 0.86) * float(i) * fundura * mix(1.0, 2.1, longa), max(0.0, n - 1.5)));
+			if (q > corre + 0.02) fundo_ = float(i) / 16.0;
+			corre = max(corre, q);
+		}
+		corre *= limiar;
+		vec3 lado_c = bloco > 0.0 ? cor2 * mix(0.80, 0.42, fundo_) : vec3(0.0);
+		float lado_a = corre * (bloco > 0.0 ? 1.0 : 0.40);
+		atras = mix(atras, lado_c, lado_a);
+		volta = max(volta, lado_a);
+	}
 	vec3 final_c = mix(atras, c, a);
 	float final_a = a + volta * (1.0 - a);
 	final_c = final_a > 0.001 ? (atras * volta * (1.0 - a) + c * a) / final_a : c;
@@ -170,7 +229,8 @@ void fragment() {
 	float forca = clamp(max(soma_luz.r, max(soma_luz.g, soma_luz.b)), 0.0, 1.0) * (1.0 - final_a) * limiar;
 	vec3 cor_luz = forca > 0.001 ? soma_luz / max(max(soma_luz.r, max(soma_luz.g, soma_luz.b)), 0.001) : vec3(0.0);
 	final_c = (final_c * final_a + cor_luz * forca) / max(final_a + forca, 0.001);
-	COLOR = vec4(final_c * brilho, clamp(final_a + forca, 0.0, 1.0) * alfa);
+	float piso = chao > 0.0 ? smoothstep(0.30, 1.0, UV.y) * chao : 1.0;
+	COLOR = vec4(final_c * brilho, clamp(final_a + forca, 0.0, 1.0) * alfa * piso);
 }
 """
 static var _shader: Shader
@@ -201,3 +261,5 @@ static func veste(m: ShaderMaterial, d_: Dictionary) -> void:
 	m.set_shader_parameter("sombra", 1.0 if "sombra" in d.efeito else 0.0)
 	m.set_shader_parameter("halo", 0.85 if "halo" in d.efeito else 0.0)
 	m.set_shader_parameter("contorno", 1.0 if d.efeito == "contorno" else 0.0)
+	m.set_shader_parameter("bloco", 1.0 if d.efeito == "bloco" else 0.0)
+	m.set_shader_parameter("longa", 1.0 if d.efeito == "longa" else 0.0)

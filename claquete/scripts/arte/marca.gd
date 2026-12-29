@@ -13,16 +13,31 @@ const SIMBOLOS := {   # id: [nome, família]
 	"montanhas": ["Montanhas", "Terra"], "onda": ["Onda", "Terra"], "arvore": ["Árvore", "Terra"], "rosa": ["Rosa", "Terra"], "chama": ["Chama", "Terra"], "farol": ["Farol", "Terra"], "ilha": ["Ilha", "Terra"], "cacto": ["Deserto", "Terra"],
 	"coruja": ["Coruja", "Bichos"], "raposa": ["Raposa", "Bichos"], "gato": ["Gato", "Bichos"], "baleia": ["Baleia", "Bichos"], "andorinha": ["Andorinha", "Bichos"], "cavalo": ["Cavalo", "Bichos"], "peixe": ["Peixe", "Bichos"],
 	"coroa": ["Coroa", "Objetos"], "ancora": ["Âncora", "Objetos"], "chave": ["Chave", "Objetos"], "lampada": ["Lâmpada", "Objetos"], "ampulheta": ["Ampulheta", "Objetos"], "bussola": ["Bússola", "Objetos"], "diamante": ["Diamante", "Objetos"], "livro": ["Livro", "Objetos"], "pena": ["Pena", "Objetos"], "arco": ["Portal", "Objetos"],
+	# daqui para baixo quem desenha é Motivos, a mesma coleção dos cartazes
+	"pipoca": ["Pipoca", "Cinema"], "trofeu": ["Troféu", "Cinema"], "cartola": ["Cartola", "Cinema"], "oculos": ["Óculos escuros", "Cinema"], "televisor": ["Televisor", "Cinema"],
+	"satelite": ["Satélite", "Céu"], "disco": ["Disco voador", "Céu"], "capacete": ["Astronauta", "Céu"], "nuvem": ["Nuvem de chuva", "Céu"], "floco": ["Floco de neve", "Céu"], "asas": ["Asas", "Céu"],
+	"palmeira": ["Palmeira", "Terra"], "girassol": ["Girassol", "Terra"], "folha": ["Folha", "Terra"], "cogumelo": ["Cogumelo", "Terra"], "abacaxi": ["Abacaxi", "Terra"], "gota": ["Gota", "Terra"], "pegada": ["Pegadas", "Terra"],
+	"corvo": ["Corvo", "Bichos"], "borboleta": ["Borboleta", "Bichos"], "polvo": ["Polvo", "Bichos"], "cobra": ["Cobra", "Bichos"], "aranha": ["Aranha", "Bichos"], "morcego": ["Morcego", "Bichos"], "elefante": ["Elefante", "Bichos"], "tigre": ["Tigre", "Bichos"],
+	"violao": ["Violão", "Música"], "microfone": ["Microfone", "Música"], "piano": ["Teclas de piano", "Música"], "vinil": ["Disco de vinil", "Música"], "radio": ["Rádio", "Música"], "cassete": ["Fita cassete", "Música"], "pandeiro": ["Pandeiro", "Música"], "berimbau": ["Berimbau", "Música"], "sino": ["Sino", "Música"],
+	"trem": ["Trem", "Viagem"], "carro": ["Carro", "Viagem"], "aviao": ["Avião", "Viagem"], "barco": ["Barco", "Viagem"], "bicicleta": ["Bicicleta", "Viagem"], "moto": ["Motocicleta", "Viagem"], "onibus": ["Ônibus", "Viagem"], "submarino": ["Submarino", "Viagem"], "paraquedas": ["Paraquedas", "Viagem"], "timao": ["Timão", "Viagem"], "maleta": ["Maleta", "Viagem"],
+	"casa": ["Casa", "Lugares"], "predio": ["Arranha-céu", "Lugares"], "ponte": ["Ponte", "Lugares"], "moinho": ["Moinho", "Lugares"], "piramide": ["Pirâmide", "Lugares"], "torii": ["Portal japonês", "Lugares"], "porta": ["Porta entreaberta", "Lugares"], "escada": ["Escada", "Lugares"], "semaforo": ["Semáforo", "Lugares"], "labirinto": ["Labirinto", "Lugares"],
+	"coracao": ["Coração", "Objetos"], "coracao_partido": ["Coração partido", "Objetos"], "olho": ["Olho", "Objetos"], "mao": ["Mão", "Objetos"], "digital": ["Impressão digital", "Objetos"], "relogio": ["Relógio", "Objetos"], "vela": ["Vela", "Objetos"], "lanterna": ["Lanterna de papel", "Objetos"], "guarda_chuva": ["Guarda-chuva", "Objetos"], "xicara": ["Xícara", "Objetos"],
+	"taca": ["Taça", "Objetos"], "garrafa": ["Garrafa", "Objetos"], "anel": ["Anel", "Objetos"], "carta": ["Carta", "Objetos"], "telefone": ["Telefone", "Objetos"], "maquina": ["Máquina de escrever", "Objetos"], "lupa": ["Lupa", "Objetos"], "fechadura": ["Fechadura", "Objetos"], "espelho": ["Espelho", "Objetos"], "leque": ["Leque", "Objetos"],
+	"chapeu": ["Chapéu", "Objetos"], "salto": ["Sapato de salto", "Objetos"], "batom": ["Batom", "Objetos"], "laco": ["Laço de fita", "Objetos"], "tesoura": ["Tesoura", "Objetos"], "martelo": ["Martelo", "Objetos"], "balanca": ["Balança", "Objetos"], "algema": ["Algemas", "Objetos"], "moeda": ["Moeda", "Objetos"], "bau": ["Baú", "Objetos"], "engrenagem": ["Engrenagem", "Objetos"],
+	"espada": ["Espada", "Aventura"], "escudo": ["Escudo", "Aventura"], "elmo": ["Elmo", "Aventura"], "cinto": ["Capa de herói", "Aventura"], "luchador": ["Luta livre", "Aventura"], "luva": ["Luva de boxe", "Aventura"], "bola": ["Bola", "Aventura"], "chuteira": ["Chuteira", "Aventura"], "dado": ["Dados", "Aventura"], "as": ["Ás de copas", "Aventura"], "xadrez": ["Cavalo de xadrez", "Aventura"],
+	"caveira": ["Caveira", "Fantasia"], "fantasma": ["Fantasma", "Fantasia"], "abobora": ["Abóbora", "Fantasia"], "marionete": ["Marionete", "Fantasia"], "robo": ["Robô", "Fantasia"], "atomo": ["Átomo", "Fantasia"], "dna": ["DNA", "Fantasia"], "bolo": ["Bolo", "Fantasia"], "sorvete": ["Sorvete", "Fantasia"], "talheres": ["Garfo e faca", "Fantasia"],
 	"monograma": ["Iniciais", "Letras"], "": ["Sem símbolo", "Letras"]}
-const FAMILIAS := ["Cinema", "Céu", "Terra", "Bichos", "Objetos", "Letras"]
-const MOLDURAS := {"": "Sem moldura", "anel": "Anel", "duplo": "Anel duplo", "disco": "Disco cheio", "escudo": "Escudo", "losango": "Losango", "hexagono": "Hexágono", "selo": "Selo recortado", "pelicula": "Película", "louros": "Louros", "raios": "Raios", "deco": "Leque déco", "engrenagem": "Engrenagem", "quadro": "Quadro"}
-const ARRANJOS := {"emblema": "Símbolo em cima", "lado": "Símbolo ao lado", "selo": "Carimbo redondo", "letreiro": "Letreiro largo", "faixa": "Faixa", "curva": "Nome em arco", "so_letras": "Só o nome"}
+const FAMILIAS := ["Cinema", "Céu", "Terra", "Bichos", "Objetos", "Música", "Viagem", "Lugares", "Aventura", "Fantasia", "Letras"]
+const MOLDURAS := {"": "Sem moldura", "anel": "Anel", "duplo": "Anel duplo", "disco": "Disco cheio", "escudo": "Escudo", "losango": "Losango", "hexagono": "Hexágono", "selo": "Selo recortado", "pelicula": "Película", "louros": "Louros", "raios": "Raios", "deco": "Leque déco", "engrenagem": "Engrenagem", "quadro": "Quadro", "ingresso": "Ingresso", "portal": "Portal", "lente": "Anel de lente", "claquete": "Claquete"}
+const ARRANJOS := {"emblema": "Símbolo em cima", "lado": "Símbolo ao lado", "selo": "Carimbo redondo", "letreiro": "Letreiro largo", "faixa": "Faixa", "curva": "Nome em arco", "abaixo": "Símbolo embaixo", "linhas": "Nome entre linhas", "so_letras": "Só o nome", "so_simbolo": "Só o símbolo"}
 const LETRAS := {   # id: [nome, fonte, caixa alta, espaço entre letras]
 	"gotica": ["Cartaz", "LeagueGothic", true, 0.03], "bebas": ["Bloco", "BebasNeue", true, 0.05], "anton": ["Peso", "Anton", true, 0.02], "slab": ["Tijolo", "AlfaSlabOne", true, 0.02], "limelight": ["Ribalta", "Limelight", false, 0.02], "poiret": ["Déco fina", "PoiretOne", true, 0.10],
 	"monoton": ["Neon", "Monoton", true, 0.03], "fascinate": ["Marquise", "FascinateInline", false, 0.02], "federant": ["Belle Époque", "Federant", false, 0.03], "cinzel": ["Romana", "Cinzel:wght=700", true, 0.08], "decorativa": ["Coroada", "CinzelDecorative", false, 0.03], "abril": ["Manchete", "AbrilFatface", false, 0.01],
 	"playfair": ["Editorial", "PlayfairDisplay:wght=700", false, 0.01], "yeseva": ["Folhetim", "YesevaOne", false, 0.02], "righteous": ["Redonda", "Righteous", false, 0.02], "bungee": ["Fachada", "Bungee", true, 0.0], "vast": ["Oeste em relevo", "VastShadow", false, 0.02], "rye": ["Faroeste", "Rye", true, 0.03],
 	"lobster": ["Lanchonete", "Lobster", false, 0.0], "pacifico": ["Praia", "Pacifico", false, 0.0], "vibes": ["Assinatura", "GreatVibes", false, 0.0], "shrikhand": ["Anos 70", "Shrikhand", false, 0.01], "audiowide": ["Pista", "Audiowide", true, 0.04], "orbitron": ["Futuro", "Orbitron:wght=800", true, 0.06],
-	"michroma": ["Painel", "Michroma", true, 0.08], "gruppo": ["Leve", "Gruppo", true, 0.14], "megrim": ["Arame", "Megrim", true, 0.08], "pixel": ["Fliperama", "PressStart2P", true, 0.0], "maquina": ["Máquina de escrever", "SpecialElite", false, 0.02], "marcador": ["Marcador", "PermanentMarker", false, 0.01], "fraktur": ["Gótica", "UnifrakturCookBold", false, 0.02], "franklin": ["Sem serifa", "LibreFranklin:wght=800", true, 0.05]}
+	"michroma": ["Painel", "Michroma", true, 0.08], "gruppo": ["Leve", "Gruppo", true, 0.14], "megrim": ["Arame", "Megrim", true, 0.08], "pixel": ["Fliperama", "PressStart2P", true, 0.0], "maquina": ["Máquina de escrever", "SpecialElite", false, 0.02], "marcador": ["Marcador", "PermanentMarker", false, 0.01], "fraktur": ["Gótica", "UnifrakturCookBold", false, 0.02], "franklin": ["Sem serifa", "LibreFranklin:wght=800", true, 0.05],
+	"alta": ["Bem alta", "SixCaps", true, 0.05], "autoral": ["Autoral", "DMSerifDisplay", false, 0.0], "parisiense": ["Parisiense", "Parisienne", false, 0.0], "pincel": ["Pincel rápido", "KaushanScript", false, 0.0], "mao": ["Letra de mão", "Caveat:wght=700", false, 0.0], "roteiro": ["Roteiro", "CourierPrimeBold", true, 0.06],
+	"militar": ["Militar", "BlackOpsOne", true, 0.02], "estencil": ["Estêncil", "SairaStencil", true, 0.03], "metal": ["Metal", "MetalMania", false, 0.01], "terror": ["Terror", "Creepster", false, 0.02], "quadrinhos": ["Quadrinhos", "Bangers", true, 0.04], "terminal": ["Terminal", "VT323", true, 0.04]}
 ## Fundo, cor principal, cor de apoio.
 const PALETAS := [["142736", "f1ddbf", "e0a13c", "Noite e marfim"], ["542339", "f9d9a8", "e8745c", "Vinho e mel"], ["214e42", "d8f0b5", "f2c14e", "Mata"], ["e4cfb5", "242338", "b4423a", "Papel e tinta"], ["192536", "81dfdf", "f6f3ea", "Aurora"], ["371f43", "fac7db", "ffb45e", "Ameixa"], ["171717", "f2efe8", "b9b2a6", "Prata"], ["171e38", "ff967e", "ffd98a", "Entardecer"],
 	["1a0a10", "ffd15c", "c2283f", "Gala"], ["0d1b2a", "f7b93a", "e4572e", "Farol"], ["f3e9d6", "7a1b2c", "d79a2b", "Bilhete"], ["101418", "ff4d6d", "4de1ff", "Neon"], ["23110b", "f0a868", "fff0d8", "Cobre"], ["0b2b2e", "ffe9c9", "ff7a59", "Lagoa"], ["fff6e6", "1f4f8b", "e5483c", "Marinheiro"], ["2b2140", "d9c8ff", "8ef0c8", "Lunar"], ["33291b", "f5e6bd", "9db36a", "Safári"], ["0a0a0f", "e9f1ff", "7f8cff", "Aço"], ["501014", "fff3e0", "ffb81c", "Cortina"], ["173a2b", "ffe7b0", "e86a92", "Jardim"]]
@@ -33,7 +48,7 @@ const X := "#0000ff"     ## recorte
 
 ## Preenche a marca com o que o ateliê novo pede, sem mudar o que já foi escolhido.
 ## O que define um logotipo. Nome e país vêm do estúdio.
-const CHAVES := ["lema", "simbolo", "moldura", "letra", "arranjo", "material", "efeito", "abertura", "som", "cores"]
+const CHAVES := ["lema", "simbolo", "moldura", "letra", "arranjo", "material", "efeito", "abertura", "som", "cores", "fundo", "entrada", "enfeites"]
 
 
 ## Passa um logotipo para a ficha de quem está criando o estúdio. Sem modelo, só completa o que falta.
@@ -47,6 +62,8 @@ static func vestir(op: Dictionary, de := {}) -> Dictionary:
 
 static func completa(d: Dictionary) -> Dictionary:
 	var r := d.duplicate(true)
+	if r.get("logo", {}) is Dictionary and r.get("logo", {}): r = do_logo(r)
+	r.erase("logo")
 	if r.get("simbolo") is int or r.get("simbolo") is float: r.simbolo = ANTIGOS[clampi(int(r.simbolo), 0, 3)]
 	if not SIMBOLOS.has(r.get("simbolo", "rolo")): r.simbolo = "rolo"
 	r.simbolo = r.get("simbolo", "rolo")
@@ -58,8 +75,38 @@ static func completa(d: Dictionary) -> Dictionary:
 	r.cores = cores
 	for x in [["letra", "gotica", LETRAS], ["moldura", "anel", MOLDURAS], ["arranjo", "emblema", ARRANJOS]]:
 		if not x[2].has(r.get(x[0], "?")): r[x[0]] = x[1]
-	for x in [["material", "chapado"], ["efeito", ""], ["som", "fanfarra"], ["nome", ""], ["lema", ""], ["desde", 0], ["cena", ""]]:
-		if not r.has(x[0]): r[x[0]] = x[1]
+	for x in [["material", "chapado"], ["efeito", ""], ["som", "fanfarra"], ["nome", ""], ["lema", ""], ["desde", 0], ["cena", ""], ["fundo", "holofote"], ["entrada", "surge"], ["enfeites", ["brilho", "poeira"]]]:
+		if not r.has(x[0]) or typeof(r[x[0]]) != typeof(x[1]) and x[0] != "desde": r[x[0]] = x[1].duplicate() if x[1] is Array else x[1]
+	return r
+
+
+const DO_LOGO := {   ## nomes do ateliê de camadas -> nomes daqui
+	"simbolo": {"iniciais": "monograma", "nenhum": "", "sol_nascente": "sol", "bobina": "rolo", "norte": "estrela", "serra": "montanhas", "lobo": "raposa"},
+	"moldura": {"circulo": "anel", "anel": "duplo", "cheio": "disco", "engrenagem": "selo", "arco": "portal"},
+	"arranjo": {"acima": "emblema", "nome": "so_letras", "simbolo": "so_simbolo", "gigante": "emblema", "canto": "lado"},
+	"material": {"liso": "chapado", "contorno": "chapado", "bloco": "chapado", "sombra": "chapado", "holograma": "holo"},
+	"som": {"": "silencio", "grave": "impacto", "sinos": "sino", "cordas": "suspense", "pizzicato": "caixinha"}}
+
+
+## Marca feita no ateliê de camadas (chave "logo"), traduzida sem perder símbolo, letra, cores, fundo, entrada nem efeitos.
+static func do_logo(d: Dictionary) -> Dictionary:
+	var l: Dictionary = d.logo
+	var r := d.duplicate(true)
+	r.erase("logo")
+	var de := func(k: String, v: String) -> String: return DO_LOGO[k].get(v, v)
+	r.simbolo = de.call("simbolo", str(l.get("simbolo", "bobina")))
+	r.moldura = de.call("moldura", str(l.get("moldura", "")))
+	r.arranjo = de.call("arranjo", str(l.get("arranjo", "acima")))
+	r.material = de.call("material", str(l.get("material", "liso")))
+	r.efeito = {"contorno": "contorno", "bloco": "bloco", "sombra": "longa"}.get(l.get("material", ""), "")
+	r.som = de.call("som", str(l.get("toque", "")))
+	r.letra = "gotica"
+	for k in LETRAS: if String(LETRAS[k][1]).get_slice(":", 0) == str(l.get("fonte", "")): r.letra = k
+	r.cores = [str(d.get("cores", PALETAS[0])[0]), str(d.get("cores", PALETAS[0])[1]), str(l.get("destaque", d.get("cores", PALETAS[0])[1]))]
+	r.abertura = "livre"
+	r.fundo = str(l.get("fundo", "degrade"))
+	r.entrada = str(l.get("entrada", "surge"))
+	r.enfeites = l.get("efeitos", []).duplicate()
 	return r
 
 
@@ -72,6 +119,12 @@ static func sortear(rng: RandomNumberGenerator, nome := "", lema := "") -> Dicti
 	d.material = Lustro.MATERIAIS.keys()[rng.randi() % Lustro.MATERIAIS.size()]
 	d.abertura = Abertura.LISTA.keys()[rng.randi() % Abertura.LISTA.size()]
 	d.som = Abertura.SONS.keys()[rng.randi() % Abertura.SONS.size()]
+	d.fundo = Logotipo.FUNDOS.keys()[rng.randi() % Logotipo.FUNDOS.size()]
+	d.entrada = Logotipo.ENTRADAS.keys()[rng.randi() % Logotipo.ENTRADAS.size()]
+	d.enfeites = []
+	for i in rng.randi_range(0, 2):
+		var e: String = Logotipo.EFEITOS.keys()[rng.randi() % Logotipo.EFEITOS.size()]
+		if e not in d.enfeites: d.enfeites.append(e)
 	return completa(d)
 
 
@@ -101,12 +154,21 @@ static func medidas(d_: Dictionary) -> Dictionary:
 	if l[2]: nome = nome.to_upper()
 	var tem: bool = d.simbolo != "" or d.moldura != ""
 	var arr: String = d.arranjo
-	if not tem and arr in ["emblema", "lado", "curva"]: arr = "so_letras"
+	if not tem and arr in ["emblema", "lado", "curva", "abaixo", "so_simbolo"]: arr = "so_letras"
 	var r := {"arranjo": arr, "simbolo": Rect2(), "nome": Rect2(), "lema": Rect2()}
 	var tem_lema: bool = String(d.lema).strip_edges() != ""
 	if arr == "selo":
 		r.simbolo = Rect2(0, 0, 2.6, 2.6)
 		r.w = 2.6; r.h = 2.6
+		return r
+	if arr == "so_simbolo":
+		r.simbolo = Rect2(0, 0, 1.6, 1.6)
+		r.w = 1.6; r.h = 1.6
+		if tem_lema:
+			r.lema = Rect2(-0.3, 1.72, 2.2, 0.13)
+			r.w = 2.2; r.h = 1.85
+			r.simbolo.position.x = 0.3
+			r.lema.position.x = 0.0
 		return r
 	var linhas := _linhas(nome, arr)
 	var forma := _forma(linhas, l)
@@ -123,20 +185,24 @@ static func medidas(d_: Dictionary) -> Dictionary:
 			var dy: float = 0.10 if tem_lema else 0.0
 			r.nome = Rect2(s + 0.12, (r.h - h * k) * 0.5 - dy, w * k, h * k)
 			if tem_lema: r.lema = Rect2(s + 0.12, r.nome.end.y + 0.07, minf(w * k, 2.7), 0.13)
-		"letreiro", "so_letras", "faixa", "curva", "emblema":
-			var larg: float = {"letreiro": 2.9, "so_letras": 2.7, "faixa": 1.95, "curva": 2.0, "emblema": 2.1}[arr]
-			var alto_max: float = {"letreiro": 0.80, "so_letras": 0.95, "faixa": 0.34, "curva": 0.52, "emblema": 0.46}[arr] * (1.0 if linhas.size() < 2 else 1.55)
+		"letreiro", "so_letras", "faixa", "curva", "emblema", "abaixo", "linhas":
+			var larg: float = {"letreiro": 2.9, "so_letras": 2.7, "faixa": 1.95, "curva": 2.0, "emblema": 2.1, "abaixo": 2.1, "linhas": 2.5}[arr]
+			var alto_max: float = {"letreiro": 0.80, "so_letras": 0.95, "faixa": 0.34, "curva": 0.52, "emblema": 0.46, "abaixo": 0.46, "linhas": 0.62}[arr] * (1.0 if linhas.size() < 2 else 1.55)
 			var k: float = minf(larg / maxf(w, 0.01), alto_max / h)
-			var s: float = {"letreiro": 0.62, "so_letras": 0.0, "faixa": 1.45, "curva": 1.25, "emblema": 1.25}[arr]
+			var s: float = {"letreiro": 0.62, "so_letras": 0.0, "faixa": 1.45, "curva": 1.25, "emblema": 1.25, "abaixo": 1.15, "linhas": 0.66}[arr]
 			r.w = maxf(maxf(w * k, s), 1.4 if tem_lema else 0.6)
 			var y := 0.0
 			if s > 0.0 and tem:
 				r.simbolo = Rect2((r.w - s) * 0.5, 0, s, s)
-				y = s + ({"letreiro": 0.07, "faixa": -0.42, "curva": -0.02, "emblema": 0.12}.get(arr, 0.0) as float)
+				y = s + ({"letreiro": 0.07, "faixa": -0.42, "curva": -0.02, "emblema": 0.12, "linhas": 0.10}.get(arr, 0.0) as float)
 			if arr == "faixa": r.w = maxf(r.w, w * k + 0.64)
 			if arr == "faixa": r.simbolo.position.x = (r.w - s) * 0.5
 			var alto: float = h * k + (ARCO if arr == "curva" else 0.0)
+			if arr == "abaixo": y = 0.0
 			r.nome = Rect2((r.w - w * k) * 0.5, y, w * k, alto)
+			if arr == "linhas":   # os dois filetes fazem parte da folha do nome
+				alto += FILETE * 2.0
+				r.nome = Rect2((r.w - w * k) * 0.5, y, w * k, alto)
 			if arr == "faixa":   # a fita é maior que as letras e tem as pontas dobradas
 				r.nome = Rect2((r.w - w * k) * 0.5 - 0.31, y - 0.11, w * k + 0.62, alto + 0.32)
 				alto += 0.21
@@ -145,6 +211,9 @@ static func medidas(d_: Dictionary) -> Dictionary:
 			if tem_lema:
 				r.lema = Rect2(0, y + 0.10, r.w, 0.13)
 				y += 0.23
+			if arr == "abaixo" and s > 0.0 and tem:
+				r.simbolo.position.y = y + 0.13
+				y += 0.13 + s
 			r.h = y
 	return r
 
@@ -153,7 +222,7 @@ static func _linhas(nome: String, arr: String) -> PackedStringArray:
 	if nome == "": return PackedStringArray([" "])
 	var n := 1
 	if arr in ["lado", "so_letras"] and nome.length() > 11: n = 2
-	if arr == "emblema" and nome.length() > 20: n = 2
+	if arr in ["emblema", "abaixo", "linhas"] and nome.length() > 20: n = 2
 	return Letras.quebra(nome, n)
 
 
@@ -179,6 +248,7 @@ static func parte(d_: Dictionary, qual: String, altura: int) -> ImageTexture:
 
 
 const ARCO := 0.15         ## quanto o nome desce no meio do arco
+const FILETE := 0.15       ## folga de cada linha que cerca o nome
 
 
 ## Folga em volta da tinta para o brilho do neon e o relevo caberem.
@@ -197,8 +267,9 @@ static func folha(d: Dictionary, qual: String, altura: int) -> Image:
 			else:
 				s.abre('transform="translate(%s) scale(%s)"' % [Svg.pt(r.size * 0.5), Svg.g(r.size.x * 0.5 / 1.30)])
 				_moldura(s, d.moldura)
+				s.em(Vector2(0, DESCE.get(d.moldura, 0.0)))
 				_simbolo(s, d, _cabe(d.moldura))
-				s.fecha()
+				s.fecha(2)
 				if md.arranjo == "faixa":   # abre lugar para a fita, para as letras vazadas mostrarem o fundo
 					var fx: Rect2 = md.nome
 					s.forma(Svg.ret(fx.position.x - r.position.x - 0.03, fx.position.y - r.position.y - 0.03, fx.size.x + 0.06, fx.size.y - 0.04), X)
@@ -227,8 +298,13 @@ static func _nome(s: Svg, d: Dictionary, md: Dictionary, r: Rect2) -> void:
 	if l[2]: nome = nome.to_upper()
 	var linhas := _linhas(nome, md.arranjo)
 	var fm := _forma(linhas, l)
-	var k := (r.size.y - (ARCO if md.arranjo == "curva" else 0.0)) / fm.y
+	var k := (r.size.y - (ARCO if md.arranjo == "curva" else 0.0) - (FILETE * 2.0 if md.arranjo == "linhas" else 0.0)) / fm.y
 	var y := 0.0
+	if md.arranjo == "linhas":
+		y = FILETE
+		for q: float in [0.018, r.size.y - 0.045]:
+			s.forma(Svg.ret(0, q, r.size.x, 0.027), A)
+			s.forma(Svg.reta(PackedVector2Array([Vector2(r.size.x * 0.5 - 0.075, q + 0.0135), Vector2(r.size.x * 0.5, q - 0.0465), Vector2(r.size.x * 0.5 + 0.075, q + 0.0135), Vector2(r.size.x * 0.5, q + 0.0735)])), M)
 	var tinta_ := M
 	if md.arranjo == "faixa":
 		k = (r.size.y - 0.32) / fm.y
@@ -271,8 +347,9 @@ static func _carimbo(s: Svg, d: Dictionary) -> void:
 	for q in [-1, 1]: s.forma(_poli_estrela(c + Vector2(q * 1.05, 0.16), 0.075, 5, 0.42), A)
 	s.abre('transform="translate(%s) scale(%s)"' % [Svg.pt(c), Svg.g(0.60 if d.moldura in ["", "anel", "duplo", "disco"] else 0.56)])
 	if d.moldura not in ["", "anel", "duplo", "disco"]: _moldura(s, d.moldura)
+	s.em(Vector2(0, DESCE.get(d.moldura, 0.0)))
 	_simbolo(s, d, 1.0 if d.moldura in ["", "anel", "duplo", "disco"] else _cabe(d.moldura))
-	s.fecha()
+	s.fecha(2)
 
 
 ## Texto dobrado em arco entre dois raios. Em cima lê-se por fora; embaixo, por dentro.
@@ -298,9 +375,11 @@ static func _em_roda(s: Svg, txt: String, fonte: String, esp: float, c: Vector2,
 
 # ---------------------------------------------------------------- molduras (raio 1,30)
 
+const DESCE := {"portal": 0.16, "claquete": 0.30}   ## molduras com o centro mais baixo
+
 ## Quanto o símbolo encolhe para caber na moldura.
 static func _cabe(m: String) -> float:
-	return {"": 1.24, "anel": 0.92, "duplo": 0.86, "disco": 0.86, "escudo": 0.72, "losango": 0.66, "hexagono": 0.82, "selo": 0.80, "pelicula": 0.76, "louros": 0.78, "raios": 0.66, "deco": 0.70, "engrenagem": 0.72, "quadro": 0.84}.get(m, 0.9)
+	return {"": 1.24, "anel": 0.92, "duplo": 0.86, "disco": 0.86, "escudo": 0.72, "losango": 0.66, "hexagono": 0.82, "selo": 0.80, "pelicula": 0.76, "louros": 0.78, "raios": 0.66, "deco": 0.70, "engrenagem": 0.72, "quadro": 0.84, "ingresso": 0.62, "portal": 0.72, "lente": 0.76, "claquete": 0.66}.get(m, 0.9)
 
 
 static func _anel(s: Svg, c: Vector2, r: float, w: float, cor: String) -> void:
@@ -386,6 +465,29 @@ static func _moldura(s: Svg, m: String) -> void:
 				var a := TAU * i / 16.0
 				for q in [[-0.115, 1.12], [-0.085, 1.30], [0.085, 1.30], [0.115, 1.12]]: p.append(Vector2.from_angle(a + q[0]) * q[1])
 			s.forma(Svg.reta(p), M); s.forma(Svg.oval(o, 0.99, 0.99), X); _anel(s, o, 0.94, 0.03, A)
+		"ingresso":
+			var t := func(k: float, r: float) -> String: return "M%s %sH%sV%sA%s %s 0 0 0 %s %sV%sH%sV%sA%s %s 0 0 0 %s %sZ" % [-k, -k * 0.68, k, -r, r, r, k, r, k * 0.68, -k, r, r, r, -k, -r].map(Svg.f)
+			s.forma(t.call(1.30, 0.22), M); s.forma(t.call(1.20, 0.24), X)
+			for i in 13:
+				for q: float in [-0.93, 0.93]: s.forma(Svg.ret(q - 0.018, -0.74 + i * 0.118, 0.036, 0.062, 0.01), A)
+		"portal":
+			var t := func(l: float, pe: float) -> String: return "M%s %sV%sA%s %s 0 0 1 %s %sV%sZ" % [-l, pe, -0.22, l, l, l, -0.22, pe].map(Svg.f)
+			s.forma(t.call(1.02, 1.28), M); s.forma(t.call(0.92, 1.18), X)
+			s.traco(t.call(0.82, 1.08), Color(A), 0.03)
+			s.forma(Svg.ret(-1.24, 1.18, 2.48, 0.10, 0.02), M)
+		"lente":
+			_anel(s, o, 1.29, 0.13, M)
+			for i in 60:
+				var v := Vector2.from_angle(TAU * i / 60.0)
+				s.traco(Svg.reta(PackedVector2Array([v * 1.10, v * (0.99 if i % 5 else 0.93)]), false), Color(A), 0.024 if i % 5 else 0.036)
+			_anel(s, o, 0.90, 0.022, M)
+		"claquete":
+			s.forma(Svg.ret(-1.24, -0.62, 2.48, 1.86, 0.10), M); s.forma(Svg.ret(-1.14, -0.52, 2.28, 1.66, 0.05), X)
+			s.em(Vector2(-1.18, -0.70), 1.0, -9.0)
+			s.forma(Svg.ret(-0.04, -0.34, 2.50, 0.32, 0.04), M)
+			for i in 5: s.forma(Svg.reta(PackedVector2Array([Vector2(0.10 + i * 0.50, -0.04), Vector2(0.24 + i * 0.50, -0.32), Vector2(0.46 + i * 0.50, -0.32), Vector2(0.32 + i * 0.50, -0.04)])), X)
+			s.fecha()
+			s.forma(Svg.oval(Vector2(-1.12, -0.66), 0.055, 0.055), A)
 		"quadro":
 			s.forma(Svg.ret(-1.29, -1.05, 2.58, 2.10, 0.10), M); s.forma(Svg.ret(-1.19, -0.95, 2.38, 1.90, 0.05), X)
 			for q in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
@@ -658,7 +760,9 @@ static func _simbolo(s: Svg, d: Dictionary, k := 1.0) -> void:
 			s.traco(Svg.curva(_v([-0.56, 0.10, -0.54, 0.26, -0.36, 0.32, 0.0, 0.32])), Color(M), 0.20); s.traco(Svg.curva(_v([0.56, 0.28, 0.54, 0.44, 0.36, 0.50, 0.0, 0.50])), Color(M), 0.20)
 			for q in [-0.06, 0.06]: s.traco(Svg.reta(_v([q, -0.78, q, 0.74]), false), Color(X), 0.022)
 			s.forma(Svg.ret(-1.0, 0.86, 2.0, 0.07, 0.03), M); s.forma(Svg.ret(-0.70, 1.0, 1.40, 0.05, 0.02), A)
-		_: _simbolo2(s, d)
+		_:
+			if DOS_CARTAZES.has(str(d.simbolo)): _da_colecao(s, str(d.simbolo), k)
+			else: _simbolo2(s, d)
 	s.fecha()
 	if d.moldura == "disco": s.troca(func(c: Color) -> Color: return Color(c.b, c.g, c.r), antes, s.defs.size())   # no disco cheio o símbolo é vazado
 
@@ -800,3 +904,46 @@ static func _simbolo2(s: Svg, d: Dictionary) -> void:
 			var q := Letras.tinta(t, l[1], 0.0)
 			var k := minf(1.62 / maxf(q.size.x, 0.1), 1.36 / maxf(q.size.y, 0.1))
 			s.forma(Letras.caminho(t, l[1], k, Vector2(-q.get_center().x * k, -q.get_center().y * k), 0.0, 0.0), M)
+
+
+# ---------------------------------------------------------------- a coleção dos cartazes, em três tintas
+
+static var DOS_CARTAZES := _dos_cartazes()
+
+
+static func _dos_cartazes() -> Dictionary:
+	var v := {}
+	var daqui := false
+	for id in SIMBOLOS:   # a ordem da lista separa os desenhos da casa dos que vêm de Motivos
+		if id == "pipoca": daqui = true
+		if daqui and Motivos.TODOS.has(id): v[id] = true
+	return v
+
+
+## Motivos pinta com três tons: claro vira a cor principal, meio-tom vira o apoio. O escuro é detalhe quando cai sobre
+## outra tinta, e aí vira recorte; solto no fundo (o tronco da palmeira, o cabo do martelo) também vira apoio, para não sumir.
+static func _da_colecao(s: Svg, id: String, _k: float) -> void:
+	var inteiro := Svg.new()
+	Motivos.desenha(inteiro, id, Color.WHITE, Color(0.6, 0.6, 0.6), Color(0.2, 0.2, 0.2))
+	var claro := func(c: Color) -> Color: return Color(M) if c.get_luminance() > 0.70 else Color(A)
+	var folhas := []
+	for q in ["solto", "claro", "recorte"]:
+		var v := Svg.new()
+		v.defs = inteiro.defs.duplicate()
+		for x in inteiro.corpo:
+			if x.begins_with("<g") or x.begins_with("</g") or _escuro(x) == (q != "claro"): v.corpo.append(x)
+		v.troca({"solto": func(_c: Color) -> Color: return Color(A), "claro": claro, "recorte": func(_c: Color) -> Color: return Color(X)}[q])
+		folhas.append(v.imagem(560, 560, Rect2(-0.7, -0.7, 1.4, 1.4)))
+	var r := Rect2i(0, 0, 560, 560)
+	var im: Image = folhas[0]
+	im.blend_rect(folhas[1], r, Vector2i.ZERO)
+	im.blend_rect_mask(folhas[2], folhas[1], r, Vector2i.ZERO)
+	s.pintura(im, Rect2(-1.204, -1.204, 2.408, 2.408))
+
+
+## O elemento é pintado com tinta escura? Manchas macias contam como claras.
+static func _escuro(x: String) -> bool:
+	for k in ["fill=\"#", "stroke=\"#"]:
+		var a := x.find(k)
+		if a >= 0: return Color(x.substr(a + k.length(), 6)).get_luminance() <= 0.34
+	return false

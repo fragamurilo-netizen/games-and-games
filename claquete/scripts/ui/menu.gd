@@ -3,7 +3,6 @@ extends Control
 ## cada uma no seu cenário (camarim, mapa, sala de reunião, cinema e portão).
 
 const FIM := 5
-const TELA_CINEMA := Rect2(446, 98, 1028, 578)      ## a tela pintada na sala de cinema
 const PLACA := Rect2(566, 204, 788, 128)            ## a placa vazia do portão
 ## [nome, cenário, pergunta da etapa]
 const ETAPAS := [["Quem sou", "espelho", "Quem vai assinar os seus filmes?"], ["A sede", "mapa", "Em que cidade e em que ano a história começa?"], ["A empresa", "diretoria", "Com que dinheiro, com que tamanho e com que regras?"],
@@ -684,7 +683,7 @@ func _marca() -> void:
 	o.pais = onde.iso
 	o.est.ano = onde.ano
 	pagina.add_child(o)
-	_na_pintura(o.tela, TELA_CINEMA)
+	_na_pintura(o.tela, OficinaMarca.NA_SALA)
 	_poe_painel(o.esquerda, 20, 74, 344, 562)
 	_poe_painel(o.direita, -344, 74, -20, 562)
 	_poe_painel(o.mesa, 20, -322, -20, -72)

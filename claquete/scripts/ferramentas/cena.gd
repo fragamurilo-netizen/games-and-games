@@ -23,6 +23,7 @@ func rodar(jogo: Node, args: Dictionary) -> int:
 			if args.has("editor"): menu.editor.merge(JSON.parse_string(args.editor), true)
 			if args.has("modelo"): menu.opt.merge(Visual.modelo(menu.opt, Visual.MODELOS[int(args.modelo)], menu.onde.ano), true)
 			if args.has("faz"): menu.call(args.faz)
+			if args.has("logo"): Marca.vestir(menu.opt, Logotipo.modelo(String(args.logo).replace("_", " ")))
 			if args.has("etapa"): menu.etapa(int(args.etapa))
 			await foto(jogo, args.get("nome", "menu"), float(args.get("seg", 1.2)))
 		"lote":
@@ -46,21 +47,35 @@ func rodar(jogo: Node, args: Dictionary) -> int:
 	return 0
 
 
-## Quadros das aberturas animadas: --o=abertura [--qual=farol,neon] [--em=1.0,2.2,3.2,4.4]
+## Quadros das aberturas animadas: --o=abertura [--qual=farol,neon] [--em=1.0,2.2,3.2,4.4] [--modelo=Terror]
+## Com --varia=fundo|entrada|efeitos|modelos mostra cada opção da abertura montada à mão, uma por linha.
 func _abertura(jogo: Node, args: Dictionary) -> void:
 	Ui.limpar(jogo)
-	var ids: Array = String(args.get("qual", ",".join(PackedStringArray(Abertura.LISTA.keys())))).split(",")
 	var em: Array = String(args.get("em", "0.9,1.9,2.7,4.4")).split(",")
-	var g := Ui.grade(em.size(), [], 4)
+	var ls := []
+	if args.has("varia"):
+		var v: String = args.varia
+		var base := Logotipo.modelo(String(args.get("modelo", "Superprodução")).replace("_", " ")).merged({"nome": "Lagoa Azul", "lema": "Histórias de perto"}, true)
+		if v == "modelos": for x in Logotipo.MODELOS: ls.append(Logotipo.modelo(x[0]).merged({"nome": "Lagoa Azul", "lema": "Histórias de perto"}, true))
+		else:
+			for k in {"fundo": Logotipo.FUNDOS, "entrada": Logotipo.ENTRADAS, "efeitos": Logotipo.EFEITOS}[v]: ls.append(base.merged({"enfeites": [k]} if v == "efeitos" else {v: k}, true))
+	else:
+		var ids: Array = String(args.get("qual", ",".join(PackedStringArray(Abertura.LISTA.keys())))).split(",")
+		for i in ids.size():
+			var r := RandomNumberGenerator.new()
+			r.seed = int(args.get("semente", 5)) + i
+			var d := Marca.sortear(r, args.get("nome", ["Lagoa Azul", "Farol Filmes", "Casa do Vento", "Estúdio Alvorada", "Pássaro Preto"][i % 5]), "Histórias de perto")
+			if args.has("material"): d.material = args.material
+			if args.has("simbolo"): d.simbolo = args.simbolo
+			d.abertura = ids[i]
+			ls.append(d)
+	var de := int(args.get("de", 0))
+	ls = ls.slice(de, de + int(args.get("quantos", 99)))
+	var col: int = em.size() * int(args.get("lado", 1))
+	var g := Ui.grade(col, [], 4)
 	jogo.add_child(g)
-	var w := (1600.0 - 4.0 * em.size()) / em.size()
-	for i in ids.size():
-		var r := RandomNumberGenerator.new()
-		r.seed = int(args.get("semente", 5)) + i
-		var d := Marca.sortear(r, args.get("nome", ["Lagoa Azul", "Farol Filmes", "Casa do Vento", "Estúdio Alvorada", "Pássaro Preto"][i % 5]), "Histórias de perto")
-		if args.has("material"): d.material = args.material
-		if args.has("simbolo"): d.simbolo = args.simbolo
-		d.abertura = ids[i]
+	var w := (1600.0 - 4.0 * col) / col
+	for d in ls:
 		for t in em:
 			var a := Abertura.nova(d, false)
 			a.custom_minimum_size = Vector2(w, w * 9.0 / 16.0)
@@ -68,6 +83,7 @@ func _abertura(jogo: Node, args: Dictionary) -> void:
 			a.t = float(t)
 			g.add_child(a)
 	await foto(jogo, args.get("nome_foto", "abertura"), 0.5)
+
 
 
 ## Folhas de prova do ateliê: --o=marcas --folha=simbolos|molduras|letras|materiais|arranjos|sorteio
@@ -86,11 +102,12 @@ func _marcas(jogo: Node, args: Dictionary) -> void:
 			"materiais": for k in Lustro.MATERIAIS: ls.append([Lustro.MATERIAIS[k][0], {"nome": "Lagoa Azul", "lema": "Histórias de perto", "simbolo": args.get("simbolo", "farol"), "moldura": args.get("moldura", "anel"), "letra": "righteous", "cores": ["241a22", "ffe9c4", "f7a13a"], "material": k, "efeito": args.get("efeito", "")}, ""])
 			"arranjos":
 				for e in ["", "sombra", "halo", "contorno"]: for k in Marca.ARRANJOS: ls.append([Marca.ARRANJOS[k], {"nome": "Estúdio Alvorada", "lema": "Histórias de perto", "simbolo": "sol", "moldura": "anel" if k != "selo" else "", "letra": "limelight", "arranjo": k, "cores": ["241a22", "ffe9c4", "f7a13a"], "material": "ouro" if e == "" else "chapado", "efeito": e, "desde": 1932}, ""])
+			"modelos": for x in Logotipo.MODELOS: ls.append([x[0], Logotipo.modelo(x[0]).merged({"nome": args.get("nome", "Lagoa Azul"), "lema": "Histórias de perto"}, true), ""])
 			_:
 				var r := RandomNumberGenerator.new()
 				r.seed = int(args.get("semente", 3))
 				for i in 30: ls.append(["", Marca.sortear(r, Nomes.estudio(r, ["BR", "US", "FR", "JP", "IN"][i % 5]), "Desde a primeira sessão" if i % 3 == 0 else ""), ""])
-		var col: int = {"simbolos": 9, "molduras": 7, "letras": 7, "materiais": 5, "arranjos": 7}.get(folha, 6)
+		var col: int = {"simbolos": 17, "modelos": 6, "molduras": 7, "letras": 7, "materiais": 5, "arranjos": 7}.get(folha, 6)
 		var g := Ui.grade(col, [], 8)
 		var alto := (900.0 - 16.0) / ceilf(ls.size() / float(col)) - 8.0
 		for x in ls:
@@ -113,12 +130,14 @@ func _marcas(jogo: Node, args: Dictionary) -> void:
 func _trailer(jogo: Node, args: Dictionary) -> void:
 	var m := partida(args)
 	jogo.m = m
+	if args.has("logo"): Fundador.trocar_marca(m, Logotipo.modelo(String(args.logo).replace("_", " ")).merged({"lema": "Histórias de perto"}, true))
 	var fs: Array = m.filmes.values().filter(func(x): return x.estudio == "jogador" and Trailer.pode(x) and (not args.has("genero") or x.genero == args.genero))
 	if fs.is_empty():
 		print("nenhum filme filmado nesta partida")
 		return
 	fs.sort_custom(func(a, b): return a.qualidade > b.qualidade)
 	var f: Dictionary = fs[int(args.get("filme", 0)) % fs.size()]
+	if args.has("logo"): f.marca = m.estudio.marca.duplicate(true)
 	var tr: Dictionary = f.get("copia", {}) if args.has("copia") else Trailer.montar(m, f, {"seg": int(args.get("seg", 60)), "promessa": args.get("promessa", "fiel"), "semente": int(args.get("semente", 1)), "revela": 1})
 	if args.has("estilo"): tr = Trailer.montar(m, f, {"seg": int(args.get("seg", 60)), "semente": int(args.get("semente", 1)), "estilo": args.estilo})
 	if args.has("editado") and not f.get("trailer",{}).is_empty(): tr=f.trailer
