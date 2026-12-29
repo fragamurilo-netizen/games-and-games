@@ -53,12 +53,14 @@ func _mede(id: String, diz: bool) -> bool:
 			for m in 2:
 				var palma := a.palm(m)
 				var d := 9.0
-				if r.has("oars"):
+				if r.has("oars") and not (r["oars"] as Array).is_empty():
 					# mão esquerda do remador no remo do bordo de -X
-					var o: Node3D = r["oars"][1 - m]
-					d = _reta(palma, o.global_transform * Vector3(-0.86, 0, 0), o.global_transform * Vector3(-0.64, 0, 0))
-				elif r.has("pad"):
-					var p: Node3D = r["pad"]
+					# (no remo de ponta, as duas mãos no mesmo cabo)
+					var par: Array = r["oars"][0]
+					var o: Node3D = par[mini(1 - m, par.size() - 1)]
+					d = _reta(palma, o.global_transform * Vector3(-0.86 if par.size() > 1 else -1.25, 0, 0), o.global_transform * Vector3(-0.64 if par.size() > 1 else -0.45, 0, 0))
+				elif r.has("pads") or r.has("pad"):
+					var p: Node3D = r["pads"][0] if r.has("pads") else r["pad"]
 					d = _reta(palma, p.global_transform * Vector3(-0.60, 0, 0), p.global_transform * Vector3(0.60, 0, 0))
 				pior[m] = maxf(pior[m], d)
 				soma += d

@@ -200,7 +200,7 @@ func individual(s: Node, results: Array) -> Array:
 					rows.append(["Portas perdidas na última descida",str(boat["miss"])])
 					if s.tipo == "slalom":
 						rows.append(["Penalidade na última descida","%d s" % int(boat["pen"])])
-		"pentathlon":
+		"pentathlon", "combined":
 			rows.append_array(stage_totals)
 	if peak > 0.0:
 		rows.append(["Velocidade máxima",Sport.num(peak * 3.6,1) + " km/h"])

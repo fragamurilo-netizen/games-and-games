@@ -222,10 +222,10 @@ func _motion() -> void:
 		_check(edge.incidents == 1 and absf(edge.vx) < 0.20, "borda não injeta velocidade")
 	var boat := Boat.new()
 	for fps in [30, 60, 120]:
-		var r := {"E": 1.0, "v": 0.0, "st": "drive", "ut": 0.0, "since": 0.0, "tm": 0.0, "k": 1.0, "pf": 1.0, "pw": false, "h": 0.0, "y": 0.0, "cool": 0.0, "s": 0.0}
-		for i in ceili(Boat.TD_ROW * fps):
+		var r := {"E": 1.0, "v": 0.0, "st": "drive", "ut": 0.0, "since": 0.0, "tm": 0.0, "k": 1.0, "pf": 1.0, "pw": false, "h": 0.0, "y": 0.0, "cool": 0.0, "s": 0.0, "sinc": 1.0, "cycm": 0.0, "call": 0, "lane": 0}
+		for i in ceili(boat.td * fps):
 			boat._phys(r, 1.0 / fps, {"hold": true, "steer": 0.0}, 0.0)
-		_check(absf(1.0 - boat.D - r.E) < 1e-5 and absf(r.v - Boat.TD_ROW * boat.F0) < 0.002, "remada %d Hz" % fps)
+		_check(absf(1.0 - boat.D - r.E) < 1e-5 and absf(r.v - boat.td * boat.F0) < 0.002, "remada %d Hz" % fps)
 	boat.free()
 
 

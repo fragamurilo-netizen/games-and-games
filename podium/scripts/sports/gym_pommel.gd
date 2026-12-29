@@ -115,7 +115,7 @@ func _run(dt: float) -> void:
 			if bool(po["fim"]) and not e.has("conta"):
 				e["conta"] = 1
 				e["ok"] = grade < 4 and not e.has("perdeu")
-				_ded("Forma e amplitude", snappedf(0.05 + 0.12 * (1.0 - vq) + 0.10 * (1.0 - hab("execucao")), 0.01))
+				forma(vq)
 			if fimp:
 				_next()
 		"queda":
@@ -363,7 +363,7 @@ func _fecha() -> void:
 	_ded("Ritmo e amplitude", 0.0 if q >= 0.78 else (0.1 if q >= 0.55 else 0.3))
 	if str(e["t"]) != "tes":
 		_ded("Quadril baixo", 0.0 if alt > 0.62 else (0.1 if alt > 0.4 else 0.3))
-	_ded("Forma e amplitude", snappedf(0.05 + 0.12 * (1.0 - hab("execucao")) + 0.06 * (1.0 - q), 0.01))
+	forma(q)
 	_ev("fecha", q)
 	_next()
 	_comeca_el()
@@ -449,8 +449,10 @@ static func _dir(graus: float, alto: float) -> Vector3:
 static func _mao(x: float, z: float, k: int, yaw: float) -> Array:
 	var na_alca := absf(absf(x) - VAO) < 0.075 and absf(z) < 0.11
 	var y := ALCA if na_alca else TOPO + 0.012
-	var fora := Basis(Vector3.UP, yaw) * Vector3(1.0 if k == 0 else -1.0, -0.25, 0.35)
-	return [Vector3(x, y, z), fora, Vector3(0, -1, 0)]
+	var sg := 1.0 if k == 0 else -1.0
+	# na alça a mão envolve o arco; no couro abre com os dedos para fora
+	var fora := Basis(Vector3.UP, yaw) * (Vector3(sg * 0.7, -0.75, 0.38) if na_alca else Vector3(sg, -0.42, 0.4))
+	return [Vector3(x, y, z), fora, Vector3(0, -1, 0), 1.0]
 
 
 static func desenha(s: Routine, v: Routine.View, dt: float) -> void:
@@ -466,6 +468,8 @@ static func desenha(s: Routine, v: Routine.View, dt: float) -> void:
 		var ar: bool = p.no_ar[k] and p.st == "circ"
 		if p.st == "tes":
 			ar = (p.ps > 26.0 and k == 0) or (p.ps < -26.0 and k == 1)
+		elif p.st in ["circ", "sobe"] and absf(float(hx[k]) - float(p.mx[k])) > 0.03:
+			ar = true          # troca de alça: a mão passa por cima, não escorrega
 		lv[k] = move_toward(float(lv[k]), 1.0 if ar else 0.0, dt * 9.0)
 		hx[k] = lerpf(float(hx[k]), float(p.mx[k]) if not ar else p.alvo_c + (p._vao() if k == 0 else -p._vao()) if not p.e.is_empty() else float(p.mx[k]), 1.0 - exp(-dt * 16.0))
 	d["lv"] = lv
@@ -555,6 +559,7 @@ static func _maos(p: GymPommel, hx: Array, lv: Array, yaw: float) -> Array:
 		var sg := 1.0 if k == 0 else -1.0
 		g[0] = (g[0] as Vector3) + Basis(Vector3.UP, yaw) * Vector3(sg * 0.30, 0.30, 0.10) * l
 		g[1] = (g[1] as Vector3).lerp(Basis(Vector3.UP, yaw) * Vector3(sg, 0.45, 0.4), l)
+		g[3] = 1.0 - l
 		out.append(g)
 	return out
 

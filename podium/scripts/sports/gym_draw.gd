@@ -86,6 +86,7 @@ static func voa(v: Routine.View, gp: Vector3, yaw: float, sg: float, y0: float, 
 	r["hip"] = Vector3.ZERO
 	a.layers = {}
 	a.ik = {}
+	a.firme = false
 	a.rotation_degrees = Vector3(0, yaw, 0)
 	a.position = gp + Vector3(0, a.hip_h + lerpf(y0, y1, u) + 0.5 * 8.8 * t * (m.T - t), 0)
 	a.set_rig(r, 0.05)
@@ -111,6 +112,7 @@ static func pousa(s: Routine, v: Routine.View, gp: Vector3, yaw: float, sg: floa
 	var po := p.po
 	a.ik = {}
 	a.layers = {}
+	a.firme = false
 	a.grip = [0.3, 0.3]
 	if int(d.get("pg", -1)) != p.gid:
 		d["pg"] = p.gid
@@ -178,6 +180,7 @@ static func corpo(a: Athlete, S: Vector3, t: Vector3, pe: Vector3, pd: Vector3, 
 	n = n.normalized() if n.length() > 0.02 else Vector3.UP
 	var B := Basis(u.cross(n), u, n)
 	var tronco := (((a.gp[Bn.BRACO_E] as Vector3) + (a.gp[Bn.BRACO_D] as Vector3)) * 0.5 - (a.gp[0] as Vector3))
+	S = _alcanca(a, S, B, mao)
 	a.rotation = Vector3.ZERO
 	a.position = S - B * tronco
 	var perna := ((a.gp[Bn.CANELA_E] as Vector3) - (a.gp[Bn.COXA_E] as Vector3)).length() + ((a.gp[Bn.PE_E] as Vector3) - (a.gp[Bn.CANELA_E] as Vector3)).length()
@@ -196,6 +199,30 @@ static func corpo(a: Athlete, S: Vector3, t: Vector3, pe: Vector3, pd: Vector3, 
 		ik["mao_e" if k == 0 else "mao_d"] = {"pos": (g[0] as Vector3) - a.position, "w": 1.0, "apoio": true, "polo": -n + B.x * (0.5 if k == 0 else -0.5), "dedos": g[1], "palma": g[2]}
 	a.ik = ik
 	a.grip = fecha
+	# a mão manda: sem isto o desvio da pele afastava o punho da coxa e a palma saía do aparelho
+	a.firme = true
+
+
+## O braço não estica: se uma palma apoiada ficaria fora do alcance, o corpo todo chega mais perto. mao[k][3] = 0 no ar.
+static func _alcanca(a: Athlete, S: Vector3, B: Basis, mao: Array) -> Vector3:
+	var meio := ((a.gp[Bn.BRACO_E] as Vector3) + (a.gp[Bn.BRACO_D] as Vector3)) * 0.5
+	var pun: Array[Vector3] = []
+	var omb: Array[Vector3] = []
+	var lim: Array[float] = []
+	for k in 2:
+		var g: Array = mao[k]
+		var b := Bn.MAO_E if k == 0 else Bn.MAO_D
+		var ref := Athlete._basis_from((a.gp[Bn.finger(1 if k == 0 else -1, 2, 0)] as Vector3) - (a.gp[b] as Vector3), Vector3(-1 if k == 0 else 1, 0, 0))
+		pun.append((g[0] as Vector3) - (Athlete._basis_from(g[1], g[2]) * ref.transposed()) * a.palm_local(k))
+		omb.append(B * ((a.gp[Bn.BRACO_E if k == 0 else Bn.BRACO_D] as Vector3) - meio))
+		var l := ((a.gp[Bn.ANTEBRACO_E] as Vector3) - (a.gp[Bn.BRACO_E] as Vector3)).length() + ((a.gp[Bn.MAO_E] as Vector3) - (a.gp[Bn.ANTEBRACO_E] as Vector3)).length()
+		lim.append(l * 0.997 + 9.0 * (1.0 - float(g[3]) if g.size() > 3 else 0.0))
+	for j in 5:
+		for k in 2:
+			var v := pun[k] - S - omb[k]
+			if v.length() > lim[k]:
+				S += v.normalized() * (v.length() - lim[k])
+	return S
 
 
 static func braco(a: Athlete) -> float:

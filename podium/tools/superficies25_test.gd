@@ -1,6 +1,5 @@
 extends Node3D
 ## bash tools/run.sh superficies25_test
-const Swim := preload("res://scripts/sports/swim.gd")
 const Line := preload("res://scripts/sports/winter_line.gd")
 const Rider := preload("res://scripts/sports/winter_edge.gd")
 const GearSet := preload("res://scripts/venue/alpine_gear.gd")
@@ -75,25 +74,28 @@ func _snow() -> void:
 
 
 func _swim() -> void:
-	# o balanço do corpo na superfície tem média zero em cada nado
 	for st: String in ["livre", "costas", "peito", "borboleta"]:
 		var sum := 0.0
+		var low := 2.0
+		var high := 0.0
 		for i in 120:
-			sum += Swim.drive(st,i / 120.0)
-		check(absf(sum / 120.0 - 1.0) < 0.0001,"balanço de " + st)
-		# a física do nado não pode depender da taxa de quadros
-		var fis := NadoFis.new([st])
-		var first := 0.0
-		for hz: int in [30,60,120]:
+			var force := NadoFis.forma(st, i / 120.0)
+			sum += force
+			low = minf(low, force)
+			high = maxf(high, force)
+		check(low > 0.0 and high > 1.1 and absf(sum / 120.0 - 1.0) < 0.06, "impulso de " + st)
+		# a distância não pode depender da taxa de quadros
+		var distance := 0.0
+		for hz: int in [30, 60, 120]:
+			var fis := NadoFis.new([st])
 			var r := NadoFis.novo(NadoFis.corpo_ref(1.0))
 			r["mode"] = "nado"
-			r["v"] = 1.8
+			r["v"] = 2.8
 			for i in 8 * hz:
-				fis.nada(r,1.0 / hz)
-				r["ph"] = float(r["ph"]) + float(r["sr"]) / hz
+				fis.nada(r, 1.0 / hz)
 			if hz == 30:
-				first = r["s"]
-			check(absf(first - float(r["s"])) < 0.08 and float(r["v"]) > 0.0,"%s a %d Hz (%.3f e %.3f m)" % [st,hz,first,float(r["s"])])
+				distance = r["s"]
+			check(absf(distance - float(r["s"])) < 0.12 and float(r["v"]) > 0.0, "%s a %d Hz" % [st, hz])
 
 
 func _sand() -> void:

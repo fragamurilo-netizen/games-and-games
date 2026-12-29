@@ -2743,6 +2743,7 @@ func _segura_mao(a: int, dw: Vector3, clav: Quaternion) -> void:
 
 
 static var desvia := true
+var firme := false                  # mãos presas a um aparelho: o desvio da pele não tira a palma do lugar
 var _dv_w := [Vector3.ZERO, Vector3.ZERO]        # desvio do punho em uso, por lado (espaço do atleta)
 var _dv_e := [Vector3.ZERO, Vector3.ZERO]        # e do cotovelo
 
@@ -2911,7 +2912,7 @@ func _apply() -> void:
 			_blend_reach(s, false)
 	hip = _plant(hip, q0)
 	var detail := not lod or _cam_dist() < 38.0
-	if desvia and detail and mode != 4:
+	if desvia and not firme and detail and mode != 4:
 		# O punho encontra a coxa já dobrada pelo apoio. Uma única
 		# passagem de cinemática serve aos dois pares de membros.
 		var post := fk(hip, q0)
