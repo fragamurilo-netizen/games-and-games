@@ -25,7 +25,7 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "asse
 LUZ = {
     "kloofendal_48d_partly_cloudy": 0.31, "sunflowers": 0.31, "kloofendal_38d_partly_cloudy": 0.31, "kloofendal_43d_clear": 0.34,
     "aristea_wreck": 0.38, "farm_field": 0.40,
-    "rustig_koppie": 0.26, "kloofendal_28d_misty": 0.36, "qwantani_morning": 0.27,
+    "rustig_koppie": 0.26, "qwantani_morning": 0.27,
     "qwantani_late_afternoon": 0.27, "syferfontein_18d_clear": 0.30, "evening_road_01": 0.34,
     "overcast_soil": 0.40, "kloofendal_overcast": 0.40, "mud_road": 0.34,
 }

@@ -27,7 +27,7 @@ const CEUS := {
 	"dia_sol": [["kloofendal_48d_partly_cloudy", 47.9], ["sunflowers", 43.0], ["kloofendal_38d_partly_cloudy", 37.9], ["kloofendal_43d_clear", 42.9]],
 	"dia_nublado": [["aristea_wreck", 46.3], ["farm_field", 51.0]],
 	"manha_sol": [["rustig_koppie", 28.3], ["qwantani_morning", 20.1]],
-	"manha_nublado": [["kloofendal_28d_misty", 28.5]],
+	"manha_nublado": [["evening_road_01", 16.4], ["aristea_wreck", 0.0]],
 	"tarde_sol": [["qwantani_late_afternoon", 19.1], ["syferfontein_18d_clear", 18.3]],
 	"tarde_nublado": [["evening_road_01", 16.4]],
 	"garoa": [["kloofendal_overcast", 0.0], ["overcast_soil", 0.0]],
