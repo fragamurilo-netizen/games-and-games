@@ -6,6 +6,7 @@ var g: Node
 var bad := 0
 var played: Array = []
 var seen := {}
+var cine := "--cine" in OS.get_cmdline_user_args()      # com aberturas, replays e plano do vencedor
 
 
 func _ready() -> void:
@@ -89,13 +90,15 @@ func _event(back: String) -> void:
 	played.append(str(g.ev["id"]))
 	print("prova ", g.ev["id"])
 	Ctl.bot_on = true
-	Sport.draw_anim = false
+	Sport.draw_anim = cine
+	Diretor.force = cine
 	var n := 0
 	while g.state == "prova" and n < 60 * 700:
 		for i in 60:
 			if g.state != "prova":
 				break
-			Ctl.poll(1.0 / 60.0)
+			if not cine or g.sport.cine.estado == "":
+				Ctl.poll(1.0 / 60.0)
 			g.sport.step(1.0 / 60.0)
 			n += 1
 		await get_tree().process_frame

@@ -1,7 +1,7 @@
 extends Node
 ## Fotografa a transmissão de uma prova: abertura, vinheta, replays e plano do vencedor. O robô joga.
 ## --ev=ID[,ID] --sd=1 --out=/tmp/c [--so=abre,replay,vencedor] [--dur=0|1|2] [--q=0 a 4] [--quadros=5 grava um .jpg a cada N quadros, para vídeo]
-## --video: roda a prova inteira quadro a quadro, para o Godot gravar com imagem e som (tools/video.sh). --escala=0.5 pesa menos sem placa de vídeo
+## --video: roda a prova inteira quadro a quadro, para o Godot gravar com imagem e som (tools/video.sh). --escala=0.5 pesa menos sem placa de vídeo; --som grava só o som, sem a cena, e é rápido
 ## Com --seco não fotografa: só confere que tudo começa e acaba, e que o resultado é igual ao da prova sem transmissão.
 var a := {}
 var hud: Hud
@@ -55,6 +55,7 @@ func _run(id: String, cine: bool) -> String:
 	s.build()
 	if a.has("video"):
 		get_viewport().scaling_3d_scale = float(a.get("escala", 1.0))
+		get_viewport().disable_3d = a.has("som")
 	Ctl.clear()
 	Ctl.bot_on = true
 	var res: Array = [null]
@@ -77,7 +78,8 @@ func _run(id: String, cine: bool) -> String:
 		if a.has("video"):
 			if n % 2 == 0:
 				await get_tree().process_frame
-				Cloth.tick()
+				if not a.has("som"):
+					Cloth.tick()
 			hud.visible = not s.cine.no_ar()
 			hud.queue_redraw()
 			s.cine.tela.queue_redraw()
