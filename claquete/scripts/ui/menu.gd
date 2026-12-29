@@ -89,7 +89,7 @@ func etapa(n: int) -> void:
 	if n == 0:
 		pagina.add_child(_inicio())
 		return
-	var cab := Ui.linha([Ui.tit("CLAQUETE", 54, AMENDOIM), Ui.espaco()], 16)
+	var cab := Ui.linha([_logo("logo_curto", 220), Ui.espaco()], 16)
 	for i in ETAPAS.size():
 		var b := Ui.bot("0%d    %s" % [i + 1, ETAPAS[i]], etapa.bind(i + 1))
 		Ui.marca(b, i + 1 == n)
@@ -134,6 +134,17 @@ func _local() -> void:
 	local.text = "%s   /   %s   /   %d" % [Sedes.nome(onde.cidade), onde.iso, onde.ano]
 
 
+func _logo(nome: String, larg: float) -> Control:
+	var t := TextureRect.new()
+	t.texture = load("res://assets/marca/%s.png" % nome)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.custom_minimum_size = Vector2(larg, larg * t.texture.get_height() / t.texture.get_width())
+	t.size_flags_horizontal = SIZE_SHRINK_BEGIN
+	t.size_flags_vertical = SIZE_SHRINK_CENTER
+	return t
+
+
 func _inicio() -> Control:
 	if anterior:
 		onde = anterior.onde
@@ -142,7 +153,7 @@ func _inicio() -> Control:
 		editor = anterior.editor
 		anterior = {}
 	var marca: Control = Ui.no_escuro(func():
-		return Ui.coluna([Ui.tit("CLAQUETE", 186, AMENDOIM), Ui.rot("O cinema do mundo inteiro, de 1920 até o futuro.", 21),
+		return Ui.coluna([_logo("logo", 760), Ui.espaco(14), Ui.rot("O cinema do mundo inteiro, de 1920 até o futuro.", 21),
 			Ui.rot("Funde um estúdio, produza e atue nos seus filmes.", 21), Ui.espaco(12), Ui.rot("VERSÃO  %s     /     F1   GUIA DA SEMANA      F11   TELA CHEIA" % ProjectSettings.get_setting("application/config/version"), 14, AGUA, true), Ui.espaco(40),
 			Ui.rot("LOS ANGELES    /    2012", 16, AGUA, true),
 			Ui.espaco(10), Ui.linha([Ui.bot("Jogar O Último Rolo", _exemplo, true), Ui.espaco()]),

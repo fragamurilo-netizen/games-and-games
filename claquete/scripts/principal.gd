@@ -83,6 +83,7 @@ func _ready() -> void:
 	if args.has("tool"):
 		get_tree().quit(await load("res://scripts/ferramentas/ferramentas.gd").new().rodar(args.tool, args, self))
 		return
+	Heranca.trazer()
 	if prefs.load(PREFS) != OK: prefs.clear()
 	_aplicar_preferencias()
 	aplica_modo()

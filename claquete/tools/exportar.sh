@@ -12,9 +12,9 @@ if [[ ! -f "$dir/windows_release_x86_64.exe" ]]; then
 fi
 mkdir -p build/windows
 godot --headless --path . --import > /dev/null 2>&1
-godot --headless --path . --export-release "Windows" build/windows/Claquete.exe 2>&1 | tee build/exportar.log | tail -5
+godot --headless --path . --export-release "Windows" build/windows/Filmdom.exe 2>&1 | tee build/exportar.log | tail -5
 if grep -qE "SCRIPT ERROR|^ERROR" build/exportar.log; then exit 1; fi
-[[ $(stat -c %s build/windows/Claquete.exe) -gt 40000000 ]] || { echo "Executável pequeno demais"; exit 1; }
+[[ $(stat -c %s build/windows/Filmdom.exe) -gt 40000000 ]] || { echo "Executável pequeno demais"; exit 1; }
 ls -la build/windows
 cp CREDITOS.md build/windows/
 mkdir -p build/windows/Licencas

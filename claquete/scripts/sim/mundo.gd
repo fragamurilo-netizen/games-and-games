@@ -100,7 +100,7 @@ static func novo(nome: String, porte: String, ano := 2027, pais := "BR", semente
 ## Estúdio de mentira para o fundo do menu inicial.
 static func vitrine() -> Mundo:
 	var m := Mundo.new()
-	m.estudio = {"nome": "Claquete", "caixa": 1.0, "prestigio": 80.0, "pais": "US", "deps": {}}
+	m.estudio = {"nome": "Filmdom", "caixa": 1.0, "prestigio": 80.0, "pais": "US", "deps": {}}
 	return m
 
 

@@ -22,7 +22,7 @@ arte <folha> [...]    folhas do motor 2D em build/arte: rostos, bustos, corpos, 
 balanco [anos] [n]    economia com o robô jogando em vários anos e países
 dados                 refaz data/mundo a partir de data/fonte
 coletar [etapa]       busca de novo na Wikidata (demora horas; continua de onde parou)
-windows               gera build/windows/Claquete.exe
+windows               gera build/windows/Filmdom.exe
 A
   ;;
 esac

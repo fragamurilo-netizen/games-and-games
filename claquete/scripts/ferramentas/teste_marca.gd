@@ -59,3 +59,32 @@ static func rodar(t: Variant) -> void:
 	ok.call(Concorrentes.casas(m).size() > 0 and Concorrentes.casas(m).all(func(c): return not c.marca.logo.is_empty()), "as casas rivais também têm logotipo")
 	var sem := Fundador.marca({"lema": "", "simbolo": 1, "vinheta": 2, "cores": ["000000", "ffffff"]}, "Velha", "BR")
 	ok.call(sem.logo.is_empty() and Vinheta.duracao(sem) == 2.5 and Vinheta.duracao(antiga) == Logotipo.DUR, "marca de partida antiga continua com o desenho dela")
+	_heranca(ok)
+
+
+## Partidas de quando o jogo se chamava Claquete chegam ao Filmdom uma vez só, sem apagar nem sobrescrever nada.
+static func _heranca(ok: Callable) -> void:
+	var raiz := ProjectSettings.globalize_path("user://teste_heranca_%d" % OS.get_process_id())
+	var de := raiz.path_join("Claquete")
+	var para := raiz.path_join("Filmdom")
+	for p in [de.path_join("partidas/historico"), para]: DirAccess.make_dir_recursive_absolute(p)
+	var arqs := {"preferencias.cfg": "som=1", "partidas/auto.json": "A", "partidas/visuais.json": "B", "partidas/historico/s1.json": "C"}
+	for a in arqs: _grava(de.path_join(a), arqs[a])
+	ok.call(Heranca.trazer(de, para) == 4 and arqs.keys().all(func(a): return FileAccess.get_file_as_string(para.path_join(a)) == arqs[a] and FileAccess.file_exists(de.path_join(a))), "as partidas antigas chegam inteiras e as originais ficam")
+	_grava(para.path_join("partidas/auto.json"), "nova")
+	ok.call(Heranca.trazer(de, para) == 0 and FileAccess.get_file_as_string(para.path_join("partidas/auto.json")) == "nova", "a segunda abertura não sobrescreve")
+	DirAccess.remove_absolute(para.path_join("herdado.txt"))
+	ok.call(Heranca.trazer(de, para) == 0 and FileAccess.get_file_as_string(para.path_join("partidas/auto.json")) == "nova", "quem já tem partida nova não recebe a antiga por cima")
+	ok.call(Heranca.trazer(raiz.path_join("nada"), para) == 0, "instalação sem jogo antigo segue normal")
+	_apaga(raiz)
+
+
+static func _grava(arq: String, txt: String) -> void:
+	var f := FileAccess.open(arq, FileAccess.WRITE)
+	f.store_string(txt)
+
+
+static func _apaga(p: String) -> void:
+	for a in DirAccess.get_files_at(p): DirAccess.remove_absolute(p.path_join(a))
+	for d in DirAccess.get_directories_at(p): _apaga(p.path_join(d))
+	DirAccess.remove_absolute(p)

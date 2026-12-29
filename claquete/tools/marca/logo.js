@@ -40,7 +40,7 @@ const rolo = (x, y, r) => { let f = ''; for (let i = 0; i < 5; i++) { const a = 
 function marca(larg, linha, op = {}) {
   let x = 0, letras = '', R = 178, cx = 0;
   for (const c of 'FILMDOM') { if (c === 'O') { cx = x + R - 6; x += 2 * R - 12 + 14; continue; } letras += `<text x="${x.toFixed(1)}" y="${base}" font-family="Anton" font-size="${alto / 0.7365}">${c}</text>`; x += larg[c] + 14; }
-  const w = x - 14, cy = base - larg.alto / 2, mx = 110, cima = 60, W = w + 2 * mx, H = 660, corpo = letras + `<path fill-rule="evenodd" d="${rolo(cx, cy, R)}"/>`;
+  const w = x - 14, cy = base - larg.alto / 2, mx = 46, cima = 60, W = w + 2 * mx, H = 660, corpo = letras + `<path fill-rule="evenodd" d="${rolo(cx, cy, R)}"/>`;
   let ex = ''; for (let i = 26; i > 0; i--) ex += `<g transform="translate(0 ${i})">${corpo}</g>`;
   const y0 = 462, h = 92, furos = Array.from({ length: Math.floor((w + 40) / 30) }, (_, i) => `<rect x="${-14 + i * 30}" y="${y0 + 8}" width="15" height="10" rx="2.5"/><rect x="${-14 + i * 30}" y="${y0 + h - 18}" width="15" height="10" rx="2.5"/>`).join('');
   const fita = op.semfita ? '' : `<path d="M-28 ${y0}H${w + 28}V${y0 + h}H-28Z" fill="#17131a" stroke="#1a0710" stroke-width="10" stroke-linejoin="round"/><g fill="#fff3d2">${furos}</g><text x="${w / 2 + 5}" y="${y0 + 65}" text-anchor="middle" font-family="LeagueGothic" font-size="52" letter-spacing="11" fill="#ffd15c">${linha}</text>`;
@@ -71,7 +71,19 @@ const icone = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024
   }
   const l = marca(larg, 'MAKE MOVIES. MAKE HISTORY.');
   await grava('logo.png', l.svg, l.W, l.H);
-  await grava('icone.png', icone, 1024, 1024);
+  const reduz = async (nome, svg, w, h, fundo, larg) => { const k = larg / w; await grava(nome, svg.replace(/width="[\d.]+" height="[\d.]+"/, `width="${larg}" height="${h * k}"`), larg, h * k, fundo); };
+  const curto = marca(larg, '', { semfita: true });
+  await reduz('logo_curto.png', curto.svg, curto.W, curto.H, '', 440);
+  await reduz('icone.png', icone, 1024, 1024, '', 512);
+  // abertura do motor: o logo no centro da cor do menu, já no tamanho da janela
+  await grava('abertura.png', `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><g transform="translate(300 270) scale(${1000 / l.W})">${l.svg.replace(/<svg[^>]*viewBox="([-\d.]+) ([-\d.]+)[^>]*>/, (_, x, y) => `<g transform="translate(${-x} ${-y})">`).replace(/<\/svg>$/, '</g>')}</g></svg>`, 1600, 900, 'background:#131722');
+  // .ico do executável: o mesmo PNG nos tamanhos que o Windows pede
+  const tams = [16, 24, 32, 48, 64, 128, 256], pngs = [];
+  for (const t of tams) { await reduz('_i.png', icone, 1024, 1024, '', t); pngs.push(fs.readFileSync(path.join(saida, '_i.png'))); }
+  fs.unlinkSync(path.join(saida, '_i.png'));
+  const cab = Buffer.alloc(6 + 16 * tams.length); cab.writeUInt16LE(1, 2); cab.writeUInt16LE(tams.length, 4);
+  let pos = cab.length; tams.forEach((t, i) => { const o = 6 + 16 * i; cab[o] = cab[o + 1] = t % 256; cab.writeUInt16LE(1, o + 4); cab.writeUInt16LE(32, o + 6); cab.writeUInt32LE(pngs[i].length, o + 8); cab.writeUInt32LE(pos, o + 12); pos += pngs[i].length; });
+  fs.writeFileSync(path.join(saida, 'icone.ico'), Buffer.concat([cab, ...pngs]));
   if (process.argv[3] === 'provas') await grava('logo_fundo.png', l.svg, l.W, l.H, 'background:#131722');
   await b.close();
 })();
