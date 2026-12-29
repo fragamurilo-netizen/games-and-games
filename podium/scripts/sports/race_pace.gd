@@ -104,8 +104,8 @@ func _setup() -> void:
 		add_child(n)
 		ath[i].get_parent().remove_child(ath[i])
 		n.add_child(ath[i])
-		var pw := power(i) if i != me else float(P()["forca"]) * 0.5 + 0.42
-		var r := {"n": n, "st": 0, "s": -0.4 - (i / 4) * 1.5, "x": ((i % 4) - 1.5) * 1.2, "v": 0.0, "E": 1.0, "eff": 0.6, "done": -1.0, "c": 0.958 + 0.05 * clampf((pw - 0.35) / 0.65, 0, 1.05) + rng.randfn(0, 0.005), "surge": rng.randf_range(0.72, 0.9), "wx": 0.0, "ph": rng.randf(), "wait": 0.0, "dr": false, "gx": 0.0}
+		var pw := power(i) if i != me else float(P()["forca"]) * 0.36 + 0.59
+		var r := {"n": n, "st": 0, "s": -0.4 - (i / 4) * 1.5, "x": ((i % 4) - 1.5) * 1.2, "v": 0.0, "E": 1.0, "eff": 0.6, "done": -1.0, "c": (0.958 if kind != "aguas" else 0.968) + (0.05 if kind != "aguas" else 0.036) * clampf((pw - 0.35) / 0.65, 0, 1.05) + rng.randfn(0, 0.005), "surge": rng.randf_range(0.72, 0.9), "wx": 0.0, "ph": rng.randf(), "wait": 0.0, "dr": false, "gx": 0.0}
 		# O traço define a disposição para atacar. A semente mantém a
 		# preferência de roda e a janela de reação nas revanches.
 		r.merge(_pace_profile(i))
@@ -430,6 +430,7 @@ func _move(i: int, dt: float) -> void:
 		r["wx"] = Ctl.dir.x * float(M["side"])
 		if Ctl.held("a") and float(r["E"]) > 0.02:
 			sprint = 1.0
+		r["visto"] = [u, ahead, ahead_v, ahead_x]
 	else:
 		if gun >= float(r["decide"]):
 			_brain(r, u, ahead, ahead_v, ahead_x)
@@ -855,13 +856,12 @@ func _bot(_dt: float) -> void:
 	if float(r["wait"]) > 0.0:
 		Ctl.bot_btn["a"] = float(r["wait"]) < 0.8
 		return
-	var left := 1.0 - _work(r)
-	var want := clampf(0.55 + (float(r["E"]) - left * 0.98 - 0.02) * 3.0, 0.1, 1.0)
-	Ctl.bot_dir.y = clampf((want - float(r["eff"])) * 6.0, -1, 1)
-	Ctl.bot_btn["a"] = left < 0.13 and float(r["E"]) > 0.03
-	var lane := 0.4 if stages[int(r["st"])].has("pista") or stages[int(r["st"])].has("velo") else 0.0
-	for j in people.size():
-		var g := float(run[j]["s"]) - float(r["s"])
-		if j != me and int(run[j]["st"]) == int(r["st"]) and g > 0 and g < 3.0 and left < 0.25 and absf(float(run[j]["x"]) - float(r["x"])) < 0.9:
-			lane = float(run[j]["x"]) + 1.2
-	Ctl.bot_dir.x = clampf((lane - float(r["x"])) * 1.2, -1, 1)
+	if not r.has("visto"):
+		return
+	# o robô escolhe roda, esforço e hora do ataque com a mesma cabeça dos rivais
+	var v: Array = r["visto"]
+	if gun >= float(r["decide"]):
+		_brain(r, v[0], v[1], v[2], v[3])
+	Ctl.bot_dir.y = clampf((float(r["target"]) - float(r["eff"])) * 6.0, -1, 1)
+	Ctl.bot_btn["a"] = float(r["sp"]) > 0.5 and float(r["E"]) > 0.03
+	Ctl.bot_dir.x = clampf((float(r["lane"]) - float(r["x"])) * 1.6, -1, 1)
