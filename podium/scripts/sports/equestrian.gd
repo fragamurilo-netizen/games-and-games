@@ -764,7 +764,8 @@ func _dressage(dt: float) -> void:
 		prep_ok = meia < 1.7
 		rompeu = false
 		_imp = 0.0
-		hud.say(str(m["nome"]).to_upper() + ("  ×2" if int(m["peso"]) > 1 else ""), "transição preparada" if prep_ok else "sem meia-parada: a transição perdeu ponto", Hud.WHITE if prep_ok else Hud.GOLD, 1.4)
+		# o nome entra na faixa do alto: o letreiro grande cobria o cavaleiro a cada figura
+		Hud.speak(str(m["nome"]) + (". transição preparada" if prep_ok else ". sem meia-parada"))
 		mt = 0.0
 	var g := str(m["gait"])
 	if m.get("troca", false):
@@ -1277,8 +1278,13 @@ func _hud(h: Hud) -> void:
 	if kind == "adestramento":
 		h.clock("%d/%d" % [mini(mi + 1, moves.size()), moves.size()], "movimento")
 		if state != "fim" and mi < moves.size():
-			h.slab(Rect2(h.W * 0.5 - 300, 44, 600, 50), Color(Hud.NAVY, 0.9), 14)
-			h.text(Vector2(h.W * 0.5, 69), str(moves[mi]["nome"]), 28, Hud.WHITE, "texto_forte")
+			var nova := mi > 0 and mt < 1.8
+			h.slab(Rect2(h.W * 0.5 - 330, 44, 660, 88), Color(Hud.NAVY, 0.9), 14)
+			h.text(Vector2(h.W * 0.5, 72), str(moves[mi]["nome"]) + ("  ·  vale em dobro" if int(moves[mi]["peso"]) > 1 else ""), 30, Hud.GOLD if nova else Hud.WHITE, "texto_forte", 0, 0, 620)
+			var sub := "última figura" if mi == moves.size() - 1 else "a seguir: " + str(moves[mi + 1]["nome"]).to_lower()
+			if nova:
+				sub = "transição preparada" if prep_ok else "sem meia-parada: a transição perdeu ponto"
+			h.text(Vector2(h.W * 0.5, 108), sub, 20, (Hud.TEAL if prep_ok else Hud.CORAL) if nova else Hud.DIM.lightened(0.3), "texto_forte", 0, 0, 620)
 			rh.draw(h)
 			var alvo := float(moves[mi]["imp"])
 			h.bar(Rect2(h.W * 0.5 - 220, h.H - 206, 440, 16), tens, Hud.TEAL, Vector2(alvo - 0.16, alvo + 0.16), Vector2(alvo - 0.05, alvo + 0.05), "Impulsão" + ("  ·  quente demais" if tens > alvo + 0.16 else ("  ·  falta energia" if tens < alvo - 0.16 else "")))
