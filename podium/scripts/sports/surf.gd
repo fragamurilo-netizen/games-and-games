@@ -468,9 +468,9 @@ func _place(c: Cena, dt: float) -> void:
 	if n.y < 0.0 and r.col > r.topo - 2.0:
 		n = -n
 	n = n.lerp(Vector3.UP, 0.30).normalized()
-	if n.y < 0.30:
-		# no alto da parede oca o corpo nunca passa de deitado: ninguém surfa de cabeça para baixo
-		n = Vector3(n.x, 0.30 * Vector2(n.x, n.z).length() / 0.954, n.z).normalized()
+	if n.y < 0.52:
+		# no alto da parede oca a borda entra na água e o corpo fica de pé: ninguém surfa deitado
+		n = Vector3(n.x, 0.52 * Vector2(n.x, n.z).length() / 0.854, n.z).normalized()
 	var pos: Vector3 = q["pos"]
 	if r.modo == "ar":
 		var u := clampf(r.ar_t / r.ar_dur, 0.0, 1.0)

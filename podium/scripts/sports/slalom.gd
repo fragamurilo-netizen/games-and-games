@@ -973,7 +973,8 @@ func _ajoelha(r: Dictionary, a: Athlete, ph: float) -> void:
 			Reage.desanimo(rig, ft)
 	rig["rot"] = (rig["rot"] as Vector3) + Vector3(float(r["pit"]) * 40.0, 0, float(r["roll"]) * 26.0)
 	a.set_rig(rig, 0.25)
-	(r["pad"] as Node3D).transform = Transform3D(Basis.IDENTITY, a.position) * Tripula.lugar_pagaia(rig)
+	a.grip = [1.0, 1.0]
+	(r["pad"] as Node3D).transform = Tripula.pagaia_nas_maos(a, r["n"], 1 if ld > 0.0 else 0) if a.is_inside_tree() else Transform3D(Basis.IDENTITY, a.position) * Tripula.lugar_pagaia(rig)
 	if int(r["i"]) == me and state == "prova" and float(r["done"]) < 0.0:
 		var volta := floorf(ph)
 		if volta != float(r.get("half", 0.0)):

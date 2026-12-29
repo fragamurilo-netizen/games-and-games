@@ -671,7 +671,7 @@ func _rema(i: int, r: Dictionary, k: int, a: Athlete, atraso: float) -> void:
 				Reage.desanimo(rigc, ft)
 		a.set_rig(rigc, 0.2)
 		a.grip = [1.0, 1.0]
-		(r["pads"][k] as Node3D).transform = Transform3D(Basis.IDENTITY, a.position) * Tripula.lugar_pagaia(rigc)
+		(r["pads"][k] as Node3D).transform = Tripula.pagaia_nas_maos(a, r["node"], 0 if float(r["lado"]) > 0.0 else 1) if a.is_inside_tree() else Transform3D(Basis.IDENTITY, a.position) * Tripula.lugar_pagaia(rigc)
 		return
 	# a pá entra e sai da água em dois ou três quadros, e só fica em pé de novo no fim da volta
 	if k == 0:

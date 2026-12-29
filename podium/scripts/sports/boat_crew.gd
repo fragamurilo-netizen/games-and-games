@@ -221,6 +221,17 @@ static func pagaia() -> Node3D:
 	return b.node()
 
 
+## O mesmo, preso às palmas de verdade: o corpo chega à pose com um atraso, e o remo tem de ir com as mãos. cima: 0 esquerda, 1 direita.
+static func pagaia_nas_maos(a: Athlete, no: Node3D, cima: int) -> Transform3D:
+	var inv := no.global_transform.affine_inverse()
+	var t := inv * a.palm(cima)
+	var y := (t - inv * a.palm(1 - cima)).normalized()
+	var x := Vector3.RIGHT
+	var z := x.cross(y).normalized()
+	x = y.cross(z).normalized()
+	return Transform3D(Basis(x, y, z), t)
+
+
 static func lugar_pagaia(r: Dictionary) -> Transform3D:
 	var t: Vector3 = r["pad_t"]
 	var y := (t - (r["pad_b"] as Vector3)).normalized()

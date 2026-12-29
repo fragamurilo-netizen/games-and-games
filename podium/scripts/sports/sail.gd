@@ -1177,7 +1177,7 @@ func _dupla(i: int, r: Dictionary, side: float) -> void:
 		var dentro := Vector3(0, sa, ca)              # do corpo para o barco
 		var acima := Vector3(0, ca, -sa)              # dos pés para a cabeça
 		var hip := (acima * 0.93 * k).lerp(Vector3(0, 0.50 * k, -0.16), agacha)
-		var peito := hip + acima.lerp(Vector3(0, 0.94, 0.34), agacha) * 0.44 * k
+		var peito := hip + acima.lerp(Vector3(0, 0.94, 0.34), agacha) * 0.27 * k
 		var g := {"hip": hip, "rot": Vector3(lerpf(-lean * 0.96, 8.0, agacha), 0, 0), "spine": Vector3(lerpf(5.0, 26.0, agacha), 0, 0), "head": Vector3(lerpf(lean * 0.30, -14.0, agacha), s * 42.0 * (1.0 - cross), 0),
 			"fl": Vector3(0.15, 0.09, 0.02), "fr": Vector3(-0.15, 0.09, 0.02 + 0.12 * agacha), "flf": Vector3(0.25, 0, 1), "frf": Vector3(-0.25, 0, 1), "flp": Vector3(0.3, 0.4, 1), "frp": Vector3(-0.3, 0.4, 1),
 			"hlp": Vector3(0.6, -0.7, -0.3), "hrp": Vector3(-0.6, -0.7, -0.3), "hlf": Vector3(0, 0.2, 1), "hrf": Vector3(0, 0.2, 1), "hln": Vector3(0, -1, 0.2), "hrn": Vector3(0, -1, 0.2)}
