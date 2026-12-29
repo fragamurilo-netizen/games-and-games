@@ -1607,19 +1607,24 @@ func _dive_anim(i: int, k := 0) -> void:
 	if not Sport.draw_anim:
 		return
 	var a := nad(i, k)
+	a.grip = [0.0, 0.0]
+	var keys: Array
 	if k == 0 and strokes[0] == "costas":
 		# As costas já estão voltadas para a raia. A pelve começa
 		# no apoio da barra e se alinha ao corpo ao estender os joelhos.
 		var support := Vector3(0, 0.12, -0.32)
-		a.play_keys([[0.0, {"hip": support, "rot": Vector3(-30, 0, 0), "al": Vector3(60, 30, 0), "ar": Vector3(60, 30, 0), "tl": Vector3(60, 5, 0), "kl": 60.0, "tr": Vector3(60, 5, 0), "kr": 60.0}],
-			[0.3, {"hip": support * (1.0 - 0.3 / FLIGHT_TIME), "rot": Vector3(-80, 0, 0), "spine": Vector3(-28, 0, 0), "head": Vector3(-20, 0, 0), "al": Vector3(178, 10, 0), "ar": Vector3(178, 10, 0), "tl": Vector3(-6, 3, 0), "kl": 20.0, "tr": Vector3(-6, 3, 0), "kr": 20.0}],
-			[0.62, {"hip": Vector3.ZERO, "rot": Vector3(-108, 0, 0), "spine": Vector3(-10, 0, 0), "al": Vector3(178, -6, 0), "ar": Vector3(178, -6, 0), "tl": Vector3(4, 2, 0), "kl": 6.0, "tr": Vector3(4, 2, 0), "kr": 6.0}]], {"blend": 0.08})
+		keys = [[0.0, {"hip": support, "rot": Vector3(-30, 0, 0), "al": Vector3(60, 30, 0), "ar": Vector3(60, 30, 0), "tl": Vector3(60, 5, 0), "kl": 60.0, "tr": Vector3(60, 5, 0), "kr": 60.0}],
+			[0.3, {"hip": support * (1.0 - 0.3 / FLIGHT_TIME), "rot": Vector3(-80, 0, 0), "spine": Vector3(-28, 0, 0), "head": Vector3(-20, 0, 0), "al": Vector3(178, 14, 0), "ar": Vector3(178, 14, 0), "el": 3.0, "er": 3.0, "tl": Vector3(-6, 3, 0), "kl": 20.0, "tr": Vector3(-6, 3, 0), "kr": 20.0}],
+			[0.62, {"hip": Vector3.ZERO, "rot": Vector3(-108, 0, 0), "spine": Vector3(-10, 0, 0), "al": Vector3(176, 17, 0), "ar": Vector3(179, 17, 0), "el": 1.0, "er": 1.0, "tl": Vector3(4, 2, 0), "kl": 6.0, "tr": Vector3(4, 2, 0), "kr": 6.0}]]
 	else:
-		a.play_keys([[0.0, {"rot": Vector3(72, 0, 0), "spine": Vector3(5, 0, 0), "al": Vector3(110, 10, 0), "ar": Vector3(110, 10, 0), "tl": Vector3(50, 3, 0), "kl": 60.0, "tr": Vector3(10, 3, 0), "kr": 40.0}],
-			[0.13, {"rot":Vector3(69,0,0),"spine":Vector3(-7,0,0),"head":Vector3(7,0,0),"al":Vector3(161,7,0),"ar":Vector3(161,7,0),"tl":Vector3(23,3,0),"kl":25.0,"tr":Vector3(-7,3,0),"kr":13.0}],
-			[0.28, {"rot": Vector3(86, 0, 0), "spine": Vector3(-6, 0, 0), "head": Vector3(10, 0, 0), "al": Vector3(176, 2, 0), "ar": Vector3(176, 2, 0), "tl": Vector3(0, 2, 0), "kl": 6.0, "tr": Vector3(-8, 2, 0), "kr": 10.0}],
-			[0.48, {"rot":Vector3(113,0,0),"spine":Vector3(4,0,0),"head":Vector3(4,0,0),"al":Vector3(178,-5,0),"ar":Vector3(178,-5,0),"tl":Vector3(4,1,0),"kl":5.0,"tr":Vector3(4,1,0),"kr":5.0}],
-			[0.62, {"rot": Vector3(117, 0, 0), "spine": Vector3(-4, 0, 0), "head": Vector3(2, 0, 0), "al": Vector3(178, -6, 0), "ar": Vector3(178, -6, 0), "tl": Vector3(2, 1, 0), "kl": 4.0, "tr": Vector3(2, 1, 0), "kr": 4.0}]], {"blend": 0.08})
+		keys = [[0.0, {"rot": Vector3(72, 0, 0), "spine": Vector3(5, 0, 0), "al": Vector3(110, 10, 0), "ar": Vector3(110, 10, 0), "tl": Vector3(50, 3, 0), "kl": 60.0, "tr": Vector3(10, 3, 0), "kr": 40.0}],
+			[0.13, {"rot": Vector3(69, 0, 0), "spine": Vector3(-7, 0, 0), "head": Vector3(4, 0, 0), "al": Vector3(158, 9, 0), "ar": Vector3(158, 9, 0), "el": 8.0, "er": 8.0, "tl": Vector3(23, 3, 0), "kl": 25.0, "tr": Vector3(-7, 3, 0), "kr": 13.0}],
+			[0.28, {"rot": Vector3(86, 0, 0), "spine": Vector3(-6, 0, 0), "head": Vector3(6, 0, 0), "al": Vector3(172, 15, 0), "ar": Vector3(174, 15, 0), "el": 2.0, "er": 2.0, "tl": Vector3(0, 2, 0), "kl": 6.0, "tr": Vector3(-8, 2, 0), "kr": 10.0}],
+			[0.48, {"rot": Vector3(113, 0, 0), "spine": Vector3(4, 0, 0), "al": Vector3(176, 17, 0), "ar": Vector3(179, 17, 0), "el": 1.0, "er": 1.0, "tl": Vector3(4, 1, 0), "kl": 5.0, "tr": Vector3(4, 1, 0), "kr": 5.0}],
+			[0.62, {"rot": Vector3(117, 0, 0), "spine": Vector3(-4, 0, 0), "al": Vector3(176, 17, 0), "ar": Vector3(179, 17, 0), "el": 1.0, "er": 1.0, "tl": Vector3(2, 1, 0), "kl": 4.0, "tr": Vector3(2, 1, 0), "kr": 4.0}]]
+	for q: Array in keys:
+		NadoPose.ombro(q[1])
+	a.play_keys(keys, {"blend": 0.08})
 
 
 # ------------------------------------------------------------------ desenho
@@ -1651,6 +1656,13 @@ func _place(i: int, dt: float) -> void:
 	# O giro longitudinal fica na pose em vez de inverter o nó de uma vez.
 	var dorsal := st == "costas"
 	var fwd := PI / 2 * _dir(lap) * (-1.0 if dorsal else 1.0)
+	var e := a.hip_h / 1.004
+	# do corpo em flecha para a primeira braçada, e de um nado para o outro, a pose passa sem estalo
+	var jeito := "%s %s" % [r["mode"], st]
+	if str(r.get("jeito", "")) != jeito:
+		if r["mode"] in ["nado", "sub", "vira"] and str(r.get("jeito", "")) != "":
+			a._snap(0.28 if r["mode"] == "nado" else 0.12)
+		r["jeito"] = jeito
 	match r["mode"]:
 		"voo":
 			var u := clampf(float(r["mt"]) / FLIGHT_TIME, 0, 1)
@@ -1673,33 +1685,25 @@ func _place(i: int, dt: float) -> void:
 			a.rotation.y = fwd
 			if st == "peito":
 				# desliza em flecha; depois da braçada os braços ficam junto às coxas e a única golfinhada vem com eles
-				var rig := Moves.golfinho(0.0, false)
+				var rig := NadoPose.golfinho(0.0, false, 0.0)
 				if float(r["pull"]) > 0.0:
 					var pu := mt - float(r["pull"])
-					var k := smoothstep(0.0, 0.35, pu)
+					var k := smoothstep(0.0, 0.42, pu)
 					var gf := sin(PI * clampf(pu / 0.42, 0.0, 1.0))
-					rig["al"] = Vector3(lerpf(178, 6, k), lerpf(-7, 14, sin(PI * k)), 0)
+					rig["al"] = Vector3(lerpf(177, 4, k), lerpf(17, 5, k) + 16.0 * sin(PI * k), 0)
 					rig["ar"] = rig["al"]
-					rig["tl"] = Vector3(4 + 24 * gf, 1, 0)
+					rig["el"] = 1.0 + 62.0 * sin(PI * k)
+					rig["er"] = rig["el"]
+					rig = NadoPose.ombro(rig)
+					rig["tl"] = Vector3(3 + 24 * gf, 1, 0)
 					rig["tr"] = rig["tl"]
-					rig["kl"] = 6.0 + 34.0 * gf
+					rig["kl"] = 4.0 + 34.0 * gf
 					rig["kr"] = rig["kl"]
-				a.set_rig(rig, 0.2)
+				a.set_rig(NadoPose.medida(rig, e), 0.2)
 			else:
 				# A onda passa do tronco ao pé. A amplitude acompanha a
 				# qualidade das pernadas, inclusive quando se deixa de bater.
-				var amplitude := clampf(float(r["kp"]), 0.0, 1.0)
-				var kick := Moves.golfinho(mt * 2.3, dorsal)
-				kick.rot.x = lerpf(-90.0 if dorsal else 90.0, kick.rot.x, amplitude)
-				kick.spine.x *= amplitude
-				kick.head.x *= amplitude
-				kick.tl.x *= amplitude
-				kick.tr = kick.tl
-				kick.kl = lerpf(4.0, float(kick.kl), amplitude)
-				kick.kr = kick.kl
-				if dorsal:
-					kick.rot.y = 0.0
-				a.set_rig(kick, 0.2)
+				a.set_rig(NadoPose.medida(NadoPose.golfinho(mt * 2.3, dorsal, clampf(float(r["kp"]), 0.0, 1.0)), e), 0.2)
 			(fx[i] as GPUParticles3D).emitting = false
 		"nado", "troca":
 			# A distância oficial mede o toque. O quadril permanece atrás
@@ -1724,18 +1728,27 @@ func _place(i: int, dt: float) -> void:
 			var rig: Dictionary
 			match st:
 				"livre":
-					var br := sin(PI * clampf(1.0 - float(r["bt"]) / 0.42, 0, 1))
-					rig = Moves.crawl(ph + 0.3, [0.55, 0.8, 1.1][int(r["kick"])], br * float(r.get("lado_r", 1.0)))
-					rig.roll = float(rig.roll) + float(r.get("lado_r", 1.0)) * br * 8.0
-					rig.head.x -= br * 4.0
+					var br := sin(PI * clampf(1.0 - float(r["bt"]) / 0.42, 0, 1)) * float(r.get("lado_r", 1.0))
+					rig = NadoPose.crawl(ph - 0.23, [0.55, 0.8, 1.1][int(r["kick"])], br)
 				"costas":
-					rig = Moves.costas(ph + 0.4)
-					rig.rot.y = 0.0
+					rig = NadoPose.costas(ph - 0.33)
 					# Antes da cambalhota o nadador já rola de bruços.
 					if lap + 1 < laps and not fis.aberta(lap) and not (rev and fis.fim_da_perna(lap)):
 						rig.roll = lerpf(float(rig.roll), 180.0, reach)
-				"peito": rig = Moves.peito(fase_peito(fposmod(ph, 1.0), NadoFis.ativo(float(r["sr"]))))
-				_: rig = Moves.borboleta(fposmod(ph - 0.04, 1.0))
+				"peito": rig = NadoPose.peito(fase_peito(fposmod(ph, 1.0), NadoFis.ativo(float(r["sr"]))))
+				_: rig = NadoPose.borboleta(fposmod(ph - 0.07, 1.0), 1.0 if int(floorf(ph - 0.07)) % maxi(1, int(r["breath_n"])) == 0 else 0.35)
+			# a última braçada busca a placa: uma mão no crawl e no costas, as duas no peito e na borboleta
+			if lap + 1 == laps or fis.aberta(lap) or (rev and fis.fim_da_perna(lap)):
+				var falta := left / maxf(0.5, float(r["v"]))
+				if falta < 0.42 and st in ["livre", "costas"]:
+					if not r.has("toca"):
+						r["toca"] = 1 if fposmod(ph - (0.23 if st == "livre" else 0.33), 1.0) > 0.5 else -1
+					NadoPose.toca(rig, int(r["toca"]), 1.0 - smoothstep(0.05, 0.38, falta), -1.0 if dorsal else 1.0)
+				elif falta < 0.42:
+					NadoPose.toca(rig, 0, 1.0 - smoothstep(0.05, 0.38, falta), 1.0)
+				else:
+					r.erase("toca")
+			rig = NadoPose.medida(rig, e)
 			# postura: com o tanque vazio o quadril e as pernas afundam
 			var peso := smoothstep(0.72, 1.0, float(r["L"]))
 			if peso > 0.0 and rig.has("rot"):
@@ -1760,8 +1773,8 @@ func _place(i: int, dt: float) -> void:
 				# virada aberta: as duas mãos na parede, joelhos ao peito, gira de lado e empurra
 				var tk := sin(PI * smoothstep(0.0, 1.0, u))
 				var incline := lerpf(-86.0 if was_back else 86.0, -90.0 if dorsal else 90.0, turn) - 36.0 * tk
-				a.set_rig({"hip": Vector3.ZERO, "rot": Vector3(incline, 0, 0), "spine": Vector3(30 * tk, 0, 0), "al": Vector3(lerpf(150, 176, u), 12, 0), "ar": Vector3(lerpf(150, 176, u), 12, 0), "el": 50.0 * tk, "er": 50.0 * tk,
-					"tl": Vector3(100 * tk, 6, 0), "kl": 115.0 * tk, "tr": Vector3(100 * tk, 6, 0), "kr": 115.0 * tk}, 0.12)
+				a.set_rig(NadoPose.ombro({"hip": Vector3.ZERO, "rot": Vector3(incline, 0, 0), "spine": Vector3(30 * tk, 0, 0), "al": Vector3(lerpf(158, 177, u), 14, 0), "ar": Vector3(lerpf(158, 177, u), 14, 0), "el": 50.0 * tk, "er": 50.0 * tk,
+					"tl": Vector3(100 * tk, 6, 0), "kl": 115.0 * tk, "tr": Vector3(100 * tk, 6, 0), "kr": 115.0 * tk}), 0.12)
 			else:
 				# A cambalhota gira em torno do eixo dos ombros. Compensa
 				# o giro da base para manter o corpo alinhado com a raia.
@@ -1769,7 +1782,7 @@ func _place(i: int, dt: float) -> void:
 				var pitch := (-1.0 if was_back else 1.0) * (90.0 + 180.0 * k)
 				var yaw := -rad_to_deg(angle_difference(start_yaw, fwd)) * turn
 				var roll := 180.0 if was_back else 180.0 * smoothstep(0.55, 1.0, u)
-				a.set_rig({"hip": Vector3.ZERO, "rot": Vector3(pitch, yaw, 0), "roll": roll, "spine": Vector3(60 * sin(PI * k), 0, 0), "al": Vector3(lerpf(20, 175, k), 10, 0), "ar": Vector3(lerpf(20, 175, k), 10, 0), "tl": Vector3(110 * sin(PI * minf(k * 1.15, 1)) + 70 * k * (1 - smoothstep(0.75, 1.0, u)), 5, 0), "kl": 100.0 * sin(PI * minf(k, 0.9)), "tr": Vector3(110 * sin(PI * minf(k * 1.15, 1)) + 70 * k * (1 - smoothstep(0.75, 1.0, u)), 5, 0), "kr": 100.0 * sin(PI * minf(k, 0.9))}, 0.1)
+				a.set_rig(NadoPose.ombro({"hip": Vector3.ZERO, "rot": Vector3(pitch, yaw, 0), "roll": roll, "spine": Vector3(60 * sin(PI * k), 0, 0), "al": Vector3(lerpf(20, 176, k), 17, 0), "ar": Vector3(lerpf(20, 179, k), 17, 0), "el": 14.0 - 13.0 * k, "er": 14.0 - 13.0 * k, "tl": Vector3(110 * sin(PI * minf(k * 1.15, 1)) + 70 * k * (1 - smoothstep(0.75, 1.0, u)), 5, 0), "kl": 100.0 * sin(PI * minf(k, 0.9)), "tr": Vector3(110 * sin(PI * minf(k * 1.15, 1)) + 70 * k * (1 - smoothstep(0.75, 1.0, u)), 5, 0), "kr": 100.0 * sin(PI * minf(k, 0.9))}), 0.1)
 			(fx[i] as GPUParticles3D).emitting = u < 0.4
 		"fim":
 			_boia(i, dt)
@@ -1905,9 +1918,9 @@ func _cams() -> void:
 	elif sub_cam:
 		if modo == "vira":
 			var w := 25.0 * _dir(int(r["lap"]) - 1)
-			cam.to(Vector3(w - signf(w) * 2.9, -1.15, z + 2.15), Vector3(w - signf(w) * 0.75, -0.42, z), 58, 6.0)
+			cam.to(Vector3(w - signf(w) * 3.0, -1.05, z + 1.30), Vector3(w - signf(w) * 0.75, -0.45, z), 56, 6.0)
 		else:
-			cam.to(Vector3(clampf(x + dr * 2.7, -23.9, 23.9), -1.45, z + 2.05), Vector3(x + dr * 0.15, -0.62, z), 60, 7.0)
+			cam.to(Vector3(clampf(x + dr * 3.0, -23.9, 23.9), -1.35, z + 1.28), Vector3(x + dr * 0.25, -0.62, z), 56, 9.0)      # sob a raia, sem invadir a do vizinho
 	elif modo == "bloco" or (modo == "voo" and int(r["leg"]) == 0):
 		cam.to(Vector3(-21.2, 1.4, z + 5.6), Vector3(-23.4, 0.6, z), 48, 5.0)
 	elif modo in ["voo", "troca"] or (rev and not rapido and fis.fim_da_perna(int(r["lap"])) and (int(r["lap"]) + 1) * 50.0 - float(r["s"]) < 7.0):
@@ -1923,7 +1936,7 @@ func _cams() -> void:
 		if left < 12.0:
 			cam.to(Vector3(25.0 * dr - dr * 6.0, 4.6, z + 9.0), Vector3(25.0 * dr - dr * 4.5, -0.1, z), 46, 2.2)
 		else:
-			cam.to(Vector3(clampf(x + dr * 4.4, -23.6, 23.6), 3.0, z + 6.2), Vector3(x + dr * 1.0, -0.1, z + 0.35), 44, 9.0)
+			cam.to(Vector3(clampf(x + dr * 3.7, -23.6, 23.6), 2.6, z + 5.3), Vector3(x + dr * 0.9, -0.1, z + 0.30), 44, 9.0)
 	if corte:
 		corte = false
 		if tv:
