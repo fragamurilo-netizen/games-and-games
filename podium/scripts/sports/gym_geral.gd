@@ -430,7 +430,7 @@ func step(dt: float) -> void:
 	match mode:
 		"placar":
 			cur.step(dt)
-			if draw_anim or not Ctl.bot_on:
+			if (draw_anim or not Ctl.bot_on) and Engine.get_process_frames() % 2 == 0:
 				_preve()
 			if Ctl.hit("up") or Ctl.hit("down"):
 				linha = 1 - linha
