@@ -48,6 +48,8 @@ func _esculpe() -> void:
 	var ox := r.olho_x
 	var v := r.velho
 	var gd := r.gord
+	var ido: float = p.get("idoso", 0.0)
+	var cri: float = p.get("crianca", 0.0)
 	var sor := maxf(r.ex.get("sorriso", 0.0), 0.0)
 	var alt_n: float = 0.19 + 0.03 * p.nariz_ponta + 0.012 * masc
 	var pw: float = 0.062 + 0.014 * p.nariz_ponte
@@ -76,7 +78,7 @@ func _esculpe() -> void:
 				h += 0.075 * _g(x, y, nw * 0.72, ny - 0.045, 0.05 + 0.012 * p.nariz_larg, 0.052)
 				h -= 0.03 * _g(x, y, nw * 1.18, ny - 0.07, 0.03, 0.07)
 			if y < 0.3:
-				h -= (0.062 + 0.022 * p.olho_fundo + 0.012 * v) * _g(x, y, ox - 0.03, -0.055, 0.19, 0.105)
+				h -= (0.062 + 0.022 * p.olho_fundo + 0.012 * v + 0.022 * ido - 0.02 * cri) * _g(x, y, ox - 0.03, -0.055, 0.19, 0.105)
 				h += 0.05 * _g(x, y, ox, 0.0, 0.118, 0.075)
 				h += (0.022 + 0.026 * masc + 0.012 * p.olho_fundo) * _g(x, y, ox - 0.04, -0.2, 0.2, 0.06)
 				h += 0.012 * masc * _g(x, y, 0.0, -0.2, 0.1, 0.07)
@@ -85,11 +87,13 @@ func _esculpe() -> void:
 				h += 0.022 * _g(x, y, 0.22, -0.48, 0.24, 0.17)
 			h += (0.034 + 0.03 * p.zigoma - 0.012 * maxf(gd, 0.0)) * _g(x, y, 0.42, 0.175, 0.17, 0.115)
 			h += (0.02 + 0.05 * sor + 0.024 * maxf(gd, 0.0) + 0.02 * p.bochecha) * _g(x, y, 0.33, 0.31 - 0.03 * sor, 0.14, 0.12)
-			h -= (0.055 * magro + 0.02 * v) * _g(x, y, 0.46, 0.5, 0.13, 0.17)
+			h -= (0.055 * magro * (1.0 - cri) + 0.02 * v + 0.05 * ido) * _g(x, y, 0.46, 0.5 - 0.04 * ido, 0.13, 0.17)
+			h -= 0.035 * ido * _g(x, y, 0.52, -0.2, 0.13, 0.17)
+			h += 0.04 * cri * _g(x, y, 0.36, 0.36, 0.2, 0.19)
 			if y > 0.25:
 				# Sulco do nariz à boca, volume dos lábios, filtro e queixo.
 				var sx := lerpf(nw + 0.02, 0.29 + 0.03 * sor, clampf((y - ny + 0.03) / 0.26, 0.0, 1.0))
-				h -= (0.012 + 0.03 * v + 0.028 * sor) * exp(-pow((x - sx) / 0.032, 2.0)) * smoothstep(ny - 0.06, ny + 0.03, y) * (1.0 - smoothstep(by - 0.02, by + 0.09, y))
+				h -= ((0.012 + 0.03 * v) * (1.0 - 0.8 * cri) + 0.022 * ido + 0.028 * sor) * exp(-pow((x - sx) / 0.032, 2.0)) * smoothstep(ny - 0.06, ny + 0.03, y) * (1.0 - smoothstep(by - 0.02, by + 0.09, y))
 				h += 0.034 * _g(x, y, 0.0, by, 0.24, 0.16)
 				h += cheio_s * _g(x, y, 0.06, by - 0.032, 0.14, 0.03)
 				h += cheio_i * _g(x, y, 0.0, by + 0.042, 0.125, 0.032)
@@ -100,7 +104,8 @@ func _esculpe() -> void:
 				h += (0.05 + 0.018 * p.queixo_larg + 0.014 * masc) * _g(x, y, 0.0, 0.86, 0.15 + 0.03 * masc, 0.09)
 				h -= 0.03 * p.get("furo", 0.0) * _g(x, y, 0.0, 0.9, 0.02, 0.05)
 				h += (0.02 * masc + 0.02 * p.mandibula) * _g(x, y, w * 0.86, 0.66, 0.1, 0.12)
-				h -= 0.03 * v * _g(x, y, 0.27, 0.8, 0.03, 0.1)
+				h -= (0.03 * v + 0.025 * ido) * _g(x, y, 0.27, 0.8, 0.03, 0.1)
+				h += 0.035 * ido * _g(x, y, 0.39, 0.77, 0.1, 0.08)
 			m[j * NX + i] = h
 
 
@@ -285,7 +290,8 @@ func pinta(cena := "estudio") -> Image:
 	var barba_az := Fisico.cor_cabelo(p).lerp(Color("4a4f5c"), 0.45)
 	var fio: float = 0.0 if r.fem > 0.5 else (0.2 if p.get("barba", "") == "" else 0.34)
 	fio *= clampf((float(p.idade) - 17.0) / 10.0, 0.0, 1.0) * (1.0 - 0.6 * float(p.get("gris", 0.0)))
-	var cansa := 0.12 + 0.3 * r.velho
+	var ido: float = p.get("idoso", 0.0)
+	var cansa: float = 0.12 * (1.0 - 0.8 * p.get("crianca", 0.0)) + 0.3 * r.velho + 0.12 * ido
 	var cy := r.cy
 	var sy := r.sy
 	var cp := r.cp
@@ -340,6 +346,9 @@ func pinta(cena := "estudio") -> Image:
 			x = absf(x)
 			var sang := 0.22 * _g(x, y, 0.4, 0.27, 0.2, 0.16) + 0.2 * _g(x, y, 0.0, r.nariz_y - 0.06, 0.13, 0.09) + 0.08 * _g(x, y, 0.0, 0.88, 0.2, 0.1)
 			var c := pele.lerp(ver, clampf(sang * (1.0 + 0.4 * r.fem), 0.0, 0.4))
+			if ido > 0.0:   # pele manchada: vasos no nariz e nas maçãs, tom que varia de um ponto a outro
+				var mancha := sin(x * 23.0 + y * 9.0 + float(int(p.semente) % 97)) * sin(y * 19.0 - x * 7.0 + float(int(p.semente) % 31))
+				c = c.lerp(ver, ido * (0.05 + 0.06 * mancha + 0.16 * _g(x, y, 0.36, 0.27, 0.16, 0.1) + 0.14 * _g(x, y, 0.06, r.nariz_y - 0.03, 0.09, 0.07)))
 			c = c.lerp(olheira, cansa * _g(x, y, r.olho_x - 0.03, 0.1, 0.14, 0.05))
 			if fio > 0.0 and y > 0.3:
 				var zona := smoothstep(0.44, 0.62, y + 0.22 * smoothstep(0.35, 0.6, x)) * (1.0 - 0.75 * _g(x, y, 0.0, r.boca_y + 0.01, 0.19, 0.075)) + 0.7 * _g(x, y, 0.0, r.boca_y - 0.1, 0.2, 0.05)

@@ -48,19 +48,22 @@ func _init(folha: Svg, ficha: Dictionary, op := {}) -> void:
 	pele = Fisico.cor_pele(p)
 	gord = Fisico.gordura(p)
 	velho = p.velho
-	fem = p.fem
+	fem = p.get("fem_rosto", p.fem)
 	rng.seed = int(p.semente)
 	var masc := 1.0 - fem
 	comp = 1.0 + 0.05 * p.queixo_alt + 0.025 * (masc - 0.5)
+	var cri: float = p.get("crianca", 0.0)
+	var ido: float = p.get("idoso", 0.0)
+	comp -= 0.07 * cri
 	olho_x = 0.28 + 0.01 * fem + 0.026 * p.olho_dist
-	nariz_y = 0.4 + 0.032 * p.nariz_comp + 0.012 * velho
-	nariz_w = 0.16 * (1.0 + 0.16 * p.nariz_larg + 0.05 * (1.0 - fem) + 0.05 * velho + 0.05 * maxf(gord, 0.0))
-	boca_y = 0.605 + 0.026 * p.boca_alt
+	nariz_y = 0.4 + 0.032 * p.nariz_comp + 0.012 * velho + 0.014 * ido - 0.02 * cri
+	nariz_w = 0.16 * (1.0 + 0.16 * p.nariz_larg + 0.05 * (1.0 - fem) + 0.05 * velho + 0.07 * ido - 0.1 * cri + 0.05 * maxf(gord, 0.0))
+	boca_y = 0.605 + 0.026 * p.boca_alt - 0.028 * cri + 0.008 * ido
 	var medido: Array = p.get("contorno", [])
 	for i in FY.size():
 		var y := FY[i]
 		if medido.size() == NIVEIS.size():
-			a.append(_medido(medido, i) + (_sino(y, 0.7, 0.15) * 0.03 * maxf(0.0, velho - 0.4) if FY[i] < 0.99 else 0.0))
+			a.append(_medido(medido, i) + (_sino(y, 0.7, 0.15) * 0.03 * maxf(0.0, velho - 0.4) + _idade(y, ido) if FY[i] < 0.99 else 0.0))
 			continue
 		var w: float = FA[i] * (1.0 + 0.07 * p.cab_larg)
 		w *= 1.0 + 0.06 * p.testa_larg * smoothstep(-0.05, -0.5, y)
@@ -68,7 +71,18 @@ func _init(folha: Svg, ficha: Dictionary, op := {}) -> void:
 		w += _sino(y, 0.45, 0.2) * (0.05 * p.bochecha + 0.075 * gord + 0.02 * p.jovem)
 		w += _sino(y, 0.68, 0.15) * (0.075 * p.mandibula + 0.05 * (masc - 0.5) - 0.028 * fem + 0.06 * maxf(gord, 0.0) + 0.05 * velho)
 		w += _sino(y, 0.9, 0.09) * (0.06 * p.queixo_larg + 0.055 * (masc - 0.5) - 0.034 * fem + 0.03 * maxf(gord, 0.0))
+		w += _idade(y, ido)
+		if cri > 0.0: w = lerpf(w, INFANTIL[i] * (1.0 + 0.05 * p.cab_larg + 0.04 * float(p.bochecha) * _sino(y, 0.45, 0.25)), cri * 0.85)
 		a.append(w if i > 0 and i < FY.size() - 1 else FA[i])
+
+
+## Contorno redondo de criança, nas mesmas alturas de FY.
+const INFANTIL: Array[float] = [0.03, 0.25, 0.46, 0.61, 0.675, 0.69, 0.685, 0.68, 0.655, 0.6, 0.515, 0.4, 0.265, 0.145, 0.03]
+
+
+## O que a velhice faz com o contorno: têmpora e bochecha afundam, a pele da mandíbula desce.
+static func _idade(y: float, ido: float) -> float:
+	return ido * (0.055 * _sino(y, 0.76, 0.1) - 0.022 * _sino(y, -0.28, 0.17) - 0.026 * _sino(y, 0.4, 0.16))
 
 
 ## Giro pedido pela cena ou, na falta dele, o da foto de onde vieram as medidas.
@@ -219,7 +233,7 @@ func _pele() -> void:
 
 
 func _orelha(l: float) -> void:
-	var tam: float = 1.0 + 0.16 * p.orelha + 0.12 * velho + 0.06 * (1.0 - fem)
+	var tam: float = 1.0 + 0.16 * p.orelha + 0.12 * velho + 0.12 * p.get("idoso", 0.0) + 0.06 * (1.0 - fem)
 	var perfil := maxf(0.0, -sy * l)
 	var b := proj(l * meia(0.08) * 0.97, 0.13, -0.04)
 	var w: float = (0.1 + 0.05 * p.abano + 0.2 * perfil) * tam
@@ -318,7 +332,7 @@ func _olho(l: float) -> void:
 
 func _sobrancelha(l: float) -> void:
 	var cor := Fisico.cor_cabelo(p).darkened(0.18).lerp(Color("2a1d17"), 0.35)
-	if p.get("gris", 0.0) > 0.4:
+	if p.get("gris", 0.0) > 0.55:
 		cor = Fisico.cor_cabelo(p).darkened(0.12)
 	var y: float = -0.178 - 0.03 * p.sob_alt - 0.05 * ex.get("sobr", 0.0) + 0.016 * (1.0 - fem) + 0.012 * velho
 	var arco: float = 0.03 + 0.025 * p.sob_arco + 0.018 * fem
@@ -434,6 +448,17 @@ func _rugas() -> void:
 			var y := -0.33 - 0.085 * i
 			var m := 0.36 - 0.05 * i
 			_vinco(Svg.curva(linha([[-m, y + 0.02], [-m * 0.5, y - 0.012], [0, y + 0.006], [m * 0.5, y - 0.014], [m, y + 0.018]])), testa * (0.75 - 0.14 * i), 0.012)
+	var ido: float = p.get("idoso", 0.0)
+	if ido > 0.12 and fino:   # pele fina: rugas miúdas nos olhos, nas bochechas e em volta da boca
+		for l in [-1.0, 1.0]:
+			for i in 5:
+				var g := (i - 2) * 0.034
+				_vinco(Svg.curva(linha([[l * 0.45, 0.02 + g * 0.7], [l * 0.53, 0.02 + g * 1.7], [l * (0.6 - 0.008 * absf(i - 2)), 0.03 + g * 2.9]])), ido * 0.42, 0.009)
+			for i in 3: _vinco(Svg.curva(linha([[l * (0.17 + i * 0.045), 0.15 + i * 0.012], [l * (0.25 + i * 0.05), 0.2 + i * 0.03], [l * (0.36 + i * 0.03), 0.2 + i * 0.05]])), ido * 0.26, 0.008)
+			for i in 3: _vinco(Svg.curva(linha([[l * (0.4 + i * 0.05), 0.36 + i * 0.02], [l * (0.415 + i * 0.05), 0.5], [l * (0.39 + i * 0.045), 0.66 - i * 0.02]])), ido * (0.4 - 0.08 * i), 0.012)
+			_vinco(Svg.curva(linha([[l * 0.3, boca_y + 0.03], [l * 0.33, boca_y + 0.14], [l * 0.3, boca_y + 0.27]])), ido * 0.5, 0.014)
+		for i in 7: _vinco(Svg.curva(linha([[(i - 3) * 0.045, boca_y - 0.1], [(i - 3) * 0.043, boca_y - 0.065], [(i - 3) * 0.041, boca_y - 0.04]])), ido * 0.4, 0.007)
+		for i in 2: _vinco(Svg.curva(linha([[-0.3 + i * 0.05, -0.29 - i * 0.17], [0, -0.3 - i * 0.18], [0.3 - i * 0.05, -0.285 - i * 0.17]])), ido * 0.35, 0.009)
 	if gord > 0.45 or v > 0.75:
 		s.traco(Svg.curva(linha([[-0.24, 0.9], [-0.12, 0.965], [0, 0.98], [0.12, 0.965], [0.24, 0.9]])), sombra(0.9, 0.25), 0.02)
 
@@ -471,6 +496,6 @@ func _marcas() -> void:
 		var o: Array = [[0.3, 0.5], [-0.32, 0.46], [0.24, 0.72], [-0.2, 0.3], [0.42, 0.2], [-0.12, 0.8], [0.16, 0.56], [-0.45, 0.1], [0.1, -0.35]][int(p.pinta) % 9]
 		s.pinta(Svg.oval(pos(o[0], o[1]), 0.016, 0.016), Color(0.2, 0.1, 0.07, 0.8))
 	if velho > 0.6:
-		for i in int((velho - 0.6) * 16):
+		for i in int((velho - 0.6) * 16 + 14 * p.get("idoso", 0.0) * (1.3 - float(p.pele))):
 			var q := pos(rng.randf_range(-0.55, 0.55), rng.randf_range(-0.5, 0.35))
 			s.borrao(q, rng.randf_range(0.02, 0.045), rng.randf_range(0.015, 0.03), Color(0.45, 0.25, 0.13, 0.3))

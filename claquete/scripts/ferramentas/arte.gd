@@ -88,6 +88,29 @@ func corpo(f: Dictionary, op: Dictionary, w: int, h: int, tipo := "inteiro") -> 
 	return s.imagem(w, h, Corpo.quadro(tipo, 16.4))
 
 
+## A vida inteira da mesma pessoa, uma por linha: --o=idades [--n=3 --anos=5,8,11,14,17,25,40,55,70,85 --corpo]
+func idades(args: Dictionary) -> Image:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(args.get("semente", 21))
+	var l := []
+	var anos := Array(String(args.get("anos", "5,8,11,14,17,25,40,55,70,85")).split(",")).map(func(x): return float(x))
+	for i in int(args.get("n", 3)):
+		var f := Fisico.sortear(rng, {"fem": float(i % 2), "regiao": Fisico.REGIOES.keys()[(i * 4 + int(args.get("salta", 0))) % 9]})
+		for a in anos:
+			var op := {"idade": a, "roupa": "camisa", "vira": 8.0, "expr": args.get("expr", "neutro")}
+			if not args.has("corpo"):
+				var gw := int(args.get("w", 200))
+				l.append(cabeca(f, op, gw, gw * 6 / 5) if not args.has("busto") else corpo(f, op, 200, 240, "busto"))
+				continue
+			# corpo inteiro na mesma régua: o chão é o mesmo e a altura é a de verdade
+			var s := Svg.new()
+			var c := Corpo.new(s, f, op)
+			c.desenha()
+			var k := c.cm()
+			l.append(s.imagem(150, 400, Rect2(-34.0 / k, c.tot - 1.0 - 182.0 / k, 68.0 / k, 190.0 / k)))
+	return grade(l, anos.size(), 150 if args.has("corpo") else int(args.get("w", 200)), 400 if args.has("corpo") else int(args.get("w", 200)) * 6 / 5)
+
+
 func bustos(args: Dictionary) -> Image:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(args.get("semente", 21))

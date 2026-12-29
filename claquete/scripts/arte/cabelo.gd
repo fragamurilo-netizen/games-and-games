@@ -105,6 +105,9 @@ func _init(rosto: Rosto, estilo := "") -> void:
 	var k := lerpf(0.46, 0.7, smoothstep(0.35, 0.85, lu))
 	esc = Color(cor.r * (k + 0.04), cor.g * k, cor.b * k)
 	cla = cor.lerp(Color(1.0, 0.9, 0.76), 0.2 + 0.1 * cor.get_luminance())
+	# grisalho de verdade começa em fios soltos: a mecha clara vira prata antes do resto
+	var gr: float = r.p.get("gris", 0.0)
+	if gr > 0.03: cla = cla.lerp(Color("dcdad6"), smoothstep(0.03, 0.4, gr) * 0.85)
 	tex = e.get("x", int(r.p.textura) if int(r.p.textura) < 2 else 1)
 	calv = 1.0 if e.has("careca") else float(r.p.get("calv", 0.0))
 	cha = r.p.get("chapeu", "")

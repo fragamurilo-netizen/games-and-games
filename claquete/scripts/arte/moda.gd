@@ -13,6 +13,16 @@ static func escolher(p: Dictionary, ano: int) -> String:
 	var i := absi(hash([p.get("visual",p.id), "atelier"]))
 	return v[i % v.size()]
 
+## Menor de 18 veste só roupa do dia a dia, uniforme ou traje de época fechado. Qualquer outro pedido vira uma destas peças.
+const JOVEM := ["camiseta", "polo", "camisa", "xadrez", "moletom", "varsity", "track", "urban", "marinheiro", "oversized", "malha", "colete", "terno", "terno_cinza", "blazer", "tunica", "manto", "rei", "epoca_m", "hanbok", "hanbok_m", "quimono", "sherwani", "espacial"]
+
+static func jovem(ch: String, menina: bool, semente: int) -> String:
+	var a := ch.get_slice("~", 0)
+	if a in JOVEM: return a
+	if a.begins_with("gala") or a in ["smoking", "smoking_branco", "terno_risca", "terno_festa", "terno_moderno", "vestido"]: return "blazer" if menina else "terno_cinza"
+	if a in ["epoca_f", "armadura", "toga", "sari"]: return "tunica"
+	return ["camiseta", "xadrez", "moletom", "polo", "oversized", "camisa"][absi(semente) % 6]
+
 static func aceita(ch: String, ano: int) -> bool:
 	var a := ch.split("~")
 	if a.size() not in [1,3] or not Corpo.ROUPAS.has(a[0]): return false

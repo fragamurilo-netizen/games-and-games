@@ -95,6 +95,8 @@ static func em(f: Dictionary, idade: float) -> Dictionary:
 	g.idade = idade
 	var velho := clampf((idade - 28.0) / 52.0, 0.0, 1.25)
 	g.velho = minf(1.25, velho * float(f.get("desgaste", 1.0)))
+	g.idoso = smoothstep(54.0, 90.0, idade) * clampf(float(f.get("desgaste", 1.0)), 0.6, 1.2)     # a velhice de verdade: pele fina, osso à mostra, coluna que curva
+	g.meia_idade = smoothstep(34.0, 56.0, idade) * (1.0 - 0.6 * smoothstep(66.0, 88.0, idade))      # cintura que engrossa
 	g.jovem = clampf((26.0 - idade) / 8.0, 0.0, 1.0)
 	g.gris = clampf((idade - float(f.gris_ini)) / 26.0 * float(f.gris_vel), 0.0, 1.0)
 	g.calv = clampf((idade - float(f.calv_ini)) / 30.0 * float(f.calv_vel), 0.0, 1.0)
@@ -102,11 +104,43 @@ static func em(f: Dictionary, idade: float) -> Dictionary:
 		g.peso = float(f.peso) * (1.0 + 0.09 * smoothstep(28.0, 55.0, idade) - 0.1 * smoothstep(66.0, 88.0, idade) - 0.05 * g.jovem)
 	g.altura = float(f.altura) - 4.5 * smoothstep(55.0, 90.0, idade)
 	g.musculo = float(f.musculo) * (1.0 - 0.5 * smoothstep(45.0, 80.0, idade))
+	if idade < 18.0: _crescendo(g, f, idade)
 	return g
 
 
+## Fração da altura adulta em cada idade: [idade, menina, menino].
+const CRESCE := [[4.0, 0.62, 0.58], [6.0, 0.7, 0.65], [8.0, 0.78, 0.725], [10.0, 0.85, 0.785], [12.0, 0.925, 0.845], [14.0, 0.98, 0.93], [16.0, 0.997, 0.985], [18.0, 1.0, 1.0]]
+
+const INFANCIA := {"olho_tam": 0.95, "olho_abre": 0.55, "nariz_comp": -1.15, "nariz_larg": -0.5, "nariz_ponte": -0.8, "nariz_arreb": 0.7, "mandibula": -0.95, "queixo_larg": -0.7, "queixo_alt": -1.5, "bochecha": 0.95, "zigoma": -0.5,
+	"sob_esp": -0.55, "boca_larg": -0.7, "boca_alt": -0.6, "olho_fundo": -0.8, "orelha": 0.25, "cab_larg": 0.45}
+
+
+## Criança e adolescente: cabeça grande para o corpo, rosto curto e cheio, traços miúdos, ombro estreito. Sem barba e sem maquiagem.
+static func _crescendo(g: Dictionary, f: Dictionary, idade: float) -> void:
+	var fem := float(f.fem)
+	idade = maxf(idade, 4.0)
+	for i in CRESCE.size() - 1:
+		if idade <= CRESCE[i + 1][0]:
+			var t: float = (idade - CRESCE[i][0]) / (CRESCE[i + 1][0] - CRESCE[i][0])
+			g.altura = float(f.altura) * lerpf(lerpf(CRESCE[i][2], CRESCE[i][1], fem), lerpf(CRESCE[i + 1][2], CRESCE[i + 1][1], fem), t)
+			break
+	var c := 1.0 - smoothstep(5.0, 17.5, idade)      # 1 criança pequena, 0 quase adulto
+	g.crianca = c
+	var imc := float(f.peso) / pow(float(f.altura) / 100.0, 2)
+	g.peso = lerpf(15.4, clampf(imc, 17.0, 25.0) * 0.94, smoothstep(5.0, 18.0, idade)) * pow(float(g.altura) / 100.0, 2)
+	g.imc_mais = lerpf(0.6, 5.6, c)
+	g.musculo = float(f.musculo) * smoothstep(12.0, 19.0, idade) * 0.8
+	g.fem = lerpf(minf(fem, 0.49), 0.4, c)
+	g.fem_rosto = lerpf(fem, 0.62, c)
+	for k in INFANCIA:
+		var v: float = INFANCIA[k]
+		g[k] = float(g.get(k, 0.0)) * (1.0 - 0.45 * c) + v * c
+	g.merge({"batom": 0.0, "sombra": 0.0, "barba": "", "calv": 0.0, "gris": 0.0, "velho": 0.0}, true)
+	g.erase("busto")
+
+
 static func gordura(f: Dictionary) -> float:
-	var imc: float = float(f.peso) / pow(float(f.altura) / 100.0, 2)
+	var imc: float = float(f.peso) / pow(float(f.altura) / 100.0, 2) + float(f.get("imc_mais", 0.0))
 	return clampf((imc - 21.6 - 6.5 * float(f.musculo)) / 11.0, -0.55, 1.6)
 
 
@@ -116,13 +150,17 @@ static func cor_pele(f: Dictionary) -> Color:
 	if f.has("pele_cor"):
 		c = Color(f.pele_cor)
 	var st := float(f.subtom)
+	var ido: float = f.get("idoso", 0.0)
+	if ido > 0.0:   # pele mais fina e menos corada
+		var l := c.get_luminance()
+		c = c.lerp(Color(l * 1.04, l * 0.99, l * 0.93), 0.2 * ido)
 	return c.lerp(Color("d08a78") if st < 0.0 else Color("d2a85a"), absf(st) * 0.09)
 
 
 static func cor_cabelo(f: Dictionary) -> Color:
 	var base := Color(CABELO.get(f.cor, f.cor))
 	var g := float(f.get("gris", 0.0))
-	return base.lerp(Color(CABELO.grisalho).lerp(Color(CABELO.branco), smoothstep(0.5, 1.0, g)), smoothstep(0.0, 0.9, g))
+	return base.lerp(Color(CABELO.grisalho).lerp(Color(CABELO.branco), smoothstep(0.5, 1.0, g)), smoothstep(0.08, 0.95, g))
 
 
 ## Sombra e luz com cara de pele: escurecem puxando para o vermelho e clareiam puxando para o quente.

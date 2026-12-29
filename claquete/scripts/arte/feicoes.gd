@@ -24,7 +24,7 @@ static func olho(r: Rosto, l: float) -> void:
 	var w := 0.145 * tam
 	var pisca: float = clampf(ex.get("pisca", 0.0) + 0.16 * maxf(ex.get("sorriso", 0.0), 0.0), 0.0, 1.0)
 	var dif := l * float(p.get("assimetria", 0.0))
-	var abre: float = (1.0 + 0.085 * dif + 0.22 * p.olho_abre + 0.35 * ex.get("arregala", 0.0) - 0.16 * velho) * (1.0 - pisca)
+	var abre: float = (1.0 + 0.085 * dif + 0.22 * p.olho_abre + 0.35 * ex.get("arregala", 0.0) - 0.16 * velho - 0.1 * p.get("idoso", 0.0)) * (1.0 - pisca)
 	var hs := (0.066 + 0.006 * fem) * tam * abre
 	var hi := 0.037 * tam * (1.0 - 0.75 * pisca) * (1.0 - 0.25 * maxf(ex.get("sorriso", 0.0), 0.0))
 	var dobra: float = p.palpebra
@@ -119,7 +119,7 @@ static func sobrancelha(r: Rosto, l: float) -> void:
 	var p := r.p
 	var ex := r.ex
 	var cor := Fisico.cor_cabelo(p).darkened(0.18).lerp(Color("2a1d17"), 0.35)
-	if p.get("gris", 0.0) > 0.4: cor = Fisico.cor_cabelo(p).darkened(0.12)
+	if p.get("gris", 0.0) > 0.55: cor = Fisico.cor_cabelo(p).darkened(0.12)
 	var y: float = -0.178 + 0.021 * l * float(p.get("assimetria", 0.0)) - 0.03 * p.sob_alt - 0.05 * ex.get("sobr", 0.0) + 0.016 * (1.0 - r.fem) + 0.012 * r.velho
 	var arco: float = 0.024 + 0.025 * p.sob_arco + 0.018 * r.fem
 	var giro: float = 0.02 * p.sob_giro
@@ -127,7 +127,7 @@ static func sobrancelha(r: Rosto, l: float) -> void:
 	if ex.get("torto", 0.0) > 0.0 and l == r.luz: y -= 0.045
 	var x0: float = 0.112 + 0.02 * p.olho_dist - 0.03 * float(p.get("sob_dist", 0.0)) - 0.022 * maxf(cenho, 0.0)
 	var pts := r.linha([[l * x0, y + 0.02 + 0.055 * cenho], [l * (x0 + 0.1), y - arco * 0.6 + 0.02 * cenho], [l * (x0 + 0.22), y - arco - 0.005 * cenho - giro], [l * (x0 + 0.33), y - arco * 0.35 - giro + 0.02], [l * (x0 + 0.4), y + 0.045 - giro]], 0.015)
-	var g: float = (0.054 - 0.018 * r.fem) * (1.0 + 0.45 * p.sob_esp + 0.25 * r.velho * (1.0 - r.fem))
+	var g: float = (0.054 - 0.018 * r.fem) * (1.0 + 0.45 * p.sob_esp + 0.25 * r.velho * (1.0 - r.fem) - 0.18 * p.get("idoso", 0.0) * r.fem - 0.22 * p.get("crianca", 0.0))
 	# Cor de base esfumada; quem desenha a sobrancelha são os fios.
 	s.pinta(Svg.fita(pts, PackedFloat32Array([g * 0.5, g * 1.0, g, g * 0.66, 0.004])), Color(cor, 0.26))
 	s.pinta(Svg.fita(pts, PackedFloat32Array([g * 0.2, g * 0.6, g * 0.66, g * 0.4, 0.004])), Color(cor, 0.34))

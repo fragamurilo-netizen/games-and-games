@@ -149,6 +149,7 @@ func _init(folha: Svg, ficha: Dictionary, op := {}) -> void:
 	var ps = op.get("pose", "parado")
 	pose = POSES.get(ps, POSES.parado) if ps is String else ps
 	var rp = op.get("roupa", "terno" if p.fem < 0.5 else "vestido")
+	if float(p.idade) < 18.0: rp = Moda.jovem(rp if rp is String else "", p.fem_rosto > 0.5, int(p.semente))
 	ro = Moda.modelo(rp) if rp is String else rp.duplicate()
 	ro.merge(op.get("cores", {}), true)
 	c1 = Color(ro.get("c1", "888888")); c2 = Color(ro.get("c2", "333333")); c3 = Color(ro.get("c3", "e8e2d6"))
@@ -160,6 +161,12 @@ func _init(folha: Svg, ficha: Dictionary, op := {}) -> void:
 	ci = lerpf(1.2, 0.96, fem) * (1.0 + 0.42 * gord)
 	qu = lerpf(1.24, 1.4, fem) * (1.0 + 0.24 * gord)
 	pc = lerpf(0.47, 0.36, fem) * (1.0 + 0.14 * gord + 0.18 * mus)
+	if p.has("crianca"):   # ombro, peito e quadril de quem ainda cresce, sem diferença entre menino e menina
+		var k: float = p.crianca
+		so = lerpf(so, 1.36, k); ch = lerpf(ch, 1.06, k); ci = lerpf(ci, 1.02, k); qu = lerpf(minf(qu, 1.24), 1.04, k); pc = lerpf(pc, 0.29, k)
+	ci *= 1.0 + 0.1 * p.meia_idade * (1.0 - 0.45 * fem)
+	so *= 1.0 - 0.06 * p.idoso
+	ch *= 1.0 - 0.04 * p.idoso
 	var forma: Vector3 = p.get("compleicao", Vector3.ZERO)
 	so *= 1.0 + 0.105 * forma.x
 	ch *= 1.0 + 0.065 * forma.x + 0.035 * forma.y
@@ -179,6 +186,11 @@ func _init(folha: Svg, ficha: Dictionary, op := {}) -> void:
 ## Quantas unidades abaixo dos olhos ficam as solas de quem tem esta altura.
 static func solas(altura: float) -> float:
 	return altura / ((22.6 + (altura - 170.0) * 0.035) * 0.5) - 1.0
+
+
+## Quanto a cabeça encaixa no pescoço: com a coluna curvada ela desce entre os ombros; na criança o pescoço é curto.
+func desce() -> float:
+	return DESCE + 0.24 * p.idoso + 0.26 * p.get("crianca", 0.0)
 
 
 ## Centímetros por unidade de desenho.
@@ -213,7 +225,7 @@ func busto() -> void:
 
 
 func _cabeca() -> void:
-	s.em(Vector2(deg_to_rad(pende) * 0.72, DESCE), 1.0, pende)
+	s.em(Vector2(deg_to_rad(pende) * 0.72, desce()), 1.0, pende)
 	r.desenha()
 	cab.sombra()
 	cab.frente()
@@ -225,7 +237,7 @@ func _cabeca() -> void:
 func _tras() -> void:
 	if ro.has("capa"):
 		_capa_tras()
-	s.em(Vector2(deg_to_rad(pende) * 0.72, DESCE), 1.0, pende)
+	s.em(Vector2(deg_to_rad(pende) * 0.72, desce()), 1.0, pende)
 	cab.tras()
 	s.fecha()
 
@@ -738,7 +750,7 @@ func _pernas() -> void:
 		return
 	var tipo: String = ro.perna
 	var qy := y(0.415)
-	var coxa := lerpf(0.64, 0.66, fem) * (1.0 + 0.28 * gord + 0.14 * mus + 0.108*float(p.get("pernas",0)))
+	var coxa: float = lerpf(0.64, 0.66, fem) * (1.0 - 0.1 * p.idoso) * (1.0 - 0.22 * p.get("crianca", 0.0)) * (1.0 + 0.28 * gord + 0.14 * mus + 0.108*float(p.get("pernas",0)))
 	var pele := s.linear(Vector2(-qu, 0), Vector2(qu, 0), [[0.0, r.pele], [1.0, r.sombra(0.35)]])
 	var sapato := Color(ro.get("sapato", "1d1a19"))
 	var salto: bool = fem > 0.5 and tipo in ["longa", "media", "franja", "lapis", "armada"]
@@ -797,7 +809,7 @@ func _pernas() -> void:
 
 func _mao(p0: Vector2, dir: Vector2, l: float, punho: bool, palma := false) -> void:
 	var n := Vector2(-dir.y, dir.x) * -l
-	var q := lerpf(1.0, 0.86, fem)
+	var q: float = lerpf(1.0, 0.86, fem) * (1.0 - 0.2 * p.get("crianca", 0.0))
 	var cor := s.linear(p0 + n * 0.3, p0 - n * 0.3, [[0.0, r.pele], [1.0, r.sombra(0.35)]])
 	if punho:
 		var c := p0 + dir * 0.36 * q
@@ -826,8 +838,9 @@ func _bracos() -> void:
 	var curta: bool = ro.t in ["camiseta", "polo", "esporte", "sari"]
 	var larga: bool = ro.t in ["quimono", "manto"]
 	var pele_ := s.linear(Vector2(-so, 0), Vector2(so, 0), [[0.0, r.pele], [1.0, r.sombra(0.3)]])
-	var br := lerpf(0.37, 0.28, fem) * (1.0 + 0.3 * gord + 0.35 * mus)
-	var ante := lerpf(0.29, 0.22, fem) * (1.0 + 0.2 * gord + 0.18 * mus)
+	var fino_: float = (1.0 - 0.14 * p.idoso) * (1.0 - 0.14 * p.get("crianca", 0.0))
+	var br := lerpf(0.37, 0.28, fem) * fino_ * (1.0 + 0.3 * gord + 0.35 * mus)
+	var ante := lerpf(0.29, 0.22, fem) * fino_ * (1.0 + 0.2 * gord + 0.18 * mus)
 	var pulso := lerpf(0.185, 0.145, fem)
 	var manga := c1
 	if ro.t == "colete":
