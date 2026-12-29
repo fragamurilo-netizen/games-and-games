@@ -1898,9 +1898,9 @@ func _extras() -> void:
 			var l := wr.get_node_or_null("txt%d" % k) as Label3D
 			if l != null:
 				l.text = "RECORDE MUNDIAL  %s" % Sport.fmt_time(rm)
-				var meia := l.text.length() * 0.125 + 0.5
+				var meia := l.text.length() * 0.095 + 0.4
 				l.position.x = clampf(wr.position.x - d * (meia + 1.4), -24.6 + meia, 24.6 - meia) - wr.position.x
-				l.position.z = clampf(_lane_z(me) + [-2.5, 2.5][k], -8.75, 8.75) + 0.55
+				l.position.z = clampf(_lane_z(me) + [-2.5, 2.5][k], -8.75, 8.75) + 0.3
 
 
 # ------------------------------------------------------------------ câmeras

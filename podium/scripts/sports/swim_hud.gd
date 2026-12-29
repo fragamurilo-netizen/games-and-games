@@ -42,7 +42,7 @@ static func desenha(s: Sport, h: Hud) -> void:
 		_rapido(s, h, r)
 		return
 	if s.msg_t < 1.1:
-		h.text(Vector2(h.W * 0.5, h.H - 232), s.msg, 26, Color(s.msg_c, 1.0 - maxf(0.0, s.msg_t - 0.7) * 2.5), "destaque", 0, 6)
+		h.text(Vector2(h.W * 0.5, h.H - (232 if r["mode"] != "sub" else 268)), s.msg, 26, Color(s.msg_c, 1.0 - maxf(0.0, s.msg_t - 0.7) * 2.5), "destaque", 0, 6)
 	if s.fundo() and s.painel_t < 5.0 and r["mode"] != "sub":
 		_decisao(s, h, r, clampf(minf(s.painel_t * 4.0, (5.0 - s.painel_t) * 2.0), 0.0, 1.0))
 	match str(r["mode"]):

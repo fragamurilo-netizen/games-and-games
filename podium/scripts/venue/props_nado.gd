@@ -134,7 +134,7 @@ static func _linha(s: Node3D) -> Node3D:
 		m.name = "rastro%d" % k
 		n.add_child(m)
 	for k in 2:
-		var l := _escrito("RECORDE MUNDIAL", 0.62, Color("#ffe23d"))
+		var l := _escrito("RECORDE MUNDIAL", 0.46, Color("#ffe23d"))
 		l.name = "txt%d" % k
 		n.add_child(l)
 	n.visible = false

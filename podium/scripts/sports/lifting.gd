@@ -15,18 +15,18 @@ extends Sport
 ## segundo tempo (tesoura ou de força) e acertar o empurrão; quem se levanta com sobra tem mais perna para ele.
 
 # largura da pegada: arranco 0.42, arremesso 0.27
-const START := {"hip": Vector3(0, 0.50, -0.24), "spine": Vector3(44, 0, 0), "head": Vector3(-34, 0, 0), "h": Vector2(0.235, 0.12), "fl": Vector3(0.13, 0.085, 0), "fr": Vector3(-0.13, 0.085, 0), "flf": Vector3(0.35, 0, 1), "frf": Vector3(-0.35, 0, 1), "flp": Vector3(0.5, 0, 1), "frp": Vector3(-0.5, 0, 1)}
-const KNEE := {"hip": Vector3(0, 0.72, -0.30), "spine": Vector3(50, 0, 0), "head": Vector3(-34, 0, 0), "h": Vector2(0.52, 0.10), "fl": Vector3(0.13, 0.085, 0), "fr": Vector3(-0.13, 0.085, 0), "flf": Vector3(0.35, 0, 1), "frf": Vector3(-0.35, 0, 1), "flp": Vector3(0.5, 0, 1), "frp": Vector3(-0.5, 0, 1)}
+const START := {"hip": Vector3(0, 0.45, -0.27), "spine": Vector3(55, 0, 0), "head": Vector3(-42, 0, 0), "h": Vector2(0.235, 0.12), "fl": Vector3(0.13, 0.085, 0), "fr": Vector3(-0.13, 0.085, 0), "flf": Vector3(0.35, 0, 1), "frf": Vector3(-0.35, 0, 1), "flp": Vector3(0.5, 0, 1), "frp": Vector3(-0.5, 0, 1)}
+const KNEE := {"hip": Vector3(0, 0.70, -0.32), "spine": Vector3(57, 0, 0), "head": Vector3(-34, 0, 0), "h": Vector2(0.52, 0.10), "fl": Vector3(0.13, 0.085, 0), "fr": Vector3(-0.13, 0.085, 0), "flf": Vector3(0.35, 0, 1), "frf": Vector3(-0.35, 0, 1), "flp": Vector3(0.5, 0, 1), "frp": Vector3(-0.5, 0, 1)}
 const POWER := {"hip": Vector3(0, 0.90, -0.04), "spine": Vector3(8, 0, 0), "head": Vector3(-10, 0, 0), "h": Vector2(0.84, 0.13), "fl": Vector3(0.13, 0.085, 0), "fr": Vector3(-0.13, 0.085, 0), "flf": Vector3(0.35, 0, 1), "frf": Vector3(-0.35, 0, 1), "flp": Vector3(0.5, 0, 1), "frp": Vector3(-0.5, 0, 1)}
-const EXTEND := {"hip": Vector3(0, 1.04, 0.05), "spine": Vector3(-8, 0, 0), "head": Vector3(8, 0, 0), "h": Vector2(1.14, 0.17), "sh": Vector2(18, 18), "fl": Vector3(0.13, 0.17, -0.02), "fr": Vector3(-0.13, 0.17, -0.02), "flf": Vector3(0.3, -0.7, 0.8), "frf": Vector3(-0.3, -0.7, 0.8), "flp": Vector3(0.5, 0, 1), "frp": Vector3(-0.5, 0, 1)}
-const SQUAT_OH := {"hip": Vector3(0, 0.40, -0.12), "spine": Vector3(22, 0, 0), "head": Vector3(-14, 0, 0), "h": Vector2(1.42, 0.0), "sh": Vector2(24, 24), "fl": Vector3(0.23, 0.085, 0), "fr": Vector3(-0.23, 0.085, 0), "flf": Vector3(0.6, 0, 1), "frf": Vector3(-0.6, 0, 1), "flp": Vector3(0.9, 0, 1), "frp": Vector3(-0.9, 0, 1)}
-const STAND_OH := {"hip": Vector3(0, 0.95, 0), "spine": Vector3(2, 0, 0), "head": Vector3(0, 0, 0), "h": Vector2(1.96, 0.0), "sh": Vector2(24, 24), "fl": Vector3(0.19, 0.085, 0), "fr": Vector3(-0.19, 0.085, 0), "flf": Vector3(0.45, 0, 1), "frf": Vector3(-0.45, 0, 1), "flp": Vector3(0.5, 0, 1), "frp": Vector3(-0.5, 0, 1)}
+const EXTEND := {"hip": Vector3(0, 1.04, 0.05), "spine": Vector3(-8, 0, 0), "head": Vector3(8, 0, 0), "h": Vector2(1.14, 0.17), "sh": Vector2(-16, -16), "fl": Vector3(0.13, 0.17, -0.02), "fr": Vector3(-0.13, 0.17, -0.02), "flf": Vector3(0.3, -0.7, 0.8), "frf": Vector3(-0.3, -0.7, 0.8), "flp": Vector3(0.5, 0, 1), "frp": Vector3(-0.5, 0, 1)}
+const SQUAT_OH := {"hip": Vector3(0, 0.40, -0.12), "spine": Vector3(22, 0, 0), "head": Vector3(-14, 0, 0), "h": Vector2(1.42, 0.0), "sh": Vector2(-31, -31), "fl": Vector3(0.23, 0.085, 0), "fr": Vector3(-0.23, 0.085, 0), "flf": Vector3(0.6, 0, 1), "frf": Vector3(-0.6, 0, 1), "flp": Vector3(0.9, 0, 1), "frp": Vector3(-0.9, 0, 1)}
+const STAND_OH := {"hip": Vector3(0, 0.95, 0), "spine": Vector3(2, 0, 0), "head": Vector3(0, 0, 0), "h": Vector2(1.96, 0.0), "sh": Vector2(-31, -31), "fl": Vector3(0.19, 0.085, 0), "fr": Vector3(-0.19, 0.085, 0), "flf": Vector3(0.45, 0, 1), "frf": Vector3(-0.45, 0, 1), "flp": Vector3(0.5, 0, 1), "frp": Vector3(-0.5, 0, 1)}
 const SQUAT_FR := {"hip": Vector3(0, 0.40, -0.10), "spine": Vector3(14, 0, 0), "head": Vector3(-8, 0, 0), "h": Vector2(0.93, 0.17), "hp": Vector3(0.35, -0.1, 1.0), "fl": Vector3(0.23, 0.085, 0), "fr": Vector3(-0.23, 0.085, 0), "flf": Vector3(0.6, 0, 1), "frf": Vector3(-0.6, 0, 1), "flp": Vector3(0.9, 0, 1), "frp": Vector3(-0.9, 0, 1)}
 const STAND_FR := {"hip": Vector3(0, 0.95, 0), "spine": Vector3(0, 0, 0), "head": Vector3(-4, 0, 0), "h": Vector2(1.44, 0.15), "hp": Vector3(0.35, -0.3, 1.0), "fl": Vector3(0.17, 0.085, 0), "fr": Vector3(-0.17, 0.085, 0), "flf": Vector3(0.45, 0, 1), "frf": Vector3(-0.45, 0, 1), "flp": Vector3(0.5, 0, 1), "frp": Vector3(-0.5, 0, 1)}
 const DIP := {"hip": Vector3(0, 0.80, 0), "spine": Vector3(0, 0, 0), "head": Vector3(-4, 0, 0), "h": Vector2(1.29, 0.15), "hp": Vector3(0.35, -0.3, 1.0), "fl": Vector3(0.17, 0.085, 0), "fr": Vector3(-0.17, 0.085, 0), "flf": Vector3(0.45, 0, 1), "frf": Vector3(-0.45, 0, 1), "flp": Vector3(0.6, 0, 1), "frp": Vector3(-0.6, 0, 1)}
-const SPLIT := {"hip": Vector3(0, 0.74, 0.02), "spine": Vector3(0, 0, 0), "head": Vector3(0, 0, 0), "h": Vector2(1.77, 0.02), "sh": Vector2(24, 24), "fl": Vector3(0.14, 0.085, 0.42), "fr": Vector3(-0.14, 0.17, -0.48), "flf": Vector3(0.05, 0, 1), "frf": Vector3(-0.1, -0.7, 0.8), "flp": Vector3(0.2, 0, 1), "frp": Vector3(-0.2, -0.3, 1)}
+const SPLIT := {"hip": Vector3(0, 0.74, 0.02), "spine": Vector3(0, 0, 0), "head": Vector3(0, 0, 0), "h": Vector2(1.77, 0.02), "sh": Vector2(-31, -31), "fl": Vector3(0.14, 0.085, 0.42), "fr": Vector3(-0.14, 0.17, -0.48), "flf": Vector3(0.05, 0, 1), "frf": Vector3(-0.1, -0.7, 0.8), "flp": Vector3(0.2, 0, 1), "frp": Vector3(-0.2, -0.3, 1)}
 
-const PJ := {"hip": Vector3(0, 0.80, 0), "spine": Vector3(2, 0, 0), "head": Vector3(0, 0, 0), "h": Vector2(1.80, 0.0), "sh": Vector2(24, 24), "fl": Vector3(0.24, 0.085, 0), "fr": Vector3(-0.24, 0.085, 0), "flf": Vector3(0.5, 0, 1), "frf": Vector3(-0.5, 0, 1), "flp": Vector3(0.7, 0, 1), "frp": Vector3(-0.7, 0, 1)}
+const PJ := {"hip": Vector3(0, 0.80, 0), "spine": Vector3(2, 0, 0), "head": Vector3(0, 0, 0), "h": Vector2(1.80, 0.0), "sh": Vector2(-31, -31), "fl": Vector3(0.24, 0.085, 0), "fr": Vector3(-0.24, 0.085, 0), "flf": Vector3(0.5, 0, 1), "frf": Vector3(-0.5, 0, 1), "flp": Vector3(0.7, 0, 1), "frp": Vector3(-0.7, 0, 1)}
 # ---- barra na puxada, em metros de um corpo de quadril 0,95 m ----
 const Y0 := 0.235                  # barra no chão
 const YK := 0.52                   # joelho
@@ -532,7 +532,7 @@ func _rival_scene(i: int) -> void:
 		k.append_array([[2.4, SQUAT_FR], [2.9, SQUAT_FR]])
 		end = 2.8
 		if ok or rng.randf() < 0.6:
-			k.append_array([[3.8, STAND_FR], [4.6, STAND_FR], [5.0, DIP], [5.12, STAND_FR], [5.3, SPLIT], [5.8, SPLIT]])
+			k.append_array([[3.8, STAND_FR], [4.6, STAND_FR], [5.0, DIP], [5.15, STAND_FR], [5.44, SPLIT], [5.8, SPLIT]])
 			end = 5.7
 			if ok:
 				k.append_array([[6.5, STAND_OH], [7.9, STAND_OH]])
@@ -636,23 +636,35 @@ func _pose(i: int, r0: Dictionary) -> void:
 	var h: Vector2 = r["h"]
 	var ln := lean if i == me else 0.0
 	var w := 0.27 if ph == 1 else 0.42
+	# segundo tempo: do ombro para cima a barra passa rente ao rosto e o cotovelo vai da frente para o lado aos poucos
+	var alto := smoothstep(1.46, 1.70, h.x) if ph == 1 else 1.0
+	if ph == 1 and st in ["equilibra", "rival", "cai"]:
+		h.y += 0.10 * sin(PI * clampf((h.x - 1.44) / 0.33, 0.0, 1.0))
 	var c := Vector3(ln * 0.10, h.x * k, h.y)
 	for n: String in ["hip", "fl", "fr"]:
 		r[n] = (r[n] as Vector3) * k
 	r["hip"] = (r["hip"] as Vector3) + Vector3(ln * 0.05, 0, 0)
 	_support(a,r,k)
-	r["spine"] = (r["spine"] as Vector3) + Vector3(0, 0, -ln * 8.0)
+	# a pegada larga do arranco começa mais agachada e mais inclinada, para a mão chegar à barra no chão
+	var baixo := (1.0 - smoothstep(0.42, 0.80, h.x)) if ph == 0 else 0.35 * (1.0 - smoothstep(0.42, 0.80, h.x))
+	r["hip"] = (r["hip"] as Vector3) + Vector3(0, -0.030, -0.025) * baixo * k
+	r["spine"] = (r["spine"] as Vector3) + Vector3(9.0 * baixo, 0, -ln * 8.0)
 	var tilt := ln * 0.10
 	r["hl"] = c + Vector3(w, tilt * w, 0)
 	r["hr"] = c + Vector3(-w, -tilt * w, 0)
-	r["hlp"] = r.get("hp", Vector3(0.8, 0.2, -0.3 if h.x > 1.3 else 0.2))
-	var q: Vector3 = r["hlp"]
+	var suporte: Vector3 = r.get("hp", Vector3(0.35, -0.3, 1.0))
+	var q: Vector3 = r.get("hp", Vector3(0.8, 0.2, -0.3 if h.x > 1.3 else 0.2))
+	if ph == 1 and h.x > 1.3:
+		q = suporte.normalized().slerp(Vector3(0.8, 0.2, -0.3).normalized(), alto)
+	r["hlp"] = q
 	r["hrp"] = Vector3(-q.x, q.y, q.z)
-	if h.x > 1.3 and not r0.has("hp"):
-		r["hlf"] = Vector3(0, 0.6, -0.6)
-		r["hrf"] = Vector3(0, 0.6, -0.6)
-		r["hln"] = Vector3(0, 0.6, 0.7)
-		r["hrn"] = Vector3(0, 0.6, 0.7)
+	if h.x > 1.3 and (ph == 1 or not r0.has("hp")):
+		var dedos := Vector3(0, 0.5, -1).lerp(Vector3(0, 0.6, -0.6), alto)
+		var palma := Vector3(0, 1, 0.4).lerp(Vector3(0, 0.6, 0.7), alto)
+		r["hlf"] = dedos
+		r["hrf"] = dedos
+		r["hln"] = palma
+		r["hrn"] = palma
 	elif r0.has("hp"):
 		r["hlf"] = Vector3(0, 0.5, -1)
 		r["hrf"] = Vector3(0, 0.5, -1)
@@ -922,10 +934,10 @@ func _tick(dt: float) -> void:
 					Sfx.play("ferro", 0.5)
 					whip = 1.0
 					if style == 1:
-						_go([[0.0, DIP], [0.10, STAND_FR], [0.26, PJ], [0.7, PJ], [1.2, STAND_OH], [9.0, STAND_OH]])
+						_go([[0.0, DIP], [0.15, STAND_FR], [0.44, PJ], [0.7, PJ], [1.2, STAND_OH], [9.0, STAND_OH]])
 						stand_at = 1.2
 					else:
-						_go([[0.0, DIP], [0.10, STAND_FR], [0.26, SPLIT], [0.9, SPLIT], [1.7, STAND_OH], [9.0, STAND_OH]])
+						_go([[0.0, DIP], [0.15, STAND_FR], [0.44, SPLIT], [0.9, SPLIT], [1.7, STAND_OH], [9.0, STAND_OH]])
 						stand_at = 1.7
 					st = "equilibra"
 					firm = 0.0
@@ -1235,7 +1247,7 @@ func _hud(h: Hud) -> void:
 
 ## A barra vista de lado: altura, caminho ideal, faixa de estender e o traço desta tentativa.
 func _painel_barra(h: Hud, hard: float) -> void:
-	var r := Rect2(h.W * 0.70, h.H * 0.27, 190, h.H * 0.48)
+	var r := Rect2(h.W * 0.652, h.H * 0.27, 190, h.H * 0.48)
 	h.rect(r.grow(12), Color(Hud.NAVY, 0.88), 12)
 	h.text(Vector2(r.get_center().x, r.position.y + 6), "CAMINHO DA BARRA", 17, Hud.WHITE, "destaque")
 	var y1 := 1.5
