@@ -468,6 +468,9 @@ func _place(c: Cena, dt: float) -> void:
 	if n.y < 0.0 and r.col > r.topo - 2.0:
 		n = -n
 	n = n.lerp(Vector3.UP, 0.30).normalized()
+	if n.y < 0.30:
+		# no alto da parede oca o corpo nunca passa de deitado: ninguém surfa de cabeça para baixo
+		n = Vector3(n.x, 0.30 * Vector2(n.x, n.z).length() / 0.954, n.z).normalized()
 	var pos: Vector3 = q["pos"]
 	if r.modo == "ar":
 		var u := clampf(r.ar_t / r.ar_dur, 0.0, 1.0)
@@ -486,7 +489,7 @@ func _place(c: Cena, dt: float) -> void:
 	c.fw = _vira(c.fw, dir, dt * 16.0) if dt > 0.0 else dir
 	# inclina no trilho conforme a força da curva
 	var bank := atan2(r.v * r.om, maxf(r.carga, 8.0) * 1.1) if r.modo == "onda" else 0.25 * signf(r.vrot)
-	c.lean = lerpf(c.lean, clampf(bank, -0.85, 0.85), 1.0 - exp(-dt * 10.0))
+	c.lean = lerpf(c.lean, clampf(bank, -0.85, 0.85) * clampf(c.up.y * 1.5, 0.3, 1.0), 1.0 - exp(-dt * 10.0))
 	c.torce = lerpf(c.torce, clampf(r.om * 0.35, -1.0, 1.0), 1.0 - exp(-dt * 9.0))
 	_basis(c, pos, 0.02)
 	if draw_anim:

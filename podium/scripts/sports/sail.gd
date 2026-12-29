@@ -1086,10 +1086,10 @@ func _place(i: int, dt: float) -> void:
 			var pano: MeshInstance3D = r["velas"][w][0]
 			var mp: ShaderMaterial = r["velas"][w][1]
 			var eixo: Vector3 = r["velas"][w][2]
-			var abre := (minf(open, 34.0) + 5.0) if w == 0 else lerpf(38.0, 64.0, smoothstep(110.0, 160.0, deg))
+			var abre := (minf(open, 34.0) + 5.0) if w == 0 else lerpf(30.0, 52.0, smoothstep(110.0, 160.0, deg))
 			pano.basis = Basis(eixo, side * deg_to_rad(abre))
 			mp.set_shader_parameter("bate", clampf(luff + (0.0 if w == 0 else 1.2 * (1.0 - k) + 1.0 - smoothstep(70.0, 100.0, deg)), 0.0, 1.0))
-			mp.set_shader_parameter("barriga", -side * (0.22 if w == 0 else 1.15 * k))
+			mp.set_shader_parameter("barriga", -side * (0.22 if w == 0 else 1.7 * k))
 			if w == 1:
 				pano.visible = k > 0.03 and not bool(r.get("some", false))
 				pano.scale = Vector3(1, maxf(0.05, smoothstep(0.0, 1.0, k)), lerpf(0.35, 1.0, k))
@@ -1245,7 +1245,9 @@ func _cams(dt: float) -> void:
 	_abre_vista(p)
 	var w := float(r["side"])
 	var back := 8.6 if tipo == "bote" else (7.6 if tipo == "prancha" else 11.0)
-	cam.to(q - d * back + sx * w * 2.6 + Vector3.UP * 3.7, q + d * 7.0 + sx * w * 0.6 + Vector3.UP * 1.7, 52 + float(r["v"]) * (1.2 if tipo == "bote" else 0.7), 6.0)
+	# com o balão em cima a câmera passa para sotavento, onde ele aparece inteiro
+	var ld := lerpf(2.6, -4.6, float(r["kite"]))
+	cam.to(q - d * back + sx * w * ld + Vector3.UP * (3.7 + 0.6 * float(r["kite"])), q + d * 7.0 + sx * w * lerpf(0.6, -1.2, float(r["kite"])) + Vector3.UP * 1.7, 52 + float(r["v"]) * (1.2 if tipo == "bote" else 0.7), 6.0)
 
 
 ## Na confusão da boia, o pano de um rival entre a câmera e o barco do jogador some para não tapar a vista.
