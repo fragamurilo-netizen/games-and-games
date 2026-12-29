@@ -222,13 +222,11 @@ func imagem(w: int, h: int, vb: Rect2, bordas := true) -> Image:
 	return im
 
 
-static var _cores: RegEx
+static var _cores := RegEx.create_from_string("#[0-9a-f]{6}")   ## pronta desde o começo: várias threads usam ao mesmo tempo
 
 
 ## Troca todas as cores do que já foi desenhado (a partir das posições dadas). fn(Color) -> Color.
 func troca(fn: Callable, de_corpo := 0, de_defs := 0) -> void:
-	if _cores == null:
-		_cores = RegEx.create_from_string("#[0-9a-f]{6}")
 	var mapa := {}
 	for i in range(de_corpo, corpo.size()):
 		if corpo[i].begins_with("<image"):

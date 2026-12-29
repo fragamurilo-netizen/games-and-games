@@ -66,8 +66,8 @@ func _init(folha: Svg, ficha: Dictionary, op := {}) -> void:
 		w *= 1.0 + 0.06 * p.testa_larg * smoothstep(-0.05, -0.5, y)
 		w += _sino(y, 0.16, 0.16) * 0.035 * p.zigoma
 		w += _sino(y, 0.45, 0.2) * (0.05 * p.bochecha + 0.075 * gord + 0.02 * p.jovem)
-		w += _sino(y, 0.68, 0.15) * (0.075 * p.mandibula + 0.05 * (masc - 0.5) + 0.06 * maxf(gord, 0.0) + 0.05 * velho)
-		w += _sino(y, 0.9, 0.09) * (0.06 * p.queixo_larg + 0.055 * (masc - 0.5) + 0.03 * maxf(gord, 0.0))
+		w += _sino(y, 0.68, 0.15) * (0.075 * p.mandibula + 0.05 * (masc - 0.5) - 0.028 * fem + 0.06 * maxf(gord, 0.0) + 0.05 * velho)
+		w += _sino(y, 0.9, 0.09) * (0.06 * p.queixo_larg + 0.055 * (masc - 0.5) - 0.034 * fem + 0.03 * maxf(gord, 0.0))
 		a.append(w if i > 0 and i < FY.size() - 1 else FA[i])
 
 
@@ -252,7 +252,7 @@ func _orelha(l: float) -> void:
 
 
 func _olho(l: float) -> void:
-	var tam: float = 1.0 + 0.13 * p.olho_tam + 0.05 * fem
+	var tam: float = 1.0 + 0.13 * p.olho_tam + 0.11 * fem
 	var cx := olho_x
 	var w := 0.147 * tam
 	var pisca: float = clampf(ex.get("pisca", 0.0) + 0.1 * ex.get("sorriso", 0.0) * float(ex.get("sorriso", 0.0) > 0.0), 0.0, 1.0)
@@ -366,8 +366,8 @@ func _boca() -> void:
 	var sor: float = ex.get("sorriso", 0.0)
 	var abre: float = ex.get("abre", 0.0)
 	var w: float = 0.218 * (1.0 + 0.13 * p.boca_larg) * (1.0 + 0.24 * maxf(sor, 0.0) - 0.12 * abre * float(sor < 0.3))
-	var sup: float = 0.052 * (1.0 + 0.45 * p.labio_sup + 0.16 * fem - 0.42 * velho) * (1.0 - 0.25 * maxf(sor, 0.0))
-	var inf: float = 0.075 * (1.0 + 0.42 * p.labio_inf + 0.14 * fem - 0.32 * velho) * (1.0 - 0.2 * maxf(sor, 0.0))
+	var sup: float = 0.052 * (1.0 + 0.45 * p.labio_sup + 0.24 * fem - 0.42 * velho) * (1.0 - 0.25 * maxf(sor, 0.0))
+	var inf: float = 0.075 * (1.0 + 0.42 * p.labio_inf + 0.22 * fem - 0.32 * velho) * (1.0 - 0.2 * maxf(sor, 0.0))
 	var ab := 0.2 * abre + (0.055 * smoothstep(0.55, 0.9, sor) if abre == 0.0 else 0.0)
 	var canto := -0.062 * sor + 0.01
 	var ce: float = canto - (0.03 * ex.get("torto", 0.0))

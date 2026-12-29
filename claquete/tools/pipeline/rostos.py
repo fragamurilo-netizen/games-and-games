@@ -6,7 +6,7 @@ livres (data/fonte/medidos.json) e grava data/mundo/rostos.json {"id sem o Q": f
 
 Quem tem foto medida usa a forma do rosto da foto; cor, penteado, barba, idade dos grisalhos e marcas vêm da curadoria quando ela existe.
 """
-import json, re, sys
+import json, math, random, re, sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -17,6 +17,11 @@ FORMA = {"cl": "cab_larg", "tl": "testa_larg", "ta": "testa_alt", "zi": "zigoma"
          "ot": "olho_tam", "oa": "olho_abre", "og": "olho_giro", "od": "olho_dist", "of": "olho_fundo", "pa": "palpebra", "sa": "sob_alt", "se": "sob_esp", "sr": "sob_arco", "sg": "sob_giro",
          "nc": "nariz_comp", "nl": "nariz_larg", "np": "nariz_ponte", "nt": "nariz_ponta", "na": "nariz_arreb", "bl": "boca_larg", "ba": "boca_alt", "ls": "labio_sup", "li": "labio_inf", "lr": "labio_arco",
          "sj": "sob_dist", "st": "subtom", "sd": "sardas", "mu": "musculo", "bt": "batom", "fu": "furo", "co": "covinha", "ol": "bolsa", "de": "dentes"}
+VARIA = ["cab_larg", "testa_alt", "zigoma", "bochecha", "mandibula", "queixo_larg", "queixo_alt", "olho_tam", "olho_abre", "olho_giro", "olho_dist", "sob_alt", "sob_esp", "sob_arco", "nariz_comp", "nariz_larg", "nariz_ponta",
+         "nariz_ponte", "nariz_arreb", "boca_larg", "boca_alt", "labio_sup", "labio_inf"]
+VIZINHOS = {"longo_liso": ["longo_lado"], "longo_lado": ["longo_liso", "longo_ondas"], "longo_ondas": ["longo_lado"], "longo_cachos": ["longo_ondas"], "chanel": ["medio"], "social": ["lado"], "lado": ["social"], "topete": ["tras"], "espetado": ["topete"],
+            "cesar": ["social"], "cacheado_curto": ["social"]}   # um molde serve também aos penteados próximos
+FORA_DE_MOLDE = set("37459 42869 80405 37628 39476 193517 43044 189489 36301 101797 873 3840847 40504 455898 37079 81328 202589 882 188955 44437 193815 185140 178348 165219 160432 36767 44467 2023710 40096".split())   # cabelo preso, cortado pela foto ou torto: vale para a pessoa, não serve de molde
 OCULOS = {1: "redondo", 2: "quadrado", 3: "fino", 4: "escuro"}
 
 
@@ -61,13 +66,19 @@ def main():
         for q, v in re.findall(r"([a-z]{2})(-?\d)", c[8]):
             v = int(v)
             if q in FORMA:
-                d[FORMA[q]] = round((-v if q == "sg" else v) / 9 * (1.35 if _forma(FORMA[q]) else 1.0), 2)      # exagera um pouco a forma, como todo bom desenho parecido
+                v = -v if q == "sg" else v
+                # exagera a forma, e mais ainda os ajustes pequenos, como todo bom desenho parecido: 2 já se nota, 9 é o dobro do desvio comum
+                d[FORMA[q]] = round(math.copysign(2.0 * (abs(v) / 9) ** 0.75, v), 2) if _forma(FORMA[q]) else round(v / 9, 2)
             elif q == "pi":
                 d["pinta"] = v
             elif q == "oc":
                 d["oculos"] = OCULOS[v]
             else:
                 ruim.append(f"linha {n}: ajuste {q}")
+        # o que a curadoria não diz varia de leve, sempre igual para a mesma pessoa: duas pessoas nunca saem com o mesmo molde
+        r = random.Random(por[c[0]][1])
+        for k in VARIA:
+            d.setdefault(k, round(max(-0.8, min(0.8, r.gauss(0, 0.34))), 2))
         fora[str(por[c[0]][1])] = d
     mao = len(fora)
     arq = RAIZ / "data/fonte/medidos.json"
@@ -90,6 +101,15 @@ def main():
     grava = lambda n, d: (RAIZ / "data/mundo" / n).write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     grava("rostos.json", fora)
     grava("cabelos.json", cab)
+    # penteados que servem de molde para quem não tem foto medida: {sexo: {penteado: [[id, giro, inclinação], ...]}}
+    sexo = {v[1]: v[2] for v in por.values()}
+    moldes = {"F": {}, "M": {}}
+    for q in cab:
+        e = fora[q].get("cabelo", "")
+        if e and int(q) in sexo and q not in FORA_DE_MOLDE and abs(fora[q].get("vira", 0)) <= 20:
+            for x in {e} | set(VIZINHOS.get(e, [])):
+                moldes[sexo[int(q)]].setdefault(x, []).append([q, fora[q].get("vira", 0), fora[q].get("ergue", 0)])
+    grava("penteados.json", moldes)
     print(f"{len(fora)} rostos: {mao} escritos à mão, {len(med)} medidos em foto, {len(cab)} com o cabelo da foto; {len(ruim)} problemas")
     print("\n".join(ruim[:40]))
     return 1 if ruim else 0

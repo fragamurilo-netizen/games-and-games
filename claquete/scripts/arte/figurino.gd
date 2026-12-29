@@ -95,7 +95,23 @@ static func ficha(p: Dictionary, ano := 2027) -> Dictionary:
 	if Banco.cabelos.has(q) and ano >= mini(2004, fim - 25) and ano <= fim:
 		f.linhas = Banco.cabelos[q][0]
 		f.mechas = Banco.cabelos[q][1]
+	else: _molde(f, ano)
 	return f
+
+
+## Cabelo de verdade para quem não tem o seu medido: o mesmo penteado, com o desenho dos fios de um molde. A semente escolhe o molde e o lado.
+static func _molde(f: Dictionary, ano: int) -> void:
+	if ano < 1965 or f.has("linhas") or f.has("esboco"): return
+	var l: Array = Banco.penteados["F" if float(f.fem) > 0.5 else "M"].get(f.cabelo, [])
+	if l.is_empty(): return
+	var h := absi(hash(["molde", f.semente]))
+	var d: Array = l[h % l.size()]
+	var lado := 1.0 if (h / 64) % 2 == 0 else -1.0
+	f.linhas = Banco.cabelos[d[0]][0]
+	f.mechas = Banco.cabelos[d[0]][1]
+	f.vira = (float(d[1]) if absf(float(d[1])) > 2.0 else 3.0) * lado
+	f.ergue = d[2]
+	f.espelha = lado < 0.0
 
 
 ## Idade em que a pessoa aparece desenhada. Quem já morreu fica na idade em que era conhecido.
@@ -125,4 +141,5 @@ static func ficticia(p: Dictionary, ano := 2027) -> Dictionary:
 	if ano < int(e.e[0]) or ano > int(e.e[1]):
 		rng.seed = hash([p.id, ano / 10])
 		f.cabelo = Cabelo.sortear(rng, float(f.fem), int(f.textura), ano)
+	_molde(f, ano)
 	return f

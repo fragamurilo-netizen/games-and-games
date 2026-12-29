@@ -3,6 +3,25 @@
 Documento vivo, atualizado a cada etapa enviada ao PR 334. Quem pegar o jogo no meio do caminho começa aqui, depois lê
 `AGENTS.md` (comandos, regras e onde fica o quê) e `docs/GDD.md` (design).
 
+## Passagem de 29/12/2026
+
+A pessoa pediu para subir tudo porque **o Codex assume a tarefa**. Tudo o que estava pronto está na branch
+`claude/project-thread-k8zbjx`, PR 334, aberto e não juntado: juntar na `main` depende de um pedido dela.
+
+Por onde seguir, em ordem de proveito:
+
+1. **Fotos recortadas.** É o pedido original que ainda falta. `fotos_mundo.py` lista, baixa e recorta; falta testar o
+   recorte, escrever o empacotamento e ligar na ficha e no elenco. São só 134 fotos baixadas até aqui, porque o Commons
+   libera cerca de uma a cada 100 segundos. Elas **não estão no git**: a pessoa tem o `fotos-commons-baixadas.zip` (com os
+   créditos) nos arquivos do projeto dela no Claude. Descompactado em `build/fotos`, o `baixar` segue dali.
+   Antes, `coletar_mundo.py` e `montar_mundo.py` precisam ter refeito `build/coleta`.
+2. **Mais rostos medidos em foto.** Só 114 dos 1.364 famosos desenhados têm medida de foto; os outros têm traços escritos à
+   mão. Rostos de quem não tem medida ainda se parecem entre si.
+   O cabelo tirado da foto cobre um olho em Nicole Kidman e Angelina Jolie; a máscara delas pede ajuste.
+3. **Abrir o executável num Windows de verdade.** Nunca foi feito.
+4. **Equilíbrio** com gente jogando: séries, bastidores, festivais e o prêmio local.
+5. **Cabelo antes de 1965** ainda é todo procedural, sem os moldes tirados de foto.
+
 ## O que a pessoa pediu
 
 1. Jogo de PC novo, feito **na nuvem** (não no computador dela), dentro do `games-and-games`: simulador do mundo do
@@ -40,14 +59,14 @@ Documento vivo, atualizado a cada etapa enviada ao PR 334. Quem pegar o jogo no 
 | Parte | Situação |
 |---|---|
 | Base mundial (`data/mundo`): 43.183 pessoas, 47.134 filmes, 11.977 séries | Pronta |
-| Títulos no Brasil | Parcial. `python3 tools/pipeline/coletar_mundo.py titulos guardar` e depois `montar_mundo.py` completam; a Wikipédia libera poucos pedidos por minuto (mais de uma hora), e retoma do cache |
+| Títulos no Brasil | Pronto: todas as fichas da Wikipédia em português foram lidas e guardadas em `data/fonte/coleta`. Filme que segue com o título original ficou sem outro nome nessa leitura |
 | Simulação (`scripts/sim`) | Pronta |
 | Motor 2D de rostos, corpos, figurino, bonecos, prédios, luz e cenários (`scripts/arte`) | Pronto |
 | Rosto esculpido ponto a ponto (`relevo.gd`, `feicoes.gd`, cabelo fio a fio em `cabelo.gd`, dobras em `tecido.gd`) | Pronto. `fino: false` no `op` desliga em figura pequena, que é o que mantém a simulação rápida |
 | Capas realistas: 18 arranjos `real_*` (`capa_real.gd`), 20 paisagens `filme_*` (`paisagem.gd`), 15 escolas com `"real": true` em `data/capas.json` | Pronto; o gerador abre nelas ("Realistas de cinema") |
 | Capas: composições, escolas, símbolos, letras, paletas e técnicas de impressão; ateliê e gerador | Pronto |
 | Trailers: montagem, trilha sintetizada, frases e sala de exibição (`trailer.gd`, `toca_trailer.gd`, `som.gd`) | Pronto |
-| Olheiros e casa de talentos | Pronto; falta tela para `Olheiros.teste_aberto` |
+| Olheiros, casa de talentos e teste aberto no palco (`scripts/cenas/noite_teste.gd`, botão "Teste aberto" no elenco) | Pronto |
 | Clube Refletor (bastidores): casais, favores, crises, denúncias, censura, tom adulto | Pronto |
 | Séries: criação, piloto, venda, episódios, audiência, viradas | Pronto |
 | Viagens e festivais: 75 cartões-postais (`postal.gd`), comitiva, visitas, passaporte | Pronto |
@@ -56,8 +75,9 @@ Documento vivo, atualizado a cada etapa enviada ao PR 334. Quem pegar o jogo no 
 | Acervo (`acervo.gd`, `tela_acervo.gd`, `data/movimentos.json`): prateleiras, 48 movimentos, sabatina, coleção, ficha de obra | Pronto |
 | Noite de estreia e noite de prêmio em isométrico (`scripts/cenas/noite*.gd`) | Pronto |
 | Menu com ano, país e nível de polêmica | Pronto |
-| Set de filmagem em isométrico com os bonecos do elenco | Falta; hoje a filmagem mostra quadros ilustrados |
-| Fotos recortadas (`tools/pipeline/fotos_mundo.py`) | 126 baixadas; falta testar `recortar` e escrever `empacotar` |
+| Set de filmagem em isométrico (`scripts/cenas/set_iso.gd`, chão e cenários em `cenario_iso.gd`, objetos em `mobilia.gd`): 34 cenários, quatro momentos, elenco com o figurino do papel | Pronto |
+| Moldes de cabelo (`data/mundo/penteados.json`, gerado por `rostos.py`) | Pronto. Quem não tem cabelo medido usa os fios de alguém com o mesmo penteado, de 1965 em diante. Molde torto sai da lista em `FORA_DE_MOLDE` |
+| Fotos recortadas (`tools/pipeline/fotos_mundo.py`) | Falta; ver a passagem acima |
 
 Pendências pequenas: `roteiros.json` tem chaves sem uso (`culturas`, `lingua_cultura`, `complementos`, `generos.*.titulos`);
 a nota do título (`Nomes.avalia`) ainda não pesa na campanha; o prêmio local (Grande Otelo) está fácil; algumas combinações
@@ -83,11 +103,13 @@ de capa saem com título pouco legível. Séries, bastidores e festivais só for
 
 ## Verificação
 
-- `bash tools/dev.sh testar` roda tudo o que o GitHub roda. Um grupo por vez: `-- --tool=teste --so=regras` (dados, regras, talentos, bastidores, series, viagens, jornal, estatisticas, acervo, noites, partidas).
+- `bash tools/dev.sh testar` roda tudo o que o GitHub roda. Um grupo por vez: `-- --tool=teste --so=regras` (dados, regras, talentos, bastidores, series, viagens, jornal, estatisticas, acervo, noites, sets, partidas).
+- `tools/ci.sh` roda os grupos em paralelo, um processo por núcleo. Os longos se dividem: `--so=bastidores --parte=0..3` e `--so=partidas --parte=0..4`.
+  `bash tools/ci.sh rapido` pula as telas e leva uns dois minutos.
 - O executável de Windows é gerado e aberto aqui no Linux pelo pacote de dados. **Nunca foi testado num Windows de verdade.**
 - Para ver uma tela sem jogar: `LISTA='nome|lugar|{"aba":"x"}|alvo' bash tools/fotos.sh`. O robô joga as semanas, salva a vaga
   e grava as imagens em `build/telas`. Alvos: `filme:FASE`, `pessoa:Q123`, `escala:p0`, `solta:x`, `rua:1.7`, `caderno:titulo`, `faz:metodo:args`, `rola:600`,
-  `fest:cannes:sessao`, `noite:estreia:3`.
+  `fest:cannes:sessao`, `noite:estreia:3`, `set:bar:2:digital:n` (cenário, momento, época, noite), `aberto:3` (teste aberto).
 
 ## Dados e coleta
 
@@ -103,8 +125,18 @@ de capa saem com título pouco legível. Séries, bastidores e festivais só for
   Com fotos novas: `medir.py medir 100000 4`, `medir.py fichas`, `rostos.py` (precisa de mediapipe, opencv, numpy, pillow e
   dos pacotes `libegl1 libgles2`).
 
+## Desenho em segundo plano
+
+`Fabrica.textura(chave, func)` e `WorkerThreadPool` desenham em várias threads. Três regras, todas aprendidas com queda:
+
+- A função não pode depender de uma tela (`Node`), que pode fechar no meio. Use função estática, `RefCounted` ou cópia local.
+  `Fabrica.confere()` acusa "desenho preso a uma tela".
+- Threads nunca escrevem no mesmo `Dictionary`. Use um `Array` já do tamanho certo, cada uma na sua posição, ou um `Mutex`.
+- Nada de `static var` criada no primeiro uso sem trava. Crie na declaração ou dentro do `Mutex`.
+
 ## Achados técnicos
 
+- "Illegal instruction" ao tirar fotos das telas é o cache de vídeo de outra máquina: use `MESA_SHADER_CACHE_DIR` numa pasta nova.
 - `Image.load_svg_from_string` (ThorVG) desenha sem tela e em threads. `mask`, `mix-blend-mode` e `text` não funcionam.
   Traço muito fino some: `Svg` multiplica tudo por 100. Desfoque dentro de recorte vaza: use `borrao()` e `suave()`.
 - `var x :=` falha quando o valor vem de Dictionary ou de `Callable.call`. Classe nova só é vista depois de `dev.sh importar`.

@@ -115,7 +115,8 @@ func _init(rosto: Rosto, estilo := "") -> void:
 	if r.p.has("linhas") and cha == "" and estilo == "" and calv < 0.35:
 		_origem = r.pos(0, 0)
 		var u := (r.pos(0, 1.0).y - _origem.y) * 0.01
-		_esc = Vector2(u if signf(r.sy) == signf(float(r.p.get("vira", 0.0))) or absf(r.sy) < 0.02 else -u, u)
+		var igual := signf(r.sy) == signf(float(r.p.get("vira", 0.0))) or absf(r.sy) < 0.02
+		_esc = Vector2(u if igual != bool(r.p.get("espelha", false)) else -u, u)
 		var alto := 0
 		for l in r.p.linhas:
 			for i in range(2, l.size(), 2): alto = mini(alto, l[i])

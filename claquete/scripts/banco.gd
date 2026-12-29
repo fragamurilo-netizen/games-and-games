@@ -38,6 +38,7 @@ var roteiros := {}
 var publico := {}
 var mapa := {}            ## contorno dos países, em décimos de grau
 var bandeiras := {}
+var penteados := {}       ## moldes de cabelo medido para quem não tem o seu: sexo -> penteado -> [[id, giro, inclinação]]
 var cabelos := {}         ## contorno e mechas do cabelo medidos na foto livre, pelo mesmo id
 var nomes_gente := {}     ## prenomes e sobrenomes por país, para o gerador (tools/pipeline/nomes.py)
 var titulos := {}         ## peças do gerador de títulos
@@ -75,8 +76,9 @@ func carregar() -> void:
 		return
 	_pronto = true
 	var partes := ["gente", "filmes", "series", "galeria", "nomes"]
-	var lido := {}
-	var grupo := WorkerThreadPool.add_group_task(func(i): lido[partes[i]] = _json("res://data/mundo/%s.json" % partes[i]), partes.size(), -1, true)
+	var lido := []             # lista do tamanho certo: dicionário não aguenta duas threads escrevendo ao mesmo tempo
+	lido.resize(partes.size())
+	var grupo := WorkerThreadPool.add_group_task(func(i): lido[i] = _json("res://data/mundo/%s.json" % partes[i]), partes.size(), -1, true)
 	generos = _json("res://data/generos.json")
 	mercado = _json("res://data/mercado.json")
 	eventos = _json("res://data/eventos.json")
@@ -91,6 +93,7 @@ func carregar() -> void:
 	bandeiras = _json("res://data/bandeiras.json")
 	rostos = _json("res://data/mundo/rostos.json")
 	cabelos = _json("res://data/mundo/cabelos.json")
+	penteados = _json("res://data/mundo/penteados.json")
 	nomes_gente = _json("res://data/mundo/nomes_gente.json")
 	titulos = _json("res://data/titulos.json")
 	publico = _json("res://data/publico.json")
@@ -104,7 +107,7 @@ func carregar() -> void:
 	categorias = pr.categorias
 	cerimonias = pr.cerimonias
 	WorkerThreadPool.wait_for_group_task_completion(grupo)
-	G = lido.gente; F = lido.filmes; S = lido.series; galeria = lido.galeria; nomes = lido.nomes
+	G = lido[0]; F = lido[1]; S = lido[2]; galeria = lido[3]; nomes = lido[4]
 	if FileAccess.file_exists("res://data/mundo/fotos.json"):
 		fotos = _json("res://data/mundo/fotos.json")
 	_indexar()
