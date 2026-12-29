@@ -75,6 +75,5 @@ Passaram antes dos últimos ajustes em `pedidos.gd` e `decisions.gd`: portão de
 - Tudo que entra na luta passa por `Career.weigh_in`. Não mexi em `fight_engine.gd`.
 - `Pauta.at(evento)` escolhe "no UFC 341" ou "na Noite…". Use isso em vez de escrever "na %s".
 - Fala nova com gênero usa `{o|a}`. O teste reprova texto com `{`, `%s` ou ponto dobrado.
-- `tools/arte_leve_runner.gd.uid` aparece solto depois da importação. É da 4.21.2, não desta frente.
 - **Para a frente das lutas:** as matérias mostraram placares como 128 a 2 em golpes significativos numa luta encerrada no terceiro round. Vale conferir no motor.
 - Em algumas capturas o retrato apareceu como silhueta na folha de decisão, na Caixa e na lista da equipe. Pode ser só o carregamento, e a frente dos atletas cuida do defeito das silhuetas.
