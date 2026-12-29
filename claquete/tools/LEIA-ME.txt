@@ -1,0 +1,20 @@
+CLAQUETE   |   0.3   •   Windows x64
+
+Extraia o arquivo inteiro para uma pasta e abra Claquete.exe.
+O jogo funciona sem internet. Os valores usam dólares da época.
+
+PRIMEIRA SESSÃO
+
+• Em “Criar minha carreira”, faça seu perfil, compare sedes e escolha o capital. Comece em uma sala alugada para ter só uma vaga fixa, ou use a produtora independente para contar com mais caixa.
+• Em “Jogar O Último Rolo”, revise o início em Porto Alegre. Você decide se vai produzir o suspense, mudar a ideia ou arquivá-la. Comece entrevistando os três candidatos. O tempo fica parado enquanto você decide.
+• Na Diretoria, escolha uma ideia no Caderno. Abra Reunião para comparar três planos. Detalhes do roteiro e ajustes na seleção continuam editáveis até a confirmação.
+• Entre no filme para negociar, escalar e dar o sinal verde. Ao filmar, compare a reação da protagonista com a pista que ela viu. O plano duplo consome outra diária.
+• Em Montagem, organize a edição, faça uma sessão de teste e confira a cópia. Crie um cartaz no Ateliê e um trailer com as cenas liberadas.
+• Reserve a primeira exibição para um festival ou vá direto para o circuito. Depois da estreia, acompanhe sessões, repasses, opinião do público e contratos.
+
+O salvamento automático fica em %APPDATA%\Godot\app_userdata\Claquete\partidas.
+O anuário exportado e outros arquivos locais ficam na pasta de dados do jogo.
+Quem já tem uma partida pode criar um perfil sem pagar novamente pela empresa.
+Antes de experimentar uma nova carreira, preserve uma cópia de suas partidas antigas.
+
+Retratos de arquivo e atribuições estão em FOTOS.txt. Os personagens em cena são ilustrados. A simulação cria histórias fictícias e estimativas.
