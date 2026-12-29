@@ -119,7 +119,9 @@ func _setup() -> void:
 		picks.append(clampi(int(ev["p"].get("plano", 1)), 0, 2))
 	sel = _abertos()[0]
 	# no individual geral o robô tem a mão que o atleta dele tem naquele aparelho
-	bot_skill = 0.74 + 0.15 * rng.randf() if not curta else clampf(0.42 + 0.5 * power(me) + rng.randfn(0.0, 0.04), 0.3, 0.96)
+	var mao := RandomNumberGenerator.new()
+	mao.seed = hash("%s|%d" % [ev["id"], int(rng.seed)])
+	bot_skill = 0.79 + 0.11 * mao.randf() if not curta else clampf(0.42 + 0.5 * power(me) + rng.randfn(0.0, 0.04), 0.3, 0.96)
 	for j in GymPerf.juizes(kind):
 		rigor.append(rng.randfn(0.0, 0.07))
 	if kind == "nado":
@@ -786,7 +788,7 @@ func _events(v: View, mine: bool) -> void:
 				note("pegou %s" % ("(eu)" if mine else "(rival)"))
 				Sfx.play("barra", 0.6 * k)
 				cheer(0.6 * k)
-				if fx != null:
+				if fx != null and not GymPerf.RITMICA.has(kind):
 					Fx.at(fx, v.a.global_position + Vector3(0, body_L, 0))
 			"parou":
 				Sfx.aww(0.4 * k)

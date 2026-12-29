@@ -418,9 +418,9 @@ func ai() -> Array:
 		var h := clampf(hab("rotacao"), 0.0, 1.0)
 		aip["si"] = i
 		aip["pe"] = rng.randfn(0.0, lerpf(0.13, 0.03, h))
-		aip["pl"] = rng.randfn(0.0, lerpf(13.0, 3.0, h)) * (2.0 if _falha("rotacao") else 1.0)
-		aip["pp"] = rng.randfn(0.0, lerpf(24.0, 6.0, h))
-		aip["pt"] = rng.randfn(0.0, lerpf(26.0, 7.0, h))
+		aip["pl"] = rng.randfn(0.0, lerpf(13.0, 3.0, h)) * _aperto() * (2.0 if _falha("rotacao") else 1.0)
+		aip["pp"] = rng.randfn(0.0, lerpf(24.0, 6.0, h)) * _aperto()
+		aip["pt"] = rng.randfn(0.0, lerpf(26.0, 7.0, h)) * _aperto()
 		aip["ps"] = 0.05 + rng.randf() * lerpf(0.4, 0.12, h) - (0.25 if _falha("frieza") else 0.0)
 	match st:
 		"balanco":
@@ -459,7 +459,7 @@ func ai() -> Array:
 			if tipo != "parada":
 				if int(aip.get("ft", -1)) != int(T / 0.1):
 					aip["ft"] = int(T / 0.1)
-					aip["fn"] = rng.randfn(0.0, (1.0 - clampf(hab("forca"), 0.0, 1.0)) * 0.9)
+					aip["fn"] = rng.randfn(0.0, (1.0 - clampf(hab("forca"), 0.0, 1.0)) * 0.9 * _aperto())
 				var base := (34.0 + 22.0 * cansa + 9.0 * tq) * float(e.get("peso", 1.0)) / (88.0 * (0.8 + 0.4 * hab("forca")))
 				d.y = clampf(base - fh * 0.09 - fv * 0.035 + float(aip["fn"]), -1.0, 1.0)
 			b = tm >= seg() + float(aip["ps"]) and not in_b

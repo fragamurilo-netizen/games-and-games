@@ -222,6 +222,7 @@ var finalists: Array = []
 var spot := 0.0
 var folga := 1.0                   # janelas do jogador: cansaço e aquecimento no individual geral
 var bot_list := -1
+var bot_mao := 0.8                 # mão do robô de teste, sorteada por prova
 var listed := false
 var _dq_key := ""
 var _dq_val := 0.0
@@ -282,6 +283,8 @@ func _setup() -> void:
 	if duo:
 		mate(me).visible = true
 	var r := RandomNumberGenerator.new()
+	r.seed = hash("%s|%d" % [ev["id"], int(rng.seed)])
+	bot_mao = 0.76 + 0.12 * r.randf()
 	r.seed = int(P()["semente"]) + 5
 	folga = float(ev["p"].get("folga", 1.0))
 	preset = [2, 0, 1][clampi(int(ev["p"].get("plano", 1)), 0, 2)]
@@ -684,7 +687,7 @@ func _new_act(i: int, ai: bool) -> Act:
 	var c := Act.new()
 	c.i = i
 	c.ai = ai
-	c.skill = clampf(power(i), 0.15, 1.1) if ai else 0.74
+	c.skill = clampf(power(i), 0.15, 1.1) if ai else bot_mao
 	c.list = _list_of(i)
 	c.k = 0 if kind == "cama" else mini(round_n, c.list.size() - 1)
 	c.tr = c.list[c.k]
@@ -982,7 +985,7 @@ func _fly_new(c: Act, a: Athlete) -> Fly:
 		"cama":
 			hard += 0.25 * (float(tr["dd"]) - 1.2)
 		"mesa":
-			hard += 0.12 * (float(tr["dd"]) - 4.4)
+			hard += 0.65 * maxf(-0.6, float(tr["dd"]) - 4.4)
 		_:
 			hard += 0.12 * (float(tr["dd"]) - 3.0)
 	f.plan = {"err": rng.randfn(0.0, lerpf(25.0, 5.5, s) * hard), "rip": rng.randf() < lerpf(0.2, 0.92, s), "twe": rng.randfn(0.0, lerpf(0.34, 0.05, s)), "dq": clampf(rng.randfn(0.0, lerpf(0.17, 0.035, s)), -0.3, 0.14)}
@@ -1976,7 +1979,7 @@ func _bot(_dt: float) -> void:
 			bot_list = round_n + int(listed)
 			var r := RandomNumberGenerator.new()
 			r.seed = int(P()["semente"]) + 5
-			my_rows = _auto_list(rng.randf_range(0.25, 0.85), r)
+			my_rows = _auto_list(rng.randf_range(0.25, 0.85) if kind != "mesa" else rng.randf_range(0.45, 0.9), r)
 		Ctl.bot_btn["a"] = lb_t > 0.9
 		return
 	if cur == null or not acting or cur.over:

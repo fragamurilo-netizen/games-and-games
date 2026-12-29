@@ -17,6 +17,8 @@ extends RefCounted
 const BASE := {"solo": 1.0, "trave": 1.2, "barra": 0.7, "paralelas": 0.5, "fita": 7.4, "nado": 2.6, "argolas": 1.45, "cavalo": 1.6, "simetricas": 1.35, "arco": 7.5, "bola": 7.5, "macas": 7.5}
 ## Grupos da lista que cumprem exigência (o código só tem quatro grupos por aparelho; largada repetida não conta de novo).
 const GRUPOS := {"solo": [0, 1, 2, 4], "trave": [0, 1, 2, 4], "barra": [0, 1, 3, 5], "paralelas": [0, 2, 3, 5], "argolas": [0, 1, 2, 4], "cavalo": [0, 1, 3, 4], "simetricas": [0, 1, 2, 4]}
+## Aparelhos em que o elemento difícil só compensa para quem é muito bom: a escolha da série desconta isto da habilidade.
+const PEDE := {"barra": 0.11, "paralelas": 0.08, "simetricas": 0.05, "trave": 0.03, "solo": 0.02}
 const EG := 0.5                    # exigência de grupo cumprida
 ## Grupos que entram na série curta do individual geral.
 const SHORT := {"solo": [0, 2, 4], "trave": [0, 2, 4], "barra": [0, 1, 5], "paralelas": [0, 1, 5], "argolas": [0, 1, 4], "cavalo": [1, 2, 4], "simetricas": [0, 2, 4], "arco": [0, 1, 3], "bola": [0, 1, 3], "macas": [0, 1, 3], "fita": [0, 1, 3]}
@@ -438,6 +440,7 @@ static func d_of(k: String, picks: Array, p_curta := false) -> float:
 ## Série que um atleta com esta habilidade escolheria. risco: 0 segura, 0,5 normal, 1 ousada.
 static func ai_picks(k: String, sk: float, r: RandomNumberGenerator, risco := 0.5) -> Array:
 	var out: Array = []
+	sk -= float(PEDE.get(k, 0.0))
 	for n in slots(k).size():
 		out.append(clampi(int(round((sk - 0.5) / 0.4 * 2.0 + (risco - 0.5) * 1.6 + r.randfn(0.0, 0.55))), 0, 2))
 	return out
@@ -1554,6 +1557,11 @@ func _falha(k: String) -> bool:
 	return rng.randf() < (0.02 + (1.0 - hab(k)) * 0.26) / (wf * wf)
 
 
+## Elemento difícil gira mais depressa e perdoa menos: o mesmo erro de mão vira mais graus.
+func _aperto() -> float:
+	return pow(1.0 / maxf(0.6, float(e.get("wf", 1.0))), 0.5 if kind in ["barra", "paralelas"] else 1.5)
+
+
 func _err(k := "execucao") -> float:
 	var sg := lerpf(0.125, 0.03, clampf(hab(k), 0.0, 1.0))
 	if _falha(k):
@@ -1578,8 +1586,8 @@ func _ai_voo() -> Array:
 	if int(aip.get("vgid", -1)) != gid:
 		aip["vgid"] = gid
 		var h := clampf(hab("rotacao"), 0.0, 1.0)
-		aip["vk"] = rng.randfn(0.0, lerpf(34.0, 7.5, h)) * (3.0 if _falha("rotacao") else 1.0)
-		aip["vt"] = rng.randfn(0.0, lerpf(30.0, 7.0, h)) * (2.2 if _falha("rotacao") else 1.0)
+		aip["vk"] = rng.randfn(0.0, lerpf(36.0, 8.5, h)) * (3.3 if _falha("rotacao") else 1.0) * _aperto()
+		aip["vt"] = rng.randfn(0.0, lerpf(30.0, 7.0, h)) * _aperto() * (2.2 if _falha("rotacao") else 1.0)
 		aip["va"] = false
 	if voo == null or voo.t < 0.04:
 		return [false, 0.0]
@@ -1626,7 +1634,7 @@ func ai() -> Array:
 		if st == "voo" and kind in ["barra", "paralelas"]:
 			if int(aip.get("fi", -1)) != i:
 				aip["fi"] = i
-				aip["fe"] = _err()
+				aip["fe"] = _err() * 0.82
 			b = fl_t >= voo.T + float(aip["fe"]) and fl_ok == 0 and not in_b
 		return [a, b, d]
 	match kind:
