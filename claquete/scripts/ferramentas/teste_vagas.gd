@@ -207,10 +207,15 @@ func _vindas() -> void:
 	DirAccess.make_dir_recursive_absolute(de.path_join("partidas"))
 	DirAccess.make_dir_recursive_absolute(para)
 	DirAccess.copy_absolute(ProjectSettings.globalize_path(Mundo.PASTA).path_join("manual1.sav"), de.path_join("partidas/manual1.sav"))
+	FileAccess.open(de.path_join("partidas/visuais.json"), FileAccess.WRITE).store_string("[]")
+	FileAccess.open(de.path_join("preferencias.cfg"), FileAccess.WRITE).store_string("[jogo]\nescala=1.1\n")
 	var antes := FileAccess.get_md5(de.path_join("partidas/manual1.sav"))
 	_ok(Mudanca.trazer(de, para) == 1, "traz a partida do nome antigo")
+	_ok(FileAccess.file_exists(para.path_join("partidas/visuais.json")) and FileAccess.file_exists(para.path_join("preferencias.cfg")), "os visuais guardados e as preferências vêm junto")
 	_ok(antes != "" and FileAccess.get_md5(para.path_join("partidas/manual1.sav")) == antes and FileAccess.get_md5(de.path_join("partidas/manual1.sav")) == antes, "a cópia é igual e a de origem fica")
-	_ok(Mudanca.trazer(de, para) == 0, "não traz duas vezes nem escreve por cima")
+	FileAccess.open(para.path_join("partidas/visuais.json"), FileAccess.WRITE).store_string("[1]")
+	_ok(Mudanca.trazer(de, para) == 0 and FileAccess.get_file_as_string(para.path_join("partidas/visuais.json")) == "[1]", "não traz duas vezes nem escreve por cima")
+	_ok(Mudanca.trazer(raiz.path_join("nada"), para) == 0, "sem jogo antigo, segue normal")
 
 
 func _acervo() -> void:

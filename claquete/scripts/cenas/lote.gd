@@ -353,7 +353,7 @@ func _pega(p: Vector2) -> String:
 
 ## Passeio sem fim pelas calçadas: escolhe um trecho, às vezes para e conversa.
 func _passeia(g: Figurante) -> void:
-	if g.has_meta("turno"): return
+	if g.has_meta("turno") or not is_inside_tree(): return
 	var r := rng.randf()
 	if r < 0.16:
 		g.faz(["parado", "fala", "prancheta"][rng.randi() % 3], [45.0, 0.0, 90.0, 135.0][rng.randi() % 4])

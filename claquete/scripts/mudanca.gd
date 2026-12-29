@@ -26,10 +26,10 @@ static func trazer(de := "", para := "") -> int:
 		if not DirAccess.dir_exists_absolute(velha): continue
 		DirAccess.make_dir_recursive_absolute(nova)
 		for arq in DirAccess.get_files_at(velha):
-			if arq.get_extension() != "sav" or FileAccess.file_exists(nova.path_join(arq)): continue
+			if arq.get_extension() not in ["sav", "json"] or FileAccess.file_exists(nova.path_join(arq)): continue   # partidas e visuais guardados
 			# copia ao lado e só então dá o nome certo: uma queda no meio não deixa partida pela metade
 			var tmp := nova.path_join(arq.get_basename() + ".vindo")
-			if DirAccess.copy_absolute(velha.path_join(arq), tmp) == OK and DirAccess.rename_absolute(tmp, nova.path_join(arq)) == OK: n += 1
+			if DirAccess.copy_absolute(velha.path_join(arq), tmp) == OK and DirAccess.rename_absolute(tmp, nova.path_join(arq)) == OK: n += int(arq.get_extension() == "sav")
 			elif FileAccess.file_exists(tmp): DirAccess.remove_absolute(tmp)
 	return n
 
