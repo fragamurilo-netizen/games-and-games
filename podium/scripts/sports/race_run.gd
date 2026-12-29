@@ -206,7 +206,7 @@ func _dm(i: int, k: String) -> float:
 		for j in people.size():
 			if j != me:
 				m += dom(j, k) / maxi(1, people.size() - 1)
-		v = lerpf(v, m + (0.06 + 0.004 * (people.size() - 8) + (0.03 if obs else 0.0) if kind != "marcha" else 0.0), 0.7)
+		v = lerpf(v, m + (0.06 + 0.007 * (people.size() - 8) + (0.03 if obs else 0.0) if kind != "marcha" else 0.0), 0.7)
 	return clampf(v - 0.75, -0.40, 0.32)
 
 

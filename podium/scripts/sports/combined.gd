@@ -503,7 +503,7 @@ func _faixa(h: Hud) -> void:
 	if str(e["script"]) == "race_run":
 		return                     # na última prova quem fala é a conta do pódio
 	# nas corridas a régua do ritmo ocupa o rodapé até perto da borda: a faixa sobe
-	var y := h.H - (300.0 if str(e["script"]) == "race_track" else 176.0)
+	var y := h.H - (424.0 if str(e["script"]) == "race_track" else 176.0)
 	h.slab(Rect2(x, y, w, 84), Color(Hud.NAVY, 0.92), 14)
 	h.slab(Rect2(x, y, w, 30), Color(Hud.CORAL, 0.96), 14)
 	h.text(Vector2(x + 16, y + 16), "%s  ·  PROVA %d DE %d" % [_nome(), stage + 1, evs.size()], 19, Hud.WHITE, "destaque", -1)
