@@ -498,6 +498,12 @@ static func _fur(skin: Array, spec: Dictionary, L: Dictionary) -> Dictionary:
 	var n := base.size()
 	if n == 0:
 		return {}
+	# fios de verdade quando há comprimento; o crespo, o raspado e a barba por fazer continuam em camadas, que enrolam rente
+	if (spec.get("etnia", {}) as Dictionary).get("african", 0.0) <= 0.6 and top > 0.0025 and not bool(spec.get("casco", false)):
+		var hcol := _c(spec.get("cabelo_cor", "#1a120d"))
+		var fitas := ShortHair.build(skin, idx, ln, kd, hcol, _c(spec.get("barba_cor", spec.get("cabelo_cor", "#1a120d"))), clampf(float(spec.get("barba", 0.8)), 0.55, 1.0), u, int(float(spec.get("altura", 1.75)) * 1000.0))
+		if not fitas.is_empty():
+			return fitas
 	var K := clampi(int(ceil(top / 0.0010)) + 2, 5, 16)
 	var op := PackedVector3Array()
 	var on := PackedVector3Array()
@@ -830,7 +836,11 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	fur.shader = load("res://assets/shaders/pelo.gdshader")
 	fur.set_shader_parameter("hair_col", _c(spec.get("cabelo_cor", "#1a120d")))
 	fur.set_shader_parameter("beard_col", _c(spec.get("barba_cor", spec.get("cabelo_cor", "#1a120d"))))
-	skin.set_shader_parameter("beard_col", _c(spec.get("barba_cor", spec.get("cabelo_cor", "#1a120d"))))
+	var bcol := _c(spec.get("barba_cor", spec.get("cabelo_cor", "#1a120d"))).srgb_to_linear()
+	bcol = (bcol * minf(1.0, 0.13 / maxf(bcol.get_luminance(), 0.001))).linear_to_srgb()
+	bcol.s *= 0.75
+	bcol.a = 1.0
+	skin.set_shader_parameter("beard_col", bcol)
 	fur.set_shader_parameter("dens", clampf(float(spec.get("barba", 0.8)), 0.55, 1.0))
 	fur.set_shader_parameter("crespo", 1.0 if (spec.get("etnia", {}) as Dictionary).get("african", 0.0) > 0.6 else 0.0)
 	skin.set_shader_parameter("shod", 1.0 if bool(spec.get("tenis", true)) else 0.0)
@@ -838,6 +848,8 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	fios.shader = load("res://assets/shaders/fios.gdshader")
 	fios.set_shader_parameter("tex", texture("cartao_fios"))
 	fios.set_shader_parameter("crespo", 1.0 if (spec.get("etnia", {}) as Dictionary).get("african", 0.0) > 0.6 else 0.0)
+	var curtos: ShaderMaterial = fios.duplicate()
+	curtos.shader = load("res://assets/shaders/fios_rosto.gdshader")
 	var mesh := ArrayMesh.new()
 	var pieces: Array = []
 	var hair := {}
@@ -862,6 +874,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 				em.set_shader_parameter("iris_col", _c(spec.get("olhos", "#4a2c18")))
 				m = em
 			"pelo": m = fur
+			"fios_rosto": m = curtos
 			"fios":
 				m = fios
 				if sf.has("nos"):
@@ -884,7 +897,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	mi.skin = sk.create_skin_from_rest_transforms()
 	mi.set_instance_shader_parameter("expr_k", r.get("olho", Vector4(1, 1, 0, 0)))
 	Muscle.attach(sk, mi, float(spec.get("musculo", 0.6)))
-	return {"skeleton": sk, "mesh": mi, "skin": skin, "fur": fur, "fios": fios, "kits": kits, "pieces": pieces, "hair": hair, "shoe": shoe, "L": L, "bones": gp}
+	return {"skeleton": sk, "mesh": mi, "skin": skin, "fur": fur, "fios": fios, "curtos": curtos, "kits": kits, "pieces": pieces, "hair": hair, "shoe": shoe, "L": L, "bones": gp}
 
 
 static func _hair_mat(n: String) -> ShaderMaterial:
@@ -952,3 +965,4 @@ static func dress(b: Dictionary, kit: Dictionary) -> void:
 		if key in ["cap", "wet", "suor"] and b.has("fur"):
 			(b["fur"] as ShaderMaterial).set_shader_parameter(key, kit[key])
 			(b["fios"] as ShaderMaterial).set_shader_parameter(key, kit[key])
+			(b["curtos"] as ShaderMaterial).set_shader_parameter(key, kit[key])

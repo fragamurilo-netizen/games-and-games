@@ -23,11 +23,11 @@ void rosto(inout vec3 v, inout vec3 n, vec3 t, vec4 c2) {
 	if (c2.w < 0.5 || dot(c2.xyz, c2.xyz) < 0.5) {
 		return;
 	}
-	float solta = expr_k.z * (1.0 - clamp(expr_a.z, 0.0, 1.0));   // olho relaxado: a pálpebra cobre um pouco da íris
-	if (solta + dot(abs(expr_a) + abs(expr_b) + abs(expr_c) + abs(expr_d), vec4(1.0)) < 0.002) {
+	float frouxa = expr_k.z * (1.0 - clamp(expr_a.z, 0.0, 1.0));   // olho relaxado: a pálpebra cobre um pouco da íris
+	if (frouxa + dot(abs(expr_a) + abs(expr_b) + abs(expr_c) + abs(expr_d), vec4(1.0)) < 0.002) {
 		return;
 	}
-	float w[16] = {mix(solta, 1.0, expr_a.x) * expr_k.x, mix(solta, 1.0, expr_a.y) * expr_k.x, expr_a.z, expr_a.w, expr_b.x, expr_b.y, expr_b.z, expr_b.w,
+	float w[16] = {mix(frouxa, 1.0, expr_a.x) * expr_k.x, mix(frouxa, 1.0, expr_a.y) * expr_k.x, expr_a.z, expr_a.w, expr_b.x, expr_b.y, expr_b.z, expr_b.w,
 		expr_c.x, expr_c.y, expr_c.z, expr_c.w, expr_d.x, expr_d.y, expr_d.z, expr_d.w};
 	int id = int(c2.w + 0.5);
 	ivec2 c = ivec2(id % 1024, id / 1024);

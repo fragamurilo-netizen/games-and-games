@@ -7,6 +7,7 @@ extends RefCounted
 const Bn = preload("res://scripts/athlete/bones.gd")
 const N := 7
 const FAR := 30.0
+static var on := true               # desligue para comparar com o cabelo parado
 const STEP := 1.0 / 120.0
 ## Por penteado: volta para o corte (1/s²), arrasto do ar (1/s), perda por passo.
 const FEEL := {
@@ -50,7 +51,7 @@ static func _pose(sk: Skeleton3D, b: int) -> Transform3D:
 
 ## Um quadro. dt é o tempo que o atleta andou, então o cabelo acompanha a câmera lenta e para na pausa.
 static func step(h: Dictionary, sk: Skeleton3D, gp: Array, dt: float) -> void:
-	if not sk.is_inside_tree():
+	if not on or not sk.is_inside_tree():
 		return
 	var cam := sk.get_viewport().get_camera_3d()
 	var x := sk.global_transform

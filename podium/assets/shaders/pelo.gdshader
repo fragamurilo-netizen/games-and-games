@@ -34,7 +34,7 @@ void fragment() {
 	}
 	// fios por metro: a barba é mais grossa e mais rala que o cabelo. De longe os fios viram mechas,
 	// sempre com mais de um pixel, para a borda não serrilhar nem virar máscara chapada
-	float freq = barba ? mix(2300.0, 1700.0, crespo) : 2100.0;
+	float freq = barba ? mix(2300.0, 1700.0, crespo) * mix(1.5, 1.0, smoothstep(0.0015, 0.005, comp)) : 2100.0;
 	vec3 fw3 = fwidth(base);
 	float px = max(fw3.x, max(fw3.y, fw3.z)) * freq;
 	float lod = max(0.0, ceil(log2(max(px, 1e-4) * 1.05)));
