@@ -34,6 +34,7 @@ uniform float storm = 0.0;
 // Céu fotográfico (tools/content/gerar_ceu_foto.py): suave = luz larga do céu, detalhe = nuvens em pontos de diafragma sobre ela.
 // Só guarda a metade de cima; o disco do sol é o desenhado aqui embaixo, no lugar da luz da cena.
 uniform sampler2D foto_suave : filter_linear, repeat_enable;
+uniform float foto_ganho = 1.0;             // céu encoberto aceso pelo sol de trás
 uniform sampler2D foto_detalhe : filter_linear, repeat_enable;
 uniform float foto = 0.0;
 // Horizonte fotográfico (tools/content/gerar_horizonte.py): cidade, serra ou parque recortado, na frente do céu.
@@ -45,7 +46,7 @@ uniform float terra_bruma = 0.12;
 uniform float terra_corte = -90.0;          // graus: abaixo disto a paisagem some (mar aberto)
 const float TERRA_ALTO = 26.235;
 const float TERRA_BAIXO = -8.92;
-vec3 suave(float az, float up) { return texture(foto_suave, vec2(az / TAU, clamp(1.0 - up, 0.004, 0.996))).rgb; }
+vec3 suave(float az, float up) { return texture(foto_suave, vec2(az / TAU, clamp(1.0 - up, 0.004, 0.996))).rgb * foto_ganho; }
 vec3 horizonte(float az) {
 	vec3 a = vec3(0.0);
 	for (int i = -3; i <= 3; i++) { a += suave(az + float(i) * 0.22, 0.022); }
@@ -215,6 +216,7 @@ void sky() {
 			vec3 g = 2.0 * pow(t.rgb, vec3(2.2)) * terra_cor;
 			// o ar entre a câmera e a serra: mais denso junto ao horizonte
 			float ar = clamp(terra_bruma * (0.55 + 0.75 * exp(-max(graus, 0.0) / 4.0)) * smoothstep(-9.0, 0.0, graus), 0.0, 0.92);
+			ar = max(ar, storm * clamp(0.30 + 0.66 * exp(-max(graus, 0.0) / 6.0), 0.0, 0.95));      // na chuva a serra some de baixo para cima
 			g = mix(g, hz, ar);
 			if (terra_corte > -80.0) { c *= mix(1.0, 0.55, 1.0 - smoothstep(-0.25, 0.02, graus)); }      // mar aberto: a linha do horizonte fecha escura
 			c = mix(c, g, t.a * smoothstep(terra_corte - 0.06, terra_corte + 0.06, graus) * smoothstep(-24.0, -9.0, graus));

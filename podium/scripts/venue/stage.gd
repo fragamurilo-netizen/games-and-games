@@ -297,6 +297,18 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 			e.tonemap_white = 5.8
 		_haze = {"dia": Color("#a9c3e0"), "manha": Color("#b9c4cf"), "tarde": Color("#c8b09a"), "noite": Color("#101838")}[kind]
 		e.fog_sky_affect = 0.0
+		if not nt and parent is Sport and str(Clima.hoje.get("tipo", "sol")) == "nublado":
+			# Nuvem na frente do sol: a luz direta cai e se espalha, a do céu sobe. A sombra fica, mas sem recorte.
+			sun.light_energy *= 0.60
+			sun.shadow_opacity *= 0.72
+			sun.shadow_blur += 0.9
+			if sun.light_angular_distance > 0.0:
+				sun.light_angular_distance = 1.5
+			sun.light_specular *= 0.35
+			sun.light_color = sun.light_color.lerp(Color("#eef3ff"), 0.45)
+			e.ambient_light_energy *= 1.08
+			e.tonemap_exposure *= 1.10
+			m.set_shader_parameter("foto_ganho", 1.38)
 		FieldWeather.light(parent, e, sun, m, nt, parent.rain if parent is Sport else 0.0)
 		if not foto.is_empty():
 			m.set_shader_parameter("layers", 0)      # as nuvens já estão na foto
