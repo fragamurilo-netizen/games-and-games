@@ -9,11 +9,18 @@ static func monta(t: Tela, f: Dictionary) -> Control:
 		"pos":
 			var c := Ui.coluna([_quadro(t, f, _ultima(f)), Ui.rot("O material está na ilha de edição. Dá para mexer no corte e testar com o público antes de ficar pronto.", 16, Ui.CINZA, false, true), Ui.linha([Ui.bot("Abrir a ilha de edição", func(): t.jogo.ir("montagem"), true), Ui.bot("Desenhar a capa", func(): t.jogo.ir("atelie"))])], 12)
 			return Ui.linha([Ui.enche(c, 1.5), Ui.enche(_diario(m, f), 1.0)], 22)
-	var k := _proxima(f)
-	var esq := Ui.coluna([_quadro(t, f, k)], 10)
+	# set ao vivo: a cena da vez, ou outra que se queira visitar
+	var vez := _proxima(f)
+	var k: int = clampi(int(t.est.get("cena_" + f.id, vez)), 0, f.cenas.size() - 1)
 	var c: Dictionary = f.cenas[k]
-	esq.add_child(Ui.linha([Ui.cresce(Ui.rot("%s: %s" % ["Próxima cena" if f.fase == "pre" or int(c.filmada) < 0 else "Última cena filmada", c.nome], 17, Ui.TINTA, true)), Ui.bot("Planejar as cenas", func(): t.muda("aba", "cenas"))]))
-	return Ui.linha([Ui.enche(esq, 1.5), Ui.enche(_diario(m, f), 1.0)], 22)
+	var palco := SetIso.novo(t.jogo, f, k)
+	Ui.enche(palco)
+	var ir := func(d: int): t.muda("cena_" + f.id, posmod(k + d, f.cenas.size()))
+	var sit := "é a próxima a rodar" if k == vez and int(c.filmada) < 0 else ("filmada, nota %d" % int(c.nota) if int(c.filmada) >= 0 else "ainda não filmada")
+	var ab: String = Banco.roteiros.abordagens[c.abordagem].nome if c.abordagem != "" else "a direção decide na hora"
+	var tx := Ui.coluna([Ui.corta(Ui.rot("Cena %d de %d: %s" % [k + 1, f.cenas.size(), c.nome], 18, Ui.TINTA, true)), Ui.corta(Ui.rot("%s, %s. %s. Jeito de filmar: %s." % ["Externa" if c.ext else "Interna", "noite" if c.noite else "dia", sit[0].to_upper() + sit.substr(1), ab.to_lower()], 15, Ui.CINZA))], 1)
+	var esq := Ui.coluna([palco, Ui.linha([Ui.bot_ic("voltar", ir.bind(-1), "Cena anterior", 18), Ui.bot_ic("avante", ir.bind(1), "Próxima cena", 18), Ui.cresce(tx), Ui.bot("Planejar as cenas", func(): t.muda("aba", "cenas"))], 10)], 10)
+	return Ui.linha([Ui.enche(esq, 2.1), Ui.enche(_diario(m, f), 1.0)], 22)
 
 
 static func _proxima(f: Dictionary) -> int:

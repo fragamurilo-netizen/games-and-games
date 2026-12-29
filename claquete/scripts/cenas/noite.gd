@@ -167,10 +167,7 @@ func boneco(id: String, x: float, y: float, semente := 0) -> Figurante:
 	if fi.is_empty(): return null
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([id, semente])
-	var g := Figurante.novo(fi, {"idade": Figurino.idade(q, m.ano()), "roupa": Figurino.gala(fi, r), "fiel": true}, x, y, 84.0)
-	g.scale = Vector2.ONE * (30.0 / 84.0)
-	g.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	return cena.anda(g)
+	return cena.anda(Figurante.fino(fi, {"idade": Figurino.idade(q, m.ano()), "roupa": Figurino.gala(fi, r), "fiel": true}, x, y))
 
 
 ## Gente inventada para encher a plateia: poucos moldes, muitas cópias.
@@ -179,10 +176,7 @@ func plateia(n: int, gala: bool) -> Figurante:
 	r.seed = 400 + n
 	var fi := Fisico.sortear(r)
 	var ro: String = Figurino.gala(fi, r) if gala else (["vestido", "vestido_flor", "blazer", "camisa"] if fi.fem > 0.5 else ["terno_cinza", "camisa", "sobretudo", "colete"] if m.ano() < 1967 else ["camiseta", "camisa", "moletom", "couro"])[n % 4]
-	var g := Figurante.novo(fi, {"idade": 20 + n * 3 % 38, "roupa": ro}, 0, 0, 60.0)
-	g.scale = Vector2.ONE * 0.5
-	g.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	return cena.anda(g)
+	return cena.anda(Figurante.fino(fi, {"idade": 20 + n * 3 % 38, "roupa": ro}, 0, 0, 60.0))
 
 
 ## Poça de luz no chão, sempre acesa.

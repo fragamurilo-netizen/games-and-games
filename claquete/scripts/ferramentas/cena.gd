@@ -127,6 +127,14 @@ func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, se
 			fs[-1].merge({"festival": c.id, "fest_fase": "selecionado", "comitiva": 2}, true)
 			if alvo.ends_with("sessao"): Viagens.sessao(m, fs[-1], c)
 		for id in ["paris", "rio", "toquio", "gize"]: m.viagens.visitas[id] = {"s": m.semana, "achado": 1}
+	elif alvo.begins_with("set:"):     # set:bar:2:digital põe o filme mais novo a rodar uma cena no bar, já na ação, do jeito digital
+		var fs := m.filmes.values().filter(func(x): return x.estudio == "jogador" and not x.cenas.is_empty() and x.papeis[0].ator != "")
+		var f: Dictionary = fs[-1]
+		f.fase = "filmagem"
+		var pd := alvo.split(":")
+		if SetIso.SETS.has(pd[1]): f.cenas[0].merge({"set": pd[1], "ext": not SetIso.SETS[pd[1]].has("parede") or SetIso.SETS[pd[1]].has("alto"), "noite": pd.size() > 4, "filmada": -1, "abordagem": pd[3] if pd.size() > 3 else "texto"}, true)
+		jogo.estado("filmes").merge({"aba": "set", "cena_" + f.id: 0}, true)
+		jogo.filme_sel = f.id
 	elif alvo.begins_with("solta:"):   # filme pronto, sem data marcada
 		var fs := m.meus("pronto")
 		if fs:
@@ -206,6 +214,11 @@ func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, se
 	if alvo.begins_with("rola:"):      # desce todas as áreas de rolagem antes da foto: rola:600
 		await foto(jogo, nome, 0.1)
 		for s in jogo.tela_no.find_children("*", "ScrollContainer", true, false): s.scroll_vertical = int(alvo.substr(5))
+	if alvo.begins_with("set:"):       # espera os desenhos e chega ao momento pedido: 0 preparo, 1 claquete, 2 ação, 3 corta
+		var pal: SetIso = jogo.tela_no.find_children("*", "SetIso", true, false)[0]
+		while pal.estado != int(alvo.get_slice(":", 2)): pal._proximo()
+		pal.falta = 99.0
+		seg = 1.5
 	await foto(jogo, nome, seg)
 	jogo._fecha_camada()
 

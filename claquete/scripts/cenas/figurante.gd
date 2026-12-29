@@ -40,6 +40,14 @@ static func novo(ficha_: Dictionary, op_: Dictionary, x: float, y: float, esc :=
 	return f
 
 
+## Boneco para ver de perto: desenhado com `esc` pontos por metro e mostrado no mesmo tamanho dos outros.
+static func fino(ficha_: Dictionary, op_: Dictionary, x: float, y: float, esc := 84.0) -> Figurante:
+	var f := novo(ficha_, op_, x, y, esc)
+	f.scale = Vector2.ONE * (30.0 / esc)
+	f.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	return f
+
+
 ## Muda de pose. Direções de quem anda são só quatro; parado aceita oito.
 func faz(p: String, graus := -1.0, n := -1) -> Figurante:
 	pose = p

@@ -23,7 +23,7 @@ echo "== Regras"
 log="$(mktemp -d)"
 grupo() { timeout 420 godot --headless --path . -- --tool=teste "--so=${1%:*}" $([[ $1 == *:* ]] && echo "--parte=${1#*:}") > "$2/$1.txt" 2>&1; echo $? > "$2/$1.cod"; }
 export -f grupo
-printf '%s\n' bastidores:{0..3} partidas:{0..4} dados regras talentos series viagens jornal estatisticas acervo noites | xargs -P "$(nproc)" -I{} bash -c 'grupo "$1" "$2"' _ {} "$log"
+printf '%s\n' bastidores:{0..3} partidas:{0..4} dados regras talentos series viagens jornal estatisticas acervo noites sets | xargs -P "$(nproc)" -I{} bash -c 'grupo "$1" "$2"' _ {} "$log"
 ruim=0
 for f in "$log"/*.txt; do
   echo "-- $(basename "$f" .txt)"; tail -n +3 "$f" | grep -v '^$'

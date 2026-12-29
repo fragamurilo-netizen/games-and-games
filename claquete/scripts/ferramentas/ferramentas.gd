@@ -51,10 +51,10 @@ func _toca(m: Mundo, semanas: int) -> void:
 		if not m.avancar(): break
 
 
-## --so=dados|regras|talentos|bastidores|series|viagens|jornal|estatisticas|acervo|noites|partidas roda só um grupo; --parte=0..3 divide os bastidores em quatro e --parte=0..4 as partidas em cinco.
+## --so=dados|regras|talentos|bastidores|series|viagens|jornal|estatisticas|acervo|noites|sets|partidas roda só um grupo; --parte=0..3 divide os bastidores em quatro e --parte=0..4 as partidas em cinco.
 func teste(so := "", parte_ := -1) -> int:
 	parte = parte_
-	for p in ["dados", "regras", "talentos", "bastidores", "series", "viagens", "jornal", "estatisticas", "acervo", "noites", "partidas"]: if so in ["", p]: call("_" + p)
+	for p in ["dados", "regras", "talentos", "bastidores", "series", "viagens", "jornal", "estatisticas", "acervo", "noites", "sets", "partidas"]: if so in ["", p]: call("_" + p)
 	print("%d verificações, %d falhas" % [feitos, falhas])
 	return 1 if falhas else 0
 
@@ -432,3 +432,27 @@ func _series() -> void:
 		ok(virou and s.temporadas.size() >= 1 and s.temporadas.all(func(t): return t.notas.size() == t.aud.size()), "temporada completa em %d" % q[0])
 		for k in 6: ok(Series.cena(s, 1, k).quem.all(func(x): return x < s.papeis.size()), "cena usa papel que existe")
 		print("  série %d %s: %s, %d temporadas, média %s, saldo %s" % [q[0], q[2], s.canal, s.temporadas.size(), s.temporadas.map(func(t): return snappedf(t.media, 0.1)), m.dinheiro(s.receita - s.gasto)])
+
+
+## Todo lugar de cena tem set montado, e os quatro momentos da tomada rodam em três épocas com todos os jeitos de filmar.
+func _sets() -> void:
+	for x in Banco.roteiros.cenas: ok(SetIso.SETS.has(x.set), "set montado para %s" % x.set)
+	for nome in SetIso.SETS:
+		for q in SetIso.SETS[nome].m: ok(Mobilia.PLANTA.has(q[0]), "móvel %s existe" % q[0])
+	var jeitos: Array = Banco.roteiros.abordagens.keys()
+	var n := 0
+	for ano in [1922, 1961, 2027]:
+		var m := Mundo.novo("Teste", "medio", ano, "BR", 5)
+		var f := m.comprar_roteiro(m.roteiros[0].id)
+		m.escalar_tudo(f)
+		f.fase = "filmagem"
+		for nome in SetIso.SETS:
+			n += 1
+			if n % 3 != ano % 3: continue
+			f.cenas[0].merge({"set": nome, "ext": not SetIso.SETS[nome].has("parede"), "noite": n % 2 == 0, "abordagem": jeitos[n % jeitos.size()], "tipo": Banco.roteiros.tipos.keys()[n % Banco.roteiros.tipos.size()]}, true)
+			var s := SetIso.novo({"m": m}, f, 0)
+			for i in 8:
+				s._proximo()
+				s._process(0.5)
+			ok(s.atores.size() == f.cenas[0].quem.size() and s.equipe.direcao.nome != "", "set %s de %d roda com o elenco" % [nome, ano])
+			s.free()

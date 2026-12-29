@@ -4,6 +4,7 @@ extends Control
 
 const ESC := 20.0
 
+var dens := 1.0                      ## pontos desenhados por ponto do palco; mais que 1 para cenas vistas de perto
 var palco := Node2D.new()
 var chao := Node2D.new()
 var objetos := Node2D.new()
@@ -56,7 +57,9 @@ func poe(chave: String, desenho: Callable, x: float, y: float, planta: Array, lu
 	sp.position = base
 	sp.texture = Fabrica.textura(chave, desenho)
 	var o := Vector2(planta[1] * Iso.KX * ESC + 2.0 * ESC, (planta[2] + 5.0) * ESC)
-	sp.offset = tela(x, y) - o - base
+	sp.offset = (tela(x, y) - o - base) * dens
+	sp.scale = Vector2.ONE / dens
+	if dens > 1.0: sp.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	objetos.add_child(sp)
 	_pintaveis.append(sp)
 	if luz.is_valid():
@@ -79,8 +82,8 @@ func predio(nome: String, x: float, y: float, op := {}) -> Sprite2D:
 func objeto(nome: String, x: float, y: float, planta: Array, desenha: Callable, com_luz := false) -> Sprite2D:
 	var faz := func(so_luz: bool) -> Dictionary:
 		var s := Svg.new()
-		desenha.call(Iso.new(s, ESC, so_luz))
-		return Predios.recorte(s, planta, ESC)
+		desenha.call(Iso.new(s, ESC * dens, so_luz))
+		return Predios.recorte(s, planta, ESC * dens)
 	return poe("o|" + nome, faz.bind(false), x, y, planta, faz.bind(true) if com_luz else Callable())
 
 
@@ -97,8 +100,9 @@ func piso(chave: String, desenha: Callable, alto := 0.0) -> Sprite2D:
 	sp.position = r.position
 	sp.texture = Fabrica.textura("c|" + chave, func():
 		var s := Svg.new()
-		desenha.call(Iso.new(s, ESC))
-		return s.imagem(int(r.size.x), int(r.size.y), r))
+		desenha.call(Iso.new(s, ESC * dens))
+		return s.imagem(int(r.size.x * dens), int(r.size.y * dens), Rect2(r.position * dens, r.size * dens)))
+	sp.scale = Vector2.ONE / dens
 	chao.add_child(sp)
 	_pintaveis.append(sp)
 	return sp
