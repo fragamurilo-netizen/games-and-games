@@ -23,6 +23,8 @@
   "slalom": [["Traçado interno","linha","equilibrio"],["Retomada nas portas","manobra","potencia"]],
   "estrada": [["Ataque na subida","subida","resistencia"],["Chegada em pelotão","sprint","vacuo"],["Fuga individual","contrarrelogio","leitura"]],
   "pista": [["Aceleração curta","aceleracao","sprint"],["Ataque no vácuo","vacuo","posicao"]],
+  "pista_fundo": [["Motor de perseguição","resistencia","ritmo"],["Volta final forte","sprint","potencia"],["Leitura do pelotão","vacuo","posicao"]],
+  "crono": [["Ritmo de contrarrelógio","contrarrelogio","ritmo"],["Posição aerodinâmica","postura","vento"],["Descida limpa","descida","frieza"]],
   "triatlo": [["Fuga na bicicleta","ciclismo","natacao"],["Corrida de recuperação","corrida","transicao"]],
   "arco": [["Ancoragem estável","estabilidade","consistencia"],["Leitura de vento","vento","mira"]],
   "tiro": [["Respiração controlada","respiracao","estabilidade"],["Precisão no gatilho","gatilho","mira"]],
