@@ -106,7 +106,7 @@ de capa saem com título pouco legível. Séries, bastidores e festivais só for
 
 ## Verificação
 
-- `bash tools/dev.sh testar rapido` usa 23 processos de regras e verifica as vagas em diretório descartável, sem tocar nas partidas. `bash tools/dev.sh testar` acrescenta 44 capturas. Para medir só uma parte, use `python3 tools/regra.py bastidores:2`. O teste de vagas isolado recusa rodar sem a pasta de teste.
+- `bash tools/dev.sh testar rapido` usa 23 processos de regras e verifica as vagas em diretório descartável, sem tocar nas partidas. `bash tools/dev.sh testar` acrescenta 46 capturas. Para medir só uma parte, use `python3 tools/regra.py bastidores:2`. O teste de vagas isolado recusa rodar sem a pasta de teste.
 - Para reproduzir os cenários, rode `bash tools/dev.sh balanco 6 3` e `CARREIRA=1 bash tools/dev.sh balanco 30 1 2012:BR:medio 2027:US:gigante`. O gerador de dados roda sem internet a partir dos arquivos compactados. `bash tools/dev.sh windows` inclui créditos e checa os pacotes de imagens.
 
 - `bash tools/dev.sh testar` roda tudo o que o GitHub roda. Um grupo por vez: `-- --tool=teste --so=regras` (dados, regras, talentos, bastidores, series, viagens, jornal, estatisticas, acervo, noites, partidas).
