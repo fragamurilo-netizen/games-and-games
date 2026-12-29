@@ -21,6 +21,12 @@ static func geral(t: Tela, f: Dictionary) -> Control:
 		seg.append([Banco.mercado.segmentos[s].nome, f.seg[s], Ui.cor_nota(f.seg[s]).darkened(0.1)])
 	if seg: dir.add_child(Tela.secao("Quem gostou", Grafico.barras(seg, {"max": 100.0, "nome": 104, "num": 30, "fmt": func(v): return str(int(round(v)))})))
 	dir.add_child(_conta(m, f))
+	if f.get("recortes", []):
+		var recortes := Ui.coluna([], 7)
+		for r in f.recortes:
+			recortes.add_child(Ui.rot("%s · %s" % [m.data_curta(r.s), r.assinatura], 13, Ui.CINZA))
+			recortes.add_child(Ui.rot(r.txt, 15, Ui.TINTA, false, true))
+		dir.add_child(Tela.secao("Recortes de imprensa", recortes))
 	if f.premios or f.indicacoes:
 		var pr := Ui.coluna([], 4)
 		for p in f.premios: pr.add_child(Pecas.corpo_icone("trofeu", "%s, %s (%d)" % [p[0], Banco.categorias.get(p[1], p[1]), p[2]], Ui.AMARELO, 15))

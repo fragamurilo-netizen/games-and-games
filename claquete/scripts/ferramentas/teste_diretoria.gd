@@ -73,3 +73,40 @@ static func rodar(t: RefCounted) -> void:
 	for q in Banco.fotos.values():
 		var img := Banco.foto(q)
 		t.ok(img.get_width() == 320 and img.get_height() == 400, "perfil local de 320 por 400")
+
+	_festival_e_memoria(t)
+
+
+static func _festival_e_memoria(t: RefCounted) -> void:
+	var m := Mundo.novo("Estúdio Livre", "medio", 2012, "BR", 334)
+	var f := m.comprar_roteiro(m.roteiros[0].id)
+	f.fase = "pronto"
+	m.noticia("estudio", "Uma produção", f.id)
+	var edicao: Dictionary = m.noticias[0]
+	var arquivo := Jornal.materia(m, edicao, 0)
+	var n := m.noticias.size()
+	m.noticia("estudio", "Uma produção", f.id)
+	t.ok(m.noticias.size() == n, "uma notícia por acontecimento")
+	t.ok(m.inscrever(f, "cannes") and not m.inscrever(f, "cannes"), "festival reserva a cópia uma vez")
+	t.ok(not m.agendar(f, 1, "limitado", {}, "casa"), "primeira exibição reservada bloqueia estreia em salas")
+	m.vender_direto(f)
+	t.ok(f.fase == "pronto" and m.retirar_festival(f) and not m.retirar_festival(f), "a exclusividade também vale fora das salas")
+	t.ok(arquivo.corpo == Jornal.materia(m, edicao, 0).corpo, "a edição fechada preserva o que era conhecido")
+	m.semana = 51
+	var c := Premios.cerimonia("otelo")
+	var v := Premios.elegiveis(m, c, 2012)
+	t.ok(v.size() >= Rivais.calendario(m, 2012).filter(func(x): return x.pais == "BR").size() and v.all(func(x): return x.semana_abs <= m.semana), "o prêmio inclui obras locais além da parada global")
+	f.fase = "catalogo"
+	f.lancado = 0
+	f.copia = {"seg": 100.0, "cortes": [Trailer._corte("preto", 1.0, "fim")], "capitulos": [[0, "Início"]]}
+	var original := hash(f.copia)
+	t.ok(not Licencas.restauro(m, f), "não há edição de aniversário no primeiro ano")
+	m.semana = 260
+	var d := Licencas.restauro(m, f)
+	var saldo: float = m.estudio.caixa
+	Licencas.restaurar(m, f)
+	Licencas.restaurar(m, f)
+	t.ok(is_equal_approx(saldo - m.estudio.caixa, d.casa), "a restauração não cobra duas vezes")
+	m.semana += d.semanas
+	Licencas.semana(m)
+	t.ok(f.restauro.entregue and hash(f.copia) == original and f.restauro.sessao.capitulos[0][0] == 1, "nova cartela preserva a cópia original")

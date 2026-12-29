@@ -15,6 +15,6 @@ PRIMEIRA SESSÃO
 O salvamento automático fica em %APPDATA%\Godot\app_userdata\Claquete\partidas.
 O anuário exportado e outros arquivos locais ficam na pasta de dados do jogo.
 Quem já tem uma partida pode criar um perfil sem pagar novamente pela empresa.
-Antes de experimentar uma nova carreira, preserve uma cópia de suas partidas antigas.
+O menu de pausa tem três arquivos independentes. A última carreira automática também é copiada para “Carreira anterior” ao começar outra partida.
 
 Retratos de arquivo e atribuições estão em FOTOS.txt. Os personagens em cena são ilustrados. A simulação cria histórias fictícias e estimativas.

@@ -51,13 +51,25 @@ static func _decide(m: Mundo, _habil: float) -> void:
 		m.decidir(k)
 
 
+## O mesmo caminho usado no lote. O robô paga a manutenção, espera a reabertura
+## e só delega a produção de fato quando o titular está ocupado.
+static func _lote(m: Mundo, livre: float) -> void:
+	for p in Fundador.Palcos.lista(m):
+		if p.uso >= 38 and not Fundador.Palcos.reserva(m, p.n):
+			Fundador.Palcos.gerir(m, "revisar", p.n)
+	if livre > 100.0 * Diretoria.escala(m) and Fundador.Palcos.lista(m).size() < 2:
+		Fundador.Palcos.gerir(m, "proprio")
+
+
 static func _projetos(m: Mundo, habil: float) -> void:
 	var ativos := m.meus().filter(func(f): return f.fase not in ["catalogo", "cancelado", "cartaz"])
 	var custo_pais: float = 0.04 + 0.96 * Banco.custo_pais(m.estudio.pais)
 	var livre: float = m.estudio.caixa - m.comprometido() * 1.35
 	for f in ativos: if f.fase == "desenvolvimento" and f.sinopse: livre -= f.orcamento * 0.6
 	var u := m.indice() * custo_pais
+	if m.fundador: _lote(m, livre)
 	var teto := 1 if livre < 14 * u else (2 if livre < 70 * u else (4 if livre < 300 * u else 6))
+	if m.fundador: teto = mini(teto, Fundador.Palcos.lista(m).size() + 1)
 	if ativos.size() < teto and livre > 5.0 * u:
 		var rs := m.roteiros.duplicate()
 		rs.sort_custom(func(a, b): return _nota(m, a) > _nota(m, b))
@@ -75,6 +87,10 @@ static func _projetos(m: Mundo, habil: float) -> void:
 		if f.orcamento < Producao.orc_ideal(m, f) * 0.06:
 			if m.semana - int(f.criado) > 60: m.cancelar(f)
 			continue
+		if m.fundador:
+			if Fundador.Palcos.planejar(m, f).veto: continue
+			if f.get("produtor", Fundador.ID) == Fundador.ID and m.vivo(Fundador.ID).get("agenda", []).any(func(x): return x.ate >= m.semana and x.filme != f.id):
+				Fundador.assumir(m, f, "producao")
 		m.escalar_tudo(f)
 		if m.motivo_sem_sinal(f) == "":
 			if m.estudio.caixa < Producao.custo_total(f) * 5.0:

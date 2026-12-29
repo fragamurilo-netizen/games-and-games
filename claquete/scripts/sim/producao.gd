@@ -276,7 +276,7 @@ static func previa(m: Mundo, f: Dictionary, k: int, ab := "") -> Dictionary:
 	var dupla: bool = d.plano == "cobertura"
 	var pequeno: bool = d.plano in ["close", "detalhe"]
 	var grande: bool = not pequeno and (c.multidao or c.set in ["estacao", "aeroporto", "palco", "teatro"])
-	if ab == "": ab = c.abordagem
+	if ab == "": ab = c.get("nova_abordagem", c.abordagem)
 	var abordagem: Dictionary = Banco.roteiros.abordagens.get(ab, {})
 	var diarias := int(dupla) + int(d.ensaio)
 	var dias := int(f.get("diarias", 0)) + diarias

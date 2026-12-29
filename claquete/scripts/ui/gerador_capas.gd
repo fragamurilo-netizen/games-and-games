@@ -209,7 +209,7 @@ func _comandos() -> Control:
 	mini.size_flags_vertical = SIZE_SHRINK_BEGIN
 	var partes := Ui.fluxo([], 4)
 	for k in Cartaz.PARTES:
-		
+
 		var b := Ui.bot(Cartaz.PARTES[k][0], func():
 			if k in g.segura: g.segura.erase(k)
 			else: g.segura.append(k)

@@ -124,6 +124,7 @@ static func rodar(t: Variant) -> void:
 	ok.call(hash(d.pers) == hash(c.tomadas[0].quadro.pers), "os intérpretes não envelhecem na lata")
 	print("Cópia v%d · %.2f s · %d tomadas · %d bytes antes da compressão" % [fita.versao, fita.seg, fita.imagens.size(), var_to_bytes(fita).size()])
 	_cartazes(m, f, ok)
+	_interpretacao(m, f, k, ok)
 
 
 static func _cartazes(m: Mundo, f: Dictionary, ok: Callable) -> void:
@@ -173,3 +174,28 @@ static func _cartazes(m: Mundo, f: Dictionary, ok: Callable) -> void:
 		total += 1
 	print("24 provas, semente 741 · %s · alertas %d antes, %d depois" % [chaves, erros, depois])
 	ok.call(total == 24 and erros > depois and chaves.has("fora") and chaves.has("repete"), "revisão de títulos estreitos acentuados em miniatura")
+
+
+static func _interpretacao(m: Mundo, f: Dictionary, k: int, ok: Callable) -> void:
+	var frente := Quadro.dados(m, f, k, {"plano": "ombro", "foco": 0})
+	var volta := Quadro.dados(m, f, k, {"plano": "ombro", "foco": 1})
+	var a: Array = Quadro.marca(frente)[0]
+	var b: Array = Quadro.marca(volta)[0]
+	ok.call(a[4] * b[4] < 0 and (a[1] - 1.0) * (b[1] - 1.0) < 0, "o foco vira e a posição dos olhares preserva o eixo")
+	ok.call(frente.mao == volta.mao and frente.adereco == volta.adereco and frente.portador and frente.portador_id == volta.portador_id, "contraplano preserva mão e objeto")
+	var d := Quadro.enquadrar(frente, {"plano": "dois", "intencao": "contida"})
+	d.vivo = true
+	var cena := Quadro.camadas(d, 204)
+	d.intencao = "aberta"
+	var e := Quadro.camadas(d, 204)
+	ok.call(cena.atores.size() == 2 and cena.atores[0].papel != cena.atores[1].papel, "duas camadas de atuação")
+	ok.call(cena.atores[1].fala.img.get_data() != e.atores[1].fala.img.get_data(), "intenção altera a interpretação")
+	var medidas := {}
+	for n in ["sala", "vento", "plateia"]:
+		var faixa := TocaTrailer.Ambiente.ambiente(n, hash(f.id), 79)
+		var pcm := faixa.data
+		var pico := 0
+		for i in range(0, pcm.size(), 2): pico = maxi(pico, absi(pcm.decode_s16(i)))
+		medidas[n] = snappedf(linear_to_db(float(pico) / 32768.0), 0.1)
+		ok.call(pico > 0 and pico < 30000, "PCM de " + n + " sem silêncio absoluto nem estouro")
+	print("Picos digitais dos efeitos isolados, dBFS · %s · sem validação auditiva" % medidas)

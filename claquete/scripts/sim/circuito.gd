@@ -67,9 +67,11 @@ static func _praca(m: Mundo, iso: String, fatia: float) -> Dictionary:
 	var choque := Bilheteria.choque(m.ano_f(), iso)
 	var local := clampf(0.60 + sqrt(Banco.custo_pais(iso)) * 0.48, 0.55, 1.16)
 	var preco := maxf(0.01, Bilheteria.preco_ingresso(m.ano_f()) * local)
-	var teto := 3150.0 * m.indice() * fatia * choque / preco
+	# A janela doméstica e o catálogo digital competem pelo tempo da plateia.
+	var atencao := Banco.entre([[1930, 1.0], [1955, 0.93], [1975, 0.78], [2015, 0.74]], m.ano_f())
+	var teto := 2500.0 * m.indice() * fatia * choque / preco
 	var sessoes := maxi(0, roundi(teto * 1000000.0 / LUGARES))
-	return {"preco": preco, "total": sessoes, "choque": choque, "fila": [], "generos": {}, "arquivo": 0.0, "pedidos": 0}
+	return {"preco": preco, "total": sessoes, "atencao": atencao, "procura": 0.0, "choque": choque, "fila": [], "generos": {}, "arquivo": 0.0, "pedidos": 0}
 
 
 ## Primeira rodada. Todos os pedidos usam somente o estado do fim da semana anterior.
@@ -96,18 +98,19 @@ static func _pedir(m: Mundo, por: Dictionary, fatias: Dictionary, o: Dictionary,
 		var ant: Dictionary = sala.get(iso, {})
 		var ocup: float = ant.get("ocupacao", 0.54)
 		var gosto := horario(o)
-		var demanda: float = pracas[iso] * base * p.choque / p.preco * gosto / pow(preco_rel, 1.27)
+		var demanda: float = pracas[iso] * base * p.choque * p.atencao / p.preco * gosto / pow(preco_rel, 1.27)
 		var limite: float = escala * (0.02 + fatias.get(iso, 0.0003) * 1.35) / preco
 		if k > 0:
-			var ganho := clampf(ret * eco + 0.23 * (ocup - 0.6) - k * 0.01, 0.15, 0.96)
-			if pequeno and avaliacao > 72.0 and ocup > 0.52 and k <= 5:
-				ganho = 1.03 + (avaliacao - 72.0) / 85.0 + (ocup - 0.52) * 0.3
+			var ganho := clampf(ret * eco + 0.18 * (ocup - 0.65) - k * 0.011, 0.15, 0.96)
+			if pequeno and avaliacao > 72.0 and ocup > 0.52 and k <= 3:
+				ganho = 1.01 + (avaliacao - 72.0) / 145.0 + (ocup - 0.52) * 0.24
 			demanda = float(ant.get("demanda", demanda * pow(ret, k - 1))) * ganho
 			limite *= pow(1.38, mini(k, 5)) if pequeno else 1.0
 		var alvo := minf(limite, demanda / clampf(0.66 - 0.29 * (ocup - 0.5), 0.46, 0.79))
 		var pedidos := maxi(0, ceili(alvo * 1000000.0 / LUGARES * float(hora[2])))
 		p.fila.append({"o": o, "meu": meu, "demanda": demanda, "pedidos": pedidos, "preco": preco})
 		p.pedidos += pedidos
+		p.procura += demanda
 		p.generos[o.genero] = float(p.generos.get(o.genero, 0.0)) + demanda
 	# Uma praça sem sessões não carrega a arrecadação da semana passada.
 	o.em_sala = {}
@@ -125,7 +128,8 @@ static func _distribuir(iso: String, p: Dictionary) -> Dictionary:
 	for item in p.fila:
 		var o: Dictionary = item.o
 		var concorrencia: float = maxf(0.0, p.generos[o.genero] - item.demanda) / teto
-		var demanda: float = item.demanda / (1.0 + 0.85 * concorrencia)
+		var outros: float = maxf(0, p.procura + p.arquivo - item.demanda) / teto
+		var demanda: float = item.demanda / (1.0 + 1.35 * concorrencia + 0.93 * outros)
 		var n := floori(item.pedidos * cota)
 		var publico := minf(n * LUGARES / 1000000.0, demanda)
 		usadas += n

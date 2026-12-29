@@ -68,8 +68,13 @@ static func plano(porte: String, ano: int, iso: String, op: Dictionary) -> Dicti
 	if not sala:
 		var niveis := int(Banco.mercado.inicios[porte].deps)
 		estrutura = (0.014 + 0.0085 * pow(niveis, 1.75) * Banco.mercado.departamentos.size()) * Banco.indice(ano) * (0.08 + 0.92 * Banco.custo_pais(iso))
-	var primeira := aluguel + estrutura + credito * (1.0 / PARCELAS + 0.09 / 52.0)
-	return {"total": total, "aluguel": aluguel, "aporte": investimento, "patrimonio": patrimonio, "saldo": patrimonio - investimento,
+	# Seis contratações iniciais. A estimativa usa a nota média de uma seleção aberta.
+	var folha := 0.0
+	if porte == "gigante":
+		for cargo in ["executivo", "desenvolvimento", "distribuicao", "financas", "juridico", "arte"]:
+			folha += (0.0014 + 0.0028 * pow(58.0 / 85.0, 2)) * Diretoria.CARGOS[cargo][2] * Banco.indice(ano) * (0.04 + 0.96 * Banco.custo_pais(iso)) * 1.10
+	var primeira := aluguel + estrutura + folha + credito * (1.0 / PARCELAS + 0.09 / 52.0)
+	return {"total": total, "folha": folha, "aluguel": aluguel, "aporte": investimento, "patrimonio": patrimonio, "saldo": patrimonio - investimento,
 		"credito": credito, "socio": socio, "parcela": credito / PARCELAS, "votos": 65 if socio else 100, "base": primeira}
 
 

@@ -66,14 +66,30 @@ static func vencedor_real(chave: String, ano: int) -> Dictionary:
 
 # ---------------------------------------------------------------- indicações
 
+## As premiações nacionais incluem as coproduções e os lançamentos locais que não
+## entraram no recorte de destaque mundial. Nunca antecipa uma estreia adiada.
+static func elegiveis(m: Mundo, c: Dictionary, ano: int) -> Array:
+	var ate := mini(m.semana, m.semana_abs(ano + 1, 0) - 1)
+	var inicio := m.semana_abs(ano, 0)
+	var obras := []
+	if c.so == "" or ano > Rivais.ULTIMO_REAL:
+		for o in Rivais.calendario(m, ano):
+			if o.semana_abs >= inicio and o.semana_abs <= ate and (not c.so or o.pais == c.so): obras.append(o)
+		return obras
+	for a in [ano - 1, ano]:
+		for i in Banco.filmes_do_ano(a):
+			if c.so not in String(Banco.F[i][7]).split(","): continue
+			var dia := Rivais.estreia_real(m, i)
+			if dia >= inicio and dia <= ate: obras.append(Rivais.real(m, i))
+	return obras
+
+
 static func _indicar(m: Mundo, c: Dictionary) -> void:
 	var a := m.ano()
 	if m.temporada.get(c.id, {}).get("ano", 0) == a: return
 	var cats := {}
 	var fim := m.semana_abs(a, 0)
-	var obras := []
-	for o in Rivais.calendario(m, a - 1):
-		if c.so == "" or o.pais == c.so: obras.append(o)
+	var obras := elegiveis(m, c, a - 1)
 	for f in m.filmes.values():
 		if f.lancado >= fim - 52 and f.lancado < fim and not f.semanas_bil.is_empty() and (c.so == "" or m.estudio.pais == c.so):
 			obras.append(m.obra(f.id))
@@ -201,7 +217,11 @@ static func _premiar(m: Mundo, c: Dictionary) -> void:
 	for k in t.cats:
 		var l: Array = t.cats[k].duplicate(true)
 		for x in l:
-			x.fim = x.nota + (float(t.campanha) if x.meu else 0.0) + (m.rng.randfn(0.0, 1.2) if x.meu else 0.0)
+			var escala := clampf(float(x.get("amostra", 20)) / 20.0, 0.25, 1.0)
+			var campanha := minf(5.5, float(t.campanha)) * escala if x.meu else 0.0
+			# O mesmo júri avalia todos os indicados de um prêmio nacional.
+			var juri := m.rng.randfn(0.0, 2.4) if c.get("calibrar", false) else (m.rng.randfn(0.0, 1.2) if x.meu else 0.0)
+			x.fim = x.nota + campanha + juri
 		l.sort_custom(func(a, b): return a.fim > b.fim)
 		var g: Dictionary = l[0]
 		var mudou: bool = g.meu and l.any(func(x): return x.real)
@@ -309,9 +329,7 @@ static func _id_de(nome: String) -> String:
 ## Quem sairia na frente se a votação fosse hoje, só com o que já estreou neste ano.
 static func palpites(m: Mundo, c: Dictionary) -> Dictionary:
 	var a := m.ano()
-	var obras := []
-	for o in Rivais.calendario(m, a):
-		if o.semana_abs <= m.semana and (c.so == "" or o.pais == c.so): obras.append(o)
+	var obras := elegiveis(m, c, a)
 	for f in m.filmes.values():
 		if f.lancado >= m.semana_abs(a, 0) and not f.semanas_bil.is_empty() and (c.so == "" or m.estudio.pais == c.so): obras.append(m.obra(f.id))
 	for s in m.series.values():
@@ -325,7 +343,7 @@ static func palpites(m: Mundo, c: Dictionary) -> Dictionary:
 
 ## Chance de cada indicado, de 0 a 1, contando a campanha.
 static func chances(l: Array, campanha := 0.0, incerteza := 2.4) -> Array:
-	var p := l.map(func(x): return exp((x.nota + (campanha if x.meu else 0.0) - l[0].nota) / incerteza))
+	var p := l.map(func(x): return exp((x.nota + (campanha * clampf(float(x.get("amostra", 20)) / 20.0, 0.25, 1.0) if x.meu else 0.0) - l[0].nota) / incerteza))
 	var t := 0.0
 	for x in p: t += x
 	return p.map(func(x): return x / t)

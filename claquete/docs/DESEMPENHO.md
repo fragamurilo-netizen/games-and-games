@@ -1,0 +1,38 @@
+# Abertura de telas em Claquete
+
+Medidas em milissegundos na máquina de desenvolvimento. Cada célula informa mediana / p95. Foram usados 5 processos por versão e duas reaberturas por processo. No método de posto mais próximo, com 5 e 10 amostras, o p95 coincide com o maior valor observado. A amostra é pequena e o servidor era compartilhado.
+
+| Tela | Abertura | Primeiro quadro anterior | Primeiro quadro atual | Imagens prontas anterior | Imagens prontas atual |
+|---|---|---:|---:|---:|---:|
+| Elenco | Primeira (n=5) | 500,6 / 659,0 | 527,3 / 566,3 | 5846,6 / 8012,1 | 6030,1 / 6498,3 |
+| Elenco | Reabertura (n=10) | 168,6 / 341,8 | 155,1 / 359,5 | 219,2 / 444,4 | 185,5 / 395,0 |
+| Gerador de cartazes | Primeira (n=5) | 329,6 / 696,3 | 359,9 / 531,9 | 7032,3 / 8613,6 | 7298,7 / 8287,9 |
+| Gerador de cartazes | Reabertura (n=10) | 52,9 / 92,2 | 53,4 / 141,5 | 86,0 / 235,0 | 82,5 / 171,8 |
+| Set | Primeira (n=5) | 212,7 / 296,5 | 276,5 / 523,3 | 661,1 / 820,1 | 1170,7 / 1381,1 |
+| Set | Reabertura (n=10) | 43,0 / 89,4 | 56,2 / 92,0 | 65,3 / 122,6 | 76,8 / 122,0 |
+
+## Condições da medição
+
+- Godot 4.7.2 stable, OpenGL de compatibilidade, janela de 1280 × 720, Xorg virtual com Mesa 25.0.7 e renderização por CPU no llvmpipe. Áudio no modo Dummy. A máquina reportou AMD EPYC 9V45. Os tempos dependem da carga compartilhada e não estimam o desempenho em uma placa de vídeo dedicada.
+- As duas cópias isoladas usam a mesma partida salva no código anterior, com semente 713 e estúdio médio brasileiro no ano de 2012. O teste começa na semana 5, durante a filmagem de um longa de suspense com equipe fictícia. A locação Rio existe nas duas bases. O filme de teste tem o título O Último Rolo e a primeira cena se passa em um bar. É uma carga comum para comparação, sem a introdução jogável.
+- Os processos foram executados em série. Inverteu-se a ordem das versões em cada par. Em cada processo houve três voltas na ordem Elenco, Gerador de capas e No set, com retorno ao lote entre as telas. A primeira usa um processo novo com a partida e o lote já carregados. As duas voltas seguintes preservam o cache de texturas da sessão. O teste não limpa o cache de arquivos do sistema operacional.
+- A contagem começa antes de chamar a navegação normal da interface. O primeiro quadro termina no primeiro sinal frame_post_draw depois da abertura. Imagens prontas inclui a espera pela fila de texturas de Fabrica, com duas observações consecutivas sem pendências ao fim de quadros desenhados. Esse tempo pode incluir outros desenhos em segundo plano. O teste não pede espera artificial ou captura durante a medição. A tela de elenco usa a lista padrão, até 40 pessoas por vez. Verificou-se a entrega de 24 cartazes com notas em todas as passagens pelo gerador.
+- Também se mediu o intervalo síncrono entre entrar em ir() e a devolução do controle pela interface. O registro bruto contém esse tempo e o número de quadros até as texturas estarem prontas. O arquivo bruto contém uma linha para cada medição de tela. Os manifestos locais identificam os arquivos das duas cópias por soma de verificação. A versão atual representa o estado do projeto no início da medição, com o índice de elenco. Alterações posteriores podem mudar os resultados.
+
+| Tela | Montagem anterior, primeira | Montagem atual, primeira | Montagem anterior, reabertura | Montagem atual, reabertura |
+|---|---:|---:|---:|---:|
+| Elenco | 420,5 / 599,2 | 472,7 / 499,9 | 134,2 / 273,5 | 114,5 / 246,2 |
+| Gerador de cartazes | 208,5 / 479,1 | 245,6 / 273,7 | 23,5 / 46,2 | 26,6 / 100,9 |
+| Set | 153,8 / 165,2 | 199,8 / 288,7 | 17,8 / 52,5 | 29,3 / 48,0 |
+
+- A versão anterior teve pico de memória residente de 1264.3 MiB e tempo total de processo entre 20.10 s e 24.74 s. O RSS foi registrado por ru_maxrss do processo Godot nas rodadas 4 e 5.
+- Na versão anterior, o Godot relatou até 400 instâncias ObjectDB em aberto ao encerrar. O registro ocorreu depois das medições, sem erro de script durante as passagens.
+- A versão atual teve pico de memória residente de 1230.7 MiB e tempo total de processo entre 22.98 s e 23.59 s. O RSS foi registrado por ru_maxrss do processo Godot nas rodadas 4 e 5.
+- Na versão atual, o Godot relatou até 6 instâncias ObjectDB em aberto ao encerrar. O registro ocorreu depois das medições, sem erro de script durante as passagens.
+
+## Trailer com duração solicitada de 30 segundos
+
+A mesma partida da versão anterior avançou até a pós-produção e foi salva em outro arquivo. Um processo por versão, na mesma resolução. A medição inclui a montagem com a opção fiel, semente 713, e a abertura em tela cheia, pausada para excluir a contagem inicial de dois segundos. Após o sinal de pronto, aguardou-se mais um quadro desenhado. A versão atual prepara apenas o plano do monitor na abertura pausada e carrega o restante ao pressionar Play. Para comparar a preparação completa, o tempo de reprodução inclui a chamada a toca() e a espera pelo restante dos recursos. Na primeira abertura foram reproduzidos três segundos de vídeo e medidos os intervalos entre quadros. Seguiram-se quatro reaberturas com o cache da sessão.
+
+- Versão anterior com 17 cortes e duração de 28.1 s. Primeira abertura até o primeiro quadro em 92.4 ms e até a prévia em 5072.8 ms. Do início até a reprodução completa pronta, 5072.8 ms. Reabertura até a prévia, mediana / p95 de 43.5 / 62.3 ms. Entre 211 quadros do trecho, a mediana / p95 foi de 12.4 / 24.7 ms. Pico de memória residente de 912.0 MiB, com 11.66 s de processo.
+- Versão atual com 17 cortes e duração de 28.1 s. Primeira abertura até o primeiro quadro em 44.8 ms e até a prévia em 68.3 ms. Do início até a reprodução completa pronta, 6431.4 ms. Reabertura até a prévia, mediana / p95 de 35.1 / 77.7 ms. Entre 266 quadros do trecho, a mediana / p95 foi de 9.9 / 17.5 ms. Pico de memória residente de 924.4 MiB, com 12.59 s de processo.

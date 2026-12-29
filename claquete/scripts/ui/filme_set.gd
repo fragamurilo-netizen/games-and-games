@@ -21,6 +21,24 @@ static func monta(t: Tela, f: Dictionary) -> Control:
 	var tx := Ui.coluna([Ui.corta(Ui.rot("%d / %d   %s" % [k + 1, f.cenas.size(), c.nome], 17, Ui.TINTA, true)), Ui.corta(Ui.rot(("Externa" if c.ext else "Interna") + (" à noite" if c.noite else " de dia") + " · " + sit, 14, Ui.CINZA))], 0)
 	var troca := Ui.bot("Bastidores" if monitor else "Ver pela lente", func(): t.muda("monitor", not monitor))
 	var base := Ui.linha([Ui.bot_ic("voltar", ir.bind(-1), "Cena anterior", 18), Ui.bot_ic("avante", ir.bind(1), "Próxima cena", 18), Ui.cresce(tx), troca], 7)
+	var ambiente := Button.new()
+	ambiente.text = "Ouvir set"
+	ambiente.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var gravador := AudioStreamPlayer.new()
+	gravador.volume_db = -20.0
+	ambiente.add_child(gravador)
+	ambiente.tooltip_text = "Monitorar o microfone da locação"
+	ambiente.pressed.connect(func():
+		if gravador.playing:
+			gravador.stop()
+			ambiente.text = "Ouvir set"
+		else:
+			var d := Producao.Negativo.direcao(c)
+			if not gravador.stream:
+				gravador.stream = Som.amostra("projetor") if d.luz == "projetor" else TocaTrailer.Ambiente.ambiente("vento" if c.ext else "sala", hash(f.id))
+			gravador.play()
+			ambiente.text = "Silenciar")
+	base.add_child(ambiente)
 	var esq := Ui.coluna([palco, base, Ui.rot(c.texto, 15, Ui.TINTA, false, true)], 8)
 	var escolhas := Ui.coluna([], 7)
 	if not monitor: escolhas.add_child(visor(t, f, k, 480, {"livre": true}, 172))
@@ -37,6 +55,11 @@ static func visor(t: Tela, f: Dictionary, k: int, largura: int, op := {}, altura
 	q.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	q.custom_minimum_size = Vector2(86, altura)
 	q.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if op.get("livre", false) and Producao.Negativo.direcao(f.cenas[k]).plano == "cobertura":
+		var par: Array = [q.texture, Quadro.textura(t.m, f, k, largura, {"livre": true, "plano": "detalhe"})]
+		var pausa := Ui.escolha(["Reação", "Imagem"], 0, func(i): q.texture = par[i], 13)
+		pausa.alignment = BoxContainer.ALIGNMENT_CENTER
+		return Ui.coluna([Ui.enche(q), pausa], 4)
 	return q
 
 
@@ -81,9 +104,11 @@ static func direcao(t: Tela, f: Dictionary, k: int) -> Control:
 	col.add_child(escolhe.call("Ritmo", "ritmo", {0.8: "Com pausas", 1.0: "Natural", 1.25: "Acelerado"}))
 	col.add_child(escolhe.call("Ensaio", "ensaio", {false: "Sem diária extra", true: "+1 diária · menos risco"}))
 	var abs_ := Producao.abordagens(m, c)
-	if c.abordagem == "": abs_.push_front("")
-	var o := Ui.opcoes(abs_.map(func(a): return Banco.roteiros.abordagens[a].nome if a else "Delegar à direção"), abs_.find(c.abordagem), func(i):
-		c.abordagem = abs_[i]
+	var atual: String = c.get("nova_abordagem", c.abordagem)
+	if atual == "": abs_.push_front("")
+	var o := Ui.opcoes(abs_.map(func(a): return Banco.roteiros.abordagens[a].nome if a else "Delegar à direção"), abs_.find(atual), func(i):
+		if c.filmada >= 0: c.nova_abordagem = abs_[i]
+		else: c.abordagem = abs_[i]
 		m.salvar()
 		t.refaz())
 	o.clip_text = true
@@ -105,7 +130,7 @@ static func comando(t: Tela, f: Dictionary, k: int) -> Control:
 			t.est.cena = k
 			t.muda("aba", "cenas")
 			return
-		var ok := Producao.refazer_cena(m, f, k, c.abordagem) if refaz else Producao.filmar_cena(m, f, k)
+		var ok := Producao.refazer_cena(m, f, k, c.get("nova_abordagem", c.abordagem)) if refaz else Producao.filmar_cena(m, f, k)
 		if ok:
 			m.salvar()
 			t.jogo.avisar("Tomada %s · nota %d" % [String.chr(65 + int(c.escolhida)), int(c.nota)])

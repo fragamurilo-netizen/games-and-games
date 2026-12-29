@@ -37,7 +37,23 @@ static func harmonia(r: RandomNumberGenerator) -> Array:
 	return v.map(func(x): return x.to_html(false))
 
 
+const FONTES_EXTRAS := {
+	"tipos": ["Anton", "AbrilFatface", "LeagueGothic", "Ultra", "Rye", "BebasNeue", "Limelight", "PlayfairDisplay:wght=800"],
+	"inicial": ["Anton", "AbrilFatface", "Ultra"], "ficha_policial": ["SpecialElite"], "selo": ["AbrilFatface"],
+	"taro": ["Cinzel:wght=700"], "jornal": ["UnifrakturCookBold", "PlayfairDisplay:wght=800"],
+	"hq": ["Anton", "Bangers"], "vhs": ["BebasNeue", "Michroma", "Anton"]}
+
+
+## O carregador de recursos deve resolver as fontes antes de passar o desenho à oficina.
+static func fontes(e: Dictionary) -> void:
+	Letras.fonte(e.fonte)
+	Letras.fonte(e.fonte2)
+	if e.frase != "": Letras.fonte("LibreFranklin:wght=500")
+	for nome in FONTES_EXTRAS.get(e.comp, []): Letras.fonte(nome)
+
+
 static func textura(e: Dictionary, w: int) -> ImageTexture:
+	fontes(e)
 	return Fabrica.textura(chave(e, w), func(): return monta(e, w))
 
 
@@ -1156,6 +1172,7 @@ static func _grao() -> Image:
 
 
 static func familia(x: Dictionary, w: int) -> ImageTexture:
+	fontes(x.e)
 	return Fabrica.textura("familia|%d|%x" % [w, hash(x)], func(): return {"img": peca(x, w)})
 
 

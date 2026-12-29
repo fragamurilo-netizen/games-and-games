@@ -227,6 +227,11 @@ func _cores() -> Array:
 func _prepara() -> void:
 	var capa: Dictionary = tr.capa if tr.has("capa") else Cartaz.de(m, f)
 	var largura := _tela_larg
+	# Carrega os recursos antes de enfileirar os contornos vetoriais.
+	Letras.fonte(capa.fonte)
+	Letras.fonte(Cartela.letra(era, _genero))
+	for nome in ["Cinzel:wght=700", "Limelight", "LeagueGothic", "PlayfairDisplay:wght=700", "LibreFranklin:wght=500"]:
+		Letras.fonte(nome)
 	# Uma sessão possui apenas o seu próprio lote de texturas. Chaves incluem a tomada e a cópia,
 	# evitando que ensaiar um novo plano altere o teaser já lançado.
 	var chave_lote := "%s|%d|%x" % [f.id, largura, hash([tr.get("imagens", {}), capa, _estudio, _genero, era, tr.get("plateia", -1)])]

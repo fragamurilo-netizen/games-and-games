@@ -116,6 +116,9 @@ static func _na_data(m: Mundo, o: Dictionary, semana: int) -> Dictionary:
 	var d := o.duplicate()
 	d.bil = acumulado(m, o, semana)
 	d.corte_semana = semana
+	if semana < m.semana:
+		d.erase("em_sala")
+		d.erase("ingressos")
 	if o.real and semana - o.semana_abs < 26: d.est = true
 	if o.has("semanas_bil"): d.semanas_bil = o.semanas_bil.slice(0, maxi(0, semana - o.semana_abs + 1))
 	return d
@@ -222,22 +225,37 @@ static func maiores(m: Mundo, de: int, ate: int, quantos := 20, corrigido := fal
 
 # ---------------------------------------------------------------- e se...
 
+## As datas permanecem vivas nos registros. Só é necessário reindexar
+## na virada do ano e quando um integrante troca de produção.
+static func agenda(m: Mundo, id: String) -> Array:
+	if m.ano() < ULTIMO_REAL: return []
+	var ano := m.ano()
+	if m._agenda_rivais.get("ano", -1) != ano:
+		var indice := {}
+		for safra in [ano, ano + 1]:
+			for o in m.gerados.get(safra, []):
+				for quem in o.elenco: indice.get_or_add(quem, []).append(o)
+				if o.diretor: indice.get_or_add(o.diretor, []).append(o)
+		m._agenda_rivais = {"ano": ano, "por_pessoa": indice}
+	return m._agenda_rivais.por_pessoa.get(id, [])
+
+
 ## Conflito de agenda em uma história alternativa. A escolha de substituto usa
 ## os contratos da partida e preserva os nomes da ficha de arquivo.
 static func trocar_elenco(m: Mundo, f: Dictionary) -> void:
-	var futuros: Array = m.gerados.get(m.ano(), []) + m.gerados.get(m.ano() + 1, [])
 	for id in Producao.gente(f):
 		var c: Dictionary = {}
 		for x in m.vivo(id).get("agenda", []):
 			if x.filme == f.id: c = x
 		if c.is_empty(): continue
-		for o in futuros:
+		for o in agenda(m, id):
 			if id != o.diretor and id not in o.elenco: continue
 			if o.semana_abs - 38 > c.ate or o.semana_abs - 26 < c.de or o.semana_abs <= m.semana: continue
 			var outro := _substituto(m, id == o.diretor, o, f)
 			if id == o.diretor: o.diretor = outro
 			elif outro: o.elenco[o.elenco.find(id)] = outro
 			else: o.elenco.erase(id)
+			m._agenda_rivais.clear()
 			o.critica = maxf(5.0, o.critica - (2.0 if outro else 6.0))
 			o.elo *= 0.92 if outro else 0.75
 			_adiar(m, o, 2 if outro else 4, "mudança de elenco")

@@ -42,6 +42,8 @@ static func dados(m: Mundo, f: Dictionary, k: int, op := {}) -> Dictionary:
 
 static func enquadrar(d: Dictionary, op: Dictionary) -> Dictionary:
 	var q := d.duplicate()
+	# O foco pode mudar na montagem. O objeto continua com quem o segurou na tomada.
+	if d.get("portador", false): q.portador_id = int(d.get("portador_id", d.foco))
 	for k in ["plano", "foco", "luz", "marca", "camera", "lente", "intencao", "adereco", "mao"]:
 		if op.has(k) and str(op[k]) != "": q[k] = op[k]
 	if q.pers.is_empty() and q.plano != "detalhe": q.plano = "vazio"
@@ -181,7 +183,7 @@ static func _figura(s: Svg, d: Dictionary, q: Array, i: int, jeito := "", w := 4
 	var ps: Array = POSE.get(d.tipo, POSE.dialogo)
 	op.pose = ps[(i + d.semente) % ps.size()]
 	if d.plano in ["medio", "dois", "ombro"] and op.pose in ["corre", "vitoria", "danca", "aponta", "aceno", "abraco"]: op.pose = "guarda" if d.tipo in ["luta", "acao"] else "parado"
-	var segura: bool = d.get("portador", false) and q[7] == int(d.foco)
+	var segura: bool = d.get("portador", false) and q[7] == int(d.get("portador_id", d.foco))
 	if segura:
 		op.pose = {"be": [18, 148] if int(d.mao) < 0 else [8, 8], "bd": [18, 148] if int(d.mao) > 0 else [8, 8], "pe": [3, 0], "pd": [7, 4]}
 	elif jeito == "escuta" and d.plano in ["dois", "medio"] and op.pose == "parado": op.pose = "relaxado"

@@ -254,12 +254,12 @@ static func _festivais(m: Mundo) -> Array:
 	var por := {}
 	for x in Premios.estante(m):
 		var p: Array = por.get_or_add(x.nome, [])
-		p.append({"id": x.obra, "texto": "%d  ·  %s" % [x.ano, Banco.categorias.get(x.cat, x.cat)]})
+		p.append({"id": x.obra, "ano": x.ano, "texto": "%d  ·  %s" % [x.ano, Banco.categorias.get(x.cat, x.cat)]})
 	var v := []
 	for nome in por:
 		var obras: Array = por[nome]
 		var l := _linha(nome, str(obras.size()), "De %d a %d. Última premiação em %s." % [
-			int(obras[-1].texto), int(obras[0].texto), m.obra(obras[0].id).titulo], obras[0].id)
+			obras[-1].ano, obras[0].ano, m.obra(obras[0].id).titulo], obras[0].id)
 		l.obras = obras
 		l.n = obras.size()
 		v.append(l)

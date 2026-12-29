@@ -315,7 +315,7 @@ static func soltar(m: Mundo, f: Dictionary) -> bool:
 	if tr.is_empty() or int(tr.solto) >= 0 or f.lancado >= 0: return false
 	var peca: String = tr.get("peca", "principal")
 	var verba := float(tr.get("verba", 0.0))
-	if peca not in disponiveis(f) or verba < 0 or verba > m.estudio.caixa: return false
+	if peca not in disponiveis(f) or verba < 0 or verba * (1.0 - float(f.socio.parte)) > m.estudio.caixa: return false
 	var permitidas := cenas_prontas(f, tr.revela)
 	if tr.cortes.any(func(c): return c.t == "quadro" and c.cena not in permitidas): return false
 	if not f.has("campanha_video"): f.campanha_video = []
@@ -343,7 +343,6 @@ static func soltar(m: Mundo, f: Dictionary) -> bool:
 	f.campanha_video.append(tr.duplicate(true))
 	m.noticia("estreia", "%s divulga %s de %s. %s" % [m.estudio.nome, PECAS[peca].to_lower(), f.titulo, "Ninguém fala de outra coisa." if tr.nota >= 78 else ("A recepção é boa." if tr.nota >= 58 else "A recepção é morna.")], f.id)
 	Critica.comentar(m, f, "anuncio", 3 if tr.nota >= 60 else 1)
-	m.salvar()
 	return true
 
 

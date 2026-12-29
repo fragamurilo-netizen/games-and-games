@@ -134,7 +134,7 @@ static func _fachada(op: Dictionary) -> Callable:
 			if op.has("placa"):
 				i.na_y(0, 15, 6.6)
 				i.r2(14.28, 1.0, 5.85, 4.04, Color("263c4d"))
-				i.texto("FILMADO AQUI", Predios.F, 0.7, 17.2, 2.6, Color("95dbca"))
+				i.texto("PRODUÇÃO", Predios.F, 0.7, 17.2, 2.6, Color("95dbca"))
 				i.texto(op.placa.to_upper(), Predios.F, 0.64, 17.2, 3.68, Color("fff0cb"))
 				i.s.fecha()
 

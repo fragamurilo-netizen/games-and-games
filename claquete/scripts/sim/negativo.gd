@@ -58,6 +58,7 @@ static func escolher(c: Dictionary, n: int, reacao := -1) -> bool:
 	c.escolhida = n
 	c.reacao = reacao
 	c.abordagem = t.abordagem
+	c.erase("nova_abordagem")
 	c.nota = float(t.nota) if reacao < 0 else lerpf(t.nota, tomada(c, reacao).nota, 0.34)
 	c.antologica = c.nota >= 90.0
 	c.filmada = t.data

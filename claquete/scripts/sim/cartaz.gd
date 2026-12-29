@@ -352,23 +352,31 @@ static func _ilumina(e: Dictionary, d: Dictionary, r: RandomNumberGenerator, ano
 	e.clima = _peso(r, cl)
 
 
-## A melhor de algumas tentativas: é o que o departamento de marketing entrega.
+## Na virada da semana o departamento compara fichas, sem ocupar a fila de imagens da tela.
+## Só a finalista vira prova. A prancheta continua medindo cada proposta desenhada no mural.
 static func melhor(m: Mundo, f: Dictionary, tentativas: int, semente: int) -> Dictionary:
 	var d := dados(m, f)
-	var bom := {}
-	var nota := -1.0
-	# as provas saem ao mesmo tempo, uma em cada núcleo; a escolha segue a ordem, então a mesma semente dá sempre a mesma capa
-	var es := range(tentativas).map(func(i): return sugerir(d, semente + i * 7919))
-	var provas := []
-	provas.resize(tentativas)
-	var id := WorkerThreadPool.add_group_task(func(i): provas[i] = Capa.monta(es[i], 108), tentativas, -1, true)
-	WorkerThreadPool.wait_for_group_task_completion(id)
-	for i in tentativas:
-		var a := avaliar(m, d, es[i], provas[i])
-		if a.nota > nota:
-			nota = a.nota
-			bom = es[i]
-	return {"capa": bom, "nota": nota}
+	var finalista := {}
+	var maior := -INF
+	for i in maxi(1, tentativas):
+		var e := sugerir(d, semente + i * 7919)
+		var cores := Capa.cores(e)
+		var base := Capa.brilho(cores[0])
+		var tinta := Capa.brilho(cores[2])
+		var leitura := clampf((Capa.contraste(base, tinta) - 1.5) / 6.0, 0.0, 1.0)
+		if e.fmt == "pequeno" or (e.fonte.get_slice(":", 0) in FINAS and e.titulo.length() > 18): leitura *= 0.4
+		var ideia := _palpite(d, e) + leitura
+		if (e.comp in GRUDADAS) == (d.fama >= 40.0): ideia += 0.65
+		if e.motivo != "" and e.motivo == d.objeto: ideia += 0.6
+		var igual := 0.0
+		for outro in m.filmes.values():
+			if outro.id != f.id and outro.get("capa", {}): igual = maxf(igual, parecidas(e, outro.capa))
+		ideia -= maxf(0.0, igual - 0.45) * 2.0
+		if ideia > maior:
+			maior = ideia
+			finalista = e
+	var prova := Capa.monta(finalista, 90)
+	return {"capa": finalista, "nota": avaliar(m, d, finalista, prova).nota}
 
 
 # ---------------------------------------------------------------- gerador
@@ -688,7 +696,13 @@ static func ideias(d: Dictionary, base := {}, presas := []) -> Array:
 		e.merge({"ideia_visual": k, "motivo": objeto, "comp": "motivo", "cores": Capa.Ensaio.PALETAS[i].duplicate(),
 			"semente": hash([d.id, k]), "fonte": ["Anton", "AbrilFatface", "LeagueGothic"][i], "ty": 0.751,
 			"tam": 0.86, "mt": 0.914, "my": 1.08, "cor_t": 2, "veu": 0.0}, true)
+		# Mede o título antes de compor a imagem: os acentos e os créditos mudam a área livre.
 		if base: _herda(e, base, presas)
+		if e.comp == "motivo" and "simbolo" not in presas:
+			var faixa := 0.235 if e.nomes else 0.08
+			var fim := minf(1.99, Capa._titulo(e).caixa.position.y - 0.07)
+			e.mt = clampf((fim - faixa) * 0.51, 0.29, 1.0)
+			e.my = faixa + e.mt
 		if v.any(func(x): return x.e == e): continue
 		v.append({"e": e.duplicate(true), "txt": conceito(e)})
 	return v

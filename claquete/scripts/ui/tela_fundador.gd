@@ -297,7 +297,7 @@ func _palcos() -> Control:
 		var q := Palcos.acustica(p)
 		var card := Ui.coluna([Ui.tit("0%d   /   %s" % [p.n, Palcos.TIPOS[p.tipo]], 28),
 			_texto(Palcos.situacao(m, p.n), AGUA if p.uso < 40 else Ui.VINHO2), Ui.barra(q, AGUA),
-			_texto("Acústica %d/100   ·   %d semanas de uso" % [q, p.uso])], 8)
+			_texto("Acústica %d/100   ·   %s de uso" % [q, Mundo.semanas_txt(p.uso)])], 8)
 		if p.n != 1: card.add_child(_valor("Custo semanal", Palcos.semanal(m, p.tipo)))
 		if r: card.add_child(Ui.bot("Acompanhar produção", jogo.abrir_filme.bind(r.id)))
 		elif p.libera <= m.semana:

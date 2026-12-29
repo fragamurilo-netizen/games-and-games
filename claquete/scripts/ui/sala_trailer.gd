@@ -85,7 +85,9 @@ static func _direita(t: Tela, f: Dictionary, tr: Dictionary) -> Control:
 			grid.add_child(Ui.cresce(Ui.coluna([Ui.rot(item[0], 13, Ui.CINZA), item[1]], 2)))
 		c.add_child(grid)
 		var solta := Ui.bot("Divulgar", func():
-			if Trailer.soltar(m, f): t.jogo.avisar("A peça de %s está nas salas." % f.titulo if m.ano() < 2006 else "A peça de %s está no ar." % f.titulo)
+			if Trailer.soltar(m, f):
+				m.salvar()
+				t.jogo.avisar("A peça de %s está nas salas." % f.titulo if m.ano() < 2006 else "A peça de %s está no ar." % f.titulo)
 			else: t.jogo.avisar("Revise a verba e as revelações. Remonte as cenas retiradas do corte.")
 			t.jogo.atualizar())
 		solta.tooltip_text = "O dinheiro é debitado agora e a versão divulgada fica congelada."

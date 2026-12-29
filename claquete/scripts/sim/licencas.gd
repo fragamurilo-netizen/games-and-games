@@ -29,6 +29,9 @@ static func oferta(m: Mundo, f: Dictionary, iso: String, midia: String, dur: int
 		alcance = clampf(m.fatia(iso) * 0.6 + float(f.por_pais.get(iso, 0.0)) / maxf(f.bilheteria, 0.00001) * 0.4, 0.0001, 1.0)
 	var vigor := clampf((1.0 + 0.04 * mini(6, f.premios.size())) / (1.0 + idade / 300.0), 0.08, 1.35)
 	var valor := base * alcance * vigor * sqrt(dur / 104.0) * (1.0 if exc else 0.6) * (0.75 if pre else 1.0)
+	if f.get("restauro", {}).get("entregue", false):
+		# Uma nova cópia aumenta o interesse por dois anos, sem revogar cessões anteriores.
+		valor *= 1.0 + 0.6 * clampf(1.0 - (m.semana - f.restauro.pronta) / 104.0, 0, 1)
 	if Diretoria.pessoa(m, "juridico"): valor *= 1.06
 	if Diretoria.pessoa(m, "distribuicao"): valor *= 1.04
 	var trava := disponivel(m, f, iso, midia, exc)
@@ -74,3 +77,39 @@ static func csv(m: Mundo, destino := "user://anuario.csv") -> int:
 
 static func _texto(t: String) -> String:
 	return "'" + t if t.strip_edges().left(1) in ["=", "+", "-", "@"] else t
+
+
+## A nova edição trabalha sobre uma cópia da receita visual. A lata de estreia fica intacta.
+static func restauro(m: Mundo, f: Dictionary) -> Dictionary:
+	if f.fase != "catalogo" or f.get("empresa_anterior", false) or not f.get("copia", {}): return {}
+	var anos := int((m.semana - f.lancado) / 52)
+	if anos < 5 or f.has("restauro"): return {}
+	var valor: float = (0.02 + 0.0025 * f.copia.cortes.size()) * Diretoria.escala(m)
+	var prazo := 6 if Diretoria.pessoa(m, "montagem") else 10
+	return {"anos": anos, "valor": valor, "casa": valor * (1.0 - float(f.socio.parte)), "semanas": prazo}
+
+
+static func restaurar(m: Mundo, f: Dictionary) -> String:
+	var d := restauro(m, f)
+	if not d: return "A obra ainda não está disponível para restauração."
+	if d.casa > m.estudio.caixa - m.comprometido(): return "O caixa disponível não cobre a restauração."
+	m.paga_filme(f, d.valor)
+	f.restauro = {"inicio": m.semana, "pronta": m.semana + d.semanas, "custo": d.casa, "entregue": false, "anos": d.anos}
+	Diretoria.registrar(m, "Arquivo", "%s · restauro autorizado por %s." % [f.titulo, m.dinheiro(d.casa)], f.id)
+	return "A nova cópia chega em " + Mundo.semanas_txt(d.semanas) + "."
+
+
+static func semana(m: Mundo) -> void:
+	for f in m.filmes.values():
+		var r: Dictionary = f.get("restauro", {})
+		if not r or r.entregue or r.pronta > m.semana or f.get("empresa_anterior", false): continue
+		r.entregue = true
+		r.sessao = f.copia.duplicate(true)
+		r.sessao.restauro = m.ano()
+		var cartela := Trailer._corte("cartela", 3.0, "abre", {"txt": "Cópia restaurada", "sub": "%s · %d" % [m.estudio.nome, m.ano()]})
+		r.sessao.cortes.push_front(cartela)
+		r.sessao.seg += 3.0
+		for cap in r.sessao.capitulos: cap[0] += 1
+		m.noticia("estudio", "%s ganha cópia restaurada %d anos depois da estreia." % [f.titulo, r.anos], f.id)
+		Diretoria.registrar(m, "Arquivo", "%s voltou à mesa de licenças. A versão de estreia foi preservada." % f.titulo, f.id)
+		if m.ano() >= 1995: m.postar("Clube da Última Sessão", "A cópia restaurada de %s merece uma sessão no cinema do bairro." % f.titulo, f.id, int(f.publico_nota * 6), 14, "bom")

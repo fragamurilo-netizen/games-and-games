@@ -48,6 +48,7 @@ var viagens := {}         ## visitas a locações e equipes na estrada (Viagens)
 var fim := ""
 
 var _obras := {}       ## cache de obras no formato comum
+var _agenda_rivais := {}  ## participações por pessoa, só para a safra em produção
 
 
 func _campos() -> Array:
@@ -105,8 +106,26 @@ func salvar(vaga := "auto") -> Error:
 	var a := FileAccess.open_compressed(tmp, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	if a == null: return FileAccess.get_open_error()
 	a.store_var(d)
+	var gravado := a.get_error()
 	a.close()
+	if gravado != OK: return gravado
 	return DirAccess.rename_absolute(tmp, "%s/%s.sav" % [PASTA, vaga])
+
+
+## A vaga anterior só é trocada depois da gravação da nova carreira.
+## Se faltar espaço, tanto o menu quanto os dois arquivos permanecem como antes.
+func assumir_vaga() -> bool:
+	if not existe(): return salvar() == OK
+	var dir := ProjectSettings.globalize_path(PASTA)
+	var temporario := dir.path_join("anterior.tmp")
+	var atual := dir.path_join("auto.sav")
+	if DirAccess.copy_absolute(atual, temporario) != OK: return false
+	if salvar() != OK:
+		DirAccess.remove_absolute(temporario)
+		return false
+	if DirAccess.rename_absolute(temporario, dir.path_join("anterior.sav")) == OK: return true
+	DirAccess.rename_absolute(temporario, atual)
+	return false
 
 
 static func existe(vaga := "auto") -> bool:
@@ -622,6 +641,7 @@ func pode_lancar(f: Dictionary) -> bool:
 
 func custo_lancamento(f: Dictionary, plano: Dictionary, estreia: String, alcance: String) -> float:
 	var t: float = float(Banco.mercado.estreias[estreia].custo) * indice() * Bilheteria.tamanho_praca(self, f, alcance) + Bilheteria.ALCANCES[alcance][1] * indice() * (0.3 if estreia == "limitado" else 1.0)
+	t += Bilheteria.operacao(self, f, estreia, alcance)
 	for c in plano: t += plano[c]
 	return t
 
@@ -765,6 +785,7 @@ func avancar() -> bool:
 		var base := Banco.entre(Banco.generos[g].moda, ano_f())
 		demanda[g] = clampf(demanda[g] + rng.randfn(0, 0.011) + (base - demanda[g]) * 0.014, 0.3, 1.7)
 	Diretoria.semana(self)
+	Licencas.semana(self)
 	pagar(custo_fixo() + juros())
 	Fundador.semana(self)
 	for r in recebiveis:

@@ -159,6 +159,8 @@ func _biografia() -> Control:
 	idade.max_value = 90
 	idade.value = d.idade
 	idade.value_changed.connect(func(v): d.idade = int(v); _preview())
+	var origens_pais := Banco.paises.keys()
+	origens_pais.sort_custom(func(a, b): return Banco.simples(Banco.pais(a)) < Banco.simples(Banco.pais(b)))
 	var isos := Sedes.paises()
 	var nomes := isos.map(func(iso): return Banco.pais(iso))
 	var morar := opcao(d, "residencia", isos, nomes, func(): d.moradia = Sedes.inicial(d.residencia); _monta())
@@ -189,7 +191,7 @@ func _biografia() -> Control:
 		_monta())
 	return Ui.coluna([
 		Ui.linha([item("Nome civil", campo(d, "civil", 60, _nome)), item("Nome artístico", campo(d, "artistico", 48, _nome, "Usar nome civil"))]),
-		Ui.linha([item("Idade", idade), item("Pronomes", campo(d, "pronomes", 32)), item("Nacionalidade", opcao(d, "nacionalidade", isos, nomes))]),
+		Ui.linha([item("Idade", idade), item("Pronomes", campo(d, "pronomes", 32)), item("Nacionalidade", opcao(d, "nacionalidade", origens_pais, origens_pais.map(func(i): return Banco.pais(i))))]),
 		Ui.linha([item("País de residência", morar), item("Onde moro", locais)]),
 		item("Idiomas que falo", idiomas),
 		Ui.linha([item("Minha origem no cinema", origem), item("Profissão anterior", campo(d, "profissao"))]),
@@ -234,6 +236,14 @@ func _lista(k: String, txt: String, op: Array) -> Control:
 	return item(txt, opcao(d.ficha, k, op, op.map(func(x): return String(x).capitalize() if x else "Sem"), _preview))
 
 
+static func roupas_de(ano: int) -> Array:
+	var roupas := ["terno", "terno_cinza", "terno_risca", "colete", "camisa", "smoking", "vestido", "gala", "sobretudo", "hanbok", "sari", "quimono"]
+	if ano < 1940: roupas += ["melindrosa", "epoca_m", "epoca_f"]
+	if ano >= 1940: roupas += ["blazer", "xadrez", "vestido_flor", "couro"]
+	if ano >= 1960: roupas += ["executiva", "polo", "camiseta", "moletom"]
+	return roupas
+
+
 func _aparencia() -> Control:
 	var v := Ui.coluna([], 17)
 	match est.get("tipo", 0):
@@ -252,10 +262,7 @@ func _aparencia() -> Control:
 			v.add_child(item("Textura", opcao(d.ficha, "textura", [0, 1, 2, 3], ["Liso", "Ondulado", "Cacheado", "Crespo"], _preview)))
 			v.add_child(_lista("barba", "Barba", ["", "rala", "curta", "cheia", "cavanhaque", "bigode"]))
 		3:
-			var roupas := ["terno", "terno_cinza", "terno_risca", "colete", "camisa", "smoking", "vestido", "gala", "sobretudo", "hanbok", "sari", "quimono"]
-			if ano < 1940: roupas += ["melindrosa", "epoca_m", "epoca_f"]
-			if ano >= 1940: roupas += ["blazer", "xadrez", "vestido_flor", "couro"]
-			if ano >= 1960: roupas += ["executiva", "polo", "camiseta", "moletom"]
+			var roupas := roupas_de(ano)
 			if d.roupa not in roupas: roupas.append(d.roupa)
 			v.add_child(item("Guarda-roupa de %d" % ano, opcao(d, "roupa", roupas, roupas.map(func(k): return k.capitalize()), _preview)))
 			v.add_child(_lista("oculos", "Óculos", ["", "redondo", "quadrado", "aviador", "gatinho", "escuro", "fino", "tartaruga"]))

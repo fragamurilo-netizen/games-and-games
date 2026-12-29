@@ -144,15 +144,26 @@ def medidas():
     return fora
 
 
-def titulo(q, atual, en, tit):
+def registro_titulo(q, atual, en, tit):
     """Nome da obra no Brasil: ficha do artigo, rótulo pt-br, nome do artigo e, sem nada disso, o que a coleta trouxe."""
     t = (list(tit.get(q, [])) + ["", "", ""])[:3]
     artigo = re.sub(r"\s*\([^()]*\)\s*$", "", t[1])
-    for x in (t[2], t[0], artigo):
+    opcoes = []
+    for origem, texto in enumerate((t[2], t[0], artigo), 1):
+        if not texto:
+            continue
+        x = texto.split(" / ")[0]
         x = x.replace("Óscar", "Oscar").strip()
         if 0 < len(x) <= 70 and not re.search(r"[{}\[\]|=<>]|^(?:N/?A|n/d|idem|ver |ndt|-+|—+|\?+)$", x, re.I) and re.search(r"\w", x):
-            return x
-    return rotulo(atual, en, True)
+            opcoes.append((origem, x))
+    origem, principal = opcoes[0] if opcoes else (0, rotulo(atual, en, True))
+    alternativos = [a for _, a in opcoes[1:]] + [atual] + t[2].split(" / ")[1:]
+    aliases = [k for k in dict.fromkeys(alternativos) if k and k not in (principal, en) and len(k) <= 100 and not re.search(r"[{}\[\]|=<>]", k)]
+    return principal, origem, aliases
+
+
+def titulo(q, atual, en, tit):
+    return registro_titulo(q, atual, en, tit)[0]
 
 
 def main():
@@ -403,18 +414,26 @@ def main():
     por_fama = lambda f, n: sorted([q for q in f.get("elenco", []) if q in P], key=lambda q: (-_fama_em(bons[P[q]], passos, f["ano"]), P[q]))[:n]
     mi = lambda v: round(num(v) / 1e6, 3)
     lf = []
+    fontes = {}
+    def registrar(f):
+        q = f["id"]
+        nome, origem, apelidos = registro_titulo(q, f["t"], f["en"], tit)
+        if origem or apelidos:
+            fontes[q] = [origem, " · ".join(apelidos)]
+        return nome
     for f in filmes:
-        t = titulo(f["id"], f["t"], f["en"], tit)
+        t = registrar(f)
         lf.append([int(f["id"][1:]), t, f["en"] if f["en"] and f["en"] != t else "", f["ano"], f["n"], f["nota"], [GENEROS.index(g) for g in f["g"]], ",".join(f.get("pais", [])[:4]),
                    [P[q] for q in por_fama(f, 14)], lista(f, "dir", 4), lista(f, "rot", 4), lista(f, "mus", 2), lista(f, "foto", 2), lista(f, "mon", 2), mi(f.get("bil")) or bilheteria_estimada(f), mi(f.get("custo")),
                    int(num(f.get("dur"))), (f.get("lin") or [""])[0], [I_es[e] for e in est.get(f["id"], []) if e in I_es][:3]])
     ls = []
     for s in series:
-        t = titulo(s["id"], s["t"], s["en"], tit)
+        t = registrar(s)
         ls.append([int(s["id"][1:]), t, s["en"] if s["en"] and s["en"] != t else "", s["ano"], int(num(s.get("fim"))), s["n"], s["nota"], [GENEROS.index(g) for g in s["g"]], ",".join(s.get("pais", [])[:3]),
                    [P[q] for q in por_fama(s, 14)], lista(s, "criador", 4) or lista(s, "dir", 3), int(num(s.get("eps"))), int(num(s.get("temp"))), (s.get("canal") or [""])[0][:40]])
     grava("filmes", lf)
     grava("series", ls)
+    (SAIDA / "fontes_titulos.json").write_text(json.dumps(fontes, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8")
     # Galeria: cada vitória com ano, pessoa e obra.
     gal = defaultdict(set)
     idx_serie = {s["id"]: i for i, s in enumerate(series)}

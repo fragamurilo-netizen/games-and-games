@@ -34,7 +34,7 @@ static func ambiente(tipo: String, semente: int, nota := 50.0) -> AudioStreamWAV
 			ataque *= 0.993
 			volume += reflexo * 1.5
 		var borda := smoothstep(0.0, 580.0, i) * smoothstep(0.0, 7200.0 if auditorio else 580.0, tam - i)
-		buf.encode_s16(i * 2, roundi(32766 * clampf(volume * borda, -1, 1)))
+		buf.encode_s16(i * 2, roundi(29800 * tanh(volume * borda)))
 	var a := AudioStreamWAV.new()
 	a.format = AudioStreamWAV.FORMAT_16_BITS
 	a.mix_rate = TAXA

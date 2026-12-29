@@ -107,10 +107,9 @@ static func agenda(m: Mundo, id: String) -> Array:
 				if m.alterados.get(q, {}).get("perdeu", []).has(id): continue
 				var est := Rivais.estreia_real(m, int(o[0]))
 				if est - 26 >= m.semana: v.append({"de": est - 38, "ate": est - 26, "txt": Banco.F[o[0]][1], "real": q, "filme": q})
-	for g in m.gerados.get(m.ano(), []) + m.gerados.get(m.ano() + 1, []):
-		if g.elenco.has(id) or g.diretor == id:
-			var est2 := m.semana_abs(g.ano, g.semana)
-			if est2 - 26 >= m.semana: v.append({"de": est2 - 38, "ate": est2 - 26, "txt": g.titulo, "real": g.id, "filme": g.id})
+	for g in Rivais.agenda(m, id):
+		var est2: int = g.semana_abs
+		if est2 - 26 >= m.semana: v.append({"de": est2 - 38, "ate": est2 - 26, "txt": g.titulo, "real": g.id, "filme": g.id})
 	v.sort_custom(func(a, b): return a.de < b.de)
 	return v
 
@@ -369,6 +368,39 @@ static func propor(m: Mundo, id: String, f: Dictionary, cargo: String, of: Dicti
 
 # ---------------------------------------------------------------- busca de gente
 
+## Uma busca por papel costumava reler todas as pessoas do arquivo.
+## O índice conserva a ordem original e só inclui os critérios imutáveis.
+## Contratos, descoberta, fama, aposentadoria e vínculos continuam ao vivo.
+static var _ano_indice := -1
+static var _fontes := {}
+static var _por_idioma := {}
+
+
+static func _elegiveis(ano: int, funcao: int, idioma: String) -> PackedInt32Array:
+	if _ano_indice != ano:
+		_ano_indice = ano
+		_fontes.clear()
+		_por_idioma.clear()
+	if not _fontes.has(funcao):
+		var ids := PackedInt32Array()
+		for i in Banco.G.size():
+			if funcao and not (Banco.g_bits[i] & funcao): continue
+			if ano - Banco.g_nasc[i] < 18: continue
+			if Banco.g_morte[i] > 0 and ano >= Banco.g_morte[i]: continue
+			ids.append(i)
+		_fontes[funcao] = ids
+	if idioma == "": return _fontes[funcao]
+	var chave := "%d|%s" % [funcao, idioma]
+	if not _por_idioma.has(chave):
+		if _por_idioma.size() >= 24: _por_idioma.clear()
+		var ids := PackedInt32Array()
+		for i in _fontes[funcao]:
+			var r: Array = Banco.G[i]
+			if Banco.paises.get(r[7], {}).get("lingua", "") == idioma or (String(r[12]) + ",").contains(idioma + ","): ids.append(i)
+		_por_idioma[chave] = ids
+	return _por_idioma[chave]
+
+
 ## filtro: cargo, papel, filme, texto, sexo, pais, lingua, genero, idade_min, idade_max, fama_min, fama_max, ordem, livre, quantos
 static func procurar(m: Mundo, o: Dictionary) -> Array:
 	var ano := m.ano()
@@ -385,25 +417,20 @@ static func procurar(m: Mundo, o: Dictionary) -> Array:
 	var f1: float = o.get("fama_max", 100.0)
 	var pais: String = o.get("pais", "")
 	var lin: String = o.get("lingua", "")
-	var nativa: String = ""
 	var gen: int = Banco.GEN.find(o.get("genero", ""))
 	var ordem: String = o.get("ordem", "fama")
 	var filme: Dictionary = o.get("filme", {})
 	var cand := []   # [nota, id]
 	var so_inventados := filme.has("adulto") and Censura.sensual(filme) and (cargo.begins_with("p") or cargo == "direcao")
 	var gf := Banco.GEN.find(filme.get("genero", "")) if filme else -1
-	for i in (0 if so_inventados else Banco.G.size()):
-		if bit and (Banco.g_bits[i] & bit) == 0: continue
+	var disponiveis := PackedInt32Array() if so_inventados else _elegiveis(ano, bit, lin)
+	for i in disponiveis:
 		var id_ := ano - Banco.g_nasc[i]
-		if id_ < i0 or id_ > i1 or id_ < 18: continue
-		if Banco.g_morte[i] > 0 and ano >= Banco.g_morte[i]: continue
+		if id_ < i0 or id_ > i1: continue
 		var r: Array = Banco.G[i]
 		if sexo != "" and r[3] != sexo and r[3] != "X": continue
 		if pais != "" and r[7] != pais: continue
 		if texto != "" and not nomes[i].contains(texto): continue
-		if lin != "":
-			nativa = Banco.paises.get(r[7], {}).get("lingua", "")
-			if nativa != lin and not (String(r[12]) + ",").contains(lin + ","): continue
 		var fm := famas[i]
 		var viva: Dictionary = m.vivos.get("Q%d" % int(r[0]), {})
 		# Quem ainda não começou a carreira só aparece se um olheiro achou ou se alguém procura pelo nome.
@@ -499,9 +526,25 @@ static func carreira(m: Mundo, id: String) -> Array:
 			var obra := Rivais.real(m, o[0])
 			if obra.semana_abs > m.semana: continue
 			v.append({"id": q, "titulo": f[1], "ano": int(f[3]), "bits": int(o[1]), "nota": int(obra.critica), "bil": obra.bil, "est": obra.est, "real": true})
-	for fid in m.vivo(id).get("filmes", []):
+	# Inclui papéis menores e filmes em cartaz. A fama só é atualizada no
+	# balanço do rival, mas a obra já entrou em circulação na estreia.
+	var extras := {}
+	for fid in m.vivo(id).get("filmes", []): extras[fid] = true
+	for safra in m.gerados.values():
+		for o in safra:
+			if o.semana_abs <= m.semana and (o.diretor == id or id in o.elenco): extras[o.id] = true
+	for f in m.lancados():
+		if id == f.autor or id in Producao.gente(f): extras[f.id] = true
+	for fid in extras:
 		var f: Dictionary = m.obra(fid)
-		if f and f.semana_abs <= m.semana: v.append({"id": fid, "titulo": f.titulo, "ano": f.ano, "bits": 1 if f.elenco.has(id) else 2, "nota": int(f.critica), "bil": f.bil, "est": false, "real": false})
+		if not f or f.semana_abs > m.semana: continue
+		var bits := (1 if f.elenco.has(id) else 0) | (2 if f.diretor == id else 0)
+		if m.filmes.has(fid):
+			var meu: Dictionary = m.filmes[fid]
+			if meu.autor == id: bits |= 4
+			for cargo in ["musica", "fotografia", "montagem"]:
+				if meu.equipe[cargo].id == id: bits |= int(Banco.PAPEIS[cargo])
+		v.append({"id": fid, "titulo": f.titulo, "ano": f.ano, "bits": bits, "nota": int(f.critica), "bil": f.bil, "est": f.est, "real": f.real})
 	v.sort_custom(func(a, b): return a.ano > b.ano)
 	return v
 

@@ -30,6 +30,12 @@ n = len(G)
 for nome, tab in (("filmes", F), ("séries", S)):
     ligs = [i for r in tab for c in r[(8 if tab is F else 9):(14 if tab is F else 11)] if isinstance(c, list) for i in c if isinstance(i, int)]
     ok(ligs and all(0 <= i < n for i in ligs), f"elenco e equipe dos {nome} apontam para gente que existe")
+origens = ler("mundo/fontes_titulos.json")
+catalogo = {"Q" + str(r[0]): r for r in F + S}
+ok(all(q in catalogo and v[0] in (0, 1, 2, 3) and isinstance(v[1], str) for q, v in origens.items()), "a procedência de cada título aponta para uma obra")
+ok(sum(1 for v in origens.values() if v[0] == 1) > 15000, "nomes com campo brasileiro preservado")
+ok(catalogo["Q47703"][1:3] == ["O Poderoso Chefão", "The Godfather"], "título brasileiro preserva a pesquisa em inglês")
+ok("Gisaengchung" in origens["Q61448040"][1] and catalogo["Q61448040"][1] == "Parasita", "apelido junto do título exibido")
 ng = ler("mundo/nomes_gente.json")
 ok(all(l["iso"] in ng["pais"] or l["iso"] in ng["alias"] for l in ler("lugares.json")["locacoes"]), "todo país com locação tem nomes próprios")
 rostos = ler("mundo/rostos.json")

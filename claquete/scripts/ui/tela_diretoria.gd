@@ -367,6 +367,13 @@ func _contratos() -> Control:
 		var controle := Ui.opcoes(fs.map(func(x): return x.titulo), fs.find(f), func(k): jogo.filme_sel = fs[k].id; refaz())
 		controle.fit_to_longest_item = false
 		c.add_child(controle)
+		var proposta := Licencas.restauro(m, f)
+		if proposta:
+			c.add_child(Ui.bot("Restaurar cópia · %s · %d semanas" % [m.dinheiro(proposta.casa), proposta.semanas], func(): _feito(Licencas.restaurar(m, f))))
+			c.add_child(_obs("A nova edição preserva o corte de estreia e pode valorizar as licenças por dois anos."))
+		if f.has("restauro"):
+			if f.restauro.entregue: c.add_child(Ui.bot("Exibir restauração", func(): TocaTrailer.abre(jogo, f, f.restauro.sessao)))
+			else: c.add_child(_obs("Restauração em curso até " + m.data_curta(f.restauro.pronta), AZUL))
 		var js := m.valor_janelas(f)
 		var isos := ["*"] + Sedes.paises()
 		var iso: String = est.get("territorio", "*")

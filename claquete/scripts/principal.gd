@@ -282,8 +282,8 @@ func avisar(t: String) -> void:
 	aviso_l.text = t
 	aviso.visible = true
 	aviso.modulate.a = 1.0
-	if _aviso_tween: _aviso_tween.kill()
-	_aviso_tween = create_tween()
+	if _aviso_tween and _aviso_tween.is_valid(): _aviso_tween.kill()
+	_aviso_tween = aviso.create_tween()
 	_aviso_tween.tween_interval(3.0)
 	_aviso_tween.tween_property(aviso, "modulate:a", 0.0, 0.4)
 	_aviso_tween.tween_callback(func(): aviso.visible = false)
@@ -400,9 +400,33 @@ func noite(n: Noite, p: Dictionary) -> void:
 
 func menu_pausa() -> void:
 	define_veloc(0)
+	var arquivos := Ui.linha([], 9)
+	for k in range(1, 4):
+		var chave := "manual" + str(k)
+		arquivos.add_child(Ui.cresce(Ui.bot("Arquivo %d%s" % [k, " •" if Mundo.existe(chave) else ""], _copiar.bind(chave, k))))
 	janela(Ui.coluna([Ui.tit("Pausa", 44), Ui.bot("Continuar", _fecha_camada, true),
-		Ui.bot("Salvar agora", func(): m.salvar(); _fecha_camada(); avisar("Partida salva.")),
-		Ui.bot("Salvar e voltar ao menu", func(): m.salvar(); mostrar_menu())], 12), 420, true)
+		Ui.bot("Salvar agora", _guardar.bind("auto", false)), Ui.separador(), Ui.rot("Salvar uma cópia independente  ·  • ocupada", 15, Ui.CINZA),
+		arquivos, Ui.separador(), Ui.bot("Salvar e voltar ao menu", _guardar.bind("auto", true))], 12), 490, true)
+
+
+func _copiar(chave: String, k: int) -> void:
+	if not Mundo.existe(chave):
+		_guardar(chave, false)
+		return
+	_fecha_camada()
+	janela(Ui.coluna([Ui.tit("Substituir o arquivo %d?" % k, 32), Ui.rot("A cópia anterior nesse arquivo será perdida.", 16, Ui.CINZA),
+		Ui.linha([Ui.bot("Voltar", func(): _fecha_camada(); menu_pausa(), true), Ui.bot("Substituir", _guardar.bind(chave, false))])], 14), 510, true)
+
+
+func _guardar(chave: String, sair: bool) -> void:
+	if m.salvar(chave) != OK:
+		avisar("Falha ao salvar. Confira o espaço livre.")
+		return
+	if sair:
+		mostrar_menu()
+		return
+	_fecha_camada()
+	avisar("Partida salva.")
 
 
 func _camada() -> void:

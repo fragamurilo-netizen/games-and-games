@@ -9,6 +9,7 @@ var onde := {"ano": 2027, "cidade": "poa", "iso": "BR", "pinos": []}
 var criacao := {"estudio": "Estúdio Alvorada", "porte": "medio", "bastidor": 2, "semente": ""}
 var editor := {}
 var anterior := {}
+var vaga_aberta := "auto"
 var pagina: MarginContainer
 var atual := 0
 var local: Label
@@ -37,8 +38,8 @@ func _ready() -> void:
 	fundo.define_hora(21.0)
 	var veu := TextureRect.new()
 	var g := Gradient.new()
-	g.colors = PackedColorArray([Color(0.03, 0.04, 0.07, 0.86), Color(0.03, 0.04, 0.07, 0.35), Color(0.03, 0.04, 0.07, 0.9)])
-	g.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+	g.colors = PackedColorArray([Color(0.03, 0.04, 0.07, 0.89), Color(0.03, 0.04, 0.07, 0.52), Color(0.03, 0.04, 0.07, 0.9)])
+	g.offsets = PackedFloat32Array([0.0, 0.53, 1.0])
 	var gt := GradientTexture2D.new()
 	gt.gradient = g
 	veu.texture = gt
@@ -57,9 +58,25 @@ func _process(dt: float) -> void:
 
 
 func _unhandled_key_input(e: InputEvent) -> void:
+	if not e.is_pressed() or e.is_echo(): return
+	var foco := get_viewport().gui_get_focus_owner()
 	if e.is_action_pressed("ui_cancel") and atual > 0:
 		etapa(atual - 1)
-		get_viewport().set_input_as_handled()
+	elif foco is LineEdit or foco is TextEdit or e.is_command_or_control_pressed() or e.alt_pressed:
+		return
+	elif atual == 0:
+		match e.keycode:
+			KEY_N: _criar()
+			KEY_R: _exemplo()
+			KEY_C:
+				if not Mundo.existe(): return
+				_continuar()
+			_: return
+	elif e.keycode >= KEY_1 and e.keycode <= KEY_4: etapa(e.keycode - KEY_0)
+	elif e.keycode == KEY_PAGEUP: etapa(atual - 1)
+	elif e.keycode == KEY_PAGEDOWN and atual < 4: etapa(atual + 1)
+	else: return
+	if is_inside_tree(): get_viewport().set_input_as_handled()
 
 
 func etapa(n: int) -> void:
@@ -84,13 +101,16 @@ func etapa(n: int) -> void:
 	local = Ui.rot("", 16, AGUA, true)
 	_local()
 	var proximo := Ui.bot("Avançar   ›" if n < 4 else "Abrir o estúdio", etapa.bind(n + 1) if n < 4 else _abrir, true)
-	var rodape := Ui.linha([Ui.bot_ic("voltar", etapa.bind(n - 1), "Esc", 17, "Voltar"), local, aviso, proximo], 18)
+	var rodape := Ui.linha([Ui.bot_ic("voltar", etapa.bind(n - 1), "Esc", 17, "Voltar"), local, aviso, Ui.rot("1 a 4   ·   Etapas       Esc   ·   Voltar", 14, Ui.CINZA), proximo], 18)
 	var caixa := Ui.painel(Ui.coluna([cab, Ui.faixa(Color("b5c5bd"), 10), Ui.enche(centro), Ui.separador(), rodape], 15), 24, Color(Ui.FUNDO, 0.965))
 	pagina.add_child(Ui.margem(caixa, 63, 32, 63, 32))
 
 
 func _local() -> void:
 	opt.cidade = onde.cidade
+	var corte: Array = Cabelo.ESTILOS.get(opt.ficha.cabelo, {}).get("e", [1920, 2100])
+	if onde.ano < corte[0] or onde.ano > corte[1]: opt.ficha.cabelo = "coque"
+	if opt.roupa not in EditorFundador.roupas_de(onde.ano): opt.roupa = "colete"
 	local.text = "%s   /   %s   /   %d" % [Sedes.nome(onde.cidade), onde.iso, onde.ano]
 
 
@@ -105,15 +125,24 @@ func _inicio() -> Control:
 		Ui.rot("Crie seu estúdio e faça o primeiro filme.", 21), Ui.espaco(40),
 		Ui.rot("PORTO ALEGRE    /    2012", 16, AGUA, true),
 		Ui.espaco(10), Ui.linha([Ui.bot("Jogar O Último Rolo", _exemplo, true), Ui.espaco()]),
-		Ui.espaco(8), Ui.rot("Uma ideia no caderno e três finalistas para entrevistar.", 16, AMENDOIM)], 0)
+		Ui.espaco(8), Ui.rot("Uma ideia no caderno e três finalistas para entrevistar.", 16, AMENDOIM),
+		Ui.espaco(30), Ui.rot("N   ·   Nova carreira      R   ·   O Último Rolo" + ("      C   ·   Continuar" if Mundo.existe() else ""), 15, AGUA)], 0)
 	marca.alignment = BoxContainer.ALIGNMENT_CENTER
 	var v := Ui.coluna([Ui.tit("Nova carreira", 44), Ui.rot("Quem vai assinar os seus filmes?", 17, AGUA, true),
 		Ui.bot("Criar minha carreira", _criar, true), Ui.espaco(4), Ui.separador(), Ui.tit("Entrada rápida", 28, AMENDOIM),
 		Ui.rot("Comece com um perfil pronto ou ajuste as escolhas antes de assinar.", 15, Ui.CINZA, false, true),
 		_editor_nome(), _porte(), _bastidores(), Ui.bot("Revisar e começar", etapa.bind(4))], 12)
-	if Mundo.existe():
+	var pastas := []
+	var nomes := []
+	for chave in ["auto", "anterior", "manual1", "manual2", "manual3"]:
+		if not Mundo.existe(chave): continue
+		pastas.append(chave)
+		nomes.append({"auto": "Automática", "anterior": "Carreira anterior"}.get(chave, "Arquivo " + chave.right(1)))
+	if pastas:
+		vaga_aberta = pastas[0]
 		v.add_child(Ui.separador())
-		v.add_child(Ui.bot_ic("play", _continuar, "Continuar de onde parou", 18, "Continuar partida salva"))
+		var sel := Ui.opcoes(nomes, 0, func(k): vaga_aberta = pastas[k])
+		v.add_child(Ui.linha([Ui.cresce(sel), Ui.bot_ic("play", _continuar, "Abrir esta partida", 18, "Continuar")]))
 	v.add_child(aviso)
 	var p := Ui.painel(Ui.coluna([Ui.faixa(Ui.TINTA, 14), Ui.margem(v, 25, 13, 25, 12)], 0), 0, Color(Ui.PAINEL, 0.97))
 	p.custom_minimum_size.x = 478
@@ -141,9 +170,14 @@ func _criar() -> void:
 
 
 func _continuar() -> void:
-	var x := Mundo.abrir()
-	if x: jogo.iniciar(x)
-	else: aviso.text = "Não foi possível abrir a partida salva."
+	var x := Mundo.abrir(vaga_aberta)
+	if not x:
+		aviso.text = "Não foi possível abrir a partida salva."
+		return
+	if vaga_aberta != "auto" and not x.assumir_vaga():
+		aviso.text = "Falha ao preservar a partida atual. Confira o espaço livre."
+		return
+	jogo.iniciar(x)
 
 
 func _editor_nome() -> Control:
@@ -222,7 +256,8 @@ func _resumo() -> void:
 	elif plano.socio:
 		previa.add_child(Ui.rot("Sócio aporta %s. Veta orçamentos acima de 80%% do caixa livre após coprodução." % auxiliar.dinheiro(plano.socio), 15, Ui.VINHO2, false, true))
 	else: previa.add_child(Ui.rot("Você assume o risco e decide os orçamentos sem veto.", 15, AGUA, false, true))
-	previa.add_child(Ui.rot("Estimativa de %d semanas sem receitas, a %s por semana, antes de contratações, despesas variáveis e folha inicial." % [prazo, auxiliar.dinheiro(plano.base)], 15, Ui.CINZA, false, true))
+	if plano.folha > 0: previa.add_child(Ui.rot("Seis contratos por 104 semanas. Folha estimada em %s por semana, incluída na previsão." % auxiliar.dinheiro(plano.folha), 15, AGUA, false, true))
+	previa.add_child(Ui.rot("Estimativa de %d semanas sem receitas, a %s por semana, antes de novas contratações e despesas variáveis." % [prazo, auxiliar.dinheiro(plano.base)], 15, Ui.CINZA, false, true))
 
 
 func _revisar() -> Control:
@@ -249,9 +284,15 @@ func _abrir() -> void:
 		return
 	opt.sala = criacao.porte == "sala"
 	var porte: String = "independente" if opt.sala else criacao.porte
-	jogo.comecar(criacao.estudio, porte, onde.ano, onde.iso, int(semente), criacao.bastidor, opt)
+	var partida := Mundo.novo(String(criacao.estudio).strip_edges(), porte, onde.ano, onde.iso, int(semente), criacao.bastidor, opt)
+	var vaga := {}
 	if anterior:
-		Pauta.criar(jogo.m, true)
-		var vaga := Diretoria.abrir_vaga(jogo.m, "producao")
+		Pauta.criar(partida, true)
+		vaga = Diretoria.abrir_vaga(partida, "producao")
+	if not partida.assumir_vaga():
+		aviso.text = "Não foi possível guardar a carreira. Confira o espaço livre."
+		return
+	jogo.iniciar(partida)
+	if anterior:
 		jogo.estado("diretoria").merge({"aba": "selecao", "cargo": vaga.cargo, "fonte": vaga.fonte, "vaga": vaga.id, "candidato": 0}, true)
-		jogo.ir("diretoria")
+	jogo.ir("diretoria")

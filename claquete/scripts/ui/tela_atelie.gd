@@ -600,6 +600,7 @@ func _titulo() -> Control:
 
 
 func _amostra_fonte(k: String) -> ImageTexture:
+	Letras.fonte(k)
 	var tx: String = String(e.titulo).left(20)
 	return Fabrica.textura("fonte|%s|%s" % [k, tx], func():
 		var s := Svg.new()
@@ -773,6 +774,9 @@ func _campanha() -> Control:
 	isos.sort_custom(func(a, b): return Banco.pais(a) < Banco.pais(b))
 	var pais: String = est.get("territorio", f.pais)
 	var o := Ui.opcoes(isos.map(func(k): return Banco.pais(k)), isos.find(pais), func(i): muda("territorio", isos[i]))
+	o.fit_to_longest_item = false
+	o.clip_text = true
+	o.custom_minimum_size.x = 165
 	var titulo := LineEdit.new()
 	titulo.max_length = 96
 	titulo.placeholder_text = "Título em " + Banco.pais(pais)

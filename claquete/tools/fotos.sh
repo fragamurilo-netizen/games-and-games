@@ -11,5 +11,6 @@ LISTA="${LISTA:-$PADRAO}"
 # shellcheck disable=SC2086
 xvfb-run -a -s "-screen 0 1600x900x24" timeout "${LIM:-240}" godot --path . --audio-driver Dummy --rendering-driver opengl3 --resolution 1600x900 -- --tool=cena --o=jogo --vaga="$VAGA" $INICIO --semanas=70 "--lista=$LISTA" --saida="$out" > "$log" 2>&1
 cod=$?
-grep -E '^foto|sem filme|SCRIPT ERROR|Parse Error|^ +at: .*res:' "$log" | awk '!v[$0]++'
-if [[ $cod -ne 0 ]] || grep -qE 'SCRIPT ERROR|Parse Error' "$log"; then echo "FOTOS COM ERRO (saída $cod)"; exit 1; fi
+trap 'rm -f "$log"' EXIT
+grep -E '^foto|sem filme|SCRIPT ERROR|Parse Error|^ERROR:|^ +at: .*res:' "$log" | awk '!v[$0]++'
+if [[ $cod -ne 0 ]] || grep -qE 'SCRIPT ERROR|Parse Error|^ERROR:' "$log"; then echo "FOTOS COM ERRO (saída $cod)"; exit 1; fi

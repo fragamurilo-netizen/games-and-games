@@ -331,6 +331,7 @@ static func expansao(m: Mundo, setor: String, custo: float) -> void:
 	if custo <= 0.0: return
 	var origem := []
 	for f in m.lancados():
+		if f.get("marca", {}).get("nome", m.estudio.nome) != m.estudio.nome: continue
 		var repasse := 0.0
 		for x in f.get("extrato_salas", []):
 			if x.semana > m.semana - 13 and x.semana <= m.semana: repasse += x.caixa

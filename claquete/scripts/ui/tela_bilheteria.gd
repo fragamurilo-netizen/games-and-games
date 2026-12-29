@@ -180,6 +180,9 @@ func _col_plano(P: Dictionary) -> Control:
 		if not pode: o.modulate = Color(1, 1, 1, 0.45)
 		l2.add_child(o)
 	c.add_child(secao("Praças", l2))
+	if P.alcance in ["principais", "mundo"]:
+		var entrega := Bilheteria.operacao(m, f, P.estreia, P.alcance)
+		c.add_child(Ui.rot("Cópias e entrega já incluídas no total (%s). Filiais, parceiros e pré-vendas dão acesso direto às salas locais. Uma chefia de distribuição reduz em 20%% a tarifa internacional." % m.dinheiro(entrega), 14, Ui.CINZA, false, true))
 	c.add_child(_sessoes(P))
 	var l3 := Ui.fluxo([], 8)
 	for k in Bilheteria.GANCHOS:

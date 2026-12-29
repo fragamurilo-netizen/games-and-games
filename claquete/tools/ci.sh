@@ -28,6 +28,14 @@ grupo() {
   echo $? > "$2/$1.cod"
 }
 trap 'rm -rf "$log"' EXIT
+echo "== Vagas"
+mkdir -p "$log/vagas"
+if ! XDG_DATA_HOME="$log/vagas" CLAQUETE_TESTE_VAGAS="$log/vagas" timeout 120s godot --headless --path . -- --tool=vagas > "$log/vagas.log" 2>&1 || grep -qE 'SCRIPT ERROR|^ERROR:|FALHOU' "$log/vagas.log" || ! grep -q ' 0 falhas' "$log/vagas.log"; then
+  cat "$log/vagas.log"
+  exit 1
+fi
+tail -n +3 "$log/vagas.log"
+
 n="$(nproc)"
 (( n > 4 )) && n=4
 export -f grupo

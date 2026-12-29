@@ -82,12 +82,12 @@ static func prateleira(m: Mundo, o: Dictionary) -> Array:
 			if int(s[3]) > m.ano() or int(s[3]) < int(o.get("de", 0)) or int(s[3]) > int(o.get("ate", 9999)): continue
 			if o.get("pais", "") != "" and String(s[8]).get_slice(",", 0) != o.pais: continue
 			if g >= 0 and not s[7].any(func(k): return int(k) == g): continue
-			if txt != "" and not s[1].containsn(txt) and not s[2].containsn(txt): continue
+			if txt != "" and not s[1].containsn(txt) and not s[2].containsn(txt) and not apelidos(s[0]).containsn(txt): continue
 			v.append([{"nota": s[6], "ano": s[3], "antigo": -s[3]}.get(ordem, s[5]), "Q%d" % int(s[0])])
 		v.sort_custom(func(a, b): return a[0] > b[0])
 		return v.slice(0, n).map(func(x): return x[1])
 	var b := Dados.filtra(m, o)
-	if txt != "": b = b.filter(func(x): return x[Dados.TIT].containsn(txt) or (x[Dados.OUTROS] >= 0 and String(Banco.F[x[Dados.OUTROS]][2]).containsn(txt)))
+	if txt != "": b = b.filter(func(x): return x[Dados.TIT].containsn(txt) or (x[Dados.OUTROS] >= 0 and (String(Banco.F[x[Dados.OUTROS]][2]).containsn(txt) or apelidos(Banco.F[x[Dados.OUTROS]][0]).containsn(txt))))
 	if o.has("joias"): b = b.filter(func(x): return x[Dados.NOTA] >= 88 and x[Dados.N] < 26)
 	if o.has("tombos"): b = b.filter(func(x): return x[Dados.CUSTO] > 20.0 and not x[Dados.EST] and x[Dados.BIL] < x[Dados.CUSTO] * 0.9)
 	if o.has("animacao"): b = b.filter(func(x): return x[Dados.ELENCO].is_empty())
@@ -276,3 +276,6 @@ static func fecha_sabatina(m: Mundo, acertos: int) -> String:
 	m.estudio.seguidores += seg
 	if acertos >= 9: m.estudio.prestigio = minf(100.0, m.estudio.prestigio + 0.6)
 	return "%d de %d. A conversa rendeu %d admiradores novos%s." % [acertos, PERGUNTAS, seg, " e um elogio da cinemateca" if acertos >= 9 else ""]
+
+static func apelidos(numero: int) -> String:
+	return Banco.fontes_titulos.get("Q" + str(numero), [0, ""])[1]
