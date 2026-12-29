@@ -19,9 +19,17 @@ imp="$(godot --headless --path . --import 2>&1)"
 if grep -qE "SCRIPT ERROR|Parse Error" <<< "$imp"; then grep -E -A3 "SCRIPT ERROR|Parse Error" <<< "$imp"; exit 1; fi
 godot --headless --path . -- --tool=checar || exit 1
 echo "== Regras"
-out="$(timeout 300 godot --headless --path . -- --tool=teste 2>&1)"; cod=$?
-echo "$out" | tail -n +3
-if [[ $cod -ne 0 || "$out" == *"SCRIPT ERROR"* || "$out" != *" 0 falhas"* ]]; then echo "ERRO nas regras"; exit 1; fi
+# cada grupo num processo, um por núcleo; os longos vêm divididos em partes
+log="$(mktemp -d)"
+grupo() { timeout 420 godot --headless --path . -- --tool=teste "--so=${1%:*}" $([[ $1 == *:* ]] && echo "--parte=${1#*:}") > "$2/$1.txt" 2>&1; echo $? > "$2/$1.cod"; }
+export -f grupo
+printf '%s\n' bastidores:{0..3} partidas:{0..4} dados regras talentos series viagens jornal estatisticas acervo noites | xargs -P "$(nproc)" -I{} bash -c 'grupo "$1" "$2"' _ {} "$log"
+ruim=0
+for f in "$log"/*.txt; do
+  echo "-- $(basename "$f" .txt)"; tail -n +3 "$f" | grep -v '^$'
+  if [[ "$(cat "${f%.txt}.cod")" -ne 0 ]] || grep -q "SCRIPT ERROR" "$f" || ! grep -q " 0 falhas" "$f"; then echo "   ^ ERRO"; ruim=1; fi
+done
+[[ $ruim -eq 1 ]] && { echo "ERRO nas regras"; exit 1; }
 [[ "${1:-}" == rapido ]] && exit 0
 echo "== Telas"
 bash tools/fotos.sh || exit 1

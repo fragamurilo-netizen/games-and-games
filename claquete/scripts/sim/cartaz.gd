@@ -356,12 +356,17 @@ static func melhor(m: Mundo, f: Dictionary, tentativas: int, semente: int) -> Di
 	var d := dados(m, f)
 	var bom := {}
 	var nota := -1.0
+	# as provas saem ao mesmo tempo, uma em cada núcleo; a escolha segue a ordem, então a mesma semente dá sempre a mesma capa
+	var es := range(tentativas).map(func(i): return sugerir(d, semente + i * 7919))
+	var provas := []
+	provas.resize(tentativas)
+	var id := WorkerThreadPool.add_group_task(func(i): provas[i] = Capa.monta(es[i], 108), tentativas, -1, true)
+	WorkerThreadPool.wait_for_group_task_completion(id)
 	for i in tentativas:
-		var e := sugerir(d, semente + i * 7919)
-		var a := avaliar(m, d, e, Capa.monta(e, 120))
+		var a := avaliar(m, d, es[i], provas[i])
 		if a.nota > nota:
 			nota = a.nota
-			bom = e
+			bom = es[i]
 	return {"capa": bom, "nota": nota}
 
 

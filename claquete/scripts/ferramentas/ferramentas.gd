@@ -51,7 +51,7 @@ func _toca(m: Mundo, semanas: int) -> void:
 		if not m.avancar(): break
 
 
-## --so=dados|regras|talentos|bastidores|series|viagens|jornal|estatisticas|acervo|noites|partidas roda só um grupo; --parte=0..3 divide os bastidores em quatro.
+## --so=dados|regras|talentos|bastidores|series|viagens|jornal|estatisticas|acervo|noites|partidas roda só um grupo; --parte=0..3 divide os bastidores em quatro e --parte=0..4 as partidas em cinco.
 func teste(so := "", parte_ := -1) -> int:
 	parte = parte_
 	for p in ["dados", "regras", "talentos", "bastidores", "series", "viagens", "jornal", "estatisticas", "acervo", "noites", "partidas"]: if so in ["", p]: call("_" + p)
@@ -193,17 +193,9 @@ func _talentos() -> void:
 
 
 func _partidas() -> void:
-	# Mesma semente, mesma história: base para reproduzir qualquer erro relatado.
-	var a := _partida(7, 40)
-	var b := _partida(7, 40)
-	ok(is_equal_approx(a.estudio.caixa, b.estudio.caixa) and a.contador == b.contador, "partidas com a mesma semente são iguais")
-	a.salvar("teste")
-	var c := Mundo.abrir("teste")
-	_toca(a, 30)
-	_toca(c, 30)
-	ok(is_equal_approx(a.estudio.caixa, c.estudio.caixa), "partida salva continua igual à original")
-	DirAccess.remove_absolute(Mundo.PASTA + "/teste.sav")
-	for q in [[1931, "US"], [1968, "FR"], [1999, "KR"], [2027, "BR"]]:
+	if parte <= 0: _repete()
+	var casos := [[1931, "US"], [1968, "FR"], [1999, "KR"], [2027, "BR"]]
+	for q in casos if parte < 0 else ([] if parte == 0 else [casos[parte - 1]]):
 		var w := _partida(11, 156, q[0], q[1])
 		var n := "%d %s" % q
 		ok(is_finite(w.estudio.caixa), "caixa finito, " + n)
@@ -213,6 +205,19 @@ func _partidas() -> void:
 		ok(w.lancados().all(func(f): return f.publico_nota > 0 and not f.resenhas.is_empty()), "todo filme lançado tem nota e resenha, " + n)
 		ok(not Rivais.parada(w, w.semana, 5).is_empty(), "há filmes em cartaz, " + n)
 		ok(w.anuario.size() == 3 or w.fim != "", "o anuário fecha todo ano, " + n)
+
+
+## Mesma semente, mesma história: base para reproduzir qualquer erro relatado.
+func _repete() -> void:
+	var a := _partida(7, 40)
+	var b := _partida(7, 40)
+	ok(is_equal_approx(a.estudio.caixa, b.estudio.caixa) and a.contador == b.contador, "partidas com a mesma semente são iguais")
+	a.salvar("teste")
+	var c := Mundo.abrir("teste")
+	_toca(a, 30)
+	_toca(c, 30)
+	ok(is_equal_approx(a.estudio.caixa, c.estudio.caixa), "partida salva continua igual à original")
+	DirAccess.remove_absolute(Mundo.PASTA + "/teste.sav")
 
 
 ## Bastidores: nada acontece desligado; ligado, só personagens inventados entram em romance, favor ou polêmica.
