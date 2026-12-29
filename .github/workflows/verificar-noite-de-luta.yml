@@ -111,12 +111,14 @@ jobs:
           bash tools/ci_run.sh ufc-contratos res://tools/ufc_contract_probe.gd
           bash tools/ci_run.sh talentos res://tools/design_shots.gd -- --runner=talent_runner
           bash tools/ci_run.sh perfis-reais res://tools/design_shots.gd -- --runner=athlete_files_runner
+          bash tools/ci_run.sh leitura-atleta res://tools/design_shots.gd -- --runner=leitura_atleta_runner
           bash tools/ci_run.sh placares res://tools/competition_tv_probe.gd
           bash tools/ci_run.sh nomes-e-trajetorias res://tools/athlete_generation_probe.gd
           bash tools/ci_run.sh fichas res://tools/roster_scale_probe.gd -- --n=250 --seed=2027 --samples=120 --limit-mb=4000
       - name: Fotos do Mundo real
         run: |
           bash tools/ci_run.sh fotos-reais res://tools/real_photos_test.gd
+          XDG_DATA_HOME="$RUNNER_TEMP/fotos-salvas" bash tools/ci_run.sh fotos-salvas res://tools/design_shots.gd -- --runner=foto_salva_runner
           bash tools/ci_run.sh trava-fotos res://tools/photo_lock_probe.gd
           bash tools/ci_run.sh fontes-fotos res://tools/photo_sources_test.gd
           bash tools/ci_run.sh padrao-retrato res://tools/portrait_standard_test.gd
