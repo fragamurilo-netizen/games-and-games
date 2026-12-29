@@ -30,7 +30,7 @@ const FASES := {
 	"4x100medley_x": [["Eliminatórias", 2, 0, 8]],
 	"argolas": [["Classificação", 3, 0, 8]],
 	"cavalo": [["Classificação", 3, 0, 8]],
-	"geral": [["Classificação", 3, 0, 8]],
+	"geral": [["Classificação", 3, 0, 24]],
 	"ritmica_geral": [["Classificação", 3, 0, 8]],
 	"arco_r": [["Classificação", 3, 0, 8]],
 	"bola_r": [["Classificação", 3, 0, 8]],

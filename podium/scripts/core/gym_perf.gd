@@ -14,13 +14,13 @@ extends RefCounted
 ## Aparelhos com sistema próprio ficam em scripts/sports/gym_*.gd e herdam desta classe (ver make).
 
 ## O que a série encurtada não mostra: os elementos que faltam para os oito que contam, pelo valor médio de uma final.
-const BASE := {"solo": 1.0, "trave": 1.2, "barra": 0.7, "paralelas": 0.5, "fita": 7.4, "nado": 2.6, "argolas": 1.45, "cavalo": 1.6, "simetricas": 1.35, "mesa": 0.0, "arco": 7.5, "bola": 7.5, "macas": 7.5}
+const BASE := {"solo": 1.0, "trave": 1.2, "barra": 0.7, "paralelas": 0.5, "fita": 7.4, "nado": 2.6, "argolas": 1.45, "cavalo": 1.6, "simetricas": 1.35, "arco": 7.5, "bola": 7.5, "macas": 7.5}
 ## Grupos da lista que cumprem exigência (o código só tem quatro grupos por aparelho; largada repetida não conta de novo).
 const GRUPOS := {"solo": [0, 1, 2, 4], "trave": [0, 1, 2, 4], "barra": [0, 1, 3, 5], "paralelas": [0, 2, 3, 5], "argolas": [0, 1, 2, 4], "cavalo": [0, 1, 3, 4], "simetricas": [0, 1, 2, 4]}
 const EG := 0.5                    # exigência de grupo cumprida
 ## Grupos que entram na série curta do individual geral.
-const SHORT := {"solo": [0, 2, 4], "trave": [0, 2, 4], "barra": [0, 1, 5], "paralelas": [0, 1, 5], "argolas": [0, 1, 4], "cavalo": [1, 2, 4], "simetricas": [0, 2, 4], "mesa": [0], "arco": [0, 1, 3], "bola": [0, 1, 3], "macas": [0, 1, 3], "fita": [0, 1, 3]}
-const PROPRIOS := {"argolas": "gym_rings", "cavalo": "gym_pommel", "simetricas": "gym_pbars", "mesa": "gym_vault", "arco": "gym_rit", "bola": "gym_rit", "macas": "gym_rit"}
+const SHORT := {"solo": [0, 2, 4], "trave": [0, 2, 4], "barra": [0, 1, 5], "paralelas": [0, 1, 5], "argolas": [0, 1, 4], "cavalo": [1, 2, 4], "simetricas": [0, 2, 4], "arco": [0, 1, 3], "bola": [0, 1, 3], "macas": [0, 1, 3], "fita": [0, 1, 3]}
+const PROPRIOS := {"argolas": "gym_rings", "cavalo": "gym_pommel", "simetricas": "gym_pbars", "arco": "gym_rit", "bola": "gym_rit", "macas": "gym_rit"}
 const RITMICA := ["fita", "arco", "bola", "macas"]
 const DED := [0.0, 0.1, 0.3, 0.5, 1.0]
 const TH := [0.045, 0.095, 0.16, 0.24]
@@ -413,7 +413,7 @@ static func base_of(k: String, p_curta := false) -> float:
 ## Exigência de grupo: nos homens o primeiro grupo vale 0,5, os do meio 0,5 com elemento D ou mais (0,3 abaixo disso) e a
 ## saída vale o próprio valor; nas mulheres, 0,5 cada (código 2025-2028).
 static func eg_of(k: String, n := 0, v := 0.4) -> float:
-	if k in ["mesa", "nado"] or RITMICA.has(k):
+	if k == "nado" or RITMICA.has(k):
 		return 0.0
 	if GRUPOS.has(k) and not (GRUPOS[k] as Array).has(n):
 		return 0.0
@@ -764,7 +764,7 @@ func _pousa(dt: float) -> bool:
 
 ## Cravou a saída: um décimo de bônus nas provas masculinas (menos no cavalo), a partir do valor C.
 func _crava_saida() -> void:
-	if grade == 0 and masc and kind != "cavalo" and kind != "mesa" and float(e.get("v", 0.0)) >= 0.3:
+	if grade == 0 and masc and kind != "cavalo" and float(e.get("v", 0.0)) >= 0.3:
 		bonus += 0.1
 		_ev("bonus", 0.1)
 

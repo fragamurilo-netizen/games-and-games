@@ -6,7 +6,7 @@ extends RefCounted
 ## Só mexe nos corpos depois que o resultado já está decidido.
 
 const TIMES := ["team", "basket", "volley", "rugby", "flag"]
-const SOLO := ["race_track", "field_jump", "field_throw", "race_pace", "race_run", "archery", "climb", "climb_speed", "laser_run", "obstacle", "lifting", "routine", "pentathlon", "combined"]
+const SOLO := ["race_track", "field_jump", "field_throw", "race_pace", "race_run", "archery", "climb", "climb_speed", "laser_run", "obstacle", "lifting", "routine", "pentathlon", "combined", "gym_geral"]
 const RODA := 3.2                  # segundos do plano que gira em volta da roda
 
 var dur := 4.4                     # quanto a transmissão fica no ar

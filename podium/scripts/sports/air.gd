@@ -220,6 +220,7 @@ var faces: Array = []
 var ticker: Array = []             # últimos resultados (texto do grafismo)
 var finalists: Array = []
 var spot := 0.0
+var folga := 1.0                   # janelas do jogador: cansaço e aquecimento no individual geral
 var bot_list := -1
 var listed := false
 var _dq_key := ""
@@ -227,6 +228,8 @@ var _dq_val := 0.0
 
 
 func A(i := -1) -> Athlete:
+	if ath.is_empty():
+		return null                # simulação sem cena (individual geral)
 	var k := me if i < 0 else i
 	return ath[k * 2] if duo else ath[k]
 
@@ -280,7 +283,9 @@ func _setup() -> void:
 		mate(me).visible = true
 	var r := RandomNumberGenerator.new()
 	r.seed = int(P()["semente"]) + 5
-	my_rows = _auto_list(0.5, r)
+	folga = float(ev["p"].get("folga", 1.0))
+	preset = [2, 0, 1][clampi(int(ev["p"].get("plano", 1)), 0, 2)]
+	my_rows = _auto_list([0.5, 0.85, 0.15][preset], r)
 	_intro_pose()
 
 
@@ -342,7 +347,7 @@ func _tricks(rows: Array) -> Array:
 
 
 func _rows_n() -> int:
-	return int(ev["p"].get("elementos", 10)) if kind == "cama" else (2 if kind == "mesa" else int(ev["p"].get("rodadas", 4)))
+	return int(ev["p"].get("elementos", 10)) if kind == "cama" else int(ev["p"].get("rodadas", 2 if kind == "mesa" else 4))
 
 
 ## O que impede repetir: grupo (saltos ornamentais), família (mesa) ou o próprio elemento (trampolim).
@@ -421,7 +426,7 @@ func _auto_list(level: float, r: RandomNumberGenerator) -> Array:
 
 
 func _list_of(i: int) -> Array:
-	if i == me:
+	if i == me and not lists.has(i):
 		return _tricks(my_rows)
 	if not lists.has(i):
 		var r := RandomNumberGenerator.new()
@@ -788,6 +793,26 @@ func rival_mark(i: int) -> float:
 	return c.pts
 
 
+## Mesa sem cena, para o individual geral: prepara_seco uma vez, nota_seca por salto. nivel de 0 a 1 força a dificuldade.
+func prepara_seco() -> void:
+	kind = "mesa"
+	cat = VAULTS
+	dec = 3
+	tries = 1
+
+
+func nota_seca(i: int, nivel := -1.0) -> Dictionary:
+	lists = {}
+	_dq_key = ""
+	if nivel >= 0.0:
+		lists[i] = _tricks(_auto_list(nivel, rng))
+	elif i == me:
+		lists[i] = _tricks(_auto_list(clampf((power(i) - 0.3) / 0.7, 0.0, 1.0), rng))
+	var c := _new_act(i, true)
+	_ghost(c)
+	return {"tot": c.pts, "D": float(c.tr["dd"]), "falls": int(str(c.res["como"]) == "queda")}
+
+
 func _ghost(c: Act) -> void:
 	c.ghost = true
 	if kind == "cama":
@@ -920,7 +945,7 @@ func _inp(c: Act, f: Fly) -> Dictionary:
 
 func _ringq(ring: float) -> float:
 	var e := absf(ring - 1.0)
-	return clampf(1.0 - (e - 0.03) / (byd(0.34, 0.26, 0.21) * Sport.ease_k()), 0.0, 1.0)
+	return clampf(1.0 - (e - 0.03) / (byd(0.34, 0.26, 0.21) * Sport.ease_k() * folga), 0.0, 1.0)
 
 
 func _pop_q(c: Act, qq: float) -> void:

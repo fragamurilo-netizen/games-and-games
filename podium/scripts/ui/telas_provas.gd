@@ -196,6 +196,8 @@ const PLANS := {
 		"Puxada fluida", "Mais margem ao soltar. Controle o balanço na recepção."],
 	"air": ["Abertura rápida", "Mais tempo para frear. Entrar em posição leva mais tempo.",
 		"Grupamento rápido", "Gire antes. Antecipe a abertura para frear."],
+	"gym_geral": ["Regularidade", "Mais margem para concluir cada série. Cravar exige precisão extra.",
+		"Amplitude", "Mais espaço para cravar em cada aparelho. Desvios grandes custam mais."],
 	"routine": ["Regularidade", "Mais margem para concluir. Cravar exige precisão extra.",
 		"Amplitude", "Mais espaço para cravar. Desvios grandes custam mais."],
 	"fight": ["Cadência leve", "Golpes mais lentos poupam fôlego para combinações.",

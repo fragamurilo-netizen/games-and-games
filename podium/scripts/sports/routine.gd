@@ -111,14 +111,15 @@ func athlete_of(i: int) -> Athlete:
 func _setup() -> void:
 	hype_base = 0.16
 	intro_len = 5.0
-	wk = byd(1.2, 1.0, 0.86) * Sport.ease_k()
+	wk = byd(1.2, 1.0, 0.86) * Sport.ease_k() * float(ev["p"].get("folga", 1.0))
 	GymPerf.masc = str(ev["sexo"]) == "m"
 	if GymPerf.PROPRIOS.has(kind):
 		mod = load("res://scripts/sports/%s.gd" % GymPerf.PROPRIOS[kind])
 	for n in GymPerf.slots(kind).size():
-		picks.append(1)
+		picks.append(clampi(int(ev["p"].get("plano", 1)), 0, 2))
 	sel = _abertos()[0]
-	bot_skill = 0.74 + 0.15 * rng.randf()
+	# no individual geral o robô tem a mão que o atleta dele tem naquele aparelho
+	bot_skill = 0.74 + 0.15 * rng.randf() if not curta else clampf(0.42 + 0.5 * power(me) + rng.randfn(0.0, 0.04), 0.3, 0.96)
 	for j in GymPerf.juizes(kind):
 		rigor.append(rng.randfn(0.0, 0.07))
 	if kind == "nado":
@@ -135,11 +136,7 @@ func _setup() -> void:
 	for i in people.size():
 		if i == me:
 			continue
-		var sk := clampf(0.42 + 0.5 * power(i) + rng.randfn(0.0, 0.04), 0.3, 0.96)
-		var risco := float(decide(i, {"placar": float(ev["p"].get("placar", 0.0)), "resta": float(ev["p"].get("resta", 1.0))})["risco"])
-		var q := GymPerf.make(kind, GymPerf.ai_picks(kind, sk, rng, risco), rng.randi(), 1.0, sk, curta)
-		q.amplitude = athlete_plan(i)
-		q.dm = _dominio(i, sk)
+		var q := rival(i)
 		if i == rv and kind != "nado":
 			rv_v = _view(ath[i], q)
 		else:
@@ -148,6 +145,22 @@ func _setup() -> void:
 	me_v = _view(A(), null)
 	_rest()
 	_board()
+
+
+## Série de people[i], pronta para começar. plano 0 a 2 força a dificuldade; -1 deixa o atleta escolher.
+func rival(i: int, plano := -1) -> GymPerf:
+	var sk := clampf(0.42 + 0.5 * power(i) + rng.randfn(0.0, 0.04), 0.3, 0.96)
+	var lista: Array = []
+	if plano >= 0:
+		for n in GymPerf.slots(kind).size():
+			lista.append(plano)
+	else:
+		var risco := float(decide(i, {"placar": float(ev["p"].get("placar", 0.0)), "resta": float(ev["p"].get("resta", 1.0))})["risco"])
+		lista = GymPerf.ai_picks(kind, sk, rng, risco)
+	var q := GymPerf.make(kind, lista, rng.randi(), 1.0, sk, curta)
+	q.amplitude = athlete_plan(i)
+	q.dm = _dominio(i, sk)
+	return q
 
 
 ## Grupos de elementos que entram na série (todos, ou os da série curta).
@@ -550,7 +563,7 @@ func _tick(dt: float) -> void:
 				me_v.d["placar"] = 1
 				_board()
 				cheer(0.5 + 0.4 * clampf((my_tot - me_v.p.d_plan() - 8.0) / 1.4, 0.0, 1.0))
-			if mt > 4.6:
+			if mt > (3.4 if curta else 4.6):
 				_finish()
 	_cams(dt)
 	_cam_side()
@@ -698,7 +711,7 @@ func _finish() -> void:
 		for a in ath:
 			if a.mode != 0:
 				a.play("parado", {"blend": 0.3})
-	finish(Sport.rank(rows), 3.2)
+	finish(Sport.rank(rows), 0.6 if curta else 3.2)
 
 
 func _row_me() -> Dictionary:
