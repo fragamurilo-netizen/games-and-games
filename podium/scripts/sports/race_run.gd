@@ -985,7 +985,7 @@ func _reserva_g(r: Dictionary) -> float:
 	if kind != "maratona":
 		return 0.0
 	var i := int(r["i"])
-	return 0.045 if i == me else lerpf(-0.085, 0.060, clampf(dom(i, "ritmo") * 0.5 + 0.6 * float(r["ph0"]), 0.0, 1.0)) * byd(0.7, 1.0, 1.0)
+	return 0.010 if i == me else lerpf(-0.085, 0.060, clampf(dom(i, "ritmo") * 0.5 + 0.6 * float(r["ph0"]), 0.0, 1.0)) * byd(0.7, 1.0, 1.0)
 
 
 ## Reserva (m) que as barreiras que faltam ainda vão cobrar.
@@ -1509,6 +1509,8 @@ func _marcos() -> void:
 		nv = int(floorf(float(r["d"]) / q))
 	if nv > volta and float(r["done"]) < 0.0:
 		volta = nv
+		if OS.has_environment("DBG"):
+			print("  %d: %dº a %.0f m  esforço %.3f justo %.3f cmd %.3f  W %.2f G %.3f L %.2f  roda %d  x%d" % [volta, int(r["pos"]), _D[ord[0]] - float(r["d"]), float(r.get("ve", 0.0)) / float(r["cv"]), _justo(r) * float(r.get("cf", 1.0)) / float(r["cv"]), cmd, float(r["W"]), float(r["G"]), float(r["L"]), cola, roundi(W)])
 		passagens.append(gun)
 		if W <= 1.0 and not estrada and falta > 5.0:
 			var ult := passagens[-1] - (passagens[-2] if passagens.size() > 1 else 0.0)
@@ -2002,8 +2004,11 @@ func _bot(_dt: float) -> void:
 		Ctl.bot_btn["x"] = int(gun * 6.0) % 2 == 0
 	if not foge and cola < 0 and gun > 8.0 and float(r["ah"]) > 0.5 and dl > 120.0 and int(gun * 2.0) % 3 == 0:
 		var j := _escolhe_roda()
-		if j >= 0 and float(run[j]["d"]) - float(r["d"]) < 9.0 and float(run[j]["v"]) < _justo(r) * 1.07:
+		if j >= 0 and float(run[j]["d"]) - float(r["d"]) < 9.0 and float(run[j]["v"]) < _justo(r) * 1.07 and (L < 2500.0 or float(run[j]["vm"]) > _justo(r) * 0.972):
 			Ctl.bot_btn["b"] = true
+	# a roda ficou lenta e o pelotão vai embora: larga dela e segue no próprio ritmo
+	elif not foge and cola >= 0 and L > 2500.0 and float(run[cola]["vm"]) < _justo(r) * 0.962 and _D[ord[0]] - float(r["d"]) > 7.0 and int(gun * 2.0) % 3 == 0:
+		Ctl.bot_btn["b"] = true
 	if kind == "marcha":
 		Ij = minf(Ij, _limite(r) * (0.985 if dl > 700.0 else 1.004) * cf / float(r["cv"]))
 	var quero := Ij * (1.0 + _margem(r) if cola >= 0 and not foge else 0.997)

@@ -21,7 +21,7 @@ func _ready() -> void:
 	for q in str(a.get("fotos", "")).split(",", false):
 		fotos.append(q)
 	var tira := not fotos.is_empty() or a.has("menu")
-	Cast.stub = not tira
+	Cast.stub = not tira or OS.get_cmdline_user_args().has("--stub")
 	if a.has("nivel"):
 		Gfx.apply(int(a["nivel"]))
 	var out := str(a.get("out", "/tmp/pista_x"))
@@ -166,7 +166,7 @@ func _combinada(s: Sport, hud: Hud, fotos: Array, out: String, a: Dictionary) ->
 		Sport.draw_anim = k == int(s.get("stage")) and not a.has("sem3d")
 		if ja:
 			Sport.draw_anim = true
-			for z in 12:
+			for z in (3 if q.left(1) == "c" else 12):
 				s.advance(1.0 / 60.0, true)
 			await _foto("%s_%d.jpg" % [out, nf], s, hud, 0, 0.0)
 			nf += 1
