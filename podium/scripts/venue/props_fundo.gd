@@ -268,3 +268,343 @@ static func pe_na_barreira(z: float, hh: float, alt: float) -> Dictionary:
 		[4.30, {"hip": Vector3(0, 0.93, 0) * k, "rot": Vector3(8, 0, 0), "spine": Vector3(6, 0, 0), "fl": Vector3(0.09, 0.55, -0.50), "fr": Vector3(-0.08, 0.09, 0.10), "al": Vector3(-15, 14, 0), "el": 90.0, "ar": Vector3(20, 14, 0), "er": 90.0}],
 	]
 	return Athlete.sample_keys(keys, z)
+
+
+# ------------------------------------------------------------------ marcha atlética
+
+## Circuito de 1 km numa avenida: duas pistas de rua separadas por um canteiro e um retorno em cada ponta.
+const QM := 1000.0
+const RM := 6.5                    # raio do retorno na linha de medida
+const HM := (QM - TAU * RM) / 4.0  # meia reta
+const SAI := 234.0                 # da chegada até o fim da reta
+const MEIA_RUA := 10.8
+const ZONA := 895.0                # entrada da zona de punição, em metros depois da chegada
+const ZONA_X := -2.1               # lugar de quem cumpre, no bolsão do canteiro
+
+
+static func ponto_marcha(s: float) -> Transform3D:
+	return Venues.oval_point(s - SAI, HM, RM)
+
+
+static func curva_marcha(s: float) -> float:
+	var q := fposmod(s - SAI, QM)
+	var c := PI * RM
+	return 1.0 / RM if q < c or (q >= QM * 0.5 and q < QM * 0.5 + c) else 0.0
+
+
+## Monta a avenida e os oficiais. Devolve {juizes, relogio, quadro, zona}.
+static func marcha(w: Node3D, rng: RandomNumberGenerator) -> Dictionary:
+	var c := Venues.curve([Vector3(-HM - 60, 0, 0), Vector3(-120, 0, 0), Vector3(120, 0, 0), Vector3(HM + 60, 0, 0)])
+	_ceu(w, 0.0)
+	Venues.road(w, c, {"cidade": true, "w": MEIA_RUA * 2.0, "publico": 360.0, "publico_antes": 0.5, "sd": 8})
+	var b := Build.new()
+	_canteiro(w, b)
+	# chegada e largada pintadas, com pórtico só na faixa de quem chega
+	b.color(Color.WHITE, 0.7).mat("pintura")
+	for s: float in [0.0, QM - 97.5]:
+		var q := ponto_marcha(s)
+		b.quad(q * Vector3(0.45, 0.021, 0.03), q * Vector3(0.45, 0.021, -0.03), q * Vector3(-4.1, 0.021, -0.03), q * Vector3(-4.1, 0.021, 0.03))
+	_portico(w, b, ponto_marcha(1.0) * Transform3D(Basis.IDENTITY, Vector3(-1.75, 0, 0)), "CHEGADA", 6.4, Hud.CORAL)
+	# faixa azul da linha de medida
+	b.color(Color("#2f6fd0"), 0.7).mat("pintura")
+	for i in 250:
+		if i % 2 == 0:
+			var p := ponto_marcha(i * 4.0)
+			var q := ponto_marcha(i * 4.0 + 2.0)
+			b.quad(p * Vector3(0.04, 0.02, 0), p * Vector3(-0.04, 0.02, 0), q * Vector3(-0.04, 0.02, 0), q * Vector3(0.04, 0.02, 0))
+	var out := {"juizes": []}
+	var perto := ponto_marcha(3.2)
+	out["relogio"] = PropsPista.finish_clock(w, Props.facing(perto * Vector3(1.9, 0.14, 0), perto * Vector3(-1.0, 0, -22.0)))
+	# quadro dos cartões, voltado para quem vem
+	var qd := ponto_marcha(QM - 38.0)
+	out["quadro"] = Props.scoreboard(w, Props.facing(qd * Vector3(2.4, 0.14, 0), qd * Vector3(-0.5, 0, -16.0)), 2.5, 1.7, 0.75, "CARTÕES")
+	out["zona"] = _zona(w, b)
+	# mesa de água na reta oposta
+	_mesas(b, ponto_marcha(432.5) * Transform3D(Basis.IDENTITY, Vector3(-4.35, 0.0, 0)), 3)
+	w.add_child(b.node())
+	# oito juízes, uns no canteiro e outros junto da grade
+	var lugar := [70.0, 158.0, 262.0, 352.0, 452.0, 566.0, 700.0, 852.0]
+	for k in lugar.size():
+		var s := fposmod(float(lugar[k]) + rng.randf_range(-10, 10) + SAI, QM)
+		var fora := k % 3 == 1
+		var q := ponto_marcha(s)
+		var a := Cast.make(Person.create(["USA", "BRA", "FRA", "JPN", "MEX", "ITA", "AUS", "KEN"][k], "f" if k % 2 else "m", "tecnico", rng), "arbitro")
+		w.add_child(a)
+		var t := Props.facing(q * (Vector3(-4.2, 0.0, 0) if fora else Vector3(1.05, 0.14, 0)), q * Vector3(-1.2, 0, -9.0))
+		a.transform = t
+		var j := {"s": s, "a": a, "t": 0.0, "tipo": true, "fora": fora, "placas": [placa(true), placa(false)]}
+		a.hold(1, j["placas"][0])
+		a.hold(1, j["placas"][1])
+		a.hold(0, _prancheta())
+		a.grip = [1.0, 1.0]
+		a.set_process(false)
+		(out["juizes"] as Array).append(j)
+		juiz(j, 0.0)
+		a.advance(0.0)
+	return out
+
+
+static func _ceu(w: Node3D, cx: float) -> void:
+	Stage.sky(w, "manha", 60.0)
+	Stage.ground(w, "mato", Vector2(3400, 2000), Vector3(cx, -1.0, 0))
+	var h := Node3D.new()
+	w.add_child(h)
+	h.position = Vector3(cx, -2, 0)
+	Stage.hills(h, 900.0, 130.0, Color("#6f8f66"), 5)
+
+
+## Pórtico de treliça sobre a linha: duas torres com lastro, viga e lona com o nome nos dois lados.
+static func _portico(w: Node3D, b: Build, t: Transform3D, texto: String, larg: float, cor: Color) -> void:
+	var old := b.xf
+	b.at(t)
+	var hw := larg * 0.5
+	for sg: float in [-1.0, 1.0]:
+		b.color(Color("#c9cdd6"), 0.38).mat("galvanizado")
+		for e: Array in [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]]:
+			b.cyl(Vector3(sg * hw + e[0], 0, e[1]), Vector3(sg * hw + e[0], 5.35, e[1]), 0.025, 7)
+		for i in 13:
+			var y := 0.2 + i * 0.4
+			var z := 0.17 if i % 2 == 0 else -0.17
+			for x: float in [-0.17, 0.17]:
+				b.cyl(Vector3(sg * hw + x, y, z), Vector3(sg * hw + x, y + 0.4, -z), 0.012, 5)
+			b.cyl(Vector3(sg * hw - z, y, -0.17), Vector3(sg * hw + z, y + 0.4, -0.17), 0.012, 5)
+			b.cyl(Vector3(sg * hw - z, y, 0.17), Vector3(sg * hw + z, y + 0.4, 0.17), 0.012, 5)
+		b.color(Color("#2b3040"), 0.6).mat("concreto")
+		b.box(Vector3(sg * (hw + 0.02), 0.14, 0), Vector3(0.62, 0.28, 1.0), Basis.IDENTITY, 0.03)
+	b.color(Color("#c9cdd6"), 0.38).mat("galvanizado")
+	for y: float in [4.05, 5.35]:
+		for z: float in [-0.17, 0.17]:
+			b.cyl(Vector3(-hw, y, z), Vector3(hw, y, z), 0.025, 7)
+	b.color(cor, 0.8).mat("tecido")
+	b.box(Vector3(0, 4.7, 0), Vector3(larg - 0.5, 1.22, 0.42), Basis.IDENTITY, 0.0)
+	b.color(Color("#f4f4f2"), 0.8).mat("tecido")
+	for y: float in [4.13, 5.27]:
+		b.box(Vector3(0, y, 0), Vector3(larg - 0.5, 0.07, 0.43), Basis.IDENTITY, 0.0)
+	b.at(old)
+	for sg: float in [-1.0, 1.0]:
+		var n := Node3D.new()
+		n.transform = t
+		w.add_child(n)
+		Stage.label(n, texto, Vector3(0, 4.7, 0.235 * sg), 0.82, Color.WHITE, Vector3(0, 0 if sg > 0 else 180, 0))
+
+
+## Canteiro central de pontas redondas: guia de concreto, grama, sebes, flores e palmeiras.
+static func _canteiro(w: Node3D, b: Build) -> void:
+	var r := RM - 0.45
+	var fora := PackedVector2Array()
+	var dentro := PackedVector2Array()
+	for sg: float in [1.0, -1.0]:
+		for i in 17:
+			var y := (-PI / 2 + PI * i / 16.0)
+			var d := Vector2(cos(y) * sg, sin(y) * sg)
+			fora.append(Vector2(HM * sg, 0) + d * r)
+			dentro.append(Vector2(HM * sg, 0) + d * (r - 0.16))
+	Stage.patch(w, "mato", dentro, 0.13)
+	b.color(Color("#c9cac6"), 0.85).mat("concreto")
+	var n := fora.size()
+	for i in n:
+		var a := fora[i]
+		var c := fora[(i + 1) % n]
+		var a2 := dentro[i]
+		var c2 := dentro[(i + 1) % n]
+		b.quad(Vector3(a.x, 0.14, a.y), Vector3(a2.x, 0.14, a2.y), Vector3(c2.x, 0.14, c2.y), Vector3(c.x, 0.14, c.y))
+		b.quad(Vector3(a.x, 0.0, a.y), Vector3(a.x, 0.14, a.y), Vector3(c.x, 0.14, c.y), Vector3(c.x, 0.0, c.y))
+	var pts: Array = []
+	var x := -HM + 8.0
+	var k := 0
+	while x < HM - 6.0:
+		pts.append(Vector3(x, 0.13, 0))
+		if k % 2 == 0 and absf(x) < HM - 14.0:
+			Jardim.sebe(b, Vector3(x + 6.5, 0.42, 0), Vector3(8.0, 0.58, 1.1))
+		x += 13.0
+		k += 1
+	Stage.trees(w, pts, "palmeira", 12)
+	# placas de publicidade fictícia antes da chegada
+	var p0 := ponto_marcha(QM - 34.0) * Vector3(1.2, 0.14, 0)
+	var p1 := ponto_marcha(QM - 4.0) * Vector3(1.2, 0.14, 0)
+	Stage.boards(w, p1, p0, 0.8)
+
+
+## Bolsão pavimentado no canteiro, com grade, relógio e letreiro.
+static func _zona(w: Node3D, b: Build) -> Dictionary:
+	var q := ponto_marcha(ZONA + 3.0)
+	var old := b.xf
+	b.at(q)
+	b.color(Color("#8d4038"), 0.9).mat("borracha")
+	b.box(Vector3(2.0, 0.075, 0), Vector3(3.3, 0.15, 12.0), Basis.IDENTITY, 0.0)
+	b.color(Color("#f4f4f2"), 0.7).mat("pintura")
+	for z: float in [-5.9, 5.9]:
+		b.box(Vector3(2.0, 0.155, z), Vector3(3.3, 0.012, 0.06), Basis.IDENTITY, 0.0)
+	b.box(Vector3(0.42, 0.155, 0), Vector3(0.06, 0.012, 11.8), Basis.IDENTITY, 0.0)
+	b.at(old)
+	for i in 4:
+		ArchCity.barrier(b, q * Vector3(3.7, 0.14, -6.0 + i * 3.0), q * Vector3(3.7, 0.14, -3.0 + i * 3.0), Stage._mute(Stage.CORAL), true, true)
+	Stage.label(w, "ZONA DE PUNIÇÃO", q * Vector3(3.62, 0.74, 0), 0.42, Color.WHITE, Vector3(0, rad_to_deg(q.basis.get_euler().y) - 90.0, 0))
+	var d := Props.scoreboard(w, Props.facing(q * Vector3(3.0, 0.14, 5.2), q * Vector3(0.6, 0, -6.0)), 1.1, 0.55, 1.0, "")
+	Props.board_text(d, "t", "2:00", Vector2.ZERO, 0.6, Color("#ffd23d"))
+	return d
+
+
+## Fila de mesas de água com garrafas, viradas para quem passa (+X do quadro t).
+static func _mesas(b: Build, t: Transform3D, n: int) -> void:
+	var cores := [Color("#17c3b2"), Color("#ff6b5b"), Color("#ffc83d")]
+	for k in n:
+		var m := t * Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0, 0, (k - (n - 1) * 0.5) * 2.7))
+		Props.table(b, m, 2.3, {"col": Color("#1c4f9c"), "mon": 0, "cad": 0})
+		var old := b.xf
+		b.at(m)
+		for i in 11:
+			for f in 2:
+				if (i * 7 + f * 3 + k) % 6 != 0:
+					Props.bottle(b, Vector3(-1.0 + i * 0.2, 0.757, 0.08 + f * 0.17), cores[(i + k) % 3], 0.21)
+		b.at(old)
+
+
+## Placa amarela do juiz: til para perda de contato, ângulo para joelho dobrado. Desenho nos dois lados.
+static func placa(contato: bool) -> Node3D:
+	var b := Build.new()
+	b.color(Color("#20242f"), 0.6).mat("plastico")
+	b.cyl(Vector3(0, -0.07, 0), Vector3(0, 0.10, 0), 0.013, 8)
+	b.color(Color("#ffd21f"), 0.55).mat("plastico")
+	b.cyl(Vector3(0, 0.23, -0.004), Vector3(0, 0.23, 0.004), 0.135, 28)
+	b.color(Color("#15171d"), 0.7).mat("plastico")
+	for z: float in [-0.007, 0.007]:
+		var pts: Array = []
+		if contato:
+			for i in 13:
+				var u := i / 12.0
+				pts.append(Vector3(-0.085 + 0.17 * u, 0.23 + 0.034 * sin(u * TAU), z))
+		else:
+			pts = [Vector3(-0.06, 0.305, z), Vector3(0.065, 0.23, z), Vector3(-0.06, 0.155, z)]
+		b.tube(pts, 0.011, 6)
+	return b.node()
+
+
+static func _prancheta() -> Node3D:
+	var b := Build.new()
+	b.color(Color("#5b4632"), 0.6).mat("madeira")
+	b.box(Vector3(0.0, 0.06, 0.02), Vector3(0.012, 0.32, 0.23))
+	b.color(Color("#f6f6f2"), 0.8).mat("papel")
+	b.box(Vector3(0.008, 0.05, 0.02), Vector3(0.004, 0.27, 0.20))
+	return b.node()
+
+
+## Juiz da marcha: inclinado, olhando os pés de quem vem; ergue a placa por j.t segundos.
+static func juiz(j: Dictionary, dt: float) -> void:
+	var a: Athlete = j["a"]
+	j["t"] = maxf(0.0, float(j["t"]) - dt)
+	var on := float(j["t"]) > 0.0
+	var pl: Array = j["placas"]
+	(pl[0] as Node3D).visible = bool(j["tipo"])
+	(pl[1] as Node3D).visible = not bool(j["tipo"])
+	var r := {"spine": Vector3(24, 0, 0), "rot": Vector3(9, 0, 0), "al": Vector3(38, 6, 0), "el": 78.0, "ar": Vector3(14, 8, 0), "er": 24.0, "tl": Vector3(12, 7, 0), "kl": 20.0, "tr": Vector3(12, 7, 0), "kr": 20.0, "hip": Vector3(0, a.hip_h * 0.975, -0.05)}
+	if on:
+		r["spine"] = Vector3(6, 0, 0)
+		r["ar"] = Vector3(96, 10, 0)
+		r["er"] = 34.0
+	a.set_rig(r, 0.22)
+	if dt > 0.0:
+		a.advance(dt)
+
+
+## Metros de uma passada completa (dois passos).
+static func passo_marcha(v: float, hh: float) -> float:
+	return 2.32 * hh / 0.976 * pow(clampf(v, 1.0, 6.0) / 4.25, 0.60)
+
+
+## Marcha atlética. ph 0 = calcanhar esquerdo toca o chão. A perna da frente fica reta do contato até passar da vertical, o
+## quadril gira e cai do lado livre, os cotovelos ficam a 90 graus. ct abre um voo visível; jo dobra o joelho de apoio.
+static func marchador(ph: float, v: float, hh: float, ct: float, jo: float) -> Dictionary:
+	var k := hh / 0.976
+	var volta := passo_marcha(v, hh)
+	var chao := minf(1.0 * k, 0.515 * volta) * (1.0 - 0.13 * smoothstep(0.45, 1.0, ct))
+	var ap := chao / volta
+	ph = fposmod(ph, 1.0)
+	var cs := cos(TAU * ph)
+	var sn := sin(TAU * ph)
+	var gira := 13.0 * clampf(v / 4.2, 0.4, 1.15)
+	var cai := 5.5
+	var dobra := 0.045 * smoothstep(0.40, 1.0, jo) * k
+	var r := {"rot": Vector3(3.5, -gira * cs, -cai * sn), "spine": Vector3(2.5, gira * 1.75 * cs, cai * 1.5 * sn), "head": Vector3(-3, -gira * 0.6 * cs, -cai * 0.35 * sn)}
+	# altura do quadril: a que deixa reta a perna que acabou de tocar o chão
+	var q := fposmod(ph, 0.5)
+	q = minf(q, 0.5 - q)
+	var pe := _pe_marcha(q, ap, chao, k)
+	var zh := 0.111 * sin(deg_to_rad(gira * cos(TAU * q))) * k
+	var alto := pe.y + sqrt(maxf(0.2, pow(0.899 * k, 2.0) - pow(pe.z - zh, 2.0))) + 0.007 * k - 0.111 * sin(deg_to_rad(cai * sin(TAU * q))) * k
+	r["hip"] = Vector3(0.018 * k * sn, alto - dobra + 0.018 * k * smoothstep(0.5, 1.0, ct) * absf(cs), 0)
+	for e: Array in [["fl", ph, 1.0], ["fr", fposmod(ph + 0.5, 1.0), -1.0]]:
+		var f := _pe_marcha(float(e[1]), ap, chao, k)
+		var sg: float = e[2]
+		r[e[0]] = Vector3(sg * f.x, f.y, f.z)
+		var g := deg_to_rad(_ponta(float(e[1]), ap))
+		r[str(e[0]) + "f"] = Vector3(0.05 * sg, sin(g), cos(g))
+	r["al"] = Vector3(-16.0 - 36.0 * cs, 12, 0)
+	r["ar"] = Vector3(-16.0 + 36.0 * cs, 12, 0)
+	r["el"] = 92.0 + 8.0 * cs
+	r["er"] = 92.0 - 8.0 * cs
+	return r
+
+
+## Inclinação do pé (graus, ponta para cima positivo) na fase f da passada.
+static func _ponta(f: float, ap: float) -> float:
+	if f < ap:
+		var u := f / ap
+		return 22.0 * (1.0 - smoothstep(0.0, 0.20, u)) - 58.0 * smoothstep(0.48, 1.0, u)
+	var w := (f - ap) / (1.0 - ap)
+	return lerpf(-58.0, 22.0, smoothstep(0.0, 0.85, w))
+
+
+## Tornozelo em relação ao quadril: apoio que rola do calcanhar à ponta e balanço baixo.
+static func _pe_marcha(f: float, ap: float, chao: float, k: float) -> Vector3:
+	if f < ap:
+		var u := f / ap
+		var g := deg_to_rad(-minf(0.0, _ponta(f, ap)))
+		var c := deg_to_rad(maxf(0.0, _ponta(f, ap)))
+		var z := 0.38 * k * chao / (1.0 * k) - chao * u + (0.13 - 0.13 * cos(g) + 0.069 * sin(g)) * k
+		return Vector3(0.028 * k, (0.069 * cos(g) + 0.13 * sin(g) + 0.05 * sin(c)) * k, z)
+	var w := (f - ap) / (1.0 - ap)
+	var de := _pe_marcha(ap * 0.9999, ap, chao, k)
+	var ate := _pe_marcha(0.0, ap, chao, k)
+	var m := lerpf(w, smoothstep(0.0, 1.0, w), 0.72)
+	return Vector3((0.028 + 0.05 * sin(PI * w)) * k, lerpf(de.y, ate.y, w) + 0.125 * k * sin(PI * pow(w, 0.72)), lerpf(de.z, ate.z, m))
+
+
+# ------------------------------------------------------------------ maratona
+
+## Rua da cidade com largada, chegada e o posto de água, que a prova leva para onde precisa. Devolve o posto.
+static func maratona(w: Node3D, c: Curve3D, s0: float, s1: float) -> Node3D:
+	_ceu(w, 600.0)
+	Venues.road(w, c, {"cidade": true, "w": 9.0, "publico": 620.0, "publico_antes": 0.4})
+	var b := Build.new()
+	_portico(w, b, Venues.road_xf(c, s0), "LARGADA", 9.8, Hud.TEAL)
+	_portico(w, b, Venues.road_xf(c, s1), "CHEGADA", 9.8, Hud.CORAL)
+	b.color(Color.WHITE, 0.7).mat("pintura")
+	for s: float in [s0, s1]:
+		var q := Venues.road_xf(c, s)
+		b.quad(q * Vector3(4.2, 0.022, 0.05), q * Vector3(4.2, 0.022, -0.05), q * Vector3(-4.2, 0.022, -0.05), q * Vector3(-4.2, 0.022, 0.05))
+	# linha azul do caminho mais curto
+	b.color(Color("#2f6fd0"), 0.7).mat("pintura")
+	var L := c.get_baked_length()
+	var d := 8.0
+	while d < L - 12.0:
+		var p := Venues.road_xf(c, d)
+		var q := Venues.road_xf(c, d + 3.0)
+		b.quad(p * Vector3(0.35, 0.021, 0), p * Vector3(0.25, 0.021, 0), q * Vector3(0.25, 0.021, 0), q * Vector3(0.35, 0.021, 0))
+		d += 6.0
+	w.add_child(b.node())
+	var m := Node3D.new()
+	w.add_child(m)
+	var bm := Build.new()
+	_mesas(bm, Transform3D(Basis.IDENTITY, Vector3(-3.95, 0.0, 0)), 4)
+	m.add_child(bm.node())
+	Stage.label(m, "ÁGUA", Vector3(-4.35, 2.35, -5.6), 0.5, Color("#1c4f9c"), Vector3(0, 180, 0))
+	m.visible = false
+	return m
+
+
+## Garrafa que vai na mão.
+static func garrafa() -> Node3D:
+	var b := Build.new()
+	Props.bottle(b, Vector3(0, -0.10, 0), Color("#17c3b2"), 0.2)
+	return b.node()
