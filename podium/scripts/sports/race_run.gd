@@ -12,6 +12,8 @@ extends Sport
 
 const Cena = preload("res://scripts/venue/props_fundo.gd")
 const GAP := 1.45                  # do peito de quem segue ao de quem vai na frente
+const AR := 0.050                  # parte do custo que é vencer o ar
+const VACUO := 0.66
 const LADO := 0.62                 # largura de um corredor com os braços
 const KF := 1.127                  # tempo feminino de referência sobre o masculino
 const R0 := 36.8                   # raio da linha de medida
@@ -32,8 +34,8 @@ const CFG := {
 	"3000obs": {"L": 3000.0, "T": 474.0, "D": 185.0, "top": 8.10, "dur": 0.32, "folga": 0.92, "W": 10.0, "fim": 640.0, "momentos": 3},
 	"5000": {"L": 5000.0, "T": 779.0, "D": 190.0, "top": 8.15, "dur": 0.45, "folga": 0.90, "W": 15.0, "fim": 620.0, "momentos": 4},
 	"10000": {"L": 10000.0, "T": 1628.0, "D": 190.0, "top": 8.0, "dur": 0.7, "folga": 0.915, "W": 40.0, "fim": 560.0, "momentos": 5},
-	"marcha": {"L": 21097.5, "T": 5085.0, "amp": 2.6, "D": 110.0, "top": 4.76, "dur": 0.8, "folga": 0.975, "W": 95.0, "fim": 300.0, "momentos": 5, "cv": 1.035, "Lg": 1.32},
-	"maratona": {"L": 42195.0, "T": 7590.0, "amp": 2.4, "D": 175.0, "top": 7.25, "dur": 1.0, "folga": 0.975, "W": 118.0, "fim": 420.0, "momentos": 7, "cv": 1.055, "Lg": 0.985},
+	"marcha": {"L": 21097.5, "T": 5085.0, "amp": 3.8, "D": 110.0, "top": 4.76, "dur": 0.8, "folga": 0.975, "W": 95.0, "fim": 300.0, "momentos": 5, "cv": 1.035, "Lg": 1.32},
+	"maratona": {"L": 42195.0, "T": 7590.0, "amp": 3.4, "D": 175.0, "top": 7.25, "dur": 1.0, "folga": 0.975, "W": 118.0, "fim": 420.0, "momentos": 7, "cv": 1.055, "Lg": 0.985},
 }
 const PERFIL := {"puxador": ["Puxador", "Puxadora"], "chutador": ["Chutador", "Chutadora"], "tatico": ["Tático", "Tática"], "irregular": ["Irregular", "Irregular"]}
 const ZONAS := [[0.0, "SOLTO"], [0.965, "LIMIAR"], [1.035, "FORTE"], [1.15, "MUITO FORTE"], [1.30, "MÁXIMO"]]
@@ -176,11 +178,11 @@ func _corpo(i: int, faixa: Array) -> Dictionary:
 	var vk := Vr / (L / float(C["T"]))           # fator de velocidade feminino
 	var d := float(C["D"]) * vk * (1.0 + 0.15 * res)
 	var cv := Vr * float(C["cv"]) if C.has("cv") else (L - float(C["D"]) * vk) / (L / Vr)
-	cv *= (1.0 + 0.017 * float(C.get("amp", 1.0)) * lim) * k
-	var top := float(C["top"]) * vk * (1.0 + 0.065 * _dm(i, "arrancada")) * pow(k, 0.55)
+	cv *= (1.0 + 0.011 * float(C.get("amp", 1.0)) * lim) * k
+	var top := float(C["top"]) * vk * (1.0 + 0.055 * _dm(i, "arrancada")) * pow(k, 0.55)
 	var tol := dom(i, "calor") if (people[i].get("atr", {}) as Dictionary).has("calor") else 0.6
 	return {"i": i, "d": 0.0, "x": 0.4, "lx": 0.4, "v": 0.0, "vm": Vr, "I": 1.0, "cv": cv, "D": d, "top": top,
-		"eco": (1.0 - 0.011 * _dm(i, "economia")), "res": 1.0 + 0.35 * res, "W": 1.0, "E": 1.0, "L": 0.0, "G": 1.0, "cap": 9.0,
+		"eco": (1.0 - 0.008 * _dm(i, "economia")), "res": 1.0 + 0.35 * res, "W": 1.0, "E": 1.0, "L": 0.0, "G": 1.0, "cap": 9.0,
 		"calor": (Clima.cansa(float(C["dur"]), tol) - 1.0) * 0.16, "done": -1.0, "apagou": false, "abrigo": 0.0, "dr": false, "sprint": 0.0,
 		"prox": rng.randf_range(0.4, 1.0), "alvo": -1, "passa": -1.0, "modo": "", "ph": rng.randf(), "raia": -1, "pos": i + 1, "sobe": 0.0,
 		"solto": 0.0, "fechado": 0.0, "gx": 0.0, "out": false, "fr": -1.0, "fl": -1.0, "bar": 0, "salto": -1.0,
@@ -544,9 +546,10 @@ func _corre(r: Dictionary, k: int, h: float) -> void:
 	var alvo := int(r["alvo"])
 	if alvo >= 0:
 		var g := _D[alvo] - d
-		vt = minf(vt, _V[alvo] + clampf((g - GAP * 1.05) * 0.75, -1.2, 1.0 if i != me or resp_t <= 0.0 else 1.6))
+		var va := lerpf(float(run[alvo]["vm"]), _V[alvo], 0.35) if absf(float(run[alvo]["vm"]) - _V[alvo]) < 0.35 else _V[alvo]
+		vt = minf(vt, va + clampf((g - GAP * 1.05) * (0.30 if g < 4.0 else 0.45), -1.0, 1.0 if i != me or resp_t <= 0.0 else 1.6))
 	if ah < GAP * 1.7:
-		vt = minf(vt, _V[aj] + (ah - GAP) * 1.4)
+		vt = minf(vt, _V[aj] + (ah - GAP * 0.92) * 1.3)
 	vt = maxf(vt, 0.4)
 	if kind == "marcha":
 		vt *= 1.0 - 0.016 * float(r["firma"])
@@ -609,10 +612,10 @@ func _saiu_da_raia(r: Dictionary) -> bool:
 	return kind != "800" or float(r["d"]) > CURVA + 1.0
 
 
-## Resistência do ar: 5,5% do custo no ritmo da prova. O vácuo tira até três quartos; vento contra pesa ao quadrado.
+## Resistência do ar: 5% do custo no ritmo da prova. O vácuo tira até dois terços; vento contra pesa ao quadrado.
 func _ar(r: Dictionary, v: float, abrigo: float) -> float:
 	var va := maxf(0.0, v - _vento.dot(_rumo(float(r["d"]))))
-	return 0.945 + 0.055 * pow(va / Vr, 2.0) * (1.0 - 0.76 * abrigo)
+	return 1.0 - AR + AR * pow(va / Vr, 2.0) * (1.0 - VACUO * abrigo)
 
 
 ## Direção da corrida ali (sem montar a transformação inteira).
@@ -664,8 +667,8 @@ func _gasta(r: Dictionary, v: float, cf: float, h: float) -> void:
 	# trocar de ritmo custa: acelerar o corpo gasta mais do que manter, e dói mais em quem já está ácido
 	var vm := float(r["vm"])
 	r["vm"] = lerpf(vm, v, 1.0 - exp(-h / 2.5))
-	if v - vm > 0.07 and gun > 6.0:
-		var troca := v * (v - vm - 0.07) * (1.0 - exp(-h / 2.5)) * 0.8 * (1.0 + 0.9 * lac) / D
+	if v - vm > 0.13 and gun > 6.0:
+		var troca := v * (v - vm - 0.13) * (1.0 - exp(-h / 2.5)) * 0.8 * (1.0 + 0.9 * lac) / D
 		if int(r["i"]) == me and resp_t > 0.0:
 			troca *= 0.6
 		exc += troca * D
@@ -1353,13 +1356,15 @@ func _tv(dt: float) -> void:
 		if alvo_d < 0.0:
 			alvo_d = float(r["d"]) + 45.0
 		var resto := alvo_d - float(r["d"])
-		W = clampf(1.0 + resto / maxf(0.5, float(r["v"]) * 0.2), 1.0, W)
+		W = clampf(1.0 + resto / maxf(0.5, float(r["v"]) * 0.2), 1.0, minf(W * (1.0 + dt * 5.0), float(C["W"])))
 		if resto < 0.6:
 			_pousa()
 	else:
 		# freia a transmissão até a pista desenhada fechar uma volta inteira de diferença
 		var resto := fposmod(off, _volta_m())
-		W = clampf(1.0 + resto / maxf(0.5, float(r["v"]) * 0.2), 1.0, W)
+		if _volta_m() - resto < 0.6:
+			resto = 0.0                     # mal tinha saído do tempo real
+		W = clampf(1.0 + resto / maxf(0.5, float(r["v"]) * 0.2), 1.0, minf(W * (1.0 + dt * 5.0), float(C["W"])))
 		if resto < 0.12:
 			off = 0.0
 			_pousa()
@@ -1781,7 +1786,7 @@ func _avisos(h: Hud, r: Dictionary) -> void:
 		s = "PRESO NO CAIXOTE"
 		cor = Hud.CORAL
 	elif float(r["abrigo"]) > 0.3:
-		s = "VÁCUO  −%s%%" % Sport.num(100.0 * 0.055 * 0.76 * float(r["abrigo"]), 1)
+		s = "VÁCUO  −%s%%" % Sport.num(100.0 * AR * VACUO * float(r["abrigo"]), 1)
 		if cola >= 0:
 			var pf := str(run[cola]["perfil"])
 			s += "   ·   NA RODA DE %s (%s)" % [str(people[cola]["sobrenome"]).to_upper(), str(PERFIL[pf][1 if fem else 0]).to_lower()]
@@ -1934,9 +1939,9 @@ func _bot(_dt: float) -> void:
 				Ctl.bot_btn["x"] = g < 2.4 and int(gun * 20.0) % 2 == 0
 				return
 	# último ataque: quando a reserva paga o caminho até a linha
-	var foge := dl < _alcance(r) * 0.92 and dl < 420.0 or dl < 140.0
+	var foge := dl < _alcance(r) * 1.05 and dl < 420.0 or dl < 140.0
 	if foge:
-		Ctl.bot_btn["a"] = dl < _alcance(r) * 0.86 and float(r["W"]) > 0.02
+		Ctl.bot_btn["a"] = dl < _alcance(r) * 0.74 and float(r["W"]) > 0.02
 		if cola >= 0 and not Ctl.bot_btn["a"]:
 			Ctl.bot_btn["b"] = int(gun * 4.0) % 2 == 0
 	if not foge and _pode_responder() and gun - float(ataque["t"]) > 0.7 and float(r["W"]) > 0.3:
@@ -1947,7 +1952,7 @@ func _bot(_dt: float) -> void:
 			Ctl.bot_btn["b"] = true
 	if kind == "marcha":
 		Ij = minf(Ij, _limite(r) * (0.985 if dl > 700.0 else 1.004) * cf / float(r["cv"]))
-	var quero := Ij * (1.0 + _margem(r) if cola >= 0 else 0.997)
+	var quero := Ij * (1.0 + _margem(r) if cola >= 0 and not foge else 0.997)
 	Ctl.bot_dir.y = clampf((quero - cmd) * 12.0, -1.0, 1.0)
 	if foge or cola < 0:
 		var lx := _linha(me, k, float(r["v"]) + (0.4 if foge else 0.0))
