@@ -8,7 +8,7 @@ extends FieldEvent
 const Z := 29.5                    # corredor no gramado, paralelo à reta
 const BOARD := 16.0                # x da tábua ou do ponto de impulso
 const HOLD_W := 0.3                # segundos de botão segurado que abrem o ângulo
-const TRIPLO_M := 1.206             # rendimento do impulso no triplo masculino
+const TRIPLO_M := 1.222             # rendimento do impulso no triplo masculino
 const POLES := [
 	{"n": "MOLE", "d": "Dobra com qualquer corrida, mas devolve menos: teto mais baixo.", "bonus": -0.14, "need": 0.0, "deep": 0.12},
 	{"n": "MÉDIA", "d": "Equilíbrio entre facilidade e altura.", "bonus": 0.0, "need": 0.5, "deep": 0.0},
@@ -1162,7 +1162,7 @@ func _vault(dt: float) -> void:
 	# vara dura sem energia não dobra: devolve o atleta
 	var lack := maxf(0.0, float(pl["need"]) - last_e)
 	var dx := depth - float(POSTS[post_i])
-	var reach := (4.42 if not fem else 3.34) + 0.55 * phase_q + 1.0 * (q - 0.5) + 0.42 * hq + 0.06 * (dom(me, "encaixe") + dom(me, "inversao")) + byd(0.12, 0.0, -0.08) + float(pl["bonus"]) - lack * 2.6 + float(ev["p"].get("sobe", 0.0))
+	var reach := (4.47 if not fem else 3.38) + 0.55 * phase_q + 1.0 * (q - 0.5) + 0.42 * hq + 0.06 * (dom(me, "encaixe") + dom(me, "inversao")) + byd(0.12, 0.0, -0.08) + float(pl["bonus"]) - lack * 2.6 + float(ev["p"].get("sobe", 0.0))
 	reach += 0.85 * _extra_energy()
 	var eff := reach - 1.6 * dx * dx
 	# A nota fica definida ao apertar. O empurrão se distribui pela extensão dos braços.
@@ -1206,7 +1206,7 @@ func _fecha_alturas(wait: float) -> void:
 		rows = _height_rows(true)
 	var top := float(rows[0]["valor"])
 	var l: Array = []
-	if top > 0.0 and not ev["p"].has("tent"):
+	if top > 0.0 and not ev["p"].has("tent") and bool((ev.get("fase", {}) as Dictionary).get("final", true)):
 		for x: Dictionary in rows:
 			if absf(float(x["valor"]) - top) < 0.0000005:
 				l.append(index_of(x["p"]))

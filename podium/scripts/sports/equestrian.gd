@@ -1019,7 +1019,7 @@ func _jo_abre() -> bool:
 	for i in people.size():
 		if float(rival[i][0]) == menos:
 			l.append(i)
-	if l.size() < 2 or etapa.has("n") and not bool(etapa.get("final", true)):
+	if l.size() < 2 or not bool((ev.get("fase", {}) as Dictionary).get("final", true)):
 		return false
 	for k in range(l.size() - 1, 0, -1):
 		var q := rng.randi_range(0, k)
