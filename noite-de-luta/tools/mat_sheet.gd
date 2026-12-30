@@ -3,7 +3,7 @@ extends SceneTree
 ## As posições de chão em 3D por três câmeras soltas (de lado, de cima e de três quartos), para
 ## conferir de perto o encaixe dos dois corpos. Uma linha por posição e instante.
 ## `--postura=0,1` prende cada posição nessas posturas de `mat_positions.gd`, uma linha para cada.
-## `--cameras=0` escolhe as câmeras (0 de lado, 1 de cima, 2 de três quartos) e `--cols=` as colunas da folha.
+## `--cameras=0` escolhe as câmeras (0 de lado, 1 de cima, 2 a 4 de três quartos) e `--cols=` as colunas da folha.
 ## `--passa=meia` ou `--passa=guarda:1` troca de posição (e de quem está por cima) e lê `--t` a partir daí.
 ## `--fin=triangulo:b:guarda,mata_leao:t:costas` mostra finalizações encaixadas (golpe, quem ataca, posição).
 ## `--lance=soco|cotovelada|martelo|joelhada` solta esse golpe e lê `--t` a partir dele.
@@ -123,11 +123,17 @@ func _initialize() -> void:
 			if ((act + then != "" or row.size() > 2) and not sent) or clock - landed < times[next]:
 				continue
 			next += 1
-			var mid := ((view._figs[0].frame_hip as Vector3) + (view._figs[1].frame_hip as Vector3) + (view._figs[0].frame_head as Vector3) + (view._figs[1].frame_head as Vector3)) * 0.25
+			var mid := Vector3.ZERO
+			for who: PackedVector3Array in view._floor.shown:
+				for k: int in [1, 9, 10, 11, 12, 13, 14]:
+					mid += who[k] / 14.0
+			for node: Node in view.find_children("*", "Node3D", true, false):
+				if view._ref_fig.values().has(node):
+					(node as Node3D).visible = false
 			view._hud.visible = false
-			view._cam.fov = 36.0
+			view._cam.fov = 24.0
 			for n: int in cams:
-				var c: Array = [[Vector3(0.0, 2.6, 12.5), Vector3.UP], [Vector3(0.0, 13.0, 0.1), Vector3.FORWARD], [Vector3(9.0, 5.0, -8.0), Vector3.UP]][n]
+				var c: Array = [[Vector3(0.0, 2.6, 12.5), Vector3.UP], [Vector3(0.0, 13.0, 0.1), Vector3.FORWARD], [Vector3(9.0, 5.0, -8.0), Vector3.UP], [Vector3(-9.0, 5.0, 6.0), Vector3.UP], [Vector3(-9.0, 5.0, -6.0), Vector3.UP]][n]
 				view._cam.look_at_from_position(mid + (c[0] as Vector3), mid, c[1])
 				await process_frame
 				await process_frame

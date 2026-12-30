@@ -2,6 +2,10 @@
 
 **Vai continuar o trabalho agora? Comece pela [PASSAGEM.md](PASSAGEM.md):** estado da 4.23, pendências e próximo passo.
 
+## Em aberto — Luta rápida, Competição, Noite e Arcade
+
+[Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
+
 ## Rodada 252 de 30/12/2026 — CagePulse MMA 4.23.0 (versionCode 286) — Luta em 3D refeita, momentos decisivos e Combate enxuto
 
 Base `dd472af8` da 4.22.1. Pedidos do dono: levar os gráficos e a modelagem ao nível de duas imagens do UFC Undisputed 3, "os corpos n PARECEM pessoas reais", e "capriche mais no impacto dos golpes, postura, quebra ali de quadril mais realista, dano e sangue imensamente mais realista, cabelos e barbas muito melhores". Detalhes em [CORPO_ESTUDIO.md](CORPO_ESTUDIO.md).

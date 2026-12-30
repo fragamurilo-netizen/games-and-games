@@ -19,6 +19,8 @@ extends Node
 
 signal world_changed
 
+const Exhibition := preload("res://scripts/systems/exhibition_roster.gd")
+
 const SAVE_PATH := "user://carreira.sav"
 ## Save das versões até a 1.32 (JSON puro, mesma primeira linha de resumo).
 const LEGACY_PATH := "user://carreira.json"
@@ -110,6 +112,7 @@ func user_team() -> Team:
 
 func start_career(w: GameWorld) -> void:
 	WorldEditorBase.release()
+	Exhibition.release()
 	world = w
 	RealWorld.sync(w)
 	rev += 1
@@ -390,6 +393,7 @@ static func _remove(path: String) -> void:
 func load_save() -> bool:
 	_wait_task()
 	WorldEditorBase.release()
+	Exhibition.release()
 	var t0 := Time.get_ticks_usec()
 	var path := save_path()
 	if not FileAccess.file_exists(path):

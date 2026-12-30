@@ -288,6 +288,9 @@ const UFC_VENUES := {
 
 
 static func venue(w: GameWorld, ev: FightEvent) -> String:
+	# Fora da carreira, a arena é a que o jogador escolheu (ExhibitionShow).
+	if w != null and w.event_counters.has("_arena"):
+		return String(w.event_counters["_arena"])
 	if ev == null or ev.tier != 2 or not licensed() or org_key(w, ev) != "ufc":
 		return ""
 	if Calendar.ufc_calendar(w):

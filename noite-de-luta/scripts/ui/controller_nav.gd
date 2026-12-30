@@ -107,6 +107,10 @@ func _move(side:int) -> void:
 	var target:Control
 	if focus == null or (UIManager.has_modal() and not scope.is_ancestor_of(focus)):
 		target = _first(scope)
+	elif focus.has_method(&"pad_move") and focus.call(&"pad_move", side):
+		# O próprio controle usou a direção (rodar um elenco, trocar uma opção): o foco fica nele.
+		_mark(focus)
+		return
 	else:
 		target = focus.find_valid_focus_neighbor(side as Side)
 		# Uma coluna de botões pode ficar fora da área recortada.
@@ -254,13 +258,19 @@ static func guide() -> void:
 	device.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	col.add_child(device)
 	for entry in [
-		["MENU", "A   Selecionar     B   Voltar     Start   Opções", "Direcional ou analógico esquerdo para navegar. LB e RB trocam de área na carreira."],
-		["LUTA RÁPIDA", "LB / RB   Atleta     X   Comparar     Y   Pose     Start   Lutar"],
-		["LUTA", "X  Y  A  B   Ações     LB   Segunda fileira", "RB   Guarda     RT   Esquiva     LB + RT   Checar", "R3   Sprawl     L3   Base     LT   Mais golpes", "Back   Câmera     Start   Pausa"],
-		["TRANSMISSÃO", "Start   Pausa     Y   Lutar     Back   Câmera", "X   Tela cheia     RB   Velocidade"],
-		["REPRISE", "LB e RB   Lances     Start   Pausa", "X   Tela cheia     Y   Velocidade     Back   Ângulo 3D"]]:
+		["MENU", ["accept", "Selecionar"], ["cancel", "Voltar"], ["options", "Opções"], ["page_left", "Área anterior"], ["page_right", "Próxima área"]],
+		["TRANSMISSÃO", ["options", "Pausa"], ["norte", "Lutar"], ["view", "Câmera"], ["oeste", "Tela cheia"], ["r1", "Velocidade"]],
+		["REPRISE", ["l1", "Lance anterior"], ["r1", "Próximo lance"], ["options", "Pausa"], ["norte", "Velocidade"], ["view", "Ângulo 3D"]]]:
 		col.add_child(UIKit.label(I18n.t(entry[0]),"Section"))
-		for line in entry.slice(1):
-			col.add_child(UIKit.label(I18n.t(line),"Small",true))
+		var flow := HFlowContainer.new()
+		flow.add_theme_constant_override(&"h_separation",18)
+		flow.add_theme_constant_override(&"v_separation",8)
+		for pair:Array in entry.slice(1):
+			var item := UIKit.hbox(6)
+			item.add_child(PadIcons.make(pair[0],32))
+			item.add_child(UIKit.label(I18n.t(pair[1]),"Small"))
+			flow.add_child(item)
+		col.add_child(flow)
+	col.add_child(ControlGuide.pages(true))
 	col.add_child(UIKit.button(I18n.t("Fechar"),"PrimaryButton",UIManager.close_modal))
 	UIManager.show_modal(col)

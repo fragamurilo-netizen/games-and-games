@@ -14,6 +14,8 @@ Ao final de uma **Luta rápida**, use **Revanche** para disputar a série até d
 
 ## Noite de lutas
 
+O Modo Noite agora abre numa mesa para montar o card. Veja [os modos de jogo](MODOS_DE_JOGO.md).
+
 Abra **Noite de lutas** no menu. O primeiro card vem pronto. Em **Nova noite**, escolha São Paulo, Tóquio, Las Vegas, Paris ou Sydney e um card com três, cinco ou sete lutas. A cidade define o regulamento. Confira se a sede tem grade ou ringue antes de montar os confrontos.
 
 1. Selecione uma dupla no card. **Comparar** mostra cinco fundamentos dos dois atletas. Depois da luta, as barras passam a mostrar o que cada um produziu. Em janelas largas, a comparação aparece ao lado do cartaz na abertura de um card de três ou cinco lutas quando há espaço.
@@ -23,6 +25,8 @@ Abra **Noite de lutas** no menu. O primeiro card vem pronto. Em **Nova noite**, 
 5. Para guardar a noite, termine todas as lutas antes de criar a próxima. O jogo arquiva o card concluído com as reprises em **Noites anteriores**. **Voltar à noite atual** recupera o evento em andamento. Substituir uma noite incompleta descarta os resultados dela.
 
 ## Comandos
+
+A luta abre com o esquema **Jogo** ([mapa completo, anel de finalização e reprises](LUTA_JOGO.md)). A tabela abaixo é a do **Painel de ações**, que continua em **Pausa > Comandos da luta**.
 
 | Ação | Toque ou mouse | Teclado | Controle padrão Xbox |
 |---|---|---|---|

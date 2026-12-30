@@ -5,10 +5,13 @@ const Archive := preload("res://scripts/systems/bout_recording.gd")
 const ARCHIVE := "user://noites"
 const FILE := "user://noite_de_lutas.sav"
 const CITIES := [["São Paulo", "BRA"], ["Tóquio", "JPN"], ["Las Vegas", "USA"], ["Paris", "FRA"], ["Sydney", "AUS"]]
+const MAX_BOUTS := 13
+## No nome do arquivo, as noites com arena escolhida usam o número da arena a partir daqui.
+const ARENA_CODE := 100
 const DIVS := ["M70", "F57", "M77", "M93", "F61", "M66", "M84"]
 
 
-static func create(city: int, count: int, world_seed: int) -> GameWorld:
+static func create(city: int, count: int, world_seed: int, cast := true) -> GameWorld:
 	var w := GameWorld.new()
 	w.seed = world_seed
 	w.rng.seed = world_seed
@@ -20,6 +23,14 @@ static func create(city: int, count: int, world_seed: int) -> GameWorld:
 	ev.nation = CITIES[city][1]
 	ev.slots = count
 	w.events[ev.id] = ev
+	fill(w, count, cast)
+	return w
+
+
+## Abre as lutas do card. Sem `cast`, os atletas chegam depois, escolhidos pelo jogador.
+static func fill(w: GameWorld, count: int, cast := true) -> void:
+	var ev: FightEvent = w.events.values()[0]
+	var world_seed := w.seed
 	for n in count:
 		var b := Bout.new()
 		b.id = w.new_id()
@@ -31,7 +42,7 @@ static func create(city: int, count: int, world_seed: int) -> GameWorld:
 		w.bouts[b.id] = b
 		ev.bouts.append(b.id)
 		# A exibição avulsa já chega com a dupla escolhida.
-		if count > 1:
+		if cast and count > 1:
 			var div: String = DIVS[(n + world_seed) % DIVS.size()]
 			for id: int in [b.a, b.b]:
 				var f := FighterGenerator.make(w, div, 68.0 + 16.0 * n / (count - 1), w.rng.randi_range(22, 34))
@@ -41,7 +52,6 @@ static func create(city: int, count: int, world_seed: int) -> GameWorld:
 				# da mesma precisão para os resultados sobreviverem à retomada.
 				w.fighters[id] = Fighter.from_dict(f.to_dict())
 			b.division = div
-	return w
 
 
 static func replace_pair(w: GameWorld, b: Bout, pair: Array[Fighter], rounds: int) -> bool:
@@ -62,7 +72,7 @@ static func engine(w: GameWorld, b: Bout, broadcast := true) -> FightEngine:
 	# A ordem em que o jogador assiste ou simula as lutas não muda as demais.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([w.seed, b.id])
-	e.setup(w.fighter(b.a), w.fighter(b.b), b.rounds, false, rng, {
+	e.setup(w.fighter(b.a), w.fighter(b.b), b.rounds, b.title or b.belt != "" or b.lg in ["zen:t", "vfl:f"], rng, {
 		"ko": DataDB.division(b.division).get("ko", 1.0), "rules": Promotions.rules(w, w.event(b.event_id)),
 		"narrate": broadcast, "diagnostics": broadcast, "timeline": true, "capture": true, "adjustments": true})
 	return e
@@ -76,6 +86,7 @@ static func settle(w: GameWorld, b: Bout, e: FightEngine, res: Dictionary) -> vo
 	var winner := int(res.get("winner", -1))
 	b.result["winner_id"] = e.f[winner].id if winner >= 0 else -1
 	b.reel = e.reel.pack()
+	load("res://scripts/systems/exhibition_show.gd").crown(w, b)
 	Archive.capture(w, b, e)
 	w.event(b.event_id).done = w.bouts.values().all(func(matchup: Bout): return matchup.status == "feita")
 
@@ -105,6 +116,11 @@ static func save(w: GameWorld, path: String = FILE) -> bool:
 		rows.fighters.append(f.to_dict())
 	for b: Bout in w.bouts.values():
 		rows.bouts.append(b.to_dict())
+	# Competição, arena e cinturão escolhidos no Modo Noite.
+	if not w.event_counters.is_empty():
+		rows["flags"] = w.event_counters
+		rows["belts"] = [w.champions, w.cont_belts, w.leagues]
+		rows["show"] = w.get_meta(&"show", {})
 	var bytes := var_to_bytes(rows)
 	var tmp := path + ".tmp"
 	var fp := FileAccess.open(tmp, FileAccess.WRITE)
@@ -132,7 +148,7 @@ static func restore(path: String = FILE) -> GameWorld:
 	var data: Variant = bytes_to_var(bytes)
 	if not data is Dictionary or data.get("v") != 1:
 		return null
-	if not data.get("events") is Array or data.events.size() != 1 or not data.get("bouts") is Array or data.bouts.size() not in [3, 5, 7]:
+	if not data.get("events") is Array or data.events.size() != 1 or not data.get("bouts") is Array or data.bouts.size() not in range(1, MAX_BOUTS + 1):
 		return null
 	if not data.get("fighters") is Array or data.fighters.size() != 2 * data.bouts.size():
 		return null
@@ -142,6 +158,12 @@ static func restore(path: String = FILE) -> GameWorld:
 	w.seed = int(data.seed)
 	w.rng.seed = w.seed
 	w.next_id = int(data.next_id)
+	if data.get("flags") is Dictionary:
+		w.event_counters = data.flags
+		w.champions = data.belts[0]
+		w.cont_belts = data.belts[1]
+		w.leagues = data.belts[2]
+		w.set_meta(&"show", data.show)
 	var ev := FightEvent.from_dict(data.events[0])
 	w.events[ev.id] = ev
 	for row: Dictionary in data.fighters:
@@ -178,13 +200,23 @@ static func archive(w: GameWorld) -> bool:
 	if not ev.done or DirAccess.make_dir_recursive_absolute(ARCHIVE) != OK:
 		return false
 	var code := -1
-	for i in CITIES.size():
+	var show: Dictionary = w.get_meta(&"show", {})
+	if show.has("arena"):
+		code = ARENA_CODE + int(show.arena)
+	for i in 0 if code >= 0 else CITIES.size():
 		if CITIES[i][0] == ev.city:
 			code = i
 	if code < 0:
 		return false
 	var name := "%d_%d_%d_%d.sav" % [int(Time.get_unix_time_from_system()), code, ev.slots, w.seed]
 	return save(w, ARCHIVE.path_join(name))
+
+
+static func _place(code: int) -> String:
+	if code in range(CITIES.size()):
+		return CITIES[code][0]
+	var arenas: Array = load("res://scripts/systems/exhibition_show.gd").ARENAS
+	return arenas[code - ARENA_CODE][1] if code - ARENA_CODE in range(arenas.size()) else ""
 
 
 static func archived() -> Array:
@@ -202,9 +234,10 @@ static func archived() -> Array:
 			continue
 		var code := int(parts[1])
 		var stamp := int(parts[0])
-		if code < 0 or code >= CITIES.size() or stamp < 0 or stamp > 9000000000 or parts[2] not in ["3","5","7"]:
+		var place := _place(code)
+		if place == "" or stamp < 0 or stamp > 9000000000 or int(parts[2]) not in range(1, MAX_BOUTS + 1):
 			continue
 		var time := Time.get_datetime_dict_from_unix_time(stamp + Time.get_time_zone_from_system().bias * 60)
-		var text := "%02d/%02d/%d   %02d:%02d    ·    %s    /    %s" % [time.day, time.month, time.year, time.hour, time.minute, CITIES[code][0], parts[2]]
+		var text := "%02d/%02d/%d   %02d:%02d    ·    %s    /    %s" % [time.day, time.month, time.year, time.hour, time.minute, place, parts[2]]
 		library.append({"name":text, "path":ARCHIVE.path_join(path)})
 	return library
