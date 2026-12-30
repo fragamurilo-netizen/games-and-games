@@ -141,8 +141,25 @@ static func desfoca(im: Image, forca: float) -> void:
 	var h := im.get_height()
 	var k := clampf(1.0 / maxf(forca * w, 1.0), 0.02, 1.0)
 	if k > 0.8: return
-	im.resize(maxi(4, int(w * k)), maxi(4, int(h * k)), Image.INTERPOLATE_LANCZOS)
-	im.resize(maxi(8, int(w * sqrt(k))), maxi(8, int(h * sqrt(k))), Image.INTERPOLATE_CUBIC)
+	if k > 0.3:
+		im.resize(maxi(4, int(w * k)), maxi(4, int(h * k)), Image.INTERPOLATE_LANCZOS)
+		im.resize(maxi(8, int(w * sqrt(k))), maxi(8, int(h * sqrt(k))), Image.INTERPOLATE_CUBIC)
+		im.resize(w, h, Image.INTERPOLATE_CUBIC)
+		return
+	# Borrão largo: três pontos por raio e duas passadas de sino, para a diagonal não sair em degraus.
+	im.resize(maxi(8, int(w * k * 2.6)), maxi(8, int(h * k * 2.6)), Image.INTERPOLATE_LANCZOS)
+	if im.get_format() != Image.FORMAT_RGBA8: im.convert(Image.FORMAT_RGBA8)
+	var mw := im.get_width()
+	var mh := im.get_height()
+	var b := im.get_data()
+	for eixo in [4, mw * 4]:
+		var g := b.duplicate()
+		var salto: int = eixo
+		for y in range(0 if salto == 4 else 2, mh if salto == 4 else mh - 2):
+			for x in range(2 if salto == 4 else 0, mw - 2 if salto == 4 else mw):
+				var o := (y * mw + x) * 4
+				for c in 4: b[o + c] = (g[o + c - salto * 2] + g[o + c + salto * 2] + (g[o + c - salto] + g[o + c + salto]) * 4 + g[o + c] * 6) >> 4
+	im.set_data(mw, mh, false, Image.FORMAT_RGBA8, b)
 	im.resize(w, h, Image.INTERPOLATE_CUBIC)
 
 

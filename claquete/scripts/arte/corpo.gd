@@ -414,15 +414,33 @@ func busto() -> void:
 	_cabeca()
 
 
+var no_cabelo := 0      ## onde o rosto acaba e o cabelo começa, na folha da cabeça
+
+
 func _cabeca() -> void:
 	s.em(Vector2(deg_to_rad(pende) * 0.72, desce()), 1.0, pende)
 	r.desenha()
+	no_cabelo = s.corpo.size()
 	cab.sombra()
 	cab.frente()
 	cab.oculos()
 	cab.chapeu()
 	if r.fino: Marcas.cabeca(r)
 	s.fecha()
+
+
+## A mesma cabeça com outra expressão: o cabelo, os óculos e o chapéu vêm prontos da folha de base, já nas cores dela.
+func rosto_novo(base: Svg, corte: int, tinge: Callable) -> void:
+	s.n = base.n + 1
+	s.fotos = base.fotos.duplicate()
+	s._tam = base._tam.duplicate()
+	s.em(Vector2(deg_to_rad(pende) * 0.72, desce()), 1.0, pende)
+	r.desenha()
+	s.fecha()
+	s.troca(tinge)
+	s.defs.append_array(base.defs)
+	s.corpo.append(base.corpo[0])
+	s.corpo.append_array(base.corpo.slice(corte))
 
 
 func _tras() -> void:

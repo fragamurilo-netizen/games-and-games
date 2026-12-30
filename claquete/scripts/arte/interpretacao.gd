@@ -6,6 +6,8 @@ extends RefCounted
 
 const ROSTOS := ["", "fala", "pisca", "escuta", "olhar", "vogal"]
 const CAIXA_ROSTO := Rect2(-1.68, -1.66, 3.36, 4.04)
+## Só a face muda de uma expressão para outra. A beirada desta janela se desfaz por cima do rosto de base.
+const CAIXA_FACE := Rect2(-1.0, -0.62, 2.0, 2.0)
 const ORDEM := ["tras", "perna_e", "perna_d", "corpo"]
 ## Poses de partida com folga nas juntas, para o braço ter para onde ir. As outras valem como estão.
 const POSE_VIVA := {
@@ -47,6 +49,28 @@ static func _folha(s: Svg, area: Rect2, escala: float, d: Dictionary, cores: Arr
 	Luz.banha(im, luz, cores, -canto * escala, escala, lado, d.pb, 0.68, sobe, aresta)
 	im.fix_alpha_edges()
 	return {"img": im, "rect": Rect2(canto, Vector2(box.size) / escala), "sobe": sobe}
+
+
+## A janela da face some aos poucos perto da borda dela.
+static func _desfaz_beira(f: Dictionary, esc: float) -> void:
+	var im: Image = f.img
+	var w := im.get_width()
+	var h := im.get_height()
+	var r: Rect2 = f.rect
+	var larg := 0.16 * esc
+	var esq := (CAIXA_FACE.position.x - r.position.x) * esc
+	var cima := (CAIXA_FACE.position.y - r.position.y) * esc
+	var dir := esq + CAIXA_FACE.size.x * esc
+	var baixo := cima + CAIXA_FACE.size.y * esc
+	var b := im.get_data()
+	for y in h:
+		var fy := minf(y - cima, baixo - y) / larg
+		for x in w:
+			var k := minf(fy, minf(x - esq, dir - x) / larg)
+			if k < 1.0:
+				var o := (y * w + x) * 4 + 3
+				b[o] = int(b[o] * smoothstep(0.0, 1.0, k))
+	im.set_data(w, h, false, Image.FORMAT_RGBA8, b)
 
 
 ## Grade de triângulos por cima da folha, só onde há desenho.
@@ -115,16 +139,22 @@ static func montar(d: Dictionary, q: Array, i: int, w: int, cores: Array, luz: S
 		"estilo": d.get("intencao", ""), "inicio": d.get("semente", 0), "partes": {}}
 	var geral: bool = d.plano == "geral"
 	var tinge := _tinge(d, cores)
+	var base := Svg.new()
+	var corte := 0
 	for maneira in (["", "pisca", "escuta", "fala"] if geral else ROSTOS):
-		var s := Svg.new()
+		var s := base if maneira == "" else Svg.new()
 		var corpo: Corpo = Quadro._figura(s, dados, q, i, maneira, w, luz, dir)
-		corpo._cabeca()
-		s.troca(tinge)
-		var parte := _folha(s, CAIXA_ROSTO, esc, d, cores, luz, dir, r.get("sobe", -1.0))
+		if maneira == "":
+			corpo._cabeca()
+			corte = corpo.no_cabelo
+			s.troca(tinge)
+		else: corpo.rosto_novo(base, corte, tinge)
+		var parte := _folha(s, CAIXA_ROSTO if maneira == "" else CAIXA_FACE, esc, d, cores, luz, dir, r.get("sobe", -1.0))
 		if parte:
 			r[maneira] = parte
 			r.sobe = parte.sobe
-			_malha(parte, maxf(0.42, 16.0 / esc))
+			if maneira != "": _desfaz_beira(parte, esc)
+			_malha(parte, maxf(0.42 if maneira == "" else 0.25, 16.0 / esc))
 	if r.has(""): _corpo(r, d, dados, q, i, w, cores, luz, dir, minf(esc, 150.0), tinge)
 	return r
 
@@ -347,14 +377,13 @@ static func desenhar(no: Control, a: Dictionary, c: Dictionary, tempo: float, qu
 		r.resize(pts.size())
 		for i in pts.size(): r[i] = _base(pts[i], p, quadril, chao, pano)
 		_pinta(no, f, r)
-	# o rosto novo nasce por cima do anterior em dois passos, sem salto
-	var modos := [_modo(a, c, tempo - 0.07), _modo(a, c, tempo - 0.035), p.modo] if not reduzir else [""]
-	var visto := ""
-	for i in modos.size():
-		var m: String = modos[i] if a.has(modos[i]) else ""
-		if i > 0 and m == visto: continue
-		_pinta(no, a[m], cabeca.call(a[m], false), Color(1, 1, 1, 1.0 if i == 0 else (0.75 if i == 1 else 0.55)))
-		visto = m
+	# a expressão nova nasce e a velha some por cima do rosto de base, em três instantes, sem salto
+	_pinta(no, a[""], cabeca.call(a[""], false))
+	var peso := {}
+	for x in ([[0.07, 0.25], [0.035, 0.3], [0.0, 0.45]] if not reduzir else []):
+		var m := _modo(a, c, tempo - x[0])
+		if m != "" and a.has(m): peso[m] = peso.get(m, 0.0) + x[1]
+	for m in peso: _pinta(no, a[m], cabeca.call(a[m], false), Color(1, 1, 1, peso[m]))
 	for l in [-1.0, 1.0]:
 		var nome := "braco_e" if l < 0 else "braco_d"
 		if pecas.has(nome): _braco(no, a, pecas[nome], l, p, antes, velho, quadril, chao)

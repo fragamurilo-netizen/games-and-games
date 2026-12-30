@@ -235,11 +235,9 @@ static func _figura(s: Svg, d: Dictionary, q: Array, i: int, jeito := "", w := 4
 		"vogal": e.merge({"abre": 0.53 * peso, "cenho": -0.15, "olhar": Vector2(0.68 * mira, 0.07)}, true)
 		"olhar":
 			e.merge({"abre": 0.03, "cenho": 0.22, "olhar": Vector2(-0.18 * mira, 0.62)}, true)
-			op.vira -= 7.0 * mira
 		"pisca": e.merge({"pisca": 1.0, "arregala": 0.0}, true)
 		"escuta":
 			e.merge({"abre": 0.02, "cenho": -0.56 * peso, "arregala": 0.38 * peso, "olhar": Vector2(0.86 * mira, -0.2)}, true)
-			op.vira += 3.5 * mira
 		_: e.abre = minf(0.09, float(e.get("abre", 0.0)))
 	op.expr = e
 	var ps: Array = POSE.get(d.tipo, POSE.dialogo)

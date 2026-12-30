@@ -233,6 +233,8 @@ static func desfoca(im: Image, foco: float) -> void:
 				var o := ((y * 3 + k / 3) * gw * 3 + x * 3 + k % 3) * 4
 				soma += (g[o] * 0.3 + g[o + 1] * 0.59 + g[o + 2] * 0.11) / 255.0
 			if melhor > 0.66 and melhor - soma / 9.0 > 0.16 and _solta(g, gw * 3, gh * 3, x * 3 + 1, y * 3 + 1, melhor): luzes.append([melhor - soma / 18.0, Vector2(x + 0.5, y + 0.5) * cel, Color8(g[onde], g[onde + 1], g[onde + 2])])
+	# Fileira de pontos claros é um tubo ou uma beirada, não uma lâmpada.
+	luzes = luzes.filter(func(a): return luzes.reduce(func(n, b): return n + int((a[1] as Vector2).distance_squared_to(b[1]) < cel * cel * 9.5), 0) < 3)
 	if luzes.is_empty(): return
 	luzes.sort_custom(func(a, b): return a[0] > b[0])
 	var cam := PackedByteArray(); cam.resize(W * H * 4)

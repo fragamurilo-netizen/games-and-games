@@ -196,7 +196,9 @@ func _trailer(jogo: Node, args: Dictionary) -> void:
 		return
 	# Sem desenhar enquanto espera: rode com --fixed-fps 60 e retire se o jogo ganhar partículas de GPU.
 	RenderingServer.render_loop_enabled = false
+	var antes := Time.get_ticks_msec()
 	while not x.pronto: await jogo.get_tree().process_frame
+	print("aviso: %d imagens carregadas em %.1f s" % [x._tex.size(), (Time.get_ticks_msec() - antes) / 1000.0])
 	RenderingServer.render_loop_enabled = true
 	x.set_process(false)
 	DirAccess.make_dir_recursive_absolute(pasta)
