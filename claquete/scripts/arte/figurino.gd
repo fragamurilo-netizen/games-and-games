@@ -100,6 +100,7 @@ static func ficha(p: Dictionary, ano := 2027) -> Dictionary:
 	if p.sexo == "F": f.merge({"batom": 0.35, "sombra": 0.25}, true)
 	f.merge(t, true)
 	_enfatizar(f, t)
+	Identidade.detalhes(f, true)
 	var q := String(p.id).substr(1)
 	var fim := int(p.morte) if int(p.morte) > 0 else 2100
 	if Banco.cabelos.has(q) and ano >= mini(2004, fim - 25) and ano <= fim:
@@ -127,6 +128,7 @@ static func _molde(f: Dictionary, ano: int) -> void:
 ## Ilustração estática. Acentua as diferenças observadas em relação ao desenho-base.
 ## Não mexe nas medidas da base, na cor ou na idade, nem cria medidas para um campo ausente.
 const PERFIL_MEDIO := [0.318, 0.562, 0.623, 0.647, 0.644, 0.633, 0.612, 0.585, 0.538, 0.461, 0.333, 0.217]
+const MANDIBULA_F := [0.985, 0.97, 0.955, 0.94, 0.95, 0.97]
 const ACENTOS := {"olho_tam": 0.26, "olho_abre": 0.27, "olho_giro": 0.24, "olho_dist": 0.23, "sob_arco": 0.28,
 	"sob_giro": 0.21, "sob_alt": 0.26, "sob_esp": 0.20, "nariz_comp": 0.27, "nariz_larg": 0.25, "nariz_ponta": 0.23,
 	"boca_alt": 0.20, "boca_larg": 0.25, "labio_sup": 0.21, "labio_inf": 0.21, "mandibula": 0.24, "queixo_larg": 0.3, "queixo_alt": 0.26, "cab_larg": 0.23}
@@ -143,6 +145,8 @@ static func _enfatizar(f: Dictionary, t: Dictionary) -> void:
 		var d := float(t.contorno[i]) - float(PERFIL_MEDIO[i])
 		# As três curvas do maxilar recebem mais contraste que a testa.
 		f.contorno[i] += clampf(d * (0.48 if i >= 7 else 0.26), -0.037, 0.037)
+		# Na foto, cabelo solto e sombra engrossam a mandíbula de quem usa cabelo comprido: ela não passa do que um rosto feminino tem.
+		if float(f.fem) > 0.5 and i >= 6: f.contorno[i] = minf(f.contorno[i], float(PERFIL_MEDIO[i]) * MANDIBULA_F[i - 6])
 
 
 ## Idade em que a pessoa aparece desenhada. Quem já morreu fica na idade em que era conhecido.

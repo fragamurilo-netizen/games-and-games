@@ -70,6 +70,7 @@ func _init(rosto: Rosto, estilo: Dictionary, textura: int, calvicie: float, com_
 	cor = Fisico.cor_cabelo(r.p)
 	var lu := cor.get_luminance()
 	if cor.r > cor.b * 1.15: _doura = lerpf(1.0, 0.86, smoothstep(0.08, 0.16, lu) * (1.0 - smoothstep(0.35, 0.6, lu)))
+	if String(r.p.cor).begins_with("ruivo"): _doura = 1.0      # o ruivo de verdade é cobre, não laranja
 	if r.p.cor in ["platinado", "loiro_claro"] and gris < 0.5: _doura = 0.9      # o platinado esquenta na sombra: sem isso parece cabelo grisalho
 	claro = cor.lerp(Color(1.0, 0.86, 0.66), 0.3 + 0.12 * lu)
 	fundo = cor * lerpf(0.34, 0.56, smoothstep(0.15, 0.8, lu))

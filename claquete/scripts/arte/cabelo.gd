@@ -914,6 +914,19 @@ func _dreads() -> void:
 		s.traco(Svg.curva(p), Color(cla, 0.35), 0.014, 'stroke-dasharray="3 5"')
 
 
+static func _fechada(v: PackedVector2Array) -> PackedVector2Array:
+	var q := v.duplicate()
+	q.append(v[0])
+	return q
+
+
+static func _iguais(n: int, x: float) -> PackedFloat32Array:
+	var q := PackedFloat32Array()
+	q.resize(n)
+	q.fill(x)
+	return q
+
+
 ## Óculos por cima de tudo.
 func oculos() -> void:
 	var t: String = r.p.oculos
@@ -939,7 +952,16 @@ func oculos() -> void:
 		for v in pts:
 			c.append(r.pos(l * (r.olho_x + 0.012 + v[0] * 0.96), 0.02 + v[1] * 0.96, 0.09))
 		var d := Svg.curva(c, true)
+		if r.fino:      # a armação faz sombra na pele e a lente pega um reflexo da janela
+			var desce := PackedVector2Array()
+			for v in c: desce.append(v + Vector2(-r.luz * 0.018, 0.035))
+			s.suave(Svg.fita(_fechada(desce), _iguais(desce.size() + 1, larg * 1.5)), Color(Fisico.sombra(r.pele, 0.9), 0.5), 0.02, 3)
 		s.pinta(d, lente)
+		if r.fino:
+			s.recorta(d)
+			var m0 := c[0].lerp(c[c.size() / 2], 0.5)
+			for k in 2: s.pinta(Svg.reta([m0 + Vector2(-0.02 + k * 0.1, -0.3), m0 + Vector2(0.05 + k * 0.08, -0.3), m0 + Vector2(-0.1 + k * 0.08, 0.3), m0 + Vector2(-0.17 + k * 0.1, 0.3)]), Color(1, 1, 1, 0.1 - 0.04 * k))
+			s.fecha()
 		if t == "hexagonal" or t == "meia_lua": d = Svg.reta(c) if t == "hexagonal" else d
 		if t != "sobrancelha": s.traco(d, arm, larg)
 		else:   # armação só em cima, fio fino embaixo
@@ -949,7 +971,22 @@ func oculos() -> void:
 			s.recorta(d)
 			s.pinta(Svg.reta([c[0] + Vector2(0.02, -0.1), c[0] + Vector2(0.12, -0.1), c[0] + Vector2(0.02, 0.3), c[0] + Vector2(-0.08, 0.3)]), Color(1, 1, 1, 0.13))
 			s.fecha()
-		s.traco(Svg.reta([r.pos(l * 0.52, -0.05, 0.07), r.proj(l * r.meia(0.0), -0.04, 0.0)], false), arm, larg * 0.9)
+		if r.fino:
+			var sobe := PackedVector2Array()
+			for v in c: sobe.append(v + Vector2(r.luz * larg * 0.2, -larg * 0.24))
+			s.traco(Svg.curva(sobe, true), arm.lightened(0.45), larg * 0.22)
+			# A haste sai da quina de fora e some atrás da orelha; do lado que o rosto esconde, para na beira da pele.
+			var quina := c[0]
+			for v in c:
+				if v.x * l > quina.x * l: quina = v
+			quina.y = minf(quina.y, c[0].y + 0.02)
+			var fim := r.proj(l * r.meia(0.0) * 1.02, -0.03, 0.02)
+			var beira := r.borda(-0.03, l).x
+			if fim.x * l > beira * l: fim.x = beira
+			if fim.x * l > quina.x * l:
+				s.traco(Svg.reta([quina + Vector2(0, 0.03), fim + Vector2(0, 0.035)], false), Color(Fisico.sombra(r.pele, 0.9), 0.35), larg)
+				s.traco(Svg.reta([quina, fim], false), arm, maxf(larg * 0.95, 0.02))
+		else: s.traco(Svg.reta([r.pos(l * 0.52, -0.05, 0.07), r.proj(l * r.meia(0.0), -0.04, 0.0)], false), arm, larg * 0.9)
 	s.traco(Svg.curva(PackedVector2Array([r.pos(-0.115, -0.02, 0.1), r.pos(0, -0.055, 0.14), r.pos(0.115, -0.02, 0.1)])), arm, larg)
 
 

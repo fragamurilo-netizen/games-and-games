@@ -475,6 +475,35 @@ func _costura(p: PackedVector2Array, c: Color, larg := 0.012) -> void:
 	s.traco(Svg.curva(p), cla(c, 0.3, 0.4), larg, 'stroke-dasharray="3.4 2.6"')
 
 
+## Capuz caído nos ombros: a volta de fora, a boca com a sombra de dentro e a bainha pespontada.
+func capuz(c: Color) -> void:
+	var fora := PackedVector2Array([Vector2(-pc - 0.1, 1.16), Vector2(-pc - 0.4, 1.44), Vector2(-pc - 0.3, 1.74), Vector2(-0.4, 2.02), Vector2(0, 2.16), Vector2(0.4, 2.02), Vector2(pc + 0.3, 1.74), Vector2(pc + 0.4, 1.44), Vector2(pc + 0.1, 1.16)])
+	var boca := PackedVector2Array([Vector2(pc * 0.94, 1.42), Vector2(pc * 0.5, 1.74), Vector2(0, 1.94), Vector2(-pc * 0.5, 1.74), Vector2(-pc * 0.94, 1.42)])
+	var volta := fora.duplicate()
+	volta.append_array(boca)
+	var d := Svg.curva(volta, true, 0.12)
+	s.suave(Svg.fita(fora.slice(2, 7), PackedFloat32Array([0.06, 0.16, 0.2, 0.16, 0.06])), esc(c, 0.8, 0.55), 0.07, 4)
+	s.forma(d, _pano(cla(c, 0.05), pc + 0.4))
+	s.recorta(d)
+	for l in [-1.0, 1.0]:
+		s.suave(Svg.fita(PackedVector2Array([Vector2(l * (pc + 0.12), 1.3), Vector2(l * (pc + 0.02), 1.62), Vector2(l * 0.3, 1.94)]), PackedFloat32Array([0.05, 0.12, 0.04])), esc(c, 0.6, 0.4), 0.05, 4)
+		s.suave(Svg.fita(PackedVector2Array([Vector2(l * (pc + 0.27), 1.36), Vector2(l * (pc + 0.18), 1.68), Vector2(l * 0.42, 1.95)]), PackedFloat32Array([0.04, 0.08, 0.03])), cla(c, 0.25, 0.4 if l == luz else 0.2), 0.04, 4)
+	s.fecha()
+	s.traco(Svg.curva(boca), cla(c, 0.25, 0.7), 0.02)
+	var bainha := PackedVector2Array()
+	for v in boca: bainha.append(v + Vector2(signf(v.x) * 0.07, 0.07))
+	_costura(bainha, c)
+
+
+## Cordão do capuz com a ponteira.
+func cordao(l: float, c: Color) -> void:
+	var v := PackedVector2Array([Vector2(l * 0.2, 1.94), Vector2(l * 0.25, 2.4), Vector2(l * 0.21, 2.92)])
+	s.traco(Svg.curva(v), Color(0, 0, 0, 0.25), 0.07)
+	s.traco(Svg.curva(v), c, 0.04)
+	s.traco(Svg.curva(v), esc(c, 0.4, 0.5), 0.04, 'stroke-dasharray="1.1 1.3"')
+	s.traco(Svg.reta([v[2], v[2] + Vector2(0, 0.12)], false), esc(c, 0.25), 0.055)
+
+
 func _lapela(cor: Color, ate: float, larg: float) -> void:
 	for l in [-1.0, 1.0]:
 		var v := PackedVector2Array([Vector2(l * (pc + 0.08), 1.32), Vector2(l * (pc + 0.36), 1.55), Vector2(l * (0.72 + larg), 2.3), Vector2(l * (0.6 + larg), 2.42), Vector2(l * (0.74 + larg), 2.56), Vector2(l * 0.04, y(ate)), Vector2(l * (pc * 0.62), 2.0)])
@@ -613,9 +642,13 @@ func _veste() -> void:
 			_gola_camisa(c1, true)
 		"moletom":
 			_peca(0.22, 0.42, c1, 1.6, 0.2)
-			s.forma(Svg.curva(PackedVector2Array([Vector2(-pc - 0.12, 1.27), Vector2(-pc - 0.36, 1.55), Vector2(-0.42, 1.93), Vector2(0, 2.1), Vector2(0.42, 1.93), Vector2(pc + 0.36, 1.55), Vector2(pc + 0.12, 1.27), Vector2(pc * 0.86, 1.52), Vector2(0, 1.8), Vector2(-pc * 0.86, 1.52)]), true), _pano(cla(c1, 0.06), 1.0))
-			for l in [-1.0, 1.0]:
-				s.traco(Svg.curva(PackedVector2Array([Vector2(l * 0.2, 2.0), Vector2(l * 0.24, 2.5), Vector2(l * 0.2, 2.95)])), cla(c1, 0.6), 0.045)
+			if r.fino:
+				capuz(c1)
+				for l in [-1.0, 1.0]: cordao(l, cla(c1, 0.6))
+			else:
+				s.forma(Svg.curva(PackedVector2Array([Vector2(-pc - 0.12, 1.27), Vector2(-pc - 0.36, 1.55), Vector2(-0.42, 1.93), Vector2(0, 2.1), Vector2(0.42, 1.93), Vector2(pc + 0.36, 1.55), Vector2(pc + 0.12, 1.27), Vector2(pc * 0.86, 1.52), Vector2(0, 1.8), Vector2(-pc * 0.86, 1.52)]), true), _pano(cla(c1, 0.06), 1.0))
+				for l in [-1.0, 1.0]:
+					s.traco(Svg.curva(PackedVector2Array([Vector2(l * 0.2, 2.0), Vector2(l * 0.24, 2.5), Vector2(l * 0.2, 2.95)])), cla(c1, 0.6), 0.045)
 			s.traco(Svg.reta([Vector2(-ci * 0.7, yq), Vector2(-ci * 0.5, y(0.31)), Vector2(ci * 0.5, y(0.31)), Vector2(ci * 0.7, yq)], false), esc(c1, 0.45, 0.5), 0.04)
 		"terno", "smoking", "blazer":
 			_peca(0.0, 0.3, c3 if ro.t == "blazer" else Color("f3f1ec"), 1.5)

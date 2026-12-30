@@ -154,8 +154,15 @@ static func tronco(c: Corpo) -> void:
 		var x := 0.08 if m=="alfaiate" else abertura
 		var v := Svg.reta([Vector2(-0.74,1.3),Vector2(0.74,1.3),Vector2(x,3.86),Vector2(abertura,h+0.2),Vector2(-abertura,h+0.2),Vector2(-x,3.86)])
 		s.forma(v,c._pano(b,0.58))
-		s.traco(v,esc,0.055)
-		_linha(s,[Vector2(-gola,1.34),Vector2(0,1.98),Vector2(gola,1.34)],c.esc(b,0.45),0.07)
+		if c.r.fino:      # a camiseta de dentro: sombra do casaco por cima dela e a ribana da gola
+			for l in [-1.0,1.0]: s.suave(Svg.fita(PackedVector2Array([Vector2(l*0.72,1.4),Vector2(l*lerpf(0.72,x,0.6),2.8),Vector2(l*x,3.9)]),PackedFloat32Array([0.16,0.2,0.16])),c.esc(b,0.7,0.5),0.07,4)
+			var beira := PackedVector2Array([Vector2(-gola,1.3),Vector2(-gola*0.62,1.72),Vector2(0,1.94),Vector2(gola*0.62,1.72),Vector2(gola,1.3)])
+			s.traco(Svg.curva(beira),c.esc(b,0.3,0.8),0.1)
+			s.traco(Svg.curva(beira),c.cla(b,0.06),0.075)
+			s.traco(Svg.curva(beira),c.esc(b,0.35,0.35),0.075,'stroke-dasharray="1.2 2.2"')
+		else:
+			s.traco(v,esc,0.055)
+			_linha(s,[Vector2(-gola,1.34),Vector2(0,1.98),Vector2(gola,1.34)],c.esc(b,0.45),0.07)
 		if m in ["alfaiate","biker"]:
 			c._lapela(c.cla(a,0.075),0.28,0.36)
 			for j in 2: _ponto(s,Vector2(-0.14,4.15+0.59*j))
@@ -195,7 +202,7 @@ static func tronco(c: Corpo) -> void:
 		s.pinta(Svg.reta([Vector2(-1.17,h-0.21),Vector2(-0.77,h-1.17),Vector2(0.77,h-1.17),Vector2(1.17,h-0.21)]),c.esc(a,0.13))
 		for l in [-1.0,1.0]:
 			s.traco(Svg.reta([Vector2(l*0.73,h-1.2),Vector2(l*1.12,h-0.45)],false),luz,0.043)
-			s.traco(Svg.reta([Vector2(l*0.29,1.86),Vector2(l*0.31,3.32)],false),b,0.051)
+			if not c.r.fino: s.traco(Svg.reta([Vector2(l*0.29,1.86),Vector2(l*0.31,3.32)],false),b,0.051)
 	else:
 		_linha(s,[Vector2(-gola,1.35),Vector2(0,1.82),Vector2(gola,1.35)],esc,0.09)
 	if m=="track":
@@ -203,6 +210,9 @@ static func tronco(c: Corpo) -> void:
 		_ponto(s,Vector2(0,2.08))
 	s.fecha()
 	if m in ["canelado","bomber","capuz","track","varsity"]:
+		if c.r.fino:
+			_gola_pronta(c,m,a,b,luz)
+			return
 		var cap := m=="capuz"
 		var g := gola+(0.5 if cap else 0.075)
 		var cola := Svg.curva(PackedVector2Array([Vector2(-g,1.24),Vector2(0,1.45),Vector2(g,1.24),Vector2(g+0.03,1.63),Vector2(0,2.09 if cap else 1.76),Vector2(-g-0.03,1.63)]),true)
@@ -211,6 +221,46 @@ static func tronco(c: Corpo) -> void:
 	if m in ["canelado","box","listra"]:
 		_linha(s,[Vector2(-gola,1.48),Vector2(0,2.35),Vector2(gola,1.48)],Color("d9b876"),0.031)
 		_ponto(s,Vector2(0,2.4),0.095)
+
+
+## Golas que sobem no pescoço, no desenho fino: rolê, ribana de jaqueta, corta-vento com zíper e capuz caído nos ombros.
+static func _gola_pronta(c: Corpo, m: String, a: Color, b: Color, luz: Color) -> void:
+	var s := c.s
+	var p := c.pc
+	if m=="capuz":
+		c.capuz(a)
+		for l in [-1.0,1.0]: c.cordao(l,b)
+		return
+	var alta := m=="canelado"
+	var topo := PackedVector2Array([Vector2(-p-0.06,1.0 if alta else 1.17),Vector2(-p*0.62,1.27 if alta else 1.45),Vector2(0,1.36 if alta else 1.56),Vector2(p*0.62,1.27 if alta else 1.45),Vector2(p+0.06,1.0 if alta else 1.17)])
+	var pe := PackedVector2Array([Vector2(p+0.2,1.36),Vector2(p*0.78,1.66),Vector2(0,1.83),Vector2(-p*0.78,1.66),Vector2(-p-0.2,1.36)])
+	if m=="track":
+		topo=PackedVector2Array([Vector2(-p-0.1,1.08),Vector2(-p*0.7,1.38),Vector2(-0.1,1.6),Vector2(0,1.76),Vector2(0.1,1.6),Vector2(p*0.7,1.38),Vector2(p+0.1,1.08)])
+		pe=PackedVector2Array([Vector2(p+0.26,1.4),Vector2(p*0.85,1.76),Vector2(0,1.99),Vector2(-p*0.85,1.76),Vector2(-p-0.26,1.4)])
+	s.suave(Svg.fita(pe,PackedFloat32Array([0.05,0.14,0.18,0.14,0.05])),c.esc(a,0.8,0.55),0.05,4)                 # a gola faz sombra no peito
+	var volta := topo.duplicate()
+	volta.append_array(pe)
+	var d := Svg.curva(volta,true,0.1)
+	var cor := a.darkened(0.06) if m!="bomber" else a.darkened(0.2)
+	s.forma(d,c._pano(cor,p+0.25))
+	s.recorta(d)
+	var n := 26
+	for i in n+1:      # canelado: um gomo claro e um escuro que acompanham a volta do pescoço
+		var u := lerpf(-1.0,1.0,float(i)/n)
+		var x0 := (p+0.04)*sin(u*PI*0.5)
+		var x1 := (p+0.2)*sin(u*PI*0.5)
+		var f := cos(u*PI*0.5)
+		s.traco(Svg.reta([Vector2(x0,lerpf(topo[0].y,topo[topo.size()/2].y,f)-0.05),Vector2(x1,lerpf(1.4,1.99,f)+0.05)],false),c.esc(cor,0.5,0.34 if m!="track" else 0.05),0.017)
+	if m=="varsity":
+		for k in 2: s.traco(Svg.curva(PackedVector2Array([Vector2(-p-0.16,1.24+k*0.075),Vector2(-p*0.7,1.52+k*0.075),Vector2(0,1.65+k*0.075),Vector2(p*0.7,1.52+k*0.075),Vector2(p+0.16,1.24+k*0.075)])),b,0.034)
+	s.suave(Svg.fita(topo,PackedFloat32Array([0.05,0.09,0.1,0.09,0.05]) if topo.size()==5 else PackedFloat32Array([0.05,0.09,0.1,0.1,0.1,0.09,0.05])),c.cla(cor,0.35,0.45),0.03,3)
+	s.fecha()
+	s.traco(Svg.curva(topo),c.cla(cor,0.3,0.7),0.014)
+	if alta:      # a dobra do rolê
+		s.traco(Svg.curva(PackedVector2Array([Vector2(-p-0.13,1.2),Vector2(-p*0.7,1.5),Vector2(0,1.62),Vector2(p*0.7,1.5),Vector2(p+0.13,1.2)])),c.esc(cor,0.55,0.4),0.025)
+	if m=="track":
+		s.traco(Svg.reta([Vector2(0,1.76),Vector2(0,2.02)],false),Color("cfcfc6"),0.045)
+		s.traco(Svg.reta([Vector2(0,1.76),Vector2(0,2.02)],false),Color("6f6f6a"),0.045,'stroke-dasharray="1.4 1.6"')
 
 
 static func pulso(c: Corpo, b: Vector2, p: Vector2, l: float, r: float) -> void:

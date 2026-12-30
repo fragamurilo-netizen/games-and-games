@@ -80,7 +80,7 @@ func _init(folha: Svg, ficha: Dictionary, op := {}) -> void:
 	labio_i = 0.073 * (1.0 + 0.42 * p.labio_inf + 0.14 * fem - 0.32 * velho) * (1.0 - 0.2 * sor)
 	labio_arco = 1.0 + 0.6 * p.labio_arco
 	boca_ab = 0.2 * abre + (0.056 * smoothstep(0.5, 0.9, sor) if abre == 0.0 else 0.0)
-	boca_canto = 0.055 * float(ex.get("sorriso", 0.0)) - 0.008 + 0.012 * float(p.get("boca_canto", 0.0))
+	boca_canto = 0.055 * float(ex.get("sorriso", 0.0)) - 0.001 + 0.012 * float(p.get("boca_canto", 0.0))
 	var bat: float = clampf(p.batom, 0.0, 1.0)
 	labio = pele.lerp(Color(0.66, 0.24, 0.22).lerp(Color(0.42, 0.2, 0.18), float(p.pele) * 0.8), 0.4 + 0.1 * fem).darkened(0.03 + 0.08 * p.pele)
 	labio = labio.lerp(Color(p.get("batom_cor", "a8323c")), bat * 0.8)

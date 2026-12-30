@@ -8,9 +8,20 @@ extends RefCounted
 const COMUM := {"norte_europa": [0.09, 0.03, [5, 3, 1, 0], 0.25], "america_norte": [0.1, 0.03, [4, 4, 1, 0], 0.25], "sul_europa": [0.14, 0.04, [3, 4, 2, 0], 0.25], "leste_asia": [0.15, 0.03, [9, 1, 0, 0], -0.65],
 	"sudeste_asia": [0.3, 0.06, [7, 2, 0, 0], -0.25], "sul_asia": [0.42, 0.09, [5, 4, 1, 0], 0.3], "oriente_medio": [0.22, 0.05, [3, 4, 2, 0], 0.3], "africa": [0.8, 0.07, [0, 0, 1, 9], 0.2], "america_latina": [0.2, 0.06, [3, 4, 2, 0], 0.25]}
 const BRANCO_NORTE := {"castanho_escuro": 4, "castanho": 5, "castanho_claro": 2, "loiro_escuro": 1, "loiro": 1, "preto": 1}
-const PENTEADOS_M := ["social", "social", "social", "lado", "lado", "tras", "tras", "topete", "cacheado_curto", "medio_m"]
-const PENTEADOS_F := ["longo_ondas", "longo_ondas", "longo_liso", "longo_lado", "medio", "medio", "chanel", "longo_cachos"]
-
+## Cortes de cada época, do comum ao raro: [até que ano, lista]. Repetido na lista aparece mais.
+const CORTES_M := [[1936, ["lambido", "lambido", "lambido", "repartido", "repartido", "lado", "lado", "tras", "tras", "cacheado_curto"]],
+	[1957, ["lambido", "lambido", "lado", "lado", "lado", "tras", "tras", "social", "social", "cacheado_curto"]],
+	[1966, ["social", "social", "social", "lado", "lado", "lado", "tras", "pompadour", "cacheado_curto"]],
+	[1983, ["lado", "lado", "social", "social", "medio_m", "medio_m", "cacheado_curto", "tras", "longo_m"]],
+	[3000, ["social", "social", "social", "social", "social", "lado", "lado", "lado", "tras", "tras", "topete", "cacheado_curto", "cacheado_curto", "cesar", "militar", "raspado", "medio_m"]]]
+const CORTES_F := [[1924, ["coque", "coque", "coque", "ondas_20", "ondas_20", "longo_cachos", "cachos_curtos"]],
+	[1935, ["ondas_20", "ondas_20", "ondas_20", "melindrosa", "coque"]],
+	[1957, ["diva_40", "diva_40", "ondas_50", "ondas_50", "ondas_50", "coque", "rolinhos"]],
+	[1967, ["capacete_60", "ondas_50", "chanel", "chanel", "medio", "coque", "pixie"]],
+	[1980, ["longo_70", "longo_70", "longo_liso", "farrah", "medio", "medio", "chanel", "pixie"]],
+	[1993, ["permanente", "farrah", "medio", "medio", "chanel", "chanel", "longo_ondas", "longo_liso"]],
+	[3000, ["longo_ondas", "longo_ondas", "longo_liso", "longo_lado", "longo_lado", "medio", "medio", "chanel", "chanel", "longo_cachos", "pixie", "rabo", "coque", "franja_veu", "chanel_franja"]]]
+const CORTES_SENHORA := ["chanel", "chanel", "pixie", "pixie", "medio", "cachos_curtos", "coque"]
 
 static func ficha(p: Dictionary, ano: int) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
@@ -25,6 +36,7 @@ static func ficha(p: Dictionary, ano: int) -> Dictionary:
 		"cor": Fisico.pesado(rng, BRANCO_NORTE if reg == "america_norte" else r[1]), "olhos": Fisico.pesado(rng, r[2]), "gris_ini": rng.randf_range(40, 54), "gris_vel": rng.randf_range(0.8, 1.3),
 		"batom": 0.32 * fem, "sombra": 0.25 * fem, "aprox": true}, true)
 	for k in Fisico.FORMA: f[k] = clampf(rng.randfn(0.0, 0.42), -1.0, 1.0)
+	Figurino.Identidade.ossos(f, 0.8)
 	f.palpebra = clampf(rng.randfn(c[3], 0.12), -1.0, 1.0)
 	if fem < 0.5:
 		f.barba = ["", "", "", "", "rala", "rala", "bigode" if ano < 1990 else "curta", "cavanhaque"][rng.randi() % 8]
@@ -46,12 +58,25 @@ static func ficha(p: Dictionary, ano: int) -> Dictionary:
 			if t[4] == "": f.olhos = "castanho_escuro"
 	if reg == "africa" and not t: f.nariz_larg = clampf(f.nariz_larg + 0.35, -1, 1)
 	f.textura = tex
-	# Penteado discreto quando a época deixa; senão, um da década.
-	var l: Array = PENTEADOS_F if fem > 0.5 else PENTEADOS_M
-	var e: String = l[rng.randi() % l.size()]
-	var q: Dictionary = Cabelo.ESTILOS.get(e, {})
-	if tex == 3 or q.is_empty() or ano < int(q.e[0]) or ano > int(q.e[1]):
-		rng.seed = hash([p.id, ano / 10])
-		e = Cabelo.sortear(rng, fem, tex, ano)
-	f.cabelo = e
+	Figurino.Identidade.detalhes(f)
+	# Quem trabalha atrás das câmeras usa óculos com mais frequência do que quem vive na frente delas.
+	rng.seed = hash([p.id, "oculos"])
+	var idade := (mini(ano, int(p.morte)) if int(p.morte) > 0 else ano) - int(p.nasc)
+	var tela: bool = int(p.get("bits", 0)) & 1 == 1
+	if rng.randf() < (0.04 if tela else 0.2) + (0.1 if idade > 50 else 0.0): f.oculos = ["redondo", "quadrado", "quadrado", "fino", "fino"][rng.randi() % 5]
+	f.cabelo = _corte(p, fem, tex, mini(ano, int(p.morte)) if int(p.morte) > 0 else ano, idade)
 	return f
+
+
+## O corte da década em que a pessoa aparece. Quem já morreu fica com o da própria época.
+static func _corte(p: Dictionary, fem: float, tex: int, ano: int, idade: int) -> String:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([p.id, ano / 10])
+	if tex == 3: return Cabelo.sortear(rng, fem, tex, ano)
+	var l: Array = []
+	for c in (CORTES_F if fem > 0.5 else CORTES_M):
+		if ano <= int(c[0]):
+			l = c[1]
+			break
+	if fem > 0.5 and idade > 62 and ano > 1967: l = CORTES_SENHORA
+	return l[rng.randi() % l.size()]

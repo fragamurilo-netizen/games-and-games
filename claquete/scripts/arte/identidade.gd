@@ -19,15 +19,46 @@ const EXTRAS := [["2a0f16", "9c2c37", "ffd9a0"], ["2c2010", "b98a3a", "fff0c4"],
 const NOMES := ["Azul de palco", "Vinho", "Verde de estúdio", "Âmbar", "Noite de estreia", "Ameixa", "Tapete vermelho", "Dourado", "Névoa clara", "Cobre", "Turquesa", "Grafite", "Néon rosa", "Mata"]
 
 
-static func formar(f: Dictionary) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([int(f.semente), "anatomia"])
+## Mistura duas famílias de rosto: os ossos mudam juntos, como nas pessoas.
+static func _familia(f: Dictionary, rng: RandomNumberGenerator, forca: float) -> void:
 	var a: Array = OSSOS[rng.randi() % OSSOS.size()]
 	var b: Array = OSSOS[rng.randi() % OSSOS.size()]
 	var mistura := rng.randf_range(0.05, 0.49)
 	for i in EIXOS.size():
 		var k: String = EIXOS[i]
-		f[k] = clampf(f[k] * 0.76 + lerpf(a[i], b[i], mistura), -1.18, 1.18)
+		f[k] = clampf(f[k] * 0.76 + lerpf(a[i], b[i], mistura) * forca, -1.18, 1.18)
+
+
+static func ossos(f: Dictionary, forca: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([int(f.semente), "ossos"])
+	_familia(f, rng, forca)
+
+
+## O que faz um rosto ser de alguém: queixo, curva do nariz, pálpebra, covinha, bico do cabelo, um lado que não é igual ao outro.
+## Cada pessoa ganha poucos e sempre os mesmos. O que a ficha já descreve não muda.
+const RARO := {"queixo_ponta": 0.3, "nariz_curva": 0.38, "nariz_fenda": 0.12, "nariz_asa": 0.35, "olho_caido": 0.24, "olheira": 0.24, "bolsa": 0.26, "sulco": 0.35, "boca_canto": 0.5, "lobulo": 0.4, "bico": 0.26, "furo": 0.14, "covinha": 0.2, "sob_dist": 0.35}
+const DOIS_LADOS := ["nariz_curva", "nariz_asa", "sulco", "boca_canto", "lobulo", "sob_dist"]
+const SO_ESCRITO := ["covinha", "furo", "olheira", "bolsa", "nariz_fenda", "bico"]      ## em gente descrita à mão, estes só entram quando a descrição pede
+static func detalhes(f: Dictionary, descrita := false) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([int(f.semente), "detalhes"])
+	for k in RARO:
+		var sim := rng.randf() < float(RARO[k])
+		var v := rng.randf_range(0.3, 0.95)
+		if rng.randf() < 0.5 and k in DOIS_LADOS: v = -v
+		if sim and not f.has(k) and not (descrita and k in SO_ESCRITO): f[k] = v * (0.6 if descrita else 1.0)
+	var resto := {"assimetria": rng.randf_range(-0.9, 0.9), "sorriso_lado": rng.randf_range(-0.012, 0.012), "iris": rng.randf_range(0.94, 1.08),
+		"compleicao": Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)), "desgaste": rng.randf_range(0.88, 1.14), "brilho": rng.randf_range(0.66, 1.02)}
+	if float(f.fem) > 0.5: resto.batom_cor = ["a64d4c", "983743", "803c40", "b54c45", "a8323c", "b8605a"][rng.randi() % 6]
+	f.merge(resto)
+	if f.has("aprox") and rng.randf() < 0.14 and int(f.get("pinta", 0)) == 0: f.pinta = rng.randi_range(1, 8)
+
+
+static func formar(f: Dictionary) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([int(f.semente), "anatomia"])
+	_familia(f, rng, 1.0)
 	var ponte := rng.randf_range(-0.45, 0.45)
 	var volume := rng.randf_range(-0.45, 0.48)
 	for k in ["olho_tam", "olho_giro", "olho_dist", "olho_fundo", "olho_abre", "sob_arco", "sob_esp", "sob_alt", "boca_larg", "nariz_comp", "nariz_larg", "nariz_ponta"]:
@@ -46,6 +77,7 @@ static func formar(f: Dictionary) -> void:
 	if rng.randf() < 0.125: f.oculos = "redondo" if rng.randf() < 0.48 else "quadrado"
 	if f.fem > 0.5 and f.brinco: f.brinco = rng.randi_range(1, 3)
 	if f.fem > 0.5: f.batom_cor = ["a64d4c", "983743", "803c40", "b54c45", "843749"][rng.randi() % 5]
+	detalhes(f)
 
 
 ## A iluminação e a linha de ombros são da sessão de retratos. Nos sets valem as escolhas da direção.
