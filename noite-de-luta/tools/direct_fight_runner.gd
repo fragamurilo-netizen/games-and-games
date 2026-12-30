@@ -25,6 +25,7 @@ func _run() -> void:
 	await _frames(5)
 	await UIManager.screens_ready()
 	AppSettings.fight_view = "2d"
+	AppSettings.fight_controls = "painel"
 	AppSettings.no_rigs = false
 	AppSettings.fight_speed = 2
 	AppSettings.fight_theater = false

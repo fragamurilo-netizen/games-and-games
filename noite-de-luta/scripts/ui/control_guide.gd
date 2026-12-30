@@ -1,0 +1,156 @@
+class_name ControlGuide
+extends RefCounted
+## A folha de comandos da luta jogada, com o desenho dos botões do controle ligado ou as
+## teclas. A pausa da luta, as opções e a ajuda do controle abrem a mesma folha.
+
+const Pad := preload("res://scripts/ui/components/play_pad.gd")
+## Cada linha: peças (vírgula separa as que se apertam juntas) e o que acontece.
+const PAGES := [
+	["Em pé", [
+		["oeste|norte", "Soco com a mão esquerda ou direita"],
+		["sul|leste", "Chute com a perna esquerda ou direita"],
+		["le_frente,oeste", "Golpe forte. Para trás sai o golpe de baixo para cima"],
+		["l1,norte", "Golpe técnico: chute alto, cotovelo, giratório e o da escola do atleta"],
+		["l2,sul", "Golpe baixo: soco no corpo ou chute na perna"],
+		["le_frente", "Toque seco: passo. Segure para andar"],
+		["l3", "Avançar de uma vez. Golpeie no caminho"],
+		["r3", "Trocar de base"],
+		["dpad", "Provocar"]]],
+	["Defesa", [
+		["r1", "Bloqueio alto. No tempo certo, apara o soco"],
+		["r2", "Bloqueio baixo: protege corpo e pernas, deixa a cabeça"],
+		["r1,le_frente", "Esquiva para o lado do analógico"],
+		["r1,r2,oeste", "Finta de golpe"],
+		["r1,r2,ld_frente", "Finta de queda"],
+		["ld_tras", "Segure para trancar queda, clinch e transição"],
+		["ld_baixo", "Checar o chute baixo"],
+		["ld_cima", "Agarrar o golpe alto na hora em que ele vem"]]],
+	["Quedas e clinch", [
+		["ld_frente", "Clinch"],
+		["l2,ld_frente", "Queda"],
+		["ld_gira", "Defendeu a queda? Gire e insista"],
+		["oeste|norte", "No clinch: cotovelos e socos curtos"],
+		["sul|leste", "No clinch: joelhadas. Com L2, na coxa"],
+		["ld_cima|ld_baixo", "Ganhar o braço ou dominar. Com controle, derruba"],
+		["l1,ld_cima", "Calço ou cinturada"],
+		["l3", "Soltar"]]],
+	["Chão", [
+		["ld_cima", "Transição menor: passa uma posição"],
+		["ld_baixo", "Transição maior: pula uma posição, com mais risco"],
+		["ld_gira", "No nível Pro, as transições pedem o quarto de volta"],
+		["oeste|norte", "Socos. Com direção, mais fortes. Com L1, cotovelos"],
+		["le_frente", "Toque seco: erguer a postura ou, por baixo, puxar o rival"],
+		["r1", "Por baixo, proteger o rosto"],
+		["l3", "Levantar"],
+		["r3", "Finalizar, com a pegada pronta"]]],
+	["Finalização", [
+		["le_gira|ld_gira", "Mova sua barra pelo octógono com qualquer analógico"],
+		["", "Quem ataca cobre a barra do rival e segura. Quem defende foge até a pegada cansar."],
+		["", "A vantagem na posição, a técnica e o fôlego aumentam a barra de quem ataca."],
+		["r3", "Trocar de chave quando o botão aparecer no meio do anel"],
+		["l3", "Largar a chave e manter a posição"]]],
+]
+
+
+class Keys:
+	extends Control
+	var parts: Array = []
+	var pad := true
+
+	func _init(combo: String, gamepad: bool) -> void:
+		pad = gamepad
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(182, 40)
+		for group in combo.split("|", false):
+			if not parts.is_empty():
+				parts.append("/")
+			for piece in group.split(",", false):
+				if not parts.is_empty() and parts.back() != "/":
+					parts.append("+")
+				parts.append(piece)
+
+	func _draw() -> void:
+		var font := Fonts.ui(820, 78)
+		var h := 34.0
+		var x := 0.0
+		var full := 0.0
+		var widths: Array[float] = []
+		for part: String in parts:
+			var w := 16.0
+			if part.length() > 1:
+				w = PadIcons.width(part, h) if pad else maxf(30.0, font.get_string_size(String(Pad.KEY_NAMES.get(part, part)), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 14.0)
+				if part == "dpad" and not pad:
+					w = 30.0
+			widths.append(w)
+			full += w + 3.0
+		var squeeze := minf(1.0, size.x / maxf(1.0, full))
+		for k in parts.size():
+			var part: String = parts[k]
+			var w := widths[k] * squeeze
+			var at := Vector2(x + w * 0.5, size.y * 0.5)
+			if part.length() == 1:
+				var n := 18
+				draw_string(font, at + Vector2(-5, 6), part, HORIZONTAL_ALIGNMENT_LEFT, -1, n, PadIcons.RIM)
+			elif pad:
+				PadIcons.paint(self, part, at, h * squeeze)
+			else:
+				var mark := "T" if part == "dpad" else String(Pad.KEY_NAMES.get(part, part))
+				var box := StyleBoxFlat.new()
+				box.bg_color = PadIcons.INK
+				box.border_color = PadIcons.RIM
+				box.set_border_width_all(2)
+				box.set_corner_radius_all(5)
+				draw_style_box(box, Rect2(x, size.y * 0.5 - 15, w, 30))
+				var n := roundi(18 * squeeze)
+				var wide := font.get_string_size(mark, HORIZONTAL_ALIGNMENT_LEFT, -1, n).x
+				draw_string(font, at + Vector2(-wide * 0.5, 6), mark, HORIZONTAL_ALIGNMENT_LEFT, -1, n, Color.WHITE)
+			x += w + 3.0 * squeeze
+
+
+## Preferências do modo jogo. `changed` avisa a tela que estiver aberta.
+static func options(changed: Callable = Callable()) -> VBoxContainer:
+	var v := UIKit.vbox(UITokens.S2)
+	var save := func():
+		AppSettings.save_settings()
+		if changed.is_valid():
+			changed.call()
+	v.add_child(UIKit.label(I18n.t("Comandos da luta"), "Muted"))
+	v.add_child(UIKit.segment([["jogo", I18n.t("Jogo")], ["painel", I18n.t("Painel de ações")]], AppSettings.fight_controls, func(k: String):
+		AppSettings.fight_controls = k
+		save.call()))
+	v.add_child(UIKit.label(I18n.t("Transições no analógico direito"), "Muted"))
+	v.add_child(UIKit.segment([["amador", I18n.t("Amador: empurrar")], ["pro", I18n.t("Pro: quarto de volta")]], AppSettings.pad_level, func(k: String):
+		AppSettings.pad_level = k
+		save.call()))
+	return v
+
+
+static func pages(gamepad: bool) -> VBoxContainer:
+	var v := UIKit.vbox(UITokens.S1)
+	for page: Array in PAGES:
+		v.add_child(UIKit.section_header(I18n.t(page[0])))
+		for row: Array in page[1]:
+			var line := UIKit.hbox(UITokens.S2)
+			var text := UIKit.label(I18n.t(row[1]), "Small", true)
+			text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			if not String(row[0]).is_empty():
+				line.add_child(Keys.new(row[0], gamepad))
+			line.add_child(text)
+			v.add_child(line)
+	return v
+
+
+static func open() -> Control:
+	var col := UIKit.vbox(UITokens.S2)
+	col.custom_minimum_size.x = minf(600.0, UILayout.viewport.x - 112.0)
+	col.add_child(UIKit.label(I18n.t("Comandos da luta"), "H2"))
+	var ids := Input.get_connected_joypads()
+	var caption := Input.get_joy_name(ids[0]) if not ids.is_empty() else I18n.t("Conecte o controle por USB ou Bluetooth.")
+	var device := UIKit.label(caption, "Meta", true)
+	device.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	col.add_child(device)
+	# No celular sem controle os desenhos ainda servem: a ordem dos botões na tela é a mesma.
+	col.add_child(pages(not ids.is_empty() or DisplayServer.is_touchscreen_available()))
+	col.add_child(UIKit.button(I18n.t("Fechar"), "PrimaryButton", UIManager.close_modal))
+	return UIManager.show_modal(col)

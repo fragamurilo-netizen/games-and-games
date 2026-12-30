@@ -66,7 +66,7 @@ func _ground(number: int, side: int, attacker: int, hold: String = "lateral") ->
 	var e := FightEngine.new()
 	e.setup(_fighters[0], _fighters[1], 1, false, r, {"capture": true})
 	e.begin_round()
-	e.ring_subs = true
+	e.play_rules = true
 	e.set_control(side)
 	e.pos = "chao"
 	e.gpos = hold
@@ -146,7 +146,7 @@ func _untouched() -> void:
 			r.seed = 4400 + n
 			var e := FightEngine.new()
 			e.setup(_fighters[n % 2], _fighters[2 + n % 2], 3, false, r, {})
-			e.ring_subs = ring
+			e.play_rules = ring
 			for k in 3:
 				if e.finished:
 					break

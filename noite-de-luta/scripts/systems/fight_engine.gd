@@ -684,8 +684,9 @@ class Submission:
 
 
 var _submission: Submission
-## A tela liga o anel. Sem ele, o controle direto resolve a chave por ajustes.
-var ring_subs := false
+## Regras de jogo de luta, que só a tela da luta jogada liga: anel da finalização, golpe por
+## lado do corpo, passo, arrancada, bloqueio baixo e segunda investida na queda.
+var play_rules := false
 var direct_duel: SubDuel:
 	get: return _submission.duel if _submission != null else null
 var direct_submission: String:
@@ -767,6 +768,23 @@ func direct_state() -> Dictionary:
 func direct_aim(v: Vector2) -> void:
 	if _pilot != null:
 		_pilot.aim = v
+
+
+## Segurar o analógico para trás tranca a base contra queda, clinch e transição.
+func direct_hold(on: bool) -> void:
+	if _pilot != null:
+		_pilot.anchored = on
+
+
+## Voltas do analógico na disputa da queda e da passagem.
+func direct_spin(turns: float) -> void:
+	if _pilot != null and is_finite(turns):
+		_pilot.spin = clampf(_pilot.spin + absf(turns) * 0.55, 0.0, 1.0)
+
+
+## Uma queda defendida ainda pode ser disputada por um instante.
+func direct_scramble() -> float:
+	return _pilot.retry if _pilot != null else 0.0
 
 
 func direct_grip() -> float:
@@ -2881,6 +2899,8 @@ func _defense_for(d: int, kind: String, zone: String, roll: float) -> String:
 	if d == control_side and zone != "legs":
 		if direct_guard == "guarda":
 			return "block" if zone == "head" else "cover"
+		if direct_guard == "guarda_baixa" and zone == "body":
+			return "cover"
 		if direct_guard == "esquiva" and zone == "head":
 			if _pilot._step.path == Pilot.Footwork.PULL:
 				return "lean"
@@ -3568,12 +3588,15 @@ func _takedown(i: int, from_clinch: bool, depth: int = 0, linked := false, force
 		match direct_guard:
 			"checar": p += 0.14
 			"guarda": p -= 0.11 * _support(o)
+			"guarda_baixa": p -= 0.07 * _support(o)
 			"esquiva": p += 0.10
 			"sprawl":
 				var room := 0.74 if cage and _edge(o, space) < 0.0 else 1.0
 				p -= 0.32 * _support(o) * room * (1.0 if depth == 0 else 0.38)
 	if _pilot != null and depth == 0:
 		p -= 0.19 * _pilot.shot_read(self, i, linked)
+	if play_rules and _pilot != null:
+		p += _pilot.spin * (0.15 if i == control_side else -0.17)
 	if from_clinch:
 		p += tie_edge * (0.075 if i == tie_owner else -0.075)
 		if _pilot != null and depth == 0:
@@ -3739,6 +3762,11 @@ func _catch_kick(d: int, att: int, landed: bool) -> bool:
 	var ch := 0.1 * _tr(d, "catch") + (0.01 if landed else 0.02)
 	if d == control_side or pos != "solto" or finished or rng.randf() >= ch:
 		return false
+	_hold_kick(d, att)
+	return true
+
+
+func _hold_kick(d: int, att: int) -> void:
 	var rs: Array = round_stats.back()
 	if not weapons.is_empty():
 		weapons[att].punish()
@@ -3758,7 +3786,6 @@ func _catch_kick(d: int, att: int, landed: bool) -> bool:
 		_beat("segura_chute", d, {"ok": false})
 		if narrate:
 			_log(d, "info", _say(["{a} segura o chute, mas {b} se equilibra num pé só e solta.", "{a} agarra a perna, {b} pula e se livra."], d))
-	return true
 
 
 ## Quanto quem controla a pegada empurra rumo à tela, por segundo.
@@ -4363,11 +4390,14 @@ func _gnp(tp: int, forced := "") -> void:
 			_log(tp, "golpe", _say(["{a} crava a joelhada nas costelas de {b} nos cem quilos.", "Joelhada de {a} no corpo de {b}, que perde o ar."], tp))
 
 
-func _advance(tp: int, take_back := false) -> void:
+## `leap`: a transição maior pula uma posição e, por isso, falha mais.
+func _advance(tp: int, take_back := false, leap := false) -> void:
 	var bt := 1 - tp
 	var p := 0.24 + 0.13 * pin_edge + (_at(tp, "por_cima") - _at(bt, "por_baixo")) / 150.0
 	if _pilot != null:
 		p += 0.14 * _pilot._grapple.bonus(self, tp, "passar")
+		if play_rules and tp == control_side:
+			p += 0.09 * _pilot.spin - (0.10 if leap else 0.0)
 	p = clampf(p - 0.075 * _hip_space, 0.04, 0.82)
 	var roll := rng.randf()
 	if roll >= p:
@@ -4385,7 +4415,7 @@ func _advance(tp: int, take_back := false) -> void:
 	elif gpos == "meia" and rng.randf() < 0.12 * maxf(_tr(tp, "back"), _tr(tp, "ride")):
 		nxt = "costas"
 	elif i >= 0 and i < GROUND_ORDER.size() - 1:
-		nxt = GROUND_ORDER[i + 1]
+		nxt = GROUND_ORDER[mini(i + (2 if leap else 1), GROUND_ORDER.size() - 1)]
 	if nxt == gpos:
 		return
 	gpos = nxt
@@ -4592,7 +4622,7 @@ func _sub_attempt(i: int, sid: String, announced: bool = false, depth: int = 0) 
 		bonus += 0.07
 	var p_lock := clampf((LOCK - squeeze_fatigue * 0.08 + (off - dfn) / 130.0 + bonus + (1.0 - float(s[o]["st"])) * 0.15 + float(s[o]["rock"]) * 0.25) * lerpf(1.0, _round_danger(), 0.5) * lerpf(1.0, sub_factor, 0.7), 0.03, 0.78)
 	_spend(i, 0.018)
-	if ring_subs and _pilot != null:
+	if play_rules and _pilot != null:
 		# No anel a maioria das entradas vira disputa. Quem já segurava a transição fecha a porta.
 		p_lock = clampf(0.74 + p_lock * 0.5, 0.40, 0.97)
 		if o == control_side and direct_guard in ["guarda", "pesar", "enquadrar"]:
@@ -4639,7 +4669,7 @@ func _sub_attempt(i: int, sid: String, announced: bool = false, depth: int = 0) 
 	hold.leverage = leverage
 	hold.balance = balance
 	_submission = hold
-	if ring_subs and _pilot != null:
+	if play_rules and _pilot != null:
 		var edge := (off - dfn) / 62.0 + 1.5 * bonus + 0.55 * (float(s[i]["st"]) - float(s[o]["st"])) + 0.50 * float(s[o]["rock"]) + 0.16 * leverage
 		hold.duel = SubDuel.new()
 		hold.duel.setup(i, edge, clampf(0.45 * _savvy(i) + 0.0055 * off, 0.0, 1.0),
