@@ -14,6 +14,11 @@ var head := [Vector3.ZERO, Vector3.ZERO]
 var trunk := [Vector3.ZERO, Vector3.ZERO]
 ## Saída lateral do corpo todo, em alturas de cabeça.
 var drift := [0.0, 0.0]
+## O corpo que cede e demora a se recompor: inclinação do tronco em torno do quadril (radianos, positivo para a
+## frente), bacia que recua e bacia que afunda (alturas de cabeça). A pancada estala em décimos, o peso leva meio segundo.
+var slump := [Vector3.ZERO, Vector3.ZERO]
+const SLUMP := 5.4
+var _sv := [Vector3.ZERO, Vector3.ZERO]
 var _hv := [Vector3.ZERO, Vector3.ZERO]
 var _tv := [Vector3.ZERO, Vector3.ZERO]
 var _dv := [0.0, 0.0]
@@ -30,6 +35,8 @@ func clear() -> void:
 		head[i] = Vector3.ZERO
 		trunk[i] = Vector3.ZERO
 		drift[i] = 0.0
+		slump[i] = Vector3.ZERO
+		_sv[i] = Vector3.ZERO
 		_hv[i] = Vector3.ZERO
 		_tv[i] = Vector3.ZERO
 		_dv[i] = 0.0
@@ -81,6 +88,8 @@ func _advance(rigs: Array, dt: float) -> void:
 				_hv[i] += wave[2]
 				_tv[i] += wave[3]
 				_dv[i] += wave[4]
+				if wave.size() > 5:
+					_sv[i] += wave[5]
 				_late.remove_at(n)
 
 
@@ -90,6 +99,7 @@ func play(tape: Array) -> void:
 		head[i] = tape[i][1]
 		trunk[i] = tape[i][2]
 		drift[i] = tape[i][3]
+		slump[i] = tape[i][6] if (tape[i] as Array).size() > 6 else Vector3.ZERO
 
 
 func strike(rigs: Array, cue: Dictionary) -> void:
@@ -196,6 +206,19 @@ func strike(rigs: Array, cue: Dictionary) -> void:
 				var check := Vector3(from*r.dir*.096,-from*.163,-.13)*HEAD*effort
 				_late.append([lag,1-a,check,lean*.64*unstable,0.0])
 				_late.append([lag+.077,1-a,Vector3.ZERO,-lean*.81*effort,from*.116*STEP*effort])
+	if free:
+		# Bater na cabeça joga o tronco para trás sobre a bacia; no corpo ele fecha para a frente e a bacia foge.
+		var weight := smoothstep(.28, 1.25, power)
+		var give := Vector3.ZERO
+		match String(cue.zone):
+			"head":
+				give = Vector3(-.13, .09, .15) if not rising else Vector3(-.17, .05, .10)
+			"body":
+				give = Vector3(.24, .25, .20)
+			_:
+				give = Vector3(.09, .06, .12)
+		# Crista de uma mola quase crítica: velocidade / (e * frequência).
+		_late.append([.030*propagation, 1-a, Vector3.ZERO, Vector3.ZERO, 0.0, give*weight*brace*SLUMP*2.55])
 	# Quem bate também sente a parada: o ombro segura o tranco.
 	var recoil := clampf(.55 + 3.*float(cue.get("recoil",.15)),.55,2.)
 	_tv[a] += Vector3(from * foe.dir * 0.05, 0.0, 0.03) * power * TRUNK * recoil
@@ -216,6 +239,10 @@ func _relax(i: int, r: Rig2D, dt: float) -> void:
 		var t := FightStage2D._damped(trunk[i][axis], _tv[i][axis], TRUNK, 0.62, dt)
 		trunk[i][axis] = t.x
 		_tv[i][axis] = t.y
+		var s := FightStage2D._damped(slump[i][axis], _sv[i][axis], SLUMP*lerpf(1.0, 0.78, tired), 0.92, dt)
+		slump[i][axis] = s.x
+		_sv[i][axis] = s.y
+	slump[i] = (slump[i] as Vector3).clamp(Vector3(-.26, -.05, -.03), Vector3(.40, .42, .34))
 	var foot := FightStage2D._damped(drift[i], _dv[i], STEP*(0.78 - 0.14*r.sting), 1.0, dt)
 	drift[i] = foot.x
 	_dv[i] = foot.y

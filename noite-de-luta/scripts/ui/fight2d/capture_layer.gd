@@ -155,12 +155,12 @@ const SETTLE_BOB := 0.52
 ## O peito e o prumo da guarda gravada ficam com esta parte do balanço; as mãos seguem inteiras.
 const SETTLE_CHEST := 0.31
 ## A guarda de MMA fica mais alta que a do boxeador gravado: quanto a bacia sobe, em pernas, e até onde.
-const SETTLE_LIFT := 0.004
-const SETTLE_TALL := 0.915
+const SETTLE_LIFT := 0.026
+const SETTLE_TALL := 0.940
 const SETTLE_LOW := 0.850
 ## O balanço de quem espera: ciclos por segundo, quanto a bacia cede (em pernas) e quanto o tronco sai da linha.
 const RHYTHM := 1.30
-const RHYTHM_DIP := 0.041
+const RHYTHM_DIP := 0.037
 const RHYTHM_LEAN := 0.11
 ## Quanto a bacia recua para o peso ficar entre os dois pés, em pernas. A gravação de boxe pesa na perna da frente.
 const CENTER := 0.050
@@ -473,7 +473,7 @@ static func between(a: Array, b: Array, f: float) -> Array:
 			swing[n] = swing[n].lerp(after[n], f)
 	elif f > 0.5:
 		swing = after
-	return [pose, (a[1] as Vector3).lerp(b[1], f), (a[2] as Vector3).lerp(b[2], f), lerpf(a[3], b[3], f), loose, swing]
+	return [pose, (a[1] as Vector3).lerp(b[1], f), (a[2] as Vector3).lerp(b[2], f), lerpf(a[3], b[3], f), loose, swing, slumped(a).lerp(slumped(b), f)]
 
 
 ## A mesma gravação vista do outro lado do octógono: o que pende para um lado gira com a câmera.
@@ -497,7 +497,12 @@ static func turned(take: Array) -> Array:
 	var swing: PackedVector3Array = (take[5] as PackedVector3Array).duplicate() if take.size() > 5 else PackedVector3Array()
 	for n in swing.size():
 		swing[n] *= Vector3(-1, 1, -1)
-	return [pose, (take[1] as Vector3) * Vector3(1, -1, 1), (take[2] as Vector3) * Vector3(1, -1, 1), -float(take[3]), loose, swing]
+	return [pose, (take[1] as Vector3) * Vector3(1, -1, 1), (take[2] as Vector3) * Vector3(1, -1, 1), -float(take[3]), loose, swing, slumped(take)]
+
+
+## Quanto o corpo cedia ao golpe (`HitInertia.slump`). As fitas de antes da 4.23 não trazem o campo.
+static func slumped(take: Array) -> Vector3:
+	return take[6] if take.size() > 6 else Vector3.ZERO
 
 
 ## Quanto o joelho cedia no quadro gravado. As fitas de antes da 4.19 não trazem o campo.
@@ -1172,7 +1177,8 @@ static func torso(r: Rig2D, j: Dictionary, cap: Dictionary) -> void:
 	var excess := atan2(axis.x,axis.y) + extra - limit
 	if excess > 0.0 and not r.boxing:
 		var squat := float(r.pose.get("crouch",0.0))-float(stance.get("crouch",0.0))
-		var free := (1.0-smoothstep(.05,.36,squat))*(1.0-smoothstep(.04,.61,strike))
+		# Quem acabou de levar o golpe dobra de verdade: o freio da guarda solta e volta com a dor.
+		var free := (1.0-smoothstep(.05,.36,squat))*(1.0-smoothstep(.04,.61,strike))*(1.0-smoothstep(.10,.60,float(r.wince)))
 		var range_rad := deg_to_rad(4.0)
 		extra -= free * (excess-range_rad*tanh(excess/range_rad))
 	if cap.low and strike > 0.0:
@@ -1202,7 +1208,7 @@ static func torso(r: Rig2D, j: Dictionary, cap: Dictionary) -> void:
 		hip.y = lerpf(hip.y, minf(hip.y, floor_y - tall - shift.y), strike * w * 0.85)
 	# Parado na guarda o joelho só cede um pouco: quem luta agachado de verdade é o wrestler.
 	var sunk := float(r.pose.get("crouch", 0.0)) - float(stance.get("crouch", 0.0))
-	var ease := (1.0 - strike) * w * (1.0 - smoothstep(0.04, 0.30, sunk)) * (0.35 if r.family() in ["wrestler", "greco", "sumo"] else 0.94) * (1.0 - 0.35 * r.winded)
+	var ease := (1.0 - strike) * w * (1.0 - smoothstep(0.04, 0.30, sunk)) * (0.60 if r.family() in ["wrestler", "greco", "sumo"] else 0.94) * (1.0 - 0.35 * r.winded)
 	if ease > 0.0:
 		# Peso no meio da base (`mid`, acima): com o quadril em cima do pé da frente só um joelho trabalhava, dobrado
 		# como num agachamento.
@@ -1213,7 +1219,7 @@ static func torso(r: Rig2D, j: Dictionary, cap: Dictionary) -> void:
 			goal = minf(goal, sqrt(maxf(0.01, legs * legs * STAND - apart * apart)) + (float(j.gy) - foot.y))
 			most = minf(most, sqrt(maxf(0.01, legs * legs * STRIDE - apart * apart)) + (float(j.gy) - foot.y))
 		if firm > 0.0:
-			goal = lerpf(goal, minf(goal * 1.10, legs * (cap.feet as PackedVector3Array)[0].y), firm)
+			goal = lerpf(goal, minf(goal * 1.14, legs * (cap.feet as PackedVector3Array)[0].y), firm)
 		hip.y = float(j.gy) - _eased(cap, float(j.gy) - lerpf(hip.y, minf(hip.y, float(j.gy) - goal), ease), most, ease * firm, smoothstep(0.15, 0.6, r.wince), u)
 		# A altura acima vem da perna mais esticada; o ritmo só cede a partir dela.
 		hip.y += float(cap.get("give", 0.0)) * legs * ease * firm

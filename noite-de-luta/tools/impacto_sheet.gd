@@ -2,6 +2,7 @@ extends SceneTree
 ## Prancha do impacto: cada linha é um golpe, da carga à volta, com quem bate e quem apanha de corpo inteiro.
 ## Imprime também o giro da bacia e do peito de quem bate e quanto cabeça, peito e bacia de quem apanha andam.
 ## xvfb-run -a -s "-screen 0 1400x1000x24" godot --audio-driver Dummy --path . --resolution 420x380 --script res://tools/impacto_sheet.gd -- --out=/tmp/impacto.png [--golpes=jab:head,direto:head] [--semente=5] [--forca=0.8] [--giro=20]
+## Com `--filme=/tmp/pasta` grava cada golpe quadro a quadro (30 por segundo), para montar o antes e depois.
 ## Sem tela (`--headless`) só mede.
 
 const DT := 1.0 / 60.0
@@ -29,12 +30,27 @@ func _read(view: FightView3D, i: int) -> Array:
 		s.get_bone_pose(Body3D.B_CHEST).basis.orthonormalized(), s.get_bone_pose(Body3D.B_PELVIS).basis.orthonormalized(), s.get_bone_pose(Body3D.B_HEAD).basis.orthonormalized()]
 
 
+## Enquadra os dois de corpo inteiro e desenha o quadro.
+func _aim(view: FightView3D, turn: float) -> void:
+	var mid: Vector3 = (_read(view, 0)[2] + _read(view, 1)[2]) * 0.5
+	view._cam.fov = 27.0
+	view._cam.look_at_from_position(mid + Vector3(sin(turn) * 17.0, 0.6, cos(turn) * 17.0), mid + Vector3(0, -0.15, 0))
+	RenderingServer.render_loop_enabled = true
+	await process_frame
+	await process_frame
+
+
 func _run() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	AppSettings.fight_quality = 2
 	var out := _arg("out", "")
 	var draw := out != "" and DisplayServer.get_name() != "headless"
-	var size := DisplayServer.window_get_size() if draw else Vector2i(420, 380)
+	var reel := _arg("filme", "")
+	if reel != "":
+		DirAccess.make_dir_recursive_absolute(reel)
+		draw = false
+	var shot := 0
+	var size := DisplayServer.window_get_size() if draw or reel != "" else Vector2i(420, 380)
 	var list := _arg("golpes", "jab:head,direto:head,gancho:head,uppercut:head,gancho:body,chute_corpo:body,chute_alto:head,chute_baixo:leg").split(",")
 	var force := float(_arg("forca", "0.8"))
 	var turn := deg_to_rad(float(_arg("giro", "18")))
@@ -85,6 +101,13 @@ func _run() -> void:
 				since = (float(cue.p) - float(cue.at)) * float(cue.get("seconds", 0.42)) / st.time_scale
 			elif since > -INF:
 				since = maxf(0.0, since + DT) if since >= 0.0 else 0.0
+			if reel != "" and tick % 2 == 0:
+				await _aim(view, turn)
+				root.get_texture().get_image().save_png("%s/%04d.png" % [reel, shot])
+				RenderingServer.render_loop_enabled = false
+				shot += 1
+				if since > 0.9:
+					break
 			if since == -INF:
 				calm = _read(view, 1)
 				continue
@@ -101,18 +124,13 @@ func _run() -> void:
 				nod = maxf(nod, rad_to_deg((calm[5] as Basis).get_rotation_quaternion().angle_to((foe[5] as Basis).get_rotation_quaternion())))
 			if col < PHASES.size() and since >= PHASES[col]:
 				if draw:
-					var mid: Vector3 = (me[2] + foe[2]) * 0.5
-					view._cam.fov = 27.0
-					view._cam.look_at_from_position(mid + Vector3(sin(turn) * 17.0, 0.6, cos(turn) * 17.0), mid + Vector3(0, -0.15, 0))
-					RenderingServer.render_loop_enabled = true
-					await process_frame
-					await process_frame
+					await _aim(view, turn)
 					var img := root.get_texture().get_image()
 					img.convert(Image.FORMAT_RGB8)
 					grid.blit_rect(img, Rect2i(Vector2i.ZERO, size), Vector2i(col * size.x, row * size.y))
 					RenderingServer.render_loop_enabled = false
 				col += 1
-			if col == PHASES.size():
+			if col == PHASES.size() and reel == "":
 				break
 		print("%-14s bacia %4.0f..%4.0f  peito %4.0f..%4.0f  separação %3.0f | apanha: cabeça %.2f (%3.0f°) peito %.2f bacia %.2f" % [
 			key + ":" + zone, pelvis.x, pelvis.y, chest.x, chest.y, split, peak.x / u, nod, peak.y / u, peak.z / u])
