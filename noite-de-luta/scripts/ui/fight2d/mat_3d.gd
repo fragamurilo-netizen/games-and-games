@@ -8,6 +8,7 @@ const LooseBody := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
 const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 const Positions := preload("res://scripts/ui/fight2d/mat_positions.gd")
 const Fins := preload("res://scripts/ui/fight2d/mat_fins.gd")
+const Solid := preload("res://scripts/ui/fight2d/solid_bodies_3d.gd")
 
 const HIP := LooseBody.HIP
 const NECK := LooseBody.NECK
@@ -135,6 +136,9 @@ var _rolling := false
 var _leaving := false
 ## Quanto cada joelho e cada tornozelo está desviado das pernas do outro (dois joelhos e dois tornozelos de cada).
 var _apart := PackedVector3Array()
+var _solid := Solid.new()
+## Os pontos já freados do quadro anterior, antes de separar os corpos.
+var _calm: Array = [PackedVector3Array(), PackedVector3Array()]
 var _span := 0.7
 var _hold := 1.0
 var _clock := -1.0
@@ -180,6 +184,8 @@ func clear() -> void:
 	_rolling = false
 	_leaving = false
 	_apart.clear()
+	_solid.clear()
+	_calm = [PackedVector3Array(), PackedVector3Array()]
 	_last = [null, null]
 	_ease = [null, null]
 	_key = ""
@@ -870,6 +876,11 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 		_guard_shell(bodies,close)
 	if _key == "" and (type in SHIFTS or not _lift.is_empty()):
 		_clear_heads()
+	# O freio vem antes da separação: freada depois, a perna cortava caminho por dentro do outro.
+	for i in 2:
+		_calm[i] = brake(_calm[i], shown[i], dt, _build[i].u, quick(i))
+		shown[i] = (_calm[i] as PackedVector3Array).duplicate()
+	_solid.part(shown, PackedFloat32Array([_build[0].u, _build[1].u]), gaze, spine, [(bodies[0] as Stance).kneel, (bodies[1] as Stance).kneel], dt, Vector2i(_quick.x, _quick.y % 2))
 	if not brain.ring:
 		_fit_panels(brain.bounds+0.50,24 if brain._circle else brain.cage_sides)
 

@@ -2104,7 +2104,7 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 			var w := smoothstep(0.0, 1.0, _floor.weight)
 			var held: Array = _floor.spine[i]
 			var seen: Array = f.get("spots", [])
-			if seen.size() == 3 and int(seen[2]) == _tick - 1:
+			if _floor.weight < 1.0 and seen.size() == 3 and int(seen[2]) == _tick - 1:
 				goal = Mat.brake(seen[0], goal, _dt, u, _floor.quick(i))
 			out = {"points": goal, "roll": 0.0, "gaze": _floor.gaze[i] * w, "spine": [(line[0] as Vector3).lerp(held[0], w), (line[1] as Vector3).lerp(held[1], w)],
 				"palms": Vector3(_floor.open[i].x, _floor.open[i].y, w)}
