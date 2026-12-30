@@ -21,7 +21,7 @@ var _grade: GridContainer
 var _meio: Control
 var _k := 1.0              ## encolhe a cena inteira quando os ingressos não cabem na altura
 var _olhar := 0            ## quadros até conferir se tudo coube
-var _abriu := 0
+var _vista := 0.0     ## tempo de tela já desenhada; quadro lento conta pouco, para a tecla da fila não responder sozinha
 
 
 static func abrir(j, p_: Dictionary) -> Decisao:
@@ -193,7 +193,7 @@ func _monta() -> void:
 	var a := arte(p)
 	var c := Color(CORES.get(assunto(p), "8c1f2c"))
 	mouse_filter = MOUSE_FILTER_STOP
-	_abriu = Time.get_ticks_msec()
+	_vista = 0.0
 	var longe := Gravura.nova(a, 0.0, 0.0)
 	longe.material = _embaca()
 	add_child(longe)
@@ -264,7 +264,8 @@ func _altura() -> void:
 
 
 ## Oito ingressos com a interface grande não cabem na tela: a cena encolhe até o último aparecer inteiro.
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
+	_vista += minf(dt, 0.05)
 	if _olhar <= 0: return
 	_olhar -= 1
 	if _olhar > 0: return
@@ -543,7 +544,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	var tela := get_viewport()   # responder tira a carta da árvore
 	var n: int = e.keycode - KEY_0 if e.keycode >= KEY_1 and e.keycode <= KEY_9 else (e.keycode - KEY_KP_0 if e.keycode >= KEY_KP_1 and e.keycode <= KEY_KP_9 else 0)
 	if n > 0 and n <= _bilhetes.size():
-		if Time.get_ticks_msec() - _abriu > ESPERA * 1000.0: _bilhetes[n - 1].usa()
+		if _vista > ESPERA: _bilhetes[n - 1].usa()
 	elif e.keycode == KEY_O and p.tipo not in ["fim", "memoria"]: jogo.espiar()
 	elif e.keycode in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN] and _bilhetes.all(func(b): return not b.has_focus()): _bilhetes[0].grab_focus()
 	else: return

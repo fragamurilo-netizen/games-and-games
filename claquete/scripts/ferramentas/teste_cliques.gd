@@ -417,7 +417,8 @@ func _decisoes() -> void:
 	ok(m.pendencias.is_empty() and not jogo.camada.visible and f.prazo.filmagem == prazo + 2, "o clique no bilhete responde e atrasa o filme")
 	ok(jogo.aviso.visible and jogo._aviso_g.visible, "a resposta aparece com a ilustração")
 	await abre.call("favor:sobrinho")
-	await jogo.get_tree().create_timer(0.7).timeout
+	var carta: Decisao = jogo.camada.find_children("*", "Decisao", true, false)[0]
+	while carta._vista <= Decisao.ESPERA: await passa(1)
 	await tecla(KEY_3)
 	await passa(4)
 	ok(m.pendencias.is_empty(), "a tecla do número responde")
