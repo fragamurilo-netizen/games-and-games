@@ -287,6 +287,7 @@ jobs:
           XDG_DATA_HOME="$RUNNER_TEMP/corner-atleta" bash tools/ci_run.sh atleta-abertura res://tools/design_shots.gd -- --runner=athlete_corner_runner
           bash tools/ci_run.sh mercado-divisoes res://tools/division_market_test.gd
           XDG_DATA_HOME="$RUNNER_TEMP/direto" bash tools/ci_run.sh luta-direta res://tools/design_shots.gd -- --runner=direct_fight_runner
+          bash tools/ci_run.sh reprise-mistura res://tools/replay_mix_probe.gd
       - name: Contagem de toques (caminhos comuns na interface)
         run: |
           bash tools/ci_run.sh toques res://tools/design_shots.gd -- --runner=tap_count_runner
