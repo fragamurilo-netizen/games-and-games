@@ -41,8 +41,10 @@ void fragment() {
 	float behind = max(0., -VERTEX.z - focal_depth);
 	float lens = smoothstep(2.9,7.3,PROJECTION_MATRIX[1][1]);
 	float blur = cinema ? smoothstep(1.8,15.,behind) * (.42 + .58*lens) : 0.;
-	float footprint = 1. + blur * (1.8 + 1.75*lens);
+	// O arame entre a lente e a dupla sai de foco e quase some, como na câmera colada na grade.
+	float near = smoothstep(.6,6.5,focal_depth + VERTEX.z);
+	float footprint = 1. + blur * (1.8 + 1.75*lens) + 3.2*near;
 	vec4 link = textureGrad(chain,UV,dFdx(UV)*footprint,dFdy(UV)*footprint);
 	ALBEDO = link.rgb * (1. - .37*tension);
-	ALPHA = link.a * (1. - blur * .31);
+	ALPHA = link.a * (1. - blur * .31) * (1. - .52*near);
 }

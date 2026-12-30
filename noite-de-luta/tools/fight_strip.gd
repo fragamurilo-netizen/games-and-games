@@ -32,12 +32,12 @@ func _b(type: String, side: int, pos: String, data: Dictionary = {}) -> Dictiona
 	return b
 
 
-func _ko_case(style: String, k: String, m: String = "KO") -> Array:
+func _ko_case(style: String, k: String, m: String = "KO", more := {}) -> Array:
 	var z := "body" if style == "corpo" else ("leg" if style == "perna" else "head")
 	return [
 		_b("golpe", 0, "solto", {"k": "jab", "z": "head", "hit": true, "dmg": 0.4}),
 		_b("golpe", 0, "solto", {"k": k, "z": z, "hit": true, "dmg": 2.0, "dist": 2, "rock": [0.0, 0.8]}),
-		_b("fim", 0, "solto", {"m": m, "ko": style}),
+		_b("fim", 0, "solto", {"m": m, "ko": style}.merged(more)),
 	]
 
 
@@ -305,6 +305,22 @@ func _cases() -> Dictionary:
 			_b("golpe", 0, "clinch::-1:cage", {"k": "joelhada", "z": "body", "hit": true, "dmg": 0.9}), {"wait": 1.0},
 			_b("golpe", 0, "clinch::-1:cage", {"k": "cotovelada", "z": "head", "hit": true, "dmg": 0.8}), {"wait": 1.5},
 		],
+		# Prensado: o mesmo clinch já com a pegada, da chegada na tela aos golpes curtos.
+		"parede": [
+			_b("clinch", 0, "clinch::-1:cage", {"control": 0, "grip": "grade", "tie": 0.8, "space": 0.96}), {"wait": 3.6},
+			_b("golpe", 0, "clinch::-1:cage", {"control": 0, "grip": "grade", "k": "joelhada_coxa", "z": "leg", "hit": true, "dmg": 0.3, "space": 0.96}), {"wait": 0.8},
+			_b("golpe", 1, "clinch::-1:cage", {"control": 0, "grip": "grade", "k": "cotovelada", "z": "head", "hit": true, "dmg": 0.5, "space": 0.96}), {"wait": 0.9},
+			_b("golpe", 0, "clinch::-1:cage", {"control": 0, "grip": "grade", "k": "soco_curto", "z": "body", "hit": true, "dmg": 0.4, "space": 0.96}), {"wait": 0.9},
+		],
+		# Queda na grade e o trabalho dali: sentado na tela, golpes, meia-guarda e a volta em pé.
+		"chao_grade": [
+			_b("clinch", 0, "clinch::-1:cage", {"control": 0, "grip": "grade", "tie": 0.8, "space": 0.96}), {"wait": 2.6},
+			_b("queda", 0, "chao:guarda:0:cage", {"td": "duas_pernas", "ok": true, "space": 0.96}), {"wait": 4.0},
+			_b("gnp", 0, "chao:guarda:0:cage", {"gk": "soco", "hit": true, "dmg": 0.6, "z": "head", "space": 0.96}), {"wait": 0.4},
+			_b("gnp", 0, "chao:guarda:0:cage", {"gk": "martelo", "hit": true, "dmg": 0.6, "z": "head", "space": 0.96}), {"wait": 3.2},
+			_b("passa", 0, "chao:meia:0:cage", {"space": 0.96}), {"wait": 4.0},
+			_b("levanta", 1, "solto::-1:cage", {"space": 0.9}), {"wait": 0.8},
+		],
 		"tranco": [
 			_b("golpe", 0, S, {"k": "gancho", "z": "head", "hit": true, "dmg": 1.2, "impulse": 0.85, "quality": 0.95}), {"wait": 0.8},
 			_b("golpe", 0, S, {"k": "uppercut", "z": "head", "hit": true, "dmg": 1.2, "impulse": 0.85, "quality": 0.95}), {"wait": 0.8},
@@ -385,6 +401,9 @@ func _cases() -> Dictionary:
 		"ko_apaga": _ko_case("apaga", "chute_alto"),
 		"ko_corpo": _ko_case("corpo", "chute_corpo"),
 		"ko_perna": _ko_case("perna", "chute_baixo"),
+		"ko_segue": _ko_case("costas", "cruzado", "KO", {"follow": 3, "shock": 1.2}),
+		"ko_segue_cara": _ko_case("cara", "overhand", "KO", {"follow": 2, "shock": 1.3}),
+		"ko_saida": _ko_case("apaga", "direto", "KO", {"walk": true, "shock": 2.0}),
 		"ko_em_pe": _ko_case("em_pe", "gancho", "TKO"),
 		# Queda sem nocaute pelo golpe no corpo e pela perna, de volta em pé.
 		"kd_corpo": [_b("golpe", 0, S, {"k": "gancho_figado", "z": "body", "hit": true, "dmg": 1.2}), _b("kd", 0, S, {"k": "gancho_figado", "z": "body", "next_guard": ""}), {"wait": 0.8}],
@@ -638,6 +657,10 @@ func _initialize() -> void:
 			for r: Rig2D in st.rigs:
 				r.wear.blood = Vector4(level, level * 0.85, level * 0.7, level * 0.8)
 				r.glove_blood = level * 0.7
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--festa="):
+			for r: Rig2D in st.rigs:
+				r.manner["cele"] = arg.get_slice("=", 1)
 	if "--normal" in OS.get_cmdline_user_args():
 		st.time_scale = AppSettings.FIGHT_MOTION[0]
 	if "--espelho" in OS.get_cmdline_user_args() and org_arg in ["ufc", "pfl", "one"]:

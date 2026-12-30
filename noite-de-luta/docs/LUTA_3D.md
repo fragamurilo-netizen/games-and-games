@@ -143,8 +143,31 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
   para cima, que abre sozinha quando alguém solta ou derruba.
 - Na queda a câmera segue do mesmo ângulo (`_live_yaw`) e corre junto (`rush`).
 - `fight_light_probe` cobra a dupla inteira no quadro e a altura mínima dela durante a troca.
+- Planos novos da transmissão: o `ombro` (de trás de um dos dois) e o de canto, que gira até onde os corpos ainda
+  aparecem separados (`_clear_arc`). Colados, o `ombro` vira plano aberto. `_tallness` aperta o quadro no celular em pé.
+- `festa`: separados os dois, a câmera corta para quem venceu correndo e volta para o árbitro no caído.
+- Na grade a câmera filma através da tela (`pressed`). O arame perto da lente sai de foco em `cage_focus.gdshader`.
 - Imagem: `broadcast_grade.gdshader` faz nitidez, contraste de meio-tom, sombra fria e luz quente. A torcida
   (`bowl_3d.gdshader`) recebe `soft` pela distância da câmera, luz da jaula nas primeiras filas e flash na reação forte.
+
+## O fim da luta
+
+- `_stop_time()` é o instante em que o árbitro separa, contado do golpe final. Tudo o mais sai dele: a corrida
+  (`_ref_leaves`, `REF_SPRINT`), a mão no ombro de quem bate, o braço no alto, o joelho ao lado do caído e o começo da
+  comemoração. No nocaute técnico em pé ele abraça quem perdeu, e as pernas cedem (`_knees_give`).
+- Golpes depois do apagão: o motor manda `follow` (0 a 4). `POUNCE_LEAD` é a chegada e `POUNCE_STEP` cada golpe.
+- `_runs_off` tira quem venceu do lugar e o leva até perto da grade em `RUN_OFF` segundos. O frio sai andando e o
+  humilde se ajoelha. A transmissão fica `LIVE_AFTER` segundos ao vivo antes do replay.
+- Acima de uns 3 U/s o passo de luta não acompanha e o pé desliza. `Rig2D.run_feet` usa o ciclo de corrida.
+- `tools/parada_probe.gd` mede a chegada do árbitro, a velocidade, a distância e o trabalho na grade. Para ver:
+  `fight_strip.gd -- --3d --case=ko_segue --festa=guerra`, `ko_segue_cara`, `ko_saida` e `tkope`.
+
+## Trabalho na grade
+
+- Clinch: `_pin_to_wall` deixa quem está preso em pé, de costas na tela, e cola o peito do outro (`PIN_GAP`).
+- Chão: as fichas com `wall` em `mat_positions.gd` contam que a tela está em `X = WALL`. `_at_wall` diz se a dupla
+  está perto dela e `_choose` prefere essas posturas ali. Fora da grade elas nunca são usadas.
+- Filmes: `--case=parede` e `--case=chao_grade`.
 
 ## Como o chão funciona
 
@@ -165,6 +188,8 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
 
 ## Cuidados
 
+- Fora do alcance as mãos descem um pouco (`loose` em `Capture.arm`, faixa em `RELAX`) e sobem quando a distância fecha.
+  A medida veio de 2h45 de transmissão: punho a 0,39 de tronco abaixo do ombro no UFC, 0,04 antes e 0,23 agora.
 - O esqueleto anda com o nó raiz. Osso longe da raiz some da tela, porque a malha é cortada pela caixa.
 - `coat` afina o corpo sob a camisa e precisa parar na gola.
 - `peles3d.bin` e `rostos3d.bin` guardam só números. Foto nunca entra no repositório, no save ou no APK.
@@ -176,4 +201,4 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
 - Estado novo que muda a pose do 3D entra em `Capture.tape`; sem isso a reprise diverge.
 - Na vista 3D a dupla guarda de 0,85 a 1,15 U a mais que no 2D quando ninguém bate
   (`FightStage2D._idle_gap`). O giro, a guarda e a leitura do lance são os mesmos.
-- `lean` em `STYLES` e `OWN` soma aos 7 graus de `PLUMB`, e `HUNCH` curva mais 6 graus só enquanto ninguém bate: a inclinação de quem foi gravado é tirada antes.
+- `lean` em `STYLES` e `OWN` soma aos 5 graus de `PLUMB`, e `HUNCH` curva mais 6 graus só enquanto ninguém bate: a inclinação de quem foi gravado é tirada antes.

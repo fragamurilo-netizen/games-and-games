@@ -130,6 +130,8 @@ var _act_n := -1
 var _yaw := 0.0
 var _at := Vector3.ZERO
 var _flat := Vector3.ZERO
+## Na grade, com as costas de quem está por baixo viradas para a tela.
+var _walled := false
 var _flat_yaw := 0.0
 var _flip := false
 var _salt := 0
@@ -214,6 +216,13 @@ func step(brain: FightStage2D, figs: Array) -> void:
 	if ground:
 		_flat = Vector3(brain._ground_x0(state), 0.0, 0.0)
 		_flat_yaw = PI if brain._ground_e(state) > 0.0 else 0.0
+		_walled = _at_wall(brain, state)
+		if _walled and _leaning():
+			# Sentado na tela: o quadril para onde as costas encostam.
+			_flat.x = cos(_flat_yaw) * (brain.bounds + 0.5 - Positions.WALL * _build[1 - clampi(int(state.top), 0, 1)].u)
+		elif _leaning():
+			# A dupla saiu da grade: ninguém fica sentado no ar.
+			_hold = 0.0
 	for i in 2:
 		_measure(i, figs[i])
 	if landing and not brain.ring:
@@ -512,6 +521,19 @@ func _change(brain: FightStage2D, state: Dictionary, type: String, act: Dictiona
 	_act_n = brain._act_n
 
 
+## A dupla está na grade e a cabeça de quem está por baixo aponta para a tela.
+func _at_wall(brain: FightStage2D, state: Dictionary) -> bool:
+	if brain.ring or not bool(state.get("cage", false)) or String(state.get("g", "")) not in ["guarda", "meia"]:
+		return false
+	var way := cos(_flat_yaw)
+	return _flat.x * way > brain.bounds - 7.0
+
+
+## A postura de agora é uma das que usam a tela.
+func _leaning() -> bool:
+	return _key == "" and Positions.V.has(_g) and bool((Positions.V[_g][_pick % (Positions.V[_g] as Array).size()] as Dictionary).get("wall", false))
+
+
 func _tired(brain: FightStage2D, i: int) -> float:
 	return clampf(1.0 - float(brain.stamina[i]), 0.0, 1.0)
 
@@ -525,6 +547,9 @@ func _go(pick: int, span: float, brain: FightStage2D) -> void:
 		_u = 0.0
 	_span = span
 	_hold = lerpf(0.35, 1.7, brain._hash01(_beat + _salt, 37)) * (1.0 + 0.6 * _tired(brain, _top))
+	if _leaning():
+		# Na tela ninguém tem pressa: quem está sentado espera a hora de subir.
+		_hold += lerpf(2.0, 4.5, brain._hash01(_beat + _salt, 41))
 	_hold = minf(_hold, float((Positions.V[_g][_pick] as Dictionary).get("hold", 9.0)))
 
 
@@ -532,9 +557,15 @@ func _striking() -> int:
 	var list: Array = Positions.V[_g]
 	if pinned >= 0:
 		return pinned % list.size()
-	for n in list.size():
-		if bool((list[n] as Dictionary).get("hit", false)):
-			return n
+	# Quem já está numa postura de bater bate dali, sem trocar de base antes.
+	var now: Dictionary = list[_pick % list.size()]
+	if bool(now.get("hit", false)) and (_walled or not now.get("wall", false)):
+		return _pick % list.size()
+	for wall: bool in ([true, false] if _walled and now.get("wall", false) else [false]):
+		for n in list.size():
+			var spec: Dictionary = list[n]
+			if bool(spec.get("hit", false)) and bool(spec.get("wall", false)) == wall:
+				return n
 	return 0
 
 
@@ -544,13 +575,18 @@ func _choose(brain: FightStage2D, who: int) -> int:
 	if pinned >= 0:
 		return pinned % list.size()
 	var able: Array[int] = []
+	# Na grade o de baixo procura sentar na tela, e quem está por cima às vezes o arrasta de volta.
+	var lean := _walled and brain._hash01(_beat + _salt, 53) < (0.45 if who == 1 and _leaning() else 0.78)
 	for n in list.size():
-		var by := int((list[n] as Dictionary).get("by", 0))
-		if n != _pick and (who == 0 or by == 0 or by == who):
+		var spec: Dictionary = list[n]
+		var by := int(spec.get("by", 0))
+		if bool(spec.get("wall", false)) != lean:
+			continue
+		if n != _pick and (lean or who == 0 or by == 0 or by == who):
 			able.append(n)
 	if able.is_empty():
 		for n in list.size():
-			if n != _pick:
+			if n != _pick and (_walled or not (list[n] as Dictionary).get("wall", false)):
 				able.append(n)
 	return able[int(brain._hash01(_beat + _salt, 13) * able.size()) % able.size()] if not able.is_empty() else 0
 
@@ -562,7 +598,7 @@ func _drift(dt: float, type: String) -> void:
 		_hold -= dt
 	var rate := 0.9 if type in SHIFTS else (0.45 if _u < 1.0 else 0.10)
 	_yaw = _yaw - clampf(_twist(), -rate * dt, rate * dt)
-	_at = _at.move_toward(_flat, dt * (1.6 if _u < 1.0 else 0.5))
+	_at = _at.move_toward(_flat, dt * (3.4 if _walled else (1.6 if _u < 1.0 else 0.5)))
 
 
 static func _wave(t: float, seed_v: float) -> float:
