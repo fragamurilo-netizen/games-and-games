@@ -43,7 +43,7 @@ func _run() -> void:
 		await process_frame
 		view.set_process(false)
 		stage.set_process(false)
-		for turn in 1:
+		for turn in 2:
 			for side in 2:
 				for case: String in CASES:
 					_punch(stage, view, dt, side, case, turn, verbose)
