@@ -121,13 +121,18 @@ def mede(im, rosto, selfie, parse, m):
     elif d["piscar"] > .62:
         d["fora"] = "olho fechado"
     q, A = malha.alinha(p)
-    # A foto tem de cobrir o quadro embaixo e dos lados. Se falta, a pessoa fica um pouco mais perto.
-    z = 1.0
+    # A foto tem de cobrir o quadro embaixo e dos lados. Se falta pouco, a pessoa desce ou vai para o lado, como
+    # acontece nas fotos oficiais; se falta mais, fica um pouco mais perto.
     cant = np.array([[0, 0], [W, H]], np.float32) @ A[:, :2].T + A[:, 2]
+    desce = float(np.clip(QY + QL + 2 - cant[1, 1], 0, 48))
+    lado = float(np.clip(QX + QL + 2 - cant[1, 0], 0, 22) + np.clip(QX - 2 - cant[0, 0], -22, 0))
+    A[:, 2] += (lado, desce)
+    q[:, :2] += (lado, desce)
+    cant += (lado, desce)
     topo = np.array([512.0, 190.0])
-    z = max(z, (QY + QL - topo[1]) / (cant[1, 1] - topo[1]), (topo[0] - QX) / (topo[0] - cant[0, 0]), (QX + QL - topo[0]) / (cant[1, 0] - topo[0]))
-    d["perto"] = round(float(z), 3)
-    if z > 1.13:
+    z = max(1.0, (QY + QL - topo[1]) / (cant[1, 1] - topo[1]), (topo[0] - QX) / (topo[0] - cant[0, 0]), (QX + QL - topo[0]) / (cant[1, 0] - topo[0]))
+    d["perto"], d["desce"] = round(float(z), 3), round(desce)
+    if z > 1.17:
         d["fora"] = d.get("fora", "enquadramento")
     z = z * 1.002 if z > 1.0 else z
     A = np.hstack([A[:, :2] * z, (z * A[:, 2] + (1 - z) * topo)[:, None]]).astype(np.float32)

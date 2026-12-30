@@ -498,6 +498,9 @@ static func yearly_look(w: GameWorld) -> void:
 			continue # o penteado delas já muda por fase no gerador de rostos
 		if f.look.has("ed"):
 			continue # visual escolhido no editor: cabelo e barba ficam como o jogador deixou
+		# Quem tem foto própria conserva o corte e a barba dela. Os sorteios continuam,
+		# para o resto do ano do mundo não mudar.
+		var photo: Dictionary = f.look.duplicate() if f.look.has("gente") else {}
 		var note := ""
 		# Careca assumida: quem está perdendo cabelo raspa de vez.
 		if f.look.has("hs") and int(f.look["hs"]) not in [FaceGen.H_BALD, FaceGen.H_BUZZ] and age >= 29:
@@ -530,6 +533,9 @@ static func yearly_look(w: GameWorld) -> void:
 			elif f.look.has("bd"):
 				f.look.erase("bd")
 				note = "mudou a barba" if note == "" else note + " e a barba"
+		if not photo.is_empty():
+			f.look = photo
+			continue
 		if note != "" and not f.retired and (w.is_user_fighter(f) or w.is_followed(f)):
 			w.add_news("visual", "Visual novo: %s %s." % [f.display_name(), note], [f.id])
 		if note != "" and not f.retired:

@@ -409,6 +409,8 @@ func load_save() -> bool:
 	Promotions.ensure(world)
 	# A cópia do arquivo original já foi guardada acima.
 	preload("res://scripts/systems/circuit_records.gd").refit(world)
+	# Carreira de antes da 4.22: cada atleta recebe a foto de uma pessoa só dele.
+	preload("res://scripts/generation/portrait_cast.gd").index_of(world)
 	rev += 1
 	last_load_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	save_kb = int(bytes.size() / 1024)

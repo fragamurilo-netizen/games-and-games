@@ -197,23 +197,13 @@ void fragment() {
 	float tone = max(0.02, luma(pigment));
 	vec3 even = wide < tone ? pigment * wide / tone : mix(pigment, vec3(1.0, 0.955, 0.915), (wide - tone) / max(0.02, 0.96 - tone));
 	even *= pow(tone / wide, 0.16);
-	vec3 settle = mix(vec3(1.0), clamp(even / max(field, vec3(0.012)), 0.6, 1.6), 0.62 * flesh * (1.0 - 0.9 * lip));
+	vec3 settle = mix(vec3(1.0), clamp(even / max(field, vec3(0.012)), 0.6, 1.6), 0.26 * flesh * (1.0 - 0.9 * lip));
 	skin = clamp(skin * settle, 0.0, 1.0);
 	field *= settle;
 	// Manchas pequenas de cor (rosa, amarelo) da foto do doador perdem força.
 	float sy = luma(skin);
 	vec3 plain = sy < tone ? pigment * sy / tone : mix(pigment, vec3(1.0, 0.955, 0.915), (sy - tone) / max(0.02, 0.96 - tone));
-	skin = mix(skin, plain, 0.34 * (1.0 - globe) * (1.0 - lip) * (1.0 - relief.a));
-	// Contraste de foto comum: a do banco tem relevo e brilho exagerados.
-	// Separa o brilho branco da luz doadora do detalhe de pigmentação.
-	// O limite local preserva os poros e a ponta do nariz em tons escuros.
-	float excess = max(0.0, luma(skin) - 0.59 * luma(field) - 0.44 * tone - 0.049);
-	float reflected = excess * excess / (0.112 + excess);
-	float over = smoothstep(0.076, 0.34, excess);
-	skin = mix(skin, plain, 0.30 * over * flesh * (1.0 - lip));
-	skin -= 0.35 * reflected * vec3(0.61, 0.79, 0.84) * flesh * (1.0 - 0.82 * lip);
-	float grain = max(0.004, luma(skin)) / max(0.02, luma(field));
-	skin *= mix(1.0, pow(grain, -0.06), (1.0 - 0.6 * globe) * (1.0 - 0.8 * detail.g) * (1.0 - 0.5 * lip));
+	skin = mix(skin, plain, 0.10 * (1.0 - globe) * (1.0 - lip) * (1.0 - relief.a));
 	c = skin;
 	if (fiber > 0.0) {
 		// A sobrancelha segue a direção de crescimento, curvando nas pontas.
@@ -221,7 +211,7 @@ void fragment() {
 		float bristle = grain_at(floor(stroke * vec2(97.0, 544.0)) + fuzz.w);
 		vec3 strand = brow_tone.rgb * (0.76 + 1.6 * luma(c));
 		strand += field * (0.049 + grain_fade * 0.22 * bristle * bristle);
-		c = mix(c, strand, clamp(fiber * (0.19 + 0.56 * brow_tone.a), 0.0, 0.73));
+		c = mix(c, strand, clamp(fiber * (0.06 + 0.34 * brow_tone.a), 0.0, 0.42));
 		c = mix(c, field, detail.g * (1.0 - fiber) * 0.5 * clamp(0.62 - brow_tone.a, 0.0, 0.6));
 	}
 	// ---- íris ----
@@ -282,41 +272,17 @@ void fragment() {
 	}
 	// Boca de quem luta, sem cara de batom: o lábio volta para perto do tom da pele, mais escuro e pouco rosado.
 	vec3 bare = pigment * vec3(0.96, 0.68, 0.67) * luma(c) / max(0.02, luma(pigment * vec3(0.96, 0.68, 0.67)));
-	c = mix(c, mix(vec3(luma(bare)), bare, 0.72) * 0.90, lip * mix(0.92, 0.78, smoothstep(0.22, 0.55, tone)) * (1.0 - 0.25 * lip_color.a));
+	c = mix(c, mix(vec3(luma(bare)), bare, 0.72) * 0.90, 0.34 * lip * (1.0 - 0.25 * lip_color.a));
 	float open_skin = (1.0 - globe) * (1.0 - lip) * (1.0 - fiber);
 	// Poro e linha fina: o detalhe pequeno da foto ganha força só na pele aberta.
 	float pore = luma(skin_px.rgb) / max(0.02, luma(textureLod(base_map, uv, 2.6).rgb));
 	// Evita duplicar na pele o nariz e os cílios da pessoa de base.
 	float borrowed = max(parts.r, max(parts.g, parts.b));
 	float surface = open_skin * (1.0 - detail.a) * (1.0 - relief.b * 0.5) * skin_px.a;
-	c *= mix(1.0, clamp(pore, 0.85, 1.16), 0.49 * surface * (1.0 - borrowed) * grain_fade);
-	// Substitui a faixa de luz horizontal da testa dos doadores
-	// por um plano contínuo. Restitui o poro da própria foto depois
-	// da separação de frequências, poupando entradas e sobrancelhas.
-	if (uv.y < 0.325 && uv.y > 0.088) {
-		float temple = abs(dx) + 0.50 * max(0.0, 0.206 - uv.y);
-		float band = smoothstep(0.094, 0.166, uv.y) * (1.0 - smoothstep(0.269, 0.324, uv.y));
-		float clear = surface * (1.0 - smoothstep(0.12, 0.201, temple)) * (1.0 - borrowed);
-		float lift = 1.024 - 1.31 * dx * dx + 0.14 * (0.25 - uv.y);
-		vec3 forehead = mix(field, pigment * lift, 0.86) * clamp(pore, 0.88, 1.12);
-		c = mix(c, forehead, (0.60 - 0.16 * marks.w) * band * clear);
-	}
-	c += texture_grain * 0.031 * surface;
-	// Duas frequências de variação de cor subcutânea, estáveis em
-	// cada atleta e em cada enquadramento. Não tintam olhos ou barba.
-	float warmth = capillaries(uv + fuzz.w, px);
-	c += surface * warmth * vec3(0.026, -0.009, -0.013);
 	// ---- rubor, olheiras e sardas ----
 	float cheek = spot(vec2(abs(dx) - 0.135, uv.y - 0.50), vec2(0.085, 0.060));
 	float tip = spot(vec2(dx, uv.y - 0.508), vec2(0.050, 0.040));
 	float ear = relief.a;
-	float blood = (0.105 + 0.43 * (optics.y - 0.72)) * (cheek + 0.7 * tip) + 0.5 * (optics.w - 0.81) * ear + 0.10 * ear;
-	c *= 1.0 + open_skin * blood * vec3(0.24, -0.17, -0.13);
-	// Órbita profunda sobre pele clara: reduz o contraste já presente
-	// na fotografia antes de projetar a sombra da própria arcada.
-	float socket_mask = spot(vec2(abs(dx) - 0.104, uv.y - 0.381), vec2(0.079, 0.047));
-	float hollows = 1.0 - smoothstep(0.19, 0.78, luma(c) / max(0.06, tone));
-	c += pigment * vec3(0.118, 0.096, 0.091) * hollows * socket_mask * open_skin;
 	float under = spot(vec2(abs(dx) - 0.098, uv.y - 0.432 - 0.10 * abs(abs(dx) - 0.098)), vec2(0.050, 0.014));
 	c *= 1.0 - open_skin * under * lids.x * vec3(0.20, 0.25, 0.20);
 	c *= 1.0 - open_skin * lids.y * 0.16 * spot(vec2(abs(dx) - 0.090, uv.y - 0.352), vec2(0.070, 0.022));
@@ -533,20 +499,7 @@ void fragment() {
 	diffuse *= 1.0 - 0.070 * fold - 0.10 * dimple;
 	float below = projected.y - chin_at.y;
 	float throat = smoothstep(0.560, 0.700, uv.y) * smoothstep(0.30, 0.72, parts.a);
-	c *= mix(diffuse, 1.0, 0.80 * globe) * key_light.y;
-	float flesh_mask = open_skin * (1.0 - whisker) * (1.0 - scalp);
-	float dark = 1.0 - smoothstep(0.25, 0.55, tone);
-	float y = luma(c);
-	c += vec3(0.060, 0.016, 0.004) * ear * (1.0 - c) * smoothstep(0.08, 0.37, y);
-	// Brilho da pele sob a caixa de luz, quebrado pelo poro da própria foto.
-	float breakup = clamp(0.80 + 4.6 * (pore - 1.0) + 0.60 * texture_grain, 0.1, 1.6);
-	float brow_light = spot(vec2(axis, uv.y - 0.272), vec2(0.105, 0.050));
-	float bridge_glint = spot(vec2(axis, uv.y - 0.455), vec2(0.013, 0.070));
-	float chin_glint = spot(vec2(axis, uv.y - 0.708), vec2(0.036, 0.020)) * (1.0 - whisker);
-	float shine = 0.075 * brow_light + 0.10 * bridge_glint + 0.085 * malar + 0.09 * tip + 0.05 * chin_glint;
-	c += (1.0 - c) * vec3(1.0, 0.965, 0.92) * shine * breakup * (0.80 + 0.35 * dark) * (0.55 + 0.45 * optics.x) * flesh_mask;
-	float moist_lip = spot(vec2(axis, uv.y - 0.623), vec2(0.050, 0.010));
-	c += (1.0 - c) * vec3(0.95, 0.92, 0.90) * 0.11 * moist_lip * lip * breakup;
+	c *= mix(mix(1.0, diffuse, 0.34), 1.0, 0.80 * globe) * key_light.y;
 	// Tira de luz: estreita, neutra e só na borda. Na mandíbula segue o
 	// contorno medido; na têmpora, a linha à frente da orelha.
 	if (below < 0.03) {
@@ -557,7 +510,7 @@ void fragment() {
 		float strip = exp(-pow((gap - 0.014) / 0.024, 2.0)) * smoothstep(0.42, 0.53, uv.y) * (1.0 - smoothstep(0.665, 0.735, uv.y));
 		float temple = exp(-pow((abs(dx) - 0.203) / 0.020, 2.0)) * smoothstep(0.235, 0.33, uv.y) * (1.0 - smoothstep(0.42, 0.54, uv.y));
 		float facing = 1.0 + 1.6 * orientation.x * side;
-		c += (1.0 - c) * vec3(0.98, 0.95, 0.92) * (0.27 * strip + 0.17 * temple) * facing * (1.0 - 0.72 * whisker) * (1.0 - 0.7 * scalp) * (0.72 + 0.28 * breakup) * (0.55 + 0.75 * tone) * (1.0 - throat);
+		c += (1.0 - c) * vec3(0.98, 0.95, 0.92) * (0.10 * strip + 0.06 * temple) * facing * (1.0 - 0.72 * whisker) * (1.0 - 0.7 * scalp) * (0.55 + 0.75 * tone) * (1.0 - throat);
 	}
 	// ---- cabelo ----
 	// Abaixo do maxilar aparece o pescoço do corpo.
@@ -629,29 +582,9 @@ void fragment() {
 			// Fio escuro reflete a luz; fio claro a deixa passar. A curva
 			// guarda o brilho do original nos dois casos.
 			vec3 strand = tint * pow(max(y, 0.0), mix(1.12, 0.86, smoothstep(0.10, 0.40, luma(hair)))) + vec3(0.050, 0.048, 0.046) * max(0.0, y - 1.25);
-			strand = mix(strand, s.rgb * luma(tint) / max(0.02, luma(hair_mean)), 0.18);
+			strand = mix(strand, clamp(s.rgb * luma(tint) / max(0.02, luma(hair_mean)), 0.0, 1.0), 0.45);
 			float gray = fuzz.z * smoothstep(0.30, 0.80, grain_at(floor(uv * vec2(520.0, 130.0))) + 0.35 * smoothstep(0.13, 0.21, abs(dx)));
 			strand = mix(strand, vec3(0.30 + 0.30 * y), gray);
-			// Contraluz nas pontas e reflexo largo no volume do penteado.
-			float sweep = smoothstep(0.111, 0.24, dx - 0.31 * (uv.y - 0.22));
-			float panel = spot(vec2(dx, uv.y - 0.120), vec2(0.15, 0.060));
-			float shine = smoothstep(0.32, 1.89, y) * smoothstep(0.12, 0.8, s.a);
-			strand = mix(strand, vec3(luma(strand)), 0.16);
-			// A raiz absorve mais luz que as pontas. Usa a própria textura
-			// como direção de mecha, sem riscar uma segunda cabeleira.
-			vec4 lock = textureLod(hair_map, q, 2.7);
-			float local = luma(s.rgb) / max(0.045, luma(lock.rgb));
-			float roots = smoothstep(0.10, 0.20, uv.y) * (1.0 - smoothstep(0.12, 0.208, abs(dx)));
-			strand *= 0.94 + 0.06 * panel - 0.13 * roots;
-			strand *= 1.0 + 0.22 * grain_fade * clamp(local - 1.0, -0.50, 0.45);
-			strand += (1.0 - strand) * vec3(0.086, 0.078, 0.073) * panel * smoothstep(0.88, 1.64, local);
-			strand += (1.0 - strand) * (vec3(0.10, 0.10, 0.105) * sweep + vec3(0.10) * panel) * shine;
-			// A fita de luz acompanha a curvatura da cabeça. O sinal
-			// da foto separa tufos e mechas, sem pintar riscos na pele.
-			float ribbon = uv.y - 0.093 - 1.49 * dx * dx - orientation.y * dx;
-			float back = exp(-ribbon * ribbon * 422.0);
-			float fiber_glint = smoothstep(0.62, 1.90, y + 0.16 * texture_grain);
-			strand += (1.0 - strand) * vec3(0.13, 0.13, 0.135) * back * fiber_glint;
 			float total = s.a + alpha * (1.0 - s.a);
 			c = (strand * s.a + c * alpha * (1.0 - s.a)) / max(0.002, total);
 			alpha = total;
