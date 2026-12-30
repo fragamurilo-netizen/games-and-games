@@ -54,6 +54,25 @@ cenas dos pares pesado e feminino.
 - Scripts do palco: 2,6 para 2,2 ms na trocação, 3,0 para 2,5 no clinch, 2,9 para 2,4 no chão e 2,9 para 2,5
   numa luta do motor. Na cena 3D não houve ganho mensurável.
 
+## Segunda leva: clinch e chão (30/12/2026)
+
+Imagem 3D de 662x1433, nível 1, já com a 4.22.1. O "antes" inclui a primeira leva.
+
+| Cena | Triângulos antes | Depois |
+|---|---|---|
+| Trocação | 257 mil | 209 mil |
+| Clinch | 393 mil | 297 mil |
+| Chão | 399 mil | 284 mil |
+| Arena inteira | 350 mil | 221 mil |
+
+- Cada malha do corpo leva versões com menos triângulos (`Human3D._layer`) e o motor escolhe pelo tamanho na
+  tela. O desvio aceito por nível está em `FightQuality.MESH_ERROR`. Só a luta 3D usa; retratos não mudam.
+- Aqui a imagem **não** é idêntica: menos de 0,5% dos pontos mudam de forma perceptível, em contornos.
+  `CARE_CLOTH`, `CARE_HEAD` e `CARE_HAIR` seguram gola e linha do cabelo, que quebravam na primeira tentativa.
+- No servidor, por software: chão 707 para 624 ms por quadro; no clinch a diferença (807 para 783 ms) está
+  dentro da variação da máquina. **Nada disso é número de celular.**
+- A bancada agora espera o retrato do atleta. Antes, a primeira cena podia sair com outro cabelo.
+
 ## Prova de pose idêntica
 
 Quem otimiza conta de pose, contato ou passada precisa provar que nada mudou:

@@ -95,11 +95,7 @@ func cancel() -> void:
 	_stop = true
 
 
-func mount(code: String) -> void:
-	clear()
-	seed(SEED)
-	var w := GameWorld.new()
-	w.rng.seed = SEED
+func _cast(w: GameWorld) -> Array[Fighter]:
 	var who: Array = PAIRS[pair]
 	var made: Array[Fighter] = []
 	for i in 2:
@@ -108,6 +104,28 @@ func mount(code: String) -> void:
 		f.southpaw = false
 		f.look.merge(look, true)
 		made.append(f)
+	return made
+
+
+## O rosto e o cabelo da luta saem do retrato, lido em segundo plano na primeira vez. Sem esperar por ele, a
+## primeira cena saía com outro cabelo num aparelho e a seguinte já com o certo.
+func meet() -> void:
+	seed(SEED)
+	var w := GameWorld.new()
+	w.rng.seed = SEED
+	for f in _cast(w):
+		HumanPortrait.ensure(f, w)
+	var limit := Time.get_ticks_msec() + 30000
+	while not HumanPortrait._queue.is_empty() and Time.get_ticks_msec() < limit:
+		await get_tree().process_frame
+
+
+func mount(code: String) -> void:
+	clear()
+	seed(SEED)
+	var w := GameWorld.new()
+	w.rng.seed = SEED
+	var made := _cast(w)
 	fighters = made
 	stage = FightStage2D.new()
 	stage.setup(w, made[0], made[1])
@@ -307,6 +325,7 @@ func run() -> Dictionary:
 	var report := {"formato": FORMAT, "versao": String(ProjectSettings.get_setting("application/config/version")),
 		"quando": Time.get_datetime_string_from_system(false, true), "maquina": machine(), "par": pair,
 		"depuracao": OS.is_debug_build(), "cenas": {}}
+	await meet()
 	for i in scenes.size():
 		if _stop:
 			break

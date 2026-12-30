@@ -134,6 +134,7 @@ func setup(brain_: FightStage2D, org_color: Color = Color("#C8102E"), logo: Stri
 	# sem redimensionar o placar, as legendas e a área de toque.
 	_vp = SubViewport.new()
 	_vp.msaa_3d = FightQuality.MSAA[_quality.level]
+	_vp.mesh_lod_threshold = FightQuality.MESH_ERROR[_quality.level]
 	_vp.own_world_3d = true
 	_vp.gui_disable_input = true
 	_vp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
@@ -941,7 +942,9 @@ func _build_fighter(r: Rig2D) -> Dictionary:
 	_vp.add_child(_building)
 	var f := {"rig": r, "root": _building}
 	var is_ref := r.outfit in ["ref", "polo", "suit", "ring"]
+	Human3D.reduce = true
 	f["body"] = Human3D.make(r, _building)
+	Human3D.reduce = false
 	f["walking"] = r.outfit == "walk"
 	var dark := _mat(Color(0.06, 0.05, 0.05), 0.3)
 	var sph := _sphere()
@@ -1226,7 +1229,9 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	if bool(f.walking) != (r.outfit == "walk"):
 		f.body.skel.visible = false
 		f.body.skel.queue_free()
+		Human3D.reduce = true
 		f.body = Human3D.make(r, f.root)
+		Human3D.reduce = false
 		f.walking = r.outfit == "walk"
 		if f.hat != null:
 			f.hat.queue_free()

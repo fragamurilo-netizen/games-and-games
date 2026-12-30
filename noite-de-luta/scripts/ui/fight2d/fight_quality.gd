@@ -9,6 +9,8 @@ const BALANCED := 1
 const HIGH := 2
 const ULTRA := 3
 const MSAA := [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X]
+## Desvio máximo, em pontos da imagem 3D, para trocar uma malha pela versão com menos triângulos.
+const MESH_ERROR := [3.0, 2.0, 1.0, 1.0]
 const DENSITY := [0.74, 0.92, 1.12, 1.42]
 const MOBILE_PIXELS := [520000, 1080000, 2880000, 8294400]
 const DESKTOP_PIXELS := [900000, 1640000, 3686400, 14745600]
