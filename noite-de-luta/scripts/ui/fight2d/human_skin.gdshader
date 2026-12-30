@@ -52,7 +52,6 @@ uniform vec4 swipe;
 uniform float swipe_age;
 uniform vec4 body_marks; // costela, coxa, panturrilha e antebraço
 uniform vec4 sites;
-uniform vec4 flow;
 uniform vec4 wet; // suor, fase, sangue de contato, inchaço
 uniform vec4 pose = vec4(1., 1., 0., 0.); // lado próximo, perna da frente, clarão e peso das lesões
 uniform vec4 tissue_stroke; // direção do contato no molde e alongamento da marca
@@ -256,8 +255,16 @@ vec3 ink_uv(vec3 p, float arm, float leg) {
 		float row = (.486 - p.y) / 7.93 * 3.62;
 		return vec3(ang / TAU * .5 + half_side, mix(.69, .99, (row + .1) / 3.84), 1.);
 	}
-	float ang = atan(p.z, p.x - .15);
-	float row = (p.y - .486) / 5.4 * 2.56;
+	// Na frente e nas costas a largura é medida em linha reta: pelo ângulo, o peito que avança
+	// inclinava o desenho para fora e a âncora virava um rabisco. Nas costelas volta o ângulo.
+	float deep = p.x - .15;
+	float ang = atan(q.z, deep);
+	float even = min(q.z / 1.9, 1.) * .25 * TAU;
+	even = deep > 0. ? even : .5 * TAU - even;
+	ang = s * mix(ang, even, smoothstep(.12, .55, abs(deep)) * (1. - smoothstep(5.35, 5.6, p.y)));
+	// O molde tem o braço aberto; com ele baixo ou em guarda, a pele do peito desce para o lado da axila.
+	float sag = .15 * max(0., q.z - .15) * smoothstep(.3, .8, deep) * smoothstep(3.7, 4.2, p.y) * (1. - smoothstep(5.0, 5.3, p.y));
+	float row = (p.y - sag - .486) / 5.4 * 2.56;
 	return vec3(ang / TAU, mix(.01, .40, (row + .47) / 3.47), step(p.y, 6.55));
 }
 
