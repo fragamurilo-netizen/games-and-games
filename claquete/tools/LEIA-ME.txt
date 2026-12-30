@@ -1,7 +1,15 @@
-FILMDOM   |   1.5.0   •   Windows x64
+FILMDOM   |   1.6.0   •   Windows x64
 
 Extraia o arquivo inteiro para uma pasta e abra Filmdom.exe.
 O jogo funciona sem internet. Os valores usam dólares da época.
+
+NOVO NA 1.6
+
+• Todos os bonecos foram redesenhados: pele, cabelo em mechas, barba fio a fio, óculos, golas e tecidos. Cada pessoa posa numa sessão de fotos, com giro, luz e expressão próprios. São 4.848 artistas descritos um a um, e todos os outros também têm traços só deles.
+• O Escritório virou uma mesa de verdade. A carta do conselho mostra as metas, o livro-caixa desenha as curvas e a bandeja guarda os recados. Clique na pasta, no porta-retrato, no telefone ou no caderno para ir a outros lugares.
+• Em Setores, o prédio aparece em corte: cada nível acende mais uma luz na sala. História virou um álbum com os cartazes de cada ano. As conquistas ganham moldura e medalha.
+• O botão do calendário, ao lado de Avançar, abre a agenda do ano. Clique numa semana para avançar até ela. As latas no aparador voltam para semanas guardadas, e a volta pode ser desfeita.
+• O passaporte recebe um carimbo por viagem, e a sabatina acontece num palco de auditório.
 
 NOVO NA 1.5
 

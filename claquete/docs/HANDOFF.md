@@ -1,6 +1,33 @@
 # Handoff do Filmdom (antes, Claquete)
 
-Versão 1.4.0, 29/12/2026. Branch `claude/project-thread-k8zbjx`, PR 334, que já contém a 1.2.0 do Codex (PR 338). Nada foi juntado na `main`: isso depende de um pedido da pessoa. Regras e receitas em `AGENTS.md`; veja também [design](GDD.md), [cobertura](COBERTURA.md) e [medições](DESEMPENHO.md).
+Versão 1.6.0, 30/12/2026. Branch `claude/project-thread-urd7pm`, PR 342, feita a partir da `claude/project-thread-k8zbjx`, PR 334, que já contém a 1.2.0 do Codex (PR 338). Nada foi juntado na `main`: isso depende de um pedido da pessoa. Regras e receitas em `AGENTS.md`; veja também [design](GDD.md), [cobertura](COBERTURA.md) e [medições](DESEMPENHO.md).
+
+## Novidades da 1.6
+
+| O que entrou | Onde fica |
+|---|---|
+| Motor de rostos refeito: relevo com sombra projetada, cabelo em mechas, barba, óculos, golas, capuz e tecido | `arte/{relevo,feicoes,rosto,madeixas,cabelo,moda,corpo}.gd` |
+| Sessão de fotos: giro, luz, fundo e semblante de cada pessoa; osso e detalhes próprios para quem não tem descrição | `arte/identidade.gd`, `arte/aparencia.gd`, `Fabrica.pinta_busto` |
+| 4.848 artistas descritos um a um, com códigos novos de queixo, nariz, pálpebra, sobrancelha, covinha e boca | `data/fonte/rostos.txt`, `tools/pipeline/rostos.py` |
+| Gaveta de retratos: o desenho pronto fica em `user://retratos/<versão>` e abre na hora. Desligada no editor e sem janela | `arte/fabrica.gd` |
+| Agenda do ano: avançar até uma semana, voltar por uma lata, desfazer a volta, contador na tela | `sim/agenda_casa.gd`, `ui/folhinha.gd`, `ui/contagem.gd` |
+| Escritório: mesa da presidência, contas no papel com a ponte de 26 semanas, prédio em corte, álbum dos anos e parede de conquistas | `ui/mesa_presidencia.gd`, `ui/tela_escritorio.gd`, `tools/telao/mesa.js` |
+| Passaporte aberto, palco da sabatina, porta do clube e vitrine das produtoras | `ui/tela_viagens.gd`, `ui/tela_acervo.gd`, `ui/tela_bastidores.gd`, `ui/tela_bilheteria.gd` |
+
+- **Partes novas do teste de cliques:** `agenda` e `mesa`. A lista está em `PARTES` e em `tools/ci.sh`.
+- **Pose na foto.** `Identidade.posar` vale para `retrato` e `cartao`. Quem precisa do rosto de frente passa `"solto": true`.
+
+## Novidades da 1.5
+
+| O que entrou | Onde fica |
+|---|---|
+| Cinco rolos de filme no menu do lado, Central (M), claquete na barra e pausa de intervalo | `ui/{carreteis,central,intervalo,quadro_lugar}.gd`, `sim/pulso.gd` |
+| Decisões em cena ilustrada, com um ingresso por resposta | `ui/{decisao,bilhete}.gd`, `tools/telao/{vida,casos,cartoes}.js` |
+| Carreira em álbum; personalidade, história de família e momentos pessoais | `ui/album_carreira.gd`, `sim/vivencia.gd` |
+| Criação: camarim, sala de viagens, mesa do contrato e o jornal do dia | `ui/{penteadeira,mapa,mesa_viagem,mesa_contrato,primeira_pagina}.gd` |
+| Ateliê do logotipo com materiais, luz, letreiro e abertura animada | `arte/{logotipo,marca,lustro}.gd`, `ui/{emblema,abertura,oficina_marca}.gd` |
+| Música original em dez bandas de época e sons de interface | `arte/{trilha,sons}.gd`, `ui/cabine.gd` |
+| A página encolhe só o que falta quando a janela é estreita ou a letra é grande | `principal.gd`, `_ajusta_pagina` |
 
 ## Novidades da 1.4
 

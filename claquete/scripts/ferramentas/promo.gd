@@ -21,7 +21,7 @@ const CENAS := {
 	"premio": [6.0, [[0.4, 3.0, "E AO PALCO", ""]]],
 	"fim": [8.0, []]}
 const ERAS := [[1926, "mudo"], [1947, "pb"], [1968, "cor"], [1987, "cor"], [2027, "cor"]]
-const TELAS := [["olheiros", {"aba": "caderno"}, "DESCUBRA"], ["selo", {"aba": "cara"}, "CRIE A SUA MARCA"], ["atelie", {"ver": "gerador"}, "DIVULGUE"], ["estrelato", {}, "REVELE ESTRELAS"], ["rivais", {"aba": "casas"}, "ENFRENTE RIVAIS"], ["selo", {"aba": "cara"}, "CONQUISTE FÃS"]]
+const TELAS := [["escritorio", {"aba": "mesa"}, "COMANDE A MESA"], ["selo", {"aba": "cara"}, "CRIE A SUA MARCA"], ["atelie", {"ver": "gerador"}, "DIVULGUE"], ["estrelato", {}, "REVELE ESTRELAS"], ["rivais", {"aba": "casas"}, "ENFRENTE RIVAIS"], ["escritorio", {"aba": "setores"}, "FAÇA A CASA CRESCER"]]
 var jogo
 var m: Mundo
 var saida := ""
@@ -437,6 +437,8 @@ func _telas() -> void:
 	Selo.fundar(m, "autor")
 	for f in m.lancados().slice(-4): Selo.encerrou(m, f)
 	m.estudio.selo.amor = 82.0
+	for x in ["Blackbird House lota as salas pelo segundo ano seguido.", "O estúdio abre um palco novo na avenida.", "A equipe da casa começa a filmar no mês que vem."]: m.noticia("estudio", x)
+	for k in Banco.mercado.departamentos: m.estudio.deps[k] = 4
 	for i in TELAS.size():
 		var x: Array = TELAS[i]
 		frases = [[i + 0.0, i + 1.02, x[2], ""]]

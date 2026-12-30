@@ -180,6 +180,12 @@ Barra do topo com data, caixa, prestígio e avanço do tempo. Sete telas no menu
 espaço avança uma semana. Vinho na moldura, amarelo só no comando principal, cor livre para cartazes e fotos.
 Cartazes são tipográficos e gerados por gênero; nunca montam rosto de gente real em cena.
 
+### Objetos em vez de painéis (1.5 e 1.6)
+
+Cada lugar é um objeto do estúdio: a mesa da presidência, o quadro de cortiça com a folha do ano, o álbum da carreira, o prédio em corte, o passaporte. A pintura vem em branco e o jogo escreve nela. Amarelo aparece só no comando principal. Quem está longe de acontecer fica em sépia; o que aconteceu ganha cor e medalha.
+
+Todo retrato é uma foto de sessão: a pessoa tem giro, luz, fundo e semblante próprios, sempre iguais de uma tela para outra. Gente real descrita na base nunca recebe pinta, cicatriz ou covinha sorteada.
+
 ### Personagem, marca e fama (1.4)
 
 - **Personagem principal**: 12 modelos, cabelo, barba, chapéu, óculos, marcas, maquiagem, roupa e cores livres, foto de perfil e até dois jeitos de ser, que mexem de leve nas competências. O visual muda no meio da carreira.
