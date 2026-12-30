@@ -12,6 +12,7 @@ const PRESS := 0.035
 const TRUNK_ROOM := 1.1
 ## Velocidade máxima da correção no corpo a corpo, em U por segundo.
 const EASE := 15.0
+const ANKLE := 0.95
 
 const ROOTS := [0, 3, 6, 10]
 ## Amostras ao longo de cada osso: [osso, posição].
@@ -530,7 +531,17 @@ static func _straight(s: Fighter3) -> void:
 	for part in 4:
 		var base := part * 3 if part < 2 else 6 + (part - 2) * 4
 		for a in range(base, base + (2 if part < 2 else 3)):
-			s.at[a + 1] = s.at[a] + s.at[a].direction_to(s.at[a + 1]) * s.lengths[a]
+			var bone := s.at[a + 1] - s.at[a]
+			var first := s.was[a].direction_to(s.was[a + 1])
+			# Junta espremida contra a de cima não diz mais o rumo do osso: vale o da pose do lance.
+			bone += first * maxf(0.0, s.lengths[a] - bone.length()) * 0.4
+			var way := bone.normalized() if bone.length_squared() > 0.000001 else first
+			if a == base + 2:
+				# O tornozelo tem limite: o pé acompanha a pose do lance até uns 55 graus.
+				var bent := way.angle_to(first)
+				if bent > ANKLE:
+					way = first.slerp(way, ANKLE / bent) if bent < 3.0 else first
+			s.at[a + 1] = s.at[a] + way * s.lengths[a]
 
 
 static func _apply(s: Fighter3) -> void:

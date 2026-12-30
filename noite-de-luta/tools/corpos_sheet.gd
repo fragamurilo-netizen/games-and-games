@@ -75,8 +75,8 @@ func _run() -> void:
 				view._cam.fov = float(_arg("lente", "22"))
 				view._cam.look_at_from_position(mid + Vector3(sin(turns[n]) * 17.0, 1.2, cos(turns[n]) * 17.0), mid)
 				RenderingServer.render_loop_enabled = true
-				await process_frame
-				await process_frame
+				for wait in 6:
+					await process_frame
 				RenderingServer.render_loop_enabled = false
 				var shot := root.get_texture().get_image()
 				shot.convert(Image.FORMAT_RGB8)
