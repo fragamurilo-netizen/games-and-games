@@ -64,7 +64,6 @@ Já reprovavam antes e não estão no workflow: `tools/duel_space_test.gd` e `to
 - `_act.dur` do fim da luta é esticado até `_stop_time() + LIVE_AFTER`. Quem mexer no tempo da queda mexe em tudo que vem depois.
 - `step_feet` não acompanha acima de uns 3 U/s, e o pé desliza. Para correr use `run_feet`.
 - O portão de dez anos é caótico: compare com a base antes de concluir que algo piorou.
-- `tools/arte_leve_runner.gd.uid` aparece sozinho na importação e não entra no commit.
 - O código desta frente já está dentro do PR #341 (branch `claude/project-thread-ujz6ex`) no commit `c3486376`. Depois dele só entraram documentos e duas ferramentas de medir.
 - Possíveis conflitos na junção: `fight_view_3d.gd` (a frente dos rostos também mexe nele), `verificar-noite-de-luta.yml` (uma linha nova depois de `entradas`) e `docs/LUTA_3D.md`. Não mexi em `HANDOFF.md` nem em `PASSAGEM.md` para não criar outro.
 
