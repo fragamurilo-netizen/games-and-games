@@ -127,10 +127,10 @@ func _static_rules() -> void:
 			_fail("%s não tem a linha final" % pc.id)
 		match String(pc.por):
 			"livia":
-				if all.replace("{?", "").contains("?") or all.contains("!"):
+				if all.replace("{?", "").replace("{!", "").contains("?") or all.replace("{!", "").contains("!"):
 					_fail("%s: a repórter não pergunta nem exclama" % pc.id)
 			"nestor":
-				if not all.replace("{?", "").contains("?") and not all.contains("você"):
+				if not all.replace("{?", "").replace("{!", "").contains("?") and not all.contains("você"):
 					_fail("%s: o colunista fala com o leitor" % pc.id)
 			"jair":
 				if not FIRST.any(func(k: String) -> bool: return all.contains(k)):

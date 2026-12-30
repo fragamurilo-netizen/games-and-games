@@ -8,6 +8,7 @@ extends SceneTree
 const Semana := preload("res://scripts/systems/combate_semana.gd")
 const Circle := preload("res://scripts/systems/combate_circulo.gd")
 const Voices := preload("res://scripts/systems/combate_vozes.gd")
+const Desk := preload("res://scripts/systems/combate_redacao.gd")
 const GM := preload("res://scripts/autoload/game_manager.gd")
 const LEGACY := "res://tests/saves/4.3.0-empresario-26sem.json.gz"
 var errors := 0
@@ -138,7 +139,10 @@ func _fixture() -> void:
 	w.fighter(2).bout_id = -1
 	var after: Array = now.call()
 	_check(after.any(func(a: Dictionary) -> bool: return a.get("bout", -1) == b.id and a.k == "resultado"), "resultado perdido")
-	_check(after.any(func(a: Dictionary) -> bool: return a.k == "entrevista" and String(a.qa[0].q).contains("Treinei esse golpe ontem")), "a entrevista não pergunta sobre o que foi dito")
+	# Quem já é assunto do resultado não ganha uma segunda matéria na mesma edição: a entrevista é montada à parte.
+	_check(not after.any(func(a: Dictionary) -> bool: return a.k == "entrevista"), "o mesmo atleta em duas matérias da edição")
+	var talk: Dictionary = Desk.interview(w, w.fighter(1), b)
+	_check(String(talk.qa[0].q).contains("Treinei esse golpe ontem"), "a entrevista não pergunta sobre o que foi dito")
 	_check(state == w.rng.state, "a pauta mexeu no sorteio do mundo")
 	print("caso montado: %d verificações, %d falhas" % [checks, errors])
 
