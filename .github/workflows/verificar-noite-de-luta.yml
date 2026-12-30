@@ -356,7 +356,8 @@ jobs:
         run: |
           python3 tools/espelho_elenco.py --check
           bash tools/edicao_loja.sh "$RUNNER_TEMP/loja"
-          godot --headless --path "$RUNNER_TEMP/loja" --import
+          # O editor do Godot às vezes aborta ao fechar, com a importação já pronta. A segunda passada precisa sair limpa.
+          godot --headless --path "$RUNNER_TEMP/loja" --import || godot --headless --path "$RUNNER_TEMP/loja" --import
       - name: Jogar na edição da loja
         run: |
           cd "$RUNNER_TEMP/loja"
