@@ -16,6 +16,7 @@ const BUTTONS := {
 const JOY_HINT := {
 	"checar":"LB+RT", "sprawl":"R3", "guarda":"RB", "esquiva":"RT", "trocar_base":"L3", "more":"LT", "view":"Back", "pause":"Start"
 }
+const Ring := preload("res://scripts/ui/components/sub_ring.gd")
 const Footwork := preload("res://scripts/systems/direct_footwork.gd")
 const DEAD_ZONE := 0.2
 const CHAIN := Color("#55caf8")
@@ -98,11 +99,14 @@ var _triggers := {}
 var _waiting := false
 var _locking := false
 var _last_context := ""
+var _ring: Ring
 
 
 func _init() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	_ring = Ring.new()
+	add_child(_ring)
 	Input.joy_connection_changed.connect(_connection_changed)
 	resized.connect(func():
 		clear_input()
@@ -115,6 +119,7 @@ func setup(e: FightEngine, spatial: bool) -> void:
 	if not uses_gamepad():
 		_device = Device.TOUCH if DisplayServer.is_touchscreen_available() else Device.KEYBOARD
 	_last_context = ""
+	_ring.setup(e)
 	_page = 0
 	clear_input()
 	sync(e, Fmt.clock(FightEngine.ROUND_S - e.t), spatial, false, 0.0)
@@ -145,6 +150,20 @@ func direction() -> Vector2:
 	return Vector2(-v.x if _player == 1 else v.x, v.y).limit_length()
 
 
+## Direção de tela para o anel da finalização.
+func aim() -> Vector2:
+	var v := direction()
+	return Vector2(-v.x if _player == 1 else v.x, v.y)
+
+
+func anchored() -> bool:
+	return false
+
+
+func spin() -> float:
+	return 0.0
+
+
 func _down(first: int, second: int) -> bool:
 	return _keys.has(first) or _keys.has(second)
 
@@ -164,6 +183,9 @@ func _blocking() -> bool:
 func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float, stopped: bool = false) -> void:
 	_clock = "R%d   %s" % [e.round_no, time]
 	_view3d = spatial
+	_ring.offset_top = header_height()
+	_ring.offset_bottom = -tray_height()
+	_ring.sync(e, dt)
 	_openings.clear()
 	_chains.clear()
 	if waiting or stopped:

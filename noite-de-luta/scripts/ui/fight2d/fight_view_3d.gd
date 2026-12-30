@@ -3097,7 +3097,7 @@ func _follow_replay(delta: float, cut: bool, aspect: float) -> void:
 		_struck = 1 - brain._winner
 	elif String(cue.get("type", "")) in ["golpe", "kd"] and int(cue.get("side", -1)) in [0, 1]:
 		_struck = 1 - int(cue.side)
-	var tight := _archive_camera == 3 or brain.replay_take() > 0
+	var tight := _archive_camera == 3 or _close_replay()
 	var f: Dictionary = _figs[_struck]
 	var h := float(f.rig.height_k)
 	var drift := 0.0 if AppSettings.reduce_motion else smoothstep(0.0, 4.5, _shot_age)
@@ -3142,6 +3142,64 @@ func _follow_replay(delta: float, cut: bool, aspect: float) -> void:
 	_cam_pos = _cam_look + axis * _live_distance
 	_cam_pos.y = maxf(_cam_pos.y, 0.7)
 	_cam_pos = _above_crowd(_cam_pos)
+
+
+func _close_replay() -> bool:
+	var key := brain.replay_shot()
+	return key == "rosto" or key.is_empty() and brain.replay_take() > 0
+
+
+## Ângulos com nome da reprise. Os demais seguem no operador de sempre. Devolve se filmou.
+func _named_replay(delta: float, cut: bool) -> bool:
+	var key := brain.replay_shot()
+	if key not in ["topo", "oposta"] or _figs.size() != 2 or not _figs[0].has("frame_head"):
+		_named = ""
+		return false
+	cut = cut or _named != key
+	_named = key
+	if cut:
+		_shot_age = 0.0
+	var drift := 0.0 if AppSettings.reduce_motion else smoothstep(0.0, 4.5, _shot_age)
+	var along: Vector3 = (_figs[0].frame_head + _figs[0].frame_hip - _figs[1].frame_head - _figs[1].frame_hip) * Vector3(1, 0, 1)
+	if cut:
+		# O eixo da dupla deita na largura do quadro e fica travado até o próximo corte.
+		_named_yaw = atan2(-along.z, along.x) if along.length() > 0.4 else 0.0
+		if absf(_named_yaw) > PI * 0.5:
+			_named_yaw -= signf(_named_yaw) * PI
+	var pitch := deg_to_rad(85.0) if key == "topo" else deg_to_rad(5.0)
+	var yaw := _named_yaw + (0.16 * drift if key == "topo" else PI + 0.30 - 0.16 * drift)
+	_cam.fov = 34.0 if key == "topo" else 27.0
+	var axis := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+	var right := Vector3(cos(yaw), 0.0, -sin(yaw))
+	var up := axis.cross(right)
+	var box := AABB(_figs[0].frame_head, Vector3.ZERO)
+	for f: Dictionary in _figs:
+		for part: String in FRAME_RADII:
+			box = box.expand(f[part])
+	var aim := box.get_center()
+	var aspect := maxf(0.5, float(_vp.size.x) / maxf(1.0, float(_vp.size.y)))
+	var tv := tan(deg_to_rad(_cam.fov * 0.5))
+	var dist := 0.0
+	for f: Dictionary in _figs:
+		for part: String in FRAME_RADII:
+			var p: Vector3 = f[part] - aim
+			var radius := float(FRAME_RADII[part]) * float(f.rig.height_k)
+			dist = maxf(dist, p.dot(axis) + maxf((absf(p.dot(up)) + radius) / 0.88, (absf(p.dot(right)) + radius) / (aspect * 0.88)) / tv)
+	if key == "topo":
+		# Os telões ficam acima disso. Mais perto que nove, a lente deforma o corpo.
+		dist = clampf(dist, 9.0, 25.0)
+	var ease := 1.0 if cut else 1.0 - exp(-4.0 * delta)
+	_cam_look = _cam_look.lerp(aim, ease)
+	_live_distance = dist if cut or _live_distance <= 0.0 else lerpf(_live_distance, dist, ease)
+	_cam_pos = _cam_look + axis * _live_distance
+	if key == "oposta":
+		_cam_pos.y = maxf(_cam_pos.y, 0.7)
+		_cam_pos = _above_crowd(_cam_pos)
+	return true
+
+
+var _named := ""
+var _named_yaw := 0.0
 
 
 ## O que tapa a vista de uma cabeça no chão: [ponta, ponta, raio] de cada pedaço de corpo, em U.
@@ -3242,7 +3300,7 @@ func _direct(delta: float) -> void:
 	elif brain.archive_clip and _archive_camera > 0:
 		want = REPLAY_SHOTS[_archive_camera]
 	elif rep:
-		want = "replay1" if brain.replay_take() == 0 else "replay2"
+		want = "replay2" if _close_replay() else "replay1"
 	elif brain._ended:
 		want = "fechado"
 	else:
@@ -3283,6 +3341,8 @@ func _direct(delta: float) -> void:
 		_shot = want
 		cut = true
 	_shot_age = 0.0 if cut else _shot_age + delta
+	if rep and _archive_camera == 0 and _scene == "luta" and _named_replay(delta, cut):
+		return
 	if ((rep and _archive_camera == 0) or _archive_camera == 3) and _scene == "luta" and _figs.size() == 2 and String(brain.st.get("pos", "solto")) == "solto" and _figs[0].has("frame_head"):
 		_follow_replay(delta, cut, maxf(0.5, float(_vp.size.x) / maxf(1.0, float(_vp.size.y))))
 		return
