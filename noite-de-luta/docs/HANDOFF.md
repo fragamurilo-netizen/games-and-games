@@ -10,6 +10,7 @@ Base `9a74c49a` da 4.21.2. Quatro frentes juntas no PR #341.
 - **Lutas** ([o que mudou](LUTAS_4_22_0.md)): parada, comemoração, clinch na grade, cortes de câmera e guarda no padrão da transmissão. O quadril não dá mais um pulo em passada larga (`Capture._eased`). O placar de golpes não dispara mais (128 a 2 virou impossível, `placar_golpes_probe`).
 - **Carreiras e notícias** ([regras e números](FASES_CARREIRA.md)): fases com causa e fim, sensações, pedidos dos atletas e notícias refeitas.
 - **Pontos fortes e fracos, curiosidades e fotos salvas** ([detalhes](LEITURA_ATLETA_4_22.md)): em toda ficha, com a leitura contra o adversário.
+- Fechar a ficha ou o editor antes de o boneco 3D ler o retrato podia derrubar o jogo: `HumanPortrait.ensure` recebia uma função solta de uma tela já apagada. Agora recebe método (`_portrait_read`).
 - A fase da carreira aparece uma vez só na ficha. `round_tv_runner` compara o lance pelo número.
 - `tests/mundo_26sem.txt` regravado: as fases e o placar mudam o mundo de propósito.
 - Sem teste em aparelho Android físico.
