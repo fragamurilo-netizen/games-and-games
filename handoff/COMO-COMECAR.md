@@ -258,7 +258,7 @@ Os PRs são empilhados: o 346, o 347, o 348, o 350 e o 351 partem do 349, que pa
 - **Erro "adb: cannot connect to daemon" ao exportar.** Sem celular ligado, pode ignorar.
 - **Provas do GitHub cortadas por tempo.** As máquinas variam uns 30%. Veja se alguma prova falhou de verdade antes de mexer no código.
 - **`trait` é palavra reservada** no Godot 4.7.
-- **"Baixar tudo" da aba Mods** lê o catálogo da `main`. Dá erro enquanto a 4.23 não estiver lá.
+- **"Baixar tudo" da aba Mods** lê o catálogo da `main`. Dá erro enquanto o PR 350 não estiver lá.
 
 ## 10. O que não foi conferido
 
