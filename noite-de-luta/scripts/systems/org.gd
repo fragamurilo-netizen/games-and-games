@@ -719,7 +719,7 @@ static func close_event(w: GameWorld, ev: FightEvent, bonuses: Dictionary) -> Di
 		t.add_money(w.week, "%s: bilheteria (%s pessoas)" % [ev.name, Fmt.thousands(int(pr["crowd"]))], float(pr["gate"]))
 		if ev.ppv and float(pr["ppv"]) > 0.0:
 			t.add_money(w.week, "%s: pay-per-view (%s compras)" % [ev.name, Fmt.thousands(int(pr["ppv_buys"]))], float(pr["ppv"]))
-		t.add_money(w.week, "%s: direitos de TV%s" % [ev.name, " com bônus de audiência" if float(pr["tv_bonus"]) > 0.0 else ""], float(pr["tv"]))
+		t.add_money(w.week, "%s: direitos de TV%s" % [ev.name, " com bônus de audiência" if float(pr["tv_bonus"]) > 0.0 else (" com desconto de audiência" if float(pr["tv_bonus"]) < 0.0 else "")], float(pr["tv"]))
 		t.add_money(w.week, "%s: patrocínio" % ev.name, float(pr["sponsors"]))
 		if host_fee > 0.0:
 			t.add_money(w.week, "%s: acordo de sede em %s" % [ev.name, ev.city], host_fee)

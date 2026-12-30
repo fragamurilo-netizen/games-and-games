@@ -23,7 +23,7 @@ const OPP_HOT := [
 	"Olha a cara de %s. Já está com medo.",
 	"Sábado eu tiro esse sorriso da cara de %s.",
 	"Me deram %s de presente. Vou abrir sábado à noite.",
-	"%s é bom de treino. Luta de verdade é outra coisa.",
+	"%s é b[om|oa] de treino. Luta de verdade é outra coisa.",
 	"Depois de sábado todo mundo vai lembrar de %s, mas pelo motivo errado.",
 	"Eu vou bater até o árbitro ficar com pena.",
 	"Pode trazer a equipe inteira. Vai precisar de mais gente para apanhar.",
@@ -35,7 +35,7 @@ const OPP_HOT := [
 const OPP_HUMBLE := [
 	"Respeito muito %s. Treinei duro e que vença o melhor.",
 	"É uma honra dividir o octógono com %s.",
-	"%s é duro. Vai ser uma guerra bonita.",
+	"%s é dur[o|a]. Vai ser uma guerra bonita.",
 	"Cada luta é um aprendizado. Sábado eu quero aprender e vencer.",
 	"Admiro o caminho de %s. Por isso me preparei tanto.",
 	"Não tenho nada de ruim para falar. Que seja uma noite bonita para os dois.",
@@ -64,7 +64,7 @@ const OPP_PLAIN := [
 	"Não importa quem está do outro lado. Eu estou pront{o|a}.",
 	"Sábado é dia de trabalho. Vou bater o ponto e ir para casa com a vitória.",
 	"Mudei muita coisa nesse camp. Sábado vocês vão ver outra versão de mim.",
-	"%s é duro, mas eu estou num momento muito bom.",
+	"%s é dur[o|a], mas eu estou num momento muito bom.",
 	"Treinei cada situação dessa luta. Não tem surpresa.",
 	"O plano está pronto. É só executar.",
 	"Fiquei tempo demais esperando essa luta. Estou com fome.",
@@ -102,14 +102,14 @@ const OPP_VET := [
 const OPP_YOUNG := [
 	"Meu tempo é agora. %s já teve o seu.",
 	"Cheguei para ficar. Sábado é só o começo.",
-	"Pode me chamar de novato. Sábado eu sou o novato que venceu.",
+	"Pode me chamar de novat{o|a}. Sábado eu sou {o|a} novat{o|a} que venceu.",
 	"Tenho fôlego para cinco rounds e vontade para dez.",
 ]
 const OPP_MAIN := [
 	"Luta principal é lugar de quem decide. Eu decido.",
 	"Fechar a noite é responsabilidade. Eu gosto disso.",
 	"O povo pagou para ver a luta principal. Vou entregar.",
-	"Último a entrar, primeiro a sair com o braço levantado.",
+	"Últim{o|a} a entrar, primeir{o|a} a sair com o braço levantado.",
 ]
 
 ## As respostas da coletiva, por postura e por contexto (quem é o adversário, onde é a luta). Cada
@@ -152,7 +152,7 @@ const RESPECT_VET := [
 const RESPECT_CHAMP := [
 	"O cinturão está em boas mãos. Sábado ele muda de dono.",
 	"%s honrou esse cinturão. Agora é a minha vez.",
-	"Campeão merece respeito. Eu vim tirar o cinturão com respeito.",
+	"[Campeão|Campeã] merece respeito. Eu vim tirar o cinturão com respeito.",
 	"Sábado eu luto contra o melhor da categoria. É assim que eu queria.",
 	"Não estou aqui para tirar foto com o cinturão. Vim levar.",
 	"O cinturão pesa. Eu treinei para carregar.",
@@ -192,7 +192,7 @@ const RESPECT_MAIN := [
 ]
 const TAUNT := [
 	"Pode treinar o quanto quiser. Sábado não vai adiantar.",
-	"%s é bom de entrevista. Pena que a luta não é no microfone.",
+	"%s é b[om|oa] de entrevista. Pena que a luta não é no microfone.",
 	"Assisti às lutas de %s. Dormi no segundo round.",
 	"Sábado eu mostro para %s por que ninguém quis essa luta comigo.",
 	"Fizeram o pôster com nós dois do mesmo tamanho. Foi generosidade.",
@@ -233,7 +233,7 @@ const TAUNT_AFTER_LOSS := [
 ]
 const TAUNT_VET := [
 	"Respeito a carreira de %s. Sábado eu aposento.",
-	"%s já foi bom de luta. Já foi.",
+	"%s já foi b[om|oa] de luta. Já foi.",
 	"Sábado eu faço a festa de despedida de %s.",
 	"Respeito os mais velhos. Por isso vou acabar rápido.",
 	"%s tem mais cicatriz que futuro.",
@@ -270,7 +270,7 @@ const TAUNT_REMATCH_LOST := [
 const TAUNT_CHAMP := [
 	"Esse cinturão está bonito em %s. Vai ficar melhor em mim.",
 	"%s defendeu o cinturão contra gente fraca. Agora chegou gente de verdade.",
-	"Campeão de papel. Sábado eu rasgo.",
+	"[Campeão|Campeã] de papel. Sábado eu rasgo.",
 	"Pode polir o cinturão, %s. Quero ele brilhando quando eu levar.",
 	"%s está no topo porque ainda não lutou comigo.",
 ]
@@ -336,17 +336,33 @@ const OPP_REMATCH_WON := [
 	"Fiz uma vez, faço de novo e mais rápido.",
 	"Nada mudou desde a última. Eu só melhorei.",
 ]
+const OPP_REMATCH_DRAW := [
+	"Empate não paga conta. Desta vez alguém ganha.",
+	"Fiquei com aquela luta entalada. Sábado eu resolvo.",
+	"Faltou um round na primeira. Eu trouxe ele hoje.",
+]
+## O que ele diz de quem aceitou de última hora e de quem vem perdendo.
+const OPP_SHORT := [
+	"Treinei dois meses para outro nome. %s caiu de paraquedas.",
+	"Trocaram o adversário e eu nem perguntei quem era.",
+	"%s aceitou de última hora. Coragem tem, preparo eu duvido.",
+]
+const OPP_SLUMP := [
+	"%s não ganha faz tempo. Não vai ser comigo que volta a ganhar.",
+	"Vi as últimas derrotas de %s. Está tudo lá, é só repetir.",
+	"Eu sei como é estar numa fase ruim. Só não vou ajudar %s a sair dela.",
+]
 const OPP_CHAMP := [
 	"O cinturão é meu e vai continuar comigo.",
 	"Todo mundo quer o que é meu. Ninguém leva.",
 	"Já defendi esse cinturão antes. Sábado é mais uma.",
-	"%s está ótimo para desafiante. Para campeão, falta muito.",
+	"%s está ótim[o|a] para desafiante. Para [campeão|campeã], falta muito.",
 	"Quem quiser esse cinturão vai ter que arrancar de mim.",
 ]
 const OPP_CHALLENGER := [
 	"%s só está guardando o cinturão para mim.",
 	"Faz tempo que eu espero essa chance. Não vou desperdiçar.",
-	"Sábado tem campeão novo.",
+	"Sábado tem {campeão novo|campeã nova}.",
 	"%s vai lembrar desse cinturão com saudade.",
 	"Eu nasci para esse cinturão.",
 ]
@@ -442,6 +458,10 @@ const TALK_ACCEPT := [
 	"Vou assistir, aprender e voltar. Isso não termina aqui.",
 ]
 
+const BOOK := "res://data/world/coletiva.json"
+const Vozes := preload("res://scripts/systems/combate_vozes.gd")
+static var _book: Dictionary = {}
+
 ## Rivalidade que a provocação acende (com confusão, mais).
 const TAUNT_HEAT := 16.0
 const BRAWL_HEAT := 28.0
@@ -486,17 +506,20 @@ static func _pick(lst: Array, seed_v: int) -> String:
 
 
 static var _sx: RegEx
+static var _cx: RegEx
 
 
-## A frase pronta: "%s" vira o nome de quem é citado e "{o|a}" concorda com quem fala.
-static func _say(line: String, speaker: Fighter, who: String) -> String:
+## A frase pronta: "%s" vira o nome de quem é citado, "{o|a}" concorda com quem fala e "[o|a]" com
+## quem é citado.
+static func _say(line: String, speaker: Fighter, who: String, cited: Fighter = null) -> String:
 	if line.contains("%s"):
 		line = line % who
 	if line.contains("|"):
 		if _sx == null:
 			_sx = RegEx.create_from_string("\\{([^{}|]*)\\|([^{}|]*)\\}")
-		var fem := speaker != null and speaker.is_female()
-		line = _sx.sub(line, "$2" if fem else "$1", true)
+			_cx = RegEx.create_from_string("\\[([^\\[\\]|]*)\\|([^\\[\\]|]*)\\]")
+		line = _sx.sub(line, "$2" if speaker != null and speaker.is_female() else "$1", true)
+		line = _cx.sub(line, "$2" if cited != null and cited.is_female() else "$1", true)
 	return line
 
 
@@ -526,21 +549,27 @@ static func opp_line(w: GameWorld, b: Bout) -> String:
 	var me := mine(w, b)
 	if me == null:
 		return ""
+	return _say(_opp_raw(w, b, me), w.fighter(b.other(me.id)), me.short_name(), me)
+
+
+## A frase dele antes de entrar o nome: é ela que aponta o assunto no livro da coletiva.
+static func _opp_raw(w: GameWorld, b: Bout, me: Fighter) -> String:
 	var opp := w.fighter(b.other(me.id))
 	var s := hash([b.id, "fala"])
-	var who := me.short_name()
 	if Rivalry.heat(w, me, opp) >= Rivalry.NAMED:
-		return _say(_pick(OPP_RIVAL, s), opp, who)
+		return _pick(OPP_RIVAL, s)
 	if b.title and w.rank_of(opp) == 0:
-		return _say(_pick(OPP_CHAMP, s), opp, who)
+		return _pick(OPP_CHAMP, s)
 	if b.title and w.rank_of(me) == 0:
-		return _say(_pick(OPP_CHALLENGER, s), opp, who)
-	if Rivalry.meetings(opp, me.id) > 0:
-		var won_last := false
-		for h: Dictionary in opp.history:
-			if int(h.get("opp", -1)) == me.id:
-				won_last = String(h.get("res", "")) == "V"
-		return _say(_pick(OPP_REMATCH_WON if won_last else OPP_REMATCH_LOST, s), opp, who)
+		return _pick(OPP_CHALLENGER, s)
+	if b.short_notice == me.id:
+		return _pick(OPP_SHORT, s)
+	match _rematch(me, opp):
+		1: return _pick(OPP_REMATCH_LOST, s)
+		-1: return _pick(OPP_REMATCH_WON, s)
+		2: return _pick(OPP_REMATCH_DRAW, s)
+	if me.streak <= -2 and absi(s) % 10 < 6:
+		return _pick(OPP_SLUMP, s / 10)
 	var lst: Array = OPP_PLAIN
 	if Persona.hothead(opp):
 		lst = OPP_HOT
@@ -555,12 +584,54 @@ static func opp_line(w: GameWorld, b: Bout) -> String:
 		[opp.streak >= 3, OPP_STREAK], [lost_last, OPP_AFTER_LOSS],
 		[ev != null and ev.nation == opp.nation and ev.nation != me.nation, OPP_HOME],
 		[w.age_of(opp) >= 34 and w.age_of(me) <= w.age_of(opp) - 5, OPP_VET],
-		[w.age_of(opp) <= 24, OPP_YOUNG], [b.main_event, OPP_MAIN],
+		[w.age_of(opp) <= 24 and w.age_of(me) >= w.age_of(opp) + 4, OPP_YOUNG], [b.main_event, OPP_MAIN],
 	])
 	var share := 2 if lst == OPP_COLD else 5
 	if not ctx.is_empty() and absi(s) % 10 < share:
 		lst = ctx
-	return _say(_pick(lst, s / 10), opp, who)
+	return _pick(lst, s / 10)
+
+
+# --- O livro da coletiva -------------------------------------------------------------------
+
+## Cada frase do adversário tem a pergunta que nasce dela e um assunto, e cada assunto tem as
+## respostas (`data/world/coletiva.json`, escrito à mão).
+static func _pages() -> Dictionary:
+	if _book.is_empty():
+		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(BOOK))
+		if data is Dictionary:
+			var lines := {}
+			for row: Dictionary in (data as Dictionary).get("frases", []):
+				lines[String(row["diz"])] = row
+			_book = {"frases": lines, "respostas": data.get("respostas", {}), "presidente": data.get("presidente", {}), "boxe": data.get("boxe", {})}
+	return _book
+
+
+## O que o repórter pergunta sobre a frase que acabou de ouvir: {diz, tema, pergunta}.
+static func _page(w: GameWorld, b: Bout, me: Fighter) -> Dictionary:
+	return (_pages().get("frases", {}) as Dictionary).get(_opp_raw(w, b, me), {})
+
+
+static func _answers(tema: String) -> Dictionary:
+	return (_pages().get("respostas", {}) as Dictionary).get(tema, {})
+
+
+## Quem do Combate faz a pergunta desta coletiva.
+static func asker(w: GameWorld, b: Bout) -> String:
+	var me := mine(w, b)
+	if me == null:
+		return ""
+	return Vozes.name_of(String(_answers(String(_page(w, b, me).get("tema", ""))).get("quem", "")))
+
+
+## A pergunta da coletiva do presidente sobre um assunto da noite: {diz, quem, pergunta}.
+static func boardroom(ev: FightEvent, key: String, f: Fighter = null) -> Dictionary:
+	var rows: Array = (_pages().get("presidente", {}) as Dictionary).get(key, [])
+	if rows.is_empty():
+		return {}
+	var row: Dictionary = rows[absi(hash([ev.id, key, "pergunta"])) % rows.size()]
+	var who := f.short_name() if f != null else ""
+	return {"diz": _say(I18n.t(String(row["diz"])), f, who), "quem": Vozes.name_of(String(row["quem"])), "pergunta": _say(I18n.t(String(row["pergunta"])), f, who)}
 
 
 ## Nocaute ou finalização: o que ele promete é o que ele sabe fazer.
@@ -593,6 +664,9 @@ static func question(w: GameWorld, b: Bout) -> String:
 		if int(b.result.get("winner_id", -1)) < 0:
 			return I18n.t("Ficou alguma coisa por resolver contra %s?") % who
 		return I18n.t("O que você leva para casa depois dessa luta com %s?") % who
+	var page := _page(w, b, me)
+	if not page.is_empty():
+		return _say(I18n.t(String(page["pergunta"])), opp, who)
 	if b.short_notice == me.id:
 		return I18n.t("Quase sem tempo de preparação. Por que aceitar essa luta agora?")
 	if b.title:
@@ -675,23 +749,33 @@ static func presser_options(w: GameWorld, b: Bout) -> Array:
 	var taunt_fx: Array = [["Hype", true], ["Rivalidade", true], ["Fama", true], ["Adversário mais motivado", false]]
 	if Persona.has(me, "humilde"):
 		taunt_fx.append(["Moral", false])
+	# A resposta cabe na pergunta: na maioria das vezes sai do assunto que o adversário puxou.
+	var topic := _answers(String(_page(w, b, me).get("tema", "")))
 	var options := [
 		{"key": "respeito", "title": "Respeitar", "tag": "Cabeça fria", "icon": "shield",
-			"quote": _line(RESPECT, resp_ctx, s, opp, me), "fx": [["Moral", true], ["Cabeça fria na luta", true]]},
+			"quote": _reply(topic, "respeito", RESPECT, resp_ctx, s, opp, me), "fx": [["Moral", true], ["Cabeça fria na luta", true]]},
 		{"key": "provocar", "title": "Provocar", "tag": "Vende a luta e esquenta a rivalidade", "icon": "bolt",
-			"quote": _line(TAUNT, taunt_ctx, s + 1, opp, me), "fx": taunt_fx},
+			"quote": _reply(topic, "provocar", TAUNT, taunt_ctx, s + 1, opp, me), "fx": taunt_fx},
 		{"key": "prometer", "title": "Prometer nocaute" if ko else "Prometer finalização", "tag": "Fama agora, cobrança depois", "icon": "glove",
-			"quote": _line(PROMISE_KO if ko else PROMISE_SUB, [], s + 2, opp, me), "fx": [["Fama", true], ["Mais pressão na luta", true], ["Menos fôlego", false], ["Cobrança depois", false]]},
+			"quote": _reply(topic, "ko" if ko else "fin", PROMISE_KO if ko else PROMISE_SUB, [], s + 2, opp, me), "fx": [["Fama", true], ["Mais pressão na luta", true], ["Menos fôlego", false], ["Cobrança depois", false]]},
 	]
 	for option: Dictionary in options:
 		option["fit"] = _fit(me, String(option.key))
 	return options
 
 
+## A resposta sobre o assunto da pergunta (8 em 10 vezes) ou uma frase das listas.
+static func _reply(topic: Dictionary, key: String, base: Array, ctx: Array, seed_v: int, opp: Fighter, me: Fighter) -> String:
+	var own: Array = topic.get(key, [])
+	if own.is_empty() or absi(hash([seed_v, "assunto"])) % 10 >= 8:
+		return _line(base, ctx, seed_v, opp, me)
+	return _say(_pick(own, hash([seed_v, key])), me, opp.short_name(), opp)
+
+
 ## Uma frase do contexto (7 em 10 vezes, quando há) ou da lista geral, com o nome de quem leva.
 static func _line(base: Array, ctx: Array, seed_v: int, opp: Fighter, me: Fighter = null) -> String:
 	var lst := ctx if not ctx.is_empty() and absi(seed_v) % 10 < 7 else base
-	return _say(_pick(lst, seed_v / 10), me, opp.short_name())
+	return _say(_pick(lst, seed_v / 10), me, opp.short_name(), opp)
 
 
 ## A resposta escolhida: aplica o efeito, guarda na luta e devolve {text, fx: [[texto, bom?], ...]}.

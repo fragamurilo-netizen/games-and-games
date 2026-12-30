@@ -1,0 +1,2254 @@
+{
+ "_": "Coletiva da semana da luta. Cada frase do adversário (Press.OPP_*) tem a pergunta que nasce dela e um assunto; cada assunto tem as respostas do atleta. Escrito à mão. %s é o adversário. Na pergunta, {ele|ela} segue o adversário; na resposta, {o|a} segue quem fala.",
+ "frases": [
+  {
+   "diz": "%s nunca enfrentou ninguém como eu. Sábado acaba a brincadeira.",
+   "tema": "desprezo",
+   "pergunta": "%s disse que você nunca enfrentou ninguém como {ele|ela}. Quem foi o adversário mais duro até hoje?"
+  },
+  {
+   "diz": "Vou mandar %s de volta para as preliminares.",
+   "tema": "desprezo",
+   "pergunta": "Preliminares: foi para lá que %s prometeu mandar você. Onde fica o seu lugar no card?"
+  },
+  {
+   "diz": "Pode avisar a família de %s: não passa do segundo round.",
+   "tema": "ameaca",
+   "pergunta": "%s mandou avisar a sua família que não passa do segundo round. Para quantos rounds você treinou?"
+  },
+  {
+   "diz": "Olha a cara de %s. Já está com medo.",
+   "tema": "ameaca",
+   "pergunta": "%s disse que viu medo na sua cara. O que {ele|ela} viu?"
+  },
+  {
+   "diz": "Sábado eu tiro esse sorriso da cara de %s.",
+   "tema": "ameaca",
+   "pergunta": "%s quer tirar o sorriso do seu rosto. Do que você está rindo?"
+  },
+  {
+   "diz": "Me deram %s de presente. Vou abrir sábado à noite.",
+   "tema": "desprezo",
+   "pergunta": "%s chamou você de presente. Quem está recebendo o presente?"
+  },
+  {
+   "diz": "%s é b[om|oa] de treino. Luta de verdade é outra coisa.",
+   "tema": "treino",
+   "pergunta": "Para %s, você só rende no treino. O que muda quando a porta do octógono fecha?"
+  },
+  {
+   "diz": "Depois de sábado todo mundo vai lembrar de %s, mas pelo motivo errado.",
+   "tema": "desprezo",
+   "pergunta": "%s falou do que vão lembrar de você depois de sábado. O que você quer que lembrem?"
+  },
+  {
+   "diz": "Eu vou bater até o árbitro ficar com pena.",
+   "tema": "ameaca",
+   "pergunta": "%s falou em bater até o árbitro ter pena. Você já entrou numa luta pensando nisso?"
+  },
+  {
+   "diz": "Pode trazer a equipe inteira. Vai precisar de mais gente para apanhar.",
+   "tema": "ameaca",
+   "pergunta": "%s mandou você trazer a equipe inteira. O que a sua equipe achou do recado?"
+  },
+  {
+   "diz": "Já mandei fazer o pôster da minha próxima luta. %s não está nele.",
+   "tema": "desprezo",
+   "pergunta": "O pôster da próxima luta de %s já está pronto, sem você. E o seu, já tem adversário?"
+  },
+  {
+   "diz": "Sábado eu faço %s pedir para sair da categoria.",
+   "tema": "desprezo",
+   "pergunta": "%s quer ver você em outra categoria. Já pensou em mudar de peso?"
+  },
+  {
+   "diz": "Não vim para coletiva. Vim avisar o que vai acontecer.",
+   "tema": "ameaca",
+   "pergunta": "%s disse que veio só dar um aviso. Você recebeu?"
+  },
+  {
+   "diz": "%s treinou para uma luta. Eu treinei para uma demolição.",
+   "tema": "treino",
+   "pergunta": "Luta para você, demolição para %s. O que tinha no seu treino que {ele|ela} não viu?"
+  },
+  {
+   "diz": "Respeito muito %s. Treinei duro e que vença o melhor.",
+   "tema": "elogio",
+   "pergunta": "%s fala de você com respeito. Fica mais difícil bater em quem fala assim?"
+  },
+  {
+   "diz": "É uma honra dividir o octógono com %s.",
+   "tema": "elogio",
+   "pergunta": "Honra: essa foi a palavra de %s para a luta. Qual é a sua?"
+  },
+  {
+   "diz": "%s é dur[o|a]. Vai ser uma guerra bonita.",
+   "tema": "guerra",
+   "pergunta": "%s espera uma guerra. É o tipo de luta que você quer?"
+  },
+  {
+   "diz": "Cada luta é um aprendizado. Sábado eu quero aprender e vencer.",
+   "tema": "aprender",
+   "pergunta": "%s diz que quer aprender no sábado. O que dá para ensinar em quinze minutos?"
+  },
+  {
+   "diz": "Admiro o caminho de %s. Por isso me preparei tanto.",
+   "tema": "elogio",
+   "pergunta": "%s diz que admira o seu caminho. O que você sabe do caminho {dele|dela}?"
+  },
+  {
+   "diz": "Não tenho nada de ruim para falar. Que seja uma noite bonita para os dois.",
+   "tema": "elogio",
+   "pergunta": "%s não achou nada de ruim para falar de você. Você acha?"
+  },
+  {
+   "diz": "Agradeço a %s por aceitar. Quero uma luta que o público lembre.",
+   "tema": "elogio",
+   "pergunta": "%s agradeceu por você ter aceitado. Pensou em dizer não?"
+  },
+  {
+   "diz": "Minha família vai estar aqui. Vou dar o meu melhor por eles.",
+   "tema": "motivo",
+   "pergunta": "A família de %s vai estar na arena. Quem vai estar lá por você?"
+  },
+  {
+   "diz": "Sei que %s vem forte. Respeito, mas não vou recuar.",
+   "tema": "guerra",
+   "pergunta": "%s avisou que não recua. E você, dá passo para trás se precisar?"
+  },
+  {
+   "diz": "Sou grat{o|a} por estar nesse card. Sábado é dar tudo.",
+   "tema": "motivo",
+   "pergunta": "%s agradeceu só por estar no card. Para você, estar aqui já é suficiente?"
+  },
+  {
+   "diz": "Deus no comando e muito treino nas costas. É isso.",
+   "tema": "motivo",
+   "pergunta": "%s falou em fé e treino. Em que você se apoia na hora de entrar?"
+  },
+  {
+   "diz": "Não tenho nada a dizer. Sábado eu falo lá dentro.",
+   "tema": "silencio",
+   "pergunta": "%s não quis dizer nada. Você tem alguma coisa para dizer a {ele|ela}?"
+  },
+  {
+   "diz": "Palavra não ganha luta.",
+   "tema": "silencio",
+   "pergunta": "Palavra não ganha luta, disse %s. Então para que serve esta coletiva?"
+  },
+  {
+   "diz": "Treinei. Agora é lutar.",
+   "tema": "silencio",
+   "pergunta": "Quatro palavras de %s e pronto. Você consegue responder com menos?"
+  },
+  {
+   "diz": "Sábado.",
+   "tema": "silencio",
+   "pergunta": "A resposta de %s foi uma palavra só: sábado. Isso é confiança ou pressa de ir embora?"
+  },
+  {
+   "diz": "Perguntas sobre a luta? Respondo no octógono.",
+   "tema": "silencio",
+   "pergunta": "%s deixou as perguntas para o octógono. Qual você faria a {ele|ela}?"
+  },
+  {
+   "diz": "Não assisto às lutas de %s. Não precisa.",
+   "tema": "indiferenca",
+   "pergunta": "%s diz que não assiste às suas lutas. Você assistiu às {dele|dela}?"
+  },
+  {
+   "diz": "Eu não faço show. Eu faço trabalho.",
+   "tema": "silencio",
+   "pergunta": "%s diz que não faz show. Quem compra ingresso deve esperar o quê de você?"
+  },
+  {
+   "diz": "Peso batido, camp feito. Mais nada.",
+   "tema": "silencio",
+   "pergunta": "%s falou do peso, do camp e parou aí. Ficou faltando alguma coisa?"
+  },
+  {
+   "diz": "Vocês vão ver. Eu não preciso falar.",
+   "tema": "silencio",
+   "pergunta": "%s só disse que vamos ver. O que você acha que vamos ver?"
+  },
+  {
+   "diz": "Tanto faz quem está do outro lado.",
+   "tema": "indiferenca",
+   "pergunta": "Para %s, tanto faz quem está do outro lado. Isso ofende você?"
+  },
+  {
+   "diz": "Chegou a hora. Sábado vocês vão ver a minha melhor versão.",
+   "tema": "camp",
+   "pergunta": "%s promete a melhor versão {dele|dela}. Em que versão você chega?"
+  },
+  {
+   "diz": "Fiz o melhor camp da minha vida.",
+   "tema": "camp",
+   "pergunta": "Melhor camp da vida, segundo %s. E o seu, como foi?"
+  },
+  {
+   "diz": "Vim para vencer, o resto é conversa.",
+   "tema": "trabalho",
+   "pergunta": "O resto é conversa, disse %s. O que não é conversa nesta luta?"
+  },
+  {
+   "diz": "Não importa quem está do outro lado. Eu estou pront{o|a}.",
+   "tema": "indiferenca",
+   "pergunta": "%s disse que não importa quem está do outro lado. E para você, importa que seja {ele|ela}?"
+  },
+  {
+   "diz": "Sábado é dia de trabalho. Vou bater o ponto e ir para casa com a vitória.",
+   "tema": "trabalho",
+   "pergunta": "%s falou em bater o ponto e ir para casa. É só mais um dia de trabalho para você?"
+  },
+  {
+   "diz": "Mudei muita coisa nesse camp. Sábado vocês vão ver outra versão de mim.",
+   "tema": "camp",
+   "pergunta": "%s diz que mudou muita coisa no camp. Você se preparou para quem {ele|ela} era ou para quem {ele|ela} diz que é?"
+  },
+  {
+   "diz": "%s é dur[o|a], mas eu estou num momento muito bom.",
+   "tema": "fome",
+   "pergunta": "%s reconhece que você é um páreo duro e conta com o momento {dele|dela}. Como está o seu?"
+  },
+  {
+   "diz": "Treinei cada situação dessa luta. Não tem surpresa.",
+   "tema": "camp",
+   "pergunta": "%s diz que não existe surpresa nesta luta. Você trouxe alguma?"
+  },
+  {
+   "diz": "O plano está pronto. É só executar.",
+   "tema": "camp",
+   "pergunta": "%s já tem o plano pronto. O que derruba um plano?"
+  },
+  {
+   "diz": "Fiquei tempo demais esperando essa luta. Estou com fome.",
+   "tema": "fome",
+   "pergunta": "%s falou que esperou demais por esta luta. Você também esperou?"
+  },
+  {
+   "diz": "Ganhar é o mínimo. Quero ganhar bonito.",
+   "tema": "bonus",
+   "pergunta": "%s não quer só ganhar, quer ganhar bonito. Vitória feia serve para você?"
+  },
+  {
+   "diz": "Essa luta me coloca onde eu mereço estar.",
+   "tema": "fome",
+   "pergunta": "Para %s, a vitória coloca {ele|ela} no lugar certo. Onde ela coloca você?"
+  },
+  {
+   "diz": "Quero a vitória e quero o bônus da noite.",
+   "tema": "bonus",
+   "pergunta": "%s já está contando com o bônus da noite. E você, já gastou o seu?"
+  },
+  {
+   "diz": "Corte de peso tranquilo, cabeça boa. Sábado é festa.",
+   "tema": "camp",
+   "pergunta": "Festa: foi assim que %s chamou o sábado. Como foi o seu corte de peso?"
+  },
+  {
+   "diz": "Ninguém me para faz tempo. Sábado não vai ser diferente.",
+   "tema": "sequencia",
+   "pergunta": "Ninguém para %s faz tempo. O que os outros erraram?"
+  },
+  {
+   "diz": "Venho ganhando de todo mundo. %s é só o próximo da fila.",
+   "tema": "sequencia",
+   "pergunta": "%s colocou você na fila. Em que lugar da sua fila {ele|ela} está?"
+  },
+  {
+   "diz": "Sequência boa não é sorte. É trabalho.",
+   "tema": "sequencia",
+   "pergunta": "%s diz que a sequência {dele|dela} não é sorte. Você concorda?"
+  },
+  {
+   "diz": "Cada vitória me deixa com mais fome. Sábado tem mais uma.",
+   "tema": "sequencia",
+   "pergunta": "%s já conta com mais uma vitória no sábado. Como se tira a confiança de quem vem ganhando?"
+  },
+  {
+   "diz": "Perdi a última e não dormi direito desde então. Sábado eu me recupero.",
+   "tema": "volta",
+   "pergunta": "%s perdeu a última e diz que não dorme direito. Quem vem de derrota é mais perigoso?"
+  },
+  {
+   "diz": "Derrota ensina. Eu aprendi tudo que precisava.",
+   "tema": "aprender",
+   "pergunta": "%s garante que aprendeu com a derrota. Você viu essa luta?"
+  },
+  {
+   "diz": "Todo mundo me deu como acabad{o|a}. Sábado eu respondo.",
+   "tema": "volta",
+   "pergunta": "%s diz que deram a carreira {dele|dela} por encerrada. Você também deu?"
+  },
+  {
+   "diz": "Voltei para a academia no dia seguinte da derrota. Estou com sangue no olho.",
+   "tema": "volta",
+   "pergunta": "%s voltou a treinar no dia seguinte da derrota. O que você faz no dia seguinte de uma luta?"
+  },
+  {
+   "diz": "A última ficou para trás. %s vai pagar por ela.",
+   "tema": "volta",
+   "pergunta": "%s quer que você pague pela derrota {dele|dela}. Aceita a conta?"
+  },
+  {
+   "diz": "Aqui é a minha casa. Ninguém vem aqui e sai com a vitória.",
+   "tema": "casa",
+   "pergunta": "%s diz que ninguém ganha na casa {dele|dela}. Já ganhou com a arena inteira contra?"
+  },
+  {
+   "diz": "Essa torcida vai me carregar. %s vai sentir o barulho.",
+   "tema": "casa",
+   "pergunta": "%s aposta no barulho da torcida. O barulho mexe com você?"
+  },
+  {
+   "diz": "Lutar em casa me dá outro gás. Sábado é a minha noite.",
+   "tema": "casa",
+   "pergunta": "%s luta em casa e diz que isso dá outro gás. O que você ganha lutando fora?"
+  },
+  {
+   "diz": "Minha cidade inteira vai estar aqui. Não tem como perder.",
+   "tema": "casa",
+   "pergunta": "A cidade inteira vai estar com %s. O que você vai ouvir quando entrar?"
+  },
+  {
+   "diz": "Tenho mais luta do que %s tem de treino.",
+   "tema": "veterano",
+   "pergunta": "%s diz ter mais luta do que você tem de treino. Quanto pesa a experiência?"
+  },
+  {
+   "diz": "Juventude não ganha luta. Experiência ganha.",
+   "tema": "veterano",
+   "pergunta": "%s aposta na experiência contra a sua idade. Quem está certo?"
+  },
+  {
+   "diz": "Já vi muita promessa chegar e sumir. Sábado %s entra na lista.",
+   "tema": "veterano",
+   "pergunta": "%s falou de uma lista de promessas que sumiram e pôs você nela. Conhece alguém dessa lista?"
+  },
+  {
+   "diz": "Os novatos sempre acham que é a vez deles. Ainda não é.",
+   "tema": "veterano",
+   "pergunta": "%s diz que ainda não é a sua vez. Quem decide isso?"
+  },
+  {
+   "diz": "Meu tempo é agora. %s já teve o seu.",
+   "tema": "jovem",
+   "pergunta": "%s diz que o seu tempo já passou. Você sente isso no treino?"
+  },
+  {
+   "diz": "Cheguei para ficar. Sábado é só o começo.",
+   "tema": "jovem",
+   "pergunta": "%s diz que chegou para ficar. O que você diria a {ele|ela} sobre ficar?"
+  },
+  {
+   "diz": "Pode me chamar de novat{o|a}. Sábado eu sou {o|a} novat{o|a} que venceu.",
+   "tema": "jovem",
+   "pergunta": "%s aceita ser chamado de novato e fala em vencer. Você lembra da sua primeira luta grande?"
+  },
+  {
+   "diz": "Tenho fôlego para cinco rounds e vontade para dez.",
+   "tema": "jovem",
+   "pergunta": "%s falou em fôlego de sobra. Até que round você vai no mesmo ritmo?"
+  },
+  {
+   "diz": "Luta principal é lugar de quem decide. Eu decido.",
+   "tema": "principal",
+   "pergunta": "%s diz que luta principal é para quem decide. O que você já decidiu?"
+  },
+  {
+   "diz": "Fechar a noite é responsabilidade. Eu gosto disso.",
+   "tema": "principal",
+   "pergunta": "%s gosta de fechar a noite. A espera no vestiário incomoda você?"
+  },
+  {
+   "diz": "O povo pagou para ver a luta principal. Vou entregar.",
+   "tema": "principal",
+   "pergunta": "%s prometeu entregar o que o público pagou. O que o público leva de você?"
+  },
+  {
+   "diz": "Últim{o|a} a entrar, primeir{o|a} a sair com o braço levantado.",
+   "tema": "principal",
+   "pergunta": "%s já se vê de braço levantado no fim da noite. E você, o que vê quando fecha os olhos?"
+  },
+  {
+   "diz": "Dessa vez não tem desculpa, %s.",
+   "tema": "rival",
+   "pergunta": "Sem desculpa desta vez, disse %s. Você deu alguma?"
+  },
+  {
+   "diz": "Eu não esqueci. Sábado a conta chega.",
+   "tema": "rival",
+   "pergunta": "%s diz que não esqueceu. De que conta {ele|ela} está falando?"
+  },
+  {
+   "diz": "%s falou demais nos últimos meses. Sábado acaba o assunto.",
+   "tema": "rival",
+   "pergunta": "%s reclama do que você falou nos últimos meses. Retira alguma coisa?"
+  },
+  {
+   "diz": "Isso aqui é pessoal. Não vou fingir que não é.",
+   "tema": "rival",
+   "pergunta": "%s assumiu que é pessoal. Para você também é?"
+  },
+  {
+   "diz": "Não gosto de %s e nunca vou gostar. Sábado todo mundo vai ver.",
+   "tema": "rival",
+   "pergunta": "%s disse na sua frente que não gosta de você. Dá para lutar com a cabeça fria assim?"
+  },
+  {
+   "diz": "Tem coisa que só se resolve dentro do octógono. Essa é uma delas.",
+   "tema": "rival",
+   "pergunta": "%s só vê solução dentro do octógono. Depois de sábado, está resolvido?"
+  },
+  {
+   "diz": "Da última vez foi detalhe. Agora é diferente.",
+   "tema": "perdeu",
+   "pergunta": "Detalhe: assim %s explicou a derrota para você. Foi detalhe?"
+  },
+  {
+   "diz": "Assisti àquela luta cem vezes. Sei exatamente o que mudar.",
+   "tema": "perdeu",
+   "pergunta": "%s diz que viu a primeira luta cem vezes. Quantas vezes você viu?"
+  },
+  {
+   "diz": "%s teve uma noite boa. Não vai ter duas.",
+   "tema": "perdeu",
+   "pergunta": "%s chamou a sua vitória de noite boa. Como você chama?"
+  },
+  {
+   "diz": "Eu pedi essa revanche. Agora é cobrar.",
+   "tema": "perdeu",
+   "pergunta": "%s pediu a revanche e conseguiu. O que você ganha dando essa chance?"
+  },
+  {
+   "diz": "Aquela derrota me ensinou mais do que muita vitória.",
+   "tema": "perdeu",
+   "pergunta": "%s diz que aprendeu muito ao perder para você. O que você aprendeu ao ganhar?"
+  },
+  {
+   "diz": "Já ganhei uma vez. Vou ganhar de novo.",
+   "tema": "ganhou",
+   "pergunta": "%s já ganhou de você uma vez. O que foi diferente no camp agora?"
+  },
+  {
+   "diz": "O resultado não muda. Só a data.",
+   "tema": "ganhou",
+   "pergunta": "Só muda a data, disse %s. O que mais mudou?"
+  },
+  {
+   "diz": "%s quer revanche? Vai levar a segunda.",
+   "tema": "ganhou",
+   "pergunta": "%s falou em segunda derrota sua. O que você viu naquela luta que {ele|ela} não viu?"
+  },
+  {
+   "diz": "Fiz uma vez, faço de novo e mais rápido.",
+   "tema": "ganhou",
+   "pergunta": "%s promete repetir, e mais rápido. Em que momento você perdeu a primeira?"
+  },
+  {
+   "diz": "Nada mudou desde a última. Eu só melhorei.",
+   "tema": "ganhou",
+   "pergunta": "Nada mudou, segundo %s. Prove que mudou: o que é diferente em você?"
+  },
+  {
+   "diz": "O cinturão é meu e vai continuar comigo.",
+   "tema": "campeao",
+   "pergunta": "%s diz que o cinturão continua com {ele|ela}. O que faz de você a pessoa que muda isso?"
+  },
+  {
+   "diz": "Todo mundo quer o que é meu. Ninguém leva.",
+   "tema": "campeao",
+   "pergunta": "%s diz que todos tentam e ninguém leva. O que os outros não tentaram?"
+  },
+  {
+   "diz": "Já defendi esse cinturão antes. Sábado é mais uma.",
+   "tema": "campeao",
+   "pergunta": "Mais uma defesa: é assim que %s vê o sábado. Como você vê?"
+  },
+  {
+   "diz": "%s está ótim[o|a] para desafiante. Para [campeão|campeã], falta muito.",
+   "tema": "campeao",
+   "pergunta": "%s diz que falta muito para você ter o cinturão. Falta o quê?"
+  },
+  {
+   "diz": "Quem quiser esse cinturão vai ter que arrancar de mim.",
+   "tema": "campeao",
+   "pergunta": "%s mandou arrancar o cinturão {dele|dela}. Por onde se começa?"
+  },
+  {
+   "diz": "%s só está guardando o cinturão para mim.",
+   "tema": "desafiante",
+   "pergunta": "%s diz que você só está guardando o cinturão. Quanto pesa guardar?"
+  },
+  {
+   "diz": "Faz tempo que eu espero essa chance. Não vou desperdiçar.",
+   "tema": "desafiante",
+   "pergunta": "%s esperou muito por esta chance. Você lembra da sua?"
+  },
+  {
+   "diz": "Sábado tem {campeão novo|campeã nova}.",
+   "tema": "desafiante",
+   "pergunta": "%s já anunciou troca de cinturão para sábado. O que você responde para quem acreditou?"
+  },
+  {
+   "diz": "%s vai lembrar desse cinturão com saudade.",
+   "tema": "desafiante",
+   "pergunta": "%s falou em saudade do cinturão. Já pensou na vida sem ele?"
+  },
+  {
+   "diz": "Eu nasci para esse cinturão.",
+   "tema": "desafiante",
+   "pergunta": "%s diz que nasceu para o seu cinturão. E você, nasceu ou construiu?"
+  },
+  {
+   "diz": "Treinei dois meses para outro nome. %s caiu de paraquedas.",
+   "tema": "ultimahora",
+   "pergunta": "%s disse que você caiu de paraquedas nesta luta. Por que aceitar sem camp completo?"
+  },
+  {
+   "diz": "Trocaram o adversário e eu nem perguntei quem era.",
+   "tema": "ultimahora",
+   "pergunta": "%s nem perguntou quem era o novo adversário. O que {ele|ela} deveria saber?"
+  },
+  {
+   "diz": "%s aceitou de última hora. Coragem tem, preparo eu duvido.",
+   "tema": "ultimahora",
+   "pergunta": "%s reconhece a sua coragem e duvida do preparo. Quantos rounds você tem hoje?"
+  },
+  {
+   "diz": "%s não ganha faz tempo. Não vai ser comigo que volta a ganhar.",
+   "tema": "fase",
+   "pergunta": "%s lembrou que você não ganha faz tempo. O que está dando errado?"
+  },
+  {
+   "diz": "Vi as últimas derrotas de %s. Está tudo lá, é só repetir.",
+   "tema": "fase",
+   "pergunta": "%s diz que as suas derrotas ensinam o caminho. O que mudou desde a última?"
+  },
+  {
+   "diz": "Eu sei como é estar numa fase ruim. Só não vou ajudar %s a sair dela.",
+   "tema": "fase",
+   "pergunta": "%s falou da sua fase com respeito, mas não vai aliviar. O seu emprego está em jogo no sábado?"
+  },
+  {
+   "diz": "Empate não paga conta. Desta vez alguém ganha.",
+   "tema": "empate",
+   "pergunta": "%s quer um vencedor desta vez. Para você, quem ganhou a primeira?"
+  },
+  {
+   "diz": "Fiquei com aquela luta entalada. Sábado eu resolvo.",
+   "tema": "empate",
+   "pergunta": "Aquele empate ficou entalado em %s. Ficou em você também?"
+  },
+  {
+   "diz": "Faltou um round na primeira. Eu trouxe ele hoje.",
+   "tema": "empate",
+   "pergunta": "%s diz que faltou um round na primeira luta. O que você teria feito nele?"
+  }
+ ],
+ "respostas": {
+  "ameaca": {
+   "quem": "nestor",
+   "respeito": [
+    "Cada um vende a luta do seu jeito. Eu treinei a luta inteira e respeito quem aceita entrar lá.",
+    "Já ouvi coisa pior no treino, de amigo. Deixa %s falar, eu escuto a minha equipe."
+   ],
+   "provocar": [
+    "%s fala alto para ver se acredita.",
+    "Gravei o recado de %s. Vou usar de despertador."
+   ],
+   "ko": [
+    "Está avisado também: %s vai dormir antes da entrevista.",
+    "Aviso por aviso, o meu cabe numa mão só."
+   ],
+   "fin": [
+    "Ameaça não solta pescoço. %s vai bater três vezes e parar de falar.",
+    "Quando eu travar o quadril, %s vai procurar o microfone para pedir desculpa."
+   ]
+  },
+  "desprezo": {
+   "quem": "nestor",
+   "respeito": [
+    "Não preciso que %s goste de mim. Preciso lutar bem no sábado.",
+    "É a opinião de quem vai estar na minha frente. Eu respeito a luta que vem com ela."
+   ],
+   "provocar": [
+    "Engraçado, eu também procurei a melhor vitória de %s. Ainda estou procurando.",
+    "Tudo isso para esconder que aceitou a luta sem ler o meu nome direito."
+   ],
+   "ko": [
+    "Vou colocar o meu nome na memória de %s com um golpe só.",
+    "Quem fala de futuro assim não viu a minha mão chegando. Sábado termina em nocaute."
+   ],
+   "fin": [
+    "No chão ninguém é importante. %s vai descobrir isso com o meu braço no pescoço.",
+    "Pode me chamar do que quiser. Depois de bater, a gente conversa sobre lugar no card."
+   ]
+  },
+  "treino": {
+   "quem": "jair",
+   "respeito": [
+    "O treino me trouxe até aqui e eu tenho orgulho dele. O resto se vê com a porta fechada.",
+    "Eu treino como luto. %s também deve treinar bem, senão não estaria aqui."
+   ],
+   "provocar": [
+    "Meus parceiros de treino batem mais forte que %s. E eles pedem desculpa.",
+    "%s anda perguntando do meu treino. Já é preocupação."
+   ],
+   "ko": [
+    "O que eu treino é nocaute. Sábado %s vê a versão completa.",
+    "Demolição leva tempo. Eu só preciso de um golpe."
+   ],
+   "fin": [
+    "Treinei a mesma finalização até enjoar. Falta aplicar em %s.",
+    "No treino eu solto quando batem. No sábado também, mas só depois que %s bater."
+   ]
+  },
+  "elogio": {
+   "quem": "jair",
+   "respeito": [
+    "O respeito é igual do lado de cá. Quem fala assim merece a minha melhor luta.",
+    "Agradeço. %s tem história e eu quero estar à altura no sábado."
+   ],
+   "provocar": [
+    "Muito educad{o|a} eu também sou. Até a porta fechar.",
+    "%s fala bonito. Tomara que se defenda igual."
+   ],
+   "ko": [
+    "Retribuo o carinho aqui fora. Lá dentro é nocaute.",
+    "Gosto de %s. Vou ajudar a levantar depois do nocaute."
+   ],
+   "fin": [
+    "Aceito o abraço de %s. Só que o meu termina em finalização.",
+    "Com todo o respeito, sábado %s vai ter que bater."
+   ]
+  },
+  "guerra": {
+   "quem": "jair",
+   "respeito": [
+    "Se for guerra, que seja limpa. %s vai encontrar alguém que veio para lutar.",
+    "Não tenho medo de luta dura. Foi para isso que a gente treinou."
+   ],
+   "provocar": [
+    "Guerra precisa de dois. Vamos ver se %s fica até o fim.",
+    "%s diz que não recua. Eu vi as lutas: recua, sim."
+   ],
+   "ko": [
+    "Guerra comigo é curta. Alguém cai, e não sou eu.",
+    "Se %s ficar parad[o|a] na minha frente, é nocaute."
+   ],
+   "fin": [
+    "Pode vir para cima. Quem vem para cima cai no meu clinch e termina batendo.",
+    "A guerra acaba quando a luta for para o chão."
+   ]
+  },
+  "motivo": {
+   "quem": "livia",
+   "respeito": [
+    "Todo mundo aqui luta por alguém. Eu respeito o motivo {dele|dela} e tenho o meu.",
+    "Quem me apoia não aparece na televisão. Sábado eu luto por essa gente."
+   ],
+   "provocar": [
+    "Bonito. Mas a família não entra no octógono, e eu estou lá.",
+    "Eu não vim agradecer por estar aqui. Vim tomar o lugar de %s."
+   ],
+   "ko": [
+    "Que venha todo mundo. Vão ver um nocaute de perto.",
+    "Luto por quem me apoia e prometi um nocaute em casa. Vou cumprir."
+   ],
+   "fin": [
+    "Prometi levar uma finalização para casa. %s vai me ajudar com isso.",
+    "Vou agradecer do meu jeito: finalizando."
+   ]
+  },
+  "aprender": {
+   "quem": "jair",
+   "respeito": [
+    "Todo mundo aprende aqui, inclusive quem ganha. Quero uma boa luta.",
+    "Derrota ensina mesmo. Eu já tive as minhas aulas e estudei."
+   ],
+   "provocar": [
+    "Se %s quer aula, sábado eu dou. A prova é no mesmo dia.",
+    "%s está sempre aprendendo. Já eu vim cobrar a matéria."
+   ],
+   "ko": [
+    "A lição de sábado é curta: mão alta. %s vai aprender do jeito difícil.",
+    "Vou ensinar como termina uma luta minha. Em nocaute."
+   ],
+   "fin": [
+    "Sábado a aula é de chão, com prova de estrangulamento.",
+    "%s vai aprender a hora de bater. É a lição mais importante."
+   ]
+  },
+  "silencio": {
+   "quem": "livia",
+   "respeito": [
+    "Eu entendo quem não gosta de falar. A luta é a parte boa mesmo.",
+    "Respeito o jeito {dele|dela}. Sábado a gente se entende."
+   ],
+   "provocar": [
+    "%s economiza palavra porque a memória não ajuda na hora de explicar derrota.",
+    "Nunca vi alguém tão quiet[o|a] antes de apanhar."
+   ],
+   "ko": [
+    "Então falo pelos dois: acaba em nocaute.",
+    "%s não fala agora e não vai conseguir falar depois. Nocaute."
+   ],
+   "fin": [
+    "O único som que eu quero ouvir de %s é a mão batendo no chão.",
+    "Silêncio combina com finalização. Sábado vocês ouvem as três batidas."
+   ]
+  },
+  "indiferenca": {
+   "quem": "livia",
+   "respeito": [
+    "Eu assisti a tudo de %s e gostei do que vi. É luta séria.",
+    "Para mim importa, sim. Estudei %s e respeito a luta que vem."
+   ],
+   "provocar": [
+    "%s não assistiu às minhas lutas? Explica a tranquilidade.",
+    "Tanto faz agora. Domingo %s vai lembrar o meu nome inteiro."
+   ],
+   "ko": [
+    "Quem não estuda descobre na hora. %s vai descobrir caindo.",
+    "Um nocaute resolve essa indiferença."
+   ],
+   "fin": [
+    "Quem não viu o meu jogo de chão vai conhecer por dentro. %s vai bater.",
+    "Tudo bem não saber quem eu sou. É só lembrar de bater."
+   ]
+  },
+  "camp": {
+   "quem": "jair",
+   "respeito": [
+    "Acredito que o camp foi bom. O meu também foi. Melhor para quem comprou ingresso.",
+    "Os dois chegam prontos. É assim que tem que ser."
+   ],
+   "provocar": [
+    "Todo mundo faz o melhor camp da vida até a porta fechar.",
+    "%s tem plano. Eu tenho pressa de estragar."
+   ],
+   "ko": [
+    "Plano nenhum prevê a minha mão entrando. Sábado é nocaute.",
+    "O meu camp foi sobre uma coisa só: nocautear %s."
+   ],
+   "fin": [
+    "Eu treinei um caminho até as costas de %s. O resto é finalização.",
+    "Pode mudar o que quiser no camp. O pescoço continua no mesmo lugar."
+   ]
+  },
+  "trabalho": {
+   "quem": "livia",
+   "respeito": [
+    "É trabalho, e trabalho a gente faz direito. Respeito quem pensa assim.",
+    "Eu também vim para vencer. Sem conversa e sem raiva."
+   ],
+   "provocar": [
+    "Bater o ponto? Sábado %s sai antes do fim do expediente.",
+    "%s quer ir cedo para casa. Eu ajudo."
+   ],
+   "ko": [
+    "O expediente de %s termina num nocaute.",
+    "Meu trabalho é nocaute. Sábado eu entrego."
+   ],
+   "fin": [
+    "Vou fazer hora extra no chão até %s bater.",
+    "Meu serviço é finalizar. Está combinado para sábado."
+   ]
+  },
+  "fome": {
+   "quem": "nestor",
+   "respeito": [
+    "Fome eu também tenho. Que bom, a luta merece dois com vontade.",
+    "%s está num momento bom, e é contra gente assim que eu quero lutar."
+   ],
+   "provocar": [
+    "Fome passa. Sábado %s sai de barriga cheia.",
+    "Se %s esperou tanto, podia ter esperado mais um pouco. Era mais seguro."
+   ],
+   "ko": [
+    "Vou resolver essa fome com um nocaute.",
+    "O lugar que %s quer está ocupado. E eu defendo com nocaute."
+   ],
+   "fin": [
+    "A espera de %s termina com três tapas no chão.",
+    "Quem chega com fome se joga. E quem se joga para cima de mim termina batendo."
+   ]
+  },
+  "bonus": {
+   "quem": "livia",
+   "respeito": [
+    "Bônus é consequência. Primeiro eu preciso ganhar de alguém bom como %s.",
+    "Vitória feia também conta. Se for bonita para os dois, melhor."
+   ],
+   "provocar": [
+    "%s já está gastando dinheiro que é meu.",
+    "Ganhar bonito? Sábado %s vai se contentar em sair andando."
+   ],
+   "ko": [
+    "O bônus da noite sai do meu nocaute. Pode anotar.",
+    "Vai ser bonito, sim. Nocaute costuma ficar bem na foto."
+   ],
+   "fin": [
+    "O bônus de finalização já tem dono.",
+    "Bonito é ver alguém bater sem saber de onde veio o golpe. Sábado tem."
+   ]
+  },
+  "sequencia": {
+   "quem": "livia",
+   "respeito": [
+    "Sequência assim ninguém ganha de presente. %s merece o respeito, e eu quero a chance de parar.",
+    "Tiro o chapéu para o momento de %s. Sábado eu faço o meu trabalho."
+   ],
+   "provocar": [
+    "Toda sequência acaba. Essa tem data: sábado.",
+    "Vi contra quem foi. %s vai estranhar quando alguém responder."
+   ],
+   "ko": [
+    "Vou parar %s do jeito mais rápido que existe. Nocaute.",
+    "A sequência termina na minha mão."
+   ],
+   "fin": [
+    "Ninguém parou %s ainda porque ninguém levou para o chão. Eu levo, e termina lá.",
+    "A sequência acaba com três batidas no chão."
+   ]
+  },
+  "volta": {
+   "quem": "jair",
+   "respeito": [
+    "Quem levanta depois de perder merece respeito. Espero a melhor versão de %s.",
+    "Derrota não acaba com ninguém. Vou lutar como se %s viesse de dez vitórias."
+   ],
+   "provocar": [
+    "Eu não tenho nada a ver com a última de %s. Mas aceito a próxima.",
+    "Se %s já não dormia direito, é melhor nem pensar no sábado."
+   ],
+   "ko": [
+    "A recuperação fica para outro dia. Sábado é nocaute.",
+    "%s quer resposta. Vai receber uma, e vai estar deitad[o|a] para ouvir."
+   ],
+   "fin": [
+    "%s quer se levantar. Primeiro vai ter que sair de baixo de mim, e eu não solto.",
+    "Vou colocar mais uma no histórico. Dessa vez por finalização."
+   ]
+  },
+  "casa": {
+   "quem": "livia",
+   "respeito": [
+    "Vou ser bem recebid{o|a} ou vaiad{o|a}, e as duas coisas são normais. Respeito a casa de %s.",
+    "Torcida bonita faz a noite melhor para os dois. Lá dentro somos só nós dois."
+   ],
+   "provocar": [
+    "Vou deixar a casa em silêncio. É a minha parte preferida.",
+    "A torcida grita, mas não levanta o braço para se defender."
+   ],
+   "ko": [
+    "A cidade inteira vai ver %s cair.",
+    "Nocaute em casa dos outros vale mais. É o que eu vim buscar."
+   ],
+   "fin": [
+    "Vai ficar tão quieto que todo mundo vai ouvir %s bater.",
+    "A torcida vai carregar %s mesmo. Depois da finalização."
+   ]
+  },
+  "veterano": {
+   "quem": "jair",
+   "respeito": [
+    "Aprendi vendo gente como %s. Por isso levo a sério cada palavra.",
+    "Experiência pesa, e eu respeito. Sábado eu mostro o que já aprendi."
+   ],
+   "provocar": [
+    "%s conta as lutas. Eu conto as pancadas que já levou.",
+    "A lista de %s está velha. O meu nome vai em outra."
+   ],
+   "ko": [
+    "Experiência não segura queixo. Sábado é nocaute.",
+    "Vou aposentar esse discurso com um golpe."
+   ],
+   "fin": [
+    "%s conhece todas as posições. Vai reconhecer a que vai bater.",
+    "No chão a idade aparece rápido. Eu espero e finalizo."
+   ]
+  },
+  "jovem": {
+   "quem": "nestor",
+   "respeito": [
+    "É bom ver gente nova com essa vontade. Vou dar a %s a luta que está pedindo.",
+    "Todo mundo começa com essa pressa. Respeito a coragem e não vou facilitar."
+   ],
+   "provocar": [
+    "%s fala em tempo. Sábado vai conhecer o relógio: um round demora.",
+    "Chegou para ficar? Fica, então. No chão."
+   ],
+   "ko": [
+    "Todo mundo tem um primeiro nocaute sofrido. O de %s pode ser sábado.",
+    "Fôlego para dez rounds não ajuda em quem apaga no primeiro."
+   ],
+   "fin": [
+    "%s tem pressa. Pressa entrega o pescoço, e eu pego.",
+    "Vai aprender cedo a bater. Não é vergonha, é saúde."
+   ]
+  },
+  "principal": {
+   "quem": "livia",
+   "respeito": [
+    "Fechar a noite é um privilégio. Quero fazer uma luta que mereça esse lugar.",
+    "O público fica até tarde por nossa causa. %s e eu devemos uma boa luta."
+   ],
+   "provocar": [
+    "%s gosta da luta principal. Vai gostar menos da parte em que eu entro.",
+    "Vou devolver o público mais cedo para casa. %s primeiro."
+   ],
+   "ko": [
+    "Vou fechar a noite com um nocaute. Ninguém vai precisar esperar as papeletas.",
+    "Principal comigo termina em nocaute, com a arena em pé."
+   ],
+   "fin": [
+    "A última cena da noite é %s batendo.",
+    "Fecho a noite no chão, com o braço de %s preso."
+   ]
+  },
+  "rival": {
+   "quem": "nestor",
+   "respeito": [
+    "Já falei o que tinha para falar. No sábado eu quero lutar bem, só isso.",
+    "Não gosto de tudo o que aconteceu entre nós. Respeito que %s vai estar lá."
+   ],
+   "provocar": [
+    "Não retiro nada. Se quiser, repito mais devagar para %s.",
+    "Pessoal? Eu nem lembrava de %s até mandarem o contrato."
+   ],
+   "ko": [
+    "Essa história acaba com um nocaute meu.",
+    "Não vai ter mais conversa depois de sábado. %s vai estar apagad[o|a]."
+   ],
+   "fin": [
+    "Vou segurar a finalização um segundo a mais. O árbitro que me tire.",
+    "Quando %s bater, o assunto está encerrado."
+   ]
+  },
+  "perdeu": {
+   "quem": "livia",
+   "respeito": [
+    "%s foi dur[o|a] na primeira e vai ser mais ainda agora. Comecei do zero no treino.",
+    "Ganhei uma vez, e isso não vale ponto no sábado. Respeito a revanche."
+   ],
+   "provocar": [
+    "Cem vezes? Então %s já sabe como termina.",
+    "Foi detalhe, sim. O detalhe era eu."
+   ],
+   "ko": [
+    "Na revanche eu não deixo dúvida. Nocaute.",
+    "Dou a chance que %s pediu. Vai durar até a primeira mão entrar."
+   ],
+   "fin": [
+    "Vou finalizar para ninguém pedir a terceira.",
+    "%s estudou a luta em pé. Desta vez eu levo para o chão e acabo lá."
+   ]
+  },
+  "ganhou": {
+   "quem": "nestor",
+   "respeito": [
+    "%s venceu e mereceu. Eu voltei para o treino e trabalhei em cima do que faltou.",
+    "Reconheço aquela noite. Sábado eu quero mostrar o que mudou."
+   ],
+   "provocar": [
+    "%s ganhou de quem eu era. Vai ser estranho encontrar quem eu sou.",
+    "A data muda, e a sorte também."
+   ],
+   "ko": [
+    "Desta vez os juízes não opinam. Nocaute.",
+    "Fiquei esse tempo todo com um golpe guardado para %s."
+   ],
+   "fin": [
+    "Vou empatar a conta com uma finalização.",
+    "Estudei onde %s descansa na luta. É ali que eu pego o braço."
+   ]
+  },
+  "campeao": {
+   "quem": "nestor",
+   "respeito": [
+    "Quem tem o cinturão merece respeito. Eu vim pedir do único jeito que se pede.",
+    "%s defendeu esse cinturão com coragem. Sábado eu tento ser melhor por uma noite."
+   ],
+   "provocar": [
+    "Aproveita a foto com o cinturão, %s. É a última.",
+    "%s está há tanto tempo com ele que esqueceu que é emprestado."
+   ],
+   "ko": [
+    "Vou tomar o cinturão com um nocaute. Ninguém vai pedir para rever.",
+    "Falta uma mão bem dada. Sábado eu entrego."
+   ],
+   "fin": [
+    "%s não vai entregar o cinturão. Vai bater, e aí eu pego.",
+    "Começo pelo pescoço. O cinturão vem depois."
+   ]
+  },
+  "desafiante": {
+   "quem": "nestor",
+   "respeito": [
+    "Lembro da minha primeira chance. Respeito a fome de quem chega.",
+    "%s fez por merecer estar aqui. Eu faço por merecer continuar."
+   ],
+   "provocar": [
+    "Entra na fila das pessoas que nasceram para este cinturão.",
+    "%s já escolheu a parede. Pode pendurar um quadro."
+   ],
+   "ko": [
+    "Defendo este cinturão com nocaute. %s vai ver de perto e deitad[o|a].",
+    "Sonho termina quando a pessoa apaga. Sábado é nocaute."
+   ],
+   "fin": [
+    "O cinturão fica. %s leva a marca do estrangulamento.",
+    "Vou defender no chão, onde ninguém tira nada de mim. %s vai bater."
+   ]
+  },
+  "ultimahora": {
+   "quem": "livia",
+   "respeito": [
+    "Me ligaram e eu disse sim. É para isso que eu fico em forma. Respeito quem treinou para outro nome.",
+    "Não tive o camp inteiro. Tive a chance, e agradeço por ela."
+   ],
+   "provocar": [
+    "%s teve dois meses de camp. Eu tive uma ligação. Vamos ver quem dormiu melhor.",
+    "Treinou tanto para outro nome que nem sabe o meu ponto fraco. Boa sorte."
+   ],
+   "ko": [
+    "Aceitei porque não pretendo ficar muito tempo lá dentro. Nocaute cedo.",
+    "Sem camp, o plano é curto: um golpe e casa."
+   ],
+   "fin": [
+    "Quem vem de última hora não quer luta longa. Eu vou finalizar.",
+    "Só preciso de uma chance no pescoço de %s. Ela aparece."
+   ]
+  },
+  "fase": {
+   "quem": "jair",
+   "respeito": [
+    "É verdade, a fase não é boa. Eu não fujo da pergunta e nem do treino.",
+    "As derrotas são minhas. Aprendi com cada uma e respeito quem me venceu."
+   ],
+   "provocar": [
+    "%s escolheu a pior hora para me encontrar: eu não tenho mais nada a perder.",
+    "Quem conta com a minha fase ruim costuma esquecer de treinar."
+   ],
+   "ko": [
+    "A fase acaba com um nocaute. Sábado.",
+    "Repetir? Quero ver %s repetir alguma coisa com a minha mão no queixo."
+   ],
+   "fin": [
+    "Vou sair dessa fase com uma finalização, e %s vai estar na foto.",
+    "Uma finalização muda qualquer conversa. Sábado a conversa muda."
+   ]
+  },
+  "empate": {
+   "quem": "livia",
+   "respeito": [
+    "Foi uma luta dura e o empate foi justo. Quero ganhar sem deixar dúvida, com o mesmo respeito.",
+    "Ninguém saiu feliz daquela noite. Os dois merecem um resultado."
+   ],
+   "provocar": [
+    "%s comemorou aquele empate. Eu vi.",
+    "Empate foi o melhor resultado que %s vai ter comigo."
+   ],
+   "ko": [
+    "Desta vez os juízes não precisam somar nada. Nocaute.",
+    "O round que faltou acaba em nocaute."
+   ],
+   "fin": [
+    "Vou resolver o empate no chão, com %s batendo.",
+    "Aquela luta terminou em pé. Esta termina numa finalização."
+   ]
+  }
+ },
+ "presidente": {
+  "extra_fim": [
+   {
+    "diz": "Acabei com a luta e vou para casa sem bônus?",
+    "quem": "nestor",
+    "pergunta": "%s acabou com a luta e ficou sem bônus. Quem escolheu errado?"
+   },
+   {
+    "diz": "Fiz o que o público queria ver. Alguém da organização estava olhando?",
+    "quem": "nestor",
+    "pergunta": "%s perguntou se a organização estava olhando. Estava?"
+   },
+   {
+    "diz": "O bônus ia pagar a reforma da casa da minha mãe. Paciência.",
+    "quem": "livia",
+    "pergunta": "%s contava com o bônus da noite. Vai ficar por isso mesmo?"
+   }
+  ],
+  "extra_dec": [
+   {
+    "diz": "Ganhei, fiz a minha parte e o bônus foi para outro canto.",
+    "quem": "livia",
+    "pergunta": "%s venceu e ficou fora dos bônus. Qual foi o critério?"
+   },
+   {
+    "diz": "Luta dura também devia contar para bônus.",
+    "quem": "jair",
+    "pergunta": "Eu já ganhei luta assim, e dói no dia seguinte. %s merecia alguma coisa a mais?"
+   }
+  ],
+  "juizes": [
+   {
+    "diz": "Um juiz viu a minha luta. Os outros dois viram outra.",
+    "quem": "livia",
+    "pergunta": "Um juiz deu a vitória a %s. A organização concorda com ele?"
+   },
+   {
+    "diz": "Eu ganhei. Quero que alguém me explique essas papeletas.",
+    "quem": "nestor",
+    "pergunta": "%s quer uma explicação para as papeletas. Você tem alguma?"
+   },
+   {
+    "diz": "Não sei mais o que fazer para convencer esse pessoal.",
+    "quem": "jair",
+    "pergunta": "Eu perdi uma assim e nunca esqueci. O que você diz a %s hoje?"
+   }
+  ],
+  "anuncia": [
+   {
+    "diz": "Pode mandar quem for. Eu assino hoje.",
+    "quem": "nestor",
+    "pergunta": "%s diz que assina hoje. Tem contrato em cima da mesa?"
+   },
+   {
+    "diz": "O cinturão está aqui. Falta me dizerem contra quem.",
+    "quem": "livia",
+    "pergunta": "%s quer saber contra quem defende o cinturão. Você já sabe?"
+   }
+  ],
+  "aposenta": [
+   {
+    "diz": "Eu ainda tenho luta para dar. Quem decide a hora sou eu.",
+    "quem": "jair",
+    "pergunta": "Eu disse a mesma coisa antes de parar. %s ainda tem luta para dar?"
+   },
+   {
+    "diz": "Foram só umas noites ruins. Volto em três meses.",
+    "quem": "livia",
+    "pergunta": "%s fala em voltar em três meses. A organização vai marcar?"
+   }
+  ],
+  "casa_cheia": [
+   {
+    "diz": "",
+    "quem": "livia",
+    "pergunta": "Casa cheia hoje. Quando a organização volta para cá?"
+   },
+   {
+    "diz": "",
+    "quem": "nestor",
+    "pergunta": "Venderam todos os lugares. Foi o card ou foi a cidade?"
+   }
+  ],
+  "elogio": [
+   {
+    "diz": "",
+    "quem": "livia",
+    "pergunta": "Que nota você dá para a noite?"
+   },
+   {
+    "diz": "",
+    "quem": "jair",
+    "pergunta": "O pessoal do vestiário perguntou se você gostou. Gostou?"
+   }
+  ]
+ },
+ "boxe": {
+  "frases": [
+   {
+    "fonte": "%s nunca enfrentou ninguém como eu. Sábado acaba a brincadeira.",
+    "diz": "%s nunca enfrentou ninguém como eu. Sábado acaba a brincadeira.",
+    "tema": "desprezo",
+    "quem": "nestor",
+    "pergunta": "%s disse que você nunca enfrentou ninguém como {ele|ela}. Quem foi o adversário mais duro até hoje?"
+   },
+   {
+    "fonte": "Pode avisar a família de %s: não passa do segundo round.",
+    "diz": "Pode avisar a família de %s: não passa do segundo round.",
+    "tema": "ameaca",
+    "quem": "nestor",
+    "pergunta": "%s mandou avisar a sua família que não passa do segundo round. Para quantos rounds você treinou?"
+   },
+   {
+    "fonte": "Olha a cara de %s. Já está com medo.",
+    "diz": "Olha a cara de %s. Já está com medo.",
+    "tema": "ameaca",
+    "quem": "nestor",
+    "pergunta": "%s disse que viu medo na sua cara. O que {ele|ela} viu?"
+   },
+   {
+    "fonte": "Sábado eu tiro esse sorriso da cara de %s.",
+    "diz": "Sábado eu tiro esse sorriso da cara de %s.",
+    "tema": "ameaca",
+    "quem": "nestor",
+    "pergunta": "%s quer tirar o sorriso do seu rosto. Do que você está rindo?"
+   },
+   {
+    "fonte": "Me deram %s de presente. Vou abrir sábado à noite.",
+    "diz": "Me deram %s de presente. Vou abrir sábado à noite.",
+    "tema": "desprezo",
+    "quem": "nestor",
+    "pergunta": "%s chamou você de presente. Quem está recebendo o presente?"
+   },
+   {
+    "fonte": "Depois de sábado todo mundo vai lembrar de %s, mas pelo motivo errado.",
+    "diz": "Depois de sábado todo mundo vai lembrar de %s, mas pelo motivo errado.",
+    "tema": "desprezo",
+    "quem": "nestor",
+    "pergunta": "%s falou do que vão lembrar de você depois de sábado. O que você quer que lembrem?"
+   },
+   {
+    "fonte": "Eu vou bater até o árbitro ficar com pena.",
+    "diz": "Eu vou bater até o árbitro ficar com pena.",
+    "tema": "ameaca",
+    "quem": "nestor",
+    "pergunta": "%s falou em bater até o árbitro ter pena. Você já entrou numa luta pensando nisso?"
+   },
+   {
+    "fonte": "Pode trazer a equipe inteira. Vai precisar de mais gente para apanhar.",
+    "diz": "Pode trazer a equipe inteira. Vai precisar de mais gente para apanhar.",
+    "tema": "ameaca",
+    "quem": "nestor",
+    "pergunta": "%s mandou você trazer a equipe inteira. O que a sua equipe achou do recado?"
+   },
+   {
+    "fonte": "Já mandei fazer o pôster da minha próxima luta. %s não está nele.",
+    "diz": "Já mandei fazer o pôster da minha próxima luta. %s não está nele.",
+    "tema": "desprezo",
+    "quem": "nestor",
+    "pergunta": "O pôster da próxima luta de %s já está pronto, sem você. E o seu, já tem adversário?"
+   },
+   {
+    "fonte": "Sábado eu faço %s pedir para sair da categoria.",
+    "diz": "Sábado eu faço %s pedir para sair da categoria.",
+    "tema": "desprezo",
+    "quem": "nestor",
+    "pergunta": "%s quer ver você em outra categoria. Já pensou em mudar de peso?"
+   },
+   {
+    "fonte": "Não vim para coletiva. Vim avisar o que vai acontecer.",
+    "diz": "Não vim para coletiva. Vim avisar o que vai acontecer.",
+    "tema": "ameaca",
+    "quem": "nestor",
+    "pergunta": "%s disse que veio só dar um aviso. Você recebeu?"
+   },
+   {
+    "fonte": "Respeito muito %s. Treinei duro e que vença o melhor.",
+    "diz": "Respeito muito %s. Treinei duro e que vença o melhor.",
+    "tema": "elogio",
+    "quem": "jair",
+    "pergunta": "%s fala de você com respeito. Fica mais difícil bater em quem fala assim?"
+   },
+   {
+    "fonte": "É uma honra dividir o octógono com %s.",
+    "diz": "É uma honra dividir o ringue com %s.",
+    "tema": "elogio",
+    "quem": "jair",
+    "pergunta": "Honra: essa foi a palavra de %s para a luta. Qual é a sua?"
+   },
+   {
+    "fonte": "%s é dur[o|a]. Vai ser uma guerra bonita.",
+    "diz": "%s é dur[o|a]. Vai ser uma guerra bonita.",
+    "tema": "guerra",
+    "quem": "jair",
+    "pergunta": "%s espera uma guerra. É o tipo de luta que você quer?"
+   },
+   {
+    "fonte": "Admiro o caminho de %s. Por isso me preparei tanto.",
+    "diz": "Admiro o caminho de %s. Por isso me preparei tanto.",
+    "tema": "elogio",
+    "quem": "jair",
+    "pergunta": "%s diz que admira o seu caminho. O que você sabe do caminho {dele|dela}?"
+   },
+   {
+    "fonte": "Não tenho nada de ruim para falar. Que seja uma noite bonita para os dois.",
+    "diz": "Não tenho nada de ruim para falar. Que seja uma noite bonita para os dois.",
+    "tema": "elogio",
+    "quem": "jair",
+    "pergunta": "%s não achou nada de ruim para falar de você. Você acha?"
+   },
+   {
+    "fonte": "Agradeço a %s por aceitar. Quero uma luta que o público lembre.",
+    "diz": "Agradeço a %s por aceitar. Quero uma luta que o público lembre.",
+    "tema": "elogio",
+    "quem": "jair",
+    "pergunta": "%s agradeceu por você ter aceitado. Pensou em dizer não?"
+   },
+   {
+    "fonte": "Minha família vai estar aqui. Vou dar o meu melhor por eles.",
+    "diz": "Minha família vai estar aqui. Vou dar o meu melhor por eles.",
+    "tema": "motivo",
+    "quem": "livia",
+    "pergunta": "A família de %s vai estar na arena. Quem vai estar lá por você?"
+   },
+   {
+    "fonte": "Sei que %s vem forte. Respeito, mas não vou recuar.",
+    "diz": "Sei que %s vem forte. Respeito, mas não vou recuar.",
+    "tema": "guerra",
+    "quem": "jair",
+    "pergunta": "%s avisou que não recua. E você, dá passo para trás se precisar?"
+   },
+   {
+    "fonte": "Deus no comando e muito treino nas costas. É isso.",
+    "diz": "Deus no comando e muito treino nas costas. É isso.",
+    "tema": "motivo",
+    "quem": "livia",
+    "pergunta": "%s falou em fé e treino. Em que você se apoia na hora de entrar?"
+   },
+   {
+    "fonte": "Não tenho nada a dizer. Sábado eu falo lá dentro.",
+    "diz": "Não tenho nada a dizer. Sábado eu falo lá dentro.",
+    "tema": "silencio",
+    "quem": "livia",
+    "pergunta": "%s não quis dizer nada. Você tem alguma coisa para dizer a {ele|ela}?"
+   },
+   {
+    "fonte": "Palavra não ganha luta.",
+    "diz": "Palavra não ganha luta.",
+    "tema": "silencio",
+    "quem": "livia",
+    "pergunta": "Palavra não ganha luta, disse %s. Então para que serve esta coletiva?"
+   },
+   {
+    "fonte": "Treinei. Agora é lutar.",
+    "diz": "Treinei. Agora é lutar.",
+    "tema": "silencio",
+    "quem": "livia",
+    "pergunta": "Quatro palavras de %s e pronto. Você consegue responder com menos?"
+   },
+   {
+    "fonte": "Sábado.",
+    "diz": "Sábado.",
+    "tema": "silencio",
+    "quem": "livia",
+    "pergunta": "A resposta de %s foi uma palavra só: sábado. Isso é confiança ou pressa de ir embora?"
+   },
+   {
+    "fonte": "Perguntas sobre a luta? Respondo no octógono.",
+    "diz": "Perguntas sobre a luta? Respondo no ringue.",
+    "tema": "silencio",
+    "quem": "livia",
+    "pergunta": "%s deixou as perguntas para o ringue. Qual você faria a {ele|ela}?"
+   },
+   {
+    "fonte": "Não assisto às lutas de %s. Não precisa.",
+    "diz": "Não assisto às lutas de %s. Não precisa.",
+    "tema": "indiferenca",
+    "quem": "livia",
+    "pergunta": "%s diz que não assiste às suas lutas. Você assistiu às {dele|dela}?"
+   },
+   {
+    "fonte": "Eu não faço show. Eu faço trabalho.",
+    "diz": "Eu não faço show. Eu faço trabalho.",
+    "tema": "silencio",
+    "quem": "livia",
+    "pergunta": "%s diz que não faz show. Quem compra ingresso deve esperar o quê de você?"
+   },
+   {
+    "fonte": "Peso batido, camp feito. Mais nada.",
+    "diz": "Peso batido, camp feito. Mais nada.",
+    "tema": "silencio",
+    "quem": "livia",
+    "pergunta": "%s falou do peso, do camp e parou aí. Ficou faltando alguma coisa?"
+   },
+   {
+    "fonte": "Vocês vão ver. Eu não preciso falar.",
+    "diz": "Vocês vão ver. Eu não preciso falar.",
+    "tema": "silencio",
+    "quem": "livia",
+    "pergunta": "%s só disse que vamos ver. O que você acha que vamos ver?"
+   },
+   {
+    "fonte": "Tanto faz quem está do outro lado.",
+    "diz": "Tanto faz quem está do outro lado.",
+    "tema": "indiferenca",
+    "quem": "livia",
+    "pergunta": "Para %s, tanto faz quem está do outro lado. Isso ofende você?"
+   },
+   {
+    "fonte": "Chegou a hora. Sábado vocês vão ver a minha melhor versão.",
+    "diz": "Chegou a hora. Sábado vocês vão ver a minha melhor versão.",
+    "tema": "camp",
+    "quem": "jair",
+    "pergunta": "%s promete a melhor versão {dele|dela}. Em que versão você chega?"
+   },
+   {
+    "fonte": "Fiz o melhor camp da minha vida.",
+    "diz": "Fiz o melhor camp da minha vida.",
+    "tema": "camp",
+    "quem": "jair",
+    "pergunta": "Melhor camp da vida, segundo %s. E o seu, como foi?"
+   },
+   {
+    "fonte": "Vim para vencer, o resto é conversa.",
+    "diz": "Vim para vencer, o resto é conversa.",
+    "tema": "trabalho",
+    "quem": "livia",
+    "pergunta": "O resto é conversa, disse %s. O que não é conversa nesta luta?"
+   },
+   {
+    "fonte": "Não importa quem está do outro lado. Eu estou pront{o|a}.",
+    "diz": "Não importa quem está do outro lado. Eu estou pront{o|a}.",
+    "tema": "indiferenca",
+    "quem": "livia",
+    "pergunta": "%s disse que não importa quem está do outro lado. E para você, importa que seja {ele|ela}?"
+   },
+   {
+    "fonte": "Sábado é dia de trabalho. Vou bater o ponto e ir para casa com a vitória.",
+    "diz": "Sábado é dia de trabalho. Vou bater o ponto e ir para casa com a vitória.",
+    "tema": "trabalho",
+    "quem": "livia",
+    "pergunta": "%s falou em bater o ponto e ir para casa. É só mais um dia de trabalho para você?"
+   },
+   {
+    "fonte": "Mudei muita coisa nesse camp. Sábado vocês vão ver outra versão de mim.",
+    "diz": "Mudei muita coisa nesse camp. Sábado vocês vão ver outra versão de mim.",
+    "tema": "camp",
+    "quem": "jair",
+    "pergunta": "%s diz que mudou muita coisa no camp. Você se preparou para quem {ele|ela} era ou para quem {ele|ela} diz que é?"
+   },
+   {
+    "fonte": "%s é dur[o|a], mas eu estou num momento muito bom.",
+    "diz": "%s é dur[o|a], mas eu estou num momento muito bom.",
+    "tema": "fome",
+    "quem": "nestor",
+    "pergunta": "%s reconhece que você é um páreo duro e conta com o momento {dele|dela}. Como está o seu?"
+   },
+   {
+    "fonte": "Treinei cada situação dessa luta. Não tem surpresa.",
+    "diz": "Treinei cada situação dessa luta. Não tem surpresa.",
+    "tema": "camp",
+    "quem": "jair",
+    "pergunta": "%s diz que não existe surpresa nesta luta. Você trouxe alguma?"
+   },
+   {
+    "fonte": "O plano está pronto. É só executar.",
+    "diz": "O plano está pronto. É só executar.",
+    "tema": "camp",
+    "quem": "jair",
+    "pergunta": "%s já tem o plano pronto. O que derruba um plano?"
+   },
+   {
+    "fonte": "Fiquei tempo demais esperando essa luta. Estou com fome.",
+    "diz": "Fiquei tempo demais esperando essa luta. Estou com fome.",
+    "tema": "fome",
+    "quem": "nestor",
+    "pergunta": "%s falou que esperou demais por esta luta. Você também esperou?"
+   },
+   {
+    "fonte": "Essa luta me coloca onde eu mereço estar.",
+    "diz": "Essa luta me coloca onde eu mereço estar.",
+    "tema": "fome",
+    "quem": "nestor",
+    "pergunta": "Para %s, a vitória coloca {ele|ela} no lugar certo. Onde ela coloca você?"
+   },
+   {
+    "fonte": "Corte de peso tranquilo, cabeça boa. Sábado é festa.",
+    "diz": "Corte de peso tranquilo, cabeça boa. Sábado é festa.",
+    "tema": "camp",
+    "quem": "jair",
+    "pergunta": "Festa: foi assim que %s chamou o sábado. Como foi o seu corte de peso?"
+   },
+   {
+    "fonte": "Ninguém me para faz tempo. Sábado não vai ser diferente.",
+    "diz": "Ninguém me para faz tempo. Sábado não vai ser diferente.",
+    "tema": "sequencia",
+    "quem": "livia",
+    "pergunta": "Ninguém para %s faz tempo. O que os outros erraram?"
+   },
+   {
+    "fonte": "Venho ganhando de todo mundo. %s é só o próximo da fila.",
+    "diz": "Venho ganhando de todo mundo. %s é só o próximo da fila.",
+    "tema": "sequencia",
+    "quem": "livia",
+    "pergunta": "%s colocou você na fila. Em que lugar da sua fila {ele|ela} está?"
+   },
+   {
+    "fonte": "Sequência boa não é sorte. É trabalho.",
+    "diz": "Sequência boa não é sorte. É trabalho.",
+    "tema": "sequencia",
+    "quem": "livia",
+    "pergunta": "%s diz que a sequência {dele|dela} não é sorte. Você concorda?"
+   },
+   {
+    "fonte": "Cada vitória me deixa com mais fome. Sábado tem mais uma.",
+    "diz": "Cada vitória me deixa com mais fome. Sábado tem mais uma.",
+    "tema": "sequencia",
+    "quem": "livia",
+    "pergunta": "%s já conta com mais uma vitória no sábado. Como se tira a confiança de quem vem ganhando?"
+   },
+   {
+    "fonte": "Perdi a última e não dormi direito desde então. Sábado eu me recupero.",
+    "diz": "Perdi a última e não dormi direito desde então. Sábado eu me recupero.",
+    "tema": "volta",
+    "quem": "jair",
+    "pergunta": "%s perdeu a última e diz que não dorme direito. Quem vem de derrota é mais perigoso?"
+   },
+   {
+    "fonte": "Derrota ensina. Eu aprendi tudo que precisava.",
+    "diz": "Derrota ensina. Eu aprendi tudo que precisava.",
+    "tema": "aprender",
+    "quem": "jair",
+    "pergunta": "%s garante que aprendeu com a derrota. Você viu essa luta?"
+   },
+   {
+    "fonte": "Todo mundo me deu como acabad{o|a}. Sábado eu respondo.",
+    "diz": "Todo mundo me deu como acabad{o|a}. Sábado eu respondo.",
+    "tema": "volta",
+    "quem": "jair",
+    "pergunta": "%s diz que deram a carreira {dele|dela} por encerrada. Você também deu?"
+   },
+   {
+    "fonte": "Voltei para a academia no dia seguinte da derrota. Estou com sangue no olho.",
+    "diz": "Voltei para a academia no dia seguinte da derrota. Estou com sangue no olho.",
+    "tema": "volta",
+    "quem": "jair",
+    "pergunta": "%s voltou a treinar no dia seguinte da derrota. O que você faz no dia seguinte de uma luta?"
+   },
+   {
+    "fonte": "A última ficou para trás. %s vai pagar por ela.",
+    "diz": "A última ficou para trás. %s vai pagar por ela.",
+    "tema": "volta",
+    "quem": "jair",
+    "pergunta": "%s quer que você pague pela derrota {dele|dela}. Aceita a conta?"
+   },
+   {
+    "fonte": "Tenho mais luta do que %s tem de treino.",
+    "diz": "Tenho mais luta do que %s tem de treino.",
+    "tema": "veterano",
+    "quem": "jair",
+    "pergunta": "%s diz ter mais luta do que você tem de treino. Quanto pesa a experiência?"
+   },
+   {
+    "fonte": "Juventude não ganha luta. Experiência ganha.",
+    "diz": "Juventude não ganha luta. Experiência ganha.",
+    "tema": "veterano",
+    "quem": "jair",
+    "pergunta": "%s aposta na experiência contra a sua idade. Quem está certo?"
+   },
+   {
+    "fonte": "Já vi muita promessa chegar e sumir. Sábado %s entra na lista.",
+    "diz": "Já vi muita promessa chegar e sumir. Sábado %s entra na lista.",
+    "tema": "veterano",
+    "quem": "jair",
+    "pergunta": "%s falou de uma lista de promessas que sumiram e pôs você nela. Conhece alguém dessa lista?"
+   },
+   {
+    "fonte": "Os novatos sempre acham que é a vez deles. Ainda não é.",
+    "diz": "Os novatos sempre acham que é a vez deles. Ainda não é.",
+    "tema": "veterano",
+    "quem": "jair",
+    "pergunta": "%s diz que ainda não é a sua vez. Quem decide isso?"
+   },
+   {
+    "fonte": "Meu tempo é agora. %s já teve o seu.",
+    "diz": "Meu tempo é agora. %s já teve o seu.",
+    "tema": "jovem",
+    "quem": "nestor",
+    "pergunta": "%s diz que o seu tempo já passou. Você sente isso no treino?"
+   },
+   {
+    "fonte": "Cheguei para ficar. Sábado é só o começo.",
+    "diz": "Cheguei para ficar. Sábado é só o começo.",
+    "tema": "jovem",
+    "quem": "nestor",
+    "pergunta": "%s diz que chegou para ficar. O que você diria a {ele|ela} sobre ficar?"
+   },
+   {
+    "fonte": "Pode me chamar de novat{o|a}. Sábado eu sou {o|a} novat{o|a} que venceu.",
+    "diz": "Pode me chamar de novat{o|a}. Sábado eu sou {o|a} novat{o|a} que venceu.",
+    "tema": "jovem",
+    "quem": "nestor",
+    "pergunta": "%s aceita ser chamado de novato e fala em vencer. Você lembra da sua primeira luta grande?"
+   },
+   {
+    "fonte": "Dessa vez não tem desculpa, %s.",
+    "diz": "Dessa vez não tem desculpa, %s.",
+    "tema": "rival",
+    "quem": "nestor",
+    "pergunta": "Sem desculpa desta vez, disse %s. Você deu alguma?"
+   },
+   {
+    "fonte": "Eu não esqueci. Sábado a conta chega.",
+    "diz": "Eu não esqueci. Sábado a conta chega.",
+    "tema": "rival",
+    "quem": "nestor",
+    "pergunta": "%s diz que não esqueceu. De que conta {ele|ela} está falando?"
+   },
+   {
+    "fonte": "%s falou demais nos últimos meses. Sábado acaba o assunto.",
+    "diz": "%s falou demais nos últimos meses. Sábado acaba o assunto.",
+    "tema": "rival",
+    "quem": "nestor",
+    "pergunta": "%s reclama do que você falou nos últimos meses. Retira alguma coisa?"
+   },
+   {
+    "fonte": "Isso aqui é pessoal. Não vou fingir que não é.",
+    "diz": "Isso aqui é pessoal. Não vou fingir que não é.",
+    "tema": "rival",
+    "quem": "nestor",
+    "pergunta": "%s assumiu que é pessoal. Para você também é?"
+   },
+   {
+    "fonte": "Não gosto de %s e nunca vou gostar. Sábado todo mundo vai ver.",
+    "diz": "Não gosto de %s e nunca vou gostar. Sábado todo mundo vai ver.",
+    "tema": "rival",
+    "quem": "nestor",
+    "pergunta": "%s disse na sua frente que não gosta de você. Dá para lutar com a cabeça fria assim?"
+   },
+   {
+    "fonte": "Tem coisa que só se resolve dentro do octógono. Essa é uma delas.",
+    "diz": "Tem coisa que só se resolve dentro do ringue. Essa é uma delas.",
+    "tema": "rival",
+    "quem": "nestor",
+    "pergunta": "%s só vê solução dentro do ringue. Depois de sábado, está resolvido?"
+   },
+   {
+    "fonte": "Da última vez foi detalhe. Agora é diferente.",
+    "diz": "Da última vez foi detalhe. Agora é diferente.",
+    "tema": "perdeu",
+    "quem": "livia",
+    "pergunta": "Detalhe: assim %s explicou a derrota para você. Foi detalhe?"
+   },
+   {
+    "fonte": "Assisti àquela luta cem vezes. Sei exatamente o que mudar.",
+    "diz": "Assisti àquela luta cem vezes. Sei exatamente o que mudar.",
+    "tema": "perdeu",
+    "quem": "livia",
+    "pergunta": "%s diz que viu a primeira luta cem vezes. Quantas vezes você viu?"
+   },
+   {
+    "fonte": "%s teve uma noite boa. Não vai ter duas.",
+    "diz": "%s teve uma noite boa. Não vai ter duas.",
+    "tema": "perdeu",
+    "quem": "livia",
+    "pergunta": "%s chamou a sua vitória de noite boa. Como você chama?"
+   },
+   {
+    "fonte": "Eu pedi essa revanche. Agora é cobrar.",
+    "diz": "Eu pedi essa revanche. Agora é cobrar.",
+    "tema": "perdeu",
+    "quem": "livia",
+    "pergunta": "%s pediu a revanche e conseguiu. O que você ganha dando essa chance?"
+   },
+   {
+    "fonte": "Aquela derrota me ensinou mais do que muita vitória.",
+    "diz": "Aquela derrota me ensinou mais do que muita vitória.",
+    "tema": "perdeu",
+    "quem": "livia",
+    "pergunta": "%s diz que aprendeu muito ao perder para você. O que você aprendeu ao ganhar?"
+   },
+   {
+    "fonte": "Já ganhei uma vez. Vou ganhar de novo.",
+    "diz": "Já ganhei uma vez. Vou ganhar de novo.",
+    "tema": "ganhou",
+    "quem": "nestor",
+    "pergunta": "%s já ganhou de você uma vez. O que foi diferente no camp agora?"
+   },
+   {
+    "fonte": "O resultado não muda. Só a data.",
+    "diz": "O resultado não muda. Só a data.",
+    "tema": "ganhou",
+    "quem": "nestor",
+    "pergunta": "Só muda a data, disse %s. O que mais mudou?"
+   },
+   {
+    "fonte": "%s quer revanche? Vai levar a segunda.",
+    "diz": "%s quer revanche? Vai levar a segunda.",
+    "tema": "ganhou",
+    "quem": "nestor",
+    "pergunta": "%s falou em segunda derrota sua. O que você viu naquela luta que {ele|ela} não viu?"
+   },
+   {
+    "fonte": "Fiz uma vez, faço de novo e mais rápido.",
+    "diz": "Fiz uma vez, faço de novo e mais rápido.",
+    "tema": "ganhou",
+    "quem": "nestor",
+    "pergunta": "%s promete repetir, e mais rápido. Em que momento você perdeu a primeira?"
+   },
+   {
+    "fonte": "Nada mudou desde a última. Eu só melhorei.",
+    "diz": "Nada mudou desde a última. Eu só melhorei.",
+    "tema": "ganhou",
+    "quem": "nestor",
+    "pergunta": "Nada mudou, segundo %s. Prove que mudou: o que é diferente em você?"
+   },
+   {
+    "fonte": "O cinturão é meu e vai continuar comigo.",
+    "diz": "O cinturão é meu e vai continuar comigo.",
+    "tema": "campeao",
+    "quem": "nestor",
+    "pergunta": "%s diz que o cinturão continua com {ele|ela}. O que faz de você a pessoa que muda isso?"
+   },
+   {
+    "fonte": "Todo mundo quer o que é meu. Ninguém leva.",
+    "diz": "Todo mundo quer o que é meu. Ninguém leva.",
+    "tema": "campeao",
+    "quem": "nestor",
+    "pergunta": "%s diz que todos tentam e ninguém leva. O que os outros não tentaram?"
+   },
+   {
+    "fonte": "Já defendi esse cinturão antes. Sábado é mais uma.",
+    "diz": "Já defendi esse cinturão antes. Sábado é mais uma.",
+    "tema": "campeao",
+    "quem": "nestor",
+    "pergunta": "Mais uma defesa: é assim que %s vê o sábado. Como você vê?"
+   },
+   {
+    "fonte": "%s está ótim[o|a] para desafiante. Para [campeão|campeã], falta muito.",
+    "diz": "%s está ótim[o|a] para desafiante. Para [campeão|campeã], falta muito.",
+    "tema": "campeao",
+    "quem": "nestor",
+    "pergunta": "%s diz que falta muito para você ter o cinturão. Falta o quê?"
+   },
+   {
+    "fonte": "Quem quiser esse cinturão vai ter que arrancar de mim.",
+    "diz": "Quem quiser esse cinturão vai ter que arrancar de mim.",
+    "tema": "campeao",
+    "quem": "nestor",
+    "pergunta": "%s mandou arrancar o cinturão {dele|dela}. Por onde se começa?"
+   },
+   {
+    "fonte": "%s só está guardando o cinturão para mim.",
+    "diz": "%s só está guardando o cinturão para mim.",
+    "tema": "desafiante",
+    "quem": "nestor",
+    "pergunta": "%s diz que você só está guardando o cinturão. Quanto pesa guardar?"
+   },
+   {
+    "fonte": "Faz tempo que eu espero essa chance. Não vou desperdiçar.",
+    "diz": "Faz tempo que eu espero essa chance. Não vou desperdiçar.",
+    "tema": "desafiante",
+    "quem": "nestor",
+    "pergunta": "%s esperou muito por esta chance. Você lembra da sua?"
+   },
+   {
+    "fonte": "Sábado tem {campeão novo|campeã nova}.",
+    "diz": "Sábado tem {campeão novo|campeã nova}.",
+    "tema": "desafiante",
+    "quem": "nestor",
+    "pergunta": "%s já anunciou troca de cinturão para sábado. O que você responde para quem acreditou?"
+   },
+   {
+    "fonte": "%s vai lembrar desse cinturão com saudade.",
+    "diz": "%s vai lembrar desse cinturão com saudade.",
+    "tema": "desafiante",
+    "quem": "nestor",
+    "pergunta": "%s falou em saudade do cinturão. Já pensou na vida sem ele?"
+   },
+   {
+    "fonte": "Eu nasci para esse cinturão.",
+    "diz": "Eu nasci para esse cinturão.",
+    "tema": "desafiante",
+    "quem": "nestor",
+    "pergunta": "%s diz que nasceu para o seu cinturão. E você, nasceu ou construiu?"
+   },
+   {
+    "fonte": "%s não ganha faz tempo. Não vai ser comigo que volta a ganhar.",
+    "diz": "%s não ganha faz tempo. Não vai ser comigo que volta a ganhar.",
+    "tema": "fase",
+    "quem": "jair",
+    "pergunta": "%s lembrou que você não ganha faz tempo. O que está dando errado?"
+   },
+   {
+    "fonte": "Vi as últimas derrotas de %s. Está tudo lá, é só repetir.",
+    "diz": "Vi as últimas derrotas de %s. Está tudo lá, é só repetir.",
+    "tema": "fase",
+    "quem": "jair",
+    "pergunta": "%s diz que as suas derrotas ensinam o caminho. O que mudou desde a última?"
+   },
+   {
+    "fonte": "Eu sei como é estar numa fase ruim. Só não vou ajudar %s a sair dela.",
+    "diz": "Eu sei como é estar numa fase ruim. Só não vou ajudar %s a sair dela.",
+    "tema": "fase",
+    "quem": "jair",
+    "pergunta": "%s falou da sua fase com respeito, mas não vai aliviar. O seu emprego está em jogo no sábado?"
+   },
+   {
+    "fonte": "Empate não paga conta. Desta vez alguém ganha.",
+    "diz": "Empate não paga conta. Desta vez alguém ganha.",
+    "tema": "empate",
+    "quem": "livia",
+    "pergunta": "%s quer um vencedor desta vez. Para você, quem ganhou a primeira?"
+   },
+   {
+    "fonte": "Fiquei com aquela luta entalada. Sábado eu resolvo.",
+    "diz": "Fiquei com aquela luta entalada. Sábado eu resolvo.",
+    "tema": "empate",
+    "quem": "livia",
+    "pergunta": "Aquele empate ficou entalado em %s. Ficou em você também?"
+   },
+   {
+    "fonte": "Faltou um round na primeira. Eu trouxe ele hoje.",
+    "diz": "Faltou um round na primeira. Eu trouxe ele hoje.",
+    "tema": "empate",
+    "quem": "livia",
+    "pergunta": "%s diz que faltou um round na primeira luta. O que você teria feito nele?"
+   }
+  ],
+  "estilos": [
+   {
+    "estilo": "pressao",
+    "diz": "A luta inteira andando para a frente. %s vai cansar de fugir.",
+    "tema": "corda",
+    "quem": "jair",
+    "pergunta": "%s promete andar para a frente a luta toda. Você aguenta na corda?",
+    "rounds": 0
+   },
+   {
+    "estilo": "pressao",
+    "diz": "O ringue tem quatro cantos e eu vou usar os quatro.",
+    "tema": "corda",
+    "quem": "nestor",
+    "pergunta": "%s quer prender você nos quatro cantos. Qual é a saída?",
+    "rounds": 0
+   },
+   {
+    "estilo": "distancia",
+    "diz": "%s não vai achar o meu rosto. Vai achar o meu jab.",
+    "tema": "jab",
+    "quem": "jair",
+    "pergunta": "O jab de %s chega primeiro em quase todo mundo. Como se passa por ele?",
+    "rounds": 0
+   },
+   {
+    "estilo": "distancia",
+    "diz": "Eu decido a distância. Sempre decidi.",
+    "tema": "jab",
+    "quem": "livia",
+    "pergunta": "%s diz que decide a distância. Quem decide no sábado?",
+    "rounds": 0
+   },
+   {
+    "estilo": "contra",
+    "diz": "Pode atacar. Eu gosto quando atacam.",
+    "tema": "espera",
+    "quem": "nestor",
+    "pergunta": "%s convidou você a atacar. Vai aceitar o convite?",
+    "rounds": 0
+   },
+   {
+    "estilo": "contra",
+    "diz": "Quem erra comigo paga no mesmo segundo.",
+    "tema": "espera",
+    "quem": "jair",
+    "pergunta": "%s vive do erro dos outros. Você erra pouco?",
+    "rounds": 0
+   },
+   {
+    "estilo": "corpo",
+    "diz": "Bato na costela até o braço baixar. Depois é fácil.",
+    "tema": "costela",
+    "quem": "jair",
+    "pergunta": "%s avisou que vai na costela. Você treinou abdômen ou perna?",
+    "rounds": 0
+   },
+   {
+    "estilo": "corpo",
+    "diz": "No quinto round %s vai estar respirando pela boca.",
+    "tema": "costela",
+    "quem": "livia",
+    "pergunta": "%s marcou o quinto round para você perder o ar. Como está o seu preparo?",
+    "rounds": 8
+   },
+   {
+    "estilo": "equilibrado",
+    "diz": "Luto do jeito que a luta pedir.",
+    "tema": "leitura",
+    "quem": "livia",
+    "pergunta": "%s diz que se adapta a qualquer luta. O que você vai pedir a {ele|ela}?",
+    "rounds": 0
+   },
+   {
+    "estilo": "equilibrado",
+    "diz": "Já vi de tudo no ringue. %s não traz novidade.",
+    "tema": "leitura",
+    "quem": "nestor",
+    "pergunta": "%s não espera novidade de você. Tem alguma guardada?",
+    "rounds": 0
+   }
+  ],
+  "respostas": {
+   "ameaca": {
+    "respeito": [
+     "Cada um vende a luta do seu jeito. Eu treinei a luta inteira e respeito quem aceita entrar lá.",
+     "Já ouvi coisa pior no treino, de amigo. Deixa %s falar, eu escuto a minha equipe."
+    ],
+    "provocar": [
+     "%s fala alto para ver se acredita.",
+     "Gravei o recado de %s. Vou usar de despertador."
+    ],
+    "ko": [
+     "Está avisado também: %s vai dormir antes da entrevista.",
+     "Aviso por aviso, o meu cabe numa mão só."
+    ]
+   },
+   "desprezo": {
+    "respeito": [
+     "Não preciso que %s goste de mim. Preciso lutar bem no sábado.",
+     "É a opinião de quem vai estar na minha frente. Eu respeito a luta que vem com ela."
+    ],
+    "provocar": [
+     "Engraçado, eu também procurei a melhor vitória de %s. Ainda estou procurando.",
+     "Tudo isso para esconder que aceitou a luta sem ler o meu nome direito."
+    ],
+    "ko": [
+     "Vou colocar o meu nome na memória de %s com um golpe só.",
+     "Quem fala de futuro assim não viu a minha mão chegando. Sábado termina em nocaute."
+    ]
+   },
+   "elogio": {
+    "respeito": [
+     "O respeito é igual do lado de cá. Quem fala assim merece a minha melhor luta.",
+     "Agradeço. %s tem história e eu quero estar à altura no sábado."
+    ],
+    "provocar": [
+     "%s fala bonito. Tomara que se defenda igual."
+    ],
+    "ko": [
+     "Retribuo o carinho aqui fora. Lá dentro é nocaute.",
+     "Gosto de %s. Vou ajudar a levantar depois do nocaute."
+    ]
+   },
+   "guerra": {
+    "respeito": [
+     "Se for guerra, que seja limpa. %s vai encontrar alguém que veio para lutar.",
+     "Não tenho medo de luta dura. Foi para isso que a gente treinou."
+    ],
+    "provocar": [
+     "Guerra precisa de dois. Vamos ver se %s fica até o fim.",
+     "%s diz que não recua. Eu vi as lutas: recua, sim."
+    ],
+    "ko": [
+     "Guerra comigo é curta. Alguém cai, e não sou eu.",
+     "Se %s ficar parad[o|a] na minha frente, é nocaute."
+    ]
+   },
+   "motivo": {
+    "respeito": [
+     "Todo mundo aqui luta por alguém. Eu respeito o motivo {dele|dela} e tenho o meu.",
+     "Quem me apoia não aparece na televisão. Sábado eu luto por essa gente."
+    ],
+    "provocar": [
+     "Bonito. Mas a família não entra no ringue, e eu estou lá.",
+     "Eu não vim agradecer por estar aqui. Vim tomar o lugar de %s."
+    ],
+    "ko": [
+     "Que venha todo mundo. Vão ver um nocaute de perto.",
+     "Luto por quem me apoia e prometi um nocaute em casa. Vou cumprir."
+    ]
+   },
+   "aprender": {
+    "respeito": [
+     "Todo mundo aprende aqui, inclusive quem ganha. Quero uma boa luta.",
+     "Derrota ensina mesmo. Eu já tive as minhas aulas e estudei."
+    ],
+    "provocar": [
+     "Se %s quer aula, sábado eu dou. A prova é no mesmo dia.",
+     "%s está sempre aprendendo. Já eu vim cobrar a matéria."
+    ],
+    "ko": [
+     "A lição de sábado é curta: mão alta. %s vai aprender do jeito difícil.",
+     "Vou ensinar como termina uma luta minha. Em nocaute."
+    ]
+   },
+   "silencio": {
+    "respeito": [
+     "Eu entendo quem não gosta de falar. A luta é a parte boa mesmo.",
+     "Respeito o jeito {dele|dela}. Sábado a gente se entende."
+    ],
+    "provocar": [
+     "%s economiza palavra porque a memória não ajuda na hora de explicar derrota.",
+     "Nunca vi alguém tão quiet[o|a] antes de apanhar."
+    ],
+    "ko": [
+     "Então falo pelos dois: acaba em nocaute.",
+     "%s não fala agora e não vai conseguir falar depois. Nocaute."
+    ]
+   },
+   "indiferenca": {
+    "respeito": [
+     "Eu assisti a tudo de %s e gostei do que vi. É luta séria.",
+     "Para mim importa, sim. Estudei %s e respeito a luta que vem."
+    ],
+    "provocar": [
+     "%s não assistiu às minhas lutas? Explica a tranquilidade.",
+     "Tanto faz agora. Domingo %s vai lembrar o meu nome inteiro."
+    ],
+    "ko": [
+     "Quem não estuda descobre na hora. %s vai descobrir caindo.",
+     "Um nocaute resolve essa indiferença."
+    ]
+   },
+   "camp": {
+    "respeito": [
+     "Acredito que o camp foi bom. O meu também foi. Melhor para quem comprou ingresso.",
+     "Os dois chegam prontos. É assim que tem que ser."
+    ],
+    "provocar": [
+     "%s tem plano. Eu tenho pressa de estragar."
+    ],
+    "ko": [
+     "Plano nenhum prevê a minha mão entrando. Sábado é nocaute.",
+     "O meu camp foi sobre uma coisa só: nocautear %s."
+    ]
+   },
+   "trabalho": {
+    "respeito": [
+     "É trabalho, e trabalho a gente faz direito. Respeito quem pensa assim.",
+     "Eu também vim para vencer. Sem conversa e sem raiva."
+    ],
+    "provocar": [
+     "Bater o ponto? Sábado %s sai antes do fim do expediente.",
+     "%s quer ir cedo para casa. Eu ajudo."
+    ],
+    "ko": [
+     "O expediente de %s termina num nocaute.",
+     "Meu trabalho é nocaute. Sábado eu entrego."
+    ]
+   },
+   "fome": {
+    "respeito": [
+     "Fome eu também tenho. Que bom, a luta merece dois com vontade.",
+     "%s está num momento bom, e é contra gente assim que eu quero lutar."
+    ],
+    "provocar": [
+     "Fome passa. Sábado %s sai de barriga cheia.",
+     "Se %s esperou tanto, podia ter esperado mais um pouco. Era mais seguro."
+    ],
+    "ko": [
+     "Vou resolver essa fome com um nocaute.",
+     "O lugar que %s quer está ocupado. E eu defendo com nocaute."
+    ]
+   },
+   "sequencia": {
+    "respeito": [
+     "Sequência assim ninguém ganha de presente. %s merece o respeito, e eu quero a chance de parar.",
+     "Tiro o chapéu para o momento de %s. Sábado eu faço o meu trabalho."
+    ],
+    "provocar": [
+     "Toda sequência acaba. Essa tem data: sábado.",
+     "Vi contra quem foi. %s vai estranhar quando alguém responder."
+    ],
+    "ko": [
+     "Vou parar %s do jeito mais rápido que existe. Nocaute.",
+     "A sequência termina na minha mão."
+    ]
+   },
+   "volta": {
+    "respeito": [
+     "Quem levanta depois de perder merece respeito. Espero a melhor versão de %s.",
+     "Derrota não acaba com ninguém. Vou lutar como se %s viesse de dez vitórias."
+    ],
+    "provocar": [
+     "Eu não tenho nada a ver com a última de %s. Mas aceito a próxima.",
+     "Se %s já não dormia direito, é melhor nem pensar no sábado."
+    ],
+    "ko": [
+     "A recuperação fica para outro dia. Sábado é nocaute.",
+     "%s quer resposta. Vai receber uma, e vai estar deitad[o|a] para ouvir."
+    ]
+   },
+   "veterano": {
+    "respeito": [
+     "Aprendi vendo gente como %s. Por isso levo a sério cada palavra.",
+     "Experiência pesa, e eu respeito. Sábado eu mostro o que já aprendi."
+    ],
+    "provocar": [
+     "%s conta as lutas. Eu conto as pancadas que já levou.",
+     "A lista de %s está velha. O meu nome vai em outra."
+    ],
+    "ko": [
+     "Experiência não segura queixo. Sábado é nocaute.",
+     "Vou aposentar esse discurso com um golpe."
+    ]
+   },
+   "jovem": {
+    "respeito": [
+     "É bom ver gente nova com essa vontade. Vou dar a %s a luta que está pedindo.",
+     "Todo mundo começa com essa pressa. Respeito a coragem e não vou facilitar."
+    ],
+    "provocar": [
+     "%s fala em tempo. Sábado vai conhecer o relógio: um round demora."
+    ],
+    "ko": [
+     "Todo mundo tem um primeiro nocaute sofrido. O de %s pode ser sábado.",
+     "Fôlego para dez rounds não ajuda em quem apaga no primeiro."
+    ]
+   },
+   "rival": {
+    "respeito": [
+     "Já falei o que tinha para falar. No sábado eu quero lutar bem, só isso.",
+     "Não gosto de tudo o que aconteceu entre nós. Respeito que %s vai estar lá."
+    ],
+    "provocar": [
+     "Não retiro nada. Se quiser, repito mais devagar para %s.",
+     "Pessoal? Eu nem lembrava de %s até mandarem o contrato."
+    ],
+    "ko": [
+     "Essa história acaba com um nocaute meu.",
+     "Não vai ter mais conversa depois de sábado. %s vai estar apagad[o|a]."
+    ]
+   },
+   "perdeu": {
+    "respeito": [
+     "%s foi dur[o|a] na primeira e vai ser mais ainda agora. Comecei do zero no treino.",
+     "Ganhei uma vez, e isso não vale ponto no sábado. Respeito a revanche."
+    ],
+    "provocar": [
+     "Cem vezes? Então %s já sabe como termina.",
+     "Foi detalhe, sim. O detalhe era eu."
+    ],
+    "ko": [
+     "Na revanche eu não deixo dúvida. Nocaute.",
+     "Dou a chance que %s pediu. Vai durar até a primeira mão entrar."
+    ]
+   },
+   "ganhou": {
+    "respeito": [
+     "%s venceu e mereceu. Eu voltei para o treino e trabalhei em cima do que faltou.",
+     "Reconheço aquela noite. Sábado eu quero mostrar o que mudou."
+    ],
+    "provocar": [
+     "%s ganhou de quem eu era. Vai ser estranho encontrar quem eu sou.",
+     "A data muda, e a sorte também."
+    ],
+    "ko": [
+     "Desta vez os juízes não opinam. Nocaute.",
+     "Fiquei esse tempo todo com um golpe guardado para %s."
+    ]
+   },
+   "campeao": {
+    "respeito": [
+     "Quem tem o cinturão merece respeito. Eu vim pedir do único jeito que se pede.",
+     "%s defendeu esse cinturão com coragem. Sábado eu tento ser melhor por uma noite."
+    ],
+    "provocar": [
+     "Aproveita a foto com o cinturão, %s. É a última.",
+     "%s está há tanto tempo com ele que esqueceu que é emprestado."
+    ],
+    "ko": [
+     "Vou tomar o cinturão com um nocaute. Ninguém vai pedir para rever.",
+     "Falta uma mão bem dada. Sábado eu entrego."
+    ]
+   },
+   "desafiante": {
+    "respeito": [
+     "Lembro da minha primeira chance. Respeito a fome de quem chega.",
+     "%s fez por merecer estar aqui. Eu faço por merecer continuar."
+    ],
+    "provocar": [
+     "Entra na fila das pessoas que nasceram para este cinturão.",
+     "%s já escolheu a parede. Pode pendurar um quadro."
+    ],
+    "ko": [
+     "Defendo este cinturão com nocaute. %s vai ver de perto e deitad[o|a].",
+     "Sonho termina quando a pessoa apaga. Sábado é nocaute."
+    ]
+   },
+   "fase": {
+    "respeito": [
+     "É verdade, a fase não é boa. Eu não fujo da pergunta e nem do treino.",
+     "As derrotas são minhas. Aprendi com cada uma e respeito quem me venceu."
+    ],
+    "provocar": [
+     "%s escolheu a pior hora para me encontrar: eu não tenho mais nada a perder.",
+     "Quem conta com a minha fase ruim costuma esquecer de treinar."
+    ],
+    "ko": [
+     "A fase acaba com um nocaute. Sábado.",
+     "Repetir? Quero ver %s repetir alguma coisa com a minha mão no queixo."
+    ]
+   },
+   "empate": {
+    "respeito": [
+     "Foi uma luta dura e o empate foi justo. Quero ganhar sem deixar dúvida, com o mesmo respeito.",
+     "Ninguém saiu feliz daquela noite. Os dois merecem um resultado."
+    ],
+    "provocar": [
+     "%s comemorou aquele empate. Eu vi.",
+     "Empate foi o melhor resultado que %s vai ter comigo."
+    ],
+    "ko": [
+     "Desta vez os juízes não precisam somar nada. Nocaute.",
+     "O round que faltou acaba em nocaute."
+    ]
+   },
+   "corda": {
+    "respeito": [
+     "Quem anda para a frente a luta inteira merece respeito. Eu treinei para girar e responder.",
+     "Vai ter hora na corda, sim. Faz parte, e eu me preparei para ela."
+    ],
+    "provocar": [
+     "%s anda para a frente porque nunca aprendeu a andar para o lado.",
+     "A corda é minha amiga. Quem vai se machucar nela é %s."
+    ],
+    "ko": [
+     "Quem vem reto encontra a minha direita no caminho. Nocaute.",
+     "Não preciso fugir. Preciso de um passo para o lado e uma mão."
+    ]
+   },
+   "jab": {
+    "respeito": [
+     "É um dos melhores jabs da categoria. Estudei muito e respeito.",
+     "%s tem alcance e sabe usar. O meu trabalho é diminuir o ringue."
+    ],
+    "provocar": [
+     "Jab não derruba ninguém. O meu cruzado derruba.",
+     "%s vai jogar o jab e procurar onde eu estava."
+    ],
+    "ko": [
+     "Por baixo do jab tem espaço. É por ali que entra o nocaute.",
+     "Entro uma vez, limpo, e o árbitro conta até dez."
+    ]
+   },
+   "espera": {
+    "respeito": [
+     "%s é inteligente e espera bem. Vou precisar de paciência.",
+     "Contra quem responde assim, cada ataque tem que ser pensado. Respeito isso."
+    ],
+    "provocar": [
+     "Se %s só espera, vai esperar a noite inteira pelo resultado.",
+     "Quem vive do erro dos outros passa fome comigo."
+    ],
+    "ko": [
+     "Vou atacar e vou acabar com a luta. O convite está aceito.",
+     "A resposta de %s chega depois do meu nocaute."
+    ]
+   },
+   "costela": {
+    "respeito": [
+     "Golpe no corpo dói mais que no rosto. Treinei muito para receber e para responder.",
+     "%s trabalha bem embaixo. Fiz o camp inteiro pensando nisso."
+    ],
+    "provocar": [
+     "Quem abaixa para bater na costela oferece o queixo. Obrigad{o|a}, %s.",
+     "Pode bater na costela. Eu conto as que entrarem com uma mão só."
+    ],
+    "ko": [
+     "Quando %s abaixar a mão para buscar o corpo, acabou. Nocaute.",
+     "No quinto round %s já vai estar no vestiário."
+    ]
+   },
+   "leitura": {
+    "respeito": [
+     "Quem se adapta assim é perigoso. Vou ter que mudar junto.",
+     "%s é completo. Uma luta dessas faz a gente melhorar."
+    ],
+    "provocar": [
+     "Faz tudo e não faz nada muito bem. Conheço o tipo.",
+     "Se %s já viu de tudo, vai reconhecer a derrota."
+    ],
+    "ko": [
+     "Novidade? A mão que %s não vai ver chegar.",
+     "A luta vai pedir um nocaute, e eu vou dar."
+    ]
+   }
+  }
+ }
+}

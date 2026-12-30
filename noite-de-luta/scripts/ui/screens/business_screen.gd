@@ -1,7 +1,9 @@
 extends BaseScreen
+const HouseKit := preload("res://scripts/ui/house_kit.gd")
 ## Negócios: o dinheiro da academia fora das bolsas. O preço da mensalidade (com a prévia de
 ## cada um), as turmas além da de MMA, o patrocínio da academia (a marca atual ou as propostas),
-## a loja e os seminários com quem tem nome. Regras em Business.
+## a loja e os seminários com quem tem nome. No alto, a dívida herdada e o que as lutas rendem.
+## Regras em Business e HouseMoney.
 
 
 func setup(p: Dictionary) -> void:
@@ -18,6 +20,11 @@ func refresh() -> void:
 	screen_subtitle = ("+%s/sem" if net >= 0.0 else "%s/sem") % Fmt.money(net)
 	UIManager.refresh_chrome()
 	var c := reset()
+	if w.role == "empresario":
+		var debt := HouseKit.debt(w, _done)
+		if debt != null:
+			c.add_child(debt)
+		c.add_child(HouseKit.fights(w, _done))
 	c.add_child(_price(w))
 	c.add_child(_sponsor(w))
 	c.add_child(_classes(w, t))

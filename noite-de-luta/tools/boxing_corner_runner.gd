@@ -68,6 +68,7 @@ func _exercise() -> bool:
 	home._start(home.league.ladder[2][10])
 	home._training()
 	home._book()
+	home._live(home.league.pending,"career")
 	var ring = UIManager.current()
 	_check(ring.screen_name == "boxing_fight" and ring._engine.pro,"Novas lutas com ajustes")
 	var original: Dictionary = ring._row.duplicate(true)

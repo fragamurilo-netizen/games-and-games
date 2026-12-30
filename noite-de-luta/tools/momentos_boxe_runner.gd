@@ -58,6 +58,7 @@ func _ready() -> void:
 	home._navigate("camp")
 	home._training()
 	home._book()
+	home._live(home.league.pending,"career")
 	var ring: Variant = UIManager.current()
 	_check(ring.screen_name == "boxing_fight", "a luta abre")
 	RenderingServer.render_loop_enabled = DisplayServer.get_name() == "headless"

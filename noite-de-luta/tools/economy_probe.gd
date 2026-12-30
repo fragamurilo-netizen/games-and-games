@@ -14,6 +14,13 @@ const CATS := [
 	["Performance da noite", "bonus_noite"],
 	["Mensalidades", "alunos"],
 	["Juros da dívida", "juros"],
+	["Parcela", "divida"],
+	["Aporte do novo sócio", "socorro"],
+	["Ingressos: ", "lutas_ingresso"],
+	["Marca na luta: ", "lutas_marca"],
+	["Bônus de vitória", "patroc_casa"],
+	["Tratamento", "tratamento"],
+	["Seminário", "seminario"],
 	["Investidor local", "socorro"],
 	["Dividendos dos sócios", "dividendos"],
 	["Aluguel", "aluguel"],
@@ -42,6 +49,7 @@ const CATS := [
 	[": bônus", "bonus"],
 	[" cancelada", "canceladas"],
 	[" × ", "bolsas"],
+	[" vs ", "lutas_bolsa"],
 ]
 
 
@@ -71,6 +79,7 @@ func _initialize() -> void:
 		w = Org.new_career("Liga Teste", "LT", "USA", Color("#B3262E"), Color("#F1F0EC"), Org.START_FUNDS[funds], seed_v)
 	else:
 		w = Career.new_career("Equipe Teste", "TST", "BRA", "Recife", Color("#B3262E"), Color("#F1F0EC"), Career.START_FUNDS[funds], seed_v)
+		Career.House.begin(w, funds)
 	print("papel %s, semente %d, %s, caixa inicial %s" % [role, seed_v, "jogador parado" if lazy else "jogador ativo", Fmt.money(w.user_team().balance)])
 	var t := w.user_team()
 	var flow := {}
@@ -121,6 +130,11 @@ func _initialize() -> void:
 		for k: String in keys:
 			print("   %-12s %14s  (%d lançamentos, média %s)" % [k, Fmt.money(float(flow[k])), int(count[k]), Fmt.money(float(flow[k]) / float(maxi(1, int(count[k]))))])
 		if pres:
+			var draws: Array = Org.past_events(w).filter(func(e: FightEvent) -> bool: return e.week > w.week - 53).map(func(e: FightEvent) -> float: return float(e.report.get("draw", 0.0)))
+			draws.sort()
+			if not draws.is_empty():
+				print("   apelo das noites: menor %.0f, quarto %.0f, meio %.0f, maior %.0f · abaixo da meta da TV %d de %d" % [draws[0], draws[draws.size() / 4], draws[draws.size() / 2], draws[-1],
+					draws.filter(func(x: float) -> bool: return x < TVDeal.FLOOR).size(), draws.size()])
 			print("   noites %s, lutas de cinturão %s, público %s, pay-per-view %s · elite: fama 75+ %d, 90+ %d · prestígio %.1f" % [str(c.get("events", c.get("nights", "?"))), str(c.get("title_bouts", "?")),
 				str(c.get("crowd", "?")), str(c.get("ppv", "?")), Season.stars(w, 75.0), Season.stars(w, 90.0), t.reputation])
 		else:
@@ -129,6 +143,12 @@ func _initialize() -> void:
 			print("   staff %d (folha %s por semana) · patrocínio %s por semana · estrutura %d/15 %s %s" % [t.staff.size(), Fmt.money(t.weekly_wages()), Fmt.money(Season.sponsor(w)), Facilities.total(t), str(t.facilities), Facilities.tier_name(t)])
 		print("   ano: ", c)
 		print("   tempo por semana: média %.0f ms, pior %.0f ms" % [ms_sum / 52.0, ms_max])
+		if not pres:
+			var tied := 0.0
+			for k: String in ["lutas_ingresso", "lutas_marca", "lutas_bolsa", "bonus_noite", "patrocinio", "patroc_casa", "patroc_atletas"]:
+				tied += float(flow.get(k, 0.0))
+			print("   LUTA E PATROCÍNIO %.0f%% da receita · embalo %.2f · dívida %s em %d parcelas · quebras %d" % [100.0 * tied / maxf(1.0, inc), Career.House.pulse(w),
+				Fmt.money(float(Career.House.loan(w).get("left", 0.0))), int(Career.House.loan(w).get("n", 0)), int(w.life.get("bailout", 0))])
 		var row := {"year": int(p["year"]), "cash": t.balance, "low": low, "in": inc, "out": -out, "rep": t.reputation, "v": float(p["v1"]), "met": int(p["met"])}
 		for k: String in flow:
 			row[k] = float(flow[k])

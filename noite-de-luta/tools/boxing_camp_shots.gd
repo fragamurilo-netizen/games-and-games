@@ -58,6 +58,7 @@ func _ready() -> void:
 	await _shot(home,"07-Revisao")
 	UIManager.close_modal()
 	home._book()
+	home._live(home.league.pending,"career")
 	var ring = UIManager.current()
 	_check(ring.screen_name == "boxing_fight","Abertura do ringue")
 	_check(home.league.balance == funds - ring._row.advance,"Entrada")

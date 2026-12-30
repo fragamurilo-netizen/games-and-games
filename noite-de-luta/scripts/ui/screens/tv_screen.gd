@@ -84,7 +84,14 @@ func _current(w: GameWorld) -> Control:
 	var left := TVDeal.weeks_left(w)
 	card.add_child(UIKit.kv("Termina", "em %s" % Fmt.plural(left, "semana", "semanas"), UIColors.ORANGE if left <= TVDeal.NOTICE else UIColors.TEXT))
 	card.add_child(UIKit.label("Bônus de audiência: %d%% a mais quando a noite passa de %d de hype." % [int(TVDeal.BONUS_K * 100.0), int(TVDeal.BONUS_HYPE)], "Small", true))
+	if float(w.tv.get("floor", 0.0)) > 0.0:
+		card.add_child(UIKit.kv("Meta de audiência", _floor(w.tv), UIColors.ORANGE))
 	return UIKit.card_panel(card)
+
+
+## Abaixo da meta do contrato a TV desconta da noite.
+func _floor(deal: Dictionary) -> String:
+	return I18n.t("%d de hype, ou −%d%%") % [int(deal.floor), roundi(TVDeal.FLOOR_K * 100.0)]
 
 
 func _leverage(w: GameWorld) -> Control:
@@ -136,6 +143,8 @@ func _offer_card(w: GameWorld, o: Dictionary) -> Control:
 	var fee_ppv := float(o["fee_ppv"])
 	card.add_child(UIKit.kv("Por Fight Night", Fmt.money(fee) + _delta(fee, float(w.tv.get("fee", 0.0))), UIColors.GREEN))
 	card.add_child(UIKit.kv("Por evento numerado", Fmt.money(fee_ppv) + _delta(fee_ppv, float(w.tv.get("fee_ppv", 0.0))), UIColors.GREEN))
+	if float(o.get("floor", 0.0)) > 0.0:
+		card.add_child(UIKit.kv("Meta de audiência", _floor(o), UIColors.ORANGE))
 	card.add_child(UIKit.kv("Pay-per-view", "continua seu" if float(p["ppv_k"]) > 0.0 else "entra no contrato"))
 	var sk := float(p["sponsor_k"])
 	if absf(sk - 1.0) >= 0.02:

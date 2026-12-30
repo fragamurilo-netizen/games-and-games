@@ -11,7 +11,8 @@ extends RefCounted
 ## - TV por assinatura: o meio-termo. O pay-per-view continua sendo da organização.
 ## - Streaming: paga mais e leva os eventos numerados para dentro da assinatura: a organização
 ##   troca o pay-per-view (que depende do hype) por um valor fixo alto por evento numerado.
-## Todos pagam um bônus de audiência quando a noite passa de `BONUS_HYPE` de hype.
+## Todos pagam um bônus de audiência quando a noite passa de `BONUS_HYPE` de hype e descontam
+## `FLOOR_K` quando ela não chega à meta do contrato (`floor`): card morno custa dinheiro.
 ##
 ## Oito semanas antes do fim chegam três propostas (`make_offers`). O presidente assina uma ou
 ## pede mais (`ask`): com força na mesa (reputação e hype das últimas noites) o parceiro sobe;
@@ -30,6 +31,9 @@ const ORDER := ["aberta", "cabo", "streaming"]
 ## Hype da noite a partir do qual o parceiro paga o bônus de audiência.
 const BONUS_HYPE := 65.0
 const BONUS_K := 0.15
+## Meta de audiência dos contratos assinados a partir da 4.24: noite abaixo dela paga menos.
+const FLOOR := 50.0
+const FLOOR_K := 0.25
 ## Semanas antes do fim em que as propostas chegam.
 const NOTICE := 8
 const ASK_STEPS := [0.1, 0.2]
@@ -92,7 +96,7 @@ static func _deal(w: GameWorld, key: String, weeks: int, k: float = 1.0) -> Dict
 	var p := partner(key)
 	var base := base_fee(rep, audience(w)) * k
 	return {"partner": key, "fee": snappedf(base * float(p["fee_k"]), 10000.0), "fee_ppv": snappedf(base * float(p["ppv_fee_k"]), 10000.0),
-		"weeks": weeks, "asks": 0, "signed_rep": rep}
+		"weeks": weeks, "asks": 0, "signed_rep": rep, "floor": FLOOR}
 
 
 ## Contrato herdado da gestão anterior (começo da carreira e saves antigos): TV por assinatura,
@@ -229,6 +233,8 @@ static func deal_at(w: GameWorld, week: int) -> Dictionary:
 
 static func night_terms(deal: Dictionary, ppv: bool, hype: float) -> Dictionary:
 	var fee := float(deal.get("fee_ppv" if ppv else "fee", 0.0))
+	if hype < float(deal.get("floor", 0.0)):
+		return {"fee": fee, "bonus": -fee * FLOOR_K}
 	return {"fee": fee, "bonus": fee * BONUS_K if hype >= BONUS_HYPE else 0.0}
 
 

@@ -111,7 +111,7 @@ static func content(w: GameWorld, b: Bout, refresh: Callable = Callable()) -> VB
 			var me := Press.mine(w,b)
 			box.add_child(UIKit.label(Desk.question(w,b,me),"Body",true))
 			for o: Dictionary in Desk.answers(w,b,me):
-				box.add_child(PressKit._option({"title":o.label,"quote":o.quote,"tag":o.hint},_answer.bind(w,b,me.id,String(o.key),refresh)))
+				box.add_child(PressKit.option({"title":o.label,"quote":o.quote,"tag":o.hint},_answer.bind(w,b,me.id,String(o.key),refresh)))
 		box.add_child(promoter(host))
 	elif b.status == "marcada" and FightWeek.has_incident(w,b.id):
 		box.add_child(UIKit.label("A comissão aguarda a solução do incidente.", "Small",true))

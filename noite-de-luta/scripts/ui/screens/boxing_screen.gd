@@ -1,6 +1,7 @@
 extends BaseScreen
 ## Circuito independente. O menu de MMA pode continuar com uma carreira carregada.
 const Gym := preload("res://scripts/systems/boxing_gym.gd")
+const Talk := preload("res://scripts/systems/boxing_press.gd")
 const Camp := preload("res://scripts/systems/boxing_camp.gd")
 const Weeks := preload("res://scripts/systems/boxing_weeks.gd")
 const WeightGraph := preload("res://scripts/ui/components/boxing_weight_graph.gd")
@@ -150,7 +151,8 @@ static func _face(w: GameWorld, f: Fighter, px: int) -> Portrait:
 	var face := Portrait.new()
 	face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	face.setup({"seed":f.face_seed, "eth":f.eth, "look":f.look, "age":w.age_of(f)}, px)
+	# A mesma receita das telas de MMA: o rosto da ficha é o da coletiva e o do ringue.
+	face.setup(Portraits.spec_of(w,f), px)
 	return face
 
 
@@ -512,8 +514,13 @@ func _history_row(c: VBoxContainer, item: Dictionary, id: int) -> void:
 func _camp(c: VBoxContainer) -> void:
 	var f := league.w.fighter(league.player)
 	group = league.div_of(f.id)
+	# A coletiva é a próxima decisão depois de assinar: no celular abre a página.
+	if not wide():
+		_conference(c,league.pending)
 	var parts := columns(c)
 	var profile: VBoxContainer = parts[0]
+	if wide():
+		_conference(parts[1],league.pending)
 	ribbon(profile, League.DIVISIONS[group][1], "Caixa   " + cash(league.balance))
 	_hero(profile, f)
 	_fitting(profile,f)
@@ -1259,7 +1266,7 @@ func _review_contract() -> void:
 	if league.reigns[row.div].challenger == league.player and not row.title:
 		_note(box,"Assinar abre mão da vaga no mundial.",RED)
 	_note(box,"Ao assinar, a equipe recebe a entrada e o treino é aplicado uma única vez. O restante é pago após a luta.")
-	box.add_child(UIKit.button("Assinar e ir ao ringue","PrimaryButton",func():
+	box.add_child(UIKit.button("Assinar contrato","PrimaryButton",func():
 		UIManager.close_modal()
 		_book()))
 	box.add_child(UIKit.button("Continuar preparando","GhostButton",UIManager.close_modal))
@@ -1270,9 +1277,36 @@ func _book() -> void:
 	if not league.book(opp,focus,contract,camp,prep):
 		UIManager.toast("Reveja o caixa e as condições da luta.",RED)
 		return
+	_save()
 	_navigate("camp")
-	if _save():
-		_live(league.pending,"career")
+
+
+## A coletiva da luta assinada: o rival fala, o repórter pergunta sobre a fala e o atleta responde.
+func _conference(c: VBoxContainer, row: Dictionary) -> void:
+	if row.is_empty():
+		return
+	var red := league.w.fighter(row.a)
+	var blue := league.w.fighter(row.b)
+	if row.has("press"):
+		c.add_child(UIKit.section_header("Coletiva"))
+		c.add_child(PressKit.line(league.w,blue,row.press.ol,BLUE))
+		c.add_child(PressKit.ask(league.w,{"quem":row.press.by,"pergunta":row.press.ask}))
+		c.add_child(PressKit.line(league.w,red,row.press.q,RED))
+		_note(c,row.press.r,GOLD)
+		return
+	if not Talk.open(league):
+		return
+	var said := Talk.talk(league)
+	if said.is_empty():
+		return
+	c.add_child(UIKit.section_header("Coletiva"))
+	c.add_child(PressKit.line(league.w,blue,said.diz,BLUE))
+	c.add_child(PressKit.ask(league.w,said))
+	for option: Dictionary in said.opts:
+		c.add_child(PressKit.option(option,func():
+			Talk.pick(league,option.key)
+			if _save():
+				refresh()))
 
 
 func _bio(f: Fighter) -> void:

@@ -21,6 +21,18 @@ static func line(w: GameWorld, f: Fighter, text: String, tone: Color) -> HBoxCon
 	return h
 
 
+## Uma pergunta da imprensa: o que o atleta disse (quando disse), quem pergunta e a pergunta.
+static func ask(w: GameWorld, topic: Dictionary) -> VBoxContainer:
+	var v := UIKit.vbox(UITokens.S1)
+	var f := w.fighter(int(topic.get("fighter", -1))) if int(topic.get("fighter", -1)) >= 0 else null
+	if f != null and String(topic.get("diz", "")) != "":
+		v.add_child(line(w, f, String(topic["diz"]), UIColors.MUTED))
+	var who := String(topic.get("quem", ""))
+	v.add_child(UIKit.kicker(I18n.t("Pergunta da imprensa") if who == "" else I18n.t("%s, do Combate, pergunta") % who))
+	v.add_child(UIKit.label(String(topic.get("pergunta", "")), "H3", true))
+	return v
+
+
 ## Frase entre aspas, traduzida antes de ganhar as aspas.
 static func quote(text: String, variation: String = "Small") -> Label:
 	var q := UIKit.label("“%s”" % I18n.t(text), variation, true)
@@ -56,7 +68,7 @@ static func effects(fx: Array) -> HFlowContainer:
 ## As escolhas de uma decisão: título, a frase que ele vai dizer e o que ela mexe.
 ## Cada uma é um cartão de toque: o ícone da postura, o nome em caixa alta, a frase grande entre
 ## aspas e, embaixo, o que ela mexe (verde sobe, vermelho desce), antes de escolher.
-static func _option(o: Dictionary, cb: Callable) -> PanelContainer:
+static func option(o: Dictionary, cb: Callable) -> PanelContainer:
 	var h := UIKit.hbox(UITokens.S2)
 	var tile := PanelContainer.new()
 	var ts := StyleBoxFlat.new()
@@ -122,12 +134,11 @@ static func presser_block(w: GameWorld, b: Bout, on_change: Callable) -> Control
 		v.add_child(line(w, me, String(b.press.get("q", "")), _tone(b, me)))
 		v.add_child(UIKit.label(String(b.press.get("r", "")), "H3", true))
 		return v
-	v.add_child(UIKit.kicker(I18n.t("Pergunta da imprensa")))
-	v.add_child(UIKit.label(Press.question(w, b), "H3", true))
+	v.add_child(ask(w, {"quem": Press.asker(w, b), "pergunta": Press.question(w, b)}))
 	v.add_child(UIKit.colored(Persona.mic_advice(me), UIColors.MUTED, "Small", true))
 	for o: Dictionary in Press.presser_options(w, b):
 		var oo := o
-		v.add_child(_option(o, func():
+		v.add_child(option(o, func():
 			var res := Press.presser_pick(w, b, String(oo["key"]))
 			GameManager.save_now()
 			if String(oo["key"]) == "provocar":
@@ -191,7 +202,7 @@ static func _fill_talk(w: GameWorld, b: Bout, me: Fighter, body: VBoxContainer, 
 	body.add_child(UIKit.colored(Persona.mic_advice(me), UIColors.MUTED, "Small", true))
 	for o: Dictionary in opts:
 		var oo := o
-		body.add_child(_option(o, func():
+		body.add_child(option(o, func():
 			var res := Press.talk_pick(w, b, oo)
 			GameManager.save_now()
 			if on_pick.is_valid():

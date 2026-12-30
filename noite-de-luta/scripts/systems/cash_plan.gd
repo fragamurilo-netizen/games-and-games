@@ -2,6 +2,7 @@ extends RefCounted
 ## Projeção para o jogador. Nenhuma entrada no extrato, assinatura,
 ## sorteio ou avanço do mundo. Os valores são líquidos para a gestão.
 const WEEKS := 8
+const House := preload("res://scripts/systems/house_money.gd")
 
 
 static func _line(row: Dictionary, key: String, amount: float) -> void:
@@ -149,6 +150,10 @@ static func _purses(w: GameWorld, weeks: Array, scenario: int) -> void:
 		_line(row, "Comissão por vitória", float(p.win) * chance * cut)
 		_line(row, "Comissão de PPV", Fortuna.ppv_bonus(w, b, f.id) * cut)
 		_line(row, "Bônus da marca", bonus * chance)
+		if w.role == "empresario":
+			_line(row, "Ingressos da academia", House.gate(w, b, f))
+			var risk := House.on_risk(w, b, f)
+			_line(row, "Marca na luta", House.patch(w, b, f, risk) * (chance if risk else 1.0))
 		row.note = (String(row.note) + " · " if not String(row.note).is_empty() else "") + f.short_name()
 
 
@@ -173,6 +178,10 @@ static func _gym(w: GameWorld, weeks: Array, scenario: int) -> void:
 			_line(row, "Contrato da marca", Business.receipt(w, s))
 			if int(s.get("start", -1)) == int(row.week):
 				row.warning = "Início do patrocínio"
+	var due := House.weeks_left(w)
+	if not House.loan(w).is_empty() and due < weeks.size():
+		_line(weeks[maxi(0, due)], "Parcela da dívida", -House.part(w))
+		weeks[maxi(0, due)].warning = "Vence a parcela da dívida"
 	_purses(w, weeks, scenario)
 
 

@@ -329,6 +329,14 @@ static func _manager(w: GameWorld) -> Array:
 			"%s. A maior paga %s por semana. %s" % [Fmt.plural(bo.size(), "proposta na mesa", "propostas na mesa"), Fmt.money(best),
 			"Responda nesta semana ou elas vencem." if left <= 0 else "Responda em até %s." % Fmt.plural(left, "semana", "semanas")],
 			[], "business", {}, 90 if left <= 0 else 64))
+	var loan := Career.House.loan(w)
+	if not loan.is_empty():
+		var due := Career.House.weeks_left(w)
+		var part := Career.House.part(w)
+		if int(loan.late) > 0 or (due <= 4 and t.balance < part):
+			out.append(_c("parcela:%d:%d" % [int(loan.n), int(loan.late)], "financas", "Banco", "Parcela de %s sem cobertura" % Fmt.money(part) if int(loan.late) == 0 else "Dívida atrasada: %s" % Fmt.money(part),
+				"Vence em %s e o caixa tem %s. %s" % [GameWorld.week_short(int(loan.due)), Fmt.money(t.balance),
+				"Mais um atraso e o banco executa a dívida." if int(loan.late) == 2 else "Feche lutas, corte custos ou renegocie."], [], "business", {}, 92 if int(loan.late) > 0 else 78))
 	if t.balance < 0.0:
 		out.append(_c("caixa", "financas", "Financeiro", "Caixa no vermelho: %s" % Fmt.money(t.balance),
 			"Sem caixa, camp fora de casa e sparring param. Corte custos na Academia ou feche uma luta.", [], "gym", {}, 70))
