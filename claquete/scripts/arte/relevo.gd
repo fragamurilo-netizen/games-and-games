@@ -264,7 +264,7 @@ func _nariz(ny: float, nw: float, masc: float, cri: float) -> void:
 		var y := -1.0 + 2.0 * j / (NY - 1.0)
 		var t := clampf((y + 0.13) / (yp + 0.13), 0.0, 1.0)
 		var h := lerpf(raiz, alto, pow(t, 1.2)) + 0.032 * curva * exp(-pow((t - 0.42) / 0.24, 2.0))
-		h *= smoothstep(-0.25, -0.07, y) * (1.0 - smoothstep(yp + 0.022, ny + 0.03 - ar, y))
+		h *= smoothstep(-0.25, -0.07, y) * (1.0 - smoothstep(yp + 0.012, ny + 0.055 - ar, y))
 		if h < 0.0005: continue
 		var pt := lerpf(pw, pw + 0.02 + 0.008 * ponta, t)
 		var pl := larg[j]
@@ -273,7 +273,7 @@ func _nariz(ny: float, nw: float, masc: float, cri: float) -> void:
 			var a := x / pt
 			var b := x / (pt * 2.25)
 			m[j * NX + i] += h * (0.6 * exp(-pow(a, 2.4) * 0.8) + 0.4 * exp(-b * b))
-	_bolha(0.0, yp, 0.066 + 0.01 * ponta, 0.06, 0.044 + 0.02 * ponta)
+	_bolha(0.0, yp + 0.008, 0.074 + 0.01 * ponta, 0.07, 0.04 + 0.02 * ponta)
 	if float(p.get("nariz_fenda", 0.0)) > 0.0: _bolha(0.0, yp + 0.005, 0.012, 0.05, -0.02 * float(p.nariz_fenda))
 	_bolha(nw * 0.73, ny - 0.048, 0.05 + 0.012 * p.nariz_larg, 0.052, 0.078)            # asa
 	_sulco(PackedVector2Array([Vector2(nw * 0.72, ny - 0.135), Vector2(nw * 1.04, ny - 0.1), Vector2(nw * 1.13, ny - 0.04), Vector2(nw * 1.0, ny + 0.015)]), 0.02, -0.03)
@@ -660,6 +660,15 @@ func pinta(rosto: Rosto, cena := "estudio") -> Image:
 	for j in h:
 		if j < topo: a0[j] = a0[topo]; a1[j] = a1[topo]
 		if j > fundo: a0[j] = a0[fundo]; a1[j] = a1[fundo]
+	# Onde o contorno corre deitado, uma linha pode acabar muito antes da vizinha: o ponto ficaria sem vizinho e sem inclinação.
+	var b0 := a0.duplicate()
+	var b1 := a1.duplicate()
+	for j in range(2, h - 2):
+		for k in range(-2, 3):
+			b0[j] = mini(b0[j], a0[j + k] + 1)
+			b1[j] = maxi(b1[j], a1[j + k] - 1)
+	a0 = b0
+	a1 = b1
 	var z1 := PackedFloat32Array(); z1.resize(w * NY)
 	var c1 := PackedColorArray(); c1.resize(w * NY)
 	_gira(z1, c1, w, passo)
@@ -758,7 +767,15 @@ func _ergue(z1: PackedFloat32Array, c1: PackedColorArray, zs: PackedFloat32Array
 		var zp := 0.0
 		var cp_ := Color()
 		var cheio := false
-		for n in NY:
+		var ini := 0                                          # como no giro: começa na linha mais para fora, o que vem antes está escondido
+		var menor := 99.0
+		for n in 30:
+			var k := n if d > 0 else NY - 1 - n
+			var y := (ys[k] - z1[k * w + i] * sp) * d
+			if y < menor:
+				menor = y
+				ini = n
+		for n in range(ini, NY):
 			var k := n if d > 0 else NY - 1 - n
 			var q := k * w + i
 			var z := z1[q]

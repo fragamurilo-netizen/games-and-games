@@ -218,17 +218,17 @@ static func nariz(r: Rosto) -> void:
 		s.suave(Svg.curva(r.linha([[d * 0.06, 0.0, 0.05], [d * 0.045, 0.18, 0.16], [d * 0.055, y0 - 0.09 - ar, 0.24], [d * 0.04, y0 - 0.03 - ar, 0.24]])), r.sombra(1.0, minf(absf(r.sy) * 0.8, 0.35)), 0.014, 3)
 	for d in [-1.0, 1.0]:
 		var longe := maxf(1.0 - 1.1 * maxf(0.0, d * r.sy), 0.4)
-		s.suave(Svg.curva(r.linha([[d * w * 0.96, y0 - 0.1, 0.055], [d * w * 1.06, y0 - 0.055, 0.045], [d * w * 0.98, y0 - 0.005, 0.05], [d * w * 0.8, y0 + 0.014, 0.075]])), r.sombra(1.15, 0.3), 0.011, 4)
+		s.suave(Svg.curva(r.linha([[d * w * 0.96, y0 - 0.1, 0.055], [d * w * 1.06, y0 - 0.055, 0.045], [d * w * 0.98, y0 - 0.005, 0.05], [d * w * 0.8, y0 + 0.014, 0.075]])), r.sombra(1.05, 0.2), 0.012, 4)
 		# Narina: vírgula escura de borda macia, com a volta da asa por cima.
 		var c := r.pos(d * w * 0.46, y0 - 0.001 - ar * 0.5, 0.14)
 		var rx: float = w * 0.23 * longe
 		var ry: float = 0.0145 + 0.006 * p.nariz_arreb + 0.004 * float(p.get("nariz_asa", 0.0))
-		s.borrao(c, rx * 1.55, ry * 2.1, Color(fundo, 0.55), -15 * d)
+		s.borrao(c, rx * 1.4, ry * 1.9, Color(fundo, 0.34), -15 * d)
 		var v := PackedVector2Array()
 		for q in [[-1.0, 0.35], [-0.55, -0.75], [0.2, -1.0], [0.9, -0.35], [1.0, 0.45], [0.35, 0.62], [-0.45, 0.8]]: v.append(c + Vector2(q[0] * rx * d, q[1] * ry).rotated(deg_to_rad(-13.0 * d)))
 		s.pinta(Svg.curva(v, true), Color(fundo.darkened(0.42), 0.55))
 		s.borrao(c + Vector2(0.0, -0.001), rx * 0.95, ry * 1.1, Color(fundo.darkened(0.6), 0.9), -15 * d)
-	s.suave(Svg.curva(r.linha([[-w * 0.24, y0 + 0.012, 0.14], [0, y0 + 0.03 - ar, 0.18], [w * 0.24, y0 + 0.012, 0.14]])), r.sombra(1.1, 0.34), 0.011, 3)
+	s.suave(Svg.curva(r.linha([[-w * 0.24, y0 + 0.012, 0.14], [0, y0 + 0.03 - ar, 0.18], [w * 0.24, y0 + 0.012, 0.14]])), r.sombra(1.05, 0.2), 0.012, 3)
 
 
 static func boca(r: Rosto) -> void:
@@ -322,7 +322,7 @@ static func barba(r: Rosto, fora: PackedVector2Array, dentro: PackedVector2Array
 	rn.seed = int(r.p.semente) + 5
 	var ralo: bool = t[0] < 0.5
 	var n := fora.size()
-	var comp: float = 0.012 if ralo else 0.03 + 0.045 * clampf(t[1] * 6.0, 0.0, 1.0) + t[1] * 0.35
+	var comp: float = 0.0095 if ralo else 0.026 + 0.045 * clampf(t[1] * 6.0, 0.0, 1.0) + t[1] * 0.35
 	if not ralo:
 		var esc := cor.darkened(0.5)
 		var a_: float = clampf(0.35 + t[1] * 4.0, 0.35, 0.94) * t[0]
@@ -332,21 +332,32 @@ static func barba(r: Rosto, fora: PackedVector2Array, dentro: PackedVector2Array
 			for i in n: ini.append(dentro[i].lerp(fora[i], 0.02 + 0.11 * c))
 			ini.reverse()
 			s.forma(Svg.curva(fora) + "L" + Svg.curva(ini).substr(1) + "Z", s.linear(Vector2(0, 0.1), Vector2(0, 1.0 + t[1]), [[0.0, Color(cor, 0.0)], [0.4, Color(cor.lerp(esc, 0.3), a_ * 0.24)], [1.0, Color(esc, a_ * 0.4)]]))
-	var lotes := [PackedStringArray(), PackedStringArray(), PackedStringArray(), PackedStringArray()]
-	for i in 1500 if ralo else 1700:
+	# Fio por fio, com a ponta fina. O tom vem da luz: o lado de lá do rosto fica no escuro.
+	var lotes := []
+	for i in 7: lotes.append(PackedStringArray())
+	var meio := (fora[0].x + fora[n - 1].x) * 0.5
+	var largo := maxf(absf(fora[n - 1].x - fora[0].x) * 0.5, 0.1)
+	var pouco := r.malha < 50.0
+	for i in (1500 if pouco else 3000) if ralo else (1500 if pouco else 2800):
 		var u := rn.randf() * (n - 1)
 		var j := mini(int(u), n - 2)
 		var a := dentro[j].lerp(dentro[j + 1], u - j)
 		var b := fora[j].lerp(fora[j + 1], u - j)
 		var v := rn.randf()
 		var beira := absf(u / (n - 1) * 2.0 - 1.0)
-		if rn.randf() > lerpf(0.12 if ralo else 0.35, 1.0, smoothstep(0.0, 0.3, v)) * (1.0 if v < 0.94 or not ralo else 0.5): continue
+		if rn.randf() > lerpf(0.05 if ralo else 0.12, 1.0, smoothstep(0.0, 0.36, v)) * (1.0 if v < 0.94 or not ralo else 0.5): continue
 		var q := a.lerp(b, v)
 		var dir := ((b - a).normalized() * 0.8 + Vector2(0, 0.55) + Vector2(rn.randf_range(-0.3, 0.3), 0)).normalized()
-		_pelo(lotes[i % 4], q, dir, comp * rn.randf_range(0.6, 1.25) * (1.0 - 0.45 * beira), rn.randf_range(-0.16, 0.16))
-	var cs := [cor.darkened(0.5), cor.darkened(0.2), cor, cor.lightened(0.24)]
-	for i in 4: _traca(s, lotes[i], Color(cs[i], (0.42 if ralo else 0.72) - (0.1 if i == 3 else 0.0)), 0.0065 if ralo else [0.011, 0.009, 0.008, 0.006][i])
-	if not ralo: s.borrao(r.pos(0.3 * r.luz, 0.74), 0.2, 0.14, Color(cor.lightened(0.4), 0.14))
+		var claro_ := 0.5 + 0.42 * clampf((q.x - meio) / largo, -1.0, 1.0) * r.luz + rn.randf_range(-0.34, 0.34) - 0.12 * v
+		var k := clampi(int(claro_ * 7.0), 0, 6)
+		var c := comp * rn.randf_range(0.6, 1.25) * (1.0 - 0.45 * beira)
+		if ralo: _pelo(lotes[k], q, dir, c, rn.randf_range(-0.16, 0.16))
+		else: _ponta(lotes[k], q, dir, c * 1.15, rn.randf_range(-0.16, 0.16), 0.0095)
+	for i in 7:
+		var c := cor.darkened(0.62 - 0.2 * i) if i < 3 else cor.lightened(0.09 * (i - 3))
+		if ralo: _traca(s, lotes[i], Color(c, 0.5), 0.0052)
+		else: _enche(s, lotes[i], Color(c, 0.86))
+	if not ralo: s.borrao(r.pos(0.3 * r.luz, 0.74), 0.2, 0.14, Color(cor.lightened(0.4), 0.12))
 
 
 static func bigode(r: Rosto, p: PackedVector2Array, w: PackedFloat32Array, l: float, g: float) -> void:
@@ -357,7 +368,7 @@ static func bigode(r: Rosto, p: PackedVector2Array, w: PackedFloat32Array, l: fl
 	var ralo := g < 0.5
 	if not ralo: s.pinta(Svg.fita(p, w), Color(cor.darkened(0.3), 0.5 * minf(g, 1.0)))
 	var lotes := [PackedStringArray(), PackedStringArray(), PackedStringArray(), PackedStringArray()]
-	for i in 130 if ralo else 170:
+	for i in 240 if ralo else 360:
 		var k := rn.randf() * (p.size() - 1)
 		var j := mini(int(k), p.size() - 2)
 		var tg := (p[j + 1] - p[j]).normalized()
@@ -365,6 +376,9 @@ static func bigode(r: Rosto, p: PackedVector2Array, w: PackedFloat32Array, l: fl
 		var larg := lerpf(w[int(kw)], w[mini(int(kw) + 1, w.size() - 1)], kw - int(kw))
 		var c := p[j].lerp(p[j + 1], k - j) + Vector2(0, rn.randf_range(-0.55, 0.4) * larg)
 		var dir := (tg * lerpf(0.3, 1.1, k / (p.size() - 1)) + Vector2(0, 0.75)).normalized()
-		_pelo(lotes[i % 4], c, dir, (0.014 if ralo else 0.03 + larg * 0.35) * rn.randf_range(0.7, 1.2), -0.12 * l)
+		if ralo: _pelo(lotes[i % 4], c, dir, 0.011 * rn.randf_range(0.7, 1.2), -0.12 * l)
+		else: _ponta(lotes[i % 4], c, dir, (0.034 + larg * 0.42) * rn.randf_range(0.7, 1.2), -0.12 * l, 0.0095)
 	var cs := [cor.darkened(0.5), cor.darkened(0.2), cor, cor.lightened(0.24)]
-	for i in 4: _traca(s, lotes[i], Color(cs[i], 0.42 if ralo else 0.75), 0.0065 if ralo else [0.011, 0.009, 0.007, 0.006][i])
+	for i in 4:
+		if ralo: _traca(s, lotes[i], Color(cs[i], 0.42), 0.0052)
+		else: _enche(s, lotes[i], Color(cs[i], 0.85))

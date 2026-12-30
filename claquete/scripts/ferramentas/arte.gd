@@ -395,7 +395,7 @@ func reais(args: Dictionary) -> Image:
 		var idade := int(args.get("idade", 0))
 		if idade == 0: idade = clampi((int(p.morte) if int(p.morte) else 2026) - int(p.nasc), 20, 999)
 		if idade > 46 and not args.has("idade"): idade = 46
-		var im := corpo(Figurino.ficha(p, int(args.get("ano", 2027))), {"idade": idade, "roupa": "blazer" if p.sexo == "F" else "camisa", "expr": args.get("expr", "sorriso")}, w, h, "busto")
+		var im := corpo(Figurino.ficha(p, int(args.get("ano", 2027))), {"idade": idade, "roupa": Array(String(args.roupas).split(","))[l.size() % String(args.roupas).split(",").size()] if args.has("roupas") else ("blazer" if p.sexo == "F" else "camisa"), "expr": args.get("expr", "sorriso"), "cena": args.get("cena", "estudio")}, w, h, "busto")
 		var t := Svg.new()
 		t.pinta(Letras.caminho(p.nome, "LibreFranklin:wght=700", 0.085, Vector2(0, 0), 0.5), Color("14171c"))
 		var tx := t.imagem(w, 18, Rect2(-w / 180.0 * 0.5, -0.085, w / 180.0, 0.1))
@@ -467,7 +467,7 @@ func perto(args: Dictionary) -> Image:
 		var ano := int(args.get("ano", 2027))
 		var idade := int(args.get("idade", 0))
 		if idade == 0: idade = mini(clampi((int(p.morte) if int(p.morte) else 2026) - int(p.nasc), 20, 999), 46)
-		var op := {"idade": idade, "roupa": "blazer" if p.sexo == "F" else "camisa", "expr": args.get("expr", "sorriso"), "cena": args.get("cena", "estudio")}
+		var op := {"idade": idade, "roupa": args.get("roupa", "blazer" if p.sexo == "F" else "camisa"), "expr": args.get("expr", "sorriso"), "cena": args.get("cena", "estudio")}
 		if args.has("vira"): op.vira = float(args.vira)
 		var s := Svg.new()
 		var c := Corpo.new(s, Figurino.ficha(p, ano), op)

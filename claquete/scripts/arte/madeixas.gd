@@ -47,6 +47,7 @@ var _vista := []           ## mechas já projetadas e iluminadas
 var _chao := []            ## pontos cobertos do couro: [posição, normal, raio, força]
 var _molas := []           ## molinhas do crespo: [ponto, normal, camada, tamanho]
 var _corda := PackedFloat32Array()
+var _reto := []            ## a direção de cada ponto sem a onda: é ela que diz o que fica na frente da cabeça
 var _atras := PackedFloat32Array()    ## fica inteira atrás da cabeça
 var _pelos := []           ## fios curtos dos lados: [pontos, normal, força]
 var _luz: Vector3
@@ -199,6 +200,7 @@ func _guarda(p: PackedVector3Array, n: PackedVector3Array, w: float, ord: float,
 	fios.append(op.get("fios", 9))
 	_corda.append(op.get("corda", 0.0))
 	_atras.append(op.get("atras", 0.0))
+	_reto.append(op.get("lado", n))
 
 
 ## Uma mecha a partir da raiz. comp: comprimento; camada: 0 rente ao couro, 1 na superfície do penteado.
@@ -246,8 +248,10 @@ func _cresce(d0: Vector3, comp: float, camada: float, w: float, op := {}) -> voi
 			q = Vector3(lerpf(q.x, sin(az) * rx, 0.36), y, lerpf(q.z, cos(az) * rz, 0.36))
 			p.append(q)
 			n.append(Vector3(sin(az), lerpf(-0.25, 0.22, t), cos(az)).normalized())
+	var n0 := n.duplicate()
 	_ondula(p, n, d0)
 	var ord: float = camada * 0.9 - d0.y * 0.45 + (cos(az) * 0.25 if solta else 0.0) + float(op.get("sobe", 0.0))
+	op.lado = n0
 	_guarda(p, n, w, ord, op)
 
 
@@ -424,7 +428,7 @@ func _some(n: Vector3, comp: float) -> bool:
 func _comprimento(alto: float) -> float:
 	if _longo: return 9.0
 	if _no != Vector3.ZERO: return 0.95
-	var cima := 0.34 + 1.4 * float(e.t)
+	var cima := (0.34 if _jeito != "tras" else 0.62) + 1.4 * float(e.t)
 	var lados := 0.2 + 1.2 * float(e.l)
 	return lerpf(lados, cima, smoothstep(0.3, 0.75, alto))
 
@@ -728,6 +732,7 @@ func prepara() -> void:
 	for i in idx:
 		var p: PackedVector3Array = pts[i]
 		var n: PackedVector3Array = nor[i]
+		var n0: PackedVector3Array = _reto[i]
 		var m := p.size()
 		var q := PackedVector2Array(); q.resize(m)
 		var c := PackedColorArray(); c.resize(m)
@@ -739,7 +744,7 @@ func prepara() -> void:
 		for k in m:
 			var nn := _gira(n[k])
 			var tg := _gira((p[mini(k + 1, m - 1)] - p[maxi(k - 1, 0)]).normalized())
-			var frente := nn.z > -0.16 and _atras[i] == 0.0
+			var frente := -n0[k].x * r.sy + n0[k].z * r.cy > -0.16 and _atras[i] == 0.0
 			fr[k] = 1 if frente else 0
 			if frente: tem |= 1
 			else: tem |= 2
@@ -751,7 +756,7 @@ func prepara() -> void:
 			var e1 := pow(maxf(1.0 - t1 * t1, 0.0), 34.0) * som
 			var e2 := pow(maxf(1.0 - t2 * t2, 0.0), 7.0) * som
 			var u := float(k) / (m - 1)
-			var oc := lerpf(0.62, 1.0, camada) * lerpf(0.66 if _longo else 0.8, 1.0, smoothstep(0.0, 0.22, u))
+			var oc := lerpf(0.62, 1.0, camada) * lerpf(0.9 if not _marca else (0.66 if _longo else 0.8), 1.0, smoothstep(0.0, 0.22, u))
 			var v := base * (_amb * 1.5 + _luz_cor * (_forca * 1.02 * dif * (0.16 + 0.84 * som))) * (oc * tm)
 			v += quente * (e2 * oc * tm) + branco * (e1 * oc)
 			# Fundo nunca vira cinza: a sombra do cabelo guarda a cor dele.
@@ -964,7 +969,7 @@ func _mecha(v: Array, a: int, b: int) -> void:
 	for k in m:
 		var g := (q[mini(k + 1, m - 1)] - q[maxi(k - 1, 0)]).normalized().orthogonal()
 		var u := float(a + k) / total
-		var af := lerpf(0.55, 1.0, smoothstep(0.0, 0.25, u)) * lerpf(1.0, 0.16, float(v[6]) * smoothstep(0.55, 1.0, u))
+		var af := lerpf(0.55 if v[5] > 0.0 or _longo else 0.25, 1.0, smoothstep(0.0, 0.25, u)) * lerpf(1.0, 0.16, float(v[6]) * smoothstep(0.55, 1.0, u))
 		lados[k] = g * (w * 0.5 * af)
 	var esq := PackedVector2Array(); esq.resize(m)
 	var dir := PackedVector2Array(); dir.resize(m)

@@ -53,7 +53,7 @@ func _init(folha: Svg, ficha: Dictionary, op := {}) -> void:
 	ex = Fisico.EXPRESSOES.get(e, {}) if e is String else e
 	var ang := deg_to_rad(giro(p, op))
 	cy = cos(ang); sy = sin(ang)
-	ang = deg_to_rad(float(op.get("ergue", p.get("ergue", 0.0))))
+	ang = deg_to_rad(clampf(float(op.get("ergue", float(p.get("ergue", 0.0)) * 0.45)), -7.0, 9.0))      # a inclinação medida em foto é incerta: vale pela metade
 	cp = cos(ang); sp = sin(ang)
 	luz = op.get("luz", -1.0)
 	fino = op.get("fino", true)

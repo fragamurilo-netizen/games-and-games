@@ -404,6 +404,9 @@ func _dobras(c: Color, forca := 1.0) -> void:
 		s.traco(Svg.curva(PackedVector2Array([Vector2(l * ch * 0.98, y(0.14)), Vector2(l * ch * 0.7, y(0.17)), Vector2(l * ch * 0.42, y(0.178))])), esc(c, 0.5, 0.35 * forca), 0.05)
 		s.traco(Svg.curva(PackedVector2Array([Vector2(l * ci * 0.95, y(0.27)), Vector2(l * ci * 0.6, y(0.29)), Vector2(l * ci * 0.25, y(0.284))])), esc(c, 0.5, 0.3 * forca), 0.045)
 		s.traco(Svg.curva(PackedVector2Array([Vector2(l * ci * 1.0, y(0.31)), Vector2(l * ci * 0.55, y(0.325))])), esc(c, 0.5, 0.25 * forca), 0.04)
+	if r.fino:
+		s.borrao(Vector2(-luz * 0.42, 1.62), 0.95, 0.42, esc(c, 0.75, 0.42 * forca))      # a cabeça faz sombra no ombro de lá
+		for l in [-1.0, 1.0]: s.suave(Svg.curva(PackedVector2Array([Vector2(l * (so - 0.24), 1.74), Vector2(l * (so - 0.36), 2.15), Vector2(l * (so - 0.42), 2.65)])), esc(c, 0.7, 0.4 * forca), 0.016, 3)
 	if fem > 0.5:
 		s.borrao(Vector2(-luz * ch * 0.45, y(0.172)), ch * 0.5, 0.42, esc(c, 0.5, 0.3 * forca))
 		s.borrao(Vector2(luz * ch * 0.42, y(0.145)), ch * 0.4, 0.36, cla(c, 0.4, 0.28 * forca))
@@ -466,21 +469,83 @@ func _vao(ate: float, larg: float, cor: Color) -> void:
 	_mostra_pele(Svg.curva(PackedVector2Array([Vector2(-pc - larg, 1.4), Vector2(-pc * 0.7 - larg * 0.4, 1.9), Vector2(0, y(ate)), Vector2(0, y(ate)), Vector2(pc * 0.7 + larg * 0.4, 1.9), Vector2(pc + larg, 1.4), Vector2(0, 1.62)]), true), cor)
 
 
+## Costura: a linha funda e, ao lado, os pontinhos.
+func _costura(p: PackedVector2Array, c: Color, larg := 0.012) -> void:
+	s.traco(Svg.curva(p), esc(c, 0.45, 0.55), larg * 1.6)
+	s.traco(Svg.curva(p), cla(c, 0.3, 0.4), larg, 'stroke-dasharray="3.4 2.6"')
+
+
 func _lapela(cor: Color, ate: float, larg: float) -> void:
 	for l in [-1.0, 1.0]:
-		var d := Svg.reta([Vector2(l * (pc + 0.08), 1.32), Vector2(l * (pc + 0.36), 1.55), Vector2(l * (0.72 + larg), 2.3), Vector2(l * (0.6 + larg), 2.42), Vector2(l * (0.74 + larg), 2.56), Vector2(l * 0.04, y(ate)), Vector2(l * (pc * 0.62), 2.0)])
-		s.forma(d, s.linear(Vector2(l * 0.2, 0), Vector2(l * 1.1, 0), [[0.0, esc(cor, 0.12)], [1.0, cla(cor, 0.1)]]))
-		s.traco(d, esc(cor, 0.65, 0.7), 0.03)
+		var v := PackedVector2Array([Vector2(l * (pc + 0.08), 1.32), Vector2(l * (pc + 0.36), 1.55), Vector2(l * (0.72 + larg), 2.3), Vector2(l * (0.6 + larg), 2.42), Vector2(l * (0.74 + larg), 2.56), Vector2(l * 0.04, y(ate)), Vector2(l * (pc * 0.62), 2.0)])
+		var d := Svg.reta(v)
+		if not r.fino:
+			s.forma(d, s.linear(Vector2(l * 0.2, 0), Vector2(l * 1.1, 0), [[0.0, esc(cor, 0.12)], [1.0, cla(cor, 0.1)]]))
+			s.traco(d, esc(cor, 0.65, 0.7), 0.03)
+			continue
+		# A lapela é outra camada: faz sombra no paletó, vira redonda na dobra e tem costura na beirada.
+		var beira := Svg.curva(PackedVector2Array([v[1], v[1].lerp(v[2], 0.5) + Vector2(l * 0.05, 0), v[2], v[2], v[3], v[3], v[4], v[4], v[4].lerp(v[5], 0.45) + Vector2(l * 0.07, 0), v[5]]))
+		s.recorta(_corpo_de(_lado(0.17, 0.455, 0.14, 0.12)))
+		s.suave(beira, esc(cor, 0.85, 0.5), 0.06, 5)
+		s.fecha()
+		var cheio := beira + "L" + Svg.curva(PackedVector2Array([v[5], v[5].lerp(v[6], 0.55) + Vector2(l * 0.04, 0), v[6], v[0]])).substr(1) + "Z"
+		s.forma(cheio, s.linear(Vector2(l * 0.16, 2.2), Vector2(l * 1.0, 2.0), [[0.0, esc(cor, 0.42)], [0.14, cla(cor, 0.13 if l == luz else 0.05)], [0.45, cor], [1.0, esc(cor, 0.06) if l == luz else esc(cor, 0.2)]]))
+		s.recorta(cheio)
+		_vincos("firme", Rect2(-so, 1.2, so * 2.0, 3.4), 0.35)
+		s.suave(Svg.curva(PackedVector2Array([v[0], v[6], v[6].lerp(v[5], 0.45) + Vector2(l * 0.04, 0), v[5]])), esc(cor, 0.8, 0.45), 0.05, 4)
+		s.fecha()
+		# Encontro da gola com a lapela.
+		s.suave(Svg.reta([v[3], v[3].lerp(v[6], 0.62) + Vector2(0, -0.1)], false), esc(cor, 0.8, 0.55), 0.014, 3)
+		var dentro := PackedVector2Array()
+		for q in [v[4], v[4].lerp(v[5], 0.45) + Vector2(l * 0.07, 0), v[5]]: dentro.append(q + Vector2(-l * 0.045, -0.02))
+		_costura(dentro, cor, 0.008)
+		s.traco(beira, cla(cor, 0.35, 0.4), 0.01)
 
 
 func _gola_camisa(cor: Color, aberta := false) -> void:
 	for l in [-1.0, 1.0]:
 		var ponta := Vector2(l * (0.62 if aberta else 0.42), 2.02 if aberta else 1.96)
-		s.pinta(Svg.reta([Vector2(l * (pc + 0.05), 1.22), Vector2(l * (pc + 0.2), 1.56), ponta, Vector2(l * (0.2 if aberta else 0.03), 1.72), Vector2(l * (pc * 0.72), 1.42)]), cla(cor, 0.2))
-		s.traco(Svg.reta([Vector2(l * (pc + 0.2), 1.56), ponta, Vector2(l * (0.2 if aberta else 0.03), 1.72)], false), esc(cor, 0.5, 0.6), 0.025)
+		if not r.fino:
+			s.pinta(Svg.reta([Vector2(l * (pc + 0.05), 1.22), Vector2(l * (pc + 0.2), 1.56), ponta, Vector2(l * (0.2 if aberta else 0.03), 1.72), Vector2(l * (pc * 0.72), 1.42)]), cla(cor, 0.2))
+			s.traco(Svg.reta([Vector2(l * (pc + 0.2), 1.56), ponta, Vector2(l * (0.2 if aberta else 0.03), 1.72)], false), esc(cor, 0.5, 0.6), 0.025)
+			continue
+		var a := Vector2(l * (pc + 0.03), 1.27)
+		var b := Vector2(l * (pc + 0.24), 1.56)
+		var c := Vector2(l * (0.2 if aberta else 0.03), 1.74)
+		var m := Vector2(l * pc * 0.82, 1.44)
+		var lado_ := PackedVector2Array([a, a.lerp(b, 0.5) + Vector2(l * 0.045, -0.015), b, b.lerp(ponta, 0.5) + Vector2(l * 0.035, 0.0), ponta, ponta, ponta.lerp(c, 0.5) + Vector2(-l * 0.01, 0.015), c])
+		var dobra := PackedVector2Array([c, c.lerp(m, 0.5) + Vector2(l * 0.02, 0.03), m, a])
+		var beira := Svg.curva(lado_)
+		s.recorta(_corpo_de(_lado(0.13, 0.42)))
+		s.suave(beira, esc(cor, 0.75, 0.42), 0.055, 5)                      # sombra no peito da camisa
+		s.fecha()
+		var d := beira + "L" + Svg.curva(dobra).substr(1) + "Z"
+		s.forma(d, s.linear(m, b.lerp(ponta, 0.5), [[0.0, esc(cor, 0.28)], [0.16, cla(cor, 0.34 if l == luz else 0.16)], [0.6, cla(cor, 0.14) if l == luz else cor], [1.0, esc(cor, 0.05 if l == luz else 0.2)]]))
+		s.recorta(d)
+		s.suave(Svg.curva(dobra), esc(cor, 0.7, 0.3), 0.04, 4)              # a dobra some para dentro do colarinho
+		s.fecha()
+		var pesp := PackedVector2Array()
+		for q in [b + Vector2(-l * 0.05, 0.0), ponta + Vector2(-l * 0.035, -0.06), c + Vector2(l * 0.02, -0.035)]: pesp.append(q)
+		_costura(PackedVector2Array([pesp[0], pesp[0].lerp(pesp[1], 0.5) + Vector2(l * 0.03, 0), pesp[1], pesp[1], pesp[2]]), cor, 0.007)
+		s.traco(beira, cla(cor, 0.6, 0.55), 0.01)
 
 
 func _gravata(cor: Color) -> void:
+	if r.fino:
+		var no := Svg.curva(PackedVector2Array([Vector2(-0.145, 1.69), Vector2(0.145, 1.69), Vector2(0.145, 1.69), Vector2(0.115, 1.83), Vector2(0.075, 1.95), Vector2(-0.075, 1.95), Vector2(-0.115, 1.83), Vector2(-0.145, 1.69)]), true)
+		var pano := Svg.curva(PackedVector2Array([Vector2(-0.075, 1.94), Vector2(0.075, 1.94), Vector2(0.075, 1.94), Vector2(0.14, 2.5), Vector2(0.22, y(0.24)), Vector2(0.22, y(0.24)), Vector2(0, y(0.262)), Vector2(0, y(0.262)), Vector2(-0.22, y(0.24)), Vector2(-0.22, y(0.24)), Vector2(-0.14, 2.5), Vector2(-0.075, 1.94)]), true)
+		s.suave(pano, Color(0.05, 0.05, 0.08, 0.3), 0.05, 4)
+		s.forma(pano, s.linear(Vector2(0.2 * luz, 0), Vector2(-0.2 * luz, 0), [[0.0, cla(cor, 0.2)], [0.35, cor], [0.55, cla(cor, 0.1)], [1.0, esc(cor, 0.45)]]))
+		s.recorta(pano)
+		s.borrao(Vector2(0, 1.98), 0.16, 0.12, esc(cor, 0.85, 0.7))         # o nó faz sombra no pano
+		s.suave(Svg.curva(PackedVector2Array([Vector2(0.01, 1.98), Vector2(-0.025, 2.3), Vector2(0.03, 2.9)])), esc(cor, 0.7, 0.35), 0.025, 3)
+		for i in 22: s.traco(Svg.reta([Vector2(-0.3, 2.0 + i * 0.11), Vector2(0.3, 1.86 + i * 0.11)], false), cla(cor, 0.4, 0.14), 0.02)
+		s.fecha()
+		s.forma(no, s.linear(Vector2(0.14 * luz, 1.7), Vector2(-0.14 * luz, 1.9), [[0.0, cla(cor, 0.32)], [0.4, cla(cor, 0.08)], [1.0, esc(cor, 0.4)]]))
+		s.recorta(no)
+		s.suave(Svg.curva(PackedVector2Array([Vector2(-0.13, 1.71), Vector2(0.03, 1.8), Vector2(0.12, 1.71)])), esc(cor, 0.7, 0.4), 0.025, 3)
+		s.fecha()
+		return
 	s.pinta(Svg.reta([Vector2(-0.13, 1.68), Vector2(0.13, 1.68), Vector2(0.09, 1.93), Vector2(-0.09, 1.93)]), cla(cor, 0.12))
 	var d := Svg.reta([Vector2(-0.09, 1.93), Vector2(0.09, 1.93), Vector2(0.21, y(0.24)), Vector2(0, y(0.262)), Vector2(-0.21, y(0.24))])
 	s.forma(d, s.linear(Vector2(-0.2, 0), Vector2(0.2, 0), [[0.0, cla(cor, 0.15)], [0.5, cor], [1.0, esc(cor, 0.35)]]))
@@ -494,7 +559,13 @@ func _borboleta(cor: Color) -> void:
 
 func _botoes(x: float, de: float, ate: float, n: int, cor: Color, q := 0.045) -> void:
 	for i in n:
-		s.pinta(Svg.oval(Vector2(x, lerpf(de, ate, i / maxf(n - 1, 1))), q, q), cor)
+		var c := Vector2(x, lerpf(de, ate, i / maxf(n - 1, 1)))
+		if not r.fino:
+			s.pinta(Svg.oval(c, q, q), cor)
+			continue
+		s.borrao(c + Vector2(-0.012 * luz, 0.018), q * 1.55, q * 1.45, Color(0.04, 0.04, 0.07, 0.42))
+		s.forma(Svg.oval(c, q, q), s.radial(c + Vector2(q * 0.35 * luz, -q * 0.4), q * 1.5, [[0.0, cla(cor, 0.5)], [0.6, cor], [1.0, esc(cor, 0.45)]]))
+		for f in 4: s.pinta(Svg.oval(c + Vector2.from_angle(PI * 0.25 + f * PI * 0.5) * q * 0.32, q * 0.12, q * 0.12), esc(cor, 0.75, 0.85))
 
 
 func _tronco() -> void:
@@ -511,7 +582,13 @@ func _veste() -> void:
 	match ro.t:
 		"camiseta", "esporte":
 			var d := _peca(0.1, 0.42, c1, 1.66)
-			s.traco(Svg.curva(PackedVector2Array([Vector2(-pc - 0.13, 1.37), Vector2(-pc * 0.55, 1.7), Vector2(0, 1.82), Vector2(pc * 0.55, 1.7), Vector2(pc + 0.13, 1.37)])), esc(c3 if ro.t == "esporte" else c1, 0.2), 0.09)
+			var gola := Svg.curva(PackedVector2Array([Vector2(-pc - 0.13, 1.37), Vector2(-pc * 0.55, 1.7), Vector2(0, 1.82), Vector2(pc * 0.55, 1.7), Vector2(pc + 0.13, 1.37)]))
+			if r.fino:      # punho canelado: sombra na pele, a volta do pano e o pesponto
+				s.traco(gola, esc(c1, 0.55), 0.105)
+				s.traco(gola, cla(c3 if ro.t == "esporte" else c1, 0.08), 0.085)
+				s.traco(gola, esc(c1, 0.5, 0.35), 0.085, 'stroke-dasharray="0.8 2.2" style="stroke-linecap:butt"')
+				_costura(PackedVector2Array([Vector2(-pc - 0.2, 1.42), Vector2(-pc * 0.62, 1.77), Vector2(0, 1.895), Vector2(pc * 0.62, 1.77), Vector2(pc + 0.2, 1.42)]), c1, 0.007)
+			else: s.traco(gola, esc(c3 if ro.t == "esporte" else c1, 0.2), 0.09)
 			if ro.t == "esporte":
 				s.recorta(d)
 				s.pinta(Svg.oval(Vector2(ch * 0.5, y(0.13)), 0.2, 0.24), c3)
@@ -526,12 +603,17 @@ func _veste() -> void:
 			_peca(0.13, 0.42, c1, 1.5)
 			var peito := Color(r.pele)
 			_mostra_pele(Svg.reta([Vector2(-pc * 0.8 if r.fino else -0.22, 1.45), Vector2(pc * 0.8 if r.fino else 0.22, 1.45), Vector2(0.03, 2.25 if not ro.has("bandana") else 1.8)]), esc(peito, 0.12))
-			s.traco(Svg.reta([Vector2(0, 2.1), Vector2(0.02, yq + 0.2)], false), esc(c1, 0.5, 0.55), 0.03)
+			if r.fino:      # a vista: a tira dobrada onde ficam os botões
+				s.suave(Svg.reta([Vector2(-0.075, 2.16), Vector2(-0.06, yq + 0.2)], false), esc(c1, 0.6, 0.42), 0.022, 4)
+				s.traco(Svg.reta([Vector2(-0.066, 2.16), Vector2(-0.05, yq + 0.2)], false), cla(c1, 0.6, 0.5), 0.014)
+				for xx in [-0.03, 0.15]: _costura(PackedVector2Array([Vector2(xx, 2.2), Vector2(xx + 0.01, 3.2), Vector2(xx + 0.015, yq + 0.2)]), c1, 0.007)
+				for l in [-1.0, 1.0]: _costura(PackedVector2Array([Vector2(l * (pc + 0.3), 1.62), Vector2(l * (so - 0.55), 1.86), Vector2(l * (so - 0.22), 2.02)]), c1, 0.007)
+			else: s.traco(Svg.reta([Vector2(0, 2.1), Vector2(0.02, yq + 0.2)], false), esc(c1, 0.5, 0.55), 0.03)
 			_botoes(0.06, 2.35, yq - 0.2, 6 if ro.t == "camisa" else 2, cla(c1, 0.5))
 			_gola_camisa(c1, true)
 		"moletom":
 			_peca(0.22, 0.42, c1, 1.6, 0.2)
-			s.forma(Svg.curva(PackedVector2Array([Vector2(-pc - 0.3, 1.18), Vector2(-pc - 0.42, 1.55), Vector2(-0.4, 1.95), Vector2(0, 2.08), Vector2(0.4, 1.95), Vector2(pc + 0.42, 1.55), Vector2(pc + 0.3, 1.18), Vector2(pc * 0.8, 1.55), Vector2(0, 1.78), Vector2(-pc * 0.8, 1.55)]), true), _pano(cla(c1, 0.06), 1.0))
+			s.forma(Svg.curva(PackedVector2Array([Vector2(-pc - 0.12, 1.27), Vector2(-pc - 0.36, 1.55), Vector2(-0.42, 1.93), Vector2(0, 2.1), Vector2(0.42, 1.93), Vector2(pc + 0.36, 1.55), Vector2(pc + 0.12, 1.27), Vector2(pc * 0.86, 1.52), Vector2(0, 1.8), Vector2(-pc * 0.86, 1.52)]), true), _pano(cla(c1, 0.06), 1.0))
 			for l in [-1.0, 1.0]:
 				s.traco(Svg.curva(PackedVector2Array([Vector2(l * 0.2, 2.0), Vector2(l * 0.24, 2.5), Vector2(l * 0.2, 2.95)])), cla(c1, 0.6), 0.045)
 			s.traco(Svg.reta([Vector2(-ci * 0.7, yq), Vector2(-ci * 0.5, y(0.31)), Vector2(ci * 0.5, y(0.31)), Vector2(ci * 0.7, yq)], false), esc(c1, 0.45, 0.5), 0.04)
@@ -553,13 +635,22 @@ func _veste() -> void:
 				var d := Svg.curva(pts, true, 0.12)
 				s.forma(d, _pano(c1, ch * 1.25))
 				s.recorta(d); _estampa(Rect2(-so - 0.3, 1.3, so * 2 + 0.6, yq + 0.5)); _dobras(c1, 0.8); s.fecha()
-				s.traco(d, esc(c1, 0.6, 0.55), 0.03)
+				s.traco(d, esc(c1, 0.6, 0.55 if not r.fino else 0.3), 0.03)
 				s.traco(Svg.reta([Vector2(l * ci * 0.45, y(0.335)), Vector2(l * ci * 0.92, y(0.328))], false), esc(c1, 0.6, 0.6), 0.05)
 			_lapela(Color("22232a") if ro.t == "smoking" and c1.get_luminance() < 0.4 else cla(c1, 0.05), 0.262, larg)
 			_botoes(0.02, y(0.278), y(0.315), 2, esc(c1, 0.55), 0.06)
 			if ro.t == "smoking":
 				_borboleta(Color("101114"))
-			s.pinta(Svg.reta([Vector2(ch * 0.42, y(0.115)), Vector2(ch * 0.7, y(0.112)), Vector2(ch * 0.62, y(0.1)), Vector2(ch * 0.54, y(0.107)), Vector2(ch * 0.47, y(0.098))]), Color("f3f1ec"))
+			var bx := ch * 0.56
+			var by := y(0.115)
+			if r.fino:
+				if ro.t != "blazer":
+					s.forma(Svg.curva(PackedVector2Array([Vector2(bx - 0.17, by), Vector2(bx - 0.13, by - 0.12), Vector2(bx - 0.05, by - 0.06), Vector2(bx + 0.02, by - 0.16), Vector2(bx + 0.09, by - 0.05), Vector2(bx + 0.15, by - 0.1), Vector2(bx + 0.17, by - 0.01)]), true, 0.1), s.linear(Vector2(bx, by - 0.16), Vector2(bx, by), [[0.0, Color("fbf9f4")], [1.0, Color("c9c5bd")]]))
+				var bolso := Svg.reta([Vector2(bx - 0.2, by + 0.01), Vector2(bx + 0.2, by - 0.02), Vector2(bx + 0.2, by + 0.06), Vector2(bx - 0.2, by + 0.09)])
+				s.suave(bolso, esc(c1, 0.8, 0.4), 0.02, 3)
+				s.pinta(bolso, cla(c1, 0.05))
+				s.traco(Svg.reta([Vector2(bx - 0.2, by + 0.01), Vector2(bx + 0.2, by - 0.02)], false), cla(c1, 0.35, 0.5), 0.01)
+			else: s.pinta(Svg.reta([Vector2(ch * 0.42, y(0.115)), Vector2(ch * 0.7, y(0.112)), Vector2(ch * 0.62, y(0.1)), Vector2(ch * 0.54, y(0.107)), Vector2(ch * 0.47, y(0.098))]), Color("f3f1ec"))
 		"colete":
 			_peca(0.12, 0.4, c3, 1.5)
 			_gola_camisa(c3, true)
