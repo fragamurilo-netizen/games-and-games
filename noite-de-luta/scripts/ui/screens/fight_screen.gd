@@ -2516,18 +2516,20 @@ func _series_score(winner: int) -> Vector2i:
 func _rematch(score: Vector2i) -> void:
 	if UIManager.current() != self or _exhibition == null or not params.has("series") or maxi(score.x, score.y) >= 2:
 		return
-	var next := Exhibition.create(params.city, 1, hash([_exhibition.seed, "revanche"]))
+	var pair: Array[Fighter] = [_exhibition.fighter(_b.a), _exhibition.fighter(_b.b)]
+	# Quem abriu a luta sabe remontar a mesma noite (competição, arena e cinturão).
+	var again: Callable = params.get("again", Callable())
+	var next: GameWorld = again.call() if again.is_valid() else Exhibition.create(params.city, 1, hash([_exhibition.seed, "revanche"]))
 	var bout: Bout = next.bouts.values()[0]
 	next.event(bout.event_id).elbow_profile = _exhibition.event(_b.event_id).elbow_profile
-	var pair: Array[Fighter] = [_exhibition.fighter(_b.a), _exhibition.fighter(_b.b)]
-	if Exhibition.replace_pair(next, bout, pair, _b.rounds):
+	if again.is_valid() or Exhibition.replace_pair(next, bout, pair, _b.rounds):
 		if not _book.is_empty():
 			Board.new().open(pair,_b.rounds,func(side: int,draft: Dictionary):
 				UIManager.replace("fight", {"exhibition":next,"bout":bout.id,"control":-1,"coach":side,
-					"book":draft,"series":score,"city":params.city,"view":_view_mode}),_side,false,_book)
+					"book":draft,"series":score,"city":params.city,"again":again,"view":_view_mode}),_side,false,_book)
 			return
 		UIManager.replace("fight", {"exhibition": next, "bout": bout.id, "control": params.control,
-			"spectator": true, "series": score, "city": params.city, "view": _view_mode})
+			"spectator": true, "series": score, "city": params.city, "again": again, "view": _view_mode})
 
 
 func _show_result(fresh: bool = false) -> void:

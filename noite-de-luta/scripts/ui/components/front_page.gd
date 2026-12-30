@@ -3,6 +3,31 @@ extends RefCounted
 const Kit := preload("res://scripts/ui/pc/pc_kit.gd")
 const COVER := "res://assets/ui/menu/disputa.png"
 const STRIPS := "res://assets/ui/menu/modalidades.png"
+## Capas de modo fora da prancha de modalidades: arquivo e faixa (−1 = imagem inteira).
+const EXTRA := {4: ["res://assets/ui/menu/arena.png", -1], 5: ["res://assets/ui/profile/octogono.png", 1], 6: ["res://assets/ui/menu/academia.png", -1]}
+
+
+static func texture(idx: int) -> Texture2D:
+	if EXTRA.has(idx):
+		return load(EXTRA[idx][0])
+	return load(STRIPS if idx < 3 else COVER)
+
+
+## O pedaço da imagem que pertence ao modo.
+static func region(idx: int, art: Texture2D) -> Rect2:
+	var strip := idx if idx < 3 else int(EXTRA.get(idx, ["", -1])[1])
+	if strip < 0:
+		return Rect2(Vector2.ZERO, art.get_size())
+	var part := art.get_height() / 3.0
+	return Rect2(0, strip * part + 4, art.get_width(), part - 8)
+
+
+## O título inteiro numa linha, ou em duas quando a capa é estreita.
+static func lines(text: String, font: Font, px: int, room: float) -> PackedStringArray:
+	if font.get_string_size(text, 0, -1, px).x <= room or not text.contains(" "):
+		return [text]
+	var cut := text.rfind(" ")
+	return [text.left(cut), text.substr(cut + 1)]
 
 
 static func cover(host: Control, vertical: bool) -> void:
@@ -68,9 +93,8 @@ static func mode(idx: int, title: String, action: Callable, height: int, vertica
 	b.custom_minimum_size.y = height
 	b.size_flags_horizontal = Kit.WIDE
 	b.clip_contents = true
-	var art: Texture2D = load(STRIPS if idx < 3 else COVER)
-	var part := art.get_height()/3.0
-	var source := Rect2(0,idx*part+3,art.get_width(),part-6) if idx < 3 else Rect2(Vector2.ZERO,art.get_size())
+	var art := texture(idx)
+	var source := region(idx, art)
 	var font := Fonts.display()
 	var text := title.to_upper()
 	b.draw.connect(func():
@@ -87,12 +111,18 @@ static func mode(idx: int, title: String, action: Callable, height: int, vertica
 		b.draw_polygon(PackedVector2Array([Vector2.ZERO,Vector2(s.x,0),s,Vector2(0,s.y)]),PackedColorArray([dark,clear,clear,dark]))
 		var x := 24.0
 		var y := s.y*0.50 + 1.0 if vertical else s.y - 48.0
+		var narrow := s.x < 330.0
+		var room := s.x - 72.0 if narrow else s.x*0.71
 		var px := 36 if vertical else 41
-		while px > 20 and font.get_string_size(text,0,-1,px).x > s.x*0.71:
-			px -= 1
+		var rows := lines(text, font, mini(px, 30), room) if narrow else PackedStringArray([text])
+		for row in rows:
+			while px > 18 and font.get_string_size(row,0,-1,px).x > room:
+				px -= 1
 		if not vertical:
-			b.draw_rect(Rect2(x,y-px*0.90-8,36,5),Kit.RED)
-		b.draw_string(font,Vector2(x,y+0.5*(font.get_ascent(px)-font.get_descent(px))),text,0,s.x-70,px,Color.WHITE)
+			b.draw_rect(Rect2(x,y-px*(0.90+0.52*(rows.size()-1))-8,36,5),Kit.RED)
+		for k in rows.size():
+			var line_y := y + (k - 0.5*(rows.size()-1))*px*1.04
+			b.draw_string(font,Vector2(x,line_y+0.5*(font.get_ascent(px)-font.get_descent(px))),rows[k],0,-1,px,Color.WHITE)
 		var right := Vector2(s.x-33,y)
 		b.draw_polyline(PackedVector2Array([right+Vector2(-7,-10),right+Vector2(3,0),right+Vector2(-7,10)]),Color.WHITE,3,true)
 		if active:

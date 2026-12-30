@@ -107,6 +107,10 @@ func _move(side:int) -> void:
 	var target:Control
 	if focus == null or (UIManager.has_modal() and not scope.is_ancestor_of(focus)):
 		target = _first(scope)
+	elif focus.has_method(&"pad_move") and focus.call(&"pad_move", side):
+		# O próprio controle usou a direção (rodar um elenco, trocar uma opção): o foco fica nele.
+		_mark(focus)
+		return
 	else:
 		target = focus.find_valid_focus_neighbor(side as Side)
 		# Uma coluna de botões pode ficar fora da área recortada.

@@ -1,0 +1,208 @@
+extends Control
+## O atleta de corpo inteiro ao lado dos rostos da seleção. O modelo é o mesmo da luta 3D,
+## renderizado uma vez e guardado como imagem: percorrer o elenco não mantém corpos vivos na tela.
+## Sem 3D no aparelho entra o corpo desenhado da ficha.
+const Studio := preload("res://scripts/ui/fight2d/athlete_studio_3d.gd")
+const Quality := preload("res://scripts/ui/fight2d/fight_quality.gd")
+## Quanto a escolha precisa parar antes de montar o corpo.
+const REST := 0.16
+const KEEP := 14
+## Largura sobre altura da imagem.
+const ASPECT := 0.62
+const SIZES := [Vector2i(310, 500), Vector2i(446, 720), Vector2i(595, 960), Vector2i(868, 1400)]
+
+static var _cache := {}
+static var _busy := false
+
+var side := 0
+var _w: GameWorld
+var _f: Fighter
+var _guard := false
+var _key := ""
+var _tex: Texture2D
+var _wait := 0.0
+var _fade: Tween
+var _flat: Control
+## Altura do rival: os dois corpos dividem a mesma régua.
+var rival_cm := 0:
+	set(v):
+		rival_cm = v
+		queue_redraw()
+
+
+func _init(corner := 0) -> void:
+	side = corner
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	resized.connect(_fit_flat)
+	# O Godot liga o processamento ao entrar na cena; só interessa com um corpo na fila.
+	ready.connect(func(): set_process(_wait > 0.0))
+
+
+static func solid() -> bool:
+	if AppSettings.no_rigs or DisplayServer.get_name() == "headless":
+		return false
+	return not (OS.has_feature("mobile") and Quality.current() == Quality.PERFORMANCE)
+
+
+static func forget() -> void:
+	_cache.clear()
+
+
+## `guard` troca a pesagem pela guarda de combate.
+func show_athlete(w: GameWorld, f: Fighter, guard := false) -> void:
+	_w = w
+	_f = f
+	_guard = guard
+	if f == null:
+		_key = ""
+		_tex = null
+		_drop_flat()
+		queue_redraw()
+		return
+	var key := "%d|%d|%s|%d|%d|%d" % [w.get_instance_id(), f.id, f.last, hash(f.look), side, int(guard)]
+	if key == _key:
+		return
+	_key = key
+	if _cache.has(key):
+		_use(_cache[key])
+		return
+	if _tex != null or _flat != null:
+		_to(0.0, 0.10)
+	_wait = REST
+	set_process(true)
+
+
+func _process(delta: float) -> void:
+	_wait -= delta
+	if _wait > 0.0 or _busy or _f == null or not is_visible_in_tree():
+		return
+	set_process(false)
+	if solid():
+		_render(_key)
+	else:
+		_paint_flat()
+
+
+func _to(alpha: float, seconds: float) -> void:
+	if _fade != null:
+		_fade.kill()
+	if not Anim.on() or not is_inside_tree():
+		self_modulate.a = alpha
+		return
+	_fade = create_tween()
+	_fade.tween_property(self, ^"self_modulate:a", alpha, seconds)
+
+
+func _use(tex: Texture2D) -> void:
+	_drop_flat()
+	_tex = tex
+	queue_redraw()
+	self_modulate.a = 0.35
+	_to(1.0, 0.16)
+
+
+func _drop_flat() -> void:
+	if is_instance_valid(_flat):
+		_flat.queue_free()
+	_flat = null
+
+
+func _paint_flat() -> void:
+	_drop_flat()
+	_tex = null
+	_flat = FightKit.body(_w, _f, maxi(220, int(size.y)))
+	_flat.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_flat)
+	_fit_flat()
+	self_modulate.a = 1.0
+	queue_redraw()
+
+
+func _fit_flat() -> void:
+	if not is_instance_valid(_flat):
+		return
+	var h := size.y * _scale()
+	_flat.size = Vector2(maxf(h * 0.48, _flat.custom_minimum_size.x), h)
+	_flat.position = Vector2((size.x - _flat.size.x) * 0.5, size.y - h)
+
+
+func _scale() -> float:
+	if _f == null:
+		return 1.0
+	return clampf(float(_f.height_cm) / maxf(_f.height_cm, rival_cm), 0.80, 1.0)
+
+
+func _draw() -> void:
+	if _tex == null or size.y < 8.0:
+		return
+	var h := size.y * _scale()
+	var w := h * _tex.get_width() / _tex.get_height()
+	draw_texture_rect(_tex, Rect2((size.x - w) * 0.5, size.y - h, w, h), false)
+
+
+func _render(key: String) -> void:
+	_busy = true
+	var w := _w
+	var f := _f
+	var guard := _guard
+	# O rosto lido da foto chega depois, em segundo plano. Quando chega, o corpo é refeito.
+	HumanPortrait.ensure(f, w, func():
+		_cache.erase(key)
+		if is_instance_valid(self) and _key == key and is_inside_tree():
+			_wait = 0.0
+			set_process(true))
+	var level := Quality.current()
+	var vp := SubViewport.new()
+	vp.own_world_3d = true
+	vp.size = SIZES[level]
+	vp.handle_input_locally = false
+	vp.transparent_bg = true
+	vp.msaa_3d = Quality.MSAA[maxi(level, 1)]
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	add_child(vp)
+	var actor := Studio.build(w, f, vp, side if guard else -1)
+	var cam := Camera3D.new()
+	vp.add_child(cam)
+	var d := 1.0 if side == 0 else -1.0
+	# Na pesagem os dois olham para a frente, um pouco para dentro. Na guarda, para o rival.
+	Studio.frame(cam, actor, d * (0.62 if guard else 0.24))
+	var env := ArenaLight.environment(level, Color("#8FB4E8"), Color("#C8CCD2"))
+	env.ambient_light_energy = 0.23
+	env.tonemap_exposure = 1.08
+	env.glow_enabled = false
+	cam.environment = env
+	Studio.key_light(_light(vp, Vector3(3.2, 3.4, 0.9 * d), Color("#FFF3E8"), 1.5), level, cam.position.length())
+	_light(vp, Vector3(2.0, 0.6, -2.6 * d), Color("#D1E7FF"), 0.42)
+	_light(vp, Vector3(-3.0, 1.7, 2.2 * d), Color("#FF6C5E") if side == 0 else Color("#61A4FF"), 2.0)
+	_light(vp, Vector3(-3.0, 1.9, -2.2 * d), Color("#FFFFFF"), 0.9)
+	await RenderingServer.frame_post_draw
+	_busy = false
+	if not is_instance_valid(self) or not is_instance_valid(vp):
+		return
+	var picture := vp.get_texture().get_image()
+	vp.queue_free()
+	if picture == null or picture.is_empty():
+		return
+	picture.generate_mipmaps()
+	var tex := ImageTexture.create_from_image(picture)
+	_cache.erase(key)
+	_cache[key] = tex
+	while _cache.size() > KEEP:
+		_cache.erase(_cache.keys()[0])
+	if _key == key:
+		_use(tex)
+
+
+func _exit_tree() -> void:
+	# Sair no meio de um quadro não pode travar a fila das outras telas.
+	_busy = false
+
+
+func _light(vp: SubViewport, from: Vector3, tint: Color, power: float) -> DirectionalLight3D:
+	var light := DirectionalLight3D.new()
+	vp.add_child(light)
+	light.light_color = tint
+	light.light_energy = power
+	light.look_at_from_position(from, Vector3.ZERO)
+	return light
