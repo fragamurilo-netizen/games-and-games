@@ -1273,6 +1273,9 @@ const PUNCHES := ["jab_finta", "jab_vertical", "jab_ombro", "direto_esquiva", "d
 	"jab_recuo", "direto_passo", "gancho_longo", "cruzado_corpo", "overhand_frente", "jab", "direto", "gancho", "gancho_tras", "uppercut", "overhand"]
 const GRAPPLER_FAMS := ["wrestler", "greco", "sambo", "judo", "bjj", "sumo"]
 ## Golpes em que a perna sai da lona (o pé deixa de ficar plantado).
+## Fase do golpe em que o outro já pode responder: a mão ainda volta, a perna já desce.
+const TRADE_HAND := 0.68
+const TRADE_KICK := 0.84
 const LEG_FREE := ["chute_baixo_passo", "chute_baixo_externo", "chute_panturrilha_troca", "chute_frontal_passo", "chute_frontal_troca",
 	"chute_panturrilha_interno", "chute_baixo_resposta", "chute_frontal_salto", "chute_alto_chicote", "chute_medio_saida", "joelhada_puxada",
 	"chute_lateral_tras", "chute_medio_troca", "chute_medio_pivo", "chute_alto_passo", "chute_pergunta_frente",
@@ -1421,6 +1424,12 @@ var _center_mix := 0.02
 ## 3.47: a dupla anda pelo octógono (quem pressiona leva o outro para trás,
 ## quem recua sai pelo lado e volta ao centro). Só o palco, em U.
 var _roam := 0.0
+## Ida e volta entre as trocas (`_advance_dart`): quanto dura e a pausa entre uma e outra, em segundos.
+const DART_S := 1.15
+const DART_GAP := Vector2(0.55, 1.75)
+var _dart := {}
+var _dart_n := 0
+var _dart_wait := 0.8
 var _fw_hold := [0.0, 0.0]
 var _roam_v := 0.0
 var _roam_goal := 0.0
@@ -3039,6 +3048,7 @@ func _process(delta: float) -> void:
 		# A resposta parte da defesa, com o rival ainda recolhendo o braço.
 		# A guarda do defensor é o quadro inicial do golpe dele.
 		var interrupt: bool = not posed_at_contact and _act.type == "golpe" and _act.hit and _act.p >= 0.66 and not _queue.is_empty() and _queue[0].has("intercept") and _queue[0].side != _act.side
+		interrupt = interrupt or (not posed_at_contact and _trades())
 		# Se a queda já chegou junto com o golpe, transfere o corpo à
 		# física durante a reação. Antes, ele voltava à guarda e só
 		# então começava a cair. A gravação ainda contém o contato.
@@ -3146,6 +3156,21 @@ func _process(delta: float) -> void:
 			_record(_record_tick)
 		_record_tick = 0.0
 	queue_redraw()
+
+
+## Troca franca: quem recebeu responde enquanto a mão do outro ainda está voltando. Sem isso cada um esperava o
+## golpe do outro terminar inteiro, como numa luta por turnos. Quem ficou balançado demora mais.
+func _trades() -> bool:
+	if not spatial_view or boxing or AppSettings.reduce_motion or direct_side() >= 0 or st.pos != "solto" or _queue.is_empty():
+		return false
+	var next: Dictionary = _queue[0]
+	if _act.type != "golpe" or not _act.hit or next.type != "golpe" or int(next.side) == int(_act.side):
+		return false
+	var k := String(_act.b.get("k", ""))
+	if k in SPINS or String(next.get("k", "")) in SPINS:
+		return false
+	var hurt := float(rock[clampi(int(next.side), 0, 1)])
+	return float(_act.p) >= (TRADE_KICK if k in KICKS else TRADE_HAND) + 0.10 * hurt
 
 
 ## Emenda a troca de mãos quando a rotação do primeiro golpe já
@@ -3872,12 +3897,14 @@ func motion_cue() -> Dictionary:
 			cue.measure = true
 		elif cue.type in ["","move","estudo","pausa"] and absf(_range_beat.x)>0.001:
 			cue.survey = _range_beat.x
+	if not _dart.is_empty() and cue.type in ["", "move", "estudo", "pausa"]:
+		cue.dart = [_dart.side, float(_dart.t) / DART_S, _dart.out, _dart.low, _dart.roll]
 	if _act.has("arrival"):
 		cue["arrival"] = _act.arrival
 	if cue.type=="golpe" and not _queue.is_empty() and _queue[0].type=="golpe":
 		# A interrupção por contra-ataque pode ocorrer ainda na
 		# extensão do ombro. Guarde a saída também na reprise.
-		cue["early_return"] = _queue[0].side==actor or _queue[0].has("intercept")
+		cue["early_return"] = _queue[0].side==actor or _queue[0].has("intercept") or spatial_view
 	if not boxing and st.pos == "solto" and cue.type == "golpe" and actor in [0, 1]:
 		var defender := 1 - actor
 		cue.watch = _response.anticipate(defender, rigs[defender], _duel, _strain[defender])
@@ -4957,6 +4984,7 @@ func _animate(dt: float) -> void:
 		_advance_roam(dt, standing)
 	_center_mix = 1.0 - exp(-(9.0 if direct_side() >= 0 else 1.21) * dt)
 	_range_beat = Vector2.ZERO if direct_side() >= 0 else _measure_range()
+	_advance_dart(dt, measuring)
 	var orbit := _track_space(dt)
 	if spatial_view and not boxing:
 		orbit = _glide(orbit, dt)
@@ -7902,12 +7930,56 @@ func _advance_roam(dt: float, standing: bool) -> void:
 		# Encostando no limite, quem recua sai pela lateral e a dupla volta.
 		if absf(_roam_goal) > reach:
 			_roam_goal = signf(_roam_goal) * reach * lerpf(0.25, 0.6, size)
-		_roam_left = lerpf(1.6, 3.6, _hash01(_roam_n, 13))
+		_roam_left = lerpf(1.6, 3.6, _hash01(_roam_n, 13)) * (0.72 if spatial_view and not boxing else 1.0)
 	var tired := 0.5 * (clampf(1.0 - float(stamina[0]), 0.0, 1.0) + clampf(1.0 - float(stamina[1]), 0.0, 1.0))
-	var top := (1.35 - 0.55 * tired) * free
+	var top := ((2.1 if spatial_view and not boxing else 1.35) - 0.55 * tired) * free
 	var want := clampf((_roam_goal - _roam) * 2.4, -top, top)
 	_roam_v = lerpf(_roam_v, want, 1.0 - exp(-3.2 * dt))
 	_roam = clampf(_roam + _roam_v * dt, -reach, reach)
+
+
+## Entra e sai: um dos dois avança num passo só com uma ameaça de mão ou de nível, o outro cede e os dois voltam a se
+## medir. Também há a volta para fora, quando quem está sob pressão reabre a distância. A agenda sai do relógio da
+## luta e do jeito de cada um, sem consumir o sorteio do motor, e o golpe de verdade manda parar.
+func _advance_dart(dt: float, measuring: bool) -> void:
+	if not spatial_view or boxing or AppSettings.reduce_motion or direct_side() >= 0 or not measuring or String(st.pos) != "solto":
+		_dart = {}
+		_dart_wait = maxf(_dart_wait, 0.35)
+		return
+	if not _dart.is_empty():
+		_dart.t = float(_dart.t) + dt
+		if _eng > 0.25 or float(_dart.t) >= DART_S:
+			_dart = {}
+		return
+	_dart_wait -= dt * (1.0 - smoothstep(0.0, 0.3, _eng))
+	if _dart_wait > 0.0:
+		return
+	_dart_n += 1
+	var tired := 0.5 * (float(_strain[0]) + float(_strain[1]))
+	_dart_wait = lerpf(DART_GAP.x, DART_GAP.y, _hash01(_dart_n, 31)) * (1.0 + 0.7 * tired)
+	var bias := clampf(0.5 + 0.24 * (float(rigs[0].manner.press) - float(rigs[1].manner.press)) + 0.20 * _duel.pressure, 0.15, 0.85)
+	var who := 0 if _hash01(_dart_n, 37) < bias else 1
+	if maxf(float(rock[0]), float(rock[1])) > 0.15:
+		return
+	var r: Rig2D = rigs[who]
+	var out := _hash01(_dart_n, 41) < 0.24 and not bool(st.cage)
+	var low := _hash01(_dart_n, 43) < (0.55 if r.family() in GRAPPLER_FAMS else 0.16)
+	var size: float = lerpf(1.15, 1.95, _hash01(_dart_n, 47)) * [1.12, 1.0, 0.45][clampi(int(st.get("dist", 1)), 0, 2)] * clampf(float(_duel.mobility[who]), 0.4, 1.05)
+	_dart = {"side": who, "t": 0.0, "out": out, "low": low, "size": size, "roll": _hash01(_dart_n, 53)}
+
+
+## Quanto a ida e volta desloca o atleta, em U à frente dele.
+func _dart_step(i: int) -> float:
+	if _dart.is_empty():
+		return 0.0
+	var t := float(_dart.t)
+	var size := float(_dart.size)
+	if i != int(_dart.side):
+		# Quem viu cede um pouco depois e recupera o chão; na saída do outro, acompanha.
+		var seen := smoothstep(0.16, 0.42, t) * (1.0 - smoothstep(0.72, DART_S, t))
+		return seen * size * (0.40 if _dart.out else -0.48 * (1.0 - _response.trapped[i]))
+	var go := smoothstep(0.0, 0.20, t) * (1.0 - smoothstep(0.42, 0.90, t))
+	return go * size * (-0.90 * (1.0 - _response.trapped[i]) if _dart.out else 1.0)
 
 
 func _footwork_offset(i: int) -> float:
@@ -7948,7 +8020,7 @@ func _footwork_offset(i: int) -> float:
 		roaming *= 1.0 - _response.trapped[i]
 	var alert := _response.guard[i]
 	var room := 1.0 - 0.53 * maxf(alert.x, maxf(alert.y, alert.w))
-	return (roaming * room + _response.advance[i]) * (1.0 - smoothstep(0.1, 0.5, float(rock[i])))
+	return (roaming * room + _response.advance[i] + _dart_step(i)) * (1.0 - smoothstep(0.1, 0.5, float(rock[i])))
 
 
 func _measure_step(i: int) -> float:

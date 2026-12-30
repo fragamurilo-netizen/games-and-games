@@ -7,7 +7,7 @@ extends RefCounted
 
 enum { NADA, JAB, MAO, DIRETO, NIVEL, CABECA, OMBRO, REAGE }
 ## Um gesto por janela destas, em segundos do relógio do atleta. A janela seguinte só abre depois dele.
-const WINDOW := 1.45
+const WINDOW := 1.25
 ## Duração de cada gesto, em segundos.
 const LASTS := [0.0, 0.50, 0.82, 0.46, 0.72, 0.86, 0.40, 0.46]
 ## Quanto quem viu a ameaça demora a responder.
@@ -99,6 +99,17 @@ func pick(i: int, r: Rig2D, foe: Rig2D, cue: Dictionary, dt: float, hurt: float)
 		if tell.x > 0.0:
 			return [MAO, tell.x * 0.25, 0.50, 0.72]
 		return [NADA, 0.0, 0.0, 0.0]
+	if cue.has("dart") and hurt < 0.2:
+		# Entrou na distância com uma ameaça: a mão ou o nível sai junto com o passo, e o outro responde.
+		var dart: Array = cue.dart
+		var step := float(dart[1])
+		if int(dart[0]) == i:
+			if bool(dart[2]):
+				return [REAGE, clampf(step / 0.62, 0.0, 1.0), 0.5, 0.5]
+			var shown := NIVEL if bool(dart[3]) else (DIRETO if float(dart[4]) > 0.78 else (MAO if float(dart[4]) < 0.22 else JAB))
+			return [shown, clampf(step / 0.66, 0.0, 1.0), float(dart[4]), 1.0]
+		if not bool(dart[2]):
+			return [REAGE, clampf((step - 0.14) / 0.70, 0.0, 1.0), 0.5, 0.95]
 	var time: Vector2 = cue.rhythm
 	var free := smoothstep(0.25, 0.9, float(_calm[i])) * (1.0 - hurt) * (1.0 - 0.45 * clampf(r.winded, 0.0, 1.0))
 	var mine := planned(i, r.family(), float(r.manner.phase), time[i])

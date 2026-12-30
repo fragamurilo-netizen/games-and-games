@@ -23,6 +23,8 @@ const PLUMB := 5.0
 ## endireita (`_hunch`): curvado, o alvo ficaria perto demais e o soco reto chegaria com o braço dobrado.
 const HUNCH := 6.0
 ## Queixo guardado: quanto a cabeça avança (alturas de cabeça) e quanto o pescoço some entre os ombros.
+## Até onde o tronco pende para a frente no soco no corpo, em graus.
+const LOW_LEAN := 24.0
 const TUCK := Vector2(0.08, 0.05)
 ## Distância entre os dois quadris, em alturas de cabeça, em que a guarda está toda armada e em que está
 ## solta. Nas lutas do UFC a luva passa a maior parte do tempo abaixo do ombro.
@@ -158,6 +160,10 @@ const SETTLE_LOW := 0.850
 const RHYTHM := 1.30
 const RHYTHM_DIP := 0.041
 const RHYTHM_LEAN := 0.11
+## Quanto a bacia recua para o peso ficar entre os dois pés, em pernas. A gravação de boxe pesa na perna da frente.
+const CENTER := 0.050
+## Calcanhar de trás fora da lona na guarda, em seno do ângulo do pé: quem está pronto para sair pisa na bola do pé.
+const HEEL := 0.40
 var _pulse := [0.0, 0.0]
 var _give := [0.0, 0.0]
 ## Quanto a guarda está solta: 0 toda armada, 1 longe do outro (`RELAX`).
@@ -319,6 +325,12 @@ static func kick_of(k: String, code: String) -> String:
 	return "lateral" if k.begins_with("chute_lateral") else "circular"
 
 
+## No chute circular do karatê gravado a bacia ainda está a 60° quando a canela chega, e o tronco só cai para trás
+## depois. No de MMA o quadril passa por cima junto com o impacto: aqui vão os graus que faltam no contato.
+## x: giro a mais da bacia; y: queda a mais do tronco para longe do alvo.
+const OVER := {"head": Vector2(26.0, 24.0), "body": Vector2(22.0, 20.0), "legs": Vector2(16.0, 9.0), "leg": Vector2(16.0, 9.0)}
+
+
 ## O chute gravado neste instante, já virado para o lado do atleta. Sai só do lance: a reprise refaz a mesma conta.
 static func kick(i: int, r: Rig2D, cue: Dictionary, turn: float) -> Dictionary:
 	if String(cue.get("type", "")) != "golpe" or int(cue.get("side", -1)) != i or String(cue.get("pos", "")) != "solto" or r.boxing:
@@ -360,7 +372,8 @@ static func kick(i: int, r: Rig2D, cue: Dictionary, turn: float) -> Dictionary:
 			upper[L_UP + n] = arm
 	var side := func(v: Vector3) -> Vector3: return world(v, r.dir, flip, turn)
 	var ball := now[L_ANKLE] + now[L_FOOT] * 0.15
-	return {"w": w, "seat": smoothstep(0.0, at * 0.85, p) * left, "leg": (r.lead() if lead else r.rear()) + "l", "brace": (r.rear() if lead else r.lead()) + "l", "lead": lead, "zone": String(cue.zone),
+	var over := smoothstep(at * 0.42, at * 0.94, p) * (1.0 - smoothstep(0.02, 0.20, past)) * left
+	return {"w": w, "over": over, "seat": smoothstep(0.0, at * 0.85, p) * left, "leg": (r.lead() if lead else r.rear()) + "l", "brace": (r.rear() if lead else r.lead()) + "l", "lead": lead, "zone": String(cue.zone),
 		"straight": kick_of(String(cue.k), String(cue.code)) != "circular", "upper": upper,
 		"thigh": side.call(now[R_THIGH]), "shin": side.call(now[R_SHIN]), "foot": side.call(now[R_FOOT]),
 		"brace_thigh": side.call(now[L_THIGH]), "sole": side.call(now[L_FOOT]),
@@ -383,6 +396,18 @@ static func _lean_back(pose: PackedVector3Array, kick: Dictionary) -> PackedVect
 	for n in 2:
 		out[R_UP + n] = _toward(pose[R_UP + n], upper[R_UP + n], w * (0.12 if kick.lead else 0.85))
 		out[L_UP + n] = _toward(pose[L_UP + n], upper[L_UP + n], w * (0.85 if kick.lead else 0.12))
+	if not kick.straight and float(kick.over) > 0.0:
+		var gain: Vector2 = OVER.get(String(kick.zone), OVER.body) * float(kick.over)
+		var around := deg_to_rad(gain.x) * (-1.0 if kick.lead else 1.0)
+		var back := Basis(Vector3(0, 0, 1), deg_to_rad(gain.y))
+		var half := Basis(Vector3(0, 0, 1), deg_to_rad(gain.y * 0.5))
+		# A bacia lidera, o peito vem atrás e a cabeça continua olhando para o alvo.
+		for n: int in [HIP_F, HIP_U]:
+			out[n] = half * (Basis(Vector3.UP, around) * out[n])
+		for n: int in [CHEST_F, CHEST_U]:
+			out[n] = back * (Basis(Vector3.UP, around * 0.55) * out[n])
+		out[NECK] = back * out[NECK]
+		out[HEAD_U] = half * out[HEAD_U]
 	return out
 
 
@@ -647,7 +672,10 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 		walk.adopt(drawn[0], drawn[1], 0.45 * u)
 	for n in 2:
 		var toe: Vector3 = drawn[n] if leaving else got.toes[n]
-		var ankle := toe + (got.heels[n] as Vector3).normalized() * 0.55 * u
+		var sole := (got.heels[n] as Vector3).normalized()
+		if n == 0 and not r.boxing and not leaving and blow.is_empty() and back < 0.0:
+			sole = _on_the_ball(i, r, sole, float(style.speed))
+		var ankle := toe + sole * 0.55 * u
 		ankle.y = maxf(ankle.y, 0.0)
 		feet.append(ankle)
 		feet.append(toe)
@@ -708,6 +736,17 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 	_plant(r, j, feet, firm)
 
 
+## O pé de trás apoiado na bola: o calcanhar sobe, e sobe mais quando o joelho cede no balanço. Cansado ou com a
+## perna machucada o pé assenta.
+func _on_the_ball(i: int, r: Rig2D, sole: Vector3, tempo: float) -> Vector3:
+	var lift := HEEL * clampf(tempo, 0.80, 1.20) * (1.0 - 0.6 * float(r.winded)) * (1.0 - 0.7 * r.leg_dmg) * float(_firm[i])
+	lift *= (0.80 + 0.20 * sin(float(_pulse[i]))) * (1.0 - 0.8 * float(_busy[i]))
+	if sole.y >= lift:
+		return sole
+	var flat := Vector3(sole.x, 0.0, sole.z)
+	return flat.normalized() * sqrt(1.0 - lift * lift) + Vector3.UP * lift if flat.length_squared() > 0.0001 else sole
+
+
 ## A bacia da gravação, assentada. Fora do golpe ela fica perto de onde mora na guarda: sai o rebolado de quem
 ## foi gravado quicando e o tremor de cada troca de trecho. No golpe volta inteira, porque ali o quadril é o motor.
 func _settle(i: int, hip: Vector3, front: Vector3, up: Vector3, dt: float, striking: bool, tempo: float) -> Array:
@@ -759,7 +798,7 @@ func _rhythm(i: int, r: Rig2D, tempo: float, dt: float) -> Vector3:
 	var side := sin(t * 0.37 + own * 4.0) * 0.6 + sin(t * 0.151 + own) * 0.4
 	_lean[i] = Vector2(shift * 0.035, side * RHYTHM_LEAN) * mood * (0.6 + 0.4 * fresh)
 	_give[i] = move_toward(float(_give[i]), dip * (1.0 - float(_busy[i])), dt * 0.9)
-	return Vector3(shift * 0.030, 0.0, side * 0.022)
+	return Vector3(shift * 0.030 - CENTER, 0.0, side * 0.022)
 
 
 ## O tronco da guarda gravada, assentado: o peito e o prumo balançam menos que os de quem treinava sozinho.
@@ -1094,6 +1133,10 @@ static func torso(r: Rig2D, j: Dictionary, cap: Dictionary) -> void:
 		var free := (1.0-smoothstep(.05,.36,squat))*(1.0-smoothstep(.04,.61,strike))
 		var range_rad := deg_to_rad(4.0)
 		extra -= free * (excess-range_rad*tanh(excess/range_rad))
+	if cap.low and strike > 0.0:
+		# Soco no corpo: o tronco gravado deita sobre o alvo. A altura sai do joelho (`FightView3D.LOW_HIP`).
+		var lying := atan2(axis.x, axis.y) + extra
+		extra -= maxf(0.0, lying - deg_to_rad(LOW_LEAN)) * strike
 	var bow := Basis(Vector3.FORWARD, extra) * blade_turn
 	var legs := (r.thigh_length + r.shin_length) * u
 	var shift: Vector3 = (pose[HIP] - (cap.mean as Vector3)) * legs * 0.8 * w

@@ -1091,7 +1091,7 @@ static func _tucked(r: Rig2D, motion: Motion, sd: String, s0: Vector3, el: Vecto
 
 ## No soco a bacia fica entre os pés e na altura que as pernas permitem: quem alcança o que falta é o
 ## tronco inclinado. Sem isso o corpo passava do pé da frente e afundava como numa estocada.
-static func _over_feet(r: Rig2D, j: Dictionary, hip: Vector3, neck: Vector3, u: float, w: float) -> Array:
+static func _over_feet(r: Rig2D, j: Dictionary, hip: Vector3, neck: Vector3, u: float, w: float, low := false) -> Array:
 	var front: Vector2 = j[r.lead() + "l_an"]
 	var back: Vector2 = j[r.rear() + "l_an"]
 	var legs := (r.thigh_length + r.shin_length) * u
@@ -1102,9 +1102,10 @@ static func _over_feet(r: Rig2D, j: Dictionary, hip: Vector3, neck: Vector3, u: 
 	for foot: Vector2 in [front, back]:
 		var apart := foot.x - to.x
 		tall = minf(tall, sqrt(maxf(0.01, legs * legs * 0.955 - apart * apart)) - foot.y)
-	to.y = lerpf(hip.y, maxf(hip.y, minf(tall, legs * 0.96)), w)
+	# Soco no corpo: quem sabe bater desce dobrando o joelho e mantém o rosto alto, em vez de deitar o tronco.
+	to.y = lerpf(hip.y, maxf(hip.y, minf(tall, legs * 0.96)) if not low else minf(tall, legs * LOW_HIP), w)
 	var trunk := hip.distance_to(neck)
-	var side := Vector2(neck.x - to.x, neck.z - to.z).limit_length(trunk * 0.54)
+	var side := Vector2(neck.x - to.x, neck.z - to.z).limit_length(trunk * (LOW_BOW if low else 0.54))
 	return [to, Vector3(to.x + side.x, to.y + sqrt(trunk * trunk - side.length_squared()), to.z + side.y)]
 
 
@@ -1147,6 +1148,9 @@ const Kick := preload("res://scripts/ui/fight2d/kick_layer_3d.gd")
 var _inertia := HitInertia.new()
 ## Quanto do tranco do tronco (`HitInertia.trunk.z`) vira inclinação do corpo inteiro em torno do quadril.
 const ROCK := 2.1
+## Soco no corpo: altura da bacia (em pernas) e quanto o tronco pende (o seno do ângulo).
+const LOW_HIP := 0.80
+const LOW_BOW := 0.42
 ## Quanto a bacia desce (em unidades do corpo) por radiano de tranco, a partir de quanto tranco e o teto disso.
 const BUCKLE := 2.2
 const BUCKLE_FROM := 0.04
@@ -1270,7 +1274,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	if held > 0.001 and motion != null and motion.part in ["", "a"]:
 		var base_w := held * clampf(maxf(float(cap.strike), motion.travel), 0.0, 1.0)
 		if base_w > 0.001:
-			var low := _over_feet(r, j, hip, neck, Uh, base_w)
+			var low := _over_feet(r, j, hip, neck, Uh, base_w, bool(cap.get("low", false)))
 			waist_pt += (low[0] - hip).lerp(low[1] - neck, 0.42)
 			var rise: Vector3 = low[1] - neck
 			sh += rise
