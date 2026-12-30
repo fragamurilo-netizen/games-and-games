@@ -20,6 +20,54 @@ var mature := Vector4.ZERO
 ## Z a inclinação do golpe e W a massa residual. Não cria um corte.
 var swipe := Vector4.ZERO
 var swipe_age := 0.
+## Lado do rosto em que cada lesão nasceu (sobrancelha, maçã, nariz, boca): 1 é o direito do atleta.
+## Fica preso ao corpo. Trocar de lado na jaula não muda o corte de olho.
+var sides := Vector4.ZERO
+## Quanto o sangue de cada corte já andou na pele, com a cabeça em pé e com ela deitada. O caminho
+## molhado não some quando o atleta muda de posição: só a toalha do intervalo tira.
+var film_up := Vector4.ZERO
+var film_back := Vector4.ZERO
+## Segundos desde que cada corte parou de correr.
+var film_age := Vector4.ZERO
+## Sangue esfregado pela luva e pela pegada: metade de cima e metade de baixo do rosto.
+var rubbed := Vector2.ZERO
+
+
+## Guarda o lado da pancada enquanto a lesão ainda é pequena. Depois disso ela já tem dono.
+func hit_side(site: int, flank: float, weight: float) -> void:
+	if site < 0 or site > 3 or flank == 0.0:
+		return
+	if sides[site] == 0.0 or weight < 0.10:
+		sides[site] = signf(flank)
+
+
+func rub(site: int, amount: float) -> void:
+	var i := 0 if site < 2 else 1
+	rubbed[i] = minf(1.0, rubbed[i] + amount * (1.0 - 0.72 * rubbed[i]))
+
+
+## A frente do filete em cada corte. `track` é a distância já percorrida no plano do rosto.
+func run_film(tracks: PackedVector2Array, streams: PackedFloat32Array, dt: float, between: bool) -> void:
+	for i in mini(4, tracks.size()):
+		if between:
+			film_up[i] = move_toward(film_up[i], minf(film_up[i], 0.07), dt * 0.055)
+			film_back[i] = move_toward(film_back[i], 0.0, dt * 0.09)
+			film_age[i] = minf(240.0, film_age[i] + dt * 3.0)
+			continue
+		var stream := streams[i] if i < streams.size() else 0.0
+		if stream < 0.012:
+			film_age[i] = minf(240.0, film_age[i] + dt)
+			continue
+		film_age[i] = maxf(0.0, film_age[i] - dt * 6.0)
+		var length := tracks[i].length()
+		if length < 0.001:
+			continue
+		var lying := smoothstep(0.42, 0.86, -tracks[i].x / length)
+		# Caminho molhado gasta menos sangue: enquanto o corte corre, a frente segue avançando devagar.
+		var creep := dt * stream * 0.012
+		var reach := length / 1.16
+		film_up[i] = minf(0.97, maxf(film_up[i], reach * (1.0 - lying)) + creep * (1.0 - lying))
+		film_back[i] = minf(0.97, maxf(film_back[i], reach * lying) + creep * lying)
 
 
 func glove_print(at: Vector2, slope: float, amount: float) -> void:
@@ -30,6 +78,7 @@ func glove_print(at: Vector2, slope: float, amount: float) -> void:
 	var buildup := swipe.w * (1. - smoothstep(.07,.27,old.distance_to(center)))
 	swipe = Vector4(center.x,center.y,clampf(slope,-.94,.94),minf(1.,buildup + amount * 6.))
 	swipe_age = 0.
+	rub(0 if at.y > -.1 else 2, amount * 2.4)
 
 
 func age_face(dt: float, marks: Vector4) -> void:
@@ -138,6 +187,11 @@ func clear() -> void:
 	mature = Vector4.ZERO
 	swipe = Vector4.ZERO
 	swipe_age = 0.
+	sides = Vector4.ZERO
+	film_up = Vector4.ZERO
+	film_back = Vector4.ZERO
+	film_age = Vector4.ZERO
+	rubbed = Vector2.ZERO
 
 
 ## Golpes repetidos no mesmo lugar aumentam a marca em vez de empilhar outra.
@@ -186,6 +240,7 @@ func tick(dt: float, flow: float, between: bool, tilt := 0., sweat := 0.) -> voi
 		blood.x = move_toward(blood.x, 0.0, dt * 0.16)
 		blood.y = move_toward(blood.y, 0.0, dt * 0.05)
 		blood.w = move_toward(blood.w, 0.0, dt * 0.06)
+		rubbed = rubbed.move_toward(Vector2.ZERO, dt * 0.05)
 		return
 	if flow <= 0.02 or dt <= 0.0 or (blood.z >= 1.0 and blood.y >= 1.0 and blood.x >= 1.0):
 		return
@@ -208,7 +263,8 @@ func settled(i: int) -> float:
 
 
 func snapshot() -> Array:
-	return [welts.duplicate(), ages.duplicate(), blood, prints.duplicate(), print_ages.duplicate(), print_runs.duplicate(), mature, swipe, swipe_age]
+	return [welts.duplicate(), ages.duplicate(), blood, prints.duplicate(), print_ages.duplicate(), print_runs.duplicate(), mature, swipe, swipe_age,
+		sides, film_up, film_back, film_age, rubbed]
 
 
 func restore(state: Array) -> void:
@@ -225,3 +281,9 @@ func restore(state: Array) -> void:
 	mature = state[6] if state.size() >= 7 else Vector4.ZERO
 	swipe = state[7] if state.size() >= 9 else Vector4.ZERO
 	swipe_age = float(state[8]) if state.size() >= 9 else 0.
+	var full := state.size() >= 14
+	sides = state[9] if full else Vector4.ZERO
+	film_up = state[10] if full else Vector4.ZERO
+	film_back = state[11] if full else Vector4.ZERO
+	film_age = state[12] if full else Vector4.ZERO
+	rubbed = state[13] if full else Vector2.ZERO
