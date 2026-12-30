@@ -159,7 +159,12 @@ void vertex() {
 		float band = 1. - smoothstep(.006, .242, abs(tp.y - trunks.x + .009));
 		// Reconduz o volume sob o cós quando o abdome comprime contra a coxa.
 		float waist_fit = 1. - smoothstep(.10,.45,abs(tp.y - trunks.x - .11));
-		VERTEX -= NORMAL * (under * .075 + band * .045 + (.072 + .092 * padding) * waist_fit) * dm;
+		VERTEX -= NORMAL * (under * .075 + band * .030 + (.030 + .092 * padding) * waist_fit) * dm;
+		// O elástico aperta a carne: quando o tronco dobra, a pele que passaria por cima do cós vai para trás dele
+		// na linha da câmera. O contorno do corpo na tela não muda, e a borda do cós sai inteira.
+		float tuck = smoothstep(trunks.x - .55, trunks.x - .10, tp.y) * (1. - smoothstep(trunks.x + .06, trunks.x + .42, tp.y));
+		vec3 eye_at = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.)).xyz;
+		VERTEX += normalize(VERTEX - eye_at) * tuck * .19 * dm;
 	}
 	pressure_depth = pressure_profile(tp,COLOR.rg,top);
 	VERTEX += NORMAL * dm * pressure_depth;

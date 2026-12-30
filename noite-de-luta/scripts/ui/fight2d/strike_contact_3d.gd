@@ -85,7 +85,7 @@ static func lunge(r: Rig2D, pair: Dictionary, shoulder: Vector3) -> Vector3:
 	# Na curta distância o direto pode sair com o cotovelo quase
 	# fechado. Frear a passada antes do contato preserva espaço para
 	# projetar o antebraço. As solas continuam nos apoios da gravação.
-	var brake := .62 * u if straight else (.50 * u if m.landed and not m.blocked and m.hook else .0)
+	var brake := .62 * u if straight else (.50 * u if m.landed and not m.blocked and (m.hook or m.rising) else .0)
 	var lack := clampf(absf(line.x) - sqrt(maxf(0.0, flat * flat - line.z * line.z)), -brake, 1.15 * u)
 	return Vector3(signf(line.x) * lack * m.travel, 0.0, 0.0)
 

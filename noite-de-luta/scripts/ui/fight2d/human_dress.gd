@@ -103,8 +103,10 @@ func _skin_unlit(c: Color) -> Color:
 	var l := c.srgb_to_linear()
 	l = Color(l.r * GAIN.x, l.g * GAIN.y, l.b * GAIN.z)
 	var k := pigment(l)
-	scan_gain = GAIN * k
-	return Color(l.r * k.x, l.g * k.y, l.b * k.z).linear_to_srgb()
+	var out := Color(l.r * k.x, l.g * k.y, l.b * k.z).linear_to_srgb()
+	# No Compatibility o mapa chega ao material em sRGB, sem virar linear. Com o ganho linear a foto escurecia e esverdeava.
+	scan_gain = Vector3(out.r / maxf(c.r, 0.02), out.g / maxf(c.g, 0.02), out.b / maxf(c.b, 0.02))
+	return out
 
 
 ## O fio escuro da foto de estúdio puxa para o castanho da luz: no ginásio ele volta a ser neutro.
