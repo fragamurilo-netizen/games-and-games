@@ -37,6 +37,8 @@ var _house: VenueDesign
 var _bowl: ArenaBowl
 var _bowl_mats: Array[ShaderMaterial] = []
 var _fans := ShaderMaterial.new()
+var _press: ShaderMaterial
+var _lamps: Array[SpotLight3D] = []
 var _wire_mat: ShaderMaterial
 var _aisle: WalkSet3D
 var _shell: Array[ShaderMaterial] = []
@@ -44,14 +46,18 @@ var _env: Environment
 var _sun: DirectionalLight3D
 var _rim: DirectionalLight3D
 var _fill: Array[DirectionalLight3D] = []
-## Luz da luta: a jaula acesa pela treliça e a plateia na penumbra, como na transmissão. O refletor
-## principal modela o corpo; os de preenchimento só abrem o rosto de quem olha para longe dele.
-const FILL := 0.394
-const KEY := 1.39
-const RIM := 1.39
-const AMBIENT := 0.29
+## Luz da luta: a treliça acende a jaula de cima e o prédio fica no escuro, como na transmissão. O
+## refletor principal desenha o músculo pela sombra; o contraluz é neutro e fraco, e os de
+## preenchimento só abrem o rosto de quem olha para longe. Com enchimento alto o corpo fica chapado.
+const FILL := 0.155
+const KEY := 1.44
+const RIM := 0.62
+const AMBIENT := 0.19
+## Refletores laterais da treliça, durante a luta e na entrada, quando só a jaula fica acesa.
+const LAMPS := 0.62
+const LAMPS_WALK := 1.2
 ## Quanto da luz geral chega às arquibancadas e aos camarotes durante a luta.
-const HOUSE := 0.51
+const HOUSE := 0.33
 var _dimmed := -1
 var _grade: ShaderMaterial
 var _lens: ShaderMaterial
@@ -219,16 +225,16 @@ func _canvas(radius: float, segments: int, half: float) -> void:
 	var base := brain._mat_face.darkened(0.35)
 	if brain._ufc():
 		base = Color("#76808A")
-	# Lona de verdade é pano claro e fosco: a cor da liga entra desbotada.
+	# Lona de verdade é pano cinza e fosco: a cor da liga entra bem desbotada. O ringue de boxe ainda guarda a dele.
 	var gray := base.get_luminance()
-	base = base.lerp(Color(gray,gray,gray), 0.42)
+	base = base.lerp(Color(gray,gray,gray), 0.42 if brain.ring else 0.86)
 	var accent := _org.lerp(edge, 0.48)
 	var ap := radius * cos(half)
 	# Queda da luz na lona calculada uma só vez. O centro recebe a
-	# reflexão quente do alto e o perímetro entra na luz fria da grade.
-	var pool := base * Color(1.025,1.036,1.054)
-	var shade := base * Color(0.93,0.95,0.98)
-	var rail := base * Color(0.84,0.87,0.92)
+	# reflexão do alto e o perímetro perde luz junto da grade.
+	var pool := base * Color(1.03,1.03,1.03)
+	var shade := base * Color(0.93,0.935,0.945)
+	var rail := base * Color(0.82,0.83,0.85)
 	var layers := [
 		[0.0, pool], [ap * 0.27, pool], [ap * 0.27, pool],
 		[ap * 0.498, base], [ap * 0.498, base], [ap - 5.08, shade], [ap - 5.08, edge],
@@ -445,11 +451,15 @@ func _dim_house(on: bool) -> void:
 	for fill in _fill:
 		fill.light_energy = 0.10 if on else FILL
 	_env.ambient_light_energy = (0.40 if _quality.level > FightQuality.PERFORMANCE else 0.75) if on else AMBIENT
+	for lamp in _lamps:
+		lamp.light_energy = LAMPS_WALK if on else LAMPS
 	_env.fog_enabled = not on and AppSettings.cinema and _quality.level >= FightQuality.BALANCED
 	var gap := WalkSet3D.GAP if on else 0.0
 	var span := Vector2(_bowl.ground + 0.4, _bowl.ground + WalkSet3D.LINTEL)
 	_fans.set_shader_parameter("gap", gap)
 	_fans.set_shader_parameter("house", 0.38 if on else HOUSE)
+	_press.set_shader_parameter("gap", gap)
+	_press.set_shader_parameter("house", 0.10 if on else 1.0)
 	for m in _bowl_mats:
 		m.set_shader_parameter("gap", gap)
 		m.set_shader_parameter("span", span)
@@ -484,8 +494,8 @@ func _build_world() -> void:
 	_oct = _bowl.apothem / cos(PI / 8.0)
 	var env := ArenaLight.environment(_quality.level, _house.light, brain._mat_face)
 	env.ambient_light_energy = AMBIENT
-	env.adjustment_contrast = 1.018
-	env.adjustment_saturation = 1.0
+	env.adjustment_contrast = 1.05
+	env.adjustment_saturation = 1.10
 	if AppSettings.cinema and _quality.level >= FightQuality.BALANCED:
 		# A névoa se concentra na arquibancada. Na distância da lona e
 		# dos lutadores não altera as cores dos uniformes.
@@ -496,18 +506,18 @@ func _build_world() -> void:
 		env.fog_depth_curve = 1.64
 		env.fog_density = 0.30
 		env.fog_sky_affect = 0.12
-		env.fog_light_color = Color("#0C1526").lerp(_house.seats.darkened(0.55), 0.4)
+		env.fog_light_color = Color("#0A0C11").lerp(_house.seats.darkened(0.7), 0.3)
 	var we := WorldEnvironment.new()
 	we.environment = env
 	_env = env
 	_vp.add_child(we)
 	_bowl.build(self)
-	# A grade de luz fica acima e um pouco atrás da câmera. O contraluz frio vem da galeria
-	# oposta e recorta ombro, cabeça e suor contra o fundo escuro.
+	# A grade de luz fica acima e um pouco atrás da câmera. O contraluz vem da treliça oposta e só
+	# separa ombro, cabeça e suor do fundo escuro. Azul e forte ele contornava o corpo inteiro.
 	var rim := DirectionalLight3D.new()
 	rim.rotation_degrees = Vector3(-32, -155, 0)
 	rim.light_energy = RIM
-	rim.light_color = Color("#CCE1FF")
+	rim.light_color = Color("#F1F4FF")
 	rim.light_cull_mask = 2
 	rim.shadow_enabled = false
 	_rim = rim
@@ -519,7 +529,7 @@ func _build_world() -> void:
 		var fill := DirectionalLight3D.new()
 		fill.rotation_degrees = Vector3(-24, yaw, 0)
 		fill.light_energy = FILL
-		fill.light_color = Color("#EFF3FF")
+		fill.light_color = Color("#F6F7FF")
 		fill.light_specular = 0.38
 		fill.light_cull_mask = 2
 		fill.shadow_enabled = false
@@ -528,7 +538,7 @@ func _build_world() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = CanvasShadows.KEY_ANGLES
 	sun.light_energy = KEY
-	sun.light_color = Color("#FFF0E2")
+	sun.light_color = Color("#FFF8EE")
 	sun.light_angular_distance = 2.6
 	sun.shadow_enabled = _quality.level >= FightQuality.BALANCED
 	# Nos aparelhos mais simples ficam as sombras de contato dos pés,
@@ -541,9 +551,9 @@ func _build_world() -> void:
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 		sun.directional_shadow_blend_splits = _quality.level == FightQuality.ULTRA
 	sun.directional_shadow_max_distance = 46.0
-	# A silhueta recortada representa só o núcleo do painel. As duas
-	# faixas de luz largas entram nas projeções da pose final.
-	sun.shadow_opacity = 0.39 if _quality.level >= FightQuality.HIGH else 0.50
+	# A mesma sombra modela o corpo: queixo no pescoço, peito na barriga, calção na coxa. As duas
+	# faixas de luz largas do chão entram nas projeções da pose final.
+	sun.shadow_opacity = 0.66 if _quality.level >= FightQuality.HIGH else 0.60
 	sun.shadow_bias = 0.03
 	sun.shadow_normal_bias = 1.1
 	_sun = sun
@@ -558,7 +568,7 @@ func _build_world() -> void:
 	# Grade: painéis de alambrado, postes pretos e acolchoado em cima.
 	var link := _chain_texture() if not ropes else null
 	var trim := preload("res://scripts/ui/fight2d/cage_trim_3d.gd").new()
-	var rail_cover := _cover(Color("#242630"), 4.0, true)
+	var rail_cover := _cover(Color("#111215"), 4.0, true)
 	var fence_ink := _wire(link, 2.0 * radius * sin(half)) if not ropes else null
 	var side := 2.0 * radius * sin(half)
 	for k in segments:
@@ -600,8 +610,9 @@ func _build_world() -> void:
 		base.size = Vector3(side, 0.55, 0.4)
 		var bm0 := _add(base, _mat(Color("#101116")), Vector3(sin(a) * (apothem + 0.26), 0.27, cos(a) * (apothem + 0.26)), a)
 		var stripe := BoxMesh.new()
-		stripe.size = Vector3(side, 0.09, 0.42)
-		var sm0 := _add(stripe, _mat(_org.darkened(0.1)), Vector3(sin(a) * (apothem + 0.26), 0.5, cos(a) * (apothem + 0.26)), a)
+		# Só um vivo fino na cor da organização: o rodapé inteiro aceso virava uma faixa vermelha atrás dos atletas.
+		stripe.size = Vector3(side, 0.034, 0.40)
+		var sm0 := _add(stripe, _mat(_org.darkened(0.42)), Vector3(sin(a) * (apothem + 0.26), 0.485, cos(a) * (apothem + 0.26)), a)
 		# O rodapé com a faixa da liga continua no lugar quando o painel sai da frente da câmera:
 		# sem ele, quem encostava na grade parecia apoiado no ar, na beira da lona.
 		var wall := [p, pm]
@@ -622,11 +633,12 @@ func _build_world() -> void:
 		post.top_radius = 0.61
 		post.bottom_radius = 0.64
 		post.height = FENCE_H + 0.6
-		var pc := Color("#20232A").lerp(_org,.18)
+		# Espuma preta com o nome do patrocinador, como na transmissão. A cor fica só nos dois corners.
+		var pc := Color("#0D0E11")
 		if k == 3 * segments / 4:
-			pc = UIColors.CORNER_RED
+			pc = UIColors.CORNER_RED.darkened(0.22)
 		elif k == segments / 4:
-			pc = UIColors.CORNER_BLUE
+			pc = UIColors.CORNER_BLUE.darkened(0.22)
 		var pst := _add(post, _cover(pc, 3.0), Vector3(sin(va) * radius, (FENCE_H + 0.6) * 0.5, cos(va) * radius))
 		var axis := Vector3(sin(va), 0, cos(va))
 		var ad := _print(_branding(k+1), axis * (radius - 0.646) + Vector3.UP * FENCE_H * 0.53, Color.WHITE, FENCE_H * 0.74, 0.91)
@@ -677,8 +689,9 @@ func _build_world() -> void:
 		sp.spot_range = 58.0
 		sp.spot_angle = 35.5
 		sp.spot_angle_attenuation = 0.81
-		sp.light_energy = 1.3
-		sp.light_color = Color("#E2ECFF") if k == 0 else Color("#FFF2E2")
+		sp.light_energy = LAMPS
+		sp.light_color = Color("#F3F6FF") if k == 0 else Color("#FFF7EC")
+		_lamps.append(sp)
 		_vp.add_child(sp)
 		sp.look_at_from_position(sp.position, Vector3(-4.2+8.4*k, 0.0, 0.0))
 	_cam = Camera3D.new()
@@ -752,6 +765,7 @@ func _crowd(rng: RandomNumberGenerator) -> void:
 	mmi.extra_cull_margin = 2.5
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_venue.add_child(mmi)
+	_press = ArenaSet.press(self, _bowl.apothem + _bowl.walkway, _bowl.ground, 4 if brain.ring else (24 if brain._circle else brain.cage_sides))
 
 
 ## Os dois padrões independem da organização e dos atletas. Trocar de
@@ -798,7 +812,8 @@ func _wire(link: Texture2D, side: float) -> ShaderMaterial:
 	_wire_mat.shader = preload("res://scripts/ui/fight2d/cage_focus.gdshader")
 	_wire_mat.set_shader_parameter("chain",link)
 	# Um número inteiro de losangos por painel mantém os nós alinhados nos cantos.
-	_wire_mat.set_shader_parameter("repeats",Vector2(maxf(1.0,roundf(side/.55)),14.0))
+	# O alambrado de jaula tem malha de uns 6 cm: menor que isto o arame vira cinza no celular.
+	_wire_mat.set_shader_parameter("repeats",Vector2(maxf(1.0,roundf(side/.315)),25.0))
 	_wire_mat.set_shader_parameter("cinema",AppSettings.cinema)
 	return _wire_mat
 
@@ -820,14 +835,14 @@ static func _chain_texture() -> ImageTexture:
 			var top := cos(v*TAU) > 0.0
 			var over := a if top else b
 			var under := b if top else a
-			var front := absf(over) < .050
+			var front := absf(over) < .061
 			var at := over if front else under
-			var alpha := 1.0 - smoothstep(.039,.057,minf(absf(a),absf(b)))
-			var edge := 1.0 - smoothstep(.0,.025,absf(at+.022))
+			var alpha := 1.0 - smoothstep(.050,.070,minf(absf(a),absf(b)))
+			var edge := 1.0 - smoothstep(.0,.028,absf(at+.026))
 			var bounce := .77+.23*sin(v*TAU*2.0)
 			var light := edge*bounce*(1.0 if front else smoothstep(.05,.11,absf(over)))
-			var ink := Color("#0A0C12").lerp(Color("#4A5363"),light)
-			img.set_pixel(x,y,Color(ink,.77*alpha))
+			var ink := Color("#050506").lerp(Color("#33373E"),light)
+			img.set_pixel(x,y,Color(ink,.92*alpha))
 	img.generate_mipmaps()
 	_chain_map = ImageTexture.create_from_image(img)
 	return _chain_map
@@ -3388,6 +3403,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	_dt = delta
 	_fans.set_shader_parameter(&"reaction", brain.audience_cue())
+	_press.set_shader_parameter(&"reaction", brain.audience_cue())
 	# Lente longa e plano fechado tiram a torcida de foco; no plano aberto ela volta a ficar nítida.
 	var reach := _cam_pos.distance_to(_cam_look)
 	_bowl.tick(_t, brain.audience_cue(), 1.0 + 3.4 * smoothstep(34.0, 14.0, reach) if AppSettings.cinema else 1.0)

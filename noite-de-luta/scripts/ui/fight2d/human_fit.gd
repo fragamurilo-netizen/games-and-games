@@ -8,7 +8,7 @@ extends RefCounted
 const CM := 178.0 / 7.05
 ## A ficha mede o pescoço na base do trapézio; a malha, no meio.
 const NECK := 0.86
-const KEYS := ["socket", "chest", "waist", "hips", "arm", "thigh", "calf", "neck", "forearm"]
+const KEYS := ["socket", "chest", "waist", "hips", "arm", "thigh", "calf", "neck", "forearm", "depth"]
 
 ## Formas que o ajuste pode mexer, com o limite de cada uma.
 const KNOBS := {
@@ -18,7 +18,7 @@ const KNOBS := {
 	"lowerleg-scale-horiz": 1.2, "lowerleg-scale-depth": 1.2, "neck-circ": 1.33,
 }
 ## Peso de cada medida no ajuste. O quilo da balança manda mais.
-const PULL := [6.0, 0.8, 1.2, 1.4, 2.2, 2.2, 1.8, 0.5, 3.6, 4.5]
+const PULL := [6.0, 0.8, 1.6, 1.8, 2.2, 2.2, 1.8, 0.5, 3.6, 1.3, 4.5]
 
 static var _bands := {}
 static var _slopes := {}
@@ -115,6 +115,14 @@ static func widths(d: HumanData, p: PackedVector3Array, j: PackedVector3Array, h
 			var q := p[v] - mid
 			sum += (q - axis * q.dot(axis)).length()
 		out.append(sum / b[row[0]].size() / h)
+	# Meia profundidade da cintura. Sem ela o ajuste fechava o peso achatando a barriga: 33 cm de frente
+	# por 11 de perfil.
+	var front := -INF
+	var back := INF
+	for v: int in b["waist"]:
+		front = maxf(front, p[v].x)
+		back = minf(back, p[v].x)
+	out.append((front - back) * 0.5 / h)
 	return out
 
 
@@ -278,6 +286,9 @@ static func targets(r: Rig2D) -> PackedFloat32Array:
 		v.arm, v.thigh, v.calf, float(v.neck) * NECK, float(v.arm) * fore])
 	HumanShape.Build.targets(r, values)
 	_real(r, values)
+	# A cintura é uma elipse: três quartos da largura de perfil em quem é seco, quase redonda com barriga.
+	var fat := clampf(float(f.get("body_fat", 0.16)), 0.04, 0.5)
+	values.append(values[2] * lerpf(0.71 if not r.fem else 0.73, 0.90, smoothstep(0.14, 0.42, fat)))
 	return values
 
 
@@ -291,7 +302,7 @@ const ADULT := {
 }
 ## Quanto um atleta pode fugir do adulto do mesmo porte, para menos e para mais. Dentro da faixa a foto, a
 ## ficha e o editor mandam; fora dela o excesso some aos poucos.
-const SPARE := {"shoulder": Vector2(0.96, 1.03), "arm": Vector2(0.95, 1.10), "forearm": Vector2(0.98, 1.09), "thigh": Vector2(0.92, 1.05), "calf": Vector2(0.92, 1.05)}
+const SPARE := {"waist": Vector2(0.95, 1.06), "hips": Vector2(0.95, 1.04), "shoulder": Vector2(0.96, 1.03), "arm": Vector2(0.95, 1.10), "forearm": Vector2(0.98, 1.09), "thigh": Vector2(0.92, 1.05), "calf": Vector2(0.92, 1.05)}
 ## Da circunferência ao raio médio da faixa medida na malha.
 const ROUND := {"arm": 1.086, "forearm": 1.02, "thigh": 1.08, "calf": 1.12}
 
@@ -314,6 +325,13 @@ static func _real(r: Rig2D, values: PackedFloat32Array) -> void:
 	for row: Array in [[4, "arm", "upper"], [5, "thigh", "lower"], [6, "calf", "calves"], [8, "forearm", "forearms"]]:
 		var ref: float = adult(r.fem, row[1], cm, kg) / (TAU * unit * float(ROUND[row[1]]))
 		values[row[0]] = _within(values[row[0]], ref, SPARE[row[1]], r.body_edits.has(row[2]))
+	# Bacia e cintura do adulto do mesmo porte, em centímetros de frente. A cintura ainda perde ou ganha com
+	# a gordura da ficha: com o mesmo peso, quem é seco tem o tronco mais estreito embaixo.
+	var fat := clampf(float(f.get("body_fat", 0.16)), 0.04, 0.5)
+	var pelvis := (34.6 + 0.20 * (kg - 67.8) - 0.03 * (cm - 162.8)) if r.fem else (34.2 + 0.15 * (kg - 85.5) + 0.02 * (cm - 175.6))
+	var middle := (28.6 + 0.24 * (kg - 67.8) + 24.0 * (fat - 0.24)) if r.fem else (32.0 + 0.21 * (kg - 85.5) - 0.05 * (cm - 175.6) + 22.0 * (fat - 0.20))
+	values[2] = _within(values[2], middle * 0.5 / unit, SPARE.waist, r.body_edits.has("waist"))
+	values[3] = _within(values[3], pelvis * 0.5 / unit, SPARE.hips, r.body_edits.has("hips"))
 	# De ombro a ombro entra o deltoide: a junta fica meio braço para dentro.
 	var cap := values[4] * 1.30
 	var broad: float = adult(r.fem, "shoulder", cm, kg) / unit * 0.5 * 0.955

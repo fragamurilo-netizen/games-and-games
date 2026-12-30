@@ -114,7 +114,7 @@ func _platform() -> void:
 	var out := apothem + walkway
 	var width := 2.0 * out * tan(half)
 	var skirt := FightView3D._mat(Color("#0C0D11"), 0.7)
-	var lip := FightView3D._mat(view._org.darkened(0.12), 0.45)
+	var lip := FightView3D._mat(Color("#15161A").lerp(view._org, 0.10), 0.6)
 	var glow := view._lit(Color.WHITE)
 	glow.vertex_color_use_as_albedo = false
 	glow.albedo_color = view._org.lightened(0.18)
@@ -151,7 +151,7 @@ func _crowd_material() -> ShaderMaterial:
 	m.shader = preload("res://scripts/ui/fight2d/bowl_3d.gdshader")
 	m.set_shader_parameter("people", preload("res://assets/corpo3d/torcida.png"))
 	m.set_shader_parameter("still", float(AppSettings.reduce_motion))
-	m.set_shader_parameter("light", Color("#8FA9DC").lerp(house.light, 0.4))
+	m.set_shader_parameter("light", Color("#A7ADBA").lerp(house.light, 0.28))
 	m.set_shader_parameter("pairs", 0.0 if view._quality.level == 0 else 1.0)
 	return m
 
@@ -314,7 +314,7 @@ func _suites() -> void:
 				b.set_uv(Vector2(q[1], q[2]))
 				b.add_vertex((q[0] as Vector3) + Vector3.UP * float(item[2]) * (1.0 - float(q[2])))
 			s = s1
-		var led := ArenaSet.led_material(Vector2(length * 1.6, float(item[2]) * 1.6), 2.1, view._org)
+		var led := ArenaSet.led_material(Vector2(length * 1.6, float(item[2]) * 1.6), 0.85, view._org)
 		led.set_shader_parameter("base", 0.34)
 		led.set_shader_parameter("balcony", 1.0 if item == bands[0] else 2.0)
 		led.set_shader_parameter("accent", house.light)
@@ -326,7 +326,7 @@ func _suites() -> void:
 		for n in signs:
 			var a := TAU * (n + 0.5) / signs
 			var at := ring_point(a, float(item[0]) - 1.15, float(item[1]) + float(item[2]) * 0.5)
-			var word := view._print(view._logo.to_upper() if n % 2 == 0 else view._branding(n), at, Color(0.92, 0.94, 0.98), 26.0, float(item[2]) * 0.72)
+			var word := view._print(view._logo.to_upper() if n % 2 == 0 else view._branding(n), at, Color(0.60, 0.62, 0.66), 26.0, float(item[2]) * 0.72)
 			var ahead := ring_point(a + 0.02, float(item[0]) - 1.15, at.y)
 			var along := (ahead - at).normalized()
 			word.basis = Basis(along * -1.0, Vector3.UP, (along * -1.0).cross(Vector3.UP)).orthonormalized()

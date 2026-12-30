@@ -80,14 +80,14 @@ void fragment() {
 	vec3 tint = mix(vec3(1.), light, .18 + .32 * far) * COLOR.rgb;
 	float luma = dot(c.rgb, vec3(.24,.66,.10));
 	vec3 pigment = mix(c.rgb, vec3(luma), .31 + .28 * haze);
-	vec3 key = mix(vec3(.77,.86,1.), vec3(1.,.90,.82), shirt);
+	vec3 key = mix(vec3(.87,.92,1.), vec3(1.,.92,.86), shirt);
 	float edge = smoothstep(.25,.85,c.a);
 	float spill = 1. - smoothstep(43., 86., length(at.xz));
 	vec3 col = pigment * tint * key * (.75 + .46 * shirt) * (.56 + .81 * pool + .18 * spill);
-	// Penumbra azul entre fileiras, sem silhuetas negras sobre fundo negro.
-	vec3 air = mix(vec3(.016,.026,.048), vec3(.049,.081,.141), haze);
+	// Penumbra entre fileiras, sem silhuetas negras sobre fundo negro.
+	vec3 air = mix(vec3(.018,.021,.028), vec3(.038,.050,.076), haze);
 	col = mix(air + vec3(.044,.048,.056), col + air * .82, .48 + .52 * edge);
-	col += (.019 + .064 * pool * pool) * vec3(.56,.78,1.);
+	col += (.019 + .064 * pool * pool) * vec3(.72,.82,1.);
 	col *= house * (1. - .19 * tele);
 	// O celular ilumina o rosto por um instante. Cada tela tem seu próprio ciclo.
 	float phone = step(.944 - .06 * reaction.y, hash(seat * 5.1 + row * 3.7));

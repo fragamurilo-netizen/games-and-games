@@ -15,7 +15,7 @@ const BONES := [
 	[J.KN, J.AN, .26, .80], [J.KN+1, J.AN+1, .26, .80],
 	[J.AN, J.TO, .19, .94], [J.AN+1, J.TO+1, .19, .94]]
 # Mesma inclinação da luz que produz a silhueta no mapa do Godot.
-const KEY_ANGLES := Vector3(-55.0, 32.0, 0.0)
+const KEY_ANGLES := Vector3(-60.0, 21.0, 0.0)
 const SIDE_LAMP := Vector3(-14.0, 26.0, 4.5)
 var _key_ray: Vector3
 var _taper := .5

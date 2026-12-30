@@ -38,6 +38,12 @@ static func macros(r: Rig2D) -> Dictionary:
 	for k: String in mix:
 		out["m:%s-%s" % [sx, k]] = mix[k]
 	out["m:%s-old" % sx] = 0.6 * smoothstep(30.0, 62.0, float(face.get("age", 28)))
+	if r.outfit in ["", "walk"]:
+		# A anatomia vem de uma escultura (docs/CORPO_ESTUDIO.md) e soma ao porte da ficha: `studio` é a
+		# forma do atleta em repouso e `cut` separa ou funde os músculos conforme a definição e a gordura.
+		var build := Build.profile(r)
+		out["m:%s-studio" % sx] = 1.0 - 0.30 * float(build.pad)
+		out["m:%s-cut" % sx] = clampf(1.25 * float(build.cut) - 0.22 - 0.75 * float(build.pad), -0.7, 0.95)
 	return out
 
 
@@ -156,6 +162,14 @@ static var _padding := PackedFloat32Array()
 static var _flexion := PackedFloat32Array()
 
 
+## Quanto sobra de cada campo procedural por cima da anatomia esculpida.
+const KEEP := {
+	"pecs": 0.30, "back": 0.28, "neck": 0.50, "shoulder": 0.30, "arm": 0.32, "thigh": 0.28, "calf": 0.28, "ribs": 0.35,
+	"oblique": 0.35, "core": 0.0, "triceps": 0.22, "hamstrings": 0.22, "tendon": 0.0, "thorax": 0.42, "collar": 0.45,
+	"elbow": 0.30, "patella": 0.15, "shin": 0.30, "axilla": 0.18, "armpit": 0.32, "brachial": 0.28, "pelvis": 0.55,
+}
+
+
 static func flexion() -> PackedFloat32Array:
 	return _flexion
 
@@ -224,6 +238,9 @@ static func sculpt(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 		"thigh": (.12 + .69*strength) * profile.legs,
 		"calf": .11 + .81*strength * float(a.get("calves",1.)),
 	}
+	# O desenho do músculo já está na escultura. Destes campos fica só o que muda de um atleta para o outro.
+	for field: String in KEEP:
+		effect[field] = float(effect[field]) * lerpf(KEEP[field], 1.0, 0.45 * subcutaneous)
 	# Destros e canhotos podem ter predominância diferente no braço e na
 	# perna. Deslocamentos pares mudam apenas o contorno, nunca a junta.
 	var side: float = profile.side
@@ -297,6 +314,8 @@ static func _build_rings(d: HumanData) -> void:
 
 
 static func _smooth(p: PackedVector3Array, soft: float, pad: float) -> void:
+	# No corpo seco a escultura fica como está; o tecido adiposo é que funde os planos.
+	var gain := lerpf(0.12, 1.0, smoothstep(0.10, 0.75, pad))
 	for pass_id in 4:
 		var before := p.duplicate()
 		var start := 0
@@ -309,7 +328,7 @@ static func _smooth(p: PackedVector3Array, soft: float, pad: float) -> void:
 				centroid += before[_adjacent[start + j]]
 			start += n
 			var shift := (centroid / float(n) - before[id]).limit_length(0.086)
-			p[id] += shift * minf(0.87, _factors[i] * (1.0 + 0.20 * soft) + (.28 + .70*pad) * _padding[i])
+			p[id] += shift * minf(0.87, _factors[i] * (1.0 + 0.20 * soft) + (.28 + .70*pad) * _padding[i]) * gain
 
 
 static func _bell(x: float, width: float) -> float:
@@ -321,7 +340,8 @@ static func _bell(x: float, width: float) -> float:
 ## no peitoral. Espalhar a normal pela pele vizinha depois do ajuste
 ## conserva a silhueta, a massa e a área de contato. A vizinhança não
 ## cruza o vão da axila, nem a costura de duas peças de roupa.
-static func skin_normals(ns: PackedVector3Array) -> void:
+static func skin_normals(ns: PackedVector3Array, pad := 1.0) -> void:
+	var gain := lerpf(0.10, 1.0, smoothstep(0.10, 0.75, pad))
 	var before := ns.duplicate()
 	var start := 0
 	for i in _smooth_ids.size():
@@ -336,7 +356,7 @@ static func skin_normals(ns: PackedVector3Array) -> void:
 			mean += adjacent * smoothstep(.23,.74,center.dot(adjacent))
 		start += n
 		if mean.length_squared() > .01:
-			var weight := minf(.81, _factors[i] + .39*_padding[i])
+			var weight := minf(.81, _factors[i] + .39*_padding[i]) * gain
 			ns[id] = center.lerp(mean.normalized(),weight).normalized()
 
 

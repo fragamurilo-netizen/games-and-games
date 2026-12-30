@@ -71,8 +71,9 @@ static func _surface_pins(b: Human3D) -> Array:
 	return pins
 
 
-## Quanto o ombro sobe em relação ao molde na pose em pé, em raios da cabeça (perto de 2 cm).
-const SHRUG := .10
+## Quanto o ombro desce em relação ao molde na pose em pé, em raios da cabeça. O molde está com os braços
+## abertos, e abrir o braço levanta a clavícula: de braço solto o deltoide fica abaixo da linha do trapézio.
+const SHRUG := -.05
 
 
 ## Pesagem. Uma perna suporta mais peso e a outra relaxa. Resolver a
@@ -125,7 +126,6 @@ static func _stand(b: Human3D, r: Rig2D, locks: HumanLocks = null) -> float:
 		var knee := origin + axis*k + normal*sqrt(maxf(0.,r.thigh_length*r.thigh_length-k*k))
 		b.pose_limb(Body3D.side_bone(s,2),origin,knee,axes[s])
 		b.pose_limb(Body3D.side_bone(s,3),knee,feet[s],axes[s])
-		# De pé e à vontade a clavícula descansa acima da junta do molde; sem isso o ombro caía.
 		var shoulder := neck + chest * (b.shoulder_offset(s,1.) + Vector3.UP * SHRUG)
 		var ease := .5 + .5 * sin(phase + side * 1.6)
 		# A luva precisa passar pelo quadril, inclusive do lado em que o

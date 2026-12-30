@@ -236,7 +236,8 @@ vec3 brow_strokes(vec3 skin, vec3 p, vec4 style, float drop, vec3 tint, float cu
 	float group = hn(vec3(u * 8., d * 23., seed + side * 7.)) - .5;
 	float tilt = mix(42., 217., smoothstep(-.98, .23, u)) + group * 30.;
 	float fib = hn(vec3(31. * u - d * tilt, d * 57., seed + side * 4.));
-	float width = max(.014, style.w * 1.85) * (1. - .43 * tail - .11 * u);
+	// A largura da ficha vem do retrato, desenhado para uma imagem pequena. Na escala do rosto ela virava uma tarja.
+	float width = max(.013, style.w * 1.36) * (1. - .50 * tail - .13 * u);
 	float margin = abs(d + .010 * group) / width;
 	float gap = cut * (1. - smoothstep(.025, .092, abs(u - .45 - 1.35 * d)));
 	float density = 1. - smoothstep(.06, 1.53, margin + (fib - .5) * .59 * detail);
@@ -258,7 +259,7 @@ vec3 brow_strokes(vec3 skin, vec3 p, vec4 style, float drop, vec3 tint, float cu
 		k = mix(k, hairs, detail * .66);
 		tint *= 1. + .52 * (shaft - .5) * detail;
 	}
-	return mix(skin, tint * (.83 + .44 * fib), clamp(k, 0., .94));
+	return mix(skin, mix(tint, skin, .10) * (.83 + .44 * fib), clamp(k, 0., .86));
 }
 
 float feature(vec2 p, vec2 width) {

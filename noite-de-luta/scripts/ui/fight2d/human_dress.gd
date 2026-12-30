@@ -10,12 +10,16 @@ const CLOTH := preload("res://scripts/ui/fight2d/human_cloth.gdshader")
 const GLOVE := preload("res://scripts/ui/fight2d/human_glove.gdshader")
 const Quality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 const KitPrint := preload("res://scripts/ui/fight2d/kit_print.gd")
+const KitBrands := preload("res://scripts/ui/fight2d/kit_brands.gd")
+## Dobras do tecido simulado no Blender (tools/corpo3d/calcao, docs/CORPO_ESTUDIO.md).
+const FOLDS := preload("res://assets/corpo3d/dobras.png")
+const FOLDS_SHADE := preload("res://assets/corpo3d/dobras_sombra.png")
 
 ## Folga extra sobre o molde justo (dm) e abertura lateral, em fração da coxa.
 ## O comprimento vem de Wardrobe.block, compartilhado com o uniforme 2D.
 const CUTS := {
-	"board": Vector2(0.22, 0.0), "medio": Vector2(0.16, 0.0), "duplo": Vector2(0.18, 0.10),
-	"curto": Vector2(0.14, 0.0), "fenda": Vector2(0.17, 0.30), "thai": Vector2(0.245, 0.24),
+	"board": Vector2(0.40, 0.0), "medio": Vector2(0.30, 0.0), "duplo": Vector2(0.26, 0.10),
+	"curto": Vector2(0.20, 0.0), "fenda": Vector2(0.31, 0.30), "thai": Vector2(0.36, 0.24),
 	"vale": Vector2(0.014, 0.0), "sunga": Vector2(0.008, 0.0),
 }
 ## Camadas de fio por nível de qualidade.
@@ -181,6 +185,10 @@ static func brow_style(r: Rig2D) -> Vector4:
 static func tone(c: Color) -> Color:
 	# O matiz se mantém entre o rosado e o dourado de pele; o amarelo puro das fichas vira oliva claro.
 	var hue := c.h if c.h < 0.06 or c.h > 0.5 else 0.06 + minf(c.h - 0.06, 0.05) * 0.55
+	# A escala da ficha foi puxada para o vermelho das fotos oficiais, tiradas com flash. Sob refletor de
+	# arena a pele clara fica perto de 23° e a escura perto de 18°: a luz do material já soma o rubor.
+	if hue < 0.1:
+		hue += lerpf(0.007, 0.012, smoothstep(0.2, 0.85, c.v))
 	return Color.from_hsv(hue, clampf(c.s * 0.98 + 0.08, 0.0, 0.70), c.v * lerpf(0.96, 0.76, smoothstep(0.50, 0.92, c.v)))
 
 
@@ -514,7 +522,8 @@ func shorts_cut() -> Vector4:
 	# Ao encurtar, limitar a abertura para que ela não chegue ao
 	# quadril mesmo com o joelho alto. O modelo duplo só curva a barra.
 	var slit := minf(kit.y * length, (hem - 0.26) / 0.85) if kit.y > 0.1 else kit.y
-	return Vector4(hem, kit.x * ease, slit, -0.27)
+	# O cós assenta na crista do quadril, abaixo do umbigo, como em quem luta de bermuda. Em cima do umbigo ele encurtava o tronco.
+	return Vector4(hem, kit.x * ease, slit, -0.235 if r.fem else (-0.20 if r.kit_cut == "thai" else -0.18))
 
 
 ## Altura no molde neutro, em dm. O recuo começa sob o elástico e
@@ -571,16 +580,19 @@ func bridge(d: HumanData, p: PackedVector3Array) -> PackedVector3Array:
 		var x := d.pos[k].x
 		var z := absf(d.pos[k].z)
 		var cup := smoothstep(-0.788,-0.699,y) * (1.0-smoothstep(-0.536,-0.448,y))
-		var seat := smoothstep(-0.21,-0.04,y) * (1.0-smoothstep(0.016,0.187,y))
-		var weight := maxf(cup if x > 0.0 else 0.0, seat * (0.25+0.29*slack))
-		weight *= (1.0-smoothstep(.14,.90,z)) * smoothstep(.08,.57,absf(x))
+		# Quanto mais solto o calção, mais ele passa reto de um glúteo ao outro e de uma coxa à outra. Colado no
+		# sulco, o pano parecia pintado no corpo e engolia a marca da traseira.
+		var low := lerpf(0.016, 0.115, slack)
+		var seat := smoothstep(-0.21,-0.04 - 0.07*slack,y) * (1.0-smoothstep(low,low + 0.171,y))
+		var weight := maxf(cup if x > 0.0 else 0.0, seat * lerpf(0.25, 0.96 if x < 0.0 else 0.82, slack))
+		weight *= (1.0-smoothstep(lerpf(.14, .34, slack),lerpf(.90, 1.0, slack),z)) * smoothstep(.08,.57,absf(x))
 		if weight <= 0.0:
 			continue
 		var row := clampf((y-first)*scale,0.0,ROWS-1.001)
 		var i := floori(row)
 		var line := front if x > 0.0 else back
 		var gap := lerpf(line[i],line[i+1],row-i) - absf(p[k].x)
-		out[k].x += signf(x) * weight * clampf(gap,0.0,0.35*body.unit)
+		out[k].x += signf(x) * weight * clampf(gap,0.0,lerpf(0.35, 0.62, slack)*body.unit)
 	return out
 
 
@@ -705,6 +717,10 @@ func cloth() -> ShaderMaterial:
 			# Camisa ou moletom por fora do calção, com a barra no quadril.
 			cut = Vector4(maxf(cut.x, 0.76), 0.27, 0.0, -0.04)
 			upper = Vector4(2.0, 0.62 if r.walk_top % 2 == 0 else 1.9, 0.18, 0.0)
+	if r.outfit == "" and cut.y > 0.1:
+		m.set_shader_parameter("folds_map", FOLDS)
+		m.set_shader_parameter("folds_shade", FOLDS_SHADE)
+		m.set_shader_parameter("folds_on", smoothstep(0.10, 0.30, cut.y))
 	m.set_shader_parameter("cut", cut)
 	m.set_shader_parameter("upper", upper)
 	m.set_shader_parameter("shoes", staff or (r.outfit == "walk" and not r.boxing))
@@ -712,7 +728,17 @@ func cloth() -> ShaderMaterial:
 	m.set_shader_parameter("trim_c", trim if not staff or r.outfit == "ring" else main.lightened(0.06))
 	m.set_shader_parameter("band_c", Color("#0C0C0E") if staff else (main if r.outfit == "walk" else trim if r.kit_band else main.lightened(0.05)))
 	m.set_shader_parameter("top_c", (r.shirt if staff or r.outfit == "walk" else r.shorts.darkened(0.1)))
-	var print := KitPrint.get_pattern(r.kit_pattern, r.kit_width) if not staff else null
+	var art := r.kit_pattern - Wardrobe.ALL_OVER + 1 if r.outfit == "" and not r.boxing else 0
+	if art > 0:
+		var tones := Wardrobe.tones(main, r.kit_thread if r.kit_thread.a > 0.0 else r.trim, r.kit_pattern)
+		m.set_shader_parameter("art", art)
+		m.set_shader_parameter("art_a", tones[0])
+		m.set_shader_parameter("art_b", tones[1])
+		m.set_shader_parameter("art_c", tones[2])
+		m.set_shader_parameter("art_seed", float(absi(hash([r.kit_label, r.shorts, r.trim, r.face.get("seed", 0)])) % 97) / 97.0)
+	var slots := _sponsors(m, main, trim, stripe) if r.outfit == "" and not r.boxing else 0
+	# Com a marca na lateral inteira, o desenho da coxa sai: os dois juntos viravam um borrão.
+	var print := KitPrint.get_pattern(r.kit_pattern, r.kit_width) if not staff and art < 1 and slots & KitBrands.SIDE == 0 else null
 	if print != null:
 		m.set_shader_parameter("print_map", print)
 		m.set_shader_parameter("thread", r.kit_thread if r.kit_thread.a > 0.0 else r.trim)
@@ -723,6 +749,24 @@ func cloth() -> ShaderMaterial:
 		m.set_shader_parameter("lettered", true)
 	m.set_shader_parameter("fabric", Vector4(rough, shine, stripe, float(print != null)))
 	return m
+
+
+## Costura as marcas no calção e devolve os lugares usados.
+func _sponsors(m: ShaderMaterial, main: Color, trim: Color, stripe: float) -> int:
+	if r.kit_brands.is_empty():
+		return 0
+	var slots := int(r.kit_brands.slots)
+	# Na coxa esquerda o nome e a bandeira do atleta têm preferência.
+	if r.kit_label != "":
+		slots &= ~KitBrands.THIGH
+	var sheet := KitBrands.sheet(r.kit_brands.names)
+	m.set_shader_parameter("brands", sheet.map)
+	m.set_shader_parameter("brand_size", sheet.size)
+	m.set_shader_parameter("brand_ink", Wardrobe.badge_ink(main, false))
+	m.set_shader_parameter("side_ink", Wardrobe.badge_ink(trim if stripe > 0.5 else main, false))
+	m.set_shader_parameter("band_ink", Wardrobe.badge_ink(trim if r.kit_band else main, false))
+	m.set_shader_parameter("brand_slots", slots)
+	return slots
 
 
 func glove() -> ShaderMaterial:

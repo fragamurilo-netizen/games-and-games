@@ -28,7 +28,7 @@ void fragment() {
 	if (gap > 0. && at.x < -17. && abs(at.z) < gap && at.y > span.x && at.y < span.y) discard;
 	vec3 c = COLOR.rgb * tint.rgb;
 	float depth = smoothstep(31., 180., length(at.xz));
-	vec3 air = mix(vec3(.008,.013,.024), vec3(.026,.047,.086), depth);
+	vec3 air = mix(vec3(.006,.006,.008), vec3(.012,.014,.019), depth);
 	if (gallery.x > 0.) {
 		float light = max(max(c.r,c.g),c.b);
 		float face = .55 + .45 * abs(NORMAL.z);
@@ -46,18 +46,19 @@ void fragment() {
 		float gate = abs(fract(UV.x) - .5);
 		float glass = smoothstep(.52,.70,y);
 		float rail = 1. - smoothstep(.011,.036,abs(y - .943));
-		c += vec3(.036,.05,.071) * glass * (.6 + .4 * cos(UV.x * 12.566));
-		c += vec3(.075,.087,.105) * rail;
-		c += vec3(.22,.32,.42) * (1. - smoothstep(.038,.072,gate))
+		c += vec3(.012,.013,.016) * glass * (.6 + .4 * cos(UV.x * 12.566));
+		c += vec3(.030,.031,.034) * rail;
+		c += vec3(.088,.080,.062) * (1. - smoothstep(.038,.072,gate))
 			* (1. - smoothstep(.025,.08,abs(y - .53)));
 	} else if (UV.y > .001) {
 		// Degraus expostos e balizadores nos dois lados da escada.
 		float lane = abs(fract(UV.x) - .5);
 		float flank = 1. - smoothstep(.008,.020,abs(lane - .048));
 		float step_top = 1. - smoothstep(.01,.16,abs(UV.y - 1.));
-		c *= .69 + .32 * step_top;
-		c += (1. - smoothstep(.038,.059,lane)) * vec3(.058,.071,.091) * (.55 + step_top);
-		c += vec3(.33,.29,.19) * flank * step_top;
+		c = mix(vec3(dot(c, vec3(.30,.59,.11))), c, .42) * (.40 + .24 * step_top);
+		// Com a casa apagada, a escada some no escuro. Sobra o ponto quente da baliza em cada degrau.
+		c += (1. - smoothstep(.038,.059,lane)) * vec3(.011,.012,.014) * (.55 + step_top);
+		c += vec3(.115,.098,.064) * flank * step_top;
 	} else {
 		c *= .80;
 	}

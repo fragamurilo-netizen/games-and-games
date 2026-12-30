@@ -32,7 +32,7 @@ void fragment() {
 	float v = luma(c);
 	float contrast = (v-.48)*v*(1.-v)*.32;
 	vec3 toned = c + vec3(contrast);
-	toned *= mix(vec3(.938,.98,1.067),vec3(1.022,1.007,.985),smoothstep(.065,.53,v));
+	toned *= mix(vec3(.985,.995,1.022),vec3(1.012,1.003,.990),smoothstep(.065,.53,v));
 	toned -= smoothstep(vec3(.765),vec3(1.),toned)*.044;
 	toned = mix(vec3(luma(toned)),toned,.956);
 	c = mix(c,toned,grade);

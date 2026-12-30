@@ -67,6 +67,7 @@ var kit_width := 1.0
 var kit_length := 1.0
 var kit_fit := 1.0
 var kit_title := false
+var kit_brands: Dictionary = {} # patrocinadores do calção (KitBrands.of)
 var kit_band := true
 var kit_panel := 0
 var kit_piping := 0
@@ -467,6 +468,7 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 	r.kit_title = kit.title
 	r.kit_panel = clampi(int(f.look.get("sh_panel",0)),0,3)
 	r.kit_piping = clampi(int(f.look.get("sh_edge",0)),0,3)
+	r.kit_brands = preload("res://scripts/ui/fight2d/kit_brands.gd").of(w, f)
 	r.glove = r._gear_color(f,"sh_glove",r.glove)
 	r.guard = guard_of(f)
 	r.style_motion.setup(f.base, f.base2, _guard_for(f.base), _guard_for(f.base2), GUARDS)

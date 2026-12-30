@@ -1,10 +1,10 @@
 extends RefCounted
 ## Um módulo de serralheria por painel. Eixo Z local positivo aponta para fora.
 ## Painéis idênticos compartilham a malha, e o recorte da lente é o da própria grade.
-const LINER := Color("#111722")
-const LEATHER := Color("#222B36")
-const STEEL := Color("#76808C")
-const EDGE := Color("#414E5E")
+const LINER := Color("#0C0D10")
+const LEATHER := Color("#17191D")
+const STEEL := Color("#6E7176")
+const EDGE := Color("#2C2F34")
 var _meshes := {}
 var _batch: SurfaceTool
 var _part := BoxMesh.new()
@@ -65,11 +65,9 @@ func mesh_for(width: float, height: float, gate: bool, tone: Color) -> ArrayMesh
 	for s: float in [-1.,1.]:
 		var end := s*(width*.5-.73)
 		_piece(Vector3(end,height+.19,0.),Vector3(.36,.642,.64),LINER)
-		_piece(Vector3(end-s*.14,height+.19,0.),Vector3(.061,.655,.65),tone)
+		_piece(Vector3(end-s*.14,height+.19,0.),Vector3(.034,.655,.65),tone.darkened(.30))
 		# Esguio vivo de borracha na junção entre a lona e o rodapé.
 		_piece(Vector3(0,.12+s*.09,-.038),Vector3(width,.044,.117),EDGE if s>0 else LINER)
-		for j in 3:
-			_piece(Vector3(end-s*(j*.32+.31),.32,-.073),Vector3(.18,.26,.024),tone if j!=1 else STEEL,.47*s)
 	if gate:
 		_door(height,tone)
 	_batch.index()

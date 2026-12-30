@@ -26,8 +26,9 @@ static func profile(r: Rig2D) -> Dictionary:
 	var stock := clampf(.61 * length - .39 * index + .24 * (.5-frame),-1.,1.)
 	# O campo bf da ficha é um controle visual. FaceGen já o converte
 	# para a escala de cada sexo antes de chegar ao rig.
-	var pad := smoothstep(.144 if r.fem else .115,.30 if r.fem else .297,fat + .011*age)
-	var lean := 1. - smoothstep(.135 if r.fem else .093,.218 if r.fem else .175,fat)
+	# Atleta de luta com 18% ainda mostra o músculo; a camada só cobre o corpo perto dos 30%.
+	var pad := smoothstep(.172 if r.fem else .148,.35 if r.fem else .345,fat + .011*age)
+	var lean := 1. - smoothstep(.150 if r.fem else .112,.250 if r.fem else .215,fat)
 	var force := smoothstep(.46,.92,muscle + .13*mass + .09*(frame-.5))
 	var dry := lean * (.50 + .50*muscle) * (1. - .66*force)
 	var strong := force * (1. - .84*pad)
