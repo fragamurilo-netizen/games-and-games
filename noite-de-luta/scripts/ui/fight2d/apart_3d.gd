@@ -263,6 +263,11 @@ static func solve(figs: Array, amount: float, trunk: bool, dt: float, tick: int)
 	if near.length() > 7.5 * maxf(float(figs[0].joints.U), float(figs[1].joints.U)) and not owed:
 		return 0
 	var pair: Array[Fighter3] = [Fighter3.new(figs[0], volumes_of(figs[0])), Fighter3.new(figs[1], volumes_of(figs[1]))]
+	if not trunk:
+		# Em pé a sola plantada não desliza: quem abre espaço é o resto da perna.
+		for s in pair:
+			for n in [8, 9, 12, 13]:
+				s.give[n] = smoothstep(0.0, 1.0, (s.give[n] - 0.12) / 0.88)
 	if trunk:
 		for n in 3:
 			if not _trunks(pair[0], pair[1]):
