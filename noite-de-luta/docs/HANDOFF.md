@@ -1,6 +1,6 @@
 # CagePulse MMA — nota de passagem
 
-**Vai continuar o trabalho agora? Comece pela [PASSAGEM.md](PASSAGEM.md):** estado da 4.21, pendências e próximo passo.
+**Vai continuar o trabalho agora? Comece pela [PASSAGEM.md](PASSAGEM.md):** estado da 4.22, pendências e próximo passo.
 
 ## Rodada 249 de 28/12/2026 — CagePulse MMA 4.21.2 (versionCode 283) — Arte dos cartazes leve
 
