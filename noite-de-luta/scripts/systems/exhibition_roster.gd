@@ -46,7 +46,9 @@ static func ensure(tree: SceneTree) -> GameWorld:
 	var now := stamp()
 	var w := _open(now)
 	if w == null:
-		await UIManager.busy(I18n.t("Montando os elencos…"), I18n.t("Só na primeira vez"))
+		# Pela árvore: as ferramentas sem interface compilam este arquivo antes de o UIManager existir.
+		var ui := tree.root.get_node(^"UIManager")
+		await ui.busy(I18n.t("Montando os elencos…"), I18n.t("Só na primeira vez"))
 		var loaded := Base.ready()
 		var source: GameWorld = await Base.build(tree)
 		if source != null:
@@ -54,7 +56,7 @@ static func ensure(tree: SceneTree) -> GameWorld:
 			_save(w, now)
 		if not loaded:
 			Base.release()
-		UIManager.busy_done()
+		ui.busy_done()
 	_adopt(w, now)
 	return _w
 
