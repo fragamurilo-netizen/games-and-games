@@ -275,9 +275,9 @@ def geografia(D):
             for art in {"em": ("em", "no", "na", "nos", "nas"), "de": ("de", "do", "da", "dos", "das"), "para": ("para", "para o", "para a", "para os", "para as")}[pre]:
                 D["en"].setdefault(f"{art} {n}", f"{e} {the}{a}"); D["es"].setdefault(f"{art} {n}", f"{h} {b}")
 
-PREMIO = """Predefinição:=|=
+PREMIO = """Predefinição:=|
 ^lista de (?:atrizes|atores) premiad[ao]s no Festival de Cannes=Cannes Best Performance Award|Premio de interpretación del Festival de Cannes
-^lista de filmes premiados com o |^premiad[oa]s com o |^vencedores do =|=
+^lista de filmes premiados com o |^premiad[oa]s com o |^vencedores do =|
 estrela na calçada da fama de Hollywood=star on the Hollywood Walk of Fame|estrella en el Paseo de la Fama de Hollywood
 Hall da Fama d[aeo] =Hall of Fame, |Salón de la Fama de 
 Emmy do Primetime|Primetime Emmy Award=Primetime Emmy|Emmy
