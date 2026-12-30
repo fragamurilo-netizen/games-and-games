@@ -262,6 +262,31 @@ static func _infla(z: PackedFloat32Array, p: Array, area: Rect2, w: int, h: int,
 			else: z[o] = v
 
 
+## Amassado miúdo do pano: ondas finas, tortas e irregulares, prontas desde a carga porque várias threads leem ao mesmo tempo.
+const RW := 192
+static var _rugas := _faz_rugas()
+
+
+static func _faz_rugas() -> PackedFloat32Array:
+	var a := FastNoiseLite.new()
+	a.seed = 14
+	a.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	a.frequency = 0.022
+	a.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	a.fractal_octaves = 3
+	a.domain_warp_enabled = true
+	a.domain_warp_amplitude = 24.0
+	a.domain_warp_frequency = 0.012
+	var im := a.get_seamless_image(RW, RW)
+	im.convert(Image.FORMAT_RF)
+	im.resize(RW / 2, RW / 2, Image.INTERPOLATE_LANCZOS)
+	im.resize(RW, RW, Image.INTERPOLATE_CUBIC)
+	return im.get_data().to_float32_array()
+
+
+var claro := 0.0      ## o quanto o pano é claro: branco rebate luz dentro da própria dobra, e a sombra não suja
+
+
 ## Faz a luz das camadas. Devolve [imagem 0, imagem 1], no quadro area.
 func ilumina(area: Rect2, malha: float, lado: float, pele: Color) -> Array:
 	var w := maxi(int(area.size.x * malha), 8)
@@ -279,14 +304,20 @@ func ilumina(area: Rect2, malha: float, lado: float, pele: Color) -> Array:
 		for p in ca.partes: _infla(z0, p, area, w, h, malha, true)
 		var esp := _canal(ca.alt, area, w, h, Color.BLACK)
 		var dob := _canal(ca.dob, area, w, h, Color(0.5, 0.5, 0.5))
-		for v in (2 if malha > 17.0 else 1): dob = _borra(dob, w, h, 1)
+		for v in (2 if malha > 34.0 else 1): dob = _borra(dob, w, h, 1)
 		var im := ca.mat.imagem(w, h, area, false)
 		im.convert(Image.FORMAT_RGBA8)
 		var b := im.get_data()
 		var z := z0.duplicate()
 		for q in w * h:
 			if b[q * 4 + 3] < 3: continue
-			z[q] += esp[q] * 0.2 + (dob[q] - 0.5) * 0.62
+			z[q] += esp[q] * 0.2 + (dob[q] - 0.5) * 0.52
+			if b[q * 4] < 90 and b[q * 4 + 1] < 235:      # pano: o amassado miúdo, mais fraco no couro
+				var u := q % w / malha
+				var v := q / w / malha
+				var x := int((u * 0.82 + v * 0.34) * 34.0) % RW
+				var y := int((v * 0.6 - u * 0.4) * 34.0 + RW * 8) % RW
+				z[q] += (_rugas[y * RW + x] - 0.5) * 0.05
 		alturas.append(z); mats.append(b)
 	# O que tapa o quê: a altura de tudo junto, borrada em dois raios.
 	var tudo: PackedFloat32Array = alturas[0] if alturas[0] != null else z0
@@ -299,22 +330,35 @@ func ilumina(area: Rect2, malha: float, lado: float, pele: Color) -> Array:
 	var nivel := maxi(roundi(log(malha * 0.16) / log(2.0)), 1)
 	var perto := _borra(tudo, w, h, nivel)
 	var longe := _borra(tudo, w, h, nivel + 2)
+	# Sombra projetada de verdade: a luz varre o corpo inteiro, com a cabeça no caminho, e cada camada recebe o que caiu nela.
+	var lp := luz(lado)
+	var cab := tudo.duplicate()
+	for j in h:
+		var y := area.position.y + (j + 0.5) / malha
+		if y > 1.12: break
+		for i in w:
+			var x := area.position.x + (i + 0.5) / malha
+			var d := 1.0 - x * x / 0.46 - (y - 0.05) * (y - 0.05) / 1.08
+			if d > 0.0: cab[j * w + i] = maxf(cab[j * w + i], 0.75 + 0.62 * sqrt(d))
 	for n in 2:
-		if alturas[n] != null: saida[n] = _acende(alturas[n], perto, longe, mats[n], w, h, malha, lado, pele)
+		if alturas[n] == null: continue
+		var som := Relevo._sombras(alturas[n], w, h, 1.0 / malha, lp, cab)
+		for q in w * h: som[q] = smoothstep(0.1, 0.42, som[q])
+		som = _borra(som, w, h, 2 if malha > 20.0 else 1)
+		saida[n] = _acende(alturas[n], perto, longe, som, mats[n], w, h, malha, lado, pele, claro)
 	return saida
 
 
-static func _acende(z: PackedFloat32Array, perto: PackedFloat32Array, longe: PackedFloat32Array, m: PackedByteArray, w: int, h: int, malha: float, lado: float, pele: Color) -> Image:
-	var lp := Vector3(-0.58 * -lado * -1.0, -0.52, 0.72).normalized()
-	if lado > 0.0: lp.x = absf(lp.x)
-	else: lp.x = -absf(lp.x)
+static func luz(lado: float) -> Vector3: return Vector3((0.62 if lado > 0.0 else -0.62), -0.56, 0.66).normalized()
+
+
+static func _acende(z: PackedFloat32Array, perto: PackedFloat32Array, longe: PackedFloat32Array, sombra: PackedFloat32Array, m: PackedByteArray, w: int, h: int, malha: float, lado: float, pele: Color, claro_: float) -> Image:
+	var lp := luz(lado)
 	var meio := (lp + Vector3(0, 0, 1)).normalized()
 	var b := PackedByteArray(); b.resize(w * h * 4)
 	var fe := PackedByteArray(); fe.resize(w * h)
 	var lim := malha * 0.5
-	var sx := roundi(signf(lp.x) * 0.26 * malha)
-	var sy := -roundi(0.3 * malha)
-	var base := 0.44 * 0.9 + 0.74 * pow((lp.z + 0.12) / 1.12, 1.1)
+	var base := 0.37 * 0.9 + 0.95 * pow((lp.z + 0.12) / 1.12, 1.15)
 	var sp := Color(pele.r * 0.42, pele.g * 0.2, pele.b * 0.16)          # a sombra da pele puxa para o vermelho
 	for j in h:
 		for i in w:
@@ -339,19 +383,18 @@ static func _acende(z: PackedFloat32Array, perto: PackedFloat32Array, longe: Pac
 			var ny := gy * nz
 			var zz := z[q]
 			var oc := clampf(1.0 - maxf(0.0, perto[q] - zz - 0.01) * 1.9 - maxf(0.0, longe[q] - zz) * 0.55, 0.3, 1.0)
-			var i2 := clampi(i + sx, 0, w - 1)
-			var j2 := clampi(j + sy, 0, h - 1)
-			var som := 1.0 - clampf((perto[j2 * w + i2] - zz - 0.16) * 1.5, 0.0, 0.62)
+			var som := 1.0 - 0.74 * clampf(sombra[q], 0.0, 1.0)
 			var nl := nx * lp.x + ny * lp.y + nz * lp.z
 			var pr := m[o + 2] / 255.0
 			var ep := m[o] / 255.0
-			var lz: float = (0.44 * oc * (0.9 - 0.28 * ny) + 0.74 * pow(clampf((nl + 0.12) / 1.12, 0.0, 1.0), 1.1) * som) / base
+			var lz: float = (0.37 * oc * (0.9 - 0.34 * ny) + 0.95 * pow(clampf((nl + 0.12) / 1.12, 0.0, 1.0), 1.15) * som) / base
+			if ep < 0.5 and lz < 1.0: lz = lerpf(lz, 1.0, 0.42 * claro_)
 			var fr := 1.0 - nz
-			lz += fr * fr * 0.55 * clampf(-nx * signf(lp.x), 0.0, 1.0) * oc          # luz de volta na borda de lá
+			lz += fr * fr * 0.42 * clampf(-nx * signf(lp.x), 0.0, 1.0) * oc          # luz de volta na borda de lá
 			if ep > 0.5 and pr > 0.0: lz = lerpf(lz, lerpf(1.0, oc * som, 0.75), pr)
 			var br := m[o + 1] / 255.0
 			var nh := maxf(nx * meio.x + ny * meio.y + nz * meio.z, 0.0)
-			var es := 0.0
+			var es := fr * fr * 0.03 * oc if ep < 0.5 else 0.0            # a felpa do pano clareia o contorno
 			if br > 0.02:
 				if ep > 0.5: es = (pow(nh, 9.0) * 0.16 + pow(nh, 26.0) * 0.3) * br * som * oc * (1.0 - pr)
 				else: es = (pow(nh, 9.0) * 0.16 * (1.0 - pr) + pow(nh, 26.0 + 60.0 * pr) * (0.3 + 0.35 * pr)) * br * som * oc

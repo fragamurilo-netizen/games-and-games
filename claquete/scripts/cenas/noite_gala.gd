@@ -37,6 +37,14 @@ func monta() -> void:
 	cats.sort_custom(func(a, b): return _peso(a) < _peso(b))
 	if cats.size() > 8: cats = cats.slice(cats.size() - 8)
 	cena.mundo = Rect2(0, 0, 34, 34)
+	cena.dens = 1.8
+	cena.dens_piso = 1.8
+	cena.relevo = [8.0, 12.75]
+	cena.passo = 0.5
+	for x in [6.0, 26.0]: cena.lampadas.append([x, 5.0, 7.0, Color(1.0, 0.7, 0.4)])
+	for k in 9: cena.lampadas.append([4.0 + k * 3.2, 11.6, 2.6, Color(1.0, 0.8, 0.5)])
+	cena.lampadas.append([16.0, 24.0, 17.0, Color(0.42, 0.22, 0.26)])
+	cena.acende({"sol": Vector3(0.3, 0.62, 0.72).normalized(), "cor": Color(1.75, 1.45, 1.05), "ceu": Color(0.15, 0.115, 0.17), "rebate": Color(0.1, 0.05, 0.05), "noite": 1.0, "foco": Vector4(PALCO.x, PALCO.y - 2.0, 6.5, 14.0)})
 	var moderno: bool = m.ano() >= 1990
 	cena.piso("gala|%s" % moderno, _sala.bind(moderno), 12.0)
 	for l in [5.2, 27.2]:
@@ -70,10 +78,7 @@ func monta() -> void:
 			g.gy = y + 0.25
 			g.ritmo = r.randf_range(0.9, 1.6)
 			g.faz("senta", 270.0)
-			g.self_modulate = Color(0.62, 0.56, 0.66)
 			plat.append(g)
-	poca(PALCO.x, PALCO.y - 1.5, 9.0, Color(1, 0.86, 0.6, 0.5))
-	poca(10.0, 21.0, 12.0, Color(0.5, 0.2, 0.3, 0.3))
 	enquadra(15.5, 12.5, 1.6, 1.36, true)
 	corpo = Ui.enche(Ui.coluna([], 12))
 	placar = Ui.rot("", 17, Ui.AMARELO, true)
@@ -269,6 +274,7 @@ func saidas() -> Array:
 # ---------------------------------------------------------------- desenho
 
 static func _sala(i: Iso, moderno: bool) -> void:
+	i.mat = "feltro"
 	i.topo(0, 0, 34, 34, 0, Color("2c1a22"))
 	for y in range(14, 34, 2): i.topo(3.2, y, 29, y + 1.0, 0, Color("331f28"))
 	i.topo(14.6, 12, 17.4, 34, 0, Color("a3152c"))
@@ -287,9 +293,10 @@ static func _sala(i: Iso, moderno: bool) -> void:
 		i.s.pinta("M%s %sQ%s %s %s %sZ" % [Svg.f(k * 2 * i.e), Svg.f(0), Svg.f((k * 2 + 1) * i.e), Svg.f(2.6 * i.e), Svg.f((k * 2 + 2) * i.e), Svg.f(0)], Color("7d2034"))
 		i.s.traco(Svg.reta([Vector2(k * 2, 0) * i.e, Vector2(k * 2 + 2, 0) * i.e], false), Color("d8ab4c"), 0.16 * i.e)
 	i.s.fecha()
+	i.mat = "assoalho"
 	# palco com degraus e luzes na beirada
 	i.caixa(2.4, 2.1, 0, 27.4, 9.0, ALTO, Color("5a3a24"), Color("a8713f"))
-	for k in 13: i.topo(2.4, 2.6 + k * 0.66, 29.8, 2.64 + k * 0.66, ALTO, Color("8f5d33"))
+	if i.geo == null: for k in 13: i.topo(2.4, 2.6 + k * 0.66, 29.8, 2.64 + k * 0.66, ALTO, Color("8f5d33"))
 	for k in 3: i.caixa(14.2, 11.1, 0, 3.6, 1.5 - k * 0.5, ALTO * (k + 1) / 3.0, Color("7d1a2c"), Color("b91d35"))
 	for k in 24:
 		if k in [10, 11, 12]: continue
@@ -299,6 +306,7 @@ static func _sala(i: Iso, moderno: bool) -> void:
 
 
 static func _poltrona(i: Iso) -> void:
+	i.mat = "feltro"
 	var c := Color("7a1b2e")
 	i.caixa(0.05, 0.1, 0.0, 0.85, 0.65, 0.42, c.darkened(0.15), c)
 	i.caixa(0.05, 0.75, 0.0, 0.85, 0.16, 0.95, c)

@@ -76,6 +76,8 @@ func chao(i: Iso) -> void:
 	var a: Vector2 = g.position
 	var b: Vector2 = g.end
 	var cor := cor_do_chao(d)
+	var solo: String = {"tabua": "assoalho", "carpete": "feltro", "xadrez": "ceramica", "azulejo": "ceramica", "marmore": "ceramica", "cimento": "laje", "metal": "metal", "asfalto": "asfalto", "terra": "terra", "pedra": "calcada", "areia": "areia", "grama": "grama"}[d.piso]
+	if i.geo: i.mat = solo if fora else "laje"
 	if fora:
 		i.topo(a.x, a.y, b.x, b.y, 0, cor.darkened(0.06))
 		_textura_fora(i, d, cor)
@@ -83,6 +85,7 @@ func chao(i: Iso) -> void:
 		# o galpão do estúdio: piso preto fosco, paredes acolchoadas, passarela de luz
 		i.topo(0, 0, b.x, b.y, 0, Color("3a3d44"))
 		for x in range(2, int(b.x), 2): i.s.traco(Svg.reta([i.p(x, 0), i.p(x, b.y)], false), Color(0, 0, 0, 0.16), 1.2)
+		if i.geo: i.mat = "feltro"
 		i.face_y(0, b.x, 0, 0, 9, Color("4a4f5a")); i.face_x(0, 0, b.y, 0, 9, Color("5b616e"))
 		i.na_y(0, 0, 9); for x in int(b.x / 1.5): i.r2(x * 1.5 + 0.05, 0.1, 1.38, 8.8, Color("434853" if x % 2 else "3d424c"))
 		i.s.fecha(); i.na_x(0, b.y, 9); for x in int(b.y / 1.5): i.r2(x * 1.5 + 0.05, 0.1, 1.38, 8.8, Color("2f333c" if x % 2 else "2a2e36"))
@@ -90,6 +93,7 @@ func chao(i: Iso) -> void:
 		for z in [7.6, 8.0]: i.s.traco(Svg.reta([i.p(0.1, b.y, z), i.p(0.1, 0.1, z), i.p(b.x, 0.1, z)], false), Color("171a1f"), 3.0)
 		for x in range(2, int(b.x), 3): i.bola(x, 0.5, 7.3, 0.3, Color("20242a")); i.s.pinta(Svg.oval(i.p(x, 0.7, 7.2), 0.17 * i.e, 0.17 * i.e), Color("ffeec2"))
 	var alto: float = d.get("alto", 4.3)
+	if i.geo: i.mat = "feltro" if digital else solo
 	if digital:
 		var v := Color("46b562")
 		i.topo(O.x - 0.5, O.y - 0.5, O.x + T.x + 0.4, O.y + T.y + 0.6, 0.01, v)
@@ -101,6 +105,7 @@ func chao(i: Iso) -> void:
 		i.s.fecha()
 	else:
 		if not fora or d.piso in ["asfalto", "pedra", "cimento"]: _piso_do_set(i, d, cor)
+		if i.geo: i.mat = "reboco" if fora else ("feltro" if set_ in ["palco", "teatro"] else ("metal" if set_ == "nave" else "liso"))
 		if d.has("ceu"): _skyline(i)
 		if d.has("parede"): _paredes(i, d, alto)
 	# marcas de fita onde o elenco para
@@ -108,7 +113,8 @@ func chao(i: Iso) -> void:
 	# trilhos da câmera
 	if trilho: for y in [12.62, 13.5]: i.s.traco(Svg.reta([i.p(6.2, y, 0.06), i.p(13.4, y, 0.06)], false), Color("aab3ba"), 0.09 * i.e)
 	if trilho: for x in 13: i.s.traco(Svg.reta([i.p(6.4 + x * 0.57, 12.45, 0.03), i.p(6.4 + x * 0.57, 13.67, 0.03)], false), Color("6b4d31"), 0.12 * i.e)
-	if not claro:
+	i.mat = ""
+	if not claro and i.geo == null:
 		var o := i.p(MEIO.x, MEIO.y); var raio := 13.0 * i.e
 		var esc := Color("05070d") if not noite else Color("060b1c")
 		var r := PackedVector2Array([i.p(a.x, b.y), i.p(a.x, b.y, 9.5), i.p(a.x, a.y, 9.5), i.p(b.x, a.y, 9.5), i.p(b.x, a.y), i.p(b.x, b.y)])
@@ -147,6 +153,7 @@ func _piso_do_set(i: Iso, d: Dictionary, cor: Color) -> void:
 		"metal": for x in 6: for y in 4: i.topo(x0 + x * 1.5 + 0.06, y0 + y * 1.6 + 0.06, x0 + x * 1.5 + 1.44, y0 + y * 1.6 + 1.54, 0.0, cor.lightened(0.07 + 0.03 * ((x + y) % 2)))
 	if d.has("tapete"):
 		var tc := Color(d.tapete)
+		if i.geo: i.mat = "feltro"
 		i.topo(x0 + 2.2, y0 + 1.7, x0 + 7.2, y0 + 5.2, 0.01, tc.lightened(0.25)); i.topo(x0 + 2.4, y0 + 1.9, x0 + 7.0, y0 + 5.0, 0.01, tc); i.topo(x0 + 2.8, y0 + 2.3, x0 + 6.6, y0 + 4.6, 0.01, tc.lightened(0.1))
 
 
@@ -165,7 +172,7 @@ func _skyline(i: Iso) -> void:
 func _paredes(i: Iso, d: Dictionary, h: float) -> void:
 	var p := Color(d.parede)
 	var x0 := O.x; var y0 := O.y; var x1 := O.x + T.x; var y1 := O.y + T.y
-	i.face_y(x0, x1, y0, 0, h, p); i.face_x(x0, y0, y1, 0, h, p.lightened(0.1))
+	i.face_y(x0, x1, y0, 0, h, p); i.face_x(x0, y0, y1, 0, h, p.lightened(0.1) if i.geo == null else p)
 	# espessura da tapadeira e escoras: é cenário, não casa
 	for q in [[x0 - 0.16, y0 - 0.16, x1, y0], [x0 - 0.16, y0 - 0.16, x0, y1]]: i.topo(q[0], q[1], q[2], q[3], h, Color("c9a878"))
 	i.face_y(x0 - 0.16, x0, y1, 0, h, Color("b08d5e")); i.face_x(x1, y0 - 0.16, y0, 0, h, Color("b08d5e"))
@@ -175,7 +182,7 @@ func _paredes(i: Iso, d: Dictionary, h: float) -> void:
 		var larg := T.x if lado == 0 else T.y
 		if lado == 0: i.na_y(x0, y0, h)
 		else: i.na_x(x0, y1, h)
-		var esc := 0.0 if lado == 0 else 0.3
+		var esc := 0.0 if lado == 0 or i.geo != null else 0.3
 		var rod := p.darkened(0.3 + esc * 0.5)
 		if d.piso in ["asfalto", "pedra", "terra"] or set_ in ["galpao", "castelo", "porao"]:   # tijolo ou pedra aparente
 			var rr := RandomNumberGenerator.new(); rr.seed = 3 + lado

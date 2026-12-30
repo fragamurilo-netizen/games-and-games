@@ -17,11 +17,11 @@ const CORTES_M := [[1936, ["lambido", "lambido", "lambido", "repartido", "repart
 const CORTES_F := [[1924, ["coque", "coque", "coque", "ondas_20", "ondas_20", "longo_cachos", "cachos_curtos"]],
 	[1935, ["ondas_20", "ondas_20", "ondas_20", "melindrosa", "coque"]],
 	[1957, ["diva_40", "diva_40", "ondas_50", "ondas_50", "ondas_50", "coque", "rolinhos"]],
-	[1967, ["capacete_60", "ondas_50", "chanel", "chanel", "medio", "coque", "pixie"]],
-	[1980, ["longo_70", "longo_70", "longo_liso", "farrah", "medio", "medio", "chanel", "pixie"]],
+	[1967, ["capacete_60", "ondas_50", "chanel", "chanel", "medio", "coque", "chanel"]],
+	[1980, ["longo_70", "longo_70", "longo_liso", "farrah", "medio", "medio", "chanel", "longo_ondas"]],
 	[1993, ["permanente", "farrah", "medio", "medio", "chanel", "chanel", "longo_ondas", "longo_liso"]],
-	[3000, ["longo_ondas", "longo_ondas", "longo_liso", "longo_lado", "longo_lado", "medio", "medio", "chanel", "chanel", "longo_cachos", "pixie", "rabo", "coque", "franja_veu", "chanel_franja"]]]
-const CORTES_SENHORA := ["chanel", "chanel", "pixie", "pixie", "medio", "cachos_curtos", "coque"]
+	[3000, ["longo_ondas", "longo_ondas", "longo_liso", "longo_lado", "longo_lado", "medio", "medio", "chanel", "chanel", "longo_cachos", "longo_ondas", "rabo", "coque", "franja_veu", "chanel_franja"]]]
+const CORTES_SENHORA := ["chanel", "chanel", "chanel", "medio", "medio", "ondas_50", "cachos_curtos", "coque"]
 
 static func ficha(p: Dictionary, ano: int) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
@@ -34,11 +34,19 @@ static func ficha(p: Dictionary, ano: int) -> Dictionary:
 	var tex := int(Fisico.pesado(rng, {"0": c[2][0], "1": c[2][1], "2": c[2][2], "3": c[2][3]}))
 	f.merge({"altura": float(p.altura), "peso": float(p.peso), "semente": hash(p.id) & 0x7fffffff, "pele": clampf(rng.randfn(c[0], c[1]), 0.02, 0.95), "subtom": rng.randf_range(-0.5, 0.5),
 		"cor": Fisico.pesado(rng, BRANCO_NORTE if reg == "america_norte" else r[1]), "olhos": Fisico.pesado(rng, r[2]), "gris_ini": rng.randf_range(40, 54), "gris_vel": rng.randf_range(0.8, 1.3),
-		"batom": 0.32 * fem, "sombra": 0.25 * fem, "aprox": true}, true)
+		"batom": 0.5 * fem, "sombra": 0.38 * fem, "brinco": absi(hash([p.id, "brinco"])) % 3 if fem > 0.5 else 0, "aprox": true}, true)
 	for k in Fisico.FORMA: f[k] = clampf(rng.randfn(0.0, 0.42), -1.0, 1.0)
 	Figurino.Identidade.ossos(f, 0.8)
 	f.palpebra = clampf(rng.randfn(c[3], 0.12), -1.0, 1.0)
-	if fem < 0.5:
+	if fem > 0.5:      # sem medida do rosto, os sinais que se leem de longe ficam do lado feminino: maxilar fino, sobrancelha leve, boca cheia
+		f.mandibula = minf(f.mandibula, 0.1) - 0.3
+		f.queixo_larg = minf(f.queixo_larg, 0.1) - 0.25
+		f.sob_esp = minf(f.sob_esp, 0.0) - 0.2
+		f.sob_arco = maxf(f.sob_arco, 0.0) + 0.2
+		f.labio_sup = clampf(f.labio_sup + 0.25, -0.2, 1.0)
+		f.labio_inf = clampf(f.labio_inf + 0.25, -0.2, 1.0)
+		f.orelha = minf(f.orelha, 0.0) - 0.4
+	else:
 		f.barba = ["", "", "", "", "rala", "rala", "bigode" if ano < 1990 else "curta", "cavanhaque"][rng.randi() % 8]
 		if rng.randf() < 0.3: f.merge({"calv_ini": rng.randf_range(28, 50), "calv_vel": rng.randf_range(0.5, 1.4)}, true)
 	var t: Array = Banco.tracos.get(String(p.id).substr(1), [])

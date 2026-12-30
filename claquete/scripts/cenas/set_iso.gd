@@ -48,6 +48,10 @@ static func novo(jogo_, f_: Dictionary, k_: int) -> SetIso:
 func _monta() -> void:
 	dens = 2.4
 	_r.seed = hash([f.id, k])
+	solar = Solar.ligado()
+	dens_piso = dens
+	relevo = [10.0, 10.2]
+	passo = 0.42
 	_meio.x += 0.45 * opcoes.marca
 	fora = c.ext and not _digital()
 	claro = fora and not c.noite
@@ -61,6 +65,7 @@ func _monta() -> void:
 	fundo.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(fundo)
 	move_child(fundo, 0)
+	_acende_set(d)
 	var des := CenarioIso.new(d, {"set": c.set, "noite": c.noite, "fora": fora, "claro": claro, "digital": _digital(), "mundo": mundo, "marcas": _marcas()})
 	piso("set|%s|%s|%s|%s|%d|%d" % [c.set, c.noite, fora, _digital(), opcoes.marca, c.quem.size()], func(i: Iso): des.chao(i), 9.5)
 	if not _digital():
@@ -84,22 +89,30 @@ func _digital() -> bool:
 func _movel(n: String, x: float, y: float, cor := "7c3a35") -> Sprite2D:
 	var q: Array = Mobilia.PLANTA[n].map(func(v): return v * AMPLIA)
 	var op := {"cor": cor, "ano": m.ano()}
+	var geo := relevo if solar else []
+	var anda := n == "camera"
 	var esc := ESC * dens          # o desenho roda em outra thread e não pode depender desta tela
 	var sp := poe("mob|%s|%s|%d" % [n, cor, m.ano() / 6], func():
 		var s := Svg.new()
-		Mobilia.desenha(Iso.new(s, esc * AMPLIA), n, op)
-		return Predios.recorte(s, q, esc), x, y, q)
-	sp.self_modulate = _tom(x + q[0] * 0.5, y + q[1] * 0.5)
+		var i := Iso.new(s, esc * AMPLIA)
+		if geo: i.grava(anda)
+		Mobilia.desenha(i, n, op)
+		return Predios.recorte(s, q, esc, i, geo, AMPLIA), x, y, q, Callable(), anda, AMPLIA)
 	return sp
 
 
-## Luz que chega em cada ponto: cheia dentro do cenário, penumbra na equipe.
-func _tom(x: float, y: float) -> Color:
-	if claro: return Color.WHITE
-	var longe := Vector2(x, y).distance_to(_meio)
-	var t := 1.0 - smoothstep(4.2, 8.5, longe)
-	var fraca := Color(0.42, 0.46, 0.6) if not c.noite else Color(0.34, 0.4, 0.58)
-	return fraca.lerp(Color(1.0, 0.97, 0.92) if not c.noite else Color(0.86, 0.9, 1.0), t)
+## Um refletor principal de lado, luz fraca de enchimento e as luzes do próprio cenário. Na externa de dia, sol.
+func _acende_set(d: Dictionary) -> void:
+	for q in d.m:
+		var l: Array = {"abajur": [3.0, Color(1.0, 0.72, 0.38)], "tocha": [3.6, Color(1.0, 0.55, 0.2)], "poste": [4.6, Color(1.0, 0.8, 0.5)], "console": [2.2, Color(0.35, 0.7, 1.0)]}.get(q[0], [])
+		if l: lampadas.append([O.x + q[1] + 0.3, O.y + q[2] + 0.4, l[0], l[1]])
+	if claro:
+		var dia := Solar.do_dia({"quente": 16.6, "fria": 9.0}.get(opcoes.luz, 14.2))
+		dia.noite = 0.0
+		acende(dia)
+		return
+	var tom: Color = {"quente": Color(1.9, 1.25, 0.68), "fria": Color(0.86, 1.24, 1.85), "projetor": Color(1.5, 1.4, 0.98)}.get(opcoes.luz, Color(1.75, 1.5, 1.14) if not c.noite else Color(0.72, 0.92, 1.45))
+	acende({"sol": Vector3(0.56, 0.52, 0.66).normalized(), "cor": tom, "ceu": Color(0.24, 0.265, 0.34) if not c.noite else Color(0.11, 0.145, 0.27), "rebate": Color(0.1, 0.085, 0.07), "noite": 0.75 if not c.noite else 1.0, "foco": Vector4(_meio.x, _meio.y - 0.4, 4.6, 9.2)})
 
 
 # ---------------------------------------------------------------- gente
@@ -131,9 +144,7 @@ func _poe_gente(fi: Dictionary, op: Dictionary, o: Vector2, esc: float, nome: St
 	g.set_meta("papel", papel)
 	g.set_meta("id", id)
 	g.set_meta("casa", o)
-	g.self_modulate = _tom(o.x, o.y)
-	objetos.add_child(g)
-	return g
+	return anda(g)
 
 
 ## Gente inventada da equipe, vestida como se trabalhava em cada época.
@@ -325,7 +336,6 @@ func _process(dt: float) -> void:
 	if not is_visible_in_tree(): return
 	falta -= dt
 	if falta <= 0.0: _proximo()
-	for g in [equipe.maquiagem, equipe.claquete, equipe.carrega]: g.self_modulate = _tom(g.gx, g.gy)
 	if _luz_rec: _luz_rec.modulate.a = (0.55 + 0.45 * sin(Time.get_ticks_msec() * 0.006)) if estado == 2 and f.fase != "pre" else 0.16
 	for i in _feixes.size(): _feixes[i].modulate.a = lerpf(_feixes[i].modulate.a, 1.0 if estado in [1, 2] else 0.55, dt * 3.0)
 

@@ -34,6 +34,12 @@ func _init() -> void:
 	super()
 	mundo = Rect2(-4, 4, 128, 100)
 	zoom_min = 0.42
+	solar = Solar.ligado()
+	dens = 1.5
+	area = Rect2(-50, -12, 200, 142)
+	for y in [24.9, 53.2, 78.4]:
+		for k in 9: lampadas.append([4.3 + k * 14.4, y + 0.3, 8.5, Color(1.0, 0.8, 0.5)])
+	for q in [[51.6, 25.5, 9.0, Color(1.0, 0.75, 0.4)], [26, 97.5, 8.0, Color(1.0, 0.35, 0.6)], [94.5, 80, 6.0, Color(1.0, 0.7, 0.45)], [63, 99.5, 7.0, Color(1.0, 0.85, 0.6)], [94, 25, 6.0, Color(0.6, 0.5, 1.0)], [111, 25, 7.0, Color(1.0, 0.85, 0.6)], [77, 78.5, 6.0, Color(0.5, 0.75, 1.0)]]: lampadas.append(q)
 	rng.seed = 77
 
 
@@ -43,7 +49,11 @@ func monta(mundo_: Mundo) -> void:
 	fora.polygon = PackedVector2Array([Vector2(-9000, -6000), Vector2(9000, -6000), Vector2(9000, 8000), Vector2(-9000, 8000)])
 	fora.color = Color("6f8f5b")
 	chao.add_child(fora)
-	_pintaveis.append(fora)
+	if solar:
+		_ilumina(fora, "", 0, 0, false)
+		fora.material.set_shader_parameter("buraco", Vector4(-49, -11, 198, 140))
+	else: _pintaveis.append(fora)
+	_bairro()
 	piso("lote", _chao)
 	_vizinhanca()
 	for k in LUGARES:
@@ -103,7 +113,6 @@ func _opcoes(k: String) -> Dictionary:
 
 func _predio(k: String) -> void:
 	if nos.has(k):
-		_pintaveis.erase(nos[k])
 		nos[k].queue_free()
 	var l: Array = LUGARES[k]
 	var op := _opcoes(k)
@@ -111,7 +120,6 @@ func _predio(k: String) -> void:
 		nos[k] = objeto("lote|%s" % str(op), l[0], l[1], Predios.PLANTA.som, _fachada(op), true)
 	else:
 		nos[k] = predio(_tipo(k), l[0], l[1], op)
-	nos[k].self_modulate = _tinta
 
 
 ## Os projetistas usam medidas da planta. Só os dados de desenho seguem para a fábrica em segundo plano.
@@ -152,39 +160,51 @@ func atualiza() -> void:
 
 
 static func _chao(i: Iso) -> void:
+	i.mat = "grama"
 	i.topo(-4, 4, 124, 104, 0, Color("86a76f"))
 	var r := RandomNumberGenerator.new()
 	r.seed = 5
 	for n in 900:
 		var q := i.p(r.randf_range(-3, 123), r.randf_range(5, 103))
 		i.s.pinta(Svg.oval(q, r.randf_range(4, 22), r.randf_range(2, 9)), Color(Color("7a9d63") if n % 2 else Color("93b37c"), 0.5))
-	var asf := Color("7d8288"); var cal := Color("cfc9bc")
+	i.mat = "calcada"
+	var asf := Color("5d6167"); var cal := Color("cfc9bc")
 	for f in [[-4, 26, 128, 7.5], [-4, 54.5, 128, 7.5], [-4, 79.5, 128, 7.5]]:   # calçadas e ruas ao longo de x
 		i.topo(f[0], f[1] - 1.8, f[0] + f[2], f[1] + f[3] + 1.8, 0, cal)
 	i.topo(58.2, 4, 69.8, 104, 0, cal)
 	for f in [[-4, 26, 128, 7.5], [-4, 54.5, 128, 7.5], [-4, 79.5, 128, 7.5]]:
+		i.mat = "asfalto"
 		i.topo(f[0], f[1], f[0] + f[2], f[1] + f[3], 0, asf)
+		i.mat = "faixa"
 		for x in range(int(f[0]), int(f[0] + f[2]), 5):
 			if x < 55 or x > 70:
 				i.topo(x, f[1] + 3.62, x + 2.4, f[1] + 3.88, 0, Color("e8d9a0"))
+	i.mat = "asfalto"
 	i.topo(60, 4, 68, 104, 0, asf)
+	i.mat = "faixa"
 	for y in range(5, 104, 5):
 		if not (y in range(24, 35) or y in range(52, 63) or y in range(77, 88)):
 			i.topo(63.87, y, 64.13, y + 2.4, 0, Color("e8d9a0"))
 	for y0 in [24.4, 52.9, 77.9]:   # faixas de pedestre
 		for k in 9:
 			i.topo(60.4 + k * 0.86, y0 - 2.3, 60.9 + k * 0.86, y0 + 0.4, 0, Color("e9e6de"))
+	i.mat = "calcada"
 	for a in [[4, 52, 27, 53], [31, 52, 55, 53], [69.8, 52, 94, 53], [22, 23, 39, 24.5], [4, 23, 19, 24.5], [42, 23, 57.5, 24.5], [5, 77, 17, 78], [21, 77, 35, 78], [39, 77, 53, 78], [70, 77, 84, 78]]:
 		i.topo(a[0], a[1], a[2], a[3], 0, Color("dcd5c5"))
-	i.topo(86, 64.5, 108, 77.7, 0, Color("a9a59b"))   # pátio dos trailers
+	i.mat = "asfalto"
+	i.topo(86, 64.5, 108, 77.7, 0, Color("85827a"))   # pátio dos trailers
+	i.mat = "faixa"
 	for k in 8:
 		i.topo(86.6 + k * 2.7, 71.5, 86.75 + k * 2.7, 77.0, 0, Color("e9e6de"))
+	i.mat = "asfalto"
+	i.topo(74.6, 89.6, 99.5, 96.4, 0, Color("6d7075"))
+	i.mat = "faixa"
 	for k in 9:   # estacionamento da frente
 		i.topo(76 + k * 2.7, 90, 76.15 + k * 2.7, 95.5, 0, Color("cfd3d6"))
 
 
 func _paisagem() -> void:
-	var arv := func(n: int) -> Callable: return func(i: Iso): i.rng.seed = n; i.arvore(1.6, 1.6, 0.85 + 0.1 * n, [Color("4f7d4a"), Color("5b8a4f"), Color("6b8f45")][n % 3])
+	var arv := func(n: int) -> Callable: return func(i: Iso): i.rng.seed = n; i.arvore(1.6, 1.6, 1.0 + 0.13 * n, [Color("4f7d4a"), Color("5b8a4f"), Color("6b8f45")][n % 3])
 	var palm := func(i: Iso): i.palmeira(2.2, 2.2, 1.0)
 	for k in 13:
 		var x := 1.0 + k * 9.6
@@ -211,8 +231,49 @@ func _paisagem() -> void:
 	for q in [[10, 24.0], [30, 24.0], [47, 24.0], [77, 24.4], [11, 77.4], [27, 77.4], [46, 77.4]]:
 		objeto("banco", q[0], q[1], [1.8, 0.6, 1.1], func(i: Iso): i.banco(0, 0.1))
 	objeto("fonte", 37, 89.2, [7, 7, 3.4], _fonte)
+	for q in [[-3.6, 8.0, 15.0], [-3.6, 36.0, 15.6], [-3.6, 64.4, 12.0], [-3.6, 89.5, 13.0]]:      # sebe em volta do lote
+		_sebe(q[0], q[1], 0.8, q[2])
+	for q in [[122.6, 8.0, 15.0], [122.6, 36.0, 15.6], [122.6, 64.4, 12.0], [122.6, 89.5, 13.0]]: _sebe(q[0], q[1], 0.8, q[2])
+	for k in 9:
+		if k != 4: _sebe(-2.6 + k * 13.9, 4.6, 12.8, 0.8)
+		if k not in [4, 5]: _sebe(-2.6 + k * 13.9, 102.4, 12.8, 0.8)
 	for q in [[6, 88.6, 9.0, 2.0], [100, 89, 8, 2.4], [36, 99, 9, 2.2]]:
 		objeto("canteiro%d" % int(q[2]), q[0], q[1], [q[2], q[3], 0.8], func(i: Iso): i.canteiro(0, 0, q[2], q[3]))
+
+
+func _sebe(x: float, y: float, w: float, d: float) -> void:
+	objeto("sebe%.1f|%.1f" % [w, d], x, y, [w, d, 1.8], func(i: Iso): i.rng.seed = 3; i.sebe(0, 0, w, d))
+
+
+## Ruas e calçadas do bairro, desenhadas com menos pontos: o material dá o detalhe.
+func _bairro() -> void:
+	var guarda := mundo
+	mundo = Rect2(-50, -12, 200, 142)
+	dens_piso = 0.6
+	var chao_ := piso("bairro", func(i: Iso):
+		var cal := Color("c4beb1"); var asf := Color("5d6167"); var fx := Color("d9d3c0")
+		for q in [[-50, -2.6, 150, 3.4], [-50, 104.6, 150, 110.6]]:
+			i.mat = "calcada"; i.topo(q[0], q[1] - 1.6, q[2], q[3] + 1.6, 0, cal)
+		for q in [[-14.6, -12, -8.0, 130], [128.0, -12, 134.6, 130]]:
+			i.mat = "calcada"; i.topo(q[0] - 1.6, q[1], q[2] + 1.6, q[3], 0, cal)
+		for y in [26.0, 54.5, 79.5]:
+			for q in [[-8.0, -4.0], [124.0, 128.0]]: i.mat = "calcada"; i.topo(q[0], y - 1.8, q[1], y + 9.3, 0, cal)
+		i.mat = "calcada"; i.topo(58.2, 3.0, 69.8, 4.2, 0, cal); i.topo(58.2, 103.8, 69.8, 105, 0, cal)
+		i.mat = "asfalto"
+		for q in [[-50, -2.6, 150, 3.4], [-50, 104.6, 150, 110.6], [-14.6, -12, -8.0, 130], [128.0, -12, 134.6, 130]]: i.topo(q[0], q[1], q[2], q[3], 0, asf)
+		for y in [26.0, 54.5, 79.5]:
+			for q in [[-8.2, -3.9], [123.9, 128.2]]: i.topo(q[0], y, q[1], y + 7.5, 0, asf)
+		i.topo(60, 3.2, 68, 4.2, 0, asf); i.topo(60, 103.8, 68, 104.8, 0, asf)
+		i.mat = "faixa"
+		for k in range(-48, 150, 5):
+			for y in [0.4, 107.6]:
+				if absf(k + 11.0) > 5 and absf(k - 131.0) > 5 and absf(k - 64.0) > 6: i.topo(k, y - 0.1, k + 2.3, y + 0.1, 0, fx)
+		for k in range(-11, 130, 5):
+			for x in [-11.3, 131.3]:
+				if absf(k - 0.4) > 5 and absf(k - 107.6) > 5: i.topo(x - 0.1, k, x + 0.1, k + 2.3, 0, fx))
+	if solar: chao_.material.set_shader_parameter("buraco", Vector4(-3, 5, 126, 98))
+	mundo = guarda
+	dens_piso = 1.0
 
 
 ## Bairro em volta, só para o lote não terminar no vazio.
@@ -236,21 +297,46 @@ func _vizinhanca() -> void:
 static func _casa(i: Iso, t: int, w: float, h: float) -> void:
 	var c := Color(["c9b79a", "b0a59a", "d8c9a8", "9aa6b0", "bf9a80"][t])
 	i.sombra(0, 0, w, 9, h)
+	i.mat = ["", "tijolo", "", "", "tijolo"][t]
+	i.rng.seed = 40 + t
 	i.caixa(0, 0, 0, w, 9, h, c)
 	if t in [0, 2]:
 		i.telhado(0, 0, h, w, 9, 2.6, Color(["8d5a48", "", "6f7a86"][t]))
+		if i.geo: i.mat = "tijolo"; i.caixa(w * 0.7, 1.6, h + 0.9, 0.9, 0.9, 2.2, Color("9d5a40")); i.mat = ""
+	elif i.geo:
+		i.terraco(-0.2, -0.2, h, w + 0.4, 9.4, c.darkened(0.1), func():
+			i.ar(1.0, 1.0, h); i.caixa(w * 0.5, 1.0, h, 2.6, 2.4, 2.0, c)
+			i.cilindro(1.9, 5.6, h + 0.5, 1.0, 1.5, Color("d7dbdc")); i.respiro(w - 1.4, 5.2, h); i.ar(w - 3.2, 6.6, h, 0.8), 0.6)
 	else:
 		i.caixa(1, 1, h, 2.2, 2.2, 1.0, c.darkened(0.2))
 	i.na_y(0, 9, h)
-	for a in int(h / 3.0):
+	if i.geo: i.friso(w, h, c)
+	var andares := int(h / 3.0)
+	for a in andares:
 		for k in int((w - 1.0) / 2.2):
+			if a == andares - 1 and k == 1:
+				i.r2(0.85 + k * 2.2, h - 2.5, 1.35, 2.5, Color("4a3326") if t % 2 else Color("355a5e"))
+				i.r2(1.0 + k * 2.2, h - 2.3, 1.05, 0.7, Color("9fb9c4"))
+				continue
 			i.janela(0.9 + k * 2.2, 0.8 + a * 2.9, 1.2, 1.4, (a * 3 + k * 2 + t) % 3 != 0)
 	i.s.fecha()
 	i.na_x(w, 9, h)
-	for a in int(h / 3.0):
+	if i.geo: i.friso(9, h, c, false)
+	for a in andares:
 		for k in 3:
 			i.janela(1.0 + k * 2.6, 0.8 + a * 2.9, 1.2, 1.4, (a + k + t) % 3 == 0)
 	i.s.fecha()
+	if i.geo:
+		if t in [1, 3]:      # sacadas
+			for a in andares - 1:
+				i.caixa(4.9, 9, h - 2.55 - a * 2.9, 2.4, 0.9, 0.14, c.darkened(0.2))
+				i.na_y(4.9, 9.9, h - 1.7 - a * 2.9)
+				i.s.traco(Svg.reta([Vector2(0, 0), Vector2(2.4 * i.e, 0)], false), Color("33383c"), 0.07 * i.e)
+				for k in 9: i.s.traco(Svg.reta([Vector2(k * 0.3, 0) * i.e, Vector2(k * 0.3, 0.72) * i.e], false), Color("33383c"), 0.04 * i.e)
+				i.s.fecha()
+		i.mat = ""
+		i.caixa(2.8, 9, 2.55, 2.0, 0.9, 0.12, c.darkened(0.35))
+		for k in 3: i.arbusto(5.6 + k * 1.1, 9.5, 0.9)
 
 
 static func _fonte(i: Iso) -> void:
@@ -312,7 +398,6 @@ func _elenco() -> void:
 			if p.ator != "" and not quem.has(p.ator) and quem.size() < MAX_ELENCO: quem[p.ator] = "%s na série %s" % [p.nome, s.titulo]
 	for id in elenco.keys():
 		if not quem.has(id) or (id == Fundador.ID and elenco[id].get("ano", 0) != m.ano()):
-			_pintaveis.erase(elenco[id].g)
 			elenco[id].g.queue_free()
 			elenco.erase(id)
 	for id in quem:
@@ -375,7 +460,7 @@ func _carro(n: int) -> void:
 	var tipo: String = ["carrinho", "sedan", "caminhao", "carrinho", "van", "carrinho", "limusine"][n]
 	var c := Color(["f1efe9", "b0203a", "2f6f8c", "e3bd55", "5b8a4f", "f1efe9", "15171a"][n])
 	var w: Array = {"carrinho": [2.4, 1.3], "sedan": [4.3, 1.8], "caminhao": [8.4, 2.5], "van": [5.4, 2.1], "limusine": [7.4, 1.9]}[tipo]
-	var sp := objeto("mov%d" % n, 0, 0, [w[0], w[1], 3.4], func(i: Iso): i.carro(0, 0, c, true, tipo), true)
+	var sp := objeto("mov%d" % n, 0, 0, [w[0], w[1], 3.4], func(i: Iso): i.carro(0, 0, c, true, tipo), true, true)
 	var rua: float = [26.0, 54.5, 79.5][n % 3]
 	var ida := n % 2 == 0
 	carros.append({"n": sp, "y": rua + (4.4 if ida else 1.0), "x": rng.randf_range(0, 120), "v": (5.0 if tipo != "carrinho" else 3.2) * (1.0 if ida else -1.0), "w": w, "o": sp.offset - (tela(0, 0) - tela(w[0] * 0.5, w[1] * 0.5))})
@@ -416,7 +501,7 @@ func passou(p: Vector2) -> void:
 	if k == sobre:
 		return
 	if sobre and nos.has(sobre):
-		nos[sobre].self_modulate = _tinta
+		destaca(nos[sobre], false)
 	sobre = k
 	rotulo.visible = k != ""
 	Ui.limpar(rot_foto)
@@ -429,7 +514,7 @@ func passou(p: Vector2) -> void:
 		rot_sub.visible = true
 		rotulo.reset_size()
 	elif k:
-		nos[k].self_modulate = _tinta.lightened(0.0) * Color(1.16, 1.14, 1.08)
+		destaca(nos[k], true)
 		rot_txt.text = LUGARES[k][3]
 		rot_sub.text = _situacao(k)
 		rot_sub.visible = rot_sub.text != ""

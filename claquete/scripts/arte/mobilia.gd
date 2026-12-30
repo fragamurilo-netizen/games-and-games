@@ -14,8 +14,14 @@ const ACO := Color("8b949c")
 const BREU := Color("1d2025")
 
 
+## De que é feito cada móvel, para a luz calculada.
+const FEITO := {"sofa": "feltro", "poltrona": "feltro", "cama": "feltro", "mesinha": "madeira", "mesa": "madeira", "cadeira": "madeira", "estante": "madeira", "balcao": "madeira", "banco_igreja": "madeira", "tribuna": "madeira", "barril": "madeira", "piano": "ceramica", "penteadeira": "madeira",
+	"fogao": "ceramica", "geladeira": "ceramica", "pia": "ceramica", "bancada": "ceramica", "console": "metal", "arquivo": "metal", "coluna": "reboco", "coluna_partida": "pedra", "altar": "reboco", "pedra": "terra", "moita": "folha", "planta": "folha", "rebatedor": "metal", "refletor": "metal", "camera": "metal", "grua": "metal", "malas": "feltro", "arara": "feltro", "varal": "feltro", "barraca": "feltro", "espera": "feltro"}
+
+
 ## op: {cor, ano}.
 static func desenha(i: Iso, n: String, op := {}) -> void:
+	if i.geo and i.mat == "": i.mat = FEITO.get(n, "liso")
 	var c: Color = Color(op.get("cor", "7c3a35"))
 	var ano: int = op.get("ano", 2027)
 	var q: Array = PLANTA[n]

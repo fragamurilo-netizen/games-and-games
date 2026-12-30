@@ -11,6 +11,13 @@ static func barba(r: Rosto) -> void:
 	var t: Array = TIPOS.get(r.p.barba, [])
 	if t.is_empty() or t[0] <= 0.0:
 		return
+	if r.fino:
+		var fios := Barbas.nova(r)
+		fios.planta(t)
+		if t[0] < 0.5: r.s.recorta(Svg.curva(r.contorno(), true))      # por fazer: o fio é tão curto que não passa do queixo
+		fios.desenha(1)
+		if t[0] < 0.5: r.s.fecha()
+		return
 	var s := r.s
 	var cor := Fisico.cor_cabelo(r.p).lerp(Color("2a1a13"), 0.18)
 	var esc := cor.darkened(0.45)
@@ -37,9 +44,6 @@ static func barba(r: Rosto) -> void:
 		var a: Array = topo[int(k)]
 		var c: Array = topo[mini(int(k) + 1, 7)]
 		dentro.append(r.pos(signf(u) * lerpf(a[0], c[0], k - int(k)), lerpf(a[1], c[1], k - int(k)), 0.01))
-	if r.fino:
-		Feicoes.barba(r, fora, dentro, t)
-		return
 	var volta := dentro.duplicate()
 	volta.reverse()
 	var d := Svg.curva(fora) + "L" + Svg.curva(volta).substr(1) + "Z"
@@ -79,20 +83,22 @@ static func bigode(r: Rosto) -> void:
 	var g: float = t[3]
 	var tipo: String = r.p.barba
 	var y := r.boca_y - 0.105
+	var fios := Barbas.nova(r) if r.fino else null
 	for l in [-1.0, 1.0]:
-		var p := r.linha([[l * 0.012, y + 0.005], [l * 0.09, y - 0.004], [l * 0.17, y + 0.03], [l * 0.235, y + 0.085]], 0.05)
+		var c0 := [[l * 0.012, y + 0.005], [l * 0.09, y - 0.004], [l * 0.17, y + 0.03], [l * 0.235, y + 0.085]]
 		var w := PackedFloat32Array([0.045, 0.075, 0.06, 0.01])
 		if tipo == "bigodinho":
 			w = PackedFloat32Array([0.014, 0.022, 0.018, 0.006])
-			p = r.linha([[l * 0.02, y + 0.03], [l * 0.09, y + 0.022], [l * 0.16, y + 0.05], [l * 0.2, y + 0.075]], 0.05)
+			c0 = [[l * 0.02, y + 0.03], [l * 0.09, y + 0.022], [l * 0.16, y + 0.05], [l * 0.2, y + 0.075]]
 		elif tipo == "guidao":
-			p = r.linha([[l * 0.012, y], [l * 0.12, y + 0.005], [l * 0.23, y + 0.06], [l * 0.33, y + 0.045], [l * 0.38, y - 0.05]], 0.05)
+			c0 = [[l * 0.012, y], [l * 0.12, y + 0.005], [l * 0.23, y + 0.06], [l * 0.33, y + 0.045], [l * 0.38, y - 0.05]]
 			w = PackedFloat32Array([0.05, 0.085, 0.06, 0.035, 0.008])
 		elif tipo == "morsa":
 			w = PackedFloat32Array([0.075, 0.12, 0.12, 0.05])
 		if r.fino:
-			Feicoes.bigode(r, p, w, l, g)
+			fios.bigode(c0, w, l, g, tipo)
 			continue
+		var p := r.linha(c0, 0.05)
 		if g < 0.5:
 			s.pinta(Svg.fita(p, w), Color(cor, 0.4))
 			continue
@@ -103,3 +109,4 @@ static func bigode(r: Rosto) -> void:
 			var j := mini(int(k), p.size() - 2)
 			var c := p[j].lerp(p[j + 1], k - j)
 			s.traco(Svg.reta([c + Vector2(-l * 0.01, -0.03 * g), c + Vector2(l * 0.02, 0.035 * g)], false), Color(cor.darkened(0.45) if i % 2 else cor.lightened(0.25), 0.5), 0.008)
+	if fios: fios.desenha(1)

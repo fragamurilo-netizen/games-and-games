@@ -23,6 +23,10 @@ var w := 48
 var h := 72
 var dirs: Array = RET
 var _chave := ""
+var _cena: CenaIso           ## palco com luz calculada: a pessoa recebe o sol, entra na sombra dos prédios e tem a sua
+var _sombra: Sprite2D
+var _sol := 1.0
+var _confere := 0.0
 
 
 static func novo(ficha_: Dictionary, op_: Dictionary, x: float, y: float, esc := 30.0) -> Figurante:
@@ -65,6 +69,57 @@ func faz(p: String, graus := -1.0, n := -1) -> Figurante:
 	return self
 
 
+const SOMBRA := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform float forca = 0.5;
+varying vec4 q;
+void vertex(){ q = vec4(0.0); }
+void fragment(){
+	float a = 0.0;
+	vec2 r = TEXTURE_PIXEL_SIZE * 0.9;
+	for (int i = 0; i < 9; i++) a += texture(TEXTURE, UV + r * vec2(float(i % 3) - 1.0, float(i / 3) - 1.0)).a;
+	COLOR = vec4(0.03, 0.035, 0.08, a / 9.0 * forca);
+}
+"""
+static var _mat_sombra: Shader
+
+
+func recebe_luz(c: CenaIso) -> void:
+	_cena = c
+	if _mat_sombra == null:
+		_mat_sombra = Shader.new()
+		_mat_sombra.code = SOMBRA
+	_sombra = Sprite2D.new()
+	_sombra.centered = false
+	_sombra.region_enabled = true
+	_sombra.material = ShaderMaterial.new()
+	_sombra.material.shader = _mat_sombra
+	c.chao.add_child(_sombra)
+	tree_exiting.connect(func(): if is_instance_valid(_sombra): _sombra.queue_free())
+
+
+## A silhueta deitada no chão, para o lado contrário do sol.
+func _projeta(dt: float) -> void:
+	if _cena.luz.is_empty(): return
+	_confere -= dt
+	if _confere <= 0.0:
+		_confere = 0.09
+		_sol = _cena.ensolarado(gx, gy, 0.9 + gz)
+		var c := _cena.luz_em(gx, gy, _sol)
+		self_modulate = self_modulate.lerp(c, 1.0 if self_modulate == Color.WHITE else 0.5)
+	var s: Vector3 = _cena.luz.sol
+	var cai := Vector2(-s.x, -s.y) / maxf(s.z, 0.3)
+	var l := Iso.proj(cai.x, cai.y, 0.0, 1.0)      # para onde vai um metro de altura
+	_sombra.texture = texture
+	_sombra.region_rect = region_rect
+	_sombra.offset = Vector2(-w * 0.5, -h * 0.9)
+	_sombra.transform = Transform2D(Vector2(scale.x, 0.0), -l * scale.y, position + Vector2(0, 0.5 - gz * CenaIso.ESC))
+	var brilho: float = _cena.luz.cor.get_luminance()
+	_sombra.material.set_shader_parameter("forca", clampf(brilho * 0.5, 0.0, 0.6) * (0.12 + 0.88 * _sol))
+	_sombra.visible = visible
+
+
 func vai(pontos: Array[Vector2], modo := "anda", chegou := Callable()) -> Figurante:
 	rota = pontos
 	ao_chegar = chegou
@@ -101,3 +156,4 @@ func _quadro() -> void:
 		linha = posmod(int(round(olha / 90.0)), 4)
 	region_rect = Rect2(int(fposmod(tempo, 1.0) * fases) % fases * w, linha * h, w, h)
 	offset = Vector2(-w * 0.5, -h * 0.9 - gz * CenaIso.ESC / scale.y)
+	if _cena: _projeta(get_process_delta_time())

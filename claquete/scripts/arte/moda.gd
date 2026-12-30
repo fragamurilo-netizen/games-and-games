@@ -9,7 +9,8 @@ static func disponiveis(ano: int) -> Array:
 
 static func escolher(p: Dictionary, ano: int) -> String:
 	var v := disponiveis(ano)
-	if p.sexo != "F": v = v.filter(func(k): return k not in ["saia_lapis","vestido_midi","vestido_curto","tenista","saia_midi","short_alfaiataria","cropped","metal","seda","cetim","tweed","canelado","colete_moderno"])
+	if p.sexo == "F": v = v.filter(func(k): return k not in ["terno_moderno", "terno_cruzado", "terno_festa"])
+	else: v = v.filter(func(k): return k not in ["saia_lapis","vestido_midi","vestido_curto","tenista","saia_midi","short_alfaiataria","cropped","metal","seda","cetim","tweed","canelado","colete_moderno"])
 	var i := absi(hash([p.get("visual",p.id), "atelier"]))
 	return v[i % v.size()]
 
@@ -83,9 +84,9 @@ static func tronco(c: Corpo) -> void:
 		c._gola_camisa(branco)
 		if m=="smoking": c._borboleta(b)
 		else: c._gravata(b)
-		c._corpo_do_casaco(0.12,0.49,0.08,0.08)
+		c._corpo_do_casaco(0.12,0.49,0.08,0.0)
 		for l in [-1.0,1.0]:
-			var ombro := c._lado(0.12,0.49,0.08,0.08)
+			var ombro := c._lado(0.12,0.49,0.08,0.0)
 			ombro.append(Vector2(0.19,c.y(0.49)))
 			ombro.append(Vector2(-0.37 if m=="duplo" else -0.053,c.y(0.302)))
 			ombro.append(Vector2(gola*0.82,1.57))

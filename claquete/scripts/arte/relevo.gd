@@ -435,7 +435,7 @@ static func poros() -> Image:
 		v = _alisa(v, w, h)
 		var b := PackedByteArray(); b.resize(w * h * 4)
 		for i in v.size():
-			var a := clampf(absf(v[i]) * 0.13, 0.0, 0.1)
+			var a := clampf(absf(v[i]) * 0.17, 0.0, 0.14)
 			var c := 255 if v[i] > 0.0 else 30
 			b[i * 4] = c if v[i] > 0.0 else 70
 			b[i * 4 + 1] = int(c * 0.92) if v[i] > 0.0 else 12
@@ -508,7 +508,7 @@ static func acende(zs: PackedFloat32Array, w: int, h: int, passo: float, pele: P
 	var volta := _borra(zs, w, h, nivel, 2)
 	var perto := _alisa(_alisa(zs, w, h), w, h)
 	var som_ := _sombras(zs, w, h, passo, lp, tampa)
-	for q in w * h: som_[q] = 1.0 - 0.72 * smoothstep(0.004, 0.085, som_[q])
+	for q in w * h: som_[q] = 1.0 - 0.8 * smoothstep(0.004, 0.075, som_[q])
 	som_ = _alisa(_alisa(som_, w, h), w, h)
 	var lz := PackedColorArray(); lz.resize(w * h)
 	var es := PackedFloat32Array(); es.resize(w * h)
@@ -542,7 +542,7 @@ static func acende(zs: PackedFloat32Array, w: int, h: int, passo: float, pele: P
 			var fr := 1.0 - nz
 			var tras := fr * fr * fr * clampf(-n.x * lado * 1.3 + 0.05, 0.0, 1.0) * clampf(1.0 - n.y * 1.6, 0.0, 1.0) * 3.2
 			var term := exp(-pow((nl * som - 0.1) / 0.17, 2.0))
-			lz[q] = cp_ * dif + ce * (clampf(n.dot(lf) * 0.62 + 0.38, 0.0, 1.0) * oc) + ceu * (oc * (0.8 - 0.35 * n.y)) + cc * tras + quente * term + rebate * (clampf(n.y, 0.0, 1.0) * (0.35 + 0.65 * oc))
+			lz[q] = cp_ * (dif * 1.05) + ce * (clampf(n.dot(lf) * 0.62 + 0.38, 0.0, 1.0) * oc) + ceu * (oc * (0.8 - 0.35 * n.y)) + cc * tras + quente * term + rebate * (clampf(n.y, 0.0, 1.0) * (0.35 + 0.65 * oc))
 			var nh := maxf(n.dot(meio), 0.0)
 			es[q] = (pow(nh, 14.0) * 0.1 + pow(nh, 58.0) * 0.21) * som * fp * oc * (0.75 + 1.0 * escuro + 1.6 * fr)
 		for i in range(0, e): lz[j * w + i] = lz[j * w + e]

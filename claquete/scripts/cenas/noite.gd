@@ -45,6 +45,7 @@ func _abre_noite(jogo_, p_: Dictionary) -> Noite:
 	ceu.set_anchors_preset(PRESET_FULL_RECT)
 	add_child(ceu)
 	cena = CenaIso.new()
+	cena.solar = Solar.ligado()
 	cena.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(cena)
 	brilho = Brilhos.new()

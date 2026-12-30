@@ -80,6 +80,8 @@ func grandes(args: Dictionary) -> Image:
 
 func corpo(f: Dictionary, op: Dictionary, w: int, h: int, tipo := "inteiro") -> Image:
 	var s := Svg.new()
+	op = op.duplicate()
+	op.malha_corpo = clampf(h / Corpo.quadro(tipo, 16.4).size.y * (0.62 if tipo == "inteiro" else 0.42), 10.0, 40.0)
 	var c := Corpo.new(s, f, op)
 	if tipo == "inteiro":
 		c.desenha()
@@ -408,11 +410,17 @@ func reais(args: Dictionary) -> Image:
 					ids.append("Q%d" % Banco.G[i][0])
 					n += 1
 					if n >= int(args.get("cada", 5)): break
-	if args.has("nomes"):
+	if args.has("senhoras"):   # mulheres com mais de 65 anos e sem ficha na curadoria
+		ids = ["Q512420"]
+		for i in range(0, Banco.G.size(), 37):
+			var x := Banco.pessoa("Q%d" % Banco.G[i][0])
+			if x.sexo == "F" and int(x.nasc) < 1960 and int(x.nasc) > 1930 and int(x.morte) == 0 and not Banco.rostos.has(String(x.id).substr(1)): ids.append(x.id)
+			if ids.size() >= 12: break
+	elif args.has("nomes"):
 		var quer := Array(String(args.nomes).split(","))
 		ids = ids.filter(func(i): return Banco.pessoa(i).nome in quer)
 		ids.sort_custom(func(a, b): return quer.find(Banco.pessoa(a).nome) < quer.find(Banco.pessoa(b).nome))
-	elif not args.has("sem"):
+	elif not args.has("sem") and not args.has("senhoras"):
 		ids = ids.slice(int(args.get("de", 0)), int(args.get("ate", 40)))
 	var w := int(args.get("w", 200))
 	var h := int(w * 1.2)
@@ -475,6 +483,23 @@ func penteados(args: Dictionary) -> Image:
 		im.blend_rect(t.imagem(w, 18, Rect2(-w / 180.0 * 0.5, -0.085, w / 180.0, 0.1)), Rect2i(0, 0, w, 18), Vector2i(0, int(w * 1.2) - 18))
 		l.append(im)
 	return grade(l, int(args.get("colunas", 8)), w, int(w * 1.2))
+
+
+## Todas as barbas e bigodes: --o=barbas [--w=400 --tipos=cheia,longa --vira=18]
+func barbas(args: Dictionary) -> Image:
+	var w := int(args.get("w", 400))
+	var l := []
+	var cores := ["castanho_escuro", "loiro", "preto", "ruivo", "castanho", "preto"]
+	for k in String(args.get("tipos", "rala,curta,cheia,longa,cavanhaque,ancora,costeleta,bigode,bigodinho,guidao,morsa,cheia,longa,curta,cheia")).split(","):
+		var i := l.size()
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([k, i])
+		var f := Fisico.sortear(rng, {"fem": 0.0, "regiao": ["sul_europa", "norte_europa", "leste_asia", "norte_europa", "america_latina", "africa"][i % 6], "cabelo": ["lado", "topete", "social", "cortina_k", "tras", "crespo_curto"][i % 6], "calv_ini": 99.0})
+		f.barba = k
+		f.cor = cores[i % 6]
+		if i % 6 == 5: f.textura = 3
+		l.append(cabeca(f, {"idade": 34.0 if i != 13 else 68.0, "expr": ["neutro", "sorriso", "neutro"][i % 3], "vira": [8.0, 26.0, -20.0][i % 3]}, w, w))
+	return grade(l, int(args.get("colunas", 5)), w, w)
 
 
 ## Só a cabeça, bem de perto, para julgar o desenho: --o=perto --nomes="Fulano,Sicrana" [--w=640 --cena=retrato --expr=neutro --ano=2027]

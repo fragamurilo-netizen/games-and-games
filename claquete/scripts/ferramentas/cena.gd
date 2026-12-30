@@ -11,6 +11,8 @@ static var pasta := ProjectSettings.globalize_path("res://build/arte")
 
 func rodar(jogo: Node, args: Dictionary) -> int:
 	OS.low_processor_usage_mode = false
+	Solar.trava = not args.has("simples")
+	Solar.leve = args.has("leve")
 	if args.has("saida"): pasta = args.saida
 	if args.has("escala"): jogo.get_window().content_scale_factor = float(args.escala) / 100.0
 	if args.has("claro"):

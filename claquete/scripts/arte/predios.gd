@@ -6,6 +6,8 @@ extends RefCounted
 const PLANTA := {"portao": [15.0, 3.0, 7.0], "escritorio": [13.0, 10.0, 18.0], "som": [22.0, 15.0, 11.0], "elenco": [12.0, 9.0, 7.5], "roteiros": [10.0, 8.0, 6.0], "pos": [12.0, 10.0, 9.0], "talentos": [12.0, 8.0, 9.0], "clube": [13.0, 8.0, 8.6], "cinema": [14.0, 12.0, 12.0],
 	"atelie": [12.0, 9.0, 8.0], "museu": [14.0, 11.0, 9.5], "banca": [3.6, 2.6, 3.2], "caixa_dagua": [6.0, 6.0, 19.0], "tv": [12.0, 10.0, 11.0], "dados": [11.0, 9.0, 9.0], "aeroporto": [14.0, 10.0, 9.0], "palacio": [24.0, 9.0, 15.0], "cenario": [18.0, 12.0, 8.0], "obra": [14.0, 10.0, 5.0]}
 const F := "LeagueGothic"
+## De que são feitas as paredes. Os outros são de reboco.
+const MATERIAL := {"atelie": "tijolo", "clube": "tijolo", "cinema": "tijolo", "dados": "liso", "pos": "metal", "tv": "liso", "banca": "metal", "aeroporto": "metal"}
 
 
 static func desenha(i: Iso, nome: String, op := {}) -> void:
@@ -16,20 +18,28 @@ static func desenha(i: Iso, nome: String, op := {}) -> void:
 
 
 ## Imagem do prédio com a posição do canto (0,0,0) dentro dela.
-static func imagem(nome: String, esc: float, op := {}, noite := false) -> Dictionary:
+static func imagem(nome: String, esc: float, op := {}, noite := false, geo := [], calcula := false) -> Dictionary:
 	var t: Array = PLANTA[nome]
 	var s := Svg.new()
-	desenha(Iso.new(s, esc, noite), nome, op)
-	return recorte(s, t, esc)
+	var i := Iso.new(s, esc, noite)
+	if geo and not noite: i.grava()
+	i.calcula = calcula
+	i.mat = MATERIAL.get(nome, "")
+	desenha(i, nome, op)
+	return recorte(s, t, esc, i, geo)
 
 
 ## Rasteriza o desenho de uma peça de planta [w, d, h] e diz onde ficou o canto (0,0,0).
-static func recorte(s: Svg, t: Array, esc: float) -> Dictionary:
+static func recorte(s: Svg, t: Array, esc: float, i: Iso = null, relevo := [], amplia := 1.0) -> Dictionary:
 	var esq: float = t[1] * Iso.KX * esc + 2.0 * esc
 	var dir: float = t[0] * Iso.KX * esc + (2.5 + minf(t[2] * 0.36, 9.0)) * esc
 	var cima: float = (t[2] + 5.0) * esc
 	var baixo: float = (t[0] + t[1]) * Iso.KY * esc + 1.6 * esc
-	return {"img": s.imagem(int(esq + dir), int(cima + baixo), Rect2(-esq, -cima, int(esq + dir), int(cima + baixo))), "o": Vector2(esq, cima)}
+	var vb := Rect2(-esq, -cima, int(esq + dir), int(cima + baixo))
+	var im := s.imagem(int(vb.size.x), int(vb.size.y), vb)
+	if i == null or i.geo == null: return {"img": im, "o": Vector2(esq, cima)}
+	var r := Rect2(-1.0, -1.0, t[0] + 2.0, t[1] + 4.0)
+	return Solar.empilha(im, i, vb).merged({"o": Vector2(esq, cima), "alto": Solar.planta(i, r, relevo[0] * amplia, relevo[1] / amplia), "folga": r.position * amplia, "teto": i.tampas.reduce(func(a, q): return maxf(a, q.z), 0.0) * amplia})
 
 
 ## O portão leva o nome na letra da marca e o símbolo num medalhão em cima da viga.
@@ -86,7 +96,9 @@ func escritorio(i: Iso, op: Dictionary) -> void:
 	var c := Color("ead9b5")
 	var an := 2 + nv
 	i.caixa(0, 0, 0, 13, 10, 4.2, c)
-	i.caixa(2.2, 1.6, 4.2, 8.4, 6.6, 3.2 * an, c.lightened(0.03))
+	i.terraco(0, 0, 4.2, 13, 10, c, func():
+		i.caixa(2.2, 1.6, 4.2, 8.4, 6.6, 3.2 * an, c.lightened(0.03))
+		if i.geo: i.ar(11.0, 1.4, 4.2, 0.8), 0.5 if i.geo else 0.0)
 	for a in an:
 		var z := 4.2 + 3.2 * (a + 1)
 		i.na_y(2.2, 8.2, z); 
@@ -97,6 +109,9 @@ func escritorio(i: Iso, op: Dictionary) -> void:
 		i.s.fecha()
 	var zt := 4.2 + 3.2 * an
 	i.caixa(1.9, 1.3, zt, 9.0, 7.2, 0.5, Color("4a0f1c")); i.caixa(4.4, 3.0, zt + 0.5, 4.0, 3.6, 1.6, c)
+	if i.geo:
+		i.ar(2.4, 5.6, zt + 0.5); i.respiro(9.6, 2.2, zt + 0.5); i.respiro(10.1, 2.2, zt + 0.5, 0.55); i.placa_solar(4.7, 3.9, zt + 2.1, 3)
+		i.cilindro(3.2, 2.6, zt + 0.5, 0.05, 3.2, Color("6c757b"))
 	i.na_y(0, 10, 4.2)
 	i.placa("ESCRITÓRIO", F, 1.05, 6.5, 0.95, Color("4a0f1c"), Color("f5c542"))
 	i.r2(5.2, 1.9, 2.6, 2.3, Color("3a2a22")); i.janela(5.4, 2.05, 1.0, 2.1); i.janela(6.6, 2.05, 1.0, 2.1)
@@ -104,9 +119,14 @@ func escritorio(i: Iso, op: Dictionary) -> void:
 	for k in 2: i.janela(8.8 + k * 1.9, 2.0, 1.3, 1.5)
 	i.s.fecha()
 	i.na_x(13, 10, 4.2)
+	i.friso(10, 4.2, c)
 	for k in 4: i.janela(0.9 + k * 2.2, 1.2, 1.4, 1.9, k % 2 == 0)
 	i.s.fecha()
 	i.caixa(4.9, 10, 2.35, 3.2, 1.0, 0.18, Color("7a1f33"))
+	if i.geo:
+		i.topo(4.9, 10, 8.1, 12.4, 0.03, Color("7a1f33"))
+		for x in [4.5, 8.5]: i.vaso(x, 10.7)
+		for k in 3: i.arbusto(1.0 + k * 1.25, 10.6, 0.95); i.arbusto(9.7 + k * 1.2, 10.6, 0.95)
 
 
 func som(i: Iso, op: Dictionary) -> void:
@@ -116,6 +136,9 @@ func som(i: Iso, op: Dictionary) -> void:
 	i.arco(0, 0, 6.6, 22, 15, 3.6, Color(op.get("telhado", "8a3b3f")), c)
 	i.na_y(0, 15, 6.6)
 	i.r2(0, 5.9, 22, 0.7, c.darkened(0.25))
+	if i.geo:
+		for k in 5: i.s.pinta(Svg.ret((0.35 + k * 5.35) * i.e, 0, 0.34 * i.e, 5.9 * i.e), c.lightened(0.1)); i.s.pinta(Svg.ret((0.69 + k * 5.35) * i.e, 0, 0.1 * i.e, 5.9 * i.e), Color(0, 0, 0, 0.2))
+		i.r2(0, 0, 22, 0.32, c.darkened(0.2)); i.s.pinta(Svg.ret(0, 0.32 * i.e, 22 * i.e, 0.16 * i.e), Color(0, 0, 0, 0.3))
 	i.r2(1.2, 1.4, 6.4, 5.2, Color("5b6a72"), 0.05)
 	for k in 6: i.r2(1.2, 1.4 + k * 0.86, 6.4, 0.09, Color("45525a"))
 	i.texto("ESTÚDIO", F, 1.5, 10.9, 2.3, Color("4a0f1c"), 0.5)
@@ -130,12 +153,23 @@ func som(i: Iso, op: Dictionary) -> void:
 	for k in 6: i.r2(4.4, 1.1 + k * 0.9, 6.2, 0.09, Color("39444b"))
 	i.texto(str(n), F, 2.4, 7.5, 4.9, Color(1, 1, 1, 0.5), 0.5)
 	i.s.fecha()
-	i.caixa(4, 6.4, 10.0, 1.8, 1.8, 0.9, Color("9aa3a9")); i.caixa(14, 6.4, 10.0, 1.8, 1.8, 0.9, Color("9aa3a9"))
+	if i.geo:
+		i.mat = "metal"
+		i.duto(6.6, 7.0, 9.9, 7.6, 0.7)
+		for x in [4.4, 14.2]: i.ar(x, 6.7, 9.95, 1.35)
+		i.mat = ""
+		for x in [2.2, 11.0, 18.6]: i.respiro(x, 5.0, 9.6, 0.9)
+		for x in [7.9, 13.4]: i.caixa(x, 15.0, 0, 0.2, 0.55, 1.0, Color("d8b13c"))
+		i.caixote(20.4, 15.2, 0.7); i.caixa(8.5, 15.05, 2.0, 0.5, 0.5, 0.6, Color("4b555b"))
+		i.caixa(1.0, 15.0, 5.35, 6.8, 1.1, 0.16, Color("5a656c"))
+	else:
+		i.caixa(4, 6.4, 10.0, 1.8, 1.8, 0.9, Color("9aa3a9")); i.caixa(14, 6.4, 10.0, 1.8, 1.8, 0.9, Color("9aa3a9"))
 
 
 func elenco(i: Iso, _op: Dictionary) -> void:
 	var c := Color("cfe0da")
 	i.caixa(0, 0, 0, 12, 9, 5.4, c); i.caixa(-0.3, -0.3, 5.4, 12.6, 9.6, 0.6, Color("2f6f73"))
+	if i.geo: i.terraco(-0.3, -0.3, 6.0, 12.6, 9.6, Color("2f6f73"), func(): i.ar(1.2, 1.4, 6.0); i.claraboia(5.0, 2.6, 6.0, 3.0, 1.8); i.respiro(10.4, 1.6, 6.0); i.ar(8.6, 5.4, 6.0, 0.85), 0.4)
 	i.na_y(0, 9, 5.4)
 	i.placa("ELENCO", F, 1.45, 6, 1.75, Color("2f6f73"), Color("fff4d8"))
 	i.r2(4.9, 2.6, 2.2, 2.8, Color("234b4e")); i.janela(5.05, 2.75, 0.9, 2.5); i.janela(6.05, 2.75, 0.9, 2.5)
@@ -146,6 +180,9 @@ func elenco(i: Iso, _op: Dictionary) -> void:
 	for k in 3: i.janela(1.0 + k * 2.7, 1.8, 1.7, 1.9, k != 1)
 	i.s.fecha()
 	for k in 5: i.poli([[4.0 + k * 0.8, 9.0, 2.75], [4.8 + k * 0.8, 9.0, 2.75], [4.8 + k * 0.8, 10.0, 2.3], [4.0 + k * 0.8, 10.0, 2.3]], Color("f4efe4") if k % 2 else Color("c0392f"))
+	if i.geo:
+		for x in [3.6, 8.5]: i.vaso(x, 9.7)
+		for k in 2: i.arbusto(0.9 + k * 1.3, 9.6); i.arbusto(9.7 + k * 1.3, 9.6)
 
 
 func roteiros(i: Iso, _op: Dictionary) -> void:
@@ -157,6 +194,15 @@ func roteiros(i: Iso, _op: Dictionary) -> void:
 	i.s.fecha()
 	i.na_x(10, 8, 3.6); i.janela(1.6, 1.0, 1.6, 1.4); i.janela(4.8, 1.0, 1.6, 1.4); i.s.fecha()
 	i.caixa(6.8, 1.2, 4.6, 1.0, 1.0, 2.3, Color("9d5a40"))
+	if i.geo:
+		i.caixa(6.68, 1.08, 6.9, 1.24, 1.24, 0.2, Color("7c4530"))
+		i.mat = "madeira"
+		i.caixa(3.7, 8, 0, 2.5, 1.5, 0.22, Color("8b6a48"))
+		for x in [3.8, 5.95]: i.caixa(x, 9.25, 0.22, 0.14, 0.14, 2.3, Color("f1e7d2"))
+		i.mat = "telha"
+		i.poli([[3.4, 9.8, 2.45], [6.5, 9.8, 2.45], [6.5, 8, 3.15], [3.4, 8, 3.15]], Color("a14b33"))
+		i.mat = ""
+		for k in 3: i.arbusto(0.8 + k * 1.15, 8.7, 0.9, Color("6b8f45")); i.arbusto(7.1 + k * 1.1, 8.7, 0.9)
 	i.caixa(0.6, 9.4, 0, 0.14, 0.14, 1.9, Color("6b4527")); i.caixa(4.2, 9.4, 0, 0.14, 0.14, 1.9, Color("6b4527")); i.caixa(0.5, 9.45, 1.0, 3.9, 0.1, 1.1, Color("6b4527"))
 	i.na_y(0.5, 9.55, 2.1); i.texto("ROTEIROS", F, 0.85, 1.95, 0.88, Color("ffe9b8"), 0.5, true); i.s.fecha()
 
@@ -166,6 +212,7 @@ func talentos(i: Iso, _op: Dictionary) -> void:
 	var c := Color("d9a3ae")
 	var vinho := Color("7c1f38")
 	i.caixa(0, 0, 0, 12, 8, 5.2, c); i.caixa(-0.25, -0.25, 5.2, 12.5, 8.5, 0.5, vinho)
+	if i.geo: i.terraco(-0.25, -0.25, 5.7, 12.5, 8.5, vinho, func(): i.ar(1.0, 1.2, 5.7); i.duto(3.0, 1.6, 5.7, 4.5, 0.6); i.respiro(9.8, 2.0, 5.7); i.ar(9.3, 4.0, 5.7, 0.8), 0.35)
 	i.caixa(2.6, 6.6, 5.7, 6.8, 1.0, 1.9, c.lightened(0.1)); i.caixa(2.4, 6.5, 7.6, 7.2, 1.2, 0.35, vinho)
 	i.na_y(2.6, 7.6, 7.6)
 	i.s.pinta(Bandeira.estrela(Vector2(3.4, 0.98), 0.78), Color("ffd766"))
@@ -191,6 +238,7 @@ func clube(i: Iso, _op: Dictionary) -> void:
 	var c := Color("4a3550")
 	var rosa := Color("ff5c93")
 	i.caixa(0, 0, 0, 13, 8, 5.4, c); i.caixa(-0.2, -0.2, 5.4, 13.4, 8.4, 0.45, Color("2c1f33"))
+	if i.geo: i.terraco(-0.2, -0.2, 5.85, 13.4, 8.4, Color("3a2a42"), func(): i.duto(1.5, 1.0, 5.85, 5.0, 0.6); i.ar(6.8, 0.9, 5.85); i.respiro(3.0, 3.6, 5.85), 0.4)
 	i.caixa(1.2, 6.9, 5.85, 7.4, 0.5, 2.1, Color("22182a"))
 	i.na_y(1.2, 7.4, 7.95)
 	i.texto("REFLETOR", F, 1.5, 3.7, 1.55, rosa, 0.5, true, 0.03)
@@ -210,7 +258,7 @@ func clube(i: Iso, _op: Dictionary) -> void:
 	for k in 3: i.r2(0.8 + k * 2.4, 1.3, 1.6, 2.6, Color("1b1220"), 0.1); i.luz2(0.95 + k * 2.4, 1.45, 1.3, 2.3, Color("ffb36b", 0.55), 0.1)
 	i.s.fecha()
 	i.cilindro(11.2, 2.2, 5.85, 0.5, 1.1, Color("6b5a73")); i.caixa(9.6, 1.2, 5.85, 1.0, 1.0, 0.8, Color("6b5a73"))
-	if i.noite:
+	if i.noite and not i.calcula:
 		i.s.forma(Svg.oval(i.p(6.5, 10.5), 7 * i.e, 3.4 * i.e), i.s.radial(i.p(6.5, 10.5), 7 * i.e, [[0.0, Color(1, 0.4, 0.62, 0.42)], [1.0, Color(1, 0.4, 0.6, 0.0)]]))
 
 
@@ -231,12 +279,18 @@ func pos(i: Iso, _op: Dictionary) -> void:
 	i.cilindro(9, 3, 7.6, 0.14, 2.6, Color("c5ccd1"))
 	if not i.noite:
 		i.s.pinta(Svg.oval(i.p(9, 3, 10.6), 1.25 * i.e, 0.95 * i.e), Color("e7ebee")); i.s.pinta(Svg.oval(i.p(9, 3, 10.6) + Vector2(0.14, -0.06) * i.e, 1.0 * i.e, 0.74 * i.e), Color("b9c2c8"))
-	i.caixa(2, 2, 7.6, 2.4, 1.6, 1.0, Color("8b969e"))
+	if i.geo:
+		i.terraco(0, 0, 7.6, 12, 10, c, func(): i.ar(1.6, 1.6, 7.6, 1.2); i.ar(4.0, 1.6, 7.6, 1.2); i.duto(1.8, 4.2, 7.6, 4.6, 0.7); i.claraboia(2.0, 6.4, 7.6, 3.4, 1.8); i.placa_solar(7.4, 5.6, 7.6, 3), 0.45)
+		i.cilindro(9, 3, 7.6, 0.14, 2.6, Color("c5ccd1"))
+		i.s.pinta(Svg.oval(i.p(9, 3, 10.6), 1.25 * i.e, 0.95 * i.e), Color("dfe4e7")); i.s.pinta(Svg.oval(i.p(9, 3, 10.6) + Vector2(0.14, -0.06) * i.e, 1.0 * i.e, 0.74 * i.e), Color("a9b3b9"))
+		i.s.traco(Svg.reta([i.p(9, 3, 10.6), i.p(9, 3, 10.6) + Vector2(0.55, -0.3) * i.e], false), Color("6a747a"), 0.09 * i.e)
+	else: i.caixa(2, 2, 7.6, 2.4, 1.6, 1.0, Color("8b969e"))
 
 
 func cinema(i: Iso, op: Dictionary) -> void:
 	var c := Color("e6cfa0")
 	i.caixa(0, 0, 0, 14, 12, 8.4, c); i.caixa(-0.2, -0.2, 8.4, 14.4, 12.4, 0.5, Color("7a1f33"))
+	if i.geo: i.terraco(-0.2, -0.2, 8.9, 14.4, 12.4, Color("7a1f33"), func(): i.ar(1.4, 1.6, 8.9, 1.3); i.duto(3.8, 2.0, 8.9, 5.0, 0.8); i.respiro(10.6, 2.0, 8.9, 1.1); i.respiro(11.4, 2.0, 8.9, 0.8); i.caixa(9.4, 4.6, 8.9, 3.0, 2.6, 2.0, Color("cbb588")), 0.45)
 	i.caixa(5.6, 11.4, 0, 2.8, 1.3, 11.8, Color("7a1f33"))
 	i.na_y(5.6, 12.7, 11.8)
 	var l := "CINE"
@@ -257,7 +311,7 @@ func cinema(i: Iso, op: Dictionary) -> void:
 	i.na_x(14, 12, 8.4)
 	for k in 3: i.r2(1.2 + k * 3.6, 1.6, 2.2, 5.0, c.darkened(0.12))
 	i.s.fecha()
-	if i.noite:
+	if i.noite and not i.calcula:
 		i.s.forma(Svg.oval(i.p(7, 14.5), 8 * i.e, 4 * i.e), i.s.radial(i.p(7, 14.5), 8 * i.e, [[0.0, Color(1, 0.85, 0.5, 0.5)], [1.0, Color(1, 0.8, 0.4, 0.0)]]))
 
 
@@ -308,7 +362,7 @@ func palacio(i: Iso, op: Dictionary) -> void:
 	var tam := minf(1.3, 1.3 * 11.0 / maxf(Letras.largura(nome, F, 1.3, 0.02), 0.1))
 	i.texto(nome, F, tam, 6.0, 0.95 + tam * 0.36, Color("20140f"), 0.5, false, 0.02)
 	if i.noite:
-		i.luz2(0.05, 0.24, 11.9, 1.42, Color(1, 0.94, 0.76, 0.36))
+		i.luz2(0.05, 0.24, 11.9, 1.42, Color(1, 0.94, 0.76, 0.36 if not i.calcula else 0.48))
 		for k in 20: for y in [0.1, 1.8]: i.s.pinta(Svg.oval(Vector2(0.35 + k * 0.595, y) * i.e, 0.12 * i.e, 0.12 * i.e), Color(1, 0.9, 0.55))
 	i.s.fecha()
 	# letreiro alto
@@ -391,6 +445,9 @@ func caixa_dagua(i: Iso, op: Dictionary) -> void:
 func tv(i: Iso, _op: Dictionary) -> void:
 	var c := Color("e4e0ea")
 	i.caixa(0, 0, 0, 12, 10, 7.0, c); i.caixa(0, 0, 7.0, 5, 10, 2.8, Color("6b4a9e"))
+	if i.geo:
+		i.terraco(5, 0, 7.0, 7, 10, c, func(): i.ar(5.7, 1.2, 7.0); i.claraboia(6.0, 6.6, 7.0, 2.6, 1.6); i.ar(9.8, 7.2, 7.0, 0.9), 0.4)
+		i.terraco(0, 0, 9.8, 5, 10, Color("6b4a9e"), func(): i.ar(1.0, 1.4, 9.8); i.placa_solar(0.8, 5.4, 9.8, 3), 0.35)
 	i.na_y(0, 10, 7.0)
 	i.r2(0.6, 1.0, 5.4, 3.6, Color("20222c"), 0.3); i.s.forma(Svg.ret(0.85 * i.e, 1.25 * i.e, 4.9 * i.e, 3.1 * i.e, 0.3 * i.e), i.s.linear(Vector2(0, 1) * i.e, Vector2(6, 4) * i.e, [[0.0, Color("63c1d6")], [0.5, Color("6b4a9e")], [1.0, Color("e0667a")]]), 1.0 if not i.noite else 0.9)
 	i.r2(8.0, 4.0, 2.6, 3.0, Color("38285c")); i.janela(8.2, 4.2, 1.0, 2.6); i.janela(9.4, 4.2, 1.0, 2.6)
@@ -419,7 +476,8 @@ func dados(i: Iso, _op: Dictionary) -> void:
 	i.na_x(11, 9, 7.2)
 	for a in 3: i.r2(0.6, 0.9 + a * 2.0, 7.8, 1.1, Color("6f93a8"))
 	i.s.fecha()
-	i.caixa(2, 2, 7.2, 3, 2, 0.8, Color("aab3b9")); i.caixa(6.4, 2, 7.2, 3, 2, 0.8, Color("aab3b9"))
+	if i.geo: i.terraco(0, 0, 7.2, 11, 9, c, func(): i.ar(1.4, 1.4, 7.2, 1.2); i.ar(4.0, 1.4, 7.2, 1.2); i.respiro(9.4, 1.6, 7.2); i.placa_solar(1.4, 4.4, 7.2, 4); i.placa_solar(1.4, 6.3, 7.2, 4), 0.4)
+	else: i.caixa(2, 2, 7.2, 3, 2, 0.8, Color("aab3b9")); i.caixa(6.4, 2, 7.2, 3, 2, 0.8, Color("aab3b9"))
 
 
 func aeroporto(i: Iso, _op: Dictionary) -> void:

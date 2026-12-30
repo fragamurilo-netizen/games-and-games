@@ -41,6 +41,7 @@ var _jeito := "redemoinho"
 var _abre := 1.0
 var _ergue := 0.0          ## topete: o volume já começa na testa
 var _marca := true         ## a risca aparece
+var _fino := 1.0           ## grossura dos fios curtos
 var _rente_todo := false   ## corte tão baixo que é só fio curto, sem mecha
 var _vira := 0.0
 var _vista := []           ## mechas já projetadas e iluminadas
@@ -913,7 +914,7 @@ func _pelinhos() -> void:
 	ks.sort()
 	for k in ks:
 		var g := "%s" % _cor_em(k.x / 5.0).to_html(false)
-		s.corpo.append('<path d="%s" fill="none" stroke="#%s" stroke-width="%s" stroke-opacity="%.2f" stroke-linecap="round"/>' % ["".join(por[k]), g, _n(0.0075 + 0.002 * k.y), 0.42 + 0.2 * k.y])
+		s.corpo.append('<path d="%s" fill="none" stroke="#%s" stroke-width="%s" stroke-opacity="%.2f" stroke-linecap="round"/>' % ["".join(por[k]), g, _n((0.0075 + 0.002 * k.y) * _fino), 0.42 + 0.2 * k.y])
 
 
 ## Desenha as mechas da parte pedida: 1 na frente do rosto, 0 atrás da cabeça.
@@ -937,7 +938,35 @@ func desenha(parte: int) -> void:
 			var ini := k
 			while k < m and fr[k] == parte: k += 1
 			_mecha(v, maxi(ini - 1, 0), mini(k, m - 1))
+	if parte == 1 and r.malha >= 42.0: _soltos()
 	s.corpo.append("</g>")
+
+
+## Fios que escapam do penteado: finos, quase transparentes, um pouco afastados do volume. Tiram o recorte duro da silhueta.
+func _soltos() -> void:
+	if _brilho > 1.2 or chapeu or pts.size() < 40 or _rente_todo or tex >= 3: return
+	var por := [PackedStringArray(), PackedStringArray()]
+	for n in 90:
+		var i := rng.randi() % pts.size()
+		if ordem[i] < 0.55 or _corda[i] > 0.0: continue
+		var p: PackedVector3Array = pts[i]
+		var no: PackedVector3Array = nor[i]
+		var m := p.size()
+		if m < 5: continue
+		var a := rng.randi_range(0, m / 3)
+		var b := mini(m, a + rng.randi_range(4, 14))
+		var fora := rng.randf_range(0.015, 0.05)
+		var vai := Vector3(rng.randf_range(-0.05, 0.05), rng.randf_range(-0.03, 0.03), 0.0)
+		var q := PackedVector2Array()
+		for k in range(a, b):
+			if _gira((_reto[i] as PackedVector3Array)[k]).z < -0.1: break
+			var t := float(k - a) / maxf(b - a - 1, 1.0)
+			q.append(_ponto(p[k] + no[k] * fora * sin(t * 2.4) + vai * t * t))
+		if q.size() < 4: continue
+		por[1 if _claridade(no[a]) > 0.55 else 0].append(_curva(q))
+	for k in 2:
+		if por[k].is_empty(): continue
+		s.corpo.append('<path d="%s" fill="none" stroke="#%s" stroke-width="%s" stroke-opacity="0.6" stroke-linecap="round"/>' % ["".join(por[k]), _cor_em(0.35 + 0.6 * k).to_html(false), _n(0.0055)])
 
 
 func _mecha(v: Array, a: int, b: int) -> void:
@@ -995,7 +1024,8 @@ func _mecha(v: Array, a: int, b: int) -> void:
 		s.corpo.append('<path d="%s" fill="none" stroke="%s" stroke-width="%s" stroke-opacity="0.4" stroke-linecap="round"/>' % ["".join(luz_), _degrade(q, c, 1.35, 0.02, 0.0, 0.0), _n(w * 0.12)])
 		return
 	# Fios: uns fundos, uns médios, uns claros, cada qual com o mesmo degradê da mecha um pouco mais escuro ou claro.
-	var nf: int = v[7] if r.malha >= 42.0 else maxi(int(v[7]) * 2 / 3, 2)      # miniatura: menos fios, que nem apareceriam
+	var fina := r.malha >= 60.0
+	var nf: int = (int(v[7]) * 8 / 5 if fina else int(v[7])) if r.malha >= 42.0 else maxi(int(v[7]) * 2 / 3, 2)      # miniatura: menos fios, que nem apareceriam
 	var tons := [PackedStringArray(), PackedStringArray(), PackedStringArray()]
 	for j in nf:
 		var x := (j + rng.randf()) / nf * 2.2 - 1.1
@@ -1015,4 +1045,4 @@ func _mecha(v: Array, a: int, b: int) -> void:
 			0: g = _degrade(q, c, 0.52, 0.0, rz, pn)
 			1: g = _degrade(q, c, 1.0, 0.0, rz, pn)
 			_: g = _degrade(q, c, 1.16, 0.03 + (0.16 * minf(gris * 2.0, 1.0) if prata else 0.0), rz, pn)
-		s.corpo.append('<path d="%s" fill="none" stroke="%s" stroke-width="%s" stroke-opacity="%s" stroke-linecap="round"/>' % ["".join(tons[t]), g, _n([0.011, 0.012, 0.0085][t]), [0.55, 0.8, 0.8][t]])
+		s.corpo.append('<path d="%s" fill="none" stroke="%s" stroke-width="%s" stroke-opacity="%s" stroke-linecap="round"/>' % ["".join(tons[t]), g, _n([0.011, 0.012, 0.0085][t] * (0.72 if fina else 1.0)), [0.55, 0.8, 0.8][t]])

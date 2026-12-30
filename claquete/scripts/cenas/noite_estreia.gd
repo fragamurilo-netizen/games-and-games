@@ -17,6 +17,13 @@ var _placar: HBoxContainer
 func monta() -> void:
 	f = m.filmes[p.filme]
 	cena.mundo = Rect2(-8, -4, 60, 46)
+	cena.dens = 1.8
+	cena.dens_piso = 1.3
+	cena.relevo = [6.0, 25.5]
+	cena.passo = 0.7
+	for x in [12.0, 16.0, 20.0, 24.0, 28.0]: cena.lampadas.append([x, 13.2, 5.6, Color(1.0, 0.78, 0.46)])
+	cena.lampadas.append([20.0, 18.0, 13.0, Color(0.95, 0.62, 0.36)])
+	for x in [2.0, 38.0]: cena.lampadas.append([x, 26.0, 9.0, Color(0.9, 0.62, 0.38)])
 	cena.piso("estreia|%d" % (0 if m.ano() < 1962 else 1), _rua)
 	for q in [[-7.5, 1, 13, 9, 9.0, "4b4660"], [33.6, 2, 15, 9, 12.0, "57506a"]]: cena.objeto("vizinho|%s" % str(q), q[0], q[1], [q[2], q[3], q[4]], _vizinho.bind(q), true)
 	cena.predio("palacio", 8, 3, {"ano": m.ano(), "letreiro": f.titulo, "casa": "PALÁCIO"})
@@ -42,11 +49,10 @@ func monta() -> void:
 		g.gy = 16.6 + (i / 2) * 1.5
 		g.faz("flash", 0.0 if esq else 180.0)
 		fotografos.append(g)
-	carro = cena.objeto("limusine", 0, 0, [7.4, 2.2, 1.7], _limusine, true)
+	carro = cena.objeto("limusine", 0, 0, [7.4, 2.2, 1.7], _limusine, true, true)
 	carro.position = CenaIso.tela(-14, 28)
 	cena.define_hora(21.0)
-	for g in fas + fotografos: g.self_modulate = Color(0.86, 0.78, 0.8)
-	poca(20, 18, 15.0, Color(1, 0.8, 0.5, 0.55))
+	cena.acende(cena.luz.merged({"ceu": Color(0.1, 0.12, 0.24), "cor": Color(0.2, 0.26, 0.5), "rebate": Color(0.16, 0.09, 0.05)}, true))
 	enquadra(18.5, 17.5, 3.4, 1.42, true)
 	brilho.fachos = [[Vector2.ZERO, 0.0, Color("ffe9b8")], [Vector2.ZERO, 2.1, Color("cfe2ff")]]
 	corpo = Ui.enche(Ui.coluna([], 12))
@@ -256,13 +262,18 @@ func _process(dt: float) -> void:
 # ---------------------------------------------------------------- desenho
 
 static func _rua(i: Iso) -> void:
+	i.mat = "calcada"
 	i.topo(-8, -4, 52, 42, 0, Color("8f8a86"))
 	for x in range(-8, 52, 2): i.topo(x, 12, x + 0.06, 25, 0, Color("7f7a77"))
 	for y in range(12, 25, 2): i.topo(-8, y, 52, y + 0.06, 0, Color("7f7a77"))
 	i.topo(-8, 25, 52, 25.35, 0, Color("c4beb4"))
+	i.mat = "asfalto"
 	i.topo(-8, 25.35, 52, 34, 0, Color("55585f"))
+	i.mat = "faixa"
 	for x in range(-8, 52, 4): i.topo(x, 29.4, x + 2.0, 29.65, 0, Color("d8cfa0"))
+	i.mat = "calcada"
 	i.topo(-8, 34, 52, 42, 0, Color("8f8a86"))
+	i.mat = "feltro"
 	i.topo(18.1, 12, 22.1, 25.3, 0, Color("6e1020"))
 	i.topo(18.3, 12, 21.9, 25.3, 0, Color("b3162f"))
 	for y in range(12, 25): i.topo(18.3, y, 21.9, y + 0.12, 0, Color("a01229"))
@@ -287,6 +298,9 @@ static func _cordao(i: Iso) -> void:
 
 
 static func _limusine(i: Iso) -> void:
+	if i.geo or i.noite:
+		i.carro(0, 0, Color("16181f"), true, "limusine")
+		return
 	i.sombra(0, 0, 7.4, 2.0, 1.2)
 	var c := Color("16181f")
 	i.caixa(0, 0, 0.35, 7.4, 2.0, 0.75, c); i.caixa(1.3, 0.15, 1.1, 5.0, 1.7, 0.6, Color("2b3342"), c.lightened(0.12))

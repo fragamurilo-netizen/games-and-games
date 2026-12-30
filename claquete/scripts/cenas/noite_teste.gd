@@ -49,6 +49,10 @@ func monta() -> void:
 	parceiro = fila[0] if fila else ""
 	cena.dens = 2.0
 	cena.mundo = Rect2(0, 0, 23, 20)
+	cena.dens_piso = 2.0
+	cena.relevo = [10.0, 10.2]
+	cena.passo = 0.42
+	cena.acende({"sol": Vector3(0.56, 0.52, 0.66).normalized(), "cor": Color(1.85, 1.55, 1.1), "ceu": Color(0.14, 0.16, 0.22), "rebate": Color(0.09, 0.07, 0.05), "noite": 0.0, "foco": Vector4(CenarioIso.MEIO.x, CenarioIso.MEIO.y, 3.4, 8.4)})
 	var d: Dictionary = CenarioIso.SETS.palco
 	var des := CenarioIso.new(d, {"set": "palco", "noite": false, "fora": false, "claro": false, "digital": false, "trilho": false, "mundo": cena.mundo, "marcas": [CenarioIso.MEIO]})
 	cena.piso("teste", func(i: Iso): des.chao(i), 9.5)
@@ -57,7 +61,6 @@ func monta() -> void:
 	_movel("refletor", 5.6, 11.6)
 	for k in 3: _movel("mesa", 7.0 + k * 2.1, 13.0)
 	for i in ids.size(): _movel("cadeira", FILA.x + (i % 2) * 1.5, FILA.y + (i / 2) * 1.7)
-	poca(CenarioIso.MEIO.x, CenarioIso.MEIO.y, 4.6, Color(1.0, 0.86, 0.6, 0.5))
 	var dir: String = f.equipe.get("direcao", {}).get("id", "")
 	for k in 3:
 		var g: Figurante = null
@@ -68,12 +71,10 @@ func monta() -> void:
 		g.gx = 7.9 + k * 2.1
 		g.gy = 14.8
 		g.faz("escreve", 270.0)
-		g.self_modulate = Color(0.6, 0.64, 0.78)
 		mesa.append(g)
 	for i in ids.size():
 		var g := _candidato(ids[i], FILA.x + 0.35 + (i % 2) * 1.5, FILA.y + 0.4 + (i / 2) * 1.7)
 		g.faz("senta", 90.0)
-		g.self_modulate = Color(0.6, 0.64, 0.78)
 		gente[ids[i]] = g
 	enquadra(11.2, 9.6, 1.5, 2.0, true)
 	corpo = Ui.enche(Ui.coluna([], 10))
@@ -88,10 +89,9 @@ func monta() -> void:
 
 func _movel(n: String, x: float, y: float) -> void:
 	var ano := m.ano()
-	var sp := cena.objeto("teste|%s|%d" % [n, ano / 6], x, y, Mobilia.PLANTA[n].map(func(v): return v * SetIso.AMPLIA), func(i: Iso):
+	cena.objeto("teste|%s|%d" % [n, ano / 6], x, y, Mobilia.PLANTA[n].map(func(v): return v * SetIso.AMPLIA), func(i: Iso):
 		i.e *= SetIso.AMPLIA
 		Mobilia.desenha(i, n, {"ano": ano}))
-	sp.self_modulate = Color(0.7, 0.74, 0.86) if Vector2(x, y).distance_to(CenarioIso.MEIO) > 5.0 else Color.WHITE
 
 
 ## Só intérpretes originais entram no palco. As fichas identificam quem disputou o papel.
@@ -120,7 +120,6 @@ func _sobe(i: int) -> void:
 	g.veloc = 3.6
 	g.ritmo = 1.8
 	g.vai([Vector2(15.2, 8.4), o] as Array[Vector2], "anda", func():
-		g.self_modulate = Color.WHITE
 		if pose in ["corre", "anda"]: g.vai([o + Vector2(-1.8, 0), o + Vector2(1.6, 0.4), o] as Array[Vector2], pose, g.faz.bind("fala", 45.0))
 		else: g.faz(pose, 45.0))
 	for x in mesa: x.faz("escreve", 270.0)
@@ -133,7 +132,6 @@ func _desce() -> void:
 	if no_palco == "": return
 	var g: Figurante = gente[no_palco]
 	var i := ids.find(no_palco)
-	g.self_modulate = Color(0.6, 0.64, 0.78)
 	g.vai([Vector2(15.2, 8.4), Vector2(FILA.x + 0.35 + (i % 2) * 1.5, FILA.y + 0.4 + (i / 2) * 1.7)] as Array[Vector2], "anda", g.faz.bind("senta", 90.0))
 	if _nota(no_palco) >= 62.0: for x in mesa: x.faz("aplaude_s", 270.0)
 	no_palco = ""
@@ -200,7 +198,6 @@ func _recolhe() -> void:
 	for id in dupla:
 		var g: Figurante = gente[id]
 		g.rota.clear()
-		g.self_modulate = Color(0.6, 0.64, 0.78)
 		if id in ids:
 			var i := ids.find(id)
 			g.gx = FILA.x + 0.35 + (i % 2) * 1.5
@@ -221,7 +218,6 @@ func _ler(id: String) -> void:
 		var g: Figurante = gente[quem]
 		g.rota.clear()
 		g.visible = true
-		g.self_modulate = Color.WHITE
 		g.gx = CenarioIso.MEIO.x + i * 2 - 1
 		g.gy = CenarioIso.MEIO.y
 		g.faz("fala" if i == 0 else "parado", 0 if i == 0 else 180)

@@ -39,6 +39,8 @@ func _exit_tree() -> void:
 	memoria = 0
 	Retrato._grad = null
 	CenaIso._soma = null
+	Solar.limpa()
+	Figurante._mat_sombra = null
 	Letras._fontes.clear()
 	Som.limpa()
 	TocaTrailer._guarda.clear()
@@ -208,7 +210,7 @@ static func pinta_busto(ficha: Dictionary, op: Dictionary, w: int, h: int, tipo:
 	var esc := maxf(w / q.size.x, h / q.size.y)
 	var vb := Rect2(-w / esc * 0.5, q.position.y, w / esc, h / esc)
 	if not dir.has("malha"): dir.malha = clampf(esc * 0.62, 34.0, 72.0)      # retrato pequeno não precisa de tanta pele
-	dir.malha_corpo = clampf(esc * (0.5 if tipo == "inteiro" else 0.32), 9.0, 30.0)
+	dir.malha_corpo = clampf(esc * (0.62 if tipo == "inteiro" else 0.42), 10.0, 40.0)
 	dir.vista = vb
 	if dir.has("fundo"): Figurino.Identidade.fundo(s, dir, vb)
 	var c := Corpo.new(s, ficha, dir)

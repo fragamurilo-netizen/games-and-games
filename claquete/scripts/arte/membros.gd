@@ -41,7 +41,7 @@ static func _fecha(fora: PackedVector2Array, ponta: Array, dentro: PackedVector2
 static func juntas(c: Corpo, l: float) -> Array:
 	var ang: Array = c.pose.get("be" if l < 0 else "bd", [9, 8])
 	var larga := 0.05 if c.ro.t in ["terno", "smoking", "blazer", "sobretudo", "farda"] else 0.0      # a ombreira empurra a manga
-	var o := Vector2(l * (c.so - c.braco * 0.92 + larga), 2.16)
+	var o := Vector2(l * (c.so - c.braco * 1.0 + larga), 2.16)
 	o.y += c.ombro_cai * o.x
 	var a1 := c.tot * 0.163
 	var a2 := c.tot * 0.147
@@ -118,7 +118,7 @@ static func bracos(c: Corpo) -> void:
 		if ro.moda in ["capuz", "varsity", "bomber", "track"]: folga = 0.165
 		if ro.moda == "canelado": folga = 0.03
 	var mu := c.mus * 0.5 + 0.1 * (1.0 - c.fem)
-	var nu := func(t: float) -> Array: return _interp(t, [[0.0, br * 0.8, br * 0.9], [0.32, br * (1.05 + 0.12 * mu), br * 0.96], [0.55, br * 0.93, br * (0.98 + 0.12 * mu)], [0.98, an * 0.94, an * 0.9], [1.26, an * (1.06 + 0.1 * mu), an * 0.98], [1.6, an * 0.84, an * 0.8], [2.0, pu * 0.96, pu * 0.96]])
+	var nu := func(t: float) -> Array: return _interp(t, [[0.0, br * (0.93 if not nua else 0.8), br * 0.9], [0.32, br * (0.99 + 0.12 * mu), br * 0.95], [0.55, br * 0.93, br * (0.98 + 0.12 * mu)], [0.98, an * 0.94, an * 0.9], [1.26, an * (1.06 + 0.1 * mu), an * 0.98], [1.6, an * 0.84, an * 0.8], [2.0, pu * 0.96, pu * 0.96]])
 	var ordem := [-1.0, 1.0]
 	if c.pose.get("cruza", false): ordem = [1.0, -1.0]
 	for l in ordem:
@@ -135,8 +135,8 @@ static func bracos(c: Corpo) -> void:
 		var abre := absf(rad_to_deg((b - o).angle()) - 90.0)
 		if abre < 50.0 and (b.y - o.y) > 0.0:      # braço baixo: a manga acompanha a linha do ombro
 			var cai: float = c.ombro_cai * l * c.so
-			raiz.append(Vector2(l * (c.so - 0.2), 1.85 + cai))
-			raiz.append(Vector2(l * (c.so + 0.05 - (0.05 if nua else 0.0)), 2.13 + cai))
+			raiz.append(Vector2(l * (c.so - 0.24), 1.87 + cai))
+			raiz.append(Vector2(l * (c.so + (0.0 if not nua else -0.02)), 2.14 + cai))
 		s.molde.material = Molde.PELE
 		var jeito := _jeito(c, l)
 		if jeito == "bolso": _no_bolso(c, p, dir, l)
@@ -227,7 +227,7 @@ static func _manga(c: Corpo, j: Array, l: float, raiz: Array, cor: Color, folga:
 	var ate := 2.0
 	var larg := func(t: float) -> Array:
 		var w: Array = nu.call(t)
-		var f := folga * (0.6 + 0.4 * smoothstep(0.05, 0.4, t)) * (1.0 + 0.25 * smoothstep(0.7, 1.7, t))
+		var f := folga * (0.92 + 0.08 * smoothstep(0.05, 0.4, t)) * (1.0 + 0.25 * smoothstep(0.7, 1.7, t))
 		var ex := onda * sin(t * 17.0 + rng.seed % 7)
 		if larga: f += 0.55 * smoothstep(0.5, 2.0, t)
 		if curta: f += 0.10 * smoothstep(0.1, 0.8, t)

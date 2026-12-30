@@ -284,6 +284,7 @@ func _ilumina() -> void:
 	if not m.limites.has_area(): return
 	var area := m.limites.grow(0.12).intersection(vista)
 	if not area.has_area(): return
+	m.claro = smoothstep(0.55, 0.92, c1.get_luminance())
 	var luzes := m.ilumina(area, malha_corpo, luz, r.pele)
 	for n in _vagas:
 		if luzes[n] == null: continue
@@ -616,7 +617,7 @@ func _caimento() -> String:
 
 
 ## O volume do casaco inteiro, antes de desenhar as metades: as pregas dele são uma peça só.
-func _corpo_do_casaco(folga: float, barra: float, gola := 0.14, ombro := 0.12) -> void:
+func _corpo_do_casaco(folga: float, barra: float, gola := 0.14, ombro := -0.02) -> void:
 	if s.molde == null: return
 	var d := _corpo_de(_lado(folga, barra, gola, ombro))
 	s.molde.material = material_do_pano()
@@ -680,7 +681,7 @@ func _lapela(cor: Color, ate: float, larg: float) -> void:
 			continue
 		# A lapela é outra camada: faz sombra no paletó, vira redonda na dobra e tem costura na beirada.
 		var beira := Svg.curva(PackedVector2Array([v[1], v[1].lerp(v[2], 0.5) + Vector2(l * 0.05, 0), v[2], v[2], v[3], v[3], v[4], v[4], v[4].lerp(v[5], 0.45) + Vector2(l * 0.07, 0), v[5]]))
-		s.recorta(_corpo_de(_lado(0.17, 0.455, 0.14, 0.12)))
+		s.recorta(_corpo_de(_lado(0.17, 0.455, 0.14, -0.02)))
 		s.suave(beira, esc(cor, 0.85, 0.5), 0.06, 5)
 		s.fecha()
 		var cheio := beira + "L" + Svg.curva(PackedVector2Array([v[5], v[5].lerp(v[6], 0.55) + Vector2(l * 0.04, 0), v[6], v[0]])).substr(1) + "Z"
@@ -828,7 +829,7 @@ func _veste() -> void:
 			var larg := 0.16
 			_corpo_do_casaco(0.17, 0.455)
 			for l in [-1.0, 1.0]:
-				var x := _lado(0.17, 0.455, 0.14, 0.12)
+				var x := _lado(0.17, 0.455, 0.14, -0.02)
 				var pts := PackedVector2Array()
 				for v in x:
 					pts.append(Vector2(v.x * l, v.y))
@@ -867,9 +868,9 @@ func _veste() -> void:
 			if ro.has("lenco"):
 				s.forma(Svg.curva(PackedVector2Array([Vector2(-pc - 0.1, 1.2), Vector2(-0.35, 1.7), Vector2(-0.22, 2.3), Vector2(0, 2.6), Vector2(0.26, 2.25), Vector2(0.35, 1.7), Vector2(pc + 0.1, 1.2), Vector2(0, 1.6)]), true), _pano(Color("f3f0e8"), 0.5))
 			var barra: float = {"couro": 0.36, "sobretudo": 0.68, "jaleco": 0.6}[ro.t]
-			_corpo_do_casaco(0.24, barra, 0.2)
+			_corpo_do_casaco(0.24, barra, 0.2, 0.0)
 			for l in [-1.0, 1.0]:
-				var x := _lado(0.24, barra, 0.2, 0.12)
+				var x := _lado(0.24, barra, 0.2, 0.0)
 				var pts := PackedVector2Array()
 				for v in x:
 					pts.append(Vector2(v.x * l, v.y))
@@ -896,7 +897,7 @@ func _veste() -> void:
 				s.traco(Svg.reta([Vector2(0.42, 2.3), Vector2(0.4, y(0.35))], false), Color("b7bcc0"), 0.045, 'stroke-dasharray="5 4"')
 		"farda", "tatico":
 			var barra := 0.66 if ro.has("longo") else 0.44
-			_peca(0.13, barra, c1, 1.42, 0.1, 0.08)
+			_peca(0.13, barra, c1, 1.42, 0.1, 0.0)
 			s.pinta(Svg.reta([Vector2(-pc - 0.14, 1.16), Vector2(pc + 0.14, 1.16), Vector2(pc + 0.18, 1.56), Vector2(0.04, 1.78), Vector2(-0.04, 1.78), Vector2(-pc - 0.18, 1.56)]), cla(c1, 0.06))
 			s.traco(Svg.reta([Vector2(0, 1.78), Vector2(0, y(barra))], false), esc(c1, 0.6, 0.6), 0.035)
 			_botoes(0.09, 2.1, y(0.37), 5, c3 if ro.has("c3") else esc(c1, 0.4), 0.055)
