@@ -7,14 +7,7 @@ const Exhibition := preload("res://scripts/systems/fight_night.gd")
 const Model := preload("res://scripts/systems/athlete_preset.gd")
 const Edit := preload("res://scripts/systems/career_edit.gd")
 
-const STATS := [
-	["Trocação",["maos","chutes","potencia","movimentacao"]],
-	["Clinch",["clinch","forca"]],
-	["Quedas",["queda","por_cima"]],
-	["Defesa de quedas",["def_queda"]],
-	["Finalização",["finalizacao","por_baixo"]],
-	["Defesa",["defesa","def_finalizacao"]],
-	["Fôlego",["cardio"]]]
+const Compare := preload("res://scripts/ui/components/athlete_compare.gd")
 const CORNERS := [Color("#FF4157"),Color("#58ABFF")]
 
 var _pool := GameWorld.new()
@@ -30,7 +23,7 @@ var _elbow_profile := ""
 
 func setup(p: Dictionary) -> void:
 	super.setup(p)
-	screen_title = I18n.t("Luta rápida")
+	screen_title = I18n.t("Duelo de estilos")
 	screen_subtitle = I18n.t("Exibição")
 	show_nav = false
 	_view = "octagon3d" if not AppSettings.no_rigs and AppSettings.fight_view == "octagon3d" else "2d"
@@ -284,46 +277,7 @@ func _start() -> void:
 
 
 func comparison() -> void:
-	var v := UIKit.vbox(13)
-	v.set_meta(&"pc_wide",true)
-	v.custom_minimum_size.x = minf(840., UILayout.viewport.x - 128.)
-	v.add_child(UIKit.section_header(I18n.t("Comparar atletas")))
-	var names := UIKit.hbox(24)
-	for i in 2:
-		var l := Page.Kit.fitted(_pair[i].short_name().to_upper(),36,CORNERS[i])
-		if i == 1:
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		names.add_child(l)
-	v.add_child(names)
-	for metric:Array in STATS:
-		var row := UIKit.hbox(6)
-		var title := Page.Kit.line(I18n.t(metric[0]),18 if UILayout.viewport.x < 820 else 22,UIColors.TEXT,false)
-		title.custom_minimum_size.x = 174 if UILayout.viewport.x < 820 else 218
-		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		for i in 2:
-			var value := roundi(_pair[i].avg(metric[1]))
-			var label := Page.Kit.line(str(value),26,UIColors.TEXT)
-			label.custom_minimum_size.x = 40
-			var bar := Control.new()
-			bar.size_flags_horizontal = Page.Kit.WIDE
-			bar.draw.connect(func():
-				var w := bar.size.x*clampf(value*.01,0.,1.)
-				var y := (bar.size.y-10.)*.5
-				bar.draw_rect(Rect2(0,y,bar.size.x,10),Color(UIColors.MUTED,.24))
-				bar.draw_rect(Rect2(bar.size.x-w if i == 0 else 0.,y,w,10),CORNERS[i]))
-			if i == 0:
-				row.add_child(label)
-				row.add_child(bar)
-				row.add_child(title)
-			else:
-				row.add_child(bar)
-				row.add_child(label)
-		v.add_child(row)
-	var diff := _pair[0].reach_cm - _pair[1].reach_cm
-	var reach := I18n.t("Mesma envergadura.") if diff == 0 else I18n.t("%s tem %s a mais de alcance.") % [_pair[0 if diff > 0 else 1].short_name(),Fmt.height(absi(diff))]
-	v.add_child(UIKit.label(reach,"Small",true))
-	v.add_child(Page.Kit.button(I18n.t("Voltar"),UIManager.close_modal,"back",true))
-	UIManager.show_modal(v)
+	Compare.open(_pair)
 
 
 func _input(event:InputEvent) -> void:

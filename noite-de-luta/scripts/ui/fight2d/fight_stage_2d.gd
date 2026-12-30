@@ -2073,6 +2073,9 @@ func _tint_girl() -> void:
 
 
 static func production_for(w: GameWorld, ev: FightEvent) -> int:
+	# Fora da carreira, a competição escolhida já diz o porte do palco.
+	if w.event_counters.has("_palco"):
+		return int(w.event_counters["_palco"])
 	if ev.tier == 0:
 		return 0
 	if Leagues.is_league_event(ev) and RealWorld.is_real(w) and OrgMarks.league(Promotions.identity(w, ev)) != "":
