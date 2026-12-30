@@ -397,6 +397,8 @@ func head_fields(m: ShaderMaterial) -> void:
 		m.set_shader_parameter("root_gain", FIBER_PAINT)
 		m.set_shader_parameter("root_lift", fiber_lift(true_c))
 		m.set_shader_parameter("root_scale", Vector3(true_c.r / maxf(lit.r, 0.02), true_c.g / maxf(lit.g, 0.02), true_c.b / maxf(lit.b, 0.02)))
+		var root_lift := fiber_lift(true_c)
+		m.set_shader_parameter("root_c", Vector3(true_c.r + root_lift.x, true_c.g + root_lift.y, true_c.b + root_lift.z) * FIBER_PAINT)
 	m.set_shader_parameter("hair_tint", scan.get("cabelo", hair_tone(r.hair)))
 	m.set_shader_parameter("beard_tint", painted(portrait.barba_clara) if portrait.has("barba_clara") else scan.get("barba", hair_tone(r.beard)))
 

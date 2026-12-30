@@ -26,6 +26,7 @@ uniform float photo_skin = .55; // claridade da pele na foto
 uniform vec3 root_gain = vec3(.78, .78, .735); // da cor vista na foto para a cor do material
 uniform vec3 root_lift = vec3(.016, .045, .072);
 uniform vec3 root_scale = vec3(1.); // da cor da foto para a cor certa do fio
+uniform vec3 root_c = vec3(.09, .06, .045); // cor pronta do fio junto da raiz
 uniform float whole_fur = 0.; // a barba inteira segue o retrato, inclusive fora do rosto visto
 uniform float partial_beard = 0.;
 uniform vec4 beard_a = vec4(0.); // bochecha, costeleta, mandíbula, queixo
