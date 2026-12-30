@@ -4,6 +4,10 @@ Uso: 21_gente.py medir PASTA_DAS_FOTOS OBRA
 Grava OBRA/{id}.png (quadro oficial de 640 px, com recorte), {id}_m.png (pele, roupa e pelos) e {id}.json.
 Foto sem rosto de frente, de boca aberta ou de olho fechado fica com o motivo em `fora`.
 
+Uso: 21_gente.py conferir PASTA_DAS_FOTOS OBRA
+Grava OBRA/_conferir.json: os pares parecidos demais (SFace e aparência geral) e as fotos em que corte, barba ou cor
+lidos pelo CLIP não batem com o pedido. É só um apoio para quem olha as folhas: quem decide é o olho.
+
 Uso: 21_gente.py empacotar OBRA [banco.json]
 Junta em data/retratos quem está em gente_banco.json, na ordem do arquivo. A posição nele é o número da pessoa
 nos saves: nome novo entra no fim e ninguém sai da lista. Quem não deve mais ser sorteado recebe "fora": true.
@@ -224,6 +228,62 @@ def medir(fotos, obra):
         print(i, d.get("fora", "ok"), d.get("perto"), flush=True)
 
 
+LE = {
+    "corte": {"careca": "a completely bald shaved head", "raspado": "a very short buzz cut", "curto": "short cropped hair", "social": "short hair combed neatly to the side", "topete": "a tall quiff hairstyle",
+              "franja": "short hair with a fringe over the forehead", "medio": "medium length straight hair to the ears", "longo": "long loose hair on the shoulders", "preso": "long hair tied back",
+              "mullet": "a mullet haircut", "moicano": "a mohawk haircut", "ralo": "thinning balding hair", "cacho": "short curly hair", "cacho_medio": "medium length curly hair",
+              "cacho_longo": "long curly hair on the shoulders", "crespo": "very short afro textured hair", "afro": "a big round afro", "twists": "short twists hairstyle", "locs": "long dreadlocks", "tranca": "braided cornrows"},
+    "barba": {"limpo": "a clean-shaven face", "sombra": "light stubble", "curta": "a short full beard", "cheia": "a thick full beard", "longa": "a very long bushy beard", "cavanhaque": "a goatee and no beard on the cheeks",
+              "bigode": "only a mustache", "sem_bigode": "a beard without a mustache"},
+    "cor": {"black": "black hair", "dark brown": "dark brown hair", "brown": "brown hair", "light brown": "light brown hair", "dirty blonde": "dirty blonde hair", "blonde": "blonde hair",
+            "bleached platinum blonde": "bleached platinum hair", "ginger red": "ginger red hair", "gray": "gray hair", "graying dark": "dark hair turning gray"},
+}
+
+
+def conferir(fotos, obra):
+    """Só mede de novo quem ainda não foi lido: a leitura de cada foto fica em OBRA/_clip.json."""
+    from transformers import CLIPModel, CLIPProcessor
+    torch.set_num_threads(2)
+    pedidos = {j["id"]: j for f in glob.glob(f"{AQUI}/gente_pedidos*.json") for j in json.load(open(f))}
+    ids = sorted(os.path.basename(f)[:-5] for f in glob.glob(f"{obra}/[gf][0-9]*.json"))
+    ds = {i: json.load(open(f"{obra}/{i}.json")) for i in ids}
+    ids = [i for i in ids if "quem" in ds[i]]
+    onde = f"{obra}/_clip.json"
+    lido = json.load(open(onde)) if os.path.exists(onde) else {}
+    falta = [i for i in ids if i not in lido]
+    if falta:
+        nome = "openai/clip-vit-large-patch14"
+        net, pr = CLIPModel.from_pretrained(nome).eval(), CLIPProcessor.from_pretrained(nome)
+        norma = lambda x: torch.nn.functional.normalize(x if torch.is_tensor(x) else x.pooler_output, dim=-1)
+        with torch.inference_mode():
+            tx = {(c, s): norma(net.get_text_features(**pr(text=[f"a portrait photo of a {s} with {v}" for v in d.values()], return_tensors="pt", padding=True)))
+                  for c, d in LE.items() for s in ("man", "woman")}
+            for k in range(0, len(falta), 8):
+                lote = falta[k:k + 8]
+                ims = [Image.open(next(f for f in (f"{fotos}/{i}.png", f"{fotos}/{i}.jpg") if os.path.exists(f))).convert("RGB") for i in lote]
+                v = norma(net.get_image_features(**pr(images=ims, return_tensors="pt")))
+                for n, i in enumerate(lote):
+                    s = "woman" if i[0] == "f" else "man"
+                    lido[i] = {c: dict(zip(d, [round(float(q), 3) for q in (100 * v[n] @ tx[c, s].T).softmax(0)])) for c, d in LE.items()}
+                    lido[i]["v"] = [round(float(q), 4) for q in v[n]]
+        json.dump(lido, open(onde, "w"))
+    q, v = np.array([ds[i]["quem"] for i in ids]), np.array([lido[i]["v"] for i in ids])
+    a, b = q @ q.T, v @ v.T
+    pares = sorted([[round(float(a[x, y]), 3), round(float(b[x, y]), 3), ids[x], ids[y]] for x in range(len(ids)) for y in range(x + 1, len(ids)) if a[x, y] > .5 and ids[x][0] == ids[y][0]], reverse=True)
+    troca = {}
+    for i in ids:
+        j = pedidos[i]
+        for c in LE:
+            if (i[0] == "f" and c == "barba") or (c == "cor" and j["corte"] == "careca"):
+                continue
+            r = lido[i][c]
+            m = max(r, key=r.get)
+            if m != j[c] and r[m] > .5 and r[j[c]] < .15:
+                troca.setdefault(i, {})[c] = [j[c], m, r[m]]
+    json.dump({"pares": pares, "troca": troca}, open(f"{obra}/_conferir.json", "w"), ensure_ascii=False, indent=0)
+    print(len(ids), "fotos,", len(pares), "pares acima de 0,5,", len(troca), "com ficha a conferir")
+
+
 def webp(im, q, qa=100):
     b = io.BytesIO()
     Image.fromarray(im).save(b, "WEBP", quality=q, alpha_quality=qa, method=6, exact=False)
@@ -267,4 +327,4 @@ def empacotar(obra, banco=f"{AQUI}/gente_banco.json", saida=f"{AQUI}/../../data/
 
 
 if __name__ == "__main__":
-    {"medir": medir, "empacotar": empacotar}[sys.argv[1]](*sys.argv[2:])
+    {"medir": medir, "conferir": conferir, "empacotar": empacotar}[sys.argv[1]](*sys.argv[2:])

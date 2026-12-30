@@ -95,6 +95,11 @@ MARCA = ["crooked broken nose", "flattened boxer nose", "large hooked nose", "wi
 MARCA_F = [m for m in MARCA if m not in ("cauliflower ears", "weak chin", "crooked mouth")] + ["small mole on cheek", "round nose tip"]
 PORTE = [(63, ["lean face", "gaunt cheeks", "narrow face"]), (78, ["lean face", "square jaw", "oval face", "long face"]), (95, ["square jaw", "wide jaw", "strong face"]), (999, ["heavy wide face, thick neck", "round fleshy face, thick neck", "big square head, thick neck"])]
 PORTE_F = [(54, ["small lean face", "narrow face"]), (62, ["oval face", "round face", "long face"]), (999, ["square jaw", "wide face", "strong jaw"])]
+# Peso da ficha dito logo no começo do pedido. No meio da frase o modelo esquece e todo mundo sai magro.
+CORPO = [(74, [""]), (88, ["", "", "stocky "]), (97, ["", "stocky ", "burly ", "sturdy "]), (999, ["chubby overweight ", "huge fat ", "burly stocky ", "burly stocky ", "huge muscular ", "big heavyset "])]
+CORPO_F = [(60, [""]), (66, ["", "sturdy "]), (999, ["sturdy ", "heavyset ", "stocky muscular "])]
+# O modelo também puxa para rosto de propaganda. Metade dos pedidos diz que a pessoa é comum.
+COMUM = ["", "", "ordinary ", "ordinary plain-looking ", "ordinary unattractive ", "rugged "]
 JEITO = ["neutral expression"] * 5 + ["stern expression", "stern expression", "calm expression", "tired expression", "slight smirk", "confident look", "faint closed-mouth smile"]
 
 
@@ -167,8 +172,13 @@ def pedido(k, d, fem):
     if d.get("freck") and d["tone"] > .5:
         marcas = marcas[:1] + ["freckles"]
     jeito = R.choice(JEITO)
-    partes = [f"{idade} year old {gente} {'woman' if fem else 'man'}", "MMA fighter", pele(d["tone"], e), cabelo, barba, porte, *marcas]
-    p = "RAW photo, headshot of a " + ", ".join(x for x in partes if x)
+    corpo = R.choice(next(v for lim, v in (CORPO_F if fem else CORPO) if kg <= lim))
+    comum = R.choice(COMUM)
+    if corpo and comum:
+        # O texto passa de 77 fichas com duas marcas, e o fim dele (fundo e luz) seria cortado.
+        marcas, porte = marcas[:1], porte.split(",")[0]
+    partes = [f"{corpo}{idade} year old {gente} {'woman' if fem else 'man'}", "heavyweight fighter" if kg > 97 else "MMA fighter", "no makeup" if fem and comum else "", porte, pele(d["tone"], e), cabelo, barba, *marcas]
+    p = f"RAW photo, headshot of {'an' if comum[:1] == 'o' else 'a'} {comum}" + ", ".join(x for x in partes if x)
     p += f", {'black sports bra, bare shoulders and arms visible' if fem else 'shirtless, bare shoulders, arms and chest visible'}, {jeito}, facing camera, plain dark gray backdrop, soft light, skin pores"
     return {"id": f"{'f' if fem else 'g'}{k:04d}", "p": p, "w": 1024, "h": 1024, "s": 9, "seed": 42200 + k + (50000 if fem else 0), "fem": fem, "eth": e, "idade": idade,
             "corte": corte, "barba": d["beard"], "cor": cor, "kg": kg, "tom": round(d["tone"], 3), "povo": gente, "nat": d["nat"]}

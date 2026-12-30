@@ -4,7 +4,7 @@ name: Gerar gente do CagePulse
 on:
   push:
     branches: ['claude/project-thread-ujz6ex']
-    paths: ['noite-de-luta/tools/retratos_hd/gente_pedidos.json']
+    paths: ['noite-de-luta/tools/retratos_hd/gente_pedidos_2.json']
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,12 +14,12 @@ concurrency:
 jobs:
   gente:
     runs-on: ubuntu-24.04
-    timeout-minutes: 215
+    timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: 14
+      max-parallel: 15
       matrix:
-        parte: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+        parte: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
     steps:
       - uses: actions/checkout@v6
         with:
@@ -31,8 +31,10 @@ jobs:
           lscpu | grep -E "Model name|^CPU\(s\)"
           pip install -q torch --index-url https://download.pytorch.org/whl/cpu
           pip install -q diffusers transformers accelerate safetensors pillow
+      # Três rodadas, com as fotos guardadas no fim de cada uma: dá para olhar as primeiras enquanto o resto sai.
       - run: |
-          python noite-de-luta/tools/retratos_hd/gerar.py noite-de-luta/tools/retratos_hd/gente_pedidos.json gente parte=${{ matrix.parte }}/14 ate=10500 molde=0.9
+          cat > "$RUNNER_TEMP/rodada.sh" <<'SH'
+          python -u noite-de-luta/tools/retratos_hd/gerar.py noite-de-luta/tools/retratos_hd/gente_pedidos_2.json gente parte=${{ matrix.parte }}/15 ate=6100 molde=0.9
           python - <<'PY'
           import glob, os
           from PIL import Image
@@ -40,9 +42,16 @@ jobs:
               Image.open(f).save(f[:-4] + ".jpg", quality=95, subsampling=0)
               os.remove(f)
           PY
+          SH
+      - run: bash "$RUNNER_TEMP/rodada.sh"
       - uses: actions/upload-artifact@v7
         if: always()
-        with:
-          name: gente-${{ matrix.parte }}
-          path: gente
-          retention-days: 5
+        with: {name: 'gente-${{ matrix.parte }}-1', path: gente, retention-days: 5}
+      - run: bash "$RUNNER_TEMP/rodada.sh"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: 'gente-${{ matrix.parte }}-2', path: gente, retention-days: 5}
+      - run: bash "$RUNNER_TEMP/rodada.sh"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: 'gente-${{ matrix.parte }}-3', path: gente, retention-days: 5}

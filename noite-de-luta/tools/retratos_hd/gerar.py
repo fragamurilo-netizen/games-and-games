@@ -26,6 +26,10 @@ def vulto(j):
     # Cada um com o seu crânio e os seus ombros: a mancha igual para todos deixaria as silhuetas parecidas.
     rosto, alto, cai, meio = r.uniform(.94, 1.06), r.uniform(-16, 16), r.uniform(-26, 26), r.uniform(-8, 8)
     larga = (1.0 + max(-.05, min(.12, (j["kg"] - 77) / 350)) if not fem else .93) * r.uniform(.96, 1.05)
+    # Peso pesado: pescoço grosso e cara cheia. Só o texto não basta, o modelo gosta de gente magra.
+    cheio = max(0.0, min(1.0, (j["kg"] - 90) / 30)) if not fem else max(0.0, min(.6, (j["kg"] - 62) / 25))
+    larga *= 1 + .10 * cheio
+    rosto *= 1 + .09 * cheio
     x = lambda v: 512 + meio + (v - 512) * larga
     f = lambda v: 512 + meio + (v - 512) * rosto
     d.polygon([(x(395), 640), (x(629), 640), (x(650), 775 + cai / 2), (x(860), 850 + cai), (x(990), 905 + cai), (1024, 1024), (0, 1024), (x(34), 905 + cai), (x(164), 850 + cai),
@@ -38,6 +42,8 @@ def vulto(j):
     if j["corte"] != "careca":
         d.ellipse([f(318), 78 - alto, f(706), 560], fill=fio)
     d.ellipse([f(336), (100 if j["corte"] == "careca" else 175) - alto, f(688), 735 + alto], fill=pele)
+    if cheio:
+        d.ellipse([f(352 - 26 * cheio), 470, f(672 + 26 * cheio), 750 + alto + 14 * cheio], fill=pele)
     d.ellipse([f(314), 370, f(346), 480], fill=sombra)
     d.ellipse([f(678), 370, f(710), 480], fill=sombra)
     for e in (423, 601):
@@ -59,7 +65,8 @@ def main():
     if "parte" in op:
         k, n = map(int, op["parte"].split("/"))
         lista = lista[k::n]
-    fila = [j for j in lista if not os.path.exists(f"{sys.argv[2]}/{j['id']}.png") and (not so or j["id"] in so)]
+    feita = lambda i: any(os.path.exists(f"{sys.argv[2]}/{i}.{x}") for x in ("png", "jpg"))
+    fila = [j for j in lista if not feita(j["id"]) and (not so or j["id"] in so)]
     comeco = time.time()
     p = StableDiffusionXLPipeline.from_pretrained(BASE, variant="fp16", unet=None, vae=None, torch_dtype=B, add_watermarker=False)
     texto = {}
