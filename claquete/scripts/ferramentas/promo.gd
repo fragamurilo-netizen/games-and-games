@@ -366,6 +366,7 @@ func _seculo(eras := ERAS) -> void:
 		tr.merge({"cortes": ponto, "ano": e[0], "formato": e[1]}, true)
 		tr.erase("genero")
 		var x := TocaTrailer.novo(m, f, tr, {"cheio": true})
+		x.tudo = true
 		jogo.add_child(x)
 		x.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		x._barra.visible = false

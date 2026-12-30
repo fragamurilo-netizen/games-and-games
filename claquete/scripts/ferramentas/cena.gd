@@ -183,6 +183,7 @@ func _trailer(jogo: Node, args: Dictionary) -> void:
 	if tr.is_empty(): return
 	print("%s, %s: %d cortes, %.1f s, nota %d %s" % [f.titulo, f.genero, tr.cortes.size(), Trailer.duracao(tr.cortes), int(tr.get("nota", f.qualidade)), tr.get("itens", []).map(func(x): return "%s %d" % [x[0], int(x[1])])])
 	var x := TocaTrailer.novo(m, f, tr, {"cheio": true})
+	x.tudo = not args.has("cedo")
 	jogo.add_child(x)
 	x.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	x._barra.visible = false

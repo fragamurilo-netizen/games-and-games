@@ -151,6 +151,8 @@ var _pedidos_iniciados := {}
 var _cancelado := false
 var ocultar_fortes := false
 var _copia_cortada := false
+var _desde := 0
+var tudo := false          ## fotos e gravações esperam a sessão inteira antes de começar
 
 
 static func novo(mundo: Mundo, filme: Dictionary, trailer: Dictionary, op := {}) -> TocaTrailer:
@@ -355,7 +357,12 @@ func _pedir() -> void:
 			if _catalogo.has(k): _pedidos[k] = true
 	else:
 		for k in _catalogo: _pedidos[k] = true
-	for k in _pedidos.keys():
+	# Som e letreiro primeiro, que são leves; os planos vêm na ordem da fita.
+	var fila := _pedidos.keys()
+	var ordem := []
+	for letra in ["s", "t", "q"]: ordem.append_array(fila.filter(func(k): return k[0] == letra))
+	if _desde == 0: _desde = Time.get_ticks_msec()
+	for k in ordem:
 		if _tex.has(k) or _pedidos_iniciados.has(k): continue
 		_pedidos_iniciados[k] = true
 		var funcao: Callable = _catalogo[k]
@@ -383,6 +390,32 @@ func _falta() -> int:
 	return n
 
 
+## As imagens deste corte já chegaram?
+func _chegou(k: int) -> bool:
+	for c in _juntos(cortes[k]):
+		if c.t == "quadro" and c.cena >= 0 and not _tex.has(chave(c)): return false
+	return not _catalogo.has(chave_txt(cortes[k])) or _tex.has(chave_txt(cortes[k]))
+
+
+## Dá para começar antes de tudo estar pronto? Só com o som inteiro e com cada plano que falta chegando antes da vez dele, com folga.
+func _com_folga() -> bool:
+	var prontas := 0
+	for k in _pedidos:
+		if _tex.has(k): prontas += int(k[0] == "q")
+		elif k.begins_with("som|"): return false
+	if tudo or prontas < 4: return false
+	var cada := (Time.get_ticks_msec() - _desde) / 1000.0 / prontas * 1.35
+	var vistas := {}
+	for i in cortes.size():
+		if ini[i] + cortes[i].dur < t: continue
+		for c in _juntos(cortes[i]):
+			for k in [chave(c), chave_txt(c)]:
+				if not _pedidos.has(k) or _tex.has(k) or vistas.has(k): continue
+				vistas[k] = true
+				if vistas.size() * cada + 1.5 > ini[i] - t: return false
+	return true
+
+
 func chave(c: Dictionary) -> String:
 	var fonte: String = c.get("fonte", "")
 	if fonte == "" and c.t == "quadro" and c.cena >= 0:
@@ -398,6 +431,9 @@ func _recolhe() -> void:
 	_trava.lock()
 	var v := _feito
 	_feito = {}
+	if tocando and v.size() > 1:      # com a fita rodando, uma imagem por quadro, para não engasgar
+		for k in v.keys().slice(1): _feito[k] = v[k]
+		v = {v.keys()[0]: v.values()[0]}
 	_trava.unlock()
 	for k in v:
 		var r = v[k]
@@ -546,7 +582,7 @@ func _process(dt: float) -> void:
 	if not pronto:
 		_espera += dt
 		_guia.queue_redraw()
-		if _falta() > 0 or (_espera < 2.0 and not _parado): return
+		if (_falta() > 0 and not _com_folga()) or (_espera < 2.0 and not _parado): return
 		pronto = true
 		_guia.visible = false
 		volta(t)
@@ -554,7 +590,13 @@ func _process(dt: float) -> void:
 		return
 	if tr.get("prova_fx",false) and _parado and not _reduz: t=fposmod(t+dt,total)
 	if tocando:
-		t += minf(dt, 0.1)
+		var alvo := t + minf(dt, 0.1)
+		var i := maxi(_atual, 0)
+		while i < cortes.size() - 1 and ini[i + 1] <= alvo: i += 1
+		var chegou := _chegou(i)
+		if chegou: t = alvo      # a fita espera o plano que ainda está na revelação
+		_guia.visible = not chegou and i == _atual
+		if _guia.visible: _guia.queue_redraw()
 		while _n < _notas.size() and _notas[_n][0] <= t:
 			if _notas[_n][0] > t - 0.25: _nota(_notas[_n])
 			_n += 1

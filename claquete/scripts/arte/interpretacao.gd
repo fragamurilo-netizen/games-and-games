@@ -141,7 +141,7 @@ static func montar(d: Dictionary, q: Array, i: int, w: int, cores: Array, luz: S
 	var tinge := _tinge(d, cores)
 	var base := Svg.new()
 	var corte := 0
-	for maneira in (["", "pisca", "escuta", "fala"] if geral else ROSTOS):
+	for maneira in (["", "pisca", "fala"] if geral else (["", "fala", "pisca", "escuta", "vogal"] if q[3] < 0.18 else ROSTOS)):      # de longe, menos rostos contam a mesma coisa
 		var s := base if maneira == "" else Svg.new()
 		var corpo: Corpo = Quadro._figura(s, dados, q, i, maneira, w, luz, dir)
 		if maneira == "":
