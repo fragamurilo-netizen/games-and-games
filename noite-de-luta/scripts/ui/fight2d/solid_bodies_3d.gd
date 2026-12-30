@@ -47,7 +47,8 @@ const GRASP := 0.03
 const TURNS := 10
 const PULL := 4.0 ## O desvio que não faz mais falta some nesse ritmo (1/s).
 const CARRY := 1.5 ## O mais que o tronco sai do lugar da ficha, em U.
-const SPEED := 14.0 ## Quanto o tronco pode ser levado, em U/s.
+const ORBIT := 9.0 ## Quanto um tronco roda em volta do outro, em rad/s.
+const SPEED := 16.0 ## O mais que o tronco anda na tela, em U/s.
 const SWING := 13.0 ## Quanto cada osso pode girar para sair do outro, em rad/s.
 const LEG_V := 15.0 ## E o mais que perna e braço giram na tela, somado o movimento deles.
 const ARM_V := 24.0
@@ -62,6 +63,9 @@ var _seen: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array
 var _way := {}
 ## A mão que encosta no outro: a direção para fora da pele dele, com o tamanho dizendo quão perto está.
 var touch: Array[PackedVector3Array] = [PackedVector3Array([Vector3.ZERO, Vector3.ZERO]), PackedVector3Array([Vector3.ZERO, Vector3.ZERO])]
+## De que lado do tronco do segundo atleta está o tronco do primeiro. Na inversão, um roda por cima do outro.
+var _line := Vector3.ZERO
+var _roll := Vector3.ZERO
 var _stuck := {} ## Há quanto tempo cada par não consegue se soltar.
 
 
@@ -70,6 +74,7 @@ func clear() -> void:
 	_turn = [[], []]
 	_seen = [PackedVector3Array(), PackedVector3Array()]
 	_way.clear()
+	_line = Vector3.ZERO
 	_stuck.clear()
 	touch = [PackedVector3Array([Vector3.ZERO, Vector3.ZERO]), PackedVector3Array([Vector3.ZERO, Vector3.ZERO])]
 
@@ -97,6 +102,7 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 		var cb := CAPS[at % PARTS]
 		var near := Geometry3D.get_closest_points_between_segments(raw[0][ca.x], raw[0][ca.y], raw[1][cb.x], raw[1][cb.y])
 		first[at] = near[0] - near[1]
+	var rolling := _orbit(raw, units, dt)
 	for turn in TURNS:
 		var clear_now := true
 		for at in pairs:
@@ -116,7 +122,10 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 			var apart := plain.length()
 			if GIVE[ca.x] + GIVE[ca.y] + GIVE[cb.x] + GIVE[cb.y] == 0.0:
 				# Tronco com tronco: quem a ficha pôs por cima fica por cima.
-				if apart > 0.05 * need and away.dot(plain) < 0.85 * gap * apart:
+				if rolling:
+					dir = _line
+					gap = away.dot(dir)
+				elif apart > 0.05 * need and away.dot(plain) < 0.85 * gap * apart:
 					dir = plain / apart
 					gap = away.dot(dir)
 			elif apart > 0.9 * need and away.dot(plain) < 0.0:
@@ -160,7 +169,10 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 	var ends: Array[PackedVector3Array] = [a, b]
 	for i in 2:
 		var to := a if i == 0 else b
-		_shift[i] = (_shift[i] + ((to[HIP] - raw[i][HIP] - _shift[i]) * soft).limit_length(SPEED * units[i] * dt)).limit_length(CARRY * units[i])
+		_shift[i] = (_shift[i] + (to[HIP] - raw[i][HIP] - _shift[i]) * soft).limit_length(CARRY * units[i])
+		if _seen[i].size() > BONES.size():
+			var was := _seen[i][BONES.size()]
+			_shift[i] = was + (raw[i][HIP] + _shift[i] - was).limit_length(SPEED * units[i] * dt) - raw[i][HIP]
 		for n in BONES.size():
 			var bone := BONES[n]
 			var plain := raw[i][bone.x].direction_to(raw[i][bone.y])
@@ -169,14 +181,15 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 			var angle := now.angle_to(goal)
 			if angle < PI - 0.02 and not plain.is_zero_approx() and not goal.is_zero_approx():
 				now = now.slerp(goal, minf(firm, SWING * dt / maxf(angle, 0.0001))).normalized()
-			if _seen[i].size() == BONES.size() and not (quick.x == i and n >= 6 and n % 2 == quick.y):
+			if _seen[i].size() > BONES.size() and not (quick.x == i and n >= 6 and n % 2 == quick.y):
 				var before := _seen[i][n].angle_to(now)
 				var most := (LEG_V if n < 6 else ARM_V) * dt
 				if before > most and before < PI - 0.02:
 					now = _seen[i][n].slerp(now, most / before).normalized()
 			_turn[i][n] = _between(plain, now)
 		var out := _turned(raw[i], i, units[i])
-		_seen[i].resize(BONES.size())
+		_seen[i].resize(BONES.size() + 1)
+		_seen[i][BONES.size()] = out[HIP]
 		for n in BONES.size():
 			_seen[i][n] = out[BONES[n].x].direction_to(out[BONES[n].y])
 		shown[i] = out.slice(0, LooseBody.COUNT)
@@ -202,6 +215,36 @@ static func _palm(me: PackedVector3Array, foe: PackedVector3Array, s: int, u: fl
 			least = gap
 			out = off.normalized()
 	return out * (1.0 - smoothstep(0.2 * u, 0.45 * u, least))
+
+
+## Quando a ficha troca quem está por cima, a reta de um tronco ao outro viraria de uma vez e um passaria por
+## dentro do outro. Aqui ela roda em volta do corpo. Diz se ainda está rodando.
+func _orbit(raw: Array[PackedVector3Array], units: PackedFloat32Array, dt: float) -> bool:
+	var near := Geometry3D.get_closest_points_between_segments(raw[0][HIP], raw[0][NECK], raw[1][HIP], raw[1][NECK])
+	var off := near[0] - near[1]
+	var u := (units[0] + units[1]) * 0.5
+	if off.length() < 0.05 * u:
+		return not _line.is_zero_approx()
+	var to := off.normalized()
+	if _line.is_zero_approx() or off.length() > 1.7 * u:
+		_line = to
+		return false
+	var angle := _line.angle_to(to)
+	if angle <= ORBIT * dt:
+		_line = to
+		_roll = Vector3.ZERO
+		return false
+	var axis := _line.cross(to)
+	if angle > 2.4:
+		if _roll.is_zero_approx():
+			_roll = raw[1][HIP].direction_to(raw[1][NECK])
+			if axis.dot(_roll) < 0.0:
+				_roll = -_roll
+		axis = _roll.slide(_line)
+	if axis.length_squared() < 0.0001:
+		axis = _line.cross(Vector3.UP if absf(_line.y) < 0.9 else Vector3.RIGHT)
+	_line = _line.rotated(axis.normalized(), ORBIT * dt).normalized()
+	return true
 
 
 ## Um braço preso entre dois lugares não sai empurrado sempre para o mesmo lado: passado um instante, tenta o
