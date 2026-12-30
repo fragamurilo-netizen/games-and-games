@@ -1,0 +1,290 @@
+{
+ "formato": "CagePulse/pacote/1",
+ "id": "oficial",
+ "revisao": 1,
+ "nome": "Pacote oficial",
+ "autor": "CagePulse",
+ "licenca": "Feito para o CagePulse. Uso livre dentro do jogo.",
+ "resumo": "Escudos novos para doze ligas e apelidos para quem ainda não tinha um.",
+ "atletas": {
+  "Jonah Hawkins": {
+   "apelido": "Night Shift"
+  },
+  "Vicente Peixoto": {
+   "apelido": "Maré Alta"
+  },
+  "Vítor Wallis": {
+   "apelido": "Trovão do Cais"
+  },
+  "Tyron Ford": {
+   "apelido": "Copperhead"
+  },
+  "Josué Monteiro": {
+   "apelido": "Mão de Pilão"
+  },
+  "Jhonatan Dias": {
+   "apelido": "Carrapicho"
+  },
+  "Gavin Stevenson": {
+   "apelido": "The Foreman"
+  },
+  "Márcio Giménez": {
+   "apelido": "Pé de Vento"
+  },
+  "Marcos Buthelezi": {
+   "apelido": "Ferradura"
+  },
+  "Jonas Wallis": {
+   "apelido": "Boca do Rio"
+  },
+  "Luciano Fernandes": {
+   "apelido": "Cipó"
+  },
+  "Billal Ellison": {
+   "apelido": "Hard Reset"
+  },
+  "Quinten Parker": {
+   "apelido": "Backroad"
+  },
+  "Beau Nichols": {
+   "apelido": "Tin Roof"
+  },
+  "Kevin Gallegos": {
+   "apelido": "Graveyard Shift"
+  },
+  "Brady Távara": {
+   "apelido": "The Mechanic"
+  },
+  "Mansour Abdulkhalikov": {
+   "apelido": "Dust Storm"
+  },
+  "Nicholas Galanis": {
+   "apelido": "Second Wind"
+  },
+  "Corey Brennan": {
+   "apelido": "Overtime"
+  },
+  "Michael Galal": {
+   "apelido": "Red Clay"
+  },
+  "Luiz Diniz": {
+   "apelido": "Lampião"
+  },
+  "Justin Stricklin": {
+   "apelido": "Freight Train"
+  },
+  "Érick McDonald": {
+   "apelido": "Ironwood"
+  },
+  "Trey Mills": {
+   "apelido": "The Locksmith"
+  },
+  "Seth Bradley": {
+   "apelido": "Black Ice"
+  },
+  "Jeremy Welsh": {
+   "apelido": "Timberline"
+  },
+  "Ramin Brahimi": {
+   "apelido": "Switchyard"
+  },
+  "Rogério Santana": {
+   "apelido": "Martelo de Olinda"
+  },
+  "Billal Gray": {
+   "apelido": "Last Call"
+  },
+  "Luiz Franco": {
+   "apelido": "Redemoinho"
+  },
+  "Murilo Rufino": {
+   "apelido": "Pedra Lascada"
+  },
+  "Behnam Daneshgar": {
+   "apelido": "Cinder Block"
+  },
+  "Drew Klein": {
+   "apelido": "The Surveyor"
+  },
+  "Marshall Medeiros": {
+   "apelido": "Hot Asphalt"
+  },
+  "Derek Donovan": {
+   "apelido": "Boilerplate"
+  },
+  "Tommi Garrett": {
+   "apelido": "Nine Lives"
+  },
+  "Eliel Brito": {
+   "apelido": "Zagueiro"
+  },
+  "Billal Quintana": {
+   "apelido": "Low Tide"
+  },
+  "Kyle Stevens": {
+   "apelido": "Steel Toe"
+  },
+  "Matthew Campos": {
+   "apelido": "Cabra da Peste"
+  },
+  "Rafinha Andrade": {
+   "apelido": "Furacão da Serra"
+  },
+  "Diogo Lemos": {
+   "apelido": "Tocha"
+  },
+  "Adam Pike": {
+   "apelido": "Wildfire"
+  },
+  "Miguel Couto": {
+   "apelido": "Barra Pesada"
+  },
+  "Daniel Okoro": {
+   "apelido": "The Closer"
+  },
+  "Jonah Everett": {
+   "apelido": "Crosswind"
+  },
+  "Patrick Salvati": {
+   "apelido": "Bootleg"
+  },
+  "Augustine Banks": {
+   "apelido": "Quarry"
+  },
+  "Trésor Perry": {
+   "apelido": "Night Owl"
+  },
+  "Evan Elliott": {
+   "apelido": "Hailstorm"
+  },
+  "Tanner Trofimov": {
+   "apelido": "Granite"
+  },
+  "Ramon Barros": {
+   "apelido": "Vento Sul"
+  },
+  "Jeferson Matos": {
+   "apelido": "Canivete"
+  },
+  "Heitor Santana": {
+   "apelido": "Caiçara"
+  },
+  "Sandro Olivera": {
+   "apelido": "Estopim"
+  },
+  "Jadson Figueiredo": {
+   "apelido": "Marujo"
+  },
+  "Matthew Nicolas": {
+   "apelido": "Capoeira"
+  },
+  "Rômulo Correia": {
+   "apelido": "Cachoeira"
+  },
+  "Maddie Dyer": {
+   "apelido": "Lua Cheia"
+  },
+  "Daniela Gama": {
+   "apelido": "Fagulha"
+  },
+  "Alessia Tavares": {
+   "apelido": "Pimenta Rosa"
+  },
+  "Ana Rios": {
+   "apelido": "Onda Brava"
+  },
+  "Yasmin Lustosa": {
+   "apelido": "Coral"
+  },
+  "Luísa Pinto": {
+   "apelido": "Maresia"
+  },
+  "Nicole Carvalho": {
+   "apelido": "Vaga-Lume"
+  },
+  "Rayssa Santana": {
+   "apelido": "Garoa"
+  },
+  "Aïcha Bertoldo": {
+   "apelido": "Sereia de Ferro"
+  },
+  "Luuk Ferguson": {
+   "apelido": "Sawmill"
+  },
+  "Alin Löfgren": {
+   "apelido": "Long Haul"
+  },
+  "Kelson Cristo": {
+   "apelido": "Jangadeiro"
+  },
+  "Andrew Peterson": {
+   "apelido": "Railspike"
+  },
+  "Giorgio Urbonas": {
+   "apelido": "Cold Front"
+  },
+  "Jonas Grigoryev": {
+   "apelido": "Sete Vidas"
+  },
+  "Christophe Alexander": {
+   "apelido": "Rolling Thunder"
+  },
+  "Diogo Ferraz": {
+   "apelido": "Rabo de Arraia"
+  },
+  "Kauã Ferreira": {
+   "apelido": "Tempestade"
+  },
+  "Nicolas Schultz": {
+   "apelido": "Rolo Compressor"
+  },
+  "Paulino Pitão": {
+   "apelido": "Gavião Real"
+  },
+  "Romain Pulu": {
+   "apelido": "The Carpenter"
+  },
+  "Mariana Ribeiro": {
+   "apelido": "Navalha Fina"
+  }
+ },
+ "academias": {},
+ "ligas": {
+  "WARD": {
+   "logo": "ligas/ward.png"
+  },
+  "ONÇA": {
+   "logo": "ligas/onca.png"
+  },
+  "FORGE": {
+   "logo": "ligas/forge.png"
+  },
+  "HUSAR": {
+   "logo": "ligas/husar.png"
+  },
+  "VOLT": {
+   "logo": "ligas/volt.png"
+  },
+  "TAIGA": {
+   "logo": "ligas/taiga.png"
+  },
+  "DUNE": {
+   "logo": "ligas/dune.png"
+  },
+  "RYUSEI": {
+   "logo": "ligas/ryusei.png"
+  },
+  "CORAL": {
+   "logo": "ligas/coral.png"
+  },
+  "FALAJ": {
+   "logo": "ligas/falaj.png"
+  },
+  "SOL": {
+   "logo": "ligas/sol.png"
+  },
+  "KUDU": {
+   "logo": "ligas/kudu.png"
+  }
+ }
+}

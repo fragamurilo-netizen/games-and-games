@@ -45,10 +45,8 @@ static func keys() -> Array:
 ## Chave do ajuste que vale para este atleta, ou vazio quando é fictício, não
 ## tem ajuste ou o jogador mexeu no rosto dele.
 static func key_for(f: Fighter, w: GameWorld = null) -> String:
-	if not RealPhotos.eligible(f, w):
-		return ""
-	var key := RealPhotos.slug(f.first, f.last)
-	if not has(key):
+	var key := RealPhotos.likeness_key(f, w)
+	if key == "" or not has(key):
 		return ""
 	if not f.look.has("ed"):
 		return key

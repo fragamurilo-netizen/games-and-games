@@ -207,6 +207,7 @@ func _masthead(gutter: int, mobile: bool, save: Dictionary) -> Control:
 		row.add_child(Front.link(I18n.t("Editor"), UIManager.push.bind("world_editor"), "users", mobile))
 	if not save.is_empty() or Promotions.licensed():
 		row.add_child(Front.link(I18n.t("Pesquisar lutadores"), _search_athletes, "search", mobile))
+	row.add_child(Front.link(I18n.t("Mods"), UIManager.push.bind("mods"), "down", mobile))
 	row.add_child(Front.link(I18n.t("Opções"), UIManager.push.bind("settings"), "gear", mobile))
 	var header := UIKit.vbox(0)
 	header.add_child(row)

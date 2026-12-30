@@ -14,6 +14,16 @@ func setup(p: Dictionary) -> void:
 	max_content_width = 820.0
 
 
+func _pick_world(mode: String) -> void:
+	if AppSettings.world_real == (mode == "real"):
+		return
+	AppSettings.world_real = mode == "real"
+	AppSettings.save_settings()
+	WorldEditorBase.invalidate()
+	GameManager.rev += 1
+	refresh.call_deferred()
+
+
 func refresh() -> void:
 	var c := reset()
 	if world() != null:
@@ -21,15 +31,9 @@ func refresh() -> void:
 	else:
 		c.add_child(UIKit.section_header("Mundo"))
 		c.add_child(_world_cover())
-		c.add_child(UIKit.segment([["real","Mundo real"],["ficticio","Mundo fictício"]], "real" if AppSettings.world_real else "ficticio", func(mode: String):
-			if AppSettings.world_real == (mode == "real"):
-				return
-			AppSettings.world_real = mode == "real"
-			AppSettings.save_settings()
-			WorldEditorBase.invalidate()
-			GameManager.rev += 1
-			refresh.call_deferred()))
-		c.add_child(UIKit.label("Vale para o Editor e para novas carreiras. As carreiras salvas mantêm o próprio mundo.", "Meta", true))
+		if not Edition.store:
+			c.add_child(UIKit.segment([["real","Mundo real"],["ficticio","Mundo fictício"]], "real" if AppSettings.world_real else "ficticio", _pick_world))
+			c.add_child(UIKit.label("Vale para o Editor e para novas carreiras. As carreiras salvas mantêm o próprio mundo.", "Meta", true))
 		c.add_child(UIKit.menu_row("tactics", "Editor", "Atletas, organizações e academias", UIManager.push.bind("world_editor")))
 	c.add_child(UIKit.section_header(I18n.t("Retratos")))
 	c.add_child(preload("res://scripts/ui/components/portrait_options.gd").new())
@@ -162,9 +166,8 @@ func refresh() -> void:
 	screen.add_child(UIKit.label("Mostra no alto da tela os quadros por segundo, a memória e quanto demoram a semana, o save e as telas. Toque no painel para copiar os números.", "Meta", true))
 	c.add_child(UIKit.card_panel(screen))
 
-	if world() == null:
-		c.add_child(UIKit.section_header("Mods"))
-		c.add_child(preload("res://scripts/ui/components/mod_controls.gd").new())
+	c.add_child(UIKit.section_header("Mods"))
+	c.add_child(UIKit.menu_group([UIKit.menu_row("down", "Abrir Mods", "Baixar pacotes de nomes e imagens", UIManager.push.bind("mods"))]))
 	if (world() == null and AppSettings.world_real) or (RealWorld.is_real(world()) and not MirrorWorld.is_mirror(world())):
 		_real_world(c)
 

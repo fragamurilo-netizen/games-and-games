@@ -49,6 +49,15 @@ func setup(p: Dictionary) -> void:
 	_name = I18n.t(_name)
 
 
+func _pick_world(k: String) -> void:
+	_real = k == "real"
+	AppSettings.world_real = _real
+	AppSettings.save_settings()
+	WorldEditorBase.invalidate()
+	GameManager.rev += 1
+	refresh()
+
+
 func refresh() -> void:
 	var c := reset()
 	c.add_theme_constant_override(&"separation", UITokens.S2)
@@ -80,13 +89,8 @@ func refresh() -> void:
 	if pres:
 		description = I18n.t("Monte os cards, escolha os desafiantes e cuide das contas.")
 	c.add_child(UIKit.label(description, "Small", true))
-	c.add_child(UIKit.segment([["ficticio", "Mundo fictício"], ["real", "Mundo real"]], "real" if _real else "ficticio", func(k: String):
-		_real = k == "real"
-		AppSettings.world_real = _real
-		AppSettings.save_settings()
-		WorldEditorBase.invalidate()
-		GameManager.rev += 1
-		refresh()))
+	if not Edition.store:
+		c.add_child(UIKit.segment([["ficticio", "Mundo fictício"], ["real", "Mundo real"]], "real" if _real else "ficticio", _pick_world))
 	if _real:
 		c.add_child(UIKit.setting("Retratos", UIKit.segment([["local", I18n.t("Do jogo")], ["web", I18n.t("Baixar fotos")]], "web" if _download_photos else "local", func(k: String):
 			_download_photos = k == "web"

@@ -11,15 +11,19 @@ static func mark(id: String) -> Dictionary:
 	if not MirrorBrands.BRANDS.has(id):
 		return {}
 	var row: Array = MirrorBrands.BRANDS[id]
-	return {"s":row[2], "sub":row[3], "f":row[4], "m":row[5], "c1":row[6], "c2":row[7],
+	var pack := ModPacks.league(id)
+	return {"s":pack.get("sigla", row[2]), "sub":row[3], "f":row[4], "m":row[5], "c1":row[6], "c2":row[7],
 		"c3":row[7], "mc":"c3", "ink":"#FFFFFF", "r1":row[1], "r2":"MMA"}
 
 
 static func texture(id: String, variant := "cor") -> Texture2D:
 	if not MirrorBrands.BRANDS.has(id):
 		return null
+	var own := ModPacks.logo(id)
+	if own != null:
+		return own
 	var mono := variant == "branco"
-	if id not in ["ufc", "pfl", "one", "rizin"]:
+	if id not in ["ufc", "pfl", "one", "rizin"] or ModPacks.league(id).has("sigla"):
 		return PromoMarks.texture(mark(id), 184, mono)
 	var key := id + "|" + variant
 	if _cache.has(key):

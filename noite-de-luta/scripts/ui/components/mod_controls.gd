@@ -13,6 +13,7 @@ func _init() -> void:
 	add_theme_constant_override("separation", 10)
 	_status = UIKit.label("", "Body", true)
 	add_child(_status)
+	_status.visible = not Edition.store
 	_actions = UIKit.vbox(8)
 	add_child(_actions)
 	_sync()
@@ -24,6 +25,12 @@ func _sync() -> void:
 	if Mod.busy:
 		_progress_label()
 		return
+	if not Edition.store:
+		_real()
+	_collections()
+
+
+func _real() -> void:
 	var ready := Mod.ready()
 	var selected := Mod.selected()
 	if selected and not ready:
@@ -39,8 +46,11 @@ func _sync() -> void:
 		_actions.add_child(UIKit.button(action, "GhostButton", func(): _finish(Mod.select(not selected))))
 	else:
 		_actions.add_child(UIKit.button(I18n.t("Baixar Mundo Real"), "InkButton", _fetch, "down"))
-	_actions.add_child(UIKit.button(I18n.t("Instalar pacote .cpmod"), "GhostButton", _open, "archive"))
+	_actions.add_child(UIKit.button(I18n.t("Instalar Mundo Real do arquivo"), "GhostButton", _open, "archive"))
 	_actions.add_child(UIKit.section_header(I18n.t("Coleções de atletas")))
+
+
+func _collections() -> void:
 	var data := Collections.library()
 	if not data.error.is_empty():
 		_actions.add_child(UIKit.colored(data.error, UIColors.RED, "Small", true))
@@ -150,7 +160,7 @@ func _picked(path: String, collection: bool) -> void:
 
 func _open(collection := false) -> void:
 	var title := I18n.t("Importar coleção JSON" if collection else "Instalar pacote")
-	var filters := PackedStringArray(["*.json ; CagePulse" if collection else "*.cpmod ; CagePulse"])
+	var filters := PackedStringArray(["*.json ; CagePulse" if collection else "*.cagemod, *.cpmod ; CagePulse"])
 	if DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE):
 		var rc := DisplayServer.file_dialog_show(title, "", "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_FILE,
 			PackedStringArray(), func(ok: bool, paths: PackedStringArray, _index: int):

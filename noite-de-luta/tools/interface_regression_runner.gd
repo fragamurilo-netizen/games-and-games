@@ -61,8 +61,10 @@ func _ready() -> void:
 	_check(not AppSettings.world_real, "Fictício selecionado")
 	if pc:
 		await _tap("Mods")
+	await _tap("Abrir Mods")
 	await _capture("pacotes")
-	_check(_action("Baixar Mundo Real") != null and _action("Instalar pacote .cpmod") != null, "Instalação direta ou por arquivo")
+	_check(_action("Baixar Mundo Real") != null and _action("Instalar Mundo Real do arquivo") != null, "Instalação direta ou por arquivo")
+	UIManager.back()
 	UIManager.back()
 	await _capture("capa-afc")
 	# A galeria agora é a mesma no PC e no celular. Percorra todas

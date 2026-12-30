@@ -12,6 +12,8 @@ const FIELD := "studio_cast"
 
 
 static func _eligible(f: Fighter) -> bool:
+	if RealPhotos.worn(f) and not PortraitLikeness.key_for(f).is_empty():
+		return false
 	return (not f.vida.has("real") or f.vida.has("espelho")) and not f.look.has("scan") and not f.look.has("geo") and not f.look.has("ed")
 
 

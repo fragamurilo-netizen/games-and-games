@@ -4,6 +4,7 @@ extends RefCounted
 ## escolhe o mundo, inclusive durante a criação de uma carreira antes de ativá-la.
 ## A sigla AFC é da liga de topo. O código interno de continente "AFC" não muda.
 
+# edicao_loja: inicio
 const SERIES := {
 	"UFC Fight Night": "AFC Nightfall", "Contender Series": "AFC Prospect Series",
 	"PFL World Tournament": "SCL World Cup", "ONE Fight Night": "KAI Prime",
@@ -75,6 +76,11 @@ const SHORTS := {
 	"BRAVE": "brave", "ETERNAL": "eternal", "OKTAGON": "oktagon", "LUX": "lux",
 	"UWC": "uwc", "FMD": "fmd", "FSC": "fightstar", "LFL": "levels"
 }
+const LOOSE := {"AFC Fight Night":"AFC Nightfall", "SCL World Tournament":"SCL World Cup",
+	"KAI Fight Night":"KAI Prime", "KAI Friday Fights":"KAI Friday Clash",
+	"Ultimate Fighting Championship":"Atlas Fighting Championship", "Dana White's Contender Series":"AFC Prospect Series",
+	"DWCS":"APS", "XTB KSW":"Husar Liga", "Future MMA":"Pulso Novo", "ONEFC":"KAI"}
+# edicao_loja: fim
 static var _codes := {}
 static var _forward := {}
 static var _reverse := {}
@@ -108,10 +114,7 @@ static func _index() -> void:
 		_forward[real] = SERIES[real]
 		if not _reverse.has(SERIES[real]):
 			_reverse[SERIES[real]] = real
-	_forward.merge({"AFC Fight Night":"AFC Nightfall", "SCL World Tournament":"SCL World Cup",
-		"KAI Fight Night":"KAI Prime", "KAI Friday Fights":"KAI Friday Clash",
-		"Ultimate Fighting Championship":"Atlas Fighting Championship", "Dana White's Contender Series":"AFC Prospect Series",
-		"DWCS":"APS", "XTB KSW":"Husar Liga", "Future MMA":"Pulso Novo", "ONEFC":"KAI"})
+	_forward.merge(LOOSE)
 	_aliases = _pattern(_reverse)
 	_names = _pattern(_forward)
 

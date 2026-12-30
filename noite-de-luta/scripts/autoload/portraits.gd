@@ -154,7 +154,7 @@ static func spec_of(w: GameWorld, f: Fighter, preview_style := "") -> Dictionary
 	# Atleta real sem foto no aparelho: o modo Realista mostra o retrato medido
 	# nas fotos dele (3.84). Sem medida, ou no modo 2D, continua a silhueta. O
 	# caminho fica no pedido para a tela acompanhar o primeiro download.
-	var scan := PortraitLikeness.key_for(f, w) if real and not drawing else ""
+	var scan := PortraitLikeness.key_for(f, w) if (real or Edition.faces) and not drawing else ""
 	if real and ((not saved and scan.is_empty()) or (saved and not drawing and preview_style.is_empty())):
 		var record := {"photo_only":true, "studio":true}
 		if saved or RealPhotos.eligible(f, w):
@@ -186,16 +186,16 @@ static func spec_of(w: GameWorld, f: Fighter, preview_style := "") -> Dictionary
 		# A mesma precisão do campo visual no save, inclusive nos 93 kg.
 		if spec.look.has("wt"):
 			spec.look.wt = snappedf(float(spec.look.wt), 0.001)
-		if real:
+		if real or not scan.is_empty():
 			# A seleção acontece na exibição e não grava peças no save.
 			spec["roster"] = true
 			if not scan.is_empty():
 				spec["scan"] = scan
-				if not saved and preview_style.is_empty():
+				if real and not saved and preview_style.is_empty():
 					spec["photo_path"] = RealPhotos.path_of(f)
 		if drawing:
 			spec.look["fem"] = int(f.is_female())
-		elif Studio.eligible(f, spec.look, real):
+		elif Studio.eligible(f, spec.look, real or not scan.is_empty()):
 			# Masculino é o padrão de FaceGen. Não inventar um campo nas fichas antigas.
 			if f.is_female() or spec.look.has("fem"):
 				spec.look["fem"] = 1 if f.is_female() else 0

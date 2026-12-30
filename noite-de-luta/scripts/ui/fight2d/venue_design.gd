@@ -36,8 +36,10 @@ const PLANS := {
 	"Estádio": [STADIUM,"29384B","B8D9FF",48,1.59,1.27],
 	"Arena": [BOWL,"242E43","84B2FF",32,1.0,1.0],
 }
+# edicao_loja: inicio
 const ALIAS := {"AFC Forum":"Meta APEX","UFC APEX":"Meta APEX","Qudos Bank Arena":"Afterpay Arena",
 	"Lumpinee Boxing Stadium":"Lumpinee","Lumpinee Stadium":"Lumpinee","Rio Arena":"Farmasi Arena"}
+# edicao_loja: fim
 var key: String
 var kind: int
 var seats: Color

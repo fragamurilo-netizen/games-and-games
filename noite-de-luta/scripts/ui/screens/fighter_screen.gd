@@ -588,7 +588,8 @@ func _photo_menu(f: Fighter) -> void:
 	]
 	if not RealPhotos.eligible(f, world()):
 		opts = opts.slice(2)
-	opts.push_front({"text":"Retrato com Gemini", "style":"GhostButton", "cb":preload("res://scripts/ui/components/portrait_export.gd").menu.bind(world(), f)})
+	if not Edition.store:
+		opts.push_front({"text":"Retrato com Gemini", "style":"GhostButton", "cb":preload("res://scripts/ui/components/portrait_export.gd").menu.bind(world(), f)})
 	if has:
 		opts.append({"text": I18n.t("Ajustar recorte"), "style": "GhostButton", "cb": func(): _adjust_crop(f)})
 		var drawn := int(f.look.get("drawn_portrait", 0)) == 1

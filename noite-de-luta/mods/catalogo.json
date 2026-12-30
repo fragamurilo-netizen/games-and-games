@@ -1,0 +1,13 @@
+{
+ "formato": "CagePulse/mods/1",
+ "pacotes": [
+  {
+   "id": "oficial",
+   "nome": "Pacote oficial",
+   "revisao": 1,
+   "arquivo": "oficial-1.cagemod",
+   "tamanho": 295355,
+   "sha256": "0628413badfd93f4a0e9c97e69447c3d2fe2217a89959dcd362eeba9a83d6313"
+  }
+ ]
+}
