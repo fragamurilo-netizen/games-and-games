@@ -606,7 +606,7 @@ static func between(w: GameWorld, fa: Fighter, fb: Fighter, skip_bout: int = -1)
 	var how := _method_noun(String(last.get("method", "")))
 	var when := ago(w, int(last.get("week", w.week)))
 	if met.size() == 1:
-		return ("Eles já se enfrentaram uma vez, %s: %s." if skip_bout < 0 else "Os dois já tinham se encontrado uma vez, %s: %s.") % [when, "%s venceu por %s" % [who.short_name(), how] if who != null else "deu empate"]
+		return g(fa, "{Eles|Elas} já se enfrentaram uma vez, %s: %s." if skip_bout < 0 else "{Os dois|As duas} já tinham se encontrado uma vez, %s: %s.") % [when, "%s venceu por %s" % [who.short_name(), how] if who != null else "deu empate"]
 	var t := [0, 0]
 	for h2: Dictionary in met:
 		t[0] += int(String(h2.res) == "V")

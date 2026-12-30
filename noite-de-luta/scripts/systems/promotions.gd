@@ -728,9 +728,9 @@ static func release(w: GameWorld, f: Fighter, why: String) -> void:
 	if b != null and b.status == "marcada":
 		var ev := w.event(b.event_id)
 		if ev != null and ev.tier == 2:
-			Career.cancel_bout(w, b, "%s saiu do %s" % [f.display_name(), top_name()])
+			Career.cancel_bout(w, b, "%s saiu %s" % [f.display_name(), "do " + top_name() if not w.is_president() or w.plays_ufc() else "da liga"])
 	if mine or w.is_followed(f) or f.level() >= 70:
-		w.add_news("contrato", "%s deixa o %s: %s." % [f.display_name(), top_name(), why], [f.id], mine)
+		w.add_news("contrato", "%s deixa %s: %s." % [f.display_name(), "o " + top_name() if not w.is_president() or w.plays_ufc() else "a liga", why], [f.id], mine)
 	if mine:
 		Morale.bump(w, f, -8.0, "Saiu do %s" % top_name())
 

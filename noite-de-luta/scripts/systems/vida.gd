@@ -62,7 +62,7 @@ static func record(w: GameWorld, f: Fighter, kind: String, title: String, text: 
 		lg = lg.slice(lg.size() - LOG_KEEP)
 	f.vida["log"] = lg
 	Fase.life(w, f, kind)
-	var line := "%s: %s" % [f.display_name(), Pauta.local(text.substr(0, 1).to_lower() + text.substr(1))]
+	var line := told(f, text)
 	if w.is_user_fighter(f):
 		w.add_news("equipe", line, [f.id], true)
 	elif notable(w, f):
@@ -74,6 +74,15 @@ static func record(w: GameWorld, f: Fighter, kind: String, title: String, text: 
 		var lst: Array = w.site.get("life", [])
 		lst.append([f.id, kind, text])
 		w.site["life"] = lst.slice(maxi(0, lst.size() - 30))
+
+
+## "Casou em Recife." vira "Fulana casou em Recife."; o que não começa por verbo ("Um vídeo do treino...")
+## vem depois de dois-pontos.
+static func told(f: Fighter, text: String) -> String:
+	var low := Pauta.local(text.substr(0, 1).to_lower() + text.substr(1))
+	var verb := low.get_slice(" ", 0)
+	var joins := verb in ["foi", "fez", "diz", "deu", "pôs"] or ((verb.ends_with("ou") or verb.ends_with("eu") or verb.ends_with("iu")) and verb != "nasceu")
+	return ("%s %s" if joins else "%s: %s") % [f.display_name(), low]
 
 
 # --- O mês ------------------------------------------------------------------------------------

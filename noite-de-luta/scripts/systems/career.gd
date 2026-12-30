@@ -531,11 +531,18 @@ static func cancel_bout(w: GameWorld, b: Bout, reason: String, out_id: int = -1)
 			gone.bout_id = -1
 		if Promotions.replace(w, b, out_id):
 			var newcomer := b.a if b.a != prior_a and b.a != prior_b else b.b
+			Combate.withdrawn(w, b, out_id, prior_b if out_id == prior_a else prior_a, reason, newcomer, had_belt and not (b.title or b.interim))
 			Journal.substitution(w,ev0,b,reason,out_id,newcomer,had_belt and not (b.title or b.interim))
 			Commitments.on_change(w,b,reason + " O adversário do acordo não é mais o mesmo.")
 			return
 	b.status = "cancelada"
 	var ev := w.event(b.event_id)
+	# Sem `out_id`, o motivo ainda diz quem saiu ("Fulano não bateu o peso").
+	var left := out_id
+	if left < 0:
+		left = prior_a if fa0 != null and reason.begins_with(fa0.display_name()) else (prior_b if fb0 != null and reason.begins_with(fb0.display_name()) else -1)
+	if left >= 0:
+		Combate.withdrawn(w, b, left, prior_b if left == prior_a else prior_a, reason, -1, had_belt)
 	Journal.cancelled(w,ev,b,reason)
 	Commitments.on_change(w,b,reason.trim_suffix(".") + ".",reason == "decisão da organização" and out_id < 0)
 	for inc: Dictionary in w.incidents:
