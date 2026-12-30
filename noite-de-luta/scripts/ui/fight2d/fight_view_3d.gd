@@ -2660,6 +2660,7 @@ func _stage_cast() -> void:
 		var swing: Dictionary = _figs[i].get("swing", {})
 		brain.capture_tape[i].append(swing.left if bool(swing.get("kept", false)) else PackedVector3Array())
 		brain.capture_tape[i].append(_inertia.slump[i])
+		brain.capture_tape[i].append(Apart.tape(_figs[i]) if paired and apart else PackedVector3Array())
 	brain.finish_capture()
 	var intro := brain._intro_p()
 	if brain.announcer != null and (brain._loc_on() or (intro >= 0.135 and intro < 0.55) or brain.reading_verdict()):
@@ -2747,7 +2748,8 @@ func _part_bodies() -> void:
 	var amount := 1.0 - smoothstep(0.0, 1.0, _floor.weight)
 	if act == "queda":
 		amount = maxf(amount, 1.0 - smoothstep(0.80, 1.0, float((brain.motion_cue() if brain.in_replay() else brain._act).get("p", 0.0))))
-	if Apart.solve(_figs, amount, close, _dt, _tick) == 0:
+	var taped := brain.in_replay() and brain.capture_tape.size() == 2 and (brain.capture_tape[0] as Array).size() > 7
+	if (Apart.play(_figs, [brain.capture_tape[0][7], brain.capture_tape[1][7]]) if taped else Apart.solve(_figs, amount, close, _dt, _tick)) == 0:
 		return
 	for f: Dictionary in _figs:
 		var off: Vector3 = f.get("apart", Vector3.ZERO)

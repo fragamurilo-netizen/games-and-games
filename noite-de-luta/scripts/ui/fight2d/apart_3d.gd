@@ -14,8 +14,10 @@ const PRESS := 0.035
 ## Quanto o tronco pode sair do lugar num quadro, em U.
 const TRUNK_ROOM := 1.1
 ## Velocidade máxima da correção no corpo a corpo, em U por segundo.
-const EASE := 15.0
+const EASE := 22.0
 const ANKLE := 0.95
+## Altura mínima de cada junta sobre a lona, em U: a correção nunca empurra o corpo para baixo do chão.
+const FLOOR := [0.0, 0.20, 0.15, 0.0, 0.20, 0.15, 0.0, 0.28, 0.36, 0.12, 0.0, 0.28, 0.36, 0.12]
 
 const ROOTS := [0, 3, 6, 10]
 ## Amostras ao longo de cada osso: [osso, posição].
@@ -162,6 +164,7 @@ class Fighter3:
 	var at := PackedVector3Array()
 	var was := PackedVector3Array()
 	var give := PackedFloat32Array()
+	var low := PackedFloat32Array()
 	var lengths := PackedFloat32Array()
 	var frames: Array[Transform3D] = []
 	var backs: Array[Transform3D] = []
@@ -191,6 +194,14 @@ class Fighter3:
 			hands.append(to_world.basis * (body._world[Human3D.B_HAND + s] as Transform3D).basis.y.normalized())
 			open.append(lerpf(1.25, 2.1, clampf(float(body._hand[s][1]) * 1.6, 0.0, 1.0)))
 		was = at.duplicate()
+		for n in at.size():
+			# Junta que a pose do lance já põe mais perto da lona continua onde estava.
+			# Perna no ar pode descer até a carne encostar; a que está de apoio não afunda.
+			var rest: bool = was[n].y < (FLOOR[n] + 0.12) * u
+			if n in [7, 11]:
+				# Joelho só é apoio com o quadril em cima dele; de costas no chão ele está solto.
+				rest = rest and was[n - 1].y > was[n].y + 0.55 * u
+			low.append(minf(was[n].y, FLOOR[n] * u if rest else 0.12 * u))
 		give.resize(at.size())
 		for n in at.size():
 			give[n] = 1.0
@@ -238,6 +249,7 @@ class Fighter3:
 static func solve(figs: Array, amount: float, trunk: bool, dt: float, tick: int) -> int:
 	var owed := false
 	for f: Dictionary in figs:
+		f.erase("parted")
 		var last: Dictionary = f.get("parting", {})
 		if not last.is_empty() and int(last.tick) != tick - 1:
 			f.erase("parting")
@@ -287,6 +299,31 @@ static func solve(figs: Array, amount: float, trunk: bool, dt: float, tick: int)
 			_apply(pair[i])
 			touches += 1
 	return touches
+
+
+## A correção que foi ao ar neste quadro, para a fita da reprise: o tronco e depois cada junta. Vazia sem correção.
+static func tape(f: Dictionary) -> PackedVector3Array:
+	return f.get("parted", PackedVector3Array())
+
+
+## Na reprise a correção vem da fita: refeita, ela dependeria dos quadros anteriores e a pose sairia outra.
+static func play(figs: Array, takes: Array) -> int:
+	var moved := 0
+	for i in 2:
+		var take: PackedVector3Array = takes[i]
+		figs[i].erase("parting")
+		if take.is_empty():
+			continue
+		var s := Fighter3.new(figs[i], volumes_of(figs[i]))
+		if take.size() != s.at.size() + 1:
+			continue
+		s.shift = take[0]
+		for n in s.at.size():
+			s.at[n] = s.was[n] + (s.shift if n in ROOTS else take[n + 1])
+		_straight(s)
+		_apply(s)
+		moved += 1
+	return moved
 
 
 ## No corpo a corpo a conta parte de onde o corpo estava no quadro anterior, e não da pose do lance: assim a
@@ -339,6 +376,9 @@ static func _ease(s: Fighter3, amount: float, trunk: bool, dt: float, tick: int)
 		s.at[n] = s.was[n] + by[n]
 	for part in 4:
 		s.at[part * 3 if part < 2 else 6 + (part - 2) * 4] = s.was[part * 3 if part < 2 else 6 + (part - 2) * 4] + s.shift
+	var kept := PackedVector3Array([s.shift])
+	kept.append_array(by)
+	s.f.parted = kept
 	_straight(s)
 	s.moved = true
 	if trunk or left > 0.002 * s.u:
@@ -601,8 +641,18 @@ static func _straight(s: Fighter3) -> void:
 			if a == base + 2:
 				# O tornozelo tem limite: o pé acompanha a pose do lance até uns 55 graus.
 				var bent := way.angle_to(first)
-				if bent > ANKLE:
-					way = first.slerp(way, ANKLE / bent) if bent < 3.0 else first
+				# Com os dedos na lona ele quase não vira: é o apoio de quem está de joelho ou entrando na queda.
+				var most := lerpf(0.25, ANKLE, smoothstep(0.10, 0.60, s.was[a + 1].y / s.u))
+				if bent > most:
+					way = first.slerp(way, most / bent) if bent < 3.0 else first
+			var least := (s.low[a + 1] - s.at[a].y) / maxf(0.0001, s.lengths[a])
+			if way.y < least:
+				var flat := Vector2(way.x, way.z)
+				if flat.length_squared() < 0.000001:
+					flat = Vector2(first.x, first.z)
+				least = clampf(least, -1.0, 1.0)
+				flat = flat.normalized() * sqrt(1.0 - least * least)
+				way = Vector3(flat.x, least, flat.y)
 			s.at[a + 1] = s.at[a] + way * s.lengths[a]
 
 
