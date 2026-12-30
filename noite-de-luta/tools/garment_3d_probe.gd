@@ -85,8 +85,12 @@ func _initialize() -> void:
 			if step.length_squared() < 0.00000001:
 				continue
 			moved += 1
-			valid = valid and step.is_finite() and step.length() <= .351*body.unit
-			valid = valid and absf(data.pos[i].z) < .901 and absf(data.pos[i].x) > .079
+			# A alça do top assenta na pele do ombro; aqui conta só o painel do calção.
+			if data.cloth[i].y < -.80:
+				continue
+			# O calção solto passa reto de um glúteo ao outro; a borda do painel fica dentro da coxa.
+			valid = valid and step.is_finite() and step.length() <= .621*body.unit
+			valid = valid and absf(data.pos[i].z) < 1.021 and absf(data.pos[i].x) > .079
 		_check(moved > 0, "O tecido não cruzou os vãos da malha")
 		_check(valid, "O painel alterou um apoio ou o contorno do corpo")
 		var normals := body._normals_of(data,shell,["cloth"])

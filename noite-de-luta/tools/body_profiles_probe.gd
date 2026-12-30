@@ -21,7 +21,7 @@ func _types(r: Rig2D) -> void:
 	var scale := .8 if r.fem else 1.
 	var h := 165. if r.fem else 181.
 	for line: Array in [["seco",0.,-.5,.62,.07], ["atletico",0.,0.,.47,.16],
-			["forte",0.,1.8,.97,.15], ["pesado",0.,5.,.44,.38],
+			["forte",0.,1.8,.97,.15], ["pesado",0.,9.,.44,.38],
 			["longilineo",15.,-3.,.55,.16], ["compacto",-15.,3.,.46,.16]]:
 		var cm: float = h + line[1]
 		r.face.stature_cm = cm
@@ -37,7 +37,8 @@ func _types(r: Rig2D) -> void:
 		_check(is_equal_approx(total,1.) and best == b[line[0]], "Tipo " + line[0] + " " + r.division_id)
 		_check(is_equal_approx(b.relief.dot(Vector3.ONE), 1.),"Mistura de relevos")
 		if line[0] == "pesado":
-			_check(b.core == 0. and b.cut == 0., "Abdome ainda definido com gordura alta")
+			# Só o peso-pesado entra na jaula com a gordura toda; abaixo dele a variação cai pela metade.
+			_check(b.core < .05 and b.cut < .25, "Abdome ainda definido com gordura alta")
 		if line[0] == "seco":
 			_check(b.core > .75 and b.cut > .55, "Definição do abdome seco")
 	r.face = keep
@@ -57,7 +58,7 @@ func _camera(w: GameWorld, div: String) -> void:
 	var preview := Human3D.make(r,holder)
 	r.height_k = height
 	var live := Human3D.make(r,holder)
-	var kg := HumanFit.kilos(d,live.shape_pos,r.face.body_fat,float(f.height_cm))
+	var kg := HumanFrame.kilos(r,d,live.shape_pos,live.H)
 	_check(absf(kg/r.face.weight_kg-1.) < .08, "Volume após abrir a prévia " + div)
 	var deviation := 0.
 	for id: int in d.tris.body:

@@ -168,6 +168,16 @@ static func cranial_scale(face: Dictionary) -> float:
 	return clampf(1.125 + 0.5 * (size - 1.0) - 0.28 * tall, 1.085, 1.165)
 
 
+## Gordura no dia da luta. O controle da ficha vai do seco ao obeso, mas quem bate o peso até 93 quilos
+## entra na jaula seco: abaixo do pesado a variação encolhe pela metade.
+static func fight_fat(face: Dictionary) -> float:
+	var fat := clampf(float(face.get("body_fat", 0.16)), 0.04, 0.65)
+	var fem := bool(face.get("fem", false))
+	var base := 0.165 if fem else 0.10
+	var heavy := smoothstep(94.0, 112.0, float(face.get("weight_kg", 77.0)))
+	return maxf(0.13 if fem else 0.07, base + (fat - base) * lerpf(0.5, 1.0, heavy))
+
+
 ## A definição é visual. O controle não altera o peso nem a preparação física.
 static func definition(face: Dictionary) -> float:
 	var muscle := float(face.get("muscle", 0.5))
@@ -254,22 +264,24 @@ static func measure(face: Dictionary, height_cm: float, reach_cm: float) -> Dict
 	# distância subia o quadril e roubava altura do abdome.
 	var hip := crotch - (0.16 if a.has("medida") else 0.069)
 	var ankle := heads-0.20
-	var leg := ankle-hip
-	var thigh := leg*clampf(0.503+a.leg_split*0.08,0.485,0.522)
+	# A perna da luta termina na sola. Tirar dela a altura do tornozelo deixava o joelho 7 cm baixo e a
+	# canela curta: do quadril à sola o fêmur ocupa 47%. O corpo inteiro cede um pouco para a soma não mudar.
+	var fit := 1.0 - 0.20 / (heads - 1.0 - neck)
+	var leg := (heads - hip) * fit
+	var thigh := leg*clampf(0.470+a.leg_split*0.08,0.452,0.490)
 	# Limitar a razão entre envergadura e estatura protege contra cadastros
 	# inválidos. Limitar cada braço em separado encurtava o alcance de
 	# atletas longilíneos, especialmente com ombros estreitos.
 	var ratio := reach_cm / height_cm if reach_cm > 0 and height_cm > 0 else 1.0
 	var reach := heads * clampf(ratio, 0.85, 1.20)
-	# Reservar a mão até as juntas da luva. Com apenas 0,30, parte
-	# da mão entrava no antebraço e reaparecia na ponta do soco.
-	# Do punho às juntas são 0,55 cabeça: com 0,44 o antebraço ficava 3 cm comprido demais. Acima disso um gancho entra na superfície a 30 Hz (`contato-3d-30`).
-	var hand := 0.55 * clampf(float(a.get("hands",1.0)),0.93,1.12)
+	# A envergadura vai até a ponta dos dedos, e a mão aberta mede 0,76 cabeça. Com 0,55 o punho em pé
+	# chegava à metade da coxa: o braço sobrava 6 cm de cada lado.
+	var hand := 0.68 * clampf(float(a.get("hands",1.0)),0.93,1.12)
 	var arm := (reach - socket_span) * 0.5 - hand
-	var upper_arm := arm*clampf(0.553+a.arm_split*0.07,0.535,0.572)
+	var upper_arm := arm*clampf(0.530+a.arm_split*0.07,0.512,0.549)
 	return {"heads":heads,"neck":neck,"shoulder_y":shoulder_y,"shoulder_span":shoulder_span,
 		"socket_span":socket_span,"arm_radius":arm_radius,"crotch":crotch,"hip":hip,
 		"waist":hip-0.78-float(a.get("waist_height", 0.0)),"chest":shoulder_y+0.56,"ankle":ankle,"knee":hip+thigh,
-		"torso":hip-1.0-neck,"thigh":thigh,"shin":leg-thigh,
+		"torso":(hip-1.0-neck)*fit,"thigh":thigh,"shin":leg-thigh,
 		"upper_arm":upper_arm,"forearm":arm-upper_arm,"hand":hand,"foot":1.0,
 		"unit_cm":height_cm/heads,"volumes":volumes}

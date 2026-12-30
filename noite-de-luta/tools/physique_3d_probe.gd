@@ -49,13 +49,12 @@ func _body(r: Rig2D, muscle: float, fat: float) -> float:
 	r.face.body_fat = fat
 	var root3 := Node3D.new()
 	var body := Human3D.make(r, root3)
-	var waist: int = HumanFit.KEYS.find("waist")
-	var widths := HumanFit.widths(_d, body.shape_pos, body.shape_joints, r.height_k)
-	var kg := HumanFit.kilos(_d, body.shape_pos, fat, float(r.face.stature_cm))
+	var sizes := HumanFrame.read(r, _d, body.shape_pos, body.shape_joints, body.H)
+	var kg := HumanFrame.kilos(r, _d, body.shape_pos, body.H)
 	_check(absf(kg / float(r.face.weight_kg) - 1.0) < 0.085, "Massa fora da ficha")
 	_check(body.cloth_mesh.mesh.get_surface_count() > 0, "Roupa de luta ausente")
 	root3.free()
-	return widths[waist]
+	return float(sizes.waist)
 
 
 func _initialize() -> void:
@@ -79,6 +78,6 @@ func _initialize() -> void:
 		_check(soft > lean, "Distribuição de volume da cintura em " + div)
 		_check(is_equal_approx(lean, _body(r, 0.76, 0.12)), "Voltar à ficha inicial não restaurou o corpo")
 		_check(w.rng.state == before, "O visual avançou o sorteio da carreira")
-		print(div, " · ", "boxe" if r.boxing else "MMA", " · cintura %.3f a %.3f" % [lean, soft])
+		print(div, " · ", "boxe" if r.boxing else "MMA", " · cintura %.1f a %.1f cm" % [lean, soft])
 	print("Físico 3D · %d verificações · %d falhas" % [_checks, _errors])
 	quit(int(_errors > 0))

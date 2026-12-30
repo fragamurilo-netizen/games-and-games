@@ -152,15 +152,20 @@ func _measure(w: GameWorld) -> void:
 			p[i] /= b.unit
 		for i in j.size():
 			j[i] /= b.unit
-		var got := HumanFit._read(r, HumanData.get_one(), p, j)
-		var want := HumanFit.targets(r)
+		var got := HumanFit.widths(HumanData.get_one(), p, j, HumanFrame.centimeters(r) * b.H)
+		var sizes := HumanFrame.read(r, HumanData.get_one(), b.shape_pos, b.shape_joints, b.H)
+		var want := HumanFrame.goal(r)
 		var real := []
 		for k: String in ["shoulder", "chest", "waist", "hips", "arm", "thigh", "calf", "neck"]:
 			real.append(exp(AthleteAnatomy._curve(AthleteAnatomy.NEW, r.face, k, f.height_cm) + AthleteAnatomy.measured(r.face, k)))
 		var m := AthleteAnatomy.measure(r.face, f.height_cm, f.reach_cm)
-		var row := [got[0] / want[0], got[1] / want[1], got[2] / want[2], got[3] / want[3], got[4] / want[4], got[5] / want[5], got[6] / want[6], got[7] / want[7], got[8] / want[8], got[got.size() - 1],
-			got[1] / real[1], got[2] / real[2], got[3] / real[3], got[4] / real[4], got[5] / real[5], got[6] / real[6], got[7] / HumanFit.NECK / real[7],
-			(m.thigh + m.shin) / m.heads, (m.upper_arm + m.forearm) / m.heads]
+		var row := []
+		for k: String in ["shoulder", "chest", "waist", "hips", "arm", "thigh", "calf", "neck", "forearm"]:
+			row.append(float(sizes[k]) / float(want[k]))
+		row.append(HumanFrame.kilos(r, HumanData.get_one(), b.shape_pos, b.H) / float(r.face.weight_kg))
+		row.append_array([
+			got[1] / real[1], got[2] / real[2], got[3] / real[3], got[4] / real[4], got[5] / real[5], got[6] / real[6], got[7] / 0.86 / real[7],
+			(m.thigh + m.shin) / m.heads, (m.upper_arm + m.forearm) / m.heads])
 		if not groups.has(tag):
 			groups[tag] = []
 		groups[tag].append(row)
