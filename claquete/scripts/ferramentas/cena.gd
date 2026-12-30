@@ -38,6 +38,7 @@ func rodar(jogo: Node, args: Dictionary) -> int:
 		"trailer": await _trailer(jogo, args)
 		"marcas": await _marcas(jogo, args)
 		"abertura": await _abertura(jogo, args)
+		"fachadas": await _fachadas(jogo, args)
 		"promo": await load("res://scripts/ferramentas/promo.gd").new().rodar(jogo, args)
 		"jogo":
 			var m := partida(args)
@@ -86,6 +87,32 @@ func _abertura(jogo: Node, args: Dictionary) -> void:
 			g.add_child(a)
 	await foto(jogo, args.get("nome_foto", "abertura"), 0.5)
 
+
+
+## O portão e a caixa-d'água do lote com cada modelo de logotipo: --o=fachadas [--noite]
+func _fachadas(jogo: Node, args: Dictionary) -> void:
+	Ui.limpar(jogo)
+	var base := ColorRect.new()
+	base.color = Color("1c2440") if args.has("noite") else Color("86a76f")
+	base.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	jogo.add_child(base)
+	var i := 0
+	for x in Logotipo.MODELOS:
+		var d: Dictionary = Logotipo.modelo(x[0]).merged({"nome": ["Lagoa Azul", "Estúdio Alvorada", "Casa do Vento", "Bó"][i % 4]}, true)
+		for q in [["portao", 15.0, 0.0], ["caixa_dagua", 13.0, 205.0]]:
+			var im := Predios.imagem(q[0], q[1], {"nome": d.nome, "marca": d, "gato": i % 2 == 0}, false)
+			var t := TextureRect.new()
+			t.texture = ImageTexture.create_from_image(im.img)
+			t.position = Vector2(8 + i % 5 * 318 + q[2], 4 + i / 5 * 300)
+			if args.has("noite"): t.modulate = Color(0.35, 0.4, 0.62)
+			jogo.add_child(t)
+			if args.has("noite"):
+				var l := TextureRect.new()
+				l.texture = ImageTexture.create_from_image(Predios.imagem(q[0], q[1], {"nome": d.nome, "marca": d, "gato": i % 2 == 0}, true).img)
+				l.position = t.position
+				jogo.add_child(l)
+		i += 1
+	await foto(jogo, "fachadas", 0.3)
 
 
 ## Folhas de prova do ateliê: --o=marcas --folha=simbolos|molduras|letras|materiais|arranjos|sorteio

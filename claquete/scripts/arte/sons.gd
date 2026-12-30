@@ -47,8 +47,8 @@ static var _raros := {}
 static var _forte := 0          ## último som que não é só o ponteiro passando
 
 
-## Som curto de botão, página ou aviso. Os arquivos nascem em tools/sons.
-static func toque(nome: String, forca := 1.0) -> void:
+## Som curto de botão, página ou aviso. Os arquivos nascem em tools/sons. O que faz parte de uma cena vai pelo canal "Cena".
+static func toque(nome: String, forca := 1.0, bus := "Interface") -> void:
 	if DisplayServer.get_name() == "headless" or not ResourceLoader.exists(PASTA + nome + ".ogg"): return
 	var agora := Time.get_ticks_msec()
 	if nome == "passa" and agora - _ultimo < 45: return
@@ -60,9 +60,9 @@ static func toque(nome: String, forca := 1.0) -> void:
 		if _toques.size() >= 6: v = _toques.pop_front()
 		else:
 			v = AudioStreamPlayer.new()
-			v.bus = canal("Interface")
 			Fabrica.add_child(v)
 		_toques.append(v)
+	v.bus = canal(bus)
 	v.stream = load(PASTA + nome + ".ogg")
 	v.volume_db = linear_to_db(clampf(forca, 0.01, 1.0))
 	v.pitch_scale = randf_range(0.985, 1.015)
@@ -70,11 +70,11 @@ static func toque(nome: String, forca := 1.0) -> void:
 
 
 ## O mesmo, para o que pode acontecer muitas vezes seguidas: respeita um intervalo em segundos.
-static func toque_raro(nome: String, forca: float, intervalo: float) -> void:
+static func toque_raro(nome: String, forca: float, intervalo: float, bus := "Interface") -> void:
 	var agora := Time.get_ticks_msec()
 	if agora < int(_raros.get(nome, 0)): return
 	_raros[nome] = agora + int(intervalo * 1000.0)
-	toque(nome, forca)
+	toque(nome, forca, bus)
 
 
 ## Todo botão responde com som, sem cada tela precisar lembrar disso. Quem já toca o seu tem a vez.
@@ -85,8 +85,18 @@ static func liga(arvore: SceneTree) -> void:
 			n.pressed.connect(_apertou.bind(n)))
 
 
+## O carimbo cai em contrato, a caixa registradora abre na compra e a claquete bate no sinal verde: o som vem do que o botão diz.
+const PELO_TEXTO := {"Assinar": "carimbo", "Oferecer contrato": "carimbo", "Contratar": "carimbo", "Aprovar": "carimbo", "Dar sinal verde": "claquete", "Rodar": "claquete", "Comprar": "moeda", "Vender": "moeda", "Escrever por": "maquina",
+	"Vestir e guardar": "flash", "Usar já": "flash", "Usar esta marca": "flash"}
+
+static func som_do_botao(b: BaseButton) -> String:
+	if b.has_meta("valor"): return "papel"
+	if b is Button: for k in PELO_TEXTO: if b.text.begins_with(k): return PELO_TEXTO[k]
+	return "entra"
+
+
 static func _apertou(b: BaseButton) -> void:
-	var nome := "papel" if b.has_meta("valor") else "entra"
+	var nome := som_do_botao(b)
 	(func(): if Time.get_ticks_msec() - _forte > 40: toque(nome, 0.8)).call_deferred()
 
 

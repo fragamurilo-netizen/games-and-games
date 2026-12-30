@@ -292,6 +292,37 @@ static func folha(d: Dictionary, qual: String, altura: int) -> Image:
 	return im
 
 
+## O símbolo com a moldura em tinta chapada, dentro de outro desenho: o portão, a caixa-d'água. Raio na medida do desenho.
+static func pintada(s: Svg, d_: Dictionary, c: Vector2, raio: float, tinta: Color, apoio: Color, vazado: Color) -> void:
+	var d := completa(d_)
+	var a := s.corpo.size()
+	var b := s.defs.size()
+	s.abre('transform="translate(%s) scale(%s)"' % [Svg.pt(c), Svg.g(raio / 1.30)])
+	_moldura(s, d.moldura)
+	s.em(Vector2(0, DESCE.get(d.moldura, 0.0)))
+	if d.simbolo != "": _simbolo(s, d, _cabe(d.moldura))
+	else: s.forma(Letras.caminho(String(d.nome).left(1).to_upper(), LETRAS[d.letra][1], 1.7, Vector2(0, 0.62), 0.5), M)
+	s.fecha(2)
+	s.troca(func(q: Color) -> Color:
+		var t := maxf(q.r + q.g + q.b, 0.001)
+		return Color((tinta.r * q.r + apoio.r * q.g + vazado.r * q.b) / t, (tinta.g * q.r + apoio.g * q.g + vazado.g * q.b) / t, (tinta.b * q.r + apoio.b * q.g + vazado.b * q.b) / t), a, b)
+
+
+## A cor da marca que serve de parede escura, e as duas tintas que se leem sobre ela.
+static func de_fachada(d_: Dictionary) -> Array:
+	var cs: Array = completa(d_).cores.map(func(x): return Color(x))
+	var luz := func(c: Color) -> float: return c.get_luminance()
+	cs.sort_custom(func(a, b): return luz.call(a) < luz.call(b))
+	var parede: Color = cs[0]
+	if luz.call(parede) > 0.22: parede = parede.darkened(0.55)
+	elif luz.call(parede) < 0.03: parede = parede.lerp(Color("4a0f1c"), 0.35)
+	var clara: Color = cs[2]
+	if luz.call(clara) < 0.45: clara = clara.lightened(0.45)
+	var meio: Color = cs[1]
+	if absf(luz.call(meio) - luz.call(parede)) < 0.16: meio = clara.lerp(parede, 0.35)
+	return [parede, clara, meio]
+
+
 static func _nome(s: Svg, d: Dictionary, md: Dictionary, r: Rect2) -> void:
 	var l: Array = LETRAS[d.letra]
 	var nome: String = String(d.nome).strip_edges()

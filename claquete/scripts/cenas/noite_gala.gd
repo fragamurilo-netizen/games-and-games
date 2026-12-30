@@ -184,6 +184,7 @@ func _vence(c: Dictionary) -> void:
 	som("prato", -8.0 if meu else -14.0)
 	acorde([0, 4, 7, 12] if meu else [0, 4, 7], "metais" if meu else "cordas", -10.0 if meu else -14.0)
 	for i in plat.size(): plat[i].faz("aplaude_s", 270.0)
+	Sons.toque("aplauso", 1.0 if meu else 0.5, "Cena")
 	if meu: brilho.confete(Vector2((size.x - LADO) * 0.5, 40), 150)
 	var quem: String = g.pessoa
 	if quem == "" and m.filmes.has(g.obra): quem = m.filmes[g.obra].equipe.direcao.id

@@ -63,6 +63,20 @@ func _monta() -> void:
 	if _latas: _monta_latas()
 	else: _monta_menu()
 	_ajusta()
+	_banda()
+
+
+## No canto, a banda que se ouve pela porta fechada.
+func _banda() -> void:
+	var f := Trilha.agora()
+	if f.is_empty() and DisplayServer.get_name() != "headless": return
+	if f.is_empty(): f = Trilha.FAIXAS[Trilha.vez(jogo.m.ano())]
+	var b := Ui.bot_ic("nota", jogo.opcoes.bind("som"), "%s Clique para trocar de banda ou mudar o volume." % f[3], 16, f[2])
+	b.name = "Banda"
+	add_child(b)
+	b.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT)
+	b.grow_horizontal = GROW_DIRECTION_BEGIN
+	b.offset_right = -22; b.offset_bottom = -14; b.offset_top = -50
 
 
 func _ajusta() -> void:

@@ -32,24 +32,53 @@ static func recorte(s: Svg, t: Array, esc: float) -> Dictionary:
 	return {"img": s.imagem(int(esq + dir), int(cima + baixo), Rect2(-esq, -cima, int(esq + dir), int(cima + baixo))), "o": Vector2(esq, cima)}
 
 
+## O portão leva o nome na letra da marca e o símbolo num medalhão em cima da viga.
 func portao(i: Iso, op: Dictionary) -> void:
 	var c := Color("e9dcc0")
+	var marca: Dictionary = op.get("marca", {})
+	var tintas: Array = Marca.de_fachada(marca) if marca else [Color("4a0f1c"), Color("f5c542"), Color("e9dcc0")]
 	for x in [0.0, 12.2]:
 		i.sombra(x, 0.4, 2.8, 2.2, 5.0)
 		i.caixa(x, 0.4, 0, 2.8, 2.2, 5.4, c); i.caixa(x - 0.2, 0.2, 5.4, 3.2, 2.6, 0.4, c.lightened(0.1))
-		i.na_y(x, 2.6, 5.0); i.r2(0.7, 0.8, 1.4, 3.2, Color("4a0f1c")); i.s.fecha()
-	i.caixa(2.8, 1.0, 4.1, 9.4, 1.0, 1.9, Color("4a0f1c"))
+		i.na_y(x, 2.6, 5.0); i.r2(0.7, 0.8, 1.4, 3.2, tintas[0]); i.s.fecha()
+	i.caixa(2.8, 1.0, 4.1, 9.4, 1.0, 1.9, tintas[0])
 	i.na_y(2.8, 2.0, 6.0)
-	var nome := String(op.get("nome", "FILMDOM")).to_upper()
-	var tam := minf(1.35, 1.35 * 8.6 / maxf(Letras.largura(nome, F, 1.35, 0.03), 0.1))
-	i.texto(nome, F, tam, 4.7, 0.98 + tam * 0.36, Color("f5c542"), 0.5, true, 0.03)
+	var nome := String(op.get("nome", "FILMDOM"))
+	var letra: Array = Marca.LETRAS[Marca.completa(marca).letra] if marca else ["", F, true, 0.03]
+	if letra[2]: nome = nome.to_upper()
+	var t := Letras.tinta(nome, letra[1], letra[3])
+	var tam := minf(8.5 / maxf(t.size.x, 0.1), 1.02 / maxf(t.size.y, 0.1))
+	i.texto(nome, letra[1], tam, 4.7, 0.95 - (t.position.y + t.size.y * 0.5) * tam, tintas[1], 0.5, true, letra[3])
+	if marca:
+		var o := Vector2(4.7, -1.46) * i.e
+		if i.noite: i.s.forma(Svg.oval(o, 3.0 * i.e, 3.0 * i.e), i.s.radial(o, 3.0 * i.e, [[0.0, Color(tintas[1], 0.42)], [1.0, Color(tintas[1], 0.0)]]))
+		else:
+			i.s.pinta(Svg.oval(o + Vector2(0.10, 0.06) * i.e, 1.62 * i.e, 1.62 * i.e), tintas[0].darkened(0.45))
+			i.s.pinta(Svg.oval(o, 1.62 * i.e, 1.62 * i.e), tintas[1])
+			i.s.pinta(Svg.oval(o, 1.47 * i.e, 1.47 * i.e), tintas[0])
+		Marca.pintada(i.s, marca, o, 1.24 * i.e, tintas[1].lightened(0.35) if i.noite else tintas[1], tintas[2], tintas[0])
 	i.s.fecha()
+	if op.get("gato", false): _gato(i, i.p(1.4, 1.5, 5.8))
 	for k in 7:
 		var x := 3.6 + k * 1.3
+		if marca and absf(x - 7.5) < 1.5: continue   # o medalhão fica no meio
 		if i.noite:
 			i.s.pinta(Svg.oval(i.p(x, 2.05, 6.15), 0.16 * i.e, 0.16 * i.e), Color(1, 0.9, 0.6))
 		else:
 			i.s.pinta(Svg.oval(i.p(x, 1.5, 6.15), 0.13 * i.e, 0.13 * i.e), Color("fff3cf"))
+
+
+## O gato preto que a casa adotou dorme em cima do pilar. De noite, só os olhos.
+func _gato(i: Iso, o: Vector2) -> void:
+	var e := i.e * 1.15
+	var pelo := Color("1b161e")
+	if not i.noite:
+		i.s.traco(Svg.curva(PackedVector2Array([o + Vector2(0.30, -0.12) * e, o + Vector2(0.62, 0.05) * e, o + Vector2(0.66, 0.48) * e, o + Vector2(0.48, 0.72) * e])), pelo, 0.13 * e, 'stroke-linecap="round"')
+		i.s.pinta(Svg.oval(o + Vector2(0.06, -0.36) * e, 0.33 * e, 0.42 * e), pelo)
+		i.s.pinta(Svg.oval(o + Vector2(-0.02, -0.88) * e, 0.27 * e, 0.24 * e), pelo)
+		for q in [-1.0, 1.0]: i.s.pinta(Svg.reta(PackedVector2Array([o + Vector2(-0.02 + q * 0.25, -0.92) * e, o + Vector2(-0.02 + q * 0.21, -1.26) * e, o + Vector2(-0.02 + q * 0.04, -1.06) * e])), pelo)
+		i.s.pinta(Svg.oval(o + Vector2(-0.10, -0.03) * e, 0.10 * e, 0.06 * e), pelo.lightened(0.1))
+	for q in [-1.0, 1.0]: i.s.pinta(Svg.oval(o + Vector2(-0.02 + q * 0.10, -0.90) * e, 0.045 * e, 0.055 * e), Color("ffd75a"))
 
 
 func escritorio(i: Iso, op: Dictionary) -> void:
@@ -347,10 +376,15 @@ func caixa_dagua(i: Iso, op: Dictionary) -> void:
 			i.s.traco(Svg.reta([i.p(3 - 2.2 * k, 3 + 2.2 * k, z), i.p(3 + 2.2 * k, 3 + 2.2 * k, z), i.p(3 + 2.2 * k, 3 - 2.2 * k, z)], false), aco.darkened(0.2), 0.12 * i.e)
 			i.s.traco(Svg.reta([i.p(3 - 2.2 * k, 3 + 2.2 * k, z), i.p(3 + 2.0 * k, 3 + 2.0 * k, z + 3.8)], false), aco.darkened(0.1), 0.07 * i.e)
 			i.s.traco(Svg.reta([i.p(3 + 2.2 * k, 3 - 2.2 * k, z), i.p(3 + 2.0 * k, 3 + 2.0 * k, z + 3.8)], false), aco.darkened(0.3), 0.07 * i.e)
-	i.cilindro(3, 3, 0, 0.35, 11.6, aco); i.cilindro(3, 3, 11.4, 3.1, 0.3, aco); i.cilindro(3, 3, 11.7, 2.8, 4.2, Color("f2ede1")); i.cone(3, 3, 15.9, 3.0, 2.0, Color("7a1f33"))
-	var o := i.p(3, 3, 13.1) + Vector2(0, 1.2 * i.e)
-	var d := Letras.caminho(String(op.get("sigla", "C")).to_upper(), F, 2.7 * i.e, o, 0.5)
-	if not i.noite: i.s.pinta(d, Color("7a1f33"))
+	i.cilindro(3, 3, 0, 0.35, 11.6, aco); i.cilindro(3, 3, 11.4, 3.1, 0.3, aco); i.cilindro(3, 3, 11.7, 2.8, 4.2, Color("f2ede1")); var marca: Dictionary = op.get("marca", {})
+	var tintas: Array = Marca.de_fachada(marca) if marca else [Color("7a1f33"), Color("f5c542"), Color("c08a3a")]
+	i.cone(3, 3, 15.9, 3.0, 2.0, tintas[0])
+	if marca:
+		var apoio: Color = tintas[2] if tintas[2].get_luminance() < 0.6 else tintas[2].darkened(0.35)
+		if not i.noite: Marca.pintada(i.s, marca, i.p(3, 3, 13.8) + Vector2(0, 1.66 * i.e), 1.62 * i.e, tintas[0], apoio, Color("f2ede1"))
+	else:
+		var d := Letras.caminho(String(op.get("sigla", "C")).to_upper(), F, 2.7 * i.e, i.p(3, 3, 13.1) + Vector2(0, 1.2 * i.e), 0.5)
+		if not i.noite: i.s.pinta(d, tintas[0])
 	if i.noite: i.s.pinta(Svg.oval(i.p(3, 3, 18.2), 0.18 * i.e, 0.18 * i.e), Color(1, 0.25, 0.2))
 
 

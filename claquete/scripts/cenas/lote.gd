@@ -87,8 +87,8 @@ func _opcoes(k: String) -> Dictionary:
 			if p and p.obras: op.placa = p.obras[0].titulo.left(15)
 		return op
 	match k:
-		"portao": return {"nome": m.estudio.nome}
-		"caixa_dagua": return {"sigla": String(m.estudio.nome).split(" ")[-1].left(1)}
+		"portao": return {"nome": m.estudio.nome, "marca": m.estudio.get("marca", {"nome": m.estudio.nome}), "gato": m.estudio.has("gato")}
+		"caixa_dagua": return {"sigla": String(m.estudio.nome).split(" ")[-1].left(1), "marca": m.estudio.get("marca", {"nome": m.estudio.nome})}
 		"escritorio": return {"nivel": clampi(1 + int(m.estudio.prestigio / 34.0), 1, 3)}
 		"cinema":
 			var t: String = "EM CARTAZ"
@@ -142,7 +142,7 @@ static func _fachada(op: Dictionary) -> Callable:
 ## Chamado a cada semana: troca o que mudou no lote.
 func atualiza() -> void:
 	_elenco()
-	var a := str([m.estudio.nome, [_opcoes("som1"), _opcoes("som2"), _opcoes("som3")], m.meus("pre").map(func(f): return f.id), m.meus("filmagem").map(func(f): return f.id), m.meus("cartaz").map(func(f): return f.id), int(m.estudio.prestigio / 34.0)])
+	var a := str([m.estudio.nome, m.estudio.get("marca", {}), m.estudio.has("gato"), [_opcoes("som1"), _opcoes("som2"), _opcoes("som3")], m.meus("pre").map(func(f): return f.id), m.meus("filmagem").map(func(f): return f.id), m.meus("cartaz").map(func(f): return f.id), int(m.estudio.prestigio / 34.0)])
 	if a == assinatura:
 		return
 	assinatura = a

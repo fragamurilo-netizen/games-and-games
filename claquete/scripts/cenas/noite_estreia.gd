@@ -137,6 +137,7 @@ func _apaga() -> void:
 	create_tween().tween_property(cena, "modulate", Color(0.5, 0.5, 0.62), 1.2)
 	enquadra(20, 10.0, 5.0, 1.7)
 	som("projetor", -16.0)
+	Sons.toque("sino", 0.6, "Cena")
 	mostra(Ui.coluna([Ui.tit("Luzes apagadas", 40), Ui.rot("A sala cheia, o projetor ligado e %s de filme pela frente." % _duracao(), 17, Ui.CINZA, false, true)], 6), corpo)
 
 
@@ -196,6 +197,7 @@ func _publico() -> void:
 	enquadra(18.5, 17.5, 3.4, 1.42)
 	for g in fas: if is_instance_valid(g): g.faz("celebra" if f.publico_nota >= 72 and g.pose != "aplaude" else ("aplaude" if f.publico_nota >= 50 else "parado"), g.olha)
 	som("prato", -12.0)
+	if f.publico_nota >= 50: Sons.toque("aplauso", 0.9 if f.publico_nota >= 72 else 0.45, "Cena")
 
 
 func _saida() -> String:
@@ -248,6 +250,7 @@ func _process(dt: float) -> void:
 	if flash_forte > 0.0 and randf() < dt * 16.0:
 		var g: Figurante = fotografos[randi() % fotografos.size()]
 		brilho.flash(na_tela(g.gx, g.gy, 1.7))
+		Sons.toque_raro("flash", 0.5, 0.22, "Cena")
 
 
 # ---------------------------------------------------------------- desenho
