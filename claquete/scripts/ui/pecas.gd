@@ -150,6 +150,50 @@ static func folha(filho: Control, margem := 22, cor := PAPEL) -> PanelContainer:
 	return p
 
 
+## Pintura pronta de assets/telao enchendo o espaço de quem a recebe.
+static func arte(nome: String, cobre := false) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = Telao.pintura(nome, true)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED if cobre else TextureRect.STRETCH_SCALE
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.set_anchors_preset(Control.PRESET_FULL_RECT)
+	return t
+
+
+## Objeto pintado com o conteúdo na parte de escrever (dentro: em partes da pintura, de 0 a 1).
+static func pintado(nome: String, dentro: Rect2, conteudo: Control) -> Control:
+	var c := Control.new()
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.add_child(arte(nome))
+	c.add_child(conteudo)
+	conteudo.anchor_left = dentro.position.x
+	conteudo.anchor_top = dentro.position.y
+	conteudo.anchor_right = dentro.end.x
+	conteudo.anchor_bottom = dentro.end.y
+	return c
+
+
+## Linha clicável sobre papel: o mouse passa o marca-texto.
+static func linha_papel(filho: Control, acao: Callable, dica := "") -> PanelContainer:
+	var p := PanelContainer.new()
+	var normal := Ui.caixa(Color.TRANSPARENT, 2, 4)
+	var sobre := Ui.caixa(Color("e8cf86", 0.6), 2, 4)
+	p.add_theme_stylebox_override("panel", normal)
+	p.add_child(filho)
+	Ui._soltar(filho)
+	p.focus_mode = Control.FOCUS_ALL
+	p.tooltip_text = dica
+	p.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	for x in [["mouse_entered", sobre], ["mouse_exited", normal], ["focus_entered", sobre], ["focus_exited", normal]]: p.connect(x[0], func(): p.add_theme_stylebox_override("panel", x[1]))
+	p.gui_input.connect(func(e):
+		if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or e.is_action_pressed("ui_accept"):
+			p.accept_event()
+			acao.call())
+	p.set_meta("acao", acao)
+	return p
+
+
 static func maquina(txt: String, tam := 15, cor := TINTA_PAPEL, quebra := true) -> Label:
 	var l := Ui.rot(txt, tam, cor, false, quebra)
 	l.add_theme_font_override("font", load("res://assets/fontes/CourierPrime.ttf"))

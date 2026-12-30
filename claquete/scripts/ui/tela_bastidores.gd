@@ -15,9 +15,20 @@ func topo() -> Control:
 
 func monta() -> Control:
 	if not Bastidores.ligado(m):
-		var c := Ui.coluna([Ui.tit("O clube está fechado", 34), Ui.larg(Ui.rot("Esta partida corre sem fofoca, suborno nem escândalo. Dá para abrir as portas agora: só personagens inventados entram nessas histórias.", 17, Ui.CINZA, false, true), 520), _niveis()], 12)
+		var fila := Ui.linha([], 22)
+		var atual := int(m.bastidores.get("nivel", 0))
+		for i in Bastidores.NIVEIS.size():
+			var nome := Ui.tit(Bastidores.NIVEIS[i][0], 30)
+			nome.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			var cx := Ui.coluna([Gravura.nova(["cabine", "c_festa", "e_censura"][i], 210, 4), Ui.margem(Ui.coluna([Ui.sobretitulo("Como está agora" if i == atual else "Abrir assim", Ui.legivel(ROSA)), nome, Ui.rot(Bastidores.NIVEIS[i][1], 16, Ui.CINZA, false, true)], 4), 8, 4, 8, 8)], 8)
+			var card := Ui.clicavel(cx, func():
+				Bastidores.mudar_nivel(m, i)
+				jogo.atualizar(), i == atual, 9, Ui.PAINEL)
+			card.custom_minimum_size.x = 350
+			fila.add_child(card)
+		var frase := Ui.sombreia(Ui.ao_lado(Ui.rot("Esta partida corre sem fofoca, suborno nem escândalo. Dá para abrir as portas agora: só personagens inventados entram nessas histórias.", 17, Ui.TINTA, false, true), HORIZONTAL_ALIGNMENT_CENTER))
 		var x := CenterContainer.new()
-		x.add_child(c)
+		x.add_child(Ui.coluna([Ui.sombreia(Ui.ao_lado(Ui.tit("O clube está fechado", 52), HORIZONTAL_ALIGNMENT_CENTER)), frase, Ui.espaco(8), fila], 8))
 		return Ui.enche(x)
 	match est.get("aba", "revista"):
 		"casais": return _casais()

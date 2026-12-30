@@ -249,18 +249,27 @@ func _comeca(n := 0) -> void:
 func _sabatina() -> Control:
 	var q: Dictionary = est.get("quiz", {})
 	if q.is_empty() or q.get("fim", false):
-		var c := Ui.coluna([Ui.tit("Sabatina do cinema", 60), Ui.rot("Dez perguntas tiradas do acervo, cada uma mais difícil que a anterior. Quem vai bem ganha admiradores para o estúdio.", 18, Ui.TINTA, false, true)], 18)
+		var claro := Color("fff0f6")
+		var c := Ui.coluna([], 12)
+		c.alignment = BoxContainer.ALIGNMENT_CENTER
 		if q.get("fim", false):
-			c.add_child(Ui.tit("%d de %d" % [q.certas, q.lista.size()], 96, Ui.AMARELO if q.certas >= 7 else Ui.TINTA))
-			c.add_child(Ui.rot(q.txt, 17, Ui.CINZA, false, true))
-		c.add_child(Ui.linha([Pecas.numero(str(int(m.acervo.recorde)), "melhor marca", Ui.AMARELO), Pecas.numero(str(int(m.acervo.sabatinas)), "sabatinas"), Pecas.numero(str(int(m.acervo.acertos)), "respostas certas")], 34))
+			c.add_child(Ui.ao_lado(Ui.fixa(Ui.tit("%d de %d" % [q.certas, q.lista.size()], 92), Color("ffd35c") if q.certas >= 7 else claro), HORIZONTAL_ALIGNMENT_CENTER))
+			c.add_child(Ui.ao_lado(Ui.fixa(Ui.rot(q.txt, 17, Ui.CLARO, false, true), claro), HORIZONTAL_ALIGNMENT_CENTER))
+		else: c.add_child(Ui.ao_lado(Ui.fixa(Ui.rot("Dez perguntas tiradas do acervo, cada uma mais difícil que a anterior. Quem vai bem ganha admiradores para o estúdio.", 18, Ui.CLARO, false, true), claro), HORIZONTAL_ALIGNMENT_CENTER))
+		var placar := Ui.linha([], 12)
+		for x in [[m.acervo.recorde, "melhor marca"], [m.acervo.sabatinas, "sabatinas"], [m.acervo.acertos, "respostas certas"]]:
+			var visor := PanelContainer.new()
+			visor.add_theme_stylebox_override("panel", Ui.caixa(Color("12060f"), 5, 8, Color("e0a94a")))
+			visor.add_child(Ui.coluna([Ui.ao_lado(Ui.fixa(Ui.tit(str(int(x[0])), 44), Color("ffb14a")), HORIZONTAL_ALIGNMENT_CENTER), Ui.ao_lado(Ui.fixa(Ui.rot(x[1], 13), Color("e8cfd8")), HORIZONTAL_ALIGNMENT_CENTER)], -4))
+			placar.add_child(Ui.cresce(visor))
+		c.add_child(placar)
 		var esp := Acervo.pode_sabatina(m)
-		c.add_child(Ui.bot("Começar" if esp == 0 else "Treinar sem valer pontos", _comeca, true))
-		if esp > 0: c.add_child(Ui.rot("A próxima que vale é em %s." % Mundo.semanas_txt(esp), 14, Ui.CINZA))
-		var cx := Ui.larg(c, 620)
-		cx.size_flags_horizontal = SIZE_SHRINK_CENTER
-		cx.size_flags_vertical = SIZE_SHRINK_CENTER
-		return cx
+		var bot := Ui.bot("Começar" if esp == 0 else "Treinar sem valer pontos", _comeca, true)
+		bot.custom_minimum_size = Vector2(240, 54)
+		bot.size_flags_horizontal = SIZE_SHRINK_CENTER
+		c.add_child(bot)
+		if esp > 0: c.add_child(Ui.ao_lado(Ui.fixa(Ui.rot("A próxima que vale é em %s." % Mundo.semanas_txt(esp), 14), Color("e8cfd8")), HORIZONTAL_ALIGNMENT_CENTER))
+		return _palco(c, 0.0)
 	var p: Dictionary = q.lista[q.n]
 	var marcada: int = q.marcada
 	var pontos_ := Ui.linha([], 5)
@@ -308,8 +317,28 @@ func _sabatina() -> Control:
 				q.txt = Acervo.fecha_sabatina(m, q.certas) if q.vale else "Foi só treino."
 			refaz(), true))
 	c.add_child(pe)
-	c.size_flags_vertical = SIZE_SHRINK_CENTER
-	return Ui.enche(c)
+	c.alignment = BoxContainer.ALIGNMENT_CENTER
+	return _palco(c, 0.7)
+
+
+## O palco do programa. O véu escurece o cenário na hora da pergunta; sem ele, o conteúdo fica entre os púlpitos.
+func _palco(c: Control, veu: float) -> Control:
+	var fora := Control.new()
+	fora.custom_minimum_size = Vector2(1000, 600)
+	fora.clip_contents = true
+	fora.add_child(Pecas.arte("sabatina", true))
+	if veu > 0.0:
+		var v := ColorRect.new()
+		v.color = Color(Ui.FUNDO, veu)
+		v.mouse_filter = MOUSE_FILTER_IGNORE
+		v.set_anchors_preset(PRESET_FULL_RECT)
+		fora.add_child(v)
+	fora.add_child(c)
+	var r := Rect2(0.04, 0.03, 0.92, 0.94) if veu > 0.0 else Rect2(0.335, 0.33, 0.33, 0.56)
+	c.anchor_left = r.position.x; c.anchor_top = r.position.y; c.anchor_right = r.end.x; c.anchor_bottom = r.end.y
+	c.grow_horizontal = GROW_DIRECTION_BOTH
+	c.grow_vertical = GROW_DIRECTION_BOTH
+	return Ui.enche(fora)
 
 
 # ---------------------------------------------------------------- coleção

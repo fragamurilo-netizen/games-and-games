@@ -2,7 +2,7 @@ extends RefCounted
 ## Cliques de verdade, com o ponteiro, nas telas em que a pessoa escolhe e prende. --tool=cliques roda tudo; --so=decisoes, só uma parte.
 ## Cada parte começa numa partida nova: o ci.sh roda todas ao mesmo tempo.
 
-const PARTES := ["sorteio", "tarefas", "conforto", "agenda", "visual", "visual2", "marca", "decisoes", "carreira", "lugares", "cabine", "criacao"]
+const PARTES := ["sorteio", "tarefas", "conforto", "agenda", "visual", "visual2", "marca", "decisoes", "carreira", "lugares", "mesa", "cabine", "criacao"]
 
 var jogo: Node
 var falhas := 0
@@ -241,6 +241,57 @@ func _agenda() -> void:
 
 
 ## As opções na cabine de projeção: latas, chaves, tiras, discos e a mesa de som, com e sem partida aberta.
+## A mesa da presidência, o prédio dos setores e o palco da sabatina respondem ao clique.
+func _mesa() -> void:
+	var m: Mundo = jogo.m
+	jogo._preferencia("noites", "nunca")
+	jogo.ir("escritorio")
+	await passa(6)
+	var t: Tela = jogo.tela_no
+	var mesa: MesaPresidencia = t.find_children("*", "MesaPresidencia", true, false)[0]
+	ok(mesa._p.objetos.size() == 4 and mesa.metas.size() == m.metas.size(), "a mesa abre com quatro objetos e a carta do conselho")
+	var fone: Control = mesa._p.objetos[2]
+	await clica(fone._g)
+	await passa(4)
+	ok(jogo.local == "diretoria" and jogo.estado("diretoria").aba == "selecao", "o telefone leva a contratar")
+	jogo.ir("escritorio")
+	await passa(6)
+	t = jogo.tela_no
+	mesa = t.find_children("*", "MesaPresidencia", true, false)[0]
+	var recados := mesa.find_children("*", "PanelContainer", true, false).filter(func(x): return x is MesaPresidencia.Recado)
+	ok(recados.size() == mesa.avisos.size(), "cada aviso vira um recado na bandeja: %d" % recados.size())
+	var folha: Control = mesa.find_children("*", "Control", true, false).filter(func(x): return x is MesaPresidencia.Pagina)[0]
+	await clica(folha)
+	await passa(4)
+	ok(t.est.aba == "contas", "a folha do caixa abre as contas")
+	t.muda("aba", "setores")
+	await passa(4)
+	m.estudio.caixa = 9000.0
+	t.refaz()
+	await passa(4)
+	var k: String = Banco.mercado.departamentos.keys()[0]
+	var antes := m.nivel(k)
+	await clica(t.find_children("*", "Button", true, false).filter(func(x): return x.text.begins_with("Ampliar por"))[0])
+	await passa(4)
+	ok(m.nivel(k) == antes + 1, "ampliar acende mais uma luz na sala: %d" % m.nivel(k))
+	t = jogo.tela_no             # a obra redesenha o lugar inteiro
+	for a in ["historia", "trofeus"]:
+		t.muda("aba", a)
+		await passa(4)
+		ok(t._raiz.get_combined_minimum_size().x < 1500.0, "%s cabe na página" % a)
+	jogo.estado("acervo").aba = "sabatina"
+	jogo.ir("acervo")
+	await passa(6)
+	t = jogo.tela_no
+	await clica(t.find_children("*", "Button", true, false).filter(func(x): return x.text == "Começar")[0])
+	await passa(4)
+	ok(t.est.has("quiz") and t.est.quiz.n == 0, "Começar abre a primeira pergunta no palco")
+	jogo.estado("viagens").aba = "passaporte"
+	jogo.ir("viagens")
+	await passa(6)
+	ok(jogo.tela_no.find_children("*", "AspectRatioContainer", true, false).size() == 1, "o passaporte abre")
+
+
 func _cabine() -> void:
 	var abre := func(aba: String) -> Cabine:
 		jogo.opcoes(aba)

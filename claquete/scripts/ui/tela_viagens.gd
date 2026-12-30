@@ -274,18 +274,53 @@ func _passaporte() -> Control:
 			for iso in x.vendas: tot.vendas[iso] = 1
 	var nums := Ui.coluna([Pecas.numero(str(pais.size()), "país visitado" if pais.size() == 1 else "países visitados", Ui.TINTA, 54), Pecas.numero(_mil(tot.km) + " km", "rodados pela casa", Ui.TINTA, 38),
 		Pecas.numero("%d min" % tot.palmas, "de aplauso em festivais", Ui.TINTA, 38), Pecas.numero(str(tot.vendas.size()), "países compraram filmes em festivais", Ui.TINTA, 38), Pecas.numero(m.dinheiro(tot.adiante), "em contratos fechados lá", Ui.BOM if tot.adiante > 0 else Ui.TINTA, 38)], 10)
-	return Ui.linha([Ui.enche(Ui.coluna([mp, Ui.enche(_paginas(cs))], 14)), lateral(nums, 260)], 22)
+	mp.custom_minimum_size = Vector2(380, 270)
+	return Ui.linha([Ui.enche(_paginas(cs), 2.5), Ui.enche(Ui.coluna([mp, rola("numeros", nums)], 14))], 20)
 
 
 const COR_CARIMBO := {"visita": Color("2f6fa8"), "filmagem": Color("a8402f"), "festival": Color("5a4a9a"), "premio": Color("b5862a")}
 const NOME_CARIMBO := {"visita": "VISITA", "filmagem": "FILMAGEM", "festival": "FESTIVAL", "premio": "PREMIADO"}
 
 
+## O passaporte aberto: nove carimbos em cada folha, os mais novos primeiro. As setas viram a página.
 func _paginas(cs: Array) -> Control:
-	if cs.is_empty(): return Pecas.folha(vazio_papel("Passaporte em branco", "Visite uma locação, filme fora do estúdio ou leve um filme a um festival. Cada viagem deixa um carimbo aqui."), 22, PASSAPORTE)
-	var g := Ui.fluxo([], 14)
-	for i in cs.size(): g.add_child(_carimbo(cs[i], i))
-	return Pecas.folha(rola("carimbos", g), 18, PASSAPORTE)
+	const POR_FOLHA := 9
+	var duplas := maxi(1, ceili(cs.size() / float(POR_FOLHA * 2)))
+	var pg := clampi(int(est.get("pagina", 0)), 0, duplas - 1)
+	var folhas := Ui.linha([], 60)
+	for lado in 2:
+		if cs.is_empty() and lado == 0:      # folha de rosto de quem ainda não viajou
+			var rosto := Ui.coluna([Ui.ao_lado(Pecas.maquina_forte("Passaporte em branco", 23, Color("2f5a78"), true), HORIZONTAL_ALIGNMENT_CENTER), Ui.ao_lado(Pecas.maquina("Visite uma locação, filme fora do estúdio ou leve um filme a um festival. Cada viagem deixa um carimbo aqui.", 17, Color("3a3020")), HORIZONTAL_ALIGNMENT_CENTER)], 10)
+			rosto.alignment = BoxContainer.ALIGNMENT_CENTER
+			folhas.add_child(Ui.enche(Ui.margem(rosto, 50, 0, 50, 0)))
+			continue
+		var g := Ui.grade(3, [], 4)
+		var de := (pg * 2 + lado) * POR_FOLHA
+		for i in POR_FOLHA: g.add_child(_carimbo(cs[de + i], de + i) if de + i < cs.size() else _vaga(i))
+		var meio := CenterContainer.new()
+		meio.add_child(g)
+		folhas.add_child(Ui.enche(meio))
+	var c := Ui.coluna([Ui.enche(folhas)], 4)
+	if duplas > 1:
+		var ant := Pecas.bot_papel("Página anterior", func(): muda("pagina", pg - 1))
+		var seg := Pecas.bot_papel("Virar a página", func(): muda("pagina", pg + 1))
+		ant.disabled = pg == 0
+		seg.disabled = pg == duplas - 1
+		c.add_child(Ui.linha([Ui.espaco(), ant, Ui.larg(Control.new(), 60), seg, Ui.espaco()], 14))
+	var razao := AspectRatioContainer.new()
+	razao.ratio = 1480.0 / 940.0
+	razao.add_child(Pecas.pintado("passaporte", Rect2(0.045, 0.06, 0.91, 0.86), c))
+	return razao
+
+
+## Lugar de um carimbo que ainda não veio.
+static func _vaga(i: int) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(139, 116)
+	c.mouse_filter = MOUSE_FILTER_IGNORE
+	c.draw.connect(func():
+		for k in 26: c.draw_arc(c.size * 0.5, 44.0, TAU * k / 26.0, TAU * (k + 0.5) / 26.0, 4, Color("3a3020", 0.2 if i % 2 else 0.15), 1.6, true))
+	return c
 
 
 static func vazio_papel(t: String, txt: String) -> Control:
@@ -296,12 +331,12 @@ func _carimbo(x: Dictionary, i: int) -> Control:
 	var h := absi(hash([x.id, x.s, x.tipo]))
 	var cor: Color = COR_CARIMBO[x.tipo]
 	var c := Control.new()
-	c.custom_minimum_size = Vector2(168, 128)
+	c.custom_minimum_size = Vector2(139, 116)
 	var data := m.data_curta(int(x.s)).to_upper()
 	var nome := String(x.nome).trim_prefix("Festival de ").trim_prefix("Festival do ").to_upper()
 	c.tooltip_text = "%s\n%s%s" % [x.nome, m.data_txt(int(x.s)), "\n" + m.filmes[x.filme].titulo if x.filme != "" else ""]
 	c.draw.connect(func():
-		c.draw_set_transform(Vector2(84, 64), deg_to_rad((h % 17) - 8.0), Vector2.ONE)
+		c.draw_set_transform(c.size * 0.5, deg_to_rad((h % 17) - 8.0), Vector2.ONE * 0.86)
 		var a := Color(cor, 0.62 + (h % 5) * 0.06)
 		var tam := 19
 		while tam > 10 and Ui.titulo.get_string_size(nome, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > 116: tam -= 1

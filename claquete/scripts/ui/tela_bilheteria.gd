@@ -452,10 +452,10 @@ func _companhias() -> Control:
 	var lado := Ui.coluna([Pecas.folha(folha, 20)], 12)
 	var proximos: Array = e.carteira.keys()
 	proximos.sort_custom(func(a, b): return e.carteira[a] < e.carteira[b])
-	var fila := Ui.coluna([], 4)
-	for id in proximos.slice(0, 8):
+	var fila := Ui.fluxo([], 14)
+	for id in proximos.slice(0, 14):
 		var o := m.obra(id)
-		if o: fila.add_child(Pecas.obra(m, o, jogo, "%s  ·  %s" % [m.data_curta(o.semana_abs), Banco.genero(o.genero)], null, 34))
+		if o: fila.add_child(Ui.clicavel(Ui.coluna([Poster.novo(m, o, 128), Ui.larg(Ui.corta(Ui.rot(o.titulo, 15, Ui.TINTA, true)), 128), Ui.rot("Em cartaz" if o.semana_abs <= m.semana else m.data_curta(o.semana_abs), 14, Ui.legivel(Ui.AMARELO) if o.semana_abs <= m.semana else Ui.CINZA), Ui.larg(Ui.corta(Ui.rot(Banco.genero(o.genero), 13, Ui.CINZA)), 128)], 1), jogo.abrir_obra.bind(o.id), false, 7, Ui.PAINEL))
 	if fila.get_child_count(): lado.add_child(secao("Em cartaz e próximas estreias", fila))
 	for x in e.ultimos:
 		var linha := Ui.coluna([Ui.rot(x.titulo, 16, Ui.TINTA, true, true), Ui.rot("%s  ·  %s" % [m.data_curta(x.s), x.acao], 14, Ui.CINZA, false, true)], 4)
