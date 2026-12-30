@@ -29,7 +29,7 @@ const SIMBOLOS := {   # id: [nome, família]
 	"monograma": ["Iniciais", "Letras"], "": ["Sem símbolo", "Letras"]}
 const FAMILIAS := ["Cinema", "Céu", "Terra", "Bichos", "Objetos", "Música", "Viagem", "Lugares", "Aventura", "Fantasia", "Letras"]
 const MOLDURAS := {"": "Sem moldura", "anel": "Anel", "duplo": "Anel duplo", "disco": "Disco cheio", "escudo": "Escudo", "losango": "Losango", "hexagono": "Hexágono", "selo": "Selo recortado", "pelicula": "Película", "louros": "Louros", "raios": "Raios", "deco": "Leque déco", "engrenagem": "Engrenagem", "quadro": "Quadro", "ingresso": "Ingresso", "portal": "Portal", "lente": "Anel de lente", "claquete": "Claquete"}
-const ARRANJOS := {"emblema": "Símbolo em cima", "lado": "Símbolo ao lado", "selo": "Carimbo redondo", "letreiro": "Letreiro largo", "faixa": "Faixa", "curva": "Nome em arco", "abaixo": "Símbolo embaixo", "linhas": "Nome entre linhas", "so_letras": "Só o nome", "so_simbolo": "Só o símbolo"}
+const ARRANJOS := {"emblema": "Símbolo em cima", "lado": "Símbolo ao lado", "placa": "Tudo em uma linha", "selo": "Carimbo redondo", "letreiro": "Letreiro largo", "faixa": "Faixa", "curva": "Nome em arco", "abaixo": "Símbolo embaixo", "linhas": "Nome entre linhas", "so_letras": "Só o nome", "so_simbolo": "Só o símbolo"}
 const LETRAS := {   # id: [nome, fonte, caixa alta, espaço entre letras]
 	"gotica": ["Cartaz", "LeagueGothic", true, 0.03], "bebas": ["Bloco", "BebasNeue", true, 0.05], "anton": ["Peso", "Anton", true, 0.02], "slab": ["Tijolo", "AlfaSlabOne", true, 0.02], "limelight": ["Ribalta", "Limelight", false, 0.02], "poiret": ["Déco fina", "PoiretOne", true, 0.10],
 	"monoton": ["Neon", "Monoton", true, 0.03], "fascinate": ["Marquise", "FascinateInline", false, 0.02], "federant": ["Belle Époque", "Federant", false, 0.03], "cinzel": ["Romana", "Cinzel:wght=700", true, 0.08], "decorativa": ["Coroada", "CinzelDecorative", false, 0.03], "abril": ["Manchete", "AbrilFatface", false, 0.01],
@@ -154,7 +154,7 @@ static func medidas(d_: Dictionary) -> Dictionary:
 	if l[2]: nome = nome.to_upper()
 	var tem: bool = d.simbolo != "" or d.moldura != ""
 	var arr: String = d.arranjo
-	if not tem and arr in ["emblema", "lado", "curva", "abaixo", "so_simbolo"]: arr = "so_letras"
+	if not tem and arr in ["emblema", "lado", "placa", "curva", "abaixo", "so_simbolo"]: arr = "so_letras"
 	var r := {"arranjo": arr, "simbolo": Rect2(), "nome": Rect2(), "lema": Rect2()}
 	var tem_lema: bool = String(d.lema).strip_edges() != ""
 	if arr == "selo":
@@ -175,6 +175,13 @@ static func medidas(d_: Dictionary) -> Dictionary:
 	var w: float = forma.x
 	var h: float = forma.y
 	match arr:
+		"placa":   # símbolo e nome numa linha só, para letreiro comprido
+			var k: float = minf(0.62 / h, 4.9 / maxf(w, 0.01))
+			var dy: float = 0.10 if tem_lema else 0.0
+			r.w = 1.14 + w * k; r.h = 1.0
+			r.simbolo = Rect2(0, 0, 1.0, 1.0)
+			r.nome = Rect2(1.14, (1.0 - h * k) * 0.5 - dy, w * k, h * k)
+			if tem_lema: r.lema = Rect2(1.14, r.nome.end.y + 0.07, w * k, 0.13)
 		"lado":
 			var alto := 0.62 if linhas.size() < 2 else 0.86
 			var k: float = minf(alto / h, 2.7 / maxf(w, 0.01))
@@ -283,8 +290,8 @@ static func folha(d: Dictionary, qual: String, altura: int) -> Image:
 				esp = 0.05
 				w = Letras.largura(t, "LibreFranklin:wght=640", tam, esp)
 				if w > r.size.x: tam *= r.size.x / w
-			var x := 0.0 if md.arranjo == "lado" else r.size.x * 0.5
-			s.forma(Letras.caminho(t, "LibreFranklin:wght=640", tam, Vector2(x, r.size.y * 0.5 + tam * 0.36), 0.0 if md.arranjo == "lado" else 0.5, esp), A)
+			var x := 0.0 if md.arranjo in ["lado", "placa"] else r.size.x * 0.5
+			s.forma(Letras.caminho(t, "LibreFranklin:wght=640", tam, Vector2(x, r.size.y * 0.5 + tam * 0.36), 0.0 if md.arranjo in ["lado", "placa"] else 0.5, esp), A)
 	vb = vb.grow(folga(r))
 	var k := altura / r.size.y
 	var im := s.imagem(maxi(4, int(vb.size.x * k)), maxi(4, int(vb.size.y * k)), vb)

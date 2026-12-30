@@ -610,35 +610,10 @@ func _sede() -> void:
 
 # ---------------------------------------------------------------- 3. a empresa
 
-var previa: VBoxContainer
-
-
 func _empresa() -> void:
 	var v := MesaContrato.nova(opt, criacao, onde, _local)
 	pagina.add_child(v)
 	v.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-
-
-func _resumo() -> void:
-	opt.sala = criacao.porte == "sala"
-	if not is_instance_valid(previa): return
-	Ui.limpar(previa)
-	var porte: String = "independente" if opt.sala else criacao.porte
-	var plano := Fundador.plano(porte, onde.ano, onde.iso, opt)
-	var c: String = "Uma sala alugada. Sem pessoal fixo, sem filmes e com uma vaga no orçamento." if opt.sala else Banco.mercado.inicios[porte].desc
-	if porte == "independente" and not opt.sala: c = "Produtora independente com um palco próprio e estrutura para o primeiro longa."
-	previa.add_child(Ui.rot(c, 15, Ui.CINZA, false, true))
-	var prazo := floori(plano.total / plano.base)
-	previa.add_child(Ui.linha([Ui.dado("Caixa da empresa", auxiliar.dinheiro(plano.total), Ui.BOM),
-		Ui.dado("Seu aporte", auxiliar.dinheiro(plano.aporte)), Ui.dado("Patrimônio restante", auxiliar.dinheiro(plano.saldo))], 25))
-	previa.add_child(Ui.rot("%d%% das ações e dos votos  ·  %s de aluguel por semana" % [plano.votos, auxiliar.dinheiro(plano.aluguel)], 16, Ui.TINTA, true, true))
-	if plano.credito:
-		previa.add_child(Ui.rot("Crédito de %s em 104 amortizações semanais de %s, mais juros de 9%% ao ano sobre o saldo." % [auxiliar.dinheiro(plano.credito), auxiliar.dinheiro(plano.parcela)], 15, Ui.VINHO2, false, true))
-	elif plano.socio:
-		previa.add_child(Ui.rot("Sócio aporta %s. Veta orçamentos acima de 80%% do caixa livre após coprodução." % auxiliar.dinheiro(plano.socio), 15, Ui.VINHO2, false, true))
-	else: previa.add_child(Ui.rot("Você assume o risco e decide os orçamentos sem veto.", 15, Ui.BOM, false, true))
-	if plano.folha > 0: previa.add_child(Ui.rot("Seis contratos por 104 semanas. Folha estimada em %s por semana, incluída na previsão." % auxiliar.dinheiro(plano.folha), 15, Ui.BOM, false, true))
-	previa.add_child(Ui.rot("Estimativa de %d semanas sem receitas, a %s por semana, antes de novas contratações e despesas variáveis." % [prazo, auxiliar.dinheiro(plano.base)], 15, Ui.CINZA, false, true))
 
 
 # ---------------------------------------------------------------- 4. a marca
@@ -656,15 +631,57 @@ func _marca() -> void:
 
 # ---------------------------------------------------------------- 5. a estreia
 
+## O portão ao pôr do sol: a placa com a marca em ouro, quem fundou na entrada e o jornal do dia com tudo o que foi decidido.
 func _estreia() -> void:
-	previa = Ui.coluna([], 13)
-	var v := Ui.coluna([Ui.tit("O Último Rolo" if anterior else "Seu primeiro dia no estúdio", 42), Ui.rot(criacao.estudio, 24, Ui.destaque, true, true),
-		Ui.rot("Ao abrir o estúdio você recebe a ideia no caderno e três finalistas para a direção de produção. Entrevistar é gratuito. A contratação e o início das filmagens ficam a seu critério." if anterior else opt.editorial, 16, Ui.TINTA, false, true), Ui.separador(), previa, Ui.separador(),
-		Ui.rot("%s  /  %s" % [Bastidores.NIVEIS[criacao.bastidor][0], "História alternativa" if opt.historia_alternativa else "Marcos históricos preservados"], 15, Ui.CINZA, false, true),
-		Ui.rot("A carreira não tem data para acabar. Os cálculos usam dólares do ano da partida.", 15, Ui.CINZA, false, true),
-		Ui.bot("Ajustar escolhas", etapa.bind(3))], 12)
-	_painel_em(Ui.rola(v), 820, 84, -40, -84)
-	_resumo()
+	opt.sala = criacao.porte == "sala"
+	var d := Fundador.marca(opt, criacao.estudio, onde.iso)
+	d.merge({"arranjo": "placa", "material": "ouro", "efeito": "", "lema": ""}, true)
+	_na_pintura(Emblema.novo(d, true), PLACA.grow_individual(-24, -13, -24, -13))
+	# a equipe chega pela rua: quanto maior a casa, mais gente. É só cenário, com um dado que não mexe na partida.
+	var dado := RandomNumberGenerator.new()
+	dado.seed = hash(criacao.estudio)
+	for i in {"sala": 1, "independente": 2, "medio": 3, "gigante": 5}[criacao.porte]:
+		var x := Sorteio.fundador(dado, onde.iso, onde.ano, onde.cidade)
+		var onde_pisa: Array = [[618, 786], [1148, 800], [548, 806], [1216, 778], [690, 762]][i]
+		var h: float = (onde_pisa[1] - 690.0) * 1.95
+		_na_pintura(_figura(x, "relaxado" if i % 2 else "parado", true), Rect2(onde_pisa[0] - h * 0.5, onde_pisa[1] - h, h, h))
+	_na_pintura(_figura(opt), Rect2(700, 358, 520, 614))
+	var j := PrimeiraPagina.nova(opt, criacao, onde, not anterior.is_empty())
+	pagina.add_child(j)
+	var pe := func():   # texto comprido encolhe a página inteira, em vez de passar da barra
+		j.size = Vector2(406, 0)
+		var cabe := pagina.size.y - 154.0
+		var alto := maxf(j.get_combined_minimum_size().y, minf(cabe, 700.0))
+		j.size = Vector2(406, alto)
+		j.pivot_offset = Vector2(406, 0)
+		j.scale = Vector2.ONE * minf(1.0, cabe / alto)
+		j.position = Vector2(pagina.size.x - 420.0, 80.0)
+	j.rotation_degrees = 0.9
+	j.minimum_size_changed.connect(pe, CONNECT_DEFERRED)
+	pagina.resized.connect(pe)
+	j.tree_exited.connect(func(): if pagina.resized.is_connected(pe): pagina.resized.disconnect(pe))
+	pe.call()
+
+
+## Corpo inteiro contra a luz do fim de tarde, com a sombra puxada para a frente.
+func _figura(p: Dictionary, pose := "", longe := false) -> Control:
+	var c := Control.new()
+	c.mouse_filter = MOUSE_FILTER_IGNORE
+	var t := Espelho.corpo(p.ficha, int(p.idade), p.roupa, not longe, pose)
+	t.changed.connect(c.queue_redraw)
+	c.draw.connect(func():
+		var h := c.size.y
+		var w := h * 624.0 / 1196.0
+		var pe := Vector2(c.size.x * 0.5, h)
+		var k := h / 512.0
+		for i in 7: c.draw_colored_polygon(PackedVector2Array([pe + Vector2(-34 + i * 2, -8) * k, pe + Vector2(34 - i * 2, -8) * k, pe + Vector2(74 - i * 6, 60) * k, pe + Vector2(-74 + i * 6, 60) * k]), Color(0.12, 0.03, 0.1, 0.07))
+		c.draw_set_transform(pe - Vector2(0, 5) * k, 0.0, Vector2(1, 0.2) * k)
+		for i in 6: c.draw_circle(Vector2.ZERO, 62.0 - i * 7.0, Color(0.1, 0.03, 0.08, 0.10), true, -1, true)
+		c.draw_set_transform(Vector2.ZERO)
+		if t.get_width() < 10: return
+		for x in [-2.2, 2.2]: c.draw_texture_rect(t, Rect2(pe.x - w * 0.5 + x * maxf(k, 0.4), -1.5 * k, w, h), false, Color(2.4, 1.7, 1.0, 0.55))   # contorno de sol
+		c.draw_texture_rect(t, Rect2(pe.x - w * 0.5, 0, w, h), false, Color(0.46, 0.33, 0.42) if longe else Color(0.94, 0.80, 0.80)))
+	return c
 
 
 # ---------------------------------------------------------------- caminhos
@@ -689,7 +706,9 @@ func _exemplo() -> void:
 	opt = Fundador.opcoes("US", 2012)
 	Marca.vestir(opt, {"simbolo": "projetor", "moldura": "anel", "letra": "limelight", "arranjo": "emblema", "material": "ouro", "abertura": "projecao", "som": "piano", "efeito": "", "cores": ["1a1018", "ffe3ae", "f0a030"], "lema": "Filmes que ficam"})
 	opt.sala = false
+	Vivencia.veste(opt, "cineclube", 2012)
 	opt.ambicao = "Levar O Último Rolo aos cinemas"
+	opt.meta = "primeiro"
 	etapa(FIM)
 
 

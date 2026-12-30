@@ -253,6 +253,7 @@ func _escreve() -> void:
 	_assina = Assinatura.new()
 	_assina.quem = opt.artistico if opt.artistico.strip_edges() else opt.civil
 	_assina.casa = criacao.estudio
+	_assina.fonte = Vivencia.ASSINATURAS.get(opt.get("assinatura", "fina"), Vivencia.ASSINATURAS.fina)[0]
 	_corpo.add_child(_assina)
 
 
@@ -605,6 +606,7 @@ class Assinatura extends Control:
 	var quem := ""
 	var casa := ""
 	var selo := ""
+	var fonte := "GreatVibes"      ## a mesma letra da foto autografada
 	var _escala := 1.0
 	var _letra: Font
 	var _maq: Font
@@ -612,7 +614,7 @@ class Assinatura extends Control:
 	func _ready() -> void:
 		custom_minimum_size.y = 78
 		mouse_filter = MOUSE_FILTER_IGNORE
-		_letra = load("res://assets/fontes/MarckScript.ttf")
+		_letra = load("res://assets/fontes/%s.ttf" % fonte)
 		_maq = load("res://assets/fontes/CourierPrime.ttf")
 
 	func bate() -> void:
