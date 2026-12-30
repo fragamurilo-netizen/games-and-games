@@ -1260,7 +1260,7 @@ static func _eased(cap: Dictionary, goal: float, most: float, hold: float, felt:
 
 
 ## Braço gravado, no comprimento deste atleta. `lead`: é a mão da frente.
-static func arm(r: Rig2D, cap: Dictionary, lead: bool, shoulder: Vector3, u: float, chin := Vector3.INF) -> Array:
+static func arm(r: Rig2D, cap: Dictionary, lead: bool, shoulder: Vector3, u: float, post := Vector3.INF) -> Array:
 	var pose: PackedVector3Array = cap.pose
 	var south: bool = cap.south
 	var style: Dictionary = cap.style
@@ -1291,11 +1291,11 @@ static func arm(r: Rig2D, cap: Dictionary, lead: bool, shoulder: Vector3, u: flo
 	off.z *= -1.0 if lead else 1.0
 	if off.length_squared() * free > 0.0001:
 		var goal := wr + world(off * u * free, r.dir, south, float(cap.turn))
-		if not lead and chin.is_finite():
-			# Nas fotos de luta a mão de trás encosta na linha do queixo. Fora do alcance, cansado ou
+		if post.is_finite():
+			# Nas fotos de luta a mão de trás encosta na linha do queixo e a da frente fica solta, mas alta. Fora do alcance, cansado ou
 			# com guarda baixa de hábito ela fica mais solta.
 			var tight := free * (1.0 - 0.55 * loose) * (1.0 - 0.5 * r.winded) * clampf(1.0 + 0.03 * float(r.manner.hands), 0.45, 1.0)
-			goal = goal.lerp(chin, 0.80 * clampf(tight, 0.0, 1.0))
+			goal = goal.lerp(post, (0.55 if lead else 0.80) * clampf(tight, 0.0, 1.0))
 		var line := goal - shoulder
 		# Mão de guarda não estica até o fim nem passa da cabeça de quem está na frente.
 		var span := minf((a + b) * lerpf(0.995, 0.80, free), lerpf(maxf(1.15 * u, minf(float(cap.get("gap", INF)), 9.0 * u) - 0.75 * u), 9.0 * u, own))
