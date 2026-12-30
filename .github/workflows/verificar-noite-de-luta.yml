@@ -42,6 +42,8 @@ jobs:
           bash tools/ci_run.sh defesa res://tools/grapple_control_test.gd
           bash tools/ci_run.sh anel-finalizacao res://tools/sub_duel_probe.gd
           bash tools/ci_run.sh pernas-no-chao res://tools/ground_legs_probe.gd -- --rapido
+          bash tools/ci_run.sh corpos res://tools/corpos_probe.gd -- --dupla=0
+          bash tools/ci_run.sh corpos-quedas res://tools/corpos_probe.gd -- --dupla=3 --so=quedas
           bash tools/ci_run.sh escolas res://tools/direct_school_test.gd
           bash tools/ci_run.sh perfis-graficos res://tools/platform_quality_test.gd
           bash tools/ci_run.sh brechas res://tools/direct_openings_probe.gd

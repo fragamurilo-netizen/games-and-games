@@ -1114,6 +1114,7 @@ const ShinContact := preload("res://scripts/ui/fight2d/shin_contact.gd")
 const HitInertia := preload("res://scripts/ui/fight2d/hit_inertia.gd")
 const Capture := preload("res://scripts/ui/fight2d/capture_layer.gd")
 const LooseBody := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
+const Apart := preload("res://scripts/ui/fight2d/apart_3d.gd")
 const Rise := preload("res://scripts/ui/fight2d/rise_3d.gd")
 const Mat := preload("res://scripts/ui/fight2d/mat_3d.gd")
 const Kick := preload("res://scripts/ui/fight2d/kick_layer_3d.gd")
@@ -1217,6 +1218,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	var is_ref := r.outfit in ["ref", "polo", "suit", "ring"]
 	f["surface"] = body.surface
 	var motion: Motion = pair.get("motion")
+	f.motion = motion
 	var zz := zoff + float(r.pose.get("zz", 0.0)) + float(r.pose.get("orbit", 0.0))
 	if motion != null:
 		zz += motion.shift
@@ -1930,7 +1932,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	var hr := Uh * head_scale
 	f.frame_face = hf
 	body.pose_block(Body3D.B_HEAD, head, Basis(hf, hu, hf.cross(hu).normalized()),Vector3.ONE * head_scale)
-	body.settle(waist_pt, pair.get("head",head+hf*30.0*hr))
+	f.settled = [waist_pt, pair.get("head",head+hf*30.0*hr)]
+	body.settle(f.settled[0], f.settled[1])
 	body.bound()
 	# A rigidez depende da carga deste quadro. Avaliar antes da expressão,
 	# mas após a correção dos pés e da guarda, inclusive ao rebobinar.
@@ -1967,6 +1970,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		if body.glove_mat != null:
 			body.glove_mat.set_shader_parameter("transfer",mark)
 	if f.locks != null:
+		f.locks_pose = [head, hf, hu, hr, neck, waist_pt]
 		f.locks.pose(r, head, hf, hu, hr, neck, waist_pt)
 	if f.hat != null:
 		WalkHat3D.pose(f.hat, body)
@@ -2066,6 +2070,8 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 				if take.size() > LooseBody.COUNT + 4:
 					out.spine = [take[LooseBody.COUNT + 2], take[LooseBody.COUNT + 3]]
 					out.palms = take[LooseBody.COUNT + 4]
+				if take.size() > LooseBody.COUNT + 6:
+					out.touch = take.slice(LooseBody.COUNT + 5, LooseBody.COUNT + 7)
 		f.erase("spots")
 		_free[i] = out
 		return out
@@ -2104,10 +2110,10 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 			var w := smoothstep(0.0, 1.0, _floor.weight)
 			var held: Array = _floor.spine[i]
 			var seen: Array = f.get("spots", [])
-			if seen.size() == 3 and int(seen[2]) == _tick - 1:
+			if _floor.weight < 1.0 and seen.size() == 3 and int(seen[2]) == _tick - 1:
 				goal = Mat.brake(seen[0], goal, _dt, u, _floor.quick(i))
 			out = {"points": goal, "roll": 0.0, "gaze": _floor.gaze[i] * w, "spine": [(line[0] as Vector3).lerp(held[0], w), (line[1] as Vector3).lerp(held[1], w)],
-				"palms": Vector3(_floor.open[i].x, _floor.open[i].y, w)}
+				"palms": Vector3(_floor.open[i].x, _floor.open[i].y, w), "touch": _floor.touch(i)}
 	_free[i] = out
 	var shown: PackedVector3Array = out.points if not out.is_empty() else goal
 	var last: Array = f.get("spots", [])
@@ -2246,7 +2252,17 @@ func _lay(f: Dictionary, r: Rig2D, loose: Dictionary, u: float) -> void:
 		if loose.has("palms"):
 			var palms: Vector3 = loose.palms
 			var was: Array = body._hand[s]
-			body.pose_hand(s, (was[0] as Vector3).normalized().lerp(back, palms.z), lerpf(was[1], palms[s], palms.z), lerpf(was[2], 0.05, palms.z))
+			var open := palms[s]
+			var flex := 0.05
+			if loose.has("touch") and not (loose.touch[s] as Vector3).is_zero_approx():
+				# Encostada no outro, a mão vira a palma para a pele dele e o punho dobra para ela deitar por cima.
+				var skin: Vector3 = loose.touch[s]
+				var held := skin.length()
+				back = back.lerp(skin.normalized(), held).slide(gd).normalized()
+				# A mão que agarra continua fechada.
+				open = maxf(open, 0.9 * held * smoothstep(0.18, 0.36, open))
+				flex = lerpf(flex, clampf(asin(clampf(gd.dot(skin.normalized()), -1.0, 1.0)), -1.25, 0.35), held)
+			body.pose_hand(s, (was[0] as Vector3).normalized().lerp(back, palms.z), lerpf(was[1], open, palms.z), lerpf(was[2], flex, palms.z))
 		elif loose.has("gaze"):
 			# Quem levanta fecha a mão de novo quando chega à guarda.
 			var was: Array = body._hand[s]
@@ -2623,6 +2639,8 @@ func _stage_cast() -> void:
 		var fig: Dictionary = _figs[i]
 		fig.root.visible = not brain._loc_on()
 		_pose_fighter(fig,0.0,contacts[i] if paired else {})
+	if paired and apart:
+		_part_bodies()
 	_contact_light(paired)
 	if not live:
 		return
@@ -2637,10 +2655,12 @@ func _stage_cast() -> void:
 				spot.append(free.gaze)
 			if free.has("spine"):
 				spot.append_array(PackedVector3Array([free.spine[0], free.spine[1], free.palms]))
+				spot.append_array(free.touch if free.has("touch") else PackedVector3Array([Vector3.ZERO, Vector3.ZERO]))
 		brain.capture_tape[i].append(spot)
 		var swing: Dictionary = _figs[i].get("swing", {})
 		brain.capture_tape[i].append(swing.left if bool(swing.get("kept", false)) else PackedVector3Array())
 		brain.capture_tape[i].append(_inertia.slump[i])
+		brain.capture_tape[i].append(Apart.tape(_figs[i]) if paired and apart else PackedVector3Array())
 	brain.finish_capture()
 	var intro := brain._intro_p()
 	if brain.announcer != null and (brain._loc_on() or (intro >= 0.135 and intro < 0.55) or brain.reading_verdict()):
@@ -2714,6 +2734,29 @@ func _stage_cast() -> void:
 		brain._pose_doctor()
 		_scene = "medico"
 		_subjects = [_figs[brain._medical_side], _guest(brain.doctor, -0.6)]
+
+
+## Desligado só pelas provas que comparam o antes e o depois.
+var apart := true
+
+
+## O que ainda se cruzou depois das duas poses prontas se separa aqui. No chão a conta é de `mat_3d.gd`.
+func _part_bodies() -> void:
+	var act := String(brain._act.get("type", "")) if not brain.in_replay() else String(brain.motion_cue().get("type", ""))
+	var close := String(brain.st.get("pos", "solto")) != "solto" or act in ["queda", "clinch"]
+	# Na queda a conta vale até as costas encostarem na lona; depois a pose do chão assume.
+	var amount := 1.0 - smoothstep(0.0, 1.0, _floor.weight)
+	if act == "queda":
+		amount = maxf(amount, 1.0 - smoothstep(0.80, 1.0, float((brain.motion_cue() if brain.in_replay() else brain._act).get("p", 0.0))))
+	var taped := brain.in_replay() and brain.capture_tape.size() == 2 and (brain.capture_tape[0] as Array).size() > 7
+	if (Apart.play(_figs, [brain.capture_tape[0][7], brain.capture_tape[1][7]]) if taped else Apart.solve(_figs, amount, close, _dt, _tick)) == 0:
+		return
+	for f: Dictionary in _figs:
+		var off: Vector3 = f.get("apart", Vector3.ZERO)
+		f.erase("apart")
+		if off != Vector3.ZERO and f.get("locks") != null:
+			var k: Array = f.locks_pose
+			f.locks.pose(f.rig, k[0] + off, k[1], k[2], k[3], k[4] + off, k[5] + off)
 
 
 func _seat(i: int) -> void:

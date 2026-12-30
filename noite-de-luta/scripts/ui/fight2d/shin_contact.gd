@@ -30,7 +30,7 @@ static func _knee(origin: Vector3, bend: Vector3, center: Vector3, radius: float
 ## A canela toca no terço distal. Resolver só até ali e prolongar o
 ## segmento até o tornozelo evita usar o pé como se fosse uma luva.
 static func _adjust(r: Rig2D, u: float, foe_u: float, hip: Vector3, leg: Array, surface: Dictionary,
-		zone: String, defense: String, knee_first: bool, weight: float, travel: float = 0.0) -> void:
+		zone: String, defense: String, knee_first: bool, weight: float, travel: float = 0.0, flank: float = 0.0) -> void:
 	var knee: Vector3 = leg[0]
 	var ankle: Vector3 = leg[1]
 	var toe: Vector3 = leg[2]
@@ -73,6 +73,19 @@ static func _adjust(r: Rig2D, u: float, foe_u: float, hip: Vector3, leg: Array, 
 		outward = center.direction_to(hip)
 		if not shield_axis.is_zero_approx():
 			outward = outward.slide(shield_axis).normalized()
+	if flank != 0.0:
+		# O circular chega pelo lado de quem chuta: a canela cruza o corpo e o pé passa por trás. Apontada para o
+		# meio do alvo, a perna entraria nele pela ponta do pé.
+		var run := knee.direction_to(ankle)
+		var across := (Vector3.BACK * flank).slide(run)
+		if not shield_axis.is_zero_approx():
+			across = across.slide(shield_axis)
+		if across.length_squared() > 0.04:
+			across = across.normalized()
+			outward = across
+			if zone == "body" and defense == "":
+				# O tronco é mais largo do que fundo.
+				gap += 0.20 * foe_u
 	# Enquanto a canela está perto da superfície a correção que
 	# impede o atravessamento sobrevive à liberação do alvo. A perna
 	# que já se afastou nunca volta a ser puxada para o corpo.
@@ -81,7 +94,7 @@ static func _adjust(r: Rig2D, u: float, foe_u: float, hip: Vector3, leg: Array, 
 		weight = maxf(weight,smoothstep(0.0,0.24,travel))
 	var target := center + outward*gap
 	var filmed := leg.size() > 3
-	var goal := point + (target-point).limit_length(0.59*u)*(1.0 if filmed else weight)
+	var goal := point + (target-point).limit_length((0.98 if flank != 0.0 else 0.59)*u)*(1.0 if filmed else weight)
 	var pole := (knee-hip).slide(hip.direction_to(point))/u
 	if filmed:
 		# Chute gravado: esticada, a perna dobra para o lado do peito do pé.
@@ -118,7 +131,7 @@ static func spatial(r: Rig2D, pair: Dictionary, side: String, hip: Vector3, leg:
 	if not surface.has("knee"):
 		return
 	var weight := smoothstep(0.0,0.92,motion.contact)
-	_adjust(r,motion.u,pair.foe_u,hip,leg,surface,motion.zone,motion.defense if motion.blocked else "",motion.part=="k",weight,motion.travel)
+	_adjust(r,motion.u,pair.foe_u,hip,leg,surface,motion.zone,motion.defense if motion.blocked else "",motion.part=="k",weight,motion.travel,1.0 if side == "n" else -1.0)
 
 
 static func _flat(p: Vector2) -> Vector3:
