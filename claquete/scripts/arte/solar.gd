@@ -34,9 +34,8 @@ vec3 alt2(vec2 p){                                   // onde a peça termina, on
 
 float alt(vec2 p, float z){ vec3 a = alt2(p); return a.y > z + 1.2 * passo ? 0.0 : a.x; }
 
-bool acha(ivec2 q, sampler2D tx, ivec2 lim, out float id){
-	q = clamp(q, ivec2(0), lim - 1);
-	vec4 g = texelFetch(tx, q + ivec2(0, int(geo_y)), 0) * 255.0;
+#define ACHA(q, id) acha(texelFetch(TEXTURE, clamp(q, ivec2(0), lim - 1) + ivec2(0, int(geo_y)), 0) * 255.0, id)
+bool acha(vec4 g, out float id){
 	vec3 v = floor(g.rgb + 0.5);
 	id = v.r + v.g * 256.0;
 	return g.a > 250.0 && id >= 1.0 && id <= n_planos && abs(mod(v.r * 7.0 + v.g * 31.0 + 97.0, 256.0) - v.b) < 0.5;
@@ -302,8 +301,8 @@ void fragment(){
 		if (!campo){                                         // duas leituras por ponto: na divisa entre faces a luz sai misturada, sem serrilha
 			vec2 meia = vec2(0.3, 0.27) * max(pt, 0.8);
 			ivec2 qa = ivec2((tex - meia) * geo_k); ivec2 qb = ivec2((tex + meia) * geo_k);
-			ta = acha(qa, TEXTURE, lim, ia) || acha(qa + ivec2(-1, 0), TEXTURE, lim, ia) || acha(qa + ivec2(0, -1), TEXTURE, lim, ia) || acha(qa + ivec2(0, 1), TEXTURE, lim, ia) || acha(qa + ivec2(1, 0), TEXTURE, lim, ia);
-			tb = acha(qb, TEXTURE, lim, ib) || acha(qb + ivec2(1, 0), TEXTURE, lim, ib) || acha(qb + ivec2(0, 1), TEXTURE, lim, ib) || acha(qb + ivec2(0, -1), TEXTURE, lim, ib) || acha(qb + ivec2(-1, 0), TEXTURE, lim, ib);
+			ta = ACHA(qa, ia) || ACHA(qa + ivec2(-1, 0), ia) || ACHA(qa + ivec2(0, -1), ia) || ACHA(qa + ivec2(0, 1), ia) || ACHA(qa + ivec2(1, 0), ia);
+			tb = ACHA(qb, ib) || ACHA(qb + ivec2(1, 0), ib) || ACHA(qb + ivec2(0, 1), ib) || ACHA(qb + ivec2(0, -1), ib) || ACHA(qb + ivec2(-1, 0), ib);
 			if (!ta){ ta = tb; ia = ib; }
 			if (!tb){ tb = ta; ib = ia; }
 		}

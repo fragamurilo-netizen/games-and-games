@@ -252,6 +252,7 @@ func _bairro() -> void:
 	dens_piso = 0.6
 	var chao_ := piso("bairro", func(i: Iso):
 		var cal := Color("c4beb1"); var asf := Color("5d6167"); var fx := Color("d9d3c0")
+		i.mat = "grama"; i.topo(-50, -12, 150, 130, 0, Color("6f8f5b"))      # o campo de fora é recortado aqui: o gramado das quadras é deste piso
 		for q in [[-50, -2.6, 150, 3.4], [-50, 104.6, 150, 110.6]]:
 			i.mat = "calcada"; i.topo(q[0], q[1] - 1.6, q[2], q[3] + 1.6, 0, cal)
 		for q in [[-14.6, -12, -8.0, 130], [128.0, -12, 134.6, 130]]:
