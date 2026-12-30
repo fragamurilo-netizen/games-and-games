@@ -174,7 +174,7 @@ godot --path /tmp/loja                             # joga a edição da loja
 
 O script apaga a pasta de destino a cada vez. Nunca publique nem grave material a partir do projeto original. Os detalhes estão em `docs/EDICAO_LOJA.md`.
 
-Para o pacote da loja (AAB) falta um segundo script, que ainda está só na branch `claude/project-thread-irr431`:
+Para o pacote da loja (AAB) falta um segundo script, que ainda está só na branch `claude/project-thread-irr431` (PR 352). Se `tools/edicao_loja_aab.sh` já existir na sua cópia, use a sua:
 
 ```sh
 git fetch origin claude/project-thread-irr431
@@ -236,9 +236,9 @@ O `CLAUDE.md` da raiz ainda manda para a versão 3.11.0 e a branch `codex/ndl-19
 | `claude/project-thread-53v9o9` | Controles e finalizações (PR 348) |
 | `claude/project-thread-c30s93` | Luta rápida, Competição, Noite e Arcade (PR 351) |
 | `claude/project-thread-frshpk` | Golpes, clinch e quedas, sem PR ainda |
-| `claude/project-thread-irr431` | Ferramentas da loja, sem PR ainda |
+| `claude/project-thread-irr431` | Ferramentas da loja (PR 352) |
 
-Os PRs são empilhados: o 346, o 347, o 348, o 350 e o 351 partem do 349, que parte do 341. As outras branches `claude/*`, `codex/*` e `backup/*` são antigas ou de outros jogos.
+Os PRs são empilhados: o 346, o 347, o 348, o 350 e o 351 partem do 349, que parte do 341. O 352 parte do 350. As outras branches `claude/*`, `codex/*` e `backup/*` são antigas ou de outros jogos.
 
 ## 8. Para entregar uma versão
 
