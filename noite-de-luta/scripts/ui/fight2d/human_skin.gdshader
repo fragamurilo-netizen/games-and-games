@@ -802,7 +802,9 @@ void fragment() {
 			bruise = lead * (thigh * body_marks.y + calf * body_marks.z) * (.45 + .55 * outer);
 			ripe = .55;
 		} else if (COLOR.r > .5) {
-			bruise = body_marks.w * .6 * spot(vec2(0., tp.y - 3.0), vec2(1., .6));
+			// Guarda marcada: manchas onde o golpe bateu no osso, nunca o antebraço inteiro de uma cor só.
+			float hits = hn(tp * vec3(2.6, 3.4, 2.6) + skin_phase * 23.);
+			bruise = body_marks.w * spot(vec2(0., tp.y - 3.0), vec2(1., .6)) * (.10 + .62 * smoothstep(.46, .80, hits + .10 * hn(tp * 11.)));
 			ripe = .4;
 		} else {
 			float x = tp.z * site_side.y;
