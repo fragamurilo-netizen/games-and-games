@@ -74,7 +74,7 @@ static func _line(w: GameWorld, b: Bout) -> String:
 		return I18n.t("a luta de %s e %s ficou sem resultado") % [w.fighter(b.a).display_name(), w.fighter(b.b).display_name()]
 	if win < 0:
 		return "%s e %s empataram" % [w.fighter(b.a).display_name(), w.fighter(b.b).display_name()]
-	return "%s venceu %s %s" % [w.fighter(win).display_name(), w.fighter(b.other(win)).display_name(), _how(b)]
+	return I18n.t("%s venceu %s %s" % [w.fighter(win).display_name(), w.fighter(b.other(win)).display_name(), _how(b)])
 
 
 # --- As noites da semana ----------------------------------------------------------------------

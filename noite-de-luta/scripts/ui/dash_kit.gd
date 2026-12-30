@@ -287,7 +287,8 @@ static func news(w: GameWorld, c: VBoxContainer, hats: Dictionary, limit: int = 
 ## alta ("ROCÍO GARCÍA ASSINA COM O UFC") e o resto, o resumo; frase curta vira só título. Frase
 ## longa sem dois-pontos fica como texto. Devolve [título, resumo].
 static func headline_split(text: String) -> Array:
-	var s := text.strip_edges()
+	# A frase é traduzida inteira antes do corte: metade dela não casa com molde nenhum.
+	var s := I18n.t(text.strip_edges())
 	var k := s.find(": ")
 	if k >= 12 and k <= 78:
 		return [s.substr(0, k), s.substr(k + 2).strip_edges()]
@@ -317,7 +318,7 @@ static func _news_row(w: GameWorld, n: Dictionary, hats: Dictionary, site: bool 
 	var v := UIKit.vbox(2)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var kind := String(n.get("kind", ""))
-	var cap := UIKit.label("%s · %s" % [String(hats.get(kind, "Notícia")), w.weeks_from_now(int(n["week"]))], "Caps")
+	var cap := UIKit.label("%s · %s" % [I18n.t(String(hats.get(kind, "Notícia"))), I18n.t(w.weeks_from_now(int(n["week"])))], "Caps")
 	if kind in ["cinturao", "marco", "premio", "hall", "meta", "conquista"]:
 		cap.add_theme_color_override(&"font_color", UIColors.GOLD)
 	elif kind in ["equipe", "organizacao", "tv", "apoio"]:
