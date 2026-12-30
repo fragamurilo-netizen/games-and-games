@@ -1,0 +1,552 @@
+extends RefCounted
+## Nenhum corpo atravessa o outro. Depois que os dois atletas já têm a pose do quadro, este passo olha o
+## volume de verdade de cada um (medido na malha do próprio atleta) e separa o que se cruzou: primeiro
+## os troncos, depois braços e pernas, que dobram pela junta sem mudar de comprimento.
+## Só mexe na pose mostrada. No corpo a corpo a correção tem uma velocidade máxima, para a perna que
+## precisa contornar o outro corpo não pular de um lado para o outro; em pé ela é exata a cada quadro.
+
+const PASSES := 8
+## Quanto a carne cede num contato, em U (menos de 1 cm).
+const PRESS := 0.035
+## Quanto o tronco pode sair do lugar num quadro, em U.
+const TRUNK_ROOM := 1.1
+## Velocidade máxima da correção no corpo a corpo, em U por segundo.
+const EASE := 15.0
+
+## Amostras ao longo de cada osso: [osso, posição].
+const ARM_MARKS := [[0, 0.32], [0, 0.65], [0, 1.0], [1, 0.45], [1, 0.85], [2, 1.0], [2, 2.0]]
+const LEG_MARKS := [[0, 0.40], [0, 0.72], [0, 1.0], [1, 0.33], [1, 0.66], [1, 0.95], [2, 0.0], [2, 0.5], [2, 1.0], [2, 1.38]]
+
+
+## Volume de um atleta em repouso: tronco e cabeça em elipsoides, membros em raios por osso.
+class Volumes:
+	extends RefCounted
+	## [osso, centro no molde, semieixos]
+	var blobs: Array[Array] = []
+	## Por membro (braço, perna): raio em cada marca.
+	var arm := PackedFloat32Array()
+	var leg := PackedFloat32Array()
+	## Do punho ao meio da mão, e do tornozelo à sola.
+	var palm := 0.3
+	var span := 4.0
+
+	func _init(body: Human3D) -> void:
+		var d := HumanData.get_one()
+		var trunk := {}
+		var limb := {}
+		var seen := {}
+		for key: String in ["body", "head"]:
+			var range_v: Array = d.info.parts[key]
+			for i in range(int(range_v[0]), int(range_v[1]), 2):
+				var q := d.rpos[i]
+				if seen.has(q):
+					continue
+				seen[q] = true
+				var best := q * 4
+				for k in 4:
+					if d.weights[q * 4 + k] > d.weights[best]:
+						best = q * 4 + k
+				var bone := d.bones[best]
+				var at := body.shape_pos[q]
+				if bone in [Body3D.B_PELVIS, Human3D.B_WAIST, Human3D.B_SPINE, Body3D.B_CHEST, Body3D.B_HEAD]:
+					if not trunk.has(bone):
+						trunk[bone] = PackedVector3Array()
+					trunk[bone].append(at)
+				elif bone == Body3D.side_bone(0, Body3D.P_UARM) or bone == Human3D.B_UTW or bone == Body3D.side_bone(0, Body3D.P_FARM) or bone == Human3D.B_FTW \
+						or bone == Human3D.B_HAND or bone >= Human3D.B_FING and bone < Human3D.B_FING + 15 or bone == Body3D.side_bone(0, Body3D.P_THIGH) \
+						or bone == Body3D.side_bone(0, Body3D.P_SHIN) or bone == Body3D.side_bone(0, Body3D.P_FOOT) or bone == Human3D.B_BALL:
+					var part := 2
+					if bone == Body3D.side_bone(0, Body3D.P_UARM) or bone == Human3D.B_UTW:
+						part = 0
+					elif bone == Body3D.side_bone(0, Body3D.P_FARM) or bone == Human3D.B_FTW:
+						part = 1
+					elif bone == Body3D.side_bone(0, Body3D.P_THIGH):
+						part = 10
+					elif bone == Body3D.side_bone(0, Body3D.P_SHIN):
+						part = 11
+					elif bone == Body3D.side_bone(0, Body3D.P_FOOT) or bone == Human3D.B_BALL:
+						part = 12
+					if not limb.has(part):
+						limb[part] = PackedVector3Array()
+					limb[part].append(at)
+		for bone: int in trunk:
+			if bone != Body3D.B_CHEST:
+				_fit(bone, trunk[bone])
+				continue
+			# A caixa torácica é larga até embaixo: uma peça para o peito e outra para as costelas.
+			var middle := Vector3.ZERO
+			for p: Vector3 in trunk[bone]:
+				middle += p
+			middle /= (trunk[bone] as PackedVector3Array).size()
+			var top := PackedVector3Array()
+			var ribs := PackedVector3Array()
+			for p: Vector3 in trunk[bone]:
+				if p.y > middle.y - 0.15:
+					top.append(p)
+				if p.y < middle.y + 0.15:
+					ribs.append(p)
+			_fit(bone, top)
+			_fit(bone, ribs)
+		var j := body.joint_pos
+		var wrist: Vector3 = j["l-hand"]
+		var knuckle: Vector3 = j["l-finger-3-1"]
+		palm = wrist.distance_to(knuckle) * 0.75
+		var arms := [[j["l-shoulder"], j["l-elbow"]], [j["l-elbow"], wrist], [wrist, wrist + wrist.direction_to(knuckle) * palm]]
+		var toe: Vector3 = j["l-foot-1"]
+		var ankle: Vector3 = j["l-ankle"]
+		var legs := [[j["l-upper-leg"], j["l-knee"]], [j["l-knee"], ankle], [Vector3(ankle.x, body.sole, ankle.z), Vector3(toe.x, body.sole, toe.z)]]
+		for mark: Array in ARM_MARKS:
+			arm.append(_girth(limb.get(mark[0], PackedVector3Array()), arms[mark[0]], mark[1]))
+		for mark: Array in LEG_MARKS:
+			leg.append(_girth(limb.get(10 + mark[0], PackedVector3Array()), legs[mark[0]], mark[1]))
+
+	## Raio da carne em volta do osso, na altura `k`.
+	func _girth(points: PackedVector3Array, line: Array, k: float) -> float:
+		k = minf(k, 1.0)
+		var a: Vector3 = line[0]
+		var axis: Vector3 = (line[1] as Vector3) - a
+		var l := axis.length()
+		axis /= l
+		var found := PackedFloat32Array()
+		for p in points:
+			var along := (p - a).dot(axis)
+			if absf(along - k * l) < 0.14 * l:
+				found.append((p - a - axis * along).length())
+		if found.is_empty():
+			return 0.15
+		found.sort()
+		return found[int(found.size() * 0.65)]
+
+	func _fit(bone: int, points: PackedVector3Array) -> void:
+		var axes: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
+		for p in points:
+			for n in 3:
+				axes[n].append(p[n])
+		var low := Vector3.ZERO
+		var high := Vector3.ZERO
+		for n in 3:
+			axes[n].sort()
+			low[n] = axes[n][int(axes[n].size() * 0.02)]
+			high[n] = axes[n][int(axes[n].size() * 0.98) - 1]
+		var mid := (low + high) * 0.5
+		var semi := (high - low) * 0.5
+		if bone == Body3D.B_HEAD:
+			blobs.append([bone, mid, semi * Vector3(1.0, 1.05, 1.0)])
+			return
+		# O tronco é um cilindro achatado: cada fatia avança um pouco sobre a vizinha.
+		blobs.append([bone, mid, semi * Vector3(1.04, 1.45, 1.04)])
+
+
+static func volumes_of(f: Dictionary) -> Volumes:
+	var body: Human3D = f.body
+	if f.get("volumes_of") != body:
+		f.volumes_of = body
+		f.volumes = Volumes.new(body)
+	return f.volumes
+
+
+## Um atleta dentro da conta: juntas no mundo e os elipsoides do tronco já na pose.
+class Fighter3:
+	extends RefCounted
+	var f: Dictionary
+	var body: Human3D
+	var vol: Volumes
+	var to_world: Transform3D
+	var u := 1.0
+	## 0 a 2 braço esquerdo, 3 a 5 direito, 6 a 9 perna esquerda, 10 a 13 direita.
+	var at := PackedVector3Array()
+	var was := PackedVector3Array()
+	var give := PackedFloat32Array()
+	var lengths := PackedFloat32Array()
+	var frames: Array[Transform3D] = []
+	var backs: Array[Transform3D] = []
+	## Rumo de cada mão a partir do punho, com o tanto que os dedos abertos alcançam.
+	var hands: Array[Vector3] = []
+	var open := PackedFloat32Array()
+	var shift := Vector3.ZERO
+	var core := Vector3.ZERO
+	var moved := false
+
+	func _init(fig: Dictionary, volumes: Volumes) -> void:
+		f = fig
+		body = f.body
+		vol = volumes
+		u = float(f.joints.U)
+		to_world = (f.root as Node3D).transform
+		for s in 2:
+			var up: Array = body._limb[Body3D.side_bone(s, Body3D.P_UARM)]
+			var low: Array = body._limb[Body3D.side_bone(s, Body3D.P_FARM)]
+			at.append_array([to_world * (up[0] as Vector3), to_world * (up[1] as Vector3), to_world * (low[1] as Vector3)])
+		for s in 2:
+			var up: Array = body._limb[Body3D.side_bone(s, Body3D.P_THIGH)]
+			var foot: Array = body._limb[Body3D.side_bone(s, Body3D.P_FOOT)]
+			at.append_array([to_world * (up[0] as Vector3), to_world * (up[1] as Vector3), to_world * (foot[0] as Vector3), to_world * (foot[1] as Vector3)])
+			hands.append(to_world.basis * (body._world[Human3D.B_HAND + s] as Transform3D).basis.y.normalized())
+			open.append(lerpf(1.25, 2.1, clampf(float(body._hand[s][1]) * 1.6, 0.0, 1.0)))
+		was = at.duplicate()
+		give.resize(at.size())
+		for n in at.size():
+			give[n] = 1.0
+		for n in [0, 3, 6, 10]:
+			give[n] = 0.0
+		for n in [8, 9, 12, 13]:
+			# O pé que está com o peso na lona quase não sai do lugar.
+			give[n] = lerpf(0.12, 1.0, smoothstep(0.10, 0.60, at[n].y / u))
+		# O soco já chega na pele do alvo pela conta dele: a mão que bate não sai do caminho, quem cede é o braço do outro.
+		var motion: RefCounted = f.get("motion")
+		if motion != null and motion.part == "a":
+			var fist := 0 if (motion.strike_side == "n") == (body.rig.dir > 0.0) else 3
+			var firm := smoothstep(0.0, 0.25, maxf(motion.travel, motion.contact))
+			give[fist + 1] = 1.0 - firm
+			give[fist + 2] = 1.0 - firm
+		lengths.resize(at.size())
+		for n in at.size() - 1:
+			lengths[n] = at[n].distance_to(at[n + 1])
+		for blob: Array in vol.blobs:
+			var t: Transform3D = to_world * body.block(blob[0])
+			var semi: Vector3 = blob[2]
+			frames.append(t * Transform3D(Basis.from_scale(semi), blob[1]))
+			backs.append(frames[-1].affine_inverse())
+			core += frames[-1].origin
+		core /= vol.blobs.size()
+
+	func carry(by: Vector3) -> void:
+		var left := (shift + by).limit_length(TRUNK_ROOM * u) - shift
+		if left == Vector3.ZERO:
+			return
+		shift += left
+		moved = true
+		core += left
+		for n in frames.size():
+			frames[n].origin += left
+			backs[n] = frames[n].affine_inverse()
+		for n in at.size():
+			# Os pés apoiados ficam; o resto vai com o tronco.
+			at[n] += left * (1.0 if n < 6 or n in [6, 7, 10, 11] else give[n])
+
+
+## `figs` são os dois atletas já com a pose do quadro. `amount` some quando a pose do chão assume.
+## `trunk` diz se os troncos também podem se afastar (clinch e queda) ou só braços e pernas.
+## `dt` e `tick` servem só para a correção não mudar depressa demais.
+static func solve(figs: Array, amount: float, trunk: bool, dt: float, tick: int) -> int:
+	var owed := false
+	for f: Dictionary in figs:
+		var last: Dictionary = f.get("parting", {})
+		if not last.is_empty() and int(last.tick) != tick - 1:
+			f.erase("parting")
+		owed = owed or f.has("parting")
+	if amount <= 0.0 and not owed:
+		return 0
+	var hips := []
+	for f: Dictionary in figs:
+		hips.append((f.root as Node3D).transform * ((f.body as Human3D)._world[Body3D.B_PELVIS] as Transform3D).origin)
+	var near: Vector3 = (hips[0] as Vector3) - (hips[1] as Vector3)
+	if near.length() > 7.5 * maxf(float(figs[0].joints.U), float(figs[1].joints.U)) and not owed:
+		return 0
+	var pair: Array[Fighter3] = [Fighter3.new(figs[0], volumes_of(figs[0])), Fighter3.new(figs[1], volumes_of(figs[1]))]
+	if trunk:
+		for n in 4:
+			if not _trunks(pair[0], pair[1]):
+				break
+	var touches := 0
+	for n in (PASSES + 4 if trunk else PASSES):
+		var found := 0
+		if trunk and n > 0:
+			_trunks(pair[0], pair[1])
+		for i in 2:
+			found += _limbs(pair[i], pair[1 - i], trunk)
+		found += _crossings(pair[0], pair[1], trunk)
+		if found == 0:
+			break
+		touches += found
+		for i in 2:
+			if pair[i].moved:
+				_bones(pair[i])
+	for i in 2:
+		_ease(pair[i], amount, trunk, dt, tick)
+		if pair[i].moved:
+			_apply(pair[i])
+			touches += 1
+	return touches
+
+
+## A correção pronta para mostrar: com o peso do momento e sem pular de um quadro para o outro.
+static func _ease(s: Fighter3, amount: float, trunk: bool, dt: float, tick: int) -> void:
+	var last: Dictionary = s.f.get("parting", {})
+	if not s.moved and last.is_empty():
+		if trunk:
+			var none := PackedVector3Array()
+			none.resize(s.at.size())
+			s.f.parting = {"tick": tick, "by": none, "shift": Vector3.ZERO}
+		return
+	s.shift *= amount
+	var by := PackedVector3Array()
+	for n in s.at.size():
+		by.append((s.at[n] - s.was[n]) * amount)
+	var left := 0.0
+	if not last.is_empty():
+		var most := EASE * s.u * dt
+		var had: PackedVector3Array = last.by
+		s.shift = (last.shift as Vector3) + (s.shift - (last.shift as Vector3)).limit_length(most)
+		left = s.shift.length()
+		for n in by.size():
+			by[n] = had[n] + (by[n] - had[n]).limit_length(most)
+			left = maxf(left, by[n].length())
+	for n in by.size():
+		s.at[n] = s.was[n] + by[n]
+	for part in 4:
+		s.at[part * 3 if part < 2 else 6 + (part - 2) * 4] = s.was[part * 3 if part < 2 else 6 + (part - 2) * 4] + s.shift
+	_straight(s)
+	s.moved = true
+	if trunk or left > 0.002 * s.u:
+		s.f.parting = {"tick": tick, "by": by, "shift": s.shift}
+	else:
+		s.f.erase("parting")
+
+
+## Fundura de um ponto com raio `r` no elipsoide, e a saída mais curta. Zero de fundura: fora.
+static func _depth(frame: Transform3D, back: Transform3D, point: Vector3, r: float, out: Array) -> float:
+	var q := back * point
+	var s := q.length()
+	if s > 2.4:
+		return 0.0
+	if s < 0.02:
+		return 0.0
+	# O gradiente do elipsoide aponta para a pele mais próxima.
+	var slope := back.basis.transposed() * (q / s)
+	var steep := slope.length()
+	var deep := (1.0 - s) / steep + r
+	if deep <= 0.0:
+		return 0.0
+	out[0] = slope / steep
+	return deep
+
+
+static func _limbs(me: Fighter3, foe: Fighter3, trunk: bool) -> int:
+	var hits := 0
+	var way := [Vector3.ZERO]
+	for part in 4:
+		var arm := part < 2
+		var base := part * 3 if arm else 6 + (part - 2) * 4
+		var reach := (me.lengths[base] + me.lengths[base + 1]) + me.u
+		if me.at[base].distance_to(foe.core) > reach + 2.4 * foe.u:
+			continue
+		var marks: Array = ARM_MARKS if arm else LEG_MARKS
+		var girth := me.vol.arm if arm else me.vol.leg
+		for m in marks.size():
+			var bone: int = marks[m][0]
+			var t: float = marks[m][1]
+			var a := base + bone
+			var hand := arm and bone == 2
+			var point: Vector3
+			if hand:
+				point = me.at[base + 2] + me.hands[part] * me.vol.palm * (0.8 if t < 1.5 else me.open[part])
+			else:
+				point = me.at[a].lerp(me.at[a + 1], t)
+			var r := girth[m] - PRESS * me.u
+			if bone == 2:
+				# A ponta dos dedos é fina, e o pé tem a carne toda acima da sola.
+				if arm and t > 1.5:
+					r = 0.10 * me.u - PRESS * me.u
+				elif not arm:
+					r = (0.13 if t < 1.2 else 0.09) * me.u - PRESS * 0.5 * me.u
+					point = me.at[a] + (me.at[a + 1] - me.at[a]) * t + me.at[a].direction_to(me.at[a - 1]) * r
+			for n in foe.frames.size():
+				var deep := _depth(foe.frames[n], foe.backs[n], point, r, way)
+				if deep <= 0.0005:
+					continue
+				hits += 1
+				var dir: Vector3 = way[0]
+				if trunk:
+					# No corpo a corpo o tronco também cede um pouco.
+					foe.carry(-dir * deep * 0.15)
+					me.carry(dir * deep * 0.15)
+					deep *= 0.85
+				if hand:
+					if me.give[base + 2] > 0.0:
+						me.moved = true
+						me.at[base + 2] += dir * deep * me.give[base + 2]
+						me.at[base + 1] += dir * deep * 0.25 * me.give[base + 1]
+					continue
+				var k := minf(t, 1.0)
+				var wa := (1.0 - k) * me.give[a]
+				var wb := k * me.give[a + 1]
+				var total := (1.0 - k) * wa + k * wb
+				if total < 0.03:
+					continue
+				me.moved = true
+				var push := dir * minf(deep / total, 1.2 * me.u)
+				me.at[a] += push * wa
+				me.at[a + 1] += push * wb
+	return hits
+
+
+## Braço com braço, perna com perna e braço com perna.
+static func _crossings(one: Fighter3, two: Fighter3, trunk: bool) -> int:
+	var hits := 0
+	var apart := (one.core - two.core).normalized()
+	for p in 4:
+		for q in 4:
+			var a := p * 3 if p < 2 else 6 + (p - 2) * 4
+			var b := q * 3 if q < 2 else 6 + (q - 2) * 4
+			var far := one.lengths[a] + one.lengths[a + 1] + two.lengths[b] + two.lengths[b + 1] + 1.4 * one.u
+			if one.at[a].distance_to(two.at[b]) > far:
+				continue
+			for m in 2 if p < 2 else 3:
+				for n in 2 if q < 2 else 3:
+					var a0 := one.at[a + m]
+					var a1 := one.at[a + m + 1]
+					var b0 := two.at[b + n]
+					var b1 := two.at[b + n + 1]
+					if p < 2 and m == 1:
+						a1 += one.hands[p] * one.vol.palm * one.open[p]
+					if q < 2 and n == 1:
+						b1 += two.hands[q] * two.vol.palm * two.open[q]
+					if m == 2:
+						a1 += (a1 - a0) * 0.38
+						a0 += a0.direction_to(one.at[a + 1]) * 0.20 * one.u
+					if n == 2:
+						b1 += (b1 - b0) * 0.38
+						b0 += b0.direction_to(two.at[b + 1]) * 0.20 * two.u
+					var close := Geometry3D.get_closest_points_between_segments(a0, a1, b0, b1)
+					var line := close[0] - close[1]
+					var gap := line.length()
+					if gap > 0.9 * one.u:
+						continue
+					var s := clampf(a0.distance_to(close[0]) / maxf(0.001, one.lengths[a + m]), 0.0, 1.0)
+					var t := clampf(b0.distance_to(close[1]) / maxf(0.001, two.lengths[b + n]), 0.0, 1.0)
+					var room := _thick(one, p, m, s) + _thick(two, q, n, t) - PRESS * (one.u + two.u)
+					if gap >= room:
+						continue
+					# Eixos quase cruzados não dizem o lado: cada um volta para o próprio corpo.
+					var dir := (line + apart * 0.22 * room).normalized()
+					var deep := room - gap
+					var wa0 := (1.0 - s) * one.give[a + m]
+					var wa1 := s * one.give[a + m + 1]
+					var wb0 := (1.0 - t) * two.give[b + n]
+					var wb1 := t * two.give[b + n + 1]
+					var total := (1.0 - s) * wa0 + s * wa1 + (1.0 - t) * wb0 + t * wb1
+					if total < 0.05:
+						continue
+					hits += 1
+					if trunk:
+						one.carry(dir * deep * 0.12)
+						two.carry(-dir * deep * 0.12)
+						deep *= 0.88
+					var push := dir * minf(deep / total, 0.8 * one.u)
+					one.at[a + m] += push * wa0
+					one.at[a + m + 1] += push * wa1
+					two.at[b + n] -= push * wb0
+					two.at[b + n + 1] -= push * wb1
+					one.moved = true
+					two.moved = true
+	return hits
+
+
+## Raio da carne numa altura do osso.
+static func _thick(s: Fighter3, limb: int, bone: int, k: float) -> float:
+	if limb < 2:
+		return lerpf(s.vol.arm[0], s.vol.arm[2], k) if bone == 0 else lerpf(s.vol.arm[2], s.vol.arm[4], k)
+	if bone == 2:
+		return 0.15 * s.u
+	return lerpf(s.vol.leg[0], s.vol.leg[2], k) if bone == 0 else lerpf(s.vol.leg[3], s.vol.leg[5], k)
+
+
+## Tronco com tronco: cada par de elipsoides se afasta metade para cada lado.
+static func _trunks(one: Fighter3, two: Fighter3) -> bool:
+	var any := false
+	for a in one.frames.size():
+		for b in two.frames.size():
+			var line := one.frames[a].origin - two.frames[b].origin
+			var gap := line.length()
+			if gap > 2.2 * one.u:
+				continue
+			var dir := (line + (one.core - two.core) * 0.35).normalized()
+			# Alcance de cada elipsoide nesse rumo.
+			var ra := (one.frames[a].basis.transposed() * dir).length()
+			var rb := (two.frames[b].basis.transposed() * dir).length()
+			var deep := ra + rb - PRESS * 2.0 * one.u - line.dot(dir)
+			if deep <= 0.001:
+				continue
+			any = true
+			one.carry(dir * deep * 0.5)
+			two.carry(-dir * deep * 0.5)
+	return any
+
+
+## Cada osso volta ao comprimento dele, a partir do ombro e do quadril.
+static func _bones(s: Fighter3) -> void:
+	for part in 4:
+		var base := part * 3 if part < 2 else 6 + (part - 2) * 4
+		var last := 2 if part < 2 else 3
+		for turn in 2:
+			for n in last:
+				var a := base + n
+				var line := s.at[a + 1] - s.at[a]
+				var l := line.length()
+				if l < 0.0001:
+					continue
+				var wa := s.give[a]
+				var wb := s.give[a + 1]
+				var fix := line * ((l - s.lengths[a]) / l / maxf(0.001, wa + wb))
+				s.at[a] += fix * wa
+				s.at[a + 1] -= fix * wb
+	_straight(s)
+
+
+static func _straight(s: Fighter3) -> void:
+	for part in 4:
+		var base := part * 3 if part < 2 else 6 + (part - 2) * 4
+		for a in range(base, base + (2 if part < 2 else 3)):
+			s.at[a + 1] = s.at[a] + s.at[a].direction_to(s.at[a + 1]) * s.lengths[a]
+
+
+static func _apply(s: Fighter3) -> void:
+	var body := s.body
+	var back := s.to_world.affine_inverse()
+	var off := back.basis * s.shift
+	var p := PackedVector3Array()
+	var from := PackedVector3Array()
+	for n in s.at.size():
+		from.append(back * s.was[n])
+		p.append(back * s.at[n])
+	if off != Vector3.ZERO:
+		for bone in [Body3D.B_PELVIS, Body3D.B_CHEST, Body3D.B_HEAD]:
+			var t: Transform3D = body._world[bone]
+			t.origin += off
+			body._world[bone] = t
+			body._bone(bone, t.origin, t.basis)
+	for part in 4:
+		var arm := part < 2
+		var side := part % 2
+		var base := part * 3 if arm else 6 + (part - 2) * 4
+		var first := Body3D.side_bone(side, Body3D.P_UARM if arm else Body3D.P_THIGH)
+		# A dobradiça acompanha o joelho ou o cotovelo que saiu do lugar.
+		var had := (from[base] + from[base + 2]) * 0.5 - from[base + 1]
+		var has := (p[base] + p[base + 2]) * 0.5 - p[base + 1]
+		var turn := (has - had) * (4.0 if arm else -2.5)
+		for n in 2:
+			var limb: Array = body._limb[first + n]
+			body.pose_limb(first + n, p[base + n], p[base + n + 1], (limb[2] as Vector3) + turn, limb[3])
+		if not arm:
+			var foot: Array = body._limb[first + 2]
+			body.pose_limb(first + 2, p[base + 2], p[base + 3], foot[2], foot[3])
+	var kept: Array = s.f.settled
+	body.settle((kept[0] as Vector3) + off if kept[0] != Vector3.INF else kept[0], kept[1])
+	var spots: Array = s.f.get("spots", [])
+	if spots.size() == 3:
+		var now: PackedVector3Array = (spots[0] as PackedVector3Array).duplicate()
+		for n in 3:
+			now[n] += off
+		for k in 2:
+			now[3 + k] = p[k * 3]
+			now[5 + k] = p[k * 3 + 1]
+			now[7 + k] = p[k * 3 + 2]
+			now[9 + k] = p[6 + k * 4]
+			now[11 + k] = p[7 + k * 4]
+			now[13 + k] = p[8 + k * 4]
+			now[15 + k] = p[9 + k * 4]
+		s.f.spots[0] = now
+	s.f.frame_hip += off
+	s.f.frame_head += off
+	s.f.apart = off
