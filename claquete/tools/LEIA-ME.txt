@@ -1,7 +1,12 @@
-FILMDOM   |   1.6.0   •   Windows x64
+FILMDOM   |   1.7.0   •   Windows x64
 
 Extraia o arquivo inteiro para uma pasta e abra Filmdom.exe.
 O jogo funciona sem internet. Os valores usam dólares da época.
+
+NOVO NA 1.7
+
+• Os corpos agora acompanham os rostos: roupas com dobras, couro, cetim e lã de verdade, mãos com dedos e unhas, calçados novos e poses mais soltas. Vale para o provador, o teste de câmera, os cartazes, as cenas dos filmes e quem anda pelo estúdio.
+• Os retratos pequenos aparecem mais depressa.
 
 NOVO NA 1.6
 

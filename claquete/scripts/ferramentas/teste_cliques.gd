@@ -407,7 +407,14 @@ func _criacao() -> void:
 ## Mudar o visual no meio da carreira, em duas partes: modelo pronto, desfazer, refazer e abas; depois cor, miniatura e confirmar.
 func _visual() -> void: await _espelho(1)
 func _visual2() -> void: await _espelho(2)
-func _visual3() -> void: await _espelho(3)
+func _visual3() -> void:
+	# Trocar de tela com retratos na fila: os que ninguém segura saem, e a oficina não fica girando à toa.
+	var f := Fisico.sortear(RandomNumberGenerator.new(), {})
+	for i in 12: Fabrica.busto(f, {"idade": 20.0 + i, "expr": "neutro", "roupa": "camisa"}, 300, 380, "retrato")
+	var ate := Time.get_ticks_msec() + 20000
+	while Fabrica.ocupada() and Time.get_ticks_msec() < ate: await jogo.get_tree().process_frame
+	ok(not Fabrica.ocupada(), "retratos abandonados saem da fila")
+	await _espelho(3)
 
 
 func _espelho(qual: int) -> void:

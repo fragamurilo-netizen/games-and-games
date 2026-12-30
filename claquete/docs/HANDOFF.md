@@ -1,6 +1,21 @@
 # Handoff do Filmdom (antes, Claquete)
 
-Versão 1.6.0, 30/12/2026. Branch `claude/project-thread-urd7pm`, PR 342, feita a partir da `claude/project-thread-k8zbjx`, PR 334, que já contém a 1.2.0 do Codex (PR 338). Nada foi juntado na `main`: isso depende de um pedido da pessoa. Regras e receitas em `AGENTS.md`; veja também [design](GDD.md), [cobertura](COBERTURA.md) e [medições](DESEMPENHO.md).
+Versão 1.7.0, 30/12/2026. Branch `claude/project-thread-urd7pm`, PR 342, feita a partir da `claude/project-thread-k8zbjx`, PR 334, que já contém a 1.2.0 do Codex (PR 338). Nada foi juntado na `main`: isso depende de um pedido da pessoa. Regras e receitas em `AGENTS.md`; veja também [design](GDD.md), [cobertura](COBERTURA.md) e [medições](DESEMPENHO.md).
+
+## Novidades da 1.7
+
+| O que entrou | Onde fica |
+|---|---|
+| Corpos com a mesma luz do rosto: mapa de altura do corpo e da roupa, com pregas, músculos, couro, cetim e lã | `arte/molde.gd` |
+| Braços, mãos com dedos e unhas, pernas, calças, saias e calçados refeitos; peso numa perna só, mão no bolso, na cintura e no queixo | `arte/membros.gd`, `arte/corpo.gd` |
+| Ator articulado das cenas exibidas, com gomos que emendam sem costura | `arte/interpretacao.gd` |
+| Boneco isométrico com membros afinados, mãos, sapatos, lapelas e gomos de saia | `arte/boneco.gd` |
+| Miniaturas do mesmo rosto saem de um desenho só; retrato que ninguém mais espera sai da fila | `arte/fabrica.gd` |
+| Trailer em inglês, com humor e sem letra miúda | `ferramentas/promo_en.gd`, `tools/marca/trilha_en.py` |
+
+- **Molde.** Enquanto a figura é desenhada em cor lisa, `Svg` repete cada forma no `Molde`, que guarda volume, material e dobra. No fim, `Corpo._ilumina` põe a luz por cima. Para uma peça nova: `molde.material`, `molde.parte(contorno, …)`, `s.forma(…)`, e depois `prega`, `bolha` e `sulco`. O que é estampa vai entre `mudo += 1` e `mudo -= 1`.
+- **Folhas para conferir corpo:** `arte provador`, `arte fantoche` (articulado), `arte boneco_zoom` (isométrico), `arte tempo` (custo).
+- **Quem segura a textura.** Ler `_tex[chave].get_reference_count()` já soma um. Use `Fabrica._em_uso`. A conta errada fazia a limpeza da memória nunca soltar nada e podia travar a fila de retratos.
 
 ## Novidades da 1.6
 
@@ -145,6 +160,8 @@ Versão 1.6.0, 30/12/2026. Branch `claude/project-thread-urd7pm`, PR 342, feita 
 11. Motor 2D muito melhor, todos os artistas desenhados por ele e capas **realistas**, inspiradas nos grandes cartazes.
 12. Em 29/12: telas mais fáceis, claro e escuro; assistente; sortear estúdio, nomes e roteiro; elencos completos; "poder fazer tipo uma A24"; retrato e corpo melhores; muito mais capas; trailers e filmes caprichados; notas estilo Rotten Tomatoes; sequências, spin-offs e trilogias; envelhecimento mais realista; atores mirins e adolescentes; bilheteria e streaming realistas; começar nos EUA; rivais e um mundo de cinema vivo.
 13. Na tarde de 29/12: nome em inglês e logo mais comerciais, trailer do jogo, mais personalização do personagem e do logotipo do estúdio, mais botões que fazem a tarefa, conserto do sorteio com cadeado, qualidade de vida, gente fictícia que fica famosa, nenhuma foto e 100% do mundo com retrato.
+14. Em 30/12, depois da 1.6: "Rosto está ótimo, mas os corpos 2d precisam acompanhar o nivel de qualidade + procure skill de
+    edição e monte um trailer em ingles, bem superior e até meio engraçado e tal. sem microcopy".
 
 ## Limites que continuam valendo
 

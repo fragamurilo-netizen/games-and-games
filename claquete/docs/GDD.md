@@ -184,6 +184,8 @@ Cartazes são tipográficos e gerados por gênero; nunca montam rosto de gente r
 
 Cada lugar é um objeto do estúdio: a mesa da presidência, o quadro de cortiça com a folha do ano, o álbum da carreira, o prédio em corte, o passaporte. A pintura vem em branco e o jogo escreve nela. Amarelo aparece só no comando principal. Quem está longe de acontecer fica em sépia; o que aconteceu ganha cor e medalha.
 
+O corpo recebe a mesma luz do rosto (1.7): roupa com volume, dobra e material, mãos que tocam o bolso, a cintura e o queixo.
+
 Todo retrato é uma foto de sessão: a pessoa tem giro, luz, fundo e semblante próprios, sempre iguais de uma tela para outra. Gente real descrita na base nunca recebe pinta, cicatriz ou covinha sorteada.
 
 ### Personagem, marca e fama (1.4)

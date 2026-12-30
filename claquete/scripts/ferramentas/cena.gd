@@ -45,7 +45,7 @@ func rodar(jogo: Node, args: Dictionary) -> int:
 		"marcas": await _marcas(jogo, args)
 		"abertura": await _abertura(jogo, args)
 		"fachadas": await _fachadas(jogo, args)
-		"promo": await load("res://scripts/ferramentas/promo.gd").new().rodar(jogo, args)
+		"promo": await load("res://scripts/ferramentas/%s.gd" % ("promo_en" if args.has("en") else "promo")).new().rodar(jogo, args)
 		"jogo":
 			var m := partida(args)
 			while not m.pendencias.is_empty() and not args.has("decisao"): m.decidir(0)
@@ -487,6 +487,7 @@ func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, se
 		jogo.set_process(false)
 	if alvo.begins_with("opcoes"): jogo.opcoes(alvo.get_slice(":", 1) if alvo.contains(":") else "tela")
 	if alvo.begins_with("escalacao"):  # escalacao ou escalacao:estrelas
+		if m.meus("desenvolvimento").is_empty(): m.comprar_roteiro(m.roteiros[0].id)
 		Escalacao.abre(jogo, m.meus("desenvolvimento")[-1])
 		if alvo.contains(":"):
 			var es: Escalacao = jogo.camada.find_children("*", "Escalacao", true, false)[0]

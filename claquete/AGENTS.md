@@ -34,8 +34,9 @@ falta: `docs/HANDOFF.md`. Design: `docs/GDD.md`.
 - **Sorteio que não pode mexer na partida**: use um dado à parte, como `Concorrentes._a_parte` ou `Sorteio._a_parte`.
 - **Objeto pintado numa tela** (mesa, livro, passaporte, prédio): desenhe a peça em `tools/telao/mesa.js`, rode `node tools/telao/gera.js nome` e escreva por cima com `Pecas.pintado(nome, área, conteúdo)`. A peça sai em branco: texto e números são sempre do jogo.
 - **Rosto**: `arte/feicoes.gd` e `relevo.gd` esculpem, `madeixas.gd` faz o cabelo, `identidade.gd` dá osso, detalhe e pose a cada pessoa. Gente real descrita só recebe o que está escrito em `data/fonte/rostos.txt`; o cabeçalho do arquivo explica os códigos.
+- **Corpo e roupa**: `arte/molde.gd` guarda volume, material e dobra; `membros.gd` desenha braços, mãos, pernas e calçados. Confira com `arte provador`, `arte fantoche` e `arte boneco_zoom`.
 - **Teste novo**: `scripts/ferramentas/teste_x.gd` com `static func rodar(t)`, função `_x()` e nome na lista em `ferramentas.gd`, e na linha dos grupos em `tools/ci.sh`.
-- **Marca do jogo**: `node tools/marca/logo.js` refaz logo, ícone e abertura em `assets/marca`. **Trailer do jogo**: `bash tools/promo.sh saída.mp4 [cena]`.
+- **Marca do jogo**: `node tools/marca/logo.js` refaz logo, ícone e abertura em `assets/marca`. **Trailer do jogo**: `bash tools/promo.sh saída.mp4 [cena]`; com `LINGUA=en`, o trailer em inglês (`promo_en.gd` e `trilha_en.py`).
 - **Composição de capa nova**: função em `scripts/arte/capa.gd` e peso em `data/capas.json`.
 
 ## Regras

@@ -9,10 +9,12 @@ var pico := 0
 var _tamanhos := {}
 var _tex := {}           ## chave -> ImageTexture
 var _uso := {}           ## chave -> última vez usada
+var _visto := {}         ## chave -> quando foi pedida pela última vez, em milissegundos
 var _meta := {}          ## chave -> dicionário extra (posição do canto, por exemplo)
 var _espera := {}
 var _tarefas := {}       ## chave -> id da tarefa em segundo plano
 var _tick := 0
+var _proxima_limpeza := 0
 var _vazia: Image
 signal pronta(chave: String)
 
@@ -31,6 +33,7 @@ func _exit_tree() -> void:
 	_bases.clear()
 	_tamanhos.clear()
 	_uso.clear()
+	_visto.clear()
 	_espera.clear()
 	_meta.clear()
 	memoria = 0
@@ -53,6 +56,7 @@ func _exit_tree() -> void:
 func textura(chave: String, desenho: Callable, ja := false) -> ImageTexture:
 	_tick += 1
 	_uso[chave] = _tick
+	_visto[chave] = Time.get_ticks_msec()
 	if _tex.has(chave):
 		return _tex[chave]
 	var t := ImageTexture.create_from_image(_vazia)
@@ -83,12 +87,13 @@ func _desiste(chave: String, desenho: Callable) -> void:
 		WorkerThreadPool.wait_for_task_completion(_tarefas[chave])
 		_tarefas.erase(chave)
 	if not _tex.has(chave): return
-	if _tex[chave].get_reference_count() > 1:      # voltou a ser pedido enquanto saía da fila
+	if _em_uso(chave):      # voltou a ser pedido enquanto saía da fila
 		_enfileira(chave, desenho)
 		return
 	_espera.erase(chave)
 	_tex.erase(chave)
 	_uso.erase(chave)
+	_visto.erase(chave)
 
 
 ## O desenho roda em outra thread: se depender de uma tela, quebra quando ela fecha antes. Use função estática, RefCounted ou cópia local.
@@ -122,17 +127,27 @@ func ocupada() -> bool:
 	return not _espera.is_empty()
 
 
+## Alguém além do cache segura a textura. Ler do dicionário já conta uma referência a mais nesta chamada.
+func _em_uso(chave: String) -> bool: return _tex[chave].get_reference_count() > 2
+
+
 func _enxuga() -> void:
+	var agora := Time.get_ticks_msec()
+	if agora < _proxima_limpeza: return
+	_proxima_limpeza = agora + 3000
 	var ks := _uso.keys()
 	ks.sort_custom(func(a, b): return _uso[a] < _uso[b])
 	for k in ks:
 		if memoria <= BYTES_MAX * 0.85 and _tex.size() <= LIMITE * 0.85: break
 		# Só o cache é dono desta imagem. Respeita as texturas visíveis, inclusive os metadados.
-		if _espera.has(k) or _tex[k].get_reference_count() > 1: continue
+		# O que foi pedido há menos de dois minutos fica, mesmo acima do limite: uma plateia troca de pose o tempo todo.
+		# Peça pequena também fica: há telas que só a desenham, sem guardar a textura.
+		if _espera.has(k) or agora - int(_visto[k]) < 120000 or int(_tamanhos.get(k, 0)) < 262144 or _em_uso(k): continue
 		memoria -= int(_tamanhos.get(k, 0))
 		_tamanhos.erase(k)
 		_tex.erase(k)
 		_uso.erase(k)
+		_visto.erase(k)
 		_meta.erase(k)
 
 

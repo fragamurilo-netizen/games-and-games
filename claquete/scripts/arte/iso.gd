@@ -175,9 +175,14 @@ func janela(x: float, y: float, w: float, h: float, acesa := true, mold := Color
 	s.traco(Svg.reta([Vector2(x + w * 0.5, y) * e, Vector2(x + w * 0.5, y + h) * e], false), mold, 0.07 * e)
 
 
+## Letreiros em outra língua, só para peças de divulgação: {"PALÁCIO": "PALACE"}.
+static var troca_letreiro := {}
+
+
 func texto(t: String, fonte: String, tam: float, x: float, y: float, c: Color, ancora := 0.5, brilha := false, espaco := 0.0) -> void:
 	if noite and not brilha:
 		return
+	t = troca_letreiro.get(t, t)
 	var d := Letras.caminho(t, fonte, tam * e, Vector2(x, y) * e, ancora, espaco)
 	if noite:
 		s.abre(s.filtro(0.12 * e)); s.pinta(d, Color(c, 0.9)); s.fecha()
@@ -185,6 +190,7 @@ func texto(t: String, fonte: String, tam: float, x: float, y: float, c: Color, a
 
 
 func placa(t: String, fonte: String, tam: float, x: float, y: float, fundo: Color, c: Color, brilha := true) -> void:
+	t = troca_letreiro.get(t, t)
 	var w := Letras.largura(t, fonte, tam)
 	r2(x - w * 0.5 - tam * 0.45, y - tam * 1.08, w + tam * 0.9, tam * 1.42, fundo, 0.1)
 	texto(t, fonte, tam, x, y, c, 0.5, brilha)

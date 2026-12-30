@@ -35,6 +35,10 @@ var variante := [1, 2, 3, 3, 3]   ## qual filme cada época mostra; --variante=1
 var _r := RandomNumberGenerator.new()
 
 
+## O trailer em inglês (promo_en.gd) traz a própria lista.
+func _cenas() -> Dictionary: return CENAS
+
+
 func rodar(jogo_: Node, args: Dictionary) -> void:
 	jogo = jogo_
 	saida = args.get("saida", "/tmp/promo")
@@ -47,8 +51,8 @@ func rodar(jogo_: Node, args: Dictionary) -> void:
 	_r.seed = 7
 	var nome: String = args.cena
 	if args.has("variante"): variante = Array(String(args.variante).split(",")).map(func(x): return int(x))
-	dur = CENAS[nome][0]
-	frases = CENAS[nome][1]
+	dur = _cenas()[nome][0]
+	frases = _cenas()[nome][1]
 	camada = CanvasLayer.new()
 	camada.layer = 50
 	jogo.get_tree().root.add_child.call_deferred(camada)   # fora do jogo, que se limpa ao abrir a partida
@@ -172,31 +176,37 @@ func _abre() -> void:
 		var n := 3 - int(s)
 		var u := fposmod(s, 1.0)
 		var tr := Vector2((hash(int(t * 24)) % 7) - 3, (hash(int(t * 24) + 9) % 7) - 3)
-		c.draw_rect(Rect2(Vector2.ZERO, BASE), Color("cfc6b2"))
-		var m0 := BASE * 0.5 + tr
-		var pts := PackedVector2Array([m0])
-		for i in 49:
-			var g := -PI / 2 + TAU * u * i / 48.0
-			pts.append(m0 + Vector2(cos(g), sin(g)) * 1100)
-		if u > 0.02: c.draw_colored_polygon(pts, Color("a89e8a"))
-		c.draw_line(Vector2(0, m0.y), Vector2(1600, m0.y), Color("2a2622"), 4)
-		c.draw_line(Vector2(m0.x, 0), Vector2(m0.x, 900), Color("2a2622"), 4)
-		for q in [310.0, 350.0]: c.draw_arc(m0, q, 0, TAU, 90, Color("f8f2e2"), 9, true)
-		var w := fo.get_string_size(str(n), HORIZONTAL_ALIGNMENT_LEFT, -1, 560).x
-		c.draw_string(fo, m0 + Vector2(-w / 2, 205), str(n), HORIZONTAL_ALIGNMENT_LEFT, -1, 560, Color("1d1a18"))
-		for i in 26:   # poeira e riscos da película
-			var h := hash([i, int(t * 24)])
-			c.draw_circle(Vector2(h % 1600, h / 1600 % 900), 1.0 + h % 4, Color(0.1, 0.08, 0.06, 0.55))
-		c.draw_line(Vector2(210 + tr.x * 9, 0), Vector2(214 + tr.x * 9, 900), Color(1, 1, 1, 0.35), 2)
-		var pr := Color(0, 0, 0, 0.62)
-		for q in [[Rect2(0, 0, 420, 900), true, false], [Rect2(1180, 0, 420, 900), true, true], [Rect2(0, 0, 1600, 200), false, false], [Rect2(0, 700, 1600, 200), false, true]]:
-			var a: Color = Color(pr, 0) if q[2] else pr
-			var b: Color = pr if q[2] else Color(pr, 0)
-			var z: Rect2 = q[0]
-			c.draw_polygon(PackedVector2Array([z.position, Vector2(z.end.x, z.position.y), z.end, Vector2(z.position.x, z.end.y)]), PackedColorArray([a, b, b, a] if q[1] else [a, a, b, b]))
+		_guia(c, str(n), u, tr)
 		if u < 0.07: c.draw_rect(Rect2(Vector2.ZERO, BASE), Color(1, 1, 1, 0.5)))
 	await _espera()
 	await _grava(func(_t): c.queue_redraw())
+
+
+## A folha da contagem: círculos, cruz, ponteiro e o número.
+func _guia(c: Control, txt: String, u: float, tr: Vector2) -> void:
+	var fo := Letras.fonte("LeagueGothic")
+	c.draw_rect(Rect2(Vector2.ZERO, BASE), Color("cfc6b2"))
+	var m0 := BASE * 0.5 + tr
+	var pts := PackedVector2Array([m0])
+	for i in 49:
+		var g := -PI / 2 + TAU * u * i / 48.0
+		pts.append(m0 + Vector2(cos(g), sin(g)) * 1100)
+	if u > 0.02: c.draw_colored_polygon(pts, Color("a89e8a"))
+	c.draw_line(Vector2(0, m0.y), Vector2(1600, m0.y), Color("2a2622"), 4)
+	c.draw_line(Vector2(m0.x, 0), Vector2(m0.x, 900), Color("2a2622"), 4)
+	for q in [310.0, 350.0]: c.draw_arc(m0, q, 0, TAU, 90, Color("f8f2e2"), 9, true)
+	var w := fo.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 560).x
+	c.draw_string(fo, m0 + Vector2(-w / 2, 205), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 560, Color("1d1a18"))
+	for i in 26:   # poeira e riscos da película
+		var h := hash([i, int(t * 24)])
+		c.draw_circle(Vector2(h % 1600, h / 1600 % 900), 1.0 + h % 4, Color(0.1, 0.08, 0.06, 0.55))
+	c.draw_line(Vector2(210 + tr.x * 9, 0), Vector2(214 + tr.x * 9, 900), Color(1, 1, 1, 0.35), 2)
+	var pr := Color(0, 0, 0, 0.62)
+	for q in [[Rect2(0, 0, 420, 900), true, false], [Rect2(1180, 0, 420, 900), true, true], [Rect2(0, 0, 1600, 200), false, false], [Rect2(0, 700, 1600, 200), false, true]]:
+		var a: Color = Color(pr, 0) if q[2] else pr
+		var b: Color = pr if q[2] else Color(pr, 0)
+		var z: Rect2 = q[0]
+		c.draw_polygon(PackedVector2Array([z.position, Vector2(z.end.x, z.position.y), z.end, Vector2(z.position.x, z.end.y)]), PackedColorArray([a, b, b, a] if q[1] else [a, a, b, b]))
 
 
 ## O mesmo rosto em doze vidas, uma por tempo da música.
@@ -332,10 +342,10 @@ func _filma() -> void:
 
 
 ## O mesmo motor de cinema em cinco épocas, com a película de cada uma.
-func _seculo() -> void:
+func _seculo(eras := ERAS) -> void:
 	var passos := []
-	for i in ERAS.size():
-		var e: Array = ERAS[i]
+	for i in eras.size():
+		var e: Array = eras[i]
 		await _partida()
 		var fs: Array = m.filmes.values().filter(func(x): return x.estudio == "jogador" and Trailer.pode(x))
 		fs.sort_custom(func(a, b): return hash(a.id) < hash(b.id))
@@ -365,23 +375,27 @@ func _seculo() -> void:
 		passos.append(x)
 	var fo := Letras.fonte("LeagueGothic")
 	var c := _tela(func(c: Control):
-		var i := mini(int(t / 2.0), 4)
+		var i := mini(int(t / 2.0), eras.size() - 1)
 		var s := t - i * 2.0
 		if s < 0.1: c.draw_rect(Rect2(Vector2.ZERO, BASE), Color(1, 1, 1, 0.8 * (1.0 - s / 0.1)))
 		var y := 868.0 if i < 2 else 838.0
 		var tam := 210
-		var txt := str(ERAS[i][0])
+		var txt := str(eras[i][0])
 		var a := smoothstep(0.0, 0.15, s)
 		c.draw_string(fo, Vector2(66, y + 5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color(0, 0, 0, 0.7 * a))
 		c.draw_string(fo, Vector2(60, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color(1, 0.79, 0.29, a))
-		if i == 4: frase(c, "UM SÉCULO DE CINEMA", s, 2.3 - s, 812, 80))
+		if eras[i].size() > 2: _legenda(c, eras[i][2], s)
+		elif i == 4: frase(c, "UM SÉCULO DE CINEMA", s, 2.3 - s, 812, 80))
 	await _grava(func(s: float):
-		var i := mini(int(s / 2.0), 4)
+		var i := mini(int(s / 2.0), eras.size() - 1)
 		for k in passos.size(): passos[k].visible = k == i
 		passos[i].t = clampf(s - i * 2.0, 0.01, 1.98)
 		passos[i].tocando = false
 		passos[i]._process(0.0)
 		c.queue_redraw())
+
+
+func _legenda(_c: Control, _txt: String, _s: float) -> void: pass
 
 
 ## Três cartazes na cara, depois a parede inteira.
