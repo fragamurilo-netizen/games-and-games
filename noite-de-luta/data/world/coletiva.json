@@ -1161,630 +1161,630 @@
  "boxe": {
   "frases": [
    {
-    "fonte": "%s nunca enfrentou ninguém como eu. Sábado acaba a brincadeira.",
+    "origem_fala": "%s nunca enfrentou ninguém como eu. Sábado acaba a brincadeira.",
     "diz": "%s nunca enfrentou ninguém como eu. Sábado acaba a brincadeira.",
     "tema": "desprezo",
     "quem": "nestor",
     "pergunta": "%s disse que você nunca enfrentou ninguém como {ele|ela}. Quem foi o adversário mais duro até hoje?"
    },
    {
-    "fonte": "Pode avisar a família de %s: não passa do segundo round.",
+    "origem_fala": "Pode avisar a família de %s: não passa do segundo round.",
     "diz": "Pode avisar a família de %s: não passa do segundo round.",
     "tema": "ameaca",
     "quem": "nestor",
     "pergunta": "%s mandou avisar a sua família que não passa do segundo round. Para quantos rounds você treinou?"
    },
    {
-    "fonte": "Olha a cara de %s. Já está com medo.",
+    "origem_fala": "Olha a cara de %s. Já está com medo.",
     "diz": "Olha a cara de %s. Já está com medo.",
     "tema": "ameaca",
     "quem": "nestor",
     "pergunta": "%s disse que viu medo na sua cara. O que {ele|ela} viu?"
    },
    {
-    "fonte": "Sábado eu tiro esse sorriso da cara de %s.",
+    "origem_fala": "Sábado eu tiro esse sorriso da cara de %s.",
     "diz": "Sábado eu tiro esse sorriso da cara de %s.",
     "tema": "ameaca",
     "quem": "nestor",
     "pergunta": "%s quer tirar o sorriso do seu rosto. Do que você está rindo?"
    },
    {
-    "fonte": "Me deram %s de presente. Vou abrir sábado à noite.",
+    "origem_fala": "Me deram %s de presente. Vou abrir sábado à noite.",
     "diz": "Me deram %s de presente. Vou abrir sábado à noite.",
     "tema": "desprezo",
     "quem": "nestor",
     "pergunta": "%s chamou você de presente. Quem está recebendo o presente?"
    },
    {
-    "fonte": "Depois de sábado todo mundo vai lembrar de %s, mas pelo motivo errado.",
+    "origem_fala": "Depois de sábado todo mundo vai lembrar de %s, mas pelo motivo errado.",
     "diz": "Depois de sábado todo mundo vai lembrar de %s, mas pelo motivo errado.",
     "tema": "desprezo",
     "quem": "nestor",
     "pergunta": "%s falou do que vão lembrar de você depois de sábado. O que você quer que lembrem?"
    },
    {
-    "fonte": "Eu vou bater até o árbitro ficar com pena.",
+    "origem_fala": "Eu vou bater até o árbitro ficar com pena.",
     "diz": "Eu vou bater até o árbitro ficar com pena.",
     "tema": "ameaca",
     "quem": "nestor",
     "pergunta": "%s falou em bater até o árbitro ter pena. Você já entrou numa luta pensando nisso?"
    },
    {
-    "fonte": "Pode trazer a equipe inteira. Vai precisar de mais gente para apanhar.",
+    "origem_fala": "Pode trazer a equipe inteira. Vai precisar de mais gente para apanhar.",
     "diz": "Pode trazer a equipe inteira. Vai precisar de mais gente para apanhar.",
     "tema": "ameaca",
     "quem": "nestor",
     "pergunta": "%s mandou você trazer a equipe inteira. O que a sua equipe achou do recado?"
    },
    {
-    "fonte": "Já mandei fazer o pôster da minha próxima luta. %s não está nele.",
+    "origem_fala": "Já mandei fazer o pôster da minha próxima luta. %s não está nele.",
     "diz": "Já mandei fazer o pôster da minha próxima luta. %s não está nele.",
     "tema": "desprezo",
     "quem": "nestor",
     "pergunta": "O pôster da próxima luta de %s já está pronto, sem você. E o seu, já tem adversário?"
    },
    {
-    "fonte": "Sábado eu faço %s pedir para sair da categoria.",
+    "origem_fala": "Sábado eu faço %s pedir para sair da categoria.",
     "diz": "Sábado eu faço %s pedir para sair da categoria.",
     "tema": "desprezo",
     "quem": "nestor",
     "pergunta": "%s quer ver você em outra categoria. Já pensou em mudar de peso?"
    },
    {
-    "fonte": "Não vim para coletiva. Vim avisar o que vai acontecer.",
+    "origem_fala": "Não vim para coletiva. Vim avisar o que vai acontecer.",
     "diz": "Não vim para coletiva. Vim avisar o que vai acontecer.",
     "tema": "ameaca",
     "quem": "nestor",
     "pergunta": "%s disse que veio só dar um aviso. Você recebeu?"
    },
    {
-    "fonte": "Respeito muito %s. Treinei duro e que vença o melhor.",
+    "origem_fala": "Respeito muito %s. Treinei duro e que vença o melhor.",
     "diz": "Respeito muito %s. Treinei duro e que vença o melhor.",
     "tema": "elogio",
     "quem": "jair",
     "pergunta": "%s fala de você com respeito. Fica mais difícil bater em quem fala assim?"
    },
    {
-    "fonte": "É uma honra dividir o octógono com %s.",
+    "origem_fala": "É uma honra dividir o octógono com %s.",
     "diz": "É uma honra dividir o ringue com %s.",
     "tema": "elogio",
     "quem": "jair",
     "pergunta": "Honra: essa foi a palavra de %s para a luta. Qual é a sua?"
    },
    {
-    "fonte": "%s é dur[o|a]. Vai ser uma guerra bonita.",
+    "origem_fala": "%s é dur[o|a]. Vai ser uma guerra bonita.",
     "diz": "%s é dur[o|a]. Vai ser uma guerra bonita.",
     "tema": "guerra",
     "quem": "jair",
     "pergunta": "%s espera uma guerra. É o tipo de luta que você quer?"
    },
    {
-    "fonte": "Admiro o caminho de %s. Por isso me preparei tanto.",
+    "origem_fala": "Admiro o caminho de %s. Por isso me preparei tanto.",
     "diz": "Admiro o caminho de %s. Por isso me preparei tanto.",
     "tema": "elogio",
     "quem": "jair",
     "pergunta": "%s diz que admira o seu caminho. O que você sabe do caminho {dele|dela}?"
    },
    {
-    "fonte": "Não tenho nada de ruim para falar. Que seja uma noite bonita para os dois.",
+    "origem_fala": "Não tenho nada de ruim para falar. Que seja uma noite bonita para os dois.",
     "diz": "Não tenho nada de ruim para falar. Que seja uma noite bonita para os dois.",
     "tema": "elogio",
     "quem": "jair",
     "pergunta": "%s não achou nada de ruim para falar de você. Você acha?"
    },
    {
-    "fonte": "Agradeço a %s por aceitar. Quero uma luta que o público lembre.",
+    "origem_fala": "Agradeço a %s por aceitar. Quero uma luta que o público lembre.",
     "diz": "Agradeço a %s por aceitar. Quero uma luta que o público lembre.",
     "tema": "elogio",
     "quem": "jair",
     "pergunta": "%s agradeceu por você ter aceitado. Pensou em dizer não?"
    },
    {
-    "fonte": "Minha família vai estar aqui. Vou dar o meu melhor por eles.",
+    "origem_fala": "Minha família vai estar aqui. Vou dar o meu melhor por eles.",
     "diz": "Minha família vai estar aqui. Vou dar o meu melhor por eles.",
     "tema": "motivo",
     "quem": "livia",
     "pergunta": "A família de %s vai estar na arena. Quem vai estar lá por você?"
    },
    {
-    "fonte": "Sei que %s vem forte. Respeito, mas não vou recuar.",
+    "origem_fala": "Sei que %s vem forte. Respeito, mas não vou recuar.",
     "diz": "Sei que %s vem forte. Respeito, mas não vou recuar.",
     "tema": "guerra",
     "quem": "jair",
     "pergunta": "%s avisou que não recua. E você, dá passo para trás se precisar?"
    },
    {
-    "fonte": "Deus no comando e muito treino nas costas. É isso.",
+    "origem_fala": "Deus no comando e muito treino nas costas. É isso.",
     "diz": "Deus no comando e muito treino nas costas. É isso.",
     "tema": "motivo",
     "quem": "livia",
     "pergunta": "%s falou em fé e treino. Em que você se apoia na hora de entrar?"
    },
    {
-    "fonte": "Não tenho nada a dizer. Sábado eu falo lá dentro.",
+    "origem_fala": "Não tenho nada a dizer. Sábado eu falo lá dentro.",
     "diz": "Não tenho nada a dizer. Sábado eu falo lá dentro.",
     "tema": "silencio",
     "quem": "livia",
     "pergunta": "%s não quis dizer nada. Você tem alguma coisa para dizer a {ele|ela}?"
    },
    {
-    "fonte": "Palavra não ganha luta.",
+    "origem_fala": "Palavra não ganha luta.",
     "diz": "Palavra não ganha luta.",
     "tema": "silencio",
     "quem": "livia",
     "pergunta": "Palavra não ganha luta, disse %s. Então para que serve esta coletiva?"
    },
    {
-    "fonte": "Treinei. Agora é lutar.",
+    "origem_fala": "Treinei. Agora é lutar.",
     "diz": "Treinei. Agora é lutar.",
     "tema": "silencio",
     "quem": "livia",
     "pergunta": "Quatro palavras de %s e pronto. Você consegue responder com menos?"
    },
    {
-    "fonte": "Sábado.",
+    "origem_fala": "Sábado.",
     "diz": "Sábado.",
     "tema": "silencio",
     "quem": "livia",
     "pergunta": "A resposta de %s foi uma palavra só: sábado. Isso é confiança ou pressa de ir embora?"
    },
    {
-    "fonte": "Perguntas sobre a luta? Respondo no octógono.",
+    "origem_fala": "Perguntas sobre a luta? Respondo no octógono.",
     "diz": "Perguntas sobre a luta? Respondo no ringue.",
     "tema": "silencio",
     "quem": "livia",
     "pergunta": "%s deixou as perguntas para o ringue. Qual você faria a {ele|ela}?"
    },
    {
-    "fonte": "Não assisto às lutas de %s. Não precisa.",
+    "origem_fala": "Não assisto às lutas de %s. Não precisa.",
     "diz": "Não assisto às lutas de %s. Não precisa.",
     "tema": "indiferenca",
     "quem": "livia",
     "pergunta": "%s diz que não assiste às suas lutas. Você assistiu às {dele|dela}?"
    },
    {
-    "fonte": "Eu não faço show. Eu faço trabalho.",
+    "origem_fala": "Eu não faço show. Eu faço trabalho.",
     "diz": "Eu não faço show. Eu faço trabalho.",
     "tema": "silencio",
     "quem": "livia",
     "pergunta": "%s diz que não faz show. Quem compra ingresso deve esperar o quê de você?"
    },
    {
-    "fonte": "Peso batido, camp feito. Mais nada.",
+    "origem_fala": "Peso batido, camp feito. Mais nada.",
     "diz": "Peso batido, camp feito. Mais nada.",
     "tema": "silencio",
     "quem": "livia",
     "pergunta": "%s falou do peso, do camp e parou aí. Ficou faltando alguma coisa?"
    },
    {
-    "fonte": "Vocês vão ver. Eu não preciso falar.",
+    "origem_fala": "Vocês vão ver. Eu não preciso falar.",
     "diz": "Vocês vão ver. Eu não preciso falar.",
     "tema": "silencio",
     "quem": "livia",
     "pergunta": "%s só disse que vamos ver. O que você acha que vamos ver?"
    },
    {
-    "fonte": "Tanto faz quem está do outro lado.",
+    "origem_fala": "Tanto faz quem está do outro lado.",
     "diz": "Tanto faz quem está do outro lado.",
     "tema": "indiferenca",
     "quem": "livia",
     "pergunta": "Para %s, tanto faz quem está do outro lado. Isso ofende você?"
    },
    {
-    "fonte": "Chegou a hora. Sábado vocês vão ver a minha melhor versão.",
+    "origem_fala": "Chegou a hora. Sábado vocês vão ver a minha melhor versão.",
     "diz": "Chegou a hora. Sábado vocês vão ver a minha melhor versão.",
     "tema": "camp",
     "quem": "jair",
     "pergunta": "%s promete a melhor versão {dele|dela}. Em que versão você chega?"
    },
    {
-    "fonte": "Fiz o melhor camp da minha vida.",
+    "origem_fala": "Fiz o melhor camp da minha vida.",
     "diz": "Fiz o melhor camp da minha vida.",
     "tema": "camp",
     "quem": "jair",
     "pergunta": "Melhor camp da vida, segundo %s. E o seu, como foi?"
    },
    {
-    "fonte": "Vim para vencer, o resto é conversa.",
+    "origem_fala": "Vim para vencer, o resto é conversa.",
     "diz": "Vim para vencer, o resto é conversa.",
     "tema": "trabalho",
     "quem": "livia",
     "pergunta": "O resto é conversa, disse %s. O que não é conversa nesta luta?"
    },
    {
-    "fonte": "Não importa quem está do outro lado. Eu estou pront{o|a}.",
+    "origem_fala": "Não importa quem está do outro lado. Eu estou pront{o|a}.",
     "diz": "Não importa quem está do outro lado. Eu estou pront{o|a}.",
     "tema": "indiferenca",
     "quem": "livia",
     "pergunta": "%s disse que não importa quem está do outro lado. E para você, importa que seja {ele|ela}?"
    },
    {
-    "fonte": "Sábado é dia de trabalho. Vou bater o ponto e ir para casa com a vitória.",
+    "origem_fala": "Sábado é dia de trabalho. Vou bater o ponto e ir para casa com a vitória.",
     "diz": "Sábado é dia de trabalho. Vou bater o ponto e ir para casa com a vitória.",
     "tema": "trabalho",
     "quem": "livia",
     "pergunta": "%s falou em bater o ponto e ir para casa. É só mais um dia de trabalho para você?"
    },
    {
-    "fonte": "Mudei muita coisa nesse camp. Sábado vocês vão ver outra versão de mim.",
+    "origem_fala": "Mudei muita coisa nesse camp. Sábado vocês vão ver outra versão de mim.",
     "diz": "Mudei muita coisa nesse camp. Sábado vocês vão ver outra versão de mim.",
     "tema": "camp",
     "quem": "jair",
     "pergunta": "%s diz que mudou muita coisa no camp. Você se preparou para quem {ele|ela} era ou para quem {ele|ela} diz que é?"
    },
    {
-    "fonte": "%s é dur[o|a], mas eu estou num momento muito bom.",
+    "origem_fala": "%s é dur[o|a], mas eu estou num momento muito bom.",
     "diz": "%s é dur[o|a], mas eu estou num momento muito bom.",
     "tema": "fome",
     "quem": "nestor",
     "pergunta": "%s reconhece que você é um páreo duro e conta com o momento {dele|dela}. Como está o seu?"
    },
    {
-    "fonte": "Treinei cada situação dessa luta. Não tem surpresa.",
+    "origem_fala": "Treinei cada situação dessa luta. Não tem surpresa.",
     "diz": "Treinei cada situação dessa luta. Não tem surpresa.",
     "tema": "camp",
     "quem": "jair",
     "pergunta": "%s diz que não existe surpresa nesta luta. Você trouxe alguma?"
    },
    {
-    "fonte": "O plano está pronto. É só executar.",
+    "origem_fala": "O plano está pronto. É só executar.",
     "diz": "O plano está pronto. É só executar.",
     "tema": "camp",
     "quem": "jair",
     "pergunta": "%s já tem o plano pronto. O que derruba um plano?"
    },
    {
-    "fonte": "Fiquei tempo demais esperando essa luta. Estou com fome.",
+    "origem_fala": "Fiquei tempo demais esperando essa luta. Estou com fome.",
     "diz": "Fiquei tempo demais esperando essa luta. Estou com fome.",
     "tema": "fome",
     "quem": "nestor",
     "pergunta": "%s falou que esperou demais por esta luta. Você também esperou?"
    },
    {
-    "fonte": "Essa luta me coloca onde eu mereço estar.",
+    "origem_fala": "Essa luta me coloca onde eu mereço estar.",
     "diz": "Essa luta me coloca onde eu mereço estar.",
     "tema": "fome",
     "quem": "nestor",
     "pergunta": "Para %s, a vitória coloca {ele|ela} no lugar certo. Onde ela coloca você?"
    },
    {
-    "fonte": "Corte de peso tranquilo, cabeça boa. Sábado é festa.",
+    "origem_fala": "Corte de peso tranquilo, cabeça boa. Sábado é festa.",
     "diz": "Corte de peso tranquilo, cabeça boa. Sábado é festa.",
     "tema": "camp",
     "quem": "jair",
     "pergunta": "Festa: foi assim que %s chamou o sábado. Como foi o seu corte de peso?"
    },
    {
-    "fonte": "Ninguém me para faz tempo. Sábado não vai ser diferente.",
+    "origem_fala": "Ninguém me para faz tempo. Sábado não vai ser diferente.",
     "diz": "Ninguém me para faz tempo. Sábado não vai ser diferente.",
     "tema": "sequencia",
     "quem": "livia",
     "pergunta": "Ninguém para %s faz tempo. O que os outros erraram?"
    },
    {
-    "fonte": "Venho ganhando de todo mundo. %s é só o próximo da fila.",
+    "origem_fala": "Venho ganhando de todo mundo. %s é só o próximo da fila.",
     "diz": "Venho ganhando de todo mundo. %s é só o próximo da fila.",
     "tema": "sequencia",
     "quem": "livia",
     "pergunta": "%s colocou você na fila. Em que lugar da sua fila {ele|ela} está?"
    },
    {
-    "fonte": "Sequência boa não é sorte. É trabalho.",
+    "origem_fala": "Sequência boa não é sorte. É trabalho.",
     "diz": "Sequência boa não é sorte. É trabalho.",
     "tema": "sequencia",
     "quem": "livia",
     "pergunta": "%s diz que a sequência {dele|dela} não é sorte. Você concorda?"
    },
    {
-    "fonte": "Cada vitória me deixa com mais fome. Sábado tem mais uma.",
+    "origem_fala": "Cada vitória me deixa com mais fome. Sábado tem mais uma.",
     "diz": "Cada vitória me deixa com mais fome. Sábado tem mais uma.",
     "tema": "sequencia",
     "quem": "livia",
     "pergunta": "%s já conta com mais uma vitória no sábado. Como se tira a confiança de quem vem ganhando?"
    },
    {
-    "fonte": "Perdi a última e não dormi direito desde então. Sábado eu me recupero.",
+    "origem_fala": "Perdi a última e não dormi direito desde então. Sábado eu me recupero.",
     "diz": "Perdi a última e não dormi direito desde então. Sábado eu me recupero.",
     "tema": "volta",
     "quem": "jair",
     "pergunta": "%s perdeu a última e diz que não dorme direito. Quem vem de derrota é mais perigoso?"
    },
    {
-    "fonte": "Derrota ensina. Eu aprendi tudo que precisava.",
+    "origem_fala": "Derrota ensina. Eu aprendi tudo que precisava.",
     "diz": "Derrota ensina. Eu aprendi tudo que precisava.",
     "tema": "aprender",
     "quem": "jair",
     "pergunta": "%s garante que aprendeu com a derrota. Você viu essa luta?"
    },
    {
-    "fonte": "Todo mundo me deu como acabad{o|a}. Sábado eu respondo.",
+    "origem_fala": "Todo mundo me deu como acabad{o|a}. Sábado eu respondo.",
     "diz": "Todo mundo me deu como acabad{o|a}. Sábado eu respondo.",
     "tema": "volta",
     "quem": "jair",
     "pergunta": "%s diz que deram a carreira {dele|dela} por encerrada. Você também deu?"
    },
    {
-    "fonte": "Voltei para a academia no dia seguinte da derrota. Estou com sangue no olho.",
+    "origem_fala": "Voltei para a academia no dia seguinte da derrota. Estou com sangue no olho.",
     "diz": "Voltei para a academia no dia seguinte da derrota. Estou com sangue no olho.",
     "tema": "volta",
     "quem": "jair",
     "pergunta": "%s voltou a treinar no dia seguinte da derrota. O que você faz no dia seguinte de uma luta?"
    },
    {
-    "fonte": "A última ficou para trás. %s vai pagar por ela.",
+    "origem_fala": "A última ficou para trás. %s vai pagar por ela.",
     "diz": "A última ficou para trás. %s vai pagar por ela.",
     "tema": "volta",
     "quem": "jair",
     "pergunta": "%s quer que você pague pela derrota {dele|dela}. Aceita a conta?"
    },
    {
-    "fonte": "Tenho mais luta do que %s tem de treino.",
+    "origem_fala": "Tenho mais luta do que %s tem de treino.",
     "diz": "Tenho mais luta do que %s tem de treino.",
     "tema": "veterano",
     "quem": "jair",
     "pergunta": "%s diz ter mais luta do que você tem de treino. Quanto pesa a experiência?"
    },
    {
-    "fonte": "Juventude não ganha luta. Experiência ganha.",
+    "origem_fala": "Juventude não ganha luta. Experiência ganha.",
     "diz": "Juventude não ganha luta. Experiência ganha.",
     "tema": "veterano",
     "quem": "jair",
     "pergunta": "%s aposta na experiência contra a sua idade. Quem está certo?"
    },
    {
-    "fonte": "Já vi muita promessa chegar e sumir. Sábado %s entra na lista.",
+    "origem_fala": "Já vi muita promessa chegar e sumir. Sábado %s entra na lista.",
     "diz": "Já vi muita promessa chegar e sumir. Sábado %s entra na lista.",
     "tema": "veterano",
     "quem": "jair",
     "pergunta": "%s falou de uma lista de promessas que sumiram e pôs você nela. Conhece alguém dessa lista?"
    },
    {
-    "fonte": "Os novatos sempre acham que é a vez deles. Ainda não é.",
+    "origem_fala": "Os novatos sempre acham que é a vez deles. Ainda não é.",
     "diz": "Os novatos sempre acham que é a vez deles. Ainda não é.",
     "tema": "veterano",
     "quem": "jair",
     "pergunta": "%s diz que ainda não é a sua vez. Quem decide isso?"
    },
    {
-    "fonte": "Meu tempo é agora. %s já teve o seu.",
+    "origem_fala": "Meu tempo é agora. %s já teve o seu.",
     "diz": "Meu tempo é agora. %s já teve o seu.",
     "tema": "jovem",
     "quem": "nestor",
     "pergunta": "%s diz que o seu tempo já passou. Você sente isso no treino?"
    },
    {
-    "fonte": "Cheguei para ficar. Sábado é só o começo.",
+    "origem_fala": "Cheguei para ficar. Sábado é só o começo.",
     "diz": "Cheguei para ficar. Sábado é só o começo.",
     "tema": "jovem",
     "quem": "nestor",
     "pergunta": "%s diz que chegou para ficar. O que você diria a {ele|ela} sobre ficar?"
    },
    {
-    "fonte": "Pode me chamar de novat{o|a}. Sábado eu sou {o|a} novat{o|a} que venceu.",
+    "origem_fala": "Pode me chamar de novat{o|a}. Sábado eu sou {o|a} novat{o|a} que venceu.",
     "diz": "Pode me chamar de novat{o|a}. Sábado eu sou {o|a} novat{o|a} que venceu.",
     "tema": "jovem",
     "quem": "nestor",
     "pergunta": "%s aceita ser chamado de novato e fala em vencer. Você lembra da sua primeira luta grande?"
    },
    {
-    "fonte": "Dessa vez não tem desculpa, %s.",
+    "origem_fala": "Dessa vez não tem desculpa, %s.",
     "diz": "Dessa vez não tem desculpa, %s.",
     "tema": "rival",
     "quem": "nestor",
     "pergunta": "Sem desculpa desta vez, disse %s. Você deu alguma?"
    },
    {
-    "fonte": "Eu não esqueci. Sábado a conta chega.",
+    "origem_fala": "Eu não esqueci. Sábado a conta chega.",
     "diz": "Eu não esqueci. Sábado a conta chega.",
     "tema": "rival",
     "quem": "nestor",
     "pergunta": "%s diz que não esqueceu. De que conta {ele|ela} está falando?"
    },
    {
-    "fonte": "%s falou demais nos últimos meses. Sábado acaba o assunto.",
+    "origem_fala": "%s falou demais nos últimos meses. Sábado acaba o assunto.",
     "diz": "%s falou demais nos últimos meses. Sábado acaba o assunto.",
     "tema": "rival",
     "quem": "nestor",
     "pergunta": "%s reclama do que você falou nos últimos meses. Retira alguma coisa?"
    },
    {
-    "fonte": "Isso aqui é pessoal. Não vou fingir que não é.",
+    "origem_fala": "Isso aqui é pessoal. Não vou fingir que não é.",
     "diz": "Isso aqui é pessoal. Não vou fingir que não é.",
     "tema": "rival",
     "quem": "nestor",
     "pergunta": "%s assumiu que é pessoal. Para você também é?"
    },
    {
-    "fonte": "Não gosto de %s e nunca vou gostar. Sábado todo mundo vai ver.",
+    "origem_fala": "Não gosto de %s e nunca vou gostar. Sábado todo mundo vai ver.",
     "diz": "Não gosto de %s e nunca vou gostar. Sábado todo mundo vai ver.",
     "tema": "rival",
     "quem": "nestor",
     "pergunta": "%s disse na sua frente que não gosta de você. Dá para lutar com a cabeça fria assim?"
    },
    {
-    "fonte": "Tem coisa que só se resolve dentro do octógono. Essa é uma delas.",
+    "origem_fala": "Tem coisa que só se resolve dentro do octógono. Essa é uma delas.",
     "diz": "Tem coisa que só se resolve dentro do ringue. Essa é uma delas.",
     "tema": "rival",
     "quem": "nestor",
     "pergunta": "%s só vê solução dentro do ringue. Depois de sábado, está resolvido?"
    },
    {
-    "fonte": "Da última vez foi detalhe. Agora é diferente.",
+    "origem_fala": "Da última vez foi detalhe. Agora é diferente.",
     "diz": "Da última vez foi detalhe. Agora é diferente.",
     "tema": "perdeu",
     "quem": "livia",
     "pergunta": "Detalhe: assim %s explicou a derrota para você. Foi detalhe?"
    },
    {
-    "fonte": "Assisti àquela luta cem vezes. Sei exatamente o que mudar.",
+    "origem_fala": "Assisti àquela luta cem vezes. Sei exatamente o que mudar.",
     "diz": "Assisti àquela luta cem vezes. Sei exatamente o que mudar.",
     "tema": "perdeu",
     "quem": "livia",
     "pergunta": "%s diz que viu a primeira luta cem vezes. Quantas vezes você viu?"
    },
    {
-    "fonte": "%s teve uma noite boa. Não vai ter duas.",
+    "origem_fala": "%s teve uma noite boa. Não vai ter duas.",
     "diz": "%s teve uma noite boa. Não vai ter duas.",
     "tema": "perdeu",
     "quem": "livia",
     "pergunta": "%s chamou a sua vitória de noite boa. Como você chama?"
    },
    {
-    "fonte": "Eu pedi essa revanche. Agora é cobrar.",
+    "origem_fala": "Eu pedi essa revanche. Agora é cobrar.",
     "diz": "Eu pedi essa revanche. Agora é cobrar.",
     "tema": "perdeu",
     "quem": "livia",
     "pergunta": "%s pediu a revanche e conseguiu. O que você ganha dando essa chance?"
    },
    {
-    "fonte": "Aquela derrota me ensinou mais do que muita vitória.",
+    "origem_fala": "Aquela derrota me ensinou mais do que muita vitória.",
     "diz": "Aquela derrota me ensinou mais do que muita vitória.",
     "tema": "perdeu",
     "quem": "livia",
     "pergunta": "%s diz que aprendeu muito ao perder para você. O que você aprendeu ao ganhar?"
    },
    {
-    "fonte": "Já ganhei uma vez. Vou ganhar de novo.",
+    "origem_fala": "Já ganhei uma vez. Vou ganhar de novo.",
     "diz": "Já ganhei uma vez. Vou ganhar de novo.",
     "tema": "ganhou",
     "quem": "nestor",
     "pergunta": "%s já ganhou de você uma vez. O que foi diferente no camp agora?"
    },
    {
-    "fonte": "O resultado não muda. Só a data.",
+    "origem_fala": "O resultado não muda. Só a data.",
     "diz": "O resultado não muda. Só a data.",
     "tema": "ganhou",
     "quem": "nestor",
     "pergunta": "Só muda a data, disse %s. O que mais mudou?"
    },
    {
-    "fonte": "%s quer revanche? Vai levar a segunda.",
+    "origem_fala": "%s quer revanche? Vai levar a segunda.",
     "diz": "%s quer revanche? Vai levar a segunda.",
     "tema": "ganhou",
     "quem": "nestor",
     "pergunta": "%s falou em segunda derrota sua. O que você viu naquela luta que {ele|ela} não viu?"
    },
    {
-    "fonte": "Fiz uma vez, faço de novo e mais rápido.",
+    "origem_fala": "Fiz uma vez, faço de novo e mais rápido.",
     "diz": "Fiz uma vez, faço de novo e mais rápido.",
     "tema": "ganhou",
     "quem": "nestor",
     "pergunta": "%s promete repetir, e mais rápido. Em que momento você perdeu a primeira?"
    },
    {
-    "fonte": "Nada mudou desde a última. Eu só melhorei.",
+    "origem_fala": "Nada mudou desde a última. Eu só melhorei.",
     "diz": "Nada mudou desde a última. Eu só melhorei.",
     "tema": "ganhou",
     "quem": "nestor",
     "pergunta": "Nada mudou, segundo %s. Prove que mudou: o que é diferente em você?"
    },
    {
-    "fonte": "O cinturão é meu e vai continuar comigo.",
+    "origem_fala": "O cinturão é meu e vai continuar comigo.",
     "diz": "O cinturão é meu e vai continuar comigo.",
     "tema": "campeao",
     "quem": "nestor",
     "pergunta": "%s diz que o cinturão continua com {ele|ela}. O que faz de você a pessoa que muda isso?"
    },
    {
-    "fonte": "Todo mundo quer o que é meu. Ninguém leva.",
+    "origem_fala": "Todo mundo quer o que é meu. Ninguém leva.",
     "diz": "Todo mundo quer o que é meu. Ninguém leva.",
     "tema": "campeao",
     "quem": "nestor",
     "pergunta": "%s diz que todos tentam e ninguém leva. O que os outros não tentaram?"
    },
    {
-    "fonte": "Já defendi esse cinturão antes. Sábado é mais uma.",
+    "origem_fala": "Já defendi esse cinturão antes. Sábado é mais uma.",
     "diz": "Já defendi esse cinturão antes. Sábado é mais uma.",
     "tema": "campeao",
     "quem": "nestor",
     "pergunta": "Mais uma defesa: é assim que %s vê o sábado. Como você vê?"
    },
    {
-    "fonte": "%s está ótim[o|a] para desafiante. Para [campeão|campeã], falta muito.",
+    "origem_fala": "%s está ótim[o|a] para desafiante. Para [campeão|campeã], falta muito.",
     "diz": "%s está ótim[o|a] para desafiante. Para [campeão|campeã], falta muito.",
     "tema": "campeao",
     "quem": "nestor",
     "pergunta": "%s diz que falta muito para você ter o cinturão. Falta o quê?"
    },
    {
-    "fonte": "Quem quiser esse cinturão vai ter que arrancar de mim.",
+    "origem_fala": "Quem quiser esse cinturão vai ter que arrancar de mim.",
     "diz": "Quem quiser esse cinturão vai ter que arrancar de mim.",
     "tema": "campeao",
     "quem": "nestor",
     "pergunta": "%s mandou arrancar o cinturão {dele|dela}. Por onde se começa?"
    },
    {
-    "fonte": "%s só está guardando o cinturão para mim.",
+    "origem_fala": "%s só está guardando o cinturão para mim.",
     "diz": "%s só está guardando o cinturão para mim.",
     "tema": "desafiante",
     "quem": "nestor",
     "pergunta": "%s diz que você só está guardando o cinturão. Quanto pesa guardar?"
    },
    {
-    "fonte": "Faz tempo que eu espero essa chance. Não vou desperdiçar.",
+    "origem_fala": "Faz tempo que eu espero essa chance. Não vou desperdiçar.",
     "diz": "Faz tempo que eu espero essa chance. Não vou desperdiçar.",
     "tema": "desafiante",
     "quem": "nestor",
     "pergunta": "%s esperou muito por esta chance. Você lembra da sua?"
    },
    {
-    "fonte": "Sábado tem {campeão novo|campeã nova}.",
+    "origem_fala": "Sábado tem {campeão novo|campeã nova}.",
     "diz": "Sábado tem {campeão novo|campeã nova}.",
     "tema": "desafiante",
     "quem": "nestor",
     "pergunta": "%s já anunciou troca de cinturão para sábado. O que você responde para quem acreditou?"
    },
    {
-    "fonte": "%s vai lembrar desse cinturão com saudade.",
+    "origem_fala": "%s vai lembrar desse cinturão com saudade.",
     "diz": "%s vai lembrar desse cinturão com saudade.",
     "tema": "desafiante",
     "quem": "nestor",
     "pergunta": "%s falou em saudade do cinturão. Já pensou na vida sem ele?"
    },
    {
-    "fonte": "Eu nasci para esse cinturão.",
+    "origem_fala": "Eu nasci para esse cinturão.",
     "diz": "Eu nasci para esse cinturão.",
     "tema": "desafiante",
     "quem": "nestor",
     "pergunta": "%s diz que nasceu para o seu cinturão. E você, nasceu ou construiu?"
    },
    {
-    "fonte": "%s não ganha faz tempo. Não vai ser comigo que volta a ganhar.",
+    "origem_fala": "%s não ganha faz tempo. Não vai ser comigo que volta a ganhar.",
     "diz": "%s não ganha faz tempo. Não vai ser comigo que volta a ganhar.",
     "tema": "fase",
     "quem": "jair",
     "pergunta": "%s lembrou que você não ganha faz tempo. O que está dando errado?"
    },
    {
-    "fonte": "Vi as últimas derrotas de %s. Está tudo lá, é só repetir.",
+    "origem_fala": "Vi as últimas derrotas de %s. Está tudo lá, é só repetir.",
     "diz": "Vi as últimas derrotas de %s. Está tudo lá, é só repetir.",
     "tema": "fase",
     "quem": "jair",
     "pergunta": "%s diz que as suas derrotas ensinam o caminho. O que mudou desde a última?"
    },
    {
-    "fonte": "Eu sei como é estar numa fase ruim. Só não vou ajudar %s a sair dela.",
+    "origem_fala": "Eu sei como é estar numa fase ruim. Só não vou ajudar %s a sair dela.",
     "diz": "Eu sei como é estar numa fase ruim. Só não vou ajudar %s a sair dela.",
     "tema": "fase",
     "quem": "jair",
     "pergunta": "%s falou da sua fase com respeito, mas não vai aliviar. O seu emprego está em jogo no sábado?"
    },
    {
-    "fonte": "Empate não paga conta. Desta vez alguém ganha.",
+    "origem_fala": "Empate não paga conta. Desta vez alguém ganha.",
     "diz": "Empate não paga conta. Desta vez alguém ganha.",
     "tema": "empate",
     "quem": "livia",
     "pergunta": "%s quer um vencedor desta vez. Para você, quem ganhou a primeira?"
    },
    {
-    "fonte": "Fiquei com aquela luta entalada. Sábado eu resolvo.",
+    "origem_fala": "Fiquei com aquela luta entalada. Sábado eu resolvo.",
     "diz": "Fiquei com aquela luta entalada. Sábado eu resolvo.",
     "tema": "empate",
     "quem": "livia",
     "pergunta": "Aquele empate ficou entalado em %s. Ficou em você também?"
    },
    {
-    "fonte": "Faltou um round na primeira. Eu trouxe ele hoje.",
+    "origem_fala": "Faltou um round na primeira. Eu trouxe ele hoje.",
     "diz": "Faltou um round na primeira. Eu trouxe ele hoje.",
     "tema": "empate",
     "quem": "livia",

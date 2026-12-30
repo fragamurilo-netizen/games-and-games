@@ -296,7 +296,7 @@ def boxe():
     for l,t,q in L:
         if t not in BOXE_T: continue
         a,c=ringue(l),ringue(q)
-        if a and c: fr.append({"fonte":l,"diz":a,"tema":t,"quem":quem[t],"pergunta":c})
+        if a and c: fr.append({"origem_fala":l,"diz":a,"tema":t,"quem":quem[t],"pergunta":c})
     est=[{"estilo":e,"diz":l,"tema":t,"quem":a,"pergunta":q,"rounds":8 if "quinto" in l else 0} for e,l,a,q,t in B]
     print('boxe:',len(fr),'frases aproveitadas',len(est),'de estilo')
     return {"frases":fr,"estilos":est,"respostas":resp}
