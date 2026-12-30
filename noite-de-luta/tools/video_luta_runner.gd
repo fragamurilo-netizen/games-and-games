@@ -20,6 +20,7 @@ var _win: Array = []
 var _touch: Control
 var _seen_beats := 0
 var _last_shot := ""
+var _cuts := [0.0, 0.0]
 
 
 ## O dedo de quem joga: um círculo claro em cima do botão, alguns quadros antes do toque.
@@ -50,6 +51,11 @@ func _in_window(n: int) -> bool:
 	return _win.any(func(r: Array) -> bool: return n >= int(r[0]) and n <= int(r[1]))
 
 
+## A primeira opção do momento, ou nenhuma com `--deixa`: a luta segue como o motor sorteou.
+func _pick(fs: FightScreen) -> String:
+	return "Deixar com o atleta" if "--deixa" in OS.get_cmdline_user_args() else String((fs._moment.picks as Array)[0].text)
+
+
 ## Um quadro: anda, anota os lances e, dentro de uma janela, guarda a imagem.
 func _tick(fs: FightScreen) -> void:
 	var draw := _in_window(_n + 1)
@@ -64,6 +70,12 @@ func _tick(fs: FightScreen) -> void:
 	if fs._view3d != null and String(fs._view3d._shot) != _last_shot:
 		_last_shot = String(fs._view3d._shot)
 		print("%05d  câmera: %s" % [_n, _last_shot])
+	if fs._stage != null and fs._stage.rigs.size() == 2:
+		for i in 2:
+			var cut := snappedf(float(fs._stage.rigs[i].cut), 0.1)
+			if cut > _cuts[i]:
+				_cuts[i] = cut
+				print("%05d  corte lado=%d: %.1f, sangra %.1f" % [_n, i, cut, fs._stage.rigs[i].bleed])
 	while _seen_beats < fs._bi and _seen_beats < fs._e.beats.size():
 		var b: Dictionary = fs._e.beats[_seen_beats]
 		_seen_beats += 1
@@ -172,10 +184,13 @@ func _ready() -> void:
 				card_since = _n
 				print("%05d  momento: %s" % [_n, fs._moment.title])
 			elif _n - card_since == READ:
-				_tap(_button(fs._moment_card, String((fs._moment.picks as Array)[0].text)))
+				_tap(_button(fs._moment_card, _pick(fs)))
 			elif _n - card_since == READ + 14:
-				print("%05d  escolha: %s" % [_n, (fs._moment.picks as Array)[0].text])
-				fs._moment_card.pick_index(0)
+				print("%05d  escolha: %s" % [_n, _pick(fs)])
+				if "--deixa" in OS.get_cmdline_user_args():
+					fs._moment_card.leave()
+				else:
+					fs._moment_card.pick_index(0)
 				card_since = -1
 		if fs._state == "recap" and _n % 2 == 0:
 			fs._leave_recap()
