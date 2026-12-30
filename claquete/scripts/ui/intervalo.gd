@@ -23,6 +23,8 @@ static func abrir(j) -> void:
 	s.tecla = i.tecla
 	i._monta()
 	Sons.toque("entra")
+	Trilha.porta(true)
+	i.tree_exited.connect(func(): Trilha.porta(false))
 
 
 ## O cartão projetado, com o nome da casa e onde a história parou.

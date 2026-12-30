@@ -397,9 +397,11 @@ func _recolhe() -> void:
 
 func _som() -> void:
 	if AudioServer.get_bus_index("Trailer") < 0:
+		Sons.canal("Cena")       # precisa existir antes, para o volume das cenas valer aqui
 		AudioServer.add_bus()
 		var i := AudioServer.bus_count - 1
 		AudioServer.set_bus_name(i, "Trailer")
+		AudioServer.set_bus_send(i, "Cena")
 		var ec := AudioEffectReverb.new()
 		ec.room_size = 0.72
 		ec.wet = 0.2
@@ -490,11 +492,13 @@ func toca() -> void:
 			return
 	if t >= total: volta(0.0)
 	tocando = true
+	if _volume > 0.0: Trilha.cala(self)
 	if pronto: _ambiencia()
 
 
 func pausa() -> void:
 	tocando = false
+	Trilha.deixa(self)
 	_projetor.stream_paused = true
 	_sala.stream_paused = true
 	for v in _vozes: v.stop()
@@ -538,6 +542,7 @@ func _process(dt: float) -> void:
 			_projetor.stop()
 			_sala.stop()
 			for voz in _vozes: voz.stop()
+			Trilha.deixa(self)
 			acabou.emit()
 	var k := 0
 	while k < cortes.size() - 1 and ini[k + 1] <= t: k += 1

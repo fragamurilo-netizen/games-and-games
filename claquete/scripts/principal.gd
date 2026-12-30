@@ -7,6 +7,7 @@ var prefs := ConfigFile.new()
 var _alvo := {}            ## destino escolhido em "Avançar até": {nome, ate}
 var _veloc_antes := 0
 const SEG_SEMANA := [0.0, 9.0, 3.6, 1.1]   ## duração de uma semana em cada velocidade
+const LARGURA_BOA := 1360.0              ## abaixo dela a página de um lugar encolhe para caber
 ## lugar: [nome, cor, script da tela, prédio do lote, ícone]
 const LUGARES := {
 	"fundador": ["Minha carreira", Color("cfaa59"), "tela_fundador", "escritorio", "pessoas"],
@@ -72,6 +73,7 @@ var veloc := 0
 var relogio := 0.0
 var pulando := 0
 var _caixa_tela: Control
+var _pagina: Control
 var _aviso_tween: Tween
 var _entrada: Tween
 var _historia := []
@@ -88,6 +90,7 @@ func _ready() -> void:
 	if args.has("tool"):
 		get_tree().quit(await load("res://scripts/ferramentas/ferramentas.gd").new().rodar(args.tool, args, self))
 		return
+	Sons.liga(get_tree())
 	var vieram := Mudanca.ao_abrir()
 	if prefs.load(PREFS) != OK: prefs.clear()
 	_aplicar_preferencias()
@@ -173,6 +176,7 @@ func mostrar_menu() -> void:
 	local = ""
 	Ui.destaque = Ui.AMARELO
 	Ui.limpar(self)
+	Trilha.pede()
 	add_child(load("res://scripts/ui/menu.gd").new().com(self))
 
 
@@ -200,6 +204,7 @@ func iniciar(mundo: Mundo) -> void:
 	_caixa_tela = Control.new()
 	_caixa_tela.set_anchors_preset(PRESET_FULL_RECT)
 	_caixa_tela.visible = false
+	_caixa_tela.resized.connect(_ajusta_pagina)
 	add_child(_caixa_tela)
 	add_child(hud)
 	lia = PainelLia.novo(self)
@@ -366,19 +371,33 @@ func _monta_tela() -> void:
 	corpo = MarginContainer.new()
 	Ui.enche(corpo)
 	var cab := Ui.margem(alto, 22, 13, 20, 9)
-	cab.resized.connect(func(): telao.define_topo(Hud.ALTO + cab.size.y))
 	var tudo := Ui.coluna([cab, Ui.enche(Ui.margem(corpo, 20, 6, 20, 14))], 0)
-	tudo.set_anchors_preset(PRESET_FULL_RECT)
-	tudo.offset_top = Hud.ALTO
-	tudo.offset_left = hud.lado()
+	cab.resized.connect(func(): telao.define_topo(Hud.ALTO + cab.size.y * tudo.scale.y))
 	_caixa_tela.add_child(tudo)
+	_pagina = tudo
 	corpo.add_child(tela_no)
+	_ajusta_pagina()
+	tudo.minimum_size_changed.connect(_ajusta_pagina)
 	if rol.size(): tela_no.repoe.call_deferred(rol)
 	hud.modo(false)
 	lote.visible = false
 	hud.atualiza()
 	lia.atualiza()
 	_camada()
+
+
+## A página ocupa o espaço ao lado do menu. Com a interface grande ou a janela estreita ela encolhe só o que falta,
+## para nenhum número ou botão sair da tela.
+func _ajusta_pagina() -> void:
+	if not is_instance_valid(_pagina): return
+	var sobra := Vector2(_caixa_tela.size.x - hud.lado(), _caixa_tela.size.y - Hud.ALTO)
+	var quer := maxf(LARGURA_BOA, _pagina.get_combined_minimum_size().x)
+	if is_instance_valid(tela_no) and is_instance_valid(tela_no._raiz): quer = maxf(quer, tela_no._raiz.get_combined_minimum_size().x + 40.0)
+	var k := clampf(sobra.x / quer, 0.5, 1.0)
+	if is_equal_approx(k, _pagina.scale.x) and _pagina.size.is_equal_approx(sobra / k): return
+	_pagina.scale = Vector2(k, k)
+	_pagina.position = Vector2(hud.lado(), Hud.ALTO)
+	_pagina.size = sobra / k
 
 
 ## Alto do lugar, sobre o cenário nítido: a etapa a que ele pertence, o nome em letra de cartaz e para que serve.
@@ -415,6 +434,7 @@ func avisar(t: String, arte := "") -> void:
 
 
 func atualizar() -> void:
+	Trilha.pede(m.ano())
 	if local != "":
 		_monta_tela()
 		return
@@ -432,6 +452,7 @@ func define_veloc(v: int) -> void:
 	if v > 0 and m and not m.pendencias.is_empty():   # o tempo só anda depois da resposta
 		if not camada.visible: decidir_agora()
 		v = 0
+	if (v > 0) != (veloc > 0): Sons.toque("claquete" if v > 0 else "entra", 0.55)
 	veloc = v
 	if v == 0:
 		pulando = 0
@@ -547,13 +568,18 @@ func avancar(maximo: int) -> void:
 
 # ---------- camada de cima: decisões, menu e fim
 
+## A camada que fica por cima de tudo. O menu inicial limpa a da partida, então quem abre algo por lá cria a sua.
+func por_cima() -> Control:
+	if not is_instance_valid(camada) or not camada.is_inside_tree():
+		camada = Control.new()
+		camada.set_anchors_preset(PRESET_FULL_RECT)
+		camada.visible = false
+		add_child(camada)
+	return camada
+
+
 func janela(conteudo: Control, largura := 640.0, fecha := false) -> void:
-	if m == null:   # o menu inicial não tem a camada da partida
-		if not is_instance_valid(camada) or not camada.is_inside_tree():
-			camada = Control.new()
-			camada.set_anchors_preset(PRESET_FULL_RECT)
-			add_child(camada)
-	Ui.limpar(camada)
+	Ui.limpar(por_cima())
 	camada.visible = true
 	if fecha: camada.set_meta("fecha", true)
 	elif camada.has_meta("fecha"): camada.remove_meta("fecha")
@@ -657,6 +683,9 @@ func _aplicar_preferencias() -> void:
 	get_window().content_scale_factor = clampf(float(prefs.get_value("geral", "escala", 100)) / 100.0, 0.9, 1.25)
 	Engine.max_fps = maxi(0, int(Opcoes.ler(self, "quadros")))
 	Ui.calmo = Opcoes.ler(self, "calmo")
+	for c in Sons.CANAIS: Sons.volume(c, float(Opcoes.ler(self, Sons.CANAIS[c])))
+	Trilha.fixa = str(Opcoes.ler(self, "banda"))
+	if m: Trilha.pede(m.ano())
 
 
 func _preferencia(k: String, v: Variant) -> void:

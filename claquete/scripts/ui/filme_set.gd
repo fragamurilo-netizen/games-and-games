@@ -26,6 +26,7 @@ static func monta(t: Tela, f: Dictionary) -> Control:
 	ambiente.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var gravador := AudioStreamPlayer.new()
 	gravador.volume_db = -20.0
+	gravador.bus = Sons.canal("Cena")
 	ambiente.add_child(gravador)
 	ambiente.tooltip_text = "Monitorar o microfone da locação"
 	ambiente.pressed.connect(func():

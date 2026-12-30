@@ -99,6 +99,8 @@ func refaz() -> void:
 	_raiz = monta()
 	add_child(_raiz)
 	_raiz.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_raiz.minimum_size_changed.connect(jogo._ajusta_pagina)
+	jogo._ajusta_pagina()
 	if is_instance_valid(_atalhos): _enche_atalhos()
 	if rol.size(): repoe.call_deferred(rol)
 

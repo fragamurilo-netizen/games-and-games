@@ -18,6 +18,9 @@ var _bilhetes: Array[Bilhete] = []
 var _quadro: Fotograma
 var _caixa: VBoxContainer
 var _grade: GridContainer
+var _meio: Control
+var _k := 1.0              ## encolhe a cena inteira quando os ingressos não cabem na altura
+var _olhar := 0            ## quadros até conferir se tudo coube
 var _abriu := 0
 
 
@@ -200,9 +203,10 @@ func _monta() -> void:
 	veu.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(veu)
 	veu.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	var meio := CenterContainer.new()
+	var meio := Control.new()
+	meio.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(meio)
-	meio.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_meio = meio
 	_quadro = Fotograma.novo(a)
 	_grade = Ui.grade(_colunas(), [], 14)
 	_grade.add_theme_constant_override("v_separation", 12)
@@ -215,8 +219,14 @@ func _monta() -> void:
 		_grade.add_child(Ui.cresce(b))
 	_caixa = Ui.coluna([Ui.linha([_quadro, Ui.cresce(_recado(m, c))], 0), _grade, _pe(m)], 16)
 	meio.add_child(_caixa)
+	_caixa.set_anchors_preset(PRESET_CENTER)
+	for l in ["left", "top", "right", "bottom"]: _caixa.set("offset_" + l, 0.0)   # do tamanho do conteúdo, nem mais nem menos
+	_caixa.grow_horizontal = GROW_DIRECTION_BOTH
+	_caixa.grow_vertical = GROW_DIRECTION_BOTH
 	resized.connect(_encaixa)
-	_grade.resized.connect(_altura)
+	_grade.resized.connect(func():
+		_altura()
+		_olhar = 2)
 	_encaixa()
 	Sons.toque("entra")
 	if Ui.calmo or not is_inside_tree(): return
@@ -232,7 +242,15 @@ func _colunas() -> int:
 
 
 func _encaixa() -> void:
-	var w := minf(1400.0, size.x - 64.0)
+	_k = 1.0
+	_arruma()
+
+
+func _arruma() -> void:
+	_meio.scale = Vector2(_k, _k)
+	_meio.size = size / _k
+	_olhar = 2
+	var w := minf(1400.0, _meio.size.x - 64.0)
 	var c := _colunas()
 	_caixa.custom_minimum_size.x = w
 	for b in _bilhetes: b.custom_minimum_size = Vector2((w - 14.0 * (c - 1)) / c, 104.0)
@@ -241,8 +259,19 @@ func _encaixa() -> void:
 
 ## O quadro ocupa o que sobra depois dos ingressos, que crescem com o texto.
 func _altura() -> void:
-	var alto := clampf(size.y - 122.0 - maxf(104.0, _grade.size.y), 230.0, minf(520.0, _caixa.custom_minimum_size.x * 0.56 * 0.5833 + 44.0))
+	var alto := clampf(_meio.size.y - 122.0 - maxf(104.0, _grade.size.y), 230.0, minf(520.0, _caixa.custom_minimum_size.x * 0.56 * 0.5833 + 44.0))
 	_quadro.custom_minimum_size = Vector2((alto - 44.0) / 0.5833 + 20.0, alto)
+
+
+## Oito ingressos com a interface grande não cabem na tela: a cena encolhe até o último aparecer inteiro.
+func _process(_dt: float) -> void:
+	if _olhar <= 0: return
+	_olhar -= 1
+	if _olhar > 0: return
+	var quer := _caixa.get_combined_minimum_size().y + 20.0
+	if quer <= _meio.size.y + 1.0 or _k <= 0.6: return
+	_k = maxf(0.6, _k * maxf(0.8, _meio.size.y / quer))
+	_arruma()
 
 
 ## A folha ao lado do quadro: por onde o recado chegou, título, texto e, no pé, de quem e do que se fala.

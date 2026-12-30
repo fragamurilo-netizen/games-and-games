@@ -16,6 +16,8 @@ var _marca_h := 0
 var claquete: Claquete
 var bot_vel: Array[Button] = []
 var caixa_l: Label
+var pular_b: Button
+var _larg := 0.0               ## largura para a qual a barra foi arrumada
 var saldo_l: Label
 var lia_b: Button
 var conselho: PanelContainer
@@ -101,6 +103,18 @@ func _ready() -> void:
 	conselho.position = Vector2(lado() + 16, ALTO + 14)
 	_ult_caixa = m.estudio.caixa
 	atualiza()
+	resized.connect(_aperta)
+	_aperta()
+
+
+## Janela estreita ou interface grande: a barra perde os enfeites antes de perder um comando.
+func _aperta() -> void:
+	if size.x < 10.0 or absf(size.x - _larg) < 1.0: return
+	_larg = size.x
+	claquete.custom_minimum_size.x = 346.0 if _larg >= 1500.0 else 184.0
+	nome_l.custom_minimum_size.x = 214.0 if _larg >= 1400.0 else 150.0
+	pular_b.text = "Avançar" if _larg >= 1360.0 else ""
+	_fita()
 
 
 ## Sombra que a moldura joga sobre a tela: dá a ela a espessura de um letreiro.
@@ -169,7 +183,8 @@ func _relogio() -> Control:
 		var b := Ui.bot_ic(x[0], func(): jogo.define_veloc(x[1]), x[2], 18)
 		bot_vel.append(b)
 		marcha.add_child(b)
-	var l := Ui.linha([claquete, visor(marcha, 4), Ui.bot_ic("pular", func(): jogo.pular(), "Avançar até acontecer algo importante (4)", 18, "Avançar")], 6)
+	pular_b = Ui.bot_ic("pular", func(): jogo.pular(), "Avançar até acontecer algo importante (4)", 18, "Avançar")
+	var l := Ui.linha([claquete, visor(marcha, 4), pular_b], 6)
 	var ate := MenuButton.new()
 	ate.flat = false
 	ate.icon = Icone.tex("desce", 12, Ui.TINTA)
@@ -378,20 +393,28 @@ func atualiza() -> void:
 func _fita() -> void:
 	Ui.limpar(fita)
 	var fs := m.meus().filter(func(f): return f.fase not in ["catalogo", "cancelado"])
-	for f in fs.slice(0, 4):
+	var livre := (_larg if _larg > 0.0 else 1600.0) - lado() - 32.0 - (178.0 if _larg >= 1400.0 else 144.0)
+	var cabe := maxi(1, int(livre / (260.0 if _larg >= 1400.0 else 222.0)))
+	if fs.size() > cabe: cabe = maxi(1, int((livre - 92.0) / (260.0 if _larg >= 1400.0 else 222.0)))
+	for f in fs.slice(0, cabe):
 		fita.add_child(_quadro(f))
+	if fs.size() > cabe:
+		var mais := Ui.clicavel(Ui.coluna([Ui.ao_lado(Ui.tit("+%d" % (fs.size() - cabe), 26), HORIZONTAL_ALIGNMENT_CENTER), Ui.ao_lado(Ui.rot("em curso", 13, Ui.CINZA), HORIZONTAL_ALIGNMENT_CENTER)], -2), func(): jogo.ir("filmes"), false, 10, Ui.PAINEL2)
+		mais.custom_minimum_size = Vector2(84, 84)
+		mais.tooltip_text = ", ".join(fs.slice(cabe).map(func(f): return f.titulo))
+		fita.add_child(mais)
 	var novo := Ui.clicavel(Ui.linha([Icone.no("mais", 26, Ui.AMARELO), Ui.rot("Novo projeto", 16, Ui.TINTA, true)], 8), func(): jogo.ir("roteiros"), false, 14, Ui.PAINEL2)
-	novo.custom_minimum_size = Vector2(170, 84)
+	novo.custom_minimum_size = Vector2(170 if _larg >= 1400.0 else 136, 84)
 	fita.add_child(novo)
 
 
 func _quadro(f: Dictionary) -> Control:
 	var s := situacao(m, f)
 	var tx := Ui.coluna([Ui.corta(Ui.rot(f.titulo, 16, Ui.TINTA, true)), Ui.corta(Ui.rot(s.txt, 13, s.cor)), Ui.barra(s.pct, s.cor, 6)], 3)
-	tx.custom_minimum_size.x = 176
+	tx.custom_minimum_size.x = 176 if _larg >= 1400.0 else 138
 	tx.alignment = BoxContainer.ALIGNMENT_CENTER
 	var q := Ui.clicavel(Ui.linha([Poster.novo(m, f, 48), tx], 10), jogo.abrir_filme.bind(f.id), false, 6, Ui.PAINEL2)
-	q.custom_minimum_size = Vector2(252, 84)
+	q.custom_minimum_size = Vector2(252 if _larg >= 1400.0 else 214, 84)
 	return q
 
 
@@ -437,6 +460,7 @@ func _aconselha() -> void:
 	var t: Dictionary = ts[0] if ts else {}
 	var s := "%s|%s|%d" % [t.get("id", ""), t.get("txt", ""), ts.size()]
 	if s == _assinatura and conselho.get_child_count() > 0: return
+	if _assinatura != "" and t.get("urg", "") == "agora": Sons.toque_raro("aviso", 0.55, 10.0)
 	_assinatura = s
 	Ui.limpar(conselho)
 	conselho.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
@@ -472,6 +496,7 @@ func _aconselha() -> void:
 
 ## Dinheiro que entrou ou saiu escorrega para fora do caixa.
 func _moeda(d: float) -> void:
+	if d > 0.0 and d > absf(m.estudio.caixa) * 0.02: Sons.toque_raro("moeda", 0.6, 7.0)
 	if Ui.calmo or not caixa_l.is_visible_in_tree(): return
 	var l := Ui.fixa(Ui.tit(("+" if d > 0 else "") + m.dinheiro(d), 24), Color("8fe3a5") if d > 0 else Color("ff9c86"))
 	Ui.sombreia(l)
@@ -578,7 +603,7 @@ class Claquete extends Control:
 		var f := Ui.titulo
 		draw_string(f, Vector2(13, 41), data, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, GIZ)
 		var dx := f.get_string_size(data, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x + 26.0
-		draw_string(Ui.texto, Vector2(dx, 39), QuadroLugar._cabe(fase, w - dx - 11.0, 13), HORIZONTAL_ALIGNMENT_RIGHT, w - dx - 11.0, 13, Color(GIZ, 0.66))
+		if w - dx > 70.0: draw_string(Ui.texto, Vector2(dx, 39), QuadroLugar._cabe(fase, w - dx - 11.0, 13), HORIZONTAL_ALIGNMENT_RIGHT, w - dx - 11.0, 13, Color(GIZ, 0.66))
 		draw_rect(Rect2(12, 46, w - 24, 2), Color(1, 1, 1, 0.10))
 		if pct > 0.0: draw_rect(Rect2(12, 46, (w - 24) * pct, 2), Color("ffc94a"))
 

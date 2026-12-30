@@ -42,6 +42,7 @@ func _exit_tree() -> void:
 	Ui.limpa()
 	Lustro.limpa()
 	Sons.limpa()
+	Trilha.eu = null
 	Espelho.limpa()
 	Decisao._mat = null
 

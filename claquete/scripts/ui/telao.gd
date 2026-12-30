@@ -93,6 +93,7 @@ var _olho := Vector2.ZERO
 var _inteiro := 0.0
 var _razao := Vector2.ONE
 var inteiro := false          ## a pessoa pediu para ver só o cenário
+var fixo := false             ## a pintura não acompanha o ponteiro: há chaves presas a ela
 var com_epoca := true         ## a cor segue a película da década
 
 
@@ -194,7 +195,7 @@ func mostra(n: String, ano_ := 2027) -> void:
 		_mat.set_shader_parameter("cena", pintura(n))
 		_troca = 1.0 if Ui.calmo else 0.0
 		_chegou = 1.0 if Ui.calmo and pronta(n) else 0.0
-		_zoom = 1.035 if Ui.calmo else 1.085
+		_zoom = 1.0 if fixo else (1.035 if Ui.calmo else 1.085)
 	visible = true
 	if inteiro: _inteiro = 1.0
 	acorda()
@@ -260,7 +261,7 @@ func _process(dt: float) -> void:
 	if _inteiro != alvo_i:
 		_inteiro = alvo_i if Ui.calmo else move_toward(_inteiro, alvo_i, dt / 0.4)
 		muda = true
-	if not Ui.calmo:
+	if not Ui.calmo and not fixo:
 		var z := lerpf(_zoom, 1.035, 1.0 - exp(-dt * 2.6))
 		if absf(z - _zoom) > 0.00004:
 			_zoom = z

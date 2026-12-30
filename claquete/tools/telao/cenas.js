@@ -549,3 +549,36 @@ CENAS.titulo = P => {
   P.partes = partes;
 };
 CENAS.titulo.w = 2048; CENAS.titulo.h = 1152; CENAS.titulo.q = 0.86;
+
+// Um rolo solto, para o projetor da cabine girar de verdade. Mesmas medidas do pintado: 168 e 138 de raio.
+CENAS.rolo = P => { rolo(P, 170, 170, 168, '#aab4ba', 0.3); P.anel(170, 170, 112, 112, cor('#1c1214', 0.75), 46); rolo(P, 170, 170, 60, '#c2cacf', 0.3); };
+Object.assign(CENAS.rolo, { w: 340, h: 340 });
+
+// Cabine de projeção: a casa das opções. O projetor fica à direita; o meio é escuro porque a ficha de papel o cobre.
+CENAS.cabine = P => {
+  const g = P.x; P.tijolo(0, 0, P.w, 660, '#5a4238', { l: 84, a: 32 }); P.grao([[0, 0], [P.w, 0], [P.w, 660], [0, 660]], 0.4);
+  P.ret(0, 640, P.w, 440, P.linear(0, 640, 0, 1080, [[0, '#2c4a44'], [0.35, '#20372f'], [1, '#0b1413']])); P.grao([[0, 640], [P.w, 640], [P.w, 1080], [0, 1080]], 0.3); P.ret(0, 630, P.w, 12, P.linear(0, 630, 0, 642, [[0, '#e0b366'], [1, '#6b4a1c']]));
+  P.ret(0, 0, P.w, P.h, P.radial(1330, 380, 1500, [[0, '#ffb35c', 0.34], [0.35, '#5a3020', 0.25], [1, '#060406', 0.88]]));
+  // conduítes, caixa de luz e aviso
+  for (const [y, c] of [[34, '#8a6a4a'], [56, '#6e7d80']]) { P.ret(0, y, P.w, 11, P.linear(0, y, 0, y + 11, [[0, claro(c, 0.3)], [0.4, c], [1, escuro(c, 0.55)]])); for (let x = 90; x < P.w; x += 330) P.redondo(x, y - 4, 26, 19, 4, escuro(c, 0.2)); }
+  P.redondo(420, 96, 90, 128, 6, P.linear(420, 96, 510, 224, [[0, '#79858a'], [1, '#39434a']])); for (let i = 0; i < 6; i++) P.redondo(436 + (i % 2) * 34, 116 + Math.floor(i / 2) * 32, 22, 22, 3, i === 3 ? '#d24a3a' : '#20262a'); P.traco([[465, 96], [465, 62]], '#6e7d80', 8);
+  // prateleira com latas, garrafa térmica e rádio no canto de baixo
+  P.camada(p => p.ret(0, 902, 400, 60, cor('#000000', 0.6)), { borrao: 16 }); P.ret(0, 884, 392, 20, P.linear(0, 884, 0, 904, [[0, '#9a6c3e'], [1, '#3c2412']]));
+  const lata = (x, y, r, c, n) => { for (let i = 0; i < n; i++) { const b = y - i * 25; P.redondo(x - r, b - 23, r * 2, 23, 5, P.linear(x - r, 0, x + r, 0, [[0, escuro(c, 0.45)], [0.3, claro(c, 0.35)], [0.55, c], [1, escuro(c, 0.6)]])); P.ret(x - r, b - 15, r * 2, 2, cor('#000000', 0.35)); if (i % 2 === 0) { P.redondo(x - r * 0.5, b - 19, r, 14, 2, '#efe3c4'); P.ret(x - r * 0.4, b - 14, r * 0.62, 3, cor('#3a2a20', 0.7)); } } P.oval(x, y - n * 25, r * 0.98, 8, claro(c, 0.18)); };
+  lata(110, 884, 88, '#9aa3a8', 5); lata(286, 884, 72, '#b0894a', 3); P.redondo(196, 762, 0, 0, 0, '#000');
+  // projetor de 35 mm visto de lado, com a lanterna acesa
+  const X = 1560, Y = 430; P.camada(p => { p.redondo(X - 250, 300, 560, 760, 60, cor('#000000', 0.55)); }, { borrao: 40 });
+  P.poli([[X - 70, 700], [X + 170, 700], [X + 236, 1080], [X - 150, 1080]], P.linear(X - 150, 0, X + 236, 0, [[0, '#59656b'], [0.3, '#38434a'], [1, '#12181c']])); P.ret(X - 96, 690, 300, 24, P.linear(0, 690, 0, 714, [[0, '#93a2a8'], [1, '#2a3338']]));
+  P.redondo(X + 20, Y - 60, 270, 320, 26, P.linear(X + 20, Y - 60, X + 290, Y + 260, [[0, '#8fa19d'], [0.25, '#4c6560'], [1, '#14201e']])); P.redondo(X + 62, Y - 22, 186, 26, 10, '#0f1716'); for (let i = 0; i < 9; i++) P.ret(X + 72 + i * 19, Y - 18, 9, 18, cor('#ffb45a', 0.85)); P.luz(X + 155, Y - 10, 260, '#ffb45a', 0.7, 130);
+  P.oval(X + 158, Y + 122, 66, 66, P.linear(X + 92, Y + 56, X + 224, Y + 188, [[0, '#c6d2ce'], [1, '#22302c']])); P.oval(X + 158, Y + 122, 52, 52, P.radial(X + 158, Y + 122, 52, [[0, '#fff6da'], [0.35, '#ffd58a'], [0.8, '#e0722a'], [1, '#5a1f0e']])); P.luz(X + 158, Y + 122, 300, '#ff9a4a', 0.6); P.redondo(X + 140, Y - 176, 58, 120, 10, P.linear(X + 140, 0, X + 198, 0, [[0, '#7d8f8a'], [1, '#1d2a28']]));
+  P.redondo(X - 130, Y - 30, 172, 262, 16, P.linear(X - 130, 0, X + 42, 0, [[0, '#a7b4b6'], [0.3, '#5d6c70'], [1, '#1f282b']])); P.redondo(X - 108, Y - 8, 124, 216, 8, '#1a2124'); for (const [a, b, r] of [[-46, 26, 24], [-46, 96, 19], [-46, 164, 24]]) { P.oval(X + a, Y + b, r, r, P.linear(X + a - r, Y + b - r, X + a + r, Y + b + r, [[0, '#e6ecee'], [1, '#4d5a5e']])); P.oval(X + a, Y + b, r * 0.35, r * 0.35, '#1a2124'); }
+  P.curva([[X - 60, Y - 210], [X - 78, Y - 60], [X - 70, Y + 26], [X - 22, Y + 60], [X - 66, Y + 96], [X - 22, Y + 130], [X - 70, Y + 168], [X - 40, Y + 250], [X + 10, Y + 330]], '#160e10', 13); P.curva([[X - 60, Y - 210], [X - 78, Y - 60], [X - 70, Y + 26], [X - 22, Y + 60], [X - 66, Y + 96], [X - 22, Y + 130], [X - 70, Y + 168], [X - 40, Y + 250], [X + 10, Y + 330]], cor('#ffcf9a', 0.35), 3);
+  P.redondo(X - 236, Y + 56, 116, 62, 8, P.linear(0, Y + 56, 0, Y + 118, [[0, '#e0c07a'], [0.4, '#a87a34'], [1, '#4a3010']])); P.redondo(X - 268, Y + 48, 40, 78, 8, P.linear(0, Y + 48, 0, Y + 126, [[0, '#cfd8da'], [1, '#30393c']])); P.oval(X - 268, Y + 87, 9, 34, '#fffbe8');
+  P.traco([[X - 44, Y - 30], [X - 30, Y - 150]], '#39444a', 20); P.traco([[X + 10, Y + 230], [X + 60, Y + 330]], '#39444a', 20); rolo(P, X - 30, Y - 214, 168, '#aab4ba', 0.3); P.anel(X - 30, Y - 214, 112, 112, cor('#1c1214', 0.75), 46); rolo(P, X - 30, Y - 214, 60, '#c2cacf', 0.3); rolo(P, X + 70, Y + 372, 138, '#aab4ba', 0.9); P.anel(X + 70, Y + 372, 84, 84, cor('#1c1214', 0.75), 30); rolo(P, X + 70, Y + 372, 52, '#c2cacf', 0.9);
+  // o facho atravessa a sala por trás da ficha
+  P.feixe(X - 272, Y + 87, 40, -120, 250, 560, '#ffe9c0', 0.55, 12, 0.35); P.luz(X - 276, Y + 87, 190, '#fff1cf', 1, 120); P.luz(X - 276, Y + 87, 700, '#ffc67a', 0.4, 300); P.poeira(260, 60, 90, 1300, 620, '#fff0d0', 0.75, 2.4);
+  // lâmpada de serviço e cartaz de aviso
+  P.traco([[700, 0], [700, 52]], '#15100f', 5); P.poli([[664, 84], [736, 84], [716, 50], [684, 50]], '#2f5a50'); P.lampada(700, 88, 10, '#ffd08a', 0.9); P.luz(700, 150, 420, '#ffc67a', 0.35, 260);
+  P.camada(p => { p.redondo(-60, 980, 520, 200, 20, '#040303'); p.redondo(1180, 1010, 900, 200, 20, '#040303'); }, { borrao: 26 }); P.vinheta(0.7, 0.62, 0.42, 0.8); P.manchas(0.12, 1.2);
+};
+

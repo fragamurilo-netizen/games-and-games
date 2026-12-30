@@ -44,14 +44,14 @@ cliques() {
   XDG_DATA_HOME="$2/cliques_$1" timeout 240s godot --headless --path . -- --tool=cliques --so="$1" > "$2/cliques_$1.log" 2>&1 || echo "FALHOU: a parte $1 parou no meio" >> "$2/cliques_$1.log"
 }
 export -f cliques
-printf '%s\n' visual visual2 decisoes conforto sorteio tarefas marca carreira lugares | xargs -P "${JOBS:-$n}" -I{} bash -c 'cliques "$1" "$2"' _ {} "$log"
+printf '%s\n' visual visual2 decisoes conforto sorteio tarefas marca carreira lugares cabine | xargs -P "${JOBS:-$n}" -I{} bash -c 'cliques "$1" "$2"' _ {} "$log"
 for f in "$log"/cliques_*.log; do
   if grep -qE 'SCRIPT ERROR|^ERROR:|FALHOU' "$f" || ! grep -q ' 0 falhas' "$f"; then cat "$f"; exit 1; fi
   echo "$(basename "$f" .log): $(grep 'verificações' "$f")"
 done
 
 export -f grupo
-printf '%s\n' bastidores:{0..3} partidas:{0..4} dados regras talentos series viagens jornal estatisticas acervo noites sets mercado fundador direcao diretoria trajetoria oficina mirins exibicao conjunto selo rivais novidades estrelato atalhos vivencia marca decisoes | xargs -P "${JOBS:-$n}" -I{} bash -c 'grupo "$1" "$2"' _ {} "$log"
+printf '%s\n' bastidores:{0..3} partidas:{0..4} dados regras talentos series viagens jornal estatisticas acervo noites sets mercado fundador direcao diretoria trajetoria oficina mirins exibicao conjunto selo rivais novidades estrelato atalhos vivencia marca decisoes sons | xargs -P "${JOBS:-$n}" -I{} bash -c 'grupo "$1" "$2"' _ {} "$log"
 ruim=0
 for f in "$log"/*.txt; do
   echo "-- $(basename "$f" .txt)"; tail -n +3 "$f" | grep -v '^$'

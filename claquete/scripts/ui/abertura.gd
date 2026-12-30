@@ -184,6 +184,7 @@ func _process(dt: float) -> void:
 		t = dur
 		tocando = false
 		quadro(t)
+		Trilha.deixa(self)
 		acabou.emit()
 		return
 	quadro(t)
@@ -198,7 +199,9 @@ static func partitura(d: Dictionary) -> Array:
 
 
 func _toca(_antes: float) -> void:
-	if _ja == 0: _ordem = partitura(marca)
+	if _ja == 0:
+		_ordem = partitura(marca)
+		if _ordem: Trilha.cala(self)
 	while _ja < _ordem.size() and float(_ordem[_ja][0]) <= t:
 		var n: Array = _ordem[_ja]
 		_ja += 1

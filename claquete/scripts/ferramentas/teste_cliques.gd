@@ -2,7 +2,7 @@ extends RefCounted
 ## Cliques de verdade, com o ponteiro, nas telas em que a pessoa escolhe e prende. --tool=cliques roda tudo; --so=decisoes, só uma parte.
 ## Cada parte começa numa partida nova: o ci.sh roda todas ao mesmo tempo.
 
-const PARTES := ["sorteio", "tarefas", "conforto", "visual", "visual2", "marca", "decisoes", "carreira", "lugares"]
+const PARTES := ["sorteio", "tarefas", "conforto", "visual", "visual2", "marca", "decisoes", "carreira", "lugares", "cabine"]
 
 var jogo: Node
 var falhas := 0
@@ -181,6 +181,51 @@ func _conforto() -> void:
 	var ini := Time.get_ticks_msec()
 	Opcoes.guarda(jogo)
 	print("    cópia da semana em %d ms" % (Time.get_ticks_msec() - ini))
+
+
+## As opções na cabine de projeção: latas, chaves, tiras, discos e a mesa de som, com e sem partida aberta.
+func _cabine() -> void:
+	var abre := func(aba: String) -> Cabine:
+		jogo.opcoes(aba)
+		await passa()
+		return jogo.camada.find_children("*", "Cabine", true, false)[0]
+	var c: Cabine = await abre.call("tela")
+	for l in c._latas:
+		await clica(l)
+		ok(c.aba == l.get_meta("aba") and c._corpo.get_child_count() > 0 and c._visor.get_child_count() > 0 and c._titulo.text == String(l.nome).to_upper(), "a lata %s abre a ficha e muda o aparelho" % l.nome)
+	c = await abre.call("tempo")
+	var antes: bool = Opcoes.ler(jogo, "pausa_vermelho")
+	var chave: Cabine.Chave = c._corpo.find_children("*", "Button", true, false).filter(func(x): return x is Cabine.Chave)[1]
+	await clica(chave)
+	ok(Opcoes.ler(jogo, "pausa_vermelho") != antes and chave.ligada != antes, "a chave do caixa negativo vira e guarda")
+	await clica(chave)
+	ok(Opcoes.ler(jogo, "pausa_vermelho") == antes, "e volta")
+	await clica(botoes(c, "Curta")[0])
+	ok(int(Opcoes.ler(jogo, "ritmo")) == 60, "a tira escolhe o ritmo da semana")
+	c = await abre.call("som")
+	var fader: Cabine.Fader = c._visor.find_children("*", "Control", true, false).filter(func(x): return x is Cabine.Fader)[1]
+	await clica(fader)
+	ok(absi(int(Opcoes.ler(jogo, "musica")) - 50) <= 10 and fader.valor == int(Opcoes.ler(jogo, "musica")), "clicar no meio do trilho põe a música perto da metade: %d" % fader.valor)
+	fader.grab_focus()
+	var v: int = fader.valor
+	await tecla(KEY_UP)
+	ok(fader.valor == v + 5, "a seta sobe o volume de 5 em 5")
+	var discos := c._corpo.find_children("*", "Control", true, false).filter(func(x): return x is Cabine.Disco)
+	ok(discos.size() == Trilha.FAIXAS.size() + 1, "um disco por banda e um para acompanhar a época")
+	var neon: Array = discos.filter(func(d): return d.id == "neon")
+	await clica(neon[0])
+	ok(Opcoes.ler(jogo, "banda") == "neon" and Trilha.vez(1950) == "neon", "o disco prende a banda")
+	await clica(botoes(jogo.camada, "Voltar ao padrão")[0])
+	await passa()
+	ok(Opcoes.ler(jogo, "banda") == "" and int(Opcoes.ler(jogo, "ritmo")) == 100 and int(Opcoes.ler(jogo, "musica")) == Opcoes.PADRAO.musica, "voltar ao padrão desfaz tudo")
+	await tecla(KEY_ESCAPE)
+	ok(not jogo.camada.visible, "Esc fecha as opções")
+	jogo.mostrar_menu()
+	await passa()
+	for a in Opcoes.ABAS:
+		c = await abre.call(a[0])
+		ok(c.aba == a[0] and c._corpo.get_child_count() > 0, "sem partida aberta, a ficha %s funciona" % a[1])
+	ok(botoes(jogo.camada, "Voltar à pausa").is_empty(), "sem partida não há pausa para voltar")
 
 
 ## Mudar o visual no meio da carreira, em duas partes: modelo pronto, desfazer, refazer e abas; depois cor, miniatura e confirmar.

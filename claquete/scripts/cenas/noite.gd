@@ -59,8 +59,10 @@ func _abre_noite(jogo_, p_: Dictionary) -> Noite:
 	pn.add_child(Ui.coluna([Ui.enche(lado), pe], 14))
 	for i in 5:
 		var v := AudioStreamPlayer.new()
+		v.bus = Sons.canal("Cena")
 		add_child(v)
 		_vozes.append(v)
+	Trilha.cala(self)
 	monta()
 	segue()
 	return self

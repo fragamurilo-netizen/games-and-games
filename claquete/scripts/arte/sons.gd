@@ -2,7 +2,7 @@ class_name Sons
 extends RefCounted
 ## Mesa de som do jogo: canais separados para música, interface e cena, e notas avulsas da orquestra de bolso (Som).
 
-const CANAIS := {"Musica": "musica", "Interface": "interface", "Cena": "cena"}
+const CANAIS := {"Musica": "musica", "Interface": "interface", "Cena": "cena"}     ## canal: preferência que guarda o volume
 
 
 static func canal(nome: String) -> String:
@@ -43,6 +43,8 @@ static func nota(dono: Node, vozes: Array[AudioStreamPlayer], instrumento: Strin
 const PASTA := "res://assets/sons/"
 static var _toques: Array[AudioStreamPlayer] = []
 static var _ultimo := 0
+static var _raros := {}
+static var _forte := 0          ## último som que não é só o ponteiro passando
 
 
 ## Som curto de botão, página ou aviso. Os arquivos nascem em tools/sons.
@@ -51,6 +53,7 @@ static func toque(nome: String, forca := 1.0) -> void:
 	var agora := Time.get_ticks_msec()
 	if nome == "passa" and agora - _ultimo < 45: return
 	_ultimo = agora
+	if nome != "passa": _forte = agora
 	var v: AudioStreamPlayer = null
 	for x in _toques: if is_instance_valid(x) and not x.playing: v = x
 	if v == null:
@@ -64,6 +67,27 @@ static func toque(nome: String, forca := 1.0) -> void:
 	v.volume_db = linear_to_db(clampf(forca, 0.01, 1.0))
 	v.pitch_scale = randf_range(0.985, 1.015)
 	v.play()
+
+
+## O mesmo, para o que pode acontecer muitas vezes seguidas: respeita um intervalo em segundos.
+static func toque_raro(nome: String, forca: float, intervalo: float) -> void:
+	var agora := Time.get_ticks_msec()
+	if agora < int(_raros.get(nome, 0)): return
+	_raros[nome] = agora + int(intervalo * 1000.0)
+	toque(nome, forca)
+
+
+## Todo botão responde com som, sem cada tela precisar lembrar disso. Quem já toca o seu tem a vez.
+static func liga(arvore: SceneTree) -> void:
+	arvore.node_added.connect(func(n):
+		if n is BaseButton and not n.has_meta("soa"):
+			n.set_meta("soa", true)
+			n.pressed.connect(_apertou.bind(n)))
+
+
+static func _apertou(b: BaseButton) -> void:
+	var nome := "papel" if b.has_meta("valor") else "entra"
+	(func(): if Time.get_ticks_msec() - _forte > 40: toque(nome, 0.8)).call_deferred()
 
 
 static func limpa() -> void:

@@ -11,16 +11,17 @@ var _cena := ""
 var _presos := []
 
 
-static func abrir(j, cena: String) -> SalaPintada:
+static func abrir(j, cena: String, fixa := false) -> SalaPintada:
 	var s := SalaPintada.new()
 	s.jogo = j
 	s._cena = cena
-	Ui.limpar(j.camada)
+	Ui.limpar(j.por_cima())
 	j.camada.visible = true
 	j.camada.set_meta("fecha", true)
 	s.mouse_filter = MOUSE_FILTER_STOP
 	s.telao = Telao.novo()
 	s.telao.inteiro = true
+	s.telao.fixo = fixa
 	s.add_child(s.telao)
 	s.pagina = Control.new()
 	s.pagina.mouse_filter = MOUSE_FILTER_IGNORE

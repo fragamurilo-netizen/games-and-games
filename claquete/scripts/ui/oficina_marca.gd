@@ -70,7 +70,7 @@ const NA_SALA := Rect2(446, 98, 1028, 578)      ## a tela pintada na sala de cin
 static func abrir(j, usar: Callable) -> SalaPintada:
 	var m: Mundo = j.m
 	var x: Dictionary = Marca.completa(m.estudio.get("marca", {"nome": m.estudio.nome}))
-	var sala := SalaPintada.abrir(j, "sala")
+	var sala := SalaPintada.abrir(j, "projecao")
 	var o := OficinaMarca.nova(x, func(): return m.estudio.nome, {"ano": int(x.desde) if int(x.desde) else m.ano0})
 	o.pais = m.estudio.get("pais", "US")
 	sala.pagina.add_child(o)
