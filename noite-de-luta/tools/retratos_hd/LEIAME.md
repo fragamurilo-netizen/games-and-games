@@ -32,8 +32,9 @@ dele. O banco acima continua para o retrato montado, a malha e as rugas.
 | `20_demanda.gd` | mede o que os atletas gerados pedem: origem, país, corte, barba, cor, idade e peso |
 | `20_gente.py` | escreve `gente_pedidos.json` (primeira lista) e `gente_pedidos_2.json` com a mesma mistura |
 | `gerar.py lista pasta molde=0.9` | gera as fotos em 1024 px. A mancha de `vulto` segura o enquadramento oficial |
-| Action **Gerar gente do CagePulse** | a mesma geração em 14 máquinas do GitHub, com as fotos em artefatos de 5 dias |
+| Action **Gerar gente do CagePulse** | a mesma geração em quarenta partes curtas, quinze máquinas do GitHub por vez, com as fotos em artefatos de 5 dias. Pula quem está em `gente_feitas.txt` |
 | `21_gente.py medir FOTOS OBRA` | marca, recorta, mede e põe cada foto no quadro oficial de 640 px |
+| `21_gente.py conferir FOTOS OBRA` | escreve `_conferir.json`: pares parecidos demais e fotos cujo corte, barba ou cor não batem com o pedido |
 | `21_gente.py empacotar OBRA` | grava `gente.json`, `gente_formas.bin` e `gente_N.bin` com quem está em `gente_banco.json` |
 
 - `gente_banco.json` é a lista aprovada. A posição de cada um é o número que vai
@@ -41,6 +42,8 @@ dele. O banco acima continua para o retrato montado, a malha e as rugas.
   quem não deve mais ser sorteado recebe `"fora": true`.
 - Toda foto passa pelo olho antes de entrar. Fica fora quem não parece da origem
   pedida, quem se parece com outro do banco e quem tem defeito de geração.
+- `sombras`, em `gente.json`, diz de que lado vem a luz do rosto e da boca. O
+  jogo só junta traços de duas pessoas quando as duas luzes se parecem.
 - `21_gente.py` usa também `sface/sface.onnx` (OpenCV Zoo, Apache 2.0) em
   `MODELOS`, para achar duas fotos da mesma pessoa.
 - Prova: `godot --headless --script res://tools/pessoas_probe.gd`.
