@@ -252,11 +252,11 @@ func is_interim(f: Fighter) -> bool:
 func rank_text(f: Fighter) -> String:
 	var r := rank_of(f)
 	if r == 0:
-		return I18n.t("Campeã") if f.is_female() else "Campeão"
+		return I18n.t("Campeã") if f.is_female() else I18n.t("Campeão")
 	if is_interim(f):
-		return I18n.t("Interina") if f.is_female() else "Interino"
+		return I18n.t("Interina") if f.is_female() else I18n.t("Interino")
 	if r < 0:
-		return "Sem ranking"
+		return I18n.t("Sem ranking")
 	return "#%d" % r
 
 

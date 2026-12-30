@@ -53,7 +53,6 @@ var _gender_re := RegEx.create_from_string("\\[\\[([^|\\]]*)\\|([^\\]]*)\\]\\]")
 ## O que já saiu daqui traduzido. Frase pronta que passa de novo pela tradução (a matéria montada com
 ## pedaços, o rótulo que traduz sozinho) fica como está, e não vira mistura.
 var _outs := {}
-var _outs_live := {}
 
 
 func load_entries(entries: Dictionary) -> void:
@@ -94,7 +93,7 @@ func load_entries(entries: Dictionary) -> void:
 func _get_message(src_message: StringName, _context: StringName) -> StringName:
 	var src := String(src_message)
 	var out := lookup(src)
-	if out == "" and I18n.log_misses and not _outs.has(src) and not _outs_live.has(src) and _letter_re.search(src) != null:
+	if out == "" and I18n.log_misses and not _outs.has(src) and _letter_re.search(src) != null:
 		I18n.note_miss(src)
 	return StringName(out) if out != "" else StringName()
 
@@ -119,7 +118,10 @@ func lookup(src: String, depth: int = 0) -> String:
 	var hit: Variant = _exact.get(src, null)
 	if hit != null:
 		return hit
-	if depth == 0 and (_outs.has(src) or _outs_live.has(src)):
+	if depth == 0 and _outs.has(src):
+		return ""
+	# "de Melo", "da Silva": sobrenome com partícula não é frase ("from Melo").
+	if people.has(src.get_slice(" ", 1)) and src.get_slice(" ", 0) in ["de", "da", "do", "dos", "das", "del", "di", "van"] and src.count(" ") <= 2:
 		return ""
 	if depth == 0 and _cache.has(src):
 		return _cache[src]
@@ -127,10 +129,7 @@ func lookup(src: String, depth: int = 0) -> String:
 	if depth == 0:
 		if _cache.size() >= _CACHE_MAX:
 			_cache.clear()
-			_outs_live.clear()
 		_cache[src] = out
-		if out.length() > 12:
-			_outs_live[out] = true
 	return out
 
 
@@ -258,7 +257,7 @@ func _split_compound(src: String, depth: int) -> String:
 					return left + tr2.strip_edges(true, false)
 				return left + (tr2 if tr2.begins_with(" ") else " " + tr2)
 		at = src.find(". ", at + 1)
-	for sep in [" · ", " — ", " / ", ": ", " | ", ". ", ", "]:
+	for sep in [" · ", " • ", " × ", " — ", " / ", ": ", " | ", ". ", ", ", "  "]:
 		if not src.contains(sep):
 			continue
 		var parts := src.split(sep)

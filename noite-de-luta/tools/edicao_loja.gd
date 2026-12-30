@@ -231,7 +231,7 @@ func _story(value: Variant) -> Variant:
 		for hit: RegExMatch in _solo_re.search_all(line):
 			parts += line.substr(at, hit.get_start() - at) + String(_solo[hit.get_string()])
 			at = hit.get_end()
-		return parts + line.substr(at)
+		return (parts + line.substr(at)).replace("do liga anterior", "da liga anterior")
 	if value is Array:
 		return (value as Array).map(_story)
 	if value is Dictionary:
