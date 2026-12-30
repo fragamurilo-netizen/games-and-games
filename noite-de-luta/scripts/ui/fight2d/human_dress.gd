@@ -129,7 +129,7 @@ const FIBER_SHELL := 0.68
 
 ## No fio claro a curva já não come o azul: com a conta inteira o loiro escuro saía verde-oliva.
 static func fiber_lift(seen: Color) -> Vector3:
-	return FIBER_LIFT * lerpf(1.0, 0.45, smoothstep(0.12, 0.34, seen.r * 0.3 + seen.g * 0.6 + seen.b * 0.1))
+	return FIBER_LIFT.lerp(Vector3(0.012, -0.006, 0.032), smoothstep(0.10, 0.30, seen.r * 0.3 + seen.g * 0.6 + seen.b * 0.1))
 
 
 static func painted(seen: Color) -> Color:
