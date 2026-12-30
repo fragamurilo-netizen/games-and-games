@@ -6,6 +6,7 @@ extends "res://tools/menus_navegacao_runner.gd"
 const PlayPad := preload("res://scripts/ui/components/play_pad.gd")
 const DT := 1.0 / 30.0
 var _s: FightScreen
+var _still := true
 
 
 func _button(b: JoyButton, down: bool) -> void:
@@ -95,13 +96,16 @@ func _force_ring(side: int, attacker: int, hold: String, sid: String) -> void:
 		e.gpos = hold
 		e.top = attacker
 		e._pilot._grip = [1.0, 1.0]
+		# O palco também precisa saber que a dupla já está no chão.
+		_s._stage.st.merge({"pos": "chao", "g": hold, "top": attacker}, true)
 		e._sub_attempt(attacker, sid)
 		if e.direct_duel != null:
 			return
 	_check(false, "Disputa não abriu")
 
 
-func _run() -> void:
+## Abre uma luta de carreira pela porta de sempre. Devolve se a tela da luta entrou.
+func _enter() -> bool:
 	var view := "2d"
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--vista="):
@@ -115,11 +119,10 @@ func _run() -> void:
 	AppSettings.pad_level = "amador"
 	AppSettings.no_rigs = false
 	AppSettings.fight_speed = 0
-	AppSettings.reduce_motion = true
+	AppSettings.reduce_motion = _still
 	if GameManager.has_save():
 		printerr("Use uma pasta de dados vazia para o ensaio.")
-		get_tree().quit(1)
-		return
+		return false
 	var w := Career.new_career("Vale", "VAL", "BRA", "Recife", Color.RED, Color.WHITE, 250000, 2027)
 	Tutorial.skip(w)
 	var ev := FightEvent.new()
@@ -149,9 +152,15 @@ func _run() -> void:
 			break
 	if not UIManager.current() is FightScreen:
 		_check(false, "Botão Lutar")
+		return false
+	_s = UIManager.current() as FightScreen
+	return true
+
+
+func _run() -> void:
+	if not await _enter():
 		get_tree().quit(1)
 		return
-	_s = UIManager.current() as FightScreen
 	_s.set_process(false)
 	await _frames(5)
 	var e := _s._e

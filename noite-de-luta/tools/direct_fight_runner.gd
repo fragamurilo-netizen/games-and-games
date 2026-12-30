@@ -85,7 +85,7 @@ func _run() -> void:
 	_check(e.t == clock and pad._waiting and pad.take_action().is_empty(), "Atendimento interrompe a luta e descarta o golpe")
 	screen._stage._queue.pop_back()
 	screen._sync_pad(0.0)
-	var stick := pad._stick.get_center() + Vector2(0, -50)
+	var stick: Vector2 = pad._stick.get_center() + Vector2(0, -50)
 	_touch(pad, 1, stick, true)
 	_touch(pad, 2, pad._cells.guarda.get_center(), true)
 	screen._process(0.1)

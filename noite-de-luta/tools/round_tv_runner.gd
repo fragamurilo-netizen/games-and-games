@@ -100,8 +100,16 @@ func _run() -> void:
 	fs.set_process(false)
 	print("Gongo ",fs._state," | ",stage.clips.size()," cortes | ",stage._rec_clock," s | ",fs._e.round_no)
 	if stoppage:
+		# A luta que acaba antes do gongo mostra os melhores momentos e só então o resultado.
+		_check(fs._state == "recap" and fs._e.finished and fs._e.round_no == 1, "Melhores momentos na interrupção")
+		_check(stage.in_replay() and fs._b.result.is_empty(), "Resultado espera a retrospectiva")
+		for tick in 1500:
+			if fs._state != "recap":
+				break
+			stage._process(1.0 / 30)
+			fs._process(1.0 / 30)
 		_check(fs._state == "done" and fs._e.finished and fs._e.round_no == 1, "Interrupção no primeiro round")
-		_check(not stage.in_replay() and not fs._b.result.is_empty(), "Resultado direto sem abrir o intervalo")
+		_check(not stage.in_replay() and not fs._b.result.is_empty(), "Resultado sem abrir o intervalo")
 		AudioManager.crowd_stop(0.01)
 		await _frames(12)
 		print("CagePulse TV na interrupção · ",_fail," falhas")

@@ -1310,7 +1310,7 @@ func _controls() -> void:
 		UIKit.clear(_theater.extra)
 		UIKit.clear(_theater.cue)
 		UIKit.clear(_theater.note)
-	if _pad != null:
+	if _pad != null or _e == null:
 		return
 	if _side >= 0 or _table:
 		_echo = EchoStrip.new()
@@ -1447,6 +1447,9 @@ func _control_menu() -> void:
 
 
 func _pad_command(key: String) -> void:
+	if key == "cut":
+		_stage.cut_replay()
+		return
 	if key == "view":
 		_view_mode = "2d" if _view3d != null else "octagon3d"
 		if _exhibition == null:
@@ -1514,6 +1517,8 @@ func _drop_pad() -> void:
 
 
 func _sync_pad(delta: float) -> void:
+	if _pad is PlayPad:
+		_pad.replaying = _stage.in_replay()
 	_pad.sync(_e, _clock_lbl.text, _view3d != null, _handover or not _e.round_live, delta, _stage.direct_stopped())
 
 
@@ -2088,7 +2093,9 @@ func _end_round() -> void:
 			_bi += 1
 	# Sem interrupção, o gongo abre a janela da TV antes da próxima
 	# decisão. Uma avaliação médica na fila do palco tem prioridade.
-	if not _e.finished and _stage_audible() and _stage.play_round(_e.round_no, _speed):
+	# No último, a janela mostra os melhores momentos da luta inteira antes do resultado.
+	var last := _e.finished or _e.round_no >= _e.rounds
+	if _stage_audible() and (_stage.play_album(_e.round_no, _speed) if last else _stage.play_round(_e.round_no, _speed)):
 		_begin_recap()
 		return
 	_after_round()
@@ -2106,7 +2113,8 @@ func _after_round() -> void:
 func _begin_recap() -> void:
 	_state = "recap"
 	_tabs_holder.visible = false
-	_tv_tag.text = I18n.t("REPRISE")
+	var last := _e.finished or _e.round_no >= _e.rounds
+	_tv_tag.text = I18n.t("MELHORES MOMENTOS") if last else I18n.t("REPRISE")
 	_bars_box.visible = false
 	_pos_lbl.visible = false
 	_mini.visible = false
@@ -2192,7 +2200,10 @@ func _update_recap() -> void:
 		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		who.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		row.add_child(who)
-		var label := UIKit.label("%02d / %02d" % [take + 1, _stage.clips.size()], "Caps")
+		var count := "%02d / %02d" % [take + 1, _stage.clips.size()]
+		if clip.has("round") and (_e.finished or _e.round_no >= _e.rounds):
+			count = I18n.t("ROUND %d") % int(clip.round) + "  ·  " + count
+		var label := UIKit.label(count, "Caps")
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(label)
 		_recap_caption.add_child(row)
@@ -2213,7 +2224,7 @@ func _leave_recap() -> void:
 	_recap_pause = false
 	_recap_pause_button = null
 	_recap_caption = null
-	_clock_lbl.text = Fmt.clock(0.0)
+	_clock_lbl.text = Fmt.clock(FightEngine.ROUND_S - _e.t if _e.finished else 0.0)
 	_tv_tag.text = I18n.t("AO VIVO")
 	_bars_box.visible = true
 	_after_round()

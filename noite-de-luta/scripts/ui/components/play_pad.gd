@@ -45,6 +45,13 @@ var _stepping := 0.0
 var _spun := 0.0
 var _waiting := false
 var _stopped := false
+## A tela avisa quando a imagem é reprise: some o painel, fica só o selo e o corte.
+var replaying := false:
+	set(on):
+		if on != replaying:
+			replaying = on
+			clear_input()
+			queue_redraw()
 var _view3d := false
 var _clock := ""
 var _round := 1
@@ -241,6 +248,12 @@ func _send(action: String) -> void:
 
 func _press(key: String) -> void:
 	_flash[key] = 0.14
+	if replaying:
+		if not _down.has(key):
+			_down[key] = true
+			if key in ["sul", "start", "leste"]:
+				command.emit("cut")
+		return
 	if key == "start":
 		command.emit("pause")
 		return
@@ -406,6 +419,10 @@ func handle(event: InputEvent) -> bool:
 # --- Toque ---------------------------------------------------------------------------------
 
 func _touch(id: int, at: Vector2, pressed: bool) -> void:
+	if replaying:
+		if pressed:
+			command.emit("cut")
+		return
 	if not pressed:
 		var role: String = _touches.get(id, "")
 		_touches.erase(id)
@@ -629,6 +646,9 @@ func _draw() -> void:
 		return
 	var wide := size.x > size.y
 	var u := (size.y / 720.0) if wide else size.x / 720.0
+	if replaying:
+		_draw_replay(u)
+		return
 	if tray_height() > 0.0:
 		draw_rect(Rect2(0, size.y - tray_height(), size.x, tray_height()), INK)
 	_draw_seal(u, wide)
@@ -648,6 +668,20 @@ func _draw() -> void:
 	if not _notice.is_empty() and not _ring.visible:
 		var y := size.y - tray_height() - (54 if tray_height() > 0.0 else 116) * u
 		_text(Fonts.ui(880, 74), _notice.to_upper(), Vector2(size.x * 0.5, y), roundi(26 * u), _notice_color, true)
+
+
+func _draw_replay(u: float) -> void:
+	var font := Fonts.ui(860, 74)
+	var text := I18n.t("Toque para pular") if _touching() else I18n.t("Pular")
+	var n := roundi(22 * u)
+	var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, n).x
+	var y := size.y - 44 * u
+	var x := size.x - 34 * u - wide
+	_text(font, text, Vector2(x + wide * 0.5, y), n, Color.WHITE, true)
+	if uses_gamepad():
+		PadIcons.paint(self, "sul", Vector2(x - 26 * u, y), 34 * u)
+	elif not _touching():
+		_text(font, KEY_NAMES.sul, Vector2(x - 24 * u, y), n, GOLD, true)
 
 
 ## Selo do relógio, no canto, como numa transmissão: octógono, tempo e round. Ao lado, o fôlego.
