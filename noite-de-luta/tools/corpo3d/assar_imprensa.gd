@@ -1,10 +1,10 @@
 extends SceneTree
-## Imprensa de beira de grade da luta 3D: cinco fotógrafos, dois cinegrafistas e um fiscal, cada um em
-## dois momentos, fotografados do próprio corpo humano do jogo em assets/corpo3d/imprensa.png. Todo o
+## Imprensa de beira de grade da luta 3D: cinco fotógrafos, dois cinegrafistas, um fiscal, a médica, dois
+## treinadores e um segurança, cada um em dois momentos, fotografados do próprio corpo humano do jogo em assets/corpo3d/imprensa.png. Todo o
 ## equipamento é forma simples feita aqui, sem marca.
 ## xvfb-run -a -s "-screen 0 700x700x24" godot --path . --script res://tools/corpo3d/assar_imprensa.gd [-- --saida=/tmp/p.png]
 
-const COLS := 8
+const COLS := 12
 const CELL := Vector2i(136, 256)
 const TALL := 8.8 ## altura da célula, em unidades do palco
 
@@ -48,13 +48,13 @@ func _initialize() -> void:
 	var sheet := Image.create(CELL.x * COLS, CELL.y * 2, false, Image.FORMAT_RGBA8)
 	var w := GameWorld.new()
 	w.rng.seed = 2931
-	var shirts := ["#1B1C20", "#2A2D33", "#17181C", "#33363B", "#202327", "#16171A", "#191B1F", "#1D1F2A"]
+	var shirts := ["#1B1C20", "#2A2D33", "#17181C", "#33363B", "#202327", "#16171A", "#191B1F", "#1D1F2A", "#C9D3D6", "#8E1A20", "#1C3F86", "#121317"]
 	for c in COLS:
-		var fem := c in [2]
-		var f := FighterGenerator.make(w, "F61" if fem else ["M77", "M84", "M70"][c % 3], 58.0, 29 + (c * 7) % 21, false, ["BRA", "USA", "GBR", "MEX", "JPN", "USA", "BRA", "USA"][c])
+		var fem := c in [2, 8]
+		var f := FighterGenerator.make(w, "F61" if fem else ["M77", "M84", "M70"][c % 3], 58.0, 29 + (c * 7) % 21, false, ["BRA", "USA", "GBR", "MEX", "JPN", "USA", "BRA", "USA", "USA", "BRA", "MEX", "USA"][c])
 		var r := Rig2D.from_fighter(w, f, 1.0)
 		r.outfit = "walk"
-		r.walk_top = 2 if c in [1, 4] else 0
+		r.walk_top = 2 if c in [1, 4, 11] else 0
 		r.shirt = Color(shirts[c])
 		r.trim = r.shirt.lightened(0.04)
 		r.shorts = Color(["#1A1B1F", "#23262C", "#2B2A28"][c % 3])
@@ -94,7 +94,7 @@ func _pose(b: Human3D, r: Rig2D, gear: Node3D, who: int, row: int) -> void:
 	rng.seed = who * 17 + row * 5
 	var leg := r.thigh_length + r.shin_length
 	var video := who in [5, 6]
-	var staff := who == 7
+	var staff := who >= 7
 	var hip := Vector3(0, leg * 0.985, 0)
 	# Quem fotografa se debruça na beira da plataforma; quem filma fica ereto, com o peso no ombro.
 	var lean := 0.10 if video else (0.02 if staff else rng.randf_range(0.22, 0.38))
@@ -146,11 +146,24 @@ func _pose(b: Human3D, r: Rig2D, gear: Node3D, who: int, row: int) -> void:
 		hands = [spot + body * Vector3(0.02, -0.14, 0.42), spot + body * Vector3(0.44, -0.28, -0.06)]
 	else:
 		hands = [neck + base * Vector3(0.62, -2.05, 0.10), neck + base * Vector3(0.62, -2.05, -0.10)]
-		if row == 1:
+		if row == 1 and who in [9, 10]:
+			# Treinador gritando instrução: mãos em concha perto da boca.
+			hands = [neck + base * Vector3(0.98, 0.16, 0.30), neck + base * Vector3(0.98, 0.16, -0.30)]
+		elif row == 1:
 			hands = [neck + base * Vector3(0.70, -1.25, -0.42), neck + base * Vector3(0.72, -1.05, 0.42)]
 		# Credencial pendurada no peito.
 		_box(gear, neck + base * Vector3(0.83, -1.18, 0.0), base, Vector3(0.03, 0.46, 0.34), Color("#D9DCE2"))
-	if video or who == 3:
+	if who == 8:
+		# Luvas azuis e a bolsa da equipe médica.
+		for h in hands:
+			_box(gear, h, base, Vector3(0.34, 0.40, 0.30), Color("#2F6FB5"))
+		_box(gear, hip + base * Vector3(0.10, -0.75, 1.02), base, Vector3(0.95, 0.80, 0.36), Color("#1F7A4C"))
+		_box(gear, hip + base * Vector3(0.60, -0.75, 1.02), base, Vector3(0.03, 0.44, 0.13), Color("#F1F1EE"))
+		_box(gear, hip + base * Vector3(0.60, -0.75, 1.02), base, Vector3(0.03, 0.13, 0.30), Color("#F1F1EE"))
+	if who in [9, 10]:
+		# Toalha no ombro.
+		_box(gear, neck + base * Vector3(0.62, -0.55, 0.62), base, Vector3(0.12, 1.25, 0.46), Color("#E4E6E8"))
+	if video or who in [3, 11]:
 		# Fone de comunicação com a direção de TV.
 		for z: float in [-0.52, 0.52]:
 			_tube(gear, head + skull * Vector3(0.02, -0.06, z), skull * Basis(Vector3.UP, PI * 0.5), 0.23, 0.14, Color("#121317"))

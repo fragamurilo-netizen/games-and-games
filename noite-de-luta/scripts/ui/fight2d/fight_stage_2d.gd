@@ -12353,8 +12353,14 @@ func _sound_later(after: float, sound: String, db: float, chan: String = "fx", p
 	_snd_q.append({"t": after, "s": sound, "db": db, "ch": chan, "p": pitch})
 
 
+## Até quando a arquibancada vaia na imagem (relógio de tela).
+var boo_until := -1.0
+
+
 ## Reação da torcida, sem amontoar (um "uuuh" por vez).
 func _crowd_react(kind: String, db: float) -> void:
+	if kind == "vaia":
+		boo_until = _rt + 3.2
 	if not _audible():
 		return
 	if kind == "uuuh":

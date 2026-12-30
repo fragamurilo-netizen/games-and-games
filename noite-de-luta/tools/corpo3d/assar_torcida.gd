@@ -1,9 +1,10 @@
 extends SceneTree
-## Torcida da luta 3D: 16 pessoas em 4 poses (sentada, sentada atenta, de pé vibrando e de pé
-## batendo palma ou filmando com o celular), fotografadas do próprio corpo humano do jogo em assets/corpo3d/torcida.png.
+## Torcida da luta 3D: 24 pessoas em 5 poses (sentada, sentada atenta, de pé vibrando, de pé
+## batendo palma ou filmando com o celular, e vaiando), fotografadas do próprio corpo humano do jogo em assets/corpo3d/torcida.png.
 ## xvfb-run -a -s "-screen 0 700x500x24" godot --path . --script res://tools/corpo3d/assar_torcida.gd
 
-const COLS := 16
+const COLS := 24
+const ROWS := 5
 const CELL := Vector2i(112, 152)
 
 
@@ -36,11 +37,12 @@ func _initialize() -> void:
 	cam.size = 9.0
 	vp.add_child(cam)
 	cam.look_at_from_position(Vector3(20, 6.25, 0), Vector3(0, 4.25, 0))
-	var sheet := Image.create(CELL.x * COLS, CELL.y * 4, false, Image.FORMAT_RGBA8)
+	var sheet := Image.create(CELL.x * COLS, CELL.y * ROWS, false, Image.FORMAT_RGBA8)
 	var w := GameWorld.new()
 	w.rng.seed = 77
 	var shirts := ["#1C1E24", "#8B1E2B", "#C9CBD0", "#1F3558", "#2B2D33", "#5A6470", "#26303A", "#A98B62",
-		"#101114", "#3F4A3C", "#D8D4CB", "#6E2A4A", "#22262E", "#1B4E5C", "#4A3B2E", "#30333C"]
+		"#101114", "#3F4A3C", "#D8D4CB", "#6E2A4A", "#22262E", "#1B4E5C", "#4A3B2E", "#30333C",
+		"#B9BEC6", "#2C2F36", "#7A2222", "#E2E0DA", "#24406B", "#3A3D44", "#57606B", "#8C6A2F"]
 	var nats := ["BRA", "USA", "NGA", "JPN", "GBR", "MEX", "USA", "BRA"]
 	for c in COLS:
 		var fem := c % 5 == 2
@@ -62,7 +64,10 @@ func _initialize() -> void:
 		vp.add_child(holder)
 		var b := Human3D.make(r, holder)
 		b.cloth_mat.set_shader_parameter("cut", Vector4(2.02, 0.16, 0.0, -0.24))
-		for row in 4:
+		for row in ROWS:
+			var phone := b.skel.get_parent().get_node_or_null("Celular")
+			if phone != null:
+				phone.free()
 			_pose(b, r, row, c)
 			for i in 3:
 				await process_frame
@@ -134,6 +139,15 @@ func _pose(b: Human3D, r: Rig2D, row: int, seed_: int) -> void:
 						wr = neck + (base * Vector3(1.25, 0.75, z * 0.75) if s == 0 else base * Vector3(0.2, -2.1, z * 1.3))
 					3:
 						wr = neck + base * Vector3(0.6, -0.95, z * 0.75)
+			4:
+				# Vaia: mãos em concha na boca, polegar para baixo ou braços abertos de reclamação.
+				match seed_ % 3:
+					0:
+						wr = neck + base * Vector3(0.95, 0.22, z * 0.42)
+					1:
+						wr = neck + (base * Vector3(1.75, -0.10, z * 0.75) if s == 0 else base * Vector3(0.2, -2.1, z * 1.3))
+					2:
+						wr = neck + base * Vector3(0.95, -0.75, z * 1.95)
 		var d := wr - sh
 		var ua := r.upper_arm
 		var fa := r.forearm
@@ -155,6 +169,7 @@ func _pose(b: Human3D, r: Rig2D, row: int, seed_: int) -> void:
 			glass.albedo_color = Color("#0B0C10")
 			phone.material_override = glass
 			phone.position = wr + Vector3(0.25, 0.45, 0)
+			phone.name = "Celular"
 			b.skel.get_parent().add_child(phone)
 	b.settle(Vector3.INF, Vector3(40, 3, 0))
-	b.mood(0.0, [0.0, 0.1, 0.8, 0.4][row], 0.0, 0.0, 0.1, [0.0, 0.2, 0.6, 0.6][row])
+	b.mood(0.0, [0.0, 0.1, 0.8, 0.4, 0.0][row], 0.0, 0.0, 0.1, [0.0, 0.2, 0.6, 0.6, 0.5][row])

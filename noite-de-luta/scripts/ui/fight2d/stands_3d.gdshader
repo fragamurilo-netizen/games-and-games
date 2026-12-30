@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_prepass_alpha;
 
-// Público fotografado do próprio corpo humano do jogo: 16 pessoas em 4 poses. Cada assento reage
+// Público fotografado do próprio corpo humano do jogo: 24 pessoas em 5 poses. Cada assento reage
 // no seu tempo, com o mesmo relógio do palco e da reprise.
 uniform sampler2D people : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec2 reaction; // tempo, intensidade
@@ -11,11 +11,26 @@ uniform float turn = 0.; // 1: a pessoa acompanha a câmera (corredor visto de f
 uniform vec4 star; // refletor que segue o atleta: posição e alcance
 uniform vec3 star_tint = vec3(1.);
 uniform float house = 1.; // luz da plateia
+uniform float spill = 1.; // luz da jaula que volta da lona e alcança as primeiras filas
+uniform float fine = 1.; // contraluz na cabeça e nos ombros
+varying flat float cage;
+const vec2 SHEET = vec2(24., 5.);
+uniform float boo = 0.; // quanto do público vaia agora
+varying flat float wear;
 varying flat vec2 cell;
 varying flat vec3 tint;
 varying flat float lit;
 varying flat vec3 ambient;
 varying flat float blur;
+
+// Camisa cinza, preta ou branca ganha outra cor por pessoa. Pele e roupa já colorida ficam como estão.
+vec3 wardrobe(vec3 c, float pick, float on) {
+	float top = max(c.r, max(c.g, c.b));
+	float gray = 1. - smoothstep(.16, .36, (top - min(c.r, min(c.g, c.b))) / max(.004, top));
+	vec3 dye = pick < .22 ? vec3(1.30,.46,.42) : (pick < .40 ? vec3(.48,.72,1.40) : (pick < .52 ? vec3(.55,1.12,.72) :
+		(pick < .62 ? vec3(1.35,1.02,.50) : (pick < .78 ? vec3(1.6) : vec3(.72)))));
+	return mix(c, vec3(dot(c, vec3(.25,.62,.13))) * dye, gray * on * .78);
+}
 
 void vertex() {
 	float phase = INSTANCE_CUSTOM.x * 6.283185;
@@ -26,7 +41,9 @@ void vertex() {
 	float sway = sin(t * 1.1 + phase);
 	float row = up > .5 ? (fract(INSTANCE_CUSTOM.z * 7.3 + floor(t * .35 + INSTANCE_CUSTOM.x) * .37) < .62 ? 2. : 3.)
 		: (fract(INSTANCE_CUSTOM.y * 5.1 + floor(t * .12 + INSTANCE_CUSTOM.x) * .41) < .6 ? 0. : 1.);
-	cell = vec2(floor(INSTANCE_CUSTOM.x * 15.999), row);
+	if (boo > .01 && fract(INSTANCE_CUSTOM.z * 5.3 + INSTANCE_CUSTOM.x * 2.1) < boo) row = 4.;
+	wear = fract(INSTANCE_CUSTOM.x * 91.7 + INSTANCE_CUSTOM.y * 37.3);
+	cell = vec2(floor(INSTANCE_CUSTOM.x * 23.999), row);
 	VERTEX.x *= .92 + .16 * INSTANCE_CUSTOM.z;
 	VERTEX.x += (sway * .05 + beat * .05 * up) * (VERTEX.y + .5) * (1. - still);
 	VERTEX.y += up * max(0., beat) * .22 * (1. - still) + .03 * sway * (1. - still);
@@ -50,6 +67,9 @@ void vertex() {
 	blur = 1. + (.43 + 1.65 * tele) * smoothstep(22.,57.,distance(seat, CAMERA_POSITION_WORLD));
 	if (star.w > 0.) tint += COLOR.rgb * star_tint * exp(-pow(distance(seat.xz, star.xz) / star.w, 2.));
 	lit = up;
+	// Queda com o quadrado da distância até a beira da plataforma.
+	float away = max(0., distance_to_cage - 24.) / 27.;
+	cage = spill / (1. + away * away);
 	if (gap > 0. && seat.x < -17. && abs(seat.z) < gap) VERTEX = vec3(0., -400., 0.);
 	if (turn > .5) {
 		vec3 to = CAMERA_POSITION_WORLD - seat;
@@ -60,10 +80,20 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 uv = (cell + clamp(UV, vec2(.012), vec2(.988))) / vec2(16., 4.);
-	vec4 c = textureGrad(people, uv, dFdx(UV) * blur / vec2(16., 4.), dFdy(UV) * blur / vec2(16., 4.));
+	vec2 uv = (cell + clamp(UV, vec2(.012), vec2(.988))) / SHEET;
+	vec4 c = textureGrad(people, uv, dFdx(UV) * blur / SHEET, dFdy(UV) * blur / SHEET);
 	if (c.a < .33) discard;
+	c.rgb = wardrobe(c.rgb, wear, 1.);
 	float lum = dot(c.rgb, vec3(.24,.66,.10));
-	vec3 body = mix(c.rgb, vec3(lum), .21) * tint * (1. + .12 * lit);
+	vec3 pigment = mix(c.rgb, vec3(lum), .21);
+	vec3 body = pigment * tint * (1. + .12 * lit);
+	// A lona acesa ilumina peito e rosto de quem está perto. As pernas ficam na sombra da fila da frente.
+	float chest = smoothstep(.90, .38, UV.y);
+	body += pigment * COLOR.rgb * vec3(1., .985, .95) * cage * mix(.10, .62, chest);
+	if (fine > .5) {
+		// Refletores atrás da arquibancada: um fio de luz no alto da cabeça e dos ombros.
+		float sky = textureGrad(people, uv - vec2(0., .020) / vec2(1., SHEET.y), dFdx(UV) * blur / SHEET, dFdy(UV) * blur / SHEET).a;
+		body += COLOR.rgb * vec3(.62, .74, 1.) * (1. - smoothstep(.1, .8, sky)) * (.05 + .10 * house) * (.4 + .6 * chest);
+	}
 	ALBEDO = ambient + mix(vec3(.055,.065,.081),body,smoothstep(.16,.81,c.a));
 }
