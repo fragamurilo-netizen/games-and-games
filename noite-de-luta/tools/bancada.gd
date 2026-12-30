@@ -2,7 +2,7 @@ extends SceneTree
 ## Bancada da luta 3D pela linha de comando. Mesmas cenas, mesmos atletas, mesmos quadros.
 ## Tempo:   xvfb-run -a -s "-screen 0 1200x1700x24" godot --path . --resolution 390x844 --disable-vsync \
 ##            --audio-driver Dummy --script res://tools/bancada.gd -- --out=DIR [--nivel=1] [--quadros=24] [--cenas=rosto,chao]
-## Imagens: o mesmo com --imagens (quadros 0, 14 e 28 de cada cena, sem medir) [--par=medio|pesado|mulheres]
+## Imagens: o mesmo com --imagens [--fotos=0,14,28] (quadros de cada cena, sem medir) [--par=medio|pesado|mulheres]
 ## Script:  --headless ... --out=DIR mede só o custo dos scripts, sem desenho.
 ## Compare duas pastas com tools/bancada_compara.py. O relatório diz em que máquina foi feito: número de
 ## computador não vale como número de celular.
@@ -38,8 +38,9 @@ func _run() -> void:
 		bench.scenes = Array(_arg("cenas", "").split(","))
 	if "--imagens" in OS.get_cmdline_user_args():
 		bench.still = true
-		bench.frames = 40
-		bench.shots = [0, 14, 28]
+		# --fotos=0,3,6 troca os quadros: uma sequência curta serve para julgar movimento.
+		bench.shots = Array(_arg("fotos", "0,14,28").split(",")).map(func(v: String) -> int: return int(v))
+		bench.frames = int(bench.shots.max()) + 1
 		bench.capture = func(code: String, i: int) -> void:
 			bench.view._vp.get_texture().get_image().save_png("%s/%s_%s_%02d.png" % [out, bench.pair, code, i])
 	var report: Dictionary = await bench.run()

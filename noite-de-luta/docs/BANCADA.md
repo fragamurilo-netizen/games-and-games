@@ -35,3 +35,34 @@ Servidor de 4 núcleos (Xeon 2,1 GHz), sem placa de vídeo. **Não é número de
 | Arena inteira | 2,6 + 3,4 | 121 | 398 mil |
 
 O cabelo das três cabeças soma 132 mil triângulos, e o árbitro sozinho custa tanto quanto um lutador.
+
+## Primeira leva de otimização (30/12/2026)
+
+Mesmas cenas, mesma máquina, imagens **idênticas ponto a ponto** nas cinco cenas (par médio) e em quatro
+cenas dos pares pesado e feminino.
+
+| Cena | Triângulos antes | Depois | Chamadas antes | Depois |
+|---|---|---|---|---|
+| Rosto de perto | 392 mil | 139 mil | 77 | 49 |
+| Trocação | 392 mil | 257 mil | 88 | 75 |
+| Clinch | 393 mil | 393 mil | 106 | 106 |
+| Chão | 399 mil | 399 mil | 91 | 91 |
+| Arena inteira | 398 mil | 350 mil | 121 | 116 |
+
+- Cada corpo tem agora uma caixa que acompanha a pose (`Human3D.bound`). Quem está fora do quadro não é
+  desenhado; a sombra dele continua.
+- Scripts do palco: 2,6 para 2,2 ms na trocação, 3,0 para 2,5 no clinch, 2,9 para 2,4 no chão e 2,9 para 2,5
+  numa luta do motor. Na cena 3D não houve ganho mensurável.
+
+## Prova de pose idêntica
+
+Quem otimiza conta de pose, contato ou passada precisa provar que nada mudou:
+
+```
+godot --headless --audio-driver Dummy --path . --script res://tools/pose_igual.gd -- --out=/tmp/antes   # versão de antes
+godot --headless --audio-driver Dummy --path . --script res://tools/pose_igual.gd -- --out=/tmp/depois
+python3 tools/pose_compara.py /tmp/antes /tmp/depois
+```
+
+Grava cada osso, as poses e a câmera em 2.700 quadros por par, incluindo uma luta do motor com intervalo.
+A nota de qualidade da imagem fica em [REGUA.md](REGUA.md).
