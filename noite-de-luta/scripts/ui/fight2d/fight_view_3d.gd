@@ -1957,6 +1957,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	f.frame_face = hf
 	body.pose_block(Body3D.B_HEAD, head, Basis(hf, hu, hf.cross(hu).normalized()),Vector3.ONE * head_scale)
 	body.settle(waist_pt, pair.get("head",head+hf*30.0*hr))
+	body.bound()
 	# A rigidez depende da carga deste quadro. Avaliar antes da expressão,
 	# mas após a correção dos pés e da guarda, inclusive ao rebobinar.
 	if not is_ref and not f.walking:

@@ -863,7 +863,7 @@ func rear() -> String:
 func stance() -> Dictionary:
 	var p := _stance_raw()
 	# De pé nada fica do chão: sem isto quem levantava continuava "sentado" (sem plantar os pés).
-	for k: String in ["sit", "lz", "az", "zz", "tw", "spine", "rib", "nl_pivot", "fl_pivot", "hair_lag", "cloth"]:
+	for k: String in RESTING:
 		if not p.has(k):
 			p[k] = 0.0
 	if lead() == "f":
@@ -871,10 +871,15 @@ func stance() -> Dictionary:
 	return p
 
 
+const MIRROR := [["na_s", "fa_s"], ["na_e", "fa_e"], ["nl_h", "fl_h"], ["nl_k", "fl_k"], ["nl_pivot", "fl_pivot"],
+	["fold_nl", "fold_fl"], ["hem_nl", "hem_fl"], ["vent_nl", "vent_fl"], ["curl_nl", "curl_fl"]]
+const RESTING := ["sit", "lz", "az", "zz", "tw", "spine", "rib", "nl_pivot", "fl_pivot", "hair_lag", "cloth"]
+
+
 ## Troca near e far (os ângulos da guarda são escritos com a frente no near).
 static func swap_sides(p: Dictionary) -> Dictionary:
 	var o := p.duplicate()
-	for pair: Array in [["na_s", "fa_s"], ["na_e", "fa_e"], ["nl_h", "fl_h"], ["nl_k", "fl_k"], ["nl_pivot", "fl_pivot"], ["fold_nl", "fold_fl"], ["hem_nl", "hem_fl"], ["vent_nl", "vent_fl"], ["curl_nl", "curl_fl"]]:
+	for pair: Array in MIRROR:
 		o[pair[0]] = p.get(pair[1], 0.0)
 		o[pair[1]] = p.get(pair[0], 0.0)
 	if p.has("flex_na"):
@@ -1420,15 +1425,24 @@ static func _hip_angle(angle: float) -> float:
 	return angle if angle >= -160.0 and angle < 200.0 else wrapf(angle,-160.0,200.0)
 
 
+## Canais que giram e canais que só somam. Os dois juntos são `KEYS`; os 70 e tantos do segundo grupo
+## (tecido, cabelo, músculos) não passam pela conta de ângulo.
+const ANGLES := ["rot", "torso", "head", "tw", "na_s", "na_e", "fa_s", "fa_e", "nl_h", "nl_k", "fl_h", "fl_k"]
+static var _scalars: Array = KEYS.filter(func(k: String) -> bool: return k not in ANGLES)
+
+
 static func blend(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
 	var out := {}
 	# A placa do intervalo é erguida de frente para a câmera. O braço
 	# de trás projeta-se ao contrário enquanto segura a outra borda.
 	var board := float(b.get("fa_s",0.0))>202.0 and float(b.get("fa_e",0.0))<0.0
-	for k: String in KEYS:
+	for k: String in ANGLES:
 		var current := float(a.get(k,0.0))
 		var target := float(b.get(k,current))
 		out[k] = lerpf(current,target,t) if board and k in ["fa_s","fa_e"] else current+pose_delta(k,current,target)*t
+	for k: String in _scalars:
+		var current := float(a.get(k,0.0))
+		out[k] = current+(float(b.get(k,current))-current)*t
 	return out
 
 
@@ -1823,6 +1837,22 @@ func _support_leg(j: Dictionary, side: String, target: Vector2, unit: float) -> 
 	j[side+"_an"] = hip+u*d
 
 
+## Nomes das juntas prontos: juntar "nl" com "_kn" a cada leitura custava mais que a própria conta.
+const LEGS := ["nl", "fl"]
+const LEG_KN := ["nl_kn", "fl_kn"]
+const LEG_AN := ["nl_an", "fl_an"]
+const LEG_TOE := ["nl_toe", "fl_toe"]
+const LEG_K := ["nl_k", "fl_k"]
+const ARMS := ["na", "fa"]
+const ARM_SH := ["na_sh", "fa_sh"]
+const ARM_EL := ["na_el", "fa_el"]
+const ARM_WR := ["na_wr", "fa_wr"]
+const ARM_S := ["na_s", "fa_s"]
+const ARM_E := ["na_e", "fa_e"]
+const POINTS := ["hip", "waist", "neck", "head", "sh", "na_sh", "na_el", "na_wr", "fa_sh", "fa_el", "fa_wr",
+	"nl_kn", "nl_an", "nl_toe", "fl_kn", "fl_an", "fl_toe"]
+
+
 ## Juntas em coordenadas do palco (pixels). `ground_y`: linha do chão; `U`: pixels por U. O ponto
 ## mais baixo do corpo (pé, quadril ou cabeça, se deitado) encosta no chão; `y` levanta do chão
 ## (pulo, joelhada voadora, arremesso).
@@ -1837,9 +1867,12 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 	var seat := smoothstep(0.24, 0.82, float(pose.get("sit", 0.0)))
 	var sit := seat > 0.5
 	var ankle_low := -INF
-	for side: String in ["nl", "fl"]:
-		var kn0: Vector2 = j[side + "_kn"]
-		var an0: Vector2 = j[side + "_an"]
+	for i in 2:
+		var side: String = LEGS[i]
+		var kn_k: String = LEG_KN[i]
+		var an_k: String = LEG_AN[i]
+		var kn0: Vector2 = j[kn_k]
+		var an0: Vector2 = j[an_k]
 		var sw := float(swing[side]) * 4.0 * Uh
 		low = maxf(low, kn0.y + Uh * KNEE_R - sw)
 		ankle_low = maxf(ankle_low, an0.y + Uh * 0.1 * (1.0 - absf((an0 - kn0).normalized().y)) - sw)
@@ -1856,18 +1889,22 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 	var lift := float(pose.get("y", 0.0)) * U
 	var dy := ground_y - low - lift
 	j["gy"] = ground_y
-	for k: String in j:
-		if j[k] is Vector2:
-			j[k] = (j[k] as Vector2) + Vector2(0, dy)
+	var fell := Vector2(0, dy)
+	for k: String in POINTS:
+		j[k] += fell
 	# A perna que está passando de um lado para o outro não atravessa a lona: passa pela frente do
 	# corpo, e de lado isso aparece como a perna encurtada.
 	var projected := 0
-	for side: String in ["nl", "fl"]:
+	for i in 2:
+		var side: String = LEGS[i]
+		var kn_k: String = LEG_KN[i]
+		var an_k: String = LEG_AN[i]
+		var toe_k: String = LEG_TOE[i]
 		if float(swing[side]) <= 0.0:
 			continue
-		var kns: Vector2 = j[side + "_kn"]
-		var ans: Vector2 = j[side + "_an"]
-		var toes: Vector2 = j[side + "_toe"]
+		var kns: Vector2 = j[kn_k]
+		var ans: Vector2 = j[an_k]
+		var toes: Vector2 = j[toe_k]
 		var hip: Vector2 = j.hip
 		var factor := 1.0
 		if kns.y>ground_y-KNEE_R*Uh:
@@ -1894,14 +1931,18 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 			var half := dist*0.5*cot
 			var maximum := half+sqrt(half*half+center*(dist-center))
 			knee = hip+u*center+normal*minf(height,maximum)
-		j[side+"_kn"] = knee
-		j[side+"_an"] = ankle
-		j[side+"_toe"] = toes+ankle-ans
+		j[kn_k] = knee
+		j[an_k] = ankle
+		j[toe_k] = toes+ankle-ans
 		projected |= 1 if side=="nl" else 2
 	if fall_mix > 0.0:
-		for side: String in ["nl", "fl"]:
-			var knee: Vector2 = j[side + "_kn"]
-			var ankle: Vector2 = j[side + "_an"]
+		for i in 2:
+			var side: String = LEGS[i]
+			var kn_k: String = LEG_KN[i]
+			var an_k: String = LEG_AN[i]
+			var toe_k: String = LEG_TOE[i]
+			var knee: Vector2 = j[kn_k]
+			var ankle: Vector2 = j[an_k]
 			var hip: Vector2 = j.hip
 			var floor_knee := ground_y - KNEE_R * Uh
 			var floor_heel := ground_y - Uh * 0.075
@@ -1920,12 +1961,12 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 				var shin := upper - flex
 				if absf(shin) < below:
 					shin = below if upper >= below else -below
-				j[side + "_kn"] = knee
-				j[side + "_an"] = knee + _dirv(rad_to_deg(shin)) * b
+				j[kn_k] = knee
+				j[an_k] = knee + _dirv(rad_to_deg(shin)) * b
 			elif ankle.y > floor_heel:
 				_support_leg(j, side, Vector2(ankle.x, floor_heel), Uh)
-			var leg_dir := (Vector2(j[side + "_an"]) - Vector2(j[side + "_kn"])).normalized()
-			j[side + "_toe"] = j[side + "_an"] + Vector2(leg_dir.y, -leg_dir.x) * dir * 0.55 * Uh
+			var leg_dir := (Vector2(j[an_k]) - Vector2(j[kn_k])).normalized()
+			j[toe_k] = j[an_k] + Vector2(leg_dir.y, -leg_dir.x) * dir * 0.55 * Uh
 	var planted := plant and not sit and grounded() and fall_mix <= 0.0
 	var pw := {"nl": 0.0, "fl": 0.0}
 	if planted:
@@ -1936,8 +1977,10 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 		var balance := 1.0 - smoothstep(10.0, 20.0, absf(float(pose.get("rot", 0.0))))
 		var reach0 := (thigh_length + shin_length) * Uh * 0.985
 		var drop := 0.0
-		for side: String in ["nl", "fl"]:
-			var h0 := (ground_y - (j[side + "_an"] as Vector2).y) / Uh
+		for i in 2:
+			var side: String = LEGS[i]
+			var an_k: String = LEG_AN[i]
+			var h0 := (ground_y - (j[an_k] as Vector2).y) / Uh
 			if projected & (1 if side=="nl" else 2):
 				continue
 			pw[side] = balance * (1.0 - smoothstep(0.75, 1.15, h0)) * (1.0 - float(_free_w[side]))
@@ -1960,15 +2003,19 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 		# Acima de 0,86 a bacia sentava no calcanhar no cruzado: a ponta do pé de trás absorve o resto.
 		drop = minf(drop, 0.86 * Uh) * grip
 		if drop > 0.0:
-			for k: String in j:
-				if j[k] is Vector2:
-					j[k] = (j[k] as Vector2) + Vector2(0, drop)
+			var sink := Vector2(0, drop)
+			for k: String in POINTS:
+				j[k] += sink
 	if not sit:
-		for side: String in ["nl", "fl"]:
+		for i in 2:
+			var side: String = LEGS[i]
+			var kn_k: String = LEG_KN[i]
+			var an_k: String = LEG_AN[i]
+			var toe_k: String = LEG_TOE[i]
 			var hipj: Vector2 = j["hip"]
-			var kn: Vector2 = j[side + "_kn"]
-			var an: Vector2 = j[side + "_an"]
-			var td := ((j[side + "_toe"] as Vector2) - an) / (0.55 * Uh)
+			var kn: Vector2 = j[kn_k]
+			var an: Vector2 = j[an_k]
+			var td := ((j[toe_k] as Vector2) - an) / (0.55 * Uh)
 			var h := (ground_y - an.y) / Uh
 			# Só perna de quem está de pé: com o joelho na lona (ajoelhado, de bruços) o pé fica como
 			# a canela deixou.
@@ -2018,8 +2065,8 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 							pitch = raised
 							tgtp = pivot_ankle
 				_support_leg(j, side, tgtp, Uh)
-				kn = j[side+"_kn"]
-				an = j[side+"_an"]
+				kn = j[kn_k]
+				an = j[an_k]
 				h = (ground_y - an.y) / Uh
 				fwd = maxf(fwd, wp)
 			elif lift <= 0.0 and h > 0.02 and reach > 0.0 and not (projected & (1 if side=="nl" else 2)):
@@ -2029,8 +2076,8 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 				var dx := clampf(an.x - hipj.x, -FOOT_SPAN * Uh, FOOT_SPAN * Uh) if plant else an.x - hipj.x
 				var tgt := an.lerp(Vector2(hipj.x + dx, ground_y - minf(0.3 * h, 0.2) * Uh), reach)
 				_support_leg(j, side, tgt, Uh)
-				kn = j[side+"_kn"]
-				an = j[side+"_an"]
+				kn = j[kn_k]
+				an = j[an_k]
 				h = (ground_y - an.y) / Uh
 			# De planta inteira na lona, apontando para a frente; com o calcanhar levantado a bola
 			# do pé fica na lona. No ar o pé segue a canela.
@@ -2044,16 +2091,20 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 				var flat := Vector2(dir * sqrt(0.55 * 0.55 - hh * hh), hh) / 0.55
 				td = td.lerp(flat, fwd).normalized()
 				toe = an + td * 0.55 * Uh
-			j[side + "_toe"] = toe
+			j[toe_k] = toe
 	if sit:
 		# Pernas no chão: sentado ou deitado, o pé que está perto da lona pisa nela (joelho para cima)
 		# e a perna ao comprido deita nela, em vez de pairar ou afundar. Perna presa numa pegada
 		# (gancho, guarda fechada) fica onde a pegada pôs.
-		for side: String in ["nl", "fl"]:
+		for i in 2:
+			var side: String = LEGS[i]
+			var kn_k: String = LEG_KN[i]
+			var an_k: String = LEG_AN[i]
+			var toe_k: String = LEG_TOE[i]
 			if float(hold[side]) > 0.5 or projected & (1 if side=="nl" else 2):
 				continue
-			var kn: Vector2 = j[side + "_kn"]
-			var an: Vector2 = j[side + "_an"]
+			var kn: Vector2 = j[kn_k]
+			var an: Vector2 = j[an_k]
 			var h := (ground_y - an.y) / Uh
 			var stand := smoothstep(0.1, 0.4, (an.y - kn.y) / (shin_length * Uh))
 			var wgt := stand * (1.0 - smoothstep(0.7, 1.2, h)) + (1.0 - stand) * (1.0 - smoothstep(0.3, 0.7, absf(h - 0.1)))
@@ -2062,20 +2113,24 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 				continue
 			var tgt := an.lerp(Vector2(an.x, ground_y - (1.0 - stand) * 0.1 * Uh), wgt)
 			_support_leg(j, side, tgt, Uh)
-			kn = j[side+"_kn"]
-			an = j[side+"_an"]
+			kn = j[kn_k]
+			an = j[an_k]
 			var along := (an - kn).normalized()
 			var tdn := Vector2(along.y * dir, -along.x * dir)
 			var flatv := Vector2(signf(tdn.x) if absf(tdn.x) > 0.05 else dir, 0.0)
-			j[side + "_toe"] = an + tdn.lerp(flatv, wgt * stand).normalized() * 0.55 * Uh
+			j[toe_k] = an + tdn.lerp(flatv, wgt * stand).normalized() * 0.55 * Uh
 	# No ar o tornozelo solta: a ponta do pé cai (ninguém fica com o pé em esquadro fora do chão).
-	for side: String in ["nl", "fl"]:
-		var an3: Vector2 = j[side + "_an"]
+	for i in 2:
+		var side: String = LEGS[i]
+		var kn_k: String = LEG_KN[i]
+		var an_k: String = LEG_AN[i]
+		var toe_k: String = LEG_TOE[i]
+		var an3: Vector2 = j[an_k]
 		var air := smoothstep(0.35, 0.9, (ground_y - an3.y) / Uh)
 		if air <= 0.0 or float(pw[side]) > 0.999:
 			continue
-		var td3 := ((j[side + "_toe"] as Vector2) - an3).normalized()
-		var al3 := (an3 - (j[side + "_kn"] as Vector2)).normalized()
+		var td3 := ((j[toe_k] as Vector2) - an3).normalized()
+		var al3 := (an3 - (j[kn_k] as Vector2)).normalized()
 		# Perna que abraça o outro (guarda fechada, gancho) fica de ponta de pé esticada.
 		# No chute frontal a dorsiflexão apresenta a planta ao alvo.
 		var relax := FOOT_DROP + 24.0 * clampf(float(hold[side]), 0.0, 1.0)
@@ -2090,15 +2145,19 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 		if not sit and foot_dir.y > 0.0 and foot_dir.x * dir < 0.12:
 			var landing := smoothstep(0.26, 0.59, al3.y) * (1.0 - smoothstep(0.59, 1.06, (ground_y - an3.y) / Uh))
 			foot_dir = foot_dir.lerp(Vector2(0.12 * dir, 0.993), landing).normalized()
-		j[side + "_toe"] = an3 + foot_dir * 0.55 * Uh
+		j[toe_k] = an3 + foot_dir * 0.55 * Uh
 	# A mão não entra na lona: o braço dobra o que precisar para ela ficar apoiada em cima.
 	var hand_lim := ground_y - 0.12 * Uh
-	for side: String in ["na", "fa"]:
-		var wr: Vector2 = j[side + "_wr"]
-		var el: Vector2 = j[side+"_el"]
+	for i in 2:
+		var side: String = ARMS[i]
+		var sh_k: String = ARM_SH[i]
+		var el_k: String = ARM_EL[i]
+		var wr_k: String = ARM_WR[i]
+		var wr: Vector2 = j[wr_k]
+		var el: Vector2 = j[el_k]
 		if wr.y <= hand_lim and el.y <= hand_lim:
 			continue
-		var shp: Vector2 = j[side+"_sh"]
+		var shp: Vector2 = j[sh_k]
 		var la := upper_arm * Uh * reach_k
 		var lb := forearm * Uh * reach_k
 		var target := Vector2(wr.x,minf(wr.y,hand_lim))
@@ -2126,17 +2185,21 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 				# Aí o cotovelo desliza rente à lona, e só recolhe quando a mão se afasta.
 				var flat := Vector2(signf(normal.x)*sqrt(maxf(0.0,height*height-room*room)),room)
 				elbow = base+flat.lerp(normal*room/normal.y,smoothstep(0.3,0.9,absf(u.x)))
-		j[side+"_el"] = elbow
-		j[side+"_wr"] = shp+u*d
+		j[el_k] = elbow
+		j[wr_k] = shp+u*d
 	if true:
 		# Ajoelhado, sentado ou de bruços o pé não entra na lona: deita com o peito do pé no chão
 		# (segue a canela) ou, se nem assim couber, apoia na lona.
 		var lim := ground_y + 0.03 * Uh
 		var fl_len := 0.55 * Uh
-		for side: String in ["nl", "fl"]:
-			var an2: Vector2 = j[side + "_an"]
-			var toe2: Vector2 = j[side + "_toe"]
-			var knee: Vector2 = j[side + "_kn"]
+		for i in 2:
+			var side: String = LEGS[i]
+			var kn_k: String = LEG_KN[i]
+			var an_k: String = LEG_AN[i]
+			var toe_k: String = LEG_TOE[i]
+			var an2: Vector2 = j[an_k]
+			var toe2: Vector2 = j[toe_k]
+			var knee: Vector2 = j[kn_k]
 			var along := (an2 - knee).normalized()
 			# Com a tíbia já deitada, o apoio passa ao peito do pé.
 			# O sinal de toe.x é instável bem no ponto em que a ponta
@@ -2145,7 +2208,7 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 			if along.x * dir < -0.80 and along.y < 0.48 and ground_y - an2.y < 0.59 * Uh \
 					and float(hold[side]) < 0.5 and float(pw[side]) < 0.5 and ground_y - knee.y < 0.79 * Uh:
 				var pitch := clampf((ground_y - an2.y - 0.13 * Uh) / fl_len, -0.04, 0.77)
-				j[side + "_toe"] = an2 + Vector2(-dir * sqrt(1.0 - pitch * pitch), pitch) * fl_len
+				j[toe_k] = an2 + Vector2(-dir * sqrt(1.0 - pitch * pitch), pitch) * fl_len
 				continue
 			if toe2.y <= lim:
 				continue
@@ -2162,7 +2225,7 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 				var tx := toe2.x - an2.x
 				var sx := signf(tx) if absf(tx) > 0.05 * fl_len else (signf(along.x) if absf(along.x) > 0.05 else dir)
 				cand = an2 + Vector2(sx * sqrt(maxf(0.0, fl_len * fl_len - dyy * dyy)), dyy)
-			j[side + "_toe"] = cand
+			j[toe_k] = cand
 	return j
 
 
@@ -2179,9 +2242,15 @@ func _joints_at(hip: Vector2, U: float) -> Dictionary:
 	var head_c := neck + _dirv(torso_deg - float(p.get("head", 0.0)) * 0.5) * (neck_length + R_HEAD) * Uh
 	var sh := neck - chest_axis * (0.12 - 0.025 * float(p.get("rib", 0))) * Uh
 	var j := {"hip": hip, "waist": waist, "neck": neck, "head": head_c, "sh": sh, "U": Uh, "torso_deg": torso_deg}
-	for side: String in ["na", "fa"]:
-		var shoulder := _local_angle(float(p.get(side+"_s",40.0)))
-		var bend := _local_angle(float(p.get(side+"_e",90.0)))
+	for i in 2:
+		var side: String = ARMS[i]
+		var sh_k: String = ARM_SH[i]
+		var el_k: String = ARM_EL[i]
+		var wr_k: String = ARM_WR[i]
+		var s_k: String = ARM_S[i]
+		var e_k: String = ARM_E[i]
+		var shoulder := _local_angle(float(p.get(s_k,40.0)))
+		var bend := _local_angle(float(p.get(e_k,90.0)))
 		if outfit != "ring":
 			# No overhand antigo o antebraço caía para frente à custa
 			# de um cotovelo negativo. A rotação do úmero preserva a
@@ -2206,29 +2275,34 @@ func _joints_at(hip: Vector2, U: float) -> Dictionary:
 		var lift := smoothstep(0.16, 0.84, elevation)
 		var reach := maxf(0.0, _dirv(s_deg).dot(front)) * smoothstep(-0.45, 1.0, cos(deg_to_rad(e_deg - s_deg)))
 		var socket := sh + front * Uh * (turn * signed_side * chest_k * 0.36 + lift * 0.073 + reach * 0.09) + chest_axis * Uh * (lift * 0.15 + reach * 0.05)
-		j[side + "_sh"] = socket
+		j[sh_k] = socket
 		var el := socket + _dirv(s_deg) * upper_arm * Uh * reach_k
 		var wr := el + _dirv(e_deg) * forearm * Uh * reach_k
-		j[side + "_el"] = el
-		j[side + "_wr"] = wr
+		j[el_k] = el
+		j[wr_k] = wr
 	# Base mais baixa: dobra os joelhos (a perna da frente mais que a de trás).
 	var cr := clampf(float(p.get("crouch",0.0)),0.0,1.0)
 	var near_h := _hip_angle(float(p.get("nl_h",0.0)))
 	var far_h := _hip_angle(float(p.get("fl_h",0.0)))
 	var front_weight := smoothstep(-4.0,4.0,near_h-far_h)
-	for side: String in ["nl", "fl"]:
+	for i in 2:
+		var side: String = LEGS[i]
+		var kn_k: String = LEG_KN[i]
+		var an_k: String = LEG_AN[i]
+		var toe_k: String = LEG_TOE[i]
+		var k_k: String = LEG_K[i]
 		# Transferência contínua ao cruzar a base. O teste binário de
 		# perna dianteira saltava 20 graus ao passar pela outra coxa.
 		var front := front_weight if side == "nl" else 1.0-front_weight
 		var thigh := near_h if side == "nl" else far_h
 		var h_deg := clampf(thigh+cr*(8.0+20.0*front),-148.0,168.0)+rot
-		var knee := _local_angle(float(p.get(side+"_k",0.0)))+cr*(40.0+15.0*front)
+		var knee := _local_angle(float(p.get(k_k,0.0)))+cr*(40.0+15.0*front)
 		var k_deg := h_deg-clampf(knee,0.0,MAX_KNEE)
 		var kn := hip + _dirv(h_deg) * thigh_length * Uh
 		var an := kn + _dirv(k_deg) * shin_length * Uh
-		j[side + "_kn"] = kn
-		j[side + "_an"] = an
-		j[side + "_toe"] = an + _dirv(k_deg + 90.0) * 0.55 * Uh
+		j[kn_k] = kn
+		j[an_k] = an
+		j[toe_k] = an + _dirv(k_deg + 90.0) * 0.55 * Uh
 	return j
 
 

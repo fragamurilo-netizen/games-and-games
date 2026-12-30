@@ -675,6 +675,7 @@ const FMT := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 
 
 func _instance(m: ArrayMesh, material: Material) -> MeshInstance3D:
+	# Vale até a primeira chamada de `bound`, e nos retratos, que não a chamam.
 	m.custom_aabb = AABB(Vector3(-8, -8, -8), Vector3(16, 16, 16))
 	var mi := MeshInstance3D.new()
 	mi.mesh = m
@@ -686,6 +687,7 @@ func _instance(m: ArrayMesh, material: Material) -> MeshInstance3D:
 		_skin_res = skel.create_skin_from_rest_transforms()
 	mi.skin = _skin_res
 	mi.skeleton = mi.get_path_to(skel)
+	_skinned.append(mi)
 	return mi
 
 
@@ -774,6 +776,24 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 
 
 # --- Pose --------------------------------------------------------------------------------------
+
+## Caixa do corpo na pose atual. A malha é deformada longe da origem do esqueleto, e a folga fixa de 40
+## unidades fazia quem estava fora do quadro ser desenhado inteiro, com cabelo e tudo. A caixa só serve
+## para descartar: a sombra de quem está fora continua, porque a luz faz a própria conta.
+func bound() -> void:
+	var box := AABB(_world[B_PELVIS].origin, Vector3.ZERO).expand(_world[B_CHEST].origin).expand(_world[B_HEAD].origin)
+	for limb: Array in _limb.values():
+		box = box.expand(limb[0]).expand(limb[1])
+	# Mão, cabeça, rabo de cavalo e a barra do calção passam das juntas.
+	box = box.grow(BOUND * unit)
+	for mi: MeshInstance3D in _skinned:
+		mi.custom_aabb = box
+		mi.extra_cull_margin = 0.0
+
+
+const BOUND := 1.8
+var _skinned: Array[MeshInstance3D] = []
+
 
 func _bone(i: int, origin: Vector3, basis: Basis) -> void:
 	skel.set_bone_pose(i, Transform3D(basis, origin))

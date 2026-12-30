@@ -37,6 +37,7 @@ var step := STEP
 var look := {} ## Ajustes de corpo dos dois atletas (chaves `an_*` do editor).
 ## Estado forçado na prévia: suor, cansaço, sangue, hematoma e inchaço (0 a 1). Só no laboratório.
 var condition := {}
+var fighters: Array[Fighter] = [] ## Os dois atletas da cena montada.
 var _beats: Array = []
 var _plot := {}
 var _script := ""
@@ -107,6 +108,7 @@ func mount(code: String) -> void:
 		f.southpaw = false
 		f.look.merge(look, true)
 		made.append(f)
+	fighters = made
 	stage = FightStage2D.new()
 	stage.setup(w, made[0], made[1])
 	stage._snd_rng.seed = SEED

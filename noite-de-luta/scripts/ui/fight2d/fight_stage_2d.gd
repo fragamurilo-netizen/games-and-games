@@ -6368,6 +6368,9 @@ func _animate_coaches(delta: float) -> void:
 		var tx := sgn * (bounds + 2.6)
 		if on and _bt > 1.2:
 			tx = sgn * (bounds - 7.20)
+		# Na vista 3D o técnico só aparece no intervalo. Parado atrás da grade, não precisa se mexer.
+		if spatial_view and not on and c.px == tx:
+			continue
 		var was := c.px
 		c.px += clampf(tx - c.px, -7.5 * delta, 7.5 * delta)
 		var moving := absf(c.px - was) > 0.0005
