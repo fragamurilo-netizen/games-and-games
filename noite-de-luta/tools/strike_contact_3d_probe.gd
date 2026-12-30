@@ -106,9 +106,9 @@ func _run() -> void:
 		view.setup(stage)
 		view.size = stage.size
 		root.add_child(view)
-		await process_frame
 		view.set_process(false)
 		stage.set_process(false)
+		await process_frame
 		for side in 2:
 			for case: String in trials:
 				var key := case.get_slice(":",0)

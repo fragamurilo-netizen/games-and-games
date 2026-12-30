@@ -4,6 +4,9 @@ extends RefCounted
 ## com a mesma semente e os dois planos usados em cada round.
 
 const CALLS := {"sair":"Jab e saída", "cortar":"Feche as saídas", "pare":"Quebre o ritmo", "baixo":"Mude para o corpo", "agora":"Hora de acelerar"}
+## Ordens que só um momento decisivo dá (4.23, `BoxingMoments`): a arrancada dura meio minuto, bate
+## mais forte e deixa a guarda aberta.
+const MOMENTS := {"acabar":"Ir para acabar", "trocar":"Trocar no meio", "aposta":"Tudo no nocaute"}
 const Ring := preload("res://scripts/systems/boxing_ring.gd")
 const LEADS := ["livre", "duplo", "isca", "tronco"]
 const EXITS := ["livre", "pivo", "cerco", "amarrar"]
@@ -15,6 +18,10 @@ const PACES := ["regular", "medido", "forte"]
 const CARE := ["folego", "gelo", "corte"]
 
 
+static func call_name(key: String) -> String:
+	return String(CALLS.get(key, MOMENTS.get(key, "")))
+
+
 ## O arquivo continua guardando um par de strings por round. Planos sem
 ## ajustes permanecem válidos, inclusive os gravados antes do novo canto.
 static func call_info(order: String) -> Dictionary:
@@ -22,12 +29,12 @@ static func call_info(order: String) -> Dictionary:
 	if suffix.size() != 2:
 		return {}
 	var parts := suffix[1].split(".")
-	if parts.size() != 2 or not CALLS.has(parts[1]) or not parts[0].is_valid_int():
+	if parts.size() != 2 or call_name(parts[1]) == "" or not parts[0].is_valid_int():
 		return {}
 	var at := int(parts[0])
 	if at < 1 or at >= 180 or str(at) != parts[0]:
 		return {}
-	return {"at":at,"key":parts[1],"label":CALLS[parts[1]]}
+	return {"at":at,"key":parts[1],"label":call_name(parts[1])}
 
 
 static func valid_plan(value: Variant, modern: bool) -> bool:

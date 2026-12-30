@@ -111,7 +111,7 @@ func _group(offset: int) -> void:
 		if gray and not _painted:
 			_clay(holder)
 		var d := HumanData.get_one()
-		var kg := HumanFit.kilos(d,b.shape_pos,float(r.face.body_fat), float(r.face.stature_cm))
+		var kg := HumanFrame.kilos(r,d,b.shape_pos,b.H)
 		var widths := HumanFit.widths(d,b.shape_pos,b.shape_joints,1.0)
 		print(f.division, " ", f.height_cm, " cm, ", r.face.weight_kg, " kg, musc=",r.face.muscle," gordura=",r.face.body_fat, " volume em kg=",snappedf(kg,.1), " larguras=",widths)
 	for name: String in ["frente","perfil","costas"]:

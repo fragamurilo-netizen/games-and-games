@@ -71,6 +71,8 @@ var blur := [0.0, 0.0]
 ## Ordem do córner na cabeça: atributo somado por um tempo curto ou até o fim do round.
 var lift: Array = [{}, {}]
 var lift_until := [0.0, 0.0]
+## A conversa do intervalo, guardada por baixo de uma ordem curta: ela volta quando a ordem acaba.
+var under: Array = [{}, {}]
 ## Soma pronta para o motor (`FightEngine._at`): o que a lesão, o olho e o córner mudam agora.
 var adj: Array = [{}, {}]
 var active := [false, false]
@@ -303,7 +305,9 @@ func tick(e: Variant, dt: float) -> void:
 			blur[i] = maxf(0.0, float(blur[i]) - dt / 260.0)
 			changed = true
 		if not (lift[i] as Dictionary).is_empty() and e.t >= float(lift_until[i]):
-			lift[i] = {}
+			lift[i] = under[i]
+			under[i] = {}
+			lift_until[i] = FightEngine.ROUND_S
 			changed = true
 		if changed:
 			rebuild(i)
@@ -314,6 +318,7 @@ func rest() -> void:
 	for i in 2:
 		blur[i] = float(blur[i]) * 0.3
 		lift[i] = {}
+		under[i] = {}
 		rebuild(i)
 	for i in 2:
 		for h: Dictionary in hurts[1 - i]:
@@ -321,9 +326,15 @@ func rest() -> void:
 			h.seen = true
 
 
-## Soma da ordem do córner por `secs` segundos deste round (o fim do round apaga).
+## Soma da ordem do córner por `secs` segundos deste round (o fim do round apaga). O que foi dito no
+## intervalo continua valendo junto; outra ordem curta toma o lugar da anterior.
 func push(e: Variant, i: int, add: Dictionary, secs: float) -> void:
-	lift[i] = add
+	if (under[i] as Dictionary).is_empty() and float(lift_until[i]) >= FightEngine.ROUND_S:
+		under[i] = lift[i]
+	var out: Dictionary = (under[i] as Dictionary).duplicate()
+	for k: String in add:
+		out[k] = float(out.get(k, 0.0)) + float(add[k])
+	lift[i] = out
 	lift_until[i] = e.t + secs
 	rebuild(i)
 

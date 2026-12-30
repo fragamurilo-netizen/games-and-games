@@ -15,6 +15,7 @@ extends RefCounted
 const FabricDynamics := preload("res://scripts/ui/fight2d/fabric_dynamics.gd")
 const DrapeMotion := preload("res://scripts/ui/fight2d/drape_motion.gd")
 const StyleMotion := preload("res://scripts/ui/fight2d/style_motion.gd")
+const PhotoHair := preload("res://scripts/ui/fight2d/photo_hair.gd")
 const MUSCLES := ["flex_na", "flex_fa", "push_na", "push_fa", "quad_nl", "quad_fl", "ham_nl", "ham_fl"]
 const KEYS := ["x", "y", "crouch", "sit", "rot", "torso", "head", "na_s", "na_e", "fa_s", "fa_e", "nl_h", "nl_k", "fl_h", "fl_k", "lz", "az", "zz", "orbit", "tw", "spine", "rib", "nl_pivot", "fl_pivot", "hair_lag", "cloth", "tail_root", "tail_tip", "fold_nl", "fold_fl", "hem_nl", "hem_fl", "beard_swing", "crown_lag", "cloth_lift", "tail_end", "tail_split", "vent_nl", "vent_fl", "curl_nl", "curl_fl", "strap", "crown_lift"] + FabricDynamics.KEYS + MUSCLES + ["tail_whip", "beard_tip"] + DrapeMotion.KEYS
 ## Comprimentos em U (U = tamanho da cabeça).
@@ -67,6 +68,7 @@ var kit_width := 1.0
 var kit_length := 1.0
 var kit_fit := 1.0
 var kit_title := false
+var kit_brands: Dictionary = {} # patrocinadores do calção (KitBrands.of)
 var kit_band := true
 var kit_panel := 0
 var kit_piping := 0
@@ -396,7 +398,28 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 	r.hair = r.face.get("hair", Color("#2A1D16"))
 	r.beard = r.face.get("beard_col", r.hair)
 	r._read_face()
-	r.tie = tie_of(int(r.face.ink_seed), f.is_female(), r.hair_shape)
+	if shown != "" and not r.face.has("real_key"):
+		var drawn_fall := float(HumanPortrait.pack(shown).get("barba_queda", 0.0)) if not f.is_female() else 0.0
+		if not f.is_female() and r.beard_kind <= HairShape.BD_STUBBLE and float(HumanPortrait.pack(shown).get("barba_vista", 0.0)) > 0.5:
+			# A foto mostra barba que a ficha não tem: sem isto ela acabava na borda do rosto fotografado.
+			r.face["beard"] = PhotoHair.SHORT_BEARD
+			r._read_face()
+		if r.has_beard and drawn_fall > 0.35:
+			# Barba cheia na foto tem volume na luta: o comprimento é o que passa do queixo.
+			r.beard_recipe = r.beard_recipe.duplicate()
+			r.beard_recipe["ln"] = maxf(float(r.beard_recipe.get("ln", 0.0)), lerpf(0.05, 0.19, smoothstep(0.35, 0.95, drawn_fall)))
+			r.beard_length = clampf(float(r.beard_recipe.ln) * 1.09, 0.0, 0.51)
+		var silver := PhotoHair.silver(f)
+		if silver >= 0.0:
+			r.face["gray"] = silver
+			if silver == 0.0 and r.has_beard:
+				r.beard_recipe = r.beard_recipe.duplicate()
+				r.beard_recipe.merge({"salt": 0.0, "chin_salt": 0.0, "wing": 0.0}, true)
+		var label := PhotoHair.cut(f)
+		r.tie = PhotoHair.tied(label, f.is_female(), int(r.face.ink_seed))
+		r.hair_shape = PhotoHair.gathered(r.hair_shape, label) if r.tie > 0 else PhotoHair.fit(r.hair_shape, label, r.face, HumanPortrait.pack(shown))
+	if r.tie == 0:
+		r.tie = tie_of(int(r.face.ink_seed), f.is_female(), r.hair_shape)
 	r.surface_row = physique_row(r.face)
 	r.fem = f.is_female()
 	if r.fem:
@@ -467,6 +490,7 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 	r.kit_title = kit.title
 	r.kit_panel = clampi(int(f.look.get("sh_panel",0)),0,3)
 	r.kit_piping = clampi(int(f.look.get("sh_edge",0)),0,3)
+	r.kit_brands = preload("res://scripts/ui/fight2d/kit_brands.gd").of(w, f)
 	r.glove = r._gear_color(f,"sh_glove",r.glove)
 	r.guard = guard_of(f)
 	r.style_motion.setup(f.base, f.base2, _guard_for(f.base), _guard_for(f.base2), GUARDS)
@@ -6445,7 +6469,7 @@ func _garment_panels(hem: float, unit: float, dim: float, bend: float, shift: fl
 	var norm := _ns[_ns.size()/2]
 	var v_light := SHADE_V0+SHADE_VK*(0.5+0.5*norm.dot(Vector2(LIGHT.x,LIGHT.y)))
 	var color := _tone(pigment,dim)*SHADE_MAX
-	for strip: Array in Wardrobe.INLAYS[kit_pattern]:
+	for strip: Array in Wardrobe.inlays(kit_pattern, kit_width):
 		var points := PackedVector2Array()
 		var uv := PackedVector2Array()
 		var colors := PackedColorArray()
@@ -12482,12 +12506,14 @@ func advance_tracks(dt: float, between: bool) -> void:
 		return
 	var tilt := deg_to_rad(float(pose.get("torso", 0.0)) + float(pose.get("head", 0.0)) * 0.5 - float(pose.get("rot", 0.0)))
 	var down := Vector2(sin(tilt), -cos(tilt))
+	var streams := PackedFloat32Array()
 	for i in tracks.size():
 		var stream := 0.0
 		if sites.is_empty():
 			stream = bleed if i == 0 else 0.0
 		elif i < sites.size():
 			stream = local_flow(i)
+		streams.append(stream)
 		var length := tracks[i].length()
 		if between:
 			traces[i] = traces[i].move_toward(Vector2.ZERO, dt * 0.51)
@@ -12499,6 +12525,7 @@ func advance_tracks(dt: float, between: bool) -> void:
 			tracks[i] = tracks[i].move_toward(Vector2.ZERO, dt * (0.46 if between else 0.032))
 			continue
 		tracks[i] = _flow_front(tracks[i], down, stream, dt)
+	wear.run_film(tracks, streams, dt, between)
 
 
 ## Perfil aproximado no espaço de desenho da cabeça. O contorno frontal

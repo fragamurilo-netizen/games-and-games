@@ -1,0 +1,151 @@
+{
+  "luta": {
+    "microfone": {
+      "q": "No microfone, você disse: “%s”. Era sério?",
+      "provoca": ["Repito aqui, se quiserem gravar de novo.", "Repito aqui, se quiserem gravar de novo"],
+      "bolsa": ["Era. E já tem gente ligando para o meu empresário por causa disso.", "Já tem gente ligando por causa disso"],
+      "grupo": ["Falei no calor. Metade eu manteria.", "Falei no calor. Metade eu manteria"],
+      "torcida": ["Era para a arena ouvir. Ouviu.", "Era para a arena ouvir"],
+      "tecnica": ["Falei o que eu vi lá dentro. Podem conferir no vídeo.", "Falei o que eu vi lá dentro"],
+      "desafio": ["Era. Agora falta a data.", "Era sério. Agora falta a data"],
+      "reserva": ["Era. Falei mais do que costumo.", "Falei mais do que costumo"]
+    },
+    "quedas": [
+      ["Você derrubou %o %n vezes. Qual foi a mais difícil?", "A segunda. Na primeira {ele|ela} não acreditou. Na segunda já estava com raiva.", "Na segunda queda já era raiva"],
+      ["Foram %n quedas em %o. Já entrou para derrubar?", "Entrei para bater. Aí o primeiro chute passou raspando e eu mudei de profissão.", "O primeiro chute passou raspando e eu mudei de ideia"]
+    ],
+    "nocaute": [
+      ["Você viu que o golpe ia entrar?", "Vi o ombro {dele|dela} cair. Depois só lembro do árbitro me empurrando.", "Só lembro do árbitro me empurrando"],
+      ["O que se ouve na hora do nocaute?", "Nada. O barulho chega depois, todo de uma vez.", "O barulho chega depois, todo de uma vez"],
+      ["Esse golpe foi treinado?", "Dez mil vezes. Entrou na dez mil e uma.", "Treinei dez mil vezes. Entrou na dez mil e uma"]
+    ],
+    "finalizou": [
+      ["Em que momento você soube que tinha acabado?", "Quando a respiração mudou. A mão bate depois. A respiração bate antes.", "A respiração bate antes da mão"],
+      ["%o quase saiu?", "Saiu duas vezes na minha cabeça. Na terceira eu parei de pensar e apertei.", "Parei de pensar e apertei"]
+    ],
+    "decisao": [
+      ["Você tinha certeza antes de lerem os cartões?", "Olhei para o meu córner, e meu córner olhou para o chão. Pensei: perdi. Aí leram o meu nome.", "Meu córner olhou para o chão"],
+      ["Ganhar nos cartões dá a mesma alegria?", "No dia seguinte dá. Na hora eu só queria sentar.", "Na hora eu só queria sentar"]
+    ],
+    "apagou": [
+      ["O que você lembra?", "Da luz do teto e do médico perguntando que dia era. Errei o dia.", "O médico perguntou que dia era. Errei"],
+      ["Você já viu o vídeo?", "Vi com o volume desligado. Com som é pior.", "Vi com o volume desligado"]
+    ],
+    "bateu": [
+      ["Dava para sair?", "Dava, dez segundos antes. Eu achei que tinha tempo.", "Eu achei que tinha tempo"],
+      ["Por que você bateu?", "Porque eu tenho dois braços e quero continuar com os dois.", "Tenho dois braços e quero continuar com os dois"]
+    ],
+    "cartoes": [
+      ["O que faltou?", "Apertar quando eu senti que podia. Guardei para o round seguinte.", "Guardei para o round seguinte"],
+      ["Você achou que tinha ganhado?", "Quem perde nos cartões sempre acha. Por isso existe juiz.", "Quem perde nos cartões sempre acha que ganhou"]
+    ],
+    "empate": [
+      ["Empate é meia vitória?", "É derrota inteira para os dois. Ninguém comemora empate no vestiário.", "É derrota inteira para os dois"]
+    ]
+  },
+  "antes": {
+    "perdeu": [
+      ["%o já ganhou de você. O que mudou?", "Assisti àquela luta até enjoar. Agora enjoei.", "Assisti àquela luta até enjoar"],
+      ["Você queria esta revanche ou ela apareceu?", "Eu pedi tantas vezes que marcaram para eu parar de pedir.", "Marcaram para eu parar de pedir"]
+    ],
+    "ganhou": [
+      ["Você já ganhou de %o. Isso ajuda ou atrapalha?", "Atrapalha. Eu sei o que funcionou, e {ele|ela} também sabe.", "Eu sei o que funcionou, e o outro lado também"]
+    ],
+    "hora": [
+      ["Por que aceitar em cima da hora?", "Porque a mala já estava pronta. Ela fica pronta o ano inteiro.", "A minha mala fica pronta o ano inteiro"],
+      ["Dá para se preparar em tão pouco tempo?", "Não. Dá para escolher o que não vai estar pronto.", "Dá para escolher o que não vai estar pronto"]
+    ],
+    "cinturao": [
+      ["Quanto o cinturão pesa antes de chegar?", "Pesa na pergunta dos outros. Para mim são cinco rounds com alguém que quer a mesma coisa.", "O cinturão pesa na pergunta dos outros"],
+      ["Você já escolheu onde vai pôr o cinturão?", "Já. E já me arrependi de contar, porque agora todo mundo pergunta.", "Já me arrependi de contar"]
+    ],
+    "curto": [
+      ["%o tem %n cm a mais de envergadura. O que se faz com isso?", "Anda-se para a frente. Centímetro só serve de longe.", "Centímetro só serve de longe"]
+    ],
+    "longo": [
+      ["Você tem %n cm a mais de envergadura. Isso ganha luta?", "Ganha o primeiro minuto. Depois alguém aprende a entrar.", "Envergadura ganha o primeiro minuto"]
+    ],
+    "arma": {
+      "q": "O que mais preocupa no jogo de %o?",
+      "provoca": ["%a? Todo mundo fala disso. Ninguém fala do que acontece quando não funciona.", "Ninguém fala do que acontece quando não funciona"],
+      "bolsa": ["%a. É por isso que a bolsa é essa, e não a metade.", "É por isso que a bolsa é essa, e não a metade"],
+      "grupo": ["%a. A academia inteira passou o camp imitando isso. Um deles ficou bom, infelizmente para mim.", "A academia inteira passou o camp imitando isso"],
+      "torcida": ["%a. A arena adora. Vou ter de dar outra coisa para ela gritar.", "Vou dar outra coisa para a arena gritar"],
+      "tecnica": ["%a. Só que tudo isso começa com um passo à frente. Treinei para não deixar dar o passo.", "Treinei para não deixar dar o passo"],
+      "desafio": ["%a. Ótimo. Se fosse fácil, tinham ligado para outra pessoa.", "Se fosse fácil, tinham ligado para outra pessoa"],
+      "reserva": ["%a. A gente treinou para isso.", "A gente treinou para isso"]
+    }
+  },
+  "momento": {
+    "campeao": [
+      ["Quem da fila tira o seu sono?", "O sétimo. O primeiro eu estudo. O sétimo ninguém me mostra, e alguém está lá treinando.", "O sétimo da fila ninguém me mostra"],
+      ["O que mudou depois do cinturão?", "O telefone. Eu tinha quatro amigos. Hoje tenho trezentos, e os quatro reclamam que eu não ligo.", "Eu tinha quatro amigos. Hoje tenho trezentos"],
+      ["Onde fica o cinturão quando você treina?", "Na casa da minha mãe, em cima da geladeira. Lá ele não me atrapalha.", "O cinturão fica em cima da geladeira da minha mãe"],
+      ["Defender é mais difícil que conquistar?", "Conquistar você faz com fome. Defender você faz de barriga cheia e com gente pedindo foto.", "Defender você faz de barriga cheia"]
+    ],
+    "topo": [
+      ["Você está em %nº. Falta o quê para a disputa?", "Falta alguém assinar. A parte que dói eu já fiz.", "A parte que dói eu já fiz"],
+      ["Você olha o ranking toda semana?", "Minha irmã olha. Quando eu subo, ela manda a foto. Quando eu desço, manda a foto do jantar.", "Quando eu desço, minha irmã manda a foto do jantar"],
+      ["Aceitaria mais uma luta antes da disputa?", "Aceito. Só não aceito que chamem isso de prêmio.", "Só não aceito que chamem isso de prêmio"]
+    ],
+    "serie": [
+      ["São %n vitórias seguidas. O que é mais difícil de repetir?", "A raiva. Agora eu preciso lembrar por que estava com raiva.", "Preciso lembrar por que eu estava com raiva"],
+      ["Você fala da sequência em casa?", "Proibido. Quem fala lava a louça.", "Quem fala da sequência lava a louça"],
+      ["Qual das %n vitórias você apagaria?", "A mais fácil. Passei o camp seguinte achando que eu era bom.", "Passei o camp seguinte achando que eu era bom"]
+    ],
+    "ruim": [
+      ["São %n derrotas seguidas. Já pensou em parar?", "Toda segunda. Na terça tem treino.", "Penso em parar toda segunda. Na terça tem treino"],
+      ["O que você escuta de quem gosta de você?", "Que é para descansar. De quem não gosta eu escuto a mesma coisa.", "De quem não gosta de mim eu escuto a mesma coisa"]
+    ],
+    "derrota": [
+      ["O que você reviu primeiro na última derrota?", "A minha entrada. Eu já estava com cara de quem tinha perdido, e a luta nem tinha começado.", "Entrei com cara de quem já tinha perdido"],
+      ["Quanto tempo dura uma derrota?", "Até alguém perguntar. Estava quase passando.", "Estava quase passando"],
+      ["Quem ligou depois da derrota?", "Minha mãe, para saber se eu tinha comido.", "Minha mãe ligou para saber se eu tinha comido"]
+    ],
+    "estreia": [
+      ["O que você quer descobrir na estreia?", "Se o barulho é igual ao da televisão.", "Quero saber se o barulho é igual ao da televisão"],
+      ["Quantos ingressos a sua família pediu?", "Catorze. Se eu perder, são catorze pessoas com opinião no almoço de domingo.", "São catorze pessoas com opinião no almoço de domingo"]
+    ],
+    "veterano": [
+      ["Aos %n anos, o que você parou de fazer no treino?", "Provar coisa para garoto de vinte. Eles ganham o treino, eu ganho a luta.", "Eles ganham o treino, eu ganho a luta"],
+      ["Você já sabe qual vai ser a última?", "Sei. É a que vem depois da próxima. Respondo isso há três anos.", "A última é a que vem depois da próxima"]
+    ],
+    "jovem": [
+      ["Com %n anos, quem manda na sua casa?", "Minha avó. Pesa quarenta e oito quilos e eu nunca passei a guarda dela.", "Nunca passei a guarda da minha avó"],
+      ["Os mais velhos da academia pegam leve com você?", "Pegaram no primeiro mês. Eu cometi o erro de ganhar um round.", "Eu cometi o erro de ganhar um round"]
+    ],
+    "geral": [
+      ["Que luta sua você mostraria para quem nunca viu?", "A que eu quase perdi. Nas outras eu pareço melhor do que sou.", "Mostro a luta que eu quase perdi"],
+      ["O que ninguém contou para você sobre viver disso?", "Que a luta é a parte curta. O resto é fila, balança e aeroporto.", "O resto é fila, balança e aeroporto"],
+      ["Qual foi o último conselho que você ignorou?", "Dormir cedo na quarta. Meu parceiro de treino me lembrou disso na quinta de manhã.", "Meu parceiro de treino me lembrou disso na quinta"]
+    ]
+  },
+  "fase": {
+    "salto": "O que mudou no seu jogo?",
+    "voando": "Tudo está dando certo. Você mexe em alguma coisa?",
+    "renasceu": "Muita gente já falava da sua carreira no passado. E você?",
+    "ma_fase": "O que está acontecendo com você?",
+    "acomodou": "Dizem que você relaxou depois da fama. É verdade?",
+    "estagnou": "Seu jogo é o mesmo há anos. É escolha?",
+    "desgaste": "O corpo ainda responde como antes?",
+    "cabeca": "Dá para separar o treino da sua vida aqui fora?"
+  },
+  "jeito": {
+    "falastrao": [["Quem vai ler esta entrevista no outro córner?", "Tomara que leiam em voz alta. Se gastarem um treino com o que eu falei aqui, já ganhei o dia.", "Se gastarem um treino com o que eu falei, já ganhei o dia"]],
+    "humilde": [["Quem vê primeiro os seus erros?", "Quem treina comigo todo dia. No vídeo eu vejo a mão que entrou. Na academia me lembram das três vezes em que eu baixei a guarda.", "Na academia me lembram de quando eu baixei a guarda"]],
+    "frio": [["Você fala pouco. E no intervalo?", "Menos ainda.", "No intervalo eu falo menos ainda"]],
+    "guerreiro": [["Como você sabe que ainda tem gás?", "Eu testo com o pé. Se a perna de trás veio junto, dá para apertar. Se ficou lá atrás, é hora de respirar.", "Eu testo o gás com o pé"]],
+    "mercenario": [["O que precisa vir junto com o próximo convite?", "Data e bolsa. Rival a gente vê depois.", "Data e bolsa. Rival a gente vê depois"]],
+    "nervoso": [["Em que momento passa a ansiedade?", "Quando a gente encosta as luvas. Até ali eu já fiz a luta inteira na cabeça umas dez vezes, e perdi sete.", "Já fiz a luta dez vezes na cabeça, e perdi sete"]],
+    "disciplinado": [["O que você anota quando chega em casa?", "Onde estava a minha mão depois do último golpe. Todo mundo quer ver o acerto. Eu procuro o buraco.", "Todo mundo quer ver o acerto. Eu procuro o buraco"]],
+    "preguicoso": [["Tem uma parte do treino que você pularia?", "A última série. É quando o técnico manda fazer devagar e percebe tudo o que eu estava encurtando.", "Eu pularia a última série"]],
+    "encrenqueiro": [["Você consegue deixar uma provocação sem resposta?", "Consigo até a pesagem.", "Consigo ficar sem responder até a pesagem"]],
+    "showman": [["Quando você percebe a arquibancada?", "Quando o barulho some de repente. É porque todo mundo viu a mesma abertura que eu.", "O barulho some quando todo mundo vê a mesma abertura"]],
+    "": [
+      ["Que instrução cabe em um minuto de intervalo?", "Uma só. Quando meu córner fala duas, eu faço a errada.", "Quando meu córner fala duas, eu faço a errada"],
+      ["Qual é o pior exercício da academia?", "Começar o round de costas para a grade, com as mãos presas. Se eu saio dali com calma, o resto parece férias.", "Se eu saio dali com calma, o resto parece férias"],
+      ["O que faz você parar o vídeo de uma luta?", "Uma troca de base. Volto para ver se foi cansaço, chute na perna ou armadilha.", "Volto o vídeo para ver se era armadilha"],
+      ["O que você come na noite depois da luta?", "O que estiver aberto. Já foi pastel, já foi bolo de aniversário de desconhecido.", "Já foi pastel, já foi bolo de desconhecido"]
+    ]
+  }
+}

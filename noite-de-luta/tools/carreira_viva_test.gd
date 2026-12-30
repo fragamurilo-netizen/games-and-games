@@ -1,7 +1,10 @@
 extends SceneTree
-## Fases da carreira (Fase), pedidos e queixas (Pedidos) e o texto das matérias (Pauta, Materias).
+## Fases da carreira (Fase), pedidos e queixas (Pedidos) e o texto das matérias (Pauta, três vozes).
 ##
 ##   godot --headless --path . --script res://tools/carreira_viva_test.gd -- [--semanas=10] [--mundo=/tmp/w.json]
+
+const Facts := preload("res://scripts/systems/combate_fatos.gd")
+const Voices := preload("res://scripts/systems/combate_vozes.gd")
 
 var _bad := 0
 var _again := 0
@@ -59,12 +62,13 @@ func _text(t: String, where: String) -> void:
 func _paper(w: GameWorld) -> void:
 	for a: Dictionary in Combate.latest(w).get("a", []):
 		var k := String(a.k)
-		if k in ["entrevista", "raiox", "duelo", "bastidor", "radar"]:
+		if k == "entrevista":
 			continue
 		_said[k] = int(_said.get(k, 0)) + 1
 		_text(String(a.t), k)
 		_text(String(a.l), k)
-		_check((a.p as Array).size() >= (1 if k in ["ano", "memoria", "queixa", "vida", "sensacao", "rivalidade"] else 2), "%s com um parágrafo só: %s" % [k, a.t])
+		# A repórter escreve curto: um fato e o que muda já bastam.
+		_check((a.p as Array).size() >= (1 if k == "ano" or String(a.get("by", "")) == "livia" else 2), "%s com um parágrafo só: %s" % [k, a.t])
 		for p: String in a.p:
 			_text(p, k)
 
@@ -213,9 +217,9 @@ func _world_kinds(w: GameWorld) -> void:
 			var q := {"wk": w.week if st == "aberta" else w.week - 5, "f": f.id, "k": kind, "o": int(data.get("o", -1)), "q": Pedidos.quote(f, kind, o.short_name() if o != null else ""),
 				"due": w.week + 4, "st": st, "end": w.week}
 			w.site["queixas"] = [q]
-			var art: Variant = Combate._complaint(w)
-			_check(art != null, "queixa %s %s vira matéria" % [kind, st])
-			if art != null:
+			var art := Voices.write(w, "queixa" if st == "aberta" else "resposta", Facts.queixa(w, f, q), {}, true)
+			_check(not art.is_empty(), "queixa %s %s vira matéria" % [kind, st])
+			if not art.is_empty():
 				_text(String(art.t), "queixa " + kind)
 				_text(String(art.l), "queixa " + kind)
 				for p: String in art.p:
@@ -238,10 +242,10 @@ func _phases(w: GameWorld) -> void:
 			Fase.start(w, f, k, c, f.team_id if c == "academia" else (o.id if o != null else -1))
 			_check(Fase.kind(f) == k and Fase.label(f) != "", "começa %s" % k)
 			_text(Fase.why(w, f), "causa %s:%s" % [k, c])
-			_text(Materias.turn_title(w, f), "título " + k)
-			_text(Materias.turn_lede(w, f), "linha " + k)
-			for p: String in Materias.turn(w, f):
-				_text(p, "virada %s" % k)
+			var art := Voices.write(w, "fase", Facts.fase(w, f), {}, true)
+			_check(not art.is_empty(), "fase %s vira matéria" % k)
+			for t: String in [art.get("t", ""), art.get("l", "")] + (art.get("p", []) as Array):
+				_text(t, "virada %s" % k)
 			_check(Bio.timeline(w, f).any(func(e: Dictionary) -> bool: return String(e.title) == Fase.label(f)), "%s na linha do tempo" % k)
 			Fase.finish(w, f)
 			_check(Fase.kind(f) == "" and is_equal_approx(Fase.train_k(f), 1.0), "termina %s" % k)

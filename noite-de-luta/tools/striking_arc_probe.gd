@@ -57,7 +57,12 @@ func _read(cue: Dictionary, clock: float) -> Array:
 	var tip := (end-eye)*line
 	var elbow: Vector2 = (j[a+("_el" if arm else "_kn")]-ref)*screen
 	var hand: Vector2 = (j[a+("_wr" if arm else "_an")]-ref)*screen
-	return [el,tip,elbow,hand,(wrist-head)*line,Vector2(front.z,pelvis.z)*line.z,head,hip,start,end]
+	# Quanto do braço está esticado, em 3D e em 2D. Medir da cabeça ao punho reprovava quem tem braço mais curto.
+	var stretch := Vector2.ONE
+	if arm:
+		stretch = Vector2(start.distance_to(end)/(start.distance_to(hinge)+hinge.distance_to(end)),
+			(j[a+"_sh"] as Vector2).distance_to(j[a+"_wr"])/((actor.upper_arm+actor.forearm)*actor.reach_k*u))
+	return [el,tip,elbow,hand,(wrist-head)*line,Vector2(front.z,pelvis.z)*line.z,head,hip,start,end,stretch]
 
 
 func _snap(row: int, column: int) -> void:
@@ -158,8 +163,8 @@ func _measure(i: int, poses: Array) -> void:
 	var back: Array = poses[2]
 	match i:
 		0,1:
-			_check(hit[1].x>2.32 and back[1].x<1.35,"Recolhimento do reto em 3D")
-			_check(hit[3].x>2.28 and back[3].x<1.18,"Recolhimento do reto em 2D")
+			_check(hit[10].x>0.94 and back[1].x<1.35,"Recolhimento do reto em 3D")
+			_check(hit[10].y>0.98 and back[3].x<1.18,"Recolhimento do reto em 2D")
 		2:
 			_check(pre[1].z>1.0 and absf(hit[0].y-hit[1].y)<0.71,"Cotovelo do gancho 3D")
 			_check(absf(hit[2].y-hit[3].y)<0.58,"Cotovelo do gancho 2D")

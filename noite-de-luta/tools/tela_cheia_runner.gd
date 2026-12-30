@@ -137,6 +137,14 @@ func _ready() -> void:
 	get_tree().quit(1 if fails else 0)
 
 
+## Botão visível pelo texto, pela dica ou pelo nome para leitor de tela (as linhas de menu só têm este).
+func _tap(root: Node, text: String) -> Button:
+	for b: Button in root.find_children("*", "Button", true, false):
+		if b.is_visible_in_tree() and not b.is_queued_for_deletion() and text in [b.text, b.tooltip_text, b.accessibility_name]:
+			return b
+	return null
+
+
 func _view(f: FightScreen) -> Control:
 	return f._view3d if f._view3d != null else f._stage
 
@@ -168,14 +176,19 @@ func _cinema(f: FightScreen, _w: GameWorld) -> void:
 	var upright := win.size.y > win.size.x
 	if upright:
 		_panels(f, "Em pé")
-		var open: Button = null
-		for b: Button in f._footer_box.find_children("*", "Button", true, false):
-			if b.text.to_upper() == I18n.t("Tela cheia").to_upper():
-				open = b
-		if not _check(open != null, "Botão Tela cheia no rodapé"):
+		# A tela cheia mora no botão de ajustes (4.23), com vista, velocidade e painel.
+		var gear := _tap(f._footer_box, I18n.t("Transmissão"))
+		if not _check(gear != null, "Botão de ajustes no rodapé"):
+			return
+		gear.pressed.emit()
+		await _frames(6)
+		_check(UIManager.has_modal() and f._desk_paused, "Os ajustes param a luta")
+		var open := _tap(UIManager.main, I18n.t("Tela cheia"))
+		if not _check(open != null, "Tela cheia nos ajustes"):
 			return
 		open.pressed.emit()
 		await _frames(6)
+		_check(not UIManager.has_modal() and not f._desk_paused, "A folha fecha e a luta segue")
 		_freeze(f)
 		await _full(f, "Botão, em pé")
 		_check(AppSettings.fight_theater, "Escolha guardada")

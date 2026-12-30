@@ -53,9 +53,10 @@ var hw := 0.36
 var H := 1.0
 
 ## Faixas da textura de tatuagem: tronco, braço e perna.
-const V_TORSO := [0.02, 0.50]
-const V_ARM := [0.51, 0.77]
-const V_LEG := [0.79, 0.955]
+## Faixas do mapa de tatuagem; as mesmas em `ink_uv` do `human_skin.gdshader`.
+const V_TORSO := [0.01, 0.40]
+const V_ARM := [0.41, 0.68]
+const V_LEG := [0.69, 0.99]
 
 
 static func side_bone(side: int, part: int) -> int:
@@ -167,63 +168,117 @@ const INK_ZONES := {
 	"calf": Vector4(2.53,0.48,37,56),
 	"clav": Vector4(2.24,0.064,25,19),
 	"chest": Vector4(1.93,0.41,0,49),
-	"pec": Vector4(1.94,0.31,24,21),
+	"pec": Vector4(1.96,0.31,30,21),
 	"sternum": Vector4(1.95,0.38,0,18),
 	"belly": Vector4(1.06,0.34,0,36),
 	"flank": Vector4(1.03,0.48,55,19),
-	"back": Vector4(1.82,0.60,128,48),
+	"back": Vector4(1.74,0.60,180,48),
 	"neck": Vector4(2.58,0.13,64,20)
 }
 
 
-## Pinta as peças de tatuagem nas faixas de tronco, braço e perna. Devolve se pintou alguma.
+## Volta do corpo em centímetros em cada lugar: quantos centímetros de pele cabem nos 360 graus da faixa.
+const INK_GIRTH := {"delt": 36.0, "sleeve": 34.0, "forearm": 27.0, "thigh": 57.0, "calf": 38.0, "flank": 100.0, "back": 84.0, "clav": 84.0, "neck": 42.0}
+
+
+## Pinta as peças de tatuagem no mapa do corpo: tronco na largura toda, os dois braços e as duas pernas lado
+## a lado. A gravura (`InkPlate`) entra no tamanho real; o traço calculado cobre o que não tem gravura.
 static func paint_ink(image: Image, r: Rig2D, pieces: Array) -> bool:
 	var painted := false
 	var dark := clampf(float(r.face.get("skin_i",3.0))/9.0,0.0,1.0)
+	var w := image.get_width()
+	var h := image.get_height()
+	var strips := {}
 	for pc: Dictionary in pieces:
 		var zone := String(pc.z)
 		if r.fem and zone in ["pec","chest","sternum","back"]:
 			continue
-		var sx := float(pc.get("sx",1.0))
-		# Quando o rosto está voltado para +X, o lado esquerdo
-		# do atleta fica em -Z. O primeiro conjunto de membros usa +Z.
-		var slot := 0 if sx < 0.0 else 256
 		if not INK_ZONES.has(zone):
 			continue
+		var sx := float(pc.get("sx",1.0))
 		var spec: Vector4 = INK_ZONES[zone]
 		if zone == "chest" and String(pc.get("m", "")) in TALL_INK:
 			# Asas, águia e murais cobrem o peito inteiro, até o esterno.
 			spec = Vector4(1.80, 0.64, 0, 52)
-		var row := spec.x
-		var span := spec.y
-		var anchor := Vector2(spec.z,0.0)
-		var size := Vector2(spec.w,0.0)
+		var limb := "tronco"
+		var band: Array = V_TORSO
+		var rows := Vector2(0.47, 3.47)
+		var row_cm := 22.1
 		if zone in ["delt","sleeve","forearm"]:
-			anchor.y = lerpf(V_ARM[0],V_ARM[1],(row+0.1)/2.76)*256.0
-			size.y = span * 256.0 * (V_ARM[1]-V_ARM[0])/2.76
+			limb = "braço"
+			band = V_ARM
+			rows = Vector2(0.1, 2.76)
+			row_cm = 18.3
 		elif zone in ["thigh","calf"]:
-			anchor.y = lerpf(V_LEG[0],V_LEG[1],(row+0.1)/3.84)*256.0
-			size.y = span * 256.0 * (V_LEG[1]-V_LEG[0])/3.84
-		else:
-			slot = 0
-			anchor.x *= -sx
-			anchor.y = lerpf(V_TORSO[0],V_TORSO[1],(row+0.47)/3.47)*256.0
-			size.y = -span * 256.0 * (V_TORSO[1]-V_TORSO[0])/3.47
+			limb = "perna"
+			band = V_LEG
+			rows = Vector2(0.1, 3.84)
+			row_cm = 23.0
+		var trunk := limb == "tronco"
+		# O lado esquerdo do atleta fica em -Z.
+		var key := limb if trunk else limb + ("_e" if sx > 0.0 else "_d")
+		if not strips.has(key):
+			var blank := Image.create(w if trunk else w / 2, h, false, Image.FORMAT_RGBA8)
+			blank.fill(Color.WHITE)
+			strips[key] = blank
+		var strip: Image = strips[key]
+		var turn := float(strip.get_width())
+		var px := Vector2(turn / float(INK_GIRTH.get(zone, 86.0)), (float(band[1]) - float(band[0])) * h / (rows.y * row_cm))
+		# A faixa corre da frente para fora do membro: vista de fora ela está espelhada no tronco e no lado
+		# direito, e a do tronco também está de cabeça para baixo.
+		var mirror := trunk or sx < 0.0
+		var angle := spec.z * (-sx if trunk else 1.0)
+		var at := Vector2(turn * (0.5 + angle / 360.0), lerpf(band[0], band[1], (spec.x + rows.x) / rows.y) * h)
+		if InkPlate.plate_of(pc) != "":
+			var loop := InkPlate.wraps(pc)
+			var art := InkPlate.image(InkPlate.plate_of(pc), int(pc.get("sd", 1)))
+			if art == null:
+				continue
+			var cm := InkPlate.size_cm(pc, art)
+			if loop:
+				var round_cm := float(INK_GIRTH[zone])
+				cm = Vector2(round_cm, round_cm * art.get_height() / art.get_width())
+				# O desenho principal da manga fica no terço da frente da chapa; levá-lo para fora do braço.
+				at.x = turn * (0.5 + 0.167 + (-0.16 if mirror else 0.16))
+			var clear := strip.get_region(Rect2i(0, roundi(float(band[0]) * h), strip.get_width(), roundi((float(band[1]) - float(band[0])) * h)))
+			at.y -= roundi(float(band[0]) * h)
+			if trunk:
+				clear.rotate_180()
+				at = Vector2(clear.get_size()) - at
+				InkPlate.press(clear, pc, at, cm * px, false, sx < 0.0, dark)
+				clear.rotate_180()
+			else:
+				InkPlate.press(clear, pc, at, cm * px, mirror, sx < 0.0, dark)
+			strip.blit_rect(clear, Rect2i(Vector2i.ZERO, clear.get_size()), Vector2i(0, roundi(float(band[0]) * h)))
+			painted = true
+			continue
 		var prep := RigInk.prepare(RigInk.motif(pc),float(pc.get("fade",0.2)),dark)
 		if prep.is_empty():
 			continue
-		size.x /= maxf(0.1,float(prep.hw))
+		var size := Vector2(turn * spec.w / 360.0 / maxf(0.1, float(prep.hw)) * (-1.0 if mirror else 1.0), spec.y / rows.y * (float(band[1]) - float(band[0])) * h * (-1.0 if trunk else 1.0))
 		size *= clampf(float(pc.get("scale",1.0)),0.6,1.2)
-		size *= Vector2(2,4)
-		anchor *= Vector2(2,4)
-		var art := RigInk.bake(prep, maxf(absf(size.y)*1.75,13.0),zone,RigInk.BUDGET*8)
+		var art := RigInk.bake(prep, maxf(absf(size.y)*0.9,13.0),zone,RigInk.BUDGET*8)
 		if art.is_empty():
 			continue
 		var points: PackedVector2Array = art.p
 		var colors: PackedColorArray = art.m
 		for i in points.size():
-			points[i] = anchor + points[i]*size
+			points[i] = at + points[i]*size
 		painted = true
 		for i in range(2,points.size()):
-			RigInk.paint_triangle(image,slot*2,points[i-2],points[i-1],points[i],colors[i-2],colors[i-1],colors[i])
+			RigInk.paint_triangle(strip,0,points[i-2],points[i-1],points[i],colors[i-2],colors[i-1],colors[i],false)
+	for key: String in strips:
+		var strip: Image = strips[key]
+		var half := strip.get_width() / 2
+		# Ângulo zero (a frente) na borda do mapa para o tronco e o braço direito; no meio para o esquerdo.
+		var start := w / 4 if key.ends_with("_e") else 0
+		var rect := Rect2i(half, 0, half, h)
+		var tall: Array = V_TORSO if key == "tronco" else (V_ARM if key.begins_with("braço") else V_LEG)
+		rect.position.y = floori(float(tall[0]) * h)
+		rect.size.y = ceili((float(tall[1]) - float(tall[0])) * h)
+		if key.ends_with("_e"):
+			image.blit_rect(strip, Rect2i(0, rect.position.y, strip.get_width(), rect.size.y), Vector2i(start, rect.position.y))
+		else:
+			image.blit_rect(strip, rect, Vector2i(0, rect.position.y))
+			image.blit_rect(strip, Rect2i(0, rect.position.y, half, rect.size.y), Vector2i(w - half, rect.position.y))
 	return painted

@@ -1743,7 +1743,7 @@ class ShortsTile extends Button:
 			cloth.append(_at(sx,0.0,0.0))
 			draw_colored_polygon(cloth,kit.color)
 			if kit.pattern in Wardrobe.INLAYS:
-				for island: Array in Wardrobe.INLAYS[kit.pattern]:
+				for island: Array in Wardrobe.inlays(kit.pattern, kit.width):
 					var poly := PackedVector2Array()
 					for j in range(1,island.size()):
 						poly.append(_at(sx,island[j].x,island[j].y))

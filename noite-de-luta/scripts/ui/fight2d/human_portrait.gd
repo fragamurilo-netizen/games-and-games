@@ -28,8 +28,9 @@ const EVEN := 0.86
 const CANON_Z := Vector2(0.0029582, -1.4973)
 const CANON_Y := Vector2(-0.0029154, 8.45805)
 ## Perspectiva da foto: quanto o alto da cabeça parece menor por estar mais longe.
-const DEEP := 1.0
+const DEEP := 1.04
 const KEEP := 12
+const PhotoHair := preload("res://scripts/ui/fight2d/photo_hair.gd")
 const PUPILS := [468, 473]
 
 static var _lock := Mutex.new()
@@ -61,7 +62,7 @@ static func store(key: String, p: Dictionary) -> void:
 # --- No jogo -------------------------------------------------------------------------------------
 
 ## Suba quando a leitura mudar: os arquivos guardados no aparelho são refeitos.
-const VERSION := 3
+const VERSION := 15
 const MAPS := ["mapa", "pelo", "cor_fios"]
 const STUDIO_PX := 640
 
@@ -106,10 +107,16 @@ static func ensure(f: Fighter, w: GameWorld, then := Callable()) -> bool:
 	var job := {"key": key, "then": [then], "fem": f.is_female(), "real": RealPhotos.eligible(f, w)}
 	if job.real:
 		job["path"] = RealPhotos.path_of(f)
-		job["shaven"] = Rig2D.from_fighter(w, f, 1.0).beard_kind <= HairShape.BD_STUBBLE
+		var rig := Rig2D.from_fighter(w, f, 1.0)
+		job["shaven"] = rig.beard_kind <= HairShape.BD_STUBBLE
+		job["careca"] = rig.bald
 	else:
 		job["spec"] = load("res://scripts/autoload/portraits.gd").spec_of(w, f)
 		job["corte"] = int(Rig2D.from_fighter(w, f, 1.0).face.get("style", 0))
+		job["barbado"] = PhotoHair.bearded(f)
+		job["careca"] = PhotoHair.cut(f) == "careca"
+		job["cacho"] = PhotoHair.cut(f).begins_with("cacho") or PhotoHair.cut(f) == "afro"
+		job["cor"] = String(PhotoHair.person(f).get("cor", ""))
 	_queue.append(job)
 	_next()
 	return false
@@ -125,7 +132,7 @@ static func _next() -> void:
 static func _work(job: Dictionary) -> void:
 	if job.real:
 		var photo := RealPhotos.image_from_buffer(FileAccess.get_file_as_bytes(job.path))
-		_finish.call_deferred(job, read(photo, PackedVector2Array(), job.fem, job.key, job.shaven))
+		_finish.call_deferred(job, read(photo, PackedVector2Array(), job.fem, job.key, {"sem_barba": job.shaven, "careca": job.careca}))
 		return
 	# A receita e as páginas do retrato realista podem ser abertas fora da linha principal; o desenho não.
 	var studio: Script = load("res://scripts/generation/studio_portrait.gd")
@@ -154,11 +161,16 @@ static func _draw(job: Dictionary, recipe: Dictionary, pages: Dictionary) -> voi
 
 static func _read_drawn(job: Dictionary, recipe: Dictionary, img: Image) -> void:
 	var studio: Script = load("res://scripts/generation/studio_portrait.gd")
-	var out := read(img, studio_points(recipe.mesh, studio.FRAMING, STUDIO_PX), job.fem)
+	var out := read(img, studio_points(recipe.mesh, studio.FRAMING, STUDIO_PX), job.fem, "", {"sem_barba": not job.barbado, "careca": job.careca,
+			"claro": PhotoHair.NAMED.has(job.cor) and job.cor != "gray", "cacho": job.cacho})
 	if not out.is_empty():
 		var still := recipe.duplicate()
 		still["pose"] = Vector2.ZERO
 		out["corte"] = job.corte
+		out["barbado"] = float(job.barbado)
+		out["careca"] = float(job.careca)
+		if out.has("fio_claro"):
+			out["fio_claro"] = PhotoHair.true_tone(out.fio_claro, job.cor)
 		out["forma"] = shape_of(still)
 	_finish.call_deferred(job, out)
 
@@ -215,8 +227,9 @@ static func _open_file(key: String, f: Fighter, w: GameWorld) -> Dictionary:
 
 ## Lê um retrato. `pts` são os 60 pontos do FacePoints na imagem; sem eles, o detector procura.
 ## `slug` é o atleta real medido nas fotos: o contorno do rosto vem da medida, porque a barba esconde o
-## queixo do detector. `shaven` diz que a ficha não tem barba.
-static func read(src: Image, pts := PackedVector2Array(), female := false, slug := "", shaven := false) -> Dictionary:
+## queixo do detector. `about` é o que já se sabe da pessoa: "sem_barba"; "careca" (o escuro da têmpora é sombra e o
+## mapa vale até o alto); "claro" (a barba quase da cor da pele também conta); "cacho" (metade do cabelo é sombra).
+static func read(src: Image, pts := PackedVector2Array(), female := false, slug := "", about := {}) -> Dictionary:
 	if src == null or src.is_empty():
 		return {}
 	var img := src.duplicate() as Image
@@ -240,7 +253,7 @@ static func read(src: Image, pts := PackedVector2Array(), female := false, slug 
 	if field.is_empty():
 		return {}
 	var out := {"camadas": field.camadas}
-	out.merge(_skin(flat, img, pts, field, female, shaven))
+	out.merge(_skin(flat, img, pts, field, female, slug == "", about))
 	if out.has("mapa"):
 		_look(img, pts, out)
 		_hair(flat, img, pts, field, out)
@@ -428,7 +441,12 @@ static func _prob(field: Dictionary, p: Vector2) -> float:
 
 # --- Pele, barba e linha do cabelo ---------------------------------------------------------------
 
-static func _skin(img: Image, clean: Image, pts: PackedVector2Array, field: Dictionary, female: bool, shaven: bool) -> Dictionary:
+## `drawn` é o retrato do próprio jogo: nele o que a foto mostra vale mais que o rótulo do banco, que às vezes diz
+## "sem barba" de quem tem cavanhaque.
+static func _skin(img: Image, clean: Image, pts: PackedVector2Array, field: Dictionary, female: bool, drawn: bool, about: Dictionary) -> Dictionary:
+	var shaven := bool(about.get("sem_barba", false))
+	var bald := bool(about.get("careca", false))
+	var pale := bool(about.get("claro", false))
 	var at: PackedVector3Array = HumanScan._load_mesh().at
 	var from := PackedVector2Array()
 	var to := PackedVector2Array()
@@ -461,6 +479,9 @@ static func _skin(img: Image, clean: Image, pts: PackedVector2Array, field: Dict
 			var inside := from_photo.x >= 1.0 and from_photo.y >= 1.0 and from_photo.x < clean.get_width() - 1.0 and from_photo.y < clean.get_height() - 1.0
 			seen[y * LW + x] = smoothstep(0.7, 0.98, clean.get_pixelv(Vector2i(from_photo)).a) if inside else 0.0
 	seen = _smooth(seen, LW, LH, 1, 1, 1)
+	if bald:
+		fur.fill(0.0)
+	_relight(px, fur, seen)
 	# Acima da raiz tudo é cabelo: brilho e risca não abrem falha no meio do couro.
 	for x in LW:
 		for y in range(LH / 2, 0, -1):
@@ -492,12 +513,34 @@ static func _skin(img: Image, clean: Image, pts: PackedVector2Array, field: Dict
 			chin_l += px[a] * 0.3 + px[a + 1] * 0.6 + px[a + 2] * 0.1
 			chin_n += 1
 			chin_c += Vector3(px[a], px[a + 1], px[a + 2])
-	var bearded := 0.0 if female else (0.0 if shaven else 1.0 - smoothstep(0.72, 0.92, chin_l / chin_n / tl))
+	var chin_k := chin_l / chin_n / tl
+	var bearded := 1.0 - smoothstep(0.72, 0.92, chin_k)
+	if shaven:
+		bearded = 1.0 - smoothstep(0.50, 0.56, chin_k) if drawn else 0.0
+	if female:
+		bearded = 0.0
 	# Barba ruiva guarda a cor da pele: nela a cor não separa fio de sombra e quem decide é o escuro.
 	var tone_red := maxf(0.02, tone.x / (tone.x + tone.y + tone.z) - 0.333)
 	# Só com barba cheia: o queixo de quem está por fazer (Pereira) tem a mesma cor e fica pela metade do escuro.
-	var full := bearded * smoothstep(0.62, 0.52, chin_l / chin_n / tl)
+	var full := bearded * smoothstep(0.62, 0.52, chin_k)
 	var ginger := full * smoothstep(0.75, 1.05, (chin_c.x / maxf(0.01, chin_c.x + chin_c.y + chin_c.z) - 0.333) / tone_red)
+	# Barba loira ou ruiva é quase tão clara quanto a pele: quem a denuncia é a falta de azul no fio, medida na
+	# ponta do queixo, onde a sombra do estúdio não chega.
+	var tone_blue := tone.z / maxf(0.02, tone.x)
+	var gold := 0.0
+	var tip_n := 0
+	var grain := 0.0
+	for y in range(int(H * 0.845), int(H * 0.888), 2):
+		for x in range(int(W * 0.44), int(W * 0.56), 2):
+			var a := (y * W + x) * 3
+			var b := ((y - 5) * W + x) * 3
+			var l := px[a] * 0.3 + px[a + 1] * 0.6 + px[a + 2] * 0.1
+			gold += tone_blue - px[a + 2] / maxf(0.02, px[a])
+			grain += absf(l - (px[b] * 0.3 + px[b + 1] * 0.6 + px[b + 2] * 0.1))
+			tip_n += 1
+	var pale_beard := 0.0
+	if drawn and not female and (not shaven or (pale and gold / tip_n > 0.055 and grain / tip_n / tl > 0.085)):
+		pale_beard = 1.0 - bearded
 	# Luz larga só da pele: pelo, narina e olho não puxam a média.
 	var sum := PackedFloat32Array()
 	sum.resize(LW * LH * 4)
@@ -530,18 +573,71 @@ static func _skin(img: Image, clean: Image, pts: PackedVector2Array, field: Dict
 			var cheek := smoothstep(0.07, 0.12, absf((i % LW + 0.5) / LW - 0.5)) * smoothstep(0.44, 0.52, (i / LW + 0.5) / LH)
 			cheek *= 1.0 - bearded * smoothstep(0.56, 0.62, (i / LW + 0.5) / LH)
 			low[i * 3 + c] = lerpf(sum[i * 4 + c] / sum[i * 4 + 3], near[i * 4 + c] / near[i * 4 + 3], cheek)
+	# O cabelo da foto entra inteiro: raiz, fio e ponta da franja. Sai só a luz do estúdio, que deixa o alto no
+	# escuro. A cor do fio é a da parte iluminada; a média vinha quase preta em quem é loiro.
+	var strand := PackedFloat32Array()
+	strand.resize(LW * LH * 2)
+	var shades := PackedFloat32Array()
+	shades.resize(64 * 4)
+	# Só os três centímetros acima da testa pegam a luz de frente: mais para cima a foto já está na sombra.
+	var root := PackedInt32Array()
+	root.resize(LW)
+	for x in LW:
+		root[x] = -1
+		for y in range(0, int(LH * 0.45)):
+			if fur[y * LW + x] > 0.5:
+				root[x] = y
+			elif root[x] >= 0:
+				break
+	for y in range(int(H * 0.03), int(H * 0.42)):
+		for x in range(HumanPhoto.X0, HumanPhoto.X1):
+			var cell := (y * LH / H) * LW + x * LW / W
+			var h := smoothstep(0.55, 0.85, fur[cell]) * smoothstep(0.75, 1.0, seen[cell] / 9.0)
+			if h <= 0.0:
+				continue
+			var a := (y * W + x) * 3
+			var l := px[a] * 0.3 + px[a + 1] * 0.6 + px[a + 2] * 0.1
+			strand[cell * 2] += l * h
+			strand[cell * 2 + 1] += h
+			if absf((x + 0.5) / W - 0.5) < 0.17 and y * LH / H > root[x * LW / W] - 7:
+				var bin := mini(63, int(l * 64.0)) * 4
+				shades[bin] += px[a] * h
+				shades[bin + 1] += px[a + 1] * h
+				shades[bin + 2] += px[a + 2] * h
+				shades[bin + 3] += h
+	# O cabelo preso delas brilha esticado: a parte mais clara é reflexo, não cor.
+	var lit := _between(shades, 0.40, 0.76) if female else _between(shades, 0.52, 0.88)
+	if bool(about.get("cacho", false)):
+		lit = _between(shades, 0.68, 0.95)
+	var lit_l := maxf(0.02, lit.dot(Vector3(0.3, 0.6, 0.1)))
+	for i in LW * LH:
+		strand[i * 2] += lit_l * 0.8
+		strand[i * 2 + 1] += 0.8
+	strand = _smooth(strand, LW, LH, 2, 2, 2)
+	var glow := PackedFloat32Array()
+	glow.resize(LW * LH * 3)
+	for i in LW * LH:
+		glow[i * 3] = clampf(pow(lit_l / maxf(0.01, strand[i * 2] / strand[i * 2 + 1]), 0.80), 0.65, 2.6)
+		glow[i * 3 + 1] = fur[i]
+		glow[i * 3 + 2] = seen[i] / 9.0
+	var bright := Image.create_from_data(LW, LH, false, Image.FORMAT_RGBF, glow.to_byte_array())
+	bright.resize(W, H, Image.INTERPOLATE_BILINEAR)
+	var shine_map := bright.get_data().to_float32_array()
 	var wide := Image.create_from_data(LW, LH, false, Image.FORMAT_RGBF, low.to_byte_array())
 	wide.resize(W, H, Image.INTERPOLATE_BILINEAR)
 	var lo := wide.get_data().to_float32_array()
 	var jaw := HumanScan._jaw_line(W)
+	var threads := _grain(px) if not female and maxf(bearded, pale_beard) > 0.0 else PackedFloat32Array()
 	var face := PackedByteArray()
 	face.resize(W * H * 4)
 	var hw := W / 2
 	var hh := H / 2
 	var down := PackedByteArray()
-	down.resize(hw * hh * 2)
+	down.resize(hw * hh * 3)
 	var beard := Vector3.ZERO
 	var beard_n := 0.0
+	var beard_shades := PackedFloat32Array()
+	beard_shades.resize(64 * 4)
 	for y in H:
 		var v := (y + 0.5) / H
 		for x in W:
@@ -568,28 +664,36 @@ static func _skin(img: Image, clean: Image, pts: PackedVector2Array, field: Dict
 			var hollow := smoothstep(0.055, 0.09, side) * smoothstep(0.50, 0.56, v) * smoothstep(0.86, 0.80, v) * (1.0 - hairy)
 			k *= lerpf(1.0, pow(clampf(ll / maxf(l, 0.01), 1.0, 3.0), 0.7), hollow)
 			var lum := l * k / tl
+			# Na borda da mandíbula a sombra com o pescoço era uma rachadura escura. Só a barba escura pode ser escura ali.
+			var least_l := 0.74 * (1.0 - bearded) * smoothstep(0.085, 0.115, side) * smoothstep(0.62, 0.68, v)
+			if lum < least_l:
+				k *= least_l / maxf(lum, 0.02)
+				lum = least_l
 			# O contraluz do estúdio contorna a maçã e a mandíbula de cinza e lilás. Claro e sem a cor da
 			# pele só pode ser reflexo: volta para o tom do atleta e perde o brilho.
 			var backlit := smoothstep(0.88, 0.62, red) * smoothstep(0.36, 0.56, l / tl) * smoothstep(0.05, 0.085, side) * smoothstep(0.22, 0.30, v)
 			gleam = maxf(gleam, backlit)
 			lum = lerpf(lum, minf(lum, 0.96), backlit)
+			var fringe_k := smoothstep(0.22, 0.55, shine_map[(y * W + cx) * 3 + 1]) * smoothstep(0.46, 0.42, v)
 			for c in 3:
-				face[o + c] = clampi(int(lerpf(px[a + c] * k, tone[c] * lum, gleam) * 255.0), 0, 255)
+				face[o + c] = clampi(int(lerpf(lerpf(px[a + c] * k, tone[c] * lum, gleam), px[a + c] * shine_map[(y * W + cx) * 3], fringe_k) * 255.0), 0, 255)
 			# Lateral que a luz do estúdio não alcançou não tem o que mostrar: fica o tom da pele.
 			var lost := 1.0 - smoothstep(0.22, 0.45, ll / tl)
-			var h := fur[(y * LH / H) * LW + cx * LW / W]
+			var h := shine_map[(y * W + cx) * 3 + 1]
 			var chin := 1.0 - smoothstep(-0.035, 0.012, v - jaw[x])
 			# No meio do rosto o bigode começa abaixo do nariz: a sombra da narina não é pelo.
 			var zone := lerpf(smoothstep(0.625, 0.65, v), smoothstep(0.55, 0.60, v), smoothstep(0.07, 0.10, side))
-			var room := smoothstep(0.75, 1.0, seen[(y * LH / H) * LW + cx * LW / W] / 9.0)
+			var room := smoothstep(0.75, 1.0, shine_map[(y * W + cx) * 3 + 2])
 			# A quina da testa fica na sombra ou no contraluz: ali a pele do molde segue o tom, sem mancha.
-			room *= 1.0 - smoothstep(0.105, 0.15, side) * smoothstep(0.40, 0.33, v)
+			room *= 1.0 - smoothstep(0.065, 0.15, side) * smoothstep(0.355, 0.30, v)
 			# Em pele escura a sombra da testa começa bem antes da quina e virava uma faixa vertical de cada lado.
-			var dusk := smoothstep(0.035, 0.075, side) * smoothstep(0.42, 0.34, v) * maxf(smoothstep(0.93, 0.72, ll / tl), smoothstep(0.88, 0.66, lum)) * (1.0 - smoothstep(0.15, 0.5, h))
-			room *= 1.0 - dusk
-			face[o + 3] = int(255.0 * room * (1.0 - lost * smoothstep(0.08, 0.14, side)) * chin * (1.0 - smoothstep(0.17, 0.25, side)) * (1.0 - smoothstep(0.12, 0.38, h) * (1.0 - zone)))
+			var dusk := smoothstep(0.035, 0.075, side) * smoothstep(0.36, 0.30, v) * maxf(smoothstep(0.93, 0.72, ll / tl), smoothstep(0.88, 0.66, lum)) * (1.0 - smoothstep(0.15, 0.5, h))
+			# Uma mecha solta na têmpora, ao lado da ponta da sobrancelha, virava um risco em pé.
+			dusk = maxf(dusk, smoothstep(0.075, 0.10, side) * smoothstep(-0.003, -0.014, v - _brow_top(side)) * maxf(maxf(smoothstep(0.94, 0.80, lum), smoothstep(0.10, 0.30, h)), smoothstep(0.10, 0.13, side)))
+			room *= (1.0 - dusk) * smoothstep(0.02, 0.09, v)
+			face[o + 3] = int(255.0 * room * (1.0 - lost * smoothstep(0.08, 0.14, side)) * chin * (1.0 - smoothstep(0.17, 0.25, side)) * (1.0 - smoothstep(0.30, 0.62, h) * (1.0 - zone)))
 			if (x & 1) == 0 and (y & 1) == 0:
-				var q := ((y / 2) * hw + x / 2) * 2
+				var q := ((y / 2) * hw + x / 2) * 3
 				# Barba cheia escurece a própria média em volta e sumia da conta (Merab). Do bigode para baixo
 				# o fio se compara com a pele limpa do rosto.
 				var dark := 0.0 if female else maxf(smoothstep(0.16, 0.42, 1.0 - l / ll), smoothstep(0.20, 0.42, 1.0 - l / clear) * full) * zone * bearded
@@ -597,10 +701,23 @@ static func _skin(img: Image, clean: Image, pts: PackedVector2Array, field: Dict
 				var cheek := smoothstep(0.045, 0.08, side)
 				if cheek > 0.0 and dark > 0.0:
 					dark *= lerpf(1.0, hairy, cheek)
+				if pale_beard > 0.0:
+					var least := 0.075 if shaven else 0.045
+					dark = maxf(dark, pale_beard * smoothstep(least, least + 0.075, tone_blue - px[a + 2] / maxf(0.02, px[a])) * zone)
+				if dark > 0.0 and y >= H / 2:
+					dark *= threads[(y - H / 2) * W + x]
 				# Abaixo da mandíbula o escuro é a sombra do queixo no pescoço.
 				dark *= 1.0 - smoothstep(0.005, 0.045, v - jaw[x])
 				down[q] = int(255.0 * dark)
 				down[q + 1] = int(255.0 * h * (1.0 - zone))
+				# Onde a foto mostra o cabelo de frente e de perto: dali ele vale fio por fio.
+				down[q + 2] = int(255.0 * smoothstep(0.75, 1.0, shine_map[(y * W + cx) * 3 + 2]) * (1.0 - smoothstep(0.65, 1.0, side / lerpf(0.135, 0.22, smoothstep(0.26, 0.13, v)))) * smoothstep(0.0, 0.05, v) * smoothstep(0.46, 0.40, v))
+				if v > 0.79 and v < 0.93 and side < 0.13 and chin > 0.5:
+					var bin := mini(63, int(l * 64.0)) * 4
+					beard_shades[bin] += px[a]
+					beard_shades[bin + 1] += px[a + 1]
+					beard_shades[bin + 2] += px[a + 2]
+					beard_shades[bin + 3] += 1.0
 				if dark > 0.35 and v > 0.70 and v < 0.9 and side < 0.14:
 					beard += Vector3(px[a], px[a + 1], px[a + 2])
 					beard_n += 1.0
@@ -631,16 +748,165 @@ static func _skin(img: Image, clean: Image, pts: PackedVector2Array, field: Dict
 		fringe[x] = 8.45 - 2.5 * (low_y + 1.0) / LH if low_y >= 0 else 8.2
 	var tex := Image.create_from_data(W, H, false, Image.FORMAT_RGBA8, face)
 	tex.generate_mipmaps()
+	# Barba nasce dos dois lados: o que só existe de um lado é sombra do estúdio.
+	for y in hh:
+		for x in hw / 2:
+			var a := (y * hw + x) * 3
+			var b := (y * hw + hw - 1 - x) * 3
+			var least := mini(down[a], down[b])
+			var both := least + int(0.30 * absi(down[a] - down[b]))
+			down[a] = mini(down[a], both)
+			down[b] = mini(down[b], both)
 	# A barba é mancha contínua, não fio a fio: abrir e suavizar o campo.
-	var soft := Image.create_from_data(hw, hh, false, Image.FORMAT_RG8, down)
+	var soft := Image.create_from_data(hw, hh, false, Image.FORMAT_RGB8, down)
 	soft.resize(hw / 4, hh / 4, Image.INTERPOLATE_BILINEAR)
+	_soften(soft)
 	soft.resize(hw, hh, Image.INTERPOLATE_CUBIC)
 	soft.generate_mipmaps()
 	var out := {"tom": Color(tone.x, tone.y, tone.z), "mapa": tex, "pelo": soft, "franja": fringe}
+	# Barba comprida desce abaixo do queixo: ali o fio é bem mais escuro que a sombra do pescoço.
+	var hang := 0.0
+	var hang_n := 0
+	for y in range(int(H * 0.935), int(H * 0.985), 2):
+		for x in range(int(W * 0.44), int(W * 0.56), 2):
+			var a := (y * W + x) * 3
+			if not threads.is_empty():
+				hang += smoothstep(0.36, 0.22, (px[a] * 0.3 + px[a + 1] * 0.6 + px[a + 2] * 0.1) / tl) * threads[(y - H / 2) * W + x]
+			hang_n += 1
+	out["barba_queda"] = bearded * hang / hang_n
+	out["barba_vista"] = maxf(bearded, pale_beard)
+	if lit != Vector3.ZERO:
+		out["fio_claro"] = Color(lit.x, lit.y, lit.z)
+		out["fio_foto"] = out.fio_claro
 	if beard_n > 40.0:
 		beard /= beard_n
 		out["barba"] = Color(beard.x, beard.y, beard.z)
+		# Na barba escura a pele que aparece entre os fios clareava a conta; a loira é quase da cor dela.
+		var clear_beard := _between(beard_shades, 0.25, 0.60) if pale_beard > 0.3 or ((pale or ginger > 0.5) and chin_k > 0.48) else _between(beard_shades, 0.05, 0.30)
+		out["barba_clara"] = Color(clear_beard.x, clear_beard.y, clear_beard.z)
 	return out
+
+
+## Fio tem textura e sombra é lisa: na pele escura só isso separa a barba da sombra do queixo. Metade de baixo do mapa,
+## de 0 (liso) a 1 (fio), pelo contraste em volta de cada ponto.
+static func _grain(px: PackedFloat32Array) -> PackedFloat32Array:
+	var top := H / 2
+	var rows := H - top
+	var luma := PackedFloat32Array()
+	luma.resize(W * rows)
+	for y in rows:
+		for x in W:
+			var a := ((y + top) * W + clampi(x, HumanPhoto.X0, HumanPhoto.X1 - 1)) * 3
+			luma[y * W + x] = px[a] * 0.3 + px[a + 1] * 0.6 + px[a + 2] * 0.1
+	var near := _smooth(luma.duplicate(), W, rows, 1, 2, 1)
+	var out := PackedFloat32Array()
+	out.resize(luma.size())
+	for i in out.size():
+		out[i] = absf(luma[i] - near[i] / 25.0)
+	out = _smooth(out, W, rows, 1, 5, 1)
+	var wide := _smooth(luma, W, rows, 1, 5, 1)
+	for i in out.size():
+		out[i] = clampf((out[i] / maxf(wide[i], 2.8) - 0.035) / 0.05, 0.0, 1.0)
+	return out
+
+
+## Altura da linha de cima da sobrancelha no mapa, do meio do rosto para fora (pontos 107, 66, 105, 63 e 70).
+static func _brow_top(side: float) -> float:
+	if side < 0.124:
+		return lerpf(0.380, 0.373, clampf((side - 0.039) / 0.044, 0.0, 1.0))
+	return lerpf(0.375, 0.412, clampf((side - 0.124) / 0.056, 0.0, 1.0))
+
+
+## A densidade da barba (r) vem célula a célula e saía listrada na bochecha: média com os vizinhos.
+static func _soften(img: Image) -> void:
+	var b := img.get_data()
+	var w := img.get_width()
+	var h := img.get_height()
+	var out := b.duplicate()
+	for y in h:
+		for x in w:
+			var sum := 0
+			var n := 0
+			for j in range(maxi(0, y - 1), mini(h, y + 2)):
+				for i in range(maxi(0, x - 1), mini(w, x + 2)):
+					var k := (2 if i == x else 1) * (2 if j == y else 1)
+					sum += b[(j * w + i) * 3] * k
+					n += k
+			out[(y * w + x) * 3] = sum / n
+	img.set_data(w, h, false, img.get_format(), out)
+
+
+## A luz do estúdio vem de um lado e às vezes metade do rosto some no escuro: sobrancelha pela metade, barba onde
+## só há sombra, mancha marrom na maçã. Onde um lado tem menos da metade da luz do outro, vale o outro espelhado.
+## O mesmo quando a cabeça um pouco virada esconde a têmpora e no lugar dela só há fundo.
+static func _relight(px: PackedFloat32Array, fur: PackedFloat32Array, seen: PackedFloat32Array) -> void:
+	var low := PackedFloat32Array()
+	low.resize(LW * LH * 2)
+	for y in range(0, H, 2):
+		for x in range(HumanPhoto.X0, HumanPhoto.X1, 2):
+			var a := (y * W + x) * 3
+			var cell := (y * LH / H) * LW + x * LW / W
+			low[cell * 2] += px[a] * 0.3 + px[a + 1] * 0.6 + px[a + 2] * 0.1
+			low[cell * 2 + 1] += 1.0
+	low = _smooth(low, LW, LH, 2, 2, 2)
+	var swap := PackedFloat32Array()
+	swap.resize(LW * LH)
+	var any := false
+	for y in LH:
+		for x in LW:
+			var a := (y * LW + x) * 2
+			var b := (y * LW + LW - 1 - x) * 2
+			if low[a + 1] <= 0.0 or low[b + 1] <= 0.0:
+				continue
+			var ratio := (low[a] / low[a + 1]) / maxf(0.01, low[b] / low[b + 1])
+			var k := smoothstep(0.62, 0.44, ratio) * smoothstep(0.02, 0.05, absf((x + 0.5) / LW - 0.5))
+			var mine := seen[y * LW + x] / 9.0
+			var theirs := seen[y * LW + LW - 1 - x] / 9.0
+			k = maxf(k, smoothstep(0.95, 0.60, mine) * smoothstep(0.80, 0.98, theirs))
+			swap[y * LW + x] = k
+			any = any or swap[y * LW + x] > 0.0
+	if not any:
+		return
+	var wide := Image.create_from_data(LW, LH, false, Image.FORMAT_RF, swap.to_byte_array())
+	wide.resize(W, H, Image.INTERPOLATE_BILINEAR)
+	var k := wide.get_data().to_float32_array()
+	var from := px.duplicate()
+	for y in H:
+		for x in range(maxi(HumanPhoto.X0, W - HumanPhoto.X1), mini(HumanPhoto.X1, W - HumanPhoto.X0)):
+			var t := k[y * W + x]
+			if t <= 0.0:
+				continue
+			var a := (y * W + x) * 3
+			var b := (y * W + W - 1 - x) * 3
+			for c in 3:
+				px[a + c] = lerpf(from[a + c], from[b + c], t)
+	var had := fur.duplicate()
+	var was := seen.duplicate()
+	for y in LH:
+		for x in LW:
+			fur[y * LW + x] = lerpf(had[y * LW + x], had[y * LW + LW - 1 - x], swap[y * LW + x])
+			seen[y * LW + x] = lerpf(was[y * LW + x], was[y * LW + LW - 1 - x], swap[y * LW + x])
+
+
+## Cor média das faixas de claridade entre duas frações da soma (64 faixas de r, g, b e peso).
+static func _between(shades: PackedFloat32Array, from: float, to: float) -> Vector3:
+	var total := 0.0
+	for i in 64:
+		total += shades[i * 4 + 3]
+	if total < 40.0:
+		return Vector3.ZERO
+	var sum := Vector3.ZERO
+	var mass := 0.0
+	var run := 0.0
+	for i in 64:
+		var n := shades[i * 4 + 3]
+		if n <= 0.0:
+			continue
+		var take := clampf(minf(run + n, to * total) - maxf(run, from * total), 0.0, n) / n
+		run += n
+		sum += Vector3(shades[i * 4], shades[i * 4 + 1], shades[i * 4 + 2]) * take
+		mass += n * take
+	return sum / maxf(0.001, mass)
 
 
 static func _at(grid: PackedVector2Array, gw: int, gh: int, u: float, v: float) -> Vector2:
@@ -960,9 +1226,10 @@ static func _hair(flat: Image, img: Image, pts: PackedVector2Array, field: Dicti
 			var q := Vector2(sin(a), cos(a)) * (s * 0.02)
 			var p := _to_photo(m, q.x, q.y + RIM_Y)
 			if p.y < 2.0:
-				# A foto corta o alto do cabelo: quem diz a altura são os vizinhos.
-				cut = cut or absf(a) < 1.2
-				reach[i] = -1.0 if absf(a) < 1.2 else reach[i]
+				# A foto corta o alto do cabelo: quem diz a altura são os vizinhos. Se o fio acabou antes, a medida vale.
+				if absf(a) < 1.2 and body >= (s - 2) * 0.02:
+					cut = true
+					reach[i] = -1.0
 				break
 			if p.x < 1.0 or p.x >= size.x - 1.0 or p.y >= size.y - 1.0 or (absf(a) > 1.9 and s > 75):
 				break
@@ -983,6 +1250,13 @@ static func _hair(flat: Image, img: Image, pts: PackedVector2Array, field: Dicti
 	reach = _smooth(reach, RIM, 1, 1, 1, 1)
 	for i in RIM:
 		reach[i] /= 9.0
+	# Com a luz forte numa têmpora a foto não acha fio daquele lado e a nuca saía cortada ao meio.
+	for i in RIM / 2:
+		var j := RIM - 1 - i
+		var most := maxf(reach[i], reach[j])
+		if minf(reach[i], reach[j]) < most * 0.6:
+			reach[i] = most
+			reach[j] = most
 	out["raio"] = reach
 	# Do olho ao queixo na foto, na mesma régua do raio: a proporção manda no alto do crânio.
 	var eye := (pts[FacePoints.I[468]] + pts[FacePoints.I[473]]) * 0.5

@@ -44,6 +44,12 @@ func _world(fight_seed: int) -> GameWorld:
 	return w
 
 
+## Momento decisivo aberto (4.23): esta prova é da transmissão, então deixa correr.
+func _let_run(fs: FightScreen) -> void:
+	if is_instance_valid(fs._moment_card):
+		fs._moment_card.leave()
+
+
 func _seek(stoppage: bool) -> int:
 	for i in range(200, 260):
 		var w := _world(i)
@@ -86,6 +92,7 @@ func _run() -> void:
 	for tick in 9900:
 		if fs._state != "round":
 			break
+		_let_run(fs)
 		fs._process(1.0 / 30)
 		stage._process(1.0 / 30)
 		if tick % 250 == 0:
@@ -161,6 +168,7 @@ func _run() -> void:
 		fs.set_process(false)
 		stage.set_process(false)
 		for i in 240:
+			_let_run(fs)
 			fs._process(1.0 / 30)
 			stage._process(1.0 / 30)
 			if fs._state != "round":

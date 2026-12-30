@@ -414,7 +414,7 @@ func apply_chrome(screen: BaseScreen, can_go_back: bool) -> void:
 	top_bar.custom_minimum_size.y = 72 if UILayout.is_landscape() and not UILayout.is_tablet() else 92
 	bottom_nav.visible = screen.show_nav and GameManager.has_career()
 	if screen.show_top:
-		top_bar.set_state(screen.screen_title, screen.screen_subtitle, can_go_back, team)
+		top_bar.set_state(screen.screen_title, screen.screen_subtitle, can_go_back, team, screen.show_money)
 		var count := 0
 		if team != null:
 			count = preload("res://scripts/systems/athlete_career.gd").pending(GameManager.world) if GameManager.world.role == "atleta" else Inbox.pending(GameManager.world).size()

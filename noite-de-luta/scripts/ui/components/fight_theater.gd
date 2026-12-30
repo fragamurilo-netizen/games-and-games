@@ -12,6 +12,8 @@ const FADE_S := 0.18
 ## Lugar dos gritos do corner, junto dos comandos.
 var extra: HBoxContainer
 var cue: HBoxContainer
+## Recado que fica à vista mesmo com a bandeja escondida (o que o atleta fez com o grito).
+var note: HBoxContainer
 
 var _panel: Control
 var _row: HBoxContainer
@@ -64,6 +66,10 @@ func _init() -> void:
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.alignment = BoxContainer.ALIGNMENT_END
 	_pad.add_child(col)
+	note = UIKit.hbox(0)
+	note.size_flags_horizontal = Control.SIZE_SHRINK_END
+	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(note)
 	cue = UIKit.hbox(UITokens.S2)
 	cue.size_flags_horizontal = Control.SIZE_SHRINK_END
 	cue.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -104,6 +110,21 @@ func set_buttons(items: Array, wide: bool = false) -> void:
 			b.custom_minimum_size.x = minf(140.0, (room - 72.0) / items.size())
 		_buttons[key] = b
 		_row.add_child(b)
+
+
+## Recado na tela cheia: numa tira escura, porque passa por cima da imagem.
+func show_note(content: Control) -> void:
+	UIKit.clear(note)
+	var strip := PanelContainer.new()
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.03, 0.035, 0.045, 0.84)
+	sb.content_margin_left = UITokens.S2
+	sb.content_margin_right = UITokens.S2
+	strip.add_theme_stylebox_override(&"panel", sb)
+	strip.custom_minimum_size.x = minf(520.0, UILayout.viewport.x - 2.0 * UITokens.S2)
+	strip.add_child(content)
+	note.add_child(strip)
 
 
 func button(key: String) -> Button:

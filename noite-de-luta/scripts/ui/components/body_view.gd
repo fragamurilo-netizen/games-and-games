@@ -1716,7 +1716,7 @@ func _short_finish(pts: Array, sx: float, U: float) -> void:
 		hem.append(cell[0] - Vector2(0, U * 0.018))
 	var thread_color := kit_thread if kit_thread.a > 0.0 else trim
 	if kit_pattern in Wardrobe.INLAYS:
-		for strip: Array in Wardrobe.INLAYS[kit_pattern]:
+		for strip: Array in Wardrobe.inlays(kit_pattern, kit_width):
 			var patch := []
 			for i in range(1,strip.size()):
 				var pair: Vector4 = strip[i]

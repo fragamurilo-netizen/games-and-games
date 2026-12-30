@@ -71,9 +71,26 @@ static func lining(base: Color) -> Color:
 	return Color("#10121a").lerp(base,0.21)
 
 
+## Os três tons que acompanham a cor do pano nas estampas de corpo inteiro. Pano escuro ganha tons mais
+## claros, pano claro ganha tons mais escuros, e a cor do atleta continua mandando.
+static func tones(base: Color, ink: Color, pattern: int) -> Array[Color]:
+	var light := base.get_luminance()
+	if pattern == ALL_OVER + 3:
+		return [ink, ink.lerp(base.inverted() if light > 0.5 else Color.WHITE, 0.45), base]
+	var gray := Color(light, light, light)
+	if light < 0.12:
+		return [base.lightened(0.10), base.lightened(0.21), base.lightened(0.34) if pattern != ALL_OVER + 2 else ink.lerp(base, 0.25)]
+	if light > 0.72:
+		return [base.darkened(0.16), base.darkened(0.34), base.darkened(0.64)]
+	return [base.darkened(0.34), base.lightened(0.24).lerp(gray.lightened(0.2), 0.35), base.darkened(0.68)]
+
+
 const WALK := ["Automática", "Camiseta", "Moletom", "Capuz erguido"]
 const PRINTS := ["Liso", "V duplo", "Velocidade", "Losangos", "Raios", "Escamas", "Asa", "Pulso", "Ondas", "Labirinto", "Octógono", "Raio partido",
-	"Maré", "Lótus", "Corte diagonal", "Flecha", "Garras", "Malha", "Horizonte", "Vértice"]
+	"Maré", "Lótus", "Corte diagonal", "Flecha", "Garras", "Malha", "Horizonte", "Vértice", "Camuflado", "Camuflado digital", "Tigrado", "Respingo"]
+## Daqui em diante a estampa cobre o pano inteiro. O sorteio antigo continua entre as anteriores: aumentar o
+## intervalo trocaria o calção de todo mundo nos saves.
+const ALL_OVER := 20
 const FABRICS := ["Fosco", "Cetim", "Ripstop", "Malha elástica", "Microfibra", "Sarja", "Perfuração a laser", "Jacquard", "Stretch 4 vias"]
 # Propriedades relativas de cada tecido. X é a folga, Y a massa, Z o
 # amortecimento e W o atrito na lona. A ordem é a dos índices salvos.
@@ -127,7 +144,8 @@ const PANELS := [
 	[Vector4(.08,.9,.34,.67),Vector4(.34,.67,.75,.09),Vector4(.61,.81,.95,.15)],
 	[Vector4(.12,.35,.49,.19),Vector4(.49,.19,.89,.35),Vector4(.12,.67,.49,.84),Vector4(.49,.84,.89,.67)],
 	[Vector4(.03,.63,.96,.63),Vector4(.03,.73,.96,.73),Vector4(.04,.84,.96,.84)],
-	[Vector4(.07,.18,.45,.53),Vector4(.45,.53,.07,.9),Vector4(.93,.18,.55,.53),Vector4(.55,.53,.93,.9)]
+	[Vector4(.07,.18,.45,.53),Vector4(.45,.53,.07,.9),Vector4(.93,.18,.55,.53),Vector4(.55,.53,.93,.9)],
+	[], [], [], []
 ]
 
 ## Sublimação por faixas de vértices. Cada Vector4 define os dois lados
@@ -161,8 +179,113 @@ const INLAYS := {
 	19: [
 		[.87,Vector4(.05,.29,.065,.3),Vector4(.05,.51,.35,.52),Vector4(.05,.78,.065,.77)],
 		[.68,Vector4(.935,.3,.95,.29),Vector4(.65,.52,.95,.51),Vector4(.935,.78,.95,.78)],
-		[.44,Vector4(.29,.08,.7,.08),Vector4(.49,.34,.51,.34)]]
+		[.44,Vector4(.29,.08,.7,.08),Vector4(.49,.34,.51,.34)]],
+	20: [
+		[.85,Vector4(.140,.063,.164,.063),Vector4(.020,.099,.347,.099),Vector4(.020,.136,.357,.136),Vector4(.020,.173,.300,.173),Vector4(.184,.209,.208,.209)],
+		[.85,Vector4(.496,.067,.520,.067),Vector4(.433,.103,.618,.103),Vector4(.392,.140,.627,.140),Vector4(.397,.176,.606,.176),Vector4(.509,.212,.533,.212)],
+		[.85,Vector4(.878,.057,.902,.057),Vector4(.755,.094,.980,.094),Vector4(.655,.132,.980,.132),Vector4(.776,.169,.980,.169),Vector4(.844,.207,.868,.207)],
+		[.34,Vector4(.193,.236,.217,.236),Vector4(.104,.269,.257,.269),Vector4(.046,.301,.334,.301),Vector4(.069,.333,.306,.333),Vector4(.184,.365,.208,.365)],
+		[.55,Vector4(.524,.250,.548,.250),Vector4(.449,.284,.621,.284),Vector4(.465,.317,.657,.317),Vector4(.470,.350,.635,.350),Vector4(.526,.384,.550,.384)],
+		[.55,Vector4(.822,.247,.846,.247),Vector4(.730,.275,.980,.275),Vector4(.712,.303,.980,.303),Vector4(.739,.331,.950,.331),Vector4(.855,.359,.879,.359)],
+		[.34,Vector4(.175,.432,.199,.432),Vector4(.085,.468,.268,.468),Vector4(.095,.504,.299,.504),Vector4(.109,.540,.287,.540),Vector4(.180,.576,.204,.576)],
+		[.34,Vector4(.561,.455,.585,.455),Vector4(.474,.502,.703,.502),Vector4(.384,.548,.745,.548),Vector4(.447,.595,.724,.595),Vector4(.565,.642,.589,.642)],
+		[.85,Vector4(.795,.452,.819,.452),Vector4(.706,.480,.910,.480),Vector4(.687,.508,.954,.508),Vector4(.720,.536,.890,.536),Vector4(.789,.563,.813,.563)],
+		[.55,Vector4(.145,.685,.169,.685),Vector4(.020,.726,.272,.726),Vector4(.020,.766,.296,.766),Vector4(.020,.806,.237,.806),Vector4(.148,.847,.172,.847)],
+		[.85,Vector4(.419,.657,.443,.657),Vector4(.302,.691,.506,.691),Vector4(.328,.724,.565,.724),Vector4(.316,.757,.582,.757),Vector4(.421,.790,.445,.790)],
+		[.34,Vector4(.799,.683,.823,.683),Vector4(.747,.733,.926,.733),Vector4(.644,.783,.956,.783),Vector4(.674,.833,.946,.833),Vector4(.804,.883,.828,.883)],
+		[.55,Vector4(.100,.904,.124,.904),Vector4(.020,.930,.258,.930),Vector4(.020,.956,.284,.956),Vector4(.020,.981,.303,.981),Vector4(.107,.998,.131,.998)],
+		[.85,Vector4(.481,.871,.505,.871),Vector4(.382,.907,.588,.907),Vector4(.303,.944,.628,.944),Vector4(.337,.980,.623,.980),Vector4(.490,.998,.514,.998)],
+		[.34,Vector4(.775,.787,.799,.787),Vector4(.692,.829,.899,.829),Vector4(.626,.871,.904,.871),Vector4(.658,.913,.872,.913),Vector4(.778,.955,.802,.955)]],
+	21: [
+		[.34,Vector4(.094,.062,.281,.062),Vector4(.094,.188,.281,.188)],
+		[.34,Vector4(.281,.094,.344,.094),Vector4(.281,.156,.344,.156)],
+		[.55,Vector4(.625,.062,.750,.062),Vector4(.625,.188,.750,.188)],
+		[.34,Vector4(.781,.062,.969,.062),Vector4(.781,.188,.969,.188)],
+		[.85,Vector4(.031,.250,.219,.250),Vector4(.031,.375,.219,.375)],
+		[.55,Vector4(.219,.219,.406,.219),Vector4(.219,.281,.406,.281)],
+		[.85,Vector4(.562,.281,.688,.281),Vector4(.562,.344,.688,.344)],
+		[.85,Vector4(.781,.250,.844,.250),Vector4(.781,.375,.844,.375)],
+		[.34,Vector4(.094,.469,.281,.469),Vector4(.094,.531,.281,.531)],
+		[.55,Vector4(.219,.375,.406,.375),Vector4(.219,.500,.406,.500)],
+		[.34,Vector4(.562,.375,.688,.375),Vector4(.562,.500,.688,.500)],
+		[.34,Vector4(.781,.469,.969,.469),Vector4(.781,.531,.969,.531)],
+		[.34,Vector4(.031,.594,.219,.594),Vector4(.031,.656,.219,.656)],
+		[.55,Vector4(.406,.594,.469,.594),Vector4(.406,.656,.469,.656)],
+		[.55,Vector4(.656,.562,.719,.562),Vector4(.656,.688,.719,.688)],
+		[.55,Vector4(.781,.562,.844,.562),Vector4(.781,.688,.844,.688)],
+		[.85,Vector4(.062,.750,.188,.750),Vector4(.062,.875,.188,.875)],
+		[.55,Vector4(.281,.781,.469,.781),Vector4(.281,.844,.469,.844)],
+		[.34,Vector4(.531,.750,.594,.750),Vector4(.531,.875,.594,.875)],
+		[.85,Vector4(.875,.781,.998,.781),Vector4(.875,.844,.998,.844)],
+		[.55,Vector4(.062,.812,.188,.812),Vector4(.062,.938,.188,.938)],
+		[.55,Vector4(.344,.812,.406,.812),Vector4(.344,.938,.406,.938)],
+		[.34,Vector4(.531,.875,.594,.875),Vector4(.531,.998,.594,.998)],
+		[.34,Vector4(.844,.875,.998,.875),Vector4(.844,.998,.998,.998)]],
+	22: [
+		[.88,Vector4(.040,.052,.041,.108),Vector4(.287,.079,.288,.116),Vector4(.534,.107,.535,.123),Vector4(.745,.130,.746,.130)],
+		[.88,Vector4(.960,.157,.961,.213),Vector4(.756,.184,.757,.221),Vector4(.552,.212,.553,.228),Vector4(.377,.235,.378,.235)],
+		[.88,Vector4(.040,.262,.041,.318),Vector4(.287,.289,.288,.326),Vector4(.534,.317,.535,.333),Vector4(.746,.340,.747,.340)],
+		[.88,Vector4(.960,.367,.961,.423),Vector4(.794,.394,.795,.431),Vector4(.629,.422,.630,.438),Vector4(.487,.445,.488,.445)],
+		[.88,Vector4(.040,.472,.041,.528),Vector4(.218,.499,.219,.536),Vector4(.397,.527,.398,.543),Vector4(.550,.550,.551,.550)],
+		[.88,Vector4(.960,.577,.961,.633),Vector4(.753,.604,.754,.641),Vector4(.545,.632,.546,.648),Vector4(.368,.655,.369,.655)],
+		[.88,Vector4(.040,.682,.041,.738),Vector4(.225,.709,.226,.746),Vector4(.410,.737,.411,.753),Vector4(.568,.760,.569,.760)],
+		[.88,Vector4(.960,.787,.961,.843),Vector4(.734,.814,.735,.851),Vector4(.507,.842,.508,.858),Vector4(.313,.865,.314,.865)],
+		[.88,Vector4(.040,.892,.041,.948),Vector4(.258,.919,.259,.956),Vector4(.476,.947,.477,.963),Vector4(.662,.970,.663,.970)]],
+	23: [
+		[.92,Vector4(.543,.600,.567,.600),Vector4(.496,.629,.610,.629),Vector4(.505,.658,.597,.658),Vector4(.540,.687,.564,.687)],
+		[.60,Vector4(.147,.598,.171,.598),Vector4(.120,.616,.201,.616),Vector4(.127,.634,.195,.634),Vector4(.149,.652,.173,.652)],
+		[.92,Vector4(.522,.746,.546,.746),Vector4(.510,.756,.558,.756),Vector4(.509,.766,.558,.766),Vector4(.523,.776,.547,.776)],
+		[.92,Vector4(.145,.867,.169,.867),Vector4(.119,.891,.195,.891),Vector4(.118,.916,.191,.916),Vector4(.144,.940,.168,.940)],
+		[.60,Vector4(.594,.459,.618,.459),Vector4(.571,.474,.640,.474),Vector4(.573,.489,.639,.489),Vector4(.592,.503,.616,.503)],
+		[.60,Vector4(.590,.677,.614,.677),Vector4(.555,.707,.646,.707),Vector4(.550,.737,.654,.737),Vector4(.592,.767,.616,.767)],
+		[.92,Vector4(.207,.693,.231,.693),Vector4(.181,.710,.256,.710),Vector4(.191,.727,.250,.727),Vector4(.206,.744,.230,.744)],
+		[.60,Vector4(.877,.512,.901,.512),Vector4(.849,.530,.925,.530),Vector4(.853,.547,.923,.547),Vector4(.876,.564,.900,.564)],
+		[.60,Vector4(.350,.732,.374,.732),Vector4(.326,.757,.401,.757),Vector4(.316,.783,.411,.783),Vector4(.349,.809,.373,.809)],
+		[.92,Vector4(.187,.246,.211,.246),Vector4(.179,.255,.221,.255),Vector4(.176,.264,.223,.264),Vector4(.187,.273,.211,.273)],
+		[.60,Vector4(.576,.611,.600,.611),Vector4(.556,.629,.621,.629),Vector4(.554,.647,.623,.647),Vector4(.577,.666,.601,.666)],
+		[.60,Vector4(.333,.201,.357,.201),Vector4(.302,.221,.388,.221),Vector4(.308,.241,.382,.241),Vector4(.334,.261,.358,.261)],
+		[.60,Vector4(.850,.810,.874,.810),Vector4(.826,.826,.899,.826),Vector4(.828,.842,.897,.842),Vector4(.850,.858,.874,.858)],
+		[.92,Vector4(.349,.767,.373,.767),Vector4(.333,.777,.390,.777),Vector4(.338,.787,.382,.787),Vector4(.348,.797,.372,.797)],
+		[.60,Vector4(.209,.357,.233,.357),Vector4(.188,.372,.253,.372),Vector4(.188,.386,.255,.386),Vector4(.208,.401,.232,.401)],
+		[.60,Vector4(.402,.769,.426,.769),Vector4(.386,.785,.440,.785),Vector4(.383,.800,.443,.800),Vector4(.401,.815,.425,.815)],
+		[.92,Vector4(.134,.599,.158,.599),Vector4(.097,.628,.200,.628),Vector4(.108,.657,.191,.657),Vector4(.136,.686,.160,.686)],
+		[.60,Vector4(.586,.303,.610,.303),Vector4(.567,.319,.628,.319),Vector4(.567,.335,.629,.335),Vector4(.585,.351,.609,.351)],
+		[.60,Vector4(.705,.866,.729,.866),Vector4(.676,.895,.757,.895),Vector4(.663,.924,.772,.924),Vector4(.707,.952,.731,.952)],
+		[.60,Vector4(.878,.124,.902,.124),Vector4(.846,.147,.934,.147),Vector4(.845,.169,.934,.169),Vector4(.880,.191,.904,.191)],
+		[.60,Vector4(.892,.878,.916,.878),Vector4(.875,.891,.935,.891),Vector4(.878,.904,.930,.904),Vector4(.892,.917,.916,.917)],
+		[.92,Vector4(.449,.547,.473,.547),Vector4(.421,.571,.502,.571),Vector4(.412,.595,.507,.595),Vector4(.448,.618,.472,.618)],
+		[.92,Vector4(.320,.583,.344,.583),Vector4(.291,.603,.373,.603),Vector4(.297,.622,.365,.622),Vector4(.321,.642,.345,.642)],
+		[.60,Vector4(.219,.593,.243,.593),Vector4(.191,.616,.270,.616),Vector4(.196,.640,.267,.640),Vector4(.221,.664,.245,.664)],
+		[.92,Vector4(.254,.879,.278,.879),Vector4(.238,.893,.295,.893),Vector4(.241,.906,.294,.906),Vector4(.254,.920,.278,.920)],
+		[.92,Vector4(.724,.795,.748,.795),Vector4(.675,.828,.797,.828),Vector4(.681,.861,.797,.861),Vector4(.725,.894,.749,.894)]]
 }
+
+static var _islands := {}
+
+
+## Ilhas da estampa no traço escolhido (0.65, 1.0 ou 1.82). A estampa que cobre o pano não tem linha:
+## nela o traço muda o tamanho da mancha.
+static func inlays(pattern: int, width: float) -> Array:
+	var whole: Array = INLAYS.get(pattern, [])
+	if pattern < ALL_OVER or whole.is_empty() or (width >= 0.8 and width <= 1.25):
+		return whole
+	var grow := 0.80 if width < 0.8 else 1.24
+	var key := pattern * 2 + int(grow > 1.0)
+	if not _islands.has(key):
+		var out := []
+		for strip: Array in whole:
+			var mid := Vector2.ZERO
+			for i in range(1, strip.size()):
+				var row: Vector4 = strip[i]
+				mid += Vector2(row.x + row.z, row.y + row.w) / (2.0 * (strip.size() - 1))
+			var at := Vector4(mid.x, mid.y, mid.x, mid.y)
+			var island := [strip[0]]
+			for i in range(1, strip.size()):
+				island.append((at + ((strip[i] as Vector4) - at) * grow).clamp(Vector4.ZERO, Vector4.ONE))
+			out.append(island)
+		_islands[key] = out
+	return _islands[key]
+
 
 const COLLECTION := {
 	"Noturno":[0,9,1,3,10,1,3], "Costa":[21,16,0,1,8,4,1],
@@ -270,6 +393,29 @@ static func flag_colors(nation: String) -> Array:
 	return [main, best]
 
 
+## Pano e detalhe de um calção de MMA. Na vida real ele é quase sempre preto, grafite ou branco, com a cor
+## da equipe no detalhe; só parte dos atletas luta com a cor no pano inteiro, e ela é mais fechada que a do
+## escudo. `roll` vai de 0 a 99.
+static func ring_tones(one: Color, two: Color, roll: int) -> Array[Color]:
+	var vivid := one if one.s * one.v >= two.s * two.v else two
+	var plain := vivid.s * vivid.v < 0.16
+	var dye := Color.from_hsv(vivid.h, vivid.s * 0.86, vivid.v * 0.90)
+	var black := Color("141519")
+	var bone := Color("d9d7d1")
+	if roll < 44:
+		return [black, bone if plain else dye]
+	if roll < 58:
+		return [Color("2d3036") if roll % 2 == 0 else Color("454850"), black if plain else dye]
+	if roll < 68:
+		return [Color("e2e0da"), black if plain or dye.get_luminance() > 0.45 else dye]
+	if plain:
+		return [black, bone]
+	if roll < 82:
+		var deep := Color.from_hsv(vivid.h, minf(vivid.s, 0.78), minf(vivid.v * 0.52, 0.40))
+		return [deep, bone if roll % 2 == 0 else dye.lightened(0.25)]
+	return [dye, black if dye.get_luminance() > 0.10 else bone]
+
+
 ## A mesma escolha já usada no combate, compartilhada com ficha e retrato.
 static func fight_kit(w: GameWorld, f: Fighter, regular: bool = false) -> Dictionary:
 	const Fightwear := preload("res://scripts/generation/ufc_fightwear.gd")
@@ -296,6 +442,14 @@ static func fight_kit(w: GameWorld, f: Fighter, regular: bool = false) -> Dictio
 		accent = Color(String(official.detalhe))
 		stripe = false
 		band = true
+	elif not f.look.has("bx_div"):
+		# Rolagem própria, para não mexer na sequência que decide corte, estampa e tecido.
+		var wear := absi(hash([f.id, f.first, f.last, "paleta"]))
+		var tones_of := ring_tones(main, accent, wear % 100)
+		main = tones_of[0]
+		accent = tones_of[1]
+		stripe = stripe and floori(wear / 100.0) % 100 < 64
+		band = band and floori(wear / 10000.0) % 100 < 38
 	var lk := f.look if official.is_empty() else Fightwear.overrides(f)
 	var sc := int(lk.get("sh_c", -1))
 	var st := int(lk.get("sh_t", -1))
@@ -338,12 +492,16 @@ static func fight_kit(w: GameWorld, f: Fighter, regular: bool = false) -> Dictio
 		"boxe": options = [0,0,1,3,3,5]
 	if gear.randf() < 0.72:
 		cut = options[gear.randi() % options.size()]
-	var pattern := clampi(int(lk.get("sh_print", r.randi_range(0, PRINTS.size()-1))), 0, PRINTS.size()-1)
+	var pattern := clampi(int(lk.get("sh_print", r.randi_range(0, ALL_OVER - 1))), 0, PRINTS.size()-1)
 	if not official.is_empty():
 		cut = int(official.corte)
 		if not lk.has("sh_print"):
 			pattern = int(official.estampa)
 	cut = clampi(int(lk.get("kit_cut", cut)), 0, CUTS.size() - 1)
+	# Camuflado, tigrado e respingo saem de um sorteio à parte, quase só nas bermudas soltas.
+	var art := absi(hash([f.id, f.first, f.last, "estampa"]))
+	if official.is_empty() and not lk.has("sh_print") and not f.look.has("bx_div") and art % 100 < (34 if cut in [0, 3, 7] else 12):
+		pattern = ALL_OVER + [0, 0, 0, 1, 1, 2, 2, 3][floori(art / 100.0) % 8]
 	var fabric := r.randi_range(0, 2)
 	if r.randf() < 0.43:
 		# A malha acompanha a compressão. Nos cortes soltos há opções

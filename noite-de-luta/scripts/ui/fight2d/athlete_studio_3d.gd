@@ -71,8 +71,9 @@ static func _surface_pins(b: Human3D) -> Array:
 	return pins
 
 
-## Quanto o ombro sobe em relação ao molde na pose em pé, em raios da cabeça (perto de 2 cm).
-const SHRUG := .10
+## Quanto o ombro desce em relação ao molde na pose em pé, em raios da cabeça. O molde está com os braços
+## abertos, e abrir o braço levanta a clavícula: de braço solto o deltoide fica abaixo da linha do trapézio.
+const SHRUG := -.05
 
 
 ## Pesagem. Uma perna suporta mais peso e a outra relaxa. Resolver a
@@ -84,8 +85,8 @@ static func _stand(b: Human3D, r: Rig2D, locks: HumanLocks = null) -> float:
 	# ombro do lado carregado desce para equilibrar a crista do quadril.
 	var support := lead * (-1.0 if cos(phase) < -.22 else 1.0) * (.78 + .22 * sin(phase))
 	var stance := .135 + .070 * cos(phase * 1.37) + .058 * r.belly + .05 * (r.leg_k - 1.)
-	var pelvis := Basis(Vector3.RIGHT, -.061 * support)
-	var hip := Vector3(.016, INF, .225 * support)
+	var pelvis := Basis(Vector3.RIGHT, -.052 * support)
+	var hip := Vector3(.016, INF, .165 * support)
 	var feet: Array[Vector3] = []
 	var axes: Array[Vector3] = []
 	var length := r.thigh_length + r.shin_length
@@ -106,7 +107,7 @@ static func _stand(b: Human3D, r: Rig2D, locks: HumanLocks = null) -> float:
 	b.pose_block(Body3D.B_PELVIS, hip, pelvis)
 	var turn := -.096 * support + .047 * sin(phase * 2.13)
 	var chest := Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, .064*support) * Basis(Vector3.BACK, -.017)
-	var neck := hip + Vector3(.011,1.,-.069*support).normalized() * r.torso_length
+	var neck := hip + Vector3(.011,1.,-.050*support).normalized() * r.torso_length
 	b.pose_block(Body3D.B_CHEST, neck, chest)
 	var crown := Vector3(.062 + .033 * cos(phase), 1., -.031*support).normalized()
 	var ahead := (Vector3.RIGHT - crown * crown.x).normalized()
@@ -125,7 +126,6 @@ static func _stand(b: Human3D, r: Rig2D, locks: HumanLocks = null) -> float:
 		var knee := origin + axis*k + normal*sqrt(maxf(0.,r.thigh_length*r.thigh_length-k*k))
 		b.pose_limb(Body3D.side_bone(s,2),origin,knee,axes[s])
 		b.pose_limb(Body3D.side_bone(s,3),knee,feet[s],axes[s])
-		# De pé e à vontade a clavícula descansa acima da junta do molde; sem isso o ombro caía.
 		var shoulder := neck + chest * (b.shoulder_offset(s,1.) + Vector3.UP * SHRUG)
 		var ease := .5 + .5 * sin(phase + side * 1.6)
 		# A luva precisa passar pelo quadril, inclusive do lado em que o

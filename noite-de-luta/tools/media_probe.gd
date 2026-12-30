@@ -124,7 +124,9 @@ func _roles_and_choices() -> void:
 	bout.result = {"method": "DEC", "winner_id": bout.b, "ballots": [1, 0, 1]}
 	check(Noticiario.detail(alt, bout).contains("Dois votaram"), "voto pela luta inteira")
 	alt.week += 1
-	check(Noticiario.aftermath(alt, -1) != null and Noticiario.aftermath(alt, bout.id) == null, "outra cobertura sem repetição")
+	Combate.week(alt)
+	var told := (Combate.editions(alt).back().a as Array).filter(func(a: Dictionary) -> bool: return int(a.get("bout", -1)) == bout.id and a.k == "resultado")
+	check(told.size() == 1 and String(told[0].by) != "", "a luta da casa sai uma vez, assinada")
 	check(Social.publish(alt, star, "desafio", -41).is_empty(), "alvo desatualizado")
 	var upcoming := scene_world()
 	var signed: Bout = upcoming.bouts.values()[0]
@@ -174,10 +176,11 @@ func _initialize() -> void:
 	var analysis := Noticiario.detail(w, b)
 	check(analysis.contains("3º") and analysis.contains(me.short_name()), "round divergente")
 	print(analysis)
-	var art: Dictionary = Combate._recap(w)
-	check(art.bout == b.id and str(art.p).contains(b.press.tq) and str(art.p).contains(b.press.followup), "matéria liga as decisões")
 	Noticiario._ranking(w)
-	check(w.news[-2].text.contains(me.display_name()) and w.news[-1].text.contains("#5"), "ordem do ranking")
+	check(w.news[-1].kind == "ranking" and w.news[-1].text.contains(me.display_name()), "o ranking conta quem subiu mais")
+	Combate.week(w)
+	var arts := (Combate.editions(w).back().a as Array).filter(func(a: Dictionary) -> bool: return int(a.get("bout", -1)) == b.id and a.k == "resultado")
+	check(arts.size() == 1 and str(arts[0].p).contains(b.press.tq) and str(arts[0].p).contains(b.press.followup), "matéria liga as decisões")
 	Social.week(w)
 	check(Social.timeline(w, "todas", b.id).filter(func(p): return int(p.f) == me.id and p.k == "vitoria").is_empty(), "sem vitória genérica sobre a entrevista")
 	check(w.rng.state == seed_state, "sorteio do mundo")

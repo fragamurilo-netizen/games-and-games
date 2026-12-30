@@ -27,6 +27,8 @@ static func _cut(r: Rig2D) -> String:
 ## é presa, com a raiz rente em fileiras e uma ou duas tranças soltas.
 static func shape(r: Rig2D) -> Dictionary:
 	var hs := r.hair_shape
+	if r.tie > 0 and r.outfit in ["", "walk"]:
+		return _bound(hs, r.tie)
 	if hs.is_empty() or int(hs.get("bun", 0)) != HairShape.BUN_NONE or bool(hs.get("strands", false)) or float(hs.get("back", 0.0)) < 0.2:
 		return hs
 	if not HairShape._has(_cut(r), ["trança", "boxeadora", "nagô"]):
@@ -34,6 +36,20 @@ static func shape(r: Rig2D) -> Dictionary:
 	var o := hs.duplicate()
 	o.bun = HairShape.BUN_TAIL
 	o.rows = maxi(6, int(hs.get("rows", 0)))
+	return o
+
+
+## A comissão pede o cabelo comprido preso, e é assim que se vê em qualquer card. O sorteio é o da luta 2D
+## (`Rig2D.tie_of`): 1 duas tranças embutidas, 2 uma trança, 3 coque baixo, 4 coque alto, 5 rabo.
+static func _bound(hs: Dictionary, tie: int) -> Dictionary:
+	var o := hs.duplicate()
+	o.bun = [HairShape.BUN_NONE, HairShape.BUN_TAIL, HairShape.BUN_TAIL, HairShape.BUN_LOW, HairShape.BUN_TOP, HairShape.BUN_TAIL][tie]
+	o.plaits = 2 if tie == 1 else int(tie == 2)
+	if tie < 3:
+		# Trança de luta puxa o cabelo todo para trás em duas ou três mechas; carreiras finas só para quem já as usa.
+		o.rows = maxi(2, int(hs.get("rows", 0)))
+	elif tie < 5:
+		o.back = 0.0
 	return o
 
 
@@ -67,7 +83,7 @@ func pose(r: Rig2D, head: Vector3, fw: Vector3, up: Vector3, hr: float, neck: Ve
 	match int(hs.bun):
 		HairShape.BUN_TOP:
 			var puff := bool(hs.curly)
-			Fibers.knot(knots[0], r, head, fw, up, hr, up * (0.60 if puff else 0.53) - fw * 0.20, 0.30 if puff else 0.20)
+			Fibers.knot(knots[0], r, head, fw, up, hr, up * (0.47 if puff else 0.41) - fw * 0.25, 0.30 if puff else 0.21)
 		HairShape.BUN_LOW:
 			Fibers.knot(knots[0], r, head, fw, up, hr, -fw * 0.47 - up * 0.08, 0.20)
 		HairShape.BUN_PUFFS:
@@ -102,14 +118,15 @@ func _piece(r: Rig2D, parent: Node3D, rigid: bool) -> MeshInstance3D:
 	if int(_hs.get("dz", 0)) > 0:
 		mat.set_shader_parameter("tips", Color(_hs.get("dc", r.hair), 0.95))
 	mat.set_shader_parameter("curly", float(bool(r.hair_shape.get("curly", false))))
-	mat.set_shader_parameter("tint", HumanDress.fiber_tone(HumanPortrait.fiber(r)))
 	var shown := HumanPortrait.pack(String(r.face.get("portrait_key", "")))
-	if shown.has("casco") and shown.has("cor_fios"):
+	mat.set_shader_parameter("tint", HumanDress.shelled(shown.fio_claro if shown.has("fio_claro") else HumanDress.worn(r.hair)))
+	if shown.has("casco") and shown.has("cor_fios") and r.tie == 0:
 		var cask: Dictionary = shown.casco
 		mat.set_shader_parameter("hair_photo", shown.cor_fios)
 		mat.set_shader_parameter("dyed", 1.0)
 		mat.set_shader_parameter("hair_mean", shown.cabelo)
-		mat.set_shader_parameter("photo_gain", Vector3(0.66, 0.60, 0.53))
+		mat.set_shader_parameter("photo_gain", HumanDress.FIBER_PAINT * HumanDress.FIBER_SHELL)
+		mat.set_shader_parameter("photo_lift", HumanDress.fiber_lift(shown.get("fio_claro", shown.cabelo)))
 		mat.set_shader_parameter("photo_at", Vector4(cask.centro.x, cask.centro.y, cask.centro.z, cask.un))
 	mat.set_shader_parameter("damp_k", clampf(r.sheen, 0.0, 1.0) * 0.8)
 	var mi := MeshInstance3D.new()
@@ -134,12 +151,12 @@ func _fall(r: Rig2D, tied: bool) -> void:
 			_dreads(hs, rng, cut)
 		else:
 			_mane(hs, rng)
-	elif HairShape._has(cut, ["duas tranças", "boxeadora", "tranças duplas"]):
+	elif int(hs.get("plaits", 0)) == 2 or (not hs.has("plaits") and HairShape._has(cut, ["duas tranças", "boxeadora", "tranças duplas"])):
 		for s: float in [-1.0, 1.0]:
 			_plait([Vector3(0.10, -0.06, 0.15 * s), Vector3(-0.02, -0.20, 0.19 * s), Vector3(-0.03, -0.45, 0.20 * s), Vector3(0.0, -0.80, 0.21 * s)], 0.052, rng.randf())
-	elif HairShape._has(cut, ["trança única", "trança no meio", "três tranças"]) or (HairShape._has(cut, ["trança"]) and not ropes):
+	elif int(hs.get("plaits", 0)) == 1 or (not hs.has("plaits") and (HairShape._has(cut, ["trança única", "trança no meio", "três tranças"]) or (HairShape._has(cut, ["trança"]) and not ropes))):
 		_plait([Vector3(0.06, 0.0, 0.0), Vector3(-0.09, -0.08, 0.0), Vector3(-0.12, -0.42, 0.0), Vector3(-0.08, -0.84, 0.0)], 0.075, rng.randf())
-	elif ropes or int(hs.get("rows", 0)) > 0 or HairShape._has(cut, ["nagô", "dread", "locs", "trança"]):
+	elif ropes or int(hs.get("rows", 0)) > 0 or (not hs.has("plaits") and HairShape._has(cut, ["nagô", "dread", "locs", "trança"])):
 		_band(0.07)
 		for i in 15:
 			var a := TAU * i / 15.0 + rng.randf() * 0.3

@@ -58,7 +58,7 @@ static func environment(level: int, gallery: Color, canvas: Color) -> Environmen
 	const Quality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("#030509")
+	env.background_color = Color("#030304")
 	env.sky = sky(gallery, canvas, false, level == Quality.ULTRA)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = 0.40

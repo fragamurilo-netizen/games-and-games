@@ -13,10 +13,18 @@ float speckle(vec2 p) {
 	return fract((a.x + a.y) * a.z);
 }
 
+// O grão do vinil é liso: em quadradinhos ele chiava no reflexo do rolo, de perto.
+float leather(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = p - i;
+	f = f * f * (3. - 2. * f);
+	return mix(mix(speckle(i), speckle(i + vec2(1., 0.)), f.x), mix(speckle(i + vec2(0., 1.)), speckle(i + 1.), f.x), f.y);
+}
+
 void fragment() {
 	vec2 v = UV * vec2(1., length_ratio);
 	float pixel = max(.0001, length(fwidth(v)));
-	float grain = (speckle(floor(v * 145.)) - .5) * (1. - smoothstep(.004,.019,pixel));
+	float grain = (leather(v * 145.) - .5) * (1. - smoothstep(.0016,.0062,pixel));
 	float seam = abs(fract(UV.y * bands + .5) - .5);
 	float line = abs(fract(UV.x * 4. + .02) - .5);
 	float bevel = 1. - smoothstep(.0, .015 + pixel, line);
@@ -38,7 +46,7 @@ void fragment() {
 		ALBEDO += piping * (.09+.36*base);
 		ALBEDO += .035 * smoothstep(.86,.99,ribs)*fold;
 	}
-	ROUGHNESS = clamp(.53 + grain*.29 - band*.18 + crease*.047, .26, .81);
+	ROUGHNESS = clamp(.55 + grain*.16 - band*.18 + crease*.047, .26, .81);
 	SPECULAR = rail ? .47 : .36;
 	NORMAL_MAP = vec3(.5 + grain*.055, .5 + .02 * crease - band * .054, 1.);
 }

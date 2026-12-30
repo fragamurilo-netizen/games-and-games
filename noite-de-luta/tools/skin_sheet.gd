@@ -107,14 +107,21 @@ func _injuries(id: String) -> void:
 	r.tracks[0] = Vector2(0.055, -0.92)
 	r.traces[0] = Vector2(-0.12, -0.55)
 	r.wear.tick(14.0, r.bleed, false)
+	r.wear.run_film(r.tracks, PackedFloat32Array([r.bleed, 0.0, 0.0, 0.0]), 14.0, false)
 	_body.damage([], 0)
-	_check(mat.get_shader_parameter("flow") == Vector4(0.45, 0, 0, 0), "Um só corte ativo")
+	# O filete é uma frente que anda na pele (`run_up`) e o quanto ela ainda corre (`run_live`).
+	var live: Vector4 = mat.get_shader_parameter("run_live")
+	var front: Vector4 = mat.get_shader_parameter("run_up")
+	_check(live == Vector4(1, 0, 0, 0) and front.x > 0.5 and Vector3(front.y, front.z, front.w) == Vector3.ZERO, "Um só corte ativo")
 	await _photo(id + "-corte", true)
 	r.bleed = 0.0
 	r.wear.tick(10.0, 0.0, true)
 	r.advance_tracks(10.0, true)
 	_body.damage([], 0)
-	_check(mat.get_shader_parameter("flow") == Vector4.ZERO, "Fluxo contido")
+	var held: Vector4 = mat.get_shader_parameter("run_live")
+	var wiped: Vector4 = mat.get_shader_parameter("run_up")
+	print("Filete: correndo %.3f até %.3f; no intervalo %.3f até %.3f" % [live.x, front.x, held.x, wiped.x])
+	_check(held.x < live.x and wiped.x < front.x and Vector3(held.y, held.z, held.w) == Vector3.ZERO, "Fluxo contido")
 	await _photo(id + "-intervalo", true)
 	for level in [1, 2]:
 		AppSettings.injuries = level

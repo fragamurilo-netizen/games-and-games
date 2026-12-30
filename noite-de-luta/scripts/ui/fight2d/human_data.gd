@@ -75,6 +75,16 @@ func _i32(key: String) -> PackedInt32Array:
 	return _bytes(key).to_int32_array()
 
 
+## Alto do top preso à pele: [vértices do pano, triângulos do corpo, ponto dentro do triângulo].
+func straps() -> Array:
+	_lock.lock()
+	if not _delta.has("alca"):
+		_delta["alca"] = [_i32("alca.q"), _i32("alca.t"), _v3("alca.b")] if (info.toc as Dictionary).has("alca.q") else []
+	var d: Array = _delta["alca"]
+	_lock.unlock()
+	return d
+
+
 func has(tag: String) -> bool:
 	return (info.toc as Dictionary).has(tag + ".i")
 

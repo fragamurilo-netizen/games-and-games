@@ -85,6 +85,12 @@ func _initialize() -> void:
 				"inteiro":
 					view._cam.fov = 24.0
 					view._cam.look_at_from_position(Vector3(mid.x, 5.0, 19.0), Vector3(mid.x, 3.9, 0.0))
+				"lado_a":
+					view._cam.fov = 21.0
+					view._cam.look_at_from_position(a + Vector3(2.0, 0.6, 17.0), a + Vector3(0.6, 0.1, 0))
+				"lado_b":
+					view._cam.fov = 21.0
+					view._cam.look_at_from_position(b + Vector3(-2.0, 0.6, 17.0), b + Vector3(-0.6, 0.1, 0))
 				"a":
 					view._cam.fov = 15.0
 					view._cam.look_at_from_position(a + toward * 7.0 + Vector3(0, 3.3, 9.0), a + Vector3(0, 2.7, 0))
@@ -94,6 +100,29 @@ func _initialize() -> void:
 				"peito":
 					view._cam.fov = 17.0
 					view._cam.look_at_from_position(b - toward * 11.0 + Vector3(0, 2.2, 10.0), b + Vector3(0, 1.2, 0))
+				"cara_a", "cara_b":
+					# O rosto em três quartos, do lado do rival.
+					var who := 0 if cams[col] == "cara_a" else 1
+					var body: Human3D = view._figs[who].body
+					var face := body.skel.global_transform * body.skel.get_bone_global_pose(Human3D.B_HEAD).origin
+					view._cam.fov = 9.0
+					view._cam.look_at_from_position(face + toward * (7.0 if who == 0 else -7.0) + Vector3(0, 0.4, 7.0), face)
+				"ombro_a", "ombro_b", "dorso_a", "dorso_b":
+					# Escápula e deltoide de trás: o lado que a guarda estica.
+					var who := 0 if String(cams[col]).ends_with("a") else 1
+					var body: Human3D = view._figs[who].body
+					var chest := body.skel.global_transform * body.skel.get_bone_global_pose(Human3D.B_CHEST).origin
+					var ahead := toward if who == 0 else -toward
+					view._cam.fov = 12.0
+					view._cam.look_at_from_position(chest + (ahead * 5.0 if String(cams[col]).begins_with("ombro") else ahead * -7.0) + Vector3(0, 1.6, 8.0), chest + Vector3(0, 0.3, 0))
+				"mao_a", "mao_b":
+					# As duas luvas de um atleta, vistas do lado do rival e um pouco de cima.
+					var who := 0 if cams[col] == "mao_a" else 1
+					var body: Human3D = view._figs[who].body
+					var hands := (body.skel.get_bone_global_pose(Human3D.B_HAND).origin + body.skel.get_bone_global_pose(Human3D.B_HAND + 1).origin) * 0.5
+					hands = body.skel.global_transform * hands
+					view._cam.fov = 13.0
+					view._cam.look_at_from_position(hands + toward * (6.0 if who == 0 else -6.0) + Vector3(0, 2.2, 8.0), hands)
 				"costas":
 					view._cam.fov = 26.0
 					view._cam.look_at_from_position(a - toward * 9.0 + Vector3(0, 3.5, 7.0), a + Vector3(0, 0.9, 0))

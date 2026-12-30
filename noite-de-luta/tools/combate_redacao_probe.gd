@@ -1,18 +1,27 @@
 extends SceneTree
-## godot --headless -s res://tools/combate_redacao_probe.gd -- --weeks=6
-## --legacy abre o save de empresário da 4.3.0. --full imprime cada edição.
+## As regras da edição do Combate: até quatro matérias, só sobre gente que o jogador conhece ou sobre o
+## cinturão, cada uma assinada e com o motivo de estar ali; entrevista rara; nenhum parágrafo repetido
+## no arquivo; ler ou escrever o site não mexe no sorteio do mundo.
+##
+## godot --headless -s res://tools/combate_redacao_probe.gd -- --weeks=6 [--seed=2027] [--papel=presidente]
+## --fixture roda só o caso montado à mão. --legacy abre o save de empresário da 4.3.0. --full imprime tudo.
+const Semana := preload("res://scripts/systems/combate_semana.gd")
+const Circle := preload("res://scripts/systems/combate_circulo.gd")
+const Voices := preload("res://scripts/systems/combate_vozes.gd")
 const Desk := preload("res://scripts/systems/combate_redacao.gd")
 const GM := preload("res://scripts/autoload/game_manager.gd")
 const LEGACY := "res://tests/saves/4.3.0-empresario-26sem.json.gz"
 var errors := 0
 var checks := 0
 var kinds := {}
+var talks: Array = []
+var used := {}
 
 
 func _check(ok: bool, message: String) -> void:
 	checks += 1
 	if not ok:
-		push_error(message)
+		push_error("FALHA: " + message)
 		errors += 1
 
 
@@ -27,52 +36,54 @@ func _check_issue(w: GameWorld, print_all: bool) -> void:
 	Combate.ensure(w)
 	var archive := JSON.stringify(w.site)
 	var state := w.rng.state
-	var t := Time.get_ticks_usec()
 	var ed := Combate.latest(w)
-	var read := Time.get_ticks_usec() - t
 	var all := Combate.articles(w)
-	_check(Combate.editions(w).size() <= Combate.KEEP, "Arquivo fora do limite")
-	_check(all.slice(0, ed.a.size()) == ed.a, "A lista de matérias diverge da edição")
-	_check(Combate.latest(w) == ed, "Reabrir mudou a edição")
-	_check(JSON.stringify(w.site) == archive, "Leitura mudou o arquivo")
-	_check(ed.a.size() >= 6, "Edição sem pautas suficientes")
-	var subjects := []
+	_check(Combate.editions(w).size() <= Combate.KEEP, "arquivo fora do limite")
+	_check(all.slice(0, ed.a.size()) == ed.a, "a lista de matérias diverge da edição")
+	_check(Combate.latest(w) == ed, "reabrir mudou a edição")
+	_check(JSON.stringify(w.site) == archive, "leitura mudou o arquivo")
+	_check(ed.a.size() <= Semana.MAX, "%d matérias na edição" % ed.a.size())
+	_check((ed.g as Array).filter(func(n: Dictionary) -> bool: return n.k == "fato").size() <= Combate.NOTES, "notas demais")
+	var circle := Circle.of(w)
 	var titles := {}
-	print("\nEdição %d • %d matérias • leitura %d µs • arquivo completo %d bytes" % [w.week, ed.a.size(), read, archive.to_utf8_buffer().size()])
 	for story: Dictionary in ed.a:
 		kinds[story.k] = int(kinds.get(story.k, 0)) + 1
-		_check(int(story.wk) == w.week and not story.t.is_empty() and not story.l.is_empty(), "Chamada incompleta")
-		_check(not titles.has(story.t), "Título duplicado")
+		_check(int(story.wk) == w.week and not story.t.is_empty() and not story.l.is_empty(), "chamada incompleta")
+		_check(not titles.has(story.t), "título duplicado: %s" % story.t)
 		titles[story.t] = true
-		if story.k not in ["entrevista", "duelo", "radar", "bastidor", "raiox"]:
-			continue
+		_check(Voices.AUTHORS.has(story.get("by", "")), "matéria sem autor: %s" % story.t)
+		_check(String(story.get("why", "")) != "", "matéria sem motivo: %s" % story.t)
 		for fid: int in story.f:
-			_check(w.fighter(fid) != null, "Pessoa fora do elenco")
-		if story.has("bout"):
-			var b := w.bout(int(story.bout))
-			_check(b != null and b.has(int(story.f[0])) and b.has(int(story.f[1])) and story.ev == w.event(b.event_id).name, "Luta não corresponde à matéria")
-			_check(b.status == "marcada" or (b.status == "feita" and b.week < w.week), "Resultado divulgado antes do fim da semana")
+			_check(w.fighter(fid) != null, "pessoa fora do elenco")
+		var b := w.bout(int(story.get("bout", -1)))
+		if b != null:
+			_check(story.ev == w.event(b.event_id).name, "luta não corresponde à matéria")
+			_check(b.status == "marcada" or (b.status == "feita" and b.week < w.week), "resultado divulgado antes do fim da semana")
+		var close := (story.f as Array).any(func(id: Variant) -> bool: return circle.has(int(id)) or w.fighter(int(id)).titles_won > 0)
+		_check(close or (b != null and b.title) or story.k == "ano", "matéria sobre desconhecidos: %s" % story.t)
 		if story.k == "entrevista":
-			_check(not subjects.has(story.f[0]), "Convidado repetido")
-			subjects.append(story.f[0])
-			_check(story.qa.size() >= 5, "Entrevista curta")
+			_check(talks.is_empty() or w.week - int(talks.back()) >= Semana.TALK_GAP, "entrevista cedo demais")
+			talks.append(w.week)
+			_check(story.qa.size() == 3, "entrevista com %d perguntas" % story.qa.size())
 			for item: Dictionary in story.qa:
-				_check(String(item.q).ends_with("?") and not item.a.is_empty(), "Pergunta ou resposta ausente")
-		print("\n", Combate.kind_name(story.k), "  /  ", story.t)
+				_check(String(item.q).ends_with("?") and not item.a.is_empty(), "pergunta ou resposta ausente")
+				_check(not used.has(item.a), "resposta repetida: %s" % item.a)
+				used[item.a] = w.week
+		for text: String in story.p:
+			if text.length() > 60:
+				_check(not used.has(text), "parágrafo repetido: %s" % text)
+				used[text] = w.week
 		if print_all:
-			print(story.l)
-			for paragraph: String in story.p:
-				print(paragraph)
+			print("\n", Combate.kind_name(story.k), " · ", Voices.name_of(story.by), " · ", story.why, "\n", story.t, "\n", story.l)
+			for text: String in story.p:
+				print(text)
 			for pair: Dictionary in story.get("qa", []):
-				print("Combate — ", pair.q, "\n", w.fighter(int(story.f[0])).short_name(), " — ", pair.a)
-	_check(subjects.size() >= 2, "Falta a segunda entrevista")
-	var start := Time.get_ticks_usec()
-	var supplement := Desk.supplement(w, [])
-	print("Pauta avulsa • %d matérias em %d µs" % [supplement.size(), Time.get_ticks_usec() - start])
-	_check(supplement == Desk.supplement(w, []), "Sorteio da pauta instável")
-	_check(state == w.rng.state, "A redação alterou o RNG")
+				print("P: ", pair.q, "\nR: ", pair.a)
+	_check(state == w.rng.state, "a redação mexeu no sorteio do mundo")
 
 
+## Um mundo mínimo: a prévia sai antes da luta, o resultado só depois de a semana fechar, e a entrevista
+## usa o que foi dito no microfone.
 func _fixture() -> void:
 	var w := GameWorld.new()
 	w.week = 4
@@ -83,11 +94,13 @@ func _fixture() -> void:
 		f.id = id
 		f.first = "Atleta"
 		f.last = str(id)
+		f.division = "M70"
 		f.record.w = 2
 		f.record.dec_w = 2
 		f.sex = "f" if id > 4 else "m"
 		f.retired = id == 9
 		w.fighters[id] = f
+	w.followed = [1]
 	var event := FightEvent.new()
 	event.id = 100
 	event.week = 4
@@ -98,32 +111,40 @@ func _fixture() -> void:
 	b.id = 101
 	b.event_id = event.id
 	b.week = event.week
+	b.division = "M70"
 	b.a = 1
 	b.b = 2
 	w.bouts[b.id] = b
-	w.event_counters["_real"] = 1
+	w.fighter(1).bout_id = b.id
+	w.fighter(2).bout_id = b.id
 	var state := w.rng.state
-	var original := JSON.stringify(w.to_dict(false))
-	var current := Desk.supplement(w, [])
-	_check(JSON.stringify(w.to_dict(false)) == original, "A pauta mudou o mundo")
-	_check(current.any(func(a: Dictionary) -> bool: return a.get("bout", -1) == b.id), "Agenda de luta confirmada ausente")
+	var now := func() -> Array:
+		w.site.erase("ent_w")
+		return Semana.close(w, Circle.of(w))
+	var current: Array = now.call()
+	_check(current.any(func(a: Dictionary) -> bool: return a.get("bout", -1) == b.id and a.k == "previa"), "luta marcada ficou sem prévia")
+	_check(not current.any(func(a: Dictionary) -> bool: return a.k == "resultado"), "resultado antes da luta")
 	for a: Dictionary in current:
-		_check(9 not in a.f, "Atleta aposentado entrou na seleção de ativos")
-		if a.k == "entrevista":
-			_check(a.p[0].contains("fictícia"), "Fala fictícia apresentada como real")
+		_check(9 not in a.f, "aposentado entre os ativos")
 	for situation: String in ["cancelada", "feita"]:
 		b.status = situation
-		b.result = {"method": "KO", "winner_id": 1}
+		b.result = {"method": "KO", "winner_id": 1, "round": 2, "time": 71.0}
 		b.press = {"fid": 1, "tq": "Treinei esse golpe ontem."}
-		var hidden := Desk.supplement(w, [])
-		_check(not hidden.any(func(a: Dictionary) -> bool: return a.has("bout")), "Luta cancelada ou semana sem fechar publicada")
-		_check(not JSON.stringify(hidden).contains(b.press.tq), "Entrevista divulgada antes do fechamento")
+		var hidden: Array = now.call()
+		_check(not hidden.any(func(a: Dictionary) -> bool: return a.has("bout")), "luta cancelada ou semana sem fechar publicada")
+		_check(not JSON.stringify(hidden).contains(b.press.tq), "entrevista divulgada antes do fim da semana")
 	w.week += 1
-	var after := Desk.supplement(w, [])
-	_check(after.any(func(a: Dictionary) -> bool: return a.get("bout", -1) == b.id and a.k == "entrevista" and a.qa[0].a == b.press.tq), "Depoimento da luta perdido")
-	_check(not after.any(func(a: Dictionary) -> bool: return a.k == "raiox"), "Análise sem estatísticas")
-	_check(state == w.rng.state, "A pauta da simulação alterou o RNG")
-	print("Teste controlado • privacidade, aviso de ficção, cancelamento, semana aberta e declaração após a luta • %d verificações • %d falhas" % [checks, errors])
+	w.fighter(1).history = [{"week": 4, "opp": 2, "opp_name": "Atleta 2", "res": "V", "method": "KO", "round": 2, "time": 71.0, "event": "Teste", "bout": b.id}]
+	w.fighter(1).bout_id = -1
+	w.fighter(2).bout_id = -1
+	var after: Array = now.call()
+	_check(after.any(func(a: Dictionary) -> bool: return a.get("bout", -1) == b.id and a.k == "resultado"), "resultado perdido")
+	# Quem já é assunto do resultado não ganha uma segunda matéria na mesma edição: a entrevista é montada à parte.
+	_check(not after.any(func(a: Dictionary) -> bool: return a.k == "entrevista"), "o mesmo atleta em duas matérias da edição")
+	var talk: Dictionary = Desk.interview(w, w.fighter(1), b)
+	_check(String(talk.qa[0].q).contains("Treinei esse golpe ontem"), "a entrevista não pergunta sobre o que foi dito")
+	_check(state == w.rng.state, "a pauta mexeu no sorteio do mundo")
+	print("caso montado: %d verificações, %d falhas" % [checks, errors])
 
 
 func _initialize() -> void:
@@ -134,23 +155,29 @@ func _initialize() -> void:
 		return
 	var weeks := 0
 	var seed_v := 2027
+	var gm := args.has("--papel=presidente")
 	for arg in args:
 		if arg.begins_with("--weeks="):
 			weeks = int(arg.substr(8))
 		if arg.begins_with("--seed="):
 			seed_v = int(arg.substr(7))
-	var w := _old_save() if args.has("--legacy") else Career.new_career("Equipe Teste", "TST", "BRA", "Recife", Color.RED, Color.WHITE, 250000.0, seed_v)
+	var w: GameWorld
+	if args.has("--legacy"):
+		w = _old_save()
+	elif gm:
+		w = Org.new_career("Liga Global de Combate", "LGC", "USA", Color.RED, Color.WHITE, Org.START_FUNDS[1], seed_v)
+	else:
+		w = Career.new_career("Equipe Teste", "TST", "BRA", "Recife", Color.RED, Color.WHITE, 250000.0, seed_v)
 	w.tut["on"] = false
 	for week in range(weeks + 1):
 		if week > 0:
 			Career.advance_week(w, false)
-		_check_issue(w, week == 0 or args.has("--full"))
-	# O JSON do jogo decodifica IDs como números reais. Normalize o tipo
-	# nos dois lados da comparação sem alterar textos ou valores.
-	_check(Combate.editions(w).size() == mini(weeks + 1, Combate.KEEP) or args.has("--legacy"), "Número de edições arquivadas incorreto")
+		_check_issue(w, args.has("--full"))
+	# O JSON do jogo decodifica IDs como números reais. Normalize o tipo nos dois lados da comparação.
+	_check(Combate.editions(w).size() == mini(weeks + 1, Combate.KEEP) or args.has("--legacy"), "número de edições arquivadas incorreto")
 	var before: Array = JSON.parse_string(JSON.stringify(Combate.articles(w)))
 	var loaded := GameWorld.from_dict(JSON.parse_string(JSON.stringify(w.to_dict())))
-	_check(JSON.parse_string(JSON.stringify(Combate.articles(loaded))) == before, "Matérias mudaram ao salvar e abrir")
-	print("\nPautas por seção • ", kinds)
+	_check(JSON.parse_string(JSON.stringify(Combate.articles(loaded))) == before, "matérias mudaram ao salvar e abrir")
+	print("por tipo: ", kinds)
 	print("Combate • %s • %d verificações • %d falhas" % [Fmt.plural(weeks + 1, "edição", "edições"), checks, errors])
 	quit(int(errors > 0))

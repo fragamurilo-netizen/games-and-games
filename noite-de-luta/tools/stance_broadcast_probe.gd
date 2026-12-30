@@ -22,6 +22,8 @@ var steps := 0
 var evaded := 0
 var read_frames := 0
 var lowest_gap := INF
+## Braço do atleta em cabeças. O limite de diferença entre as guardas foi medido com 2,36: braço mais curto afasta menos a mão.
+var arm := 2.36
 
 
 func _initialize() -> void:
@@ -43,6 +45,7 @@ func _record(r: Rig2D, j: Dictionary) -> Vector4:
 	var lead := r.lead()+"a"
 	var lead_arm: Vector2 = j[lead+"_wr"]-j.head
 	var rear: Vector2 = j[r.rear()+"a_wr"]-j.head
+	arm = (r.upper_arm+r.forearm)*r.reach_k
 	return Vector4(lead_arm.x*r.dir,lead_arm.y,rear.y,j.hip.y)/float(j.U)
 
 
@@ -190,7 +193,7 @@ func _run() -> void:
 	var feints := _distance(snaps)
 	var slide := movement/maxi(1,steps)
 	_check(steps>300 and slide < 0.001 and peak<0.029,"Sola se deslocou sob carga")
-	_check(snaps.size()==5 and styles>0.8 and feints>0.354,"Guarda ou finta sem variação")
+	_check(snaps.size()==5 and styles>0.8*minf(1.0,arm/2.36) and feints>0.354,"Guarda ou finta sem variação")
 	_check(evaded==5 and read_frames==15,"Amostra incompleta")
 	print("leituras=%d esquivas=%d folga mínima do antebraço ao centro da cabeça=%.4f" % [read_frames,evaded,lowest_gap])
 	print("poses=%d estilos=%.4f fintas=%.4f apoios=%d deslocamento=%.6f pico=%.6f falhas=%d" % [actor_frames,styles,feints,steps,slide,peak,fails])

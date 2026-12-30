@@ -39,7 +39,7 @@ void fragment() {
 	col = min(col * 1.75, vec3(.62)) * (.916 + .168 * wide);
 	// A luz do teto se espalha nas fibras quando a câmera olha rente à lona.
 	float sheen = (1. - facing) * (1. - facing);
-	col += vec3(.017,.023,.033) * sheen * (.41 + .59 * wide);
+	col += vec3(.021,.023,.026) * sheen * (.41 + .59 * wide);
 	col = mix(col, col * vec3(.86, .84, .81), worn * smoothstep(.42, .75, mid));
 	// Riscos curtos de pé e de joelho.
 	vec2 warp = p + .5 * vec2(cn(p * .9), cn(p * .9 + 5.));
@@ -130,9 +130,9 @@ void fragment() {
 	vec3 g = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
 	NORMAL = normalize(max(abs(det), 1e-9) * n - g);
 	// O conjunto principal de refletores cobre o centro do combate.
-	// A lona perde luz e esfria ao se aproximar da grade.
+	// A lona perde luz ao se aproximar da grade.
 	float pool = smoothstep(3.5,19.,length(p));
-	ALBEDO = col * mix(vec3(1.02,1.025,1.03), vec3(.49,.56,.69),pool);
+	ALBEDO = col * mix(vec3(1.02), vec3(.47,.485,.52),pool);
 	ROUGHNESS = .814 - .11 * wide + .063 * worn - .065 * grip;
 	SPECULAR = .31 + .09 * (1. - worn);
 }
