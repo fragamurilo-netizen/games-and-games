@@ -197,7 +197,7 @@ func _esculpe() -> void:
 	_bolha(0.125, -0.045, 0.055, 0.085, -0.05 - 0.012 * fundo)                       # canto de dentro, junto da raiz do nariz
 	_bolha(ox + 0.005, 0.0, 0.135, 0.088, 0.062)                                      # o globo do olho empurra as pálpebras
 	_bolha(ox + 0.005, 0.066, 0.115, 0.03, 0.01 + 0.012 * sor)
-	_bolha(ox - 0.05, 0.13, 0.13, 0.036, -0.012 - 0.03 * v - 0.014 * float(p.get("bolsa", 0.0)), 0.28)
+	_bolha(ox - 0.05, 0.13, 0.13, 0.036, -0.012 * (1.0 - 0.55 * r.fem) - 0.03 * v - 0.014 * float(p.get("bolsa", 0.0)), 0.28)
 	_bolha(ox - 0.01, 0.085, 0.105, 0.034, 0.012 * v + 0.022 * float(p.get("bolsa", 0.0)))
 	# Maçã, bochecha e a cova embaixo dela
 	_bolha(0.41, 0.17, 0.17, 0.1, 0.034 + 0.03 * p.zigoma - 0.012 * cheio, -0.32)
@@ -206,6 +206,7 @@ func _esculpe() -> void:
 	_bolha(r.meia(0.55) * 0.86, 0.55, 0.085, 0.16, 0.018 * masc + 0.02 * p.mandibula + 0.012 * cheio, 0.2)
 	# Do nariz à boca
 	var sul: float = 0.014 + 0.028 * v + 0.022 * ido + 0.034 * sor + 0.014 * float(p.get("sulco", 0.0)) + 0.01 * cheio
+	sul *= 1.0 - 0.38 * r.fem * (1.0 - clampf(v, 0.0, 1.0))
 	_sulco(PackedVector2Array([Vector2(nw * 0.98, ny - 0.085), Vector2(nw + 0.05 + 0.02 * sor, ny + 0.03), Vector2(0.265 + 0.03 * sor, by - 0.075), Vector2(0.292 + 0.03 * sor, by + 0.03 + 0.05 * v)]), 0.036, -sul * (1.0 - 0.75 * cri))
 	_bolha(0.0, by - 0.01, 0.25, 0.16, 0.036)                                         # arcada dos dentes
 	_bolha(0.034, by - 0.115, 0.017, 0.055, 0.008)                                    # as duas quinas do filtro
@@ -494,7 +495,7 @@ static func ilumina(zs: PackedFloat32Array, w: int, h: int, passo: float, al: Pa
 
 
 ## O mesmo, com a cor e o brilho (no alfa) já juntos em cada ponto.
-static func acende(zs: PackedFloat32Array, w: int, h: int, passo: float, pele: PackedColorArray, a0: PackedInt32Array, a1: PackedInt32Array, cena: String, lado: float, escuro: float, vezes := 4, tampa := PackedFloat32Array()) -> Image:
+static func acende(zs: PackedFloat32Array, w: int, h: int, passo: float, pele: PackedColorArray, a0: PackedInt32Array, a1: PackedInt32Array, cena: String, lado: float, escuro: float, vezes := 4, tampa := PackedFloat32Array(), vale := PackedByteArray()) -> Image:
 	var c: Array = CENAS.get(cena, CENAS.estudio)
 	var lp: Vector3 = Vector3(c[0].x * lado, c[0].y, c[0].z).normalized()
 	var fp: float = c[1]
@@ -569,10 +570,37 @@ static func acende(zs: PackedFloat32Array, w: int, h: int, passo: float, pele: P
 			b[q] = Color(v.r + (1.0 - v.r) * x * cp_.r, v.g + (1.0 - v.g) * x * cp_.g, v.b + (1.0 - v.b) * x * cp_.b, 1.0)
 		for i in range(0, e): b[o + i] = b[o + e]
 		for i in range(f + 1, w): b[o + i] = b[o + f]
+	if not vale.is_empty(): _estende(b, vale, w, h, a0, a1)
 	var im := Image.create_from_data(w, h, false, Image.FORMAT_RGBAF, b.to_byte_array())
 	im.resize(w * vezes, h * vezes, Image.INTERPOLATE_CUBIC)
 	im.convert(Image.FORMAT_RGBA8)
 	return im
+
+
+## Onde o recorte passa do molde (queixo inclinado, contorno medido em foto), a pele continua a cor do ponto de molde mais perto, na direção do meio do rosto.
+static func _estende(b: PackedColorArray, vale: PackedByteArray, w: int, h: int, a0: PackedInt32Array, a1: PackedInt32Array) -> void:
+	var bom := vale.duplicate()
+	for j in h:
+		for i in range(maxi(a0[j], 0), mini(a1[j], w - 1) + 1):
+			var q := j * w + i
+			if vale[q] and ((j > 1 and not (vale[q - w] and vale[q - 2 * w])) or (j < h - 2 and not (vale[q + w] and vale[q + 2 * w]))): bom[q] = 0
+	var alvo := Vector2(w * 0.5, (0.35 - AREA.position.y) / AREA.size.y * h)
+	var de := b.duplicate()
+	for j in h:
+		for i in w:
+			var q := j * w + i
+			if bom[q]: continue
+			var v := Vector2(i, j)
+			var passo := (alvo - v).normalized() * 0.5
+			for k in 60:
+				v += passo
+				var x := int(v.x)
+				var y := int(v.y)
+				if x < 0 or y < 0 or x > w - 2 or y > h - 2: continue
+				var o := y * w + x
+				if bom[o] and bom[o + 1] and bom[o + w] and bom[o + w + 1]:
+					b[q] = de[o].lerp(de[o + 1], v.x - x).lerp(de[o + w].lerp(de[o + w + 1], v.x - x), v.y - y)
+					break
 
 
 const OW := 34
@@ -671,12 +699,14 @@ func pinta(rosto: Rosto, cena := "estudio") -> Image:
 	a1 = b1
 	var z1 := PackedFloat32Array(); z1.resize(w * NY)
 	var c1 := PackedColorArray(); c1.resize(w * NY)
-	_gira(z1, c1, w, passo)
+	var v1 := PackedByteArray(); v1.resize(w * NY)            # 1 onde há molde de verdade, 0 onde a borda foi esticada
+	var vs := PackedByteArray(); vs.resize(w * h)
+	_gira(z1, c1, v1, w, passo)
 	var zs := PackedFloat32Array(); zs.resize(w * h)
 	var al := PackedColorArray(); al.resize(w * h)
-	_ergue(z1, c1, zs, al, w, h, passo)
+	_ergue(z1, c1, v1, zs, al, vs, w, h, passo)
 	zs = _alisa(zs, w, h)
-	var im := acende(zs, w, h, passo, al, a0, a1, cena, r.luz, escuro, 4, r.tampa)
+	var im := acende(zs, w, h, passo, al, a0, a1, cena, r.luz, escuro, 4, r.tampa, vs)
 	im.blend_rect(poros(), Rect2i(0, 0, w * 4, h * 4), Vector2i.ZERO)
 	r = null
 	return im
@@ -684,7 +714,7 @@ func pinta(rosto: Rosto, cena := "estudio") -> Image:
 
 ## Vira o molde para o lado. Cada linha é percorrida do lado de cá para o de lá: a coluna que cai para trás de outra já passada
 ## está escondida (a bochecha atrás do nariz) e não é desenhada.
-func _gira(z1: PackedFloat32Array, c1: PackedColorArray, w: int, passo: float) -> void:
+func _gira(z1: PackedFloat32Array, c1: PackedColorArray, v1: PackedByteArray, w: int, passo: float) -> void:
 	var cy := r.cy
 	var sy := r.sy
 	var d := -1 if sy < 0.0 else 1
@@ -742,6 +772,7 @@ func _gira(z1: PackedFloat32Array, c1: PackedColorArray, w: int, passo: float) -
 					var f := (t - xp) / (x - xp)
 					z1[l + i] = zp + (z - zp) * f
 					c1[l + i] = cp_.lerp(c, f)
+					v1[l + i] = 1
 				i += d
 			cheio = true
 			xp = x
@@ -754,7 +785,7 @@ func _gira(z1: PackedFloat32Array, c1: PackedColorArray, w: int, passo: float) -
 
 
 ## Inclina a cabeça e leva as linhas do molde para as da pintura, com o mesmo cuidado com o que fica escondido.
-func _ergue(z1: PackedFloat32Array, c1: PackedColorArray, zs: PackedFloat32Array, al: PackedColorArray, w: int, h: int, passo: float) -> void:
+func _ergue(z1: PackedFloat32Array, c1: PackedColorArray, v1: PackedByteArray, zs: PackedFloat32Array, al: PackedColorArray, vs: PackedByteArray, w: int, h: int, passo: float) -> void:
 	var cp := r.cp
 	var sp := r.sp
 	var d := -1 if sp > 0.0 else 1                             # de cima para baixo, ou ao contrário quando o rosto sobe
@@ -766,6 +797,7 @@ func _ergue(z1: PackedFloat32Array, c1: PackedColorArray, zs: PackedFloat32Array
 		var yp := 0.0
 		var zp := 0.0
 		var cp_ := Color()
+		var vp := 0
 		var cheio := false
 		var ini := 0                                          # como no giro: começa na linha mais para fora, o que vem antes está escondido
 		var menor := 99.0
@@ -792,11 +824,13 @@ func _ergue(z1: PackedFloat32Array, c1: PackedColorArray, zs: PackedFloat32Array
 					var f := (t - yp) / (y - yp)
 					zs[j * w + i] = zp + (z - zp) * f
 					al[j * w + i] = cp_.lerp(c, f)
+					vs[j * w + i] = vp & v1[q]
 				j += d
 			cheio = true
 			yp = y
 			zp = z
 			cp_ = c
+			vp = v1[q]
 		while j >= 0 and j < h:
 			zs[j * w + i] = zp - ((y0 + j * passo) * d - yp) * 1.4
 			al[j * w + i] = cp_

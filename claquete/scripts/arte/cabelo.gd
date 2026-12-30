@@ -37,6 +37,8 @@ const ESTILOS := {
 	"ondas_20": {"t": 0.08, "l": 0.1, "c": 0.4, "w": 1.0, "r": -32, "f": "lado", "x": 1, "ond": 1.7, "bri": 1.3, "g": "f", "e": [1922, 1940]},
 	"diva_40": {"t": 0.17, "l": 0.17, "c": 1.5, "w": 1.08, "r": -34, "f": "lado", "x": 1, "ond": 1.5, "bri": 1.4, "g": "f", "e": [1936, 1960]},
 	"rolinhos": {"t": 0.12, "l": 0.12, "c": 1.05, "w": 1.05, "r": 99, "f": "rolos", "x": 1, "g": "f", "e": [1940, 1952]},
+	"ondas_50": {"t": 0.23, "l": 0.2, "c": 0.66, "w": 1.1, "r": -32, "f": "lado", "x": 1, "ond": 1.9, "bri": 1.25, "vira": -0.1, "g": "f", "e": [1934, 1966], "so": true},
+	"repartido": {"t": 0.075, "l": 0.035, "c": 0.0, "r": 3, "bri": 1.5, "g": "m", "e": [1895, 1936], "so": true},
 	"capacete_60": {"t": 0.42, "l": 0.19, "c": 0.62, "w": 1.02, "r": 99, "f": "lado", "vira": 0.2, "g": "f", "e": [1958, 1970]},
 	"longo_70": {"t": 0.08, "l": 0.07, "c": 2.1, "w": 1.02, "r": 0, "f": "cortina", "g": "f", "e": [1966, 1980]},
 	"farrah": {"t": 0.24, "l": 0.26, "c": 1.45, "w": 1.14, "r": 4, "f": "cortina", "x": 1, "ond": 1.4, "g": "f", "e": [1974, 1986]},
@@ -85,7 +87,7 @@ static func sortear(sorte: RandomNumberGenerator, fem: float, textura: int, ano 
 	var ops := []
 	for k in ESTILOS:
 		var q: Dictionary = ESTILOS[k]
-		if q.has("careca") or (q.g != "u" and q.g != ("f" if fem > 0.5 else "m")) or ano < q.e[0] or ano > q.e[1]:
+		if q.has("careca") or q.has("so") or (q.g != "u" and q.g != ("f" if fem > 0.5 else "m")) or ano < q.e[0] or ano > q.e[1]:
 			continue
 		var x: int = q.get("x", -1)
 		if (x == 3) != (textura == 3) or (x == 2) != (textura == 2 and x == 2):

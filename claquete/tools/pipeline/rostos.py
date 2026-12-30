@@ -16,7 +16,9 @@ OLHOS = {"pr": "preto", "ce": "castanho_escuro", "ca": "castanho", "me": "mel", 
 FORMA = {"cl": "cab_larg", "tl": "testa_larg", "ta": "testa_alt", "zi": "zigoma", "bo": "bochecha", "ma": "mandibula", "ql": "queixo_larg", "qa": "queixo_alt", "or": "orelha", "ab": "abano",
          "ot": "olho_tam", "oa": "olho_abre", "og": "olho_giro", "od": "olho_dist", "of": "olho_fundo", "pa": "palpebra", "sa": "sob_alt", "se": "sob_esp", "sr": "sob_arco", "sg": "sob_giro",
          "nc": "nariz_comp", "nl": "nariz_larg", "np": "nariz_ponte", "nt": "nariz_ponta", "na": "nariz_arreb", "bl": "boca_larg", "ba": "boca_alt", "ls": "labio_sup", "li": "labio_inf", "lr": "labio_arco",
-         "sj": "sob_dist", "st": "subtom", "sd": "sardas", "mu": "musculo", "bt": "batom", "fu": "furo", "co": "covinha", "ol": "bolsa", "de": "dentes"}
+         "sj": "sob_dist", "st": "subtom", "sd": "sardas", "mu": "musculo", "bt": "batom", "fu": "furo", "co": "covinha", "ol": "bolsa", "de": "dentes",
+         "qp": "queixo_ponta", "nu": "nariz_curva", "nf": "nariz_fenda", "nz": "nariz_asa", "oq": "olho_caido", "oe": "olheira", "su": "sulco", "bc": "boca_canto", "lo": "lobulo", "bi": "bico"}
+DETALHE = ("queixo_ponta", "nariz_curva", "nariz_fenda", "nariz_asa", "olho_caido", "olheira", "sulco", "boca_canto", "lobulo", "bico")
 VARIA = ["cab_larg", "testa_alt", "zigoma", "bochecha", "mandibula", "queixo_larg", "queixo_alt", "olho_tam", "olho_abre", "olho_giro", "olho_dist", "sob_alt", "sob_esp", "sob_arco", "nariz_comp", "nariz_larg", "nariz_ponta",
          "nariz_ponte", "nariz_arreb", "boca_larg", "boca_alt", "labio_sup", "labio_inf"]
 VIZINHOS = {"longo_liso": ["longo_lado"], "longo_lado": ["longo_liso", "longo_ondas"], "longo_ondas": ["longo_lado"], "longo_cachos": ["longo_ondas"], "chanel": ["medio"], "social": ["lado"], "lado": ["social"], "topete": ["tras"], "espetado": ["topete"],
@@ -32,7 +34,7 @@ def par(t, padrao):
 
 def _forma(q):
     """Ajustes que a foto mede melhor do que a memória."""
-    return q in FORMA.values() and q not in ("subtom", "sardas", "musculo", "batom", "furo", "covinha", "bolsa", "dentes", "orelha", "abano", "sob_esp", "palpebra")
+    return q in FORMA.values() and q not in ("subtom", "sardas", "musculo", "batom", "furo", "covinha", "bolsa", "dentes", "orelha", "abano", "sob_esp", "palpebra") and q not in DETALHE
 
 
 def main():

@@ -152,6 +152,12 @@ static func idade(p: Dictionary, ano: int) -> int:
 	return clampi(ano - int(p.nasc), Mirins.MIN if p.get("mirim", false) or p.has("cresceu") else 18, 95)
 
 
+## Cara de quem posa: cada pessoa tem a sua. Quem existe de verdade sai sempre simpático ou tranquilo, nunca fechado.
+static func semblante(p: Dictionary) -> String:
+	var l := ["sorriso", "neutro", "charme", "serio"] if p.get("ficticio", false) else ["sorriso", "neutro", "charme", "sorriso"]
+	return l[absi(hash(p.id)) / 7 % 4]
+
+
 ## Roupa de quem posa para o retrato: sempre a mesma para a mesma pessoa, no gosto da época.
 static func traje(p: Dictionary, ano: int) -> String:
 	if p.has("roupa") and Corpo.ROUPAS.has(p.roupa.get_slice("~", 0)): return p.roupa

@@ -19,6 +19,7 @@ signal pronta(chave: String)
 
 func _ready() -> void:
 	_vazia = Image.create_empty(4, 4, false, Image.FORMAT_RGBA8)
+	_abre_gaveta()
 
 
 ## Recursos guardados em variáveis estáticas precisam sair antes dos servidores do motor, senão o jogo quebra ao fechar.
@@ -115,24 +116,77 @@ func _enxuga() -> void:
 
 ## Busto ilustrado de uma ficha física.
 func busto(ficha: Dictionary, op: Dictionary, w: int, h: int, tipo := "busto") -> ImageTexture:
-	return textura("b|%s%s|%s|%d|%d|%s" % [hash(ficha), "f" if ficha.has("linhas") else "", str(op), w, h, tipo], func():
-		var s := Svg.new()
-		var q := Corpo.quadro(tipo, 16.4)
-		var dir := op.duplicate()
-		if (ficha.has("assimetria") or ficha.has("retrato")) and tipo == "retrato" and not op.has("solto"):
-			Figurino.Identidade.posar(ficha, dir)
-			q = Rect2(-1.48, -1.41, 2.96, 3.73)
-		var esc := maxf(w / q.size.x, h / q.size.y)
-		var vb := Rect2(-w / esc * 0.5, q.position.y, w / esc, h / esc)
-		if dir.has("fundo"): Figurino.Identidade.fundo(s, dir, vb)
-		var c := Corpo.new(s, ficha, dir)
-		if tipo == "inteiro":
-			c.desenha()
-		else:
-			c.busto()
-		if dir.has("fundo"):
-			s.forma(Svg.ret(vb.position.x, vb.position.y, vb.size.x, vb.size.y), s.linear(Vector2(0, 0.92), Vector2(0, vb.end.y), [[0, Color(0.035, 0.04, 0.08, 0)], [1, Color(0.035, 0.04, 0.08, 0.52)]]))
-		return s.imagem(w, h, vb))
+	var chave := "b|%s%s|%s|%d|%d|%s" % [hash(ficha), "f" if ficha.has("linhas") else "", str(op), w, h, tipo]
+	return textura(chave, func(): return _do_disco(chave, func(): return pinta_busto(ficha, op, w, h, tipo)))
+
+
+## O desenho em si, em qualquer thread. Retrato passa pela sessão de fotos: cada pessoa com o seu giro, a sua luz e o seu fundo.
+static func pinta_busto(ficha: Dictionary, op: Dictionary, w: int, h: int, tipo: String) -> Image:
+	var s := Svg.new()
+	var q := Corpo.quadro(tipo, 16.4)
+	var dir := op.duplicate()
+	if tipo == "retrato" and not op.has("solto"):
+		Figurino.Identidade.posar(ficha, dir)
+		q = Rect2(-1.48, -1.41, 2.96, 3.73)
+	var esc := maxf(w / q.size.x, h / q.size.y)
+	var vb := Rect2(-w / esc * 0.5, q.position.y, w / esc, h / esc)
+	if not dir.has("malha"): dir.malha = clampf(esc * 0.62, 34.0, 72.0)      # retrato pequeno não precisa de tanta pele
+	if dir.has("fundo"): Figurino.Identidade.fundo(s, dir, vb)
+	var c := Corpo.new(s, ficha, dir)
+	if tipo == "inteiro":
+		c.desenha()
+	else:
+		c.busto()
+	if dir.has("fundo"):
+		s.forma(Svg.ret(vb.position.x, vb.position.y, vb.size.x, vb.size.y), s.linear(Vector2(0, 0.92), Vector2(0, vb.end.y), [[0, Color(0.035, 0.04, 0.08, 0)], [1, Color(0.035, 0.04, 0.08, 0.52)]]))
+	return s.imagem(w, h, vb)
+
+
+# ---------------------------------------------------------------- gaveta de retratos
+
+## Retrato pronto fica guardado no disco do jogador: na próxima vez que a pessoa aparece, abre na hora.
+const GAVETA := "user://retratos"
+const GAVETA_MAX := 5000
+var _gaveta := ""
+
+
+func _abre_gaveta() -> void:
+	if DisplayServer.get_name() == "headless" or OS.has_feature("editor"): return      # em desenvolvimento o motor muda toda hora
+	var versao := String(ProjectSettings.get_setting("application/config/version", "0"))
+	_gaveta = GAVETA + "/" + versao
+	DirAccess.make_dir_recursive_absolute(_gaveta)
+	var pasta := _gaveta
+	WorkerThreadPool.add_task(func(): _arruma(pasta), false, "gaveta")
+
+
+## Joga fora os retratos de versões antigas e os mais velhos quando passa do limite.
+static func _arruma(pasta: String) -> void:
+	for d in DirAccess.get_directories_at(GAVETA):
+		if GAVETA + "/" + d == pasta: continue
+		for f in DirAccess.get_files_at(GAVETA + "/" + d): DirAccess.remove_absolute(GAVETA + "/" + d + "/" + f)
+		DirAccess.remove_absolute(GAVETA + "/" + d)
+	var fs := Array(DirAccess.get_files_at(pasta))
+	if fs.size() <= GAVETA_MAX: return
+	var idade := {}
+	for f in fs: idade[f] = FileAccess.get_modified_time(pasta + "/" + f)
+	fs.sort_custom(func(a, b): return idade[a] < idade[b])
+	for f in fs.slice(0, fs.size() - GAVETA_MAX * 3 / 4): DirAccess.remove_absolute(pasta + "/" + f)
+
+
+func _do_disco(chave: String, desenho: Callable) -> Image:
+	if _gaveta == "": return desenho.call()
+	var arq := _gaveta + "/" + chave.md5_text() + ".webp"
+	if FileAccess.file_exists(arq):
+		var im := Image.new()
+		if im.load_webp_from_buffer(FileAccess.get_file_as_bytes(arq)) == OK and not im.is_empty(): return im
+	var nova: Image = desenho.call()
+	if nova:
+		var f := FileAccess.open(arq + "." + str(OS.get_thread_caller_id()), FileAccess.WRITE)
+		if f:
+			f.store_buffer(nova.save_webp_to_buffer(true, 0.92))
+			f.close()
+			DirAccess.rename_absolute(arq + "." + str(OS.get_thread_caller_id()), arq)      # só vira retrato quando está inteiro
+	return nova
 
 
 ## Folha de quadros do boneco isométrico. Direções em graus do mapa.

@@ -32,7 +32,7 @@ static func novo(m: Mundo, id: Variant, w := 96.0, h := 0.0, op := {}) -> Retrat
 	if r.aprox:
 		r.mouse_filter = Control.MOUSE_FILTER_PASS
 		r.tooltip_text = "Retrato aproximado, pelo país, idade, altura e peso: a base ainda não descreve o rosto desta pessoa."
-	var estilo := {"idade": Figurino.idade(r.p, ano), "roupa": op.get("roupa", m.roupa_de(r.p, ano)), "expr": op.get("expr", r.p.get("ficha_propria", {}).get("retrato", {}).get("expr", ["sorriso", "neutro", "charme", "serio"][absi(hash(r.p.id)) / 7 % 4]))}
+	var estilo := {"idade": Figurino.idade(r.p, ano), "roupa": op.get("roupa", m.roupa_de(r.p, ano)), "expr": op.get("expr", r.p.get("ficha_propria", {}).get("retrato", {}).get("expr", Figurino.semblante(r.p)))}
 	for k in ["giro_teste", "luz_teste"]:
 		if op.has(k): estilo[k] = op[k]
 	r._prova = op.has("luz_teste")

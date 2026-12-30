@@ -6,7 +6,8 @@
 #   alto, or orelha, ab abano, ot olho grande, oa olho aberto, og olho puxado para cima, od olhos afastados, of olho fundo, pa dobra da pálpebra, sa se sr sg
 #   sobrancelha alta/espessa/arqueada/caída, sj sobrancelhas juntas, nc nl np nt na nariz comprido/largo/ponte/ponta/arrebitado, bl ba boca larga/baixa,
 #   ls li lábio de cima/de baixo, lr arco do lábio, st subtom, sd sardas, mu músculo, bt batom, fu furo no queixo, co covinhas, ol bolsas dos olhos,
-#   de dentes separados, pi pinta (lugar 1 a 8), oc óculos (1 redondo, 2 quadrado, 3 fino, 4 escuro)
+#   qp queixo pontudo, nu nariz com curva, nf ponta do nariz dividida, nz narina grande, oq pálpebra caída, oe olheira, su sulco do nariz à boca,
+#   bc canto da boca para cima, lo lóbulo grande, bi bico na linha do cabelo, de dentes separados, pi pinta (lugar 1 a 8), oc óculos (1 redondo, 2 quadrado, 3 fino, 4 escuro)
 # Quando existe foto livre medida (medir.py), a forma do rosto vem dela; daqui ficam cor, cabelo, barba, idade dos grisalhos e marcas.
 Scarlett Johansson|10|longo_ondas|le|ve||60||ls8 li8 bo4 na4 ot3 zi3 nl2 bt4
 Leonardo DiCaprio|12|tras|cc|az|rala|48,.7||cl3 tl4 bo4 ot-3 of3 se2 ql3 nl1 ls-2 od2
@@ -741,7 +742,7 @@ Clark Gable|14|lambido|pr|ci|bigodinho|50,.7||or8 ab9 cl2 ma4 sr5 bl3
 Douglas Fairbanks|22|lambido|pr|ca|bigodinho|52||ma4 ql4 bl4
 Harold Lloyd|8|lambido|pr|ca||60||oc1 cl0
 Elizabeth Taylor|6|cachos_curtos|pr|az||68||se6 ot4 cl2 ls2 li3 pi5 bt5
-Marilyn Monroe|6|cachos_curtos|pl|az||80||pi1 ls4 li6 bt9 bo3 ot1 pa4 og2 sr6 na2
+Marilyn Monroe|6|ondas_50|pl|az||80||pi1 ls4 li6 bt9 bo3 ot1 oq2 og2 sr6 na2 zi2 lr3
 Bette Davis|4|medio|lo|az||60||ot9 oa3 pa4 bl-1 ls1 li2 cl1
 Cary Grant|20|lambido|pr|ca||54,1.2||fu8 ql4 cl2 ma4 se3
 Gary Cooper|12|lambido|ca|az||54,.7||cl-3 qa4 nc3 ls-3 of2
@@ -4170,3 +4171,279 @@ Ricardo Pereira|13|social|ce|ca|curta|||ma2
 Soraia Chaves|16|longo_ondas|ce|ca||||li3
 Paulo Futre|15|medio_m|pr|ca||50
 Daniela Ruah|14|longo_ondas|ce|ca
+Georges Méliès|8|lado|pr|ce|guidao|48,1.6|34,1.6|nc3 or2 bo2 oq2 oe2 su2
+Mack Sennett|9|lado|gr|az||34,1.8||cl4 ma5 bo4 se3 nl3 bl3
+Ivan Mozzhukhin|5|lambido|ce|ac||||nc5 nu3 ot3 og-1 cl-2 qa2 ls-1 oe2
+Lionel Barrymore|10|lado|ca|az||46,1.4||nc5 nl3 se5 bo4 ol5 su4 bc-3 cl2
+John Barrymore|8|lambido|ca|ca||50,.9||nc5 nu4 np4 cl-2 qa2 sr3 fu2 bi3
+Ethel Barrymore|6|coque|ca|az||48||ot5 nc3 np2 oq3 qa2 cl1
+Donald Crisp|11|lado|gr|az||38,1.5||cl3 bo4 se3 ls-3 ol3 ma2
+D. W. Griffith|10|lado|ca|az||44,1.2|40,1.1|nc6 nu4 cl-2 qa3 ls-3 of2
+Charles Inslee|11|lado|ce|ca||||ma3 se3
+Mae Marsh|5|ondas_20|ru|ci||||sd6 bo2 ls-2 ot2 cl-1
+Lon Chaney|10|tras|ce|ca||46,.9||cl3 zi4 su6 ma4 nl3 bl3 ls-2 of3 se3
+Erich von Stroheim|10|raspado|ce|ca||42|26,2|cl5 bo2 ma4 ls-3 of3 se2 qa-1 nl2
+Linda Arvidson|5|coque|ce|az||||ot2
+Sergei Eisenstein|7|espetado|ca|ca||40,1|26,1.7|ta8 tl5 cl4 bo3 ot2 ls2
+Wallace Reid|8|lambido|ca|az||||ma3 cl1 nc1 qa1
+Maurice Chevalier|10|lambido|ca|ac||54||li5 bl5 co3 ot2 nc2 ma2 bc3
+Robert Harron|6|lado|pr|ca||||ot3 cl-2 or3
+Gloria Swanson|5|ondas_20|ce|ac||||ot4 oa3 nc3 na4 ma5 bl3 de3 pi2 bt6 cl2 ql3
+Florence Lawrence|5|coque|le|ci||||bo3 ot3 cl1
+Blanche Sweet|4|coque|lo|az||||bo3 ot2 ls-1
+Wallace Beery|13|lado|ce|ca||48,.8|44,1|cl6 bo7 nl6 nt5 se4 ol5 su5 bl4 li3
+Richard Barthelmess|8|lambido|pr|ca||||ot3 oq2 cl1 ls-1 ma1
+John Ford|12|lado|ca|az||46,1.3|40,1.3|oc2 cl3 nl3 su4 se2
+Frank Capra|16|lado|pr|ca||46,1.2|46,.7|se5 bl3 cl2 ma2 nl2 or2
+Cecil B. DeMille|12|tras|ce|ca||42,1.4|24,1.9|cl4 ma4 qa2 nc3 se2 su3 ol2
+Norma Shearer|4|ondas_20|ca|az||||og-2 oa-1 np3 bt5 sr4 ma3 qa1 se-3
+Jane Darwell|7|coque|gr|az||30,1.6||bo8 cl6 ql3 su3 ol3
+Bessie Love|5|ondas_20|le|ca||||ot3 cl-2 zi2 bl3
+Andrey Gromov|7|lado|ce|ca||||cl1
+Frank Lloyd|9|lado|ca|az||46|42,.9|cl1
+Edwin Stanton Porter|10|lado|ca|az|bigode|42|38,1.1|bo4 cl3
+William Wyler|11|lado|pr|ca||46,1.4|46,.8|nc4 nl3 de4 bl3 cl1 se3
+Victor Sjöström|6|lado|gr|az||40,1.4|44,.8|cl4 ma4 nl3 of3 su4 ls-2
+Viggo Larsen|7|lado|ca|az||||ma3 cl2
+Ernest Borgnine|16|tras|pr|ca||50,1.1|38,1|cl7 bo6 nl6 nt4 se7 bl6 de6 ot3 sg-2
+Bill Paxton|11|social|ca|az||48,.8|42,.6|cl-1 qa3 of2 su3 ls-3 ma1
+Spottiswoode Aitken|7|tras|br|az||30,1.8|30,1.4|nc4 cl-2 zi4 su4
+Fay Bainter|5|coque|ca|ca||44||oa-2 bo2 og-2
+Claudette Colbert|6|franja_veu|ce|ca||58||zi6 bo4 ot5 cl3 sr6 se-5 bt6 nt2 ql-3 qp3
+George M. Gebhardt|9|lado|pr|ca|bigode
+Clara Bow|3|ondas_20|re|ca||||ot8 oa3 og-4 bo5 sg3 se-5 bl-3 ls5 lr6 bt8 cl2 qp3
+Lewis Milestone|13|lado|pr|ca||46|40,.9|cl5 bo4 se4 nl3
+Roscoe Arbuckle|5|lado|lo|az||||bo9 cl9 ql4 ot1 nl1 bl-1
+Paul Otto|8|lado|ce|ca||42|36,1|ma3
+Ernst Lubitsch|12|lambido|pr|pr||44|44,.6|nl4 nc4 se4 cl2 bo2 li2 oq2
+F. W. Murnau|4|lambido|ru|az||||cl-4 nc5 qa4 ta4 ls-3 zi3
+Mary Alden|6|coque|ce|ca||||ot3 ma3
+Barbara Stanwyck|6|diva_40|ce|az||48,1.4||nc4 nu2 oa-2 ls-2 og1 zi4 cl-2 bt5 sr2
+Joan Fontaine|4|ondas_50|lo|ca||60||sr5 cl1 ma2 ls-2 np1 bt4 og-1
+Myrna Loy|4|ondas_20|ru|az||60||na6 oa-1 og2 zi3 sd4 cl0 bt5 ls1 sr2
+William Powell|9|lambido|pr|az|bigodinho|52,1||nc5 nl3 ol4 oq2 cl1 bo2 su3 ql-2
+Elmo Lincoln|11|lado|ce|az||||cl6 bo4 ma6 mu8 nl3
+Fredric March|9|lambido|ca|ca||52,1||cl2 ma4 se4 qa1 sj2 nl1
+Aleksandr Khanzhonkov|8|lado|ca|az|guidao|40
+Harry Solter|8|lado|ce|ca||||ma2
+Mabel Normand|5|longo_cachos|pr|ca||||ot8 oa3 bo3 cl1 ls2 se1
+Kate Bruce|6|coque|gr|az||34,1.5||su3 cl-1
+Norma Talmadge|6|ondas_20|ce|ca||||ot5 og-3 bo4 se2 ls2
+Constance Talmadge|4|ondas_20|lo|ca||||ot4 na3 zi2
+Thomas Mitchell|10|lado|ce|az||46,1.2||bo5 cl4 nl4 ol4 ot2 se3
+Claude Rains|7|lado|gr|ca||44,1.5||sr5 cl2 se3 ol4 nc2 su2 oq2 bi2
+Edmund Gwenn|6|lado|br|az||36,2|38,1.4|bo7 cl4 nl3 ot1 bc3
+Raymond Hatton|10|lado|ca|az||48||cl-2 su5 zi3 nc2
+John Gilbert|10|lambido|pr|ca|bigodinho|||nc4 ot4 cl0 ls-2 qa1 nl2
+Michael Curtiz|10|lado|gr|az||40,1.4|36,1.2|nc4 cl0 ma3 su3
+John Huston|13|lado|ce|ca||46,1.3||ol8 cl0 su7 nl5 nc3 li3 bl4 or3 se2 oe3
+Walter Huston|11|lado|gr|ca||42,1.4|44,.6|su6 cl0 nc3 bl3 ma3
+Howard Hawks|11|lado|gr|az||36,1.9||cl0 qa3 nc2 ls-3 of2
+Sidney Olcott|9|lado|gr|az||40,1.4||bo2
+Vsevolod Pudovkin|8|lado|ca|az||44|32,1.4|ta6 cl-2 zi4 or3 bl3
+Charles Laughton|8|lado|le|az||50||bo9 cl7 li7 bl4 nl4 ol6 oq3 og-3 ql2 sg4
+George Cukor|10|lado|pr|ca||42,1.4|36,1.2|oc2 nl4 bl4 li4 cl2 se4
+Lil Dagover|4|ondas_20|ce|ca||||ot5 cl-1 np2 bt4
+Henry B. Walthall|7|lado|gr|ca||36,1.4||cl-2 zi4 su5 of3 ls-2 qp2
+Elia Kazan|20|cacheado_curto|pr|ca||44,1.3||nc6 nl5 se6 su4 cl0 bl3 of3
+Stan Laurel|6|espetado|ru|az||54||cl-3 qa5 or6 ab5 ls-3 bl4 na3 sr6 se-1 oa2
+Oliver Hardy|9|lambido|pr|ca|bigodinho|56||bo9 cl8 ql5 ot1 nl1 bl-2 sr3
+Owen Moore|7|lado|pr|az||||ma2
+Tom Moore|7|lado|ca|az||||ma2
+Matt Moore|7|lado|ca|az||||cl-1
+Eli Wallach|18|lado|pr|ca|rala|50,1.2|42,.8|nl5 nt4 se5 ot2 su4 bl4 cl1 de3 oe2
+Harry Carey|12|lado|ce|az||46,1.2||su7 ma4 nc3 cl1 of3 ls-2
+Ronald Colman|9|lambido|pr|ca|bigodinho|50,1.2||cl0 ot2 nc2 oq2 bi3 qa1
+David Niven|10|lambido|ca|az|bigodinho|54,1.1||cl-1 nc3 ot3 qa1 sr3 bl2 su2
+Janet Gaynor|4|ondas_20|ru|ca||||ot6 oa3 bo5 cl1 sd3 ls-1 co4 qp2
+Monte Blue|18|lado|pr|ca||||ma4 cl3 nl3 se3
+John Hurt|7|lado|ca|az|rala|48,1||cl-2 su8 ol6 oq4 ls-3 zi4 oe4 nc2 sr2
+Walter Brennan|9|lado|gr|az||34,1.9|38,1.2|cl-2 su6 ls-6 qa-2 or5 ab3 se4 ol3
+Anna May Wong|13|chanel_franja|pr|pr||||pa-7 zi5 og3 sr3 se-5 bt7 ls3 lr3 bo2 qp2
+Mildred Harris|4|ondas_20|lo|az||||bo4 ot2
+Marie Dressler|7|coque|gr|az||38,1.4||bo8 cl7 ol7 nl5 su6 bl4 ma4 bc-2
+Donald Pleasence|8|raspado|gr|ac||40,1.4|26,2.2|ot4 oa4 nl3 se1 cl0 bl-1 oe3
+Charles Coburn|8|lado|br|az||34,2|40,1|bo8 cl6 li5 ol5 oc1 su3
+Adolphe Menjou|10|lambido|pr|ca|guidao|50,1.1||nc4 nl2 ot1 oq2 cl0 ol3 qp1
+Beulah Bondi|6|coque|gr|ca||32,1.8||su5 cl-1 bl3 bc2 ls-3
+Leni Riefenstahl|7|medio|ca|ca||60||of3 nc3 ma3 ot-1 cl1
+Walter Long|11|raspado|ce|ca|bigode|||cl5 nl4 se4 ma4
+Victor Fleming|12|lado|gr|az||40,1.6||nc4 cl1 ma4 ls-2
+Werner Krauss|8|lado|ca|ca||48|44,1|bo4 cl4 ot3 oa2 se3
+Ralph Lewis|9|lado|gr|az||36,1.4||su4 ma2
+Spencer Tracy|11|lado|ru|az||44,1.5||cl4 ma4 su5 sd4 nl3 of3 ol4 bo3 ls-3 se2
+J. Stuart Blackton|8|lado|gr|az|bigode|38,1.4
+Raoul Walsh|13|lado|ce|ca|bigodinho|44,1.2||oc4 ma3 su4 cl1
+Robert Wiene|8|lado|ce|ca||42|36,1.4|bo3 cl2 oc3
+Josef von Sternberg|10|medio_m|pr|ca|morsa|44,1.2||nl3 oq3 cl0 ol2
+James Caan|14|cacheado_curto|lo|az||48,1|52,.7|cl4 ma5 nc2 nl2 of3 bl3 zi3 mu5
+Paulette Goddard|7|ondas_50|ce|az||||ot5 zi5 bl5 bo2 og2 cl1 bt6 co2 se2
+Jane Wyman|5|franja_veu|ca|ca||58||na7 ot5 bo4 oa2 cl2 ls-1 bt4
+Joseph Cotten|9|lado|ca|az||50,1.1||nc2 cl0 ma2 ol3 su3 of1
+Herbert Brenon|8|lado|ce|az||42||cl-1 oc1
+Deborah Kerr|3|ondas_50|ru|az||60||sd3 np2 nc2 ls-2 zi2 bt3 cl0 sr2
+Theodore Roberts|9|lado|br|ca||32,2||bo5 cl5 nl4 ol4 se5
+Maurice Tourneur|9|lado|gr|ca||42|38,1|bo3
+Christopher Plummer|8|lado|ca|az||46,1.3|50,.5|nc4 np3 cl0 qa2 of2 ls-3 sr3
+Anne Baxter|5|ondas_50|ca|ca||||cl2 bo4 na3 ls2 ot2 bt4
+Pola Negri|4|melindrosa|pr|ci||||ot4 og1 ls-1 bt8 sr2 cl2 zi3 se-3
+Mary Astor|4|ondas_20|re|ca||54||cl-1 ot3 og-3 sg4 ls-1 bt5 nc1
+Dorothy Gish|5|ondas_20|ru|az||||bl4 na4 ot1 bo3
+Alla Nazimova|6|cachos_curtos|pr|az||48||ot5 zi4 cl-2 ls2 bt6 og2 nc2
+Edna Purviance|4|coque|lo|az||||bo4 ot3 cl2 ls1 np1
+May Robson|7|coque|br|ca||30,2||su6 bo5 bc-3 nc3
+Henry King|9|lado|gr|az||40,1.4||nc3 cl0
+W. C. Fields|14|lado|lo|az||50|44,.8|nl9 nt9 bo8 cl6 ot-4 ol6 oq3
+Frank Borzage|9|cacheado_curto|ce|ca||42,1.3||se4 cl3 ma3
+Jean Renoir|10|lado|ru|az||40,1.4|32,1.5|bo8 cl6 li6 bl4 nl4 ol4 se1
+Sidney Lumet|13|cacheado_curto|pr|ca||42,1.5||nl4 se4 bl3 oc2 cl0
+C. Aubrey Smith|8|tras|br|az|morsa|34,2||se8 nc6 nu4 of4 su5 cl1 qa3
+Henry Bergman|9|lado|gr|ca||38|34,1.3|bo8 cl7
+George Siegmann|9|lado|ce|ca||||cl6 bo5 ma4
+Edward G. Robinson|16|lambido|pr|ca||54,1||cl6 bo5 bl8 li6 ls3 nl6 nt4 ot-2 of2 se5 oq2 ql4 sg-2
+Eugene Pallette|9|lado|gr|ca||42|40,1.1|bo9 cl9 nl3 ol4
+Jack Lemmon|11|lado|ce|ca||52,1.3||se3 bl3 cl0 nc2 or2 ot1 su4 bc2 nl1
+Allan Dwan|10|lado|gr|az||40|36,1.4|cl2 bo2
+Harold Lockwood|7|lado|le|az||||ma2
+Al Jolson|15|lambido|pr|ca||54|42,1|ot5 bl5 cl2 bo3 nl3 se3 ls2
+Leo White|9|lado|pr|ca|guidao|||cl-1 nc3
+Fred Niblo|9|lado|gr|az||40||nc2
+Leslie Howard|5|tras|lo|az||||cl-3 ta4 nc4 of2 ls-2 qp2 bl-1 oa-1 og-2
+Pyotr Chardynin|7|lado|ce|ca||||bo3 cl2
+Leonard Nimoy|17|cesar|pr|ca||48,1.2||cl-3 su6 nc4 zi4 of4 or4 sr2 sg-4 qa2 ls-2 nl2
+Mario Caserini|14|lado|pr|ca|guidao|40
+Yevgeni Bauer|7|lado|ca|ca|cavanhaque|42
+Rock Hudson|14|pompadour|pr|ca||50,1.1||ma5 se6 cl1 qa3 ql4 zi2 mu5 co2 bl1
+Montgomery Clift|8|lado|pr|az||||se8 ma4 sg2 nc2 cl-1 or3 of2 ls-1 zi3 ot2 bi2
+Lee Van Cleef|17|tras|pr|az|bigode|46,1|34,1.4|og5 oa-4 nc6 nu3 zi6 cl-1 su4 qp3 or3 ls-4
+Elmer Clifton|8|lado|ce|ca
+Shelley Winters|5|ondas_50|lo|az||||bo6 cl3 ls2 li2 ot1 bt5
+Lucille Ball|4|capacete_60|ru|az||||ot6 oa3 sr8 se-4 bt8 ls4 bl2 cl0 zi3
+Ian Holm|8|social|gr|az||42,1.4|40,.9|cl2 bo3 se3 nl3 su4 ol4 ls-3 de1
+Maureen O'Sullivan|4|ondas_50|ce|az||60||ot3 bo2 cl1 ls1 co2 na2
+Teresa Wright|5|ondas_50|ce|az||||ot3 bo3 ls-1 cl1 se3
+Ennio Morricone|12|lado|gr|ca||44,1.5|32,1.6|oc2 cl0 nc2 ls-3
+Marion Davies|4|ondas_20|lo|az||||bo4 cl2 ot3 bt4 na2 de2
+Wilfred Lucas|9|lado|gr|az||38||ma3 nc2
+Thomas Meighan|9|lado|ce|az||||cl3 ma5 bo2
+Bebe Daniels|11|ondas_20|pr|ca||||ot5 nc3 bl2 bt5 se1
+Nita Naldi|7|coque|pr|az||||og4 oa-3 bt9 sg-4 cl1 nc2
+Hedda Hopper|5|coque|le|az||46,1.3||nc3 ma3 cl0 bl2
+Martin Balsam|15|lado|pr|ca||46,1.2|34,1.6|bo4 cl4 nl4 se4 oc2 su3
+John Carradine|9|tras|ce|az||50,1.2||cl-5 qa4 nc5 zi6 of5 su6 ls-3 bl2 se3
+Josephine Crowell|7|coque|gr|az||36||bo5 cl4 su3
+Lewis Stone|9|lado|br|az||30,2||cl0 su4 nc2 ma2
+Sam Wood|10|lado|gr|az||40|38,1|cl2 su2
+Amleto Novelli|15|cacheado_curto|pr|ca||||ma4 nc3
+King Vidor|11|lado|ca|az||48||cl3 bo2 bl3 of2
+Vincente Minnelli|12|lado|pr|ca||46,1|44,1|ot6 li6 ls4 bl2 ol4 se3 cl-1 oe2
+Joseph L. Mankiewicz|12|lado|ce|az||46,1.3|40,.9|nl3 se3 cl2 bo2
+Douglas Fairbanks Jr.|10|lambido|ca|az|bigodinho|54,1.2||cl-1 nc3 qa2 ma2 bl2 sr2
+Giovanni Pastrone|12|lado|pr|ca|cavanhaque|42|36,1
+Oleksandr Dovzhenko|7|tras|gr|az||38,1.8||cl0 of3 nc2 ma2
+David Lean|10|tras|gr|az||42,1.4||nc6 nu3 or6 ls2 li2 cl0 su3 se2 qa2
+Michelangelo Antonioni|14|lado|gr|ve||44,1.4|42,.7|cl-2 nc4 of3 su3 ls-1 qp2
+William S. Hart|9|lado|ca|az||48||cl-3 nc5 su5 qa4 ls-4 zi4 oa-3 of3
+Paul Wegener|14|lado|pr|ca||44||zi8 cl6 og6 oa-3 nl4 bl4 li3 ma4
+Irving Cummings|9|lado|pr|ca|bigodinho|44
+Andrei Tarkovsky|10|medio_m|pr|ca|bigode|||zi6 cl-1 su5 nc2 og1 of3 li1 oe2
+Mickey Rooney|10|lado|lo|az||48,1|46,.9|bo6 cl4 na3 nl3 bl4 sd3 ot1 su2 de2
+Ward Bond|11|lado|ce|az||50|50,.6|cl6 bo5 ma5 nl3 bl3 li2 se3
+Luchino Visconti|14|lado|pr|ca||44,1.2||se7 nc3 cl1 ma2 of2 su2
+Mack Swain|8|lado|pr|az|guidao|44||bo9 cl8 se4 ol3
+Ray Milland|10|lambido|pr|az||54|50,.9|cl0 ma3 nc1 of1 bl2
+George Arliss|7|tras|gr|ca||36||cl-4 nc7 nu4 su6 ls-4 qa3 oq3 oc3
+Albert Capellani|9|lado|ce|ca|guidao|42||bo4 cl4
+Janet Leigh|5|pixie|lo|az||||se4 ot4 sr4 bt4 nt-1 qp2 cl-1 zi2 bo1
+Bob Hoskins|13|social|ce|ca||48,1|30,1.5|cl7 bo6 nl5 bl4 ql4 qa-2 of2 su3
+Alice Brady|5|ondas_20|ce|ca||||ot4 bl3 nc2 cl0
+Billie Burke|3|cachos_curtos|ru|az||||bo2 ot3 oa2 bl-1 bc3 cl0
+Warner Oland|14|lado|pr|ca|bigodinho|46||bo5 cl4 pa-3 nl2 oq3
+Edward Dillon|8|lado|ce|az||||bo3 cl2
+Agnes Ayres|4|ondas_20|lo|az||||bo3 bt4
+Vera Kholodnaya|4|coque|pr|ci||||ot7 oq2 og-3 bo4 oe3 ls1 cl1
+Marguerite Clark|4|longo_cachos|re|ca||||ot6 cl-1 bo2
+Fay Wray|4|ondas_20|ru|az||||ot3 cl-1 bt5 ls-1 bl2
+Pearl White|4|ondas_20|ru|az||||bo2 cl1
+Rob Reiner|13|social|ru|ca|cheia|42,1.5|26,2|bo7 cl6 nl4
+Clara Kimball Young|6|coque|pr|ca||||ot8 bo5 og-2 cl2
+Barry Fitzgerald|8|lado|gr|az||40,1.3||cl-1 su5 se4 oa-2 nl3 bl3 ab2
+William A. Wellman|11|lado|gr|az||40,1.4||cl-1 su3 ma2 nc2
+George Sanders|10|lado|ce|az||52,1.1||cl2 nc4 oq4 li1 sr2 su3 ol3 bo2 qa1
+Warner Baxter|15|lambido|pr|ca|bigodinho|46,1.2||ma3 su4 cl1 of1
+Victor McLaglen|12|lado|ce|ca||48||cl6 nl7 np-3 ma5 bl4 of3 su5 mu6
+Leo McCarey|11|lado|ce|ca||48||cl2 su2 bl2
+Tom Mix|14|lado|pr|ca||||nc5 nu3 cl0 ma2 oa-2 su3 zi2
+Alan Ladd|9|lado|lo|ve||||cl0 ma2 ls-1 se1 oa-1 qp1 mu2
+Tom Forman|8|lado|ce|az
+Jean Hersholt|9|lado|gr|az||42||bo5 cl4 nl2 ol2 bc2
+James Whale|7|lado|ru|az||34,1.8||cl-1 qa3 nc3 ls-1 of2
+Clarence Brown|9|lado|gr|az||42||cl1 oc3
+Marjorie Rambeau|5|coque|lo|az||||bo3 ot3
+Lois Weber|6|coque|ca|ca||||bo2 cl1
+Jonathan Demme|10|social|ca|az||46,1.2|48,.6|cl0 bl3 oc1 su2
+Yakov Protazanov|8|lado|gr|ca||40|36,1.2|oc1 bo2
+Carl Theodor Dreyer|6|lado|gr|az||40,1.4|48,.5|cl0 ls-3 of2 ma2
+Dadasaheb Phalke|45|lado|pr|ce|bigode|46||cl0
+Tod Browning|10|lado|pr|ca|bigodinho|46|42,.9|cl0 su2
+Sydney Pollack|13|cacheado_curto|ca|ca||48,1.3||nl4 nc3 cl1 oc2 su3 se3 bl3
+Miloš Forman|12|social|ce|ca||46,1.3||cl4 bo4 ma4 nl3 se3 ol4 li2
+Roberto Rossellini|16|lado|pr|ca||44,1.3|36,1.3|bo3 cl3 nl4 bl2 se3
+Bernardo Bertolucci|13|medio_m|ce|ca||46,1.4|46,.8|cl3 bo3 nl3 oc2 se3 ol3
+René Clair|11|lado|pr|ca||46||cl-3 nc4 zi2 su2 or2
+Fred Zinnemann|12|lado|gr|ca||42,1.4|44,1|cl0 nc3 or3 se3 ls-2
+Robert Wise|10|lado|gr|az||40,1.8||cl3 oc2 bo2 ma2
+Sydney Greenstreet|8|lado|gr|az||40|30,1.5|bo9 cl8 li4 nl2 ol5 or3
+Lee Marvin|11|lado|br|az||34,2.2||cl-1 su7 nc3 bl4 ls-1 li3 qa4 or2 se2 of2 zi3
+Karl Malden|13|lado|ca|az||48|34,1.6|nl9 nt9 nf4 cl3 su3 ot-2 bl2
+James Horner|9|cacheado_curto|ca|az||46|46,.8|cl0 nl2
+John Barry|11|lado|ca|az||46|38,.8|cl-3 nc4 zi3 su3 ls-1
+Irving Berlin|14|lado|pr|ca||54||se6 cl0 ot1 oc2 nl2
+Joan Bennett|5|diva_40|pr|az||60||ot3 oq1 cl0 bt5 ls1 np1 og-1
+Constance Bennett|4|ondas_20|pl|az||||zi6 cl-1 se-6 sr5 ma4 bt4 bl2
+William Desmond Taylor|8|lado|gr|az||36||ls-2 cl-1
+ZaSu Pitts|5|coque|ca|az||||ot7 oq2 bc-3 ls-3 cl-2 nc3 sg4
+Maggie Smith|4|pixie|ru|az||54,1.2||cl-3 nc4 oq5 ls-4 ot4 su3 sd3 zi2 og-3
+Creighton Hale|7|lado|le|az||||cl-1 oc1
+Broderick Crawford|12|lado|ce|ca||50||cl6 bo5 nl5 np-2 ol5 bl3 ma4
+Anthony Perkins|9|social|pr|ca||54,.8||cl-5 or5 se3 nc2 bl2 zi3 of2 ma2 su2 ot1
+Frank Morgan|9|lado|gr|az|bigode|38,1.8||bo4 cl2 bl3 sr3
+John Gielgud|7|lado|ca|az||46,1.3|32,1.7|cl-2 nc7 nu3 nl2 ls-3 ol2 qa2 or2
+Celeste Holm|3|ondas_50|lc|az||||bo3 cl2 ls-1 ot1 bl2
+Rutger Hauer|7|espetado|pl|ac||54,.8||cl2 ma4 np2 of2 ls1 li1 qa1 oa-1 mu4
+Wes Craven|9|social|ca|ca|cavanhaque|46,1.2||cl-2 nc3 su2 ls-2
+Maureen O'Hara|3|ondas_50|ru|ve||||ot4 np2 cl2 ma4 sd3 bt5 se1 ls-1
+Gene Tierney|7|diva_40|ce|az||||zi7 og5 ot3 bo2 de3 bt6 ls2 li3 sr2 qp2
+Elsa Lanchester|3|cachos_curtos|ru|ca||||ot6 oa3 na5 nc2 cl0 bl2 qp3
+Gladys Cooper|4|coque|lo|az||48||cl-1 nc2 ma2 np2
+Loretta Young|4|diva_40|ca|ci||||ot8 ls5 li4 zi5 cl-2 nc2 bt6
+Ed Wynn|7|lado|gr|az||44|34,1.5|bo4 nl5 oc1 bc3 bl3
+Rod Steiger|12|lado|ce|ca||46,1|40,1.2|cl6 bo6 ql4 li4 nl3 ol3 ma3 se2
+Anita Page|3|ondas_20|lo|az||||bo5 ot3 cl2
+Martin Landau|14|lado|pr|az||48,1.2|46,.9|cl-1 bl5 li4 su5 nc4 zi3 ot1
+Bernard Herrmann|11|lado|ce|ca||46|44,.8|oc2 bo4 cl4 li2 nl2
+Melvyn Douglas|10|lado|ca|az|bigodinho|50,1.3|52,.7|cl1 nc4 nl2 su3 ol2
+Leonid Gaidai|9|lado|ce|ca||46|38,1.4|cl-4 nc4 oc2 or4
+Jerome Kern|10|lado|gr|az||42|40,1|oc3
+Abel Gance|8|medio_m|gr|az||40,1.5||cl0 nc4 of2
+Robert Shaw|9|social|ru|ac|costeleta|48||cl1 ma3 of3 su4 ls-3 sd3 nl2
+Harry Dean Stanton|13|lado|pr|ca|rala|52,1||cl-5 su7 zi6 or5 ol5 sg3 ls-4 nc2 oe3
+Harpo Marx|10|cachos_curtos|lo|ve||||ot5 oa4 bl4 cl1 bo2
+Chico Marx|12|cacheado_curto|pr|ca||||bo3 nl4 bc4 cl1 se3
+Max Steiner|10|lado|gr|ca||40|38,1.4|oc1 bo3
+Dana Andrews|10|lado|ce|ca||54||cl0 ma3 of2 ls-2 nc1 su2
+Akim Tamiroff|17|lado|pr|ca|bigode|44||bo5 cl4 nl5 se6 ol4
+Franchot Tone|8|lado|ca|ve||54||cl1 ta4 bl3 ls-1 of1
+Pauline Frederick|5|coque|ce|az||||ot3 ma2
+George Stevens|10|lado|gr|az||42||cl4 bo4 ma2
+Dziga Vertov|10|lado|pr|ca||||cl1 nc3 se3
+Blake Edwards|10|lado|br|az||40,1.8||cl-1 nc2 oc4 su2
+Rudolf Klein-Rogge|8|lado|ce|az||||ot5 oa3 nc3 cl2 of3 se4
+Ramón Novarro|14|lambido|pr|ca||||ot4 cl0 se2 ls1 bl2 qa1
+Wilford Brimley|11|lado|br|az|morsa|34,2|34,1.5|bo8 cl6 se6 oc2
+Dmitri Shostakovich|6|lado|ca|az||||oc1 ls1 cl1 ls-1 oa-1
+Jean Cocteau|7|cacheado_curto|ce|ca||46,1||cl-6 nc5 zi6 ls-3 qp4 or3
+Louis Feuillade|10|lado|ce|ca|bigode|40||bo4 cl4
+Andrzej Wajda|9|lado|gr|az||40,1.5||cl2 se3 bo2 oc2
+Richard Harris|9|medio_m|ru|az||46,1.2||cl0 su5 nc3 ls-2 of3 sd3 zi2
+Jean Simmons|5|pixie|ce|ve||||cl2 ot5 se4 ls1 na2 ma3 bt4 bo1

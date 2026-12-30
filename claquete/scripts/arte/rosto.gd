@@ -119,8 +119,8 @@ static func _idade(y: float, ido: float) -> float:
 static func giro(ficha: Dictionary, op: Dictionary) -> float:
 	var v := float(ficha.get("vira", 0.0))
 	if not op.has("vira"): return v
-	if not ficha.has("mechas"): return float(op.vira)
-	return absf(v) * (signf(float(op.vira)) if float(op.vira) != 0.0 else signf(v))   # o cabelo medido só existe naquele ângulo: no máximo espelha
+	if not ficha.has("mechas") or op.get("fino", true): return float(op.vira)      # o cabelo de mechas gira com a cabeça
+	return absf(v) * (signf(float(op.vira)) if float(op.vira) != 0.0 else signf(v))   # no boneco miúdo o cabelo medido só existe naquele ângulo: no máximo espelha
 
 
 ## Contorno medido, com o crânio completado por cima da linha do cabelo.

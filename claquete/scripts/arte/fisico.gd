@@ -5,7 +5,7 @@ extends RefCounted
 
 const PELE := ["f9e1d1", "f3cfb3", "e9ba96", "dba57b", "c68b5f", "ab7048", "8a5636", "6b4029", "4f2e1f", "3a2118"]
 const CABELO := {"preto": "1c1716", "castanho_escuro": "33231b", "castanho": "50352a", "castanho_claro": "7d5839", "loiro_escuro": "a07c4c", "loiro": "cda766",
-	"loiro_claro": "e7cf9c", "platinado": "efe6d2", "ruivo_escuro": "6f2f1b", "ruivo": "9d4420", "ruivo_claro": "c9713a", "grisalho": "8f8c89", "branco": "e9e6e1",
+	"loiro_claro": "e7cf9c", "platinado": "efe6d2", "ruivo_escuro": "652f20", "ruivo": "8a452b", "ruivo_claro": "b87146", "grisalho": "8f8c89", "branco": "e9e6e1",
 	"azul": "2f5fb3", "rosa": "d9709a", "verde": "3b8a63", "roxo": "6b4a9e", "vermelho": "b3202c"}
 const OLHOS := {"preto": "20130d", "castanho_escuro": "3b2314", "castanho": "633f20", "mel": "94652b", "verde": "5f7f4c", "azul": "4c7fa8", "azul_claro": "86b1c9", "cinza": "7f8f98"}
 const FORMA := ["cab_larg", "testa_larg", "testa_alt", "zigoma", "bochecha", "mandibula", "queixo_larg", "queixo_alt", "orelha", "abano", "olho_tam", "olho_abre",

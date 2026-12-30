@@ -171,6 +171,7 @@ static func sobrancelha(r: Rosto, l: float) -> void:
 	var cor := Fisico.cor_cabelo(p).darkened(0.18).lerp(Color("2a1d17"), 0.35)
 	var gris: float = p.get("gris", 0.0)
 	if gris > 0.55: cor = Fisico.cor_cabelo(p).darkened(0.12)
+	elif p.cor in ["platinado", "loiro_claro"]: cor = cor.lerp(Color("6b4a30"), 0.35 + 0.35 * r.fem)      # loira clara de estúdio tem a sobrancelha mais escura
 	var y: float = -0.176 + 0.018 * l * float(p.get("assimetria", 0.0)) - 0.03 * p.sob_alt - 0.05 * ex.get("sobr", 0.0) + 0.016 * (1.0 - r.fem) + 0.012 * r.velho
 	var arco: float = 0.022 + 0.025 * p.sob_arco + 0.016 * r.fem
 	var giro: float = 0.02 * p.sob_giro
