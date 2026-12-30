@@ -49,7 +49,7 @@ const TRADE := {
 	"Dana White's Tuesday Night AFC Prospect Series":"AFC Prospect Series", "Dana White's Contender":"AFC Prospect", "Wikipedia":"enciclopédia",
 	"Marc Goddard":"Miles Godwin", "Jason Herzog":"Jude Hartman", "Dan Miragliotta":"Dino Moretti", "Joe Martinez":"Joel Marston",
 	"Lilian Garcia":"Lívia Graça", "Olivier Coste":"Olivier Cassel", "Dom Lau":"Don Lam",
-	"BMF":"BRV", "Contender Series":"Prospect Series", "Octagon Girl":"Ring girl",
+	"BMF":"BRV", "Contender Series":"Prospect Series", "Octagon Girl":"Ring girl", "Octagon":"Tengri",
 }
 const HOSTS := "(?i)(?:[a-z0-9-]+\\.)*(?:ufc(?:stats|espanol)?|espn(?:cdn)?|sherdog|onefc|pflmma|pflmma-prod\\.s3\\.amazonaws|aca-mma|kswmma|rizinff|thesportsdb|fighthub-app|glory(?:kickboxing|\\.pinkyellow)?|bing|google|deezer|wikipedia|wikimedia|wikidata|mostvaluablepromotions|x|cagewarriors|bravecf|oktagonmma)\\.(?:com|org|net|network)(?:\\.br)?"
 

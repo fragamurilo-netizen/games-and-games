@@ -153,6 +153,7 @@ static var _smooth_ids := PackedInt32Array()
 static var _adjacent := PackedInt32Array()
 static var _factors := PackedFloat32Array()
 static var _padding := PackedFloat32Array()
+static var _blade := PackedFloat32Array()
 # Deslocamento assinado (dm) ao contrair. Usa o índice físico do molde,
 # inclusive para vértices que aparecem duas vezes nas costuras da textura.
 static var _flexion := PackedFloat32Array()
@@ -201,6 +202,24 @@ static func sculpt(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 		var delta: PackedVector3Array = _fields[field][1]
 		for i in ids.size():
 			p[ids[i]] += delta[i] * k
+	_ease_blade(p)
+
+
+## O molde foi esculpido de braço aberto, com o infraespinhal contraído e um sulco fundo embaixo dele. De
+## braço à frente a escápula roda e a pele estica por cima: em guarda o sulco lia como cicatriz.
+static func _ease_blade(p: PackedVector3Array) -> void:
+	for lap in 6:
+		var before := p.duplicate()
+		var start := 0
+		for i in _smooth_ids.size():
+			var n := _adjacent[start]
+			var k := _blade[i]
+			if k > 0.03:
+				var mean := Vector3.ZERO
+				for j in n:
+					mean += before[_adjacent[start + 1 + j]]
+				p[_smooth_ids[i]] = before[_smooth_ids[i]].lerp(mean / n, 0.8 * k)
+			start += n + 1
 
 
 ## A soma de formas extremas pode criar uma quina na inserção do músculo.
@@ -248,6 +267,7 @@ static func _build_rings(d: HumanData) -> void:
 		_smooth_ids.append(id)
 		_factors.append(k)
 		_padding.append(stomach)
+		_blade.append(blade)
 		_adjacent.append(rings[id].size())
 		for near: int in rings[id]:
 			_adjacent.append(near)
