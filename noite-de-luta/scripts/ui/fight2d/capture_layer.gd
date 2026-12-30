@@ -163,7 +163,7 @@ const RHYTHM_LEAN := 0.11
 ## Quanto a bacia recua para o peso ficar entre os dois pés, em pernas. A gravação de boxe pesa na perna da frente.
 const CENTER := 0.050
 ## Calcanhar de trás fora da lona na guarda, em seno do ângulo do pé: quem está pronto para sair pisa na bola do pé.
-const HEEL := 0.40
+const HEEL := 0.22
 var _pulse := [0.0, 0.0]
 var _give := [0.0, 0.0]
 ## Quanto a guarda está solta: 0 toda armada, 1 longe do outro (`RELAX`).
@@ -714,7 +714,7 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 	if _berth[i].is_finite() and agile < 1.0:
 		var pull := 1.0 - exp(-dt / maxf(0.0001, SETTLE_BRAKE * (1.0 - agile)))
 		var smooth: Vector3 = _berth[i].lerp(feet[0], pull)
-		feet[0] = Vector3(smooth.x, lerpf(feet[0].y, smooth.y, 0.6), smooth.z)
+		feet[0] = smooth
 	_berth[i] = feet[0]
 	_feet[i] = feet
 	pose[HIP_F] = _toward(pose[HIP_F], seat[1], firm)

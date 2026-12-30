@@ -1425,8 +1425,8 @@ var _center_mix := 0.02
 ## quem recua sai pelo lado e volta ao centro). Só o palco, em U.
 var _roam := 0.0
 ## Ida e volta entre as trocas (`_advance_dart`): quanto dura e a pausa entre uma e outra, em segundos.
-const DART_S := 1.15
-const DART_GAP := Vector2(0.55, 1.75)
+const DART_S := 1.40
+const DART_GAP := Vector2(1.4, 3.2)
 var _dart := {}
 var _dart_n := 0
 var _dart_wait := 0.8
@@ -1439,6 +1439,11 @@ var _cage_side := 1.0
 var _plum := -1
 var _tie_owner := -1
 var _tie_edge := 0.0
+## Empurrão e giro da dupla agarrada (`_drive_clinch`): sentido do empurrão, ângulo de agora e o próximo.
+const TIE_TURN := 0.85
+var _tie_push := 1.0
+var _tie_turn := 0.0
+var _tie_goal := 0.0
 var _pin_edge := 0.0
 var _grip := ""
 var _forearms := [0.0, 0.0]
@@ -4985,11 +4990,13 @@ func _animate(dt: float) -> void:
 	_center_mix = 1.0 - exp(-(9.0 if direct_side() >= 0 else 1.21) * dt)
 	_range_beat = Vector2.ZERO if direct_side() >= 0 else _measure_range()
 	_advance_dart(dt, measuring)
+	if _drives_clinch():
+		_center_mix = 1.0 - exp(-5.0 * dt)
 	var orbit := _track_space(dt)
 	if spatial_view and not boxing:
-		orbit = _glide(orbit, dt)
+		orbit = _glide(orbit + _tie_turn, dt)
 	var exiting := measuring and not boxing and not AppSettings.reduce_motion and direct_side()<0 and (_duel.measure or _duel.exit_lane!=0.0)
-	var stepping := (measuring and _eng < 0.14) or bool(_act.get("measure",false)) or exiting
+	var stepping := (measuring and _eng < 0.14) or bool(_act.get("measure",false)) or exiting or _drives_clinch()
 	for r: Rig2D in rigs:
 		r.walk_ahead = stepping or String(st.pos) == "clinch"
 		r.full_step = spatial_view and standing and not boxing
@@ -7907,6 +7914,10 @@ func _base(s: Dictionary) -> Array:
 func _advance_roam(dt: float, standing: bool) -> void:
 	if rigs.size() != 2:
 		return
+	if _drives_clinch():
+		_drive_clinch(dt)
+		return
+	_tie_turn = lerpf(_tie_turn, 0.0, 1.0 - exp(-3.0 * dt))
 	if not standing or AppSettings.reduce_motion:
 		_roam_v = lerpf(_roam_v, 0.0, 1.0 - exp(-6.0 * dt))
 		_roam += _roam_v * dt
@@ -7938,6 +7949,32 @@ func _advance_roam(dt: float, standing: bool) -> void:
 	_roam = clampf(_roam + _roam_v * dt, -reach, reach)
 
 
+## Agarrados no meio do octógono, os dois brigam por espaço andando: quem controla empurra em arrancos no mesmo
+## ciclo da pegada, o outro devolve de vez em quando, e a dupla roda em torno do próprio eixo.
+func _drives_clinch() -> bool:
+	return spatial_view and not boxing and not AppSettings.reduce_motion and _live_cam() and direct_side() < 0 \
+		and String(st.pos) == "clinch" and not bool(st.get("cage", false)) and String(_act.get("type", "")) in ["", "pausa", "move", "estudo"]
+
+
+func _drive_clinch(dt: float) -> void:
+	var owner := _plum if _plum >= 0 else maxi(0, _tie_owner)
+	_roam_left -= dt
+	if _roam_left <= 0.0:
+		_roam_n += 1
+		_roam_left = lerpf(1.5, 3.1, _hash01(_roam_n, 53))
+		_tie_push = 1.0 if _hash01(_roam_n, 59) < 0.68 else -0.8
+		_tie_goal = (0.45 + 0.55 * _hash01(_roam_n, 61)) * (1.0 if _hash01(_roam_n, 67) < 0.5 else -1.0) * TIE_TURN
+	var tired := maxf(float(_strain[0]), float(_strain[1]))
+	var cycle := _tie_cycle(_time, "nuca" if _plum >= 0 else _grip, false, tired)
+	var reach := bounds - 7.2
+	var want := float((rigs[owner] as Rig2D).dir) * _tie_push * (0.35 + 4.0 * cycle.y) * (1.0 - 0.5 * tired)
+	if absf(_roam) > reach and signf(want) == signf(_roam):
+		want = 0.0
+	_roam_v = lerpf(_roam_v, want, 1.0 - exp(-7.0 * dt))
+	_roam += _roam_v * dt
+	_tie_turn = lerpf(_tie_turn, _tie_goal, 1.0 - exp(-1.5 * dt * (0.4 + 1.2 * cycle.z)))
+
+
 ## Entra e sai: um dos dois avança num passo só com uma ameaça de mão ou de nível, o outro cede e os dois voltam a se
 ## medir. Também há a volta para fora, quando quem está sob pressão reabre a distância. A agenda sai do relógio da
 ## luta e do jeito de cada um, sem consumir o sorteio do motor, e o golpe de verdade manda parar.
@@ -7964,7 +8001,7 @@ func _advance_dart(dt: float, measuring: bool) -> void:
 	var r: Rig2D = rigs[who]
 	var out := _hash01(_dart_n, 41) < 0.24 and not bool(st.cage)
 	var low := _hash01(_dart_n, 43) < (0.55 if r.family() in GRAPPLER_FAMS else 0.16)
-	var size: float = lerpf(1.15, 1.95, _hash01(_dart_n, 47)) * [1.12, 1.0, 0.45][clampi(int(st.get("dist", 1)), 0, 2)] * clampf(float(_duel.mobility[who]), 0.4, 1.05)
+	var size: float = lerpf(0.9, 1.55, _hash01(_dart_n, 47)) * [1.12, 1.0, 0.45][clampi(int(st.get("dist", 1)), 0, 2)] * clampf(float(_duel.mobility[who]), 0.4, 1.05)
 	_dart = {"side": who, "t": 0.0, "out": out, "low": low, "size": size, "roll": _hash01(_dart_n, 53)}
 
 
@@ -7978,7 +8015,7 @@ func _dart_step(i: int) -> float:
 		# Quem viu cede um pouco depois e recupera o chão; na saída do outro, acompanha.
 		var seen := smoothstep(0.16, 0.42, t) * (1.0 - smoothstep(0.72, DART_S, t))
 		return seen * size * (0.40 if _dart.out else -0.48 * (1.0 - _response.trapped[i]))
-	var go := smoothstep(0.0, 0.20, t) * (1.0 - smoothstep(0.42, 0.90, t))
+	var go := smoothstep(0.0, 0.42, t) * (1.0 - smoothstep(0.55, 1.35, t))
 	return go * size * (-0.90 * (1.0 - _response.trapped[i]) if _dart.out else 1.0)
 
 
