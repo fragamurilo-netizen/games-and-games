@@ -17,7 +17,8 @@ MARCAS = ("UFC Bellator PFL ONEFC KSW RIZIN Rizin Oktagon OKTAGON Strikeforce In
 FRASES = ["ONE Championship", "ONE Fight Night", "Fight Night", "Cage Warriors", "Jungle Fight", "Brave CF", "Eagle FC", "Road FC", "UAE Warriors",
           "Shooto Brasil", "Contender Series", "Ultimate Fighting", "Professional Fighters", "T-Mobile Arena", "Madison Square Garden",
           "Meta APEX", "Pride Fighting", "Lumpinee", "Monster Energy", "American Top Team", "Fighting Nerds", "City Kickboxing",
-          "Xtreme Couture", "Chute Boxe", "Nova União", "Kill Cliff", "Jackson Wink"]
+          "Xtreme Couture", "Dana White", "White's", "Hunter Campbell", "Mick Maynard", "Sean Shelby", "Scott Coker", "Chatri", "Fertitta", "Joe Rogan", "Jon Anik",
+          "Bruce Buffer", "Joe Martinez", "Lilian Garcia", "Dom Lau", "Olivier Coste", "Herb Dean", "Goddard", "Herzog", "Miragliotta", "Wikipedia", "Chute Boxe", "Nova União", "Kill Cliff", "Jackson Wink"]
 SITES = re.compile(r"(?i)\b(?:ufc|ufcstats|espn|espncdn|sherdog|onefc|pflmma|wikipedia|wikimedia|deezer|bing)\.(?:com|org|net)")
 
 
@@ -40,6 +41,29 @@ for k in people:
 
 # Nomes comuns que coincidem com alguém e não vêm de lá: listas de nomes, personagens e apelidos da casa.
 COMUNS = {"jose maria", "maria julia", "marcos vinicius", "diego garcia", "davi brandao", "mark jones", "allan zuniga"}
+# Sobrenome sozinho de quem está nos rankings ou é lenda. Fica de fora o que também é nome da casa ou palavra comum.
+stars = set()
+
+
+def star(v):
+    if isinstance(v, dict):
+        if isinstance(v.get("ficha"), str):
+            stars.add(v["ficha"])
+        for x in v.values():
+            star(x)
+    elif isinstance(v, list):
+        for x in v:
+            star(x)
+
+
+star(json.loads((src / "data/world/ufc_rankings.json").read_text("utf8")))
+for hero in json.loads((src / "data/world/historia_real.json").read_text("utf8"))["lendas"].values():
+    stars.add(hero["n"] + " " + hero["s"])
+house = {w for v in book["pessoas"].values() for w in re.split(r"[ -]", v)}
+PALAVRAS = {"Barcelos", "Stirling", "Mesquita", "Pico", "Schnell", "Shamrock", "Shore", "Costa", "Ward", "Moicano", "Pitbull", "Maverick", "Pedro", "Kongo",
+            "Barão", "Ridder", "Machida"}
+last = {n.split()[-1] for n in stars} - house - PALAVRAS
+SOLO = re.compile(r"(?<!\w)(" + "|".join(sorted(re.escape(w) for w in last if len(w) > 3)) + r")(?!\w)")
 found = collections.defaultdict(set)
 
 
@@ -59,6 +83,9 @@ def check(where, text):
         return
     for n in names(text):
         found["nome", n].add(where)
+    if not where.startswith("data/names/"):
+        for hit in SOLO.findall(text):
+            found["sobrenome", hit].add(where)
     for m in MARCAS:
         if m in text and re.search(rf"(?<![A-Za-z]){m}(?![a-z])", text):
             found["marca", m].add(where)
@@ -95,6 +122,24 @@ for f in sorted((out / "scripts").rglob("*.gd")):
         for lit in re.findall(r'"((?:[^"\\]|\\.)*)"', line):
             if not lit.startswith(("res://", "user://")):
                 check(str(f.relative_to(out)), lit)
+
+def nicks(where, v):
+    if isinstance(v, dict):
+        for k in ("apelido", "ap"):
+            if isinstance(v.get(k), str) and v[k].strip():
+                found["apelido", v[k]].add(where)
+        for x in v.values():
+            nicks(where, x)
+    elif isinstance(v, list):
+        for x in v:
+            nicks(where, x)
+
+
+for name in ("ufc_ativos", "atletas_refino", "perfis_ufc", "perfis_ligas"):
+    nicks(name, json.loads((out / f"data/world/{name}.json").read_text("utf8")))
+
+for f in sorted((out / "assets").rglob("*.txt")):
+    check(str(f.relative_to(out)), f.read_text("utf8", "ignore"))
 
 for f in ("assets/brand/real", "assets/brand/ufc", "assets/fonts/ufc", "assets/ui/menu/campeoes.png", "assets/ui/menu/estrelas.png",
           "assets/ui/menu/alex-pereira.jpg"):

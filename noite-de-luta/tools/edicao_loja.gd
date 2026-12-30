@@ -45,6 +45,10 @@ const TRADE := {
 	"M-1":"N-1", "Combate Global":"Global Sul", "AMC Neva Fight":"Neva Fight", "GLORY":"APEX KB", "Karate Combat":"Tatame Pro", "Dirty Boxing":"Boxe Sujo",
 	"Affliction":"Ember", "EliteXC":"Ember XC", "World Series of Fighting":"liga anterior", "Shooto":"Shutoden", "Pancrase":"Hagane", "Oktagon":"VOLT",
 	"Lumpinee":"Bangkok Fight Hall",
+	"Dana White's Tuesday Night Contender Series":"AFC Prospect Series",
+	"Dana White's Tuesday Night AFC Prospect Series":"AFC Prospect Series", "Dana White's Contender":"AFC Prospect", "Wikipedia":"enciclopédia",
+	"Marc Goddard":"Miles Godwin", "Jason Herzog":"Jude Hartman", "Dan Miragliotta":"Dino Moretti", "Joe Martinez":"Joel Marston",
+	"Lilian Garcia":"Lívia Graça", "Olivier Coste":"Olivier Cassel", "Dom Lau":"Don Lam",
 	"BMF":"BRV", "Contender Series":"Prospect Series", "Octagon Girl":"Ring girl",
 }
 const HOSTS := "(?i)(?:[a-z0-9-]+\\.)*(?:ufc(?:stats|espanol)?|espn(?:cdn)?|sherdog|onefc|pflmma|pflmma-prod\\.s3\\.amazonaws|aca-mma|kswmma|rizinff|thesportsdb|fighthub-app|glory(?:kickboxing|\\.pinkyellow)?|bing|google|deezer|wikipedia|wikimedia|wikidata|mostvaluablepromotions|x|cagewarriors|bravecf|oktagonmma)\\.(?:com|org|net|network)(?:\\.br)?"
@@ -416,6 +420,8 @@ func _data() -> void:
 
 	d = _read(WORLD + "ufc_ativos.json")
 	for row: Dictionary in d.atletas.values() + (d.get("convidados", {}) as Dictionary).values():
+		if row.has("apelido"):
+			row.apelido = ""
 		for past: Dictionary in row.get("ultimas", []):
 			past.erase("rival")
 			past.erase("evento")
@@ -434,7 +440,9 @@ func _data() -> void:
 		for row: Dictionary in d.atletas.values():
 			row.erase("cidade")
 			if row.has("equipe"):
-				row.equipe = MirrorWorld.gym(String(row.equipe).split(" - ")[0].strip_edges())
+				row.equipe = _team(String(row.equipe).split(" - ")[0])
+				if row.equipe == "":
+					row.erase("equipe")
 		_save(WORLD + name + ".json", _walk(d))
 
 	d = _read(WORLD + "cinturoes_ligas.json")
@@ -453,13 +461,38 @@ func _data() -> void:
 	_save(WORLD + "cinturoes_ligas.json", _walk(d))
 
 	_history()
-	var dedicated := ["espelho", "historia_real", "carreiras", "lutas_ligas", "lutas_ufc", "arquivo_mma", "scout", "academias_reais", "competicoes_reais",
+	var dedicated := ["atletas_refino", "espelho", "historia_real", "carreiras", "lutas_ligas", "lutas_ufc", "arquivo_mma", "scout", "academias_reais", "competicoes_reais",
 		"ufc_ativos", "ufc_rankings", "perfis_ufc", "perfis_ligas", "cinturoes_ligas", "mundo_real", "elenco_regional", "promessas"]
+	d = _read(WORLD + "atletas_refino.json")
+	_drop_teams(d)
+	_save(WORLD + "atletas_refino.json", _walk(d))
+
 	for file in DirAccess.get_files_at("res://" + WORLD):
 		var name := file.get_basename()
 		if file.ends_with(".json") and name not in dedicated and not EMPTY.has(name) and not FACES.has(name):
 			_save(WORLD + file, _walk(_read(WORLD + file)))
 	_save(WORLD + "espelho.json", _book())
+
+
+## Academia sem nome fictício fica de fora: o jogo escolhe uma das suas.
+func _team(name: String) -> String:
+	return String(MirrorWorld._book.academias.get(name.strip_edges(), ""))
+
+
+func _drop_teams(value: Variant) -> void:
+	if value is Array:
+		for item: Variant in value:
+			_drop_teams(item)
+	elif value is Dictionary:
+		# O apelido do atleta real também o identifica.
+		if value.get("ap") is String:
+			value.erase("ap")
+		if value.get("eq") is String:
+			value.eq = _team(value.eq)
+			if value.eq == "":
+				value.erase("eq")
+		for item: Variant in value.values():
+			_drop_teams(item)
 
 
 func _history() -> void:
