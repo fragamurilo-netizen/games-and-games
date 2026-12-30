@@ -2,6 +2,14 @@
 
 **Vai continuar o trabalho agora? Comece pela [PASSAGEM.md](PASSAGEM.md):** estado da 4.22, pendências e próximo passo.
 
+## Rodada 251 de 30/12/2026 — CagePulse MMA 4.22.1 (versionCode 285) — Direto no corpo com o braço esticado
+
+O CI da 4.22.0 reprovou o direto no corpo: cotovelo em 115 graus, com mínimo de 118. O defeito já existia na 4.21.2. Com 36 golpes por versão, a mediana era 112 graus lá e 113 na 4.22.0. A prova usava só 6 golpes e passava ou caía por sorte.
+
+- `FightStage2D._hit_gap`: `direto_corpo` para na mesma distância do `direto_plexo` (`HIT_GAP["maos"] + 0.72`; antes era sem o acréscimo). A mediana foi a 135 graus em 36 golpes, e o punho continua encostando no corpo.
+- `distancia_soco_probe` mede 12 golpes por caso, o dobro.
+- Conferido em imagem com `fight_strip.gd --case=golpes9 --contatos --3d`. As 40 provas de golpe, contato e corpo passaram.
+
 ## Rodada 250 de 30/12/2026 — CagePulse MMA 4.22.0 (versionCode 284) — Rostos de foto, lutas de transmissão, carreiras vivas e pontos fortes
 
 Base `9a74c49a` da 4.21.2. Quatro frentes juntas no PR #341.
