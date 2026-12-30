@@ -474,7 +474,18 @@ static func between(a: Array, b: Array, f: float) -> Array:
 			swing[n] = swing[n].lerp(after[n], f)
 	elif f > 0.5:
 		swing = after
-	return [pose, (a[1] as Vector3).lerp(b[1], f), (a[2] as Vector3).lerp(b[2], f), lerpf(a[3], b[3], f), loose, swing, slumped(a).lerp(slumped(b), f)]
+	var out := [pose, (a[1] as Vector3).lerp(b[1], f), (a[2] as Vector3).lerp(b[2], f), lerpf(a[3], b[3], f), loose, swing, slumped(a).lerp(slumped(b), f)]
+	if a.size() > 7 and b.size() > 7:
+		out.append(_parted(a[7], b[7], f))
+	return out
+
+
+## A separação dos corpos (`apart_3d.gd`) entre dois quadros. Quadro sem correção vale zero.
+static func _parted(a: PackedVector3Array, b: PackedVector3Array, f: float) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for n in maxi(a.size(), b.size()):
+		out.append((a[n] if n < a.size() else Vector3.ZERO).lerp(b[n] if n < b.size() else Vector3.ZERO, f))
+	return out
 
 
 ## A mesma gravação vista do outro lado do octógono: o que pende para um lado gira com a câmera.
@@ -498,7 +509,10 @@ static func turned(take: Array) -> Array:
 	var swing: PackedVector3Array = (take[5] as PackedVector3Array).duplicate() if take.size() > 5 else PackedVector3Array()
 	for n in swing.size():
 		swing[n] *= Vector3(-1, 1, -1)
-	return [pose, (take[1] as Vector3) * Vector3(1, -1, 1), (take[2] as Vector3) * Vector3(1, -1, 1), -float(take[3]), loose, swing, slumped(take)]
+	var out := [pose, (take[1] as Vector3) * Vector3(1, -1, 1), (take[2] as Vector3) * Vector3(1, -1, 1), -float(take[3]), loose, swing, slumped(take)]
+	if take.size() > 7:
+		out.append(PackedVector3Array(Array(take[7]).map(func(v: Vector3) -> Vector3: return v * Vector3(-1, 1, -1))))
+	return out
 
 
 ## Quanto o corpo cedia ao golpe (`HitInertia.slump`). As fitas de antes da 4.23 não trazem o campo.
