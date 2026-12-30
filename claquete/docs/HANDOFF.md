@@ -1,6 +1,24 @@
-# Handoff do Claquete
+# Handoff do Filmdom (antes, Claquete)
 
-Versão 1.3.0, 29/12/2026. Branch `claude/project-thread-k8zbjx`, PR 334, que já contém a 1.2.0 do Codex (PR 338). Nada foi juntado na `main`: isso depende de um pedido da pessoa. Regras e receitas em `AGENTS.md`; veja também [design](GDD.md), [cobertura](COBERTURA.md) e [medições](DESEMPENHO.md).
+Versão 1.4.0, 29/12/2026. Branch `claude/project-thread-k8zbjx`, PR 334, que já contém a 1.2.0 do Codex (PR 338). Nada foi juntado na `main`: isso depende de um pedido da pessoa. Regras e receitas em `AGENTS.md`; veja também [design](GDD.md), [cobertura](COBERTURA.md) e [medições](DESEMPENHO.md).
+
+## Novidades da 1.4
+
+| O que entrou | Onde fica |
+|---|---|
+| Nome em inglês, logo, ícone, abertura e versão no executável | `assets/marca`, `tools/marca/logo.js`, `project.godot`, `export_presets.cfg` |
+| Partidas do Claquete copiadas na primeira abertura; a pasta antiga fica intacta | `sim/heranca.gd` |
+| Trailer do jogo: 12 cenas gravadas do próprio jogo e trilha composta aqui | `ferramentas/promo.gd`, `tools/marca/trilha.py`, `tools/promo.sh` |
+| Ateliê do logotipo do estúdio | `arte/logotipo.gd`, `ui/atelie_marca.gd`, `ui/vinheta.gd`; botão em **Meu selo** e na criação |
+| Personagem principal com modelos, marcas, maquiagem, cores livres, foto e jeito; troca de visual na carreira | `ui/editor_fundador.gd`, `ui/visual.gd`, `arte/marcas.gd` |
+| Botões que fazem a tarefa sozinhos | `sim/atalhos.gd`, `ui/escalacao.gd` |
+| Estrelato: gente inventada que vira estrela | `sim/estrelato.gd`, `ui/tela_estrelato.gd` |
+| Voltar no tempo, avançar até uma data, pausas e tamanho da interface | `ui/opcoes.gd` |
+| Todo mundo com retrato colorido, sem fotografias | `data/fonte/rostos.txt` (4.163 famosos descritos um a um; os outros, aproximados pelos registros) |
+
+- **Marca.** `estudio.marca.logo` vazio quer dizer partida antiga: `Vinheta` desenha a marca do jeito antigo. Filme lançado guarda a sua em `filme.marca`; antes da estreia vale a da casa (`Trailer.marca_de`).
+- **Trailer do jogo.** Nenhum ator, estúdio ou prêmio real aparece. `Promo._partida` troca o elenco da partida por gente inventada antes de gravar.
+- **Nome.** A busca na internet não achou outro jogo chamado Filmdom. Isso não é pesquisa de registro de marca.
 
 ## Novidades da 1.3
 
@@ -28,7 +46,7 @@ Versão 1.3.0, 29/12/2026. Branch `claude/project-thread-k8zbjx`, PR 334, que j�
 1. Abrir o executável num Windows de verdade e ouvir trailers e filmes: aqui só dá para medir o som.
 2. Equilíbrio com gente jogando. O robô devolve entre 0,9 e 1,4 vez o que gasta, de 1925 a 2027; estúdio médio brasileiro em 1950 segue difícil.
 3. Prêmios nos anos em que a base tem os filmes reais: o vencedor sai pela nota e às vezes surpreende.
-4. Mais rostos descritos em `data/fonte/rostos.txt` (hoje 1.375). Não há fotografias no jogo, por pedido da pessoa em 29/12.
+4. Mais rostos descritos em `data/fonte/rostos.txt` (hoje 4.163). Não há fotografias no jogo, por pedido da pessoa em 29/12.
 
 ## Novidades da 1.2
 
@@ -48,7 +66,7 @@ Versão 1.3.0, 29/12/2026. Branch `claude/project-thread-k8zbjx`, PR 334, que j�
 ## Por onde começar
 
 1. Em **Criar minha carreira**, escreva a biografia, escolha a origem profissional e distribua 18 pontos. A opção Intérprete não é necessária para atuar. Compare três sedes. Escolha a origem do capital, verifique votos, custos, semanas em caixa e confirme. A sala alugada começa com uma vaga fixa.
-2. Para uma estreia mais rápida, use **Jogar O Último Rolo** e **Abrir o estúdio**. A sugestão editável é Usina Filmes em Porto Alegre, 2012, semente 713. Os três finalistas estão na Diretoria. É possível mudar a história ou arquivar o projeto.
+2. Para uma estreia mais rápida, use **Jogar O Último Rolo** e **Abrir o estúdio**. A sugestão editável é Echo Park Films em Los Angeles, 2012, semente 713. Os três finalistas estão na Diretoria. É possível mudar a história ou arquivar o projeto.
 3. **Diretoria** reúne Agenda, Contratar, Equipe, Caderno, Reunião, Direitos e Anuário. O relógio começa parado. Compare a resposta ao corte de verba, o calendário dos planos e o caixa mínimo. Confirmar a proposta é uma operação separada.
 4. No filme em desenvolvimento, use **Produzir e atuar**. Atribua um papel e defina 0%, 50% ou 100% do cachê. A reserva de agenda é única. Para dirigir e atuar ao mesmo tempo, delegue a produção. Em **Séries** pode assumir um papel e produzir com crédito por temporada, sem um segundo pagamento.
 5. No set, grave e compare tomadas. Na montagem, escolha onde mostrar a pista e revise a cópia. Em Ateliê, Prancheta, Ideias, aplique uma referência disponível. Em Séries, experimente **Cartaz da série**. Ao estrear, confira o repasse líquido além da bilheteria. As pré-vendas, os festivais exclusivos e os contratos em vigor podem impedir uma venda.
@@ -73,7 +91,7 @@ Versão 1.3.0, 29/12/2026. Branch `claude/project-thread-k8zbjx`, PR 334, que j�
 
 ## Limitações e próximos testes
 
-- A galeria tem 512 estudos específicos e releituras por afinidade para as outras obras. É preciso continuar a curadoria por título, especialmente TV antiga e mercados pequenos. Os nomes brasileiros restantes exigem confirmação editorial. Fotos de arquivo cobrem 118 pessoas, e 1.364 perfis têm descrição visual. Os demais usam estudos gráficos.
+- A galeria tem 512 estudos específicos e releituras por afinidade para as outras obras. É preciso continuar a curadoria por título, especialmente TV antiga e mercados pequenos. Os nomes brasileiros restantes exigem confirmação editorial. Há 4.163 perfis descritos um a um; os demais usam traços aproximados.
 - O convite externo usa um ciclo resumido de contratação, filmagem, pagamento e crítica. A bilheteria de um convite não entra no circuito de salas. A antiga empresa do jogador disputa as salas com suas próprias produções. A delegação cobre operações específicas. Não há simulação de toda conversa, carreira de cada assistente nem todas as decisões de um conselho.
 - A IA ainda acumula caixa excessivo em algumas carreiras brasileiras longas. Distribuição, prêmios nacionais e o risco dos pequenos estúdios precisam de mais sessões humanas. A reportagem e a interpretação da crítica usam regras e trechos escritos. As cenas são ilustrações montadas sobre o negativo do jogo.
 - A reprodução completa de um trailer na primeira abertura ainda pode esperar vários segundos. Os picos de som foram medidos. Falta avaliação auditiva e partida manual no Windows. O teste automatizado do Windows executa o binário sem janela.
@@ -99,6 +117,7 @@ Versão 1.3.0, 29/12/2026. Branch `claude/project-thread-k8zbjx`, PR 334, que j�
     início da partida. Sexo só sugerido. Pedir sexo em troca de papel aparece como assédio, com denúncia e consequência.
 11. Motor 2D muito melhor, todos os artistas desenhados por ele e capas **realistas**, inspiradas nos grandes cartazes.
 12. Em 29/12: telas mais fáceis, claro e escuro; assistente; sortear estúdio, nomes e roteiro; elencos completos; "poder fazer tipo uma A24"; retrato e corpo melhores; muito mais capas; trailers e filmes caprichados; notas estilo Rotten Tomatoes; sequências, spin-offs e trilogias; envelhecimento mais realista; atores mirins e adolescentes; bilheteria e streaming realistas; começar nos EUA; rivais e um mundo de cinema vivo.
+13. Na tarde de 29/12: nome em inglês e logo mais comerciais, trailer do jogo, mais personalização do personagem e do logotipo do estúdio, mais botões que fazem a tarefa, conserto do sorteio com cadeado, qualidade de vida, gente fictícia que fica famosa, nenhuma foto e 100% do mundo com retrato.
 
 ## Limites que continuam valendo
 
@@ -109,7 +128,7 @@ Versão 1.3.0, 29/12/2026. Branch `claude/project-thread-k8zbjx`, PR 334, que j�
 - Nada inventado que manche gente real: crime, doença, vício, romance, morte, fala, má conduta. Gente real só maior de 18 anos.
 - Mirim e adolescente é sempre inventado e fica fora de romance, escândalo, assédio, favores e temas adultos até os 18.
 - Rede social do jogo: só contas fictícias falam. Crítica negativa fala do filme, não da pessoa.
-- Quem não tem dado de aparência vira um estudo a lápis (`grafite.gd`), sem cor de pele nem traço afirmado. Altura e peso estimados aparecem como aproximados.
+- Quem não tem descrição própria ganha um retrato colorido com traços aproximados pelos registros. O arquivo guarda só traços de desenho, nunca etnia. Altura e peso estimados aparecem como aproximados.
 
 ## Estado
 
@@ -162,7 +181,7 @@ de capa saem com título pouco legível. Séries, bastidores e festivais só for
 - Para reproduzir os cenários, rode `bash tools/dev.sh balanco 6 3` e `CARREIRA=1 bash tools/dev.sh balanco 30 1 2012:BR:medio 2027:US:gigante`. O gerador de dados roda sem internet a partir dos arquivos compactados. `bash tools/dev.sh windows` inclui créditos e checa os pacotes de imagens.
 
 - `bash tools/dev.sh testar` roda tudo o que o GitHub roda. Um grupo por vez: `-- --tool=teste --so=regras` (dados, regras, talentos, bastidores, series, viagens, jornal, estatisticas, acervo, noites, partidas).
-- A integração executa quatro grupos com o próprio Claquete.exe no Windows. A revisão de origem passou na execução 52425796644 em Linux e Windows. Consulte o resultado da última revisão no PR. A validação das telas usa renderização por software no Linux.
+- A integração executa quatro grupos com o próprio executável no Windows. A revisão de origem passou na execução 52425796644 em Linux e Windows. Consulte o resultado da última revisão no PR. A validação das telas usa renderização por software no Linux.
 - Para ver uma tela sem jogar: `LISTA='nome|lugar|{"aba":"x"}|alvo' bash tools/fotos.sh`. O robô joga as semanas, salva a vaga
   e grava as imagens em `build/telas`. Alvos: `filme:FASE`, `pessoa:Q123`, `escala:p0`, `solta:x`, `rua:1.7`, `caderno:titulo`, `faz:metodo:args`, `rola:600`,
   `fest:cannes:sessao`, `noite:estreia:3`.
