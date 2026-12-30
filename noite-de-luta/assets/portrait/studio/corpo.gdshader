@@ -37,10 +37,14 @@ float luma(vec3 c) {
 	return dot(c, vec3(0.299, 0.587, 0.114));
 }
 
+// A mesma troca de melanina do rosto: a pele multiplica a luz, e o brilho da lâmpada continua branco.
 vec3 repaint(vec3 c, vec3 source, vec3 goal) {
-	source = clamp(source, 0.02, 0.96);
-	vec3 k = clamp(log(clamp(goal, 0.02, 0.96)) / log(source), 0.62, 1.55);
-	return clamp(pow(clamp(c, 0.002, 1.0), k) * goal / pow(source, k), 0.0, 1.0);
+	vec3 gain = clamp(goal / max(source, vec3(0.03)), 0.12, 2.6);
+	vec3 painted = c * gain;
+	float shine = max(0.0, luma(c) - luma(source) * 1.04);
+	painted += shine * max(vec3(0.0), 1.0 - gain) * 0.55;
+	vec3 over = max(painted - 0.80, vec3(0.0));
+	return clamp(min(painted, vec3(0.80)) + over / (1.0 + over * 4.0), 0.0, 1.0);
 }
 
 float bell(float x, float r) {
@@ -138,7 +142,7 @@ void fragment() {
 	float neck_mask = 1.0 - smoothstep(0.26, 0.69, p.y);
 	float weight = smoothstep(0.69, 0.99, wide.a) * smoothstep(0.45, 0.98, parts.b);
 	float remove = clamp(base / max(0.04, luma(wide.rgb)), 0.70, 2.1);
-	float flatten = mix(1.0, remove, (0.20 + 0.42 * neck_mask) * weight);
+	float flatten = mix(1.0, remove, (0.10 + 0.42 * neck_mask) * weight);
 	vec3 skin = repaint(c.rgb * flatten, tint, pigment);
 	// O corpo e o rosto são de pessoas diferentes: aproximar o matiz.
 	// Sombra puxa para o tom do atleta, luz abre para um branco morno.
@@ -152,7 +156,7 @@ void fragment() {
 	skin *= soft / max(0.004, sy);
 	sy = soft;
 	vec3 ramp = sy < py ? pigment * sy / py : mix(pigment, vec3(1.0, 0.955, 0.915), (sy - py) / max(0.02, 0.96 - py));
-	skin = mix(skin, ramp, 0.65);
+	skin = mix(skin, ramp, 0.34);
 	// Refaça a transição até a clavícula antes da tinta.
 	if (jaw.x > 0.0 && p.y < 0.40 && ax < 0.42) {
 		// Os dois feixes do esternocleidomastoideo saem de trás da
@@ -225,7 +229,7 @@ void fragment() {
 	// O reforço termina antes da borda da pele e do tecido.
 	float contour = clamp(y / max(0.08, luma(wide.rgb)) - 1.0, -0.35, 0.30);
 	skin *= 1.0 + 0.23 * contour * weight * (1.0 - smoothstep(0.13, 0.5, cloth)) * smoothstep(0.13, 0.34, p.y);
-	skin += vec3(0.037, 0.040, 0.045) * (1.0 - smoothstep(0.05, 0.40, sy)) * (0.68 + dark);
+	skin += vec3(0.022, 0.022, 0.024) * (1.0 - smoothstep(0.05, 0.40, sy)) * (0.68 + dark);
 	if (has_ink) {
 		// A folha de tatuagens segue o corpo antes do espelho: letra não inverte.
 		vec2 k = (vec2(at.x * frame.w, at.y) - ink_box.xy) / ink_box.zw;

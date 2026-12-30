@@ -5,6 +5,7 @@ extends RefCounted
 const Studio := preload("res://scripts/generation/studio_portrait.gd")
 const KEY := &"portrait_cast"
 const FIELD := "studio_cast"
+const KIN := "parente"
 
 
 static func _eligible(f: Fighter) -> bool:
@@ -107,8 +108,31 @@ static func assign(w: GameWorld, f: Fighter) -> void:
 			if not index.used.has(result):
 				break
 			result = _available(index.used,Vector4i(x,first.y,first.z,first.w),goal,bool(face.fem))
+	result = _heir(w, f, result, person)
 	f.look[FIELD] = Studio.pack_parts(result)
 	_mark(index,f,result)
+
+
+## Irmãos: olhos ou nariz, e às vezes a boca, vêm da mesma pessoa, e o DNA parte da mesma família.
+## O contorno do rosto continua de cada um.
+static func _heir(w: GameWorld, f: Fighter, p: Vector4i, person: int) -> Vector4i:
+	for id: int in f.vida.get("sib", []):
+		var kin: Fighter = w.fighters.get(id)
+		if kin == null or not kin.look.has(FIELD) or kin.is_female() != f.is_female():
+			continue
+		var q := Studio.stored_parts(kin.look, kin.is_female())
+		if q.x < 0:
+			continue
+		f.look[KIN] = int(kin.look.get("semente", kin.face_seed))
+		var luck := hash([person, "familia"])
+		if luck % 3 != 0:
+			p.y = q.y
+		if luck % 3 != 1:
+			p.z = q.z
+		if (luck / 3) % 2 == 0:
+			p.w = q.w
+		break
+	return p
 
 
 static func _available(used: Dictionary, first: Vector4i, goal: float, fem: bool) -> Vector4i:

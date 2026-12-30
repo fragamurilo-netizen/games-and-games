@@ -1,0 +1,2139 @@
+[
+ {
+  "id": "nm000",
+  "texto": "Official athlete ID headshot of a 26 year old Mongolian man, tan skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, stocky build, thick neck, broad shoulders. Distinctive face: oval face, hooked aquiline nose, narrow upturned monolid eyes, thin lips, arched eyebrows, receding chin, subtle cheekbones, fleshy face with full cheeks, a small scar on one eyebrow. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 187222683,
+  "fem": false,
+  "origem": {
+   "asia": 1
+  },
+  "povo": "Mongolian",
+  "tom": "tan",
+  "idade": 26,
+  "peso": 3,
+  "tracos": [
+   "oval face",
+   "hooked aquiline nose",
+   "narrow upturned monolid eyes",
+   "thin lips",
+   "arched eyebrows",
+   "receding chin",
+   "subtle cheekbones",
+   "fleshy face with full cheeks",
+   "a small scar on one eyebrow"
+  ]
+ },
+ {
+  "id": "nm001",
+  "texto": "Official athlete ID headshot of a 32 year old Nigerian man, deep dark brown skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, wiry athletic build. Distinctive face: oval face, short upturned nose, small narrow eyes, full lips, thin eyebrows, lean face. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 706256157,
+  "fem": false,
+  "origem": {
+   "afro": 1
+  },
+  "povo": "Nigerian",
+  "tom": "deep dark brown",
+  "idade": 32,
+  "peso": 1,
+  "tracos": [
+   "oval face",
+   "short upturned nose",
+   "small narrow eyes",
+   "full lips",
+   "thin eyebrows",
+   "lean face"
+  ]
+ },
+ {
+  "id": "nm002",
+  "texto": "Official athlete ID headshot of a 33 year old Thai man, tan skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, slim build, narrow shoulders, thin neck. Distinctive face: round face, crooked broken nose bent to one side, narrow upturned monolid eyes, thin lips, thick eyebrows almost meeting in the middle, small flat ears, receding chin, lean gaunt face with hollow cheeks, slight razor irritation on the neck. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 825338077,
+  "fem": false,
+  "origem": {
+   "asia": 0.9,
+   "ocea": 0.6
+  },
+  "povo": "Thai",
+  "tom": "tan",
+  "idade": 33,
+  "peso": 0,
+  "tracos": [
+   "round face",
+   "crooked broken nose bent to one side",
+   "narrow upturned monolid eyes",
+   "thin lips",
+   "thick eyebrows almost meeting in the middle",
+   "small flat ears",
+   "receding chin",
+   "lean gaunt face with hollow cheeks",
+   "slight razor irritation on the neck"
+  ]
+ },
+ {
+  "id": "nm003",
+  "texto": "Official athlete ID headshot of a 32 year old Irish man, very pale pink skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, very heavy big build, very thick neck, rounded shoulders. Distinctive face: long narrow face, crooked broken nose bent to one side, upturned almond eyes, brown eyes, downturned mouth corners, thin eyebrows, broad forehead, protruding ears, chubby face with a soft double chin, dry weathered skin. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 36871772,
+  "fem": false,
+  "origem": {
+   "euro": 1
+  },
+  "povo": "Irish",
+  "tom": "very pale pink",
+  "idade": 32,
+  "peso": 4,
+  "tracos": [
+   "long narrow face",
+   "crooked broken nose bent to one side",
+   "upturned almond eyes",
+   "brown eyes",
+   "downturned mouth corners",
+   "thin eyebrows",
+   "broad forehead",
+   "protruding ears",
+   "chubby face with a soft double chin",
+   "dry weathered skin"
+  ]
+ },
+ {
+  "id": "nm004",
+  "texto": "Official athlete ID headshot of a 39 year old Vietnamese man, tan skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, athletic build, muscular neck. Distinctive face: wide square face, wide flat nose, deep-set eyes, thin lips, sparse light eyebrows, high forehead, subtle cheekbones, cauliflower ears from wrestling, average face fullness, dry weathered skin. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 184595715,
+  "fem": false,
+  "origem": {
+   "asia": 1,
+   "ocea": 0.4
+  },
+  "povo": "Vietnamese",
+  "tom": "tan",
+  "idade": 39,
+  "peso": 2,
+  "tracos": [
+   "wide square face",
+   "wide flat nose",
+   "deep-set eyes",
+   "thin lips",
+   "sparse light eyebrows",
+   "high forehead",
+   "subtle cheekbones",
+   "cauliflower ears from wrestling",
+   "average face fullness",
+   "dry weathered skin"
+  ]
+ },
+ {
+  "id": "nm005",
+  "texto": "Official athlete ID headshot of a 21 year old white American from the Midwest man, ruddy light skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, slim build, narrow shoulders, thin neck. Distinctive face: triangular face with a wide jaw, straight narrow nose, small narrow eyes, brown eyes, downturned mouth corners, short eyebrows, cauliflower ears from wrestling, long chin, wide cheekbones, lean gaunt face with hollow cheeks, dark circles under the eyes. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 617689414,
+  "fem": false,
+  "origem": {
+   "euro": 1
+  },
+  "povo": "white American from the Midwest",
+  "tom": "ruddy light",
+  "idade": 21,
+  "peso": 0,
+  "tracos": [
+   "triangular face with a wide jaw",
+   "straight narrow nose",
+   "small narrow eyes",
+   "brown eyes",
+   "downturned mouth corners",
+   "short eyebrows",
+   "cauliflower ears from wrestling",
+   "long chin",
+   "wide cheekbones",
+   "lean gaunt face with hollow cheeks",
+   "dark circles under the eyes"
+  ]
+ },
+ {
+  "id": "nm006",
+  "texto": "Official athlete ID headshot of a 31 year old Peruvian Andean man, reddish brown skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, slim build, narrow shoulders, thin neck. Distinctive face: long narrow face, long thin nose, close-set eyes, full lips, sparse light eyebrows, prominent brow ridge, pointed chin, high prominent cheekbones, lean gaunt face with hollow cheeks, uneven skin tone with redness. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 863826212,
+  "fem": false,
+  "origem": {
+   "lati": 1,
+   "asia": 0.3
+  },
+  "povo": "Peruvian Andean",
+  "tom": "reddish brown",
+  "idade": 31,
+  "peso": 0,
+  "tracos": [
+   "long narrow face",
+   "long thin nose",
+   "close-set eyes",
+   "full lips",
+   "sparse light eyebrows",
+   "prominent brow ridge",
+   "pointed chin",
+   "high prominent cheekbones",
+   "lean gaunt face with hollow cheeks",
+   "uneven skin tone with redness"
+  ]
+ },
+ {
+  "id": "nm007",
+  "texto": "Official athlete ID headshot of a 35 year old Italian man, olive skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, big heavyweight build, thick neck. Distinctive face: round face, big nose with a bump on the bridge, large round eyes, hazel eyes, asymmetrical mouth, low flat eyebrows, soft rounded jaw, fleshy face with full cheeks, dark circles under the eyes. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 547410898,
+  "fem": false,
+  "origem": {
+   "medi": 1,
+   "euro": 0.5
+  },
+  "povo": "Italian",
+  "tom": "olive",
+  "idade": 35,
+  "peso": 3,
+  "tracos": [
+   "round face",
+   "big nose with a bump on the bridge",
+   "large round eyes",
+   "hazel eyes",
+   "asymmetrical mouth",
+   "low flat eyebrows",
+   "soft rounded jaw",
+   "fleshy face with full cheeks",
+   "dark circles under the eyes"
+  ]
+ },
+ {
+  "id": "nm008",
+  "texto": "Official athlete ID headshot of a 28 year old Armenian man, olive skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, solid build. Distinctive face: heart-shaped face, flattened boxer nose, wide-set eyes, full lips, bushy eyebrows, small flat ears, low forehead, average face fullness, acne scars on the cheeks. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 274512087,
+  "fem": false,
+  "origem": {
+   "medi": 1
+  },
+  "povo": "Armenian",
+  "tom": "olive",
+  "idade": 28,
+  "peso": 2,
+  "tracos": [
+   "heart-shaped face",
+   "flattened boxer nose",
+   "wide-set eyes",
+   "full lips",
+   "bushy eyebrows",
+   "small flat ears",
+   "low forehead",
+   "average face fullness",
+   "acne scars on the cheeks"
+  ]
+ },
+ {
+  "id": "nm009",
+  "texto": "Official athlete ID headshot of a 21 year old Iranian man, olive skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, wiry athletic build. Distinctive face: triangular face with a wide jaw, small button nose, deep-set eyes, downturned mouth corners, thin eyebrows, cauliflower ears from wrestling, prominent brow ridge, broad flat chin, lean face, uneven skin tone with redness. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 1064127450,
+  "fem": false,
+  "origem": {
+   "medi": 1
+  },
+  "povo": "Iranian",
+  "tom": "olive",
+  "idade": 21,
+  "peso": 1,
+  "tracos": [
+   "triangular face with a wide jaw",
+   "small button nose",
+   "deep-set eyes",
+   "downturned mouth corners",
+   "thin eyebrows",
+   "cauliflower ears from wrestling",
+   "prominent brow ridge",
+   "broad flat chin",
+   "lean face",
+   "uneven skin tone with redness"
+  ]
+ },
+ {
+  "id": "nm010",
+  "texto": "Official athlete ID headshot of a 39 year old Mexican mestizo man, tan skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, slim build, narrow shoulders, thin neck. Distinctive face: long narrow face, straight narrow nose, wide-set eyes, wide mouth, thick straight eyebrows, wide cheekbones, cleft chin, lean gaunt face with hollow cheeks, acne scars on the cheeks. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 153641430,
+  "fem": false,
+  "origem": {
+   "lati": 1
+  },
+  "povo": "Mexican mestizo",
+  "tom": "tan",
+  "idade": 39,
+  "peso": 0,
+  "tracos": [
+   "long narrow face",
+   "straight narrow nose",
+   "wide-set eyes",
+   "wide mouth",
+   "thick straight eyebrows",
+   "wide cheekbones",
+   "cleft chin",
+   "lean gaunt face with hollow cheeks",
+   "acne scars on the cheeks"
+  ]
+ },
+ {
+  "id": "nm011",
+  "texto": "Official athlete ID headshot of a 27 year old white American from the Midwest man, ruddy light skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, solid build. Distinctive face: oval face, short upturned nose, hooded eyelids, hazel eyes, very full lips, thick eyebrows almost meeting in the middle, sloping forehead, subtle cheekbones, sharp angular jaw, average face fullness, scattered freckles. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 710203826,
+  "fem": false,
+  "origem": {
+   "euro": 1
+  },
+  "povo": "white American from the Midwest",
+  "tom": "ruddy light",
+  "idade": 27,
+  "peso": 2,
+  "tracos": [
+   "oval face",
+   "short upturned nose",
+   "hooded eyelids",
+   "hazel eyes",
+   "very full lips",
+   "thick eyebrows almost meeting in the middle",
+   "sloping forehead",
+   "subtle cheekbones",
+   "sharp angular jaw",
+   "average face fullness",
+   "scattered freckles"
+  ]
+ },
+ {
+  "id": "nm012",
+  "texto": "Official athlete ID headshot of a 26 year old Chechen man, light skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, athletic build, muscular neck. Distinctive face: oval face, hooked aquiline nose, large round eyes, hazel eyes, asymmetrical mouth, bushy eyebrows, weak receding jawline, average face fullness, slight razor irritation on the neck. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 1030473529,
+  "fem": false,
+  "origem": {
+   "medi": 0.9,
+   "euro": 0.5
+  },
+  "povo": "Chechen",
+  "tom": "light",
+  "idade": 26,
+  "peso": 2,
+  "tracos": [
+   "oval face",
+   "hooked aquiline nose",
+   "large round eyes",
+   "hazel eyes",
+   "asymmetrical mouth",
+   "bushy eyebrows",
+   "weak receding jawline",
+   "average face fullness",
+   "slight razor irritation on the neck"
+  ]
+ },
+ {
+  "id": "nm013",
+  "texto": "Official athlete ID headshot of a 25 year old African American man, light brown skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, slim athletic build. Distinctive face: long narrow face, bulbous round-tipped nose, close-set eyes, downturned mouth corners, thick eyebrows almost meeting in the middle, pointed chin, sloping forehead, weak receding jawline, lean gaunt face with hollow cheeks, uneven skin tone with redness. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 763929645,
+  "fem": false,
+  "origem": {
+   "afro": 1
+  },
+  "povo": "African American",
+  "tom": "light brown",
+  "idade": 25,
+  "peso": 0,
+  "tracos": [
+   "long narrow face",
+   "bulbous round-tipped nose",
+   "close-set eyes",
+   "downturned mouth corners",
+   "thick eyebrows almost meeting in the middle",
+   "pointed chin",
+   "sloping forehead",
+   "weak receding jawline",
+   "lean gaunt face with hollow cheeks",
+   "uneven skin tone with redness"
+  ]
+ },
+ {
+  "id": "nm014",
+  "texto": "Official athlete ID headshot of a 39 year old Puerto Rican man, tan skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, wiry athletic build. Distinctive face: heart-shaped face, wide flat nose, heavy-lidded sleepy eyes, thin upper lip and full lower lip, arched eyebrows, narrow forehead, lean face, a few moles. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 709963642,
+  "fem": false,
+  "origem": {
+   "lati": 1,
+   "afro": 0.4
+  },
+  "povo": "Puerto Rican",
+  "tom": "tan",
+  "idade": 39,
+  "peso": 1,
+  "tracos": [
+   "heart-shaped face",
+   "wide flat nose",
+   "heavy-lidded sleepy eyes",
+   "thin upper lip and full lower lip",
+   "arched eyebrows",
+   "narrow forehead",
+   "lean face",
+   "a few moles"
+  ]
+ },
+ {
+  "id": "nm015",
+  "texto": "Official athlete ID headshot of a 22 year old Pakistani Pashtun man, olive skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, wiry athletic build. Distinctive face: round face, crooked broken nose bent to one side, heavy-lidded sleepy eyes, asymmetrical mouth, bushy eyebrows, high forehead, protruding chin, sharp angular jaw, lean face, dry weathered skin. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 767237178,
+  "fem": false,
+  "origem": {
+   "suda": 0.8,
+   "medi": 0.6
+  },
+  "povo": "Pakistani Pashtun",
+  "tom": "olive",
+  "idade": 22,
+  "peso": 1,
+  "tracos": [
+   "round face",
+   "crooked broken nose bent to one side",
+   "heavy-lidded sleepy eyes",
+   "asymmetrical mouth",
+   "bushy eyebrows",
+   "high forehead",
+   "protruding chin",
+   "sharp angular jaw",
+   "lean face",
+   "dry weathered skin"
+  ]
+ },
+ {
+  "id": "nm016",
+  "texto": "Official athlete ID headshot of a 34 year old Maori New Zealander man, medium brown skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, stocky build, thick neck, broad shoulders. Distinctive face: diamond-shaped face, straight narrow nose, close-set eyes, thin lips, short eyebrows, high prominent cheekbones, sloping forehead, small flat ears, fleshy face with full cheeks, a few moles. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 46859076,
+  "fem": false,
+  "origem": {
+   "ocea": 1
+  },
+  "povo": "Maori New Zealander",
+  "tom": "medium brown",
+  "idade": 34,
+  "peso": 3,
+  "tracos": [
+   "diamond-shaped face",
+   "straight narrow nose",
+   "close-set eyes",
+   "thin lips",
+   "short eyebrows",
+   "high prominent cheekbones",
+   "sloping forehead",
+   "small flat ears",
+   "fleshy face with full cheeks",
+   "a few moles"
+  ]
+ },
+ {
+  "id": "nm017",
+  "texto": "Official athlete ID headshot of a 22 year old Russian man, pale skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, slim athletic build. Distinctive face: heart-shaped face, straight narrow nose, upturned almond eyes, hazel eyes, full lips, sparse light eyebrows, sloping forehead, wide cheekbones, lean gaunt face with hollow cheeks. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 595660408,
+  "fem": false,
+  "origem": {
+   "euro": 1
+  },
+  "povo": "Russian",
+  "tom": "pale",
+  "idade": 22,
+  "peso": 0,
+  "tracos": [
+   "heart-shaped face",
+   "straight narrow nose",
+   "upturned almond eyes",
+   "hazel eyes",
+   "full lips",
+   "sparse light eyebrows",
+   "sloping forehead",
+   "wide cheekbones",
+   "lean gaunt face with hollow cheeks"
+  ]
+ },
+ {
+  "id": "nm018",
+  "texto": "Official athlete ID headshot of a 25 year old Georgian from the Caucasus man, light olive skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, athletic build, muscular neck. Distinctive face: rectangular face, short upturned nose, hooded eyelids, green eyes, full lips, short eyebrows, pointed chin, narrow forehead, subtle cheekbones, average face fullness, large visible pores. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 1067065454,
+  "fem": false,
+  "origem": {
+   "medi": 1,
+   "euro": 0.4
+  },
+  "povo": "Georgian from the Caucasus",
+  "tom": "light olive",
+  "idade": 25,
+  "peso": 2,
+  "tracos": [
+   "rectangular face",
+   "short upturned nose",
+   "hooded eyelids",
+   "green eyes",
+   "full lips",
+   "short eyebrows",
+   "pointed chin",
+   "narrow forehead",
+   "subtle cheekbones",
+   "average face fullness",
+   "large visible pores"
+  ]
+ },
+ {
+  "id": "nm019",
+  "texto": "Official athlete ID headshot of a 37 year old Portuguese-Brazilian man, light olive skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, big heavyweight build, thick neck. Distinctive face: rectangular face, crooked broken nose bent to one side, large round eyes, hazel eyes, asymmetrical mouth, sparse light eyebrows, high prominent cheekbones, fleshy face with full cheeks. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 442268129,
+  "fem": false,
+  "origem": {
+   "medi": 0.9,
+   "euro": 0.6,
+   "lati": 0.5
+  },
+  "povo": "Portuguese-Brazilian",
+  "tom": "light olive",
+  "idade": 37,
+  "peso": 3,
+  "tracos": [
+   "rectangular face",
+   "crooked broken nose bent to one side",
+   "large round eyes",
+   "hazel eyes",
+   "asymmetrical mouth",
+   "sparse light eyebrows",
+   "high prominent cheekbones",
+   "fleshy face with full cheeks"
+  ]
+ },
+ {
+  "id": "nm020",
+  "texto": "Official athlete ID headshot of a 25 year old Korean man, light skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, athletic build, muscular neck. Distinctive face: diamond-shaped face, broad nose with wide nostrils, monolid eyes, very full lips, bushy eyebrows, narrow forehead, small flat ears, protruding chin, average face fullness, large visible pores. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 784834327,
+  "fem": false,
+  "origem": {
+   "asia": 1
+  },
+  "povo": "Korean",
+  "tom": "light",
+  "idade": 25,
+  "peso": 2,
+  "tracos": [
+   "diamond-shaped face",
+   "broad nose with wide nostrils",
+   "monolid eyes",
+   "very full lips",
+   "bushy eyebrows",
+   "narrow forehead",
+   "small flat ears",
+   "protruding chin",
+   "average face fullness",
+   "large visible pores"
+  ]
+ },
+ {
+  "id": "nm021",
+  "texto": "Official athlete ID headshot of a 23 year old Maori New Zealander man, light brown skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, solid build. Distinctive face: round face, bulbous round-tipped nose, slightly asymmetrical eyes, downturned mouth corners, thin eyebrows, protruding chin, subtle cheekbones, sloping forehead, average face fullness. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 578356197,
+  "fem": false,
+  "origem": {
+   "ocea": 1
+  },
+  "povo": "Maori New Zealander",
+  "tom": "light brown",
+  "idade": 23,
+  "peso": 2,
+  "tracos": [
+   "round face",
+   "bulbous round-tipped nose",
+   "slightly asymmetrical eyes",
+   "downturned mouth corners",
+   "thin eyebrows",
+   "protruding chin",
+   "subtle cheekbones",
+   "sloping forehead",
+   "average face fullness"
+  ]
+ },
+ {
+  "id": "nm022",
+  "texto": "Official athlete ID headshot of a 31 year old Chinese Han man, light beige skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, solid build. Distinctive face: rectangular face, short upturned nose, epicanthic eyes with a slight double eyelid, downturned mouth corners, arched eyebrows, short chin, wide cheekbones, narrow tapered jaw, average face fullness. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 64833511,
+  "fem": false,
+  "origem": {
+   "asia": 1
+  },
+  "povo": "Chinese Han",
+  "tom": "light beige",
+  "idade": 31,
+  "peso": 2,
+  "tracos": [
+   "rectangular face",
+   "short upturned nose",
+   "epicanthic eyes with a slight double eyelid",
+   "downturned mouth corners",
+   "arched eyebrows",
+   "short chin",
+   "wide cheekbones",
+   "narrow tapered jaw",
+   "average face fullness"
+  ]
+ },
+ {
+  "id": "nm023",
+  "texto": "Official athlete ID headshot of a 27 year old Kazakh man, tan skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, solid build. Distinctive face: wide square face, long thin nose, small narrow eyes, thin upper lip and full lower lip, thin eyebrows, receding chin, average face fullness, dark circles under the eyes. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 846686509,
+  "fem": false,
+  "origem": {
+   "asia": 1,
+   "medi": 0.3
+  },
+  "povo": "Kazakh",
+  "tom": "tan",
+  "idade": 27,
+  "peso": 2,
+  "tracos": [
+   "wide square face",
+   "long thin nose",
+   "small narrow eyes",
+   "thin upper lip and full lower lip",
+   "thin eyebrows",
+   "receding chin",
+   "average face fullness",
+   "dark circles under the eyes"
+  ]
+ },
+ {
+  "id": "nm024",
+  "texto": "Official athlete ID headshot of a 27 year old Russian man, pale skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, athletic build, muscular neck. Distinctive face: short wide face, long thin nose, close-set eyes, green eyes, very full lips, arched eyebrows, protruding chin, sloping forehead, narrow tapered jaw, average face fullness, a small scar on one eyebrow. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 927204199,
+  "fem": false,
+  "origem": {
+   "euro": 1
+  },
+  "povo": "Russian",
+  "tom": "pale",
+  "idade": 27,
+  "peso": 2,
+  "tracos": [
+   "short wide face",
+   "long thin nose",
+   "close-set eyes",
+   "green eyes",
+   "very full lips",
+   "arched eyebrows",
+   "protruding chin",
+   "sloping forehead",
+   "narrow tapered jaw",
+   "average face fullness",
+   "a small scar on one eyebrow"
+  ]
+ },
+ {
+  "id": "nm025",
+  "texto": "Official athlete ID headshot of a 27 year old mixed-race Brazilian pardo man, light brown skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, athletic build, muscular neck. Distinctive face: oval face, wide flat nose, small narrow eyes, small mouth, thick eyebrows almost meeting in the middle, heavy square jaw, protruding chin, average face fullness, dark circles under the eyes. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 355522302,
+  "fem": false,
+  "origem": {
+   "lati": 1,
+   "afro": 0.4
+  },
+  "povo": "mixed-race Brazilian pardo",
+  "tom": "light brown",
+  "idade": 27,
+  "peso": 2,
+  "tracos": [
+   "oval face",
+   "wide flat nose",
+   "small narrow eyes",
+   "small mouth",
+   "thick eyebrows almost meeting in the middle",
+   "heavy square jaw",
+   "protruding chin",
+   "average face fullness",
+   "dark circles under the eyes"
+  ]
+ },
+ {
+  "id": "nm026",
+  "texto": "Official athlete ID headshot of a 25 year old Maori New Zealander man, medium brown skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, slim build, narrow shoulders, thin neck. Distinctive face: long narrow face, straight narrow nose, wide-set eyes, thin upper lip and full lower lip, thick eyebrows almost meeting in the middle, receding chin, broad forehead, flat cheekbones, lean gaunt face with hollow cheeks. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 872808519,
+  "fem": false,
+  "origem": {
+   "ocea": 1
+  },
+  "povo": "Maori New Zealander",
+  "tom": "medium brown",
+  "idade": 25,
+  "peso": 0,
+  "tracos": [
+   "long narrow face",
+   "straight narrow nose",
+   "wide-set eyes",
+   "thin upper lip and full lower lip",
+   "thick eyebrows almost meeting in the middle",
+   "receding chin",
+   "broad forehead",
+   "flat cheekbones",
+   "lean gaunt face with hollow cheeks"
+  ]
+ },
+ {
+  "id": "nm027",
+  "texto": "Official athlete ID headshot of a 29 year old mixed-race Brazilian pardo man, light brown skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, athletic build. Distinctive face: oval face, bulbous round-tipped nose, wide-set eyes, thin lips, thin eyebrows, wide cheekbones, lean face, a small scar on one eyebrow. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 58786237,
+  "fem": false,
+  "origem": {
+   "lati": 1,
+   "afro": 0.4
+  },
+  "povo": "mixed-race Brazilian pardo",
+  "tom": "light brown",
+  "idade": 29,
+  "peso": 1,
+  "tracos": [
+   "oval face",
+   "bulbous round-tipped nose",
+   "wide-set eyes",
+   "thin lips",
+   "thin eyebrows",
+   "wide cheekbones",
+   "lean face",
+   "a small scar on one eyebrow"
+  ]
+ },
+ {
+  "id": "nm028",
+  "texto": "Official athlete ID headshot of a 24 year old Turkish man, olive skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, wiry athletic build. Distinctive face: heart-shaped face, crooked broken nose bent to one side, slightly protruding eyes, full lips, sparse light eyebrows, wide jaw, protruding ears, lean face, acne scars on the cheeks. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 665847266,
+  "fem": false,
+  "origem": {
+   "medi": 1
+  },
+  "povo": "Turkish",
+  "tom": "olive",
+  "idade": 24,
+  "peso": 1,
+  "tracos": [
+   "heart-shaped face",
+   "crooked broken nose bent to one side",
+   "slightly protruding eyes",
+   "full lips",
+   "sparse light eyebrows",
+   "wide jaw",
+   "protruding ears",
+   "lean face",
+   "acne scars on the cheeks"
+  ]
+ },
+ {
+  "id": "nm029",
+  "texto": "Official athlete ID headshot of a 36 year old Spanish man, light olive skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, athletic build, muscular neck. Distinctive face: long narrow face, straight narrow nose, heavy-lidded sleepy eyes, dark brown eyes, very full lips, thick straight eyebrows, narrow forehead, protruding ears, soft rounded jaw, average face fullness, slight razor irritation on the neck. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 821575984,
+  "fem": false,
+  "origem": {
+   "medi": 1,
+   "euro": 0.5
+  },
+  "povo": "Spanish",
+  "tom": "light olive",
+  "idade": 36,
+  "peso": 2,
+  "tracos": [
+   "long narrow face",
+   "straight narrow nose",
+   "heavy-lidded sleepy eyes",
+   "dark brown eyes",
+   "very full lips",
+   "thick straight eyebrows",
+   "narrow forehead",
+   "protruding ears",
+   "soft rounded jaw",
+   "average face fullness",
+   "slight razor irritation on the neck"
+  ]
+ },
+ {
+  "id": "nm030",
+  "texto": "Official athlete ID headshot of a 28 year old Nigerian man, dark brown skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, wiry athletic build. Distinctive face: triangular face with a wide jaw, crooked broken nose bent to one side, slightly protruding eyes, downturned mouth corners, thick straight eyebrows, narrow forehead, small flat ears, pointed chin, lean face, a few moles. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 632619732,
+  "fem": false,
+  "origem": {
+   "afro": 1
+  },
+  "povo": "Nigerian",
+  "tom": "dark brown",
+  "idade": 28,
+  "peso": 1,
+  "tracos": [
+   "triangular face with a wide jaw",
+   "crooked broken nose bent to one side",
+   "slightly protruding eyes",
+   "downturned mouth corners",
+   "thick straight eyebrows",
+   "narrow forehead",
+   "small flat ears",
+   "pointed chin",
+   "lean face",
+   "a few moles"
+  ]
+ },
+ {
+  "id": "nm031",
+  "texto": "Official athlete ID headshot of a 29 year old white American from the Midwest man, ruddy light skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, athletic build. Distinctive face: wide square face, crooked broken nose bent to one side, upturned almond eyes, light brown eyes, wide mouth, low flat eyebrows, protruding chin, cauliflower ears from wrestling, lean face. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 402459399,
+  "fem": false,
+  "origem": {
+   "euro": 1
+  },
+  "povo": "white American from the Midwest",
+  "tom": "ruddy light",
+  "idade": 29,
+  "peso": 1,
+  "tracos": [
+   "wide square face",
+   "crooked broken nose bent to one side",
+   "upturned almond eyes",
+   "light brown eyes",
+   "wide mouth",
+   "low flat eyebrows",
+   "protruding chin",
+   "cauliflower ears from wrestling",
+   "lean face"
+  ]
+ },
+ {
+  "id": "nm032",
+  "texto": "Official athlete ID headshot of a 26 year old English man, pale pink skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, big heavyweight build, thick neck. Distinctive face: oval face, small button nose, close-set eyes, brown eyes, wide mouth, bushy eyebrows, narrow forehead, sharp angular jaw, fleshy face with full cheeks, scattered freckles. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 835345410,
+  "fem": false,
+  "origem": {
+   "euro": 1
+  },
+  "povo": "English",
+  "tom": "pale pink",
+  "idade": 26,
+  "peso": 3,
+  "tracos": [
+   "oval face",
+   "small button nose",
+   "close-set eyes",
+   "brown eyes",
+   "wide mouth",
+   "bushy eyebrows",
+   "narrow forehead",
+   "sharp angular jaw",
+   "fleshy face with full cheeks",
+   "scattered freckles"
+  ]
+ },
+ {
+  "id": "nm033",
+  "texto": "Official athlete ID headshot of a 27 year old English man, pale pink skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, slim athletic build. Distinctive face: rectangular face, broad nose with wide nostrils, upturned almond eyes, light brown eyes, full lips, thick straight eyebrows, sloping forehead, large ears, lean gaunt face with hollow cheeks, slight razor irritation on the neck. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 1024749957,
+  "fem": false,
+  "origem": {
+   "euro": 1
+  },
+  "povo": "English",
+  "tom": "pale pink",
+  "idade": 27,
+  "peso": 0,
+  "tracos": [
+   "rectangular face",
+   "broad nose with wide nostrils",
+   "upturned almond eyes",
+   "light brown eyes",
+   "full lips",
+   "thick straight eyebrows",
+   "sloping forehead",
+   "large ears",
+   "lean gaunt face with hollow cheeks",
+   "slight razor irritation on the neck"
+  ]
+ },
+ {
+  "id": "nm034",
+  "texto": "Official athlete ID headshot of a 32 year old Samoan man, light brown skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, slim athletic build. Distinctive face: triangular face with a wide jaw, small button nose, deep-set eyes, small mouth, bushy eyebrows, high forehead, wide jaw, high prominent cheekbones, lean gaunt face with hollow cheeks, a small scar on the cheek. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 683610633,
+  "fem": false,
+  "origem": {
+   "ocea": 1
+  },
+  "povo": "Samoan",
+  "tom": "light brown",
+  "idade": 32,
+  "peso": 0,
+  "tracos": [
+   "triangular face with a wide jaw",
+   "small button nose",
+   "deep-set eyes",
+   "small mouth",
+   "bushy eyebrows",
+   "high forehead",
+   "wide jaw",
+   "high prominent cheekbones",
+   "lean gaunt face with hollow cheeks",
+   "a small scar on the cheek"
+  ]
+ },
+ {
+  "id": "nm035",
+  "texto": "Official athlete ID headshot of a 31 year old Dagestani man, light skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, slim athletic build. Distinctive face: wide square face, wide flat nose, upturned almond eyes, brown eyes, thin upper lip and full lower lip, thin eyebrows, high forehead, cauliflower ears from wrestling, lean gaunt face with hollow cheeks, smooth young skin. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 640546207,
+  "fem": false,
+  "origem": {
+   "medi": 1,
+   "euro": 0.4
+  },
+  "povo": "Dagestani",
+  "tom": "light",
+  "idade": 31,
+  "peso": 0,
+  "tracos": [
+   "wide square face",
+   "wide flat nose",
+   "upturned almond eyes",
+   "brown eyes",
+   "thin upper lip and full lower lip",
+   "thin eyebrows",
+   "high forehead",
+   "cauliflower ears from wrestling",
+   "lean gaunt face with hollow cheeks",
+   "smooth young skin"
+  ]
+ },
+ {
+  "id": "nm036",
+  "texto": "Official athlete ID headshot of a 23 year old Senegalese man, very dark skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, athletic build, muscular neck. Distinctive face: wide square face, hooked aquiline nose, slightly asymmetrical eyes, wide mouth, bushy eyebrows, sloping forehead, subtle cheekbones, receding chin, average face fullness, oily skin shine on forehead and nose. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 703336064,
+  "fem": false,
+  "origem": {
+   "afro": 1
+  },
+  "povo": "Senegalese",
+  "tom": "very dark",
+  "idade": 23,
+  "peso": 2,
+  "tracos": [
+   "wide square face",
+   "hooked aquiline nose",
+   "slightly asymmetrical eyes",
+   "wide mouth",
+   "bushy eyebrows",
+   "sloping forehead",
+   "subtle cheekbones",
+   "receding chin",
+   "average face fullness",
+   "oily skin shine on forehead and nose"
+  ]
+ },
+ {
+  "id": "nm037",
+  "texto": "Official athlete ID headshot of a 28 year old Indian Punjabi man, light brown skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, wiry athletic build. Distinctive face: short wide face, crooked broken nose bent to one side, deep-set eyes, asymmetrical mouth, bushy eyebrows, high forehead, weak receding jawline, lean face. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 708546886,
+  "fem": false,
+  "origem": {
+   "suda": 1
+  },
+  "povo": "Indian Punjabi",
+  "tom": "light brown",
+  "idade": 28,
+  "peso": 1,
+  "tracos": [
+   "short wide face",
+   "crooked broken nose bent to one side",
+   "deep-set eyes",
+   "asymmetrical mouth",
+   "bushy eyebrows",
+   "high forehead",
+   "weak receding jawline",
+   "lean face"
+  ]
+ },
+ {
+  "id": "nm038",
+  "texto": "Official athlete ID headshot of a 24 year old Polish man, light beige skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, slim build, narrow shoulders, thin neck. Distinctive face: triangular face with a wide jaw, crooked broken nose bent to one side, deep-set eyes, gray-blue eyes, thin lips, thick straight eyebrows, narrow tapered jaw, subtle cheekbones, lean gaunt face with hollow cheeks, dry weathered skin. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 143083667,
+  "fem": false,
+  "origem": {
+   "euro": 1
+  },
+  "povo": "Polish",
+  "tom": "light beige",
+  "idade": 24,
+  "peso": 0,
+  "tracos": [
+   "triangular face with a wide jaw",
+   "crooked broken nose bent to one side",
+   "deep-set eyes",
+   "gray-blue eyes",
+   "thin lips",
+   "thick straight eyebrows",
+   "narrow tapered jaw",
+   "subtle cheekbones",
+   "lean gaunt face with hollow cheeks",
+   "dry weathered skin"
+  ]
+ },
+ {
+  "id": "nm039",
+  "texto": "Official athlete ID headshot of a 36 year old Pakistani Pashtun man, olive skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, athletic build, muscular neck. Distinctive face: long narrow face, broad nose with wide nostrils, slightly protruding eyes, downturned mouth corners, thin eyebrows, heavy square jaw, small flat ears, average face fullness, dry weathered skin. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 285259096,
+  "fem": false,
+  "origem": {
+   "suda": 0.8,
+   "medi": 0.6
+  },
+  "povo": "Pakistani Pashtun",
+  "tom": "olive",
+  "idade": 36,
+  "peso": 2,
+  "tracos": [
+   "long narrow face",
+   "broad nose with wide nostrils",
+   "slightly protruding eyes",
+   "downturned mouth corners",
+   "thin eyebrows",
+   "heavy square jaw",
+   "small flat ears",
+   "average face fullness",
+   "dry weathered skin"
+  ]
+ },
+ {
+  "id": "nm040",
+  "texto": "Official athlete ID headshot of a 19 year old Afro-Brazilian man, medium brown skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, athletic build. Distinctive face: short wide face, small button nose, downturned eyes, thin upper lip and full lower lip, bushy eyebrows, receding chin, subtle cheekbones, large ears, lean face, smooth young skin. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 49397895,
+  "fem": false,
+  "origem": {
+   "afro": 1,
+   "lati": 0.4
+  },
+  "povo": "Afro-Brazilian",
+  "tom": "medium brown",
+  "idade": 19,
+  "peso": 1,
+  "tracos": [
+   "short wide face",
+   "small button nose",
+   "downturned eyes",
+   "thin upper lip and full lower lip",
+   "bushy eyebrows",
+   "receding chin",
+   "subtle cheekbones",
+   "large ears",
+   "lean face",
+   "smooth young skin"
+  ]
+ },
+ {
+  "id": "nm041",
+  "texto": "Official athlete ID headshot of a 38 year old Ukrainian man, light beige skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, solid build. Distinctive face: oval face, straight narrow nose, small narrow eyes, light brown eyes, full lips, short eyebrows, narrow tapered jaw, high prominent cheekbones, protruding chin, average face fullness, a small scar on the cheek. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 710603148,
+  "fem": false,
+  "origem": {
+   "euro": 1
+  },
+  "povo": "Ukrainian",
+  "tom": "light beige",
+  "idade": 38,
+  "peso": 2,
+  "tracos": [
+   "oval face",
+   "straight narrow nose",
+   "small narrow eyes",
+   "light brown eyes",
+   "full lips",
+   "short eyebrows",
+   "narrow tapered jaw",
+   "high prominent cheekbones",
+   "protruding chin",
+   "average face fullness",
+   "a small scar on the cheek"
+  ]
+ },
+ {
+  "id": "nm042",
+  "texto": "Official athlete ID headshot of a 23 year old French man, light skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, slim athletic build. Distinctive face: diamond-shaped face, wide flat nose, downturned eyes, blue eyes, very full lips, arched eyebrows, broad flat chin, small flat ears, lean gaunt face with hollow cheeks, acne scars on the cheeks. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 889215361,
+  "fem": false,
+  "origem": {
+   "euro": 0.8,
+   "medi": 0.5
+  },
+  "povo": "French",
+  "tom": "light",
+  "idade": 23,
+  "peso": 0,
+  "tracos": [
+   "diamond-shaped face",
+   "wide flat nose",
+   "downturned eyes",
+   "blue eyes",
+   "very full lips",
+   "arched eyebrows",
+   "broad flat chin",
+   "small flat ears",
+   "lean gaunt face with hollow cheeks",
+   "acne scars on the cheeks"
+  ]
+ },
+ {
+  "id": "nm043",
+  "texto": "Official athlete ID headshot of a 34 year old Uzbek man, tan skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, solid build. Distinctive face: oval face, hooked aquiline nose, deep-set eyes, thin lips, arched eyebrows, narrow forehead, pointed chin, average face fullness, large visible pores. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 748017462,
+  "fem": false,
+  "origem": {
+   "asia": 0.7,
+   "medi": 0.7
+  },
+  "povo": "Uzbek",
+  "tom": "tan",
+  "idade": 34,
+  "peso": 2,
+  "tracos": [
+   "oval face",
+   "hooked aquiline nose",
+   "deep-set eyes",
+   "thin lips",
+   "arched eyebrows",
+   "narrow forehead",
+   "pointed chin",
+   "average face fullness",
+   "large visible pores"
+  ]
+ },
+ {
+  "id": "nm044",
+  "texto": "Official athlete ID headshot of a 39 year old Dutch man, pale pink skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, big heavyweight build with some body fat. Distinctive face: diamond-shaped face, crooked broken nose bent to one side, slightly asymmetrical eyes, gray-blue eyes, thin lips, thick eyebrows almost meeting in the middle, sloping forehead, heavy square jaw, cleft chin, chubby face with a soft double chin, dry weathered skin. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 697619772,
+  "fem": false,
+  "origem": {
+   "euro": 1
+  },
+  "povo": "Dutch",
+  "tom": "pale pink",
+  "idade": 39,
+  "peso": 4,
+  "tracos": [
+   "diamond-shaped face",
+   "crooked broken nose bent to one side",
+   "slightly asymmetrical eyes",
+   "gray-blue eyes",
+   "thin lips",
+   "thick eyebrows almost meeting in the middle",
+   "sloping forehead",
+   "heavy square jaw",
+   "cleft chin",
+   "chubby face with a soft double chin",
+   "dry weathered skin"
+  ]
+ },
+ {
+  "id": "nm045",
+  "texto": "Official athlete ID headshot of a 25 year old Tongan man, medium brown skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, very heavy big build, very thick neck, rounded shoulders. Distinctive face: round face, short upturned nose, slightly asymmetrical eyes, thin lips, short eyebrows, cleft chin, cauliflower ears from wrestling, narrow forehead, chubby face with a soft double chin, dry weathered skin. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 722999744,
+  "fem": false,
+  "origem": {
+   "ocea": 1
+  },
+  "povo": "Tongan",
+  "tom": "medium brown",
+  "idade": 25,
+  "peso": 4,
+  "tracos": [
+   "round face",
+   "short upturned nose",
+   "slightly asymmetrical eyes",
+   "thin lips",
+   "short eyebrows",
+   "cleft chin",
+   "cauliflower ears from wrestling",
+   "narrow forehead",
+   "chubby face with a soft double chin",
+   "dry weathered skin"
+  ]
+ },
+ {
+  "id": "nm046",
+  "texto": "Official athlete ID headshot of a 28 year old African American man, light brown skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, athletic build. Distinctive face: wide square face, small button nose, close-set eyes, downturned mouth corners, thin eyebrows, small flat ears, wide jaw, lean face, large visible pores. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 635676356,
+  "fem": false,
+  "origem": {
+   "afro": 1
+  },
+  "povo": "African American",
+  "tom": "light brown",
+  "idade": 28,
+  "peso": 1,
+  "tracos": [
+   "wide square face",
+   "small button nose",
+   "close-set eyes",
+   "downturned mouth corners",
+   "thin eyebrows",
+   "small flat ears",
+   "wide jaw",
+   "lean face",
+   "large visible pores"
+  ]
+ },
+ {
+  "id": "nm047",
+  "texto": "Official athlete ID headshot of a 31 year old Jamaican man, dark brown skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, slim athletic build. Distinctive face: long narrow face, flattened boxer nose, heavy-lidded sleepy eyes, thin upper lip and full lower lip, thick straight eyebrows, flat cheekbones, small flat ears, high forehead, lean gaunt face with hollow cheeks, slight razor irritation on the neck. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 192111688,
+  "fem": false,
+  "origem": {
+   "afro": 1
+  },
+  "povo": "Jamaican",
+  "tom": "dark brown",
+  "idade": 31,
+  "peso": 0,
+  "tracos": [
+   "long narrow face",
+   "flattened boxer nose",
+   "heavy-lidded sleepy eyes",
+   "thin upper lip and full lower lip",
+   "thick straight eyebrows",
+   "flat cheekbones",
+   "small flat ears",
+   "high forehead",
+   "lean gaunt face with hollow cheeks",
+   "slight razor irritation on the neck"
+  ]
+ },
+ {
+  "id": "nm048",
+  "texto": "Official athlete ID headshot of a 27 year old Ghanaian man, deep dark brown skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, big heavyweight build, thick neck. Distinctive face: oval face, small button nose, large round eyes, thin lips, bushy eyebrows, high prominent cheekbones, wide jaw, fleshy face with full cheeks, oily skin shine on forehead and nose. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 375963228,
+  "fem": false,
+  "origem": {
+   "afro": 1
+  },
+  "povo": "Ghanaian",
+  "tom": "deep dark brown",
+  "idade": 27,
+  "peso": 3,
+  "tracos": [
+   "oval face",
+   "small button nose",
+   "large round eyes",
+   "thin lips",
+   "bushy eyebrows",
+   "high prominent cheekbones",
+   "wide jaw",
+   "fleshy face with full cheeks",
+   "oily skin shine on forehead and nose"
+  ]
+ },
+ {
+  "id": "nm049",
+  "texto": "Official athlete ID headshot of a 23 year old Lebanese man, olive skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, solid build. Distinctive face: short wide face, flattened boxer nose, close-set eyes, small mouth, arched eyebrows, long chin, sharp angular jaw, average face fullness, a few moles. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 635766989,
+  "fem": false,
+  "origem": {
+   "medi": 1
+  },
+  "povo": "Lebanese",
+  "tom": "olive",
+  "idade": 23,
+  "peso": 2,
+  "tracos": [
+   "short wide face",
+   "flattened boxer nose",
+   "close-set eyes",
+   "small mouth",
+   "arched eyebrows",
+   "long chin",
+   "sharp angular jaw",
+   "average face fullness",
+   "a few moles"
+  ]
+ },
+ {
+  "id": "nm050",
+  "texto": "Official athlete ID headshot of a 29 year old Puerto Rican man, light brown skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, wiry athletic build. Distinctive face: heart-shaped face, straight narrow nose, downturned eyes, downturned mouth corners, thick straight eyebrows, short chin, prominent brow ridge, lean face. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 67578502,
+  "fem": false,
+  "origem": {
+   "lati": 1,
+   "afro": 0.4
+  },
+  "povo": "Puerto Rican",
+  "tom": "light brown",
+  "idade": 29,
+  "peso": 1,
+  "tracos": [
+   "heart-shaped face",
+   "straight narrow nose",
+   "downturned eyes",
+   "downturned mouth corners",
+   "thick straight eyebrows",
+   "short chin",
+   "prominent brow ridge",
+   "lean face"
+  ]
+ },
+ {
+  "id": "nm051",
+  "texto": "Official athlete ID headshot of a 27 year old Mongolian man, tan skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, big heavyweight build, thick neck. Distinctive face: wide square face, short upturned nose, monolid eyes, very full lips, thick straight eyebrows, receding chin, large ears, high prominent cheekbones, fleshy face with full cheeks, smooth young skin. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 267194310,
+  "fem": false,
+  "origem": {
+   "asia": 1
+  },
+  "povo": "Mongolian",
+  "tom": "tan",
+  "idade": 27,
+  "peso": 3,
+  "tracos": [
+   "wide square face",
+   "short upturned nose",
+   "monolid eyes",
+   "very full lips",
+   "thick straight eyebrows",
+   "receding chin",
+   "large ears",
+   "high prominent cheekbones",
+   "fleshy face with full cheeks",
+   "smooth young skin"
+  ]
+ },
+ {
+  "id": "nm052",
+  "texto": "Official athlete ID headshot of a 19 year old Ukrainian man, light beige skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, wiry athletic build. Distinctive face: triangular face with a wide jaw, small button nose, slightly protruding eyes, blue eyes, wide mouth, thick straight eyebrows, short chin, sharp angular jaw, flat cheekbones, lean face, uneven skin tone with redness. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 109172321,
+  "fem": false,
+  "origem": {
+   "euro": 1
+  },
+  "povo": "Ukrainian",
+  "tom": "light beige",
+  "idade": 19,
+  "peso": 1,
+  "tracos": [
+   "triangular face with a wide jaw",
+   "small button nose",
+   "slightly protruding eyes",
+   "blue eyes",
+   "wide mouth",
+   "thick straight eyebrows",
+   "short chin",
+   "sharp angular jaw",
+   "flat cheekbones",
+   "lean face",
+   "uneven skin tone with redness"
+  ]
+ },
+ {
+  "id": "nm053",
+  "texto": "Official athlete ID headshot of a 24 year old Filipino man, medium brown skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, athletic build, muscular neck. Distinctive face: round face, hooked aquiline nose, deep-set eyes, full lips, sparse light eyebrows, broad flat chin, wide cheekbones, average face fullness, a small scar on the cheek. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 866588567,
+  "fem": false,
+  "origem": {
+   "ocea": 0.9,
+   "asia": 0.7
+  },
+  "povo": "Filipino",
+  "tom": "medium brown",
+  "idade": 24,
+  "peso": 2,
+  "tracos": [
+   "round face",
+   "hooked aquiline nose",
+   "deep-set eyes",
+   "full lips",
+   "sparse light eyebrows",
+   "broad flat chin",
+   "wide cheekbones",
+   "average face fullness",
+   "a small scar on the cheek"
+  ]
+ },
+ {
+  "id": "nm054",
+  "texto": "Official athlete ID headshot of a 43 year old Japanese man, light beige skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, athletic build, muscular neck. Distinctive face: heart-shaped face, crooked broken nose bent to one side, puffy monolid eyes, full lips, low flat eyebrows, weak receding jawline, cleft chin, prominent brow ridge, average face fullness. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 227408402,
+  "fem": false,
+  "origem": {
+   "asia": 1
+  },
+  "povo": "Japanese",
+  "tom": "light beige",
+  "idade": 43,
+  "peso": 2,
+  "tracos": [
+   "heart-shaped face",
+   "crooked broken nose bent to one side",
+   "puffy monolid eyes",
+   "full lips",
+   "low flat eyebrows",
+   "weak receding jawline",
+   "cleft chin",
+   "prominent brow ridge",
+   "average face fullness"
+  ]
+ },
+ {
+  "id": "nm055",
+  "texto": "Official athlete ID headshot of a 29 year old mixed-race Brazilian pardo man, light brown skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, slim athletic build. Distinctive face: long narrow face, straight narrow nose, hooded eyelids, thin upper lip and full lower lip, thick straight eyebrows, pointed chin, high forehead, lean gaunt face with hollow cheeks, dry weathered skin. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 607371488,
+  "fem": false,
+  "origem": {
+   "lati": 1,
+   "afro": 0.4
+  },
+  "povo": "mixed-race Brazilian pardo",
+  "tom": "light brown",
+  "idade": 29,
+  "peso": 0,
+  "tracos": [
+   "long narrow face",
+   "straight narrow nose",
+   "hooded eyelids",
+   "thin upper lip and full lower lip",
+   "thick straight eyebrows",
+   "pointed chin",
+   "high forehead",
+   "lean gaunt face with hollow cheeks",
+   "dry weathered skin"
+  ]
+ },
+ {
+  "id": "nm056",
+  "texto": "Official athlete ID headshot of a 28 year old Moroccan man, olive skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, big heavyweight build, thick neck. Distinctive face: long narrow face, long thin nose, close-set eyes, full lips, thin eyebrows, narrow tapered jaw, large ears, fleshy face with full cheeks, a small scar on the cheek. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 283999586,
+  "fem": false,
+  "origem": {
+   "medi": 1
+  },
+  "povo": "Moroccan",
+  "tom": "olive",
+  "idade": 28,
+  "peso": 3,
+  "tracos": [
+   "long narrow face",
+   "long thin nose",
+   "close-set eyes",
+   "full lips",
+   "thin eyebrows",
+   "narrow tapered jaw",
+   "large ears",
+   "fleshy face with full cheeks",
+   "a small scar on the cheek"
+  ]
+ },
+ {
+  "id": "nm057",
+  "texto": "Official athlete ID headshot of a 23 year old South African Zulu man, dark brown skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, solid build. Distinctive face: diamond-shaped face, flattened boxer nose, downturned eyes, very full lips, thin eyebrows, average face fullness, scattered freckles. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 773289076,
+  "fem": false,
+  "origem": {
+   "afro": 1
+  },
+  "povo": "South African Zulu",
+  "tom": "dark brown",
+  "idade": 23,
+  "peso": 2,
+  "tracos": [
+   "diamond-shaped face",
+   "flattened boxer nose",
+   "downturned eyes",
+   "very full lips",
+   "thin eyebrows",
+   "average face fullness",
+   "scattered freckles"
+  ]
+ },
+ {
+  "id": "nm058",
+  "texto": "Official athlete ID headshot of a 26 year old Indian Punjabi man, light brown skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, athletic build, muscular neck. Distinctive face: round face, small button nose, close-set eyes, very full lips, bushy eyebrows, protruding ears, sharp angular jaw, prominent brow ridge, average face fullness, dry weathered skin. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 1071489980,
+  "fem": false,
+  "origem": {
+   "suda": 1
+  },
+  "povo": "Indian Punjabi",
+  "tom": "light brown",
+  "idade": 26,
+  "peso": 2,
+  "tracos": [
+   "round face",
+   "small button nose",
+   "close-set eyes",
+   "very full lips",
+   "bushy eyebrows",
+   "protruding ears",
+   "sharp angular jaw",
+   "prominent brow ridge",
+   "average face fullness",
+   "dry weathered skin"
+  ]
+ },
+ {
+  "id": "nm059",
+  "texto": "Official athlete ID headshot of a 23 year old Indonesian man, medium brown skin, completely shaved smooth bald head with a naturally rounded skull, razor-smooth scalp, freshly clean-shaven smooth cheeks and chin, shirtless, athletic build, muscular neck. Distinctive face: diamond-shaped face, big nose with a bump on the bridge, heavy-lidded sleepy eyes, thin upper lip and full lower lip, short eyebrows, high prominent cheekbones, large ears, cleft chin, average face fullness, large visible pores. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 402347613,
+  "fem": false,
+  "origem": {
+   "ocea": 0.9,
+   "asia": 0.6
+  },
+  "povo": "Indonesian",
+  "tom": "medium brown",
+  "idade": 23,
+  "peso": 2,
+  "tracos": [
+   "diamond-shaped face",
+   "big nose with a bump on the bridge",
+   "heavy-lidded sleepy eyes",
+   "thin upper lip and full lower lip",
+   "short eyebrows",
+   "high prominent cheekbones",
+   "large ears",
+   "cleft chin",
+   "average face fullness",
+   "large visible pores"
+  ]
+ },
+ {
+  "id": "nw000",
+  "texto": "Official athlete ID headshot of a 28 year old Spanish woman, light olive skin, completely shaved smooth bald head with a naturally rounded skull, no makeup, wearing a plain black strapless athletic top, wiry athletic build. Distinctive face: diamond-shaped face, big nose with a bump on the bridge, slightly protruding eyes, hazel eyes, very full lips, low flat eyebrows, cleft chin, large ears, broad forehead, lean face, scattered freckles. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 70272340,
+  "fem": true,
+  "origem": {
+   "medi": 1,
+   "euro": 0.5
+  },
+  "povo": "Spanish",
+  "tom": "light olive",
+  "idade": 28,
+  "peso": 1,
+  "tracos": [
+   "diamond-shaped face",
+   "big nose with a bump on the bridge",
+   "slightly protruding eyes",
+   "hazel eyes",
+   "very full lips",
+   "low flat eyebrows",
+   "cleft chin",
+   "large ears",
+   "broad forehead",
+   "lean face",
+   "scattered freckles"
+  ]
+ },
+ {
+  "id": "nw001",
+  "texto": "Official athlete ID headshot of a 24 year old Georgian from the Caucasus woman, light skin, completely shaved smooth bald head with a naturally rounded skull, no makeup, wearing a plain black strapless athletic top, big heavyweight build, thick neck. Distinctive face: wide square face, wide flat nose, slightly asymmetrical eyes, green eyes, thin lips, bushy eyebrows, low forehead, small flat ears, wide cheekbones, fleshy face with full cheeks, large visible pores. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 131729491,
+  "fem": true,
+  "origem": {
+   "medi": 1,
+   "euro": 0.4
+  },
+  "povo": "Georgian from the Caucasus",
+  "tom": "light",
+  "idade": 24,
+  "peso": 3,
+  "tracos": [
+   "wide square face",
+   "wide flat nose",
+   "slightly asymmetrical eyes",
+   "green eyes",
+   "thin lips",
+   "bushy eyebrows",
+   "low forehead",
+   "small flat ears",
+   "wide cheekbones",
+   "fleshy face with full cheeks",
+   "large visible pores"
+  ]
+ },
+ {
+  "id": "nw002",
+  "texto": "Official athlete ID headshot of a 23 year old Mexican mestizo woman, light brown skin, completely shaved smooth bald head with a naturally rounded skull, no makeup, wearing a plain black strapless athletic top, very heavy big build, very thick neck, rounded shoulders. Distinctive face: oval face, flattened boxer nose, upturned almond eyes, wide mouth, thin eyebrows, prominent brow ridge, chubby face with a soft double chin, dry weathered skin. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 754595755,
+  "fem": true,
+  "origem": {
+   "lati": 1
+  },
+  "povo": "Mexican mestizo",
+  "tom": "light brown",
+  "idade": 23,
+  "peso": 4,
+  "tracos": [
+   "oval face",
+   "flattened boxer nose",
+   "upturned almond eyes",
+   "wide mouth",
+   "thin eyebrows",
+   "prominent brow ridge",
+   "chubby face with a soft double chin",
+   "dry weathered skin"
+  ]
+ },
+ {
+  "id": "nw003",
+  "texto": "Official athlete ID headshot of a 33 year old Mexican mestizo woman, light brown skin, completely shaved smooth bald head with a naturally rounded skull, no makeup, wearing a plain black strapless athletic top, athletic build. Distinctive face: wide square face, big nose with a bump on the bridge, heavy-lidded sleepy eyes, full lips, thick eyebrows almost meeting in the middle, sloping forehead, sharp angular jaw, subtle cheekbones, lean face, a few moles. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 683223693,
+  "fem": true,
+  "origem": {
+   "lati": 1
+  },
+  "povo": "Mexican mestizo",
+  "tom": "light brown",
+  "idade": 33,
+  "peso": 1,
+  "tracos": [
+   "wide square face",
+   "big nose with a bump on the bridge",
+   "heavy-lidded sleepy eyes",
+   "full lips",
+   "thick eyebrows almost meeting in the middle",
+   "sloping forehead",
+   "sharp angular jaw",
+   "subtle cheekbones",
+   "lean face",
+   "a few moles"
+  ]
+ },
+ {
+  "id": "nw004",
+  "texto": "Official athlete ID headshot of a 43 year old Irish woman, very pale pink skin, completely shaved smooth bald head with a naturally rounded skull, no makeup, wearing a plain black strapless athletic top, solid build. Distinctive face: wide square face, big nose with a bump on the bridge, downturned eyes, green eyes, thin lips, thick straight eyebrows, soft rounded jaw, broad flat chin, high forehead, average face fullness. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 568750635,
+  "fem": true,
+  "origem": {
+   "euro": 1
+  },
+  "povo": "Irish",
+  "tom": "very pale pink",
+  "idade": 43,
+  "peso": 2,
+  "tracos": [
+   "wide square face",
+   "big nose with a bump on the bridge",
+   "downturned eyes",
+   "green eyes",
+   "thin lips",
+   "thick straight eyebrows",
+   "soft rounded jaw",
+   "broad flat chin",
+   "high forehead",
+   "average face fullness"
+  ]
+ },
+ {
+  "id": "nw005",
+  "texto": "Official athlete ID headshot of a 38 year old Kazakh woman, light beige skin, completely shaved smooth bald head with a naturally rounded skull, no makeup, wearing a plain black strapless athletic top, solid build. Distinctive face: short wide face, short upturned nose, small monolid eyes, asymmetrical mouth, thin eyebrows, prominent brow ridge, subtle cheekbones, average face fullness, acne scars on the cheeks. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 995613088,
+  "fem": true,
+  "origem": {
+   "asia": 1,
+   "medi": 0.3
+  },
+  "povo": "Kazakh",
+  "tom": "light beige",
+  "idade": 38,
+  "peso": 2,
+  "tracos": [
+   "short wide face",
+   "short upturned nose",
+   "small monolid eyes",
+   "asymmetrical mouth",
+   "thin eyebrows",
+   "prominent brow ridge",
+   "subtle cheekbones",
+   "average face fullness",
+   "acne scars on the cheeks"
+  ]
+ },
+ {
+  "id": "nw006",
+  "texto": "Official athlete ID headshot of a 24 year old Samoan woman, light brown skin, completely shaved smooth bald head with a naturally rounded skull, no makeup, wearing a plain black strapless athletic top, big heavyweight build, thick neck. Distinctive face: triangular face with a wide jaw, bulbous round-tipped nose, heavy-lidded sleepy eyes, wide mouth, sparse light eyebrows, protruding ears, subtle cheekbones, fleshy face with full cheeks, oily skin shine on forehead and nose. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 633468333,
+  "fem": true,
+  "origem": {
+   "ocea": 1
+  },
+  "povo": "Samoan",
+  "tom": "light brown",
+  "idade": 24,
+  "peso": 3,
+  "tracos": [
+   "triangular face with a wide jaw",
+   "bulbous round-tipped nose",
+   "heavy-lidded sleepy eyes",
+   "wide mouth",
+   "sparse light eyebrows",
+   "protruding ears",
+   "subtle cheekbones",
+   "fleshy face with full cheeks",
+   "oily skin shine on forehead and nose"
+  ]
+ },
+ {
+  "id": "nw007",
+  "texto": "Official athlete ID headshot of a 35 year old mixed-race Brazilian pardo woman, medium brown skin, completely shaved smooth bald head with a naturally rounded skull, no makeup, wearing a plain black strapless athletic top, athletic build. Distinctive face: rectangular face, flattened boxer nose, slightly asymmetrical eyes, wide mouth, arched eyebrows, narrow tapered jaw, wide cheekbones, lean face, dark circles under the eyes. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 833370629,
+  "fem": true,
+  "origem": {
+   "lati": 1,
+   "afro": 0.4
+  },
+  "povo": "mixed-race Brazilian pardo",
+  "tom": "medium brown",
+  "idade": 35,
+  "peso": 1,
+  "tracos": [
+   "rectangular face",
+   "flattened boxer nose",
+   "slightly asymmetrical eyes",
+   "wide mouth",
+   "arched eyebrows",
+   "narrow tapered jaw",
+   "wide cheekbones",
+   "lean face",
+   "dark circles under the eyes"
+  ]
+ },
+ {
+  "id": "nw008",
+  "texto": "Official athlete ID headshot of a 26 year old Maori New Zealander woman, medium brown skin, completely shaved smooth bald head with a naturally rounded skull, no makeup, wearing a plain black strapless athletic top, athletic build. Distinctive face: diamond-shaped face, long thin nose, deep-set eyes, thin upper lip and full lower lip, thin eyebrows, long chin, wide cheekbones, lean face. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 632852329,
+  "fem": true,
+  "origem": {
+   "ocea": 1
+  },
+  "povo": "Maori New Zealander",
+  "tom": "medium brown",
+  "idade": 26,
+  "peso": 1,
+  "tracos": [
+   "diamond-shaped face",
+   "long thin nose",
+   "deep-set eyes",
+   "thin upper lip and full lower lip",
+   "thin eyebrows",
+   "long chin",
+   "wide cheekbones",
+   "lean face"
+  ]
+ },
+ {
+  "id": "nw009",
+  "texto": "Official athlete ID headshot of a 30 year old African American woman, medium brown skin, completely shaved smooth bald head with a naturally rounded skull, no makeup, wearing a plain black strapless athletic top, athletic build. Distinctive face: rectangular face, small button nose, slightly asymmetrical eyes, full lips, short eyebrows, lean face, a few moles. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 349078345,
+  "fem": true,
+  "origem": {
+   "afro": 1
+  },
+  "povo": "African American",
+  "tom": "medium brown",
+  "idade": 30,
+  "peso": 1,
+  "tracos": [
+   "rectangular face",
+   "small button nose",
+   "slightly asymmetrical eyes",
+   "full lips",
+   "short eyebrows",
+   "lean face",
+   "a few moles"
+  ]
+ },
+ {
+  "id": "nw010",
+  "texto": "Official athlete ID headshot of a 31 year old white American from the Midwest woman, ruddy light skin, completely shaved smooth bald head with a naturally rounded skull, no makeup, wearing a plain black strapless athletic top, athletic build. Distinctive face: oval face, bulbous round-tipped nose, downturned eyes, blue eyes, downturned mouth corners, bushy eyebrows, prominent brow ridge, broad flat chin, protruding ears, lean face, scattered freckles. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 756211224,
+  "fem": true,
+  "origem": {
+   "euro": 1
+  },
+  "povo": "white American from the Midwest",
+  "tom": "ruddy light",
+  "idade": 31,
+  "peso": 1,
+  "tracos": [
+   "oval face",
+   "bulbous round-tipped nose",
+   "downturned eyes",
+   "blue eyes",
+   "downturned mouth corners",
+   "bushy eyebrows",
+   "prominent brow ridge",
+   "broad flat chin",
+   "protruding ears",
+   "lean face",
+   "scattered freckles"
+  ]
+ },
+ {
+  "id": "nw011",
+  "texto": "Official athlete ID headshot of a 29 year old Dutch woman, pale pink skin, completely shaved smooth bald head with a naturally rounded skull, no makeup, wearing a plain black strapless athletic top, wiry athletic build. Distinctive face: oval face, wide flat nose, slightly protruding eyes, blue eyes, small mouth, bushy eyebrows, sloping forehead, wide jaw, high prominent cheekbones, lean face, smooth young skin. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 106530350,
+  "fem": true,
+  "origem": {
+   "euro": 1
+  },
+  "povo": "Dutch",
+  "tom": "pale pink",
+  "idade": 29,
+  "peso": 1,
+  "tracos": [
+   "oval face",
+   "wide flat nose",
+   "slightly protruding eyes",
+   "blue eyes",
+   "small mouth",
+   "bushy eyebrows",
+   "sloping forehead",
+   "wide jaw",
+   "high prominent cheekbones",
+   "lean face",
+   "smooth young skin"
+  ]
+ },
+ {
+  "id": "nw012",
+  "texto": "Official athlete ID headshot of a 19 year old Georgian from the Caucasus woman, light olive skin, completely shaved smooth bald head with a naturally rounded skull, no makeup, wearing a plain black strapless athletic top, stocky build, thick neck, broad shoulders. Distinctive face: short wide face, bulbous round-tipped nose, large round eyes, green eyes, very full lips, thick eyebrows almost meeting in the middle, high prominent cheekbones, sharp angular jaw, fleshy face with full cheeks, a few moles. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 563197390,
+  "fem": true,
+  "origem": {
+   "medi": 1,
+   "euro": 0.4
+  },
+  "povo": "Georgian from the Caucasus",
+  "tom": "light olive",
+  "idade": 19,
+  "peso": 3,
+  "tracos": [
+   "short wide face",
+   "bulbous round-tipped nose",
+   "large round eyes",
+   "green eyes",
+   "very full lips",
+   "thick eyebrows almost meeting in the middle",
+   "high prominent cheekbones",
+   "sharp angular jaw",
+   "fleshy face with full cheeks",
+   "a few moles"
+  ]
+ },
+ {
+  "id": "nw013",
+  "texto": "Official athlete ID headshot of a 23 year old Thai woman, tan skin, completely shaved smooth bald head with a naturally rounded skull, no makeup, wearing a plain black strapless athletic top, big heavyweight build, thick neck. Distinctive face: long narrow face, bulbous round-tipped nose, small monolid eyes, small mouth, thick eyebrows almost meeting in the middle, high forehead, fleshy face with full cheeks, oily skin shine on forehead and nose. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 758170947,
+  "fem": true,
+  "origem": {
+   "asia": 0.9,
+   "ocea": 0.6
+  },
+  "povo": "Thai",
+  "tom": "tan",
+  "idade": 23,
+  "peso": 3,
+  "tracos": [
+   "long narrow face",
+   "bulbous round-tipped nose",
+   "small monolid eyes",
+   "small mouth",
+   "thick eyebrows almost meeting in the middle",
+   "high forehead",
+   "fleshy face with full cheeks",
+   "oily skin shine on forehead and nose"
+  ]
+ },
+ {
+  "id": "nw014",
+  "texto": "Official athlete ID headshot of a 29 year old Spanish woman, olive skin, completely shaved smooth bald head with a naturally rounded skull, no makeup, wearing a plain black strapless athletic top, solid build. Distinctive face: oval face, short upturned nose, upturned almond eyes, hazel eyes, downturned mouth corners, sparse light eyebrows, flat cheekbones, soft rounded jaw, high forehead, average face fullness, oily skin shine on forehead and nose. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 519235473,
+  "fem": true,
+  "origem": {
+   "medi": 1,
+   "euro": 0.5
+  },
+  "povo": "Spanish",
+  "tom": "olive",
+  "idade": 29,
+  "peso": 2,
+  "tracos": [
+   "oval face",
+   "short upturned nose",
+   "upturned almond eyes",
+   "hazel eyes",
+   "downturned mouth corners",
+   "sparse light eyebrows",
+   "flat cheekbones",
+   "soft rounded jaw",
+   "high forehead",
+   "average face fullness",
+   "oily skin shine on forehead and nose"
+  ]
+ },
+ {
+  "id": "nw015",
+  "texto": "Official athlete ID headshot of a 27 year old Irish woman, pale freckled skin, completely shaved smooth bald head with a naturally rounded skull, no makeup, wearing a plain black strapless athletic top, athletic build, muscular neck. Distinctive face: long narrow face, flattened boxer nose, hooded eyelids, brown eyes, asymmetrical mouth, sparse light eyebrows, receding chin, high prominent cheekbones, high forehead, average face fullness, uneven skin tone with redness. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 314711883,
+  "fem": true,
+  "origem": {
+   "euro": 1
+  },
+  "povo": "Irish",
+  "tom": "pale freckled",
+  "idade": 27,
+  "peso": 2,
+  "tracos": [
+   "long narrow face",
+   "flattened boxer nose",
+   "hooded eyelids",
+   "brown eyes",
+   "asymmetrical mouth",
+   "sparse light eyebrows",
+   "receding chin",
+   "high prominent cheekbones",
+   "high forehead",
+   "average face fullness",
+   "uneven skin tone with redness"
+  ]
+ },
+ {
+  "id": "nw016",
+  "texto": "Official athlete ID headshot of a 25 year old Ecuadorian woman, medium brown skin, completely shaved smooth bald head with a naturally rounded skull, no makeup, wearing a plain black strapless athletic top, solid build. Distinctive face: diamond-shaped face, bulbous round-tipped nose, deep-set eyes, thin upper lip and full lower lip, thick eyebrows almost meeting in the middle, flat cheekbones, soft rounded jaw, average face fullness, dark circles under the eyes. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 16406267,
+  "fem": true,
+  "origem": {
+   "lati": 1
+  },
+  "povo": "Ecuadorian",
+  "tom": "medium brown",
+  "idade": 25,
+  "peso": 2,
+  "tracos": [
+   "diamond-shaped face",
+   "bulbous round-tipped nose",
+   "deep-set eyes",
+   "thin upper lip and full lower lip",
+   "thick eyebrows almost meeting in the middle",
+   "flat cheekbones",
+   "soft rounded jaw",
+   "average face fullness",
+   "dark circles under the eyes"
+  ]
+ },
+ {
+  "id": "nw017",
+  "texto": "Official athlete ID headshot of a 41 year old Congolese woman, very dark skin, completely shaved smooth bald head with a naturally rounded skull, no makeup, wearing a plain black strapless athletic top, wiry athletic build. Distinctive face: wide square face, flattened boxer nose, hooded eyelids, very full lips, low flat eyebrows, protruding ears, broad forehead, lean face, oily skin shine on forehead and nose. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 594766359,
+  "fem": true,
+  "origem": {
+   "afro": 1
+  },
+  "povo": "Congolese",
+  "tom": "very dark",
+  "idade": 41,
+  "peso": 1,
+  "tracos": [
+   "wide square face",
+   "flattened boxer nose",
+   "hooded eyelids",
+   "very full lips",
+   "low flat eyebrows",
+   "protruding ears",
+   "broad forehead",
+   "lean face",
+   "oily skin shine on forehead and nose"
+  ]
+ },
+ {
+  "id": "nw018",
+  "texto": "Official athlete ID headshot of a 33 year old Senegalese woman, very dark skin, completely shaved smooth bald head with a naturally rounded skull, no makeup, wearing a plain black strapless athletic top, solid build. Distinctive face: diamond-shaped face, bulbous round-tipped nose, close-set eyes, downturned mouth corners, low flat eyebrows, sloping forehead, subtle cheekbones, small flat ears, average face fullness, smooth young skin. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 893907824,
+  "fem": true,
+  "origem": {
+   "afro": 1
+  },
+  "povo": "Senegalese",
+  "tom": "very dark",
+  "idade": 33,
+  "peso": 2,
+  "tracos": [
+   "diamond-shaped face",
+   "bulbous round-tipped nose",
+   "close-set eyes",
+   "downturned mouth corners",
+   "low flat eyebrows",
+   "sloping forehead",
+   "subtle cheekbones",
+   "small flat ears",
+   "average face fullness",
+   "smooth young skin"
+  ]
+ },
+ {
+  "id": "nw019",
+  "texto": "Official athlete ID headshot of a 22 year old Cameroonian woman, very dark skin, completely shaved smooth bald head with a naturally rounded skull, no makeup, wearing a plain black strapless athletic top, solid build. Distinctive face: diamond-shaped face, big nose with a bump on the bridge, downturned eyes, very full lips, sparse light eyebrows, pointed chin, broad forehead, average face fullness, uneven skin tone with redness. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 319524672,
+  "fem": true,
+  "origem": {
+   "afro": 1
+  },
+  "povo": "Cameroonian",
+  "tom": "very dark",
+  "idade": 22,
+  "peso": 2,
+  "tracos": [
+   "diamond-shaped face",
+   "big nose with a bump on the bridge",
+   "downturned eyes",
+   "very full lips",
+   "sparse light eyebrows",
+   "pointed chin",
+   "broad forehead",
+   "average face fullness",
+   "uneven skin tone with redness"
+  ]
+ },
+ {
+  "id": "nw020",
+  "texto": "Official athlete ID headshot of a 23 year old Italian woman, light olive skin, completely shaved smooth bald head with a naturally rounded skull, no makeup, wearing a plain black strapless athletic top, athletic build. Distinctive face: oval face, crooked broken nose bent to one side, deep-set eyes, hazel eyes, thin upper lip and full lower lip, thick straight eyebrows, broad flat chin, low forehead, lean face. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 192620910,
+  "fem": true,
+  "origem": {
+   "medi": 1,
+   "euro": 0.5
+  },
+  "povo": "Italian",
+  "tom": "light olive",
+  "idade": 23,
+  "peso": 1,
+  "tracos": [
+   "oval face",
+   "crooked broken nose bent to one side",
+   "deep-set eyes",
+   "hazel eyes",
+   "thin upper lip and full lower lip",
+   "thick straight eyebrows",
+   "broad flat chin",
+   "low forehead",
+   "lean face"
+  ]
+ },
+ {
+  "id": "nw021",
+  "texto": "Official athlete ID headshot of a 33 year old Korean woman, light skin, completely shaved smooth bald head with a naturally rounded skull, no makeup, wearing a plain black strapless athletic top, athletic build. Distinctive face: short wide face, small button nose, monolid eyes, very full lips, sparse light eyebrows, high prominent cheekbones, narrow forehead, lean face, a few moles. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 49212534,
+  "fem": true,
+  "origem": {
+   "asia": 1
+  },
+  "povo": "Korean",
+  "tom": "light",
+  "idade": 33,
+  "peso": 1,
+  "tracos": [
+   "short wide face",
+   "small button nose",
+   "monolid eyes",
+   "very full lips",
+   "sparse light eyebrows",
+   "high prominent cheekbones",
+   "narrow forehead",
+   "lean face",
+   "a few moles"
+  ]
+ },
+ {
+  "id": "nw022",
+  "texto": "Official athlete ID headshot of a 30 year old Ecuadorian woman, tan skin, completely shaved smooth bald head with a naturally rounded skull, no makeup, wearing a plain black strapless athletic top, big heavyweight build, thick neck. Distinctive face: oval face, bulbous round-tipped nose, upturned almond eyes, thin lips, arched eyebrows, subtle cheekbones, narrow tapered jaw, fleshy face with full cheeks. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 712325348,
+  "fem": true,
+  "origem": {
+   "lati": 1
+  },
+  "povo": "Ecuadorian",
+  "tom": "tan",
+  "idade": 30,
+  "peso": 3,
+  "tracos": [
+   "oval face",
+   "bulbous round-tipped nose",
+   "upturned almond eyes",
+   "thin lips",
+   "arched eyebrows",
+   "subtle cheekbones",
+   "narrow tapered jaw",
+   "fleshy face with full cheeks"
+  ]
+ },
+ {
+  "id": "nw023",
+  "texto": "Official athlete ID headshot of a 20 year old Chechen woman, light skin, completely shaved smooth bald head with a naturally rounded skull, no makeup, wearing a plain black strapless athletic top, solid build. Distinctive face: long narrow face, flattened boxer nose, slightly asymmetrical eyes, brown eyes, full lips, low flat eyebrows, short chin, broad forehead, average face fullness, oily skin shine on forehead and nose. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 947510114,
+  "fem": true,
+  "origem": {
+   "medi": 0.9,
+   "euro": 0.5
+  },
+  "povo": "Chechen",
+  "tom": "light",
+  "idade": 20,
+  "peso": 2,
+  "tracos": [
+   "long narrow face",
+   "flattened boxer nose",
+   "slightly asymmetrical eyes",
+   "brown eyes",
+   "full lips",
+   "low flat eyebrows",
+   "short chin",
+   "broad forehead",
+   "average face fullness",
+   "oily skin shine on forehead and nose"
+  ]
+ },
+ {
+  "id": "nw024",
+  "texto": "Official athlete ID headshot of a 30 year old South African Zulu woman, dark brown skin, completely shaved smooth bald head with a naturally rounded skull, no makeup, wearing a plain black strapless athletic top, athletic build. Distinctive face: long narrow face, hooked aquiline nose, wide-set eyes, wide mouth, short eyebrows, narrow forehead, protruding chin, lean face, uneven skin tone with redness. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 1026603149,
+  "fem": true,
+  "origem": {
+   "afro": 1
+  },
+  "povo": "South African Zulu",
+  "tom": "dark brown",
+  "idade": 30,
+  "peso": 1,
+  "tracos": [
+   "long narrow face",
+   "hooked aquiline nose",
+   "wide-set eyes",
+   "wide mouth",
+   "short eyebrows",
+   "narrow forehead",
+   "protruding chin",
+   "lean face",
+   "uneven skin tone with redness"
+  ]
+ },
+ {
+  "id": "nw025",
+  "texto": "Official athlete ID headshot of a 36 year old Portuguese-Brazilian woman, tanned skin, completely shaved smooth bald head with a naturally rounded skull, no makeup, wearing a plain black strapless athletic top, wiry athletic build. Distinctive face: long narrow face, wide flat nose, wide-set eyes, green eyes, downturned mouth corners, arched eyebrows, pointed chin, wide cheekbones, lean face, dry weathered skin. Neutral relaxed expression, mouth closed. Real unretouched photo, natural skin texture with visible pores and fine peach fuzz, slight natural facial asymmetry, ordinary-looking person, not a model. Plain light gray seamless studio background, one large frontal softbox slightly above the camera, soft even exposure, neutral white balance, 85mm lens, sharp focus. Head and bare shoulders centered, whole head visible with space above, looking straight at the camera.",
+  "semente": 688924435,
+  "fem": true,
+  "origem": {
+   "medi": 0.9,
+   "euro": 0.6,
+   "lati": 0.5
+  },
+  "povo": "Portuguese-Brazilian",
+  "tom": "tanned",
+  "idade": 36,
+  "peso": 1,
+  "tracos": [
+   "long narrow face",
+   "wide flat nose",
+   "wide-set eyes",
+   "green eyes",
+   "downturned mouth corners",
+   "arched eyebrows",
+   "pointed chin",
+   "wide cheekbones",
+   "lean face",
+   "dry weathered skin"
+  ]
+ }
+]

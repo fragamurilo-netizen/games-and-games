@@ -334,7 +334,7 @@ func measurements() -> void:
 		f.birth_year -= 24
 		var old_spec := Pose.generated_spec(w, f)
 		var aged := Pose.Studio.recipe(old_spec)
-		check(aged.parts == head.parts and aged.marks.w > head.marks.w, "Idade marca a pele sem trocar o rosto")
+		check(aged.parts == head.parts and aged.years.x > head.years.x + 0.3, "Idade marca a pele sem trocar o rosto")
 		var gesture := old_spec.duplicate(true)
 		gesture.look.ex = 1
 		var smile := Pose.Studio.recipe(gesture)

@@ -230,6 +230,11 @@ func set_pose(value: int) -> void:
 	_compose()
 
 
+## Rosto em janela quadrada ou em pé: a foto do retrato basta. O corpo só entra em janela larga e nas outras poses.
+func whole_photo() -> bool:
+	return pose == FACE and size.x <= size.y * 1.02
+
+
 ## Quadro mostrado, em alturas de cabeça a partir do queixo do atleta.
 func view_rect() -> Rect2:
 	var params := _session.params
@@ -251,6 +256,10 @@ func view_rect() -> Rect2:
 	if pose == FACE:
 		# A mesma proporção de crânio e busto da foto quadrada da ficha.
 		frame = square
+		if whole_photo():
+			# O retrato já é a pessoa inteira até o peito: enche a janela sem precisar do corpo.
+			var wide := size.x / size.y * square.size.y
+			return Rect2(square.get_center().x - wide * 0.5, square.position.y, wide, square.size.y)
 	else:
 		var top := square.position.y - 0.03
 		var low := waist + (0.24 if pose == HALF else 0.86)
@@ -295,7 +304,7 @@ func _compose() -> void:
 		m.set_shader_parameter(&"thread", _rgb(_kit.thread))
 	_torso.material = m
 	# O corpo só aparece com a cabeça: nada de vulto sem rosto na tela.
-	_torso.visible = texture != null
+	_torso.visible = texture != null and not whole_photo()
 	if pose == BELT:
 		if _prize == null:
 			_prize = _layer(1)
@@ -318,6 +327,7 @@ func _compose() -> void:
 	_face.position = (area.position - view.position) * unit
 	_face.size = area.size * unit
 	(_face.material as ShaderMaterial).set_shader_parameter(&"chin", (-area.position.y) / area.size.y)
+	(_face.material as ShaderMaterial).set_shader_parameter(&"whole", whole_photo())
 
 
 ## O cinturão abraça a cintura: a chapa fica de frente e as pontas somem atrás

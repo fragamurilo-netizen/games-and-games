@@ -2,6 +2,14 @@
 
 **Vai continuar o trabalho agora? Comece pela [PASSAGEM.md](PASSAGEM.md):** estado da 4.21, pendências e próximo passo.
 
+## Rodada 250 de 29/12/2026 — Rostos da 4.22 (FaceGen 5), em andamento
+
+[Estado, comparação com o PR #341, testes e como continuar](ROSTOS_FACEGEN_4_22.md). Base `9a74c49` da 4.21.2, sem mudar versão nem código.
+
+- **Não juntar à 4.22 ainda.** O banco tem 24 pessoas fotografadas, 2 cabelos e 2 barbas; faltam 358 fotos da fila.
+- Foto da pessoa inteira na malha do crânio ao ombro, medidas humanas (`face_dna.gd`), expressões e idades que movem o rosto (`face_motion.gd`).
+- Reprovam por falta de gente no banco: `portrait_cast_probe` e `portrait_likeness_test`.
+
 ## Rodada 249 de 28/12/2026 — CagePulse MMA 4.21.2 (versionCode 283) — Arte dos cartazes leve
 
 Pedido do dono, com a 4.21.1 instalada: "opçao rapida de deixar sem a arte pq ta deixando o jogo lento, talvez deixe a arte, mas use o retrato de foto ou o 3d pode ser?"

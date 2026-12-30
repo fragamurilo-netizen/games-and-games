@@ -13,6 +13,8 @@ imagens ficam em `data/retratos/` e a montagem em
 - **Pessoas novas, corpos e cinturões**: gerados para o jogo com RealVisXL V5.0
   Lightning (licença CreativeML Open RAIL++-M). São adultos fictícios em roupa
   de luta ou de treino.
+- **Banco do FaceGen 5** (em andamento, `tools/facegen/`): pessoas, cabelos, expressões e
+  idades geradas com FLUX.2 klein 4B, da Black Forest Labs (Apache 2.0). São adultos fictícios.
 - Nenhuma foto do elenco, do aparelho ou da internet entra neste banco. Fotos
   oficiais serviram só de referência para medir os lutadores reais, e o jogo
   leva apenas os números (`data/world/scan_rostos.json`). Sem medida, o atleta

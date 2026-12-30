@@ -1,0 +1,1122 @@
+[
+ {
+  "id": "hm000",
+  "base": "nm031",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "dark brown hair in a short buzz cut all over",
+  "barba": "light stubble",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with dark brown hair in a short buzz cut all over, and with light stubble. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm001",
+  "base": "nm011",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "short light brown crew cut with tapered sides",
+  "barba": "a short trimmed full beard",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with short light brown crew cut with tapered sides, and with a short trimmed full beard. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm002",
+  "base": "tm005",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "short textured crop with a high skin fade, dark blond hair",
+  "barba": "a medium full blond-brown beard",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with short textured crop with a high skin fade, dark blond hair, and with a medium full blond-brown beard. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm003",
+  "base": "nm024",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "classic side part, short dark brown hair neatly combed",
+  "barba": "no beard, clean-shaven",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with classic side part, short dark brown hair neatly combed, and no beard, clean-shaven. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm004",
+  "base": "nm033",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "ginger red short messy hair",
+  "barba": "a full ginger red beard, medium length",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with ginger red short messy hair, and with a full ginger red beard, medium length. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm005",
+  "base": "nm017",
+  "tipo": "longo",
+  "tex": "ondulado",
+  "cabelo": "shoulder-length loose wavy brown hair",
+  "barba": "a full brown beard",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with shoulder-length loose wavy brown hair, and with a full brown beard. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm006",
+  "base": "nm032",
+  "tipo": "longo",
+  "tex": "liso",
+  "cabelo": "long straight blond hair falling over the shoulders",
+  "barba": "a short blond beard",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with long straight blond hair falling over the shoulders, and with a short blond beard. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm007",
+  "base": "nm005",
+  "tipo": "preso",
+  "tex": "liso",
+  "cabelo": "long brown hair pulled back tightly into a man bun",
+  "barba": "a thick full brown beard",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with long brown hair pulled back tightly into a man bun, and with a thick full brown beard. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm008",
+  "base": "nm038",
+  "tipo": "mullet",
+  "tex": "ondulado",
+  "cabelo": "a light brown mullet, short on top and long at the back of the neck",
+  "barba": "a thick mustache only, no beard",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with a light brown mullet, short on top and long at the back of the neck, and with a thick mustache only, no beard. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm009",
+  "base": "nm003",
+  "tipo": "moicano",
+  "tex": "liso",
+  "cabelo": "a short mohawk with fully shaved sides, dark brown hair",
+  "barba": "a goatee with mustache",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with a short mohawk with fully shaved sides, dark brown hair, and with a goatee with mustache. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm010",
+  "base": "nm041",
+  "tipo": "ralo",
+  "tex": "liso",
+  "cabelo": "a receding hairline with thin short brown hair, high temples",
+  "barba": "heavy stubble",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with a receding hairline with thin short brown hair, high temples, and with heavy stubble. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm011",
+  "base": "nm017",
+  "tipo": "ralo",
+  "tex": "liso",
+  "cabelo": "advanced male pattern baldness, bald on top with short brown hair only on the sides",
+  "barba": "a short full brown beard",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with advanced male pattern baldness, bald on top with short brown hair only on the sides, and with a short full brown beard. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm012",
+  "base": "nm041",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "medium-length blond hair slicked back",
+  "barba": "light blond stubble",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with medium-length blond hair slicked back, and with light blond stubble. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm013",
+  "base": "nm011",
+  "tipo": "",
+  "tex": "ondulado",
+  "cabelo": "messy medium-length wavy dark blond hair",
+  "barba": "a patchy thin beard",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with messy medium-length wavy dark blond hair, and with a patchy thin beard. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm014",
+  "base": "nm032",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "short spiky platinum bleached blond hair with dark roots",
+  "barba": "no beard, clean-shaven",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with short spiky platinum bleached blond hair with dark roots, and no beard, clean-shaven. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm015",
+  "base": "nm033",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "short salt and pepper gray hair, neat cut",
+  "barba": "a short salt and pepper gray beard",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with short salt and pepper gray hair, neat cut, and with a short salt and pepper gray beard. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm016",
+  "base": "nm003",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "white-gray short hair",
+  "barba": "a full white-gray beard",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with white-gray short hair, and with a full white-gray beard. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm017",
+  "base": "nm031",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "high and tight military cut, brown hair",
+  "barba": "no beard, clean-shaven",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with high and tight military cut, brown hair, and no beard, clean-shaven. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm018",
+  "base": "nm024",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "undercut with long top slicked back, dark brown hair, shaved sides",
+  "barba": "a long thick brown beard reaching the upper chest",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with undercut with long top slicked back, dark brown hair, shaved sides, and with a long thick brown beard reaching the upper chest. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm019",
+  "base": "tm005",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "middle part curtain hair, light brown, medium length",
+  "barba": "a thin young mustache and sparse chin hair",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with middle part curtain hair, light brown, medium length, and with a thin young mustache and sparse chin hair. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm020",
+  "base": "nm018",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "thick black short hair with a mid fade and a small quiff",
+  "barba": "a dense black boxed beard with sharp edges",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with thick black short hair with a mid fade and a small quiff, and with a dense black boxed beard with sharp edges. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm021",
+  "base": "nm028",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "black buzz cut with skin fade and straight line-up",
+  "barba": "a long full black beard without mustache, shaved upper lip",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with black buzz cut with skin fade and straight line-up, and with a long full black beard without mustache, shaved upper lip. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm022",
+  "base": "nm009",
+  "tipo": "",
+  "tex": "ondulado",
+  "cabelo": "thick wavy black hair, medium length, pushed back",
+  "barba": "a thick black mustache and heavy stubble",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with thick wavy black hair, medium length, pushed back, and with a thick black mustache and heavy stubble. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm023",
+  "base": "nm019",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "short black hair combed forward with a straight fringe",
+  "barba": "a full thick black beard, medium length",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with short black hair combed forward with a straight fringe, and with a full thick black beard, medium length. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm024",
+  "base": "nm008",
+  "tipo": "",
+  "tex": "cacho",
+  "cabelo": "short curly black hair with faded sides",
+  "barba": "heavy black stubble",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with short curly black hair with faded sides, and with heavy black stubble. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm025",
+  "base": "nm035",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "black pompadour with tapered sides",
+  "barba": "a van dyke goatee with mustache",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with black pompadour with tapered sides, and with a van dyke goatee with mustache. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm026",
+  "base": "nm007",
+  "tipo": "ralo",
+  "tex": "liso",
+  "cabelo": "short black hair with a deep receding hairline and widow's peak",
+  "barba": "a dense short black beard",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with short black hair with a deep receding hairline and widow's peak, and with a dense short black beard. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm027",
+  "base": "tm000",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "shaved head with dark stubble shadow on the scalp",
+  "barba": "a very long full black beard reaching the chest",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with shaved head with dark stubble shadow on the scalp, and with a very long full black beard reaching the chest. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm028",
+  "base": "nm018",
+  "tipo": "longo",
+  "tex": "ondulado",
+  "cabelo": "long wavy dark brown hair down to the shoulders",
+  "barba": "a full dark beard",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with long wavy dark brown hair down to the shoulders, and with a full dark beard. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm029",
+  "base": "nm029",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "very short dark brown hair with a low taper",
+  "barba": "a chin strap beard along the jawline with a thin mustache",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with very short dark brown hair with a low taper, and with a chin strap beard along the jawline with a thin mustache. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm030",
+  "base": "nm012",
+  "tipo": "topo",
+  "tex": "liso",
+  "cabelo": "long black top tied in a small top knot, shaved sides",
+  "barba": "a short boxed black beard",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with long black top tied in a small top knot, shaved sides, and with a short boxed black beard. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm031",
+  "base": "tm007",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "black Edgar cut with a straight blunt fringe and high skin fade",
+  "barba": "a thin black mustache and small chin tuft",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with black Edgar cut with a straight blunt fringe and high skin fade, and with a thin black mustache and small chin tuft. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm032",
+  "base": "nm027",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "black textured crop with a mid fade",
+  "barba": "light black stubble",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with black textured crop with a mid fade, and with light black stubble. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm033",
+  "base": "nm025",
+  "tipo": "",
+  "tex": "ondulado",
+  "cabelo": "short wavy black hair with tapered sides",
+  "barba": "a black goatee without mustache",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with short wavy black hair with tapered sides, and with a black goatee without mustache. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm034",
+  "base": "nm006",
+  "tipo": "",
+  "tex": "cacho",
+  "cabelo": "medium-length loose black curls on top with short sides",
+  "barba": "a patchy black beard with mustache",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with medium-length loose black curls on top with short sides, and with a patchy black beard with mustache. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm035",
+  "base": "nm014",
+  "tipo": "longo",
+  "tex": "cacho",
+  "cabelo": "long curly dark brown hair down to the shoulders",
+  "barba": "a short dark beard",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with long curly dark brown hair down to the shoulders, and with a short dark beard. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm036",
+  "base": "nm010",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "short black hair slicked straight back with gel",
+  "barba": "a thick black horseshoe mustache",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with short black hair slicked straight back with gel, and with a thick black horseshoe mustache. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm037",
+  "base": "nm006",
+  "tipo": "moicano",
+  "tex": "liso",
+  "cabelo": "a wide black mohawk with skin-faded sides",
+  "barba": "a black circle beard goatee",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with a wide black mohawk with skin-faded sides, and with a black circle beard goatee. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm038",
+  "base": "tm007",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "bleached blond short crop with dark roots and faded sides",
+  "barba": "thin dark stubble",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with bleached blond short crop with dark roots and faded sides, and with thin dark stubble. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm039",
+  "base": "nm025",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "black hair with a middle part, medium length covering the temples",
+  "barba": "no beard, clean-shaven",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with black hair with a middle part, medium length covering the temples, and no beard, clean-shaven. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm040",
+  "base": "nm027",
+  "tipo": "mullet",
+  "tex": "ondulado",
+  "cabelo": "a black mullet with faded temples and curly long back",
+  "barba": "a thin mustache",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with a black mullet with faded temples and curly long back, and with a thin mustache. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm041",
+  "base": "nm020",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "short straight spiky black hair with tapered sides",
+  "barba": "no beard, clean-shaven",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with short straight spiky black hair with tapered sides, and no beard, clean-shaven. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm042",
+  "base": "nm023",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "black two-block haircut with a soft side-swept fringe",
+  "barba": "no beard, clean-shaven",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with black two-block haircut with a soft side-swept fringe, and no beard, clean-shaven. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm043",
+  "base": "tm004",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "medium-length straight black hair parted in the middle reaching the cheekbones",
+  "barba": "a thin sparse mustache",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with medium-length straight black hair parted in the middle reaching the cheekbones, and with a thin sparse mustache. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm044",
+  "base": "nm000",
+  "tipo": "preso",
+  "tex": "liso",
+  "cabelo": "long straight black hair tied back in a ponytail",
+  "barba": "a sparse goatee",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with long straight black hair tied back in a ponytail, and with a sparse goatee. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm045",
+  "base": "nm022",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "black buzz cut, number 3 guard",
+  "barba": "light sparse stubble",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with black buzz cut, number 3 guard, and with light sparse stubble. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm046",
+  "base": "nm002",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "black undercut with slicked back top",
+  "barba": "a short sparse full beard",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with black undercut with slicked back top, and with a short sparse full beard. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm047",
+  "base": "nm004",
+  "tipo": "longo",
+  "tex": "liso",
+  "cabelo": "long straight black hair loose to the shoulders",
+  "barba": "a thin long goatee and thin mustache",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with long straight black hair loose to the shoulders, and with a thin long goatee and thin mustache. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm048",
+  "base": "tm004",
+  "tipo": "",
+  "tex": "ondulado",
+  "cabelo": "permed wavy black hair, medium length with short sides",
+  "barba": "no beard, clean-shaven",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with permed wavy black hair, medium length with short sides, and no beard, clean-shaven. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm049",
+  "base": "nm036",
+  "tipo": "",
+  "tex": "crespo",
+  "cabelo": "very short black coily hair, low cut with a sharp straight line-up",
+  "barba": "a short black coily full beard",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with very short black coily hair, low cut with a sharp straight line-up, and with a short black coily full beard. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm050",
+  "base": "tm003",
+  "tipo": "",
+  "tex": "crespo",
+  "cabelo": "short black 360 waves haircut with a temple taper",
+  "barba": "a neat black goatee with mustache",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with short black 360 waves haircut with a temple taper, and with a neat black goatee with mustache. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm051",
+  "base": "nm030",
+  "tipo": "afro",
+  "tex": "crespo",
+  "cabelo": "a medium round afro",
+  "barba": "light stubble",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with a medium round afro, and with light stubble. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm052",
+  "base": "nm036",
+  "tipo": "afro",
+  "tex": "crespo",
+  "cabelo": "a big full round afro",
+  "barba": "a full coily black beard",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with a big full round afro, and with a full coily black beard. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm053",
+  "base": "nm040",
+  "tipo": "",
+  "tex": "crespo",
+  "cabelo": "a high top fade, tall flat black coily hair with skin-faded sides",
+  "barba": "no beard, clean-shaven",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with a high top fade, tall flat black coily hair with skin-faded sides, and no beard, clean-shaven. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm054",
+  "base": "tm002",
+  "tipo": "",
+  "tex": "tranca",
+  "cabelo": "straight back black cornrows tight to the scalp",
+  "barba": "a short boxed black beard",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with straight back black cornrows tight to the scalp, and with a short boxed black beard. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm055",
+  "base": "nm001",
+  "tipo": "",
+  "tex": "tranca",
+  "cabelo": "shoulder-length thin black box braids hanging loose",
+  "barba": "a thin mustache and chin hair",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with shoulder-length thin black box braids hanging loose, and with a thin mustache and chin hair. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm056",
+  "base": "nm013",
+  "tipo": "",
+  "tex": "locs",
+  "cabelo": "short black dreadlocks on top, about 10 centimeters long, with faded sides",
+  "barba": "a full black beard",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with short black dreadlocks on top, about 10 centimeters long, with faded sides, and with a full black beard. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm057",
+  "base": "tm001",
+  "tipo": "longo",
+  "tex": "locs",
+  "cabelo": "long black dreadlocks falling over the shoulders",
+  "barba": "a medium black beard",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with long black dreadlocks falling over the shoulders, and with a medium black beard. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm058",
+  "base": "nm001",
+  "tipo": "preso",
+  "tex": "locs",
+  "cabelo": "long dreadlocks tied up in a bun on top of the head, faded sides",
+  "barba": "light stubble",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with long dreadlocks tied up in a bun on top of the head, faded sides, and with light stubble. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm059",
+  "base": "tm003",
+  "tipo": "",
+  "tex": "crespo",
+  "cabelo": "short black two-strand twists with a skin fade",
+  "barba": "a chin strap beard",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with short black two-strand twists with a skin fade, and with a chin strap beard. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm060",
+  "base": "nm013",
+  "tipo": "moicano",
+  "tex": "crespo",
+  "cabelo": "a coily black frohawk with skin-faded sides",
+  "barba": "a goatee",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with a coily black frohawk with skin-faded sides, and with a goatee. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm061",
+  "base": "nm030",
+  "tipo": "ralo",
+  "tex": "crespo",
+  "cabelo": "a receding hairline with very short black coily hair",
+  "barba": "a thick black full beard with some gray",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with a receding hairline with very short black coily hair, and with a thick black full beard with some gray. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm062",
+  "base": "nm040",
+  "tipo": "",
+  "tex": "crespo",
+  "cabelo": "bleached blond very short coily hair with a fade",
+  "barba": "a short dark beard",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with bleached blond very short coily hair with a fade, and with a short dark beard. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm063",
+  "base": "tm002",
+  "tipo": "",
+  "tex": "crespo",
+  "cabelo": "short gray coily hair",
+  "barba": "a short gray coily beard",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with short gray coily hair, and with a short gray coily beard. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm064",
+  "base": "nm037",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "thick black hair, short sides and voluminous top combed back",
+  "barba": "a full thick black beard",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with thick black hair, short sides and voluminous top combed back, and with a full thick black beard. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm065",
+  "base": "tm006",
+  "tipo": "",
+  "tex": "ondulado",
+  "cabelo": "short wavy black hair with side part",
+  "barba": "a thick black mustache",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with short wavy black hair with side part, and with a thick black mustache. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm066",
+  "base": "nm015",
+  "tipo": "longo",
+  "tex": "liso",
+  "cabelo": "long black hair tied back",
+  "barba": "a long full black beard",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with long black hair tied back, and with a long full black beard. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm067",
+  "base": "nm021",
+  "tipo": "",
+  "tex": "ondulado",
+  "cabelo": "short thick black wavy hair with faded sides",
+  "barba": "a short black beard",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with short thick black wavy hair with faded sides, and with a short black beard. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm068",
+  "base": "nm034",
+  "tipo": "longo",
+  "tex": "cacho",
+  "cabelo": "long thick curly black hair down over the shoulders",
+  "barba": "a goatee and mustache",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with long thick curly black hair down over the shoulders, and with a goatee and mustache. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm069",
+  "base": "nm016",
+  "tipo": "preso",
+  "tex": "cacho",
+  "cabelo": "long curly black hair pulled up into a bun, shaved sides",
+  "barba": "a full black beard",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with long curly black hair pulled up into a bun, shaved sides, and with a full black beard. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm070",
+  "base": "nm026",
+  "tipo": "",
+  "tex": "cacho",
+  "cabelo": "medium curly black hair on top",
+  "barba": "light patchy stubble",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with medium curly black hair on top, and with light patchy stubble. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hm071",
+  "base": "nm038",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "shaved head with light stubble shadow on the scalp",
+  "barba": "a thick long ginger beard",
+  "fem": false,
+  "texto": "Photograph of this exact same man, identical facial features and identity, now with shaved head with light stubble shadow on the scalp, and with a thick long ginger beard. Same pose, same shirtless shoulders, same skin and same lighting. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw000",
+  "base": "nw015",
+  "tipo": "preso",
+  "tex": "liso",
+  "cabelo": "light brown hair pulled back tightly into a high ponytail",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with light brown hair pulled back tightly into a high ponytail. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw001",
+  "base": "nw011",
+  "tipo": "preso",
+  "tex": "tranca",
+  "cabelo": "blond hair in two tight dutch boxer braids going back over the shoulders",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with blond hair in two tight dutch boxer braids going back over the shoulders. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw002",
+  "base": "nw010",
+  "tipo": "longo",
+  "tex": "liso",
+  "cabelo": "long straight blond hair loose over the shoulders, middle part",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with long straight blond hair loose over the shoulders, middle part. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw003",
+  "base": "nw004",
+  "tipo": "longo",
+  "tex": "ondulado",
+  "cabelo": "long wavy ginger red hair loose over the shoulders",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with long wavy ginger red hair loose over the shoulders. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw004",
+  "base": "nw011",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "brown bob haircut at jaw length",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with brown bob haircut at jaw length. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw005",
+  "base": "nw015",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "a very short light brown pixie cut",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with a very short light brown pixie cut. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw006",
+  "base": "nw010",
+  "tipo": "preso",
+  "tex": "liso",
+  "cabelo": "dark brown hair in a tight low bun, slicked back",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with dark brown hair in a tight low bun, slicked back. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw007",
+  "base": "nw004",
+  "tipo": "preso",
+  "tex": "ondulado",
+  "cabelo": "blond messy bun on top of the head with loose strands around the face",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with blond messy bun on top of the head with loose strands around the face. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw008",
+  "base": "nw014",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "shoulder-length dark brown hair with straight bangs",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with shoulder-length dark brown hair with straight bangs. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw009",
+  "base": "nw000",
+  "tipo": "preso",
+  "tex": "tranca",
+  "cabelo": "light brown hair in a single thick side braid over the shoulder",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with light brown hair in a single thick side braid over the shoulder. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw010",
+  "base": "nw012",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "dark blond undercut with one side shaved and long top swept to the other side",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with dark blond undercut with one side shaved and long top swept to the other side. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw011",
+  "base": "nw001",
+  "tipo": "longo",
+  "tex": "ondulado",
+  "cabelo": "long thick dark brown wavy hair loose over the shoulders",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with long thick dark brown wavy hair loose over the shoulders. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw012",
+  "base": "nw000",
+  "tipo": "preso",
+  "tex": "liso",
+  "cabelo": "black hair pulled back tightly into a low ponytail",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with black hair pulled back tightly into a low ponytail. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw013",
+  "base": "nw001",
+  "tipo": "preso",
+  "tex": "tranca",
+  "cabelo": "dark brown hair in four tight cornrow braids going straight back",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with dark brown hair in four tight cornrow braids going straight back. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw014",
+  "base": "nw014",
+  "tipo": "",
+  "tex": "ondulado",
+  "cabelo": "shoulder-length black wavy hair with a side part",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with shoulder-length black wavy hair with a side part. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw015",
+  "base": "nw012",
+  "tipo": "preso",
+  "tex": "cacho",
+  "cabelo": "dark curly hair pulled up in a high curly bun",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with dark curly hair pulled up in a high curly bun. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw016",
+  "base": "nw016",
+  "tipo": "preso",
+  "tex": "tranca",
+  "cabelo": "black hair in two tight boxer braids hanging over the shoulders",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with black hair in two tight boxer braids hanging over the shoulders. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw017",
+  "base": "tw001",
+  "tipo": "longo",
+  "tex": "liso",
+  "cabelo": "long straight black hair loose over the shoulders, middle part",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with long straight black hair loose over the shoulders, middle part. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw018",
+  "base": "nw003",
+  "tipo": "longo",
+  "tex": "cacho",
+  "cabelo": "long voluminous dark brown curly hair",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with long voluminous dark brown curly hair. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw019",
+  "base": "nw002",
+  "tipo": "preso",
+  "tex": "liso",
+  "cabelo": "black hair in a high ponytail with slicked front",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with black hair in a high ponytail with slicked front. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw020",
+  "base": "tw001",
+  "tipo": "",
+  "tex": "cacho",
+  "cabelo": "short curly black hair at chin length",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with short curly black hair at chin length. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw021",
+  "base": "nw005",
+  "tipo": "preso",
+  "tex": "liso",
+  "cabelo": "straight black hair in a high ponytail",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with straight black hair in a high ponytail. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw022",
+  "base": "tw003",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "straight black bob haircut with bangs",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with straight black bob haircut with bangs. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw023",
+  "base": "nw013",
+  "tipo": "longo",
+  "tex": "liso",
+  "cabelo": "long straight black hair loose over the shoulders",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with long straight black hair loose over the shoulders. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw024",
+  "base": "nw005",
+  "tipo": "preso",
+  "tex": "liso",
+  "cabelo": "black hair in a tight bun with thin loose strands at the temples",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with black hair in a tight bun with thin loose strands at the temples. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw025",
+  "base": "tw003",
+  "tipo": "",
+  "tex": "liso",
+  "cabelo": "a short black boyish crop haircut",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with a short black boyish crop haircut. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw026",
+  "base": "nw013",
+  "tipo": "preso",
+  "tex": "tranca",
+  "cabelo": "black hair in two dutch braids",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with black hair in two dutch braids. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw027",
+  "base": "nw009",
+  "tipo": "",
+  "tex": "tranca",
+  "cabelo": "tight black cornrows going straight back",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with tight black cornrows going straight back. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw028",
+  "base": "nw017",
+  "tipo": "",
+  "tex": "tranca",
+  "cabelo": "long black box braids loose over the shoulders",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with long black box braids loose over the shoulders. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw029",
+  "base": "nw009",
+  "tipo": "preso",
+  "tex": "tranca",
+  "cabelo": "long black box braids tied up in a high bun",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with long black box braids tied up in a high bun. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw030",
+  "base": "nw017",
+  "tipo": "afro",
+  "tex": "crespo",
+  "cabelo": "a big round natural afro",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with a big round natural afro. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw031",
+  "base": "nw007",
+  "tipo": "",
+  "tex": "crespo",
+  "cabelo": "very short natural black coily hair, close-cropped",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with very short natural black coily hair, close-cropped. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw032",
+  "base": "nw009",
+  "tipo": "preso",
+  "tex": "crespo",
+  "cabelo": "a high afro puff with the front slicked back",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with a high afro puff with the front slicked back. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw033",
+  "base": "tw002",
+  "tipo": "preso",
+  "tex": "crespo",
+  "cabelo": "two afro puffs on both sides of the head",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with two afro puffs on both sides of the head. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw034",
+  "base": "nw017",
+  "tipo": "longo",
+  "tex": "locs",
+  "cabelo": "medium length dreadlocks loose around the face",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with medium length dreadlocks loose around the face. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw035",
+  "base": "nw007",
+  "tipo": "",
+  "tex": "crespo",
+  "cabelo": "short bleached blond coily hair with a fade",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with short bleached blond coily hair with a fade. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw036",
+  "base": "nw006",
+  "tipo": "longo",
+  "tex": "cacho",
+  "cabelo": "long thick black curly hair loose over the shoulders",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with long thick black curly hair loose over the shoulders. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw037",
+  "base": "nw008",
+  "tipo": "preso",
+  "tex": "ondulado",
+  "cabelo": "thick black hair pulled back into a bun",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with thick black hair pulled back into a bun. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw038",
+  "base": "tw002",
+  "tipo": "longo",
+  "tex": "liso",
+  "cabelo": "long black thick hair loose over the shoulders",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with long black thick hair loose over the shoulders. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ },
+ {
+  "id": "hw039",
+  "base": "nw008",
+  "tipo": "preso",
+  "tex": "tranca",
+  "cabelo": "black hair in a single long braid resting over one shoulder",
+  "barba": "",
+  "fem": true,
+  "texto": "Photograph of this exact same woman, identical facial features and identity, now with black hair in a single long braid resting over one shoulder. Same pose, same black strapless athletic top, same skin and same lighting, no makeup. Same framing: head and bare shoulders centered, whole head visible with space above, straight frontal view, looking at the camera. Real unretouched studio photograph, individual hair strands visible, natural hairline, natural skin texture, plain light gray seamless background, one large frontal softbox, soft even exposure, neutral white balance, 85mm lens."
+ }
+]
