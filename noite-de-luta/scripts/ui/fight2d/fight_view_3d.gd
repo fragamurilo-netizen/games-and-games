@@ -547,6 +547,10 @@ func _build_world() -> void:
 	# A mesma sombra modela o corpo: queixo no pescoço, peito na barriga, calção na coxa. As duas
 	# faixas de luz largas do chão entram nas projeções da pose final.
 	sun.shadow_opacity = 0.66 if _quality.level >= FightQuality.HIGH else 0.60
+	sun.shadow_blur = [1.0, 1.0, 1.35, 1.6][_quality.level]
+	# No celular o padrão do Godot é a borda dura. A penumbra acompanha o nível escolhido.
+	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW,
+		RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][_quality.level])
 	sun.shadow_bias = 0.03
 	sun.shadow_normal_bias = 1.1
 	_sun = sun
@@ -3422,6 +3426,9 @@ func _process(delta: float) -> void:
 	_dt = delta
 	_fans.set_shader_parameter(&"reaction", brain.audience_cue())
 	_press.set_shader_parameter(&"reaction", brain.audience_cue())
+	_fans.set_shader_parameter(&"boo", _booing(delta))
+	for m in _bowl_mats:
+		m.set_shader_parameter(&"boo", _boo)
 	# Lente longa e plano fechado tiram a torcida de foco; no plano aberto ela volta a ficar nítida.
 	var reach := _cam_pos.distance_to(_cam_look)
 	_bowl.tick(_t, brain.audience_cue(), 1.0 + 3.4 * smoothstep(34.0, 14.0, reach) if AppSettings.cinema else 1.0)
@@ -3432,6 +3439,25 @@ func _process(delta: float) -> void:
 	_jumbo.frame(_cam_pos, _scene == "entrada")
 	_effects.frame(brain._fx,brain.stains)
 	_hud.queue_redraw()
+
+
+## Vaia: na punição do árbitro e quando os dois passam tempo demais sem golpe nem queda. É só imagem.
+var _boo := 0.0
+var _idle_for := 0.0
+const BOO_AFTER := 13.0
+
+
+func _booing(delta: float) -> float:
+	var busy := String(brain._act.get("type", "")) in ["golpe", "queda", "kd", "mat_return", "fin", "aperta"]
+	var live := _scene == "luta" and not brain.in_replay() and not brain._ended
+	_idle_for = 0.0 if busy or not live else _idle_for + delta
+	var want := 0.0
+	if live and brain._rt < brain.boo_until:
+		want = 0.62
+	elif live and _idle_for > BOO_AFTER:
+		want = 0.28
+	_boo = 0.0 if AppSettings.reduce_motion else move_toward(_boo, want, delta * 0.8)
+	return _boo
 
 
 func play_motion(on: bool) -> void:

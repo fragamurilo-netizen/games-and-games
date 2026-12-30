@@ -99,7 +99,13 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
 - O assalto abre com a grua no alto (`_opening`) e o intervalo com a arena inteira por `ARENA_S` segundos.
 - Gente em volta da jaula: `ArenaSet.PRESS` e a folha `imprensa.png` (12 pessoas), que sai de
   `tools/corpo3d/assar_imprensa.gd`.
-- Fotos iguais para comparar: `tools/arena_fotos.gd` (`--tomadas`, `--sede`, `--ring`, `--imagem`, `--qualidade`).
+- Torcida: `torcida.png` tem 24 pessoas em 5 poses (a linha 4 é a vaia) e sai de `tools/corpo3d/assar_torcida.gd`. Os
+  dois shaders (`stands_3d` e `bowl_3d`) leem a mesma grade em `SHEET`: mudou a folha, mude os dois. `wardrobe` tinge a
+  camisa cinza de cada pessoa. Vaia (`_booing`): na punição do árbitro e depois de `BOO_AFTER` segundos sem ação. É só
+  imagem, não mexe na luta.
+- A borda da sombra é definida por nível em `_build_world` (`directional_soft_shadow_filter_set_quality`). O padrão do
+  Godot no celular é a borda dura.
+- Fotos iguais para comparar: `tools/arena_fotos.gd` (`--tomadas`, `--sede`, `--ring`, `--imagem`, `--qualidade`, `--vaia`).
 
 ## Tranco, cambaleio e sangue
 

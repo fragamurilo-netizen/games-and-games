@@ -2,7 +2,7 @@ extends SceneTree
 ## Fotografa a arena da luta 3D sempre no mesmo instante, com a câmera do jogo e com câmeras fixas,
 ## para comparar antes e depois de mexer em luz, octógono, telões e público.
 ## xvfb-run … godot --audio-driver Dummy --fixed-fps 30 --path . --resolution 1280x720 --script res://tools/arena_fotos.gd --
-##   --out=DIR [--qualidade=2] [--tomadas=geral,telao,…] [--ring] [--sede="Meta APEX"] [--imagem=0|1|2] [--passos=70] [--reacao=0.9]
+##   --out=DIR [--qualidade=2] [--tomadas=geral,telao,…] [--ring] [--sede="Meta APEX"] [--imagem=0|1|2] [--passos=70] [--reacao=0.9] [--vaia=0.6]
 ## Cada tomada: [câmera, alvo, abertura]. Sem posição, vale o plano do próprio diretor.
 const Fixed := {
 	"geral": [Vector3(9, 17, 62), Vector3(0, 7, 0), 48.0],
@@ -73,6 +73,9 @@ func _run() -> void:
 		view._fans.set_shader_parameter(&"reaction", cue)
 		view._press.set_shader_parameter(&"reaction", cue)
 		view._bowl.tick(3.4, cue, 1.0)
+	view._fans.set_shader_parameter(&"boo", float(_arg("vaia", "0")))
+	for m in view._bowl_mats:
+		m.set_shader_parameter(&"boo", float(_arg("vaia", "0")))
 	var list := _arg("tomadas", ",".join(["diretor"] + Fixed.keys())).split(",")
 	for shot in list:
 		if shot == "arena":
