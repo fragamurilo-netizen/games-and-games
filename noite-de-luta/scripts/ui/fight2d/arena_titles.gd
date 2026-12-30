@@ -73,7 +73,7 @@ static func corridor(stage: FightStage2D, dim: Vector2) -> void:
 	if rank != "":
 		top += "   /   " + rank
 	var alias := String(stage._info[i].get("nick",""))
-	var tag := f.style_label().to_upper() if alias.is_empty() else "“%s”" % alias.to_upper()
+	var tag := I18n.t(f.style_label()).to_upper() if alias.is_empty() else "“%s”" % alias.to_upper()
 	var foot := String(data.song)
 	if not AppSettings.music or foot.is_empty():
 		foot = f.city if not f.city.is_empty() else String(stage._info[i].get("land",""))
@@ -81,7 +81,7 @@ static func corridor(stage: FightStage2D, dim: Vector2) -> void:
 	if t >= 3.33:
 		if alias.is_empty():
 			tag = String(stage._info[i].get("land","")).to_upper()
-		foot = "%s    /    %d cm    /    %s  %d cm" % [f.style_label(), f.height_cm, I18n.t("Envergadura"), f.reach_cm]
+		foot = "%s    /    %d cm    /    %s  %d cm" % [I18n.t(f.style_label()), f.height_cm, I18n.t("Envergadura"), f.reach_cm]
 	if t >= 6.5:
 		foot = String(data.profile)
 	_name(stage._ci, dim, k, RED if i == 0 else BLUE, top, String(stage._info[i].name).to_upper(),

@@ -201,8 +201,8 @@ static func year_end(w: GameWorld, year: int) -> void:
 		var lines: Array = []
 		for it: Dictionary in items:
 			if it.has("id"):
-				lines.append("%s: %s" % [String(it["title"]), String(it["name"])])
-		w.add_news("premio", "Prêmios de %d. %s." % [year, ". ".join(lines)], _award_ids(items), true)
+				lines.append("%s: %s" % [I18n.t(String(it["title"])), String(it["name"])])
+		w.add_news("premio", I18n.t("Prêmios de %d. %s.") % [year, ". ".join(lines)], _award_ids(items), true)
 	_induct(w, year)
 	# Gente muda: a carreira do ano mexe na personalidade (ver Persona.evolve).
 	for f: Fighter in w.fighters.values():

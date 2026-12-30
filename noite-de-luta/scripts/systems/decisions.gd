@@ -87,8 +87,8 @@ static func default_label(d: Dictionary) -> String:
 static func due_text(w: GameWorld, d: Dictionary) -> String:
 	var due := int(d["due"])
 	if due <= w.week:
-		return "Decida nesta semana. Sem resposta, vale: %s." % default_label(d)
-	return "Prazo: %s. Sem resposta, vale: %s." % [GameWorld.week_short(due), default_label(d)]
+		return I18n.t("Decida nesta semana. Sem resposta, vale: %s.") % I18n.t(default_label(d))
+	return I18n.t("Prazo: %s. Sem resposta, vale: %s.") % [GameWorld.week_short(due), I18n.t(default_label(d))]
 
 
 ## Aplica a escolha (`choice` < 0: a padrão) e tira a decisão da lista. Devolve o texto do que

@@ -187,7 +187,7 @@ func _comparison(b: Bout) -> Control:
 	var names := UIKit.hbox(UITokens.S2)
 	for i in 2:
 		var f := a if i == 0 else z
-		var line := f.short_name().to_upper() + "   /   " + Styles.short(f.base)
+		var line := f.short_name().to_upper() + "   /   " + I18n.t(Styles.short(f.base))
 		var l := UIKit.fit_font(UIKit.colored(line, FightHud.corner_color(i).lightened(0.26), "Caps"), UITokens.F_CAPTION)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT

@@ -865,7 +865,7 @@ func _paint(i: int) -> void:
 	_fit_name(i)
 	var tag := Roster.tag(f) if f != _guest[i] else ""
 	var title := I18n.t("Campeão" if f.sex == "m" else "Campeã") if tag == "C" else tag
-	_lines[i].text = "   ".join(PackedStringArray([title, f.record_text(), Styles.short(f.base)]).slice(0 if title != "" else 1))
+	_lines[i].text = "   ".join(PackedStringArray([title, f.record_text(), I18n.t(Styles.short(f.base))]).slice(0 if title != "" else 1))
 	_flags[i].code = f.nation
 	_flags[i].queue_redraw()
 	var note := I18n.t("Nota %d") % Show.rating(f)
@@ -1121,7 +1121,7 @@ func _draw_stats() -> void:
 	var step := minf((s.y - 60.0) / rows.size(), 84.0)
 	var px := 21 if s.x < 260 else 25
 	var y := (s.y - step * rows.size() - 40.0) * 0.5
-	var facts := "%s   %s" % [Fmt.height(f.height_cm), Styles.short(f.base)]
+	var facts := "%s   %s" % [Fmt.height(f.height_cm), I18n.t(Styles.short(f.base))]
 	_stats.draw_string(small, Vector2(0, y + 20), facts, 0, s.x, 21, Color("#C9CDD6"))
 	y += 40.0
 	for row: Array in rows:

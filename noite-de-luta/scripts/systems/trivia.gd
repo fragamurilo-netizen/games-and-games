@@ -125,6 +125,7 @@ static func _clock(sec: int) -> String:
 
 
 static func _names(list: Array) -> String:
+	list = list.map(func(s: Variant) -> String: return I18n.t(String(s)))
 	if list.size() <= 1:
 		return "".join(list)
 	return ", ".join(list.slice(0, list.size() - 1)) + I18n.t(" e ") + String(list[-1])

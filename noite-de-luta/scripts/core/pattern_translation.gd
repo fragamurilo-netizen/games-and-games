@@ -103,7 +103,17 @@ func _get_message(src_message: StringName, _context: StringName) -> StringName:
 	var out := lookup(src)
 	if out == "" and I18n.log_misses and not _outs.has(src) and _letter_re.search(src) != null:
 		I18n.note_miss(src)
+	elif I18n.log_misses and _half_done(out):
+		I18n.note_miss("≈ " + out)
 	return StringName(out) if out != "" else StringName()
+
+
+## Saiu traduzido pela metade: a frase pronta ainda tem palavra que só existe em português
+## (só para as ferramentas, com `I18n.log_misses`).
+func _half_done(out: String) -> bool:
+	var low := " " + out.to_lower() + " "
+	return DONE.has(lang) and (STILL_PT.any(func(m: String) -> bool: return low.contains(m) and not (lang == "es" and m in [" o ", " com "]))
+		or (lang == "en" and STILL_PT_EN.any(func(m: String) -> bool: return low.contains(m))))
 
 
 ## Todas as formas da tradução ("brasileño", "brasileña"); vazio se não houver tradução.
@@ -133,6 +143,9 @@ func lookup(src: String, depth: int = 0) -> String:
 		return ""
 	if depth == 0 and _cache.has(src):
 		return _cache[src]
+	# "hace dos semanas" já é espanhol: o "dos" de dois não é o "dos" de "cinturão dos leves".
+	if lang == "es" and ES_COUNT.any(func(m: String) -> bool: return src.contains(m)):
+		return ""
 	# Notícia guardada já no idioma do jogo: nada a traduzir ("on a run" não vira "on to run").
 	if src.length() > 20 and _is_done(src):
 		return ""
@@ -148,6 +161,9 @@ func lookup(src: String, depth: int = 0) -> String:
 const DONE := {"en": [" the ", " is ", " and ", " of ", " with ", " by ", " beats ", " was "], "es": [" el ", " y ", " del ", " los ", " vence a ", " una ", " es "]}
 const STILL_PT := [" o ", " os ", " um ", " uma ", " na ", " nas ", " do ", " dos ", " em ", " com ", " e ", " é ", " foi ", " não ", " ao ", " pelo ", " pela ", " das ", "ção ", "ções "]
 const STILL_PT_EN := [" vence ", " por ", " contra ", " soma ", " que ", " vem ", " para "]
+
+
+const ES_COUNT := ["hace ", "dos semanas", "dos años", "dos victorias", "dos peleas"]
 
 
 func _is_done(src: String) -> bool:

@@ -49,7 +49,7 @@ static func _how(b: Bout) -> String:
 			return "por nocaute no %dº round" % int(b.result.get("round", 1))
 		"FIN":
 			var d := String(b.result.get("detail", ""))
-			return ("com %s no %dº round" % [d.to_lower(), int(b.result.get("round", 1))]) if d != "" else "por finalização no %dº round" % int(b.result.get("round", 1))
+			return (I18n.t("com %s no %dº round") % [I18n.t(d.to_lower()), int(b.result.get("round", 1))]) if d != "" else "por finalização no %dº round" % int(b.result.get("round", 1))
 	return "na decisão"
 
 
@@ -74,7 +74,7 @@ static func _line(w: GameWorld, b: Bout) -> String:
 		return I18n.t("a luta de %s e %s ficou sem resultado") % [w.fighter(b.a).display_name(), w.fighter(b.b).display_name()]
 	if win < 0:
 		return "%s e %s empataram" % [w.fighter(b.a).display_name(), w.fighter(b.b).display_name()]
-	return I18n.t("%s venceu %s %s" % [w.fighter(win).display_name(), w.fighter(b.other(win)).display_name(), _how(b)])
+	return I18n.t("%s venceu %s %s") % [w.fighter(win).display_name(), w.fighter(b.other(win)).display_name(), I18n.t(_how(b))]
 
 
 # --- As noites da semana ----------------------------------------------------------------------

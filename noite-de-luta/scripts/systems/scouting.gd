@@ -36,7 +36,7 @@ static func quality(w: GameWorld) -> float:
 static func scout_name(w: GameWorld) -> String:
 	var t := w.user_team()
 	if t == null or w.is_president():
-		return "Os olheiros da organização"
+		return I18n.t("Os olheiros da organização")
 	var s := t.staff_of("olheiro")
 	return String(s.get("name", "O olheiro"))
 

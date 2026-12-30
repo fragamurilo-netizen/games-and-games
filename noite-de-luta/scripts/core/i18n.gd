@@ -85,6 +85,8 @@ static func t(text: String) -> String:
 	if table == null:
 		return in_world(text)
 	var out := table.lookup(text)
+	if log_misses and (out == "" or table._half_done(out)) and not table._outs.has(text):
+		note_miss("t: " + (text if out == "" else out))
 	return in_world(text if out == "" else out)
 
 

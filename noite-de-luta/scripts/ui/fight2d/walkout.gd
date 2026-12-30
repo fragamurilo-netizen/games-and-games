@@ -227,7 +227,7 @@ func _cast_of(i: int) -> Dictionary:
 	c["song"] = "♪ %s" % song_line(night)
 	EntranceMusic.prepare(night["music"])
 	c["screen_name"] = f.short_name().to_upper()
-	c["profile"] = f.record_text() + "   ·   " + f.style_label()
+	c["profile"] = f.record_text() + "   ·   " + I18n.t(f.style_label())
 	var info: Dictionary = st._info[i]
 	var origin := f.city if f.city != "" else String(info.get("land", ""))
 	if origin != "":

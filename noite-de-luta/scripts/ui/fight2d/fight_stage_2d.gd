@@ -1835,7 +1835,7 @@ func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8
 		if nm.length() > 22:
 			nm = f.short_name()
 		var tm: Team = w.team(f.team_id) if w != null and f.team_id >= 0 else null
-		_info.append({"name": nm.to_upper(), "nick": f.nickname, "sub": "%s  ·  %s  ·  %s" % [f.record_text(), f.nation, f.style_label()],
+		_info.append({"name": nm.to_upper(), "nick": f.nickname, "sub": "%s  ·  %s  ·  %s" % [f.record_text(), f.nation, I18n.t(f.style_label())],
 			"ritual": String(Signature.night(f)["ritual"]), "city": f.city, "land": DataDB.nation_name(f.nation), "team": tm.name if tm != null else "",
 			"champ": w != null and int(w.champions.get(f.division, -1)) == f.id, "fem": f.is_female()})
 		# Ficha técnica da transmissão do UFC (na encarada).
@@ -14597,8 +14597,8 @@ func _super_line(i: int) -> String:
 	var f: Fighter = _fgt[i]
 	var rec := I18n.t("Amador")
 	if f.is_pro():
-		rec = f.record_text() if f.record_text().contains("(") else "%s (V-D-E)" % f.record_text()
-	return "%s  ·  %s  ·  %s" % [rec, DataDB.nation_name(f.nation).to_upper(), f.style_label().to_upper()]
+		rec = f.record_text() if f.record_text().contains("(") else I18n.t("%s (V-D-E)") % f.record_text()
+	return "%s  ·  %s  ·  %s" % [rec, DataDB.nation_name(f.nation).to_upper(), I18n.t(f.style_label()).to_upper()]
 
 
 ## Ficha técnica de tela cheia do UFC: nomes, bandeiras, ranking e as linhas.
@@ -16016,8 +16016,9 @@ func _draw_boxing_ring() -> void:
 			_ci.draw_colored_polygon(star,gold)
 	var font := UfcTv.heavy()
 	var fs := maxi(12, roundi(_U * 1.73))
-	var width := font.get_string_size("BOXE", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	_ci.draw_string(font, Vector2(-0.5 * width, fs * 0.37), "BOXE", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+	var word := I18n.t("Boxe").to_upper()
+	var width := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	_ci.draw_string(font, Vector2(-0.5 * width, fs * 0.37), word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
 	for sg: float in [-1.0, 1.0]:
 		for i in (3 if _belt_night else 2):
 			var x := sg * (_U * (0.18 + i * 0.47) + width * 0.5)

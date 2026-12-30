@@ -362,7 +362,7 @@ static func catchweight(w: GameWorld, i: Dictionary, extra: bool) -> Dictionary:
 		p["show"] = float(p["show"]) + added
 	i["done"] = true
 	i["outcome"] = "combinado"
-	var txt := "%s aceita o peso combinado contra %s na %s; %s da bolsa de %s vai para %s." % [o.display_name(), f.display_name(), ev.name, Fmt.money(fine_of(w, i)), f.short_name(), "ela" if o.is_female() else "ele"]
+	var txt := "%s aceita o peso combinado contra %s na %s; %s da bolsa de %s vai para " % [o.display_name(), f.display_name(), ev.name, Fmt.money(fine_of(w, i)), f.short_name()] + ("ela." if o.is_female() else "ele.")
 	if extra:
 		txt += " A organização ainda paga um extra de %s." % Fmt.money(added)
 	Journal.write(w,ev,b,"combinado",txt,{"fine":fine_of(w,i),"extra":added})
