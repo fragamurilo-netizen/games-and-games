@@ -192,8 +192,8 @@ func _draw() -> void:
 		draw_rect(r, k.darkened(0.10))
 		draw_set_transform(Vector2(r.get_center().x + 10.0, r.get_center().y), -PI * 0.5)
 		var t: String = Carreteis.ETAPAS[p[1]][0].to_upper()
-		var w := Ui.titulo.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
-		draw_string(Ui.titulo, Vector2(-w * 0.5, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color("1c1218"))
+		var w := Ui.titulo.get_string_size(Fala.t(t), HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
+		draw_string(Ui.titulo, Vector2(-w * 0.5, 0), Fala.t(t), HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color("1c1218"))
 		draw_set_transform(Vector2.ZERO)
 
 

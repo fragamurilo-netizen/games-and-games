@@ -298,8 +298,8 @@ func _regua_futuro(hj: float, t: Dictionary) -> Control:
 		c.draw_rect(Rect2(x.call(t.v) - 2, y - 7, 4, 22), P.TINTA_PAPEL)
 		c.draw_circle(Vector2(x.call(hj), y + 4), 6.0, P.TINTA_PAPEL, true, -1, true)
 		c.draw_circle(Vector2(x.call(hj), y + 4), 3.0, P.PAPEL, true, -1, true)
-		c.draw_string(n, Vector2(clampf(x.call(hj) - 60, 0, w - 100), y + 31), "hoje %d" % int(hj), HORIZONTAL_ALIGNMENT_CENTER, 120, 14, P.CINZA_PAPEL)
-		c.draw_string(f, Vector2(clampf((a + b) * 0.5 - 150, 0, maxf(0, w - 280)), 20), "pode chegar %s" % ("a %d" % int(t.v) if t.margem < 1 else "entre %d e %d" % [int(maxf(1, t.v - t.margem)), int(minf(99, t.v + t.margem))]), HORIZONTAL_ALIGNMENT_CENTER, 300, 17, P.TINTA_PAPEL))
+		c.draw_string(n, Vector2(clampf(x.call(hj) - 60, 0, w - 100), y + 31), Fala.t("hoje %d" % int(hj)), HORIZONTAL_ALIGNMENT_CENTER, 120, 14, P.CINZA_PAPEL)
+		c.draw_string(f, Vector2(clampf((a + b) * 0.5 - 150, 0, maxf(0, w - 280)), 20), Fala.t("pode chegar %s" % ("a %d" % int(t.v) if t.margem < 1 else "entre %d e %d" % [int(maxf(1, t.v - t.margem)), int(minf(99, t.v + t.margem))])), HORIZONTAL_ALIGNMENT_CENTER, 300, 17, P.TINTA_PAPEL))
 	return c
 
 
@@ -323,12 +323,12 @@ static func _carimbo(txt: String, cor: Color) -> Control:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.draw.connect(func():
 		var f: Font = load("res://assets/fontes/SpecialElite.ttf")
-		var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x + 34.0
+		var w := f.get_string_size(Fala.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x + 34.0
 		c.draw_set_transform(Vector2(c.size.x - w * 0.5 - 26, 40), -0.16)
 		var k := Color(cor, 0.72)
 		c.draw_rect(Rect2(-w * 0.5, -28, w, 54), k, false, 4.0)
 		c.draw_rect(Rect2(-w * 0.5 + 7, -21, w - 14, 40), Color(cor, 0.5), false, 1.5)
-		c.draw_string(f, Vector2(-w * 0.5, 14), txt, HORIZONTAL_ALIGNMENT_CENTER, w, 40, k))
+		c.draw_string(f, Vector2(-w * 0.5, 14), Fala.t(txt), HORIZONTAL_ALIGNMENT_CENTER, w, 40, k))
 	return c
 
 
@@ -514,7 +514,7 @@ func _barra_contrato(c: Dictionary) -> Control:
 			b.draw_rect(Rect2(x0, 4, w / anos - 3, 8), Ui.CAMPO)
 			var cheio := clampf(k * anos - i, 0.0, 1.0)
 			b.draw_rect(Rect2(x0, 4, (w / anos - 3) * cheio, 8), Ui.destaque)
-		b.draw_string(Ui.texto, Vector2(0, 25), "contrato até %s" % m.data_curta(c.ate), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Ui.CINZA))
+		b.draw_string(Ui.texto, Vector2(0, 25), Fala.t("contrato até %s" % m.data_curta(c.ate)), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Ui.CINZA))
 	return b
 
 

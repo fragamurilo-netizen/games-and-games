@@ -168,10 +168,10 @@ func _draw() -> void:
 	if txt != "":
 		var ls := txt.split("\n")
 		var w := 0.0
-		for l in ls: w = maxf(w, Ui.forte.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x)
+		for l in ls: w = maxf(w, Ui.forte.get_string_size(Fala.t(l), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x)
 		var c := (onde + Vector2(14, -ls.size() * 20.0 - 18)).clamp(Vector2(4, 4), size - Vector2(w + 24, ls.size() * 20 + 14))
 		draw_style_box(Ui.caixa(Color("fbf3df"), 2, 0, Color("a8824d")) if papel else Ui.caixa(Ui.PAINEL, 4, 0, Ui.BORDA), Rect2(c, Vector2(w + 20, ls.size() * 20 + 10)))
-		for i in ls.size(): draw_string(Ui.forte if i == 0 else Ui.texto, c + Vector2(10, 21 + i * 20), ls[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, (Color("3a2a18") if i == 0 else Color("7a6243")) if papel else (Ui.TINTA if i == 0 else Ui.CINZA))
+		for i in ls.size(): draw_string(Ui.forte if i == 0 else Ui.texto, c + Vector2(10, 21 + i * 20), Fala.t(ls[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, (Color("3a2a18") if i == 0 else Color("7a6243")) if papel else (Ui.TINTA if i == 0 else Ui.CINZA))
 
 
 # ---------------------------------------------------------------- mapa de parede
@@ -193,12 +193,12 @@ func _pergaminho(q: Rect2) -> void:
 	if _letra == null: _letra = load("res://assets/fontes/Cinzel.ttf")
 	var f := _letra
 	var o := Vector2(q.position.x + 22.0, q.end.y - 66.0)
-	var w := f.get_string_size(titulo, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
+	var w := f.get_string_size(Fala.t(titulo), HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
 	draw_rect(Rect2(o + Vector2(-16, -30), Vector2(w + 32, 66)), Color("f3e4bd"))
 	draw_rect(Rect2(o + Vector2(-16, -30), Vector2(w + 32, 66)), Color("8a6233"), false, 2.0)
 	draw_rect(Rect2(o + Vector2(-11, -25), Vector2(w + 22, 56)), Color("8a6233", 0.6), false, 1.0)
-	draw_string(f, o, titulo, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color("4a2f16"))
-	draw_string(load("res://assets/fontes/CourierPrime.ttf"), o + Vector2(0, 20), "toque numa cidade ou num país" if Ui.cel else "clique numa cidade ou num país", HORIZONTAL_ALIGNMENT_CENTER, w, 12, Color("7a5a34"))
+	draw_string(f, o, Fala.t(titulo), HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color("4a2f16"))
+	draw_string(load("res://assets/fontes/CourierPrime.ttf"), o + Vector2(0, 20), Fala.t("toque numa cidade ou num país" if Ui.cel else "clique numa cidade ou num país"), HORIZONTAL_ALIGNMENT_CENTER, w, 12, Color("7a5a34"))
 	var c := ponto(-37.0, -14.0)
 	draw_arc(c, 23.0, 0, TAU, 40, Color("8a6233"), 1.2, true)
 	draw_arc(c, 19.0, 0, TAU, 40, Color("8a6233", 0.6), 1.0, true)
@@ -229,7 +229,7 @@ func _alfinete(p: Vector2, r: float, cor: Color, k: Dictionary) -> void:
 	draw_rect(Rect2(o.position + Vector2(2, 3), o.size), Color(0.2, 0.1, 0.0, 0.25))
 	draw_rect(o, Color("fffaf0"))
 	draw_rect(Rect2(o.position, Vector2(4, 22)), cor)
-	draw_string(_maquina, o.position + Vector2(10, 16), k.etiqueta, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("3a2a18"))
+	draw_string(_maquina, o.position + Vector2(10, 16), Fala.t(k.etiqueta), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("3a2a18"))
 
 
 ## Cidades vizinhas não escrevem uma por cima da outra: a escolhida, que é a última, pega o lugar primeiro.
@@ -241,7 +241,7 @@ func _poe_etiquetas() -> void:
 		if str(k.get("etiqueta", "")) == "": continue
 		var r: float = k.get("r", 6.0)
 		var c := ponto(k.lat, k.lon) + Vector2(4, -17)
-		var w := _maquina.get_string_size(k.etiqueta, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 16.0
+		var w := _maquina.get_string_size(Fala.t(k.etiqueta), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 16.0
 		var lugar := Rect2()
 		for o in [Vector2(r + 7.0, -12.0), Vector2(-r - 7.0 - w, -12.0), Vector2(r + 7.0, -38.0), Vector2(-r - 7.0 - w, -38.0), Vector2(r + 7.0, 14.0), Vector2(-r - 7.0 - w, 14.0)]:
 			lugar = Rect2(c + o, Vector2(w, 22))

@@ -103,7 +103,7 @@ func _faixa_calendario(P: Dictionary) -> Control:
 			var mm: String = m.data_curta(d.s).split(" ")[1]
 			if hash(mm) != ult:
 				ult = hash(mm)
-				c.draw_string(Ui.texto, Vector2(i * w + 3, 143), mm, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Ui.CINZA)
+				c.draw_string(Ui.texto, Vector2(i * w + 3, 143), Fala.t(mm), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Ui.CINZA)
 				c.draw_line(Vector2(i * w, 6), Vector2(i * w, 146), Color(1, 1, 1, 0.06), 1))
 	c.mouse_entered.connect(c.queue_redraw)
 	c.gui_input.connect(func(e):

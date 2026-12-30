@@ -91,6 +91,8 @@ func _ready() -> void:
 		Cel.liga(get_window(), args)
 		Dedo.liga(self)
 	theme = Ui.tema()
+	if args.has("idioma"): fala(args.idioma, false)
+	Fala.anota = args.has("faltas")
 	if args.has("tool"):
 		get_tree().quit(await load("res://scripts/ferramentas/ferramentas.gd").new().rodar(args.tool, args, self))
 		return
@@ -99,9 +101,32 @@ func _ready() -> void:
 	var vieram := Mudanca.ao_abrir()
 	if prefs.load(PREFS) != OK: prefs.clear()
 	_aplicar_preferencias()
+	if not args.has("idioma"): fala(prefs.get_value("geral", "idioma", Fala.do_aparelho()), false)
 	aplica_modo()
 	mostrar_menu()
 	if vieram: get_child(0).avisa("%s do Claquete veio para cá." % "Uma partida" if vieram == 1 else "%d partidas do Claquete vieram para cá." % vieram)
+
+
+## Troca o idioma do jogo. Quem chama refaz a tela, porque parte do texto é desenhada.
+func fala(lingua: String, guarda := true) -> void:
+	Fala.inicia(lingua)
+	Fala.filmes(Banco.F)
+	Fabrica.esquece()
+	Nomes.esquece()
+	if guarda:
+		prefs.set_value("geral", "idioma", lingua)
+		prefs.save(PREFS)
+
+
+## Escolha feita na tela: com partida aberta, o estúdio inteiro é remontado no idioma novo.
+func troca_fala(lingua: String) -> void:
+	if lingua == Fala.atual: return
+	fala(lingua)
+	if m:
+		var onde := local
+		iniciar(m)
+		if onde != "": ir(onde)
+	else: mostrar_menu()
 
 
 func _notification(o: int) -> void:

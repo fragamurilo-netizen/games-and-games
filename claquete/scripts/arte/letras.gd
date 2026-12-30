@@ -44,6 +44,7 @@ static func _glifo(rid: RID, idx: int) -> Array:
 
 ## Devolve {partes: [[contornos, x], ...], w, sobe, desce}, em unidades de altura de letra igual a tam.
 static func forma(texto: String, nome: String, tam: float, espaco := 0.0) -> Dictionary:
+	texto = Fala.arte(texto)
 	var ts := TextServerManager.get_primary_interface()
 	var f := fonte(nome)
 	_trava.lock()
@@ -120,6 +121,7 @@ static func largura(texto: String, nome: String, tam: float, espaco := 0.0) -> f
 
 ## Quebra o texto em até n linhas equilibradas.
 static func quebra(texto: String, n: int) -> PackedStringArray:
+	texto = Fala.arte(texto)
 	var ps := texto.split(" ", false)
 	if n <= 1 or ps.size() < 2:
 		return PackedStringArray([texto])
@@ -140,6 +142,7 @@ static var _caixas := {}
 
 ## Retângulo da tinta de verdade (não da linha), para tam 1. Base do texto em y = 0.
 static func tinta(texto: String, nome: String, espaco := 0.0) -> Rect2:
+	texto = Fala.arte(texto)
 	var k := "%s|%s|%.3f" % [texto, nome, espaco]
 	_trava.lock()
 	var pronto = _caixas.get(k)

@@ -219,8 +219,8 @@ class Comando extends Button:
 		var x := 20.0 + 14.0 * u
 		var y := h * 0.5 + tam * 0.36
 		var t := text.to_upper()
-		draw_string_outline(Ui.titulo, Vector2(x, y + 2), t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, 8, Color(0.04, 0.01, 0.04, 0.5))
-		draw_string(Ui.titulo, Vector2(x, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color("f6e9d8").lerp(Color("ffd873"), u))
+		draw_string_outline(Ui.titulo, Vector2(x, y + 2), Fala.t(t), HORIZONTAL_ALIGNMENT_LEFT, -1, tam, 8, Color(0.04, 0.01, 0.04, 0.5))
+		draw_string(Ui.titulo, Vector2(x, y), Fala.t(t), HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color("f6e9d8").lerp(Color("ffd873"), u))
 
 
 func _inicio() -> void:
@@ -274,11 +274,11 @@ func _inicio() -> void:
 	pe.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
 	pe.offset_left = 86; pe.offset_top = -80; pe.offset_bottom = -26
 	pe.grow_vertical = GROW_DIRECTION_BEGIN
-	var canto := Ui.linha([Ui.bot_ic("sol" if Ui.claro else "lua", func(): jogo.troca_modo(); theme = Ui.tema(); etapa(0), "Modo claro ou escuro dentro do jogo", 20),
+	var canto := Ui.linha([linguas(jogo), Ui.bot_ic("sol" if Ui.claro else "lua", func(): jogo.troca_modo(); theme = Ui.tema(); etapa(0), "Modo claro ou escuro dentro do jogo", 20),
 		Ui.bot_ic("engrenagem", func(): jogo.opcoes(), "Opções", 20)], 8)
 	pagina.add_child(canto)
 	canto.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
-	canto.offset_left = -112; canto.offset_top = 24; canto.offset_right = -24
+	canto.offset_left = -112 - 140; canto.offset_top = 24; canto.offset_right = -24
 	var faixa := _ultima_sessao() if tem else _convite()
 	pagina.add_child(faixa)
 	faixa.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT)
@@ -291,6 +291,22 @@ func _inicio() -> void:
 
 
 ## Adiado, porque a página ainda está nascendo; a referência fraca aguenta a página sumir antes da hora.
+## PT, EN e ES no canto do menu.
+static func linguas(jogo_) -> Control:
+	var h := Ui.linha([], 0)
+	for x in Fala.LINGUAS:
+		var b := Ui.bot(String(x[0]).to_upper(), jogo_.troca_fala.bind(x[0]))
+		b.flat = true
+		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		b.tooltip_text = x[1]
+		b.custom_minimum_size = Vector2(44, 40)
+		var sim: bool = x[0] == Fala.atual
+		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: b.add_theme_color_override(c, Ui.AMARELO if sim else Color("e6d6c8"))
+		if sim: b.add_theme_font_override("font", Ui.forte)
+		h.add_child(b)
+	return h
+
+
 func _foca(ref: WeakRef) -> void:
 	var c := ref.get_ref() as Control
 	if c and c.is_inside_tree(): c.grab_focus()

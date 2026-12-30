@@ -45,7 +45,7 @@ static func _interesse(av: Dictionary) -> Control:
 	b.custom_minimum_size = Vector2(80, 34)
 	b.draw.connect(func():
 		var w := b.size.x
-		b.draw_string(Ui.texto, Vector2(0, 13), "Interesse", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Ui.CINZA)
+		b.draw_string(Ui.texto, Vector2(0, 13), Fala.t("Interesse"), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Ui.CINZA)
 		b.draw_string(Ui.forte, Vector2(0, 13), str(int(av.interesse)), HORIZONTAL_ALIGNMENT_RIGHT, w, 14, Ui.TINTA)
 		b.draw_style_box(Ui.caixa(Ui.CAMPO, 4), Rect2(0, 20, w, 10))
 		b.draw_style_box(Ui.caixa(Ui.BOM if av.aceita else Ui.RUIM, 4), Rect2(0, 20, maxf(8, w * av.interesse / 100.0), 10))

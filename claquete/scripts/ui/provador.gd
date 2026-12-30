@@ -51,7 +51,7 @@ static func espelho(m: Mundo, p: Dictionary, roupa: String, pose: String, fundo:
 		c.draw_set_transform(Vector2.ZERO)
 		c.draw_texture_rect(figura,Rect2(centro.x-60*k,base-230*k,120*k,230*k),false)
 		c.draw_rect(Rect2(0,h-(32 if grande else 22),w,32 if grande else 22),Color("14151c"))
-		c.draw_string(Ui.forte, Vector2(6,h-(10 if grande else 6)),nome,HORIZONTAL_ALIGNMENT_CENTER,w-12,15 if grande else 12,OURO))
+		c.draw_string(Ui.forte, Vector2(6,h-(10 if grande else 6)),Fala.t(nome),HORIZONTAL_ALIGNMENT_CENTER,w-12,15 if grande else 12,OURO))
 	return c
 
 static func monta(t: Tela,id: String) -> Control:

@@ -96,7 +96,7 @@ static func tira_pe(raiz: Node) -> Control:
 
 static func _texto(l: Label) -> float:
 	var f := l.get_theme_font("font")
-	return f.get_string_size(l.text.get_slice("\n", 0), HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
+	return f.get_string_size(Fala.t(l.text.get_slice("\n", 0)), HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
 
 
 ## Largura em que a peça ainda fica boa de ler, que é maior que o mínimo do motor.

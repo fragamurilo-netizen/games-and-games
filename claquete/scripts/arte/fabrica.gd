@@ -99,6 +99,14 @@ func _desiste(chave: String, desenho: Callable) -> void:
 
 
 ## O desenho roda em outra thread: se depender de uma tela, quebra quando ela fecha antes. Use função estática, RefCounted ou cópia local.
+## Outro idioma: letreiros, capas e placas saem de novo. Retrato não tem letra e fica.
+func esquece() -> void:
+	for k in _tex.keys():
+		if _espera.has(k) or k.begins_with("b|") or k.begins_with("i|"): continue
+		memoria -= int(_tamanhos.get(k, 0))
+		for d in [_tex, _tamanhos, _uso, _visto, _meta]: d.erase(k)
+
+
 func confere(desenho: Callable) -> void:
 	if desenho.get_object() is Node and desenho.get_object() != self: printerr("SCRIPT ERROR: desenho preso a uma tela: ", desenho, " em ", desenho.get_object())
 

@@ -182,7 +182,7 @@ func _linha_do_ano(ts: Array, sel: Dictionary) -> Control:
 		for i in 12:
 			var x := w * i / 12.0
 			p.draw_rect(Rect2(x, 140, 1, 14), Ui.LINHA)
-			p.draw_string(Ui.texto, Vector2(x + 6, 168), Elenco.MESES[i].capitalize(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Ui.CINZA)
+			p.draw_string(Ui.texto, Vector2(x + 6, 168), Fala.t(Elenco.MESES[i].capitalize()), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Ui.CINZA)
 		var x := w * (hoje + 0.5) / 52.0
 		p.draw_rect(Rect2(x - 1, 0, 2, 154), Ui.AMARELO)
 		p.draw_colored_polygon(PackedVector2Array([Vector2(x - 6, 154), Vector2(x + 6, 154), Vector2(x, 146)]), Ui.AMARELO))

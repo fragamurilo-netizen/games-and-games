@@ -289,7 +289,7 @@ class Curva extends Control:
 	func _draw() -> void:
 		var f: Font = load("res://assets/fontes/CourierPrime.ttf")
 		if v.size() < 3:
-			draw_multiline_string(f, Vector2(0, size.y * 0.42), "A curva começa depois das primeiras semanas.", HORIZONTAL_ALIGNMENT_LEFT, size.x, 15, -1, CINZA)
+			draw_multiline_string(f, Vector2(0, size.y * 0.42), Fala.t("A curva começa depois das primeiras semanas."), HORIZONTAL_ALIGNMENT_LEFT, size.x, 15, -1, CINZA)
 			return
 		var baixo := 0.0
 		var alto := teto
@@ -307,7 +307,7 @@ class Curva extends Control:
 		for y in ([baixo, (alto + baixo) * 0.5, alto] if teto > 0.0 else [0.0, alto]):
 			var a: float = py.call(y)
 			for i in int(r.size.x / 8.0): draw_line(Vector2(r.position.x + i * 8.0, a), Vector2(r.position.x + i * 8.0 + 4.0, a), Color(TINTA, 0.28), 1.0)
-			draw_string(f, Vector2(r.position.x, a - 4.0), fmt.call(y), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, CINZA)
+			draw_string(f, Vector2(r.position.x, a - 4.0), Fala.t(fmt.call(y)), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, CINZA)
 		# virada de ano
 		for ano in range(int(ceilf(s0 / 52.0)), int(s1 / 52.0) + 1):
 			var a: float = px.call(ano * 52.0)
@@ -334,14 +334,14 @@ class Curva extends Control:
 		for j in pts.size(): if absf(pts[j].x - _x) < absf(pts[k].x - _x): k = j
 		var txt: String = "%s: %s" % [m.data_curta(v[k][0]), fmt.call(v[k][1])]
 		var forte: Font = load("res://assets/fontes/CourierPrimeBold.ttf")
-		var l := forte.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		var l := forte.get_string_size(Fala.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 		var ox := clampf(pts[k].x - l * 0.5, 2.0, size.x - l - 8.0)
 		var oy := pts[k].y - 32.0 if pts[k].y > 44.0 else pts[k].y + 14.0
 		draw_line(Vector2(pts[k].x, r.position.y), Vector2(pts[k].x, r.end.y), Color(TINTA, 0.4), 1.0)
 		draw_circle(pts[k], 5.0, Color("fffaf0"), true, -1.0, true)
 		draw_circle(pts[k], 5.0, cor, false, 2.0, true)
 		draw_rect(Rect2(ox - 6, oy, l + 12, 21), TINTA)
-		draw_string(forte, Vector2(ox, oy + 15), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("fff6dc"))
+		draw_string(forte, Vector2(ox, oy + 15), Fala.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("fff6dc"))
 
 
 # ---------------------------------------------------------------- a bandeja

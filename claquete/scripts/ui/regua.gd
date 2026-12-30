@@ -47,7 +47,7 @@ func _draw() -> void:
 		var y := h - cm * k
 		var forte_ := cm % 50 == 0
 		draw_line(Vector2(0, y), Vector2(size.x, y), Color(1, 1, 1, 0.14 if forte_ else 0.05), 1)
-		if forte_: draw_string(Ui.texto, Vector2(5, y - 3), "%d,%02d" % [cm / 100, cm % 100], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Ui.CINZA)
+		if forte_: draw_string(Ui.texto, Vector2(5, y - 3), Fala.t("%d,%02d" % [cm / 100, cm % 100]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Ui.CINZA)
 	var passo := (size.x - 34.0) / maxf(1.0, gente.size())
 	for i in gente.size():
 		var g: Dictionary = gente[i]
@@ -60,5 +60,5 @@ func _draw() -> void:
 		draw_texture_rect(g.tex, Rect2(Vector2(x - t.x * 0.5, h - t.y), t), false, Color.WHITE)
 		var y: float = h - g.altura * k
 		draw_line(Vector2(x - 26, y), Vector2(x + 26, y), g.cor, 2)
-		draw_string(Ui.forte, Vector2(x - passo * 0.5, y - 5), "%s%d,%02d m" % ["~" if g.est else "", int(g.altura) / 100, int(g.altura) % 100], HORIZONTAL_ALIGNMENT_CENTER, passo, 13, g.cor.darkened(0.45) if Ui.claro else g.cor.lightened(0.25))
-		draw_string(Ui.texto, Vector2(x - passo * 0.5 + 2, size.y - 7), String(g.nome).split(" ")[0] if passo < 110 else g.nome, HORIZONTAL_ALIGNMENT_CENTER, passo - 4, 13, Ui.TINTA)
+		draw_string(Ui.forte, Vector2(x - passo * 0.5, y - 5), Fala.t("%s%d,%02d m" % ["~" if g.est else "", int(g.altura) / 100, int(g.altura) % 100]), HORIZONTAL_ALIGNMENT_CENTER, passo, 13, g.cor.darkened(0.45) if Ui.claro else g.cor.lightened(0.25))
+		draw_string(Ui.texto, Vector2(x - passo * 0.5 + 2, size.y - 7), Fala.t(String(g.nome).split(" ")[0] if passo < 110 else g.nome), HORIZONTAL_ALIGNMENT_CENTER, passo - 4, 13, Ui.TINTA)

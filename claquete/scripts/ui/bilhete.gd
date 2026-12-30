@@ -117,8 +117,8 @@ func _draw() -> void:
 		y += 10.0
 	var f := Ui.titulo
 	var tam := 32 if Ui.cel else 40
-	var w := f.get_string_size(numero, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
-	draw_string(f, Vector2((CANHOTO - w) * 0.5, size.y * 0.5 + tam * 0.36), numero, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color("fff8e8") if Ui.contraste(Color("fff8e8"), c) > 2.6 else Pecas.TINTA_PAPEL)
+	var w := f.get_string_size(Fala.t(numero), HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
+	draw_string(f, Vector2((CANHOTO - w) * 0.5, size.y * 0.5 + tam * 0.36), Fala.t(numero), HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color("fff8e8") if Ui.contraste(Color("fff8e8"), c) > 2.6 else Pecas.TINTA_PAPEL)
 	if has_focus():
 		v.append(v[0])
 		draw_polyline(v, Ui.AMARELO, 3.0, true)

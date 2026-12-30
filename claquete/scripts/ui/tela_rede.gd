@@ -15,7 +15,7 @@ static func post(m: Mundo, p: Dictionary) -> Control:
 	var cor: Color = Retrato.CORES[absi(hash(p.conta)) % Retrato.CORES.size()].lightened(0.15)
 	bola.draw.connect(func():
 		bola.draw_circle(Vector2(19, 19), 19, cor, true, -1, true)
-		bola.draw_string(Ui.forte, Vector2(0, 26), String(p.conta).trim_prefix("@").left(1).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 38, 19, Color.WHITE))
+		bola.draw_string(Ui.forte, Vector2(0, 26), Fala.t(String(p.conta).trim_prefix("@").left(1).to_upper()), HORIZONTAL_ALIGNMENT_CENTER, 38, 19, Color.WHITE))
 	var pe := Ui.linha([Pecas.corpo_icone("coracao", numero(p.curtidas), Color("e24d8b"), 13), Pecas.corpo_icone("comentario", numero(p.respostas), Ui.CINZA, 13), Ui.rot(m.data_curta(p.s), 12, Ui.APAGADO)], 16)
 	var tx := Ui.coluna([Ui.rot(p.conta, 14, Ui.TINTA, true), Ui.rot(p.txt, 15, Ui.TINTA, false, true), pe], 3)
 	Ui.cresce(tx)

@@ -183,9 +183,9 @@ func _carimba() -> void:
 	_selo.draw_arc(Vector2.ZERO, 57, 0, TAU, 64, a, 3.0, true)
 	_selo.draw_arc(Vector2.ZERO, 50, 0, TAU, 64, a, 1.2, true)
 	var tam := 23
-	while tam > 10 and Ui.titulo.get_string_size(nome, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > 92: tam -= 1
-	_selo.draw_string(Ui.titulo, Vector2(-60, tam * 0.38), nome, HORIZONTAL_ALIGNMENT_CENTER, 120, tam, a)
-	_selo.draw_string(Ui.forte, Vector2(-60, -21), "SEDE" if not fixa else "MATRIZ", HORIZONTAL_ALIGNMENT_CENTER, 120, 11, a)
+	while tam > 10 and Ui.titulo.get_string_size(Fala.t(nome), HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > 92: tam -= 1
+	_selo.draw_string(Ui.titulo, Vector2(-60, tam * 0.38), Fala.t(nome), HORIZONTAL_ALIGNMENT_CENTER, 120, tam, a)
+	_selo.draw_string(Ui.forte, Vector2(-60, -21), Fala.t("SEDE" if not fixa else "MATRIZ"), HORIZONTAL_ALIGNMENT_CENTER, 120, 11, a)
 	_selo.draw_string(Ui.forte, Vector2(-60, 32), str(int(est.ano)), HORIZONTAL_ALIGNMENT_CENTER, 120, 13, a)
 	for x in [-1.0, 1.0]: _selo.draw_line(Vector2(-34, 15 * x), Vector2(34, 15 * x), a, 1.0, true)
 	_selo.draw_set_transform(Vector2.ZERO)
@@ -582,7 +582,7 @@ class Calendario extends PanelContainer:
 		draw_rect(Rect2(0, 28, size.x, 4), VERMELHO)
 		for i in 3: draw_line(Vector2(3, size.y + 2 + i * 2), Vector2(size.x - 3, size.y + 2 + i * 2), Color("d8cba8").darkened(i * 0.12), 1.6)
 		var f: Font = load("res://assets/fontes/CourierPrimeBold.ttf")
-		draw_string(f, Vector2(0, 21), "A HISTÓRIA COMEÇA EM" if not fixa else "HOJE", HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, Color("fff0d8"))
+		draw_string(f, Vector2(0, 21), Fala.t("A HISTÓRIA COMEÇA EM" if not fixa else "HOJE"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, Color("fff0d8"))
 		for x in [0.2, 0.8]:
 			var c := Vector2(size.x * x, 1.0)
 			draw_circle(c + Vector2(0, 5), 5.0, Color("5c1016"), true, -1, true)

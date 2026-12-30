@@ -37,7 +37,7 @@ static func cartao(id: String, nome: String, w: float, iso := "", tam := 0, ano 
 	var im := Postal.no(id, w, ano)
 	var l := Ui.fixa(Pecas.fonte(Ui.rot(nome, 12), "Lobster"), Color.WHITE)
 	var px := tam if tam else int(w * 0.13)
-	while px > 11 and l.get_theme_font("font").get_string_size(nome, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > w - 20: px -= 1
+	while px > 11 and l.get_theme_font("font").get_string_size(Fala.t(nome), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > w - 20: px -= 1
 	l.add_theme_font_size_override("font_size", px)
 	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.65))
 	l.add_theme_constant_override("shadow_offset_y", 2)
@@ -361,7 +361,7 @@ func _carimbo(x: Dictionary, i: int) -> Control:
 		c.draw_set_transform(c.size * 0.5, deg_to_rad((h % 17) - 8.0), Vector2.ONE * 0.86)
 		var a := Color(cor, 0.62 + (h % 5) * 0.06)
 		var tam := 19
-		while tam > 10 and Ui.titulo.get_string_size(nome, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > 116: tam -= 1
+		while tam > 10 and Ui.titulo.get_string_size(Fala.t(nome), HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > 116: tam -= 1
 		match h % 3 if x.tipo != "premio" else 3:
 			0:
 				c.draw_arc(Vector2.ZERO, 58, 0, TAU, 60, a, 3.0, true)
@@ -377,9 +377,9 @@ func _carimbo(x: Dictionary, i: int) -> Control:
 				var p := PackedVector2Array()
 				for k in 49: p.append(Vector2.from_angle(TAU * k / 48.0) * (60.0 if k % 2 else 53.0))
 				c.draw_polyline(p, a, 2.5, true)
-		c.draw_string(Ui.titulo, Vector2(-62, tam * 0.36), nome, HORIZONTAL_ALIGNMENT_CENTER, 124, tam, a)
-		c.draw_string(Ui.forte, Vector2(-62, -18), NOME_CARIMBO[x.tipo], HORIZONTAL_ALIGNMENT_CENTER, 124, 10, a)
-		c.draw_string(Ui.forte, Vector2(-62, 27), data, HORIZONTAL_ALIGNMENT_CENTER, 124, 11, a)
+		c.draw_string(Ui.titulo, Vector2(-62, tam * 0.36), Fala.t(nome), HORIZONTAL_ALIGNMENT_CENTER, 124, tam, a)
+		c.draw_string(Ui.forte, Vector2(-62, -18), Fala.t(NOME_CARIMBO[x.tipo]), HORIZONTAL_ALIGNMENT_CENTER, 124, 10, a)
+		c.draw_string(Ui.forte, Vector2(-62, 27), Fala.t(data), HORIZONTAL_ALIGNMENT_CENTER, 124, 11, a)
 		c.draw_set_transform(Vector2.ZERO))
 	if x.filme != "":
 		c.mouse_default_cursor_shape = CURSOR_POINTING_HAND

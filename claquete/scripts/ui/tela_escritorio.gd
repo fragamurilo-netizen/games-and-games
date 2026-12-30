@@ -167,12 +167,12 @@ func _ponte() -> Control:
 			if Ui.cel:     # em pé não cabe a cifra inteira em cima de cada degrau: milhões sem a moeda
 				var mi := float(x[1])
 				var curto := (("%.1f" % mi) if absf(mi) >= 0.95 else "%.2f" % mi).replace(".", ",").replace("-", "−")
-				c.draw_string(forte, Vector2(i * w - 6, a - 6), curto, HORIZONTAL_ALIGNMENT_CENTER, w + 12, 13, cor)
-				c.draw_multiline_string(f, Vector2(i * w, r.end.y + 15), ["Hoje", "Vendas", "Casa", "Filmes", "Juros", "Em 26 sem."][i], HORIZONTAL_ALIGNMENT_CENTER, w, 12, 2, TINTA)
+				c.draw_string(forte, Vector2(i * w - 6, a - 6), Fala.t(curto), HORIZONTAL_ALIGNMENT_CENTER, w + 12, 13, cor)
+				c.draw_multiline_string(f, Vector2(i * w, r.end.y + 15), Fala.t(["Hoje", "Vendas", "Casa", "Filmes", "Juros", "Em 26 sem."][i]), HORIZONTAL_ALIGNMENT_CENTER, w, 12, 2, TINTA)
 				continue
 			var txt: String = ("" if x[2] or float(x[1]) <= 0.0 else "+") + m.dinheiro(x[1])
-			c.draw_string(forte, Vector2(i * w - 6, a - 6), txt, HORIZONTAL_ALIGNMENT_CENTER, w + 12, 14, cor)
-			c.draw_multiline_string(f, Vector2(i * w + 2, r.end.y + 16), x[0], HORIZONTAL_ALIGNMENT_CENTER, w - 4, 13, 2, TINTA))
+			c.draw_string(forte, Vector2(i * w - 6, a - 6), Fala.t(txt), HORIZONTAL_ALIGNMENT_CENTER, w + 12, 14, cor)
+			c.draw_multiline_string(f, Vector2(i * w + 2, r.end.y + 16), Fala.t(x[0]), HORIZONTAL_ALIGNMENT_CENTER, w - 4, 13, 2, TINTA))
 	return Ui.coluna([_titulo_papel("Próximas 26 semanas, em milhões" if Ui.cel else "Próximas 26 semanas, sem contar estreias novas"), c], 2)
 
 

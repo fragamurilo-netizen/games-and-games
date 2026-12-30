@@ -245,15 +245,15 @@ class Aba extends Control:
 		var meio := size.x * 0.5
 		if aberta: draw_style_box(Ui.caixa(Color(cor, 0.9), 2), Rect2(meio - 17, 0, 34, 3))
 		draw_texture_rect(Icone.tex(icone, 25, c), Rect2(meio - 12.5, 11, 25, 25), false)
-		draw_string(Ui.forte, Vector2(0, 54), nome, HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, Ui.TINTA if aberta else Ui.CINZA)
+		draw_string(Ui.forte, Vector2(0, 54), Fala.t(nome), HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, Ui.TINTA if aberta else Ui.CINZA)
 		if espera > 0:
 			var t := str(espera)
-			var w := maxf(19.0, Ui.forte.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 10.0)
+			var w := maxf(19.0, Ui.forte.get_string_size(Fala.t(t), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 10.0)
 			var s := StyleBoxFlat.new()
 			s.bg_color = Ui.AMARELO
 			s.set_corner_radius_all(10)
 			draw_style_box(s, Rect2(meio + 6, 5, w, 19))
-			draw_string(Ui.forte, Vector2(meio + 6, 19), t, HORIZONTAL_ALIGNMENT_CENTER, w, 12, Ui.ESCURO)
+			draw_string(Ui.forte, Vector2(meio + 6, 19), Fala.t(t), HORIZONTAL_ALIGNMENT_CENTER, w, 12, Ui.ESCURO)
 
 
 ## O botão do meio. Na primeira tela solta o tempo e, com ele correndo, pausa; nos lugares, leva de volta ao começo.
@@ -300,4 +300,4 @@ class Avancar extends Control:
 		if corre: draw_arc(c, r - 3.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(pct, 0.0, 1.0), 64, Color("7a1b2c"), 5.0, true)
 		var ic := "casa" if casa else ("pausa" if corre else "pular")
 		draw_texture_rect(Icone.tex(ic, 30, Ui.TINTA if casa else Ui.ESCURO), Rect2(c - Vector2(15, 15), Vector2(30, 30)), false)
-		draw_string(Ui.forte, Vector2(0, 80), "Início" if casa else ("Pausar" if corre else "Avançar"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, Ui.TINTA)
+		draw_string(Ui.forte, Vector2(0, 80), Fala.t("Início" if casa else ("Pausar" if corre else "Avançar")), HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, Ui.TINTA)

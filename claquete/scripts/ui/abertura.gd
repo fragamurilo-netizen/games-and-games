@@ -805,8 +805,8 @@ func _c_lacre(c: Control, k: int) -> void:
 			for q in [[env.position, Vector2(env.end.x, env.position.y), o + Vector2(0, 40)], [Vector2(env.position.x, env.end.y), env.end, o + Vector2(0, -30)]]: c.draw_colored_polygon(PackedVector2Array(q), Color("e2d2b2") if q[0].y > 400 else Color("f4ead4"))
 			c.draw_polyline(PackedVector2Array([env.position, o + Vector2(0, 40), Vector2(env.end.x, env.position.y)]), Color(0.45, 0.32, 0.18, 0.55), 3.0, true)
 			for i in 30: c.draw_colored_polygon(PackedVector2Array([Vector2(330 + i * 42, 150), Vector2(330 + i * 42 + 21, 150), Vector2(330 + i * 42 + 7, 164), Vector2(330 + i * 42 - 14, 164)]), _c2 if i % 2 else _c0)
-			c.draw_string(Ui.titulo, Vector2(330, 868), String(marca.nome).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 1260, 62, Color(0.30, 0.17, 0.09, _u(t, 2.4, 3.2)))
-			if String(marca.lema) != "": c.draw_string(Ui.forte, Vector2(330, 234), marca.lema, HORIZONTAL_ALIGNMENT_CENTER, 1260, 30, Color(0.42, 0.26, 0.15, _u(t, 3.2, 4.0)))
+			c.draw_string(Ui.titulo, Vector2(330, 868), Fala.t(String(marca.nome).to_upper()), HORIZONTAL_ALIGNMENT_CENTER, 1260, 62, Color(0.30, 0.17, 0.09, _u(t, 2.4, 3.2)))
+			if String(marca.lema) != "": c.draw_string(Ui.forte, Vector2(330, 234), Fala.t(marca.lema), HORIZONTAL_ALIGNMENT_CENTER, 1260, 30, Color(0.42, 0.26, 0.15, _u(t, 3.2, 4.0)))
 			var cera := _u(t, 0.4, 1.3)
 			if cera > 0.0:
 				var esp := 1.0 + 0.10 * _pula((t - 1.75) / 0.4) if t > 1.75 else 1.0
@@ -898,7 +898,7 @@ func _c_fliperama(c: Control, k: int) -> void:
 				var x := floorf((W * 0.5 + (_s(i, 7.0) - 0.5) * 1000.0) / 24.0) * 24.0
 				var y := lerpf(-60.0, 300.0 + _s(i, 8.0) * 420.0, f * f)
 				c.draw_rect(Rect2(x, floorf(y / 24.0) * 24.0, 24, 24), [_c1, _c2, Color.WHITE][i % 3])
-			if t > 3.3 and fmod(t, 0.8) < 0.5: c.draw_string(Letras.fonte("PressStart2P"), Vector2(0, 962), "APERTE START", HORIZONTAL_ALIGNMENT_CENTER, W, 30, Color.WHITE)
+			if t > 3.3 and fmod(t, 0.8) < 0.5: c.draw_string(Letras.fonte("PressStart2P"), Vector2(0, 962), Fala.t("APERTE START"), HORIZONTAL_ALIGNMENT_CENTER, W, 30, Color.WHITE)
 			for y in range(0, int(H), 6): c.draw_rect(Rect2(0, y, W, 2), Color(0, 0, 0, 0.24))
 
 
@@ -921,8 +921,8 @@ func _c_fita(c: Control, k: int) -> void:
 				c.draw_rect(Rect2(0, y, W, 30.0 + 34.0 * _s(i + fr / 6, 6.0)), Color(1, 1, 1, 0.035 + 0.12 * ruim))
 			var txt := Letras.fonte("VT323")
 			if t < 4.6:
-				c.draw_string(txt, Vector2(96, 150), "PLAY ►", HORIZONTAL_ALIGNMENT_LEFT, -1, 84, Color.WHITE)
-				c.draw_string(txt, Vector2(96, 1000), "SP  0:00:%02d" % int(t), HORIZONTAL_ALIGNMENT_LEFT, -1, 84, Color.WHITE)
+				c.draw_string(txt, Vector2(96, 150), Fala.t("PLAY ►"), HORIZONTAL_ALIGNMENT_LEFT, -1, 84, Color.WHITE)
+				c.draw_string(txt, Vector2(96, 1000), Fala.t("SP  0:00:%02d" % int(t)), HORIZONTAL_ALIGNMENT_LEFT, -1, 84, Color.WHITE)
 			for y in range(0, int(H), 4): c.draw_rect(Rect2(0, y, W, 1.4), Color(0, 0, 0, 0.20))
 
 

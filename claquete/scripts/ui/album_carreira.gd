@@ -325,7 +325,7 @@ func _virgem(primeiro: bool) -> Control:
 	c.draw.connect(func():
 		c.draw_rect(Rect2(4, 4, 172, 96), Color("2a1f26"))
 		c.draw_rect(Rect2(4, 4, 172, 96), Color("4a3b44"), false, 1.0)
-		if primeiro: c.draw_string(Ui.texto, Vector2(4, 120), "O próximo momento", HORIZONTAL_ALIGNMENT_LEFT, 172, 13, Color("9c8b78")))
+		if primeiro: c.draw_string(Ui.texto, Vector2(4, 120), Fala.t("O próximo momento"), HORIZONTAL_ALIGNMENT_LEFT, 172, 13, Color("9c8b78")))
 	return c
 
 
@@ -382,9 +382,9 @@ class Foto extends Control:
 		var nome: String = str(d.get("artistico", "")).strip_edges()
 		if nome == "": nome = str(d.get("nome", d.get("civil", "")))
 		var tam := 50
-		while tam > 20 and letra.get_string_size(nome, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > w * 0.8: tam -= 2
+		while tam > 20 and letra.get_string_size(Fala.t(nome), HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > w * 0.8: tam -= 2
 		draw_set_transform(Vector2(size.x * 0.5, 8.0 + h * 0.5), -0.11, Vector2.ONE)
-		for k in [[Vector2(1.5, 2.0), Color(0, 0, 0, 0.5)], [Vector2.ZERO, Color("fffaf0")]]: draw_string(letra, Vector2(-w * 0.41, h * 0.41) + k[0], nome, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, k[1])
+		for k in [[Vector2(1.5, 2.0), Color(0, 0, 0, 0.5)], [Vector2.ZERO, Color("fffaf0")]]: draw_string(letra, Vector2(-w * 0.41, h * 0.41) + k[0], Fala.t(nome), HORIZONTAL_ALIGNMENT_LEFT, -1, tam, k[1])
 		draw_set_transform(Vector2(size.x * 0.5, 8.0 + h * 0.5), -0.026 + 0.018 * _t, Vector2.ONE * (1.0 + 0.012 * _t))
 		for c in [[r.position, Vector2(1, 1)], [Vector2(r.end.x, r.position.y), Vector2(-1, 1)], [Vector2(r.position.x, r.end.y), Vector2(1, -1)], [r.end, Vector2(-1, -1)]]:
 			var p: Vector2 = c[0] - c[1] * 4.0

@@ -300,7 +300,7 @@ func _escreve() -> void:
 func _cabe_nome() -> void:
 	var f: Font = nome.get_theme_font("font")
 	var tam := 23
-	while tam > 14 and f.get_string_size(nome.text, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > nome.size.x - 46.0: tam -= 1
+	while tam > 14 and f.get_string_size(Fala.t(nome.text), HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > nome.size.x - 46.0: tam -= 1
 	nome.add_theme_font_size_override("font_size", tam)
 
 
@@ -434,8 +434,8 @@ class Modelo extends Button:
 		draw_style_box(Ui.caixa(cor, 4, 0, cor.lightened(0.35)), q)
 		draw_rect(Rect2(q.position + Vector2(2, 22), Vector2(q.size.x - 4, 18)), Color(0.2, 0.1, 0.0, 0.10))
 		for x in [7.0, q.size.x - 7.0]: draw_circle(q.position + Vector2(x, 8), 2.0, cor.darkened(0.45), true, -1, true)
-		draw_string(Ui.forte, q.position + Vector2(0, 18), rotulo, HORIZONTAL_ALIGNMENT_CENTER, q.size.x, 14, Color("2b1a08"))
-		draw_string(Ui.forte, q.position + Vector2(0, 35), valor + " em caixa", HORIZONTAL_ALIGNMENT_CENTER, q.size.x, 13, Color("4a2f10"))
+		draw_string(Ui.forte, q.position + Vector2(0, 18), Fala.t(rotulo), HORIZONTAL_ALIGNMENT_CENTER, q.size.x, 14, Color("2b1a08"))
+		draw_string(Ui.forte, q.position + Vector2(0, 35), Fala.t(valor + " em caixa"), HORIZONTAL_ALIGNMENT_CENTER, q.size.x, 13, Color("4a2f10"))
 
 
 class Papel extends Button:
@@ -493,14 +493,14 @@ class Papel extends Button:
 		draw_rect(Rect2(Vector2.ZERO, size), Color("fbf4e2"))
 		call("_" + tipo, w)
 		var y := 98.0
-		draw_string(_fontes.CourierPrimeBold, Vector2(0, y + 13), PAPEIS[tipo][0], HORIZONTAL_ALIGNMENT_CENTER, w, 15, TINTA)
-		draw_multiline_string(_fontes.CourierPrime, Vector2(10, y + 32), PAPEIS[tipo][1], HORIZONTAL_ALIGNMENT_CENTER, w - 20, 12, 5, Color("4b4133"))
+		draw_string(_fontes.CourierPrimeBold, Vector2(0, y + 13), Fala.t(PAPEIS[tipo][0]), HORIZONTAL_ALIGNMENT_CENTER, w, 15, TINTA)
+		draw_multiline_string(_fontes.CourierPrime, Vector2(10, y + 32), Fala.t(PAPEIS[tipo][1]), HORIZONTAL_ALIGNMENT_CENTER, w - 20, 12, 5, Color("4b4133"))
 		if _sim:
 			var c := Color(VERMELHO, 0.82)
 			draw_set_transform(Vector2(48, 73) if tipo == "socio" else Vector2(w - 46, 73), -0.17)
 			draw_rect(Rect2(-38, -14, 76, 27), Color("fbf4e2", 0.72))
 			draw_rect(Rect2(-38, -14, 76, 27), c, false, 2.4)
-			draw_string(_fontes.CourierPrimeBold, Vector2(-38, 5), "ACEITO", HORIZONTAL_ALIGNMENT_CENTER, 76, 16, c)
+			draw_string(_fontes.CourierPrimeBold, Vector2(-38, 5), Fala.t("ACEITO"), HORIZONTAL_ALIGNMENT_CENTER, 76, 16, c)
 			draw_set_transform(Vector2.ZERO)
 		draw_rect(Rect2(Vector2.ZERO, Vector2(w, h)), Color(0.3, 0.2, 0.1, 0.22), false, 1.0)
 
@@ -509,8 +509,8 @@ class Papel extends Button:
 		draw_rect(Rect2(0, 0, w, 92), v)
 		draw_rect(Rect2(0, 0, 13, 92), v.darkened(0.32))
 		draw_rect(Rect2(21, 8, w - 29, 76), Color("e9d9a8", 0.65), false, 1.2)
-		draw_string(_fontes.LeagueGothic, Vector2(13, 38), "CADERNETA", HORIZONTAL_ALIGNMENT_CENTER, w - 13, 29, Color("f3e3b0"))
-		draw_string(_fontes.LeagueGothic, Vector2(13, 57), "DE POUPANÇA", HORIZONTAL_ALIGNMENT_CENTER, w - 13, 16, Color("f3e3b0"))
+		draw_string(_fontes.LeagueGothic, Vector2(13, 38), Fala.t("CADERNETA"), HORIZONTAL_ALIGNMENT_CENTER, w - 13, 29, Color("f3e3b0"))
+		draw_string(_fontes.LeagueGothic, Vector2(13, 57), Fala.t("DE POUPANÇA"), HORIZONTAL_ALIGNMENT_CENTER, w - 13, 16, Color("f3e3b0"))
 		for i in 5:
 			var c := Vector2(w * 0.5 - 20 + i * 13, 71)
 			draw_circle(c + Vector2(1, 1.5), 7.0, Color(0, 0, 0, 0.3), true, -1, true)
@@ -526,13 +526,13 @@ class Papel extends Button:
 		draw_rect(Rect2(6, 6, w - 12, 80), Color("2f5f7a"), false, 1.6)
 		draw_rect(Rect2(9.5, 9.5, w - 19, 73), Color("2f5f7a", 0.5), false, 1.0)
 		draw_rect(Rect2(26, 29, w - 52, 34), Color("d7e4ec", 0.86))
-		draw_string(_fontes.AbrilFatface, Vector2(0, 45), "Nota promissória", HORIZONTAL_ALIGNMENT_CENTER, w, 15, Color("1d4258"))
-		draw_string(_fontes.CourierPrimeBold, Vector2(0, 60), "104 vencimentos", HORIZONTAL_ALIGNMENT_CENTER, w, 11, Color("1d4258"))
+		draw_string(_fontes.AbrilFatface, Vector2(0, 45), Fala.t("Nota promissória"), HORIZONTAL_ALIGNMENT_CENTER, w, 15, Color("1d4258"))
+		draw_string(_fontes.CourierPrimeBold, Vector2(0, 60), Fala.t("104 vencimentos"), HORIZONTAL_ALIGNMENT_CENTER, w, 11, Color("1d4258"))
 		for x in [20.0, w - 20.0]: draw_string(_fontes.AbrilFatface, Vector2(x - 12, 25), "$", HORIZONTAL_ALIGNMENT_CENTER, 24, 14, Color("2f5f7a"))
 
 	func _socio(w: float) -> void:
 		draw_rect(Rect2(0, 0, w, 92), Color("efe2c4"))
-		draw_string(_fontes.GreatVibes, Vector2(16, 34), "Prezada casa,", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("3a2d4f"))
+		draw_string(_fontes.GreatVibes, Vector2(16, 34), Fala.t("Prezada casa,"), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("3a2d4f"))
 		for i in 4:
 			var v := PackedVector2Array()
 			for x in range(16, int(w) - (18 if i < 3 else 78), 3): v.append(Vector2(x, 48 + i * 10 + sin(x * 0.55 + i * 2.0) * 1.7))
@@ -627,7 +627,7 @@ class Quadradinho extends Button:
 		mouse_default_cursor_shape = CURSOR_POINTING_HAND
 		for e in ["normal", "hover", "pressed", "disabled", "focus"]: add_theme_stylebox_override(e, StyleBoxEmpty.new())
 		_f = load("res://assets/fontes/CourierPrime.ttf")
-		custom_minimum_size = Vector2(_f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 24, 20)
+		custom_minimum_size = Vector2(_f.get_string_size(Fala.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 24, 20)
 		mouse_entered.connect(queue_redraw)
 		mouse_exited.connect(queue_redraw)
 
@@ -637,7 +637,7 @@ class Quadradinho extends Button:
 		if sim:
 			draw_polyline(PackedVector2Array([Vector2(2, 3), Vector2(8, 11), Vector2(15.5, 18)]), CANETA, 2.6, true)
 			draw_polyline(PackedVector2Array([Vector2(16, 1), Vector2(8, 10), Vector2(0.5, 17)]), CANETA, 2.6, true)
-		draw_string(_f, Vector2(22, 15), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, TINTA)
+		draw_string(_f, Vector2(22, 15), Fala.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, TINTA)
 
 
 class Assinatura extends Control:
@@ -664,27 +664,27 @@ class Assinatura extends Control:
 	func _draw() -> void:
 		var w := size.x * 0.56
 		var tam := 33
-		while tam > 16 and _letra.get_string_size(quem, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > w - 12: tam -= 1
-		draw_string(_letra, Vector2(8, 46), quem, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, CANETA)
+		while tam > 16 and _letra.get_string_size(Fala.t(quem), HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > w - 12: tam -= 1
+		draw_string(_letra, Vector2(8, 46), Fala.t(quem), HORIZONTAL_ALIGNMENT_LEFT, -1, tam, CANETA)
 		draw_line(Vector2(0, 55), Vector2(w, 55), TINTA, 1.0)
 		var pe := "assina por %s" % casa
 		tam = 12
-		while tam > 8 and _maq.get_string_size(pe, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > w + 16.0: tam -= 1
-		draw_string(_maq, Vector2(0, 70), pe, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, CINZA)
+		while tam > 8 and _maq.get_string_size(Fala.t(pe), HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > w + 16.0: tam -= 1
+		draw_string(_maq, Vector2(0, 70), Fala.t(pe), HORIZONTAL_ALIGNMENT_LEFT, -1, tam, CINZA)
 		var c := Vector2(size.x * 0.80, 40)
 		if selo == "":
 			draw_set_transform(c)
 			for i in 24: draw_arc(Vector2.ZERO, 34, TAU * i / 24.0, TAU * (i + 0.5) / 24.0, 5, Color(CINZA, 0.6), 1.2, true)
-			draw_string(_maq, Vector2(-34, 4), "carimbo", HORIZONTAL_ALIGNMENT_CENTER, 68, 12, CINZA)
+			draw_string(_maq, Vector2(-34, 4), Fala.t("carimbo"), HORIZONTAL_ALIGNMENT_CENTER, 68, 12, CINZA)
 			draw_set_transform(Vector2.ZERO)
 			return
 		var d: Dictionary = Selo.MANIFESTOS[selo]
 		var a := Color(Color(d.cor).darkened(0.22), 0.85)
 		var n: String = d.nome.to_upper()
-		var l := Ui.titulo.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x + 30.0
+		var l := Ui.titulo.get_string_size(Fala.t(n), HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x + 30.0
 		draw_set_transform(c, -0.12, Vector2.ONE * _escala)
 		draw_rect(Rect2(-l * 0.5, -25, l, 50), a, false, 3.2)
 		draw_rect(Rect2(-l * 0.5 + 5, -20, l - 10, 40), a, false, 1.1)
-		draw_string(Ui.titulo, Vector2(-l * 0.5, 4), n, HORIZONTAL_ALIGNMENT_CENTER, l, 25, a)
-		draw_string(Ui.forte, Vector2(-l * 0.5, 16), "SELO DA CASA", HORIZONTAL_ALIGNMENT_CENTER, l, 9, a)
+		draw_string(Ui.titulo, Vector2(-l * 0.5, 4), Fala.t(n), HORIZONTAL_ALIGNMENT_CENTER, l, 25, a)
+		draw_string(Ui.forte, Vector2(-l * 0.5, 16), Fala.t("SELO DA CASA"), HORIZONTAL_ALIGNMENT_CENTER, l, 9, a)
 		draw_set_transform(Vector2.ZERO)

@@ -542,6 +542,7 @@ class Folha extends Control:
 		draw_string(fo, Vector2(0, h + 29), _curto(txt, fo), HORIZONTAL_ALIGNMENT_CENTER, L, 13, Color("ffe08a") if melhor else Color("efe3cf"))
 
 	func _curto(txt: String, fo: Font) -> String:
+		txt = Fala.t(txt)
 		while fo.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x > L - 2 and ", " in txt: txt = txt.left(txt.rfind(", "))
 		return txt
 

@@ -175,5 +175,5 @@ static func _degraus(fama: float) -> Control:
 			x.draw_rect(r, Ui.CAMPO)
 			var k := 1.0 if i < d else (Estrelato.caminho(fama) if i == d else 0.0)
 			x.draw_rect(Rect2(r.position, Vector2(r.size.x * k, 10)), Color(COR_DEGRAU[i]))
-			x.draw_string(Ui.texto, Vector2(i * w, 34), Estrelato.DEGRAUS[i][2], HORIZONTAL_ALIGNMENT_LEFT, w - 4, 12, Ui.TINTA if i == d else Ui.CINZA))
+			x.draw_string(Ui.texto, Vector2(i * w, 34), Fala.t(Estrelato.DEGRAUS[i][2]), HORIZONTAL_ALIGNMENT_LEFT, w - 4, 12, Ui.TINTA if i == d else Ui.CINZA))
 	return x

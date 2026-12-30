@@ -131,6 +131,7 @@ static func titulos(m: Mundo, f: Dictionary, tipo: String, op := {}) -> Array:
 		"recomeco": v = ["%s" % curto, "O Novo %s" % curto, "%s: %s" % [curto, sub], "%s Renasce" % curto]
 		"remake": v = ["%s" % curto, "%s, %d" % [curto, m.ano()], "O Novo %s" % curto]
 	var limpo := []
+	v = v.map(func(t): return Fala.t(t))
 	for t in v: if t.length() <= 40 and t not in limpo: limpo.append(t)
 	return limpo if limpo else [curto + " " + str(n)]
 

@@ -120,8 +120,8 @@ func _folha(s: int, c: Vector2, giro: float, a: float) -> void:
 	draw_rect(Rect2(-24, -26, 52, 58), Color(0, 0, 0, 0.35 * a))
 	draw_rect(Rect2(-27, -29, 52, 58), Color(Color("fbf3df"), a))
 	draw_rect(Rect2(-27, -29, 52, 16), Color(Color("b3261e"), a))
-	draw_string(Ui.forte, Vector2(-27, -16.5), p[1].to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 52, 12, Color(Color("fff6e4"), a))
-	draw_string(Ui.titulo, Vector2(-27, 23), p[0], HORIZONTAL_ALIGNMENT_CENTER, 52, 38, Color(Color("2a211a"), a))
+	draw_string(Ui.forte, Vector2(-27, -16.5), Fala.t(p[1].to_upper()), HORIZONTAL_ALIGNMENT_CENTER, 52, 12, Color(Color("fff6e4"), a))
+	draw_string(Ui.titulo, Vector2(-27, 23), Fala.t(p[0]), HORIZONTAL_ALIGNMENT_CENTER, 52, 38, Color(Color("2a211a"), a))
 	draw_set_transform(Vector2.ZERO)
 
 

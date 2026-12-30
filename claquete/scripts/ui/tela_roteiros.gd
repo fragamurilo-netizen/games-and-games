@@ -46,6 +46,8 @@ func _pasta(r: Dictionary) -> Control:
 	if Ui.cel:
 		var t: Label = tx.get_child(0)
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		t.clip_text = false
+		t.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 		t.max_lines_visible = 2
 	tx.size_flags_vertical = SIZE_SHRINK_CENTER
 	var nota := Ui.tit(str(r.leitura.geral), 36, Ui.cor_nota(r.leitura.geral).darkened(0.5))

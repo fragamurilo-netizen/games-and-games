@@ -307,13 +307,13 @@ class Item extends Control:
 			if n > 0: draw_circle(Vector2(w - 13, 8), 4.5, Ui.AMARELO, true, -1.0, true)
 			return
 		var f: Font = Ui.forte if sim else Ui.texto
-		draw_string(f, Vector2(x + 30.0, h * 0.5 + 5.5), txt, HORIZONTAL_ALIGNMENT_LEFT, w - x - 34.0 - (30.0 if n > 0 else 0.0), 15, tinta)
+		draw_string(f, Vector2(x + 30.0, h * 0.5 + 5.5), Fala.t(txt), HORIZONTAL_ALIGNMENT_LEFT, w - x - 34.0 - (30.0 if n > 0 else 0.0), 15, tinta)
 		if n > 0:
 			var t := str(n)
-			var tw: float = maxf(19.0, Ui.forte.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 11.0)
+			var tw: float = maxf(19.0, Ui.forte.get_string_size(Fala.t(t), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 11.0)
 			var r := Rect2(w - tw - 11.0, h * 0.5 - 9.0, tw, 18.0)
 			draw_style_box(_bola(), r)
-			draw_string(Ui.forte, Vector2(r.position.x, r.position.y + 13.5), t, HORIZONTAL_ALIGNMENT_CENTER, tw, 12, Ui.ESCURO)
+			draw_string(Ui.forte, Vector2(r.position.x, r.position.y + 13.5), Fala.t(t), HORIZONTAL_ALIGNMENT_CENTER, tw, 12, Ui.ESCURO)
 
 	static var _bl: StyleBoxFlat
 	static func _bola() -> StyleBoxFlat:
@@ -596,8 +596,8 @@ class Claquete extends Control:
 		draw_set_transform(Vector2.ZERO)
 		draw_circle(Vector2(6, 8.5), 2.4, Color("b9b2a6"), true, -1.0, true)
 		var f := Ui.titulo
-		draw_string(f, Vector2(13, 41), data, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, GIZ)
-		var dx := f.get_string_size(data, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x + 26.0
+		draw_string(f, Vector2(13, 41), Fala.t(data), HORIZONTAL_ALIGNMENT_LEFT, -1, 25, GIZ)
+		var dx := f.get_string_size(Fala.t(data), HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x + 26.0
 		if w - dx > 70.0: draw_string(Ui.texto, Vector2(dx, 39), QuadroLugar._cabe(fase, w - dx - 11.0, 13), HORIZONTAL_ALIGNMENT_RIGHT, w - dx - 11.0, 13, Color(GIZ, 0.66))
 		draw_rect(Rect2(12, 46, w - 24, 2), Color(1, 1, 1, 0.10))
 		if pct > 0.0: draw_rect(Rect2(12, 46, (w - 24) * pct, 2), Color("ffc94a"))
@@ -626,7 +626,7 @@ class Letreiro extends Control:
 		total = 0.0
 		for n in m.noticias.slice(0, 14):
 			var meu: bool = n.filme != "" and m.filmes.has(n.filme) and m.filmes[n.filme].estudio == "jogador"
-			var w := Ui.forte.get_string_size(n.txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+			var w := Ui.forte.get_string_size(Fala.t(n.txt), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 			itens.append([n.txt, w, meu or n.tipo == "estudio"])
 			total += w + 56.0
 		queue_redraw()
@@ -649,6 +649,6 @@ class Letreiro extends Control:
 		while px < size.x:
 			for i in itens:
 				if px + i[1] > 0 and px < size.x:
-					draw_string(Ui.forte, Vector2(px, 21), i[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Ui.AMARELO if i[2] else Color("f3dfe2"))
+					draw_string(Ui.forte, Vector2(px, 21), Fala.t(i[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Ui.AMARELO if i[2] else Color("f3dfe2"))
 					draw_texture_rect(Icone.tex("estrela", 10, Color("a34a5d")), Rect2(px + i[1] + 23, 10, 10, 10), false)
 				px += i[1] + 56.0

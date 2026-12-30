@@ -94,25 +94,26 @@ func _draw() -> void:
 	draw_polygon(pe, PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.42), Color(0, 0, 0, 0.42)]))
 	v.append(v[0])
 	draw_polyline(v, Ui.AMARELO if aqui else Color(1, 1, 1, 0.10).lerp(cor.lightened(0.25), _luz), 3.0 if aqui else 1.5 + _luz * 1.5, true)
-	draw_string(Ui.forte, Vector2(3, h + 20), nome, HORIZONTAL_ALIGNMENT_LEFT, w - 6, 16, TINTA.lerp(Color.WHITE, _luz))
+	draw_string(Ui.forte, Vector2(3, h + 20), Fala.t(nome), HORIZONTAL_ALIGNMENT_LEFT, w - 6, 16, TINTA.lerp(Color.WHITE, _luz))
 	if fala: draw_string(Ui.texto, Vector2(3, h + 38), _cabe(fala, w - 6, 13), HORIZONTAL_ALIGNMENT_LEFT, w, 13, TONS.get(tom, TINTA2))
 	if aqui: _tarja("AQUI", Vector2(8, 8), Ui.AMARELO, Ui.ESCURO)
 	if espera > 0:
 		var t := str(espera)
-		var tw := maxf(22.0, Ui.forte.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 13.0)
+		var tw := maxf(22.0, Ui.forte.get_string_size(Fala.t(t), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 13.0)
 		var b := Rect2(w - tw - 7, 7, tw, 22)
 		draw_style_box(_bola(), b)
-		draw_string(Ui.forte, Vector2(b.position.x, b.position.y + 16), t, HORIZONTAL_ALIGNMENT_CENTER, tw, 13, Ui.ESCURO)
+		draw_string(Ui.forte, Vector2(b.position.x, b.position.y + 16), Fala.t(t), HORIZONTAL_ALIGNMENT_CENTER, tw, 13, Ui.ESCURO)
 
 
 func _tarja(t: String, p: Vector2, fundo: Color, tinta: Color) -> void:
-	var tw := Ui.forte.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 12.0
+	var tw := Ui.forte.get_string_size(Fala.t(t), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 12.0
 	draw_rect(Rect2(p, Vector2(tw, 18)), fundo)
-	draw_string(Ui.forte, p + Vector2(6, 13), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, tinta)
+	draw_string(Ui.forte, p + Vector2(6, 13), Fala.t(t), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, tinta)
 
 
 ## Corta no fim com reticências, porque manchete não tem tamanho certo.
 static func _cabe(t: String, w: float, tam: int) -> String:
+	t = Fala.t(t)
 	if Ui.texto.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x <= w: return t
 	while t.length() > 3 and Ui.texto.get_string_size(t + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > w: t = t.left(-1)
 	return t.strip_edges() + "…"

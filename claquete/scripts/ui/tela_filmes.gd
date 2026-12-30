@@ -268,8 +268,8 @@ func _linha_tempo(p: Dictionary, onde := -1.0) -> Control:
 		for i in 3:
 			var w: float = (c.size.x - 4.0) * float(p[Producao.FASES[i]]) / tot
 			c.draw_style_box(Ui.caixa(Color(["3f5f7a", "9a6a1c", "6a4a86"][i]), 3), Rect2(x, 0, w - 2, 26))
-			c.draw_string(Ui.forte, Vector2(x + 8, 18), "%d sem." % int(p[Producao.FASES[i]]), HORIZONTAL_ALIGNMENT_LEFT, w - 10, 13, Ui.CLARO)
-			c.draw_string(Ui.texto, Vector2(x + 2, 42), Producao.NOME_FASE[Producao.FASES[i]], HORIZONTAL_ALIGNMENT_LEFT, w, 13, Ui.CINZA)
+			c.draw_string(Ui.forte, Vector2(x + 8, 18), Fala.t("%d sem." % int(p[Producao.FASES[i]])), HORIZONTAL_ALIGNMENT_LEFT, w - 10, 13, Ui.CLARO)
+			c.draw_string(Ui.texto, Vector2(x + 2, 42), Fala.t(Producao.NOME_FASE[Producao.FASES[i]]), HORIZONTAL_ALIGNMENT_LEFT, w, 13, Ui.CINZA)
 			x += w
 		if onde >= 0.0:
 			var px := (c.size.x - 4.0) * onde
@@ -363,7 +363,7 @@ func _vaga(c: String, pode: bool) -> Control:
 		v.draw.connect(func():
 			v.draw_style_box(Ui.caixa(Ui.PAINEL2, 4, 0, Ui.BORDA), Rect2(Vector2.ZERO, v.size))
 			v.draw_texture_rect(Icone.tex("mais", 46, Ui.destaque), Rect2(v.size * 0.5 - Vector2(23, 34), Vector2(46, 46)), false)
-			v.draw_string(Ui.forte, Vector2(0, v.size.y * 0.5 + 40), "Procurar", HORIZONTAL_ALIGNMENT_CENTER, v.size.x, 16, Ui.TINTA))
+			v.draw_string(Ui.forte, Vector2(0, v.size.y * 0.5 + 40), Fala.t("Procurar"), HORIZONTAL_ALIGNMENT_CENTER, v.size.x, 16, Ui.TINTA))
 		col.add_child(Ui.clicavel(v, jogo.escalar.bind(f.id, c), false, 0) if pode else v)
 	col.custom_minimum_size.x = 160
 	return Ui.painel(col, 10)

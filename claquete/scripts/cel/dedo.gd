@@ -244,7 +244,7 @@ func _explica() -> void:
 	_balao.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var l := Ui.fixa(Ui.rot(txt, 15, Color("2a1c12"), false, true), Color("2a1c12"))
 	var tela := get_viewport().get_visible_rect().size
-	l.custom_minimum_size.x = minf(tela.x - 60.0, minf(300.0, Ui.texto.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 4.0))
+	l.custom_minimum_size.x = minf(tela.x - 60.0, minf(300.0, Ui.texto.get_string_size(Fala.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 4.0))
 	_balao.add_child(l)
 	add_child(_balao)
 	_balao.reset_size()

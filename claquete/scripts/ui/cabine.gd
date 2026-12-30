@@ -281,6 +281,12 @@ func _luz(txt: String, tam := 15, cor := Color("f4e6cc"), negrito := false) -> L
 # ---------------------------------------------------------------- tela
 
 func _tela() -> void:
+	var ls := tiras(Fala.LINGUAS, Fala.atual, func(x):
+		if x == Fala.atual: return
+		jogo.troca_fala(x)
+		abrir(jogo, "tela"))
+	for b in ls.get_children(): b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_linha("Idioma", "", ls)
 	_linha("Cores", "", tiras([[false, "Escuro"], [true, "Claro"]], Ui.claro, func(x):
 		if x != Ui.claro:
 			jogo.troca_modo()
@@ -529,7 +535,7 @@ class Lata extends Button:
 		draw_rect(e, Color("f4e9cd") if _sim or _luz > 0.5 else Color("ddd0b2"))
 		draw_rect(Rect2(e.position, Vector2(6, e.size.y)), VERMELHO if _sim else Color("7d7159"))
 		draw_texture_rect(Icone.tex(icone, 21, TINTA), Rect2(e.position + Vector2(17, e.size.y * 0.5 - 10.5), Vector2(21, 21)), false)
-		draw_string(Ui.forte, Vector2(e.position.x + 50, e.get_center().y + 6.5), nome, HORIZONTAL_ALIGNMENT_LEFT, e.size.x - 56, 19, TINTA)
+		draw_string(Ui.forte, Vector2(e.position.x + 50, e.get_center().y + 6.5), Fala.t(nome), HORIZONTAL_ALIGNMENT_LEFT, e.size.x - 56, 19, TINTA)
 		if has_focus(): draw_rect(r.grow(2), Ui.AMARELO, false, 2.0)
 
 
@@ -579,7 +585,7 @@ class Chave extends Button:
 
 	func _draw() -> void:
 		var r := Rect2(size.x - 62, size.y * 0.5 - 15, 58, 30)
-		if not Ui.cel: draw_string(Ui.forte, Vector2(0, size.y * 0.5 + 5), "Ligado" if ligada else "Desligado", HORIZONTAL_ALIGNMENT_RIGHT, size.x - 74, 13, Color("2c6a3e") if ligada else CINZA)
+		if not Ui.cel: draw_string(Ui.forte, Vector2(0, size.y * 0.5 + 5), Fala.t("Ligado" if ligada else "Desligado"), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 74, 13, Color("2c6a3e") if ligada else CINZA)
 		draw_style_box(Ui.caixa(Color("c9b27a"), 15), r.grow(2.5))
 		draw_style_box(Ui.caixa(Color("5a4522").lerp(Color("2f7a48"), _p), 13), r)
 		draw_style_box(Ui.caixa(Color(0, 0, 0, 0.28), 13), Rect2(r.position, Vector2(r.size.x, 8)))
@@ -633,10 +639,10 @@ class Maquete extends Control:
 		draw_rect(Rect2(r.position.x + r.size.x * 0.44, r.position.y + 5 * e, 44 * e, 10 * e), Color(Ui.TINTA, 0.85))
 		var p := Rect2(r.position.x + l + 12 * e, r.position.y + r.size.y * 0.40, minf(210 * e, r.size.x - l - 24 * e), r.size.y * 0.52)
 		draw_style_box(Ui.caixa(Color(Ui.PAINEL, 0.94), 3), p)
-		draw_string(Ui.titulo, p.position + Vector2(9, 21) * e, "Hoje no estúdio", HORIZONTAL_ALIGNMENT_LEFT, p.size.x - 12 * e, int(19 * e), Ui.TINTA)
-		draw_string(Ui.texto, p.position + Vector2(9, 37) * e, "Assim fica a letra do jogo.", HORIZONTAL_ALIGNMENT_LEFT, p.size.x - 12 * e, int(12 * e), Ui.CINZA)
+		draw_string(Ui.titulo, p.position + Vector2(9, 21) * e, Fala.t("Hoje no estúdio"), HORIZONTAL_ALIGNMENT_LEFT, p.size.x - 12 * e, int(19 * e), Ui.TINTA)
+		draw_string(Ui.texto, p.position + Vector2(9, 37) * e, Fala.t("Assim fica a letra do jogo."), HORIZONTAL_ALIGNMENT_LEFT, p.size.x - 12 * e, int(12 * e), Ui.CINZA)
 		draw_style_box(Ui.caixa(Ui.AMARELO, 2), Rect2(p.position + Vector2(9, 47) * e, Vector2(52, 14) * e))
-		draw_string(Ui.forte, p.position + Vector2(9, 57.5) * e, "Filmar", HORIZONTAL_ALIGNMENT_CENTER, 52 * e, int(10 * e), Ui.ESCURO)
+		draw_string(Ui.forte, p.position + Vector2(9, 57.5) * e, Fala.t("Filmar"), HORIZONTAL_ALIGNMENT_CENTER, 52 * e, int(10 * e), Ui.ESCURO)
 
 
 ## Um disco da estante: selo colorido, nome da banda e a época.
@@ -680,8 +686,8 @@ class Disco extends Button:
 		draw_circle(c, 10.5, Color(CORES[id]), true, -1.0, true)
 		draw_arc(c, 7.4, _g, _g + 2.2, 10, Color(1, 1, 1, 0.65), 1.4, true)
 		draw_circle(c, 1.8, Color("17120f"), true, -1.0, true)
-		draw_string(Ui.forte, Vector2(70, size.y * 0.5 - 3), dados[2], HORIZONTAL_ALIGNMENT_LEFT, size.x - 72, 14 if Ui.cel else 16, TINTA)
-		draw_string(Ui.texto, Vector2(70, size.y * 0.5 + 16), epoca(), HORIZONTAL_ALIGNMENT_LEFT, size.x - 72, 12 if Ui.cel else 14, CINZA)
+		draw_string(Ui.forte, Vector2(70, size.y * 0.5 - 3), Fala.t(dados[2]), HORIZONTAL_ALIGNMENT_LEFT, size.x - 72, 14 if Ui.cel else 16, TINTA)
+		draw_string(Ui.texto, Vector2(70, size.y * 0.5 + 16), Fala.t(epoca()), HORIZONTAL_ALIGNMENT_LEFT, size.x - 72, 12 if Ui.cel else 14, CINZA)
 		if has_focus(): draw_rect(r.grow(1), Color(VERMELHO, 0.8), false, 2.0)
 
 	func epoca() -> String:
@@ -744,7 +750,7 @@ class Fader extends Control:
 	func _draw() -> void:
 		var t := _trilho()
 		var meio := size.x * 0.5
-		draw_string(Ui.forte, Vector2(0, 14), nome, HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, Color("f4e6cc"))
+		draw_string(Ui.forte, Vector2(0, 14), Fala.t(nome), HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, Color("f4e6cc"))
 		draw_style_box(Ui.caixa(Color("050606"), 4), t)
 		for i in 11:
 			var y := t.end.y - t.size.y * i / 10.0
@@ -760,7 +766,7 @@ class Fader extends Control:
 		draw_style_box(Ui.caixa(Color("e9dfc8") if _pega or has_focus() else Color("cfc5ae"), 4), b)
 		for d in [-5, 0, 5]: draw_line(Vector2(b.position.x + 4, y0 + d), Vector2(b.end.x - 4, y0 + d), VERMELHO if d == 0 else Color(0, 0, 0, 0.25), 2.0 if d == 0 else 1.0)
 		if has_focus(): draw_rect(b.grow(3), Ui.AMARELO, false, 1.6)
-		draw_string(Ui.forte, Vector2(0, size.y - 6), "Mudo" if valor == 0 else "%d%%" % valor, HORIZONTAL_ALIGNMENT_CENTER, size.x, 16, Color("ffdf9a"))
+		draw_string(Ui.forte, Vector2(0, size.y - 6), Fala.t("Mudo" if valor == 0 else "%d%%" % valor), HORIZONTAL_ALIGNMENT_CENTER, size.x, 16, Color("ffdf9a"))
 
 
 ## Relógio com o tempo de um ano em cada velocidade.
@@ -791,7 +797,7 @@ class Relogio extends Control:
 			draw_line(c, c + Vector2.from_angle(_t / seg * TAU - PI * 0.5 + i * 0.9) * (q - 22 - i * 9), k.darkened(0.15), 6.0 - i * 1.2, true)
 			var y := 6.0 + (i + 0.5) * alt
 			for z in i + 1: draw_colored_polygon(PackedVector2Array([Vector2(x + z * 13, y - 9), Vector2(x + z * 13 + 13, y), Vector2(x + z * 13, y + 9)]), k)
-			draw_string(Ui.titulo, Vector2(x + 54, y + 10), Relogio.txt(seg), HORIZONTAL_ALIGNMENT_LEFT, size.x - x - 54, 30, Color("f4e6cc"))
+			draw_string(Ui.titulo, Vector2(x + 54, y + 10), Fala.t(Relogio.txt(seg)), HORIZONTAL_ALIGNMENT_LEFT, size.x - x - 54, 30, Color("f4e6cc"))
 		draw_circle(c, 6, TINTA, true, -1.0, true)
 
 	static func txt(s: float) -> String:
@@ -825,7 +831,7 @@ class LataCopia extends Control:
 		draw_arc(c, q - 3, PI * 1.05, PI * 1.7, 20, Color(1, 1, 1, 0.8), 2.0, true)
 		draw_rect(Rect2(c.x - q * 0.76, c.y - 10, q * 1.52, 20), Color("f4e9cd"))
 		var n := maxi(0, m.semana - int(dados.semana))
-		draw_string(Ui.forte, Vector2(c.x - q * 0.76, c.y + 5), "hoje" if n == 0 else "-%d sem." % n, HORIZONTAL_ALIGNMENT_CENTER, q * 1.52, 13, TINTA)
+		draw_string(Ui.forte, Vector2(c.x - q * 0.76, c.y + 5), Fala.t("hoje" if n == 0 else "-%d sem." % n), HORIZONTAL_ALIGNMENT_CENTER, q * 1.52, 13, TINTA)
 
 
 ## Teclado desenhado; as teclas que o jogo usa são coloridas e afundam quando a pessoa aperta.
@@ -871,7 +877,7 @@ class Teclado extends Control:
 				if _mostra and not k in _mostra: c = c.darkened(0.45)
 				if not baixo: draw_style_box(Ui.caixa(c.darkened(0.5), 5), Rect2(r.position + Vector2(0, 3.5), r.size))
 				draw_style_box(Ui.caixa(c.lightened(0.22) if k in _mostra or baixo else c, 5), r)
-				draw_string(Ui.forte, Vector2(r.position.x, r.get_center().y + 5.5), k.strip_edges(), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 14 if usa else 12, Color("1b1210") if usa else Color(1, 1, 1, 0.42))
+				draw_string(Ui.forte, Vector2(r.position.x, r.get_center().y + 5.5), Fala.t(k.strip_edges()), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 14 if usa else 12, Color("1b1210") if usa else Color(1, 1, 1, 0.42))
 				x += w
 
 

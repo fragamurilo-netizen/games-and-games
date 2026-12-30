@@ -10,8 +10,28 @@ const ROMANO := ["IT", "ES", "PT", "FR", "GB", "DE", "RO", "BR"]
 const GREGO := ["GR", "CY", "TR"]
 const ORIENTE := ["EG", "IQ", "SY", "LB", "JO", "IL", "IR", "MA", "TN", "LY", "SA"]
 const EUROPA := ["GB", "IE", "FR", "IT", "DE", "AT", "ES", "PT", "CZ", "HU", "RO", "PL", "IS", "NO", "SE", "DK", "US", "BR", "CA", "AU", "NL", "BE", "CH", "GR"]
+const MIUDAS_EN := ["of", "the", "a", "an", "and", "in", "on", "at", "to", "for", "with", "without", "from", "by", "or"]
+const MIUDAS_ES := ["de", "del", "la", "el", "los", "las", "y", "en", "a", "al", "para", "por", "con", "sin", "un", "una", "bajo", "que"]
+
+static func _miudas() -> Array: return {"en": MIUDAS_EN, "es": MIUDAS_ES}.get(Fala.atual, MIUDAS)
+
 
 static var _listas := {}
+static var _pecas := {}      ## língua -> peças de título
+
+## Título nasce na língua do jogo. O que o arquivo da língua não traz vem do português.
+static func _t() -> Dictionary:
+	if Fala.atual == "pt": return Banco.titulos
+	if not _pecas.has(Fala.atual): _pecas[Fala.atual] = Banco.titulos.merged(JSON.parse_string(FileAccess.get_file_as_string("res://data/titulos.%s.json" % Fala.atual)), true)
+	return _pecas[Fala.atual]
+
+
+## Trocar de língua muda as listas do gerador.
+static func esquece() -> void:
+	_listas.clear()
+	_de_genero.clear()
+	_uso.clear()
+
 
 
 static func _l(t: String) -> PackedStringArray:
@@ -112,12 +132,12 @@ static func sobrenome(nome: String, iso: String) -> String:
 static func maiusculas(t: String) -> String:
 	var v := t.split(" ", false)
 	for i in v.size():
-		if i == 0 or v[i].to_lower() not in MIUDAS or v[i - 1].ends_with(":"): v[i] = v[i].left(1).to_upper() + v[i].substr(1)
+		if i == 0 or v[i].to_lower() not in _miudas() or v[i - 1].ends_with(":"): v[i] = v[i].left(1).to_upper() + v[i].substr(1)
 	return " ".join(v)
 
 
 static func _pool(tab: String, g: String) -> PackedStringArray:
-	var d: Dictionary = Banco.titulos[tab]
+	var d: Dictionary = _t()[tab]
 	var k := tab + "|" + g
 	if not _listas.has(k): _listas[k] = _l(d.get("*", "")) + _l(d.get(g, "")) + (_l(d.get(g, "")) if d.has("*") else PackedStringArray())   # o próprio do gênero sai em dobro
 	return _listas[k]
@@ -128,18 +148,24 @@ static func _sai(rng: RandomNumberGenerator, tab: String, g: String) -> String:
 	return v[rng.randi() % v.size()]
 
 
+static func _em(x: String) -> Dictionary:
+	var p: Array = {"en": ["in ", "of ", "to "], "es": ["en ", "de ", "a "]}.get(Fala.atual, ["em ", "de ", "para "])
+	return {"em": p[0] + x, "de": p[1] + x, "para": p[2] + x, "lugar": x}
+
+
 ## {em}, {de} e {para} do lugar da trama. Espaço e fábula têm lugares próprios.
 static func lugar(rng: RandomNumberGenerator, r: Dictionary) -> Dictionary:
-	var L: Dictionary = Banco.titulos.longe
+	var L: Dictionary = _t().longe
 	if L.has(r.get("epoca", "")):
-		var x := _um(rng, L[r.epoca])
-		return {"em": "em " + x, "de": "de " + x, "para": "para " + x, "lugar": x}
+		return _em(_um(rng, L[r.epoca]))
 	var id: String = r.get("loc", "")
 	if id == "": id = Banco.locacoes[rng.randi() % Banco.locacoes.size()].id
-	var f = Banco.titulos.lugares.get(id)
+	var f = _t().lugares.get(id)
 	if f == null:
 		var n: String = Banco.locacao(id).get("nome", "Lisboa")
-		return {"em": "em " + n, "de": "de " + n, "para": "para " + n, "lugar": n}
+		return _em(Fala.t(n))
+	if Fala.atual == "en": return {"em": f[0], "de": f[1], "para": f[0].replace("in ", "to ").replace("on ", "to "), "lugar": f[2]}
+	if Fala.atual == "es": return {"em": f[0], "de": f[1], "para": "a" + f[0].trim_prefix("en").replace(" el ", "l "), "lugar": f[2]}
 	var para: String = f[0]
 	for par in [["nos ", "para os "], ["nas ", "para as "], ["no ", "para o "], ["na ", "para a "], ["em ", "para "]]:
 		if para.begins_with(par[0]):
@@ -151,26 +177,29 @@ static func lugar(rng: RandomNumberGenerator, r: Dictionary) -> Dictionary:
 static func _concorda(adj: String, art: String) -> String:
 	var plural := art.ends_with("s")
 	if adj.contains(";"): return adj.get_slice(";", 1 if plural else 0)
-	return adj.replace("@", "a" if art.begins_with("a") else "o") + ("s" if plural else "")
+	if Fala.atual == "es" and art == "el" and adj in ["primer@", "tercer@"]: return adj.trim_suffix("@")
+	return adj.replace("@", "a" if art in ["a", "as", "la", "las"] else "o") + ("s" if plural else "")
 
 
 static func _de(art: String) -> String:
-	return {"o": "do ", "a": "da ", "os": "dos ", "as": "das "}[art]
+	return {"o": "do ", "a": "da ", "os": "dos ", "as": "das ", "el": "del ", "la": "de la ", "los": "de los ", "las": "de las ", "the": "of the "}[art]
 
 
 static func _classico(rng: RandomNumberGenerator, g: String, dados: Dictionary, moderno: float, art := "", sub := "") -> String:
 	if art == "":
 		var x := _sai(rng, "nome", g)
+		if Fala.atual == "en": x = "the " + x
 		art = x.get_slice(" ", 0)
 		sub = x.substr(art.length() + 1)
+	var ing := Fala.atual == "en"      # em inglês o adjetivo vem antes
 	match _peso(rng, [0.5, 1.2, 1.7, 0.8, 0.4, 0.6, 0.35 + moderno * 0.5, 0.3 + moderno * 0.6]):
 		0: return "%s %s" % [art, sub]
-		1: return "%s %s %s" % [art, sub, _concorda(_sai(rng, "adj", g), art)]
+		1: return ("%s %s %s" % [art, _sai(rng, "adj", g), sub]) if ing else ("%s %s %s" % [art, sub, _concorda(_sai(rng, "adj", g), art)])
 		2: return "%s %s %s" % [art, sub, _sai(rng, "compl", g)]
-		3: return "%s %s %s" % [art, _concorda(_um(rng, Banco.titulos.antes), art), sub]
-		4: return "%s %s de %s" % [art, sub, dados.n]
+		3: return "%s %s %s" % [art, _concorda(_um(rng, _t().antes), art), sub]
+		4: return "%s %s %s %s" % [art, sub, "of" if ing else "de", dados.n]
 		5: return "%s %s %s" % [art, sub, dados.de]
-		6: return "%s %s" % [sub, _concorda(_sai(rng, "adj", g), art)]
+		6: return ("%s %s" % [_sai(rng, "adj", g), sub]) if ing else ("%s %s" % [sub, _concorda(_sai(rng, "adj", g), art)])
 	return "%s %s" % [sub, _sai(rng, "compl", g)]
 
 
@@ -186,34 +215,38 @@ static func _peso(rng: RandomNumberGenerator, ps: Array) -> int:
 
 ## Artigo mais provável de uma palavra solta escrita pelo jogador.
 static func artigo(p: String) -> String:
+	if Fala.atual == "en": return "the"
+	var es := Fala.atual == "es"
 	var w := p.to_lower()
-	for g in Banco.titulos.nome:
-		for x in _l(Banco.titulos.nome[g]):
+	for g in _t().nome:
+		for x in _l(_t().nome[g]):
 			if x.substr(x.get_slice(" ", 0).length() + 1) == w: return x.get_slice(" ", 0)
 	var s := w.trim_suffix("s")
-	var fem: bool = (s.ends_with("a") and s not in _l(Banco.titulos.masculinas_em_a)) or s.ends_with("ade") or s.ends_with("ção") or s.ends_with("são") or s.ends_with("gem") or s in ["noite", "flor", "luz", "cor", "dor", "mãe", "ponte", "morte", "sorte", "paz", "voz", "cruz", "neve", "febre", "fome", "arte", "mulher", "irmã", "manhã", "lei", "fé"]
+	var fem: bool = (s.ends_with("a") and s not in _l(_t().masculinas_em_a)) or s.ends_with("ade") or s.ends_with("ção") or s.ends_with("são") or s.ends_with("gem") or s in ["noite", "flor", "luz", "cor", "dor", "mãe", "ponte", "morte", "sorte", "paz", "voz", "cruz", "neve", "febre", "fome", "arte", "mulher", "irmã", "manhã", "lei", "fé"]
+	if es: return ("las" if fem else "los") if w.ends_with("s") and w.length() > 3 else ("la" if fem or s.ends_with("ión") or s.ends_with("dad") else "el")
 	return ("a" if fem else "o") + ("s" if w.ends_with("s") and w.length() > 3 and w not in ["deus", "adeus", "ônibus", "lápis", "vírus"] else "")
 
 
 static func _com_palavra(rng: RandomNumberGenerator, p: String, g: String, d: Dictionary, moderno: float) -> String:
 	var art := artigo(p)
+	var li: Array = {"en": [" and ", "When ", "Beyond "], "es": [" y ", "Cuando ", "Más allá "]}.get(Fala.atual, [" e ", "Quando ", "Além "])
 	match rng.randi() % 9:
 		0: return _classico(rng, g, d, moderno, art, p)
-		1: return "%s e %s" % [p, _sai(rng, "par", g)]
+		1: return p + li[0] + _sai(rng, "par", g)
 		2:
 			var x := _sai(rng, "nome", g)
-			return x + " " + _de(art) + p
-		3: return "%s e %s %s" % [d.n, art, p]
-		4: return "Quando %s %s %s" % [art, p, _um(rng, Banco.titulos.verbo) + ("m" if art.ends_with("s") else "")]
+			return ("the " if Fala.atual == "en" else "") + x + " " + _de(art) + p
+		3: return "%s%s%s %s" % [d.n, li[0], art, p]
+		4: return li[1] + "%s %s %s" % [art, p, _um(rng, _t().verbo) + ("m" if art in ["os", "as"] else ("n" if art in ["los", "las"] else ""))]
 		5: return "%s %s" % [p, d.em]
-		6: return "Além " + _de(art) + p
+		6: return li[2] + ("the " if Fala.atual == "en" else _de(art)) + p
 		7: return "%s %s %s" % [art, p, _sai(rng, "compl", g)]
 	return "%s %s" % [p, _sai(rng, "compl", g)]
 
 
 ## Título novo para um roteiro. op: estilo, palavra (tem de aparecer).
 static func titulo(rng: RandomNumberGenerator, r: Dictionary, ano: int, op := {}) -> String:
-	var T: Dictionary = Banco.titulos
+	var T: Dictionary = _t()
 	var g: String = r.get("genero", "drama")
 	var moderno := smoothstep(1945.0, 2012.0, float(ano))
 	var pp: Array = r.get("papeis", [])
@@ -239,14 +272,14 @@ static func titulo(rng: RandomNumberGenerator, r: Dictionary, ano: int, op := {}
 			"classico": t = _classico(rng, g, d, moderno)
 			"frase": t = _um(rng, T.frase[g])
 			"uma": t = _um(rng, T.uma[g])
-			"nome": t = ["{n}", "{n} {s}", "{n} e {n2}", "Adeus, {n}", "A Lenda de {n}", "O Mundo de {n}", "Meu Nome É {n}", "{n}, {n2} e o Resto", "Só {n}"][rng.randi() % 9]
+			"nome": t = ({"en": ["{n}", "{n} {s}", "{n} and {n2}", "Goodbye, {n}", "The Legend of {n}", "The World of {n}", "My Name Is {n}", "{n}, {n2} and the Rest", "Only {n}"], "es": ["{n}", "{n} {s}", "{n} y {n2}", "Adiós, {n}", "La Leyenda de {n}", "El Mundo de {n}", "Me Llamo {n}", "{n}, {n2} y los Demás", "Solo {n}"]}.get(Fala.atual, ["{n}", "{n} {s}", "{n} e {n2}", "Adeus, {n}", "A Lenda de {n}", "O Mundo de {n}", "Meu Nome É {n}", "{n}, {n2} e o Resto", "Só {n}"]))[rng.randi() % 9]
 			"lugar": t = _um(rng, T.lugar)
 			"numero": t = "%s %s" % [d.num, _sai(rng, "cont", g)]
 			"par":
 				t = _sai(rng, "par", g)
 				var o := _sai(rng, "par", g)
 				for i in 6: if o == t: o = _sai(rng, "par", g)
-				t += " e " + o
+				t += {"en": " and ", "es": " y "}.get(Fala.atual, " e ") + o
 			"sub": t = "%s: %s" % [_um(rng, T.palavra[g]), _sai(rng, "sub", g)]
 	return maiusculas(t.format(d).strip_edges())
 
@@ -275,13 +308,13 @@ static var _uso := {}         ## palavra -> em quantos filmes reais aparece
 static func _miolo(t: String) -> PackedStringArray:
 	var v := PackedStringArray()
 	for w in t.to_lower().replace(",", "").replace(":", "").replace("!", "").replace("?", "").replace(".", "").split(" ", false):
-		if w not in MIUDAS: v.append(w)
+		if w not in _miudas(): v.append(w)
 	return v
 
 
 static func _prepara() -> void:
 	if not _de_genero.is_empty(): return
-	var T: Dictionary = Banco.titulos
+	var T: Dictionary = _t()
 	for tab in ["uma", "nome", "adj", "compl", "palavra", "cont"]:
 		for g in T[tab]:
 			if g == "*": continue
@@ -351,9 +384,9 @@ static func serie(rng: RandomNumberGenerator, r: Dictionary, ano: int) -> String
 	d.n = chama(pp[0]) if pp.size() else "Clara"
 	d.s = sobrenome(pp[0].nome, pp[0].get("iso", "")) if pp.size() else "Bastos"
 	if String(d.s).begins_with("d"): d.s = d.n
-	d.p = _um(rng, Banco.titulos.palavras_estudio)
+	d.p = _um(rng, _t().palavras_estudio)
 	d.d = str(rng.randi_range(2, 40))
-	return maiusculas(_um(rng, Banco.titulos.series).format(d))
+	return maiusculas(_um(rng, _t().series).format(d))
 
 
 static func estudio(rng: RandomNumberGenerator, iso: String) -> String:
@@ -362,8 +395,8 @@ static func estudio(rng: RandomNumberGenerator, iso: String) -> String:
 	for i in 20:
 		var a := pessoa(rng, iso, "M", 1900)
 		var b := pessoa(rng, iso, "M", 1900)
-		var d := {"s": sobrenome(a, iso), "s2": sobrenome(b, iso), "p": _um(rng, Banco.titulos.palavras_estudio), "p2": _um(rng, Banco.titulos.palavras_estudio)}
+		var d := {"s": sobrenome(a, iso), "s2": sobrenome(b, iso), "p": _um(rng, _t().palavras_estudio), "p2": _um(rng, _t().palavras_estudio)}
 		if String(d.s).left(1) != String(d.s).left(1).to_upper() or d.p == d.p2 or d.s == d.s2: continue
 		var n := _um(rng, E.get(lg, E["*"])).format(d)
 		if n.length() < 28 and n not in Banco.nomes.produtoras: return n
-	return "Estúdio Alvorada"
+	return Fala.t("Estúdio Alvorada")

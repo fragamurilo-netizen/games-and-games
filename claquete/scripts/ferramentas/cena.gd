@@ -56,6 +56,9 @@ func rodar(jogo: Node, args: Dictionary) -> int:
 			for x in String(args.get("lista", "lote||")).split(";", false):
 				var q := x.split("|")
 				await _uma(jogo, q[0], q[1] if q.size() > 1 else "", q[2] if q.size() > 2 else "", q[3] if q.size() > 3 else "", float(args.get("seg", 0.5)))
+	if Fala.anota:
+		var fa := FileAccess.open("%s/faltas_%d.json" % [pasta, OS.get_process_id()], FileAccess.WRITE)
+		fa.store_string(JSON.stringify(Fala.faltas))
 	return 0
 
 

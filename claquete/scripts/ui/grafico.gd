@@ -114,14 +114,14 @@ func _dentro() -> bool:
 
 func _letra(p: Vector2, t: String, cor: Color, tam := 13, onde := 0.0, fonte: Font = null) -> void:
 	var f: Font = fonte if fonte else Ui.texto
-	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
+	var w := f.get_string_size(Fala.t(t), HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
 	p.x = clampf(p.x - w * onde, 0.0, maxf(0.0, size.x - w)) + w * onde
-	draw_string(f, p - Vector2(w * onde, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, cor)
+	draw_string(f, p - Vector2(w * onde, 0), Fala.t(t), HORIZONTAL_ALIGNMENT_LEFT, -1, tam, cor)
 
 
 func _dica(p: Vector2, linhas: Array) -> void:
 	var w := 0.0
-	for l in linhas: w = maxf(w, Ui.forte.get_string_size(l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + (18 if l.size() > 1 else 0))
+	for l in linhas: w = maxf(w, Ui.forte.get_string_size(Fala.t(l[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + (18 if l.size() > 1 else 0))
 	var h := linhas.size() * 20.0 + 10.0
 	var q := Vector2(p.x + 14, p.y - h - 6)
 	if q.x + w + 20 > size.x: q.x = p.x - w - 32
@@ -132,7 +132,7 @@ func _dica(p: Vector2, linhas: Array) -> void:
 		if linhas[i].size() > 1:
 			draw_rect(Rect2(x, q.y + 10 + i * 20, 10, 10), linhas[i][1])
 			x += 18
-		draw_string(Ui.forte, Vector2(x, q.y + 20 + i * 20), linhas[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Ui.TINTA)
+		draw_string(Ui.forte, Vector2(x, q.y + 20 + i * 20), Fala.t(linhas[i][0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Ui.TINTA)
 
 
 func _draw() -> void:
@@ -182,7 +182,7 @@ func _plano() -> void:
 	var ys := []
 	while y <= _l[3] + 0.0001:
 		ys.append(y)
-		esq = maxf(esq, Ui.texto.get_string_size(_fy.call(y), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x)
+		esq = maxf(esq, Ui.texto.get_string_size(Fala.t(_fy.call(y)), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x)
 		y += py
 	_a = Rect2(esq + 10, 10 if not op.has("nome_y") else 24, size.x - esq - 22, size.y - 34 - (14 if op.has("nome_y") else 0) - (16 if op.has("nome_x") else 0))
 	for v in ys:
@@ -308,7 +308,7 @@ func _colunas() -> void:
 	var ys := []
 	while y <= topo + 0.0001:
 		ys.append(y)
-		esq = maxf(esq, Ui.texto.get_string_size(_fy.call(y), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x)
+		esq = maxf(esq, Ui.texto.get_string_size(Fala.t(_fy.call(y)), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x)
 		y += py
 	if op.get("limpo", false): esq = -10.0; ys = []
 	_a = Rect2(esq + 10, 8, size.x - esq - 14, size.y - (30 if ro.size() else 14))

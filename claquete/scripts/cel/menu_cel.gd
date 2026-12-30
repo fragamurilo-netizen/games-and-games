@@ -17,7 +17,7 @@ static func inicio(me) -> void:
 	logo.material = me._reflexo()
 	var frase := Ui.sombreia(Ui.fixa(Ui.rot("O cinema do mundo inteiro, de 1920 até o futuro.", 15, Ui.TINTA, false, true), Color("f1dfc9")))
 	frase.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var canto := Ui.linha([Ui.espaco(), Ui.bot_ic("sol" if Ui.claro else "lua", func(): me.jogo.troca_modo(); me.theme = Ui.tema(); me.etapa(0), "Modo claro ou escuro", 20),
+	var canto := Ui.linha([me.linguas(me.jogo), Ui.espaco(), Ui.bot_ic("sol" if Ui.claro else "lua", func(): me.jogo.troca_modo(); me.theme = Ui.tema(); me.etapa(0), "Modo claro ou escuro", 20),
 		Ui.bot_ic("engrenagem", func(): me.jogo.opcoes(), "Opções", 20)], 8)
 	Ui.como_esta(canto)
 	var vao := Ui.espaco(8)
@@ -159,7 +159,7 @@ static func _passos(me, n: int) -> Control:
 		b.draw.connect(func():
 			var cor := Ui.destaque if i + 1 <= n else Color(1, 0.94, 0.86, 0.26)
 			b.draw_style_box(Ui.caixa(cor, 3), Rect2(0, 5, b.size.x, 5))
-			b.draw_string(Ui.forte if i + 1 == n else Ui.texto, Vector2(-4, 27), nome, HORIZONTAL_ALIGNMENT_CENTER, b.size.x + 8, 13, Color("fff3df") if i + 1 == n else Color(1, 0.94, 0.86, 0.72)))
+			b.draw_string(Ui.forte if i + 1 == n else Ui.texto, Vector2(-4, 27), Fala.t(nome), HORIZONTAL_ALIGNMENT_CENTER, b.size.x + 8, 13, Color("fff3df") if i + 1 == n else Color(1, 0.94, 0.86, 0.72)))
 		b.pressed.connect(func(): me.etapa(i + 1))
 		l.add_child(Ui.cresce(b))
 	return Ui.como_esta(l)

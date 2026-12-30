@@ -309,6 +309,7 @@ static func sombreia(l: Label) -> Label:
 
 
 static func corta(l: Label) -> Label:
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF      # com quebra e corte juntos o motor dá altura zero
 	l.clip_text = true
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL

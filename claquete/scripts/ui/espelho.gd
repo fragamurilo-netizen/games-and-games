@@ -162,9 +162,9 @@ func _posada(a: Vector2) -> void:
 	if _letra == null or _letra.resource_path != arq: _letra = load(arq)
 	var letra := _letra
 	var tam := 58
-	while tam > 24 and letra.get_string_size(nome, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > w * 0.74: tam -= 2
+	while tam > 24 and letra.get_string_size(Fala.t(nome), HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > w * 0.74: tam -= 2
 	draw_set_transform(a * 0.5 + _olho * Vector2(-4, -3), -0.1, Vector2.ONE)
-	for k in [[Vector2(1.5, 2.0), Color(0, 0, 0, 0.45)], [Vector2.ZERO, Color("fffaf0")]]: draw_string(letra, Vector2(-w * 0.40, h * 0.40) + k[0], nome, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, k[1])
+	for k in [[Vector2(1.5, 2.0), Color(0, 0, 0, 0.45)], [Vector2.ZERO, Color("fffaf0")]]: draw_string(letra, Vector2(-w * 0.40, h * 0.40) + k[0], Fala.t(nome), HORIZONTAL_ALIGNMENT_LEFT, -1, tam, k[1])
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -177,10 +177,10 @@ func _inteiro(a: Vector2) -> void:
 		var y := chao - h * cm / 230.0
 		var forte := cm % 50 == 0
 		draw_line(Vector2(0, y), Vector2(26.0 if forte else 12.0, y), Color(1, 0.93, 0.78, 0.8 if forte else 0.4), 2.0 if forte else 1.0)
-		if forte: draw_string(f, Vector2(32, y + 5), "%d cm" % cm, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 0.93, 0.78, 0.85))
+		if forte: draw_string(f, Vector2(32, y + 5), Fala.t("%d cm" % cm), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 0.93, 0.78, 0.85))
 	var topo := chao - h * float(d.ficha.altura) / 230.0
 	draw_dashed_line(Vector2(84, topo), Vector2(a.x - 20, topo), Color(1, 0.85, 0.5, 0.45), 1.5, 7.0)
-	draw_string(f, Vector2(a.x - 96, topo - 8), "%d cm" % int(d.ficha.altura), HORIZONTAL_ALIGNMENT_RIGHT, 76, 17, Color(1, 0.88, 0.6))
+	draw_string(f, Vector2(a.x - 96, topo - 8), Fala.t("%d cm" % int(d.ficha.altura)), HORIZONTAL_ALIGNMENT_RIGHT, 76, 17, Color(1, 0.88, 0.6))
 	draw_set_transform(Vector2(a.x * 0.5, chao), 0.0, Vector2(1.0, 0.16))
 	draw_circle(Vector2.ZERO, a.x * 0.17, Color(0, 0, 0, 0.45))
 	draw_set_transform(Vector2.ZERO)

@@ -560,16 +560,16 @@ class Folha extends Control:
 		if meses.is_empty(): return
 		var m: Mundo = f.m
 		for i in 2: _setas[i].disabled = not f.pode_ano(-1 if i == 0 else 1)
-		if not Ui.cel: draw_string(Ui.titulo, Vector2(24, 40), "AGENDA DA CASA", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, TINTA)
+		if not Ui.cel: draw_string(Ui.titulo, Vector2(24, 40), Fala.t("AGENDA DA CASA"), HORIZONTAL_ALIGNMENT_LEFT, -1, 30, TINTA)
 		if not Ui.cel: draw_string(_maq, Vector2(24, 54), QuadroLugar._cabe(m.estudio.nome, 230, 12), HORIZONTAL_ALIGNMENT_LEFT, 240, 12, CINZA)
 		draw_string(Ui.titulo, Vector2(0, 50), str(f.ano), HORIZONTAL_ALIGNMENT_CENTER, size.x, 50, VERMELHO)
-		if not Ui.cel: draw_string(_forte, Vector2(size.x - 274, 34), "Hoje, %s" % m.data_txt().get_slice(" de 1", 0).get_slice(" de 2", 0), HORIZONTAL_ALIGNMENT_RIGHT, 250, 14, TINTA)
-		if not Ui.cel: draw_string(_maq, Vector2(size.x - 274, 51), "semana %d de 52 de %d" % [m.semana % 52 + 1, m.ano()], HORIZONTAL_ALIGNMENT_RIGHT, 250, 12, CINZA)
+		if not Ui.cel: draw_string(_forte, Vector2(size.x - 274, 34), Fala.t("Hoje, %s" % m.data_txt().get_slice(" de 1", 0).get_slice(" de 2", 0)), HORIZONTAL_ALIGNMENT_RIGHT, 250, 14, TINTA)
+		if not Ui.cel: draw_string(_maq, Vector2(size.x - 274, 51), Fala.t("semana %d de 52 de %d" % [m.semana % 52 + 1, m.ano()]), HORIZONTAL_ALIGNMENT_RIGHT, 250, 12, CINZA)
 		for k in 12:
 			var r := meses[k]
 			draw_rect(r, Color(1, 1, 1, 0.30))
 			draw_rect(Rect2(r.position, Vector2(r.size.x, ALTO)), Color("8c1f2c") if f.ano != m.ano() or k != mini(11, int((m.semana % 52) * 7 / 30.4)) else Color("b3261e"))
-			draw_string(Ui.titulo, r.position + Vector2(9, 19), String(Elenco.MESES[k]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, CREME)
+			draw_string(Ui.titulo, r.position + Vector2(9, 19), Fala.t(String(Elenco.MESES[k]).to_upper()), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, CREME)
 		for s in 52: _linha(s)
 		for r in meses: draw_rect(r, Color(TINTA, 0.42), false, 1.2)
 		if not Ui.cel: _legenda()
@@ -614,6 +614,7 @@ class Folha extends Control:
 		elif mais: draw_circle(Vector2(x1 - 6.0, y), 2.0, Color(TINTA, 0.4 * a), true, -1.0, true)
 
 	static func _cabe(t: String, fonte: Font, w: float, tam: int) -> String:
+		t = Fala.t(t)
 		if fonte.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x <= w: return t
 		while t.length() > 1 and fonte.get_string_size(t + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > w: t = t.left(-1)
 		return t.strip_edges() + "…"
@@ -633,12 +634,12 @@ class Folha extends Control:
 			var t: Array = AgendaCasa.TIPOS[k]
 			var fig := Icone.tex(t[1], 13, t[2])
 			if fig: draw_texture_rect(fig, Rect2(x, y - 11.0, 13, 13), false)
-			draw_string(Ui.texto, Vector2(x + 16.0, y), t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, CINZA)
-			x += 27.0 + Ui.texto.get_string_size(t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+			draw_string(Ui.texto, Vector2(x + 16.0, y), Fala.t(t[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, CINZA)
+			x += 27.0 + Ui.texto.get_string_size(Fala.t(t[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 		for z in [[Color("2f7d4b", 0.85), "Salas cheias"], [Color("9a8f78", 0.75), "Salas vazias"]]:
 			draw_rect(Rect2(x, y - 10.0, 5, 12), z[0])
-			draw_string(Ui.texto, Vector2(x + 9.0, y), z[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, CINZA)
-			x += 20.0 + Ui.texto.get_string_size(z[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+			draw_string(Ui.texto, Vector2(x + 9.0, y), Fala.t(z[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, CINZA)
+			x += 20.0 + Ui.texto.get_string_size(Fala.t(z[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 
 
 # ================================================================ o barbante
@@ -737,8 +738,8 @@ class Lata extends Button:
 		draw_rect(fita, Color("ffe08a") if _on else Color("f3e7c8"))
 		draw_rect(Rect2(fita.position, Vector2(5, fita.size.y)), Color("24567a") if azul else (Color("23683a") if dados.vaga == "semana" else Color("a02f1e")))
 		var n: int = int(dados.semana) - m.semana
-		draw_string(Ui.forte, fita.position + Vector2(12, 16), m.data_curta(int(dados.semana)), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, TINTA)
-		draw_string(Ui.texto, fita.position + Vector2(0, 16), "agora" if n == 0 else ("%d sem." % n if n < 0 else "+%d sem." % n), HORIZONTAL_ALIGNMENT_RIGHT, fita.size.x - 8, 13, CINZA)
+		draw_string(Ui.forte, fita.position + Vector2(12, 16), Fala.t(m.data_curta(int(dados.semana))), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, TINTA)
+		draw_string(Ui.texto, fita.position + Vector2(0, 16), Fala.t("agora" if n == 0 else ("%d sem." % n if n < 0 else "+%d sem." % n)), HORIZONTAL_ALIGNMENT_RIGHT, fita.size.x - 8, 13, CINZA)
 		if is_hovered(): draw_rect(Rect2(0, 3, w, h), Color(1, 1, 1, 0.10))
 
 

@@ -229,13 +229,13 @@ class Rolo extends Control:
 		elif etapa == 4: _central(c, q)
 		else: _carretel(c, q, k, sim or solto)
 		var f: Font = Ui.forte
-		draw_string(f, Vector2(4, c.y + RAIO + 21.0), nome(), HORIZONTAL_ALIGNMENT_CENTER, size.x + 2, 14, Ui.TINTA if sim or _luz > 0.4 or solto else Ui.CINZA)
+		draw_string(f, Vector2(4, c.y + RAIO + 21.0), Fala.t(nome()), HORIZONTAL_ALIGNMENT_CENTER, size.x + 2, 14, Ui.TINTA if sim or _luz > 0.4 or solto else Ui.CINZA)
 		if espera > 0:
 			var t := str(espera)
-			var tw := maxf(21.0, f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 12.0)
+			var tw := maxf(21.0, f.get_string_size(Fala.t(t), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 12.0)
 			var b := Rect2(c.x + 13.0, c.y - q - 3.0, tw, 21.0)
 			draw_style_box(QuadroLugar._bola(), b)
-			draw_string(f, Vector2(b.position.x, b.position.y + 15.5), t, HORIZONTAL_ALIGNMENT_CENTER, tw, 13, Ui.ESCURO)
+			draw_string(f, Vector2(b.position.x, b.position.y + 15.5), Fala.t(t), HORIZONTAL_ALIGNMENT_CENTER, tw, 13, Ui.ESCURO)
 
 	## Aro de metal, película enrolada, cinco janelas e o miolo com o desenho da etapa, que não gira.
 	func _carretel(c: Vector2, q: float, k: Color, aceso: bool) -> void:
@@ -356,12 +356,12 @@ class Fita extends Control:
 				x += 24.0
 				i += 1
 			for j in _col:   # marcas de borda, como em rolo de verdade
-				draw_string(Ui.miudo, Vector2(GUIA + VAO + j * (Q + VAO) + Q - 38.0, y + h - 14.0), "%d%s" % [etapa * 8 + n * _col + j + 1, "A" if j % 2 else ""], HORIZONTAL_ALIGNMENT_RIGHT, 34, 10, Color("d99a2b", 0.0))
+				draw_string(Ui.miudo, Vector2(GUIA + VAO + j * (Q + VAO) + Q - 38.0, y + h - 14.0), Fala.t("%d%s" % [etapa * 8 + n * _col + j + 1, "A" if j % 2 else ""]), HORIZONTAL_ALIGNMENT_RIGHT, 34, 10, Color("d99a2b", 0.0))
 		# a ponta colorida da película, com o nome da etapa de pé
 		draw_rect(Rect2(-20, FURO, GUIA + 14.0, size.y - FURO * 2.0), k.darkened(0.12))
 		draw_rect(Rect2(GUIA - 9.0, FURO, 3.0, size.y - FURO * 2.0), Color(1, 1, 1, 0.35))
 		draw_set_transform(Vector2(GUIA - 17.0, size.y * 0.5), -PI * 0.5)
 		var t: String = ETAPAS[etapa][0].to_upper()
-		var w := Ui.titulo.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
-		draw_string(Ui.titulo, Vector2(-w * 0.5, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color("1c1218"))
+		var w := Ui.titulo.get_string_size(Fala.t(t), HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+		draw_string(Ui.titulo, Vector2(-w * 0.5, 0), Fala.t(t), HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color("1c1218"))
 		draw_set_transform(Vector2.ZERO)

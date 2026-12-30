@@ -36,7 +36,7 @@ func _arruma() -> void:
 		for x in lista.filter(func(q): return q.regiao == r):
 			var a := _x(int(x.de))
 			var fim := _x(mini(int(x.ate), ate) + 1)
-			var w := Ui.forte.get_string_size(x.nome, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+			var w := Ui.forte.get_string_size(Fala.t(x.nome), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 			var tx := a + 6
 			var ini := a
 			if w + 10 >= fim - a:
@@ -79,7 +79,7 @@ func _draw() -> void:
 		draw_string(Ui.texto, Vector2(_x(d) + 3, size.y - 5), str(d), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Ui.CINZA)
 	for r in _regioes:
 		var y := _y(r[1])
-		draw_string(Ui.forte, Vector2(0, y + 15), Banco.movimentos.regioes[r[0]], HORIZONTAL_ALIGNMENT_LEFT, ESQ - 8, 13, Ui.legivel(COR[r[0]].lightened(0.3)))
+		draw_string(Ui.forte, Vector2(0, y + 15), Fala.t(Banco.movimentos.regioes[r[0]]), HORIZONTAL_ALIGNMENT_LEFT, ESQ - 8, 13, Ui.legivel(COR[r[0]].lightened(0.3)))
 		if y > 1: draw_line(Vector2(0, y - 2), Vector2(size.x, y - 2), Ui.LINHA, 1)
 	for i in _pistas.size():
 		var p: Array = _pistas[i]
@@ -87,7 +87,7 @@ func _draw() -> void:
 		var c: Color = COR[p[0]]
 		var on: bool = p[2].id == sel
 		draw_style_box(Ui.caixa(c if on else c.darkened(0.45 if i != _sobre else 0.2), 3, 0, Ui.TINTA if on else Color.TRANSPARENT), q)
-		draw_string(Ui.forte, Vector2(p[3], q.position.y + 13), p[2].nome, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Ui.CLARO if p[3] > q.position.x and p[3] < q.end.x else Ui.TINTA if on or i == _sobre else Ui.CINZA)
+		draw_string(Ui.forte, Vector2(p[3], q.position.y + 13), Fala.t(p[2].nome), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Ui.CLARO if p[3] > q.position.x and p[3] < q.end.x else Ui.TINTA if on or i == _sobre else Ui.CINZA)
 
 
 func _gui_input(e: InputEvent) -> void:
