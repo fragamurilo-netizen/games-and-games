@@ -201,19 +201,24 @@ class Interprete extends Corpo:
 	var objeto := ""
 	var mao := 1.0
 
+	func segura(p: Vector2, dir: Vector2, l: float) -> bool:
+		if objeto == "" or l != mao: return false
+		var m := s.molde
+		s.molde = null
+		s.em(p + dir * 0.33 + Vector2(0, -0.4), 1.4 if objeto == "rolo" else 1.1, 8.0 * l)
+		Motivos.desenha(s, objeto, Color("af8551"), Color("f9e5b0"), Color("171922"))
+		s.fecha()
+		s.molde = m
+		return true
+
 	func _mao(p0: Vector2, dir: Vector2, l: float, punho: bool, palma := false) -> void:
-		if objeto != "" and l == mao:
-			s.em(p0 + dir * 0.33 + Vector2(0, -0.4), 1.4 if objeto == "rolo" else 1.1, 8.0 * l)
-			Motivos.desenha(s, objeto, Color("af8551"), Color("f9e5b0"), Color("171922"))
-			s.fecha()
-			super(p0, dir, l, true, false)
-		else: super(p0, dir, l, punho, palma)
+		super(p0, dir, l, segura(p0, dir, l) or punho, palma)
 
 
 ## jeito: "" como a cena pede, "fala" mexe a boca, "pisca" fecha os olhos.
 static func _figura(s: Svg, d: Dictionary, q: Array, i: int, jeito := "", w := 400, luz := "", lado := 0.0) -> Interprete:
 	var op: Dictionary = q[0].op.duplicate()
-	op.fino = q[3] * w > 60.0 and not q[6]
+	op.fino = q[3] * w > 28.0 and not q[6]
 	op.cena = Capa.CENA.get(luz, "estudio")
 	if lado != 0.0: op.luz = lado
 	op.vira = clampf(q[4], -40.0, 40.0)
@@ -245,6 +250,9 @@ static func _figura(s: Svg, d: Dictionary, q: Array, i: int, jeito := "", w := 4
 	if segura:
 		op.pose = {"be": [18, 148] if int(d.mao) < 0 else [8, 8], "bd": [18, 148] if int(d.mao) > 0 else [8, 8], "pe": [3, 0], "pd": [7, 4]}
 	elif jeito == "escuta" and d.plano in ["dois", "medio"] and op.pose == "parado": op.pose = "relaxado"
+	if d.get("articula", false):   # o boneco que se mexe parte de uma pose com folga nos cotovelos
+		op.fino = true
+		if op.pose is String: op.pose = Interpretacao.pose_viva(op.pose, signf(q[4]) if q[4] != 0 else 1.0)
 	var c := Interprete.new(s, q[0].f, op)
 	if segura:
 		c.mao = float(d.mao)
@@ -266,7 +274,7 @@ static func camadas(d: Dictionary, w: int) -> Dictionary:
 	var lado := 1.0 if d.semente % 2 == 0 else -1.0
 	var s := Svg.new()
 	var na_mesa: bool = d.plano == "detalhe" and not d.get("projecao", false) and not (d.get("cinema", false) and d.get("pista", false))
-	if na_mesa: Cenarios.desenha(s, d.set, c, d.semente, d.noite, d.merged({"px": clampi(w, 100, 420)}))
+	if na_mesa: Cenarios.desenha(s, d.set, c, d.semente, d.noite, d.merged({"px": clampi(w * 3 / 4, 100, 760)}))
 	elif d.plano == "detalhe":
 		s.pinta(Svg.ret(0, 0.8, 2, 1.4), c[0].darkened(0.35))
 		s.borrao(Vector2(1.0, 1.45), 1.1, 0.7, Color(c[1], 0.8))
@@ -274,13 +282,16 @@ static func camadas(d: Dictionary, w: int) -> Dictionary:
 		s.forma(Svg.ret(0, 1.78, 2, 0.4), s.linear(Vector2(0, 1.78), Vector2(0, 2.05), [[0.0, c[1].darkened(0.5)], [1.0, c[0].darkened(0.6)]]))
 	elif d.get("cinema", false) and d.set == "teatro": SalaCinema.sala(s)
 	elif d.plano in ["longe", "baixo", "carro"] or (d.plano == "costas" and d.ext): _paisagem(s, d, c, w)
-	else: Cenarios.desenha(s, d.set, c, d.semente, d.noite, d.merged({"px": clampi(w, 100, 420)}))
+	else: Cenarios.desenha(s, d.set, c, d.semente, d.noite, d.merged({"px": clampi(w * 3 / 4, 100, 760)}))
 	if d.pb: s.troca(func(x: Color) -> Color: return Luz._cinza(x))
 	var fundo := s.imagem(w, h, CAIXA, false)
 	fundo.convert(Image.FORMAT_RGBA8)
+	var sala: bool = s.fotos.is_empty() and (na_mesa or d.plano != "detalhe") and not (d.get("cinema", false) and d.set == "teatro")
+	if sala: Cinema.revela(fundo, s, CAIXA, d.set, lado, absi(int(d.semente)) % 9973, Cenarios.PISO)
+	elif d.plano != "detalhe" and s.fotos.size() and w > 200: Luz.fulgor(fundo, 0.66, 0.3)
 	var foco: float = {"close": 0.02, "dois": 0.0075, "medio": 0.005, "ombro": 0.01, "olhos": 0.05, "janela": 0.012, "fresta": 0.03, "espelho": 0.022, "carro": 0.02, "grupo": 0.004, "detalhe": 0.034 if na_mesa else 0.0}.get(d.plano, 0.0)
 	if d.get("cinema", false): foco *= 0.67
-	if foco > 0.0 and w > 200: Luz.desfoca(fundo, foco)
+	if foco > 0.0 and w > 200: Cinema.desfoca(fundo, foco)
 	var atras := Svg.new()
 	if na_mesa: _tampo(atras, d, c, lado)
 	elif d.plano == "carro": _banco(atras, c)
@@ -313,6 +324,7 @@ static func camadas(d: Dictionary, w: int) -> Dictionary:
 	elif d.genero in ["ficcao", "musical"] and d.noite: luz = "neon"
 	var sombras := Svg.new()
 	var marcas := marca(d)
+	if sala and d.plano in ["dois", "medio", "close", "ombro", "grupo", "geral", "contra"]: Cinema.sombra_de_gente(fundo, marcas, CAIXA, lado if d.plano != "dois" else 0.4 * lado, d.plano not in ["geral", "contra"])
 	for q in marcas:
 		if q[5] and d.plano in ["geral", "contra"]: sombras.borrao(Vector2(q[1] + 0.03 * lado, q[2] + (Corpo.solas(q[0].f.altura) + 0.02) * q[3]), 0.16, 0.022, Color(0, 0, 0, 0.6))
 	if not sombras.corpo.is_empty(): gente.blend_rect(sombras.imagem(w, h, CAIXA, false), tudo, Vector2i.ZERO)
@@ -401,7 +413,7 @@ static func _paisagem(s: Svg, d: Dictionary, c: Array, w: int) -> void:
 	if d.plano == "baixo": nome = ["filme_tempestade", "filme_ceu", "filme_ceu"][d.semente % 3] if d.ext else "filme_fumaca"
 	elif d.plano == "carro": nome = "filme_rua" if d.noite or d.set in ["rua", "estacao", "aeroporto"] else "filme_ceu"
 	elif d.plano == "longe" and nome in ["filme_rua", "filme_palco", "filme_fumaca", "filme_persiana", "filme_fogo", "filme_espaco"]: nome = ["filme_cidade", "filme_ceu", "filme_deserto"][d.semente % 3]
-	Fundos.desenha(s, nome, c, d.semente, {"longe": 1.8, "baixo": 2.2}.get(d.plano, 1.74), clampi(w, 100, 420))
+	Fundos.desenha(s, nome, c, d.semente, {"longe": 1.8, "baixo": 2.2}.get(d.plano, 1.74), clampi(w * 3 / 4, 100, 760))
 	if d.plano == "longe":   # a terra onde a pessoa pisa
 		var r := RandomNumberGenerator.new()
 		r.seed = d.semente

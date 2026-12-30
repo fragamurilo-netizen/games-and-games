@@ -544,7 +544,7 @@ static func acende(zs: PackedFloat32Array, w: int, h: int, passo: float, pele: P
 			var term := exp(-pow((nl * som - 0.1) / 0.17, 2.0))
 			lz[q] = cp_ * (dif * 1.05) + ce * (clampf(n.dot(lf) * 0.62 + 0.38, 0.0, 1.0) * oc) + ceu * (oc * (0.8 - 0.35 * n.y)) + cc * tras + quente * term + rebate * (clampf(n.y, 0.0, 1.0) * (0.35 + 0.65 * oc))
 			var nh := maxf(n.dot(meio), 0.0)
-			es[q] = (pow(nh, 14.0) * 0.1 + pow(nh, 58.0) * 0.21) * som * fp * oc * (0.75 + 1.0 * escuro + 1.6 * fr)
+			es[q] = (pow(nh, 14.0) * 0.1 + pow(nh, 58.0) * 0.21) * som * fp * oc * (0.75 + 0.6 * escuro + 1.6 * fr)
 		for i in range(0, e): lz[j * w + i] = lz[j * w + e]
 		for i in range(f + 1, w): lz[j * w + i] = lz[j * w + f]
 	# A luz entra na pele e se espalha, mais no vermelho do que no azul: é o que tira a cara de plástico.

@@ -137,6 +137,9 @@ var braco := 0.34         ## meia largura do braço
 var quadril_x := 0.0      ## o peso numa perna só empurra o quadril para o lado
 var ombro_cai := 0.0      ## e o ombro desse lado desce
 var vista := Rect2(-3.6, -2.0, 7.2, 19.0)
+## Braço, mão e perna recebem a mesma exposição que a luz da cena dá ao rosto e ao colo.
+const EXPOE := {"drama": [0.84, 0.74, 0.68], "noite": [0.62, 0.68, 0.86], "terror": [0.6, 0.66, 0.58], "quente": [0.97, 0.87, 0.76]}
+var pele := Color.WHITE
 var malha_corpo := 26.0   ## pontos por unidade no mapa de alturas do corpo
 var c1: Color
 var c2: Color
@@ -161,6 +164,8 @@ func _init(folha: Svg, ficha: Dictionary, op := {}) -> void:
 	c1 = Color(ro.get("c1", "888888")); c2 = Color(ro.get("c2", "333333")); c3 = Color(ro.get("c3", "e8e2d6"))
 	fem = p.fem; gord = Fisico.gordura(p); mus = p.musculo
 	malha_corpo = op.get("malha_corpo", 26.0)
+	var e: Array = EXPOE.get(r.cena, [1.0, 1.0, 1.0])
+	pele = Color(r.pele.r * e[0], r.pele.g * e[1], r.pele.b * e[2])
 	vista = op.get("vista", vista)
 	tot = float(p.altura) / cm()
 	alt = tot - 2.0
@@ -239,6 +244,74 @@ func desenha() -> void:
 	_so_cabeca()
 	_camada_bracos()
 	_ilumina()
+
+
+var _donos := []          ## [nome, começo no desenho, camada, começo nos contornos]
+var separa := false
+var separa_pernas := false
+
+
+## Daqui em diante o que for desenhado pertence a esta parte móvel.
+func dono(nome: String) -> void:
+	if nome.begins_with("perna") and not separa_pernas: return
+	if separa: _donos.append([nome, s.corpo.size(), s.molde.k if s.molde else 0, s.molde.c().contornos.size() if s.molde else 0])
+
+
+## O corpo posado, sem a cabeça, em folhas que se movem: tras, perna_e, perna_d, corpo, braco_e e braco_d.
+## O volume, a luz e as sombras são calculados uma vez só, com tudo no lugar, e cada folha leva o pedaço dela.
+func partes(com_pernas: bool, tinge: Callable) -> Dictionary:
+	separa = true
+	separa_pernas = com_pernas
+	dono("tras")
+	_tras()
+	_postura()
+	_liga()
+	dono("corpo")
+	Membros.pernas(self)
+	dono("corpo")
+	_meio(false)
+	_camada_bracos()
+	s.corpo.resize(_vagas[1])
+	var m := s.molde
+	s.molde = null
+	_donos.append(["fim", s.corpo.size(), 0, 0])
+	var area := m.limites.grow(0.12).intersection(vista)
+	m.claro = smoothstep(0.55, 0.92, c1.get_luminance())
+	var luzes := m.ilumina(area, malha_corpo, luz, r.pele)
+	var cont := {}
+	var trechos := {}
+	for i in _donos.size() - 1:
+		var d: Array = _donos[i]
+		if not trechos.has(d[0]):
+			trechos[d[0]] = []
+			cont[d[0]] = PackedStringArray()
+		trechos[d[0]].append([d[1], _donos[i + 1][1]])
+		if i == 0: continue
+		var lista: PackedStringArray = m.camadas[d[2]].contornos
+		var ate: int = _donos[i + 1][3] if _donos[i + 1][0] != "fim" and _donos[i + 1][2] == d[2] else lista.size()
+		cont[d[0]].append_array(lista.slice(d[3], ate))
+	for nome in trechos:
+		var luz_: Image = luzes[1 if nome.begins_with("braco") else 0]
+		if nome == "tras" or luz_ == null or cont[nome].is_empty(): continue
+		var i := s.corpo.size()
+		s.recorta("".join(cont[nome]))
+		s.pintura(luz_, area)
+		s.fecha()
+		trechos[nome].append([i, s.corpo.size()])
+	s.troca(tinge)
+	var folhas := {}
+	for nome in trechos:
+		var f := Svg.new()
+		f.defs = s.defs
+		f.fotos = s.fotos
+		f._tam = s._tam
+		for v in trechos[nome]: f.corpo.append_array(s.corpo.slice(v[0], v[1]))
+		if f.corpo.size() and "<path" in "".join(f.corpo): folhas[nome] = f
+	return folhas
+
+
+## Quem carrega um objeto de cena desenha aqui, por baixo dos dedos.
+func segura(_p: Vector2, _dir_: Vector2, _l: float) -> bool: return false
 
 
 ## Pescoço e tronco, com a inclinação do quadril.
@@ -819,7 +892,7 @@ func _veste() -> void:
 					s.traco(Svg.curva(PackedVector2Array([Vector2(l * 0.2, 2.0), Vector2(l * 0.24, 2.5), Vector2(l * 0.2, 2.95)])), cla(c1, 0.6), 0.045)
 			s.traco(Svg.reta([Vector2(-ci * 0.7, yq), Vector2(-ci * 0.5, y(0.31)), Vector2(ci * 0.5, y(0.31)), Vector2(ci * 0.7, yq)], false), esc(c1, 0.45, 0.5), 0.04)
 		"terno", "smoking", "blazer":
-			_peca(0.0, 0.3, c3 if ro.t == "blazer" else Color("f3f1ec"), 1.5)
+			_peca(0.0, 0.3, c3 if ro.t == "blazer" else Color("f3f1ec"), 1.5, 0.12, -0.12)
 			if ro.t == "blazer":
 				_vao(0.09, 0.0, r.sombra(0.05))
 			else:
@@ -1188,8 +1261,8 @@ func _pele_braco(l: float, o: Vector2, b: Vector2) -> String:
 			if c.a < 0.9: continue
 			soma += Vector3(c.r, c.g, c.b)
 			n += 1
-	var base := r.pele if n == 0 else Color(soma.x / n, soma.y / n, soma.z / n)
-	return s.linear(o + Vector2(0, -0.1), b, [[0.0, base], [0.55, base.lerp(r.pele, 0.35)], [1.0, r.pele.lerp(r.sombra(0.3), 0.2 if l * luz > 0 else 0.8)]])
+	var base := pele if n == 0 else Color(soma.x / n, soma.y / n, soma.z / n)
+	return s.linear(o + Vector2(0, -0.1), b, [[0.0, base], [0.55, base.lerp(pele, 0.35)], [1.0, pele.lerp(Fisico.sombra(pele, 0.3), 0.2 if l * luz > 0 else 0.8)]])
 
 
 func _bracos() -> void:

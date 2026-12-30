@@ -44,6 +44,7 @@ func rodar(jogo: Node, args: Dictionary) -> int:
 			if args.has("zoom"): c.centra(CenaIso.tela(float(args.get("x", 58)), float(args.get("y", 50))), float(args.zoom), true)
 			await foto(jogo, args.get("nome", "lote"), float(args.get("seg", 1.2)))
 		"trailer": await _trailer(jogo, args)
+		"atores": await _atores(jogo, args)
 		"marcas": await _marcas(jogo, args)
 		"abertura": await _abertura(jogo, args)
 		"fachadas": await _fachadas(jogo, args)
@@ -553,3 +554,55 @@ static func _confere(jogo: Node, nome: String, im: Image) -> void:
 		var k := (maxf(cor, fundo) + 0.05) / (minf(cor, fundo) + 0.05)
 		if k < 3.0: ruins["contraste %.1f: %s" % [k, l.text.left(40).replace("\n", " ")]] = true
 	for x in ruins.keys().slice(0, 8): print("aviso ", nome, " ", x)
+
+
+## Os atores em movimento, uma linha por tipo de cena e uma coluna por instante:
+## --o=atores [--tipos=dialogo,luta --plano=geral --tempos=4 --passo=0.3 --w=900 --semente=1]
+func _atores(jogo: Node, args: Dictionary) -> void:
+	Ui.limpar(jogo)
+	var tipos := String(args.get("tipos", "dialogo,luta,perseguicao,numero")).split(",")
+	var n := int(args.get("tempos", 4))
+	var w := int(args.get("w", 900))
+	var h := w * 9 / 16
+	var m := Mundo.novo("Estúdio Alvorada", "medio", 2027, "BR", int(args.get("semente", 1)))
+	var ds := []
+	for i in tipos.size():
+		var ro := Roteiro.criar(m, {"genero": Banco.GEN[(i * 3 + int(args.get("semente", 1))) % Banco.GEN.size()]})
+		var f := {"id": "a%d" % i, "genero": ro.genero, "epoca": ro.epoca, "temas": ro.temas, "loc": Banco.locacoes[i % Banco.locacoes.size()].id, "papeis": ro.papeis, "cenas": ro.cenas, "formato": "cor"}
+		var k := 0
+		for j in ro.cenas.size(): if ro.cenas[j].quem.size() > 1: k = j
+		var d := Quadro.dados(m, f, k, {"plano": args.get("plano", "geral"), "semente": i, "adereco": "chave"})
+		d.tipo = tipos[i]
+		d.vivo = true
+		ds.append(d)
+	var v := []
+	v.resize(ds.size())
+	var antes := Time.get_ticks_msec()
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(i): v[i] = Quadro.camadas(ds[i], w), ds.size(), 4))
+	print("aviso: camadas em %d ms" % (Time.get_ticks_msec() - antes))
+	var tela := SubViewport.new()
+	tela.size = Vector2i(w * n, h * ds.size())
+	tela.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	jogo.add_child(tela)
+	for i in v.size():
+		TocaTrailer.para_tela(v[i])
+		for j in n:
+			var c := Control.new()
+			c.position = Vector2(j * w, i * h)
+			c.size = Vector2(w, h)
+			c.clip_contents = true
+			var corte := {"dur": 4.0, "foco": ds[i].foco, "legenda": "A carta chegou ontem de manhã."}
+			c.draw.connect(func():
+				var r := Rect2(Vector2.ZERO, c.size)
+				c.draw_texture_rect(v[i].fundo, r, false)
+				c.draw_texture_rect(v[i].gente, r, false)
+				var us := Time.get_ticks_usec()
+				for a in v[i].atores:
+					if a.has("partes"): Interpretacao.desenhar(c, a, corte, 0.4 + j * float(args.get("passo", 0.3)), r, false)
+				if j == 0: print("aviso: atores em %.2f ms" % ((Time.get_ticks_usec() - us) / 1000.0))
+				c.draw_texture_rect(v[i].frente, r, false))
+			tela.add_child(c)
+	for k in 3: await RenderingServer.frame_post_draw
+	DirAccess.make_dir_recursive_absolute(pasta)
+	tela.get_texture().get_image().save_png("%s/%s.png" % [pasta, args.get("nome", "atores")])
+	tela.queue_free()

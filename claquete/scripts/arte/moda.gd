@@ -80,7 +80,7 @@ static func tronco(c: Corpo) -> void:
 	var w := c.ch+folga
 	if m in ["terno","smoking","duplo"]:
 		var branco := Color("fff8ed")
-		c._peca(0.1,0.322,branco)
+		c._peca(0.0,0.322,branco,1.5,0.12,-0.12)
 		c._gola_camisa(branco)
 		if m=="smoking": c._borboleta(b)
 		else: c._gravata(b)

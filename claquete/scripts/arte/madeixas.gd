@@ -589,11 +589,11 @@ func _prende(como: String) -> void:
 				_caminho([Vector3(0.0, -0.28, -0.92) + g * 0.4, Vector3(l * 0.2, -0.42, -1.2) + g, Vector3(l * 0.62, -0.05, -1.12) + g * 1.6, Vector3(l * 0.78, 0.7, -0.8) + g * 2.0, Vector3(l * 0.7, 1.4, -0.6) + g * 1.8, Vector3(l * 0.6, f, -0.5) + g * 0.8], rng.randf_range(0.09, 0.14), 0.4 + rng.randf() * 0.4, {"fios": 11})
 		"trancas":
 			for l in [-1.0, 1.0]:
-				_tranca([Vector3(l * 0.62, 0.12, -0.1), Vector3(l * 0.7, 0.5, 0.05), Vector3(l * 0.72, 1.0, 0.28), Vector3(l * 0.66, 1.6, 0.42), Vector3(l * 0.62, 2.25, 0.45)], 0.21)
+				_tranca([Vector3(l * 0.62, 0.12, -0.1), Vector3(l * 0.7, 0.5, 0.05), Vector3(l * 0.72, 1.0, 0.28), Vector3(l * 0.66, 1.6, 0.42), Vector3(l * 0.62, 2.25, 0.45)], 0.21, 15, l * r.sy > 0.16)
 
 
 ## Trança: três mechas que se revezam por cima. Cada gomo é uma mecha curta, da beira para o meio.
-func _tranca(v: Array, w: float, gomos := 15) -> void:
+func _tranca(v: Array, w: float, gomos := 15, atras := false) -> void:
 	var c := PackedVector3Array()
 	for x in v: c.append(x)
 	for g in gomos * 2:
@@ -612,7 +612,7 @@ func _tranca(v: Array, w: float, gomos := 15) -> void:
 			var x := lerpf(0.36, -0.24, u) + 0.16 * sin(u * PI)
 			p.append(a.lerp(b, u) + fora * (x * q) + Vector3(0, 0, 0.09 * sin(u * PI)))
 			n.append((Vector3(0, -0.1, 1.0) + fora * lerpf(0.95, -0.5, u) + eixo * lerpf(-0.5, 0.5, u)).normalized())
-		_guarda(p, n, q * 0.5, 2.0 + g * 0.01, {"fios": 9, "ponta": 0.5, "raiz": 0.3, "tom": rng.randf_range(0.9, 1.08)})
+		_guarda(p, n, q * 0.5, 2.0 + g * 0.01, {"fios": 9, "ponta": 0.5, "raiz": 0.3, "tom": rng.randf_range(0.9, 1.08), "atras": 1.0 if atras else 0.0})
 
 
 static func _na_curva(c: PackedVector3Array, t: float) -> Vector3:

@@ -7,8 +7,22 @@ const NOMES := {"nenhuma": "Sem luz própria", "estudio": "Estúdio, macia", "ci
 const CLIMAS := {"": "Nada na frente", "feixes": "Feixes de luz", "po": "Poeira na luz", "brasas": "Brasas", "neve": "Neve", "chuva": "Chuva", "nevoa": "Névoa", "petalas": "Pétalas", "confete": "Confete", "luzes": "Luzes desfocadas"}
 
 
-## Ilumina uma figura recortada. o e raio: centro e tamanho da cabeça em pontos da imagem. lado: de onde vem a luz (-1 ou 1).
-static func banha(p: Image, nome: String, c: Array, o: Vector2, raio: float, lado: float, cinza := false, forca := 1.0) -> void:
+## Quanto a luz precisa subir para um rosto escuro nunca sumir no contraluz.
+static func clareia(p: Image, o: Vector2, raio: float) -> float:
+	var lum := 0.0
+	var nl := 0
+	for i in 25:
+		var q := Vector2i(o + Vector2((i % 5 - 2) * 0.2, (i / 5 - 1.6) * 0.24) * raio)
+		if q.x >= 0 and q.y >= 0 and q.x < p.get_width() and q.y < p.get_height():
+			var z := p.get_pixelv(q)
+			if z.a > 0.5:
+				lum += z.get_luminance()
+				nl += 1
+	return 1.0 if nl == 0 else clampf(0.36 / maxf(lum / nl, 0.02), 1.0, 1.9)
+
+
+## Ilumina uma figura recortada. o e raio: centro e tamanho da cabeça em pontos da imagem. lado: de onde vem a luz (-1 ou 1). sobe_: o ganho já medido no rosto. aresta: força do contorno aceso.
+static func banha(p: Image, nome: String, c: Array, o: Vector2, raio: float, lado: float, cinza := false, forca := 1.0, sobe_ := -1.0, aresta := 1.0) -> void:
 	if nome in ["", "nenhuma"] or raio < 1.0: return
 	p.convert(Image.FORMAT_RGBA8)
 	var w := p.get_width()
@@ -40,20 +54,10 @@ static func banha(p: Image, nome: String, c: Array, o: Vector2, raio: float, lad
 			borda = 1.1
 	if cinza:
 		esc = _cinza(esc); cla = _cinza(cla); con = _cinza(con)
-	# rosto escuro recebe mais luz, para nunca sumir no contraluz
-	var lum := 0.0
-	var nl := 0
-	for i in 25:
-		var q := Vector2i(o + Vector2((i % 5 - 2) * 0.2, (i / 5 - 1.6) * 0.24) * raio)
-		if q.x >= 0 and q.y >= 0 and q.x < w and q.y < h:
-			var z := p.get_pixelv(q)
-			if z.a > 0.5:
-				lum += z.get_luminance()
-				nl += 1
-	if nl > 0:
-		var sobe := clampf(0.36 / maxf(lum / nl, 0.02), 1.0, 1.9)
-		esc *= sobe
-		cla *= sqrt(sobe)
+	var sobe := sobe_ if sobe_ > 0.0 else clareia(p, o, raio)
+	esc *= sobe
+	cla *= sqrt(sobe)
+	borda *= aresta
 	# mapa miúdo da luz: cada figura é um volume redondo, estreito na cabeça e largo nos ombros
 	var mw := maxi(8, w / 8)
 	var mh := maxi(8, h / 8)

@@ -9,10 +9,10 @@ signal mudou_corte(k: int)
 
 const Ambiente := preload("res://scripts/arte/atuacao_som.gd")
 const VOZES := 26
-const LARGURA := 1024
+const LARGURA := 1360
 const OLHAR := {   ## como a cópia envelheceu em cada época
-	"mudo": {"grao": 0.16, "riscos": 1.0, "pisca": 1.0, "pb": 1.0, "tinta": Vector3(1.05, 0.98, 0.84), "treme": 1.0, "vinheta": 0.85}, "classico": {"grao": 0.1, "riscos": 0.45, "pisca": 0.3, "treme": 0.4, "satura": 1.12, "vinheta": 0.6},
-	"moderno": {"grao": 0.11, "riscos": 0.25, "satura": 0.92, "tinta": Vector3(1.05, 1.0, 0.9), "treme": 0.25}, "video": {"grao": 0.07, "satura": 1.08, "fulgor": 0.06}, "atual": {"grao": 0.05, "satura": 0.98, "vinheta": 0.5, "fulgor": 0.05}}
+	"mudo": {"grao": 0.16, "riscos": 1.0, "pisca": 1.0, "pb": 1.0, "tinta": Vector3(1.05, 0.98, 0.84), "treme": 1.0, "vinheta": 0.85, "brilho": 0.55}, "classico": {"grao": 0.1, "riscos": 0.45, "pisca": 0.3, "treme": 0.4, "satura": 1.12, "vinheta": 0.6, "brilho": 0.62},
+	"moderno": {"grao": 0.11, "riscos": 0.25, "satura": 0.92, "tinta": Vector3(1.05, 1.0, 0.9), "treme": 0.25, "lente": 1.0, "brilho": 0.58}, "video": {"grao": 0.07, "satura": 1.08, "fulgor": 0.06, "lente": 1.4, "brilho": 0.4}, "atual": {"grao": 0.05, "satura": 0.98, "vinheta": 0.5, "fulgor": 0.05, "lente": 1.0, "brilho": 0.5}}
 ## Um risco de luz que atravessa o título. Só acende o que já é claro.
 const BRILHO := """
 shader_type canvas_item;
@@ -27,7 +27,7 @@ shader_type canvas_item;
 uniform sampler2D tela : hint_screen_texture, repeat_disable, filter_linear;
 uniform float t = 0.0; uniform float grao = 0.06; uniform float riscos = 0.0; uniform float pisca = 0.0;
 uniform float pb = 0.0; uniform vec3 tinta = vec3(1.0); uniform float satura = 1.0; uniform float treme = 0.0; uniform float vinheta = 0.55; uniform float fulgor = 0.0;
-uniform vec3 sombra = vec3(0.0); uniform vec3 alta = vec3(0.0); uniform float borra = 0.0; uniform float falha = 0.0; uniform float soco = 0.0;
+uniform vec3 sombra = vec3(0.0); uniform vec3 alta = vec3(0.0); uniform float borra = 0.0; uniform float falha = 0.0; uniform float soco = 0.0; uniform float lente = 0.0; uniform float brilho = 0.5;
 float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void fragment(){
 	float q = floor(t * 24.0);
@@ -43,11 +43,26 @@ void fragment(){
 		for (int i = 0; i < 13; i++) c += texture(tela, sv + vec2((float(i) - 6.0) * 0.011 * borra, 0.0)).rgb;
 		c /= 13.0;
 	}
-	float ca = soco * 0.006 + falha * 0.009;
+	float ca = soco * 0.006 + falha * 0.009 + lente * 0.0011;
 	if (ca > 0.0){
 		vec2 rr = (UV - 0.5) * ca * 2.0 + vec2(falha * 0.004, 0.0);
 		c.r = texture(tela, sv + rr).r;
 		c.b = texture(tela, sv - rr).b;
+	}
+	// O claro transborda na lente e volta avermelhado na película: doze toques numa espiral, só do que passa do limiar.
+	if (brilho > 0.0){
+		vec3 b = vec3(0.0);
+		float asp = SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x;
+		float gira = h(FRAGCOORD.xy) * 6.283;
+		for (int i = 0; i < 14; i++){
+			float r = sqrt((float(i) + 0.5) / 14.0);
+			float a = float(i) * 2.39996 + gira;
+			vec3 x = texture(tela, sv + vec2(cos(a) / asp, sin(a)) * r * r * 0.085).rgb;
+			float lx = max(x.r, max(x.g, x.b));
+			b += x * smoothstep(0.5, 0.95, lx) * (1.0 - 0.55 * r);
+		}
+		b /= 14.0;
+		c = 1.0 - (1.0 - c) * (1.0 - min(b * vec3(1.12, 0.95, 0.84) * brilho, vec3(0.8)));
 	}
 	float l = dot(c, vec3(0.299, 0.587, 0.114));
 	c = mix(vec3(l), c, satura * (1.0 - pb));
@@ -57,7 +72,10 @@ void fragment(){
 	c += c * c * fulgor;
 	vec2 u = UV - 0.5;
 	c *= 1.0 - vinheta * smoothstep(0.32, 0.86, length(u * vec2(1.15, 1.0)));
-	c += (h(floor(FRAGCOORD.xy / 1.6) + q * 7.0) - 0.5) * grao * (1.2 - l);
+	// Grão de prata: três tamanhos somados, mais forte no meio-tom do que no preto e no branco.
+	vec2 fg = FRAGCOORD.xy;
+	float gr = (h(fg + q * 7.0) + h(floor(fg / 1.7) + q * 11.0) + h(floor(fg / 2.9) + q * 5.0)) / 3.0 - 0.5;
+	c += gr * grao * 1.7 * (0.35 + 1.3 * sqrt(clamp(l, 0.0, 1.0)) * (1.0 - l));
 	float x = h(vec2(floor(q / 3.0), 5.0));
 	c += riscos * 0.35 * smoothstep(0.0012, 0.0, abs(UV.x - x)) * step(0.45, h(vec2(q, 9.0)));
 	c += riscos * step(0.9992, h(floor(UV * vec2(170.0, 95.0)) + q)) * 0.6;
@@ -384,15 +402,19 @@ func _recolhe() -> void:
 	for k in v:
 		var r = v[k]
 		if r is Dictionary:
-			for q in r: if r[q] is Image: r[q] = ImageTexture.create_from_image(r[q])
-			for ator in r.get("atores", []):
-				for parte in ator.get("partes", {}).values():
-					parte.img = ImageTexture.create_from_image(parte.img)
-				for modo in Interpretacao.ROSTOS:
-					if ator.has(modo): ator[modo].img = ImageTexture.create_from_image(ator[modo].img)
+			para_tela(r)
 			_tex[k] = r
 		elif r is Image: _tex[k] = ImageTexture.create_from_image(r)
 		else: _tex[k] = r
+
+
+## Troca as imagens de um plano pronto por texturas.
+static func para_tela(r: Dictionary) -> void:
+	for q in r: if r[q] is Image: r[q] = ImageTexture.create_from_image(r[q])
+	for ator in r.get("atores", []):
+		for parte in ator.get("partes", {}).values(): parte.img = ImageTexture.create_from_image(parte.img)
+		for modo in Interpretacao.ROSTOS:
+			if ator.has(modo): ator[modo].img = ImageTexture.create_from_image(ator[modo].img)
 
 
 func _som() -> void:
@@ -893,6 +915,11 @@ func _visor(c: Dictionary, s: float, u: float, fundo: float, q: Vector2) -> Rect
 			z = 1.09 + 0.05 * k * fundo
 			d = Vector2(_ruido.get_noise_2d(s * 420.0, 3.0), _ruido.get_noise_2d(7.0, s * 420.0)) * 0.028 * (0.6 + 0.4 * fundo)
 	if c.mov in ["dir", "esq", "sobe", "desce"]: z = 1.03 + 0.1 * fundo
+	# Câmera de verdade nunca está parada: respira no ombro do operador, e mais de perto do que de longe.
+	if c.mov != "treme" and era not in ["mudo", "classico"]:
+		var nervo: float = {"acao": 1.9, "terror": 1.5, "suspense": 1.3, "policial": 1.3}.get(_genero, 0.8)
+		var x := s * 62.0 + float(c.get("sem", 0) % 97) * 31.0
+		d += Vector2(_ruido.get_noise_2d(x, 11.0), _ruido.get_noise_2d(23.0, x * 1.13) * 0.8) * 0.0052 * nervo * (0.45 + 0.55 * fundo)
 	# o quadro é 16:9 e cobre a tela inteira, seja ela larga ou quadrada
 	if c.mov == "fixo" and fundo > 0.8: z += 0.018 * k
 	if c.trans == "zoom" and s < 0.3: z += 0.55 * pow(1.0 - s / 0.3, 3.0)

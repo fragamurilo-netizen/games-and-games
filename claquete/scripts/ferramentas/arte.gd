@@ -537,22 +537,14 @@ func fantoche(args: Dictionary) -> Image:
 	var rs := ["terno", "vestido", "camiseta", "couro", "gala", "farda"]
 	for i in 6:
 		var f := Fisico.em(Fisico.sortear(rng, {"fem": float(i % 2)}), 34.0)
-		for parte in ["coxa_e", "canela_e", "coxa_d", "canela_d", "costas", "tronco", "rosto", "braco_e", "braco_d", "pulso_e", "pulso_d"]:
-			var s := Svg.new()
-			var c := Interpretacao._prova(s, f, rs[i])
-			var l := -1.0 if parte.ends_with("_e") else 1.0
-			var tipo: String = parte.get_slice("_", 0)
-			var o := Vector2.ZERO
-			var h := c.tot
-			match tipo:
-				"braco": o = Vector2(l * (c.so - lerpf(0.36, 0.27, c.fem)), 2.12)
-				"pulso": o = Vector2(l * (c.so - lerpf(0.36, 0.27, c.fem)), 2.12 + h * 0.168)
-				"coxa": o = Vector2(l * (c.qu - 0.63), c.y(0.415))
-				"canela": o = Vector2(l * (c.qu - 0.63), c.y(0.415) + (h - 2.0) * 0.285)
-			if tipo in ["coxa", "canela"] and c.ro.perna not in ["calca", "justa"]: continue
-			Interpretacao._peca(c, tipo, l, true, c.ro.perna in ["calca", "justa"])
-			var g := s.imagem(260, 900, Rect2(-2.9 - o.x, -2.0 - o.y, 5.8, 20.0), false)
-			im.blend_rect(g, Rect2i(0, 0, 260, 900), Vector2i(10 + i * 264, 0))
+		var c := Interpretacao._prova(Svg.new(), f, rs[i])
+		c.vista = Rect2(-2.9, -2.0, 5.8, 20.0)
+		var folhas := c.partes(c.ro.perna in ["calca", "justa"], func(x: Color) -> Color: return x)
+		folhas.rosto = Svg.new()
+		var rosto := Interpretacao._prova(folhas.rosto, f, rs[i])
+		rosto._cabeca()
+		for nome in Interpretacao.ORDEM + ["rosto", "braco_e", "braco_d"]:
+			if folhas.has(nome): im.blend_rect(folhas[nome].imagem(260, 900, c.vista, false), Rect2i(0, 0, 260, 900), Vector2i(10 + i * 264, 0))
 	return im
 
 

@@ -83,7 +83,7 @@ static func desenha(s: Svg, nome: String, c: Array, semente: int, hz := 1.9, px 
 
 
 func pinta(nome: String, c: Array, semente: int, hz: float, px: int) -> Image:
-	w = clampi(px, 80, 420)
+	w = clampi(px, 80, 760)
 	h = int(w * 1.5)
 	hor = clampi(int(hz / 3.0 * h), int(h * 0.2), int(h * 0.85))
 	rng.seed = semente

@@ -138,14 +138,17 @@ static func bracos(c: Corpo) -> void:
 			raiz.append(Vector2(l * (c.so - 0.24), 1.87 + cai))
 			raiz.append(Vector2(l * (c.so + (0.0 if not nua else -0.02)), 2.14 + cai))
 		s.molde.material = Molde.PELE
+		c.dono("braco_e" if l < 0.0 else "braco_d")
 		var jeito := _jeito(c, l)
+		if c.segura(p, dir, l): jeito = "punho"
 		if jeito == "bolso": _no_bolso(c, p, dir, l)
 		else: mao(c, p - dir * 0.05, dir, l, jeito, zp)
 		if nua or curta:
 			var lados := _lados(_linha_braco(j, nu), l)
+			if nua and raiz[0].y > lados[1][0].y and raiz[0].x * l > lados[1][0].x * l: raiz.remove_at(0)      # braço colado ao corpo: a axila já está coberta
 			var d := _fecha(lados[0], [p + dir * 0.06], lados[1], raiz if nua else [])
 			s.molde.parte(d, 0.95, zo, o, zp, p)
-			s.forma(d, c._pele_braco(l, o, b) if nua and c._colo else Svg.hexa(c.r.pele))
+			s.forma(d, c._pele_braco(l, o, b) if nua and c._colo else Svg.hexa(c.pele))
 			if nua:      # no ombro a pele já vem iluminada do colo: a passagem é gradual
 				m_colo(s.molde, Vector2(l * (c.so - 0.55), 2.1))
 			_musculos(c, j, l, br, an)
@@ -389,7 +392,7 @@ static func mao(c: Corpo, p0: Vector2, dir: Vector2, l: float, jeito: String, z 
 	if jeito == "palma" or c.pose.get("vira_mao", 0) == l: n = -n
 	n = -n if n.x * l > 0.0 and jeito in ["solta", "reta"] and absf(dir.y) > 0.6 else n       # caída, o polegar olha para o corpo
 	var q := func(v: Array) -> Vector2: return p0 + n * float(v[0]) * w + dir * float(v[1]) * h
-	var pele: Color = c.r.pele
+	var pele: Color = c.pele
 	var ve: float = c.p.velho
 	var cheia := PackedVector2Array()
 	for v in g.palma: cheia.append(q.call(v))
@@ -454,7 +457,7 @@ static func _dedo(c: Corpo, d: Array, pele: Color, unha := true) -> void:
 		var u := p[3] + eixo * e * 0.1
 		var forma := Svg.curva(PackedVector2Array([u - nr * e * 0.24 - eixo * e * 0.22, u - eixo * e * 0.3, u + nr * e * 0.24 - eixo * e * 0.22, u + nr * e * 0.23 + eixo * e * 0.25, u + eixo * e * 0.36, u - nr * e * 0.23 + eixo * e * 0.25]), true)
 		s.molde.mudo += 1
-		s.pinta(forma, c.r.pele.lerp(Color(1.0, 0.78, 0.74), 0.38))
+		s.pinta(forma, c.pele.lerp(Color(1.0, 0.78, 0.74), 0.38))
 		s.traco(forma, c.r.sombra(0.7, 0.3), 0.007)
 		s.molde.mudo -= 1
 	s.fecha()
@@ -500,13 +503,17 @@ static func pernas(c: Corpo) -> void:
 	for l in ordem:
 		var j: Array = js[l]
 		var nua: bool = saia or tipo == "short" or salto
+		if not saia: c.dono("perna_e" if l < 0.0 else "perna_d")
 		if nua: _perna_nua(c, j, l, g)
 		calcado(c, pe, j[2], l, nua or corte in ["justa", "jogger"])
 	if saia:
 		saia_(c, tipo, js, g)
 		return
 	m.material = c.material_da_calca()
-	for l in ordem: _calca(c, js[l], l, g, corte, pe)
+	for l in ordem:
+		c.dono("perna_e" if l < 0.0 else "perna_d")
+		_calca(c, js[l], l, g, corte, pe)
+	c.dono("corpo")
 	_cos(c, js, corte)
 
 
@@ -536,12 +543,15 @@ static func _perna_nua(c: Corpo, j: Array, l: float, g: float) -> void:
 	var s := c.s
 	var m := s.molde
 	var tab := _tab_perna(g, c.fem)
+	if c.ro.perna in ["longa", "media", "franja", "lapis", "armada"]:      # a coxa cabe dentro da saia
+		tab[0][1] *= 0.72
+		tab[1][1] *= 0.84
 	var lados := _lados(_linha_perna(j, func(t: float) -> Array: return _interp(t, tab)), l)
 	var pe := [(j[2] as Vector2) + Vector2(l * 0.2, 0.42), (j[2] as Vector2) + Vector2(-l * 0.2, 0.42)]
 	var d := _fecha(lados[0], pe, lados[1], [])
 	m.material = Molde.PELE
 	m.parte(d, 0.95, 0.0, j[0], 0.05, j[2])
-	s.forma(d, Svg.hexa(c.r.pele))
+	s.forma(d, Svg.hexa(c.pele))
 	s.recorta(d)
 	var J: Vector2 = j[1]
 	var f := (0.6 + 0.7 * c.mus) * (1.0 - 0.5 * c.gord)
@@ -817,7 +827,7 @@ static func calcado(c: Corpo, pe: String, tor: Vector2, l: float, cano_a_vista: 
 		s.pinta(Svg.reta([Vector2(-0.07, -0.3), Vector2(0.06, -0.3), Vector2(0.03, 0.1), Vector2(-0.03, 0.1)]), c.esc(a, 0.5))
 		m.material = Molde.PELE
 		m.parte(peito, 0.8, 0.02)
-		s.forma(peito, Svg.hexa(c.r.pele))
+		s.forma(peito, Svg.hexa(c.pele))
 		var d := Svg.curva(PackedVector2Array([Vector2(-0.31, -0.34), Vector2(-0.31, -0.05), Vector2(-0.16, 0.24), Vector2(0.03, 0.36), Vector2(0.2, 0.24), Vector2(0.33, -0.05), Vector2(0.32, -0.34), Vector2(0.24, -0.12), Vector2(0.02, 0.035), Vector2(-0.22, -0.12)]), true)
 		m.material = Molde.COURO
 		m.parte(peito + d, 0.7, 0.05)
