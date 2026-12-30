@@ -5,16 +5,16 @@ vec3 develop(vec3 c) {
 	c = max(c, vec3(0.0));
 	float y = luma(c);
 	float f = clamp(y, 0.0, 1.0);
-	float value = f + 0.105 * f * (1.0 - f) + 0.32 * f * (1.0 - f) * (2.0 * f - 1.0);
+	float value = f + 0.050 * f * (1.0 - f) + 0.10 * f * (1.0 - f) * (2.0 * f - 1.0);
 	// Ombro contínuo e monotônico até nos reflexos acima de 1.0.
 	// A exposição antiga invertia a ordem das luzes muito fortes.
 	float top = max(y - 0.63, 0.0);
 	if (top > 0.0) {
-		value = 0.673862 + 1.10 * top / (1.0 + 1.54 * top);
+		value = 0.647716 + 0.97 * top / (1.0 + 1.06 * top);
 	}
 	float deep = 1.0 - smoothstep(0.03, 0.40, y);
 	vec3 fill = vec3(0.006, 0.006, 0.007) * deep;
-	float chroma = (1.09 - 0.09 * deep) * (1.0 - 0.36 * smoothstep(0.67, 0.95, y));
+	float chroma = (1.0 - 0.04 * deep) * (1.0 - 0.36 * smoothstep(0.67, 0.95, y));
 	// Comprime a cor inteira quando o canal mais claro se aproxima
 	// do limite. Recortar só o vermelho deixa as têmporas amarelas.
 	float headroom = max(max(c.r, max(c.g, c.b)) - y, 0.001);

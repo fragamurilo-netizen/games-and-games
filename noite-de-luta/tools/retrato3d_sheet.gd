@@ -24,7 +24,7 @@ func _initialize() -> void:
 		elif a.begins_with("--fotos="): photos = a.substr(8)
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	print("MUNDO inicio ", Time.get_ticks_msec())
-	RealWorld.pending = true
+	RealWorld.pending = not ("--ficticio" in OS.get_cmdline_user_args())
 	# O mundo sorteado leva 20 s: `MUNDO` guarda uma cópia fora do projeto para as próximas pranchas.
 	var kept := OS.get_environment("MUNDO")
 	var w: GameWorld
@@ -89,7 +89,7 @@ func _sheet(w: GameWorld, names: PackedStringArray, cell: int, photos: String, o
 			vp.queue_free()
 			var still: Dictionary = job.duplicate()
 			still["pose"] = Vector2.ZERO
-			form = HumanPortrait.offsets(Realistic.mesh_of(still), Realistic.Bank.canon)
+			form = HumanPortrait.shape_of(still)
 			pts = HumanPortrait.studio_points(job.mesh, Realistic.FRAMING, 640)
 		else:
 			var file := photos.path_join(key + ".png")

@@ -40,6 +40,11 @@ cd noite-de-luta
   `assets/portrait/studio/`. O desenho 2D (`portrait_view.gd`) é outro caminho.
 - A receita é só número e cor, calculada na thread de `Portraits`. As imagens
   também abrem nela. Só o desenho final usa a thread principal.
+- Desde a 4.22 o atleta gerado usa a foto inteira de uma pessoa fictícia, só dele:
+  `person_bank.gd` (dados), `person_cast.gd` (escolha pela origem, país, tom,
+  idade e porte), `portrait_cast.gd` (reserva por carreira) e
+  `studio_person.gd` com `pessoa.gdshader` (desenho). O campo do save é
+  `look.gente`. Sem ele, vale o retrato montado.
 - Medida nova de rosto: some um campo em `tools/retratos_hd/4_molde.py` e o
   valor em `StudioPortrait._measures`. Não volte a deformar a foto no shader.
 - Pessoa ou corpo novo: `tools/retratos_hd/LEIAME.md`. O número das pessoas é

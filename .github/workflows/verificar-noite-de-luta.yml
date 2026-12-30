@@ -16,8 +16,8 @@ concurrency:
 jobs:
   verificar:
     runs-on: ubuntu-24.04
-    # Leva uns 23 minutos na máquina rápida e passou de 30 na lenta. O mesmo teto dos trabalhos longos.
-    timeout-minutes: 45
+    # Leva uns 23 minutos na máquina rápida e passou de 45 na mais lenta (tudo 1,5 vez mais devagar).
+    timeout-minutes: 70
     defaults:
       run:
         working-directory: noite-de-luta
@@ -50,6 +50,7 @@ jobs:
       - name: Faltas, lesões, fôlego e córner
         run: |
           bash tools/ci_run.sh incidentes res://tools/incident_probe.gd -- --n=40 --check
+          bash tools/ci_run.sh placar-golpes res://tools/placar_golpes_probe.gd -- --n=80 --check
           bash tools/ci_run.sh corner res://tools/design_shots.gd -- --runner=corner_minute_runner
       - name: Mundo por um ano (empresário)
         run: bash tools/ci_run.sh mundo-empresario res://tools/world_sim.gd -- --weeks=52
@@ -231,6 +232,7 @@ jobs:
           bash tools/ci_run.sh tranco res://tools/tranco_probe.gd
           bash tools/ci_run.sh retrato res://tools/face_proportion_probe.gd
           bash tools/ci_run.sh retrato-fem res://tools/face_proportion_probe.gd -- --fem
+          bash tools/ci_run.sh pessoas res://tools/pessoas_probe.gd
           bash tools/ci_run.sh atelie res://tools/atelier_probe.gd
           bash tools/ci_run.sh tatuagens res://tools/ink_studio_probe.gd
           bash tools/ci_run.sh musica-entrada res://tools/entrance_music_test.gd

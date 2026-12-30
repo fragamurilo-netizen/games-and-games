@@ -1,0 +1,44 @@
+name: Gerar gente do CagePulse
+# Só para refazer o banco de pessoas (tools/retratos_hd/LEIAME.md). Cada foto leva de um a oito minutos, conforme a
+# máquina que o GitHub empresta: a lista vai em quarenta partes curtas, e a máquina que acaba primeiro pega a próxima.
+# Para gerar gente nova, acrescente pedidos no fim de gente_pedidos_2.json: quem está em gente_feitas.txt é pulado.
+# Só roda à mão.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: gerar-gente-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  gente:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 15
+      matrix:
+        parte: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: noite-de-luta/tools/retratos_hd
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: |
+          lscpu | grep -E "Model name|^CPU\(s\)"
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q diffusers transformers accelerate safetensors pillow
+      - run: |
+          python -u noite-de-luta/tools/retratos_hd/gerar.py noite-de-luta/tools/retratos_hd/gente_pedidos_2.json gente parte=${{ matrix.parte }}/40 menos=noite-de-luta/tools/retratos_hd/gente_feitas.txt ate=6000 molde=0.9
+          python - <<'PY'
+          import glob, os
+          from PIL import Image
+          for f in glob.glob("gente/*.png"):
+              Image.open(f).save(f[:-4] + ".jpg", quality=95, subsampling=0)
+              os.remove(f)
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: 'gente-${{ matrix.parte }}', path: gente, retention-days: 5}
