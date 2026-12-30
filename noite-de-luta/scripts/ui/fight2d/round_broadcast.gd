@@ -6,6 +6,9 @@ const LEAD := 1.04
 const TAIL := 0.96
 const MAX_PICKS := 3
 var clips: Array[Dictionary] = []
+## Os melhores lances da luta, guardados round a round para a retrospectiva do fim.
+const ALBUM := 4
+var _album: Array[Dictionary] = []
 var _pending: Array[Dictionary] = []
 var _start_at := 0.0
 var _at_bell := false
@@ -174,6 +177,8 @@ func play_round(number: int, speed: int) -> bool:
 				high = score
 				best = i
 		picks.append(clips.pop_at(best))
+	for item: Dictionary in clips + picks:
+		_keep(item, number)
 	clips = picks
 	clips.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at < b.at)
 	var frames := []
@@ -183,6 +188,43 @@ func play_round(number: int, speed: int) -> bool:
 		frames.append_array(item.frames)
 		wins.append([item.start, item.finish, rate(speed), item.at])
 		rounds.append(number)
+	_heard = 0
+	_start_replay(frames, wins, {"reel": true, "rounds": rounds, "snap": _frame(0.0)})
+	_caption_t = 0.0
+	return in_replay()
+
+
+func _keep(item: Dictionary, number: int) -> void:
+	item["round"] = number
+	if not _album.has(item):
+		_album.append(item)
+	if _album.size() > ALBUM:
+		_album.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.score > b.score)
+		_album.resize(ALBUM)
+
+
+## Os melhores momentos da luta inteira, antes do resultado. Cada lance ganha um ângulo: aberto
+## primeiro, depois de perto, de cima no chão e do outro lado, sempre afundando no contato.
+func play_album(number: int, speed: int) -> bool:
+	if _bypass or in_replay() or not is_visible_in_tree() or AppSettings.reduce_motion:
+		return false
+	_collect(true)
+	for item: Dictionary in clips:
+		_keep(item, number)
+	if _album.is_empty():
+		return false
+	clips = _album.duplicate()
+	clips.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at < b.at)
+	var frames := []
+	var wins := []
+	var rounds := []
+	for k in clips.size():
+		var item: Dictionary = clips[k]
+		var ground: bool = item.beat.type in ["gnp", "fin", "escapa", "raspa", "passa", "mat_return"]
+		var shot: String = ("topo" if ground else ["aberta", "rosto", "oposta", "rosto"][k % 4]) if spatial_view else ("rosto" if k % 2 else "aberta")
+		frames.append_array(item.frames)
+		wins.append([item.start, item.finish, rate(speed) * 0.66, item.at, false, shot])
+		rounds.append(int(item.round))
 	_heard = 0
 	_start_replay(frames, wins, {"reel": true, "rounds": rounds, "snap": _frame(0.0)})
 	_caption_t = 0.0

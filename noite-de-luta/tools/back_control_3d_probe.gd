@@ -39,7 +39,15 @@ func _contacts(mat: Mat, ride: bool, arm: int) -> void:
 	for i in 2:
 		var palm := bot[Mat.WR+i]+bot[Mat.EL+i].direction_to(bot[Mat.WR+i])*0.24*u
 		_measure("luva e antebraço",_gap(palm,elbow,wrist)/u,0.10,0.48)
-		_measure("gancho e coxa",_gap(top[Mat.AN+i],bot[Mat.HP+i],bot[Mat.KN+i])/u,0.12,0.61)
+		# O gancho encosta com a canela, sem entrar: a de cima deita na coxa, a de baixo prende a canela.
+		# Medir pelo tornozelo aceitava a perna dobrada ao contrário (`ground_legs_probe`).
+		var on := Mat.HP if i==arm else Mat.KN
+		var near := Geometry3D.get_closest_points_between_segments(top[Mat.KN+i],top[Mat.AN+i],bot[on+i],bot[on+i+2])
+		var hook := near[0].distance_to(near[1])/u
+		if i==arm:
+			_measure("gancho e coxa",hook,0.36,0.61)
+		else:
+			_measure("gancho e canela",hook,0.28,0.61)
 	for points: PackedVector3Array in [top,bot]:
 		for pt: Vector3 in points:
 			_check(pt.is_finite() and pt.y>=0.0,"Articulação fora da lona")
