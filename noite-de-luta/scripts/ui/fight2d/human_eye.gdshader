@@ -26,8 +26,8 @@ void fragment() {
 	// Cantos da esclera sob as pálpebras. O contraste cai nas
 	// extremidades sem fechar o olhar com uma borda preta.
 	float corner = smoothstep(.077, .149, abs(d.z));
-	vec3 white = vec3(.488, .448, .424) * (1. - .29 * smoothstep(.57, 1., r));
-	white *= 1. - corner * vec3(.26, .38, .36);
+	vec3 white = vec3(.64, .60, .575) * (1. - .22 * smoothstep(.57, 1., r));
+	white *= 1. - corner * vec3(.20, .30, .29);
 	float vessel = pow(abs(sin(a * 9. + 5. * sin(r * 7. + a * 3.))), 22.) * smoothstep(.55, 1.1, r);
 	white = mix(white, vec3(.52, .17, .13), clamp(vessel * .5 + .28 * smoothstep(.7, 1.15, r), 0., 1.) * (.46 + .42 * state.x + .71 * hurt));
 	vec3 pigment = s > 0. ? iris_l.rgb : iris_r.rgb;
@@ -56,7 +56,7 @@ void fragment() {
 	float film_width = max(.0047,pixel*.64);
 	float film = (1.-smoothstep(.0,film_width,abs(lid_y))) * (.0047/film_width);
 	film *= (1.-corner) * (1.-.5*lid_shadow);
-	c *= 1. - .44 * lid_shadow;
+	c *= 1. - .30 * lid_shadow;
 	c *= 1. - .19 * (1.-smoothstep(.0,.09,abs(d.y+.09))) * corner;
 	// A superfície curva da córnea devolve o painel do teto. O reflexo
 	// se desloca com a vista e nunca é pintado sobre a pálpebra.
@@ -73,7 +73,8 @@ void fragment() {
 	float shade = smoothstep(.63,.983,hurt);
 	vec3 wet = vec3(.89,.95,1.) * ((.45 * key + .18 * fill) * max(axis.z, .0) + 1.15 * panel) * (1. - .72*lid_shadow)
 		+ .18 * c * (1. - corner) + vec3(.073,.082,.09)*film;
-	EMISSION = wet*(1.-.97*shade);
+	// A arcada tapa o refletor de cima. A esclera devolve o que entra pelos lados, e o olhar continua legível.
+	EMISSION = (wet + c * vec3(.046,.048,.051) * smoothstep(.36,.46,r)) * (1.-.97*shade);
 	ALBEDO = c*(1.-.63*shade);
 	ROUGHNESS = .19 - .073*film + .33*shade;
 	SPECULAR = .37*(1.-.92*shade);

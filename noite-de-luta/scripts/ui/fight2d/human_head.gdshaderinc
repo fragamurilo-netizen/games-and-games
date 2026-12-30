@@ -237,7 +237,7 @@ vec3 brow_strokes(vec3 skin, vec3 p, vec4 style, float drop, vec3 tint, float cu
 	float tilt = mix(42., 217., smoothstep(-.98, .23, u)) + group * 30.;
 	float fib = hn(vec3(31. * u - d * tilt, d * 57., seed + side * 4.));
 	// A largura da ficha vem do retrato, desenhado para uma imagem pequena. Na escala do rosto ela virava uma tarja.
-	float width = max(.013, style.w * 1.36) * (1. - .50 * tail - .13 * u);
+	float width = max(.012, style.w * 1.12) * (1. - .50 * tail - .13 * u);
 	float margin = abs(d + .010 * group) / width;
 	float gap = cut * (1. - smoothstep(.025, .092, abs(u - .45 - 1.35 * d)));
 	float density = 1. - smoothstep(.06, 1.53, margin + (fib - .5) * .59 * detail);
@@ -279,7 +279,7 @@ vec3 face_accents(vec3 p, vec2 eye, float lashes, float beard, float detail) {
 		float wet = feature(vec2(eye.x, lower), vec2(.125, .011));
 		float tear = feature(eye - vec2(-.131, -.007), vec2(.032, .028));
 		float trough = feature(vec2(eye.x + .03, lower + .082 - .15 * eye.x), vec2(.154, .034));
-		color -= mix(.53, .78, lashes) * lash + vec3(.078, .132, .105) * trough;
+		color -= mix(.40, .74, lashes) * lash + vec3(.052, .084, .070) * trough;
 		color += detail * (vec3(.16, .095, .09) * wet - vec3(.035, .26, .20) * tear);
 	} else if (z < .35) {
 		float nostril = feature(vec2(z - .115, p.y - 6.856 - .25 * (z - .115)), vec2(.052, .032));

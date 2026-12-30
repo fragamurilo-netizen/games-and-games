@@ -179,14 +179,23 @@ static func apply(d: HumanData, p: PackedVector3Array, j: PackedVector3Array, of
 	var df := _blend(m.vfi, m.vfw, m.kf, verts.size(), fine, 0.10)
 	for i in verts.size():
 		p[verts[i]] += dw[i] + df[i]
-	# Olhos e dentes são peças soltas dentro da cabeça: andam inteiros com a pálpebra e com a boca.
-	for side: Array in [[EYE_L, "l-eye", -1.0], [EYE_R, "r-eye", 1.0]]:
-		var move := Vector3.ZERO
-		for i: int in side[0]:
-			move += left[i] / 6.0
+	# Olhos e dentes são peças soltas dentro da cabeça: andam inteiros com a pálpebra e com a boca. O globo fica
+	# na mesma proporção entre os dois cantos e entre as duas pálpebras. A média dos seis pontos não serve: na
+	# foto os quatro da pálpebra escorregam para o nariz, e com ela o olhar entortava até 5 mm.
+	var after := _on(m, p)
+	for side: Array in [[EYE_L, "l-eye"], [EYE_R, "r-eye"]]:
+		var e: Array = side[0]
 		var c: Vector3 = j[d.joint_id[side[1]]]
-		_shift(d, p, "eyes", move, signf(c.z))
-		j[d.joint_id[side[1]]] = c + move
+		var depth := 0.0
+		for i: int in e:
+			depth += (after[i].x - now[i].x) / 6.0
+		var across := (c.z - now[e[0]].z) / (now[e[3]].z - now[e[0]].z)
+		var low := (now[e[4]].y + now[e[5]].y) * 0.5
+		var up := (c.y - low) / ((now[e[1]].y + now[e[2]].y) * 0.5 - low)
+		var to := Vector3(c.x + depth, lerpf((after[e[4]].y + after[e[5]].y) * 0.5, (after[e[1]].y + after[e[2]].y) * 0.5, up),
+				lerpf(after[e[0]].z, after[e[3]].z, across))
+		_shift(d, p, "eyes", to - c, signf(c.z))
+		j[d.joint_id[side[1]]] = to
 	var bite := (left[13] + left[14] + left[61] + left[291]) * 0.25
 	for part: String in ["teeth", "tongue"]:
 		_shift(d, p, part, bite, 0.0)

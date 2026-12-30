@@ -27,6 +27,8 @@ static func _cut(r: Rig2D) -> String:
 ## é presa, com a raiz rente em fileiras e uma ou duas tranças soltas.
 static func shape(r: Rig2D) -> Dictionary:
 	var hs := r.hair_shape
+	if r.tie > 0 and r.outfit in ["", "walk"]:
+		return _bound(hs, r.tie)
 	if hs.is_empty() or int(hs.get("bun", 0)) != HairShape.BUN_NONE or bool(hs.get("strands", false)) or float(hs.get("back", 0.0)) < 0.2:
 		return hs
 	if not HairShape._has(_cut(r), ["trança", "boxeadora", "nagô"]):
@@ -34,6 +36,19 @@ static func shape(r: Rig2D) -> Dictionary:
 	var o := hs.duplicate()
 	o.bun = HairShape.BUN_TAIL
 	o.rows = maxi(6, int(hs.get("rows", 0)))
+	return o
+
+
+## A comissão pede o cabelo comprido preso, e é assim que se vê em qualquer card. O sorteio é o da luta 2D
+## (`Rig2D.tie_of`): 1 duas tranças embutidas, 2 uma trança, 3 coque baixo, 4 coque alto, 5 rabo.
+static func _bound(hs: Dictionary, tie: int) -> Dictionary:
+	var o := hs.duplicate()
+	o.bun = [HairShape.BUN_NONE, HairShape.BUN_TAIL, HairShape.BUN_TAIL, HairShape.BUN_LOW, HairShape.BUN_TOP, HairShape.BUN_TAIL][tie]
+	o.plaits = 2 if tie == 1 else int(tie == 2)
+	if tie < 3:
+		o.rows = maxi(6, int(hs.get("rows", 0)))
+	elif tie < 5:
+		o.back = 0.0
 	return o
 
 
@@ -134,12 +149,12 @@ func _fall(r: Rig2D, tied: bool) -> void:
 			_dreads(hs, rng, cut)
 		else:
 			_mane(hs, rng)
-	elif HairShape._has(cut, ["duas tranças", "boxeadora", "tranças duplas"]):
+	elif int(hs.get("plaits", 0)) == 2 or (not hs.has("plaits") and HairShape._has(cut, ["duas tranças", "boxeadora", "tranças duplas"])):
 		for s: float in [-1.0, 1.0]:
 			_plait([Vector3(0.10, -0.06, 0.15 * s), Vector3(-0.02, -0.20, 0.19 * s), Vector3(-0.03, -0.45, 0.20 * s), Vector3(0.0, -0.80, 0.21 * s)], 0.052, rng.randf())
-	elif HairShape._has(cut, ["trança única", "trança no meio", "três tranças"]) or (HairShape._has(cut, ["trança"]) and not ropes):
+	elif int(hs.get("plaits", 0)) == 1 or (not hs.has("plaits") and (HairShape._has(cut, ["trança única", "trança no meio", "três tranças"]) or (HairShape._has(cut, ["trança"]) and not ropes))):
 		_plait([Vector3(0.06, 0.0, 0.0), Vector3(-0.09, -0.08, 0.0), Vector3(-0.12, -0.42, 0.0), Vector3(-0.08, -0.84, 0.0)], 0.075, rng.randf())
-	elif ropes or int(hs.get("rows", 0)) > 0 or HairShape._has(cut, ["nagô", "dread", "locs", "trança"]):
+	elif ropes or int(hs.get("rows", 0)) > 0 or (not hs.has("plaits") and HairShape._has(cut, ["nagô", "dread", "locs", "trança"])):
 		_band(0.07)
 		for i in 15:
 			var a := TAU * i / 15.0 + rng.randf() * 0.3

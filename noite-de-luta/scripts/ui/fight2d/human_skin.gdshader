@@ -416,6 +416,8 @@ void fragment() {
 	}
 	float ao = rel.b;
 	ao = mix(ao, 1., .55 * socket + .25 * face);
+	// Pescoço e clavícula já recebem a sombra do queixo: o sulco da escultura somava com ela, mais ainda nas mulheres.
+	ao = mix(ao, 1., (.30 + .28 * lash_k) * smoothstep(4.85, 5.45, tp.y) * (1. - face));
 	// O sulco entre os músculos fecha mais em quem é definido: é ele que desenha o corpo visto de longe.
 	float groove = (1. - pow(ao, 1. + 1.10 * amount * body_mask)) * mix(1., mix(.45, 1., amount) * (1. - .55 * padding), body_mask);
 	groove = max(groove, .62 * smoothstep(.03, .42, tucked) * mix(.35, 1., amount));
@@ -453,8 +455,8 @@ void fragment() {
 	// arena ela virava laranja na sombra; aqui volta para o tom medido em pele (azul em um terço do vermelho).
 	// A luz que atravessa o tecido perde azul mais depressa. Reservar
 	// margem nos fototipos claros para reflexo sem descolorir a pele.
-	base *= 1. - vec3(.79,.95,1.) * cervical.y;
-	base *= 1. - vec3(.267,.335,.362) * cavity;
+	base *= 1. - vec3(.40,.47,.50) * cervical.y;
+	base *= 1. - vec3(.17,.20,.215) * cavity;
 	// O ponto de branco do estúdio deixa pouca margem no ombro ao
 	// receber a luz lateral. Preservar o cromatismo sob o refletor.
 	base *= 1. - .071 * light_skin * (1. - .89 * scan);
@@ -462,7 +464,7 @@ void fragment() {
 	float skin_l = dot(base, vec3(.30, .59, .11));
 	// Segurar o reflexo quente da arena em pele de baixa luminância.
 	// A cor original da foto continua com a resposta da calibração.
-	float saturation = mix(mix(.71,.92,light_skin), mix(.76,.92,light_skin), scanned);
+	float saturation = mix(mix(.65,.91,light_skin), mix(.72,.91,light_skin), scanned);
 	base = mix(vec3(skin_l), base, saturation);
 	base = max(base, vec3(0., 0., base.r * mix(.24, .30, light_skin)));
 
@@ -568,7 +570,7 @@ void fragment() {
 		float dimple = spot(vec2(temple - .235, tp.y - 6.592), vec2(.039, .037));
 		float wear = (pinch * .21 + crease * .086) * (.27 * maturity + effort) * near;
 		wear += (fold * .14 - edge * .042) * (.33 + maturity + .48 * expression.z + .61 * effort);
-		wear += .16 * lid + orbit * (.047 + .11 * maturity + .084 * expression.w);
+		wear += .09 * lid + orbit * (.030 + .10 * maturity + .084 * expression.w);
 		wear += .31 * lips * (1. - expression.z) + .22 * dimple;
 		// A mesma contração altera também a normal. A sombra da
 		// dobra acompanha o giro da cabeça em relação à fonte.
@@ -598,7 +600,7 @@ void fragment() {
 		float trough = spot(vec2(eye.x+.036,eye.y+.142+.22*eye.x-.90*eye.x*eye.x),vec2(.193,.052));
 		float lid = spot(vec2(eye.x,eye.y-.102+1.41*eye.x*eye.x),vec2(.205,.051));
 		float fatigue = .41 + .36 * smoothstep(22.,44.,body_look.w) + .39 * expression.w;
-		base *= 1. - strength * (vec3(.091,.13,.148) * lid + vec3(.101,.164,.126)*trough*fatigue);
+		base *= 1. - strength * (vec3(.045,.060,.066) * lid + vec3(.075,.110,.090)*trough*fatigue);
 		covered_sky = min(.91,covered_sky + .23*lid + .16*trough);
 		base *= 1. + strength * (depth + cheek * vec3(.008,-.008,-.006) +
 			vec3(.004,-.012,-.012) * socket * (.70 + .3*light_skin));

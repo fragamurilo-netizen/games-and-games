@@ -1017,7 +1017,9 @@ void light() {
 	// contato do uniforme continua controlando as regiões ocluídas.
 	if (fight_kit) {
 		float below = max(.0,-dot(NORMAL,VIEW_MATRIX[1].xyz));
-		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (.029*below/PI);
+		// A lona clara enche por baixo também o que está na sombra do quadril: sem ela a virilha do calção
+		// branco virava uma mancha.
+		DIFFUSE_LIGHT += LIGHT_COLOR / PI * (LIGHT_IS_DIRECTIONAL ? .050 + .150*below : .029*below*ATTENUATION);
 	}
 	if ((fight_kit && !boxing_kit) || (upper.x > 1.5 && upper.w < .5)) {
 		// A fibra curta espalha parte da luz para as faces oblíquas.

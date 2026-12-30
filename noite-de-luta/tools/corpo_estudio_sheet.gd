@@ -29,6 +29,16 @@ func _initialize() -> void:
 	var fighters: Array[Fighter] = []
 	for land: String in ["BRA", "USA"]:
 		fighters.append(FighterGenerator.make(w, div, 78.0, 0, false, land))
+	# No jogo a cabeça 3D sai do retrato realista, lido em segundo plano. `--retrato=0` mostra a cabeça da ficha.
+	if _arg("retrato", "1") == "1":
+		var start := Time.get_ticks_msec()
+		for f in fighters:
+			HumanPortrait.ensure(f, w)
+		while Time.get_ticks_msec() - start < 45000:
+			await process_frame
+			if fighters.all(func(f: Fighter) -> bool: return not HumanPortrait.pack(HumanPortrait.key_of(f, w)).is_empty()):
+				break
+		print("retrato em %d ms" % (Time.get_ticks_msec() - start))
 	var st := FightStage2D.new()
 	st.setup(w, fighters[0], fighters[1])
 	st.size = size
@@ -62,6 +72,7 @@ func _initialize() -> void:
 		var body := Human3D.make(rig, holder)
 		Studio._stand(body, rig, HumanLocks.make(rig, holder))
 		body.damage([], 0)
+		print(i, " cabelo ", HumanLocks._cut(rig), ", preso ", rig.tie, ", ficha ", hash(rig.face), ", malha ", hash(body.shape_pos))
 		holder.position = Vector3(gap * (-1.0 if i == 0 else 1.0), 0.0, back)
 		holder.rotation.y = -PI * 0.5 + (0.30 if i == 0 else -0.42)
 		spots.append(holder.position)
@@ -101,6 +112,20 @@ func _initialize() -> void:
 				"traseira":
 					cam.fov = 15.0
 					cam.look_at_from_position(b + Vector3(-7.0, 3.6, -13.0), b + Vector3(0, 2.5, 0))
+				"ringue":
+					# Enquadramento de transmissão: corpo inteiro dos dois, com lona, grade e plateia.
+					cam.fov = 27.0
+					cam.look_at_from_position(Vector3(-1.2, 5.2, back + 19.0), Vector3(0.1, 4.2, back))
+				"grade":
+					# Da cintura para cima, de cima e de lado, como quem olha por sobre a grade.
+					cam.fov = 21.0
+					cam.look_at_from_position(Vector3(-4.6, 8.2, back + 14.5), Vector3(0.0, 5.7, back))
+				"ombro":
+					cam.fov = 9.0
+					cam.look_at_from_position(a + Vector3(5.0, 10.4, 13.0), a + Vector3(0.0, 6.35, 0))
+				"ombro_costas":
+					cam.fov = 9.0
+					cam.look_at_from_position(b + Vector3(-4.0, 9.4, -13.0), b + Vector3(0.0, 6.2, 0))
 				"rosto":
 					cam.fov = 8.5
 					cam.look_at_from_position(a + Vector3(2.4, 7.2, 15.0), a + Vector3(0.1, 6.9, 0))

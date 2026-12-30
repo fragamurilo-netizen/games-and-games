@@ -593,7 +593,29 @@ func bridge(d: HumanData, p: PackedVector3Array) -> PackedVector3Array:
 		var line := front if x > 0.0 else back
 		var gap := lerpf(line[i],line[i+1],row-i) - absf(p[k].x)
 		out[k].x += signf(x) * weight * clampf(gap,0.0,lerpf(0.35, 0.62, slack)*body.unit)
+	if r.fem and not r.boxing:
+		_seat_straps(d, p, out)
 	return out
+
+
+## No molde o pano do ombro passa até 2,7 cm acima do trapézio, e a alça ficava solta no ar. Daqui para cima
+## ela assenta no triângulo de pele que cobre.
+func _seat_straps(d: HumanData, p: PackedVector3Array, out: PackedVector3Array) -> void:
+	var held := d.straps()
+	if held.is_empty():
+		return
+	var ids: PackedInt32Array = held[0]
+	var tri: PackedInt32Array = held[1]
+	var at: PackedVector3Array = held[2]
+	for i in ids.size():
+		var k := smoothstep(0.80, 0.90, -d.cloth[ids[i]].y)
+		if k <= 0.0:
+			continue
+		var a := p[tri[i * 3]]
+		var b := p[tri[i * 3 + 1]]
+		var c := p[tri[i * 3 + 2]]
+		var skin := a * at[i].x + b * at[i].y + c * at[i].z
+		out[ids[i]] = out[ids[i]].lerp(skin + (b - a).cross(c - a).normalized() * 0.026 * body.unit, k)
 
 
 ## Cortar os painéis antes de enviar a roupa à GPU. O molde inteiro
