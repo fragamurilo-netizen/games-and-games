@@ -113,31 +113,47 @@ func _run() -> void:
 	_test(ui.current().screen_name == "quick_fight","A abre a exibição")
 	if ui.current().screen_name == "quick_fight":
 		var card:Variant = ui.current()
+		for n in 3000:
+			if card._loaded:
+				break
+			await process_frame
+		_test(card._loaded,"Elencos da seleção")
+		await _frames(6)
+		var weight:String = card._division
+		_press(JOY_BUTTON_RIGHT_SHOULDER)
+		await _frames(3)
+		_test(card._division != weight,"RB troca o peso")
+		_press(JOY_BUTTON_LEFT_SHOULDER)
+		await _frames(3)
+		_test(card._division == weight,"LB volta ao peso anterior")
 		var w := Duel.create()
 		var fight:Bout = w.bouts.values()[0]
-		card._pool = w
-		card._pair.assign([w.fighter(fight.a),w.fighter(fight.b)])
-		card._division = "M77"
+		card._change_weight("M77")
+		for i in 2:
+			card._seat(i,Fighter.from_dict(w.fighter([fight.a,fight.b][i]).to_dict()))
+			card._fill(i)
 		card._pool.rng.seed = 412
-		card._pose = 2
 		card.refresh()
 		await _frames(6)
 		await _shot("04-Duelo")
 		if "--cartaz" in OS.get_cmdline_user_args():
 			quit(0)
 			return
-		_press(JOY_BUTTON_LEFT_SHOULDER)
+		_press(JOY_BUTTON_X)
 		await _frames(2)
-		_test(ui.has_modal(),"LB seleciona o primeiro atleta")
+		_test(ui.has_modal(),"X compara atletas")
+		await _shot("05-Medidas")
+		_press(JOY_BUTTON_B)
+		await _frames()
+		_test(not ui.has_modal() and ui.current() == card,"B fecha a comparação")
+		card._wheels[0].grab_focus()
+		_press(JOY_BUTTON_A)
+		await _frames(2)
+		_test(card._ready_side[0],"A confirma o lutador")
 		_press(JOY_BUTTON_B)
 		await _frames(2)
-		if card.has_method("comparison"):
-			_press(JOY_BUTTON_X)
-			_test(ui.has_modal(),"X compara atletas")
-			await _frames()
-			await _shot("05-Medidas")
-			_press(JOY_BUTTON_B)
-			await _frames()
+		_test(not card._ready_side[0] and ui.current() == card,"B desfaz o pronto sem sair")
+		card._control = "0"
 		card._view = "2d"
 		_press(JOY_BUTTON_START)
 		await _frames(5)
@@ -148,7 +164,7 @@ func _run() -> void:
 			_press(JOY_BUTTON_X)
 			_test(live._pad.uses_gamepad(),"Controle assume a luta")
 			_button(JOY_BUTTON_RIGHT_SHOULDER,true)
-			_test(live._pad._blocking(),"Guarda mantida")
+			_test(live._pad._held("r1"),"Guarda mantida")
 			_button(JOY_BUTTON_RIGHT_SHOULDER,false)
 			await _shot("06-Luta2D")
 			var e:FightEngine = live._e

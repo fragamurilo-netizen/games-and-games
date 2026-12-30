@@ -11,8 +11,6 @@ var _event: FightEvent
 var _pick: Bout
 var _side := 0
 var _view := "2d"
-var _city := 0
-var _slots := 5
 var _was_live := false
 var _in_archive := false
 var _library: Array = []
@@ -20,7 +18,7 @@ var _library: Array = []
 
 func setup(p: Dictionary) -> void:
 	super.setup(p)
-	screen_title = I18n.t("Noite de lutas")
+	screen_title = I18n.t("Modo Noite")
 	show_nav = false
 	max_content_width = 1480.0
 	_view = "octagon3d" if not AppSettings.no_rigs and AppSettings.fight_view == "octagon3d" else "2d"
@@ -31,15 +29,14 @@ func setup(p: Dictionary) -> void:
 			# Preservar o original ilegível para recuperação fora do jogo.
 			var original := Night.FILE + ".%d.bak" % int(Time.get_unix_time_from_system())
 			DirAccess.rename_absolute(Night.FILE, original)
-		_create()
 	else:
 		_resume()
 
 
-func _create() -> void:
-	_world = Night.create(_city, _slots, randi())
-	_resume()
-	_save()
+## Sem noite guardada, a porta de entrada é a mesa do card.
+func _to_builder() -> void:
+	if is_inside_tree() and UIManager.current() == self:
+		UIManager.replace("card_builder")
 
 
 func _save() -> void:
@@ -49,10 +46,6 @@ func _save() -> void:
 
 func _resume() -> void:
 	_event = _world.events.values()[0]
-	_slots = _event.slots
-	for i in Night.CITIES.size():
-		if Night.CITIES[i][0] == _event.city:
-			_city = i
 	_next()
 
 
@@ -64,6 +57,10 @@ func _next() -> void:
 
 
 func on_show() -> void:
+	if _world == null:
+		_to_builder.call_deferred()
+		return
+	RealWorld.sync(_world)
 	if _was_live and _pick.status == "feita":
 		_next()
 	_was_live = false
@@ -95,32 +92,15 @@ func _switch(path: String) -> void:
 
 
 func _new_card() -> void:
-	var v := UIKit.vbox(UITokens.S2)
-	v.add_child(UIKit.section_header(I18n.t("Nova noite")))
-	var draft := {"slots": _slots, "city": _city}
-	var cities := []
-	for i in Night.CITIES.size():
-		cities.append([str(i), Night.CITIES[i][0]])
-	var places := PickSheet.grid(cities, str(_city), func(k: String): draft.city = int(k), 2)
-	var group := ButtonGroup.new()
-	for button: Button in places.get_children():
-		button.button_group = group
-	v.add_child(places)
-	v.add_child(UIKit.setting(I18n.t("Lutas"), UIKit.segment([["3","3"],["5","5"],["7","7"]], str(_slots), func(k: String): draft.slots = int(k))))
-	var notice := "Esta noite e suas reprises ficarão no arquivo." if _event.done else "O novo card substitui esta noite e suas reprises."
-	v.add_child(UIKit.label(I18n.t(notice), "Small", true))
-	v.add_child(UIKit.button(I18n.t("Substituir card"), "PrimaryButton", func():
-		UIManager.close_modal()
-		if _event.done:
-			if not Night.archive(_world):
-				UIManager.toast(I18n.t("Não foi possível arquivar esta noite."))
-				return
-			_library = Night.archived()
-		_city = draft.city
-		_slots = draft.slots
-		_create()
-		refresh()))
-	UIManager.show_modal(v, true)
+	if not _event.done:
+		UIManager.confirm(I18n.t("Montar outra noite?"), I18n.t("Esta noite fica guardada até o novo card começar."), I18n.t("Montar card"), _to_builder)
+		return
+	if not Night.archive(_world):
+		UIManager.toast(I18n.t("Não foi possível arquivar esta noite."))
+		return
+	# Já está no arquivo: a próxima entrada abre direto na mesa do card.
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Night.FILE))
+	_to_builder()
 
 
 func _select_corner(key: String) -> void:
@@ -140,7 +120,7 @@ func _coach() -> void:
 func _open() -> void:
 	_was_live = _pick.status != "feita"
 	UIManager.push("fight", {"exhibition": _world, "night": true, "bout": _pick.id,
-		"spectator": true, "control": _side if _was_live else -1, "view": _view})
+		"spectator": true, "return_to_card": true, "control": _side if _was_live else -1, "view": _view})
 
 
 ## Um mundo temporário. Voltar deixa intacta a noite em andamento.
@@ -259,6 +239,8 @@ func _details() -> void:
 
 func refresh() -> void:
 	var c := reset()
+	if _world == null:
+		return
 	var wide := UILayout.is_landscape()
 	var tally := Night.totals(_world)
 	var rules := Promotions.rules(_world, _event)
@@ -276,6 +258,8 @@ func refresh() -> void:
 		c.add_child(duel)
 		c.add_child(card)
 	var location := _event.city + "   /   " + I18n.t("Grade" if rules.cage else "Ringue")
+	if _world.event_counters.has("_arena"):
+		location = "%s   /   %s" % [_event.name, _world.event_counters["_arena"]]
 	if _in_archive:
 		duel.add_child(Page.heading(location, I18n.t("Voltar à noite atual"), _switch.bind(Night.FILE)))
 	else:
@@ -289,13 +273,13 @@ func refresh() -> void:
 	else:
 		var actions := UIKit.hbox(UITokens.S2)
 		duel.add_child(actions)
-		for button: Button in [UIKit.button(I18n.t("Editar confronto"), "GhostButton", UIManager.push.bind("quick_fight", {"night": _world, "bout": focus.id})), UIKit.button(I18n.t("Simular luta"), "GhostButton", _simulate)]:
+		for button: Button in [UIKit.button(I18n.t("Editar confronto"), "GhostButton", UIManager.push.bind("fighter_pick", {"night": _world, "bout": focus.id})), UIKit.button(I18n.t("Simular luta"), "GhostButton", _simulate)]:
 			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			UIKit.shrink_button(button)
 			actions.add_child(button)
 		duel.add_child(UIKit.segment([["0","Vermelho"],["1","Azul"],["-1","Assistir"]], str(_side), _select_corner))
 		if not _in_archive:
-			var coach := UIKit.button(I18n.t("Comandar o córner"),"InkButton",_coach,"tactics")
+			var coach := UIKit.button(I18n.t("Comandar o córner"),"GhostButton",_coach,"tactics")
 			coach.name = "Comandar"
 			duel.add_child(coach)
 	duel.add_child(UIKit.setting(I18n.t("Câmera"), UIKit.segment([["2d","2D"],["octagon3d","3D"]], _view, func(key: String): _view = key)))

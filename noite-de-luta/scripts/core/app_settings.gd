@@ -25,6 +25,13 @@ static var fight_view: String = "octagon3d"
 ## Luta em tela cheia (a escolha fica para as próximas) e o placar pequeno por cima dela.
 static var fight_theater: bool = false
 static var theater_score: bool = true
+## Luta jogada: "jogo" (cada botão é um membro, como nos consoles) ou "painel" (botões com nome).
+static var fight_controls: String = "jogo"
+const FIGHT_CONTROLS := ["jogo", "painel"]
+## Transições no analógico direito: "amador" empurra, "pro" faz o quarto de volta.
+static var pad_level: String = "amador"
+const PAD_LEVELS := ["amador", "pro"]
+static var pad_hints: bool = true
 ## Só apresentação: médico, estatísticas e resultado não dependem desta preferência.
 static var injuries: int = 0 # normal, reduzido, desligado
 
@@ -124,6 +131,13 @@ static func _read(path: String = PATH) -> void:
 	reduce_motion = bool(cfg.get_value("jogo", "reduce_motion", reduce_motion))
 	fight_theater = bool(cfg.get_value("jogo", "luta_tela_cheia", fight_theater))
 	theater_score = bool(cfg.get_value("jogo", "placar_tela_cheia", theater_score))
+	fight_controls = String(cfg.get_value("jogo", "controles_luta", fight_controls))
+	if fight_controls not in FIGHT_CONTROLS:
+		fight_controls = "jogo"
+	pad_level = String(cfg.get_value("jogo", "controles_nivel", pad_level))
+	if pad_level not in PAD_LEVELS:
+		pad_level = "amador"
+	pad_hints = bool(cfg.get_value("jogo", "controles_dicas", pad_hints))
 	fight_view = String(cfg.get_value("jogo", "fight_view", fight_view))
 	if fight_view not in FIGHT_VIEWS:
 		fight_view = "2d"
@@ -180,6 +194,9 @@ static func save_settings(path: String = PATH) -> void:
 	cfg.set_value("jogo", "reduce_motion", reduce_motion)
 	cfg.set_value("jogo", "luta_tela_cheia", fight_theater)
 	cfg.set_value("jogo", "placar_tela_cheia", theater_score)
+	cfg.set_value("jogo", "controles_luta", fight_controls)
+	cfg.set_value("jogo", "controles_nivel", pad_level)
+	cfg.set_value("jogo", "controles_dicas", pad_hints)
 	cfg.set_value("jogo", "fight_view", fight_view)
 	cfg.set_value("jogo", "lang", lang)
 	cfg.set_value("jogo", "mundo_real", world_real)

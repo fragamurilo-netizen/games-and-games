@@ -31,10 +31,11 @@ func _run() -> void:
 	await UIManager.screens_ready()
 	UIManager.goto("menu")
 	await _frames(5)
+	var w := Duel.create()
+	Night.save(w)
 	UIManager.push("fight_night")
 	await _frames(4)
 	var screen := UIManager.current() as NightScreen
-	var w := Duel.create()
 	var b: Bout = w.bouts.values()[0]
 	screen._world = w
 	screen._resume()
