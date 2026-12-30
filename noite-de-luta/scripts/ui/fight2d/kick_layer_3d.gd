@@ -158,7 +158,7 @@ static func thrust(r: Rig2D, pair: Dictionary, hip: Vector3) -> float:
 	var delta := _sole_target(r, pair, hip) - hip
 	var reach := (r.thigh_length + r.shin_length) * m.u * 0.988
 	var forward := sqrt(maxf(0.0, reach * reach - delta.y * delta.y - delta.z * delta.z))
-	var step := clampf(delta.x * r.dir - forward, 0.0, 1.08 * m.u)
+	var step := clampf(delta.x * r.dir - forward, 0.0, 1.40 * m.u)
 	return step * m.drive * (1.0 - 0.85 * m.reaction) * r.dir
 
 

@@ -115,7 +115,7 @@ func _initialize() -> void:
 				var back := (a - b).normalized()
 				view._cam.fov = 36.0
 				view._cam.look_at_from_position(a + back * 11.0 + Vector3(0, 1.6, 0), b + Vector3(0, 0.6, 0))
-		await process_frame
+		# Um desenho só por foto.
 		await process_frame
 		if not warm:
 			# A primeira leitura da tela depois de andar a luta sem desenhar sai preta: o filme começa na seguinte.

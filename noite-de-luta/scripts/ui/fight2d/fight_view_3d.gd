@@ -1091,7 +1091,7 @@ static func _tucked(r: Rig2D, motion: Motion, sd: String, s0: Vector3, el: Vecto
 
 ## No soco a bacia fica entre os pés e na altura que as pernas permitem: quem alcança o que falta é o
 ## tronco inclinado. Sem isso o corpo passava do pé da frente e afundava como numa estocada.
-static func _over_feet(r: Rig2D, j: Dictionary, hip: Vector3, neck: Vector3, u: float, w: float) -> Array:
+static func _over_feet(r: Rig2D, j: Dictionary, hip: Vector3, neck: Vector3, u: float, w: float, low := false) -> Array:
 	var front: Vector2 = j[r.lead() + "l_an"]
 	var back: Vector2 = j[r.rear() + "l_an"]
 	var legs := (r.thigh_length + r.shin_length) * u
@@ -1102,9 +1102,10 @@ static func _over_feet(r: Rig2D, j: Dictionary, hip: Vector3, neck: Vector3, u: 
 	for foot: Vector2 in [front, back]:
 		var apart := foot.x - to.x
 		tall = minf(tall, sqrt(maxf(0.01, legs * legs * 0.955 - apart * apart)) - foot.y)
-	to.y = lerpf(hip.y, maxf(hip.y, minf(tall, legs * 0.96)), w)
+	# Soco no corpo: quem sabe bater desce dobrando o joelho e mantém o rosto alto, em vez de deitar o tronco.
+	to.y = lerpf(hip.y, maxf(hip.y, minf(tall, legs * 0.96)) if not low else minf(tall, legs * LOW_HIP), w)
 	var trunk := hip.distance_to(neck)
-	var side := Vector2(neck.x - to.x, neck.z - to.z).limit_length(trunk * 0.54)
+	var side := Vector2(neck.x - to.x, neck.z - to.z).limit_length(trunk * (LOW_BOW if low else 0.54))
 	return [to, Vector3(to.x + side.x, to.y + sqrt(trunk * trunk - side.length_squared()), to.z + side.y)]
 
 
@@ -1147,6 +1148,9 @@ const Kick := preload("res://scripts/ui/fight2d/kick_layer_3d.gd")
 var _inertia := HitInertia.new()
 ## Quanto do tranco do tronco (`HitInertia.trunk.z`) vira inclinação do corpo inteiro em torno do quadril.
 const ROCK := 2.1
+## Soco no corpo: altura da bacia (em pernas) e quanto o tronco pende (o seno do ângulo).
+const LOW_HIP := 0.80
+const LOW_BOW := 0.42
 ## Quanto a bacia desce (em unidades do corpo) por radiano de tranco, a partir de quanto tranco e o teto disso.
 const BUCKLE := 2.2
 const BUCKLE_FROM := 0.04
@@ -1275,7 +1279,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	if held > 0.001 and motion != null and motion.part in ["", "a"]:
 		var base_w := held * clampf(maxf(float(cap.strike), motion.travel), 0.0, 1.0)
 		if base_w > 0.001:
-			var low := _over_feet(r, j, hip, neck, Uh, base_w)
+			var low := _over_feet(r, j, hip, neck, Uh, base_w, bool(cap.get("low", false)))
 			waist_pt += (low[0] - hip).lerp(low[1] - neck, 0.42)
 			var rise: Vector3 = low[1] - neck
 			sh += rise
@@ -1289,8 +1293,9 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	if who >= 0:
 		# A troca de lance não salta: bacia e pescoço partem de onde estavam.
 		var from := [hip, neck]
-		hip = _capture.join(who, 0, hip, Uh)
-		neck = _capture.join(who, 1, neck, Uh)
+		var touch := smoothstep(0.0, 1.0, motion.contact) if motion != null and pair.has("aim") else 0.0
+		hip = _capture.join(who, 0, hip, Uh, touch)
+		neck = _capture.join(who, 1, neck, Uh, touch)
 		var low: Vector3 = hip - from[0]
 		var high: Vector3 = neck - from[1]
 		sh += high
@@ -1365,14 +1370,15 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	# no primeiro jab. Medir a distância depois da emenda e do giro
 	# real do ombro, inclusive na profundidade. Conservar o comprimento
 	# da coluna e levar o peso só até os dedos do pé da frente.
-	if who>=0 and motion!=null and motion.landed and motion.technique in ["jab","direto"] and not r.boxing and pair.has("aim"):
+	if who>=0 and motion!=null and motion.landed and motion.technique in ["jab","direto","direto_corpo"] and not r.boxing and pair.has("aim"):
 		var arm_id := 0 if (motion.strike_side=="n") == (r.dir>0.0) else 1
 		var socket := neck+bc*body.shoulder_offset(arm_id,Uh)
 		var extra := r.dir*StrikeContact.lunge(r,pair,socket).x
 		var front := float(j[r.lead()+"l_an"].x)+r.dir*0.53*Uh
 		if float(cap.firm)>0.001:
 			front = lerpf(front,cap.feet[5].x,float(cap.firm)*smoothstep(0.0,0.5,held))
-		var room := maxf(0.0,(front-hip.x)*r.dir)
+		# Mesmo com o peso já no pé da frente, uns cinco centímetros a mais de bacia ainda fecham o soco no alvo.
+		var room := maxf(0.0,(front-hip.x)*r.dir)+0.26*Uh
 		var press := clampf(extra,-0.30*Uh,minf(room,0.72*Uh))
 		var shift := r.dir*press*smoothstep(0.24,0.95,motion.travel)
 		hip.x += shift
@@ -1528,7 +1534,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 						chain[1] = exact[0]
 						chain[2] = exact[1]
 				if who >= 0:
-					var eased := _capture.join(who, 3 if near else 4, chain[2], Uh)
+					var touch := smoothstep(0.0, 1.0, motion.contact) if motion != null and pair.has("aim") and sd.left(1) == motion.strike_side else 0.0
+					var eased := _capture.join(who, 3 if near else 4, chain[2], Uh, touch)
 					if not eased.is_equal_approx(chain[2]):
 						var exact := Motion.solve(chain[0], chain[1], eased, chain[1] - (chain[0] as Vector3).lerp(chain[2], 0.5), r.upper_arm*Uh*r.reach_k, r.forearm*Uh*r.reach_k, 0.1, 1.0)
 						chain[1] = exact[0]
