@@ -186,5 +186,8 @@ static func destinos(m: Mundo) -> Array:
 			if add.call(x.nome if juntas == 1 else "%s e mais %d" % [x.nome, juntas - 1], x.s, x.t): n -= 1
 	add.call("Virada do trimestre", m.semana + 13 - m.semana % 13, "casa")
 	add.call("Começo de %d" % (m.ano() + 1), m.semana + 52 - m.semana % 52, "casa")
+	# Casa nova tem poucas datas marcadas: os saltos redondos completam a lista.
+	for x in [["Daqui a um mês", 4], ["Daqui a meio ano", 26], ["Daqui a um ano", 52], ["Daqui a dois anos", 104]]:
+		if v.size() < 7: add.call(x[0], m.semana + int(x[1]), "casa")
 	v.sort_custom(func(a, b): return a.s < b.s)
 	return v
