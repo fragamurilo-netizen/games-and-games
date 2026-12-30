@@ -18,10 +18,12 @@ const UPPER := 12
 ## Do meio da bacia gravada até a altura da cabeça do fêmur, em pernas.
 const SOCKET := 0.10
 ## Inclinação comum da guarda em pé no MMA, em graus. `lean` de cada escola soma ou tira daqui.
-const PLUMB := 5.0
+const PLUMB := 8.0
 ## Quanto o tronco ainda se curva à frente quando ninguém bate, em graus. Quem ataca e quem vai receber se
 ## endireita (`_hunch`): curvado, o alvo ficaria perto demais e o soco reto chegaria com o braço dobrado.
-const HUNCH := 6.0
+const HUNCH := 9.0
+## Graus de encaixe da bacia na guarda.
+const TILT := 9.0
 ## Até onde o tronco pende para a frente no soco no corpo, em graus.
 const LOW_LEAN := 24.0
 ## Queixo guardado: quanto a cabeça avança (alturas de cabeça) e quanto o pescoço some entre os ombros.
@@ -164,6 +166,9 @@ const RHYTHM_LEAN := 0.11
 const CENTER := 0.050
 ## Calcanhar de trás fora da lona na guarda, em seno do ângulo do pé: quem está pronto para sair pisa na bola do pé.
 const HEEL := 0.22
+## No soco o calcanhar do lado que bate sobe até aqui (seno) e a bacia gira estes graus a mais, antes do ombro.
+const DRIVE_HEEL := 0.55
+const DRIVE_HIP := 13.0
 var _pulse := [0.0, 0.0]
 var _give := [0.0, 0.0]
 ## Quanto a guarda está solta: 0 toda armada, 1 longe do outro (`RELAX`).
@@ -691,6 +696,12 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 		var sole := (got.heels[n] as Vector3).normalized()
 		if n == 0 and not r.boxing and not leaving and blow.is_empty() and back < 0.0:
 			sole = _on_the_ball(i, r, sole, float(style.speed))
+		elif not r.boxing and not leaving and float(blow.get("drive", 0.0)) > 0.0 and n == int(blow.pivot):
+			# O soco nasce do chão: o pé do lado que bate gira na bola, com o calcanhar para fora, e solta o quadril.
+			var k := float(blow.drive)
+			var heel := (spin * Vector3(-0.90, 0.0, 0.0)).normalized() * sqrt(1.0 - DRIVE_HEEL * DRIVE_HEEL) + Vector3.UP * DRIVE_HEEL
+			if sole.y < heel.y:
+				sole = _toward(sole, heel, 0.75 * k)
 		var ankle := toe + sole * 0.55 * u
 		ankle.y = maxf(ankle.y, 0.0)
 		feet.append(ankle)
@@ -1029,11 +1040,19 @@ func sample(i: int, r: Rig2D, j: Dictionary, cue: Dictionary, delta: float, faci
 			step *= 0.68
 		if p > 0.015:
 			blow = {"name": name, "pick": _seed(i, cue), "step": step * 0.5, "key": "%s%d-%d" % [cue.k, _seed(i, cue), _round[i]]}
+			if not String(cue.k).begins_with("jab"):
+				blow.drive = smoothstep(at * 0.30, at * 0.88, p) * (1.0 - smoothstep(lerpf(at, 1.0, 0.18), lerpf(at, 1.0, 0.75), p))
+				blow.pivot = 1 if String(cue.code).begins_with("L") else 0
 		_stand(i, r, j, pose, blow, goal if name != "" or kind != "golpe" or not mine else 0.0, dt, facing, style)
 		var filmed := read(c, float(c.hit) + step, false)
 		if r.video_motion and not AppSettings.reduce_motion and VideoMotion.enabled():
 			filmed = VideoMotion.spatial(filmed, name, p, at)
 		pose = mix(pose, filmed, strike)
+		if blow.has("drive") and not r.boxing:
+			# A bacia chega primeiro e o ombro vem atrás.
+			var lead_in := deg_to_rad(DRIVE_HIP) * float(blow.drive) * (-1.0 if int(blow.pivot) == 1 else 1.0)
+			for n: int in [HIP_F, HIP_U]:
+				pose[n] = pose[n].rotated(Vector3.UP, lead_in)
 		key = "%s%d" % [cue.k, i]
 	elif elbow != "":
 		if p > 0.015:
@@ -1122,6 +1141,11 @@ static func frame(f: Vector3, u: Vector3) -> Basis:
 	return Basis(x, y, x.cross(y))
 
 
+## Inclinação da escola. Quem luta ereto fica mais alto que os outros, mas ninguém recebe soco com o tronco a prumo.
+static func _school(lean: float) -> float:
+	return lean if lean >= 0.0 else lean * 0.55
+
+
 ## Aplica o tronco gravado nas juntas do desenho, antes das correções de contato. O que a luta pede
 ## fora da postura neutra (agachar, cambalear, dobrar com o golpe no corpo) continua por cima.
 static func torso(r: Rig2D, j: Dictionary, cap: Dictionary) -> void:
@@ -1134,7 +1158,7 @@ static func torso(r: Rig2D, j: Dictionary, cap: Dictionary) -> void:
 	var strike := float(cap.strike)
 	var stance := r.stance()
 	var extra := deg_to_rad(float(r.pose.get("torso", 0.0)) - float(stance.get("torso", 0.0))) * 0.75 * (1.0 - 0.8 * strike)
-	extra += deg_to_rad(PLUMB + float(style.lean) + 5.0 * r.winded) * (1.0 - 0.6 * strike)
+	extra += deg_to_rad(PLUMB + _school(float(style.lean)) + 5.0 * r.winded) * (1.0 - 0.6 * strike)
 	extra = clampf(extra, -0.9, 1.2)
 	var blade := deg_to_rad(float(style.blade)) * (1.0 - strike)
 	# Inclinar para a frente é girar em torno da direita do atleta.
@@ -1213,7 +1237,8 @@ static func torso(r: Rig2D, j: Dictionary, cap: Dictionary) -> void:
 	cap.hip_z = hip3.z
 	cap.neck_z = hip3.z + spine.z * span * w
 	var chest := frame(world(bow * pose[CHEST_F], r.dir, south, turn), world(bow * pose[CHEST_U], r.dir, south, turn))
-	var half := Basis(Vector3(0, 0, -1), extra * 0.45) * Basis(Vector3.UP, -blade * 0.7)
+	# A bacia encaixa por baixo do tronco curvado. Solta, ela ficava empinada e a cintura quebrava para dentro.
+	var half := Basis(Vector3(0, 0, -1), extra * 0.45 - deg_to_rad(TILT) * (1.0 - 0.7 * strike)) * Basis(Vector3.UP, -blade * 0.7)
 	var pelvis := frame(world(half * pose[HIP_F], r.dir, south, turn), world(half * pose[HIP_U], r.dir, south, turn))
 	cap.chest = chest
 	cap.pelvis = pelvis
@@ -1305,6 +1330,11 @@ static func arm(r: Rig2D, cap: Dictionary, lead: bool, shoulder: Vector3, u: flo
 		var pole := (el - shoulder) - d * d.dot(el - shoulder)
 		if pole.length_squared() < 0.0001:
 			pole = Vector3.DOWN - d * d.dot(Vector3.DOWN)
+		if post.is_finite() and not r.boxing:
+			# Cotovelo fechado: aponta para a costela, e não para fora nem para a câmera.
+			var tuck := Vector3.DOWN - d * d.dot(Vector3.DOWN)
+			if tuck.length_squared() > 0.01:
+				pole = _toward(pole.normalized(), tuck.normalized(), (0.35 if lead else 0.55) * clampf(free, 0.0, 1.0))
 		el = shoulder + d * k + pole.normalized() * sqrt(maxf(0.0, a * a - k * k))
 		wr = shoulder + d * dist
 	return [el, wr]
