@@ -474,6 +474,12 @@ func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, se
 		jogo.lia.abre()
 		if alvo.get_slice_count(":") > 2: jogo.lia._pede(alvo.get_slice(":", 2))
 	if alvo == "busca": jogo.busca()
+	if alvo.begins_with("agenda"):     # agenda, agenda:8 ou agenda:-18 escolhem a semana a partir de hoje, com latas de mentira que não tocam no disco
+		var latas := {}
+		for x in [["semana", -1], ["copia0", -5], ["copia1", -18], ["copia2", -31], ["depois", 7]]:
+			var s_: int = m.semana + x[1]
+			if s_ >= 0: latas[s_] = {"vaga": x[0], "semana": s_, "nome": "Cópia", "txt": "%s, %s em caixa, %d filmes lançados" % [m.data_txt(s_), m.dinheiro(m.estudio.caixa), m.lancados().size()]}
+		Folhinha.abrir(jogo, m.semana + (int(alvo.get_slice(":", 1)) if alvo.contains(":") else 0), latas)
 	if alvo.begins_with("opcoes"): jogo.opcoes(alvo.get_slice(":", 1) if alvo.contains(":") else "tela")
 	if alvo.begins_with("escalacao"):  # escalacao ou escalacao:estrelas
 		Escalacao.abre(jogo, m.meus("desenvolvimento")[-1])

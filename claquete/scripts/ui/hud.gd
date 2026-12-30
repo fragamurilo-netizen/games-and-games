@@ -17,6 +17,8 @@ var claquete: Claquete
 var bot_vel: Array[Button] = []
 var caixa_l: Label
 var pular_b: Button
+var agenda_b: Button
+var contagem: Contagem          ## quanto falta até a data marcada na Agenda
 var _larg := 0.0               ## largura para a qual a barra foi arrumada
 var saldo_l: Label
 var lia_b: Button
@@ -100,6 +102,8 @@ func _ready() -> void:
 	menu.add_theme_stylebox_override("panel", sm)
 	menu.material = Telao.vidro()
 	add_child(menu)
+	contagem = Contagem.nova(jogo)
+	add_child(contagem)
 	conselho.position = Vector2(lado() + 16, ALTO + 14)
 	_ult_caixa = m.estudio.caixa
 	atualiza()
@@ -114,6 +118,7 @@ func _aperta() -> void:
 	claquete.custom_minimum_size.x = 346.0 if _larg >= 1500.0 else 184.0
 	nome_l.custom_minimum_size.x = 214.0 if _larg >= 1400.0 else 150.0
 	pular_b.text = "Avançar" if _larg >= 1360.0 else ""
+	contagem.position = Vector2(lado() + maxf(8.0, (_larg - lado() - Contagem.TAM.x) * 0.5), ALTO + 10)
 	_fita()
 
 
@@ -178,6 +183,7 @@ func _brasao() -> void:
 
 func _relogio() -> Control:
 	claquete = Claquete.new()
+	claquete.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: jogo.agenda())
 	var marcha := Ui.linha([], 3)
 	for x in [["pausa", 0, "Pausar (espaço)"], ["play", 1, "Velocidade normal (1)"], ["rapido", 2, "Rápido (2)"], ["turbo", 3, "Muito rápido (3)"]]:
 		var b := Ui.bot_ic(x[0], func(): jogo.define_veloc(x[1]), x[2], 18)
@@ -185,24 +191,8 @@ func _relogio() -> Control:
 		marcha.add_child(b)
 	pular_b = Ui.bot_ic("pular", func(): jogo.pular(), "Avançar até acontecer algo importante (4)", 18, "Avançar")
 	var l := Ui.linha([claquete, visor(marcha, 4), pular_b], 6)
-	var ate := MenuButton.new()
-	ate.flat = false
-	ate.icon = Icone.tex("desce", 12, Ui.TINTA)
-	ate.tooltip_text = "Avançar até uma data"
-	ate.size_flags_vertical = SIZE_SHRINK_CENTER
-	for e in ["normal", "hover", "pressed", "disabled"]:
-		var s: StyleBoxFlat = Ui.tema().get_stylebox(e, "Button").duplicate()
-		s.content_margin_left = 7; s.content_margin_right = 7
-		ate.add_theme_stylebox_override(e, s)
-	ate.custom_minimum_size.y = 34
-	ate.about_to_popup.connect(func():
-		var pop := ate.get_popup()
-		pop.clear()
-		for x in jogo.destinos(): pop.add_item("%s   ·   %s" % [x[0], jogo.m.data_curta(x[1])]))
-	ate.get_popup().index_pressed.connect(func(i):
-		var d: Array = jogo.destinos()
-		if i < d.size(): jogo.ir_ate(d[i][0], d[i][1]))
-	l.add_child(ate)
+	agenda_b = Ui.bot_ic("calendario", func(): jogo.agenda(), "Agenda: avançar até uma data ou voltar no tempo (5)", 18)
+	l.add_child(agenda_b)
 	return l
 
 
@@ -365,6 +355,10 @@ func marca_veloc(v: int) -> void:
 		bot_vel[i].icon = Icone.tex(["pausa", "play", "rapido", "turbo"][i], 18, Ui.ESCURO if sim else Ui.TINTA)
 
 
+## A viagem marcada na Agenda apareceu, andou ou acabou.
+func viagem() -> void: contagem.mostra()
+
+
 func modo(no_lote: bool) -> void:
 	conselho.visible = no_lote
 	fita_caixa.visible = no_lote
@@ -388,6 +382,7 @@ func atualiza() -> void:
 	_fita()
 	_menu()
 	letreiro.enche(m)
+	contagem.mostra()
 
 
 func _fita() -> void:

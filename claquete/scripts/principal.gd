@@ -4,7 +4,7 @@ extends Control
 const Guia := preload("res://scripts/ui/guia.gd")
 var PREFS := "user://preferencias.cfg"
 var prefs := ConfigFile.new()
-var _alvo := {}            ## destino escolhido em "Avançar até": {nome, ate}
+var destino := {}          ## viagem marcada na Agenda: {nome, de, ate}. Vale até chegar ou a pessoa desistir
 var _veloc_antes := 0
 const SEG_SEMANA := [0.0, 9.0, 3.6, 1.1]   ## duração de uma semana em cada velocidade
 const LARGURA_BOA := 1360.0              ## abaixo dela a página de um lugar encolhe para caber
@@ -162,6 +162,8 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		define_veloc(e.keycode - KEY_0)
 	elif e.keycode == KEY_4:
 		pular()
+	elif e.keycode == KEY_5:
+		agenda()
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -187,6 +189,7 @@ func comecar(nome: String, porte: String, ano := 2027, pais := "US", semente := 
 
 func iniciar(mundo: Mundo) -> void:
 	m = mundo
+	destino = {}
 	local = ""
 	_historia.clear()
 	estados.clear()
@@ -454,10 +457,9 @@ func define_veloc(v: int) -> void:
 		v = 0
 	if (v > 0) != (veloc > 0): Sons.toque("claquete" if v > 0 else "entra", 0.55)
 	veloc = v
-	if v == 0:
-		pulando = 0
-		_alvo = {}
+	if v == 0: pulando = 0
 	hud.marca_veloc(v)
+	hud.viagem()
 
 
 ## Corre até uma decisão, uma estreia ou uma mudança de fase, no máximo as semanas escolhidas nas opções.
@@ -467,8 +469,8 @@ func pular() -> void:
 	if not m.pendencias.is_empty():
 		decidir_agora()
 		return
-	if not _alvo.is_empty():
-		ir_ate(_alvo.nome, _alvo.ate)
+	if destino:
+		ir_ate(destino.nome, destino.ate)
 		return
 	var n := int(Opcoes.ler(self, "ate"))
 	define_veloc(3)
@@ -492,7 +494,6 @@ func _passa_semana() -> void:
 	var fases := m.meus().map(func(f): return f.fase)
 	var azul: bool = m.estudio.caixa >= 0.0
 	var antes := veloc
-	var alvo := _alvo
 	Opcoes.guarda(self)
 	if not m.avancar():
 		define_veloc(0)
@@ -500,18 +501,17 @@ func _passa_semana() -> void:
 		return
 	var mudou := m.meus().map(func(f): return f.fase) != fases
 	if not m.pendencias.is_empty() or m.fim != "":
-		_veloc_antes = antes if pulando == 0 else 0
+		_veloc_antes = antes if pulando == 0 or destino else 0
 		define_veloc(0)
-	elif mudou and (pulando > 0 or Opcoes.ler(self, "pausa_fase")) and alvo.is_empty(): define_veloc(0)
+	elif mudou and (Opcoes.ler(self, "viagem_fase") if destino else (pulando > 0 or Opcoes.ler(self, "pausa_fase"))): define_veloc(0)
 	elif pulando > 0:
 		pulando -= 1
 		if pulando == 0: define_veloc(0)
-	if not alvo.is_empty():
-		if int(alvo.ate) > m.semana and veloc == 0 and m.fim == "":   # uma decisão parou no meio; o destino continua valendo
-			_alvo = alvo
-		elif int(alvo.ate) <= m.semana:
-			define_veloc(0)
-			avisar("Chegamos: %s." % alvo.nome)
+	if destino and m.semana >= int(destino.ate):   # uma decisão no meio só pausa: a viagem continua marcada
+		var nome: String = destino.nome
+		destino = {}
+		define_veloc(0)
+		avisar("Chegamos: %s." % nome)
 	if azul and m.estudio.caixa < 0.0 and Opcoes.ler(self, "pausa_vermelho"):
 		define_veloc(0)
 		avisar("O caixa ficou negativo. Com 16 semanas assim, o banco fecha o estúdio.")
@@ -525,31 +525,30 @@ func _passa_semana() -> void:
 
 
 ## Destinos para pular direto: [nome, semana]. Só entram os que ainda não chegaram.
-func destinos() -> Array:
-	var v := []
-	for f in m.meus():
-		if f.fase == "pronto" and int(f.data) > m.semana: v.append(["Estreia de %s" % f.titulo, int(f.data)])
-	var fila := []
-	for c in Banco.cerimonias:
-		if m.ano() < int(c.desde): continue
-		fila.append([c.nome, m.semana + (Viagens.semanas_ate(m, c) if Viagens.semanas_ate(m, c) > 0 else 52), float(c.peso)])
-	fila.sort_custom(func(a, b): return a[2] > b[2])
-	for x in fila.slice(0, 4): v.append([x[0], x[1]])
-	v.append(["Começo de %d" % (m.ano() + 1), m.semana + 52 - m.semana % 52])
-	for n in [4, 13, 26]: v.append(["Daqui a %d semanas" % n, m.semana + n])
-	v.sort_custom(func(a, b): return a[1] < b[1])
-	return v
+func destinos() -> Array: return AgendaCasa.destinos(m).map(func(x): return [x.nome, x.s])
 
 
-## Corre até a semana pedida. Decisões ainda param o tempo; clicar em Avançar retoma o caminho.
+## Corre até a semana pedida. Uma decisão para o tempo; Seguir, no contador, ou Avançar retomam o caminho.
 func ir_ate(nome: String, semana_: int) -> void:
 	if camada.visible: return
+	if destino.get("ate", -1) != semana_: destino = {"nome": nome, "de": m.semana, "ate": semana_}
 	if not m.pendencias.is_empty():
+		hud.viagem()
 		decidir_agora()
 		return
 	define_veloc(3)
 	pulando = maxi(1, semana_ - m.semana)
-	_alvo = {"nome": nome, "ate": semana_}
+
+
+func desiste() -> void:
+	destino = {}
+	define_veloc(0)
+
+
+## A folha do ano: escolher uma data para onde correr, ou uma lata para voltar.
+func agenda(semana_ := -99999) -> void:
+	hud.recolhe()
+	Folhinha.abrir(self, semana_)
 
 
 ## Usado pelos testes: avança já, sem esperar o relógio.
