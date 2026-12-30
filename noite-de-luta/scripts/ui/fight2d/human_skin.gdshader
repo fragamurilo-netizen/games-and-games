@@ -13,11 +13,12 @@ uniform vec4 regional = vec4(1.); // abdome, costas, braços, pernas
 uniform sampler2D relief : hint_default_white, filter_linear_mipmap_anisotropic; // R e G inclinação, B sulco, A veia
 const float RELIEF = 1.6327; // inclinação de ±0,80 guardada em ±0,49
 uniform sampler2D ink_map : hint_default_white, filter_linear_mipmap, repeat_enable;
-uniform sampler2D face_map : source_color, hint_default_transparent, filter_linear_mipmap, repeat_disable; // pele medida na foto, aberta em volta do rosto
 uniform float scanned = 0.;
 uniform vec2 neck_pose = vec2(0.); // giro lateral e flexão em relação ao tórax
 uniform vec3 scan_gain = vec3(1.);
 uniform float fine_map = 0.; // mapa na nitidez da foto: já traz fio e poro
+uniform sampler2D face_even : hint_default_white, filter_linear, repeat_disable; // ganho largo que iguala a pele da foto, pela metade
+uniform float evened = 0.;
 uniform vec4 tone : source_color = vec4(.75, .55, .43, 1.);
 uniform vec2 complexion = vec2(1., .72);
 uniform vec4 hair_tint : source_color = vec4(.1, .07, .05, 1.);
@@ -316,17 +317,26 @@ void fragment() {
 
 	// Pele escaneada: já traz sobrancelha, lábio, barba rala e marcas. O resto do rosto segue o mesmo tom.
 	float scan = 0.;
-	if (scanned > .0 && tp.y > 5.9 && tp.x > .5) {
+	float photo_hair = 0.;
+	if (scanned > .0 && tp.y > 5.9 && tp.x > .3) {
 		vec4 map = texture(face_map, face_uv(tp));
-		scan = map.a * scanned;
-		// Junto do cabelo a foto traz pontas de fio e o mapa acaba: a testa logo abaixo continua até a raiz.
-		if (tp.y > 7.68 && hair_c.z > .0) {
+		scan = map.a * scanned * step(.5, tp.x);
+		vec3 rooted_c = (map.rgb * root_scale + root_lift) * root_gain;
+		float seen_l = dot(map.rgb, vec3(.3, .6, .1));
+		vec3 fur = photo_root > .0 ? texture(fur_map, face_uv(tp)).rgb : vec3(0.);
+		if (photo_root > .0) {
+			// Raiz, fio e ponta da franja são os da foto.
+			photo_hair = photo_reach(tp, fur) * smoothstep(.03, .20, fur.g) * scanned;
+		} else if (tp.y > 7.68 && hair_c.z > .0) {
+			// Junto do cabelo a foto traz pontas de fio e o mapa acaba: a testa logo abaixo continua até a raiz.
 			float brink = smoothstep(-.135, -.06, hair_edge(tp)) * smoothstep(7.68, 7.84, tp.y);
 			vec4 below = textureLod(face_map, face_uv(vec3(tp.x, min(tp.y - .16, 7.86), tp.z)), 3.);
 			map.rgb = mix(map.rgb, below.rgb, brink * step(.4, below.a));
 			scan = mix(scan, max(scan, smoothstep(.4, .9, below.a) * scanned), brink);
 		}
-		map.rgb *= scan_gain;
+		// A correção de matiz é da pele. No lábio e no fio ela puxava para o lilás.
+		float flat_gain = dot(scan_gain, vec3(.3, .6, .1));
+		map.rgb *= mix(scan_gain, flat_gain * vec3(1.02, .97, .94), .85 * mouth) * mix(vec3(1.), textureLod(face_even, face_uv(tp), 0.).rgb * 2., evened);
 		// A foto traz a sombra da luz do estúdio na órbita. A cor fica, a sombra é a da arena.
 		float socket_k = spot(vec2(abs(tp.z) - .31, tp.y - 7.25), vec2(.30, .17)) * smoothstep(7.43, 7.35, tp.y);
 		map.rgb *= mix(1., clamp(lum * .66 / max(dot(map.rgb, vec3(.3, .6, .1)), .004), 1., 2.), clamp(socket_k * 1.5, 0., 1.));
@@ -335,7 +345,12 @@ void fragment() {
 		float brow_z = smoothstep(7.34, 7.42, tp.y) * smoothstep(7.78, 7.66, tp.y);
 		float hairs = mix(hn(tp * vec3(150., 70., 150.)), hn(vec3(abs(tp.z) * 26. - tp.y * 95., tp.y * 24., 5.)), brow_z);
 		float beardy = smoothstep(6.95, 6.85, tp.y) * (1. - mouth);
-		base = mix(base, map.rgb * (1. + .10 * pore * near) * (1. + ink_k * max(brow_z, beardy) * near * (hairs - .5) * 1.3 * (1. - .8 * fine_map)), scan);
+		map.rgb *= (1. + .10 * pore * near) * (1. + ink_k * max(brow_z, beardy) * near * (hairs - .5) * 1.3 * (1. - .8 * fine_map));
+		// Entre os fios a testa continua pele: quem escolhe é a claridade de cada ponto da foto.
+		float dark = (photo_skin - seen_l) / max(.06, photo_skin - photo_lit);
+		map.rgb = mix(map.rgb, rooted_c, smoothstep(.12, .45, fur.g) * mix(smoothstep(.20, .65, dark), 1., smoothstep(.75, .97, fur.g)) * step(.001, photo_hair));
+		scan = max(scan, photo_hair);
+		base = mix(base, map.rgb, scan);
 	}
 
 	// Relevo: músculo e veia do molde, com a força da definição do atleta.
@@ -374,6 +389,10 @@ void fragment() {
 	// Quanto o plano do músculo virou para baixo: é o lado que perde a luz do teto.
 	vec3 sky = normalize((VIEW_MATRIX * vec4(0., 1., 0., 0.)).xyz);
 	float tucked = dot(NORMAL - n, sky) * body_mask;
+	// A face de cima do lábio de baixo fica na sombra da boca. Sem isto a luz do teto desenhava nela um risco branco.
+	float mouth_in = face * step(1.05, tp.x) * (1. - smoothstep(.22, .30, abs(tp.z))) * smoothstep(6.52, 6.57, tp.y)
+		* (1. - smoothstep(6.63, 6.66, tp.y)) * smoothstep(.30, .70, dot(NORMAL, sky));
+	base *= mix(vec3(1.), vec3(.34, .24, .24), mouth_in);
 	// O relevo gira junto com a pele. A derivada em espaço da câmera
 	// preserva o lado iluminado ao trocar a guarda ou esticar o braço.
 	// A altura em dm vem de três geometrias já filtradas em 3D antes
@@ -391,7 +410,7 @@ void fragment() {
 	// Um sulco no lóbulo ou debaixo da pálpebra bloqueia mais o reflexo
 	// do que a luz difusa espalhada pelo tecido logo abaixo da epiderme.
 	float cavity = COLOR.a * (1. - .53 * face - .22 * scanned * face) * (1. - .42 * padding * body_mask);
-	covered_sky = min(.87, cervical.y + cavity * .69);
+	covered_sky = max(min(.87, cervical.y + cavity * .69), mouth_in);
 	height += cervical.x * .82;
 	// A pressão já deslocou a malha. A derivada da mesma depressão
 	// inclina as normais para que o reflexo acompanhe a luva ou canela.
@@ -494,23 +513,28 @@ void fragment() {
 	float hair = hair_cover(tp, ear);
 	float beard = beard_cover(tp, ear);
 	float grit = hn(tp * vec3(150., 110., 150.));
-	float strands = mix(.75, smoothstep(.25, .75, grit), near);
-	float comb_line = strands;
+	// A raiz tem décimos de milímetro: assim que ela fica menor que o pixel vira tom, senão a cabeça raspada sai pontilhada.
+	float dots = 1. - smoothstep(.004, .012, px);
+	float strands = mix(.75, smoothstep(.25, .75, grit), dots);
+	vec4 scalp = hair > .004 ? combed(tp) : vec4(.5);
 	// Folículos curtos na mandíbula. O degradê da linha da barba deve
 	// continuar na pele mesmo onde já não há volume de fios.
 	float stubble = smoothstep(.54, .85, hn(tp * vec3(122., 53., 127.)));
 	float jaw_mask = smoothstep(.48, .84, tp.x) * smoothstep(6.04, 6.32, tp.y)
 		* (1. - smoothstep(6.64, 7.02, tp.y + .28 * (.42 - abs(tp.z))));
 	float shade = jaw_mask * (1. - mouth) * (1. - lash_k) * (1. - scan) * step(.01, beard_c.x);
-	base = mix(base, base * vec3(.68, .79, .83), (.18 + .42 * stubble * near) * shade);
-	if (tie.w > .0 && hair > .0) {
-		vec2 t = pulled(tp);
-		comb_line = mix(strands, .45 + .55 * hn(vec3(cos(t.x) * 34., sin(t.x) * 34., t.y * 2.5)), tie.w);
-	}
-	vec3 hair_root = silver_tint(hair_tint.rgb, silver_ratio(tp, false), comb_line, near);
+	base = mix(base, base * vec3(.68, .79, .83), mix(.28, .18 + .42 * stubble, dots) * shade);
+	vec3 hair_root = silver_tint(hair_tint.rgb, silver_ratio(tp, false), scalp.a, near);
 	vec3 beard_root = silver_tint(beard_tint.rgb, silver_ratio(tp, true), stubble, near);
-	base = mix(base, hair_root * .9, clamp(hair * mix(.80, .94, step(.05, hair_a.x)), 0., 1.) * mix(1., comb_line, .45));
-	base = mix(base, beard_root * .9, (1. - .8 * scan) * clamp(beard * mix(.61, .91, smoothstep(.01, .09, beard_b.w)), 0., 1.) * mix(1., strands, .29));
+	// De perto some fio por fio onde o cabelo rareia; de longe a mesma densidade vira um degradê.
+	float stroke = mix(grit, scalp.a, smoothstep(.05, .16, hair_a.y));
+	float rooted = mix(hair, smoothstep(stroke - .22, stroke + .22, hair * 1.10), .55 * mix(dots, near, smoothstep(.05, .16, hair_a.y)));
+	// As camadas de fio se fazem sombra e aparecem mais escuras: a raiz pintada acompanha, senão o degradê vira um corte.
+	base = mix(base, hair_root * (.40 + .46 * scalp.r), clamp(rooted * mix(.74, .95, smoothstep(.02, .10, hair_a.x)), 0., 1.) * (1. - photo_hair));
+	// A beira da barba rareia fio a fio; só a barba comprida fecha.
+	float thick = mix(mix(.61, .88, whole_fur), .91, smoothstep(.01, .09, beard_b.w));
+	float grown = mix(clamp(beard * thick, 0., 1.), smoothstep(grit * .55, grit * .55 + .50, beard) * thick, .75 * dots);
+	base = mix(base, beard_root * (beard > .004 ? .70 + .50 * bearded(tp).r : .9), (1. - .8 * scan) * grown * mix(1., strands, mix(.45, .15, smoothstep(.08, .25, beard_b.w))));
 	if (body_look.z > .02 && COLOR.r < .5) {
 		float chest = spot(vec2(tp.z, tp.y - 4.35), vec2(1.0, .75)) + .75 * spot(vec2(tp.z, tp.y - 2.6), vec2(.16, 1.3));
 		chest *= smoothstep(.4, .9, tp.x) * step(tp.y, 5.7) * body_look.z;
@@ -539,7 +563,8 @@ void fragment() {
 	if (q.x > .2 && abs(q.y - .11 - brow_drop) < .1 && abs(q.z) < .33) {
 		float cut = tp.z > 0. ? brow_trim.y : brow_trim.z;
 		vec3 arch = brow_strokes(base, tp, brow_style, brow_drop, brow_tint.rgb, cut, near, skin_phase);
-		base = mix(arch, base, .85 * scan);
+		// Com o retrato no rosto a sobrancelha é a da foto: a desenhada por cima ficava dura e amarela no loiro.
+		base = mix(arch, base, mix(.85 * scan, 1., fine_map * smoothstep(.0, .5, scan)));
 	}
 	if (tp.x > 1.13 && tp.y > 6.27 && tp.y < 7.48) {
 		vec3 accent = face_accents(tp, eye, lash_k, beard, near);
@@ -920,7 +945,7 @@ void fragment() {
 	NORMAL = n;
 	ALBEDO = clamp(base * visibility * (1. - .052 * damp_k), vec3(.003), vec3(.92));
 	ROUGHNESS = rough;
-	SPECULAR = .23 + .42 * moisture;
+	SPECULAR = (.23 + .42 * moisture) * (1. - .9 * mouth_in);
 	AO = mix(1., ao, .85);
 	AO_LIGHT_AFFECT = .5;
 }

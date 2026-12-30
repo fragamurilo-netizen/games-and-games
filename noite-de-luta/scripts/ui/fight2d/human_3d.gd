@@ -46,6 +46,8 @@ var _wave := Vector4.ZERO
 var _stroke := Vector4.ZERO
 var _deep_wave := Vector4.ZERO
 var _brace := Vector4.ZERO
+var _teeth: StandardMaterial3D
+var _teeth_tone: Color
 var head_mesh: MeshInstance3D
 ## Altura do crânio e contorno do cabelo lidos no retrato (`HumanPortrait.crown`).
 var crown := {}
@@ -727,7 +729,9 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	for key: String in ["teeth", "tongue"]:
 		face.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _surface(d, key, mouth, ns), _shapes(d, key, ns), {}, FMT)
 	face.surface_set_material(0, surface)
-	face.surface_set_material(1, dress.teeth())
+	_teeth = dress.teeth()
+	_teeth_tone = _teeth.albedo_color
+	face.surface_set_material(1, _teeth)
 	face.surface_set_material(2, dress.tongue())
 	if not staff and HumanDress.Quality.current() >= HumanDress.Quality.HIGH:
 		# A faixa usa os mesmos pesos e expressões do olho. Manter os
@@ -1087,6 +1091,15 @@ func mood(blink: float, open: float, grit: float, frown: float, slit: float, smi
 	slit = maxf(slit, calm.x * rest)
 	frown = maxf(frown, calm.y * rest)
 	smile = maxf(smile, calm.z * rest)
+	if rig.fem:
+		# O olho delas nasce mais aberto no molde: em repouso a pálpebra cobre o alto da íris, senão é olhar de susto.
+		blink = maxf(blink, 0.13 * rest)
+		injured = maxf(injured, 0.13 * rest)
+	if _teeth != null:
+		# Com a boca quase fechada não chega luz ao protetor: sem isto ele é um risco claro entre os lábios.
+		var gap := smoothstep(0.12, 0.55, maxf(open, grit))
+		_teeth.albedo_color = Color(_teeth_tone * lerpf(0.10, 1.0, gap), 1.0)
+		_teeth.metallic_specular = 0.14 * gap
 	var v := [injured if rig.dir > 0. else blink, open, grit, frown, slit, smile,
 			blink if rig.dir > 0. else injured]
 	# A pálpebra de cima anda junto com o globo. Sem isso, de queixo baixo e olhando para cima, a íris sumia
