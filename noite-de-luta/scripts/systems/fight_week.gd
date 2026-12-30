@@ -412,7 +412,8 @@ static func _trim(w: GameWorld) -> void:
 
 # --- Coletiva pós-luta -----------------------------------------------------------------------
 
-## Falas possíveis na coletiva depois da noite: [{key, title, text, cost, ...}].
+## Falas possíveis na coletiva depois da noite: [{key, title, text, cost, tema, ...}]. `tema` aponta a
+## pergunta que puxa a fala (`topic`).
 static func presser_options(w: GameWorld, ev: FightEvent) -> Array:
 	var out: Array = []
 	var r := ev.report
@@ -436,7 +437,7 @@ static func presser_options(w: GameWorld, ev: FightEvent) -> Array:
 			best_s = s
 			best = w.fighter(wid)
 	if best != null:
-		out.append({"key": "extra", "fighter": best.id, "cost": Org.BONUS, "title": "Bônus extra para %s" % best.short_name(),
+		out.append({"key": "extra", "fighter": best.id, "cost": Org.BONUS, "tema": "extra_fim" if best_s >= 100.0 and _stopped(done, best.id) else "extra_dec", "title": "Bônus extra para %s" % best.short_name(),
 			"text": "Anunciar mais US$ %d mil, do bolso da organização, para %s pela vitória de hoje." % [int(Org.BONUS / 1000.0), best.display_name()]})
 	# Decisão dividida: criticar os juízes, ou pagar o bônus de vitória a quem perdeu.
 	for b: Bout in done:
@@ -447,9 +448,9 @@ static func presser_options(w: GameWorld, ev: FightEvent) -> Array:
 			continue
 		var lid := b.other(wid)
 		var lf := w.fighter(lid)
-		out.append({"key": "juizes", "bout": b.id, "cost": 0.0, "title": "Criticar os juízes",
+		out.append({"key": "juizes", "bout": b.id, "cost": 0.0, "tema": "juizes", "quem": lid, "title": "Criticar os juízes",
 			"text": "Dizer que %s ganhou a luta contra %s e que a comissão precisa de juízes melhores." % [lf.short_name(), w.fighter(wid).short_name()]})
-		out.append({"key": "paga_derrota", "bout": b.id, "fighter": lid, "cost": float(b.purse_of(lid)["win"]), "title": "Pagar a vitória a %s" % lf.short_name(),
+		out.append({"key": "paga_derrota", "bout": b.id, "fighter": lid, "cost": float(b.purse_of(lid)["win"]), "tema": "juizes", "title": "Pagar a vitória a %s" % lf.short_name(),
 			"text": "Pagar o bônus de vitória a %s mesmo com a derrota na decisão dividida." % lf.display_name()})
 		break
 	# Próxima luta do cinturão: o campeão da principal contra o melhor desafiante livre.
@@ -460,7 +461,7 @@ static func presser_options(w: GameWorld, ev: FightEvent) -> Array:
 		var nxt := _next_ppv(w, ev)
 		var opp := _contender(w, champ, nxt)
 		if nxt != null and opp != null and Org.book_reason(w, nxt, champ, opp, true) == "" and Org.title_reason(w, champ, opp) == "":
-			out.append({"key": "anuncia", "fighter": champ.id, "opp": opp.id, "event": nxt.id, "cost": 0.0, "title": "Anunciar %s vs %s" % [champ.short_name(), opp.short_name()],
+			out.append({"key": "anuncia", "fighter": champ.id, "opp": opp.id, "event": nxt.id, "cost": 0.0, "tema": "anuncia", "title": "Anunciar %s vs %s" % [champ.short_name(), opp.short_name()],
 				"text": "Anunciar na coletiva a próxima defesa de %s contra %s, na %s. Se as equipes não toparem, fica feio." % [champ.short_name(), opp.display_name(), nxt.name]})
 	# Veterano em fase ruim: mandar pendurar as luvas.
 	var y := w.year()
@@ -471,17 +472,31 @@ static func presser_options(w: GameWorld, ev: FightEvent) -> Array:
 			continue
 		var lf := w.fighter(b.other(wid))
 		if lf.age(y, mo) >= 34 and lf.streak <= -2 and not lf.retired:
-			out.append({"key": "aposenta", "fighter": lf.id, "cost": 0.0, "title": "Mandar %s se aposentar" % lf.short_name(),
+			out.append({"key": "aposenta", "fighter": lf.id, "cost": 0.0, "tema": "aposenta", "title": "Mandar %s se aposentar" % lf.short_name(),
 				"text": "Dizer que %s (%d anos, %d derrotas seguidas) já deu o que tinha que dar." % [lf.display_name(), lf.age(y, mo), -lf.streak]})
 			break
 	# Casa cheia.
 	if int(r.get("capacity", 0)) > 0 and float(r.get("crowd", 0)) >= float(r.get("capacity", 1)) * 0.95:
-		out.append({"key": "casa_cheia", "cost": 0.0, "title": "Exaltar a casa cheia",
+		out.append({"key": "casa_cheia", "cost": 0.0, "tema": "casa_cheia", "title": "Exaltar a casa cheia",
 			"text": "Falar dos %s lugares vendidos em %s e prometer voltar maior." % [Fmt.thousands(int(r["crowd"])), ev.city]})
 	else:
-		out.append({"key": "elogio", "cost": 0.0, "title": "Elogiar o card",
+		out.append({"key": "elogio", "cost": 0.0, "tema": "elogio", "title": "Elogiar o card",
 			"text": "Dizer que foi uma das melhores noites do ano e agradecer aos lutadores."})
 	return out
+
+
+## A pergunta que puxa esta fala: {diz, quem, pergunta, fighter}. Quem falou é o atleta citado nela.
+static func topic(w: GameWorld, ev: FightEvent, o: Dictionary) -> Dictionary:
+	var fid := int(o.get("quem", o.get("fighter", -1)))
+	var f := w.fighter(fid) if fid >= 0 else null
+	var out := Press.boardroom(ev, String(o.get("tema", "")), f)
+	if not out.is_empty():
+		out["fighter"] = fid
+	return out
+
+
+static func _stopped(done: Array, id: int) -> bool:
+	return done.any(func(b: Bout) -> bool: return int(b.result.get("winner_id", -1)) == id and String(b.result.get("method", "")) in ["KO", "TKO", "FIN"])
 
 
 static func _split(b: Bout) -> bool:
@@ -585,7 +600,8 @@ static func presser_pick(w: GameWorld, ev: FightEvent, o: Dictionary) -> String:
 				t.reputation = minf(100.0, t.reputation + 0.1)
 			out = "Clima bom na sala. Os lutadores gostam do elogio."
 	var lst: Array = ev.report.get("presser", [])
-	lst.append({"key": key, "title": String(o["title"]), "result": out})
+	var asked := topic(w, ev, o)
+	lst.append({"key": key, "title": String(o["title"]), "result": out, "ask": String(asked.get("pergunta", ""))})
 	ev.report["presser"] = lst
 	w.add_news("organizacao", "Coletiva da %s: %s" % [ev.name, out], [int(o.get("fighter", -1))] if o.has("fighter") else [])
 	return out

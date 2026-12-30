@@ -95,6 +95,7 @@ func _run() -> void:
 	home._start(home.league.ladder[2][10])
 	home._training()
 	home._book()
+	home._live(home.league.pending,"career")
 	await _frames(3)
 	var ring: Variant = UIManager.current()
 	await _press("Comandar")

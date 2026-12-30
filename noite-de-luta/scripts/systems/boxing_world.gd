@@ -6,6 +6,7 @@ const Gym := preload("res://scripts/systems/boxing_gym.gd")
 const Camp := preload("res://scripts/systems/boxing_camp.gd")
 const Record := preload("res://scripts/systems/boxing_record.gd")
 const Match := preload("res://scripts/systems/boxing_match.gd")
+const Talk := preload("res://scripts/systems/boxing_press.gd")
 const PATH := "user://boxe.cpb"
 const LIMIT := 14
 const HISTORY_LIMIT := 128
@@ -537,6 +538,7 @@ func finish(outcome: Dictionary, plans: Array) -> Dictionary:
 	if row.get("contract","") == "tv":
 		var f := w.fighter(player)
 		f.popularity = minf(100.0,f.popularity + 3.0)
+	Talk.settle(row,outcome,w.fighter(player))
 	_remember(row)
 	if row.has("prep"):
 		row.fatigue = Camp.carry(row, outcome)
@@ -614,6 +616,8 @@ static func _bout_valid(b: Variant) -> bool:
 	if not b.rounds in [4,6,8,10,12] or b.rounds > DIVISIONS[b.div][3] or b.plans.size() > b.rounds:
 		return false
 	if not b.get("corner",false) is bool or not CONTRACTS.has(b.get("contract","garantia")) or not CAMPS.has(b.get("camp","normal")):
+		return false
+	if b.has("press") and not Talk.valid(b.press):
 		return false
 	if not Camp.valid_row(b) or not Camp.Weeks.valid_record(b, DIVISIONS[b.div][2]):
 		return false

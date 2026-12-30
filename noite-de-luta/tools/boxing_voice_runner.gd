@@ -26,6 +26,7 @@ func _exercise() -> bool:
 	home._navigate("camp")
 	home._training()
 	home._book()
+	home._live(home.league.pending,"career")
 	var ring = UIManager.current()
 	var full := AppSettings.fight_theater
 	AppSettings.fight_theater = false

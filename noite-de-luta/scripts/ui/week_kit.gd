@@ -93,6 +93,8 @@ static func presser_section(w: GameWorld, ev: FightEvent, c: VBoxContainer, on_c
 	if not said.is_empty():
 		card.add_child(UIKit.label("O que você disse", "Caps"))
 	for s: Dictionary in said:
+		if String(s.get("ask", "")) != "":
+			card.add_child(UIKit.label(String(s["ask"]), "Muted", true))
 		card.add_child(UIKit.label(String(s["title"]), "H3", true))
 		card.add_child(UIKit.label(String(s["result"]), "Small", true))
 	if FightWeek.presser_done(ev):
@@ -102,9 +104,14 @@ static func presser_section(w: GameWorld, ev: FightEvent, c: VBoxContainer, on_c
 		return
 	var keys: Array = said.map(func(s: Dictionary) -> String: return String(s["key"]))
 	var opts := FightWeek.presser_options(w, ev).filter(func(o: Dictionary) -> bool: return not keys.has(String(o["key"])))
-	card.add_child(UIKit.label("Outras falas" if not said.is_empty() else "Falas", "Caps"))
-	card.add_child(UIKit.label("Escolha até %d falas. Cada uma vira manchete, e algumas custam caro." % FightWeek.PRESSER_PICKS, "Muted", true))
+	card.add_child(UIKit.label(I18n.t("Respostas %d de %d") % [said.size(), FightWeek.PRESSER_PICKS], "Caps"))
+	var last := ""
 	for o: Dictionary in opts:
+		# Duas respostas para a mesma pergunta ficam juntas embaixo dela.
+		var topic := FightWeek.topic(w, ev, o)
+		if not topic.is_empty() and String(topic["pergunta"]) != last:
+			last = String(topic["pergunta"])
+			card.add_child(PressKit.ask(w, topic))
 		var box := UIKit.vbox(2)
 		box.add_child(UIKit.label(String(o["title"]) + ("  ·  " + Fmt.money(float(o["cost"])) if float(o["cost"]) > 0.0 else ""), "H3", true))
 		box.add_child(UIKit.label(String(o["text"]), "Small", true))
