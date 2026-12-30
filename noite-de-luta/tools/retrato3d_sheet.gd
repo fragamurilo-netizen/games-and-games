@@ -101,7 +101,7 @@ func _sheet(w: GameWorld, names: PackedStringArray, cell: int, photos: String, o
 		var t0 := Time.get_ticks_msec()
 		if not old and not blind:
 			var plain := Rig2D.from_fighter(w, f, 1.0)
-			var p := HumanPortrait.read(img, pts, f.is_female(), "" if drawn else key, plain.beard_kind <= HairShape.BD_STUBBLE)
+			var p := HumanPortrait.read(img, pts, f.is_female(), "" if drawn else key, {"sem_barba": plain.beard_kind <= HairShape.BD_STUBBLE})
 			p["corte"] = int(plain.face.get("style", 0))
 			if not form.is_empty():
 				p["forma"] = form

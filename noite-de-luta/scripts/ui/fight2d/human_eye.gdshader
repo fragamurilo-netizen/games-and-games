@@ -37,8 +37,8 @@ void fragment() {
 	float fine = 1. - smoothstep(.003, .016, pixel);
 	float fiber = sin(a * 38. + 3. * sin(a * 17. + r * 3.));
 	float fleck = h2(floor(vec2(a * 27., r * 12.))) - .5;
-	float ray = 1. + fine * (.17 * fiber + .39 * fleck);
-	vec3 iris = mix(pigment, vec3(dot(pigment, vec3(.3, .58, .12))), .37);
+	float ray = 1. + fine * (.17 * fiber + .20 * fleck);
+	vec3 iris = mix(pigment, vec3(dot(pigment, vec3(.3, .58, .12))), .60);
 	// A íris recebe luz dispersa na metade inferior do estroma.
 	float cup = smoothstep(-.036,.048,-d.y) * (1. - smoothstep(.29,.414,r));
 	iris *= (.80 + .76 * smoothstep(.17, .34, r) + .37 * cup) * ray;

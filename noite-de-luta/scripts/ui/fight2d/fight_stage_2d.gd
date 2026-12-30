@@ -8268,7 +8268,7 @@ static func _hit_gap(k: String, z: String = "head") -> float:
 		return HIT_GAP["chute"]
 	# O direto e o cruzado de trás giram o ombro de trás para a frente: alcançam mais que o jab e,
 	# da distância do jab, chegavam com o braço dobrado e a cabeça em cima do outro.
-	if k in ["direto_passo", "direto_troca", "direto_plexo"]:
+	if k in ["direto_passo", "direto_troca", "direto_plexo", "direto_corpo"]:
 		return HIT_GAP["maos"] + 0.72
 	if k in ["direto", "direto_esquiva", "overhand_passo"]:
 		return HIT_GAP["maos"] + 0.42

@@ -132,7 +132,8 @@ jobs:
   # Os testes de transmissão e da luta podem correr em paralelo com os de save.
   transmissao:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # Leva uns 24 minutos na máquina rápida e passou de 30 na mais lenta.
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: noite-de-luta
