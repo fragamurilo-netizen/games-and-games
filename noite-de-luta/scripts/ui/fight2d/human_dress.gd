@@ -4,6 +4,7 @@ extends RefCounted
 ## cabelo e barba em camadas de fio, roupa e luva de MMA.
 
 const SKIN := preload("res://scripts/ui/fight2d/human_skin.gdshader")
+const BloodMaps := preload("res://scripts/ui/fight2d/blood_maps.gd")
 const EYE := preload("res://scripts/ui/fight2d/human_eye.gdshader")
 const HAIR := preload("res://scripts/ui/fight2d/human_hair.gdshader")
 const CLOTH := preload("res://scripts/ui/fight2d/human_cloth.gdshader")
@@ -252,6 +253,10 @@ func skin() -> ShaderMaterial:
 	m.set_shader_parameter("body_look", Vector4(cut, veins, clampf(r.body_hair, 0., 1.), float(f.get("age", 28))))
 	m.set_shader_parameter("skin_phase", float(int(f.get("texture_seed", 0)) % 89) / 89.0)
 	m.set_shader_parameter("fine_skin", Quality.current() >= Quality.BALANCED)
+	if not staff and r.outfit in ["", "walk"]:
+		var maps := BloodMaps.get_all(int(Quality.current() < Quality.BALANCED))
+		for key: String in maps:
+			m.set_shader_parameter(key, maps[key])
 	m.set_shader_parameter("shoes", staff)
 	m.set_shader_parameter("coat", 0.09 if r.outfit in ["walk", "ref", "polo", "suit"] else 0.0)
 	if not staff and r.outfit in ["", "walk"]:
@@ -988,6 +993,8 @@ func mitts(src: Array, d: HumanData) -> Array:
 	push.resize(count)
 	var shade := PackedColorArray()
 	shade.resize(count)
+	var hem := PackedFloat32Array()
+	hem.resize(count)
 	var j := d.joints
 	var id := d.joint_id
 	for s in 2:
@@ -1014,19 +1021,23 @@ func mitts(src: Array, d: HumanData) -> Array:
 			# plano, em vez de acabar no último triângulo de cada lado.
 			if along < -1.06:
 				continue
-			# Até a metade da primeira falange de cada dedo; o polegar fica quase todo de fora.
-			var limit := true
-			var best := 9.0
+			# Até a metade da primeira falange de cada dedo; do polegar, só a base. A borda é uma distância contínua, com
+			# os dedos vizinhos pesados pela proximidade: a malha passa dela uma fileira e o material corta a linha.
+			var total := 0.0
+			var past := 0.0
 			for f in 5:
 				var a: Vector3 = ends[f][0]
 				var b: Vector3 = ends[f][1]
-				var t := (p - a).dot(b - a) / (b - a).length_squared()
+				var span := a.distance_to(b)
+				var t := (p - a).dot(b - a) / (span * span)
 				var dist := (p - a - (b - a) * clampf(t, 0.0, 2.5)).length()
-				if dist < best:
-					best = dist
-					limit = t < (0.80 if f > 0 else 0.71)
-			if not limit:
+				var near := exp(-dist * dist * 45.0) + 0.0000001
+				total += near
+				past += near * (t - (0.80 if f > 0 else 0.98)) * span
+			past /= total
+			if past > 0.17:
 				continue
+			hem[i] = past
 			inside[i] = 1
 			wrist_line[i] = along
 			var side := (p - wr).dot(back)
@@ -1048,6 +1059,7 @@ func mitts(src: Array, d: HumanData) -> Array:
 	var bs := PackedInt32Array()
 	var ws := PackedFloat32Array()
 	var tri := PackedInt32Array()
+	var edge := PackedVector2Array()
 	for i in range(0, idx.size(), 3):
 		if not (inside[idx[i]] and inside[idx[i + 1]] and inside[idx[i + 2]]):
 			continue
@@ -1058,6 +1070,7 @@ func mitts(src: Array, d: HumanData) -> Array:
 				v.append(v0[o] + n0[o] * push[o] * body.unit)
 				n.append(n0[o])
 				c.append(shade[o])
+				edge.append(Vector2(hem[o], 0.0))
 				cc.append_array([palm[o].x, palm[o].y, palm[o].z, wrist_line[o]])
 				bs.append_array(b0.slice(o * 4, o * 4 + 4))
 				ws.append_array(w0.slice(o * 4, o * 4 + 4))
@@ -1069,9 +1082,7 @@ func mitts(src: Array, d: HumanData) -> Array:
 	out[Mesh.ARRAY_BONES] = bs
 	out[Mesh.ARRAY_WEIGHTS] = ws
 	out[Mesh.ARRAY_INDEX] = tri
-	var flat := PackedVector2Array()
-	flat.resize(v.size())
-	out[Mesh.ARRAY_TEX_UV] = flat
+	out[Mesh.ARRAY_TEX_UV] = edge
 	MmaGlove.pads(body, out)
 	return out
 

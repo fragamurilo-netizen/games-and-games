@@ -305,8 +305,9 @@ func _skeleton(parent: Node, d: HumanData) -> void:
 ## Flexão de cada junta no punho fechado, em graus: nó, meio e ponta do indicador ao mínimo. A ponta
 ## encosta na palma e o meio do dedo fica de pé, como a mão que soca.
 const CLENCH := [[84.0, 98.0, 44.0], [88.0, 98.0, 46.0], [90.0, 92.0, 38.0], [94.0, 90.0, 38.0]]
-## O polegar fecha por fora do indicador e do médio.
-const CLENCH_THUMB := [Vector3(-3.0, 2.5, 0.7), Vector3(-2.7, 2.7, -1.9), Vector3(-0.25, 0.30, -3.1)]
+## O polegar atravessa por fora: a polpa encosta no indicador e no médio, abaixo da dobra do meio. As três direções
+## saíram de um ajuste contra a pele dos dedos já fechados, nas mãos dele e dela.
+const CLENCH_THUMB := [Vector3(-0.703, 0.592, 0.394), Vector3(-0.480, 0.779, -0.405), Vector3(0.036, -0.294, -0.955)]
 
 func _fit_fist(s: int) -> void:
 	var sign_z := 1.0 if s == 0 else -1.0
@@ -1084,7 +1085,7 @@ func mood(blink: float, open: float, grit: float, frown: float, slit: float, smi
 	# O olho ferido fecha gradualmente. Piscar usa apenas a abertura
 	# que ainda resta. Sem relógio próprio, a reprise recompõe o mesmo olhar.
 	var puff := Effects.edema(rig)
-	var shut := puff * (.11 + .83 * puff) * (1.0 - .29 * clampf(slit, 0., 1.))
+	var shut := lerpf(puff * (.11 + .83 * puff), 1.0, smoothstep(.55, .92, puff)) * (1.0 - .29 * clampf(slit, 0., 1.) * (1.0 - smoothstep(.55, .92, puff)))
 	var injured := lerpf(shut, 1.0, clampf(blink, 0., 1.))
 	# O jeito do rosto na foto aparece em repouso e some quando a luta pede outra expressão.
 	var rest := 1.0 - clampf(maxf(maxf(open, grit), maxf(blink, smile)), 0.0, 1.0)
@@ -1100,11 +1101,13 @@ func mood(blink: float, open: float, grit: float, frown: float, slit: float, smi
 		var gap := smoothstep(0.12, 0.55, maxf(open, grit))
 		_teeth.albedo_color = Color(_teeth_tone * lerpf(0.10, 1.0, gap), 1.0)
 		_teeth.metallic_specular = 0.14 * gap
-	var v := [injured if rig.dir > 0. else blink, open, grit, frown, slit, smile,
-			blink if rig.dir > 0. else injured]
+	# O olho que fecha é o que apanhou, não o que está virado para a câmera.
+	var right := Effects.sides(rig).x > 0.0
+	var v := [injured if right else blink, open, grit, frown, slit, smile, blink if right else injured]
 	# A pálpebra de cima anda junto com o globo. Sem isso, de queixo baixo e olhando para cima, a íris sumia
 	# atrás dela e só sobrava o branco.
 	var follow := _sight * 1.43
+	surface.set_shader_parameter("lids", Vector2(float(v[0]), float(v[6])))
 	for i in v.size():
 		var lid := i == 0 or i == 6
 		head_mesh.set_blend_shape_value(i, clampf(float(v[i]) - (follow * (1.0 - float(v[i])) if lid else 0.0), -0.45 if lid else 0.0, 1.0))
@@ -1115,6 +1118,7 @@ func hair_move(fw: Vector3, up: Vector3, r: Rig2D) -> void:
 	var bend := float(r.pose.get("crown_lag", 0.0))
 	var lift := float(r.pose.get("crown_lift", 0.0))
 	var chin := float(r.pose.get("beard_swing", 0.0))
+	surface.set_shader_parameter("face_dir", fw)
 	for m in hair_mats:
 		m.set_shader_parameter("up", up)
 		m.set_shader_parameter("fwd", fw)
@@ -1128,7 +1132,7 @@ func hair_move(fw: Vector3, up: Vector3, r: Rig2D) -> void:
 ## Leva para a pele o estado do quadro: marcas, cortes, sangue, suor e a compressão do último golpe.
 func damage(events: Array, index: int) -> void:
 	Effects.skin(surface, rig)
-	eye_mat.set_shader_parameter("state", Vector4(rig.winded, Effects.edema(rig), rig.flash * AppSettings.damage_scale(), rig.dir))
+	eye_mat.set_shader_parameter("state", Vector4(rig.winded, Effects.edema(rig), rig.flash * AppSettings.damage_scale(), Effects.sides(rig).x))
 	var press_at := _press_point(events, index)
 	surface.set_shader_parameter("pressure_at", press_at)
 	surface.set_shader_parameter("tissue_wave", _wave)
@@ -1158,7 +1162,7 @@ func _wear() -> void:
 		var at := Vector3.ZERO
 		match int(w.x):
 			Rig2D.BodyWear.TRUNK:
-				at = Vector3(0.15 + 1.05 * cos(turn), 3.4 + (w.y - 1.315) * 2.1, side * rig.dir * 1.25 * sin(turn))
+				at = Vector3(0.15 + 1.05 * cos(turn), 3.4 + (w.y - 1.315) * 2.1, side * Effects.sides(rig).y * 1.25 * sin(turn))
 			Rig2D.BodyWear.THIGH:
 				at = Vector3(0.2 + 0.75 * cos(turn), 0.486 - 2.2 * w.y, lead * (1.25 + 0.75 * sin(turn)))
 			Rig2D.BodyWear.CALF:
