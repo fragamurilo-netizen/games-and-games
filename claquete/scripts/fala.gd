@@ -26,6 +26,9 @@ static var _letra := RegEx.create_from_string("\\p{L}")
 static var _marca := RegEx.create_from_string("\\[/?[a-z_]+(?:=[^\\]]*)?\\]")
 static var _bordas := RegEx.create_from_string("^([^\\p{L}\\d%$]*)([\\s\\S]*?)([^\\p{L}\\d%)$]*)$")
 static var _qtd := RegEx.create_from_string("^([-+]?)(US\\$[ \\x{a0}])?([-+]?[\\d.,]+)[ \\x{a0}](mil|mi|bi|milhão|milhões|bilhão|bilhões)$")
+static var _fecha := RegEx.create_from_string("[.!?:,;…]$")
+static var _ficha := RegEx.create_from_string("^([^,.]+)(?:, de (\\p{Lu}[^,]*))?(?:, com (\\p{Lu}[^.]*))?(?<=.)$")
+static var _fim_n := RegEx.create_from_string("^([^.,:]+) (\\d+)$")
 static var _dia := RegEx.create_from_string("^(\\d{1,2}) (\\p{L}{3})( \\d{4})?$")
 static var _par := RegEx.create_from_string("^(.+) \\(([^()]+)\\)$")
 static var _dec := RegEx.create_from_string("(?<=\\d)(?:(\\.)(?=\\d{3}(?!\\d))|(,)(?=\\d))")
@@ -165,6 +168,9 @@ func _traduz(txt: String, fundo: int) -> String:
 	var s := _inteira(txt, fundo)
 	if s != "": return s
 	if _letra.search(txt) == null: return ""
+	if txt.length() > 8 and " " in txt and _fecha.search(txt) == null:      # manchete: a frase sem o ponto do fim
+		s = _inteira(txt + ".", fundo)
+		if s != "": return s.trim_suffix(".")
 	if "[" in txt and _marca.search(txt): return _em_partes_re(txt, _marca, fundo)
 	# pontas: espaço, sinais, pontuação
 	var b := _bordas.search(txt)
@@ -175,6 +181,14 @@ func _traduz(txt: String, fundo: int) -> String:
 	if q:
 		var x := _traduz(q.get_string(1), fundo + 1); var y := _traduz(q.get_string(2), fundo + 1)
 		if x != "" or y != "": return "%s (%s)" % [x if x != "" else q.get_string(1), y if y != "" else _numeros(q.get_string(2))]
+	q = _fim_n.search(txt)
+	if q:
+		s = _traduz(q.get_string(1), fundo + 1)
+		if s != "": return s + " " + q.get_string(2)
+	s = _obra(txt, fundo)
+	if s != "": return s
+	s = _colado(txt)
+	if s != "": return s
 	for corte in ["\n", ". ", "! ", "? ", " · ", "  ", " | ", ": ", " — ", "; ", ", "]:
 		if corte in txt.strip_edges():
 			s = _em_partes(txt, corte, fundo)
@@ -184,6 +198,35 @@ func _traduz(txt: String, fundo: int) -> String:
 		var i := txt.rfind(c[0]); var x := _traduz(txt.left(i), fundo + 1); var y := _traduz(txt.substr(i + c[0].length()), fundo + 1)
 		if x != "" and y != "": return x + (c[1] if _ing else c[2]) + y
 	return _por_molde(txt, true, fundo)
+
+## "Título, de Fulana, com Beltrano": o título e os nomes ficam.
+func _obra(txt: String, fundo: int) -> String:
+	var q := _ficha.search(txt)
+	if q == null or q.get_string(2) + q.get_string(3) == "": return ""
+	var t_ := _traduz(q.get_string(1), fundo + 1)
+	var s := t_ if t_ != "" else q.get_string(1)
+	if q.get_string(2) != "": s += (", by " if _ing else ", de ") + q.get_string(2)
+	if q.get_string(3) != "": s += (", with " if _ing else ", con ") + q.get_string(3).replace(" e ", " and " if _ing else " y ")
+	return s
+
+## Premissa: "protagonista" + "gatilho" + " e " + "objetivo", cada pedaço com a sua chave.
+func _colado(txt: String) -> String:
+	var ponto := "." if txt.ends_with(".") else ""
+	var c := txt.trim_suffix(".")
+	var i := c.rfind(" e ")
+	while i > 0:
+		var fim = _baixa.get(c.substr(i + 3).to_lower())
+		if fim != null:
+			var esq := c.left(i)
+			var j := esq.find(" ")
+			while j > 0:
+				var a = _baixa.get(esq.left(j).to_lower()); var b = _baixa.get(esq.substr(j + 1).to_lower())
+				if a != null and b != null:
+					var s := "%s %s%s%s%s" % [_exato[a], _exato[b], " and " if _ing else " y ", _exato[fim], ponto]
+					return _grande(s) if c.left(1) == c.left(1).to_upper() else s
+				j = esq.find(" ", j + 1)
+		i = c.rfind(" e ", i - 1)
+	return ""
 
 func _inteira(txt: String, fundo: int) -> String:
 	var r = _exato.get(txt)

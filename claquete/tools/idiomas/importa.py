@@ -33,6 +33,12 @@ def main():
                 if e: erros.append((e, i, pt[:90], v[:90]))
                 else: d[pt] = v
     for n, d in (("en", en), ("es", es)):
+        # cada frase de um texto comprido também vale sozinha: na tela elas se juntam a outras
+        for pt, v in list(d.items()):
+            a, b = (re.split(r"(?<=[.!?]) (?=[A-ZÀ-Ú%¿¡\"])", x) for x in (pt, v))
+            if len(a) < 2 or len(a) != len(b) or re.search(r"\{\d+\}|\[\d+:", v): continue
+            for x, y in zip(a, b):
+                if ESP.findall(x.replace("%%", "")) == ESP.findall(y.replace("%%", "")) and len(x) > 6: d.setdefault(x, y)
         json.dump(d, open(f"data/idiomas/{n}.json", "w"), ensure_ascii=False, indent=0, sort_keys=False)
         print(n, len(d))
     print(len(erros), "problemas"); [print(e) for e in erros[:60]]

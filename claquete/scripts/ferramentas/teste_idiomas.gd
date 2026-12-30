@@ -3,7 +3,8 @@ extends RefCounted
 
 const FRASES := {
 	"en": {"Começar": "Start", "COMEÇAR": "START", "12 semanas": "12 weeks", "1 estreia": "1 release", "US$ 2,5 mi": "US$ 2.5M", "US$ 816 mil": "US$ 816K", "12 de março de 1999": "March 12, 1999",
-		"28 abr": "Apr 28", "28 abr 2030": "Apr 28, 2030", "1,62 m": "1.62 m", "Versão 1.8.0": "Version 1.8.0", "Suécia (228)": "Sweden (228)", "Suécia (9,6 mil)": "Sweden (9.6K)", "Terror e suspense.": "Horror and thriller."},
+		"28 abr": "Apr 28", "28 abr 2030": "Apr 28, 2030", "1,62 m": "1.62 m", "Versão 1.8.0": "Version 1.8.0", "Suécia (228)": "Sweden (228)", "The Ship, de Peter Berg, com Melissa McCarthy": "The Ship, by Peter Berg, with Melissa McCarthy",
+		"Um linguista convocado às pressas recebe a memória de outra pessoa e precisa voltar ao minuto em que tudo mudou.": "A linguist called in a hurry receives someone else's memory and needs to return to the minute when everything changed.", "Suécia (9,6 mil)": "Sweden (9.6K)", "Terror e suspense.": "Horror and thriller."},
 	"es": {"Começar": "Empezar", "3 estreias": "3 estrenos", "US$ 2,5 mi": "US$ 2,5 M", "12 de março de 1999": "12 de marzo de 1999", "28 abr": "28 abr", "Suécia (228)": "Suecia (228)", "Terror e suspense.": "Terror y suspenso."}}
 
 
