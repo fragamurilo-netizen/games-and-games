@@ -44,6 +44,10 @@ const KNEE_OUT := 1.45
 ## A carne cede um pouco no aperto, e a mão que segura fecha em volta.
 const FLESH := 0.02
 const GRASP := 0.03
+const SNUG := 0.6
+const HOOK := 0.74
+const PINNED := 0.15
+const HUG := 0.14
 const TURNS := 10
 const PULL := 4.0 ## O desvio que não faz mais falta some nesse ritmo (1/s).
 const CARRY := 1.5 ## O mais que o tronco sai do lugar da ficha, em U.
@@ -66,6 +70,13 @@ var touch: Array[PackedVector3Array] = [PackedVector3Array([Vector3.ZERO, Vector
 ## De que lado do tronco do segundo atleta está o tronco do primeiro. Na inversão, um roda por cima do outro.
 var _line := Vector3.ZERO
 var _roll := Vector3.ZERO
+## Pegada fechada: quem estrangula e com qual braço, e quem segura o braço do outro. Ali a carne cede mais,
+## senão o antebraço sai do pescoço e a mão solta o punho que ela defende.
+var choke := Vector2i(-1, -1)
+var grab := -1
+var _asked: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()] ## O último pedido e a resposta dele.
+var _given: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
+var _held := Vector2.ZERO ## Quanto a pegada de cada atleta no braço do outro já fechou.
 var _stuck := {} ## Há quanto tempo cada par não consegue se soltar.
 
 
@@ -76,12 +87,22 @@ func clear() -> void:
 	_way.clear()
 	_line = Vector3.ZERO
 	_stuck.clear()
+	choke = Vector2i(-1, -1)
+	grab = -1
+	_held = Vector2.ZERO
+	_asked = [PackedVector3Array(), PackedVector3Array()]
 	touch = [PackedVector3Array([Vector3.ZERO, Vector3.ZERO]), PackedVector3Array([Vector3.ZERO, Vector3.ZERO])]
 
 
 ## Separa os dois corpos deste quadro, no lugar. `gaze` é para onde cada rosto olha, `spine` a
 ## direção da bacia e do peito, `held` quanto cada perna está apoiada de joelho e `quick` quem bate e com qual braço.
 func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: Array, held: Array[Vector2], dt: float, quick := Vector2i(-1, -1)) -> void:
+	# O mesmo instante pedido de novo devolve a mesma pose.
+	if dt <= 0.0 and _same(_asked[0], shown[0]) and _same(_asked[1], shown[1]):
+		shown[0] = _given[0].duplicate()
+		shown[1] = _given[1].duplicate()
+		return
+	_asked = [(shown[0] as PackedVector3Array).duplicate(), (shown[1] as PackedVector3Array).duplicate()]
 	var a := _full(shown[0], units[0], gaze[0], spine[0])
 	var b := _full(shown[1], units[1], gaze[1], spine[1])
 	var raw: Array[PackedVector3Array] = [a.duplicate(), b.duplicate()]
@@ -115,6 +136,7 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 			var t := _along(near[1], b[cb.x], b[cb.y])
 			var need := lerpf(GIRTH[m].x, GIRTH[m].y, s) * units[0] + lerpf(GIRTH[n].x, GIRTH[n].y, t) * units[1]
 			need -= (GRASP if m in [14, 15] or n in [14, 15] else FLESH) * (units[0] + units[1])
+			need *= _snug(m, n)
 			var away := near[0] - near[1]
 			var gap := away.length()
 			var dir := away / gap if gap > 0.0001 else Vector3.UP
@@ -151,6 +173,13 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 			var wa1 := _weight(ca.y, held[0])
 			var wb0 := _weight(cb.x, held[1])
 			var wb1 := _weight(cb.y, held[1])
+			# O braço preso entre os dois troncos cede; ele não abre espaço empurrando o peito.
+			if m >= 10 and m <= 15 and GIVE[cb.x] == 0.0:
+				wb0 *= PINNED
+				wb1 *= PINNED
+			elif n >= 10 and n <= 15 and GIVE[ca.x] == 0.0:
+				wa0 *= PINNED
+				wa1 *= PINNED
 			var all := wa0 * (1.0 - s) * (1.0 - s) + wa1 * s * s + wb0 * (1.0 - t) * (1.0 - t) + wb1 * t * t
 			if all < 0.01:
 				continue
@@ -167,6 +196,12 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 	var soft := 1.0 - exp(-dt * 32.0)
 	var firm := 1.0 - exp(-dt * 40.0)
 	var ends: Array[PackedVector3Array] = [a, b]
+	if grab >= 0:
+		# Peito colado nas costas: o braço que ficou no meio não descola um tronco do outro.
+		var off := (a[HIP] - raw[0][HIP]) - (b[HIP] - raw[1][HIP])
+		var extra := (off - off.limit_length(HUG * units[grab])) * 0.5
+		_move(a, HIP, -extra)
+		_move(b, HIP, extra)
 	for i in 2:
 		var to := a if i == 0 else b
 		_shift[i] = (_shift[i] + (to[HIP] - raw[i][HIP] - _shift[i]) * soft).limit_length(CARRY * units[i])
@@ -194,6 +229,12 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 			_seen[i][n] = out[BONES[n].x].direction_to(out[BONES[n].y])
 		shown[i] = out.slice(0, LooseBody.COUNT)
 		ends[i] = out
+	for i in 2:
+		_held[i] = move_toward(_held[i], 1.0 if grab == i else 0.0, dt * 5.0)
+		if _held[i] > 0.0:
+			_regrip(ends, raw, size[i], i, units[i])
+			shown[i] = ends[i].slice(0, LooseBody.COUNT)
+	_given = [(shown[0] as PackedVector3Array).duplicate(), (shown[1] as PackedVector3Array).duplicate()]
 	for i in 2:
 		for s in 2:
 			var to := Vector3.ZERO if quick.x == i and s == quick.y else _palm(ends[i], ends[1 - i], s, units[i], units[1 - i])
@@ -249,6 +290,69 @@ func _orbit(raw: Array[PackedVector3Array], units: PackedFloat32Array, dt: float
 		axis = _line.cross(Vector3.UP if absf(_line.y) < 0.9 else Vector3.RIGHT)
 	_line = _line.rotated(axis.normalized(), step).normalized()
 	return true
+
+
+static func _same(a: PackedVector3Array, b: PackedVector3Array) -> bool:
+	if a.size() != b.size():
+		return false
+	for n in a.size():
+		if a[n].distance_squared_to(b[n]) > 0.000001:
+			return false
+	return true
+
+
+## A mão que segura o braço do outro vai junto com ele: o punho volta ao mesmo ponto do antebraço em que a ficha o pôs.
+func _regrip(ends: Array[PackedVector3Array], raw: Array[PackedVector3Array], size: PackedFloat32Array, i: int, u: float) -> void:
+	var me := ends[i]
+	var foe := ends[1 - i]
+	var old := raw[1 - i]
+	for s in 2:
+		var arm := 0
+		var least := INF
+		for k in 2:
+			var gap := raw[i][TIP + s].distance_to(Geometry3D.get_closest_point_to_segment(raw[i][TIP + s], old[EL + k], old[WR + k]))
+			if gap < least:
+				least = gap
+				arm = k
+		if least > 0.7 * u:
+			continue
+		var by := _along(raw[i][TIP + s], old[EL + arm], old[WR + arm])
+		var turn := _between(old[EL + arm].direction_to(old[WR + arm]), foe[EL + arm].direction_to(foe[WR + arm]))
+		var to := me[WR + s].lerp(foe[EL + arm].lerp(foe[WR + arm], by) + turn * (raw[i][WR + s] - old[EL + arm].lerp(old[WR + arm], by)), _held[i] * (1.0 - smoothstep(0.5 * u, 0.7 * u, least)))
+		var one := size[s * 5 + 3]
+		var two := size[s * 5 + 4]
+		# A palma fica por fora do antebraço que ela segura.
+		var palm := to + me[EL + s].direction_to(to) * 0.24 * u
+		var out := palm - Geometry3D.get_closest_point_to_segment(palm, foe[EL + arm], foe[WR + arm])
+		if out.length() < 0.24 * u and not out.is_zero_approx():
+			to += out.normalized() * (0.24 * u - out.length()) * _held[i]
+		var line := to - me[SH + s]
+		var far := clampf(line.length(), absf(one - two) + 0.01 * u, one + two - 0.005 * u)
+		var dir := line.normalized()
+		var bend := (me[EL + s] - me[SH + s]).slide(dir)
+		if dir.is_zero_approx() or bend.length_squared() < 0.0001 * u * u:
+			continue
+		var near := (one * one - two * two + far * far) / (2.0 * far)
+		me[EL + s] = me[SH + s] + dir * near + bend.normalized() * sqrt(maxf(0.0, one * one - near * near))
+		me[WR + s] = me[SH + s] + dir * far
+	_ends(me, u)
+	ends[i] = me
+
+
+## Quanto do volume dos dois vale nesta parte da pegada.
+func _snug(m: int, n: int) -> float:
+	if choke.x >= 0:
+		var arm := m if choke.x == 0 else n
+		if arm in [12 + choke.y, 14 + choke.y] and (n if choke.x == 0 else m) in [2, 3, 16, 19]:
+			return SNUG
+	if grab >= 0:
+		var hand := m if grab == 0 else n
+		if hand >= 12 and hand <= 15 and (n if grab == 0 else m) in [12, 13, 14, 15]:
+			return SNUG
+		# O gancho aperta a coxa de quem está preso.
+		if hand in [4, 5] and (n if grab == 0 else m) in [6, 7, 8, 9]:
+			return HOOK
+	return 1.0
 
 
 ## Um braço preso entre dois lugares não sai empurrado sempre para o mesmo lado: passado um instante, tenta o

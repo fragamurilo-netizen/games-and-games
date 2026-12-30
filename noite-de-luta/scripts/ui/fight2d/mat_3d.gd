@@ -888,6 +888,8 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 	for i in 2:
 		_calm[i] = brake(_calm[i], shown[i], dt, _build[i].u, quick(i))
 		shown[i] = (_calm[i] as PackedVector3Array).duplicate()
+	_solid.choke = Vector2i(_top, 0 if _mirror() > 0.0 else 1) if _key == "mata_leao" else Vector2i(-1, -1)
+	_solid.grab = 1 - _top if ride or _key == "mata_leao" else -1
 	_solid.part(shown, PackedFloat32Array([_build[0].u, _build[1].u]), gaze, spine, [(bodies[0] as Stance).kneel, (bodies[1] as Stance).kneel], dt, Vector2i(_quick.x, _quick.y % 2))
 	if not brain.ring:
 		_fit_panels(brain.bounds+0.50,24 if brain._circle else brain.cage_sides)
