@@ -2,7 +2,7 @@ extends SceneTree
 ## Fotografa a arena da luta 3D sempre no mesmo instante, com a câmera do jogo e com câmeras fixas,
 ## para comparar antes e depois de mexer em luz, octógono, telões e público.
 ## xvfb-run … godot --audio-driver Dummy --fixed-fps 30 --path . --resolution 1280x720 --script res://tools/arena_fotos.gd --
-##   --out=DIR [--qualidade=2] [--tomadas=geral,telao,…] [--ring] [--imagem=0|1|2] [--passos=70] [--reacao=0.9]
+##   --out=DIR [--qualidade=2] [--tomadas=geral,telao,…] [--ring] [--sede="Meta APEX"] [--imagem=0|1|2] [--passos=70] [--reacao=0.9]
 ## Cada tomada: [câmera, alvo, abertura]. Sem posição, vale o plano do próprio diretor.
 const Fixed := {
 	"geral": [Vector3(9, 17, 62), Vector3(0, 7, 0), 48.0],
@@ -40,8 +40,11 @@ func _run() -> void:
 	var b := FighterGenerator.make(w, "M77", 79, 29, false, "USA")
 	var stage := FightStage2D.new()
 	if "--ring" in OS.get_cmdline_user_args():
-		stage.ring = true
-	stage.setup(w, a, b)
+		stage.setup_boxing(w, a, b)
+	else:
+		stage.setup(w, a, b)
+	if _arg("sede", "") != "":
+		stage.building = stage.building.get_script().new({"venue": _arg("sede", "")})
 	stage.intro = false
 	stage.time_scale = AppSettings.FIGHT_MOTION[1]
 	stage.size = Vector2(root.size)

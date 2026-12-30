@@ -3,7 +3,7 @@ render_mode unshaded, cull_back, shadows_disabled, fog_disabled;
 // Telão de LED com o próprio sinal da transmissão. De longe a imagem é lisa; de perto aparecem os diodos.
 uniform sampler2D feed : source_color, filter_linear, repeat_disable;
 uniform vec2 cells = vec2(208., 117.);
-uniform float gain = 1.;
+uniform float gain = .80;
 uniform vec4 tint : source_color = vec4(.05, .06, .10, 1.);
 
 void fragment() {
