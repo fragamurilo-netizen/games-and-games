@@ -6,7 +6,7 @@ Atualizada em 29/12/2026, 23h30 (Brasília), com as quatro frentes fechadas. Est
 
 - A última versão entregue ao dono é a **4.21.2, código 283**, no PR [#336](https://github.com/fragamurilo-netizen/games-and-games/pull/336) (branch `claude/project-thread-luhy0v`, commit `9a74c49a`).
 - A 4.22 foi feita em quatro frentes, cada uma na sua branch, todas a partir desse commit.
-- Três delas já estão juntas no PR [#341](https://github.com/fragamurilo-netizen/games-and-games/pull/341) (branch `claude/project-thread-ujz6ex`, commit `fb4e7fe8`). **Continue desse PR.**
+- Três delas já estão juntas no PR [#341](https://github.com/fragamurilo-netizen/games-and-games/pull/341) (branch `claude/project-thread-ujz6ex`). Li até o commit `5e5dcf9c`, das 23h18 de 29/12, e ele segue recebendo envios. **Continue desse PR.**
 - Faltam: terminar os rostos, conferir em imagem, subir a versão e assinar o APK.
 
 ## Pedidos do dono
@@ -40,7 +40,7 @@ Os documentos das frentes 2, 3 e 4 estão na branch de cada uma. Os commits das 
 Lido nos commits dele, para as duas pontas não refazerem o mesmo trabalho:
 
 - **Placar de golpes** (`0b0401aa`): acaba com placares como 128 a 2, que a frente 2 tinha anotado. `tests/mundo_26sem.txt` foi regravado por causa disso.
-- **Rostos por banco de pessoas** (`fa52647e` a `71994c59`): cada atleta gerado usa a foto inteira de uma pessoa fictícia. O código está em `person_bank.gd`, `person_cast.gd`, `studio_person.gd` e `pessoa.gdshader`. As imagens (`data/retratos/gente.json`, `gente_formas.bin` e `gente_N.bin`) ainda não estão no commit. Sem elas o jogo usa o retrato montado de antes. A Action "Gerar gente do CagePulse" ainda rodava às 23h13 de 29/12 (execução 52645922843). As fotos dela ficam guardadas só por 5 dias, e um envio novo que mude `gente_pedidos_2.json` cancela a execução.
+- **Rostos por banco de pessoas** (`fa52647e` a `71994c59`): cada atleta gerado usa a foto inteira de uma pessoa fictícia. O código está em `person_bank.gd`, `person_cast.gd`, `studio_person.gd` e `pessoa.gdshader`. As imagens (`data/retratos/gente.json`, `gente_formas.bin` e `gente_N.bin`) ainda não estão no commit. Sem elas o jogo usa o retrato montado de antes. A Action "Gerar gente do CagePulse" ainda está gerando as fotos (execução 52661752673). Elas ficam guardadas só por 5 dias, e um envio novo que mude `gente_feitas.txt` cancela a execução.
 - **Animação** (`fb4e7fe8`): o quadril não pula mais na passada larga. Isso corrigiu a reprova da `quadril_probe` no commit anterior.
 
 ## Rostos: duas soluções para o mesmo pedido
@@ -81,24 +81,27 @@ Se a impressão do mundo mudar de propósito, regrave com `world_fingerprint.gd 
 
 | Onde | Resultado |
 |---|---|
-| PR 341, `fb4e7fe8`, no GitHub | `transmissao`, `atletas`, `carreira` e `dez-anos` passaram inteiros, inclusive a prova nova da frente das lutas. `verificar` foi interrompido no limite de 45 minutos, no passo "Fotos do Mundo real", sem reprovar nenhum passo antes. Divida o trabalho ou aumente o `timeout-minutes` |
+| PR 341, `fb4e7fe8`, no GitHub | `transmissao`, `atletas`, `carreira` e `dez-anos` passaram inteiros, inclusive a prova nova da frente das lutas. `verificar` foi interrompido no limite de 45 minutos, no passo "Fotos do Mundo real", sem reprovar nenhum passo antes. O `5e5dcf9c` subiu o limite para 70 minutos, e a rodada dele ainda não tinha terminado |
 | PRs 339 e 340, no GitHub | Só `transmissao` reprovou, na prova `distancia-soco` |
 | Cópia local, PR 341 mais a `raxd2y` no commit `05e30457` | 15 provas passaram: impressão do mundo igual à referência, carreira viva, leitura do atleta, placar de golpes, momentos da luta (MMA e boxe) e todas as de foto que o `verificar` não chegou a rodar |
 | Frente 4, só na branch dela | 14 provas de rosto passaram. `portrait_cast_probe` e `portrait_likeness_test` reprovam por falta de gente no banco |
 
 **A prova `distancia-soco` reprova às vezes, em qualquer branch.** O defeito é do jogo e já existia na 4.21.2: o soco reto no corpo pode chegar com o cotovelo perto de 110 graus, e o mínimo é 118. A sonda depende do tempo da máquina, por isso ora passa, ora reprova. A causa e a forma de repetir sempre estão no `HANDOFF_CARREIRAS_NOTICIAS.md` e no `PASSAGEM_LUTAS_4_22.md`. Corrija o braço do `direto_corpo` em `fight_stage_2d.gd` e só depois fixe o tempo da sonda. Não afrouxe o limite.
 
+**O Godot caiu uma vez montando um retrato (sinal 11).** Foi no GitHub, no PR 340 (`ff0deacc`), na prova `canais`. A queda aconteceu em `StudioPortrait._measures`, chamada por `Studio.recipe` numa das threads de `Portraits._worker`. A frente das lutas não mexeu nesses arquivos, que são os da 4.21.2, e não conseguiu repetir em seis rodadas. **Pode acontecer também no jogo do dono.** A causa não está confirmada. A suspeita é duas threads chamando `Studio.recipe` pela primeira vez ao mesmo tempo. Um teste é montar uma receita em `Portraits._ready()`, antes de criar as threads, como já se faz com `FaceGen.features`. O PR 341 mexe nos dois arquivos e mantém o mesmo desenho.
+
 Nada foi medido em celular de verdade, em nenhuma frente.
 
 ## O que falta até o APK 4.22
 
 1. Pôr as imagens do banco de pessoas no pacote, ou combinar com o dono que a 4.22 sai com os rostos de antes. Juntar tudo numa branch só, com a bateria do GitHub verde.
-2. Conferir em imagem: ficha do atleta, proposta, plano de luta, Caixa de entrada com pedido, matéria do Combate, uma luta 3D com nocaute e retratos em lista e em tamanho grande.
-3. Abrir um save antigo, da 4.21.2, e avançar algumas semanas (`release_compat_probe`). A prova de saves antigos do GitHub passou no `fb4e7fe8`, mas a 4.22 mexe em retrato e em fase da carreira, que ficam no save.
-4. Subir a versão: `config/version` em `project.godot` para `4.22.0`, e `version/name` e `version/code` em `export_presets.cfg`. O código precisa ser **284 ou maior**, porque o 283 já está no celular do dono.
-5. Escrever a rodada 250 no topo do `HANDOFF.md`.
-6. Exportar e assinar com a **chave atual do dono**. Entregue apenas se `apksigner verify --print-certs` mostrar `353de71e…`.
-7. Na entrega, peça ao dono para abrir um atleta que estava com silhueta e dizer se a foto apareceu.
+2. Olhar a queda do Godot nos retratos, descrita em Testes.
+3. Conferir em imagem: ficha do atleta, proposta, plano de luta, Caixa de entrada com pedido, matéria do Combate, uma luta 3D com nocaute e retratos em lista e em tamanho grande.
+4. Abrir um save antigo, da 4.21.2, e avançar algumas semanas (`release_compat_probe`). A prova de saves antigos do GitHub passou no `fb4e7fe8`, mas a 4.22 mexe em retrato e em fase da carreira, que ficam no save.
+5. Subir a versão: `config/version` em `project.godot` para `4.22.0`, e `version/name` e `version/code` em `export_presets.cfg`. O código precisa ser **284 ou maior**, porque o 283 já está no celular do dono.
+6. Escrever a rodada 250 no topo do `HANDOFF.md`.
+7. Exportar e assinar com a **chave atual do dono**. Entregue apenas se `apksigner verify --print-certs` mostrar `353de71e…`.
+8. Na entrega, peça ao dono para abrir um atleta que estava com silhueta e dizer se a foto apareceu.
 
 ## APK e chave
 
