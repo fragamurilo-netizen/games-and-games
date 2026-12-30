@@ -90,8 +90,16 @@ func load_entries(entries: Dictionary) -> void:
 			(idx[w] as Array).sort_custom(func(a, b): return a["len"] > b["len"] or (a["len"] == b["len"] and a["ord"] < b["ord"]))
 
 
+## Sobrenomes comuns que também são palavras do catálogo. Um rótulo só com eles é o nome do atleta
+## ("Luz" não vira "Light"). Quem quer a palavra chama I18n.t.
+const SURNAMES := ["Serra", "Nascimento", "Guerra", "Machado", "Luz", "Falcão", "Mata", "Cruz", "Rosa",
+	"SERRA", "NASCIMENTO", "GUERRA", "MACHADO", "FALCÃO", "MATA", "CRUZ", "ROSA"]
+
+
 func _get_message(src_message: StringName, _context: StringName) -> StringName:
 	var src := String(src_message)
+	if src in SURNAMES:
+		return StringName()
 	var out := lookup(src)
 	if out == "" and I18n.log_misses and not _outs.has(src) and _letter_re.search(src) != null:
 		I18n.note_miss(src)
@@ -125,12 +133,29 @@ func lookup(src: String, depth: int = 0) -> String:
 		return ""
 	if depth == 0 and _cache.has(src):
 		return _cache[src]
+	# Notícia guardada já no idioma do jogo: nada a traduzir ("on a run" não vira "on to run").
+	if src.length() > 20 and _is_done(src):
+		return ""
 	var out := _lookup_uncached(src, depth)
 	if depth == 0:
 		if _cache.size() >= _CACHE_MAX:
 			_cache.clear()
 		_cache[src] = out
 	return out
+
+
+## Palavras que só existem no idioma de chegada e as que só existem em português.
+const DONE := {"en": [" the ", " is ", " and ", " of ", " with ", " by ", " beats ", " was "], "es": [" el ", " y ", " del ", " los ", " vence a ", " una ", " es "]}
+const STILL_PT := [" o ", " os ", " um ", " uma ", " na ", " nas ", " do ", " dos ", " em ", " com ", " e ", " é ", " foi ", " não ", " ao ", " pelo ", " pela ", " das ", "ção ", "ções "]
+const STILL_PT_EN := [" vence ", " por ", " contra ", " soma ", " que ", " vem ", " para "]
+
+
+func _is_done(src: String) -> bool:
+	if not DONE.has(lang):
+		return false
+	var low := " " + src.to_lower() + " "
+	var here := func(m: String) -> bool: return low.contains(m)
+	return DONE[lang].any(here) and not STILL_PT.any(here) and not (lang == "en" and STILL_PT_EN.any(here))
 
 
 func _lookup_uncached(src: String, depth: int) -> String:

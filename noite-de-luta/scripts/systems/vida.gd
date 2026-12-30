@@ -82,6 +82,9 @@ static func told(f: Fighter, text: String) -> String:
 	var low := Pauta.local(text.substr(0, 1).to_lower() + text.substr(1))
 	var verb := low.get_slice(" ", 0)
 	var joins := verb in ["foi", "fez", "diz", "deu", "pôs"] or ((verb.ends_with("ou") or verb.ends_with("eu") or verb.ends_with("iu")) and verb != "nasceu")
+	if not I18n.is_pt():
+		var there := I18n.t(Pauta.local(text))
+		low = there.substr(0, 1).to_lower() + there.substr(1) if joins else there
 	return ("%s %s" if joins else "%s: %s") % [f.display_name(), low]
 
 

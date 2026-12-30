@@ -483,6 +483,7 @@ static func _news(w: GameWorld, b: Bout, winner_id: int, method: String, champ_b
 	var mine := w.is_user_fighter(fa) or w.is_user_fighter(fb)
 	var detail := String(b.result.get("detail", ""))
 	var how := "%s no %dº round" % [detail, int(b.result.get("round", 1))] if method != "DEC" and method != "EMP" else detail
+	how = I18n.t(how)
 	if method == "SR":
 		if mine or b.title or b.main_event:
 			w.add_news("resultado", "%s vs %s termina sem resultado %s: %s." % [fa.display_name(), fb.display_name(), Pauta.at(event_name), detail.trim_prefix("sem resultado (").trim_suffix(")")], [fa.id, fb.id], mine or b.title)
@@ -496,22 +497,22 @@ static func _news(w: GameWorld, b: Bout, winner_id: int, method: String, champ_b
 	if b.title and b.title_for >= 0 and b.title_for != winner_id:
 		w.add_news("cinturao", "%s vence %s por %s, mas o cinturão dos %s segue vago: %s não bateu o peso." % [wf.display_name(), lf.display_name(), how, Matchmaker.division_name(b.division, true), "ela" if wf.is_female() else "ele"], [wf.id, lf.id], true)
 		return
-	var more := " " + Pauta.wire(w, b, wf, lf)
+	var more := Pauta.wire(w, b, wf, lf)
 	if b.title:
 		if champ_before == winner_id:
-			w.add_news("cinturao", "%s defende o cinturão dos %s: vence %s por %s.%s" % [wf.display_name(), Matchmaker.division_name(b.division, true), lf.display_name(), how, more], [wf.id, lf.id], true)
+			w.add_news("cinturao", Pauta.say([I18n.t("%s defende o cinturão dos %s: vence %s por %s.") % [wf.display_name(), Matchmaker.division_name(b.division, true), lf.display_name(), how], more]), [wf.id, lf.id], true)
 		else:
-			w.add_news("cinturao", "%s! %s vence %s por %s e leva o cinturão dos %s.%s" % ["Nova campeã" if wf.is_female() else "Novo campeão", wf.display_name(), lf.display_name(), how, Matchmaker.division_name(b.division, true), more], [wf.id, lf.id], true)
+			w.add_news("cinturao", Pauta.say(["%s! %s vence %s por %s e leva o cinturão dos %s." % ["Nova campeã" if wf.is_female() else "Novo campeão", wf.display_name(), lf.display_name(), how, Matchmaker.division_name(b.division, true)], more]), [wf.id, lf.id], true)
 		return
 	var rw := ra if winner_id == b.a else rb
 	var rl := rb if winner_id == b.a else ra
 	var upset := rl >= 1 and (rw < 0 or rw - rl >= 8)
 	if mine:
-		w.add_news("resultado", "%s vence %s por %s %s.%s" % [wf.display_name(), lf.display_name(), how, Pauta.at(event_name), more], [wf.id, lf.id], true)
+		w.add_news("resultado", Pauta.say(["%s vence %s por %s %s." % [wf.display_name(), lf.display_name(), how, Pauta.at(event_name)], more]), [wf.id, lf.id], true)
 	elif upset and rl <= 15:
-		w.add_news("resultado", "Zebra %s: %s (%s) derruba %s (#%d) por %s.%s" % [Pauta.at(event_name), wf.display_name(), "sem ranking" if rw < 0 else "#%d" % rw, lf.display_name(), rl, how, more], [wf.id, lf.id])
+		w.add_news("resultado", Pauta.say(["Zebra %s: %s (%s) derruba %s (#%d) por %s." % [Pauta.at(event_name), wf.display_name(), "sem ranking" if rw < 0 else "#%d" % rw, lf.display_name(), rl, how], more]), [wf.id, lf.id])
 	elif ev != null and ev.tier == 2 and b.main_event:
-		w.add_news("resultado", "Na luta principal %s, %s vence %s por %s.%s" % ["d" + Pauta.at(event_name).substr(1), wf.display_name(), lf.display_name(), how, more], [wf.id, lf.id])
+		w.add_news("resultado", Pauta.say(["Na luta principal %s, %s vence %s por %s." % ["d" + Pauta.at(event_name).substr(1) if I18n.is_pt() else Pauta.at(event_name), wf.display_name(), lf.display_name(), how], more]), [wf.id, lf.id])
 
 
 static func cancel_bout(w: GameWorld, b: Bout, reason: String, out_id: int = -1) -> void:

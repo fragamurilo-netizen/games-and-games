@@ -19,7 +19,9 @@ static func g(f: Fighter, text: String) -> String:
 
 ## Junta frases num parágrafo só.
 static func say(parts: Array) -> String:
-	return " ".join(parts.filter(func(p: Variant) -> bool: return String(p) != ""))
+	var kept := parts.filter(func(p: Variant) -> bool: return String(p) != "")
+	# Fora do português cada frase é traduzida sozinha: juntas, o molde de uma engole a outra.
+	return " ".join(kept if I18n.is_pt() else kept.map(func(p: Variant) -> String: return I18n.t(String(p))))
 
 
 static func list(items: Array) -> String:
@@ -80,6 +82,8 @@ static func day(w: GameWorld, week: int) -> String:
 		return "no sábado que vem"
 	var d := GameWorld.date_of(week, 5)
 	var text := "em %d de %s" % [int(d["day"]), Fmt.month_full(int(d["month"]))]
+	if I18n.lang in ["en", "es"]:
+		text = ("on %s %d" % [Fmt.month_full(int(d["month"])), int(d["day"])]) if I18n.lang == "en" else "el %d de %s" % [int(d["day"]), Fmt.month_full(int(d["month"]))]
 	return text if int(d["year"]) == w.year() else "%s de %d" % [text, int(d["year"])]
 
 

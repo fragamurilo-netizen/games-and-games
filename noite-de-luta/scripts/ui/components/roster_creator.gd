@@ -33,7 +33,7 @@ static func div_tag(div: String) -> String:
 static func strengths(f: Fighter) -> String:
 	var keys: Array = Fighter.ATTRS.duplicate()
 	keys.sort_custom(func(a: String, b: String) -> bool: return f.a(a) > f.a(b))
-	return " · ".join(keys.slice(0, 3).map(func(k: String) -> String: return String(Fighter.ATTR_NAMES.get(k, k))))
+	return " · ".join(keys.slice(0, 3).map(func(k: String) -> String: return I18n.t(String(Fighter.ATTR_NAMES.get(k, k)))))
 
 
 # --- Destaque ------------------------------------------------------------------------------
