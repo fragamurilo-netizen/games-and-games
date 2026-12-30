@@ -45,8 +45,8 @@ const TRADE := {
 	"M-1":"N-1", "Combate Global":"Global Sul", "AMC Neva Fight":"Neva Fight", "GLORY":"APEX KB", "Karate Combat":"Tatame Pro", "Dirty Boxing":"Boxe Sujo",
 	"Affliction":"Ember", "EliteXC":"Ember XC", "World Series of Fighting":"liga anterior", "Shooto":"Shutoden", "Pancrase":"Hagane", "Oktagon":"VOLT",
 	"Lumpinee":"Bangkok Fight Hall",
-	"Dana White's Tuesday Night Contender Series":"AFC Prospect Series",
-	"Dana White's Tuesday Night AFC Prospect Series":"AFC Prospect Series", "Dana White's Contender":"AFC Prospect", "Wikipedia":"enciclopédia",
+	"Dana White's Tuesday Night Contender Series":"VANTA Prospect Series",
+	"Dana White's Tuesday Night VANTA Prospect Series":"VANTA Prospect Series", "Dana White's Contender":"VANTA Prospect", "Wikipedia":"enciclopédia",
 	"Marc Goddard":"Miles Godwin", "Jason Herzog":"Jude Hartman", "Dan Miragliotta":"Dino Moretti", "Joe Martinez":"Joel Marston",
 	"Lilian Garcia":"Lívia Graça", "Olivier Coste":"Olivier Cassel", "Dom Lau":"Don Lam",
 	"BMF":"BRV", "Contender Series":"Prospect Series", "Octagon Girl":"Ring girl", "Octagon":"Tengri",
@@ -150,7 +150,7 @@ func trade(text: String) -> String:
 	var t := MirrorBrands._apply(text, _trade, _table)
 	if _hosts.search(t) != null:
 		t = _hosts.sub(t, "indisponivel.invalid", true)
-	return _feminine(t)
+	return MirrorBrands.feminine(t) if pt else t
 
 
 ## Qualquer texto dos dados: chave de nome, "Nome|Sobrenome", página ou frase.
@@ -177,14 +177,6 @@ func text(s: String) -> String:
 		r = r.replace("Fight Nights", "Nightfall").replace("Fight Night", "Nightfall").replace("fight night", "nightfall").replace("FIGHT NIGHT", "NIGHTFALL")
 	_cache[s] = r
 	return r
-
-
-## O UFC vira a AFC: "no UFC" passa a "na AFC".
-func _feminine(t: String) -> String:
-	if pt and t.contains(" AFC"):
-		for pair: Array in [["o", "a"], ["O", "A"], ["do", "da"], ["no", "na"], ["ao", "à"], ["pelo", "pela"], ["Do", "Da"], ["No", "Na"], ["Ao", "À"], ["Pelo", "Pela"]]:
-			t = RegEx.create_from_string("\\b" + pair[0] + " AFC\\b").sub(t, pair[1] + " AFC", true)
-	return t
 
 
 ## Nos dados, "Nome|Sobrenome" é uma pessoa. No código e nas traduções a barra também separa
@@ -257,10 +249,12 @@ func _translations(path: String) -> void:
 		keys[key] = text(key)
 	_seed()
 	pt = false
+	I18n.lang = "en"
 	var r := {}
 	for key: String in from:
 		r[keys[key]] = text(from[key]) if from[key] is String else _walk(from[key])
 	pt = true
+	I18n.lang = I18n.DEFAULT
 	_seed()
 	_save(path, r)
 
@@ -685,7 +679,7 @@ func _literals(line: String) -> String:
 				var tail := body.rfind("-")
 				body = slugs[body.left(tail)] + body.substr(tail) if tail > 0 and slugs.has(body.left(tail)) and body.substr(tail + 1).is_valid_int() else text(body)
 			if body.begins_with("UFC") and body.is_valid_identifier() and body.length() > 3:
-				body = "AFC" + body.substr(3)
+				body = "VANTA" + body.substr(3)
 		r += line.substr(at, hit.get_start() - at) + "\"" + body + "\""
 		at = hit.get_end()
 	return r + line.substr(at)

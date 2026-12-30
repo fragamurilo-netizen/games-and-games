@@ -109,7 +109,7 @@ func _run() -> void:
 func _network() -> void:
 	var photo := _noise(900)
 	files["grande.cagemod"] = _pack("grande", 1, {"atletas": {"Alan Peres": {"nome": "Tadeu Montanha", "apelido": "Bigorna", "foto": "a.png"}},
-		"ligas": {"AFC": {"nome": "Liga Farol", "sigla": "LFA2", "logo": "l.png"}}, "academias": {}}, {"a.png": photo, "l.png": _noise(64)})
+		"ligas": {"VANTA": {"nome": "Liga Farol", "sigla": "LFA2", "logo": "l.png"}}, "academias": {}}, {"a.png": photo, "l.png": _noise(64)})
 	files["leve.cagemod"] = _pack("leve", 1, {"atletas": {"Iuri Toriba": "Raul Quintela"}})
 	files["mods/catalogo.json"] = _list([])
 	files["catalogo.json"] = _list([_row("grande", 1, "grande.cagemod"), _row("leve", 1, "leve.cagemod")])
@@ -144,7 +144,7 @@ func _network() -> void:
 	_assert(await ModPacks.download(self, BASE + "catalogo.json") != "", "arquivo diferente do catálogo recusado")
 	_assert(int(ModPacks.library()[0].revisao) == 1 and ModPacks.photo(_fake("Alan Peres")) != "", "a versão instalada continua de pé")
 
-	files["solto.cagemod"] = _pack("solto", 1, {"atletas": {"Alan Peres": "Jonas Trevo", "": "x", "Outro": 12}, "ligas": {"AFC": {"nome": "Liga Cais"}, "NADA": {"nome": "Z"}}},
+	files["solto.cagemod"] = _pack("solto", 1, {"atletas": {"Alan Peres": "Jonas Trevo", "": "x", "Outro": 12}, "ligas": {"VANTA": {"nome": "Liga Cais"}, "NADA": {"nome": "Z"}}},
 		{"b.png": photo, "../../fora.txt": "x".to_utf8_buffer()})
 	ModPacks.download(self, BASE + "solto.cagemod")
 	await create_timer(0.02).timeout
@@ -155,10 +155,10 @@ func _network() -> void:
 	_assert(ModPacks.error.begins_with("Download interrompido"), "botão Parar")
 	_assert(await ModPacks.download(self, BASE + "solto.cagemod") == "" and ModPacks.person("Alan Peres") == "Jonas Trevo", "link direto, e o último pacote vence")
 	_assert(not FileAccess.file_exists("user://fora.txt") and not FileAccess.file_exists("user://mods/fora.txt"), "nada escrito fora da pasta")
-	_assert(ModPacks.sign("AFC 301 · Atlas Fighting Championship") == "LFA2 301 · Liga Cais", "nome da liga na tela: " + ModPacks.sign("AFC 301 · Atlas Fighting Championship"))
+	_assert(ModPacks.sign("VANTA 301 · Vanta World Combat") == "LFA2 301 · Liga Cais", "nome da liga na tela: " + ModPacks.sign("VANTA 301 · Vanta World Combat"))
 	ModPacks.remove("solto")
 	_assert(ModPacks.person("Alan Peres") == "Tadeu Montanha" and ModPacks.league("ufc").sigla == "LFA2", "remover devolve o pacote de baixo")
-	_assert(ModPacks.logo("ufc") != null and ModPacks.sign("AFC 301") == "LFA2 301", "escudo e sigla da liga")
+	_assert(ModPacks.logo("ufc") != null and ModPacks.sign("VANTA 301") == "LFA2 301", "escudo e sigla da liga")
 	_assert(ModPacks.direct("github.com/a/b/blob/main/p.cagemod") == "https://raw.githubusercontent.com/a/b/main/p.cagemod"
 		and ModPacks.direct("https://drive.google.com/file/d/XY/view?usp=sharing").ends_with("id=XY"), "links de compartilhamento")
 	# O pacote que vai para o jogo.
@@ -211,7 +211,7 @@ func _names() -> void:
 	var team := w.team(alan.team_id)
 	var gym := team.name if team != null else ""
 	var nick := alan.nickname
-	w.add_news("teste", "Alan Peres vence Iuri Toriba na AFC 400")
+	w.add_news("teste", "Alan Peres vence Iuri Toriba na VANTA 400")
 	var plain := w.to_dict()
 	var before := JSON.stringify(plain)
 
@@ -226,7 +226,7 @@ func _names() -> void:
 	var f1 := on.fighter(alan.id)
 	_assert(f1.display_name() == "Tadeu Montanha" and f1.nickname == "Bigorna", "carreira começada recebe nome e apelido")
 	_assert(gym == "" or on.team(alan.team_id).name == "Casa do Vento", "academia de %s" % gym)
-	_assert(String(on.news[-1].text) == "Tadeu Montanha vence Raul Quintela na AFC 400", "notícia: " + String(on.news[-1].text))
+	_assert(String(on.news[-1].text) == "Tadeu Montanha vence Raul Quintela na VANTA 400", "notícia: " + String(on.news[-1].text))
 	_assert(I18n.in_world(String(on.news[-1].text)).ends_with("LFA2 400"), "liga trocada na tela")
 	_assert(RealPhotos.has_photo(f1, on) and RealPhotos.show_photo(f1, on), "foto do pacote")
 	_assert(RealBouts.has(f1) and RealBouts.raw(f1).size() == RealBouts.raw(alan).size() and not RealBouts.raw(f1).is_empty(), "histórico continua com o atleta")

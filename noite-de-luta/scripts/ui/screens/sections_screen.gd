@@ -379,7 +379,7 @@ func _build_sections(w: GameWorld) -> void:
 	else:
 		league.insert(3, ["card", I18n.t("Eventos"), UIManager.switch_area.bind("events")])
 	if MirrorWorld.is_mirror(w):
-		league.push_front(["users", "Elenco da AFC", UIManager.push.bind("ufc_roster", {"career":true}), "Contratos, ranking e agenda"])
+		league.push_front(["users", "Elenco da VANTA", UIManager.push.bind("ufc_roster", {"career":true}), "Contratos, ranking e agenda"])
 	elif w.plays_ufc() or (Promotions.licensed() and Promotions.ready(w)):
 		league.push_front(["users", "Elenco do UFC", UIManager.push.bind("ufc_roster", {"career":true}), "Contratos, ranking e agenda"])
 	if athlete:

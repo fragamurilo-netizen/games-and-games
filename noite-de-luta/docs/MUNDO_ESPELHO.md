@@ -11,7 +11,7 @@ Ao escolher **Mundo fictício**, o jogador começa com a distribuição esportiv
 | Royce Gracie | Roni Garcia |
 | American Top Team | Atlantic Elite Team |
 | Fighting Nerds | Fight Scholars |
-| UFC | AFC |
+| UFC | VANTA |
 | PFL | Summit Combat League |
 | ONE Championship | KAI Championship |
 

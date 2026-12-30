@@ -928,18 +928,25 @@ void fragment() {
 		col = mix(col, soaked, clamp(vec3(k * .85, k * 1.5, k * 1.6), 0., 1.));
 		rough = mix(rough, .50, k * .5);
 	} else if (soak.x + soak.y > .03 && part <= 1 && !shoes && !boxing_kit) {
-		// O pano absorve: a mancha abre nas fibras, desce em línguas e seca marrom.
+		// O sangue entra pelo cós nos mesmos pontos em que os filetes do tronco chegam nele, abre na
+		// malha e desce em línguas. Longe dos filetes o pano segue seco.
 		float along = part == 1 ? t : -.14 + (t - cut.w) * .5;
 		float ahead = smoothstep(-.1, .55, around.x);
 		vec2 q = vec2(ang_z * 1.6 + cc.w * 3.1, along * 3.) + soak.w;
+		float turn = .5 - atan(UV.y * blood_side, UV.x - .12) / 4.6;
+		float mouth = textureLod(body_blood, vec2(turn, .905), 4.4).r;
+		float fed = smoothstep(-.10, .34, .30 + .62 * soak.x - mouth) * step(.02, soak.x);
 		float tongue = .30 * cn(vec2(q.x * 1.9, soak.w)) + .12 * cn(q * 3.);
-		float wetness = smoothstep(.04, -.05, along + .20 - soak.x * (.45 + 1.1 * tongue)) * smoothstep(.02, .2, soak.x);
+		float reach = -.20 + soak.x * (.16 + .62 * fed * (.35 + 1.5 * tongue));
+		float wetness = smoothstep(.05, -.06, along - reach) * smoothstep(.02, .2, soak.x) * (.35 + .65 * fed);
 		float drops = smoothstep(.92 - .14 * soak.y, .95, cn(q * vec2(7., 9.))) * smoothstep(.05, .4, soak.y);
 		float k = max(wetness * (.72 + .28 * cn(q * 9.)), drops * .9) * ahead;
 		// O sangue tira primeiro o azul e o verde do pano. Misturado por igual, o calção azul meio molhado saía roxo.
+		// No pano preto ele quase não tem cor: escurece, e o que se vê é o brilho do molhado.
 		vec3 soaked = mix(vec3(.24, .014, .016), col * vec3(.55, .10, .10), .28);
+		soaked = mix(vec3(.115, .010, .012), soaked, smoothstep(.10, .42, dot(col, vec3(.30, .59, .11))));
 		col = mix(col, soaked, clamp(vec3(k * .88, k * 2.1, k * 2.4), 0., 1.));
-		rough = mix(rough, .46, k * .5);
+		rough = mix(rough, .36, k * .6);
 	}
 	col *= .88 + .22 * weave;
 	if (technical) {

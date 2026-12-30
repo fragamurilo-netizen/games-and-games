@@ -212,7 +212,7 @@ func _turn(step: int) -> void:
 		info.add_child(UIKit.spacer())
 	var edition := RealOrgs.title_of(_world,ev,false).get_slice(" · ",0).to_upper()
 	if not wide:
-		edition = edition.replace("FIGHT NIGHT","FN")
+		edition = edition.replace("NIGHTFALL","NF").replace("FIGHT NIGHT","FN")
 	var title := Kit.fitted(edition,51 if wide else 42)
 	title.add_theme_font_override(&"font",OrgLook.title_font(look))
 	if wide:
