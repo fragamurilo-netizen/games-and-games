@@ -2,7 +2,7 @@ extends RefCounted
 ## Cliques de verdade, com o ponteiro, nas telas em que a pessoa escolhe e prende. --tool=cliques roda tudo; --so=decisoes, só uma parte.
 ## Cada parte começa numa partida nova: o ci.sh roda todas ao mesmo tempo.
 
-const PARTES := ["sorteio", "tarefas", "conforto", "visual", "visual2", "marca", "decisoes", "carreira", "lugares", "cabine", "criacao"]
+const PARTES := ["sorteio", "tarefas", "conforto", "agenda", "visual", "visual2", "marca", "decisoes", "carreira", "lugares", "cabine", "criacao"]
 
 var jogo: Node
 var falhas := 0
@@ -184,6 +184,60 @@ func _conforto() -> void:
 	var ini := Time.get_ticks_msec()
 	Opcoes.guarda(jogo)
 	print("    cópia da semana em %d ms" % (Time.get_ticks_msec() - ini))
+
+
+## A folha do ano com o ponteiro: escolher a semana, correr até ela, parar, retomar, desistir e voltar por uma lata.
+func _agenda() -> void:
+	var m: Mundo = jogo.m
+	jogo._preferencia("noites", "nunca")
+	jogo._preferencia("seguir", true)
+	for k in 5:
+		jogo._passa_semana()
+		await passa(1)
+		while m.pendencias: m.decidir(0)
+		jogo.atualizar()
+	var abre := func() -> Folhinha:
+		jogo.agenda()
+		await passa()
+		return jogo.camada.find_children("*", "Folhinha", true, false)[0]
+	var f: Folhinha = await abre.call()
+	var hoje: int = m.semana
+	ok(f.sel == hoje and f._latas.size() >= 1 and f._canhotos.size() >= 6, "abre na semana de hoje com latas e canhotos: %d e %d" % [f._latas.size(), f._canhotos.size()])
+	await tecla(KEY_DOWN)
+	ok(f.sel == hoje + 1, "a seta para baixo anda uma semana")
+	await tecla(KEY_PAGEDOWN)
+	ok(f.sel == hoje + 53 and f.ano == m.ano() + 1, "Page Down vai para o outro ano")
+	await tecla(KEY_HOME)
+	ok(f.sel == hoje, "Home volta para hoje")
+	var alvo := hoje + 8
+	var folha: Folhinha.Folha = f._folha
+	var casa: Rect2 = folha.caixas[posmod(alvo, 52)]
+	await clica_em(folha.get_global_transform() * casa.get_center())
+	ok(f.sel == alvo and not botoes(f, "Avançar até aqui").is_empty(), "clicar na folha escolhe a semana: %d" % (f.sel - hoje))
+	await clica(botoes(f, "Avançar até aqui")[0])
+	ok(not jogo.camada.visible and jogo.veloc == 3 and int(jogo.destino.get("ate", -1)) == alvo, "o tempo corre até a semana escolhida")
+	var c: Contagem = jogo.find_children("*", "Contagem", true, false)[0]
+	ok(c.visible and c._falta.text.contains("8 semanas"), "o contador mostra quanto falta: %s" % c._falta.text)
+	await clica(c._botao)
+	ok(jogo.veloc == 0 and c.visible and c._botao.text == "Seguir", "Parar segura a viagem sem perder a data")
+	await clica(c._botao)
+	ok(jogo.veloc == 3, "Seguir retoma")
+	jogo.define_veloc(0)
+	await clica(c.get_children()[-1])
+	await passa(20)
+	ok(jogo.destino.is_empty() and not c.visible, "o X desiste da data")
+	f = await abre.call()
+	var velha: Folhinha.Lata = f._latas.filter(func(l): return int(l.dados.semana) < m.semana)[0]
+	var s: int = velha.dados.semana
+	await clica(velha)
+	ok(f.sel == s, "a lata mostra a sua semana")
+	await clica(botoes(f, "Voltar para esta semana")[0])
+	await passa()
+	ok(jogo.m.semana == s, "e volta para ela: %d" % jogo.m.semana)
+	f = await abre.call()
+	ok(f.copias.values().any(func(x): return x.vaga == "depois"), "o presente fica na lata azul")
+	await tecla(KEY_ESCAPE)
+	ok(not jogo.camada.visible, "Esc fecha a agenda")
 
 
 ## As opções na cabine de projeção: latas, chaves, tiras, discos e a mesa de som, com e sem partida aberta.

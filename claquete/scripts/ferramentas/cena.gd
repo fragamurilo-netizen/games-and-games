@@ -480,6 +480,11 @@ func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, se
 			var s_: int = m.semana + x[1]
 			if s_ >= 0: latas[s_] = {"vaga": x[0], "semana": s_, "nome": "Cópia", "txt": "%s, %s em caixa, %d filmes lançados" % [m.data_txt(s_), m.dinheiro(m.estudio.caixa), m.lancados().size()]}
 		Folhinha.abrir(jogo, m.semana + (int(alvo.get_slice(":", 1)) if alvo.contains(":") else 0), latas)
+	if alvo.begins_with("contagem"):   # o contador da viagem até uma data: contagem ou contagem:para
+		jogo.destino = {"nome": "Estreia de Noite Americana", "de": m.semana - 3, "ate": m.semana + 9}
+		jogo.define_veloc(0 if alvo.ends_with("para") else 3)
+		jogo.hud.viagem()
+		jogo.set_process(false)
 	if alvo.begins_with("opcoes"): jogo.opcoes(alvo.get_slice(":", 1) if alvo.contains(":") else "tela")
 	if alvo.begins_with("escalacao"):  # escalacao ou escalacao:estrelas
 		Escalacao.abre(jogo, m.meus("desenvolvimento")[-1])

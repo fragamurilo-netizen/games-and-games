@@ -9,7 +9,7 @@ const ETAPAS := [["Quem sou", "espelho", "Quem vai assinar os seus filmes?"], ["
 	["A marca", "projecao", "O que aparece na tela antes de todo filme seu?"], ["A estreia", "portao", "Confira tudo e abra as portas."]]
 const VAGAS := [["auto", "Automática", "A carreira em andamento. O jogo grava aqui sozinho."], ["anterior", "Carreira anterior", "A que estava aberta antes desta."],
 	["manual1", "Arquivo 1", "Cópia que você guardou na pausa."], ["manual2", "Arquivo 2", "Cópia que você guardou na pausa."], ["manual3", "Arquivo 3", "Cópia que você guardou na pausa."]]
-const TEMPO := [["semana", "Semana anterior"], ["copia0", "Começo de trimestre"], ["copia1", "Começo de trimestre"], ["copia2", "Começo de trimestre"], ["copia3", "Começo de trimestre"]]
+const TEMPO := [["depois", "De onde você voltou"], ["semana", "Semana anterior"], ["copia0", "Começo de trimestre"], ["copia1", "Começo de trimestre"], ["copia2", "Começo de trimestre"], ["copia3", "Começo de trimestre"]]
 
 var jogo
 var titulo: Titulo
