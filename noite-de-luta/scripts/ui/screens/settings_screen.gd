@@ -2,6 +2,8 @@ extends BaseScreen
 ## Opções do aparelho (som, vibração, luta ao vivo, movimento). Com uma carreira aberta, as
 ## dicas das telas; no menu, o que fazer com a carreira salva. No fim, a versão e os créditos.
 
+const VideoMotion := preload("res://scripts/ui/fight2d/video_motion.gd")
+const Profile := AppSettings.GraphicsProfile
 const VOLUMES := [[30, "Baixo"], [60, "Médio"], [100, "Alto"]]
 
 
@@ -12,6 +14,16 @@ func setup(p: Dictionary) -> void:
 	max_content_width = 820.0
 
 
+func _pick_world(mode: String) -> void:
+	if AppSettings.world_real == (mode == "real"):
+		return
+	AppSettings.world_real = mode == "real"
+	AppSettings.save_settings()
+	WorldEditorBase.invalidate()
+	GameManager.rev += 1
+	refresh.call_deferred()
+
+
 func refresh() -> void:
 	var c := reset()
 	if world() != null:
@@ -19,15 +31,9 @@ func refresh() -> void:
 	else:
 		c.add_child(UIKit.section_header("Mundo"))
 		c.add_child(_world_cover())
-		c.add_child(UIKit.segment([["real","Mundo real"],["ficticio","Mundo fictício"]], "real" if AppSettings.world_real else "ficticio", func(mode: String):
-			if AppSettings.world_real == (mode == "real"):
-				return
-			AppSettings.world_real = mode == "real"
-			AppSettings.save_settings()
-			WorldEditorBase.invalidate()
-			GameManager.rev += 1
-			refresh.call_deferred()))
-		c.add_child(UIKit.label("Vale para o Editor e para novas carreiras. As carreiras salvas mantêm o próprio mundo.", "Meta", true))
+		if not Edition.store:
+			c.add_child(UIKit.segment([["real","Mundo real"],["ficticio","Mundo fictício"]], "real" if AppSettings.world_real else "ficticio", _pick_world))
+			c.add_child(UIKit.label("Vale para o Editor e para novas carreiras. As carreiras salvas mantêm o próprio mundo.", "Meta", true))
 		c.add_child(UIKit.menu_row("tactics", "Editor", "Atletas, organizações e academias", UIManager.push.bind("world_editor")))
 	c.add_child(UIKit.section_header(I18n.t("Retratos")))
 	c.add_child(preload("res://scripts/ui/components/portrait_options.gd").new())
@@ -86,13 +92,27 @@ func refresh() -> void:
 			Sfx.apply_volumes()))
 		sound.add_child(_toggle("Música real nas entradas (internet)", AppSettings.real_music, func(on: bool):
 			AppSettings.real_music = on))
-	if pc == null:
-		sound.add_child(_toggle("Vibração", AppSettings.vibration, func(on: bool):
-			AppSettings.vibration = on
+	sound.add_child(_toggle("Vibração", AppSettings.vibration, func(on: bool):
+		AppSettings.vibration = on
+		if on:
+			Sfx.vibrate(30)
+		for id in Input.get_connected_joypads():
 			if on:
-				Sfx.vibrate(30)))
+				Input.start_joy_vibration(id,.24,.34,.1)
+			else:
+				Input.stop_joy_vibration(id)))
+	sound.add_child(UIKit.button(I18n.t("Controle"),"GhostButton",preload("res://scripts/ui/controller_nav.gd").guide))
 	c.add_child(UIKit.card_panel(sound))
 
+	c.add_child(UIKit.section_header(I18n.t("Gráficos")))
+	c.add_child(_graphics(pc, OS.has_feature("mobile")))
+	var posters := UIKit.card()
+	posters.add_child(UIKit.label("Arte dos cartazes", "H3"))
+	posters.add_child(UIKit.segment([["leve", "Leve"], ["3d", "Boneco 3D"], ["sem", "Sem arte"]], AppSettings.poster_art, func(k: String):
+		AppSettings.poster_art = k
+		AppSettings.save_settings()))
+	posters.add_child(UIKit.label("Leve usa a foto ou o retrato do atleta. O boneco 3D pesa mais no celular.", "Meta", true))
+	c.add_child(UIKit.card_panel(posters))
 	c.add_child(UIKit.section_header("Luta ao vivo"))
 	var fight := UIKit.card()
 	fight.add_child(UIKit.label("Velocidade", "Muted"))
@@ -110,22 +130,12 @@ func refresh() -> void:
 		AppSettings.fight_view = k
 		AppSettings.save_settings()))
 	fight.add_child(UIKit.label("Você também pode trocar de vista durante a luta.", "Meta", true))
-	fight.add_child(UIKit.label("Qualidade da luta em 2D e 3D", "H3"))
-	var quality := OptionButton.new()
-	quality.custom_minimum_size.y = 68
-	for value: String in ["Automática", "Desempenho", "Equilibrado", "Alto", "Ultra"]:
-		quality.add_item(I18n.t(value))
-	quality.select(AppSettings.fight_quality + 1)
-	quality.item_selected.connect(func(index: int):
-		AppSettings.fight_quality = index - 1
-		AppSettings.save_settings())
-	fight.add_child(quality)
-	fight.add_child(UIKit.label("Vale a partir da próxima luta. Em caso de travamentos ou aquecimento, escolha Desempenho.", "Meta", true))
 	fight.add_child(UIKit.label(I18n.t("Ferimentos na transmissão"), "Muted"))
 	fight.add_child(UIKit.segment([["0", I18n.t("Normal")], ["1", I18n.t("Reduzido")], ["2", I18n.t("Desligado")]], str(AppSettings.injuries), func(k: String):
 		AppSettings.injuries = int(k)
 		AppSettings.save_settings()))
 	c.add_child(UIKit.card_panel(fight))
+	_motion_settings(c)
 
 	c.add_child(UIKit.section_header("Tela"))
 	var screen := UIKit.card()
@@ -156,9 +166,8 @@ func refresh() -> void:
 	screen.add_child(UIKit.label("Mostra no alto da tela os quadros por segundo, a memória e quanto demoram a semana, o save e as telas. Toque no painel para copiar os números.", "Meta", true))
 	c.add_child(UIKit.card_panel(screen))
 
-	if world() == null:
-		c.add_child(UIKit.section_header("Mods"))
-		c.add_child(preload("res://scripts/ui/components/mod_controls.gd").new())
+	c.add_child(UIKit.section_header("Mods"))
+	c.add_child(UIKit.menu_group([UIKit.menu_row("down", "Abrir Mods", "Baixar pacotes de nomes e imagens", UIManager.push.bind("mods"))]))
 	if (world() == null and AppSettings.world_real) or (RealWorld.is_real(world()) and not MirrorWorld.is_mirror(world())):
 		_real_world(c)
 
@@ -172,6 +181,148 @@ func refresh() -> void:
 	c.add_child(UIKit.menu_group([
 		UIKit.menu_row("book", "Créditos e licenças", "CagePulse MMA, versão %s" % GameManager.app_version(), func(): UIManager.push("credits")),
 	]))
+
+
+func _motion_settings(c: VBoxContainer) -> void:
+	c.add_child(UIKit.section_header(I18n.t("Captura de movimento")))
+	var card := UIKit.card()
+	card.add_child(UIKit.label(I18n.t("Use um vídeo de treino autorizado no Captura.html para criar um arquivo .cpm.json. Os movimentos valem para adultos fictícios em 2D e 3D."), "Meta", true))
+	if OS.has_feature("windows"):
+		var html := OS.get_executable_path().get_base_dir().path_join("Captura.html")
+		if FileAccess.file_exists(html):
+			card.add_child(UIKit.button(I18n.t("Abrir estúdio de captura"), "GhostButton", func():
+				if OS.shell_open(html) != OK:
+					UIManager.toast(I18n.t("Abra Captura.html no seu navegador."), UIColors.RED)))
+	card.add_child(UIKit.button(I18n.t("Importar captura"), "GhostButton", _import_motion))
+	var clips := VideoMotion.library()
+	if not clips.is_empty():
+		card.add_child(_toggle(I18n.t("Usar movimentos importados"), VideoMotion.enabled(), func(on: bool):
+			if not VideoMotion.toggle(on):
+				UIManager.toast(I18n.t("Não foi possível salvar a escolha."), UIColors.RED)
+				refresh.call_deferred()))
+		if AppSettings.reduce_motion:
+			card.add_child(UIKit.label(I18n.t("As capturas ficam pausadas com a redução de movimento."), "Meta", true))
+		for key: String in VideoMotion.NAMES:
+			if clips.has(key):
+				var d: Dictionary = clips[key]
+				card.add_child(UIKit.label("%s  ·  %.2f s  ·  %d/%d" % [I18n.t(VideoMotion.NAMES[key]), d.duration, d.measured, d.poses.size()], "Muted", true))
+				card.add_child(UIKit.button(I18n.t("Remover captura"), "GhostButton", _remove_motion.bind(key)))
+	c.add_child(UIKit.card_panel(card))
+
+
+func _remove_motion(key: String) -> void:
+	UIManager.confirm(I18n.t("Remover captura?"), I18n.t("O golpe %s voltará ao movimento original. O arquivo que você importou ficará intacto.") % I18n.t(VideoMotion.NAMES[key]), I18n.t("Remover"), func():
+		if not VideoMotion.remove(key):
+			UIManager.toast(I18n.t("Não foi possível remover a captura."), UIColors.RED)
+		refresh())
+
+
+func _import_motion() -> void:
+	var title := I18n.t("Importar captura")
+	var folder := OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS)
+	if _native_dialog():
+		var err := DisplayServer.file_dialog_show(title, folder, "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_FILE,
+			PackedStringArray(), func(ok: bool, paths: PackedStringArray, _filter: int):
+				if ok and not paths.is_empty() and is_inside_tree():
+					_check_motion.call_deferred(paths[0]))
+		if err == OK:
+			return
+	var dialog := FileDialog.new()
+	dialog.title = title
+	dialog.access = FileDialog.ACCESS_FILESYSTEM
+	dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	dialog.current_dir = folder
+	dialog.add_filter("*.json", "CagePulse")
+	dialog.file_selected.connect(_check_motion)
+	dialog.visibility_changed.connect(func():
+		if not dialog.visible:
+			dialog.queue_free())
+	add_child(dialog)
+	dialog.popup_centered_ratio(0.9)
+
+
+func _check_motion(path: String) -> void:
+	var d := VideoMotion.read(path)
+	if d.is_empty():
+		UIManager.toast(I18n.t("Captura inválida. Selecione o .cpm.json salvo pelo estúdio."), UIColors.RED)
+		return
+	var title := I18n.t("Substituir captura?") if VideoMotion.library().has(d.technique) else I18n.t("Usar esta captura?")
+	var body := "%s  ·  %.2f s\n" % [I18n.t(VideoMotion.NAMES[d.technique]), d.duration]
+	body += I18n.t("%d de %d poses medidas. Contato em %.2f s.") % [d.measured, d.frames.size(), d.duration * d.contact]
+	body += "\n" + I18n.t("Apenas os movimentos ficam no aparelho. A captura não altera o resultado das lutas.")
+	UIManager.confirm(title, body, I18n.t("Importar"), _save_motion.bind(d))
+
+
+func _save_motion(d: Dictionary) -> void:
+	if not VideoMotion.install(d):
+		UIManager.toast(I18n.t("Não foi possível gravar a captura."), UIColors.RED)
+		return
+	UIManager.toast(I18n.t("Captura importada."), UIColors.GREEN)
+	refresh()
+
+
+func _graphics(pc: Node, handheld: bool) -> Control:
+	var card := UIKit.card()
+	var manual := UIKit.vbox(12)
+	var summary := UIKit.label("", "Meta", true)
+	var options := [[str(Profile.AUTO), I18n.t("Automático")],
+		[str(Profile.DETAIL), I18n.t("Equilibrado") if handheld else I18n.t("Qualidade")],
+		[str(Profile.SPEED), I18n.t("Fluido") if handheld else I18n.t("Desempenho")],
+		[str(Profile.MAXIMUM), I18n.t("Máximo")]]
+	var sync := func():
+		manual.visible = AppSettings.graphics_profile(handheld) == Profile.AUTO
+		summary.visible = not manual.visible
+		if AppSettings.graphics_profile(handheld) == Profile.MAXIMUM:
+			summary.text = I18n.t("Ultra fixo. Renderização 3D de até %s com suavização 4×. Exige uma GPU potente.") % ("3840 × 2160" if handheld else "5120 × 2880")
+		elif AppSettings.graphics_profile(handheld) == Profile.DETAIL:
+			summary.text = I18n.t("Meta de 30 FPS para poupar bateria. Sombras e detalhes equilibrados.") if handheld else I18n.t("Meta de 60 FPS com nível de detalhe Ultra.")
+		else:
+			summary.text = I18n.t("Meta de 60 FPS com efeitos reduzidos e sem sombras em tempo real.") if handheld else I18n.t("Meta de 120 FPS com nível de detalhe Alto. Requer uma tela compatível.")
+	card.add_child(UIKit.label(I18n.t("Perfil do celular") if handheld else I18n.t("Perfil do PC"), "H3"))
+	var selector := UIKit.segment(options, str(AppSettings.graphics_profile(handheld)), func(key: String):
+		if handheld:
+			AppSettings.mobile_profile = int(key) as AppSettings.GraphicsProfile
+		else:
+			AppSettings.pc_profile = int(key) as AppSettings.GraphicsProfile
+		if pc != null:
+			pc.apply_frame_limit()
+		else:
+			Engine.max_fps = AppSettings.frame_limit(handheld)
+		AppSettings.save_settings()
+		sync.call())
+	selector.name = "PerfilGrafico"
+	for b: Node in selector.get_child(0).get_children():
+		if b is Button:
+			var fit := func():
+				if not is_instance_valid(b) or b.size.x < 1.:
+					return
+				var font: Font = b.get_theme_font(&"font")
+				var fs := 22
+				while fs>14 and font.get_string_size(b.text,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x>b.size.x-12.:
+					fs -= 1
+				if b.get_theme_font_size(&"font_size")!=fs:
+					b.add_theme_font_size_override(&"font_size",fs)
+			b.resized.connect(fit)
+	card.add_child(selector)
+	card.add_child(summary)
+	card.add_child(manual)
+	if pc != null:
+		pc.add_frame_options(manual)
+	manual.add_child(UIKit.label("Qualidade da luta em 2D e 3D", "H3"))
+	var quality := OptionButton.new()
+	quality.custom_minimum_size.y = 68
+	for value: String in ["Automática", "Desempenho", "Equilibrado", "Alto", "Ultra"]:
+		quality.add_item(I18n.t(value))
+	quality.select(AppSettings.fight_quality + 1)
+	quality.item_selected.connect(func(index: int):
+		AppSettings.fight_quality = index - 1
+		AppSettings.save_settings())
+	manual.add_child(quality)
+	manual.add_child(UIKit.label("Vale a partir da próxima luta. Em caso de travamentos ou aquecimento, escolha Desempenho.", "Meta", true))
+	card.add_child(UIKit.label(I18n.t("No Máximo e na qualidade manual, a resolução fica fixa. A taxa de quadros depende do aparelho."), "Meta", true))
+	card.add_child(UIKit.button(I18n.t("Abrir o Laboratório"), "GhostButton", UIManager.push.bind("laboratorio")))
+	sync.call()
+	return UIKit.card_panel(card)
 
 
 func _world_cover() -> Control:

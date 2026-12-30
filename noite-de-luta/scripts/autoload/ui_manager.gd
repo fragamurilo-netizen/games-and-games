@@ -7,10 +7,13 @@ const SCREENS := {
 	"athlete_select": "res://scripts/ui/screens/athlete_select_screen.gd",
 	"athlete": "res://scripts/ui/screens/athlete_screen.gd",
 	"menu": "res://scripts/ui/screens/menu_screen.gd",
+	"fight_night": "res://scripts/ui/screens/fight_night_screen.gd",
+	"quick_fight": "res://scripts/ui/screens/quick_fight_screen.gd",
 	"boxing": "res://scripts/ui/screens/boxing_screen.gd",
 	"boxing_fight": "res://scripts/ui/screens/boxing_fight_screen.gd",
 	"new_career": "res://scripts/ui/screens/new_career_screen.gd",
 	"hub": "res://scripts/ui/screens/hub_screen.gd",
+	"projects": "res://scripts/ui/screens/projects_screen.gd",
 	"hub_world": "res://scripts/ui/screens/hub_world_screen.gd",
 	"team": "res://scripts/ui/screens/team_screen.gd",
 	"academias": "res://scripts/ui/screens/academies_screen.gd",
@@ -22,6 +25,7 @@ const SCREENS := {
 	"gym": "res://scripts/ui/screens/gym_screen.gd",
 	"fighter": "res://scripts/ui/screens/fighter_screen.gd",
 	"fighter_stats": "res://scripts/ui/screens/fighter_stats_screen.gd",
+	"elencos": "res://scripts/ui/screens/org_rosters_screen.gd",
 	"real_catalog": "res://scripts/ui/screens/real_catalog_screen.gd",
 	"world_editor": "res://scripts/ui/screens/world_editor_screen.gd",
 	"records": "res://scripts/ui/screens/records_screen.gd",
@@ -38,7 +42,9 @@ const SCREENS := {
 	"event": "res://scripts/ui/screens/event_screen.gd",
 	"settings": "res://scripts/ui/screens/settings_screen.gd",
 	"career_editor": "res://scripts/ui/screens/career_editor_screen.gd",
+	"mods": "res://scripts/ui/screens/mods_screen.gd",
 	"credits": "res://scripts/ui/screens/credits_screen.gd",
+	"laboratorio": "res://scripts/ui/screens/lab_screen.gd",
 	"licenses": "res://scripts/ui/screens/licenses_screen.gd",
 	# Os dois papéis (acompanhar o mundo como fã)
 	"titles": "res://scripts/ui/screens/titles_screen.gd",
@@ -49,6 +55,7 @@ const SCREENS := {
 	"results": "res://scripts/ui/screens/results_screen.gd",
 	"highlights": "res://scripts/ui/screens/highlights_screen.gd",
 	"tv_specials": "res://scripts/ui/screens/tv_specials_screen.gd",
+	"tecnicas": "res://scripts/ui/screens/technique_screen.gd",
 	"replay": "res://scripts/ui/screens/replay_screen.gd",
 	"legacy": "res://scripts/ui/screens/legacy_screen.gd",
 	"competicao": "res://scripts/ui/screens/competition_screen.gd",
@@ -78,7 +85,7 @@ const TABS_BY_ROLE := {
 }
 ## Telas de noite: ficam no escuro (paleta e tema escuros) enquanto os menus são claros. A noite do
 ## presidente ("night") saiu daqui na 3.44 (pedido do dono): segue a Aparência, branca no modo claro.
-const DARK_SCREENS := ["talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "boxing", "boxing_fight"]
+const DARK_SCREENS := ["laboratorio", "tecnicas", "talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "fight_night", "quick_fight", "boxing", "boxing_fight"]
 const DARK_THEME := "res://assets/theme/dark_theme.tres"
 const WARMUP := "res://scripts/ui/screen_warmup.gd"
 ## 0: o aquecimento ainda não começou; 1: compilando em segundo plano; 2: pronto.
@@ -769,9 +776,8 @@ func dialog(title: String, body: String, buttons: Array) -> void:
 		v.add_child(bl)
 	# Dois botões lado a lado (confirmar e cancelar), com o principal à direita, como nos
 	# diálogos de console; mais de dois, empilhados.
-	var row: BoxContainer = UIKit.vbox(10)
+	var row: BoxContainer = UIKit.hbox(12) if buttons.size() == 2 else UIKit.vbox(10)
 	if buttons.size() == 2:
-		row = UIKit.hbox(12)
 		buttons = [buttons[1], buttons[0]]
 	for b in buttons:
 		var cb: Callable = b.get("cb", Callable())
@@ -803,6 +809,18 @@ func info(title: String, body: String) -> void:
 # ---------------------------------------------------------------------------
 
 var _toast_live: Control
+var _toast_at := 0
+
+
+## Tocar em qualquer lugar tira o aviso da frente na hora, sem gastar o toque.
+func _input(event: InputEvent) -> void:
+	var press: bool = (event is InputEventMouseButton or event is InputEventScreenTouch) and event.pressed
+	if press and is_instance_valid(_toast_live) and Time.get_ticks_msec() - _toast_at > 120:
+		var p := _toast_live
+		_toast_live = null
+		var tw := p.create_tween()
+		tw.tween_property(p, "modulate:a", 0.0, 0.08)
+		tw.tween_callback(p.queue_free)
 
 
 ## Aviso curto no alto da tela. Um de cada vez: o novo toma o lugar do anterior.
@@ -820,6 +838,7 @@ func toast(text: String, color: Color = UIColors.TEXT) -> void:
 	var bad := color == UIColors.RED
 	var p := PanelContainer.new()
 	_toast_live = p
+	_toast_at = Time.get_ticks_msec()
 	p.theme_type_variation = "Toast"
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# A mesma faixa grafite nos dois modos: a régua da esquerda diz se foi bom, ruim ou só aviso.
@@ -855,7 +874,8 @@ func toast(text: String, color: Color = UIColors.TEXT) -> void:
 			p.resized.connect(func(): p.pivot_offset = Vector2(0, p.size.y))
 		p.scale = Vector2(1.0, 0.6)
 		p.create_tween().tween_property(p, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_interval(clampf(1.3 + text.length() * 0.022, 1.6, 3.2))
+	# Recusa de luta vem em série quando se tenta fechar um card: o aviso passa rápido.
+	tw.tween_interval(clampf(0.7 + text.length() * 0.013, 0.9, 1.9))
 	tw.tween_property(p, "modulate:a", 0.0, 0.2)
 	tw.tween_callback(p.queue_free)
 
@@ -903,6 +923,7 @@ func banner(title: String, lines: Array = []) -> void:
 		_toast_live.queue_free()
 	var p := PanelContainer.new()
 	_toast_live = p
+	_toast_at = Time.get_ticks_msec()
 	p.theme_type_variation = "Toast"
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var v := UIKit.vbox(0)

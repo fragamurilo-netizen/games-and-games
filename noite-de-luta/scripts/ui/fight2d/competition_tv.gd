@@ -20,9 +20,20 @@ var small := BrandLogo.font(730, 87)
 var number := BrandLogo.font(880, 88)
 var signature := ""
 var mirrored := false
+const Package := preload("res://scripts/ui/brand/org_package.gd")
+var package := {}
+var family := "rail"
+var channel := "CAGEPULSE TV"
+var badge := ""
+var motif := ""
 
 
 func configure(look: Dictionary) -> void:
+	package = Package.of(look)
+	family = package.layout
+	motif = package.motif
+	channel = String(package.channel).get_slice(" · ", 0).to_upper()
+	badge = String(package.badge).to_upper()
 	var ident: Dictionary = look.get("ident", {})
 	mirrored = bool(look.get("real",{}).get("mirror", false))
 	signature = OrgMarks.league(ident)
@@ -30,17 +41,14 @@ func configure(look: Dictionary) -> void:
 		signature = String(ident.get("league", look.get("key", "")))
 	# As casas menores herdam o recorte do emblema e o estilo da sua série.
 	cut = String(look.get("cut", "reta"))
-	var pattern := String(look.get("pattern", "grade"))
-	var house := hash([look.get("name", ""), cut, pattern])
-	style = int(FORMATS.get(signature, [TICKET, WINGS, STRIP, MEDALLION][posmod(house, 4)]))
+	var house := {"seal": MEDALLION, "ladder": SHIELD, "split": WINGS, "rail": STRIP, "ticket": TICKET, "mast": FINE, "slant": GOLD}
+	style = int(FORMATS.get(signature, house.get(family, STRIP)))
 	# Mundo real: a família que lembra a transmissão da casa (RealOrgs, ficha "tv").
 	if look.has("tv"):
 		style = int(RealOrgs.TV.get(String(look["tv"]), style))
 	panel = look.get("panel", Color("#111521"))
 	stripe = look.get("stripe", Color("#B09B75"))
-	accent = look.get("accent", Color.WHITE)
-	if accent.get_luminance() < 0.55:
-		accent = accent.lightened(0.42)
+	accent = package.highlight
 	title_font = OrgLook.title_font(look)
 
 
@@ -146,7 +154,7 @@ func layout(w: float, h: float, detail: bool) -> Dictionary:
 	return d
 
 
-func _athlete(ci: CanvasItem, r: Rect2, side: int, name: String, rank: String) -> void:
+func _athlete(ci: CanvasItem, r: Rect2, side: int, name: String, rank: String, painter: FlagView, nation: String) -> void:
 	var corner := UIColors.CORNER_RED if side == 0 else UIColors.CORNER_BLUE
 	var ink := Color.WHITE
 	var pad := 0.065
@@ -182,6 +190,14 @@ func _athlete(ci: CanvasItem, r: Rect2, side: int, name: String, rank: String) -
 			ci.draw_rect(_part(r, 0, 0.9, 1, 0.10), corner.lightened(0.26))
 			y = -0.045
 	var room := _part(r, pad, y, 1.0 - 2 * pad, 1)
+	if painter != null and nation != "" and room.size.x > room.size.y * 3.2:
+		var width := minf(room.size.y * 0.63, room.size.x * 0.146)
+		var right := side == 1 and style != TICKET
+		var x := room.end.x - width if right else room.position.x
+		painter.paint_on(ci, nation, Rect2(x, room.get_center().y - width / 3.0, width, width * 2.0 / 3.0))
+		room.size.x -= width * 1.26
+		if not right:
+			room.position.x += width * 1.26
 	if rank != "":
 		var tag := _part(room, 0, 0.24, 0.17, 0.52)
 		var champ := rank in ["C", "IC"]
@@ -194,26 +210,176 @@ func _athlete(ci: CanvasItem, r: Rect2, side: int, name: String, rank: String) -
 	_text(ci, title_font if title_font != null else small, room, name, 0.54 if style != TICKET else 0.65, ink, align)
 
 
-## Identificação da transmissão no canto superior. A cidade aparece nos
-## primeiros 30 segundos de cada round e sai para liberar o enquadramento.
-func station(ci: CanvasItem, width: float, unit: float, mark: Texture2D, archive: bool, city: String) -> void:
-	var height := clampf(unit * 0.59, 13.0, 31.0)
-	var caption := I18n.t("REPLAY") if archive else I18n.t("AO VIVO")
-	var flag_width := maxf(2.4 * height, small.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, int(height * 0.62)).x + height * 0.6)
-	var mark_width := clampf(OrgMarks.aspect(mark) * 0.62 + 0.54, 1.6, 2.6) * height
-	var flag := Rect2(width - unit * 0.32 - flag_width, unit * 0.32, flag_width, height)
-	var field := Rect2(flag.position.x - mark_width, flag.position.y, mark_width, height)
-	ci.draw_rect(field, Color(panel, 0.96))
-	_logo(ci, _part(field, 0.08, 0.15, 0.84, 0.7), mark)
-	ci.draw_rect(flag, stripe)
-	_text(ci, number, _part(flag, 0.08, 0, 0.84, 1), caption, 0.6, panel)
-	if not city.is_empty():
-		var place := Rect2(field.position.x, field.end.y, flag_width + mark_width, height * 0.76)
-		ci.draw_rect(place, Color(panel, 0.82))
-		_text(ci, small, _part(place, 0.04, 0, 0.92, 1), city.to_upper(), 0.69, Color.WHITE)
+## Gravação no cabeçalho. Desenho vetorial limitado à área do grafismo,
+## independente da resolução das texturas e do recorte do logotipo.
+func _signature(ci: CanvasItem, box: Rect2, ink: Color) -> void:
+	var width := maxf(1.0, box.size.y * 0.065)
+	match motif:
+		"rings","contours","frame":
+			for i in 3:
+				var inset := 0.12 * i
+				var r := _part(box,inset,inset,1-2*inset,1-2*inset)
+				if motif == "frame":
+					ci.draw_rect(r,ink,false,width)
+				else:
+					ci.draw_arc(r.get_center(),r.size.y*0.48,-PI*0.75,PI*0.75,24,ink,width,true)
+		"bracket","steps","horizon","ropes":
+			for i in 3:
+				var span := (0.54 + i * 0.20) if motif == "steps" else (0.61 if i == 1 and motif == "bracket" else 1.0)
+				ci.draw_rect(_part(box,0,0.10+0.33*i,span,0.135),ink)
+		_:
+			var lean := 0.22 if motif not in ["bars","ticks"] else 0.0
+			for i in 4:
+				var pos := box.position + box.size * Vector2(i*0.24,0.90)
+				ci.draw_line(pos, pos+box.size*Vector2(lean,-0.82),ink,width*1.8,true)
+				if motif in ["mesh","teeth","wings"]:
+					ci.draw_line(pos+box.size*Vector2(0,-0.82),pos+box.size*Vector2(lean,0),ink,width,true)
 
 
-func score(ci: CanvasItem, w: float, h: float, mark: Texture2D, data: Dictionary, stat: Dictionary) -> void:
+## A emissora usa a mesma construção das abas no menu da casa. O recorte fica
+## fora da área de texto. Replays recebem sinal próprio mesmo na tela pequena.
+func station(ci: CanvasItem, w: float, u: float, mark: Texture2D, archive: bool) -> void:
+	var h := minf(w * 0.052, maxf(12, u * 0.54))
+	var at := Vector2(w - 0.32 * u, 0.32 * u)
+	var field := Rect2(at.x - h * 5.7, at.y, h * 5.7, h)
+	var live := I18n.t("REPLAY" if archive else "AO VIVO")
+	var stub := _part(field, 0.54, 1, 0.46, 0.76)
+	var tag := _part(field, 0.025, 0.06, 0.23, 0.88)
+	var cap := _part(field, 0.29, 0, 0.68, 1)
+	var backing := Color(panel, 0.94)
+	match family:
+		"seal":
+			var center := field.position + Vector2(h * 0.84, h * 0.87)
+			ci.draw_rect(_part(field, 0.14, 0, 0.86, 1), backing)
+			ci.draw_circle(center, h * 0.84, panel, true, -1, true)
+			ci.draw_arc(center, h * 0.81, 0, TAU, 44, stripe, h * 0.055, true)
+			tag = Rect2(center - Vector2(0.69, 0.49) * h, Vector2(1.38, 0.98) * h)
+			cap = _part(field, 0.32, 0, 0.65, 1)
+		"ladder", "split":
+			ci.draw_rect(_part(field, 0.31, 0, 0.69, 1), backing)
+			ci.draw_rect(_part(field, 0, 0, 0.30, 1.76), panel)
+			tag = _part(field, 0.034, 0.20, 0.231, 1.36)
+			stub = _part(field, 0.31, 1.06, 0.69, 0.70)
+			cap = _part(field, 0.33, 0, 0.65, 1)
+			ci.draw_rect(_part(field, 0, 0, 0.30, 0.08), stripe)
+		"ticket":
+			ci.draw_rect(field, backing)
+			ci.draw_rect(_part(field, 0.268, 0.12, 0.008, 0.76), accent)
+			stub = _part(field, 0, 1, 0.51, 0.76)
+		_:
+			ci.draw_colored_polygon(OrgLook.plate_points(field, cut, true), backing)
+			ci.draw_rect(_part(field, 0.29, 0.92, 0.71, 0.08), stripe)
+			cap = _part(field, 0.29, 0, 0.66, 0.92)
+	if mark == null:
+		_text(ci, number, tag, badge, 0.62, accent)
+	else:
+		_logo(ci, tag, mark)
+	_text(ci, number, cap, channel, 0.60, Color.WHITE)
+	ci.draw_rect(stub, accent if archive else Color(panel, 0.90))
+	if not archive:
+		ci.draw_circle(stub.position + stub.size * Vector2(0.147, 0.50), h * 0.093, Color("#ff4840"), true, -1, true)
+	var label := _part(stub, 0.047, 0, 0.906, 1) if archive else _part(stub, 0.21, 0, 0.745, 1)
+	_text(ci, small, label, live, 0.65, panel if archive else Color.WHITE)
+
+
+## O cronômetro da luta abre e fecha as janelas. Uma pausa ou uma troca de
+## câmera não dispara uma segunda entrada nem avança o tempo das estatísticas.
+func window_at(elapsed: int, remaining: int, archive: bool, boxing: bool) -> String:
+	if archive or elapsed < 16:
+		return "event"
+	if remaining <= 15:
+		return ""
+	if elapsed >= 30 and elapsed < 40:
+		return "reach"
+	if elapsed >= 58 and elapsed < 68:
+		return "record"
+	if elapsed >= 115 and elapsed < 128:
+		return "targets"
+	if elapsed >= 194 and elapsed < 206 and not boxing:
+		return "grappling"
+	if elapsed >= 256 and elapsed < 266:
+		return "targets"
+	return ""
+
+
+func inset(ci: CanvasItem, w: float, u: float, kind: String, meta: Dictionary, card: Array, rows: Array, bug: Dictionary, boxing: bool) -> void:
+	if kind == "":
+		return
+	var h := minf(w * 0.049, maxf(13, u * 0.56))
+	var box := Rect2(u * 0.32, u * 0.32, h * 6.6, h)
+	var paper := Color(panel, 0.93)
+	var line := _part(box, 0, 1, 1, 0.83)
+	if kind == "event":
+		var place := String(meta.get("city","")).to_upper()
+		var event := String(meta.get("event","")).to_upper()
+		var division := I18n.t(String(meta.get("div",""))).to_upper()
+		if event.is_empty():
+			event = String(package.get("name","")).to_upper()
+		# No celular priorize a cidade a uma categoria truncada a meio caminho.
+		if place == "":
+			place = division
+		elif division != "":
+			var both := place + "   /   " + division
+			if small.get_string_size(both, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x < line.size.x * 0.9 - 1.0:
+				place = both
+		ci.draw_colored_polygon(OrgLook.plate_points(box, cut), paper)
+		ci.draw_rect(_part(box, 0, 0, 0.033, 1), stripe)
+		_signature(ci, _part(box, 0.805, 0.18, 0.113, 0.64), Color(accent,0.43))
+		_text(ci, number, _part(box, 0.075, 0, 0.70, 1), event, 0.67, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT)
+		if place != "":
+			ci.draw_rect(line, Color(panel, 0.80))
+			_text(ci, small, _part(line, 0.075, 0, 0.90, 1), place, 0.63, accent, HORIZONTAL_ALIGNMENT_LEFT)
+		return
+	if rows.size() != 2 or card.size() != 2:
+		return
+	var captions: Array
+	var data: Array
+	var heading: String
+	match kind:
+		"targets":
+			captions = ["CABEÇA","CORPO"] if boxing else ["CABEÇA","CORPO","PERNAS"]
+			data = ["h","c","p"]
+			heading = I18n.t("GOLPES CERTOS")
+		"grappling":
+			var attempts := int(rows[0].get("qa",0)) + int(rows[1].get("qa",0))
+			if attempts + int(rows[0].get("sub",0)) + int(rows[1].get("sub",0)) == 0:
+				return
+			captions = ["QUEDAS","TENT. FINAL."]
+			data = ["q","sub"]
+			heading = I18n.t("GRAPPLING")
+		_:
+			captions = ["ENVERGADURA" if kind == "reach" else "CARTEL"]
+			data = []
+			heading = I18n.t("FICHA TÉCNICA")
+	ci.draw_rect(box, paper)
+	ci.draw_rect(_part(box, 0, 0, 0.06, 1), UIColors.CORNER_RED)
+	ci.draw_rect(_part(box, 0.94, 0, 0.06, 1), UIColors.CORNER_BLUE)
+	if not data.is_empty():
+		heading += "   /   R%d" % int(bug.get("r",1))
+	_text(ci, small, _part(box, 0.075, 0, 0.85, 1), heading, 0.57, accent)
+	for i in captions.size():
+		ci.draw_rect(line, Color(panel, 0.94 if i % 2 == 0 else 0.83))
+		_text(ci, small, _part(line, 0.25, 0, 0.50, 1), I18n.t(captions[i]), 0.60, Color.WHITE)
+		for side in 2:
+			var value: String
+			if data.is_empty():
+				value = String(card[side][3 if kind == "reach" else 0])
+			else:
+				value = str(int(rows[side].get(data[i],0)))
+				if data[i] == "q":
+					value += "/%d" % int(rows[side].get("qa",0))
+			_text(ci, number, _part(line, 0.02 if side == 0 else 0.75, 0, 0.23, 1), value, 0.72, Color.WHITE)
+		if kind == "targets":
+			var a := int(rows[0].get(data[i],0))
+			var b := int(rows[1].get(data[i],0))
+			if a+b > 0:
+				var split := a / float(a+b)
+				ci.draw_rect(_part(line,0,0.93,split,0.07),UIColors.CORNER_RED)
+				ci.draw_rect(_part(line,split,0.93,1-split,0.07),UIColors.CORNER_BLUE)
+		line.position.y += line.size.y
+
+
+func score(ci: CanvasItem, w: float, h: float, mark: Texture2D, data: Dictionary, stat: Dictionary, painter: FlagView = null, nations: Array = []) -> void:
 	var title := String(data.get("title", ""))
 	var cells := layout(w, h, title != "" or not stat.is_empty())
 	var clock: Rect2 = cells.clock
@@ -225,6 +391,7 @@ func score(ci: CanvasItem, w: float, h: float, mark: Texture2D, data: Dictionary
 	var rounds := clampi(int(data.get("rounds", 3)), 1, 12)
 	var time := String(data.get("clock", ""))
 	var secs := UfcTv._secs(time)
+	var left := clampf(float(secs) / maxi(1,int(data.get("duration",300))),0.0,1.0)
 	var late := secs > 0 and secs <= 10
 	var unit := minf(w / 12.8, h / 9.6)
 	var inset := 0.08
@@ -237,8 +404,8 @@ func score(ci: CanvasItem, w: float, h: float, mark: Texture2D, data: Dictionary
 			_text(ci, number, _part(ribbon, 0.045, 0, 0.21, 1), stat.va, 0.75, Color.WHITE)
 			_text(ci, number, _part(ribbon, 0.745, 0, 0.21, 1), stat.vb, 0.75, Color.WHITE)
 			_text(ci, small, _part(ribbon, 0.27, 0, 0.46, 1), stat.label, 0.70, accent)
-	_athlete(ci, cells.a, 0, data.get("a", ""), data.get("ta", ""))
-	_athlete(ci, cells.b, 1, data.get("b", ""), data.get("tb", ""))
+	_athlete(ci, cells.a, 0, data.get("a", ""), data.get("ta", ""), painter, nations[0] if nations.size() == 2 else "")
+	_athlete(ci, cells.b, 1, data.get("b", ""), data.get("tb", ""), painter, nations[1] if nations.size() == 2 else "")
 	ci.draw_rect(rd, panel.darkened(0.13))
 	match style:
 		SHIELD:
@@ -280,7 +447,7 @@ func score(ci: CanvasItem, w: float, h: float, mark: Texture2D, data: Dictionary
 			ci.draw_circle(clock.get_center(), radius, panel)
 			ci.draw_arc(clock.get_center(), radius, -PI / 2, 3 * PI / 2, 48, Color(stripe, 0.35), unit * 0.043, true)
 			if secs > 0:
-				ci.draw_arc(clock.get_center(), radius, -PI / 2, -PI / 2 + TAU * minf(secs / 300.0, 1), 48, accent, unit * 0.05, true)
+				ci.draw_arc(clock.get_center(), radius, -PI / 2, -PI / 2 + TAU * left, 48, accent, unit * 0.05, true)
 			inset = 0.18
 		_:
 			ci.draw_colored_polygon(OrgLook.plate_points(crest, cut, true), panel)
@@ -288,6 +455,10 @@ func score(ci: CanvasItem, w: float, h: float, mark: Texture2D, data: Dictionary
 			clock_ink = panel if mirrored else OrgLook.ink_on(accent)
 			ci.draw_rect(_part(rd, 0, 0, 0.07, 1), stripe)
 	_logo(ci, _part(crest, 0.09, 0.08, 0.82, 0.84), mark)
+	if style != MEDALLION:
+		var track := _part(clock, 0.09, 0.914, 0.82, 0.058)
+		ci.draw_rect(track, Color(clock_ink, 0.23))
+		ci.draw_rect(_part(track,0,0,left,1),Color(clock_ink,0.76))
 	if late:
 		clock_ink = Color("#FF6859") if clock_ink.get_luminance() > 0.5 else Color("#991C12")
 	_text(ci, number, _part(clock, inset, 0, 1 - inset * 2, 1), time, 0.45 if style == MEDALLION else 0.68, clock_ink)
@@ -331,6 +502,10 @@ func lower(ci: CanvasItem, w: float, h: float, progress: float, mark: Texture2D,
 	var box := Rect2(w - pw - u * 0.28 if right else u * 0.28, h - ph - u * 0.28, pw, ph)
 	if not AppSettings.reduce_motion:
 		box.position.x += (pw + u * 0.31) * (1.0 - progress) * (1 if right else -1)
+	var cap := _part(box, 0.52 if right else 0.0,-0.237,0.48,0.237)
+	ci.draw_rect(cap,panel)
+	_signature(ci,_part(cap,0.045,0.19,0.085,0.62),accent)
+	_text(ci,small,_part(cap,0.17,0,0.78,1),channel,0.64,Color.WHITE,HORIZONTAL_ALIGNMENT_LEFT)
 	var cc := (UIColors.CORNER_RED if side == 0 else UIColors.CORNER_BLUE) if side >= 0 else stripe
 	var pane := _part(box, 0.21, 0, 0.73, 1)
 	var sig := _part(box, 0.035, 0.24, 0.15, 0.52)
@@ -387,7 +562,7 @@ func tape_slots(w: float, h: float, progress: float, n_rows: int) -> Array:
 		Rect2(card.end.x - width * 0.17 - side * 0.5, top, side, side)]
 
 
-func tape(ci: CanvasItem, w: float, h: float, progress: float, mark: Texture2D, names: Array, rows: Array) -> void:
+func tape(ci: CanvasItem, w: float, h: float, progress: float, mark: Texture2D, names: Array, rows: Array, differences: Dictionary = {}) -> void:
 	if rows.is_empty() or progress <= 0:
 		return
 	var u := minf(w / 12.8, h / 9.6)
@@ -426,5 +601,12 @@ func tape(ci: CanvasItem, w: float, h: float, progress: float, mark: Texture2D, 
 		if n % 2 == 1:
 			ci.draw_rect(line, Color(ink, 0.05))
 		_text(ci, small, _part(line, 0.32, 0, 0.36, 1), I18n.t(row[0]).to_upper(), 0.56, secondary)
-		_text(ci, number, _part(line, 0.04, 0, 0.26, 1), row[1], 0.70, ink)
-		_text(ci, number, _part(line, 0.70, 0, 0.26, 1), row[2], 0.70, ink)
+		var delta := int(differences.get(row[0],0))
+		for side in 2:
+			var slot := _part(line,0.04 if side == 0 else 0.70,0,0.26,1)
+			if (delta > 0 and side == 0) or (delta < 0 and side == 1):
+				var chip := _part(slot,0.70,0.12,0.30,0.76)
+				ci.draw_rect(chip,panel if light else accent)
+				_text(ci,small,chip,"+%d cm" % absi(delta),0.70,Color.WHITE if light else panel)
+				slot = _part(slot,0,0,0.67,1)
+			_text(ci,number,slot,row[side+1],0.70,ink)

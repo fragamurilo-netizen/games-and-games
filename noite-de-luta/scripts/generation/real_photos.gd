@@ -39,6 +39,7 @@ const ONE_CDN := "https://cdn.onefc.com/wp-content/uploads/"
 const UFC_IMAGES := "https://www.ufc.com.br/images/"
 const PFL_HEADSHOTS := "https://pflmma-prod.s3.amazonaws.com/fighters/headshots/"
 ## A grafia da ficha às vezes difere da usada no ranking.
+# edicao_loja: inicio
 const PAGES := {"anthony-romero":"anthony-romero-0", "regina-tarin":"regina-malpica-rivera", "abusupiyan-magomedov":"abus-magomedov",
 	"sharabutdin-magomedov":"shara-magomedov", "beatriz-mesquita":"bia-mesquita",
 	"patricio-pitbull":"patricio-freire", "quinton-jackson":"rampage-jackson"}
@@ -51,6 +52,7 @@ const HEADINGS := {"maheshate-hayisaer":"maheshate", "rong-zhu":"rongzhu", "alat
 ## O endereço sem sufixo é do peso-leve canadense. Só aceitar a
 ## ficha de Los Angeles para o atleta do peso-pena, inclusive ao renovar a foto.
 const HOMONYMS := {"anthony-romero": "Los Angeles"}
+# edicao_loja: fim
 static var _versions := {}
 static var _cleared_at := 0
 
@@ -108,6 +110,19 @@ static func eligible(f: Fighter, w: GameWorld = null) -> bool:
 	if RealWorld.is_real_fighter(f):
 		return true
 	return w != null and f != null and (f.retired or f.vida.has("back")) and RealWorld.is_real(w) and w.fighter(f.id) == f and History.is_legend(w, f)
+
+
+## Chave do rosto e do jeito medidos deste atleta, ou vazio. Na edição da loja o personagem fictício
+## também tem a dele, sem ganhar com isso a busca de fotos do atleta real.
+static func likeness_key(f: Fighter, w: GameWorld = null) -> String:
+	if eligible(f, w) or worn(f):
+		return slug(f.first, f.last)
+	return ""
+
+
+## Personagem da loja com o rosto do próprio jogo. O homônimo de outra liga fica de fora.
+static func worn(f: Fighter) -> bool:
+	return Edition.faces and f != null and f.vida.has("espelho") and not f.vida.has("chave_ligas")
 
 
 ## Alguns homônimos têm ficha real, mas não podem compartilhar uma foto por nome.
@@ -429,7 +444,7 @@ static func _factory_look(f: Fighter, key: String) -> Dictionary:
 
 
 static func portrait_look(f: Fighter, w: GameWorld = null) -> Dictionary:
-	if not eligible(f, w):
+	if likeness_key(f, w) == "":
 		return f.look
 	# Um visual importado ou uma edição sem original guardado já é uma
 	# interpretação completa do jogador.
@@ -563,14 +578,55 @@ static func path_of(f: Fighter) -> String:
 	if f == null:
 		return ""
 	var key := String(f.vida.get("portrait_key", ""))
-	if key.length() == 32 and key.is_valid_hex_number(false):
-		return DIR.path_join("_local_" + key + ".png")
-	return path_for(f.first, f.last)
+	var own := key.length() == 32 and key.is_valid_hex_number(false)
+	if own:
+		var private := DIR.path_join("_local_" + key + ".png")
+		# 4.22: carreira trazida de outro aparelho não traz o retrato particular. A foto baixada
+		# pelo nome vale no lugar dele, em vez da silhueta.
+		if _available(private) or not _by_name(f):
+			return private
+	var packed := ModPacks.photo(f)
+	if packed != "":
+		return packed
+	var path := path_for(f.first, f.last)
+	if _available(path) or not _by_name(f):
+		return path
+	for former: String in _former_paths(f):
+		if _available(former):
+			return former
+	return path
+
+
+## A foto deste atleta é achada pelo nome (o homônimo de outra liga e o personagem espelhado não
+## usam a foto de quem tem o mesmo nome).
+static func _by_name(f: Fighter) -> bool:
+	return RealWorld.is_real_fighter(f) and not f.vida.has("chave_ligas") and not f.vida.has("espelho")
+
+
+## Onde a foto está quando o atleta mudou de nome: no editor da carreira (`vida.nome0`) ou entre
+## uma versão do elenco e outra (a chave das ligas e a ficha do UFCStats não mudam).
+static func _former_paths(f: Fighter) -> Array:
+	var out: Array = []
+	for name: String in [String(f.vida.get("nome0", "")), String(f.vida.get("ligas", "")), RealWorld.name_of_stats(String(f.vida.get("ufcstats", "")))]:
+		if "|" in name:
+			out.append(path_for(name.get_slice("|", 0), name.get_slice("|", 1)))
+	return out
 
 
 ## O retrato local é independente do nome e dos downloads do mundo real.
 static func has_photo(f: Fighter, w: GameWorld = null) -> bool:
 	return f != null and (eligible(f, w) or path_of(f).get_file().begins_with("_local_")) and _available(path_of(f))
+
+
+## Um pacote entrou ou saiu: as fotos dele aparecem ou somem sem reabrir o jogo.
+static func forget_files() -> void:
+	_img_lock.lock()
+	_has.clear()
+	_shown.clear()
+	_shown_order.clear()
+	_master.clear()
+	_img_lock.unlock()
+	rev += 1
 
 
 static func _available(path: String) -> bool:
@@ -583,7 +639,9 @@ static func _available(path: String) -> bool:
 
 ## A foto disponível no aparelho entra na ficha, nas listas e nos cards.
 static func show_photo(f: Fighter, w: GameWorld = null) -> bool:
-	return has_photo(f, w)
+	# O retrato particular continua disponível depois de aplicar as guias.
+	# A preferência por desenho não substitui uma foto oficial.
+	return has_photo(f, w) and (real_identity(f, w) or int(f.look.get("drawn_portrait", 0)) != 1)
 
 
 static func count() -> int:
@@ -929,6 +987,8 @@ static func _save_path(path: String, img: Image, frame: Rect2i, source: Dictiona
 		if m.get("how", "") == "rosto":
 			original = BackgroundCut.cut(original, m.face)
 	var framed := crop(original, frame) if manual else PortraitStandard.apply(img)
+	if framed == null or framed.get_used_rect().size.y < SIDE / 4:
+		framed = crop(img, frame)
 	_mark_manual(path, manual)
 	if framed.save_png(tmp) != OK or DirAccess.rename_absolute(tmp, path) != OK:
 		if FileAccess.file_exists(tmp):
@@ -1027,13 +1087,19 @@ static func _image_at(path: String, px: int) -> Image:
 		if not FileAccess.file_exists(path):
 			return null
 		src = image_from_buffer(FileAccess.get_file_as_bytes(path))
-		if src == null or src.is_empty() or src.get_width() != src.get_height() or not src.get_used_rect().has_area():
+		if src == null or src.is_empty() or not src.get_used_rect().has_area():
 			return null
 		if src.get_format() != Image.FORMAT_RGBA8:
 			src.convert(Image.FORMAT_RGBA8)
+		# Arquivo que não é quadrado (de uma versão antiga ou posto à mão na pasta): entra no padrão.
+		if src.get_width() != src.get_height():
+			src = crop(src)
 		# Foto guardada com uma régua anterior entra no padrão uma vez e é regravada.
 		if not manual_crop(path) and not path.ends_with(".bust.webp") and not path.ends_with(".pose.webp") and not standard_current(path):
-			src = PortraitStandard.apply(src)
+			var ruled := PortraitStandard.apply(src)
+			# O recorte do fundo que apaga a pessoa não pode apagar a foto guardada.
+			if ruled != null and ruled.get_used_rect().size.y >= SIDE / 4:
+				src = ruled
 			if src.save_png(path + ".part") == OK and DirAccess.rename_absolute(path + ".part", path) == OK:
 				_mark_standard(path, true)
 		# Reduzir depois da pré-multiplicação impede que a cor de fundo
@@ -1240,6 +1306,13 @@ static func wanted(include_directory := true) -> Array:
 			seen[k2] = true
 			out.append([String(d["n"]), String(d["s"]), k2])
 	if include_directory:
+		# 4.22: as promessas do Mundo real também estão na carreira e ficavam fora da fila de fotos.
+		for group: Variant in (DataDB._load(RealWorld.PROSPECTS).get("categorias", {}) as Dictionary).values():
+			for e: Variant in group:
+				var k3 := slug(String(e.get("nome", "")), String(e.get("sobrenome", ""))) if e is Dictionary else ""
+				if k3 != "" and not seen.has(k3):
+					seen[k3] = true
+					out.append([String(e.nome), String(e.get("sobrenome", "")), k3])
 		for row: Array in _directory_names():
 			if not seen.has(row[2]):
 				seen[row[2]] = true

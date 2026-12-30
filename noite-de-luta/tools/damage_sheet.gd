@@ -2,11 +2,11 @@ extends SceneTree
 ## Capturas da evolução das marcas no mesmo atleta gerado, com iluminação,
 ## enquadramento e pose fixos. Requer uma janela e saída fora do projeto.
 ## godot --audio-driver Dummy --resolution 480x600 --script res://tools/damage_sheet.gd -- --out=/tmp/dano
-## Opções adicionais --corpo --fem --seed=182 --pais=BRA --qualidade=2 (0 a 3).
+## Opções adicionais --corpo --intervalo --fem --seed=182 --pais=BRA --qualidade=2 (0 a 3).
 ## Em CI use xvfb-run -a com um display de ao menos 480 × 600.
 
 const SIZE := Vector2i(480,600)
-const LABELS := ["inicio","esforco","impacto","acumulo","reduzido","desligado","replay"]
+const LABELS := ["inicio","esforco","impacto","acumulo","reduzido","desligado","replay","intervalo"]
 const TITLE := ["Início","Após esforço","Supercílio","Dano acumulado","Lesões reduzidas","Lesões desligadas"]
 const FONT := preload("res://assets/fonts/BarlowSemiCondensed-Bold.ttf")
 var folder := OS.get_user_data_dir().path_join("dano")
@@ -18,6 +18,7 @@ var captures := [[],[]]
 var failure := 0
 var report := {}
 var full := false
+var interval := false
 
 
 func _initialize() -> void:
@@ -40,6 +41,8 @@ func _start() -> void:
 			division = "F57"
 		elif arg == "--corpo":
 			full = true
+		elif arg == "--intervalo":
+			interval = true
 		elif arg.begins_with("--qualidade="):
 			quality = clampi(int(arg.substr(12)),0,3)
 	if DisplayServer.get_name()=="headless" or DirAccess.make_dir_recursive_absolute(folder)!=OK:
@@ -87,6 +90,8 @@ func _start() -> void:
 	var rec := {}
 	var sim_state := w.rng.state
 	for i in LABELS.size():
+		if i == 7 and (full or not interval):
+			break
 		match i:
 			0:
 				rig.face_marks = Vector4.ZERO
@@ -111,6 +116,13 @@ func _start() -> void:
 				rig.traces.fill(Vector2.ZERO)
 				stage._restore_damage(rec)
 				_check(stage._frame(0.0).damage == rec.damage,"Estado de replay incompleto")
+			7:
+				# Após estancar o fluxo, observar o hematoma sem interferência
+				# dos filetes. A abertura do olho e o corte devem persistir.
+				rig.bleed = 0.
+				rig.advance_tracks(20., true)
+				rig.wear.age_face(20., rig.face_marks)
+				_check(rig.cut > 0. and rig.wear.mature.x > 0., "Intervalo sem lesão")
 		await _capture(i)
 	_check(w.rng.state == sim_state,"As capturas alteraram o sorteio da carreira")
 	view._vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -234,6 +246,9 @@ func _measure(mode: int) -> void:
 	for i in range(1,7):
 		var reference := 0 if i == 1 else (3 if i == 6 else 1)
 		stats[LABELS[i]] = _delta(images[reference],images[i])
+	if not full and interval:
+		stats.intervalo = _delta(images[3],images[7])
+		_check(stats.intervalo.rosto > 100, tag + " sem mudança após estancar o sangue")
 	report[tag] = stats
 	print(tag," · ",stats)
 	var region := "torax" if full else "rosto"
@@ -251,9 +266,13 @@ func _measure(mode: int) -> void:
 
 ## Legendas fora dos quadros para não ocultar nenhuma área de leitura.
 func _sheet() -> void:
+	var steps := [0,1,2,3,4,5]
+	if not full and interval:
+		steps.insert(4,7)
+	var columns := steps.size()
 	var entire := SubViewport.new()
 	entire.disable_3d = true
-	entire.size = Vector2i(6*SIZE.x+7*8,2*(SIZE.y+82)+8)
+	entire.size = Vector2i(columns*(SIZE.x+8)+8,2*(SIZE.y+82)+8)
 	entire.render_target_update_mode = SubViewport.UPDATE_ONCE
 	root.add_child(entire)
 	var plate := Control.new()
@@ -261,17 +280,20 @@ func _sheet() -> void:
 	entire.add_child(plate)
 	var textures := []
 	for mode in 2:
-		for k in 6:
-			textures.append(ImageTexture.create_from_image(captures[mode][k]))
+		for step: int in steps:
+			textures.append(ImageTexture.create_from_image(captures[mode][step]))
 	plate.draw.connect(func() -> void:
 		plate.draw_rect(Rect2(Vector2.ZERO,plate.size),Color("#0F1217"))
 		for mode in 2:
-			for k in 6:
+			for k in columns:
+				var step: int = steps[k]
 				var anchor := Vector2(8+(SIZE.x+8)*k,(SIZE.y+82)*mode)
 				plate.draw_string(FONT,anchor+Vector2(18,51),"%dD" % (mode+2),0,-1,30,Color("#52D5C3"))
-				var title: String = "Costelas" if full and k == 2 else TITLE[k]
+				var title: String = "Intervalo" if step == 7 else TITLE[step]
+				if full and step == 2:
+					title = "Costelas"
 				plate.draw_string(FONT,anchor+Vector2(88,53),title,0,-1,37,Color("#F9F9F8"))
-				plate.draw_texture(textures[mode*6+k],anchor+Vector2(0,82)))
+				plate.draw_texture(textures[mode*columns+k],anchor+Vector2(0,82)))
 	for i in 3:
 		await process_frame
 	var img := entire.get_texture().get_image()

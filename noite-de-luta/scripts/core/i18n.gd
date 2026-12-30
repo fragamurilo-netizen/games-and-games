@@ -69,11 +69,12 @@ static var _signage := {}
 
 static func in_world(text: String) -> String:
 	if text.length() < 2 or not MirrorWorld.ready():
-		return text
+		return ModPacks.sign(text) if Edition.store and text.length() > 1 else text
 	if not _signage.has(text):
 		if _signage.size() >= 4096:
 			_signage.clear()
 		_signage[text] = MirrorBrands.mask(text).replace("Fight Nights", "Nightfall").replace("Fight Night", "Nightfall")
+		_signage[text] = ModPacks.sign(_signage[text])
 	return _signage[text]
 
 

@@ -1,4 +1,6 @@
 extends BaseScreen
+const Headlines := preload("res://scripts/ui/components/world_headlines.gd")
+const ProjectsPanel := preload("res://scripts/ui/screens/projects_screen.gd")
 const Desk := preload("res://scripts/ui/season_desk.gd")
 var _desk_open := false
 var _desk_goal := ""
@@ -30,6 +32,7 @@ func refresh() -> void:
 	screen_subtitle = GameWorld.week_short(w.week)
 	UIManager.refresh_chrome()
 	var c := reset()
+	c.add_child(Headlines.nav())
 	var t := w.user_team()
 	var mine := w.user_fighters()
 	c.add_theme_constant_override(&"separation", UITokens.S2)
@@ -52,6 +55,7 @@ func refresh() -> void:
 		c.add_child(_lineup(w, t, mine, market_step))
 	if guide != null:
 		c.add_child(guide)
+	c.add_child(ProjectsPanel.shortcut(w))
 	c.add_child(Desk.shortcut(w, _toggle_desk, _desk_open))
 	if _desk_open:
 		var desk := Desk.new()
@@ -66,8 +70,9 @@ func refresh() -> void:
 	c.add_child(MenuKit.decisions(w, refresh, 1 if has_bout or guide != null else 2, covered))
 	if not Assistant.who(w).is_empty():
 		c.add_child(Secretary.make(w))
+	c.add_child(Headlines.new().setup(w))
 	c.add_child(_world_link(w, t, mine))
-	columnize(c, 0, 2, pending.size() + hero)
+	columnize(c, 0, 2, pending.size() + hero + 1)
 	SeasonKit.celebrate(w)
 	DashKit.scenario_end(w)
 	var foot := footer()
@@ -237,24 +242,7 @@ func _next_fight_body(w: GameWorld, best: Bout, who: Fighter, ev: FightEvent, le
 ## do Mercado. Depois, a condição de quem está na equipe, começando pelos lesionados.
 func _lineup(w: GameWorld, t: Team, mine: Array, market_step: bool) -> Control:
 	var free := mine.is_empty()
-	var group := mine.duplicate()
-	if free:
-		var y := w.year()
-		var m := w.month()
-		for f: Fighter in w.fighters.values():
-			if f.team_id >= 0 or f.retired or f.stage(y, m) != "amador":
-				continue
-			var pos := group.bsearch_custom(f, func(a: Fighter, b: Fighter) -> bool: return a.level() > b.level(), false)
-			if pos < 4:
-				group.insert(pos, f)
-				if group.size() > 4:
-					group.pop_back()
-	else:
-		group.sort_custom(func(a: Fighter, b: Fighter) -> bool:
-			if a.injury.is_empty() != b.injury.is_empty():
-				return b.injury.is_empty()
-			return a.condition < b.condition)
-		group = group.slice(0, 4)
+	var group := Headlines.lineup(w,mine)
 	var width := content_width() / 2.0 - 60 if UILayout.columns_for(content_width()) > 1 else content_width() - 40
 	var panel := UIKit.ink_card(func(card: VBoxContainer):
 		var head := UIKit.hbox(UITokens.S2)
@@ -290,9 +278,9 @@ func _world_link(w: GameWorld, t: Team, mine: Array) -> Control:
 		rank = "—"
 	var v := UIKit.vbox(UITokens.S1)
 	var goal := Scenarios.line(w)
-	var items := [["globe", I18n.t("Mundo"), UIManager.push.bind("hub_world"), I18n.t("Temporada, agenda, Combate e notícias")]]
+	var items := [["globe", I18n.t("Resumo"), UIManager.push.bind("hub_world"), I18n.t("Temporada, agenda, Combate e notícias")]]
 	items.append(["belt", "Circuito mundial", UIManager.push.bind("circuito"), "Agenciar lutas e ver cards"])
-	items.append(["play", "CagePulse TV", UIManager.push.bind("highlights"), I18n.t("Lutas e especiais")])
+
 	if Assistant.who(w).is_empty():
 		items.push_front(["user", I18n.t("Assistente"), UIManager.push.bind("assistant"), I18n.t("Agenda e candidatos")])
 	var actions := MenuKit.grid(items, content_width())
@@ -311,7 +299,7 @@ func _world_link(w: GameWorld, t: Team, mine: Array) -> Control:
 		numbers.add_child(stat)
 	summary.add_child(numbers)
 	var stats := UIKit.tap_row(UIKit.margin(summary, 14, 6, 14, 6), func(): UIManager.push("hub_world"))
-	stats.find_child("Tap", true, false).accessibility_name = I18n.t("Mundo")
+	stats.find_child("Tap", true, false).accessibility_name = I18n.t("Resumo")
 	stats.custom_minimum_size.y = UITokens.H_BUTTON
 	v.add_child(stats)
 	return v

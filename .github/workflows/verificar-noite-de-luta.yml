@@ -16,8 +16,8 @@ concurrency:
 jobs:
   verificar:
     runs-on: ubuntu-24.04
-    # Leva uns 23 minutos na máquina rápida e passou de 30 na lenta. O mesmo teto dos trabalhos longos.
-    timeout-minutes: 45
+    # Leva uns 23 minutos na máquina rápida e passou de 45 na mais lenta (tudo 1,5 vez mais devagar).
+    timeout-minutes: 70
     defaults:
       run:
         working-directory: noite-de-luta
@@ -36,9 +36,21 @@ jobs:
         run: bash tools/ci_run.sh compilar res://tools/check_scripts.gd
       - name: Lutas (amostra do motor)
         run: bash tools/ci_run.sh lutas res://tools/fight_soak.gd -- --n=60
+      - name: Controle direto, tática e resultado da carreira
+        run: |
+          bash tools/ci_run.sh controle res://tools/direct_engine_test.gd
+          bash tools/ci_run.sh defesa res://tools/grapple_control_test.gd
+          bash tools/ci_run.sh escolas res://tools/direct_school_test.gd
+          bash tools/ci_run.sh perfis-graficos res://tools/platform_quality_test.gd
+          bash tools/ci_run.sh brechas res://tools/direct_openings_probe.gd
+          bash tools/ci_run.sh trocacao res://tools/direct_striking_probe.gd
+          bash tools/ci_run.sh luta-agarrada res://tools/direct_grapple_probe.gd
+          bash tools/ci_run.sh tatica-direta res://tools/direct_tactics_test.gd
+          bash tools/ci_run.sh carreira-direta res://tools/direct_career_test.gd
       - name: Faltas, lesões, fôlego e córner
         run: |
           bash tools/ci_run.sh incidentes res://tools/incident_probe.gd -- --n=40 --check
+          bash tools/ci_run.sh placar-golpes res://tools/placar_golpes_probe.gd -- --n=80 --check
           bash tools/ci_run.sh corner res://tools/design_shots.gd -- --runner=corner_minute_runner
       - name: Mundo por um ano (empresário)
         run: bash tools/ci_run.sh mundo-empresario res://tools/world_sim.gd -- --weeks=52
@@ -47,6 +59,10 @@ jobs:
       - name: Pés no chão nas animações
         run: |
           bash tools/ci_run.sh pes res://tools/feet_scan.gd
+          bash tools/ci_run.sh dedos-2d res://tools/hand_foot_2d_probe.gd
+          bash tools/ci_run.sh dedos-3d res://tools/hands_feet_3d_probe.gd
+          bash tools/ci_run.sh arcos res://tools/striking_arc_probe.gd
+          bash tools/ci_run.sh gestos res://tools/grapple_motion_probe.gd
           grep -qE "TOTAL quadros=[0-9]+ ruins=0$" "$RUNNER_TEMP/ndl-pes.log" || { echo "::error title=pes::há quadros com o pé para trás"; exit 1; }
       - name: Saves de versões anteriores
         run: |
@@ -70,14 +86,24 @@ jobs:
         run: |
           bash tools/ci_run.sh boxe-motor res://tools/boxing_match_probe.gd
           bash tools/ci_run.sh boxe-mundo res://tools/boxing_world_probe.gd
+          bash tools/ci_run.sh boxe-camp res://tools/boxing_camp_probe.gd
+          bash tools/ci_run.sh boxe-gym res://tools/boxing_gym_probe.gd
+          bash tools/ci_run.sh boxe-weeks res://tools/boxing_weeks_probe.gd
+          bash tools/ci_run.sh boxe-ring res://tools/boxing_ring_probe.gd
+          bash tools/ci_run.sh boxe-ui-gym res://tools/design_shots.gd -- --runner=boxing_gym_runner
+          bash tools/ci_run.sh boxe-ui-weeks res://tools/design_shots.gd -- --runner=boxing_weeks_runner
+          bash tools/ci_run.sh boxe-ui-corner res://tools/design_shots.gd -- --runner=boxing_corner_runner
+          bash tools/ci_run.sh boxe-ui-voice res://tools/design_shots.gd -- --runner=boxing_voice_runner
           bash tools/ci_run.sh boxe-telas res://tools/design_shots.gd -- --runner=boxing_runner
       - name: Mundo real
         run: |
+          bash tools/ci_run.sh versao-pessoal res://tools/versao_pessoal_test.gd
           bash tools/ci_run.sh mundo-real res://tools/real_world_test.gd -- --semanas=8
           bash tools/ci_run.sh historico-real res://tools/historico_real_probe.gd
           bash tools/ci_run.sh cinturoes res://tools/cinturoes_probe.gd -- --semanas=26
           bash tools/ci_run.sh ranking-painel res://tools/ranking_probe.gd -- --semanas=26 --exemplos=0
           bash tools/ci_run.sh casas res://tools/casas_test.gd -- --semanas=8
+          bash tools/ci_run.sh carreira-viva res://tools/carreira_viva_test.gd -- --semanas=4
       - name: Elenco, agenda e cards do UFC
         run: |
           bash tools/ci_run.sh ufc-carreiras res://tools/ufc_start_probe.gd
@@ -88,21 +114,26 @@ jobs:
           bash tools/ci_run.sh ufc-contratos res://tools/ufc_contract_probe.gd
           bash tools/ci_run.sh talentos res://tools/design_shots.gd -- --runner=talent_runner
           bash tools/ci_run.sh perfis-reais res://tools/design_shots.gd -- --runner=athlete_files_runner
+          bash tools/ci_run.sh leitura-atleta res://tools/design_shots.gd -- --runner=leitura_atleta_runner
           bash tools/ci_run.sh placares res://tools/competition_tv_probe.gd
           bash tools/ci_run.sh nomes-e-trajetorias res://tools/athlete_generation_probe.gd
+          bash tools/ci_run.sh fichas res://tools/roster_scale_probe.gd -- --n=250 --seed=2027 --samples=120 --limit-mb=4000
       - name: Fotos do Mundo real
         run: |
           bash tools/ci_run.sh fotos-reais res://tools/real_photos_test.gd
+          XDG_DATA_HOME="$RUNNER_TEMP/fotos-salvas" bash tools/ci_run.sh fotos-salvas res://tools/design_shots.gd -- --runner=foto_salva_runner
           bash tools/ci_run.sh trava-fotos res://tools/photo_lock_probe.gd
           bash tools/ci_run.sh fontes-fotos res://tools/photo_sources_test.gd
           bash tools/ci_run.sh padrao-retrato res://tools/portrait_standard_test.gd
+          bash tools/ci_run.sh indice-de-rostos res://tools/portrait_cast_probe.gd
           bash tools/ci_run.sh galeria res://tools/real_photo_gallery_test.gd
           bash tools/ci_run.sh galeria-tela res://tools/design_shots.gd -- --runner=real_photo_gallery_runner
           bash tools/ci_run.sh cartel res://tools/record_fetcher_probe.gd
   # Os testes de transmissão e da luta podem correr em paralelo com os de save.
   transmissao:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # Leva uns 24 minutos na máquina rápida e passou de 30 na mais lenta.
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: noite-de-luta
@@ -150,12 +181,46 @@ jobs:
           bash tools/ci_run.sh colisao res://tools/collision_probe.gd
           bash tools/ci_run.sh impacto res://tools/impact_probe.gd
           bash tools/ci_run.sh reacao res://tools/hit_reaction_probe.gd
+          bash tools/ci_run.sh leitura-guarda res://tools/guard_reaction_probe.gd
       - name: Articulações, quedas, octógono e ferimentos
         run: |
           bash tools/ci_run.sh juntas res://tools/limb_probe.gd
           bash tools/ci_run.sh quedas res://tools/ragdoll_probe.gd
           bash tools/ci_run.sh octogono res://tools/octagon_probe.gd
           bash tools/ci_run.sh ferimentos res://tools/damage_probe.gd
+          bash tools/ci_run.sh fluidos res://tools/liquid_probe.gd
+          bash tools/ci_run.sh anatomia-3d res://tools/anatomy_3d_probe.gd
+          bash tools/ci_run.sh volume-em-movimento res://tools/muscle_light_probe.gd
+          bash tools/ci_run.sh luz-da-arena res://tools/arena_depth_probe.gd
+          bash tools/ci_run.sh luz-da-luta res://tools/fight_light_probe.gd -- --ultra
+          bash tools/ci_run.sh contato-3d res://tools/strike_contact_3d_probe.gd
+          bash tools/ci_run.sh contato-3d-30 res://tools/strike_contact_3d_probe.gd -- --hz=30
+          bash tools/ci_run.sh contato-boxe-3d res://tools/strike_contact_3d_probe.gd -- --boxing
+          bash tools/ci_run.sh contato-boxe-3d-30 res://tools/strike_contact_3d_probe.gd -- --boxing --hz=30
+          bash tools/ci_run.sh resposta-impacto res://tools/contact_response_probe.gd
+          bash tools/ci_run.sh abertura-base res://tools/step_drag_probe.gd
+          bash tools/ci_run.sh captura-video res://tools/video_motion_probe.gd
+          bash tools/ci_run.sh pesagem-frontal res://tools/lineup_pose_probe.gd
+          bash tools/ci_run.sh encarada-3d res://tools/faceoff_pose_probe.gd
+          bash tools/ci_run.sh costas-3d res://tools/back_control_3d_probe.gd
+          bash tools/ci_run.sh proporcoes-foto res://tools/photo_calibration_probe.gd
+          bash tools/ci_run.sh medidas-automaticas res://tools/body_capture_probe.gd
+          bash tools/ci_run.sh relevo-membros res://tools/limb_shape_probe.gd
+          bash tools/ci_run.sh contorno-membros res://tools/limb_contour_probe.gd
+          bash tools/ci_run.sh perfis-corpo res://tools/body_profiles_probe.gd
+          bash tools/ci_run.sh proporcoes res://tools/athlete_proportions_probe.gd
+          bash tools/ci_run.sh direcao-impacto res://tools/impact_direction_probe.gd
+          bash tools/ci_run.sh cadeia-soco res://tools/punch_chain_probe.gd
+          bash tools/ci_run.sh movimento-chute res://tools/kick_motion_3d_probe.gd
+          bash tools/ci_run.sh disputa-clinch res://tools/clinch_motion_probe.gd
+          bash tools/ci_run.sh impacto-calcao res://tools/shorts_impact_3d_probe.gd
+          bash tools/ci_run.sh ajuste-calcao res://tools/kit_fit_3d_probe.gd
+          bash tools/ci_run.sh transferencia-peso res://tools/kinetic_chain_probe.gd
+          bash tools/ci_run.sh transferencia-boxe res://tools/kinetic_chain_probe.gd -- --boxing --south
+          bash tools/ci_run.sh fisico-individual res://tools/physique_3d_probe.gd
+          bash tools/ci_run.sh identidade-facial res://tools/face_identity_3d_probe.gd
+          bash tools/ci_run.sh uniforme-boxe-3d res://tools/boxing_kit_3d_probe.gd
+          bash tools/ci_run.sh pele-3d res://tools/skin_sheet.gd
       - name: Academia, notícias, redes e pesagem
         run: |
           bash tools/ci_run.sh sala res://tools/gym_session_probe.gd
@@ -169,18 +234,29 @@ jobs:
           bash tools/ci_run.sh tranco res://tools/tranco_probe.gd
           bash tools/ci_run.sh retrato res://tools/face_proportion_probe.gd
           bash tools/ci_run.sh retrato-fem res://tools/face_proportion_probe.gd -- --fem
+          bash tools/ci_run.sh pessoas res://tools/pessoas_probe.gd
           bash tools/ci_run.sh atelie res://tools/atelier_probe.gd
           bash tools/ci_run.sh tatuagens res://tools/ink_studio_probe.gd
           bash tools/ci_run.sh musica-entrada res://tools/entrance_music_test.gd
+          bash tools/ci_run.sh estilo-real res://tools/estilo_real_test.gd
+          bash tools/ci_run.sh distancia-soco res://tools/distancia_soco_probe.gd
           bash tools/ci_run.sh arena-3d res://tools/arena_probe.gd
           bash tools/ci_run.sh corpo-3d res://tools/corpo_medidas_probe.gd
           bash tools/ci_run.sh rosto-3d res://tools/rosto_medidas_probe.gd
           bash tools/ci_run.sh entradas res://tools/ringside_probe.gd
+          bash tools/ci_run.sh parada-e-grade res://tools/parada_probe.gd
       - name: Editor de carreira, finanças, comissão e marcas
         run: |
           bash tools/ci_run.sh editor-carreira res://tools/career_editor_probe.gd
+          bash tools/ci_run.sh modelos-atleta res://tools/athlete_preset_test.gd
+          XDG_DATA_HOME="$RUNNER_TEMP/colecoes" bash tools/ci_run.sh colecoes res://tools/athlete_collections_test.gd
+          XDG_DATA_HOME="$RUNNER_TEMP/colecoes-ui" bash tools/ci_run.sh colecoes-ui res://tools/design_shots.gd -- --runner=athlete_collections_runner
+          bash tools/ci_run.sh palco-direto res://tools/direct_stage_probe.gd
+          bash tools/ci_run.sh controle-gamepad res://tools/direct_gamepad_test.gd
+          bash tools/ci_run.sh cabine res://tools/design_shots.gd -- --runner=live_commentary_runner
           bash tools/ci_run.sh criar-atleta res://tools/design_shots.gd -- --runner=scout_runner
           bash tools/ci_run.sh estudio res://tools/design_shots.gd -- --runner=look_studio_runner
+          bash tools/ci_run.sh modelagem-3d res://tools/design_shots.gd -- --runner=identity_3d_runner
           bash tools/ci_run.sh fluxo-caixa res://tools/cash_plan_probe.gd
           bash tools/ci_run.sh comissao res://tools/staff_week_probe.gd
           bash tools/ci_run.sh marcas res://tools/logo_studio_probe.gd
@@ -205,6 +281,13 @@ jobs:
         run: bash tools/ci_run.sh rivalidades res://tools/rivalry_test.gd
       - name: Reality
         run: bash tools/ci_run.sh reality res://tools/reality_test.gd
+      - name: Exibição isolada e luta direta na carreira
+        run: |
+          XDG_DATA_HOME="$RUNNER_TEMP/exibicao" bash tools/ci_run.sh exibicao res://tools/design_shots.gd -- --runner=quick_fight_runner
+          XDG_DATA_HOME="$RUNNER_TEMP/noite" bash tools/ci_run.sh noite res://tools/design_shots.gd -- --runner=fight_night_runner
+          XDG_DATA_HOME="$RUNNER_TEMP/corner-atleta" bash tools/ci_run.sh atleta-abertura res://tools/design_shots.gd -- --runner=athlete_corner_runner
+          bash tools/ci_run.sh mercado-divisoes res://tools/division_market_test.gd
+          XDG_DATA_HOME="$RUNNER_TEMP/direto" bash tools/ci_run.sh luta-direta res://tools/design_shots.gd -- --runner=direct_fight_runner
       - name: Contagem de toques (caminhos comuns na interface)
         run: |
           bash tools/ci_run.sh toques res://tools/design_shots.gd -- --runner=tap_count_runner
@@ -239,6 +322,41 @@ jobs:
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP/i18n.txt" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
+  # A versão da Play Store: monta a cópia fictícia, procura sobras de nomes reais e joga nela.
+  edicao-loja:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: noite-de-luta
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache@v5
+        with:
+          path: ~/.local/bin/godot
+          key: godot-4.7.2-linux-x86_64
+      - name: Preparar o Godot
+        run: |
+          bash tools/setup_godot.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Pacotes da aba Mods na versão pessoal
+        run: XDG_DATA_HOME="$RUNNER_TEMP/mods" bash tools/ci_run.sh mods res://tools/mod_packs_test.gd
+      - name: Montar e conferir a edição da loja
+        run: |
+          python3 tools/espelho_elenco.py --check
+          bash tools/edicao_loja.sh "$RUNNER_TEMP/loja"
+          godot --headless --path "$RUNNER_TEMP/loja" --import
+      - name: Jogar na edição da loja
+        run: |
+          cd "$RUNNER_TEMP/loja"
+          bash tools/ci_run.sh loja-compilar res://tools/check_scripts.gd
+          XDG_DATA_HOME="$RUNNER_TEMP/loja-mods" bash tools/ci_run.sh loja-mods res://tools/mod_packs_test.gd
+          XDG_DATA_HOME="$RUNNER_TEMP/loja-telas" bash tools/ci_run.sh loja-telas res://tools/design_shots.gd -- --runner=mods_shots_runner --pacote="$GITHUB_WORKSPACE/noite-de-luta/mods/oficial-1.cagemod"
+          bash tools/ci_run.sh loja-empresario res://tools/world_sim.gd -- --weeks=16
+          bash tools/ci_run.sh loja-presidente res://tools/world_sim.gd -- --weeks=16 --role=presidente
+          bash tools/ci_run.sh loja-atleta res://tools/direct_career_test.gd
+          bash tools/ci_run.sh loja-boxe res://tools/design_shots.gd -- --runner=boxing_runner
   # Portão de dez anos (tools/decade_gate.gd): o mundo anda dez anos sozinho nos dois papéis e
   # reprova se a população, o mercado de livres, a fama, o nível dos campeões, o jeito como as lutas
   # terminam, o tempo da semana ou o save saírem da régua. Corre ao lado da verificação.
@@ -298,6 +416,8 @@ jobs:
       - name: Perfis e resposta ao adversário
         run: |
           bash tools/ci_run.sh geracao res://tools/geracao_probe.gd
+          bash tools/ci_run.sh cartel-circuito res://tools/design_shots.gd -- --runner=cartel_circuito_test
+          bash tools/ci_run.sh cartel-circuito-ficticio res://tools/design_shots.gd -- --runner=cartel_circuito_test --ficticio
           bash tools/ci_run.sh estilos res://tools/style_match_probe.gd -- --seed=270 --n=20
       - name: Contato, movimento, transmissão, som e geração de atletas
         run: |

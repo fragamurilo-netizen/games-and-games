@@ -105,6 +105,11 @@ static func _unpack_stats(v: Variant) -> Variant:
 var _res_pack: Dictionary = {}
 
 
+func drop_diagnostics() -> void:
+	result.erase("tape")
+	_res_pack.erase("tape")
+
+
 func to_dict() -> Dictionary:
 	var res := result
 	if result.has("stats"):

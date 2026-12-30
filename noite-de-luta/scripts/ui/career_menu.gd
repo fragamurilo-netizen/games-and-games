@@ -1,4 +1,6 @@
 extends RefCounted
+const OfferPreview := preload("res://scripts/ui/components/offer_preview.gd")
+
 ## Componentes dos menus da carreira. As áreas de toque incluem a legenda e o ícone.
 
 static func _link(inner: Control, cb: Callable, label: String, detail: String = "", bg := Color.TRANSPARENT) -> PanelContainer:
@@ -143,6 +145,7 @@ static func _offer(w: GameWorld, m: Dictionary, refresh: Callable) -> Control:
 		h.add_child(desc)
 		card.add_child(_link(h, InboxKit.run.bind(w, m, refresh), m.t, m.x))
 		var actions := UIKit.hbox(UITokens.S1)
+		OfferPreview.append_to(card, w, offer, true)
 		for spec: Dictionary in InboxKit.buttons(w, m, refresh):
 			var button := UIKit.button(spec.text, InboxKit.card_style(spec.style), spec.cb)
 			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL

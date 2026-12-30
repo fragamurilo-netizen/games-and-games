@@ -19,8 +19,41 @@ var caution := 0.0
 var breather := 0.0
 var pressure := 0.0
 var next_read := 0.0
+## Preferências calculadas uma vez com a ficha desta noite. Os ajustes
+## de curto prazo abaixo dependem só das respostas que o atleta viu.
+var lead := 0.0
+var cut := 0.0
+var tie := 0.0
+var probes := 0.0
+var refused := 0.0
+var frames := 0.0
 var _last_call := ""
 var _next_call := 0.0
+
+
+func style(traits: Dictionary, span: float, jab: float, clinch: float, movement: float) -> void:
+	var long_game := maxf(float(traits.get("blitz", 0.0)), float(traits.get("counter", 0.0)))
+	var fence := float(traits.get("cage", 0.0))
+	var chain := float(traits.get("chain", 0.0))
+	var inside := maxf(fence, maxf(float(traits.get("throws", 0.0)), float(traits.get("plum", 0.0))))
+	# Um atleta de fora mede para manter a ponta do golpe. Quem emenda
+	# a queda também usa a mão da frente para provocar uma guarda alta.
+	lead = clampf(0.28 + 0.41 * long_game + 0.18 * chain + 0.23 * span + (jab - 65.0) / 97.0, 0.0, 1.0)
+	cut = clampf(0.12 + 0.61 * fence + 0.28 * chain + 0.32 * float(traits.get("volume", 0.0))
+			+ (movement - 60.0) / 115.0 - 0.19 * long_game, 0.0, 1.0)
+	tie = clampf(0.10 + 0.70 * inside + 0.15 * chain + (clinch - 62.0) / 90.0, 0.0, 1.0)
+
+
+## Repetir a mesma extensão expõe o tempo da volta. Uma leitura errada
+## pesa por algumas trocas e perde força ao variar o ataque.
+func probe_risk() -> float:
+	return 0.58 * smoothstep(1.1, 3.2, probes) + 0.42 * smoothstep(0.85, 2.1, refused)
+
+
+func probe_rate(distance: int) -> float:
+	if distance >= 2:
+		return 0.0
+	return (0.035 + 0.15 * lead + 0.06 * prepare) * (1.0 if distance == 0 else 0.62) * (1.0 - 0.82 * probe_risk())
 
 
 static func line(zone: String) -> int:
@@ -68,6 +101,9 @@ func defend(defense: String) -> void:
 func decay(dt: float, standing: bool) -> void:
 	opening = opening * exp(-dt / 8.0) if standing else 0.0
 	var keep := exp(-dt / 68.0)
+	probes *= exp(-dt / 36.0)
+	refused *= keep
+	frames *= keep
 	attempts *= keep
 	hits *= keep
 	counters *= keep
@@ -78,6 +114,9 @@ func decay(dt: float, standing: bool) -> void:
 func interval() -> void:
 	# A instrução muda e o esforço agudo baixa. Parte da memória
 	# permanece, mas um padrão velho perde valor no novo assalto.
+	probes = 0.0
+	refused *= 0.4
+	frames *= 0.4
 	attempts *= 0.58
 	hits *= 0.58
 	counters *= 0.37

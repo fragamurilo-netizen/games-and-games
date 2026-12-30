@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; connect-src blob:; media-src blob:; worker-src blob:; img-src blob: data:">
+<title>CagePulse · Estúdio de captura</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--red:#e52c40;--edge:#333842;--cal:#ffcc60}
+body{margin:0;background:#101217;color:#f4f4f6;font:15px/1.44 system-ui,sans-serif}
+header{display:flex;border-bottom:1px solid var(--edge);align-items:center;gap:14px;padding:15px 4vw;background:#0c0d10}
+header strong{font:bold italic 24px Impact,system-ui;letter-spacing:-1px}
+strong i{color:var(--red)}
+header span{margin-left:auto;color:#76dec3;font-size:12px;text-transform:uppercase;letter-spacing:1px}
+main,footer{max-width:1320px;margin:auto;padding:18px 4vw}
+h1{font-size:clamp(21px,3vw,32px);margin:4px 0;letter-spacing:-.7px}
+p{color:#c4c7cf;margin:5px 0 14px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,334px);gap:20px;align-items:start}
+.sidebar{padding:17px;background:#1b1e25;border-top:3px solid var(--red)}
+label{display:block;margin-bottom:9px;font-size:13px;font-weight:600}
+button,select,input:not([type=range]),a{display:block;border:1px solid #474c59;color:#fff;padding:10px 11px;min-height:43px;font:inherit;background:#282c36;width:100%;margin-top:4px;border-radius:4px}
+button,a{text-align:center;font-weight:650;cursor:pointer;text-decoration:none}
+.primary{background:#c5162e;border-color:var(--red)}
+:disabled{opacity:.5;cursor:default}
+a[hidden],button[hidden],video{display:none}
+canvas{width:100%;background:#06080c;display:block;aspect-ratio:16/9;touch-action:none;cursor:crosshair}
+.seek{display:flex;align-items:center;gap:12px;font:13px ui-monospace,monospace;padding:13px 0}
+input[type=range]{width:100%;accent-color:var(--red);flex:1;min-width:1px}
+.seek button{width:52px;min-height:36px;margin:0}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+#example{flex:0 1 34%;align-self:center;font-size:14px;color:#ffdb91}small,footer{color:#a7adbb;font-size:13px}
+#message{padding:12px 13px;border-left:3px solid var(--cal);background:#1c2027;color:#eef0f2;font-size:14px;overflow-wrap:anywhere}
+#message.ok{border-color:#76dec3}
+#progress{width:100%;height:5px;accent-color:var(--cal)}
+.guide{border:1px solid var(--edge);padding:12px;margin-top:12px;color:#d5d9e1}
+.guide b{color:var(--cal)}
+summary{cursor:pointer}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:810px){.grid{grid-template-columns:1fr}.sidebar{padding:14px}header strong{font-size:20px}main{padding:12px 4vw}header span{font-size:10px}}
+[hidden]{display:none!important}
+nav{max-width:520px;margin:0 0 18px}
+.mode button{color:#b4bbca;background:#1c1f26;border:0;border-radius:0;border-bottom:3px solid transparent}
+.mode button[aria-pressed=true]{border-color:var(--red);color:white;background:#282c35}
+#scanCanvas{height:clamp(360px,62vh,755px);aspect-ratio:auto;object-fit:contain;cursor:default;background:radial-gradient(#222733,#080b10)}
+#scanTable{margin:12px 0 16px}
+#scanTable div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--edge);font-size:14px;padding:6px 0;color:#c5cbd6}
+#scanTable strong{color:white;font-variant-numeric:tabular-nums}
+#scanStatus{font-size:14px;margin:12px 0;color:#ffcf71;white-space:pre-line}
+#scanSave{margin-bottom:12px}
+#scanTabs button{min-width:0;font-size:13px}
+#scanTabs [aria-pressed=true]{border-color:#76dec3}
+#scanExample{margin-bottom:12px}
+.legend{color:#76dec3}
+</style>
+<header><strong>CAGE<i>PULSE</i></strong><span>● Processamento local</span></header>
+<main>
+<nav class="row mode" aria-label="Modo de captura">
+<button id="showVideo" aria-pressed="true">Movimento</button><button id="showScan" aria-pressed="false">Escaneamento corporal</button>
+</nav>
+<div id="scan" hidden>
+<h1>Escaneamento corporal</h1>
+<p>Escolha de uma a quatro fotos de frente da mesma pessoa adulta. Inclua a cabeça e os pés, use roupa justa e afaste os braços do tronco.</p>
+<div class="grid">
+<section>
+<canvas id="scanCanvas" width="620" height="850" aria-label="Foto com articulações e seções medidas sobre a silhueta"></canvas>
+<div class="row" id="scanTabs"></div>
+<div class="guide"><span class="legend">● Articulações</span>　<b>━ Larguras</b>　As regiões ocultas ficam de fora. Calções largos podem aumentar a largura aparente das coxas.</div>
+</section>
+<section class="sidebar">
+<label>Fotos próprias ou autorizadas<input id="photos" type="file" multiple accept="image/jpeg,image/png,image/webp"></label>
+<button id="scanExample" hidden>Testar com atleta fictício</button>
+<div role="status" id="scanStatus">A análise começa ao escolher as fotos.</div>
+<div id="scanTable"></div>
+<a id="scanSave" class="primary" download="Corpo.cps.json" hidden>Salvar medidas</a>
+<small>Em <b>Visual → Ajustar corpo por foto</b>, escolha <b>Importar medidas</b>. A ficha mantém a altura e a envergadura. O arquivo contém apenas proporções. Confira a prévia antes de aplicar.</small>
+</section>
+</div>
+</div>
+<div id="movement">
+<h1>Captura de movimento</h1>
+<p>Transfira um golpe de um vídeo de treino para um atleta fictício. O arquivo final guarda direções dos segmentos do corpo, sem imagem, áudio ou rosto.</p>
+<div class="grid">
+<section>
+<div class="row"><label>Vídeo próprio ou autorizado de um adulto<input id="file" type="file" accept="video/*"></label><button id="example" hidden>Testar gancho de exemplo</button></div>
+<video id="video" playsinline muted preload="auto"></video>
+<canvas id="frame" width="960" height="540" aria-label="Vídeo e esqueleto estimado. Arraste no vídeo para delimitar o atleta."></canvas>
+<div class="seek"><button id="back" disabled aria-label="Voltar um quadro">◀</button><input id="time" type="range" min="0" max="1" value="0" step=".001" disabled aria-label="Tempo do vídeo"><button id="next" disabled aria-label="Avançar um quadro">▶</button><output id="clock">0,00 s</output></div>
+<div id="message" role="status">Escolha um vídeo de perfil, com a câmera fixa e o atleta inteiro visível. Use um único golpe por trecho.</div>
+<div class="guide"><b>Como medir</b> · Arraste um retângulo sobre a imagem para isolar um atleta, incluindo o alcance da mão ou do pé. Marque a saída da guarda, o contato e a volta. Revise os pontos antes de salvar.</div>
+<div class="row"><button id="review" hidden>Rever em câmera lenta</button><button id="clear" disabled>Usar quadro inteiro</button></div>
+</section>
+<section class="sidebar">
+<label>Movimento<select id="move"><option value="jab">Jab</option><option value="direto">Direto</option><option value="gancho">Gancho da frente</option><option value="gancho_tras">Gancho de trás</option><option value="uppercut">Uppercut da frente</option><option value="uppercut_tras">Uppercut de trás</option><option value="frontal">Chute frontal</option><option value="circular">Chute circular</option><option value="lateral">Chute lateral</option></select></label>
+<div class="row"><label>Atleta olha para<select id="facing"><option value="1">Direita →</option><option value="-1">← Esquerda</option></select></label>
+<label>Lado do golpe<select id="arm"><option value="left">Esquerdo</option><option value="right">Direito</option></select></label></div>
+<div class="row"><label>Início (s)<input type="number" id="start" min="0" value="0" step=".01"></label><label>Contato (s)<input type="number" id="hit" min="0" value=".45" step=".01"></label><label>Fim (s)<input type="number" id="end" min="0" value="1" step=".01"></label></div>
+<div class="row"><button data-point="start" disabled>Início</button><button data-point="hit" disabled>Contato</button><button data-point="end" disabled>Fim</button></div>
+<small>Os botões acima usam o quadro visível. Marque entre 0,3 e 3 segundos de vídeo.</small>
+<button id="analyze" class="primary" disabled>Extrair movimento</button>
+<progress id="progress" max="1" value="0"></progress>
+<a download="golpe.cpm.json" id="save" hidden>Salvar captura</a>
+<p id="metrics"></p>
+<small>Abra o CagePulse e procure <b>Opções → Captura de movimento</b>. Importe o arquivo .cpm.json. O vídeo fica no seu aparelho.</small>
+</section>
+</div>
+</div>
+</main>
+<footer>MediaPipe Pose Landmarker Full · Google · Tasks Vision 0.10.21 · Estimativa de pose por uma câmera. Oclusões, cortes ou troca de lado podem comprometer as medidas. Confira a guarda, o cotovelo e o joelho no vídeo.
+<details><summary>Componentes e licença</summary><pre>MediaPipe Tasks Vision · Copyright The MediaPipe Authors
+https://www.npmjs.com/package/@mediapipe/tasks-vision
+Pose Landmarker Full · Google · https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker
+__LICENSE__</pre></details></footer>
+<script type="module">/*__APP__*/</script>
+</html>

@@ -154,6 +154,7 @@ static func import_file(path: String) -> String:
 	f.close()
 	_doc = {}
 	_by_name = {}
+	_by_stats = {}
 	return ""
 
 
@@ -163,6 +164,7 @@ static func reset_file() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(USER))
 	_doc = {}
 	_by_name = {}
+	_by_stats = {}
 
 
 ## Grava o elenco em uso num arquivo para editar fora do jogo.
@@ -1320,6 +1322,7 @@ static func _order(w: GameWorld, div: String, put: Array) -> void:
 
 const EYES := {"castanho-escuro": 0, "castanho": 1, "mel": 2, "verde": 3, "azul": 4, "cinza": 5, "preto": 6, "azul-claro": 9}
 static var _by_name: Dictionary = {}
+static var _by_stats: Dictionary = {}
 
 
 ## Aplica o que o arquivo diz da pessoa: etnia e cultura (rosto, cabelo e barba da terra dela),
@@ -1433,6 +1436,18 @@ static func entry_of(f: Fighter) -> Dictionary:
 		var source := MirrorWorld.original(f.display_name())
 		return _by_name.get(source, {})
 	return _by_name.get(FightHistoryWeb.key_of(f), {})
+
+
+## "Nome|Sobrenome" no elenco de hoje de quem tem esta ficha do UFCStats ("" sem ficha).
+static func name_of_stats(uid: String) -> String:
+	if uid == "":
+		return ""
+	if _by_stats.is_empty():
+		for group: Array in (doc().get("categorias", {}) as Dictionary).values():
+			for it: Variant in group:
+				if it is Dictionary and it.has("ufcstats"):
+					_by_stats[String(it.ufcstats)] = String(it.get("nome", "")) + "|" + String(it.get("sobrenome", ""))
+	return _by_stats.get(uid, "")
 
 
 ## A biografia escrita no arquivo (vazia se não houver).

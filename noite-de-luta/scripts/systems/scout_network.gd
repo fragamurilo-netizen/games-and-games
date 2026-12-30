@@ -244,7 +244,8 @@ static func month(w: GameWorld) -> void:
 		f.known = maxf(f.known, minf(Scouting.cap(w), k))
 		_add_find(w, f, "rede", "")
 		var first := ScoutReport.grade(w, f)
-		w.add_news("olheiro", I18n.t("%s indica %s (%s, %d anos, %s). Nota %s: %s.") % [Scouting.scout_name(w), f.display_name(), Matchmaker.division_short(f.division), w.age_of(f), region_name(region_of(f)), first, String(ScoutReport.VERDICTS.get(first, "")).to_lower()], [f.id], true)
+		var says := I18n.t("%s indicam %s (%s, %d anos, %s). Nota %s: %s.") if pres else I18n.t("%s indica %s (%s, %d anos, %s). Nota %s: %s.")
+		w.add_news("olheiro", says % [Scouting.scout_name(w), f.display_name(), Matchmaker.division_short(f.division), w.age_of(f), region_name(region_of(f)), first, String(ScoutReport.VERDICTS.get(first, "")).to_lower()], [f.id], true)
 
 
 # --- Pedidos de busca ---------------------------------------------------------------------

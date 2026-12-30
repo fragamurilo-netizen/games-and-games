@@ -3,6 +3,7 @@ extends RefCounted
 ## treina o atleta, não cobra a equipe e não avança o sorteio do circuito.
 
 const Match := preload("res://scripts/systems/boxing_match.gd")
+const Weeks := preload("res://scripts/systems/boxing_weeks.gd")
 const POLICIES := {"coach":"Adaptar", "keep":"Manter", "late":"Arrancada"}
 const POLICY_INFO := {
 	"coach":"O técnico lê os acertos, o gás e os danos de cada round para mudar o plano.",
@@ -62,6 +63,8 @@ static func next_order(prep: Dictionary, engine) -> String:
 	var initial := order(prep.plan)
 	if engine.round_no == 0:
 		return initial
+	if engine.pro and prep.get("policy","coach") == "coach":
+		return engine.suggest(0).order
 	var reading: Dictionary = engine.read_corner(0)
 	var coach := Match.instructions(reading.order)
 	var fields := Match.instructions(initial)
@@ -80,7 +83,8 @@ static func next_order(prep: Dictionary, engine) -> String:
 
 static func valid(p: Variant) -> bool:
 	return p is Dictionary and DRILLS.has(p.get("drill")) and FINISH.has(p.get("finish")) \
-		and STAFF.has(p.get("staff")) and TACTICS.has(p.get("plan")) and POLICIES.has(p.get("policy","coach"))
+		and STAFF.has(p.get("staff")) and TACTICS.has(p.get("plan")) and POLICIES.has(p.get("policy","coach")) \
+		and Weeks.valid(p)
 
 
 static func fee(gross: int, staff: String) -> int:
@@ -99,33 +103,58 @@ static func valid_row(row: Dictionary) -> bool:
 		and load_value is int and load_value >= 0 and load_value <= 7
 
 
-static func calculate(f: Fighter, row: Dictionary, base: Array, p: Dictionary, development: float, form: int, debt: int) -> Dictionary:
+static func calculate(f: Fighter, row: Dictionary, base: Array, p: Dictionary, development: float, form: int, debt: int, limit := 0.0) -> Dictionary:
 	var weeks := int(row.weeks)
 	var first := maxi(2, floori(weeks * 0.5))
 	var last := 2 if weeks >= 10 else 1
 	var volume := development * (1.27 if p.staff == "coach" else 1.0)
+	# O repouso médico ocorre antes da primeira sessão. A fisioterapia e
+	# o tempo de camp absorvem uma parte da carga trazida da última luta.
+	var fatigue := maxi(0, debt - (3 if weeks == 12 else (1 if weeks == 8 else 0)) - (3 if p.staff == "physio" else 0))
+	var schedule := {}
 	var weights := {}
-	for key: String in base:
-		weights[key] = 0.68
-	for key: String in WORK[p.drill]:
-		weights[key] = float(weights.get(key, 0.0)) + 0.32
-	if p.finish == "hard":
-		weights.defesa = float(weights.get("defesa",0.0)) + 0.38
-		weights.velocidade = float(weights.get("velocidade",0.0)) + 0.38
+	if p.has("cut"):
+		schedule = Weeks.project(f.natural_kg,limit,weeks,p,fatigue)
+		if schedule.is_empty():
+			return {}
+		weights = Weeks.weights(schedule.work,weeks,base,WORK[p.drill])
+		if p.cut == "gradual":
+			volume *= 0.90
+		elif p.cut == "late":
+			volume *= 1.08
+	else:
+		# Contratos anteriores ao calendário mantêm as proporções dos blocos.
+		for key: String in base:
+			weights[key] = 0.68
+		for key: String in WORK[p.drill]:
+			weights[key] = float(weights.get(key, 0.0)) + 0.32
+		if p.finish == "hard":
+			weights.defesa = float(weights.get("defesa",0.0)) + 0.38
+			weights.velocidade = float(weights.get("velocidade",0.0)) + 0.38
 	var gains := {}
 	for key: String in weights:
+		if weights[key] <= 0.0:
+			continue
 		var value := f.a(key)
 		var delta := (2.3 if value < f.potential else 0.45) * volume * float(weights[key])
 		gains[key] = snappedf(minf(99.0, value + delta) - value, 0.01)
-	# O descanso médico é obrigatório e precede o camp. Uma preparação
-	# longa ou a fisioterapia também absorvem a carga acumulada.
-	var fatigue := maxi(0, debt - (3 if weeks == 12 else (1 if weeks == 8 else 0)) - (3 if p.staff == "physio" else 0))
 	var fresh := form - fatigue + (1 if p.staff == "physio" else 0)
 	var boost := {}
 	match p.drill:
 		"jab": boost = {"maos":2, "movimentacao":2}
 		"inside": boost = {"potencia":3, "clinch":2}
 		"counter": boost = {"defesa":2, "qi":2}
+	if not schedule.is_empty():
+		if schedule.work.tech == 0:
+			boost.clear()
+		fresh -= int(schedule.training.strain) + int(schedule.weigh.penalty)
+		if p.cut == "light":
+			boost.movimentacao = int(boost.get("movimentacao",0)) + 2
+			boost.potencia = int(boost.get("potencia",0)) - 2
+		elif p.cut == "mass":
+			boost.forca = 2
+			boost.potencia = int(boost.get("potencia",0)) + 1
+			fresh -= 2
 	match p.finish:
 		"hard": fresh -= 4
 		"rest": fresh += 3
@@ -135,14 +164,19 @@ static func calculate(f: Fighter, row: Dictionary, base: Array, p: Dictionary, d
 	boost.cardio = fresh
 	boost.velocidade = fresh
 	var advance := fee(row.gross, p.staff)
-	return {"gains":gains, "boost":boost, "advance":advance, "fatigue":fatigue,
+	var estimate := {"gains":gains, "boost":boost, "advance":advance, "fatigue":fatigue,
 		"blocks":[first, weeks - first - last, last], "net":int(row.gross) - int(row.cost) - advance}
+	if not schedule.is_empty():
+		estimate.weigh = schedule.weigh
+		estimate.training = schedule.training
+	return estimate
 
 
 static func carry(row: Dictionary, result: Dictionary) -> int:
 	var damage: Array = result.get("damage", [0.0,0.0])
 	var stamina: Array = result.get("stamina", [1.0,1.0])
 	var value := roundi(float(damage[0]) * 4.0 + (1.0 - float(stamina[0])) * 2.0)
+	value += int(row.get("training",{}).get("carry",0))
 	if row.prep.finish == "hard":
 		value += 2
 	if row.prep.staff == "physio":

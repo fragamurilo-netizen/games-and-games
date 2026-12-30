@@ -307,7 +307,7 @@ static func headline_split(text: String) -> Array:
 	return [s.trim_suffix("."), ""] if s.length() <= 116 and not s.contains("\n") else ["", s]
 
 
-static func _news_row(w: GameWorld, n: Dictionary, hats: Dictionary, site: bool = false) -> PanelContainer:
+static func _news_row(w: GameWorld, n: Dictionary, hats: Dictionary, site: bool = false, read: Callable = Callable()) -> PanelContainer:
 	var h := UIKit.hbox(UITokens.S2)
 	var ids: Array = n.get("fighters", [])
 	if not ids.is_empty() and w.fighter(int(ids[0])) != null:
@@ -340,6 +340,8 @@ static func _news_row(w: GameWorld, n: Dictionary, hats: Dictionary, site: bool 
 	else:
 		v.add_child(UIKit.label(String(n["text"]), "H3" if bool(n.get("important", false)) else "", true))
 	h.add_child(v)
+	if read.is_valid():
+		return UIKit.tap_row(h, read)
 	var cb := Callable()
 	if not ids.is_empty():
 		var fid := int(ids[0])

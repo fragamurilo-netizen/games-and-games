@@ -171,7 +171,7 @@ static func draw(ci: CanvasItem, w: float, h: float, id: String, frame: Dictiona
 	var current: Dictionary = stat
 	if id == "pfl" and current.is_empty() and frame.get("stats",[]).size() == 2:
 		var stats: Array = frame.stats
-		current = {"label":I18n.t("GOLPES SIG.")+" · R%d" % nround,
+		current = {"label":I18n.t("GOLPES CERTOS")+" · R%d" % nround,
 			"va":"%d/%d" % [stats[0].get("g",0),stats[0].get("a",0)],
 			"vb":"%d/%d" % [stats[1].get("g",0),stats[1].get("a",0)]}
 	if not current.is_empty() and float(current.get("k",1)) > 0.25:

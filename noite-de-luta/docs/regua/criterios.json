@@ -1,0 +1,209 @@
+{
+ "escala": "0 = não; 1 = em parte, ou só em algumas cenas; 2 = sim, em todas as cenas pedidas. Cada ponto vale 10.",
+ "itens": [
+  {
+   "id": "rosto",
+   "nome": "Realismo facial",
+   "cenas": "rosto (0, 14, 28), três pares",
+   "perguntas": [
+    "O rosto tem traços de uma pessoa específica, e os dois atletas não parecem irmãos",
+    "Olhos com branco sombreado, brilho e pálpebra que apoia no globo",
+    "Boca, nariz e orelha sem dobra, corte ou deformação",
+    "A expressão muda com esforço, dor e cansaço",
+    "Em tamanho cheio, parado, passaria por foto de transmissão"
+   ]
+  },
+  {
+   "id": "pele",
+   "nome": "Pele",
+   "cenas": "rosto e trocacao; laboratório com suor e hematoma",
+   "perguntas": [
+    "Poros e variação de tom visíveis de perto",
+    "Brilho em zonas (testa, nariz, ombro), e não igual no corpo todo",
+    "Suor, sangue e hematoma parecem estar na pele, e não pintados por cima",
+    "A borda contra a luz não fica cinza nem plástica",
+    "Tons claro, médio e escuro igualmente bons"
+   ]
+  },
+  {
+   "id": "anatomia",
+   "nome": "Anatomia",
+   "cenas": "trocacao, clinch e arena, três pares",
+   "perguntas": [
+    "Proporção de cabeça, tronco e membros de adulto atleta",
+    "Mãos e pés com tamanho e dedos corretos",
+    "Pesado, médio e feminino têm corpos de verdade diferentes",
+    "Clavícula, escápula, costela e joelho aparecem no lugar",
+    "Nenhuma parte afinada, inchada ou torta em nenhuma cena"
+   ]
+  },
+  {
+   "id": "musculo",
+   "nome": "Deformação muscular",
+   "cenas": "trocacao com --fotos=0,5,...,75",
+   "perguntas": [
+    "Bíceps, tríceps e deltoide mudam de forma ao socar",
+    "Coxa e panturrilha reagem ao peso e ao chute",
+    "Cotovelo e joelho dobrados mantêm volume",
+    "Ombro erguido não amassa nem abre buraco",
+    "O corpo treme ou cede no impacto"
+   ]
+  },
+  {
+   "id": "cabelo",
+   "nome": "Cabelo e barba",
+   "cenas": "rosto, três pares",
+   "perguntas": [
+    "A linha do cabelo nasce da pele, sem degrau",
+    "Fios finos, sem faixa, placa ou capacete",
+    "O volume e a cor combinam com o retrato",
+    "Cabelo comprido cai e balança como fio",
+    "De longe não pisca nem cintila"
+   ]
+  },
+  {
+   "id": "roupa",
+   "nome": "Roupas",
+   "cenas": "trocacao, clinch e chao",
+   "perguntas": [
+    "O tecido tem dobra que muda com a pose",
+    "O cós e a barra assentam no corpo sem atravessar",
+    "Lycra, náilon e algodão refletem de jeitos diferentes",
+    "Estampas e marcas acompanham a dobra",
+    "A roupa se move depois do corpo"
+   ]
+  },
+  {
+   "id": "equipamento",
+   "nome": "Equipamentos",
+   "cenas": "rosto (luva) e clinch",
+   "perguntas": [
+    "A luva tem costura, espuma e fecho plausíveis",
+    "Os dedos saem da luva sem atravessar",
+    "O material reflete como couro sintético",
+    "A luva amassa ou marca no contato",
+    "Protetor bucal, bandagem e coquilha aparecem quando deviam"
+   ]
+  },
+  {
+   "id": "luz",
+   "nome": "Iluminação",
+   "cenas": "arena e trocacao",
+   "perguntas": [
+    "Luz de cima forte e contraste de arena",
+    "Contorno claro separa o atleta do fundo",
+    "Nada estourado nem perdido no preto",
+    "A luz da lona volta para o corpo",
+    "A cor é a mesma entre cortes de câmera"
+   ]
+  },
+  {
+   "id": "sombra",
+   "nome": "Sombras",
+   "cenas": "trocacao, clinch e chao",
+   "perguntas": [
+    "O pé e o corpo ancoram na lona",
+    "Sombra de um atleta cai no outro",
+    "Sombra própria em queixo, axila e dobra",
+    "Borda macia, sem serrilha nem faixa",
+    "Não some nem pula com a câmera"
+   ]
+  },
+  {
+   "id": "reflexo",
+   "nome": "Reflexos",
+   "cenas": "rosto e arena",
+   "perguntas": [
+    "Brilho no olho vem dos refletores",
+    "Pele suada reflete as luzes certas",
+    "A lona tem brilho leve e variado",
+    "Metal e acolchoado da grade refletem diferente",
+    "O reflexo acompanha a câmera"
+   ]
+  },
+  {
+   "id": "movimento",
+   "nome": "Movimentação",
+   "cenas": "trocacao e clinch com --fotos=0,5,...,75",
+   "perguntas": [
+    "O golpe nasce do pé e do quadril",
+    "O pé de apoio não escorrega",
+    "Aceleração e volta à guarda têm peso",
+    "Não há pulo de pose entre dois lances",
+    "Pesado e leve se movem diferente"
+   ]
+  },
+  {
+   "id": "pose",
+   "nome": "Naturalidade das poses",
+   "cenas": "trocacao, clinch e chao",
+   "perguntas": [
+    "Guarda alta, queixo baixo e base de lutador",
+    "Clinch com mãos agarrando alguma coisa",
+    "No chão, o peso está sobre o outro atleta",
+    "Nenhuma junta fora do limite humano",
+    "Árbitro e técnicos com atitude de gente"
+   ]
+  },
+  {
+   "id": "contato",
+   "nome": "Contato físico",
+   "cenas": "clinch e chao; trocacao no quadro do golpe",
+   "perguntas": [
+    "A luva encosta no alvo, sem folga",
+    "Nada atravessa o outro corpo",
+    "O alvo reage na direção do golpe",
+    "A pegada fica presa enquanto dura",
+    "A lona e a grade seguram o corpo"
+   ]
+  },
+  {
+   "id": "arena",
+   "nome": "Arena",
+   "cenas": "arena",
+   "perguntas": [
+    "Octógono com proporção e material reais",
+    "Plateia com volume, variação e movimento",
+    "Grade legível de perto e discreta de longe",
+    "Lona com uso, marcas e patrocínio plausíveis",
+    "Escala e profundidade de ginásio cheio"
+   ]
+  },
+  {
+   "id": "transmissao",
+   "nome": "Transmissão",
+   "cenas": "luta inteira no jogo, com placar",
+   "perguntas": [
+    "Enquadramento mostra os dois atletas inteiros quando precisa",
+    "Os cortes ajudam a entender o lance",
+    "Reprise escolhe o ângulo certo",
+    "Placar e nomes legíveis sem tapar a luta",
+    "A imagem lembra câmera de TV"
+   ]
+  },
+  {
+   "id": "desempenho",
+   "nome": "Desempenho",
+   "cenas": "Laboratório > Teste, num celular de verdade",
+   "perguntas": [
+    "Rosto de perto a 60 FPS (p95 até 16,7 ms)",
+    "Trocação a 60 FPS",
+    "Clinch a 60 FPS",
+    "Chão a 60 FPS",
+    "Arena a 60 FPS"
+   ]
+  },
+  {
+   "id": "estabilidade",
+   "nome": "Estabilidade",
+   "cenas": "Laboratório num celular e luta longa",
+   "perguntas": [
+    "Cinco rounds sem erro no registro",
+    "A memória não cresce de uma luta para a outra",
+    "p99 até o dobro da média no celular",
+    "O aparelho não esquenta a ponto de cair de nível",
+    "Sair e voltar ao jogo no meio da luta funciona"
+   ]
+  }
+ ]
+}

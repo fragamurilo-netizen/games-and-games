@@ -66,9 +66,7 @@ static func generated_spec(w: GameWorld, f: Fighter) -> Dictionary:
 static func parameters(spec: Dictionary) -> Dictionary:
 	var params := Studio.recipe(spec)
 	var mesh := Studio.mesh_of(params)
-	params["chin"] = mesh[152] / Bank.LADO
-	params["neck"] = (mesh[487].x - mesh[486].x) * 0.5 / Bank.LADO
-	params["jaw"] = Vector2((mesh[288].x - mesh[58].x) * 0.5, (mesh[288].y + mesh[58].y) * 0.5 - mesh[152].y) / Bank.LADO
+	Bank.anchor_head(params, mesh)
 	return params
 
 
@@ -320,6 +318,7 @@ func _compose() -> void:
 	_face.position = (area.position - view.position) * unit
 	_face.size = area.size * unit
 	(_face.material as ShaderMaterial).set_shader_parameter(&"chin", (-area.position.y) / area.size.y)
+	(_face.material as ShaderMaterial).set_shader_parameter(&"neck", minf(params.neck, 0.98 * params.jaw.x) / area.size.x if params.has("pessoa") else 0.0)
 
 
 ## O cinturão abraça a cintura: a chapa fica de frente e as pontas somem atrás
@@ -549,13 +548,17 @@ func _save(label: String, button: Button) -> void:
 	if image == null:
 		UIManager.toast(I18n.t("Não foi possível preparar o retrato."), UIColors.RED)
 		return
+	choose_png(self, image, label, suffix)
+
+
+static func choose_png(host: Node, image: Image, label: String, suffix: String) -> void:
 	var picker := FileDialog.new()
 	picker.title = I18n.t("Salvar retrato")
 	picker.file_mode = FileDialog.FILE_MODE_SAVE_FILE
 	picker.access = FileDialog.ACCESS_FILESYSTEM
 	picker.use_native_dialog = DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE)
 	picker.add_filter("*.png", "PNG")
-	add_child(picker)
+	host.add_child(picker)
 	var pictures := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
 	if DirAccess.dir_exists_absolute(pictures):
 		picker.current_dir = pictures

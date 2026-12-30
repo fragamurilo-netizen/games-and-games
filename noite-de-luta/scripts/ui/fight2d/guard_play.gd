@@ -7,7 +7,7 @@ extends RefCounted
 
 enum { NADA, JAB, MAO, DIRETO, NIVEL, CABECA, OMBRO, REAGE }
 ## Um gesto por janela destas, em segundos do relógio do atleta. A janela seguinte só abre depois dele.
-const WINDOW := 1.45
+const WINDOW := 1.25
 ## Duração de cada gesto, em segundos.
 const LASTS := [0.0, 0.50, 0.82, 0.46, 0.72, 0.86, 0.40, 0.46]
 ## Quanto quem viu a ameaça demora a responder.
@@ -79,11 +79,37 @@ func pick(i: int, r: Rig2D, foe: Rig2D, cue: Dictionary, dt: float, hurt: float)
 	if kind == "finta":
 		var p := clampf(float(cue.p), 0.0, 1.0)
 		if int(cue.get("side", -1)) == i:
+			if cue.get("measure",false):
+				# A mira é resolvida sobre o comprimento real deste
+				# braço depois de ler a captura, sem somar outro jab.
+				return [NADA,0.0,0.0,0.0]
 			var shown := NIVEL if String(cue.get("zone", "head")) == "body" or r.family() in ["wrestler", "sambo", "greco"] else JAB
 			return [shown, p, 0.5, 1.0]
 		return [REAGE, clampf((p - 0.22) / 0.78, 0.0, 1.0), 0.5, 1.0 if bool(cue.get("ok", false)) else 0.35]
-	if boxing_or_done(r) or not cue.has("rhythm") or foe == null:
+	# O atleta controlado nunca finge um ataque por conta própria.
+	# O rival também não deve reagir a uma finta que não aconteceu.
+	if boxing_or_done(r) or not cue.has("rhythm") or foe == null or int(cue.get("player", -1)) == i:
 		return [NADA, 0.0, 0.0, 0.0]
+	if cue.has("player"):
+		var tell: Vector3 = cue.tell
+		if tell.z > 0.0:
+			return [NIVEL, tell.z * 0.38, 0.50, 0.85]
+		if tell.y > 0.0:
+			return [OMBRO, tell.y * 0.38, 0.50, 0.72]
+		if tell.x > 0.0:
+			return [MAO, tell.x * 0.25, 0.50, 0.72]
+		return [NADA, 0.0, 0.0, 0.0]
+	if cue.has("dart") and hurt < 0.2:
+		# Entrou na distância com uma ameaça: a mão ou o nível sai junto com o passo, e o outro responde.
+		var dart: Array = cue.dart
+		var step := float(dart[1])
+		if int(dart[0]) == i:
+			if bool(dart[2]):
+				return [REAGE, clampf(step / 0.62, 0.0, 1.0), 0.5, 0.5]
+			var shown := NIVEL if bool(dart[3]) else (DIRETO if float(dart[4]) > 0.78 else (MAO if float(dart[4]) < 0.22 else JAB))
+			return [shown, clampf(step / 0.66, 0.0, 1.0), float(dart[4]), 1.0]
+		if not bool(dart[2]):
+			return [REAGE, clampf((step - 0.14) / 0.70, 0.0, 1.0), 0.5, 0.95]
 	var time: Vector2 = cue.rhythm
 	var free := smoothstep(0.25, 0.9, float(_calm[i])) * (1.0 - hurt) * (1.0 - 0.45 * clampf(r.winded, 0.0, 1.0))
 	var mine := planned(i, r.family(), float(r.manner.phase), time[i])
@@ -102,7 +128,8 @@ static func boxing_or_done(r: Rig2D) -> bool:
 
 ## Quanto a bacia desce e vai para a frente com o gesto, em pernas (frente, cima, lado).
 static func seat(gesture: Array) -> Vector3:
-	var w := sin(PI * clampf(float(gesture[1]), 0.0, 1.0)) * float(gesture[3])
+	var p := clampf(float(gesture[1]), 0.0, 1.0)
+	var w := smoothstep(0.0, 0.28, p) * (1.0 - smoothstep(0.37, 0.95, p)) * float(gesture[3])
 	match int(gesture[0]):
 		JAB, DIRETO:
 			return Vector3(0.045, -0.018, 0.0) * w
@@ -118,7 +145,8 @@ static func seat(gesture: Array) -> Vector3:
 ## Ida para um lado e volta pelo outro: a cabeça sai da linha duas vezes.
 static func _swing(gesture: Array) -> float:
 	var side := 1.0 if float(gesture[2]) < 0.5 else -1.0
-	return sin(TAU * clampf(float(gesture[1]), 0.0, 1.0)) * side
+	var p := clampf(float(gesture[1]), 0.0, 1.0)
+	return sin(TAU * p) * side * smoothstep(0.0,0.18,p) * (1.0-smoothstep(0.82,1.0,p))
 
 
 ## Soma o gesto à guarda gravada. `C` é a camada de captura, dona dos ossos e das gravações.
@@ -153,7 +181,14 @@ func apply(i: int, pose: PackedVector3Array, gesture: Array, C: GDScript) -> Pac
 			if c.is_empty():
 				return pose
 			var blow: PackedVector3Array = C.read(c, float(c.hit) - 2.0, false)
-			var tap := absf(sin(TAU * p)) * amount
+			# O ombro inicia a segunda tentativa enquanto a mão ainda
+			# recua. O cotovelo mantém alguma flexão entre os dois toques.
+			var first := smoothstep(0.0,0.215,p)*(1.0-smoothstep(0.265,0.575,p))
+			var next := smoothstep(0.385,0.635,p)*(1.0-smoothstep(0.675,1.0,p))
+			var tap := (first+next*lerpf(0.63,0.93,float(gesture[2])))*amount
+			var shoulder := smoothstep(0.0,0.17,p)*(1.0-smoothstep(0.61,0.97,p))*amount
+			_bend(pose, C, -0.028*shoulder, 0.047*shoulder, 0.32)
+			pose[C.R_FORE] = C._toward(pose[C.R_FORE],Vector3(0.35,0.92,-0.17).normalized(),0.18*shoulder)
 			weight[i] = tap
 			pose[C.L_UP] = C._toward(pose[C.L_UP], blow[C.L_UP], tap * 0.58)
 			pose[C.L_FORE] = C._toward(pose[C.L_FORE], (blow[C.L_FORE] + Vector3(0.0, 0.25, 0.10)).normalized(), tap * 0.62)

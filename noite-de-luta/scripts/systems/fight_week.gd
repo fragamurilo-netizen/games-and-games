@@ -191,7 +191,7 @@ static func substitutes(w: GameWorld, i: Dictionary, limit: int = 6) -> Array:
 	if not keep.injury.is_empty() or keep.retired:
 		return out
 	for o: Fighter in Org.roster(w, b.division):
-		if o.id == keep.id or o.id == int(i["fighter"]) or refused.has(o.id) or not o.available():
+		if o.id == keep.id or o.id == int(i["fighter"]) or refused.has(o.id) or not _available_sub(w,b,o):
 			continue
 		if w.week - o.last_fight_week < 5 or o.condition < 80.0 or not Matchmaker.can_face(w, keep, o):
 			continue
@@ -227,6 +227,12 @@ static func sub_bonus(w: GameWorld, b: Bout, sub: Fighter) -> float:
 	return snappedf(float(Org.table_purse(w, sub, false)["show"]) * SHORT_NOTICE, 500.0)
 
 
+## O aviso curto não dispensa descanso, liberação médica nem a data
+## livre. Conferir de novo ao enviar se a escala mudou com a oferta aberta.
+static func _available_sub(w: GameWorld, b: Bout, sub: Fighter) -> bool:
+	return sub != null and sub.available() and Matchmaker.can_fight_on(w,sub,b.week)
+
+
 ## Oferece a luta ao substituto. {ok, text}
 static func offer_sub(w: GameWorld, i: Dictionary, sub: Fighter) -> Dictionary:
 	if not Journal.incident_live(w,i):
@@ -235,6 +241,8 @@ static func offer_sub(w: GameWorld, i: Dictionary, sub: Fighter) -> Dictionary:
 	var ev := w.event(int(i["event"]))
 	var hurt := w.fighter(int(i["fighter"]))
 	var keep := w.fighter(int(i["opp"]))
+	if not _available_sub(w,b,sub):
+		return {"ok":false, "text":"Esse substituto está indisponível para a data da luta."}
 	var cause := incident_text(w,i)
 	var had_belt := b.title or b.interim
 	var ch := sub_chances(w, i, sub)

@@ -1,28 +1,14 @@
 class_name HumanFit
 extends RefCounted
-## Medidas reais na malha humana. A ficha diz quanto o atleta mede e pesa e a malha é fechada, então
-## o volume dela dá os quilos. As larguras vêm de `AthleteAnatomy.measure`, a mesma régua do boneco
-## 2D e do corpo da ficha: os três partem de um corpo só.
+## Réguas da malha humana: a malha é fechada, então o volume dela dá os quilos, e as faixas medem as
+## larguras. O porte do corpo é do `HumanFrame`; daqui para baixo fica o ajuste do rosto pelas fotos.
 
 ## Centímetros por unidade da luta. O esqueleto em pé soma 7,05 (a sola fica na junta do tornozelo).
 const CM := 178.0 / 7.05
-## A ficha mede o pescoço na base do trapézio; a malha, no meio.
-const NECK := 0.86
-const KEYS := ["socket", "chest", "waist", "hips", "arm", "thigh", "calf", "neck"]
-
-## Formas que o ajuste pode mexer, com o limite de cada uma.
-const KNOBS := {
-	"shoulder-dist": 1.3, "torso-scale-horiz": 1.2, "torso-scale-depth": 1.2, "hip-waist": 0.8, "waist-circ": 1.2,
-	"hip-scale-horiz": 1.2, "hip-scale-depth": 1.0, "upperarm-scale-horiz": 1.3, "upperarm-scale-depth": 1.3,
-	"lowerarm-scale-depth": 1.0, "lowerarm-scale-horiz": 1.0, "upperleg-scale-horiz": 1.3, "upperleg-scale-depth": 1.3,
-	"lowerleg-scale-horiz": 1.2, "lowerleg-scale-depth": 1.2, "neck-circ": 1.0,
-}
-## Peso de cada medida no ajuste. O quilo da balança manda mais.
-const PULL := [1.0, 1.0, 1.0, 0.7, 1.0, 1.0, 0.9, 0.5, 3.0]
+const KEYS := ["socket", "chest", "waist", "hips", "arm", "thigh", "calf", "neck", "forearm", "depth"]
 
 static var _bands := {}
 static var _slopes := {}
-static var _solved := {}
 static var _lock := Mutex.new()
 
 
@@ -42,8 +28,9 @@ static func density(fat: float) -> float:
 	return 4.95 / (clampf(fat, 0.03, 0.55) + 4.5)
 
 
-static func kilos(d: HumanData, p: PackedVector3Array, fat: float) -> float:
-	return volume(d, p) * pow(CM, 3) / 1000.0 * density(fat)
+## `stature` em centímetros dá a escala pelo corpo inteiro, em qualquer unidade de `p`.
+static func kilos(d: HumanData, p: PackedVector3Array, fat: float, stature: float) -> float:
+	return volume(d, p) * pow(stature / _tall(d, p), 3) / 1000.0 * density(fat)
 
 
 ## Vértices de cada faixa medida, achados uma vez na malha neutra.
@@ -68,7 +55,7 @@ static func bands(d: HumanData) -> Dictionary:
 				if absf((q.y - hip.y) / span - float(row[1])) < float(row[2]) and absf(q.z) < 2.3 and _torso(d, v):
 					ids.append(v)
 			b[row[0]] = ids
-		for row: Array in [["arm", "l-shoulder", "l-elbow", 0.52], ["thigh", "l-upper-leg", "l-knee", 0.40], ["calf", "l-knee", "l-ankle", 0.30], ["neck", "neck", "head", 0.45]]:
+		for row: Array in [["arm", "l-shoulder", "l-elbow", 0.52], ["thigh", "l-upper-leg", "l-knee", 0.40], ["calf", "l-knee", "l-ankle", 0.30], ["neck", "neck", "head", 0.45], ["forearm", "l-elbow", "l-hand", 0.31]]:
 			var a: Vector3 = at.call(row[1])
 			var c: Vector3 = at.call(row[2])
 			var ids := PackedInt32Array()
@@ -102,7 +89,7 @@ static func widths(d: HumanData, p: PackedVector3Array, j: PackedVector3Array, h
 		for v: int in b[k]:
 			m = maxf(m, absf(p[v].z))
 		out.append(m / h)
-	for row: Array in [["arm", "l-shoulder", "l-elbow"], ["thigh", "l-upper-leg", "l-knee"], ["calf", "l-knee", "l-ankle"], ["neck", "neck", "head"]]:
+	for row: Array in [["arm", "l-shoulder", "l-elbow"], ["thigh", "l-upper-leg", "l-knee"], ["calf", "l-knee", "l-ankle"], ["neck", "neck", "head"], ["forearm", "l-elbow", "l-hand"]]:
 		var a := j[d.joint_id[row[1]]]
 		var axis := (j[d.joint_id[row[2]]] - a).normalized()
 		var mid := Vector3.ZERO
@@ -114,12 +101,15 @@ static func widths(d: HumanData, p: PackedVector3Array, j: PackedVector3Array, h
 			var q := p[v] - mid
 			sum += (q - axis * q.dot(axis)).length()
 		out.append(sum / b[row[0]].size() / h)
+	# Meia profundidade da cintura. Sem ela o ajuste fechava o peso achatando a barriga: 33 cm de frente
+	# por 11 de perfil.
+	var front := -INF
+	var back := INF
+	for v: int in b["waist"]:
+		front = maxf(front, p[v].x)
+		back = minf(back, p[v].x)
+	out.append((front - back) * 0.5 / h)
 	return out
-
-
-## Escala do molde (dm) para unidades da ficha, a mesma conta de `Human3D._place`.
-static func _scale(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array) -> float:
-	return (r.thigh_length + r.shin_length + r.torso_length) / (j[d.joint_id.neck].y - _floor(d, p))
 
 
 static func _floor(d: HumanData, p: PackedVector3Array) -> float:
@@ -129,112 +119,49 @@ static func _floor(d: HumanData, p: PackedVector3Array) -> float:
 	return low
 
 
-## Todas as medidas de um corpo no molde, com o quilo no fim (relativo ao da ficha).
-static func _read(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array) -> PackedFloat32Array:
-	var k := _scale(r, d, p, j)
-	var out := widths(d, p, j, 1.0 / k)
-	var kg := volume(d, p) * pow(k * r.height_k * CM, 3) / 1000.0 * density(float(r.face.get("body_fat", 0.16)))
-	out.append(kg / maxf(30.0, float(r.face.get("weight_kg", 77.0))))
-	return out
+## Da sola ao alto da cabeça, em decímetros do molde.
+static func _tall(d: HumanData, p: PackedVector3Array) -> float:
+	var top := -INF
+	for i in range(0, d.tris["head"].size(), 5):
+		top = maxf(top, p[d.rpos[d.tris["head"][i]]].y)
+	return top - _floor(d, p)
 
 
-## Quanto cada forma muda cada medida, tirado uma vez da malha neutra (relativo à própria medida).
+## Quanto a forma de pescoço do molde muda cada medida, relativo à própria medida. O retrato usa para levar o
+## pescoço à largura da foto.
 static func _slope(d: HumanData) -> Dictionary:
 	_lock.lock()
 	var ready := not _slopes.is_empty()
 	_lock.unlock()
 	if ready:
 		return _slopes
-	var made := {}
+	var p := d.pos.duplicate()
+	var j := d.joints.duplicate()
+	d.morph(p, j, "neck-circ", 1.0)
 	var base := widths(d, d.pos, d.joints, 1.0)
-	base.append(volume(d, d.pos))
-	for name: String in KNOBS:
-		var p := d.pos.duplicate()
-		var j := d.joints.duplicate()
-		d.morph(p, j, name, 1.0)
-		var got := widths(d, p, j, 1.0)
-		got.append(volume(d, p))
-		for i in got.size():
-			got[i] = got[i] / base[i] - 1.0
-		made[name] = got
+	var got := widths(d, p, j, 1.0)
+	for i in got.size():
+		got[i] = got[i] / base[i] - 1.0
 	_lock.lock()
-	_slopes = made
+	_slopes = {"neck-circ": got}
 	_lock.unlock()
-	return made
+	return _slopes
 
 
-## Leva `p` e `j` às medidas do atleta. A solução fica guardada: remontar o corpo só a aplica.
-static func body(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array) -> void:
-	var f := r.face
-	if f.is_empty() or not f.has("anatomy") or not f.has("weight_kg"):
-		return
-	var key := hash([f.anatomy, f.get("weight_kg"), f.get("stature_cm"), f.get("body_fat"), f.get("muscle"), f.get("build"), f.get("trap"), f.get("m3d"), r.fem, f.get("skin"), int(f.get("age", 28))])
-	var saved: Dictionary = {}
-	_lock.lock()
-	saved = _solved.get(key, {})
-	_lock.unlock()
-	if saved.is_empty():
-		saved = _solve(r, d, p, j)
-		_lock.lock()
-		if _solved.size() > 96:
-			_solved.clear()
-		_solved[key] = saved
-		_lock.unlock()
-	for name: String in saved:
-		d.morph(p, j, name, saved[name])
+## Medidas do adulto da pesquisa antropométrica ANSUR II pela altura e pelo peso: largura de ombro a
+## ombro e circunferências, em centímetros. [média, por cm de altura, por quilo]; o ponto de partida é
+## a altura e o peso médios de cada sexo. Regressão feita nos dados públicos da pesquisa (4.082 homens e
+## 1.986 mulheres): com o mesmo peso, quem é mais alto tem braço, coxa e ombro mais finos, não mais largos.
+const ADULT := {
+	"m": {"cm": 175.6, "kg": 85.5, "shoulder": [51.0, -0.061, 0.215], "arm": [35.8, -0.122, 0.225], "forearm": [31.0, -0.032, 0.132], "thigh": [62.5, -0.184, 0.413], "calf": [39.2, -0.068, 0.189]},
+	"f": {"cm": 162.8, "kg": 67.8, "shoulder": [45.0, -0.063, 0.244], "arm": [30.6, -0.140, 0.283], "forearm": [26.4, -0.032, 0.148], "thigh": [61.6, -0.194, 0.514], "calf": [37.3, -0.051, 0.223]},
+}
 
 
-static func _solve(r: Rig2D, d: HumanData, p0: PackedVector3Array, j0: PackedVector3Array) -> Dictionary:
-	var slope := _slope(d)
-	var goal := targets(r)
-	goal.append(1.0)
-	var names := KNOBS.keys()
-	var x := PackedFloat64Array()
-	x.resize(names.size())
-	for turn in 3:
-		var p := p0.duplicate()
-		var j := j0.duplicate()
-		for i in names.size():
-			d.morph(p, j, names[i], x[i])
-		var now := _read(r, d, p, j)
-		var miss := PackedFloat64Array()
-		for i in now.size():
-			miss.append(goal[i] / maxf(0.01, now[i]) - 1.0)
-		x = _step(slope, names, x, miss)
-	var out := {}
-	for i in names.size():
-		out[names[i]] = x[i]
-	return out
-
-
-## Mínimos quadrados com freio: fecha as medidas mexendo o menos possível em cada forma.
-static func _step(slope: Dictionary, names: Array, x: PackedFloat64Array, miss: PackedFloat64Array) -> PackedFloat64Array:
-	var y := x.duplicate()
-	# Descida por coordenadas: poucas formas, limites diretos e sem inverter matriz.
-	var left := miss.duplicate()
-	for sweep in 40:
-		for i in names.size():
-			var s: PackedFloat32Array = slope[names[i]]
-			var up := 0.0
-			var down := 0.0025
-			for k in left.size():
-				up += PULL[k] * s[k] * left[k]
-				down += PULL[k] * s[k] * s[k]
-			var top: float = KNOBS[names[i]]
-			var to := clampf(y[i] + (up - 0.0025 * y[i]) / down, -top, top)
-			var move := to - y[i]
-			y[i] = to
-			for k in left.size():
-				left[k] -= s[k] * move
-	return y
-
-
-static func targets(r: Rig2D) -> PackedFloat32Array:
-	var f := r.face
-	var cm := float(f.get("stature_cm", 178.0))
-	var m := AthleteAnatomy.measure(f, cm, cm)
-	var v: Dictionary = m.volumes
-	return PackedFloat32Array([float(m.socket_span) * 0.5, v.chest, v.waist, v.hips, v.arm, v.thigh, v.calf, float(v.neck) * NECK])
+static func adult(fem: bool, key: String, cm: float, kg: float) -> float:
+	var t: Dictionary = ADULT["f" if fem else "m"]
+	var c: Array = t[key]
+	return float(c[0]) + float(c[1]) * (cm - float(t.cm)) + float(c[2]) * (kg - float(t.kg))
 
 
 # --- Rosto -------------------------------------------------------------------------------------
@@ -289,6 +216,21 @@ static func face_goal(f: Dictionary) -> Dictionary:
 	for i in got.size():
 		var z := (got[i] - float(cal.jogo.mean[i])) / maxf(0.0001, float(cal.jogo.spread[i]))
 		out[cal.ratios[i]] = float(cal.real.mean[i]) + clampf(z, -2.6, 2.6) * float(cal.real.std[i])
+	# Os pontos 160/158 e 144/153 ficam por fora do bordo das pálpebras.
+	# Na malha a parte visível do globo é menor que a medida entre eles.
+	# O volume dos lábios também encobre parte do vermelhão.
+	var open := clampf(float(f.get("eye_h", 0.108)) - 0.108, -0.045, 0.055)
+	out.abertura = clampf(0.31 + 0.62 * (float(out.abertura) - 0.25) + 0.94 * open, 0.21, 0.402)
+	out.labio_sup = clampf(float(out.labio_sup) + 0.011, 0.029, 0.058)
+	var jaw := clampf(float(f.get("jaw", 0.79)) - 0.79, -0.15, 0.15)
+	var chin := clampf(float(f.get("chin_width", 1.0)) - 1.0, -0.32, 0.32)
+	# O ajuste por foto usa uma população única. Reintroduz o contorno do
+	# queixo e da mandíbula do editor sem mexer na largura dos olhos.
+	var fem := float(bool(f.get("fem", false)))
+	out.mandibula += 0.14 * jaw - 0.031 * fem
+	out.mandibula_baixa += 0.16 * jaw - 0.046 * fem
+	out.queixo_largura += 0.09 * chin - 0.029 * fem
+	out.boca = clampf(float(out.boca) + 0.014, 0.282, 0.482)
 	return out
 
 
@@ -415,3 +357,109 @@ static func brow_drop(r: Rig2D, d: HumanData, p: PackedVector3Array) -> float:
 	var line := 0.238 + (float(goal.sobrancelha) - float(face_ratios(d, p).sobrancelha)) * 1.42
 	var style := HumanDress.brow_style(r)
 	return clampf(line * 0.5 - style.w * 0.6 - style.y - 0.108, -0.055, 0.03) * 0.55
+
+
+## Variações que a vista frontal não mede. As formas vêm do mesmo conjunto
+## da pele, antes das expressões e do encaixe da arcada. Unidade em dm.
+static func face_details(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array) -> void:
+	var f := r.face
+	var age := smoothstep(25.0, 50.0, float(f.get("age", 28)))
+	var swelling := clampf(float(f.get("cauli", 0.0)), 0.0, 1.0)
+	var angular := clampf((float(f.get("chin_sq", 1.8)) - 1.8) * 0.36, -0.28, 0.43)
+	d.morph(p, j, "head-oval", (0.38 if r.fem else 0.07) - angular)
+	# A projeção lateral lida pelo perfil 2D independe da altura frontal.
+	d.morph(p, j, "chin-prominent", clampf((float(f.get("chin_pad", 0.9)) - 0.9) * 0.83, -0.29, 0.32))
+	d.morph(p, j, "chin-triangle", (0.23 if r.fem else 0.0) - angular * 0.5)
+	d.morph(p, j, "ear-lobe", clampf((float(f.get("lobe", 1.0)) - 1.0) * 0.55 + age * 0.10, -0.5, 0.4))
+	d.morph(p, j, "ear-rot", clampf(2.4 * float(f.get("ear_rotate", 0.0)), -0.36, 0.36))
+	d.morph(p, j, "ear-scale-depth", clampf((float(f.get("ear_width", 1.0)) - 1.0) * 1.8 + 0.22 * swelling, -0.42, 0.51))
+	d.morph(p, j, "ear-scale-vert", clampf((float(f.get("ear_height", 1.0)) - 1.0) * 1.7, -0.4, 0.4))
+	d.morph(p, j, "ear-shape-round", 0.34 * swelling)
+	d.morph(p, j, "mouth-cupidsbow", clampf(0.51 * (float(f.get("bow", 0.7)) - 0.7), -0.38, 0.48))
+	d.morph(p, j, "mouth-angles", clampf(0.22 - 0.65 * float(f.get("corner", 0.0)), -0.32, 0.62))
+	d.morph(p, j, "mouth-philtrum-volume", clampf(float(f.get("philtrum", 0.3)) - 0.3, -0.3, 0.6))
+	d.morph(p, j, "mouth-laugh-lines", 0.26 * age + 0.13 * float(f.get("corner_lines", 0.0)))
+	d.morph(p, j, "nose-nostrils-angle", clampf(float(f.get("nostril_angle", 0.0)), -0.32, 0.32))
+	d.morph(p, j, "nose-septumangle", clampf(-0.34 * float(f.get("nose_septum", 0.0)), -0.4, 0.3))
+	d.morph(p, j, "nose-curve", clampf(0.33 * float(f.get("nose_hook", 0.0)) - 0.38 * float(f.get("bridge_low", 0.0)), -0.38, 0.38))
+	d.morph(p, j, "eye-bag-height", 0.18 * age)
+	var skew := clampf(float(f.get("asym", 0.0)), -1.0, 1.0)
+	var bend := clampf(float(f.get("nose_dx", 0.0)) + float(f.get("nose_dx_t", 0.0)), -0.096, 0.096)
+	var corner := clampf(float(f.get("lip_asym", 0.0)), -1.0, 1.0)
+	var k := Vector3(-0.71 * bend - skew * 0.008, corner * 0.021 + skew * 0.013, swelling * 0.059)
+	for index: Vector4 in _face_fields(d):
+		var i := int(index.w)
+		p[i].z += index.x * k.x + index.z * k.z
+		p[i].y += index.y * k.y
+	# Medidas do retrato em repouso, convertidas para decímetros. As
+	# máscaras se sobrepõem na bochecha e se anulam antes da pálpebra.
+	var reach := clampf(float(f.get("chin_advance", 0.0)), -0.068, 0.078)
+	var shift := clampf(float(f.get("jaw_shift", 0.0)), -0.013, 0.013)
+	var jaw := 0.119 * clampf(float(f.get("masseter", 0.84)) - 0.84, -0.42, 0.58)
+	var bone := 0.42 * clampf(float(f.get("malar_width", 1.0)) - 1.0, -0.16, 0.18)
+	var lift := 0.9 * clampf(0.174 - float(f.get("malar_height", 0.174)), -0.04, 0.05)
+	var tilt := clampf(float(f.get("malar_tilt", 0.0)), -0.008, 0.008)
+	var fat := 0.086 * clampf(float(f.get("cheek_pad", 0.68)) - 0.68, -0.33, 0.84)
+	var drop := clampf(float(f.get("cheek_drop", 0.0)), -0.016, 0.053)
+	var arch := 0.081 * clampf(float(f.get("arch_relief", 0.43)) - 0.43, -0.43, 0.57)
+	var root := clampf(float(f.get("nose_root", 0.0)), -0.038, 0.038)
+	for field: Vector4 in _cheek_fields:
+		var i := int(field.w)
+		var side := signf(d.pos[i].z)
+		var cheek := bone * field.x + fat * field.y
+		p[i].x += 0.62 * cheek
+		p[i].y += (lift + side * tilt) * field.x - drop * field.y
+		p[i].z += side * (cheek + jaw * field.z)
+	for field: Vector4 in _profile_fields:
+		var i := int(field.w)
+		p[i].x += reach * field.x + arch * field.y + root * field.z
+		p[i].z += shift * field.x
+
+
+static var _detail_fields := PackedVector4Array()
+static var _cheek_fields := PackedVector4Array()
+static var _profile_fields := PackedVector4Array()
+
+
+## Cada vértice aparece uma única vez, mesmo nas costuras UV. Referenciar o
+## molde, e não a posição deformada, mantém o detalhe no mesmo lugar.
+static func _face_fields(d: HumanData) -> PackedVector4Array:
+	_lock.lock()
+	if _detail_fields.is_empty():
+		var seen := {}
+		for id in d.tris["head"]:
+			var i := d.rpos[id]
+			if seen.has(i):
+				continue
+			seen[i] = true
+			var t := d.pos[i]
+			var z := absf(t.z)
+			var nose := smoothstep(1.40, 1.61, t.x) * (1.0 - smoothstep(0.065, 0.25, z))
+			nose *= smoothstep(6.75, 6.94, t.y) * (1.0 - smoothstep(6.99, 7.35, t.y))
+			var lip := smoothstep(1.22, 1.4, t.x) * smoothstep(0.0, 0.255, z) * (1.0 - smoothstep(0.29, 0.43, z))
+			lip *= 1.0 - smoothstep(0.05, 0.21, absf(t.y - 6.59))
+			var ring := Vector2((t.x - 0.46 + (t.y - 7.12) * 0.14) / 0.19, (t.y - 7.12) / 0.23).length()
+			var ear := (1.0 - smoothstep(0.60, 1.12, ring)) * smoothstep(0.65, 0.74, z)
+			ear *= 1.0 - 0.40 * smoothstep(0.75, 0.84, z)
+			if nose + lip + ear > 0.0:
+				_detail_fields.append(Vector4(nose, signf(t.z) * lip, signf(t.z) * ear, i))
+			# O zigomático acompanha a borda inferior da órbita. O
+			# masseter fica mais atrás, junto ao ângulo da mandíbula.
+			var malar := exp(-Vector2((z - 0.51) / 0.209, (t.y - 7.04) / 0.154).length_squared())
+			malar *= smoothstep(0.83, 1.22, t.x) * (1.0 - smoothstep(7.09, 7.19, t.y))
+			var cheek := exp(-Vector2((z - 0.49) / 0.169, (t.y - 6.78) / 0.202).length_squared())
+			cheek *= smoothstep(0.79, 1.18, t.x) * smoothstep(0.25, 0.41, z)
+			var jaw := exp(-Vector2((t.x - 0.845) / 0.253, (t.y - 6.63) / 0.27).length_squared())
+			jaw *= smoothstep(0.36, 0.59, z) * smoothstep(0.54, 0.74, t.x)
+			if malar + cheek + jaw > 0.001:
+				_cheek_fields.append(Vector4(malar, cheek, jaw, i))
+			var chin := exp(-Vector2(z / 0.32, (t.y - 6.26) / 0.182).length_squared())
+			chin *= smoothstep(0.89, 1.29, t.x) * (1.0 - smoothstep(6.36, 6.49, t.y))
+			var brow := exp(-Vector2((z - 0.31) / 0.268, (t.y - 7.49) / 0.127).length_squared())
+			brow *= smoothstep(7.37, 7.47, t.y) * smoothstep(1.05, 1.30, t.x)
+			var root := exp(-Vector2(z / 0.113, (t.y - 7.29) / 0.198).length_squared())
+			root *= smoothstep(1.21, 1.37, t.x) * (1.0 - smoothstep(0.105, 0.163, z))
+			if chin + brow + root > 0.001:
+				_profile_fields.append(Vector4(chin, brow, root, i))
+	_lock.unlock()
+	return _detail_fields

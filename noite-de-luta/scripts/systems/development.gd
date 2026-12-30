@@ -111,7 +111,7 @@ static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float
 	# Os últimos pontos até o teto mantêm o passo antigo: sem isso a elite envelhecia sem reposição.
 	var left := f.potential - f.level()
 	var gap := clampf(maxf(left / 14.0, minf(left / 8.0, 0.4)), 0.0, 1.5)
-	var base: float = 0.13 * growth_k(age) * gap * [0.6, 1.0, 1.4][intensity] * camp_k * Morale.train_k(w, f)
+	var base: float = 0.13 * growth_k(age) * gap * [0.6, 1.0, 1.4][intensity] * camp_k * Morale.train_k(w, f) * Fase.train_k(f)
 	# O ritmo de aprendizado varia com a experiência no cage. Evita disparar
 	# a nota de um novato sem competir ou após um longo afastamento.
 	var idle := w.week - f.last_fight_week
@@ -139,6 +139,10 @@ static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float
 	var extra := 0.0
 	var attrs := f.attrs
 	var prog := f.progress
+	# Os últimos pontos rendem cada vez menos. No talento raro (teto de 80 para cima) o freio entra mais tarde:
+	# com oito pontos para todos, quem nascia para campeão parava uns quatro abaixo do teto e o top 5 do
+	# mundo caía mais de três pontos em dez anos (`decade_gate`).
+	var last_mile := lerpf(8.0, 3.0, smoothstep(78.0, 88.0, f.potential))
 	for k: String in Fighter.ATTRS:
 		if k == "queixo" or k == "coracao":
 			continue # não se treina queixo
@@ -158,7 +162,7 @@ static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float
 		var amount := base * float(focus[g]) * (0.6 + coach / 100.0) * float(fac_k.get(g, 1.0)) * w.rng.randf_range(0.4, 1.6) * persona_k
 		# Técnica se aprende; velocidade e potência são quase de nascença (ver AttrModel).
 		amount *= AttrModel.train_k(k, age)
-		amount *= smoothstep(0.0,8.0,room)
+		amount *= smoothstep(0.0,last_mile,room)
 		var p := minf(float(prog.get(k,0.0)),0.99)+amount
 		if user_team and not lesson.is_empty() and k == lesson.skill:
 			# A semana converte no máximo um ponto e carrega mais 0,99. O relatório
@@ -216,7 +220,7 @@ static func _grind(w: GameWorld, f: Fighter, age: int, intensity: int, coach: fl
 ## Cada atributo envelhece no seu tempo, como na vida real: a velocidade e as pernas vão primeiro
 ## (dois anos antes do auge acabar), fôlego, força e queixo no fim do auge, a potência por último
 ## (o veterano ainda derruba). A leitura de luta (QI) cresce com as lutas até perto dos 37.
-const AGE_DROP := {"velocidade": -2, "movimentacao": -2, "cardio": 0, "forca": 0, "queixo": 0, "potencia": 2}
+const AGE_DROP := {"velocidade": -2, "movimentacao": -2, "cardio": 0, "forca": 0, "queixo": 1, "potencia": 2}
 
 
 static func _age(w: GameWorld, f: Fighter, age: int) -> void:
@@ -233,7 +237,9 @@ static func _age(w: GameWorld, f: Fighter, age: int) -> void:
 	var wear := 0.9 + mileage * 0.3 + mini(2, Health.recent_kos(w, f)) * 0.12 + mini(5, f.ko_log.size()) * 0.04
 	# Depois dos 35 a queda acelera: é quando o retrospecto de verdade despenca.
 	if age >= 35:
-		wear *= 1.25 + mini(5, age - 35) * 0.07
+		wear *= 1.1 + mini(5, age - 35) * 0.05
+	# O renascido segura o tempo; o desgastado paga mais depressa (ver Fase).
+	wear *= Fase.age_k(f)
 	for k: String in AGE_DROP:
 		var o2 := over - int(AGE_DROP[k])
 		if o2 > 0 and w.rng.randf() < minf(0.2, o2 * 0.013 * wear):
@@ -313,8 +319,9 @@ static func month(w: GameWorld) -> void:
 		# Quem parou de lutar e não tem academia acaba largando.
 		if f.is_pro() and idle > 78 and f.team_id < 0 and age >= 26:
 			p = maxf(p, 0.12)
-		elif not f.is_pro() and f.team_id < 0 and age >= 27:
-			p = maxf(p, 0.05)
+		elif not f.is_pro() and f.team_id < 0 and age >= 25:
+			# Amador sem equipe depois dos 25 quase sempre larga. Não vira promessa aos 28.
+			p = maxf(p, 0.05 if age < 27 else 0.10)
 		if p > 0.0 and w.rng.randf() < p:
 			retire(w, f)
 			continue
@@ -353,7 +360,8 @@ static func month(w: GameWorld) -> void:
 			var experience := clampf(float(age0 - 20) * 2.0, 0.0, 14.0)
 			# Uma pequena parte da safra já vem de um circuito amador forte.
 			var lv0 := w.rng.randf_range(37.0, 60.0) + experience
-			var f := FighterGenerator.make(w, div, lv0, age0, true, nat)
+			# Aos 25 ninguém chega ao circuito ainda no amador: já traz as lutas da idade.
+			var f := FighterGenerator.make(w, div, lv0, age0, age0 < 25, nat)
 			w.fighters[f.id] = f
 			if nat != "":
 				f.vida["cena"] = 1
@@ -490,6 +498,9 @@ static func yearly_look(w: GameWorld) -> void:
 			continue # o penteado delas já muda por fase no gerador de rostos
 		if f.look.has("ed"):
 			continue # visual escolhido no editor: cabelo e barba ficam como o jogador deixou
+		# Quem tem foto própria conserva o corte e a barba dela. Os sorteios continuam,
+		# para o resto do ano do mundo não mudar.
+		var photo: Dictionary = f.look.duplicate() if f.look.has("gente") else {}
 		var note := ""
 		# Careca assumida: quem está perdendo cabelo raspa de vez.
 		if f.look.has("hs") and int(f.look["hs"]) not in [FaceGen.H_BALD, FaceGen.H_BUZZ] and age >= 29:
@@ -522,6 +533,9 @@ static func yearly_look(w: GameWorld) -> void:
 			elif f.look.has("bd"):
 				f.look.erase("bd")
 				note = "mudou a barba" if note == "" else note + " e a barba"
+		if not photo.is_empty():
+			f.look = photo
+			continue
 		if note != "" and not f.retired and (w.is_user_fighter(f) or w.is_followed(f)):
 			w.add_news("visual", "Visual novo: %s %s." % [f.display_name(), note], [f.id])
 		if note != "" and not f.retired:

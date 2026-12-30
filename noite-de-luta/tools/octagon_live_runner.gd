@@ -12,6 +12,10 @@ func _freeze(f: FightScreen) -> void:
 		f._stage.set_process(false)
 
 func _step(f: FightScreen, dt: float) -> void:
+	# Deixa correr os momentos decisivos: a paridade compara a mesma luta em três vistas.
+	if is_instance_valid(f._moment_card):
+		f._moment_card.leave()
+		_freeze(f)
 	if f._stage:
 		f._stage._process(dt)
 	f._process(dt)
@@ -89,12 +93,21 @@ func _pass(fixture: String, org: bool, mode: String) -> void:
 					_check(f._stage.is_processing() and f._view3d.is_processing() and f._side_col.visible, "Retoma a transmissão")
 					_freeze(f)
 				var before := [f._e.get_instance_id(),f._e.t,f._e.round_no,f._bi,f._cue_i,f._clock,f._clock_lbl.text,f._e.beats.size(),w.rng.state]
+				# No celular a vista mora nos ajustes; no computador, na barra de cima.
+				var sheet := _action("3D") == null
+				if sheet:
+					f._options_menu()
+					await _frames(3)
 				for name_tag: String in ["TEXTO","2D","3D"]:
 					var btn := _action(name_tag)
 					if not _check(btn!=null,"Seletor real visível: "+name_tag):
 						return
 					btn.button_pressed = true
 					btn.pressed.emit()
+					_freeze(f)
+				if sheet:
+					UIManager.close_modal()
+					await _frames(3)
 					_freeze(f)
 				var after := [f._e.get_instance_id(),f._e.t,f._e.round_no,f._bi,f._cue_i,f._clock,f._clock_lbl.text,f._e.beats.size(),w.rng.state]
 				_check(before==after and f._stage!=null and f._view3d!=null and f._stage==f._view3d.brain,"Troca sem avançar tempo, RNG, índice ou criar outro motor")

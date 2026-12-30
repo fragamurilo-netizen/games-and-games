@@ -2,6 +2,8 @@ class_name EventPoster
 extends PanelContainer
 const UfcArt := preload("res://scripts/ui/brand/ufc_art.gd")
 const FeaturedArt := preload("res://scripts/ui/components/featured_event_art.gd")
+const NightPoster := preload("res://scripts/ui/night_art/night_poster.gd")
+const FaceoffFilm := preload("res://scripts/ui/faceoff/faceoff_film.gd")
 const Editorial := preload("res://scripts/ui/event_type_kit.gd")
 ## Cartaz da noite no topo do evento (1.24.0), como a arte oficial de uma organização grande:
 ## fundo preto com a cor da casa vindo de baixo e faixas inclinadas, o logo (oficial no UFC
@@ -80,11 +82,12 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 		if b.main_event:
 			main = b
 	var tall := UILayout.viewport.y >= 1200
-	var hero := NightHero.stage(w, ev, main, 400 if tall else 330, top, not lockup)
+	var hero := NightHero.stage(w, ev, main, 400 if tall else 330, top, not lockup, true)
 	Editorial.refine_stage(hero, ident)
-	FeaturedArt.opening_background(hero, ev, main)
+	FeaturedArt.opening_background(hero, w, ev, main)
 	v.add_child(hero)
 	v.add_child(Editorial.details(w, ev, ident))
+	v.add_child(_full(w, ev, main))
 	add_child(v)
 
 ## O torneio tem a fase acima do duelo. Na liga asiática, o cinturão
@@ -131,19 +134,40 @@ func _house_bill(w: GameWorld, ev: FightEvent) -> void:
 		var fa := w.fighter(b.a)
 		var fb := w.fighter(b.b)
 		if fa != null and fb != null:
-			var stage := NightHero.stage(w, ev, b, 280, null, false)
+			var stage := NightHero.stage(w, ev, b, 280, null, false, true)
 			Editorial.refine_stage(stage, ident)
-			# Uma base sólida por organização; sem converter artes em rótulos.
-			for connection: Dictionary in stage.get_signal_connection_list("draw"):
-				stage.disconnect("draw", connection.callable)
-			var surface: Color = Editorial.palette(ident).stage
-			stage.draw.connect(func(): stage.draw_rect(Rect2(Vector2.ZERO, stage.size), surface))
-			# PFL/ONE têm fundos próprios; esta arena abre as outras noites sem a textura de Fight Night.
-			if not season and not east:
-				FeaturedArt.opening_background(stage, ev, b)
+			FeaturedArt.opening_background(stage, w, ev, b)
 			grid.add_child(stage)
 	grid.add_child(Editorial.details(w, ev, ident))
+	grid.add_child(_full(w, ev, fights.back() if not fights.is_empty() else null))
 	add_child(grid)
+
+
+## O cartaz em pé e a encarada filmada, a um toque da página do evento.
+func _full(w: GameWorld, ev: FightEvent, main: Bout) -> Control:
+	var row := UIKit.hbox(UITokens.S2)
+	var buttons: Array = [UIKit.button("Ver cartaz", "GhostButton", NightPoster.open.bind(w, ev), "star")]
+	if FaceoffFilm.ready_for(w, main):
+		buttons.append(UIKit.button("Ver encarada", "GhostButton", FaceoffFilm.open.bind(w, ev, main), "play"))
+	buttons.append(UIKit.button("Arte", "GhostButton", pick_art, "palette"))
+	for b: Button in buttons:
+		b.custom_minimum_size.y = UIKit.segment_height()
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(b)
+	return row
+
+
+const ART := [["leve", "Leve: foto ou retrato"], ["3d", "Boneco 3D (mais pesado)"], ["sem", "Sem arte"]]
+
+
+## A troca rápida da arte, sem sair da página do evento.
+static func pick_art() -> void:
+	PickSheet.open("Arte dos cartazes", ART, AppSettings.poster_art, func(k: String):
+		AppSettings.poster_art = k
+		AppSettings.save_settings()
+		var here := UIManager.current()
+		if is_instance_valid(here):
+			here.refresh())
 
 
 func _type(value: String, px: int, ink: Color, center: bool = true) -> Label:

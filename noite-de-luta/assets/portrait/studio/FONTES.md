@@ -13,6 +13,9 @@ imagens ficam em `data/retratos/` e a montagem em
 - **Pessoas novas, corpos e cinturões**: gerados para o jogo com RealVisXL V5.0
   Lightning (licença CreativeML Open RAIL++-M). São adultos fictícios em roupa
   de luta ou de treino.
+- **Pessoas inteiras da 4.22** (`gente_N.bin`): geradas para o jogo com o mesmo
+  RealVisXL V5.0 Lightning. Cada foto é de um adulto fictício e serve a um só
+  atleta por carreira. O número de cada um é permanente (`look.gente`).
 - Nenhuma foto do elenco, do aparelho ou da internet entra neste banco. Fotos
   oficiais serviram só de referência para medir os lutadores reais, e o jogo
   leva apenas os números (`data/world/scan_rostos.json`). Sem medida, o atleta

@@ -2,6 +2,7 @@ extends RefCounted
 ## Capas editoriais usadas pelo Início da Organização e pela agenda. Fotos são o fundo;
 ## nomes, cartéis, tipo de evento e situação vêm do estado da carreira.
 const Flag := preload("res://scripts/ui/components/nation_flag.gd")
+const NightArt := preload("res://scripts/ui/night_art/night_art.gd")
 const Type := preload("res://scripts/ui/event_type_kit.gd")
 
 
@@ -37,9 +38,9 @@ static func _fade() -> TextureRect:
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	return fade
 
-static func _portrait(st: Control, w: GameWorld, f: Fighter, right: bool, h: int) -> void:
+static func _portrait(st: Control, w: GameWorld, f: Fighter, right: bool, h: int, plan: Dictionary) -> void:
 	var side := 0.80 if h >= 250 else 0.97
-	var px := int(h * side)
+	var px := int(h * side * NightArt.frame(plan, right).x)
 	var bust := FightKit.cutout(w, f, px, right, 1.03)
 	bust.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var x := 0.80 if right else 0.20
@@ -51,21 +52,15 @@ static func _portrait(st: Control, w: GameWorld, f: Fighter, right: bool, h: int
 	bust.anchor_bottom = 1.0
 	bust.offset_top = -px
 	bust.offset_bottom = 0
-	BrandBackdrop.corner_light(bust, right)
+	NightArt.light(bust, plan, right)
 	st.add_child(bust)
 
-static func opening_background(st: Control, ev: FightEvent, main: Bout) -> void:
-	var art := Control.new()
-	art.name = "UserRaster"
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	st.add_child(art)
-	st.move_child(art, 0)
-	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var scene := ArenaArt.fight(main) if main != null else ArenaArt.Scene.ARENA
-	ArenaArt.mount(art, scene)
-	ArenaArt.shade(art, 0.28, 0.04, true)
-	var gold := Color("#E6BD70")
-	ArenaArt.rail(art, gold if ev.ppv else UIColors.CORNER_RED, gold if ev.ppv else UIColors.CORNER_BLUE)
+## Fundo da noite: a arte própria do evento (4.21.0) no lugar da mesma arena para todos.
+static func opening_background(st: Control, w: GameWorld, ev: FightEvent, main: Bout) -> Dictionary:
+	var plan := NightArt.mount(st, w, ev, main)
+	var art := st.get_node("NightArt") as Control
+	ArenaArt.rail(art, plan.accent if ev.ppv else plan.left, plan.accent if ev.ppv else plan.right)
+	return plan
 
 
 static func art(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Control, compact: bool) -> Control:
@@ -75,12 +70,12 @@ static func art(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Contro
 	st.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	st.custom_minimum_size.y = h
 	st.set_meta("event_id", ev.id)
-	opening_background(st, ev, main)
+	var plan := opening_background(st, w, ev, main)
 	var fa: Fighter = w.fighter(main.a) if main != null else null
 	var fb: Fighter = w.fighter(main.b) if main != null else null
 	if fa != null and fb != null:
-		_portrait(st, w, fa, false, h)
-		_portrait(st, w, fb, true, h)
+		_portrait(st, w, fa, false, h, plan)
+		_portrait(st, w, fb, true, h, plan)
 	st.add_child(_fade())
 	var body := UIKit.vbox(2 if compact else -2)
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE

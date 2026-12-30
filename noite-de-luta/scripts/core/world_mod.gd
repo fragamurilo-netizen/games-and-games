@@ -40,7 +40,7 @@ static func selected() -> bool:
 
 static func start() -> void:
 	if not _started:
-		_active = selected() and ready()
+		_active = not Edition.store and selected() and ready()
 		_started = true
 
 

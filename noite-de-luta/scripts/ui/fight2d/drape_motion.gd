@@ -99,6 +99,18 @@ static func panel(p: Dictionary, leg: String) -> Vector4:
 		clampf(0.52*ripple+0.19*wave+0.14*curl,-0.052,0.052))
 
 
+## A frente pode encostar na coxa enquanto as costas continuam o giro.
+## A média usada para a bolsa de ar perde esse movimento em oposição.
+## Ler os pontos das tiras já gravados, inclusive em câmera lenta.
+static func strips(p: Dictionary, leg: String) -> Vector4:
+	var front := float(p.get("front_gap_"+leg,0.0))
+	var back := float(p.get("back_gap_"+leg,0.0))
+	var slope := 0.5*(float(p.get("front_slip_"+leg,0.0))-float(p.get("back_slip_"+leg,0.0)))
+	var dart := float(p.get("dart_"+leg,0.0))
+	return Vector4(clampf(front,-0.14,0.14),clampf(back,-0.14,0.14),
+		clampf(slope,-0.092,0.092),clampf(dart,-0.17,0.17))
+
+
 static func leg_axis(p: Dictionary, leg: String, center: Vector3, knee: Vector3) -> Vector4:
 	var down := center.direction_to(knee)
 	return Vector4(down.x,down.y,down.z,clampf(float(p.get("fold_"+leg,0.0))+float(p.get("seam_"+leg,0.0))*0.37,-0.148,0.148))
@@ -124,6 +136,9 @@ static func bind_panels(mat: ShaderMaterial, r: Rig2D, scale: float, a: Vector4,
 	var tension := Vector4(up.x,up.y,up.z,float(p.get("strap_rear",0.0))+0.63*float(p.get("band_pull",0.0)))
 	var front := panel(p,"nl" if r.dir>0 else "fl")
 	var back := panel(p,"fl" if r.dir>0 else "nl")
+	var trunks := not r.boxing and r.outfit == ""
+	var a_edges := strips(p,"nl" if r.dir>0 else "fl") if trunks else Vector4.ZERO
+	var b_edges := strips(p,"fl" if r.dir>0 else "nl") if trunks else Vector4.ZERO
 	# A passagem de contorno recebe exatamente a mesma bainha.
 	var pass_mat := mat
 	while pass_mat != null:
@@ -131,6 +146,9 @@ static func bind_panels(mat: ShaderMaterial, r: Rig2D, scale: float, a: Vector4,
 		pass_mat.set_shader_parameter("top_pull",tension)
 		pass_mat.set_shader_parameter("cloth_a",front)
 		pass_mat.set_shader_parameter("cloth_b",back)
+		if trunks:
+			pass_mat.set_shader_parameter("strip_a",a_edges)
+			pass_mat.set_shader_parameter("strip_b",b_edges)
 		pass_mat.set_shader_parameter("axis_a",a)
 		pass_mat.set_shader_parameter("axis_b",b)
 		pass_mat = pass_mat.next_pass as ShaderMaterial

@@ -5,33 +5,293 @@ extends BaseScreen
 ## A abertura só toca uma vez por vez que o app abre.
 static var opened := false
 
-const MenuArt := preload("res://scripts/ui/components/menu_art.gd")
 const Photos := preload("res://scripts/ui/components/cover_photo.gd")
 const COVERS := Photos.COVERS
-var _cover := Photos.ART.size() if Photos.custom("alex-pereira") else 0
+var _cover := Photos.ART.size()+1 if Photos.custom("alex-pereira") else 0
 static var _poster_index := 0
 var _poster_pair := -1
+
+
+## Capa editorial comum ao PC e ao toque. O cartaz, os modos e o rodapé
+## compartilham a altura livre da área segura.
+const Kit := preload("res://scripts/ui/pc/pc_kit.gd")
+const TV := preload("res://scripts/ui/components/menu_tv.gd")
+const Front := preload("res://scripts/ui/components/front_page.gd")
+var _selected := 0
+var _entries: Array[Button] = []
+var _desktop := false
 
 
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	show_top = false
 	show_nav = false
-	var arena := ColorRect.new()
-	arena.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	arena.color = Color.BLACK
-	arena.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	ArenaArt.mount(arena, ArenaArt.Scene.ARENA, 0.62)
-	ArenaArt.shade(arena, 0.24, 0.81, true)
-	add_child(arena)
-	move_child(arena, 0)
-	max_content_width = 1620.0
-	_margin_node.add_theme_constant_override(&"margin_top", UITokens.S2)
-	_margin_node.add_theme_constant_override(&"margin_bottom", UITokens.S2)
+	fit_content = false
+	intro_enabled = false
+	_desktop = UIManager.main != null and UIManager.main.desktop != null
+	for edge in ["top", "bottom", "left", "right"]:
+		_margin_node.add_theme_constant_override("margin_" + edge, 0)
 	scroll().resized.connect(_fit_height)
 
 
+func _new() -> void:
+	var slot := GameManager.free_slot()
+	if slot > 0:
+		UIManager.push("new_career", {"slot": slot})
+	else:
+		_slots_sheet(true)
+
+
+func _slot() -> Dictionary:
+	if not GameManager.has_career():
+		var last := AppSettings.last_slot
+		if not GameManager.slot_used(last):
+			for n in range(1, GameManager.SLOTS + 1):
+				if GameManager.slot_used(n):
+					last = n
+					break
+		GameManager.use_slot(last, false)
+	return GameManager.save_summary() if GameManager.has_save() else {}
+
+
+func refresh() -> void:
+	if params.get("tv",false):
+		_program()
+		return
+	var root := reset()
+	root.add_theme_constant_override(&"separation", 0)
+	_entries.clear()
+	var save := _slot()
+	var vertical := UILayout.viewport.x < 1000 or UILayout.viewport.x < UILayout.viewport.y
+	var gutter := 24 if vertical else roundi(UILayout.viewport.x * 0.047)
+	var small := UILayout.viewport.y < 790 and not vertical
+	var short := small and UILayout.viewport.y < 687
+	root.add_child(_masthead(gutter, vertical or UILayout.viewport.x < 1410, save))
+	var hero := Control.new()
+	hero.clip_contents = true
+	hero.custom_minimum_size.y = 322 if vertical else 248
+	hero.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(hero)
+	var art := Control.new()
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hero.add_child(art)
+	var info := UIKit.vbox(0)
+	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var meta := UIKit.hbox(13)
+	var flash := Kit.strip(Kit.RED, 38, 5)
+	flash.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	meta.add_child(flash)
+	meta.add_child(Kit.line(I18n.t("Exibição" if save.is_empty() else "Carreira").to_upper(), 20, Color.WHITE, false, 3))
+	info.add_child(meta)
+	var title := I18n.t("Luta rápida") if save.is_empty() else String(save.get("team", I18n.t("Carreira MMA")))
+	var desc := I18n.t("Escolha os atletas, as regras e o seu córner.") if save.is_empty() else _save_role(save) + "    /    " + GameWorld.week_short(int(save.get("week", 0)))
+	var big := Front.headline(title, 77 if vertical else (78 if short else (95 if small else 118)))
+	info.add_child(big)
+	if not short:
+		info.add_child(Kit.fitted(desc, 24 if vertical else 25, Color("#D2D4DB"), false))
+	info.add_child(UIKit.gap(12 if short else (20 if small or vertical else 30)))
+	var launch := Front.launch(I18n.t("Jogar agora" if save.is_empty() else "Continuar"),
+		UIManager.push.bind("quick_fight") if save.is_empty() else _open_slot.bind(GameManager.slot))
+	launch.accessibility_name = I18n.t("Luta rápida" if save.is_empty() else "Continuar")
+	launch.name = "PCDefault"
+	launch.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	info.add_child(launch)
+	_track(launch)
+	hero.add_child(info)
+	var move := func():
+		var width := minf(720, hero.size.x * 0.43) if not vertical else hero.size.x - 2 * gutter
+		info.size = Vector2(width, info.get_combined_minimum_size().y)
+		info.position = Vector2(gutter, maxf(6, hero.size.y - info.size.y - 22 if vertical else (hero.size.y - info.size.y) * 0.5))
+	hero.resized.connect(move)
+	info.minimum_size_changed.connect(move)
+	move.call_deferred()
+	var nav := UIKit.hbox(8)
+	var meter := Control.new()
+	meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	meter.custom_minimum_size = Vector2(112, 40)
+	var count := COVERS.size()+1 if AppSettings.world_real else 2
+	_cover = posmod(_cover, count)
+	meter.draw.connect(func():
+		var k := 112.0 / count
+		for i in count:
+			meter.draw_rect(Rect2(i*k, meter.size.y*0.5, k-3, 4), Kit.RED if i==_cover else Color("#FFFFFF78")))
+	for d: int in [-1,1]:
+		var btn := Front.arrow(d,func():
+			_cover = posmod(_cover + d, count)
+			_poster(art, vertical)
+			meter.queue_redraw())
+		nav.add_child(btn)
+		if d < 0:
+			nav.add_child(meter)
+	hero.add_child(nav)
+	var align_nav := func():
+		nav.reset_size()
+		nav.position = Vector2(hero.size.x - gutter - nav.size.x, hero.size.y - nav.size.y - (28 if vertical else 30))
+	hero.resized.connect(align_nav)
+	align_nav.call_deferred()
+	_poster(art, vertical)
+	var modes: BoxContainer = UIKit.vbox(9) if vertical else UIKit.hbox(18)
+	var items := [[0,"Carreira MMA" if save.is_empty() else "Nova carreira",_new], [1,"Noite de lutas",UIManager.push.bind("fight_night")], [2,"Boxe",UIManager.push.bind("boxing")]]
+	if not save.is_empty():
+		items.push_front([3,"Luta rápida",UIManager.push.bind("quick_fight")])
+	var height := 116 if short else clampi(roundi(UILayout.viewport.y * 0.224), 118, 272)
+	if vertical:
+		height = clampi(roundi(UILayout.viewport.y * 0.34 / items.size()), 82, 154)
+	for item: Array in items:
+		var card := Front.mode(item[0],I18n.t(item[1]),item[2],height,vertical)
+		modes.add_child(card)
+		_track(card)
+	var section := UIKit.vbox(7 if short else 12)
+	var strip := UIKit.hbox(18)
+	strip.add_child(Kit.line(I18n.t("Modos de jogo").to_upper(),22,Kit.WHITE,false,2))
+	var rule := Kit.strip(Color("#34373D"))
+	rule.size_flags_horizontal = Kit.WIDE
+	rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	strip.add_child(rule)
+	section.add_child(strip)
+	section.add_child(modes)
+	root.add_child(Kit.panel(UIKit.margin(section, gutter, 9 if short else 14, gutter, 13 if short else 18), Color("#101115")))
+	root.add_child(_footline(gutter, vertical))
+	if _desktop:
+		_selected = clampi(_selected, 0, _entries.size()-1)
+		_entries[0].focus_neighbor_bottom = _entries[0].get_path_to(_entries[1])
+		for i in range(1, _entries.size()):
+			_entries[i].focus_neighbor_top = _entries[i].get_path_to(_entries[0])
+		_focus_item.call_deferred()
+	_fit_height.call_deferred()
+
+
+func _track(b: Button) -> void:
+	var idx := _entries.size()
+	_entries.append(b)
+	b.focus_entered.connect(func(): _selected = idx)
+
+
+func _focus_item() -> void:
+	if is_visible_in_tree() and not UIManager.has_modal() and _selected < _entries.size():
+		_entries[_selected].grab_focus()
+
+
+func _masthead(gutter: int, mobile: bool, save: Dictionary) -> Control:
+	var row := UIKit.hbox(12 if mobile else 20)
+	row.custom_minimum_size.y = 84
+	row.add_child(Kit.emblem(48))
+	row.add_child(Kit.wordmark(37 if mobile else 39))
+	var pages := UIKit.hbox(10)
+	var tv := bool(params.get("tv",false))
+	for key: String in ["Jogar","CagePulse TV","Carreiras"]:
+		var active := (key == "CagePulse TV" and tv) or (key == "Jogar" and not tv)
+		var go := UIManager.back if tv else UIManager.push.bind("menu",{"tv":true})
+		if key == "Carreiras":
+			go = _new if save.is_empty() else _slots_sheet
+		var item := Kit.text_button(I18n.t(key),go,"",24 if mobile else 22)
+		item.name = "VerTV" if key == "CagePulse TV" else key
+		item.size_flags_horizontal = Kit.WIDE
+		if active:
+			item.disabled = true
+			item.focus_mode = Control.FOCUS_NONE
+			item.add_theme_stylebox_override("disabled",Kit.surface(Color.TRANSPARENT,8))
+			item.draw.connect(func(): item.draw_rect(Rect2(8,item.size.y-4,item.size.x-16,4),Kit.RED))
+		if mobile:
+			item.clip_text = true
+			item.custom_minimum_size.y = 60
+		pages.add_child(item)
+	if not mobile:
+		row.add_child(UIKit.gap(10))
+		row.add_child(pages)
+	row.add_child(UIKit.spacer())
+	if not save.is_empty() and mobile:
+		row.add_child(Front.link(I18n.t("Carreiras salvas"), _slots_sheet, "clock", true))
+	if Promotions.licensed():
+		row.add_child(Front.link(I18n.t("Editor"), UIManager.push.bind("world_editor"), "users", mobile))
+	if not save.is_empty() or Promotions.licensed():
+		row.add_child(Front.link(I18n.t("Pesquisar lutadores"), _search_athletes, "search", mobile))
+	row.add_child(Front.link(I18n.t("Mods"), UIManager.push.bind("mods"), "down", mobile))
+	row.add_child(Front.link(I18n.t("Opções"), UIManager.push.bind("settings"), "gear", mobile))
+	var header := UIKit.vbox(0)
+	header.add_child(row)
+	if mobile:
+		header.add_child(Kit.strip(Kit.RULE))
+		header.add_child(pages)
+	return Kit.panel(UIKit.margin(header, gutter,0,gutter,0), Color("#0C0D10"))
+
+
+func _program() -> void:
+	var root := reset()
+	_entries.clear()
+	root.add_theme_constant_override("separation",0)
+	var save := _slot()
+	var vertical := UILayout.viewport.x < 1000 or UILayout.viewport.x < UILayout.viewport.y
+	var gutter := 24 if vertical else roundi(UILayout.viewport.x * 0.047)
+	root.add_child(_masthead(gutter,vertical or UILayout.viewport.x < 1400,save))
+	var station := TV.new().setup(vertical,int(params.get("program",0)),func(i: int): params["program"] = i)
+	var margin := UIKit.margin(station,gutter,12,gutter,18)
+	margin.size_flags_vertical = Kit.WIDE
+	var broadcast := Kit.panel(margin,Kit.INK)
+	broadcast.size_flags_vertical = Kit.WIDE
+	root.add_child(broadcast)
+	root.add_child(_footline(gutter,vertical))
+	if _desktop:
+		var play := station.find_child("PCDefault",true,false) as Button
+		play.grab_focus.call_deferred()
+	_fit_height.call_deferred()
+
+
+func _footline(gutter: int, mobile: bool) -> Control:
+	var row := UIKit.hbox(12)
+	if _desktop and not mobile:
+		row.add_child(Kit.shortcut("F1", I18n.t("Controles"), UIManager.main.desktop.help))
+		row.add_child(Kit.shortcut("F11", I18n.t("Tela cheia"), UIManager.main.desktop.toggle_fullscreen))
+	row.add_child(Front.link(I18n.t("Créditos"), UIManager.push.bind("credits"), ""))
+	if _desktop:
+		row.add_child(Front.link(I18n.t("Sair"), _exit_game, ""))
+	row.add_child(UIKit.spacer())
+	row.add_child(Kit.line("CAGEPULSE    /    " + GameManager.app_version(), 17, Kit.MUTED, false, 1))
+	return Kit.panel(UIKit.margin(row,gutter,3,gutter,3), Color("#090A0C"))
+
+
+func _exit_game() -> void:
+	GameManager.flush()
+	get_tree().quit()
+
+
+func _poster(art: Control, vertical: bool) -> void:
+	UIKit.clear(art)
+	var layer := Control.new()
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	art.add_child(layer)
+	if _cover == 0:
+		Front.cover(layer,vertical)
+	elif not AppSettings.world_real:
+		var duo := _faceoff(142)
+		layer.add_child(duo)
+		duo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		duo.anchor_left = 0.0 if vertical else 0.40
+		duo.anchor_bottom = 0.59 if vertical else 1.0
+	else:
+		var athlete: Array = COVERS[_cover-1]
+		Photos.apply_filter(layer)
+		layer.draw.connect(func(): Photos.draw(layer, athlete[0], vertical))
+		var label := Kit.fitted(athlete[1], 26, Color.WHITE)
+		layer.add_child(label)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+		label.offset_right = -32
+		label.offset_top = 16
+		label.offset_bottom = 56
+		label.add_theme_constant_override(&"outline_size", 5)
+	if vertical:
+		Kit.gradient(art, Color("#08090D00"), Color("#08090DFD"), false)
+	else:
+		ArenaArt.shade(layer,0.33,0.0)
+
+
 func on_show() -> void:
+	if _desktop:
+		refresh()
+		return
 	super.on_show()
 	if opened:
 		return
@@ -44,132 +304,6 @@ func on_show() -> void:
 	intro.leaving.connect(func():
 		intro_pending = true
 		play_intro())
-
-
-func refresh() -> void:
-	var c := reset()
-	c.add_theme_constant_override(&"separation", UITokens.S2)
-	var wide := UILayout.is_landscape()
-	var actions := _actions()
-	if wide:
-		var row := UIKit.hbox(UITokens.S5)
-		row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		actions.custom_minimum_size.x = clampf(UILayout.viewport.x * 0.405, 488, 580)
-		actions.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(_gallery())
-		row.add_child(actions)
-		c.add_child(row)
-	else:
-		c.add_child(_gallery())
-		c.add_child(actions)
-	_fit_height.call_deferred()
-
-
-## A troca só reconstrói a arte. O foco, a posição da página, os botões e o save
-## selecionado ficam intactos. A última capa é a dupla animada do próprio jogo.
-func _gallery() -> Control:
-	var v := UIKit.vbox(0)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var stage := Control.new()
-	stage.custom_minimum_size.y = 288.0
-	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	stage.clip_contents = true
-	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(stage)
-	if not AppSettings.world_real:
-		var duo := _faceoff(142)
-		stage.add_child(duo)
-		duo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		var brand := BrandLogo.new(98, 112, true)
-		stage.add_child(brand)
-		brand.position = Vector2(14,4)
-		return v
-	var bar := UIKit.hbox(4)
-	var indicators := Control.new()
-	indicators.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	indicators.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	indicators.draw.connect(func():
-		var step := minf(46.0, indicators.size.x / (COVERS.size() + 1))
-		for i in COVERS.size() + 1:
-			var at := indicators.size * 0.5 + Vector2(step * (i - COVERS.size() * 0.5) - step * 0.4, -2)
-			indicators.draw_rect(Rect2(at, Vector2(step * 0.8, 5)), UIColors.L_RED if _cover == i else UIColors.ON_INK_MUTED.darkened(0.43)))
-	for dir: int in [-1, 1]:
-		var arrow := UIKit.button("", "GhostButton", func():
-			_cover = posmod(_cover + dir, COVERS.size() + 1)
-			_fill_cover(stage)
-			indicators.queue_redraw())
-		arrow.icon = UIKit.icon("back" if dir < 0 else "forward")
-		arrow.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		arrow.accessibility_name = I18n.t("Capa anterior") if dir < 0 else I18n.t("Próxima capa")
-		arrow.custom_minimum_size = Vector2(88, 58)
-		arrow.add_theme_constant_override(&"icon_max_width", 23)
-		arrow.flat = true
-		bar.add_child(arrow)
-		if dir < 0:
-			bar.add_child(indicators)
-	v.add_child(bar)
-	_fill_cover(stage)
-	return v
-
-
-func _fill_cover(stage: Control) -> void:
-	UIKit.clear(stage)
-	if _cover == COVERS.size():
-		var live := _faceoff(142)
-		stage.add_child(live)
-		live.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		return
-	var pic := Control.new()
-	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	stage.add_child(pic)
-	var athlete: Array = COVERS[_cover]
-	Photos.apply_filter(pic)
-	pic.draw.connect(func(): Photos.draw(pic, athlete[0], true))
-	# Duas áreas de leitura fora da linha dos olhos. A foto e o letreiro
-	# permanecem estáticos, inclusive com a abertura e os efeitos ligados.
-	pic.draw.connect(func():
-		var s := pic.size
-		for top: bool in [false, true]:
-			var a := 0.0 if top else s.y
-			var b := s.y * (0.30 if top else 0.53)
-			pic.draw_polygon(PackedVector2Array([Vector2(0, a), Vector2(s.x, a), Vector2(s.x, b), Vector2(0, b)]),
-				PackedColorArray([Color(0,0,0,0.89), Color(0,0,0,0.28 if top else 0.80), Color(0,0,0,0), Color(0,0,0,0)])))
-	ArenaArt.rail(pic, Color("#F21B2F"), Color("#FFFFFF"))
-	var logo := BrandLogo.new(116, 118, true)
-	logo.word_a.add_theme_color_override(&"font_color", UIColors.ON_INK)
-	pic.add_child(logo)
-	var nameplate := UIKit.vbox(0)
-	var meta := UIKit.hbox(12)
-	var flag := UIKit.flag(athlete[2], 35)
-	flag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	meta.add_child(flag)
-	var weight := UIKit.colored(I18n.t(athlete[3]), Color("#EEEDF1"))
-	weight.add_theme_font_override(&"font", BrandLogo.font(680, 87, 2))
-	weight.add_theme_font_size_override(&"font_size", 23)
-	meta.add_child(weight)
-	nameplate.add_child(meta)
-	var caption := UIKit.colored(athlete[1], Color.WHITE)
-	caption.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	caption.add_theme_font_override(&"font", Fonts.display())
-	caption.add_theme_font_size_override(&"font_size", 66)
-	nameplate.add_child(caption)
-	pic.add_child(nameplate)
-	var fit := func():
-		var extent := logo.full_size()
-		logo.size = extent
-		logo.place()
-		var k := minf((pic.size.x * 0.48) / extent.x, (pic.size.y * 0.16) / extent.y)
-		logo.scale = Vector2.ONE * k
-		var inset := minf(pic.size.x, pic.size.y) * 0.056
-		logo.position = Vector2(inset, inset)
-		nameplate.reset_size()
-		var n := minf(minf(1.0, pic.size.x * 0.88 / nameplate.size.x), pic.size.y * 0.28 / nameplate.size.y)
-		nameplate.scale = Vector2.ONE * n
-		nameplate.position = Vector2(inset, pic.size.y - inset - nameplate.size.y * n)
-	pic.resized.connect(fit)
-	fit.call_deferred()
 
 
 ## O conteúdo ocupa pelo menos a altura da tela, para os botões assentarem embaixo.
@@ -200,7 +334,8 @@ func _faceoff(px: int) -> Control:
 	fb.base = "boxe"
 	var st := FighterStage.of(w, [fa, fb])
 	var kits := [[Color("#B3262E"), Color("#F1F0EC")], [Color("#1F3A6E"), Color("#F1F0EC")]]
-	for i in 2:
+	# Com os bonecos desligados, a mesma dupla usa os recortes de retrato.
+	for i in st.rigs.size():
 		var r: Rig2D = st.rigs[i]
 		r.shorts = kits[i][0]
 		r.trim = kits[i][1]
@@ -246,136 +381,6 @@ func _faceoff(px: int) -> Control:
 	return holder
 
 
-func _actions() -> VBoxContainer:
-	var box := UIKit.vbox(UITokens.S2)
-	# O "Continuar" abre o espaço jogado por último; se ele estiver vazio, o primeiro ocupado.
-	if not GameManager.has_career():
-		var last := AppSettings.last_slot
-		if not GameManager.slot_used(last):
-			for n in range(1, GameManager.SLOTS + 1):
-				if GameManager.slot_used(n):
-					last = n
-					break
-		GameManager.use_slot(last, false)
-	var used := 0
-	for n in range(1, GameManager.SLOTS + 1):
-		if GameManager.slot_used(n):
-			used += 1
-	if GameManager.has_save():
-		var meta := GameManager.save_summary()
-		if not meta.is_empty():
-			var summary := UIKit.hbox(UITokens.S2)
-			var name_tag := String(meta.get("team", ""))
-			var role := _save_role(meta)
-			var slot := UIKit.vbox(0)
-			slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			slot.add_child(UIKit.kicker("%02d   /   %s" % [GameManager.slot, role], UIColors.ON_INK_MUTED))
-			var name_label := UIKit.fit_font(UIKit.label(name_tag, "Section"), UITokens.F_BODY_SMALL)
-			name_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-			slot.add_child(name_label)
-			summary.add_child(slot)
-			var details := UIKit.vbox(0)
-			var date := UIKit.colored(GameWorld.week_short(int(meta.get("week", 0))), UIColors.ON_INK_MUTED, "Meta")
-			date.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			details.add_child(date)
-			var budget := UIKit.label(Fmt.money(float(meta.get("balance", 0.0))), "Section")
-			budget.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			details.add_child(budget)
-			summary.add_child(details)
-			var saved := UIKit.tap_row(summary, _slots_sheet, "Card")
-			saved.find_child("Tap", true, false).accessibility_name = I18n.t("Carreiras")
-			box.add_child(saved)
-		box.add_child(UIKit.button("Continuar", "PrimaryButton", func(): _open_slot(GameManager.slot)))
-	if used >= 2:
-		box.add_child(UIKit.button("Carreiras (%d de %d)" % [used, GameManager.SLOTS], "GhostButton", _slots_sheet))
-	var has_save := GameManager.has_save()
-	var sports := UIKit.hbox(10)
-	var mma := UIKit.button("Carreira MMA", "GhostButton" if has_save else "PrimaryButton", func():
-		var free := GameManager.free_slot()
-		if free > 0:
-			UIManager.push("new_career", {"slot": free})
-		else:
-			_slots_sheet(true))
-	mma.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if has_save:
-		sports.add_child(mma)
-	else:
-		mma.custom_minimum_size.y = 90
-		mma.add_theme_font_size_override(&"font_size", 36)
-		mma.icon = UIKit.icon("forward")
-		mma.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		mma.add_theme_constant_override(&"icon_max_width", 25)
-		box.add_child(mma)
-	var boxing := UIKit.button("Boxe", "GhostButton", func(): UIManager.push("boxing"), "glove")
-	boxing.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sports.add_child(boxing)
-	if not has_save and Promotions.licensed():
-		var roster := UIKit.button(I18n.t("Editor"), "GhostButton", UIManager.push.bind("world_editor"), "users")
-		roster.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		sports.add_child(roster)
-	box.add_child(sports)
-	if has_save or Promotions.licensed():
-		box.add_child(UIKit.button("Pesquisar lutadores", "GhostButton", _search_athletes, "search"))
-	var row := UIKit.hbox(UITokens.S2)
-	var shortcuts := [["Opções", "settings", "gear"], ["Créditos", "credits", "info"]]
-	if has_save and Promotions.licensed():
-		shortcuts.push_front(["Editor", "world_editor", "users"])
-	for item: Array in shortcuts:
-		var b := UIKit.button(I18n.t(String(item[0])), "GhostButton", func(): UIManager.push(String(item[1])), String(item[2]))
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		if shortcuts.size() > 2:
-			b.add_theme_font_size_override(&"font_size", 22)
-			b.icon = null
-			b.alignment = HORIZONTAL_ALIGNMENT_CENTER
-			UIKit.shrink_button(b)
-		row.add_child(b)
-	box.add_child(row)
-	for action: Node in box.get_children():
-		if action is Button:
-			_action_style(action)
-		elif action is HBoxContainer:
-			for btn: Node in action.get_children():
-				if btn is Button:
-					_action_style(btn)
-	var ver := UIKit.label(I18n.t("Versão %s") % GameManager.app_version(), "Meta")
-	ver.add_theme_color_override(&"font_color", UIColors.ON_INK_MUTED)
-	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(ver)
-	return box
-
-
-## Os comandos usam a mesma faixa inclinada e a mesma família de
-## títulos do PC. A área de toque continua retangular em toda a linha.
-func _action_style(b: Button) -> void:
-	var primary := b.theme_type_variation == &"PrimaryButton"
-	b.add_theme_font_override(&"font", BrandLogo.font(850 if primary else 730, 76))
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT if primary or b.icon != null else HORIZONTAL_ALIGNMENT_CENTER
-	if primary:
-		b.add_theme_font_size_override(&"font_size", 40)
-		b.icon = UIKit.icon("forward")
-		b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		b.add_theme_constant_override(&"icon_max_width", 27)
-		b.draw.connect(func():
-			var x := b.size.x
-			var h := b.size.y
-			b.draw_colored_polygon(PackedVector2Array([Vector2(x-11,0),Vector2(x,0),Vector2(x-22,h),Vector2(x-33,h)]),Color("#ED0B31")))
-	for state: String in ["normal", "hover", "pressed"]:
-		var style := StyleBoxFlat.new()
-		style.content_margin_left = 42 if primary else 18
-		style.content_margin_right = 67 if primary else 12
-		style.bg_color = Color("#D6092B") if primary else Color("#14161BEF")
-		if state != "normal":
-			style.bg_color = style.bg_color.lightened(0.12) if state == "hover" else style.bg_color.darkened(0.22)
-		if primary:
-			style.skew = Vector2(0.25, 0.0)
-			style.expand_margin_left = -10
-			style.expand_margin_right = -31
-		b.add_theme_stylebox_override(state, style)
-		b.add_theme_color_override("font_color" if state == "normal" else "font_"+state+"_color", Color.WHITE)
-
-
-## Abre a carreira de um espaço e vai para o Início.
 func _search_athletes() -> void:
 	if GameManager.has_save():
 		_open_slot(GameManager.slot, true)

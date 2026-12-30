@@ -1,8 +1,8 @@
 @tool
 class_name BodyView
 extends Control
-## Corpo inteiro do lutador, de frente, como na pesagem: shorts nas cores da equipe, luvas de MMA,
-## pés descalços. O físico vem do mesmo FaceGen do retrato (categoria, músculo, gordura, trapézio,
+## Corpo inteiro do lutador, de frente, como na pesagem: calção e equipamento de MMA ou boxe.
+## O físico vem do mesmo FaceGen do retrato (categoria, músculo, gordura, trapézio,
 ## tatuagens) e a altura em cm define o tamanho no quadro (dois BodyView lado a lado com a mesma
 ## `ref_cm` comparam a altura de verdade). A cabeça é um PortraitView só de cabeça por cima.
 ##
@@ -34,6 +34,11 @@ var kit_thread := Color.TRANSPARENT
 var kit_width := 1.0
 var kit_title := false
 var kit_band := false
+var kit_panel := 0
+var kit_piping := 0
+var _edge_color := Color.WHITE
+var boxing := false
+var boxing_boot := Color("#161D29")
 
 ## Campeão (topo da ficha): o cinturão afivelado na cintura, como nas fotos oficiais de quem tem o
 ## título. `belt_logo` é a marca gravada na placa (null: a estrela com a pedra `belt_gem`).
@@ -215,6 +220,25 @@ func set_fighter(w: GameWorld, f: Fighter) -> void:
 	kit_thread = kit.thread
 	kit_width = kit.width
 	kit_title = kit.title
+	kit_panel = clampi(int(f.look.get("sh_panel", 0)), 0, Wardrobe.SEAMS.size() - 1)
+	kit_piping = clampi(int(f.look.get("sh_edge", 0)), 0, Wardrobe.PIPING.size() - 1)
+	_edge_color = [kit_thread if kit_thread.a > 0.0 else trim, trim, Color("#F6ECD6"), Color("#DCAD49")][kit_piping]
+	boxing = f.look.has("bx_div")
+	glove = Rig2D._gear_color(f, "sh_glove", Color("#232327"))
+	if boxing:
+		# Compartilha o ajuste de tecido, luva e bota com o atleta em luta.
+		var gear := Rig2D.new()
+		gear.kit_band = kit_band
+		gear.kit_stripe = kit_stripe
+		gear.kit_width = kit_width
+		gear.equip_boxer(f, false)
+		kit_cut = Wardrobe.CUT_IDS.find(gear.kit_cut)
+		kit_band = gear.kit_band
+		kit_stripe = gear.kit_stripe
+		kit_width = gear.kit_width
+		kit_fabric = gear.kit_fabric
+		glove = gear.glove
+		boxing_boot = gear.boxing_boot
 	queue_redraw()
 
 
@@ -407,7 +431,10 @@ func _draw() -> void:
 		# Pé
 		var ft := Vector2(ankle_x, feet - U * 0.105)
 		if Wardrobe.outfit(look) not in [5,6]:
-			_foot(ft, U * lerpf(1.0, anatomy.feet, 0.68) * (0.95 if fem else 1.06), sx, loaded)
+			if boxing:
+				_boxing_boot(Vector2(ankle_x, feet), cl[2], U, sx, loaded)
+			else:
+				_foot(ft, U * lerpf(1.0, anatomy.feet, 0.68) * (0.95 if fem else 1.06), sx, loaded)
 	# Braços: de frente, o braço fica na frente do dorsal e o deltoide cobre a quina do ombro,
 	# então eles são desenhados depois do tronco (a sombra do braço cai no tronco antes).
 	var arm_joints: Array = []
@@ -1380,7 +1407,7 @@ func _shorts(cx: float, rows: Array, y0: float, y_crotch: float, y1: float, legs
 	# Cós: acompanha a cintura com um pouco de folga e dá a volta no corpo (as pontas sobem um pouco,
 	# o meio fica embaixo), com a luz de cilindro.
 	var bc := trim if kit_band else shorts.lightened(0.09)
-	var bh := U * (0.234 if kit_cut == 4 else 0.13)
+	var bh := U * (0.234 if boxing or kit_cut == 4 else 0.13)
 	var band: Array = []
 	for r in 2:
 		var y := y0 + bh * float(r)
@@ -1396,7 +1423,7 @@ func _shorts(cx: float, rows: Array, y0: float, y_crotch: float, y1: float, legs
 	# pontas caem por cima do pano (antes era uma barra reta em T, chapada no cós).
 	draw_line(Vector2(cx, y0 + bh + U * 0.01), Vector2(cx, y_crotch + U * 0.02), Color(shorts.darkened(0.6), 0.4), maxf(0.8, U * 0.025), true)
 	# O elástico canelado e as peças de compressão fecham por dentro.
-	if kit_cut not in [2,4,6]:
+	if not boxing and kit_cut not in [2,4,6]:
 		var cord := shorts.lightened(0.3) if kit_band else trim
 		var lw := maxf(0.7, U * 0.018)
 		var knot := Vector2(cx + U * 0.005, y0 + U * 0.075)
@@ -1493,7 +1520,7 @@ func _shorts_fem(cx: float, rows: Array, y0: float, y_crotch: float, y1: float, 
 		_short_finish(pts, sx, U)
 	# Cós
 	var w0 := _row_w(rows, y0) * 1.02 + U * 0.008
-	var bh := U * (0.234 if kit_cut == 4 else 0.12)
+	var bh := U * (0.234 if boxing or kit_cut == 4 else 0.12)
 	var w1 := _row_w(rows, y0 + bh) * 1.02 + U * 0.008
 	var band := PackedVector2Array([Vector2(cx - w0, y0), Vector2(cx + w0, y0), Vector2(cx + w1, y0 + bh), Vector2(cx - w1, y0 + bh)])
 	var bc := trim if kit_band else shorts.lightened(0.09)
@@ -1547,7 +1574,7 @@ func _front_liner(cx: float, start: float, end: float, legs: Array, unit: float)
 func _waist_stitching(cx: float,y: float,h: float,a: float,b: float,unit: float) -> void:
 	var dark := Color("#060B14",0.45)
 	var lw := maxf(0.55,unit*0.009)
-	var elastic := kit_cut == 4
+	var elastic := boxing or kit_cut == 4
 	for i in (7 if elastic else 2):
 		var k := 0.10+float(i)*(0.136 if elastic else 0.8)
 		var w := lerpf(a,b,k)*0.984
@@ -1689,7 +1716,7 @@ func _short_finish(pts: Array, sx: float, U: float) -> void:
 		hem.append(cell[0] - Vector2(0, U * 0.018))
 	var thread_color := kit_thread if kit_thread.a > 0.0 else trim
 	if kit_pattern in Wardrobe.INLAYS:
-		for strip: Array in Wardrobe.INLAYS[kit_pattern]:
+		for strip: Array in Wardrobe.inlays(kit_pattern, kit_width):
 			var patch := []
 			for i in range(1,strip.size()):
 				var pair: Vector4 = strip[i]
@@ -1756,6 +1783,19 @@ func _short_finish(pts: Array, sx: float, U: float) -> void:
 					var u := 0.15 + 0.09 * i
 					draw_line(_textile(pts, sx, u, 0.11), _textile(pts, sx, u - 0.11, 0.89), Color(lit, 0.119), thread, true)
 	_front_drape(pts,sx,U)
+	# O mesmo recorte do perfil segue as dobras da malha de cada coxa.
+	for run: Vector4 in Wardrobe.SEAMS[kit_panel]:
+		var line := PackedVector2Array()
+		for i in 13:
+			var t := float(i) / 12.0
+			line.append(_textile(pts, sx, lerpf(run.x, run.z, t), lerpf(run.y, run.w, t)))
+		draw_polyline(line, Color("#070A11", .54), maxf(1.1, U * .048), true)
+		draw_polyline(line, _edge_color, maxf(.85, U * .031), true)
+	if kit_piping:
+		var inset := PackedVector2Array()
+		for i in last.size():
+			inset.append(_textile(pts, sx, float(i) / (last.size() - 1), .938))
+		draw_polyline(inset, _edge_color, maxf(.82, U * .021), true)
 	var dark := Color("#090C14", 0.65)
 	var bias := 0.067 if kit_cut == 4 else 0.035
 	draw_polyline(hem, Color(trim, 0.92) if kit_band else dark, maxf(0.8, U * bias), true)
@@ -1916,7 +1956,7 @@ func _top_fem(cx: float, rows: Array, ys: float, y_chest: float, nw: float, U: f
 			draw_polyline(line, Color(trim, 0.83), maxf(0.7, U * 0.029), true)
 	_print_mark(Vector2(cx, yb - 0.055 * U), U * 0.72)
 	# As bainhas param no tecido das alças.
-	var piping := Color(col.lightened(0.194), 0.69)
+	var piping := _edge_color if kit_piping else Color(col.lightened(0.194), 0.69)
 	var gauge := maxf(0.76, U * 0.017)
 	draw_polyline(edge.slice(7, 18), piping, gauge, true)
 	draw_polyline(edge.slice(0, 6), piping, gauge, true)
@@ -1959,7 +1999,69 @@ func _card_digit(a: Vector2, b: Vector2, c: Vector2, radius: float, pigment: Col
 			_soft(tip-normal*radius*0.08,radius*0.41,radius*0.36,Color(shade.lightened(0.32),0.64))
 
 
+## Cada seção define centro, meia largura e curvatura da peça de couro.
+func _leather(p: Vector2, u: float, sx: float, sections: Array, leather: Color) -> Array:
+	var mesh := []
+	for s: Vector4 in sections:
+		var row := []
+		for i in 13:
+			var x := (i - 6) / 6.0
+			var pt := p + Vector2(sx * (s.x + x * s.z), s.y - s.w * x * x) * u
+			var light := _lit(leather, x * sx, s.y * .18).darkened(.45 * x * x)
+			row.append([pt, light.lightened(.15 * exp(-pow((x * sx + .34) * 3., 2.)))])
+		mesh.append(row)
+	_grid(mesh)
+	return mesh
+
+
+func _boxing_mitt(wr: Vector2, u: float, sx: float) -> void:
+	var pad := _leather(wr, u, sx, [
+		Vector4(0,-.27,.19,.018), Vector4(0,-.05,.20,.016), Vector4(-.02,.10,.226,.012),
+		Vector4(-.043,.23,.278,.016), Vector4(-.051,.40,.302,.037), Vector4(-.063,.53,.279,.054),
+		Vector4(-.064,.605,.223,.052), Vector4(-.064,.639,.142,.023), Vector4(-.064,.65,.031,.003)], glove)
+	var seam := Color(glove.darkened(.78), .84)
+	_soft(wr + Vector2(-.14 * sx, .31) * u, u * .19, u * .22, seam)
+	_card_digit(wr + Vector2(-sx*.135,.114)*u, wr + Vector2(-sx*.244,.246)*u,
+		wr + Vector2(-sx*.218,.392)*u, u*.103, glove, false)
+	for i in [1, 2]:
+		var line := PackedVector2Array()
+		for cell: Array in pad[i]:
+			line.append(cell[0])
+		draw_polyline(line, seam, maxf(.65, u*.021), true)
+	_leather(wr, u, sx, [Vector4(0,-.214,.203,.019),Vector4(0,-.072,.21,.016)], Color("#C8102E"))
+	for dy: float in [.264, .333]:
+		var mid := wr + Vector2(.042*sx,dy)*u
+		draw_polyline(PackedVector2Array([mid + Vector2(-.111,.057)*u, mid, mid + Vector2(.111,.057)*u]),
+			Color("#F4EFDF"), maxf(.9, u*.034), true)
+
+
+func _boxing_boot(foot: Vector2, knee: Vector2, u: float, sx: float, loaded: float) -> void:
+	var tilt := (foot.lerp(knee,.27).x - foot.x) * sx / u
+	var toe := .139 - .056 * loaded
+	var laces := Color("#ECEAE0") if boxing_boot.get_luminance() < .4 else Color("#343947")
+	_soft(foot + Vector2(sx*toe, .016)*u, .34*u, .067*u, Color(0,0,0,.45))
+	var boot := _leather(foot, u, sx, [
+		Vector4(tilt,-.897,.245,.038),Vector4(tilt,-.836,.246,.037),Vector4(tilt*.65,-.641,.215,.033),
+		Vector4(0,-.43,.194,.029),Vector4(.02,-.308,.203,.035),Vector4(toe*.75,-.192,.226,.036),
+		Vector4(toe,-.10,.237,.044),Vector4(toe,-.038,.221,.058)], boxing_boot)
+	for i in [1, 6, 7]:
+		var strip := PackedVector2Array()
+		for cell: Array in boot[i]:
+			strip.append(cell[0])
+		draw_polyline(strip, Color("#12141B"), maxf(.97, u*(.08 if i == 7 else .027)), true)
+		draw_polyline(strip, laces, maxf(.6, u*(.042 if i == 7 else .014)), true)
+	for j in 6:
+		var t := .193 + j * .095
+		for side: float in [.287, .713]:
+			draw_line(_textile(boot, 1., side, t), _textile(boot, 1., 1.-side, t+.095),
+				laces, maxf(.75, u*.018), true)
+	draw_line(_textile(boot,1.,.80,.30), _textile(boot,1.,.92,.60), _edge_color, maxf(.9,u*.044), true)
+
+
 func _glove(wr: Vector2, wrist: float, U: float, sx: float) -> void:
+	if boxing:
+		_boxing_mitt(wr, U, sx)
+		return
 	var clench := 0.215 + 0.74 * _flex * (0.83 + 0.17 * sx * _lead)
 	var turn := 0.021 + clench * 0.037
 	var c := wr + Vector2(-sx * U * turn, U * 0.249)

@@ -27,10 +27,8 @@ static func _prepare() -> void:
 	for path: String in ["fotos_ufc", "fotos_pfl", "retratos_reais"]:
 		for key: String in DataDB._load("res://data/world/%s.json" % path):
 			_famous[key.replace("-", " ")] = true
-	for n in DataDB.names().get("famous", []):
-		_famous[_key(String(n))] = true
-	for n in DataDB.mma().get("famous", []):
-		_famous[_key(String(n))] = true
+	for n: String in DataDB.names().get("famous", []) + DataDB.mma().get("famous", []):
+		_famous[n if n.begins_with("#") else _key(n)] = true
 	var eth: Array = DataDB.ethnicities()
 	for i in eth.size():
 		_eth_index[eth[i]] = i
@@ -145,7 +143,15 @@ static func _is_famous(first: String, main: String, last: String, used: Dictiona
 	var l := _key(last) if main != last else m
 	if f == m or used.has(f + " " + m) or used.has(f + " " + l):
 		return true
-	return _famous.has(f + " " + m) or _famous.has(f + " " + l) or _famous.has(m + " " + f) or _famous.has(l + " " + f)
+	for key: String in [f + " " + m, f + " " + l, m + " " + f, l + " " + f]:
+		if _famous.has(key) or (Edition.store and _famous.has(veiled(key))):
+			return true
+	return false
+
+
+## A edição da loja guarda os nomes a evitar só pelo resumo, sem escrever nenhum.
+static func veiled(key: String) -> String:
+	return "#%08x" % hash(key)
 
 
 ## Nome e sobrenome. `used` guarda os nomes completos já usados (é atualizado). Mulheres

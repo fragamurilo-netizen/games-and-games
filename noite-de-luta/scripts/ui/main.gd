@@ -2,6 +2,7 @@ extends Control
 ## Raiz da interface: área segura, navegação e relayout coalescido fora do sinal de resize.
 const PCControls := preload("res://scripts/ui/pc_controls.gd")
 var desktop: PCControls
+var controller := preload("res://scripts/ui/controller_nav.gd").new()
 
 const UfcArt := preload("res://scripts/ui/brand/ufc_art.gd")
 
@@ -45,10 +46,11 @@ func _ready() -> void:
 	UIColors.set_dark(false)
 	UIManager.register_main(self)
 	_lp_wanted = OS.low_processor_usage_mode
-	if OS.has_feature("mobile"):
-		Engine.max_fps = 60
 	AppSettings.load_settings()
+	if not PCControls.enabled():
+		Engine.max_fps = AppSettings.frame_limit(OS.has_feature("mobile"))
 	PerfPanel.sync(self)
+	LabTuning.restore()
 	if PCControls.enabled():
 		desktop = PCControls.new()
 		add_child(desktop)
@@ -69,6 +71,7 @@ func _ready() -> void:
 	tb.add_theme_constant_override(&"margin_left", 24)
 	tb.add_theme_constant_override(&"margin_right", 24)
 	add_child(TouchScroll.new())
+	add_child(controller)
 	get_viewport().gui_focus_changed.connect(_on_focus_changed)
 	_shadow = _edge(Color(UIColors.BG, 0.9), Color(UIColors.BG, 0.0))
 	_fade = _edge(Color(UIColors.BG, 0.0), Color(UIColors.BG, 0.92))
@@ -412,7 +415,7 @@ func apply_chrome(screen: BaseScreen, can_go_back: bool) -> void:
 	top_bar.custom_minimum_size.y = 72 if UILayout.is_landscape() and not UILayout.is_tablet() else 92
 	bottom_nav.visible = screen.show_nav and GameManager.has_career()
 	if screen.show_top:
-		top_bar.set_state(screen.screen_title, screen.screen_subtitle, can_go_back, team)
+		top_bar.set_state(screen.screen_title, screen.screen_subtitle, can_go_back, team, screen.show_money)
 		var count := 0
 		if team != null:
 			count = preload("res://scripts/systems/athlete_career.gd").pending(GameManager.world) if GameManager.world.role == "atleta" else Inbox.pending(GameManager.world).size()
@@ -484,10 +487,13 @@ var _keys_nav := false
 func _input(event: InputEvent) -> void:
 	if desktop != null and event is InputEventMouseButton and event.button_index != MOUSE_BUTTON_LEFT:
 		return
-	if event is InputEventKey or event is InputEventJoypadButton:
+	if event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion:
 		_keys_nav = true
 	elif event is InputEventMouseButton or event is InputEventScreenTouch:
 		_keys_nav = false
+	if controller.handle(event):
+		get_viewport().set_input_as_handled()
+		return
 	var tap: bool = (event is InputEventMouseButton and not event.pressed) or (event is InputEventScreenTouch and not event.pressed)
 	if event is InputEventMouseButton and event.pressed:
 		_press_at = event.position

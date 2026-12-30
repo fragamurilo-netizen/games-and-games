@@ -14,22 +14,40 @@ uniform float house = 1.; // luz da plateia
 varying flat vec2 cell;
 varying flat vec3 tint;
 varying flat float lit;
+varying flat vec3 ambient;
+varying flat float blur;
 
 void vertex() {
 	float phase = INSTANCE_CUSTOM.x * 6.283185;
 	float limit = .07 + INSTANCE_CUSTOM.y * .64 + INSTANCE_CUSTOM.w * .10;
 	float up = step(limit + .12, reaction.y);
-	float t = reaction.x;
+	float t = reaction.x * (1. - still);
 	float beat = sin(t * (4.3 + 3.8 * INSTANCE_CUSTOM.z) + phase);
 	float sway = sin(t * 1.1 + phase);
 	float row = up > .5 ? (fract(INSTANCE_CUSTOM.z * 7.3 + floor(t * .35 + INSTANCE_CUSTOM.x) * .37) < .62 ? 2. : 3.)
 		: (fract(INSTANCE_CUSTOM.y * 5.1 + floor(t * .12 + INSTANCE_CUSTOM.x) * .41) < .6 ? 0. : 1.);
 	cell = vec2(floor(INSTANCE_CUSTOM.x * 15.999), row);
+	VERTEX.x *= .92 + .16 * INSTANCE_CUSTOM.z;
 	VERTEX.x += (sway * .05 + beat * .05 * up) * (VERTEX.y + .5) * (1. - still);
 	VERTEX.y += up * max(0., beat) * .22 * (1. - still) + .03 * sway * (1. - still);
 	if (fract(INSTANCE_CUSTOM.y * 13.7) > .5) VERTEX.x *= -1.;
 	vec3 seat = MODEL_MATRIX[3].xyz;
-	tint = COLOR.rgb * house;
+	float distance_to_cage = length(seat.xz);
+	float tele = smoothstep(2.30,5.50, PROJECTION_MATRIX[1][1]) * (1. - turn);
+	float pool = .5 + .5 * sin(seat.x * .17 + seat.z * .09);
+	float fall = smoothstep(30., 52., distance_to_cage);
+	vec3 cloth = mix(vec3(.84,.92,1.), vec3(1.,.92,.86), INSTANCE_CUSTOM.y);
+	tint = COLOR.rgb * cloth * house * (1.02 + .17 * pool - .20 * fall - .20 * tele);
+	// Banhos intercalados nas arquibancadas. O eco da reação chega
+	// mais tarde à galeria superior. O tempo é o do lance, inclusive na pausa.
+	float delay = t - .048 * distance_to_cage;
+	float wave = smoothstep(.34,.94, reaction.y) * (.5 + .5*sin(2.6*delay + phase));
+	float sector = sin(atan(seat.z,seat.x)*9. + .41*seat.y);
+	vec3 lamp = mix(vec3(.40,.50,.72),vec3(.99,.80,.62),smoothstep(.18,.99,sector));
+	tint *= vec3(1.) + lamp * (.26 + .49 * wave + .17 * pool);
+	ambient = mix(vec3(.030,.034,.044), vec3(.046,.056,.080), fall) * house;
+	ambient += lamp * (.016 + .019*wave) * house;
+	blur = 1. + (.43 + 1.65 * tele) * smoothstep(22.,57.,distance(seat, CAMERA_POSITION_WORLD));
 	if (star.w > 0.) tint += COLOR.rgb * star_tint * exp(-pow(distance(seat.xz, star.xz) / star.w, 2.));
 	lit = up;
 	if (gap > 0. && seat.x < -17. && abs(seat.z) < gap) VERTEX = vec3(0., -400., 0.);
@@ -43,7 +61,9 @@ void vertex() {
 
 void fragment() {
 	vec2 uv = (cell + clamp(UV, vec2(.012), vec2(.988))) / vec2(16., 4.);
-	vec4 c = textureGrad(people, uv, dFdx(UV) / vec2(16., 4.), dFdy(UV) / vec2(16., 4.));
-	if (c.a < .4) discard;
-	ALBEDO = c.rgb * tint * (1. + .12 * lit);
+	vec4 c = textureGrad(people, uv, dFdx(UV) * blur / vec2(16., 4.), dFdy(UV) * blur / vec2(16., 4.));
+	if (c.a < .33) discard;
+	float lum = dot(c.rgb, vec3(.24,.66,.10));
+	vec3 body = mix(c.rgb, vec3(lum), .21) * tint * (1. + .12 * lit);
+	ALBEDO = ambient + mix(vec3(.055,.065,.081),body,smoothstep(.16,.81,c.a));
 }

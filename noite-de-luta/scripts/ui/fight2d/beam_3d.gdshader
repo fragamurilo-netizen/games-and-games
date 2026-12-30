@@ -5,7 +5,8 @@ uniform vec4 tint : source_color = vec4(1., .95, .85, 1.);
 uniform float power = .05;
 
 void fragment() {
-	float edge = pow(abs(dot(normalize(NORMAL), normalize(VIEW))), 2.5);
-	float fall = pow(clamp(1. - UV.y * 2., 0., 1.), 1.4);
+	float angle = abs(dot(normalize(NORMAL), normalize(VIEW)));
+	float edge = smoothstep(.02,.86,angle) * (.38 + .62 * angle);
+	float fall = (1. - smoothstep(.03,.73,UV.y)) / (1. + 6. * UV.y);
 	ALBEDO = tint.rgb * power * edge * fall;
 }

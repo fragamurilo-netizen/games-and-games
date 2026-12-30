@@ -56,7 +56,8 @@ func _audit(w: GameWorld, label: String, public: Dictionary) -> void:
 		_check(plain.label == KitLabel.text_of(value) and not plain.label.is_empty() and not KitLabel.strokes(plain.label).is_empty(),"Nome no calção " + key)
 		_check(visual==value.look,"Visual alterado " + key)
 		if key == "alex-pereira":
-			_check(plain.color == Color("ffd109") and plain.cut == 6,"Amarelo, vale-tudo")
+			# Desde a 4.18 o calção dele segue as fotos de luta enviadas pelo dono, não o retrato oficial.
+			_check(plain.color == Color("1b1d24") and plain.cut == 6,"Grafite, vale-tudo")
 			value.look.sh_c = 4
 			_check(Wardrobe.fight_kit(w,value,true).color == Wardrobe.SHORTS_COLORS[4],"Edição de visual legado")
 			value.look = visual
@@ -102,7 +103,8 @@ func _run() -> void:
 	AppSettings.world_real = true
 	var profiles: Dictionary = DataDB._load(RealWorld.UFC_PROFILES).atletas
 	var catalog: Dictionary = DataDB._load(Wear.SOURCE).atletas
-	_check(catalog.size()==profiles.size(),"Cadastro")
+	# Quem já saiu da lista oficial (Jon Jones) pode continuar com a roupa cadastrada.
+	_check(profiles.keys().all(func(k: String) -> bool: return catalog.has(k)),"Cadastro")
 	for key: String in profiles:
 		_check(catalog.has(key),"Slug " + key)
 		if not catalog.has(key):

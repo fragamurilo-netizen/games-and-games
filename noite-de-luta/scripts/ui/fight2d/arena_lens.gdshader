@@ -1,0 +1,129 @@
+shader_type spatial;
+render_mode unshaded, fog_disabled, shadows_disabled, depth_draw_never, depth_test_disabled, cull_disabled;
+
+// Uma única passagem entre os sólidos e o alambrado transparente.
+// Quanto mais fechada a objetiva, menor a profundidade de campo.
+// O HUD é desenhado em outra superfície, depois de toda a ótica.
+uniform sampler2D stage : hint_screen_texture, repeat_disable, filter_linear;
+uniform sampler2D depth : hint_depth_texture, repeat_disable, filter_nearest;
+uniform vec3 focus_point = vec3(0., 4., 0.);
+uniform float aperture = 1.;
+uniform bool fine_lens = false;
+varying flat float focus;
+// Um segmento da pose final, sem cópia do quadro anterior. A exposição
+// em unidades do mundo independe da resolução e da frequência da tela.
+uniform vec3 exposure = vec3(0.);
+uniform vec4 tip;
+uniform vec3 hinge;
+varying flat vec3 point_view;
+varying flat vec3 axis_view;
+varying flat vec2 shutter;
+
+void vertex() {
+	POSITION = vec4(VERTEX.xy,1.,1.);
+	point_view = (VIEW_MATRIX * vec4(tip.xyz,1.)).xyz;
+	axis_view = mat3(VIEW_MATRIX) * (hinge - tip.xyz);
+	vec4 a = PROJECTION_MATRIX * vec4(point_view,1.);
+	vec4 b = PROJECTION_MATRIX * vec4(point_view - mat3(VIEW_MATRIX)*exposure,1.);
+	shutter = .5 * (a.xy/max(a.w,.5) - b.xy/max(b.w,.5));
+	focus = max(1.,-(VIEW_MATRIX * vec4(focus_point,1.)).z);
+}
+
+float distance_at(vec2 p, vec2 inv_z) {
+	float d = textureLod(depth,p,0.).r;
+	#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	d = d * 2. - 1.;
+	#endif
+	return 1. / max(.0005, d * inv_z.x + inv_z.y);
+}
+
+// A diferença entre os dois lados mede a concavidade e cancela o
+// gradiente da lona ou de um braço inclinado. O limite em U rejeita
+// descontinuidades grandes, inclusive a silhueta contra a plateia.
+float horizon(vec2 p, vec2 step_uv, vec2 inv_z, float z, float r) {
+	vec2 rise = z - vec2(distance_at(p + step_uv,inv_z),distance_at(p - step_uv,inv_z));
+	vec2 slope = rise * inversesqrt(rise*rise + r*r);
+	vec2 valid = 1. - smoothstep(vec2(r*1.7),vec2(r*4.6),abs(rise));
+	return max(dot(slope,valid) - .095,0.);
+}
+
+void fragment() {
+	vec2 inv_z = vec2(INV_PROJECTION_MATRIX[2].w, INV_PROJECTION_MATRIX[3].w);
+	float z = distance_at(SCREEN_UV,inv_z);
+	float film = PROJECTION_MATRIX[1][1];
+	float tele = smoothstep(3.,9.,film);
+	float blur = smoothstep(4.2,23.,z-focus) * (1. - clamp(focus/z,.0,1.));
+	vec3 center = textureLod(stage,SCREEN_UV,0.).rgb;
+	vec3 scene = center;
+	if (blur > .025) {
+		vec2 circle = (blur * aperture * mix(.005,.013,tele)) * vec2(VIEWPORT_SIZE.y/VIEWPORT_SIZE.x,1.);
+		// Amostragem do diafragma com o plano em foco protegido pelo
+		// próprio mapa de profundidade. Conservar as luzes pequenas da torcida.
+		vec2 axis = vec2(.951057,.309017);
+		mat2 turn = mat2(vec2(.707107,.707107),vec2(-.707107,.707107));
+		// No Ultra, distribuir 16 amostras em área uniforme pelo ângulo
+		// áureo para evitar réplicas octogonais das luzes nas arquibancadas.
+		if (fine_lens) {
+			turn = mat2(vec2(-.737369,.675490),vec2(-.675490,-.737369));
+		}
+		float total = 1.;
+		for (int i=0;i<16;i++) {
+			if (!fine_lens && i>=8) { break; }
+			float radius = fine_lens ? sqrt((float(i)+.5)/16.) : ((i%2 == 0) ? .51 : .94);
+			vec2 q = SCREEN_UV + circle * axis * radius;
+			float valid = smoothstep(3.8,9.,distance_at(q,inv_z)-focus);
+			vec3 c = textureLod(stage,q,0.).rgb;
+			float wt = valid * (1. + 2.4 * smoothstep(.38,.89,max(max(c.r,c.g),c.b)));
+			scene += c * wt;
+			total += wt;
+			axis = turn * axis;
+		}
+		scene /= total;
+	} else {
+		float r = max(.085, 3.3 * z / (film*VIEWPORT_SIZE.y));
+		vec2 uv_r = .5 * film * r / z * vec2(VIEWPORT_SIZE.y/VIEWPORT_SIZE.x,1.);
+		float shade = horizon(SCREEN_UV,vec2(uv_r.x,0.),inv_z,z,r)
+			+ horizon(SCREEN_UV,vec2(0.,uv_r.y),inv_z,z,r)
+			+ horizon(SCREEN_UV,uv_r*vec2(1.37,1.37),inv_z,z,1.94*r)
+			+ horizon(SCREEN_UV,uv_r*vec2(-1.37,1.37),inv_z,z,1.94*r);
+		if (fine_lens) {
+			// Segundo conjunto em meia rotação para contato oblíquo entre
+			// punho e maxilar e entre a lateral do pé e o chão.
+			vec2 a = vec2(.92388,.38268);
+			vec2 b = vec2(-a.y,a.x);
+			float soft = horizon(SCREEN_UV,uv_r*a,inv_z,z,r)
+				+ horizon(SCREEN_UV,uv_r*b,inv_z,z,r)
+				+ horizon(SCREEN_UV,uv_r*(a+b)*1.37,inv_z,z,1.94*r)
+				+ horizon(SCREEN_UV,uv_r*(a-b)*1.37,inv_z,z,1.94*r);
+			shade = .56*(shade+soft);
+		}
+		scene *= 1. - vec3(.067,.076,.081) * min(3.6,shade);
+		// A profundidade restringe a exposição ao braço ou perna em movimento.
+		// Na guarda de quem recebe e no fundo da arena a lente fica limpa.
+		if (dot(shutter,shutter) > 1e-8 && abs(z + point_view.z) < 3.) {
+			vec2 inv_f = 1. / vec2(PROJECTION_MATRIX[0][0],film);
+			vec3 rel = vec3((SCREEN_UV*2.-1.) * inv_f * z,-z) - point_view;
+			float along = clamp(dot(rel,axis_view)/max(dot(axis_view,axis_view),.001),0.,1.);
+			vec3 gap = rel - axis_view*along;
+			float mask = (1. - smoothstep(.10,.91,along)) *
+				(1. - smoothstep(.27,1.,dot(gap,gap)/max(tip.w*tip.w,.001)));
+			if (mask > .02) {
+				// Integrar só amostras no mesmo plano da mão ou do pé.
+				vec2 step_uv = shutter * min(1.,15./max(length(shutter*VIEWPORT_SIZE),1.));
+				vec3 accum = vec3(0.);
+				float total = 0.;
+				float tap = fine_lens ? .125 : .25;
+				for (int i=0; i<8; i++) {
+					if (!fine_lens && i>=4) { break; }
+					vec2 p = SCREEN_UV + step_uv * ((float(i)+.5)*tap-.5);
+					float w = 1. - smoothstep(.15,.62,abs(distance_at(p,inv_z)-z));
+					accum += (textureLod(stage,p,0.).rgb - center)*w;
+					total += w;
+				}
+				scene += .91 * mask * accum/(total+1.);
+			}
+		}
+	}
+	ALBEDO = scene;
+	ALPHA = 1.;
+}

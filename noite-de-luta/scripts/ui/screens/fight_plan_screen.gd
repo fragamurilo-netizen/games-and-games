@@ -1,9 +1,15 @@
 extends BaseScreen
+const ReadKit := preload("res://scripts/ui/components/athlete_read_kit.gd")
+const Board := preload("res://scripts/ui/components/corner_board.gd")
 ## Semana de luta: pesagem, ficha dos dois, leitura do técnico e o plano para o primeiro round.
 
-static var plans: Dictionary = {} # id da luta -> plano escolhido
+const TargetStudy := preload("res://scripts/ui/components/target_study.gd")
+const Corner := preload("res://scripts/systems/athlete_corner.gd")
+
+static var plans: Dictionary = {} # luta e adversário dentro da carreira aberta
 
 var _plan: Dictionary = {}
+var _plan_key := ""
 var _side := 0
 var _open := false
 ## [id da tendência, ícone, texto] da leitura do adversário (repintados quando o plano muda).
@@ -31,7 +37,8 @@ func refresh() -> void:
 	var me := w.fighter(b.a if _side == 0 else b.b)
 	var opp := w.fighter(b.b if _side == 0 else b.a)
 	if _plan.is_empty():
-		_plan = plans.get(b.id, FightTells.coach_plan(w, me, opp, b)).duplicate()
+		_plan_key = "%d/%d/%d/%d" % [w.get_instance_id(), b.id, me.id, opp.id]
+		_plan = plans.get(_plan_key, Corner.opening(w, me, opp, b)).duplicate()
 	var ev := w.event(b.event_id)
 	screen_subtitle = "%s · %s" % [RealOrgs.title_of(w, ev), ev.city]
 	UIManager.refresh_chrome()
@@ -69,6 +76,12 @@ func refresh() -> void:
 	if footage.n > 0:
 		quick.add_child(UIKit.label(I18n.t("Histórico de %s") % opp.short_name(), "Caps", true))
 		quick.add_child(UIKit.label(FightStudy.summary(footage), "Small", true))
+	var targets := FightStudy.targets(w, opp)
+	if not targets.is_empty():
+		quick.add_child(UIKit.button(I18n.t("Estudar alvos e ajustar o plano"), "GhostButton", func():
+			TargetStudy.open(opp, targets, _plan, func():
+				plans[_plan_key] = _plan.duplicate()
+				refresh()), "tactics"))
 	_tells_rows = []
 	var tl := FightTells.of(opp)
 	if not tl.is_empty():
@@ -91,12 +104,20 @@ func refresh() -> void:
 		_paint_tells()
 	_plan_kv = UIKit.kv("Plano", FightPlan.summary(_plan))
 	quick.add_child(_plan_kv)
+	var board := UIKit.button(I18n.t("Roteiro do córner"),"InkButton",func():
+		Board.new().open([w.fighter(b.a),w.fighter(b.b)], b.rounds,func(_i: int, draft: Dictionary):
+			plans[_plan_key] = _plan.duplicate()
+			UIManager.replace("fight", {"bout":b.id,"book":draft,"plan":_plan.duplicate(),
+				"return_to_card":bool(params.get("return_to_card",false))}),_side),"tactics")
+	board.name = "Comandar"
+	quick.add_child(board)
 	var more := UIKit.button("Fechar" if _open else "Mudar o plano e ver a pesagem", "GhostButton" if _open else "InkButton", func():
 		_open = not _open
 		refresh())
 	quick.add_child(more)
 	quick.add_child(ScaleKit.entry(w,b,refresh))
 	c.add_child(UIKit.card_panel(quick))
+	c.add_child(ReadKit.duel(w, me, opp, b))
 	_foot(w, b)
 	if not _open:
 		return
@@ -107,13 +128,13 @@ func refresh() -> void:
 	ph.add_child(pt)
 	var reset_btn := UIKit.button("Plano do técnico", "TextButton", func():
 		_plan = FightTells.coach_plan(w, me, opp, b)
-		plans[b.id] = _plan.duplicate()
+		plans[_plan_key] = _plan.duplicate()
 		refresh())
 	reset_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	ph.add_child(reset_btn)
 	pc.add_child(ph)
 	pc.add_child(PlanEditor.build(_plan, func():
-		plans[b.id] = _plan.duplicate()
+		plans[_plan_key] = _plan.duplicate()
 		_paint_tells(), false))
 	c.add_child(UIKit.card_panel(pc))
 	# Como chegam: a pesagem e o camp de cada um, num cartão só.
@@ -185,7 +206,7 @@ func _foot(w: GameWorld, b: Bout) -> void:
 	UIKit.clear(foot)
 	var row := UIKit.hbox(UITokens.S2)
 	var sim := UIKit.button("Simular", "GhostButton", func():
-		plans[b.id] = _plan.duplicate()
+		plans[_plan_key] = _plan.duplicate()
 		var e := Career.engine_for(w, b, true)
 		e.set_plan(_side, _plan)
 		var res := e.run_all()
@@ -196,8 +217,15 @@ func _foot(w: GameWorld, b: Bout) -> void:
 	sim.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sim.size_flags_stretch_ratio = 0.6
 	row.add_child(sim)
+	if not AppSettings.no_rigs:
+		var play := UIKit.button(I18n.t("Lutar"), "InkButton", func():
+			plans[_plan_key] = _plan.duplicate()
+			UIManager.replace("fight", {"bout": b.id, "control": _side, "plan": _plan.duplicate(), "return_to_card": bool(params.get("return_to_card", false))}))
+		play.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		play.size_flags_stretch_ratio = 0.53
+		row.add_child(play)
 	var go := UIKit.button("Entrar no octógono", "PrimaryButton", func():
-		plans[b.id] = _plan.duplicate()
+		plans[_plan_key] = _plan.duplicate()
 		UIManager.replace("fight", {"bout": b.id, "plan": _plan.duplicate(), "return_to_card":bool(params.get("return_to_card",false))}))
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(go)

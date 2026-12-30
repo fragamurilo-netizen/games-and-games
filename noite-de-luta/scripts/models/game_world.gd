@@ -3,6 +3,7 @@ extends RefCounted
 ## Estado inteiro de uma carreira: lutadores, equipes, eventos, lutas, propostas, notícias e o
 ## relógio (uma semana por vez, de segunda a segunda; as lutas são no sábado).
 
+const Archive := preload("res://scripts/models/career_archive.gd")
 const SAVE_VERSION := 1
 ## Segunda-feira da semana 0.
 const START := {"year": 2027, "month": 1, "day": 4}
@@ -323,7 +324,7 @@ func add_news(kind: String, text: String, ids: Array = [], important: bool = fal
 
 # --- Save --------------------------------------------------------------------------------
 
-func to_dict() -> Dictionary:
+func to_dict(archive_history: bool = true) -> Dictionary:
 	var fs: Array = []
 	for f: Fighter in fighters.values():
 		fs.append(f.to_dict())
@@ -336,7 +337,7 @@ func to_dict() -> Dictionary:
 	var bs: Array = []
 	for b: Bout in bouts.values():
 		bs.append(b.to_dict())
-	return {"v": SAVE_VERSION, "seed": seed, "week": week, "rng": str(rng.state), "rng_seed": str(rng.seed), "next_id": next_id,
+	var snapshot := {"v": SAVE_VERSION, "seed": seed, "week": week, "rng": str(rng.state), "rng_seed": str(rng.seed), "next_id": next_id,
 		"fighters": fs, "teams": ts, "events": es, "bouts": bs, "offers": offers, "news": news,
 		"champions": champions, "rankings": rankings, "user_team": user_team_id, "staff_market": staff_market,
 		"played": played_this_week, "ev_count": event_counters, "cal": calendar_weeks, "ch_block": challenge_block,
@@ -347,9 +348,16 @@ func to_dict() -> Dictionary:
 		"inbox": inbox, "inbox_seq": inbox_seq, "inbox_nw": inbox_news_week,
 		"goals": goals, "support": support, "life": life, "feats": feats, "gala": gala, "tut": tut, "asst": assist, "biz": biz, "site": site,
 		"dec": decisions, "decq": decision_seq, "attr_v": attr_v, "scn": scenario, "lgs": leagues, "swap": swap, "rv": rival, "rs": reality, "recs": records}
+	if archive_history:
+		Archive.pack(snapshot)
+	return snapshot
 
 
 static func from_dict(d: Dictionary) -> GameWorld:
+	if d.has(Archive.KEY):
+		d = Archive.expand(d)
+		if d.is_empty():
+			return null
 	var w := GameWorld.new()
 	w.seed = int(d.get("seed", 0))
 	w.week = int(d.get("week", 0))
@@ -359,6 +367,10 @@ static func from_dict(d: Dictionary) -> GameWorld:
 	for fd: Dictionary in d.get("fighters", []):
 		var f := Fighter.from_dict(fd)
 		w.fighters[f.id] = f
+		# Antes da 4.2, a idade atual decidia a tatuagem. Fixar exatamente
+		# a que o save antigo exibiria hoje, antes de avançar o calendário.
+		if not f.look.has("ink_age"):
+			f.look["ink_age"] = w.age_of(f)
 		if not f.look.has("ms"):
 			# Save de antes do físico: sorteia o físico uma vez, fixo pelo id.
 			var pr := RandomNumberGenerator.new()

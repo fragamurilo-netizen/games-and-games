@@ -1,0 +1,39 @@
+{
+  "formato": "CagePulse/colecao/1",
+  "id": "dupla-litoral",
+  "nome": "Dupla do litoral",
+  "autor": "CagePulse",
+  "licenca": "CC0-1.0",
+  "revisao": 1,
+  "jogo_min": "4.0.1",
+  "jogo_max": "4.99.99",
+  "requer": {},
+  "modelos": [
+    {
+      "formato": "CagePulse/atleta/1",
+      "nome": "Lia Duarte",
+      "sexo": "f",
+      "visual": {"semente": 710235, "base_visual": 2, "kit_color": 3, "an_jaw": 0.35},
+      "ficha": {
+        "first": "Lia", "last": "Duarte", "nickname": "Maré", "age": 27, "nation": "BRA",
+        "base": "muay_thai", "base2": "boxe", "stance": "switch",
+        "maos": 80, "chutes": 88, "potencia": 76, "clinch": 87, "movimentacao": 82, "defesa": 78,
+        "queda": 55, "def_queda": 81, "por_cima": 66, "por_baixo": 62, "finalizacao": 53, "def_finalizacao": 72,
+        "forca": 76, "velocidade": 82, "cardio": 85, "queixo": 80, "coracao": 89, "qi": 80
+      }
+    },
+    {
+      "formato": "CagePulse/atleta/1",
+      "nome": "Breno Nobre",
+      "sexo": "m",
+      "visual": {"semente": 710237, "base_visual": 3, "bd": 4, "sh_t": 3, "an_jaw": -0.1},
+      "ficha": {
+        "first": "Breno", "last": "Nobre", "nickname": "Convés", "age": 31, "nation": "BRA",
+        "base": "bjj", "base2": "wrestling", "stance": "orthodox",
+        "maos": 70, "chutes": 58, "potencia": 76, "clinch": 77, "movimentacao": 75, "defesa": 70,
+        "queda": 86, "def_queda": 83, "por_cima": 86, "por_baixo": 82, "finalizacao": 88, "def_finalizacao": 81,
+        "forca": 80, "velocidade": 71, "cardio": 86, "queixo": 78, "coracao": 85, "qi": 82
+      }
+    }
+  ]
+}

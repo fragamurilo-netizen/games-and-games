@@ -1,0 +1,51 @@
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never;
+
+// A câmera acompanha os atletas. Na grade a malha continua nítida.
+// Quando a dupla volta ao centro, a lente longa reduz a frequência do
+// arame distante. O filtro usa a pirâmide já calculada da textura do elo.
+uniform sampler2D chain : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec2 repeats = vec2(16.,14.);
+uniform vec3 focus = vec3(0.,4.,0.);
+uniform bool cinema = true;
+uniform bool loaded = false;
+uniform vec4 contact[16];
+varying float focal_depth;
+varying float tension;
+
+void vertex() {
+	tension = 0.;
+	if (loaded) {
+		vec3 p = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
+		vec3 axis = MODEL_MATRIX[2].xyz;
+		// Aproximação quase estática. Só há carga se o raio do corpo
+		// alcançar o painel. Duas áreas vizinhas não somam a mesma força.
+		for (int i=0; i<16; i++) {
+			vec3 diff = p - contact[i].xyz;
+			float gap = dot(diff,axis);
+			float depth = contact[i].w - gap;
+			float proximity = smoothstep(-.12,.18,depth);
+			vec3 planar = diff - gap*axis;
+			float r = .94 + contact[i].w;
+			tension = max(tension,proximity * (1. - smoothstep(.0,r*r,dot(planar,planar))));
+		}
+		vec2 edge = min(UV,vec2(1.)-UV);
+		tension *= smoothstep(.0,.09,min(edge.x,edge.y));
+		VERTEX.z += .158*tension;
+	}
+	UV *= repeats;
+	focal_depth = -(VIEW_MATRIX * vec4(focus,1.)).z;
+}
+
+void fragment() {
+	float behind = max(0., -VERTEX.z - focal_depth);
+	float lens = smoothstep(2.9,7.3,PROJECTION_MATRIX[1][1]);
+	float blur = cinema ? smoothstep(1.8,15.,behind) * (.42 + .58*lens) : 0.;
+	// O arame entre a lente e a dupla sai de foco e quase some, como na câmera colada na grade.
+	// Meio nítido, ele riscava a pele de quem luta com listras verticais.
+	float near = smoothstep(.4,3.4,focal_depth + VERTEX.z);
+	float footprint = 1. + blur * (1.8 + 1.75*lens) + 7.5*near;
+	vec4 link = textureGrad(chain,UV,dFdx(UV)*footprint,dFdy(UV)*footprint);
+	ALBEDO = link.rgb * (1. - .37*tension);
+	ALPHA = link.a * (1. - blur * .31) * (1. - .68*near);
+}

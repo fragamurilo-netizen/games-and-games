@@ -44,6 +44,12 @@ func _world(fight_seed: int) -> GameWorld:
 	return w
 
 
+## Momento decisivo aberto (4.23): esta prova é da transmissão, então deixa correr.
+func _let_run(fs: FightScreen) -> void:
+	if is_instance_valid(fs._moment_card):
+		fs._moment_card.leave()
+
+
 func _seek(stoppage: bool) -> int:
 	for i in range(200, 260):
 		var w := _world(i)
@@ -86,6 +92,7 @@ func _run() -> void:
 	for tick in 9900:
 		if fs._state != "round":
 			break
+		_let_run(fs)
 		fs._process(1.0 / 30)
 		stage._process(1.0 / 30)
 		if tick % 250 == 0:
@@ -109,7 +116,7 @@ func _run() -> void:
 	var seen := 0.0
 	for clip: Dictionary in stage.clips:
 		print(clip.beat.type, " ", clip.beat.t, " | ", clip.frames.size(), " amostras")
-		_check(clip.beat.r == 1 and fs._e.beats.has(clip.beat), "Lance fora da transmissão")
+		_check(clip.beat.r == 1 and fs._e.beats.any(func(b: Dictionary) -> bool: return b.id == clip.beat.id), "Lance fora da transmissão")
 		_check(clip.start >= seen and clip.finish > clip.start and clip.finish <= stage._rec_clock, "Amostras fora da ordem")
 		seen = clip.finish
 	_check(stage.clips.size() <= 3 - fs._speed, "A velocidade rápida deveria reduzir a montagem")
@@ -161,6 +168,7 @@ func _run() -> void:
 		fs.set_process(false)
 		stage.set_process(false)
 		for i in 240:
+			_let_run(fs)
 			fs._process(1.0 / 30)
 			stage._process(1.0 / 30)
 			if fs._state != "round":

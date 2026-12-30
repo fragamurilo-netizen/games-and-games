@@ -6,7 +6,7 @@ extends Node
 ## alguns segundos sem tocar na tela, na virada da semana e quando o app sai de cena.
 ##
 ## Desde a 1.33 o save é `carreira.sav`: a primeira linha é o resumo para o menu (JSON), a
-## segunda é `NDL1 <tamanho>` e o resto é o mundo em JSON comprimido com zstd (cerca de um
+## segunda é `NDL1 <tamanho>` ou `NDL2 <tamanho>` (históricos agrupados) e o resto é o mundo em JSON comprimido com zstd (cerca de um
 ## quinto do tamanho). Na linha principal só se monta o dicionário e uma cópia dele; o texto,
 ## a compressão e a escrita vão para outra thread (`_write_async`). Ao pausar ou fechar o app
 ## a escrita é feita na hora, inteira (`flush`). O `carreira.json` das versões antigas continua
@@ -31,6 +31,8 @@ const SLOTS := 3
 static var slot := 1
 ## Marca da segunda linha do formato comprimido.
 const MAGIC := "NDL1"
+const ARCHIVE_MAGIC := "NDL2"
+const MAX_RAW_BYTES := 128 * 1024 * 1024
 ## Tempo sem toque para escrever o que está pendente.
 const SAVE_IDLE_MS := 2500
 ## Entre duas gravações por ociosidade, pelo menos este tempo (a virada de semana e a pausa do
@@ -248,18 +250,23 @@ func _meta() -> Dictionary:
 
 
 ## Gravação inteira na hora.
-func _write() -> void:
+func _write() -> bool:
 	_dirty = false
 	_weeks_pending = 0
 	if world == null:
-		return
+		return false
 	var t0 := Time.get_ticks_usec()
 	var bytes := encode(_meta(), world.to_dict())
-	if _store(bytes, slot_path(slot)):
+	var stored := _store(bytes, slot_path(slot))
+	if stored:
 		save_kb = int(bytes.size() / 1024)
 	last_save_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	last_save_bg_ms = 0.0
 	_last_write = Time.get_ticks_msec()
+	if not stored:
+		_dirty = true
+		set_process(true)
+	return stored
 
 
 ## Gravação em segundo plano: a linha principal só monta o dicionário e uma cópia funda (o
@@ -273,12 +280,14 @@ func _write_async() -> void:
 	var t0 := Time.get_ticks_usec()
 	var meta := _meta()
 	var path := slot_path(slot)
-	var d := world.to_dict().duplicate(true)
+	var d := world.to_dict(false).duplicate(true)
 	last_save_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	_last_write = Time.get_ticks_msec()
 	_task_ms = 0.0
+	_task_kb = -1
 	_task = WorkerThreadPool.add_task(func() -> void:
 		var t1 := Time.get_ticks_usec()
+		GameWorld.Archive.pack(d)
 		var bytes := encode(meta, d)
 		if _store(bytes, path):
 			_task_kb = int(bytes.size() / 1024)
@@ -290,7 +299,10 @@ func _finish_task() -> void:
 	WorkerThreadPool.wait_for_task_completion(_task)
 	_task = -1
 	last_save_bg_ms = _task_ms
-	save_kb = _task_kb
+	if _task_kb >= 0:
+		save_kb = _task_kb
+	else:
+		_dirty = true
 
 
 ## Toda tarefa do WorkerThreadPool precisa ser recolhida (sem isso o jogo aborta ao fechar).
@@ -302,7 +314,10 @@ func _wait_task() -> void:
 ## O arquivo do save em bytes: resumo, marca com o tamanho e o mundo comprimido.
 static func encode(meta: Dictionary, d: Dictionary) -> PackedByteArray:
 	var raw := JSON.stringify(d, "", false).to_utf8_buffer()
-	var out := (JSON.stringify(meta) + "\n" + MAGIC + " " + str(raw.size()) + "\n").to_utf8_buffer()
+	if raw.size() > MAX_RAW_BYTES:
+		return PackedByteArray()
+	var marker := ARCHIVE_MAGIC if d.has(GameWorld.Archive.KEY) else MAGIC
+	var out := (JSON.stringify(meta) + "\n" + marker + " " + str(raw.size()) + "\n").to_utf8_buffer()
 	out.append_array(raw.compress(FileAccess.COMPRESSION_ZSTD))
 	return out
 
@@ -317,14 +332,22 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 	var data: Variant = null
 	var nl2 := rest.find(10)
 	var head := rest.slice(0, nl2).get_string_from_utf8() if nl2 > 0 and nl2 < 32 else ""
-	if head.begins_with(MAGIC + " "):
-		var size := int(head.substr(MAGIC.length() + 1))
+	var archived := head.begins_with(ARCHIVE_MAGIC + " ")
+	if archived or head.begins_with(MAGIC + " "):
+		var size := int(head.get_slice(" ", 1))
+		if size <= 0 or size > MAX_RAW_BYTES:
+			return {}
 		var raw := rest.slice(nl2 + 1).decompress(size, FileAccess.COMPRESSION_ZSTD)
 		if raw.size() == size:
 			data = JSON.parse_string(raw.get_string_from_utf8())
 	else:
 		data = JSON.parse_string(rest.get_string_from_utf8())
-	if not (data is Dictionary) or not (data as Dictionary).has("fighters"):
+	if not (data is Dictionary) or not data.get("fighters") is Array:
+		return {}
+	if archived != data.has(GameWorld.Archive.KEY):
+		return {}
+	data = GameWorld.Archive.expand(data)
+	if data.is_empty():
 		return {}
 	return {"meta": meta if meta is Dictionary else {}, "data": data}
 
@@ -339,14 +362,20 @@ static func read_file(path: String) -> Dictionary:
 ## Escreve num temporário e troca pelo save (o arquivo nunca fica pela metade). Roda também na
 ## thread da gravação em segundo plano: não toca no mundo.
 static func _store(bytes: PackedByteArray, path: String = SAVE_PATH) -> bool:
+	if bytes.is_empty():
+		return false
 	var tmp := path + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		push_error("não salvou: %s" % error_string(FileAccess.get_open_error()))
 		return false
-	f.store_buffer(bytes)
+	var ok := f.store_buffer(bytes)
+	f.flush()
+	ok = ok and f.get_error() == OK and f.get_length() == bytes.size()
 	f.close()
-	DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(path))
+	if not ok or DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(path)) != OK:
+		_remove(tmp)
+		return false
 	# O JSON antigo (só o do espaço 1) sai de cena assim que o novo existe.
 	if path == SAVE_PATH and FileAccess.file_exists(LEGACY_PATH):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(LEGACY_PATH))
@@ -371,13 +400,19 @@ func load_save() -> bool:
 		return false
 	var meta: Dictionary = got["meta"]
 	# Save de outra versão do jogo: guarda uma cópia do arquivo como estava antes de mexer nele.
-	if String(meta.get("app", "")) != app_version():
-		_backup_current()
+	if String(meta.get("app", "")) != app_version() and not _backup_current():
+		return false
 	_dirty = false
+	MirrorWorld.refit(got["data"])
+	ModPacks.fit(got["data"])
 	world = GameWorld.from_dict(got["data"])
 	RealWorld.sync(world)
 	# Saves antigos: monta o elenco do UFC e acerta o nome da organização já na abertura.
 	Promotions.ensure(world)
+	# A cópia do arquivo original já foi guardada acima.
+	preload("res://scripts/systems/circuit_records.gd").refit(world)
+	# Carreira de antes da 4.22: cada atleta recebe a foto de uma pessoa só dele.
+	preload("res://scripts/generation/portrait_cast.gd").index_of(world)
 	rev += 1
 	last_load_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	save_kb = int(bytes.size() / 1024)
@@ -386,14 +421,18 @@ func load_save() -> bool:
 
 
 ## Copia o save de agora para a cópia de segurança (no formato dele).
-static func _backup_current() -> void:
+static func _backup_current() -> bool:
 	var src := save_path()
 	if not FileAccess.file_exists(src):
-		return
+		return true
 	var dst := LEGACY_BACKUP if src == LEGACY_PATH else slot_backup(slot)
+	var tmp := ProjectSettings.globalize_path(dst + ".tmp")
+	if DirAccess.copy_absolute(ProjectSettings.globalize_path(src), tmp) != OK or DirAccess.rename_absolute(tmp, ProjectSettings.globalize_path(dst)) != OK:
+		_remove(tmp)
+		return false
 	if slot <= 1:
 		_remove(LEGACY_BACKUP if dst == BACKUP_PATH else BACKUP_PATH)
-	DirAccess.copy_absolute(ProjectSettings.globalize_path(src), ProjectSettings.globalize_path(dst))
+	return true
 
 
 func delete_save() -> void:
@@ -411,21 +450,22 @@ func delete_save() -> void:
 func export_to(path: String) -> bool:
 	if world != null:
 		_wait_task()
-		_write()
-	var bytes := FileAccess.get_file_as_bytes(save_path())
+		if not _write():
+			return false
+	# Arquivo de intercâmbio NDL1 com o histórico completo junto de cada
+	# ficha. Versões anteriores podem ler sem conhecer o bloco interno.
+	var got := read_file(save_path())
+	if got.is_empty():
+		return false
+	var bytes := encode(got["meta"], got["data"])
 	if bytes.is_empty():
 		return false
-	if save_path() == LEGACY_PATH:
-		var got := decode(bytes)
-		if got.is_empty():
-			return false
-		bytes = encode(got["meta"], got["data"])
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
 		return false
-	f.store_buffer(bytes)
+	var ok := f.store_buffer(bytes)
 	f.close()
-	return true
+	return ok
 
 
 ## Troca a carreira salva pela de um arquivo exportado. A de antes vira a cópia de segurança
@@ -436,12 +476,16 @@ func import_from(path: String) -> String:
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
 		return "Não foi possível abrir o arquivo."
+	if f.get_length() > MAX_RAW_BYTES:
+		f.close()
+		return "Este arquivo não é uma carreira do CagePulse MMA."
 	var bytes := f.get_buffer(f.get_length())
 	f.close()
 	var got := decode(bytes)
 	if got.is_empty():
 		return "Este arquivo não é uma carreira do CagePulse MMA."
-	_backup_current()
+	if not _backup_current():
+		return "Não foi possível gravar a carreira importada."
 	if not _store(encode(got["meta"], got["data"]), slot_path(slot)):
 		return "Não foi possível gravar a carreira importada."
 	return ""

@@ -13,6 +13,7 @@ const PERIODS := {
 }
 
 # Nas crônicas antigas há menções abreviadas que não existem no elenco.
+# edicao_loja: inicio
 const SHORT := {
 	"Pantoja":"Alexandre Pantoja", "Cruz":"Dominick Cruz", "McGregor":"Conor McGregor",
 	"Topuria":"Ilia Topuria", "St-Pierre":"Georges St-Pierre", "Rousey":"Ronda Rousey",
@@ -20,6 +21,7 @@ const SHORT := {
 	"Khabib":"Khabib Nurmagomedov", "Takayama":"Yoshihiro Takayama",
 	"Shogun":"Maurício Rua", "Hélio Gracie":"Hélio Gracie"
 }
+# edicao_loja: fim
 static var _terms: RegEx
 
 
@@ -27,6 +29,8 @@ static func text(line: String) -> String:
 	if line == "":
 		return ""
 	var masked := MirrorWorld.mask(line)
+	if SHORT.is_empty():
+		return masked
 	if _terms == null:
 		_terms = RegEx.create_from_string("\\b(?:\\Q" + "\\E|\\Q".join(SHORT.keys()) + "\\E)\\b")
 	var parts := PackedStringArray()

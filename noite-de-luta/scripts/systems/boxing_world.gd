@@ -2,7 +2,9 @@ extends RefCounted
 ## Circuito de boxe profissional. O calendário, o sorteio, as bolsas e os
 ## títulos ficam separados das três carreiras de MMA. Os retratos e a
 ## transmissão recebem os mesmos objetos Fighter das fichas do circuito.
+const Gym := preload("res://scripts/systems/boxing_gym.gd")
 const Camp := preload("res://scripts/systems/boxing_camp.gd")
+const Record := preload("res://scripts/systems/boxing_record.gd")
 const Match := preload("res://scripts/systems/boxing_match.gd")
 const PATH := "user://boxe.cpb"
 const LIMIT := 14
@@ -10,11 +12,22 @@ const HISTORY_LIMIT := 128
 const CONTRACTS := {"garantia":"Fixa","vitoria":"Bônus","tv":"TV"}
 const CAMPS := {"acelerado":"5 semanas","normal":"8 semanas","longo":"12 semanas"}
 # Código de constituição física, nome da divisão, limite em kg e título.
+const COMPACT := 8
+# Os oito índices originais são permanentes, inclusive nas reprises e nos
+# históricos de atletas já aposentados. A ordem visual segue o peso.
+const WORLD_ORDER := [8,9,10,11,12,13,0,14,1,15,2,16,3,17,4,18,5,6,19,20,7]
 const DIVISIONS := [
 	["M57", "Pena", 57.15, 12], ["M61", "Leve", 61.24, 12],
 	["M66", "Meio-médio", 66.68, 12], ["M70", "Médio", 72.57, 12],
 	["M84", "Meio-pesado", 79.38, 12], ["M120", "Pesado", 0.0, 12],
-	["F52", "Mosca feminino", 50.8, 10], ["F61", "Leve feminino", 61.24, 10]]
+	["F52", "Mosca feminino", 50.8, 10], ["F61", "Leve feminino", 61.24, 10],
+	["M57", "Palha", 47.63, 12], ["M57", "Mosca-ligeiro", 48.99, 12],
+	["M57", "Mosca", 50.80, 12], ["M57", "Supermosca", 52.16, 12],
+	["M57", "Galo", 53.52, 12], ["M57", "Supergalo", 55.34, 12],
+	["M61", "Superpena", 58.97, 12], ["M66", "Superleve", 63.50, 12],
+	["M70", "Supermeio-médio", 69.85, 12], ["M77", "Supermédio", 76.20, 12],
+	["M93", "Cruzador", 90.72, 12], ["F52", "Supermosca feminino", 52.16, 10],
+	["F57", "Pena feminino", 57.15, 10]]
 const STYLES := {"pressao":"Pressão", "distancia":"Longa distância", "contra":"Contra-ataque", "corpo":"Golpes no corpo", "equilibrado":"Completo"}
 const PLANS := {"equilibrado":"Equilíbrio", "pressao":"Pressão", "distancia":"Distância", "contra":"Contra-ataque", "corpo":"Tronco", "clinch":"Amarrar"}
 const CAMP := {"manoplas":["maos", "qi"], "pernas":["movimentacao", "cardio"], "sparring":["defesa","velocidade"], "forca":["potencia","forca"]}
@@ -22,11 +35,13 @@ const GYMS := {"manoplas":"Manoplas", "pernas":"Passos", "sparring":"Sparring", 
 const VENUES := ["São Paulo", "Las Vegas", "Londres", "Cidade do México", "Tóquio", "Manchester", "Nova York", "Buenos Aires", "San Juan", "Montréal", "Los Angeles", "Dublin"]
 const MARKETS := ["USA","MEX","GBR","JPN","UKR","ARG","BRA","FRA","CUB","AUS","CAN","PHI","ESP","ITA","GER","KAZ","THA","NGA"]
 const FOCUS := {"pressao":["potencia","cardio"],"distancia":["maos","movimentacao"],"contra":["qi","defesa"],"corpo":["forca","potencia"],"equilibrado":["velocidade","maos"]}
+var gym := Gym.new()
 var w := GameWorld.new()
 var player := 0
 var balance := 0
 var cycle := 0
 var crowns := []
+var legacy := []
 var reigns := []
 var history := []
 var ladder := []
@@ -36,14 +51,16 @@ var pending := {}
 var loaded_backup := false
 
 
-func generate(seed_value: int) -> void:
+func generate(seed_value: int, worldwide := false) -> void:
 	w = GameWorld.new()
+	gym = Gym.new()
 	loaded_backup = false
 	w.seed = seed_value
 	w.rng.seed = seed_value
 	crowns = []
+	legacy = []
 	history = []
-	_reset_titles()
+	reigns = []
 	ladder = []
 	player = 0
 	cycle = 0
@@ -51,7 +68,23 @@ func generate(seed_value: int) -> void:
 	pending = {}
 	archive = []
 	journal = []
-	for d in DIVISIONS.size():
+	_add_divisions(DIVISIONS.size() if worldwide else COMPACT)
+
+
+func expand() -> bool:
+	if ladder.size() != COMPACT or not pending.is_empty():
+		return false
+	_add_divisions(DIVISIONS.size())
+	return true
+
+
+func divisions_by_weight() -> Array:
+	return WORLD_ORDER if ladder.size() > COMPACT else range(COMPACT)
+
+
+func _add_divisions(count: int) -> void:
+	for d in range(ladder.size(),count):
+		reigns.append({"since":w.week, "defenses":0, "challenger":0, "due":0})
 		var ids := []
 		for j in LIMIT:
 			var age := w.rng.randi_range(19, 25) if j >= 10 else w.rng.randi_range(24, 34)
@@ -71,11 +104,19 @@ func _boxer(d: int, position: int, age: int) -> Fighter:
 	f.base2 = ""
 	f.path = ""
 	f.look.bx_div = d
+	f.look.bx_since = w.week
 	# A divisão de origem fornece o molde do corpo. O peso fora da
 	# pesagem deve acompanhar o limite específico do boxe.
 	var limit := float(DIVISIONS[d][2])
 	f.natural_kg = snappedf(limit * (1.03 + (f.face_seed % 70) * 0.001) if limit > 0 else clampf(f.natural_kg,94,130),0.01)
 	f.look.body_kg = f.natural_kg
+	if d >= COMPACT and d < 14:
+		# O menor molde de MMA representa 57 kg. Encurtar também
+		# envergadura e estatura evita mini-moscas com corpo de pena.
+		var cm := roundi((57.15 - limit) * 0.95)
+		f.height_cm -= cm
+		f.reach_cm -= cm
+		f.look.body_h = f.height_cm
 	var style: String = STYLES.keys()[(position + d + w.seed % 5) % 5]
 	f.look.bx_style = style
 	f.southpaw = rng.randf() < 0.211
@@ -115,13 +156,14 @@ func choose(id: int) -> void:
 		return
 	player = id
 	balance = 3000
+	gym.begin(player,w.week)
 
 
 ## O vencedor da eliminatória fica em primeiro e tem preferência na
 ## próxima disputa. O campeão pode fazer uma defesa livre antes do prazo.
 func _reset_titles() -> void:
 	reigns.clear()
-	for d in DIVISIONS.size():
+	for d in ladder.size():
 		reigns.append({"since":w.week, "defenses":0, "challenger":0, "due":0})
 
 
@@ -147,28 +189,40 @@ func _stage(a: int, b: int) -> String:
 
 
 func options() -> Array:
-	if player == 0:
+	if player == 0 or gym.priority(self) not in [0,player]:
 		return []
-	var d := div_of(player)
-	var rank := rank_of(player)
+	return rivals(player)
+
+
+func rivals(boxer: int) -> Array:
+	if boxer == 0:
+		return []
+	var d := div_of(boxer)
+	var rank := rank_of(boxer)
 	var ids: Array = ladder[d]
 	var challenger := int(reigns[d].challenger)
 	var out := []
 	# Um desafiante já classificado não precisa arriscar a vaga. Se
 	# aceitar outra luta, a comissão libera a vaga para a próxima eliminatória.
-	if challenger == player:
+	if challenger == boxer:
 		out.append(ids[0])
+		if mandatory(d):
+			return out
 	elif rank == 0 and challenger != 0:
 		out.append(challenger)
 		if mandatory(d):
 			return out
-	elif challenger == 0 and ((rank == 1 and w.fighter(player).streak >= 0) or (rank in [2,3] and w.fighter(player).streak >= 2)):
+	elif challenger == 0 and ((rank == 1 and w.fighter(boxer).streak >= 0) or (rank in [2,3] and w.fighter(boxer).streak >= 2)):
 		out.append(ids[0])
-	var last := int(journal[0].b) if not journal.is_empty() else -1
+	var last := -1
+	for row: Dictionary in journal:
+		if row.a == boxer:
+			last = row.b
+			break
 	var later := []
 	for pos in range(1, ids.size()):
 		var id := int(ids[pos])
-		if id in [player, challenger]:
+		if id in [boxer, challenger]:
 			continue
 		if (rank == 0 and pos > 4) or (rank > 0 and (pos < rank - 3 or pos > rank + 2)):
 			continue
@@ -204,22 +258,23 @@ func quote(a: int, b: int, contract := "garantia", camp := "normal") -> Dictiona
 	# O descanso médico antecede o treino. Nunca se pode encurtá-lo.
 	var start := maxi(w.week, maxi(red.rest_until,blue.rest_until))
 	var date := start + weeks + (2 if contract == "tv" else 0)
-	var cost := roundi(purse * 0.28) + camp_cost
+	var gym_cost := gym.weekly() * (date - w.week) if a == player else 0
+	var cost := roundi(purse * 0.28) + camp_cost + gym_cost
 	return {"a":a,"b":b,"div":d,"rounds":n,"title":title,"week":date,"gross":purse,
-		"venue":VENUES[(a + b + cycle + w.seed) % VENUES.size()],"corner":true,"stage":stage,
-		"contract":contract,"camp":camp,"weeks":weeks,"cost":cost,"win_bonus":win_bonus,
+		"venue":VENUES[(a + b + cycle + w.seed) % VENUES.size()],"corner":true,"pro":true,"stage":stage,
+		"contract":contract,"camp":camp,"weeks":weeks,"cost":cost,"gym_cost":gym_cost,"win_bonus":win_bonus,
 		"rest":start - w.week,"ranks":[rank_of(a),rank_of(b)]}
 
 
 func carried_load() -> int:
-	return 0 if journal.is_empty() else int(journal[0].get("fatigue",0))
+	return int(gym.cards[player].fatigue) if gym.holds(player) else 0
 
 
 func project(row: Dictionary, focus: String, prep: Dictionary) -> Dictionary:
-	if not CAMP.has(focus) or not Camp.valid(prep):
+	if not CAMP.has(focus) or not Camp.valid(prep) or player == 0 or row.get("a") != player:
 		return {}
 	return Camp.calculate(w.fighter(player), row, CAMP[focus], prep, camp_gain(row.camp,row.contract),
-		conditioning(row.camp,row.contract), carried_load())
+		conditioning(row.camp,row.contract), carried_load(), DIVISIONS[div_of(player)][2])
 
 
 func book(b: int, focus: String, contract := "garantia", camp := "normal", prep: Dictionary = {}) -> bool:
@@ -228,12 +283,21 @@ func book(b: int, focus: String, contract := "garantia", camp := "normal", prep:
 	if not CONTRACTS.has(contract) or not CAMPS.has(camp):
 		return false
 	var row := quote(player,b,contract,camp)
+	if row.cost > row.gross:
+		return false
 	var f := w.fighter(player)
 	var projection := {}
 	if not prep.is_empty():
 		projection = project(row,focus,prep)
 		if projection.is_empty() or projection.net < 0 or projection.advance > balance:
 			return false
+		if projection.has("weigh"):
+			# Antes de assinar ainda se pode rever o camp sem consumir o sorteio,
+			# cobrar a entrada ou dar ao atleta qualquer ganho de treino.
+			if projection.weigh.excess > 0.0:
+				return false
+			row.weigh = projection.weigh
+			row.training = projection.training
 		row.prep = prep.duplicate(true)
 		row.advance = projection.advance
 		row.cost += row.advance
@@ -267,6 +331,8 @@ func _prepare(row: Dictionary, boost: Dictionary = {}) -> void:
 	row.corner = true
 	row.red = w.fighter(row.a).to_dict().duplicate(true)
 	row.blue = w.fighter(row.b).to_dict().duplicate(true)
+	if row.has("weigh"):
+		row.red.look.body_kg = row.weigh.night
 	var readiness := conditioning(row.camp,row.contract)
 	if not boost.is_empty():
 		for key: String in boost:
@@ -281,7 +347,7 @@ func _prepare(row: Dictionary, boost: Dictionary = {}) -> void:
 func open_match(row: Dictionary):
 	var match_engine := Match.new()
 	match_engine.setup(Fighter.from_dict(row.red.duplicate(true)), Fighter.from_dict(row.blue.duplicate(true)),
-		row.rounds, row.seed, {"corner":bool(row.get("corner",false))})
+		row.rounds, row.seed, {"corner":bool(row.get("corner",false)), "pro":bool(row.get("pro",false))})
 	return match_engine
 
 
@@ -311,7 +377,9 @@ func _update(row: Dictionary, result: Dictionary) -> void:
 	for i in 2:
 		var f := w.fighter(ids[i])
 		f.last_fight_week = int(row.week)
-		f.rating += change * (96 if i == 0 else -96)
+		# A ficha grava centésimos. A mesma precisão vale antes de fechar
+		# o jogo para não desempatar o peso por peso ao carregar a carreira.
+		f.rating = snappedf(f.rating + change * (96 if i == 0 else -96),0.01)
 		f.rest_until = int(row.week) + (10 if ko and win == 1-i else 2)
 		f.record["w" if i == win else ("d" if win < 0 else "l")] += 1
 		f.streak = maxi(1, f.streak + 1) if win == i else (0 if win < 0 else mini(-1, f.streak-1))
@@ -331,6 +399,7 @@ func _update(row: Dictionary, result: Dictionary) -> void:
 				w.fighter(winner).title_defenses += 1
 				reigns[d].defenses += 1
 			else:
+				Record.remember(self,d,row.week,winner)
 				crowns[d] = winner
 				w.fighter(winner).titles_won += 1
 				reigns[d].since = row.week
@@ -364,7 +433,8 @@ func _remember(row: Dictionary) -> void:
 	var item := {"a":row.a,"b":row.b,"red":row.red.last,"blue":row.blue.last,
 		"week":row.week,"stage":row.get("stage","title" if row.title else "ranked"),
 		"winner":result.winner,"method":result.method,"round":result.round,"venue":row.venue,
-		"net":row.get("net",0),"after":row.get("after",[])}
+		"net":row.get("net",row.get("commission",0)),"after":row.get("after",[])}
+	item.metrics = Record.digest(result)
 	var nights: Array = history[row.div]
 	nights.push_front(item)
 	if nights.size() > HISTORY_LIMIT:
@@ -381,30 +451,36 @@ func recent(d: int, id := 0, count := 5) -> Array:
 	return items
 
 
-func _ai_bout(a: int, b: int, fresh: Array) -> void:
+func _ai_bout(a: int, b: int, fresh: Array, delegated := false) -> void:
 	var row := quote(a,b)
 	row.week = w.week
-	_prepare(row)
+	var debt := int(gym.cards[a].fatigue) if delegated else 0
+	_prepare(row, {"cardio":-debt,"velocidade":-debt} if debt else {})
 	var e = open_match(row)
 	var result: Dictionary = e.run_all()
 	_update(row,result)
 	row.result = result
+	if delegated:
+		gym.commission(self,row)
 	_remember(row)
 	fresh.append(row)
 
 
-func _ai_night() -> void:
+func _ai_night(start := -1) -> void:
 	var fresh := []
-	for d in DIVISIONS.size():
+	for d in ladder.size():
 		var pool: Array = []
+		var pair := gym.delegate(self,d,start) if start >= 0 else []
+		if not pair.is_empty():
+			_ai_bout(pair[0],pair[1],fresh,true)
 		var champ := int(crowns[d])
 		var challenger := int(reigns[d].challenger)
 		for id: int in ladder[d]:
 			var f := w.fighter(id)
-			if id != player and f.last_fight_week < w.week and f.rest_until <= w.week:
+			if not gym.holds(id) and f.last_fight_week < w.week and f.rest_until <= w.week:
 				pool.append(id)
 		var can_defend := champ in pool and (cycle+d) % 3 == 0
-		var bouts := 0
+		var bouts := int(not pair.is_empty())
 		# O mês do cinturão não impede uma defesa obrigatória. Sem
 		# os dois atletas liberados, a vaga continua reservada.
 		if challenger != 0:
@@ -449,6 +525,7 @@ func finish(outcome: Dictionary, plans: Array) -> Dictionary:
 	pending = {}
 	row.plans = plans.duplicate(true)
 	row.result = outcome.duplicate(true)
+	var start := w.week
 	w.week = int(row.week)
 	if not row.title and reigns[row.div].challenger == player:
 		_nominate(row.div,0)
@@ -465,12 +542,14 @@ func finish(outcome: Dictionary, plans: Array) -> Dictionary:
 		row.fatigue = Camp.carry(row, outcome)
 	# A entrada foi descontada ao contratar. Pague só os custos restantes.
 	balance += int(row.net) + int(row.get("advance", 0))
+	gym.book_result(self,row,row.net,int(row.get("fatigue",0)))
 	cycle += 1
 	journal.push_front(row)
 	if journal.size() > 10:
 		journal.pop_back()
-	_ai_night()
+	_ai_night(start)
 	_develop()
+	gym.develop(self,start)
 	return row
 
 
@@ -481,7 +560,7 @@ func _develop() -> void:
 		var list: Array = ladder[d]
 		for ix in range(1, list.size()):
 			var f := w.fighter(list[ix])
-			if f.id == player:
+			if gym.holds(f.id):
 				continue
 			var age := w.age_of(f)
 			if age > 39 and ix >= 8 and w.rng.randf() < 0.38:
@@ -499,7 +578,7 @@ func _snapshot() -> Dictionary:
 	var list := []
 	for f: Fighter in w.fighters.values():
 		list.append(f.to_dict())
-	return {"boxe":1,"seed":w.seed,"rng":w.rng.state,"week":w.week,"next":w.next_id,
+	return {"boxe":1,"gym":gym.snapshot(),"legacy":legacy,"seed":w.seed,"rng":w.rng.state,"week":w.week,"next":w.next_id,
 		"roster":list,"player":player,"balance":balance,"cycle":cycle,"crowns":crowns,
 		"reigns":reigns,"history":history,"ladder":ladder,"pending":pending,"journal":journal,"archive":archive}
 
@@ -508,6 +587,8 @@ static func _boxer_valid(f: Variant) -> bool:
 	if not f is Dictionary or not f.get("id") is int or f.get("base") != "boxe":
 		return false
 	if not f.get("look") is Dictionary or not STYLES.has(f.look.get("bx_style")):
+		return false
+	if not f.look.get("bx_since",0) is int or f.look.get("bx_since",0) < 0:
 		return false
 	var d: Variant = f.look.get("bx_div")
 	if not d is int or d < 0 or d >= DIVISIONS.size() or f.get("div") != DIVISIONS[d][0]:
@@ -534,17 +615,27 @@ static func _bout_valid(b: Variant) -> bool:
 		return false
 	if not b.get("corner",false) is bool or not CONTRACTS.has(b.get("contract","garantia")) or not CAMPS.has(b.get("camp","normal")):
 		return false
-	if not Camp.valid_row(b):
+	if not Camp.valid_row(b) or not Camp.Weeks.valid_record(b, DIVISIONS[b.div][2]):
 		return false
+	if b.has("training"):
+		if not CAMP.has(b.get("focus")) or b.weeks != {"acelerado":5,"normal":8,"longo":12}.get(b.get("camp")):
+			return false
 	if not b.get("stage","ranked") in ["ranked","comeback","title","mandatory","eliminator"]:
 		return false
 	for key in ["cost","win_bonus","bonus","net","weeks","rest"]:
 		if b.has(key) and (not b[key] is int or b[key] < 0):
 			return false
 	var modern := bool(b.get("corner",false))
+	if not b.get("pro",false) is bool or (b.get("pro",false) and not modern):
+		return false
 	for p in b.plans:
 		if not p is Array or p.size() != 2 or not Match.valid_plan(p[0],modern) or not Match.valid_plan(p[1],modern):
 			return false
+		for order: String in p:
+			if not b.get("pro",false) and (order.count("|") > 3 or "@" in order):
+				return false
+			if "@" in order and DIVISIONS[b.div][3] == 10 and Match.call_info(order).at >= 120:
+				return false
 	return true
 
 
@@ -564,9 +655,10 @@ static func _decode(bytes: PackedByteArray) -> Dictionary:
 	for k in ["roster","ladder","crowns","journal","archive"]:
 		if not d.get(k) is Array:
 			return {}
-	if d.ladder.size() != DIVISIONS.size() or d.crowns.size() != DIVISIONS.size() or not d.get("pending") is Dictionary:
+	var count: int = d.ladder.size()
+	if count not in [COMPACT, DIVISIONS.size()] or d.crowns.size() != count or not d.get("pending") is Dictionary:
 		return {}
-	if d.roster.size() != LIMIT * DIVISIONS.size() or d.journal.size() > 10 or d.archive.size() > 2 * DIVISIONS.size():
+	if d.roster.size() != LIMIT * count or d.journal.size() > 10 or d.archive.size() > 2 * count:
 		return {}
 	var ids := {}
 	for f in d.roster:
@@ -576,7 +668,7 @@ static func _decode(bytes: PackedByteArray) -> Dictionary:
 	if not ids.has(d.player):
 		return {}
 	var seen := {}
-	for i in DIVISIONS.size():
+	for i in count:
 		var group: Variant = d.ladder[i]
 		if not group is Array or group.size() != LIMIT or group[0] != d.crowns[i]:
 			return {}
@@ -594,18 +686,20 @@ static func _decode(bytes: PackedByteArray) -> Dictionary:
 		if not CAMP.has(p.get("focus")) or p.plans.size() >= p.rounds or p.has("result"):
 			return {}
 	for b in d.journal + d.archive:
-		if not _bout_valid(b) or not b.get("result") is Dictionary:
+		if not _bout_valid(b) or b.div >= count or not b.get("result") is Dictionary:
 			return {}
 		if not b.result.get("winner") in [-1,0,1] or not b.result.get("round") is int or not b.result.get("method") in ["KO","TKO","DD","DU","DM","EMP"]:
 			return {}
+	if not Record.valid(d) or not Gym.valid(d,ids,CAMP):
+		return {}
 	return d
 
 
 static func _history_valid(data: Dictionary) -> bool:
 	for key in ["history","reigns"]:
-		if not data.get(key) is Array or data[key].size() != DIVISIONS.size():
+		if not data.get(key) is Array or data[key].size() != data.ladder.size():
 			return false
-	for d in DIVISIONS.size():
+	for d in data.ladder.size():
 		var state: Variant = data.reigns[d]
 		if not state is Dictionary or not data.history[d] is Array or data.history[d].size() > HISTORY_LIMIT:
 			return false
@@ -619,6 +713,12 @@ static func _history_valid(data: Dictionary) -> bool:
 				return false
 			for key in ["a","b","week","net","round"]:
 				if not item.get(key) is int:
+					return false
+			var metrics: Variant = item.get("metrics",[])
+			if not metrics is Array or (not metrics.is_empty() and metrics.size() != 2 * Record.KEYS.size()):
+				return false
+			for metric in metrics:
+				if not metric is int or metric < 0 or metric > 20000:
 					return false
 			for key in ["stage","red","blue","venue","method"]:
 				if not item.get(key) is String:
@@ -701,9 +801,11 @@ func restore(path: String = PATH, backup: bool = true) -> bool:
 	balance = d.balance
 	ladder = d.ladder
 	crowns = d.crowns
+	legacy = d.get("legacy",[])
 	journal = d.journal
 	archive = d.archive
 	pending = d.pending
+	gym.load_data(d)
 	if d.has("reigns"):
 		reigns = d.reigns
 		history = d.history
@@ -711,7 +813,7 @@ func restore(path: String = PATH, backup: bool = true) -> bool:
 		# As carreiras antigas não guardavam o início do reinado.
 		_reset_titles()
 		history = []
-		for i in DIVISIONS.size():
+		for i in ladder.size():
 			history.append([])
 			reigns[i].since = 0
 		for i in range(journal.size()-1,-1,-1):

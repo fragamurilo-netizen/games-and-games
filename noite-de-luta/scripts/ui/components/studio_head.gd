@@ -6,7 +6,7 @@ const Bank := preload("res://scripts/generation/face_bank.gd")
 const Bodies := preload("res://scripts/generation/body_bank.gd")
 const SHADER := preload("res://assets/portrait/studio/rosto.gdshader")
 
-var framing := Vector2(0.827, 0.049)
+var framing := Bodies.FRAMING
 var params: Dictionary
 var pages: Dictionary
 var _points := PackedVector2Array()
@@ -25,9 +25,7 @@ func build(px: int) -> void:
 			shared[img] = ImageTexture.create_from_image(img)
 		textures[key] = shared[img]
 	var shape: PackedVector2Array = params.mesh if params.has("mesh") else Bank.mesh_of(params)
-	params["chin"] = shape[152] / Bank.LADO
-	params["neck"] = (shape[487].x - shape[486].x) * 0.5 / Bank.LADO
-	params["jaw"] = Vector2((shape[288].x - shape[58].x) * 0.5, (shape[288].y + shape[58].y) * 0.5 - shape[152].y) / Bank.LADO
+	Bank.anchor_head(params, shape)
 	var body: Control = Bodies.draw_at(px, params, pages, textures)
 	if body != null:
 		body.show_behind_parent = true
@@ -56,8 +54,24 @@ func build(px: int) -> void:
 	m.set_shader_parameter(&"tint_eyes", Bank.tone_of(p.y))
 	m.set_shader_parameter(&"tint_nose", Bank.tone_of(p.z))
 	m.set_shader_parameter(&"tint_lips", Bank.tone_of(p.w))
-	for key: String in ["pigment", "iris", "hair", "hair_mean", "beard", "brow_tone", "lip_color", "fuzz", "marks", "scar_track", "optics", "key_light", "lids", "healing"]:
+	for key: String in ["pigment", "iris", "hair", "hair_mean", "beard", "brow_tone", "lip_color", "fuzz", "marks", "scar_track", "optics", "key_light", "lids", "healing", "mentum", "planes", "orientation"]:
 		m.set_shader_parameter(key, params[key])
+	m.set_shader_parameter(&"eye_focus", params.get("eye_focus", Vector2.ZERO))
+	# O disco da íris fica no plano da fotografia, mesmo quando a malha
+	# contrai as pálpebras. O raio acompanha a largura da fenda palpebral.
+	if params.has("eye_focus"):
+		m.set_shader_parameter(&"corneas", _outline(shape[468], shape[473]))
+		var widths := Vector2(shape[33].distance_to(shape[133]), shape[263].distance_to(shape[362]))
+		var radii := widths * (0.206 / Bank.LADO)
+		m.set_shader_parameter(&"iris_radius", radii.clampf(0.0172, 0.0206))
+	# Projeção lateral depois da rotação e da expressão. O contorno
+	# não herda os pequenos degraus do recorte dos doadores.
+	m.set_shader_parameter(&"project", Vector3(px * framing.x, px * 0.5, px * framing.y))
+	m.set_shader_parameter(&"chin_at", params.chin)
+	m.set_shader_parameter(&"neck_half", Bodies.neck_half(params))
+	m.set_shader_parameter(&"left_line", _outline(shape[132], shape[172]))
+	m.set_shader_parameter(&"right_line", _outline(shape[361], shape[397]))
+	m.set_shader_parameter(&"low_line", _outline(shape[149], shape[378]))
 	material = m
 	_points.resize(shape.size())
 	_uv.resize(shape.size())
@@ -65,6 +79,10 @@ func build(px: int) -> void:
 		var q := shape[i] / Bank.LADO
 		_points[i] = Vector2(0.5 + (q.x - 0.5) * framing.x, framing.y + q.y * framing.x) * px
 		_uv[i] = Bank.canon[i] / Bank.LADO
+
+
+func _outline(a: Vector2, b: Vector2) -> Vector4:
+	return Vector4(a.x, a.y, b.x, b.y) / Bank.LADO
 
 
 func _draw() -> void:

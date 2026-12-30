@@ -262,7 +262,7 @@ static func opening(mirror: bool, personal: Dictionary) -> Dictionary:
 		var display := MirrorWorld.athlete(row.name) if mirror else String(row.name)
 		if mirror and row.get("league_key","") != "":
 			display = String(MirrorWorld._book.homonimos.get(row.league_key,display))
-		if mirror and display == String(row.name):
+		if mirror and not Edition.store and display == String(row.name):
 			continue
 		var changed: Dictionary = personal.get(id,{}).get("edit",{})
 		if changed.has("first") or changed.has("last"):
@@ -270,7 +270,7 @@ static func opening(mirror: bool, personal: Dictionary) -> Dictionary:
 			display = String(changed.get("first",first)) + " " + String(changed.get("last",display.substr(first.length()+1)))
 		var team := MirrorWorld.gym(row.team) if mirror else String(row.team)
 		var aliases: Array = [] if mirror else row.aliases
-		entries[id] = {"id":id,"name":display,"orgs":orgs,"aliases":aliases,"team":"" if mirror and team == row.team else team,
+		entries[id] = {"id":id,"name":display,"orgs":orgs,"aliases":aliases,"team":"" if mirror and not Edition.store and team == row.team else team,
 			"division":row.division,"state":"elenco"}
 	return entries
 

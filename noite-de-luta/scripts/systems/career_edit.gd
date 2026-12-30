@@ -276,6 +276,9 @@ static func preview(w: GameWorld, edit: Dictionary) -> Dictionary:
 static func _apply_athlete(w: GameWorld, f: Fighter, changes: Dictionary) -> void:
 	if changes.has("cash"):
 		f.earn = _wealth(f)
+	# A foto do atleta real é guardada pelo nome: o de antes continua levando a ela.
+	if (changes.has("first") or changes.has("last")) and RealWorld.is_real_fighter(f) and not f.vida.has("nome0"):
+		f.vida["nome0"] = f.first + "|" + f.last
 	for k: String in changes:
 		var v: Variant = changes[k]
 		if k in Fighter.ATTRS:
@@ -304,7 +307,9 @@ static func _apply_athlete(w: GameWorld, f: Fighter, changes: Dictionary) -> voi
 			"rate": f.promo["k"] = float(v) / 100.0
 			"show", "win": scheduled(w, f).purse_of(f.id)[k] = v
 			_: f.set(k, v)
-	if w.role == "atleta" and w.is_user_fighter(f):
+	# Montar a prévia do editor também passa aqui. Só a ficha confirmada
+	# pode alterar a equipe pessoal da carreira de atleta.
+	if w.role == "atleta" and w.is_user_fighter(f) and w.fighter(f.id) == f:
 		w.user_team().name = f.display_name()
 		w.user_team().short = WorldGenerator.short_of(f.display_name())
 	var bits := int(f.vida.get("medidas", 0))

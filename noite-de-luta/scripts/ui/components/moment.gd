@@ -98,13 +98,8 @@ static func combate_cover(w: GameWorld) -> Control:
 		v.add_child(UIKit.label("Semana calma no mundo do MMA.", "Title", true))
 		return v
 	var a: Dictionary = arts[0]
-	var ids: Array = a.get("f", [])
-	if ids.size() >= 2 and w.fighter(int(ids[0])) != null and w.fighter(int(ids[1])) != null:
-		v.add_child(FightKit.faceoff(w, w.fighter(int(ids[0])), w.fighter(int(ids[1])), 240, false))
-	elif not ids.is_empty() and w.fighter(int(ids[0])) != null:
-		var pr := FightKit.portrait(w, w.fighter(int(ids[0])), 260, FightKit.tone_of(w, w.fighter(int(ids[0]))))
-		pr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		v.add_child(pr)
+	var desk := preload("res://scripts/ui/components/combate_desk.gd")
+	v.add_child(desk.picture(w,a,273,true,false))
 	v.add_child(UIKit.colored(Combate.kind_name(String(a["k"])).to_upper(), Color("#FF4A4A"), "Kicker"))
 	var t := UIKit.label(String(a["t"]), "Title", true)
 	t.uppercase = true

@@ -47,7 +47,15 @@ func show_athlete(w: GameWorld, f: Fighter, tab: String, group: int, key: String
 			_viewport.remove_child(_model)
 			_model.queue_free()
 		_model = Model.build(w, f, _viewport)
+		HumanPortrait.ensure(f, w, _portrait_read.bind(signature, w, f, tab, group, key, original))
 	_arrange()
+
+
+## Método, e não função solta: quem fecha a tela antes da leitura acabar não pode ser chamado depois.
+func _portrait_read(signature: int, w: GameWorld, f: Fighter, tab: String, group: int, key: String, original: Dictionary) -> void:
+	if is_inside_tree() and _stamp == signature and _tab == "hub":
+		_stamp = 0
+		show_athlete(w, f, tab, group, key, original)
 
 
 func _prepare() -> void:
@@ -115,6 +123,12 @@ func _choose(i: int) -> void:
 
 
 func _arrange() -> void:
+	# Não cobrir os botões de câmera com o atalho para os retratos.
+	var poses := get_node_or_null("StudioPoses") as Button
+	if poses != null:
+		poses.position = size - poses.size - Vector2(8, 8)
+		if _tab == "hub":
+			poses.position = Vector2(20, size.y - poses.size.y - 4) if size.y >= 430 else Vector2(size.x - poses.size.x - 8, 8)
 	if _tab != "hub" or not is_instance_valid(_image):
 		super._arrange()
 		return

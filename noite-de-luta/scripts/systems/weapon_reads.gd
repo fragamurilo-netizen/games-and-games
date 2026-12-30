@@ -3,6 +3,8 @@ extends RefCounted
 ## resposta limpa. A memória pertence ao combate, nunca ao cadastro.
 ## Os índices agrupam variações que exibem a mesma entrada ao adversário.
 enum { JAB, CROSS, ARC, LOW, INSIDE, BODY_KICK, HIGH_KICK, FRONT, SHORT, COUNT }
+const DefenseRead := preload("res://scripts/systems/defense_read.gd")
+var habits := DefenseRead.new()
 var tries := PackedFloat32Array()
 var hits := PackedFloat32Array()
 var punished := PackedFloat32Array()
@@ -21,6 +23,26 @@ var kick_entries := 0
 var previous_td := ""
 var stuffed := {}
 var _time := 0.0
+# Por família de entrada, qual alvo o rival procurou em seguida.
+var previous := -1
+var follows := {}
+
+
+func prediction() -> Vector2:
+	var evidence: Vector3 = follows.get(previous, Vector3.ZERO)
+	var total := evidence.x + evidence.y + evidence.z
+	if total < 1.5:
+		return Vector2.ZERO
+	var target := evidence.max_axis_index()
+	var certainty := smoothstep(0.47, 0.92, evidence[target] / total)
+	return Vector2(target, certainty * smoothstep(1.2, 3.0, total))
+
+
+func follow(line: int) -> void:
+	var evidence: Vector3 = follows.get(previous, Vector3.ZERO)
+	evidence *= 0.78
+	evidence[line] += 1.0
+	follows[previous] = evidence
 
 
 func _init() -> void:
@@ -87,6 +109,9 @@ func rest() -> void:
 	start()
 	_time = 0.0
 	previous_td = ""
+	previous = -1
+	for family_id: int in follows:
+		follows[family_id] *= 0.68
 	for i in COUNT:
 		tries[i] *= 0.59
 		hits[i] *= 0.59

@@ -11,15 +11,19 @@ static func mark(id: String) -> Dictionary:
 	if not MirrorBrands.BRANDS.has(id):
 		return {}
 	var row: Array = MirrorBrands.BRANDS[id]
-	return {"s":row[2], "sub":row[3], "f":row[4], "m":row[5], "c1":row[6], "c2":row[7],
+	var pack := ModPacks.league(id)
+	return {"s":pack.get("sigla", row[2]), "sub":row[3], "f":row[4], "m":row[5], "c1":row[6], "c2":row[7],
 		"c3":row[7], "mc":"c3", "ink":"#FFFFFF", "r1":row[1], "r2":"MMA"}
 
 
 static func texture(id: String, variant := "cor") -> Texture2D:
 	if not MirrorBrands.BRANDS.has(id):
 		return null
+	var own := ModPacks.logo(id)
+	if own != null:
+		return own
 	var mono := variant == "branco"
-	if id not in ["ufc", "pfl", "one", "rizin"]:
+	if id not in ["ufc", "pfl", "one", "rizin"] or ModPacks.league(id).has("sigla"):
 		return PromoMarks.texture(mark(id), 184, mono)
 	var key := id + "|" + variant
 	if _cache.has(key):
@@ -31,12 +35,15 @@ static func texture(id: String, variant := "cor") -> Texture2D:
 	var height := 100
 	match id:
 		"ufc":
-			# Atlas. A travessa do A foi destacada num triângulo de base
-			# aberta. A mesma quina interna marca o F e os dois cantos do C.
-			shape = ('<path fill="%s" d="M1 97L57 3H89L122 97H91L70 32L35 97Z' % ink
-				+ ' M129 3H214L200 27H157V42H191L178 65H157V97H129Z'
-				+ ' M225 3H317L304 27H235V73H304L317 97H225L206 78V35Z"/>'
-				+ '<path fill="%s" d="M44 97L68 57L81 97Z M283 34H300L295 43H278Z"/>' % accent)
+			height = 72
+			# Vanta. Letras de traço único com as pontas retas. Os dois A não têm travessa e repetem
+			# o V de cabeça para baixo, e a cunha acesa dentro do V é o único destaque.
+			shape = ('<g transform="scale(.952)"><path fill="%s" d="M2 6H20L38 52L56 6H74L47 66H29Z' % ink
+				+ ' M66 66L93 6H111L138 66H120L102 20L84 66Z'
+				+ ' M146 66V6H163L195 44V6H211V66H194L162 28V66Z'
+				+ ' M218 6H272V21H253V66H237V21H218Z'
+				+ ' M262 66L289 6H307L334 66H316L298 20L280 66Z"/>'
+				+ '<path fill="%s" d="M31 6H45L38 25Z"/></g>' % accent)
 		"pfl":
 			height = 156
 			# Summit. A silhueta dos cumes se repete no negativo do vale.

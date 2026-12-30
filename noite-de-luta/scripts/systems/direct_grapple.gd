@@ -1,0 +1,161 @@
+extends RefCounted
+## Um apoio de cada vez. Trocar a pegada ou abrir o quadril tem custo,
+## dá uma ação de vantagem e deixa uma resposta possível para o rival.
+const STRIKES := ["bater", "soco", "martelo", "cotovelada", "joelhada"]
+const EXITS := ["raspar", "levantar", "repor"]
+const TRIPS := ["queda", "trip", "corpo"]
+const WINDOW := 1.9
+
+var owner := -1
+var setup := ""
+var until := 0.0
+var _last := ["", ""]
+var _repeat := [0.0, 0.0]
+var _stamp := [-10.0, -10.0]
+
+
+func reset() -> void:
+	owner = -1
+	setup = ""
+	until = 0.0
+
+
+func ready(e: FightEngine, i: int, kind: String) -> bool:
+	return e.t < until and owner == i and setup == kind
+
+
+func give(e: FightEngine, i: int, kind: String) -> void:
+	owner = i
+	setup = kind
+	until = e.t + WINDOW
+
+
+## A barra de resposta e a conta do motor consultam a mesma posição.
+func opening(e: FightEngine, i: int, action: String) -> float:
+	if e.t >= until or e._submission != null:
+		return 0.0
+	var own := i == owner
+	var allowed := false
+	if e.pos == "clinch" and setup == "esgrima":
+		allowed = (action in TRIPS or action in ["dominar", "soltar"]) if own else action == "esgrima"
+	elif e.pos == "chao":
+		match setup:
+			"postura": allowed = action in STRIKES if own else action in EXITS or action in ["ponte", "prender"]
+			"prender": allowed = (action in EXITS or action == "finalizar") if own else action in ["dominar", "passar"]
+			"ponte": allowed = own and action in EXITS
+			"pressao": allowed = own and action in ["passar", "pegar_costas", "finalizar"]
+	return clampf((until - e.t) / 1.1, 0.0, 1.0) if allowed else 0.0
+
+
+## Perder a base ou insistir na mesma entrada reduz a vantagem disponível.
+func bonus(e: FightEngine, i: int, action: String) -> float:
+	if opening(e, i, action) <= 0.0:
+		return 0.0
+	return e._support(i) * (1.0 - 0.56 * habit(e, i))
+
+
+func habit(e: FightEngine, i: int) -> float:
+	return maxf(0.0, float(_repeat[i]) - (e.t - float(_stamp[i])) * 0.12)
+
+
+func _load(e: FightEngine, i: int, kind: String) -> void:
+	_repeat[i] = minf(1.0, habit(e, i) + 0.76) if _last[i] == kind else 0.0
+	_last[i] = kind
+	_stamp[i] = e.t
+	var effort := 1.0 + habit(e, i)
+	e._spend(i, 0.009 * effort)
+	e._grip_load[i] = minf(1.0, float(e._grip_load[i]) + 0.045 * effort)
+
+
+## O braço por dentro melhora a alavanca. Não troca o dono do clinch
+## antes da disputa de giro e não concede uma queda ou ponto de controle.
+func pummel(e: FightEngine, i: int) -> bool:
+	_load(e, i, "esgrima")
+	var o := 1 - i
+	var edge := (e._skill(i, "grade") - e._skill(o, "grade")) / 160.0
+	edge += 0.10 * (e.tie_edge if e.tie_owner == i else -e.tie_edge)
+	var chance := 0.82 + edge - 0.24 * habit(e, i) - 0.14 * float(e._grip_load[i])
+	if ready(e, o, "esgrima"):
+		chance -= 0.18
+	var won := e.rng.randf() < clampf(chance, 0.15, 0.94)
+	if won:
+		give(e, i, "esgrima")
+		var shift := 0.16 * e._support(i)
+		e.tie_edge = clampf(e.tie_edge + (shift if i == e.tie_owner else -shift), -1.0, 1.0)
+	elif owner == i:
+		reset()
+	e._body_contact(i, 0.73)
+	e._beat("clinch", i, {"grip":"esgrima", "ok":won})
+	return won
+
+
+## A postura solta o peso do quadril. Na guarda, o de baixo pode quebrá-la
+## puxando pelo braço. As duas mãos ocupadas facilitam a passagem.
+func posture(e: FightEngine, i: int, kind: String) -> bool:
+	_load(e, i, kind)
+	var above := i == e.top
+	var edge := (e._at(e.top, "por_cima") - e._at(1 - e.top, "por_baixo")) / 175.0
+	edge += 0.12 * e.pin_edge - 0.07 * e._hip_space
+	var chance := 0.83 + (edge if above else -edge) - 0.22 * habit(e, i)
+	if above and ready(e, 1 - i, "prender"):
+		chance -= 0.32
+	var won := e.rng.randf() < clampf(chance * e._support(i), 0.12, 0.95)
+	if won:
+		give(e, i, kind)
+		if above:
+			e.pin_edge = maxf(-1.0, e.pin_edge - 0.16)
+			e._hip_space = minf(1.0, e._hip_space + 0.22)
+		else:
+			e.pin_edge = minf(1.0, e.pin_edge + 0.12)
+	elif owner == i:
+		reset()
+	e._beat("disputa", 1 - e.top, {"attempt":kind, "partial":won and not above, "ok":won, "hips":e._hip_space})
+	return won
+
+
+## A resposta é escolhida pelo apoio que já apareceu, nunca pelo comando
+## que ainda está na fila. O estilo e a situação decidem como aproveitá-lo.
+func choice(e: FightEngine, i: int, roll: float, grip: float) -> String:
+	var p: Dictionary = e.plans[i]
+	var o := 1 - i
+	var room := e.ROUND_S - e.t
+	var fresh := float(e.s[i].st) > 0.22 and float(e.s[i].rock) < 0.42
+	var read := e._savvy(i) * (1.0 + 0.32 * habit(e, o))
+	if e.pos == "clinch":
+		if ready(e, i, "esgrima"):
+			if i != e.tie_owner:
+				return "soltar" if p.jogo == 0 else "dominar"
+			if p.jogo > 0 and fresh:
+				return "trip" if e._tr(i, "throws") >= 0.5 else "corpo"
+			return "soltar" if p.distancia < 2 else "joelhada_puxada"
+		if ready(e, o, "esgrima") and roll < read * 0.70:
+			return "esgrima"
+		var need := 0.26 if i != e.tie_owner else 0.17 * maxf(e._tr(i, "chain"), e._tr(i, "throws"))
+		if fresh and room > 2.2 and roll < need and habit(e, i) < 0.50:
+			return "esgrima"
+	elif i == e.top:
+		if ready(e, i, "postura"):
+			return "martelo" if e._tr(i, "gnp") > 0.40 else "bater"
+		if ready(e, i, "pressao"):
+			if grip >= 1.0 and e._can_sub_from_top() and (p.por_cima == 1 or e.gpos == "costas"):
+				return "finalizar"
+			return "passar" if e.gpos != "costas" else "bater"
+		if ready(e, o, "prender") and roll < 0.86 * read:
+			return "passar" if roll < 0.40 or e.ground_warned else "dominar"
+		if ready(e, o, "ponte") and roll < 0.78 * read:
+			return "dominar" if not e.ground_warned else "bater"
+		if fresh and e.gpos != "costas" and room > 2.4 and e.pin_edge > -0.12 and p.por_cima == 0:
+			if roll > 0.84 - 0.22 * e._tr(i, "gnp"):
+				return "postura"
+	else:
+		if ready(e, i, "prender") and grip >= 1.0 and p.por_baixo == 2 and room > 1.55:
+			return "finalizar"
+		if ready(e, o, "postura") and e.gpos in ["guarda", "meia"] and roll < 0.52 * read:
+			return "prender"
+		if opening(e, i, "repor") > 0.0:
+			if e.gpos not in ["guarda", "meia"]:
+				return "repor"
+			return "levantar" if p.por_baixo == 0 or e.cage else "raspar"
+		if e.gpos in ["guarda", "meia"] and float(e.s[i].rock) > 0.28 and roll < read:
+			return "prender"
+	return ""
