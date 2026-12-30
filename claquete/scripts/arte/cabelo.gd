@@ -78,6 +78,7 @@ var _esc := Vector2.ONE
 var _sobe := 1.0
 var _tom := []           ## degradês dos fios, do mais fundo ao mais claro, com a faixa de brilho em volta da cabeça
 var _lote := {}          ## fios à espera do traço: [tom, espessura] -> caminhos
+var mechas: Madeixas     ## o cabelo de verdade, no desenho fino
 
 
 static func sortear(sorte: RandomNumberGenerator, fem: float, textura: int, ano := 2027) -> String:
@@ -116,6 +117,10 @@ func _init(rosto: Rosto, estilo := "") -> void:
 	cen = Vector2(-0.065 * r.sy, -0.24 * r.cp)
 	lw = sqrt(pow(maxf(r.meia(-0.2), 0.58) * 1.02 * r.cy, 2) + pow(0.835 * r.sy, 2))
 
+	if r.fino:
+		mechas = Madeixas.new(r, e, int(e.get("x", int(r.p.textura))), calv, cha != "")
+		mechas.semeia()
+		return
 	if r.p.has("linhas") and cha == "" and estilo == "" and calv < 0.35:
 		_origem = r.pos(0, 0)
 		var u := (r.pos(0, 1.0).y - _origem.y) * 0.01
@@ -522,6 +527,9 @@ func _borda_lateral(l: float, x_base: float, ate: float, abertura: float, z: flo
 
 ## Camada de trás: cabelo longo, coque e rabo de cavalo, desenhados antes do pescoço.
 func tras() -> void:
+	if mechas:
+		mechas.desenha(0)
+		return
 	if e.get("p", "") == "trancas" and not foto.size():
 		for l in [-1.0, 1.0]:
 			if l * r.sy > 0.1: _tranca(_caminho_tranca(l), 0.2)
@@ -578,7 +586,7 @@ func _bolo(c: Vector2, q: float) -> void:
 
 ## Sombra que o cabelo faz na testa. Chamar com o rosto já pintado.
 func sombra() -> void:
-	if calv > 0.85:
+	if calv > 0.85 or mechas:
 		return
 	if foto.size():
 		s.recorta(Svg.curva(r.contorno(), true))
@@ -598,6 +606,9 @@ func sombra() -> void:
 
 ## Camada da frente: o casco, a franja, as laterais e o que estiver preso.
 func frente() -> void:
+	if mechas:
+		mechas.desenha(1)
+		return
 	if foto.size():
 		_frente_foto()
 		return

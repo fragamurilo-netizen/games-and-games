@@ -23,6 +23,8 @@ var r: Rosto
 var m := PackedFloat32Array()     ## altura em cada ponto do espaço do rosto
 var cor := PackedColorArray()     ## cor da pele em cada ponto; no alfa, o brilho
 var larg := PackedFloat32Array()  ## meia largura do rosto em cada linha
+var pelo := PackedFloat32Array()  ## quanto o cabelo rente cobre o couro em cada ponto, posto pelo penteado
+var pelo_cor := Color.BLACK
 
 
 func _init(rosto: Rosto) -> void:
@@ -343,6 +345,12 @@ func _tinge() -> void:
 				if q > 0.0:
 					c = c.lerp(lab, q * firme)
 					b = lerpf(b, 1.15, q)
+			if pelo.size():
+				var k := pelo[j * NX + i]
+				if k > 0.0:
+					k = minf(k * (1.0 + 0.22 * rd), 1.0)
+					c = c.lerp(pelo_cor, k)
+					b *= 1.0 - 0.7 * k
 			cor[j * NX + i] = Color(c.r, c.g, c.b, b * brilho * (1.0 + 0.16 * rd) * (1.0 - 0.55 * smoothstep(0.62, 0.95, y)))
 
 
@@ -439,9 +447,11 @@ static func poros() -> Image:
 
 ## Quanto cada ponto fica encoberto pelo que está entre ele e a luz. Uma varredura só, a partir do lado da luz, leva o topo da
 ## sombra de vizinho em vizinho: custa o mesmo para sombra curta ou comprida.
-static func _sombras(zs: PackedFloat32Array, w: int, h: int, passo: float, lp: Vector3) -> PackedFloat32Array:
+static func _sombras(zs: PackedFloat32Array, w: int, h: int, passo: float, lp: Vector3, tampa := PackedFloat32Array()) -> PackedFloat32Array:
 	var s := PackedFloat32Array(); s.resize(w * h)
 	var t := zs.duplicate()                                   # altura da sombra que chega a cada ponto
+	if tampa.size() == w * h:                                 # o cabelo faz sombra na testa e no rosto sem fazer parte da pele
+		for q in w * h: if tampa[q] > t[q]: t[q] = tampa[q]
 	if absf(lp.x) >= absf(lp.y):
 		var sx := 1 if lp.x > 0.0 else -1
 		var dy := lp.y / absf(lp.x)
@@ -456,7 +466,7 @@ static func _sombras(zs: PackedFloat32Array, w: int, h: int, passo: float, lp: V
 				var v := t[o] + (t[o + w] - t[o]) * fy - dz
 				var q := j * w + i
 				s[q] = v - zs[q]
-				if v > zs[q]: t[q] = v
+				if v > t[q]: t[q] = v
 	else:
 		var sy := 1 if lp.y > 0.0 else -1
 		var dx := lp.x / absf(lp.y)
@@ -471,7 +481,7 @@ static func _sombras(zs: PackedFloat32Array, w: int, h: int, passo: float, lp: V
 				var v := t[o] + (t[o + 1] - t[o]) * fx - dz
 				var q := j * w + i
 				s[q] = v - zs[q]
-				if v > zs[q]: t[q] = v
+				if v > t[q]: t[q] = v
 	return s
 
 
@@ -484,7 +494,7 @@ static func ilumina(zs: PackedFloat32Array, w: int, h: int, passo: float, al: Pa
 
 
 ## O mesmo, com a cor e o brilho (no alfa) já juntos em cada ponto.
-static func acende(zs: PackedFloat32Array, w: int, h: int, passo: float, pele: PackedColorArray, a0: PackedInt32Array, a1: PackedInt32Array, cena: String, lado: float, escuro: float, vezes := 4) -> Image:
+static func acende(zs: PackedFloat32Array, w: int, h: int, passo: float, pele: PackedColorArray, a0: PackedInt32Array, a1: PackedInt32Array, cena: String, lado: float, escuro: float, vezes := 4, tampa := PackedFloat32Array()) -> Image:
 	var c: Array = CENAS.get(cena, CENAS.estudio)
 	var lp: Vector3 = Vector3(c[0].x * lado, c[0].y, c[0].z).normalized()
 	var fp: float = c[1]
@@ -496,7 +506,7 @@ static func acende(zs: PackedFloat32Array, w: int, h: int, passo: float, pele: P
 	var nivel := maxi(roundi(log(0.055 / passo) / log(2.0)), 1)              # o mesmo raio de desfoque em qualquer malha
 	var volta := _borra(zs, w, h, nivel, 2)
 	var perto := _alisa(_alisa(zs, w, h), w, h)
-	var som_ := _sombras(zs, w, h, passo, lp)
+	var som_ := _sombras(zs, w, h, passo, lp, tampa)
 	for q in w * h: som_[q] = 1.0 - 0.72 * smoothstep(0.004, 0.085, som_[q])
 	som_ = _alisa(_alisa(som_, w, h), w, h)
 	var lz := PackedColorArray(); lz.resize(w * h)
@@ -657,7 +667,7 @@ func pinta(rosto: Rosto, cena := "estudio") -> Image:
 	var al := PackedColorArray(); al.resize(w * h)
 	_ergue(z1, c1, zs, al, w, h, passo)
 	zs = _alisa(zs, w, h)
-	var im := acende(zs, w, h, passo, al, a0, a1, cena, r.luz, escuro)
+	var im := acende(zs, w, h, passo, al, a0, a1, cena, r.luz, escuro, 4, r.tampa)
 	im.blend_rect(poros(), Rect2i(0, 0, w * 4, h * 4), Vector2i.ZERO)
 	r = null
 	return im

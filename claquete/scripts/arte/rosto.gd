@@ -16,6 +16,7 @@ var p: Dictionary
 var ex: Dictionary
 var a: Array[float] = []
 var escultura: Relevo                ## só no desenho fino
+var tampa := PackedFloat32Array()    ## altura do cabelo por cima do rosto, na grade da pintura: serve para a sombra
 var _ta := PackedFloat32Array()      ## meia largura do rosto em NT alturas, sem quina entre os pontos de FY
 var cy := 1.0
 var sy := 0.0
