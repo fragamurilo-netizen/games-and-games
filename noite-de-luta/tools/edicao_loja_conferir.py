@@ -13,7 +13,7 @@ from pathlib import Path
 
 src, out = Path(sys.argv[1]), Path(sys.argv[2])
 MARCAS = ("UFC Bellator PFL ONEFC KSW RIZIN Rizin Oktagon OKTAGON Strikeforce Invicta Zuffa WSOF ESPN Sherdog UFCStats Tapology Venum Reebok "
-          "Deezer Paramount DAZN PRIDE Contenders BMF Affliction EliteXC Shooto Pancrase").split()
+          "Deezer Paramount DAZN PRIDE Octagon Contenders BMF Affliction EliteXC Shooto Pancrase").split()
 FRASES = ["ONE Championship", "ONE Fight Night", "Fight Night", "Cage Warriors", "Jungle Fight", "Brave CF", "Eagle FC", "Road FC", "UAE Warriors",
           "Shooto Brasil", "Contender Series", "Ultimate Fighting", "Professional Fighters", "T-Mobile Arena", "Madison Square Garden",
           "Meta APEX", "Pride Fighting", "Lumpinee", "Monster Energy", "American Top Team", "Fighting Nerds", "City Kickboxing",
