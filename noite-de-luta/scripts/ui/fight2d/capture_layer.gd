@@ -182,7 +182,7 @@ var _lean: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 ## ficou acima ou abaixo da conta da base neste quadro.
 var _tall: Array[Array] = [[-1.0, 0.0, 0.0], [-1.0, 0.0, 0.0]]
 ## Até onde a perna mais esticada da guarda estica: o quadrado da fração do osso (0,962 deixa o joelho com uns 22 graus).
-const STAND := 0.918
+const STAND := 0.921
 ## Até onde essa perna pode esticar enquanto o quadril ainda não acompanhou a passada, e a pressa dele: fração da
 ## diferença que cobra por segundo e o máximo, em U por segundo.
 const STRIDE := 0.975
