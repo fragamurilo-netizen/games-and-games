@@ -4,7 +4,7 @@ extends Tela
 const MODOS := [["gerador", "Gerador de capas"], ["folha", "Prancheta"], ["parede", "Na parede"], ["mini", "De longe"]]
 const PAINEIS := [["ideia", "Ideias"], ["campanha", "Campanha"], ["comp", "Composição"], ["fundo", "Cenário"], ["gente", "Personagens"], ["simbolo", "Símbolo"], ["titulo", "Título"], ["texto", "Textos"], ["cor", "Cores"], ["luz", "Luz"], ["fim", "Acabamento"]]
 const EXPRS := {"neutro": "Neutra", "sorriso": "Sorriso", "riso": "Riso", "charme": "Charme", "serio": "Séria", "determinado": "Decidida", "furia": "Fúria", "medo": "Medo", "grito": "Grito", "surpresa": "Surpresa", "tristeza": "Tristeza"}
-const LARG := 456.0
+var LARG := 250.0 if Ui.cel else 456.0
 
 var f := {}
 var d := {}          ## o que o filme oferece ao cartaz
@@ -30,6 +30,7 @@ func _vez(x: Dictionary) -> int:
 
 func topo() -> Control:
 	_abre()
+	if Ui.cel: return Ui.guias([["gerador", "Gerador"]] + MODOS.slice(1), est.ver, func(v): jogo.rola_pagina(0); muda("ver", v))
 	return Ui.escolha(MODOS, est.ver, func(v): muda("ver", v), 15)
 
 
@@ -70,6 +71,7 @@ func _escolhe_filme(id: String) -> void:
 func _lista_filmes() -> OptionButton:
 	var o := OptionButton.new()
 	o.clip_text = true
+	o.set_meta("cel_quer", 150.0)
 	var fs := _filmes()
 	for i in fs.size():
 		o.add_item(fs[i].titulo)
@@ -102,11 +104,56 @@ func monta() -> Control:
 			_guarda_hist(x.duplicate(true))
 			_aprova(est["capa|" + f.id], nota)
 		return g
+	if Ui.cel: return _monta_cel()
 	var esq := _coluna()
 	var dir := _opcoes()
 	dir.custom_minimum_size.x = 512
 	dir.size_flags_horizontal = SIZE_FILL
 	return Ui.linha([esq, Ui.enche(_prancheta()), dir], 20)
+
+
+## No celular: o papel em cima, as peças de cada parte numa fileira logo embaixo, e a nota no fim.
+func _monta_cel() -> Control:
+	_aval = Ui.coluna([], 9)
+	var usar := Ui.bot("Guardar como imagem", _exporta, true) if f.id == "avulsa" else Ui.bot("Usar esta capa", func(): _aprova(e, float(_nota.get("nota", 60.0))), true)
+	var c := Ui.coluna([Ui.cresce(_lista_filmes()), _prancheta()], 12)
+	if est.ver == "folha":
+		var p: String = est.get("painel", "ideia")
+		var ab := Fichas.nova(PAINEIS, p, func(v): muda("painel", v))
+		ab.set_meta("nome", "partes")
+		c.add_child(ab)
+		c.add_child(_corpo_opcoes(p))
+	c.add_child(Ui.painel(Ui.coluna([_aval] + ([Ui.rot("A capa em uso tem nota %d." % int(f.capa_nota), 13, Ui.CINZA)] if f.capa_nota > 0 else []), 9), 14))
+	c.add_child(Ui.pe(usar))
+	return c
+
+
+## Sem roda de mouse, o tamanho do que foi tocado por último muda nestes botões.
+var _ultimo := ""
+var _mira: Control
+func _botoes_mira() -> void:
+	if not is_instance_valid(_mira): return
+	Ui.limpar(_mira)
+	if _ultimo == "":
+		_mira.add_child(Ui.ao_lado(Ui.rot("Arraste o título, o símbolo ou as pessoas no papel.", 13, Ui.CINZA), HORIZONTAL_ALIGNMENT_CENTER))
+		return
+	var nome := "Título" if _ultimo == "titulo" else ("Símbolo" if _ultimo == "motivo" else "Pessoa")
+	var l := Ui.linha([Ui.espaco(), Ui.bot("−", _aumenta.bind(-1.0)), Ui.ao_lado(Ui.larg(Ui.rot(nome, 14, Ui.TINTA, true), 78), HORIZONTAL_ALIGNMENT_CENTER), Ui.bot("+", _aumenta.bind(1.0)), Ui.espaco()], 8)
+	for b in l.get_children(): if b is Button: b.custom_minimum_size.x = 56
+	_mira.add_child(l)
+
+
+func _aumenta(roda: float) -> void:
+	_escala(_ultimo, roda)
+	_grava()
+
+
+func _escala(s: String, roda: float) -> bool:
+	if s == "titulo": e.tam = clampf(e.tam + roda * 0.05, 0.5, 1.6)
+	elif s == "motivo": e.mt = clampf(e.mt * (1.0 + roda * 0.07), 0.2, 2.4)
+	elif s.begins_with("gente:"): _ajuste(s.get_slice(":", 1).to_int(), Vector2.ZERO, 1.0 + roda * 0.06)
+	else: return false
+	return true
 
 
 # ---------------------------------------------------------------- filme e avaliação
@@ -181,8 +228,13 @@ func _papel() -> Control:
 	_folha.mouse_exited.connect(_folha.queue_redraw)
 	_folha.mouse_default_cursor_shape = CURSOR_MOVE
 	_folha.tooltip_text = ""
+	if Ui.cel: _folha.mouse_filter = MOUSE_FILTER_PASS
 	if not Fabrica.pronta.is_connected(_chegou): Fabrica.pronta.connect(_chegou)
 	_avalia.call_deferred()
+	if Ui.cel:
+		_mira = Ui.coluna([], 0)
+		_botoes_mira()
+		return Ui.coluna([_folha, _mira], 14)
 	return Ui.coluna([Ui.enche(Control.new()), _folha, Ui.enche(Control.new())], 0)
 
 
@@ -226,15 +278,12 @@ func _alca(q: String) -> Rect2:
 
 
 func _mexe(ev: InputEvent) -> void:
+	if Ui.cel and _pega != "": _folha.accept_event()      # segurando uma peça, a página não rola
 	if ev is InputEventMouseButton:
 		var roda := 1.0 if ev.button_index == MOUSE_BUTTON_WHEEL_UP else (-1.0 if ev.button_index == MOUSE_BUTTON_WHEEL_DOWN else 0.0)
 		if roda != 0.0 and ev.pressed:
 			_folha.accept_event()
-			var s := _sob(ev.position)
-			if s == "titulo": e.tam = clampf(e.tam + roda * 0.05, 0.5, 1.6)
-			elif s == "motivo": e.mt = clampf(e.mt * (1.0 + roda * 0.07), 0.2, 2.4)
-			elif s.begins_with("gente:"): _ajuste(s.get_slice(":", 1).to_int(), Vector2.ZERO, 1.0 + roda * 0.06)
-			else: return
+			if not _escala(_sob(ev.position), roda): return
 			_mudou = true
 			_rapido()
 			_pausa()
@@ -242,6 +291,10 @@ func _mexe(ev: InputEvent) -> void:
 			if ev.pressed:
 				_pega = _sob(ev.position)
 				_de = ev.position
+				if Ui.cel and _pega != "":
+					_folha.accept_event()
+					_ultimo = _pega
+					_botoes_mira.call_deferred()
 			elif _pega != "":
 				_pega = ""
 				if _mudou: _grava()
@@ -331,7 +384,7 @@ func _parede() -> Control:
 	var fichas := outros.slice(0, 6).map(func(o): return Poster.ficha(m, o))
 	fichas.insert(mini(3, fichas.size()), e)
 	var c := Control.new()
-	c.custom_minimum_size = Vector2(500, 600)
+	c.custom_minimum_size = Vector2(384, 400) if Ui.cel else Vector2(500, 600)
 	var ts := fichas.map(func(x): return Capa.textura(x, 360 if x == e else 240))
 	for t in ts: t.changed.connect(c.queue_redraw)
 	c.draw.connect(func():
@@ -341,11 +394,11 @@ func _parede() -> Control:
 		for i in int(W / 26) + 1: c.draw_rect(Rect2(i * 26, 0, 13, H * 0.86), Color("44282d"))
 		c.draw_rect(Rect2(0, H * 0.86, W, H * 0.14), Color("1c1416"))
 		c.draw_rect(Rect2(0, H * 0.86, W, 7), Color("c9a25a"))
-		var larg := W / 4.0 - 26.0
+		var larg := W / 4.0 - (14.0 if Ui.cel else 26.0)
 		for i in ts.size():
 			var linha_ := 0 if i < 4 else 1
 			var n := 4 if linha_ == 0 else ts.size() - 4
-			var x := W * 0.5 + (i - (0 if linha_ == 0 else 4) - (n - 1) * 0.5) * (larg + 24.0) - larg * 0.5
+			var x := W * 0.5 + (i - (0 if linha_ == 0 else 4) - (n - 1) * 0.5) * (larg + (12.0 if Ui.cel else 24.0)) - larg * 0.5
 			var y := 34.0 + linha_ * (larg * 1.5 + 40.0)
 			if y + larg * 1.5 > H * 0.86: continue
 			c.draw_rect(Rect2(x - 7, y - 7, larg + 14, larg * 1.5 + 14), Color("c9a25a"))
@@ -361,7 +414,8 @@ func _parede() -> Control:
 ## Miniaturas em tamanhos de vitrine, celular e lista.
 func _miniaturas() -> Control:
 	var l := Ui.linha([Ui.espaco()], 30)
-	for w in [190.0, 110.0, 64.0, 34.0]:
+	if Ui.cel: l.add_theme_constant_override("separation", 14)
+	for w in ([140.0, 84.0, 50.0, 28.0] if Ui.cel else [190.0, 110.0, 64.0, 34.0]):
 		var t := TextureRect.new()
 		t.texture = Capa.textura(e, 240 if w > 100 else 96)
 		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -379,6 +433,10 @@ func _miniaturas() -> Control:
 
 func _opcoes() -> Control:
 	var p: String = est.get("painel", "ideia")
+	return Ui.coluna([Ui.escolha(PAINEIS, p, func(v): muda("painel", v), 14, true), rola("op|" + p, _corpo_opcoes(p))], 10)
+
+
+func _corpo_opcoes(p: String) -> Control:
 	var corpo_: Control
 	match p:
 		"campanha": corpo_ = _campanha()
@@ -392,7 +450,7 @@ func _opcoes() -> Control:
 		"luz": corpo_ = _luz()
 		"fim": corpo_ = _acabamento()
 		_: corpo_ = _ideias()
-	return Ui.coluna([Ui.escolha(PAINEIS, p, func(v): muda("painel", v), 14, true), rola("op|" + p, corpo_)], 10)
+	return corpo_
 
 
 func _cenario() -> Control:
@@ -436,7 +494,21 @@ func _vitrine(campo: String, tab: Dictionary, w := 112.0) -> Control:
 		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		t.custom_minimum_size = Vector2(w, w * 1.5)
 		g.add_child(Ui.clicavel(Ui.coluna([t, Ui.larg(Ui.corta(Ui.rot(tab[k] if tab[k] is String else tab[k][0], 13)), w)], 3), _poe.bind(campo, k), e.get(campo, tab.keys()[0]) == k, 4, Ui.PAINEL))
-	return g
+	return _fileira(campo, g) if Ui.cel else g
+
+
+## Celular: as opções correm para o lado, para o papel continuar à vista.
+func _fileira(nome: String, g: Container) -> Control:
+	var l := Ui.linha([], 8)
+	for x in g.get_children():
+		g.remove_child(x)
+		l.add_child(x)
+	g.free()
+	var s := InicioCel.de_lado(l)
+	var k := "_x_op_" + nome
+	if est.has(k): (func(): if is_instance_valid(s): s.scroll_horizontal = est[k]).call_deferred()
+	s.get_h_scroll_bar().value_changed.connect(func(v): est[k] = int(v))
+	return s
 
 
 func _ideias() -> Control:
@@ -474,6 +546,10 @@ func _ideias() -> Control:
 			opcoes.add_child(b)
 		painel.add_child(opcoes)
 		painel.add_child(Ui.bot("Mais referências", func(): muda("pagina_acervo", pagina + 1)))
+	if Ui.cel:      # as provas primeiro, depois os atalhos e o acervo
+		painel.add_child(_fileira("ideias", g))
+		painel.move_child(painel.get_child(-1), 0)
+		return painel
 	painel.add_child(Ui.rot("Clique numa prova para trazer para a prancheta.", 13, Ui.CINZA, false, true))
 	painel.add_child(g)
 	return painel
@@ -618,8 +694,8 @@ func _titulo() -> Control:
 		t.texture = _amostra_fonte(k)
 		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		t.custom_minimum_size = Vector2(218, 46)
-		g.add_child(Ui.clicavel(Ui.coluna([t, Ui.rot(Banco.capas.fontes[k][0] + (" · combina" if k in bons else ""), 12, Ui.CINZA)], 1), _poe.bind("fonte", k), e.fonte == k, 6, Ui.PAINEL))
+		t.custom_minimum_size = Vector2(166 if Ui.cel else 218, 46)
+		g.add_child(Ui.clicavel(Ui.coluna([t, Ui.corta(Ui.rot(Banco.capas.fontes[k][0] + (" · combina" if k in bons else ""), 12, Ui.CINZA))], 1), _poe.bind("fonte", k), e.fonte == k, 6, Ui.PAINEL))
 	c.add_child(g)
 	c.add_child(Ui.rot("Arranjo", 14, Ui.CINZA))
 	c.add_child(_vitrine("fmt", Banco.capas.formatos))
@@ -710,8 +786,8 @@ func _cores() -> Control:
 		var q: Array = Banco.capas.paletas[k]
 		var s := Control.new()
 		s.custom_minimum_size = Vector2(142, 34)
-		s.draw.connect(func(): for i in 4: s.draw_rect(Rect2(i * 35.5, 0, 35.5, 34), Color(q[1][i])))
-		g.add_child(Ui.clicavel(Ui.coluna([s, Ui.rot(q[0] + (" · combina" if k in bons else ""), 12, Ui.CINZA)], 2), func(): e.pal = k; e.cores = []; _troca(e), e.pal == k and e.cores.is_empty(), 4, Ui.PAINEL))
+		s.draw.connect(func(): for i in 4: s.draw_rect(Rect2(i * s.size.x * 0.25, 0, s.size.x * 0.25, 34), Color(q[1][i])))
+		g.add_child(Ui.clicavel(Ui.coluna([s, Ui.corta(Ui.rot(q[0] + (" · combina" if k in bons else ""), 12, Ui.CINZA))], 2), func(): e.pal = k; e.cores = []; _troca(e), e.pal == k and e.cores.is_empty(), 4, Ui.PAINEL))
 	c.add_child(g)
 	return c
 

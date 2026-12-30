@@ -199,12 +199,13 @@ func _locacoes() -> Control:
 	_sede(mp)
 	for x in ls:
 		var foi := Viagens.visitada(m, x.id)
-		mp.marcas.append({"lat": x.lat, "lon": x.lon, "r": 8.0 if x.id == sel.id else 5.0, "cor": Ui.destaque if x.id == sel.id else (Ui.BOM if foi else Color("dfe5ea")), "txt": "%s, %s\n%s" % [x.nome, Banco.pais(x.iso), x.frase], "acao": muda.bind("loc", x.id)})
+		mp.marcas.append({"lat": x.lat, "lon": x.lon, "r": 8.0 if x.id == sel.id else 5.0, "cor": Ui.destaque if x.id == sel.id else (Ui.BOM if foi else Color("dfe5ea")), "txt": "%s, %s\n%s" % [x.nome, Banco.pais(x.iso), x.frase], "acao": func(): entra(); muda("loc", x.id)})
 	var fila := Ui.fluxo([], 10)
 	for x in ls:
-		var b := Ui.clicavel(cartao(x.id, x.nome, 146.0, x.iso, 19, m.ano()), muda.bind("loc", x.id), x.id == sel.id, 3)
+		var b := Ui.clicavel(cartao(x.id, x.nome, 172.0 if Ui.cel else 146.0, x.iso, 19, m.ano()), func(): entra(); muda("loc", x.id), x.id == sel.id and not Ui.cel, 3)
 		b.size_flags_horizontal = SIZE_SHRINK_BEGIN
 		fila.add_child(b)
+	if Ui.cel: return mestre("loc", Ui.coluna([mp, Ui.guias(tipos, tp, func(v): muda("tipo", v)), fila], 12), _local(sel))
 	return Ui.linha([Ui.enche(Ui.coluna([mp, Ui.escolha(tipos, tp, func(v): muda("tipo", v), 14), Ui.enche(rola("postais", fila), 1.1)], 10)), lateral(_local(sel), 430)], 20)
 
 
@@ -276,6 +277,13 @@ func _passaporte() -> Control:
 	var nums := Ui.coluna([Pecas.numero(str(pais.size()), "país visitado" if pais.size() == 1 else "países visitados", Ui.TINTA, 54), Pecas.numero(_mil(tot.km) + " km", "rodados pela casa", Ui.TINTA, 38),
 		Pecas.numero("%d min" % tot.palmas, "de aplauso em festivais", Ui.TINTA, 38), Pecas.numero(str(tot.vendas.size()), "países compraram filmes em festivais", Ui.TINTA, 38), Pecas.numero(m.dinheiro(tot.adiante), "em contratos fechados lá", Ui.BOM if tot.adiante > 0 else Ui.TINTA, 38)], 10)
 	mp.custom_minimum_size = Vector2(380, 270)
+	if Ui.cel:
+		var l := Ui.linha([], 12)
+		for x in nums.get_children():
+			nums.remove_child(x)
+			l.add_child(x)
+		nums.free()
+		return Ui.coluna([_caderneta(cs), l, mp], 16)
 	return Ui.linha([Ui.enche(_paginas(cs), 2.5), Ui.enche(Ui.coluna([mp, rola("numeros", nums)], 14))], 20)
 
 
@@ -312,6 +320,19 @@ func _paginas(cs: Array) -> Control:
 	razao.ratio = 1480.0 / 940.0
 	razao.add_child(Pecas.pintado("passaporte", Rect2(0.045, 0.06, 0.91, 0.86), c))
 	return razao
+
+
+## O passaporte no celular: uma folha só, dois carimbos por fileira.
+func _caderneta(cs: Array) -> Control:
+	var c := Ui.coluna([Ui.ao_lado(Pecas.maquina_forte("PASSAPORTE", 20, Color("2f5a78")), HORIZONTAL_ALIGNMENT_CENTER)], 12)
+	if cs.is_empty(): c.add_child(Ui.ao_lado(Pecas.maquina("Visite uma locação, filme fora do estúdio ou leve um filme a um festival. Cada viagem deixa um carimbo aqui.", 15, Color("5b5140")), HORIZONTAL_ALIGNMENT_CENTER))
+	var g := Ui.grade(2, [], 6)
+	for i in maxi(6, cs.size()):
+		var x: Control = _carimbo(cs[i], i) if i < cs.size() else _vaga(i)
+		x.size_flags_horizontal = SIZE_SHRINK_CENTER | SIZE_EXPAND
+		g.add_child(x)
+	c.add_child(g)
+	return Pecas.folha(c, 18, Color("efe6cf"))
 
 
 ## Lugar de um carimbo que ainda não veio.

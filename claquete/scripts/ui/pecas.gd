@@ -133,7 +133,9 @@ static func obra(m: Mundo, o: Dictionary, jogo, sub := "", direita: Control = nu
 
 ## Número grande com rótulo embaixo.
 static func numero(valor: String, rotulo: String, cor := Ui.TINTA, tam := 40) -> VBoxContainer:
-	return Ui.coluna([Ui.tit(valor, tam, cor), Ui.rot(rotulo, 13, Ui.CINZA)], -6)
+	var c := Ui.coluna([Ui.tit(valor, mini(tam, 38) if Ui.cel else tam, cor), Ui.rot(rotulo, 13, Ui.CINZA)], -6)
+	if Ui.cel: c.set_meta("cel_num", true)
+	return c
 
 
 # ---------------------------------------------------------------- papel

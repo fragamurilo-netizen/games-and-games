@@ -99,7 +99,8 @@ func _ranking() -> Control:
 	if v.is_empty():
 		c.add_child(Ui.enche(vazio("Nada por aqui", "Nenhum registro com esse recorte. Tente outra época ou outro país.")))
 		return filtrado("O que comparar", esq, Ui.enche(c), 230, int(dec > 0) + int(o.genero != "") + int(o.pais != "") + int(o.fonte != ""))
-	var pod := Ui.linha([], 18)
+	var pod := Ui.linha([], 6 if Ui.cel else 18)
+	Ui.como_esta(pod)
 	pod.alignment = BoxContainer.ALIGNMENT_CENTER
 	for i in [1, 0, 2]: if i < v.size(): pod.add_child(_degrau(quem, por, v[i], i))
 	var l := Ui.coluna([], 2)
@@ -110,6 +111,9 @@ func _ranking() -> Control:
 		b.custom_minimum_size = Vector2(maxf(3.0, 262.0 * x.v / v[0].v), 9)
 		b.size_flags_vertical = SIZE_SHRINK_CENTER
 		var tx := Ui.coluna([Ui.corta(Ui.rot(x.nome, 16, Ui.AMARELO if x.meu else Ui.TINTA, true)), Ui.corta(Ui.rot(x.sub + (", inclui estimativa" if x.est else ""), 13, Ui.CINZA))], 0)
+		if Ui.cel:
+			l.add_child(_linha_cel(quem, por, x, i, v[0].v))
+			continue
 		var li := Ui.linha([Ui.larg(Ui.ao_lado(Ui.tit(str(i + 1), 26, Ui.CINZA)), 36)], 12)
 		var fig := _figura(quem, x, 32.0)
 		if fig: li.add_child(fig)
@@ -124,6 +128,20 @@ func _ranking() -> Control:
 	c.add_child(Ui.enche(rola("lista|%s|%s" % [quem, por], corpo_)))
 	c.add_child(Ui.rot("Clique no valor para abrir a amostra.  " + nota_, 14, Ui.CINZA, false, true))
 	return filtrado("O que comparar", esq, Ui.enche(c), 230, int(dec > 0) + int(o.genero != "") + int(o.pais != "") + int(o.fonte != ""))
+
+
+func _linha_cel(quem: String, por: String, x: Dictionary, i: int, topo_: float) -> Control:
+	var tx := Ui.coluna([Ui.corta(Ui.rot(x.nome, 15, Ui.AMARELO if x.meu else Ui.TINTA, true)), Ui.corta(Ui.rot(x.sub + (", inclui estimativa" if x.est else ""), 13, Ui.CINZA)), Ui.barra(100.0 * x.v / topo_, Ui.AMARELO if x.meu else Grafico.SERIE[0], 5)], 1)
+	tx.size_flags_vertical = SIZE_SHRINK_CENTER
+	var li := Ui.linha([Ui.larg(Ui.ao_lado(Ui.tit(str(i + 1), 24, Ui.CINZA)), 24)], 9)
+	var fig := _figura(quem, x, 34.0)
+	if fig:
+		fig.size_flags_vertical = SIZE_SHRINK_CENTER
+		li.add_child(fig)
+	li.add_child(Ui.cresce(tx))
+	var ac := _abrir(quem, x.id)
+	var numero := Ui.larg(Ui.ao_lado(Ui.rot(_valor(por, x.v), 15, Ui.TINTA, true)), 82)
+	return Ui.como_esta(Ui.linha([Ui.cresce(Ui.clicavel(li, ac, false, 4) if ac.is_valid() else Ui.margem(li, 4, 4)), Ui.clicavel(numero, _ver_numero.bind(x), false, 7, Ui.PAINEL)], 6))
 
 
 func _figura(quem: String, x: Dictionary, w: float) -> Control:
@@ -141,11 +159,12 @@ func _figura(quem: String, x: Dictionary, w: float) -> Control:
 
 ## Degrau do pódio: figura grande, valor e o bloco com o número.
 func _degrau(quem: String, por: String, x: Dictionary, i: int) -> Control:
-	var w: float = [178.0, 144.0, 128.0][i]
+	var w: float = [112.0, 96.0, 96.0][i] if Ui.cel else [178.0, 144.0, 128.0][i]
 	var c := Ui.coluna([], 6)
 	c.alignment = BoxContainer.ALIGNMENT_END
 	c.size_flags_vertical = SIZE_SHRINK_END
-	c.custom_minimum_size.x = 250
+	c.custom_minimum_size.x = 0 if Ui.cel else 250
+	if Ui.cel: Ui.cresce(c)
 	var fig := _figura(quem, x, w)
 	if fig and quem == "generos": fig.custom_minimum_size = Vector2(w, w * 0.6)
 	if fig:
@@ -153,10 +172,11 @@ func _degrau(quem: String, por: String, x: Dictionary, i: int) -> Control:
 		var ac := _abrir(quem, x.id)
 		c.add_child(Ui.clicavel(fig, ac, false, 3) if ac.is_valid() else fig)
 		c.get_child(0).size_flags_horizontal = SIZE_SHRINK_CENTER
-	var nome := Ui.ao_lado(Ui.rot(x.nome, 18, Ui.AMARELO if x.meu else Ui.TINTA, true, true), HORIZONTAL_ALIGNMENT_CENTER)
+	var nome := Ui.ao_lado(Ui.rot(x.nome, 15 if Ui.cel else 18, Ui.AMARELO if x.meu else Ui.TINTA, true, true), HORIZONTAL_ALIGNMENT_CENTER)
 	nome.max_lines_visible = 2
 	c.add_child(nome)
-	c.add_child(Ui.ao_lado(Ui.rot(x.sub + ("  ·  estimativa" if x.est else ""), 13, Ui.CINZA), HORIZONTAL_ALIGNMENT_CENTER))
+	var sub := Ui.ao_lado(Ui.rot(x.sub + ("  ·  estimativa" if x.est else ""), 13, Ui.CINZA), HORIZONTAL_ALIGNMENT_CENTER)
+	c.add_child(Ui.corta(sub) if Ui.cel else sub)
 	var bl := PanelContainer.new()
 	var sb := Ui.caixa(OURO[i].lerp(Color.WHITE, 0.78) if Ui.claro else OURO[i].darkened(0.62), 4, 8, OURO[i])
 	sb.set_border_width_all(0)
@@ -165,6 +185,10 @@ func _degrau(quem: String, por: String, x: Dictionary, i: int) -> Control:
 	bl.custom_minimum_size.y = [108.0, 84.0, 66.0][i]
 	var tx := Ui.linha([Ui.tit(str(i + 1), [64, 50, 42][i], OURO[i]), Ui.tit(_valor(por, x.v), [38, 32, 28][i])], 14)
 	tx.alignment = BoxContainer.ALIGNMENT_CENTER
+	if Ui.cel:
+		Ui.limpar(tx)
+		tx = Ui.coluna([Ui.ao_lado(Ui.tit(str(i + 1), [44, 34, 30][i], OURO[i]), HORIZONTAL_ALIGNMENT_CENTER), Ui.ao_lado(Ui.rot(_valor(por, x.v), 15, Ui.TINTA, true), HORIZONTAL_ALIGNMENT_CENTER)], -4)
+		tx.alignment = BoxContainer.ALIGNMENT_CENTER
 	bl.add_child(tx)
 	var acao := Ui.clicavel(bl, _ver_numero.bind(x), false, 2)
 	acao.tooltip_text = "Ver definição e amostra de " + x.nome
@@ -196,11 +220,21 @@ func _casa() -> Control:
 func _casa_filmes(v: Array) -> Control:
 	var pts := []
 	for x in v: pts.append([x.nota, x.lucro, x.titulo, x.id])
-	var gr := Grafico.pontos([{"nome": "Filmes", "v": pts, "cor": Ui.AMARELO}], {"alt": 430, "nome_x": "Nota da crítica", "nome_y": "Resultado", "fmt": func(y): return m.dinheiro(y), "fmt_x": func(x): return str(int(x)), "acao": func(d): jogo.abrir_obra(d)})
+	var gr := Grafico.pontos([{"nome": "Filmes", "v": pts, "cor": Ui.AMARELO}], {"alt": 300 if Ui.cel else 430, "nome_x": "Nota da crítica", "nome_y": "Resultado", "fmt": func(y): return m.dinheiro(y), "fmt_x": func(x): return str(int(x)), "acao": func(d): jogo.abrir_obra(d)})
 	var ord: String = est.get("ord", "s")
 	var t := v.duplicate()
 	t.sort_custom(func(a, b): return a[ord] > b[ord])
 	var cols := [["custo", "Custo", 92], ["receita", "Receita", 92], ["lucro", "Resultado", 96], ["nota", "Crítica", 58], ["publico", "Público", 60], ["premios", "Prêmios", 66]]
+	if Ui.cel:
+		var l2 := Ui.coluna([], 4)
+		for x in t:
+			var tx := Ui.coluna([Ui.corta(Ui.rot(x.titulo, 15, Ui.TINTA, true)), Ui.corta(Ui.rot("Custou %s, rendeu %s" % [m.dinheiro(x.custo), m.dinheiro(x.receita)], 13, Ui.CINZA)), Ui.corta(Ui.rot("Crítica %d, público %d%s" % [int(x.nota), int(x.publico), "" if x.premios < 1 else (", 1 prêmio" if x.premios == 1 else ", %d prêmios" % x.premios)], 13, Ui.CINZA))], 0)
+			var vl := Ui.rot(m.dinheiro(x.lucro), 15, Ui.BOM if x.lucro >= 0.0 else Ui.RUIM, true)
+			vl.size_flags_vertical = SIZE_SHRINK_CENTER
+			l2.add_child(Ui.como_esta(Ui.clicavel(Ui.linha([Poster.novo(m, x.f, 40), Ui.cresce(tx), vl], 10), jogo.abrir_obra.bind(x.id), false, 6, Ui.PAINEL)))
+		var ks := [["s", "Mais recentes"], ["lucro", "Resultado"], ["receita", "Receita"], ["custo", "Custo"], ["nota", "Crítica"], ["publico", "Público"], ["premios", "Prêmios"]]
+		var o := Ui.opcoes(ks.map(func(k): return k[1]), maxi(0, ks.find_custom(func(k): return k[0] == ord)), func(i): muda("ord", ks[i][0]))
+		return Ui.coluna([Ui.linha([Ui.cresce(Ui.rot("Em ordem de", 14, Ui.CINZA)), o], 8), l2, secao("Nota e resultado de cada filme", gr)], 12)
 	var cab := Ui.linha([Ui.cresce(_ord("s", "Filme", 0, ord))], 10)
 	for q in cols: cab.add_child(_ord(q[0], q[1], q[2], ord))
 	var l := Ui.coluna([], 2)
@@ -285,6 +319,13 @@ func _duelo() -> Control:
 	var ids := [est.get(tipo + "0", padrao[0]), est.get(tipo + "1", padrao[1])]
 	var cab := Ui.linha([Ui.escolha([["gente", "Pessoas"], ["filme", "Filmes"]], tipo, muda.bind("duelo"), 14), Ui.espaco(), Ui.bot("Sortear", func(): for k in 2: est[tipo + str(k)] = _sorteia(tipo); refaz()), Ui.bot("Trocar os lados", func(): est[tipo + "0"] = ids[1]; est[tipo + "1"] = ids[0]; refaz())], 10)
 	var meio := _duelo_gente(ids) if tipo == "gente" else _duelo_filme(ids)
+	if Ui.cel:
+		for x in cab.get_children(): if x is Button: x.add_theme_font_size_override("font_size", 14)
+		cab.add_theme_constant_override("separation", 6)
+		cab.get_child(-1).text = "Inverter"
+		var dois := Ui.linha([_canto(tipo, 0, ids[0]), _canto(tipo, 1, ids[1])], 12)
+		for x in dois.get_children(): Ui.cresce(x)
+		return Ui.coluna([cab, Ui.como_esta(dois), meio], 12)
 	return Ui.coluna([cab, Ui.enche(Ui.linha([_canto(tipo, 0, ids[0]), Ui.enche(meio), _canto(tipo, 1, ids[1])], 26))], 12)
 
 
@@ -317,14 +358,14 @@ func _canto(tipo: String, k: int, id: String) -> Control:
 		if achados.get_child_count() == 0: achados.add_child(Ui.rot("Ninguém com esse nome." if tipo == "gente" else "Nenhum filme com esse título.", 14, Ui.CINZA))
 	busca.text_changed.connect(procura)
 	if tipo == "gente":
-		c.add_child(Pecas.cartao(m, id, jogo.abrir_pessoa.bind(id), {"w": 270.0}))
+		c.add_child(Pecas.cartao(m, id, jogo.abrir_pessoa.bind(id), {"w": 184.0 if Ui.cel else 270.0}))
 	else:
 		var o := m.obra(id)
-		c.add_child(Ui.clicavel(Poster.novo(m, o, 270), jogo.abrir_obra.bind(id), false, 3))
-		c.add_child(Ui.rot(o.titulo, 20, Ui.AMARELO if o.meu else Ui.TINTA, true, true))
+		c.add_child(Ui.clicavel(Poster.novo(m, o, 178 if Ui.cel else 270), jogo.abrir_obra.bind(id), false, 3))
+		c.add_child(Ui.rot(o.titulo, 16 if Ui.cel else 20, Ui.AMARELO if o.meu else Ui.TINTA, true, true))
 	c.add_child(busca)
 	c.add_child(achados)
-	return lateral(c, 280)
+	return c if Ui.cel else lateral(c, 280)
 
 
 ## Linha da comparação: valor de cada lado e quem leva vantagem. maior: +1 quando maior é melhor, -1 menor, 0 sem vencedor.
@@ -333,8 +374,8 @@ func _linha(nome: String, a: Variant, b: Variant, txt: Callable, maior := 1) -> 
 	var vb := float(b) if b != null else 0.0
 	var ga: bool = maior != 0 and a != null and b != null and (va - vb) * maior > 0.0001
 	var gb: bool = maior != 0 and a != null and b != null and (vb - va) * maior > 0.0001
-	var l := Ui.linha([Ui.cresce(Ui.ao_lado(Ui.tit(txt.call(a) if a != null else "sem registro", 30 if a != null else 20, Grafico.SERIE[0].lightened(0.25) if ga else (Ui.TINTA if a != null else Ui.APAGADO)))), Ui.larg(Ui.ao_lado(Ui.rot(nome, 14, Ui.CINZA), HORIZONTAL_ALIGNMENT_CENTER), 190), Ui.cresce(Ui.tit(txt.call(b) if b != null else "sem registro", 30 if b != null else 20, Grafico.SERIE[1].lightened(0.2) if gb else (Ui.TINTA if b != null else Ui.APAGADO)))], 8)
-	return l
+	var l := Ui.linha([Ui.cresce(Ui.ao_lado(Ui.tit(txt.call(a) if a != null else "sem registro", (24 if Ui.cel else 30) if a != null else (16 if Ui.cel else 20), Grafico.SERIE[0].lightened(0.25) if ga else (Ui.TINTA if a != null else Ui.APAGADO)))), Ui.larg(Ui.ao_lado(Ui.rot(nome, 14, Ui.CINZA, false, Ui.cel), HORIZONTAL_ALIGNMENT_CENTER), 120 if Ui.cel else 190), Ui.cresce(Ui.tit(txt.call(b) if b != null else "sem registro", (24 if Ui.cel else 30) if b != null else (16 if Ui.cel else 20), Grafico.SERIE[1].lightened(0.2) if gb else (Ui.TINTA if b != null else Ui.APAGADO)))], 8)
+	return Ui.como_esta(l)
 
 
 func _placar(c: Control) -> Control:
@@ -370,7 +411,8 @@ func _duelo_gente(ids: Array) -> Control:
 	var ator := ids.all(func(id): return int(m.pessoa(id).bits) & 1)
 	var ks: Array = Banco.ATRIB_ATOR if ator else Banco.ATRIB_TEC
 	var rd := Grafico.radar(ks.map(func(k): return Banco.NOME_ATRIB[k]), [0, 1].map(func(i): return {"nome": d[i].p.nome, "v": ks.map(func(k): return Elenco.atrib_visto(m, ids[i], k)), "cor": Grafico.SERIE[i]}), {"alt": 270})
-	c.add_child(Ui.linha([Ui.cresce(rd)] + ([Ui.cresce(secao("Fama ao longo da vida", Grafico.linha(ser, {"alt": 210, "min": 0.0, "max": 100.0, "fmt": func(y): return str(int(y)), "fmt_x": func(x): return str(int(x))})))] if ser.all(func(s): return s.v.size() > 1) else []), 20))
+	var dois_: Array = [Ui.cresce(rd)] + ([Ui.cresce(secao("Fama ao longo da vida", Grafico.linha(ser, {"alt": 210, "min": 0.0, "max": 100.0, "fmt": func(y): return str(int(y)), "fmt_x": func(x): return str(int(x))})))] if ser.all(func(s): return s.v.size() > 1) else [])
+	c.add_child(Ui.coluna(dois_, 20) if Ui.cel else Ui.linha(dois_, 20))
 	var jt := Elenco.juntos(m, ids[0], ids[1]) if ids[0] != ids[1] else []
 	if jt: c.add_child(Ui.ao_lado(Ui.rot("Já dividiram %d %s na base." % [jt.size(), "filme" if jt.size() == 1 else "filmes"], 15, Ui.CINZA), HORIZONTAL_ALIGNMENT_CENTER))
 	return rola("duelo", c)

@@ -129,7 +129,7 @@ func _selecao() -> Control:
 		c.add_child(Ui.linha([Ui.enche(Pecas.folha(entrevista, 20)), Ui.enche(Ui.painel(_oferta(p, vaga), 18))], 14))
 		dir = rola("entrevista", c)
 	else:
-		dir = vazio("A mesa de entrevistas", "Escolha um cargo à esquerda. Compare portfólios e dê a todos o mesmo desafio antes de negociar.")
+		dir = vazio("A mesa de entrevistas", "Escolha um cargo. Compare portfólios e dê a todos o mesmo desafio antes de negociar.")
 	return dividir(rola("funcoes", esq), dir, 308)
 
 
@@ -421,6 +421,10 @@ func _diario() -> Control:
 	if n in [0, 3, 4]:
 		for x in d.historico:
 			if n == 4 and x.pessoa == "": continue
+			if Ui.cel:
+				var txt := Ui.coluna([Ui.linha([Ui.cresce(Ui.rot(x.tipo, 13, AZUL, true)), Ui.rot(m.data_curta(x.s), 13, Ui.CINZA)], 8), _obs(x.texto, Ui.TINTA)], 2)
+				c.add_child(Ui.clicavel(txt, jogo.abrir_obra.bind(x.obra), false, 11, Ui.PAINEL) if x.obra else Ui.painel(txt, 11))
+				continue
 			var linha := Ui.linha([Ui.larg(Ui.rot(m.data_curta(x.s), 15, OURO), 120), Ui.larg(Ui.rot(x.tipo, 15, AZUL), 135), Ui.cresce(_obs(x.texto, Ui.TINTA))])
 			if x.obra: linha.add_child(Ui.bot("Obra", jogo.abrir_obra.bind(x.obra)))
 			c.add_child(linha)

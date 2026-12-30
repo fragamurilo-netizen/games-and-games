@@ -513,7 +513,7 @@ func _cabecalho() -> Control:
 func avisar(t: String, arte := "") -> void:
 	if t == "":
 		return
-	aviso_l.text = t
+	aviso_l.text = Ui.de_dedo(t) if Ui.cel else t
 	aviso_l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	aviso_l.custom_minimum_size.x = 0.0
 	var cabe := size.x - 60.0 if Ui.cel else 760.0

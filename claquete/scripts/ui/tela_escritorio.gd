@@ -104,7 +104,9 @@ func _linha_conta(f: Variant, a: String, b: String, c: String, d: String, cor: C
 		var t := Ui.cresce(Ui.coluna([Ui.corta(Pecas.maquina_forte(a, 15, TINTA)), Pecas.maquina("%s gastos, %s recebidos" % [b, c], 12, CINZA)], 0))
 		var r := Pecas.maquina_forte(d, 15, cor)
 		r.size_flags_vertical = SIZE_SHRINK_CENTER
-		return Ui.linha(([Poster.novo(m, f, 26)] if f else []) + [t, r], 9)
+		var li := Ui.linha(([Poster.novo(m, f, 26)] if f else []) + [t, r], 9)
+		li.set_meta("cel_fixo", true)
+		return li
 	var l := Ui.linha([], 10)
 	if f: l.add_child(Poster.novo(m, f, 22))
 	elif a == "Filme" or a == "Total": l.add_child(Ui.larg(Control.new(), 22 if a == "Filme" else 0))

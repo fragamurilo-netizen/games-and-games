@@ -5,6 +5,13 @@ const Negativo := preload("res://scripts/sim/negativo.gd")
 var f := {}
 
 
+const VER := [["corte", "Montagem"], ["ritmo", "Ritmo e teste"], ["efeitos", "Efeitos"], ["trailer", "Trailer"]]
+
+
+func topo() -> Control:
+	return abas("ver", VER, "corte") if Ui.cel and _filmes() else null
+
+
 func _filmes() -> Array:
 	return m.meus("pos") + m.meus("pronto")
 
@@ -20,7 +27,8 @@ func monta() -> Control:
 	var lado := Ui.coluna([], 6)
 	for x in fs:
 		lado.add_child(Ui.clicavel(Ui.linha([Poster.novo(m, x, 44), Ui.cresce(Ui.coluna([Ui.corta(Ui.rot(x.titulo, 15, Ui.TINTA, true)), Ui.rot("Pronto" if x.fase == "pronto" else "Fecha em %d sem." % maxi(1, int(x.prazo.pos) - int(x.semana_fase)), 13, Ui.BOM if x.fase == "pronto" else Ui.MEDIO)], 0))], 10), func(): muda("filme", x.id), x.id == f.id, 6, Ui.PAINEL))
-	var aba := Ui.linha([abas("ver", [["corte", "Montagem"], ["ritmo", "Ritmo e teste"], ["efeitos", "Efeitos"], ["trailer", "Trailer"]], "corte"), Ui.espaco(), Ui.bot("Assistir ao filme", func(): FilmeSet.assistir(self, f), true)])
+	var aba := Ui.linha(([] if Ui.cel else [abas("ver", VER, "corte")]) + [Ui.espaco(), Ui.bot("Assistir ao filme", func(): FilmeSet.assistir(self, f), true)])
+	if Ui.cel: Ui.pe(aba.get_child(1))
 	if est.ver == "efeitos":
 		return trilho("fs", lado, Ui.coluna([aba,_pelicula(),Ui.enche(IlhaEfeitos.filme(self,f,_selecionada()))],12),216)
 	if est.ver == "trailer": return trilho("fs", lado, Ui.coluna([aba, SalaTrailer.monta(self, f)], 12), 236)
@@ -32,6 +40,7 @@ func monta() -> Control:
 		opcao.tooltip_text = "Alterne entre os planos escolhidos e uma montagem com reações e detalhes da mesma tomada. Cortes com duas tomadas ficam como você montou."
 		aba.add_child(opcao)
 		aba.move_child(opcao, aba.get_child_count() - 2)
+		if Ui.cel: Ui.pe(opcao)
 	var painel := Ui.linha([Ui.enche(_mesa(), 1.0), Ui.enche(_plateia(), 1.15)], 26) if est.ver == "ritmo" else _ilha()
 	return trilho("fs", lado, Ui.coluna([aba, _visor(), _pelicula(), Ui.enche(painel)], 10), 216)
 
@@ -47,7 +56,9 @@ func _visor() -> Control:
 	for c in f.cenas: if c.corte: tot += 1
 	var tx := Ui.coluna([Ui.corta(Ui.tit(f.titulo, 36)), Ui.corta(Ui.rot("%s. Montagem de %s." % [Pecas.generos(f), m.pessoa(f.equipe.montagem.id).get("nome", "equipe da casa")], 15, Ui.CINZA))], 0)
 	Ui.cresce(tx)
-	return Ui.linha([tx, Pecas.numero(_dur(f.corte.dur), "duração", Ui.TINTA, 44), Pecas.numero("%d de %d" % [tot, f.cenas.size()], "cenas-chave", Ui.TINTA, 44), Pecas.numero("%d a %d" % [maxf(1, no - mg), minf(99, no + mg)], "nota do corte", Ui.cor_nota(no), 44)], 34)
+	var nums := [Pecas.numero(_dur(f.corte.dur), "duração", Ui.TINTA, 44), Pecas.numero("%d de %d" % [tot, f.cenas.size()], "cenas-chave", Ui.TINTA, 44), Pecas.numero("%d a %d" % [maxf(1, no - mg), minf(99, no + mg)], "nota do corte", Ui.cor_nota(no), 44)]
+	if Ui.cel: return Ui.coluna([tx, Ui.linha(nums, 20)], 6)
+	return Ui.linha([tx] + nums, 34)
 
 
 static func _dur(min_: float) -> String:

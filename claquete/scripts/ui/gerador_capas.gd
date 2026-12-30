@@ -21,6 +21,8 @@ var _parede: HFlowContainer
 var _lado: VBoxContainer
 var _conta: Label
 var _larga: TextureRect
+var _montado := false
+var _folha: FolhaCel          ## celular: a capa tocada, de perto
 
 
 static func palavra(nota: float) -> String:
@@ -30,7 +32,7 @@ static func palavra(nota: float) -> String:
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 18)
-	if g.is_empty(): g.merge({"levas": [], "leva": -1, "sel": {}, "estilo": CINEMA, "ano": 0, "genero": d.genero, "comp": "", "segura": [], "n": 24, "aba": "leva", "ordem": "parede", "par": {}})
+	if g.is_empty(): g.merge({"levas": [], "leva": -1, "sel": {}, "estilo": CINEMA, "ano": 0, "genero": d.genero, "comp": "", "segura": [], "n": 12 if Ui.cel else 24, "aba": "leva", "ordem": "parede", "par": {}})
 	g.segura = t.est.get("presas|" + f.id, g.segura)
 	t.est["presas|" + f.id] = g.segura
 	Fabrica.pronta.connect(_chegou)
@@ -122,6 +124,7 @@ func _gera() -> void:
 
 func _varia() -> void:
 	if g.sel.is_empty(): return
+	if is_instance_valid(_folha): _folha.fecha()
 	_poe_leva("Parecidas com a escolhida", Cartaz.variacoes(_pedido(), g.sel.e, randi(), 18, _op()))
 	_monta()
 
@@ -130,6 +133,7 @@ func _varia() -> void:
 func _cruza() -> void:
 	if g.sel.is_empty(): return
 	g.par = {} if g.par == g.sel else g.sel
+	if is_instance_valid(_folha): _folha.fecha()
 	_monta_lado()
 	_marca()
 
@@ -141,6 +145,10 @@ func _toca(x: Dictionary, duplo: bool) -> void:
 		_monta()
 		return
 	g.sel = x
+	if Ui.cel:
+		_marca()
+		_abre_capa()
+		return
 	if duplo:
 		prancheta.call(_sem_caixa(x.e))
 		return
@@ -153,7 +161,8 @@ func _guarda(x: Dictionary) -> void:
 	var k := _onde(v, x.e)
 	if k >= 0: v.remove_at(k)
 	else: v.append(x.e.duplicate(true))
-	_monta_lado()
+	if Ui.cel: _abre_capa()
+	else: _monta_lado()
 	_marca()
 	_diz()
 
@@ -173,6 +182,10 @@ static func _onde(v: Array, e: Dictionary) -> int:
 # ---------------------------------------------------------------- montagem
 
 func _monta() -> void:
+	if Ui.cel:
+		if _montado: t.refaz.call_deferred()
+		else: _monta_cel()
+		return
 	Ui.limpar(self)
 	_folhas.clear()
 	add_child(_comandos())
@@ -182,6 +195,51 @@ func _monta() -> void:
 	add_child(_lado)
 	_monta_lado()
 	_confere()
+
+
+## Celular: o filme e o pedido em cima, a cortiça embaixo, "Gerar capas" preso no pé. Tocar numa capa abre ela de perto.
+func _monta_cel() -> void:
+	_montado = true
+	vertical = true
+	_folhas.clear()
+	add_theme_constant_override("separation", 12)
+	add_child(Ui.linha([Ui.cresce(cabeca.call()), Ui.bot_ic("ajustes", _abre_pedido, "", 18, "Pedido")], 8))
+	add_child(_mural())
+	var gera := Ui.bot("Gerar capas", _gera, true)
+	gera.icon = Icone.tex("dado", 22, Ui.ESCURO)
+	add_child(Ui.pe(gera))
+	_confere()
+
+
+func _abre_pedido() -> void:
+	var c := _comandos()
+	var fecha := func(q: Callable): return func():
+		if is_instance_valid(_folha): _folha.fecha()
+		q.call()
+	var corrige := Ui.bot("Revisar leva", fecha.call(_provar))
+	corrige.disabled = g.aba != "leva" or not _leva()
+	c.add_child(Ui.bot("Usar o objeto de cena do roteiro", fecha.call(_do_roteiro)))
+	c.add_child(corrige)
+	c.add_child(Ui.bot("Campanha completa", fecha.call(_campanha)))
+	_folha = FolhaCel.abrir(t.jogo, "Pedido ao departamento", c, true, Ui.bot("Gerar capas", fecha.call(_gera), true))
+
+
+func _abre_capa() -> void:
+	if not g.sel: return
+	_lado = Ui.coluna([], 10)
+	_monta_lado()
+	var pe := Cel.tira_pe(_lado)
+	if is_instance_valid(_folha) and _folha.is_inside_tree() and _folha.get_meta("capa", false):
+		_folha.troca(_lado)
+		_folha.troca_pe(pe)
+		return
+	_folha = FolhaCel.abrir(t.jogo, "", _lado, true, pe)
+	_folha.set_meta("capa", true)
+
+
+## No celular a opção só fica anotada; a leva nasce no botão.
+func _mudou_pedido() -> void:
+	if not Ui.cel: _gera()
 
 
 func _rotulo(txt: String, c: Control) -> VBoxContainer:
@@ -199,21 +257,21 @@ func _comandos() -> Control:
 		g.ano = v + 4 if v else 0
 		if solta: av.ano = g.ano if v else t.m.ano()
 		if g.estilo != "": g.estilo = CINEMA
-		_gera())))
+		_mudou_pedido())))
 	var ls := [[CINEMA, "Realistas de cinema"], ["", "Vários estilos"]]
 	var da_epoca := Cartaz.estilos(g.ano if g.ano else int(d.ano))
 	for x in da_epoca: ls.append([x.nome, x.nome])
 	for x in Banco.capas.estilos: if x not in da_epoca: ls.append([x.nome, x.nome + " (outra época)"])
-	c.add_child(_rotulo("Estilo e escola de cartaz", _lista(ls, g.estilo, func(v): g.estilo = v; _gera())))
+	c.add_child(_rotulo("Estilo e escola de cartaz", _lista(ls, g.estilo, func(v): g.estilo = v; _mudou_pedido())))
 	if solta:
-		c.add_child(_rotulo("Gênero", _lista(Banco.capas.generos.keys().map(func(k): return [k, Banco.genero(k)]), av.genero, func(v): av.genero = v; _gera())))
-		c.add_child(_rotulo("Quando se passa", _lista(Banco.roteiros.epocas.keys().map(func(k): return [k, Banco.roteiros.epocas[k].nome]), av.epoca, func(v): av.epoca = v; _gera())))
-		c.add_child(_rotulo("Onde se passa", _lista([["", "Em lugar nenhum"]] + Banco.locacoes.map(func(l): return [l.id, l.nome]), av.loc, func(v): av.loc = v; _gera())))
-	else: c.add_child(_rotulo("Clima de", _lista(Banco.capas.generos.keys().map(func(k): return [k, Banco.genero(k) + (" (o do filme)" if k == d.genero else "")]), g.genero, func(v): g.genero = v; _gera())))
+		c.add_child(_rotulo("Gênero", _lista(Banco.capas.generos.keys().map(func(k): return [k, Banco.genero(k)]), av.genero, func(v): av.genero = v; _mudou_pedido())))
+		c.add_child(_rotulo("Quando se passa", _lista(Banco.roteiros.epocas.keys().map(func(k): return [k, Banco.roteiros.epocas[k].nome]), av.epoca, func(v): av.epoca = v; _mudou_pedido())))
+		c.add_child(_rotulo("Onde se passa", _lista([["", "Em lugar nenhum"]] + Banco.locacoes.map(func(l): return [l.id, l.nome]), av.loc, func(v): av.loc = v; _mudou_pedido())))
+	else: c.add_child(_rotulo("Clima de", _lista(Banco.capas.generos.keys().map(func(k): return [k, Banco.genero(k) + (" (o do filme)" if k == d.genero else "")]), g.genero, func(v): g.genero = v; _mudou_pedido())))
 	var cs := [["", "Todas as composições"]]
 	for k in Banco.capas.composicoes: if int(Banco.capas.composicoes[k][1]) <= d.pers.size(): cs.append([k, Banco.capas.composicoes[k][0]])
-	c.add_child(_rotulo("Composição", _lista(cs, g.comp, func(v): g.comp = v; _gera())))
-	c.add_child(_rotulo("Técnica de impressão", _lista([["", "A que combinar"]] + Impressao.NOMES.keys().slice(1).map(func(k): return [k, Impressao.NOMES[k]]), g.get("tecnica", ""), func(v): g.tecnica = v; _gera())))
+	c.add_child(_rotulo("Composição", _lista(cs, g.comp, func(v): g.comp = v; _mudou_pedido())))
+	c.add_child(_rotulo("Técnica de impressão", _lista([["", "A que combinar"]] + Impressao.NOMES.keys().slice(1).map(func(k): return [k, Impressao.NOMES[k]]), g.get("tecnica", ""), func(v): g.tecnica = v; _mudou_pedido())))
 	# partes seguras da prancheta
 	var mini := TextureRect.new()
 	mini.texture = Capa.textura(base, 160)
@@ -226,12 +284,16 @@ func _comandos() -> Control:
 		var b := Ui.bot(Cartaz.PARTES[k][0], func():
 			if k in g.segura: g.segura.erase(k)
 			else: g.segura.append(k)
-			_monta())
+			if Ui.cel: Ui.marca(partes.get_child(Cartaz.PARTES.keys().find(k)), k in g.segura)
+			else: _monta())
 		b.add_theme_font_size_override("font_size", 13)
 		if k in g.segura: b.icon = Icone.tex("cadeado", 13, Ui.ESCURO)
 		Ui.marca(b, k in g.segura)
 		partes.add_child(b)
 	c.add_child(Ui.painel(Ui.coluna([Ui.rot("Manter da prancheta", 13, Ui.CINZA), Ui.linha([mini, Ui.cresce(partes)], 10)], 6), 10))
+	if Ui.cel:
+		c.add_child(_rotulo("Quantas por vez", Ui.escolha([[12, "12"], [24, "24"], [36, "36"]], g.n, func(v): g.n = v, 14)))
+		return c
 	c.add_child(_rotulo("Quantas por vez", Ui.escolha([[12, "12"], [24, "24"], [36, "36"], [60, "60"]], g.n, func(v): g.n = v, 14)))
 	var rol := Tela.rola("gerador", c)
 	var gera := Ui.bot("Gerar capas", _gera, true)
@@ -253,6 +315,24 @@ static func _lista(itens: Array, atual: Variant, acao: Callable) -> OptionButton
 	return o
 
 
+func _cab_cel(ant: Button, prox: Button) -> Control:
+	var quais := Ui.escolha([["leva", "Leva %d de %d" % [g.leva + 1, g.levas.size()]], ["guardadas", "Guardadas (%d)" % guardadas().size()]], g.aba, func(x): g.aba = x; g.sel = {}; _monta(), 14)
+	var nota := Ui.bot("Pela nota", func(): g.ordem = "parede" if g.ordem == "nota" else "nota"; _monta())
+	nota.add_theme_font_size_override("font_size", 14)
+	Ui.marca(nota, g.ordem == "nota")
+	_conta.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var c := Ui.coluna([Ui.linha([quais, Ui.espaco(), nota], 6)], 8)
+	var l := Ui.linha([Ui.cresce(_conta)], 6)
+	if g.levas.size() > 1:
+		l.add_child(ant)
+		l.add_child(prox)
+	else:
+		ant.free()
+		prox.free()
+	c.add_child(l)
+	return c
+
+
 func _mural() -> Control:
 	var v: Array = _leva() if g.aba == "leva" else guardadas().map(func(e): return {"e": e, "txt": Cartaz.conceito(e)})
 	_conta = Ui.rot("", 14, Ui.CINZA)
@@ -260,11 +340,11 @@ func _mural() -> Control:
 	ant.disabled = g.leva <= 0
 	var prox := Ui.bot_ic("avante", func(): g.leva += 1; g.sel = {}; _monta(), "Leva seguinte", 15)
 	prox.disabled = g.leva >= g.levas.size() - 1
-	var cab := Ui.linha([Ui.escolha([["leva", "Leva %d de %d" % [g.leva + 1, g.levas.size()]], ["guardadas", "Guardadas (%d)" % guardadas().size()]], g.aba, func(x): g.aba = x; g.sel = {}; _monta(), 14), ant, prox, Ui.cresce(_conta), Ui.escolha([["parede", "Como saíram"], ["nota", "Pela nota"]], g.ordem, func(x): g.ordem = x; _arruma(), 14)], 6)
-	if g.aba != "leva":
+	var cab: Control = _cab_cel(ant, prox) if Ui.cel else Ui.linha([Ui.escolha([["leva", "Leva %d de %d" % [g.leva + 1, g.levas.size()]], ["guardadas", "Guardadas (%d)" % guardadas().size()]], g.aba, func(x): g.aba = x; g.sel = {}; _monta(), 14), ant, prox, Ui.cresce(_conta), Ui.escolha([["parede", "Como saíram"], ["nota", "Pela nota"]], g.ordem, func(x): g.ordem = x; _arruma(), 14)], 6)
+	if g.aba != "leva" and is_instance_valid(ant):
 		ant.visible = false
 		prox.visible = false
-	_parede = Ui.fluxo([], 20)
+	_parede = Ui.fluxo([], 14 if Ui.cel else 20)
 	_parede.add_theme_constant_override("v_separation", 14)
 	_parede.alignment = FlowContainer.ALIGNMENT_CENTER
 	var k := 0
@@ -277,6 +357,12 @@ func _mural() -> Control:
 		k += 1
 	var corpo: Control = Ui.margem(_parede, 16, 18, 4, 18)
 	if v.is_empty(): corpo = Tela.vazio("Nenhuma capa guardada", "Abra uma leva, escolha as que têm futuro e guarde aqui para comparar.")
+	if Ui.cel:
+		var tudo := PanelContainer.new()
+		tudo.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		tudo.add_child(Cortica.new())
+		tudo.add_child(corpo)
+		return Ui.coluna([cab, tudo], 10)
 	var fundo := Cortica.new()
 	Ui.enche(fundo)
 	var rol := Tela.rola("mural|%s|%d" % [g.aba, g.leva], corpo)
@@ -346,7 +432,7 @@ func _arruma() -> void:
 # ---------------------------------------------------------------- a escolhida
 
 func _monta_lado() -> void:
-	if not is_instance_valid(_lado): return
+	if not is_instance_valid(_lado) or _lado.is_queued_for_deletion(): return
 	Ui.limpar(_lado)
 	if not g.sel:
 		_lado.add_child(Tela.vazio("", "Clique numa capa para ver de perto."))
@@ -357,7 +443,7 @@ func _monta_lado() -> void:
 	Capa.textura(x.e, 520)
 	_larga.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_larga.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_larga.custom_minimum_size = Vector2(170, 255)
+	_larga.custom_minimum_size = Vector2(230, 345) if Ui.cel else Vector2(170, 255)
 	_lado.add_child(Ui.enche(_larga))
 	if x.has("nota"):
 		_lado.add_child(Ui.linha([Ui.selo(x.nota, 50), Ui.cresce(Ui.coluna([Ui.tit(palavra(x.nota), 24), Ui.rot(Cartaz.conceito(x.e), 13, Ui.CINZA, false, true)], -2))], 10))
@@ -378,10 +464,14 @@ func _monta_lado() -> void:
 	bots.add_child(Ui.bot_ic("mais", _varia, "18 versões desta capa, cada uma com uma parte trocada", 16, "Variações"))
 	bots.add_child(Ui.bot_ic("repetir", _cruza, "Escolha outra capa na parede: nascem filhas com pedaços das duas", 16, "Desistir" if g.par else "Cruzar"))
 	bots.add_child(Ui.bot_ic("estrela" if tem else "estrela_o", _guarda.bind(x), "Tirar das guardadas" if tem else "Guardar para comparar depois", 16, "Guardada" if tem else "Guardar"))
-	if f.id != "avulsa": bots.add_child(Ui.bot_ic("ok", func(): usa.call(_sem_caixa(x.e), x.get("nota", 60.0)), "Vira a capa oficial sem passar pela prancheta", 16, "Usar já"))
+	if f.id != "avulsa": bots.add_child(Ui.bot_ic("ok", func():
+		if is_instance_valid(_folha): _folha.fecha()
+		usa.call(_sem_caixa(x.e), x.get("nota", 60.0)), "Vira a capa oficial sem passar pela prancheta", 16, "Usar já"))
 	for b in bots.get_children(): Ui.cresce(b)
 	_lado.add_child(bots)
-	_lado.add_child(Ui.bot("Levar para a prancheta", func(): prancheta.call(_sem_caixa(x.e)), true))
+	_lado.add_child(Ui.pe(Ui.bot("Levar para a prancheta", func():
+		if is_instance_valid(_folha): _folha.fecha()
+		prancheta.call(_sem_caixa(x.e)), true)))
 
 
 # ---------------------------------------------------------------- peças

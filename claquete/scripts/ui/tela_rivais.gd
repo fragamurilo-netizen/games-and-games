@@ -109,7 +109,8 @@ func _casas() -> Control:
 	var lista := Ui.coluna([], 6)
 	for x in cs:
 		var tx := Ui.coluna([Ui.corta(Ui.rot(x.nome, 16, Ui.TINTA, true)), Ui.corta(Ui.rot("%s, %s" % [x.chefe.nome, Concorrentes.temper_txt(x).to_lower()], 13, Ui.CINZA)), Ui.corta(Ui.rot(Concorrentes.laco(x), 13, Concorrentes.cor_laco(x), true))], 0)
-		lista.add_child(Ui.clicavel(Ui.linha([Retrato.novo(m, x.chefe, 54, 66), Ui.cresce(tx)], 11), muda.bind("casa", x.id), x.id == c.id, 8, Ui.PAINEL))
+		lista.add_child(Ui.clicavel(Ui.linha([Retrato.novo(m, x.chefe, 54, 66), Ui.cresce(tx)], 11), func(): entra(); muda("casa", x.id), x.id == c.id and not Ui.cel, 8, Ui.PAINEL))
+	if Ui.cel: return mestre("casa", lista, _casa(c))
 	return Ui.linha([lateral(rola("lista_casas", lista), 320), Ui.enche(rola("casa_" + c.id, _casa(c)))], 24)
 
 
@@ -180,6 +181,9 @@ func _agenda() -> Control:
 		var l := Ui.linha([], 10)
 		var meu: bool = fs.any(func(o): return o.meu)
 		l.add_child(Ui.larg(Ui.coluna([Ui.rot(m.data_curta(s), 15, Ui.AMARELO if meu else Ui.TINTA, true), Ui.rot("em " + Mundo.semanas_txt(s - m.semana), 13, Ui.CINZA)], 0), 116))
+		if Ui.cel:
+			v.add_child(_semana_cel(s, fs, meu))
+			continue
 		if fs.is_empty(): l.add_child(Ui.rot("Livre", 15, Ui.BOM))
 		for o in fs.slice(0, 5):
 			var item := Ui.linha([Poster.novo(m, o, 40), Ui.cresce(Ui.coluna([Ui.corta(Ui.rot(o.titulo, 14, Ui.AMARELO if o.meu else Ui.TINTA, true)), Ui.corta(Ui.rot(o.estudio, 13, Ui.CINZA)), Ui.corta(Ui.rot(Banco.genero(o.genero), 13, Ui.sobre_painel(Pecas.cor_genero(o.genero))))], 0))], 8)
@@ -190,6 +194,14 @@ func _agenda() -> Control:
 
 
 # ---------------------------------------------------------------- disputas
+
+func _semana_cel(s: int, fs: Array, meu: bool) -> Control:
+	var c := Ui.coluna([Ui.linha([Ui.cresce(Ui.rot(m.data_curta(s), 15, Ui.AMARELO if meu else Ui.TINTA, true)), Ui.rot("Livre" if fs.is_empty() else "em " + Mundo.semanas_txt(s - m.semana), 13, Ui.BOM if fs.is_empty() else Ui.CINZA)], 8)], 5)
+	for o in fs.slice(0, 5):
+		c.add_child(Ui.clicavel(Ui.linha([Poster.novo(m, o, 34), Ui.cresce(Ui.coluna([Ui.corta(Ui.rot(o.titulo, 15, Ui.AMARELO if o.meu else Ui.TINTA, true)), Ui.corta(Ui.rot("%s, %s" % [Banco.genero(o.genero), o.estudio], 13, Ui.CINZA))], 0))], 10), jogo.abrir_obra.bind(o.id), o.meu, 4))
+	if fs.size() > 5: c.add_child(Ui.rot("e mais %d" % (fs.size() - 5), 13, Ui.CINZA))
+	return Ui.como_esta(Ui.painel(c, 10))
+
 
 func _placar() -> Control:
 	var d := Concorrentes.dados(m)
@@ -219,4 +231,5 @@ func _duelo(meu: Dictionary, o: Dictionary, x: Dictionary, fim: bool) -> Control
 	if x.valor > 0.0: meio.add_child(Ui.ao_lado(Ui.rot("Aposta de " + m.dinheiro(x.valor), 14, Ui.MEDIO), HORIZONTAL_ALIGNMENT_CENTER))
 	meio.custom_minimum_size.x = 180
 	meio.size_flags_vertical = SIZE_SHRINK_CENTER
+	if Ui.cel: return Ui.painel(Ui.coluna([lado.call(meu, a, fim and x.ganhei, false), meio, lado.call(o, b, fim and not x.ganhei, false)], 6), 10)
 	return Ui.painel(Ui.linha([lado.call(meu, a, fim and x.ganhei, false), meio, lado.call(o, b, fim and not x.ganhei, true)], 14), 12)

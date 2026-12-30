@@ -266,9 +266,15 @@ static func tema() -> Theme:
 
 # ---------------------------------------------------------------- texto
 
+## No celular não há mouse: "clique" vira "toque".
+static func de_dedo(t: String) -> String:
+	for i in range(12, 0, -1): t = t.replace("  ·  F%d" % i, "").replace(" · F%d" % i, "")
+	return t.replace("Clique", "Toque").replace("clique", "toque").replace("Clicar", "Tocar").replace("clicar", "tocar") if t.containsn("cli") else t
+
+
 static func rot(txt: String, tam := 16, cor := TINTA, negrito := false, quebra := false) -> Label:
 	var l := Label.new()
-	l.text = txt
+	l.text = de_dedo(txt) if cel else txt
 	l.add_theme_font_size_override("font_size", tam + (1 if tam <= 13 else 0))
 	l.add_theme_color_override("font_color", legivel(cor))
 	if negrito:
@@ -330,7 +336,7 @@ static func dado(rotulo: String, valor: String, cor := TINTA, tam := 18, largura
 
 static func bot(txt: String, acao: Callable, principal := false) -> Button:
 	var b := Button.new()
-	b.text = txt
+	b.text = de_dedo(txt) if cel else txt
 	if acao.is_valid(): b.pressed.connect(acao)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if principal:
@@ -342,6 +348,12 @@ static func bot(txt: String, acao: Callable, principal := false) -> Button:
 
 
 ## Comando principal da tela: no celular vai para o pé preso da página ou da folha; no computador fica onde está.
+## Peça já desenhada para o celular: o encaixe não mexe nela.
+static func como_esta(c: Control) -> Control:
+	if cel: c.set_meta("cel_fixo", true)
+	return c
+
+
 static func pe(c: Control) -> Control:
 	if cel: c.set_meta("cel_pe", true)
 	return c

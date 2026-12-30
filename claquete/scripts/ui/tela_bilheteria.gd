@@ -225,7 +225,7 @@ func _paises(alc: String) -> int:
 
 func _opc(nome: String, desc: String, sim: bool, acao: Callable, v := -1.0) -> Control:
 	var c := Ui.coluna([Ui.rot(nome, 16, Ui.TINTA, true), Ui.rot(desc, 13, Ui.CINZA, false, true)], 1)
-	c.custom_minimum_size = Vector2(176, 0)
+	c.custom_minimum_size = Vector2(160 if Ui.cel else 176, 0)
 	if v >= 0: c.add_child(Ui.barra(v, Ui.cor_nota(v), 5.0))
 	return Ui.clicavel(c, acao, sim, 9, Ui.PAINEL)
 

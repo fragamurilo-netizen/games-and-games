@@ -24,7 +24,7 @@ static func novo(j) -> AlbumCarreira:
 	a.custom_minimum_size = Vector2(980, 668)
 	a.size_flags_vertical = SIZE_EXPAND_FILL
 	var livro := MarginContainer.new()
-	for x in [["left", 34], ["right", 34], ["top", 26], ["bottom", 24]]: livro.add_theme_constant_override("margin_" + x[0], x[1])
+	for x in ([["left", 20], ["right", 20], ["top", 22], ["bottom", 24]] if Ui.cel else [["left", 34], ["right", 34], ["top", 26], ["bottom", 24]]): livro.add_theme_constant_override("margin_" + x[0], x[1])
 	livro.add_child(Ui.linha([Ui.enche(a._esquerda()), Ui.enche(a._direita())], int(LOMBADA * 2.0)))
 	livro.draw.connect(a._capa_do_livro.bind(livro))
 	a.add_child(Ui.enche(livro))
@@ -45,14 +45,14 @@ func _capa_do_livro(l: Control) -> void:
 		var q := 11.0 + i * 1.6
 		l.draw_rect(Rect2(q, 12.0, s.x - q * 2.0, s.y - 22.0 + (3 - i) * 1.4), PAGINA.darkened(0.22 - i * 0.05))
 	l.draw_rect(Rect2(17, 12, s.x - 34, s.y - 24), PAGINA)
-	# a curva do papel perto da lombada
-	for i in 26:
+	# a curva do papel perto da lombada (no celular o álbum é uma folha só)
+	for i in (0 if Ui.cel else 26):
 		var k := 1.0 - i / 26.0
 		var cor := Color(0.24, 0.13, 0.06, 0.30 * k * k)
 		l.draw_rect(Rect2(meio - (i + 1) * 2.4, 12, 2.4, s.y - 24), cor)
 		l.draw_rect(Rect2(meio + i * 2.4, 12, 2.4, s.y - 24), Color(cor, cor.a * 0.8))
-	l.draw_line(Vector2(meio, 12), Vector2(meio, s.y - 12), Color(0.18, 0.09, 0.05, 0.6), 1.5)
-	var y := 40.0
+	if not Ui.cel: l.draw_line(Vector2(meio, 12), Vector2(meio, s.y - 12), Color(0.18, 0.09, 0.05, 0.6), 1.5)
+	var y := s.y if Ui.cel else 40.0
 	while y < s.y - 40.0:   # costura
 		l.draw_line(Vector2(meio, y), Vector2(meio, y + 9.0), Color("efe0bd"), 1.6)
 		y += 24.0

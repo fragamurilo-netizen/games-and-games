@@ -179,6 +179,9 @@ static func _linha(no: BoxContainer, w: float) -> void:
 		_reparte(no, w)
 		return
 	var fs := no.get_children().filter(func(c): return c is Control and c.visible)
+	if fs.size() > 1 and fs.all(func(c): return c.has_meta("cel_num")):
+		_numeros(no, fs, w)
+		return
 	# título comprido com um botãozinho ao lado: o título quebra e o botão continua no canto
 	var textos := fs.filter(func(c): return c is Label)
 	if textos.size() == 1 and fs.size() > 1:
@@ -201,6 +204,25 @@ static func _linha(no: BoxContainer, w: float) -> void:
 			continue
 		if not c is Button and not c is Retrato and not c is Poster and not c is TextureRect and c.size_flags_horizontal & Control.SIZE_SHRINK_CENTER == 0: c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cabe(c, w)
+
+
+## Números grandes com legenda: duas ou três colunas iguais, com a legenda quebrando embaixo.
+static func _numeros(no: BoxContainer, fs: Array, w: float) -> void:
+	var g := GridContainer.new()
+	var maior := 0.0
+	for c in fs: maior = maxf(maior, c.get_child(0).get_combined_minimum_size().x)
+	g.columns = 3 if maior < (w - 24.0) / 3.0 and fs.size() not in [2, 4] else 2
+	g.add_theme_constant_override("h_separation", 12)
+	g.add_theme_constant_override("v_separation", 10)
+	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for c in fs:
+		no.remove_child(c)
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		c.custom_minimum_size.x = floorf((w - 12.0 * (g.columns - 1)) / g.columns)
+		c.get_child(1).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		g.add_child(c)
+	g.set_meta("cel_fixo", true)
+	no.add_child(g)
 
 
 static func _vao(c: Control) -> bool:
@@ -245,4 +267,7 @@ static func _grade(g: GridContainer, w: float) -> void:
 	var sep := g.get_theme_constant("h_separation")
 	while g.columns > 1 and quer(g) > w + 1.0: g.columns -= 1
 	var cada := (w - sep * (g.columns - 1)) / g.columns
-	for c in g.get_children(): if c is Control: cabe(c, maxf(cada, quer(c)) if g.columns > 1 else w)
+	for c in g.get_children():
+		if not c is Control: continue
+		if c is PanelContainer and c.size_flags_horizontal == Control.SIZE_FILL: c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cabe(c, maxf(cada, quer(c)) if g.columns > 1 else w)

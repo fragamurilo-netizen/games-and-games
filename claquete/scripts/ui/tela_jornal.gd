@@ -512,7 +512,7 @@ func _tempo() -> Control:
 		if a == m.ano(): top = top.filter(func(o): return o.semana_abs <= m.semana)
 		if marco == "" and meus.is_empty() and top.is_empty(): continue
 		var bola := Control.new()
-		bola.custom_minimum_size = Vector2(28, 150)
+		bola.custom_minimum_size = Vector2(28, 70 if Ui.cel else 150)
 		bola.size_flags_vertical = SIZE_FILL
 		var forte: bool = marco != "" or not meus.is_empty()
 		bola.draw.connect(func():
@@ -520,15 +520,24 @@ func _tempo() -> Control:
 			bola.draw_circle(Vector2(14, 24), 8 if forte else 5, Ui.AMARELO if meus.size() else Ui.destaque, true, -1, true))
 		var c := Ui.coluna([], 8)
 		if marco != "": c.add_child(Ui.larg(Ui.rot(marco if a < m.ano() or m.noticias.any(func(n): return n.txt == marco) else "O ano ainda está sendo escrito.", 19, Ui.TINTA, false, true), 500))
-		if meus.size(): c.add_child(Ui.linha([Ui.rot("Da casa", 14, Ui.AMARELO, true)] + meus.slice(0, 9).map(func(f): return Ui.clicavel(Poster.novo(m, f, 62), jogo.abrir_obra.bind(f.id), false, 2)), 8))
+		if meus.size() and Ui.cel: c.add_child(Ui.coluna([Ui.rot("Da casa", 14, Ui.AMARELO, true), InicioCel.de_lado(Ui.linha(meus.map(func(f): return Ui.clicavel(Poster.novo(m, f, 62), jogo.abrir_obra.bind(f.id), false, 2)), 6))], 3))
+		elif meus.size(): c.add_child(Ui.linha([Ui.rot("Da casa", 14, Ui.AMARELO, true)] + meus.slice(0, 9).map(func(f): return Ui.clicavel(Poster.novo(m, f, 62), jogo.abrir_obra.bind(f.id), false, 2)), 8))
 		if m.premiacoes.size():
 			var pr := []
 			for q in m.premiacoes: if q.ano == a: for x in q.cats: if x.meu: pr.append("%s, %s" % [q.nome, Banco.categorias.get(x.cat, x.cat)])
 			if pr: c.add_child(Pecas.corpo_icone("trofeu", "; ".join(pr.slice(0, 4)), Ui.AMARELO, 14))
 		Ui.cresce(c)
 		var fila := Ui.linha([], 6)
-		for o in top: fila.add_child(Ui.clicavel(Poster.novo(m, o, 74), jogo.abrir_obra.bind(o.id), false, 3))
+		for o in top: fila.add_child(Ui.clicavel(Poster.novo(m, o, 55 if Ui.cel else 74), jogo.abrir_obra.bind(o.id), false, 3))
 		var num := Ui.larg(Ui.ao_lado(Ui.tit(str(a), 44, Ui.TINTA if forte else Ui.CINZA)), 92)
 		num.size_flags_vertical = SIZE_SHRINK_BEGIN
+		if Ui.cel:
+			var ano_ := Ui.tit(str(a), 38, Ui.TINTA if forte else Ui.CINZA)
+			c.add_child(ano_)
+			c.move_child(ano_, 0)
+			c.add_child(fila)
+			l.add_child(Ui.linha([bola, Ui.cresce(Ui.margem(c, 0, 0, 0, 18))], 8))
+			num.free()
+			continue
 		l.add_child(Ui.linha([num, bola, c, fila], 14))
 	return Ui.coluna([Ui.linha([Ui.escolha(decs, dec, func(v): muda("dec", v), 15), Ui.espaco(), Ui.rot("Os maiores de cada ano", 15, Ui.CINZA)]), Ui.enche(rola("tempo|%d" % dec, l))], 10)

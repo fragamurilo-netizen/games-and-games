@@ -537,6 +537,11 @@ func _tv() -> Control:
 		tx.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		Ui.cresce(tx)
 		Ui.cresce(barra)
+		if Ui.cel:
+			tx.add_child(Ui.barra(k * 100.0, Ui.AMARELO if meu else Grafico.SERIE[0], 5))
+			barra.free()
+			g.add_child(Ui.como_esta(Ui.clicavel(Ui.linha([Ui.larg(Ui.tit(str(i + 1), 24, Ui.destaque.lightened(0.3)), 24), Poster.novo(m, o, 36), tx, Ui.larg(Ui.ao_lado(Ui.rot(Mundo.gente_txt(v[i][1]), 14, Ui.TINTA, true)), 78)], 9), jogo.abrir_obra.bind(o.id), false, 5, Ui.PAINEL)))
+			continue
 		g.add_child(Ui.clicavel(Ui.linha([Ui.larg(Ui.tit(str(i + 1), 26, Ui.destaque.lightened(0.3)), 30), Poster.novo(m, o, 34), tx, barra, Ui.larg(Ui.ao_lado(Ui.rot(Mundo.gente_txt(v[i][1]), 14, Ui.TINTA, true)), 74)], 12), jogo.abrir_obra.bind(o.id), false, 5, Ui.PAINEL))
 	var cs := Series.canais(m)
 	var lc := Ui.coluna([], 6)
