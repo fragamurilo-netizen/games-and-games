@@ -54,8 +54,10 @@ func _initialize() -> void:
 		for k: String in worst:
 			if k.ends_with("dobra") and float(worst[k]) < -0.2:
 				_fail("%s: joelho ao contrário em %s (%.2f)" % [line.left(32), k.left(2), worst[k]])
-		if c[0] in ["", "mata_leao"] and float(worst.get("vao", -9.0)) < -0.12:
+		if float(worst.get("vao", -9.0)) < (-0.12 if c[0] in ["", "mata_leao"] else -0.27):
 			_fail("%s: pernas atravessando (%.2f)" % [line.left(32), worst.get("vao", -9.0)])
+		if float(worst.get("troca", 0.0)) < -0.36:
+			_fail("%s: pernas atravessando na troca (%.2f)" % [line.left(32), worst.troca])
 	print("Pernas no chão · %d falhas" % _bad)
 	quit(int(_bad > 0))
 
@@ -90,6 +92,7 @@ func _case(w: GameWorld, a: Fighter, b: Fighter, c: Array, n: int, worst: Dictio
 		st._act_n += 1
 	st.add_beat(_beat("queda", top, c[2], top, {"td": "duas_pernas", "ok": true}))
 	var landed := -1.0
+	var was: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 	var sent: bool = c[0] == ""
 	var clock := 0.0
 	var next := 1.2
@@ -105,6 +108,15 @@ func _case(w: GameWorld, a: Fighter, b: Fighter, c: Array, n: int, worst: Dictio
 			sent = true
 			landed = clock
 			st.add_beat(_beat("fin", top if c[1] else 1 - top, c[2], top, {"sub": c[0], "lock": true}))
+		if sent:
+			for i in 2:
+				var now: PackedVector3Array = view._floor.shown[i]
+				if was[i].size() == now.size() and not now.is_empty():
+					for k in range(KN, AN + 2):
+						if detail and now[k].distance_to(was[i][k]) > 0.5 * float(view._floor._build[i].u):
+							print("  salta n%d %s t%.2f %s:%s u%.2f limbo %d: %.2f %s>%s" % [n, "T" if i == top else "B", clock - landed, view._floor._key, view._floor._stage, view._floor._u, k, now[k].distance_to(was[i][k]), _loc(view._floor, was[i][k]), _loc(view._floor, now[k])])
+						_low(worst, "salto", -now[k].distance_to(was[i][k]) / float(view._floor._build[i].u))
+				was[i] = now.duplicate()
 		if not sent or clock - landed < next:
 			continue
 		next += 0.4
@@ -142,9 +154,9 @@ func _measure(mat: RefCounted, worst: Dictionary, detail: bool, n: int) -> void:
 						var near := Geometry3D.get_closest_points_between_segments(p[mine + s], p[mine + s + 2], q[his + r], q[his + r + 2])
 						var need := (THIGH if mine == HP else SHIN) + (THIGH if his == HP else SHIN)
 						var gap := near[0].distance_to(near[1]) / u - need
-						_low(worst, "vao", gap)
+						_low(worst, "vao" if mat._key != "" and mat._stage == "lock" and mat._u >= 1.0 or mat._key == "" and mat._u >= 1.0 else "troca", gap)
 						if detail and gap < -0.08:
-							print("    atravessa %s%d %s com %s%d %s: %.2f" % [who, side, "coxa" if mine == HP else "canela", "B" if who == "T" else "T", (1 - r) if mat._mirror() < 0.0 else r, "coxa" if his == HP else "canela", gap])
+							print("    " + mat._key + ":" + mat._stage + (" %.1f" % mat._u) + " atravessa %s%d %s com %s%d %s: %.2f" % [who, side, "coxa" if mine == HP else "canela", "B" if who == "T" else "T", (1 - r) if mat._mirror() < 0.0 else r, "coxa" if his == HP else "canela", gap])
 
 
 func _loc(mat: RefCounted, v: Vector3) -> String:

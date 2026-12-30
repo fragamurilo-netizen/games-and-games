@@ -31,6 +31,10 @@ const TRUNK_V := 8.0
 ## Quanto a rótula sai da frente do corpo, em radianos: para dentro e para fora.
 const KNEE_IN := 0.75
 const KNEE_OUT := 1.45
+## Grossura da coxa e da canela, em U, e quantas vezes a separação se repete por quadro.
+const THIGH_R := 0.25
+const SHIN_R := 0.16
+const UNTANGLE := 5
 const HOOK_A := Vector3(1.09, 1.02, -0.47)
 const HOOK_K := Vector3(0.55, 0.75, 0.3)
 const HOOK_B := Vector3(0.85, 0.40, 0.0)
@@ -127,6 +131,10 @@ var _top := 0
 var _pick := 0
 var _u := 1.0
 var _rolling := false
+## Da finalização de volta para a posição.
+var _leaving := false
+## Quanto cada joelho e cada tornozelo está desviado das pernas do outro (dois joelhos e dois tornozelos de cada).
+var _apart := PackedVector3Array()
 var _span := 0.7
 var _hold := 1.0
 var _clock := -1.0
@@ -170,6 +178,8 @@ func clear() -> void:
 	_now = [null, null]
 	_from = [null, null]
 	_rolling = false
+	_leaving = false
+	_apart.clear()
 	_last = [null, null]
 	_ease = [null, null]
 	_key = ""
@@ -421,6 +431,7 @@ func _grip(brain: FightStage2D, held: String, type: String, p: float, dt: float)
 		if _key != "":
 			_key = ""
 			_fin = {}
+			_leaving = true
 			if not brain._ended:
 				# Quem escapou é quem se mexe primeiro.
 				_go(_choose(brain, -1 if int(brain._act.get("side", _top)) == _top else 1), 0.62, brain)
@@ -793,6 +804,9 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 	_now = [bodies[0], bodies[1]]
 	if _key != "" and _key != "mata_leao":
 		_suffer(bodies, t)
+	if _u >= 1.0:
+		_leaving = false
+	_untangle(bodies, _leaving or _key != "" and (_key != "mata_leao" or _u < 1.0), dt)
 	if not blow.is_empty():
 		bodies = _strike(blow, bodies)
 	elif not cue.is_empty():
@@ -1024,6 +1038,107 @@ func _back_control(pair: Array, ride: bool, t: float) -> void:
 			bot.hand[side] = (palm-along*0.24*u).lerp(resting,_limp)
 		pb = _leg(lower,side,bot,pb)
 	_hooks(top,bot,pt,pb,arm,across,u)
+
+
+## Os pontos do tronco e das pernas, sem os braços.
+func _legs(i: int, b: Stance) -> PackedVector3Array:
+	return _leg(i, 1, b, _leg(i, 0, b, _trunk(i, b)))
+
+
+## Separa as pernas de um das pernas do outro. As fichas dizem onde cada pé vai para a medida média; com
+## outra envergadura, na ponte de quem está preso ou no meio da troca de posição, coxa e canela
+## ocupavam o mesmo lugar. Cada par divide o que falta e os ossos guardam o comprimento. Eixos que
+## quase se tocam não são empurrados: ali o lado certo ainda não está decidido e a perna saltaria.
+func _untangle(bodies: Array, on: bool, dt: float) -> void:
+	if not on and _apart.is_empty():
+		return
+	var raw: Array[PackedVector3Array] = [_legs(0, bodies[0]), _legs(1, bodies[1])]
+	var a := raw[0].duplicate()
+	var b := raw[1].duplicate()
+	var u := (_build[0].u + _build[1].u) * 0.5
+	for turn in UNTANGLE if on else 0:
+		var clear := true
+		for m in 4:
+			for n in 4:
+				# 0 e 1 são as coxas, 2 e 3 as canelas.
+				var ma := HP + m if m < 2 else KN + m - 2
+				var nb := HP + n if n < 2 else KN + n - 2
+				var need := ((THIGH_R if m < 2 else SHIN_R) + (THIGH_R if n < 2 else SHIN_R)) * u
+				var near := Geometry3D.get_closest_points_between_segments(a[ma], a[ma + 2], b[nb], b[nb + 2])
+				var away := near[0] - near[1]
+				var gap := away.length()
+				if gap >= need or gap < 0.0001:
+					continue
+				clear = false
+				var push := away / gap * (need - gap) * smoothstep(0.0, 0.12 * u, gap)
+				var fa := 1.0 - (bodies[0] as Stance).kneel[m % 2]
+				var fb := 1.0 - (bodies[1] as Stance).kneel[n % 2]
+				var all := maxf(fa + fb, 0.001)
+				a = _nudge_leg(0, m, a, near[0], push * fa / all)
+				b = _nudge_leg(1, n, b, near[1], -push * fb / all)
+		if clear:
+			break
+	# O desvio entra e sai aos poucos: no meio da troca o lado de passar muda de um quadro para o outro.
+	if _apart.is_empty():
+		_apart.resize(8)
+	var most := 0.0
+	var ease := 1.0 - exp(-dt * 9.0)
+	for i in 2:
+		var to := a if i == 0 else b
+		for k in 4:
+			_apart[i * 4 + k] = _apart[i * 4 + k].lerp(to[KN + k] - raw[i][KN + k], ease)
+			most = maxf(most, _apart[i * 4 + k].length())
+	if not on and most < 0.004 * u:
+		_apart.clear()
+		return
+	for i in 2:
+		_shifted(i, bodies[i], raw[i])
+
+
+## A perna com o desvio de agora, já escrita na postura.
+func _shifted(i: int, b: Stance, p: PackedVector3Array) -> PackedVector3Array:
+	if _apart.is_empty():
+		return p
+	for s in 2:
+		var knee := _apart[i * 4 + s]
+		var ankle := _apart[i * 4 + 2 + s]
+		if knee.length_squared() + ankle.length_squared() < 0.000001:
+			continue
+		p[KN + s] += knee
+		p[AN + s] += ankle
+		p = _sized(i, s, p)
+		b.foot[s] = p[AN + s]
+		var bend := (p[KN + s] - p[HP + s]).slide(p[HP + s].direction_to(p[AN + s]))
+		if bend.length_squared() > 0.0025 * _build[i].u * _build[i].u:
+			b.knee[s] = bend
+		p = _leg(i, s, b, p)
+	return p
+
+
+## Empurra um pedaço da perna no ponto tocado, com a bacia no lugar.
+func _nudge_leg(i: int, part: int, p: PackedVector3Array, at: Vector3, by: Vector3) -> PackedVector3Array:
+	var s := part % 2
+	var m := _build[i]
+	if part < 2:
+		var t := maxf(p[HP + s].distance_to(at) / m.leg[0], 0.35)
+		p[KN + s] += by / t
+		p[AN + s] += by / t * 0.5
+	else:
+		var t := clampf(p[KN + s].distance_to(at) / m.leg[1], 0.0, 1.0)
+		var w := 1.0 / ((1.0 - t) * (1.0 - t) + t * t)
+		p[KN + s] += by * (1.0 - t) * w
+		p[AN + s] += by * t * w
+	return _sized(i, s, p)
+
+
+## Coxa e canela de volta ao comprimento delas, fora da lona.
+func _sized(i: int, s: int, p: PackedVector3Array) -> PackedVector3Array:
+	var m := _build[i]
+	p[KN + s].y = maxf(p[KN + s].y, LooseBody.RADIUS[KN] * m.u)
+	p[KN + s] = p[HP + s] + p[HP + s].direction_to(p[KN + s]) * m.leg[0]
+	p[AN + s].y = maxf(p[AN + s].y, LooseBody.RADIUS[AN] * m.u)
+	p[AN + s] = p[KN + s] + p[KN + s].direction_to(p[AN + s]) * m.leg[1]
+	return p
 
 
 ## Os ganchos de quem está nas costas. A perna de cima passa por cima do quadril do rival e a canela
@@ -1388,6 +1503,10 @@ func _place(sheet: Dictionary, nudge: Array) -> Array:
 				b.knee[s] = way.call(ask[1])
 				b.toe[s] = way.call(ask[2])
 				pts[i] = _leg(i, s, b, pts[i])
+	if _key != "" and _key != "mata_leao":
+		# Antes das mãos: quem segura o pé procura o tornozelo já no lugar.
+		for i in 2:
+			pts[i] = _shifted(i, out[i], pts[i])
 	# Americana e kimura encadeiam até três pulsos. Primeiro o
 	# defensor, depois a mão que o prende e por fim o próprio punho.
 	# Na guarda espelhada a ordem do vetor de braços se inverte.
