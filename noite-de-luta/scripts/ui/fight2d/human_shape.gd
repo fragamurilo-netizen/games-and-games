@@ -189,6 +189,9 @@ static func sculpt(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 		"upper": clampf(float(a.get("bicep_peak", 0.0)) / 0.105, -1.0, 1.0),
 		"lower": clampf(float(a.get("calf_height", 0.0)) / 0.09, -1.0, 1.0),
 		"soft_chest": pad * (0.45 if r.fem else 0.9),
+		# Peitoral de lutador é chapa, não bola: largo, baixo e de borda quase reta. A mistura de porte
+		# arredondava o polo de baixo. Quem é gordo conserva o volume.
+		"plate": 0.0 if r.fem else 1.0 - 0.75 * pad,
 	}
 	for field: String in _fields:
 		var k := float(effect[field])
@@ -292,7 +295,7 @@ static func _build_fields(d: HumanData) -> Dictionary:
 	skin.resize(d.pos.size())
 	for draw_id: int in d.tris.body:
 		skin[d.rpos[draw_id]] = 1
-	for name: String in ["tips", "slope", "waist", "upper", "lower", "soft_chest"]:
+	for name: String in ["tips", "slope", "waist", "upper", "lower", "soft_chest", "plate"]:
 		fields[name] = [PackedInt32Array(), PackedVector3Array()]
 	var sh := d.joints[d.joint_id["l-shoulder"]]
 	var el := d.joints[d.joint_id["l-elbow"]]
@@ -335,6 +338,11 @@ static func _build_fields(d: HumanData) -> Dictionary:
 			var soft := smoothstep(0.48, 0.98, x) * _bell(z - 0.66, 0.92) * _bell(y - 4.11, 0.87)
 			_add(fields, "soft_chest", i, Vector3(0.081 * soft, -0.098 * soft, side * 0.044 * z * soft))
 			_add(fields, "slope", i, Vector3(0, -0.134 * _bell(z - 1.44, 0.66) * _bell(y - 5.46, 0.58), 0))
+			var dome := smoothstep(0.40, 0.95, x)
+			var pole := _bell(z - 0.80, 0.50) * _bell(y - 3.80, 0.42)
+			var tail := _bell(z - 1.28, 0.30) * _bell(y - 4.18, 0.38)
+			var inner := _bell(z - 0.40, 0.24) * _bell(y - 3.74, 0.30)
+			_add(fields, "plate", i, Vector3(dome * (0.060 * tail + 0.035 * inner - 0.170 * pole), 0, 0))
 		if y > 2.0 and z > 1.25:
 			var t := (q - sh).dot(upper) / upper.length_squared()
 			var v := q - sh - upper * t

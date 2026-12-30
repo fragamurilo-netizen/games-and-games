@@ -1253,6 +1253,11 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	var cap: Dictionary = pair.get("cap", {})
 	var held := float(cap.get("w", 0.0))
 	var hip := _v(j["hip"], zz + float(cap.get("hip_z", 0.0)))
+	# Ombro erguido e queixo escondido só em quem está de pé e armado; cansado, a guarda cai.
+	body.guard = 0.0 if is_ref or not walk.is_empty() else held * smoothstep(1.78, 3.05, hip.y) * (1.0 - 0.35 * clampf(r.winded, 0.0, 1.0))
+	# O gancho por baixo nasce de um ombro que afunda. Com ele erguido, a luva fechada não cabia entre os dois.
+	if pair.has("motion") and (pair.motion as Motion).rising:
+		body.guard *= 1.0 - (pair.motion as Motion).travel
 	var slip := float(pair.get("slip",0.0))
 	var neck := _v(j["neck"],float(pair.get("neck_z",zz + 0.526*slip + float(cap.get("neck_z", 0.0)))))
 	var sh := _v(j["sh"], neck.z)
@@ -1443,6 +1448,23 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		var stalk := clampf(neck.distance_to(head), 0.56 * Uh, 0.74 * Uh)
 		head = neck + (_capture.join(who, 2, head, Uh) - neck).normalized() * stalk
 		_capture.keep(who, 2, head)
+	# O pivô da cabeça fica à frente da coluna, no rumo do rosto e do peito.
+	var nape := (head - neck).normalized()
+	var brow := bc.x
+	if resting and pair.has("head"):
+		var foe_line: Vector3 = ((pair.head as Vector3) - head) * Vector3(1, 0, 1)
+		if foe_line.length_squared() > 0.01:
+			brow = bc.x * 0.41 + foe_line.normalized() * 0.59
+	var seated := neck + Human3D.Cervical.seat(body.head_offset(), nape, brow)
+	if pair.has("head"):
+		# No clinch as cabeças já chegam coladas: cada uma só avança metade da folga que ainda existe.
+		var gap: Vector3 = (pair.head as Vector3) - head
+		var line := gap.normalized()
+		var over := (seated - head).dot(line) - maxf(0.0, (gap.length() - 0.87 * Uh) * 0.5)
+		if over > 0.0:
+			seated -= line * over
+			nape = Human3D.Cervical.nape(body.head_offset(), seated - neck, brow)
+	head = seated
 	if pair.has("receive"):
 		pair.receive.head = head
 		pair.receive.body = neck.lerp(hip,0.45)
@@ -1828,6 +1850,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		waist_pt = hip.lerp(neck, 0.34)
 		up = (neck - hip).normalized()
 		fw = LooseBody.chest_of(spot).x
+		nape = Human3D.Cervical.nape(body.head_offset(), head - neck, fw)
 		if loose.has("spine"):
 			waist_pt = hip + ((loose.spine[0] as Vector3).normalized() * 0.65 + up * 0.35).normalized() * hip.distance_to(neck) * 0.36
 		f.frame_hip = hip
@@ -1882,7 +1905,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	# quem está de pé mantém os olhos no oponente enquanto o peito gira.
 	if not is_ref:
 		f.frame_head = head
-	var hfr := _frame(head-neck,r.dir)
+	var hfr := _frame(nape,r.dir)
 	var hu: Vector3 = hfr[1]
 	var turn := clampf(phi * 0.13,-0.13,0.13) * (1.0 - held)
 	if motion != null:
@@ -1917,13 +1940,13 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	if loose.has("gaze"):
 		# Subindo, os olhos já estão no adversário.
 		var sight: Vector3 = loose.gaze
-		var level := Capture.frame(sight.normalized() if sight.length() > 0.01 else hf, (head - neck).normalized())
+		var level := Capture.frame(sight.normalized() if sight.length() > 0.01 else hf, nape)
 		var mine := Capture.frame(hf, hu).get_rotation_quaternion().slerp(level.get_rotation_quaternion(), clampf(sight.length(), 0.0, 1.0))
 		hf = Basis(mine).x
 		hu = Basis(mine).y
 	elif not loose.is_empty():
 		var chest := LooseBody.chest_of(loose.points)
-		hu = (head - neck).normalized()
+		hu = nape
 		hf = Basis(hu, float(loose.roll)) * (chest.x - hu * hu.dot(chest.x)).normalized()
 	var lateral := hf.cross(hu).normalized() * r.dir
 	var head_scale := AthleteAnatomy.cranial_scale(r.face)

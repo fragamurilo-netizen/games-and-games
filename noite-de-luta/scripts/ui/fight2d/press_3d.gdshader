@@ -56,7 +56,8 @@ void fragment() {
 	vec4 c = textureGrad(people, (vec2(who.x, 0.) + uv) * cell, dx, dy);
 	if (who.y > .002) c = mix(c, textureGrad(people, (vec2(who.x, 1.) + uv) * cell, dx, dy), who.y);
 	if (c.a < .36) discard;
-	vec3 body = c.rgb * tint;
+	// A luz que chega ali vem da lona e é fria: braço de fora não pode acender laranja no escuro.
+	vec3 body = mix(vec3(dot(c.rgb, vec3(.25, .62, .13))), c.rgb, .66) * tint;
 	ALBEDO = mix(vec3(.006, .0065, .008), body, smoothstep(.2, .8, c.a));
 	if (who.z > .01) {
 		vec2 q = (uv - vec2(.60, .165)) * vec2(.53, 1.);

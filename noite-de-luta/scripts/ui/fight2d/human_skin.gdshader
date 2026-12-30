@@ -222,7 +222,7 @@ vec3 ink_uv(vec3 p, float arm, float leg) {
 		o *= sign(dot(o, vec3(0., .6, 1.)));
 		vec3 v = q - base;
 		float ang = atan(dot(v, o), dot(v, f));
-		return vec3(ang / TAU * .5 + half_side, mix(.51, .77, (row + .1) / 2.76), 1.);
+		return vec3(ang / TAU * .5 + half_side, mix(.41, .68, (row + .1) / 2.76), 1.);
 	}
 	if (leg > .5) {
 		float k = clamp((.486 - p.y) / 4.18, 0., 1.);
@@ -231,11 +231,11 @@ vec3 ink_uv(vec3 p, float arm, float leg) {
 		c = mix(c, vec2(-.01, 2.195), low);
 		float ang = atan(q.z - c.y, q.x - c.x);
 		float row = (.486 - p.y) / 7.93 * 3.62;
-		return vec3(ang / TAU * .5 + half_side, mix(.79, .955, (row + .1) / 3.84), 1.);
+		return vec3(ang / TAU * .5 + half_side, mix(.69, .99, (row + .1) / 3.84), 1.);
 	}
 	float ang = atan(p.z, p.x - .15);
 	float row = (p.y - .486) / 5.4 * 2.56;
-	return vec3(ang / TAU * .5, mix(.02, .50, (row + .47) / 3.47), step(p.y, 6.55));
+	return vec3(ang / TAU, mix(.01, .40, (row + .47) / 3.47), step(p.y, 6.55));
 }
 
 void fragment() {
@@ -258,6 +258,8 @@ void fragment() {
 	float det_l = dot(det, vec3(.33));
 	float socket = face * spot(vec2(abs(tp.z) - .31, tp.y - 7.27), vec2(.34, .27));
 	det = mix(det, vec3(det_l) * vec3(1.03, .99, .97), face * .78);
+	// A orelha da textura veio vermelha, quase em carne viva: fica o desenho e um resto do calor.
+	det = mix(det, vec3(det_l) * vec3(1.05, .98, .97), ear * .82);
 	det = mix(det, vec3(1.), clamp(socket * .70 + face * .25 + lash_k * .75 * smoothstep(7.05, 6.75, tp.y) * smoothstep(.45, .75, tp.x) * step(5.9, tp.y), 0., .92));
 	// O tom medido na foto já é o da pele: a textura do corpo entra só com o relevo dela.
 	det = mix(det, vec3(dot(det, vec3(.3, .55, .15))) * vec3(1.03, .99, .97), scanned * .72 * (1. - ear));
@@ -277,7 +279,7 @@ void fragment() {
 	float tint = skin_phase - .5;
 	base *= 1. + vec3(.103,.049,.034) * blot + vec3(.013,-.018,-.029) * exposed;
 	base *= 1. + tips * vec3(.028,.049,.060) + vec3(.036,.003,-.054) * tint * (1. - scanned);
-	float rosy = face * (spot(vec2(abs(tp.z) - .46, tp.y - 7.0), vec2(.26, .2)) * .55 + spot(vec2(tp.z, tp.y - 7.0), vec2(.16, .13)) * .5) + ear * .5;
+	float rosy = face * (spot(vec2(abs(tp.z) - .46, tp.y - 7.0), vec2(.26, .2)) * .55 + spot(vec2(tp.z, tp.y - 7.0), vec2(.16, .13)) * .5) + ear * .25;
 	base *= mix(vec3(1.), vec3(1.02, .955, .945), rosy * light_skin);
 	// Poros e pequenas pintas
 	float pore = hn(tp * 46. + skin_phase*51.) * .58 + hn(tp * 93.) * .42 - .5;
@@ -303,7 +305,8 @@ void fragment() {
 	// Lábios: o tom da própria pele puxado para o rosa, mais fechado no canto e na linha da boca.
 	vec2 lq = vec2(tp.z / .245, (tp.y - 6.605) / (tp.y > 6.605 ? .094 + .022 * smoothstep(.0, .05, abs(tp.z)) : .125));
 	float mouth = face * step(1.15, tp.x) * (1. - smoothstep(.72, 1.08, length(lq)));
-	vec3 lip_tone = tone.rgb * mix(vec3(.76, .54, .55), vec3(.92, .55, .57), light_skin) * mix(vec3(1.), lip_look.rgb, lip_look.a);
+	// Razão entre lábio e pele medida em gente: na pele clara puxa para o rosa, na escura quase só escurece.
+	vec3 lip_tone = tone.rgb * mix(vec3(.86, .79, .93), vec3(.79, .62, .71), light_skin) * mix(vec3(1.), lip_look.rgb, lip_look.a);
 	base = mix(base, lip_tone * (.92 + .16 * hn(tp * vec3(20., 14., 70.))) * mix(.75, 1.05, det_l), mouth * .8);
 
 	// Pele escaneada: já traz sobrancelha, lábio, barba rala e marcas. O resto do rosto segue o mesmo tom.
@@ -474,10 +477,11 @@ void fragment() {
 			// Traço cheio, sombreado que deixa a pele aparecer e o pigmento gasto de alguns anos.
 			k *= .90 + .20 * hn(tp * 9.) - .10 * near * abs(pore);
 			// Preto e cinza ficam como antes; a tinta colorida guarda a própria cor sob a pele.
-			vec3 black = base * vec3(.115, .14, .16) + vec3(.008, .011, .013);
+			// Tinta cicatrizada fica sob a pele: escurece até um cinza azulado, nunca até o preto.
+			vec3 black = base * vec3(.19, .23, .26) + vec3(.008, .012, .015);
 			vec3 tint = pow(dye / max(top, .01), vec3(1.7)) * (.10 + .52 * dot(base, vec3(.30, .59, .11)));
 			float vivid = smoothstep(.16, .34, chroma);
-			base = mix(base, mix(black, tint, vivid), smoothstep(.05, mix(.92, .52, vivid), k) * .92);
+			base = mix(base, mix(black, tint, vivid), clamp((k - .015) * mix(1.04, 1.9, vivid), 0., 1.) * .94);
 		}
 	}
 
@@ -932,7 +936,11 @@ void light() {
 		// A lona clara devolve a luz dos refletores para cima: ela enche por baixo o queixo, o braço e a
 		// coxa com o cinza da própria lona, e a sombra da pele deixa de ser só o vermelho que sobra.
 		float down = clamp(.5 - .5 * dot(NORMAL, normalize((VIEW_MATRIX * vec4(0., 1., 0., 0.)).xyz)), 0., 1.);
-		DIFFUSE_LIGHT += LIGHT_COLOR / PI * vec3(.68, .73, .78) * (.30 + .70 * down * down) * .092;
+		DIFFUSE_LIGHT += LIGHT_COLOR / PI * vec3(.60, .73, .86) * (.30 + .70 * down * down) * .096;
+		// O ginásio inteiro também se reflete na pele. É um véu fraco e sem cor: sem ele a sombra ficava
+		// só com o vermelho e o amarelo de dentro da pele, laranja como a de um boneco.
+		float graze = pow(1. - max(dot(NORMAL, VIEW), 0.), 4.);
+		SPECULAR_LIGHT += LIGHT_COLOR * vec3(.72, .86, 1.) * (.0010 + .0038 * graze) * (1. - .6 * down) * (1. - covered_sky) * visibility * gore;
 	}
 	float nl = clamp(ndl, 0., 1.);
 	if (nl > 0.) {

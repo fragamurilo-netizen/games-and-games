@@ -676,16 +676,8 @@ void fragment() {
 					if (abs(square)<.15 && y>.609 && y<.63+.044*(1.-abs(square)*6.)) col = vec3(.68,.48,.24);
 					seam = 1.-smoothstep(.0,.027,min(abs(lapel_margin),abs(lapel_margin-flap)));
 				}
-				if (upper.z > .175 && upper.w < .5) {
-					// Recorte raglã e malha de duas densidades do uniforme da equipe.
-					float sleeve = abs(rest_side) - (.90 - .39*smoothstep(.54,.97,y));
-					float raglan = smoothstep(.52,.74,y);
-					float raglan_fill = smoothstep(-.015,.015,sleeve)*raglan;
-					col *= 1. - .32*raglan_fill;
-					col = mix(col, trim_c.rgb, (1.-smoothstep(.009,.026,abs(sleeve)))*raglan*.68);
-					seam = max(seam, raglan*(1.-smoothstep(.0,.036,abs(sleeve))));
-					rough = .88;
-				}
+				// Camiseta lisa: o recorte raglã parava no meio do peito e deixava um serrilhado na manga.
+				if (upper.z > .175 && upper.w < .5) rough = .88;
 				if (lettered) {
 					float across = rest.z / dm;
 					bool back = around.x < 0.;

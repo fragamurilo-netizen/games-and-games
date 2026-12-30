@@ -95,7 +95,7 @@ func _pose(b: Human3D, r: Rig2D, row: int, seed_: int) -> void:
 	var hu := (up + Vector3(0.05, 0.4, 0)).normalized()
 	var hf := (Vector3.RIGHT.rotated(Vector3.UP, rng.randf_range(-0.45, 0.45)) + Vector3.DOWN * rng.randf_range(-0.05, 0.2))
 	hf = (hf - hu * hf.dot(hu)).normalized()
-	b.pose_block(Body3D.B_HEAD, neck + hu * (r.neck_length + 0.5), Basis(hf, hu, hf.cross(hu).normalized()))
+	b.pose_block(Body3D.B_HEAD, neck + Human3D.Cervical.seat(b.head_offset(), hu, hf), Basis(hf, hu, hf.cross(hu).normalized()))
 	for s in 2:
 		var z := 1.0 if s == 0 else -1.0
 		var h0 := hip + base * Vector3(0, 0, z * b.hw)

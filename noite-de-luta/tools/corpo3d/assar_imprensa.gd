@@ -69,7 +69,7 @@ func _initialize() -> void:
 		_holder = Node3D.new()
 		vp.add_child(_holder)
 		var b := Human3D.make(r, _holder)
-		b.cloth_mat.set_shader_parameter("cut", Vector4(2.02, 0.16, 0.0, -0.24))
+		b.cloth_mat.set_shader_parameter("cut", Vector4(2.02, 0.30, 0.0, -0.24))
 		var gear := Node3D.new()
 		_holder.add_child(gear)
 		for row in 2:
@@ -111,7 +111,7 @@ func _pose(b: Human3D, r: Rig2D, gear: Node3D, who: int, row: int) -> void:
 	var hu := (Vector3.UP + aim * 0.10).normalized()
 	var hf := (aim - hu * aim.dot(hu)).normalized()
 	var skull := Basis(hf, hu, hf.cross(hu).normalized())
-	var head := neck + hu * (r.neck_length + 0.5) + hf * 0.16
+	var head := neck + Human3D.Cervical.seat(b.head_offset(), hu, hf)
 	b.pose_block(Body3D.B_HEAD, head, skull)
 	var eye := head + skull * Vector3(0.60, 0.16, 0.0)
 	var busy := row == 0 or video
@@ -225,10 +225,10 @@ func _cap(parent: Node3D, head: Vector3, skull: Basis, tint: Color, back: bool) 
 	dome.height = 0.5
 	dome.is_hemisphere = true
 	dome.radial_segments = 28
-	_put(parent, dome, head + skull * Vector3(-0.10, -0.06, 0.0), skull * Basis.from_scale(Vector3(1.40, 1.30, 1.16)), tint)
+	_put(parent, dome, head + skull * Vector3(-0.09, 0.12, 0.0), skull * Basis.from_scale(Vector3(1.17, 0.98, 0.98)), tint)
 	var brim := CylinderMesh.new()
 	brim.top_radius = 0.5
 	brim.bottom_radius = 0.5
 	brim.height = 0.05
 	var way := -1.0 if back else 1.0
-	_put(parent, brim, head + skull * Vector3(0.58 * way, -0.02, 0.0), skull * Basis(Vector3.BACK, -0.12 * way) * Basis.from_scale(Vector3(0.90, 1.0, 0.92)), tint.darkened(0.2))
+	_put(parent, brim, head + skull * Vector3(0.50 * way, 0.15, 0.0), skull * Basis(Vector3.BACK, -0.16 * way) * Basis.from_scale(Vector3(0.74, 1.0, 0.70)), tint.darkened(0.2))
