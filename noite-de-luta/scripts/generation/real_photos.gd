@@ -39,6 +39,7 @@ const ONE_CDN := "https://cdn.onefc.com/wp-content/uploads/"
 const UFC_IMAGES := "https://www.ufc.com.br/images/"
 const PFL_HEADSHOTS := "https://pflmma-prod.s3.amazonaws.com/fighters/headshots/"
 ## A grafia da ficha às vezes difere da usada no ranking.
+# edicao_loja: inicio
 const PAGES := {"anthony-romero":"anthony-romero-0", "regina-tarin":"regina-malpica-rivera", "abusupiyan-magomedov":"abus-magomedov",
 	"sharabutdin-magomedov":"shara-magomedov", "beatriz-mesquita":"bia-mesquita",
 	"patricio-pitbull":"patricio-freire", "quinton-jackson":"rampage-jackson"}
@@ -51,6 +52,7 @@ const HEADINGS := {"maheshate-hayisaer":"maheshate", "rong-zhu":"rongzhu", "alat
 ## O endereço sem sufixo é do peso-leve canadense. Só aceitar a
 ## ficha de Los Angeles para o atleta do peso-pena, inclusive ao renovar a foto.
 const HOMONYMS := {"anthony-romero": "Los Angeles"}
+# edicao_loja: fim
 static var _versions := {}
 static var _cleared_at := 0
 
@@ -108,6 +110,19 @@ static func eligible(f: Fighter, w: GameWorld = null) -> bool:
 	if RealWorld.is_real_fighter(f):
 		return true
 	return w != null and f != null and (f.retired or f.vida.has("back")) and RealWorld.is_real(w) and w.fighter(f.id) == f and History.is_legend(w, f)
+
+
+## Chave do rosto e do jeito medidos deste atleta, ou vazio. Na edição da loja o personagem fictício
+## também tem a dele, sem ganhar com isso a busca de fotos do atleta real.
+static func likeness_key(f: Fighter, w: GameWorld = null) -> String:
+	if eligible(f, w) or worn(f):
+		return slug(f.first, f.last)
+	return ""
+
+
+## Personagem da loja com o rosto do próprio jogo. O homônimo de outra liga fica de fora.
+static func worn(f: Fighter) -> bool:
+	return Edition.faces and f != null and f.vida.has("espelho") and not f.vida.has("chave_ligas")
 
 
 ## Alguns homônimos têm ficha real, mas não podem compartilhar uma foto por nome.
@@ -429,7 +444,7 @@ static func _factory_look(f: Fighter, key: String) -> Dictionary:
 
 
 static func portrait_look(f: Fighter, w: GameWorld = null) -> Dictionary:
-	if not eligible(f, w):
+	if likeness_key(f, w) == "":
 		return f.look
 	# Um visual importado ou uma edição sem original guardado já é uma
 	# interpretação completa do jogador.
@@ -570,6 +585,9 @@ static func path_of(f: Fighter) -> String:
 		# pelo nome vale no lugar dele, em vez da silhueta.
 		if _available(private) or not _by_name(f):
 			return private
+	var packed := ModPacks.photo(f)
+	if packed != "":
+		return packed
 	var path := path_for(f.first, f.last)
 	if _available(path) or not _by_name(f):
 		return path
@@ -598,6 +616,17 @@ static func _former_paths(f: Fighter) -> Array:
 ## O retrato local é independente do nome e dos downloads do mundo real.
 static func has_photo(f: Fighter, w: GameWorld = null) -> bool:
 	return f != null and (eligible(f, w) or path_of(f).get_file().begins_with("_local_")) and _available(path_of(f))
+
+
+## Um pacote entrou ou saiu: as fotos dele aparecem ou somem sem reabrir o jogo.
+static func forget_files() -> void:
+	_img_lock.lock()
+	_has.clear()
+	_shown.clear()
+	_shown_order.clear()
+	_master.clear()
+	_img_lock.unlock()
+	rev += 1
 
 
 static func _available(path: String) -> bool:

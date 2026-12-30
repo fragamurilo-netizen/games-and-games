@@ -189,6 +189,8 @@ static func complete(f: Fighter) -> bool:
 
 ## Do UFC é a liga (2); PFL, Bellator, ONE, as europeias e as asiáticas grandes são circuito (1).
 static func tier_of(event: String) -> int:
+	if event == "Circuito internacional":
+		return 1
 	if event.begins_with("UFC") or event.begins_with("The Ultimate Fighter"):
 		return 2
 	for m: String in MAJOR:
@@ -272,6 +274,9 @@ static func opponent(w: GameWorld, uid: String) -> Fighter:
 static func shown_event(event: String) -> String:
 	if event == "":
 		return ""
+	# A edição da loja já traz só o nome da série e a edição.
+	if Edition.store:
+		return MirrorWorld.mask(event)
 	# Os subtítulos dos eventos normalmente são sobrenomes isolados.
 	# Preservar o nome da série e a edição sem expor esse texto livre.
 	var head := event.get_slice(" - ", 0).get_slice(": ", 0).strip_edges()

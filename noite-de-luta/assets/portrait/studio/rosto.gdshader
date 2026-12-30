@@ -484,7 +484,7 @@ void fragment() {
 	n.xz += orientation.x * vec2(n.z, -n.x);
 	n.xy += orientation.y * vec2(-n.y, n.x);
 	n = normalize(n);
-	// Luz das fotos de credenciamento do UFC: uma fonte grande de frente,
+	// Luz das fotos de credenciamento: uma fonte grande de frente,
 	// um palmo acima da lente, e duas tiras de luz atrás do atleta, uma de
 	// cada lado. O miolo do rosto fica claro, as bochechas caem e a borda
 	// volta a acender. Em 10 fotos oficiais a lateral mede 0,75 do centro.

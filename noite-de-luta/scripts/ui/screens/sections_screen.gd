@@ -379,7 +379,7 @@ func _build_sections(w: GameWorld) -> void:
 	else:
 		league.insert(3, ["card", I18n.t("Eventos"), UIManager.switch_area.bind("events")])
 	if MirrorWorld.is_mirror(w):
-		league.push_front(["users", "Elenco da AFC", UIManager.push.bind("ufc_roster", {"career":true}), "Contratos, ranking e agenda"])
+		league.push_front(["users", "Elenco da VANTA", UIManager.push.bind("ufc_roster", {"career":true}), "Contratos, ranking e agenda"])
 	elif w.plays_ufc() or (Promotions.licensed() and Promotions.ready(w)):
 		league.push_front(["users", "Elenco do UFC", UIManager.push.bind("ufc_roster", {"career":true}), "Contratos, ranking e agenda"])
 	if athlete:
@@ -395,6 +395,8 @@ func _build_sections(w: GameWorld) -> void:
 			sports.append(item)
 	var tools := [
 		["gear", I18n.t("Opções"), _go.bind("settings"), I18n.t("Imagem, som e carreira")],
+		["down", I18n.t("Mods"), _go.bind("mods"), I18n.t("Baixar pacotes de nomes e imagens")],
+		["chart", I18n.t("Laboratório"), _go.bind("laboratorio"), I18n.t("Teste do aparelho e ajustes da luta 3D")],
 		["info", I18n.t("Créditos e licenças"), _go.bind("licenses")],
 	]
 	var name := I18n.t("Meu atleta") if athlete else (I18n.t("Organização") if pres else I18n.t("Minha academia"))

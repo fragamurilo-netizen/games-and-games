@@ -403,6 +403,8 @@ func load_save() -> bool:
 	if String(meta.get("app", "")) != app_version() and not _backup_current():
 		return false
 	_dirty = false
+	MirrorWorld.refit(got["data"])
+	ModPacks.fit(got["data"])
 	world = GameWorld.from_dict(got["data"])
 	RealWorld.sync(world)
 	# Saves antigos: monta o elenco do UFC e acerta o nome da organização já na abertura.

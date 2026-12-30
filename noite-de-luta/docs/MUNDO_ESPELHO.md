@@ -11,7 +11,7 @@ Ao escolher **Mundo fictício**, o jogador começa com a distribuição esportiv
 | Royce Gracie | Roni Garcia |
 | American Top Team | Atlantic Elite Team |
 | Fighting Nerds | Fight Scholars |
-| UFC | AFC |
+| UFC | VANTA |
 | PFL | Summit Combat League |
 | ONE Championship | KAI Championship |
 
@@ -29,7 +29,7 @@ Os identificadores originais de ligação permanecem internos para que a busca d
 
 O arquivo `data/world/espelho.json` é lido localmente. Inclui 13.568 grafias que remetem a 13.305 nomes de personagens, contando o homônimo tratado à parte. Essas grafias incluem adversários de arquivo, apelidos e variações de transliteração. Não representam 13 mil atletas contratados. Na semente 2027, 2.398 personagens da carreira vêm das fichas da base. Há 371 grafias de academia cadastradas.
 
-O gerador `tools/espelho_elenco.py` contém 250 escolhas manuais para nomes e variações, incluindo as onze tabelas de classificação no recorte desta versão. Para os demais, ele procura combinações nos bancos de nomes do jogo considerando cultura, gênero, iniciais, comprimento e pares de letras em comum. Há uma verificação de colisões com os nomes de origem e entre entradas. O homônimo da divisão M70 do ONE tem chave própria e usa Marwan Magrabi, separado de Marat Magarov da divisão M61 da PFL.
+O gerador `tools/espelho_elenco.py` contém as escolhas manuais de nomes e variações, incluindo as onze tabelas de classificação no recorte desta versão. Para os demais, ele procura combinações nos bancos de nomes do jogo considerando cultura, gênero, iniciais, comprimento e pares de letras em comum. Há uma verificação de colisões com os nomes de origem e entre entradas. O homônimo da divisão M70 do ONE tem chave própria e usa Marwan Magrabi, separado de Marat Magarov da divisão M61 da PFL.
 
 Uma atualização de atletas ou dos históricos deve incluir a revisão das grafias novas. Execute na pasta do jogo para gerar e conferir a versão embutida.
 

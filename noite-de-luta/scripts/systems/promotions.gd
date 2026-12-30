@@ -267,7 +267,7 @@ static func _identity(w: GameWorld, ev: FightEvent) -> Dictionary:
 		out["name"] = top_name()
 		out["logo"] = top_short()
 	elif k == "dwcs":
-		out["name"] = "AFC Prospect Series" if MirrorWorld.active() else String(o["name"])
+		out["name"] = "VANTA Prospect Series" if MirrorWorld.active() else String(o["name"])
 		out["logo"] = "PROSPECT" if MirrorWorld.active() else String(o["logo"])
 	else:
 		out["name"] = circuit_name(k)
@@ -292,7 +292,7 @@ static func venue(w: GameWorld, ev: FightEvent) -> String:
 		return ""
 	if Calendar.ufc_calendar(w):
 		if ev.city == "Las Vegas" and not ev.ppv:
-			return "AFC Forum" if MirrorWorld.is_mirror(w) else "Meta APEX"
+			return "VANTA Forum" if MirrorWorld.is_mirror(w) else "Meta APEX"
 		if ev.city == "Sydney":
 			return "Afterpay Arena"
 		if ev.city == "Nagoya":
@@ -302,7 +302,7 @@ static func venue(w: GameWorld, ev: FightEvent) -> String:
 		if ev.city == "Cleveland":
 			return "Rocket Arena"
 	if ev.city == "Las Vegas":
-		return "T-Mobile Arena" if ev.ppv else ("AFC Forum" if MirrorWorld.is_mirror(w) else "UFC APEX")
+		return "T-Mobile Arena" if ev.ppv else ("VANTA Forum" if MirrorWorld.is_mirror(w) else "UFC APEX")
 	return String(UFC_VENUES.get(ev.city, ""))
 
 
@@ -323,8 +323,8 @@ static func _ident_of_name(w: GameWorld, ev_name: String) -> Dictionary:
 			return {"key": "org", "name": t.name, "logo": t.short.to_upper(), "c1": t.color1, "c2": t.color2, "shape": "octogono"}
 	if MirrorWorld.active():
 		series = MirrorBrands.mask(series)
-		if series == "AFC Prospect Series" or series.begins_with("AFC Prospect Series "):
-			return {"key":"dwcs", "name":"AFC Prospect Series", "logo":"PROSPECT", "shape":"estrela",
+		if series == "VANTA Prospect Series" or series.begins_with("VANTA Prospect Series "):
+			return {"key":"dwcs", "name":"VANTA Prospect Series", "logo":"PROSPECT", "shape":"estrela",
 				"c1":Color("#53EBCA"), "c2":Color("#07172F")}
 		if series == MirrorBrands.name_of("Professional Fighters League") or series == "SCL" or series.begins_with("SCL "):
 			return _league_ident("vfl")

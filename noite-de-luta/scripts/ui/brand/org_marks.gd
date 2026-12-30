@@ -41,7 +41,7 @@ static func ufc_font() -> Font:
 	if not Promotions.licensed():
 		return null
 	if MirrorWorld.active():
-		return RealOrgs.font(RealOrgs.of_name("AFC"))
+		return RealOrgs.font(RealOrgs.of_name("VANTA"))
 	if not _cache.has(_UFC_FONT_PATH):
 		var f: Font = null
 		if ResourceLoader.exists(_UFC_FONT_PATH):

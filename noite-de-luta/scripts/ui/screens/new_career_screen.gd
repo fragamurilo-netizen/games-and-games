@@ -49,6 +49,15 @@ func setup(p: Dictionary) -> void:
 	_name = I18n.t(_name)
 
 
+func _pick_world(k: String) -> void:
+	_real = k == "real"
+	AppSettings.world_real = _real
+	AppSettings.save_settings()
+	WorldEditorBase.invalidate()
+	GameManager.rev += 1
+	refresh()
+
+
 func refresh() -> void:
 	var c := reset()
 	c.add_theme_constant_override(&"separation", UITokens.S2)
@@ -80,13 +89,8 @@ func refresh() -> void:
 	if pres:
 		description = I18n.t("Monte os cards, escolha os desafiantes e cuide das contas.")
 	c.add_child(UIKit.label(description, "Small", true))
-	c.add_child(UIKit.segment([["ficticio", "Mundo fictício"], ["real", "Mundo real"]], "real" if _real else "ficticio", func(k: String):
-		_real = k == "real"
-		AppSettings.world_real = _real
-		AppSettings.save_settings()
-		WorldEditorBase.invalidate()
-		GameManager.rev += 1
-		refresh()))
+	if not Edition.store:
+		c.add_child(UIKit.segment([["ficticio", "Mundo fictício"], ["real", "Mundo real"]], "real" if _real else "ficticio", _pick_world))
 	if _real:
 		c.add_child(UIKit.setting("Retratos", UIKit.segment([["local", I18n.t("Do jogo")], ["web", I18n.t("Baixar fotos")]], "web" if _download_photos else "local", func(k: String):
 			_download_photos = k == "web"
@@ -113,7 +117,7 @@ func refresh() -> void:
 	c = details
 	var ufc := pres and _ufc and (not _real or Promotions.licensed())
 	if pres and (not _real or Promotions.licensed()):
-		c.add_child(UIKit.segment([["ufc", "Comandar o UFC" if _real else "Comandar a AFC"], ["nova", "Criar uma organização"]], "ufc" if _ufc else "nova", func(k: String):
+		c.add_child(UIKit.segment([["ufc", "Comandar o UFC" if _real else "Comandar a VANTA"], ["nova", "Criar uma organização"]], "ufc" if _ufc else "nova", func(k: String):
 			_ufc = k == "ufc"
 			_funds = 1
 			refresh()))
@@ -324,9 +328,9 @@ func _ufc_block(c: VBoxContainer) -> void:
 	var pv := UIKit.vbox(2)
 	pv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	pv.add_child(UIKit.label("UFC" if _real else "Atlas Fighting Championship", "Section", true))
+	pv.add_child(UIKit.label("UFC" if _real else "Vanta World Combat", "Section", true))
 	pv.add_child(UIKit.label("Las Vegas · %s" % DataDB.nation_name("USA"), "Small"))
-	pv.add_child(UIKit.label("UFC APEX" if _real else "AFC Forum", "Small"))
+	pv.add_child(UIKit.label("UFC APEX" if _real else "VANTA Forum", "Small"))
 	ph.add_child(pv)
 	prev.add_child(ph)
 	c.add_child(UIKit.card_panel(prev))
@@ -338,7 +342,7 @@ func _ufc_block(c: VBoxContainer) -> void:
 	c.add_child(_first_steps())
 	var f := footer()
 	UIKit.clear(f)
-	f.add_child(UIKit.button("Assumir o UFC" if _real else "Assumir a AFC", "PrimaryButton", _start))
+	f.add_child(UIKit.button("Assumir o UFC" if _real else "Assumir a VANTA", "PrimaryButton", _start))
 
 
 func _ufc_team() -> Team:
@@ -486,10 +490,10 @@ static func _make_world(config: Dictionary) -> GameWorld:
 	if config.role == "atleta":
 		return WorldGenerator.generate(config.seed)
 	if config.top:
-		var org_name := "UFC" if config.real else "AFC"
+		var org_name := "UFC" if config.real else "VANTA"
 		return Org.new_career(org_name, org_name, "USA", Color("#D20A0A" if config.real else "#18D9D0"),
 			Color("#0B0B0D" if config.real else "#07172F"), Org.UFC_FUNDS[config.funds], config.seed,
-			"Las Vegas", "UFC APEX" if config.real else "AFC Forum", true, bool(config.get("dana", true)))
+			"Las Vegas", "UFC APEX" if config.real else "VANTA Forum", true, bool(config.get("dana", true)))
 	if config.role == "presidente":
 		return Org.new_career(config.name, config.short, config.nation, config.c1, config.c2,
 			Org.START_FUNDS[config.funds], config.seed, config.city, config.arena)

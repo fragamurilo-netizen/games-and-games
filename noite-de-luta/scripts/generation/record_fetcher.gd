@@ -17,6 +17,7 @@ const TABLES := {
 }
 ## Nomes de competição que ainda divergem do nome da ficha no espelho.
 ## Não vincular por semelhança textual.
+# edicao_loja: inicio
 const ALIASES := {
 	"Patricio Pitbull":"Patricio Freire", "Waldo Cortes Acosta":"Waldo Cortes-Acosta",
 	"Michael Aswell Jr.":"Michael Aswell", "Cam Nelson":"Cameron Nelson", "Nick Galanti":"Nicholas Galanti",
@@ -26,6 +27,7 @@ const ALIASES := {
 	"Tina Black":"Valesca Machado", "Jose Souza":"Jose Henrique", "Rafael Cerquiera":"Rafael Cerqueira",
 	"YiSak Lee":"Yi Sak Lee", "Kai Kamaka III":"Kai Kamaka", "Zach Reese":"Zachary Reese",
 }
+# edicao_loja: fim
 const MONTHS := ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"]
 const RESULTS := {"W":"V","L":"D","D":"E","NC":"N","WIN":"V","LOSS":"D","DRAW":"E"}
 const KEYS := ["kd","sig","td","sub","opp_kd","opp_sig","opp_td","opp_sub","sig_att","td_att","opp_sig_att","opp_td_att","leg","leg_att","ctrl","s"]
@@ -132,7 +134,7 @@ static func _status(result: int, code: int) -> String:
 
 func _download(url: String, limit: int, seconds: float) -> PackedByteArray:
 	last_error = ""
-	if not is_inside_tree():
+	if Edition.store or not is_inside_tree():
 		last_error = "network"
 		return PackedByteArray()
 	var req := HTTPRequest.new()

@@ -9,6 +9,8 @@ const BOOK := "res://data/world/espelho.json"
 static var _book := {}
 static var _people := {}
 static var _reverse := {}
+## Nomes de origem sem acento, para um personagem montado não cair em cima de alguém.
+static var _plain := {}
 static var _phrases := {}
 static var _width := {}
 static var _last := {}
@@ -30,6 +32,47 @@ static func is_mirror(w: GameWorld) -> bool:
 	return w != null and int(w.event_counters.get("_mirror", 0)) == 1
 
 
+## A liga principal do mundo fictício se chamava AFC até a 4.22. Leva o nome novo ao save antes de
+## o mundo ser montado. "AFC" sozinho é também o código da Ásia, então só muda onde é nome da liga.
+static func refit(d: Dictionary) -> void:
+	var counters: Dictionary = d.get("ev_count", {})
+	if int(counters.get("_mirror", 0)) != 1 or counters.has("_vanta"):
+		return
+	counters["_vanta"] = 1
+	var league := RegEx.create_from_string("\\bAFC\\b(?!( \\d+)?( -|:)? \\p{L}+ (Fighters|Fighting|FC)\\b)")
+	_renamed(d, league)
+	for row: Dictionary in d.get("teams", []):
+		for field: String in ["name", "short"]:
+			if row.get(field) == "AFC":
+				row[field] = MirrorBrands.short("ufc")
+	if counters.get("_top") == "AFC":
+		counters["_top"] = MirrorBrands.short("ufc")
+
+
+static func _renamed(value: Variant, league: RegEx) -> void:
+	if not (value is Dictionary or value is Array):
+		return
+	for key: Variant in (value if value is Dictionary else range((value as Array).size())):
+		var item: Variant = value[key]
+		if item is String:
+			if item != "AFC" and item.contains("AFC"):
+				value[key] = MirrorBrands.feminine(league.sub(item, MirrorBrands.short("ufc"), true))
+			elif item.contains("Atlas "):
+				value[key] = item.replace("Atlas Fighting Championship", MirrorBrands._BROADCAST.ufc[0]).replace("Atlas Live", MirrorBrands._BROADCAST.ufc[1])
+		else:
+			_renamed(item, league)
+
+
+## Os nomes mudaram (um pacote entrou ou saiu): o dicionário é montado de novo no próximo uso.
+static func reset() -> void:
+	_book = {}
+	_people = {}
+	for table: Dictionary in [_reverse, _plain, _phrases, _width, _last, _givens]:
+		table.clear()
+	_given_names.clear()
+	_surnames.clear()
+
+
 ## O dicionário é compartilhado, somente para leitura. Não se faz uma cópia do
 ## catálogo esportivo e nenhuma substituição altera os dados do Mundo Real.
 static func _load() -> void:
@@ -37,6 +80,10 @@ static func _load() -> void:
 		return
 	_words = RegEx.create_from_string("[\\p{L}\\p{N}]+(?:['’-][\\p{L}\\p{N}]+)*")
 	_book = DataDB._load(BOOK)
+	if ModPacks.active():
+		_book = _packed(_book)
+	for name: String in _book.get("nomes", []):
+		_reverse[name] = name
 	_people = _book.pessoas
 	for src: String in _people:
 		var target := String(_people[src])
@@ -48,11 +95,37 @@ static func _load() -> void:
 			_last[last] = target.rsplit(" ", true, 1)[-1]
 	# Também nas equipes pequenas que só aparecem em uma ficha.
 	for card: Dictionary in preload("res://scripts/systems/real_gyms.gd").directory().values():
-		_book.academias[card.name] = card.mirror
+		_book.academias[card.name] = ModPacks.gym(card.mirror)
 	for src: String in _book.academias:
 		_index(src, String(_book.academias[src]))
 	for target: String in _book.homonimos.values():
 		_reverse[target] = "Magomed Magomedov"
+	# Carreiras salvas antes de uma troca na lista ainda usam o nome fictício anterior.
+	var older: Dictionary = _book.get("antigos", {})
+	for name: String in older:
+		if not _reverse.has(name) and _reverse.has(older[name]):
+			_reverse[name] = _reverse[older[name]]
+
+
+## O mesmo dicionário com os nomes dos pacotes ativos no lugar dos nomes do jogo.
+static func _packed(plain: Dictionary) -> Dictionary:
+	var out := plain.duplicate(true)
+	for src: String in out.pessoas:
+		out.pessoas[src] = ModPacks.person(out.pessoas[src])
+	for key: String in out.homonimos:
+		out.homonimos[key] = ModPacks.person(out.homonimos[key])
+	for src: String in out.academias:
+		out.academias[src] = ModPacks.gym(out.academias[src])
+	for name: String in out.get("antigos", {}):
+		out.antigos[name] = ModPacks.person(out.antigos[name])
+	var nicks := {}
+	for name: String in out.apelidos:
+		nicks[ModPacks.person(name)] = out.apelidos[name]
+	out.apelidos = nicks
+	out["nomes"] = (out.get("nomes", []) as Array).filter(func(name: String) -> bool: return ModPacks.person(name) == name)
+	out.pessoas.merge(ModPacks.book().atletas)
+	out.academias.merge(ModPacks.book().academias)
+	return out
 
 
 ## Busca por sequências completas de palavras. Não percorrer 13 mil nomes a
@@ -79,7 +152,7 @@ static func athlete(full_name: String) -> String:
 static func rival(full_name: String) -> String:
 	var known := athlete(full_name)
 	var name := full_name.strip_edges()
-	if known != name or _reverse.has(name) or name == "" or name == "Adversário não identificado":
+	if Edition.store or known != name or _reverse.has(name) or name == "" or name == "Adversário não identificado":
 		return known
 	if _given_names.is_empty():
 		var ends := {}
@@ -88,6 +161,7 @@ static func rival(full_name: String) -> String:
 			var given := target.get_slice(" ", 0)
 			var last := target.rsplit(" ", true, 1)[-1]
 			_givens[src.get_slice(" ", 0).to_lower()] = given
+			_plain[NameGenerator._key(src)] = true
 			if not ends.has(last):
 				ends[last] = true
 				_surnames.append(last)
@@ -104,7 +178,7 @@ static func rival(full_name: String) -> String:
 		if i < _surnames.size() / 2 and not last.to_lower().ends_with(tail):
 			continue
 		alias = first + " " + last
-		if not _people.has(alias) and alias.to_lower() != name.to_lower() and last.to_lower() != words[words.size() - 1].to_lower():
+		if not _plain.has(NameGenerator._key(alias)) and alias.to_lower() != name.to_lower() and last.to_lower() != words[words.size() - 1].to_lower():
 			break
 	return alias
 
@@ -198,6 +272,10 @@ static func finish(w: GameWorld) -> void:
 		f.first = name.get_slice(" ", 0)
 		f.last = name.substr(f.first.length() + 1)
 		f.family_first = false
+		ModPacks.mark(f, name)
+		if Edition.faces:
+			# Na loja o elenco já nasce com o nome fictício. O visual e o apelido são os dele.
+			continue
 		# Não reutilizar recortes, retratos ou o molde de rosto da pessoa real.
 		# Preservar só constituição física, cultura e sexo para o desenhista.
 		var fresh := {"semente":hash(["espelho", name])}
@@ -210,7 +288,8 @@ static func finish(w: GameWorld) -> void:
 		var r := RandomNumberGenerator.new()
 		r.seed = hash([name, "estilo"])
 		FighterGenerator._grooming(f, r, String(f.look.get("cu", "en")))
-		f.nickname = _nickname(f, name)
+		if not f.vida.has("apelido0"):
+			f.nickname = _nickname(f, name)
 	for f: Fighter in w.fighters.values():
 		# Um gerado aleatório nunca deve ocupar o nome reservado de um campeão.
 		if not f.vida.has("espelho"):
@@ -219,8 +298,12 @@ static func finish(w: GameWorld) -> void:
 		_text_fields(f.history)
 		_text_fields(f.marks)
 		_text_fields(f.past_teams)
+	var renamed := {}
 	for t: Team in w.teams.values():
 		var dest := gym(t.name)
+		var plain := String(ModPacks.gym_base(dest))
+		if plain != dest:
+			renamed[str(t.id)] = [plain, dest]
 		if dest != t.name:
 			t.name = dest
 			t.short = WorldGenerator.short_of(dest)
@@ -236,6 +319,7 @@ static func finish(w: GameWorld) -> void:
 		ev.name = mask(ev.name)
 	for rows: Variant in [w.news, w.hall, w.title_history, w.awards, w.leagues, w.records, w.inbox, w.offers]:
 		_text_fields(rows)
+	ModPacks.seal(w, renamed)
 	_building = false
 
 
