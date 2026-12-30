@@ -184,6 +184,12 @@ func _tune(view: FightView3D, look: Dictionary, skins: Array[ShaderMaterial]) ->
 
 ## Uniforme de teste, um valor por atleta: --corte=board:vale --estampa=20:0 --cores=#101114/#C8102E:#5A6068/#101114
 func _dress(rig: Rig2D, i: int) -> void:
+	# --roupa=0:1:2 veste a apresentação: camiseta, manga longa ou moletom, na ordem de `walk_top`.
+	var top := _arg("roupa", "").split(":", false)
+	if top.size() > i:
+		rig.outfit = "walk"
+		rig.walk_top = int(top[i])
+		rig.shirt = Color("#C9CBD0")
 	var cut := _arg("corte", "").split(":", false)
 	if cut.size() > i:
 		rig.kit_cut = cut[i]

@@ -366,6 +366,29 @@ static func flag_colors(nation: String) -> Array:
 	return [main, best]
 
 
+## Pano e detalhe de um calção de MMA. Na vida real ele é quase sempre preto, grafite ou branco, com a cor
+## da equipe no detalhe; só parte dos atletas luta com a cor no pano inteiro, e ela é mais fechada que a do
+## escudo. `roll` vai de 0 a 99.
+static func ring_tones(one: Color, two: Color, roll: int) -> Array[Color]:
+	var vivid := one if one.s * one.v >= two.s * two.v else two
+	var plain := vivid.s * vivid.v < 0.16
+	var dye := Color.from_hsv(vivid.h, vivid.s * 0.86, vivid.v * 0.90)
+	var black := Color("141519")
+	var bone := Color("d9d7d1")
+	if roll < 44:
+		return [black, bone if plain else dye]
+	if roll < 58:
+		return [Color("2d3036") if roll % 2 == 0 else Color("454850"), black if plain else dye]
+	if roll < 68:
+		return [Color("e2e0da"), black if plain or dye.get_luminance() > 0.45 else dye]
+	if plain:
+		return [black, bone]
+	if roll < 82:
+		var deep := Color.from_hsv(vivid.h, minf(vivid.s, 0.78), minf(vivid.v * 0.52, 0.40))
+		return [deep, bone if roll % 2 == 0 else dye.lightened(0.25)]
+	return [dye, black if dye.get_luminance() > 0.10 else bone]
+
+
 ## A mesma escolha já usada no combate, compartilhada com ficha e retrato.
 static func fight_kit(w: GameWorld, f: Fighter, regular: bool = false) -> Dictionary:
 	const Fightwear := preload("res://scripts/generation/ufc_fightwear.gd")
@@ -392,6 +415,14 @@ static func fight_kit(w: GameWorld, f: Fighter, regular: bool = false) -> Dictio
 		accent = Color(String(official.detalhe))
 		stripe = false
 		band = true
+	elif not f.look.has("bx_div"):
+		# Rolagem própria, para não mexer na sequência que decide corte, estampa e tecido.
+		var wear := absi(hash([f.id, f.first, f.last, "paleta"]))
+		var tones_of := ring_tones(main, accent, wear % 100)
+		main = tones_of[0]
+		accent = tones_of[1]
+		stripe = stripe and floori(wear / 100.0) % 100 < 64
+		band = band and floori(wear / 10000.0) % 100 < 38
 	var lk := f.look if official.is_empty() else Fightwear.overrides(f)
 	var sc := int(lk.get("sh_c", -1))
 	var st := int(lk.get("sh_t", -1))

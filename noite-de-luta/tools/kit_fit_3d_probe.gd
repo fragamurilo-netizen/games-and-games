@@ -34,7 +34,9 @@ func _pattern(body: Human3D, r: Rig2D) -> void:
 			# A bermuda larga de luta solta mais pano desde que as dobras vêm de simulação.
 			_check(cut.y > old_ease and cut.y < 0.53, "Folga sem progressão em " + kind)
 			_check(hem == 0.0 or is_equal_approx(cut.x, hem), "Folga alterou a altura em " + kind)
-			_check(band > 0.06 and band + cut.w < -0.135, "Cós deslocado em " + kind)
+			# O cós desceu para o osso do quadril, como no calção de luta de verdade. A costura de baixo ainda
+			# precisa ficar 4 cm acima da virilha, onde o pano se divide nas duas pernas.
+			_check(band > 0.06 and band + cut.w < -0.080, "Cós deslocado em " + kind)
 			_check(bool(mat.get_shader_parameter("boxing_kit")) == r.boxing, "Modalidade em " + kind)
 			if r.boxing:
 				_check(band >= 0.15 and cut.z == 0.0 and cut.x > 0.7, "Corte de boxe")

@@ -100,6 +100,21 @@ func _initialize() -> void:
 				"peito":
 					view._cam.fov = 17.0
 					view._cam.look_at_from_position(b - toward * 11.0 + Vector3(0, 2.2, 10.0), b + Vector3(0, 1.2, 0))
+				"cara_a", "cara_b":
+					# O rosto em três quartos, do lado do rival.
+					var who := 0 if cams[col] == "cara_a" else 1
+					var body: Human3D = view._figs[who].body
+					var face := body.skel.global_transform * body.skel.get_bone_global_pose(Human3D.B_HEAD).origin
+					view._cam.fov = 9.0
+					view._cam.look_at_from_position(face + toward * (7.0 if who == 0 else -7.0) + Vector3(0, 0.4, 7.0), face)
+				"ombro_a", "ombro_b", "dorso_a", "dorso_b":
+					# Escápula e deltoide de trás: o lado que a guarda estica.
+					var who := 0 if String(cams[col]).ends_with("a") else 1
+					var body: Human3D = view._figs[who].body
+					var chest := body.skel.global_transform * body.skel.get_bone_global_pose(Human3D.B_CHEST).origin
+					var ahead := toward if who == 0 else -toward
+					view._cam.fov = 12.0
+					view._cam.look_at_from_position(chest + (ahead * 5.0 if String(cams[col]).begins_with("ombro") else ahead * -7.0) + Vector3(0, 1.6, 8.0), chest + Vector3(0, 0.3, 0))
 				"mao_a", "mao_b":
 					# As duas luvas de um atleta, vistas do lado do rival e um pouco de cima.
 					var who := 0 if cams[col] == "mao_a" else 1
