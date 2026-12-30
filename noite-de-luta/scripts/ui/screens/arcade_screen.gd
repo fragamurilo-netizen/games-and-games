@@ -191,7 +191,7 @@ func _next(parent: VBoxContainer) -> void:
 	var foe := _run.rival(int(_run.state.floor))
 	var boss: bool = row.rule == "chefe"
 	parent.add_child(Page.heading(I18n.t("Chefe final") if boss else I18n.t("Andar %d") % (int(_run.state.floor) + 1), I18n.t("Desistir"), _ask_quit))
-	parent.add_child(FightKit.faceoff(Roster.world(), _run.me(), foe, clampi(roundi(UILayout.viewport.y * 0.26), 150, 330) if UILayout.is_landscape() else 190, true, false, boss, true))
+	parent.add_child(FightKit.faceoff(Roster.world(), _run.me(), foe, (clampi(roundi(UILayout.viewport.y * 0.26), 150, 330) if UILayout.viewport.y > 640.0 else 118) if UILayout.is_landscape() else 190, true, false, boss, true))
 	if row.rule != "":
 		var rule: Array = Arcade.RULES[row.rule]
 		parent.add_child(UIKit.colored(I18n.t(rule[0]), GOLD, "Section"))
@@ -213,16 +213,22 @@ func _countdown(parent: VBoxContainer) -> void:
 		_save()
 		_ending(parent)
 		return
+	# Celular deitado: pergunta e contagem lado a lado, para os números não caírem fora da tela.
+	var short := UILayout.is_landscape() and UILayout.viewport.y <= 640.0
 	var ask := Kit.fitted(I18n.t("Continuar?").to_upper(), 54)
 	ask.add_theme_font_override(&"font", Fonts.display())
 	ask.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	parent.add_child(ask)
+	var row: BoxContainer = UIKit.hbox(UITokens.S3) if short else parent
+	if short:
+		ask.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		parent.add_child(row)
+	row.add_child(ask)
 	_left = COUNT
-	_digit = Kit.line(str(_left), 190, GOLD)
+	_digit = Kit.line(str(_left), 104 if short else 190, GOLD)
 	_digit.add_theme_font_override(&"font", Fonts.display())
 	_digit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_digit.custom_minimum_size.y = 210
-	parent.add_child(_digit)
+	_digit.custom_minimum_size = Vector2(120, 116) if short else Vector2(0, 210)
+	row.add_child(_digit)
 	var note := UIKit.label(I18n.t("Continuar gasta uma ficha e metade dos pontos."), "Small", true)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	parent.add_child(note)
@@ -246,7 +252,7 @@ func _ending(parent: VBoxContainer) -> void:
 	parent.add_child(title)
 	if won:
 		var stage := Control.new()
-		stage.custom_minimum_size.y = clampf(UILayout.viewport.y * 0.40, 230.0, 500.0)
+		stage.custom_minimum_size.y = clampf(UILayout.viewport.y * 0.40, 230.0, 500.0) if UILayout.viewport.y > 640.0 else 180.0
 		stage.clip_contents = true
 		stage.draw.connect(func():
 			var s := stage.size
@@ -302,10 +308,15 @@ func _front(c: VBoxContainer) -> void:
 	var poster := Control.new()
 	poster.custom_minimum_size.y = clampf(UILayout.viewport.y * 0.30, 190.0, 380.0)
 	poster.clip_contents = true
-	ArenaArt.mount(poster, ArenaArt.Scene.BELT)
+	var art := Page.texture(6)
 	poster.draw.connect(func():
 		var s := poster.size
-		poster.draw_rect(Rect2(0, s.y * 0.4, s.x, s.y * 0.6), Color("#0A0B0F9C"))
+		var full := art.get_size()
+		var crop := s / maxf(s.x / full.x, s.y / full.y)
+		poster.draw_texture_rect_region(art, Rect2(Vector2.ZERO, s), Rect2((full - crop) * Vector2(0.5, 0.5), crop))
+		var clear := Color("#0A0B0F00")
+		var dark := Color("#0A0B0FE6")
+		poster.draw_polygon(PackedVector2Array([Vector2(0, s.y * 0.25), Vector2(s.x, s.y * 0.25), s, Vector2(0, s.y)]), PackedColorArray([clear, clear, dark, dark]))
 		var font := Fonts.display()
 		var px := mini(92, int(s.y * 0.42))
 		poster.draw_string(font, Vector2(22, s.y - 26), I18n.t("Suba a torre").to_upper(), 0, s.x - 40, px, Color.WHITE))

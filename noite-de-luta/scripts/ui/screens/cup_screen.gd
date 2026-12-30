@@ -330,7 +330,7 @@ func _duel(parent: VBoxContainer) -> void:
 	var world := Roster.world()
 	parent.add_child(Page.heading(_run.stage_name(_run.stage()), I18n.t("Comparar"), func():
 		preload("res://scripts/ui/components/athlete_compare.gd").open([_run.fighter(red), _run.fighter(blue)])))
-	parent.add_child(FightKit.faceoff(world, _run.fighter(red), _run.fighter(blue), clampi(roundi(UILayout.viewport.y * 0.25), 150, 330) if UILayout.is_landscape() else 190, true, false, false, true))
+	parent.add_child(FightKit.faceoff(world, _run.fighter(red), _run.fighter(blue), (clampi(roundi(UILayout.viewport.y * 0.25), 150, 330) if UILayout.viewport.y > 640.0 else 118) if UILayout.is_landscape() else 190, true, false, false, true))
 	parent.add_child(UIKit.label("%s   ·   %s" % [Show.comp_name(_run.state.show.comp), Show.arena_line(_run.state.show.arena)], "Meta", true))
 	if done:
 		parent.add_child(UIKit.fit_font(UIKit.colored(_result(m), GOLD, "Section"), UITokens.F_CAPTION))
@@ -383,7 +383,7 @@ func _podium(parent: VBoxContainer) -> void:
 	var mine: bool = won == _run.state.me
 	parent.add_child(Page.heading(I18n.t("Campeão" if f.sex == "m" else "Campeã")))
 	var stage := Control.new()
-	stage.custom_minimum_size.y = clampf(UILayout.viewport.y * 0.46, 260.0, 560.0)
+	stage.custom_minimum_size.y = clampf(UILayout.viewport.y * 0.46, 260.0, 560.0) if UILayout.viewport.y > 640.0 else 206.0
 	stage.clip_contents = true
 	stage.draw.connect(func():
 		var s := stage.size

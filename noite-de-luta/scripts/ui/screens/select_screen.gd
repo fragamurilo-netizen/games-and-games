@@ -878,11 +878,15 @@ func _paint(i: int) -> void:
 
 func _fit_name(i: int) -> void:
 	var l := _names[i]
-	var px := clampi(int(l.size.y * 0.80), 24, 42)
+	# A altura vem da placa: a do próprio nome cresce com a letra anterior.
+	var room := _plates[i].size.y * 0.52
+	var px := clampi(int(room * 0.80), 24, 42)
 	var font := l.get_theme_font(&"font")
 	while px > 18 and font.get_string_size(l.text, 0, -1, px).x > l.size.x - 2:
 		px -= 1
 	l.add_theme_font_size_override(&"font_size", px)
+	l.size.y = room
+	l.position.y = roundf(4.0 + (room - l.size.y) * 0.5)
 
 
 func _set_badge(i: int) -> void:

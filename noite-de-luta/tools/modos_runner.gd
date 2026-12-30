@@ -43,9 +43,9 @@ func _run() -> void:
 
 
 func _loaded(screen: Variant) -> void:
-	for i in 3000:
-		if screen._loaded:
-			break
+	# O limite é em tempo: sem desenhar, milhares de quadros passam antes de o elenco chegar.
+	var limit := Time.get_ticks_msec() + 60000
+	while not screen._loaded and Time.get_ticks_msec() < limit:
 		await get_tree().process_frame
 	_check(screen._loaded, "Elencos prontos")
 	await _frames(6)

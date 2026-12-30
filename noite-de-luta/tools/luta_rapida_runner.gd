@@ -6,9 +6,9 @@ const Screen := preload("res://scripts/ui/screens/select_screen.gd")
 
 
 func _wait_ready(screen: Screen) -> void:
-	for i in 3000:
-		if screen._loaded:
-			break
+	# O limite é em tempo: sem desenhar, milhares de quadros passam antes de o elenco chegar.
+	var limit := Time.get_ticks_msec() + 60000
+	while not screen._loaded and Time.get_ticks_msec() < limit:
 		await get_tree().process_frame
 	_check(screen._loaded, "Elencos prontos")
 	await _frames(6)
@@ -171,7 +171,8 @@ func _finish(fight: FightScreen) -> void:
 
 func _close() -> void:
 	# A leitura de retratos roda em segundo plano: fechar no meio dela derruba o processo.
-	for i in 900:
+	var limit := Time.get_ticks_msec() + 20000
+	while Time.get_ticks_msec() < limit:
 		if not HumanPortrait._running and HumanPortrait._queue.is_empty() and Portraits.pending() == 0:
 			break
 		await get_tree().process_frame
