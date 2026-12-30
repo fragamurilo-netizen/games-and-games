@@ -70,8 +70,8 @@ static func listar(t: Tela) -> Control:
 static func _cartao(t: Tela, id: String, sala: String) -> Control:
 	var m := t.m
 	var p := m.pessoa(id)
-	var w := 198
-	var foto := Retrato.novo(m, id, w, 226)
+	var w := 174 if Ui.cel else 198      # no celular cabem dois por linha
+	var foto := Retrato.novo(m, id, w, roundi(w * 1.14))
 	var nome := Ui.corta(Ui.tit(p.nome, 28, CREME))
 	nome.tooltip_text = p.nome
 	var base := Ui.coluna([foto], 2)
@@ -87,7 +87,7 @@ static func _cartao(t: Tela, id: String, sala: String) -> Control:
 	elif sala == "memorial":
 		info.add_child(Ui.rot("Ficção" if p.ficticio else "Arquivo histórico", 14, COBRE))
 	else:
-		info.add_child(Ui.rot("Reputação %d   Público %d" % [roundi(Trajetoria.reputacao(m, id)), roundi(Trajetoria.popularidade(m, id))], 13, Ui.destaque, true))
+		info.add_child(Ui.rot("Reputação %d   Público %d" % [roundi(Trajetoria.reputacao(m, id)), roundi(Trajetoria.popularidade(m, id))], 13, Ui.destaque, true, Ui.cel))
 	base.add_child(Ui.margem(info, 9, 5, 9, 10))
 	var acao := func():
 		t.est.ficha = "conversa" if Trajetoria.pode_conversar(m, id) else "trajeto"

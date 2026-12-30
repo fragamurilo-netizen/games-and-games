@@ -44,7 +44,7 @@ static func filme(t: Tela,f: Dictionary,k: int)->Control:
 		if Trucagem.anotar(t.m,f,k,e):t._guardar()
 	var box:=Ui.coluna([Ui.rot("Efeito da cena",17,Ui.TINTA,true)],10)
 	var g:=Ui.grade(3,[],6)
-	for tipo in Trucagem.ELENCO:
+	for tipo in Trucagem.elenco():
 		var btn:=Ui.bot(Trucagem.ELENCO[tipo],alterar.bind(tipo,"tipo"))
 		Ui.marca(btn,tipo==e.tipo)
 		var motivo:=Trucagem.impedimento(t.m,f,tipo)
@@ -60,7 +60,7 @@ static func filme(t: Tela,f: Dictionary,k: int)->Control:
 		f.corte.get("efeitos",{}).erase(str(k))
 		t._guardar()))
 	var aviso:=Trucagem.impedimento(t.m,f,"gore")
-	box.add_child(Ui.rot(("Gore e nudez   ·   "+aviso if aviso else "Gore e nudez só entram quando escolhidos.")+" Na aba Trailer, defina o efeito de cada corte separadamente.",14,Ui.CINZA,false,true))
+	if Bastidores.niveis().size() > 2: box.add_child(Ui.rot(("Gore e nudez   ·   "+aviso if aviso else "Gore e nudez só entram quando escolhidos.")+" Na aba Trailer, defina o efeito de cada corte separadamente.",14,Ui.CINZA,false,true))
 	return Ui.linha([Ui.enche(painel,1.15),Ui.enche(Tela.rola("efeitos",box))],24)
 
 static func trailer(t: Tela,f: Dictionary,tr: Dictionary,i:int)->Control:
@@ -74,6 +74,6 @@ static func trailer(t: Tela,f: Dictionary,tr: Dictionary,i:int)->Control:
 				return
 		op[k]=v
 		if Trucagem.trailer(t.m,f,tr,i,op):SalaTrailer._mudou(t,f)
-	var l:=Ui.linha([Ui.rot("Efeito",14,Ui.CINZA),Ui.cresce(lista(Trucagem.ELENCO,op.tipo,definir.bind("tipo"))),Ui.rot("Clima",14,Ui.CINZA),Ui.cresce(lista(Trucagem.AR,op.ar,definir.bind("ar")))],8)
+	var l:=Ui.linha([Ui.rot("Efeito",14,Ui.CINZA),Ui.cresce(lista(Trucagem.elenco(),op.tipo,definir.bind("tipo"))),Ui.rot("Clima",14,Ui.CINZA),Ui.cresce(lista(Trucagem.AR,op.ar,definir.bind("ar")))],8)
 	var p:=Ui.linha([Ui.cresce(Ui.opcoes(Trucagem.LADO,op.lado,definir.bind("lado"))),Ui.cresce(Ui.opcoes(Trucagem.FORCA,op.forca,definir.bind("forca"))),Ui.cresce(Ui.opcoes(ENTRADA,op.entrada,definir.bind("entrada")))])
 	return Ui.coluna([l,p],5)

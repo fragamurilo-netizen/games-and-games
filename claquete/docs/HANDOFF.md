@@ -1,6 +1,6 @@
 # Handoff do Filmdom (antes, Claquete)
 
-Versão 1.9.0, 30/12/2026. Branch `claude/project-thread-cul3yb`, feita a partir da `claude/project-thread-urd7pm` (1.8.0, PR 342), que contém a PR 334. Nada foi juntado na `main`: isso depende de um pedido da pessoa. Regras e receitas em `AGENTS.md`; veja também [design](GDD.md), [cobertura](COBERTURA.md) e [medições](DESEMPENHO.md).
+Versão 1.9.0, 30/12/2026. A 1.9.0 está na `main` pela PR 359 (contém as PRs 342 e 334). Os ajustes para a Play Store vêm em outra PR, da branch `claude/project-thread-cul3yb`. Juntar na `main` depende de um pedido da pessoa. Regras e receitas em `AGENTS.md`; veja também [design](GDD.md), [cobertura](COBERTURA.md) e [medições](DESEMPENHO.md).
 
 ## Novidades da 1.9: Android, três idiomas e edição da loja
 
@@ -14,9 +14,13 @@ Versão 1.9.0, 30/12/2026. Branch `claude/project-thread-cul3yb`, feita a partir
 - **Celular.** `Ui.cel` liga a interface de toque: Android, ou `-- --celular --entalhe=34,16` no PC. Folhas de baixo para cima em `FolhaCel`; medidas e áreas seguras em `Cel`. Fotos: `tools/fotos_cel.sh` (`LG=en`, `CLARO=1`, `TELA=360x640`). Dedo de verdade, com alvos e rolagem: `tools/toque.sh`.
 - **Idiomas.** O texto do código continua em português e é a chave. `Fala` traduz no caminho do Godot; texto desenhado à mão passa por `Fala.t`. Frase com `%s` vira molde. Texto novo: acrescente `português`, inglês e espanhol nos catálogos e rode `--tool=teste --so=idiomas`. `--idioma=en --faltas` anota o que ficou sem tradução. Pintura com palavra: `LINGUA=en node tools/telao/gera.js nome`.
 - **Loja.** Só existe com a etiqueta `loja` do preset Android. `loja_teste` faz os botões funcionarem sem cobrar. Para ver no PC: `-- --celular --loja`. Produtos para criar na Play: `carreira_completa` (não consumível) e `aporte_1`, `aporte_2`, `aporte_3`, `carta_prestigio` (consumíveis). O limite vale também para O Último Rolo, que é uma carreira comum a partir de 2012. Teste: `--so=loja`.
-- **Edição da loja.** `bash tools/loja/edicao_loja.sh PASTA [teste]` copia o projeto e troca os nomes das pessoas. O projeto em si não muda. Títulos de filmes, estúdios, prêmios e festivais reais continuam. Exporte a cópia pelo preset `Android`. Pacote `com.gameoverdrive.filmdom`, versão 1.9.0, código 1; o próximo APK precisa de código maior.
+- **Edição da loja.** `bash tools/loja/edicao_loja.sh PASTA [teste]` copia o projeto e troca os nomes das pessoas. O projeto em si não muda. Títulos de filmes, estúdios, prêmios e festivais reais continuam. Exporte a cópia pelo preset `Android`. Pacote `com.gameoverdrive.filmdom`, versão 1.9.0, código 2; o próximo arquivo precisa de código maior.
 - **Chave.** O Filmdom tem chave própria, guardada fora do GitHub, na pasta privada do projeto. Não use a do Cage Pulse.
-- **Falta.** Testar num celular de verdade, fazer o App Bundle com o plugin de compras ligado e criar os produtos na Play Console.
+- **App Bundle.** `bash tools/loja/edicao_loja_aab.sh PASTA`, numa cópia feita por `edicao_loja.sh`, instala o modelo Android do Godot, liga o plugin de compras e exporta o `.aab` assinado. O cabeçalho do script diz quais variáveis ele lê. Nunca suba um arquivo assinado com outra chave.
+- **O que só a edição da loja limita.** O estilo dos bastidores para em "Com polêmicas" (sem temas adultos) e a mesa de efeitos esconde sangue e nudez, para bater com a classificação declarada no Google. O PC continua com tudo. Palavrões em títulos reais saem mascarados por `aplica_nomes.py`.
+- **Estúdio da avaliação.** Quem analisa o jogo no Google não pode comprar: um estúdio com um nome secreto não trava na semana 104. O código guarda só o resumo (`Loja.AVALIACAO`); o nome fica na pasta privada da chave.
+- **Privacidade.** O menu do celular abre a política publicada em `docs/filmdom/privacidade` do site.
+- **Falta.** Testar num celular de verdade e fazer uma compra real no teste interno.
 
 ## Novidades da 1.8
 

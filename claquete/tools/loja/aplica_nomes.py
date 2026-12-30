@@ -113,6 +113,10 @@ grava("data/publico.json", pub)
 grava("data/edicao_loja.json", {"nomes": "parecidos"})
 velhos = {k for k in novo}
 sobra = [g[1] for g in gente if g[1] in velhos]
+# A classificação etária declarada na Play não cobre palavrão sexual: nos títulos reais ele sai com asteriscos.
+for p in ("data/mundo/filmes.json", "data/mundo/fontes_titulos.json"):
+    q = pasta / p
+    q.write_text(re.sub(r"(?i)\b(f)uck", r"\1**k", q.read_text(encoding="utf-8")), encoding="utf-8")
 print(f"{len(gente)} pessoas com nome novo; {len(sobra)} coincidem com o nome de outra pessoa real")
 if sobra:
     sys.exit("Nome real na base: " + ", ".join(sobra[:10]))

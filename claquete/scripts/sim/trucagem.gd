@@ -8,6 +8,12 @@ const FORCA := ["Sutil","Média","Intensa"]
 const ADULTOS := ["gore","nudez"]
 const PALCO := {"tipo":"","ar":"","lado":1,"forca":1,"entrada":0}
 
+## Os efeitos que aparecem para escolher: na edição da loja, os adultos nem são mostrados.
+static func elenco() -> Dictionary:
+	var d := ELENCO.duplicate()
+	if Bastidores.niveis().size() < 3: for k in ADULTOS: d.erase(k)
+	return d
+
 static func impedimento(m: Mundo, f: Dictionary, tipo: String) -> String:
 	if tipo not in ELENCO: return "Efeito desconhecido."
 	if tipo in ADULTOS:

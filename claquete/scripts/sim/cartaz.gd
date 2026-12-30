@@ -610,7 +610,10 @@ static func conceito(e: Dictionary) -> String:
 	var C: Dictionary = Banco.capas
 	var v := [C.composicoes[e.comp][0]]
 	if CapaReal.tem(e.comp):
-		var n := String(v[0]).trim_prefix("Cinema: ")
+		var n := String(v[0])
+		if n.begins_with("Cinema: "):   # traduz inteiro antes de tirar o começo: a chave do idioma é a frase toda
+			n = Fala.t(n)
+			n = n.substr(n.find(": ") + 2)
 		v = [n.left(1).to_upper() + n.substr(1)] + ([String(e.escola).to_lower()] if e.get("escola", "") != "" else [])
 	elif e.get("escola", "") != "": v = [e.escola, C.composicoes[e.comp][0].to_lower()]
 	if e.comp in ["motivo", "quadrinhos"] and e.motivo != "": v.append(Motivos.TODOS.get(e.motivo, "").to_lower())

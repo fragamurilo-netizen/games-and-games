@@ -281,7 +281,7 @@ func _escreve() -> void:
 		opt.editorial = linha.text)
 	_pauta(linha, 14)
 	_item(4, Ui.coluna([Pecas.maquina_forte("A linha editorial", 14), linha], 3))
-	_item(5, Ui.coluna([Pecas.maquina_forte("O que vira notícia, sempre com gente inventada", 14), _marcas([[0, "Só cinema"], [1, "Com polêmicas"], [2, "E temas adultos"]], criacao.bastidor, func(v): criacao.bastidor = v, Bastidores.NIVEIS.map(func(n): return n[1]))], 5))
+	_item(5, Ui.coluna([Pecas.maquina_forte("O que vira notícia, sempre com gente inventada", 14), _marcas([[0, "Só cinema"], [1, "Com polêmicas"], [2, "E temas adultos"]].slice(0, Bastidores.niveis().size()), mini(criacao.bastidor, Bastidores.niveis().size() - 1), func(v): criacao.bastidor = v, Bastidores.niveis().map(func(n): return n[1]))], 5))
 	var semente := EditorFundador.campo(criacao, "semente", 15, Callable(), "sorteada")
 	_pauta(semente, 13)
 	semente.clear_button_enabled = false

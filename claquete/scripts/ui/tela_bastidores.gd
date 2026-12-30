@@ -17,7 +17,7 @@ func monta() -> Control:
 	if not Bastidores.ligado(m):
 		var fila := Ui.linha([], 22)
 		var atual := int(m.bastidores.get("nivel", 0))
-		for i in Bastidores.NIVEIS.size():
+		for i in Bastidores.niveis().size():
 			var nome := Ui.tit(Bastidores.NIVEIS[i][0], 30)
 			nome.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			var cx := Ui.coluna([Gravura.nova(["cabine", "c_festa", "e_censura"][i], 210, 4), Ui.margem(Ui.coluna([Ui.sobretitulo("Como está agora" if i == atual else "Abrir assim", Ui.legivel(ROSA)), nome, Ui.rot(Bastidores.NIVEIS[i][1], 16, Ui.CINZA, false, true)], 4), 8, 4, 8, 8)], 8)
@@ -40,7 +40,7 @@ func monta() -> Control:
 
 func _niveis() -> Control:
 	var c := Ui.coluna([], 6)
-	for i in Bastidores.NIVEIS.size():
+	for i in Bastidores.niveis().size():
 		c.add_child(Ui.clicavel(Ui.coluna([Ui.rot(Bastidores.NIVEIS[i][0], 15, Ui.TINTA, true), Ui.rot(Bastidores.NIVEIS[i][1], 13, Ui.CINZA, false, true)], 1), func():
 			Bastidores.mudar_nivel(m, i)
 			jogo.atualizar(), int(m.bastidores.get("nivel", 0)) == i, 9, Ui.PAINEL2))
