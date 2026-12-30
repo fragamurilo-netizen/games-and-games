@@ -23,7 +23,7 @@ var _larg := 0.0               ## largura para a qual a barra foi arrumada
 var saldo_l: Label
 var lia_b: Button
 var conselho: PanelContainer
-var fita: HBoxContainer
+var fita: BoxContainer
 var fita_caixa: Control
 var letreiro: Letreiro
 var baixo: VBoxContainer
@@ -183,7 +183,7 @@ func _brasao() -> void:
 
 func _relogio() -> Control:
 	claquete = Claquete.new()
-	claquete.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: jogo.agenda())
+	claquete.gui_input.connect(func(e): if Ui.tocou(e): jogo.agenda())
 	var marcha := Ui.linha([], 3)
 	for x in [["pausa", 0, "Pausar (espaço)"], ["play", 1, "Velocidade normal (1)"], ["rapido", 2, "Rápido (2)"], ["turbo", 3, "Muito rápido (3)"]]:
 		var b := Ui.bot_ic(x[0], func(): jogo.define_veloc(x[1]), x[2], 18)
@@ -287,7 +287,7 @@ class Item extends Control:
 		if _luz == _alvo: set_process(false)
 
 	func _gui_input(e: InputEvent) -> void:
-		if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or e.is_action_pressed("ui_accept"):
+		if Ui.tocou(e) or e.is_action_pressed("ui_accept"):
 			accept_event()
 			acao.call()
 
@@ -637,7 +637,7 @@ class Letreiro extends Control:
 			queue_redraw()
 
 	func _gui_input(e: InputEvent) -> void:
-		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		if Ui.tocou(e):
 			jogo.ir("jornal")
 
 	func _draw() -> void:

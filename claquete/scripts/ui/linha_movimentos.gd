@@ -96,7 +96,7 @@ func _gui_input(e: InputEvent) -> void:
 		_sobre = _em(e.position)
 		mouse_default_cursor_shape = CURSOR_POINTING_HAND if _sobre >= 0 else CURSOR_ARROW
 		if a != _sobre: queue_redraw()
-	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+	elif Ui.tocou(e):
 		var i := _em(e.position)
 		if i >= 0 and clique.is_valid(): clique.call(_pistas[i][2].id)
 

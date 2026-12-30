@@ -11,7 +11,7 @@ var p: Dictionary
 var cena: CenaIso
 var brilho: Brilhos
 var lado: VBoxContainer        ## o miolo da coluna da direita
-var pe: HBoxContainer          ## botões
+var pe: BoxContainer          ## botões
 var passos := []               ## [[segundos até o próximo, Callable], ...]
 var no := -1
 var falta := 0.0

@@ -143,7 +143,7 @@ func _rede() -> Control:
 			c.add_child(r)
 			c.tooltip_text = "%s: %s" % [x[1], q.nome]
 			c.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-			c.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: jogo.abrir_pessoa(id))
+			c.gui_input.connect(func(e): if Ui.tocou(e): jogo.abrir_pessoa(id))
 			l.add_child(c)
 	if d.mentores:
 		var t := _rot("Aprendeu com %s" % ", ".join(d.mentores), 14, TINTA2, false, true)
@@ -367,7 +367,7 @@ class Foto extends Control:
 		create_tween().set_trans(Tween.TRANS_CUBIC).tween_method(func(k: float): _t = k; queue_redraw(), _t, v, 0.16)
 
 	func _gui_input(e: InputEvent) -> void:
-		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and acao.is_valid(): acao.call()
+		if Ui.tocou(e) and acao.is_valid(): acao.call()
 
 	func _draw() -> void:
 		var h := minf(size.y - 18.0, (size.x - 14.0) / 0.79)

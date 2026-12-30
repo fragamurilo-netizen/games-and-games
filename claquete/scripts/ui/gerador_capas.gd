@@ -1,5 +1,5 @@
 class_name GeradorCapas
-extends HBoxContainer
+extends BoxContainer
 ## O gerador de capas do ateliê: uma parede de cortiça com provas presas por tachinha, todas diferentes e com a nota do departamento.
 ## Dá para pedir outra década ou outro gênero, segurar partes da prancheta, guardar as melhores, pedir variações de uma e cruzar duas.
 
@@ -420,7 +420,7 @@ class Folha extends Control:
 		create_tween().tween_method(func(v): _k = v; queue_redraw(), _k, a, 0.13)
 
 	func _gui_input(ev: InputEvent) -> void:
-		if (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT) or ev.is_action_pressed("ui_accept"):
+		if Ui.tocou(ev) or ev.is_action_pressed("ui_accept"):
 			accept_event()
 			tocou.emit(ev is InputEventMouseButton and ev.double_click)
 

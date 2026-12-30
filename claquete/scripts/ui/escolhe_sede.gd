@@ -1,5 +1,5 @@
 class_name EscolheSede
-extends HBoxContainer
+extends BoxContainer
 ## Mapa consultivo, também usado ao transferir a sede. Nenhuma visita é debitada.
 
 const AGUA := EditorFundador.AGUA

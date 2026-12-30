@@ -456,7 +456,7 @@ class Folha extends Control:
 				_sob = s
 				mouse_default_cursor_shape = CURSOR_POINTING_HAND if s >= 0 else CURSOR_ARROW
 				queue_redraw()
-		elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		elif Ui.tocou(e):
 			var s := onde(e.position)
 			if s < 0: return
 			accept_event()

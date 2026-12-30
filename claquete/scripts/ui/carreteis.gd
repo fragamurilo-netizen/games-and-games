@@ -207,7 +207,7 @@ class Rolo extends Control:
 			if teclado: dono.fita.foca()
 
 	func _gui_input(e: InputEvent) -> void:
-		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		if Ui.tocou(e):
 			accept_event()
 			aciona()
 		elif e.is_action_pressed("ui_accept") or (e.is_action_pressed("ui_right") and etapa >= 0 and etapa < 4):

@@ -11,7 +11,7 @@ var fotografos: Array[Figurante] = []
 var fas: Array[Figurante] = []
 var carro: Sprite2D
 var flash_forte := 0.0
-var _placar: HBoxContainer
+var _placar: BoxContainer
 
 
 func monta() -> void:

@@ -16,6 +16,7 @@ const MODOS := {
 		"TINTA": "24161b", "CINZA": "5e4e4f", "APAGADO": "7a6866", "VINHO2": "a8263f", "BOM": "157a45", "MEDIO": "8c5a00", "RUIM": "b92c1b", "MAR": "d3e1e8", "TERRA": "b3a896"}}
 
 static var claro := false
+static var cel := false            ## interface de celular: tela em pé, dedo no lugar do mouse
 static var calmo := false          ## menos movimento: sem transições nem retratos que falam
 static var FUNDO: Color
 static var BARRA: Color        ## barra de cima e menu do lado
@@ -118,12 +119,12 @@ static func fonte_peso(peso: int) -> FontVariation:
 
 ## Pegador dos controles deslizantes, desenhado uma vez.
 static func _bolinha(miolo := AMARELO, borda := TINTA) -> ImageTexture:
-	var n := 20
+	var n := 30 if cel else 20
 	var im := Image.create(n, n, false, Image.FORMAT_RGBA8)
 	for y in n:
 		for x in n:
 			var d := Vector2(x + 0.5 - n / 2.0, y + 0.5 - n / 2.0).length()
-			im.set_pixel(x, y, Color(miolo if d < 5.5 else borda, clampf(9.5 - d, 0, 1)))
+			im.set_pixel(x, y, Color(miolo if d < n * 0.275 else borda, clampf(n * 0.475 - d, 0, 1)))
 	return ImageTexture.create_from_image(im)
 
 
@@ -150,7 +151,7 @@ static func ouro(estado := "normal") -> StyleBoxTexture:
 	s.texture = _ouros[estado]
 	s.set_texture_margin_all(12)
 	s.content_margin_left = 19; s.content_margin_right = 19
-	s.content_margin_top = 9; s.content_margin_bottom = 10
+	s.content_margin_top = 12 if cel else 9; s.content_margin_bottom = 13 if cel else 10
 	return s
 
 
@@ -199,6 +200,8 @@ static func tema() -> Theme:
 		n.shadow_size = 2
 		n.shadow_offset = Vector2(0, 1.5)
 		n.content_margin_left = 14; n.content_margin_right = 14
+		if cel:
+			n.content_margin_top = 11; n.content_margin_bottom = 11
 		var h: StyleBoxFlat = n.duplicate(); h.bg_color = SOBRE; h.border_color = Color(AMARELO, 0.75) if not claro else Color("c98a1c")
 		var p: StyleBoxFlat = n.duplicate(); p.bg_color = LINHA; p.shadow_size = 0
 		var d: StyleBoxFlat = n.duplicate(); d.bg_color = Color(BOTAO, 0.45); d.border_color = LINHA; d.shadow_size = 0
@@ -223,8 +226,8 @@ static func tema() -> Theme:
 	for i in ["grabber", "grabber_highlight", "grabber_disabled"]:
 		t.set_icon(i, "HSlider", _bolinha())
 	for tp in ["LineEdit", "TextEdit"]:
-		t.set_stylebox("normal", tp, caixa(CAMPO, 4, 9, BORDA))
-		t.set_stylebox("focus", tp, caixa(Color.TRANSPARENT, 4, 9, AMARELO))
+		t.set_stylebox("normal", tp, caixa(CAMPO, 4, 13 if cel else 9, BORDA))
+		t.set_stylebox("focus", tp, caixa(Color.TRANSPARENT, 4, 13 if cel else 9, AMARELO))
 		t.set_color("font_color", tp, TINTA)
 		t.set_color("font_placeholder_color", tp, APAGADO)
 		t.set_color("caret_color", tp, TINTA)
@@ -235,6 +238,7 @@ static func tema() -> Theme:
 	t.set_stylebox("background", "ProgressBar", caixa(CAMPO, 3))
 	t.set_stylebox("fill", "ProgressBar", caixa(AMARELO, 3))
 	t.set_constant("separation", "HBoxContainer", 10)
+	t.set_constant("separation", "BoxContainer", 10)
 	t.set_constant("separation", "VBoxContainer", 8)
 	t.set_constant("h_separation", "HFlowContainer", 8)
 	t.set_constant("v_separation", "HFlowContainer", 8)
@@ -244,6 +248,14 @@ static func tema() -> Theme:
 	t.set_color("font_color", "TooltipLabel", TINTA)
 	for e in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: t.set_color(e, "LinkButton", CINZA if e == "font_color" else TINTA)
 	t.set_font_size("font_size", "TooltipLabel", 15)
+	if cel:
+		t.set_font_size("font_size", "PopupMenu", 17)
+		t.set_constant("v_separation", "PopupMenu", 22)
+		t.set_constant("item_start_padding", "PopupMenu", 14)
+		t.set_constant("item_end_padding", "PopupMenu", 14)
+		for b in ["VScrollBar", "HScrollBar"]:      # com o dedo a barra só mostra onde a pessoa está
+			t.set_stylebox("scroll", b, caixa(Color.TRANSPARENT, 2, 1))
+			for e in ["grabber", "grabber_highlight", "grabber_pressed"]: t.set_stylebox(e, b, caixa(Color(APAGADO, 0.55), 2, 1))
 	t.set_stylebox("slider", "HSlider", caixa(CAMPO, 3, 3))
 	t.set_stylebox("grabber_area", "HSlider", caixa(Color("c2941a"), 3, 3))
 	t.set_stylebox("grabber_area_highlight", "HSlider", caixa(AMARELO, 3, 3))
@@ -336,14 +348,14 @@ static func bot_ic(icone: String, acao: Callable, dica := "", tam := 20, txt := 
 	if txt == "":
 		for e in ["normal", "hover", "pressed", "disabled"]:
 			var s: StyleBoxFlat = tema().get_stylebox(e, "Button").duplicate()
-			s.set_content_margin_all(8)
+			s.set_content_margin_all(12 if cel else 8)
 			b.add_theme_stylebox_override(e, s)
 	return b
 
 
 ## Escolha entre poucas opções, sempre à vista. itens: [texto, ...] ou [[valor, texto], ...]. Com quebra, desce de linha.
 static func escolha(itens: Array, atual: Variant, acao: Callable, tam := 15, quebra := false) -> Container:
-	var h: Container = fluxo([], 4) if quebra else linha([], 4)
+	var h: Container = fluxo([], 6 if cel else 4) if quebra or cel else linha([], 4)
 	for i in itens.size():
 		var v: Variant = itens[i][0] if itens[i] is Array else i
 		var t: String = itens[i][1] if itens[i] is Array else itens[i]
@@ -358,7 +370,8 @@ static func escolha(itens: Array, atual: Variant, acao: Callable, tam := 15, que
 
 
 ## Guias de uma tela: texto grande, a aberta sublinhada na cor do lugar. itens: [[valor, texto], ...]
-static func guias(itens: Array, atual: Variant, acao: Callable) -> HBoxContainer:
+static func guias(itens: Array, atual: Variant, acao: Callable) -> Control:
+	if cel: return Fichas.nova(itens, atual, acao)
 	var h := linha([], 2)
 	for x in itens:
 		var sim: bool = x[0] == atual
@@ -383,6 +396,8 @@ static func marca(b: Button, sim: bool) -> void:
 		var s := caixa(destaque if sim else BOTAO, 4, 6, destaque.lightened(0.2) if sim else BORDA)
 		if e == "hover" and not sim: s.bg_color = SOBRE
 		s.content_margin_left = 12; s.content_margin_right = 12
+		if cel:
+			s.content_margin_top = 10; s.content_margin_bottom = 10
 		b.add_theme_stylebox_override(e, s)
 	var c := (ESCURO if destaque.get_luminance() > 0.4 else Color.WHITE) if sim else TINTA
 	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
@@ -402,15 +417,16 @@ static func desliza(valor: float, minimo: float, maximo: float, passo: float, ac
 	s.min_value = minimo; s.max_value = maximo; s.step = passo; s.value = valor
 	cresce(s)
 	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	s.custom_minimum_size.x = 90
+	s.custom_minimum_size = Vector2(90, 40 if cel else 0)
 	s.value_changed.connect(acao)
 	return s
 
 
 # ---------------------------------------------------------------- arranjo
 
-static func linha(filhos := [], sep := 10) -> HBoxContainer:
-	var h := HBoxContainer.new()
+## No celular a linha pode virar coluna quando não cabe (Cel.cabe), e HBoxContainer não deixa mudar de direção.
+static func linha(filhos := [], sep := 10) -> BoxContainer:
+	var h: BoxContainer = BoxContainer.new() if cel else HBoxContainer.new()
 	h.add_theme_constant_override("separation", sep)
 	for f in filhos: h.add_child(f)
 	return h
@@ -484,7 +500,7 @@ static func rola(filho: Control) -> ScrollContainer:
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	enche(s)
 	var m := MarginContainer.new()
-	m.add_theme_constant_override("margin_right", 14)
+	m.add_theme_constant_override("margin_right", 0 if cel else 14)
 	cresce(m)
 	cresce(filho)
 	m.add_child(filho)
@@ -532,7 +548,7 @@ static func barra(v: float, cor := Color.TRANSPARENT, alt := 8.0) -> ProgressBar
 	return b
 
 
-static func medidor(nome: String, v: float, largura := 150) -> HBoxContainer:
+static func medidor(nome: String, v: float, largura := 150) -> BoxContainer:
 	var n := rot(nome, 15, CINZA)
 	n.custom_minimum_size.x = largura
 	var num := rot(str(int(round(v))), 15, TINTA, true)
@@ -603,17 +619,30 @@ static func clicavel(filho: Control, acao: Callable, marcado := false, margem_ :
 	p.add_child(filho)
 	p.focus_mode = Control.FOCUS_ALL
 	p.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	p.mouse_entered.connect(func(): p.add_theme_stylebox_override("panel", sobre))
-	p.mouse_exited.connect(func(): p.add_theme_stylebox_override("panel", normal))
+	if cel: Cel.aperta(p, normal, sobre)
+	else:
+		p.mouse_entered.connect(func(): p.add_theme_stylebox_override("panel", sobre))
+		p.mouse_exited.connect(func(): p.add_theme_stylebox_override("panel", normal))
 	p.focus_entered.connect(func(): p.add_theme_stylebox_override("panel", caixa(sobre.bg_color, 4, margem_, AMARELO)))
 	p.focus_exited.connect(func(): p.add_theme_stylebox_override("panel", normal))
 	p.gui_input.connect(func(e):
-		if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or e.is_action_pressed("ui_accept"):
+		if Ui.tocou(e) or e.is_action_pressed("ui_accept"):
 			p.accept_event()
 			acao.call())
 	p.set_meta("acao", acao)
 	_soltar(filho)
 	return p
+
+
+## O toque de quem joga: no computador vale ao apertar; no celular, ao soltar, e só se o dedo não andou nem ficou segurando.
+static var _dedo := Vector2.ZERO
+static func tocou(e: InputEvent) -> bool:
+	if not e is InputEventMouseButton or e.button_index != MOUSE_BUTTON_LEFT: return false
+	if not cel: return e.pressed
+	if e.pressed:
+		_dedo = e.global_position
+		return false
+	return _dedo.distance_to(e.global_position) < Cel.FOLGA and not Cel.segurou
 
 
 static func _soltar(c: Node) -> void:

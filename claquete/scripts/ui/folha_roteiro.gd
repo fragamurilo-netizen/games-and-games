@@ -32,7 +32,7 @@ static func monta(m: Mundo, r: Dictionary, resumo := false) -> VBoxContainer:
 
 
 ## Rótulo no alto da linha e texto que quebra ao lado.
-static func _par(a: Control, b: Control) -> HBoxContainer:
+static func _par(a: Control, b: Control) -> BoxContainer:
 	a.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	return Ui.linha([a, b], 8)

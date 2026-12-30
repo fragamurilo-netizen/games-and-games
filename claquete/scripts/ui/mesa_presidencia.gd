@@ -186,7 +186,7 @@ class Pagina extends Control:
 		focus_exited.connect(queue_redraw)
 
 	func _gui_input(e: InputEvent) -> void:
-		if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or e.is_action_pressed("ui_accept"):
+		if Ui.tocou(e) or e.is_action_pressed("ui_accept"):
 			accept_event()
 			Sons.toque("papel")
 			acao.call()
@@ -355,7 +355,7 @@ class Recado extends PanelContainer:
 		_s.shadow_size = 8 if sim else 4
 
 	func _gui_input(e: InputEvent) -> void:
-		if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or e.is_action_pressed("ui_accept"):
+		if Ui.tocou(e) or e.is_action_pressed("ui_accept"):
 			accept_event()
 			Sons.toque("papel")
 			v[2].call()
@@ -430,7 +430,7 @@ class Objeto extends Control:
 		x._g.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 		x._g.tooltip_text = dica
 		x._g.gui_input.connect(func(e):
-			if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			if Ui.tocou(e):
 				x._g.accept_event()
 				acao.call())
 		x.add_child(x._g)

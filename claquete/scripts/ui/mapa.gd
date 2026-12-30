@@ -256,7 +256,7 @@ func _gui_input(e: InputEvent) -> void:
 		_sobre = "" if _marca >= 0 else _pais_em(e.position)
 		mouse_default_cursor_shape = CURSOR_POINTING_HAND if (_marca >= 0 and marcas[_marca].has("acao")) or (_sobre != "" and clique.is_valid()) else CURSOR_ARROW
 		if antes != [_sobre, _marca]: queue_redraw()
-	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+	elif Ui.tocou(e):
 		if _marca >= 0 and marcas[_marca].has("acao"): marcas[_marca].acao.call()
 		elif _sobre != "" and clique.is_valid(): clique.call(_sobre)
 

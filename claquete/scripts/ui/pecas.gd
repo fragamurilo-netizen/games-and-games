@@ -187,7 +187,7 @@ static func linha_papel(filho: Control, acao: Callable, dica := "") -> PanelCont
 	p.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	for x in [["mouse_entered", sobre], ["mouse_exited", normal], ["focus_entered", sobre], ["focus_exited", normal]]: p.connect(x[0], func(): p.add_theme_stylebox_override("panel", x[1]))
 	p.gui_input.connect(func(e):
-		if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or e.is_action_pressed("ui_accept"):
+		if Ui.tocou(e) or e.is_action_pressed("ui_accept"):
 			p.accept_event()
 			acao.call())
 	p.set_meta("acao", acao)
@@ -249,5 +249,5 @@ static func ajuste(nome: String, valor: float, a: float, b: float, passo: float,
 	return Ui.linha([Ui.larg(Ui.rot(nome, 15, Ui.CINZA), larg), s, num], 10)
 
 
-static func corpo_icone(ic: String, txt: String, cor := Ui.CINZA, tam := 14) -> HBoxContainer:
+static func corpo_icone(ic: String, txt: String, cor := Ui.CINZA, tam := 14) -> BoxContainer:
 	return Ui.linha([Icone.no(ic, tam + 2, cor), Ui.rot(txt, tam, cor)], 6)

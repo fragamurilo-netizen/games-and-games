@@ -104,7 +104,7 @@ func _toque(c: Control, d: Dictionary) -> Control:
 	c.mouse_filter = MOUSE_FILTER_STOP
 	c.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	c.tooltip_text = "Abrir a ficha"
-	c.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: ac.call())
+	c.gui_input.connect(func(e): if Ui.tocou(e): ac.call())
 	return c
 
 

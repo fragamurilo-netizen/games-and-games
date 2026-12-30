@@ -8,7 +8,7 @@ var est := {}              ## o que a pessoa escolheu neste lugar; sobrevive a s
 var _raiz: Control
 var _barra_alta: MarginContainer
 var _barra_nova := false
-var _atalhos: HBoxContainer
+var _atalhos: BoxContainer
 var _arma := ""            ## atalho caro que espera o segundo clique
 
 
@@ -99,14 +99,49 @@ func refaz() -> void:
 	_raiz = monta()
 	add_child(_raiz)
 	_raiz.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	_raiz.minimum_size_changed.connect(jogo._ajusta_pagina)
-	jogo._ajusta_pagina()
+	if Ui.cel:
+		_raiz.minimum_size_changed.connect(_encaixa_cel, CONNECT_DEFERRED)
+		if not resized.is_connected(_encaixa_cel): resized.connect(_encaixa_cel)
+		_encaixa_cel()
+	else:
+		_raiz.minimum_size_changed.connect(jogo._ajusta_pagina)
+		jogo._ajusta_pagina()
 	if is_instance_valid(_atalhos): _enche_atalhos()
-	if rol.size(): repoe.call_deferred(rol)
+	if rol.size() and not Ui.cel: repoe.call_deferred(rol)
+
+
+# ---------------------------------------------------------------- celular
+
+## Faz a tela caber na coluna e diz à página a altura que ela tem.
+func _encaixa_cel() -> void:
+	if not is_instance_valid(_raiz) or not is_inside_tree(): return
+	var w: float = size.x if size.x > 50.0 else jogo.size.x - Cel.MARGEM * 2.0
+	Cel.cabe(_raiz, w)
+	custom_minimum_size.y = _raiz.get_combined_minimum_size().y
+
+
+## Comandos presos ao pé da página do celular. As telas que têm um passo principal sobrescrevem.
+func pe_cel() -> Control: return null
+
+
+## O Voltar do celular dentro da tela: devolve se havia o que fechar aqui antes de sair do lugar.
+func recua() -> bool: return false
+
+
+func atalhos_cel() -> Array: return Atalhos.lista(m, str(get_meta("lugar", "")), str(est.get("filme", jogo.filme_sel)))
+
+
+func usa_cel(a: Dictionary) -> void:
+	_arma = a.id      # a folha já mostrou o preço
+	_usa_atalho(a)
 
 
 func rolagens() -> Dictionary:
 	var v := {}
+	if Ui.cel and is_instance_valid(jogo._pagina):
+		for s in jogo._pagina.find_children("*", "ScrollContainer", true, false):
+			if s.has_meta("nome") and s.get_meta("nome") == "pagina": v.pagina = s.scroll_vertical
+		return v
 	for s in find_children("*", "ScrollContainer", true, false):
 		if s.has_meta("nome"): v[s.get_meta("nome")] = s.scroll_vertical
 	return v
@@ -152,7 +187,10 @@ func filme_em_foco(fs: Array) -> Dictionary:
 
 
 ## Coluna da esquerda com largura fixa e o resto do espaço para o conteúdo.
-static func dividir(esq: Control, dir: Control, largura := 380.0, sep := 18) -> HBoxContainer:
+static func dividir(esq: Control, dir: Control, largura := 380.0, sep := 18) -> BoxContainer:
+	if Ui.cel:
+		var v := Ui.coluna([Ui.cresce(esq), Ui.cresce(dir)], 16)
+		return v
 	esq.custom_minimum_size.x = largura
 	esq.size_flags_horizontal = Control.SIZE_FILL
 	esq.size_flags_vertical = Control.SIZE_EXPAND_FILL

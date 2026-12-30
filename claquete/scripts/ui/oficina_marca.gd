@@ -56,7 +56,7 @@ func _cria() -> void:
 	tela.mouse_filter = MOUSE_FILTER_STOP
 	tela.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	tela.tooltip_text = "Clique para repetir a abertura"
-	tela.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: tela.repetir())
+	tela.gui_input.connect(func(e): if Ui.tocou(e): tela.repetir())
 	esquerda = Ui.painel(_letreiro(), 16)
 	direita = Ui.painel(_cabine(), 16)
 	mesa = Ui.painel(Control.new(), 14)

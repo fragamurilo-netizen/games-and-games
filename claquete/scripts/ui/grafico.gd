@@ -103,7 +103,7 @@ static func _num(v: float) -> String:
 
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion: queue_redraw()
-	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and op.has("acao"):
+	elif Ui.tocou(e) and op.has("acao"):
 		var q: Variant = _perto()
 		if q != null: op.acao.call(q)
 

@@ -53,9 +53,9 @@ const CURTOS := {
 
 var m: Mundo
 var lote: Lote
-var hud: Hud
+var hud                    ## Hud no computador, HudCel no celular
 var telao: Telao           ## cenário pintado do lugar aberto
-var lia: PainelLia         ## gaveta da assistente
+var lia: PanelContainer         ## gaveta da assistente
 var local := ""            ## lugar aberto; vazio quando está no lote
 var filme_sel := ""
 var pessoa_sel := ""
@@ -86,10 +86,12 @@ func _ready() -> void:
 		if a.begins_with("--"):
 			var kv := a.substr(2).split("=", true, 1)
 			args[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	if Cel.vale(args): Cel.liga(get_window(), args)
 	theme = Ui.tema()
 	if args.has("tool"):
 		get_tree().quit(await load("res://scripts/ferramentas/ferramentas.gd").new().rodar(args.tool, args, self))
 		return
+	get_tree().quit_on_go_back = false
 	Sons.liga(get_tree())
 	var vieram := Mudanca.ao_abrir()
 	if prefs.load(PREFS) != OK: prefs.clear()
@@ -100,8 +102,10 @@ func _ready() -> void:
 
 
 func _notification(o: int) -> void:
-	if o == NOTIFICATION_WM_CLOSE_REQUEST and m and m.fim == "":
+	if o in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED] and m and m.fim == "":
 		m.salvar()
+	if o == NOTIFICATION_APPLICATION_PAUSED and m and is_instance_valid(hud): define_veloc(0)
+	if o == NOTIFICATION_WM_GO_BACK_REQUEST: recua()
 	if o == NOTIFICATION_APPLICATION_FOCUS_OUT and prefs:
 		if m and is_instance_valid(hud) and Opcoes.ler(self, "pausa_foco") and veloc > 0:
 			define_veloc(0)
@@ -169,6 +173,25 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
+## O botão Voltar do celular: fecha o que está por cima, depois a tela, e só no começo abre a pausa.
+func recua() -> void:
+	if m == null:
+		if is_instance_valid(camada) and camada.visible: _fecha_camada()
+		elif get_child_count() and get_child(0).has_method("recua"): get_child(0).recua()
+		return
+	if camada.visible:
+		if not camada.has_meta("fecha"): return
+		var n := camada.get_child(0) if camada.get_child_count() else null
+		if n is FolhaCel: n.fecha()
+		elif n and n.has_method("recua"): n.recua()
+		else: _fecha_camada()
+	elif lia.visible: lia.fecha()
+	elif hud.recolhe(): pass
+	elif is_instance_valid(tela_no) and local != "" and tela_no.recua(): pass
+	elif local != "": voltar()
+	else: menu_pausa()
+
+
 # ---------- partida
 
 func mostrar_menu() -> void:
@@ -200,7 +223,7 @@ func iniciar(mundo: Mundo) -> void:
 	lote.monta(m)
 	lote.abrir.connect(func(l): ir(l))
 	lote.pessoa.connect(func(id): abrir_pessoa(id))
-	hud = Hud.novo(self)
+	hud = HudCel.novo(self) if Ui.cel else Hud.novo(self)
 	telao = Telao.novo()
 	telao.visible = false
 	add_child(telao)
@@ -224,6 +247,7 @@ func iniciar(mundo: Mundo) -> void:
 	_aviso_g.custom_minimum_size = Vector2(106, 62)
 	aviso.add_child(Ui.linha([_aviso_g, aviso_l], 14))
 	aviso.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM, PRESET_MODE_MINSIZE, 46)
+	if Ui.cel: aviso.offset_top = -HudCel.baixo() - 40; aviso.offset_bottom = aviso.offset_top
 	aviso.grow_horizontal = GROW_DIRECTION_BOTH
 	aviso.grow_vertical = GROW_DIRECTION_BEGIN
 	aviso.mouse_filter = MOUSE_FILTER_IGNORE
@@ -256,7 +280,7 @@ func _mostra(t: String) -> void:
 	if novo and local == "":
 		define_veloc(0)
 		var p: String = LUGARES[t][3]
-		lote.centra(CenaIso.tela(Lote.LUGARES[p][0] + 9.0, Lote.LUGARES[p][1] + 7.0), 1.15)
+		if not Ui.cel: lote.centra(CenaIso.tela(Lote.LUGARES[p][0] + 9.0, Lote.LUGARES[p][1] + 7.0), 1.15)
 	if t in ["diretoria", "fundador", "escritorio", "roteiros", "elenco", "montagem", "atelie", "cinemateca"]: define_veloc(0)
 	local = t
 	_monta_tela()
@@ -299,7 +323,7 @@ func fechar() -> void:
 	_caixa_tela.visible = false
 	telao.esconde()
 	lote.visible = true
-	lote.centra(CenaIso.tela(60, 53), 0.56)
+	if not Ui.cel: lote.centra(CenaIso.tela(60, 53), 0.56)
 	atualizar()
 
 
@@ -368,6 +392,9 @@ func _monta_tela() -> void:
 	tela_no.est = estado(local)
 	tela_no.set_meta("lugar", local)
 	Ui.enche(tela_no)
+	if Ui.cel:
+		_pagina_cel(rol)
+		return
 	var alto := Ui.coluna([_cabecalho()], 6)
 	var extra: Control = tela_no.cabeca()
 	if extra: alto.add_child(extra)
@@ -389,10 +416,52 @@ func _monta_tela() -> void:
 	_camada()
 
 
+## No celular a página é uma coluna só: as abas presas no alto e o resto rolando sob o dedo.
+func _pagina_cel(rol: Dictionary) -> void:
+	var tudo := Ui.coluna([], 0)
+	var extra: Control = tela_no.cabeca()
+	if extra: tudo.add_child(Ui.margem(extra, 0, 6, 0, 8))
+	var rola := ScrollContainer.new()
+	rola.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rola.set_meta("nome", "pagina")
+	Ui.enche(rola)
+	corpo = Ui.margem(tela_no, Cel.MARGEM, 6, Cel.MARGEM, 44)
+	Ui.enche(corpo)
+	rola.add_child(corpo)
+	tudo.add_child(rola)
+	var baixo: Control = tela_no.pe_cel()
+	if baixo:
+		var p := PanelContainer.new()
+		var s := Ui.caixa(Color(Ui.BARRA, 0.96), 0, 0)
+		s.border_width_top = 1
+		s.border_color = Ui.LINHA
+		p.add_theme_stylebox_override("panel", s)
+		p.add_child(Ui.margem(baixo, Cel.MARGEM, 10, Cel.MARGEM, 34))
+		tudo.add_child(p)
+	_caixa_tela.add_child(tudo)
+	_pagina = tudo
+	tudo.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	tudo.offset_top = HudCel.alto()
+	tudo.offset_bottom = -HudCel.baixo()
+	telao.define_topo(HudCel.alto() + (54.0 if extra else 0.0))
+	if rol.size(): _repoe_cel.call_deferred(weakref(rola), int(rol.get("pagina", 0)))
+	hud.modo(false)
+	lote.visible = false
+	hud.atualiza()
+	lia.atualiza()
+	_camada()
+
+
+func _repoe_cel(ref: WeakRef, y: int) -> void:
+	for i in 2: await get_tree().process_frame
+	var r := ref.get_ref() as ScrollContainer
+	if r: r.scroll_vertical = y
+
+
 ## A página ocupa o espaço ao lado do menu. Com a interface grande ou a janela estreita ela encolhe só o que falta,
 ## para nenhum número ou botão sair da tela.
 func _ajusta_pagina() -> void:
-	if not is_instance_valid(_pagina): return
+	if not is_instance_valid(_pagina) or Ui.cel: return
 	var sobra := Vector2(_caixa_tela.size.x - hud.lado(), _caixa_tela.size.y - Hud.ALTO)
 	var quer := maxf(LARGURA_BOA, _pagina.get_combined_minimum_size().x)
 	if is_instance_valid(tela_no) and is_instance_valid(tela_no._raiz): quer = maxf(quer, tela_no._raiz.get_combined_minimum_size().x + 40.0)
@@ -421,10 +490,11 @@ func avisar(t: String, arte := "") -> void:
 	aviso_l.text = t
 	aviso_l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	aviso_l.custom_minimum_size.x = 0.0
-	if aviso_l.get_minimum_size().x > 760.0:
+	var cabe := size.x - 60.0 if Ui.cel else 760.0
+	if aviso_l.get_minimum_size().x > cabe:
 		aviso_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		aviso_l.custom_minimum_size.x = 760.0
-	_aviso_g.visible = arte != "" and Gravura.existe(arte)
+		aviso_l.custom_minimum_size.x = cabe
+	_aviso_g.visible = not Ui.cel and arte != "" and Gravura.existe(arte)
 	if _aviso_g.visible: _aviso_g.troca(arte)
 	aviso.reset_size()
 	aviso.visible = true
@@ -578,6 +648,9 @@ func por_cima() -> Control:
 
 
 func janela(conteudo: Control, largura := 640.0, fecha := false) -> void:
+	if Ui.cel:
+		FolhaCel.abrir(self, "", conteudo, fecha)
+		return
 	Ui.limpar(por_cima())
 	camada.visible = true
 	if fecha: camada.set_meta("fecha", true)
@@ -629,6 +702,9 @@ func assistente() -> void:
 ## Todos os lugares numa tela só.
 func central() -> void:
 	hud.recolhe()
+	if Ui.cel:
+		hud.etapa(0)
+		return
 	Central.abrir(self)
 
 
@@ -653,7 +729,7 @@ func troca_modo() -> void:
 ## Refaz a moldura e a tela sem mexer na partida.
 func remonta() -> void:
 	var aberta := lia.visible
-	var novo := Hud.novo(self)
+	var novo = HudCel.novo(self) if Ui.cel else Hud.novo(self)
 	hud.add_sibling(novo)
 	remove_child(hud)
 	hud.queue_free()
@@ -677,7 +753,7 @@ func _aplicar_preferencias() -> void:
 	AudioServer.set_bus_mute(0, volume == 0)
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxi(1, volume) / 100.0))
 	var modo := Window.MODE_FULLSCREEN if prefs.get_value("geral", "cheia", false) else Window.MODE_WINDOWED
-	if DisplayServer.get_name() != "headless" and (get_window().mode == Window.MODE_FULLSCREEN) != (modo == Window.MODE_FULLSCREEN):
+	if not OS.has_feature("mobile") and DisplayServer.get_name() != "headless" and (get_window().mode == Window.MODE_FULLSCREEN) != (modo == Window.MODE_FULLSCREEN):
 		get_window().mode = modo
 	get_window().content_scale_factor = clampf(float(prefs.get_value("geral", "escala", 100)) / 100.0, 0.9, 1.25)
 	Engine.max_fps = maxi(0, int(Opcoes.ler(self, "quadros")))
@@ -794,7 +870,7 @@ func _lembra(p: Dictionary) -> void:
 	foto.custom_minimum_size.x = 78
 	var txt := Ui.coluna([Ui.fixa(Ui.rot("O tempo está parado. Esperando sua decisão:", 13), Color("5a4214")), Ui.fixa(Ui.rot(p.titulo, 17, Ui.ESCURO, true), Ui.ESCURO)], 0)
 	txt.size_flags_vertical = SIZE_SHRINK_CENTER
-	var b := Ui.bot("Decidir agora", decidir_agora)
+	var b := Ui.bot("Decidir" if Ui.cel else "Decidir agora", decidir_agora)
 	b.size_flags_vertical = SIZE_SHRINK_CENTER
 	var c := PanelContainer.new()
 	var s := Ui.caixa(Ui.AMARELO, 5, 8)
@@ -807,5 +883,10 @@ func _lembra(p: Dictionary) -> void:
 	move_child(c, camada.get_index())
 	c.set_anchors_and_offsets_preset(PRESET_CENTER_TOP, PRESET_MODE_MINSIZE)
 	c.grow_horizontal = GROW_DIRECTION_BOTH
-	c.offset_top = 74
+	c.offset_top = HudCel.alto() + 8 if Ui.cel else 74
+	if Ui.cel:
+		foto.visible = false
+		c.offset_left = 10; c.offset_right = -10; c.anchor_left = 0.0; c.anchor_right = 1.0
+		Ui.cresce(txt)
+		Cel.cabe(c, size.x - 20.0)
 	_lembrete = c

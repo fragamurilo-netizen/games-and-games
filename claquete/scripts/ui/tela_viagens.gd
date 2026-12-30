@@ -361,5 +361,5 @@ func _carimbo(x: Dictionary, i: int) -> Control:
 		c.draw_set_transform(Vector2.ZERO))
 	if x.filme != "":
 		c.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-		c.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: jogo.abrir_obra(x.filme))
+		c.gui_input.connect(func(e): if Ui.tocou(e): jogo.abrir_obra(x.filme))
 	return c

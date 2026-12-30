@@ -113,7 +113,7 @@ func _faixa_calendario(P: Dictionary) -> Control:
 			var d: Dictionary = dados[i]
 			c.tooltip_text = "%s, %s\n%s" % [m.data_txt(d.s), String(Bilheteria.temporada(d.s % 52).nome).to_lower(), "\n".join(d.rivais.map(func(o): return "%s (%s)" % [o.titulo, Banco.genero(o.genero).to_lower()])) if d.rivais else "Nenhuma estreia forte"]
 			c.queue_redraw()
-		elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and dados[i].s >= livre:
+		elif Ui.tocou(e) and dados[i].s >= livre:
 			P.data = dados[i].s
 			refaz())
 	c.mouse_default_cursor_shape = CURSOR_POINTING_HAND

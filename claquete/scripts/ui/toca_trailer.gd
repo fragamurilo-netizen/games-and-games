@@ -1062,7 +1062,7 @@ func _comandos() -> Control:
 
 
 func _gui_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and pronto: pausa() if tocando else toca()
+	if Ui.tocou(e) and pronto: pausa() if tocando else toca()
 
 
 func _unhandled_key_input(e: InputEvent) -> void:

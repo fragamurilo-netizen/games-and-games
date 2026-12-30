@@ -266,7 +266,7 @@ func _cabe_nome() -> void:
 
 
 ## Quadradinhos de formulário, com o X feito à caneta.
-func _marcas(itens: Array, atual: Variant, acao: Callable, dicas := []) -> HBoxContainer:
+func _marcas(itens: Array, atual: Variant, acao: Callable, dicas := []) -> BoxContainer:
 	var h := Ui.linha([], 14)
 	for i in itens.size():
 		var q := Quadradinho.new()
@@ -533,7 +533,7 @@ class Carimbos extends Control:
 			_perto = _qual(e.position)
 			olhou.emit(_ids[_perto])
 			queue_redraw()
-		elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: escolheu.emit(_ids[_qual(e.position)])
+		elif Ui.tocou(e): escolheu.emit(_ids[_qual(e.position)])
 
 	func _draw() -> void:
 		var passo := size.x / _ids.size()

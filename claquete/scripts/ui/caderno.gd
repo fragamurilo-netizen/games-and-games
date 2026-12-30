@@ -14,7 +14,7 @@ static func _sorte() -> RandomNumberGenerator:
 
 
 ## Um campo de texto com dado do lado. gera() devolve um nome novo; mudou(texto) roda a cada troca.
-static func campo(texto: String, gera: Callable, mudou: Callable, dica := "", maximo := 44, extra: Control = null) -> HBoxContainer:
+static func campo(texto: String, gera: Callable, mudou: Callable, dica := "", maximo := 44, extra: Control = null) -> BoxContainer:
 	var x := LineEdit.new()
 	x.text = texto
 	x.placeholder_text = dica

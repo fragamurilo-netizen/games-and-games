@@ -340,7 +340,7 @@ func _linha(nome: String, a: Variant, b: Variant, txt: Callable, maior := 1) -> 
 func _placar(c: Control) -> Control:
 	var p := [0, 0]
 	for l in c.get_children():
-		if not l is HBoxContainer or l.get_child_count() != 3: continue
+		if not l is BoxContainer or l.get_child_count() != 3: continue
 		for k in 2: if l.get_child(k * 2).get_theme_color("font_color") in [Grafico.SERIE[0].lightened(0.25), Grafico.SERIE[1].lightened(0.2)]: p[k] += 1
 	var r := Ui.linha([Ui.tit(str(p[0]), 74, Grafico.SERIE[0].lightened(0.25)), Ui.tit("a", 34, Ui.CINZA), Ui.tit(str(p[1]), 74, Grafico.SERIE[1].lightened(0.2))], 20)
 	r.alignment = BoxContainer.ALIGNMENT_CENTER

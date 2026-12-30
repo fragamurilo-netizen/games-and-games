@@ -82,7 +82,7 @@ func _muda(sim: bool) -> void:
 
 
 func _gui_input(e: InputEvent) -> void:
-	if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or e.is_action_pressed("ui_accept"):
+	if Ui.tocou(e) or e.is_action_pressed("ui_accept"):
 		accept_event()
 		usa()
 
