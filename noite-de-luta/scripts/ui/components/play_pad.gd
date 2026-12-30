@@ -588,7 +588,7 @@ func tray_height() -> float:
 	if size.x > size.y:
 		return 0.0
 	var u := size.x / 720.0
-	return clampf(size.y * 0.33, 430.0 * u, 540.0 * u) if _touching() else 0.0
+	return clampf(size.y * 0.33, 452.0 * u, 540.0 * u) if _touching() else 0.0
 
 
 func _layout() -> void:
@@ -621,7 +621,7 @@ func _layout() -> void:
 			_spots.r3 = {"at": Vector2(420 * u, y + 62 * u), "r": 44 * u}
 			_spots.r1 = {"at": Vector2(536 * u, y + 62 * u), "r": 48 * u}
 			_spots.r2 = {"at": Vector2(654 * u, y + 62 * u), "r": 48 * u}
-			var low := y + 62 * u + (tray_height() - 62 * u) * 0.52
+			var low := y + 62 * u + (tray_height() - 62 * u) * 0.56
 			_spots.le = {"at": Vector2(134 * u, low), "r": 104 * u}
 			_spots.ld = {"at": Vector2(338 * u, low + 52 * u), "r": 74 * u}
 			diamond = Vector2(w - 158 * u, low)
