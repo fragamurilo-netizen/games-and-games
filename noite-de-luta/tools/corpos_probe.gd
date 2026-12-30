@@ -49,7 +49,7 @@ func _run() -> void:
 	print("PIOR DE CADA LANCE (cm dentro do outro corpo; à direita, a maior mudança de passada de uma junta em um quadro)")
 	for k: String in keys:
 		var q: Array = worst[k]
-		print("  %-34s %5.1f  %-58s %-5s  %4.1f %s q%d" % [k, q[0], q[1], "FALHA" if q[2] else "ok", q[3][0], q[3][1], q[3][2]])
+		print("  %-34s %5.1f  %-58s %-5s  %4.1f %s q%d" % [k, q[0], q[1], "FALHA" if q[2] else "ok", q[3][0], q[3][1], q[3][2]] + ("" if q[4][0] == INF else "  no contato: canela a %.1f, pé a %.1f" % q[4]))
 	print("corpos_probe: ", "%d falha(s)" % fails if fails else "ok")
 	quit(mini(fails, 1))
 
@@ -101,6 +101,7 @@ func _pair(n: int, list: Array, type: String) -> void:
 		var was := {}
 		var step := {}
 		var shake := [0.0, "", 0]
+		var touch := [INF, INF]
 		for tick in ticks:
 			st._process(DT)
 			view._process(DT)
@@ -120,6 +121,12 @@ func _pair(n: int, list: Array, type: String) -> void:
 								shake = [jerk, "AB"[i] + str(bone), tick]
 						step[key] = walk
 					was[key] = now
+			var cue := st.motion_cue()
+			if type == "golpe" and item.begins_with("chute") and String(cue.get("type", "")) == "golpe" and absf(float(cue.p) - float(cue.at)) < 0.035:
+				for i in 2:
+					skins[i].pose((view._figs[i].root as Node3D).transform)
+				touch[0] = minf(touch[0], skins[0].gap(skins[1], ["canela"]))
+				touch[1] = minf(touch[1], skins[0].gap(skins[1], ["pe"]))
 			if tick % 2:
 				continue
 			# Depois que os dois estão na lona a pose é do chão, que tem a própria prova.
@@ -154,7 +161,7 @@ func _pair(n: int, list: Array, type: String) -> void:
 			var names := pairs.keys()
 			names.sort_custom(func(x: String, y: String) -> bool: return pairs[x][0] > pairs[y][0])
 			print("%s %s: %s" % [spec[0], item, ", ".join(names.slice(0, 9).map(func(x: String) -> String: return "%s %.1f (q%d p%.2f)" % [x, pairs[x][0], pairs[x][1], pairs[x][2]]))])
-		worst["%s %s %s" % [spec[0], type, item]] = [top, what, bad, shake]
+		worst["%s %s %s" % [spec[0], type, item]] = [top, what, bad, shake, touch]
 		fails += int(bad)
 		view.queue_free()
 		await process_frame

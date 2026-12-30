@@ -4,6 +4,7 @@ extends SceneTree
 ## Distâncias na unidade da cabeça dos atletas fictícios. Os pares de
 ## golpes exercitam ataque, resposta e pivô nas duas bases e nos dois lados.
 const Mat := preload("res://scripts/ui/fight2d/mat_motion_2d.gd")
+const Corpos := preload("res://tools/corpos.gd")
 const TESTS := [
 	["jab","head","parry"], ["direto_cruzado","head",""], ["gancho","head","roll"],
 	["cruzado_corpo","body","cover"], ["jab_encontro","head",""], ["direto","head","slip"],
@@ -20,6 +21,7 @@ var stage: FightStage2D
 var arena: FightView3D
 var samples := {}
 var old_feet := {}
+var skins := {}
 var replay := []
 ## Medindo o desenho de lado (sem o 3D) ou o corpo em volume.
 var flat := false
@@ -160,10 +162,23 @@ func _leg(i: int, side: String, cue: Dictionary, j: Dictionary, o: Dictionary) -
 	radius += 0.216 if joint else 0.157
 	var diff := pt.distance_to(screen)/d.height_k-radius
 	var gap := tip.distance_to(target)/d.height_k-radius
-	_mean("3D_perna",absf(gap))
+	# A perna que bate encosta na pele do outro: medido na malha dos dois. A conta antiga, da canela até uma
+	# esfera no lugar do tronco, continua impressa sem limite, porque aceitava a perna por dentro do corpo.
+	_mean("3D_canela_esfera",absf(gap))
+	if not flat:
+		_mean("3D_perna",_skin_gap(i,["coxa","canela"] if joint else ["canela","pe"]))
 	_mean("2D_perna",absf(diff))
 	if "--detail" in OS.get_cmdline_user_args():
 		print("CHU %-24s 3D=%+.3f  2D=%+.3f  bacia=%s ponta=%s alvo=%s" % [cue.k+" "+cue.defense,gap,diff,_limb(i,side,Body3D.P_THIGH).snappedf(0.01),tip.snappedf(0.01),target.snappedf(0.01)])
+
+
+## Distância entre a pele da perna de quem bate e o corpo do outro, na unidade da cabeça.
+func _skin_gap(i: int, kinds: Array) -> float:
+	for k in 2:
+		if not skins.has(k):
+			skins[k] = Corpos.new(arena._figs[k].body, 180.0)
+		skins[k].pose((arena._figs[k].root as Node3D).transform)
+	return skins[i].gap(skins[1-i],kinds) / skins[i].cm / stage.rigs[1-i].height_k
 
 
 func _sample(cue: Dictionary, drawings: Array) -> void:
@@ -235,6 +250,7 @@ func _test(seed_: int, hz: int, div: String, lateral := false) -> void:
 	stage = FightStage2D.new()
 	stage.setup(w,a,b)
 	arena = FightView3D.new()
+	skins.clear()
 	arena.setup(stage)
 	root.add_child(arena)
 	arena.size = Vector2(root.size) if gallery!="" else Vector2(540,360)

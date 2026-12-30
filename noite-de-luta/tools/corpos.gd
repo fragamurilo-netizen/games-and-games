@@ -197,3 +197,22 @@ func into(foe: RefCounted) -> Array:
 			if worst > 0.0:
 				out.append([worst * cm, mine.name, his.name, spot])
 	return out
+
+
+## Menor distância em cm entre a pele das partes `kinds` deste atleta e o corpo do outro. Zero: encostou.
+func gap(foe: RefCounted, kinds: Array) -> float:
+	var least := INF
+	for mine in parts:
+		if mine.kind not in kinds:
+			continue
+		for his: Dictionary in foe.parts:
+			var rest: Transform3D = his.rest
+			if (mine.center as Vector3).distance_to(his.center) > float(mine.reach) + float(his.reach) + 1.0:
+				continue
+			for p: Vector3 in mine.skin:
+				var q := rest * p
+				if q.y > float(his.low) and q.y < float(his.high) and Vector2(q.x, q.z).length() <= float(his.radii[_cell(q, his.low, his.high)]):
+					return 0.0
+				for s: Vector3 in his.shell:
+					least = minf(least, q.distance_squared_to(s))
+	return sqrt(least) * cm
