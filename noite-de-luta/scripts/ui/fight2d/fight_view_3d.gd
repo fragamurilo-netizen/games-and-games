@@ -134,6 +134,7 @@ func setup(brain_: FightStage2D, org_color: Color = Color("#C8102E"), logo: Stri
 	# sem redimensionar o placar, as legendas e a área de toque.
 	_vp = SubViewport.new()
 	_vp.msaa_3d = FightQuality.MSAA[_quality.level]
+	_vp.mesh_lod_threshold = FightQuality.MESH_ERROR[_quality.level]
 	_vp.own_world_3d = true
 	_vp.gui_disable_input = true
 	_vp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
@@ -941,7 +942,9 @@ func _build_fighter(r: Rig2D) -> Dictionary:
 	_vp.add_child(_building)
 	var f := {"rig": r, "root": _building}
 	var is_ref := r.outfit in ["ref", "polo", "suit", "ring"]
+	Human3D.reduce = true
 	f["body"] = Human3D.make(r, _building)
+	Human3D.reduce = false
 	f["walking"] = r.outfit == "walk"
 	var dark := _mat(Color(0.06, 0.05, 0.05), 0.3)
 	var sph := _sphere()
@@ -1226,7 +1229,9 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	if bool(f.walking) != (r.outfit == "walk"):
 		f.body.skel.visible = false
 		f.body.skel.queue_free()
+		Human3D.reduce = true
 		f.body = Human3D.make(r, f.root)
+		Human3D.reduce = false
 		f.walking = r.outfit == "walk"
 		if f.hat != null:
 			f.hat.queue_free()
@@ -1957,6 +1962,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	f.frame_face = hf
 	body.pose_block(Body3D.B_HEAD, head, Basis(hf, hu, hf.cross(hu).normalized()),Vector3.ONE * head_scale)
 	body.settle(waist_pt, pair.get("head",head+hf*30.0*hr))
+	body.bound()
 	# A rigidez depende da carga deste quadro. Avaliar antes da expressão,
 	# mas após a correção dos pés e da guarda, inclusive ao rebobinar.
 	if not is_ref and not f.walking:
@@ -3451,6 +3457,8 @@ func _process(delta: float) -> void:
 		board.update_feed(brain.bug, _scene == "luta" and not brain._ended, brain.in_replay())
 	_aim(delta)
 	_effects.frame(brain._fx,brain.stains)
+	if LabTuning.on:
+		LabTuning.frame(self)
 	_hud.queue_redraw()
 
 
