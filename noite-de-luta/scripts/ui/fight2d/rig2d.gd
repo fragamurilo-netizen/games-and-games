@@ -15,6 +15,7 @@ extends RefCounted
 const FabricDynamics := preload("res://scripts/ui/fight2d/fabric_dynamics.gd")
 const DrapeMotion := preload("res://scripts/ui/fight2d/drape_motion.gd")
 const StyleMotion := preload("res://scripts/ui/fight2d/style_motion.gd")
+const PhotoHair := preload("res://scripts/ui/fight2d/photo_hair.gd")
 const MUSCLES := ["flex_na", "flex_fa", "push_na", "push_fa", "quad_nl", "quad_fl", "ham_nl", "ham_fl"]
 const KEYS := ["x", "y", "crouch", "sit", "rot", "torso", "head", "na_s", "na_e", "fa_s", "fa_e", "nl_h", "nl_k", "fl_h", "fl_k", "lz", "az", "zz", "orbit", "tw", "spine", "rib", "nl_pivot", "fl_pivot", "hair_lag", "cloth", "tail_root", "tail_tip", "fold_nl", "fold_fl", "hem_nl", "hem_fl", "beard_swing", "crown_lag", "cloth_lift", "tail_end", "tail_split", "vent_nl", "vent_fl", "curl_nl", "curl_fl", "strap", "crown_lift"] + FabricDynamics.KEYS + MUSCLES + ["tail_whip", "beard_tip"] + DrapeMotion.KEYS
 ## Comprimentos em U (U = tamanho da cabeça).
@@ -397,7 +398,28 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 	r.hair = r.face.get("hair", Color("#2A1D16"))
 	r.beard = r.face.get("beard_col", r.hair)
 	r._read_face()
-	r.tie = tie_of(int(r.face.ink_seed), f.is_female(), r.hair_shape)
+	if shown != "" and not r.face.has("real_key"):
+		var drawn_fall := float(HumanPortrait.pack(shown).get("barba_queda", 0.0)) if not f.is_female() else 0.0
+		if not f.is_female() and r.beard_kind <= HairShape.BD_STUBBLE and float(HumanPortrait.pack(shown).get("barba_vista", 0.0)) > 0.5:
+			# A foto mostra barba que a ficha não tem: sem isto ela acabava na borda do rosto fotografado.
+			r.face["beard"] = PhotoHair.SHORT_BEARD
+			r._read_face()
+		if r.has_beard and drawn_fall > 0.35:
+			# Barba cheia na foto tem volume na luta: o comprimento é o que passa do queixo.
+			r.beard_recipe = r.beard_recipe.duplicate()
+			r.beard_recipe["ln"] = maxf(float(r.beard_recipe.get("ln", 0.0)), lerpf(0.05, 0.19, smoothstep(0.35, 0.95, drawn_fall)))
+			r.beard_length = clampf(float(r.beard_recipe.ln) * 1.09, 0.0, 0.51)
+		var silver := PhotoHair.silver(f)
+		if silver >= 0.0:
+			r.face["gray"] = silver
+			if silver == 0.0 and r.has_beard:
+				r.beard_recipe = r.beard_recipe.duplicate()
+				r.beard_recipe.merge({"salt": 0.0, "chin_salt": 0.0, "wing": 0.0}, true)
+		var label := PhotoHair.cut(f)
+		r.tie = PhotoHair.tied(label, f.is_female(), int(r.face.ink_seed))
+		r.hair_shape = PhotoHair.gathered(r.hair_shape, label) if r.tie > 0 else PhotoHair.fit(r.hair_shape, label, r.face, HumanPortrait.pack(shown))
+	if r.tie == 0:
+		r.tie = tie_of(int(r.face.ink_seed), f.is_female(), r.hair_shape)
 	r.surface_row = physique_row(r.face)
 	r.fem = f.is_female()
 	if r.fem:

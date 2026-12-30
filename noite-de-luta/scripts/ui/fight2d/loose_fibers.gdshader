@@ -24,6 +24,7 @@ uniform sampler2D hair_photo : source_color, filter_linear_mipmap, repeat_disabl
 uniform float dyed = 0.;
 uniform vec3 hair_mean : source_color = vec3(.1);
 uniform vec3 photo_gain = vec3(1.);
+uniform vec3 photo_lift = vec3(0.);
 uniform vec4 photo_at; // centro do crânio em volta do osso e a escala do molde
 varying vec3 rooted;
 varying float kind;
@@ -121,7 +122,7 @@ void fragment() {
 			vec2 uv = vec2(.5 - rooted.z / 3.8, (9.75 - rooted.y) / 4.45);
 			own_tint = textureLod(hair_photo, uv, mix(4.2, 1.4, smoothstep(.2, 1., rooted.x))).rgb;
 			// A luz do estúdio clareia as pontas: fora da frente vale mais a cor média do cabelo.
-			own_tint = mix(own_tint, hair_mean, mix(.65, .25, smoothstep(.2, 1., rooted.x))) * photo_gain;
+			own_tint = (mix(own_tint, hair_mean, mix(.65, .25, smoothstep(.2, 1., rooted.x))) + photo_lift) * photo_gain;
 		}
 		vec3 pigment = mix(own_tint, streak.rgb, stripe * .172 * smoothstep(.08, .48, UV.y));
 		c = pigment * (.46 + .66 * lock + .54 * fine) * depth;
