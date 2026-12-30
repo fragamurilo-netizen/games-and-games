@@ -558,8 +558,16 @@ const SUB_VOLUME := 0.52
 const LINK_VOLUME := 0.44
 ## Quanto do golpe chega ao outro em pé e no chão. Baixou junto com o gasto de fôlego: com o tanque
 ## cheio por mais tempo, a mão continua pesada nos rounds do fim.
-const HIT_FORCE := 0.715
+const HIT_FORCE := 0.74
 const MAT_FORCE := 0.48
+## Quanto a iniciativa fica com quem tem mais ritmo (1 = na proporção do ritmo). Quem apanha também
+## responde: no UFC um lado quase nunca tenta mais que o dobro do outro.
+const RATE_SHARE := 0.35
+## Quanto a soma das vantagens rende cada vez menos na precisão em pé.
+const ACC_SOFT_UP := 1.0
+const ACC_SOFT_DOWN := 5.0
+## Postura mínima, por cima, para o golpe contar como significativo.
+const SIG_POSTURE := 0.65
 ## Nível dos dois, medido a partir de 62 pontos: no topo todo mundo sabe absorver, clinchar e tirar o
 ## pescoço, então a mesma mão machuca menos e o mesmo encaixe fecha menos. Embaixo é o contrário, como
 ## no circuito regional. Sem isto, o mundo que amadurece perde as decisões ano a ano (decade_gate).
@@ -988,8 +996,13 @@ func _reread() -> void:
 
 
 func _blank_stats() -> Dictionary:
-	return {"sig_att": 0, "sig_land": 0, "head": 0, "body": 0, "legs": 0, "kd": 0, "td_att": 0, "td": 0,
+	return {"sig_att": 0, "sig_land": 0, "soft_att": 0, "soft": 0, "head": 0, "body": 0, "legs": 0, "kd": 0, "td_att": 0, "td": 0,
 		"sub_att": 0, "sub_lock": 0, "ctrl": 0.0, "rev": 0, "adv": 0, "dmg": 0.0, "clean": 0, "glance": 0, "hurt": 0, "pressure": 0.0, "escapes": 0, "counters": 0, "linked": 0, "intercepts": 0, "turns": 0, "rides": 0}
+
+
+## Golpes que `i` acertou na cabeça, com os leves do chão: gira o lugar da marca no rosto.
+func _heads(i: int) -> int:
+	return int(s[i].total.head) + int(s[i].total.soft)
 
 
 func is_over() -> bool:
@@ -1912,7 +1925,8 @@ func _exchange(reopened := false) -> void:
 			var i := commentary_rng.randi_range(0, 1)
 			_log(i, "info", _say(["{a} finta e circula.", "{a} mede a distância.", "{a} corta o caminho de {b}.", "Estudo dos dois no centro do octógono."], i))
 		return
-	var att := 0 if rng.randf() < r[0] / tot else 1
+	var lead_rate := pow(r[0], RATE_SHARE)
+	var att := 0 if rng.randf() < lead_rate / maxf(0.001, lead_rate + pow(r[1], RATE_SHARE)) else 1
 	var d := 1 - att
 	s[0]["opening"] = 0.0
 	s[1]["opening"] = 0.0
@@ -3031,6 +3045,12 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	acc -= 0.048 * float(s[att]["effort"]) - 0.023 * float(s[d]["effort"])
 	if _pilot != null:
 		acc += _pilot.accuracy(self, att, kind, zone)
+	else:
+		# Cada vantagem soma menos que a anterior. No UFC, quem tenta uma dúzia de golpes quase
+		# nunca acerta menos de um em cinco (data/world/ufc_sample.json).
+		var plain := float(sp["acc"]) - 0.04
+		var swing := acc - plain
+		acc = maxf(plain * 0.5, plain + swing / (1.0 + absf(swing) * (ACC_SOFT_UP if swing > 0.0 else ACC_SOFT_DOWN)))
 	acc = clampf(acc, 0.05, 0.9)
 	# O mesmo alcance rege acerto, estatística, desgaste e animação.
 	# Sair da distância vale antes de qualquer resposta com contato.
@@ -3278,7 +3298,7 @@ func _absorb_body(d: int, kind: String, energy: float, quality: float, ground: b
 ## transfere mais energia. O inchaço continua aparecendo após a troca.
 func _absorb(d: int, dmg: float, quality: float, kind: String, ground: bool = false) -> float:
 	var state: Dictionary = s[d]
-	var site := FightDamage.location(kind, int(s[1 - d].total.head))
+	var site := FightDamage.location(kind, _heads(1 - d))
 	FightDamage.contusion(state, site, dmg, quality)
 	state.flurry = minf(4.0, float(state.flurry) + dmg * (0.48 + quality * 0.59))
 	var shock := dmg * (1.0 + float(state.head) * 0.38) * (1.3 - _at(d, "queixo") * 0.006)
@@ -3333,7 +3353,7 @@ func _recover_contact(st: Dictionary, dt: float) -> void:
 ## Um novo corte sobre tecido já atingido tem mais efeito que o
 ## mesmo toque de raspão numa área sem marcas. Sem sorteio adicional.
 func _cut_depth(d: int, kind: String, quality: float) -> float:
-	var site := FightDamage.location(kind, int(s[1 - d].total.head))
+	var site := FightDamage.location(kind, _heads(1 - d))
 	var worn := minf(1.0, float(s[d].marks[site]) + float(s[d].sites[site]))
 	return lerpf(0.70, 1.0, quality) + 0.14 * worn
 
@@ -3341,7 +3361,7 @@ func _cut_depth(d: int, kind: String, quality: float) -> float:
 ## O corte só reabre se houver contato na região. O fluxo local diminui com
 ## o tempo e o tratamento do corner sem apagar a marca na pele.
 func _bleeding(i: int, power: float, kind: String, new_cut: float = 0.0) -> void:
-	var site := FightDamage.location(kind, int(s[1 - i]["total"]["head"]))
+	var site := FightDamage.location(kind, _heads(1 - i))
 	var st: Dictionary = s[i]
 	if float(st.sites[site]) <= 0.0 and new_cut <= 0.0:
 		return
@@ -3975,7 +3995,7 @@ func _tick_clinch(dt: float) -> void:
 func _ground_actions() -> int:
 	var count := 0
 	for st: Dictionary in round_stats.back():
-		count += int(st["sig_land"]) + int(st["sub_att"]) + int(st["td"])
+		count += int(st["sig_land"]) + int(st["soft"]) + int(st["sub_att"]) + int(st["td"])
 	return count
 
 
@@ -4211,8 +4231,6 @@ func _stand_from_top(tp: int) -> void:
 func _gnp(tp: int, forced := "") -> void:
 	var bt := 1 - tp
 	var rs: Array = round_stats.back()
-	rs[tp]["sig_att"] += 1
-	s[tp]["total"]["sig_att"] += 1
 	var pos_acc: float = {"guarda": -0.08, "meia": 0.0, "lateral": 0.08, "montada": 0.15, "costas": 0.12}.get(gpos, 0.0)
 	var acc := clampf(0.52 + (_skill(tp, "gnp") - _at(bt, "por_baixo")) / 150.0 + pos_acc + float(s[bt]["rock"]) * 0.2 + 0.04 * _tr(tp, "gnp"), 0.15, 0.9)
 	# Erguer o tronco dá alavanca, mas tira peso do quadril. A guarda pode
@@ -4221,6 +4239,11 @@ func _gnp(tp: int, forced := "") -> void:
 	posture = clampf(posture + 0.28 * pin_edge - 0.21 * _hip_space - 0.17 * float(_grip_load[tp]) + 0.15 * _tr(tp, "gnp"), 0.04, 1.0)
 	var frame := clampf(_hip_space + 0.35 * maxf(0.0, -pin_edge) - 0.2 * float(_grip_load[bt]), 0.0, 1.0)
 	acc = clampf(acc + 0.085 * pin_edge - 0.106 * frame, 0.15, 0.9)
+	# Na contagem do UFC, o golpe curto de quem só segura por cima não é significativo.
+	var heavy := _pilot != null or posture + 0.35 * float(s[bt]["rock"]) >= SIG_POSTURE
+	var tried := "sig_att" if heavy else "soft_att"
+	rs[tp][tried] += 1
+	s[tp]["total"][tried] += 1
 	var open_guard := gpos in ["meia", "guarda"]
 	if _pilot != null:
 		var lift := _pilot._grapple.bonus(self, tp, "bater")
@@ -4262,8 +4285,9 @@ func _gnp(tp: int, forced := "") -> void:
 			_beat("gnp", tp, {"hit": false, "gk": gk, "posture": posture, "frame": frame, "z": target, "def": defense})
 		return
 	incidents.on_ground_strike(self, tp, gpos, gk)
-	rs[tp]["sig_land"] += 1
-	s[tp]["total"]["sig_land"] += 1
+	var landed := "sig_land" if heavy else "soft"
+	rs[tp][landed] += 1
+	s[tp]["total"][landed] += 1
 	var mult: float = {"guarda": 0.75, "meia": 0.9, "lateral": 1.05, "montada": 1.3, "costas": 1.1}.get(gpos, 1.0)
 	var dmg := MAT_FORCE * mult * (0.5 + _at(tp, "potencia") / 100.0 * 0.5 + _at(tp, "forca") / 250.0) * ko_factor * rng.randf_range(0.6, 1.3) * (1.0 + 0.25 * _tr(tp, "gnp"))
 	var quality := _contact_quality(tp, acc, roll, false)
@@ -4277,15 +4301,17 @@ func _gnp(tp: int, forced := "") -> void:
 	if not bool(rules.get("elbows", true)):
 		dmg *= 0.9
 	dmg = _impact(tp, gk, "head" if to_head else "body", dmg, quality)
-	_record_quality(tp, quality)
+	if heavy:
+		_record_quality(tp, quality)
 	rs[tp]["dmg"] += dmg
 	s[tp]["total"]["dmg"] += dmg
 	s[tp].unans = 0
 	s[tp].flurry = 0.0
 	s[bt]["unans"] = int(s[bt]["unans"]) + 1
 	if to_head:
-		rs[tp]["head"] += 1
-		s[tp]["total"]["head"] += 1
+		if heavy:
+			rs[tp]["head"] += 1
+			s[tp]["total"]["head"] += 1
 		var shock := _absorb(bt, dmg, quality, gk, true)
 		if rng.randf() < clampf((shock - 0.8) * 0.45, 0.0, 0.5):
 			s[bt]["rock"] = minf(1.0, float(s[bt]["rock"]) + 0.25)
@@ -4310,8 +4336,9 @@ func _gnp(tp: int, forced := "") -> void:
 					_finish(tp, "TKO", "nocaute técnico (socos no chão)", {"ko": "chao", "gk": gk})
 					_log(tp, "fim", "%s só cobre o rosto, %s continua batendo e o árbitro encerra!" % [f[bt].short_name(), f[tp].short_name()])
 	else:
-		rs[tp]["body"] += 1
-		s[tp]["total"]["body"] += 1
+		if heavy:
+			rs[tp]["body"] += 1
+			s[tp]["total"]["body"] += 1
 		_absorb_body(bt, gk, dmg * (1.0 - 0.2 * _tr(bt, "tough")), quality, true)
 		if narrate or reel != null:
 			_beat("gnp", tp, {"hit": true, "dmg": dmg, "quality": quality, "z": "body", "gk": gk, "posture": posture, "frame": frame})
@@ -4789,7 +4816,7 @@ func _score_round() -> void:
 		if absf(x) < 0.15:
 			# Agressividade efetiva desempata. Avançar sem acertar ou
 			# insistir em quedas defendidas não rende pontos sozinho.
-			var initiative := int(rs[0].sig_land) - int(rs[1].sig_land) + int(rs[0].td) - int(rs[1].td)
+			var initiative := int(rs[0].sig_land) + int(rs[0].soft) - int(rs[1].sig_land) - int(rs[1].soft) + int(rs[0].td) - int(rs[1].td)
 			var aggression := clampf(initiative * 0.018, -0.12, 0.12) * float(jd["ag"])
 			if absf(aggression) < 0.03:
 				aggression += clampf((float(rs[0]["ctrl"]) - float(rs[1]["ctrl"])) / 45.0, -1.0, 1.0) * 0.05
@@ -4827,7 +4854,7 @@ func _forced_pick(j: int) -> int:
 	var t1: Dictionary = s[1]["total"]
 	var d := _judge_impact(t0, jd) - _judge_impact(t1, jd)
 	if is_zero_approx(d):
-		d = float(int(t0["sig_att"]) + int(t0["td_att"]) - int(t1["sig_att"]) - int(t1["td_att"]))
+		d = float(int(t0["sig_att"]) + int(t0["soft_att"]) + int(t0["td_att"]) - int(t1["sig_att"]) - int(t1["soft_att"]) - int(t1["td_att"]))
 	if is_zero_approx(d):
 		d = float(t0["ctrl"]) - float(t1["ctrl"])
 	return 1 if d < 0.0 else 0
@@ -4957,7 +4984,7 @@ func _beat(type: String, side: int, data: Dictionary = {}) -> void:
 				tempo *= APPROACH[action].z
 			data["cadence"] = clampi(roundi(100.0 * tempo), 88, 137)
 	if type in ["golpe", "gnp"] and bool(data.get("hit", false)) and data.get("z", "head") == "head":
-		data["contact_site"] = FightDamage.location(String(data.get("k", data.get("gk", ""))), int(s[side]["total"]["head"]))
+		data["contact_site"] = FightDamage.location(String(data.get("k", data.get("gk", ""))), _heads(side))
 	if type == "golpe" and not _anticipated.is_empty():
 		data["anticipate"] = _anticipated
 		data["commitment"] = snappedf(_commitment, 0.01)

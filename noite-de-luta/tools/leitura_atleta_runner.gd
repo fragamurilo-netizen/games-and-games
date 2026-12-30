@@ -24,7 +24,9 @@ func _ready() -> void:
 	RealWorld.pending = true
 	_world(Org.new_career("UFC", "UFC", "USA", Color.RED, Color.BLUE, 20000000, 8, "Las Vegas", "", true), "mundo real")
 	RealWorld.pending = false
-	_world(Career.new_career("Equipe Nova Era", "", "BRA", "Recife", Color("#B3262E"), Color("#F1F0EC"), 500000.0, 2027), "mundo fictício")
+	var w := Career.new_career("Equipe Nova Era", "", "BRA", "Recife", Color("#B3262E"), Color("#F1F0EC"), 500000.0, 2027)
+	_world(w, "mundo fictício")
+	_phases(w)
 	_facts()
 	print("com erro: %d" % fails)
 	get_tree().quit(1 if fails > 0 else 0)
@@ -90,6 +92,26 @@ func _world(w: GameWorld, name_of: String) -> void:
 		_ok(known.size() >= 100, "%s: fatos da vida chegam a %d atletas" % [name_of, known.size()])
 	_ok(not Trivia.almanac(w).is_empty(), "%s: almanaque do elenco" % name_of)
 	_ok(hash(var_to_bytes(w.to_dict())) == before, "%s: abrir a ficha não muda a carreira" % name_of)
+
+
+## A fase da carreira (cartão Momento) e a leitura dizem a mesma coisa, mesmo quando os últimos
+## resultados apontam para o outro lado.
+func _phases(w: GameWorld) -> void:
+	var bad: Array = []
+	var seen := 0
+	for f: Fighter in w.fighters.values():
+		if f.retired or not f.is_pro() or f.fights() < 6:
+			continue
+		var kinds := Fase.KINDS.keys()
+		Fase.start(w, f, String(kinds[seen % kinds.size()]), "serie")
+		seen += 1
+		var read := AthleteRead.full(w, f)
+		var right := (read.pros if Fase.tone(f) > 0 else read.cons) as Array
+		var wrong := (read.cons if Fase.tone(f) > 0 else read.pros) as Array
+		# "Cartel invicto" usa a mesma chave e vale com qualquer fase: é um fato da carreira.
+		if not right.any(func(it: Dictionary) -> bool: return it.key == "fase") or wrong.any(func(it: Dictionary) -> bool: return it.key == "fase" and it.area == "momento"):
+			bad.append("%s: %s" % [f.display_name(), Fase.label(f)])
+	_ok(seen >= 100 and bad.is_empty(), "a leitura acompanha a fase da carreira em %d atletas %s" % [seen, bad.slice(0, 5)])
 
 
 ## O arquivo dos fatos escritos: fonte, tamanho e nenhum repetido.

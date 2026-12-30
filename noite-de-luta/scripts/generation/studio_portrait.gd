@@ -9,6 +9,10 @@ extends RefCounted
 const Bank := preload("res://scripts/generation/face_bank.gd")
 const Bodies := preload("res://scripts/generation/body_bank.gd")
 const Head := preload("res://scripts/ui/components/studio_head.gd")
+# Pessoas inteiras (4.22): a foto de um adulto fictício só para um atleta.
+const People := preload("res://scripts/generation/person_bank.gd")
+const Person := preload("res://scripts/ui/components/studio_person.gd")
+const Choice := preload("res://scripts/generation/person_cast.gd")
 # Escala em relação às medidas da cabeça e margem superior no quadrado.
 # O estúdio usa a transformação inversa para compor com o corpo inteiro.
 const FRAMING := Bodies.FRAMING
@@ -613,12 +617,46 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 		# raspada rente continua mostrando a pele entre os fios.
 		if cap < 0 and cut.get("tx", "") == "dots" and not cut.has("stubble"):
 			params.fuzz.x = lerpf(0.82, 0.96, smoothstep(0.53, 0.93, float(cut.get("op", 0.6))))
-	params["orientation"] = Vector4(params.pose.x, params.pose.y, values.sorriso, values.aperto)
+	if not roster and scan.is_empty():
+		_whole_person(params, look, fem, age, grooming, early)
+		values = params.values
+	params["orientation"] = Vector4(params.pose.x, params.pose.y, values.get("sorriso", 0.0), values.get("aperto", 0.0))
 	params["body"] = Bodies.recipe(person, f, look, params, age)
 	# O pescoço da cabeça vai ao encontro do pescoço do corpo escolhido.
-	if not params.body.is_empty():
+	if not params.body.is_empty() and not params.has("pessoa"):
 		values["pescoco"] = clampf(lerpf(float(values.pescoco), (Bodies.neck_of(params.body) - 0.2295) / 0.028, 0.72), -2.2, 1.6)
 	return params
+
+
+## Troca a montagem de doadores pela foto da pessoa reservada para o atleta.
+## Rosto, corte, barba e luz são os dela. A ficha só acrescenta o que a carreira
+## faz: idade, fios brancos, cicatriz, lesão, tatuagem e a expressão de imprensa.
+static func _whole_person(params: Dictionary, look: Dictionary, fem: bool, age: int, grooming: Dictionary, early: float) -> void:
+	var code := int(look.get(Choice.FIELD, -1))
+	var id := Choice.first_of(code)
+	if not People.has(id, fem):
+		return
+	var other := Choice.second_of(code)
+	var who: Dictionary = People.people[id]
+	var years := float(who.idade)
+	var mature := clampf((age - maxf(30.0, years + 2.0)) / 24.0, 0.0, 1.0)
+	if not People.has(other, fem):
+		other = -1
+	params["pessoa"] = {"id": id, "other": other, "mouth": other >= 0 and who.barba == People.people[other].barba, "flip": bool(code & 1), "tom": who.tom, "fio": who.fio, "tinta": Vector4.ZERO,
+		"grisalho": {"gray": 0.0, "graying dark": 0.45}.get(who.cor, 1.0) * clampf(float(grooming.gray) * (1.0 - 0.65 * early) + 0.22 * mature, 0.0, 1.0)}
+	params.pigment = who.tom
+	params.marks = Vector4(0.0, 0.0, -1.0, 0.92 * mature)
+	params.pose = Vector2.ZERO
+	params.erase("eye_focus")
+	var mood := int(params.key_light.w)
+	var values := {}
+	if mood in [1, 2]:
+		for key in ["sobr_incl", "sobr_y", "sobr_dist", "sorriso", "labio_s", "labio_i", "aperto", "malar_y"]:
+			values[key] = 0.0
+		_expression(values, mood)
+		for key: String in values:
+			values[key] = float(values[key]) * (0.62 if mood == 1 else 0.50)
+	params.values = values
 
 
 ## Imagens usadas por um retrato, decodificadas na thread da fila. Miniaturas
@@ -628,6 +666,15 @@ static func load_pages(_fem: bool, params: Dictionary = {}, px := 512) -> Dictio
 		return {}
 	var side := Bank.tile if px > 256 else (512 if px > 144 else 320)
 	var pages := {}
+	if params.has("pessoa"):
+		var who: Dictionary = People.people[params.pessoa.id]
+		pages["base_map"] = People.image(who.foto, side)
+		pages["parts_map"] = People.image(who.marca)
+		if int(params.pessoa.other) >= 0:
+			pages["second_map"] = People.image(People.people[params.pessoa.other].foto, side)
+		if params.marks.w > 0.01:
+			pages["age_map"] = Bank.image(Bank.people[params.elder].pele, side)
+		return pages
 	var cache := {}
 	var p: Vector4i = params.parts
 	var names := ["base_map", "eyes_map", "nose_map", "mouth_map"]
@@ -651,15 +698,15 @@ static func ink_for(params: Dictionary) -> Image:
 
 ## Malha e materiais do retrato, para um SubViewport de `px` pixels.
 static func draw_at(px: int, params: Dictionary, pages: Dictionary) -> Control:
-	var view := Head.new()
+	var view: Control = Person.new() if params.has("pessoa") else Head.new()
 	view.size = Vector2(px, px)
 	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	view.params = params
-	view.pages = pages
-	view.framing = FRAMING
-	view.build(px)
+	view.set(&"params", params)
+	view.set(&"pages", pages)
+	view.set(&"framing", FRAMING)
+	view.call(&"build", px)
 	return view
 
 
 static func mesh_of(params: Dictionary) -> PackedVector2Array:
-	return Bank.mesh_of(params)
+	return People.mesh_of(params) if params.has("pessoa") else Bank.mesh_of(params)

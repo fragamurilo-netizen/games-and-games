@@ -318,6 +318,7 @@ func _compose() -> void:
 	_face.position = (area.position - view.position) * unit
 	_face.size = area.size * unit
 	(_face.material as ShaderMaterial).set_shader_parameter(&"chin", (-area.position.y) / area.size.y)
+	(_face.material as ShaderMaterial).set_shader_parameter(&"neck", minf(params.neck, 0.98 * params.jaw.x) / area.size.x if params.has("pessoa") else 0.0)
 
 
 ## O cinturão abraça a cintura: a chapa fica de frente e as pontas somem atrás
