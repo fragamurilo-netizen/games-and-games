@@ -1,4 +1,4 @@
-# Trailer da loja, 1920x1080 e 30 s, a partir dos quadros gravados na edição da loja com
+# Trailers da loja (1920x1080, ou em pé com "em_pe": true no roteiro), a partir dos quadros gravados na edição da loja com
 # tools/loja_shots_runner.gd (--video). Uso: python3 loja.py ENSAIO.json SAIDA.mp4
 # O JSON traz "trilha" (WAV de trilha.py) e "cenas": [{"quadros": PASTA, "de": N, "dur": s, "texto": "", "sons": [[arquivo, s]]}].
 import json, os, subprocess, sys, tempfile
@@ -6,7 +6,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GAME = os.path.dirname(os.path.dirname(HERE))
-W, H, FPS = 1920, 1080, 30
+plan = json.load(open(sys.argv[1]))
+W, H, FPS = (1080, 1920, 30) if plan.get("em_pe") else (1920, 1080, 30)
 RED = (225, 29, 46, 255); TXT = (244, 243, 239, 255); MUT = (178, 184, 194, 255)
 
 
@@ -17,27 +18,34 @@ def font(size, weight=800, width=100):
 
 
 def caption(path, text):
+    """Faixa escura embaixo com a frase. Em pé, a frase sobe para não ficar atrás dos botões das redes."""
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    fade = Image.linear_gradient("L").resize((W, 420)).point(lambda v: min(246, int(v * 2.3)))
-    img.paste(Image.new("RGBA", (W, 420), (8, 10, 15, 255)), (0, H - 420), fade)
+    tall = 760 if H > W else 420
+    fade = Image.linear_gradient("L").resize((W, tall)).point(lambda v: min(246, int(v * 2.3)))
+    img.paste(Image.new("RGBA", (W, tall), (8, 10, 15, 255)), (0, H - tall), fade)
     d = ImageDraw.Draw(img)
-    d.rectangle([110, H - 196, 122, H - 92], fill=RED)
-    d.text((150, H - 144), text.upper(), font=font(88, 850), fill=TXT, anchor="lm")
+    x = 70 if H > W else 110
+    lines = text.upper().split("\n")
+    mid = H - (440 if H > W else 144)
+    half = 52 * len(lines)
+    d.rectangle([x, mid - half, x + 12, mid + half], fill=RED)
+    for i, ln in enumerate(lines):
+        d.text((x + 40, mid + (i - (len(lines) - 1) / 2) * 100), ln, font=font(88, 850), fill=TXT, anchor="lm")
     img.save(path)
 
 
 def end_card(path):
     img = Image.new("RGBA", (W, H), (9, 11, 17, 255))
     glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(glow).ellipse([560, 60, 1360, 760], fill=(179, 24, 40, 110))
+    ImageDraw.Draw(glow).ellipse([W / 2 - 400, H / 2 - 480, W / 2 + 400, H / 2 + 220], fill=(179, 24, 40, 110))
     img.alpha_composite(glow.filter(ImageFilter.GaussianBlur(150)))
     emb = Image.open(GAME + "/assets/brand/emblema.png").convert("RGBA")
     emb = emb.crop(emb.getbbox())
     emb.thumbnail((620, 520), Image.LANCZOS)
-    img.alpha_composite(emb, ((W - emb.width) // 2, 400 - emb.height // 2))
+    img.alpha_composite(emb, ((W - emb.width) // 2, H // 2 - 140 - emb.height // 2))
     d = ImageDraw.Draw(img)
-    d.text((W / 2, 780), "CAGEPULSE MMA", font=font(124, 850), fill=TXT, anchor="mm")
-    d.text((W / 2, 880), "MANAGER", font=font(56, 700, 120), fill=RED, anchor="mm")
+    d.text((W / 2, H / 2 + 240), "CAGEPULSE MMA", font=font(124 if W > H else 112, 850), fill=TXT, anchor="mm")
+    d.text((W / 2, H / 2 + 340), "MANAGER", font=font(56, 700, 120), fill=RED, anchor="mm")
     img.convert("RGB").save(path)
 
 
@@ -45,7 +53,6 @@ def run(args):
     subprocess.run(["ffmpeg", "-v", "error", "-y", *args], check=True)
 
 
-plan = json.load(open(sys.argv[1]))
 tmp = tempfile.mkdtemp()
 parts, sounds, at = [], [], 0.0
 for i, s in enumerate(plan["cenas"]):

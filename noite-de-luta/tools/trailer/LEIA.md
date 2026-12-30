@@ -8,10 +8,14 @@
 
 Depois de gravar as duas partes como acima, numa pasta com `hd/`: `python3 cartelas_reddit.py PASTA/cart` (`TR_LANG=en` para os letreiros em inglês), `TR_DROP=1.2 TR_SWITCH=17.4 TR_END=27.6 python3 trilha.py PASTA/trilha.wav 31.4`, `python3 monta_reddit.py PASTA saida.mp4`. Os cortes e enquadramentos estão na lista `SEG` de `monta_reddit.py`.
 
-## Trailer da loja
+## Trailers da loja
 
-`loja.py` monta o vídeo de 30 s em 1920×1080 com os quadros gravados na edição da loja por
-`tools/loja_shots_runner.gd --video`. `loja_cenas.json` guarda o roteiro: troque `GRAVACAO` pela pasta dos
-quadros. A trilha sai de `TR_DROP=2.4 TR_SWITCH=13.2 TR_END=26.4 python3 trilha.py trilha.wav 30`.
+`loja.py ROTEIRO.json SAIDA.mp4` monta o vídeo com os quadros gravados na edição da loja por
+`tools/loja_shots_runner.gd --video`. Roteiros: `loja_cenas.json` (30 s, 1920×1080) e `loja_cenas_em_pe.json`
+(15 s, 1080×1920). Troque `GRAVACAO` pela pasta dos quadros.
+
+Trilhas: `TR_DROP=2.4 TR_SWITCH=13.2 TR_END=26.4 python3 trilha.py trilha30.wav 30` e
+`TR_DROP=2.4 TR_SWITCH=7.2 TR_END=12.0 python3 trilha.py trilha15.wav 15`.
+
 As lutas foram achadas com `--busca=12` e saem iguais com o mesmo `--luta` e `--semente`: 5616/11
-(quadros 176-284), 5616/3 (498-580) e 5615/9 (690-786).
+(quadros 176-256), 5616/3 (505-582) e 5615/9 (690-786). As pastas em pé têm `v` na frente do nome.

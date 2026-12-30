@@ -28,15 +28,21 @@ func _frames(n: int) -> void:
 
 
 func _shot(name: String, scroll := 0) -> void:
-	await _frames(8)
+	await _frames(60)
 	for i in 1500:
 		if Portraits.pending() == 0:
 			break
 		await get_tree().process_frame
 	if scroll > 0 and UIManager.current().scroll() != null:
 		UIManager.current().scroll().scroll_vertical = scroll
+	# As fotos das listas só são pedidas quando a tela é desenhada e entram com um clareamento curto.
 	RenderingServer.render_loop_enabled = true
-	await _frames(5)
+	await _frames(10)
+	for i in 600:
+		if Portraits.pending() == 0:
+			break
+		await get_tree().process_frame
+	await _frames(40)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s%s.png" % [out_dir, prefix, name])
 	RenderingServer.render_loop_enabled = false
@@ -242,10 +248,10 @@ func _run() -> void:
 		await _shot("noticias")
 	if _want("encarada"):
 		var film := _film(w, ev, main)
-		for t: float in [6.0, 9.0]:
+		for t: float in [4.6, 5.2, 7.2]:
 			film.clock = 0.0
 			film.advance(t)
 			film.playing = false
-			await _shot("encarada_%d" % int(t))
+			await _shot("encarada_%d" % int(t * 10.0))
 	GameManager.delete_save()
 	get_tree().quit()
