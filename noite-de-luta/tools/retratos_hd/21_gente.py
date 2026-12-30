@@ -231,7 +231,7 @@ def webp(im, q, qa=100):
 
 
 def empacotar(obra, banco=f"{AQUI}/gente_banco.json", saida=f"{AQUI}/../../data/retratos"):
-    pedidos = {j["id"]: j for j in json.load(open(f"{AQUI}/gente_pedidos.json"))}
+    pedidos = {j["id"]: j for f in glob.glob(f"{AQUI}/gente_pedidos*.json") for j in json.load(open(f))}
     pessoas, formas, partes, tam = [], [], [[]], 0
     for item in json.load(open(banco)):
         j = {**pedidos[item["id"].rstrip("abcdxyz")], **item}

@@ -1,6 +1,7 @@
 """Passo 20: pedidos das pessoas inteiras (`gente`), uma foto por atleta.
 
-Uso: 20_gente.py demanda.json saida.json homens mulheres
+Uso: 20_gente.py demanda.json saida.json homens mulheres [primeiro_homem primeira_mulher]
+Os dois últimos números continuam uma lista anterior: outro sorteio, sem repetir número nem semente.
 
 `demanda.json` vem de `20_demanda.gd` e diz o que os atletas gerados do jogo
 pedem: origem, corte, barba, cor do fio, tom, idade e porte. A lista daqui segue
@@ -175,8 +176,10 @@ def pedido(k, d, fem):
 
 if __name__ == "__main__":
     dem = json.load(open(sys.argv[1]))
-    h = [pedido(k, d, False) for k, d in enumerate(amostra(dem, int(sys.argv[3]), False))]
-    m = [pedido(k, d, True) for k, d in enumerate(amostra(dem, int(sys.argv[4]), True))]
+    dh, dm = map(int, sys.argv[5:7]) if len(sys.argv) > 6 else (0, 0)
+    R.seed(R.random() + dh * 7919 + dm)
+    h = [pedido(dh + k, d, False) for k, d in enumerate(amostra(dem, int(sys.argv[3]), False))]
+    m = [pedido(dm + k, d, True) for k, d in enumerate(amostra(dem, int(sys.argv[4]), True))]
     lista = []
     while h or m:
         lista += [h.pop(0)] if h else []
