@@ -32,6 +32,7 @@ var staff: bool
 var scan := {}
 ## O retrato que o jogo mostra, lido por `HumanPortrait`: pele, cor e contorno do cabelo.
 var portrait := {}
+var scan_gain := GAIN
 static var _maps := {}
 static var _ink_cache := {}
 
@@ -42,7 +43,7 @@ func _init(b: Human3D, rig: Rig2D) -> void:
 	staff = r.outfit in ["ref", "polo", "suit", "ring"]
 	portrait = HumanPortrait.pack(String(r.face.get("portrait_key", ""))) if not staff else {}
 	if portrait.has("mapa"):
-		scan = {"tom": _unlit(portrait.tom), "mapa": portrait.mapa, "pelo": portrait.pelo}
+		scan = {"tom": _skin_unlit(portrait.tom), "mapa": portrait.mapa, "pelo": portrait.pelo}
 		for key: String in ["barba", "cabelo"]:
 			if portrait.has(key):
 				scan[key] = fiber_unlit(portrait[key])
@@ -53,7 +54,7 @@ func _init(b: Human3D, rig: Rig2D) -> void:
 	scan = HumanScan.skin(String(r.face.get("real_key", ""))).duplicate()
 	if not scan.is_empty():
 		# A foto de estúdio mostra a pele iluminada; o que vai no material é a cor sem a luz.
-		scan.tom = _unlit(scan.tom)
+		scan.tom = _skin_unlit(scan.tom)
 		if scan.has("barba"):
 			scan.barba = hair_tone(_unlit(scan.barba))
 	if scan.has("cabelo"):
@@ -70,6 +71,40 @@ const GAIN := Vector3(0.80, 0.735, 0.70)
 static func _unlit(c: Color) -> Color:
 	var l := c.srgb_to_linear()
 	return Color(l.r * GAIN.x, l.g * GAIN.y, l.b * GAIN.z).linear_to_srgb()
+
+
+## Verde e azul que a pele devolve para cada parte de vermelho, da mais escura à mais clara. Medida de
+## espectrofotômetro (L* 26 a 72). As fichas foram pintadas bem mais alaranjadas do que isso.
+const PIGMENT := [Vector3(0.047, 0.575, 0.435), Vector3(0.062, 0.550, 0.398), Vector3(0.085, 0.517, 0.345),
+	Vector3(0.113, 0.499, 0.311), Vector3(0.153, 0.502, 0.308), Vector3(0.201, 0.525, 0.326),
+	Vector3(0.260, 0.561, 0.375), Vector3(0.328, 0.615, 0.437), Vector3(0.437, 0.700, 0.550)]
+## Quanto a cor da ficha cede para a cor medida. O resto é o que separa uma pessoa da outra.
+const PIGMENT_PULL := 0.82
+
+## Ganho por canal que leva o tom `l` (linear) à cor de pele medida, com a mesma claridade.
+static func pigment(l: Color) -> Vector3:
+	var y := l.r * 0.2126 + l.g * 0.7152 + l.b * 0.0722
+	var real := 0.047 + 0.39 * pow(clampf(y / 0.54, 0.0, 1.0), 0.82)
+	var aim: Vector3 = PIGMENT[-1]
+	for i in PIGMENT.size() - 1:
+		var a: Vector3 = PIGMENT[i]
+		var b: Vector3 = PIGMENT[i + 1]
+		if real <= b.x:
+			aim = a.lerp(b, clampf((real - a.x) / (b.x - a.x), 0.0, 1.0))
+			break
+	var g := lerpf(1.0, aim.y * l.r / maxf(l.g, 0.0005), PIGMENT_PULL)
+	var b := lerpf(1.0, aim.z * l.r / maxf(l.b, 0.0005), PIGMENT_PULL)
+	var k := y / maxf(l.r * 0.2126 + l.g * g * 0.7152 + l.b * b * 0.0722, 0.0005)
+	return Vector3(k, g * k, b * k)
+
+
+## Tom lido no retrato, sem a luz do estúdio e na cor medida. Guarda o ganho para o mapa do rosto.
+func _skin_unlit(c: Color) -> Color:
+	var l := c.srgb_to_linear()
+	l = Color(l.r * GAIN.x, l.g * GAIN.y, l.b * GAIN.z)
+	var k := pigment(l)
+	scan_gain = GAIN * k
+	return Color(l.r * k.x, l.g * k.y, l.b * k.z).linear_to_srgb()
 
 
 ## O fio escuro da foto de estúdio puxa para o castanho da luz: no ginásio ele volta a ser neutro.
@@ -112,7 +147,7 @@ func skin() -> ShaderMaterial:
 		if scan.has("mapa"):
 			m.set_shader_parameter("face_map", scan.mapa)
 			m.set_shader_parameter("scanned", 1.0)
-			m.set_shader_parameter("scan_gain", GAIN)
+			m.set_shader_parameter("scan_gain", scan_gain)
 			if portrait.has("mapa"):
 				m.set_shader_parameter("fine_map", 1.0)
 			else:
@@ -183,13 +218,10 @@ static func brow_style(r: Rig2D) -> Vector4:
 
 ## A cor da ficha foi escolhida para o desenho 2D. Sob a luz real a pele precisa de menos brilho.
 static func tone(c: Color) -> Color:
-	# O matiz se mantém entre o rosado e o dourado de pele; o amarelo puro das fichas vira oliva claro.
-	var hue := c.h if c.h < 0.06 or c.h > 0.5 else 0.06 + minf(c.h - 0.06, 0.05) * 0.55
-	# A escala da ficha foi puxada para o vermelho das fotos oficiais, tiradas com flash. Sob refletor de
-	# arena a pele clara fica perto de 23° e a escura perto de 18°: a luz do material já soma o rubor.
-	if hue < 0.1:
-		hue += lerpf(0.007, 0.012, smoothstep(0.2, 0.85, c.v))
-	return Color.from_hsv(hue, clampf(c.s * 0.98 + 0.08, 0.0, 0.70), c.v * lerpf(0.96, 0.76, smoothstep(0.50, 0.92, c.v)))
+	# Sob refletor a ficha precisa de menos brilho; o matiz vem da cor de pele medida.
+	var l := Color.from_hsv(c.h, c.s, c.v * lerpf(0.96, 0.76, smoothstep(0.50, 0.92, c.v))).srgb_to_linear()
+	var k := pigment(l)
+	return Color(l.r * k.x, l.g * k.y, l.b * k.z).linear_to_srgb()
 
 
 func head_fields(m: ShaderMaterial) -> void:
@@ -855,7 +887,7 @@ func mitts(src: Array, d: HumanData) -> Array:
 				var dist := (p - a - (b - a) * clampf(t, 0.0, 2.5)).length()
 				if dist < best:
 					best = dist
-					limit = t < (0.59 if f > 0 else 0.71)
+					limit = t < (0.80 if f > 0 else 0.71)
 			if not limit:
 				continue
 			inside[i] = 1
@@ -865,7 +897,7 @@ func mitts(src: Array, d: HumanData) -> Array:
 			palm[i] = Vector3((p - wr).dot(thumb) / width, reach, side)
 			var pad := smoothstep(-0.02, 0.10, side) * smoothstep(0.42, 0.78, reach) * (1.0 - smoothstep(1.42, 1.62, reach))
 			var wrist := smoothstep(0.02, -0.10, along)
-			push[i] = 0.043 + 0.084 * pad + 0.05 * wrist
+			push[i] = 0.024 + 0.020 * pad + 0.040 * wrist
 			shade[i] = Color(pad, wrist, smoothstep(0.02, -0.06, side), 0.0)
 	var out := []
 	out.resize(Mesh.ARRAY_MAX)
@@ -900,7 +932,10 @@ func mitts(src: Array, d: HumanData) -> Array:
 	out[Mesh.ARRAY_BONES] = bs
 	out[Mesh.ARRAY_WEIGHTS] = ws
 	out[Mesh.ARRAY_INDEX] = tri
-	_padding(out)
+	var flat := PackedVector2Array()
+	flat.resize(v.size())
+	out[Mesh.ARRAY_TEX_UV] = flat
+	MmaGlove.pads(body, out)
 	return out
 
 
@@ -923,82 +958,3 @@ static func ink_layer(rig: Rig2D) -> Texture2D:
 		_ink_cache.clear()
 	_ink_cache[key] = ImageTexture.create_from_image(image)
 	return _ink_cache[key]
-
-
-## Uma almofada corrida, sem fendas entre as articulações, com quatro
-## presilhas individuais e reforço na base do polegar. Anéis sucessivos
-## descrevem altura sobre a mão, espessura, meia largura e centro dorsal.
-const PAD := [
-	Vector4(0.032, 0.013, 0.086, 0.031), Vector4(0.057, 0.073, 0.139, 0.047),
-	Vector4(0.115, 0.095, 0.176, 0.042), Vector4(0.221, 0.108, 0.209, 0.046),
-	Vector4(0.297, 0.127, 0.224, 0.049), Vector4(0.359, 0.144, 0.234, 0.046),
-	Vector4(0.436, 0.157, 0.245, 0.036), Vector4(0.494, 0.142, 0.238, 0.019),
-	Vector4(0.541, 0.112, 0.218, 0.002), Vector4(0.571, 0.063, 0.188, -0.010),
-	Vector4(0.584, 0.019, 0.128, -0.021), Vector4(0.588, 0.001, 0.002, -0.022)]
-const LOOP := [Vector4(-0.22, 0.63, 0.67, 0), Vector4(0.08, 1.06, 1.03, 0),
-	Vector4(0.52, 1.0, 1.0, 0), Vector4(0.68, 1.034, 1.015, 0),
-	Vector4(0.76, 0.94, 0.94, 0), Vector4(0.77, 0.55, 0.55, 0)]
-
-
-func _padding(arr: Array) -> void:
-	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-	var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-	var c: PackedColorArray = arr[Mesh.ARRAY_COLOR]
-	var cc: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM0]
-	var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
-	var weights: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
-	var tri: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-	for s in 2:
-		var hand := Human3D.B_HAND+s
-		var scale := float(body.rest_len[hand])/0.444
-		var direction := 1.0 if s==0 else -1.0
-		for part in 6:
-			var panel := part==0
-			var rings := PAD if panel else LOOP
-			var count := 28 if panel else 12
-			var bone := hand if panel else Human3D.B_FING + s*15 + (part-1)*3
-			var frame := body.rests[bone]
-			var radius: float = [0.0, 0.086, 0.067, 0.066, 0.063, 0.057][part]
-			var start := v.size()
-			for row in rings.size():
-				var profile: Vector4 = rings[row]
-				for i in count:
-					var angle := TAU*i/count
-					var x := cos(angle)
-					var z := sin(angle)
-					var point: Vector3
-					if panel:
-						# Perfil achatado do couro. A linha dos nós desce
-						# em direção ao dedo mínimo.
-						x = signf(x)*pow(absf(x), 0.69)
-						z = signf(z)*pow(absf(z), 0.78)
-						var taper := smoothstep(0.2,0.5,profile.x)
-						var arc := taper * (0.041*z*direction - 0.043*z*z)*smoothstep(0.015,0.17,profile.z)
-						point = Vector3(profile.w + x*profile.y, profile.x + arc, z*profile.z-0.015*direction)*scale
-					else:
-						point = Vector3(x*profile.y*radius*scale, profile.x*float(body.rest_len[bone]), z*profile.z*radius*scale)
-					var spot := frame*point
-					v.append(spot)
-					n.append(Vector3.ZERO)
-					c.append(Color(1, 0.5+z*0.5, profile.x/0.60, 1.0) if panel else Color(0.5, 0.0, float(row)/5.0, 0.5))
-					cc.append_array(PackedFloat32Array([point.z/body.unit, point.y/body.unit, point.x/body.unit, 0.12]))
-					bones.append_array(PackedInt32Array([bone, hand, 0, 0]))
-					var link := 1.0 if panel else smoothstep(-0.24,0.42,profile.x)
-					weights.append_array(PackedFloat32Array([link, 1.0-link, 0, 0]))
-			for row in rings.size():
-				for i in count:
-					var a := start+row*count+i
-					var b := start+row*count+(i+1)%count
-					var along := v[a+count if row+1<rings.size() else a]-v[a-count if row>0 else a]
-					var across := v[b]-v[start+row*count+(i+count-1)%count]
-					n[a] = along.cross(across).normalized()
-					if row+1<rings.size():
-						tri.append_array(PackedInt32Array([a,b,a+count,b,b+count,a+count]))
-	# PackedArrays partilham armazenamento até a primeira escrita.
-	arr[Mesh.ARRAY_VERTEX] = v
-	arr[Mesh.ARRAY_NORMAL] = n
-	arr[Mesh.ARRAY_COLOR] = c
-	arr[Mesh.ARRAY_CUSTOM0] = cc
-	arr[Mesh.ARRAY_BONES] = bones
-	arr[Mesh.ARRAY_WEIGHTS] = weights
-	arr[Mesh.ARRAY_INDEX] = tri
