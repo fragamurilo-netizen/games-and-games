@@ -347,7 +347,7 @@ func nasce(fi: float) -> Vector2:
 	var rec := calv * (1.0 - smoothstep(52.0, 74.0, q)) * (0.75 + 0.55 * exp(-pow((q - 34.0) / 14.0, 2.0)))
 	y = lerpf(y, -1.0, clampf(rec, 0.0, 0.97))
 	var a := deg_to_rad(fi)
-	var pt := r.proj(sin(a) * r.meia(y), y, cos(a) * r._amostra(Rosto.FF, y))
+	var pt := r.proj(sin(a) * r.meia(y), y, cos(a) * Rosto.frente(y))
 	if rec > 0.25:
 		pt = pt.lerp(cen + (pt - cen).normalized() * maxf((pt - cen).length(), 0.7), rec * 0.5)
 	return pt

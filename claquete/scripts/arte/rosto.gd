@@ -3,17 +3,20 @@ extends RefCounted
 ## Motor de rostos em 2D. A cabeça é um volume de fatias (largura, frente, fundo) projetado no ângulo pedido: a mesma
 ## pessoa vira o rosto, inclina, muda de expressão e envelhece. Unidade: metade da altura da cabeça; origem entre os olhos.
 
-const FY: Array[float] = [-1.0, -0.95, -0.82, -0.62, -0.4, -0.2, 0.0, 0.2, 0.4, 0.56, 0.7, 0.82, 0.92, 0.98, 1.0]
+const FY: Array[float] = [-1.0, -0.985, -0.94, -0.86, -0.74, -0.6, -0.4, -0.2, 0.0, 0.2, 0.4, 0.56, 0.7, 0.82, 0.92, 0.98, 1.0]
 ## Larguras médias medidas em fotos (tools/pipeline/medir.py), entre homem e mulher.
-const FA: Array[float] = [0.03, 0.24, 0.44, 0.585, 0.645, 0.662, 0.657, 0.65, 0.625, 0.585, 0.515, 0.42, 0.285, 0.155, 0.03]
+const FA: Array[float] = [0.02, 0.148, 0.285, 0.424, 0.54, 0.616, 0.655, 0.662, 0.657, 0.65, 0.625, 0.585, 0.515, 0.42, 0.285, 0.155, 0.03]
 const NIVEIS: Array[float] = [-0.45, -0.3, -0.15, 0.0, 0.16, 0.3, 0.45, 0.56, 0.68, 0.8, 0.9, 0.96]   ## alturas do contorno medido em gente real
-const FF: Array[float] = [0.0, 0.28, 0.5, 0.66, 0.74, 0.77, 0.69, 0.71, 0.73, 0.75, 0.72, 0.71, 0.69, 0.64, 0.56]
-const FB: Array[float] = [0.0, 0.3, 0.55, 0.76, 0.86, 0.9, 0.84, 0.6, 0.25, 0.1, 0.08, 0.08, 0.08, 0.08, 0.08]
+const FF: Array[float] = [0.0, 0.17, 0.33, 0.48, 0.6, 0.685, 0.745, 0.772, 0.705, 0.7, 0.715, 0.728, 0.705, 0.7, 0.675, 0.62, 0.56]
+const FB: Array[float] = [0.0, 0.17, 0.34, 0.52, 0.68, 0.8, 0.875, 0.9, 0.84, 0.6, 0.25, 0.1, 0.08, 0.08, 0.08, 0.08, 0.08]
+const NT := 160          ## pontos das tabelas de largura e profundidade, de -1 a 1
 
 var s: Svg
 var p: Dictionary
 var ex: Dictionary
 var a: Array[float] = []
+var escultura: Relevo                ## só no desenho fino
+var _ta := PackedFloat32Array()      ## meia largura do rosto em NT alturas, sem quina entre os pontos de FY
 var cy := 1.0
 var sy := 0.0
 var cp := 1.0
@@ -28,8 +31,17 @@ var olho_x := 0.285      ## lugar de cada traço, para barba, óculos e rugas ac
 var nariz_y := 0.4
 var nariz_w := 0.165
 var boca_y := 0.6
+var boca_w := 0.218      ## medidas da boca: o relevo, a cor e o traço usam as mesmas
+var boca_ab := 0.0       ## vão entre os lábios
+var boca_canto := 0.0    ## quanto os cantos sobem
+var labio_s := 0.05
+var labio_i := 0.07
+var labio_arco := 1.0
+var labio: Color
+var labio_forca := 0.6
 var fino := true         ## pele esculpida ponto a ponto; desligue em bonecos pequenos
 var cena := "estudio"    ## jogo de luzes de Relevo.CENAS
+var malha := 72.0        ## pontos por unidade na conta da pele; retrato pequeno pede menos
 var rng := RandomNumberGenerator.new()
 
 
@@ -45,6 +57,7 @@ func _init(folha: Svg, ficha: Dictionary, op := {}) -> void:
 	luz = op.get("luz", -1.0)
 	fino = op.get("fino", true)
 	cena = op.get("cena", "estudio")
+	malha = op.get("malha", 72.0)
 	pele = Fisico.cor_pele(p)
 	gord = Fisico.gordura(p)
 	velho = p.velho
@@ -59,7 +72,20 @@ func _init(folha: Svg, ficha: Dictionary, op := {}) -> void:
 	nariz_y = 0.4 + 0.032 * p.nariz_comp + 0.012 * velho + 0.014 * ido - 0.02 * cri
 	nariz_w = 0.16 * (1.0 + 0.16 * p.nariz_larg + 0.05 * (1.0 - fem) + 0.05 * velho + 0.07 * ido - 0.1 * cri + 0.05 * maxf(gord, 0.0))
 	boca_y = 0.605 + 0.026 * p.boca_alt - 0.028 * cri + 0.008 * ido
+	var sor := maxf(ex.get("sorriso", 0.0), 0.0)
+	var abre: float = ex.get("abre", 0.0)
+	boca_w = 0.218 * (1.0 + 0.13 * p.boca_larg) * (1.0 + 0.2 * sor - 0.12 * abre * float(sor < 0.3))
+	labio_s = 0.052 * (1.0 + 0.45 * p.labio_sup + 0.16 * fem - 0.42 * velho) * (1.0 - 0.3 * sor)
+	labio_i = 0.073 * (1.0 + 0.42 * p.labio_inf + 0.14 * fem - 0.32 * velho) * (1.0 - 0.2 * sor)
+	labio_arco = 1.0 + 0.6 * p.labio_arco
+	boca_ab = 0.2 * abre + (0.056 * smoothstep(0.5, 0.9, sor) if abre == 0.0 else 0.0)
+	boca_canto = 0.055 * float(ex.get("sorriso", 0.0)) - 0.008 + 0.012 * float(p.get("boca_canto", 0.0))
+	var bat: float = clampf(p.batom, 0.0, 1.0)
+	labio = pele.lerp(Color(0.66, 0.24, 0.22).lerp(Color(0.42, 0.2, 0.18), float(p.pele) * 0.8), 0.4 + 0.1 * fem).darkened(0.03 + 0.08 * p.pele)
+	labio = labio.lerp(Color(p.get("batom_cor", "a8323c")), bat * 0.8)
+	labio_forca = lerpf(0.72, 0.95, bat)
 	var medido: Array = p.get("contorno", [])
+	var ponta: float = p.get("queixo_ponta", 0.0)
 	for i in FY.size():
 		var y := FY[i]
 		if medido.size() == NIVEIS.size():
@@ -69,15 +95,18 @@ func _init(folha: Svg, ficha: Dictionary, op := {}) -> void:
 		w *= 1.0 + 0.06 * p.testa_larg * smoothstep(-0.05, -0.5, y)
 		w += _sino(y, 0.16, 0.16) * 0.035 * p.zigoma
 		w += _sino(y, 0.45, 0.2) * (0.05 * p.bochecha + 0.075 * gord + 0.02 * p.jovem)
-		w += _sino(y, 0.68, 0.15) * (0.075 * p.mandibula + 0.05 * (masc - 0.5) - 0.028 * fem + 0.06 * maxf(gord, 0.0) + 0.05 * velho)
-		w += _sino(y, 0.9, 0.09) * (0.06 * p.queixo_larg + 0.055 * (masc - 0.5) - 0.034 * fem + 0.03 * maxf(gord, 0.0))
+		w += _sino(y, 0.68, 0.15) * (0.075 * p.mandibula + 0.05 * (masc - 0.5) - 0.028 * fem + 0.05 * maxf(gord, 0.0) + 0.04 * velho)
+		w += _sino(y, 0.9, 0.09) * (0.06 * p.queixo_larg - 0.04 * ponta + 0.055 * (masc - 0.5) - 0.034 * fem + 0.03 * maxf(gord, 0.0))
 		w += _idade(y, ido)
 		if cri > 0.0: w = lerpf(w, INFANTIL[i] * (1.0 + 0.05 * p.cab_larg + 0.04 * float(p.bochecha) * _sino(y, 0.45, 0.25)), cri * 0.85)
 		a.append(w if i > 0 and i < FY.size() - 1 else FA[i])
+	_arredonda()
+	_ta = tabela(a)
+	if fino: escultura = Relevo.new(self)
 
 
 ## Contorno redondo de criança, nas mesmas alturas de FY.
-const INFANTIL: Array[float] = [0.03, 0.25, 0.46, 0.61, 0.675, 0.69, 0.685, 0.68, 0.655, 0.6, 0.515, 0.4, 0.265, 0.145, 0.03]
+const INFANTIL: Array[float] = [0.02, 0.155, 0.3, 0.445, 0.565, 0.645, 0.682, 0.69, 0.685, 0.68, 0.655, 0.6, 0.515, 0.4, 0.265, 0.145, 0.03]
 
 
 ## O que a velhice faz com o contorno: têmpora e bochecha afundam, a pele da mandíbula desce.
@@ -106,6 +135,77 @@ func _medido(m: Array, i: int) -> float:
 	return FA[i]
 
 
+## A soma dos traços pode deixar calombo ou reentrância na bochecha e no maxilar. Aqui cada ponto é comparado com a corda dos
+## vizinhos: o contorno desce sempre cheio, com a curva de um rosto, sem degrau.
+func _arredonda() -> void:
+	for volta in 10:
+		var mexeu := false
+		for i in range(5, FY.size() - 2):
+			var dy := FY[i + 1] - FY[i - 1]
+			var t := (FY[i] - FY[i - 1]) / dy
+			var corda := lerpf(a[i - 1], a[i + 1], t)
+			var vao := Vector2(a[i + 1] - a[i - 1], dy).length()
+			var sobra := a[i] - corda
+			var falta := vao * (0.02 if FY[i] > 0.1 else 0.0) - sobra
+			var excede := sobra - vao * (0.13 if FY[i] > 0.75 else 0.095)
+			if falta > 0.0015:
+				a[i] += falta * 0.5
+				a[i - 1] -= falta * 0.22 * float(i > 5)
+				a[i + 1] -= falta * 0.22 * float(i < FY.size() - 3)
+				mexeu = true
+			elif excede > 0.0015:
+				a[i] -= excede * 0.5
+				a[i - 1] += excede * 0.2 * float(i > 5)
+				a[i + 1] += excede * 0.2 * float(i < FY.size() - 3)
+				mexeu = true
+		if not mexeu: break
+
+
+## Curva cúbica sem repique que passa por todos os pontos de FY.
+static func _cubica(v: Array[float], y: float) -> float:
+	var n := FY.size()
+	if y <= FY[0]: return v[0]
+	if y >= FY[n - 1]: return v[n - 1]
+	var i := 0
+	while y > FY[i + 1]: i += 1
+	var h := FY[i + 1] - FY[i]
+	var d := (v[i + 1] - v[i]) / h
+	var da := (v[i] - v[i - 1]) / (FY[i] - FY[i - 1]) if i > 0 else d * 1.6
+	var dd := (v[i + 2] - v[i + 1]) / (FY[i + 2] - FY[i + 1]) if i < n - 2 else d * 1.6
+	var m0 := 0.0 if da * d <= 0.0 else 2.0 * da * d / (da + d)
+	var m1 := 0.0 if dd * d <= 0.0 else 2.0 * dd * d / (dd + d)
+	var t := (y - FY[i]) / h
+	var t2 := t * t
+	var t3 := t2 * t
+	return v[i] * (2.0 * t3 - 3.0 * t2 + 1.0) + h * m0 * (t3 - 2.0 * t2 + t) + v[i + 1] * (3.0 * t2 - 2.0 * t3) + h * m1 * (t3 - t2)
+
+
+static func tabela(v: Array[float]) -> PackedFloat32Array:
+	var t := PackedFloat32Array()
+	t.resize(NT + 1)
+	for i in NT + 1: t[i] = _cubica(v, -1.0 + 2.0 * i / NT)
+	return t
+
+
+static var _tf := tabela(FF)      ## prontas desde a carga: várias threads leem ao mesmo tempo
+static var _tb := tabela(FB)
+
+
+static func _de(t: PackedFloat32Array, y: float) -> float:
+	var q := clampf((y + 1.0) * 0.5, 0.0, 0.99999) * NT
+	var i := int(q)
+	return t[i] + (t[i + 1] - t[i]) * (q - i)
+
+
+## Quanto o meio do rosto avança e a nuca recua em cada altura, sem contar o nariz.
+static func frente(y: float) -> float:
+	return _de(_tf, y)
+
+
+static func nuca(y: float) -> float:
+	return _de(_tb, y)
+
+
 static func _sino(y: float, c: float, l: float) -> float:
 	var t := (y - c) / l
 	return exp(-t * t)
@@ -115,16 +215,8 @@ func _y(y: float) -> float:
 	return y if y < 0.5 else 0.5 + (y - 0.5) * comp
 
 
-func _amostra(t: Array[float], y: float) -> float:
-	for i in FY.size() - 1:
-		if y <= FY[i + 1]:
-			var q := clampf((y - FY[i]) / (FY[i + 1] - FY[i]), 0.0, 1.0)
-			return lerpf(t[i], t[i + 1], q)
-	return t[-1]
-
-
 func meia(y: float) -> float:
-	return _amostra(a, y)
+	return _de(_ta, y)
 
 
 func proj(x: float, y: float, z: float) -> Vector2:
@@ -136,7 +228,7 @@ func proj(x: float, y: float, z: float) -> Vector2:
 func pos(x: float, y: float, dz := 0.0) -> Vector2:
 	var m := maxf(meia(y), 0.05)
 	var q := minf(absf(x) / m, 1.0)
-	return proj(x, y, _amostra(FF, y) * sqrt(1.0 - pow(q, 2.3)) + dz)
+	return proj(x, y, frente(y) * sqrt(1.0 - pow(q, 2.3)) + dz)
 
 
 func linha(pts: Array, dz := 0.0) -> PackedVector2Array:
@@ -146,10 +238,37 @@ func linha(pts: Array, dz := 0.0) -> PackedVector2Array:
 	return r
 
 
+## Quanto o ponto está dentro dos lábios: 0 fora, 1 dentro, com a borda macia. Só o lado direito, porque a boca é simétrica no molde.
+func na_boca(x: float, y: float) -> float:
+	var u := x / boca_w
+	if u >= 1.0: return 0.0
+	var meio := boca_y - boca_canto * u * u
+	var topo := meio - labio_s * forma_sup(u, labio_arco)
+	var base := meio + boca_ab * pow(1.0 - u * u, 0.62) + labio_i * forma_inf(u)
+	return smoothstep(topo - 0.012, topo + 0.012, y) * (1.0 - smoothstep(base - 0.016, base + 0.01, y)) * (1.0 - smoothstep(0.86, 1.0, u))
+
+
+## Altura do lábio de cima ao longo da boca (0 no meio, 1 no canto): duas ondas e o arco no centro.
+static func forma_sup(u: float, arco: float) -> float:
+	var q := absf(u)
+	return pow(1.0 - pow(minf(q, 1.0), 1.55), 0.95) * (1.0 + arco * (0.24 * exp(-pow((q - 0.2) / 0.13, 2.0)) - 0.16 * exp(-pow(q / 0.09, 2.0))))
+
+
+static func forma_inf(u: float) -> float:
+	return pow(1.0 - pow(minf(absf(u), 1.0), 2.3), 0.8)
+
+
 func borda(y: float, lado: float) -> Vector2:
-	var m := meia(y)
+	if escultura and lado * sy > 0.0 and escultura.longe.size():
+		# No alto da cabeça e embaixo do queixo os dois lados precisam se encontrar no mesmo ponto.
+		return escultura.borda_longe(y).lerp(_borda(y, lado), maxf(smoothstep(0.72, 0.97, y), smoothstep(-0.7, -0.96, y)))
+	return _borda(y, lado)
+
+
+func _borda(y: float, lado: float) -> Vector2:
+	var m := _cubica(a, y)
 	var meio := 0.4 * smoothstep(0.62, 0.97, y)
-	var fundo := _amostra(FF, y) - meio if lado * sy >= 0.0 else lerpf(_amostra(FB, y), 0.12, smoothstep(0.62, 0.97, y))
+	var fundo := _cubica(FF, y) - meio if lado * sy >= 0.0 else lerpf(_cubica(FB, y), 0.12, smoothstep(0.62, 0.97, y))
 	if y > 0.9:
 		fundo *= sqrt(maxf(0.0, 1.0 - pow((y - 0.9) / 0.1, 2.0)))
 	return Vector2(meio * sy + lado * sqrt(m * m * cy * cy + fundo * fundo * sy * sy), _y(y) * cp - sp * smoothstep(0.45, 1.0, y) * 0.5)
@@ -157,12 +276,13 @@ func borda(y: float, lado: float) -> Vector2:
 
 func contorno(ini := -1.0) -> PackedVector2Array:
 	var r := PackedVector2Array()
-	for i in FY.size():
-		if FY[i] >= ini:
-			r.append(borda(FY[i], 1.0))
-	for i in range(FY.size() - 1, -1, -1):
-		if FY[i] >= ini:
-			r.append(borda(FY[i], -1.0))
+	var ys := []
+	for i in 30:                       # mais pontos no alto da cabeça e no queixo, onde a curva fecha
+		var y := -cos(PI * i / 29.0)
+		if y >= ini: ys.append(y)
+	for y in ys: r.append(borda(y, 1.0))
+	ys.reverse()
+	for y in ys: r.append(borda(y, -1.0))
 	return r
 
 
@@ -184,7 +304,11 @@ func desenha() -> void:
 	if perto != 0.0:
 		_orelha(perto)
 	for l in [-1.0, 1.0]:
-		if fino: Feicoes.olho(self, l)
+		if fino:
+			var some: bool = l * sy > 0.2
+			if some: s.recorta(Svg.curva(contorno(), true))
+			Feicoes.olho(self, l)
+			if some: s.fecha()
 		else: _olho(l)
 	if fino: Feicoes.nariz(self)
 	else: _nariz()
@@ -194,7 +318,11 @@ func desenha() -> void:
 	Pelos.bigode(self)
 	_rugas()
 	for l in [-1.0, 1.0]:
-		if fino: Feicoes.sobrancelha(self, l)
+		if fino:
+			var some: bool = l * sy > 0.2
+			if some: s.recorta(Svg.curva(contorno(), true))
+			Feicoes.sobrancelha(self, l)
+			if some: s.fecha()
 		else: _sobrancelha(l)
 	_marcas()
 
@@ -214,7 +342,7 @@ func _pele() -> void:
 	var c := Svg.curva(contorno(), true)
 	s.recorta(c)
 	if fino:
-		s.pintura(Relevo.new(self).pinta(cena), Relevo.AREA)
+		s.pintura(escultura.pinta(self, cena), Relevo.AREA)
 		s.fecha()
 		return
 	s.forma(Svg.ret(-2, -2, 4, 4), s.linear(Vector2(0, -0.9), Vector2(0, 1.0), [[0.0, claro(0.1)], [0.45, pele], [0.72, pele.lerp(Fisico.sombra(Color(pele.r, pele.g * 0.95, pele.b * 0.93), 0.1), 0.8)], [1.0, sombra(0.2)]]))
@@ -238,6 +366,9 @@ func _orelha(l: float) -> void:
 	var b := proj(l * meia(0.08) * 0.97, 0.13, -0.04)
 	var w: float = (0.1 + 0.05 * p.abano + 0.2 * perfil) * tam
 	var h := 0.235 * tam
+	if fino:
+		_orelha_fina(l, tam, perfil)
+		return
 	var o := PackedVector2Array()
 	for v in [[-0.25, -0.55], [0.35, -1.0], [0.95, -0.72], [1.05, -0.15], [0.72, 0.38], [0.42, 0.88], [0.0, 1.0], [-0.3, 0.6]]:
 		o.append(b + Vector2(v[0] * w * l, v[1] * h))
@@ -263,6 +394,51 @@ func _orelha(l: float) -> void:
 		else:
 			s.traco(Svg.reta([q, q + Vector2(0, 0.2)], false), Color("dfe5ea"), 0.012)
 			s.pinta(Svg.reta([q + Vector2(0, 0.14), q + Vector2(0.045, 0.22), q + Vector2(0, 0.31), q + Vector2(-0.045, 0.22)]), Color("bfe0ee"))
+
+
+## Contorno da orelha no molde: a esquerda encosta no rosto.
+const ORELHA := [[0.06, 0.24], [0.16, 0.08], [0.36, 0.0], [0.62, 0.01], [0.86, 0.12], [1.0, 0.33], [0.97, 0.53], [0.84, 0.7], [0.68, 0.85], [0.52, 0.97], [0.34, 1.0], [0.18, 0.95], [0.06, 0.83], [0.02, 0.62], [0.03, 0.42]]
+
+
+## A orelha esculpida. De frente aparece estreita, aberta para fora; no rosto virado, a de cá mostra a aba inteira.
+func _orelha_fina(l: float, tam: float, perfil: float) -> void:
+	var y0 := -0.115 - 0.02 * (tam - 1.0)
+	var alto := 0.5 * tam
+	var a := proj(l * meia(0.1) * 0.975, 0.0, -0.01)
+	var larg_o: float = (0.115 + 0.055 * p.abano + 0.27 * perfil) * tam
+	var topo := proj(l * meia(0.0) * 0.975, y0, -0.05).y
+	var canto := Vector2(a.x - 0.03 * l, topo)
+	var o := PackedVector2Array()
+	for v in ORELHA:
+		var lob: float = 1.0 + 0.12 * p.get("lobulo", 0.0) * smoothstep(0.7, 1.0, v[1])
+		o.append(canto + Vector2((v[0] * larg_o + 0.035 * (1.0 - v[1]) * (1.0 - perfil)) * l, v[1] * alto * lob))
+	var d := Svg.curva(o, true)
+	var im := escultura.orelha(self, l, 1.0 - perfil, cena)
+	s.recorta(d)
+	s.pintura(im, Rect2(canto.x + minf(0.0, l * (larg_o + 0.035)), canto.y, larg_o + 0.035, alto * 1.02))
+	# A borda vira para trás e escurece; junto do rosto fica a sombra da cabeça.
+	s.suave(d, sombra(1.0, 0.34), 0.016, 4)
+	s.borrao(canto + Vector2(0.0, alto * 0.5), larg_o * 0.28, alto * 0.5, sombra(1.05, 0.32 if l == luz else 0.5))
+	if l != luz: s.forma(d, Svg.hexa(sombra(0.9)), 0.24)
+	s.fecha()
+	_brincos(canto + Vector2(larg_o * 0.36 * l, alto * 0.93))
+
+
+func _brincos(q: Vector2) -> void:
+	if p.brinco <= 0: return
+	if p.brinco == 1:
+		s.borrao(q + Vector2(0.004, 0.012), 0.034, 0.03, sombra(1.1, 0.45))
+		s.forma(Svg.oval(q, 0.024, 0.024), s.radial(q + Vector2(0.008 * luz, -0.009), 0.034, [[0.0, Color("fffdf4")], [0.45, Color("eee3cf")], [1.0, Color("a99878")]]))
+	elif p.brinco == 2:
+		s.traco(Svg.oval(q + Vector2(0, 0.1), 0.07, 0.1), Color("7f6220"), 0.021)
+		s.traco(Svg.oval(q + Vector2(0, 0.1), 0.07, 0.1), Color("e3bd55"), 0.014)
+		s.traco(Svg.curva(PackedVector2Array([q + Vector2(-0.062, 0.055), q + Vector2(-0.07, 0.1), q + Vector2(-0.06, 0.15)])), Color("fff3c8"), 0.007)
+	else:
+		s.traco(Svg.reta([q, q + Vector2(0, 0.17)], false), Color("dfe5ea"), 0.008)
+		var g := q + Vector2(0, 0.22)
+		s.forma(Svg.reta([g + Vector2(0, -0.07), g + Vector2(0.036, 0.01), g + Vector2(0, 0.07), g + Vector2(-0.036, 0.01)]), s.linear(g + Vector2(-0.03, -0.05), g + Vector2(0.03, 0.06), [[0.0, Color("f7fdff")], [0.45, Color("9ccfe2")], [1.0, Color("4e86a2")]]))
+		s.traco(Svg.reta([g + Vector2(-0.036, 0.01), g + Vector2(0.036, 0.01)], false), Color(1, 1, 1, 0.8), 0.005)
+		s.pinta(Svg.oval(q, 0.013, 0.013), Color("eef3f6"))
 
 
 func _olho(l: float) -> void:

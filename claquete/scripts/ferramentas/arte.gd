@@ -409,6 +409,73 @@ func reais(args: Dictionary) -> Image:
 	return grade(l, int(args.get("colunas", 8)), w, h + 18)
 
 
+## Rosto médio, sem cabelo, para esculpir o motor: --o=medias [--w=640 --cena=retrato --vira=0 --ajuste="nariz_larg:0.8,velho..." --expr=neutro --idade=30 --cabelo=calvo]
+func medias(args: Dictionary) -> Image:
+	var w := int(args.get("w", 640))
+	var l := []
+	for i in int(args.get("n", 3)):
+		var f := Fisico.nova([0.0, 1.0, 0.0][i % 3])
+		f.merge({"pele": [0.16, 0.12, 0.72][i % 3], "semente": 11 + i, "cabelo": args.get("cabelo", "calvo"), "olhos": ["castanho", "verde", "castanho_escuro"][i % 3], "batom": 0.35 * f.fem, "sombra": 0.25 * f.fem, "palpebra": 0.3}, true)
+		for q in String(args.get("ajuste", "")).split(",", false):
+			f[q.get_slice(":", 0)] = float(q.get_slice(":", 1)) if q.get_slice(":", 1).is_valid_float() else q.get_slice(":", 1)
+		var op := {"idade": float(args.get("idade", 30)), "roupa": "camiseta", "expr": args.get("expr", "neutro"), "cena": args.get("cena", "estudio"), "vira": float(args.get("vira", 0.0)), "ergue": float(args.get("ergue", 0.0))}
+		var s := Svg.new()
+		var c := Corpo.new(s, f, op)
+		c.busto()
+		l.append(s.imagem(w, int(w * 1.2), Rect2(-1.05, -1.25, 2.1, 2.52)))
+	return grade(l, int(args.get("colunas", 3)), w, int(w * 1.2))
+
+
+## Todos os penteados do motor em cabeças grandes: --o=penteados [--so=F --w=300 --cor=castanho --tex=1 --de=0 --ate=99 --vira=8]
+func penteados(args: Dictionary) -> Image:
+	var w := int(args.get("w", 300))
+	var l := []
+	var nomes_ := Cabelo.ESTILOS.keys()
+	if args.has("lista"): nomes_ = Array(String(args.lista).split(","))
+	for k in nomes_.slice(int(args.get("de", 0)), int(args.get("ate", 999))):
+		var g: String = Cabelo.ESTILOS[k].g
+		var so := String(args.get("so", ""))
+		if so != "" and g != so.to_lower() and g != "u": continue
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash(k)
+		var fem := 1.0 if g == "f" or (g == "u" and so.to_upper() == "F") else 0.0
+		var f := Fisico.sortear(rng, {"fem": fem, "regiao": args.get("regiao", ["america_latina", "sul_europa", "norte_europa", "leste_asia", "africa"][l.size() % 5]), "cabelo": k, "barba": "", "calv_ini": 99.0})
+		if args.has("cor"): f.cor = args.cor
+		if args.has("tex"): f.textura = int(args.tex)
+		var im := corpo(f, {"idade": 30.0, "roupa": "camisa", "expr": "neutro", "vira": float(args.get("vira", 8.0))}, w, int(w * 1.2), "busto") if args.has("busto") else cabeca(f, {"idade": 30.0, "expr": "neutro", "vira": float(args.get("vira", 8.0))}, w, int(w * 1.2))
+		var t := Svg.new()
+		t.pinta(Letras.caminho(k, "LibreFranklin:wght=700", 0.085, Vector2(0, 0), 0.5), Color("14171c"))
+		im.blend_rect(t.imagem(w, 18, Rect2(-w / 180.0 * 0.5, -0.085, w / 180.0, 0.1)), Rect2i(0, 0, w, 18), Vector2i(0, int(w * 1.2) - 18))
+		l.append(im)
+	return grade(l, int(args.get("colunas", 8)), w, int(w * 1.2))
+
+
+## Só a cabeça, bem de perto, para julgar o desenho: --o=perto --nomes="Fulano,Sicrana" [--w=640 --cena=retrato --expr=neutro --ano=2027]
+func perto(args: Dictionary) -> Image:
+	Banco.carregar()
+	var w := int(args.get("w", 640))
+	var quer := Array(String(args.get("nomes", "Leonardo DiCaprio,Audrey Hepburn,Denzel Washington")).split(","))
+	var por := {}
+	for g in Banco.G:
+		if g[1] in quer and not por.has(g[1]): por[g[1]] = "Q%d" % g[0]
+	var l := []
+	for n in quer:
+		if not por.has(n):
+			print("não achei ", n)
+			continue
+		var p := Banco.pessoa(por[n])
+		var ano := int(args.get("ano", 2027))
+		var idade := int(args.get("idade", 0))
+		if idade == 0: idade = mini(clampi((int(p.morte) if int(p.morte) else 2026) - int(p.nasc), 20, 999), 46)
+		var op := {"idade": idade, "roupa": "blazer" if p.sexo == "F" else "camisa", "expr": args.get("expr", "sorriso"), "cena": args.get("cena", "estudio")}
+		if args.has("vira"): op.vira = float(args.vira)
+		var s := Svg.new()
+		var c := Corpo.new(s, Figurino.ficha(p, ano), op)
+		c.busto()
+		l.append(s.imagem(w, int(w * 1.2), Rect2(-1.25, -1.55, 2.5, 3.0)))
+	return grade(l, int(args.get("colunas", 3)), w, int(w * 1.2))
+
+
 ## Parede de artes interpretadas. Usar --ids=Q47703,Q220741 ou --de e --ate para percorrer estudos.
 func cartazes(args: Dictionary) -> Image:
 	var m := Mundo.novo("Arquivo", "medio", 2027, "BR", 721)
