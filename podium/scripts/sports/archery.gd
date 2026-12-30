@@ -25,6 +25,8 @@ var st := "espera"
 var st_t := 0.0
 var aimp := Vector2.ZERO
 var sway := Vector2.ZERO
+var mente: Mente
+var mente_de := -1
 var draw := 0.0
 var anc := 0.0                     # tempo de corda cheia
 var arm := 1.0                     # força do braço no set
@@ -96,7 +98,7 @@ func _field() -> void:
 	Stage.stand(self, Vector3(-6, 0, 15), Vector3(66, 0, 15), 12, {"seed": 8})
 	Stage.boards(self, Vector3(-6, 0, -14.2), Vector3(70, 0, -14.2), 1.0, 0)
 	Stage.boards(self, Vector3(70, 0, 14.2), Vector3(-6, 0, 14.2), 1.0, 2)
-	Stage.hills(self, 420, 70)
+	Stage.hills(self, 420, 70, Color("#5f7a48"), 3, "parque")
 	Entorno.campo(self, Rect2(-30, -39, 130, 78), {"sd": 3, "vila": Vector3(-46, 0, -34)})
 	Stage.skyline(self, Vector3(330, 0, 0), 60, 24, 4)
 	var tr: Array = []
@@ -477,7 +479,7 @@ func _aim(dt: float) -> void:
 	var sweet := _sweet()
 	var settle := 1.0 + 0.9 * clampf(1.0 - anc / 0.9, 0.0, 1.0)
 	var tired := maxf(0.0, anc - sweet) * 0.55 + (1.0 - arm) * 0.6
-	var k := byd(0.8, 1.0, 1.2) * (1.25 - 0.4 * float(P()["forca"]))
+	var k := byd(0.8, 1.0, 1.2) * (1.25 - 0.4 * float(P()["forca"])) * (2.0 - Atributos.k(P(), "estabilidade", 0.10))
 	var amp := 1.75 * (1.0 + 0.16 * game_plan) * (2.2 - 1.2 * draw) * settle * (1.0 + tired) * (0.6 if holding else 1.0) * k
 	var jit := 0.25 + tired * 0.9
 	sway = Vector2(sin(swt * 1.31) + 0.6 * sin(swt * 2.73 + 1.0) + jit * sin(swt * 9.1), sin(swt * 1.07 + 2.0) + 0.6 * sin(swt * 2.31) + jit * sin(swt * 8.3 + 1.0)) * amp
@@ -508,6 +510,15 @@ func _sweet() -> float:
 	return 1.2 + 2.1 * arm
 
 
+## A cabeça de quem está do outro lado, com o placar do confronto nas costas.
+func _mente() -> Mente:
+	if mente == null or mente_de != opp:
+		mente = Mente.new(people[opp], dif, int(rng.seed))
+		mente_de = opp
+	mente.situation(float(sp[1] - sp[0]) * 0.5, 1.0 - float(maxi(sp[0], sp[1])) / need, tiebreak or for_gold and stage == 1)
+	return mente
+
+
 func _rival(dt: float) -> void:
 	r_t += dt
 	var d: Dictionary = bows[opp]
@@ -516,10 +527,12 @@ func _rival(dt: float) -> void:
 	d["draw"] = clampf((r_t - 0.3) / pull, 0.0, 1.0)
 	_rig(opp, float(d["draw"]))
 	if r_t > 0.3 + pull + r_hold:
-		# o rival joga o mesmo jogo: dispersão pela força dele e o quanto compensa do vento
-		var u := clampf((power(opp) - 0.35) / 0.65, 0.0, 1.05)
-		var sg := lerpf(1.32, 0.70, u) * (1.0 + 0.1 * technique) * (1.12 if tiebreak or sp[0] >= need - 2 else 1.0)
-		var comp := clampf(rng.randfn(0.86, 0.16), 0.3, 1.2)
+		# o rival joga o mesmo jogo: espera a bandeira cair se tem paciência, lê o vento que resta e treme quando o set pesa
+		var mt := _mente()
+		if r_t < 14.0 and wind.length() > wbase.length() * lerpf(1.35, 0.95, mt.trait_of("paciencia")) + 0.5 and mt.level > 0.45:
+			return
+		var sg := mt.sigma(0.52) * (2.0 - Atributos.k(people[opp], "estabilidade", 0.12)) * (1.0 + 0.1 * technique)
+		var comp := clampf(rng.randfn(lerpf(0.55, 0.95, mt.read(0.5)), lerpf(0.30, 0.10, mt.level)) * Atributos.k(people[opp], "vento", 0.10), 0.1, 1.25)
 		last_hit = Vector2(rng.randfn(0, sg), rng.randfn(0, sg)) + _drift(wind) * (1.0 - comp)
 		_release(1)
 

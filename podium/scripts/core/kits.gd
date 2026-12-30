@@ -171,6 +171,11 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 				"top_pattern": 0, "design": Cut.FENCING, "trim_col": Color("#dfe1e7"), "trim_w": 0.007, "bot_leg": 0.57,
 				"bot_col": Color("#f4f5f8"), "sock": 0.95, "sock_col": Color("#f4f5f8"),
 				"glove": 1.0, "glove_col": Color("#e8e8ec"), "text_col": a if a.get_luminance() < 0.7 else c, "code": code(cod, 2)}, true)
+			# colete metálico: no florete cobre o tronco, no sabre também as mangas
+			if event.begins_with("florete"):
+				k["top_pattern"] = 60
+			elif event.begins_with("sabre"):
+				k["top_pattern"] = 61
 		"futebol":
 			sp.merge({"folga_cima": 0.72 if not fem else 0.60, "folga_baixo": 1.02 if not fem else 0.90}, true)
 			k.merge({"top_sleeve": 0.30 if not fem else 0.27, "top_hem": 0.063, "tela": 1.0, "elastico": 1.0, "top_pattern": [0, 1, 3, 5, 7, 11, 23, 0, 25, 13][int(hash(cod + kind) % 10)],

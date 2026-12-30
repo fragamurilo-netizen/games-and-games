@@ -88,6 +88,8 @@ const PISOS := {
 }
 const WEAK := {"esquerda": "backhand", "curta": "bola curta", "alta": "bola alta", "folego": "fôlego"}
 const DT := 1.0 / 120.0
+## Tempo que a máquina leva para ler a batida do outro, em segundos: quem lê pior e quem lê melhor.
+const LE := {"tenis": [0.42, 0.13], "mesa": [0.34, 0.10], "badminton": [0.40, 0.12], "squash": [0.42, 0.14]}
 const SAQUE_T := {"tenis": 1.15, "mesa": 0.80, "badminton": 0.80, "squash": 0.80}      # do começo do movimento de saque até a batida
 const SOLTA := {"tenis": 0.86, "mesa": 0.62, "badminton": 0.10, "squash": 0.42}        # quanto antes da batida a mão larga a bola
 const TARDE := 0.10                 # tênis: até quanto depois da hora ainda dá para bater
@@ -103,7 +105,13 @@ var pis: Dictionary = PISOS["dura"]
 var poeira: GPUParticles3D
 var c: Dictionary
 var ball: Node3D
-var F: Array = []                  # 0 eu, 1 adversário
+var F: Array = []                  # 0 eu, 1 adversário; nas duplas, 2 é o meu parceiro e 3 o do adversário (lado = índice % 2)
+var dup: RacketDoubles = null      # só nas duplas
+var eu: MeshInstance3D             # duplas: anel no chão de quem o jogador controla
+var rcv := 1                       # quem tem de bater a bola que vem
+var srv_i := 0                     # quem saca e quem recebe este saque
+var rcv_i := 1
+var super_tb := false              # duplas do tênis no formato completo: o terceiro set é um desempate até 10
 var tr := PackedVector3Array()     # amostras da bola
 var bn: Array = []                 # índices dos quiques que valem para a regra
 var snd: Array = []                # [amostra, som, volume, tom] de paredes e quiques extras
@@ -111,8 +119,8 @@ var snd_i := 0
 var fate := ""                     # erro já decidido na batida: rede, lata, fora (parede), chao, falta
 var fate_k := 0
 var tb := 0.0                      # tempo desde a batida
-var hitter := 0
-var _breath := [-10.0, -10.0]
+var hitter := 0                    # quem bateu por último
+var _breath := [-10.0, -10.0, -10.0, -10.0]
 var ih := -1                       # amostra em que o recebedor bate
 var st := "espera"                 # saque, rali, ponto, falta, revisao, pausa, fim
 var st_t := 0.0
@@ -148,9 +156,9 @@ var shot_map: Array[Vector2] = []   # lado e profundidade das devoluções váli
 var shot_types: Array[String] = []
 var guard_zone := Vector2.ZERO      # deslocamento da base do rival, em metros
 var read_hint := ""
-var last_name := ["", ""]          # último golpe de cada um
-var last_t := [-9.0, -9.0]
-var last_v := [0.0, 0.0]             # tênis: velocidade do último golpe de cada um (km/h)
+var last_name := ["", "", "", ""]          # último golpe de cada um
+var last_t := [-9.0, -9.0, -9.0, -9.0]
+var last_v := [0.0, 0.0, 0.0, 0.0]             # tênis: velocidade do último golpe de cada um (km/h)
 var nota: Array = []                 # tênis: como foi o tempo da última batida do jogador [texto, cor]
 var atraso := 0.0                    # tênis: erro de tempo do jogador (negativo é cedo)
 var chal := {}                     # chamada de bola fora que pode ser desafiada
@@ -190,7 +198,12 @@ var bot_want := 0
 
 func _setup() -> void:
 	kind = str(ev["p"]["tipo"])
-	c = D[kind]
+	c = (D[kind] as Dictionary).duplicate()
+	if ev["p"].has("dupla"):
+		dup = RacketDoubles.new(self)
+		c["hw"] = {"tenis": 5.485, "mesa": 0.7625, "badminton": 3.05}[kind]
+		if kind == "mesa":
+			c["run"] = 3.1             # a dupla gira o tempo todo: passo curto e rápido, igual para os quatro
 	TY = 0.76 if kind == "mesa" else 0.0
 	hype_base = 0.2
 	intro_len = 5.0
@@ -227,9 +240,84 @@ func _setup() -> void:
 			a.rotation.y = atan2(-hp.x, 0.0)
 			a.play("parado", {"blend": 0.0})
 			kids.append({"a": a, "home": hp, "st": 0, "goal": hp})
-	for i in 2:
-		_arm(home[0] if i == 0 else away[0], i)
+	for i in home.size() + away.size():
+		_arm(_corpo(i), i)
+	if dup != null:
+		eu = _ring_node(Color(Hud.TEAL, 0.75))
+		eu.scale = Vector3(0.36, 0.2, 0.36) * (1.0 if kind != "mesa" else 0.8)
 	_reset()
+
+
+## Duplas: o parceiro entra em cena ao lado do titular. Nas mistas, um homem e uma mulher.
+func _side(p: Dictionary, fora: bool) -> Array:
+	var out := super._side(p, fora)
+	if ev["p"].has("dupla"):
+		var sx: Array = [] if str(ev["p"]["dupla"]) != "x" else ["f" if str(p["sexo"]) == "m" else "m"]
+		if not p.has("par"):
+			p["par"] = Roster.mates(p, 1, str(ev.get("corpo", "leve")), sx)[0]
+		out.append([p["par"], out[0][1], out[0][2]])
+	return out
+
+
+## O lado de quem está em `F`: 0 o meu, 1 o do rival.
+static func lado(i: int) -> int:
+	return i & 1
+
+
+func _corpo(i: int) -> Athlete:
+	return (home if lado(i) == 0 else away)[i >> 1]
+
+
+## A ficha de quem está em `F`.
+func ficha(i: int) -> Dictionary:
+	var p := P() if lado(i) == 0 else foe_p()
+	return p if i < 2 else p["par"]
+
+
+## Nome do lado para o placar.
+func nome_lado(i: int) -> String:
+	var p := P() if i == 0 else foe_p()
+	return str(p.get("sobrenome", p.get("time", ""))) if dup == null else "%s / %s" % [p["sobrenome"], p["par"]["sobrenome"]]
+
+
+func name_of(p: Dictionary) -> String:
+	return super.name_of(p) if dup == null or not p.has("par") else "%s / %s" % [p["sobrenome"], p["par"]["sobrenome"]]
+
+
+## Nível de quem a máquina joga. O parceiro vale o que vale a dupla: a dificuldade escolhida não mexe nele.
+func nivel(j: int) -> float:
+	if lado(j) == 1:
+		return lv()
+	return clampf(float(P()["forca"]), 0.2, 1.0)
+
+
+## Execução pela especialidade de cada um: quem tem a direita melhor que o resto bate melhor de direita. Média 1.
+func _mao(i: int, sk: String) -> float:
+	var p := ficha(i)
+	var d := float(F[i].get("side", 1.0)) > 0.0
+	var k := "direita" if d else "esquerda"
+	if sk.begins_with("s_"):
+		k = "saque"
+	elif rally == 1 and kind != "squash":
+		k = "devolucao" if kind != "badminton" else "defesa"
+	elif kind == "tenis" and sk in ["voleio", "voleio_curto", "smash"]:
+		k = "rede"
+	elif kind == "mesa" and sk in ["loop", "cortada", "lateral"]:
+		k = "efeito"
+	elif kind == "squash" and sk in ["drop", "kill", "boast"]:
+		k = "curto"
+	elif kind == "badminton":
+		k = {"smash": "smash", "drive": "smash", "net": "rede", "drop": "finta"}.get(sk, "defesa")
+	return Atributos.k(p, k, 0.07)
+
+
+func _e_voleio() -> bool:
+	return bn.is_empty() or ih < int(bn[0])
+
+
+## Quem está indo buscar a bola que vem.
+func _vai(i: int) -> bool:
+	return st == "rali" and rcv == i and hitter != i and ih >= 0 and not missed
 
 
 func _ring_node(col: Color) -> MeshInstance3D:
@@ -260,7 +348,7 @@ func _extra() -> Array:
 
 
 func _arm(a: Athlete, i: int) -> void:
-	var n := Gear.racket(kind, Hud.CORAL if i == 0 else Color("#2a5ad0"))
+	var n := Gear.racket(kind, Hud.CORAL if lado(i) == 0 else Color("#2a5ad0"))
 	# `hold` põe o cabo do lado do polegar, que é de onde os golpes calculam o centro da raquete. Ela cruza a palma na diagonal, com a
 	# mão na ponta do cabo.
 	var B := Basis(Vector3.BACK, -Golpe.PEGA)
@@ -270,7 +358,8 @@ func _arm(a: Athlete, i: int) -> void:
 
 
 func _swapped() -> void:
-	_arm(away[0], 1)
+	for k in away.size():
+		_arm(away[k], 1 + 2 * k)
 	_reset()
 
 
@@ -378,7 +467,7 @@ func _court_squash(title: String) -> void:
 # ------------------------------------------------------------------ jogadores e formato
 
 func _sgn(i: int) -> float:
-	return 1.0 if i == 0 else -1.0
+	return 1.0 if lado(i) == 0 else -1.0
 
 
 ## Posição de espera pela escolha do jogador (1 à frente, 0 normal, -1 atrás).
@@ -390,17 +479,20 @@ func _base_z(i: int) -> float:
 
 func _reset() -> void:
 	F = []
-	for i in 2:
-		F.append({"a": home[0] if i == 0 else away[0], "p": Vector3(0 if kind != "squash" else -1.0 * _sgn(i), 0, float(c["base"][1]) * (_sgn(i) if kind != "squash" else 1.0)), "v": Vector3.ZERO, "ph": 0.0, "side": 1.0, "sta": 100.0, "posz": 0, "q_in": 0.6})
+	for i in home.size() + away.size():
+		F.append({"a": _corpo(i), "p": Vector3((0 if kind != "squash" else -1.0 * _sgn(i)) if dup == null else (1.0 if i < 2 else -1.0) * _sgn(i) * float(c["hw"]) * 0.5, 0, float(c["base"][1]) * (_sgn(i) if kind != "squash" else 1.0)), "v": Vector3.ZERO, "ph": 0.0, "side": 1.0, "sta": 100.0, "posz": 0, "q_in": 0.6})
 		F[i]["corpo"] = Tenista.new(F[i]["a"], i, kind)
 	_pose(0.0)
 
 
 func _match() -> void:
 	reader = Reader.new(foe_p(), lv(), rng.seed)
+	F[1]["reader"] = reader
+	for i in range(2, F.size()):
+		F[i]["reader"] = Reader.new(ficha(i), nivel(i), rng.seed + i)
 	if regulation and kind == "tenis":
 		# até o Rio 2016 a final masculina era em melhor de cinco sets
-		fmt_win = 3 if stage == "f" and str(P()["sexo"]) == "m" and bool(Regulamento.r("tenis", "final5", false)) else 2
+		fmt_win = 3 if stage == "f" and dup == null and str(P()["sexo"]) == "m" and bool(Regulamento.r("tenis", "final5", false)) else 2
 	server = rng.randi() % 2
 	game_first = server
 	pts2 = [0, 0]
@@ -418,24 +510,21 @@ func _match() -> void:
 	guard_zone = Vector2.ZERO
 	read_hint = ""
 	stat = {"pts": 0, "ral": 0, "erro": [0, 0], "win": [0, 0], "falta": [0, 0], "ace": [0, 0], "golpes": {}, "let": 0, "desafio": 0}
-	for i in 2:
+	for i in F.size():
 		F[i]["sta"] = 100.0
 		F[i]["posz"] = 0
+		F[i]["box"] = 0
+	super_tb = false
+	if dup != null:
+		dup.new_match()
 	# A especialidade de saque e o perfil da ficha orientam a tática.
 	# Mantém o sorteio estável para fichas antigas.
-	var h := hash(str(foe_p().get("sobrenome", "")) + str(foe_p().get("pais", "")))
-	style = ["sacador", "agressivo", "defensivo", "completo"][absi(h) % 4]
-	if foe_p().has("estilo"):
-		var attrs: Dictionary = foe_p().get("atr", {})
-		if float(attrs.get("saque", 0.0)) > float(foe_p().get("forca_base", 0.6)) + 0.05:
-			style = "sacador"
-		elif reader.key in ["pressao", "explosivo", "instavel"]:
-			style = "agressivo"
-		elif reader.key in ["muralha", "contra"]:
-			style = "defensivo"
-		else:
-			style = "completo"
-	weak = ["esquerda", "curta", "alta", "folego"][absi(h / 7) % 4]
+	for i in range(1, F.size()):
+		var pf := _perfil(ficha(i), F[i]["reader"])
+		F[i]["style"] = pf[0]
+		F[i]["weak"] = pf[1]
+	style = F[1]["style"]
+	weak = F[1]["weak"]
 	_scout_until = -1.0
 	after(1.9, func() -> void:
 		if live:
@@ -449,6 +538,23 @@ func _match() -> void:
 	srv_n = 1
 	_new_point()
 	_board()
+
+
+## Estilo e ponto fraco de quem a máquina joga.
+func _perfil(p: Dictionary, rd: Rival) -> Array:
+	var h := hash(str(p.get("sobrenome", "")) + str(p.get("pais", "")))
+	var es: String = ["sacador", "agressivo", "defensivo", "completo"][absi(h) % 4]
+	if p.has("estilo"):
+		var attrs: Dictionary = p.get("atr", {})
+		if float(attrs.get("saque", 0.0)) > float(p.get("forca_base", 0.6)) + 0.05:
+			es = "sacador"
+		elif rd.key in ["pressao", "explosivo", "instavel"]:
+			es = "agressivo"
+		elif rd.key in ["muralha", "contra"]:
+			es = "defensivo"
+		else:
+			es = "completo"
+	return [es, ["esquerda", "curta", "alta", "folego"][absi(h / 7) % 4]]
 
 
 func _new_point() -> void:
@@ -476,25 +582,35 @@ func _new_point() -> void:
 	mark.visible = false
 	spin_now = Vector2.ZERO
 	slow = 1.0
+	srv_i = server
+	rcv_i = 1 - server
+	if dup != null:
+		srv_i = dup.server_of()
+		rcv_i = dup.receiver_of()
+	rcv = rcv_i
 	var lug := _lugares(server, pts2[0] + pts2[1], int(pts2[server]), int(F[server].get("box", 0)))
-	for i in 2:
+	for i in F.size():
 		var f: Dictionary = F[i]
 		f["late"] = 0.0
 		f["heat"] = 0.0
-		if srv_n == 1:
+		if srv_n == 1 and dup == null:
 			f["posz"] = 0
 		# Inclusive no primeiro saque e após uma subida à rede, a marca é
 		# destino de caminhada, nunca uma mudança instantânea de posição.
 		f["lugar"] = lug[i]
 	# a área de saque que vale: na diagonal de quem saca
-	var sp: Vector3 = lug[server]
+	var sp: Vector3 = lug[srv_i]
 	srv_box = -signf(sp.x) if kind != "mesa" else 0.0
+	if dup != null and kind == "mesa":
+		srv_box = -_sgn(srv_i)              # da metade direita de quem saca para a metade direita de quem recebe
 
 
 ## Onde cada um fica para o saque de `sv`, com a soma de pontos, os pontos e a caixa de quem saca.
 func _lugares(sv: int, soma: int, meus: int, caixa: int) -> Array:
 	var par := soma if kind == "tenis" else (meus if kind == "badminton" else caixa)
 	var sx := 1.0 if par % 2 == 0 else -1.0
+	if dup != null:
+		return dup.lugares(sx * _sgn(sv))
 	var r := [Vector3.ZERO, Vector3.ZERO]
 	for i in 2:
 		match kind:
@@ -511,7 +627,7 @@ func _lugares(sv: int, soma: int, meus: int, caixa: int) -> Array:
 
 ## Os dois já estão na marca para o saque?
 func _na_marca() -> bool:
-	for i in 2:
+	for i in F.size():
 		if (F[i]["p"] as Vector3).distance_to(F[i].get("lugar", F[i]["p"])) > 0.32:
 			return false
 	return true
@@ -725,6 +841,8 @@ func _mesa_serve(i: int, hp: Vector3, L: Vector3, sp: Dictionary, q: float, side
 	var spin := float(sp.get("spin", 0.0))
 	var g := maxf(4.5, 9.8 + float(c["ks"]) * spin * 0.5)
 	var B := Vector3(lerpf(hp.x, L.x, 0.2), TY + r, s * 0.95)
+	if srv_box != 0.0:
+		B.x = s * maxf(0.10, B.x * s)
 	var top := TY + float(c["net"])
 	var margem := float(sp["nm"]) + rng.randfn(0.0, 1.0) * float(sp["sn"]) * _err(q)
 	# A margem de segurança no saque é medida até a parte de baixo
@@ -753,6 +871,8 @@ func _mesa_serve(i: int, hp: Vector3, L: Vector3, sp: Dictionary, q: float, side
 		T1 = (-v1.y - sqrt(maxf(0.0, v1.y * v1.y - 19.6 * (hp.y - B.y)))) / 9.8
 		B.z = s * clampf(absf(hp.z + v1.z * T1), 0.40, 1.24)
 		B.x = clampf(hp.x + v1.x * T1, -0.68, 0.68)
+		if srv_box != 0.0:
+			B.x = s * maxf(0.06, B.x * s)
 	var p := B - Vector3(v1.x * T1, v1.y * T1 + 4.9 * T1 * T1, v1.z * T1)
 	var v := Vector3(v1.x, v1.y + 9.8 * T1, v1.z)
 	for k in maxi(1, int(T1 / DT)):
@@ -908,12 +1028,42 @@ func _squash(p0: Vector3, L: Vector3, wy: float, serve: bool, first_wall := 0.0)
 			v.z *= 0.75
 
 
-## Escolhe onde o recebedor vai bater.
+## Decide quem vai na bola e onde bate.
 func _plan() -> void:
-	var j := 1 - hitter
+	rcv = 1 - hitter if dup == null else 1 - lado(hitter)
 	ih = -1
 	if tr.is_empty() or fate != "":
 		return
+	if dup == null:
+		ih = _acha(rcv)
+	elif kind == "mesa":
+		rcv = dup.next_after(hitter)
+		ih = _acha(rcv)
+	elif rally == 1:
+		rcv = rcv_i                         # o saque é de quem está na diagonal
+		ih = _acha(rcv)
+	else:
+		var cand := []
+		for j: int in [1 - lado(hitter), 3 - lado(hitter)]:
+			var k := _acha(j)
+			if k < 0:
+				continue
+			var hp := tr[k]
+			var d := maxf(0.0, Vector2(hp.x - F[j]["p"].x, hp.z + 0.46 * _sgn(j) - F[j]["p"].z).length() - float(c["reach"]))
+			cand.append([j, k, d * 0.45 + maxf(0.0, d - float(c["run"]) * maxf(0.0, k * DT - 0.22)) * 3.0, not bn.is_empty() and k < int(bn[0])])
+		var q := dup.pick(cand)
+		if not q.is_empty():
+			rcv = int(q[0])
+			ih = int(q[1])
+	if ih >= 0:
+		_prepara_golpe(rcv)
+		if dup != null:
+			dup.assigned(rcv)
+
+
+## A amostra da trajetória em que j bateria a bola, ou -1.
+func _acha(j: int) -> int:
+	var ih := -1
 	var s := _sgn(j)
 	var hy := float(c["hy"])
 	var best := 1e9
@@ -983,6 +1133,13 @@ func _plan() -> void:
 					ih = k
 	if ih < 0 and kind != "badminton" and b1 - b0 > 6:
 		ih = maxi(b0 + 3, b1 - 14)
+	return ih
+
+
+func _prepara_golpe(j: int) -> void:
+	var f: Dictionary = F[j]
+	var fp: Vector3 = f["p"]
+	var b0: int = bn[0] if bn.size() > 0 else tr.size()
 	if ih >= 0:
 		var hp := tr[ih]
 		var dx := (hp.x - fp.x) * _face(j)
@@ -996,7 +1153,7 @@ func _plan() -> void:
 
 ## Lado da mão direita do atleta no eixo X do mundo.
 func _face(i: int) -> float:
-	return 1.0 if i == 0 or kind == "squash" else -1.0
+	return 1.0 if lado(i) == 0 or kind == "squash" else -1.0
 
 
 func _want_x(j: int) -> float:
@@ -1032,12 +1189,15 @@ func _tick(dt: float) -> void:
 			press_d = Ctl.dir if Ctl.dir.length() > 0.2 else press_d
 	if Ctl.hit("l"):
 		_shoulder_l()
+	if dup != null and Ctl.hit("r"):
+		dup.ask = (dup.ask + 1) % 3
+		hud.pop(RacketDoubles.PEDIDO[kind][dup.ask], Hud.TEAL, Vector2(hud.W * 0.5, hud.H * 0.42), 0.9)
 	if Ctl.hit("r") and kind == "squash":
 		press_t = t
 		press_k = "r"
 		press_d = Ctl.intent_direction()
 	# posição de espera: um toque para cima avança, um para baixo recua (enquanto a bola vai ou antes do saque do rival)
-	if kind != "squash" and ((st == "rali" and hitter == 0) or (st == "saque" and server == 1)):
+	if kind != "squash" and ((st == "rali" and lado(hitter) == 0) or (st == "saque" and server == 1)):
 		var lim := 0 if st == "saque" and kind != "mesa" else 1
 		if Ctl.hit("up"):
 			F[0]["posz"] = mini(lim, int(F[0]["posz"]) + 1)
@@ -1059,10 +1219,13 @@ func _tick(dt: float) -> void:
 		"pausa":
 			if st_t > 2.4:
 				_new_point()
-	for i in 2:
+	for i in F.size():
 		_walk(i, dt)
 	_kids(dt)
 	_pose(dt)
+	if eu != null:
+		eu.visible = st != "fim"
+		eu.position = (F[0]["p"] as Vector3) + Vector3.UP * 0.02
 	_ball_draw()
 	if draw_anim and kind != "squash":
 		# O impacto acontece na amostra de contato mesmo em câmera lenta
@@ -1081,6 +1244,12 @@ func _shoulder_l() -> void:
 		_let(0)
 	elif kind == "mesa" and st == "saque" and st_t < serve_t0 and timeout_left[0] > 0 and pts2[0] + pts2[1] > 0:
 		_timeout(0)
+	elif dup != null and kind == "tenis" and st == "saque" and server == 0 and serve_u <= 0.0:
+		dup.form[0] = (dup.form[0] + 1) % 3
+		var lug := dup.lugares(signf((F[srv_i]["lugar"] as Vector3).x))
+		for i in F.size():
+			F[i]["lugar"] = lug[i]
+		hud.pop(RacketDoubles.FORMS[dup.form[0]], Hud.GOLD, Vector2(hud.W * 0.5, hud.H * 0.42), 0.9)
 
 
 func _serve(_dt: float) -> void:
@@ -1104,7 +1273,7 @@ func _serve(_dt: float) -> void:
 	var q := 0.7
 	var btn := "a"
 	var dir := Vector2.ZERO
-	if server == 0:
+	if srv_i == 0:
 		if press_t > 0.0 and t - press_t < 0.05 and serve_u > 0.45 and press_k != "r":
 			q = clampf(1.0 - absf(serve_u - 1.0) * 2.4 / ease_k(), 0.15, 1.0)
 			btn = press_k
@@ -1114,21 +1283,21 @@ func _serve(_dt: float) -> void:
 			q = 0.3
 			go = true
 	elif serve_u >= 1.0:
-		var L := lv()
-		q = clampf(rng.randfn(0.56 + 0.34 * L + (0.07 if style == "sacador" else 0.0), 0.13), 0.15, 1.0)
-		var a: Array = _ai_serve()
+		var L := nivel(srv_i)
+		q = clampf(rng.randfn(0.56 + 0.34 * L + (0.07 if F[srv_i]["style"] == "sacador" else 0.0), 0.13), 0.15, 1.0)
+		var a: Array = _ai_serve(srv_i)
 		btn = a[0]
 		dir = a[1]
 		go = true
 	if not go:
 		return
-	_serve_go(server, btn, dir, q)
+	_serve_go(srv_i, btn, dir, q)
 
 
 ## Saque do tênis: o botão pode vir antes do ponto mais alto do braço. A escolha fica guardada e a raquete só encontra a bola na hora
 ## certa; quem aperta atrasado bate na bola já caindo.
 func _serve_tenis() -> void:
-	if server == 0:
+	if srv_i == 0:
 		if saque_ped.is_empty() and press_t > 0.0 and t - press_t < 0.05 and serve_u > 0.62 and press_k != "r":
 			atraso = serve_u - 1.0
 			saque_ped = [press_k, press_d, clampf(1.0 - maxf(0.0, absf(serve_u - 1.0) - 0.012) * 3.7 / ease_k(), 0.15, 1.0), serve_u]
@@ -1136,14 +1305,14 @@ func _serve_tenis() -> void:
 			atraso = serve_u - 1.0
 			saque_ped = ["a", Vector2.ZERO, 0.3, serve_u]
 	elif serve_u >= 1.0:
-		var q := clampf(rng.randfn(0.56 + 0.34 * lv() + (0.07 if style == "sacador" else 0.0), 0.13), 0.15, 1.0)
-		var a: Array = _ai_serve()
+		var q := clampf(rng.randfn(0.56 + 0.34 * nivel(srv_i) + (0.07 if F[srv_i]["style"] == "sacador" else 0.0), 0.13), 0.15, 1.0)
+		var a: Array = _ai_serve(srv_i)
 		saque_ped = [a[0], a[1], q, 1.0]
 	if saque_ped.is_empty() or serve_u < 1.0:
 		return
 	var s := saque_ped
 	saque_ped = []
-	_serve_go(server, s[0], s[1], s[2])
+	_serve_go(srv_i, s[0], s[1], s[2])
 
 
 func _serve_go(i: int, btn: String, dir: Vector2, q: float) -> void:
@@ -1154,6 +1323,7 @@ func _serve_go(i: int, btn: String, dir: Vector2, q: float) -> void:
 	var L := Vector3.ZERO
 	_launch_begin(i)
 	rally = 1
+	q = clampf(q * _mao(i, "s_"), 0.1, 1.0)
 	var sp: Dictionary
 	match kind:
 		"tenis":
@@ -1175,12 +1345,17 @@ func _serve_go(i: int, btn: String, dir: Vector2, q: float) -> void:
 				sp["deep"] = 0.30
 			var sd := float(sp.get("side", 0.0)) * (signf(dir.x) if absf(dir.x) > 0.3 else (1.0 if rng.randf() < 0.5 else -1.0))
 			L = Vector3(clampf(dir.x * 0.8, -0.85, 0.85) * float(c["hw"]), TY, -s * float(sp["deep"]) * float(c["hl"]))
+			if srv_box != 0.0:
+				L.x = srv_box * (0.40 + 0.26 * clampf(dir.x * srv_box, -1.0, 1.0))      # duplas: só vale a metade direita
+				sp["sx"] = float(sp["sx"]) * 0.55
 			L += Vector3(rng.randfn(0, 1) * float(sp["sx"]), 0, -s * rng.randfn(0.1, 1) * float(sp["sz"])) * _err(q)
 			_mesa_serve(i, hp, L, sp, q, sd)
 			spin_now = Vector2(float(sp["spin"]), sd)
 		"badminton":
 			sk = "s_longo" if btn in ["x", "y"] else "s_curto"
-			sp = K[kind][sk]
+			sp = (K[kind][sk] as Dictionary).duplicate()
+			if dup != null and sk == "s_longo":
+				sp["deep"] = 5.35              # a linha de fundo do saque é mais curta nas duplas
 			L = Vector3(srv_box * clampf(1.25 + dir.x * srv_box * 0.9, 0.35, 2.3), 0, -s * float(sp["deep"]))
 			L += Vector3(rng.randfn(0, 1) * float(sp["sx"]), 0, -s * rng.randfn(0.1, 1) * float(sp["sz"])) * _err(q)
 			_shuttle(hp, L, sp, q)
@@ -1199,17 +1374,20 @@ func _serve_go(i: int, btn: String, dir: Vector2, q: float) -> void:
 	last_t[i] = t
 	_count(sk)
 	last_v[i] = speed_kmh
+	if lado(i) == 0:
+		_spin_note()
 	if i == 0:
 		if kind == "tenis":
 			nota = _nota(q, atraso)
 		elif q > 0.9:
 			hud.pop("SAQUE PERFEITO!", Hud.GOLD, Vector2(hud.W * 0.5, hud.H * 0.3))
-		_spin_note()
 	F[i]["sta"] = maxf(0.0, float(F[i]["sta"]) - float(sp.get("cost", 1.0)))
 	press_t = -9.0
-	F[1 - i]["q_in"] = q * (0.75 if sk in ["s_seguro", "s_curto", "s_lob"] else 1.0)
-	F[1 - i]["heat"] = float(sp.get("heat", 0.15)) * clampf(q * 1.3, 0.3, 1.0)
+	F[rcv_i]["q_in"] = q * (0.75 if sk in ["s_seguro", "s_curto", "s_lob"] else 1.0)
+	F[rcv_i]["heat"] = float(sp.get("heat", 0.15)) * clampf(q * 1.3, 0.3, 1.0)
 	_launch_end(sp, q)
+	if dup != null:
+		dup.after_hit(i, sk)
 	slow = float(c["slow"]) * byd(0.86, 1.0, 1.1)
 	note("saque %d %s q=%.2f %s ih=%d bn=%s n=%d" % [i, sk, q, fate, ih, bn.slice(0, 3), tr.size()])
 
@@ -1226,7 +1404,7 @@ func _hit_point(i: int) -> Vector3:
 
 
 func _rally(_dt: float) -> void:
-	var j := 1 - hitter
+	var j := rcv
 	var k := int(tb / DT)
 	while snd_i < snd.size() and k >= int(snd[snd_i][0]):
 		Sfx.play(str(snd[snd_i][1]), float(snd[snd_i][2]), float(snd[snd_i][3]))
@@ -1246,17 +1424,17 @@ func _rally(_dt: float) -> void:
 			if st != "rali":
 				return
 			if kind == "badminton":
-				_point(hitter, "")
+				_point(lado(hitter), "")
 				return
 		elif nb == 2 and fate == "":
-			_point(hitter, "")
+			_point(lado(hitter), "")
 			return
 	if k >= tr.size() - 1:
 		# a trajetória acabou sem ninguém bater
 		if nb >= 1:
-			_point(hitter, "")
+			_point(lado(hitter), "")
 		else:
-			_point(1 - hitter, "FORA")
+			_point(1 - lado(hitter), "FORA")
 		return
 	if ih < 0 or fate != "":
 		return
@@ -1269,10 +1447,10 @@ func _rally(_dt: float) -> void:
 	# o golpe se arma sozinho; o botão já apertado (ou a escolha do rival) muda o gesto enquanto há tempo
 	var b: Tenista = f["corpo"]
 	if tau > 0.09 and not missed:
-		if j == 1 and (f["escolha"] as Array).is_empty() and tau < 0.42:
-			f["escolha"] = _ai_choice(tr[ih], clampf(0.45 + 0.36 * lv(), 0.0, 1.0), lv())
+		if j != 0 and (f["escolha"] as Array).is_empty() and tau < 0.42:
+			f["escolha"] = _ai_choice(j, tr[ih], clampf(0.45 + 0.36 * nivel(j), 0.0, 1.0), nivel(j))
 		var btn := press_k if press_t > 0.0 else ""
-		if j == 1:
+		if j != 0:
 			btn = str(f["escolha"][0]) if not (f["escolha"] as Array).is_empty() else ""
 		b.arma(b.qual(tr[ih], f["side"], f["voleio"], btn))
 	if j == 0:
@@ -1287,7 +1465,7 @@ func _rally(_dt: float) -> void:
 			b.bate(tr[ih])
 			note("jogador não bateu: aperto %.2f s antes, bola em %s, jogador em %s" % [t - press_t, tr[ih], f["p"]])
 	elif tau <= 0.0:
-		_ai_strike()
+		_ai_strike(j)
 
 
 ## Tênis: o golpe é armado cedo e a hora vem de soltar o botão. Um toque seco também vale, contado na hora do toque.
@@ -1298,19 +1476,19 @@ func _rally_tenis(j: int, tau: float) -> void:
 	var fp: Vector3 = f["p"]
 	var btn := ""
 	var longe := maxf(0.0, absf(fp.x - _want_x(j)) - float(c["run"]) * 0.8 * maxf(tau, 0.0))
-	if j == 1:
+	if j != 0:
 		if (f["escolha"] as Array).is_empty() and tau < 0.50:
-			f["escolha"] = _ai_choice(hp, clampf(0.45 + 0.36 * lv(), 0.0, 1.0), lv())
+			f["escolha"] = _ai_choice(j, hp, clampf(0.45 + 0.36 * nivel(j), 0.0, 1.0), nivel(j))
 		if not (f["escolha"] as Array).is_empty():
 			btn = str(f["escolha"][0])
 	elif press_t > 0.0:
 		btn = press_k
 	if not missed and tau > 0.10:
 		b.arma(b.qual(hp, f["side"], f["voleio"], btn, longe))
-	if j == 1:
+	if j != 0:
 		slow = float(c["slow"]) * byd(0.86, 1.0, 1.1)
 		if tau <= 0.0:
-			_ai_strike()
+			_ai_strike(j)
 		return
 	ring_u = 1.0 - tau / 0.62
 	if missed:
@@ -1342,13 +1520,13 @@ func _rally_tenis(j: int, tau: float) -> void:
 ## Erro decidido na batida: rede, lata, parede acima da linha.
 func _fault() -> void:
 	var why: String = FATE_TXT[fate]
-	stat["erro"][hitter] += 1
+	stat["erro"][lado(hitter)] += 1
 	if kind == "tenis" and rally == 1 and srv_n == 1:
 		_first_fault("NA REDE")
 		return
 	if kind == "tenis" and rally == 1:
 		why = "DUPLA FALTA"
-	_point(1 - hitter, why)
+	_point(1 - lado(hitter), why)
 
 
 func _first_fault(why: String) -> void:
@@ -1356,7 +1534,7 @@ func _first_fault(why: String) -> void:
 	st_t = 0.0
 	slow = 1.0
 	spot.visible = false
-	stat["falta"][hitter] += 1
+	stat["falta"][lado(hitter)] += 1
 	hud.pop("FALTA · " + why, Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.34), 1.1)
 	note("falta no primeiro saque (%s)" % why)
 
@@ -1368,7 +1546,7 @@ func _bounce1() -> void:
 	var m := 1.0
 	match kind:
 		"tenis":
-			var mx := 4.115 - absf(p.x)
+			var mx := float(c["hw"]) - absf(p.x)
 			var mz := 11.885 - absf(p.z)
 			if rally == 1:
 				mx = minf(4.115 - p.x * srv_box, p.x * srv_box)
@@ -1388,14 +1566,16 @@ func _bounce1() -> void:
 			if ok and m < 0.10 and not (_cord and rally == 1) and rng.randf() < 0.28:
 				call = false
 			if not call:
-				chal = {"m": m, "in": ok, "serve": rally == 1, "first": rally == 1 and srv_n == 1, "by": hitter, "p": p}
+				chal = {"m": m, "in": ok, "serve": rally == 1, "first": rally == 1 and srv_n == 1, "by": lado(hitter), "p": p}
 			ok = call
 		"mesa":
 			ok = p.y > 0.6 and p.z * s < 0.0
+			if rally == 1 and srv_box != 0.0:
+				ok = ok and p.x * srv_box > -0.01
 		"badminton":
-			ok = absf(p.x) <= 2.59 + 0.04 and absf(p.z) <= 6.7 + 0.04 and p.z * s < 0.0
+			ok = absf(p.x) <= float(c["hw"]) + 0.04 and absf(p.z) <= 6.7 + 0.04 and p.z * s < 0.0
 			if rally == 1:
-				ok = ok and p.x * srv_box >= -0.04 and absf(p.z) >= 1.98 - 0.04
+				ok = ok and p.x * srv_box >= -0.04 and absf(p.z) >= 1.98 - 0.04 and (dup == null or absf(p.z) <= 5.94 + 0.04)
 		"squash":
 			if rally == 1:
 				ok = p.z > -4.26 - 0.03 and p.x * srv_box > -0.03
@@ -1410,16 +1590,16 @@ func _bounce1() -> void:
 			spot.visible = false
 			hud.pop("LET · REPETE O SAQUE", Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.34), 1.25)
 		return
-	stat["erro"][hitter] += 1
+	stat["erro"][lado(hitter)] += 1
 	if kind == "tenis" and rally == 1:
 		if srv_n == 1:
 			_first_fault("FORA")
 		else:
-			_point(1 - hitter, "DUPLA FALTA")
-	elif rally == 1 and kind in ["badminton", "squash"]:
-		_point(1 - hitter, "FALTA NO SAQUE")
+			_point(1 - lado(hitter), "DUPLA FALTA")
+	elif rally == 1 and (kind in ["badminton", "squash"] or srv_box != 0.0):
+		_point(1 - lado(hitter), "FALTA NO SAQUE")
 	else:
-		_point(1 - hitter, "FORA")
+		_point(1 - lado(hitter), "FORA")
 
 
 # ------------------------------------------------------------------ golpes
@@ -1513,7 +1693,8 @@ func _strike(i: int, q: float, btn: String, dir: Vector2) -> void:
 	q *= _comfort(sk, hp) * lerpf(0.80, 1.0, float(f["sta"]) / 100.0) * (1.0 - 0.22 * float(f.get("heat", 0.0)) if i == 0 else 1.0)
 	# golpe mal batido sai frouxo: mais curto e mais no meio
 	var loose := lerpf(0.72, 1.0, clampf(q * 1.25, 0.0, 1.0))
-	if i == 1:
+	q = clampf(q * _mao(i, sk), 0.0, 1.0)
+	if i != 0:
 		q *= _weak_k(hp, f)
 	var bias := 0.0
 	var side := 0.0
@@ -1548,7 +1729,7 @@ func _strike(i: int, q: float, btn: String, dir: Vector2) -> void:
 			if not sk in ["deixada", "voleio_curto"]:
 				deep *= loose
 				# golpe armado com o botão segurado sai mais pesado e gasta mais
-				var peso := carga if i == 0 else 0.35 * lv()
+				var peso := carga if i == 0 else 0.35 * nivel(i)
 				if sp.has("v"):
 					sp["v"] = float(sp["v"]) * (1.0 + 0.13 * peso)
 				sp["sx"] = float(sp["sx"]) * (1.0 + 0.10 * peso)
@@ -1582,6 +1763,8 @@ func _strike(i: int, q: float, btn: String, dir: Vector2) -> void:
 			_launch_begin(i)
 			_squash(hp, L, float(sp["wy"]) + rng.randfn(0.04, 1) * float(sp["sn"]) * _err(q), false, fw)
 	last_v[i] = speed_kmh
+	if lado(i) == 0:
+		_spin_note()
 	if i == 0:
 		if kind == "tenis":
 			nota = _nota(1.0 - clampf((absf(atraso) - 0.035) / 0.2, 0.0, 1.0), atraso)
@@ -1589,20 +1772,24 @@ func _strike(i: int, q: float, btn: String, dir: Vector2) -> void:
 			hud.pop("PERFEITO!", Hud.GOLD, Vector2(hud.W * 0.5, hud.H * 0.32), 0.9)
 		elif txt != "" and fate == "rede":
 			hud.pop(txt, Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.42), 0.8)
-		_spin_note()
 	# finta do badminton: o rival sai atrasado
-	F[1 - i]["late"] = 0.22 if kind == "badminton" and btn == "y" else 0.0
-	if i == 0 and fate.is_empty() and not bn.is_empty() and int(bn[0]) < tr.size():
+	for o in F.size():
+		if lado(o) != lado(i):
+			F[o]["late"] = 0.22 if kind == "badminton" and btn == "y" else 0.0
+	if lado(i) == 0 and fate.is_empty() and not bn.is_empty() and int(bn[0]) < tr.size():
 		var reacted := _observe_shot(tr[bn[0]], sk, lv())
-		F[1]["late"] = float(F[1]["late"]) + reacted
+		for o in range(1, F.size(), 2):
+			F[o]["late"] = float(F[o]["late"]) + reacted
 	if i == 1:
 		f["lazy"] = rng.randf() > 0.5 + 0.5 * lv() * _run_k(f)
-	F[1 - i]["q_in"] = q * (1.15 if float(sp.get("cost", 2.0)) >= 4.0 else 1.0)
-	F[1 - i]["heat"] = float(sp.get("heat", 0.15)) * clampf(q * 1.3, 0.3, 1.0)
+	for o in F.size():
+		if lado(o) != lado(i):
+			F[o]["q_in"] = q * (1.15 if float(sp.get("cost", 2.0)) >= 4.0 else 1.0)
+			F[o]["heat"] = float(sp.get("heat", 0.15)) * clampf(q * 1.3, 0.3, 1.0)
 	(f["corpo"] as Tenista).bate(hp)
 	rally += 1
 	max_rally = maxi(max_rally, rally)
-	f["sta"] = maxf(0.0, float(f["sta"]) - float(sp.get("cost", 2.0)) * float(c["drain"]) * (1.5 if i == 1 and weak == "folego" else 1.0))
+	f["sta"] = maxf(0.0, float(f["sta"]) - float(sp.get("cost", 2.0)) * float(c["drain"]) * (2.0 - Atributos.k(ficha(i), "resistencia", 0.15)) * (1.5 if f.get("weak", "") == "folego" else 1.0))
 	last_name[i] = sk
 	last_t[i] = t
 	_count(sk)
@@ -1610,7 +1797,7 @@ func _strike(i: int, q: float, btn: String, dir: Vector2) -> void:
 		print("    %d %s q=%.2f de %s para %s voo %.2f s ih=%d fate=%s" % [i, sk, q, hp, tr[mini(int(bn[0]) if not bn.is_empty() else 0, tr.size() - 1)], (float(bn[0]) if not bn.is_empty() else 0.0) * DT, ih, fate])
 	desvio = ball.position - hp if st == "rali" and ball != null else Vector3.ZERO
 	# quem já segura o botão quando o outro bate começa a armar dali
-	press_t = t if kind == "tenis" and i == 1 and press_k != "" and Ctl.held(press_k) else -9.0
+	press_t = t if kind == "tenis" and lado(i) == 1 and press_k != "" and Ctl.held(press_k) else -9.0
 	solta_t = -9.0
 	carga = 0.0
 	ring_u = -1.0
@@ -1618,6 +1805,8 @@ func _strike(i: int, q: float, btn: String, dir: Vector2) -> void:
 	if rally % 8 == 0:
 		cheer(0.4)
 	_launch_end(sp, q)
+	if dup != null:
+		dup.after_hit(i, sk)
 
 
 ## Em ponto de quebra ou de set, conservar uma vantagem e procurar
@@ -1678,6 +1867,10 @@ func _observe_shot(landing: Vector3, sk: String, skill: float) -> float:
 
 
 func _count(sk: String) -> void:
+	if dup != null:
+		var q: Dictionary = stat.get("quem", {})
+		q[hitter] = int(q.get(hitter, 0)) + 1
+		stat["quem"] = q
 	stat["golpes"][sk] = int(stat["golpes"].get(sk, 0)) + 1
 
 
@@ -1691,7 +1884,7 @@ func _spin_note() -> void:
 
 ## Ponto fraco do rival: backhand, bola curta, bola alta.
 func _weak_k(hp: Vector3, f: Dictionary) -> float:
-	match weak:
+	match str(f.get("weak", weak)):
 		"esquerda":
 			if float(f["side"]) < 0.0:
 				return 0.78
@@ -1712,10 +1905,11 @@ func _weak_k(hp: Vector3, f: Dictionary) -> float:
 
 # ------------------------------------------------------------------ adversário
 
-func _ai_serve() -> Array:
+func _ai_serve(j := 1) -> Array:
+	var style := str(F[j].get("style", "completo"))
 	var r := rng.randf()
 	var dx := rng.randf_range(-1.0, 1.0)
-	var risk := _risk_shift()
+	var risk := _risk_shift(j)
 	match kind:
 		"tenis":
 			if srv_n == 2:
@@ -1729,15 +1923,17 @@ func _ai_serve() -> Array:
 	return ["x" if r < 0.35 + risk else "a", Vector2(dx, 0)]
 
 
-func _risk_shift() -> float:
-	return clampf(0.13 * reader.urgency + 0.10 * (reader.trait_of("risco") - 0.5) - 0.07 * reader.nerves(), -0.15, 0.15)
+func _risk_shift(j := 1) -> float:
+	var quem: Rival = F[j]["reader"] if F.size() > j and F[j].has("reader") else reader
+	return clampf(0.13 * quem.urgency + 0.10 * (quem.trait_of("risco") - 0.5) - 0.07 * quem.nerves(), -0.15, 0.15)
 
 
-func _ai_strike() -> void:
-	var f: Dictionary = F[1]
-	var L := lv()
+func _ai_strike(j := 1) -> void:
+	var f: Dictionary = F[j]
+	var L := nivel(j)
+	var style := str(f.get("style", "completo"))
 	var fp: Vector3 = f["p"]
-	var d := absf(fp.x - _want_x(1)) + 0.5 * absf(fp.z - _want_z(1))
+	var d := absf(fp.x - _want_x(j)) + 0.5 * absf(fp.z - _want_z(j))
 	var hp := tr[ih]
 	# deixa passar a peteca (ou o voleio) que vai sair
 	if not bn.is_empty() and ih < int(bn[0]) and kind in ["badminton", "tenis"]:
@@ -1757,17 +1953,20 @@ func _ai_strike() -> void:
 	var press := clampf(d / float(c["reach"]) * 0.55 + (float(f.get("q_in", 0.5)) - 0.5) * 0.35, 0.0, 1.0)
 	var mu := 0.50 + 0.36 * L - press * 0.30 - float(f.get("heat", 0.0)) * 0.30 - maxf(0.0, rally - 9.0) * (0.02 if style == "sacador" else 0.011)
 	mu += {"defensivo": 0.05, "agressivo": -0.04}.get(style, 0.0)
-	mu -= {"squash": 0.05, "badminton": 0.04, "tenis": -0.06}.get(kind, 0.0)
+	mu -= {"squash": 0.0, "badminton": 0.04, "tenis": -0.06}.get(kind, 0.0)
 	if kind == "mesa":
-		mu += 0.025 * minf(float(streak[1]), 4.0)
-	mu *= byd(0.92, 1.0, 1.06)
+		mu += 0.025 * minf(float(streak[lado(j)]), 4.0)
+	if lado(j) == 1:
+		mu *= byd(0.92, 1.0, 1.06)
 	var q := clampf(rng.randfn(mu, 0.14), 0.04, 1.0)
-	var a: Array = _ai_choice(hp, q, L) if (f["escolha"] as Array).is_empty() else f["escolha"]
-	_strike(1, q, a[0], a[1])
+	var a: Array = _ai_choice(j, hp, q, L) if (f["escolha"] as Array).is_empty() else f["escolha"]
+	_strike(j, q, a[0], a[1])
 
 
 ## Botão e direção que a IA escolhe, pelas mesmas regras do jogador.
-func _ai_choice(hp: Vector3, q: float, L: float) -> Array:
+func _ai_choice(j: int, hp: Vector3, q: float, L: float) -> Array:
+	if dup != null:
+		return dup.escolhe(j, hp, q, L)
 	var f: Dictionary = F[1]
 	var pp: Vector3 = F[0]["p"]
 	var r := rng.randf()
@@ -2009,14 +2208,16 @@ func _after_point() -> void:
 	var b: int = pts2[1]
 	var game_over := false
 	srv_n = 1
-	for i in 2:
+	for i in F.size():
 		F[i]["sta"] = minf(100.0, float(F[i]["sta"]) + {"tenis": 8.0, "mesa": 5.0, "badminton": 4.0, "squash": 5.0}[kind])
 	if kind == "tenis":
 		if tiebreak:
-			var to := 7 if regulation or fmt_n == 0 else 5
+			var to := 10 if super_tb else (7 if regulation or fmt_n == 0 else 5)
 			game_over = maxi(a, b) >= to and absi(a - b) >= 2 or (not regulation and maxi(a, b) >= to + 2)
 			if not game_over and (a + b) % 2 == 1:
 				server = 1 - server
+				if dup != null:
+					dup.novo_saque()
 		else:
 			# sem vantagem: no 40 iguais o ponto seguinte decide o game
 			var golden := not regulation and deuce_n >= 1
@@ -2031,18 +2232,24 @@ func _after_point() -> void:
 			deuce_n = 0
 			game_first = 1 - game_first
 			server = game_first
-			for i in 2:
+			if dup != null:
+				dup.novo_saque()
+			for i in F.size():
 				F[i]["sta"] = minf(100.0, float(F[i]["sta"]) + 18.0)
 			var set_over: bool = tiebreak or (games[g] >= maxi(fmt_n,1) and (not regulation or games[g]-games[1-g] >= 2))
 			if set_over:
 				sets[g] += 1
-				hist.append([a, b] if fmt_n == 0 else [games[0], games[1]])
+				hist.append([a, b] if fmt_n == 0 or super_tb else [games[0], games[1]])
 				hud.say("SET", "%s  %d a %d" % [name_of(P() if g == 0 else foe_p()), games[g], games[1 - g]], Hud.GOLD if g == 0 else Hud.CORAL, 1.8)
 				tiebreak = false
 				if sets[g] >= fmt_win:
 					_end(g == 0)
 					return
 				games = [0, 0]
+				if dup != null and regulation and sets[0] == sets[1]:
+					super_tb = true
+					tiebreak = true
+					hud.say("DESEMPATE DA PARTIDA", "até 10 pontos, com 2 de diferença", Hud.GOLD, 1.8)
 			elif fmt_n > 0 and games[0] == games[1] and games[0] == (fmt_n if regulation else fmt_n-1):
 				tiebreak = true
 				hud.say("TIE-BREAK", "até %d pontos, com 2 de diferença" % (7 if regulation else 5), Hud.GOLD, 1.8)
@@ -2058,7 +2265,14 @@ func _after_point() -> void:
 			var deuce := a >= fmt_n - 1 and b >= fmt_n - 1
 			if deuce or (a + b) % 2 == 0:
 				server = 1 - server
+				if dup != null:
+					dup.table_shift()
+			if dup != null and not game_over and not dup.flipped and games[0] == fmt_win - 1 and games[1] == fmt_win - 1 and maxi(a, b) == (fmt_n >> 1):
+				dup.table_flip()
+				hud.say("TROCA DE LADO", "no game decisivo, quem recebe muda", Hud.WHITE, 1.3)
 		else:
+			if dup != null:
+				dup.rally_won(w, server == w)
 			if server == w:
 				F[w]["box"] = int(F[w].get("box", 0)) + 1
 			else:
@@ -2070,7 +2284,7 @@ func _after_point() -> void:
 			hist.append([a, b])
 			pts2 = [0, 0]
 			streak = [0, 0]
-			for i in 2:
+			for i in F.size():
 				F[i]["sta"] = minf(100.0, float(F[i]["sta"]) + 30.0)
 				F[i]["box"] = 0
 			if games[g] >= fmt_win:
@@ -2079,6 +2293,8 @@ func _after_point() -> void:
 			if kind == "mesa":
 				game_first = 1 - game_first
 				server = game_first
+				if dup != null:
+					dup.table_next_game()
 			hud.say("GAME", "%s  %d a %d em games" % [name_of(P() if g == 0 else foe_p()), games[0], games[1]], Hud.GOLD if g == 0 else Hud.CORAL, 1.8)
 			st = "pausa"
 			st_t = 0.6
@@ -2095,7 +2311,8 @@ func _end(win: bool) -> void:
 		for a: Athlete in (home if k == 0 else away):
 			a.play("parado", {"blend": 0.35})
 			a.celebrate(1 if (k == 0) == win else 2, 2, 0.7)
-		F[k]["festa"] = true
+	for f: Dictionary in F:
+		f["festa"] = true
 	var parts: PackedStringArray = []
 	for h: Array in hist:
 		parts.append("%d-%d" % [h[0], h[1]])
@@ -2106,6 +2323,8 @@ func _end(win: bool) -> void:
 	if OS.has_environment("DBG"):
 		var n := maxi(1, int(stat["pts"]))
 		print("PLACAR %s %s %s: %s | %d pontos, rali médio %.1f (maior %d), erros %s, bolas vencedoras %s, aces %s, faltas %s, let %d, desafios %d, deslizadas %d, fôlego %d/%d, rival %s/%s | %s" % [ev["id"], stage, "V" if win else "D", txt, n, float(stat["ral"]) / n, max_rally, stat["erro"], stat["win"], stat["ace"], stat["falta"], stat["let"], stat["desafio"], int(stat.get("desliza", 0)), int(F[0]["sta"]), int(F[1]["sta"]), style, weak, stat["golpes"]])
+		if dup != null:
+			print("DUPLA %s cortes %d, toques %s" % [ev["id"], dup.cortes, stat.get("quem", {})])
 	max_rally = 0
 	over(win, txt.replace("-", " a ") if hist.size() == 1 else txt)
 
@@ -2212,12 +2431,13 @@ func _walk(i: int, dt: float) -> void:
 	var p: Vector3 = f["p"]
 	var want := Vector3.ZERO
 	var run := float(c["run"]) * _run_k(f)
-	var dash := side_plan(i)
+	var dash := side_plan(lado(i))
+	run *= Atributos.k(ficha(i), "rapidez" if kind == "mesa" else "deslocamento", 0.05)
 	run *= 1.0 + 0.07 * dash
 	if kind == "tenis":
 		run *= float(pis["run"])
 	var o: Vector3 = F[1 - i]["p"]
-	if st == "rali" and hitter != i and ih >= 0 and not missed:
+	if _vai(i):
 		var tx := _want_x(i)
 		var tz := _want_z(i)
 		var left := maxf(0.12, ih * DT - tb)
@@ -2239,13 +2459,24 @@ func _walk(i: int, dt: float) -> void:
 				vx = clampf((tx - p.x) / left, -run, run)
 			want = Vector3(vx, 0, clampf((tz - p.z) / left * 1.4, -run, run))
 		else:
-			var L := lv()
-			var r2 := run * (lerpf(0.62, 1.0, L) * byd(0.86, 1.0, 1.10) if not estica else 1.0)
-			var slow_fwd := weak == "curta" and absf(tz) < absf(p.z) - 1.0
+			# mesma perna de quem joga: a dificuldade só muda quando ele lê a bola
+			var L := nivel(i)
+			var r2 := run
+			var slow_fwd: bool = f.get("weak", "") == "curta" and absf(tz) < absf(p.z) - 1.0
 			if slow_fwd:
 				r2 *= 0.82
-			if tb > lerpf(0.30, 0.10, L) + float(f.get("late", 0.0)):
+			if tb > lerpf(LE[kind][0], LE[kind][1], L) * (2.0 - Atributos.k(ficha(i), "antecipacao", 0.15)) + float(f.get("late", 0.0)):
 				want = Vector3(clampf((tx - p.x) / left * 1.5, -r2, r2), 0, clampf((tz - p.z) / left * 1.5, -r2, r2))
+	elif st == "rali" and dup != null:
+		var alvo_d := dup.target(i)
+		if lado(i) == 1:
+			alvo_d.x += guard_zone.x * 0.5
+		var d := Vector3(alvo_d.x - p.x, 0, alvo_d.z - p.z)
+		want = d.limit_length(1.0) * run * (0.85 if kind != "mesa" else 1.0)
+		if i == 0 and Ctl.dir.length() > 0.2 and absf(Ctl.dir.x) > 0.2:
+			want.x = Ctl.dir.x * run * 0.8
+		if hitter == i and kind == "tenis":
+			want *= smoothstep(0.10, 0.42, tb) if rally > 1 else smoothstep(0.50, 0.70, tb)
 	elif st == "rali" and hitter == i:
 		# volta para a posição de espera (no squash, o T, saindo do caminho do outro)
 		var hx := 0.0
@@ -2276,8 +2507,11 @@ func _walk(i: int, dt: float) -> void:
 		var w := int(get_meta("vencedor", server))
 		if st == "ponto" and kind in ["badminton", "squash"]:
 			sv = w
-		var l: Vector3 = _lugares(sv, pts2[0] + pts2[1], int(pts2[sv]), int(F[sv].get("box", 0)) + (1 if sv == server else 0))[i]
-		want = _caminha(p, l, 2.1)
+		if dup != null:
+			want = _caminha(p, Vector3(dup.sx[i] * float(c["hw"]) * 0.45, 0, float(c["base"][1]) * _sgn(i)), 1.7)
+		var l: Vector3 = p if dup != null else _lugares(sv, pts2[0] + pts2[1], int(pts2[sv]), int(F[sv].get("box", 0)) + (1 if sv == server else 0))[i]
+		if dup == null:
+			want = _caminha(p, l, 2.1)
 	elif st in ["saque", "pausa"] and f.has("lugar"):
 		var falta := (f["lugar"] as Vector3) - p
 		want = _caminha(p, f["lugar"], clampf(falta.length() / maxf(0.35, 1.35 - st_t), 1.7, 4.4))
@@ -2287,7 +2521,7 @@ func _walk(i: int, dt: float) -> void:
 	if kind == "tenis":
 		acc = float(pis["vai"])
 		freia = float(pis["freia"])
-	if kind == "tenis" and st == "rali" and hitter != i and ih >= 0 and ih * DT - tb < 0.30:
+	if kind == "tenis" and _vai(i) and ih * DT - tb < 0.30:
 		acc = 26.0
 		freia = 32.0
 	if want.dot(f["v"]) < 0.0 or want.length() < (f["v"] as Vector3).length():
@@ -2298,7 +2532,7 @@ func _walk(i: int, dt: float) -> void:
 	var step := (f["v"] as Vector3) * dt
 	p += step
 	if st != "saque":
-		f["sta"] = maxf(0.0, float(f["sta"]) - step.length() * (0.22 + 0.068 * dash) * float(c["drain"]) * (1.5 if i == 1 and weak == "folego" else 1.0))
+		f["sta"] = maxf(0.0, float(f["sta"]) - step.length() * (0.22 + 0.068 * dash) * float(c["drain"]) * (1.5 if f.get("weak", "") == "folego" else 1.0))
 	var bx := 7.5 if kind == "tenis" else (3.0 if kind == "badminton" else (2.85 if kind == "squash" else 2.2))
 	p.x = clampf(p.x, -bx, bx)
 	if kind == "squash":
@@ -2316,6 +2550,8 @@ func _walk(i: int, dt: float) -> void:
 				blocked[i] += dt
 	else:
 		var s := _sgn(i)
+		if dup != null:
+			p = dup.apart(i, p)
 		p.z = s * clampf(p.z * s, 0.7 if kind != "mesa" else 1.55, 17.0 if kind == "tenis" else (6.9 if kind == "badminton" else 3.6))
 	f["p"] = p
 	if kind == "tenis" and piso != "dura":
@@ -2328,7 +2564,7 @@ func _desliza(i: int, dt: float) -> void:
 	var v: Vector3 = f["v"]
 	var sp := v.length()
 	var u := float(f.get("desliza", 0.0))
-	var perto := st == "rali" and (hitter != i and ih >= 0 and not missed and ih * DT - tb < 0.26 or hitter == i and tb < 0.40)
+	var perto := st == "rali" and (_vai(i) and ih * DT - tb < 0.26 or hitter == i and tb < 0.40)
 	var minimo := 3.4 if piso == "saibro" else 5.6
 	if u <= 0.0 and perto and sp > minimo and hitter != i:
 		u = 1.0
@@ -2388,7 +2624,7 @@ func _clear_target(i: int, T: Vector3) -> Vector3:
 
 ## Diz a cada corpo o que está acontecendo; `Tenista` cuida do movimento.
 func _pose(dt: float) -> void:
-	for i in 2:
+	for i in F.size():
 		var f: Dictionary = F[i]
 		if f.has("festa"):
 			if live:
@@ -2396,19 +2632,19 @@ func _pose(dt: float) -> void:
 			continue
 		var b: Tenista = f["corpo"]
 		var v: Vector3 = f["v"]
-		var d := {"p": f["p"], "v": v, "desliza": float(f.get("desliza", 0.0)), "base": PI if i == 0 or kind == "squash" else 0.0, "estado": "espera", "vivo": st == "rali" or st == "saque" and serve_u > -0.5}
+		var d := {"p": f["p"], "v": v, "desliza": float(f.get("desliza", 0.0)), "base": PI if lado(i) == 0 or kind == "squash" else 0.0, "estado": "espera", "vivo": st == "rali" or st == "saque" and serve_u > -0.5}
 		if ball != null and ball.visible and ball.is_inside_tree():
 			d["olho"] = ball.global_position
 		# Na falta, o segundo saque começa com o atleta ainda voltando
 		# à marca. Espera o fim dessa volta antes de armar o braço.
-		if st == "saque" and i == server and serve_u >= 0.0 and (srv_n == 1 or st_t >= serve_t0):
+		if st == "saque" and i == srv_i and serve_u >= 0.0 and (srv_n == 1 or st_t >= serve_t0):
 			b.n = b.nome_saque()
 			d["estado"] = "saque"
 			d["tc"] = (minf(serve_u, 1.0) - 1.0) * float(SAQUE_T[kind]) - 0.03 * smoothstep(1.0, 1.1, serve_u)
 			d["ponto"] = _hit_point(i)
 			b.bola = d["ponto"]
 			b.bateu = false
-		elif st == "rali" and hitter != i and ih >= 0 and not missed and fate == "":
+		elif _vai(i) and fate == "":
 			d["estado"] = "bola"
 			var tau := ih * DT - tb
 			# O braço acompanha a previsão até a bola. Antes, até quem já
@@ -2420,9 +2656,9 @@ func _pose(dt: float) -> void:
 			d["preciso"] = q.length() / maxf(tau, 0.10)
 		elif st != "rali" and v.length() > 0.45 and (f["p"] as Vector3).distance_to(f.get("lugar", f["p"])) > (0.0 if st != "saque" else 0.9):
 			d["estado"] = "anda"
-		elif st == "saque" and i == server:
+		elif st == "saque" and i == srv_i:
 			d["rig"] = _rig_saque(b)
-		if st == "rali" and hitter != i and tb < 0.34:
+		if st == "rali" and lado(hitter) != lado(i) and tb < 0.34:
 			d["sai"] = tb / 0.34
 		b.passo(d, dt)
 		if b.avanco != 0.0:
@@ -2449,14 +2685,14 @@ func _rig_saque(b: Tenista) -> Dictionary:
 
 ## Tênis: quem saca quica a bola enquanto espera, já na marca. Fase do quique (0 na mão, meio no chão) ou -1.
 func _quica() -> float:
-	if kind != "tenis" or st != "saque" or serve_u >= 0.0 or (F[server]["v"] as Vector3).length() > 0.3 or (F[server]["p"] as Vector3).distance_to(F[server].get("lugar", F[server]["p"])) > 0.32:
+	if kind != "tenis" or st != "saque" or serve_u >= 0.0 or (F[srv_i]["v"] as Vector3).length() > 0.3 or (F[srv_i]["p"] as Vector3).distance_to(F[srv_i].get("lugar", F[srv_i]["p"])) > 0.32:
 		return -1.0
 	return fposmod(st_t / 0.54, 1.0)
 
 
 func _ball_draw() -> void:
 	if st == "saque":
-		var f: Dictionary = F[server]
+		var f: Dictionary = F[srv_i]
 		var a: Athlete = f["a"]
 		if serve_u < 0.0:
 			var na_mao := a.palm(0) + Vector3(0, 0.04, 0)
@@ -2465,7 +2701,7 @@ func _ball_draw() -> void:
 			if u >= 0.0:
 				ball.position.y = lerpf(na_mao.y, float(BALL_R[kind]), sin(u * PI))
 		else:
-			var hp := _hit_point(server)
+			var hp := _hit_point(srv_i)
 			var h := a.palm(0) + Vector3(0, 0.04, 0)
 			if kind != "badminton":
 				_lanca(h, hp)
@@ -2490,7 +2726,7 @@ func _ball_draw() -> void:
 			desvio = Vector3.ZERO
 	ball.position = p
 	# marca de encontro no chão
-	spot.visible = st == "rali" and hitter == 1 and ih >= 0 and not missed and fate == ""
+	spot.visible = st == "rali" and rcv == 0 and lado(hitter) == 1 and ih >= 0 and not missed and fate == ""
 	if spot.visible:
 		var hp := tr[ih]
 		var R := (0.35 if kind != "mesa" else 0.14) * (1.0 + 2.2 * clampf(1.0 - ring_u, 0.0, 1.0))
@@ -2589,8 +2825,11 @@ func _board() -> void:
 func _legend() -> String:
 	if st == "saque" or st == "falta":
 		match kind:
+			"tenis" when dup != null and srv_i != 0: return "SAQUE DO PARCEIRO" if server == 0 else "SAQUE DO RIVAL"
 			"tenis": return "%s  {a} seguro  {x} chapado  {b} slice  {y} kick  ·  {left}{right} aberto ou no T" % ("2º SAQUE" if srv_n == 2 else "1º SAQUE")
+			"mesa" when dup != null and srv_i != 0: return "SAQUE DO PARCEIRO" if server == 0 else "SAQUE DO RIVAL"
 			"mesa": return "SAQUE  {a} rápido  {x} topspin  {b} cortado  {y} lateral  ·  {up} longo  {down} curto"
+			"badminton" when dup != null and srv_i != 0: return "SAQUE DO PARCEIRO" if server == 0 else "SAQUE DO RIVAL"
 			"badminton": return "SAQUE  {a} curto  {x} longo  ·  {left}{right} mira"
 			_: return "SAQUE  {a} alto  {x} forte"
 	match kind:
@@ -2601,11 +2840,21 @@ func _legend() -> String:
 		"mesa":
 			return "{a} drive  {x} loop  {b} cortada ({up} longa)  {y} lateral  ·  depois de bater: {up} cola  {down} afasta"
 		"badminton":
-			var high := ih >= 0 and hitter == 1 and tr[ih].y >= 1.85
-			if ih >= 0 and hitter == 1 and not high:
+			var high := ih >= 0 and lado(hitter) == 1 and tr[ih].y >= 1.85
+			if ih >= 0 and lado(hitter) == 1 and not high:
 				return "PETECA BAIXA  {a} lift  {x} drive  {b} na rede  {y} finta"
 			return "PETECA ALTA  {a} clear  {x} smash  {b} drop  {y} finta"
 	return "{a} drive  {x} kill  {b} drop  {y} lob  {r} boast  ·  {left}{right} lado  ·  {l} pede let"
+
+
+## Duplas: o que o parceiro está combinado de fazer e os botões que mudam isso.
+func _hud_dupla(h: Hud) -> void:
+	var y := h.H - (132.0 if kind == "tenis" else 72.0)
+	h.text(Vector2(48, y), RacketDoubles.PEDIDO[kind][dup.ask], 20, Hud.TEAL, "texto_forte", -1, 5)
+	if st == "saque" and server == 0 and serve_u <= 0.0:
+		h.hint("{r} combina com o parceiro" + ("  ·  {l} troca a formação: " + str(RacketDoubles.FORMS[dup.form[0]]).to_lower() if kind == "tenis" else ""), h.H * 0.80, 22)
+	elif st == "saque" and server == 1:
+		h.hint("Você recebe este saque" if rcv_i == 0 else "O parceiro recebe este saque", h.H * 0.80, 22)
 
 
 ## O primeiro saque pode sair durante a apresentação do adversário.
@@ -2629,6 +2878,8 @@ func _hud(h: Hud) -> void:
 	if phase != "play":
 		return
 	_scout(h)
+	if dup != null:
+		_hud_dupla(h)
 	if kind == "tenis":
 		PlacarTenis.desenha(h, self)
 		if (st == "ponto" or st == "falta") and not chal.is_empty() and int(chal["by"]) == 0 and chal_left[0] > 0 and absf(float(chal["m"])) < 0.30:
@@ -2659,15 +2910,15 @@ func _hud(h: Hud) -> void:
 		if streak[1] >= 3:
 			h.text(Vector2(h.W - 48, h.H - 196), "RIVAL EMBALADO", 20, Hud.CORAL, "texto_forte", 1, 5)
 	# último golpe de cada um
-	for i in 2:
+	for i in F.size():
 		if t - float(last_t[i]) < 1.3 and str(last_name[i]) != "":
 			var nm := str(last_name[i])
 			var lbl := str(K[kind][nm]["n"]) if K[kind].has(nm) else nm.to_upper()
-			h.text(Vector2(h.W * (0.28 if i == 0 else 0.72), h.H * 0.30), lbl, 28, Hud.GOLD if i == 0 else Hud.CORAL, "destaque", 0, 6)
+			h.text(Vector2(h.W * (0.28 if lado(i) == 0 else 0.72), h.H * (0.30 if i < 2 else 0.345)), lbl, 28, Hud.GOLD if i == 0 else (Hud.TEAL if i == 2 else Hud.CORAL), "destaque", 0, 6)
 	if st == "saque":
-		if server == 0 and serve_u > 0.0:
+		if srv_i == 0 and serve_u > 0.0:
 			h.ring(serve_u, absf(serve_u - 1.0) < 0.1, "a", "SAQUE", Vector2(h.W * 0.72, h.H * 0.5))
-	elif st == "rali" and hitter == 1 and ih >= 0 and not missed and ring_u > 0.0:
+	elif st == "rali" and lado(hitter) == 1 and rcv == 0 and ih >= 0 and not missed and ring_u > 0.0:
 		h.ring(ring_u, absf(ring_u - 1.0) < 0.12, "a", "", Vector2(h.W * 0.80, h.H * 0.62))
 		# mesa: o efeito que vem (nome no fácil e no normal; no difícil, só a cor do rastro)
 		if kind == "mesa" and dif < 2 and (dif == 0 or ring_u > 0.35):
@@ -2708,7 +2959,7 @@ func _bot(_dt: float) -> void:
 	Ctl.bot_btn = {}
 	Ctl.bot_dir = Vector2.ZERO
 	if st == "saque":
-		if server == 0:
+		if srv_i == 0:
 			if bot_r != -2:
 				bot_r = -2
 				bot_su = 0.99 + absf(rng.randfn(0.0, 0.10))
@@ -2725,9 +2976,9 @@ func _bot(_dt: float) -> void:
 						bot_d = Vector2(rng.randf_range(-1, 1), 0)
 			Ctl.bot_dir = bot_d
 			Ctl.bot_btn[bot_k] = serve_u > bot_su
-		elif kind == "mesa" and streak[1] >= 3 and timeout_left[0] > 0 and st_t < 0.3 and pts2[0] + pts2[1] > 0:
+		elif kind == "mesa" and dup == null and streak[1] >= 3 and timeout_left[0] > 0 and st_t < 0.3 and pts2[0] + pts2[1] > 0:
 			Ctl.bot_btn["l"] = true
-	elif st == "rali" and hitter == 1 and ih >= 0:
+	elif st == "rali" and rcv == 0 and lado(hitter) == 1 and ih >= 0:
 		var dx := _want_x(0) - (F[0]["p"] as Vector3).x
 		Ctl.bot_dir.x = clampf(dx * 3.0, -1, 1) if absf(dx) > 0.12 else 0.0
 		var tau := ih * DT - tb
@@ -2749,7 +3000,7 @@ func _bot(_dt: float) -> void:
 		elif tau < bot_e:
 			Ctl.bot_dir = bot_d
 			Ctl.bot_btn[bot_k] = true
-	elif st == "rali" and hitter == 0:
+	elif st == "rali" and lado(hitter) == 0:
 		bot_r = -1
 		# posição de espera: toques para cima ou para baixo até chegar à que quer
 		if kind != "squash" and tb > 0.3 and int(F[0]["posz"]) != bot_want and int(tb * 20.0) % 2 == 0:
@@ -2766,6 +3017,12 @@ func _bot(_dt: float) -> void:
 ## O robô joga pelas mesmas regras: lê a situação e escolhe botão e direção.
 func _bot_choice() -> Array:
 	var hp := tr[ih]
+	if dup != null:
+		if _e_voleio() and kind != "mesa" and not bn.is_empty():
+			var cai := tr[mini(int(bn[0]), tr.size() - 1)]
+			if maxf(absf(cai.x) - float(c["hw"]), absf(cai.z) - float(c["hl"])) > 0.35 and rng.randf() < 0.7:
+				return ["", Vector2.ZERO]
+		return dup.escolhe(0, hp, 0.6, 0.75)
 	var op: Vector3 = F[1]["p"]
 	var r := rng.randf()
 	var away := -signf(op.x) if absf(op.x) > 0.15 * float(c["hw"]) else (1.0 if rng.randf() < 0.5 else -1.0)

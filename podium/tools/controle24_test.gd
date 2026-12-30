@@ -26,6 +26,7 @@ func _ready() -> void:
 	Ctl.bot_on = false
 	Ctl.load_map({})
 	Ctl.configure_aids({"ajuda": 1})
+	Clips.load_all()
 	_input_checks()
 	_rhythm()
 	_ring()
@@ -143,7 +144,7 @@ func _ring() -> void:
 	_check(is_equal_approx(player.pos.distance_to(rival.pos), 0.72), "distância de contato")
 	_check(maxf(rival.pos.x, rival.pos.z) <= game.lim + 0.00001, "ninguém ultrapassa o canto")
 	_check((player.vel - rival.vel).length() < 0.0001, "absorve aproximação")
-	player.merge({"st": "golpe", "hit": false, "t": 0.06, "sp": 1.0, "combo": 0, "buf": ""}, true)
+	player.merge({"st": "golpe", "k": "a", "hit": false, "t": 0.06, "sp": 1.0, "combo": 0, "buf": ""}, true)
 	_tap([KEY_K, KEY_DOWN])
 	game._player()
 	_check(player.buf == "", "não emenda antes da abertura")
@@ -152,6 +153,7 @@ func _ring() -> void:
 	player.t = 0.14
 	game._player()
 	_check(player.buf == "b" and player.buf_low, "direto ao corpo em sequência")
+	player.hit = true      # antes do contato a guarda vira finta
 	_tap([KEY_Z])
 	game._player()
 	_check(player.buf == "", "guarda cancela a sequência")
@@ -220,10 +222,10 @@ func _motion() -> void:
 		_check(edge.incidents == 1 and absf(edge.vx) < 0.20, "borda não injeta velocidade")
 	var boat := Boat.new()
 	for fps in [30, 60, 120]:
-		var r := {"E": 1.0, "v": 0.0, "st": "drive", "ut": 0.0, "since": 0.0, "tm": 0.0, "k": 1.0, "pf": 1.0, "pw": false, "h": 0.0, "y": 0.0, "cool": 0.0, "s": 0.0}
-		for i in ceili(Boat.TD_ROW * fps):
+		var r := {"E": 1.0, "v": 0.0, "st": "drive", "ut": 0.0, "since": 0.0, "tm": 0.0, "k": 1.0, "pf": 1.0, "pw": false, "h": 0.0, "y": 0.0, "cool": 0.0, "s": 0.0, "sinc": 1.0, "cycm": 0.0, "call": 0, "lane": 0}
+		for i in ceili(boat.td * fps):
 			boat._phys(r, 1.0 / fps, {"hold": true, "steer": 0.0}, 0.0)
-		_check(absf(1.0 - boat.D - r.E) < 1e-5 and absf(r.v - Boat.TD_ROW * boat.F0) < 0.002, "remada %d Hz" % fps)
+		_check(absf(1.0 - boat.D - r.E) < 1e-5 and absf(r.v - boat.td * boat.F0) < 0.002, "remada %d Hz" % fps)
 	boat.free()
 
 

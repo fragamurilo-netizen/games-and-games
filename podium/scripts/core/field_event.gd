@@ -39,6 +39,10 @@ var menu_t := 0.0
 func _play() -> void:
 	for p: Dictionary in people:
 		marks.append([])
+	if ev["p"].has("tent"):
+		# prova de decatlo ou heptatlo: poucas tentativas, sem corte
+		cut_on = false
+		tries = int(ev["p"]["tent"])
 	if final_fmt:
 		if cut_on:
 			tries = cut_at * 2
@@ -92,6 +96,44 @@ func done(m: float, note := "") -> void:
 	after(wait_len, _advance)
 
 
+## Nas combinadas só aparece quem interessa à conta geral (p["cena"], um por rodada); a marca dos outros sai na hora.
+func fora_de_cena(i: int) -> bool:
+	if not ev["p"].has("cena"):
+		return false
+	var c: Array = ev["p"]["cena"]
+	return c.is_empty() or int(c[round_n % c.size()]) != i
+
+
+## Entrada para a tentativa. Nas combinadas a transmissão corta para o atleta já ao lado da marca, sem a volta a pé.
+func entra(i: int, mark: Vector3, yaw: float, cb: Callable, via := Vector3.INF) -> void:
+	if ev["p"].has("tent"):
+		_routes.erase(i)
+		var a := ath[i]
+		a.emote_stop()
+		a.ik = {}
+		a.layers = {}
+		a.hip_offset = Vector3.ZERO
+		a.hip_turn = Quaternion.IDENTITY
+		a.position = mark + Vector3(-1.4, 0, -0.5)
+		a.rotation.y = atan2(1.4, 0.5)
+		a.play("parado", {"blend": 0.0})
+		var o := a.position + Vector3.UP * a.hip_h
+		cam.cut(o + Vector3(2.7, 1.65, 5.3), o, 43)
+		via = Vector3.INF
+	approach(i, mark, yaw, cb, via)
+
+
+## Abre mão da tentativa: poupa as pernas (combinadas).
+func passa_tentativa() -> void:
+	if not acting:
+		return
+	acting = false
+	marks[me].append(-2.0)
+	hud.pop("PASSOU A TENTATIVA: PERNAS POUPADAS", Hud.WHITE)
+	attempt += 1
+	after(0.5, _next_turn)
+
+
 ## O atleta reage à marca que acabou de sair (já anotada). m negativo: tentativa queimada.
 func reacao(i: int, m: float) -> void:
 	if not draw_anim or i < 0 or i >= ath.size():
@@ -120,12 +162,25 @@ func rival_mark(i: int) -> float:
 			risk = -1.0
 		elif marks[i].size() >= tries - 1:
 			risk = 1.0
-	if rng.randf() < foul_chance * (1.0 + 0.43 * risk):
+	# quem é regular queima menos; na última rodada a cabeça pesa
+	decisivo = 1.0 if marks[i].size() >= tries - 1 else 0.3
+	if rng.randf() < foul_chance * (1.0 + 0.43 * risk) * (1.35 - 0.6 * dom(i, "consistencia")):
 		return -1.0
-	var u := clampf((power(i) - 0.35) / 0.65, 0.0, 1.05)
+	var u := clampf((_na_tentativa(i) - 0.35) / 0.65, 0.0, 1.05)
 	var speed := 0.042 if ev["script"] == "field_throw" else 0.034
 	var q := u + rng.randfn(-0.12 + speed * risk, 0.14 + 0.025 * risk)
 	return lerpf(float(span[0]), float(span[1]), clampf(q, -0.2, 1.08))
+
+
+## Nível de people[i] nesta tentativa: a força geral puxada pelo fundamento que ela mais cobrou (a corrida, o impulso, o
+## giro...) e pelos nervos. Quem tem um ponto fraco oscila mais.
+func _na_tentativa(i: int) -> float:
+	var f := power(i)
+	var w := Atributos.pesos(str(people[i].get("mod", "")))
+	if w.is_empty():
+		return f
+	var ks := w.keys()
+	return (f + 0.35 * (dom(i, str(ks[rng.randi() % ks.size()])) - f)) * lerpf(1.0, nervo(i), 0.5)
 
 
 func _advance() -> void:
@@ -359,4 +414,4 @@ func draw_board(h: Hud) -> void:
 	for k in marks[me].size():
 		var m := float(marks[me][k])
 		h.slab(Rect2(x - 250, 96 + k * 40, 250, 37), Color(Hud.NAVY, 0.88), 12)
-		h.text(Vector2(x - 125, 115 + k * 40), Sport.num(m, dec) + " " + unit if m >= 0.0 else "X", 25, Hud.WHITE if m >= 0.0 else Hud.CORAL, "numero")
+		h.text(Vector2(x - 125, 115 + k * 40), Sport.num(m, dec) + " " + unit if m >= 0.0 else ("X" if m > -1.5 else "passou"), 25, Hud.WHITE if m >= 0.0 else Hud.CORAL, "numero")

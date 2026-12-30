@@ -733,6 +733,9 @@ func _match() -> void:
 	booking.clear()
 	cartao.clear()
 	vantagem.clear()
+	after(2.4, func() -> void:
+		if live and tat.serve() and tat.plans.is_empty() and st != "fim":
+			hud.pop("%s · %s" % [name_of(foe_p()).to_upper(), Tatica.ESTILOS[tat.estilo[1]]["n"]], Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.20), 2.4))
 	tm = 0.0
 	golden = false
 	per = 0
@@ -4022,7 +4025,7 @@ func _ai_shape(dt: float) -> void:
 					if tat.serve() and own != null:
 						tat.hora_do_bote(m, dt)
 						cerca = maxf(tat.distancia(m, os), cerca if cerca > 1.0 else 0.0)
-						if pb < float(tat.P["sobe"]):
+						if pb < float(tat.defesa()["sobe"]):
 							cerca = -1.0           # defesa armada: ninguém sai atrás do portador longe da área
 					to = hold + gd * cerca if cerca > 0.0 else to
 					if kind=="futebol" and s==0 and not Ctl.bot_on and Ctl.held("m") and stam>0.10 and own!=null:
@@ -4329,8 +4332,9 @@ func _vai_buscar(m: Mover) -> float:
 	return lerpf(float(C.run) * 0.62, float(C.sprint), urgency) * _pace(int(m.data.s))
 
 
+## O rival nunca corre mais do que o corpo dele permite. No fácil ele demora a embalar; no difícil sai junto com você.
 func _pace(s: int) -> float:
-	return 1.0 if s == 0 else byd(0.86, 0.98, 1.03) * lerpf(0.95, 1.03, lv())
+	return 1.0 if s == 0 else minf(1.0, byd(0.86, 0.97, 1.0) * lerpf(0.96, 1.02, lv()))
 
 
 ## Ninguém pisa na área do goleiro no handebol, no polo e no lacrosse.

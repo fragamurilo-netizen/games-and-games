@@ -218,15 +218,18 @@ var water: AguaPiscina
 var sb: Dictionary = {}            # placar físico
 var faces: Array = []
 var ticker: Array = []             # últimos resultados (texto do grafismo)
-var finalists: Array = []
 var spot := 0.0
+var folga := 1.0                   # janelas do jogador: cansaço e aquecimento no individual geral
 var bot_list := -1
+var bot_mao := 0.8                 # mão do robô de teste, sorteada por prova
 var listed := false
 var _dq_key := ""
 var _dq_val := 0.0
 
 
 func A(i := -1) -> Athlete:
+	if ath.is_empty():
+		return null                # simulação sem cena (individual geral)
 	var k := me if i < 0 else i
 	return ath[k * 2] if duo else ath[k]
 
@@ -260,7 +263,7 @@ func _setup() -> void:
 	final_fmt = true
 	cut_on = kind == "cama"
 	cut_at = 1
-	cut_n = 5
+	cut_n = people.size()         # ninguém sai: a segunda série é na ordem inversa, e vale a melhor das duas
 	for a in ath:
 		a.visible = false
 	match kind:
@@ -279,8 +282,12 @@ func _setup() -> void:
 	if duo:
 		mate(me).visible = true
 	var r := RandomNumberGenerator.new()
+	r.seed = hash("%s|%d" % [ev["id"], int(rng.seed)])
+	bot_mao = (0.80 if kind != "mesa" else 0.77) + 0.13 * r.randf()
 	r.seed = int(P()["semente"]) + 5
-	my_rows = _auto_list(0.5, r)
+	folga = float(ev["p"].get("folga", 1.0))
+	preset = [2, 0, 1][clampi(int(ev["p"].get("plano", 1)), 0, 2)]
+	my_rows = _auto_list([0.5, 0.85, 0.15][preset], r)
 	_intro_pose()
 
 
@@ -342,7 +349,7 @@ func _tricks(rows: Array) -> Array:
 
 
 func _rows_n() -> int:
-	return int(ev["p"].get("elementos", 10)) if kind == "cama" else (2 if kind == "mesa" else int(ev["p"].get("rodadas", 4)))
+	return int(ev["p"].get("elementos", 10)) if kind == "cama" else int(ev["p"].get("rodadas", 2 if kind == "mesa" else 4))
 
 
 ## O que impede repetir: grupo (saltos ornamentais), família (mesa) ou o próprio elemento (trampolim).
@@ -421,7 +428,7 @@ func _auto_list(level: float, r: RandomNumberGenerator) -> Array:
 
 
 func _list_of(i: int) -> Array:
-	if i == me:
+	if i == me and not lists.has(i):
 		return _tricks(my_rows)
 	if not lists.has(i):
 		var r := RandomNumberGenerator.new()
@@ -679,7 +686,7 @@ func _new_act(i: int, ai: bool) -> Act:
 	var c := Act.new()
 	c.i = i
 	c.ai = ai
-	c.skill = clampf(power(i), 0.15, 1.1) if ai else 0.74
+	c.skill = clampf(power(i), 0.15, 1.1) if ai else bot_mao
 	c.list = _list_of(i)
 	c.k = 0 if kind == "cama" else mini(round_n, c.list.size() - 1)
 	c.tr = c.list[c.k]
@@ -788,6 +795,26 @@ func rival_mark(i: int) -> float:
 	return c.pts
 
 
+## Mesa sem cena, para o individual geral: prepara_seco uma vez, nota_seca por salto. nivel de 0 a 1 força a dificuldade.
+func prepara_seco() -> void:
+	kind = "mesa"
+	cat = VAULTS
+	dec = 3
+	tries = 1
+
+
+func nota_seca(i: int, nivel := -1.0) -> Dictionary:
+	lists = {}
+	_dq_key = ""
+	if nivel >= 0.0:
+		lists[i] = _tricks(_auto_list(nivel, rng))
+	elif i == me:
+		lists[i] = _tricks(_auto_list(clampf((power(i) - 0.3) / 0.7, 0.0, 1.0), rng))
+	var c := _new_act(i, true)
+	_ghost(c)
+	return {"tot": c.pts, "D": float(c.tr["dd"]), "falls": int(str(c.res["como"]) == "queda")}
+
+
 func _ghost(c: Act) -> void:
 	c.ghost = true
 	if kind == "cama":
@@ -808,12 +835,8 @@ func _tick_add(i: int, c: Act) -> void:
 
 
 func _cut(inside: bool) -> void:
-	finalists = order.duplicate()
 	ticker = []
-	if inside:
-		hud.say("NA FINAL", "As %d melhores repetem a série valendo do zero, da pior para a melhor" % cut_n, Hud.TEAL, 2.6)
-	else:
-		hud.say("FORA DA FINAL", "Só as %d melhores seguem" % cut_n, Hud.CORAL, 2.4)
+	hud.say("SEGUNDA SÉRIE" if inside else "FIM DA PROVA", "Da pior para a melhor: vale a mais alta das duas notas", Hud.TEAL, 2.6)
 
 
 func best(i: int, upto := 99) -> float:
@@ -826,27 +849,7 @@ func best(i: int, upto := 99) -> float:
 		for k in n:
 			s += float(marks[i][k])
 		return s / n
-	if kind == "cama":
-		var n := mini(upto, marks[i].size())
-		return float(marks[i][n - 1]) if n > 0 else -1.0
 	return super.best(i, upto)
-
-
-func standings() -> Array:
-	if kind != "cama" or finalists.is_empty():
-		return super.standings()
-	# final do trampolim: vale só a série da final; quem não entrou fica atrás, pela eliminatória
-	var rows: Array = []
-	for i in people.size():
-		var fin: bool = finalists.has(i)
-		var v := float(marks[i][-1]) if not marks[i].is_empty() else -1.0
-		var did: bool = fin and marks[i].size() > 1
-		rows.append({"p": people[i], "valor": v, "txt": Sport.num(v, dec) + ("" if did or not fin else " (elim.)"), "i": i, "v2": float(marks[i][0]) if not marks[i].is_empty() else -1.0, "ord": 2 if did else (1 if fin else 0)})
-	rows.sort_custom(func(a: Dictionary, c: Dictionary) -> bool:
-		if int(a["ord"]) != int(c["ord"]):
-			return int(a["ord"]) > int(c["ord"])
-		return float(a["valor"]) > float(c["valor"]))
-	return rows
 
 
 func _tick(dt: float) -> void:
@@ -920,7 +923,7 @@ func _inp(c: Act, f: Fly) -> Dictionary:
 
 func _ringq(ring: float) -> float:
 	var e := absf(ring - 1.0)
-	return clampf(1.0 - (e - 0.03) / (byd(0.34, 0.26, 0.21) * Sport.ease_k()), 0.0, 1.0)
+	return clampf(1.0 - (e - 0.03) / (byd(0.34, 0.26, 0.21) * Sport.ease_k() * folga), 0.0, 1.0)
 
 
 func _pop_q(c: Act, qq: float) -> void:
@@ -955,12 +958,16 @@ func _fly_new(c: Act, a: Athlete) -> Fly:
 	var hard := 1.0
 	match kind:
 		"cama":
-			hard += 0.25 * (float(tr["dd"]) - 1.2)
+			hard += 0.45 * maxf(-0.8, float(tr["dd"]) - 1.2)
 		"mesa":
-			hard += 0.12 * (float(tr["dd"]) - 4.4)
+			hard += 0.65 * maxf(-0.6, float(tr["dd"]) - 4.4)
 		_:
-			hard += 0.12 * (float(tr["dd"]) - 3.0)
-	f.plan = {"err": rng.randfn(0.0, lerpf(25.0, 5.5, s) * hard), "rip": rng.randf() < lerpf(0.2, 0.92, s), "twe": rng.randfn(0.0, lerpf(0.34, 0.05, s)), "dq": clampf(rng.randfn(0.0, lerpf(0.17, 0.035, s)), -0.3, 0.14)}
+			hard += 0.62 * maxf(-0.7, float(tr["dd"]) - 2.9)
+	# de vez em quando a mão erra feio, e no elemento difícil bem mais: é o risco que a lista ousada compra
+	var rs: float = {"cama": 0.028, "mesa": 0.13}.get(kind, 0.21)
+	var acima: float = maxf(0.0, float(tr["dd"]) - float({"cama": 1.3, "mesa": 4.6}.get(kind, 2.9)))
+	var falha := rng.randf() < (rs * 0.06 + (1.0 - s) * rs) * (1.0 + 2.3 * acima)
+	f.plan = {"err": rng.randfn(0.0, lerpf(25.0, 5.5, s) * hard * (2.8 if falha else 1.0)), "rip": rng.randf() < lerpf(0.2, 0.92, s) / sqrt(maxf(0.6, hard)), "twe": rng.randfn(0.0, lerpf(0.34, 0.05, s)) * hard, "dq": clampf(rng.randfn(0.0, lerpf(0.17, 0.035, s)), -0.3, 0.14)}
 	return f
 
 
@@ -1082,7 +1089,7 @@ func _dive_flies(c: Act) -> void:
 		m.ox = 0.62
 		# a parceira tem o tempo dela: boa, mas não perfeita, e não espera ninguém. Nas duplas rivais, as duas
 		# treinaram juntas: a segunda erra em volta do que a primeira faz
-		var s := 0.85 if not c.ai else minf(c.skill, 1.0)
+		var s := 1.0 if not c.ai else minf(c.skill, 1.0)
 		var lead: Dictionary = c.fl[0].plan if c.ai else {"err": 0.0, "dq": 0.0}
 		m.plan = {"err": float(lead["err"]) * 0.5 + rng.randfn(0.0, lerpf(18.0, 5.0, s)), "rip": rng.randf() < lerpf(0.3, 0.9, s), "twe": rng.randfn(0.0, 0.06),
 			"dq": clampf(float(lead["dq"]) + rng.randfn(0.0, lerpf(0.11, 0.03, s)), -0.3, 0.14)}
@@ -1951,7 +1958,7 @@ func _bot(_dt: float) -> void:
 			bot_list = round_n + int(listed)
 			var r := RandomNumberGenerator.new()
 			r.seed = int(P()["semente"]) + 5
-			my_rows = _auto_list(rng.randf_range(0.25, 0.85), r)
+			my_rows = _auto_list(clampf((bot_mao - 0.3) / 0.7 + rng.randf_range(-0.15, 0.15), 0.0, 1.0), r)
 		Ctl.bot_btn["a"] = lb_t > 0.9
 		return
 	if cur == null or not acting or cur.over:
@@ -2139,7 +2146,7 @@ func _hud(h: Hud) -> void:
 	if not busy and not lb_on:
 		h.board(str(ev["prova"]), standings())
 	if kind == "cama":
-		h.clock("FINAL" if cut_done else "ELIMINATÓRIA", "SÉRIE")
+		h.clock("2/2" if cut_done else "1/2", "SÉRIE")
 	else:
 		h.clock("%d/%d" % [mini(round_n + 1, tries), tries], "SALTO" if kind == "mesa" else "RODADA")
 	# últimos resultados dos rivais
@@ -2160,7 +2167,7 @@ func _hud(h: Hud) -> void:
 		var p: Dictionary = people[c.i]
 		var sub := str(c.tr["nome"])
 		if kind == "cama":
-			sub = "Série da final · elemento %d de %d" % [mini(c.k + 1, c.list.size()), c.list.size()]
+			sub = "Segunda série · elemento %d de %d" % [mini(c.k + 1, c.list.size()), c.list.size()]
 		elif str(c.tr["cod"]) != "":
 			sub = "%s  %s" % [str(c.tr["cod"]), sub]
 		h.name_card(p, Sport.num(float(c.tr["dd"]), 1), sub)

@@ -88,6 +88,7 @@ var bal := 0.0                     # equilíbrio no trilho
 var bal_d := 0.0
 var cb_h := 0.0                    # altura somada na sequência
 var cb_err := 0.0
+var zonas := {}                    # BMX: setores da pista em que saiu manobra
 var used := {}                     # quantas vezes cada manobra já entrou na nota
 var switch := false                # andando com o pé trocado
 var pes := Manobras.new()          # leitura dos pés na alavanca direita
@@ -475,6 +476,7 @@ func _begin(i: int) -> void:
 	rail = {}
 	man = {}
 	used = {}
+	zonas = {}
 	cb_h = 0.0
 	cb_err = 0.0
 	switch = false
@@ -1304,6 +1306,8 @@ func _bank() -> void:
 	if err < 10.0 and air_parts.size() > 1 and acting:
 		Sfx.play("skate_bate", 0.5, 1.2)
 	air_parts = []
+	if bmx and pts > 4.0:
+		zonas[int(p.x > 0.0) * 3 + clampi(int((p.z + bound.y) / maxf(bound.y * 2.0, 1.0) * 3.0), 0, 2)] = true
 	moves.append({"nome": name, "nota": pts})
 	total += pts
 	note("%s %.1f" % [name, pts])
@@ -1341,7 +1345,9 @@ func parcial() -> float:
 
 
 func score() -> float:
-	return clampf(100.0 * (1.0 - exp(-total / (24.0 if best_trick else float({"rua": 140.0, "park": 182.0, "bmx": 82.0}[tipo])))), 0.0, 99.5)
+	# No BMX livre os juízes contam dificuldade, altura, execução, variedade e uso da pista: ficar num canto só custa nota.
+	var uso := lerpf(0.84, 1.05, clampf(zonas.size() / 5.0, 0.0, 1.0)) if bmx else 1.0
+	return clampf(100.0 * (1.0 - exp(-total * uso / (24.0 if best_trick else float({"rua": 140.0, "park": 182.0, "bmx": 158.0}[tipo])))), 0.0, 99.5)
 
 
 var fim_t := -1.0                   # hora em que a volta acabou, para a reação
@@ -1768,7 +1774,7 @@ func _hud(h: Hud) -> void:
 			var m: Dictionary = moves[moves.size() - 1 - i]
 			h.text(Vector2(h.W - 60, h.H * 0.46 + i * 32), "%s  %s" % [m["nome"], Sport.num(float(m["nota"]), 1)], 23, Color(Hud.WHITE, 1.0 - i * 0.12), "texto_forte", 1, 5)
 		return
-	h.clock("%d" % int(ceilf(maxf(clock, 0.0))), "", h.W * 0.5 + 55.0)
+	h.clock("%d" % int(ceilf(maxf(clock, 0.0))), "%d de 6 setores" % zonas.size() if bmx else "", h.W * 0.5 + (90.0 if bmx else 55.0))
 	PlacarSkate.desenha(h, self, clampf(t - _hud_t, 0.0, 0.1))
 	_hud_t = t
 

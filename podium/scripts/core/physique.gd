@@ -83,13 +83,13 @@ static func posto(mod: String, funcao: String, female: bool) -> float:
 
 static func discipline(sport: String, event_id: String) -> String:
 	match event_id:
-		"110mb", "100mb_f": return "barreiras"
+		"110mb", "100mb_f", "400mb", "400mb_f": return "barreiras"
 		"distancia", "distancia_f", "triplo", "triplo_m", "vara", "vara_f": return "saltos_pista"
 		"altura", "altura_m": return "altura"
 		"peso_arr", "peso_arr_f", "disco", "disco_m", "martelo", "martelo_f": return "arremesso"
 		"dardo", "dardo_f": return "dardo"
-		"800m", "800m_m": return "meio_fundo"
-		"maratona", "maratona_f": return "maratona"
+		"800m", "800m_m", "1500m", "1500m_f", "3000obs", "3000obs_f": return "meio_fundo"
+		"maratona", "maratona_f", "5000m", "5000m_f", "10000m", "10000m_f", "marcha", "marcha_f": return "maratona"
 		"aguas", "aguas_m": return "aguas"
 		"keirin", "keirin_m": return "keirin"
 		"b3_m", "b3_f": return "basquete3"
@@ -276,7 +276,7 @@ static func corpo_modelo(spec: Dictionary, id: String) -> void:
 
 
 const WEIGHT_CLASSES := {
-	"peso_m":94, "peso_f":69, "boxe_m":80, "boxe_f":60, "tkd_m":68,
+	"peso_m":94, "peso_f":69, "peso65_m":65, "peso110_m":135, "peso53_f":53, "peso86_f":108, "boxe_m":80, "boxe_f":60, "tkd_m":68,
 	"tkd":57, "judo_m":90, "judo_f":57, "luta":86, "luta_f":62,
 }
 
@@ -285,12 +285,17 @@ const WEIGHT_CLASSES := {
 ## Divide a diferença entre estatura e volume, preservando fibras e proporções
 ## individuais. A massa da ficha continua sendo calculada a partir do corpo.
 static func weigh_in(spec: Dictionary, event_id: String, seed_id: int) -> void:
-	if not WEIGHT_CLASSES.has(event_id):
+	# O limite vem da prova (p.kg); "mais" marca a categoria sem teto. A tabela atende as que não têm o número.
+	var limit: Dictionary = Roster.event(event_id).get("p", {})
+	if not limit.has("kg") and not WEIGHT_CLASSES.has(event_id):
 		return
 	var female: bool = spec.sexo == "f"
-	var cap := float(WEIGHT_CLASSES[event_id])
+	var cap := float(limit.get("kg", WEIGHT_CLASSES.get(event_id, 0)))
 	var fitness_draw := float(posmod(seed_id,997)) / 997.0
 	var target := cap * (1.0 - 0.052 * fitness_draw * fitness_draw)
+	if limit.get("mais", false):
+		target = cap * (1.05 + 0.20 * fitness_draw)
+		cap *= 1.4
 	var h := float(spec.altura)
 	var index := _mass_index(spec,female)
 	var adjust_h := lerpf(h,sqrt(target/index),0.28)
@@ -301,6 +306,16 @@ static func weigh_in(spec: Dictionary, event_id: String, seed_id: int) -> void:
 	var cm := roundf(100.0 * sqrt(target / index))
 	var top := floorf(100.0 * sqrt((cap+0.49) / index))
 	spec.altura = clampf(cm,150.0,minf(top,210.0)) * 0.01
+	# nas categorias mais leves quem já está na menor estatura chega ao peso pela massa: menos volume e tronco mais estreito
+	var porte: Dictionary = spec.get("porte", {})
+	for k in 24:
+		if weight_kg(spec,female) <= cap:
+			break
+		spec.musculo = maxf(float(spec.musculo) - 0.02, 0.22)
+		spec.gordura = maxf(float(spec.gordura) - 0.01, 0.04)
+		for parte: String in ["torax", "abdome", "coxa", "extensores"]:
+			if porte.get(parte) is float and float(porte[parte]) > 0.0:
+				porte[parte] = float(porte[parte]) * 0.88
 
 
 ## Estimativa para a ficha, recalculada também depois de editar o atleta.

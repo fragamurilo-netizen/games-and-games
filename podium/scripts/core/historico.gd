@@ -135,7 +135,7 @@ static func _mundo(ev: Dictionary, sd: int) -> Dictionary:
 	var fila := []
 	for c: Dictionary in DB.countries:
 		var trad := DB.tradicao(ev, c["cod"])
-		for k in (1 if so_um else (3 if trad > 0.62 else (2 if int(c["nivel"]) >= 3 else 1))):
+		for k in (1 if so_um else mini(maxi(1, Regulamento.cota(ev)), 3 if trad > 0.62 else (2 if int(c["nivel"]) >= 3 else 1))):
 			fila.append([float(c["nivel"]) * 0.7 + 9.0 * trad - 2.2 * k + r.randf() * 1.5, c["cod"], k])
 	fila.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	var vagas := []
@@ -223,11 +223,17 @@ static func edicao(ev: Dictionary, sd: int, torneio: String, ano: int) -> Array:
 	if m["edicoes"].has(chave):
 		return m["edicoes"][chave]
 	var out := []
+	var ja := {}
 	for v: Dictionary in m["vagas"]:
 		var d := _dono(ev, sd, v, ano)
 		var r := RandomNumberGenerator.new()
 		r.seed = hash("dia|%s|%s|%s|%d|%d" % [chave, ev["id"], v["cod"], v["k"], sd])
 		out.append({"cod": v["cod"], "k": v["k"], "nome": d[0], "valor": float(d[1]) + r.randfn(0.0, 0.035), "ativo": d[2]})
+		# dois homônimos do mesmo país: o segundo fica fora da disputa por medalha
+		var quem := "%s|%s" % [v["cod"], d[0]]
+		if ja.has(quem):
+			out[-1]["valor"] -= 1.0
+		ja[quem] = true
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["valor"] > b["valor"])
 	m["edicoes"][chave] = out
 	return out

@@ -30,14 +30,20 @@ static func ring_color(kind: String, ring: int) -> Color:
 		return Color(["#f4f4f0", "#f4f4f0", "#1a1c22", "#1a1c22", "#3a9ad8", "#3a9ad8", "#e0303a", "#e0303a", "#ffd23d", "#ffd23d"][ring - 1])
 	if kind == "pistola":
 		return Color("#16181e") if ring >= 7 else Color("#f1efe6")
+	if kind == "rapido":
+		return Color("#16181e")
+	if kind == "carabina50":
+		return Color("#16181e") if ring >= 4 else Color("#f1efe6")
+	if kind == "precisao25":
+		return Color("#16181e") if ring >= 7 else Color("#f1efe6")
 	return Color("#16181e") if ring >= 4 and ring <= 9 else Color("#f1efe6")
 
 
 ## Face de alvo: anéis de 1 (fora, raio R) a 10 (centro), com as linhas divisórias. Normal em +Z.
 static func target_face(b: Build, R: float, kind: String, z := 0.0) -> void:
 	var zz := z
-	for ring in range(1, 11):
-		var rr := R * (11 - ring) / 10.0
+	for ring in range(5 if kind == "rapido" else 1, 11):
+		var rr := R * (11 - ring) / (6.0 if kind == "rapido" else 10.0)
 		if kind == "carabina" and ring == 10:
 			rr = R * 0.03
 		zz += R * 0.0016 + 0.0002
@@ -89,6 +95,44 @@ static func e_target(parent: Node3D, b: Build, t: Transform3D, kind: String, R: 
 	var l := Stage.label(parent, num, t * Vector3(0, s * 0.5 + 0.20, -0.045), 0.15, Color.WHITE)
 	l.basis = t.basis
 	l.double_sided = false
+
+
+## Alvo eletrônico dos estandes abertos (25 e 50 m): caixa do tamanho da face, borracha, moldura, pé e número em cima.
+## O centro do alvo fica na origem da peça; a face olha para +Z.
+static func range_target(parent: Node3D, b: Build, t: Transform3D, kind: String, R: float, num: String) -> void:
+	var old := b.xf
+	b.at(t)
+	var s := R * 2.0 + (0.12 if kind != "carabina50" else 0.22)
+	b.color(DARK, 0.6).mat("metal_pintado")
+	b.rbox(Vector3(0, 0, -0.08), Vector3(s, s, 0.14), 0.01)
+	b.color(Color("#f1efe6"), 0.9)
+	b.box(Vector3(0, 0, -0.006), Vector3(s - 0.03, s - 0.03, 0.006))
+	target_face(b, R, kind, 0.0)
+	b.color(STEEL, 0.4).mat("galvanizado")
+	b.cyl(Vector3(0, -s * 0.5, -0.08), Vector3(0, -t.origin.y, -0.08), 0.03, 8)
+	b.box(Vector3(0, -t.origin.y + 0.015, -0.08), Vector3(0.4, 0.03, 0.34))
+	b.color(NAVY, 0.6).mat("metal_pintado")
+	b.box(Vector3(0, s * 0.5 + 0.30, -0.06), Vector3(0.34, 0.26, 0.02))
+	b.at(old)
+	var l := Stage.label(parent, num, t * Vector3(0, s * 0.5 + 0.30, -0.045), 0.22, Color.WHITE)
+	l.basis = t.basis
+	l.double_sided = false
+
+
+## Par de luzes do alvo de 25 m (vermelha: não atire; verde: valendo). Devolve [vermelha, verde].
+static func target_lamp(parent: Node3D, p: Vector3) -> Array:
+	var out: Array = []
+	for k in 2:
+		var b := Build.new()
+		b.color([Color(1.0, 0.16, 0.10), Color(0.2, 1.0, 0.35)][k], 0.3)
+		b.glow = 3.2
+		b.ball(Vector3.ZERO, 0.045, 12)
+		var n := b.node(null, false)
+		n.position = p + Vector3(0, 0, -0.07 + 0.14 * k)
+		parent.add_child(n)
+		n.visible = k == 0
+		out.append(n)
+	return out
 
 
 ## Posto de tiro: bancada com prateleira, caixa de chumbinhos, pano, divisórias baixas dos dois lados, monitor

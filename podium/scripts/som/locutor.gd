@@ -238,7 +238,7 @@ func ouve(s: Sport) -> void:
 		var minutes: float = (1.0-s.tm/s.T_reg)*float(s.C["min"])
 		if minutes > 0.62 and minutes <= 1.0 and s.T_reg/float(s.C["min"]) >= 3.5:
 			_pa("minuto")
-	elif s.ev["script"] == "race_pace" and s.ev["id"] in ["800m","800m_f","keirin","keirin_m"] and not s.run.is_empty():
+	elif (s.ev["script"] == "race_pace" and s.ev["id"] in ["keirin","keirin_m"] or s.ev["script"] == "race_run" and not s.estrada) and not s.run.is_empty():
 		var remain: float = s.total_len()-s.total_done(s.run[s.me])
 		var lap := 250.0 if str(s.ev["id"]).begins_with("keirin") else 400.0
 		if remain <= lap and remain > lap*0.80:

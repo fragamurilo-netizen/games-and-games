@@ -39,7 +39,7 @@ func _ready() -> void:
 				fases += 1
 				var na_final := r.final()
 				if na_final:
-					check(r.elenco().size() == (4 if e["script"] == "slalom" and f0.size() > 5 else int(e.get("n", 8))), "%s: final com %d" % [id, r.elenco().size()])
+					check(r.elenco().size() == (4 if e["script"] == "slalom" and f0.size() > 5 else (8 if e["script"] == "shooting" else int(e.get("n", 8)))), "%s: final com %d" % [id, r.elenco().size()])
 					check(r.eliminado == (r.minha < 0 or not r.elenco()[0].get("eu", false)), id + ": eliminado na final")
 				else:
 					var pr := r.prova()

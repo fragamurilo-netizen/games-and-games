@@ -17,6 +17,7 @@ const SALAS := {
 }
 static var pronta := false
 static var sala := ""
+static var submersa := false       # câmera debaixo d'água: o mundo de cima vira um ronco surdo
 static var cena := ""              # "", "replay", "pausa"
 static var _abafa := 20000.0       # corte de agudos da torcida e dos lances (cena)
 static var _musica := 20000.0
@@ -130,11 +131,13 @@ static func passo(dt: float) -> void:
 	if not pronta:
 		return
 	var a := 1500.0 if cena == "replay" else (900.0 if cena == "pausa" else 20000.0)
+	if submersa and cena != "pausa":
+		a = 420.0
 	var m := 1400.0 if cena == "pausa" else 20000.0
 	var k := 1.0 - exp(-7.0 * dt)
 	# em oitavas, que é como o ouvido percebe
 	_abafa = exp(lerpf(log(_abafa), log(a), k))
 	_musica = exp(lerpf(log(_musica), log(m), k))
 	(_efeito("Torcida", "AudioEffectLowPassFilter") as AudioEffectFilter).cutoff_hz = _abafa
-	(_efeito("Lances", "AudioEffectLowPassFilter") as AudioEffectFilter).cutoff_hz = lerpf(_abafa, 20000.0, 0.35) if cena == "replay" else _abafa
+	(_efeito("Lances", "AudioEffectLowPassFilter") as AudioEffectFilter).cutoff_hz = lerpf(_abafa, 20000.0, 0.35) if cena == "replay" and not submersa else _abafa
 	(_efeito("Musica", "AudioEffectLowPassFilter") as AudioEffectFilter).cutoff_hz = _musica

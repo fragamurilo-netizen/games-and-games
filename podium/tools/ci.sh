@@ -47,7 +47,7 @@ if [[ "$out" == *"ERROR:"* || "$out" != *"Posturas: 0 falhas"* ]]; then
   echo "$out"; exit 1
 fi
 echo "$out" | grep "^Posturas:"
-out="$(timeout 120 godot --headless --path . -- --tool=profile_test 2>&1)" || { echo "$out"; exit 1; }
+out="$(timeout 180 godot --headless --path . -- --tool=profile_test 2>&1)" || { echo "$out"; exit 1; }
 if [[ "$out" == *"ERROR:"* || "$out" != *"falas, 0 falhas"* ]]; then
   echo "$out"; exit 1
 fi

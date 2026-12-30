@@ -44,7 +44,8 @@ func _throw(a: Athlete, hz: int) -> void:
 		distance = maxf(distance, start.distance_to(a.palm(1)))
 		speed = maxf(speed, before.angle_to(a.sk.get_bone_pose_rotation(Bn.ANTEBRACO_D)) / dt)
 	print("%d Hz · peso, %.2f rad/s, palma percorreu %.2f m" % [hz, speed, distance])
-	if not is_finite(speed) or speed > 23.0 or distance < 0.75:
+	# a extensão do cotovelo de um arremessador passa de 28 rad/s; acima de 34 o braço estaria trocando de lado
+	if not is_finite(speed) or speed > 34.0 or distance < 0.75:
 		failures += 1
 
 

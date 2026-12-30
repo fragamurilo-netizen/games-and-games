@@ -32,7 +32,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 cor = pow(COLOR.rgb, vec3(2.2));
+	vec3 cor = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));      // na borda do triângulo a cor preta interpola abaixo de zero
 	float mecha = ruido(molde * 34.0);
 	if (camada > 0.01) {
 		if (pelo < 0.05) {

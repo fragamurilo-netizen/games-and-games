@@ -1,5 +1,6 @@
-extends Sport
-## Corridas rápidas na pista: 100 m, 110 m (ou 100 m) com barreiras e revezamento 4x100 m.
+extends "res://scripts/sports/race_long.gd"
+## Corridas na pista: 100 m, 110 m (ou 100 m) com barreiras e 4x100 m, mais a largada, os juízes e a chegada de todas.
+## Os 200 m, os 400 m (com e sem barreiras) e o 4x400 m correm pela conta de race_long.gd (`lap`).
 ##
 ## Largada de verdade: ajuste dos blocos (agrupado, médio, alongado), "às suas marcas", "prontos" e tiro; tempo de
 ## reação medido pelo sensor do bloco, e reação abaixo de 0,100 s é queima. Encurtado: a primeira queima de cada
@@ -12,51 +13,37 @@ extends Sport
 ## Revezamento: zona de passagem de 30 m em cada raia (escalonada nas curvas), marca de saída escolhida antes, a
 ## receptora sai quando a companheira pisa a marca, {a} passa por baixo (seguro, alcance curto) e {x} por cima (alcance
 ## longo, bastão cai mais); bastão fora da zona desclassifica e bastão no chão se apanha com {a}.
-## Rivais: tempo de reação e perfil próprios (saída rápida, regular, final forte), podem queimar, bater barreira,
-## deixar o bastão cair. Foto-finish com milésimos quando dois tempos empatam no centésimo.
+## Todos correm pela mesma conta (`_anda`): o corpo vem dos atributos em volta da força (`_corpo`) e quem decide o tempo é
+## o ritmo, a transição, a barreira e o bastão. Os rivais erram conforme os atributos e a dificuldade: queimam, batem
+## barreira, deixam o bastão cair, estouram a zona. Foto-finish com milésimos quando dois tempos empatam no centésimo.
 ## Teste: QUEIMA=n faz o robô queimar as n primeiras largadas.
 
-var h_first := 13.72               # 110 m; nos 100 m femininos são 13,00 e 8,50
-var h_gap := 9.14
-const H_TAKE := 2.10               # distância ideal de impulso antes da barreira
-const H_LAND := 1.45
 const CAD := 4.6                   # passadas por segundo na saída dos blocos
 const BLOCKS := ["AGRUPADO", "MÉDIO", "ALONGADO"]
 const BLOCK_TIP := ["sai mais rápido, acelera menos", "equilíbrio entre saída e aceleração", "sai mais lento, acelera mais"]
 const BLOCK_GAP := [0.45, 0.52, 0.6]
 const MARKS := ["CURTA", "MÉDIA", "LONGA"]
-const MARK_M := [6.5, 8.0, 9.5]
+const MARK_X := [10.0, 14.0, 18.5]     # em que metro da zona os dois se encontram com cada marca
+const REV := 0.965                     # corrida com bastão, em raia de 400 m, contra os 100 m em reta
+const Q_REF := 0.90                    # qualidade de ritmo em que o atleta faz o tempo da sua força
 const MARK_TIP := ["passagem segura, receptora sai mais devagar", "equilíbrio", "receptora mais rápida, risco de estourar a zona"]
 
-var dist := 100.0
-var hurdles := 0
-var relay := false
 var rh: Rhythm
-var run: Array = []                # estado de cada corredor (pessoa)
-var gun := -1.0
 var set_t := 0.0
-var state := "ajuste"              # ajuste, marcas, prontos, corrida, volta (queima), dq
-var st_t := 0.0
 var vmax := 11.9
-var my_q := 0.75
-var leg_people: Array = []         # revezamento: 4 atletas por país
-var batons: Array = []
-var bars: Array = []
-var react := 0.0
-var fem := false
-var blk := 1                       # ajuste dos blocos do jogador
+var my_q := 0.85
+var v_esc := 1.0                   # ritmo da prova contra o de uma final (decatlo e heptatlo correm mais devagar)
 var mark := 1                      # marca de saída do revezamento (jogador)
-var pick := 1
-var wind := 0.0
 var starter: Athlete
 var starter_st := {}
 var starter_pos := Vector3.ZERO
 var starter_look := Vector3.ZERO
-var clock: Array[PainelLed] = []   # as duas faces do relógio da chegada
+var tralha: Node3D                  # blocos, cubos e cestos: os fiscais recolhem antes de a volta passar por ali de novo
 var nomes: PainelLed               # a faixa com os nomes atrás dos blocos
 var dolly: Node3D
+var foto: FotoChegada               # imagem da linha de chegada, tira por tira
+var foto_t0 := 0.0
 var pf_said := false
-var pf_t := 0.0
 var recall_who := -1
 var bot_t := 0.0
 var bot_rt := 0.15
@@ -75,12 +62,25 @@ func _casting() -> Array:
 	hurdles = int(ev["p"].get("barreiras", 0))
 	relay = bool(ev["p"].get("revezamento", false))
 	fem = ev["sexo"] == "f"
+	lap = dist >= 200.0 and not (relay and dist < 500.0)
+	if lap:
+		lap_config()
+	elif relay:
+		split_step = 25
 	var out: Array = []
 	if not relay:
 		return super._casting()
 	leg_people.clear()
+	ordem.clear()
 	for p: Dictionary in people:
-		var team := Roster.mates(p, 3, "veloz")
+		# misto: dois homens e duas mulheres, correndo homem, mulher, homem, mulher
+		var sx: Array = []
+		var o: Array = [0, 1, 2, 3]
+		if str(ev["sexo"]) == "x":
+			sx = ["f", "m", "f"] if str(p["sexo"]) != "f" else ["m", "f", "m"]
+			o = [0, 1, 2, 3] if str(p["sexo"]) != "f" else [1, 0, 3, 2]
+		ordem.append(o)
+		var team := Roster.mates(p, 3, "veloz", sx)
 		team.push_front(p)
 		leg_people.append(team)
 	# quatro corredoras por país (a ordem é a das pernas)
@@ -99,25 +99,34 @@ func lane_of(i: int) -> int:
 func runner(i: int, leg := -1) -> Athlete:
 	if not relay:
 		return ath[i]
-	return ath[i * 4 + clampi(leg if leg >= 0 else int(run[i]["leg"]), 0, 3)]
+	return ath[i * 4 + int(ordem[i][clampi(leg if leg >= 0 else int(run[i]["leg"]), 0, 3)])]
 
 
 func _setup() -> void:
-	Venues.athletics(self, str(ev["p"].get("ceu", "dia")))
-	if fem:
+	if not OS.has_environment("SEM_CENA"):          # tools/pista_test.gd --tabela: muitas provas seguidas, só a conta
+		Venues.athletics(self, str(ev["p"].get("ceu", "dia")))
+	if fem and not lap:
 		h_first = 13.0
 		h_gap = 8.5
-	vmax = 11.95 if not fem else (10.75 if hurdles == 0 else 11.15)
+	vmax = 11.95 if not fem else 10.75
+	if ev["p"].has("faixa") and not lap:
+		var r0 := _faixa_ouro(fem)
+		var r1 := _faixa(fem)
+		v_esc = (float(r0[0]) + float(r0[1])) / (float(r1[0]) + float(r1[1]))
 	dbg_fs = OS.get_environment("QUEIMA").to_int()
-	if not relay:
-		wind = snappedf(clampf(rng.randfn(0.6, 1.0), -1.8, 2.8), 0.1)
+	if not relay and not lap:
+		# média do vento do dia na reta, à altura do anemômetro, com o abrigo das arquibancadas
+		wind = snappedf(clampf(Clima.a_favor(Vector3.RIGHT, Vector3(0, 1.22, 0), 6.0) * 0.8, -3.0, 3.5), 0.1)
 	for i in people.size():
 		var rm := rng.randf_range(0.128, 0.172)
 		run.append({"lane": lane_of(i), "s": 0.0, "v": 0.0, "done": -1.0, "react": rm, "rm": rm, "leg": 0, "h": 0,
-			"jump": -1.0, "pow": 0.0, "stumble": 0.0, "pen": 0.0, "card": 0, "dq": false, "mark": MARK_M[rng.randi() % 3],
-			"rise": -1.0, "pn": 0.6, "pc": 0, "arm": false, "e": 0.0, "hard": false, "fall": 0.0, "top_k": 1.0,
+			"jump": -1.0, "pow": 0.0, "stumble": 0.0, "pen": 0.0, "card": 0, "dq": false, "marks": [0.0, 0.0, 0.0, 0.0],
+			"rise": -1.0, "pn": 0.6, "pc": 0, "arm": false, "e": 0.0, "hard": false, "fall": 0.0, "top_k": 1.0, "q": 0.85, "blk": 1, "tm": 0.0, "ry": 0.0,
 			"rs": 0.0, "rv": 0.0, "rgo": false, "rt": 0.0, "drop": -1.0, "cool": 0.0, "off": 0.0})
-	_plan_rivals()
+	if lap:
+		lap_setup()
+	else:
+		_plan()
 	_marks_paint()
 	if hurdles > 0:
 		_build_hurdles()
@@ -127,7 +136,10 @@ func _setup() -> void:
 		if relay:
 			for k in 4:
 				var a := runner(i, k)
-				_place(a, i, -0.45 if k == 0 else _zone0(k) + 0.6)
+				if lap:
+					lap_park(i, k)
+				else:
+					_place(a, i, -0.45 if k == 0 else _zone0(k) + 0.6)
 				a.play("parado", {"blend": 0.0, "from": rng.randf() * 3.0})
 			var b := Build.new()
 			b.color(Color.html(["#ff5a4e", "#ffc83d", "#17c3b2", "#58b6ff", "#ff8ac0", "#ffffff", "#8f6bff", "#9be564"][i]), 0.4).mat("metal_pintado")
@@ -139,6 +151,8 @@ func _setup() -> void:
 		else:
 			# antes do chamado, cada um espera em pé atrás da linha, do seu jeito
 			_place(ath[i], i, -0.45)
+			if lap:
+				ath[i].position -= ath[i].basis.z * 0.45
 			ath[i].play("parado", {"blend": 0.0, "from": rng.randf() * 3.0})
 	rh = Rhythm.new(func(i: int) -> Dictionary: return {"b": 1.0 + i, "k": "left" if i % 2 == 0 else "right"}, _judge, 3.0)
 	rh.single_allowed = true
@@ -152,6 +166,8 @@ func _setup() -> void:
 ## (antes, os 100 m e os 110 m largavam dentro da curva); o revezamento corre os 400 m na própria raia.
 func _pos(i: int, s: float, off := 0.0) -> Transform3D:
 	var L := int(run[i]["lane"])
+	if lap:
+		return lap_at(i, s, 0.61 + Venues.TR + L * Venues.LANE - lap_rm(L) + off)
 	if relay:
 		return Venues.track(Venues.track_length(L) - dist + s, L, off)
 	if s > dist:
@@ -161,15 +177,18 @@ func _pos(i: int, s: float, off := 0.0) -> Transform3D:
 
 
 func _place(a: Athlete, i: int, s: float) -> void:
+	if lap:
+		a.transform = lap_start(i) if s <= 0.01 else lap_at(i, s, float(run[i]["y"]))
+		return
 	a.transform = _pos(i, s)
 
 
 func _zone0(k: int) -> float:
-	return k * 100.0 - 20.0
+	return k * 400.0 - 10.0 if lap else k * 100.0 - 20.0
 
 
 func _zone1(k: int) -> float:
-	return k * 100.0 + 10.0
+	return k * 400.0 + 10.0 if lap else k * 100.0 + 10.0
 
 
 ## Linhas da prova: largada (escalonada no revezamento), marcas das barreiras, zonas de passagem.
@@ -191,7 +210,7 @@ func _marks_paint() -> void:
 					var c := _pos(i, hs + 0.05, e).origin
 					bl.append(["l", a.x, a.z, c.x, c.z])
 		if relay:
-			for k in range(1, 4):
+			for k in range(1, 2 if lap else 4):
 				yl.append(across.call(_zone0(k)))
 				yl.append(across.call(_zone1(k)))
 				# triângulos da zona: duas pontas viradas para dentro da zona
@@ -202,6 +221,15 @@ func _marks_paint() -> void:
 					a = _pos(i, _zone1(k), e).origin
 					c = _pos(i, _zone1(k) - 0.6, e * 0.3).origin
 					yl.append(["l", a.x, a.z, c.x, c.z])
+	if lap and relay:
+		# segunda e terceira passagens: a zona cruza a pista inteira na chegada; e a linha verde de quebra, na reta oposta
+		for d: float in [790.0, 810.0]:
+			var a := lap_xf(lap_rm(0), d, -0.3).origin
+			var c := lap_xf(lap_rm(0), d, 9.4).origin
+			yl.append(["l", a.x, a.z, c.x, c.z])
+		var q0 := lap_xf(lap_rm(0), quebra, -0.3).origin
+		var q1 := lap_xf(lap_rm(0), quebra + 1.0, 9.4).origin
+		Stage.lines(self, [["l", q0.x, q0.z, q1.x, q1.z]], 0.05, Color("#2fae5a"), 0.0075)
 	Stage.lines(self, it, 0.05, Color.WHITE, 0.006)
 	if not yl.is_empty():
 		Stage.lines(self, yl, 0.05, Color("#ffd23d"), 0.007)
@@ -210,32 +238,34 @@ func _marks_paint() -> void:
 
 
 func _blocks() -> void:
+	tralha = Node3D.new()
+	add_child(tralha)
 	var b := Build.new()
 	for i in people.size():
-		var t := _pos(i, 0.0)
+		var t := lap_start(i) if lap else _pos(i, 0.0)
 		if i != me:
 			PropsPista.start_block(b, t, BLOCK_GAP[1], 0.3, Stage.CORAL)
 		# cesto de roupa e cubo de número atrás do bloco
 		PropsRaias.basket(b, t * Transform3D(Basis(Vector3.UP, 0.3), Vector3(0.2, 0, -2.6)), Color("#2457c8"))
-		PropsPista.lane_cube(self, b, t * Transform3D(Basis.IDENTITY, Vector3(-0.45, 0, -1.7)), int(run[i]["lane"]) + 1)
-	add_child(b.node())
+		PropsPista.lane_cube(tralha, b, t * Transform3D(Basis.IDENTITY, Vector3(-0.45, 0, -1.7)), int(run[i]["lane"]) + 1)
+	tralha.add_child(b.node())
 	_reblock()
 
 
 ## O bloco do jogador, refeito quando ele muda o ajuste.
 func _reblock() -> void:
-	for c in get_children():
+	for c in tralha.get_children():
 		if c.has_meta("blocos"):
 			c.queue_free()
 	var b := Build.new()
-	PropsPista.start_block(b, _pos(me, 0.0), BLOCK_GAP[blk], 0.3, Color("#2a62d8"))
+	PropsPista.start_block(b, lap_start(me) if lap else _pos(me, 0.0), BLOCK_GAP[blk], 0.3, Color("#2a62d8"))
 	var n := b.node()
 	n.set_meta("blocos", true)
-	add_child(n)
+	tralha.add_child(n)
 
 
 func _build_hurdles() -> void:
-	var hh := 1.067 if not fem else 0.838
+	var hh := (0.914 if not fem else 0.762) if lap else (1.067 if not fem else 0.838)
 	for i in people.size():
 		var row: Array = []
 		for k in hurdles:
@@ -257,7 +287,8 @@ func _furniture() -> void:
 	PropsPista.photo_cam(b, Transform3D(Basis.IDENTITY, Vector3(fx, 0, Venues.TR - 2.4)), 2.6)
 	clock = PropsPista.finish_clock(self, Props.facing(Vector3(fx + 4.5, 0, outer + 1.45), Vector3(fx - 30, 0, outer - 4)))
 	_clock()
-	if not relay:
+	foto = FotoChegada.nova(self, Vector3(fx, 0, Venues.TR + 4 * Venues.LANE), Vector3.RIGHT, 4 * Venues.LANE)
+	if not relay and not lap:
 		# atrás dos blocos, de frente para a chegada: raia 8 à esquerda de quem lê
 		nomes = PropsPista.start_screen(self, Transform3D(Basis(Vector3.UP, PI / 2), Vector3(Venues.TL - dist - 4.6, 0, Venues.TR + 4 * Venues.LANE)), 8 * Venues.LANE)
 		_start_names()
@@ -272,7 +303,7 @@ func _furniture() -> void:
 				seats.append(jt * Transform3D(Basis.IDENTITY, Vector3(-1.6 + k * 0.8, 1.1 / 4.0 * (row + 1), (3 - row) * 0.28 + 0.1)))
 	Props.people(self, seats, true, 41)
 	# anemômetro no meio da reta, ao lado da raia 1
-	if not relay:
+	if not relay and not lap:
 		var wp := Vector3(Venues.TL - 50.0, 0, Venues.TR - 1.1)
 		PropsCampo.wind_gauge(b, Props.facing(wp, wp + Vector3(0, 0, 1)))
 		var l := Stage.label(self, _wind_txt(), wp + Vector3(0, 1.55, 0), 0.32, Color("#ffd23d"), Vector3.ZERO, "numero")
@@ -280,12 +311,17 @@ func _furniture() -> void:
 	# trilho de câmera do lado de fora da reta, com o carrinho que acompanha a corrida
 	PropsPista.cam_rail(b, Vector3(-72, 0, outer + 3.0), Vector3(fx + 6, 0, outer + 3.0))
 	dolly = PropsPista.cam_dolly(self)
-	dolly.position = Vector3((Venues.TL - dist - 8.0) if not relay else 0.0, 0, outer + 3.0)
+	dolly.position = Vector3((Venues.TL - dist - 8.0) if not relay and not lap else 0.0, 0, outer + 3.0)
 	# juiz de partida no pedestal (no gramado, à frente da largada, olhando os blocos)
 	var st0 := _pos(me, 0.0)
 	var sp: Vector3
 	var look: Vector3
-	if relay:
+	if lap:
+		var sl := lap_xf(lap_rm(int(run[me]["lane"])), 7.0, 0.0)
+		# para dentro do trilho da câmera (7 m ao lado do atleta), senão o pedestal passa na frente dele na saída
+		sp = sl.origin + sl.basis.x * (float(int(run[me]["lane"])) * Venues.LANE + 10.5)
+		look = st0.origin
+	elif relay:
 		sp = Venues.track(Venues.track_length(3) - dist + 6.0, -5.0).origin
 		look = st0.origin
 	else:
@@ -298,10 +334,14 @@ func _furniture() -> void:
 	if hurdles > 0:
 		for k in range(0, hurdles, 2):
 			var p := Vector3(Venues.TL - dist + h_first + h_gap * k, 0, Venues.TR - 1.6)
+			if lap:
+				var jl := lap_xf(lap_rm(0), h_first + h_gap * k, -2.0)
+				fs.append(PropsCampo.judge_seat(b, Props.facing(jl.origin, jl.origin - jl.basis.x)))
+				continue
 			fs.append(PropsCampo.judge_seat(b, Props.facing(p, p + Vector3(0, 0, 1))))
 	Props.people(self, fs, true, 43)
 	var zs: Array = []
-	if relay:
+	if relay and not lap:
 		for k in range(1, 4):
 			for e: float in [_zone0(k), _zone1(k)]:
 				var t := Venues.track(Venues.track_length(0) - dist + e, 0, -1.7)
@@ -314,7 +354,7 @@ func _furniture() -> void:
 			if i == me:
 				continue
 			for k in range(1, 4):
-				PropsPista.check_mark(b, _pos(i, _zone0(k) + 0.6 - float(run[i]["mark"])), Color("#f4f4f2"))
+				PropsPista.check_mark(b, _pos(i, _zone0(k) + 0.6 - float(run[i]["marks"][k])), Color("#f4f4f2"))
 	Props.people(self, zs, false, 47)
 	add_child(b.node())
 	# o juiz de partida é um atleta com uniforme de árbitro (gestos de verdade)
@@ -335,59 +375,145 @@ func _wind_txt() -> String:
 func _repaint_marks() -> void:
 	var b := Build.new()
 	for k in range(1, 4):
-		PropsPista.check_mark(b, _pos(me, _zone0(k) + 0.6 - MARK_M[mark]), Color("#58e08a"))
+		run[me]["marks"][k] = _marca(me, k, MARK_X[mark])
+		PropsPista.check_mark(b, _pos(me, _zone0(k) + 0.6 - float(run[me]["marks"][k])), Color("#58e08a"))
 	add_child(b.node())
 
 
-# ------------------------------------------------------------------ rivais: plano
+# ------------------------------------------------------------------ corpo na reta, igual para todos
 
-## Tempo final de cada rival pela força e o pico de velocidade que leva a ele; o perfil muda a curva.
-func _plan_rivals() -> void:
+## [melhor, pior]: tempo de um atleta de força 1 e de um de força 0,35 na prova individual (no 4x100 m, nos 100 m de cada um).
+func _faixa_ouro(f: bool) -> Array:
+	if hurdles > 0:
+		return [12.36, 13.44] if f else [12.96, 14.05]
+	return [10.71, 11.46] if f else [9.77, 10.64]
+
+
+func _faixa(f: bool) -> Array:
+	if ev["p"].has("faixa"):
+		return [float(ev["p"]["faixa"][1]), float(ev["p"]["faixa"][0])]
+	return _faixa_ouro(f)
+
+
+## Corpo de uma pessoa: teto de velocidade, aceleração e resistência pelos atributos, e a escala k que leva o conjunto ao
+## tempo da força f quando ela corre bem (ritmo Q_REF, transição certa, sem vento e sem erro).
+func _corpo(p: Dictionary, f: float) -> Dictionary:
+	var b := float(p["forca"])
+	var z := func(q: String) -> float: return clampf(Atributos.v(p, q) - b, -0.3, 0.3)
+	var c := {"k": 1.0, "vm": 1.0 + 0.07 * float(z.call("vel_max")), "ac": 1.0 + 0.40 * float(z.call("aceleracao")),
+		"res": 1.0 - 1.4 * float(z.call("resist_vel")), "cv": 0.985 + 0.03 * float(z.call("curva"))}
+	var fx := _faixa(str(p.get("sexo", "m")) == "f")
+	c["alvo"] = lerpf(float(fx[1]), float(fx[0]), clampf((f - 0.35) / 0.65, 0.0, 1.05))
+	for _k in 4:
+		c["k"] = float(c["k"]) * _seca(c) / float(c["alvo"])
+	if relay:
+		c["k"] = float(c["k"]) * REV
+	return c
+
+
+## Prova individual corrida a seco por este corpo.
+func _seca(c: Dictionary) -> float:
+	var win := Vector2(6.0, 10.5) if hurdles > 0 else Vector2(20.0, 32.0)
+	var r := {"s": 0.0, "v": 1.35, "rise": -1.0, "stumble": 0.0, "pen": 0.0, "top_k": 1.0, "blk": 1}
+	var m := (110.0 if not fem else 100.0) if hurdles > 0 else 100.0
+	var tt := 0.150
+	while float(r["s"]) < m and tt < 40.0:
+		if float(r["rise"]) < 0.0 and float(r["s"]) > (win.x + win.y) * 0.5:
+			r["rise"] = float(r["s"])
+		_anda(r, c, Q_REF, float(r["s"]), 0.05, 0.0, win, 0.0)
+		tt += 0.05
+	return tt - (float(r["s"]) - m) / maxf(1.0, float(r["v"]))
+
+
+## Um passo de corrida para qualquer um. q: ritmo das passadas (0 a 1); d: metros desta perna; pl: plano (-1 a 1);
+## win: faixa de transição (x < 0 sem blocos); w: vento a favor.
+func _anda(r: Dictionary, c: Dictionary, q: float, d: float, dt: float, pl: float, win: Vector2, w: float) -> void:
+	r["stumble"] = maxf(0.0, float(r["stumble"]) - dt)
+	r["pen"] = maxf(0.0, float(r["pen"]) - dt * 0.6)
+	var teto := vmax * float(c["k"]) * float(c["vm"])
+	var tired := clampf(d / 100.0 - 0.6, 0.0, 1.0) * ((1.0 - q) * 0.22 + 0.025) * float(c["res"])
+	var top := teto * (0.80 + 0.20 * q) * (1.0 - tired) * float(r["top_k"]) * (1.0 + w * 0.0045)
+	if float(r["stumble"]) > 0.0:
+		top *= 0.72
+	var acc: float = float(c["ac"]) / (1.28 - 0.12 * q) * float([0.93, 1.0, 1.06][int(r["blk"])])
+	# A aceleração mais agressiva cobra tempo na segunda parte da reta.
+	acc *= 1.0 + 0.13 * pl * (1.0 - smoothstep(15.0, 34.0, d))
+	top *= 1.0 - 0.036 * pl * smoothstep(48.0, 78.0, d)
+	# saída com o tronco baixo: até erguer, não chega à velocidade máxima; erguer cedo perde aceleração
+	if win.x >= 0.0:
+		var up := float(r["rise"])
+		if up < 0.0:
+			top = minf(top, teto * (0.9 if hurdles == 0 else 0.86))
+		elif up < win.x:
+			if d < 30.0:
+				acc *= 0.84
+		elif up <= win.y:
+			top *= 1.0 + 0.015 * (1.0 - clampf(absf(up - (win.x + win.y) * 0.5) / ((win.y - win.x) * 0.5), 0.0, 1.0))
+	top *= 1.0 - float(r["pen"])
+	var v := float(r["v"])
+	r["v"] = lerpf(v, top, 1.0 - exp(-acc * dt)) if v < top else move_toward(v, top, dt * 4.0)
+	r["s"] = float(r["s"]) + float(r["v"]) * dt
+
+
+## Corpos, plano e constância de cada um. O corpo do jogador fica perto do nível da final (como nas provas de volta).
+func _plan() -> void:
+	var media := 0.0
 	for i in people.size():
+		if i != me:
+			media += float(people[i]["forca"]) / maxi(1, people.size() - 1)
+	for i in people.size():
+		var r: Dictionary = run[i]
+		var pp: Dictionary = people[i]
+		var f := float(pp["forca"])
+		if i == me:
+			f = lerpf(f, media + 0.09, 0.7)
+		var cs: Array = []
+		for k in (4 if relay else 1):
+			var q: Dictionary = leg_people[i][int(ordem[i][k])] if relay else pp
+			var ff := f
+			if relay:
+				ff += 0.55 * (0.5 * (Atributos.v(q, "vel_max") + Atributos.v(q, "resist_vel")) - float(q["forca"]))
+			cs.append(_corpo(q, ff))
+		r["cs"] = cs
+		r["rm"] = lerpf(0.182, 0.130, clampf(Atributos.v(pp, "largada"), 0.0, 1.0))
+		r["alvo"] = float(cs[0]["alvo"])
+		if relay:
+			r["alvo"] = -2.0
+			for c: Dictionary in cs:
+				r["alvo"] = float(r["alvo"]) + float(c["alvo"])
 		if i == me:
 			continue
-		var pw := power(i)
-		var best := {100.0: [9.80, 10.66], 110.0: [13.02, 14.1], 400.0: [37.3, 40.2]}
-		var bf := {100.0: [10.77, 11.50], 400.0: [41.8, 44.6]}
-		var r0: Array = [12.42, 13.5] if fem and hurdles > 0 else (bf if fem else best).get(dist, best[100.0])
-		var tt := lerpf(r0[1], r0[0], clampf((pw - 0.35) / 0.65, 0, 1.05)) + rng.randfn(0.0, 0.07)
-		if not relay:
-			tt -= wind * 0.05 * dist / 100.0
-		var r: Dictionary = run[i]
-		r["alvo"] = tt - float(r["rm"])
-		var prof := 1 - int(athlete_plan(i))
-		r["tau"] = [rng.randf_range(1.0, 1.15), rng.randf_range(1.15, 1.35), rng.randf_range(1.35, 1.55)][prof]
-		r["fade"] = [rng.randf_range(0.004, 0.008), rng.randf_range(0.002, 0.005), rng.randf_range(0.0, 0.002)][prof]
-		# acha o pico por busca
-		var lo := 6.0
-		var hi := 14.0
-		for _k in 22:
-			var m := (lo + hi) * 0.5
-			if _time_with(m, r) > float(r["alvo"]):
-				lo = m
-			else:
-				hi = m
-		r["pk"] = hi
+		var pl := athlete_plan(i)
+		r["blk"] = clampi(1 - roundi(pl + rng.randf_range(-0.6, 0.6)), 0, 2) if not relay else 1
+		var rel := Atributos.v(pp, "relaxamento" if (pp.get("atr", {}) as Dictionary).has("relaxamento") else "frieza") - float(pp["forca"])
+		var q0 := byd(0.855, 0.90, 0.93) + 0.10 * clampf(rel, -0.3, 0.3) + rng.randfn(0.0, byd(0.040, 0.030, 0.018))
+		r["mq"] = clampf(q0 * lerpf(1.0, nervo(i), 0.5), 0.6, 0.98)
+		r["q"] = r["mq"]
+		if relay:
+			for k in range(1, 4):
+				var bs := Atributos.v(leg_people[i][int(ordem[i][k])], "bastao")
+				r["marks"][k] = _marca(i, k, rng.randf_range(11.0, 16.5) + rng.randfn(0.0, byd(2.4, 1.6, 0.9) * (1.3 - 0.6 * bs)))
 
 
-func _curve(pk: float, r: Dictionary, tt: float, s: float) -> float:
-	var v := pk * (1.0 - exp(-tt / float(r["tau"])))
-	if not relay:
-		v *= 1.0 - float(r["fade"]) * maxf(0.0, tt - 6.0) * 2.0
-	else:
-		var d := fposmod(s, 100.0)
-		if s > 90.0 and d < 12.0:
-			v *= 0.94
-	return v
-
-
-func _time_with(pk: float, r: Dictionary) -> float:
-	var s := 0.0
+## Marca de saída (metros antes do ponto em que a receptora espera) para os dois se encontrarem a x metros dali.
+func _marca(i: int, k: int, x: float) -> float:
+	var c0: Dictionary = run[i]["cs"][k - 1]
+	var vi := vmax * float(c0["k"]) * float(c0["vm"]) * (0.80 + 0.20 * Q_REF) * 0.965
+	var top := _rev_top(i, k, Q_REF)
 	var tt := 0.0
-	while s < dist and tt < 80.0:
-		s += _curve(pk, r, tt, s) * 0.02
-		tt += 0.02
-	return tt
+	var p := 0.0
+	var v := 0.0
+	while p < x and tt < 6.0:
+		v = lerpf(v, top, 1.0 - exp(-0.04 / 1.05))
+		p += v * 0.04
+		tt += 0.04
+	return clampf(vi * tt - p + 1.0, 3.0, 16.0)
+
+
+## Velocidade que a receptora da perna k busca ao sair.
+func _rev_top(i: int, k: int, q: float) -> float:
+	var c: Dictionary = run[i]["cs"][k]
+	return vmax * float(c["k"]) * float(c["vm"]) * (0.80 + 0.20 * Q_REF) * (0.9 + 0.1 * q)
 
 
 ## Tempo de reação de cada um nesta largada (quem já levou cartão fica mais cauteloso).
@@ -412,7 +538,7 @@ func _marks(a: Athlete, ready: bool) -> void:
 		base.merge({"hip": Vector3(0, 0.56 * h, -0.34 - g), "rot": Vector3(62, 0, 0), "spine": Vector3(20, 0, 0), "head": Vector3(-20, 0, 0)})
 		a.set_rig(base, 0.4)
 	else:
-		base.merge({"hip": Vector3(0, 0.88 * h, -0.2 - g), "rot": Vector3(92, 0, 0), "spine": Vector3(14, 0, 0), "head": Vector3(-10, 0, 0)})
+		base.merge({"hip": Vector3(0, 0.80 * h, -0.27 - g), "rot": Vector3(94, 0, 0), "spine": Vector3(14, 0, 0), "head": Vector3(-8, 0, 0)})
 		a.set_rig(base, 0.35)
 
 
@@ -421,7 +547,7 @@ func run_index(a: Athlete) -> int:
 
 
 func _intro_cam(u: float) -> void:
-	var c := _pos(me, 0.0)
+	var c := lap_start(me) if lap else _pos(me, 0.0)
 	var f := c.basis.z
 	var r := c.basis.x
 	cam.to(c.origin + f * lerpf(9.0, 5.0, u) + r * lerpf(-7, 6, u) + Vector3(0, lerpf(2.6, 1.3, u), 0), c.origin + Vector3(0, 0.7, 0), 38, 3.0)
@@ -432,8 +558,7 @@ func _play() -> void:
 	st_t = 0.0
 	pick = 1
 	cam.tele = 2.4
-	Sfx.crowd(0.1)
-	hud.say("MARCA DE SAÍDA" if relay else "BLOCOS", "", Hud.WHITE, 1.4)
+	Sfx.crowd(0.1)          # o título já está no quadro da escolha: um letreiro por cima só o tapava
 
 
 ## Começa (ou recomeça, depois de uma queima) a sequência de largada.
@@ -460,6 +585,8 @@ func _call_marks() -> void:
 		var a := runner(i, 0)
 		_place(a, i, 0.0)
 		a.hip_offset = Vector3(0, 0, -0.45)
+		if lap:
+			r["y"] = LAP_Y0
 		_marks(a, false)
 	PropsLutas.ref_sign(starter_st, "lado_d", 1.2)
 
@@ -470,6 +597,10 @@ func _tick(dt: float) -> void:
 	match state:
 		"ajuste":
 			hype = 0.02
+			if lap:
+				lap_menu()
+				_cams(dt)
+				return
 			if Ctl.hit("up"):
 				pick = maxi(0, pick - 1)
 				Sfx.play("bipe_fino", 0.4)
@@ -479,9 +610,11 @@ func _tick(dt: float) -> void:
 			if Ctl.hit("a") and st_t > 0.3:
 				if relay:
 					mark = pick
+					run[me]["blk"] = 1
 					_repaint_marks()
 				else:
 					blk = pick
+					run[me]["blk"] = blk
 					_reblock()
 				Sfx.play("ok", 0.5)
 				note("ajuste %d" % pick)
@@ -533,7 +666,11 @@ func _tick(dt: float) -> void:
 			_false_start(worst)
 			return
 	hype_base = 0.45 + 0.4 * clampf(float(run[me]["s"]) / dist, 0, 1)
-	for i in people.size():
+	if gun > 10.0 and dist >= 300.0:
+		tralha.visible = false
+	if lap:
+		lap_tick(dt)
+	for i in (0 if lap else people.size()):
 		if bool(run[i]["dq"]):
 			continue
 		if i == me:
@@ -545,6 +682,7 @@ func _tick(dt: float) -> void:
 		_animate(i, dt)
 	_cams(dt)
 	_clock()
+	_foto_passo(dt)
 	if bool(run[me]["dq"]):
 		_end()
 		return
@@ -556,10 +694,23 @@ func _tick(dt: float) -> void:
 		_end()
 
 
+## A fita da foto começa quando o líder está a dois palmos da linha, para a imagem abrir com ele inteiro.
+func _foto_passo(dt: float) -> void:
+	if foto == null:
+		return
+	if not foto.gravando and not foto.pronta:
+		for r: Dictionary in run:
+			if not bool(r["dq"]) and float(r["s"]) > dist - 0.75:
+				foto.arma(float(r["v"]))
+				foto_t0 = gun
+				break
+	foto.passo(dt)
+
+
 ## Interpola a passagem entre dois quadros. Inclui o tempo de reação e
 ## eventuais quedas. O tempo oficial de chegada continua a cargo de _me.
 func _split(before: float, now: float, dt: float) -> void:
-	var step_m := 25 if relay else 10
+	var step_m := split_step
 	var mark_m := (attempt_splits.size() + 1) * step_m
 	while mark_m < dist and before < mark_m and now >= mark_m:
 		attempt_splits.append(gun - dt * (now - mark_m) / (now - before))
@@ -574,7 +725,7 @@ func _split_hud(h: Hud) -> void:
 	var label := "Mesmo tempo que na tentativa anterior"
 	if delta != 0.0:
 		label = "%s s %s da tentativa anterior" % [Sport.num(absf(delta), 2), "à frente" if delta < 0.0 else "atrás"]
-	var text := "%d m  ·  %s" % [(i + 1) * (25 if relay else 10), label]
+	var text := "%d m  ·  %s" % [(i + 1) * split_step, label]
 	var color := Hud.TEAL if delta < 0.0 else (Hud.GOLD if delta > 0.0 else Hud.WHITE)
 	var box := Rect2(h.W - 478, 233, 430, 42)
 	h.slab(box, Color(Hud.NAVY, 0.90), 14)
@@ -639,62 +790,23 @@ func _me(dt: float) -> void:
 			r["pow"] = 1.0
 			if react >= 0.1:
 				hud.pop("REAÇÃO %s s" % Sport.num(react, 3), Hud.TEAL if react < 0.16 else (Hud.GOLD if react < 0.25 else Hud.CORAL))
-			r["v"] = [1.7, 1.35, 1.0][blk] * (1.0 if react < 0.3 else 0.7)
+			r["v"] = [1.7, 1.35, 1.0][int(r["blk"])] * (1.0 if react < 0.3 else 0.7)
 			rh.pos = 0.0
 			Sfx.play("passo")
 			note("reação %.3f" % react)
 		return
-	if float(r["fall"]) > 0.0:
-		r["fall"] = float(r["fall"]) - dt
-		r["v"] = move_toward(float(r["v"]), 0.0, dt * 14.0)
-		r["s"] += float(r["v"]) * dt
-		if float(r["fall"]) < 1.15 and runner(me).fallen():
-			runner(me).rise(1.15)
-		if float(r["fall"]) <= 0.0:
-			hud.pop("DE PÉ!", Hud.WHITE)
-			runner(me).play("corrida", {"blend": 0.3})
+	if _down(me, dt):
 		return
 	if relay:
-		_my_relay(r, dt)
+		_relay(me, dt, 1 if Ctl.hit("a") else (2 if Ctl.hit("x") else 0))
 		if bool(r["dq"]) or float(r["drop"]) >= 0.0:
 			return
-	var s := float(r["s"])
-	var leg_s := s - (int(r["leg"]) * 100.0 if relay else 0.0)
-	r["stumble"] = maxf(0.0, float(r["stumble"]) - dt)
-	var q := my_q
-	var tired := clampf(leg_s / 100.0 - 0.6, 0, 1) * ((1.0 - q) * 0.22 + 0.025)
-	var top := vmax * (0.62 + 0.41 * q) * (0.97 + 0.045 * float(P()["forca"])) * (1.0 - tired) * byd(1.03, 1.0, 0.985) * float(r["top_k"])
-	if not relay:
-		top *= 1.0 + wind * 0.0045
-	if hurdles > 0:
-		top *= 0.77 if fem else 0.757
-	elif relay:
-		top *= 0.925
-	else:
-		top *= 0.988
-	if float(r["stumble"]) > 0.0:
-		top *= 0.72
-	var acc: float = 1.0 / (1.28 - 0.12 * q) * float([0.93, 1.0, 1.06][blk])
-	# A aceleração mais agressiva cobra tempo na segunda parte da reta.
-	acc *= 1.0 + 0.13 * game_plan * (1.0 - smoothstep(15.0, 34.0, leg_s))
-	top *= 1.0 - 0.036 * game_plan * smoothstep(48.0, 78.0, leg_s)
-	# saída com o tronco baixo: até erguer, não chega à velocidade máxima; erguer cedo perde aceleração
-	var win := _rise_win()
-	if win.x >= 0.0:
-		if float(r["rise"]) < 0.0:
-			top = minf(top, vmax * (0.9 if hurdles == 0 else 0.8))
-			if (Ctl.hit("up") and leg_s > 1.0) or leg_s > win.y + 10.0:
-				_rise(r, leg_s, win)
-		elif float(r["rise"]) < win.x and leg_s < 30.0:
-			acc *= 0.84
-		elif float(r["rise"]) <= win.y:
-			var u := 1.0 - clampf(absf(float(r["rise"]) - (win.x + win.y) * 0.5) / ((win.y - win.x) * 0.5), 0.0, 1.0)
-			top *= 1.0 + 0.015 * u
-	r["pen"] = maxf(0.0, float(r["pen"]) - dt * 0.6)
-	top *= 1.0 - float(r["pen"])
-	var v := float(r["v"])
-	r["v"] = lerpf(v, top, 1.0 - exp(-acc * dt)) if v < top else move_toward(v, top, dt * 4.0)
-	r["s"] += float(r["v"]) * dt
+	var leg := int(r["leg"]) if relay else 0
+	var leg_s := float(r["s"]) - leg * 100.0
+	var win := _rise_win(leg)
+	if win.x >= 0.0 and float(r["rise"]) < 0.0 and ((Ctl.hit("up") and leg_s > 1.0) or leg_s > win.y + 10.0):
+		_rise(r, leg_s, win)
+	_anda(r, _c(me), my_q, leg_s, dt, game_plan, win, 0.0 if relay else wind)
 	var a := runner(me)
 	rh.freq = clampf(float(r["v"]) / (Clips.stride("corrida") * a.hip_h * 0.5), 2.3, 4.7)
 	# teclas das outras mecânicas não contam como erro de ritmo
@@ -715,12 +827,22 @@ func _me(dt: float) -> void:
 
 
 ## Faixa (em metros da perna) em que o tronco deve subir; x < 0 quando não há saída de bloco.
-func _rise_win() -> Vector2:
-	if relay and int(run[me]["leg"]) > 0:
+func _rise_win(leg := -1) -> Vector2:
+	if relay and (leg if leg >= 0 else int(run[me]["leg"])) > 0:
 		return Vector2(-1, -1)
 	if hurdles > 0:
 		return Vector2(6.0, 10.5)
 	return Vector2(20.0, 32.0)
+
+
+## O corpo que corre agora por i, já com a perda da curva (pernas 1 e 3 do 4x100 m).
+func _c(i: int) -> Dictionary:
+	var leg := int(run[i]["leg"]) if relay else 0
+	var c: Dictionary = run[i]["cs"][leg]
+	if relay and not c.has("rev"):
+		c["rev"] = true
+		c["k"] = float(c["k"]) * (float(c["cv"]) if leg % 2 == 0 else 1.0)
+	return c
 
 
 func _rise(r: Dictionary, leg_s: float, win: Vector2) -> void:
@@ -754,7 +876,7 @@ func _stride(v: float, adj := 9.0) -> float:
 	var k := 1.0 + 0.07 * clampf(Ctl.dir.y if adj > 2.0 else adj, -1.0, 1.0)
 	if hurdles > 0 and int(run[me]["h"]) > 0:
 		# o intervalo feminino é 64 cm menor: as mesmas três passadas, mais curtas
-		return (1.86 if not fem else 1.75) * pow(clampf(v, 4.0, 12.0) / 9.3, 0.35) * k
+		return (1.86 if not fem else 1.75) * pow(clampf(v / v_esc, 4.0, 12.0) / 9.3, 0.35) * k
 	return clampf(v / CAD, 0.5, 2.25) * k
 
 
@@ -780,7 +902,7 @@ func _my_hurdles(r: Dictionary) -> void:
 		# no ar: passa a barreira e cai do outro lado
 		if s >= hs and not r.has("cleared"):
 			r["cleared"] = true
-			_clear(r, k)
+			_clear(me, k)
 			if float(r["fall"]) > 0.0:
 				return
 		if s >= float(r["land"]):
@@ -813,12 +935,15 @@ func _takeoff(r: Dictionary, k: int, gap: float, forced: bool) -> void:
 	note("barreira %d e=%.2f passadas %d" % [k + 1, gap - H_TAKE, int(r["pc"])])
 
 
-func _clear(r: Dictionary, k: int) -> void:
+## Passagem da barreira k, igual para todos: r["e"] diz a que distância do ponto ideal foi o impulso.
+func _clear(i: int, k: int) -> void:
+	var r: Dictionary = run[i]
 	var e := float(r["e"])
 	var alto := bool(r.get("alto", false))
 	var wrong := bool(r.get("wrong", false))
 	var forced := bool(r.get("forced", false))
-	var p := smoothstep(0.22, 0.8, absf(e)) * (0.45 if alto else 1.0) + (0.35 if wrong else 0.0)
+	var atq := Atributos.v(people[i], "ataque_barreira")
+	var p := smoothstep(0.22, 0.8, absf(e)) * (0.45 if alto else 1.0) * (1.12 - 0.2 * atq) + (0.35 if wrong else 0.0)
 	if forced:
 		p = 1.0
 	var hit := rng.randf() < p
@@ -827,17 +952,18 @@ func _clear(r: Dictionary, k: int) -> void:
 	if not hit:
 		if alto:
 			r["v"] = float(r["v"]) * 0.975
-			hud.pop(why + "PASSAGEM ALTA", Hud.GOLD)
-		else:
-			my_q = minf(1.0, my_q + 0.03)
-			hud.pop(why + "PASSAGEM RASANTE", Hud.TEAL)
-			Sfx.play("ok", 0.5)
+		if i == me:
+			if not alto:
+				my_q = minf(1.0, my_q + 0.03)
+				Sfx.play("ok", 0.5)
+			hud.pop(why + ("PASSAGEM ALTA" if alto else "PASSAGEM RASANTE"), Hud.GOLD if alto else Hud.TEAL)
 		r["hard"] = false
 		return
-	_knock(me, k)
+	_knock(i, k)
 	if not hard:
 		r["v"] = float(r["v"]) * 0.96
-		hud.pop(why + "TOCOU A BARREIRA", Hud.WHITE)
+		if i == me:
+			hud.pop(why + "TOCOU A BARREIRA", Hud.WHITE)
 		r["hard"] = false
 		return
 	if bool(r["hard"]):
@@ -850,19 +976,40 @@ func _clear(r: Dictionary, k: int) -> void:
 		r.erase("cleared")
 		r["pn"] = float(r["s"]) + 2.5
 		r["pc"] = 0
-		runner(me).play("queda", {"blend": 0.08, "loop": false})
-		cam.shake = 0.8
+		runner(i).play("queda", {"blend": 0.08, "loop": false})
 		Sfx.play("queda", 0.8)
-		Sfx.aww(0.8)
-		hud.say("QUEDA", "Duas batidas fortes seguidas", Hud.CORAL, 1.6)
-		note("queda na barreira %d" % (k + 1))
+		if i == me:
+			cam.shake = 0.8
+			Sfx.aww(0.8)
+			hud.say("QUEDA", "Duas batidas fortes seguidas", Hud.CORAL, 1.6)
+		note("%s: queda na barreira %d" % [people[i]["pais"], k + 1])
 		return
 	r["hard"] = true
 	r["v"] = float(r["v"]) * 0.86
 	r["stumble"] = 0.45
-	my_q *= 0.9
-	cam.shake = 0.5
-	hud.pop(why + ("SEM ATAQUE · " if forced else "") + "BATEU FORTE", Hud.CORAL)
+	if i == me:
+		my_q *= 0.9
+		cam.shake = 0.5
+		hud.pop(why + ("SEM ATAQUE · " if forced else "") + "BATEU FORTE", Hud.CORAL)
+	else:
+		r["q"] = float(r["q"]) * 0.9
+
+
+## Caído: para, levanta e volta a correr. Verdadeiro enquanto não está de pé.
+func _down(i: int, dt: float) -> bool:
+	var r: Dictionary = run[i]
+	if float(r["fall"]) <= 0.0:
+		return false
+	r["fall"] = float(r["fall"]) - dt
+	r["v"] = move_toward(float(r["v"]), 0.0, dt * 14.0)
+	r["s"] = float(r["s"]) + float(r["v"]) * dt
+	if float(r["fall"]) < 1.15 and runner(i).fallen():
+		runner(i).rise(1.15)
+	if float(r["fall"]) <= 0.0:
+		if i == me:
+			hud.pop("DE PÉ!", Hud.WHITE)
+		runner(i).play("corrida", {"blend": 0.3})
+	return true
 
 
 func _knock(i: int, k: int) -> void:
@@ -877,100 +1024,142 @@ func _knock(i: int, k: int) -> void:
 
 # ------------------------------------------------------------------ revezamento
 
-func _my_relay(r: Dictionary, dt: float) -> void:
+## Passagem do 4x100 m, igual para todos. tenta: 0 nada, 1 entrega por baixo, 2 por cima.
+func _relay(i: int, dt: float, tenta: int) -> void:
+	var r: Dictionary = run[i]
 	var leg := int(r["leg"])
+	r["tm"] = maxf(0.0, float(r["tm"]) - dt)
+	if leg > 0 and float(r["tm"]) > 0.0:
+		troca_maos(runner(i, leg - 1), runner(i, leg), smoothstep(0.0, 0.25, float(r["tm"])), 1.08, mao(leg - 1), mao(leg))
+	elif leg > 0 and r.has("solta"):
+		troca_maos(runner(i, leg - 1), runner(i, leg), 0.0, 1.0, mao(leg - 1), mao(leg))
+		r.erase("solta")
 	if leg >= 3:
 		return
 	var k := leg + 1
 	var z0 := _zone0(k)
 	var z1 := _zone1(k)
 	var s := float(r["s"])
-	var nxt := runner(me, k)
+	var nxt := runner(i, k)
 	var wait := z0 + 0.6
 	# a receptora sai quando a companheira pisa a marca
-	if not bool(r["rgo"]) and s >= wait - MARK_M[mark]:
+	if not bool(r["rgo"]) and s >= wait - float(r["marks"][k]):
 		r["rgo"] = true
 		r["rt"] = 0.0
 		r["rs"] = wait
 		r["rv"] = 0.0
-		note("receptora sai, perna %d" % (k + 1))
+		nxt.look = null
+		if i == me:
+			note("receptora sai, perna %d" % (k + 1))
+	elif not bool(r["rgo"]) and s > wait - 45.0 and Sport.draw_anim:
+		nxt.look = runner(i).position + Vector3(0, 1.4, 0)
 	if bool(r["rgo"]):
 		r["rt"] = float(r["rt"]) + dt
-		var top := vmax * 0.925 * (0.9 + 0.1 * my_q)
 		if float(r["drop"]) >= 0.0:
 			r["rv"] = move_toward(float(r["rv"]), 0.0, dt * 9.0)
 		else:
-			r["rv"] = lerpf(float(r["rv"]), top, 1.0 - exp(-dt / 1.05))
+			# perto do fim da zona sem o bastão, quem sai segura o passo
+			var tv := _rev_top(i, k, my_q if i == me else float(r["q"])) * (1.0 if float(r["rs"]) < z1 - 10.0 else 0.72)
+			r["rv"] = lerpf(float(r["rv"]), tv, 1.0 - exp(-dt / (1.05 if tv > float(r["rv"]) else 0.5)))
 		r["rs"] = float(r["rs"]) + float(r["rv"]) * dt
-		_place(nxt, me, float(r["rs"]))
+		_place(nxt, i, float(r["rs"]))
 		nxt.run_at(float(r["rv"]))
 	r["cool"] = maxf(0.0, float(r["cool"]) - dt)
 	var d := float(r["rs"]) - s
 	var bpos := s + 0.5
 	if float(r["drop"]) >= 0.0:
-		# bastão no chão: quem recebeu apanha
+		# bastão no chão: quem entregava apanha e passa
 		r["v"] = move_toward(float(r["v"]), 0.0, dt * 10.0)
-		r["s"] = s + float(r["v"]) * dt
+		r["s"] = minf(s + float(r["v"]) * dt, maxf(s, float(r["rs"]) - 0.4))
 		r["drop"] = float(r["drop"]) + dt
-		if (Ctl.hit("a") and float(r["drop"]) > 0.3) or float(r["drop"]) > 2.6:
-			hud.pop("APANHOU", Hud.WHITE)
-			_pass(r, k, float(r["rs"]), 0.5)
+		runner(i).run_at(0.0)
+		apanha_bastao(i, runner(i), float(r["drop"]) / 0.9)
+		if (tenta == 1 and i == me and float(r["drop"]) > 0.6) or float(r["drop"]) > (2.6 if i == me else 1.3):
+			if i == me:
+				hud.pop("APANHOU", Hud.WHITE)
+			runner(i).hip_offset = Vector3.ZERO
+			runner(i).ik.erase("mao_d")
+			_pass(i, k, float(r["rs"]), 0.5)
 		return
 	if bpos > z1:
-		r["dq"] = true
-		Sfx.aww(0.9)
-		hud.say("DESCLASSIFICADA", "O bastão passou da zona de passagem", Hud.CORAL, 2.6)
-		note("dq fora da zona")
+		_fora(i, "O bastão passou da zona de passagem")
 		return
 	if not bool(r["rgo"]):
 		return
-	var a_hit := Ctl.hit("a")
-	var x_hit := Ctl.hit("x")
+	if Sport.draw_anim:
+		troca_maos(runner(i), nxt, smoothstep(2.3, 1.3, d), 1.08, mao(leg), mao(k))
 	if d < 0.25:
-		hud.pop("ENGAVETOU", Hud.CORAL)
+		if i == me:
+			hud.pop("ENGAVETOU", Hud.CORAL)
 		r["v"] = float(r["v"]) * 0.85
-		_pass(r, k, float(r["rs"]), float(r["rv"]) * 0.85)
+		_pass(i, k, float(r["rs"]), float(r["rv"]) * 0.85)
 		return
-	if (a_hit or x_hit) and float(r["cool"]) <= 0.0:
-		var over := x_hit
-		var reach := 1.5 if over else 1.1
-		if d > reach + 0.35:
+	if tenta == 0 or float(r["cool"]) > 0.0:
+		return
+	var over := tenta == 2
+	var reach := 1.5 if over else 1.1
+	if d > reach + 0.35:
+		if i == me:
 			hud.pop("CEDO", Hud.CORAL)
-			r["rv"] = float(r["rv"]) * 0.97
-			r["cool"] = 0.4
-			return
-		if bpos < z0:
-			r["dq"] = true
-			Sfx.aww(0.9)
-			hud.say("DESCLASSIFICADA", "Passagem antes da zona", Hud.CORAL, 2.6)
-			return
-		var drop := 0.0
-		if d > reach:
-			drop = 0.2 + 0.6 * (d - reach) / 0.35
-		elif over and d > 1.3:
-			drop = 0.12
-		if rng.randf() < drop:
-			r["drop"] = 0.0
-			Sfx.play("barra", 0.5, 1.6)
-			Sfx.aww(0.7)
+		r["rv"] = float(r["rv"]) * 0.97
+		r["cool"] = 0.4
+		return
+	if bpos < z0:
+		_fora(i, "Passagem antes da zona")
+		return
+	var drop := 0.0
+	if d > reach:
+		drop = 0.2 + 0.6 * (d - reach) / 0.35
+	elif over and d > 1.38:
+		drop = 0.07
+	drop *= 1.45 - 0.7 * Atributos.v(leg_people[i][int(ordem[i][k])], "bastao")
+	if rng.randf() < drop:
+		r["drop"] = 0.0
+		bastao_no_chao(i, runner(i), nxt)
+		Sfx.play("barra", 0.5, 1.6)
+		Sfx.aww(0.7)
+		if i == me:
 			hud.say("BASTÃO NO CHÃO", "{a} apanha", Hud.CORAL, 1.6)
-			note("bastão caiu d=%.2f por cima=%s" % [d, str(over)])
-			return
+		else:
+			hud.pop("%s: BASTÃO NO CHÃO" % people[i]["pais"], Hud.CORAL, Vector2(hud.W * 0.5, hud.H * 0.3), 0.9)
+		note("%s: bastão caiu d=%.2f por cima=%s" % [people[i]["pais"], d, str(over)])
+		return
+	if i == me:
 		var good := d > reach - 0.45
 		hud.pop(("POR CIMA" if over else "POR BAIXO") + (" · PERFEITA" if good else " · CURTA"), Hud.TEAL if good else Hud.GOLD)
 		Sfx.play("perfeito" if good else "ok", 0.6)
-		note("passagem perna %d d=%.2f" % [k + 1, d])
-		_pass(r, k, s + d - 0.2, float(r["rv"]))
+	note("%s: passagem perna %d d=%.2f zona %.1f v=%.1f para %.1f" % [people[i]["pais"], k + 1, d, bpos - z0, float(r["v"]), float(r["rv"])])
+	_pass(i, k, s + d - 0.2, float(r["rv"]))
+
+
+## Mão do bastão de cada perna: direita, esquerda, direita, esquerda, sem troca no caminho.
+func mao(leg: int) -> int:
+	return 1 - leg % 2
+
+
+func _fora(i: int, why: String) -> void:
+	run[i]["dq"] = true
+	note("%s: dq %s" % [people[i]["pais"], why])
+	if i == me:
+		Sfx.aww(0.9)
+		hud.say("DESCLASSIFICADA", why, Hud.CORAL, 2.6)
+		return
+	hud.pop("%s: PASSAGEM FORA DA ZONA" % people[i]["pais"], Hud.CORAL, Vector2(hud.W * 0.5, hud.H * 0.3), 0.9)
+	for q in 4:
+		runner(i, q).visible = false
 
 
 ## O bastão passa para a perna k: a equipe avança até onde está a mão da receptora.
-func _pass(r: Dictionary, k: int, s_new: float, v_new: float) -> void:
-	var old := runner(me, k - 1)
-	var nw := runner(me, k)
-	batons[me].get_parent().remove_child(batons[me])
-	nw.hold(1, batons[me])
-	nw.grip[1] = 1.0
-	old.grip[1] = 0.3
+func _pass(i: int, k: int, s_new: float, v_new: float) -> void:
+	var r: Dictionary = run[i]
+	var old := runner(i, k - 1)
+	var nw := runner(i, k)
+	var bn: Node3D = batons[i]
+	bn.get_parent().remove_child(bn)
+	nw.hold(mao(k), bn)
+	nw.grip[mao(k)] = 1.0
+	old.grip[mao(k - 1)] = 0.3
+	old.held[mao(k - 1)] = false
 	old.set_meta("solta", float(r["v"]))
 	old.set_meta("s", float(r["s"]))
 	r["leg"] = k
@@ -979,74 +1168,97 @@ func _pass(r: Dictionary, k: int, s_new: float, v_new: float) -> void:
 	r["v"] = maxf(v_new, 0.5)
 	r["rgo"] = false
 	r["drop"] = -1.0
+	r["tm"] = 0.3
+	r["solta"] = true
+	r.erase("quer")
 
 
-func _hand_over(i: int, leg: int) -> void:
-	var old := runner(i, leg)
-	var nw := runner(i, leg + 1)
-	batons[i].get_parent().remove_child(batons[i])
-	nw.hold(1, batons[i])
-	nw.grip[1] = 1.0
-	old.grip[1] = 0.3
-	run[i]["leg"] = leg + 1
-	old.set_meta("solta", float(run[i]["v"]))
-	old.set_meta("s", float(run[i]["s"]))
+# ------------------------------------------------------------------ rivais
 
-
-# ------------------------------------------------------------------ rivais em cena
-
+## O rival corre pela conta do jogador; o que muda são as decisões: ritmo que oscila, hora de erguer o tronco, ponto de
+## impulso na barreira, hora de estender o bastão.
 func _rival(i: int, dt: float) -> void:
 	var r: Dictionary = run[i]
 	if float(r["done"]) > 0.0:
 		# passa da linha desacelerando, anda um pouco e para: aí cada um reage ao que fez
 		var stop := dist + 16.0 + 2.2 * float((i * 5) % 7)
 		r["v"] = maxf(1.5 if float(r["s"]) < stop else 0.0, float(r["v"]) - dt * 3.0)
-		r["s"] += float(r["v"]) * dt
+		r["s"] = float(r["s"]) + float(r["v"]) * dt
 		return
-	var tt := gun - float(r["react"])
-	if tt < 0.0:
+	if gun < float(r["react"]):
 		return
-	r["pen"] = maxf(0.0, float(r["pen"]) - dt * 0.5)
-	r["v"] = _curve(float(r["pk"]), r, tt, float(r["s"])) * (1.0 - float(r["pen"]))
-	r["s"] += float(r["v"]) * dt
+	var pp: Dictionary = people[i]
+	if float(r["pow"]) == 0.0:
+		r["pow"] = 1.0
+		r["v"] = [1.7, 1.35, 1.0][int(r["blk"])]
+		var jeito := Atributos.v(pp, "passada" if (pp.get("atr", {}) as Dictionary).has("passada") else "frieza")
+		var w0 := _rise_win(0)
+		r["quer_up"] = (w0.x + w0.y) * 0.5 + rng.randfn(0.0, (w0.y - w0.x) * byd(0.36, 0.26, 0.15) * (1.4 - 0.7 * jeito))
+	if _down(i, dt):
+		return
+	r["q"] = clampf(float(r["q"]) + (float(r["mq"]) - float(r["q"])) * 1.1 * dt + rng.randfn(0.0, byd(0.10, 0.075, 0.045)) * sqrt(dt), 0.3, 1.0)
+	if relay:
+		_relay(i, dt, _rival_baton(i))
+		if bool(r["dq"]) or float(r["drop"]) >= 0.0:
+			return
+	var leg := int(r["leg"]) if relay else 0
+	var d := float(r["s"]) - leg * 100.0
+	var win := _rise_win(leg)
+	if win.x >= 0.0 and float(r["rise"]) < 0.0 and d >= float(r["quer_up"]):
+		r["rise"] = d
+	_anda(r, _c(i), float(r["q"]), d, dt, athlete_plan(i), win, 0.0 if relay else wind)
 	if hurdles > 0 and int(r["h"]) < hurdles:
-		var gap := h_first + h_gap * int(r["h"]) - float(r["s"])
-		if gap < H_TAKE and float(r["jump"]) < 0.0:
-			r["jump"] = 0.0
-		if gap < 0.0:
-			r["h"] += 1
-			var sk := clampf((power(i) - 0.35) / 0.65, 0.0, 1.0)
-			var x := rng.randf()
-			if x < lerpf(0.05, 0.015, sk):
-				_knock(i, int(r["h"]) - 1)
-				r["pen"] = 0.12
-			elif x < lerpf(0.2, 0.08, sk):
-				_knock(i, int(r["h"]) - 1)
-				r["pen"] = 0.03
-	if relay and int(r["leg"]) < 3:
-		var k := int(r["leg"]) + 1
-		var wait := _zone0(k) + 0.6
-		var nxt := runner(i, k)
-		if not bool(r["rgo"]) and float(r["s"]) >= wait - float(r["mark"]):
-			r["rgo"] = true
-			r["rs"] = wait
-			r["rv"] = 0.0
-		if bool(r["rgo"]):
-			r["rv"] = lerpf(float(r["rv"]), float(r["pk"]) * 0.97, 1.0 - exp(-dt / 1.05))
-			r["rs"] = float(r["rs"]) + float(r["rv"]) * dt
-			_place(nxt, i, float(r["rs"]))
-			nxt.run_at(float(r["rv"]))
-			if float(r["rs"]) - float(r["s"]) <= 1.2 or float(r["s"]) > _zone1(k) - 3.0:
-				r["off"] = maxf(0.0, float(r["rs"]) - float(r["s"]))
-				r["rgo"] = false
-				_hand_over(i, int(r["leg"]))
-				if rng.randf() < 0.02:
-					r["pen"] = 1.0
-					hud.pop("%s: BASTÃO NO CHÃO" % people[i]["pais"], Hud.CORAL, Vector2(hud.W * 0.5, hud.H * 0.3), 0.9)
+		_rival_hurdle(i, r)
 	r["off"] = move_toward(float(r["off"]), 0.0, dt * 0.9)
 	if float(r["s"]) >= dist:
-		r["done"] = gun - (float(r["s"]) - dist) / maxf(float(r["v"]), 1.0)
+		r["done"] = gun - (float(r["s"]) - dist) / maxf(float(r["v"]), 1.0) - float(r.get("dip", 0.0))
 		_crossed(i)
+	elif dist - float(r["s"]) < 1.4 and not r.has("dip") and (not relay or leg == 3):
+		r["dip"] = 0.045 * clampf(1.0 - absf(rng.randfn(0.0, byd(0.6, 0.45, 0.25))) / 2.2, 0.0, 1.0)
+
+
+func _rival_hurdle(i: int, r: Dictionary) -> void:
+	var k := int(r["h"])
+	var hs := h_first + h_gap * k
+	var s := float(r["s"])
+	if float(r["jump"]) < 0.0:
+		if not r.has("quer"):
+			var rb := Atributos.v(people[i], "ritmo_barreira")
+			# quem vem de uma batida chega sem as três passadas certas
+			var torto := 1.25 if bool(r["hard"]) else 1.0
+			r["quer"] = rng.randfn(0.0, byd(0.32, 0.26, 0.17) * (1.4 - 0.65 * rb) * torto)
+			r["wrong"] = bool(r["hard"]) and rng.randf() < 0.3
+			r["alto"] = rng.randf() < 0.08
+		if hs - s <= H_TAKE + float(r["quer"]):
+			r["jump"] = 0.0
+			r["e"] = hs - s - H_TAKE
+			r["forced"] = false
+			r["land"] = hs + H_LAND
+			r.erase("quer")
+		return
+	if s >= hs and not r.has("cleared"):
+		r["cleared"] = true
+		_clear(i, k)
+		if float(r["fall"]) > 0.0:
+			return
+	if s >= float(r["land"]):
+		r["jump"] = -1.0
+		r["h"] = k + 1
+		r.erase("cleared")
+
+
+## Hora em que o rival estende o bastão: por baixo é seguro, por cima alcança mais longe.
+func _rival_baton(i: int) -> int:
+	var r: Dictionary = run[i]
+	if int(r["leg"]) >= 3 or not bool(r["rgo"]):
+		return 0
+	if not r.has("quer"):
+		var bs := Atributos.v(leg_people[i][int(ordem[i][int(r["leg"])])], "bastao")
+		r["cima"] = rng.randf() < 0.35
+		r["quer"] = (1.5 if bool(r["cima"]) else 1.1) - 0.28 + rng.randfn(0.0, byd(0.17, 0.12, 0.06) * (1.4 - 0.7 * bs))
+	if float(r["rs"]) - float(r["s"]) > float(r["quer"]) or float(r["s"]) + 0.5 < _zone0(int(r["leg"]) + 1):
+		return 0
+	return 2 if bool(r["cima"]) else 1
 
 
 func _crossed(i: int) -> void:
@@ -1068,6 +1280,7 @@ func _crossed(i: int) -> void:
 		for r: Dictionary in run:
 			if float(r["done"]) > 0.0 and float(r["done"]) < float(run[me]["done"]):
 				better += 1
+		note("ritmo médio do fim %.2f" % my_q)
 		hud.say("%dº LUGAR" % better, Sport.fmt_time(run[me]["done"]) + " s", Hud.GOLD if better <= 3 else Hud.WHITE, 2.4)
 		Sfx.play("bipe_fino", 0.5)
 	_photo_check()
@@ -1121,7 +1334,7 @@ func _animate(i: int, dt: float) -> void:
 		return
 	if i == me and float(r["pow"]) == 0.0:
 		return
-	if i == me and float(r["drop"]) >= 0.0:
+	if float(r["drop"]) >= 0.0:
 		return
 	_place(a, i, float(r["s"]) + float(r["off"]))
 	if i == me:
@@ -1131,15 +1344,10 @@ func _animate(i: int, dt: float) -> void:
 	var v := float(r["v"])
 	if float(r["jump"]) >= 0.0:
 		r["jump"] = float(r["jump"]) + dt
-		if a.clip != "barreira":
-			var air := (H_TAKE + H_LAND) / maxf(v, 4.0)
-			a.play("barreira", {"blend": 0.08, "speed": Clips.length("barreira") / maxf(air * 1.35, 0.3), "loop": false})
-		if i != me and float(r["jump"]) > 0.5:
-			r["jump"] = -1.0
-			a.play("corrida", {"blend": 0.12})
+		var tr := h_first + h_gap * int(r["h"])
+		_sobre(a, float(r["s"]) + float(r["off"]) - tr, float(r["e"]) + H_TAKE, float(r["land"]) - tr, bool(r.get("wrong", false)), 0.7 if bool(r.get("alto", false)) else 0.0)
 		return
-	elif a.clip == "barreira":
-		a.play("corrida", {"blend": 0.12})
+	_pousou(a)
 	a.run_at(v)
 	if i == me and a.clip == "corrida" and float(r["done"]) < 0.0:
 		sync_stride(a, rh.pos, dt)
@@ -1168,6 +1376,9 @@ func _animate(i: int, dt: float) -> void:
 # ------------------------------------------------------------------ câmeras, placar, fim
 
 func _cams(dt: float) -> void:
+	if lap and state == "corrida" and pf_t <= 0.0:
+		lap_cams(dt)
+		return
 	var r: Dictionary = run[me]
 	var c := _pos(me, float(r["s"]))
 	var f := c.basis.z
@@ -1244,7 +1455,7 @@ func _clock() -> void:
 	for r: Dictionary in run:
 		if float(r["done"]) > 0.0:
 			first = minf(first, float(r["done"]))
-	var d := {"t": Sport.fmt_time(maxf(minf(gun, first), 0.0), 2 if first < 1.0e8 else 1), "parado": first < 1.0e8, "titulo": str(ev["prova"]).to_upper(), "sub": ("VENTO " + _wind_txt()) if not relay else ""}
+	var d := {"t": Sport.fmt_time(maxf(minf(gun, first), 0.0), 2 if first < 1.0e8 else 1), "parado": first < 1.0e8, "titulo": str(ev["prova"]).to_upper(), "sub": ("VENTO " + _wind_txt()) if not relay and not lap else ""}
 	for c in clock:
 		c.muda(d)
 
@@ -1264,7 +1475,7 @@ func _order() -> Array:
 		elif dn:
 			# empate no centésimo: o foto-finish desempata no milésimo
 			txt = Sport.fmt_time(r["done"], 3 if times.count(snappedf(float(r["done"]), 0.01)) > 1 else 2)
-		var val := float(r["done"]) if dn else (5000.0 + i if bool(r["dq"]) else 1000.0 - float(r["s"]))
+		var val := float(r["done"]) if dn else (5000.0 + i if bool(r["dq"]) else 3000.0 - float(r["s"]))
 		rows.append({"p": people[i], "valor": val, "txt": txt, "i": i})
 	return Sport.rank(rows, true)
 
@@ -1273,7 +1484,9 @@ func _end() -> void:
 	_start_names.call_deferred()
 	for i in people.size():
 		var r: Dictionary = run[i]
-		if float(r["done"]) < 0.0 and not bool(r["dq"]):
+		if float(r["done"]) < 0.0 and not bool(r["dq"]) and lap:
+			r["done"] = lap_eta(i)
+		elif float(r["done"]) < 0.0 and not bool(r["dq"]):
 			# quem não chegou (o jogador saiu da prova): o tempo planejado, ou o que falta na velocidade atual
 			var plan := float(r.get("alvo", 0.0)) + float(r["react"]) + rng.randfn(0.0, 0.03)
 			if gun < 0.0:
@@ -1281,7 +1494,9 @@ func _end() -> void:
 			else:
 				var ext := gun + maxf(0.02, (dist - float(r["s"])) / maxf(6.0, float(r["v"])))
 				r["done"] = maxf(plan, ext) if r.has("alvo") else ext
-	finish(_order(), 3.2)
+	if foto != null:
+		foto.encerra()
+	finish(_order(), 3.2 if foto == null or not foto.pronta else 5.6)
 
 
 func _after(dt: float) -> void:
@@ -1299,6 +1514,8 @@ func _after(dt: float) -> void:
 		if a.layers.has(1):
 			a.layers[1] = (a.layers[1] as Vector3) * exp(-dt * 6.0)
 	_cams(dt)
+	if foto != null:
+		foto.encerra()
 	super._after(dt)
 
 
@@ -1308,13 +1525,16 @@ func _hud(h: Hud) -> void:
 	if phase == "intro":
 		return
 	h.clock(Sport.fmt_time(maxf(0.0, minf(gun, float(run[me]["done"]) if float(run[me]["done"]) > 0.0 else gun)), 2), str(ev["prova"]))
-	if not relay:
+	if not relay and (not lap or wind_t >= 10.0 or (wind_t >= 0.0 and float(run[me]["done"]) > 0.0)):
 		h.text(Vector2(h.W - 60, 206), "VENTO %s%s" % [_wind_txt(), "  · acima de 2,0: não vale recorde" if wind > 2.0 else ""], 20, Hud.WHITE, "texto_forte", 1, 5)
 	if int(run[me]["card"]) == 1 and state in ["marcas", "prontos", "volta", "ajuste"]:
 		h.text(Vector2(h.W * 0.5, 150), "CARTÃO AMARELO: mais uma queima e você está fora", 24, Hud.GOLD, "destaque", 0, 6)
 	match state:
 		"ajuste":
-			_choice_hud(h)
+			if lap:
+				lap_menu_hud(h)
+			else:
+				_choice_hud(h)
 			return
 		"marcas", "prontos":
 			h.hint("Espere o tiro e aperte {a}  ·  reação abaixo de 0,100 s é queima", -1, 30)
@@ -1322,6 +1542,20 @@ func _hud(h: Hud) -> void:
 		"volta", "dq":
 			return
 	h.board(str(ev["prova"]), _order())
+	if foto != null and foto.pronta and phase == "fim" and pt > 0.4:
+		if pt > 1.6:
+			Locutor.bridge("foto_imagem", 600.0)
+		var ls: Array = []
+		var ord: Array = range(people.size()).filter(func(i: int) -> bool: return float(run[i]["done"]) > 0.0 and not bool(run[i]["dq"]))
+		ord.sort_custom(func(x: int, y: int) -> bool: return float(run[x]["done"]) < float(run[y]["done"]))
+		for k in ord.size():
+			var tf := float(run[ord[k]]["done"])
+			ls.append([tf - foto_t0, "%dº" % (k + 1), str(people[ord[k]]["pais"]), Sport.fmt_time(tf, 3 if k > 0 and tf - float(run[ord[k - 1]]["done"]) < 0.01 else 2), ord[k] == me])
+		foto.desenha(h, ls)
+	if lap:
+		_split_hud(h)
+		lap_hud(h)
+		return
 	var r: Dictionary = run[me]
 	h.bar(Rect2(h.W - 348, 178, 300, 10), clampf(float(r["s"]) / dist, 0, 1), Hud.CORAL)
 	if float(r["done"]) > 0.0 or bool(r["dq"]):
@@ -1375,7 +1609,7 @@ func _choice_hud(h: Hud) -> void:
 			h.slab(Rect2(r0.position.x + 30, y - 26, w - 60, 54), Color(Hud.TEAL, 0.35), 10)
 		var lab: String = names[k]
 		if relay:
-			lab += " (%s m)" % Sport.num(MARK_M[k], 1)
+			lab += " (%s m)" % Sport.num(_marca(me, 1, MARK_X[k]), 1)
 		h.text(Vector2(r0.position.x + 60, y - 8), lab, 26, Hud.WHITE if on else Color(1, 1, 1, 0.6), "texto_forte", -1, 4)
 		h.text(Vector2(r0.position.x + 60, y + 15), str(tips[k]), 18, Hud.WHITE if on else Color(1, 1, 1, 0.5), "texto", -1, 3)
 	h.hint("{up}{down} escolhe  ·  {a} confirma", h.H - 50, 26)
@@ -1431,7 +1665,7 @@ func _relay_hud(h: Hud, r: Dictionary) -> void:
 	var x1: float = X.call(z1)
 	h.draw_rect(Rect2(x0, rc.position.y, x1 - x0, rc.size.y), Color(Hud.GOLD, 0.35))
 	h.text(Vector2((x0 + x1) * 0.5, rc.position.y - 16), "ZONA DE PASSAGEM (30 m)", 16, Hud.WHITE, "texto_forte", 0, 4)
-	var mk: float = X.call(z0 + 0.6 - MARK_M[mark])
+	var mk: float = X.call(z0 + 0.6 - float(run[me]["marks"][k]))
 	h.draw_rect(Rect2(mk - 2, rc.position.y - 6, 4, rc.size.y + 12), Color("#58e08a"))
 	h.draw_circle(Vector2(X.call(s + 0.5), rc.position.y + rc.size.y * 0.5), 9, Hud.CORAL, true, -1, true)
 	var rs := float(r["rs"]) if bool(r["rgo"]) else z0 + 0.6
@@ -1456,6 +1690,9 @@ func _bot(dt: float) -> void:
 	Ctl.bot_dir = Vector2.ZERO
 	bot_t += dt
 	var r: Dictionary = run[me]
+	if lap and (state == "ajuste" or (state == "corrida" and float(r["pow"]) > 0.0)):
+		lap_bot(dt)
+		return
 	match state:
 		"ajuste":
 			if bot_pick < 0:
@@ -1484,7 +1721,7 @@ func _bot(dt: float) -> void:
 		Ctl.bot_btn["a"] = gun > bot_rt
 		bot_rise = rng.randf_range(_rise_win().x - 3.0, _rise_win().y + 2.0)
 		return
-	rh.bot(0.8, rng)
+	rh.bot(0.55, rng)
 	var leg_s := float(r["s"]) - (int(r["leg"]) * 100.0 if relay else 0.0)
 	if _rise_win().x >= 0.0 and float(r["rise"]) < 0.0:
 		Ctl.bot_dir.y = 1.0 if leg_s > bot_rise else 0.0
@@ -1517,7 +1754,7 @@ func _bot_hurdles(r: Dictionary) -> void:
 		Ctl.bot_btn["a"] = bot_kind == 1
 		return
 	if bot_off == 0.0:
-		bot_off = rng.randfn(0.0, 0.26) + 0.0001
+		bot_off = rng.randfn(0.0, 0.18) + 0.0001
 		bot_kind = 1 if rng.randf() < 0.2 else 0
 	var hs := h_first + h_gap * int(r["h"])
 	var pl := _plants(r, 0.0)

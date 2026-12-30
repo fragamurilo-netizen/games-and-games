@@ -190,7 +190,7 @@ func individual(s: Node, results: Array) -> Array:
 			var boat: Dictionary = s.run[s.me]
 			rows.append(["Remadas", str(boat["n"])])
 			rows.append(["Energia restante","%d%%" % roundi(100.0 * float(boat["E"]))])
-		"race_pace":
+		"race_pace", "race_run":
 			rows.append(["Energia restante","%d%%" % roundi(100.0 * float(s.run[s.me]["E"]))])
 		"winter":
 			rows.append_array(s.winter_rows())
@@ -200,7 +200,7 @@ func individual(s: Node, results: Array) -> Array:
 					rows.append(["Portas perdidas na última descida",str(boat["miss"])])
 					if s.tipo == "slalom":
 						rows.append(["Penalidade na última descida","%d s" % int(boat["pen"])])
-		"pentathlon":
+		"pentathlon", "combined", "gym_geral":
 			rows.append_array(stage_totals)
 	if peak > 0.0:
 		rows.append(["Velocidade máxima",Sport.num(peak * 3.6,1) + " km/h"])
@@ -226,7 +226,7 @@ func individual(s: Node, results: Array) -> Array:
 		rows.append(["Velocidade média", Sport.num(3.6*distance/float(mine["valor"]),1) + " km/h"])
 	if s.attempt_splits.size() > 0:
 		var count: int = s.attempt_splits.size()
-		var spacing := 25 if s.relay else 10
+		var spacing: int = s.split_step if "split_step" in s else (25 if s.relay else 10)
 		for i in mini(3,count):
 			var index := roundi(float(i) * (count - 1) / 2.0) if count > 2 else i
 			rows.append(["Parcial aos %d m" % ((index + 1) * spacing), duration(s.attempt_splits[index])])

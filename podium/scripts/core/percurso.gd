@@ -11,9 +11,35 @@ const FASES := {
 	"100mb": [["Eliminatórias", 5, 3, 0], ["Repescagem", 4, 2, 1, true], ["Semifinais", 3, 2, 2]],
 	"800m": [["Eliminatórias", 6, 3, 0], ["Repescagem", 4, 1, 2, true], ["Semifinais", 3, 2, 2]],
 	"4x100": [["Eliminatórias", 2, 3, 2]],
+	"200m": [["Eliminatórias", 6, 3, 0], ["Repescagem", 4, 1, 2, true], ["Semifinais", 3, 2, 2]],
+	"400m": [["Eliminatórias", 6, 3, 0], ["Repescagem", 4, 1, 2, true], ["Semifinais", 3, 2, 2]],
+	"400mb": [["Eliminatórias", 5, 4, 0], ["Repescagem", 2, 2, 0, true], ["Semifinais", 3, 2, 2]],
+	"1500m": [["Eliminatórias", 3, 6, 0], ["Repescagem", 2, 3, 0, true], ["Semifinais", 2, 6, 0]],
+	"5000m": [["Eliminatórias", 2, 8, 0]],
+	"3000obs": [["Eliminatórias", 3, 5, 0]],
+	"4x400": [["Eliminatórias", 2, 3, 2]],
+	"4x400_x": [["Eliminatórias", 2, 3, 2]],
+	"4x100_x": [["Eliminatórias", 2, 3, 2]],
+	"400livre": [["Eliminatórias", 4, 0, 8]],
+	"800livre": [["Eliminatórias", 4, 0, 8]],
+	"1500livre": [["Eliminatórias", 4, 0, 8]],
+	"400medley": [["Eliminatórias", 4, 0, 8]],
+	"4x100livre": [["Eliminatórias", 2, 0, 8]],
+	"4x200livre": [["Eliminatórias", 2, 0, 8]],
+	"4x100medley": [["Eliminatórias", 2, 0, 8]],
+	"4x100medley_x": [["Eliminatórias", 2, 0, 8]],
+	"argolas": [["Classificação", 3, 0, 8]],
+	"cavalo": [["Classificação", 3, 0, 8]],
+	"geral": [["Classificação", 3, 0, 24]],
+	"ritmica_geral": [["Classificação", 3, 0, 10]],
+	"arco_r": [["Classificação", 3, 0, 8]],
+	"bola_r": [["Classificação", 3, 0, 8]],
+	"macas_r": [["Classificação", 3, 0, 8]],
+	"slalom_c1": [["Eliminatórias", 3, 0, 16], ["Semifinais", 2, 0, 8]],
 	"field_jump": [["Classificação", 2, 0, 8]],
 	"field_throw": [["Classificação", 2, 0, 8]],
 	"swim": [["Eliminatórias", 4, 0, 16], ["Semifinais", 2, 0, 8]],
+	"remo8": [["Eliminatórias", 2, 1, 0], ["Repescagem", 1, 4, 0, true]],
 	"boat_race": [["Eliminatórias", 6, 4, 0], ["Quartas de final", 3, 5, 1], ["Semifinais", 2, 4, 0]],
 	"keirin": [["Primeira rodada", 4, 3, 2], ["Semifinais", 2, 3, 1]],
 	"shooting": [["Classificação", 3, 0, 8]],
@@ -57,6 +83,8 @@ var rng := RandomNumberGenerator.new()
 
 static func de(e: Dictionary) -> Array:
 	var id := str(e["id"])
+	if e.get("p", {}).get("eq", false):
+		return []                      # equipes mistas: classificação e final já estão dentro da prova
 	var da_edicao := Regulamento.fases(e)
 	if not da_edicao.is_empty():
 		return da_edicao

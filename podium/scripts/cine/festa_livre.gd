@@ -9,7 +9,7 @@ const DICA := "{dir} corre  ·  {x} joelhos  {y} para o céu  {b} coração  {l}
 const RAIO := {
 	"team": 16.0, "rugby": 16.0, "flag": 14.0, "basket": 8.0, "volley": 4.6, "racket": 5.0, "fencing": 4.0, "fight": 1.9,
 	"grapple": 3.2, "race_track": 9.0, "field_jump": 6.0, "field_throw": 3.0, "race_pace": 6.0, "archery": 3.0, "laser_run": 5.0,
-	"lifting": 1.6, "routine": 3.0, "obstacle": 4.0, "pentathlon": 4.0, "baseball": 10.0, "cricket": 10.0, "golf": 5.0, "climb_speed": 3.0, "climb": 3.0,
+	"lifting": 1.6, "routine": 3.0, "gym_geral": 3.0, "obstacle": 4.0, "pentathlon": 4.0, "baseball": 10.0, "cricket": 10.0, "golf": 5.0, "climb_speed": 3.0, "climb": 3.0,
 }
 const LIMITE := 22.0
 const DURO := ["basket", "volley", "racket", "fencing", "fight", "lifting", "archery", "race_track", "race_pace", "laser_run", "obstacle", "climb", "climb_speed"]

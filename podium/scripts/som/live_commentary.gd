@@ -10,7 +10,7 @@ const PLAYS := {
 	"lifting":{"puxa":"lift","valeu":"good_lift"}, "rugby":{"ruck":"ruck","try":"try"},
 	"racket":{"revisao":"review"}, "skeet":{"voa":"plate"}, "team":{"pen":"penalty"}
 }
-const IN_PLAY := {"race_track":"corrida","race_pace":"prova","swim":"prova","boat_race":"prova",
+const IN_PLAY := {"race_track":"corrida","race_pace":"prova","race_run":"prova","swim":"prova","boat_race":"prova",
 	"slalom":"prova","dirt":"prova","climb_speed":"prova"}
 const COUNT := {"defesas":"save", "tocos":"block", "rebotes":"board", "roubos":"turnover", "faltas":"foul"}
 const EXTRA := {"surf":"waves","sail":"wind","climb":"route","slalom":"route","basket":"three","archery":"archer"}
@@ -57,7 +57,7 @@ func line(s: Node) -> String:
 		if s.state != IN_PLAY[sc]:
 			return ""
 		seen["restart"] = false
-		if sc in ["race_track","race_pace","swim","dirt","boat_race"]:
+		if sc in ["race_track","race_pace","race_run","swim","dirt","boat_race"]:
 			response = race(s,sc)
 	elif sc == "field_jump" and entered:
 		if phase == "corre" and s.hz:
@@ -91,10 +91,38 @@ func line(s: Node) -> String:
 			return "route"
 		return ""
 	if not opened and response == "" and s.t > 0.45 and s.t < 12.0:
-		return sc
+		return str({"race_run": "race_pace", "track_cycling": "race_pace", "track_team": "race_pace", "track_bunch": "race_pace", "road_race": "race_pace", "time_trial": "race_pace", "combined": "pentathlon", "gym_geral": "routine"}.get(sc, sc))
+	if response == "" and s.t > 6.0:
+		var dia := tempo(s, sc)
+		if dia != "":
+			return dia
 	if response == "" and s.t > 14.0 and EXTRA.has(sc) and not said.has(EXTRA[sc]):
 		return EXTRA[sc]
 	return response
+
+
+## Uma fala por prova sobre o dia, só quando ele foge do comum e ao ar livre. Lê Clima e o vento da reta, sem sortear.
+func tempo(s: Node, sc: String) -> String:
+	if bool(Clima.hoje.get("coberto", true)) or seen.has("tempo"):
+		return ""
+	if sc == "race_track" and s.t > 6.0 and not s.relay and s.dist <= 200.0:
+		seen["tempo"] = true
+		if s.wind > 2.0:
+			return "vento_ilegal"
+		return "vento_favor" if s.wind > 1.2 else ("vento_contra" if s.wind < -1.0 else "")
+	if s.t < 20.0:
+		return ""
+	seen["tempo"] = true
+	var c := Clima.hoje
+	if float(c["chuva"]) > 0.7:
+		return "tempo_chuva_agua" if sc in ["boat_race", "slalom", "sail"] else "tempo_chuva"
+	if float(c["chuva"]) > 0.0:
+		return "tempo_garoa"
+	if float(c["vento"]) > 3.6:
+		return "tempo_vento"
+	if float(c["temp"]) >= 30.5:
+		return "abafado" if float(c["umid"]) > 0.66 else "tempo_calor"
+	return "tempo_frio" if float(c["temp"]) < 9.0 and sc != "winter" else ""
 
 
 func race(s: Node, sc: String) -> String:
@@ -111,7 +139,7 @@ func race(s: Node, sc: String) -> String:
 		"race_track": total = s.dist
 		"boat_race","dirt": total = s.L
 		"swim": total = s.total
-		"race_pace":
+		"race_pace", "race_run":
 			distance = s.total_done(r)
 			total = s.total_len()
 	var u := distance / maxf(total, 1.0)
@@ -128,7 +156,7 @@ func race(s: Node, sc: String) -> String:
 	if prior < 0.5 and u >= 0.5:
 		return "halfway"
 	if prior < 0.86 and u >= 0.86:
-		return "sprint" if sc in ["race_track","race_pace"] else "last"
+		return "sprint" if sc in ["race_track","race_pace","race_run"] else "last"
 	if u > 0.10 and sc in ["race_track","boat_race","swim","dirt"]:
 		var gap := INF
 		for i in s.run.size():

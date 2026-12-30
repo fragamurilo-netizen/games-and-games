@@ -2,8 +2,8 @@ extends Node3D
 ## Replica o teste de partida com animação desde a entrada ou apenas
 ## na janela de 1,5 s anterior ao instante da captura.
 const Lift := preload("res://scripts/sports/lifting.gd")
-const PHOTO := 7.70
 const DT := 1.0/60.0
+var photo_t := INF       # 0,5 s depois de o jogador ter a primeira tentativa validada; quem acha é a passada contínua
 var checks := 0
 var bad := 0
 
@@ -72,20 +72,22 @@ func _trial(continuous: bool) -> Array:
 	var snap := INF
 	var found := false
 	var sampled := 0
-	for frame in 2400:
-		Sport.draw_anim = continuous or s.t > PHOTO - 1.5
+	for frame in 9000:
+		Sport.draw_anim = continuous or s.t > photo_t - 1.5
 		s.advance(DT,true)
 		hud._process(DT)
-		if s.t < PHOTO - 0.75:
+		if continuous and photo_t == INF and s.cur == s.me and s.st == "valeu" and s.st_t >= 0.5:
+			photo_t = s.t
+		if s.t < photo_t - 0.75:
 			continue
-		if s.t > PHOTO + 1.15:
+		if s.t > photo_t + 1.15:
 			break
 		var a := s.A()
 		var sole := Vector2(INF,INF)
 		for side in 2:
 			sole[side] = minf(a.sole_point(side,false).y,a.sole_point(side,true).y)-Lift.PY
 		var near := minf(sole.x,sole.y)
-		var at_frame := not found and s.t >= PHOTO
+		var at_frame := not found and s.t >= photo_t
 		if at_frame:
 			found = true
 			snap = near

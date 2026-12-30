@@ -1,82 +1,149 @@
 class_name Surfing
 extends FieldEvent
-## Surfe em Teahupoo, com a água do Swellborn. Cada bateria dá quatro ondas; valem as duas melhores (0 a 10 cada),
-## como no formato olímpico. {a} fica em pé na hora da queda. Na onda: {up} sobe, {down} desce, {left}{right} aperta
-## ou solta o ritmo. No alto, {a} bate no lábio, {x} decola num aéreo. Perto da espuma, {b} se encolhe para o tubo.
+## Surfe: bateria de dois no mar, com relógio, prioridade e as duas melhores ondas (0 a 10 cada, cinco juízes, sem a maior
+## e a menor nota). As outras três baterias surfam o mesmo mar, com a mesma física (`surf_rider.gd`), fora de cena.
+##
+## Na espera: as direções remam, {a} segurado rema na onda e {a} de novo fica de pé. Na parede: {up}{down} põem o trilho
+## para subir ou descer, para a frente ou para trás desloca o peso; {a} encolhe e, solto, bombeia; no alto {a} bate no
+## lábio, {x} decola; {b} encolhe com a mão na parede (freia para o tubo). Ondas e praias em `surf_mar.gd`.
 
-const CREST := 98.0                # colunas da parede: crista, meio e cavado
-const TROUGH := 196.0
+const Praia := preload("res://scripts/sports/surf_mar.gd")
+const Surfista := preload("res://scripts/sports/surf_rider.gd")
+const DUR := 185.0                 # 30 minutos de bateria, condensados
+
+
+class Cena extends RefCounted:
+	var r: Surfista
+	var a: Athlete
+	var board: Node3D
+	var up := Vector3.UP
+	var fw := Vector3.BACK
+	var lean := 0.0
+	var torce := 0.0
+	var remada := 0.0                 # fase da remada, de onde a subida parte
+	var sat := 0.9
+	var queda := Transform3D.IDENTITY
+	var queda_b := Transform3D.IDENTITY
+	var modo := ""
+	var reage := 0.0
+
+
 const STANCE := {"hip": Vector3(0, 0.72, 0), "rot": Vector3(0, 78, 0), "spine": Vector3(22, -26, 0), "head": Vector3(-8, -40, 0), "hl": Vector3(0.30, 1.05, 0.62), "hr": Vector3(-0.30, 1.12, -0.52),
 	"hlp": Vector3(0.26,-0.78,-0.55), "hrp": Vector3(-0.65,-0.64,0.30),
 	"hlf": Vector3(0.56,-0.20,0.78), "hrf": Vector3(0.14,-0.22,-0.9),
 	"hln": Vector3.DOWN, "hrn": Vector3.DOWN,
 	"fl": Vector3(0.02, 0.10, 0.42), "fr": Vector3(0.0, 0.10, -0.42), "flf": Vector3(0.9, 0, 0.45), "frf": Vector3(1, 0, 0.05), "flp": Vector3(0.9, 0.2, 0.6), "frp": Vector3(0.9, 0.2, -0.3)}
-
 var s: AguaSurf
-var o: AguaMar.Onda
-var board: Node3D
+var riders: Array[Surfista] = []
+var cenas: Array[Cena] = []
+var rival := -1
+var rel := DUR                     # tempo de bateria que resta
+var soou := false
+var prio := {}                     # bateria -> índice de quem tem a prioridade, -1 = ninguém
+var pun := {}                      # índice -> levou interferência
 var foam: GPUParticles3D
-var mode := "espera"               # espera, rema, onda, ar, caiu, fim
-var saturation := 0.9
-var mt := 0.0                      # tempo no modo
-var x := 0.0
-var col := 140.0
-var vx := 0.0
-var vc := 0.0                      # velocidade na coluna
-var bal := 1.0                     # equilíbrio
-var tube := 0.0                    # tempo de tubo nesta onda
-var tube_now := 0.0
-var moves: Array = []              # [{nome, nota, t}]
-var ride := 0.0                    # tempo na onda
-var trick := {}                    # manobra em andamento {nome, t, dur, dir}
-var air_y := 0.0
-var air_v := 0.0
-var spin := 0.0
-var lean := 0.0
-var pop_q := 0.0
-var paddle_phase := 0.0
-var up := Vector3.UP
-var fw := Vector3.RIGHT
-var last_score := 0.0
-var _bt := 0.0
+var foam2: GPUParticles3D
+var praia := "laje"
+var mare := 0.0
+var cartao := {}                   # nota que acabou de sair: {i, juizes, nota, t, txt}
+var fila_cartao: Array = []
+var corte := 0.0
+var ultimo_plano := ""
+var _tq := 0.0
+var _acabou := false
 
 
 func _setup() -> void:
-	tries = 4
+	tries = 99
 	sum_mode = true
 	unit = "pontos"
-	span = [5.2, 8.9]
-	foul_chance = 0.0
-	wait_len = 2.6
+	span = [5.2, 15.5]
 	hype_base = 0.2
 	intro_len = 6.0
-	var sk := Stage.sky(self, "manha", 150.0)
+	var sk := Stage.sky(self, str(ev["p"].get("ceu", "manha")), 150.0)
 	(sk["env"] as Environment).fog_density = 0.0009
-	s = AguaSurf.novo(self, "teahupoo", {"sol": sk["sun"], "altura": 2.9, "semente": rng.randi() % 1000, "respingo": 1.0 if draw_anim else 0.0})
+	var sorte := RandomNumberGenerator.new()
+	sorte.seed = hash("praia|%s|%d" % [ev["id"], rng.seed])
+	var u := sorte.randf()
+	praia = str(ev["p"].get("praia", "laje" if u < 0.45 else ("ponta" if u < 0.75 else "praia")))
+	mare = sorte.randf_range(-1.0, 1.0)
+	var alt: Array = Praia.PRAIAS[praia]["alt"]
+	# +Z é a areia: vento que sopra para o mar (-Z) é terral e segura a parede
+	var terral := clampf(-Ar.base.z, -6.0, 6.0)
+	s = Praia.bateria(self, {"sol": sk["sun"], "altura": sorte.randf_range(float(alt[0]), float(alt[1])), "periodo": 11.5, "semente": rng.randi() % 9999,
+		"respingo": 1.0 if draw_anim else 0.0, "vento": terral, "praia": praia, "mare": mare})
 	s.sozinho = false
 	_scenery()
-	board = _board(Person.col(P()["pais"], 0), Person.col(P()["pais"], 1))
-	add_child(board)
 	foam = Fx.burst(self, "agua", 70)
-	for i in ath.size():
-		ath[i].visible = i == me
-	A().grip = [0.15, 0.15]
-	x = 6.0 * s.mar.lado
-	col = 118.0
-	_advance_to(4.2)
-	_place(0.0)
+	foam2 = Fx.burst(self, "agua", 40)
+	# leva o mar até a primeira série aparecer no horizonte, a uns 14 s do pico
+	for n in 80:
+		var o := s.proxima()
+		if o != null and o.chegada - s.mar.t < 15.0:
+			break
+		s.avancar(0.5)
+	for i in people.size():
+		var r := Surfista.new()
+		r.nasce(self, i, s, rng.randi() % 100000)
+		riders.append(r)
+	# baterias de dois: você e o rival; os outros na ordem
+	var resto: Array = []
+	for i in people.size():
+		if i != me and i != rival:
+			resto.append(i)
+	var pares: Array = [[me, rival]]
+	for k in range(0, resto.size() - 1, 2):
+		pares.append([resto[k], resto[k + 1]])
+	for b in pares.size():
+		riders[pares[b][0]].par = riders[pares[b][1]]
+		riders[pares[b][1]].par = riders[pares[b][0]]
+		prio[pares[b][0]] = -1
+		prio[pares[b][1]] = -1
+	riders[me].x = -3.0
+	riders[rival].x = 5.0
+	for k in 2:
+		var c := Cena.new()
+		c.r = riders[me if k == 0 else rival]
+		c.a = ath[k]
+		c.a.grip = [0.15, 0.15]
+		c.board = _board(Person.col(P(c.r.i)["pais"], 0), Person.col(P(c.r.i)["pais"], 1))
+		add_child(c.board)
+		cenas.append(c)
+		_place(c, 0.0)
+
+
+## Os surfistas apontam uns para os outros: sem desfazer os pares, eles ficariam na memória depois da prova.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for r in riders:
+			r.par = null
+			r.g = null
+			r.o = null
 
 
 func _casting() -> Array:
-	return [[P(), str(ev["kit"])]]
+	if rival < 0:
+		# o rival da bateria: alguém de nível parecido
+		var l: Array = []
+		for i in people.size():
+			if i != me:
+				l.append([absf(float(people[i]["forca"]) - float(P()["forca"])) + rng.randf() * 0.25, i])
+		l.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+		rival = int(l[0][1])
+	return [[P(), str(ev["kit"])], [people[rival], str(ev["kit"])]]
 
 
-func A(_i := -1) -> Athlete:
-	return ath[0]
+func A(i := -1) -> Athlete:
+	return ath[1] if i == rival and ath.size() > 1 else ath[0]
+
+
+func athlete_of(i: int) -> Athlete:
+	return ath[0] if i == me else (ath[1] if i == rival and ath.size() > 1 else null)
 
 
 ## Barcos e a torre dos juízes.
 func _scenery() -> void:
+	Stage.paisagem("mar", deg_to_rad(-239.0), 0.0)
 	var b := Build.new()
 	for q: Array in [[Vector3(75, 0, -88), 0.4, "#f4f4f6"], [Vector3(98, 0, -100), -0.3, "#ff5a4e"], [Vector3(60, 0, -72), 1.2, "#ffc83d"], [Vector3(118, 0, -84), 0.1, "#17c3b2"]]:
 		b.at(Transform3D(Basis(Vector3.UP, float(q[1])), q[0]))
@@ -135,358 +202,415 @@ func _board(c: Color, c2: Color) -> Node3D:
 	return b.node()
 
 
-# ------------------------------------------------------------------ onda
+# ------------------------------------------------------------------ bateria
 
-## Adianta o mar até faltarem `sec` segundos para a próxima onda de série quebrar no pico.
-func _advance_to(sec: float) -> void:
-	for i in 400:
-		o = s.proxima()
-		if o != null:
-			break
-		s.avancar(0.5)
-	var wait := o.chegada + _peak_delay() - sec - s.mar.t
-	if wait > 0.0:
-		s.avancar(wait)
+func _play() -> void:
+	for p: Dictionary in people:
+		marks.append([])
+	hud.say("BATERIA NO MAR", "%s contra %s  ·  %s, ondas de até %s m" % [P()["sobrenome"], people[rival]["sobrenome"], Praia.PRAIAS[praia]["nome"], num(s.mar.altura * 1.12, 1)], Hud.GOLD, 2.6)
+	Sfx.play("buzina", 0.7)
+	if OS.has_environment("DBG"):
+		print("  %s altura %.1f vento %.1f mare %.1f rival %s" % [praia, s.mar.altura, s.mar.vento, mare, people[rival]["sobrenome"]])
 
 
-## Quanto depois da chegada o lábio cai no ponto da entrada.
-func _peak_delay() -> float:
-	return s.mar.quando(o, 6.0 * s.mar.lado, -0.45) - o.chegada
+func resta() -> float:
+	return clampf(rel / DUR, 0.0, 1.0)
 
 
-func _begin(_n: int) -> void:
-	mode = "espera"
-	mt = 0.0
-	moves = []
-	tube = 0.0
-	tube_now = 0.0
-	ride = 0.0
-	trick = {}
-	bal = 1.0
-	air_y = 0.0
-	x = 6.0 * s.mar.lado
-	col = 118.0
-	vx = 0.0
-	vc = 0.0
-	spin = 0.0
-	if _n > 0:
-		# A próxima onda ocorre em outro instante da bateria.
-		_advance_to(4.2)
-		_place(0.0)
-		_tick_cam()
-		cam.cut(cam.pos, cam.at, cam.zoom)
-	A().visible = true
-	board.visible = true
+## 0 ninguém tem, 1 é dele, 2 é do outro.
+func preferencia(r: Surfista) -> int:
+	var q: int = prio[r.i]
+	return 0 if q < 0 else (1 if q == r.i else 2)
+
+
+func _da_prio(r: Surfista, quem: int) -> void:
+	if prio[r.i] == quem:
+		return
+	prio[r.i] = quem
+	prio[r.par.i] = quem
+	if quem == me and not soou:
+		hud.pop("PRIORIDADE É SUA", Hud.TEAL)
+		Sfx.play("bipe_fino", 0.5, 1.3)
 
 
 func _tick(dt: float) -> void:
 	s.avancar(dt)
-	mt += dt
-	match mode:
-		"espera": _paddle(dt)
-		"onda", "ar": _ride(dt)
-		"caiu", "fim":
-			if mode == "caiu":
-				col = minf(col + dt * 10.0, 205.0)
-			vx = move_toward(vx, 0.0, dt * 5.0)
-			x += vx * dt
-	_place(dt)
-	s.seguir(A().global_position)
-	Sfx.loop("mar", 0.75 if mode != "onda" else 0.95, 1.0)
-
-
-## Remando para a onda: {a} quando o anel fechar.
-func _paddle(_dt: float) -> void:
-	var left := s.mar.quando(o, x, -0.45) - s.mar.t
-	var ok := 0.32 * ease_k()
-	if Ctl.hit("a") and left < 1.4 or left < -ok:
-		var e := absf(left)
-		if e < ok:
-			pop_q = 1.0 - e / ok
-			mode = "onda"
-			mt = 0.0
-			vx = 5.4 + 1.6 * pop_q
-			vc = 40.0
-			bal = 0.75 + 0.25 * pop_q
-			hud.pop("QUEDA PERFEITA" if pop_q > 0.6 else "DE PÉ", Hud.GOLD if pop_q > 0.6 else Hud.WHITE)
-			Sfx.play("mergulho_limpo", 0.6)
-			hype = maxf(hype, 0.5)
+	if not soou:
+		rel -= dt
+		decisivo = clampf(1.0 - rel / 45.0, 0.0, 1.0)
+		if rel <= 0.0:
+			rel = 0.0
+			soou = true
+			hud.say("FIM DA BATERIA", "Quem está na onda termina" if riders[me].na_onda() or riders[rival].na_onda() else "", Hud.WHITE, 2.0)
+			Sfx.play("buzina", 0.9)
+	for r in riders:
+		if soou and not r.na_onda():
+			continue
+		if r.i == me:
+			if not Ctl.bot_on:
+				r.inp["dir"] = Ctl.dir
+				r.inp["a"] = Ctl.held("a") or Ctl.hit("a")
+				r.inp["b"] = Ctl.held("b")
+				r.inp["x"] = Ctl.held("x") or Ctl.hit("x")
 		else:
-			_wipe("CEDO DEMAIS" if left > 0.0 else "PERDEU A ONDA")
+			r.pensa_e_joga(dt)
+		r.passo(dt)
+	if soou and not _acabou:
+		var livre := true
+		for r in riders:
+			livre = livre and not r.na_onda()
+		if livre:
+			_acabou = true
+			after(3.0 if fila_cartao.is_empty() and cartao.is_empty() else 4.6, func() -> void: finish(standings(), 1.0))
+	if not cartao.is_empty():
+		cartao["t"] = float(cartao["t"]) + dt
+		if float(cartao["t"]) > 3.6:
+			cartao = {}
+	if cartao.is_empty() and not fila_cartao.is_empty():
+		cartao = fila_cartao.pop_front()
+	for c in cenas:
+		_place(c, dt)
+	s.seguir(cam_alvo().a.global_position)
+	Sfx.loop("mar", 0.95 if riders[me].na_onda() else 0.75, 1.0)
 
 
-func _gap() -> float:
-	return (x - s.x_da_quebra(o)) * s.mar.lado
+
+# ------------------------------------------------------------------ avisos dos surfistas
+
+func aviso(r: Surfista, txt: String, tipo: int) -> void:
+	if r.i == me:
+		hud.pop(txt, [Hud.WHITE, Hud.TEAL, Hud.CORAL][tipo])
 
 
-func _ride(dt: float) -> void:
-	ride += dt
-	var d := s.mar.lado
-	var run := Ctl.dir.x * d           # para a frente da onda
-	var gap := _gap()
-	var e := s.mar.estado(o, x)
-	if mode == "ar":
-		air_v -= 9.8 * dt
-		air_y += air_v * dt
-		spin += float(trick["giro"]) * dt * 360.0 / float(trick["dur"])
-		x += vx * d * dt
-		if air_y <= 0.0:
-			_land()
+func dica(r: Surfista, txt: String) -> void:
+	if r.i == me:
+		hud.pop(txt, Hud.WHITE, Vector2(-1, -1), 0.7)
+
+
+func perdeu_remada(r: Surfista) -> void:
+	aviso(r, "A ONDA PASSOU", 2)
+	if prio[r.i] == r.i:
+		# remou e não pegou: a vez passa para o outro
+		_da_prio(r, r.par.i if r.par.modo == "senta" else -1)
+
+
+func pegou(r: Surfista) -> void:
+	var q: Surfista = r.par
+	if q.o != null and q.o == r.o and (q.modo == "entra" or q.na_onda()):
+		# dois na mesma onda: vale a prioridade; sem ela, quem está mais perto do pico
+		var dono := prio[r.i] as int
+		if dono < 0:
+			var pk := Praia.pico_de(r.o)
+			dono = r.i if (r.x - pk) * r.d < (q.x - pk) * q.d else q.i
+		var outro := q if dono == r.i else r
+		outro.sai_t = 1.5
+		aviso(outro, "A ONDA É DO RIVAL: SAIA POR CIMA", 2)
+		if r.par.i == me and dono == me:
+			hud.pop("RIVAL NA SUA ONDA", Hud.GOLD)
+	if prio[r.i] == r.i or prio[r.i] < 0:
+		_da_prio(r, q.i if q.modo == "senta" else -1)
+
+
+func voltou(r: Surfista) -> void:
+	if r.par.modo != "senta":
+		_da_prio(r, r.i)
+	elif prio[r.i] < 0:
+		_da_prio(r, r.par.i)
+	if r.i == me:
+		corte = 1.0
+
+
+func interferencia(r: Surfista) -> void:
+	r.pen = true
+	pun[r.i] = true
+	aviso(r, "INTERFERÊNCIA", 2)
+	if r.i == me:
+		Sfx.aww(0.8)
+	elif r.i == rival:
+		hud.pop("INTERFERÊNCIA DO RIVAL", Hud.GOLD)
+
+
+func ficou_de_pe(r: Surfista) -> void:
+	efeito(r, 0.5)
+	gesto_em(r.i, "salto", 0.6)
+	if r.i == me:
+		var bom := r.drop_q > 0.6
+		hud.pop(("DROP NO CRÍTICO" if r.critico else "DROP PERFEITO") if bom else ("ATRASADO" if r.p > Surfista.POP else "ADIANTADO"), Hud.GOLD if bom else Hud.WHITE)
+		Sfx.play("mergulho_limpo", 0.6)
+		hype = maxf(hype, 0.5)
+		note("drop %.2f fase %.2f" % [r.drop_q, r.p])
+
+
+func entrou_no_tubo(r: Surfista) -> void:
+	if OS.has_environment("RASTRO"):
+		print("RASTRO %.1f %s TUBO" % [t, people[r.i]["pais"]])
+	if r.i == me:
+		hud.pop("NO TUBO", Hud.TEAL)
+		Sfx.cheer(0.5)
+		note("tubo")
+
+
+func decolou(r: Surfista) -> void:
+	efeito(r, 1.0)
+	gesto_em(r.i, "salto", 0.9)
+	if r.i == me or r.i == rival:
+		Sfx.play("vento_passa", 0.8)
+	if r.i == me:
+		note("aereo")
+
+
+func manobra(r: Surfista, m: Dictionary) -> void:
+	var v := float(m["nota"])
+	if r.i == me:
+		note("%s %.1f" % [m["nome"], v])
+		hud.pop("%s  %s" % [str(m["nome"]).to_upper(), num(v, 1)], Hud.GOLD if v > 6.5 else Hud.WHITE)
+		hype = maxf(hype, 0.4 + v * 0.06)
+		if v > 6.5:
+			cheer(0.8)
+	elif r.i == rival and v > 6.5:
+		hype = maxf(hype, 0.6)
+
+
+func efeito(r: Surfista, k: float) -> void:
+	if not draw_anim:
 		return
-	# descer a parede dá velocidade, subir gasta; bombear no ritmo da onda acelera
-	var want := -Ctl.dir.y * 62.0
-	if not trick.is_empty():
-		want = float(trick["vc"])
-	var was := vc
-	vc = move_toward(vc, want, dt * (260.0 - 54.0 * game_plan))
-	col += vc * dt
-	if col < CREST or col > TROUGH:
-		vc = 0.0
-		col = clampf(col, CREST, TROUGH)
-	vx += (vc * 0.055 + maxf(0.0, signf(want) * signf(want - was)) * 0.6 + run * 2.6) * dt
-	var cruise := 7.4 + 0.6 * float(P()["forca"]) + 0.52 * game_plan
-	vx += (cruise - vx) * dt * 0.42
-	vx = clampf(vx, 3.0, 12.5)
-	if col > 178.0:
-		vx -= dt * 1.4            # no cavado a prancha perde a força da parede
-	x += vx * d * dt
-	lean = lerpf(lean, clampf(vc / 70.0, -1, 1), 1.0 - exp(-dt * 7.0))
-	# tubo: encolhido, perto da quebra, no meio da parede
-	var inside := gap < 3.4 and gap > -4.5 and col > 112.0 and col < 178.0 and e.p > -0.25
-	if inside and Ctl.held("b"):
-		tube += dt
-		tube_now += dt
-		hype = maxf(hype, 0.6 + 0.2 * tube_now)
-		bal = minf(1.0, bal + dt * 0.15)
-		if tube_now > 0.6 and tube_now - dt <= 0.6:
-			hud.pop("NO TUBO!", Hud.TEAL)
-			Sfx.cheer(0.6)
-	else:
-		if tube_now > 0.9:
-			_score_move("Tubo", minf(4.2 + tube_now * 1.7, 9.6))
-		tube_now = 0.0
-		if gap < 1.0:
-			bal -= dt * (1.0 - 0.30 * Ctl.aid(Ctl.Aid.BALANCE)) * (0.55 if Ctl.held("b") else 1.1) * byd(0.7, 1.0, 1.25) / ease_k()
-	if gap < -5.0:
-		bal -= dt * 2.0
-	bal = minf(1.0, bal + dt * 0.10)
-	if not trick.is_empty():
-		trick["t"] = float(trick["t"]) + dt
-		if float(trick["t"]) >= float(trick["dur"]):
-			var q := float(trick["q"])
-			if rng.randf() < 0.05 + 0.35 * clampf(0.45 - q, 0.0, 1.0):
-				_wipe("PERDEU O PÉ")
-				return
-			_score_move(str(trick["nome"]), lerpf(3.0, 8.4, q))
-			trick = {}
-	elif Ctl.hit("a"):
-		var top := 1.0 - smoothstep(CREST + 2.0, CREST + 34.0, col)
-		var sp := smoothstep(6.0, 10.5, vx)
-		if top > 0.25:
-			var near := 1.0 - smoothstep(2.0, 14.0, gap)
-			var nm: String = ["Batida", "Rasgada", "Floater"][0 if near > 0.55 else (1 if vc < -10.0 or moves.size() % 2 == 0 else 2)]
-			trick = {"nome": nm, "t": 0.0, "dur": 0.62, "vc": 70.0, "giro": 1.0, "q": clampf(0.30 * top + 0.38 * sp + 0.32 * near, 0, 1)}
-			vx *= 0.86
-			_spray(1.0)
-			cam.shake = 0.15
-		else:
-			trick = {"nome": "Cutback", "t": 0.0, "dur": 0.8, "vc": -30.0, "giro": -1.0, "q": clampf(0.2 + 0.4 * sp + 0.2 * smoothstep(5.0, 14.0, gap), 0, 0.75)}
-			vx *= 0.68
-			_spray(0.6)
-	elif Ctl.hit("x"):
-		if col < CREST + 16.0 and vx > 7.6:
-			var g := 1.0 if absf(Ctl.dir.x) > 0.3 else 0.0
-			mode = "ar"
-			air_v = 3.0 + (vx - 7.0) * 0.55
-			air_y = 0.02
-			trick = {"nome": "Aéreo 360" if g > 0.0 else "Aéreo", "t": 0.0, "dur": 2.0 * air_v / 9.8, "vc": 0.0, "giro": g, "q": smoothstep(7.5, 11.0, vx)}
-			_spray(1.0)
-			Sfx.play("vento_passa", 0.8)
-		else:
-			hud.pop("PRECISA DE VELOCIDADE NO ALTO", Hud.WHITE, Vector2(-1, -1), 0.7)
-	if bal <= 0.0:
-		_wipe("ENGOLIDO PELA ESPUMA")
-	elif gap > 34.0 or absf(x) > 84.0 or ride > 21.0 or e.H * e.A < 0.7:
-		_finish_ride()
+	for c in cenas:
+		if c.r == r:
+			c.sat = minf(1.0, c.sat + 0.22 * k)
+			Fx.at(foam if r.i == me else foam2, c.a.global_position + c.up * 0.1, (c.up - c.fw * 0.5).normalized())
+			Sfx.play("bracada", 0.5 * k)
+			if r.i == me and k > 0.65:
+				cam.shake = maxf(cam.shake, 0.12 * k)
 
 
-func _land() -> void:
-	air_y = 0.0
-	mode = "onda"
-	mt = 0.0
-	var q := float(trick["q"])
-	var g := float(trick["giro"])
-	var hold := absf(Ctl.dir.x) < 0.35 or g == 0.0
-	var fail := 0.10 + 0.22 * g + (0.0 if hold else 0.35) - 0.12 * float(P()["forca"])
-	if rng.randf() < fail * byd(0.6, 1.0, 1.25):
-		_wipe("CAIU NA VOLTA")
-		return
-	_score_move(str(trick["nome"]), lerpf(5.4, 8.6, q) + 1.2 * g)
-	trick = {}
-	col = CREST + 14.0
-	vc = 60.0
-	spin = 0.0
-	_spray(0.8)
+## A onda acabou: os cinco juízes dão nota, a maior e a menor caem.
+func terminou(r: Surfista, inteira: bool) -> void:
+	var bruta := r.nota_crua(inteira)
+	var notas: Array = []
+	for j in 5:
+		var gosto := sin(float(j) * 2.4 + float(hash(str(ev["id"])) % 7)) * 0.16
+		notas.append(clampf(snappedf(bruta + gosto + r.rng.randfn(0.0, 0.17), 0.1), 0.1, 10.0))
+	var ord := notas.duplicate()
+	ord.sort()
+	var nota := snappedf((float(ord[1]) + float(ord[2]) + float(ord[3])) / 3.0, 0.01)
+	if r.pen:
+		nota = 0.0
+	r.ultima = nota
+	marks[r.i].append(nota)
+	if OS.has_environment("DBG"):
+		print("  %5.1f %-12s %s %s %.2f  onda %.1fs v %.1f drop %.2f fase %.2f gap %.1f alto %.2f  %s" % [rel, str(people[r.i]["sobrenome"]).substr(0, 12), "ok " if inteira else "cai", Praia.tipo_de(r.o), nota, r.ride, r.vmax, r.drop_q, r.p, r.gap, r.alto,
+			", ".join(PackedStringArray(r.moves.map(func(m: Dictionary) -> String: return "%s %.1f" % [m["nome"], m["nota"]])))])
+	if r.i == me or r.i == rival:
+		fila_cartao.append({"i": r.i, "juizes": notas, "nota": nota, "t": 0.0, "txt": "Interferência: onda anulada" if r.pen else r.fim_txt})
+		for c in cenas:
+			if c.r == r:
+				c.reage = 0.9 if nota >= 7.0 else (0.4 if nota >= 4.5 else -0.4)
+				if not inteira:
+					c.queda = c.a.transform
+					c.queda_b = c.board.transform
+	if r.i == me:
+		if not inteira:
+			efeito(r, 1.4)
+			Sfx.play("mergulho", 0.9)
+			Ctl.rumble(0.8, 0.8, 0.4)
+			Sfx.aww(0.5)
+		elif nota >= 5.0:
+			cheer(clampf(nota / 9.0, 0.5, 1.0))
+		attempt = marks[me].size()
 
 
-func _score_move(n: String, v: float) -> void:
-	# repetir a mesma manobra vale menos: o julgamento premia variedade
-	var rep := 0
-	for m: Dictionary in moves:
-		if m["nome"] == n:
-			rep += 1
-	v *= pow(0.78, rep)
-	moves.append({"nome": n, "nota": v, "t": t})
-	note("%s %.1f" % [n, v])
-	hud.pop("%s  %s" % [n.to_upper(), Sport.num(v, 1)], Hud.GOLD if v > 6.5 else Hud.WHITE)
-	hype = maxf(hype, 0.4 + v * 0.06)
-	if v > 6.5:
-		Sfx.cheer(0.8)
-
-
-## Nota da onda: a melhor manobra pesa mais, as outras somam cada vez menos, e completar ajuda.
-func wave_score(done_ok: bool) -> float:
-	var v: Array = moves.map(func(m: Dictionary) -> float: return m["nota"])
-	v.sort()
-	v.reverse()
-	var r := 0.0
-	var w := 0.80
-	for q: float in v:
-		r += q * w
-		w *= 0.32
-	return clampf((r + minf(ride, 14.0) * 0.06) * (1.0 if done_ok else 0.72) + (0.5 if done_ok else 0.2), 0.1, 10.0)
-
-
-func _finish_ride() -> void:
-	if tube_now > 0.9:
-		_score_move("Tubo", minf(4.2 + tube_now * 1.7, 9.6))
-	mode = "fim"
-	mt = 0.0
-	last_score = snappedf(wave_score(true), 0.01)
-	Reage.leve(A(), 0.9 if last_score >= 7.0 else (0.4 if last_score >= 4.5 else -0.4))
-	done(last_score, "Onda completa")
-
-
-var _fall_start := Transform3D.IDENTITY
-var _board_start := Transform3D.IDENTITY
-
-
-func _wipe(why: String) -> void:
-	_fall_start = A().transform
-	_board_start = board.transform
-	mode = "caiu"
-	mt = 0.0
-	trick = {}
-	air_y = 0.0
-	_spray(1.4)
-	Sfx.play("mergulho", 0.9)
-	Ctl.rumble(0.8, 0.8, 0.4)
-	last_score = snappedf(wave_score(false), 0.01) if not moves.is_empty() else 0.2
-	done(last_score, why)
-
-
-func rival_mark(i: int) -> float:
-	var u := clampf((power(i) - 0.35) / 0.65, 0.0, 1.05)
-	# Prancha curta favorece a rasgada, prancha longa atravessa seções
-	# rápidas. Todos disputam a mesma série de ondas.
-	var passage := s.mar.quando(o, 22.0 * s.mar.lado, -0.45) - s.mar.quando(o, 6.0 * s.mar.lado, -0.45)
-	var section := 1.0 - 2.0 * smoothstep(1.6, 2.8, passage)
-	var fit := athlete_plan(i) * section
-	return clampf(lerpf(float(span[0]), float(span[1]), u) + rng.randfn(-1.2 + 0.58 * fit, 1.5 - 0.24 * fit), 0.5, 9.9)
-
-
-## Só as duas melhores ondas contam.
+## Só as duas melhores ondas contam. Interferência corta a segunda pela metade.
 func best(i: int, upto := 99) -> float:
 	var v: Array = (marks[i] as Array).slice(0, mini(upto, marks[i].size()))
 	v = v.duplicate()
 	v.sort()
 	v.reverse()
-	return (float(v[0]) if v.size() > 0 else 0.0) + (float(v[1]) if v.size() > 1 else 0.0)
+	return (float(v[0]) if v.size() > 0 else 0.0) + (float(v[1]) if v.size() > 1 else 0.0) * (0.5 if pun.has(i) else 1.0)
 
 
-func _spray(k: float) -> void:
-	saturation = minf(1.0,saturation+0.22*k)
-	Fx.at(foam, A().global_position, (up + fw * -0.4).normalized())
-	Sfx.play("bracada", 0.5 * k)
+## Nota que `i` precisa para passar `j`.
+func precisa(i: int, j: int) -> float:
+	var v: Array = (marks[i] as Array).duplicate()
+	v.sort()
+	v.reverse()
+	var a := float(v[0]) if v.size() > 0 else 0.0
+	return best(j) + 0.01 - a
 
 
 # ------------------------------------------------------------------ corpo
 
-func _place(dt: float) -> void:
-	if o == null:
-		return
-	var a := A()
-	saturation = 1.0 if mode in ["caiu","rema","espera"] else maxf(0.28,saturation-dt*0.021)
-	if draw_anim and absf(saturation-float(a.body.get("cloth_water",0.0))) > 0.025:
-		a.set_wetness(saturation)
-	var d := float(s.mar.lado)
-	var q := s.lugar(o, x, col)
-	var n: Vector3 = q["normal"]
-	if n.y < 0.0 and col > 110.0:
-		n = -n
-	n = n.lerp(Vector3.UP, 0.38).normalized()
-	var p: Vector3 = q["pos"]
-	if mode == "espera":
-		# de bruços na prancha, remando para a areia
-		var y := s.mar.altura_em(x, p.z)
-		p = Vector3(x, maxf(y, p.y), p.z)
-		up = up.slerp(Vector3.UP.lerp(n, 0.5).normalized(), 1.0 - exp(-13.4 * dt)) if dt > 0.0 else Vector3.UP.lerp(n, 0.5).normalized()
-		fw = Vector3(d * 0.35, 0, 1).normalized()
-		_basis(p, dt, 0.05)
-		if draw_anim:
-			paddle_phase = mt * 1.1
-			a.grip = [0.09,0.09]
-			a.set_rig(paddle_rig(paddle_phase,a.hip_h / 0.95), 0.2)
-		return
-	if mode == "caiu" and mt > 1.5 and draw_anim:
-		# volta à tona ao lado da prancha, tira a água do rosto e fica boiando
-		var tona := mt - 1.5
-		var pz := p.z + 1.6
-		var y := s.mar.altura_em(x, pz)
-		a.transform = Transform3D(Basis(Vector3.UP, d * 0.7), Vector3(x, y - 0.75 * (1.0 - smoothstep(0.0, 0.4, tona)), pz))
-		a.set_rig(Moves.boia(tona, -0.6, a.hip_h / 0.95), 0.3 if tona < 0.3 else 0.1)
-		var by := s.mar.altura_em(x + d * 1.3, pz + 0.5)
-		board.transform = board.transform.interpolate_with(Transform3D(Basis(Vector3.UP, d * 1.2) * Basis(Vector3.BACK, 0.05 * sin(mt * 2.0)), Vector3(x + d * 1.3, by + 0.03, pz + 0.5)), 0.08)
-		return
-	if mode == "caiu":
-		var y := s.mar.altura_em(x, p.z + 1.0)
-		var depth := Vector3(x, y - 0.3 - 0.3 * minf(mt, 1.0), p.z + 1.0)
-		var fall := Transform3D(_fall_start.basis * Basis(Vector3.RIGHT, mt * 2.0), depth)
-		var loose := Transform3D(Basis.from_euler(Vector3(0.6, mt, 1.2 + sin(mt * 3.0) * 0.3)), depth + Vector3(d * 1.2, 0.35, 0.8))
-		a.transform = _fall_start.interpolate_with(fall, smoothstep(0.0, 0.46, mt))
-		board.transform = _board_start.interpolate_with(loose, smoothstep(0.0, 0.54, mt))
-		if draw_anim:
-			a.set_rig({"hip": Vector3(0, 0.6, 0), "spine": Vector3(30, 0, 0), "al": Vector3(120, 50, 0), "ar": Vector3(80, 70, 0), "el": 40.0, "er": 30.0, "tl": Vector3(50, 20, 0), "tr": Vector3(20, 20, 0), "kl": 60.0, "kr": 30.0}, 0.25)
-		return
+func _place(c: Cena, dt: float) -> void:
+	var r := c.r
+	var a := c.a
+	var mar := s.mar
+	var d := r.d
+	if c.modo != r.modo:
+		c.modo = r.modo
+		if OS.has_environment("RASTRO"):
+			print("RASTRO %.1f %s %s praia %s" % [t, people[r.i]["pais"], r.modo, praia])
+		if r.modo == "senta":
+			c.up = Vector3.UP
+	c.sat = 1.0 if r.modo in ["caldo", "senta", "entra"] else maxf(0.28, c.sat - dt * 0.021)
+	if draw_anim and absf(c.sat - float(a.body.get("cloth_water", 0.0))) > 0.025:
+		a.set_wetness(c.sat)
+	match r.modo:
+		"senta", "entra":
+			_na_agua(c, dt)
+			return
+		"caldo", "volta":
+			_fora(c, dt)
+			return
+	a.visible = true
+	c.board.visible = true
 	# na parede: a prancha encosta na água e aponta para onde anda
-	var ahead := s.lugar(o, x + d * 0.6, clampf(col + vc * 0.12, 92.0, 206.0))
-	var dir := ((ahead["pos"] as Vector3) - p)
-	var tv := 0.0
-	if not trick.is_empty() and mode == "onda":
-		var u := clampf(float(trick["t"]) / float(trick["dur"]), 0, 1)
-		tv = sin(PI * u) * 95.0 * float(trick["giro"])
-	up = up.slerp(n, 1.0 - exp(-dt * 12.0)) if dt > 0.0 else n
-	dir = (dir - up * dir.dot(up)).normalized()
-	fw = fw.slerp(dir, 1.0 - exp(-dt * 10.0)).normalized() if dt > 0.0 and fw.dot(dir) > -0.95 else dir
-	var f2 := fw.rotated(up, deg_to_rad((tv + spin) * d))
-	var keep := fw
-	fw = f2
-	_basis(p + Vector3.UP * air_y, dt, 0.02)
-	fw = keep
+	var e := mar.estado(r.o, r.x)
+	var q := s.lugar(r.o, r.x, r.col)
+	var n: Vector3 = q["normal"]
+	if n.y < 0.0 and r.col > r.topo - 2.0:
+		n = -n
+	n = n.lerp(Vector3.UP, 0.30).normalized()
+	if n.y < 0.52:
+		# no alto da parede oca a borda entra na água e o corpo fica de pé: ninguém surfa deitado
+		n = Vector3(n.x, 0.52 * Vector2(n.x, n.z).length() / 0.854, n.z).normalized()
+	var pos: Vector3 = q["pos"]
+	if r.modo == "ar":
+		var u := clampf(r.ar_t / r.ar_dur, 0.0, 1.0)
+		var sai := mar.ponto(r.o, r.x, r.ar_col, e)
+		var cai_em := mar.ponto(r.o, r.x, r.topo + 20.0, e)
+		pos = sai.lerp(cai_em, u * u) + Vector3.UP * r.h
+		n = n.lerp(Vector3.UP, 0.7 * sin(PI * u)).normalized()
+	var cima := mar.ponto(r.o, r.x, r.col - 4.0, e) - mar.ponto(r.o, r.x, r.col + 4.0, e)
+	c.up = _vira(c.up, n, dt * 14.0) if dt > 0.0 else n
+	cima = (cima - c.up * cima.dot(c.up)).normalized()
+	var lado := Vector3(d, 0, 0)
+	lado = (lado - c.up * lado.dot(c.up)).normalized()
+	var dir := (lado * cos(r.psi) + cima * sin(r.psi)).normalized()
+	if r.modo == "ar":
+		dir = dir.rotated(c.up, deg_to_rad(r.rot) * -d)
+	c.fw = _vira(c.fw, dir, dt * 16.0) if dt > 0.0 else dir
+	# inclina no trilho conforme a força da curva
+	var bank := atan2(r.v * r.om, maxf(r.carga, 8.0) * 1.1) if r.modo == "onda" else 0.25 * signf(r.vrot)
+	c.lean = lerpf(c.lean, clampf(bank, -0.85, 0.85) * clampf(c.up.y * 1.5, 0.3, 1.0), 1.0 - exp(-dt * 10.0))
+	c.torce = lerpf(c.torce, clampf(r.om * 0.35, -1.0, 1.0), 1.0 - exp(-dt * 9.0))
+	_basis(c, pos, 0.02)
 	if draw_anim:
-		_stance(a, dt)
+		_stance(c)
 
 
-func _basis(p: Vector3, _dt: float, lift: float) -> void:
-	var a := A()
-	var z := (fw - up * fw.dot(up)).normalized()
-	var b := Basis(up.cross(z).normalized(), up, z).orthonormalized()
-	if mode in ["onda", "ar", "fim"]:
-		b = b * Basis(Vector3(0, 0, 1), lean * 0.35 * s.mar.lado)
-	board.transform = Transform3D(b, p + up * lift)
-	a.transform = Transform3D(b, p + up * (lift + 0.05))
+func _na_agua(c: Cena, dt: float) -> void:
+	var r := c.r
+	var a := c.a
+	var mar := s.mar
+	a.visible = true
+	c.board.visible = true
+	var rema := r.modo == "entra" or r.remo > 0.12
+	var pos: Vector3
+	var n := Vector3.UP
+	if r.modo == "entra":
+		var q := s.lugar(r.o, r.x, r.col)
+		pos = q["pos"]
+		n = (q["normal"] as Vector3)
+		n = (-n if n.y < 0.0 else n).lerp(Vector3.UP, 0.4).normalized()
+	else:
+		var y := mar.altura_em(r.x, r.z)
+		pos = Vector3(r.x, y, r.z)
+		n = Vector3(0, 1.0, (mar.altura_em(r.x, r.z - 0.7) - mar.altura_em(r.x, r.z + 0.7)) / 1.4).normalized()
+	c.up = _vira(c.up, n, dt * 6.0) if dt > 0.0 else n
+	var anda: Vector2 = r.inp["dir"]
+	var alvo := Vector3(r.d * 0.25, 0, 1.0) if rema else Vector3(anda.x * 0.8, 0, -1.0 if anda.y >= -0.3 else 0.9)
+	alvo = alvo.normalized()
+	c.fw = _vira(c.fw, alvo, dt * (5.0 if rema else 2.2)) if dt > 0.0 else alvo
+	c.lean = lerpf(c.lean, 0.0, 1.0 - exp(-dt * 5.0))
+	var nada := not rema and anda.length() > 0.3
+	var senta := not rema and not nada
+	_basis(c, pos, -0.02 if rema or nada else -0.10)
+	if senta:
+		c.board.transform = c.board.transform * Transform3D(Basis(Vector3.RIGHT, -0.20), Vector3(0, 0.02, 0))
+	if not draw_anim:
+		return
+	var k := a.hip_h / 0.95
+	if senta:
+		var w := sin(t * 1.3 + r.i) * 0.02
+		var olha := clampf(rad_to_deg(sin(t * 0.37 + r.i * 2.0)) * 0.6, -35.0, 35.0)
+		a.set_rig({"hip": Vector3(0, 0.20 * k, -0.30), "rot": Vector3(-6, 0, 0), "spine": Vector3(14, olha * 0.3, 0), "head": Vector3(-6, olha, 0),
+			"hl": Vector3(0.20, 0.30 + w, 0.10) * k, "hr": Vector3(-0.20, 0.30 - w, 0.10) * k,
+			"fl": Vector3(0.34 + w, -0.36, 0.02) * k, "fr": Vector3(-0.34 + w, -0.36, 0.02) * k, "flp": Vector3(0.7, 0.4, 1.0), "frp": Vector3(-0.7, 0.4, 1.0)}, 0.35)
+	else:
+		var ph := t * (1.25 if rema else 0.75) + r.i * 0.3
+		c.remada = ph
+		a.grip = [0.09, 0.09]
+		a.set_rig(paddle_rig(ph, k), 0.25)
 
 
+## Fora da onda: saindo de pé, embolado no caldo e voltando.
+func _fora(c: Cena, dt: float) -> void:
+	var r := c.r
+	var a := c.a
+	var mar := s.mar
+	var d := r.d
+	var some := r.fora_t < 1.4 and r.mt > 3.4
+	a.visible = not some
+	c.board.visible = not some
+	if some:
+		return
+	if r.modo == "volta":
+		# termina em pé, perdendo velocidade no ombro da onda
+		var z := r.z + r.mt * 1.2
+		var y := mar.altura_em(r.x, z)
+		r.x += d * maxf(3.0 - r.mt * 1.6, 0.0) * dt
+		c.up = _vira(c.up, Vector3.UP, dt * 5.0)
+		c.lean = lerpf(c.lean, 0.0, 1.0 - exp(-dt * 5.0))
+		c.fw = _vira(c.fw, Vector3(d, 0, 0.35).normalized(), dt * 3.0)
+		_basis(c, Vector3(r.x, y, z), 0.02 - 0.05 * smoothstep(1.0, 2.6, r.mt))
+		if draw_anim:
+			_stance(c)
+		return
+	if r.mt > 1.5 and draw_anim:
+		# volta à tona ao lado da prancha, tira a água do rosto e fica boiando
+		var tona := r.mt - 1.5
+		var pz := r.z + 1.6
+		var y := mar.altura_em(r.x, pz)
+		a.transform = Transform3D(Basis(Vector3.UP, d * 0.7), Vector3(r.x, y - 0.75 * (1.0 - smoothstep(0.0, 0.4, tona)), pz))
+		a.set_rig(Moves.boia(tona, -0.6, a.hip_h / 0.95), 0.3 if tona < 0.3 else 0.1)
+		var by := mar.altura_em(r.x + d * 1.3, pz + 0.5)
+		c.board.transform = c.board.transform.interpolate_with(Transform3D(Basis(Vector3.UP, d * 1.2) * Basis(Vector3.BACK, 0.05 * sin(r.mt * 2.0)), Vector3(r.x + d * 1.3, by + 0.03, pz + 0.5)), 0.08)
+		return
+	var yb := mar.altura_em(r.x, r.z + 1.0)
+	var fundo := Vector3(r.x, yb - 0.3 - 0.4 * minf(r.mt, 1.0), r.z + 1.0)
+	var cai_ := Transform3D(c.queda.basis * Basis(Vector3.RIGHT, r.mt * 2.6) * Basis(Vector3.UP, r.mt * 1.3), fundo)
+	var solta := Transform3D(Basis.from_euler(Vector3(0.6, r.mt, 1.2 + sin(r.mt * 3.0) * 0.3)), fundo + Vector3(d * 1.2, 0.5 + 0.8 * sin(minf(r.mt * 2.6, PI)), 0.8))
+	a.transform = c.queda.interpolate_with(cai_, smoothstep(0.0, 0.46, r.mt))
+	c.board.transform = c.queda_b.interpolate_with(solta, smoothstep(0.0, 0.54, r.mt))
+	if draw_anim:
+		var m := r.mt
+		a.set_rig({"hip": Vector3(0, 0.6, 0), "spine": Vector3(30 + 12 * sin(m * 5.0), 0, 0), "al": Vector3(120, 50, 0), "ar": Vector3(80, 70, 0), "el": 40.0, "er": 30.0, "tl": Vector3(50, 20, 0), "tr": Vector3(20, 20, 0), "kl": 60.0, "kr": 30.0}, 0.25)
+
+
+## Leva uma direção até a outra sem depender do ângulo entre elas (opostas não têm eixo de giro).
+static func _vira(de: Vector3, para: Vector3, k: float) -> Vector3:
+	var a := de.normalized()
+	if a.dot(para) < -0.92:
+		a = (a + Vector3(a.z, 0.02, -a.x) * 0.3).normalized()
+	var r := a.lerp(para, 1.0 - exp(-k))
+	return r.normalized() if r.length() > 0.01 else para
+
+
+func _basis(c: Cena, p: Vector3, lift: float) -> void:
+	var z := (c.fw - c.up * c.fw.dot(c.up)).normalized()
+	var b := Basis(c.up.cross(z).normalized(), c.up, z).orthonormalized()
+	if c.r.modo in ["onda", "ar", "volta"]:
+		# parede inclinada mais a inclinação da curva não podem somar um corpo deitado
+		var q := c.lean
+		for _k in 8:
+			if c.r.modo != "onda" or (b * Basis(Vector3.BACK, -q * c.r.d)).y.y > 0.46:
+				break
+			q -= 0.16 * signf(q) if absf(q) > 0.16 else q
+		b = b * Basis(Vector3(0, 0, 1), -q * c.r.d)
+	c.board.transform = Transform3D(b, p + c.up * lift)
+	c.a.transform = Transform3D(b, p + c.up * (lift + 0.05))
+
+
+## Postura do surfista: base lateral, joelhos e tronco pela carga da curva, braço da frente mostrando o caminho.
 ## Ancoragem no convés. O tronco fica apoiado e os braços contornam
 ## as bordas, sem a rotação do corpo nem a pernada do nado livre.
 static func paddle_rig(phase: float, k: float) -> Dictionary:
@@ -562,121 +686,319 @@ static func pop_rig(phase: float, k: float, u: float, standing: Dictionary) -> D
 	return r
 
 
-func _stance(a: Athlete, _dt: float) -> void:
-	var r := STANCE.duplicate()
+func _stance(c: Cena) -> void:
+	var r := c.r
+	var a := c.a
 	var k := a.hip_h / 0.95
-	var low := 0.0
-	if Ctl.held("b") and mode == "onda":
-		low = 1.0
-	elif not trick.is_empty():
-		low = 0.35 + 0.4 * sin(PI * clampf(float(trick["t"]) / float(trick["dur"]), 0, 1))
-	low = maxf(low, 1.0 - smoothstep(0.0, 0.7, mt) if mode == "onda" and ride < 1.0 else 0.0)
-	var w := sin(t * 3.1) * 0.03
-	r["hip"] = (Vector3(-0.02, lerpf(0.74, 0.44, low) + w * 0.4, 0) + Vector3(0, 0, lean * 0.06))
-	r["spine"] = Vector3(lerpf(22, 44, low), -26 + lean * 16.0, 0)
-	r["hl"] = Vector3(0.26 + lean * 0.12, lerpf(1.06, 0.62, low) + w, lerpf(0.60, 0.52, low))
-	r["hr"] = Vector3(lerpf(-0.24, 0.30, low * 0.5) - lean * 0.18, lerpf(1.12, 0.80, low) - w, -0.52)
+	# de frente para a parede ou de costas, conforme a base de cada um
+	var goofy := r.i % 3 == 1
+	var sg := -1.0 if goofy else 1.0
+	var enc := r.perna
+	if r.modo == "ar":
+		enc = lerpf(0.35, 1.0, sin(PI * clampf(r.ar_t / r.ar_dur, 0.0, 1.0)))
+	elif r.modo == "volta":
+		enc = 0.15
+	elif r.ride < 0.7:
+		enc = maxf(enc, 1.0 - r.ride / 0.7)
+	enc = clampf(enc + 0.35 * clampf((r.carga - 12.0) / 16.0, 0.0, 1.0) * float(r.modo == "onda"), 0.0, 1.0)
+	var tz := c.torce            # + sobe, - desce
+	var w := sin(t * 3.1 + r.i) * 0.025
+	var peso: float = clampf((r.inp["dir"] as Vector2).x * r.d, -1.0, 1.0) if r.modo == "onda" else 0.0
+	var alt := lerpf(0.76, 0.43, enc)
+	var m := {}
+	m["rot"] = Vector3(0, 78.0 * sg, 0)
+	m["hip"] = Vector3(-0.03 * sg - 0.05 * absf(tz) * sg, alt + w * 0.4, 0.07 * peso - 0.04 * enc)
+	m["spine"] = Vector3(lerpf(18, 40, enc), (-26.0 + 24.0 * tz * r.d * sg) * sg, 6.0 * peso)
+	m["head"] = Vector3(-10, (-42.0 + 16.0 * tz * r.d * sg) * sg, 0)
+	# braço da frente e de trás: abrem para equilibrar, sobem na curva, descem encolhidos
+	var fr := Vector3(0.24 + 0.10 * tz * r.d * sg, lerpf(1.08, 0.70, enc) + w + 0.12 * absf(tz), lerpf(0.62, 0.56, enc))
+	var tr := Vector3(-0.22 - 0.16 * tz * r.d * sg, lerpf(1.10, 0.78, enc) - w + 0.10 * absf(tz), -0.56)
+	if r.modo == "onda" and (r.tubo > 0.0 or bool(r.inp["b"])):
+		# no tubo: mão de trás na parede, a da frente baixa, apontando a saída
+		var par := r.d            # lado da parede no eixo x da prancha
+		fr = Vector3(0.10, 0.62, 0.70)
+		tr = Vector3(0.62 * par, 0.66, -0.28)
+	elif r.modo == "ar" and r.garra > 0.0:
+		tr = Vector3(0.24 * sg, 0.10, -0.06)      # pegada na borda
+		m["spine"] = Vector3(52, -10.0 * sg, 0)
+	var pe_f := Vector3(0.02, 0.10, 0.40)
+	var pe_t := Vector3(0.0, 0.10, -0.44)
+	var f := "l" if not goofy else "r"
+	var b := "r" if not goofy else "l"
+	m["h" + f] = Vector3(fr.x * sg, fr.y, fr.z)
+	m["h" + b] = Vector3(tr.x if r.tubo > 0.0 or bool(r.inp["b"]) else tr.x * sg, tr.y, tr.z)
+	m["f" + f] = pe_f
+	m["f" + b] = pe_t
+	m["f" + f + "f"] = Vector3(0.9 * sg, 0, 0.45)
+	m["f" + b + "f"] = Vector3(1.0 * sg, 0, 0.05)
+	m["f" + f + "p"] = Vector3(0.9 * sg, 0.2, 0.6)
+	m["f" + b + "p"] = Vector3(0.9 * sg, 0.2, -0.3)
 	for n: String in ["hip", "hl", "hr"]:
-		r[n] = (r[n] as Vector3) * k
-	if mode == "fim":
-		# sai da onda em pé e agradece: os dois braços numa onda grande, um punho numa boa
-		if last_score >= 7.0:
-			Reage.punho_no_ar(a, r, 0, mt, 0.15, 2.2, true)
-			Reage.punho_no_ar(a, r, 1, mt, 0.15, 2.2, true)
-		elif last_score >= 4.5:
-			Reage.punho_no_ar(a, r, 1, mt, 0.2, 1.3)
+		m[n] = (m[n] as Vector3) * k
+	if r.modo == "volta":
+		if c.reage >= 0.8:
+			Reage.punho_no_ar(a, m, 0, r.mt, 0.15, 2.2, true)
+			Reage.punho_no_ar(a, m, 1, r.mt, 0.15, 2.2, true)
+		elif c.reage > 0.0:
+			Reage.punho_no_ar(a, m, 1, r.mt, 0.2, 1.3)
 		else:
-			Reage.desanimo(r, mt)
+			Reage.desanimo(m, r.mt)
 	else:
 		a.grip = [0.2, 0.2]
-	# onda para a direita: o surfista fica de frente para a parede do outro lado
-	if s.mar.lado < 0:
-		r["rot"] = Vector3(0, 102, 0)
-	if mode == "onda" and ride < 0.80:
-		var u := ride / lerpf(0.80,0.63,pop_q)
-		if u < 1.0:
-			r = pop_rig(paddle_phase,k,u,r)
-			var grip := 0.20*smoothstep(0.55,0.9,u)
-			a.grip = [grip,grip]
-	a.set_rig(r, 0.18)
+	if r.modo == "onda" and not goofy and r.ride < 0.7:
+		# subida na prancha: palmas nas bordas, peito, pé de trás e pé da frente
+		for q: String in STANCE:
+			if not m.has(q):
+				m[q] = STANCE[q]
+		var u := r.ride / 0.7
+		m = pop_rig(c.remada, k, u, m)
+		var pega := 0.20 * smoothstep(0.55, 0.9, u)
+		a.grip = [pega, pega]
+	a.set_rig(m, 0.14)
 
 
-# ------------------------------------------------------------------ câmera, placar e robô
+# ------------------------------------------------------------------ câmera
+
+## Quem a transmissão segue: você; enquanto você volta ao pico, o rival se ele estiver na onda.
+func cam_alvo() -> Cena:
+	var eu := cenas[0]
+	if eu.r.modo in ["volta", "caldo"] and eu.r.mt > 2.8 and cenas[1].r.modo in ["onda", "ar", "entra", "senta"] and eu.r.fora_t > 0.0:
+		return cenas[1]
+	return eu
+
 
 func _intro_cam(u: float) -> void:
 	if s != null:
-		# Esperar na ficha do atleta não pode consumir a primeira onda.
 		s.seguir(Vector3(10, 0, s.mar.z_pico))
 	var z := s.mar.z_pico if s != null else -150.0
-	cam.to(Vector3(lerpf(70, 34, u), lerpf(9, 3.4, u), z + lerpf(52, 30, u)), Vector3(4, 1.5, z), 42, 2.0)
+	cam.to(Vector3(lerpf(46, 18, u), lerpf(8, 3.4, u), z + lerpf(44, 20, u)), Vector3(0, 1.2, z - 6.0), 42, 2.0)
 
 
 func _tick_cam() -> void:
-	var a := A()
-	var p := a.global_position
-	var d := float(s.mar.lado)
-	if mode == "espera":
-		cam.to(p + Vector3(d * 9.0, 3.0, 9.0), p + Vector3(0, 0.6, -1.0), 44, 3.0)
-	elif tube_now > 0.35:
-		# dentro do tubo: à frente do surfista, olhando para trás
-		cam.to(p + Vector3(d * 6.4, 0.9, 3.4), p + Vector3(-d * 0.6, 0.9, 0), 50, 3.5)
+	var c := cam_alvo()
+	var r := c.r
+	var p := c.a.global_position
+	var d := r.d
+	var plano := "%d%s" % [r.i, "agua" if r.modo == "senta" else "onda"]
+	var pos: Vector3
+	var olha: Vector3
+	var zoom := 44.0
+	var vel := 3.6
+	if r.modo == "senta":
+		# por trás, de olho no horizonte: as séries chegam de frente
+		pos = p + Vector3(-d * 2.2, 2.7, 7.4)
+		olha = p + Vector3(d * 1.2, 1.0, -9.0)
+		zoom = 50.0
+		vel = 2.6
+	elif r.modo == "entra":
+		pos = p + Vector3(d * 7.6, 2.4, 9.0)
+		olha = p + Vector3(d * 0.4, 0.8, -0.6)
+	elif r.tubo > 0.25 and r.modo == "onda":
+		pos = p + Vector3(d * 6.2, 0.7, 3.0)
+		olha = p + Vector3(-d * 0.8, 0.8, 0)
+		zoom = 50.0
+		vel = 4.2
 	else:
-		cam.to(p + Vector3(d * 6.6, 2.0 + air_y * 0.3, 8.6), p + Vector3(d * 0.8, 0.9, -0.6), 44, 3.6)
+		pos = p + Vector3(d * 6.4, 2.0 + r.h * 0.3, 9.0)
+		olha = p + Vector3(d * 0.7, 0.9, -0.6)
+	pos.y = maxf(pos.y, s.mar.altura_em(pos.x, pos.z) + 0.8)
+	cam.to(pos, olha, zoom, vel)
+	if plano != ultimo_plano and (ultimo_plano == "" or plano[0] != ultimo_plano[0] or r.modo == "senta"):
+		cam.cut(pos, olha, zoom)
+	ultimo_plano = plano
 
 
 func step(dt: float) -> void:
-	if phase != "intro" and o != null:
+	if phase == "play" and s != null:
 		_tick_cam()
 	if phase == "fim":
 		s.avancar(dt)
+		for c in cenas:
+			_place(c, dt)
 	super.step(dt)
 
 
 func _chase() -> Array:
-	if phase == "intro" or o == null:
+	if phase == "intro" or cenas.is_empty():
 		return []
-	return [A().global_position, PI * 0.5 * s.mar.lado, 4.8, 1.9]
+	var c := cam_alvo()
+	return [c.a.global_position, PI * 0.5 * c.r.d if c.r.na_onda() else PI, 4.8, 1.9]
 
+
+# ------------------------------------------------------------------ placar
 
 func _hud(h: Hud) -> void:
-	if phase == "intro":
+	if phase == "intro" or marks.is_empty():
 		return
-	draw_board(h)
-	if phase != "play" or not mode in ["espera", "onda", "ar"]:
-		h.name_card(P(), Sport.num(best(me), 2) if not marks.is_empty() else "")
-	if phase != "play":
+	var eu := riders[me]
+	h.board("GERAL", standings())
+	# bateria: você, relógio, rival
+	var m := int(ceilf(rel))
+	var falta := ""
+	if best(me) >= best(rival):
+		falta = "Você lidera por %s" % num(best(me) - best(rival)) if best(me) > 0.0 else "Valem as duas melhores ondas"
+	else:
+		var q := precisa(me, rival)
+		falta = "Precisa de %s" % num(q) if q <= 10.0 else "Precisa de duas ondas"
+	h.score(P(), people[rival], num(best(me)), num(best(rival)), "%d:%02d" % [m / 60, m % 60], falta)
+	var qp: int = prio.get(me, -1)
+	for lado in 2:
+		var quem := me if lado == 0 else rival
+		var cx := h.W * 0.5 + (-62.0 if lado == 0 else 62.0) - 0.0
+		if qp == quem:
+			h.slab(Rect2(cx + (-250 if lado == 0 else 90), 96, 160, 28), Hud.TEAL, 8)
+			h.text(Vector2(cx + (-170 if lado == 0 else 170), 111), "PRIORIDADE", 18, Hud.NAVY, "texto_forte")
+	_hud_cartao(h)
+	if phase != "play" or soou and not eu.na_onda():
 		return
-	if mode == "espera":
-		var left := s.mar.quando(o, x, -0.45) - s.mar.t
-		h.ring(clampf(1.0 - left / 1.8, 0.0, 1.0), absf(left) < 0.32 * ease_k(), "a", "Fica em pé")
-		h.hint("{a} quando o anel fechar", h.H - 52, 26)
-	elif mode in ["onda", "ar"]:
-		h.bar(Rect2(h.W * 0.5 - 150, h.H - 108, 300, 14), bal, Hud.TEAL if bal > 0.4 else Hud.CORAL, Vector2(-1, -1), Vector2(-1, -1), "Equilíbrio")
-		var v := h.W - 300.0
-		h.bar(Rect2(v, h.H - 108, 250, 14), (vx - 3.0) / 9.5, Hud.GOLD, Vector2(-1, -1), Vector2(-1, -1), "Velocidade")
-		var gap := _gap()
-		h.hint("{dir} sobe e desce  ·  no alto {a} batida, {x} aéreo  ·  {b} encolhe no tubo", h.H - 52, 24)
-		if gap < 4.0 and tube_now <= 0.0:
-			h.text(Vector2(h.W * 0.5, h.H - 165), "A onda fecha atrás de você: {b} tubo ou {r} acelere".replace("{b}", Ctl.label("b") + ":").replace("{r}", "▶"), 24, Hud.GOLD, "texto_forte", 0, 6)
-	for i in moves.size():
-		h.text(Vector2(h.W - 60, h.H * 0.40 + i * 32), "%s  %s" % [moves[i]["nome"], Sport.num(float(moves[i]["nota"]), 1)], 24, Hud.WHITE, "texto_forte", 1, 5)
+	match eu.modo:
+		"senta": _hud_espera(h, eu)
+		"entra":
+			var left := (Surfista.POP - eu.p) * 2.0
+			h.ring(clampf(1.0 - left / 1.1, 0.0, 1.0), absf(eu.p - Surfista.POP) < 0.2 * ease_k(), "a", "Fica de pé")
+			h.hint("{a} quando o anel fechar  ·  para a frente: drop na diagonal", h.H - 52, 24)
+		"onda", "ar": _hud_onda(h, eu)
+		_:
+			h.hint("Voltando para o pico: %d s" % maxi(1, ceili(eu.fora_t)), h.H - 52, 24)
+	if marks[me].size() > 0:
+		var ondas: Array = marks[me]
+		var y := h.H * 0.40
+		var ord := ondas.duplicate()
+		ord.sort()
+		ord.reverse()
+		for k in mini(ord.size(), 5):
+			h.text(Vector2(h.W - 52, y + k * 30), num(float(ord[k])), 25 if k < 2 else 21, Hud.GOLD if k < 2 else Hud.DIM, "numero", 1, 5)
+
+
+func _hud_cartao(h: Hud) -> void:
+	if cartao.is_empty():
+		return
+	var u := float(cartao["t"])
+	var w := 470.0
+	var x := h.W * 0.5 - w * 0.5
+	var y := 142.0
+	var p: Dictionary = people[int(cartao["i"])]
+	h.slab(Rect2(x, y, w, 92), Color(Hud.NAVY, 0.92), 14)
+	h.flag(p["pais"], Rect2(x + 16, y + 12, 36, 26))
+	h.text(Vector2(x + 62, y + 25), str(p["sobrenome"]), 23, Hud.WHITE, "texto_forte", -1, 0, 190)
+	h.text(Vector2(x + 16, y + 68), str(cartao["txt"]), 19, Hud.DIM.lightened(0.3), "texto", -1, 0, 270)
+	var l: Array = cartao["juizes"]
+	var ord := l.duplicate()
+	ord.sort()
+	var alto_i := l.find(ord[4])
+	var baixo_i := l.rfind(ord[0])
+	for j in 5:
+		if u < 0.25 + 0.22 * j:
+			break
+		var fora := j == alto_i or j == baixo_i
+		var c := Vector2(x + 262 + j * 0.0, y + 24)
+		c.x = x + 256 + j * 30.0
+		h.text(c, num(float(l[j]), 1), 19, Hud.DIM if fora else Hud.WHITE, "numero")
+		if fora and u > 1.5:
+			h.draw_line(c + Vector2(-13, 0), c + Vector2(13, 0), Hud.CORAL, 2.0)
+	if u > 1.5:
+		h.text(Vector2(x + w - 20, y + 60), num(float(cartao["nota"])), 44, Hud.GOLD if float(cartao["nota"]) >= 6.5 else Hud.WHITE, "numero", 1)
+
+
+## Mapa do mar visto de cima: cada linha é uma onda (grossa = grande), a seta marca o pico dela, a cruz o lugar de esperar.
+func _hud_espera(h: Hud, eu: Surfista) -> void:
+	var w := 330.0
+	var ht := 236.0
+	var o := Vector2(h.W - 48.0 - w, h.H - 60.0 - ht)
+	h.slab(Rect2(o, Vector2(w, ht)), Color(Hud.NAVY, 0.80), 16)
+	h.text(o + Vector2(16, 20), "LEITURA DO MAR", 18, Hud.DIM.lightened(0.3), "texto_forte", -1)
+	var zq := s.mar.z_pico
+	var perto := zq + 16.0
+	var longe := zq - 125.0
+	var px := func(x: float) -> float: return o.x + w * 0.5 + clampf(x / 46.0, -1.0, 1.0) * (w * 0.5 - 14.0)
+	var py := func(z: float) -> float: return o.y + 36.0 + (ht - 50.0) * clampf((z - longe) / (perto - longe), 0.0, 1.0)
+	# quem lê bem o mar enxerga o desenho da onda mais cedo
+	var ve := lerpf(45.0, 120.0, clampf(dom(me, "onda") * 0.8 + 0.25 * Ctl.aid(Ctl.Aid.POSITION), 0.0, 1.0))
+	var proxima: AguaMar.Onda = null
+	for k in mini(s.mar.ondas.size(), 8):
+		var q := s.mar.ondas[k]
+		if q.zc < longe or q.zc > perto:
+			continue
+		var tam: float = s.tamanho(q)
+		var y: float = py.call(q.zc)
+		var visto := absf(zq - q.zc) < ve
+		var tipo := Praia.tipo_de(q)
+		var cor: Color = Hud.WHITE
+		if visto:
+			cor = {"abre": Hud.TEAL, "cava": Hud.GOLD, "secao": Hud.WHITE, "gorda": Hud.DIM, "fecha": Hud.CORAL}[tipo]
+		h.draw_line(Vector2(o.x + 14, y), Vector2(o.x + w - 14, y), Color(cor, 0.85), clampf(tam * 2.4 - 1.0, 1.5, 8.0), true)
+		if eu.passou.has(q.id):
+			continue
+		if visto:
+			var c := Vector2(px.call(Praia.pico_de(q)), y - 9.0)
+			h.draw_colored_polygon(PackedVector2Array([c + Vector2(-7, -8), c + Vector2(7, -8), c + Vector2(0, 3)]), cor)
+			var dir_txt := c.x > o.x + w * 0.62
+			h.text(c + Vector2(-14 if dir_txt else 14, -5), "%s m, %s" % [num(tam, 1), Praia.NOMES[tipo]], 17, Hud.WHITE, "texto_forte", 1 if dir_txt else -1, 4)
+			if proxima == null and s.promessa(q) > 0.5:
+				proxima = q
+	for c in cenas:
+		if c.r.modo == "senta":
+			var pt := Vector2(px.call(c.r.x), py.call(c.r.z))
+			h.draw_circle(pt, 7.0 if c.r.i == me else 5.5, Hud.GOLD if c.r.i == me else Hud.CORAL, true, -1, true)
+	var dica_txt := "{dir} rema no pico  ·  {b} joelhinho"
+	if proxima != null:
+		var lx := Praia.pico_de(proxima) + eu.d * Praia.ENTRADA
+		var lz: float = s.espera_z(proxima, lx)
+		var pt := Vector2(px.call(lx), py.call(lz))
+		h.draw_line(pt + Vector2(-8, 0), pt + Vector2(8, 0), Hud.TEAL, 3.0)
+		h.draw_line(pt + Vector2(0, -8), pt + Vector2(0, 8), Hud.TEAL, 3.0)
+		var eta := s.mar.quando(proxima, eu.x, -0.52) - s.mar.t
+		var ruim := absf(lx - eu.x) > 6.0
+		if preferencia(eu) == 2 and riders[rival].remo > 0.25 and eta < 3.0:
+			dica_txt = "O rival rema com a prioridade: deixe passar"
+		elif eta < 1.9:
+			dica_txt = "Segure {a}: reme!" if not ruim else "Longe do pico"
+			h.ring(clampf(1.0 - (eta - 1.0) / 1.0, 0.0, 1.0), eta < 1.75 and eta > 0.6, "a", "Reme na onda")
+		else:
+			dica_txt = ("Reme %s: o pico é ali  ·  " % ("{right}" if lx > eu.x else "{left}") if ruim else "No lugar certo  ·  ") + "onda em %d s" % ceili(eta)
+	h.hint(dica_txt, h.H - 52, 25)
+	if remando(eu):
+		h.bar(Rect2(h.W * 0.5 - 130, h.H - 108, 260, 14), eu.remo, Hud.TEAL, Vector2(-1, -1), Vector2(-1, -1), "Remada")
+
+
+func remando(r: Surfista) -> bool:
+	return r.remo > 0.05
+
+
+func _hud_onda(h: Hud, eu: Surfista) -> void:
+	h.bar(Rect2(h.W * 0.5 - 300, h.H - 108, 270, 14), eu.bal, Hud.TEAL if eu.bal > 0.4 else Hud.CORAL, Vector2(-1, -1), Vector2(-1, -1), "Equilíbrio")
+	h.bar(Rect2(h.W * 0.5 + 30, h.H - 108, 270, 14), (eu.v - 2.0) / 10.0, Hud.GOLD if eu.v > 7.0 else Hud.WHITE, Vector2(-1, -1), Vector2(-1, -1), "Velocidade")
+	var txt := ""
+	if eu.sai_t >= 0.0:
+		txt = "Onda do rival: {up} e saia por cima"
+	elif eu.modo == "ar":
+		txt = "{left}{right} giram  ·  {b} segura a borda  ·  pernas encolhidas no pouso"
+	elif eu.tubo > 0.0:
+		txt = "Fundo demais: {dir} para a frente!" if eu.p > 1.4 else ("{b} freia e fica no tubo" if eu.p < 0.9 else "No ponto: segure a linha")
+		var bx := Rect2(h.W * 0.5 - 150, h.H - 160, 300, 12)
+		h.bar(bx, clampf((eu.p - 0.42) / 1.46, 0.0, 1.0), Hud.TEAL, Vector2(0.18, 0.72), Vector2(0.36, 0.66), "Saída  ·  fundo")
+	elif eu.gap > 12.0:
+		txt = "Ombro fraco: {down} e para trás, cutback até a espuma"
+	elif eu.alto > 0.62 and eu.psi > 0.12:
+		txt = "{a} bate no lábio  ·  {x} aéreo  ·  {a} para a frente: floater"
+	elif eu.alto < 0.35:
+		txt = "Na base: segure {a}, vire com {up} e solte para bombear"
+	elif eu.gap < 5.0 and eu.mar.estado(eu.o, eu.x).cam > 1.7:
+		txt = "Vai tubular: segure {b}"
+	else:
+		txt = "{up} sobe  ·  {down} desce  ·  para a frente acelera, para trás freia"
+	h.hint(txt, h.H - 52, 24)
+	for i in mini(eu.moves.size(), 7):
+		var mv: Dictionary = eu.moves[-1 - i]
+		h.text(Vector2(h.W - 60, h.H * 0.62 + i * 30), "%s  %s" % [mv["nome"], num(float(mv["nota"]), 1)], 23, Hud.WHITE if i > 0 else Hud.GOLD, "texto_forte", 1, 5)
 
 
 func _bot(dt: float) -> void:
-	Ctl.bot_btn = {}
-	Ctl.bot_dir = Vector2.ZERO
-	_bt += dt
-	if mode == "espera":
-		Ctl.bot_btn["a"] = s.mar.quando(o, x, -0.45) - s.mar.t < 0.06
-		return
-	if mode != "onda":
-		return
-	var d := float(s.mar.lado)
-	var gap := _gap()
-	if ride < 6.0 and attempt % 2 == 0:
-		Ctl.bot_btn["b"] = gap < 3.4
-		Ctl.bot_dir = Vector2(-d if gap > 2.4 else d, clampf((col - 142.0) / 20.0, -1, 1))
-		return
-	Ctl.bot_dir = Vector2(d if gap < 5.0 else (-d if gap > 11.0 else 0.0), 1.0 if fmod(_bt, 2.4) > 1.1 else -1.0)
-	if col < CREST + 12.0 and trick.is_empty():
-		Ctl.bot_btn["x" if vx > 8.6 and moves.size() % 3 == 2 else "a"] = true
+	var r := riders[me]
+	r.pensa_e_joga(dt)
+	Ctl.bot_dir = r.inp["dir"]
+	Ctl.bot_btn = {"a": r.inp["a"], "b": r.inp["b"], "x": r.inp["x"]}
+
+
+func rival_mark(_i: int) -> float:
+	return 0.0

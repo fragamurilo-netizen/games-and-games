@@ -1,13 +1,23 @@
-PODIUM - versão 2.5.0 para Windows
+PODIUM - versão 2.7.0 para Windows
 
 1. Extraia o arquivo zip. O programa não tem assinatura digital.
 2. Verifique a origem do pacote e confira o SHA-256 de Podium.exe com o arquivo SHA256.txt.
    Siga as orientações de segurança do Windows ao abrir Podium.exe.
    A primeira abertura demora mais, enquanto a placa de vídeo prepara os materiais.
-3. No menu, "Prova livre" abre qualquer uma das 166 provas direto. Na lista, Q mostra as regras de cada esporte.
+3. No menu, "Prova livre" abre qualquer uma das 322 provas direto. Na lista, Q mostra as regras de cada esporte.
 
 Controles no teclado: WASD anda, Espaço é a ação principal, E, Q e Shift são as outras, C arranca, Esc pausa.
 Controles Xbox, PlayStation e Nintendo funcionam. Os botões podem ser trocados em Opções > Controles.
+
+Novidades desde a 2.5
+- São 322 provas em 54 esportes. Em Prova livre, experimente as novas: decatlo,
+  heptatlo, marcha, revezamentos, quase toda a natação, individual geral da ginástica,
+  arco, bola e maças, omnium, perseguição, contrarrelógio, remo e canoagem em
+  equipe, skiff da vela, florete, sabre, luta greco-romana e duplas de raquete.
+- Em Opções, escolha a edição das regras, de 2008 a 2028.
+- As provas longas aceleram entre uma decisão e outra. A tela avisa quando isso acontece.
+- As arenas abertas têm céu e paisagem de foto do nível Médio para cima, e a chuva
+  chega a mais esportes.
 
 Novidades da 2.5
 - Em Comitê, escolha a prova, o titular e a sessão de treino. Cada dia tem
@@ -36,7 +46,7 @@ Outros recursos
 - Em Música do menu, ouça Costa do Pacífico, Reta final e o tema original.
 
 Outras opções do jogo
-- Almanaque reúne os perfis fictícios das 206 delegações nas 166 provas.
+- Almanaque reúne os perfis fictícios das 206 delegações nas 322 provas.
   Escolha a prova, o país e o atleta. Tab percorre as páginas da ficha.
   Jogar com a delegação abre a preparação da prova livre com esse país.
 - Em Meus atletas, escolha pé e mão dominantes separadamente. Experimente a aba

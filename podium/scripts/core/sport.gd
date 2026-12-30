@@ -164,7 +164,7 @@ func _eyes() -> Array:
 	var a := A()
 	if not is_instance_valid(a) or not a.is_visible_in_tree():
 		return []
-	return [a, f[1], -0.20 if ev.get("script") in ["skate","dirt","race_pace"] else -0.095]
+	return [a, f[1], -0.20 if ev.get("script") in ["skate","dirt","race_pace","race_run"] else -0.095]
 
 
 func _after_pose(_dt: float) -> void:
@@ -335,6 +335,7 @@ func step(dt: float) -> void:
 		return
 	dt *= slow
 	pt += dt
+	Condicao.momento(float(etapa.get("peso", 0.6)), decisivo)
 	if Ctl.hit("cam") and not cam.locked:
 		TvCam.mode = (TvCam.mode + 1) % TvCam.MODES.size()
 		Save.d["opcoes"]["cam"] = TvCam.mode

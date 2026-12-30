@@ -29,7 +29,7 @@ func _ready() -> void:
 			player.prova_uniforme = variant
 			var result := Kits.make(str(ev.get("kit","atletismo")),player)
 			check(result.size() == 2 and result[1].has("top_col"),str(ev.id))
-	check(DB.countries.size() == 206 and disciplines.size() == 53, "catálogo")
+	check(DB.countries.size() == 206 and disciplines.size() == 54, "catálogo")
 	for team: Dictionary in DB.countries:
 		for sport: String in disciplines:
 			check(Collection.CUTS.has(Collection.style(team.cod,sport)),team.cod + " " + sport + " sem corte")
