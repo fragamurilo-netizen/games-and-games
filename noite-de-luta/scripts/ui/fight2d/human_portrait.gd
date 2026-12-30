@@ -684,10 +684,14 @@ static func _skin(img: Image, clean: Image, pts: PackedVector2Array, field: Dict
 				gilt = golden * smoothstep(0.015, 0.075, tone_blue - px[a + 2] / maxf(0.02, px[a])) * smoothstep(0.54, 0.60, v)
 				gleam = maxf(gleam, 0.92 * gilt)
 				lum = lerpf(lum, clampf(lum, 0.90, 1.04), 0.8 * gilt)
-			if not female and (shaven or full < 0.5):
-				# Na lateral da mandíbula, sem barba cheia, sobram falhas de sombra e fio borrado que na luta pareciam
-				# sujeira. O fio que existe ali vem do campo da barba; a pele por baixo fica limpa.
-				var flank := smoothstep(0.070, 0.100, side) * smoothstep(0.60, 0.66, v)
+			if not female:
+				# Na lateral da mandíbula a foto traz falhas de sombra e fio borrado que na luta pareciam sujeira. O fio
+				# que existe ali vem do campo da barba e é riscado na pele; por baixo ela fica limpa.
+				# Um pouco acima, o vão da bochecha vinha com a sombra do estúdio e parecia hematoma.
+				var flank := smoothstep(0.070, 0.100, side) * maxf(smoothstep(0.60, 0.66, v), 0.85 * smoothstep(0.50, 0.55, v))
+				if bald:
+					# Resto de raiz da foto no alto da testa.
+					flank = maxf(flank, 0.8 * smoothstep(0.32, 0.26, v))
 				gleam = maxf(gleam, 0.80 * flank)
 				lum = lerpf(lum, clampf(lum, 0.86, 1.03), 0.85 * flank)
 			for c in 3:

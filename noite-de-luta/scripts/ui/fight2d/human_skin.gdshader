@@ -543,7 +543,7 @@ void fragment() {
 	base *= mix(vec3(1.), vec3(1.05, .92, .90), heat * flush_zone * (.20 + .60 * light_skin) * (.6 + .5 * blot) * (1. - .45 * face));
 	// Pele clara não é de cera: o sangue aparece em manchas largas no peito, no pescoço, nos ombros e nas juntas.
 	// A mão e o pé têm mais sangue que o braço; a barriga e o lado de dentro do braço não veem sol e são mais claros.
-	if (!shoes) {
+	{
 		float mottle = hn(tp * vec3(4.6, 3.7, 4.6) + skin_phase * 33.) * .64 + hn(tp * vec3(12., 10., 12.) + skin_phase * 71.) * .36 - .5;
 		float shins = lower * smoothstep(.05, .5, tp.x);
 		float ruddy = .10 + .34 * flush_zone + .58 * worn + .62 * tips + .12 * shins + .85 * mottle * (.35 + .65 * max(flush_zone, tips));
@@ -625,14 +625,16 @@ void fragment() {
 	// A beira da barba rareia fio a fio; só a barba comprida fecha.
 	float thick = mix(mix(.61, .88, whole_fur), .91, smoothstep(.01, .09, beard_b.w));
 	float grown = mix(clamp(beard * thick, 0., 1.), smoothstep(grit * .55, grit * .55 + .50, beard) * thick, .75 * dots);
-	if (beard_off > .0) {
-		// Fio claro sobre pele clara só se vê fio a fio: cada um tem a sua cor, com a pele limpa no meio.
+	// Na lateral do rosto a barba da foto sai do mapa e nasce aqui, fio a fio; a clara, no rosto inteiro.
+	float strandy = max(beard_off, whole_fur * smoothstep(.070, .100, abs(fuv.x - .5)) * smoothstep(6.95, 6.80, tp.y));
+	if (strandy > .0) {
+		// Cada fio tem a sua cor, com a pele limpa no meio.
 		float lay = hn(vec3(tp.x * 34. + tp.z * 60., tp.y * 26., abs(tp.z) * 74. - tp.x * 30.) + 5. * hn(tp * 6.));
 		float gold_k = smoothstep(.36, .60, lay + .30 * beard - .06);
-		grown = mix(grown, gold_k * smoothstep(.03, .32, beard) * .92, beard_off * mix(.35, 1., near));
+		grown = mix(grown, max(gold_k * smoothstep(.03, .32, beard) * .92, smoothstep(.45, .95, beard) * thick), strandy * mix(.35, 1., near));
 		beard_root *= mix(1., .72 + .95 * hn(tp * vec3(70., 30., 70.) + 9.), beard_off * near);
 	}
-	base = mix(base, beard_root * (beard > .004 ? .70 + .50 * bearded(tp).r : .9), (1. - .8 * scan * (1. - beard_off)) * grown * mix(1., strands, mix(.45, .15, smoothstep(.08, .25, beard_b.w))));
+	base = mix(base, beard_root * (beard > .004 ? .70 + .50 * bearded(tp).r : .9), (1. - .8 * scan * (1. - strandy)) * grown * mix(1., strands, mix(.45, .15, smoothstep(.08, .25, beard_b.w))));
 	if (body_look.z > .02 && COLOR.r < .5) {
 		float chest = spot(vec2(tp.z, tp.y - 4.35), vec2(1.0, .75)) + .75 * spot(vec2(tp.z, tp.y - 2.6), vec2(.16, 1.3));
 		chest *= smoothstep(.4, .9, tp.x) * step(tp.y, 5.7) * body_look.z;
