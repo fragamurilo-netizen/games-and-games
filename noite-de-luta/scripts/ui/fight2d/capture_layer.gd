@@ -531,7 +531,7 @@ func _sheet(i: int, r: Rig2D, hands: Vector2, name: String, cue: Dictionary, sty
 
 
 ## Emenda de dois lances: no quadro da troca o corpo continua de onde estava e só depois cede.
-func join(i: int, part: int, to: Vector3, u: float) -> Vector3:
+func join(i: int, part: int, to: Vector3, u: float, touch := 0.0) -> Vector3:
 	if part == 0:
 		# O quadril do desenho às vezes sobe ou desce de um quadro para o outro. Gente não: acima da
 		# velocidade de quem luta, o corpo inteiro parte de onde estava. Só vale para o salto: a arrancada
@@ -570,7 +570,8 @@ func join(i: int, part: int, to: Vector3, u: float) -> Vector3:
 			if _gap[i].size() != 5:
 				_gap[i].resize(5)
 			_gap[i][part] += offset.limit_length(0.77*u)*(1.0-smoothstep(0.39,1.0,phase))
-	return to + _gap[i][part] if _gap[i].size() == 5 else to
+	# `touch`: no instante do contato a mão precisa estar no alvo, então o que sobrou da emenda sai do caminho.
+	return to + _gap[i][part] * (1.0 - touch) if _gap[i].size() == 5 else to
 
 
 ## Quanto tempo de luta este quadro andou.

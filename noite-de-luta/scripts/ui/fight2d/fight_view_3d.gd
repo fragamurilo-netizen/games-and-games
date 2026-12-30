@@ -1288,8 +1288,9 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	if who >= 0:
 		# A troca de lance não salta: bacia e pescoço partem de onde estavam.
 		var from := [hip, neck]
-		hip = _capture.join(who, 0, hip, Uh)
-		neck = _capture.join(who, 1, neck, Uh)
+		var touch := smoothstep(0.0, 1.0, motion.contact) if motion != null and pair.has("aim") else 0.0
+		hip = _capture.join(who, 0, hip, Uh, touch)
+		neck = _capture.join(who, 1, neck, Uh, touch)
 		var low: Vector3 = hip - from[0]
 		var high: Vector3 = neck - from[1]
 		sh += high
@@ -1364,14 +1365,15 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	# no primeiro jab. Medir a distância depois da emenda e do giro
 	# real do ombro, inclusive na profundidade. Conservar o comprimento
 	# da coluna e levar o peso só até os dedos do pé da frente.
-	if who>=0 and motion!=null and motion.landed and motion.technique in ["jab","direto"] and not r.boxing and pair.has("aim"):
+	if who>=0 and motion!=null and motion.landed and motion.technique in ["jab","direto","direto_corpo"] and not r.boxing and pair.has("aim"):
 		var arm_id := 0 if (motion.strike_side=="n") == (r.dir>0.0) else 1
 		var socket := neck+bc*body.shoulder_offset(arm_id,Uh)
 		var extra := r.dir*StrikeContact.lunge(r,pair,socket).x
 		var front := float(j[r.lead()+"l_an"].x)+r.dir*0.53*Uh
 		if float(cap.firm)>0.001:
 			front = lerpf(front,cap.feet[5].x,float(cap.firm)*smoothstep(0.0,0.5,held))
-		var room := maxf(0.0,(front-hip.x)*r.dir)
+		# Mesmo com o peso já no pé da frente, uns cinco centímetros a mais de bacia ainda fecham o soco no alvo.
+		var room := maxf(0.0,(front-hip.x)*r.dir)+0.26*Uh
 		var press := clampf(extra,-0.30*Uh,minf(room,0.72*Uh))
 		var shift := r.dir*press*smoothstep(0.24,0.95,motion.travel)
 		hip.x += shift
@@ -1510,7 +1512,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 						chain[1] = exact[0]
 						chain[2] = exact[1]
 				if who >= 0:
-					var eased := _capture.join(who, 3 if near else 4, chain[2], Uh)
+					var touch := smoothstep(0.0, 1.0, motion.contact) if motion != null and pair.has("aim") and sd.left(1) == motion.strike_side else 0.0
+					var eased := _capture.join(who, 3 if near else 4, chain[2], Uh, touch)
 					if not eased.is_equal_approx(chain[2]):
 						var exact := Motion.solve(chain[0], chain[1], eased, chain[1] - (chain[0] as Vector3).lerp(chain[2], 0.5), r.upper_arm*Uh*r.reach_k, r.forearm*Uh*r.reach_k, 0.1, 1.0)
 						chain[1] = exact[0]
