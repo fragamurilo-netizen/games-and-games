@@ -99,18 +99,20 @@ func _search(w: GameWorld, ev: FightEvent, seeds: int) -> void:
 ## A luta na tela do jogo, com os nomes e a arena da edição da loja. Sem --janelas só lista os lances
 ## com o número do quadro; com --janelas=a-b,c-d desenha esses quadros. --luta= e --semente= vêm da busca.
 func _fight(w: GameWorld, main: Bout) -> void:
+	w.seed = int(_arg("semente", "1"))
+	await _film_bout(w, w.bouts.get(int(_arg("luta", str(main.id))), main), "luta", _arg("janelas", ""), int(_arg("ate", "9000")))
+
+
+func _film_bout(w: GameWorld, b: Bout, label: String, spans: String, stop: int) -> void:
 	var windows: Array = []
-	for r: String in _arg("janelas", "").split(",", false):
+	for r: String in spans.split(",", false):
 		windows.append([int(r.get_slice("-", 0)), int(r.get_slice("-", 1))])
-	var stop := int(_arg("ate", "9000"))
-	var b: Bout = w.bouts.get(int(_arg("luta", str(main.id))), main)
-	var dir := out_dir.path_join("luta")
+	var dir := out_dir.path_join(label)
 	DirAccess.make_dir_recursive_absolute(dir)
 	AppSettings.fight_view = "octagon3d"
 	AppSettings.fight_quality = 3
 	AppSettings.fight_theater = true
 	AppSettings.fight_speed = 0
-	w.seed = int(_arg("semente", "1"))
 	seed(w.seed)
 	UIManager.goto("hub")
 	UIManager.push("fight", {"bout": b.id, "spectator": true})
