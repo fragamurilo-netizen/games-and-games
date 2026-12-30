@@ -317,6 +317,7 @@ func _graphics(pc: Node, handheld: bool) -> Control:
 	manual.add_child(quality)
 	manual.add_child(UIKit.label("Vale a partir da próxima luta. Em caso de travamentos ou aquecimento, escolha Desempenho.", "Meta", true))
 	card.add_child(UIKit.label(I18n.t("No Máximo e na qualidade manual, a resolução fica fixa. A taxa de quadros depende do aparelho."), "Meta", true))
+	card.add_child(UIKit.button(I18n.t("Abrir o Laboratório"), "GhostButton", UIManager.push.bind("laboratorio")))
 	sync.call()
 	return UIKit.card_panel(card)
 

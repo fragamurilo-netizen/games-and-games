@@ -3445,6 +3445,8 @@ func _process(delta: float) -> void:
 		board.update_feed(brain.bug, _scene == "luta" and not brain._ended, brain.in_replay())
 	_aim(delta)
 	_effects.frame(brain._fx,brain.stains)
+	if LabTuning.on:
+		LabTuning.frame(self)
 	_hud.queue_redraw()
 
 
