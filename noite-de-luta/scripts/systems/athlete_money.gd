@@ -10,6 +10,10 @@ const House := preload("res://scripts/systems/house_money.gd")
 const PARTS := 8
 const STRIKES := 3
 const TICKET_SHARE := 0.25
+## Quem fica sem lutar perde o desconto da equipe: depois de IDLE semanas, a mensalidade sobe uma vez o valor a
+## cada treze, até IDLE_MAX vezes. Lesão não conta, e uma luta zera a contagem.
+const IDLE := 26
+const IDLE_MAX := 6.0
 
 
 static func begin(w: GameWorld, f: Fighter) -> void:
@@ -18,6 +22,7 @@ static func begin(w: GameWorld, f: Fighter) -> void:
 	var left := snappedf(per * 2.0, 100.0)
 	w.athlete["debt"] = {"left": left, "n": PARTS, "due": w.week + House.GAP, "late": 0}
 	w.athlete["dues"] = true
+	w.athlete["dues_from"] = w.week
 	w.add_news("equipe", "%s deve %s à academia que bancou o começo da carreira. São %d parcelas, uma a cada três meses." % [f.display_name(), Fmt.money(left), PARTS], [f.id], true)
 
 
@@ -32,7 +37,15 @@ static func part(w: GameWorld) -> float:
 
 ## Mensalidade da equipe de treino por semana.
 static func dues(w: GameWorld, f: Fighter) -> float:
-	return snappedf(45.0 + f.popularity * f.popularity * 0.2, 5.0) if bool(w.athlete.get("dues", false)) else 0.0
+	return snappedf((45.0 + f.popularity * f.popularity * 0.2) * idle_rate(w, f), 5.0) if bool(w.athlete.get("dues", false)) else 0.0
+
+
+## Quantas vezes a mensalidade normal ele paga por estar parado.
+static func idle_rate(w: GameWorld, f: Fighter) -> float:
+	var idle := w.week - maxi(f.last_fight_week, int(w.athlete.get("dues_from", w.week)))
+	if idle < IDLE or not f.injury.is_empty():
+		return 1.0
+	return minf(IDLE_MAX, 2.0 + floorf(float(idle - IDLE) / float(House.GAP)))
 
 
 ## Aula obrigatória: a academia cobra o atraso no tatame.
@@ -54,8 +67,15 @@ static func _pay(w: GameWorld, f: Fighter, label: String, value: float) -> bool:
 
 static func week(w: GameWorld, f: Fighter) -> void:
 	var fee := dues(w, f)
+	if fee > 0.0 and f.injury.is_empty() and w.week - maxi(f.last_fight_week, int(w.athlete.get("dues_from", w.week))) == IDLE:
+		w.add_news("equipe", "Meio ano sem luta: a equipe de %s dobrou a mensalidade, e ela sobe a cada três meses até a próxima luta." % f.display_name(), [f.id], true)
 	var short := fee > 0.0 and not _pay(w, f, "Mensalidade da equipe de treino", fee)
 	var d := debt(w)
+	if d.is_empty() and short:
+		# Já quitou a dívida antiga, mas ficou sem dinheiro para a equipe: abre uma nova.
+		w.athlete["debt"] = {"left": fee, "n": PARTS, "due": w.week + House.GAP, "late": 0}
+		w.add_news("equipe", "%s não cobriu a mensalidade. A equipe anotou, e a conta volta em parcelas." % f.display_name(), [f.id], true)
+		return
 	if d.is_empty():
 		return
 	if short:

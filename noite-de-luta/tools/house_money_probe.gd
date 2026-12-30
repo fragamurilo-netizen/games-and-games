@@ -2,6 +2,7 @@ extends SceneTree
 ## Dinheiro da academia preso à luta (HouseMoney): parcela, atraso, renegociação, quebra, sócio,
 ## aluguel, embalo, ingressos e marca. Tudo sem girar o sorteio do mundo.
 const House := preload("res://scripts/systems/house_money.gd")
+const Athlete := preload("res://scripts/systems/athlete_money.gd")
 const Plan := preload("res://scripts/systems/cash_plan.gd")
 var failures := 0
 
@@ -182,7 +183,36 @@ func _old() -> void:
 	_check(w.user_team().balance == cash, "atleta não recebe conta de academia")
 
 
+## Modo Atleta: quem fica parado paga mais à equipe, a lesão não conta e a luta zera.
+func _athlete() -> void:
+	var w := _club(-1)
+	w.role = "atleta"
+	var f: Fighter = _bout(w)[1]
+	f.last_fight_week = -999
+	_check(Athlete.dues(w, f) == 0.0, "atleta de carreira antiga não paga mensalidade")
+	Athlete.begin(w, f)
+	var base := Athlete.dues(w, f)
+	_check(base > 0.0, "mensalidade do atleta novo")
+	w.week += Athlete.IDLE - 1
+	_check(Athlete.dues(w, f) == base, "mensalidade antes de meio ano")
+	w.week += 1
+	_check(is_equal_approx(Athlete.idle_rate(w, f), 2.0), "meio ano parado dobra a mensalidade")
+	w.week += 500
+	_check(Athlete.idle_rate(w, f) == Athlete.IDLE_MAX, "teto da mensalidade")
+	f.injury = {"name": "mão", "weeks": 4}
+	_check(Athlete.dues(w, f) == base, "lesionado não paga a mais")
+	f.injury = {}
+	f.last_fight_week = w.week
+	_check(Athlete.dues(w, f) == base, "luta zera a contagem")
+	w.athlete.erase("debt")
+	w.user_team().balance = 0.0
+	Fortuna.spend(f, Fortuna.cash(f))
+	Athlete.week(w, f)
+	_check(is_equal_approx(float(Athlete.debt(w).get("left", 0.0)), base), "mensalidade sem dinheiro vira dívida nova")
+
+
 func _initialize() -> void:
+	_athlete()
 	_installments()
 	_late()
 	_deal()
