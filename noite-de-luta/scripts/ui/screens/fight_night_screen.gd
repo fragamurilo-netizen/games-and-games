@@ -279,7 +279,7 @@ func refresh() -> void:
 			actions.add_child(button)
 		duel.add_child(UIKit.segment([["0","Vermelho"],["1","Azul"],["-1","Assistir"]], str(_side), _select_corner))
 		if not _in_archive:
-			var coach := UIKit.button(I18n.t("Comandar o córner"),"InkButton",_coach,"tactics")
+			var coach := UIKit.button(I18n.t("Comandar o córner"),"GhostButton",_coach,"tactics")
 			coach.name = "Comandar"
 			duel.add_child(coach)
 	duel.add_child(UIKit.setting(I18n.t("Câmera"), UIKit.segment([["2d","2D"],["octagon3d","3D"]], _view, func(key: String): _view = key)))
