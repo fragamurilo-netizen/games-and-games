@@ -59,9 +59,9 @@ const VERMELHO := MesaPresidencia.VERMELHO
 func _contas() -> Control:
 	var livre: float = m.estudio.caixa - m.comprometido()
 	var c := Ui.coluna([], 14)
-	var cima := Ui.linha([], 26)
+	var cima := Ui.linha([], 8 if Ui.cel else 26)
 	for x in [[m.dinheiro(m.estudio.caixa), "em caixa", TINTA if m.estudio.caixa >= 0 else VERMELHO], [m.dinheiro(m.comprometido()), "já prometido às produções", Color("8a5a10")], [m.dinheiro(livre), "livre", VERDE if livre >= 0 else VERMELHO]]:
-		cima.add_child(Ui.cresce(Ui.coluna([Ui.fixa(Ui.tit(x[0], 48), x[2]), Pecas.maquina(x[1], 14, CINZA)], -4)))
+		cima.add_child(Ui.cresce(Ui.coluna([Ui.fixa(Ui.tit(x[0], 28 if Ui.cel else 48), x[2]), Pecas.maquina(x[1].get_slice(" às", 0) if Ui.cel else x[1], 13 if Ui.cel else 14, CINZA, not Ui.cel)], -4)))
 	c.add_child(cima)
 	c.add_child(_ponte())
 	var fs := m.filmes.values().filter(func(f): return f.gasto > 0.0)
@@ -82,7 +82,7 @@ func _contas() -> Control:
 	linhas.add_child(Ui.margem(_linha_conta(null, "Total", m.dinheiro(tg), m.dinheiro(tr), m.dinheiro(tr - tg), VERDE if tr >= tg else VERMELHO), 4, 4, 4, 2))
 	c.add_child(_titulo_papel("Resultado de cada filme"))
 	c.add_child(linhas)
-	var folha := Pecas.folha(rola("contas", Ui.margem(c, 22, 4, 16, 10)), 14, Color("f4ead0"))
+	var folha := Pecas.folha(rola("contas", Ui.margem(c, 20 if Ui.cel else 22, 4, 4 if Ui.cel else 16, 10)), 14, Color("f4ead0"))
 	folha.draw.connect(func():       # margem vermelha de papel contábil
 		for x in [22.0, 26.0]: folha.draw_line(Vector2(x, 2), Vector2(x, folha.size.y - 2), Color(VERMELHO, 0.35), 1.2))
 	var fora := PanelContainer.new()
@@ -99,6 +99,12 @@ static func _titulo_papel(t: String) -> Control:
 
 func _linha_conta(f: Variant, a: String, b: String, c: String, d: String, cor: Color) -> Control:
 	var cab := f == null
+	if Ui.cel:
+		if a == "Filme": return Ui.espaco(1)
+		var t := Ui.cresce(Ui.coluna([Ui.corta(Pecas.maquina_forte(a, 15, TINTA)), Pecas.maquina("%s gastos, %s recebidos" % [b, c], 12, CINZA)], 0))
+		var r := Pecas.maquina_forte(d, 15, cor)
+		r.size_flags_vertical = SIZE_SHRINK_CENTER
+		return Ui.linha(([Poster.novo(m, f, 26)] if f else []) + [t, r], 9)
 	var l := Ui.linha([], 10)
 	if f: l.add_child(Poster.novo(m, f, 22))
 	elif a == "Filme" or a == "Total": l.add_child(Ui.larg(Control.new(), 22 if a == "Filme" else 0))
@@ -156,10 +162,16 @@ func _ponte() -> Control:
 			if i < passos.size() - 1:
 				var ny: float = y.call(ac)
 				for t in int(w * 0.36 / 6.0): c.draw_line(Vector2(q.end.x + t * 6.0, ny), Vector2(q.end.x + t * 6.0 + 3.0, ny), Color(TINTA, 0.5), 1.0)
+			if Ui.cel:     # em pé não cabe a cifra inteira em cima de cada degrau: milhões sem a moeda
+				var mi := float(x[1])
+				var curto := (("%.1f" % mi) if absf(mi) >= 0.95 else "%.2f" % mi).replace(".", ",").replace("-", "−")
+				c.draw_string(forte, Vector2(i * w - 6, a - 6), curto, HORIZONTAL_ALIGNMENT_CENTER, w + 12, 13, cor)
+				c.draw_multiline_string(f, Vector2(i * w, r.end.y + 15), ["Hoje", "Vendas", "Casa", "Filmes", "Juros", "Em 26 sem."][i], HORIZONTAL_ALIGNMENT_CENTER, w, 12, 2, TINTA)
+				continue
 			var txt: String = ("" if x[2] or float(x[1]) <= 0.0 else "+") + m.dinheiro(x[1])
 			c.draw_string(forte, Vector2(i * w - 6, a - 6), txt, HORIZONTAL_ALIGNMENT_CENTER, w + 12, 14, cor)
 			c.draw_multiline_string(f, Vector2(i * w + 2, r.end.y + 16), x[0], HORIZONTAL_ALIGNMENT_CENTER, w - 4, 13, 2, TINTA))
-	return Ui.coluna([_titulo_papel("Próximas 26 semanas, sem contar estreias novas"), c], 2)
+	return Ui.coluna([_titulo_papel("Próximas 26 semanas, em milhões" if Ui.cel else "Próximas 26 semanas, sem contar estreias novas"), c], 2)
 
 
 func _banco() -> Control:
@@ -200,7 +212,38 @@ const SALAS := [Rect2(0.0512, 0.1442, 0.2889, 0.3802), Rect2(0.3556, 0.1442, 0.2
 const SALA_DE := {"roteiro": ["roteiros", 0.2, 0.2, 0.62], "elenco": ["elenco", 0.0, 0.1, 0.78], "producao": ["filmes", 0.2, 0.12, 0.7], "pos": ["montagem", 0.05, 0.12, 0.76], "marketing": ["mercado", 0.14, 0.0, 0.72], "arte": ["atelie", 0.28, 0.14, 0.7]}
 
 
+## Celular: cada sala do prédio vira um andar, com a pintura, as luzes do nível e a obra que o leva adiante.
+func _setores_cel() -> Control:
+	var c := Ui.coluna([Ui.rot("A estrutura custa %s por semana. Cada nível aumenta essa conta." % m.dinheiro(m.custo_fixo()), 14, Ui.CINZA, false, true)], 12)
+	for k in Banco.mercado.departamentos:
+		var d: Dictionary = Banco.mercado.departamentos[k]
+		var n := m.nivel(k)
+		var custo := m.custo_melhoria(k)
+		var sala := Control.new()
+		sala.custom_minimum_size.y = 128
+		sala.clip_contents = true
+		sala.mouse_filter = MOUSE_FILTER_IGNORE
+		sala.add_child(_sala(k, Rect2(0, 0, 1, 1)))
+		var luzes := _lustres(n, Rect2(0, 0, 1, 1))
+		luzes.anchor_bottom = 0.45
+		sala.add_child(luzes)
+		var b := Ui.bot("Ampliar por %s" % m.dinheiro(custo) if n < 5 else "No topo", func():
+			if m.melhorar(k):
+				m.salvar()
+				Cel.treme()
+				jogo.avisar("%s chegou ao nível %d." % [d.nome, m.nivel(k)])
+				jogo.atualizar())
+		b.disabled = n >= 5 or custo > m.estudio.caixa
+		var tx := Ui.coluna([Ui.linha([Ui.cresce(Ui.tit(d.nome, 27)), Ui.rot("nível %d de 5" % n, 14, Ui.legivel(Ui.AMARELO), true)], 8), Ui.rot(d.efeito, 14, Ui.CINZA, false, true), b], 6)
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		var p := Ui.painel(Ui.coluna([sala, Ui.margem(tx, 13, 8, 13, 12)], 0), 0)
+		p.clip_contents = true
+		c.add_child(p)
+	return c
+
+
 func _setores() -> Control:
+	if Ui.cel: return _setores_cel()
 	var predio := Control.new()
 	predio.custom_minimum_size = Vector2(1000, 600)
 	predio.mouse_filter = MOUSE_FILTER_IGNORE

@@ -26,7 +26,8 @@ static func nova(j, avisos_: Array, metas_: Array) -> MesaPresidencia:
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(1180, 560)
+	if Ui.cel: custom_minimum_size = Vector2(0, 1500)
+	else: custom_minimum_size = Vector2(1180, 560)
 	clip_contents = true
 	add_child(Pecas.arte("mesa", true))
 	_p.carta = _carta()
@@ -57,6 +58,9 @@ func _peca(n: String, dentro: Rect2, conteudo: Control) -> Control:
 ## Divide a mesa: carta, livro e bandeja em cima; objetos e recortes embaixo. O livro nunca estica além da própria forma.
 func _arruma() -> void:
 	var s := size
+	if Ui.cel:
+		_arruma_cel(s.x)
+		return
 	if s.x < 100.0: return
 	var pe := clampf(s.y * 0.33, 186.0, 270.0)          # a fileira dos objetos
 	var alto := s.y - pe - 10.0
@@ -77,6 +81,41 @@ func _arruma() -> void:
 	_poe(_p.recortes, Rect2(x + 14.0, gaveta + 14.0, c - 30.0, s.y - gaveta - 26.0))
 	var vao: float = (x - 18.0 - folga) / float(_p.objetos.size())
 	for i in _p.objetos.size(): _poe(_p.objetos[i], Rect2(12.0 + folga * 0.5 + vao * i, s.y - pe, vao, pe - 8.0))
+
+
+## No celular a mesa é comprida: bandeja, os quatro objetos, a carta, o livro com uma folha embaixo da outra e o jornal.
+var _w := 0.0
+func _arruma_cel(w: float) -> void:
+	if w < 100.0 or is_equal_approx(w, _w): return
+	_w = w
+	_empilha_cel()
+	for i in 2:                    # o texto só sabe a altura depois de receber a largura
+		await get_tree().process_frame
+		_empilha_cel()
+
+
+func _empilha_cel() -> void:
+	var w := _w
+	var y := 8.0
+	var alto := 104.0
+	for r in _p.bandeja.find_children("*", "Recado", true, false): alto += maxf(56.0, r.get_combined_minimum_size().y) + 8.0
+	if avisos.is_empty(): alto = 150.0
+	_poe(_p.bandeja, Rect2(4, y, w - 8, alto))
+	y += alto + 12.0
+	var cada := (w - 20.0) * 0.5
+	for i in 4:
+		_poe(_p.objetos[i], Rect2(6 + (cada + 8.0) * (i % 2), y, cada, 146))
+		if i % 2 == 1: y += 158.0
+	alto = maxf(360.0, _p.escrito.get_combined_minimum_size().y / 0.862 + 8.0)
+	_poe(_p.carta, Rect2(10, y, w - 20, alto))
+	y += alto + 14.0
+	alto = _p.livro.get_combined_minimum_size().y
+	_poe(_p.livro, Rect2(10, y, w - 20, alto))
+	y += alto + 16.0
+	alto = _p.recortes.get_child(0).get_combined_minimum_size().y + 6.0
+	_poe(_p.recortes, Rect2(14, y, w - 26, alto))
+	y += alto + 18.0
+	custom_minimum_size.y = y
 
 
 static func _poe(c: Control, r: Rect2) -> void:
@@ -149,6 +188,11 @@ func _livro() -> Control:
 		[["Entrou no ano", m.dinheiro(m.estudio.faturou), VERDE], ["Saiu no ano", m.dinheiro(m.estudio.gastou), VERMELHO], ["Já prometido", m.dinheiro(m.comprometido()), TINTA]], "contas", "Abrir as contas do estúdio")
 	var dir := _folha_livro("Prestígio", str(int(m.estudio.prestigio)), Curva.nova(h.map(func(q): return [int(q.s), float(q.prestigio)]), VERMELHO, m, func(v): return str(int(v)), 100.0),
 		[["Estreias no ano", str(a.filmes), TINTA], ["Bilheteria no ano", m.dinheiro(a.bilheteria), TINTA], ["Fãs do estúdio", fas, TINTA]], "historia", "Abrir a história do estúdio")
+	if Ui.cel:
+		for x in [esq, dir]: x.custom_minimum_size.y = 246
+		var f := Pecas.folha(Ui.coluna([esq, Pecas.linha_fina(), dir], 6), 10, Color("f6ecd2"))
+		add_child(f)
+		return f
 	var c := Ui.linha([Ui.enche(esq), Ui.enche(dir)], 0)
 	c.add_theme_constant_override("separation", 34)
 	return _peca("mesa_livro", Rect2(0.052, 0.062, 0.896, 0.868), c)
@@ -373,7 +417,7 @@ func _recortes() -> Control:
 		fora.draw_rect(Rect2(-8, 0, fora.size.x + 4, fora.size.y - 14), Color("cdbf9d"))
 		fora.draw_set_transform(Vector2.ZERO))
 	var l := Ui.coluna([], 7)
-	var ns := m.noticias.filter(func(x): return x.tipo in ["estudio", "conquista", "producao", "premio"]).slice(0, 12)
+	var ns := m.noticias.filter(func(x): return x.tipo in ["estudio", "conquista", "producao", "premio"]).slice(0, 6 if Ui.cel else 12)
 	for i in ns.size():
 		var t := Ui.fixa(Ui.rot(ns[i].txt, 19 if i == 0 else 15, TINTA, false, true), TINTA)
 		if i == 0:

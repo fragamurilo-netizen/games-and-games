@@ -31,7 +31,7 @@ func _estreias() -> Control:
 	var faixa := []
 	if fs.size() > 1:
 		var tira := Ui.linha([], 8)
-		faixa.append(tira)
+		faixa.append(InicioCel.de_lado(tira) if Ui.cel else tira)
 		for x in fs: tira.add_child(Ui.clicavel(Ui.linha([Poster.novo(m, x, 30), Ui.rot(x.titulo, 15, Ui.TINTA, true)], 8), func(): muda("filme", x.id), x.id == f.id, 5, Ui.PAINEL))
 	if f.data >= 0: return Ui.coluna(faixa + [_marcada()], 12)
 	var P: Dictionary = _plano()
@@ -239,6 +239,7 @@ func _col_conta(P: Dictionary, prev: Dictionary) -> Control:
 
 func _recalcula(P: Dictionary) -> void:
 	_preenche(P, _simular(P))
+	if Ui.cel: jogo.pe_pagina()
 
 
 func _preenche(P: Dictionary, prev: Dictionary) -> void:
@@ -263,7 +264,7 @@ func _preenche(P: Dictionary, prev: Dictionary) -> void:
 			jogo.avisar("%s estreia em %s." % [f.titulo, m.data_txt(P.data)])
 			jogo.atualizar(), true)
 	b.disabled = falta > 0
-	_alvo.add_child(b)
+	_alvo.add_child(Ui.pe(b))
 	if falta > 0: _alvo.add_child(Ui.rot("Faltam %s no caixa." % m.dinheiro(falta), 14, Ui.RUIM))
 	elif prev.custo > m.estudio.caixa - m.comprometido(): _alvo.add_child(Ui.rot("Atenção: %s do caixa já têm destino nas filmagens em andamento." % m.dinheiro(m.comprometido()), 14, Ui.MEDIO, false, true))
 	var mp := Mapa.novo(190)
@@ -279,6 +280,11 @@ func _marcada() -> Control:
 	var falta: int = f.data - m.semana
 	var c := Ui.coluna([Ui.tit(f.titulo, 52), Ui.rot("Estreia em %s, %s." % [m.data_txt(f.data), "na próxima semana" if falta <= 1 else "daqui a %d semanas" % falta], 20, Ui.TINTA), Ui.rot("%s, %s. Campanha: %s." % [Banco.mercado.estreias[f.estreia].nome, String(Bilheteria.ALCANCES[f.alcance][0]).to_lower(), String(Bilheteria.GANCHOS[f.gancho_campanha][0]).to_lower()], 16, Ui.CINZA)], 8)
 	c.size_flags_vertical = SIZE_SHRINK_CENTER
+	if Ui.cel:
+		var capa := Poster.novo(m, f, 236)
+		capa.size_flags_horizontal = SIZE_SHRINK_CENTER
+		for r in c.get_children(): if r is Label: Ui.ao_lado(r, HORIZONTAL_ALIGNMENT_CENTER)
+		return Ui.coluna([Ui.espaco(2), Ui.clicavel(capa, jogo.abrir_filme.bind(f.id), false, 0, Color.TRANSPARENT), c], 16)
 	return Ui.linha([Ui.espaco(), Poster.novo(m, f, 300), c, Ui.espaco()], 40)
 
 
@@ -303,8 +309,21 @@ func _parada() -> Control:
 		var tx := Ui.coluna([Ui.corta(Ui.rot(o.titulo, 16, Ui.AMARELO if o.meu else Ui.TINTA, true)), Ui.linha([Bandeira.no(o.pais, 11), Ui.corta(Ui.rot("%s, %s" % [Banco.genero(o.genero), o.estudio] if o.get("estudio", "") != "" else Banco.genero(o.genero), 13, Ui.CINZA))], 6)], 0)
 		Ui.cresce(tx)
 		tx.size_flags_vertical = SIZE_SHRINK_CENTER
+		if Ui.cel:
+			var renda := Ui.coluna([Ui.ao_lado(Ui.rot(m.dinheiro(x.renda), 15, Ui.TINTA, true)), Ui.ao_lado(Ui.rot("%dª sem. " % x.semanas + mov.text if x.semanas > 1 else "estreia", 12, mov.get_theme_color("font_color")))], 0)
+			renda.size_flags_vertical = SIZE_SHRINK_CENTER
+			var nota := Tomatometro.par(m, o, 13)
+			if nota: tx.add_child(nota)
+			else: tx.add_child(_cx(barra, 116))
+			l.add_child(Ui.clicavel(Ui.linha([Ui.larg(Ui.ao_lado(Ui.tit(str(i + 1), 30, Ui.TINTA if i < 3 else Ui.CINZA), HORIZONTAL_ALIGNMENT_CENTER), 26), Poster.novo(m, o, 44), tx, renda], 9), jogo.abrir_obra.bind(o.id), false, 5))
+			continue
 		l.add_child(Ui.clicavel(Ui.linha([Ui.larg(Ui.ao_lado(Ui.tit(str(i + 1), 30, Ui.TINTA if i < 3 else Ui.CINZA)), 34), Ui.larg(mov, 52), Poster.novo(m, o, 30), tx, _tom(o), _cx(barra, 116), Ui.larg(Ui.ao_lado(Ui.rot(m.dinheiro(x.renda), 15, Ui.TINTA, true)), 96), Ui.larg(Ui.ao_lado(Ui.rot(m.dinheiro(x.total), 14, Ui.CINZA)), 96), Ui.larg(Ui.ao_lado(Ui.rot("%dª sem." % x.semanas, 13, Ui.CINZA)), 60)], 10), jogo.abrir_obra.bind(o.id), false, 4))
 	var cab := Ui.linha([Ui.bot_ic("voltar", func(): muda("atras", int(est.get("atras", 0)) + 1), "Semana anterior", 16), Ui.tit("Semana de " + m.data_txt(s), 28), Ui.bot_ic("avante", func(): muda("atras", maxi(0, int(est.get("atras", 0)) - 1)), "Semana seguinte", 16), Ui.espaco(), Ui.rot("Na semana", 13, Ui.CINZA), Ui.larg(Ui.ao_lado(Ui.rot("Total", 13, Ui.CINZA)), 96), Ui.larg(Control.new(), 76)], 10)
+	if Ui.cel:
+		for q in cab.get_children().slice(3): q.free()
+		Ui.cresce(cab.get_child(1))
+		Ui.ao_lado(cab.get_child(1), HORIZONTAL_ALIGNMENT_CENTER)
+		(cab.get_child(1) as Label).add_theme_font_size_override("font_size", 25)
 	var esq := Ui.coluna([cab, rola("parada", l)], 8)
 	var dir := Ui.coluna([], 18)
 	var hist := []
@@ -366,7 +385,7 @@ func _mundo() -> Control:
 	mp.clique = func(i): muda("iso", i)
 	var ms := [["mercado", "Tamanho do mercado"], ["meu", "Minha bilheteria"], ["incentivo", "Incentivos"]]
 	var esq := Ui.coluna([Ui.linha([Ui.escolha(ms, modo, func(v): muda("ver", v), 14)]), mp], 8)
-	return dividir(_pais(iso, fat), esq, 400)
+	return Ui.coluna([esq, _pais(iso, fat)], 16) if Ui.cel else dividir(_pais(iso, fat), esq, 400)
 
 
 func _pais(iso: String, fat: Dictionary) -> Control:

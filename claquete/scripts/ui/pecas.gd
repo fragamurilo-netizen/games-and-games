@@ -174,6 +174,15 @@ static func pintado(nome: String, dentro: Rect2, conteudo: Control) -> Control:
 	return c
 
 
+## Fio fino de separação no papel.
+static func linha_fina() -> ColorRect:
+	var f := ColorRect.new()
+	f.color = Color(TINTA_PAPEL, 0.25)
+	f.custom_minimum_size.y = 1
+	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return f
+
+
 ## Linha clicável sobre papel: o mouse passa o marca-texto.
 static func linha_papel(filho: Control, acao: Callable, dica := "") -> PanelContainer:
 	var p := PanelContainer.new()

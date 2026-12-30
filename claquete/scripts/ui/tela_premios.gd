@@ -38,24 +38,28 @@ func _estante() -> Control:
 		por[t.id].append(t)
 	var mov := Ui.coluna([], 0)
 	var ts := todos()
-	for i in 4: mov.add_child(Ui.enche(_prateleira(ts.slice(i * 9, i * 9 + 9), por)))
+	var cada := 4 if Ui.cel else 9
+	for i in 36 / cada: mov.add_child(Ui.enche(_prateleira(ts.slice(i * cada, i * cada + cada), por, cada)))
 	var cx := PanelContainer.new()
 	var sb := Ui.caixa(MADEIRA, 6, 14, Color("4c3123"))
 	sb.set_border_width_all(5)
 	cx.add_theme_stylebox_override("panel", sb)
 	cx.add_child(mov)
+	if Ui.cel:
+		sb.set_content_margin_all(7)
+		return Ui.coluna([_placar(meus), cx], 18)
 	return Ui.linha([Ui.enche(cx, 1.0), _placar(meus)], 22)
 
 
-func _prateleira(cs: Array, por: Dictionary) -> Control:
+func _prateleira(cs: Array, por: Dictionary, n := 9) -> Control:
 	var pn := Control.new()
-	pn.custom_minimum_size.y = 160
+	pn.custom_minimum_size.y = 128 if Ui.cel else 160
 	pn.draw.connect(func():
 		var w := pn.size.x
 		var h := pn.size.y
 		pn.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, h - 34), Vector2(0, h - 34)]), PackedColorArray([Color("5b3d28"), Color("5b3d28"), Color("241610"), Color("241610")]))
-		for i in 9:
-			var x := w * (i + 0.5) / 9.0
+		for i in n:
+			var x := w * (i + 0.5) / n
 			pn.draw_polygon(PackedVector2Array([Vector2(x - 13, 2), Vector2(x + 13, 2), Vector2(x + w / 21.0, h - 36), Vector2(x - w / 21.0, h - 36)]), PackedColorArray([Color(1, 0.9, 0.66, 0.4), Color(1, 0.9, 0.66, 0.4), Color(1, 0.85, 0.55, 0.05), Color(1, 0.85, 0.55, 0.05)]))
 			pn.draw_circle(Vector2(x, 2), 3.0, Color("fff3cf"))
 		pn.draw_rect(Rect2(0, h - 36, w, 9), Color("7a5236"))
@@ -67,7 +71,7 @@ func _prateleira(cs: Array, por: Dictionary) -> Control:
 	for c in cs:
 		var g: Array = por.get(c.id, [])
 		var futuro: bool = int(c.desde) > m.ano()
-		var tr := Trofeu.no(c.id, 104, g.is_empty())
+		var tr := Trofeu.no(c.id, 78 if Ui.cel else 104, g.is_empty())
 		tr.size_flags_vertical = SIZE_EXPAND_FILL
 		tr.size_flags_horizontal = SIZE_FILL
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -152,7 +156,19 @@ func _temporada() -> Control:
 		ts.sort_custom(func(a, b): return _falta(a) - a.peso * 0.12 < _falta(b) - b.peso * 0.12)
 		c = ts[0]
 	est.evento = c.id
-	return Ui.coluna([_linha_do_ano(ts, c), Ui.enche(_evento(c))], 14)
+	var regua_ := _linha_do_ano(ts, c)
+	if Ui.cel:      # a régua do ano corre para o lado e abre na semana de hoje
+		regua_.custom_minimum_size.x = 1080
+		var s := InicioCel.de_lado(regua_)
+		s.set_meta("cel_fixo", true)
+		var onde: float = est.get("_x_ano", 1080.0 * (m.semana % 52) / 52.0 - 150.0)
+		(func():
+			await get_tree().process_frame
+			if is_instance_valid(s):
+				s.scroll_horizontal = int(onde)
+				s.get_h_scroll_bar().value_changed.connect(func(v): est._x_ano = v)).call_deferred()
+		return Ui.coluna([s, _evento(c)], 14)
+	return Ui.coluna([regua_, Ui.enche(_evento(c))], 14)
 
 
 ## O ano inteiro numa régua: premiações e festivais na semana em que acontecem.
@@ -206,7 +222,7 @@ func _evento(c: Dictionary) -> Control:
 	if modo == "foi" and ult.is_empty(): modo = "vem"
 	# coluna da estatueta
 	var pal := Control.new()
-	pal.custom_minimum_size = Vector2(280, 262)
+	pal.custom_minimum_size = Vector2(280, 190 if Ui.cel else 262)
 	pal.draw.connect(func():
 		var w := pal.size.x
 		var h := pal.size.y
@@ -286,7 +302,7 @@ func _fila(l: Array, ch: Array, k: String, vence: String) -> Control:
 		if sub != "": t.add_child(Ui.corta(Ui.rot(sub, 13, Ui.CINZA)))
 		if ch.size(): t.add_child(Ui.linha([Ui.barra(ch[i] * 100.0, Ui.destaque if not x.meu else Ui.AMARELO, 6), Ui.rot("%d%%" % int(round(ch[i] * 100)), 13, Ui.TINTA, true)], 6))
 		if ganhou: t.add_child(Pecas.corpo_icone("trofeu", "Venceu", Ui.AMARELO, 14))
-		t.custom_minimum_size.x = 134
+		t.custom_minimum_size.x = 98 if Ui.cel else 134
 		t.size_flags_vertical = SIZE_SHRINK_CENTER
 		var ac: Callable = jogo.abrir_pessoa.bind(x.pessoa) if gente and x.pessoa != "" else jogo.abrir_obra.bind(x.obra)
 		h.add_child(Ui.clicavel(Ui.linha([img, t], 9), ac, ganhou, 5, Ui.PAINEL))
