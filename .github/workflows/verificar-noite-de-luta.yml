@@ -14,10 +14,11 @@ concurrency:
   group: verificar-ndl-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  # As provas são divididas em trabalhos paralelos para o resultado sair em uns 15 minutos. Prova nova vai
+  # para o trabalho mais curto do mesmo assunto.
   verificar:
     runs-on: ubuntu-24.04
-    # Leva uns 23 minutos na máquina rápida e passou de 45 na mais lenta (tudo 1,5 vez mais devagar).
-    timeout-minutes: 70
+    timeout-minutes: 35
     defaults:
       run:
         working-directory: noite-de-luta
@@ -56,6 +57,23 @@ jobs:
           bash tools/ci_run.sh incidentes res://tools/incident_probe.gd -- --n=40 --check
           bash tools/ci_run.sh placar-golpes res://tools/placar_golpes_probe.gd -- --n=80 --check
           bash tools/ci_run.sh corner res://tools/design_shots.gd -- --runner=corner_minute_runner
+  verificar-mundo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: noite-de-luta
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache@v5
+        with:
+          path: ~/.local/bin/godot
+          key: godot-4.7.2-linux-x86_64
+      - name: Preparar o Godot
+        run: |
+          bash tools/setup_godot.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Mundo por um ano (empresário)
         run: bash tools/ci_run.sh mundo-empresario res://tools/world_sim.gd -- --weeks=52
       - name: Mundo por um ano (presidente)
@@ -76,6 +94,23 @@ jobs:
           for s in "${saves[@]}"; do
             bash tools/ci_run.sh "save-$(basename "$s")" res://tools/release_compat_probe.gd -- --in="res://$s"
           done
+  verificar-boxe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: noite-de-luta
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache@v5
+        with:
+          path: ~/.local/bin/godot
+          key: godot-4.7.2-linux-x86_64
+      - name: Preparar o Godot
+        run: |
+          bash tools/setup_godot.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Três espaços de carreira
         run: bash tools/ci_run.sh espacos res://tools/slots_test.gd
       - name: Cenários com objetivo
@@ -99,6 +134,34 @@ jobs:
           bash tools/ci_run.sh boxe-ui-corner res://tools/design_shots.gd -- --runner=boxing_corner_runner
           bash tools/ci_run.sh boxe-ui-voice res://tools/design_shots.gd -- --runner=boxing_voice_runner
           bash tools/ci_run.sh boxe-telas res://tools/design_shots.gd -- --runner=boxing_runner
+      - name: Fotos do Mundo real
+        run: |
+          bash tools/ci_run.sh fotos-reais res://tools/real_photos_test.gd
+          XDG_DATA_HOME="$RUNNER_TEMP/fotos-salvas" bash tools/ci_run.sh fotos-salvas res://tools/design_shots.gd -- --runner=foto_salva_runner
+          bash tools/ci_run.sh trava-fotos res://tools/photo_lock_probe.gd
+          bash tools/ci_run.sh fontes-fotos res://tools/photo_sources_test.gd
+          bash tools/ci_run.sh padrao-retrato res://tools/portrait_standard_test.gd
+          bash tools/ci_run.sh indice-de-rostos res://tools/portrait_cast_probe.gd
+          bash tools/ci_run.sh galeria res://tools/real_photo_gallery_test.gd
+          bash tools/ci_run.sh galeria-tela res://tools/design_shots.gd -- --runner=real_photo_gallery_runner
+          bash tools/ci_run.sh cartel res://tools/record_fetcher_probe.gd
+  verificar-real:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: noite-de-luta
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache@v5
+        with:
+          path: ~/.local/bin/godot
+          key: godot-4.7.2-linux-x86_64
+      - name: Preparar o Godot
+        run: |
+          bash tools/setup_godot.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Mundo real
         run: |
           bash tools/ci_run.sh versao-pessoal res://tools/versao_pessoal_test.gd
@@ -108,6 +171,23 @@ jobs:
           bash tools/ci_run.sh ranking-painel res://tools/ranking_probe.gd -- --semanas=26 --exemplos=0
           bash tools/ci_run.sh casas res://tools/casas_test.gd -- --semanas=8
           bash tools/ci_run.sh carreira-viva res://tools/carreira_viva_test.gd -- --semanas=4
+  verificar-ufc:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: noite-de-luta
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache@v5
+        with:
+          path: ~/.local/bin/godot
+          key: godot-4.7.2-linux-x86_64
+      - name: Preparar o Godot
+        run: |
+          bash tools/setup_godot.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Elenco, agenda e cards do UFC
         run: |
           bash tools/ci_run.sh ufc-carreiras res://tools/ufc_start_probe.gd
@@ -122,22 +202,10 @@ jobs:
           bash tools/ci_run.sh placares res://tools/competition_tv_probe.gd
           bash tools/ci_run.sh nomes-e-trajetorias res://tools/athlete_generation_probe.gd
           bash tools/ci_run.sh fichas res://tools/roster_scale_probe.gd -- --n=250 --seed=2027 --samples=120 --limit-mb=4000
-      - name: Fotos do Mundo real
-        run: |
-          bash tools/ci_run.sh fotos-reais res://tools/real_photos_test.gd
-          XDG_DATA_HOME="$RUNNER_TEMP/fotos-salvas" bash tools/ci_run.sh fotos-salvas res://tools/design_shots.gd -- --runner=foto_salva_runner
-          bash tools/ci_run.sh trava-fotos res://tools/photo_lock_probe.gd
-          bash tools/ci_run.sh fontes-fotos res://tools/photo_sources_test.gd
-          bash tools/ci_run.sh padrao-retrato res://tools/portrait_standard_test.gd
-          bash tools/ci_run.sh indice-de-rostos res://tools/portrait_cast_probe.gd
-          bash tools/ci_run.sh galeria res://tools/real_photo_gallery_test.gd
-          bash tools/ci_run.sh galeria-tela res://tools/design_shots.gd -- --runner=real_photo_gallery_runner
-          bash tools/ci_run.sh cartel res://tools/record_fetcher_probe.gd
   # Os testes de transmissão e da luta podem correr em paralelo com os de save.
   transmissao:
     runs-on: ubuntu-24.04
-    # Leva uns 24 minutos na máquina rápida e passou de 30 na mais lenta.
-    timeout-minutes: 45
+    timeout-minutes: 35
     defaults:
       run:
         working-directory: noite-de-luta
@@ -225,6 +293,23 @@ jobs:
           bash tools/ci_run.sh identidade-facial res://tools/face_identity_3d_probe.gd
           bash tools/ci_run.sh uniforme-boxe-3d res://tools/boxing_kit_3d_probe.gd
           bash tools/ci_run.sh pele-3d res://tools/skin_sheet.gd
+  transmissao-corpo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: noite-de-luta
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache@v5
+        with:
+          path: ~/.local/bin/godot
+          key: godot-4.7.2-linux-x86_64
+      - name: Preparar o Godot
+        run: |
+          bash tools/setup_godot.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Academia, notícias, redes e pesagem
         run: |
           bash tools/ci_run.sh sala res://tools/gym_session_probe.gd
@@ -356,7 +441,8 @@ jobs:
         run: |
           python3 tools/espelho_elenco.py --check
           bash tools/edicao_loja.sh "$RUNNER_TEMP/loja"
-          godot --headless --path "$RUNNER_TEMP/loja" --import
+          # O editor do Godot às vezes aborta ao fechar, com a importação já pronta. A segunda passada precisa sair limpa.
+          godot --headless --path "$RUNNER_TEMP/loja" --import || godot --headless --path "$RUNNER_TEMP/loja" --import
       - name: Jogar na edição da loja
         run: |
           cd "$RUNNER_TEMP/loja"
