@@ -12,6 +12,8 @@ func _run() -> void:
 	get_tree().root.add_child(load("res://scenes/main.tscn").instantiate())
 	await _frames(8)
 	await UIManager.screens_ready()
+	# A página Escola é do painel de ações. O esquema de jogo tem a prova dele (`play_pad_runner`).
+	AppSettings.fight_controls = "painel"
 	var career := GameManager.world
 	var slots := GameManager.save_summary()
 	UIManager.goto("menu")

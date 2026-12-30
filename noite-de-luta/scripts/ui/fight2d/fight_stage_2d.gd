@@ -4167,7 +4167,17 @@ func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: 
 	_restore_damage(fr)
 	capture_tape = fr.get("capture", [])
 	if f > 0.001 and capture_tape.size() == 2 and (nxt.get("capture", []) as Array).size() == 2:
+		var tapes := [capture_tape, nxt.capture]
 		capture_tape = [Capture3D.between(capture_tape[0], nxt.capture[0], f), Capture3D.between(capture_tape[1], nxt.capture[1], f)]
+		# Entre um quadro com os pés presos à lona e outro sem (a queda, a ida ao chão), o peso ainda vale um
+		# pouco: usa os pés do quadro que os tem. Sem eles o boneco perdia a pose na câmera lenta.
+		for i in 2:
+			var pose: Array = capture_tape[i][0]
+			if pose.size() > 6 and (pose[6] as PackedVector3Array).is_empty():
+				for tape: Array in tapes:
+					var kept: Array = tape[i][0]
+					if kept.size() > 6 and not (kept[6] as PackedVector3Array).is_empty():
+						pose[6] = (kept[6] as PackedVector3Array).duplicate()
 	if mirror and capture_tape.size() == 2:
 		capture_tape = capture_tape.map(Capture3D.turned)
 	var all := [rigs[0], rigs[1], ref]

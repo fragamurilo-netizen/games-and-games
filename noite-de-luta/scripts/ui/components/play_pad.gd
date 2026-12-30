@@ -584,6 +584,12 @@ func header_height() -> float:
 	return 0.0
 
 
+## Onde começa a legenda da narração: embaixo do selo do relógio quando ele fica no alto.
+func caption_top() -> float:
+	var wide := size.x > size.y
+	return 120.0 * (size.y if wide else size.x) / 720.0 if _touching() or not wide else 10.0
+
+
 func tray_height() -> float:
 	if size.x > size.y:
 		return 0.0

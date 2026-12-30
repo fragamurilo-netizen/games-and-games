@@ -1976,7 +1976,7 @@ func _decide_table(m: Dictionary, pick: Dictionary) -> void:
 ## Com o painel de lances recolhido, a cabine usa uma única linha na área
 ## segura abaixo do placar. A legenda não participa da entrada por toque.
 func _sync_caption(held: bool) -> void:
-	var show_it := _cinema and not held and not _pad is PlayPad and (_pad != null or AppSettings.theater_score)
+	var show_it := _cinema and not held and not (_pad is PlayPad and (_pad as PlayPad)._dueling()) and (_pad != null or AppSettings.theater_score)
 	var line := _booth.current(_clock) if show_it else ""
 	if line.is_empty() or _stage == null or _stage.direct_stopped():
 		if _caption != null:
@@ -1997,7 +1997,7 @@ func _sync_caption(held: bool) -> void:
 		strip.content_margin_left = 12
 		_caption.add_theme_stylebox_override(&"normal", strip)
 		add_child(_caption)
-	var y: float = _pad.header_height() if _pad != null else 0.0
+	var y: float = 0.0 if _pad == null else ((_pad as PlayPad).caption_top() if _pad is PlayPad else float(_pad.header_height()))
 	if line != _caption.text or _caption.get_meta(&"screen", Vector2.ZERO) != size:
 		_caption.text = line
 		_caption.set_meta(&"screen", size)

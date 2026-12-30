@@ -24,6 +24,8 @@ Abra **Noite de lutas** no menu. O primeiro card vem pronto. Em **Nova noite**, 
 
 ## Comandos
 
+A luta abre com o esquema **Jogo** ([mapa completo, anel de finalização e reprises](LUTA_JOGO.md)). A tabela abaixo é a do **Painel de ações**, que continua em **Pausa > Comandos da luta**.
+
 | Ação | Toque ou mouse | Teclado | Controle padrão Xbox |
 |---|---|---|---|
 | Avançar e recuar | Direcional horizontal | A e D ou setas | Analógico esquerdo ou direcional |
