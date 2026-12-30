@@ -26,7 +26,7 @@ const CUTS := {
 	"vale": Vector2(0.014, 0.0), "sunga": Vector2(0.008, 0.0),
 }
 ## Camadas de fio por nível de qualidade.
-const LAYERS := [5, 8, 14, 18]
+const LAYERS := [5, 7, 14, 18]
 
 var body: Human3D
 var r: Rig2D
