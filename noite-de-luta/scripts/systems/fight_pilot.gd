@@ -39,6 +39,8 @@ var feedback := ""
 var feedback_time := 0.0
 var threat := ""
 var accumulator := 0.0
+## Analógico em direção de tela, para o anel da finalização. INF deixa a barra com a máquina.
+var aim := Vector2.INF
 var _axis := Vector2.ZERO
 var _velocity := Vector2.ZERO
 var _guard_held := false
@@ -110,6 +112,10 @@ func switch_to(player: int) -> void:
 func actions(e: FightEngine, advanced: bool) -> Array[String]:
 	var list: Array[String] = []
 	if e._submission != null:
+		if e.direct_duel != null:
+			if not advanced and side == e.direct_attacker:
+				list.assign(["finalizar", "soltar"])
+			return list
 		if not advanced:
 			list.assign(["apertar", "soltar"] if side == e.direct_attacker else ["escapar", "ponte"])
 		return list
@@ -321,6 +327,21 @@ func tick(e: FightEngine, dt: float) -> void:
 			e._balance_ground(dt)
 			if e._submission == null and _cool[side] <= 0.0 and guard.is_empty():
 				_shift_weight(e, dt)
+	if e.direct_duel != null:
+		_cancel()
+		var grappler := e.direct_attacker
+		if side == grappler and _queued in ["finalizar", "soltar"]:
+			e._submission.response = "soltar" if _queued == "soltar" else ("trocar" if e.direct_duel.can_switch() else "")
+		_queued = ""
+		var let_go: bool = e._submission.response == "soltar"
+		e._tick_duel(dt)
+		if e._submission == null:
+			if not e.finished and not let_go:
+				_after_escape(e, grappler)
+			reset_position(e)
+			# Os dois respiram antes da próxima decisão.
+			_shared = maxf(_shared, 0.55)
+		return
 	if e._submission != null:
 		_cancel()
 		if not _queued.is_empty():

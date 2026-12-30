@@ -678,9 +678,16 @@ class Submission:
 	var next := 0
 	var wait := 0.80
 	var response := ""
+	## A disputa no anel, quando a luta está nas mãos do jogador.
+	var duel: SubDuel
+	var quiet := 0.0
 
 
 var _submission: Submission
+## A tela liga o anel. Sem ele, o controle direto resolve a chave por ajustes.
+var ring_subs := false
+var direct_duel: SubDuel:
+	get: return _submission.duel if _submission != null else null
 var direct_submission: String:
 	get: return _submission.sid if _submission != null else ""
 var direct_attacker: int:
@@ -703,6 +710,10 @@ func set_control(side: int) -> void:
 	if side == control_side:
 		return
 	if side not in [0, 1]:
+		# Quem larga o controle no meio do anel deixa o árbitro com os ajustes comuns.
+		if direct_duel != null:
+			_submission.duel = null
+			_submission.wait = 0.60
 		_paused_pilot = _pilot
 		_pilot = null
 		return
@@ -750,6 +761,12 @@ func direct_state() -> Dictionary:
 		"side": control_side, "pos": pos, "gpos": gpos, "dist": dist, "space": space,
 		"lane": lane, "angle": angle_edge, "cage": cage, "mover": mover, "move": movement,
 		"guard": direct_guard, "check_left": _pilot._striking.raised, "range": direct_range, "stance": direct_stance(), "stances": [_stance(0), _stance(1)]}
+
+
+## Analógicos em direção de tela, para a disputa no anel. INF devolve a barra à máquina.
+func direct_aim(v: Vector2) -> void:
+	if _pilot != null:
+		_pilot.aim = v
 
 
 func direct_grip() -> float:
@@ -4575,6 +4592,11 @@ func _sub_attempt(i: int, sid: String, announced: bool = false, depth: int = 0) 
 		bonus += 0.07
 	var p_lock := clampf((LOCK - squeeze_fatigue * 0.08 + (off - dfn) / 130.0 + bonus + (1.0 - float(s[o]["st"])) * 0.15 + float(s[o]["rock"]) * 0.25) * lerpf(1.0, _round_danger(), 0.5) * lerpf(1.0, sub_factor, 0.7), 0.03, 0.78)
 	_spend(i, 0.018)
+	if ring_subs and _pilot != null:
+		# No anel a maioria das entradas vira disputa. Quem já segurava a transição fecha a porta.
+		p_lock = clampf(0.74 + p_lock * 0.5, 0.40, 0.97)
+		if o == control_side and direct_guard in ["guarda", "pesar", "enquadrar"]:
+			p_lock *= 0.62
 	if rng.randf() >= p_lock:
 		if narrate or reel != null:
 			_beat("fin", i, {"sub": sid, "lock": false, "chain": depth})
@@ -4617,6 +4639,105 @@ func _sub_attempt(i: int, sid: String, announced: bool = false, depth: int = 0) 
 	hold.leverage = leverage
 	hold.balance = balance
 	_submission = hold
+	if ring_subs and _pilot != null:
+		var edge := (off - dfn) / 62.0 + 1.5 * bonus + 0.55 * (float(s[i]["st"]) - float(s[o]["st"])) + 0.50 * float(s[o]["rock"]) + 0.16 * leverage
+		hold.duel = SubDuel.new()
+		hold.duel.setup(i, edge, clampf(0.45 * _savvy(i) + 0.0055 * off, 0.0, 1.0),
+			clampf(0.45 * _savvy(o) + 0.0055 * dfn, 0.0, 1.0), rng)
+		hold.duel.may_switch = not _next_hold(i, sid).is_empty()
+
+
+## A chave que o mesmo encaixe oferece a partir daqui, da mais treinada para a menos.
+func _next_hold(i: int, sid: String) -> String:
+	var best := ""
+	var weight := -1.0
+	var subs: Dictionary = prof[i]["subs"]
+	for nx: String in SUB_CHAIN.get(sid, []):
+		if gpos not in (Styles.sub(nx).get("top" if i == top else "bottom", []) as Array):
+			continue
+		var w := float(subs.get(nx, 0.0)) + (1.0 if nx == sigs[i] else 0.0)
+		if w > weight:
+			weight = w
+			best = nx
+	return best
+
+
+## Só a luta jogada passa por aqui. O fim é do árbitro, o caminho até ele é dos dois analógicos.
+func _tick_duel(dt: float) -> void:
+	var hold := _submission
+	var duel := hold.duel
+	var i := hold.attacker
+	var o := 1 - i
+	var sid := hold.sid
+	if hold.response == "soltar":
+		_submission = null
+		_beat("escapa", o, {"sub": sid})
+		_log(i, "chao", _say(["{a} solta o encaixe para manter a posição."], i))
+		return
+	var could := duel.can_switch()
+	var aim := [Vector2.INF, Vector2.INF]
+	if control_side == i:
+		aim[0] = _pilot.aim
+	else:
+		aim[1] = _pilot.aim
+	var worn := [float(duel.spent[0]), float(duel.spent[1])]
+	duel.step(dt, aim, rng)
+	# Girar cobra dos dois. Prender alguém também cansa o antebraço.
+	_spend(i, dt * 0.0055 + maxf(0.0, float(duel.spent[0]) - float(worn[0])) * 0.045)
+	_spend(o, dt * (0.0045 + 0.0050 * duel.cover) + maxf(0.0, float(duel.spent[1]) - float(worn[1])) * 0.045)
+	_grip_load[i] = minf(1.0, float(_grip_load[i]) + dt * 0.034)
+	_grip_load[o] = minf(1.0, float(_grip_load[o]) + dt * 0.024)
+	if duel.can_switch() and not could and i != control_side:
+		var flow := 0.16 + _at(i, "finalizacao") / 260.0 + 0.16 * maxf(_tr(i, "guard"), maxf(_tr(i, "back"), _tr(i, "legs")))
+		if rng.randf() < flow:
+			hold.response = "trocar"
+	if hold.response == "trocar":
+		hold.response = ""
+		var nxt := _next_hold(i, sid)
+		if duel.can_switch() and not nxt.is_empty():
+			var to := Styles.sub(nxt)
+			_log(i, "fin", "%s não desiste: perde %s e emenda %s%s!" % [f[i].short_name(), String(Styles.sub(sid).get("name", sid)), "um " if String(to.get("art", "a")) == "o" else "uma ", String(to.get("name", nxt))])
+			hold.sid = nxt
+			hold.depth += 1
+			hold.quiet = 0.0
+			duel.change_hold()
+			duel.may_switch = duel.may_switch and hold.depth < 2 and not _next_hold(i, nxt).is_empty()
+			(round_stats.back() as Array)[i]["sub_att"] += 1
+			s[i]["total"]["sub_att"] += 1
+			_beat("fin", i, {"sub": nxt, "lock": true, "chain": hold.depth})
+			return
+	hold.quiet += dt
+	if hold.quiet >= 0.80:
+		hold.quiet = 0.0
+		hold.next += 1
+		_beat("aperta", i, {"sub": sid, "n": hold.next, "of": hold.next + 1, "response": "apertar" if duel.cover > 0.5 else ("escapar" if duel.cover < 0.1 else ""),
+			"tension": snappedf(duel.meter, 0.01), "leverage": snappedf(duel.cover * 1.2 - 0.6, 0.01)})
+		if hold.next == 2 and narrate:
+			_log(o, "info", _say(["{b} briga com as mãos e não bate!", "{a} ajusta e aperta mais. {b} resiste!", "{b} está em apuros, mas segue lutando."], i))
+	if duel.tapped():
+		_submission = null
+		_end_submission(i, sid, 2, true)
+	elif duel.escaped():
+		_submission = null
+		var clean := duel.clean_escape()
+		var below := i != top
+		_end_submission(i, sid, 2, false)
+		if clean and not finished and pos == "chao" and top != -1 and (i != top) == below:
+			_punish_miss(i)
+
+
+## A defesa que quase não deixou encostar troca de lugar com quem se jogou na chave.
+func _punish_miss(i: int) -> void:
+	var o := 1 - i
+	if i == top:
+		top = o
+		gpos = "guarda"
+		(round_stats.back() as Array)[o]["rev"] += 1
+		s[o]["total"]["rev"] += 1
+		_beat("raspa", o)
+		_log(o, "chao", "%s aproveita a defesa e inverte a posição." % f[o].short_name())
+	elif gpos != "costas":
+		_advance(o)
 
 
 ## O primeiro aperto leva 0,8 s. Depois cada ajuste ocupa seu próprio
@@ -4629,9 +4750,6 @@ func _tick_submission(dt: float) -> void:
 	var i := hold.attacker
 	var o := 1 - i
 	var sid := hold.sid
-	var name := String(Styles.sub(sid).get("name", sid))
-	var art := "a" if String(Styles.sub(sid).get("art", "a")) == "a" else ""
-	var rs: Array = round_stats.back()
 	var depth := hold.depth
 	var squeezes := hold.count
 	var leverage := hold.leverage
@@ -4704,6 +4822,15 @@ func _tick_submission(dt: float) -> void:
 			hold.balance = balance
 			_submission = hold
 			return
+	_end_submission(i, sid, depth, tapped)
+
+
+## Bateu, apagou ou escapou. Serve à conta por ajustes e ao anel.
+func _end_submission(i: int, sid: String, depth: int, tapped: bool) -> void:
+	var o := 1 - i
+	var rs: Array = round_stats.back()
+	var name := String(Styles.sub(sid).get("name", sid))
+	var art := "a" if String(Styles.sub(sid).get("art", "a")) == "a" else ""
 	if tapped:
 		var how := _sub_end(i, o, sid)
 		var det := "finalização (%s)" % name
