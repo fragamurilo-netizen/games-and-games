@@ -12,6 +12,9 @@ uniform float house = 1.;
 uniform vec3 light : source_color = vec3(.6, .72, 1.);
 uniform float soft = 1.;
 uniform float pairs = 1.;
+const vec2 SHEET = vec2(24., 5.);
+uniform float boo = 0.; // quanto do público vaia agora
+uniform float cage = 1.; // luz da jaula que alcança a arquibancada
 varying vec3 at;
 varying flat float row;
 varying flat float far;
@@ -39,6 +42,15 @@ void vertex() {
 	pool = .51 + .30 * cos(a * 9. - at.y * .033) + .19 * sin(a * 14. + .78);
 }
 
+// Camisa cinza, preta ou branca ganha outra cor por pessoa. Pele e roupa já colorida ficam como estão.
+vec3 wardrobe(vec3 c, float pick, float on) {
+	float top = max(c.r, max(c.g, c.b));
+	float gray = 1. - smoothstep(.16, .36, (top - min(c.r, min(c.g, c.b))) / max(.004, top));
+	vec3 dye = pick < .22 ? vec3(1.30,.46,.42) : (pick < .40 ? vec3(.48,.72,1.40) : (pick < .52 ? vec3(.55,1.12,.72) :
+		(pick < .62 ? vec3(1.35,1.02,.50) : (pick < .78 ? vec3(1.6) : vec3(.72)))));
+	return mix(c, vec3(dot(c, vec3(.25,.62,.13))) * dye, gray * on * .78);
+}
+
 vec4 person(float id, float local, float v, vec2 dx, vec2 dy, out float who) {
 	who = hash(id * 1.37 + row * 57.31);
 	float mood = hash(id * 2.71 + row * 13.7);
@@ -47,19 +59,20 @@ vec4 person(float id, float local, float v, vec2 dx, vec2 dy, out float who) {
 	float up = step(.20 + mood * .62 + far * .08, reaction.y);
 	float beat = sin(reaction.x * (4.3 + 3.8 * pace) + who * 6.283) * (1. - still);
 	float pose = up > .5 ? (pace < .62 ? 2. : 3.) : (mood < .55 ? 0. : 1.);
+	if (boo > .01 && hash(id * 4.1 + row * 3.3) < boo) pose = 4.;
 	float lean = .15 * (pace - .5) + .06 * beat * up;
 	float u = (local + lean * v) / (2.17 + .40 * mood) + .5;
 	if (hash(id + row) > .5) u = 1. - u;
 	float y = 1. - v * (.889 + .202 * pace) + max(0., beat) * .05 * up;
 	if (u < .02 || u > .98 || y < .012 || y > .988) return vec4(0.);
-	vec2 cell = vec2(floor(who * 15.999), pose);
-	return textureGrad(people, (cell + vec2(u, y)) / vec2(16., 4.), dx, dy);
+	vec2 cell = vec2(floor(who * 23.999), pose);
+	return textureGrad(people, (cell + vec2(u, y)) / SHEET, dx, dy);
 }
 
 void fragment() {
 	float focus = clamp(soft + tele * .56, 1., 2.28 + tele * .43);
-	vec2 dx = vec2(dFdx(UV.x) / 2.35, -dFdx(UV.y)) / vec2(16., 4.) * focus;
-	vec2 dy = vec2(dFdy(UV.x) / 2.35, -dFdy(UV.y)) / vec2(16., 4.) * focus;
+	vec2 dx = vec2(dFdx(UV.x) / 2.35, -dFdx(UV.y)) / SHEET * focus;
+	vec2 dy = vec2(dFdy(UV.x) / 2.35, -dFdy(UV.y)) / SHEET * focus;
 	if (gap > 0. && at.x < -17. && abs(at.z) < gap && at.y > span.x - 1. && at.y < span.y) discard;
 	float lane = abs(fract(sector) - .5);
 	if (sector >= 0. && lane < .057) discard;
@@ -77,6 +90,7 @@ void fragment() {
 	}
 	if (c.a < .34) discard;
 	float shirt = hash(seat * 3.3 + row * 7.9);
+	c.rgb = wardrobe(c.rgb, hash(seat * 6.7 + row * 2.3), 1.);
 	vec3 tint = mix(vec3(1.), light, .18 + .32 * far) * COLOR.rgb;
 	float luma = dot(c.rgb, vec3(.24,.66,.10));
 	vec3 pigment = mix(c.rgb, vec3(luma), .31 + .28 * haze);
@@ -89,6 +103,12 @@ void fragment() {
 	col = mix(air + vec3(.044,.048,.056), col + air * .82, .48 + .52 * edge);
 	col += (.019 + .064 * pool * pool) * vec3(.72,.82,1.);
 	col *= house * (1. - .19 * tele);
+	// A jaula acesa é a maior fonte da casa: o lado virado para ela aparece, e cai com a distância.
+	float gone = max(0., length(at.xz) - 30.) / 46.;
+	float chest = smoothstep(.12, .62, UV.y);
+	col += pigment * vec3(1., .98, .94) * (.70 + .45 * shirt) * cage * mix(.16, .52, chest) / (1. + gone * gone);
+	// Luz fria da treliça de trás rebatendo em ombros e cabelos.
+	col += pigment * light * cage * .085 * chest * (.35 + pool);
 	// O celular ilumina o rosto por um instante. Cada tela tem seu próprio ciclo.
 	float phone = step(.944 - .06 * reaction.y, hash(seat * 5.1 + row * 3.7));
 	if (phone > .5) {

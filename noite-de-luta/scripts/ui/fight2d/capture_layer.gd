@@ -442,7 +442,8 @@ static func between(a: Array, b: Array, f: float) -> Array:
 			feet = feet.duplicate()
 			for n in feet.size():
 				feet[n] = feet[n].lerp(there[n], f)
-		elif f > 0.5:
+		elif feet.is_empty() or (f > 0.5 and not there.is_empty()):
+			# Um dos quadros pode vir sem os pés gravados (nocaute, chute). Valem os do outro enquanto `firm` sobe ou some.
 			feet = there
 		# O resíduo da passagem entre duas poses muda a cada amostra.
 		# Um degrau no meio do intervalo fica evidente em câmera lenta.

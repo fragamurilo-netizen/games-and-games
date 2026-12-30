@@ -44,6 +44,10 @@ static var perf_panel: bool = false
 ## Luta 2D com imagem de cinema (foco do fundo, luz de cima, suor, cor e cortes de câmera).
 ## Desligado fica o desenho simples, mais leve para celulares fracos.
 static var cinema: bool = true
+## Imagem da luta 3D: automática (limpa ao controlar o lutador, de transmissão ao assistir), sempre limpa ou
+## sempre de transmissão.
+enum FightImage { AUTO, CLEAN, BROADCAST }
+static var fight_image := FightImage.AUTO
 ## Os perfis substituem temporariamente a qualidade e o teto manuais.
 ## As duas plataformas mantêm escolhas independentes se settings.cfg for copiado.
 enum GraphicsProfile { AUTO, DETAIL, SPEED, MAXIMUM }
@@ -139,6 +143,7 @@ static func _read(path: String = PATH) -> void:
 	fight_quality = clampi(int(cfg.get_value("jogo", "qualidade_lutas", -1)), -1, 3)
 	cover_filter = clampi(int(cfg.get_value("jogo", "filtro_capa", 1)), 0, 2)
 	cinema = bool(cfg.get_value("jogo", "cinema", cinema))
+	fight_image = clampi(int(cfg.get_value("jogo", "imagem_luta", 0)), 0, 2) as FightImage
 	last_slot = clampi(int(cfg.get_value("jogo", "last_slot", last_slot)), 1, 3)
 	appearance = String(cfg.get_value("jogo", "appearance", appearance))
 	if appearance not in APPEARANCES:
@@ -185,6 +190,7 @@ static func save_settings(path: String = PATH) -> void:
 	cfg.set_value("jogo", "estilo_retratos", portrait_style)
 	cfg.set_value("jogo", "arte_cartazes", poster_art)
 	cfg.set_value("jogo", "cinema", cinema)
+	cfg.set_value("jogo", "imagem_luta", int(fight_image))
 	cfg.set_value("jogo", "perfil_pc", pc_profile)
 	cfg.set_value("jogo", "perfil_celular", mobile_profile)
 	cfg.set_value("jogo", "qualidade_lutas", fight_quality)

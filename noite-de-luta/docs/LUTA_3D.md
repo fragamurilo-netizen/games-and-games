@@ -15,6 +15,7 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
 | --- | --- |
 | Cena, câmeras, luz, árbitro, poses | `fight_view_3d.gd`, `arena_light.gd` |
 | Arena, público, LED | `arena_bowl.gd`, `arena_set.gd`, `bowl_3d.gdshader`, `led_3d.gdshader` |
+| Telões com a luta ao vivo | `jumbotron_3d.gd`, `jumbotron_3d.gdshader`, placar em `arena_board_3d.gd` |
 | Captura na guarda e nos socos, guarda por atleta (`OWN`), bacia assentada | `capture_layer.gd` |
 | Passos: procura na gravação o andar que a luta pede | `footwork_3d.gd` |
 | Chutes gravados: perna, pé de apoio e mira | `kick_layer_3d.gd` (o trecho e o tronco saem de `Capture.kick`) |
@@ -81,6 +82,30 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
   acompanha; em sinal, contagem, separação, revista e anúncio a pose do desenho manda sozinha.
 - Mãos do árbitro: `ref_hands_apart()` diz quando ele não toca em ninguém; aí cada mão fica na frente do próprio
   quadril. Na linha do meio as duas se encontravam.
+
+## Arena acesa, telões e imagem da transmissão
+
+- A jaula é a maior fonte de luz da casa. A plateia recebe essa luz pela distância até a plataforma: `spill` em
+  `stands_3d.gdshader` (piso), `cage` em `bowl_3d.gdshader` (arquibancada) e `veil` em `arena_shell.gdshader`
+  (estrutura). `fine` liga o contraluz de cabeça e ombro, só do nível Alto para cima. O fundo não pode voltar ao preto.
+- `Jumbotron3D` pendura os telões na treliça e mostra o sinal que está no ar: copia a textura da própria luta para um
+  `SubViewport` 2D pequeno (`FEED`), a cada `EVERY` quadros. A arena não é desenhada duas vezes. O telão do lado da
+  câmera sai da frente (`frame`), e o do corredor some na entrada.
+- `AppSettings.fight_image` (Opções, Imagem da luta 3D): automática, limpa ou transmissão. `_wants_air` decide na
+  automática: limpa enquanto a pessoa controla o lutador, transmissão ao assistir, na reprise e no evento. Muda lente,
+  foco, brilho, vinheta e resposta do sensor (`air` em `broadcast_grade.gdshader`).
+- `_develop` escreve a exposição (`_env.tonemap_exposure`) a cada quadro: fecha quando a lona enche o quadro visto de
+  cima e abre no plano geral da arena.
+- O assalto abre com a grua no alto (`_opening`) e o intervalo com a arena inteira por `ARENA_S` segundos.
+- Gente em volta da jaula: `ArenaSet.PRESS` e a folha `imprensa.png` (12 pessoas), que sai de
+  `tools/corpo3d/assar_imprensa.gd`.
+- Torcida: `torcida.png` tem 24 pessoas em 5 poses (a linha 4 é a vaia) e sai de `tools/corpo3d/assar_torcida.gd`. Os
+  dois shaders (`stands_3d` e `bowl_3d`) leem a mesma grade em `SHEET`: mudou a folha, mude os dois. `wardrobe` tinge a
+  camisa cinza de cada pessoa. Vaia (`_booing`): na punição do árbitro e depois de `BOO_AFTER` segundos sem ação. É só
+  imagem, não mexe na luta.
+- A borda da sombra é definida por nível em `_build_world` (`directional_soft_shadow_filter_set_quality`). O padrão do
+  Godot no celular é a borda dura.
+- Fotos iguais para comparar: `tools/arena_fotos.gd` (`--tomadas`, `--sede`, `--ring`, `--imagem`, `--qualidade`, `--vaia`).
 
 ## Tranco, cambaleio e sangue
 

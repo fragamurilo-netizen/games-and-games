@@ -21,6 +21,10 @@ var lower := 22
 var upper := 14
 var roof := 125.0
 var mats: Array[ShaderMaterial] = []
+## Altura e meia largura da treliça de luz, e o material dos feixes.
+var rig_y := 43.0
+var rig_half := 39.0
+var beam: ShaderMaterial
 
 const ROW_D := 4.0
 const LOWER_H := 2.0
@@ -339,20 +343,22 @@ func _grid() -> void:
 	var low := house.low_roof()
 	var y := 30.0 if low else 43.0
 	var half := apothem + (9.0 if low else 18.0)
-	var truss := view._shell_material(Color("#4A4E58"))
+	rig_y = y
+	rig_half = half
+	var truss := view._shell_material(Color("#6A707C"))
 	for off: float in [0.0, 2.2]:
 		for k in 4:
 			var a := PI * 0.5 * k
-			_put(ArenaSet._box(half * 2.0, 0.34, 0.34), truss, Vector3(sin(a) * half, y + off, cos(a) * half), a)
+			_put(ArenaSet._box(half * 2.0, 0.5, 0.5), truss, Vector3(sin(a) * half, y + off, cos(a) * half), a)
 	for k in 4:
 		var a := PI * 0.5 * k
 		for n in 14:
-			var brace := _put(ArenaSet._box(0.2, 2.9, 0.2), truss, Vector3(sin(a) * half, y + 1.1, cos(a) * half) + Vector3(cos(a), 0, -sin(a)) * half * (n / 6.5 - 1.0), a)
+			var brace := _put(ArenaSet._box(0.26, 2.9, 0.26), truss, Vector3(sin(a) * half, y + 1.1, cos(a) * half) + Vector3(cos(a), 0, -sin(a)) * half * (n / 6.5 - 1.0), a)
 			brace.rotate_object_local(Vector3.BACK, 0.72 if n % 2 == 0 else -0.72)
 	var lamp := StandardMaterial3D.new()
 	lamp.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	lamp.albedo_color = Color(1.0, 0.98, 0.92)
-	var beam := ArenaSet.beam_material(Color("#FFF1DA"))
+	beam = ArenaSet.beam_material(Color("#FFF1DA"))
 	beam.set_shader_parameter("power", 0.11)
 	var cone := CylinderMesh.new()
 	cone.top_radius = 0.5
@@ -378,7 +384,12 @@ func _grid() -> void:
 			var x := d.cross(Vector3.FORWARD).normalized()
 			ray.transform = Transform3D(Basis(x, d, x.cross(d).normalized()), (at + target) * 0.5)
 			view._venue.add_child(ray)
-	view._cluster(view._venue, ArenaSet._box(1.7, 0.7, 1.0), view._lit(Color.WHITE), bulbs)
+	# Painéis largos virados para a jaula, dentro da carcaça preta, como os da transmissão.
+	var cans := []
+	for b: Array in bulbs:
+		cans.append([(b[0] as Vector3) + Vector3.UP * 0.62, Color("#0B0C0F"), b[2]])
+	view._cluster(view._venue, ArenaSet._box(3.3, 1.0, 2.3), view._lit(Color.WHITE), cans)
+	view._cluster(view._venue, ArenaSet._box(2.9, 0.34, 1.9), view._lit(Color.WHITE), bulbs)
 	# Fundo do prédio: parede até o teto e o teto fechado, para o céu das luzes nunca aparecer.
 	var shell := SurfaceTool.new()
 	shell.begin(Mesh.PRIMITIVE_TRIANGLES)
