@@ -13,6 +13,7 @@ const TRUNK_ROOM := 1.1
 ## Velocidade máxima da correção no corpo a corpo, em U por segundo.
 const EASE := 15.0
 
+const ROOTS := [0, 3, 6, 10]
 ## Amostras ao longo de cada osso: [osso, posição].
 const ARM_MARKS := [[0, 0.32], [0, 0.65], [0, 1.0], [1, 0.45], [1, 0.85], [2, 1.0], [2, 2.0]]
 const LEG_MARKS := [[0, 0.40], [0, 0.72], [0, 1.0], [1, 0.33], [1, 0.66], [1, 0.95], [2, 0.0], [2, 0.5], [2, 1.0], [2, 1.38]]
@@ -249,14 +250,21 @@ static func solve(figs: Array, amount: float, trunk: bool, dt: float, tick: int)
 			if not _trunks(pair[0], pair[1]):
 				break
 	var touches := 0
+	var warm := false
+	if trunk:
+		for i in 2:
+			warm = _resume(pair[i]) or warm
 	for n in (PASSES + 4 if trunk else PASSES):
 		var found := 0
+		if warm and n < PASSES:
+			for i in 2:
+				_pull(pair[i])
 		if trunk and n > 0:
 			_trunks(pair[0], pair[1])
 		for i in 2:
 			found += _limbs(pair[i], pair[1 - i], trunk)
 		found += _crossings(pair[0], pair[1], trunk)
-		if found == 0:
+		if found == 0 and not (warm and n < PASSES):
 			break
 		touches += found
 		for i in 2:
@@ -268,6 +276,30 @@ static func solve(figs: Array, amount: float, trunk: bool, dt: float, tick: int)
 			_apply(pair[i])
 			touches += 1
 	return touches
+
+
+## No corpo a corpo a conta parte de onde o corpo estava no quadro anterior, e não da pose do lance: assim a
+## perna que estava de um lado do tronco contorna por esse lado, em vez de aparecer do outro.
+static func _resume(s: Fighter3) -> bool:
+	var last: Dictionary = s.f.get("parting", {})
+	if last.is_empty():
+		return false
+	s.carry(last.shift)
+	var by: PackedVector3Array = last.by
+	for n in s.at.size():
+		if n not in ROOTS:
+			s.at[n] = s.was[n] + by[n]
+	_straight(s)
+	s.moved = true
+	return true
+
+
+## Volta aos poucos para a pose do lance; quem impede de atravessar são os contatos de cada passada.
+static func _pull(s: Fighter3) -> void:
+	s.carry(-s.shift * 0.35)
+	for n in s.at.size():
+		if n not in ROOTS:
+			s.at[n] += ((s.was[n] - s.at[n]) * 0.5).limit_length(0.16 * s.u)
 
 
 ## A correção pronta para mostrar: com o peso do momento e sem pular de um quadro para o outro.
