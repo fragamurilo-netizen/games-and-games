@@ -2748,8 +2748,9 @@ func _part_bodies() -> void:
 	var amount := 1.0 - smoothstep(0.0, 1.0, _floor.weight)
 	if act == "queda":
 		amount = maxf(amount, 1.0 - smoothstep(0.80, 1.0, float((brain.motion_cue() if brain.in_replay() else brain._act).get("p", 0.0))))
+	var fence := Vector2.ZERO if brain.ring else Vector2(brain.bounds + 0.50, 24.0 if brain._circle else float(brain.cage_sides))
 	var taped := brain.in_replay() and brain.capture_tape.size() == 2 and (brain.capture_tape[0] as Array).size() > 7
-	if (Apart.play(_figs, [brain.capture_tape[0][7], brain.capture_tape[1][7]]) if taped else Apart.solve(_figs, amount, close, _dt, _tick)) == 0:
+	if (Apart.play(_figs, [brain.capture_tape[0][7], brain.capture_tape[1][7]]) if taped else Apart.solve(_figs, amount, close, _dt, _tick, fence)) == 0:
 		return
 	for f: Dictionary in _figs:
 		var off: Vector3 = f.get("apart", Vector3.ZERO)
