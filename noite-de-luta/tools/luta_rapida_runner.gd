@@ -150,13 +150,20 @@ func _pad(button: int) -> void:
 
 
 func _finish(fight: FightScreen) -> void:
-	fight._set_control(-1)
-	fight._clock = 99999.0
-	fight._skip = true
-	for frame in 600:
+	if fight._pad != null:
+		fight._set_control(-1)
+	# Sem desenhar enquanto a luta corre: as fotos são das telas, não do combate.
+	RenderingServer.render_loop_enabled = false
+	for frame in 2400:
 		if fight._state == "done":
 			break
+		if fight._state == "corner":
+			fight._start_round()
+		fight._clock = 99999.0
+		fight._skip = true
 		await get_tree().process_frame
+	RenderingServer.render_loop_enabled = true
+	_check(fight._state == "done", "A luta chega ao fim (parou em %s, round %d)" % [fight._state, fight._e.round_no])
 	await _frames(4)
 
 

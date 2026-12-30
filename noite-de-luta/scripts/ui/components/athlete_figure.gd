@@ -35,7 +35,8 @@ func _init(corner := 0) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	resized.connect(_fit_flat)
-	ready.connect(set_process.bind(false))
+	# O Godot liga o processamento ao entrar na cena; só interessa com um corpo na fila.
+	ready.connect(func(): set_process(_wait > 0.0))
 
 
 static func solid() -> bool:

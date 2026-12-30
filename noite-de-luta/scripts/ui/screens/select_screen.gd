@@ -104,6 +104,8 @@ func _load() -> void:
 	_pool.event_counters.merge(Roster.world().event_counters, true)
 	if _night:
 		_adopt_night()
+	elif params.has("preset"):
+		_adopt(params.preset)
 	if Roster.orgs(_division).is_empty():
 		_division = "M70"
 	for i in 2:
@@ -162,9 +164,27 @@ func _adopt_night() -> void:
 	_division = b.division
 	_show.rounds = b.rounds
 	_show.belt = b.title or b.belt != "" or b.lg != ""
+	_adopt([w.fighter(b.a), w.fighter(b.b)])
+
+
+## A dupla que já estava marcada. Quem é do elenco volta para o lugar dele na coluna; quem foi
+## criado ou editado entra como atleta de fora.
+func _adopt(pair: Array) -> void:
+	_division = (pair[0] as Fighter).division
 	for i in 2:
-		var f := Fighter.from_dict(w.fighter(b.a if i == 0 else b.b).to_dict().duplicate(true))
-		_seat(i, f)
+		var f: Fighter = pair[i]
+		_wanted[i] = f.display_name()
+		var home := false
+		for code: String in Roster.orgs(_division):
+			for one: Fighter in Roster.fighters(code, _division):
+				if one.display_name() == f.display_name() and one.attrs == f.attrs and one.look == f.look:
+					_org[i] = code
+					home = true
+					break
+			if home:
+				break
+		if not home:
+			_seat(i, Fighter.from_dict(f.to_dict().duplicate(true)))
 
 
 # --- Escolha ------------------------------------------------------------------------------------
@@ -344,10 +364,10 @@ func _sheet(i: int) -> void:
 	v.add_child(UIKit.button(I18n.t("Buscar em todos os elencos"), "PrimaryButton", func():
 		UIManager.close_modal()
 		_search(i), "search"))
-	v.add_child(UIKit.button(I18n.t("Editar atleta"), "InkButton", func():
+	v.add_child(UIKit.button(I18n.t("Editar atleta"), "GhostButton", func():
 		UIManager.close_modal()
 		_edit(i)))
-	v.add_child(UIKit.button(I18n.t("Sortear atleta"), "InkButton", func():
+	v.add_child(UIKit.button(I18n.t("Sortear atleta"), "GhostButton", func():
 		UIManager.close_modal()
 		_random(i)))
 	Presets.add_collections(v, func(p: Dictionary): _use_model(i, p), _pick[i].sex)
@@ -477,7 +497,7 @@ func _open_more() -> void:
 	var v := UIKit.vbox(UITokens.S2)
 	v.add_child(UIKit.section_header(I18n.t("Mais")))
 	var act := func(text: String, icon: String, cb: Callable):
-		v.add_child(UIKit.button(I18n.t(text), "InkButton", func():
+		v.add_child(UIKit.button(I18n.t(text), "GhostButton", func():
 			UIManager.close_modal()
 			cb.call(), icon))
 	if _solo:
