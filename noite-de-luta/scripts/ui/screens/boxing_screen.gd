@@ -151,7 +151,8 @@ static func _face(w: GameWorld, f: Fighter, px: int) -> Portrait:
 	var face := Portrait.new()
 	face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	face.setup({"seed":f.face_seed, "eth":f.eth, "look":f.look, "age":w.age_of(f)}, px)
+	# A mesma receita das telas de MMA: o rosto da ficha é o da coletiva e o do ringue.
+	face.setup(Portraits.spec_of(w,f), px)
 	return face
 
 
