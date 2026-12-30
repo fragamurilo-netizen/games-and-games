@@ -1,6 +1,7 @@
 extends "res://tools/menus_navegacao_runner.gd"
 ## Usar diretório de dados isolado. A noite de teste é gravada como uma partida normal.
 const Screen := preload("res://scripts/ui/screens/fight_night_screen.gd")
+const Desk := preload("res://scripts/ui/screens/card_builder_screen.gd")
 const Night := preload("res://scripts/systems/fight_night.gd")
 
 
@@ -19,18 +20,15 @@ func _run() -> void:
 	UIManager.goto("menu")
 	await _frames(6)
 	await _shot("1-menu")
-	if not await _tap("Noite de lutas"):
+	if not await _tap("Modo Noite"):
 		get_tree().quit(1)
 		return
-	var night := UIManager.current() as Screen
+	# Sem noite guardada, o modo abre na mesa do card.
+	var night := await _build(3) as Screen
 	_check(night != null and night.content().size.x <= night.size.x, "Card cabe na tela")
-	await _tap("Nova noite")
-	await _tap("Tóquio")
-	await _tap("3")
-	await _tap("Substituir card")
 	var w := night._world
 	var first := night._pick
-	_check(night._event.slots == 3 and night._event.city == "Tóquio", "Sede e número de lutas")
+	_check(night._event.slots == 3 and night._world.event_counters["_arena"] == "Saitama Super Arena", "Sede e número de lutas")
 	_check(w.fighters.size() == 6 and w != career, "Duplas independentes")
 	await _shot("2-evento")
 	await _tap("Comparar")
@@ -38,9 +36,12 @@ func _run() -> void:
 	await _tap("Voltar")
 	await _tap("Editar confronto")
 	var edit: Variant = UIManager.current()
-	edit._change_division("F57")
-	await _tap("1")
-	await _tap("Aplicar ao card")
+	while not edit._loaded:
+		await get_tree().process_frame
+	edit._change_weight("F57")
+	edit._show.rounds = 1
+	edit._start()
+	await _frames(4)
 	_check(first.rounds == 1 and first.division == "F57" and w.fighter(first.b).division == "F57", "Mudança de categoria e duração")
 	await _tap("Azul")
 	await _tap("2D")
@@ -81,7 +82,7 @@ func _run() -> void:
 	await _shot("4-placar")
 	UIManager.back()
 	await _frames(4)
-	await _tap("Noite de lutas")
+	await _tap("Modo Noite")
 	night = UIManager.current() as Screen
 	_check(night._event.done and night._world != w and night._pick.result.winner_id == main.result.winner_id, "Resultados mantidos ao voltar pelo menu")
 	await _tap("Ver resultado")
@@ -92,8 +93,7 @@ func _run() -> void:
 	UIManager.back()
 	await _frames(5)
 	await _tap("Nova noite")
-	await _tap("7")
-	await _tap("Substituir card")
+	night = await _build(7) as Screen
 	_check(night._event.slots == 7 and night._library.size() == 1, "Arquiva o evento anterior")
 	await _tap("Noites anteriores")
 	await _tap(night._library[0].name)
@@ -101,5 +101,24 @@ func _run() -> void:
 	await _tap("Voltar à noite atual")
 	_check(night._event.slots == 7 and not night._event.done, "Preserva o card em andamento")
 	_check(GameManager.world == career and GameManager.save_summary() == slots, "Carreira intacta")
-	print("Noite de lutas · %d falhas" % fails)
+	print("Modo Noite · %d falhas" % fails)
 	get_tree().quit(int(fails > 0))
+
+
+## Monta o card pela mesa e abre os portões. Devolve a tela da noite.
+func _build(count: int) -> Control:
+	await _frames(4)
+	var desk := UIManager.current() as Desk
+	_check(desk != null, "A mesa do card abre")
+	while not desk._loaded:
+		await get_tree().process_frame
+	desk._bouts.clear()
+	desk._show.comp = "rizin"
+	desk._show.arena = Desk.Show.HOME.rizin
+	desk.refresh()
+	await _frames(2)
+	await _tap(str(count))
+	_check(desk._bouts.size() == count, "Card completo com lutas da casa")
+	await _tap("Abrir os portões")
+	await _frames(4)
+	return UIManager.current()

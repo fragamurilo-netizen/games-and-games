@@ -59,8 +59,9 @@ var _weight: Button
 var _weight_arrows: Array[Button] = []
 var _vs: Label
 var _start_button: Button
+var _action := ""
 var _tiles := {}
-var _hint: Label
+var _hint: HBoxContainer
 var _stats: Control
 var _title: Label
 var _back: Button
@@ -690,13 +691,16 @@ func _build() -> void:
 		if _is_quick():
 			_tile("control", "Controle")
 			_tile("view", "Câmera")
-	var action := String(params.get("action", I18n.t("Aplicar ao card") if _night else (I18n.t("Continuar") if params.has("done") else I18n.t("Lutar"))))
-	_start_button = Kit.button(action, _start, "", true, 34)
+	_action = String(params.get("action", I18n.t("Aplicar ao card") if _night else (I18n.t("Continuar") if params.has("done") else I18n.t("Lutar"))))
+	_start_button = Kit.button(_action, _start, "", true, 34)
 	_start_button.name = "PCDefault"
 	_root.add_child(_start_button)
-	_hint = Kit.line("", 19, Color("#C9CDD6"), false)
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint = UIKit.hbox(22)
+	_hint.alignment = BoxContainer.ALIGNMENT_CENTER
+	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_hint)
+	_fill_hint()
+	Input.joy_connection_changed.connect(_fill_hint)
 	_root.resized.connect(_layout)
 
 
@@ -743,6 +747,39 @@ func _build_side(i: int) -> void:
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT
 	_notes.append(note)
 	_root.add_child(note)
+
+
+## Os comandos no rodapé: o desenho do controle ligado ou, sem controle, as teclas.
+func _fill_hint(_id := 0, _on := false) -> void:
+	UIKit.clear(_hint)
+	var pad := not Input.get_connected_joypads().is_empty()
+	var items := [["Peso", ["page_left", "page_right"], ["PgUp", "PgDn"]], ["Organização", ["dpad"], ["←", "→"]]]
+	if not _solo:
+		items.append(["Comparar", ["oeste"], ["C"]])
+	items.append(["Sortear", ["norte"], ["R"]])
+	if pad:
+		items.append([_action, ["options"], []])
+	for item: Array in items:
+		var row := UIKit.hbox(6)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for key: String in (item[1] if pad else item[2]):
+			if pad:
+				row.add_child(PadIcons.make(key, 28))
+				continue
+			var cap := PanelContainer.new()
+			var box := Kit.surface(Color("#191C23"), 0)
+			box.border_color = Color("#8B93A2")
+			box.set_border_width_all(1)
+			box.content_margin_left = 7
+			box.content_margin_right = 7
+			cap.add_theme_stylebox_override(&"panel", box)
+			cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			cap.add_child(Kit.line(key, 17))
+			row.add_child(cap)
+		row.add_child(Kit.line(I18n.t(item[0]), 19, Color("#C9CDD6"), false))
+		_hint.add_child(row)
+	if _root.size.x > 50:
+		_layout.call_deferred()
 
 
 func _bare(cb: Callable) -> Button:
@@ -805,8 +842,6 @@ func refresh() -> void:
 			if c[0] == _control:
 				_tiles.control.value = I18n.t(c[1])
 		_tiles.view.value = "3D" if _view == "octagon3d" else "2D"
-	_hint.text = I18n.t("LB / RB  Peso     ◄ ►  Organização     X  Comparar     Y  Sortear     Start  Lutar") if not _solo \
-		else I18n.t("LB / RB  Peso     ◄ ►  Organização     Y  Sortear     Start  Continuar")
 
 
 func _paint(i: int) -> void:
@@ -912,7 +947,7 @@ func _layout() -> void:
 	var top := wy + wh + 6 if tall else _head + 6
 	# Regras e botão principal.
 	var bottom := s.y - 10.0
-	var hint := not tall and s.y >= 690.0
+	var hint := not tall and s.y >= 690.0 and (not OS.has_feature("mobile") or not Input.get_connected_joypads().is_empty())
 	_hint.visible = hint
 	if hint:
 		_put(_hint, Rect2(0, s.y - 34, s.x, 28))

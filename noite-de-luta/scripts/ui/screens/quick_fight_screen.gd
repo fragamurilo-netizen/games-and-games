@@ -120,6 +120,8 @@ func _use_model(i: int, p: Dictionary) -> bool:
 
 
 func on_show() -> void:
+	# O regulamento é o da arena do cartaz, sem o das casas reais que a seleção de lutador carrega.
+	RealWorld.sync(_pool)
 	# O editor do cartaz não muda a revisão da carreira.
 	refresh()
 

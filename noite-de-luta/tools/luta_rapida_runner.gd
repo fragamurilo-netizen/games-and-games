@@ -157,7 +157,9 @@ func _finish(fight: FightScreen) -> void:
 	for frame in 2400:
 		if fight._state == "done":
 			break
-		if fight._state == "corner":
+		if fight._state == "recap":
+			fight._leave_recap()
+		elif fight._state == "corner":
 			fight._start_round()
 		fight._clock = 99999.0
 		fight._skip = true

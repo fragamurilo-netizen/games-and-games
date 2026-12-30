@@ -60,8 +60,7 @@ func on_show() -> void:
 	if _world == null:
 		_to_builder.call_deferred()
 		return
-	if _world.has_meta(&"show"):
-		RealWorld.sync(_world)
+	RealWorld.sync(_world)
 	if _was_live and _pick.status == "feita":
 		_next()
 	_was_live = false

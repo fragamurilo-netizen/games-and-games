@@ -18,11 +18,12 @@ func _run() -> void:
 	UIManager.goto("menu")
 	await _frames(6)
 	await _shot("1-menu")
-	if not await _tap("Luta rápida"):
+	# O cartaz com escolas e modelos virou o Duelo de estilos, aberto pelo "Mais" da Luta rápida.
+	if not await _open():
 		get_tree().quit(1)
 		return
 	var quick := UIManager.current() as Quick
-	_check(quick != null, "Menu abre a luta rápida")
+	_check(quick != null, "Luta rápida abre o duelo de estilos")
 	await _shot("2-cartaz")
 	_check(quick.content().size.x <= quick.size.x, "Cartaz cabe na tela")
 	if await _tap("Duelo de estilos"):
@@ -119,3 +120,14 @@ func _run() -> void:
 	AppSettings.no_rigs = text
 	print("Luta rápida · %d falhas" % fails)
 	get_tree().quit(int(fails > 0))
+
+
+func _open() -> bool:
+	if not await _tap("Luta rápida"):
+		return false
+	var pick: Variant = UIManager.current()
+	while not pick._loaded:
+		await get_tree().process_frame
+	pick._open_more()
+	await _frames(3)
+	return await _tap("Duelo de estilos")
