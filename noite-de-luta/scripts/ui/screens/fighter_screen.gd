@@ -16,6 +16,8 @@ const MarketKit := preload("res://scripts/ui/components/athlete_market_kit.gd")
 const AthleteRoutes := preload("res://scripts/ui/components/athlete_routes_kit.gd")
 const RealCatalog := preload("res://scripts/systems/real_catalog.gd")
 const ReignArt := preload("res://scripts/ui/title_art_kit.gd")
+const ReadKit := preload("res://scripts/ui/components/athlete_read_kit.gd")
+const TriviaKit := preload("res://scripts/ui/components/trivia_kit.gd")
 var _tab := "ficha"
 var _f: Fighter
 ## A lista do que pesa na moral está aberta.
@@ -24,6 +26,10 @@ var _attrs_open := false
 var _skill_group := 0
 ## A história de vida inteira (fechada mostra só as duas primeiras frases).
 var _story_open := false
+## Os pontos fortes e fracos: abertos por inteiro, e a leitura contra um adversário.
+var _read_open := false
+var _read_rival := false
+var _trivia_open := false
 
 
 func setup(p: Dictionary) -> void:
@@ -169,6 +175,9 @@ func _data_card(w: GameWorld, f: Fighter) -> Control:
 			data.add_child(honor)
 			break
 	data.add_child(_ratings(f))
+	# 4.22: os pontos fortes e fracos de todo atleta, na primeira tela da ficha.
+	data.add_child(UIKit.separator())
+	_reading(w, f, data)
 	_belts(w,f,data)
 	if f.is_pro() and int(f.record["w"]) > 0:
 		data.add_child(AthleteKit.counters(w, f))
@@ -191,6 +200,31 @@ func _data_card(w: GameWorld, f: Fighter) -> Control:
 		data.add_child(UIKit.separator())
 		data.add_child(AthleteRoutes.LegendSheet.invitation(w, f, refresh))
 	return panel
+
+
+## Os pontos fortes e fracos: no geral ou contra o adversário que interessa agora.
+func _reading(w: GameWorld, f: Fighter, box: VBoxContainer) -> void:
+	var rival := AthleteRead.rival(w, f)
+	if rival.is_empty():
+		_read_rival = false
+	else:
+		var foe: Fighter = rival.f
+		box.add_child(UIKit.segment([["geral", I18n.t("Geral")], ["rival", I18n.t("Contra %s") % foe.short_name()]], "rival" if _read_rival else "geral", func(k: String):
+			_read_rival = k == "rival"
+			refresh()))
+	if _read_rival:
+		var foe: Fighter = rival.f
+		box.add_child(FightKit.fighter_row(w, foe, UIManager.push.bind("fighter", {"id": foe.id}), String(rival.why)))
+		box.add_child(ReadKit.against(w, f, foe, rival.get("bout")))
+		return
+	var read := AthleteRead.full(w, f)
+	box.add_child(ReadKit.areas(read) if _read_open else ReadKit.columns(read))
+	if read.pros.size() > AthleteRead.SHOW or read.cons.size() > AthleteRead.SHOW:
+		var more := UIKit.button("Menos" if _read_open else "Ver todos", "TextButton", func():
+			_read_open = not _read_open
+			refresh())
+		more.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		box.add_child(more)
 
 
 ## Com o celular deitado o cartaz encolhe para as abas aparecerem sem rolar.
@@ -635,8 +669,9 @@ func _photo_done(f: Fighter, path: String) -> void:
 func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	var data := _data_card(w, f)
 	var wide := UILayout.columns_for(content_width(), 2) > 1
-	if not wide:
-		c.add_child(data)
+	# Em duas colunas a leitura do atleta também abre a ficha (4.22): antes ficava embaixo dos avisos.
+	var start := c.get_child_count()
+	c.add_child(data)
 	# 1.75: a ficha na ordem em que se procura, sem repetir nada. Primeiro como ele luta (os três
 	# blocos de atributos e o estilo no mesmo cartão: o estilo aparecia em três lugares, um deles no
 	# pé da página) e o atleta (o corpo e os dados do site numa grade). Depois como ele está agora
@@ -647,12 +682,21 @@ func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	var priorities := WeeklyReviewKit.profile(w, f)
 	if priorities != null:
 		c.add_child(priorities)
-	var start := c.get_child_count()
+	if not wide:
+		start = c.get_child_count()
 	var cards: Array = [MarketKit.card(w, f, false, false), _fight_card(f), _athlete_card(w, f)]
+	var facts := TriviaKit.card(w, f, _trivia_open, func():
+		_trivia_open = not _trivia_open
+		refresh())
+	if facts != null:
+		cards.insert(2, facts)
 	if WeightPlan.can_talk(w, f):
 		cards.insert(1, UIKit.button("Conversar sobre categoria e título", "GhostButton", _talk_weight.bind(w, f), "users"))
 	if w.is_president() and w.plays_ufc() and Promotions.expanded(w) and not f.retired and Promotions.on_roster(w,f):
 		cards.push_front(UIKit.menu_row("users", I18n.t("Contrato com o UFC"), I18n.t("Ver situação e decisões"), UIManager.push.bind("talentos", {"id":f.id})))
+	var moment := CareerMoment.card(w, f, refresh)
+	if moment != null:
+		cards.insert(1, moment)
 	if not f.retired:
 		var comeback := DivisionDesk.return_card(w, f)
 		if comeback != null:
@@ -679,8 +723,6 @@ func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	var sm := CareerKit.social_money_card(w, f)
 	if sm != null:
 		cards.append(sm)
-	if wide:
-		cards.push_front(data)
 	for x: Control in cards:
 		c.add_child(x)
 	columnize(c, start, 2)
@@ -797,8 +839,8 @@ func _story_card(w: GameWorld, f: Fighter) -> Control:
 	return UIKit.card_panel(card)
 
 
-## Como ele luta (1.75, um cartão só): o estilo de jogo em uma frase, os três blocos de atributos,
-## o que tem de melhor e de pior e a escola de onde veio. Os dezoito atributos e os detalhes da
+## Como ele luta (1.75, um cartão só): o estilo de jogo em uma frase e a escola de onde veio. O que
+## tem de melhor e de pior fica em Pontos fortes e Pontos fracos (4.22). Os dezoito atributos e os detalhes da
 ## escola (marcas, quedas, finalizações) ficam a um toque.
 func _fight_card(f: Fighter) -> Control:
 	var box := UIKit.vbox(UITokens.S2)
@@ -809,23 +851,7 @@ func _fight_card(f: Fighter) -> Control:
 	var tendency := Evidence.description(Evidence.summary(world(), f))
 	if tendency != "":
 		card.add_child(UIKit.label(tendency, "Small", true))
-	var keys: Array = Fighter.ATTR_NAMES.keys().filter(func(k: String) -> bool: return f.attrs.has(k))
-	keys.sort_custom(func(a: String, b: String) -> bool: return f.a(a) > f.a(b))
-	var best := UIKit.flow(6)
-	for k: String in keys.slice(0, 3):
-		best.add_child(UIKit.status_pill("%s %d" % [String(FightKit.ATTR_SHORT.get(k, Fighter.ATTR_NAMES.get(k, k))), int(f.a(k))], true, 16))
-	for k: String in keys.slice(maxi(3, keys.size() - 2)):
-		best.add_child(UIKit.status_pill("%s %d" % [String(FightKit.ATTR_SHORT.get(k, Fighter.ATTR_NAMES.get(k, k))), int(f.a(k))], false, 16))
-	card.add_child(best)
-	# O ponto fraco e a escola, no jeito da grade do Físico (rótulo pequeno em cima, valor embaixo).
-	# O "Melhor em" saiu na 3.18: as três notas verdes já dizem.
-	var sw: Array = Archetype.strengths(f)
-	var duo := GridContainer.new()
-	duo.columns = 2
-	duo.add_theme_constant_override(&"h_separation", UITokens.S3)
-	duo.add_child(_fact("Ponto fraco", String(sw[1])))
-	duo.add_child(_fact("Arte de base", Styles.describe(f)))
-	card.add_child(duo)
+	card.add_child(_fact("Arte de base", Styles.describe(f)))
 	var sig := _signature_strikes(f)
 	if not sig.is_empty():
 		var cap := UIKit.label("Golpes marcantes", "Caps")
@@ -1158,6 +1184,9 @@ func _carreira(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	var tl := _timeline_card(w, f)
 	if tl != null:
 		c.add_child(tl)
+	var best := TriviaKit.records(w, f)
+	if best != null:
+		c.add_child(best)
 	var bonds := _bonds_card(w, f)
 	if bonds != null:
 		c.add_child(bonds)

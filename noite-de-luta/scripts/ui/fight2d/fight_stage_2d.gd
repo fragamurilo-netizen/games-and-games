@@ -2812,7 +2812,7 @@ func _start(b: Dictionary) -> void:
 				_ko_kind = {"costas": 0, "cara": 1, "desaba": 2, "apaga": 3, "em_pe": 4, "corpo": 5, "perna": 6, "chao": 0}.get(style, 0)
 				if _follow > 0:
 					# Os golpes depois do apagão: o lance dura o que eles precisam.
-					_act["dur"] = DUR["fim"] + 0.55 + 0.42 * float(_follow)
+					_act["dur"] = DUR["fim"] + POUNCE_LEAD + POUNCE_STEP * float(_follow)
 			elif lk in ["overhand_frente", "direto_passo", "gancho_longo", "cotovelada_volta", "direto_cruzado", "chute_lateral_alto", "cotovelada_passo", "gancho", "gancho_tras", "overhand", "cotovelada", "chute_alto", "chute_giratorio", "chute_rodado", "cotovelada_giratoria",
 					"chute_pergunta", "chute_meia_lua", "chute_voador", "chute_gancho", "cotovelada_descendente"]:
 				_ko_kind = [1, 3, 1, 0][_act_n % 4]
@@ -2840,6 +2840,10 @@ func _start(b: Dictionary) -> void:
 					_fall_begin(1 - int(b["side"]))
 					if _follow > 0:
 						_act["dur"] = float(_act["dur"]) + _pounce_at()
+				if not boxing:
+					# A transmissão fica ao vivo até o árbitro separar e quem venceu sair comemorando.
+					_act["dur"] = maxf(float(_act["dur"]), _stop_time() + LIVE_AFTER)
+				if not boxing or not _fall.is_empty():
 					# A queda ao vivo anda quase no tempo real (a câmera lenta fica para o replay): só o
 					# instante do golpe desacelera.
 					_slowmo = 0.35
@@ -2862,6 +2866,9 @@ func _start(b: Dictionary) -> void:
 				_begin_sub(b)
 				_sub["lock"] = true
 			_hype = maxf(_hype, 0.75 + 0.1 * float(b.get("n", 1)))
+		"solta":
+			if bool(b.get("referee", false)):
+				_say("Pouca ação no clinch, o árbitro separa os dois.", 1.8)
 		"clinch":
 			if bool(b.get("switch", false)):
 				_say("INVERSÃO NA GRADE" if _grip == "grade" else "TROCOU A PEGADA", 0.8)
@@ -3089,7 +3096,7 @@ func _process(delta: float) -> void:
 					# O golpe, a queda e os golpes depois do apagão; depois só o golpe, bem devagar e do
 					# outro lado do octógono, com a câmera lenta afundando no contato.
 					var hit_at := _ko_hit_at(at)
-					_start_replay(_hist.duplicate(), [[at - 1.5, minf(_rec_clock, at + 2.8), 0.5, hit_at], [at - 0.55, at + 1.15, 0.25, hit_at, true]])
+					_start_replay(_hist.duplicate(), [[at - 1.5, minf(_rec_clock, at + minf(2.8, _stop_time() + 0.5)), 0.5, hit_at], [at - 0.55, at + 1.15, 0.25, hit_at, true]])
 				_caption_t = 0.0
 	# A lesão e a falta que o árbitro só avisa correm com a luta: legenda, sem virar um lance que
 	# cortaria a passada dos dois.
@@ -3794,8 +3801,8 @@ func _record(dt: float) -> void:
 		_capture_frame = fr
 	_history_seconds += dt
 	var knockout := _ended and _method in ["KO", "TKO"]
-	var window := 7.0 if knockout else 4.15
-	var limit := 240 if knockout else 160
+	var window := 9.4 if knockout else 4.15
+	var limit := 320 if knockout else 160
 	while _hist.size() > 1 and (_history_seconds - float(_hist[0]["dt"]) > window or _hist.size() > limit):
 		_history_seconds -= float(_hist.pop_front()["dt"])
 	# Melhor momento do round: depois do lance grande, a gravação segue um pouco para pegar a
@@ -4390,6 +4397,85 @@ func _read_official(dt: float, mid: float, pos: String) -> void:
 	_ref_alert.y = lerpf(_ref_alert.y,target,1.-exp(-dt*(8.6 if rising else 2.9)))
 
 
+## A parada, como na transmissão: o árbitro parte no instante do golpe, chega correndo por trás da
+## dupla, agarra quem está batendo pelo ombro, põe o corpo no meio e encerra com um braço no alto.
+const REF_SPRINT := 15.5
+const REF_REACTS := 0.13
+
+
+func _ref_rushes() -> bool:
+	return _ended and _winner >= 0 and _ann <= 0.0 and _method in ["KO", "TKO", "FIN"] and not _act.has("count") and replay.is_empty()
+
+
+## O instante em que ele separa os dois, no relógio do fim da luta.
+func _stop_time() -> float:
+	if _follow > 0:
+		return _follow_end()
+	if _method == "TKO" and (_ko_kind == 4 or _fall.is_empty()):
+		return 0.62
+	return maxf(0.5, float(_fall.get("end", 0.55)) + 0.1)
+
+
+## Quando o árbitro dispara. Com golpes ainda entrando ele chega junto com o último, nem antes
+## (ficaria parado olhando) nem muito depois.
+func _ref_leaves() -> float:
+	return maxf(REF_REACTS, _stop_time() - 0.95) if _follow > 0 else REF_REACTS
+
+
+func _ref_stops(dt: float) -> Dictionary:
+	var wr: Rig2D = rigs[_winner]
+	var lr: Rig2D = rigs[1 - _winner]
+	var stop := _stop_time()
+	var lj := lr.joints(0.0, 0.0, 1.0)
+	var chest := ((lj["neck"] as Vector2).x + (lj["hip"] as Vector2).x) * 0.5
+	var toward := signf(wr.px - lr.px + 0.001)
+	var standing := _method == "TKO" and _ko_kind == 4
+	var run := clampf(absf(_ref_speed) / REF_SPRINT, 0.0, 1.0)
+	# As mãos vão para o ombro de quem venceu e empurram até ele sair de cima.
+	var grab := smoothstep(stop - 0.30, stop - 0.04, _end_t) * (1.0 - smoothstep(stop + 0.42, stop + 0.78, _end_t))
+	var split := smoothstep(stop - 0.02, stop + 0.38, _end_t)
+	var beside := lr.px + toward * 2.5 if standing else chest + toward * 0.5
+	var hold := wr.px - toward * 1.25
+	if absf(hold - chest) > 4.6:
+		# Quem venceu nem encostou no outro: não há quem separar, ele vai direto ao caído.
+		hold = beside
+		grab *= 0.35
+	var out := {"x": lerpf(hold, beside, split), "face": toward}
+	if run > 0.35 and absf(ref.px - float(out.x)) > 1.6:
+		out.face = signf(float(out.x) - ref.px)
+	var pace := cos(TAU * ref.run_phase)
+	var p := _relaxed(ref)
+	p.merge({"torso": 8.0 + 20.0 * run, "head": -4.0 - 10.0 * run, "crouch": 0.10 + 0.12 * run,
+		"na_s": lerpf(18.0, 8.0 - 38.0 * pace, run), "na_e": lerpf(38.0, 82.0, run),
+		"fa_s": lerpf(6.0, 8.0 + 38.0 * pace, run), "fa_e": lerpf(40.0, 80.0, run)}, true)
+	p = Rig2D.blend(p, _relaxed(ref).merged({"torso": 24.0, "head": -6.0, "crouch": 0.24, "na_s": 88.0, "na_e": 12.0,
+		"fa_s": 76.0, "fa_e": 20.0, "tw": 8.0}, true), grab)
+	# Um braço só, no alto, cruzando na frente do rosto: acabou.
+	var wave := smoothstep(stop + 0.30, stop + 0.55, _end_t) * (1.0 - smoothstep(stop + 1.55, stop + 1.95, _end_t))
+	var beat := sin((_end_t - stop) * 10.4)
+	if standing:
+		# Em pé, sem responder: abraça quem perdeu e o segura enquanto as pernas dele cedem.
+		var hug := smoothstep(stop, stop + 0.4, _end_t)
+		if _end_t > stop + 0.1:
+			out.face = -toward
+		var low := _knees_give()
+		p = Rig2D.blend(p, _relaxed(ref).merged({"crouch": 0.14 + 0.34 * low, "torso": 14.0 + 20.0 * low, "head": 8.0,
+			"na_s": 84.0 - 22.0 * low, "na_e": 60.0, "fa_s": 96.0, "fa_e": 66.0}, true), hug)
+		_mix(p, {"fa_s": 150.0 + 24.0 * beat, "fa_e": 16.0}, wave * hug)
+	else:
+		if absf(ref.px - beside) < 1.1 and _end_t > stop + 0.22:
+			_ref_kneel = minf(1.0, _ref_kneel + dt * 3.0)
+		p = Rig2D.blend(p, REF_KNEEL, smoothstep(0.0, 1.0, _ref_kneel))
+		_mix(p, {"na_s": 146.0 + 27.0 * beat, "na_e": 14.0, "head": -10.0, "torso": 12.0}, wave)
+	out.pose = p
+	return out
+
+
+## Quem tomou a sequência em pé ainda fica um instante coberto e depois vai ao joelho.
+func _knees_give() -> float:
+	return smoothstep(_stop_time() + 0.12, _stop_time() + 0.95, _end_t)
+
+
 func _animate_ref(dt: float) -> void:
 	var r0: Rig2D = rigs[0]
 	var r1: Rig2D = rigs[1]
@@ -4466,33 +4552,11 @@ func _animate_ref(dt: float) -> void:
 			"head": 11.0 - 18.0 * risen, "na_s": 51.0 + 35.0 * swing + 18.0 * risen,
 			"na_e": 15.0 + 27.0 * (1.0 - swing), "fa_s": -59.0 * release + 43.0 * (1.0 - release),
 			"fa_e": 12.0 + 4.0 * risen}, true)
-	elif _ended and _winner >= 0 and _method in ["KO", "TKO"] and not (_method == "TKO" and _ko_kind == 4):
-		# Nocaute (1.56.0): acena o fim com os braços cruzando no alto enquanto entra, e ajoelha ao
-		# lado do peito de quem caiu, uma mão nele e o outro braço esticado segurando quem venceu.
-		# Antes ele mergulhava por cima dos dois com os braços abanando (parecia voar).
-		var wr: Rig2D = rigs[_winner]
-		var lr: Rig2D = rigs[1 - _winner]
-		var lj := lr.joints(0.0, 0.0, 1.0)
-		var chest := ((lj["neck"] as Vector2).x + (lj["hip"] as Vector2).x) * 0.5
-		var toward := signf(wr.px - chest + 0.001)
-		tx = chest + toward * 0.5
-		face = toward
-		var wave := sin(_time * 11.0)
-		var near_spot := absf(ref.px - tx) < 1.1 and _end_t > 0.45
-		if near_spot:
-			_ref_kneel = minf(1.0, _ref_kneel + dt * 3.0)
-		p = _relaxed(ref)
-		p.merge({"torso": 10.0, "head": -6.0, "na_s": 150.0 + 22.0 * wave, "na_e": 12.0, "fa_s": 150.0 - 22.0 * wave, "fa_e": 12.0}, true)
-		p = Rig2D.blend(p, REF_KNEEL, smoothstep(0.0, 1.0, _ref_kneel))
-	elif _ended and _winner >= 0 and _method == "TKO":
-		# Em pé, sem responder: o árbitro entra entre os dois e abraça quem perdeu.
-		var wr: Rig2D = rigs[_winner]
-		var lr: Rig2D = rigs[1 - _winner]
-		var toward := signf(wr.px - lr.px + 0.001)
-		tx = lr.px + toward * 1.15
-		face = -toward
-		p = _relaxed(ref)
-		p.merge({"crouch": 0.12, "torso": 12.0, "head": 8.0, "na_s": 96.0, "na_e": 66.0, "fa_s": 90.0, "fa_e": 74.0}, true)
+	elif _ended and _winner >= 0 and _method in ["KO", "TKO"]:
+		var scene := _ref_stops(dt)
+		tx = float(scene.x)
+		face = float(scene.face)
+		p = scene.pose
 	elif _ended and _winner >= 0:
 		var wr: Rig2D = rigs[_winner]
 		var lr: Rig2D = rigs[1 - _winner]
@@ -4550,7 +4614,7 @@ func _animate_ref(dt: float) -> void:
 	elif type == "aviso":
 		tx = mid + off * 0.68
 		p.merge({"crouch": 0.42, "torso": 26.0, "na_s": 65.0 + 16.0 * sin(pa * TAU), "na_e": 24.0}, true)
-	elif type == "solta" or (type == "falta" and _foul_stops(_act["b"])) or (type == "levanta" and _act["b"].get("referee", false)):
+	elif (type == "solta" and _act.get("b", {}).get("referee", false)) or (type == "falta" and _foul_stops(_act["b"])) or (type == "levanta" and _act["b"].get("referee", false)):
 		tx = mid
 		p.merge({"na_s": 92.0, "na_e": 6.0, "fa_s": 86.0, "fa_e": 10.0}, true)
 	elif type == "kd":
@@ -4596,7 +4660,7 @@ func _animate_ref(dt: float) -> void:
 		ref.pose = Rig2D.swap_sides(ref.pose)
 		ref.reset_feet()
 	p["crouch"] = float(p.get("crouch", 0.0)) + 0.03 * sin(_time * 3.0) * (1.0 - _ref_kneel)
-	var intervention := type in ["solta", "falta", "kd", "medico", "gnp", "aperta"] or (_ended and _ann < 0.0)
+	var intervention := (type == "solta" and bool(_act.get("b", {}).get("referee", false))) or type in ["falta", "kd", "medico", "gnp", "aperta"] or (_ended and _ann < 0.0)
 	ref.gesture = lerpf(ref.gesture, 1.0 if intervention else 0.16, 1.0 - exp(-11.0 * dt))
 	ref.blink = _blink_at(ref)
 	if not _ended and pos == "solto" and _intro_p() < 0.0 and not intervention:
@@ -4640,14 +4704,23 @@ func _animate_ref(dt: float) -> void:
 			ref.reset_feet()
 	# Corre, mas não mais rápido que um homem correndo (antes o lerp atravessava a lona num salto).
 	var stepx := (tx - ref.px) * (1.0 - exp(-(4.0 if _ended else 2.2) * dt))
-	if ref_free() and not boxing and dt>0.:
+	if _ref_rushes() and dt > 0.0:
+		# A parada é uma corrida: arranca, chega em cima e freia nos últimos dois passos.
+		var gap := tx - ref.px
+		var speed := signf(gap) * minf(REF_SPRINT, sqrt(2.0 * 52.0 * absf(gap)) * 0.86)
+		_ref_speed = move_toward(_ref_speed, speed if _end_t > _ref_leaves() else 0.0, 62.0 * dt)
+		ref.px += clampf(_ref_speed * dt, -absf(gap), absf(gap))
+	elif ref_free() and not boxing and dt>0.:
 		var speed := clampf(stepx/dt,-7.5,7.5)
 		_ref_speed = move_toward(_ref_speed,speed,(22.+19.*attention)*dt)
 		ref.px = clampf(ref.px + _ref_speed*dt,-bounds+1.,bounds-1.)
 	else:
 		_ref_speed = 0.
 		ref.px += clampf(stepx, -7.5 * dt, 7.5 * dt)
-	ref.step_feet(dt)
+	if _ref_rushes() and absf(_ref_speed) > 2.6 and ref.plant:
+		ref.run_feet(_ref_speed, dt)
+	else:
+		ref.step_feet(dt)
 	if _winner >= 0 and _ann > 1.5 and _ann < 4.56 and _iv == null:
 		# Resolve a pegada depois da passada, já na profundidade em que o
 		# árbitro vai ser desenhado. O punho não sobe antes da leitura.
@@ -5047,6 +5120,9 @@ func _animate(dt: float) -> void:
 		var was := r.px
 		# Ninguém desliza mais rápido do que um passo largo (as idas ao canto são caminhadas).
 		var vmax := (18.0 if fast else 9.0) * dt
+		var bolting: bool = _ended and i == _winner and _bolting(String(r.manner.get("cele", "")))
+		if bolting:
+			vmax = 15.0 * dt
 		var doing := String(_act.get("type", ""))
 		if doing == "solta" or (String(s_now.pos) == "clinch" and doing in ["", "move", "pausa", "clinch", "estudo", "golpe"]):
 			# Empurrar alguém agarrado até a grade é trabalho de perna: a base acompanha em passos
@@ -5062,7 +5138,7 @@ func _animate(dt: float) -> void:
 		var advance := clampf(lerpf(r.px, want, ap) - r.px, -vmax, vmax)
 		if stepping and absf(float(_push_v[i])) < 0.38:
 			advance = _advance_base(i, r, want, dt)
-		elif spatial_view and standing and not boxing and not AppSettings.reduce_motion:
+		elif spatial_view and standing and not boxing and not AppSettings.reduce_motion and not bolting:
 			advance = _advance_burst(i, r, want, dt)
 		else:
 			_stride_speed[i] = clampf(advance / maxf(0.001, dt), -4.0, 4.0)
@@ -5091,7 +5167,10 @@ func _animate(dt: float) -> void:
 		else:
 			r.stride_out = r.stride_out.move_toward(Vector2.ZERO,dt*6.0)
 		r.lunge = move_toward(r.lunge, going, dt * 9.0)
-		r.step_feet(dt)
+		if bolting and dt > 0.0005 and absf(r.px - was) / dt > 3.2:
+			r.run_feet((r.px - was) / dt, dt)
+		else:
+			r.step_feet(dt)
 		if not ring and (s_now.pos == "clinch" or _act.get("type","") == "queda"):
 			# A passada calculada antes do contato continua no ar. O
 			# calcanhar encontra o rodapé, depois o joelho recebe o peso.
@@ -7713,6 +7792,9 @@ func _base(s: Dictionary) -> Array:
 			_add(p, {"na_s": -9.0, "fa_s": -13.0, "head": 5.0, "crouch": 0.08}, grip_fatigue)
 		if _plum >= 0:
 			gap = 2.85
+		var pinned := _pin_to_wall(poses, s)
+		if pinned > 0.0:
+			gap = lerpf(gap, PIN_GAP, pinned)
 		# Cabeça baixa na altura do pescoço do outro (o preso no clinch tailandês, quem empurra na
 		# grade): o centro dela fica meia cabeça à frente do peito do outro. Antes, no clinch
 		# tailandês, ela entrava no pescoço de quem segurava e sumia atrás do peito dele.
@@ -7724,6 +7806,9 @@ func _base(s: Dictionary) -> Array:
 			var head_f := (ji["head"] as Vector2).x * ri.dir + float((poses[i] as Dictionary).get("x", 0.0))
 			var neck_f := (jo["neck"] as Vector2).x * ro.dir + float((poses[1 - i] as Dictionary).get("x", 0.0))
 			var low_w := smoothstep(-0.6, -0.2, (ji["head"] as Vector2).y - (jo["neck"] as Vector2).y)
+			if spatial_view:
+				# Em volume a cabeça passa ao lado do pescoço do outro (`close_contact_3d.gd`), sem abrir os quadris.
+				low_w *= 1.0 - 0.9 * pinned
 			gap = maxf(gap, lerpf(gap, head_f + neck_f + 0.5, low_w))
 	elif not manual:
 		gap += sin(_time * 0.9) * 0.25
@@ -8036,7 +8121,7 @@ static func _hit_gap(k: String, z: String = "head") -> float:
 		return HIT_GAP["chute"]
 	# O direto e o cruzado de trás giram o ombro de trás para a frente: alcançam mais que o jab e,
 	# da distância do jab, chegavam com o braço dobrado e a cabeça em cima do outro.
-	if k in ["direto_passo", "direto_troca", "direto_plexo"]:
+	if k in ["direto_passo", "direto_troca", "direto_plexo", "direto_corpo"]:
 		return HIT_GAP["maos"] + 0.72
 	if k in ["direto", "direto_esquiva", "overhand_passo"]:
 		return HIT_GAP["maos"] + 0.42
@@ -8804,6 +8889,8 @@ func _ref_depth() -> float:
 	var depth := 2.95 + minf(absf(ref.px - _cam), 6.0) * 0.14
 	if ref_free():
 		depth -= .87*_ref_alert.x
+	if _ref_rushes():
+		depth = lerpf(depth, 1.15, smoothstep(0.1, 0.75, _end_t))
 	if _ann <= 0.0 or _winner < 0 or not replay.is_empty():
 		return depth
 	return lerpf(depth, 1.05, smoothstep(0.1, 1.6, _ann) * (1.0 - smoothstep(4.38, 5.84, _ann)))
@@ -8904,11 +8991,26 @@ func _celebration_time() -> float:
 	if _act.has("count"):
 		return 0.0
 	if _method in ["KO", "TKO"]:
-		var stopped := float(_fall.get("end", 0.55)) + 0.32
-		if _follow > 0:
-			stopped = maxf(stopped, _follow_end() + 0.09)
-		return _end_t - stopped
+		# Primeiro o árbitro separa. A comemoração começa quando ele já está no meio.
+		return _end_t - _stop_time() - 0.24
 	return _end_t - 0.39
+
+
+## Segundos ao vivo depois da separação, antes do replay.
+const LIVE_AFTER := 3.0
+## Segundos entre a separação e a chegada na grade de quem sai correndo para comemorar.
+const RUN_OFF := 1.75
+
+
+## Nocaute e nocaute técnico tiram o vencedor do lugar. O frio sai andando e o humilde se ajoelha.
+func _runs_off(cele: String) -> bool:
+	return _ended and _method in ["KO", "TKO"] and not boxing and _ann <= 0.0 and not AppSettings.reduce_motion \
+		and cele not in ["frio", "humilde"] and _celebration_time() > 0.0
+
+
+## Os dois momentos em que quem venceu corre: cair em cima de quem apagou e sair para comemorar.
+func _bolting(cele: String) -> bool:
+	return _runs_off(cele) or (_method == "KO" and _follow > 0 and _end_t >= _pounce_at() - 0.15 and _end_t < _follow_end())
 
 
 func _victory_face(wr: Rig2D) -> void:
@@ -9004,14 +9106,24 @@ func _celebrate(s: Dictionary) -> Array:
 		if pounce:
 			poses[w] = _pounce_pose(wr)
 			away = 1.55
+		elif _runs_off(cele):
+			# Explode para fora: sai correndo de braços abertos até perto da grade e só ali se vira.
+			var dash := smoothstep(0.10, RUN_OFF, t)
+			var pace := sin(PI * dash)
+			var swing := cos(TAU * wr.run_phase)
+			_mix(pw, {"torso": 9.0, "head": -13.0, "crouch": 0.13, "na_s": 146.0 + 20.0 * swing, "na_e": 24.0, "fa_s": 138.0 - 22.0 * swing, "fa_e": 28.0, "tw": 12.0 * swing}, minf(1.0, pace * 1.7) * ease)
 		if _method in ["KO", "TKO"]:
 			match _ko_kind:
 				4:
-					# Em pé, coberto e sem responder: o árbitro abraça. Joelhos moles, cabeça baixa.
-					var sag := smoothstep(0.0, 1.2, _end_t)
+					# Em pé, coberto e sem responder. Dobra atrás das luvas enquanto apanha e, quando o
+					# árbitro entra na frente, as pernas cedem e ele vai ao joelho.
+					var sag := smoothstep(0.0, 0.6, _end_t)
+					var low := _knees_give()
 					poses[l] = _relaxed(rigs[l])
 					(poses[l] as Dictionary).merge({"crouch": 0.25 + 0.2 * sag, "torso": 24.0 + 10.0 * sag, "head": 22.0, "na_s": 118.0, "na_e": 128.0, "fa_s": 110.0, "fa_e": 132.0,
 						"nl_k": 26.0 + 8.0 * sin(_time * 3.0), "fl_k": 30.0}, true)
+					_mix(poses[l], {"crouch": 1.0, "torso": 48.0, "head": 30.0, "na_s": 46.0, "na_e": 74.0, "fa_s": 52.0, "fa_e": 58.0,
+						"nl_h": 36.0, "nl_k": 72.0, "fl_h": -24.0, "fl_k": 94.0}, low)
 					away = 3.4
 				5:
 					# Golpe no fígado: ajoelhado, curvado, o braço de trás apertando a costela.
@@ -9052,7 +9164,7 @@ func _celebrate(s: Dictionary) -> Array:
 					away = maxf(away, 6.4)
 				elif _ko_kind in [0, 2, 3]:
 					# Deitado ao comprido: quem venceu fica perto dos pés dele, não do outro lado da lona.
-					away = minf(away, 3.4)
+					away = minf(away, 3.4) if _celebration_time() <= 0.0 else maxf(away, 3.4)
 				elif _ko_kind == 1:
 					# De cara, o corpo cai para o lado de quem venceu: ele dá espaço.
 					away = maxf(away, 6.4)
@@ -9078,13 +9190,11 @@ func _celebrate(s: Dictionary) -> Array:
 	var pxs := [0.0, 0.0]
 	var c := _cx
 	if _method == "TKO" and _ko_kind == 4:
-		# Em pé: o árbitro entra entre os dois e quem venceu recua um passo.
-		pxs[l] = c - dl * 0.6
-		pxs[w] = pxs[l] + dl * -1.0 * away
-		if _winner >= 0 and absf((rigs[w] as Rig2D).px - (rigs[l] as Rig2D).px) > 0.6:
-			pxs[w] = pxs[l] + signf((rigs[w] as Rig2D).px - (rigs[l] as Rig2D).px) * away
-		return [poses, pxs, dirs]
-	if String(s["pos"]) == "chao" or _method in ["KO", "TKO"]:
+		# Em pé: quem apanhou fica onde está, o árbitro entra entre os dois e quem venceu é afastado.
+		pxs[l] = (rigs[l] as Rig2D).px
+		var apart := signf((rigs[w] as Rig2D).px - (rigs[l] as Rig2D).px + 0.001 * -dl)
+		pxs[w] = float(pxs[l]) + apart * lerpf(away, 7.2, smoothstep(_stop_time() - 0.12, _stop_time() + 0.3, _end_t))
+	elif String(s["pos"]) == "chao" or _method in ["KO", "TKO"]:
 		pxs[l] = c - dl * 0.8
 		if _falling() == l:
 			# Caiu onde tomou o golpe: o corpo não escorrega pela lona.
@@ -9104,13 +9214,22 @@ func _celebrate(s: Dictionary) -> Array:
 		pxs = [c - 2.2, c + 2.2]
 		if cele == "frio" and _winner >= 0:
 			pxs[w] = float(pxs[w]) + (-1.0 if w == 0 else 1.0) * (away - 4.5)
+	if not pounce and _winner >= 0 and _runs_off(cele):
+		var run_t := _celebration_time()
+		var out := signf(float(pxs[w]) - float(pxs[l]) + 0.001)
+		var edge := out * (bounds - 2.3)
+		if absf(float(pxs[w])) < absf(edge) or float(pxs[w]) * out < 0.0:
+			pxs[w] = lerpf(float(pxs[w]), edge, smoothstep(0.0, RUN_OFF, run_t))
+		# Fica de frente para a arquibancada que escolheu, de costas para a jaula.
+		if run_t > 0.06:
+			dirs[w] = out
 	if pounce:
 		# Debruçado sobre a cabeça de quem caiu, de frente para ela (o martelo desce no rosto).
 		var hx := float(((rigs[l] as Rig2D).joints(0.0, 0.0, 1.0)["head"] as Vector2).x)
 		var hs := signf((rigs[w] as Rig2D).px - hx + 0.001)
-		pxs[w] = hx + hs * 1.3
+		pxs[w] = hx + hs * 2.2
 		dirs[w] = -hs
-	elif _method == "KO" and _follow > 0 and _end_t < _follow_end():
+	elif _method == "KO" and _follow > 0 and _end_t < _pounce_at():
 		# Vai cair em cima: espera o corpo bater na lona onde está, sem pisar em quem está caindo.
 		pxs[w] = (rigs[w] as Rig2D).px
 	elif _walk and _method == "KO" and _winner >= 0 and _celebration_time() > 0.14:
@@ -9119,9 +9238,14 @@ func _celebrate(s: Dictionary) -> Array:
 	return [poses, pxs, dirs]
 
 
+## Chegar em cima leva o tempo de um passo largo. Depois é um golpe atrás do outro, sem pausa.
+const POUNCE_LEAD := 0.46
+const POUNCE_STEP := 0.33
+
+
 ## Quando acabam os golpes depois do apagão (o árbitro chega e tira quem venceu de cima).
 func _follow_end() -> float:
-	return _pounce_at() + 0.55 + 0.42 * float(_follow) + 0.2
+	return _pounce_at() + POUNCE_LEAD + POUNCE_STEP * float(_follow) + 0.12
 
 
 ## Quando quem venceu pode cair em cima de quem apagou: depois que o corpo bate na lona (antes ele
@@ -9135,16 +9259,18 @@ func _pounce_at() -> float:
 func _pounce_pose(r: Rig2D) -> Dictionary:
 	var p := _relaxed(r)
 	var t0 := _pounce_at()
-	var k := clampf((_end_t - t0 - 0.55) / 0.42, -1.0, float(_follow))
+	var k := clampf((_end_t - t0 - POUNCE_LEAD) / POUNCE_STEP, -1.0, float(_follow))
 	var ph := fposmod(k, 1.0) if k >= 0.0 else 0.0
 	var arm := "fa" if int(floor(maxf(k, 0.0))) % 2 == 0 else "na"
 	var other := "na" if arm == "fa" else "fa"
-	var drop := smoothstep(t0, t0 + 0.5, _end_t)
+	var drop := smoothstep(t0, t0 + POUNCE_LEAD * 0.9, _end_t)
 	# Sobe o braço (0 a 0,45), desce com tudo (0,45 a 0,6), volta.
 	var up := smoothstep(0.0, 0.45, ph) * (1.0 - smoothstep(0.45, 0.6, ph))
 	# Ajoelhado como no "humilde" da comemoração (que já fica de pé na lona), debruçado sobre o rosto.
-	p.merge({"crouch": 1.0 * drop, "torso": 34.0 * drop - 8.0 * up, "head": 26.0 * drop, "nl_h": 36.0 * drop, "nl_k": 66.0 * drop, "fl_h": -30.0 * drop, "fl_k": 84.0 * drop,
-		arm + "_s": lerpf(40.0, 150.0, up), arm + "_e": lerpf(20.0, 60.0, up), other + "_s": 62.0, other + "_e": 70.0}, true)
+	# O tronco vem até a linha do queixo dele: sem isso o martelo descia no ar, na altura do peito.
+	p.merge({"crouch": 1.0 * drop, "torso": 60.0 * drop - 15.0 * up, "head": 12.0 * drop, "nl_h": 36.0 * drop, "nl_k": 66.0 * drop, "fl_h": -30.0 * drop, "fl_k": 84.0 * drop,
+		"tw": (16.0 if arm == "na" else -16.0) * (0.5 - up) * drop,
+		arm + "_s": lerpf(lerpf(60.0, -6.0, drop), 118.0, up), arm + "_e": lerpf(16.0, 84.0, up), other + "_s": 26.0, other + "_e": 78.0}, true)
 	return p
 
 
@@ -9394,7 +9520,7 @@ func _fall_drive(i: int, tp: Dictionary) -> void:
 func _tick_follow() -> void:
 	if not _ended or _method != "KO" or _follow <= 0 or _winner < 0 or not replay.is_empty():
 		return
-	while _follow_hit < _follow and _end_t >= _pounce_at() + 0.55 + 0.42 * float(_follow_hit) + 0.24:
+	while _follow_hit < _follow and _end_t >= _pounce_at() + POUNCE_LEAD + POUNCE_STEP * (float(_follow_hit) + 0.57):
 		_follow_hit += 1
 		var rd: Rig2D = rigs[1 - _winner]
 		var j := rd.joints(0.0, 0.0, 1.0)
@@ -10781,6 +10907,35 @@ static func _tie_cycle(t: float, grip: String, defender: bool, fatigue: float) -
 	var drive := smoothstep(0.115,0.37,phase) * (1.0 - smoothstep(0.46,0.77,phase))
 	var turn := smoothstep(0.29,0.51,phase) * (1.0 - smoothstep(0.59,0.91,phase))
 	return Vector3(plant,drive,turn) * (1.0 - 0.56 * clampf(fatigue,0.0,1.0))
+
+
+## Clinch na grade, como na transmissão: quem é empurrado fica de costas inteiras na tela, em pé, os pés um
+## palmo à frente do quadril; quem empurra cola peito e quadril, a cabeça do lado do queixo do outro,
+## uma perna entre as dele e a outra atrás fazendo força.
+const PIN_GAP := 2.02
+
+
+func _pin_to_wall(poses: Array, s: Dictionary) -> float:
+	if ring or not bool(s.get("cage", false)) or _plum >= 0:
+		return 0.0
+	var d := 1 if _cage_side > 0.0 else 0
+	var r: Rig2D = rigs[d]
+	var w := 1.0 - smoothstep(1.1, 3.0, (bounds - r.px * _cage_side) / r.height_k)
+	if w <= 0.0:
+		return 0.0
+	var a: Rig2D = rigs[1 - d]
+	var heave := 0.5 + 0.5 * sin(_time * 2.3)
+	var tired := float(_strain[d])
+	_lean_to(poses[d], {"crouch": 0.13 + 0.05 * heave, "torso": -6.0 + 2.0 * heave, "spine": -3.0, "head": 7.0 + 6.0 * tired, "tw": 6.0, "x": 0.0,
+		r.lead() + "l_h": 21.0, r.lead() + "l_k": 20.0, r.rear() + "l_h": 9.0, r.rear() + "l_k": 14.0}, 0.86 * w)
+	_lean_to(poses[1 - d], {"crouch": 0.20 + 0.05 * heave, "torso": 17.0 + 4.0 * heave, "spine": 4.0, "head": -3.0, "tw": 12.0, "x": 0.05 * heave,
+		a.lead() + "l_h": 30.0, a.lead() + "l_k": 34.0, a.rear() + "l_h": -21.0, a.rear() + "l_k": 17.0}, 0.86 * w)
+	return w
+
+
+static func _lean_to(p: Dictionary, goal: Dictionary, w: float) -> void:
+	for k: String in goal:
+		p[k] = lerpf(float(p.get(k, 0.0)), float(goal[k]), w)
 
 
 func _wall_load(defender: Rig2D) -> float:

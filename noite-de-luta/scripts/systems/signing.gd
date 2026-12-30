@@ -118,6 +118,7 @@ static func offer(w: GameWorld, f: Fighter, cut: float, fights: int, bonus: floa
 		return {"ok": false, "text": "%s recusou a proposta." % f.display_name()}
 	f.team_id = t.id
 	Alumni.joined(w, f)
+	Fase.new_gym(w, f, w.team(f.team_id))
 	f.contract = {"cut": cut, "fights": fights}
 	if fee_share > 0.0:
 		f.contract["fee"] = fee_value(w, fee_share)
@@ -272,6 +273,7 @@ static func _cpu_sign(w: GameWorld, f: Fighter) -> bool:
 		return false
 	f.team_id = t.id
 	Alumni.joined(w, f)
+	Fase.new_gym(w, f, w.team(f.team_id))
 	f.contract = {"cut": 0.2, "fights": 4}
 	return true
 
@@ -321,6 +323,7 @@ static func cpu_moves(w: GameWorld) -> void:
 		Alumni.left(w, f, "saiu")
 		f.team_id = dest.id
 		Alumni.joined(w, f)
+		Fase.new_gym(w, f, w.team(f.team_id))
 		moved += 1
 		if rk >= 1 and rk <= 15 or w.is_followed(f):
 			w.add_news("mercado", "%s deixa a %s e %s: agora é da %s." % [f.display_name(), t.name, why, dest.name], [f.id])

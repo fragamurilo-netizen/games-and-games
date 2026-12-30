@@ -48,6 +48,9 @@ const WHY := {
 	"saiu": "deixou a organização", "inativo": "parado", "tirado": "perdeu o posto",
 	"vago": "cinturão vago", "unificou": "unificou"}
 
+## O mesmo motivo dentro de uma frase.
+const WHY_NEWS := {"lesao": "se machucou", "inativo": "ficou tempo demais sem lutar", "vago": "deixou o posto", "unificou": "unificou o título", "tirado": "perdeu o posto"}
+
 static var _doc := {}
 static var _lines := {}
 static var _index := {}
@@ -351,7 +354,7 @@ static func _vacate(w: GameWorld, code: String, f: Fighter, why: String) -> void
 			if not LEAGUE_OF.has(code):
 				w.cont_belts.erase(RealOrgs.belt_key(code, div))
 			if level_of(code) <= 2 and not LEAGUE_OF.has(code):
-				w.add_news("cinturao", "Cinturão do %s vago · %s · %s · %s." % [name_of(code), Matchmaker.division_short(div), f.display_name(), I18n.t(String(WHY.get(why, why)))], [f.id], w.is_user_fighter(f))
+				w.add_news("cinturao", "O cinturão dos %s do %s está vago: %s %s." % [Matchmaker.division_name(div, true), name_of(code), f.display_name(), I18n.t(String(WHY_NEWS.get(why, WHY.get(why, why))))], [f.id], w.is_user_fighter(f))
 			_promote(w, code, div)
 
 

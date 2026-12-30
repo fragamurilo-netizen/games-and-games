@@ -16,8 +16,8 @@ concurrency:
 jobs:
   verificar:
     runs-on: ubuntu-24.04
-    # Leva uns 23 minutos na máquina rápida e passou de 30 na lenta. O mesmo teto dos trabalhos longos.
-    timeout-minutes: 45
+    # Leva uns 23 minutos na máquina rápida e passou de 45 na mais lenta (tudo 1,5 vez mais devagar).
+    timeout-minutes: 70
     defaults:
       run:
         working-directory: noite-de-luta
@@ -50,6 +50,7 @@ jobs:
       - name: Faltas, lesões, fôlego e córner
         run: |
           bash tools/ci_run.sh incidentes res://tools/incident_probe.gd -- --n=40 --check
+          bash tools/ci_run.sh placar-golpes res://tools/placar_golpes_probe.gd -- --n=80 --check
           bash tools/ci_run.sh corner res://tools/design_shots.gd -- --runner=corner_minute_runner
       - name: Mundo por um ano (empresário)
         run: bash tools/ci_run.sh mundo-empresario res://tools/world_sim.gd -- --weeks=52
@@ -101,6 +102,7 @@ jobs:
           bash tools/ci_run.sh cinturoes res://tools/cinturoes_probe.gd -- --semanas=26
           bash tools/ci_run.sh ranking-painel res://tools/ranking_probe.gd -- --semanas=26 --exemplos=0
           bash tools/ci_run.sh casas res://tools/casas_test.gd -- --semanas=8
+          bash tools/ci_run.sh carreira-viva res://tools/carreira_viva_test.gd -- --semanas=4
       - name: Elenco, agenda e cards do UFC
         run: |
           bash tools/ci_run.sh ufc-carreiras res://tools/ufc_start_probe.gd
@@ -111,12 +113,14 @@ jobs:
           bash tools/ci_run.sh ufc-contratos res://tools/ufc_contract_probe.gd
           bash tools/ci_run.sh talentos res://tools/design_shots.gd -- --runner=talent_runner
           bash tools/ci_run.sh perfis-reais res://tools/design_shots.gd -- --runner=athlete_files_runner
+          bash tools/ci_run.sh leitura-atleta res://tools/design_shots.gd -- --runner=leitura_atleta_runner
           bash tools/ci_run.sh placares res://tools/competition_tv_probe.gd
           bash tools/ci_run.sh nomes-e-trajetorias res://tools/athlete_generation_probe.gd
           bash tools/ci_run.sh fichas res://tools/roster_scale_probe.gd -- --n=250 --seed=2027 --samples=120 --limit-mb=4000
       - name: Fotos do Mundo real
         run: |
           bash tools/ci_run.sh fotos-reais res://tools/real_photos_test.gd
+          XDG_DATA_HOME="$RUNNER_TEMP/fotos-salvas" bash tools/ci_run.sh fotos-salvas res://tools/design_shots.gd -- --runner=foto_salva_runner
           bash tools/ci_run.sh trava-fotos res://tools/photo_lock_probe.gd
           bash tools/ci_run.sh fontes-fotos res://tools/photo_sources_test.gd
           bash tools/ci_run.sh padrao-retrato res://tools/portrait_standard_test.gd
@@ -127,7 +131,8 @@ jobs:
   # Os testes de transmissão e da luta podem correr em paralelo com os de save.
   transmissao:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # Leva uns 24 minutos na máquina rápida e passou de 30 na mais lenta.
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: noite-de-luta
@@ -228,6 +233,7 @@ jobs:
           bash tools/ci_run.sh tranco res://tools/tranco_probe.gd
           bash tools/ci_run.sh retrato res://tools/face_proportion_probe.gd
           bash tools/ci_run.sh retrato-fem res://tools/face_proportion_probe.gd -- --fem
+          bash tools/ci_run.sh pessoas res://tools/pessoas_probe.gd
           bash tools/ci_run.sh atelie res://tools/atelier_probe.gd
           bash tools/ci_run.sh tatuagens res://tools/ink_studio_probe.gd
           bash tools/ci_run.sh musica-entrada res://tools/entrance_music_test.gd
@@ -237,6 +243,7 @@ jobs:
           bash tools/ci_run.sh corpo-3d res://tools/corpo_medidas_probe.gd
           bash tools/ci_run.sh rosto-3d res://tools/rosto_medidas_probe.gd
           bash tools/ci_run.sh entradas res://tools/ringside_probe.gd
+          bash tools/ci_run.sh parada-e-grade res://tools/parada_probe.gd
       - name: Editor de carreira, finanças, comissão e marcas
         run: |
           bash tools/ci_run.sh editor-carreira res://tools/career_editor_probe.gd

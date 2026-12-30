@@ -73,12 +73,16 @@ func show_actor(w: GameWorld, actor: Fighter, changes: Dictionary = {}) -> void:
 		_viewport.remove_child(_model)
 		_model.queue_free()
 	_stamp = stamp
-	HumanPortrait.ensure(draft, world, func() -> void:
-		if _stamp == stamp:
-			_stamp = 0
-			show_actor(world, actor, changes))
+	# Método, e não função solta: quem fecha a tela antes da leitura acabar não pode ser chamado depois.
+	HumanPortrait.ensure(draft, world, _portrait_read.bind(stamp, world, actor, changes))
 	_model = Studio.build(world, draft, _viewport)
 	_frame.call_deferred()
+
+
+func _portrait_read(stamp: int, w: GameWorld, actor: Fighter, changes: Dictionary) -> void:
+	if _stamp == stamp:
+		_stamp = 0
+		show_actor(w, actor, changes)
 
 
 func orbit(delta_angle: float, close: bool) -> void:

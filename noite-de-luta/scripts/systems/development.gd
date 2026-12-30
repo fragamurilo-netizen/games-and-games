@@ -111,7 +111,7 @@ static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float
 	# Os últimos pontos até o teto mantêm o passo antigo: sem isso a elite envelhecia sem reposição.
 	var left := f.potential - f.level()
 	var gap := clampf(maxf(left / 14.0, minf(left / 8.0, 0.4)), 0.0, 1.5)
-	var base: float = 0.13 * growth_k(age) * gap * [0.6, 1.0, 1.4][intensity] * camp_k * Morale.train_k(w, f)
+	var base: float = 0.13 * growth_k(age) * gap * [0.6, 1.0, 1.4][intensity] * camp_k * Morale.train_k(w, f) * Fase.train_k(f)
 	# O ritmo de aprendizado varia com a experiência no cage. Evita disparar
 	# a nota de um novato sem competir ou após um longo afastamento.
 	var idle := w.week - f.last_fight_week
@@ -220,7 +220,7 @@ static func _grind(w: GameWorld, f: Fighter, age: int, intensity: int, coach: fl
 ## Cada atributo envelhece no seu tempo, como na vida real: a velocidade e as pernas vão primeiro
 ## (dois anos antes do auge acabar), fôlego, força e queixo no fim do auge, a potência por último
 ## (o veterano ainda derruba). A leitura de luta (QI) cresce com as lutas até perto dos 37.
-const AGE_DROP := {"velocidade": -2, "movimentacao": -2, "cardio": 0, "forca": 0, "queixo": 0, "potencia": 2}
+const AGE_DROP := {"velocidade": -2, "movimentacao": -2, "cardio": 0, "forca": 0, "queixo": 1, "potencia": 2}
 
 
 static func _age(w: GameWorld, f: Fighter, age: int) -> void:
@@ -237,7 +237,9 @@ static func _age(w: GameWorld, f: Fighter, age: int) -> void:
 	var wear := 0.9 + mileage * 0.3 + mini(2, Health.recent_kos(w, f)) * 0.12 + mini(5, f.ko_log.size()) * 0.04
 	# Depois dos 35 a queda acelera: é quando o retrospecto de verdade despenca.
 	if age >= 35:
-		wear *= 1.25 + mini(5, age - 35) * 0.07
+		wear *= 1.1 + mini(5, age - 35) * 0.05
+	# O renascido segura o tempo; o desgastado paga mais depressa (ver Fase).
+	wear *= Fase.age_k(f)
 	for k: String in AGE_DROP:
 		var o2 := over - int(AGE_DROP[k])
 		if o2 > 0 and w.rng.randf() < minf(0.2, o2 * 0.013 * wear):
@@ -496,6 +498,9 @@ static func yearly_look(w: GameWorld) -> void:
 			continue # o penteado delas já muda por fase no gerador de rostos
 		if f.look.has("ed"):
 			continue # visual escolhido no editor: cabelo e barba ficam como o jogador deixou
+		# Quem tem foto própria conserva o corte e a barba dela. Os sorteios continuam,
+		# para o resto do ano do mundo não mudar.
+		var photo: Dictionary = f.look.duplicate() if f.look.has("gente") else {}
 		var note := ""
 		# Careca assumida: quem está perdendo cabelo raspa de vez.
 		if f.look.has("hs") and int(f.look["hs"]) not in [FaceGen.H_BALD, FaceGen.H_BUZZ] and age >= 29:
@@ -528,6 +533,9 @@ static func yearly_look(w: GameWorld) -> void:
 			elif f.look.has("bd"):
 				f.look.erase("bd")
 				note = "mudou a barba" if note == "" else note + " e a barba"
+		if not photo.is_empty():
+			f.look = photo
+			continue
 		if note != "" and not f.retired and (w.is_user_fighter(f) or w.is_followed(f)):
 			w.add_news("visual", "Visual novo: %s %s." % [f.display_name(), note], [f.id])
 		if note != "" and not f.retired:

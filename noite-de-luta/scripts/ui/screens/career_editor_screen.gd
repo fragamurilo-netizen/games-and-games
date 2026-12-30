@@ -946,16 +946,17 @@ func _tuning(c: VBoxContainer, keys: Array, selected: String) -> void:
 		col.offset_left = 7
 		col.offset_right = -7
 		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var value := UIKit.colored(_value_text(key, _edit.draft[key]), UIColors.ON_INK if on else UIColors.TEXT, "Section")
+		# A chapa escolhida é preta no papel claro e branca no escuro: a letra segue o contrário dela.
+		var value := UIKit.colored(_value_text(key, _edit.draft[key]), (UIColors.ON_INK if UIColors.light else UIColors.INK) if on else UIColors.TEXT, "Section")
 		value.uppercase = false
 		value.add_theme_font_size_override(&"font_size", 35)
-		var name_label := UIKit.colored(_metric_name(key), UIColors.ON_INK_MUTED if on else UIColors.MUTED, "Caps")
+		var name_label := UIKit.colored(_metric_name(key), (UIColors.ON_INK_MUTED if UIColors.light else UIColors.L_MUTED) if on else UIColors.MUTED, "Caps")
 		for l: Label in [value, name_label]:
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			col.add_child(UIKit.fit_font(l, 16))
 		if key not in METRICS:
-			var bar := UIKit.bar(float(_edit.draft[key]), 100, UIColors.INK_ACCENT if on else UIColors.DIM, 5)
+			var bar := UIKit.bar(float(_edit.draft[key]), 100, (UIColors.INK_ACCENT if UIColors.light else UIColors.L_RED) if on else UIColors.DIM, 5)
 			bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			col.add_child(bar)
 		labels[key] = value

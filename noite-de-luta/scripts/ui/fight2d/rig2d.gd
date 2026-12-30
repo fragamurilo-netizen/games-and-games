@@ -1539,6 +1539,40 @@ func reset_feet() -> void:
 	_fbase_ok = true
 
 
+## Corrida de verdade (o árbitro que entra, quem venceu saindo para comemorar): os pés vêm da passada
+## gravada em `run_cycle.gd`, e a fase anda com o caminho percorrido. Em apoio o pé fica no mesmo
+## ponto da lona. Os passos curtos de `step_feet` não acompanham mais de dois metros por segundo.
+const RunCycle := preload("res://scripts/ui/fight2d/run_cycle.gd")
+var run_phase := 0.0
+
+
+func run_feet(speed: float, dt: float) -> void:
+	if not plant or dt <= 0.0:
+		return
+	var leg := (thigh_length + shin_length) * height_k
+	var pace := absf(speed)
+	var stride := leg * lerpf(0.9, 2.05, smoothstep(2.0, 14.0, pace))
+	run_phase = fposmod(run_phase + pace * dt / stride, 1.0)
+	_fbase = float(_foot_fk().base)
+	_fbase_ok = true
+	var way := signf(speed)
+	var lift := smoothstep(1.0, 7.0, pace)
+	var depth := float(pose.get("orbit", 0.0))
+	tread = {}
+	for sd: String in ["nl", "fl"]:
+		var at := RunCycle.ankle(fposmod(run_phase + (0.0 if sd == "nl" else 0.5), 1.0))
+		var goal := _fbase + way * at.x * stride
+		# A entrada na corrida não troca o pé de lugar num quadro.
+		feet[sd] = lerpf(float(feet[sd]) , goal, 1.0 - exp(-26.0 * dt)) if absf(float(feet[sd]) - goal) > 0.9 * height_k else goal
+		feet_up[sd] = at.y * leg * lift
+		feet_depth[sd] = depth + stance_z(sd) * 0.55
+		feet_tap[sd] = 0.0
+		foot_pitch[sd] = 0.0
+		_free_w[sd] = 0.0
+		_fstep[sd] = {}
+	_foot_speed = clampf(speed, -14.0, 14.0)
+
+
 ## Previsão curta de pouso. Ao frear, o alvo acompanha o tempo que falta
 ## no ar. O segundo pé recolhe a base sem ultrapassar o pé que abriu.
 func _foot_goal(home: float, remaining: float, bounds: Vector2) -> float:

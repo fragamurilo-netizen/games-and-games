@@ -73,7 +73,7 @@ static func _nights(w: GameWorld) -> void:
 		if bs.is_empty():
 			continue
 		var main: Bout = bs[0]
-		var text := "%s, em %s: na luta principal, %s." % [ev.name, ev.city, _line(w, main)]
+		var text := "%s, %s. Na luta principal, %s" % [ev.name, Pauta.place(ev.city), Materias._low(Materias.capsule(w, main))]
 		var also: Array = []
 		var ids: Array = [main.a, main.b]
 		for i in range(1, mini(bs.size(), 5)):
@@ -83,10 +83,7 @@ static func _nights(w: GameWorld) -> void:
 				also.append(w.fighter(win).display_name())
 				ids.append(win)
 		if not also.is_empty():
-			text += " No card principal também venceram %s." % _and(also)
-		var finishes := bs.filter(func(b: Bout) -> bool: return String(b.result.get("method", "DEC")) in ["KO", "TKO", "FIN"]).size()
-		if bs.size() >= 6:
-			text += " Foram %d lutas e %d terminaram antes do gongo." % [bs.size(), finishes]
+			text += " O card principal teve ainda vitórias de %s." % _and(also)
 		w.add_news("noite", text, ids, ev.ppv)
 
 
@@ -101,9 +98,11 @@ static func _outside(w: GameWorld) -> void:
 			if bs.is_empty():
 				continue
 			var main: Bout = bs[0]
-			var t := "Fora do %s, %s em %s: %s." % [w.league_short(), ev.name, ev.city, _line(w, main)]
-			if main.belt != "" or main.title:
-				t = "Fora do %s, %s em %s, valendo o cinturão: %s." % [w.league_short(), ev.name, ev.city, _line(w, main)]
+			var belt := main.belt != "" or main.title
+			var t := "Fora do %s, %s%s: %s." % [w.league_short(), Pauta.place(ev.city) + ", " if ev.city != "" else "", ev.name + (", valendo o cinturão" if belt else ""), _line(w, main)]
+			var win := int(main.result.get("winner_id", -1))
+			if win >= 0:
+				t += " " + Pauta.wire(w, main, w.fighter(win), w.fighter(main.other(win)))
 			w.add_news("circuito", t, [main.a, main.b])
 		elif ev.tier == 0:
 			for bid: int in ev.bouts:
@@ -119,8 +118,8 @@ static func _outside(w: GameWorld) -> void:
 					prospect_f = f
 					prospect_ev = ev
 	if prospect_f != null:
-		w.add_news("circuito", "Promessa invicta: %s venceu %s %s no %s, em %s, e chegou a %s." % [prospect_f.display_name(),
-			w.fighter(prospect.other(prospect_f.id)).display_name(), _how(prospect), prospect_ev.name, prospect_ev.city, prospect_f.record_text()], [prospect_f.id])
+		w.add_news("circuito", "Promessa invicta: aos %d anos, %s venceu %s %s, %s, %s. O cartel já é de %s." % [w.age_of(prospect_f), prospect_f.display_name(),
+			w.fighter(prospect.other(prospect_f.id)).display_name(), _how(prospect), Pauta.at(prospect_ev.name), Pauta.place(prospect_ev.city), Pauta.rec(prospect_f)], [prospect_f.id])
 
 
 # --- Lutas anunciadas -------------------------------------------------------------------------
@@ -156,14 +155,30 @@ static func _announce(w: GameWorld) -> void:
 		seen[str(b.id)] = w.week
 		var fa := w.fighter(b.a)
 		var fb := w.fighter(b.b)
-		var when := "%s, %s" % [GameWorld.week_short(ev.week), ev.city]
+		var when := "%s, %s" % [Pauta.day(w, ev.week), Pauta.place(ev.city)]
+		var night := Pauta.at(ev.name)
+		var div := Matchmaker.division_name(b.division, true)
+		# A disputa que a organização já anunciou nesta semana não sai duas vezes.
+		if b.title and w.news.any(func(n: Dictionary) -> bool: return int(n.week) == w.week and String(n.kind) == "cinturao" and (n.fighters as Array).has(fa.id) and (n.fighters as Array).has(fb.id)):
+			continue
 		var text := ""
 		if b.title:
-			text = "Cinturão dos %s em jogo: %s vs %s no %s (%s)." % [Matchmaker.division_name(b.division, true), fa.display_name(), fb.display_name(), ev.name, when]
+			var champ := fa if w.rank_of(fa) == 0 else (fb if w.rank_of(fb) == 0 else null)
+			var rival := fb if champ == fa else fa
+			text = "%s põe o cinturão dos %s em jogo contra %s %s, %s." % [champ.display_name(), div, rival.display_name(), night, when] if champ != null \
+				else "%s e %s disputam o cinturão dos %s %s, %s." % [fa.display_name(), fb.display_name(), div, night, when]
 		elif b.main_event:
-			text = "Luta principal do %s (%s): %s vs %s." % [ev.name, when, _ranked(w, fa), _ranked(w, fb)]
+			text = "%s e %s fazem a luta principal %s, %s." % [_ranked(w, fa), _ranked(w, fb), "d" + night.substr(1), when]
 		else:
-			text = "Luta marcada no %s: %s vs %s, nos %s." % [ev.name, _ranked(w, fa), _ranked(w, fb), Matchmaker.division_name(b.division, true)]
+			text = "%s e %s se enfrentam %s, %s." % [_ranked(w, fa), _ranked(w, fb), night, when]
+		var past := Pauta.between(w, fa, fb)
+		if past != "":
+			text += " " + past
+		else:
+			for f: Fighter in [fa, fb]:
+				if f.streak >= 4 and w.rank_of(f) != 0:
+					text += " %s vem de %s." % [f.short_name(), Pauta.count(f.streak, "vitória seguida", "vitórias seguidas")]
+					break
 		var tag := Vida.event_tag(ev)
 		if tag != "" and (b.title or b.main_event):
 			text += " É %s." % tag
@@ -208,6 +223,9 @@ static func _ranking(w: GameWorld) -> void:
 				continue
 			var division := Matchmaker.division_name(div, true)
 			var text := I18n.t("%s entra no top 5 dos %s em #%d.") % [f.display_name(), division, i + 1]
+			var last: Dictionary = f.history.back() if not f.history.is_empty() else {}
+			if String(last.get("res", "")) == "V" and w.week - int(last.get("week", -99)) <= 2 and String(last.get("opp_name", "")) != "":
+				text = "A vitória sobre %s leva %s ao %dº lugar entre os %s." % [last.opp_name, f.display_name(), i + 1, division]
 			if i == 0:
 				text = I18n.t("%s assume o primeiro lugar entre os desafiantes dos %s.") % [f.display_name(), division]
 				var champ := w.fighter(int(w.champions.get(div, -1)))
@@ -295,6 +313,9 @@ static func aftermath(w: GameWorld, exclude_id: int) -> Variant:
 			if importance <= high:
 				continue
 			var body := insights(w, b)
+			var who := int(b.result.get("winner_id", -1))
+			if who >= 0:
+				body = Materias.report(w, b, w.fighter(who), w.fighter(b.other(who)), false) + voices(w, b)
 			if body.is_empty():
 				continue
 			var title := I18n.t("Como foi o duelo entre %s e %s") % [fa.short_name(), fb.short_name()]
@@ -302,7 +323,7 @@ static func aftermath(w: GameWorld, exclude_id: int) -> Variant:
 				title = I18n.t("Onde os juízes discordaram em %s vs %s") % [fa.short_name(), fb.short_name()]
 			elif b.press.has("followup") and w.fighter(int(b.press.get("fid", -1))) != null:
 				title = I18n.t("O que ficou da promessa de %s") % w.fighter(int(b.press.fid)).display_name()
-			var art := Combate._art("analise", float(importance), title, I18n.t("No %s, %s.") % [ev.name, _line(w, b)], body, [fa.id, fb.id])
+			var art := Combate._art("analise", float(importance), title, Materias.result_lede(w, b, w.fighter(who), w.fighter(b.other(who))) if who >= 0 else I18n.t("No %s, %s.") % [ev.name, _line(w, b)], body, [fa.id, fb.id])
 			art["bout"] = b.id
 			art["ev"] = ev.name
 			story = art
@@ -310,12 +331,14 @@ static func aftermath(w: GameWorld, exclude_id: int) -> Variant:
 	return null if story.is_empty() else story
 
 
-## Mantém as falas reais da partida na edição, mesmo depois de o feed girar.
 static func insights(w: GameWorld, b: Bout) -> Array:
-	var out := []
 	var note := detail(w, b)
-	if note != "":
-		out.append(note)
+	return ([note] if note != "" else []) + voices(w, b)
+
+
+## As falas reais da partida (pesagem, coletiva, entrevista), mesmo depois de o feed girar.
+static func voices(w: GameWorld, b: Bout) -> Array:
+	var out := []
 	var mic: Dictionary = b.weigh.get("mic", {})
 	var guest := w.fighter(int(mic.get("fid", -1)))
 	if guest != null and mic.has("quote"):
@@ -346,15 +369,19 @@ static func night_article(w: GameWorld) -> Variant:
 		var main: Bout = bs[0]
 		var paras: Array = []
 		var tag := Vida.event_tag(ev)
-		if tag != "":
-			paras.append("Foi %s." % tag)
-		for i in range(1, mini(bs.size(), 9)):
-			paras.append(_cap(_line(w, bs[i])) + ".")
-		var ko := bs.filter(func(b: Bout) -> bool: return String(b.result.get("method", "")) in ["KO", "TKO"]).size()
-		var sub := bs.filter(func(b: Bout) -> bool: return String(b.result.get("method", "")) == "FIN").size()
-		paras.append("No total, %s, %s e %s." % [Fmt.plural(bs.size(), "luta", "lutas"), Fmt.plural(ko, "nocaute", "nocautes"), Fmt.plural(sub, "finalização", "finalizações")])
+		var opening: Array = ["Foi %s." % tag if tag != "" else ""]
+		var early := bs.filter(func(b: Bout) -> bool: return String(b.result.get("method", "DEC")) in ["KO", "TKO", "FIN"]).size()
+		opening.append("Das %d lutas da noite, %s." % [bs.size(), "%d acabaram antes do gongo final" % early if early > 1 else ("só uma acabou antes do gongo final" if early == 1 else "nenhuma acabou antes do gongo final")])
+		paras.append(Pauta.say(opening))
+		for i in range(1, mini(bs.size(), 5)):
+			paras.append(Materias.capsule(w, bs[i]))
+		var rest: Array = []
+		for i in range(5, mini(bs.size(), 9)):
+			rest.append(_line(w, bs[i]))
+		if not rest.is_empty():
+			paras.append("Mais cedo, %s." % _and(rest))
 		var ids: Array = [main.a, main.b]
-		var story := Combate._art("noite", 52.0 + float(bs.size()), "%s: tudo o que aconteceu em %s" % [ev.name, ev.city], _cap(_line(w, main)) + " na luta principal.", paras, ids)
+		var story := Combate._art("noite", 52.0 + float(bs.size()), "%s: tudo o que aconteceu em %s" % [ev.name, ev.city], "Na luta principal, " + Materias._low(Materias.capsule(w, main)), paras, ids)
 		story["bout"] = main.id
 		story["ev"] = ev.name
 		return story
@@ -392,23 +419,12 @@ static func column(w: GameWorld) -> Variant:
 		var best_s := -999.0
 		for f: Fighter in cands:
 			var r := w.rank_of(f)
-			var p := "#%d %s (%s): " % [r, f.display_name(), f.record_text()]
-			if f.streak >= 2:
-				p += "%s seguidas" % Fmt.plural(f.streak, "vitória", "vitórias")
-			elif f.streak <= -1:
-				p += "vem de derrota"
-			else:
-				p += "venceu a última"
-			if Rivalry.meetings(f, champ.id) > 0:
-				p += ", já enfrentou o campeão (%s)" % Rivalry.h2h_text(f, champ.id)
-			if f.bout_id >= 0:
-				p += ", já tem luta marcada"
-			paras.append(p + ".")
+			paras.append(Materias.contender(w, f, champ))
 			var s := f.streak * 10.0 + f.popularity * 0.4 - r * 6.0 - (30.0 if f.bout_id >= 0 else 0.0)
 			if s > best_s:
 				best_s = s
 				best = f
-		paras.append("A escolha do Combate: %s. Ninguém na categoria fez mais por merecer." % best.display_name())
+		paras.append(Pauta.pick(w, [best.id, "voto"], ["O voto da coluna é de %s. Ninguém na categoria fez mais por merecer.", "Se a caneta fosse nossa, o contrato iria para %s.", "A coluna fica com %s. Os outros precisam de mais uma vitória."]) % best.display_name())
 		var title := "Quem merece a próxima chance contra %s?" % champ.display_name()
 		var lede := "O cinturão dos %s espera desafiante. A coluna pesa as opções." % Matchmaker.division_name(div, true)
 		return Combate._art("coluna", 36.0 + champ.popularity * 0.2, title, lede, paras, [champ.id, best.id])

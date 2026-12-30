@@ -19,16 +19,16 @@ static func subjects(w: GameWorld, story: Dictionary) -> Array[Fighter]:
 
 static func scene_for(story: Dictionary) -> int:
 	match String(story.get("k", "")):
-		"entrevista","coletiva": return PRESS
+		"entrevista","coletiva","queixa": return PRESS
 		"previa","rivalidade","duelo","analise","raiox": return CAGE
 		"promessa","equipe": return GYM
-		"bastidor","vida","adeus","memoria": return TUNNEL
-		"perfil","invicto": return STUDIO
+		"bastidor","vida","adeus","memoria","fase": return TUNNEL
+		"perfil","invicto","sensacao": return STUDIO
 	return ARENA
 
 
 static func is_pair(story: Dictionary) -> bool:
-	return String(story.get("k", "")) in ["resultado","noite","circuito","previa","rivalidade","memoria","analise","raiox","duelo","cinturao","anuncio"]
+	return String(story.get("k", "")) in ["resultado","noite","circuito","previa","rivalidade","memoria","analise","raiox","duelo","cinturao","anuncio","sensacao","queixa"]
 
 
 func compose(w: GameWorld, people: Array, scene: int, height: int, detail := false) -> Control:

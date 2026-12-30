@@ -165,6 +165,10 @@ static func weigh_in(w: GameWorld, b: Bout) -> Dictionary:
 		var mm := Morale.fight_mods(f)
 		for k: String in mm:
 			m[k] = float(m.get(k, 0.0)) + float(mm[k])
+		# A fase da carreira: quem está voando, quem perdeu o rumo, quem não tem mais o queixo.
+		var phase := Fase.fight_mods(f)
+		for k: String in phase:
+			m[k] = float(m.get(k, 0.0)) + float(phase[k])
 		res["camp"].append({"pts": snappedf(Camp.points(w, f, b), 0.1), "focus": Camp.focus_of(w, f, b), "spar": Camp.has_own(w, f, b) and Camp.has_sparring(f)})
 		var route := FightJourney.forecast(w, f, b)
 		for key: String in route.mods:
@@ -369,6 +373,7 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 		var grappled := float(tot.get("ctrl", 0.0)) + float(e.s[1 - i]["total"].get("ctrl", 0.0) if e != null else 0.0) > 120.0
 		FighterGenerator.battle_marks(f, w.rng, float(st.get("cut", 0.0)), res_code == "D" and method in ["KO", "TKO"], grappled)
 		Morale.after_fight(w, f, b, res_code, method, champ_before, ra if i == 0 else rb, rb if i == 0 else ra)
+		Fase.after_fight(w, f, o, b, res_code, method, champ_before, ra if i == 0 else rb, rb if i == 0 else ra)
 		if (b.weigh.get("missed", []) as Array).has(f.id):
 			Morale.bump(w, f, -4.0, "Não bateu o peso")
 		# Rival: ganhar vale mais, perder dói mais. Nome grande nas preliminares fica contrariado.
@@ -435,6 +440,7 @@ static func _pay(w: GameWorld, b: Bout, winner_id: int) -> void:
 		total += WeightPlan.fine(b, other) - WeightPlan.fine(b, fid)
 		var team := w.team(f.team_id)
 		Fortuna.earn(w, f, total * (1.0 - (float(f.contract.get("cut", 0.2)) if team != null else 0.0)))
+		Pedidos.after_fight(w, f, total)
 		if team != null:
 			var cut := float(f.contract.get("cut", 0.2))
 			var label := "%s vs %s" % [f.short_name(), w.fighter(other).short_name()]
@@ -474,32 +480,33 @@ static func _news(w: GameWorld, b: Bout, winner_id: int, method: String, champ_b
 	var how := "%s no %dº round" % [detail, int(b.result.get("round", 1))] if method != "DEC" and method != "EMP" else detail
 	if method == "SR":
 		if mine or b.title or b.main_event:
-			w.add_news("resultado", "%s vs %s termina sem resultado na %s: %s." % [fa.display_name(), fb.display_name(), event_name, detail.trim_prefix("sem resultado (").trim_suffix(")")], [fa.id, fb.id], mine or b.title)
+			w.add_news("resultado", "%s vs %s termina sem resultado %s: %s." % [fa.display_name(), fb.display_name(), Pauta.at(event_name), detail.trim_prefix("sem resultado (").trim_suffix(")")], [fa.id, fb.id], mine or b.title)
 		return
 	if winner_id < 0:
 		if mine or b.title:
-			w.add_news("resultado", "%s e %s empatam na %s." % [fa.display_name(), fb.display_name(), event_name], [fa.id, fb.id], b.title)
+			w.add_news("resultado", "%s e %s empatam %s." % [fa.display_name(), fb.display_name(), Pauta.at(event_name)], [fa.id, fb.id], b.title)
 		return
 	var wf := w.fighter(winner_id)
 	var lf := w.fighter(b.other(winner_id))
 	if b.title and b.title_for >= 0 and b.title_for != winner_id:
 		w.add_news("cinturao", "%s vence %s por %s, mas o cinturão dos %s segue vago: %s não bateu o peso." % [wf.display_name(), lf.display_name(), how, Matchmaker.division_name(b.division, true), "ela" if wf.is_female() else "ele"], [wf.id, lf.id], true)
 		return
+	var more := " " + Pauta.wire(w, b, wf, lf)
 	if b.title:
 		if champ_before == winner_id:
-			w.add_news("cinturao", "%s defende o cinturão dos %s: vence %s por %s." % [wf.display_name(), Matchmaker.division_name(b.division, true), lf.display_name(), how], [wf.id, lf.id], true)
+			w.add_news("cinturao", "%s defende o cinturão dos %s: vence %s por %s.%s" % [wf.display_name(), Matchmaker.division_name(b.division, true), lf.display_name(), how, more], [wf.id, lf.id], true)
 		else:
-			w.add_news("cinturao", "Novo campeão! %s vence %s por %s e leva o cinturão dos %s." % [wf.display_name(), lf.display_name(), how, Matchmaker.division_name(b.division, true)], [wf.id, lf.id], true)
+			w.add_news("cinturao", "%s! %s vence %s por %s e leva o cinturão dos %s.%s" % ["Nova campeã" if wf.is_female() else "Novo campeão", wf.display_name(), lf.display_name(), how, Matchmaker.division_name(b.division, true), more], [wf.id, lf.id], true)
 		return
 	var rw := ra if winner_id == b.a else rb
 	var rl := rb if winner_id == b.a else ra
 	var upset := rl >= 1 and (rw < 0 or rw - rl >= 8)
 	if mine:
-		w.add_news("resultado", "%s vence %s por %s na %s." % [wf.display_name(), lf.display_name(), how, event_name], [wf.id, lf.id], true)
+		w.add_news("resultado", "%s vence %s por %s %s.%s" % [wf.display_name(), lf.display_name(), how, Pauta.at(event_name), more], [wf.id, lf.id], true)
 	elif upset and rl <= 15:
-		w.add_news("resultado", "Zebra na %s: %s (%s) derruba %s (#%d) por %s." % [event_name, wf.display_name(), "sem ranking" if rw < 0 else "#%d" % rw, lf.display_name(), rl, how], [wf.id, lf.id])
+		w.add_news("resultado", "Zebra %s: %s (%s) derruba %s (#%d) por %s.%s" % [Pauta.at(event_name), wf.display_name(), "sem ranking" if rw < 0 else "#%d" % rw, lf.display_name(), rl, how, more], [wf.id, lf.id])
 	elif ev != null and ev.tier == 2 and b.main_event:
-		w.add_news("resultado", "Luta principal da %s: %s vence %s por %s." % [event_name, wf.display_name(), lf.display_name(), how], [wf.id, lf.id])
+		w.add_news("resultado", "Na luta principal %s, %s vence %s por %s.%s" % ["d" + Pauta.at(event_name).substr(1), wf.display_name(), lf.display_name(), how, more], [wf.id, lf.id])
 
 
 static func cancel_bout(w: GameWorld, b: Bout, reason: String, out_id: int = -1) -> void:
@@ -773,6 +780,7 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 			home_prospects(w)
 		StaffMarket.refresh(w)
 		Vida.month(w)
+		Fase.month(w)
 		Signing.cpu_signings(w)
 		Signing.cpu_moves(w)
 		Scouting.month(w)
@@ -842,6 +850,9 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 	# O que os atletas postaram na semana (Social).
 	Social.week(w)
 	t = _lap("redes sociais", t)
+	# O que os atletas têm a dizer: pedidos da equipe (ou do elenco) e as queixas do resto do mundo.
+	Pedidos.week(w)
+	t = _lap("pedidos", t)
 	# A edição da semana do site Combate.
 	Combate.week(w)
 	t = _lap("Combate", t)
@@ -1112,7 +1123,7 @@ static func _vacate_idle_champions(w: GameWorld) -> void:
 			var why := "aposentadoria" if c.retired else "%d semanas sem lutar e sem luta marcada" % (w.week - c.last_fight_week)
 			Org.record_vacate(w, div, c, why)
 			w.champions[div] = -1
-			w.add_news("cinturao", "Cinturão vago · %s · %s · %s" % [Matchmaker.division_short(div), c.display_name(), why], [c.id], true)
+			w.add_news("cinturao", "O cinturão dos %s está vago: %s %s." % [Matchmaker.division_name(div, true), c.display_name(), "se aposentou" if c.retired else "passou %d semanas sem lutar" % (w.week - c.last_fight_week)], [c.id], true)
 
 
 ## Tira do save o que não serve mais: eventos e lutas antigas sem a equipe do jogador.

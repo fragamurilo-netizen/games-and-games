@@ -5,6 +5,7 @@ const Routes := preload("res://scripts/ui/components/archive_routes.gd")
 const Book := preload("res://scripts/systems/athlete_book.gd")
 const Directory := preload("res://scripts/systems/ufc_directory.gd")
 const Progressive := preload("res://scripts/ui/components/progressive_roster.gd")
+const ReadKit := preload("res://scripts/ui/components/athlete_read_kit.gd")
 const PublicPortrait := preload("res://scripts/ui/components/public_portrait.gd")
 const ACCENTS := {"UFC":Color("#ff6265"), "PFL":Color("#65b6ff"), "ONE":Color("#f6cd78")}
 ## Oito comparações com os desenhos revisados a partir das referências enviadas.
@@ -343,6 +344,9 @@ func _basics(c: VBoxContainer, b: Dictionary) -> void:
 			tiles.append(UIKit.stat_tile(str(int(b[item[0]])) + item[2], I18n.t(item[1]), Color.WHITE))
 	if not tiles.is_empty():
 		c.add_child(UIKit.stat_grid(tiles, content_width()))
+	var read := AthleteRead.of_sheet(b, rows.values().map(func(r: Dictionary) -> Dictionary: return r.facts))
+	if not read.pros.is_empty() or not read.cons.is_empty():
+		c.add_child(ReadKit.columns(read, 6))
 	if b.has("vitorias") and b.cartel[0] > 0:
 		c.add_child(_breakdown(I18n.t("Vitórias no ONE" if b.has("escopo") else "Vitórias na carreira"), ["KO / TKO","Decisão","Finalização"], b.vitorias))
 	if b.has("cartel_liga"):

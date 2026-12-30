@@ -210,7 +210,7 @@ static func _ru_plural(n: int, one: String, many: String) -> String:
 
 ## Altura em metros ("1,82 m") e envergadura em centímetros.
 static func height(cm: int) -> String:
-	return _decimal(cm / 100.0, 2) + (" м" if I18n.lang == "ru" else (" 米" if I18n.lang == "zh" else " m"))
+	return dec(cm / 100.0, 2) + (" м" if I18n.lang == "ru" else (" 米" if I18n.lang == "zh" else " m"))
 
 
 static func kg(v: float) -> String:
