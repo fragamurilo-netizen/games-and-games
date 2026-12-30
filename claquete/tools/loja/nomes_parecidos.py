@@ -35,7 +35,107 @@ Rock:Brock Henry:Harry Harry:Henry Fred:Freddy Frank:Franklin Buster:Baxter Char
 Michael:Mitchell Isabelle:Isabella Alain:Alan Tony:Toni Eddie:Teddy Terry:Perry Susan:Suzan Sylvester:Silvester Scarlett:Scarlet Viola:Violet
 Nina:Mina Kirk:Dirk Gene:Gino Cary:Corey Joan:Joanne Bette:Betty Audrey:Audra Sidney:Sydney Sharon:Shannon Glenn:Glen Amber:Ambra Lily:Lilly
 Sofia:Sophie Sophia:Sofia Ali:Alim Wang:Wan Li:Lin Zhang:Zhan Chen:Cheng Kang:Kan Song:Son Lee:Leigh""".split())
-A_MAO = {}
+# Os mais conhecidos foram escolhidos à mão: o nome novo tem de soar como nome.
+A_MAO = dict(x.split("=") for x in """
+Scarlett Johansson=Scarlet Johanson
+Leonardo DiCaprio=Leonard DiCarpio
+Brad Pitt=Brady Pett
+Tom Holland=Tim Hollande
+Keanu Reeves=Keoni Reeve
+Christopher Nolan=Christoph Nolen
+Robert De Niro=Roberto De Nero
+Charlize Theron=Charlise Terron
+Steven Spielberg=Stefan Spielbaum
+Matt Damon=Mark Daymon
+Sigourney Weaver=Signey Weever
+James Cameron=Jamie Cameroun
+Emma Stone=Ella Stowe
+Johnny Depp=Jonny Dapp
+Martin Scorsese=Marvin Scorsone
+Anne Hathaway=Anna Hathoway
+Nicole Kidman=Nicola Kidwell
+Ridley Scott=Ripley Scotti
+Angelina Jolie=Angela Jolly
+Tom Cruise=Tim Cruz
+Robert Pattinson=Rupert Patterson
+Selena Gomez=Selina Gomes
+Will Smith=Bill Smyth
+Cate Blanchett=Kate Blanchard
+Dwayne Johnson=Wayne Jonson
+Robert Downey Jr.=Rupert Downing Jr.
+Quentin Tarantino=Quintin Tarantella
+Harrison Ford=Harris Forde
+Russell Crowe=Russel Crewe
+Woody Allen=Woodie Alden
+Kate Winslet=Cate Winslow
+Bradley Cooper=Bradly Hooper
+Timothée Chalamet=Timothy Chalumet
+Mark Ruffalo=Marco Ruffolo
+Denis Villeneuve=Denys Villeneau
+Natalie Portman=Nathalie Porter
+Meryl Streep=Merrill Streed
+Hugh Jackman=Hugo Jackson
+Samuel L. Jackson=Saul L. Jacksen
+Jennifer Lawrence=Jenny Lawrance
+Hayao Miyazaki=Hayato Miyazawa
+Tom Hanks=Tim Hankes
+Jim Carrey=Jem Carrie
+Chris Evans=Craig Evens
+Antonio Banderas=Antonino Bandeira
+Willem Dafoe=Wilhelm Dufoe
+Penélope Cruz=Penélopa Cruise
+Pedro Almodóvar=Pietro Almodar
+Sylvester Stallone=Silvester Stallion
+Ben Affleck=Len Affleton
+David Fincher=Davis Finch
+Javier Bardem=Xavier Bardot
+Gal Gadot=Gaia Gadeau
+Jason Momoa=Jayson Mamoa
+Arnold Schwarzenegger=Arnaud Schwarzenberg
+Morgan Freeman=Morton Freedman
+Francis Ford Coppola=Franco Ford Coppelli
+Anthony Hopkins=Antony Hopkirk
+Sandra Bullock=Sandy Bullard
+Mel Gibson=Neil Gilson
+Chris Hemsworth=Craig Hemsley
+Pedro Pascal=Pietro Pascoal
+Jason Statham=Jayson Stratham
+Vin Diesel=Vince Dieselli
+Florence Pugh=Florance Pugsley
+George Lucas=Jorge Lukas
+George Clooney=Jorge Cloney
+Nicolas Cage=Nicholas Gage
+Chris Pratt=Craig Prett
+Zendaya=Zendeya
+Margot Robbie=Margo Robson
+Ryan Gosling=Bryan Gosney
+Ryan Reynolds=Bryan Reynard
+Cillian Murphy=Killian Murphey
+Al Pacino=Hal Paccino
+Denzel Washington=Denzil Worthington
+Julia Roberts=Juliana Robertson
+Fernanda Montenegro=Fernandina Montenero
+Fernanda Torres=Fernandina Torrez
+Wagner Moura=Vagner Mourão
+Walter Salles=Valter Salez
+Selton Mello=Shelton Melo
+Rodrigo Santoro=Rodolfo Santouro
+Alice Braga=Alicia Bragança
+Lázaro Ramos=Lázaro Romas
+Kleber Mendonça Filho=Cleber Mendonza Filho
+Marilyn Monroe=Marylin Monrose
+Alfred Hitchcock=Alfredo Hitchcot
+Charlie Chaplin=Charley Chaplain
+Orson Welles=Orlon Wells
+Stanley Kubrick=Stanly Kubrich
+Marlon Brando=Marlin Brandão
+Audrey Hepburn=Audra Hepworth
+Akira Kurosawa=Akio Kurozawa
+Bong Joon-ho=Bang Joon-hoo
+Greta Gerwig=Gretta Gerwin
+Grande Otelo=Grande Otero
+Glauber Rocha=Glauco Rochas
+José Mojica Marins=Josué Mojica Marinho""".strip().split("\n"))
 
 
 def liso(t):
@@ -165,7 +265,7 @@ class Troca:
         return p + "o"
 
     def nome(self, g, usados):
-        if g[1] in A_MAO:
+        if g[1] in A_MAO and liso(A_MAO[g[1]]) not in self.lisos and A_MAO[g[1]] not in usados:
             return A_MAO[g[1]]
         ps = g[1].split()
         for giro in range(12):
@@ -175,6 +275,16 @@ class Troca:
                 # O sobrenome muda sempre; o primeiro nome gira depois, se o par já existir.
                 saida.append(self.pedaco(p, t, g[3], g[7], giro if t == "s" else giro // 3))
             n = " ".join(saida)
+            if liso(n) != liso(g[1]) and liso(n) not in self.lisos and n not in usados:
+                return n
+        # Nomes curtos, como os coreanos: muda uma letra em qualquer pedaço, até no de duas letras.
+        for giro in range(40):
+            q = list(ps)
+            k = len(ps) - 1 - giro % len(ps)
+            if liso(q[k]) in FICA and len(ps) > 1 and k:
+                continue
+            q[k] = "-".join(self._letra(x, giro // len(ps)) if (j == (giro // len(ps)) % len(q[k].split("-"))) else x for j, x in enumerate(q[k].split("-")))
+            n = " ".join(q)
             if liso(n) != liso(g[1]) and liso(n) not in self.lisos and n not in usados:
                 return n
         return " ".join(saida) + " Neto"

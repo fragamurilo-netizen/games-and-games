@@ -125,6 +125,6 @@ func _extra(x: Array) -> Control:
 	b.size_flags_vertical = SIZE_SHRINK_CENTER
 	b.custom_minimum_size.x = 92
 	b.disabled = m == null
-	var ic := HudCel._bolinha(x[4])
+	var ic := HudCel._bolinha(x[5])
 	ic.size_flags_vertical = SIZE_SHRINK_CENTER
 	return Ui.painel(Ui.linha([ic, tx, b], 12), 11)

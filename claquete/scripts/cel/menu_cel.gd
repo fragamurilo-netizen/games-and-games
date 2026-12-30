@@ -35,7 +35,7 @@ static func inicio(me) -> void:
 	var itens := [["mais", "Nova carreira", "Crie etapa por etapa", me._criar], ["dado", "Sortear estúdio", "Tudo no dado", me._sortear_tudo]]
 	if tem: itens.append(["claquete", "O Último Rolo", "Los Angeles, 2012", me._exemplo])
 	if guardadas: itens.append(["rolo", "Carreiras", "%d na estante" % guardadas, me._estante])
-	if Loja.eu: itens.append(["dinheiro", "Loja", "Carreira completa e extras", func(): Balcao.abrir(me.jogo)])
+	if Loja.eu: itens.append(["dinheiro", "Loja", "Carreira e extras", func(): Balcao.abrir(me.jogo)])
 	var g := Ui.grade(2, [], 10)
 	g.add_theme_constant_override("v_separation", 10)
 	for x in itens: g.add_child(Ui.no_escuro(func(): return _placa(x[0], x[1], x[2], x[3], not tem and x[1] == "Nova carreira")))

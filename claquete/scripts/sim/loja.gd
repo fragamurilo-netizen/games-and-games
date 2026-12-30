@@ -10,12 +10,12 @@ signal recado(txt: String)
 
 const LIVRES := 104                  ## semanas grátis em cada carreira
 const COMPLETA := "carreira_completa"
-## [produto, nome, para que serve, preço proposto, ícone, valor]. Aporte: parte do caixa de um estúdio independente do ano.
+## [produto, nome, para que serve, preço proposto em dólar e em real, ícone, valor]. Aporte: parte do caixa de um estúdio independente do ano.
 const EXTRAS := [
-	["aporte_1", "Aporte de um amigo", "Um dinheiro para virar o mês.", "US$ 0,99", "dinheiro", 0.5],
-	["aporte_2", "Sócio investidor", "Dá para começar um filme pequeno.", "US$ 2,99", "pessoas", 1.5],
-	["aporte_3", "Fundo de cinema", "Dá para bancar um filme de verdade.", "US$ 6,99", "rolo", 4.0],
-	["carta_prestigio", "Carta de recomendação", "Dez pontos de prestígio, assinados por quem já fez história.", "US$ 1,99", "nota", 10.0]]
+	["aporte_1", "Aporte de um amigo", "Um dinheiro para virar o mês.", "US$ 0,99", "R$ 4,90", "dinheiro", 0.5],
+	["aporte_2", "Sócio investidor", "Dá para começar um filme pequeno.", "US$ 2,99", "R$ 14,90", "pessoas", 1.5],
+	["aporte_3", "Fundo de cinema", "Dá para bancar um filme de verdade.", "US$ 6,99", "R$ 34,90", "rolo", 4.0],
+	["carta_prestigio", "Carta de recomendação", "Dez pontos de prestígio, assinados por quem já fez história.", "US$ 1,99", "R$ 9,90", "nota", 10.0]]
 const PLUGIN := "GodotGooglePlayBilling"
 const CLIENTE := "res://addons/GodotGooglePlayBilling/BillingClient.gd"
 const SEM_REDE := "Sem conexão com a Google Play. Tente de novo quando estiver on-line."
@@ -84,7 +84,8 @@ static func extra(id: String) -> Array:
 func preco(id: String) -> String:
 	if precos.has(id): return precos[id]
 	if not ensaio: return ""
-	return "US$ 4,99" if id == COMPLETA else str(extra(id)[3])
+	if id == COMPLETA: return "R$ 14,90" if Fala.atual == "pt" else "US$ 4,99"
+	return str(extra(id)[4 if Fala.atual == "pt" else 3])
 
 
 func compra(id: String) -> void:
@@ -213,7 +214,7 @@ func distribui() -> void:
 
 
 static func valor(m: Mundo, id: String) -> float:
-	return float(Banco.mercado.inicios.independente.caixa) * Diretoria.escala(m) * float(extra(id)[5])
+	return float(Banco.mercado.inicios.independente.caixa) * Diretoria.escala(m) * float(extra(id)[6])
 
 
 static func aplica(m: Mundo, id: String) -> String:
