@@ -31,7 +31,8 @@ func _pattern(body: Human3D, r: Rig2D) -> void:
 			var cut: Vector4 = mat.get_shader_parameter("cut")
 			var band: float = mat.get_shader_parameter("band_width")
 			_check(cut.is_finite() and cut.x > 0.29 and cut.x <= 0.951, "Barra fora da coxa em " + kind)
-			_check(cut.y > old_ease and cut.y < 0.37, "Folga sem progressão em " + kind)
+			# A bermuda larga de luta solta mais pano desde que as dobras vêm de simulação.
+			_check(cut.y > old_ease and cut.y < 0.53, "Folga sem progressão em " + kind)
 			_check(hem == 0.0 or is_equal_approx(cut.x, hem), "Folga alterou a altura em " + kind)
 			_check(band > 0.06 and band + cut.w < -0.135, "Cós deslocado em " + kind)
 			_check(bool(mat.get_shader_parameter("boxing_kit")) == r.boxing, "Modalidade em " + kind)

@@ -85,6 +85,12 @@ func _initialize() -> void:
 				"inteiro":
 					view._cam.fov = 24.0
 					view._cam.look_at_from_position(Vector3(mid.x, 5.0, 19.0), Vector3(mid.x, 3.9, 0.0))
+				"lado_a":
+					view._cam.fov = 21.0
+					view._cam.look_at_from_position(a + Vector3(2.0, 0.6, 17.0), a + Vector3(0.6, 0.1, 0))
+				"lado_b":
+					view._cam.fov = 21.0
+					view._cam.look_at_from_position(b + Vector3(-2.0, 0.6, 17.0), b + Vector3(-0.6, 0.1, 0))
 				"a":
 					view._cam.fov = 15.0
 					view._cam.look_at_from_position(a + toward * 7.0 + Vector3(0, 3.3, 9.0), a + Vector3(0, 2.7, 0))

@@ -78,17 +78,16 @@ func _initialize() -> void:
 			if count == 0:
 				_weights(b)
 			_bend(b, r)
-			var kg := HumanFit.kilos(d, b.shape_pos, float(r.face.body_fat), float(athlete.height_cm))
-			var delta := absf(kg / float(r.face.weight_kg) - 1.0)
+			# A cabeça desenhada é maior que a da malha e responde por uns 2% do peso.
+			var kg := HumanFrame.kilos(r, d, b.shape_pos, b.H)
+			var delta := absf(kg / (0.98 * float(r.face.weight_kg)) - 1.0)
 			mass += delta
 			worst = maxf(worst, delta)
-			var got := HumanFit.widths(d, b.shape_pos, b.shape_joints, b.H)
-			var goal := HumanFit.targets(r)
-			var u := HumanFit.KEYS.find("arm")
-			var v := HumanFit.KEYS.find("calf")
-			arm += absf(got[u] / goal[u] - 1.0)
-			calf += absf(got[v] / goal[v] - 1.0)
-			ratio = maxf(ratio, got[HumanFit.KEYS.find("forearm")] / got[u])
+			var got := HumanFrame.read(r, d, b.shape_pos, b.shape_joints, b.H)
+			var goal := HumanFrame.goal(r)
+			arm += absf(float(got.arm) / float(goal.arm) - 1.0)
+			calf += absf(float(got.calf) / float(goal.calf) - 1.0)
+			ratio = maxf(ratio, float(got.forearm) / float(got.arm))
 			count += 1
 			holder.free()
 	_check(ratio < 1.0, "Antebraço mais volumoso que o braço")

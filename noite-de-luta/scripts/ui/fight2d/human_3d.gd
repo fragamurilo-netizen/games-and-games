@@ -118,10 +118,9 @@ func _make(r: Rig2D, parent: Node) -> void:
 			HumanPortrait.fit_crown(d, p, float(crown.alto) - span.z)
 	if r.outfit in ["", "walk"]:
 		HumanShape.sculpt(r, d, p)
-		HumanFit.body(r, d, p, j)
+		HumanFrame.fit(r, d, p, j)
 		if shown.has("pescoco"):
 			HumanPortrait.fit_neck(d, p, j, String(r.face.portrait_key), HumanPortrait.spans(d, p).y)
-		Cervical.sculpt(r,d,p,not measured.is_empty())
 	_place(r, d, p, j)
 	shape_pos = p
 	if not shown.is_empty() and float(r.hair_shape.get("back", 0.0)) >= 0.2:

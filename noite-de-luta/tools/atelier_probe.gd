@@ -41,9 +41,11 @@ func _panels(card: BodyView) -> void:
 	for index in Wardrobe.PRINTS.size():
 		var panel: Array = Wardrobe.PANELS[index]
 		var label: String = Wardrobe.PRINTS[index]
-		_check(panel.is_empty() == (index == 0), label + " sem desenho")
-		_check(not seen.has(hash(panel)), label + " duplicada")
-		seen[hash(panel)] = true
+		# Camuflado, tigrado e respingo são só mancha: a arte está nos recortes, sem costura desenhada.
+		var art := [panel, Wardrobe.INLAYS.get(index, [])]
+		_check((panel.is_empty() and art[1].is_empty()) == (index == 0), label + " sem desenho")
+		_check(not seen.has(hash(art)), label + " duplicada")
+		seen[hash(art)] = true
 		for line: Vector4 in panel:
 			_check(Vector2(line.x, line.y).distance_to(Vector2(line.z, line.w)) > 0.001, label + " com segmento vazio")
 			for uv: Vector2 in [Vector2(line.x, line.y), Vector2(line.z, line.w)]:
@@ -167,7 +169,8 @@ func _print_vertex(r: Rig2D) -> Vector2:
 				point = r._mp[i]
 			count += 1
 	_check(ok, "Malha inválida no calção")
-	_check(count >= Wardrobe.PANELS[r.kit_pattern].size() and (count == 0) == (r.kit_pattern == 0), "Estampa ausente ou aplicada sobre peça lisa")
+	# Camuflado e tigrado não têm linha, só mancha.
+	_check(count >= Wardrobe.PANELS[r.kit_pattern].size() and (count == 0) == Wardrobe.PANELS[r.kit_pattern].is_empty(), "Estampa ausente ou aplicada sobre peça lisa")
 	drawings += 1
 	return point
 
@@ -189,7 +192,7 @@ func _render(w: GameWorld, f: Fighter, card: BodyView) -> void:
 			_check(r.kit_width == kit.width and card.kit_width == kit.width, "Espessura não chegou aos desenhos")
 			_check(r.kit_cut == Wardrobe.CUT_IDS[card.kit_cut] and r.kit_fabric == card.kit_fabric, "Corte ou tecido diferente na ficha")
 			vertices.append(_print_vertex(r))
-		if pattern > 0:
+		if not Wardrobe.PANELS[pattern].is_empty():
 			var first := vertices[1] - vertices[0]
 			var second := vertices[2] - vertices[1]
 			_check(first.length() > 0.01 and first.dot(second) > 0.0, "Espessura da linha sem progressão em " + Wardrobe.PRINTS[pattern])

@@ -85,8 +85,8 @@ static func _stand(b: Human3D, r: Rig2D, locks: HumanLocks = null) -> float:
 	# ombro do lado carregado desce para equilibrar a crista do quadril.
 	var support := lead * (-1.0 if cos(phase) < -.22 else 1.0) * (.78 + .22 * sin(phase))
 	var stance := .135 + .070 * cos(phase * 1.37) + .058 * r.belly + .05 * (r.leg_k - 1.)
-	var pelvis := Basis(Vector3.RIGHT, -.061 * support)
-	var hip := Vector3(.016, INF, .225 * support)
+	var pelvis := Basis(Vector3.RIGHT, -.052 * support)
+	var hip := Vector3(.016, INF, .165 * support)
 	var feet: Array[Vector3] = []
 	var axes: Array[Vector3] = []
 	var length := r.thigh_length + r.shin_length
@@ -107,7 +107,7 @@ static func _stand(b: Human3D, r: Rig2D, locks: HumanLocks = null) -> float:
 	b.pose_block(Body3D.B_PELVIS, hip, pelvis)
 	var turn := -.096 * support + .047 * sin(phase * 2.13)
 	var chest := Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, .064*support) * Basis(Vector3.BACK, -.017)
-	var neck := hip + Vector3(.011,1.,-.069*support).normalized() * r.torso_length
+	var neck := hip + Vector3(.011,1.,-.050*support).normalized() * r.torso_length
 	b.pose_block(Body3D.B_CHEST, neck, chest)
 	var crown := Vector3(.062 + .033 * cos(phase), 1., -.031*support).normalized()
 	var ahead := (Vector3.RIGHT - crown * crown.x).normalized()
