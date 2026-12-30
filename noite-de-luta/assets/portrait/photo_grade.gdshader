@@ -41,7 +41,7 @@ float softbox(vec2 p) {
 	return exp(-dot(p, p));
 }
 
-// A pose frontal do UFC permite posicionar os refletores em relação
+// A pose frontal de transmissão permite posicionar os refletores em relação
 // ao eixo do rosto. Fora dela, seguimos apenas o relevo do próprio desenho.
 vec3 finish_skin(vec3 c, vec2 uv, float y, float relief, float detail, float noise) {
 	float skin = smoothstep(0.015, 0.105, c.r - c.b) * smoothstep(0.07, 0.26, y)

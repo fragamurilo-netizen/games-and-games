@@ -2,20 +2,19 @@ class_name MirrorBrands
 extends RefCounted
 ## Identidade das ligas do mundo espelhado. A conversão é explícita: cada chamador
 ## escolhe o mundo, inclusive durante a criação de uma carreira antes de ativá-la.
-## A sigla AFC é da liga de topo. O código interno de continente "AFC" não muda.
 
 # edicao_loja: inicio
 const SERIES := {
-	"UFC Fight Night": "AFC Nightfall", "Contender Series": "AFC Prospect Series",
+	"UFC Fight Night": "VANTA Nightfall", "Contender Series": "VANTA Prospect Series",
 	"PFL World Tournament": "SCL World Cup", "ONE Fight Night": "KAI Prime",
-	"ONE Friday Fights": "KAI Friday Clash", "Road to UFC": "Road to AFC",
-	"UFC APEX": "AFC Forum", "Meta APEX": "AFC Forum",
+	"ONE Friday Fights": "KAI Friday Clash", "Road to UFC": "Road to VANTA",
+	"UFC APEX": "VANTA Forum", "Meta APEX": "VANTA Forum",
 }
 
 ## Código esportivo → nome no catálogo, nome espelhado, letreiro, linha secundária,
 ## forma, símbolo, painel, destaque e modelo de placar. O código nunca é salvo como sigla.
 const BRANDS := {
-	"ufc": ["UFC", "AFC", "AFC", "ATLAS", "palavra", "estrela", "#07172F", "#18D9D0", "faixa"],
+	"ufc": ["UFC", "VANTA", "VANTA", "WORLD COMBAT", "palavra", "estrela", "#07172F", "#18D9D0", "faixa"],
 	"pfl": ["Professional Fighters League", "Summit Combat League", "SCL", "SUMMIT", "escudo", "montanhas", "#261139", "#FF7747", "asas"],
 	"one": ["ONE Championship", "KAI Championship", "KAI", "CHAMPIONSHIP", "palavra", "sol_disco", "#19142B", "#FF4D77", "medalha"],
 	"cw": ["Cage Warriors", "Iron Ward", "WARD", "IRON", "escudo", "torres", "#152339", "#CCE842", "asas"],
@@ -68,7 +67,7 @@ const ARCHIVE := {
 	"Pride Fighting Championships":"Raikou Fighting Series", "Pride":"Raikou",
 	"World Extreme Cagefighting":"Iron Gate Combat", "WEC":"IGC",
 	"Strikeforce":"Blitz League", "Bellator MMA":"Imperial MMA", "Bellator":"Imperial",
-	"Pancrase":"Tora Pro", "The Ultimate Fighter":"House of Atlas", "TUF":"HOA",
+	"Pancrase":"Tora Pro", "The Ultimate Fighter":"House of Vanta", "TUF":"HOV",
 }
 
 const SHORTS := {
@@ -76,14 +75,15 @@ const SHORTS := {
 	"BRAVE": "brave", "ETERNAL": "eternal", "OKTAGON": "oktagon", "LUX": "lux",
 	"UWC": "uwc", "FMD": "fmd", "FSC": "fightstar", "LFL": "levels"
 }
-const LOOSE := {"AFC Fight Night":"AFC Nightfall", "SCL World Tournament":"SCL World Cup",
+const LOOSE := {"VANTA Fight Night":"VANTA Nightfall", "SCL World Tournament":"SCL World Cup",
 	"KAI Fight Night":"KAI Prime", "KAI Friday Fights":"KAI Friday Clash",
-	"Ultimate Fighting Championship":"Atlas Fighting Championship", "Dana White's Contender Series":"AFC Prospect Series",
-	"DWCS":"APS", "XTB KSW":"Husar Liga", "Future MMA":"Pulso Novo", "ONEFC":"KAI"}
+	"Ultimate Fighting Championship":"Vanta World Combat", "Dana White's Contender Series":"VANTA Prospect Series",
+	"DWCS":"VPS", "XTB KSW":"Husar Liga", "Future MMA":"Pulso Novo", "ONEFC":"KAI"}
 # edicao_loja: fim
 static var _codes := {}
 static var _forward := {}
 static var _reverse := {}
+static var _article: RegEx
 static var _names: RegEx
 static var _aliases: RegEx
 
@@ -152,7 +152,23 @@ static func _apply(text: String, regex: RegEx, table: Dictionary) -> String:
 
 static func mask(text: String) -> String:
 	_index()
-	return _apply(text, _names, _forward)
+	return feminine(_apply(text, _names, _forward))
+
+
+## Os textos dizem "o UFC"; a liga do mundo fictício é "a VANTA".
+static func feminine(text: String) -> String:
+	if I18n.lang != I18n.DEFAULT or not text.contains(" VANTA"):
+		return text
+	if _article == null:
+		_article = RegEx.create_from_string("\\b(?:(?:d|n|pel|D|N|Pel)?o|O|ao|Ao) VANTA\\b")
+	var start := 0
+	var result := ""
+	for hit: RegExMatch in _article.search_all(text):
+		var word := hit.get_string().get_slice(" ", 0)
+		var swap: String = {"ao":"à", "Ao":"À", "O":"A"}.get(word, word.left(-1) + "a")
+		result += text.substr(start, hit.get_start() - start) + swap + " VANTA"
+		start = hit.get_end()
+	return result + text.substr(start) if start > 0 else text
 
 
 static func unmask(text: String) -> String:
@@ -165,7 +181,7 @@ static var _sheets := {}
 const _PLATES := {"placa":"hexagono", "escudo":"escudo", "circulo":"redonda", "hexagono":"hexagono",
 	"losango":"losango", "octogono":"octogono", "palavra":"estrela"}
 const _BROADCAST := {
-	"ufc":["Atlas Fighting Championship", "Atlas Live", "Toda luta tem seu preço", "NORTHLINE"],
+	"ufc":["Vanta World Combat", "Vanta Live", "Toda luta tem seu preço", "NORTHLINE"],
 	"pfl":["Summit Combat League", "Summit Network", "Um torneio, um campeão", "LUMEN"],
 	"one":["KAI Championship", "KAI Sports", "A luta inteira conta", "HOSHI"],
 	"rizin":["KIBA Fighting Federation", "KIBA Live", "Tradição entre as cordas", "MIRAI"]
@@ -215,7 +231,7 @@ static func sheet(source: Dictionary) -> Dictionary:
 	# Os fatos desta versão são sobre os formatos de disputa, não os antigos campeões.
 	e["estrutura"] = {
 		"ufc":["Numerações separadas para os grandes eventos e a série Nightfall",
-			"Uma vitória no AFC Prospect Series pode render um contrato",
+			"Uma vitória no VANTA Prospect Series pode render um contrato",
 			"Lutas principais e disputas de cinturão em cinco rounds"],
 		"pfl":["A chave da World Cup é eliminatória", "O vencedor de cada categoria leva o título da temporada"],
 		"one":["A KAI Prime tem numeração própria", "Os juízes avaliam o combate inteiro"],

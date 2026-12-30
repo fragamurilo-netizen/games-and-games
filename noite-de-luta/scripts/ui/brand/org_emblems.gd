@@ -104,7 +104,7 @@ static func _px_for(ci: CanvasItem, h: float) -> int:
 ## guardando o desenho pela claridade.
 static func texture(key: String, px: int, c1: Color, c2: Color, mono: bool = false) -> Texture2D:
 	if key == "dwcs" and MirrorWorld.active():
-		return PromoMarks.texture({"s":"PROSPECT","sub":"AFC SERIES","f":"placa","m":"estrela",
+		return PromoMarks.texture({"s":"PROSPECT","sub":"VANTA SERIES","f":"placa","m":"estrela",
 			"c1":"#07172F","c2":"#53EBCA","c3":"#FFFFFF","ink":"#FFFFFF"}, px, mono)
 	return _tex("%s|%d|%s|%s|%s" % [key, px, c1.to_html(false), c2.to_html(false), mono], func() -> String: return svg(key, c1, c2), px, mono)
 

@@ -11,7 +11,7 @@ extends SceneTree
 ## --qualidade=0 a 3 fixa o perfil de imagem só nesta execução, de Desempenho até Ultra.
 ## --filme usa --write-movie /tmp/arena.avi --fixed-fps 30 e grava o áudio da arena.
 ## --sede="Madison Square Garden" fixa a planta da arena no 2D e no 3D.
-## --espelho usa a identidade AFC, SCL ou KAI com --org=ufc, pfl ou one.
+## --espelho usa a identidade VANTA, SCL ou KAI com --org=ufc, pfl ou one.
 ## --circuito acrescenta trocas de eixo, corte e saída lateral no caso arena.
 ## --estilos usa os dez golpes da 1.91, pressão no clinch e disputa da guarda no caso arena.
 ## --evolucao abre o caso arena com as variações de encontro, troca de base e passo.

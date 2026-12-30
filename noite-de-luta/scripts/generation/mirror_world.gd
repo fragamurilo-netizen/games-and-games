@@ -32,6 +32,37 @@ static func is_mirror(w: GameWorld) -> bool:
 	return w != null and int(w.event_counters.get("_mirror", 0)) == 1
 
 
+## A liga principal do mundo fictício se chamava AFC até a 4.22. Leva o nome novo ao save antes de
+## o mundo ser montado. "AFC" sozinho é também o código da Ásia, então só muda onde é nome da liga.
+static func refit(d: Dictionary) -> void:
+	var counters: Dictionary = d.get("ev_count", {})
+	if int(counters.get("_mirror", 0)) != 1 or counters.has("_vanta"):
+		return
+	counters["_vanta"] = 1
+	var league := RegEx.create_from_string("\\bAFC\\b(?!( \\d+)?( -|:)? \\p{L}+ (Fighters|Fighting|FC)\\b)")
+	_renamed(d, league)
+	for row: Dictionary in d.get("teams", []):
+		for field: String in ["name", "short"]:
+			if row.get(field) == "AFC":
+				row[field] = MirrorBrands.short("ufc")
+	if counters.get("_top") == "AFC":
+		counters["_top"] = MirrorBrands.short("ufc")
+
+
+static func _renamed(value: Variant, league: RegEx) -> void:
+	if not (value is Dictionary or value is Array):
+		return
+	for key: Variant in (value if value is Dictionary else range((value as Array).size())):
+		var item: Variant = value[key]
+		if item is String:
+			if item != "AFC" and item.contains("AFC"):
+				value[key] = MirrorBrands.feminine(league.sub(item, MirrorBrands.short("ufc"), true))
+			elif item.contains("Atlas "):
+				value[key] = item.replace("Atlas Fighting Championship", MirrorBrands._BROADCAST.ufc[0]).replace("Atlas Live", MirrorBrands._BROADCAST.ufc[1])
+		else:
+			_renamed(item, league)
+
+
 ## Os nomes mudaram (um pacote entrou ou saiu): o dicionário é montado de novo no próximo uso.
 static func reset() -> void:
 	_book = {}

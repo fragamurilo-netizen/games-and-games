@@ -62,7 +62,7 @@ func _archive_check(w: GameWorld, anderson: Fighter, chael: Fighter) -> void:
 	if mirror:
 		_check(MirrorWorld.is_mirror(w) and MirrorWorld.ready(), "carreira espelhada aberta")
 		_check(anderson.display_name() != "Anderson Silva" and chael.display_name() != "Chael Sonnen", "dupla de nomes alternativos")
-		_check(String(pair[0].event).begins_with("AFC 117"), "edição antiga espelhada")
+		_check(String(pair[0].event).begins_with("VANTA 117"), "edição antiga espelhada")
 		_check(RecordBook.fighter_named(w, "Anderson Silva") == anderson, "recorde ligado ao personagem")
 		var extras := [History.org(w), History.eras(w), History.tournaments(w), History.organizations(w), History.bio(w, anderson)]
 		var visible := str(extras)

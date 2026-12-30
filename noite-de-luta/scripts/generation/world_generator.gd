@@ -28,6 +28,7 @@ static func generate(seed_v: int, ufc_calendar: bool = true, editor := false) ->
 	if mirror:
 		RealWorld.pending = true
 		w.event_counters["_mirror"] = 1
+		w.event_counters["_vanta"] = 1
 	w.set_meta(&"assembling_roster",true)
 	w.seed = seed_v
 	w.rng.seed = seed_v

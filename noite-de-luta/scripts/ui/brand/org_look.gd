@@ -79,7 +79,7 @@ static func of(ident: Dictionary) -> Dictionary:
 	else:
 		_derive(out, ident)
 	if key == "dwcs" and MirrorWorld.active():
-		out.merge({"accent":Color("#53EBCA"),"stripe":Color("#53EBCA"),"panel":Color("#07172F"), "channel":"Atlas Live"},true)
+		out.merge({"accent":Color("#53EBCA"),"stripe":Color("#53EBCA"),"panel":Color("#07172F"), "channel":"Vanta Live"},true)
 	if not real.is_empty():
 		RealOrgs.look(out, real)
 	_cache[ck] = out

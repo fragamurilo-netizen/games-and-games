@@ -17,7 +17,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var aliases := ["UFC APEX", "AFC Forum", "Meta APEX"]
+	var aliases := ["UFC APEX", "VANTA Forum", "Meta APEX"]
 	for location: String in aliases:
 		var site := Design.new({"venue":location})
 		_check(site.kind == Design.STUDIO and site.low_roof(), location)
