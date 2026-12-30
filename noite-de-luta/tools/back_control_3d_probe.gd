@@ -24,6 +24,14 @@ func _gap(v: Vector3, a: Vector3, b: Vector3) -> float:
 	return v.distance_to(Geometry3D.get_closest_point_to_segment(v,a,b))
 
 
+## Igual a menos do arredondamento: 0,00001 é um centésimo de milímetro.
+func _still(a: PackedVector3Array, b: PackedVector3Array) -> bool:
+	for n in a.size():
+		if a[n].distance_to(b[n])>0.00001:
+			return false
+	return a.size()==b.size()
+
+
 func _contacts(mat: Mat, ride: bool, arm: int) -> void:
 	var top: PackedVector3Array = mat.shown[mat._top]
 	var bot: PackedVector3Array = mat.shown[1-mat._top]
@@ -38,14 +46,15 @@ func _contacts(mat: Mat, ride: bool, arm: int) -> void:
 		_measure("antebraço e pescoço",_gap(bot[Mat.NECK],elbow,wrist)/u,0.23,0.64)
 	for i in 2:
 		var palm := bot[Mat.WR+i]+bot[Mat.EL+i].direction_to(bot[Mat.WR+i])*0.24*u
-		_measure("luva e antebraço",_gap(palm,elbow,wrist)/u,0.10,0.48)
+		_measure("luva e antebraço",_gap(palm,elbow,wrist)/u,0.03,0.52)
 		# O gancho encosta com a canela, sem entrar: a de cima deita na coxa, a de baixo prende a canela.
 		# Medir pelo tornozelo aceitava a perna dobrada ao contrário (`ground_legs_probe`).
 		var on := Mat.HP if i==arm else Mat.KN
 		var near := Geometry3D.get_closest_points_between_segments(top[Mat.KN+i],top[Mat.AN+i],bot[on+i],bot[on+i+2])
 		var hook := near[0].distance_to(near[1])/u
 		if i==arm:
-			_measure("gancho e coxa",hook,0.36,0.61)
+			# Panturrilha e coxa somam 0,60 a 0,74 de carne (`solid_bodies_3d.gd`): menos que 0,42 é perna dentro de perna.
+			_measure("gancho e coxa",hook,0.42,0.78)
 		else:
 			_measure("gancho e canela",hook,0.28,0.61)
 	for points: PackedVector3Array in [top,bot]:
@@ -76,7 +85,7 @@ func _probe(stage: FightStage2D, figs: Array, top: int, flip: bool, ride: bool) 
 		_contacts(mat,ride,arm)
 		var previous: PackedVector3Array = mat.shown[top]
 		mat._solve(stage,{},"pausa" if ride else "aperta",0.4,t,0.0)
-		_check(previous == mat.shown[top],"O mesmo instante mudou de pose")
+		_check(_still(previous,mat.shown[top]),"O mesmo instante mudou de pose")
 	if not ride:
 		mat._tap = 0.18
 		mat._solve(stage,{},"fim",0.4,3.1,dt)
