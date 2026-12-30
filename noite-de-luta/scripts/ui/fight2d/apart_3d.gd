@@ -6,6 +6,9 @@ extends RefCounted
 ## precisa contornar o outro corpo não pular de um lado para o outro; em pé ela é exata a cada quadro.
 
 const PASSES := 8
+## De quantas em quantas passadas a lista do que está perto é refeita, e a folga dela em U.
+const SCAN := 4
+const NEAR := 0.45
 ## Quanto a carne cede num contato, em U (menos de 1 cm).
 const PRESS := 0.035
 ## Quanto o tronco pode sair do lugar num quadro, em U.
@@ -165,6 +168,8 @@ class Fighter3:
 	## Rumo de cada mão a partir do punho, com o tanto que os dedos abertos alcançam.
 	var hands: Array[Vector3] = []
 	var open := PackedFloat32Array()
+	## O que está perto o bastante para se tocar, refeito a cada poucas passadas: [membro, marca, elipsoides].
+	var close: Array[Array] = []
 	var shift := Vector3.ZERO
 	var core := Vector3.ZERO
 	var moved := false
@@ -214,14 +219,14 @@ class Fighter3:
 
 	func carry(by: Vector3) -> void:
 		var left := (shift + by).limit_length(TRUNK_ROOM * u) - shift
-		if left == Vector3.ZERO:
+		if left.length_squared() < 0.00000001:
 			return
 		shift += left
 		moved = true
 		core += left
 		for n in frames.size():
 			frames[n].origin += left
-			backs[n] = frames[n].affine_inverse()
+			backs[n].origin -= backs[n].basis * left
 		for n in at.size():
 			# Os pés apoiados ficam; o resto vai com o tronco.
 			at[n] += left * (1.0 if n < 6 or n in [6, 7, 10, 11] else give[n])
@@ -247,7 +252,7 @@ static func solve(figs: Array, amount: float, trunk: bool, dt: float, tick: int)
 		return 0
 	var pair: Array[Fighter3] = [Fighter3.new(figs[0], volumes_of(figs[0])), Fighter3.new(figs[1], volumes_of(figs[1]))]
 	if trunk:
-		for n in 4:
+		for n in 3:
 			if not _trunks(pair[0], pair[1]):
 				break
 	var touches := 0
@@ -255,17 +260,22 @@ static func solve(figs: Array, amount: float, trunk: bool, dt: float, tick: int)
 	if trunk:
 		for i in 2:
 			warm = _resume(pair[i]) or warm
-	for n in (PASSES + 4 if trunk else PASSES):
+	var links: Array[Vector4i] = []
+	for n in PASSES:
 		var found := 0
-		if warm and n < PASSES:
+		if warm and n < PASSES - 3:
 			for i in 2:
 				_pull(pair[i])
-		if trunk and n > 0:
+		if trunk and n % 2 == 1:
 			_trunks(pair[0], pair[1])
 		for i in 2:
+			if n % SCAN == 0:
+				_scan(pair[i], pair[1 - i])
 			found += _limbs(pair[i], pair[1 - i], trunk)
-		found += _crossings(pair[0], pair[1], trunk)
-		if found == 0 and not (warm and n < PASSES):
+		if n % SCAN == 0:
+			links = _links(pair[0], pair[1])
+		found += _crossings(pair[0], pair[1], links, trunk)
+		if found == 0 and not (warm and n < PASSES - 3):
 			break
 		touches += found
 		for i in 2:
@@ -355,124 +365,176 @@ static func _depth(frame: Transform3D, back: Transform3D, point: Vector3, r: flo
 	return deep
 
 
+## Onde está cada marca do membro, já com a mão e o pé no lugar da carne.
+static func _mark(me: Fighter3, part: int, m: int) -> Vector3:
+	if part < 2:
+		var base := part * 3
+		if m >= 5:
+			return me.at[base + 2] + me.hands[part] * me.vol.palm * (0.8 if m == 5 else me.open[part])
+		return me.at[base + int(ARM_MARKS[m][0])].lerp(me.at[base + int(ARM_MARKS[m][0]) + 1], ARM_MARKS[m][1])
+	var a: int = 6 + (part - 2) * 4 + int(LEG_MARKS[m][0])
+	var t: float = LEG_MARKS[m][1]
+	var point := me.at[a] + (me.at[a + 1] - me.at[a]) * t
+	if m >= 6:
+		# O pé tem a carne toda acima da sola.
+		point += me.at[a].direction_to(me.at[a - 1]) * _girth_of(me, part, m)
+	return point
+
+
+static func _girth_of(me: Fighter3, part: int, m: int) -> float:
+	if part < 2:
+		# A ponta dos dedos é fina.
+		return (0.10 * me.u if m == 6 else me.vol.arm[m]) - PRESS * me.u
+	if m >= 6:
+		return (0.13 if m < 9 else 0.09) * me.u - PRESS * 0.5 * me.u
+	return me.vol.leg[m] - PRESS * me.u
+
+
+## Lista o que está perto do tronco do outro, para as passadas seguintes não olharem o corpo todo.
+static func _scan(me: Fighter3, foe: Fighter3) -> void:
+	me.close.clear()
+	var way := [Vector3.ZERO]
+	for part in 4:
+		var base := part * 3 if part < 2 else 6 + (part - 2) * 4
+		if me.at[base].distance_to(foe.core) > me.lengths[base] + me.lengths[base + 1] + me.u + 2.4 * foe.u:
+			continue
+		for m in (ARM_MARKS.size() if part < 2 else LEG_MARKS.size()):
+			var point := _mark(me, part, m)
+			if point.distance_to(foe.core) > 2.9 * foe.u:
+				continue
+			var r := _girth_of(me, part, m) + NEAR * me.u
+			var blobs := PackedInt32Array()
+			for n in foe.frames.size():
+				if _depth(foe.frames[n], foe.backs[n], point, r, way) > 0.0:
+					blobs.append(n)
+			if not blobs.is_empty():
+				me.close.append([part, m, blobs])
+
+
 static func _limbs(me: Fighter3, foe: Fighter3, trunk: bool) -> int:
 	var hits := 0
 	var way := [Vector3.ZERO]
-	for part in 4:
+	for entry in me.close:
+		var part: int = entry[0]
+		var m: int = entry[1]
 		var arm := part < 2
+		var mark: Array = ARM_MARKS[m] if arm else LEG_MARKS[m]
 		var base := part * 3 if arm else 6 + (part - 2) * 4
-		var reach := (me.lengths[base] + me.lengths[base + 1]) + me.u
-		if me.at[base].distance_to(foe.core) > reach + 2.4 * foe.u:
-			continue
-		var marks: Array = ARM_MARKS if arm else LEG_MARKS
-		var girth := me.vol.arm if arm else me.vol.leg
-		for m in marks.size():
-			var bone: int = marks[m][0]
-			var t: float = marks[m][1]
-			var a := base + bone
-			var hand := arm and bone == 2
-			var point: Vector3
+		var a: int = base + int(mark[0])
+		var hand := arm and m >= 5
+		var point := _mark(me, part, m)
+		var r := _girth_of(me, part, m)
+		for n: int in entry[2]:
+			var deep := _depth(foe.frames[n], foe.backs[n], point, r, way)
+			if deep <= 0.0005:
+				continue
+			hits += 1
+			var dir: Vector3 = way[0]
+			if trunk:
+				# No corpo a corpo o tronco também cede um pouco.
+				foe.carry(-dir * deep * 0.15)
+				me.carry(dir * deep * 0.15)
+				deep *= 0.85
 			if hand:
-				point = me.at[base + 2] + me.hands[part] * me.vol.palm * (0.8 if t < 1.5 else me.open[part])
-			else:
-				point = me.at[a].lerp(me.at[a + 1], t)
-			var r := girth[m] - PRESS * me.u
-			if bone == 2:
-				# A ponta dos dedos é fina, e o pé tem a carne toda acima da sola.
-				if arm and t > 1.5:
-					r = 0.10 * me.u - PRESS * me.u
-				elif not arm:
-					r = (0.13 if t < 1.2 else 0.09) * me.u - PRESS * 0.5 * me.u
-					point = me.at[a] + (me.at[a + 1] - me.at[a]) * t + me.at[a].direction_to(me.at[a - 1]) * r
-			for n in foe.frames.size():
-				var deep := _depth(foe.frames[n], foe.backs[n], point, r, way)
-				if deep <= 0.0005:
-					continue
-				hits += 1
-				var dir: Vector3 = way[0]
-				if trunk:
-					# No corpo a corpo o tronco também cede um pouco.
-					foe.carry(-dir * deep * 0.15)
-					me.carry(dir * deep * 0.15)
-					deep *= 0.85
-				if hand:
-					if me.give[base + 2] > 0.0:
-						me.moved = true
-						me.at[base + 2] += dir * deep * me.give[base + 2]
-						me.at[base + 1] += dir * deep * 0.25 * me.give[base + 1]
-					continue
-				var k := minf(t, 1.0)
-				var wa := (1.0 - k) * me.give[a]
-				var wb := k * me.give[a + 1]
-				var total := (1.0 - k) * wa + k * wb
-				if total < 0.03:
-					continue
-				me.moved = true
-				var push := dir * minf(deep / total, 1.2 * me.u)
-				me.at[a] += push * wa
-				me.at[a + 1] += push * wb
+				if me.give[base + 2] > 0.0:
+					me.moved = true
+					me.at[base + 2] += dir * deep * me.give[base + 2]
+					me.at[base + 1] += dir * deep * 0.25 * me.give[base + 1]
+				continue
+			var k := minf(mark[1], 1.0)
+			var wa := (1.0 - k) * me.give[a]
+			var wb := k * me.give[a + 1]
+			var total := (1.0 - k) * wa + k * wb
+			if total < 0.03:
+				continue
+			me.moved = true
+			var push := dir * minf(deep / total, 1.2 * me.u)
+			me.at[a] += push * wa
+			me.at[a + 1] += push * wb
 	return hits
 
 
+## O osso de um membro do começo ao fim, com a mão, os dedos do pé e o peito do pé.
+static func _bar(s: Fighter3, limb: int, bone: int) -> Array[Vector3]:
+	var a := (limb * 3 if limb < 2 else 6 + (limb - 2) * 4) + bone
+	var from := s.at[a]
+	var to := s.at[a + 1]
+	if limb < 2 and bone == 1:
+		to += s.hands[limb] * s.vol.palm * s.open[limb]
+	elif bone == 2:
+		to += (to - from) * 0.38
+		from += from.direction_to(s.at[a + 1]) * 0.20 * s.u
+	return [from, to]
+
+
+## Pares de ossos dos dois atletas perto o bastante para se tocar: [membro, osso, membro, osso].
+static func _links(one: Fighter3, two: Fighter3) -> Array[Vector4i]:
+	var out: Array[Vector4i] = []
+	var bars := []
+	for q in 4:
+		for n in (2 if q < 2 else 3):
+			bars.append([q, n, _bar(two, q, n)])
+	for p in 4:
+		for m in (2 if p < 2 else 3):
+			var bar := _bar(one, p, m)
+			var mid := (bar[0] + bar[1]) * 0.5
+			var half := bar[0].distance_to(bar[1]) * 0.5
+			for other: Array in bars:
+				var b0: Vector3 = other[2][0]
+				var b1: Vector3 = other[2][1]
+				if mid.distance_to((b0 + b1) * 0.5) > half + b0.distance_to(b1) * 0.5 + 1.1 * one.u:
+					continue
+				var close := Geometry3D.get_closest_points_between_segments(bar[0], bar[1], b0, b1)
+				if close[0].distance_to(close[1]) < 1.05 * one.u:
+					out.append(Vector4i(p, m, other[0], other[1]))
+	return out
+
+
 ## Braço com braço, perna com perna e braço com perna.
-static func _crossings(one: Fighter3, two: Fighter3, trunk: bool) -> int:
+static func _crossings(one: Fighter3, two: Fighter3, links: Array[Vector4i], trunk: bool) -> int:
 	var hits := 0
 	var apart := (one.core - two.core).normalized()
-	for p in 4:
-		for q in 4:
-			var a := p * 3 if p < 2 else 6 + (p - 2) * 4
-			var b := q * 3 if q < 2 else 6 + (q - 2) * 4
-			var far := one.lengths[a] + one.lengths[a + 1] + two.lengths[b] + two.lengths[b + 1] + 1.4 * one.u
-			if one.at[a].distance_to(two.at[b]) > far:
-				continue
-			for m in 2 if p < 2 else 3:
-				for n in 2 if q < 2 else 3:
-					var a0 := one.at[a + m]
-					var a1 := one.at[a + m + 1]
-					var b0 := two.at[b + n]
-					var b1 := two.at[b + n + 1]
-					if p < 2 and m == 1:
-						a1 += one.hands[p] * one.vol.palm * one.open[p]
-					if q < 2 and n == 1:
-						b1 += two.hands[q] * two.vol.palm * two.open[q]
-					if m == 2:
-						a1 += (a1 - a0) * 0.38
-						a0 += a0.direction_to(one.at[a + 1]) * 0.20 * one.u
-					if n == 2:
-						b1 += (b1 - b0) * 0.38
-						b0 += b0.direction_to(two.at[b + 1]) * 0.20 * two.u
-					var close := Geometry3D.get_closest_points_between_segments(a0, a1, b0, b1)
-					var line := close[0] - close[1]
-					var gap := line.length()
-					if gap > 0.9 * one.u:
-						continue
-					var s := clampf(a0.distance_to(close[0]) / maxf(0.001, one.lengths[a + m]), 0.0, 1.0)
-					var t := clampf(b0.distance_to(close[1]) / maxf(0.001, two.lengths[b + n]), 0.0, 1.0)
-					var room := _thick(one, p, m, s) + _thick(two, q, n, t) - PRESS * (one.u + two.u)
-					if gap >= room:
-						continue
-					# Eixos quase cruzados não dizem o lado: cada um volta para o próprio corpo.
-					var dir := (line + apart * 0.22 * room).normalized()
-					var deep := room - gap
-					var wa0 := (1.0 - s) * one.give[a + m]
-					var wa1 := s * one.give[a + m + 1]
-					var wb0 := (1.0 - t) * two.give[b + n]
-					var wb1 := t * two.give[b + n + 1]
-					var total := (1.0 - s) * wa0 + s * wa1 + (1.0 - t) * wb0 + t * wb1
-					if total < 0.05:
-						continue
-					hits += 1
-					if trunk:
-						one.carry(dir * deep * 0.12)
-						two.carry(-dir * deep * 0.12)
-						deep *= 0.88
-					var push := dir * minf(deep / total, 0.8 * one.u)
-					one.at[a + m] += push * wa0
-					one.at[a + m + 1] += push * wa1
-					two.at[b + n] -= push * wb0
-					two.at[b + n + 1] -= push * wb1
-					one.moved = true
-					two.moved = true
+	for link in links:
+		var p := link.x
+		var m := link.y
+		var q := link.z
+		var n := link.w
+		var a := (p * 3 if p < 2 else 6 + (p - 2) * 4) + m
+		var b := (q * 3 if q < 2 else 6 + (q - 2) * 4) + n
+		var first := _bar(one, p, m)
+		var second := _bar(two, q, n)
+		var close := Geometry3D.get_closest_points_between_segments(first[0], first[1], second[0], second[1])
+		var line := close[0] - close[1]
+		var gap := line.length()
+		if gap > 0.9 * one.u:
+			continue
+		var s := clampf(first[0].distance_to(close[0]) / maxf(0.001, one.lengths[a]), 0.0, 1.0)
+		var t := clampf(second[0].distance_to(close[1]) / maxf(0.001, two.lengths[b]), 0.0, 1.0)
+		var room := _thick(one, p, m, s) + _thick(two, q, n, t) - PRESS * (one.u + two.u)
+		if gap >= room:
+			continue
+		# Eixos quase cruzados não dizem o lado: cada um volta para o próprio corpo.
+		var dir := (line + apart * 0.22 * room).normalized()
+		var deep := room - gap
+		var wa0 := (1.0 - s) * one.give[a]
+		var wa1 := s * one.give[a + 1]
+		var wb0 := (1.0 - t) * two.give[b]
+		var wb1 := t * two.give[b + 1]
+		var total := (1.0 - s) * wa0 + s * wa1 + (1.0 - t) * wb0 + t * wb1
+		if total < 0.05:
+			continue
+		hits += 1
+		if trunk:
+			one.carry(dir * deep * 0.12)
+			two.carry(-dir * deep * 0.12)
+			deep *= 0.88
+		var push := dir * minf(deep / total, 0.8 * one.u)
+		one.at[a] += push * wa0
+		one.at[a + 1] += push * wa1
+		two.at[b] -= push * wb0
+		two.at[b + 1] -= push * wb1
+		one.moved = true
+		two.moved = true
 	return hits
 
 
