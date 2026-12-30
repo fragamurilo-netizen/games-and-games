@@ -1169,7 +1169,7 @@ static func torso(r: Rig2D, j: Dictionary, cap: Dictionary) -> void:
 			var apart := foot.x - hip.x
 			goal = minf(goal, sqrt(maxf(0.01, legs * legs * STAND - apart * apart)) + (float(j.gy) - foot.y))
 		if firm > 0.0:
-			goal = lerpf(goal, minf(goal * 1.04, legs * (cap.feet as PackedVector3Array)[0].y), firm)
+			goal = lerpf(goal, minf(goal * 1.10, legs * (cap.feet as PackedVector3Array)[0].y), firm)
 		hip.y = lerpf(hip.y, minf(hip.y, float(j.gy) - goal), ease)
 		# A altura acima vem da perna mais esticada; o ritmo só cede a partir dela.
 		hip.y += float(cap.get("give", 0.0)) * legs * ease * firm

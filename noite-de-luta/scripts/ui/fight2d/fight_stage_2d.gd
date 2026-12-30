@@ -1424,9 +1424,11 @@ var _center_mix := 0.02
 ## 3.47: a dupla anda pelo octógono (quem pressiona leva o outro para trás,
 ## quem recua sai pelo lado e volta ao centro). Só o palco, em U.
 var _roam := 0.0
+## Na vista 3D do MMA o golpe corre um pouco mais que o resto da luta: 92% do tempo real, contra 82% do relógio.
+const BLOW_PACE := 1.12
 ## Ida e volta entre as trocas (`_advance_dart`): quanto dura e a pausa entre uma e outra, em segundos.
 const DART_S := 1.40
-const DART_GAP := Vector2(1.4, 3.2)
+const DART_GAP := Vector2(1.7, 3.6)
 var _dart := {}
 var _dart_n := 0
 var _dart_wait := 0.8
@@ -2980,6 +2982,8 @@ func _process(delta: float) -> void:
 		speed = time_scale * (1.0 + minf(0.085, 0.034 * maxf(0.0, backlog - 2.0)))
 	if manual and not _act.get("intro", false):
 		speed = time_scale * (1.0 + minf(0.50, 0.24 * backlog))
+	if spatial_view and not boxing and _act.get("type", "") == "golpe" and is_equal_approx(time_scale, AppSettings.FIGHT_MOTION[0]):
+		speed *= BLOW_PACE
 	# A contagem acompanha a velocidade que a pessoa escolheu, mas
 	# o acúmulo de golpes na fila não encurta o exame do árbitro.
 	if _act.has("count"):
@@ -8001,7 +8005,7 @@ func _advance_dart(dt: float, measuring: bool) -> void:
 	var r: Rig2D = rigs[who]
 	var out := _hash01(_dart_n, 41) < 0.24 and not bool(st.cage)
 	var low := _hash01(_dart_n, 43) < (0.55 if r.family() in GRAPPLER_FAMS else 0.16)
-	var size: float = lerpf(0.9, 1.55, _hash01(_dart_n, 47)) * [1.12, 1.0, 0.45][clampi(int(st.get("dist", 1)), 0, 2)] * clampf(float(_duel.mobility[who]), 0.4, 1.05)
+	var size: float = lerpf(0.8, 1.35, _hash01(_dart_n, 47)) * [1.12, 1.0, 0.45][clampi(int(st.get("dist", 1)), 0, 2)] * clampf(float(_duel.mobility[who]), 0.4, 1.05)
 	_dart = {"side": who, "t": 0.0, "out": out, "low": low, "size": size, "roll": _hash01(_dart_n, 53)}
 
 

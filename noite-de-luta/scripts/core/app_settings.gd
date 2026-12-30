@@ -6,7 +6,7 @@ const PATH := "user://settings.cfg"
 ## Velocidade da luta ao vivo: segundos de luta por segundo de tela.
 const FIGHT_SPEEDS: Array[float] = [1.0, 14.0, 40.0]
 ## Velocidade da animação. O relógio também inclui os períodos sem golpes.
-const FIGHT_MOTION: Array[float] = [0.92, 1.4, 2.4]
+const FIGHT_MOTION: Array[float] = [0.82, 1.4, 2.4]
 const FIGHT_SPEED_NAMES: Array[String] = ["Normal", "Rápida", "Muito rápida"]
 
 static var sound: bool = true
