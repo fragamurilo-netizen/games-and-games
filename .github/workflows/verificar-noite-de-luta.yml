@@ -40,6 +40,8 @@ jobs:
         run: |
           bash tools/ci_run.sh controle res://tools/direct_engine_test.gd
           bash tools/ci_run.sh defesa res://tools/grapple_control_test.gd
+          bash tools/ci_run.sh anel-finalizacao res://tools/sub_duel_probe.gd
+          bash tools/ci_run.sh pernas-no-chao res://tools/ground_legs_probe.gd -- --rapido
           bash tools/ci_run.sh escolas res://tools/direct_school_test.gd
           bash tools/ci_run.sh perfis-graficos res://tools/platform_quality_test.gd
           bash tools/ci_run.sh brechas res://tools/direct_openings_probe.gd
@@ -288,6 +290,8 @@ jobs:
           XDG_DATA_HOME="$RUNNER_TEMP/corner-atleta" bash tools/ci_run.sh atleta-abertura res://tools/design_shots.gd -- --runner=athlete_corner_runner
           bash tools/ci_run.sh mercado-divisoes res://tools/division_market_test.gd
           XDG_DATA_HOME="$RUNNER_TEMP/direto" bash tools/ci_run.sh luta-direta res://tools/design_shots.gd -- --runner=direct_fight_runner
+          XDG_DATA_HOME="$RUNNER_TEMP/jogo" bash tools/ci_run.sh modo-jogo res://tools/design_shots.gd -- --runner=play_pad_runner
+          XDG_DATA_HOME="$RUNNER_TEMP/replay-ko" bash tools/ci_run.sh reprise-nocaute res://tools/design_shots.gd -- --runner=replay_fim_runner
           bash tools/ci_run.sh reprise-mistura res://tools/replay_mix_probe.gd
       - name: Contagem de toques (caminhos comuns na interface)
         run: |

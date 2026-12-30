@@ -148,7 +148,7 @@ func _run() -> void:
 			_press(JOY_BUTTON_X)
 			_test(live._pad.uses_gamepad(),"Controle assume a luta")
 			_button(JOY_BUTTON_RIGHT_SHOULDER,true)
-			_test(live._pad._blocking(),"Guarda mantida")
+			_test(live._pad._held("r1"),"Guarda mantida")
 			_button(JOY_BUTTON_RIGHT_SHOULDER,false)
 			await _shot("06-Luta2D")
 			var e:FightEngine = live._e

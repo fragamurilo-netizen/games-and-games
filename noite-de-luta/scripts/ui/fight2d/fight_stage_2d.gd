@@ -3110,12 +3110,19 @@ func _process(delta: float) -> void:
 				var at := _ko_at if _ko_at >= 0.0 else _rec_clock - 2.2
 				if _method == "FIN":
 					# A finalização: o aperto e a batida; depois, de perto, a mão batendo (ou o apagão).
-					_start_replay(_hist.duplicate(), [[at - 2.6, _rec_clock, 0.5], [at - 1.0, at + 1.1, 0.3, at]])
+					var tap := [[at - 2.6, _rec_clock, 0.5, -1.0, false, "aberta"], [at - 1.0, at + 1.1, 0.3, at, false, "rosto"]]
+					if spatial_view:
+						tap.append([at - 1.7, at + 0.5, 0.55, -1.0, false, "topo"])
+					_start_replay(_hist.duplicate(), tap)
 				else:
 					# O golpe, a queda e os golpes depois do apagão; depois só o golpe, bem devagar e do
 					# outro lado do octógono, com a câmera lenta afundando no contato.
 					var hit_at := _ko_hit_at(at)
-					_start_replay(_hist.duplicate(), [[at - 1.5, minf(_rec_clock, at + minf(2.8, _stop_time() + 0.5)), 0.5, hit_at], [at - 0.55, at + 1.15, 0.25, hit_at, true]])
+					var shots := [[at - 1.5, minf(_rec_clock, at + minf(2.8, _stop_time() + 0.5)), 0.5, hit_at, false, "aberta"], [at - 0.55, at + 1.15, 0.25, hit_at, true, "rosto"]]
+					if spatial_view:
+						# A pino, a queda inteira cabe no quadro. No 2D não existe esse ângulo.
+						shots.append([at - 0.35, at + 1.5, 0.45, hit_at, false, "topo"])
+					_start_replay(_hist.duplicate(), shots)
 				_caption_t = 0.0
 	# A lesão e a falta que o árbitro só avisa correm com a luta: legenda, sem virar um lance que
 	# cortaria a passada dos dois.
@@ -4039,7 +4046,8 @@ func _start_replay(frames: Array, wins: Array, extra: Dictionary = {}) -> void:
 		if a1 - a0 > 0.2:
 			# [de, até, velocidade, instante do golpe (a câmera lenta afunda ali; -1 = sem rampa),
 			# ângulo invertido (a câmera do outro lado do octógono)].
-			ws.append([a0, a1, float(wn[2]), float(wn[3]) if wn.size() > 3 else -1.0, bool(wn[4]) if wn.size() > 4 else false])
+			# Por último, o nome do ângulo que a vista 3D filma: aberta, rosto, topo ou oposta.
+			ws.append([a0, a1, float(wn[2]), float(wn[3]) if wn.size() > 3 else -1.0, bool(wn[4]) if wn.size() > 4 else false, String(wn[5]) if wn.size() > 5 else ""])
 	if ws.is_empty():
 		return
 	replay = {"frames": frames, "t": 0.0, "take": 0, "win": ws}
@@ -4159,7 +4167,17 @@ func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: 
 	_restore_damage(fr)
 	capture_tape = fr.get("capture", [])
 	if f > 0.001 and capture_tape.size() == 2 and (nxt.get("capture", []) as Array).size() == 2:
+		var tapes := [capture_tape, nxt.capture]
 		capture_tape = [Capture3D.between(capture_tape[0], nxt.capture[0], f), Capture3D.between(capture_tape[1], nxt.capture[1], f)]
+		# Entre um quadro com os pés presos à lona e outro sem (a queda, a ida ao chão), o peso ainda vale um
+		# pouco: usa os pés do quadro que os tem. Sem eles o boneco perdia a pose na câmera lenta.
+		for i in 2:
+			var pose: Array = capture_tape[i][0]
+			if pose.size() > 6 and (pose[6] as PackedVector3Array).is_empty():
+				for tape: Array in tapes:
+					var kept: Array = tape[i][0]
+					if kept.size() > 6 and not (kept[6] as PackedVector3Array).is_empty():
+						pose[6] = (kept[6] as PackedVector3Array).duplicate()
 	if mirror and capture_tape.size() == 2:
 		capture_tape = capture_tape.map(Capture3D.turned)
 	var all := [rigs[0], rigs[1], ref]
@@ -4367,6 +4385,22 @@ func _ko_hit_at(at: float) -> float:
 
 func replay_take() -> int:
 	return int(replay.get("take", -1))
+
+
+## Quem está com o controle na mão pode cortar a reprise e voltar ao ao vivo.
+func cut_replay() -> void:
+	if not in_replay() or replay.get("pend", "") == "end":
+		return
+	replay["take"] = (replay.win as Array).size() - 1
+	replay["pend"] = "end"
+	replay["hold"] = 0.01
+
+
+## Ângulo pedido para a tomada no ar. Vazio deixa a escolha com a câmera.
+func replay_shot() -> String:
+	var wins: Array = replay.get("win", [])
+	var take := replay_take()
+	return String(wins[take][5]) if take >= 0 and take < wins.size() and (wins[take] as Array).size() > 5 else ""
 
 
 func in_replay() -> bool:
@@ -13825,6 +13859,8 @@ func _draw_graphics(w: float, h: float, _interval: float) -> void:
 		var tk := replay_take()
 		if tk >= 0 and tk < wins.size() and (wins[tk] as Array).size() > 4 and bool((wins[tk] as Array)[4]) and is_visible_in_tree():
 			lbl = I18n.t("REPLAY · DO OUTRO LADO, EM CÂMERA LENTA")
+		elif replay_shot() == "topo":
+			lbl = I18n.t("REPLAY · DE CIMA")
 		if bool(replay.get("hl", false)):
 			lbl = I18n.t("REPLAY · MELHOR MOMENTO DO ROUND")
 		if bool(replay.get("reel", false)):
