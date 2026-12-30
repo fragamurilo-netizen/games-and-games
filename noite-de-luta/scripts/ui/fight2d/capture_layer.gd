@@ -473,7 +473,7 @@ static func between(a: Array, b: Array, f: float) -> Array:
 			swing[n] = swing[n].lerp(after[n], f)
 	elif f > 0.5:
 		swing = after
-	return [pose, (a[1] as Vector3).lerp(b[1], f), (a[2] as Vector3).lerp(b[2], f), lerpf(a[3], b[3], f), loose, swing]
+	return [pose, (a[1] as Vector3).lerp(b[1], f), (a[2] as Vector3).lerp(b[2], f), lerpf(a[3], b[3], f), loose, swing, slumped(a).lerp(slumped(b), f)]
 
 
 ## A mesma gravação vista do outro lado do octógono: o que pende para um lado gira com a câmera.
@@ -497,7 +497,12 @@ static func turned(take: Array) -> Array:
 	var swing: PackedVector3Array = (take[5] as PackedVector3Array).duplicate() if take.size() > 5 else PackedVector3Array()
 	for n in swing.size():
 		swing[n] *= Vector3(-1, 1, -1)
-	return [pose, (take[1] as Vector3) * Vector3(1, -1, 1), (take[2] as Vector3) * Vector3(1, -1, 1), -float(take[3]), loose, swing]
+	return [pose, (take[1] as Vector3) * Vector3(1, -1, 1), (take[2] as Vector3) * Vector3(1, -1, 1), -float(take[3]), loose, swing, slumped(take)]
+
+
+## Quanto o corpo cedia ao golpe (`HitInertia.slump`). As fitas de antes da 4.23 não trazem o campo.
+static func slumped(take: Array) -> Vector3:
+	return take[6] if take.size() > 6 else Vector3.ZERO
 
 
 ## Quanto o joelho cedia no quadro gravado. As fitas de antes da 4.19 não trazem o campo.
@@ -1172,7 +1177,8 @@ static func torso(r: Rig2D, j: Dictionary, cap: Dictionary) -> void:
 	var excess := atan2(axis.x,axis.y) + extra - limit
 	if excess > 0.0 and not r.boxing:
 		var squat := float(r.pose.get("crouch",0.0))-float(stance.get("crouch",0.0))
-		var free := (1.0-smoothstep(.05,.36,squat))*(1.0-smoothstep(.04,.61,strike))
+		# Quem acabou de levar o golpe dobra de verdade: o freio da guarda solta e volta com a dor.
+		var free := (1.0-smoothstep(.05,.36,squat))*(1.0-smoothstep(.04,.61,strike))*(1.0-smoothstep(.10,.60,float(r.wince)))
 		var range_rad := deg_to_rad(4.0)
 		extra -= free * (excess-range_rad*tanh(excess/range_rad))
 	if cap.low and strike > 0.0:

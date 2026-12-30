@@ -32,6 +32,10 @@ def chapa(i,lado=512,inv=False,lo=.10,hi=.86,g=1.,corte=None,gira=0,som=0.,espel
     return d
 def silhueta(d,f=9):
     m=d>.18; m=nd.binary_closing(np.pad(m,f+2),iterations=f)[f+2:-(f+2),f+2:-(f+2)]; m=nd.binary_fill_holes(m); return nd.binary_opening(m,iterations=2)
+def corpo(d,f=9,k=.42):
+    """Sombreado de agulha magnum dentro do contorno: sem ele, gravura só de linha lê como rabisco a dois metros."""
+    h,w=d.shape; s=nd.gaussian_filter(silhueta(d,f).astype(np.float32),max(h,w)*.006); dentro=np.clip(nd.distance_transform_edt(s>.5)/(max(h,w)*.05),0,1)
+    y,x=np.mgrid[0:h,0:w].astype(np.float32); luz=np.clip(.62+.55*(x/w-.5)+.35*(y/h-.5),0,1); return np.maximum(d,np.clip(s*k*(1-.55*dentro*(1-luz))*(.55+.45*luz),0,.62))
 rng=np.random.default_rng(11)
 def fumaca(h,w,seed=0):
     r=np.random.default_rng(seed); n=np.zeros((h,w),np.float32); amp=1.
@@ -105,13 +109,13 @@ def tudo():
     P={}
     def ad(n,*L): P[n]=list(L)
     ad('lion',chapa('337353')); ad('tiger',chapa('337351'),chapa('327234')); ad('wolf',chapa('337357')); ad('fox',chapa('337356')); ad('panther',chapa('348604',lo=.3))
-    ad('skull',chapa('340578'),chapa('369')); ad('crown',chapa('308015'),chapa('369')); ad('snake',chapa('327019',gira=90)); ad('koi',chapa('352197'),chapa('26761',gira=62)); ad('storm_dragon',chapa('15011',corte=(0,0,1,.845),som=.8))
-    ad('crane',chapa('352188',som=.5)); ad('owl',chapa('339173')); ad('raven',chapa('217509',lo=.25,hi=.95)); ad('swallow',chapa('192723')); ad('moth',chapa('339484')); ad('scarab',chapa('326071'))
-    ad('kraken',chapa('316052')); ad('clock',chapa('320482',som=.35)); ad('hourglass',chapa('318468')); ad('compass',chapa('319582',corte=(.12,0,.88,1),som=.5)); ad('dagger',chapa('346758',som=.6)); ad('anchor',chapa('321460'))
-    ad('rose',chapa('336361'),chapa('312999')); ad('peony',chapa('175534',som=.6)); ad('botan',chapa('175534',som=.9)); ad('lotus',chapa('240302',som=.7)); ad('sunflower',chapa('300010',lo=.12,hi=.7)); ad('sakura',chapa('298467',lo=.08,hi=.5)); ad('fern',chapa('266685')); ad('bamboo',chapa('110671')); ad('leaves',chapa('202710')); ad('palm',chapa('353346',corte=(0,0,1,.84))); ad('nautilus',chapa('117895',lo=.15))
-    ad('mandala',disco(chapa('344245',inv=True,lo=.18,hi=.9)),chapa('220718')); ad('geo',chapa('177017',lo=.25),chapa('220718')); ad('sun',chapa('336512')); ad('moons',chapa('3271',lo=.35)); ad('crescent',chapa('3271',lo=.35)); ad('cross',chapa('291101')); ad('web',chapa('216895',som=.6)); ad('iris',chapa('338127'))
+    ad('skull',chapa('340578'),corpo(chapa('369'),14,.36)); ad('crown',corpo(chapa('308015'),12,.40),corpo(chapa('369'),14,.36)); ad('snake',chapa('327019',gira=90)); ad('koi',chapa('352197'),chapa('26761',gira=62)); ad('storm_dragon',chapa('15011',corte=(0,0,1,.845),som=.8))
+    ad('crane',corpo(chapa('352188',som=.5),8,.36)); ad('owl',chapa('339173')); ad('raven',chapa('217509',lo=.25,hi=.95)); ad('swallow',chapa('192723')); ad('moth',chapa('339484')); ad('scarab',chapa('326071'))
+    ad('kraken',chapa('316052')); ad('clock',corpo(chapa('320482',som=.35),12,.34)); ad('hourglass',corpo(chapa('318468'),12,.36)); ad('compass',corpo(chapa('319582',corte=(.12,0,.88,1),som=.5),12,.42)); ad('dagger',corpo(chapa('346758',som=.6),12,.62)); ad('anchor',corpo(chapa('321460'),7,.66))
+    ad('rose',corpo(chapa('336361'),8,.30),corpo(chapa('312999'),8,.34)); ad('peony',chapa('175534',som=.6)); ad('botan',chapa('175534',som=.9)); ad('lotus',chapa('240302',som=.7)); ad('sunflower',chapa('300010',lo=.12,hi=.7)); ad('sakura',chapa('298467',lo=.08,hi=.5)); ad('fern',chapa('266685')); ad('bamboo',chapa('110671')); ad('leaves',chapa('202710')); ad('palm',chapa('353346',corte=(0,0,1,.84))); ad('nautilus',chapa('117895',lo=.15))
+    ad('mandala',disco(chapa('344245',inv=True,lo=.18,hi=.9)),chapa('220718')); ad('geo',chapa('177017',lo=.25),chapa('220718')); ad('sun',chapa('336512')); ad('moons',chapa('3271',lo=.35)); ad('crescent',chapa('3271',lo=.35)); ad('cross',corpo(chapa('291101'),12,.46)); ad('web',chapa('216895',som=.6)); ad('iris',chapa('338127'))
     ad('virgin',chapa('325826'),chapa('314839',som=.6)); ad('portrait',chapa('332452'),chapa('325881')); ad('rosary',chapa('348323',lo=.05,hi=.80,g=1.3)); ad('neck_rosary',chapa('348323',lo=.05,hi=.80,g=1.3)); ad('heart',chapa('195869',lo=.1)); ad('prism',chapa('221374',lo=.06,hi=.55))
-    ad('wings',chapa('306687',640)); ad('eagle',chapa('319650',768),chapa('3874',560)); ad('tribal',chapa('181430'),chapa('168398'),chapa('223009'),chapa('4586',lo=.45)); ad('warrior_crest',vinheta(chapa('27166',corte=(.02,0,.88,.96))),chapa('255311')); ad('orca',chapa('287994')); ad('lighthouse',vinheta(chapa('339496'))); ad('balloon',chapa('181807')); ad('cards',chapa('214114',lo=.15))
+    ad('wings',chapa('306687',640)); ad('eagle',chapa('319650',768),chapa('3874',560)); ad('tribal',chapa('181430'),chapa('168398'),chapa('223009'),chapa('4586',lo=.45)); ad('warrior_crest',vinheta(chapa('27166',corte=(.02,0,.88,.96))),chapa('255311')); ad('orca',chapa('287994')); ad('lighthouse',vinheta(chapa('339496'))); ad('balloon',corpo(chapa('181807'),14,.40)); ad('cards',corpo(chapa('214114',lo=.15),14,.40))
     ad('waves',vinheta(onda((.125,.03,.66,.90),640))); ad('tide',vinheta(onda((.125,.03,.66,.90),640)))
     ad('script',*[letra(t,f,768,c,p) for t,f,c,p in (('Invictus','GreatVibes',0,5),('Amor Fati','GreatVibes',0,5),('Carpe Diem','Pinyon',0,7),('Familia','GreatVibes',0,5),('Fearless','Monsieur',0,5),('Honor et Fides','Pinyon',0,7))])
     ad('blackletter',*[letra(t,f,768,c,p) for t,f,c,p in (('Fortis','Fraktur',.28,0),('Honor','Fraktur',.28,0),('Veritas','Pirata',.22,0),('Legacy','Fraktur',.28,0),('Loyalty','Pirata',.22,0))])
