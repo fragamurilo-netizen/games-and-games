@@ -68,7 +68,13 @@ func build(px: int) -> void:
 	_atlas.resize(total)
 	for i in n:
 		var to := i if not flip else People.twin(i)
-		_points[i] = (mesh[to] - lo) / side * px
+		var at := mesh[to]
+		if flip:
+			# Uns vinte pontos não têm par exato do outro lado: o par do par é um vizinho. Eles ficam onde a foto os
+			# pôs e só acompanham o que o vizinho andou. Sem isto a alça do top quebrava em zigue-zague.
+			var near := from[People.twin(to)]
+			at += Vector2(near.x - from[i].x, from[i].y - near.y)
+		_points[i] = (at - lo) / side * px
 		_uv[i] = (from[i] - lo) / side
 		var second := (lent[i] - lo) / side
 		_atlas[i] = Color(Bank.canon[to].x / Bank.LADO, Bank.canon[to].y / Bank.LADO, second.x, second.y)
@@ -119,8 +125,11 @@ func _material(px: int, photo: Image) -> ShaderMaterial:
 		var view := Bodies.portrait_area(params.chin)
 		m.set_shader_parameter(&"has_ink", true)
 		m.set_shader_parameter(&"ink_map", ImageTexture.create_from_image(mask))
-		m.set_shader_parameter(&"ink_view", Vector4((view.position.x - INK_AREA.position.x) / INK_AREA.size.x, (view.position.y - INK_AREA.position.y) / INK_AREA.size.y,
-			view.size.x / INK_AREA.size.x, view.size.y / INK_AREA.size.y))
+		# A tinta é pintada na folha do corpo. Quando o corpo sai espelhado, a letra e o lado se acertam aqui, como em
+		# corpo.gdshader.
+		var side := -1.0 if bool((params.body as Dictionary).get("mirror", false)) else 1.0
+		m.set_shader_parameter(&"ink_view", Vector4((view.position.x * side - INK_AREA.position.x) / INK_AREA.size.x, (view.position.y - INK_AREA.position.y) / INK_AREA.size.y,
+			view.size.x * side / INK_AREA.size.x, view.size.y / INK_AREA.size.y))
 	for key: String in ["pigment", "marks", "scar_track", "healing", "garment"]:
 		m.set_shader_parameter(key, params[key])
 	var who: Dictionary = params.pessoa

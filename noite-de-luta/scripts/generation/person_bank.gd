@@ -47,6 +47,10 @@ static func _open() -> void:
 		var who: Dictionary = list[i]
 		who["tom"] = Vector3(who.tom[0], who.tom[1], who.tom[2])
 		who["fio"] = Vector3(who.fio[0], who.fio[1], who.fio[2])
+		# Claro e escuro de oito pontos do rosto: as bochechas e os olhos, depois o bigode, o queixo e a testa.
+		var light: Array = who.get("sombras", [0, 0, 0, 0, 0, 0, 0, 0])
+		who["sombra_lado"] = Vector4(light[0], light[1], light[2], light[3]) / 100.0
+		who["sombra_boca"] = Vector4(light[4], light[5], light[6], light[7]) / 100.0
 		# Contas prontas para o sorteio, que passa por centenas de pessoas por atleta.
 		who["luz"] = (who.tom as Vector3).dot(Vector3(0.299, 0.587, 0.114))
 		who["raiz"] = sqrt((who.fio as Vector3).dot(Vector3(0.299, 0.587, 0.114)))

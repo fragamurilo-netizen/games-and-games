@@ -1,8 +1,11 @@
 extends Node
 ## Folha de rostos gerados, como a ficha os mostra. Serve para olhar naturalidade e repetição.
 ## xvfb-run -a -s "-screen 0 2000x1400x24" godot --path . --resolution 1980x1320 \
-##   --script res://tools/design_shots.gd -- --runner=rostos_folha_runner --out=/tmp/rostos [--fem] [--seed=N] [--pula=N] [--px=330] [--ufc]
+##   --script res://tools/design_shots.gd -- --runner=rostos_folha_runner --out=/tmp/rostos [--fem] [--seed=N] [--pula=N] [--px=330] [--ufc] [--dupla]
 ## `--pula` salta os primeiros atletas, `--save=ARQ` usa uma carreira salva e `--nome` escreve quem é.
+## `--dupla` mostra só os rostos feitos de duas pessoas.
+
+const PersonCast := preload("res://scripts/generation/person_cast.gd")
 
 var out_dir := "/tmp/rostos"
 var prefix := ""
@@ -41,6 +44,8 @@ func _run() -> void:
 	get_tree().root.add_child(bg)
 	var pool: Array = w.fighters.values().filter(func(f: Fighter) -> bool:
 		return f.is_female() == fem and not f.retired and f.is_pro() and not RealPhotos.has_photo(f, w) and Portraits.spec_of(w, f).get("procedural", false))
+	if "--dupla" in args:
+		pool = pool.filter(func(f: Fighter) -> bool: return PersonCast.second_of(int(f.look.get(PersonCast.FIELD, -1))) >= 0)
 	pool.sort_custom(func(a: Fighter, b: Fighter) -> bool: return hash(a.id) < hash(b.id))
 	var cols := int(area.x / float(px))
 	var rows := int(area.y / float(px))

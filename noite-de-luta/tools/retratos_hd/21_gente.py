@@ -326,7 +326,20 @@ def _imagens(x):
     if rente:
         y = int(MASC * .5)
         ms[y:, :, 0] = np.where(ms[y:, :, 2] > 90, 0, ms[y:, :, 0])
-    return webp(im, Q, 90), webp(ms, 70)
+    return webp(im, Q, 90), webp(ms, 70), _luz(im, json.load(open(f"{obra}/{i}.json"))["forma"])
+
+
+# Bochechas, sob os olhos, cantos do bigode, queixo e testa: onde se vê de que lado vem a luz e onde a barba escurece.
+LUZ = [50, 280, 111, 340, 165, 391, 199, 151]
+
+
+def _luz(im, forma):
+    """Claro e escuro de cada ponto em relação às bochechas. O jogo só junta duas pessoas com a luz do mesmo jeito."""
+    L = im.shape[0]
+    g = cv2.GaussianBlur(im[..., :3].astype(np.float32) @ np.float32([.299, .587, .114]), (0, 0), L / 60)
+    p = ((np.array(forma, float).reshape(-1, 2) / 16 - [QX, QY]) / QL * L).round().astype(int).clip(0, L - 1)
+    v = np.log(np.array([g[p[k][1], p[k][0]] for k in LUZ]) + 3)
+    return [int(x) for x in ((v - v[:2].mean()) * 100).round()]
 
 
 def empacotar(obra, banco=f"{AQUI}/gente_banco.json", saida=f"{AQUI}/../../data/retratos"):
@@ -339,7 +352,7 @@ def empacotar(obra, banco=f"{AQUI}/gente_banco.json", saida=f"{AQUI}/../../data/
         for j, par in zip(lista, prontas):
             d = json.load(open(f"{obra}/{j['id']}.json"))
             onde = []
-            for b in par:
+            for b in par[:2]:
                 if tam + len(b) > TETO:
                     partes.append([])
                     tam = 0
@@ -347,7 +360,7 @@ def empacotar(obra, banco=f"{AQUI}/gente_banco.json", saida=f"{AQUI}/../../data/
                 partes[-1].append(b)
                 tam += len(b)
             w = {"id": j["id"], "fem": bool(j["fem"]), "eth": j["eth"], "nat": j["nat"], "idade": j["idade"], "corte": j["corte"], "barba": j["barba"], "cor": j["cor"],
-                 "kg": j["kg"], "tom": d["tom"], "fio": d["fio"], "foto": onde[0], "marca": onde[1]}
+                 "kg": j["kg"], "tom": d["tom"], "fio": d["fio"], "sombras": par[2], "foto": onde[0], "marca": onde[1]}
             if j.get("fora"):
                 w["fora"] = True
             pessoas.append(w)

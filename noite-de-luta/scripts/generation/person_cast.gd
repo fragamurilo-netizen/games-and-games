@@ -271,6 +271,8 @@ static func _blend(want: Dictionary, rng: RandomNumberGenerator, used: Dictionar
 				continue
 			var lent: Dictionary = People.people[b]
 			var score: float = heads[i][0] + absf(float(lent.luz) - float(who.luz)) * 22.0 + 0.8 * int(pairs.get(b, 0)) + rng.randf()
+			# Luz de lados opostos, ou bigode num rosto só, deixa uma mancha acesa em volta da boca e dos olhos.
+			score += 9.0 * sqrt((lent.sombra_lado as Vector4).distance_squared_to(who.sombra_lado) + (lent.sombra_boca as Vector4).distance_squared_to(who.sombra_boca))
 			if lent.barba != who.barba:
 				score += 1.2 * float(beards.get(lent.barba, FAR))
 			if score < least:
