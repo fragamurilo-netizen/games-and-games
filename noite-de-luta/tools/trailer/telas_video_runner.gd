@@ -15,14 +15,14 @@ const SOLTOS := {"LEVE": "LIGHTWEIGHT", "Leve": "Lightweight", "VANTA NUMERADO":
 	"Meio-pesado": "Light heavyweight", "Meio-médio": "Welterweight", "Mosca (F)": "Flyweight (F)", "Palha (F)": "Strawweight (F)", "Boxe": "Boxing"}
 
 
-const PEDACOS := {"peso by weight": "pound for pound", "no evento": "booked", "peso por peso": "pound for pound",
+const PEDACOS := {"Light · ": "Lightweight · ", "Leve · ": "Lightweight · ", "Sem ranking": "Unranked", "· Campeão": "· Champion", "· Campeã": "· Champion", "peso by weight": "pound for pound", "no evento": "booked", "peso por peso": "pound for pound",
 	"CIRCUITO MUNDIAL": "WORLD CIRCUIT", "Mosca feminino": "Women's flyweight", "COMPLETO": "ALL-ROUND", "PRESSÃO": "PRESSURE", "Completo": "All-round", "Pressão": "Pressure", "DISPLAY": "EXHIBITION", "Display": "Exhibition"}
 
 
 func _polish() -> void:
 	if _arg("lang", "pt") != "en":
 		return
-	for n: Node in UIManager.current().find_children("*", "", true, false):
+	for n: Node in Engine.get_main_loop().root.find_children("*", "", true, false):
 		if n is Label or n is Button:
 			var t := String(n.text)
 			for k: String in SOLTOS:
