@@ -1257,7 +1257,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	body.guard = 0.0 if is_ref or not walk.is_empty() else held * smoothstep(1.78, 3.05, hip.y) * (1.0 - 0.35 * clampf(r.winded, 0.0, 1.0))
 	# O gancho por baixo nasce de um ombro que afunda. Com ele erguido, a luva fechada não cabia entre os dois.
 	if pair.has("motion") and (pair.motion as Motion).rising:
-		body.guard *= 1.0 - (pair.motion as Motion).travel
+		body.guard *= 1.0 - smoothstep(0.0, 0.7, (pair.motion as Motion).travel)
 	var slip := float(pair.get("slip",0.0))
 	var neck := _v(j["neck"],float(pair.get("neck_z",zz + 0.526*slip + float(cap.get("neck_z", 0.0)))))
 	var sh := _v(j["sh"], neck.z)
