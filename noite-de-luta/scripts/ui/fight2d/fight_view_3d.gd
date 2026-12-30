@@ -2253,10 +2253,10 @@ func _lay(f: Dictionary, r: Rig2D, loose: Dictionary, u: float) -> void:
 			if loose.has("touch") and not (loose.touch[s] as Vector3).is_zero_approx():
 				# Encostada no outro, a mão vira a palma para a pele dele e o punho dobra para ela deitar por cima.
 				var skin: Vector3 = loose.touch[s]
-				var near := skin.length()
-				back = back.lerp(skin.normalized(), near).slide(gd).normalized()
-				open = maxf(open, 0.72 * near)
-				flex = lerpf(flex, clampf(asin(clampf(gd.dot(skin.normalized()), -1.0, 1.0)), -1.0, 0.35), near)
+				var held := skin.length()
+				back = back.lerp(skin.normalized(), held).slide(gd).normalized()
+				open = maxf(open, 0.9 * held)
+				flex = lerpf(flex, clampf(asin(clampf(gd.dot(skin.normalized()), -1.0, 1.0)), -1.25, 0.35), held)
 			body.pose_hand(s, (was[0] as Vector3).normalized().lerp(back, palms.z), lerpf(was[1], open, palms.z), lerpf(was[2], flex, palms.z))
 		elif loose.has("gaze"):
 			# Quem levanta fecha a mão de novo quando chega à guarda.

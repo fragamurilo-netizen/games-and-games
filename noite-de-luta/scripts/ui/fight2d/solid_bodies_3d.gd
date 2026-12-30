@@ -34,7 +34,7 @@ const CAPS: Array[Vector2i] = [Vector2i(LOW, WAIST), Vector2i(LOW + 1, WAIST + 1
 ## Raio no começo e no fim de cada cápsula, em U.
 const GIRTH: Array[Vector2] = [Vector2(0.45, 0.50), Vector2(0.45, 0.50), Vector2(0.27, 0.25), Vector2(0.39, 0.39),
 	Vector2(0.43, 0.25), Vector2(0.43, 0.25), Vector2(0.31, 0.19), Vector2(0.31, 0.19), Vector2(0.22, 0.16), Vector2(0.22, 0.16),
-	Vector2(0.26, 0.18), Vector2(0.26, 0.18), Vector2(0.19, 0.12), Vector2(0.19, 0.12), Vector2(0.16, 0.17), Vector2(0.16, 0.17), Vector2(0.30, 0.30),
+	Vector2(0.26, 0.18), Vector2(0.26, 0.18), Vector2(0.19, 0.16), Vector2(0.19, 0.16), Vector2(0.19, 0.20), Vector2(0.19, 0.20), Vector2(0.30, 0.30),
 	Vector2(0.50, 0.46), Vector2(0.50, 0.46), Vector2(0.52, 0.32)]
 ## Quanto cada ponto cede no empurrão. O tronco anda inteiro e pesa mais.
 const GIVE: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.8, 0.8, 1.0, 1.0, 0.0, 0.0, 0.7, 0.7, 1.0, 1.0, 1.2, 1.2, 0.0, 0.0, 0.0, 0.0, 0.0, 1.1, 1.1, 1.2, 1.2, 0.0, 0.0, 0.0, 0.0, 0.8, 0.8]
@@ -46,8 +46,8 @@ const FLESH := 0.02
 const GRASP := 0.03
 const TURNS := 10
 const PULL := 4.0 ## O desvio que não faz mais falta some nesse ritmo (1/s).
-const CARRY := 0.9 ## O mais que o tronco sai do lugar da ficha, em U.
-const SPEED := 9.0 ## Quanto o tronco pode ser levado, em U/s.
+const CARRY := 1.5 ## O mais que o tronco sai do lugar da ficha, em U.
+const SPEED := 14.0 ## Quanto o tronco pode ser levado, em U/s.
 const SWING := 13.0 ## Quanto cada osso pode girar para sair do outro, em rad/s.
 const LEG_V := 15.0 ## E o mais que perna e braço giram na tela, somado o movimento deles.
 const ARM_V := 24.0
@@ -155,7 +155,7 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 		a = _whole(a, raw[0], units[0], size[0])
 		b = _whole(b, raw[1], units[1], size[1])
 	# Ceder uma parte de cada vez: o encaixe assenta em vez de tremer.
-	var soft := 1.0 - exp(-dt * 16.0)
+	var soft := 1.0 - exp(-dt * 32.0)
 	var firm := 1.0 - exp(-dt * 40.0)
 	var ends: Array[PackedVector3Array] = [a, b]
 	for i in 2:
