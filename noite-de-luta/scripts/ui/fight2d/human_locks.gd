@@ -126,7 +126,7 @@ func _piece(r: Rig2D, parent: Node3D, rigid: bool) -> MeshInstance3D:
 		mat.set_shader_parameter("dyed", 1.0)
 		mat.set_shader_parameter("hair_mean", shown.cabelo)
 		mat.set_shader_parameter("photo_gain", HumanDress.FIBER_PAINT * HumanDress.FIBER_SHELL)
-		mat.set_shader_parameter("photo_lift", HumanDress.FIBER_LIFT)
+		mat.set_shader_parameter("photo_lift", HumanDress.fiber_lift(shown.get("fio_claro", shown.cabelo)))
 		mat.set_shader_parameter("photo_at", Vector4(cask.centro.x, cask.centro.y, cask.centro.z, cask.un))
 	mat.set_shader_parameter("damp_k", clampf(r.sheen, 0.0, 1.0) * 0.8)
 	var mi := MeshInstance3D.new()
