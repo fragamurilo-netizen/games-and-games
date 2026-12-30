@@ -565,3 +565,43 @@ func marcas(args: Dictionary) -> Image:
 		f.merge(q, true)
 		l.append(corpo(f, {"idade": 28.0, "roupa": "camiseta", "vira": 0.0, "expr": "neutro"}, 220, 264, "busto"))
 	return grade(l, 10, 220, 264)
+
+
+## Onde vai o tempo de um retrato: --o=tempo [--w=88 --h=110 --tipo=retrato --vezes=6]
+func tempo(args: Dictionary) -> Image:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var w := int(args.get("w", 88))
+	var h := int(args.get("h", 110))
+	var soma := {}
+	var n := int(args.get("vezes", 6))
+	var im: Image
+	for i in n:
+		var f := Fisico.sortear(rng, {"fem": float(i % 2)})
+		var tipo := String(args.get("tipo", "retrato"))
+		var t0 := Time.get_ticks_usec()
+		im = load("res://scripts/arte/fabrica.gd").pinta_busto(f, {"idade": 35.0, "roupa": "terno" if i % 2 == 0 else "vestido"}, w, h, tipo)
+		soma["total"] = soma.get("total", 0) + Time.get_ticks_usec() - t0
+		var s := Svg.new()
+		t0 = Time.get_ticks_usec()
+		var c := Corpo.new(s, f, {"idade": 35.0, "malha": 34.0, "malha_corpo": 14.0, "roupa": "terno", "expr": "neutro"})
+		var t1 := Time.get_ticks_usec()
+		soma["novo"] = soma.get("novo", 0) + t1 - t0
+		for q in [["cabelo atrás", c._tras], ["cabeça", c._cabeca]]:
+			t0 = Time.get_ticks_usec()
+			q[1].call()
+			soma[q[0]] = soma.get(q[0], 0) + Time.get_ticks_usec() - t0
+		c._postura(); c._liga()
+		for q in [["pernas", Membros.pernas.bind(c)], ["meio", c._meio.bind(false)], ["braços", c._camada_bracos], ["luz", c._ilumina]]:
+			if q[0] == "meio": c._reserva(0)
+			t0 = Time.get_ticks_usec()
+			q[1].call()
+			soma[q[0]] = soma.get(q[0], 0) + Time.get_ticks_usec() - t0
+		t0 = Time.get_ticks_usec()
+		var tx := s.texto(w, h, Corpo.quadro(tipo, 16.4))
+		soma["texto"] = soma.get("texto", 0) + Time.get_ticks_usec() - t0
+		t0 = Time.get_ticks_usec()
+		Image.new().load_svg_from_string(tx, 1.0)
+		soma["raster"] = soma.get("raster", 0) + Time.get_ticks_usec() - t0
+	for k in soma: print("%-14s %6.1f ms" % [k, soma[k] / 1000.0 / n])
+	return im

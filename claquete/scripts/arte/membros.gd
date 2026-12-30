@@ -165,9 +165,10 @@ static func _no_bolso(c: Corpo, p: Vector2, dir: Vector2, l: float) -> void:
 	mao(c, p - dir * 0.05, dir, l, "reta", 0.25)
 	s.fecha()
 	s.molde.material = c.material_da_calca()
-	s.traco(Svg.curva(PackedVector2Array([a + n * 0.05, a.lerp(b, 0.5) + dir * 0.03, b - n * 0.05])), c.esc(c.c2, 0.25), 0.07)
+	var pano := c.c1 if c.ro.t in ["terno", "smoking", "blazer", "moletom", "couro"] and c.ro.get("moda", "") not in ["jeans", "biker", "tweed"] else c.c2
+	s.traco(Svg.curva(PackedVector2Array([a + n * 0.05, a.lerp(b, 0.5) + dir * 0.03, b - n * 0.05])), c.esc(pano, 0.15), 0.07)
 	s.molde.mudo += 1
-	s.traco(Svg.curva(PackedVector2Array([a + n * 0.05, a.lerp(b, 0.5) + dir * 0.03, b - n * 0.05]) ), c.cla(c.c2, 0.25, 0.7), 0.02)
+	s.traco(Svg.curva(PackedVector2Array([a + n * 0.05, a.lerp(b, 0.5) + dir * 0.03, b - n * 0.05]) ), c.cla(pano, 0.25, 0.7), 0.02)
 	s.molde.mudo -= 1
 	s.molde.material = Molde.PELE
 
@@ -500,7 +501,7 @@ static func pernas(c: Corpo) -> void:
 		var j: Array = js[l]
 		var nua: bool = saia or tipo == "short" or salto
 		if nua: _perna_nua(c, j, l, g)
-		calcado(c, pe, j[2], l, js[l], g)
+		calcado(c, pe, j[2], l, nua or corte in ["justa", "jogger"])
 	if saia:
 		saia_(c, tipo, js, g)
 		return
@@ -795,7 +796,7 @@ static func _gomo(m: Molde, p: PackedVector2Array, larg: float, forca: float) ->
 # ---------------------------------------------------------------- calçados
 
 ## Calçado visto de frente, com o bico para quem olha e um pouco para fora. Origem no chão, embaixo do tornozelo.
-static func calcado(c: Corpo, pe: String, tor: Vector2, l: float, j: Array, g: float) -> void:
+static func calcado(c: Corpo, pe: String, tor: Vector2, l: float, cano_a_vista: bool) -> void:
 	var s := c.s
 	var m := s.molde
 	var salto := pe == "salto"
@@ -824,7 +825,7 @@ static func calcado(c: Corpo, pe: String, tor: Vector2, l: float, j: Array, g: f
 		s.traco(Svg.curva(PackedVector2Array([Vector2(-0.3, -0.3), Vector2(-0.22, -0.12), Vector2(0.02, 0.035), Vector2(0.24, -0.12), Vector2(0.31, -0.3)])), c.cla(a, 0.4, 0.6), 0.016)
 		s.fecha()
 		return
-	var cano := pe == "bota"
+	var cano := pe == "bota" and cano_a_vista
 	var corpo := PackedVector2Array([Vector2(-0.27, -0.56), Vector2(-0.33, -0.3), Vector2(-0.37, -0.02), Vector2(-0.3, 0.2), Vector2(-0.02, 0.32), Vector2(0.28, 0.24), Vector2(0.43, 0.02), Vector2(0.4, -0.24), Vector2(0.29, -0.56)])
 	if cano:
 		corpo[0] = Vector2(-0.33, -1.35); corpo[8] = Vector2(0.34, -1.35)

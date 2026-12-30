@@ -2,7 +2,7 @@ extends RefCounted
 ## Cliques de verdade, com o ponteiro, nas telas em que a pessoa escolhe e prende. --tool=cliques roda tudo; --so=decisoes, só uma parte.
 ## Cada parte começa numa partida nova: o ci.sh roda todas ao mesmo tempo.
 
-const PARTES := ["sorteio", "tarefas", "conforto", "agenda", "visual", "visual2", "marca", "decisoes", "carreira", "lugares", "mesa", "cabine", "criacao"]
+const PARTES := ["sorteio", "tarefas", "conforto", "agenda", "visual", "visual2", "visual3", "marca", "decisoes", "carreira", "lugares", "mesa", "cabine", "criacao"]
 
 var jogo: Node
 var falhas := 0
@@ -405,11 +405,12 @@ func _criacao() -> void:
 
 
 ## Mudar o visual no meio da carreira, em duas partes: modelo pronto, desfazer, refazer e abas; depois cor, miniatura e confirmar.
-func _visual() -> void: await _espelho(true)
-func _visual2() -> void: await _espelho(false)
+func _visual() -> void: await _espelho(1)
+func _visual2() -> void: await _espelho(2)
+func _visual3() -> void: await _espelho(3)
 
 
-func _espelho(primeira: bool) -> void:
+func _espelho(qual: int) -> void:
 	var m: Mundo = jogo.m
 	if not m.fundador: Fundador.comecar(m, Fundador.opcoes("US", m.ano()), true)
 	jogo.ir("fundador")
@@ -424,8 +425,8 @@ func _espelho(primeira: bool) -> void:
 	var chapeu: String = ed.d.ficha.chapeu
 	var miniaturas := func() -> Array: return ed.find_children("*", "TextureRect", true, false).filter(func(t): return t.get_parent() is PanelContainer and t.get_parent().clip_contents)
 	var fotos: Array = miniaturas.call()
-	if not primeira:
-		await _espelho2(ed, miniaturas)
+	if qual > 1:
+		await _espelho2(ed, miniaturas, qual)
 		return
 	ok(fotos.size() == Visual.modelos(m.ano()).size(), "uma foto por visual pronto (%d de %d)" % [fotos.size(), Visual.modelos(m.ano()).size()])
 	await clica(fotos[0])
@@ -443,22 +444,29 @@ func _espelho(primeira: bool) -> void:
 		ok(ed.est.aba_pessoa == x[0], "abre " + x[1])
 
 
-func _espelho2(ed: EditorFundador, miniaturas: Callable) -> void:
+func _espelho2(ed: EditorFundador, miniaturas: Callable, qual: int) -> void:
 	var m: Mundo = jogo.m
 	var fotos: Array = miniaturas.call()
 	await clica(fotos[0])
 	await passa()
-	for x in [["Rosto", ["Escolher", "Traços", "Pele e olhos", "Maquiagem", "Marcas e tatuagens"]], ["Cabelo", ["Corte", "Barba e bigode", "Com o tempo"]], ["Roupa", ["Guarda-roupa", "Cores e calçado", "Óculos", "Chapéus", "Joias", "Do ofício"]], ["Foto", ["Luz e fundo", "Expressão e pose"]]]:
+	for x in [["Rosto", ["Escolher", "Traços", "Pele e olhos", "Maquiagem", "Marcas e tatuagens"]], ["Cabelo", ["Corte", "Barba e bigode", "Com o tempo"]]] if qual == 2 else [["Roupa", ["Guarda-roupa", "Cores e calçado", "Óculos", "Chapéus", "Joias", "Do ofício"]], ["Foto", ["Luz e fundo", "Expressão e pose"]]]:
 		await clica(botoes(ed, x[0])[0])
 		for k in x[1]:
 			await clica(botoes(ed, k)[0])
 			ok(ed._rola.get_child_count() > 0, "abre %s, %s" % [x[0], k])
+	if qual == 2:
+		await _espelho_olhos(ed)
+		return
 	await clica(botoes(ed, "Roupa")[0])
 	await clica(botoes(ed, "Óculos")[0])
 	fotos = miniaturas.call()
 	ok(fotos.size() == Marcas.OCULOS.size(), "uma miniatura por óculos (%d de %d)" % [fotos.size(), Marcas.OCULOS.size()])
 	await clica(fotos[1])
 	ok(ed.d.ficha.oculos == Marcas.OCULOS.keys()[1], "a miniatura põe os óculos")
+
+
+func _espelho_olhos(ed: EditorFundador) -> void:
+	var m: Mundo = jogo.m
 	await clica(botoes(ed, "Rosto")[0])
 	await clica(botoes(ed, "Pele e olhos")[0])
 	await clica(botoes(ed, "#4c7fa8")[0])

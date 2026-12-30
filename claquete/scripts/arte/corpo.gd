@@ -389,8 +389,8 @@ var _colo: Image
 ## Pescoço, clavículas e colo esculpidos e iluminados como o rosto, com a sombra do queixo.
 func _pinta_colo() -> void:
 	if _colo == null:
-		var w := 132
-		var h := 93
+		var w := 132 if malha_corpo > 24.0 else (100 if malha_corpo > 15.0 else 72)      # miniatura não precisa de tanta pele
+		var h := roundi(w * 93.0 / 132.0)
 		var passo := COLO.size.x / w
 		var zs := PackedFloat32Array(); zs.resize(w * h)
 		var al := PackedFloat32Array(); al.resize(w * h * 3)
@@ -434,6 +434,7 @@ func _pinta_colo() -> void:
 				al[k * 3] = c.r; al[k * 3 + 1] = c.g; al[k * 3 + 2] = c.b
 				br[k] = 0.45 * (1.0 - sb)
 		_colo = Relevo.ilumina(Relevo._alisa(zs, w, h), w, h, passo, al, br, a0, a1, r.cena, luz, clampf(1.0 - r.pele.get_luminance() * 1.25, 0.0, 1.0))
+		if w < 132: _colo.resize(528, 372, Image.INTERPOLATE_CUBIC)
 		_colo.blend_rect(Relevo.poros(), Rect2i(0, 0, 448, 372), Vector2i(0, 0))
 		_colo.blend_rect(Relevo.poros(), Rect2i(0, 0, 80, 372), Vector2i(448, 0))
 	s.pintura(_colo, COLO)

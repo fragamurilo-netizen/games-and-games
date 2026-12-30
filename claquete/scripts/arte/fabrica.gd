@@ -28,6 +28,7 @@ func _exit_tree() -> void:
 		WorkerThreadPool.wait_for_task_completion(t)
 	_tarefas.clear()
 	_tex.clear()
+	_bases.clear()
 	_tamanhos.clear()
 	_uso.clear()
 	_espera.clear()
@@ -61,10 +62,33 @@ func textura(chave: String, desenho: Callable, ja := false) -> ImageTexture:
 		return t
 	confere(desenho)
 	_espera[chave] = true
-	_tarefas[chave] = WorkerThreadPool.add_task(func(): _guarda.call_deferred(chave, desenho.call()), false, chave)
+	_enfileira(chave, desenho)
 	if _tex.size() > LIMITE:
 		_enxuga()
 	return t
+
+
+func _enfileira(chave: String, desenho: Callable) -> void:
+	var fraca: WeakRef = weakref(_tex[chave])
+	var retrato := chave.begins_with("b|")
+	_tarefas[chave] = WorkerThreadPool.add_task(func():
+		var t = fraca.get_ref()
+		# Quem pediu este retrato já saiu da tela: passa a vez para os que ainda estão nela.
+		if retrato and t != null and t.get_reference_count() <= 2: _desiste.call_deferred(chave, desenho)
+		else: _guarda.call_deferred(chave, desenho.call()), false, chave)
+
+
+func _desiste(chave: String, desenho: Callable) -> void:
+	if _tarefas.has(chave):
+		WorkerThreadPool.wait_for_task_completion(_tarefas[chave])
+		_tarefas.erase(chave)
+	if not _tex.has(chave): return
+	if _tex[chave].get_reference_count() > 1:      # voltou a ser pedido enquanto saía da fila
+		_enfileira(chave, desenho)
+		return
+	_espera.erase(chave)
+	_tex.erase(chave)
+	_uso.erase(chave)
 
 
 ## O desenho roda em outra thread: se depender de uma tela, quebra quando ela fecha antes. Use função estática, RefCounted ou cópia local.
@@ -117,20 +141,60 @@ func _enxuga() -> void:
 ## Busto ilustrado de uma ficha física.
 func busto(ficha: Dictionary, op: Dictionary, w: int, h: int, tipo := "busto") -> ImageTexture:
 	var chave := "b|%s%s|%s|%d|%d|%s" % [hash(ficha), "f" if ficha.has("linhas") else "", str(op), w, h, tipo]
+	var q := quadro_de(tipo, op)
+	if tipo != "inteiro" and maxf(w / q.size.x, h / q.size.y) <= BASE and not op.has("malha"):
+		var molde := "b|%s%s|%s|base|%s" % [hash(ficha), "f" if ficha.has("linhas") else "", str(op), tipo]
+		return textura(chave, func(): return recorta_base(_base(molde, ficha, op, tipo, q), w, h, q))
 	return textura(chave, func(): return _do_disco(chave, func(): return pinta_busto(ficha, op, w, h, tipo)))
+
+
+## Miniatura não é desenhada de novo a cada tamanho: sai toda de um retrato só, recortado e reduzido.
+const BASE := 64.0       ## pontos por unidade do rosto
+const BASES_MAX := 260
+var _bases := {}
+var _trava_bases := Mutex.new()
+
+
+func _base(molde: String, ficha: Dictionary, op: Dictionary, tipo: String, q: Rect2) -> Image:
+	_trava_bases.lock()
+	var im: Image = _bases.get(molde)
+	_trava_bases.unlock()
+	if im: return im
+	im = _do_disco(molde, func(): return pinta_busto(ficha, op, int(q.size.x * BASE), int(q.size.y * BASE), tipo))
+	_trava_bases.lock()
+	if _bases.size() >= BASES_MAX: for k in _bases.keys().slice(0, 40): _bases.erase(k)
+	_bases[molde] = im
+	_trava_bases.unlock()
+	return im
+
+
+## O mesmo enquadramento de pinta_busto: encostado no alto, centrado, cobrindo o cartão inteiro.
+static func recorta_base(im: Image, w: int, h: int, q: Rect2) -> Image:
+	var esc := maxf(w / q.size.x, h / q.size.y)
+	var k := im.get_width() / q.size.x
+	var dim := Vector2i((Vector2(w, h) / esc * k).round()).min(im.get_size())
+	var r := im.get_region(Rect2i((im.get_width() - dim.x) / 2, 0, dim.x, dim.y))
+	if r.get_size() != Vector2i(w, h): r.resize(w, h, Image.INTERPOLATE_LANCZOS)
+	return r
+
+
+static func quadro_de(tipo: String, op: Dictionary) -> Rect2:
+	if tipo in ["retrato", "cartao"] and not op.has("solto"):
+		return Rect2(-1.48, -1.41, 2.96, 3.73) if tipo == "retrato" else Rect2(-1.4, -1.24, 2.8, 3.9)      # no cartão o nome cobre o pé: o rosto fica mais alto
+	return Corpo.quadro(tipo, 16.4)
 
 
 ## O desenho em si, em qualquer thread. Retrato passa pela sessão de fotos: cada pessoa com o seu giro, a sua luz e o seu fundo.
 static func pinta_busto(ficha: Dictionary, op: Dictionary, w: int, h: int, tipo: String) -> Image:
 	var s := Svg.new()
-	var q := Corpo.quadro(tipo, 16.4)
+	var q := quadro_de(tipo, op)
 	var dir := op.duplicate()
-	if tipo in ["retrato", "cartao"] and not op.has("solto"):
-		Figurino.Identidade.posar(ficha, dir)
-		q = Rect2(-1.48, -1.41, 2.96, 3.73) if tipo == "retrato" else Rect2(-1.4, -1.24, 2.8, 3.9)      # no cartão o nome cobre o pé: o rosto fica mais alto
+	if tipo in ["retrato", "cartao"] and not op.has("solto"): Figurino.Identidade.posar(ficha, dir)
 	var esc := maxf(w / q.size.x, h / q.size.y)
 	var vb := Rect2(-w / esc * 0.5, q.position.y, w / esc, h / esc)
 	if not dir.has("malha"): dir.malha = clampf(esc * 0.62, 34.0, 72.0)      # retrato pequeno não precisa de tanta pele
+	dir.malha_corpo = clampf(esc * (0.5 if tipo == "inteiro" else 0.32), 9.0, 30.0)
+	dir.vista = vb
 	if dir.has("fundo"): Figurino.Identidade.fundo(s, dir, vb)
 	var c := Corpo.new(s, ficha, dir)
 	if tipo == "inteiro":

@@ -44,7 +44,7 @@ cliques() {
   XDG_DATA_HOME="$2/cliques_$1" timeout 240s godot --headless --path . -- --tool=cliques --so="$1" > "$2/cliques_$1.log" 2>&1 || echo "FALHOU: a parte $1 parou no meio" >> "$2/cliques_$1.log"
 }
 export -f cliques
-printf '%s\n' visual visual2 decisoes conforto agenda sorteio tarefas marca carreira lugares mesa cabine criacao | xargs -P "${JOBS:-$n}" -I{} bash -c 'cliques "$1" "$2"' _ {} "$log"
+printf '%s\n' visual visual2 visual3 decisoes conforto agenda sorteio tarefas marca carreira lugares mesa cabine criacao | xargs -P "${JOBS:-$n}" -I{} bash -c 'cliques "$1" "$2"' _ {} "$log"
 for f in "$log"/cliques_*.log; do
   if grep -qE 'SCRIPT ERROR|^ERROR:|FALHOU' "$f" || ! grep -q ' 0 falhas' "$f"; then cat "$f"; exit 1; fi
   echo "$(basename "$f" .log): $(grep 'verificações' "$f")"

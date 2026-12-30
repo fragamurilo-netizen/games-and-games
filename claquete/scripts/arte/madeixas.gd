@@ -995,7 +995,7 @@ func _mecha(v: Array, a: int, b: int) -> void:
 		s.corpo.append('<path d="%s" fill="none" stroke="%s" stroke-width="%s" stroke-opacity="0.4" stroke-linecap="round"/>' % ["".join(luz_), _degrade(q, c, 1.35, 0.02, 0.0, 0.0), _n(w * 0.12)])
 		return
 	# Fios: uns fundos, uns médios, uns claros, cada qual com o mesmo degradê da mecha um pouco mais escuro ou claro.
-	var nf: int = v[7]
+	var nf: int = v[7] if r.malha >= 42.0 else maxi(int(v[7]) * 2 / 3, 2)      # miniatura: menos fios, que nem apareceriam
 	var tons := [PackedStringArray(), PackedStringArray(), PackedStringArray()]
 	for j in nf:
 		var x := (j + rng.randf()) / nf * 2.2 - 1.1
