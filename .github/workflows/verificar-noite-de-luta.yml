@@ -16,8 +16,8 @@ concurrency:
 jobs:
   verificar:
     runs-on: ubuntu-24.04
-    # Leva uns 23 minutos na máquina rápida e passou de 30 na lenta. O mesmo teto dos trabalhos longos.
-    timeout-minutes: 45
+    # Leva uns 23 minutos na máquina rápida e passou de 45 na mais lenta (tudo 1,5 vez mais devagar).
+    timeout-minutes: 70
     defaults:
       run:
         working-directory: noite-de-luta

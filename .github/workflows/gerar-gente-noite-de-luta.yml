@@ -1,10 +1,11 @@
 name: Gerar gente do CagePulse
 # Só para refazer o banco de pessoas (tools/retratos_hd/LEIAME.md). Divide a lista em partes, porque
-# cada foto leva perto de um minuto num processador comum. Nada daqui roda no PR nem na publicação.
+# cada foto leva de um a oito minutos, conforme a máquina que o GitHub empresta. Para redistribuir o que falta, grave os
+# números prontos em gente_feitas.txt e envie. Nada daqui roda no PR nem na publicação.
 on:
   push:
     branches: ['claude/project-thread-ujz6ex']
-    paths: ['noite-de-luta/tools/retratos_hd/gente_pedidos_2.json']
+    paths: ['noite-de-luta/tools/retratos_hd/gente_feitas.txt']
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,7 +35,7 @@ jobs:
       # Três rodadas, com as fotos guardadas no fim de cada uma: dá para olhar as primeiras enquanto o resto sai.
       - run: |
           cat > "$RUNNER_TEMP/rodada.sh" <<'SH'
-          python -u noite-de-luta/tools/retratos_hd/gerar.py noite-de-luta/tools/retratos_hd/gente_pedidos_2.json gente parte=${{ matrix.parte }}/15 ate=6100 molde=0.9
+          python -u noite-de-luta/tools/retratos_hd/gerar.py noite-de-luta/tools/retratos_hd/gente_pedidos_2.json gente parte=${{ matrix.parte }}/15 menos=noite-de-luta/tools/retratos_hd/gente_feitas.txt ate=3300 molde=0.9
           python - <<'PY'
           import glob, os
           from PIL import Image
