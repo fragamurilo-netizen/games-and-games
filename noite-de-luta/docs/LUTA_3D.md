@@ -189,7 +189,7 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
 ## Cuidados
 
 - Fora do alcance as mãos descem um pouco (`loose` em `Capture.arm`, faixa em `RELAX`) e sobem quando a distância fecha.
-  A medida veio de 2h45 de transmissão: punho a 0,39 de tronco abaixo do ombro no UFC, 0,03 antes e 0,18 agora.
+  A medida veio de 2h45 de transmissão: punho a 0,39 de tronco abaixo do ombro no UFC, 0,04 antes e 0,23 agora.
 - O esqueleto anda com o nó raiz. Osso longe da raiz some da tela, porque a malha é cortada pela caixa.
 - `coat` afina o corpo sob a camisa e precisa parar na gola.
 - `peles3d.bin` e `rostos3d.bin` guardam só números. Foto nunca entra no repositório, no save ou no APK.

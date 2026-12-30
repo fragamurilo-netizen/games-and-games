@@ -28,9 +28,9 @@ Posturas medidas com o mesmo detector de pose (RTMO) no vídeo e no jogo filmado
 
 | | UFC | Antes | Agora |
 |---|---|---|---|
-| Punho em relação ao ombro (em troncos) | −0,39 | −0,03 | −0,18 |
-| Inclinação do tronco | 4,9° | 6,4° | 5,4° |
-| Dobra do joelho | 19,9° | 22,8° | 18,4° |
+| Punho em relação ao ombro (em troncos) | −0,39 | −0,04 | −0,23 |
+| Inclinação do tronco | 4,9° | 5,6° | 5,2° |
+| Dobra do joelho | 19,9° | 23,1° | 17,4° |
 
 Onde a luta acontece, em 60 lutas simuladas:
 
@@ -50,9 +50,10 @@ As mudanças do motor valem nas lutas assistidas e nas carreiras com simulação
 
 - Prova nova: `tools/parada_probe.gd` (chegada do árbitro, velocidade da corrida, distância de quem venceu, clinch e chão na tela).
 - `decade_gate` passou nos dois papéis (empresário e presidente).
+- `distancia_soco_probe` é instável e já era na 4.21.2. Detalhes em [PASSAGEM_LUTAS_4_22.md](PASSAGEM_LUTAS_4_22.md).
 
 ## Limites
 
 - Nada foi medido em celular de verdade.
-- As mãos seguem mais altas que no UFC: a diferença caiu pela metade, não sumiu.
+- As mãos seguem mais altas que no UFC: a diferença caiu mais ou menos pela metade, não sumiu.
 - As posturas novas na grade foram desenhadas, não gravadas: não existe captura livre de grappling.
