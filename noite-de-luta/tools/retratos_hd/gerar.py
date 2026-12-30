@@ -1,6 +1,6 @@
 """Gera as listas de `0_rostos_novos.py`, `0_corpos_novos.py` e `20_gente.py` (RealVisXL V5 Lightning).
 
-Uso: gerar.py lista.json pasta [ids] | gerar.py lista.json pasta parte=3/16 [ate=segundos] [molde=0.9]
+Uso: gerar.py lista.json pasta [ids] | gerar.py lista.json pasta parte=3/16 [ate=segundos] [molde=0.9] [menos=prontas.txt]
 """
 import gc
 import json
@@ -62,6 +62,10 @@ def main():
     op = dict(a.split("=") for a in sys.argv[3:] if "=" in a)
     so = sys.argv[3].split(",") if len(sys.argv) > 3 and "=" not in sys.argv[3] else None
     lista = json.load(open(sys.argv[1]))
+    if "menos" in op:
+        # Quem já saiu numa rodada anterior, em qualquer máquina.
+        prontas = set(open(op["menos"]).read().split())
+        lista = [j for j in lista if j["id"] not in prontas]
     if "parte" in op:
         k, n = map(int, op["parte"].split("/"))
         lista = lista[k::n]

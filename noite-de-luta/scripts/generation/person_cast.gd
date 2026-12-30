@@ -197,7 +197,9 @@ static func cost(want: Dictionary, who: Dictionary) -> float:
 	score += absf(float(want.root) - float(who.raiz)) * 3.0
 	var gap := float(who.idade) - float(want.age)
 	score += maxf(0.0, absf(gap) - 3.0) * (0.20 if gap > 0.0 else 0.10)
-	return score + minf(3.0, absf(float(who.kg) - float(want.kg)) / float(want.span))
+	# Peso pesado tem cara e pescoço de peso pesado: longe demais da balança, a foto desmente a ficha.
+	var kg := absf(float(who.kg) - float(want.kg))
+	return score + kg / float(want.span) + maxf(0.0, kg - 18.0) * 0.12
 
 
 ## Escolhe entre os livres. `used` tem o número de cada pessoa já entregue e

@@ -30,6 +30,7 @@ const CANON_Y := Vector2(-0.0029154, 8.45805)
 ## Perspectiva da foto: quanto o alto da cabeça parece menor por estar mais longe.
 const DEEP := 1.0
 const KEEP := 12
+const PUPILS := [468, 473]
 
 static var _lock := Mutex.new()
 static var _packs := {}
@@ -158,7 +159,7 @@ static func _read_drawn(job: Dictionary, recipe: Dictionary, img: Image) -> void
 		var still := recipe.duplicate()
 		still["pose"] = Vector2.ZERO
 		out["corte"] = job.corte
-		out["forma"] = offsets(studio.mesh_of(still), studio.Bank.canon)
+		out["forma"] = shape_of(still)
 	_finish.call_deferred(job, out)
 
 
@@ -1071,6 +1072,23 @@ static func studio_points(mesh: PackedVector2Array, framing: Vector2, px: int) -
 
 ## Desvio de cada ponto em relação ao molde, de frente. A profundidade vem dos rostos medidos: a
 ## mistura deles que mais se parece com o desenho de frente diz quanto o nariz e o queixo avançam.
+## A forma do rosto do retrato realista. A foto inteira tem o enquadramento dela (mais perto, mais baixa
+## quando o cabelo é alto); as pupilas voltam ao lugar da cabeça média antes da conta.
+static func shape_of(recipe: Dictionary) -> PackedVector3Array:
+	var studio: Script = load("res://scripts/generation/studio_portrait.gd")
+	var mesh: PackedVector2Array = studio.mesh_of(recipe)
+	var canon: PackedVector2Array = studio.Bank.canon
+	if recipe.has("pessoa") and mesh.size() > PUPILS[1]:
+		var a := mesh[PUPILS[0]]
+		var b := mesh[PUPILS[1]]
+		var u := canon[PUPILS[0]]
+		var v := canon[PUPILS[1]]
+		var fit := Transform2D(0.0, Vector2.ONE * (v.distance_to(u) / maxf(1.0, b.distance_to(a))), 0.0, Vector2.ZERO)
+		fit.origin = (u + v) * 0.5 - fit * ((a + b) * 0.5)
+		mesh = fit * mesh
+	return offsets(mesh, canon)
+
+
 static func offsets(mesh: PackedVector2Array, canon: PackedVector2Array) -> PackedVector3Array:
 	var f := HumanScan._people()
 	var n := int(f.get("n", 0))

@@ -6,7 +6,7 @@ Foto sem rosto de frente, de boca aberta ou de olho fechado fica com o motivo em
 
 Uso: 21_gente.py conferir PASTA_DAS_FOTOS OBRA
 Grava OBRA/_conferir.json: os pares parecidos demais (SFace e aparência geral) e as fotos em que corte, barba ou cor
-lidos pelo CLIP não batem com o pedido. É só um apoio para quem olha as folhas: quem decide é o olho.
+não batem com o pedido. É só um apoio para quem olha as folhas: quem decide é o olho.
 
 Uso: 21_gente.py empacotar OBRA [banco.json]
 Junta em data/retratos quem está em gente_banco.json, na ordem do arquivo. A posição nele é o número da pessoa
@@ -30,6 +30,8 @@ import malha
 AQUI = os.path.dirname(os.path.abspath(__file__))
 M = os.environ.get("MODELOS", "/opt/m")
 LADO, MASC, Q = 640, 160, 80
+# Tamanho no APK. A medida sai sempre em LADO, para trocar este sem medir tudo de novo.
+FINAL = int(os.environ.get("LADO_FINAL", 576))
 TETO = 24 * 1024 * 1024
 # Quadro da foto oficial na régua da cabeça média (1024): canto e lado.
 QX, QY, QL = -61.44, -21.81, 1146.7
@@ -128,21 +130,30 @@ def mede(im, rosto, selfie, parse, m):
     # A foto tem de cobrir o quadro embaixo e dos lados. Se falta pouco, a pessoa desce ou vai para o lado, como
     # acontece nas fotos oficiais; se falta mais, fica um pouco mais perto.
     cant = np.array([[0, 0], [W, H]], np.float32) @ A[:, :2].T + A[:, 2]
+    s = selfie.segment(foto).confidence_masks
+    s = np.stack([x.numpy_view().squeeze() for x in s])
+    alto = [W / 2, np.nonzero((s[0] < .5).sum(1) > W * .03)[0].min(), 1]
     desce = float(np.clip(QY + QL + 2 - cant[1, 1], 0, 48))
     lado = float(np.clip(QX + QL + 2 - cant[1, 0], 0, 22) + np.clip(QX - 2 - cant[0, 0], -22, 0))
     A[:, 2] += (lado, desce)
     q[:, :2] += (lado, desce)
     cant += (lado, desce)
     topo = np.array([512.0, 190.0])
-    z = max(1.0, (QY + QL - topo[1]) / (cant[1, 1] - topo[1]), (topo[0] - QX) / (topo[0] - cant[0, 0]), (QX + QL - topo[0]) / (cant[1, 0] - topo[0]))
-    d["perto"], d["desce"] = round(float(z), 3), round(desce)
-    if z > 1.17:
+    # Black power e topete muito alto não cabem: a foto afasta um pouco, se ela cobre o quadro.
+    z = max(.93 if A[1] @ alto < QY - 30 else 1.0, (QY + QL - topo[1]) / (cant[1, 1] - topo[1]), (topo[0] - QX) / (topo[0] - cant[0, 0]), (QX + QL - topo[0]) / (cant[1, 0] - topo[0]))
+    if z > 1.22:
         d["fora"] = d.get("fora", "enquadramento")
-    z = z * 1.002 if z > 1.0 else z
+    z = z * 1.002 if z != 1.0 else z
     A = np.hstack([A[:, :2] * z, (z * A[:, 2] + (1 - z) * topo)[:, None]]).astype(np.float32)
     q[:, :2] = q[:, :2] * z + (1 - z) * topo
-    s = selfie.segment(foto).confidence_masks
-    s = np.stack([x.numpy_view().squeeze() for x in s])
+    # Cabelo alto não encosta no topo do quadro: a pessoa desce o que falta, até um limite.
+    folga = float(np.clip(QY + 34 - A[1] @ alto, 0, 64 - min(desce, 40)))
+    if alto[1] < 5:
+        # O cabelo já sai pelo topo da própria foto: a borda dela não pode aparecer dentro do quadro.
+        folga = min(folga, max(0.0, QY - 2 - float(A[1] @ [W / 2, 0, 1])))
+    A[1, 2] += folga
+    q[:, 1] += folga
+    d["perto"], d["desce"] = round(float(z), 3), round(desce + folga)
     y = parse(im)
     cab = np.maximum(y[CABELO], s[1] * (1 - y[list(PELE)].sum(0)))
     g, a = recorte(im, 1 - s[0], cab)
@@ -228,22 +239,26 @@ def medir(fotos, obra):
         print(i, d.get("fora", "ok"), d.get("perto"), flush=True)
 
 
-LE = {
-    "corte": {"careca": "a completely bald shaved head", "raspado": "a very short buzz cut", "curto": "short cropped hair", "social": "short hair combed neatly to the side", "topete": "a tall quiff hairstyle",
-              "franja": "short hair with a fringe over the forehead", "medio": "medium length straight hair to the ears", "longo": "long loose hair on the shoulders", "preso": "long hair tied back",
-              "mullet": "a mullet haircut", "moicano": "a mohawk haircut", "ralo": "thinning balding hair", "cacho": "short curly hair", "cacho_medio": "medium length curly hair",
-              "cacho_longo": "long curly hair on the shoulders", "crespo": "very short afro textured hair", "afro": "a big round afro", "twists": "short twists hairstyle", "locs": "long dreadlocks", "tranca": "braided cornrows"},
-    "barba": {"limpo": "a clean-shaven face", "sombra": "light stubble", "curta": "a short full beard", "cheia": "a thick full beard", "longa": "a very long bushy beard", "cavanhaque": "a goatee and no beard on the cheeks",
-              "bigode": "only a mustache", "sem_bigode": "a beard without a mustache"},
-    "cor": {"black": "black hair", "dark brown": "dark brown hair", "brown": "brown hair", "light brown": "light brown hair", "dirty blonde": "dirty blonde hair", "blonde": "blonde hair",
-            "bleached platinum blonde": "bleached platinum hair", "ginger red": "ginger red hair", "gray": "gray hair", "graying dark": "dark hair turning gray"},
-}
+def _regra(x, y, k, w=.004):
+    """Regressão logística simples: do que se vê na foto para a ficha pedida."""
+    x, y = torch.tensor(x, dtype=torch.float32), torch.tensor(y)
+    p = torch.zeros(k, x.shape[1] + 1, requires_grad=True)
+    op = torch.optim.LBFGS([p], max_iter=80)
+
+    def passo():
+        op.zero_grad()
+        e = torch.nn.functional.cross_entropy(x @ p[:, 1:].T * 10 + p[:, 0], y) + w * (p[:, 1:] ** 2).sum()
+        e.backward()
+        return e
+    op.step(passo)
+    return p.detach()
 
 
 def conferir(fotos, obra):
-    """Só mede de novo quem ainda não foi lido: a leitura de cada foto fica em OBRA/_clip.json."""
+    """O CLIP olha cada foto uma vez (OBRA/_clip.json). Corte, barba e cor saem da comparação da foto com as outras do
+    mesmo pedido: a maioria obedece, e quem parece de outro grupo é a exceção."""
     from transformers import CLIPModel, CLIPProcessor
-    torch.set_num_threads(2)
+    torch.set_num_threads(4)
     pedidos = {j["id"]: j for f in glob.glob(f"{AQUI}/gente_pedidos*.json") for j in json.load(open(f))}
     ids = sorted(os.path.basename(f)[:-5] for f in glob.glob(f"{obra}/[gf][0-9]*.json"))
     ds = {i: json.load(open(f"{obra}/{i}.json")) for i in ids}
@@ -254,34 +269,38 @@ def conferir(fotos, obra):
     if falta:
         nome = "openai/clip-vit-large-patch14"
         net, pr = CLIPModel.from_pretrained(nome).eval(), CLIPProcessor.from_pretrained(nome)
-        norma = lambda x: torch.nn.functional.normalize(x if torch.is_tensor(x) else x.pooler_output, dim=-1)
         with torch.inference_mode():
-            tx = {(c, s): norma(net.get_text_features(**pr(text=[f"a portrait photo of a {s} with {v}" for v in d.values()], return_tensors="pt", padding=True)))
-                  for c, d in LE.items() for s in ("man", "woman")}
             for k in range(0, len(falta), 8):
                 lote = falta[k:k + 8]
                 ims = [Image.open(next(f for f in (f"{fotos}/{i}.png", f"{fotos}/{i}.jpg") if os.path.exists(f))).convert("RGB") for i in lote]
-                v = norma(net.get_image_features(**pr(images=ims, return_tensors="pt")))
-                for n, i in enumerate(lote):
-                    s = "woman" if i[0] == "f" else "man"
-                    lido[i] = {c: dict(zip(d, [round(float(q), 3) for q in (100 * v[n] @ tx[c, s].T).softmax(0)])) for c, d in LE.items()}
-                    lido[i]["v"] = [round(float(q), 4) for q in v[n]]
+                v = net.get_image_features(**pr(images=ims, return_tensors="pt"))
+                v = torch.nn.functional.normalize(v if torch.is_tensor(v) else v.pooler_output, dim=-1)
+                lido.update({i: [round(float(q), 4) for q in v[n]] for n, i in enumerate(lote)})
+                if k % 160 == 152:
+                    json.dump(lido, open(onde, "w"))
         json.dump(lido, open(onde, "w"))
-    q, v = np.array([ds[i]["quem"] for i in ids]), np.array([lido[i]["v"] for i in ids])
+    q, v = np.array([ds[i]["quem"] for i in ids]), np.array([lido[i] for i in ids])
     a, b = q @ q.T, v @ v.T
-    pares = sorted([[round(float(a[x, y]), 3), round(float(b[x, y]), 3), ids[x], ids[y]] for x in range(len(ids)) for y in range(x + 1, len(ids)) if a[x, y] > .5 and ids[x][0] == ids[y][0]], reverse=True)
+    pares = sorted([[round(float(a[x, y]), 3), round(float(b[x, y]), 3), ids[x], ids[y]] for x in range(len(ids)) for y in range(x + 1, len(ids)) if a[x, y] > .55 and ids[x][0] == ids[y][0]], reverse=True)
     troca = {}
-    for i in ids:
-        j = pedidos[i]
-        for c in LE:
-            if (i[0] == "f" and c == "barba") or (c == "cor" and j["corte"] == "careca"):
+    for sexo in "gf":
+        for c in ("corte", "barba", "cor"):
+            if sexo == "f" and c == "barba":
                 continue
-            r = lido[i][c]
-            m = max(r, key=r.get)
-            if m != j[c] and r[m] > .5 and r[j[c]] < .15:
-                troca.setdefault(i, {})[c] = [j[c], m, r[m]]
+            quais = [n for n, i in enumerate(ids) if i[0] == sexo and not (c == "cor" and pedidos[i]["corte"] == "careca")]
+            nomes = sorted({pedidos[ids[n]][c] for n in quais})
+            y = np.array([nomes.index(pedidos[ids[n]][c]) for n in quais])
+            x = v[quais] - v[quais].mean(0)
+            for d in range(5):
+                fora = np.arange(len(quais)) % 5 == d
+                p = _regra(x[~fora], y[~fora], len(nomes))
+                r = (torch.tensor(x[fora], dtype=torch.float32) @ p[:, 1:].T * 10 + p[:, 0]).softmax(1).numpy()
+                for n, z in zip(np.nonzero(fora)[0], r):
+                    m = int(z.argmax())
+                    if m != y[n] and z[m] > .5 and z[y[n]] < .15:
+                        troca.setdefault(ids[quais[n]], {})[c] = [nomes[y[n]], nomes[m], round(float(z[m]), 2)]
     json.dump({"pares": pares, "troca": troca}, open(f"{obra}/_conferir.json", "w"), ensure_ascii=False, indent=0)
-    print(len(ids), "fotos,", len(pares), "pares acima de 0,5,", len(troca), "com ficha a conferir")
+    print(len(ids), "fotos,", len(pares), "pares parecidos,", len(troca), "com ficha a conferir")
 
 
 def webp(im, q, qa=100):
@@ -290,39 +309,55 @@ def webp(im, q, qa=100):
     return b.getvalue()
 
 
+def _imagens(x):
+    """Foto e marcas de uma pessoa, já comprimidas."""
+    obra, i, rente = x
+    cv2.setNumThreads(1)
+    im = cv2.imread(f"{obra}/{i}.png", cv2.IMREAD_UNCHANGED)[..., [2, 1, 0, 3]]
+    # A borda branda do recorte vai em conta de cor já multiplicada, para a redução não puxar o que está fora dele.
+    if FINAL != im.shape[0]:
+        a = im[..., 3:].astype(np.float32) / 255
+        p = cv2.resize(np.dstack([im[..., :3] * a, a * 255]), (FINAL, FINAL), interpolation=cv2.INTER_AREA)
+        cheio = cv2.resize(im[..., :3].astype(np.float32), (FINAL, FINAL), interpolation=cv2.INTER_AREA)
+        cor = np.where(p[..., 3:] > 5, p[..., :3] / np.maximum(p[..., 3:] / 255, .02), cheio)
+        im = np.dstack([cor, p[..., 3]]).clip(0, 255).round().astype(np.uint8)
+    # Os três canais da máscara viram pelos, roupa e pele, nesta ordem.
+    ms = cv2.resize(cv2.imread(f"{obra}/{i}_m.png"), (MASC, MASC), interpolation=cv2.INTER_AREA)
+    if rente:
+        y = int(MASC * .5)
+        ms[y:, :, 0] = np.where(ms[y:, :, 2] > 90, 0, ms[y:, :, 0])
+    return webp(im, Q, 90), webp(ms, 70)
+
+
 def empacotar(obra, banco=f"{AQUI}/gente_banco.json", saida=f"{AQUI}/../../data/retratos"):
+    from concurrent.futures import ProcessPoolExecutor
     pedidos = {j["id"]: j for f in glob.glob(f"{AQUI}/gente_pedidos*.json") for j in json.load(open(f))}
+    lista = [{**pedidos[x["id"].rstrip("abcdxyz")], **x} for x in json.load(open(banco))]
     pessoas, formas, partes, tam = [], [], [[]], 0
-    for item in json.load(open(banco)):
-        j = {**pedidos[item["id"].rstrip("abcdxyz")], **item}
-        d = json.load(open(f"{obra}/{item['id']}.json"))
-        im = cv2.imread(f"{obra}/{item['id']}.png", cv2.IMREAD_UNCHANGED)[..., [2, 1, 0, 3]]
-        ms = cv2.imread(f"{obra}/{item['id']}_m.png")[..., ::-1]
-        # Os três canais da máscara viram pelos, roupa e pele, nesta ordem.
-        ms = cv2.resize(ms[..., ::-1], (MASC, MASC), interpolation=cv2.INTER_AREA)
-        if j["fem"] or j["barba"] in ("limpo", "sombra"):
-            y = int(MASC * .5)
-            ms[y:, :, 0] = np.where(ms[y:, :, 2] > 90, 0, ms[y:, :, 0])
-        onde = []
-        for b in (webp(im, Q, 90), webp(ms, 70)):
-            if tam + len(b) > TETO:
-                partes.append([])
-                tam = 0
-            onde.append([len(partes) - 1, tam, len(b)])
-            partes[-1].append(b)
-            tam += len(b)
-        w = {"id": item["id"], "fem": bool(j["fem"]), "eth": j["eth"], "nat": j["nat"], "idade": j["idade"], "corte": j["corte"], "barba": j["barba"], "cor": j["cor"],
-             "kg": j["kg"], "tom": d["tom"], "fio": d["fio"], "foto": onde[0], "marca": onde[1]}
-        if item.get("fora"):
-            w["fora"] = True
-        pessoas.append(w)
-        formas.append(np.array(d["forma"], np.int16))
+    with ProcessPoolExecutor(4) as fila:
+        prontas = fila.map(_imagens, [(obra, j["id"], j["fem"] or j["barba"] in ("limpo", "sombra")) for j in lista], chunksize=8)
+        for j, par in zip(lista, prontas):
+            d = json.load(open(f"{obra}/{j['id']}.json"))
+            onde = []
+            for b in par:
+                if tam + len(b) > TETO:
+                    partes.append([])
+                    tam = 0
+                onde.append([len(partes) - 1, tam, len(b)])
+                partes[-1].append(b)
+                tam += len(b)
+            w = {"id": j["id"], "fem": bool(j["fem"]), "eth": j["eth"], "nat": j["nat"], "idade": j["idade"], "corte": j["corte"], "barba": j["barba"], "cor": j["cor"],
+                 "kg": j["kg"], "tom": d["tom"], "fio": d["fio"], "foto": onde[0], "marca": onde[1]}
+            if j.get("fora"):
+                w["fora"] = True
+            pessoas.append(w)
+            formas.append(np.array(d["forma"], np.int16))
     for f in glob.glob(f"{saida}/gente_[0-9]*.bin"):
         os.remove(f)
     for k, b in enumerate(partes):
         open(f"{saida}/gente_{k}.bin", "wb").write(b"".join(b))
     open(f"{saida}/gente_formas.bin", "wb").write(np.array(formas, "<i2").tobytes())
-    json.dump({"lado": LADO, "pessoas": pessoas}, open(f"{saida}/gente.json", "w"), separators=(",", ":"), ensure_ascii=False)
+    json.dump({"lado": FINAL, "pessoas": pessoas}, open(f"{saida}/gente.json", "w"), separators=(",", ":"), ensure_ascii=False)
     print(len(pessoas), "pessoas", round(sum(len(b) for p in partes for b in p) / 1e6, 1), "MB")
 
 
