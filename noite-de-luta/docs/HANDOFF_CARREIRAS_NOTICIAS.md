@@ -66,8 +66,17 @@ Passaram antes dos últimos ajustes em `pedidos.gd` e `decisions.gd`: portão de
 
 - **Falhou e foi corrigida:** `press_probe` parava quando um atleta infeliz saía da equipe na mesma semana da luta. O erro era da sonda, que agora guarda o atleta antes da luta. A sonda corrigida não rodou os seis anos inteiros.
 - **Falhou e foi corrigida:** o pedido de categoria respondia vazio quando o atleta já estava na categoria pedida.
-- **Action do PR #339:** no commit `2230c6a`, `atletas`, `carreira` e `dez-anos` passaram. `verificar` e `transmissao` ainda rodavam. O envio final começa uma rodada nova.
+- **Action do PR #339**, no commit `80d2892c`: `verificar`, `carreira`, `dez-anos` e `atletas` passaram. `transmissao` reprovou em `distancia-soco` e parou ali. As provas que vêm depois nesse grupo não rodaram. Veja abaixo.
 - Nada foi testado em celular de verdade.
+
+## Prova que reprova às vezes: `distancia-soco`
+
+O defeito é da luta e já existia na 4.21.2. Esta frente não mexe em luta nem em animação.
+
+- **O que acontece:** o soco reto no corpo chega com o cotovelo perto de 110 graus. O mínimo da prova é 118.
+- **Por que só às vezes:** `distancia_soco_probe.gd` deixa a luta andar um quadro com o tempo real da máquina antes de começar. A pose de partida muda, e a mediana de seis golpes fica ora em 110, ora em 159. No código da 4.21.2, sem nada desta frente, reprovou uma vez em quatro.
+- **Como repetir sempre:** na sonda, passe `await process_frame` para depois de `view.set_process(false)` e `stage.set_process(false)`. Com isso ela dá o mesmo resultado em toda rodada e reprova: 109 graus aqui e 113 na branch das lutas, `claude/project-thread-vz0whn`.
+- **O que falta:** corrigir o braço do `direto_corpo` na animação e só então enviar essa mudança da sonda. Não afrouxe o limite. Não enviei a mudança porque a Action passaria a reprovar sempre.
 
 ## Cuidados
 
