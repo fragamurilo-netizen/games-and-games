@@ -1,0 +1,74 @@
+{
+ "em_pe": true,
+ "trilha": "GRAVACAO/trilha15.wav",
+ "cenas": [
+  {
+   "quadros": "GRAVACAO/v5616_11/luta",
+   "de": 176,
+   "dur": 2.4,
+   "sons": [
+    [
+     "chute_cabeca_1.wav",
+     0.75
+    ],
+    [
+     "torcida_explode.ogg",
+     0.8
+    ],
+    [
+     "queda_ko_1.wav",
+     1.45
+    ]
+   ]
+  },
+  {
+   "quadros": "GRAVACAO/v5616_3/luta",
+   "de": 510,
+   "dur": 2.4,
+   "texto": "CagePulse MMA",
+   "entra": 0.1,
+   "sons": [
+    [
+     "golpe_forte_2.wav",
+     1.35
+    ],
+    [
+     "queda_ko_2.wav",
+     2.15
+    ]
+   ]
+  },
+  {
+   "quadros": "GRAVACAO/vui/evento",
+   "de": 4,
+   "dur": 2.4,
+   "texto": "Monte a noite"
+  },
+  {
+   "quadros": "GRAVACAO/vui/ficha",
+   "de": 10,
+   "dur": 2.4,
+   "texto": "Descubra o\npróximo campeão"
+  },
+  {
+   "quadros": "GRAVACAO/v5615_9/luta",
+   "de": 700,
+   "dur": 2.4,
+   "texto": "Decida\nno detalhe",
+   "sons": [
+    [
+     "queda_arremesso_1.wav",
+     1.1
+    ],
+    [
+     "torcida_uuuh_1.ogg",
+     1.15
+    ]
+   ]
+  },
+  {
+   "final": true,
+   "dur": 3.0
+  }
+ ]
+}

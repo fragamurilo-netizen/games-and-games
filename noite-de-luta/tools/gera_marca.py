@@ -160,15 +160,13 @@ def feature_graphic():
     layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     layer.paste(e, (78, 50), e)
     img = with_shadow(img, layer, 400)
-    a = wordmark("NOITE DE", 76, 800, 87.5, INK, 0.05)
-    b = wordmark("LUTA", 190, 900, 87.5, INK, 0.02)
-    c = wordmark("Sua equipe. Sua liga. Sua noite.", 34, 500, 100.0, (0xC9, 0xCD, 0xD2))
-    x = 520
-    img.paste(a, (x, 112), a)
-    img.paste(b, (x - 6, 112 + a.height + 22), b)
-    bar_y = 112 + a.height + 22 + b.height + 26
-    ImageDraw.Draw(img).rectangle([x, bar_y, x + 96, bar_y + 6], fill=GOLD + (255,))
-    img.paste(c, (x, bar_y + 26), c)
+    a = wordmark("CAGEPULSE", 108, 900, 87.5, INK, 0.01)
+    b = wordmark("MMA MANAGER", 50, 700, 100.0, (0xE1, 0x1D, 0x2E), 0.08)
+    c = wordmark("Sua equipe. Sua liga. Sua noite.", 30, 500, 100.0, (0xC9, 0xCD, 0xD2))
+    x, y = 478, 164
+    img.paste(a, (x, y), a)
+    img.paste(b, (x, y + a.height + 24), b)
+    img.paste(c, (x, y + a.height + b.height + 58), c)
     return img.convert("RGB")
 
 

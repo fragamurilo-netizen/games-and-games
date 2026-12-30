@@ -1,0 +1,125 @@
+{
+ "trilha": "GRAVACAO/trilha43.wav",
+ "cenas": [
+  {
+   "quadros": "GRAVACAO/k2/mercado",
+   "de": 0,
+   "dur": 3.0,
+   "texto": "Encontre um talento"
+  },
+  {
+   "quadros": "GRAVACAO/k2/ficha",
+   "de": 4,
+   "dur": 3.0,
+   "texto": "Aposte nele"
+  },
+  {
+   "quadros": "GRAVACAO/k2/plano1",
+   "de": 0,
+   "dur": 3.0,
+   "texto": "Marque a noite dele"
+  },
+  {
+   "quadros": "GRAVACAO/k1/luta1",
+   "de": 1200,
+   "dur": 1.8,
+   "sons": [
+    [
+     "golpe_forte_1.wav",
+     0.65
+    ],
+    [
+     "torcida_uuuh_2.ogg",
+     0.7
+    ]
+   ]
+  },
+  {
+   "quadros": "GRAVACAO/k1/luta1",
+   "de": 1314,
+   "dur": 2.4,
+   "texto": "Vença",
+   "sons": [
+    [
+     "golpe_forte_3.wav",
+     0.4
+    ],
+    [
+     "torcida_explode.ogg",
+     0.5
+    ]
+   ]
+  },
+  {
+   "quadros": "GRAVACAO/k2/resultado1",
+   "de": 0,
+   "dur": 3.0,
+   "texto": "Suba no ranking"
+  },
+  {
+   "quadros": "GRAVACAO/k1/luta2",
+   "de": 2062,
+   "dur": 3.6,
+   "texto": "Caia",
+   "sons": [
+    [
+     "golpe_forte_2.wav",
+     1.25
+    ],
+    [
+     "queda_ko_1.wav",
+     1.9
+    ]
+   ]
+  },
+  {
+   "quadros": "GRAVACAO/k2/resultado2",
+   "de": 0,
+   "dur": 3.0,
+   "texto": "Aprenda com a derrota"
+  },
+  {
+   "quadros": "GRAVACAO/k2/plano3",
+   "de": 0,
+   "dur": 3.0,
+   "texto": "Tente de novo"
+  },
+  {
+   "quadros": "GRAVACAO/k4/luta3",
+   "de": 4905,
+   "dur": 4.2,
+   "texto": "Volte por cima",
+   "sons": [
+    [
+     "golpe_corpo_2.wav",
+     1.4
+    ],
+    [
+     "torcida_explode.ogg",
+     1.5
+    ]
+   ]
+  },
+  {
+   "quadros": "GRAVACAO/k2/resultado3",
+   "de": 0,
+   "dur": 3.0
+  },
+  {
+   "quadros": "GRAVACAO/k2/carreira",
+   "de": 0,
+   "dur": 3.0,
+   "texto": "Escreva a sua história"
+  },
+  {
+   "quadros": "GRAVACAO/k2/cinturoes",
+   "de": 0,
+   "dur": 3.0,
+   "texto": "Chegue ao cinturão"
+  },
+  {
+   "final": true,
+   "dur": 4.2
+  }
+ ]
+}
