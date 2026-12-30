@@ -18,7 +18,7 @@ def font(size, weight=800, width=100):
 
 def caption(path, text):
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    fade = Image.linear_gradient("L").resize((W, 420)).point(lambda v: int(v * 0.92))
+    fade = Image.linear_gradient("L").resize((W, 420)).point(lambda v: min(246, int(v * 2.3)))
     img.paste(Image.new("RGBA", (W, 420), (8, 10, 15, 255)), (0, H - 420), fade)
     d = ImageDraw.Draw(img)
     d.rectangle([110, H - 196, 122, H - 92], fill=RED)
