@@ -65,6 +65,10 @@ void fragment() {
 	float fine = 1. - smoothstep(.02, .14, px);
 	float threads = hash21(floor(p * vec2(51.,16.) + phase)) - .5;
 	float d = length(core * vec2(1., 1.08)) + (.019 + .033 * pool) * ridges;
+	// Coroa da batida: dedos curtos na borda, mais compridos quando a gota cai de alto ou de lado.
+	float round_a = atan(core.y, core.x);
+	float spikes = pow(.5 + .5 * sin(round_a * floor(7. + 6. * fract(seed * 17.)) + phase), 5.) * (.55 + .45 * sin(round_a * 3. + phase * 2.));
+	d -= (1. - pool) * (.030 + .105 * force) * spikes * smoothstep(.16, .40, length(core));
 	d += (.055 * grain + .044 * threads + .009 * cos(75. * p.y)) * fine;
 	vec2 tail = vec2((p.x - .34) * .48, p.y + .046 * sin(9. * p.x + phase));
 	d = min(d, length(tail) + .276 + .085 * p.x + .22 * pool + .054 * seed);
@@ -92,7 +96,7 @@ void fragment() {
 	float film = 1. - smoothstep(.05,1.02,drying);
 	float fresh = film * (1. - smoothstep(.19, .46, d + .018 * ridges));
 	float glaze = fresh * fresh;
-	vec3 color = mix(vec3(.115,.018,.008),vec3(.408,.006,.013),film);
+	vec3 color = mix(vec3(.105,.020,.012),vec3(.300,.007,.012),film);
 	color *= 1. - .24 * pool - .28 * fresh - .22 * rim + .074 * ridges + (.115 * grain + .084 * threads) * fine;
 	// Pouca espessura no menisco, sem fazer a mancha parecer elevada.
 	vec2 slope = core * (.22 * fresh * smoothstep(.09,.40,d));
@@ -101,7 +105,7 @@ void fragment() {
 		vec2 foot = vec2(p.x,p.y * (state.a > .87 ? 1. : -1.));
 		opacity = sole_ink(foot,state.b,seed,px,fine);
 		glaze = wet * wet * opacity * .42;
-		color = mix(vec3(.13,.019,.012),vec3(.309,.008,.012),wet) * (.86 + .18 * threads);
+		color = mix(vec3(.13,.019,.012),vec3(.250,.010,.013),wet) * (.86 + .18 * threads);
 	} else if (state.a > .79 && state.a < .87) {
 		// No arrasto a sola ou o ombro distribui o filme em faixas.
 		// As fibras em relevo absorvem primeiro e a ponta se fragmenta.
@@ -117,7 +121,7 @@ void fragment() {
 		float ink = .26 + .59 * striation + (.32 * (fibre-.5) + .18 * threads) * fine;
 		opacity = coverage * ink * (.56 + .44 * state.b) * (1. - .56 * t);
 		glaze = wet * wet * opacity * .46;
-		color = mix(vec3(.102,.016,.011),vec3(.298,.008,.013),wet) * (.89 + .16 * grain);
+		color = mix(vec3(.102,.016,.011),vec3(.240,.010,.013),wet) * (.89 + .16 * grain);
 	}
 	ALBEDO = color;
 	ALPHA = opacity * (.81 + .16 * wet);

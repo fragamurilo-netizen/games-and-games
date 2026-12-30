@@ -1,6 +1,20 @@
 # CagePulse MMA — nota de passagem
 
-**Vai continuar o trabalho agora? Comece pela [PASSAGEM.md](PASSAGEM.md):** estado da 4.22, pendências e próximo passo.
+**Vai continuar o trabalho agora? Comece pela [PASSAGEM.md](PASSAGEM.md):** estado da 4.23, pendências e próximo passo.
+
+## Rodada 252 de 30/12/2026 — CagePulse MMA 4.23.0 (versionCode 286) — Luta em 3D refeita, momentos decisivos e Combate enxuto
+
+Base `dd472af8` da 4.22.1. Pedidos do dono: levar os gráficos e a modelagem ao nível de duas imagens do UFC Undisputed 3, "os corpos n PARECEM pessoas reais", e "capriche mais no impacto dos golpes, postura, quebra ali de quadril mais realista, dano e sangue imensamente mais realista, cabelos e barbas muito melhores". Detalhes em [CORPO_ESTUDIO.md](CORPO_ESTUDIO.md).
+
+- **Corpo.** A malha CC0 do jogo carrega a anatomia das bases humanas do Blender Studio (CC0), homem e mulher, com proporção, massa e cor de pele medidas em gente de verdade.
+- **Cabelo, barba e rosto.** Saem da foto do retrato: linha da testa, franja, altura, largura, sobrancelha, barba e cor do fio. Comprido entra preso.
+- **Dano e sangue.** Mapas assados na forma do rosto e do tronco (`tools/corpo3d/sangue`). O estado da luta diz só quanto cada filete já andou, e a reprise refaz o mesmo desenho. O lado ferido é do atleta (`BodyWear.sides`).
+- **Golpes.** Impacto com peso, postura curvada, quadril que gira antes do ombro, clinch que anda, golpe perto do tempo real.
+- **Arena.** Poste acolchoado, imprensa em volta, lona cinza, luz de cima. A arena nova e a transmissão entram na versão seguinte (PR #346).
+- **Tela da luta.** Em pé, só o octógono, o placar e os quatro gritos. Até três momentos decisivos por luta em todos os modos, no boxe inclusive.
+- **Combate.** Até quatro matérias por semana, só com fato novo, sobre equipe, rivais, quem o jogador segue e cinturão. Três vozes fixas.
+- **Marca.** Logo novo, sem as iniciais (PR #345).
+- Sem teste em aparelho Android físico.
 
 ## Rodada 251 de 30/12/2026 — CagePulse MMA 4.22.1 (versionCode 285) — Direto no corpo com o braço esticado
 

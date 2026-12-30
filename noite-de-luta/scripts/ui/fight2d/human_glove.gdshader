@@ -3,6 +3,7 @@ render_mode cull_disabled;
 // Luva de MMA: forro colado na mão, tira de velcro na cor do córner e almofadas de couro.
 // COLOR.a: 0 no forro, 1 na almofada. No forro, R marca o dorso, G o punho e B a palma. Na almofada,
 // R cai dentro das costuras e UV corre do indicador ao mínimo e do punho à ponta dos dedos.
+// No forro, UV.x é a distância até a borda por onde saem os dedos, em decímetros: negativa por dentro.
 // CUSTOM0.xy mede a travessia e o alcance na mão. Z distingue dorso e palma.
 uniform vec4 leather : source_color = vec4(.02, .02, .025, 1.);
 uniform vec4 strap_c : source_color = vec4(.6, .05, .08, 1.);
@@ -62,6 +63,12 @@ void fragment() {
 		// O couro gasto no alto dos gomos fica um pouco mais liso.
 		rough -= .05 * smoothstep(.45, .8, UV.y) * COLOR.r;
 	} else {
+		if (UV.x > 0.) discard;
+		// Bainha dobrada em volta de cada dedo, com um pesponto logo atrás dela.
+		float hem = 1. - smoothstep(.0, .034, abs(UV.x + .022));
+		relief += .0052 * hem;
+		col *= 1. + .22 * hem;
+		col += (leather.rgb * .5 + .04) * sewn(-UV.x, .062, tp.x * 210. + tp.z * 260., .7 * fwidth(UV.x)) * near;
 		wrist = smoothstep(.45, .55, COLOR.g);
 		float rim = smoothstep(.0, .027, strap) * (1. - smoothstep(.45, .53, strap));
 		float seam = 1. - smoothstep(.006, .014 + .42 * px, min(abs(strap - .061), abs(strap - .397)));
@@ -93,9 +100,20 @@ void fragment() {
 	}
 	float wet = 0.;
 	if (transfer > 0.) {
-		float s = smoothstep(.62 - .35 * transfer, .95, gn(tp * 9.) * .7 + COLOR.a * .30);
-		wet = s * smoothstep(.0, .25, transfer) * (1. - .84 * wrist);
-		col = mix(col, vec3(.13, .006, .008), wet * .85);
+		// O sangue pega primeiro no alto dos gomos, escorre para as costuras e respinga no resto da luva.
+		// No couro preto ele quase não muda a cor: o que se vê é o brilho molhado e o vermelho nas bordas.
+		float broad = gn(tp * 7. + 3.) * .62 + gn(tp * 19.) * .38;
+		float knuckle = COLOR.a * smoothstep(.30, .80, UV.y);
+		float cover = smoothstep(.0, .20, transfer * (.62 + .85 * knuckle) + broad * .62 - .74 + .16 * COLOR.a);
+		vec3 cell = tp * 46.;
+		float dot_r = gh(floor(cell) + 7.);
+		vec3 off = fract(cell) - vec3(.35 + .3 * fract(dot_r * 13.), .35 + .3 * fract(dot_r * 37.), .5);
+		float drops = step(1. - .42 * transfer, dot_r) * (1. - smoothstep(.10 + .22 * fract(dot_r * 71.), .20 + .26 * fract(dot_r * 71.), length(off))) * near;
+		wet = max(cover, drops) * smoothstep(.0, .10, transfer) * (1. - .55 * wrist);
+		float thick = clamp(cover * (.45 + .75 * broad) + .6 * drops, 0., 1.);
+		vec3 film = col * exp(-thick * vec3(.7, 3.6, 3.4)) + vec3(.150, .006, .009) * (1. - exp(-2.2 * thick));
+		col = mix(col, film, wet);
+		relief += .0016 * cover * near;
 	}
 	if (!FRONT_FACING) col *= .3;
 	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
@@ -108,6 +126,6 @@ void fragment() {
 	ALBEDO = col * shut;
 	AO = shut;
 	AO_LIGHT_AFFECT = .6;
-	ROUGHNESS = mix(rough, .31, wet);
-	SPECULAR = mix(spec, .5, wet) * shut;
+	ROUGHNESS = mix(rough, .20, wet * .9);
+	SPECULAR = mix(spec, .56, wet) * shut;
 }
