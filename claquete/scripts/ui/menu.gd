@@ -525,7 +525,7 @@ func _moldura(n: int, dados: Array) -> void:
 	pagina.add_child(topo)
 	topo.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
 	local = Ui.rot("", 16, Ui.destaque, true)
-	var dado: Control = Ui.espaco()
+	var dado: Control = null
 	match n:
 		1: dado = Ui.bot_ic("dado", func():
 			var novo := Sorteio.fundador(Sorteio.novo_dado(), onde.iso, onde.ano, onde.cidade)
@@ -545,6 +545,7 @@ func _moldura(n: int, dados: Array) -> void:
 			Marca.vestir(opt, Marca.sortear(Sorteio.novo_dado(), criacao.estudio, opt.get("lema", "")))
 			etapa(4), "Símbolo, letra, moldura, cores, material e abertura", 18, "Sortear o logotipo")
 		_: if sorteado: dado = Ui.bot_ic("dado", _sortear_tudo, "Outro estúdio, do zero", 18, "Sortear tudo de novo")
+	if dado == null: dado = Control.new()
 	dado.size_flags_horizontal = SIZE_SHRINK_BEGIN
 	aviso.size_flags_horizontal = SIZE_EXPAND_FILL
 	var proximo := Ui.bot("Avançar   ›" if n < FIM else "Abrir o estúdio", etapa.bind(n + 1) if n < FIM else _abrir, true)

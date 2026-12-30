@@ -2,7 +2,7 @@ extends RefCounted
 ## Cliques de verdade, com o ponteiro, nas telas em que a pessoa escolhe e prende. --tool=cliques roda tudo; --so=decisoes, só uma parte.
 ## Cada parte começa numa partida nova: o ci.sh roda todas ao mesmo tempo.
 
-const PARTES := ["sorteio", "tarefas", "conforto", "visual", "visual2", "marca", "decisoes", "carreira", "lugares", "cabine"]
+const PARTES := ["sorteio", "tarefas", "conforto", "visual", "visual2", "marca", "decisoes", "carreira", "lugares", "cabine", "criacao"]
 
 var jogo: Node
 var falhas := 0
@@ -35,7 +35,10 @@ func clica(c: Control) -> void:
 	if pai:
 		pai.ensure_control_visible(c)
 		await passa(2)
-	var p := c.get_global_rect().get_center()
+	await clica_em(c.get_global_transform() * (c.size * 0.5))
+
+
+func clica_em(p: Vector2) -> void:
 	var v := jogo.get_viewport()
 	var mv := InputEventMouseMotion.new()
 	mv.position = p
@@ -226,6 +229,74 @@ func _cabine() -> void:
 		c = await abre.call(a[0])
 		ok(c.aba == a[0] and c._corpo.get_child_count() > 0, "sem partida aberta, a ficha %s funciona" % a[1])
 	ok(botoes(jogo.camada, "Voltar à pausa").is_empty(), "sem partida não há pausa para voltar")
+
+
+## Uma casa do começo ao fim: a sala de viagens, a mesa do contrato, o jornal da estreia e a partida que nasce disso.
+func _criacao() -> void:
+	jogo.mostrar_menu()
+	await passa(4)
+	var menu: Node = jogo.get_children().filter(func(x): return x.has_method("etapa"))[-1]
+	menu._criar()
+	menu.etapa(2)
+	await passa(8)
+	var acha := func(tipo: String) -> Node: return menu.pagina.find_children("*", tipo, true, false)[0]
+	var v: MesaViagem = acha.call("MesaViagem")
+	v.busca.text = "toquio"
+	v.busca.text_changed.emit("toquio")
+	await passa(3)
+	ok(v._linhas.filter(func(x): return x[1].visible).size() == 1, "a busca sem acento acha Tóquio")
+	await clica(botoes(v, "Tóquio")[0])
+	ok(menu.onde.cidade == "toquio" and menu.onde.iso == "JP" and menu.opt.cidade == "toquio", "o fichário escolhe a cidade: %s" % menu.onde.cidade)
+	v.busca.text = ""
+	v.busca.text_changed.emit("")
+	var paris: Dictionary = Sedes.cidades().paris
+	await clica_em(v.mapa.get_global_transform() * v.mapa.ponto(paris.lat, paris.lon))
+	ok(menu.onde.cidade == "paris" and menu.onde.iso == "FR", "a tachinha do mapa escolhe a cidade: %s" % menu.onde.cidade)
+	await clica(botoes(v, "1950")[0])
+	ok(menu.onde.ano == 1950, "a década no calendário: %d" % menu.onde.ano)
+	await clica(botoes(v, "Um ano depois")[0])
+	ok(menu.onde.ano == 1951, "um ano depois: %d" % menu.onde.ano)
+	await clica(botoes(v, "Fixar e comparar")[0])
+	ok(menu.onde.pinos == ["paris"] and menu.onde.cidade != "paris", "fixar abre a comparação: %s" % str(menu.onde.pinos))
+	await clica(botoes(v, "Ficar aqui")[0])
+	ok(menu.onde.cidade == "paris" and menu.onde.pinos.size() == 1, "ficar aqui troca as duas: %s" % menu.onde.cidade)
+	await clica(botoes(v, "Soltar")[0])
+	ok(menu.onde.pinos.is_empty() and menu.onde.cidade == "paris", "soltar volta à ficha de uma cidade só")
+	ok(v.get_global_rect().encloses(v._ficha.get_global_rect()), "a ficha cabe na tela")
+
+	menu.etapa(3)
+	await passa(8)
+	var t: MesaContrato = acha.call("MesaContrato")
+	await clica(t._modelos.gigante)
+	ok(menu.criacao.porte == "gigante" and not menu.opt.sala, "a maquete escolhe o tamanho: %s" % menu.criacao.porte)
+	await clica(t._papeis.socio)
+	ok(menu.opt.capital == "socio" and t._clausula.capital.text.contains("65%"), "o papel escolhe o capital e o contrato muda")
+	var passo: float = t._carimbos.size.x / Selo.MANIFESTOS.size()
+	var no_segundo: Vector2 = t._carimbos.get_global_transform() * Vector2(passo * 1.5, 60)
+	await clica_em(no_segundo)
+	ok(menu.opt.selo == Selo.MANIFESTOS.keys()[1], "o carimbo escolhe o selo: %s" % menu.opt.selo)
+	await clica_em(no_segundo)
+	ok(menu.opt.selo == "", "o mesmo carimbo de novo tira o selo")
+	await clica_em(no_segundo)
+	await clica(botoes(t, Bastidores.NIVEIS[0][1])[0])
+	ok(menu.criacao.bastidor == 0, "o quadradinho muda os bastidores")
+	await clica(botoes(t, "Os filmes da história real")[0])
+	ok(not menu.opt.historia_alternativa, "o quadradinho muda a agenda histórica")
+	t.nome.text = "Casa do Teste Comprido de Trinta e Um"
+	t.nome.text_changed.emit(t.nome.text)
+	ok(menu.criacao.estudio.begins_with("Casa do Teste"), "o nome vai do contrato para a casa")
+	ok(t.get_global_rect().encloses(t._folha.get_global_rect()), "o contrato cabe na tela")
+
+	menu.etapa(menu.FIM)
+	await passa(8)
+	var j: PrimeiraPagina = acha.call("PrimeiraPagina")
+	ok(j.find_children("*", "Label", true, false).any(func(l): return l.text.contains("Casa do Teste")), "o jornal dá o nome da casa na manchete")
+	ok(j.get_global_transform().origin.y + j.size.y * j.scale.y < jogo.get_viewport().get_visible_rect().size.y - 40.0, "o jornal não passa da barra de baixo")
+	await clica(botoes(menu, "Abrir o estúdio")[0])
+	await passa(8)
+	var m: Mundo = jogo.m
+	ok(m != null and m.estudio.nome.begins_with("Casa do Teste") and m.estudio.pais == "FR" and m.ano() == 1951, "a partida nasce com o nome, o país e o ano")
+	ok(m.estudio.porte == "gigante" and m.fundador.votos == 65 and m.estudio.selo.id == Selo.MANIFESTOS.keys()[1], "a partida nasce com o tamanho, o sócio e o selo")
 
 
 ## Mudar o visual no meio da carreira, em duas partes: modelo pronto, desfazer, refazer e abas; depois cor, miniatura e confirmar.
