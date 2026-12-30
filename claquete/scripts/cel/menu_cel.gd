@@ -38,7 +38,7 @@ static func inicio(me) -> void:
 	if Loja.eu: itens.append(["dinheiro", "Loja", "Carreira e extras", func(): Balcao.abrir(me.jogo)])
 	var g := Ui.grade(2, [], 10)
 	g.add_theme_constant_override("v_separation", 10)
-	for x in itens: g.add_child(Ui.no_escuro(func(): return _placa(x[0], x[1], x[2], x[3], not tem and x[1] == "Nova carreira")))
+	for x in itens: g.add_child(Ui.no_escuro(func(): return _placa(x[0], x[1], x[2], x[3])))
 	Ui.como_esta(g)
 	c.add_child(g)
 	var v := Ui.sombreia(Ui.fixa(Ui.rot("Game Overdrive Studios   ·   Versão %s" % ProjectSettings.get_setting("application/config/version"), 13), Color("bba7a4")))

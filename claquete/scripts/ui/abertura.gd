@@ -167,6 +167,9 @@ func _ajusta() -> void:
 	emb.so = "simbolo" if id == "lacre" and Marca.medidas(marca).simbolo.has_area() else ""
 	emb.position = o + r.position * k
 	emb.size = r.size * k
+	if emb.size.x > size.x - 28.0:   # celular em pé: a cena cobre a tela e o logotipo inteiro cabe na largura
+		emb.size.x = size.x - 28.0
+		emb.position.x = o.x + (r.position.x + r.size.x * 0.5) * k - emb.size.x * 0.5
 	emb.pivot_offset = emb.size * 0.5
 	emb._arruma()
 	if _ref:

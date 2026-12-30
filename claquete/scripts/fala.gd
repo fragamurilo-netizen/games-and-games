@@ -104,6 +104,10 @@ func _get_message(src: StringName, _ctx: StringName) -> StringName:
 
 func _carrega(d: Dictionary) -> void:
 	var conta := {}; var fila := []
+	# Começo ou fim de frase guardado sozinho ("Respostas até "): vale também colado ao resto, como molde.
+	for k: String in d.keys():
+		if d[k] == "" or k.length() < 7 or _tok.search(k) != null: continue
+		if k.ends_with(" ") and not k.begins_with(" ") and d[k].ends_with(" ") and not d.has(k + "%s"): d[k + "%s"] = d[k] + "%s"
 	for k: String in d:
 		if d[k] == "": continue
 		if _tok.search(k) == null:
@@ -253,6 +257,7 @@ func _por_molde(txt: String, fracos: bool, fundo: int) -> String:
 	if vistos.size() > 1: cand.sort_custom(func(a, b): return a.peso > b.peso)
 	for m: Encaixe in cand:
 		if m.fraco != fracos or m.peso > txt.length() + 2: continue
+		if "·" in txt and m.src.count("·") < txt.count("·"): continue      # lista com pontos: cada pedaço por si
 		var x: RegExMatch = m.casa(txt, false)
 		if x == null and alta: x = m.casa(txt, true)
 		if x == null: continue
@@ -265,7 +270,7 @@ func _monta(m: Encaixe, x: RegExMatch, alta: bool, fundo: int) -> String:
 	for i in m.toks.size():
 		var v := x.get_string(i + 1)
 		if v != "":
-			if _letra.search(v) == null: v = _numeros(v)
+			if _letra.search(v) == null or (v == v.to_upper() and v.length() < 18 and v.right(1).is_valid_int()): v = _numeros(v)      # número ou valor, como US$ 3.240
 			else:
 				var s := _traduz(v, fundo + 1)
 				if s != "": v = s
@@ -343,3 +348,9 @@ func _grande(s: String) -> String:
 
 ## O logo com a frase no idioma do jogo.
 static func logo() -> Texture2D: return load("res://assets/marca/logo%s.png" % ("" if atual == "pt" else "." + atual))
+
+
+## A pintura com as palavras escritas no idioma do jogo, quando ela tem palavras.
+static func pintura(base: String) -> String:
+	var arq := base + "." + atual + ".cena"
+	return arq if atual != "pt" and FileAccess.file_exists(arq) else base + ".cena"

@@ -2,7 +2,7 @@
 
 O jogo se chama **Filmdom** desde a 1.4 (antes, Claquete). A pasta `claquete/` e o nome do fluxo no GitHub continuam os mesmos.
 
-Simulador do mundo do cinema para PC (Godot 4.7.2), em português do Brasil. O que foi pedido, o que está pronto e o que
+Simulador do mundo do cinema para PC e Android (Godot 4.7.2), em português do Brasil, inglês e espanhol. Assinado por Game Overdrive Studios. O que foi pedido, o que está pronto e o que
 falta: `docs/HANDOFF.md`. Design: `docs/GDD.md`.
 
 ## Comandos
@@ -37,6 +37,7 @@ falta: `docs/HANDOFF.md`. Design: `docs/GDD.md`.
 - **Corpo e roupa**: `arte/molde.gd` guarda volume, material e dobra; `membros.gd` desenha braços, mãos, pernas e calçados. Confira com `arte provador`, `arte fantoche` e `arte boneco_zoom`.
 - **Ação nova de ator em cena**: tipo em `Interpretacao.pose`. Confira o movimento com `--tool=cena --o=atores --tipos=x --tempos=4`. **Luz do isométrico**: `arte/solar.gd`; toda peça nova de `iso.gd` precisa dizer a qual face pertence.
 - **Teste novo**: `scripts/ferramentas/teste_x.gd` com `static func rodar(t)`, função `_x()` e nome na lista em `ferramentas.gd`, e na linha dos grupos em `tools/ci.sh`.
+- **Texto novo na tela**: escreva em português e acrescente inglês e espanhol em `data/idiomas/`; texto desenhado com `draw_string` passa por `Fala.t`.
 - **Marca do jogo**: `node tools/marca/logo.js` refaz logo, ícone e abertura em `assets/marca`. **Trailer do jogo**: `bash tools/promo.sh saída.mp4 [cena]`; com `LINGUA=en`, o trailer em inglês (`promo_en.gd` e `trilha_en.py`).
 - **Composição de capa nova**: função em `scripts/arte/capa.gd` e peso em `data/capas.json`.
 
@@ -51,6 +52,6 @@ falta: `docs/HANDOFF.md`. Design: `docs/GDD.md`.
   passe por `Mirins` e rode o grupo `mirins` ao criar sistema que mexa com pessoas.
 - Casas rivais e chefes são inventados e só falam de filmes da partida. Filme real mostra números, nunca crítica inventada.
 - Letra colorida sobre painel passa por `Ui.sobre_painel`, que acerta a leitura no claro e no escuro. Sobre papel, use a tinta escura.
-- O jogo é pessoal e não será vendido: prêmios, filmes e séries reais podem aparecer com o nome verdadeiro.
+- Este projeto guarda a edição pessoal, com nomes reais. A edição da loja (Android) é montada numa cópia por `tools/loja/edicao_loja.sh` e nunca leva nome real de pessoa. Não exporte o projeto direto para a loja.
 - Telas de jogo, não painel: papel, película, cortiça, letreiro. Amarelo só no comando principal.
 - Não versione `.godot/`, `*.import` nem `build/`.

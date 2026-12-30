@@ -127,7 +127,7 @@ static func fosco(n: String) -> Texture2D:
 
 ## Pintura inteira. Vem transparente e se preenche quando o arquivo termina de abrir.
 static func pintura(n: String, ja := false) -> ImageTexture:
-	var arq := PASTA + n + ".cena"
+	var arq := Fala.pintura(PASTA + n)
 	return Fabrica.textura("telao|" + n, func():
 		var im := Image.new()
 		if im.load_webp_from_buffer(FileAccess.get_file_as_bytes(arq)) != OK: return Image.create_empty(4, 4, false, Image.FORMAT_RGB8)

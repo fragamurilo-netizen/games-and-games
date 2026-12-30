@@ -22,7 +22,7 @@ static func fim_da_parte_gratis(j) -> void:
 	var c := Ui.coluna([_capa("premios", 170.0), Ui.rot("%s completou dois anos e a parte grátis termina aqui." % j.m.estudio.nome, 18, Ui.TINTA, true, true),
 		Ui.rot("Sua carreira está guardada. A carreira completa libera todos os anos que vêm, em todas as carreiras, com um pagamento só e sem anúncios.", 16, Ui.CINZA, false, true)], 12)
 	var nums := Ui.linha([], 8)
-	for x in [["Caixa", j.m.dinheiro(j.m.estudio.caixa)], ["Filmes", str(fs)], ["Prestígio", str(roundi(float(j.m.estudio.prestigio)))]]: nums.add_child(Ui.cresce(Ui.dado(x[0], x[1], Ui.TINTA, 20)))
+	for x in [["Caixa", j.m.dinheiro(j.m.estudio.caixa)], ["Filmes", str(fs)], ["Prestígio", str(roundi(float(j.m.estudio.prestigio)))]]: nums.add_child(Ui.cresce(Ui.dado(x[0], x[1], Ui.TINTA, 17)))
 	c.add_child(Ui.painel(Ui.como_esta(nums), 12))
 	var b := Balcao.new()
 	b.jogo = j
@@ -44,7 +44,7 @@ static func _rotulo() -> String:
 
 static func _capa(k: String, alto: float) -> Control:
 	var t := TextureRect.new()
-	t.texture = Telao.mini(k)
+	t.texture = Telao.mini(k, true)
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS

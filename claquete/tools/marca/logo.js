@@ -57,6 +57,11 @@ const icone = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024
 <path d="M512 752H1010V882H512Z" fill="#17131a"/><g fill="#fff3d2">${Array.from({ length: 9 }, (_, i) => `<rect x="${560 + i * 52}" y="768" width="27" height="19" rx="5"/><rect x="${560 + i * 52}" y="847" width="27" height="19" rx="5"/>`).join('')}</g></g>
 <circle cx="512" cy="538" r="372" fill="#360812"/><circle cx="512" cy="510" r="372" fill="#5a1020"/><path fill-rule="evenodd" d="${rolo(512, 510, 372)}" fill="url(#ouro)"/>
 <path d="${estrela(512, 516, 150)}" fill="#7d1424" stroke="#7d1424" stroke-width="22" stroke-linejoin="round"/><path d="${estrela(512, 516, 142)}" fill="#fffdf2"/></svg>`;
+// Android: a frente (só o rolo, dentro da área que nenhum recorte de ícone corta), o fundo e a silhueta de uma cor
+const pecaRolo = k => `<g transform="translate(512 512) scale(${k}) translate(-512 -520)"><circle cx="512" cy="538" r="372" fill="#360812"/><circle cx="512" cy="510" r="372" fill="#5a1020"/><path fill-rule="evenodd" d="${rolo(512, 510, 372)}" fill="url(#ouro)"/><path d="${estrela(512, 516, 150)}" fill="#7d1424" stroke="#7d1424" stroke-width="22" stroke-linejoin="round"/><path d="${estrela(512, 516, 142)}" fill="#fffdf2"/></g>`;
+const quadro = (d, l) => `<svg xmlns="http://www.w3.org/2000/svg" width="${l}" height="${l}" viewBox="0 0 1024 1024" style="display:block">${defs}${d}</svg>`;
+const frente = quadro(pecaRolo(.8), 432), atras = quadro('<rect width="1024" height="1024" fill="url(#fundo)"/><circle cx="512" cy="512" r="560" fill="url(#halo)" opacity=".55"/>', 432);
+const mono = quadro(`<g transform="translate(512 512) scale(.8) translate(-512 -510)"><path fill-rule="evenodd" d="${rolo(512, 510, 372)}${estrela(512, 516, 142)}" fill="#fff"/></g>`, 432);
 (async () => {
   fs.mkdirSync(saida, { recursive: true });
   const b = await chromium.launch(), p = await b.newPage({ deviceScaleFactor: 1 });
@@ -74,6 +79,8 @@ const icone = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024
   await grava('logo.png', l.svg, l.W, l.H);
   await grava('logo_curto.png', curto.svg, curto.W, curto.H);
   await grava('icone.png', icone, 1024, 1024);
+  await grava('icone_192.png', icone.replace('width="1024" height="1024"', 'width="192" height="192" style="display:block"'), 192, 192);
+  await grava('icone_frente_432.png', frente, 432, 432); await grava('icone_fundo_432.png', atras, 432, 432); await grava('icone_mono_432.png', mono, 432, 432);
   if (process.argv[3] === 'provas') await grava('logo_fundo.png', l.svg, l.W, l.H, 'background:#131722');
   await b.close();
 })();

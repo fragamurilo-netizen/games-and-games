@@ -23,7 +23,7 @@ static func existe(nome: String) -> bool:
 
 
 static func pintura(nome: String, ja := false) -> ImageTexture:
-	var arq := PASTA + nome + ".cena"
+	var arq := Fala.pintura(PASTA + nome)
 	return Fabrica.textura("vida|" + nome, func():
 		var im := Image.new()
 		if im.load_webp_from_buffer(FileAccess.get_file_as_bytes(arq)) != OK: return Image.create_empty(16, 9, false, Image.FORMAT_RGB8)
