@@ -225,6 +225,7 @@ static func _figura(s: Svg, d: Dictionary, q: Array, i: int, jeito := "", w := 4
 	var ex: Array = EXPR.get(d.tipo, ["serio", "neutro"])
 	op.expr = ex[i % 2] if not q[0].get("mal", false) else ("charme" if d.semente % 3 == 0 else "serio")
 	var e: Dictionary = Fisico.EXPRESSOES.get(op.expr, {}).duplicate()
+	if d.has("expr_"): e = (Fisico.EXPRESSOES.get(d.expr_, {}) if d.expr_ is String else d.expr_).duplicate()      # a peça de divulgação dirige o ator à mão
 	var peso: float = {"contida": 0.62, "aberta": 1.28, "hesita": 0.82}.get(d.get("intencao", ""), 1.0)
 	for k in ["abre", "cenho", "arregala", "sorriso", "pisca"]:
 		if e.has(k): e[k] = float(e[k]) * peso
@@ -238,16 +239,17 @@ static func _figura(s: Svg, d: Dictionary, q: Array, i: int, jeito := "", w := 4
 		"pisca": e.merge({"pisca": 1.0, "arregala": 0.0}, true)
 		"escuta":
 			e.merge({"abre": 0.02, "cenho": -0.56 * peso, "arregala": 0.38 * peso, "olhar": Vector2(0.86 * mira, -0.2)}, true)
-		_: e.abre = minf(0.09, float(e.get("abre", 0.0)))
+		_: if not d.has("expr_"): e.abre = minf(0.09, float(e.get("abre", 0.0)))
 	op.expr = e
 	var ps: Array = POSE.get(d.tipo, POSE.dialogo)
 	op.pose = ps[(i + d.semente) % ps.size()]
 	if d.plano not in ["geral", "contra", "longe"] and op.pose in ["corre", "vitoria", "danca", "aponta", "aceno", "abraco"]: op.pose = "guarda" if d.tipo in ["luta", "acao"] else "parado"
 	if d.plano == "costas": op.pose = "parado"
+	if d.has("pose_"): op.pose = d.pose_
 	var segura: bool = d.get("portador", false) and q[7] == int(d.get("portador_id", d.foco))
 	if segura:
 		op.pose = {"be": [18, 148] if int(d.mao) < 0 else [8, 8], "bd": [18, 148] if int(d.mao) > 0 else [8, 8], "pe": [3, 0], "pd": [7, 4]}
-	elif jeito == "escuta" and d.plano in ["dois", "medio"] and op.pose == "parado": op.pose = "relaxado"
+	elif jeito == "escuta" and d.plano in ["dois", "medio"] and op.pose is String and op.pose == "parado": op.pose = "relaxado"
 	if d.get("articula", false):   # o boneco que se mexe parte de uma pose com folga nos cotovelos
 		op.fino = true
 		if op.pose is String: op.pose = Interpretacao.pose_viva(op.pose, signf(q[4]) if q[4] != 0 else 1.0)

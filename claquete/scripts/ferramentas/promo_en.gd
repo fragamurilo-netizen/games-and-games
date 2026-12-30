@@ -38,7 +38,7 @@ func _gente(quem: String) -> Dictionary:
 	match quem:
 		"ela": return Fisico.sortear(r, {"fem": 1.0, "regiao": "america_latina"}).merged({"cabelo": "cachos_curtos", "cor": "castanho_escuro", "pele": 0.42, "oculos": "", "sardas": 0.0, "peso": 62.0, "altura": 168.0, "batom": 0.4, "gris_ini": 70.0, "chapeu": ""}, true)
 		"ator": return Fisico.sortear(r, {"fem": 0.0, "regiao": "sul_europa"}).merged({"cabelo": "pompadour", "cor": "castanho", "barba": "bigode", "oculos": "", "musculo": 0.55, "peso": 80.0, "altura": 182.0, "calv_ini": 99.0, "calv_vel": 0.0, "gris_ini": 70.0, "chapeu": ""}, true)
-		"mae": return Fisico.sortear(r, {"fem": 1.0, "regiao": "america_latina"}).merged({"cabelo": "coque", "cor": "castanho_escuro", "pele": 0.36, "oculos": "gatinho", "peso": 72.0, "altura": 158.0, "batom": 0.8, "gris_ini": 30.0, "gris_vel": 1.6, "brinco": 1, "chapeu": ""}, true)
+		"mae": return Fisico.sortear(r, {"fem": 1.0, "regiao": "america_latina"}).merged({"cabelo": "cachos_curtos", "cor": "castanho_escuro", "pele": 0.36, "oculos": "redondo", "peso": 72.0, "altura": 158.0, "batom": 0.8, "gris_ini": 30.0, "gris_vel": 1.6, "brinco": 1, "chapeu": "", "mandibula": -0.45, "queixo_larg": -0.4, "sob_alt": 1.0, "sob_esp": -0.6, "sob_arco": 0.7, "labio_sup": 0.4, "labio_inf": 0.4}, true)
 		"diretor": return Fisico.sortear(r, {"fem": 0.0, "regiao": "norte_europa"}).merged({"cabelo": "calvo", "cor": "ruivo", "barba": "cheia", "oculos": "redondo", "peso": 96.0, "altura": 176.0, "musculo": 0.1, "gris_ini": 60.0, "chapeu": ""}, true)
 	return Fisico.sortear(r, {"fem": 0.0, "regiao": "leste_asia"}).merged({"cabelo": "lambido", "cor": "preto", "barba": "", "oculos": "hexagonal", "peso": 66.0, "altura": 188.0, "calv_ini": 99.0, "calv_vel": 0.0, "gris_ini": 40.0, "chapeu": ""}, true)
 
@@ -57,6 +57,26 @@ func _corpo_(f: Dictionary, op: Dictionary, alt := 1500) -> Dictionary:
 		Corpo.new(s, g, o).desenha()
 		return s.imagem(alt, alt, vb))
 	return {"tx": tx, "pe": (Corpo.solas(g.altura) - TOPO) / ALTO}
+
+
+## Ator que se mexe, da cintura para cima: respira, fala, pisca e gesticula com o motor das cenas do jogo.
+## x e topo: centro da cabeça na tela. un: pontos da tela por unidade do corpo.
+func _vivo(f: Dictionary, op: Dictionary, tipo: String, pose: Variant, expr: Variant, x: float, topo: float, un: float, papel := 0) -> Dictionary:
+	var g := f.duplicate()
+	var o := {"idade": 32.0}.merged(op, true)
+	for k in ["chapeu", "chapeu_cor", "oculos", "cabelo"]:
+		if o.has(k): g[k] = o[k]
+		o.erase(k)
+	var vira: float = o.get("vira", 0.0)
+	var d := {"cinema": false, "pista": false, "set": "bar", "tipo": tipo, "noite": false, "ext": false, "pers": [], "semente": 4, "genero": op.get("genero", "comedia"), "epoca": "atual", "pb": false, "plano": "medio", "foco": 0, "adereco": "", "pose_": pose, "expr_": expr}
+	var k := un / 800.0
+	var a := Interpretacao.montar(d, [{"f": g, "op": o, "mal": false}, x / 800.0, topo / 800.0 + Quadro.CAIXA.position.y, k, vira, true, false, papel], 0, 1920, Quadro.cores(d), op.get("luz_", "estudio"), op.get("lado", 1.0))
+	TocaTrailer.para_tela({"atores": [a]})
+	return a
+
+
+func _atua(c: Control, a: Dictionary, s: float, fala := "", dur := 3.0) -> void:
+	Interpretacao.desenhar(c, a, {"dur": dur, "foco": 0, "legenda": fala}, s, Rect2(Vector2.ZERO, BASE), false)
 
 
 ## Só a cabeça e os ombros inteiros, para os closes sobre fundo liso.
@@ -188,8 +208,10 @@ func _visao() -> void:
 	var ela := _gente("ela")
 	var longe := _lugar("horizonte", "ficcao", false, 11, "longe", [{"f": ela, "op": {"idade": 32.0, "roupa": "heroina"}, "mal": false}], true)
 	var banco := _lugar("escritorio", "comedia", false, 6)
-	var b := [_corpo_(_gente("banco"), {"roupa": "terno_cinza", "pose": "cruzados", "expr": "serio", "idade": 48.0, "cena": "estudio", "vira": -14.0}), _corpo_(_gente("banco"), {"roupa": "terno_cinza", "pose": "cruzados", "expr": {"cenho": 0.5, "sorriso": -0.3, "pisca": 0.45}, "idade": 48.0, "cena": "estudio", "vira": -26.0})]
-	var h := [_corpo_(ela, {"roupa": "urban", "pose": "mostra", "expr": "riso", "cena": "estudio", "vira": 18.0}), _corpo_(ela, {"roupa": "urban", "pose": "mostra", "expr": {"sorriso": 1.0, "arregala": 0.75, "sobr": 0.8}, "cena": "estudio", "vira": 8.0})]
+	var eu := {"roupa": "urban", "vira": 18.0}
+	var h := [_vivo(ela, eu, "dialogo", "mostra", "sorriso", 520, 250, 91.0), _vivo(ela, eu.merged({"vira": 9.0}, true), "dialogo", "mostra", {"sorriso": 1.0, "arregala": 0.75, "sobr": 0.8, "abre": 0.0}, 520, 250, 91.0, 2)]
+	var ele := {"roupa": "terno_cinza", "idade": 48.0, "lado": -1.0}
+	var b := [_vivo(_gente("banco"), ele.merged({"vira": -14.0}), "tensao_", "cruzados", "serio", 1110, 176, 91.0, 1), _vivo(_gente("banco"), ele.merged({"vira": -26.0}), "tensao_", "cruzados", {"cenho": 0.5, "sorriso": -0.3, "pisca": 0.45}, 1110, 176, 91.0, 1)]
 	var c := _tela(func(c: Control):
 		if t < 3.0:
 			_fundo(c, longe, 1.02 + t * 0.05, Vector2(980, 600))
@@ -198,8 +220,8 @@ func _visao() -> void:
 			return
 		var s := t - 3.0
 		_fundo(c, banco, 1.12, Vector2(800, 500), Color(0.92, 0.9, 0.88))
-		_poe(c, b[1 if s > 1.9 else 0], 1110, 1551, 1624)
-		_poe(c, h[1 if s > 1.9 else 0], 520, 1556, 1624, 0.018 * absf(sin(s * PI * 2.0)) if s < 1.9 else 0.0)
+		_atua(c, b[1 if s > 1.9 else 0], s + 0.4)
+		_atua(c, h[1 if s > 1.9 else 0], s if s < 1.9 else s - 1.7, "It is a love story. About a haunted condo. In space.")
 		soco(c, "YOURS STARTS", s - 0.5, Vector2(800, 640), 170)
 		soco(c, "WITH A LOAN", s - 1.0, Vector2(800, 800), 170, AMARELO))
 	await _espera()
@@ -359,10 +381,10 @@ func _filma() -> void:
 func _tomadas() -> void:
 	var ator := _gente("ator")
 	var l := []
-	for x in [["aponta", "determinado", -8.0], ["recua", "grito", 14.0], ["danca", "riso", -16.0], ["queixo", {"cenho": -0.9, "sorriso": -0.8, "pisca": 0.3}, 12.0], ["guarda", "furia", 0.0], ["relaxado", {"pisca": 0.72, "sorriso": -0.25, "abre": 0.15}, 6.0]]:
-		l.append(_corpo_(ator, {"roupa": "detetive", "pose": x[0], "expr": x[1], "vira": x[2], "cena": "drama", "idade": 38.0}, 2400))
+	for x in [["aponta", "determinado", -8.0, "confronto", -30], ["recua", "grito", 14.0, "susto", 60], ["danca", "riso", -16.0, "numero", -20], ["queixo", {"cenho": -0.9, "sorriso": -0.8, "pisca": 0.3}, 12.0, "emocao", 40], ["guarda", "furia", -3.0, "luta", 0], ["relaxado", {"pisca": 0.72, "sorriso": -0.25, "abre": 0.1}, 6.0, "dialogo", 20]]:
+		l.append(_vivo(ator, {"roupa": "detetive", "vira": x[2], "idade": 38.0, "genero": "policial"}, x[3], x[0], x[1], 800.0 + x[4], 212, 121.0))
 	var bar := _lugar("bar", "policial", true, 8)
-	var dire := [_corpo_(_gente("diretor"), {"roupa": "colete", "pose": "cruzados", "expr": "serio", "idade": 52.0, "cena": "estudio"}, 2400), _corpo_(_gente("diretor"), {"roupa": "colete", "pose": "cruzados", "expr": {"sorriso": 0.8, "pisca": 0.25}, "idade": 52.0, "cena": "estudio"}, 2400)]
+	var dire := [_vivo(_gente("diretor"), {"roupa": "colete", "idade": 52.0, "vira": -4.0}, "dialogo", "cruzados", "serio", 800, 262, 121.0, 1), _vivo(_gente("diretor"), {"roupa": "colete", "idade": 52.0, "vira": 4.0}, "dialogo", "cruzados", {"sorriso": 0.8, "pisca": 0.25}, 800, 262, 121.0, 1)]
 	var atras := _lugar("galpao", "drama", false, 3)
 	var ini := [0.0, 1.0, 2.0, 2.5, 3.0, 3.5]
 	var nome := ["TAKE 1", "TAKE 2", "TAKE 9", "TAKE 23", "TAKE 38", "TAKE 47"]
@@ -372,13 +394,13 @@ func _tomadas() -> void:
 			while i < 5 and t >= ini[i + 1]: i += 1
 			var s: float = t - ini[i]
 			_fundo(c, bar, 1.25 + s * 0.02, Vector2(800, 420), Color(0.8, 0.78, 0.78))
-			_poe(c, l[i], 800 + [-30, 60, -20, 40, 0, 20][i], 1941, 2148 + s * 20, 0.05 * exp(-s * 9.0) * cos(s * 30.0), Color.WHITE, 0.0)
+			_atua(c, l[i], s * 1.25 + 0.28, "To be or not to be, a detective", 1.9)
 			soco(c, nome[i], s, Vector2(800, 775), 210, AMARELO if i == 5 else CREME)
 			_flash(c, s, 0.6)
 			return
 		var s := t - 4.5
 		_fundo(c, atras, 1.3, Vector2(800, 420), Color(0.62, 0.62, 0.66))
-		_poe(c, dire[1 if s > 0.95 else 0], 800, 1951, 2148, 0.0, Color.WHITE, 0.0)
+		_atua(c, dire[1 if s > 0.95 else 0], s + 0.5)
 		soco(c, "PERFECT.", s - 0.95, Vector2(800, 775), 210, CREME, 0.6)
 		soco(c, "ONE MORE.", s - 1.6, Vector2(800, 775), 230, AMARELO))
 	await _espera()
@@ -482,12 +504,11 @@ func _mae() -> void:
 	Luz.vinheta(im, Color.BLACK, 0.5, Vector2(0.5, 0.5))
 	var sala := ImageTexture.create_from_image(im)
 	var mae := _gente("mae")
-	var l := []
-	for k in 2: l.append(_corpo_(mae, {"roupa": "malha", "cores": {"c1": "b0536b"}, "idade": 66.0, "cena": "estudio", "expr": ["riso", {"sorriso": 1.0, "abre": 0.7, "sobr": 0.5, "pisca": 0.35}][k], "pose": {"be": [[38, 142], [18, 128]][k], "bd": [[38, 142], [18, 128]][k], "pe": [3, 0], "pd": [3, 0], "me": "palma", "md": "palma"}}, 2400))
+	var bate := {"be": [24, 130], "bd": [24, 130], "pe": [3, 0], "pd": [3, 0], "me": "palma", "md": "palma"}
+	var a := _vivo(mae, {"roupa": "malha", "cores": {"c1": "b0536b"}, "idade": 62.0, "vira": 0.0, "genero": "romance"}, "palmas", bate, {"sorriso": 1.0, "abre": 0.35, "sobr": 0.9, "cenho": -0.9, "pisca": 0.12}, 800, 300, 122.0)
 	var c := _tela(func(c: Control):
 		_fundo(c, sala, 1.0 + t * 0.03, Vector2(800, 560))
-		var bate := fposmod(t * 4.0, 1.0)
-		_poe(c, l[1 if bate < 0.4 else 0], 800, 1765, 1834 + t * 30, 0.02 * exp(-bate * 6.0), Color.WHITE, 0.0)
+		_atua(c, a, t, "Bravo! That is my baby! Bravo!", 4.0)
 		soco(c, "THANKS, MOM", t - 1.75, Vector2(800, 775), 230, AMARELO))
 	await _espera()
 	await _grava(func(_t): c.queue_redraw())

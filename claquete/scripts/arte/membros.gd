@@ -146,6 +146,7 @@ static func bracos(c: Corpo) -> void:
 		if nua or curta:
 			var lados := _lados(_linha_braco(j, nu), l)
 			if nua and raiz[0].y > lados[1][0].y and raiz[0].x * l > lados[1][0].x * l: raiz.remove_at(0)      # braço colado ao corpo: a axila já está coberta
+			if nua: raiz = _ombro_liso(raiz, lados[0])
 			var d := _fecha(lados[0], [p + dir * 0.06], lados[1], raiz if nua else [])
 			s.molde.parte(d, 0.95, zo, o, zp, p)
 			s.forma(d, c._pele_braco(l, o, b) if nua and c._colo else Svg.hexa(c.pele))
@@ -156,6 +157,13 @@ static func bracos(c: Corpo) -> void:
 			if nua: continue
 		_manga(c, j, l, raiz, manga, folga, nu, curta, larga, zo, zp, pu)
 	s.molde.material = Molde.PANO
+
+
+## Com o braço aberto, a linha do ombro sobe direto para o deltoide, sem o dente entre a manga e o tronco.
+static func _ombro_liso(raiz: Array, fora: PackedVector2Array) -> Array:
+	var r := raiz.duplicate()
+	while r.size() > 3 and fora[0].y < (r[-1] as Vector2).y + 0.04: r.pop_back()
+	return r
 
 
 ## Mão no bolso: aparece o punho e o começo da mão; o resto some por trás da boca do bolso.
@@ -242,7 +250,7 @@ static func _manga(c: Corpo, j: Array, l: float, raiz: Array, cor: Color, folga:
 	var eixo := (fim - antes).normalized()
 	var lados := _lados(linha, l)
 	var bico := [fim + eixo * 0.09] if not larga else [fim + eixo * 0.2 - Vector2(eixo.y, -eixo.x) * l * 0.4]
-	var d := _fecha(lados[0], [lados[0][-1]] + bico + [lados[1][-1]], lados[1], raiz)
+	var d := _fecha(lados[0], [lados[0][-1]] + bico + [lados[1][-1]], lados[1], _ombro_liso(raiz, lados[0]))
 	m.material = c.material_do_pano()
 	m.parte(d, 0.95, zo + 0.02, o, zp + 0.04, p)
 	# Boca da manga: o escuro de dentro.

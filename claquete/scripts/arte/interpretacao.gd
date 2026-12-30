@@ -162,7 +162,15 @@ static func montar(d: Dictionary, q: Array, i: int, w: int, cores: Array, luz: S
 static func _corpo(r: Dictionary, d: Dictionary, dados: Dictionary, q: Array, i: int, w: int, cores: Array, luz: String, dir: float, esc: float, tinge: Callable) -> void:
 	var geral: bool = d.plano == "geral"
 	var c: Corpo = Quadro._figura(Svg.new(), dados, q, i, "", w, luz, dir)
-	var area := Rect2(-5.0, -4.4 if geral else -1.9, 10.0, c.tot + 4.2 if geral else 10.0)
+	# A folha tem o tamanho do gesto: braço aberto pede folha larga, braço recolhido economiza pontos.
+	var larga := 3.0
+	var cima := -1.9
+	for l in [-1.0, 1.0]:
+		for v: Vector2 in Membros.juntas(c, l).slice(0, 3):
+			larga = maxf(larga, absf(v.x) + 1.15)
+			cima = minf(cima, v.y - 1.3)
+	if c.ro.has("capa") or r.get("saia", false) or c.ro.perna in ["longa", "armada"]: larga = maxf(larga, 4.4)
+	var area := Rect2(-larga, cima, larga * 2.0, (c.tot - 0.2 if geral else 8.1) - cima)
 	c.vista = area
 	c.malha_corpo = clampf(esc * 0.42, 9.0, 36.0)
 	r.altura = c.tot
@@ -259,7 +267,7 @@ static func pose(a: Dictionary, c: Dictionary, tempo: float, reduzir: bool) -> D
 			inclina += 0.06 * smoothstep(0.1, 1.95, tempo)
 			giro += 0.5 * smoothstep(0.2, 1.6, tempo)
 	return {"modo": _modo(a, c, tempo), "gesto": clampf(gesto, -0.15, 1.25), "cabeca": cabeca * a.eixo, "tronco": inclina * a.eixo,
-		"x": (avanca - 0.14 * susto) * a.eixo, "y": -levanta, "passo": passos, "respira": respira, "balanco": balanco, "giro": giro * a.eixo, "aceno": aceno, "soco": soco, "danca": s * 5.2 + fase if a.tipo == "numero" else 0.0}
+		"x": (avanca - 0.14 * susto) * a.eixo, "y": -levanta, "passo": passos, "respira": respira, "balanco": balanco, "giro": giro * a.eixo, "aceno": aceno, "soco": soco, "danca": s * 5.2 + fase if a.tipo in ["numero", "palmas"] else 0.0}
 
 
 ## Está falando agora? x: sim ou não. y: quanto da frase já saiu, de 0 a 1.
@@ -412,6 +420,10 @@ static func _braco(no: Control, a: Dictionary, f: Dictionary, l: float, p: Dicti
 		ombro = 0.34 * sin(x) + 0.1 * sin(x * 0.5)
 		cotovelo = 0.55 * sin(x - 0.9)
 		punho = 0.35 * sin(x - 1.7)
+	elif a.tipo == "palmas":
+		var bate := absf(sin(float(p.danca) * 2.4))
+		ombro = 0.2 * bate
+		cotovelo = -0.16 * bate
 	if segura:
 		ombro = 0.1 * float(p.gesto)
 		cotovelo = -0.24 * float(antes.gesto)
