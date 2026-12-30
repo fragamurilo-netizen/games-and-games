@@ -223,17 +223,21 @@ func _orbit(raw: Array[PackedVector3Array], units: PackedFloat32Array, dt: float
 	var near := Geometry3D.get_closest_points_between_segments(raw[0][HIP], raw[0][NECK], raw[1][HIP], raw[1][NECK])
 	var off := near[0] - near[1]
 	var u := (units[0] + units[1]) * 0.5
-	if off.length() < 0.05 * u:
+	var gap := off.length()
+	if gap < 0.03 * u:
 		return not _line.is_zero_approx()
-	var to := off.normalized()
-	if _line.is_zero_approx() or off.length() > 1.7 * u:
+	var to := off / gap
+	# Com os dois eixos quase juntos a direção da ficha não diz nada: vale a de antes.
+	var close := gap < 0.6 * u
+	var step := ORBIT * dt * smoothstep(0.03, 0.4, gap / u)
+	if _line.is_zero_approx() or gap > 1.7 * u:
 		_line = to
 		return false
 	var angle := _line.angle_to(to)
-	if angle <= ORBIT * dt:
+	if angle <= step:
 		_line = to
 		_roll = Vector3.ZERO
-		return false
+		return close
 	var axis := _line.cross(to)
 	if angle > 2.4:
 		if _roll.is_zero_approx():
@@ -243,7 +247,7 @@ func _orbit(raw: Array[PackedVector3Array], units: PackedFloat32Array, dt: float
 		axis = _roll.slide(_line)
 	if axis.length_squared() < 0.0001:
 		axis = _line.cross(Vector3.UP if absf(_line.y) < 0.9 else Vector3.RIGHT)
-	_line = _line.rotated(axis.normalized(), ORBIT * dt).normalized()
+	_line = _line.rotated(axis.normalized(), step).normalized()
 	return true
 
 
