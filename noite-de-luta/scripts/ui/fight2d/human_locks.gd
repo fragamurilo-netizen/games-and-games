@@ -46,7 +46,8 @@ static func _bound(hs: Dictionary, tie: int) -> Dictionary:
 	o.bun = [HairShape.BUN_NONE, HairShape.BUN_TAIL, HairShape.BUN_TAIL, HairShape.BUN_LOW, HairShape.BUN_TOP, HairShape.BUN_TAIL][tie]
 	o.plaits = 2 if tie == 1 else int(tie == 2)
 	if tie < 3:
-		o.rows = maxi(6, int(hs.get("rows", 0)))
+		# Trança de luta puxa o cabelo todo para trás em duas ou três mechas; carreiras finas só para quem já as usa.
+		o.rows = maxi(2, int(hs.get("rows", 0)))
 	elif tie < 5:
 		o.back = 0.0
 	return o
@@ -82,7 +83,7 @@ func pose(r: Rig2D, head: Vector3, fw: Vector3, up: Vector3, hr: float, neck: Ve
 	match int(hs.bun):
 		HairShape.BUN_TOP:
 			var puff := bool(hs.curly)
-			Fibers.knot(knots[0], r, head, fw, up, hr, up * (0.60 if puff else 0.53) - fw * 0.20, 0.30 if puff else 0.20)
+			Fibers.knot(knots[0], r, head, fw, up, hr, up * (0.47 if puff else 0.41) - fw * 0.25, 0.30 if puff else 0.21)
 		HairShape.BUN_LOW:
 			Fibers.knot(knots[0], r, head, fw, up, hr, -fw * 0.47 - up * 0.08, 0.20)
 		HairShape.BUN_PUFFS:
@@ -117,14 +118,15 @@ func _piece(r: Rig2D, parent: Node3D, rigid: bool) -> MeshInstance3D:
 	if int(_hs.get("dz", 0)) > 0:
 		mat.set_shader_parameter("tips", Color(_hs.get("dc", r.hair), 0.95))
 	mat.set_shader_parameter("curly", float(bool(r.hair_shape.get("curly", false))))
-	mat.set_shader_parameter("tint", HumanDress.fiber_tone(HumanPortrait.fiber(r)))
 	var shown := HumanPortrait.pack(String(r.face.get("portrait_key", "")))
-	if shown.has("casco") and shown.has("cor_fios"):
+	mat.set_shader_parameter("tint", HumanDress.shelled(shown.fio_claro if shown.has("fio_claro") else HumanDress.worn(r.hair)))
+	if shown.has("casco") and shown.has("cor_fios") and r.tie == 0:
 		var cask: Dictionary = shown.casco
 		mat.set_shader_parameter("hair_photo", shown.cor_fios)
 		mat.set_shader_parameter("dyed", 1.0)
 		mat.set_shader_parameter("hair_mean", shown.cabelo)
-		mat.set_shader_parameter("photo_gain", Vector3(0.66, 0.60, 0.53))
+		mat.set_shader_parameter("photo_gain", HumanDress.FIBER_PAINT * HumanDress.FIBER_SHELL)
+		mat.set_shader_parameter("photo_lift", HumanDress.FIBER_LIFT)
 		mat.set_shader_parameter("photo_at", Vector4(cask.centro.x, cask.centro.y, cask.centro.z, cask.un))
 	mat.set_shader_parameter("damp_k", clampf(r.sheen, 0.0, 1.0) * 0.8)
 	var mi := MeshInstance3D.new()

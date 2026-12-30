@@ -8,8 +8,8 @@ Atualizada em 30/12/2026 (Brasília). Leia este arquivo primeiro. O histórico p
 |---|---|
 | Branch | `claude/project-thread-ujz6ex` |
 | PR | [#341](https://github.com/fragamurilo-netizen/games-and-games/pull/341), sobre o #336. Junta a frente dos pontos fortes, a #339 (carreiras) e a #340 (lutas) |
-| Versão no projeto | 4.22.0, código 284 |
-| Último APK entregue ao dono | 4.22.0 (284), assinado com a chave dele em 30/12: `Downloads\CagePulse-MMA-4.22.0-assinado.apk` no PC |
+| Versão no projeto | 4.22.1, código 285 |
+| Último APK entregue ao dono | 4.22.1 (285), assinado com a chave dele em 30/12: `Downloads\CagePulse-MMA-4.22.1-assinado.apk` no PC. A 4.22.0 (284) foi entregue horas antes |
 
 ## Pedidos do dono para a 4.22 (29/12)
 
@@ -25,7 +25,7 @@ Limites conhecidos: tatuagens de verdade pedem foto de corpo inteiro, ombros seg
 ## Próximo passo exato
 
 1. Confira se os testes do PR #341 passaram no commit mais novo.
-2. Espere o retorno do dono sobre a 4.22.0, principalmente dos rostos.
+2. Espere o retorno do dono sobre a 4.22, principalmente dos rostos.
 
 ## Conferir em imagem
 

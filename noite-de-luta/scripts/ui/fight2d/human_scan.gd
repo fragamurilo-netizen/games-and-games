@@ -175,6 +175,7 @@ static func apply(d: HumanData, p: PackedVector3Array, j: PackedVector3Array, of
 		for i in n:
 			fine[i] += (rest[i] - got[i]) * 0.8
 	var verts: PackedInt32Array = m.verts
+	var lids := [_lids(d, p, j[d.joint_id["l-eye"]]), _lids(d, p, j[d.joint_id["r-eye"]])]
 	var dw := _blend(m.vwi, m.vww, m.kw, verts.size(), wide, 0.12)
 	var df := _blend(m.vfi, m.vfw, m.kf, verts.size(), fine, 0.10)
 	for i in verts.size():
@@ -196,9 +197,32 @@ static func apply(d: HumanData, p: PackedVector3Array, j: PackedVector3Array, of
 				lerpf(after[e[0]].z, after[e[3]].z, across))
 		_shift(d, p, "eyes", to - c, signf(c.z))
 		j[d.joint_id[side[1]]] = to
+		_clear_globe(p, lids[0 if side[1] == "l-eye" else 1], to)
 	var bite := (left[13] + left[14] + left[61] + left[291]) * 0.25
 	for part: String in ["teeth", "tongue"]:
 		_shift(d, p, part, bite, 0.0)
+
+
+## Pele e cílio em volta de um olho e a distância deles até o centro do globo.
+static func _lids(d: HumanData, p: PackedVector3Array, c: Vector3) -> Dictionary:
+	var out := {}
+	for part: String in ["head", "lash"]:
+		for q in d.tris[part]:
+			var v: int = d.rpos[q]
+			if not out.has(v) and p[v].distance_squared_to(c) < 0.09:
+				out[v] = p[v].distance_to(c)
+	return out
+
+
+## A pálpebra não pode ficar mais perto do centro do globo do que estava no molde. Num rosto largo o canto de fora
+## afundava e o branco do olho aparecia por cima da pele.
+static func _clear_globe(p: PackedVector3Array, lids: Dictionary, c: Vector3) -> void:
+	for v: int in lids:
+		var off := p[v] - c
+		var far := off.length()
+		var keep := minf(float(lids[v]), 0.175)
+		if far < keep and far > 0.01:
+			p[v] = c + off * (keep / far)
 
 
 static func _shift(d: HumanData, p: PackedVector3Array, part: String, move: Vector3, side: float) -> void:
