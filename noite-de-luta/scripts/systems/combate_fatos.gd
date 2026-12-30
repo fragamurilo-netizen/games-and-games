@@ -163,7 +163,7 @@ static func _how(w: GameWorld, b: Bout, wf: Fighter, lf: Fighter, d: Dictionary)
 	var rnd := int(b.result.get("round", 1))
 	var tm := float(b.result.get("time", 0.0))
 	d["como"] = "por nocaute no %dº round" % rnd
-	d["round_n"] = "%dº" % rnd
+	d["round_n"] = str(rnd)
 	d["relogio"] = "aos %s do %dº round" % [Fmt.elapsed(tm), rnd]
 	if det.begins_with("desclassifica"):
 		d["dq"] = "1"

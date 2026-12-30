@@ -110,6 +110,12 @@ static func ctx(c: String, text: String) -> String:
 	return in_world(out) if out != "" else in_world(text)
 
 
+## Só a frase inteira do catálogo, sem moldes nem pedaços ("" se não houver).
+static func exact(text: String) -> String:
+	var table: PatternTranslation = _tables.get(lang, null)
+	return table.exact(text) if lang != DEFAULT and table != null else ""
+
+
 ## Palavra de marca (nome de equipe, organização ou arena): só a chave "marca|palavra", nunca o
 ## sentido comum ("Samurai" o coque, "Âncora" a barba). Sem chave, fica como está.
 static func brand(word: String) -> String:

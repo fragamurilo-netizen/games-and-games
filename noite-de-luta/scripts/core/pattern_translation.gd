@@ -45,7 +45,15 @@ var _pattern_count := 0
 ## Nomes e sobrenomes dos lutadores (I18n preenche): dentro de uma frase nunca se traduzem, mesmo
 ## quando são também uma palavra do jogo ("Cruz", "Mercado", "Moreno", "Marco").
 var people: Dictionary = {}
+## Texto que ainda vai escolher o gênero depois de traduzido ("{él|ella}", "[o|a]"): entra inteiro, como está.
+var _raw_re := RegEx.create_from_string("\\{[^{}]*\\|[^{}]*\\}|(?<!\\[)\\[[^\\[\\]|]*\\|[^\\[\\]|]*\\](?!\\])")
 var _gender_re := RegEx.create_from_string("\\[\\[([^|\\]]*)\\|([^\\]]*)\\]\\]")
+
+
+## O que já saiu daqui traduzido. Frase pronta que passa de novo pela tradução (a matéria montada com
+## pedaços, o rótulo que traduz sozinho) fica como está, e não vira mistura.
+var _outs := {}
+var _outs_live := {}
 
 
 func load_entries(entries: Dictionary) -> void:
@@ -53,6 +61,11 @@ func load_entries(entries: Dictionary) -> void:
 		var src := String(key)
 		var dst := String(entries[key])
 		if src.begins_with("_") or dst == "":
+			continue
+		if dst.length() > 12:
+			_outs[dst] = true
+		if _raw_re.search(src) != null or _raw_re.search(dst) != null:
+			_exact[src] = dst
 			continue
 		var has_tok := _token_re.search(src) != null
 		if dst.contains("|") and not dst.contains("[["):
@@ -81,7 +94,7 @@ func load_entries(entries: Dictionary) -> void:
 func _get_message(src_message: StringName, _context: StringName) -> StringName:
 	var src := String(src_message)
 	var out := lookup(src)
-	if out == "" and I18n.log_misses and _letter_re.search(src) != null:
+	if out == "" and I18n.log_misses and not _outs.has(src) and not _outs_live.has(src) and _letter_re.search(src) != null:
 		I18n.note_miss(src)
 	return StringName(out) if out != "" else StringName()
 
@@ -106,13 +119,18 @@ func lookup(src: String, depth: int = 0) -> String:
 	var hit: Variant = _exact.get(src, null)
 	if hit != null:
 		return hit
+	if depth == 0 and (_outs.has(src) or _outs_live.has(src)):
+		return ""
 	if depth == 0 and _cache.has(src):
 		return _cache[src]
 	var out := _lookup_uncached(src, depth)
 	if depth == 0:
 		if _cache.size() >= _CACHE_MAX:
 			_cache.clear()
+			_outs_live.clear()
 		_cache[src] = out
+		if out.length() > 12:
+			_outs_live[out] = true
 	return out
 
 
