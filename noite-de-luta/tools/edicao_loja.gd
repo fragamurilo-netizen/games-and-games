@@ -420,7 +420,8 @@ func _data() -> void:
 			past.erase("rival")
 			past.erase("evento")
 		if row.get("proxima") is Dictionary:
-			row.proxima = {"data":row.proxima.get("data", "")}
+			row.proxima = {"data":row.proxima.get("data", ""), "evento":"e%08x" % String(row.proxima.get("evento", "")).hash(),
+				"ordem":row.proxima.get("ordem", 0), "canto":row.proxima.get("canto", 0), "titulo":row.proxima.get("titulo", "")}
 	_save(WORLD + "ufc_ativos.json", _walk(d))
 	d = _read(WORLD + "ufc_rankings.json")
 	for group: Array in d.categorias.values() + d.p4p.values() + (d.get("meta", {}).get("categorias", {}) as Dictionary).values():

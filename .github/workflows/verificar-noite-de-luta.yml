@@ -321,6 +321,41 @@ jobs:
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP/i18n.txt" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
+  # A versão da Play Store: monta a cópia fictícia, procura sobras de nomes reais e joga nela.
+  edicao-loja:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: noite-de-luta
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache@v5
+        with:
+          path: ~/.local/bin/godot
+          key: godot-4.7.2-linux-x86_64
+      - name: Preparar o Godot
+        run: |
+          bash tools/setup_godot.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Pacotes da aba Mods na versão pessoal
+        run: XDG_DATA_HOME="$RUNNER_TEMP/mods" bash tools/ci_run.sh mods res://tools/mod_packs_test.gd
+      - name: Montar e conferir a edição da loja
+        run: |
+          python3 tools/espelho_elenco.py --check
+          bash tools/edicao_loja.sh "$RUNNER_TEMP/loja"
+          godot --headless --path "$RUNNER_TEMP/loja" --import
+      - name: Jogar na edição da loja
+        run: |
+          cd "$RUNNER_TEMP/loja"
+          bash tools/ci_run.sh loja-compilar res://tools/check_scripts.gd
+          XDG_DATA_HOME="$RUNNER_TEMP/loja-mods" bash tools/ci_run.sh loja-mods res://tools/mod_packs_test.gd
+          XDG_DATA_HOME="$RUNNER_TEMP/loja-telas" bash tools/ci_run.sh loja-telas res://tools/design_shots.gd -- --runner=mods_shots_runner --pacote="$GITHUB_WORKSPACE/noite-de-luta/mods/oficial-1.cagemod"
+          bash tools/ci_run.sh loja-empresario res://tools/world_sim.gd -- --weeks=16
+          bash tools/ci_run.sh loja-presidente res://tools/world_sim.gd -- --weeks=16 --role=presidente
+          bash tools/ci_run.sh loja-atleta res://tools/direct_career_test.gd
+          bash tools/ci_run.sh loja-boxe res://tools/design_shots.gd -- --runner=boxing_runner
   # Portão de dez anos (tools/decade_gate.gd): o mundo anda dez anos sozinho nos dois papéis e
   # reprova se a população, o mercado de livres, a fama, o nível dos campeões, o jeito como as lutas
   # terminam, o tempo da semana ou o save saírem da régua. Corre ao lado da verificação.

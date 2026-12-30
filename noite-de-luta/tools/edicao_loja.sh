@@ -13,5 +13,9 @@ tar -C "$src" --exclude=./.godot --exclude=./build --exclude=./docs --exclude=./
 # Confere as fotos do mundo real, que não existem nesta edição.
 rm -f "$dst/tools/real_photos_test.gd" "$dst/tools/real_photos_test.gd.uid"
 mkdir -p "$dst/data"; echo '{}' > "$dst/data/edicao_loja.json"
-godot --headless --path "$src" --script res://tools/edicao_loja.gd -- --out="$dst" "${@:2}"
+log="$(mktemp)"; trap 'rm -f "$log"' EXIT
+godot --headless --path "$src" --script res://tools/edicao_loja.gd -- --out="$dst" "${@:2}" 2>&1 | tee "$log"
+if grep -qE "SCRIPT ERROR|^ERROR: Failed" "$log"; then
+  echo "O gerador falhou. Rode antes: godot --headless --path \"$src\" --import" >&2; exit 1
+fi
 python3 -I "$src/tools/edicao_loja_conferir.py" "$src" "$dst"

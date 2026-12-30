@@ -76,6 +76,12 @@ func _run() -> void:
 	await _shot("eventos")
 	UIManager.goto("secoes")
 	await _shot("secoes")
+	for career in [true, false]:
+		UIManager.goto("ufc_roster", {"career": career})
+		await _frames(4)
+		for section in ["next", "champs", "p4p", "all"]:
+			UIManager.current()._section(section)
+			await _shot("elenco_%s_%s" % ["carreira" if career else "consulta", section])
 	UIManager.goto("mods")
 	await _frames(4)
 	await _tap(String(ModPacks.library()[0].nome))

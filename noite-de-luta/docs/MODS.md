@@ -4,9 +4,43 @@
 
 O jogo pessoal abre no mundo real. Em **Opções → Mundo** a escolha vale para o Editor e a criação de carreiras. Cada save conserva a própria seleção. O menu do mundo fictício troca as capas e as identidades das organizações.
 
+## A aba Mods
+
+Abra **Mods** no menu inicial, em **Opções → Mods** ou no menu da carreira.
+
+* **Pacote oficial → Baixar tudo** baixa e instala num toque: escudos de doze ligas e apelidos de 80 atletas, tudo criado para o jogo. Se a conexão cair, o mesmo botão continua de onde parou.
+* **Pacote por link** recebe o endereço de um `.cagemod` ou de um catálogo feito por outra pessoa. Links de compartilhamento do Google Drive, do Dropbox e do GitHub viram o link direto. **Abrir arquivo do aparelho** instala um `.cagemod` já baixado.
+* **Instalados** liga, desliga e remove cada pacote. A mudança vale na hora, também para a carreira aberta. Remover devolve os nomes do jogo.
+
+Um pacote só leva dados e imagens. Nenhum código é executado, e as fotos que o jogador escolheu à mão continuam na frente. Os pacotes ficam em `user://mods/pacotes`.
+
+### Montar um pacote
+
+O `.cagemod` é um ZIP com `manifesto.json` e as imagens citadas nele. As chaves são os nomes do mundo fictício. Veja [mods/oficial](../mods/oficial/manifesto.json).
+
+```json
+{
+ "formato": "CagePulse/pacote/1", "id": "meu-pacote", "revisao": 1,
+ "nome": "Meu pacote", "autor": "Eu", "licenca": "Uso livre", "resumo": "O que muda.",
+ "atletas": {"Nome Do Jogo": {"nome": "Nome Novo", "apelido": "Apelido", "foto": "fotos/a.png"}},
+ "academias": {"Academia Do Jogo": "Academia Nova"},
+ "ligas": {"lfa": {"nome": "Liga Nova", "sigla": "LN", "logo": "ligas/ln.png"}}
+}
+```
+
+```sh
+python3 tools/mod_pack.py mods/oficial   # fecha o pacote e atualiza mods/catalogo.json
+export XDG_DATA_HOME="$(mktemp -d)"
+godot --headless --script res://tools/mod_packs_test.gd
+```
+
+O jogo lê `mods/catalogo.json` pela branch `main`. Ao publicar uma mudança, aumente `revisao`: o tamanho e o SHA-256 do catálogo precisam bater com o arquivo. O pacote oficial leva só material próprio. Nome, foto ou marca de gente e empresas reais exigem autorização de quem tem os direitos.
+
+## Mundo Real (só na versão pessoal)
+
 Em **Opções → Mods**, escolha **Baixar Mundo Real**. O jogo baixa 19 arquivos, verifica cada arquivo antes de gravar e registra o pacote quando a coleção está completa. Se a conexão cair, toque novamente para retomar pelos arquivos que faltam. A instalação continua ao sair da tela enquanto o jogo estiver aberto.
 
-Para instalar sem internet, escolha **Instalar pacote .cpmod** e abra o arquivo da versão. Em ambos os casos, reabra o jogo depois da instalação. **Desativar pacote** volta a usar os dados incluídos no aplicativo após uma nova abertura. Instalar um pacote preserva a escolha de mundo em Opções.
+Para instalar sem internet, escolha **Instalar Mundo Real do arquivo** e abra o arquivo da versão. Em ambos os casos, reabra o jogo depois da instalação. **Desativar pacote** volta a usar os dados incluídos no aplicativo após uma nova abertura. Instalar um pacote preserva a escolha de mundo em Opções.
 
 **Opções → Elenco e fotos → Importar elenco** aceita também o arquivo JSON editável do elenco. A importação local tem prioridade para a próxima carreira. Fotos escolhidas e alterações do Editor são armazenadas separadamente. O pacote não transfere saves, fotos do jogador ou código executável.
 
@@ -46,7 +80,7 @@ godot --headless --script res://tools/athlete_collections_test.gd
 godot --headless --script res://tools/design_shots.gd -- --runner=athlete_collections_runner
 ```
 
-## Manutenção
+## Manutenção do Mundo Real
 
 A lista de arquivos, a revisão do repositório e os SHA-256 ficam em `data/mods/mundo_real.json`. Para nova distribuição, publique a revisão dos dados e execute na pasta do jogo com o mesmo conteúdo no disco e no Git.
 
