@@ -51,7 +51,7 @@ for f in "$log"/cliques_*.log; do
 done
 
 export -f grupo
-printf '%s\n' bastidores:{0..3} partidas:{0..4} dados regras talentos series viagens jornal estatisticas acervo noites sets mercado fundador direcao diretoria trajetoria oficina mirins exibicao conjunto selo rivais novidades estrelato atalhos vivencia marca decisoes sons idiomas | xargs -P "${JOBS:-$n}" -I{} bash -c 'grupo "$1" "$2"' _ {} "$log"
+printf '%s\n' bastidores:{0..3} partidas:{0..4} dados regras talentos series viagens jornal estatisticas acervo noites sets mercado fundador direcao diretoria trajetoria oficina mirins exibicao conjunto selo rivais novidades estrelato atalhos vivencia marca decisoes sons idiomas loja | xargs -P "${JOBS:-$n}" -I{} bash -c 'grupo "$1" "$2"' _ {} "$log"
 ruim=0
 for f in "$log"/*.txt; do
   echo "-- $(basename "$f" .txt)"; tail -n +3 "$f" | grep -v '^$'

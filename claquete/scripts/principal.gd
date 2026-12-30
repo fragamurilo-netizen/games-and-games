@@ -91,6 +91,7 @@ func _ready() -> void:
 		Cel.liga(get_window(), args)
 		Dedo.liga(self)
 	theme = Ui.tema()
+	Loja.liga(self, args)
 	if args.has("idioma"): fala(args.idioma, false)
 	Fala.anota = args.has("faltas")
 	if args.has("tool"):
@@ -622,6 +623,9 @@ func _passa_semana() -> void:
 	var fases := m.meus().map(func(f): return f.fase)
 	var azul: bool = m.estudio.caixa >= 0.0
 	var antes := veloc
+	if Loja.travou(m):
+		_fim_gratis()
+		return
 	Opcoes.guarda(self)
 	if not m.avancar():
 		define_veloc(0)
@@ -646,10 +650,20 @@ func _passa_semana() -> void:
 	if Opcoes.ler(self, "pausar") and m.fundador.get("agencia", {}).get("ativos", []).any(func(x): return x.estado == "oferta" and x.prazo == m.semana + 1):
 		define_veloc(0)
 		avisar("Convite vence em uma semana. Abra Minha carreira ou pressione F1.")
+	if Loja.eu and not Loja.eu.completa and Loja.faltam(m) == 8: avisar("Faltam 8 semanas da parte grátis desta carreira.")
 	if m.semana % int(Opcoes.ler(self, "salvar")) == 0 and m.salvar() != OK:
 		define_veloc(0)
 		avisar("Falha no salvamento automático. Verifique o espaço livre.")
 	atualizar()
+
+
+## Na edição da Play, o tempo para no fim dos dois anos grátis. A carreira continua aberta para olhar.
+func _fim_gratis() -> void:
+	pulando = 0
+	destino = {}
+	define_veloc(0)
+	m.salvar()
+	Balcao.fim_da_parte_gratis(self)
 
 
 ## Destinos para pular direto: [nome, semana]. Só entram os que ainda não chegaram.
@@ -685,6 +699,9 @@ func avancar(maximo: int) -> void:
 		decidir_agora()
 		return
 	for i in maximo:
+		if Loja.travou(m):
+			_fim_gratis()
+			break
 		if camada.visible or not m.avancar():
 			break
 		if not m.pendencias.is_empty():

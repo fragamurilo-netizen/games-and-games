@@ -482,6 +482,12 @@ func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, se
 		jogo.lia.aba = alvo.get_slice(":", 1) if alvo.get_slice_count(":") == 2 else "agora"
 		jogo.lia.abre()
 		if alvo.get_slice_count(":") > 2: jogo.lia._pede(alvo.get_slice(":", 2))
+	if alvo == "loja": Balcao.abrir(jogo)
+	if alvo == "loja:fim": Balcao.fim_da_parte_gratis(jogo)
+	if alvo == "loja:comprou":
+		Loja.eu.compra("aporte_2")
+		Balcao.abrir(jogo)
+		Loja.eu.compra(Loja.COMPLETA)
 	if alvo == "busca": jogo.busca()
 	if alvo.begins_with("agenda"):     # agenda, agenda:8 ou agenda:-18 escolhem a semana a partir de hoje, com latas de mentira que não tocam no disco
 		var latas := {}

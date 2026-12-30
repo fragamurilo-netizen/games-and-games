@@ -236,7 +236,7 @@ func _inicio() -> void:
 		return
 	var tem := Mundo.existe()
 	var logo := TextureRect.new()
-	logo.texture = preload("res://assets/marca/logo.png")
+	logo.texture = Fala.logo()
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	logo.custom_minimum_size = Vector2(520, 176)
@@ -267,7 +267,7 @@ func _inicio() -> void:
 	area.mouse_filter = MOUSE_FILTER_IGNORE
 	pagina.add_child(area)
 	# pé: o que faz a linha acesa, a versão e o último aviso
-	var pe := Ui.coluna([aviso, _dica, Ui.sombreia(Ui.fixa(Ui.rot("Versão %s   ·   F11 tela cheia" % ProjectSettings.get_setting("application/config/version"), 13), Color("bba7a4")))], 5)
+	var pe := Ui.coluna([aviso, _dica, Ui.sombreia(Ui.fixa(Ui.rot("Game Overdrive Studios   ·   Versão %s   ·   F11 tela cheia" % ProjectSettings.get_setting("application/config/version"), 13), Color("bba7a4")))], 5)
 	aviso.custom_minimum_size.x = 480
 	pe.mouse_filter = MOUSE_FILTER_IGNORE
 	pagina.add_child(pe)

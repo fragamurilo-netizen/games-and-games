@@ -69,6 +69,7 @@ const icone = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024
     let y = 0; const W = 2100; const t = v.map(o => { const k = Math.min(1700 / o.W, 1.1); const s = `<g transform="translate(${(W - o.W * k) / 2 + 90 * k} ${y + 30 + 150 * k}) scale(${k})">${o.svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}</g>`; y += o.H * k + 10; return s; }).join('');
     await grava('nomes.png', `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${y}"><rect width="${W}" height="${y}" fill="#131722"/>${t}</svg>`, W, y, 'background:#131722');
   }
+  for (const [lg, fr] of [['en', 'MAKE FILMS. MAKE HISTORY.'], ['es', 'HAZ CINE. HAZ HISTORIA.']]) { const o = marca(larg, fr); await grava('logo.' + lg + '.png', o.svg, o.W, o.H); }
   const l = marca(larg, 'FAÇA FILMES. FAÇA HISTÓRIA.'), curto = marca(larg, '', { semfita: true });
   await grava('logo.png', l.svg, l.W, l.H);
   await grava('logo_curto.png', curto.svg, curto.W, curto.H);

@@ -9,7 +9,7 @@ extends RefCounted
 static func inicio(me) -> void:
 	var tem := Mundo.existe()
 	var logo := TextureRect.new()
-	logo.texture = preload("res://assets/marca/logo.png")
+	logo.texture = Fala.logo()
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	logo.custom_minimum_size = Vector2(320, 118)
@@ -35,12 +35,13 @@ static func inicio(me) -> void:
 	var itens := [["mais", "Nova carreira", "Crie etapa por etapa", me._criar], ["dado", "Sortear estúdio", "Tudo no dado", me._sortear_tudo]]
 	if tem: itens.append(["claquete", "O Último Rolo", "Los Angeles, 2012", me._exemplo])
 	if guardadas: itens.append(["rolo", "Carreiras", "%d na estante" % guardadas, me._estante])
+	if Loja.eu: itens.append(["dinheiro", "Loja", "Carreira completa e extras", func(): Balcao.abrir(me.jogo)])
 	var g := Ui.grade(2, [], 10)
 	g.add_theme_constant_override("v_separation", 10)
 	for x in itens: g.add_child(Ui.no_escuro(func(): return _placa(x[0], x[1], x[2], x[3], not tem and x[1] == "Nova carreira")))
 	Ui.como_esta(g)
 	c.add_child(g)
-	var v := Ui.sombreia(Ui.fixa(Ui.rot("Versão %s" % ProjectSettings.get_setting("application/config/version"), 13), Color("bba7a4")))
+	var v := Ui.sombreia(Ui.fixa(Ui.rot("Game Overdrive Studios   ·   Versão %s" % ProjectSettings.get_setting("application/config/version"), 13), Color("bba7a4")))
 	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	c.add_child(v)
 	var rolo := _rolo(c, Cel.topo + 6.0, Cel.pe + 6.0)

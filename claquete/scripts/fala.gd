@@ -339,3 +339,7 @@ func _miuda(s: String) -> String:
 
 func _grande(s: String) -> String:
 	return s.left(1).to_upper() + s.substr(1)
+
+
+## O logo com a frase no idioma do jogo.
+static func logo() -> Texture2D: return load("res://assets/marca/logo%s.png" % ("" if atual == "pt" else "." + atual))

@@ -124,6 +124,7 @@ func _monta_menu() -> void:
 	_bilhete(4, "Opções", [], "Tela, som, tempo, ajuda e cópias no tempo." if Ui.cel else "Tela, som, tempo, ajuda, cópias no tempo e teclas.", Color("6a3a94"), jogo.opcoes)
 	_bilhete(5, "Guia da semana", [], "O que fazer agora, passo a passo." if Ui.cel else "O que fazer agora, passo a passo. F1 abre direto.", Color("a02f1e"), func(): jogo._fecha_camada(); jogo.guia())
 	_bilhete(6, "Sair para o menu", [], "Salva a partida antes de sair.", Color("5d4d38"), jogo._guardar.bind("auto", true))
+	if Loja.eu: _bilhete(7, "Loja", [], "Carreira completa liberada, extras para a partida." if Loja.eu.completa else "Carreira completa e extras para a partida.", Color("1f6f6a"), func(): jogo._fecha_camada(); Balcao.abrir(jogo))
 	var v := Opcoes.copias(m)
 	_aviso.text = "O jogo salva sozinho. A cópia mais recente no tempo é de %s." % m.data_txt(int(v[0].semana)) if v else "O jogo salva sozinho a cada decisão e %s." % {1: "toda semana"}.get(int(Opcoes.ler(jogo, "salvar")), "a cada %d semanas" % int(Opcoes.ler(jogo, "salvar")))
 
