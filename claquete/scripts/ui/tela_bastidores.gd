@@ -228,7 +228,7 @@ func _crises() -> Control:
 	if velhas.size():
 		lista.add_child(Ui.rot("Já passou", 14, Ui.CINZA, true))
 		for c in velhas.slice(0, 20): lista.add_child(Ui.clicavel(Ui.coluna([Ui.corta(Ui.rot(c.titulo, 14, Ui.CINZA, true)), Ui.rot(c.fim, 12, Ui.APAGADO)], 1), func(): muda("crise", c.id), c.id == sel.id, 8, Ui.PAINEL))
-	return dividir(rola("crises", lista), _crise(sel), 320)
+	return mestre("crise", rola("crises", lista), _crise(sel), 320)
 
 
 func _crise(c: Dictionary) -> Control:
@@ -339,7 +339,7 @@ func _adulto() -> Control:
 	for x in fs:
 		var t := Censura.tom(x)
 		lista.add_child(_obra(x, t.nome if t else ("Em preparação" if x.fase == "desenvolvimento" else "Passou pela censura"), x.id == f.id))
-	return dividir(rola("filmes18", lista), rola("tons", _tons(f) if f.fase == "desenvolvimento" else _exame(f)), 270)
+	return trilho("filmes18", lista, rola("tons", _tons(f) if f.fase == "desenvolvimento" else _exame(f)), 270)
 
 
 func _obra(x: Dictionary, sub: String, marcado: bool) -> Control:

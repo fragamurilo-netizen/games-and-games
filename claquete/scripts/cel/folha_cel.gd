@@ -32,6 +32,8 @@ static func abrir(j, titulo: String, conteudo: Control, fecha := true, pe_: Cont
 
 func _monta(titulo: String, sobre: String, conteudo: Control, pe_: Control) -> void:
 	mouse_filter = MOUSE_FILTER_STOP
+	if pe_ == null: pe_ = Cel.tira_pe(conteudo)
+	if pe_ == null: pe_ = _botoes_do_fim(conteudo)
 	_veu = ColorRect.new()
 	_veu.color = Color(0.03, 0.015, 0.03, 0.62)
 	_veu.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -93,6 +95,42 @@ func _monta(titulo: String, sobre: String, conteudo: Control, pe_: Control) -> v
 	if onde < 0.0: pass
 
 
+## A última fileira de uma janela costuma ser a dos botões: ela fica presa no pé, com o principal embaixo do polegar.
+func _botoes_do_fim(c: Control) -> Control:
+	if not c is VBoxContainer or c.get_child_count() < 2: return null
+	var u := c.get_child(-1)
+	if not u is BoxContainer or u.vertical: return null
+	var bs := u.get_children().filter(func(x): return x is Button)
+	if bs.is_empty() or u.get_children().any(func(x): return not x is Button and not Cel._vao(x)): return null
+	c.remove_child(u)
+	for x in u.get_children():
+		if not x is Button: x.visible = false
+		elif x.text != "": x.size_flags_horizontal = SIZE_EXPAND_FILL
+	return u
+
+
+## Troca o conteúdo sem fechar nem perder a altura da rolagem.
+func troca(novo: Control) -> void:
+	var mg := _dentro.get_parent()
+	mg.remove_child(_dentro)
+	_dentro.queue_free()
+	_dentro = novo
+	Ui.cresce(novo)
+	mg.add_child(novo)
+	_mede.call_deferred()
+
+
+func troca_pe(novo: Control) -> void:
+	if not is_instance_valid(_pe): return
+	Ui.limpar(_pe)
+	_pe.add_child(novo)
+	_mede.call_deferred()
+
+
+func rotulo_pe(t: String) -> void:
+	if is_instance_valid(_pe) and _pe.get_child(0) is Button: _pe.get_child(0).text = t
+
+
 static func x_fecha(acao: Callable) -> Button:
 	var b := Ui.bot_ic("fechar", acao, "Fechar", 17)
 	b.size_flags_vertical = SIZE_SHRINK_BEGIN
@@ -110,6 +148,7 @@ func _mede() -> void:
 	if size.x < 10.0 or not is_instance_valid(_p): return
 	var w := minf(size.x, 600.0)
 	Cel.cabe(_dentro, w - 36.0)
+	if _pe: Cel.cabe(_pe, w)
 	var tecla := teclado()
 	var cabe := (size.y - Cel.topo) * ALTO_MAX - tecla
 	var fora: float = _p.get_child(0).get_combined_minimum_size().y - _rola.get_combined_minimum_size().y

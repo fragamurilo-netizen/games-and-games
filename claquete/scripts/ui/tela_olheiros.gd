@@ -43,7 +43,7 @@ func _buscas() -> Control:
 	var pedido := _pedido(sel)
 	var mp := _mapa(sel, pedido)
 	var dir := Ui.coluna([Ui.enche(mp), _viagem(sel) if not sel.missao.is_empty() else _passagem(sel, pedido)], 12)
-	return dividir(rola("equipe", lista), dir, 300)
+	return trilho("equipe", lista, dir, 300, 270)
 
 
 func _ficha_olheiro(s: Dictionary, marcado: bool, acao: Callable) -> Control:
@@ -196,6 +196,9 @@ func _menu(itens: Array, q: Dictionary, k: String) -> OptionButton:
 func _abre_relatorio(r: Dictionary) -> void:
 	est.rel = r.id
 	muda("aba", "caderno")
+	if Ui.cel:
+		entra()
+		refaz()
 
 
 func _caderno() -> Control:
@@ -214,7 +217,7 @@ func _caderno() -> Control:
 	Pecas.enche_fila(g, 118.0)
 	var esq := Ui.coluna([Ui.linha([abas("ver", [["abertos", "Em aberto"], ["assinado", "Da casa"], ["perdido", "Perdidos"], ["todos", "Todos"]], "abertos")]), Ui.linha([Ui.rot("Ordenar", 13, Ui.CINZA), abas("ordem", [["data", "Chegada"], ["v", "Futuro"], ["idade", "Mais jovens"]], "data")], 8)], 8)
 	esq.add_child(rola("relatorios", g) if rs else Ui.rot("Nada por aqui.", 15, Ui.CINZA))
-	return dividir(esq, _folha(sel) if sel else vazio("Nada por aqui", "Troque o filtro ao lado."), 300)
+	return mestre("rel", esq, _folha(sel) if sel else vazio("Nada por aqui", "Troque o filtro ao lado."), 300)
 
 
 func _cartao(r: Dictionary, marcado: bool) -> Control:
@@ -430,7 +433,7 @@ func _casa() -> Control:
 		var sub := "emprestado até %s" % m.data_curta(c.emprestado) if c.emprestado > m.semana else ("estuda %s" % _curso_txt(c) if c.curso != "" else "sem aula")
 		l.add_child(Pecas.pessoa(m, id, jogo, sub, Ui.coluna([Ui.ao_lado(Ui.rot(_entre(id), 15, Ui.TINTA, true)), Ui.ao_lado(Ui.rot("%d semanas" % falta if falta < 60 else "%d anos" % int(round(falta / 52.0)), 12, Ui.MEDIO if falta < 20 else Ui.CINZA))], 0), 46, id == sel, func(): muda("sel", id)))
 	var esq := Ui.coluna([rg, Ui.rot("%d de %d vagas. A folha da casa custa %s por semana." % [ids.size(), Olheiros.vagas(m), m.dinheiro(Olheiros.folha(m))], 14, Ui.CINZA, false, true), rola("gente", l)], 10)
-	return dividir(esq, _contratado(sel), 400)
+	return mestre("sel", esq, _contratado(sel), 400)
 
 
 func _curso_txt(c: Dictionary) -> String:

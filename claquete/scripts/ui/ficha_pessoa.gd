@@ -39,9 +39,50 @@ static func monta(t: Tela, id: String) -> Control:
 		_: meio = _perfil(t, id)
 	var f: Dictionary = m.filmes.get(t.jogo.escalando.get("filme", ""), {})
 	var dir := Negociacao.monta(t, id, f, t.jogo.escalando.cargo) if f and id != Fundador.ID and Elenco.ativo(m, id) else _lado(t, id)
+	if Ui.cel:
+		var c := Ui.coluna([_alto_cel(t, id, p)], 16)
+		var negocia: bool = not f.is_empty() and id != Fundador.ID and Elenco.ativo(m, id)
+		if negocia: c.add_child(dir)
+		c.add_child(meio)
+		if t.est.get("ficha", "retrato") == "retrato":
+			if not negocia: c.add_child(dir)
+			var col := _coluna(t, id, p)
+			var foto := col.get_child(0)
+			col.remove_child(foto)
+			foto.queue_free()
+			c.add_child(col)
+		elif not negocia: dir.queue_free()
+		return c
 	dir.custom_minimum_size.x = 372
 	dir.size_flags_horizontal = Control.SIZE_FILL
 	return Ui.linha([_coluna(t, id, p), Ui.enche(Ui.coluna([_cabeca(t, id, p), Ui.enche(meio)], 10)), dir], 22)
+
+
+## Celular: o retrato toma a largura toda, com o nome sobre ele, e encolhe nas outras abas.
+static func _alto_cel(t: Tela, id: String, p: Dictionary) -> Control:
+	var m: Mundo = t.m
+	var inteiro: bool = t.est.get("ficha", "retrato") == "retrato"
+	var cab := _cabeca(t, id, p)
+	if not inteiro: return Ui.linha([Retrato.novo(m, id, 84, 98, {"conversa": t.est.get("ficha", "") == "conversa" and Trajetoria.pode_conversar(m, id)}), Ui.cresce(cab)], 12)
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(0, 372)
+	c.clip_contents = true
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var r := Retrato.novo(m, id, 384, 372)
+	r.custom_minimum_size = Vector2.ZERO
+	c.add_child(r)
+	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var veu := TextureRect.new()
+	veu.texture = Pecas._veu()
+	veu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.add_child(veu)
+	for l in cab.find_children("*", "Label", true, false): Ui.fixa(l, Color("f4efe6"))
+	c.add_child(cab)
+	cab.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	cab.offset_left = 14; cab.offset_right = -14; cab.offset_bottom = -10
+	cab.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	Cel.cabe.call_deferred(cab, 356.0)
+	return c
 
 
 ## Retrato grande, régua de altura e os fatos.
@@ -72,10 +113,10 @@ static func _cabeca(t: Tela, id: String, p: Dictionary) -> Control:
 	for k in Banco.PAPEIS: if int(p.bits) & int(Banco.PAPEIS[k]): ofs.append(Banco.NOME_PAPEL[k])
 	var fisico:=Constituicao.medidas(p,m.ano())
 	var med := "%s%d,%02d m, %s%d kg" % ["cerca de " if p.altura_est else "", int(fisico.x) / 100, int(fisico.x) % 100, "~" if p.peso_est else "", int(fisico.y)]
-	var l := Ui.linha([Bandeira.no(p.pais, 18), Ui.rot("%s, %d anos, %s" % [Banco.pais(p.pais), Elenco.idade(m, id), med], 16, Ui.CINZA)], 8)
+	var l := Ui.linha([Bandeira.no(p.pais, 18), Ui.rot("%s, %d anos, %s" % [Banco.pais(p.pais), Elenco.idade(m, id), med], 14 if Ui.cel else 16, Ui.CINZA)], 8)
 	if Trajetoria.morte(m, id):
 		l.get_child(1).text = "%s    ·    %d a %d    ·    Em memória" % [Banco.pais(p.pais), p.nasc, p.morte]
-	var nome := Ui.tit(p.nome, 58 if String(p.nome).length() < 22 else 44)
+	var nome := Ui.tit(p.nome, (46 if String(p.nome).length() < 20 else 36) if Ui.cel else (58 if String(p.nome).length() < 22 else 44))
 	var ofic := Ui.linha([Pecas.estrelas(m.fama(id), 18), Ui.rot(Estrelato.nome_degrau(m, id), 15, Ui.TINTA, true), Ui.rot(", ".join(ofs).capitalize(), 15, Ui.TINTA)], 12)
 	return Ui.coluna([Ui.linha([Ui.cresce(nome)]), l, ofic], 2)
 

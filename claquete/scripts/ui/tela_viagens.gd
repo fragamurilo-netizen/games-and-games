@@ -90,7 +90,7 @@ func _festivais() -> Control:
 	for x in cs:
 		mp.marcas.append({"lat": x.lat, "lon": x.lon, "r": 3.5 + float(x.peso) / 22.0 + (2.0 if x.id == c.id else 0.0), "cor": Ui.AMARELO if meus.has(x.id) else (Ui.destaque if x.id == c.id else Color("e2e8ee") if x.peso >= 84 else Ui.APAGADO.lightened(0.2)),
 			"txt": "%s\n%s, desde %d\n%s" % [x.nome, x.premio, int(x.desde), "Nesta semana" if Viagens.semanas_ate(m, x) == 0 else "Em %s" % Mundo.semanas_txt(Viagens.semanas_ate(m, x))], "acao": _escolhe.bind(x.id)})
-	return dividir(rola("fests", lado), Ui.linha([Ui.enche(Ui.coluna([mp, _festival(c, meus.get(c.id, {}))], 12)), lateral(_vencedores(c), 250)], 18), 262)
+	return mestre("fest", rola("fests", lado), Ui.linha([Ui.enche(Ui.coluna([mp, _festival(c, meus.get(c.id, {}))], 12)), lateral(_vencedores(c), 250)], 18), 262)
 
 
 static func _curto(c: Dictionary) -> String:
@@ -100,6 +100,7 @@ static func _curto(c: Dictionary) -> String:
 func _escolhe(id: String) -> void:
 	est.fest = id
 	est.fest_visto = id
+	entra()
 	refaz()
 
 

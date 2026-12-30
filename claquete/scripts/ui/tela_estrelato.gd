@@ -125,7 +125,7 @@ func _plano() -> Control:
 	if id not in v: id = v[0]
 	var lista := Ui.coluna([], 4)
 	for x in v.slice(0, 60): lista.add_child(Pecas.pessoa(m, x, jogo, "%s, fama %d" % [Estrelato.nome_degrau(m, x), int(m.fama(x))], null, 44, x == id, func(): muda("alvo", x)))
-	return dividir(rola("plano_lista", lista), rola("plano", painel(self, id)), 320)
+	return mestre("alvo", rola("plano_lista", lista), rola("plano", painel(self, id)), 320)
 
 
 ## Retrato, degraus e ações. A ficha da pessoa usa o mesmo painel.

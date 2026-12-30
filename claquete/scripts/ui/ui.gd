@@ -16,6 +16,7 @@ const MODOS := {
 		"TINTA": "24161b", "CINZA": "5e4e4f", "APAGADO": "7a6866", "VINHO2": "a8263f", "BOM": "157a45", "MEDIO": "8c5a00", "RUIM": "b92c1b", "MAR": "d3e1e8", "TERRA": "b3a896"}}
 
 static var claro := false
+static var nitidez := 1.5    ## pontos de imagem por ponto de desenho nos ícones; o celular tem tela mais fina
 static var cel := false            ## interface de celular: tela em pé, dedo no lugar do mouse
 static var calmo := false          ## menos movimento: sem transições nem retratos que falam
 static var FUNDO: Color
@@ -340,6 +341,12 @@ static func bot(txt: String, acao: Callable, principal := false) -> Button:
 	return b
 
 
+## Comando principal da tela: no celular vai para o pé preso da página ou da folha; no computador fica onde está.
+static func pe(c: Control) -> Control:
+	if cel: c.set_meta("cel_pe", true)
+	return c
+
+
 static func bot_ic(icone: String, acao: Callable, dica := "", tam := 20, txt := "") -> Button:
 	var b := bot(txt, acao)
 	b.icon = Icone.tex(icone, tam, TINTA)
@@ -366,6 +373,7 @@ static func escolha(itens: Array, atual: Variant, acao: Callable, tam := 15, que
 		b.add_theme_font_size_override("font_size", tam)
 		marca(b, v == atual)
 		h.add_child(b)
+	if cel: h.set_meta("cel_soma", true)
 	return h
 
 

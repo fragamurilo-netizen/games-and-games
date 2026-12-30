@@ -18,15 +18,17 @@ var _maquina: Font
 var _letra: Font           ## fica na variável: fonte só na função morre antes de a tela pintar
 var _sobre := ""
 var _marca := -1
+var _corre := -1.0        ## celular: 0 mostra a ponta oeste, 1 a leste
 static var _formas := {}   ## iso -> [PackedVector2Array de 0 a 1]
 static var _tri := {}
 
 
 static func novo(altura := 380.0) -> Mapa:
 	var x := Mapa.new()
-	x.custom_minimum_size = Vector2(altura * 1.4, altura)
+	x.custom_minimum_size = Vector2(200, clampf(altura * 0.6, 200.0, 268.0)) if Ui.cel else Vector2(altura * 1.4, altura)
 	x.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	x.clip_contents = true
+	if Ui.cel: x.mouse_filter = Control.MOUSE_FILTER_PASS
 	return x
 
 
@@ -54,12 +56,27 @@ static func _carrega() -> void:
 		_tri[iso] = t
 
 
+## Onde o mapa do celular abre: na marca escolhida, que é a última ou a maior.
+func _abre_em() -> float:
+	if marcas.is_empty(): return 0.42
+	var k: Dictionary = marcas[0]
+	for x in marcas: if float(x.get("r", 0.0)) >= float(k.get("r", 0.0)): k = x
+	var prop := 360.0 / 134.0 * 0.86
+	var w := maxf(size.x + 1.0, (size.y - folga) * prop)
+	return clampf((proj(k.lat, k.lon).x * w - size.x * 0.5) / (w - size.x), 0.0, 1.0)
+
+
 func _quadro() -> Rect2:
+	if Ui.cel and _corre < 0.0 and size.x > 50.0: _corre = _abre_em()
 	var prop := 360.0 / 134.0 * 0.86
 	var area := Rect2(Vector2(0, folga), size - Vector2(0, folga))
 	if papel: area = area.grow_individual(-18, -10, -18, -12)
 	var w := area.size.x
 	var h := w / prop
+	if Ui.cel and h < area.size.y:   # em pé, o mapa ocupa a altura e corre para os lados com o dedo
+		h = area.size.y
+		w = h * prop
+		return Rect2(area.position.x + (area.size.x - w) * _corre, area.position.y, w, h)
 	if h > area.size.y:
 		h = area.size.y
 		w = h * prop
@@ -181,7 +198,7 @@ func _pergaminho(q: Rect2) -> void:
 	draw_rect(Rect2(o + Vector2(-16, -30), Vector2(w + 32, 66)), Color("8a6233"), false, 2.0)
 	draw_rect(Rect2(o + Vector2(-11, -25), Vector2(w + 22, 56)), Color("8a6233", 0.6), false, 1.0)
 	draw_string(f, o, titulo, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color("4a2f16"))
-	draw_string(load("res://assets/fontes/CourierPrime.ttf"), o + Vector2(0, 20), "clique numa cidade ou num país", HORIZONTAL_ALIGNMENT_CENTER, w, 12, Color("7a5a34"))
+	draw_string(load("res://assets/fontes/CourierPrime.ttf"), o + Vector2(0, 20), "toque numa cidade ou num país" if Ui.cel else "clique numa cidade ou num país", HORIZONTAL_ALIGNMENT_CENTER, w, 12, Color("7a5a34"))
 	var c := ponto(-37.0, -14.0)
 	draw_arc(c, 23.0, 0, TAU, 40, Color("8a6233"), 1.2, true)
 	draw_arc(c, 19.0, 0, TAU, 40, Color("8a6233", 0.6), 1.0, true)
@@ -247,7 +264,32 @@ func _linha_do_voo() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
+## No celular o dedo é grosso: vale a marca mais próxima, e arrastar de lado corre o mapa.
+func _dedo(e: InputEvent) -> void:
+	if e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		var w := _quadro().size.x
+		if w > size.x + 1.0:
+			_corre = clampf(_corre - e.relative.x / (w - size.x), 0.0, 1.0)
+			queue_redraw()
+	elif e is InputEventMouseButton and e.pressed or Ui.tocou(e):
+		var perto := 26.0
+		_marca = -1
+		for i in marcas.size():
+			var d := ponto(marcas[i].lat, marcas[i].lon).distance_to(e.position)
+			if d < perto:
+				perto = d
+				_marca = i
+		_sobre = "" if _marca >= 0 else _pais_em(e.position)
+		queue_redraw()
+		if e.pressed: Ui.tocou(e)
+		elif _marca >= 0 and marcas[_marca].has("acao"): marcas[_marca].acao.call()
+		elif _sobre != "" and clique.is_valid(): clique.call(_sobre)
+
+
 func _gui_input(e: InputEvent) -> void:
+	if Ui.cel:
+		_dedo(e)
+		return
 	if e is InputEventMouseMotion:
 		var antes := [_sobre, _marca]
 		_marca = -1

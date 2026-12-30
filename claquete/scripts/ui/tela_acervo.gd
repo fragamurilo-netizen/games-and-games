@@ -37,6 +37,7 @@ func _tabua(ids: Array, w: float) -> Control:
 	for id in ids:
 		var c := _capa(id, w)
 		if c: fila.add_child(c)
+	if Ui.cel: fila = Ui.linha([InicioCel.de_lado(fila)])
 	var t := PanelContainer.new()
 	var sb := Ui.caixa(MADEIRA, 2, 0)
 	sb.border_width_top = 2
@@ -82,8 +83,9 @@ func _prateleiras() -> Control:
 	if _filtrado():
 		var n: int = est.get("n", 56)
 		var v := Acervo.prateleira(m, _pedido(n + 1))
-		if v.is_empty(): return dividir(Ui.painel(c, 14), vazio("Prateleira vazia", "Nenhuma obra com esse recorte até aqui."), 262)
-		for i in range(0, mini(n, v.size()), 9): e.add_child(_tabua(v.slice(i, mini(n, i + 9)), 126))
+		if v.is_empty(): return filtrado("Escolher na estante", Ui.painel(c, 14), vazio("Prateleira vazia", "Nenhuma obra com esse recorte até aqui."), 262)
+		var cada := 3 if Ui.cel else 9
+		for i in range(0, mini(n, v.size()), cada): e.add_child(_tabua(v.slice(i, mini(n, i + cada)), 112 if Ui.cel else 126))
 		if v.size() > n: e.add_child(Ui.bot("Mostrar mais", muda.bind("n", n + 54)))
 	else:
 		for x in Acervo.estantes(m):
@@ -93,7 +95,7 @@ func _prateleiras() -> Control:
 				est.merge({"tipo": x.o.get("tipo", "filmes"), "genero": x.o.get("genero", ""), "pais": x.o.get("pais", ""), "dec": int(x.o.get("de", 0)) / 10 * 10, "ordem": x.o.get("ordem", "fama") if x.o.get("ordem", "fama") in ["fama", "nota", "ano"] else "fama"}, true)
 				refaz()
 			e.add_child(Ui.coluna([Ui.linha([Ui.tit(x.nome, 25, Ui.destaque.lightened(0.35)), Ui.espaco(), Ui.bot("Ver todos", ir) if not x.o.has("joias") and not x.o.has("tombos") else Control.new()]), _tabua(v, 103)], 4))
-	return dividir(Ui.painel(c, 14), rola("estantes", Ui.margem(e, 0, 0, 14, 16)), 262)
+	return filtrado("Escolher na estante", Ui.painel(c, 14), rola("estantes", Ui.margem(e, 0, 0, 14, 16)), 262, int(_filtrado()))
 
 
 func _pedido(n: int) -> Dictionary:

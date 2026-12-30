@@ -448,7 +448,7 @@ func _publico() -> Control:
 	dir.add_child(_publicar())
 	dir.add_child(secao("Humor do público", _humor(ps, true)))
 	dir.add_child(secao("Assuntos do momento", _assuntos()))
-	return dividir(rola("filmes", lado), Ui.linha([Ui.enche(rola("feed|" + qual, feed)), lateral(rola("rede", dir), 380)], 20), 290)
+	return trilho("filmes", lado, Ui.linha([Ui.enche(rola("feed|" + qual, feed)), lateral(rola("rede", dir), 380)], 20), 290)
 
 
 ## Barra dividida: gostou, tanto faz, não gostou.

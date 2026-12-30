@@ -35,7 +35,7 @@ static func nova(itens: Array, atual: Variant, acao: Callable) -> Fichas:
 		for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: b.add_theme_color_override(k, c if sim else Ui.TINTA)
 		if sim: f._aberta = b
 		f._linha.add_child(b)
-	f.add_child(f._linha)
+	f.add_child(Ui.margem(f._linha, Cel.MARGEM, 0, Cel.MARGEM, 0))
 	return f
 
 

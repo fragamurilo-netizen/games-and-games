@@ -54,7 +54,10 @@ func _busca() -> Control:
 	Ui.enche(res)
 	dir.add_child(rola("gente", res))
 	if cargo == "lista": return dir
-	return dividir(_filtros(f, cargo), dir, 236)
+	if not Ui.cel: return dividir(_filtros(f, cargo), dir, 236)
+	var usados := 0
+	for k in ["ficcao", "pais", "lingua", "genero", "sexo", "i0", "i1", "f0", "f1", "fora_idade"]: usados += int(est.has(k) and str(est[k]) not in ["", "false"])
+	return filtrado("Filtros", _filtros(f, cargo), dir, 236, usados, "Ver %s" % ("mais de %d nomes" % ids.size() if ids.size() >= int(est.get("quantos", POR_VEZ)) else ("1 nome" if ids.size() == 1 else "%d nomes" % ids.size())), Ui.cresce(_campo_nome()))
 
 
 func _fortes(p: Dictionary) -> String:
@@ -78,19 +81,15 @@ func _pedido(f: Dictionary, cargo: String) -> Dictionary:
 
 func _filtros(f: Dictionary, cargo: String) -> Control:
 	var c := Ui.coluna([], 9)
-	if not f: c.add_child(Ui.bot("Camarim   ·   F3", Camarim.abrir.bind(jogo), true))
+	if not f: c.add_child(Ui.bot("Camarim" if Ui.cel else "Camarim   ·   F3", func():
+		if Ui.cel: jogo._fecha_camada()
+		Camarim.abrir(jogo), not Ui.cel))
 	var fic := CheckBox.new()
 	fic.text = "Só artistas fictícios"
 	fic.button_pressed = est.get("ficcao", false)
 	fic.toggled.connect(func(v): _filtra("ficcao", v))
 	c.add_child(fic)
-	var tx := LineEdit.new()
-	tx.placeholder_text = "Buscar pelo nome"
-	tx.text = est.get("texto", "")
-	tx.clear_button_enabled = true
-	tx.text_submitted.connect(func(t): est.texto = t; est.quantos = POR_VEZ; refaz())
-	tx.text_changed.connect(func(t): if t == "" and est.get("texto", "") != "": est.texto = ""; refaz())
-	c.add_child(tx)
+	if not Ui.cel: c.add_child(_campo_nome())
 	c.add_child(_rotulo("Ordenar por"))
 	var ch := "ordem_f" if f else "ordem"
 	var ords := ([["encaixe", "Encaixe no papel"]] if f else []) + ORDENS
@@ -124,6 +123,16 @@ func _filtros(f: Dictionary, cargo: String) -> Control:
 		for k in ["ficcao", "texto", "pais", "lingua", "genero", "sexo", "i0", "i1", "f0", "f1", "fora_idade", "livre", "quantos"]: est.erase(k)
 		refaz()))
 	return rola("filtros", c)
+
+
+func _campo_nome() -> LineEdit:
+	var tx := LineEdit.new()
+	tx.placeholder_text = "Buscar pelo nome"
+	tx.text = est.get("texto", "")
+	tx.clear_button_enabled = true
+	tx.text_submitted.connect(func(t): est.texto = t; est.quantos = POR_VEZ; refaz())
+	tx.text_changed.connect(func(t): if t == "" and est.get("texto", "") != "": est.texto = ""; refaz())
+	return tx
 
 
 func _rotulo(t: String) -> Label:

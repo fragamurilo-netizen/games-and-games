@@ -309,7 +309,7 @@ func _historia() -> Control:
 	if k not in cats: k = cats[0]
 	var h := Premios.historia(m, c, k)
 	var cab: Control = Ui.escolha(cats.map(func(x): return [x, _maius(Banco.categorias[x])]), k, func(v): muda("cat", v), 13, true) if cats.size() > 1 else Ui.tit(c.get("premio", c.nome), 28)
-	return dividir(rola("hs", lado), Ui.linha([Ui.enche(Ui.coluna([cab, Ui.enche(rola("hist|%s|%s" % [c.id, k], _mural(h, k)))], 10), 1.0), _recordes(c, k, h)], 22), 196)
+	return trilho("hs", lado, Ui.linha([Ui.enche(Ui.coluna([cab, Ui.enche(rola("hist|%s|%s" % [c.id, k], _mural(h, k)))], 10), 1.0), _recordes(c, k, h)], 22), 196)
 
 
 static func _maius(t: String) -> String:

@@ -28,7 +28,7 @@ func _escolhe() -> void:
 
 func topo() -> Control:
 	_escolhe()
-	if f.is_empty(): return null
+	if f.is_empty() or (Ui.cel and not est.get("_dentro", false)): return null
 	var a: Array = ABAS[_grupo()]
 	return abas("aba", a, a[0][0])
 
@@ -40,6 +40,7 @@ func monta() -> Control:
 	var lista := Ui.coluna([], 4)
 	var meus := m.meus().filter(func(x): return x.fase != "cancelado")
 	meus.sort_custom(func(a, b): return [a.fase == "catalogo", -a.criado] < [b.fase == "catalogo", -b.criado] if (a.fase == "catalogo") == (b.fase == "catalogo") else b.fase == "catalogo")
+	if Ui.cel and not est.get("_dentro", false): return _meus_cel(meus)
 	for x in meus: lista.add_child(_item(x))
 	var corpo_: Control
 	match est.get("aba", "geral"):
@@ -56,7 +57,44 @@ func monta() -> Control:
 		"critica": corpo_ = FilmeBalanco.criticas(self, f)
 		"salas": corpo_ = FilmeBalanco.salas(self, f)
 		_: corpo_ = _geral()
-	return dividir(rola("filmes", lista), Ui.coluna([_cabeca(), Ui.enche(corpo_)], 14), 266)
+	return mestre("filme", rola("filmes", lista), Ui.coluna([_cabeca(), Ui.enche(corpo_)], 14), 266)
+
+
+## Celular: todos os filmes da casa, os vivos em cartões grandes e o catálogo em prateleira de capas.
+func _meus_cel(meus: Array) -> Control:
+	_chave_item = "filme"
+	var c := Ui.coluna([], 10)
+	var vivos := meus.filter(func(x): return x.fase != "catalogo")
+	var velhos := meus.filter(func(x): return x.fase == "catalogo")
+	var abre := func(x): return func():
+		jogo.filme_sel = x.id
+		est.aba = ""
+		entra()
+		jogo.atualizar()
+	if vivos: c.add_child(InicioCel.titulo("Em andamento"))
+	for x in vivos:
+		var s := Hud.situacao(m, x)
+		var nome := Ui.tit(x.titulo, 27)
+		nome.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nome.max_lines_visible = 2
+		nome.add_theme_constant_override("line_spacing", -6)
+		var quem: String = m.pessoa(x.equipe.direcao.id).nome if x.equipe.direcao.id else ""
+		var tx := Ui.coluna([Ui.linha([Pecas.tarja(x.genero), Ui.cresce(Ui.corta(Ui.rot(quem, 13, Ui.CINZA)))], 8), nome, Ui.rot(s.txt, 14, s.cor, true, true)], 3)
+		tx.add_child(Ui.barra(s.pct, s.cor, 6))
+		Ui.cresce(tx)
+		tx.size_flags_vertical = SIZE_SHRINK_CENTER
+		c.add_child(Ui.clicavel(Ui.linha([Poster.novo(m, x, 82), tx, Icone.no("avante", 15, Ui.APAGADO)], 13), abre.call(x), false, 10, Ui.PAINEL))
+	c.add_child(Ui.pe(Ui.bot_ic("mais", jogo.ir.bind("roteiros"), "", 18, "Novo projeto")))
+	if velhos:
+		c.add_child(Ui.margem(InicioCel.titulo("Catálogo da casa", Ui.rot("%d" % velhos.size(), 15, Ui.CINZA)), 0, 10, 0, 0))
+		var g := Ui.grade(3, [], 10)
+		for x in velhos:
+			var o := m.obra(x.id)
+			var lucro := m.lucro(x)
+			g.add_child(Ui.cresce(Ui.clicavel(Ui.coluna([Poster.novo(m, x, 110), Ui.corta(Ui.rot(x.titulo, 13, Ui.TINTA, true)), Ui.linha([Ui.rot(str(o.ano), 12, Ui.CINZA), Ui.espaco(), Ui.rot(m.dinheiro(lucro), 12, Ui.BOM if lucro > 0.0 else Ui.RUIM, true)], 4)], 2), abre.call(x), false, 4)))
+		for q in g.get_children(): q.set_meta("cel_quer", 118.0)
+		c.add_child(g)
+	return c
 
 
 func _item(x: Dictionary) -> Control:
@@ -65,11 +103,12 @@ func _item(x: Dictionary) -> Control:
 	if x.fase in Producao.FASES: tx.add_child(Ui.barra(s.pct, s.cor, 5))
 	Ui.cresce(tx)
 	tx.size_flags_vertical = SIZE_SHRINK_CENTER
-	return Ui.clicavel(Ui.linha([Poster.novo(m, x, 38), tx], 10), func(): jogo.filme_sel = x.id; jogo.atualizar(), x.id == f.id, 5)
+	return Ui.clicavel(Ui.linha([Poster.novo(m, x, 38), tx], 10), func(): jogo.filme_sel = x.id; entra(); jogo.atualizar(), x.id == f.id, 5)
 
 
 func _cabeca() -> Control:
 	var s := Hud.situacao(m, f)
+	if Ui.cel: return _cabeca_cel(s)
 	var pro: Dictionary = m.pessoa(f.equipe.direcao.id) if f.equipe.direcao.id else {}
 	var nome := Ui.linha([Ui.tit(f.titulo, 50)], 12)
 	if f.fase not in ["cartaz", "catalogo"]:
@@ -86,6 +125,30 @@ func _cabeca() -> Control:
 		if f.receita > 0: nums.add_child(Pecas.numero(m.dinheiro(f.receita), "recebido", Ui.TINTA, 32))
 		if f.fase in Producao.FASES: nums.add_child(Pecas.numero(m.dinheiro(m.comprometido()), "ainda a pagar no estúdio", Ui.MEDIO, 32))
 	return Ui.linha([Poster.novo(m, f, 72), Ui.cresce(tx), nums], 16)
+
+
+func _cabeca_cel(s: Dictionary) -> Control:
+	var nome := Ui.tit(f.titulo, 36 if String(f.titulo).length() < 24 else 29)
+	nome.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	nome.add_theme_constant_override("line_spacing", -7)
+	var l := Ui.linha([Ui.cresce(nome)], 6)
+	if f.fase not in ["cartaz", "catalogo"]:
+		var lap := Ui.bot_ic("lapis", func(): Caderno.titulos(jogo, f, f.titulo, func(t): m.renomear(f, t); m.salvar(); jogo.atualizar()), "Mudar o título", 16)
+		lap.size_flags_vertical = SIZE_SHRINK_BEGIN
+		l.add_child(lap)
+	var tx := Ui.coluna([l, Ui.linha([Pecas.tarja(f.genero), Ui.cresce(Ui.corta(Ui.rot("de " + m.pessoa(f.equipe.direcao.id).nome if f.equipe.direcao.id else "sem direção", 14, Ui.CINZA)))], 8), Ui.rot(s.txt, 14, s.cor, true, true)], 4)
+	Ui.cresce(tx)
+	tx.size_flags_vertical = SIZE_SHRINK_CENTER
+	var livre: float = m.estudio.caixa - m.comprometido()
+	var ns := []
+	if f.fase == "desenvolvimento": ns = [[Producao.custo_total(f), "custo previsto", Ui.TINTA], [livre, "livre no caixa", Ui.BOM if livre > Producao.custo_total(f) else Ui.RUIM]]
+	else:
+		ns = [[f.gasto, "gasto", Ui.TINTA]]
+		if f.receita > 0: ns.append([f.receita, "recebido", Ui.BOM if f.receita > f.gasto else Ui.TINTA])
+		if f.fase in Producao.FASES: ns.append([m.comprometido(), "ainda a pagar", Ui.MEDIO])
+	var nums := Ui.linha([], 8)
+	for n in ns: nums.add_child(Ui.cresce(Pecas.numero(m.dinheiro(n[0]), n[1], n[2], 25)))
+	return Ui.painel(Ui.coluna([Ui.linha([Poster.novo(m, f, 88), tx], 13), nums], 10), 12)
 
 
 ## Faz, salva, avisa e redesenha.
@@ -128,7 +191,7 @@ func _geral() -> Control:
 	sinal.disabled = falta != ""
 	sinal.add_theme_font_size_override("font_size", 20)
 	var motivo := Ui.rot(falta if falta else "Tudo pronto. O gasto começa nesta semana.", 14, Ui.RUIM if falta else Ui.BOM, false, true)
-	var esq := Ui.coluna([rola("itens", c), Ui.coluna([sinal, motivo], 4)], 10)
+	var esq := Ui.coluna([rola("itens", c), Ui.pe(Ui.coluna([sinal, motivo], 4))], 10)
 	var p := Producao.prazos(m, f)
 	var tot: int = int(p.pre) + int(p.filmagem) + int(p.pos)
 	var dir := Ui.coluna([], 16)
@@ -218,7 +281,7 @@ func _linha_tempo(p: Dictionary, onde := -1.0) -> Control:
 # ---------------------------------------------------------------- roteiro
 
 func _roteiro() -> Control:
-	var folha := Pecas.folha(FolhaRoteiro.monta(m, f), 30)
+	var folha := Pecas.folha(FolhaRoteiro.monta(m, f), 18 if Ui.cel else 30)
 	var dir := Ui.coluna([], 10)
 	dir.custom_minimum_size.x = 340
 	if f.fase == "desenvolvimento":
@@ -256,7 +319,7 @@ func _equipe() -> Control:
 			col.add_child(Ui.painel(barra, 9, Ui.sup("192e34")))
 	if pode:
 		var falta := Producao.falta(f)
-		col.add_child(Ui.linha([Ui.cresce(Ui.rot("Clique num cargo para procurar alguém e negociar." if falta else "Equipe fechada. Dá para trocar pagando 10% do cachê.", 15, Ui.CINZA)),
+		col.add_child(Ui.linha([Ui.cresce(Ui.rot(("Toque" if Ui.cel else "Clique") + " num cargo para procurar alguém e negociar." if falta else "Equipe fechada. Dá para trocar pagando 10% do cachê.", 15, Ui.CINZA)),
 			Ui.bot_ic("dado", func(): Sorteio.nomes_novos(m, f); m.salvar(); jogo.atualizar(), "Batizar todas as personagens de novo", 17, "Sortear nomes"),
 			Ui.bot("Contratar todos de uma vez", Escalacao.abre.bind(jogo, f), true)]))
 	col.add_child(Ui.linha([Ui.enche(rola("vagas", vagas)), Ui.larg(rola("grupo", ElencoGrupo.monta(self, f, pode)), 290)], 18))

@@ -20,7 +20,7 @@ static func monta(t: Tela, f: Dictionary) -> Control:
 	var sit := "próxima da fila" if k == vez and int(c.filmada) < 0 else ("nota %d" % int(c.nota) if int(c.filmada) >= 0 else "a filmar")
 	var tx := Ui.coluna([Ui.corta(Ui.rot("%d / %d   %s" % [k + 1, f.cenas.size(), c.nome], 17, Ui.TINTA, true)), Ui.corta(Ui.rot(("Externa" if c.ext else "Interna") + (" à noite" if c.noite else " de dia") + " · " + sit, 14, Ui.CINZA))], 0)
 	var troca := Ui.bot("Bastidores" if monitor else "Ver pela lente", func(): t.muda("monitor", not monitor))
-	var base := Ui.linha([Ui.bot_ic("voltar", ir.bind(-1), "Cena anterior", 18), Ui.bot_ic("avante", ir.bind(1), "Próxima cena", 18), Ui.cresce(tx), troca], 7)
+	var base: Control = Ui.linha([Ui.bot_ic("voltar", ir.bind(-1), "Cena anterior", 18), Ui.bot_ic("avante", ir.bind(1), "Próxima cena", 18), Ui.cresce(tx), troca], 7)
 	var ambiente := Button.new()
 	ambiente.text = "Ouvir set"
 	ambiente.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -40,13 +40,23 @@ static func monta(t: Tela, f: Dictionary) -> Control:
 			gravador.play()
 			ambiente.text = "Silenciar")
 	base.add_child(ambiente)
+	if Ui.cel:
+		palco.custom_minimum_size = Vector2(0, 216 if monitor else 300)
+		base = _base_cel(base, tx, troca, ambiente)
 	var esq := Ui.coluna([palco, base, Ui.rot(c.texto, 15, Ui.TINTA, false, true)], 8)
 	var escolhas := Ui.coluna([], 7)
 	if not monitor: escolhas.add_child(visor(t, f, k, 480, {"livre": true}, 172))
 	escolhas.add_child(direcao(t, f, k))
-	var dir := Ui.coluna([Tela.rola("controle", escolhas), comando(t, f, k)], 7)
+	var dir := Ui.coluna([Tela.rola("controle", escolhas), Ui.pe(comando(t, f, k))], 7)
 	dir.custom_minimum_size.x = 324
 	return Ui.linha([Ui.enche(esq, 2.0), dir], 16)
+
+
+static func _base_cel(base: Control, tx: Control, troca: Control, ambiente: Control) -> Control:
+	var v := base.get_children()
+	for x in v: base.remove_child(x)
+	base.free()
+	return Ui.coluna([Ui.linha([v[0], Ui.cresce(tx), v[1]], 10), Ui.linha([Ui.cresce(troca), Ui.cresce(ambiente)], 8)], 9)
 
 
 static func visor(t: Tela, f: Dictionary, k: int, largura: int, op := {}, altura := 0) -> Control:
@@ -78,10 +88,12 @@ static func direcao(t: Tela, f: Dictionary, k: int) -> Control:
 		var ks := op.keys()
 		var o := Ui.opcoes(op.values(), ks.find(d[chave]), func(i): muda.call(chave, ks[i]))
 		o.clip_text = true
+		if Ui.cel: return Ui.cresce(Ui.coluna([Ui.rot(nome, 13, Ui.CINZA), o], 1))
 		return Ui.linha([Ui.larg(Ui.rot(nome, 14, Ui.CINZA), 98), Ui.cresce(o)], 6)
-	var col := Ui.coluna([], 6)
+	var fora := Ui.coluna([], 8)
+	var col: Container = Ui.grade(2, [], 8) if Ui.cel else fora
 	var titulo := "REFILMAGEM" if c.filmada >= 0 else "DIREÇÃO"
-	col.add_child(Ui.linha([Ui.cresce(Ui.rot(titulo, 14, Ui.TINTA, true)), Ui.bot("Storyboard", func(): t.est.cena = k; t.muda("aba", "cenas"))]))
+	fora.add_child(Ui.linha([Ui.cresce(Ui.rot(titulo, 14, Ui.TINTA, true)), Ui.bot("Storyboard", func(): t.est.cena = k; t.muda("aba", "cenas"))]))
 	var planos: Dictionary = Producao.Negativo.PLANOS.duplicate()
 	if c.quem.size() < 2:
 		planos.erase("dois")
@@ -91,7 +103,8 @@ static func direcao(t: Tela, f: Dictionary, k: int) -> Control:
 	if d.plano == "detalhe": aviso = "O público vê a pista junto com a personagem."
 	elif d.plano == "cobertura": aviso = "Uma diária a mais. A ilha escolhe quando mostrar a pista."
 	if d.plano in ["close", "detalhe", "cobertura"]:
-		col.add_child(Ui.rot(aviso, 14, Ui.MEDIO, false, true))
+		fora.add_child(Ui.rot(aviso, 14, Ui.MEDIO, false, true))
+	if Ui.cel: fora.add_child(col)
 	if c.quem.size() >= 2:
 		var pessoas := {}
 		for i in c.quem.size(): pessoas[i] = Nomes.chama(f.papeis[c.quem[i]])
@@ -113,9 +126,9 @@ static func direcao(t: Tela, f: Dictionary, k: int) -> Control:
 		m.salvar()
 		t.refaz())
 	o.clip_text = true
-	col.add_child(Ui.linha([Ui.larg(Ui.rot("Abordagem", 14, Ui.CINZA), 98), Ui.cresce(o)], 6))
-	if c.abordagem == "": col.add_child(Ui.rot("Ao avançar, a direção escolhe a abordagem e seus custos. Defina uma para filmar agora.", 13, Ui.CINZA, false, true))
-	return col
+	col.add_child(Ui.coluna([Ui.rot("Abordagem", 13, Ui.CINZA), o], 1) if Ui.cel else Ui.linha([Ui.larg(Ui.rot("Abordagem", 14, Ui.CINZA), 98), Ui.cresce(o)], 6))
+	if c.abordagem == "": fora.add_child(Ui.rot("Ao avançar, a direção escolhe a abordagem e seus custos. Defina uma para filmar agora.", 13, Ui.CINZA, false, true))
+	return fora
 
 
 static func comando(t: Tela, f: Dictionary, k: int) -> Control:

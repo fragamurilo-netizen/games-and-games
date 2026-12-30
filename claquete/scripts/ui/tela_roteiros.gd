@@ -28,11 +28,11 @@ func _venda() -> Control:
 	if not rs.any(func(r): return r.id == est.get("sel", "")): est.sel = rs[0].id if rs else ""
 	var g := Ui.coluna([], 10)
 	for r in rs: g.add_child(_pasta(r))
-	var esq := Ui.coluna([Ui.linha([Ui.rot("Ordenar", 14, Ui.CINZA), Ui.escolha([[0, "Leitura"], [1, "Apelo"], [2, "Preço"], [3, "Mais novos"]], est.get("ordem", 0), func(v): muda("ordem", v), 13)], 8), rola("lista", g)], 10)
+	var esq := Ui.coluna([Ui.linha(([] if Ui.cel else [Ui.rot("Ordenar", 14, Ui.CINZA)]) + [Ui.escolha([[0, "Leitura"], [1, "Apelo"], [2, "Preço"], [3, "Mais novos"]], est.get("ordem", 0), func(v): muda("ordem", v), 13)], 8), rola("lista", g)], 10)
 	var sel := {}
 	for r in rs: if r.id == est.sel: sel = r
 	var dir: Control = vazio("Mesa vazia", "Os agentes trazem textos novos toda quinzena.") if sel.is_empty() else _aberto(sel)
-	return dividir(esq, dir, 420)
+	return mestre("sel", esq, dir, 420)
 
 
 func _pasta(r: Dictionary) -> Control:
@@ -43,11 +43,15 @@ func _pasta(r: Dictionary) -> Control:
 	var tx := Ui.coluna([Pecas.maquina_forte(r.titulo, 17), Pecas.maquina("%s. %s" % [Pecas.generos(r), m.pessoa(r.autor).nome if r.autor != "" else "sem assinatura"], 13, Pecas.CINZA_PAPEL)], 2)
 	Ui.cresce(tx)
 	for l in tx.get_children(): Ui.corta(l)
+	if Ui.cel:
+		var t: Label = tx.get_child(0)
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		t.max_lines_visible = 2
 	tx.size_flags_vertical = SIZE_SHRINK_CENTER
 	var nota := Ui.tit(str(r.leitura.geral), 36, Ui.cor_nota(r.leitura.geral).darkened(0.5))
 	var pr := Pecas.maquina_forte(m.dinheiro(r.preco), 14, Color("8a3b2a") if r.preco > m.estudio.caixa else Pecas.TINTA_PAPEL)
 	var l := Ui.linha([tarja, tx, Ui.coluna([Ui.ao_lado(nota), Ui.ao_lado(pr)], -4)], 12)
-	var sim: bool = est.sel == r.id
+	var sim: bool = est.sel == r.id and not Ui.cel
 	var p := Ui.clicavel(l, func(): muda("sel", r.id), sim, 10, Color("d9ccac"))
 	var s := Ui.caixa(Pecas.PAPEL if sim else Color("d9ccac"), 2, 10, Ui.destaque if sim else Color("a8976f"))
 	if sim: s.set_border_width_all(3)
@@ -64,13 +68,13 @@ func _aberto(r: Dictionary) -> Control:
 			jogo.abrir_filme(f.id), true)
 	b.disabled = falta > 0
 	b.tooltip_text = "Faltam %s no caixa" % m.dinheiro(falta) if falta > 0 else ""
-	var folha := Pecas.folha(FolhaRoteiro.monta(m, r), 30)
+	var folha := Pecas.folha(FolhaRoteiro.monta(m, r), 18 if Ui.cel else 30)
 	return Ui.linha([Ui.enche(rola("texto", Ui.margem(folha, 6, 4, 10, 12))), _mercado(r, b)], 16)
 
 
 ## O que o texto promete na ponta do lápis: público, custo e procura.
 func _mercado(r: Dictionary, b: Control) -> Control:
-	var c := Ui.coluna([b], 12)
+	var c := Ui.coluna([Ui.pe(b)], 12)
 	c.custom_minimum_size.x = 268
 	var rasc := {"genero": r.genero, "genero2": r.genero2, "epoca": r.epoca, "formato": Producao.formato_padrao(m), "tecnica": "live", "locais": []}
 	c.add_child(Pecas.numero(m.dinheiro(Producao.orc_ideal(m, rasc)), "verba que conta bem esta história", Ui.TINTA, 34))
@@ -182,7 +186,7 @@ func _pedido(o: Dictionary) -> Control:
 	var busca := LineEdit.new()
 	busca.placeholder_text = "Procurar roteirista"
 	busca.text_submitted.connect(func(t): est.autores = Elenco.procurar(m, {"cargo": "roteiro", "texto": t, "quantos": 40}) if t.strip_edges() else []; refaz())
-	var x := Ui.coluna([Pecas.folha(c, 20), b, Ui.tit("Quem escreve", 24, Ui.destaque.lightened(0.3)), busca, rola("autores", lista)], 12)
+	var x := Ui.coluna([Pecas.folha(c, 20), Ui.pe(b), Ui.tit("Quem escreve", 24, Ui.destaque.lightened(0.3)), busca, rola("autores", lista)], 12)
 	x.custom_minimum_size.x = 440
 	return x
 
@@ -304,7 +308,7 @@ func _surpresa() -> Control:
 		if preso: linha.add_theme_stylebox_override("panel", Ui.caixa(Color(Ui.destaque, 0.16), 4, 8, Color(Ui.destaque, 0.75)))
 		pcs.add_child(linha)
 	pcs.add_child(Ui.linha([Ui.cresce(Ui.bot("Prender tudo", func(): est.travas = Sorteio.PECAS.map(func(q): return q[0]); refaz())), Ui.cresce(Ui.bot("Soltar tudo", func(): est.travas = []; refaz()))], 6))
-	pcs.add_child(Ui.rot("Clique no nome para escolher à mão. O cadeado segura a escolha quando você sorteia o resto.", 13, Ui.CINZA, false, true))
+	pcs.add_child(Ui.rot(("Toque" if Ui.cel else "Clique") + " no nome para escolher à mão. O cadeado segura a escolha quando você sorteia o resto.", 13, Ui.CINZA, false, true))
 	var antigas: Array = est.get("ideias", [])
 	var volta := Ui.bot_ic("voltar", func():
 		est.ideia = antigas.pop_front()
@@ -334,7 +338,9 @@ func _surpresa() -> Control:
 		var lap := P.bot_papel("", func(): Caderno.gente(jogo, {"iso": p.get("iso", r.pais), "sexo": p.sexo, "epoca": r.epoca, "idade": (int(p.idade_min) + int(p.idade_max)) / 2, "atual": p.nome}, func(nome, iso): m.batizar(r, i, nome, iso); refaz()))
 		lap.icon = Icone.tex("lapis", 14, P.TINTA_PAPEL)
 		lap.tooltip_text = "Escrever o nome"
-		c.add_child(Ui.linha([Bandeira.no(p.iso, 13), Ui.larg(P.maquina_forte(p.nome, 16), 200), Ui.cresce(P.maquina("%s, %d a %d anos, %s." % [Conjunto.funcao(r, i), p.idade_min, p.idade_max, tr], 14, P.CINZA_PAPEL)), d, lap], 7))
+		var quem_e := P.maquina("%s, %d a %d anos, %s." % [Conjunto.funcao(r, i), p.idade_min, p.idade_max, tr], 14, P.CINZA_PAPEL)
+		if Ui.cel: c.add_child(Ui.linha([Ui.cresce(Ui.coluna([Ui.linha([Bandeira.no(p.iso, 13), Ui.cresce(Ui.corta(P.maquina_forte(p.nome, 16)))], 7), quem_e], 1)), d, lap], 6))
+		else: c.add_child(Ui.linha([Bandeira.no(p.iso, 13), Ui.larg(P.maquina_forte(p.nome, 16), 200), Ui.cresce(quem_e), d, lap], 7))
 	c.add_child(FolhaRoteiro._titulo("Cenas que definem o filme"))
 	for k in r.cenas.size(): c.add_child(FolhaRoteiro._par(Ui.larg(P.maquina_forte("%d." % (k + 1), 15, P.CINZA_PAPEL), 26), P.maquina("%s. %s" % [r.cenas[k].nome, r.cenas[k].texto], 14)))
 	# quem escreve e quanto custa
@@ -354,4 +360,11 @@ func _surpresa() -> Control:
 	var ls := Ui.coluna([Ui.clicavel(Ui.linha([Ui.cresce(Ui.rot("Sala de roteiristas da casa", 15, Ui.TINTA, true)), Ui.rot(m.dinheiro(m.custo_encomenda("")), 14, Ui.CINZA)]), func(): muda("autor", ""), est.autor == "")], 2)
 	for id in ks.slice(0, 14): ls.add_child(Pecas.pessoa(m, id, jogo, "forte em " + Banco.genero(m.pessoa(id).fortes[0]).to_lower() if m.pessoa(id).fortes else "", Ui.rot(m.dinheiro(m.custo_encomenda(id)), 14, Ui.CINZA), 40.0, est.autor == id, muda.bind("autor", id)))
 	lado.add_child(rola("quem", ls))
+	if Ui.cel:     # o papel primeiro; as peças ficam numa folha e os dois comandos no pé
+		var sorteia: Control = esq.get_child(0)
+		esq.remove_child(sorteia)
+		lado.remove_child(b)
+		Ui.pe(sorteia)
+		var corpo_ := Ui.coluna([sorteia, Pecas.folha(c, 18), lado, Ui.pe(b)], 16)
+		return filtrado("Escolher as peças", esq, corpo_, 0, travas.size(), "Ver a proposta")
 	return Ui.linha([lateral(esq, 360), Ui.enche(rola("proposta", Ui.margem(Pecas.folha(c, 30), 6, 4, 10, 12))), lateral(lado, 300)], 16)

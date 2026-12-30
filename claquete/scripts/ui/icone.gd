@@ -3,6 +3,7 @@ extends RefCounted
 ## Ícones de linha, 24 por 24, desenhados para o jogo. Icone.no("play", 20, cor) devolve um TextureRect.
 
 const L := {
+	"ajustes": "M4 7h9 M18 7h2 M15.500 4.700a2.300 2.300 0 1 0 0.010 0Z M4 16.500h3 M12 16.500h8 M9.500 14.200a2.300 2.300 0 1 0 0.010 0Z",
 	"lua": "M19.5 14.5 A8 8 0 1 1 10 4 A6.300 6.300 0 0 0 19.5 14.5 Z", "sol": "M12 8a4 4 0 1 0 0.010 0Z M12 2.500v2.500 M12 19v2.500 M2.500 12h2.500 M19 12h2.500 M5.300 5.300l1.700 1.700 M17 17l1.700 1.700 M18.700 5.300l-1.700 1.700 M7 17l-1.700 1.700",
 	"lote": "M12 3.500 L21 8.500 L12 13.500 L3 8.500 Z M3 12.500 L12 17.500 L21 12.500 M3 16.500 L12 21.500 L21 16.500", "selo": "M12 2.800 L14.700 5 L18.200 4.800 L18.900 8.200 L21.700 10.300 L20.200 13.500 L20.700 17 L17.300 17.900 L15.200 20.700 L12 19.300 L8.800 20.700 L6.700 17.900 L3.300 17 L3.800 13.500 L2.300 10.300 L5.100 8.200 L5.800 4.800 L9.300 5 Z M8.500 12 L11 14.500 L15.500 9.500",
 	"faisca": "F M12 2 L14 9.500 L21.500 12 L14 14.500 L12 22 L10 14.500 L2.500 12 L10 9.500 Z",
@@ -35,7 +36,7 @@ static func tex(nome: String, tam := 20, cor := Color.WHITE) -> Texture2D:
 			d = d.substr(2)
 		var est := 'fill="%s"' % Svg.hexa(cor) if cheio else 'fill="none" stroke="%s" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"' % Svg.hexa(cor)
 		var im := Image.new()
-		im.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="%s" %s fill-opacity="%s" stroke-opacity="%s"/></svg>' % [d, est, Svg.g(cor.a), Svg.g(cor.a)], tam * 1.5 / 24.0)
+		im.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="%s" %s fill-opacity="%s" stroke-opacity="%s"/></svg>' % [d, est, Svg.g(cor.a), Svg.g(cor.a)], tam * Ui.nitidez / 24.0)
 		im.fix_alpha_edges()
 		return im, true)
 

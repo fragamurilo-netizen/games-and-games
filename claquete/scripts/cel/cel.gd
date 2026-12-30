@@ -39,6 +39,7 @@ static func mede(janela: Window) -> void:
 	var base := Vector2i(int(largura), int(largura * 1.55))
 	if janela.content_scale_size != base: janela.content_scale_size = base
 	var k := minf(px.x / base.x, px.y / base.y) * janela.content_scale_factor
+	Ui.nitidez = clampf(k, 1.5, 3.2)
 	if _forca.x >= 0.0:
 		topo = _forca.x
 		pe = _forca.y
@@ -59,6 +60,18 @@ static func aperta(p: Control, normal: StyleBox, fundo: StyleBox) -> void:
 	p.gui_input.connect(func(e):
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT: p.add_theme_stylebox_override("panel", fundo if e.pressed else normal)
 		elif e is InputEventMouseMotion and Ui._dedo.distance_to(e.global_position) > FOLGA: p.add_theme_stylebox_override("panel", normal))
+
+
+## Tira do conteúdo o que foi marcado com Ui.pe(), para prender no pé.
+static func tira_pe(raiz: Node) -> Control:
+	var v := raiz.find_children("*", "Control", true, false).filter(func(c): return c.has_meta("cel_pe") and not c.is_queued_for_deletion())
+	if raiz.has_meta("cel_pe") or v.is_empty(): return null
+	var c := Ui.coluna([], 7)
+	for x in v:
+		x.get_parent().remove_child(x)
+		x.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		c.add_child(x)
+	return c
 
 
 # ---------------------------------------------------------------- medida confortável
@@ -85,6 +98,11 @@ static func quer(no: Control) -> float:
 			s += quer(c)
 			n += 1
 		return maxf(dela, s + maxi(0, n - 1) * no.get_theme_constant("separation"))
+	if no is OptionButton: return maxf(dela, 128.0)
+	if no.has_meta("cel_soma"):      # fileira de escolhas: quer caber inteira numa linha
+		var s := 0.0
+		for c in no.get_children(): s += c.get_combined_minimum_size().x
+		return s + (no.get_child_count() - 1) * no.get_theme_constant("h_separation")
 	if no is GridContainer:
 		var cols := []
 		cols.resize(no.columns)
@@ -129,6 +147,9 @@ static func cabe(no: Control, w: float) -> void:
 		if no.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED: return
 		for c in no.get_children(): if c is Control: cabe(c, w)
 		return
+	if no.has_meta("cel_soma"):
+		no.custom_minimum_size.x = floorf(minf(quer(no), w))
+		return
 	if no is GridContainer: _grade(no, w)
 	elif no is BoxContainer and not no.vertical and not no is HBoxContainer: _linha(no, w)
 	elif no is HBoxContainer: _reparte(no, w)
@@ -158,7 +179,17 @@ static func _linha(no: BoxContainer, w: float) -> void:
 		_reparte(no, w)
 		return
 	var fs := no.get_children().filter(func(c): return c is Control and c.visible)
-	var miudos := fs.size() > 2 and fs.all(func(c): return (c is Button or c is PanelContainer or c is Label or c is TextureRect or _vao(c) or quer(c) < w * 0.45) and quer(c) < w * 0.62)
+	# título comprido com um botãozinho ao lado: o título quebra e o botão continua no canto
+	var textos := fs.filter(func(c): return c is Label)
+	if textos.size() == 1 and fs.size() > 1:
+		var resto := 0.0
+		for c in fs: if c != textos[0] and not _vao(c): resto += quer(c) + no.get_theme_constant("separation")
+		if resto < w * 0.45 and not fs.any(func(c): return c != textos[0] and c.size_flags_horizontal & Control.SIZE_EXPAND and not _vao(c)):
+			for c in fs: if _vao(c): c.visible = false
+			textos[0].autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			textos[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			return
+	var miudos := fs.size() > 2 and not fs.any(func(c): return c.has_meta("cel_soma")) and fs.all(func(c): return (c is Button or c is PanelContainer or c is Label or c is TextureRect or _vao(c) or quer(c) < w * 0.45) and quer(c) < w * 0.62)
 	if miudos and not no.has_meta("cel_coluna"):
 		_desce(no, fs, w)
 		return

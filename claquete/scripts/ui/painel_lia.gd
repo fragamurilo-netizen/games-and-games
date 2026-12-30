@@ -147,7 +147,8 @@ func _ir(lugar: String, aba_: String, filme: String, sel: String) -> void:
 	if aba_: jogo.estado(lugar).aba = aba_
 	if sel: jogo.estado(lugar).sel = sel
 	fecha()
-	jogo.ir(lugar)
+	if sel or (filme and lugar == "filmes"): jogo.ir_dentro(lugar)
+	else: jogo.ir(lugar)
 
 
 func _piloto() -> Control:

@@ -3,7 +3,8 @@ extends VBoxContainer
 ## Contratar todo mundo de uma vez: um nome por cargo vazio, no estilo escolhido. O cadeado segura quem agradou,
 ## a seta traz a próxima opção e um botão só fecha todos os contratos.
 
-const W := 128.0
+static var W: float:
+	get: return 170.0 if Ui.cel else 128.0
 var jogo
 var m: Mundo
 var f: Dictionary
@@ -37,7 +38,7 @@ func _mostra() -> void:
 	var abertos := listas.keys().filter(_vale)
 	var total := 0.0
 	for c in fora: if _vale(c): total += fora[c].pede
-	add_child(Ui.linha([Ui.cresce(Ui.tit("Contratar para %s" % f.titulo, 40)), Ui.bot_ic("fechar", jogo._fecha_camada, "Fechar (Esc)", 18)]))
+	add_child(Ui.linha([Ui.cresce(Ui.tit("Contratar para %s" % f.titulo, 40)), Ui.bot_ic("fechar", jogo._fecha_camada, "Fechar", 18)]))
 	var est := Ui.fluxo([], 7)
 	for k in Atalhos.ESTILOS:
 		var b := Ui.bot(Atalhos.ESTILOS[k][0], func():
@@ -53,15 +54,23 @@ func _mostra() -> void:
 	var g := Ui.fluxo([], 12)
 	for c in abertos: g.add_child(_carta(c))
 	var r := Ui.rola(g)
-	r.custom_minimum_size.y = minf(560.0, 292.0 * ceilf(abertos.size() / 8.0))
+	if not Ui.cel: r.custom_minimum_size.y = minf(560.0, 292.0 * ceilf(abertos.size() / 8.0))
 	add_child(r)
 	var livre := Assistente.livre(m)
 	var n := abertos.filter(func(c): return fora.has(c)).size()
 	var vai := Ui.bot("Contratar %s por %s" % ["uma pessoa" if n == 1 else "%d pessoas" % n, m.dinheiro(total)], _fecha, true)
 	vai.disabled = n == 0
-	vai.add_theme_font_size_override("font_size", 19)
+	vai.add_theme_font_size_override("font_size", 16 if Ui.cel else 19)
 	var conta := "Os cachês levam %d%% da verba de %s. Ninguém recebe antes do sinal verde." % [int(total / maxf(0.0001, f.orcamento) * 100.0), m.dinheiro(f.orcamento)]
 	if total > livre: conta = "Os cachês passam do caixa livre, que é de %s. Tente o estilo Economia." % m.dinheiro(livre)
+	if Ui.cel:
+		add_child(Ui.rot(conta, 14, Ui.RUIM if total > livre else Ui.CINZA, false, true))
+		var pes := Ui.linha([Ui.bot_ic("dado", _outros, "Troca quem não está preso", 20), Ui.cresce(vai)], 8)
+		var folha := get_parent_control()
+		while folha and not folha is FolhaCel: folha = folha.get_parent_control()
+		if folha: folha.troca_pe(pes)
+		else: add_child(Ui.pe(pes))
+		return
 	add_child(Ui.linha([Ui.cresce(Ui.rot(conta, 15, Ui.RUIM if total > livre else Ui.CINZA, false, true)), Ui.bot_ic("dado", _outros, "Troca quem não está preso", 18, "Outras opções"), vai], 10))
 
 

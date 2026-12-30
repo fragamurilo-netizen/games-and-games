@@ -443,7 +443,7 @@ func _companhias() -> Control:
 		lista.add_child(Ui.rot("As empresas que você vendeu continuam disputando o público com os filmes de arquivo. A partir de 2027, as outras produtoras também administram suas carteiras.", 14, Ui.CINZA, false, true))
 	var e: Dictionary = empresas[escolha]
 	if e.has("id"):
-		return dividir(rola("empresas", lista), rola("legado_" + e.id, _legado(e)), 340)
+		return mestre("empresa", rola("empresas", lista), rola("legado_" + e.id, _legado(e)), 340)
 	var folha := Ui.coluna([Pecas.maquina_forte("MERCADO SIMULADO    /    " + m.data_curta(m.semana), 16),
 		Pecas.maquina_forte(e.nome, 23), Pecas.maquina("%s   ·   Aposta em %s" % [Banco.pais(e.pais), e.estrategia]),
 		Pecas.maquina("%d em carteira   ·   %d no catálogo" % [e.carteira.size(), e.catalogo.size()]),
@@ -460,7 +460,7 @@ func _companhias() -> Control:
 	for x in e.ultimos:
 		var linha := Ui.coluna([Ui.rot(x.titulo, 16, Ui.TINTA, true, true), Ui.rot("%s  ·  %s" % [m.data_curta(x.s), x.acao], 14, Ui.CINZA, false, true)], 4)
 		lado.add_child(Ui.clicavel(linha, jogo.abrir_obra.bind(x.id), false, 8, Ui.PAINEL2))
-	return dividir(rola("empresas", lista), rola("concorrente", lado), 340)
+	return mestre("empresa", rola("empresas", lista), rola("concorrente", lado), 340)
 
 
 ## A ficha distingue o acervo produzido pelo jogador das decisões posteriores

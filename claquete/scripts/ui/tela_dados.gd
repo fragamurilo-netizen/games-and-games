@@ -98,7 +98,7 @@ func _ranking() -> Control:
 	var c := Ui.coluna([Ui.escolha(pors.map(func(k): return [k, Dados.POR[k]]), por, muda.bind("por"), 14, true)], 12)
 	if v.is_empty():
 		c.add_child(Ui.enche(vazio("Nada por aqui", "Nenhum registro com esse recorte. Tente outra época ou outro país.")))
-		return dividir(esq, Ui.enche(c), 230)
+		return filtrado("O que comparar", esq, Ui.enche(c), 230, int(dec > 0) + int(o.genero != "") + int(o.pais != "") + int(o.fonte != ""))
 	var pod := Ui.linha([], 18)
 	pod.alignment = BoxContainer.ALIGNMENT_CENTER
 	for i in [1, 0, 2]: if i < v.size(): pod.add_child(_degrau(quem, por, v[i], i))
@@ -123,7 +123,7 @@ func _ranking() -> Control:
 	var corpo_ := Ui.coluna([pod, l], 14)
 	c.add_child(Ui.enche(rola("lista|%s|%s" % [quem, por], corpo_)))
 	c.add_child(Ui.rot("Clique no valor para abrir a amostra.  " + nota_, 14, Ui.CINZA, false, true))
-	return dividir(esq, Ui.enche(c), 230)
+	return filtrado("O que comparar", esq, Ui.enche(c), 230, int(dec > 0) + int(o.genero != "") + int(o.pais != "") + int(o.fonte != ""))
 
 
 func _figura(quem: String, x: Dictionary, w: float) -> Control:
@@ -629,4 +629,4 @@ func _memoria() -> Control:
 			op.clip_text = true
 			bloco.add_child(Ui.linha([Ui.cresce(op), Ui.bot("Ver obra", func(): _abrir_fonte({"obra": itens[indice[0]].id}))], 12))
 		c.add_child(Ui.painel(bloco, 14))
-	return dividir(rola("investigar", menu), rola("%s_%d" % [tipo, pg], c), 262)
+	return mestre("pergunta", rola("investigar", menu), rola("%s_%d" % [tipo, pg], c), 262)

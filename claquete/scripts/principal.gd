@@ -74,6 +74,7 @@ var relogio := 0.0
 var pulando := 0
 var _caixa_tela: Control
 var _pagina: Control
+var _pe_pagina: PanelContainer   ## só no celular
 var _aviso_tween: Tween
 var _entrada: Tween
 var _historia := []
@@ -265,6 +266,7 @@ func ir(t: String) -> void:
 		t = "fundador"
 	if not LUGARES.has(t): return
 	if t != "elenco": escalando = {}
+	if Ui.cel and t != local: estado(t)._dentro = false
 	_abre(t)
 
 
@@ -335,7 +337,15 @@ func sessao_de_abertura() -> void:
 
 func abrir_filme(id: String) -> void:
 	filme_sel = id
-	ir("filmes")
+	ir_dentro("filmes")
+
+
+## Abre um lugar já no item escolhido; no celular, Voltar sai direto, sem passar pela lista.
+func ir_dentro(t: String) -> void:
+	if t != "elenco": escalando = {}
+	if local != t or not estado(t).get("_dentro", false): estado(t)._direto = true
+	estado(t)._dentro = true
+	_abre(t)
 
 
 ## Qualquer obra: a do estúdio abre o projeto, as outras abrem no acervo.
@@ -347,7 +357,7 @@ func abrir_obra(id: String) -> void:
 	elif m.series.has(id):
 		estado("series").merge({"aba": "minhas", "sel": id}, true)
 		for k in ["temp", "ep", "papel"]: estado("series").erase(k)
-		ir("series")
+		ir_dentro("series")
 	else:
 		estado("acervo").obra = id
 		ir("acervo")
@@ -425,19 +435,14 @@ func _pagina_cel(rol: Dictionary) -> void:
 	rola.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	rola.set_meta("nome", "pagina")
 	Ui.enche(rola)
-	corpo = Ui.margem(tela_no, Cel.MARGEM, 6, Cel.MARGEM, 44)
+	tela_no.size_flags_vertical = SIZE_SHRINK_BEGIN
+	corpo = Ui.margem(tela_no, Cel.MARGEM, 6 if extra else 14, Cel.MARGEM, 44)
 	Ui.enche(corpo)
 	rola.add_child(corpo)
 	tudo.add_child(rola)
-	var baixo: Control = tela_no.pe_cel()
-	if baixo:
-		var p := PanelContainer.new()
-		var s := Ui.caixa(Color(Ui.BARRA, 0.96), 0, 0)
-		s.border_width_top = 1
-		s.border_color = Ui.LINHA
-		p.add_theme_stylebox_override("panel", s)
-		p.add_child(Ui.margem(baixo, Cel.MARGEM, 10, Cel.MARGEM, 34))
-		tudo.add_child(p)
+	_pe_pagina = PanelContainer.new()
+	_pe_pagina.visible = false
+	tudo.add_child(_pe_pagina)
 	_caixa_tela.add_child(tudo)
 	_pagina = tudo
 	tudo.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -450,6 +455,27 @@ func _pagina_cel(rol: Dictionary) -> void:
 	hud.atualiza()
 	lia.atualiza()
 	_camada()
+
+
+## O pé preso da página: o passo principal da tela, sempre ao alcance do polegar.
+func pe_pagina() -> void:
+	if not is_instance_valid(_pe_pagina): return
+	Ui.limpar(_pe_pagina)
+	var baixo: Control = tela_no.pe_cel()
+	_pe_pagina.visible = baixo != null
+	if baixo == null: return
+	var s := Ui.caixa(Color(Ui.BARRA, 0.97), 0, 0)
+	s.border_width_top = 1
+	s.border_color = Ui.LINHA
+	_pe_pagina.add_theme_stylebox_override("panel", s)
+	_pe_pagina.add_child(Ui.margem(baixo, Cel.MARGEM, 9, Cel.MARGEM, 30))
+	Cel.cabe(_pe_pagina, size.x)
+
+
+## Leva a página do celular a uma altura, depois que o conteúdo novo assentou.
+func rola_pagina(y: int) -> void:
+	if not is_instance_valid(_pagina): return
+	for s in _pagina.get_children(): if s is ScrollContainer and s.has_meta("nome") and s.get_meta("nome") == "pagina": _repoe_cel.call_deferred(weakref(s), y)
 
 
 func _repoe_cel(ref: WeakRef, y: int) -> void:

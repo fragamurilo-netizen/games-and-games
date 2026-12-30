@@ -9,11 +9,21 @@ var _raiz: Control
 var _barra_alta: MarginContainer
 var _barra_nova := false
 var _atalhos: BoxContainer
+var _chave_item := ""            ## celular: as chaves que abrem um item da lista
+var _filtro_no: Control      ## celular: o que vai dentro da folha de filtros
+var _filtro_nome := ""
+var _filtro_pe := ""
+var _folha_filtro: FolhaCel
+var _aba_k := ""           ## celular: a chave das abas da tela
 var _arma := ""            ## atalho caro que espera o segundo clique
 
 
 func _ready() -> void:
 	refaz()
+
+
+func _notification(o: int) -> void:
+	if o == NOTIFICATION_PREDELETE and is_instance_valid(_filtro_no) and not _filtro_no.is_inside_tree(): _filtro_no.free()
 
 
 ## Cada tela devolve o conteúdo inteiro. Lugar que ainda não tem tela própria avisa que está em obras.
@@ -96,6 +106,8 @@ func refaz() -> void:
 		if t: _barra_alta.add_child(t)
 	_barra_nova = false
 	Ui.limpar(self)
+	if is_instance_valid(_filtro_no) and not _filtro_no.is_inside_tree(): _filtro_no.free()
+	_chave_item = ""
 	_raiz = monta()
 	add_child(_raiz)
 	_raiz.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -107,6 +119,7 @@ func refaz() -> void:
 		_raiz.minimum_size_changed.connect(jogo._ajusta_pagina)
 		jogo._ajusta_pagina()
 	if is_instance_valid(_atalhos): _enche_atalhos()
+	if Ui.cel: jogo.pe_pagina()
 	if rol.size() and not Ui.cel: repoe.call_deferred(rol)
 
 
@@ -120,12 +133,79 @@ func _encaixa_cel() -> void:
 	custom_minimum_size.y = _raiz.get_combined_minimum_size().y
 
 
-## Comandos presos ao pé da página do celular. As telas que têm um passo principal sobrescrevem.
-func pe_cel() -> Control: return null
+## Comandos presos ao pé da página do celular: o que a tela marcou com Ui.pe().
+func pe_cel() -> Control:
+	return Cel.tira_pe(_raiz)
 
 
 ## O Voltar do celular dentro da tela: devolve se havia o que fechar aqui antes de sair do lugar.
-func recua() -> bool: return false
+func recua() -> bool:
+	if _chave_item == "" or not est.get("_dentro", false) or est.get("_direto", false): return false
+	est._dentro = false
+	var y := int(est.get("_y_lista", 0))
+	refaz()
+	jogo.rola_pagina(y)
+	return true
+
+
+## Lista e detalhe. No computador ficam lado a lado; no celular a lista abre primeiro, tocar num item entra nele e Voltar
+## devolve a lista no mesmo ponto. chaves são os estados que os itens da lista mudam.
+func mestre(chaves: String, esq: Control, dir: Control, largura := 380.0, sep := 18) -> Control:
+	if not Ui.cel: return dividir(esq, dir, largura, sep)
+	_chave_item = chaves
+	var fica: Control = dir if est.get("_dentro", false) else esq
+	(esq if fica == dir else dir).queue_free()
+	return Ui.cresce(fica)
+
+
+## Lista curta que troca o que a tela mostra: coluna no computador, fileira que corre para o lado no celular.
+func trilho(nome: String, lista: Control, dir: Control, largura := 260.0, cada := 208.0) -> Control:
+	if not Ui.cel: return dividir(rola(nome, lista), dir, largura)
+	var l := Ui.linha([], 8)
+	for c in lista.get_children():
+		lista.remove_child(c)
+		if c is Label: c.queue_free()
+		else:
+			c.custom_minimum_size.x = cada
+			l.add_child(c)
+	lista.free()
+	var s := InicioCel.de_lado(l)
+	s.set_meta("nome", nome)
+	s.scroll_horizontal_custom_step = 40.0
+	if est.has("_x_" + nome): (func(): if is_instance_valid(s): s.scroll_horizontal = est["_x_" + nome]).call_deferred()
+	s.get_h_scroll_bar().value_changed.connect(func(v): est["_x_" + nome] = int(v))
+	return Ui.coluna([s, Ui.cresce(dir)], 14)
+
+
+## Filtros: coluna ao lado no computador; no celular, um botão que abre a folha de filtros. Mexer num filtro refaz a tela
+## e a folha continua aberta, com a contagem nova no pé.
+func filtrado(titulo_: String, esq: Control, dir: Control, largura := 236.0, usados := 0, quantos := "", junto: Control = null) -> Control:
+	if not Ui.cel: return dividir(esq, dir, largura)
+	_filtro_no = esq
+	_filtro_nome = titulo_
+	_filtro_pe = quantos if quantos else "Ver o resultado"
+	if is_instance_valid(_folha_filtro):
+		_folha_filtro.troca(esq)
+		_folha_filtro.rotulo_pe(_filtro_pe)
+	var b := Ui.bot_ic("ajustes", _abre_filtros, "", 18, titulo_ + ("  ·  %d" % usados if usados else ""))
+	Ui.marca(b, usados > 0)
+	var l := Ui.linha([junto, b] if junto else [b, Ui.espaco()], 8)
+	return Ui.coluna([l, Ui.cresce(dir)], 12)
+
+
+func _abre_filtros() -> void:
+	if not is_instance_valid(_filtro_no): refaz()
+	var ok := Ui.bot(_filtro_pe, func(): if is_instance_valid(_folha_filtro): _folha_filtro.fecha(), true)
+	_folha_filtro = FolhaCel.abrir(jogo, _filtro_nome, _filtro_no, true, ok)
+
+
+## Entra no item escolhido numa lista (só muda algo no celular).
+func entra() -> void:
+	if not Ui.cel: return
+	est._y_lista = int(rolagens().get("pagina", 0))
+	est._dentro = true
+	est._direto = false
+	jogo.rola_pagina(0)
 
 
 func atalhos_cel() -> Array: return Atalhos.lista(m, str(get_meta("lugar", "")), str(est.get("filme", jogo.filme_sel)))
@@ -163,12 +243,17 @@ static func rola(nome: String, filho: Control) -> ScrollContainer:
 
 func muda(k: String, v: Variant) -> void:
 	est[k] = v
+	if Ui.cel and k == _aba_k:
+		est._dentro = false
+		jogo.rola_pagina(0)
+	elif Ui.cel and k in _chave_item.split(",", false) and not est.get("_dentro", false): entra()
 	refaz()
 
 
 ## Fileira de abas presa a uma chave do estado. itens: [[valor, texto], ...]
 func abas(k: String, itens: Array, padrao: Variant) -> Control:
 	if not est.has(k) or itens.all(func(x): return x[0] != est[k]): est[k] = padrao
+	if _aba_k == "": _aba_k = k
 	return Ui.guias(itens, est[k], func(v): muda(k, v))
 
 
@@ -219,6 +304,7 @@ static func vazio(titulo: String, txt: String, bot: Control = null) -> Control:
 		c.add_child(bot)
 	var x := CenterContainer.new()
 	x.add_child(c)
+	if Ui.cel: x.custom_minimum_size.y = 420
 	return Ui.enche(x)
 
 

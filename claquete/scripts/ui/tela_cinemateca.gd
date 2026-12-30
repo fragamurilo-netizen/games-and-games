@@ -71,7 +71,7 @@ func monta() -> Control:
 	lista.add_child(pag)
 	if not ativo:
 		return dividir(lista, vazio("Uma lata para cada estreia", "Aqui ficam seus filmes lançados e as séries que já entraram no ar. Confira os filtros ou abra um projeto.", Ui.bot("Ver produções", jogo.ir.bind("filmes"), true)), 354)
-	return dividir(lista, rola("ficha_" + ativo.id, _ficha(ativo)), 354, 24)
+	return mestre("obra", lista, rola("ficha_" + ativo.id, _ficha(ativo)), 354, 24)
 
 
 func _ficha(o: Dictionary) -> Control:

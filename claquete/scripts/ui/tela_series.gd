@@ -41,7 +41,7 @@ func _minhas() -> Control:
 		var l := Ui.linha([Poster.novo(m, Series.obra(m, x), 44), t], 10)
 		if x.temporadas.size(): l.add_child(Ui.selo(x.temporadas[-1].critica, 32))
 		lista.add_child(Ui.clicavel(l, func(): est.erase("ep"); est.erase("temp"); est.erase("papel"); muda("sel", x.id), x.id == s.id, 7, Ui.PAINEL))
-	return dividir(rola("series", lista), _serie(s), 290)
+	return mestre("sel", rola("series", lista), _serie(s), 290)
 
 
 func _situacao(s: Dictionary) -> String:

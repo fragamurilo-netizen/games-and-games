@@ -212,13 +212,13 @@ func _pastas() -> Control:
 	for a in m.diretoria.ideias:
 		var titulo := String(a.titulo).strip_edges()
 		var texto := Ui.coluna([Ui.corta(Ui.rot(titulo if titulo else "Sem título", 17, Ui.TINTA, true)), _obs("%s   ·   %s" % [a.estado, m.data_curta(a.s)])])
-		c.add_child(Ui.clicavel(texto, func(): m.diretoria.selecionada = a.id; refaz(), m.diretoria.selecionada == a.id, 12, Ui.PAINEL))
+		c.add_child(Ui.clicavel(texto, func(): m.diretoria.selecionada = a.id; entra(); refaz(), m.diretoria.selecionada == a.id, 12, Ui.PAINEL))
 	return rola("pastas", c)
 
 
 func _ideias() -> Control:
 	var i := Pauta.atual(m)
-	if not i: return dividir(_pastas(), vazio("Por onde começar?", "Pode ser um título, um personagem, a imagem de uma cena. Cada ideia tem sua própria pasta."), 285)
+	if not i: return mestre("pasta", _pastas(), vazio("Por onde começar?", "Pode ser um título, um personagem, a imagem de uma cena. Cada ideia tem sua própria pasta."), 285)
 	var c := Ui.coluna([Ui.escolha(["Argumento", "Personagens e cenas", "Tratamentos"], est.get("folha", 0), muda.bind("folha"), 15, true)], 12)
 	var aba: int = est.get("folha", 0)
 	if aba == 2:
@@ -282,7 +282,7 @@ func _ideias() -> Control:
 	elif i.filme: op.add_child(Ui.bot("Ver a produção", jogo.abrir_filme.bind(i.filme), true))
 	elif i.estado == "Vendida": op.add_child(_obs("Direitos vendidos por " + m.dinheiro(i.venda)))
 	else: op.add_child(Ui.bot("Retomar", _destino.bind(i, "Retomar"), true))
-	return dividir(_pastas(), Ui.linha([Ui.enche(rola("papel", c)), lateral(rola("condicoes", Ui.painel(op, 16)), 298)], 15), 270)
+	return mestre("pasta", _pastas(), Ui.linha([Ui.enche(rola("papel", c)), lateral(rola("condicoes", Ui.painel(op, 16)), 298)], 15), 270)
 
 
 func _destino(i: Dictionary, acao: String) -> void:
@@ -324,7 +324,7 @@ func _versoes(i: Dictionary) -> Control:
 
 func _reuniao() -> Control:
 	var i := Pauta.atual(m)
-	if not Pauta.livre(i): return dividir(_pastas(), vazio("Selecione uma ideia em pauta", "Um roteiro seu ou uma nova ideia pode entrar em discussão.", Ui.bot("Ir ao caderno", _ir.bind("ideias"), true)), 275)
+	if not Pauta.livre(i): return mestre("pasta", _pastas(), vazio("Selecione uma ideia em pauta", "Um roteiro seu ou uma nova ideia pode entrar em discussão.", Ui.bot("Ir ao caderno", _ir.bind("ideias"), true)), 275)
 	var n: int = est.get("plano", 0)
 	var c := Ui.coluna([Ui.linha([Ui.cresce(Ui.corta(Ui.tit(i.titulo if i.titulo else "Sem título", 33, OURO))), Ui.bot("Ajustar argumento", _ir.bind("ideias"))])], 11)
 	var planos := Ui.linha([], 12)

@@ -98,7 +98,7 @@ static func _contrato(t: Tela, id: String, f: Dictionary, cargo: String, of: Dic
 	var b := Ui.bot("Fazer a proposta", envia, true)
 	b.disabled = not av.aceita and Elenco.valor_oferta(m, id, f, of, pedido) / pedido < 1.0
 	diz.call()
-	col.add_child(b)
+	col.add_child(Ui.pe(b))
 	col.add_child(P.maquina("Rodada %d de %d" % [mini(int(n.rodada) + 1, Elenco.TENTATIVAS), Elenco.TENTATIVAS], 13, P.CINZA_PAPEL))
 	return Ui.margem(P.folha(col, 18), 2, 2, 6, 10)
 
@@ -116,7 +116,7 @@ static func _assinado(t: Tela, id: String, f: Dictionary, cargo: String) -> Cont
 	var prox := ""
 	for cg in Producao.cargos(f): if Producao.quem(f, cg) == "": prox = cg; break
 	if prox != "":
-		c.add_child(Ui.bot("Procurar: " + Producao.nome_cargo(f, prox), func(): t.jogo.escalar(f.id, prox), true))
+		c.add_child(Ui.pe(Ui.bot("Procurar: " + Producao.nome_cargo(f, prox), func(): t.jogo.escalar(f.id, prox), true)))
 		c.add_child(Ui.rot("Ainda faltam %d." % falta.size(), 14, Ui.CINZA))
 	c.add_child(Ui.bot("Voltar ao filme", func(): t.jogo.escalando = {}; t.jogo.abrir_filme(f.id)))
 	return Tela.rola("neg", c)
