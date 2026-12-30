@@ -20,7 +20,7 @@ Atualizada em 30/12/2026 (Brasília). Leia este arquivo primeiro. O histórico p
 
 Da 4.20, continua aberto: **fotos de atletas que o dono citou**. Não foram achadas no PC nem na biblioteca do projeto. Ele precisa reenviar.
 
-Limites conhecidos: tatuagens de verdade pedem foto de corpo inteiro, ombros seguem de 2 a 5 cm acima da tabela, e nada foi medido em celular.
+Limites conhecidos: tatuagens de verdade pedem foto de corpo inteiro, ombros seguem de 2 a 5 cm acima da tabela, e nada foi medido em celular. Nas capturas do Linux que montam o boneco 3D da ficha (`generated_cast_runner`, `career_editor_shots_runner`), o Godot aborta depois de tudo pronto, ao sair. Já era assim antes da 4.22, só acontece no encerramento e a causa não foi achada.
 
 ## Próximo passo exato
 
