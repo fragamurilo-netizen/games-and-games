@@ -91,9 +91,6 @@ jobs:
           bash tools/ci_run.sh boxe-motor res://tools/boxing_match_probe.gd
           bash tools/ci_run.sh boxe-mundo res://tools/boxing_world_probe.gd
           bash tools/ci_run.sh boxe-camp res://tools/boxing_camp_probe.gd
-          bash tools/ci_run.sh coletiva res://tools/coletiva_probe.gd -- --years=1
-          bash tools/ci_run.sh dinheiro-da-casa res://tools/house_money_probe.gd
-          bash tools/ci_run.sh mesmo-rosto res://tools/design_shots.gd -- --runner=mesmo_rosto_runner
           bash tools/ci_run.sh boxe-gym res://tools/boxing_gym_probe.gd
           bash tools/ci_run.sh boxe-weeks res://tools/boxing_weeks_probe.gd
           bash tools/ci_run.sh boxe-ring res://tools/boxing_ring_probe.gd
@@ -426,6 +423,11 @@ jobs:
         run: |
           bash tools/setup_godot.sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Coletiva, dinheiro da casa e a mesma pessoa em toda tela
+        run: |
+          bash tools/ci_run.sh coletiva res://tools/coletiva_probe.gd -- --years=1
+          bash tools/ci_run.sh dinheiro-da-casa res://tools/house_money_probe.gd
+          bash tools/ci_run.sh mesmo-rosto res://tools/design_shots.gd -- --runner=mesmo_rosto_runner
       - name: Perfis e resposta ao adversário
         run: |
           bash tools/ci_run.sh geracao res://tools/geracao_probe.gd
