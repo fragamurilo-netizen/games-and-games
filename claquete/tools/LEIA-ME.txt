@@ -8,6 +8,7 @@ NOVO NA 1.5
 • O menu do lado virou cinco rolos de filme. Passe o ponteiro num rolo e a película sai com os lugares. M abre a Central, com todos eles e uma frase sobre o que acontece em cada um.
 • As decisões chegam em cena ilustrada, com um ingresso por resposta. O preço, o prazo e o risco aparecem antes. “Olhar o estúdio antes” guarda a decisão enquanto você confere as contas.
 • Na criação, escolha personalidade, história de família e formação. Elas voltam em decisões da sua vida durante a partida. Minha carreira virou um álbum.
+• A cidade se escolhe numa sala de viagens, com mapa de parede, voo e calendário; dá para fixar duas e comparar. O dinheiro, numa mesa de contrato com quatro maquetes. No fim, o portão com a sua marca e o jornal do dia.
 • O ateliê do logotipo tem materiais, luzes, letreiro e abertura animada com som. A marca nova abre os próximos filmes.
 • A música é original: um tema só, tocado por dez bandas, uma por época. Em Opções, Som, você prende a banda de que gostar mais.
 • Em Opções, Tela, escolha entre carretéis, lista ou ícones no menu do lado e o tamanho da interface.

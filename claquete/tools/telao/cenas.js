@@ -184,6 +184,62 @@ CENAS.contrato = P => {
   P.poeira(110, 0, 120, P.w, P.h * 0.8, '#ffe0ae', 0.4); P.banho('#ff9a50', 0.12); P.vinheta(0.6, 0.45, 0.42, 0.8);
 };
 
+// Sala de produção: a parede guarda o quadro de cortiça (folhinha, abaixo), a ficha da semana e, no aparador, as latas das cópias.
+CENAS.producao = P => {
+  const T = 900;
+  P.ret(0, 0, P.w, T, P.linear(0, 0, 0, T, [[0, '#0f211f'], [0.42, '#26483f'], [1, '#132a26']])); P.manchas(0.13, 1.5);
+  for (let i = 0; i < 25; i++) P.ret(i * 80 + 12, 0, 2, T, cor('#0a1715', 0.32));   // ripas da parede
+  P.ret(0, 0, P.w, 26, P.linear(0, 0, 0, 26, [[0, '#6b4424'], [0.5, '#3c2413'], [1, '#170c06']]));
+  // janela no fim da tarde: a cidade atrás da persiana
+  const x = 34, y = 70, w = 214, h = 330;
+  P.luz(x + w / 2, y + h / 2, 420, '#ff9a5c', 0.42, 380);
+  janela(P, x, y, w, h, p => { ceu(p, x, y, w, h, ['#20265a', '#6a3f7a', '#d9654e', '#ffb468', '#ffe0a0']); p.camada(q => q.cidade(y + h * 0.99, h * 0.5, { c: '#57324f', x0: x, x1: x + w, dens: 0.3, neblina: '#ff9a68' }), { borrao: 1.2 }); p.palmeira(x + w * 0.74, y + h + 40, h * 0.74, '#1d1226', { incl: -16 }); persiana(p, x, y, w, h, '#e7b680', 16, 0.72); }, { c: '#3a2214', nx: 1, ny: 1, e: 12 });
+  P.ret(x - 24, y + h + 10, w + 48, 16, P.linear(0, y + h + 10, 0, y + h + 26, [[0, '#a5713f'], [1, '#2c180c']]));
+  P.camada(p => { for (let i = 0; i < 13; i++) { const a = 150 + i * 42; p.poli([[250, a], [1180, a + 300], [1180, a + 318], [250, a + 15]], p.linear(250, 0, 1180, 0, [[0, '#ff9c58', 0], [0.16, '#ff9c58', 0.3], [0.5, '#ff9c58', 0.13], [1, '#ff9c58', 0]])); } }, { modo: 'screen', borrao: 5 });
+  // o lado da ficha: porta de vidro fosco e relógio de parede
+  P.ret(1488, 96, 366, T - 96, P.linear(1488, 0, 1854, 0, [[0, '#5a361d'], [0.5, '#74482a'], [1, '#3a2010']])); P.ret(1530, 140, 282, 420, P.linear(0, 140, 0, 560, [[0, '#d8c79a'], [1, '#8d8a6c']])); P.luz(1671, 350, 330, '#ffe3ad', 0.5, 300);
+  P.texto('OÃÇUDORP', 1671, 330, 46, 'LeagueGothic', cor('#2b2017', 0.72), { esp: 6 }); P.ret(1530, 380, 282, 3, cor('#2b2017', 0.5)); P.ret(1530, 600, 282, 250, cor('#1c0f07', 0.45)); P.oval(1508, 610, 13, 13, '#e2b55c'); P.luz(1504, 604, 40, '#ffe9b0', 0.7);
+  P.camada(p => p.oval(1396, 140, 74, 74, cor('#000000', 0.55)), { borrao: 14 }); P.oval(1390, 130, 72, 72, P.linear(1320, 60, 1460, 200, [[0, '#f0c878'], [0.5, '#9a6a28'], [1, '#3c240e']])); P.oval(1390, 130, 61, 61, P.radial(1378, 116, 74, [[0, '#fffaf0'], [1, '#e2d3ac']]));
+  for (let i = 0; i < 12; i++) { const a = i * TAU / 12; P.traco([[1390 + Math.cos(a) * 50, 130 + Math.sin(a) * 50], [1390 + Math.cos(a) * 57, 130 + Math.sin(a) * 57]], '#2a1a12', i % 3 ? 2 : 5); } P.traco([[1390, 130], [1390 - 27, 130 - 21]], '#2a1a12', 6); P.traco([[1390, 130], [1390 + 8, 130 - 47]], '#2a1a12', 4); P.traco([[1390, 130], [1390 + 38, 130 + 26]], '#b3261e', 2); P.oval(1390, 130, 5, 5, '#2a1a12');
+  // três abajures de parede por cima do quadro
+  for (const lx of [470, 850, 1230]) { P.feixe(lx, 40, 70, lx, 860, 470, '#ffe0a4', 0.2, 26, 0.05); P.luz(lx, 40, 250, '#ffd48c', 0.5, 150); }
+  // rodapé alto e o aparador, visto de cima
+  P.ret(0, T - 92, P.w, 96, P.linear(0, T - 92, 0, T, [[0, '#6a4024'], [0.08, '#4b2b17'], [1, '#1b0e07']])); P.ret(0, T - 94, P.w, 4, cor('#ffc88a', 0.35)); for (let i = 0; i < 13; i++) P.ret(i * 160 + 40, T - 76, 2.5, 74, cor('#120804', 0.6));
+  P.poli([[0, T], [P.w, T], [P.w, P.h], [0, P.h]], P.linear(0, T, 0, P.h, [[0, '#93592f'], [0.18, '#74421f'], [1, '#2f180b']]));
+  P.camada(p => { for (let i = 0; i < 90; i++) { const y0 = T + 6 + Math.pow(p.r(), 0.8) * (P.h - T - 8), x0 = p.n(-300, P.w), l = p.n(260, 1100); p.curva([[x0, y0], [x0 + l * 0.33, y0 + p.n(-4, 4)], [x0 + l * 0.66, y0 + p.n(-4, 4)], [x0 + l, y0 + p.n(-3, 3)]], cor(p.r() < 0.5 ? '#1c0b04' : '#ffb878', p.n(0.05, 0.16)), p.n(0.8, 2.6)); } }, { borrao: 0.7 });
+  P.ret(0, T - 3, P.w, 8, P.linear(0, T - 3, 0, T + 5, [[0, '#ffd7a0', 0.8], [1, '#5a331c', 0]]));
+  // risque de couro verde, onde ficam os canhotos
+  P.camada(p => p.poli([[322, T + 16], [1900, T + 16], [1990, P.h + 30], [270, P.h + 30]], cor('#000000', 0.6)), { borrao: 10 });
+  P.poli([[330, T + 12], [1892, T + 12], [1980, P.h + 30], [278, P.h + 30]], P.linear(0, T + 12, 0, P.h, [[0, '#2f5a45'], [0.3, '#1f4434'], [1, '#0f251c']])); P.grao([[330, T + 12], [1892, T + 12], [1980, P.h], [278, P.h]], 0.3, 'overlay', 1, 1);
+  P.traco([[346, T + 24], [1878, T + 24], [1950, P.h + 20]], cor('#e0b45e', 0.8), 2.4); P.traco([[346, T + 24], [300, P.h + 20]], cor('#e0b45e', 0.8), 2.4);
+  P.camada(p => { for (const lx of [470, 850, 1230]) p.oval(lx, T + 70, 270, 54, cor('#ffcf8a', 0.3)); }, { modo: 'screen', borrao: 34 });
+  P.poeira(120, 200, 60, 1500, 860, '#ffe0ae', 0.42); P.banho('#ff9a50', 0.10); P.vinheta(0.62, 0.46, 0.42, 0.82);
+};
+
+// O quadro de cortiça com a folha do ano ainda em branco: quem escreve nela é o jogo.
+CENAS.folhinha = P => {
+  const W = P.w, H = P.h, b = 26;
+  P.camada(p => p.redondo(10, 16, W - 20, H - 22, 10, cor('#000000', 0.75)), { borrao: 9 });
+  P.redondo(6, 4, W - 12, H - 16, 7, P.linear(0, 0, W * 0.3, H, [[0, '#b97e45'], [0.35, '#7d4c26'], [1, '#43240f']]));
+  P.grao([[6, 4], [W - 6, 4], [W - 6, H - 12], [6, H - 12]], 0.4, 'overlay', 7, 1); P.ret(8, 5, W - 16, 3, cor('#ffd9a4', 0.6)); P.ret(6 + b, 4 + b, W - 12 - b * 2, H - 16 - b * 2, '#b98a55');
+  for (let i = 0; i < 9000; i++) { const px = P.n(6 + b, W - 6 - b), py = P.n(4 + b, H - 12 - b), r = P.n(0.6, 3.1); P.oval(px, py, r, r * P.n(0.5, 1), cor(P.um(['#8a5f34', '#d3a670', '#6b4522', '#e0bb88', '#a4763f']), 0.55), P.n(3)); }
+  P.ret(6 + b, 4 + b, W - 12 - b * 2, 12, P.linear(0, 4 + b, 0, 16 + b, [[0, '#2a1508', 0.75], [1, '#2a1508', 0]])); P.ret(6 + b, 4 + b, 9, H - 16 - b * 2, P.linear(6 + b, 0, 15 + b, 0, [[0, '#2a1508', 0.6], [1, '#2a1508', 0]]));
+  // recados velhos que sobram atrás da folha
+  const g = P.x, recado = (x, y, w, h, a, c, n) => { g.save(); g.translate(x, y); g.rotate(a); P.camada(p => p.ret(2, 4, w, h, cor('#000000', 0.5)), { borrao: 5 }); P.ret(0, 0, w, h, P.linear(0, 0, w, h, [[0, claro(c, 0.14)], [1, escuro(c, 0.1)]])); for (let i = 0; i < n; i++) P.ret(8, 14 + i * 11, w * P.n(0.4, 0.8), 2.2, cor('#3b2d20', 0.5)); g.restore(); };
+  recado(W - 96, 54, 64, 82, 0.13, '#cfe0dc', 5); recado(34, H - 150, 62, 84, -0.1, '#f3d9a0', 6); recado(W - 90, H - 190, 60, 96, -0.07, '#efc9b8', 6);
+  // a folha
+  const x = 52, y = 40, w = W - 104, h = H - 92, papel = '#f4e9d0';
+  P.camada(p => p.poli([[x + 6, y + 10], [x + w + 3, y + 7], [x + w + 8, y + h + 11], [x + 2, y + h + 14]], cor('#1c0d04', 0.75)), { borrao: 10 });
+  P.poli([[x, y], [x + w, y - 1], [x + w + 1, y + h], [x + w * 0.5, y + h + 2], [x - 1, y + h]], P.linear(x, y, x + w, y + h, [[0, claro(papel, 0.22)], [0.5, papel], [1, escuro(papel, 0.1)]]));
+  P.camada(p => { for (let i = 0; i < 2600; i++) p.oval(p.n(x, x + w), p.n(y, y + h), p.n(0.4, 1.5), p.n(0.3, 0.9), cor(p.r() < 0.6 ? '#a98a58' : '#ffffff', 0.32), p.n(3)); for (let i = 0; i < 26; i++) { const r = p.n(60, 190), px = p.n(x + r * 0.6, x + w - r * 0.6), py = p.n(y + r * 0.6, y + h - r * 0.6); p.luz(px, py, r, p.r() < 0.5 ? '#c8a468' : '#fffaf0', 0.10, r * 0.7, 'source-over'); } });
+  P.camada(p => { p.ret(x, y, w, 26, p.linear(0, y, 0, y + 26, [[0, '#a87a3c', 0.26], [1, '#a87a3c', 0]])); p.ret(x, y + h - 46, w, 46, p.linear(0, y + h - 46, 0, y + h, [[0, '#a87a3c', 0], [1, '#a87a3c', 0.34]])); p.ret(x, y, 30, h, p.linear(x, 0, x + 30, 0, [[0, '#a87a3c', 0.24], [1, '#a87a3c', 0]])); p.ret(x + w - 30, y, 30, h, p.linear(x + w - 30, 0, x + w, 0, [[0, '#a87a3c', 0], [1, '#a87a3c', 0.28]])); });
+  for (const k of [0.25, 0.5, 0.75]) { P.ret(x + w * k - 5, y, 5, h, P.linear(x + w * k - 5, 0, x + w * k, 0, [[0, '#8a6a3c', 0], [1, '#8a6a3c', 0.17]])); P.ret(x + w * k, y, 5, h, P.linear(x + w * k, 0, x + w * k + 5, 0, [[0, '#ffffff', 0.5], [1, '#ffffff', 0]])); }
+  P.ret(x, y + h * 0.5 - 5, w, 5, P.linear(0, y + h * 0.5 - 5, 0, y + h * 0.5, [[0, '#8a6a3c', 0], [1, '#8a6a3c', 0.16]])); P.ret(x, y + h * 0.5, w, 5, P.linear(0, y + h * 0.5, 0, y + h * 0.5 + 5, [[0, '#ffffff', 0.45], [1, '#ffffff', 0]]));
+  P.camada(p => { p.anel(x + w - 118, y + h - 70, 47, 46, cor('#8a5524', 0.24), 6); p.anel(x + w - 116, y + h - 69, 44, 43, cor('#8a5524', 0.13), 3); }, { modo: 'multiply', borrao: 0.8 });
+  for (const [px, py, c] of [[x + 16, y + 14, '#c2261c'], [x + w - 16, y + 13, '#c2261c'], [x + 15, y + h - 14, '#2a5c93'], [x + w - 14, y + h - 14, '#2a5c93']]) { P.camada(p => p.oval(px + 6, py + 8, 10, 7, cor('#000000', 0.6)), { borrao: 4 }); P.oval(px, py, 10, 10, P.radial(px, py, 11, [[0, claro(c, 0.6)], [0.45, c], [1, escuro(c, 0.5)]], px - 4, py - 4)); P.oval(px - 3, py - 4, 3, 2.2, cor('#ffffff', 0.8)); }
+};
+Object.assign(CENAS.folhinha, { w: 1200, h: 960 });
+
 CENAS.fundador = P => {
   P.cam({ vx: 0.5, vy: 0.46, f: 1000, alt: 1.5 });
   // galpão vazio: a porta grande entreaberta e uma cadeira debaixo de um facho só
