@@ -919,6 +919,8 @@ func cloth() -> ShaderMaterial:
 		m.set_shader_parameter("folds_on", smoothstep(0.10, 0.30, cut.y))
 	m.set_shader_parameter("cut", cut)
 	m.set_shader_parameter("upper", upper)
+	if r.outfit == "" and upper.x > 0.5:
+		m.set_shader_parameter("body_blood", BloodMaps.get_all(int(Quality.current() < Quality.BALANCED)).get("body_blood"))
 	m.set_shader_parameter("shoes", staff or (r.outfit == "walk" and not r.boxing))
 	m.set_shader_parameter("main_c", main)
 	m.set_shader_parameter("trim_c", trim if not staff or r.outfit == "ring" else main.lightened(0.06))
