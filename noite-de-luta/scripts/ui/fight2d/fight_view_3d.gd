@@ -2066,6 +2066,8 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 				if take.size() > LooseBody.COUNT + 4:
 					out.spine = [take[LooseBody.COUNT + 2], take[LooseBody.COUNT + 3]]
 					out.palms = take[LooseBody.COUNT + 4]
+				if take.size() > LooseBody.COUNT + 6:
+					out.touch = take.slice(LooseBody.COUNT + 5, LooseBody.COUNT + 7)
 		f.erase("spots")
 		_free[i] = out
 		return out
@@ -2107,7 +2109,7 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 			if _floor.weight < 1.0 and seen.size() == 3 and int(seen[2]) == _tick - 1:
 				goal = Mat.brake(seen[0], goal, _dt, u, _floor.quick(i))
 			out = {"points": goal, "roll": 0.0, "gaze": _floor.gaze[i] * w, "spine": [(line[0] as Vector3).lerp(held[0], w), (line[1] as Vector3).lerp(held[1], w)],
-				"palms": Vector3(_floor.open[i].x, _floor.open[i].y, w)}
+				"palms": Vector3(_floor.open[i].x, _floor.open[i].y, w), "touch": _floor.touch(i)}
 	_free[i] = out
 	var shown: PackedVector3Array = out.points if not out.is_empty() else goal
 	var last: Array = f.get("spots", [])
@@ -2246,7 +2248,16 @@ func _lay(f: Dictionary, r: Rig2D, loose: Dictionary, u: float) -> void:
 		if loose.has("palms"):
 			var palms: Vector3 = loose.palms
 			var was: Array = body._hand[s]
-			body.pose_hand(s, (was[0] as Vector3).normalized().lerp(back, palms.z), lerpf(was[1], palms[s], palms.z), lerpf(was[2], 0.05, palms.z))
+			var open := palms[s]
+			var flex := 0.05
+			if loose.has("touch") and not (loose.touch[s] as Vector3).is_zero_approx():
+				# Encostada no outro, a mão vira a palma para a pele dele e o punho dobra para ela deitar por cima.
+				var skin: Vector3 = loose.touch[s]
+				var near := skin.length()
+				back = back.lerp(skin.normalized(), near).slide(gd).normalized()
+				open = maxf(open, 0.72 * near)
+				flex = lerpf(flex, clampf(asin(clampf(gd.dot(skin.normalized()), -1.0, 1.0)), -1.0, 0.35), near)
+			body.pose_hand(s, (was[0] as Vector3).normalized().lerp(back, palms.z), lerpf(was[1], open, palms.z), lerpf(was[2], flex, palms.z))
 		elif loose.has("gaze"):
 			# Quem levanta fecha a mão de novo quando chega à guarda.
 			var was: Array = body._hand[s]
@@ -2637,6 +2648,7 @@ func _stage_cast() -> void:
 				spot.append(free.gaze)
 			if free.has("spine"):
 				spot.append_array(PackedVector3Array([free.spine[0], free.spine[1], free.palms]))
+				spot.append_array(free.touch if free.has("touch") else PackedVector3Array([Vector3.ZERO, Vector3.ZERO]))
 		brain.capture_tape[i].append(spot)
 		var swing: Dictionary = _figs[i].get("swing", {})
 		brain.capture_tape[i].append(swing.left if bool(swing.get("kept", false)) else PackedVector3Array())

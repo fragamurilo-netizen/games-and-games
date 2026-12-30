@@ -172,6 +172,11 @@ var _limp := 0.0
 var _tap := -1.0
 
 
+## Onde cada mão deste corpo encosta no outro (`solid_bodies_3d.gd`).
+func touch(i: int) -> PackedVector3Array:
+	return _solid.touch[i]
+
+
 func clear() -> void:
 	_breath = Vector2.ZERO
 	_strain = Vector2.ZERO

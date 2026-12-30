@@ -60,6 +60,8 @@ var _shift: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _turn: Array = [[], []]
 var _seen: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 var _way := {}
+## A mão que encosta no outro: a direção para fora da pele dele, com o tamanho dizendo quão perto está.
+var touch: Array[PackedVector3Array] = [PackedVector3Array([Vector3.ZERO, Vector3.ZERO]), PackedVector3Array([Vector3.ZERO, Vector3.ZERO])]
 var _stuck := {} ## Há quanto tempo cada par não consegue se soltar.
 
 
@@ -69,6 +71,7 @@ func clear() -> void:
 	_seen = [PackedVector3Array(), PackedVector3Array()]
 	_way.clear()
 	_stuck.clear()
+	touch = [PackedVector3Array([Vector3.ZERO, Vector3.ZERO]), PackedVector3Array([Vector3.ZERO, Vector3.ZERO])]
 
 
 ## Separa os dois corpos deste quadro, no lugar. `gaze` é para onde cada rosto olha, `spine` a
@@ -154,6 +157,7 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 	# Ceder uma parte de cada vez: o encaixe assenta em vez de tremer.
 	var soft := 1.0 - exp(-dt * 16.0)
 	var firm := 1.0 - exp(-dt * 40.0)
+	var ends: Array[PackedVector3Array] = [a, b]
 	for i in 2:
 		var to := a if i == 0 else b
 		_shift[i] = (_shift[i] + ((to[HIP] - raw[i][HIP] - _shift[i]) * soft).limit_length(SPEED * units[i] * dt)).limit_length(CARRY * units[i])
@@ -176,6 +180,28 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 		for n in BONES.size():
 			_seen[i][n] = out[BONES[n].x].direction_to(out[BONES[n].y])
 		shown[i] = out.slice(0, LooseBody.COUNT)
+		ends[i] = out
+	for i in 2:
+		for s in 2:
+			var to := Vector3.ZERO if quick.x == i and s == quick.y else _palm(ends[i], ends[1 - i], s, units[i], units[1 - i])
+			touch[i][s] = touch[i][s].lerp(to, 1.0 - exp(-dt * 14.0))
+
+
+## Para onde fica a pele do outro debaixo desta mão. O comprimento vai de 0, longe, a 1, encostada.
+static func _palm(me: PackedVector3Array, foe: PackedVector3Array, s: int, u: float, other: float) -> Vector3:
+	var out := Vector3.ZERO
+	var least := 0.45 * u
+	for n in PARTS:
+		if n >= 14 and n <= 15:
+			continue
+		var c := CAPS[n]
+		var near := Geometry3D.get_closest_points_between_segments(me[WR + s], me[TIP + s], foe[c.x], foe[c.y])
+		var off := near[0] - near[1]
+		var gap := off.length() - lerpf(GIRTH[n].x, GIRTH[n].y, _along(near[1], foe[c.x], foe[c.y])) * other
+		if gap < least and not off.is_zero_approx():
+			least = gap
+			out = off.normalized()
+	return out * (1.0 - smoothstep(0.2 * u, 0.45 * u, least))
 
 
 ## Um braço preso entre dois lugares não sai empurrado sempre para o mesmo lado: passado um instante, tenta o
@@ -222,7 +248,7 @@ static func _above(o: Vector3, at: Vector3, least: float) -> Vector3:
 ## As pontas que acompanham os ossos: a mão no antebraço, os dedos do pé e a panturrilha.
 static func _ends(p: PackedVector3Array, u: float) -> void:
 	for s in 2:
-		p[TIP + s] = p[WR + s] + p[EL + s].direction_to(p[WR + s]) * 0.36 * u
+		p[TIP + s] = p[WR + s] + p[EL + s].direction_to(p[WR + s]) * 0.26 * u
 		p[TOE + s] = p[TO + s] + p[AN + s].direction_to(p[TO + s]) * 0.14 * u
 		p[CALF + s] = _calf(p, s, u)
 
