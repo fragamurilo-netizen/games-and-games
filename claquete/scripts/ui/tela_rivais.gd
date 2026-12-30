@@ -220,26 +220,3 @@ func _duelo(meu: Dictionary, o: Dictionary, x: Dictionary, fim: bool) -> Control
 	meio.custom_minimum_size.x = 180
 	meio.size_flags_vertical = SIZE_SHRINK_CENTER
 	return Ui.painel(Ui.linha([lado.call(meu, a, fim and x.ganhei, false), meio, lado.call(o, b, fim and not x.ganhei, true)], 14), 12)
-
-
-# ---------------------------------------------------------------- lance na mesa
-
-## Decisão trazida por uma casa rival, com o rosto de quem manda nela.
-static func carta(j, p: Dictionary) -> Control:
-	var mm: Mundo = j.m
-	var c := Concorrentes.casa(mm, p.casa)
-	var tx := Ui.cresce(Ui.coluna([Ui.linha([marca(c, 58), Ui.rot(c.nome, 15, Ui.TINTA, true), Ui.rot(Concorrentes.laco(c), 14, Concorrentes.cor_laco(c))], 9), Ui.tit(p.titulo, 40), Ui.rot(p.texto, 17, Ui.TINTA, false, true)], 7))
-	var topo_ := Ui.linha([Ui.coluna([Retrato.novo(mm, c.chefe, 122, 154), Ui.larg(Ui.rot(c.chefe.nome, 14, Ui.TINTA, true, true), 122), Ui.larg(Ui.rot(Concorrentes.temper_txt(c), 13, Ui.CINZA, false, true), 122)], 2), tx], 20)
-	if p.ctx.has("quem"): topo_.add_child(Retrato.novo(mm, p.ctx.quem, 96, 122))
-	elif mm.filmes.has(p.filme): topo_.add_child(Poster.novo(mm, mm.filmes[p.filme], 96))
-	var cx := Ui.coluna([topo_, Ui.espaco(2)], 9)
-	for i in p.opcoes.size():
-		var o: Dictionary = p.opcoes[i]
-		var pode: bool = o.custo <= mm.estudio.caixa
-		var l := Ui.linha([Ui.rot(o.t, 17, Ui.TINTA if pode else Ui.CINZA, true), Ui.espaco(), Ui.rot(o.det if pode else "Falta dinheiro", 15, Ui.CINZA)])
-		cx.add_child(Ui.clicavel(l, func():
-			if not pode: return
-			j.avisar(mm.decidir(i))
-			mm.salvar()
-			j.atualizar(), false, 12, Ui.PAINEL2))
-	return cx

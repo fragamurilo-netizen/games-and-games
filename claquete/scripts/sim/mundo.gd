@@ -970,7 +970,7 @@ func _oferecer_janela(f: Dictionary) -> void:
 
 
 func _lance(l: Dictionary) -> Dictionary:
-	return {"t": "Fechar com a %s" % l.nome, "det": "%s agora, por %d meses. Bônus de %s se passar de %s em quatro semanas." % [dinheiro(l.valor), int(l.semanas) / 4.33, dinheiro(l.bonus), Plataformas.views(l.meta)], "v": l.valor, "sem": 0, "pl": l.nome, "svc": l.id, "semanas": l.semanas}
+	return {"t": "Fechar com a %s" % l.nome, "det": "%s agora, por %d meses. Bônus de %s se passar de %s em quatro semanas." % [dinheiro(l.valor), int(l.semanas) / 4.33, dinheiro(l.bonus), Plataformas.views(l.meta)], "v": l.valor, "sem": 0, "pl": l.nome, "svc": l.id, "semanas": l.semanas, "bonus": l.bonus, "meta": l.meta}
 
 
 func _vender_janela(f: Dictionary, op: Dictionary) -> String:

@@ -106,3 +106,26 @@ static func abrir(j) -> SalaPintada:
 		j.atualizar()
 		j.avisar("Visual novo. As próximas fotos já saem assim."), true)])
 	return sala
+
+
+## Carreiras começadas antes de existir temperamento e história: conta uma vez só.
+static func historia(j) -> SalaPintada:
+	var m: Mundo = j.m
+	var d: Dictionary = m.fundador.duplicate(true)
+	d.idade = m.ano() - int(d.nasc)
+	d.merge({"tracos": [], "capitulos": {}, "dupla": {"nome": "", "oficio": "direcao", "sexo": "F"}})
+	var sala := SalaPintada.abrir(j, "espelho")
+	var ed := arruma(sala.poe, d, m.ano(), {"aba_pessoa": "historia"}, ["historia", "jeito"])
+	sala.painel(Ui.painel(ed, 18, Ui.PAINEL), 748, 22, -20, -84)
+	sala.tecla = func(e): return tecla(ed, e)
+	sala.pe([Ui.bot("Agora não", j._fecha_camada), Ui.rot("Dá para contar uma vez. Daqui em diante, cada escolha pesa na carreira.", 14, Ui.CINZA), Ui.espaco(), Ui.bot("É a minha história", func():
+		if d.tracos.is_empty() and d.capitulos.values().all(func(x): return str(x) == ""):
+			j.avisar("Escolha pelo menos um traço ou um capítulo.")
+			return
+		Vivencia.conta(m, d)
+		Sons.toque("entra")
+		m.salvar()
+		j._fecha_camada()
+		j.atualizar()
+		j.avisar("Sua história está no álbum."), true)])
+	return sala

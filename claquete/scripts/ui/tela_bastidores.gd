@@ -45,37 +45,6 @@ func _rosto(id: String, w := 92.0, op := {}) -> Control:
 	return Retrato.novo(m, m.pessoa(id), w, w * 1.22, op)
 
 
-# ---------------------------------------------------------------- a decisão que interrompe a semana
-
-const SUBS := {"favor": "TROCA DE FAVOR", "casal": "COLUNA SOCIAL", "crise": "CRISE", "denuncia": "DENÚNCIA", "cobranca": "COBRANÇA", "": "CENSURA"}
-
-
-static func carta(j, p: Dictionary) -> Control:
-	var mm: Mundo = j.m
-	var sub: String = p.get("sub", "")
-	var cor: Color = {"favor": Color("d9a441"), "casal": Color("e24d8b"), "crise": Color("e76624"), "denuncia": Color("8f7bff"), "cobranca": Color("d9a441")}.get(sub, Color("9fb0c4"))
-	var tx := Ui.coluna([Ui.linha([Icone.no(p.ic, 18, cor), Ui.rot(SUBS[sub], 14, cor, true)], 6), Ui.tit(p.titulo, 42), Ui.rot(p.texto, 18, Ui.TINTA, false, true)], 6)
-	Ui.cresce(tx)
-	var topo_ := Ui.linha([], 20)
-	var fotos := Ui.linha([], 8)
-	for id in p.quem:
-		var q := mm.pessoa(id)
-		if q.is_empty(): continue
-		var nome := Ui.rot(q.nome, 13, Ui.TINTA, true, true)
-		nome.custom_minimum_size.x = 112
-		var ofi := Ui.rot(q.get("empresa", "%d anos" % Elenco.idade(mm, id)), 12, Ui.CINZA, false, true)
-		ofi.custom_minimum_size.x = 112
-		fotos.add_child(Ui.coluna([Retrato.novo(mm, q, 112, 142, {"roupa": q.roupa} if q.has("roupa") else {}), nome, ofi], 2))
-	if fotos.get_child_count(): topo_.add_child(fotos)
-	elif p.tipo == "censura" and mm.filmes.has(p.filme): topo_.add_child(Poster.novo(mm, mm.filmes[p.filme], 112))
-	topo_.add_child(tx)
-	var cx := Ui.coluna([topo_, Ui.espaco(2)], 9)
-	for i in p.opcoes.size():
-		var o: Dictionary = p.opcoes[i]
-		cx.add_child(Ui.clicavel(Ui.linha([Ui.rot(o.t, 17, Ui.TINTA, true), Ui.espaco(), Ui.rot(o.det, 15, Ui.CINZA)]), func(): j.avisar(mm.decidir(i)); mm.salvar(); j.atualizar(), false, 12, Ui.PAINEL2))
-	return cx
-
-
 # ---------------------------------------------------------------- a revista
 
 func _revista() -> Control:

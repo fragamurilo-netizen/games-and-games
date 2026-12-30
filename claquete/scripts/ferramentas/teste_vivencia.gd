@@ -21,6 +21,28 @@ static func rodar(t: Variant) -> void:
 	_passado(ok)
 	_tempo(ok)
 	_momentos(ok)
+	_album(ok)
+
+
+## O álbum da carreira: toda página tem ilustração, e quem começou antes da história de vida pode contá-la uma vez.
+static func _album(ok: Callable) -> void:
+	var sem := []
+	for x in Banco.vivencia: if not Gravura.existe(Vivencia.imagem({}, {"id": x.id, "titulo": ""})): sem.append(x.id)
+	for c in Vivencia.CAPITULOS:
+		for k in Vivencia.CAPITULOS[c][2]: if not Gravura.existe(Vivencia.imagem({"capitulos": {c: k}}, {"id": c, "titulo": ""})): sem.append(k)
+	for k in Vivencia.AMBICOES: if not Gravura.existe(k) or Vivencia.imagem({}, {"id": "ambicao", "titulo": Vivencia.AMBICOES[k][0]}) != k: sem.append(k)
+	ok.call(sem.is_empty() and Gravura.existe(Vivencia.imagem({}, {"id": "dupla", "titulo": ""})), "Toda página do álbum tem ilustração: " + ", ".join(sem))
+	var m := Mundo.novo("Luz", "medio", 2027, "BR", 91)
+	Fundador.comecar(m, Fundador.opcoes(), true)
+	ok.call(Vivencia.falta(m.fundador), "Carreira registrada no meio do caminho ainda não tem história")
+	var bolso: float = m.fundador.patrimonio
+	var dado: int = m.rng.state
+	var x := {"tracos": ["carisma"], "capitulos": {"infancia": "radio", "trabalho": "banco", "virada": "heranca"}, "meta": "acervo"}
+	Vivencia.conta(m, x)
+	ok.call(m.fundador.vida.album.size() == 3 and m.fundador.tracos == ["carisma"] and m.fundador.meta == "acervo" and Vivencia.efeito(m, "credito") > 0.0, "Contar a história vale dali em diante")
+	ok.call(m.fundador.patrimonio == bolso and m.rng.state == dado, "Contar tarde não dá dinheiro nem mexe na sorte da partida")
+	Vivencia.conta(m, {"tracos": ["risco"], "capitulos": {"infancia": "circo"}})
+	ok.call(m.fundador.tracos == ["carisma"] and m.fundador.vida.album.size() == 3, "A história só se conta uma vez")
 
 
 static func _catalogo(ok: Callable) -> void:

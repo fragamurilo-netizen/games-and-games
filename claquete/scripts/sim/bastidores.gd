@@ -132,6 +132,7 @@ static func semana(m: Mundo) -> void:
 	b.imprensa = lerpf(b.imprensa, 48.0 + 7.0 * conduta(m, "assessoria"), 0.012)
 	for c in b.casais.duplicate(): _andar_casal(m, c)
 	_novos_casais(m)
+	_promessas(m)
 	for c in b.crises: if c.aberta: _andar_crise(m, c)
 	for f in b.favores: _andar_segredo(m, f)
 	_apuracoes(m)
@@ -143,6 +144,28 @@ static func semana(m: Mundo) -> void:
 	for i in 3:
 		var t: String = m.sortear(tipos)
 		if _acontece(t, m): return
+
+
+## Filme prometido ao casal: vale o primeiro que receber o sinal verde depois da conversa com os dois no elenco.
+static func _promessas(m: Mundo) -> void:
+	for x in m.bastidores.get("promessas", []).duplicate():
+		var c := par(m, x.x, x.y)
+		if c.is_empty() or c.fase not in JUNTOS:   # separaram: ninguém cobra mais
+			m.bastidores.promessas.erase(x)
+			continue
+		for f in m.meus():
+			var g := Producao.gente(f)
+			if f.get("sinal", -1) < int(x.s) or x.x not in g or x.y not in g: continue
+			m.bastidores.promessas.erase(x)
+			for id in [x.x, x.y]: m.mudar_relacao(id, 12.0)
+			c.forca = clampf(c.forca + 8.0, 0.0, 100.0)
+			nota(m, "casal", "Promessa cumprida: %s e %s estão juntos em %s." % [m.pessoa(x.x).nome, m.pessoa(x.y).nome, f.titulo], [x.x, x.y], f.id)
+			break
+		if x in m.bastidores.promessas and m.semana > int(x.ate):
+			m.bastidores.promessas.erase(x)
+			for id in [x.x, x.y]: m.mudar_relacao(id, -16.0)
+			_soma(m, "imprensa", -2.0)
+			nota(m, "casal", "%s e %s cansaram de esperar o filme prometido por %s." % [m.pessoa(x.x).nome, m.pessoa(x.y).nome, m.estudio.nome], [x.x, x.y])
 
 
 static func _acontece(t: String, m: Mundo) -> bool:
@@ -332,9 +355,10 @@ static func jantar(m: Mundo, a: String, b: String) -> String:
 	return "Riram bastante, trocaram telefone, e por enquanto é só isso."
 
 
-static func _nova_carta(m: Mundo) -> bool:
+static func _nova_carta(m: Mundo, so := "") -> bool:
 	var op := []
 	for d in Banco.bastidores.cartas_casal:
+		if so and d.id != so: continue
 		if d.fase == "":
 			for f in _ativos(m, ["filmagem", "pos", "pronto"]):
 				var v := _inventados(m, f)
@@ -352,7 +376,7 @@ static func _nova_carta(m: Mundo) -> bool:
 	var d: Dictionary = x[0]
 	m.bastidores.vistos["%s|%s" % [d.id, x[1].id if x[1].id else x[1].a + x[1].b]] = m.semana
 	var ctx := {"x": x[1].a, "y": x[1].b, "filme": x[2].id}
-	_pede(m, "casal", txt(m, d.titulo, ctx), txt(m, d.texto, ctx), d.opcoes.map(func(o): return {"t": o.t, "det": o.det, "custo": 0.0, "r": txt(m, o.r, ctx), "e": o}), ctx, "coracao", {"casal": x[1].id})
+	_pede(m, "casal", txt(m, d.titulo, ctx), txt(m, d.texto, ctx), d.opcoes.map(func(o): return {"t": o.t, "det": o.det, "custo": 0.0, "r": txt(m, o.r, ctx), "e": o}), ctx, "coracao", {"casal": x[1].id, "arte": "k_" + d.id})
 	return true
 
 
@@ -367,10 +391,10 @@ static func _pede(m: Mundo, sub: String, titulo: String, texto: String, opcoes: 
 
 # ---------------------------------------------------------------- trocas de favor
 
-static func _novo_favor(m: Mundo) -> bool:
+static func _novo_favor(m: Mundo, so := "") -> bool:   # so: um favor certo, para foto e teste
 	var op := []
 	for d in Banco.bastidores.favores:
-		if not _entra(d, m) or m.semana - int(m.bastidores.vistos.get(d.id, -999)) < 90: continue
+		if d.id != so if so else (not _entra(d, m) or m.semana - int(m.bastidores.vistos.get(d.id, -999)) < 90): continue
 		for f in _ativos(m, d.fase):
 			if d.id == "carro" and f.papeis[0].ator != "": continue
 			if d.get("astro", false) and _inventados(m, f).is_empty(): continue
@@ -510,14 +534,18 @@ static func _andar_segredo(m: Mundo, s: Dictionary) -> void:
 	var imp: float = 1.35 - 0.2 * conduta(m, "codigo") - 0.1 * conduta(m, "juridico")
 	if m.rng.randf() < s.risco / 52.0 * maxf(0.4, imp):
 		vazar(m, s)
-	elif s.tipo == "favor" and not s.cobrou and idade > 12 and m.pendencias.is_empty() and m.rng.randf() < 0.012:
-		s.cobrou = true
-		var fig: Dictionary = m.bastidores.gente[s.fig]
-		var preco := snappedf(maxf(float(s.valor) * 0.6, 0.002 * m.indice()), 0.0001)
-		_pede(m, "cobranca", "A conta chegou", "%s voltou. Lembrou do que fez por %s, elogiou a mobília e disse que precisa de %s até sexta." % [fig.nome, m.filmes[s.filme].titulo, m.dinheiro(preco)], [
-			{"t": "Pagar e encerrar", "det": m.dinheiro(preco), "custo": preco, "faz": "pagar", "r": "%s contou as notas na sua frente." % fig.nome},
-			{"t": "Mandar embora", "det": "pode vazar", "custo": 0.0, "faz": "expulsar", "r": ""},
-			{"t": "Contar tudo antes dele", "det": "crise menor, consciência limpa", "custo": 0.0, "faz": "confessar", "r": ""}], {"fig": fig.id, "filme": s.filme}, "dinheiro", {"segredo": s.id})
+	elif s.tipo == "favor" and not s.cobrou and idade > 12 and m.pendencias.is_empty() and m.rng.randf() < 0.012: _cobra(m, s)
+
+
+## Quem fez o favor volta para cobrar.
+static func _cobra(m: Mundo, s: Dictionary) -> void:
+	s.cobrou = true
+	var fig: Dictionary = m.bastidores.gente[s.fig]
+	var preco := snappedf(maxf(float(s.valor) * 0.6, 0.002 * m.indice()), 0.0001)
+	_pede(m, "cobranca", "A conta chegou", "%s voltou. Lembrou do que fez por %s, elogiou a mobília e disse que precisa de %s até sexta." % [fig.nome, m.filmes[s.filme].titulo, m.dinheiro(preco)], [
+		{"t": "Pagar e encerrar", "det": m.dinheiro(preco), "custo": preco, "faz": "pagar", "r": "%s contou as notas na sua frente." % fig.nome},
+		{"t": "Mandar embora", "det": "pode vazar", "custo": 0.0, "faz": "expulsar", "r": ""},
+		{"t": "Contar tudo antes dele", "det": "crise menor, consciência limpa", "custo": 0.0, "faz": "confessar", "r": ""}], {"fig": fig.id, "filme": s.filme}, "dinheiro", {"segredo": s.id})
 
 
 static func vazar(m: Mundo, s: Dictionary, calor := 0.0) -> void:
@@ -531,9 +559,9 @@ static func vazar(m: Mundo, s: Dictionary, calor := 0.0) -> void:
 
 # ---------------------------------------------------------------- denúncias
 
-static func _nova_denuncia(m: Mundo) -> bool:
+static func _nova_denuncia(m: Mundo, so := "") -> bool:
 	var fs := _ativos(m, ["pre", "filmagem", "pos"])
-	var ds: Array = Banco.bastidores.denuncias.filter(func(d): return _entra(d, m))
+	var ds: Array = Banco.bastidores.denuncias.filter(func(d): return d.id == so if so else _entra(d, m))
 	if fs.is_empty(): return false
 	m.bastidores.vistos.denuncia = m.semana
 	var d: Dictionary = m.sortear(ds)
@@ -545,7 +573,7 @@ static func _nova_denuncia(m: Mundo) -> bool:
 		{"t": "Acolher, afastar e apurar", "det": m.dinheiro(c), "custo": c, "faz": "apurar", "r": "%s está fora do set desde hoje. Quem denunciou tem advogado, sigilo e o emprego garantido." % fig.nome},
 		{"t": "Levar à justiça com quem denunciou", "det": m.dinheiro(c * 1.6), "custo": c * 1.6, "faz": "justica", "r": "O estúdio pagou a defesa de quem falou e entregou tudo o que tinha à polícia."},
 		{"t": "Conversar em particular com quem foi acusado", "det": "quem falou fica sem proteção", "custo": 0.0, "faz": "conversar", "r": "%s negou, pediu desculpas pelo \"mal-entendido\" e continua no set. Quem denunciou passou a almoçar em casa." % fig.nome},
-		{"t": "Guardar na gaveta", "det": "vai voltar, e pior", "custo": 0.0, "faz": "abafar", "r": "O papel foi para a gaveta. Todo mundo no estúdio sabe em qual."}], ctx, "alerta")
+		{"t": "Guardar na gaveta", "det": "vai voltar, e pior", "custo": 0.0, "faz": "abafar", "r": "O papel foi para a gaveta. Todo mundo no estúdio sabe em qual."}], ctx, "alerta", {"arte": "d_" + d.id})
 	return true
 
 
@@ -584,11 +612,11 @@ static func abertas(m: Mundo) -> Array:
 	return m.bastidores.get("crises", []).filter(func(c): return c.aberta)
 
 
-static func _nova_crise(m: Mundo) -> bool:
-	if abertas(m).size() >= 3: return false
+static func _nova_crise(m: Mundo, so := "") -> bool:
+	if abertas(m).size() >= 3 and not so: return false
 	var op := []
 	for d in Banco.bastidores.crises:
-		if not _entra(d, m) or m.semana - int(m.bastidores.vistos.get(d.id, -999)) < 130: continue
+		if d.id != so if so else (not _entra(d, m) or m.semana - int(m.bastidores.vistos.get(d.id, -999)) < 130): continue
 		if d.alvo == "estudio":
 			op.append([d, {}])
 			continue
@@ -625,7 +653,7 @@ static func abrir_crise(m: Mundo, d: Dictionary, culpa: float, ctx: Dictionary) 
 	for a in ["silencio", "apurar", "negar", "admitir", "corrigir"]:
 		var x: Dictionary = Banco.bastidores.acoes[a]
 		ops.append({"t": x.nome, "det": m.dinheiro(custo_acao(m, c, a)) if x.has("custo") else "sem custo", "custo": custo_acao(m, c, a), "faz": a, "r": ""})
-	_pede(m, "crise", c.titulo, c.texto, ops, ctx, "alerta", {"crise": c.id})
+	_pede(m, "crise", c.titulo, c.texto, ops, ctx, "alerta", {"crise": c.id, "arte": "c_" + d.id})
 	return c
 
 
@@ -805,6 +833,7 @@ static func decidir(m: Mundo, p: Dictionary, op: Dictionary) -> String:
 			_efeito(m, f, e)
 			for k in ["x", "y"]: m.mudar_relacao(p.ctx[k], float(e.get("rel", 0)))
 			var c := par(m, p.ctx.x, p.ctx.y)
+			if e.get("promessa", false): m.bastidores.get_or_add("promessas", []).append({"x": p.ctx.x, "y": p.ctx.y, "s": m.semana + 1, "ate": m.semana + 104})
 			if e.get("fingido", false):
 				c = juntar(m, p.ctx.x, p.ctx.y, "namoro", p.filme)
 				if c: c.fingido = true

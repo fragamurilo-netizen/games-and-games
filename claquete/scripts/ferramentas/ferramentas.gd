@@ -19,7 +19,7 @@ func rodar(nome: String, args: Dictionary, raiz: Node) -> int:
 		"robo": return load("res://scripts/ferramentas/robo.gd").rodar(args)
 		"arte": return load("res://scripts/ferramentas/arte.gd").new().rodar(args)
 		"vagas": return await load("res://scripts/ferramentas/teste_vagas.gd").new().rodar(raiz)
-		"cliques": return await load("res://scripts/ferramentas/teste_cliques.gd").new().rodar(raiz)
+		"cliques": return await load("res://scripts/ferramentas/teste_cliques.gd").new().rodar(raiz, args.get("so", ""))
 		"cena": return await load("res://scripts/ferramentas/cena.gd").new().rodar(raiz, args)
 		"checar": return checar("res://scripts")
 	print("Ferramenta desconhecida: ", nome)
@@ -56,7 +56,7 @@ func _toca(m: Mundo, semanas: int) -> void:
 ## --so=dados|regras|talentos|bastidores|series|viagens|jornal|estatisticas|acervo|noites|sets|partidas roda só um grupo; --parte=0..3 divide os bastidores em quatro e --parte=0..4 as partidas em cinco.
 func teste(so := "", parte_ := -1) -> int:
 	parte = parte_
-	for p in ["dados", "regras", "talentos", "bastidores", "series", "viagens", "jornal", "estatisticas", "acervo", "noites", "sets", "partidas", "mercado", "fundador", "direcao", "diretoria", "trajetoria", "oficina", "mirins", "exibicao", "conjunto", "selo", "rivais", "novidades", "estrelato", "atalhos", "vivencia", "marca"]: if so in ["", p]: call("_" + p)
+	for p in ["dados", "regras", "talentos", "bastidores", "series", "viagens", "jornal", "estatisticas", "acervo", "noites", "sets", "partidas", "mercado", "fundador", "direcao", "diretoria", "trajetoria", "oficina", "mirins", "exibicao", "conjunto", "selo", "rivais", "novidades", "estrelato", "atalhos", "vivencia", "decisoes", "marca"]: if so in ["", p]: call("_" + p)
 	if feitos == 0: return 2
 	print("%d verificações, %d falhas" % [feitos, falhas])
 	return 1 if falhas else 0
@@ -505,6 +505,10 @@ func _marca() -> void:
 
 func _atalhos() -> void:
 	load("res://scripts/ferramentas/teste_atalhos.gd").rodar(self)
+
+
+func _decisoes() -> void:
+	load("res://scripts/ferramentas/teste_decisoes.gd").rodar(self)
 
 
 func _vivencia() -> void:

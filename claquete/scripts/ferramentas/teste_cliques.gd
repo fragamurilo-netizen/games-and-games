@@ -1,5 +1,8 @@
 extends RefCounted
-## Cliques de verdade, com o ponteiro, nas telas em que a pessoa escolhe e prende. Roda com --tool=vagas e com --tool=cliques.
+## Cliques de verdade, com o ponteiro, nas telas em que a pessoa escolhe e prende. --tool=cliques roda tudo; --so=decisoes, só uma parte.
+## Cada parte começa numa partida nova: o ci.sh roda todas ao mesmo tempo.
+
+const PARTES := ["sorteio", "tarefas", "conforto", "visual", "visual2", "marca", "decisoes", "carreira"]
 
 var jogo: Node
 var falhas := 0
@@ -45,11 +48,23 @@ func botoes(raiz: Node, dica: String) -> Array:
 	return raiz.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree() and (String(b.tooltip_text).begins_with(dica) or b.text == dica))
 
 
-func rodar(raiz: Node) -> int:
+func rodar(raiz: Node, so := "") -> int:
 	jogo = raiz
 	Mundo.PASTA = "user://teste_cliques"
 	jogo.PREFS = "user://teste_cliques.cfg"
-	jogo.iniciar(Mundo.novo("Cliques", "medio", 2027, "US", 11))
+	for p in PARTES:
+		if so not in ["", p]: continue
+		jogo.iniciar(Mundo.novo("Cliques", "medio", 2027, "US", 11, 2 if p == "decisoes" else 0))
+		await call("_" + p)
+	jogo._fecha_camada()
+	await passa(6)
+	while Fabrica.ocupada(): await passa(1)   # sair com um desenho pela metade acusa vazamento
+	print("Cliques: %d verificações, %d falhas" % [feitos, falhas])
+	return mini(falhas, 1)
+
+
+## Sortear uma ideia, com cadeado em cada peça.
+func _sorteio() -> void:
 	jogo.ir("roteiros")
 	await passa()
 	await clica(botoes(jogo, "Sortear uma ideia")[0])
@@ -78,10 +93,6 @@ func rodar(raiz: Node) -> int:
 	jogo.tela_no.refaz()
 	await passa()
 	ok(botoes(jogo, "Preso junto").size() == 3, "prender o enredo mostra o que veio junto")
-	await _tarefas()
-	await _conforto()
-	print("Cliques: %d verificações, %d falhas" % [feitos, falhas])
-	return mini(falhas, 1)
 
 
 ## Os botões que fazem a tarefa, com o ponteiro.
@@ -121,6 +132,7 @@ func _tarefas() -> void:
 ## Opções, destino no calendário, volta de semana e cerimônias desligadas.
 func _conforto() -> void:
 	var m: Mundo = jogo.m
+	m.comprar_roteiro(m.roteiros[0].id)
 	for a in Opcoes.ABAS:
 		jogo.opcoes(a[0])
 		await passa()
@@ -160,12 +172,14 @@ func _conforto() -> void:
 	var ini := Time.get_ticks_msec()
 	Opcoes.guarda(jogo)
 	print("    cópia da semana em %d ms" % (Time.get_ticks_msec() - ini))
-	await _visual()
-	await _marca()
 
 
-## Mudar o visual no meio da carreira: modelo pronto, desfazer, refazer, cor, miniatura e confirmar.
-func _visual() -> void:
+## Mudar o visual no meio da carreira, em duas partes: modelo pronto, desfazer, refazer e abas; depois cor, miniatura e confirmar.
+func _visual() -> void: await _espelho(true)
+func _visual2() -> void: await _espelho(false)
+
+
+func _espelho(primeira: bool) -> void:
 	var m: Mundo = jogo.m
 	if not m.fundador: Fundador.comecar(m, Fundador.opcoes("US", m.ano()), true)
 	jogo.ir("fundador")
@@ -180,6 +194,9 @@ func _visual() -> void:
 	var chapeu: String = ed.d.ficha.chapeu
 	var miniaturas := func() -> Array: return ed.find_children("*", "TextureRect", true, false).filter(func(t): return t.get_parent() is PanelContainer and t.get_parent().clip_contents)
 	var fotos: Array = miniaturas.call()
+	if not primeira:
+		await _espelho2(ed, miniaturas)
+		return
 	ok(fotos.size() == Visual.modelos(m.ano()).size(), "uma foto por visual pronto (%d de %d)" % [fotos.size(), Visual.modelos(m.ano()).size()])
 	await clica(fotos[0])
 	await passa()
@@ -194,6 +211,13 @@ func _visual() -> void:
 		if x[0] not in EditorFundador.DO_VISUAL: continue
 		await clica(botoes(ed, x[1])[0])
 		ok(ed.est.aba_pessoa == x[0], "abre " + x[1])
+
+
+func _espelho2(ed: EditorFundador, miniaturas: Callable) -> void:
+	var m: Mundo = jogo.m
+	var fotos: Array = miniaturas.call()
+	await clica(fotos[0])
+	await passa()
 	for x in [["Rosto", ["Escolher", "Traços", "Pele e olhos", "Maquiagem", "Marcas e tatuagens"]], ["Cabelo", ["Corte", "Barba e bigode", "Com o tempo"]], ["Roupa", ["Guarda-roupa", "Cores e calçado", "Óculos", "Chapéus", "Joias", "Do ofício"]], ["Foto", ["Luz e fundo", "Expressão e pose"]]]:
 		await clica(botoes(ed, x[0])[0])
 		for k in x[1]:
@@ -246,3 +270,97 @@ func _marca() -> void:
 	ok(Marca.completa(m.estudio.get("marca", {})).enfeites != nova.enfeites, "nada muda antes de confirmar")
 	await clica(botoes(jogo.camada, "Usar esta marca")[0])
 	ok(m.estudio.marca.simbolo == nova.simbolo and m.estudio.marca.enfeites == nova.enfeites and not jogo.camada.visible, "confirmar troca a marca da casa")
+
+
+## Decisões: bilhete, tecla, olhar o estúdio antes e responder depois.
+func _decisoes() -> void:
+	var D := load("res://scripts/ferramentas/decisoes.gd")
+	var m: Mundo = jogo.m
+	var bilhetes := func() -> Array: return jogo.camada.find_children("*", "Bilhete", true, false)
+	var tecla := func(k: Key):
+		for desce in [true, false]:
+			var e := InputEventKey.new()
+			e.keycode = k
+			e.pressed = desce
+			jogo.get_viewport().push_input(e, true)
+	var abre := func(nome: String):
+		D.por(m, nome)
+		jogo.atualizar()
+		await passa(4)
+	await abre.call("producao:chuva")
+	ok(jogo.camada.visible and bilhetes.call().size() == 3, "um bilhete por saída")
+	var f: Dictionary = m.filmes[m.pendencias[0].filme]
+	var prazo: int = f.prazo.filmagem
+	tecla.call(KEY_1)
+	await passa(2)
+	ok(m.pendencias.size() == 1, "tecla nos primeiros instantes não responde sem querer")
+	await clica(bilhetes.call()[0])
+	ok(m.pendencias.is_empty() and not jogo.camada.visible and f.prazo.filmagem == prazo + 2, "o clique no bilhete responde e atrasa o filme")
+	ok(jogo.aviso.visible and jogo._aviso_g.visible, "a resposta aparece com a ilustração")
+	await abre.call("favor:sobrinho")
+	await jogo.get_tree().create_timer(0.7).timeout
+	tecla.call(KEY_3)
+	await passa(4)
+	ok(m.pendencias.is_empty(), "a tecla do número responde")
+	await abre.call("crise:briga")
+	await clica(botoes(jogo.camada, "Olhar o estúdio antes")[0] if botoes(jogo.camada, "Olhar o estúdio antes") else jogo.camada.find_children("*", "Button", true, false)[-1])
+	ok(not jogo.camada.visible and m.pendencias.size() == 1 and is_instance_valid(jogo._lembrete), "olhar o estúdio guarda a decisão e deixa um lembrete")
+	jogo.ir("filmes")
+	await passa()
+	ok(jogo.tela_no != null and not jogo.camada.visible, "as telas ficam livres enquanto a decisão espera")
+	var s: int = m.semana
+	jogo.define_veloc(2)
+	await passa(3)
+	ok(m.semana == s and jogo.camada.visible, "o tempo não anda e a decisão volta")
+	tecla.call(KEY_O)
+	await passa(3)
+	ok(not jogo.camada.visible, "a tecla O também olha o estúdio")
+	await clica(jogo._lembrete.find_children("*", "Button", true, false)[0])
+	ok(jogo.camada.visible, "o lembrete reabre a decisão")
+	await clica(bilhetes.call()[-1])
+	ok(m.pendencias.is_empty() and not is_instance_valid(jogo._lembrete), "respondida, o lembrete some")
+	# Quem está sem caixa não fecha acordo com casa rival.
+	await abre.call("rival:assedio")
+	m.pendencias[0].opcoes[0].custo = m.estudio.caixa * 2.0
+	jogo.atualizar()
+	await passa(4)
+	await clica(bilhetes.call()[0])
+	ok(m.pendencias.size() == 1, "bilhete sem dinheiro não abre")
+	for w in [Vector2i(1280, 720), Vector2i(1600, 900)]:
+		jogo.get_window().size = w
+		for nome in ["janela:muitas", "campanha", "vida:gato", "serie:renovar"]:
+			await abre.call(nome)
+			var tela := Rect2(Vector2.ZERO, jogo.get_viewport().get_visible_rect().size)
+			ok(bilhetes.call().all(func(b): return tela.encloses(b.get_global_rect().grow(-2.0))), "%s cabe em %d x %d" % [nome, w.x, w.y])
+
+
+## O álbum da carreira: contar a história, trocar a ambição e abrir um momento.
+func _carreira() -> void:
+	var m: Mundo = jogo.m
+	Fundador.comecar(m, Fundador.opcoes("US", m.ano()), true)
+	jogo.estado("fundador").aba = "perfil"
+	jogo.ir("fundador")
+	await passa()
+	await clica(botoes(jogo, "Temperamento")[0])
+	var ed: EditorFundador = jogo.camada.find_children("*", "EditorFundador", true, false)[0]
+	ok(ed.so == ["historia", "jeito"], "contar a história abre só história e jeito")
+	ed.d.tracos = ["carisma", "risco"]
+	ed.d.capitulos = {"infancia": "circo", "trabalho": "teatro", "virada": "curta"}
+	await clica(botoes(jogo.camada, "É a minha história")[0])
+	await passa()
+	ok(m.fundador.tracos.size() == 2 and not jogo.camada.visible and botoes(jogo, "Temperamento").is_empty(), "a história entra na carreira e o convite some")
+	var al: AlbumCarreira = jogo.tela_no.find_children("*", "AlbumCarreira", true, false)[0]
+	ok(al._fotos.size() == 3, "um quadro por capítulo")
+	await clica(al._fotos[0])
+	ok(jogo.camada.find_children("*", "Decisao", true, false).size() == 1, "clicar no quadro abre a página")
+	var b: Array = jogo.camada.find_children("*", "Bilhete", true, false)
+	ok(b.size() == 2, "com o momento seguinte à mão")
+	await clica(b[1])
+	ok(jogo.camada.find_children("*", "Bilhete", true, false).size() == 3, "e segue para o próximo")
+	await clica(jogo.camada.find_children("*", "Bilhete", true, false)[0])
+	ok(not jogo.camada.visible, "fechar volta ao álbum")
+	await clica(botoes(jogo, "Escolher um objetivo")[0] if botoes(jogo, "Escolher um objetivo") else botoes(jogo, "Trocar")[0])
+	var metas: Array = jogo.camada.find_children("*", "PanelContainer", true, false).filter(func(p): return p.has_meta("acao") and p.find_children("*", "Gravura", true, false).size() == 1)
+	ok(metas.size() == Vivencia.AMBICOES.size(), "dez ambições para escolher (%d)" % metas.size())
+	await clica(metas[8])
+	ok(m.fundador.meta == Vivencia.AMBICOES.keys()[8] and not jogo.camada.visible, "a nova ambição vale na hora")

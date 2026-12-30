@@ -323,7 +323,10 @@ static func telinha(marca_: Dictionary, w: float) -> Control:
 		a.t = 4.6
 	else:
 		a.acabou.connect(func():
-			if a.is_inside_tree(): a.get_tree().create_timer(6.0).timeout.connect(func(): if is_instance_valid(a): a.repetir()))
+			if not a.is_inside_tree(): return
+			var tw := a.create_tween()
+			tw.tween_interval(6.0)
+			tw.tween_callback(a.repetir))
 	return a
 
 

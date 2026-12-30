@@ -35,18 +35,23 @@ if ! XDG_DATA_HOME="$log/vagas" FILMDOM_TESTE_VAGAS="$log/vagas" timeout 120s go
   exit 1
 fi
 tail -n +3 "$log/vagas.log"
-echo "== Cliques"
-mkdir -p "$log/cliques"
-if ! XDG_DATA_HOME="$log/cliques" timeout 240s godot --headless --path . -- --tool=cliques > "$log/cliques.log" 2>&1 || grep -qE 'SCRIPT ERROR|^ERROR:|FALHOU' "$log/cliques.log" || ! grep -q ' 0 falhas' "$log/cliques.log"; then
-  cat "$log/cliques.log"
-  exit 1
-fi
-tail -n +3 "$log/cliques.log"
-
 n="$(nproc)"
 (( n > 4 )) && n=4
+echo "== Cliques"
+# Cada parte abre uma partida nova num diretório próprio: rodam ao mesmo tempo.
+cliques() {
+  mkdir -p "$2/cliques_$1"
+  XDG_DATA_HOME="$2/cliques_$1" timeout 240s godot --headless --path . -- --tool=cliques --so="$1" > "$2/cliques_$1.log" 2>&1 || echo "FALHOU: a parte $1 parou no meio" >> "$2/cliques_$1.log"
+}
+export -f cliques
+printf '%s\n' visual visual2 decisoes conforto sorteio tarefas marca carreira | xargs -P "${JOBS:-$n}" -I{} bash -c 'cliques "$1" "$2"' _ {} "$log"
+for f in "$log"/cliques_*.log; do
+  if grep -qE 'SCRIPT ERROR|^ERROR:|FALHOU' "$f" || ! grep -q ' 0 falhas' "$f"; then cat "$f"; exit 1; fi
+  echo "$(basename "$f" .log): $(grep 'verificações' "$f")"
+done
+
 export -f grupo
-printf '%s\n' bastidores:{0..3} partidas:{0..4} dados regras talentos series viagens jornal estatisticas acervo noites sets mercado fundador direcao diretoria trajetoria oficina mirins exibicao conjunto selo rivais novidades estrelato atalhos vivencia marca | xargs -P "${JOBS:-$n}" -I{} bash -c 'grupo "$1" "$2"' _ {} "$log"
+printf '%s\n' bastidores:{0..3} partidas:{0..4} dados regras talentos series viagens jornal estatisticas acervo noites sets mercado fundador direcao diretoria trajetoria oficina mirins exibicao conjunto selo rivais novidades estrelato atalhos vivencia marca decisoes | xargs -P "${JOBS:-$n}" -I{} bash -c 'grupo "$1" "$2"' _ {} "$log"
 ruim=0
 for f in "$log"/*.txt; do
   echo "-- $(basename "$f" .txt)"; tail -n +3 "$f" | grep -v '^$'

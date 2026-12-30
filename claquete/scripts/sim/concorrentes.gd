@@ -592,6 +592,7 @@ static func _decidir(m: Mundo, p: Dictionary, op: Dictionary) -> String:
 	match p.sub:
 		"assedio":
 			var q := m.pessoa(x.quem)
+			if f.is_empty() or f.papeis[x.p].ator != x.quem: return "%s já não estava nesse filme." % q.nome   # a pessoa olhou o estúdio e trocou o papel antes de responder
 			var fica: bool = op.k == "cobre"
 			if fica: f.papeis[x.p].cache += x.mais   # sai do caixa junto com o resto do cachê
 			elif op.k == "conversa" and m.rng.randf() < conversa(m, x.quem):
@@ -627,7 +628,7 @@ static func _decidir(m: Mundo, p: Dictionary, op: Dictionary) -> String:
 				return "%s ficou com \"%s\" e já marcou a estreia." % [c.nome, r.titulo]
 			return "O roteiro já tinha saído de venda."
 		"parceria":
-			if op.k != "sim" or f.is_empty(): return "%s entendeu. A porta continua aberta." % c.chefe.nome
+			if op.k != "sim" or f.is_empty() or f.socio.nome != "" or f.fase != "desenvolvimento": return "%s entendeu. A porta continua aberta." % c.chefe.nome
 			_associa(m, c, f)
 			return "%s agora é sócia de %s." % [c.nome, f.titulo]
 		"aposta":
@@ -651,6 +652,7 @@ static func _decidir(m: Mundo, p: Dictionary, op: Dictionary) -> String:
 					return "%s não esperava por essa. O clima melhorou." % c.chefe.nome
 			return "Ninguém falou mais nisso."
 		"data":
+			if f.is_empty() or absi(int(m.obra(x.o).get("semana_abs", -99)) - int(f.data)) > 1: return "As duas estreias já não caem no mesmo fim de semana."
 			if op.k == "sim":
 				f.data += 3
 				m._obras.erase(f.id)

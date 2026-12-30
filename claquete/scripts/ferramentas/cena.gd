@@ -227,11 +227,19 @@ func args_mirim(jogo: Node, f: Dictionary) -> bool:
 
 func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, seg: float) -> void:
 	var m: Mundo = jogo.m
-	if alvo == "carreira":
+	if alvo.begins_with("carreira"):   # carreira:vivida conta uma história e junta momentos no álbum
 		if not m.fundador:
 			var op := Fundador.opcoes(m.estudio.pais, m.ano())
 			op.cidade = "poa"
 			Fundador.comecar(m, op, true)
+		if alvo.ends_with("vivida") and Vivencia.falta(m.fundador):
+			Vivencia.conta(m, {"tracos": ["perfeccionismo", "garimpo"], "capitulos": {"infancia": "cabine", "trabalho": "cabos", "virada": "curta"}, "meta": "autoria", "assinatura": "fina"})
+			for x in [["gato", "O gato preto do estúdio", "Ele atende por Claquete e dorme no arquivo."], ["mais_uma", "Só mais uma", "A nona tomada valeu a madrugada."], ["banda", "A banda da garagem", "Tocaram de graça e viraram trilha."], ["aniversario", "Bolo no set", "A equipe inteira cantou, fora do tom."]]:
+				m.semana += 9
+				Vivencia.album(m, x[0], x[1], x[2])
+			var ami := Bastidores.inventar(m, "ator", "BR", "F", 33, 50.0)
+			m.fundador.amizades[ami] = 1
+			m.fundador.rivais[Bastidores.inventar(m, "direcao", "BR", "M", 45, 50.0)] = 1
 		var ideia := Pauta.criar(m, true)
 		var vaga := Diretoria.abrir_vaga(m, "executivo")
 		for p in vaga.lista: Diretoria.entrevistar(m, p, ideia, true)
@@ -375,6 +383,10 @@ func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, se
 		m.pendencias.clear()
 		for i in 30: if m.pendencias.is_empty(): Bastidores._acontece({"casal": "carta"}.get(alvo.substr(6), alvo.substr(6)), m)
 		if m.pendencias.is_empty(): print("sem carta de ", alvo.substr(6))
+		jogo.atualizar()
+	elif alvo.begins_with("decisao:"): # qualquer decisão do jogo: decisao:favor:sobrinho, decisao:janela:muitas (lista em decisoes.gd)
+		if alvo.ends_with(":fim"): jogo.m.fim = "falencia"
+		elif not load("res://scripts/ferramentas/decisoes.gd").por(m, alvo.trim_prefix("decisao:")): print("sem decisão ", alvo)
 		jogo.atualizar()
 	elif alvo.begins_with("noite:"):   # noite:estreia:4 abre a estreia do filme mais novo no quinto momento; noite:gala:2 abre a última festa com o estúdio
 		var fs := m.filmes.values().filter(func(x): return x.estudio == "jogador" and not x.get("semanas_bil", []).is_empty())

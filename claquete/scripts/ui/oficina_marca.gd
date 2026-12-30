@@ -59,8 +59,6 @@ func _cria() -> void:
 	tela.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: tela.repetir())
 	esquerda = Ui.painel(_letreiro(), 16)
 	direita = Ui.painel(_cabine(), 16)
-	_miolo = MarginContainer.new()
-	_dica = Ui.corta(Ui.rot("", 14, Ui.CINZA))
 	mesa = Ui.painel(Control.new(), 14)
 	_monta()
 
@@ -170,7 +168,6 @@ func _cheia() -> void:
 func _monta() -> void:
 	var aba: String = est.get("aba_marca", "ideias")
 	Ui.limpar(mesa)
-	if is_instance_valid(_miolo) and _miolo.get_parent(): _miolo.get_parent().remove_child(_miolo)
 	_miolo = MarginContainer.new()
 	_dica = Ui.corta(Ui.rot(DICAS[aba], 14, Ui.CINZA))
 	_dica.size_flags_vertical = SIZE_SHRINK_CENTER

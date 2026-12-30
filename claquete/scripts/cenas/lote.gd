@@ -357,7 +357,9 @@ func _passeia(g: Figurante) -> void:
 	var r := rng.randf()
 	if r < 0.16:
 		g.faz(["parado", "fala", "prancheta"][rng.randi() % 3], [45.0, 0.0, 90.0, 135.0][rng.randi() % 4])
-		get_tree().create_timer(rng.randf_range(3, 9)).timeout.connect(func(): if is_instance_valid(g): _passeia(g))
+		var tw := g.create_tween()   # presa a quem passeia: some junto com a pessoa
+		tw.tween_interval(rng.randf_range(3, 9))
+		tw.tween_callback(_passeia.bind(g))
 		return
 	var pts: Array[Vector2] = []
 	if r < 0.62:

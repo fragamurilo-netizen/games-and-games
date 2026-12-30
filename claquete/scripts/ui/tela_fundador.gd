@@ -51,7 +51,7 @@ func _valor(t: String, v: float, cor := Ui.TINTA) -> Control:
 
 func _migrar() -> Control:
 	if not est.has("rascunho"): est.rascunho = Fundador.opcoes(m.estudio.pais, m.ano())
-	var c := EditorFundador.novo(est.rascunho, m.ano(), est.get_or_add("editor", {}))
+	var c := EditorFundador.com_espelho(est.rascunho, m.ano(), est.get_or_add("editor", {}))
 	var registrar := Ui.bot("Registrar minha carreira", func():
 		if not est.rascunho.civil.strip_edges():
 			jogo.avisar("Preencha o nome civil.")
@@ -63,37 +63,7 @@ func _migrar() -> Control:
 
 
 func _perfil() -> Control:
-	var d := m.fundador
-	var foto := EditorFundador.estudo(d, Figurino.idade(m.pessoa(Fundador.ID), m.ano()))
-	var esquerda := Ui.coluna([Ui.enche(foto), Ui.corta(Ui.tit(d.nome, 40, MARFIM)),
-		_texto("%s   ·   %d anos   ·   %s" % [d.civil, m.ano() - d.nasc, d.pronomes], Ui.TINTA),
-		Ui.linha([Ui.cresce(Ui.bot("Produzir e atuar", dupla.bind(jogo), true)), Ui.bot_ic("varinha", func(): Penteadeira.abrir(jogo), "Cabelo, roupa, acessórios, marcas e a foto que aparece no jogo", 18, "Mudar meu visual")], 8),
-		Ui.fluxo([Ui.bot("Convites · %d" % Fundador.pendentes(m), _ir.bind("convites")), Ui.bot("Meus filmes", _ir.bind("agenda")), Ui.bot("Diretoria", jogo.ir.bind("diretoria")), Ui.bot("Minha ficha", jogo.abrir_pessoa.bind(Fundador.ID))])], 11)
-	var direita := Ui.coluna([Ui.rot("MINHA HISTÓRIA   /   " + m.data_curta(d.desde).to_upper(), 14, AGUA, true),
-		Ui.corta(Ui.tit(m.estudio.nome, 37)), _texto(m.estudio.editorial, MARFIM), Ui.separador(),
-		_texto("Nacionalidade · %s      Residência · %s      Sede · %s" % [Banco.pais(d.nacionalidade), Sedes.nome(d.moradia), Sedes.nome(m.estudio.cidade)], Ui.TINTA),
-		_texto("%s · %s · %s" % [d.profissao, d.formacao, ", ".join(d.linguas.map(func(l): return Banco.lingua(l)))]),
-		_texto(d.ambicao, AGUA)], 12)
-	if d.historia: direita.add_child(_texto(d.historia, Ui.TINTA))
-	direita.add_child(Ui.linha([Ui.dado("Patrimônio líquido em caixa", m.dinheiro(d.patrimonio)), Ui.dado("Participação", _pct(d.participacao)),
-		Ui.dado("Reputação pessoal", "%d de 100" % d.reputacao), Ui.dado("Obras", str(d.filmografia.size()))], 24))
-	direita.add_child(Ui.separador())
-	direita.add_child(Ui.rot("CARREIRA ARTÍSTICA", 14, AGUA, true))
-	direita.add_child(Ui.fluxo([Ui.dado("Atuação", "%d de 99" % Elenco.atrib_visto(m, Fundador.ID, "atuacao")),
-		Ui.dado("Fama", "%d de 100" % m.fama(Fundador.ID)), Ui.dado("Cachê de protagonista", m.dinheiro(Elenco.preco(m, Fundador.ID))),
-		Ui.dado("Cachês recebidos", m.dinheiro(d.get("caches", 0.0)))], 19))
-	direita.add_child(_texto("Atuar desenvolve sua técnica. A recepção de cada filme e os prêmios mudam sua fama e o valor dos próximos contratos."))
-	var habilidades := Ui.grade(2, [], 18)
-	for k in Fundador.COMPETENCIAS:
-		var linha := Ui.coluna([_texto("%s   %d/5" % [Fundador.COMPETENCIAS[k], d.experiencia[k]], Ui.TINTA),
-			Ui.barra(20 * d.experiencia[k], AGUA), Ui.rot(EditorFundador.DICAS[k], 14, Ui.CINZA, false, true)], 4)
-		habilidades.add_child(Ui.cresce(linha))
-	direita.add_child(habilidades)
-	direita.add_child(Ui.rot("MINHA REDE   /   " + d.contato.to_upper(), 14, AGUA, true))
-	for grupo in [["Mentoria", d.mentores], ["Amizades", d.amizades.keys().map(func(id): return m.pessoa(id).get("nome", id))],
-		["Rivalidades", d.rivais.keys().map(func(id): return m.pessoa(id).get("nome", id))]]:
-		direita.add_child(_texto("%s · %s" % [grupo[0], ", ".join(grupo[1]) if grupo[1] else "Ninguém por enquanto"]))
-	return Ui.linha([Ui.enche(Ui.painel(esquerda, 17), 0.91), Ui.enche(rola("perfil", direita), 1.2)], 23)
+	return rola("perfil", AlbumCarreira.novo(jogo))
 
 
 ## O atalho é o mesmo na carreira e na mesa do filme. Até confirmar, as opções só mudam a prévia.
@@ -587,3 +557,6 @@ func _palcos() -> Control:
 
 func _gerir(op: String, n: int) -> void:
 	_responder(Palcos.gerir(m, op, n), "Agenda do lote atualizada.")
+
+
+func _contar() -> void: Penteadeira.historia(jogo)

@@ -283,7 +283,34 @@ static func comecar(m: Mundo) -> void:
 	_a_parte(m, "nascer", func(): _passado(m, d))
 
 
-static func _passado(m: Mundo, d: Dictionary) -> void:
+## Carreira de antes de existir temperamento e história de vida: dá para contar uma vez.
+static func falta(d: Dictionary) -> bool:
+	return d.get("tracos", []).is_empty() and d.get("capitulos", {}).values().all(func(x): return str(x) == "")
+
+
+## Conta a história no meio da carreira. O passado traz as marcas de sempre, menos a herança: o dinheiro já teria chegado.
+static func conta(m: Mundo, x: Dictionary) -> void:
+	var d := m.fundador
+	if not falta(d): return
+	for k in ["tracos", "capitulos", "dupla", "meta", "assinatura", "ensina"]: if x.has(k): d[k] = x[k].duplicate(true) if x[k] is Dictionary or x[k] is Array else x[k]
+	if AMBICOES.has(d.get("meta", "")): d.ambicao = AMBICOES[d.meta][0]
+	if not d.has("vida"): d.vida = _nova_vida(m)
+	var antes: Array = d.vida.album
+	d.vida.album = []
+	_a_parte(m, "nascer", func(): _passado(m, d, true))
+	d.vida.album = antes + d.vida.album
+	d.efeitos = soma(d)
+
+
+## Ilustração de um momento do álbum: capítulo, ambição cumprida ou momento vivido.
+static func imagem(d: Dictionary, x: Dictionary) -> String:
+	if CAPITULOS.has(x.id): return d.get("capitulos", {}).get(x.id, "")
+	if x.id == "ambicao":
+		for k in AMBICOES: if AMBICOES[k][0] == x.titulo: return k
+	return "m_" + x.id
+
+
+static func _passado(m: Mundo, d: Dictionary, tarde := false) -> void:
 	for c in CAPITULOS:
 		var x := capitulo(d, c)
 		if x.is_empty(): continue
@@ -292,7 +319,7 @@ static func _passado(m: Mundo, d: Dictionary) -> void:
 		if i.has("reputacao"): d.reputacao = clampf(d.reputacao + float(i.reputacao), 0.0, 100.0)
 		if i.has("seguidores"): m.estudio.seguidores += int(1000.0 * float(i.seguidores))
 		if i.has("prestigio"): m.estudio.prestigio = clampf(m.estudio.prestigio + float(i.prestigio), 0.0, 100.0)
-		if i.has("patrimonio"):
+		if i.has("patrimonio") and not tarde:
 			var v: float = d.patrimonio * float(i.patrimonio)
 			d.patrimonio += v
 			Fundador.registrar(m, "Herança da família", v, 0.0, false)

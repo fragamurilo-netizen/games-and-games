@@ -2,7 +2,7 @@
 // miúda e desfocada em <nome>.fosco, que aparece na hora e serve de vidro para os painéis.
 //   node tools/telao/gera.js                  todos
 //   node tools/telao/gera.js escritorio,elenco /tmp/provas   só estes, em PNG de prova na pasta dada
-//   node tools/telao/gera.js vida              as vinhetas da vida de quem fundou o estúdio, em assets/vida
+//   node tools/telao/gera.js vida              as vinhetas da vida de quem fundou o estúdio e das decisões, em assets/vida
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), os = require('os');
 const raiz = path.join(__dirname, '..', '..'), vida = process.argv[2] === 'vida', so = process.argv[2] && !['tudo', 'vida'].includes(process.argv[2]) ? process.argv[2].split(',') : null, prova = process.argv[3];
 const saida = prova || path.join(raiz, 'assets', vida ? 'vida' : 'telao');
@@ -10,7 +10,7 @@ const fonte = n => `@font-face{font-family:${n};src:url(data:font/ttf;base64,${f
 const FONTES = ['LeagueGothic', 'Anton', 'Limelight', 'Monoton', 'Pacifico', 'CourierPrime', 'PoiretOne', 'Righteous', 'BebasNeue', 'AbrilFatface', 'Lobster'].filter(n => fs.existsSync(path.join(raiz, 'assets/fontes', n + '.ttf')));
 (async () => {
   fs.mkdirSync(saida, { recursive: true });
-  const b = await chromium.launch(); const js = ['pintor.js', 'cenas.js', ...(vida ? ['vida.js'] : [])].map(f => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('\n') + `\nwindow.OBRAS=${vida ? 'VIDA' : 'CENAS'};window.Pintor=Pintor;`;
+  const b = await chromium.launch(); const js = ['pintor.js', 'cenas.js', ...(vida ? ['vida.js', 'casos.js'] : [])].map(f => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('\n') + `\nwindow.OBRAS=${vida ? 'VIDA' : 'CENAS'};window.Pintor=Pintor;`;
   const nova = async () => { const p = await b.newPage(); p.on('pageerror', e => console.log('ERRO', e.message)); p.on('console', m => console.log(m.text())); await p.setContent(`<style>${FONTES.map(fonte).join('')}</style>${FONTES.map(f => `<span style="font-family:${f}">Aa</span>`).join('')}`); await p.evaluate(() => document.fonts.ready); await p.addScriptTag({ content: js }); return p; };
   const p0 = await nova(); const nomes = (await p0.evaluate(() => Object.keys(OBRAS))).filter(n => (!so || so.includes(n)) && (!process.env.SO || n.startsWith(process.env.SO))); const fila = [...nomes], paginas = [p0]; while (paginas.length < Math.min(3, nomes.length)) paginas.push(await nova());
   await Promise.all(paginas.map(async p => { while (fila.length) { const n = fila.shift(), t = Date.now(); const r = await p.evaluate(([n, prova]) => { const c = OBRAS[n], w = c.w || 1920, h = c.h || 1080, P = new Pintor(w, h, c.semente || 7); c(P); const partes = P.partes || { '': P.tela }; const v = Object.entries(partes).map(([k, t]) => [k, t.toDataURL(prova ? 'image/png' : 'image/webp', c.q || 0.84)]); if (prova || P.partes || c.w) return v;

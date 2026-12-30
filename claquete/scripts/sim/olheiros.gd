@@ -486,7 +486,7 @@ static func _semana_casa(m: Mundo, id: String) -> void:
 		var q := pedido(m, id, 3)
 		var ops := []
 		if q.interesse >= INTERESSE_MIN - 6.0: ops.append({"t": "Renovar por três anos", "det": "%s por semana, cachê de %s" % [m.dinheiro(q.salario * 1.1), m.dinheiro(q.cache)], "custo": q.luvas, "acao": "renovar", "salario": q.salario * 1.1, "cache": q.cache})
-		ops.append({"t": "Deixar o contrato acabar", "det": "", "custo": 0.0, "acao": "nada"})
+		ops.append({"t": "Deixar o contrato acabar", "det": "sai da casa em oito semanas", "custo": 0.0, "acao": "nada"})
 		m.pendencias.append({"tipo": "talento", "quem": id, "titulo": "Contrato no fim", "texto": "O contrato de %s com a casa acaba em oito semanas.%s" % [p.nome, "" if ops.size() > 1 else " Desta vez, quer seguir sem estúdio fixo."], "opcoes": ops})
 	elif m.semana % 26 == int(c.desde) % 26 and Elenco.preco(m, id) > c.cache * 2.6 and m.semana - int(c.get("revisto", -99)) > 52:
 		c.revisto = m.semana

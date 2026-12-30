@@ -32,6 +32,10 @@ static func pintura(nome: String, ja := false) -> ImageTexture:
 
 
 func troca(nome: String) -> void:
+	if nome == "":
+		_tex = null
+		queue_redraw()
+		return
 	_tex = pintura(nome)
 	if not _tex.changed.is_connected(queue_redraw): _tex.changed.connect(queue_redraw)
 	queue_redraw()
@@ -43,7 +47,7 @@ func _init() -> void:
 
 
 func _draw() -> void:
-	if size.x < 4 or size.y < 4: return
+	if size.x < 4 or size.y < 4 or _tex == null: return
 	var v := _contorno(Rect2(Vector2.ZERO, size), raio)
 	var ts := _tex.get_size()
 	if ts.x < 8:

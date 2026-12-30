@@ -65,6 +65,9 @@ var tela_no: Control
 var camada: Control
 var aviso: PanelContainer
 var aviso_l: Label
+var _aviso_g: Gravura
+var _adiada := {}              ## a decisão que a pessoa guardou para olhar o estúdio antes
+var _lembrete: Control
 var veloc := 0
 var relogio := 0.0
 var pulando := 0
@@ -205,7 +208,10 @@ func iniciar(mundo: Mundo) -> void:
 	aviso = PanelContainer.new()
 	aviso.add_theme_stylebox_override("panel", Ui.caixa(Ui.AMARELO, 4, 12))
 	aviso_l = Ui.rot("", 17, Ui.ESCURO, true)
-	aviso.add_child(aviso_l)
+	aviso_l.size_flags_vertical = SIZE_SHRINK_CENTER
+	_aviso_g = Gravura.nova("", 62.0, 4.0)
+	_aviso_g.custom_minimum_size = Vector2(106, 62)
+	aviso.add_child(Ui.linha([_aviso_g, aviso_l], 14))
 	aviso.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM, PRESET_MODE_MINSIZE, 46)
 	aviso.grow_horizontal = GROW_DIRECTION_BOTH
 	aviso.grow_vertical = GROW_DIRECTION_BEGIN
@@ -382,15 +388,24 @@ func _cabecalho() -> Control:
 	return Ui.linha([volta, Ui.coluna([Ui.sombreia(Ui.sobretitulo(grupo, Ui.destaque)), nome], -7), Ui.cresce(Ui.margem(frase, 6, 0, 0, 8)), tela_no.atalhos()], 14)
 
 
-func avisar(t: String) -> void:
+## Recado curto no pé da tela. Com ilustração, mostra a cena da decisão que acabou de ser tomada.
+func avisar(t: String, arte := "") -> void:
 	if t == "":
 		return
 	aviso_l.text = t
+	aviso_l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	aviso_l.custom_minimum_size.x = 0.0
+	if aviso_l.get_minimum_size().x > 760.0:
+		aviso_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		aviso_l.custom_minimum_size.x = 760.0
+	_aviso_g.visible = arte != "" and Gravura.existe(arte)
+	if _aviso_g.visible: _aviso_g.troca(arte)
+	aviso.reset_size()
 	aviso.visible = true
 	aviso.modulate.a = 1.0
 	if _aviso_tween and _aviso_tween.is_valid(): _aviso_tween.kill()
 	_aviso_tween = aviso.create_tween()
-	_aviso_tween.tween_interval(3.0)
+	_aviso_tween.tween_interval(clampf(1.8 + t.length() * 0.032, 3.0, 7.0))
 	_aviso_tween.tween_property(aviso, "modulate:a", 0.0, 0.4)
 	_aviso_tween.tween_callback(func(): aviso.visible = false)
 
@@ -410,6 +425,9 @@ func atualizar() -> void:
 # ---------- tempo
 
 func define_veloc(v: int) -> void:
+	if v > 0 and m and not m.pendencias.is_empty():   # o tempo só anda depois da resposta
+		if not camada.visible: decidir_agora()
+		v = 0
 	veloc = v
 	if v == 0:
 		pulando = 0
@@ -420,6 +438,9 @@ func define_veloc(v: int) -> void:
 ## Corre até uma decisão, uma estreia ou uma mudança de fase, no máximo as semanas escolhidas nas opções.
 func pular() -> void:
 	if camada.visible:
+		return
+	if not m.pendencias.is_empty():
+		decidir_agora()
 		return
 	if not _alvo.is_empty():
 		ir_ate(_alvo.nome, _alvo.ate)
@@ -498,6 +519,9 @@ func destinos() -> Array:
 ## Corre até a semana pedida. Decisões ainda param o tempo; clicar em Avançar retoma o caminho.
 func ir_ate(nome: String, semana_: int) -> void:
 	if camada.visible: return
+	if not m.pendencias.is_empty():
+		decidir_agora()
+		return
 	define_veloc(3)
 	pulando = maxi(1, semana_ - m.semana)
 	_alvo = {"nome": nome, "ate": semana_}
@@ -505,6 +529,9 @@ func ir_ate(nome: String, semana_: int) -> void:
 
 ## Usado pelos testes: avança já, sem esperar o relógio.
 func avancar(maximo: int) -> void:
+	if not camada.visible and not m.pendencias.is_empty():
+		decidir_agora()
+		return
 	for i in maximo:
 		if camada.visible or not m.avancar():
 			break
@@ -693,17 +720,13 @@ func _camada() -> void:
 	if camada.has_meta("fecha"):
 		return
 	Ui.limpar(camada)
+	_lembra({})
 	camada.visible = m.fim != "" or not m.pendencias.is_empty()
 	if not camada.visible:
 		_retoma()
 		return
-	var cx: VBoxContainer
 	if m.fim != "":
-		cx = Ui.coluna([], 12)
-		cx.add_child(Ui.tit("O estúdio fechou", 44))
-		cx.add_child(Ui.rot("Foram 16 semanas no vermelho e o banco encerrou o crédito. %s lançou %d filmes." % [m.estudio.nome, m.meus().filter(func(f): return f.lancado >= 0).size()], 17, Ui.TINTA, false, true))
-		cx.add_child(Ui.bot("Voltar ao menu", mostrar_menu, true))
-		janela(cx)
+		Decisao.fim(self)
 		return
 	var p: Dictionary = m.pendencias[0]
 	if p.tipo in ["estreia", "festa"] and not _abre_noite(p):
@@ -721,17 +744,45 @@ func _camada() -> void:
 		camada.add_child(n)
 		n.comeca(self, p)
 		return
-	if p.tipo == "rival":
-		janela(load("res://scripts/ui/tela_rivais.gd").carta(self, p), 820.0)
+	if is_same(p, _adiada):
+		camada.visible = false
+		_lembra(p)
 		return
-	if p.tipo in ["bastidor", "censura"]:
-		janela(TelaBastidores.carta(self, p), 760.0)
-		return
-	cx = Ui.coluna([], 12)
-	cx.add_child(Ui.tit(p.titulo, 42))
-	cx.add_child(Ui.rot(p.texto, 17, Ui.TINTA, false, true))
-	for i in p.opcoes.size():
-		var o: Dictionary = p.opcoes[i]
-		var l := Ui.linha([Ui.rot(o.t, 17, Ui.TINTA, true), Ui.espaco(), Ui.rot(o.det, 16, Ui.CINZA)])
-		cx.add_child(Ui.clicavel(l, func(): avisar(m.decidir(i)); m.salvar(); atualizar(), false, 12, Ui.PAINEL2))
-	janela(cx)
+	Decisao.abrir(self, p)
+
+
+## Guarda a decisão por um instante. O tempo continua parado; as telas ficam livres para olhar.
+func espiar() -> void:
+	if m == null or m.pendencias.is_empty(): return
+	_adiada = m.pendencias[0]
+	atualizar()
+
+
+func decidir_agora() -> void:
+	_adiada = {}
+	_camada()
+
+
+func _lembra(p: Dictionary) -> void:
+	if is_instance_valid(_lembrete): _lembrete.queue_free()
+	_lembrete = null
+	if p.is_empty(): return
+	var foto := Gravura.nova(Decisao.arte(p), 46.0, 4.0)
+	foto.custom_minimum_size.x = 78
+	var txt := Ui.coluna([Ui.fixa(Ui.rot("O tempo está parado. Esperando sua decisão:", 13), Color("5a4214")), Ui.fixa(Ui.rot(p.titulo, 17, Ui.ESCURO, true), Ui.ESCURO)], 0)
+	txt.size_flags_vertical = SIZE_SHRINK_CENTER
+	var b := Ui.bot("Decidir agora", decidir_agora)
+	b.size_flags_vertical = SIZE_SHRINK_CENTER
+	var c := PanelContainer.new()
+	var s := Ui.caixa(Ui.AMARELO, 5, 8)
+	s.content_margin_right = 12
+	s.shadow_color = Color(0, 0, 0, 0.5)
+	s.shadow_size = 12
+	c.add_theme_stylebox_override("panel", s)
+	c.add_child(Ui.linha([foto, txt, Ui.espaco(8), b], 12))
+	add_child(c)
+	move_child(c, camada.get_index())
+	c.set_anchors_and_offsets_preset(PRESET_CENTER_TOP, PRESET_MODE_MINSIZE)
+	c.grow_horizontal = GROW_DIRECTION_BOTH
+	c.offset_top = 74
+	_lembrete = c

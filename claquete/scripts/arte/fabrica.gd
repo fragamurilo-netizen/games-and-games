@@ -43,6 +43,7 @@ func _exit_tree() -> void:
 	Lustro.limpa()
 	Sons.limpa()
 	Espelho.limpa()
+	Decisao._mat = null
 
 
 ## desenho() -> Image, ou Dictionary {img, ...} quando há dados junto. Roda em outra thread.

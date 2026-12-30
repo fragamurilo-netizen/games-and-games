@@ -81,9 +81,22 @@ static func tarefas(m: Mundo) -> Array:
 		v.append(_t("divida", "", "escritorio", "ideia", "Dá para quitar a dívida", "Os juros param de correr. O caixa continua com %s." % m.dinheiro(m.estudio.caixa - m.estudio.divida), {"faz": "quitar", "bot": "Quitar tudo", "custo": m.estudio.divida, "aba": "contas", "ir": "Ver as contas"}))
 	for s in m.series.values():
 		if s.fase == "piloto" and Series.impedimento_piloto(m, s) == "": v.append(_t("piloto|" + s.id, "", "series", "bom", "O piloto de %s pode ser gravado" % s.titulo, "Com o piloto pronto, os canais fazem propostas.", {"ir": "Abrir a série", "aba": "minhas"}))
+	for x in promessas(m):
+		var falta: int = int(x.ate) - m.semana
+		v.append(_t("promessa|" + x.id, "", "elenco", "bom" if falta < 20 else "ideia", x.titulo, "%s Faltam %s." % [x.txt, Mundo.semanas_txt(maxi(1, falta))], {"ir": "Ver o elenco"}))
 	var ofertas: Array = m.fundador.get("agencia", {}).get("ativos", []).filter(func(x): return x.estado == "oferta")
 	if ofertas: v.append(_t("convites", "", "fundador", "bom", "%d convite%s de trabalho para você" % [ofertas.size(), "" if ofertas.size() == 1 else "s"], "O mais próximo vence em %s." % m.data_curta(ofertas.map(func(x): return x.prazo).min()), {"aba": "convites", "ir": "Ler o convite"}))
 	v.sort_custom(func(a, b): return URGE[a.urg] < URGE[b.urg])
+	return v
+
+
+## O que o estúdio prometeu e ainda não cumpriu.
+static func promessas(m: Mundo) -> Array:
+	var v := []
+	var d: Dictionary = m.fundador.get("vida", {}).get("promessa", {})
+	if d: v.append({"id": "dupla", "ate": d.ate, "titulo": "Você prometeu um filme a %s" % m.pessoa(d.quem).nome, "txt": "Vale qualquer cargo num filme com sinal verde."})
+	for x in m.bastidores.get("promessas", []):
+		v.append({"id": x.x, "ate": x.ate, "titulo": "Um filme para %s e %s" % [m.pessoa(x.x).nome, m.pessoa(x.y).nome], "txt": "A promessa ao casal vale quando os dois estiverem no mesmo elenco, com sinal verde."})
 	return v
 
 

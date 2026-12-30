@@ -87,6 +87,16 @@ static func elegiveis(m: Mundo, c: Dictionary, ano: int) -> Array:
 	return obras
 
 
+## Decisão que chega com as indicações: quanto gastar para ser lembrado por quem vota.
+static func convite_campanha(m: Mundo, c: Dictionary, minhas: int) -> Dictionary:
+	var i: float = m.indice() * c.peso / 100.0
+	if c.so != "": i *= maxf(0.06, Banco.custo_pais(c.so))
+	return {"tipo": "campanha", "cerimonia": c.id, "titulo": "Indicações ao " + c.nome, "texto": "%s recebeu %d indicaç%s. A festa é em %d semanas. Vale fazer campanha?" % [m.estudio.nome, minhas, "ão" if minhas == 1 else "ões", ANTECEDENCIA], "opcoes": [
+		{"t": "Campanha completa", "det": m.dinheiro(7.0 * i), "custo": 7.0 * i, "forca": 5.5, "r": "Sessões, anúncios e jantares por quatro semanas."},
+		{"t": "Campanha discreta", "det": m.dinheiro(1.6 * i), "custo": 1.6 * i, "forca": 2.4, "r": "Algumas sessões para quem vota."},
+		{"t": "Deixar o filme falar", "det": "sem custo", "custo": 0.0, "forca": 0.0, "r": "Sem campanha neste ano."}]}
+
+
 static func _indicar(m: Mundo, c: Dictionary) -> void:
 	var a := m.ano()
 	if m.temporada.get(c.id, {}).get("ano", 0) == a: return
@@ -112,12 +122,7 @@ static func _indicar(m: Mundo, c: Dictionary) -> void:
 	if minhas:
 		m.estudio.prestigio = minf(100.0, m.estudio.prestigio + minhas * 0.3 * c.peso / 100.0 * (1.05 - m.estudio.prestigio / 100.0))
 		m.noticia("premio", "%s tem %d indicaç%s ao %s." % [m.estudio.nome, minhas, "ão" if minhas == 1 else "ões", c.nome])
-		var i: float = m.indice() * c.peso / 100.0
-		if c.so != "": i *= maxf(0.06, Banco.custo_pais(c.so))
-		m.pendencias.append({"tipo": "campanha", "cerimonia": c.id, "titulo": "Indicações ao " + c.nome, "texto": "%s recebeu %d indicaç%s. A festa é em %d semanas. Vale fazer campanha?" % [m.estudio.nome, minhas, "ão" if minhas == 1 else "ões", ANTECEDENCIA], "opcoes": [
-			{"t": "Campanha completa", "det": m.dinheiro(7.0 * i), "custo": 7.0 * i, "forca": 5.5, "r": "Sessões, anúncios e jantares por quatro semanas."},
-			{"t": "Campanha discreta", "det": m.dinheiro(1.6 * i), "custo": 1.6 * i, "forca": 2.4, "r": "Algumas sessões para quem vota."},
-			{"t": "Deixar o filme falar", "det": "sem custo", "custo": 0.0, "forca": 0.0, "r": "Sem campanha neste ano."}]})
+		m.pendencias.append(convite_campanha(m, c, minhas))
 	elif int(c.peso) >= 75 and cats.has("filme"):
 		m.noticia("premio", "Saem as indicações ao %s. %s está entre os favoritos." % [c.nome, cats.filme[0].titulo])
 

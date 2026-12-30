@@ -470,7 +470,11 @@ static func sortear_evento(m: Mundo, f: Dictionary) -> Dictionary:
 			op.append(e)
 	if op.is_empty():
 		return {}
-	var e: Dictionary = m.sortear(op)
+	return imprevisto(m, f, m.sortear(op))
+
+
+## Um imprevisto na mesa, com o preço e o atraso de cada saída.
+static func imprevisto(m: Mundo, f: Dictionary, e: Dictionary) -> Dictionary:
 	f.eventos_vistos.append(e.id)
 	var opcoes := []
 	for o in e.opcoes:
