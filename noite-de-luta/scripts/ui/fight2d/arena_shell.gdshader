@@ -5,6 +5,7 @@ uniform vec4 tint = vec4(1.);
 uniform float gap = 0.;
 uniform vec2 span = vec2(-1.4, 60.);
 uniform vec2 gallery = vec2(0.);
+uniform float veil = 1.;
 varying vec3 at;
 varying flat float window_light;
 
@@ -28,7 +29,11 @@ void fragment() {
 	if (gap > 0. && at.x < -17. && abs(at.z) < gap && at.y > span.x && at.y < span.y) discard;
 	vec3 c = COLOR.rgb * tint.rgb;
 	float depth = smoothstep(31., 180., length(at.xz));
-	vec3 air = mix(vec3(.006,.006,.008), vec3(.012,.014,.019), depth);
+	// Ar da arena: a luz da jaula e dos telões se espalha e o fundo nunca fica preto.
+	vec3 air = mix(vec3(.010,.010,.012), vec3(.017,.020,.029), depth) * veil;
+	float near = length(at.xz) / 62.;
+	c = mix(c, vec3(dot(c, vec3(.25,.62,.13))), .35);
+	c += c * vec3(1.,.97,.92) * veil * 1.1 / (1. + near * near * near);
 	if (gallery.x > 0.) {
 		float light = max(max(c.r,c.g),c.b);
 		float face = .55 + .45 * abs(NORMAL.z);

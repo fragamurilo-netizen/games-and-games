@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_prepass_alpha;
 
 // Fotógrafos, cinegrafistas e fiscais em volta da jaula, fotografados do corpo do próprio jogo por
-// tools/corpo3d/assar_imprensa.gd: 8 pessoas em 2 momentos. O relógio é o do lance, como o da torcida.
+// tools/corpo3d/assar_imprensa.gd: 12 pessoas em 2 momentos. O relógio é o do lance, como o da torcida.
 uniform sampler2D people : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec2 reaction; // tempo, intensidade
 uniform float still = 0.;
@@ -21,7 +21,7 @@ void vertex() {
 	vec3 spot = MODEL_MATRIX[3].xyz;
 	vec3 cam = CAMERA_POSITION_WORLD;
 	float t = reaction.x * (1. - still);
-	float col = floor(INSTANCE_CUSTOM.x * 8. + .5);
+	float col = floor(INSTANCE_CUSTOM.x * 12. + .5);
 	// De vez em quando a câmera desce e o olho procura o lance. No golpe que acende o público, ninguém desce.
 	float cycle = sin(t * (.19 + .16 * INSTANCE_CUSTOM.z) + INSTANCE_CUSTOM.y * 6.283);
 	float lower = smoothstep(.58, .64, cycle) * (1. - smoothstep(.30, .42, reaction.y));
@@ -49,7 +49,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 cell = vec2(1. / 8., .5);
+	vec2 cell = vec2(1. / 12., .5);
 	vec2 uv = clamp(UV, vec2(.012), vec2(.988));
 	vec2 dx = dFdx(UV) * cell * who.w;
 	vec2 dy = dFdy(UV) * cell * who.w;
@@ -58,7 +58,10 @@ void fragment() {
 	if (c.a < .36) discard;
 	// A luz que chega ali vem da lona e é fria: braço de fora não pode acender laranja no escuro.
 	vec3 body = mix(vec3(dot(c.rgb, vec3(.25, .62, .13))), c.rgb, .66) * tint;
-	ALBEDO = mix(vec3(.006, .0065, .008), body, smoothstep(.2, .8, c.a));
+	// Rosto e ombro virados para a lona pegam mais luz que a perna, escondida pela plataforma.
+	body *= mix(.62, 1.30, smoothstep(.85, .20, UV.y));
+	body += tint * vec3(.030, .033, .040) * smoothstep(.75, .15, UV.y);
+	ALBEDO = mix(vec3(.010, .011, .013), body, smoothstep(.2, .8, c.a));
 	if (who.z > .01) {
 		vec2 q = (uv - vec2(.60, .165)) * vec2(.53, 1.);
 		ALBEDO += who.z * vec3(3.2, 3.4, 3.8) * exp(-dot(q, q) * 420.);

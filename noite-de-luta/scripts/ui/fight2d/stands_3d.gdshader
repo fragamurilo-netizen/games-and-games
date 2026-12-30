@@ -11,6 +11,9 @@ uniform float turn = 0.; // 1: a pessoa acompanha a câmera (corredor visto de f
 uniform vec4 star; // refletor que segue o atleta: posição e alcance
 uniform vec3 star_tint = vec3(1.);
 uniform float house = 1.; // luz da plateia
+uniform float spill = 1.; // luz da jaula que volta da lona e alcança as primeiras filas
+uniform float fine = 1.; // contraluz na cabeça e nos ombros
+varying flat float cage;
 varying flat vec2 cell;
 varying flat vec3 tint;
 varying flat float lit;
@@ -50,6 +53,9 @@ void vertex() {
 	blur = 1. + (.43 + 1.65 * tele) * smoothstep(22.,57.,distance(seat, CAMERA_POSITION_WORLD));
 	if (star.w > 0.) tint += COLOR.rgb * star_tint * exp(-pow(distance(seat.xz, star.xz) / star.w, 2.));
 	lit = up;
+	// Queda com o quadrado da distância até a beira da plataforma.
+	float away = max(0., distance_to_cage - 24.) / 27.;
+	cage = spill / (1. + away * away);
 	if (gap > 0. && seat.x < -17. && abs(seat.z) < gap) VERTEX = vec3(0., -400., 0.);
 	if (turn > .5) {
 		vec3 to = CAMERA_POSITION_WORLD - seat;
@@ -64,6 +70,15 @@ void fragment() {
 	vec4 c = textureGrad(people, uv, dFdx(UV) * blur / vec2(16., 4.), dFdy(UV) * blur / vec2(16., 4.));
 	if (c.a < .33) discard;
 	float lum = dot(c.rgb, vec3(.24,.66,.10));
-	vec3 body = mix(c.rgb, vec3(lum), .21) * tint * (1. + .12 * lit);
+	vec3 pigment = mix(c.rgb, vec3(lum), .21);
+	vec3 body = pigment * tint * (1. + .12 * lit);
+	// A lona acesa ilumina peito e rosto de quem está perto. As pernas ficam na sombra da fila da frente.
+	float chest = smoothstep(.90, .38, UV.y);
+	body += pigment * COLOR.rgb * vec3(1., .985, .95) * cage * mix(.10, .62, chest);
+	if (fine > .5) {
+		// Refletores atrás da arquibancada: um fio de luz no alto da cabeça e dos ombros.
+		float sky = textureGrad(people, uv - vec2(0., .020) / vec2(1., 4.), dFdx(UV) * blur / vec2(16., 4.), dFdy(UV) * blur / vec2(16., 4.)).a;
+		body += COLOR.rgb * vec3(.62, .74, 1.) * (1. - smoothstep(.1, .8, sky)) * (.05 + .10 * house) * (.4 + .6 * chest);
+	}
 	ALBEDO = ambient + mix(vec3(.055,.065,.081),body,smoothstep(.16,.81,c.a));
 }

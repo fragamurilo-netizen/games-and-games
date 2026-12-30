@@ -57,13 +57,15 @@ const AMBIENT := 0.19
 const LAMPS := 0.62
 const LAMPS_WALK := 1.2
 ## Quanto da luz geral chega às arquibancadas e aos camarotes durante a luta.
-const HOUSE := 0.33
+const HOUSE := 0.50
 var _dimmed := -1
 var _grade: ShaderMaterial
+## Quanto da imagem é de transmissão (1) ou limpa de jogo (0), e a exposição da câmera neste instante.
+var _air := -1.0
+var _iris := 1.0
 var _lens: ShaderMaterial
 var _shutter := preload("res://scripts/ui/fight2d/fight_shutter.gd").new()
 var _exposed := false
-var _walk_hidden: Array[Node3D] = []
 var _walk_last := -1
 var _ref_back := 0.0
 var _ref_loose := 0.0
@@ -81,6 +83,7 @@ var _subjects: Array = []
 var _seats: Array[Node3D] = []
 const ArenaBoard := preload("res://scripts/ui/fight2d/arena_board_3d.gd")
 var _screens: Array[ArenaBoard] = []
+var _jumbo: Jumbotron3D
 var _board: CeremonyProps
 var _last_scene := ""
 var _scene := ""
@@ -464,19 +467,9 @@ func _dim_house(on: bool) -> void:
 		m.set_shader_parameter("gap", gap)
 		m.set_shader_parameter("span", span)
 		m.set_shader_parameter("house", 0.42 if on else HOUSE + 0.06)
-	for node in _walk_hidden:
-		node.visible = not on
 	for m in _shell:
 		m.set_shader_parameter("gap", gap)
 		m.set_shader_parameter("span", span)
-
-
-## O telão do lado do corredor sai de cena na entrada: a câmera passa por trás dele.
-func _side_board(from: int, angle: float) -> void:
-	if sin(angle) > -0.5:
-		return
-	for i in range(from, _venue.get_child_count()):
-		_walk_hidden.append(_venue.get_child(i))
 
 
 func _shell_material(tint: Color) -> ShaderMaterial:
@@ -568,7 +561,7 @@ func _build_world() -> void:
 	# Grade: painéis de alambrado, postes pretos e acolchoado em cima.
 	var link := _chain_texture() if not ropes else null
 	var trim := preload("res://scripts/ui/fight2d/cage_trim_3d.gd").new()
-	var rail_cover := _cover(Color("#111215"), 4.0, true)
+	var rail_cover := _cover(Color("#17181C"), 4.0, true)
 	var fence_ink := _wire(link, 2.0 * radius * sin(half)) if not ropes else null
 	var side := 2.0 * radius * sin(half)
 	for k in segments:
@@ -634,7 +627,7 @@ func _build_world() -> void:
 		post.bottom_radius = 0.64
 		post.height = FENCE_H + 0.6
 		# Espuma preta com o nome do patrocinador, como na transmissão. A cor fica só nos dois corners.
-		var pc := Color("#0D0E11")
+		var pc := Color("#17191E")
 		if k == 3 * segments / 4:
 			pc = UIColors.CORNER_RED.darkened(0.22)
 		elif k == segments / 4:
@@ -648,40 +641,11 @@ func _build_world() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 42
 	_crowd(rng)
-	# Telões em cima da arquibancada, com o nome do evento e as cores dos dois corners.
-	var screen_m := StandardMaterial3D.new()
-	screen_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	screen_m.albedo_color = Color(0.05, 0.07, 0.12).lerp(_org, 0.12)
-	var screens := [PI] if _quality.level == FightQuality.PERFORMANCE or _house.low_roof() else [PI, PI - 1.05, PI + 1.05]
-	for sa: float in screens:
-		var sr := _bowl.floor_b + 6.0
-		var sq := QuadMesh.new()
-		var scale_k := 1.64 if _house.low_roof() else 2.78
-		sq.size = Vector2(11.0, 4.6) * scale_k
-		var sp0 := Vector3(sin(sa) * sr, _bowl.deck_y(0, _bowl.lower) + (7.0 if _house.low_roof() else 2.0), cos(sa) * sr)
-		var before := _venue.get_child_count()
-		var smi := _add(sq, screen_m, sp0, sa + PI)
-		smi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var frame := BoxMesh.new()
-		frame.size = Vector3(11.5, 5.1, 0.3) * scale_k
-		_add(frame, _mat(Color("#0A0B0E")), sp0 * 1.01, sa + PI).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var inward := -Vector3(sin(sa), 0, cos(sa))
-		for cs in 2:
-			var bar := QuadMesh.new()
-			bar.size = Vector2(5.2, 0.35) * scale_k
-			var bmat := StandardMaterial3D.new()
-			bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			bmat.albedo_color = (UIColors.CORNER_RED if cs == 0 else UIColors.CORNER_BLUE)
-			var right := Vector3.UP.cross(inward).normalized()
-			_add(bar, bmat, sp0 + inward * 0.05 + (Vector3(0, -1.75, 0) + right * (-2.7 if cs == 0 else 2.7)) * scale_k, sa + PI).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var board := ArenaBoard.new()
-		board.prepare(brain._package_logo(),_logo)
-		board.position = sp0
-		board.rotation.y = sa + PI
-		board.scale = Vector3.ONE * scale_k
-		_venue.add_child(board)
-		_screens.append(board)
-		_side_board(before, sa)
+	# Telões pendurados na treliça, com o sinal que está no ar.
+	_jumbo = Jumbotron3D.new()
+	_venue.add_child(_jumbo)
+	_jumbo.setup(self, _vp, _house.low_roof(), _bowl.rig_y, _bowl.rig_half + 4.0)
+	_screens.append_array(_jumbo.boards)
 	_light_rig(rng)
 	for k in 2:
 		var sp := SpotLight3D.new()
@@ -724,6 +688,7 @@ func _crowd(rng: RandomNumberGenerator) -> void:
 	_fans.shader = preload("res://scripts/ui/fight2d/stands_3d.gdshader")
 	_fans.set_shader_parameter("people", preload("res://assets/corpo3d/torcida.png"))
 	_fans.set_shader_parameter("still", float(AppSettings.reduce_motion))
+	_fans.set_shader_parameter("fine", 1.0 if _quality.level >= FightQuality.HIGH else 0.0)
 	var seat_rng := RandomNumberGenerator.new()
 	seat_rng.seed = hash([_house.key, "arquibancada"])
 	var spots: Array = []
@@ -2312,6 +2277,8 @@ func _guest(rig: Rig2D, depth: float, walking := false) -> Dictionary:
 
 
 ## Lugar de cada um da equipe atrás do atleta, em unidades do palco (atrás, lado).
+## Por quantos segundos o intervalo abre com a arena inteira, antes de fechar no canto.
+const ARENA_S := 1.5
 const CREW := {"coach": [-5.6, -2.1], "aide": [-10.6, 1.9], "security": [7.4, -3.4]}
 
 
@@ -2705,6 +2672,8 @@ func _stage_cast() -> void:
 		_subjects = [_figs[brain._iv.side], _guest(brain._iv.rep, -0.8)]
 	if corner:
 		_scene = "intervalo"
+		if brain._bt < ARENA_S and not brain.boxing and brain._medical_side < 0 and not AppSettings.reduce_motion:
+			_scene = "arena"
 		var focus := brain._focus if brain._focus in [0,1] else (0 if brain._bt < 4.8 else 1)
 		if brain._medical_side >= 0:
 			focus = brain._medical_side
@@ -2834,6 +2803,8 @@ var _arc := 0.5
 var _crop := 0.0
 ## Quanto a grua já desceu. Quando a troca começa ela termina a descida depressa: golpe não se mostra de longe.
 var _crane := 0.0
+## 1 na descida que abre cada assalto: a grua parte do alto da arena, com o octógono inteiro no quadro.
+var _opening := 0.0
 var _tied_for := 0.0
 
 
@@ -3005,7 +2976,7 @@ func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
 		yaw += clampf(brain._pan_lead * 0.062, -0.06, 0.06)
 		if _shot == "grua":
 			# A grua entra do alto e desce até a altura da grade.
-			pitch = lerpf(pitch, deg_to_rad(8.0), travel)
+			pitch = lerpf(pitch + deg_to_rad(7.0) * _opening, deg_to_rad(8.0), travel)
 	if not still and brain.direct_side() < 0:
 		# Evitar sobreposição no eixo de ataque. Ângulos por trás da
 		# guarda ficam na reprise, quando o contato já foi mostrado.
@@ -3046,7 +3017,7 @@ func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
 	elif brain.direct_side() >= 0:
 		fill = 0.91
 	elif _shot == "grua":
-		fill += 0.18 * travel
+		fill = lerpf(lerpf(fill, 0.34, _opening), 0.94, travel)
 	else:
 		fill = minf(0.965, fill + 0.022 * travel)
 	var tv := tan(deg_to_rad(_cam.fov * 0.5))
@@ -3219,6 +3190,7 @@ func _direct(delta: float) -> void:
 		# O round abre com a grua descendo sobre a jaula.
 		_shot = "grua"
 		_shot_left = float(LIVE.grua.hold)
+		_opening = 0.0 if AppSettings.reduce_motion or brain.direct_side() >= 0 else 1.0
 	_last_scene = _scene
 	_snap = false
 	if _scene == "entrada":
@@ -3231,6 +3203,17 @@ func _direct(delta: float) -> void:
 		_cam_look = _cam_look.lerp(plan[1], ease)
 		_cam.fov = plan[2]
 		_live_distance = 0.0
+		return
+	if _scene == "arena":
+		# Câmera aérea atravessando a arena: plateia, telões e a jaula acesa no meio.
+		var glide := smoothstep(0.0, ARENA_S, brain._bt)
+		var turn := 0.62 - 0.16 * glide
+		var reach := minf(_bowl.rig_half * 1.55, 62.0)
+		_cam_pos = Vector3(sin(turn) * reach, 19.5 - 2.0 * glide, cos(turn) * reach)
+		_cam_look = Vector3(0, 6.4, 0)
+		_cam.fov = 44.0 + 14.0 * _tallness()
+		_live_distance = 0.0
+		_shot_age = 0.0 if cut else _shot_age + delta
 		return
 	var rep := brain.in_replay()
 	var box := _bbox()
@@ -3282,6 +3265,8 @@ func _direct(delta: float) -> void:
 	if want != _shot:
 		_shot = want
 		cut = true
+		if want != "grua":
+			_opening = 0.0
 	_shot_age = 0.0 if cut else _shot_age + delta
 	if ((rep and _archive_camera == 0) or _archive_camera == 3) and _scene == "luta" and _figs.size() == 2 and String(brain.st.get("pos", "solto")) == "solto" and _figs[0].has("frame_head"):
 		_follow_replay(delta, cut, maxf(0.5, float(_vp.size.x) / maxf(1.0, float(_vp.size.y))))
@@ -3444,6 +3429,7 @@ func _process(delta: float) -> void:
 	for board in _screens:
 		board.update_feed(brain.bug, _scene == "luta" and not brain._ended, brain.in_replay())
 	_aim(delta)
+	_jumbo.frame(_cam_pos, _scene == "entrada")
 	_effects.frame(brain._fx,brain.stains)
 	_hud.queue_redraw()
 
@@ -3480,8 +3466,45 @@ func _expose(delta: float) -> void:
 	_exposed = moving
 
 
+## Automático: limpa enquanto a pessoa controla o lutador; de transmissão ao assistir, na reprise e no evento.
+func _wants_air() -> bool:
+	match AppSettings.fight_image:
+		AppSettings.FightImage.CLEAN:
+			return false
+		AppSettings.FightImage.BROADCAST:
+			return true
+	return brain.direct_side() < 0 or _scene != "luta" or brain.in_replay() or brain._ended
+
+
+## Lente, sensor e diafragma. A lona clara vista de cima fecha a íris; a entrada escura abre. Num corte a
+## câmera nova já entra quase pronta, e dentro do plano o ajuste leva cerca de meio segundo.
+func _develop(delta: float) -> void:
+	if not AppSettings.cinema:
+		return
+	var cut := _shot_age <= 0.0
+	var goal := 1.0 if _wants_air() else 0.0
+	var air := goal if _air < 0.0 or cut else move_toward(_air, goal, delta * 2.4)
+	if not is_equal_approx(air, _air):
+		_air = air
+		if _grade != null:
+			_grade.set_shader_parameter(&"air", air)
+		if _lens != null:
+			_lens.set_shader_parameter(&"aperture", (1.0 if _quality.level == FightQuality.ULTRA else 0.82) * lerpf(0.30, 1.0, air))
+		if _env.glow_enabled:
+			_env.glow_intensity = lerpf(0.22, 0.5, air)
+	var down := clampf((_cam_pos.y - _cam_look.y) / maxf(1.0, _cam_pos.distance_to(_cam_look)), 0.0, 1.0)
+	var want := lerpf(1.0, 0.89, smoothstep(0.22, 0.85, down))
+	if _scene == "entrada":
+		want = 1.0
+	elif _scene == "arena":
+		want = 1.16
+	_iris = lerpf(_iris, want, 0.85 if cut else 1.0 - exp(-3.2 * delta))
+	_env.tonemap_exposure = _iris
+
+
 func _aim(delta: float) -> void:
 	_direct(delta)
+	_develop(delta)
 	if _lens != null:
 		_lens.set_shader_parameter(&"focus_point",_cam_look)
 		_expose(delta)

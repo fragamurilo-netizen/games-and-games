@@ -46,6 +46,9 @@ void fragment() {
 		ALBEDO += piping * (.09+.36*base);
 		ALBEDO += .035 * smoothstep(.86,.99,ribs)*fold;
 	}
+	// O vinil preto reflete os painéis do teto: sem isto o poste virava um buraco no quadro.
+	float graze = 1. - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0., 1.);
+	EMISSION = vec3(.92,.96,1.) * (.006 + .052 * graze * graze * graze) * (rail ? .8 : .45 + .75 * smoothstep(1., .1, UV.y));
 	ROUGHNESS = clamp(.55 + grain*.16 - band*.18 + crease*.047, .26, .81);
 	SPECULAR = rail ? .47 : .36;
 	NORMAL_MAP = vec3(.5 + grain*.055, .5 + .02 * crease - band * .054, 1.);

@@ -12,6 +12,7 @@ uniform float house = 1.;
 uniform vec3 light : source_color = vec3(.6, .72, 1.);
 uniform float soft = 1.;
 uniform float pairs = 1.;
+uniform float cage = 1.; // luz da jaula que alcança a arquibancada
 varying vec3 at;
 varying flat float row;
 varying flat float far;
@@ -89,6 +90,12 @@ void fragment() {
 	col = mix(air + vec3(.044,.048,.056), col + air * .82, .48 + .52 * edge);
 	col += (.019 + .064 * pool * pool) * vec3(.72,.82,1.);
 	col *= house * (1. - .19 * tele);
+	// A jaula acesa é a maior fonte da casa: o lado virado para ela aparece, e cai com a distância.
+	float gone = max(0., length(at.xz) - 30.) / 46.;
+	float chest = smoothstep(.12, .62, UV.y);
+	col += pigment * vec3(1., .98, .94) * (.70 + .45 * shirt) * cage * mix(.16, .52, chest) / (1. + gone * gone);
+	// Luz fria da treliça de trás rebatendo em ombros e cabelos.
+	col += pigment * light * cage * .085 * chest * (.35 + pool);
 	// O celular ilumina o rosto por um instante. Cada tela tem seu próprio ciclo.
 	float phone = step(.944 - .06 * reaction.y, hash(seat * 5.1 + row * 3.7));
 	if (phone > .5) {

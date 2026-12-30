@@ -1,0 +1,81 @@
+class_name Jumbotron3D
+extends Node3D
+## Telões pendurados na treliça. Mostram o sinal que está no ar: a imagem da própria luta, copiada
+## numa textura pequena, sem desenhar a arena de novo. O placar embaixo é o mesmo dos outros painéis.
+const Board := preload("res://scripts/ui/fight2d/arena_board_3d.gd")
+const FightQuality := preload("res://scripts/ui/fight2d/fight_quality.gd")
+const FEED := [Vector2i(256, 144), Vector2i(320, 180), Vector2i(480, 270), Vector2i(640, 360)]
+## De quantos em quantos quadros a cópia é refeita, por nível de qualidade.
+const EVERY := [4, 3, 2, 1]
+const ANGLES := [PI, PI - 1.02, PI + 1.02, 0.0]
+
+var boards: Array[Board] = []
+var _feed: SubViewport
+var _hangs: Array[Node3D] = []
+var _every := 1
+var _tick := 0
+
+
+func setup(view: FightView3D, source: SubViewport, low: bool, top: float, reach: float) -> void:
+	var level: int = view._quality.level
+	_every = EVERY[level]
+	_feed = SubViewport.new()
+	_feed.size = FEED[level]
+	_feed.disable_3d = true
+	_feed.gui_disable_input = true
+	_feed.render_target_update_mode = SubViewport.UPDATE_ONCE
+	view.add_child(_feed)
+	var picture := TextureRect.new()
+	picture.texture = source.get_texture()
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_feed.add_child(picture)
+	var glass := ShaderMaterial.new()
+	glass.shader = preload("res://scripts/ui/fight2d/jumbotron_3d.gdshader")
+	glass.set_shader_parameter("feed", _feed.get_texture())
+	glass.set_shader_parameter("tint", view._org)
+	var wide := 15.0 if low else 21.5
+	var tall := wide * 9.0 / 16.0
+	var base := 12.6 if low else 14.2
+	var metal := FightView3D._mat(Color("#1B1D22"), 0.5)
+	for angle: float in (ANGLES.slice(0, 1) if level == FightQuality.PERFORMANCE else ANGLES):
+		var hang := Node3D.new()
+		hang.position = Vector3(sin(angle) * reach, 0.0, cos(angle) * reach)
+		hang.rotation.y = angle + PI
+		add_child(hang)
+		_hangs.append(hang)
+		var strip := 3.1 * wide / 25.0
+		var mid := base + strip + tall * 0.5
+		var pane := QuadMesh.new()
+		pane.size = Vector2(wide, tall)
+		_part(hang, pane, glass, Vector3(0, mid, 0.42))
+		# Caixa do painel, faixa do placar e os cabos até a treliça.
+		_part(hang, ArenaSet._box(wide + 0.9, tall + strip + 0.9, 0.7), metal, Vector3(0, base + (tall + strip) * 0.5, 0))
+		for x: float in [-0.36, 0.36]:
+			_part(hang, ArenaSet._box(0.14, maxf(0.5, top - base - tall - strip), 0.14), metal, Vector3(x * wide, (top + base + tall + strip) * 0.5, 0))
+		var board := Board.new()
+		board.prepare_strip(view._logo, wide, strip)
+		board.position = Vector3(0, base + strip * 0.5, 0.40)
+		hang.add_child(board)
+		boards.append(board)
+
+
+func _part(parent: Node3D, mesh: Mesh, mat: Material, at: Vector3) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.position = at
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+
+
+## O telão do lado da câmera sai da frente dela. Com todos fora, a cópia da imagem também para.
+func frame(camera: Vector3, walking: bool) -> void:
+	var flat := Vector3(camera.x, 0.0, camera.z)
+	for hang in _hangs:
+		var out := hang.position.normalized()
+		hang.visible = flat.dot(out) < 18.0 and not (walking and out.x < -0.5)
+	_tick += 1
+	if _tick % _every == 0:
+		_feed.render_target_update_mode = SubViewport.UPDATE_ONCE

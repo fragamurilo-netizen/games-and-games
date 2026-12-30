@@ -53,7 +53,9 @@ const PRESS := [
 	[151.0, 0, 0], [156.0, 2, 0], [163.5, 4, 0], [174.0, 1, 0], [180.5, 3, 0], [189.0, 0, 0], [194.5, 4, 0], [204.0, 2, 0], [209.0, 1, 0],
 	[329.0, 3, 0], [335.0, 1, 0], [351.0, 2, 0], [358.0, 0, 0], [8.0, 4, 0], [22.0, 3, 0], [28.0, 1, 0],
 	[64.0, 2, 0], [70.0, 4, 0], [113.0, 1, 0], [119.0, 3, 0], [241.0, 0, 0], [247.0, 4, 0], [294.0, 2, 0], [299.5, 1, 0],
-	[167.0, 5, 1], [345.0, 6, 1], [73.5, 6, 1], [253.5, 5, 1], [198.5, 7, 2], [105.0, 7, 2], [285.0, 7, 2]]
+	[167.0, 5, 1], [345.0, 6, 1], [73.5, 6, 1], [253.5, 5, 1], [198.5, 7, 2], [105.0, 7, 2], [285.0, 7, 2],
+	# Cantos: treinador e auxiliar de cada lado da escada, a médica na beira e seguranças de costas para o corredor.
+	[79.0, 10, 0], [83.5, 10, 0], [259.0, 9, 0], [263.5, 9, 0], [218.0, 8, 0], [142.0, 11, 0], [313.0, 11, 0], [47.0, 11, 0]]
 
 
 ## Fotógrafos, cinegrafistas e fiscais. Uma malha só, com a mesma luz que vaza da lona.
@@ -88,7 +90,7 @@ static func press(view: FightView3D, out: float, ground: float, sides: int) -> S
 		var at := Vector3(sin(a) * r, y, cos(a) * r)
 		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, a + PI).scaled_local(Vector3.ONE * rng.randf_range(0.96, 1.03)), at))
 		mm.set_instance_color(i, Color(1.0, 0.985, 0.96) * ([0.50, 0.60, 0.66][place] * rng.randf_range(0.82, 1.12)))
-		mm.set_instance_custom_data(i, Color(float(spot[1]) / 8.0, rng.randf(), rng.randf(), 0.0))
+		mm.set_instance_custom_data(i, Color(float(spot[1]) / 12.0, rng.randf(), rng.randf(), 0.0))
 		if place == 1:
 			stools.append([Vector3(at.x, 0.55, at.z), Color("#101115"), a])
 	var mmi := MultiMeshInstance3D.new()
