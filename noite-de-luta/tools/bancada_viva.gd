@@ -27,6 +27,7 @@ func _initialize() -> void:
 		var e := FightEngine.new()
 		var r := RandomNumberGenerator.new()
 		r.seed = w.rng.seed
+		var boxing := _arg("boxe", "0") == "1"
 		e.setup(fa, fb, 3, false, r, {"narrate": true})
 		# O rosto do retrato chega de outra linha: esperar por ele antes de montar o corpo.
 		for f in [fa, fb]:
@@ -35,7 +36,10 @@ func _initialize() -> void:
 			while HumanPortrait.pack(HumanPortrait.key_of(f, w)).is_empty() and Time.get_ticks_msec() - t0 < 12000:
 				await process_frame
 		var st := FightStage2D.new()
-		st.setup(w, fa, fb)
+		if boxing:
+			st.setup_boxing(w, fa, fb)
+		else:
+			st.setup(w, fa, fb)
 		st.time_scale = AppSettings.FIGHT_MOTION[0]
 		st.size = size
 		st.intro = false
@@ -94,6 +98,8 @@ func _initialize() -> void:
 					for k in p[3].split(","):
 						print("  ", k, " = ", body.surface.get_shader_parameter(k))
 					print("  barba ", body.rig.beard_kind, " fio ", body.rig.beard_length, " receita ", body.rig.beard_recipe, " mechas ", body.hair_mats.size())
+				elif p[0] == "tempo":
+					await _tempo(p[1], p[2].split(","))
 				elif p[0] == "cap":
 					await _cap(p[1], p[2], p[3].split(","), size)
 			print("feito ", (Time.get_ticks_msec() - idle) / 1000.0)
@@ -110,6 +116,19 @@ func _reload() -> void:
 			(res as ShaderInclude).code = code
 		else:
 			(res as Shader).code = code
+## Tempo de desenho por câmera, em milissegundos: a mediana de 24 quadros, com a imagem lida de volta
+## para esperar a placa. Sem placa de vídeo o número só serve para comparar duas versões na mesma máquina.
+func _tempo(who: String, cams: PackedStringArray) -> void:
+	for cam in cams:
+		await _cap("", who, PackedStringArray([cam]), root.size)
+		var times: Array[float] = []
+		for i in 24:
+			var t := Time.get_ticks_usec()
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image()
+			times.append((Time.get_ticks_usec() - t) / 1000.0)
+		times.sort()
+		print("  tempo ", cam, " mediana %.1f ms, mínimo %.1f ms" % [times[12], times[0]])
 func _cap(out: String, who: String, cams: PackedStringArray, size: Vector2i) -> void:
 	RenderingServer.render_loop_enabled = true
 	for k in views:
@@ -178,6 +197,8 @@ func _cap(out: String, who: String, cams: PackedStringArray, size: Vector2i) -> 
 		var img := root.get_texture().get_image()
 		img.convert(Image.FORMAT_RGB8)
 		sheet.blit_rect(img, Rect2i(Vector2i.ZERO, size), Vector2i(size.x * col, 0))
+	if out == "":
+		return
 	if out.ends_with(".jpg"):
 		sheet.save_jpg(out, 0.92)
 	else:

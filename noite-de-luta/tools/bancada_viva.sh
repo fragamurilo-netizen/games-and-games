@@ -7,8 +7,10 @@
 #   tools/bancada_viva.sh manda shader "cap /tmp/a.jpg 4 cara_b" # relê human_skin.gdshader e human_head.gdshaderinc do disco
 #   tools/bancada_viva.sh manda "ver 4 1 beard_c,flesh"          # mostra parâmetros da pele do atleta (0 vermelho, 1 azul)
 #   tools/bancada_viva.sh manda "set skin_phase 0.5"             # muda um parâmetro em todos
+#   tools/bancada_viva.sh manda "tempo 4 tv,cara_b"             # tempo de desenho, para comparar duas versões
 #   tools/bancada_viva.sh desce
 #
+# No sobe: --qualidade=0..3 (padrão 3, ultra), --boxe=1 monta com luva e calção de boxe.
 # Câmeras (com _a ou _b no fim): cara, frente, perfil, nuca, busto, ombro, dorso, peito, perna, mao. Sem sufixo: tv, inteiro.
 # Mudança em GDScript pede descer e subir. Mudança em human_portrait.gd pede também VERSION novo ou apagar a pasta dados.
 set -u
@@ -27,5 +29,5 @@ case "${1:-}" in
 		for _ in $(seq 1 3000); do [ -f "$dir/ordem.ok" ] && break; sleep .1; done
 		tail -12 "$dir/saida.txt" | grep "^  \|^feito"; grep "SHADER ERROR\|SCRIPT ERROR" "$dir/saida.txt" | sort | uniq -c | head -5 ;;
 	desce) echo sair > "$dir/ordem.tmp"; mv "$dir/ordem.tmp" "$dir/ordem.cmd" ;;
-	*) sed -n 2,16p "$0" ;;
+	*) sed -n 2,18p "$0" ;;
 esac

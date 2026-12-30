@@ -34,11 +34,13 @@ python3 tools/corpo3d/escultura/gravar.py                   # grava humano.bin e
 ## Dobras do calção (`calcao/`)
 
 ```sh
-python3 tools/corpo3d/calcao/molde.py 0.34 $CORPO3D_DIR/entrada.npz
-blender -b -P tools/corpo3d/calcao/sim.py -- $CORPO3D_DIR/entrada.npz $CORPO3D_DIR/sim.npz 84
+python3 tools/corpo3d/calcao/molde.py 0.34 $CORPO3D_DIR/entrada.npz 96
+blender -b -P tools/corpo3d/calcao/sim.py -- $CORPO3D_DIR/entrada.npz $CORPO3D_DIR/sim.npz   # cerca de 5 minutos
 python3 tools/corpo3d/calcao/dobras.py $CORPO3D_DIR/entrada.npz $CORPO3D_DIR/sim.npz $CORPO3D_DIR/dobras.npz
 python3 tools/corpo3d/calcao/grava.py $CORPO3D_DIR/dobras.npz assets/corpo3d
 ```
+
+As dobras que estão no jogo saíram de uma simulação com grade 96 e 120 quadros no total. Refazer `dobras.py` e `grava.py` a partir dela dá os mesmos arquivos, byte a byte. O relevo do músculo refeito do zero fica a menos de 1 nível de cor do que está no jogo, em média.
 
 ## O resto
 

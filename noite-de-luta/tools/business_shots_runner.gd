@@ -43,6 +43,11 @@ func _run() -> void:
 	for f: Fighter in [pros[0], pros[3], pros[8]]:
 		f.team_id = w.user_team_id
 		f.contract = {"cut": 0.2, "fights": 5}
+	Career.House.begin(w, 1)
+	Matchmaker.user_offers(w)
+	for o: Dictionary in w.offers.duplicate():
+		if w.offers.has(o):
+			Matchmaker.accept_offer(w, o)
 	GameManager.start_career(w)
 	w.tut["on"] = false
 	w.tut["skipped"] = true
@@ -61,6 +66,17 @@ func _run() -> void:
 	await _frames(10)
 	await _shot("55_negocios")
 	var sc: BaseScreen = UIManager.current()
+	# Segundo atraso da dívida: o aviso no Início e o cartão em vermelho.
+	var loan := Career.House.loan(w).duplicate()
+	var cash := t.balance
+	Career.House.loan(w).late = 2
+	t.balance = 12000.0
+	sc.refresh()
+	await _frames(4)
+	await _shot("55b_negocios_atraso")
+	w.biz["loan"] = loan
+	t.balance = cash
+	sc.refresh()
 	sc.scroll().scroll_vertical = maxi(0, _find(sc, "turmas") - 120)
 	await _shot("56_negocios_turmas")
 	# Fecha a marca que mais paga, abre duas turmas e a lojinha; a semana anda.

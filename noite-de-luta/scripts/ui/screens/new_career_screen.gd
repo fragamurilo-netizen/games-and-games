@@ -296,11 +296,23 @@ func _headquarters(c: VBoxContainer, pres: bool, cities: Array) -> void:
 		c.add_child(ae)
 
 
+## O que a casa deve no nível de caixa escolhido.
+func _owed() -> String:
+	var deal: Dictionary = Career.House.LOANS[_funds]
+	return I18n.t("%s em %d parcelas") % [Fmt.money(float(deal.left)), int(deal.n)]
+
+
 func _initial(c: VBoxContainer, pres: bool) -> void:
 
 	var amounts := [["0", "US$ 6 mi"], ["1", "US$ 12 mi"], ["2", "US$ 25 mi"]] if pres else [["0", "US$ 100 mil"], ["1", "US$ 250 mil"], ["2", "US$ 500 mil"]]
+	var owed := UIKit.kv("Dívida herdada", _owed(), UIColors.RED)
 	c.add_child(UIKit.setting("Caixa", UIKit.segment(amounts, str(_funds), func(k: String):
-		_funds = int(k))))
+		_funds = int(k)
+		(owed.get_child(owed.get_child_count() - 1) as Label).text = _owed())))
+	if not pres:
+		c.add_child(owed)
+	else:
+		owed.free()
 	c.add_child(_first_steps())
 
 
@@ -497,8 +509,10 @@ static func _make_world(config: Dictionary) -> GameWorld:
 	if config.role == "presidente":
 		return Org.new_career(config.name, config.short, config.nation, config.c1, config.c2,
 			Org.START_FUNDS[config.funds], config.seed, config.city, config.arena)
-	return Career.new_career(config.name, config.short, config.nation, config.city, config.c1, config.c2,
+	var w := Career.new_career(config.name, config.short, config.nation, config.city, config.c1, config.c2,
 		Career.START_FUNDS[config.funds], config.seed)
+	Career.House.begin(w, config.funds)
+	return w
 
 
 var _creating := false

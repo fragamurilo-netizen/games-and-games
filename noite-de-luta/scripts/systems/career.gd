@@ -6,6 +6,7 @@ const Journal := preload("res://scripts/systems/card_journal.gd")
 const Commitments := preload("res://scripts/systems/rival_commitments.gd")
 const Impact := preload("res://scripts/systems/career_impact.gd")
 const Report := preload("res://scripts/systems/post_fight_report.gd")
+const House := preload("res://scripts/systems/house_money.gd")
 ## O relógio da carreira. Uma semana por vez: as lutas do sábado (as da equipe do jogador são
 ## jogadas na tela de luta antes de a semana fechar), pesagem, bolsas, ranking, treino,
 ## finanças, propostas novas e o calendário andando.
@@ -449,6 +450,10 @@ static func _pay(w: GameWorld, b: Bout, winner_id: int) -> void:
 				Season.bump(w, "purse", total * cut)
 				if winner_id == fid:
 					Business.on_win(w, f)
+				if w.role == "atleta":
+					preload("res://scripts/systems/athlete_money.gd").on_bout(w, b, f)
+				else:
+					House.on_bout(w, b, f, winner_id == fid)
 
 
 static func _reputation(w: GameWorld, b: Bout, winner_id: int, ra: int, rb: int) -> void:
@@ -887,7 +892,7 @@ static func student_demand(w: GameWorld) -> int:
 	if t == null or w.is_president():
 		return 0
 	var v := Season.value_of(w) if not w.support.is_empty() else 50.0
-	return int(clampf(round((60.0 + t.reputation * 2.2 + (v - 50.0) * 0.8) * Facilities.demand_k(t) * Business.price_demand_k(w)), SOLO * 0.6, 520.0))
+	return int(clampf(round((60.0 + t.reputation * 2.2 + (v - 50.0) * 0.8) * Facilities.demand_k(t) * Business.price_demand_k(w) * House.demand_k(w)), SOLO * 0.6, 520.0))
 
 
 ## Quantos alunos a casa consegue atender: o dono dá conta de `SOLO` sozinho e cada profissional
@@ -960,7 +965,7 @@ static func upkeep(w: GameWorld) -> float:
 
 
 static func rent(w: GameWorld) -> float:
-	return snappedf(RENT + RENT_REP * w.user_team().reputation, 10.0)
+	return snappedf((RENT + RENT_REP * w.user_team().reputation) * House.rent_k(w), 10.0)
 
 
 ## O que a academia ganha ou perde por semana antes das bolsas: mensalidades e patrocínio menos
@@ -1009,6 +1014,7 @@ static func _finances(w: GameWorld) -> void:
 		Season.bump(w, "sponsor", sp)
 	# Turmas, loja e patrocínio da academia (ver Business).
 	Business.week(w)
+	House.week(w)
 	_debt(w, t)
 
 

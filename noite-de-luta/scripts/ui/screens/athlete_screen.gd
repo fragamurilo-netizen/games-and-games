@@ -187,6 +187,15 @@ func _home(left: VBoxContainer, right: VBoxContainer) -> void:
 	routine.add_child(UIKit.kv("Treino", "%s  ·  %s" % [Development.FOCUS[_f.training.focus].name,Development.INTENSITY[Camp.intensity_for(_f)]]))
 	routine.add_child(UIKit.kv("Atividade",Mode.ACTIVITIES[_w.athlete.activity][0]))
 	routine.add_child(UIKit.kv("Fundo de treino",Fmt.money(_w.user_team().balance)))
+	var dues := Mode.Money.dues(_w,_f)
+	if dues > 0.0:
+		routine.add_child(UIKit.kv("Mensalidade da equipe",Fmt.money(-dues) + "/sem",UIColors.RED))
+	var owed := Mode.Money.debt(_w)
+	if not owed.is_empty():
+		var late := int(owed.late)
+		routine.add_child(UIKit.kv("Parcela da academia","%s em %s" % [Fmt.money(Mode.Money.part(_w)),GameWorld.week_short(int(owed.due))],UIColors.RED if late > 0 else UIColors.TEXT))
+		if late > 0:
+			routine.add_child(UIKit.colored("Atraso %d de %d" % [late,Mode.Money.STRIKES],UIColors.RED,"Small"))
 	var teacher := Program.Coach.mentor(_w.user_team(),_f.id)
 	if not teacher.is_empty():
 		routine.add_child(UIKit.kv(Fighter.ATTR_NAMES[teacher.lesson.skill],"%d/4 aulas" % int(teacher.lesson.n)))

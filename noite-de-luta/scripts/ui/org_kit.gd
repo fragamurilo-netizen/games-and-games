@@ -234,6 +234,8 @@ static func money_card(r: Dictionary, title: String, ppv: bool) -> PanelContaine
 	card.add_child(UIKit.kv("Direitos de TV", Fmt.money(float(r.get("tv", 0.0))), UIColors.GREEN))
 	if float(r.get("tv_bonus", 0.0)) > 0.0:
 		card.add_child(UIKit.label("Inclui %s de bônus de audiência (noite acima de %d de hype)." % [Fmt.money(float(r["tv_bonus"])), int(TVDeal.BONUS_HYPE)], "Small", true))
+	elif float(r.get("tv_bonus", 0.0)) < 0.0:
+		card.add_child(UIKit.colored("A TV descontou %s: a noite ficou abaixo da meta de %d de hype." % [Fmt.money(-float(r["tv_bonus"])), int(TVDeal.FLOOR)], UIColors.RED, "Small", true))
 	if int(r.get("viewers", 0)) > 0:
 		card.add_child(UIKit.kv("Audiência", "%s mi de pessoas" % Fmt.dec(float(r["viewers"]) / 1000000.0, 1)))
 	card.add_child(UIKit.kv("Patrocínio", Fmt.money(float(r.get("sponsors", 0.0))), UIColors.GREEN))

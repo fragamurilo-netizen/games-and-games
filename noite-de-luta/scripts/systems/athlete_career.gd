@@ -1,4 +1,5 @@
 extends RefCounted
+const Money := preload("res://scripts/systems/athlete_money.gd")
 ## A ficha e as lutas continuam sendo as do mundo. A equipe pessoal reserva a
 ## parte da bolsa usada em camps, sem aluguel, contratações ou mensalidades.
 const RESERVE := 0.15
@@ -41,6 +42,7 @@ static func begin(w: GameWorld, f: Fighter) -> bool:
 	f.team_since = w.week
 	f.contract = {"cut": RESERVE}
 	f.known = 1.0
+	Money.begin(w, f)
 	Tutorial.start(w, false)
 	Camp.ensure(w, f)
 	if f.bout_id < 0 and not Leagues.signed(f):
@@ -95,6 +97,10 @@ static func finish_week(w: GameWorld) -> void:
 	var why := unavailable(w, f, key)
 	if not why.is_empty() or not ACTIVITIES.has(key):
 		key = "livre"
+	# Com a conta atrasada, a folga vira aula para a academia. Não entra dinheiro: abate a dívida.
+	var owes := key == "livre" and Money.teaching(w) and unavailable(w, f, "aula").is_empty()
+	if owes:
+		why = "Aula para pagar a academia."
 	var delta := 3.0
 	var money := 0.0
 	match key:
@@ -107,6 +113,9 @@ static func finish_week(w: GameWorld) -> void:
 		"fisio":
 			delta = 9.0
 			money = -180.0
+	if owes:
+		delta = -3.0
+		Money.debt(w).left = maxf(10.0, float(Money.debt(w).left) - seminar(f))
 	var before := f.condition
 	var cap := 100.0 if f.injury.is_empty() else maxf(before, 80.0)
 	f.condition = clampf(before + delta, 0.0, cap)
@@ -119,3 +128,4 @@ static func finish_week(w: GameWorld) -> void:
 	if diary.size() > 52:
 		diary.pop_front()
 	preload("res://scripts/systems/athlete_program.gd").weekly(w,f,key)
+	Money.week(w, f)
