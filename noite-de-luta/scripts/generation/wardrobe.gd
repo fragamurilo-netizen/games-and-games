@@ -260,6 +260,33 @@ const INLAYS := {
 		[.92,Vector4(.724,.795,.748,.795),Vector4(.675,.828,.797,.828),Vector4(.681,.861,.797,.861),Vector4(.725,.894,.749,.894)]]
 }
 
+static var _islands := {}
+
+
+## Ilhas da estampa no traço escolhido (0.65, 1.0 ou 1.82). A estampa que cobre o pano não tem linha:
+## nela o traço muda o tamanho da mancha.
+static func inlays(pattern: int, width: float) -> Array:
+	var whole: Array = INLAYS.get(pattern, [])
+	if pattern < ALL_OVER or whole.is_empty() or (width >= 0.8 and width <= 1.25):
+		return whole
+	var grow := 0.80 if width < 0.8 else 1.24
+	var key := pattern * 2 + int(grow > 1.0)
+	if not _islands.has(key):
+		var out := []
+		for strip: Array in whole:
+			var mid := Vector2.ZERO
+			for i in range(1, strip.size()):
+				var row: Vector4 = strip[i]
+				mid += Vector2(row.x + row.z, row.y + row.w) / (2.0 * (strip.size() - 1))
+			var at := Vector4(mid.x, mid.y, mid.x, mid.y)
+			var island := [strip[0]]
+			for i in range(1, strip.size()):
+				island.append((at + ((strip[i] as Vector4) - at) * grow).clamp(Vector4.ZERO, Vector4.ONE))
+			out.append(island)
+		_islands[key] = out
+	return _islands[key]
+
+
 const COLLECTION := {
 	"Noturno":[0,9,1,3,10,1,3], "Costa":[21,16,0,1,8,4,1],
 	"Raiz":[7,18,1,2,9,2,1], "Arena":[5,1,2,1,11,3,2],

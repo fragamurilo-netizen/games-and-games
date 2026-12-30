@@ -17,7 +17,7 @@ static func get_pattern(pattern: int, width: float) -> Texture2D:
 
 static func mask(pattern: int, width: float) -> Image:
 	var img := Image.create(SIZE,SIZE,false,Image.FORMAT_L8)
-	for strip: Array in Wardrobe.INLAYS.get(pattern,[]):
+	for strip: Array in Wardrobe.inlays(pattern, width):
 		var pigment := Color.WHITE * float(strip[0])
 		for i in range(2,strip.size()):
 			var p: Vector4 = strip[i-1] * SIZE

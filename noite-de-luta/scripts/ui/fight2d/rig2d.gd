@@ -6447,7 +6447,7 @@ func _garment_panels(hem: float, unit: float, dim: float, bend: float, shift: fl
 	var norm := _ns[_ns.size()/2]
 	var v_light := SHADE_V0+SHADE_VK*(0.5+0.5*norm.dot(Vector2(LIGHT.x,LIGHT.y)))
 	var color := _tone(pigment,dim)*SHADE_MAX
-	for strip: Array in Wardrobe.INLAYS[kit_pattern]:
+	for strip: Array in Wardrobe.inlays(kit_pattern, kit_width):
 		var points := PackedVector2Array()
 		var uv := PackedVector2Array()
 		var colors := PackedColorArray()
