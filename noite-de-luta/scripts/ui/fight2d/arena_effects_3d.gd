@@ -5,9 +5,11 @@ const Quality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 const WATER_LIMIT := 96
 const BLOOD_LIMIT := 110
 const FLOOR_LIMIT := 96
-## A gota e a marca são desenhadas maiores do que são: na distância da transmissão, e na tela do
-## celular, o sangue no tamanho real some. A trajetória e o lugar do pouso continuam os da luta.
-const DROP_SIZE := .85
+## Gotículas que só existem na imagem, por nível de qualidade. Nascem do mesmo leque da pancada.
+const HAZE := [0, 16, 30, 44]
+## A marca na lona é desenhada pouco maior do que é, para continuar legível no celular. A gota no ar tem
+## o tamanho real e nunca fica menor que um pixel. A trajetória e o pouso continuam os da luta.
+const DROP_SIZE := .50
 const MARK_SIZE := 1.12
 const SWEAT_SIZE := 1.4
 var _mist: MultiMesh
@@ -30,36 +32,52 @@ static func edema(r: Rig2D) -> float:
 
 static func skin(mat: ShaderMaterial, r: Rig2D) -> void:
 	var level := AppSettings.damage_scale()
+	var gore := AppSettings.injuries == 0
+	var wear := r.wear
 	var marks := r.face_marks
 	if marks.x < 0.0:
 		marks = Vector4(0.8,0.71,0.39,0.26)*r.bruise
 	var leg := r.thigh_dmg if r.calf_dmg+r.thigh_dmg > 0.0 else r.leg_dmg
 	var lead := r.dir if r.lead() == "n" else -r.dir
-	var transfer := r.smear if AppSettings.injuries == 0 else 0.0
-	var swipe := r.wear.swipe if AppSettings.injuries == 0 else Vector4.ZERO
-	mat.set_shader_parameter("swipe", swipe)
-	mat.set_shader_parameter("swipe_age", r.wear.swipe_age)
+	mat.set_shader_parameter("swipe", wear.swipe if gore else Vector4.ZERO)
+	mat.set_shader_parameter("swipe_age", wear.swipe_age)
 	mat.set_shader_parameter("face_marks",marks*level)
-	mat.set_shader_parameter("mature", r.wear.mature.min(marks) * level)
+	mat.set_shader_parameter("mature", wear.mature.min(marks) * level)
 	mat.set_shader_parameter("body_marks",Vector4(r.body_dmg,leg,r.calf_dmg,r.guard_load)*level)
 	var phase := 0.0 if AppSettings.reduce_motion else r.sweat_phase
-	mat.set_shader_parameter("wet",Vector4(r.sheen,phase,transfer,edema(r)))
+	mat.set_shader_parameter("wet",Vector4(r.sheen,phase,r.smear if gore else 0.0,edema(r)))
 	mat.set_shader_parameter("pose",Vector4(r.dir,lead,r.flash*level,level))
+	mat.set_shader_parameter("site_side", sides(r))
 	var wounds := Vector4.ZERO
-	var running := Vector4.ZERO
-	if r.cut > 0.0 and AppSettings.injuries == 0:
-		var trails := PackedVector4Array()
-		var site := FightDamage.SITES.find(r.wound)
+	var up := Vector4.ZERO
+	var back := Vector4.ZERO
+	var live := Vector4.ZERO
+	if r.cut > 0.0 and gore:
+		var site := maxi(0, FightDamage.SITES.find(r.wound))
 		for i in 4:
-			var local := maxi(0,site) == i
-			wounds[i] = float(r.sites[i]) if i < r.sites.size() else (r.cut if local else 0.0)
-			running[i] = r.local_flow(i) if not r.sites.is_empty() else (r.bleed if local else 0.0)
-			var track := r.tracks[0 if r.sites.is_empty() else i]
-			var old := r.traces[0 if r.sites.is_empty() else i]
-			trails.append(Vector4(track.x,track.y,old.x,old.y))
-		mat.set_shader_parameter("trace",trails)
+			var stream := r.local_flow(i) if not r.sites.is_empty() else (r.bleed if site == i else 0.0)
+			wounds[i] = float(r.sites[i]) if i < r.sites.size() else (r.cut if site == i else 0.0)
+			# Reprise antiga não guardou o caminho: a frente sai da posição gravada.
+			var reach := 0.0 if r.sites.is_empty() and i > 0 else maxf(r.tracks[i].length(), r.traces[i].length()) / 1.16
+			if wounds[i] <= 0.0:
+				continue
+			up[i] = clampf(maxf(wear.film_up[i], reach if wear.film_back[i] <= 0.0 else 0.0), 0.0, 0.97)
+			back[i] = clampf(wear.film_back[i], 0.0, 0.97)
+			live[i] = maxf(smoothstep(0.012, 0.16, stream), 1.0 - smoothstep(6.0, 70.0, wear.film_age[i])) if wear.film_age[i] > 0.0 or stream > 0.012 else 0.0
 	mat.set_shader_parameter("sites",wounds)
-	mat.set_shader_parameter("flow",running)
+	mat.set_shader_parameter("run_up",up)
+	mat.set_shader_parameter("run_back",back)
+	mat.set_shader_parameter("run_live",live)
+	mat.set_shader_parameter("rubbed",(wear.rubbed + Vector2(0.10, 0.06) * r.smear).min(Vector2(0.92, 0.92)) if gore else Vector2.ZERO)
+
+
+## Lado do rosto de cada lesão. Sem registro, vale o lado voltado para a câmera, como na luta 2D.
+static func sides(r: Rig2D) -> Vector4:
+	var out := r.wear.sides
+	for i in 4:
+		if out[i] == 0.0:
+			out[i] = r.dir
+	return out
 
 
 static func _batch(parent: Node, mesh: Mesh, material: Material, count: int) -> MultiMesh:
@@ -98,16 +116,14 @@ func setup(parent: Node) -> void:
 		_mist = _batch(parent,billboard,glint,64)
 	_water_limit = [26,56,82,WATER_LIMIT][_level]
 	_water = _batch(parent,bead,water,_water_limit)
-	var liquid := StandardMaterial3D.new()
-	liquid.vertex_color_use_as_albedo = true
-	liquid.roughness = 0.23
-	liquid.metallic_specular = 0.37
+	var liquid := ShaderMaterial.new()
+	liquid.shader = preload("res://scripts/ui/fight2d/blood_drop.gdshader")
 	var drop := bead
 	if _level >= Quality.HIGH:
 		drop = bead.duplicate() as SphereMesh
 		drop.radial_segments = 13
 		drop.rings = 6
-	_red = _batch(parent,drop,liquid,BLOOD_LIMIT)
+	_red = _batch(parent,drop,liquid,BLOOD_LIMIT + HAZE[_level] * 2)
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE
 	var stain := ShaderMaterial.new()
@@ -165,7 +181,7 @@ func _blood(e: Dictionary, index: int) -> int:
 		var width := (0.015 + 0.027 * mass) * (0.76 + float(e.pw) * 0.44) * DROP_SIZE
 		# O centro ponderado segue a trajetória. O fio é curto quando a gota
 		# perde velocidade perto do ápice, e segue a tangente na descida.
-		var ink := Color("#BC1420").lerp(Color("#760610"), mass)
+		var ink := Color("#A00F18").lerp(Color("#6A060D"), mass)
 		_bead(_red,index,head,back,width,ink)
 		index += 1
 	return index
@@ -203,6 +219,38 @@ func _fine_blood(e: Dictionary, index: int) -> int:
 			var tail := sat.lerp(origin,.051)
 			_bead(_red,index,sat,tail,width*.36*sqrt(fine.w),Color("#B61320"))
 			index += 1
+	return index
+
+
+## Névoa do impacto: gotas de décimos de milímetro que saem com o leque, freiam no ar em um palmo e somem.
+## Tudo sai da semente e da idade do lance, então a reprise mostra a mesma nuvem nos dois sentidos.
+func _haze(e: Dictionary, index: int) -> int:
+	var origin := Vector3(float(e.x),float(e.y),0.)
+	var seed_v := int(e.seed)
+	var count := FightStage2D._drop_count(e)
+	var amount := roundi(HAZE[_level] * smoothstep(.04,.62,float(e.pw)))
+	for j in amount:
+		if index >= _red.instance_count:
+			break
+		var a := FightStage2D._hash01(seed_v,j+911)
+		var b := FightStage2D._hash01(seed_v,j+1303)
+		var c := FightStage2D._hash01(seed_v,j+1777)
+		var life := lerpf(.10,.34,a*a)
+		var t := float(e.t) - .008*b
+		if t <= 0. or t >= life:
+			continue
+		var i := j % count
+		var v := FightStage2D._drop_velocity(e,i).rotated((b-.5)*1.05) * lerpf(.40,1.65,c)
+		var drag := lerpf(12.,4.2,a)
+		var p := FightStage2D._flight(v,t,drag)
+		var back := FightStage2D._flight(v,maxf(0.,t-.0052),drag)
+		var side := FightStage2D._spray_depth(e,i,p.x,t*.7) + (c-.5)*2.4*(1.-exp(-drag*t))/drag
+		if p.y >= origin.y:
+			continue
+		var head := origin + Vector3(p.x,-p.y,-side)
+		var tail := origin + Vector3(back.x,-back.y,-side)
+		_bead(_red,index,head,tail,lerpf(.0035,.0088,a*b),Color(.52,.035,.045,(1.-smoothstep(.45*life,life,t))*.92))
+		index += 1
 	return index
 
 
@@ -355,4 +403,7 @@ func frame(events: Array, stains: Array) -> void:
 		for e: Dictionary in events:
 			if e.kind == "blood" and float(e.t) < .22 and float(e.pw) > .107 and red < BLOOD_LIMIT:
 				red = _fine_blood(e,red)
+		for e: Dictionary in events:
+			if e.kind == "blood" and float(e.t) < .35:
+				red = _haze(e,red)
 		_red.visible_instance_count = red

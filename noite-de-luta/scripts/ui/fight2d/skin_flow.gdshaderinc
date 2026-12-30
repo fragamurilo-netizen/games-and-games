@@ -1,104 +1,53 @@
-// Coordenadas de repouso, em decímetros. O arco em torno da cabeça evita esticar
-// o filete perto da orelha quando a bochecha vira de perfil.
-vec2 wound_origin(int site) {
-	if (site == 0) return vec2(.425, 7.514);
-	if (site == 1) return vec2(.485, 7.07);
-	if (site == 2) return vec2(.068, 7.013);
-	return vec2(.155, 6.62);
+// Sangue e dano da luta. Os caminhos foram calculados gota a gota sobre o molde
+// (`tools/corpo3d/sangue/`): cada ponto do mapa guarda quanto o filete precisa ter andado
+// para molhar ali. Um número por corte basta para abrir, escorrer, secar e voltar no replay.
+uniform sampler2D blood_run : hint_default_white, filter_linear_mipmap, repeat_disable; // em pé: sobrancelha, maçã, nariz, boca
+uniform sampler2D blood_lie : hint_default_white, filter_linear_mipmap, repeat_disable; // os mesmos cortes, de costas na lona
+uniform sampler2D wound_map : hint_default_white, filter_linear_mipmap, repeat_disable; // fenda, esfregado de cima e de baixo, respingo
+uniform sampler2D bruise_map : hint_default_black, filter_linear_mipmap, repeat_disable; // olho, maçã, nariz, boca
+uniform sampler2D scrape_map : hint_default_white, filter_linear_mipmap, repeat_disable; // esfolado e trama dos vasos
+uniform sampler2D body_blood : hint_default_white, filter_linear_mipmap, repeat_enable; // filete, respingo, esfregado, trama
+uniform vec4 run_up = vec4(0.);
+uniform vec4 run_back = vec4(0.);
+uniform vec4 run_live = vec4(0.); // 1 corre agora, 0 já secou
+uniform vec2 rubbed = vec2(0.);
+uniform vec4 site_side = vec4(1.); // lado do rosto de cada lesão
+
+// Espessura da película: a borda e a ponta arredondam como menisco. Onde o sangue acabou de chegar
+// ele é fino e deixa ver a pele; por onde já passou muito, engrossa e escurece.
+vec4 film4(vec4 amount, vec4 at, float soft) {
+	vec4 over = max(amount - at, vec4(0.));
+	vec4 t = min(over / soft, vec4(1.));
+	return t * (2. - t) * (.46 + .54 * min(over / .50, vec4(1.)));
 }
 
-// Área coberta por uma linha mais estreita que o pixel. Preserva a espessura
-// aparente em plano aberto sem engrossar o traço de perto.
-float film_edge(float distance_to_axis, float radius, float aa) {
-	return (1. - smoothstep(max(0., radius - aa), radius + aa, distance_to_axis))
-		* min(1., 1.65 * radius / aa);
+float film1(float amount, float at, float soft) {
+	float t = clamp((amount - at) / soft, 0., 1.);
+	return t * (2. - t);
 }
 
-// Um caminho por corte. Desvia da órbita, contorna a maçã e converge
-// para o queixo. A trilha seca acompanha a pele ao inclinar a cabeça.
-float runoff(vec2 p, vec2 delta, float bend, float width, float seed, float aa) {
-	float d2 = dot(delta, delta);
-	if (d2 < .00004) return 0.;
-	// Retifica a curva ANTES de projetar. Medir a distância à reta
-	// errada interrompia o filete ao contornar a órbita ou girar a cabeça.
-	float wobble = .009 * sin(20. * p.y + seed) + .004 * sin(58. * p.y + seed * 5.);
-	vec2 q = p - vec2(bend + wobble * smoothstep(.0,.064,abs(p.y)),0.);
-	float travel = clamp(dot(q, delta) / d2, 0., 1.);
-	vec2 offset = q - delta * travel;
-	// Uma gota alongada se acumula na ponta. O miolo é mais espesso
-	// que a película translúcida que adere aos dois lados do sulco.
-	float tip = smoothstep(.94, 1., travel);
-	float rad = width * (.81 - .37 * travel + .13 * sin(42. * p.y + seed) + .68 * tip);
-	float dist = length(offset);
-	float thread = film_edge(dist,rad,aa);
-	float wet_edge = film_edge(dist,rad * 1.58,aa);
-	return (.74 * thread + .26 * wet_edge) * smoothstep(.0,.013,d2);
+// Região do rosto a que o ponto pertence: sobrancelha, maçã, nariz e boca somam 1.
+vec4 face_zone(vec3 p) {
+	float high = smoothstep(7.20, 7.36, p.y);
+	float low = 1. - smoothstep(6.70, 6.82, p.y);
+	float mid = (1. - high) * (1. - low) * (1. - smoothstep(.13, .21, abs(p.z)));
+	return vec4(high, max(0., 1. - high - low - mid), mid, low);
 }
 
-void wound_film(vec3 rest, float px, float skin_id, float side, vec4 lesions, vec4 rate,
-		float neck, inout float bruise, inout float stain, inout float fresh, inout vec2 lips) {
-	vec2 face_p = vec2(atan(rest.z * side, max(.01, rest.x - .36)), rest.y);
-	float aa = clamp(.38 * px, .002, .05);
-	float noise_k = hn(rest * vec3(22., 10., 23.) + skin_id * 9.);
-	for (int i = 0; i < 4; i++) {
-		if (lesions[i] < .001) continue;
-		vec2 d = face_p - wound_origin(i);
-		float size = smoothstep(.0, .52, lesions[i]);
-		float live = smoothstep(.0, .45, rate[i]);
-		float seed = skin_id * 35. + float(i) * 3.61;
-		// As bordas acompanham a direção da pele em cada região.
-		float slope = i == 0 ? -.24 : (i == 3 ? 1.38 : .31);
-		slope += .13 * sin(seed * 1.81);
-		vec2 along = normalize(vec2(1.,slope));
-		vec2 split = vec2(dot(d,along),dot(d,vec2(-along.y,along.x)));
-		split.y -= .005 * sin(95. * split.x + seed) + .004 * sin(39. * split.x - seed);
-		float extent = (.037 + .119 * size) * (i == 2 ? .44 : (i == 3 ? .60 : 1.));
-		float tension = 1. + .20 * expression.x + .16 * expression.y;
-		// A fenda é mais estreita após estancar a hemorragia.
-		float radius = (.007 + .010 * size) * (.70 + .63 * noise_k) * tension * (.83 + .17 * live);
-		float s = split.x / extent;
-		float band = 1. - smoothstep(.53,1.14,abs(s));
-		float cut = length(vec2(radius * s,split.y * (1. + .53 * abs(s))));
-		float seam = film_edge(cut, radius, aa);
-		float swollen = spot(split, vec2(extent * 1.43, .067)) * size;
-		bruise += .76 * swollen;
-		// A margem elevada é pálida junto ao centro escuro. Com a
-		// coagulação a película perde o brilho e a fenda continua.
-		float margin = film_edge(abs(abs(split.y) - radius * 1.53), radius * .58, aa);
-		lips.x = max(lips.x, band * margin * size);
-		lips.y = max(lips.y, band * seam * (.51 + .49 * size));
-		float drop = -d.y;
-		float skirt = smoothstep(.01, .24, drop);
-		float chin = 1. - smoothstep(6.28, 6.85, rest.y);
-		float bend = (i == 0 ? .165 : (i == 2 ? .048 : .022)) * skirt;
-		bend -= chin * (i < 2 ? .265 : .080);
-		vec2 scale_track = vec2(-.62, .96);
-		vec2 head = trace[i].xy * scale_track;
-		vec2 old = trace[i].zw * scale_track;
-		float width = (.006 + .014 * live + .005 * size) * (.79 + .51 * noise_k);
-		float mobile = runoff(d, head, bend, width, seed, aa);
-		float dry = runoff(d, old, bend, width * 1.42, seed, aa);
-		// Só a frente mais carregada bifurca, e o ramo secundário perde vazão.
-		float fork = smoothstep(.19, .62, rate[i]) * smoothstep(.25, .68, length(head) + .18 * neck);
-		if (fork > .0) {
-			float branch = smoothstep(.065,.38,drop);
-			mobile = max(mobile, fork * runoff(d, head * .78, bend - .126 * branch, width * .49, seed + 2., aa));
-		}
-		float smear = spot(vec2(d.x - bend, d.y + .08), vec2(.082, .19))
-			* smoothstep(.28, .7, noise_k) * (.14 + .42 * live) * size;
-		// O plasma deixa uma borda difusa. A mancha antiga perde cor
-		// sem reaparecer brilhante quando se abre outro corte no rosto.
-		float rim = max(mobile * (.54 + .46 * live), dry * (.18 + .32 * noise_k));
-		if (fine_skin && live > .01 && abs(d.x) < .38 && abs(d.y) < .33) {
-			// O líquido se acumula nos poros sob a margem e é diluído pelo suor.
-			vec2 speck = d * vec2(26.,30.);
-			float chance = hh(vec3(floor(speck),seed));
-			float halo = spot(d + vec2(0.,.051),vec2(.165,.193));
-			float bead = film_edge(length(fract(speck) - .50), .18 * live, aa * 26.);
-			smear = max(smear, bead * smoothstep(.74,.91,chance) * halo * size);
-		}
-		float stain_k = max(seam * (.66 + .34 * size), rim + smear * (1. - rim));
-		stain = max(stain, stain_k);
-		fresh = max(fresh, live * max(.85 * seam, mobile));
-	}
+// O sangue é um filtro: fino deixa a pele aparecer em vermelho vivo, grosso fica quase preto.
+// Seco, perde o brilho, puxa para o marrom e junta na borda.
+vec3 blood_over(vec3 skin, float h, float live) {
+	vec3 absorb = mix(vec3(1.62, 5.4, 4.9), vec3(1.02, 6.6, 6.2), live);
+	vec3 body = mix(vec3(.062, .013, .008), vec3(.128, .004, .005), live);
+	float rim = smoothstep(.02, .20, h) * (1. - smoothstep(.28, .72, h)) * (1. - live);
+	float depth = pow(h, 1.25) + .22 * rim;
+	return skin * exp(-depth * absorb) + body * (1. - exp(-2.6 * h));
+}
+
+// Pancada na pele: primeiro ela avermelha, depois o sangue preso embaixo escurece e arroxeia.
+vec3 bruise_over(vec3 skin, float k, float ripe) {
+	float red = smoothstep(0., .40, k);
+	float deep = smoothstep(.20, 1.10, k * (.38 + .58 * ripe));
+	skin *= exp(-red * vec3(.04, .46, .38) * (1. - .55 * deep));
+	return skin * exp(-deep * vec3(.70, 1.02, .52)) + vec3(.030, .004, .022) * deep;
 }

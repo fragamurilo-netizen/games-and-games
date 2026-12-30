@@ -983,7 +983,7 @@ func _build_fighter(r: Rig2D) -> Dictionary:
 			f["card"] = _part(box,_mat(Color("#121B2A"),0.48))
 			f["gold"] = _part(box,_mat(Color("#E6BF78"),0.4))
 			f["sheet"] = _part(box,_mat(Color("#EBE5D9")))
-			var print_name := _print(_logo if _logo != "" else "CP", Vector3.ZERO,Color.WHITE,0.52,0.16,_building)
+			var print_name := _print(_logo if _logo != "" else "CAGEPULSE", Vector3.ZERO,Color.WHITE,0.52,0.16,_building)
 			print_name.double_sided = true
 			f["stamp"] = print_name
 		f["foam"] = _part(sph, dark)

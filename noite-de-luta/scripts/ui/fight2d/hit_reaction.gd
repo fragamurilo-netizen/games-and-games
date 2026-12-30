@@ -22,7 +22,11 @@ const CHANNELS := {
 	"nl_k": [11.5, 0.74, -14.0, 46.0], "fl_k": [11.5, 0.74, -14.0, 46.0],
 	# Pele do rosto: achatamento na linha do golpe e arrasto do queixo.
 	"flat": [46.0, 0.34, -0.10, 0.24], "drag": [38.0, 0.30, -0.24, 0.24],
+	# O corpo inteiro que cede e demora a se recompor: a pancada estala em décimos, o peso leva meio segundo.
+	"sink_head": [5.4, 0.86, -26.0, 24.0], "sink_torso": [4.6, 0.88, -13.0, 17.0], "sink_x": [4.4, 0.92, -0.24, 0.10],
+	"sink_crouch": [5.0, 0.88, -0.04, 0.17],
 }
+const SINK := {"sink_head": "head", "sink_torso": "torso", "sink_x": "x", "sink_crouch": "crouch"}
 const SKIN := ["flat", "drag"]
 const ARMS := ["na_s", "na_e", "fa_s", "fa_e"]
 
@@ -118,13 +122,14 @@ func apply(pose: Dictionary) -> void:
 		if k in SKIN:
 			continue
 		var gain := _body * (_arms if k in ARMS else 1.0)
-		pose[k] = float(pose.get(k, 0.0)) + float(_pos[k]) * gain
-	if _pos.has("head"):
+		var to: String = SINK.get(k, k)
+		pose[to] = float(pose.get(to, 0.0)) + float(_pos[k]) * gain
+	if _pos.has("head") or _pos.has("sink_head"):
 		pose["head"] = clampf(float(pose.head), -96.0, 78.0)
 	for k: String in ["nl_k", "fl_k"]:
 		if _pos.has(k):
 			pose[k] = maxf(float(pose[k]), 0.0)
-	if _pos.has("crouch"):
+	if _pos.has("crouch") or _pos.has("sink_crouch"):
 		pose["crouch"] = clampf(float(pose.crouch), 0.0, 1.0)
 
 
@@ -153,6 +158,10 @@ func head_hit(power: float, axis: Vector2, front: String, salt: int) -> void:
 	# Os joelhos só cedem quando o choque desce pela coluna.
 	push("crouch", (0.035 + 0.12 * heavy) * power, 0.078)
 	push(back + "l_k", 14.0 * heavy * power * a, 0.090)
+	push("sink_torso", -8.0 * heavy * power * axis.x, 0.050)
+	push("sink_head", -12.0 * heavy * power * axis.x, 0.040)
+	push("sink_x", -0.13 * heavy * power, 0.050)
+	push("sink_crouch", 0.085 * heavy * power, 0.080)
 	push("flat", minf(0.21, 0.07 + 0.10 * power))
 	push("drag", clampf(-0.14 * power * signf(axis.x) - 0.05 * axis.y, -0.22, 0.22), 0.008)
 
@@ -177,6 +186,10 @@ func body_hit(power: float, turn: float, front: String, salt: int) -> void:
 	push(front + "a_e", 13.0 * power, 0.040)
 	push(back + "a_s", -15.0 * power, 0.058)
 	push(back + "l_k", 11.0 * heavy * power, 0.070)
+	# O corpo quebra no quadril: a bacia vai para trás, o peito fecha por cima e os dois demoram a abrir.
+	push("sink_x", -0.17 * heavy * power, 0.040)
+	push("sink_torso", 12.0 * heavy * power, 0.050)
+	push("sink_crouch", 0.10 * heavy * power, 0.060)
 
 
 ## Chute na perna da frente: o joelho cede e o corpo procura a outra perna.
@@ -193,6 +206,8 @@ func leg_hit(power: float, front: String, salt: int) -> void:
 	push(back + "l_k", 9.0 * power, 0.070)
 	push(front + "a_s", -13.0 * power, 0.056)
 	push(back + "a_e", -14.0 * power * a, 0.062)
+	push("sink_crouch", 0.06 * power, 0.060)
+	push("sink_torso", 5.0 * power, 0.060)
 
 
 ## Golpe parado na guarda: o antebraço cede contra o rosto e o tronco absorve.
