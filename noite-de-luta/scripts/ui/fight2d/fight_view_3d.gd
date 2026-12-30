@@ -1527,7 +1527,9 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 					taken = held * _capture_arm(r, motion, cap, sd)
 					if taken > 0.001:
 						cap.gap = absf((pair.head as Vector3).x - (chain[0] as Vector3).x)
-						var real := Capture.arm(r, cap, sd.left(1) == r.lead(), chain[0], Uh)
+						# A mão de trás mora no queixo, do próprio lado do rosto.
+						var chin := head + Uh * Vector3(0.50 * r.dir, -0.80, 0.42 if near else -0.42)
+						var real := Capture.arm(r, cap, sd.left(1) == r.lead(), chain[0], Uh, chin)
 						chain[2] = (chain[2] as Vector3).lerp(real[1], taken)
 						var hinge := (chain[1] as Vector3).lerp(real[0], taken)
 						var exact := Motion.solve(chain[0], hinge, chain[2], hinge - (chain[0] as Vector3).lerp(chain[2], 0.5), r.upper_arm*Uh*r.reach_k, r.forearm*Uh*r.reach_k, 0.1, 1.0)
