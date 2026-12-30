@@ -40,6 +40,8 @@ uniform vec4 axis_b;
 uniform vec4 top_pull; // eixo do tronco e tração da alça
 uniform float band_width = .072;
 uniform vec4 soak = vec4(0.); // sangue que desceu do cós, respingos, peito e semente do atleta
+uniform sampler2D body_blood : hint_default_white, filter_linear_mipmap, repeat_enable; // o mesmo mapa da pele do tronco
+uniform float blood_side = 1.;
 // Dobras medidas numa simulação de tecido. RG = inclinação em pé, BA = com o quadril dobrado.
 uniform sampler2D folds_map : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;
 // R e G = altura do pano nas mesmas duas poses, B e A = quanta luz chega ao fundo da dobra.
@@ -913,7 +915,19 @@ void fragment() {
 		weave = cn(rest.xy / dm * 40.) * .5 + cn(rest.zy / dm * 40.) * .5;
 		weave = mix(weave, .5, smoothstep(.01, .05, px));
 	}
-	if (soak.x + soak.y > .03 && part <= 1 && !shoes && !boxing_kit) {
+	if (soak.y + soak.z > .03 && fight_kit && part == 0 && upper.x > .5 && t < cut.w - .02) {
+		// No top o filete que vem do pescoço entra no pano pelo mesmo caminho da pele e se espalha na malha.
+		vec2 at = vec2(.5 - atan(UV.y * blood_side, UV.x - .12) / 4.6, (6.55 - (.486 - 5.404 * t)) / 6.4);
+		float far = max(0., log2(max(length(fwidth(at)) * 768., .001)));
+		vec4 path = textureLod(body_blood, at, far + 1.2);
+		float gone = soak.z > .06 ? .32 + .60 * soak.z : 0.;
+		float run = smoothstep(-.05, .16, gone - path.r) * smoothstep(-.1, .35, UV.x);
+		float dots = smoothstep(.0, .10, soak.y * .95 - textureLod(body_blood, at, far + .3).g);
+		float k = max(run * (.70 + .30 * weave), dots * .92);
+		vec3 soaked = mix(vec3(.16, .009, .011), col * vec3(.50, .09, .09), .30);
+		col = mix(col, soaked, clamp(vec3(k * .85, k * 1.5, k * 1.6), 0., 1.));
+		rough = mix(rough, .50, k * .5);
+	} else if (soak.x + soak.y > .03 && part <= 1 && !shoes && !boxing_kit) {
 		// O pano absorve: a mancha abre nas fibras, desce em línguas e seca marrom.
 		float along = part == 1 ? t : -.14 + (t - cut.w) * .5;
 		float ahead = smoothstep(-.1, .55, around.x);

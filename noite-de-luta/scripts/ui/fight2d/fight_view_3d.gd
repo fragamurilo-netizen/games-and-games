@@ -2469,7 +2469,8 @@ func _pair_targets() -> Array:
 		# O tranco leva o corpo junto, não só gira o peito: o tronco vai para trás com o golpe na cabeça
 		# e dobra sobre o golpe no corpo, em torno do quadril. No contato ainda é zero, então a luva
 		# chega onde a cabeça estava.
-		var lean := float((targets[i].trunk as Vector3).z) * ROCK * rig.dir
+		var slump: Vector3 = (_inertia.slump[i] as Vector3) * free * (0.0 if rig.ko else 1.0)
+		var lean := (float((targets[i].trunk as Vector3).z) * ROCK + slump.x) * rig.dir
 		if absf(lean) > 0.0005:
 			var j: Dictionary = targets[i].joints
 			var was: Vector2 = j.head
@@ -2484,13 +2485,17 @@ func _pair_targets() -> Array:
 		var jolt := (targets[i].trunk as Vector3) * Vector3(0.55, 0.45, ROCK)
 		var give := BUCKLE * (BUCKLE_BODY if (targets[i].motion as Motion).zone == "body" else 1.0)
 		var sink := clampf((jolt.length() - BUCKLE_FROM) * give, 0.0, BUCKLE_MAX) * float(targets[i].joints.U)
-		if sink > 0.0:
+		sink = minf(sink + slump.y * float(targets[i].joints.U), 0.50 * float(targets[i].joints.U))
+		targets[i].trunk.z += slump.x
+		if sink > 0.0 or slump.z != 0.0:
 			var j: Dictionary = targets[i].joints
+			# A bacia foge para trás e leva o tronco; os pés ficam.
+			var away := Vector2(-rig.dir * slump.z * float(j.U), sink)
 			for key: String in ["hip", "waist", "neck", "sh", "head", "na_sh", "fa_sh", "na_el", "fa_el", "na_wr", "fa_wr"]:
-				j[key] = (j[key] as Vector2) + Vector2(0.0, sink)
+				j[key] = (j[key] as Vector2) + away
 			for key: String in ["nl_kn", "fl_kn"]:
-				j[key] = (j[key] as Vector2) + Vector2(0.0, sink * 0.5)
-			heads[i] = heads[i] + Vector3(0.0, -sink, 0.0)
+				j[key] = (j[key] as Vector2) + away * 0.5
+			heads[i] = heads[i] + Vector3(away.x, -sink, 0.0)
 	var gap: Vector3 = heads[0]-heads[1]
 	var radius := 0.419*(float(targets[0].joints.U)+float(targets[1].joints.U))
 	var delta := sqrt(maxf(0.0,radius*radius-gap.x*gap.x-gap.y*gap.y))
@@ -2658,6 +2663,7 @@ func _stage_cast() -> void:
 		brain.capture_tape[i].append(spot)
 		var swing: Dictionary = _figs[i].get("swing", {})
 		brain.capture_tape[i].append(swing.left if bool(swing.get("kept", false)) else PackedVector3Array())
+		brain.capture_tape[i].append(_inertia.slump[i])
 	brain.finish_capture()
 	var intro := brain._intro_p()
 	if brain.announcer != null and (brain._loc_on() or (intro >= 0.135 and intro < 0.55) or brain.reading_verdict()):

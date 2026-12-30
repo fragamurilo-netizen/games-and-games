@@ -12,7 +12,7 @@ const WRAP := {"mural": "manga", "muralc": "manga", "polinesio": "polinesio", "w
 const LETTERS := ["script", "blackletter", "roman"]
 ## Maior largura e altura de cada lugar, em centímetros de pele.
 const BOX := {"delt": Vector2(13.5, 15.0), "sleeve": Vector2(15.0, 21.0), "forearm": Vector2(12.0, 18.0), "thigh": Vector2(17.0, 22.0),
-	"calf": Vector2(13.0, 20.0), "clav": Vector2(15.0, 4.6), "chest": Vector2(33.0, 9.0), "pec": Vector2(15.5, 14.5), "sternum": Vector2(12.0, 17.0),
+	"calf": Vector2(13.0, 20.0), "clav": Vector2(15.0, 4.6), "chest": Vector2(33.0, 9.0), "pec": Vector2(14.0, 14.5), "sternum": Vector2(12.0, 17.0),
 	"belly": Vector2(24.0, 13.0), "flank": Vector2(15.0, 23.0), "back": Vector2(31.0, 34.0), "neck": Vector2(7.5, 6.5)}
 ## Peito inteiro: asas, águia e painéis fechados vão de ombro a ombro.
 const PANEL := Vector2(41.0, 21.0)

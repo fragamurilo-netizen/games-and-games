@@ -1195,6 +1195,7 @@ func _wear() -> void:
 	surface.set_shader_parameter("spill_wet", clampf(rig.bleed * 1.8, 0.0, 1.0))
 	if cloth_mat != null:
 		cloth_mat.set_shader_parameter("soak", Vector4(maxf(run.z, rig.smear * 0.42 if gore else 0.0), maxf(run.w * 0.8, rig.smear * 0.7 if gore else 0.0), run.y, float(int(rig.face.get("texture_seed", 0)) % 43)))
+		cloth_mat.set_shader_parameter("blood_side", Effects.sides(rig).x)
 
 
 ## O golpe chega medido no esqueleto da luta; aqui vira um ponto no molde.
