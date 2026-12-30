@@ -15,6 +15,7 @@ var _borroes := {}
 var _escala := [1.0]      ## escala acumulada dos grupos abertos, para a pintura sair só com os pontos que o tamanho final pede
 var _tam := []            ## largura de cada foto na folha, já com a escala
 var _filtros := {}
+var molde: Molde = null   ## ligado, cada peça desenhada também ganha espessura e material no mapa de alturas do corpo
 
 
 ## Medida do desenho.
@@ -96,6 +97,7 @@ static func fita(p: PackedVector2Array, larguras: PackedFloat32Array) -> String:
 
 
 func forma(d: String, preench: String, alfa := 1.0, extra := "") -> void:
+	if molde: molde.forma(d, alfa)
 	corpo.append('<path d="%s" fill="%s"%s %s/>' % [d, preench, "" if alfa >= 1.0 else ' fill-opacity="%s"' % g(alfa), extra])
 
 
@@ -104,6 +106,7 @@ func pinta(d: String, c: Color, extra := "") -> void:
 
 
 func traco(d: String, c: Color, larg: float, extra := "") -> void:
+	if molde: molde.traco(d, c, larg)
 	if fineza < 1.0 and larg <= 0.051:
 		larg *= fineza
 		c.a *= 0.4 + 0.6 * fineza
@@ -112,25 +115,39 @@ func traco(d: String, c: Color, larg: float, extra := "") -> void:
 
 
 func abre(extra := "") -> void:
+	if molde: molde.grupo()
+	_abre(extra)
+
+
+func _abre(extra: String) -> void:
 	corpo.append("<g %s>" % extra)
 	_escala.append(_escala[-1])
 
 
 func fecha(vezes := 1) -> void:
 	for i in vezes:
+		if molde: molde.fecha()
 		corpo.append("</g>")
 		if _escala.size() > 1: _escala.pop_back()
 
 
 func em(pos: Vector2, escala := 1.0, giro := 0.0, espelho := false) -> void:
-	abre('transform="translate(%s) rotate(%s) scale(%s %s)"' % [pt(pos), g(giro), g(-escala if espelho else escala), g(escala)])
+	if molde: molde.em(pos, escala, giro, espelho)
+	_abre('transform="translate(%s) rotate(%s) scale(%s %s)"' % [pt(pos), g(giro), g(-escala if espelho else escala), g(escala)])
 	_escala[-1] *= absf(escala)
+
+
+## Grupo com inclinação: o quadril que pende para um lado, o ombro que desce.
+func matriz(t: Transform2D) -> void:
+	if molde: molde.matriz(t)
+	_abre('transform="matrix(%s %s %s %s %s %s)"' % [String.num(t.x.x, 5), String.num(t.x.y, 5), String.num(t.y.x, 5), String.num(t.y.y, 5), f(t.origin.x), f(t.origin.y)])
 
 
 func recorta(d: String) -> void:
 	n += 1
 	defs.append('<clipPath id="c%d"><path d="%s"/></clipPath>' % [n, d])
-	abre('clip-path="url(#c%d)"' % n)
+	if molde: molde.recorta(d)
+	_abre('clip-path="url(#c%d)"' % n)
 
 
 func _paradas(paradas: Array) -> String:
@@ -168,8 +185,11 @@ func borrao(c: Vector2, rx: float, ry: float, cor: Color, giro := 0.0) -> void:
 
 ## Traço de borda macia que respeita recorte: vários traços finos somados.
 func suave(d: String, cor: Color, raio: float, passos := 5) -> void:
+	var guarda := molde
+	molde = null         # mancha pintada não é relevo
 	for i in passos:
 		traco(d, Color(cor, cor.a / passos * 1.35), raio * 2.0 * (1.0 - float(i) / passos))
+	molde = guarda
 
 
 ## Pintura por ponto dentro do desenho: respeita recorte, giro e opacidade. A imagem só vira texto na hora de rasterizar.

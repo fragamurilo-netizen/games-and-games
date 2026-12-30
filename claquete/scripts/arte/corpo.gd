@@ -7,17 +7,17 @@ extends RefCounted
 ## be e bd são os braços do lado esquerdo e direito de quem olha; pe e pd, as pernas [quadril, joelho].
 const POSES := {
 	"parado": {"be": [9, 8], "bd": [9, 8], "pe": [3, 0], "pd": [3, 0]},
-	"relaxado": {"be": [8, 10], "bd": [26, 78], "pe": [2, 0], "pd": [8, 4]},
-	"cintura": {"be": [42, 86], "bd": [42, 86], "pe": [5, 0], "pd": [5, 0]},
-	"uma_mao": {"be": [8, 6], "bd": [42, 86], "pe": [1, 0], "pd": [9, 6]},
+	"relaxado": {"be": [8, 10], "bd": [20, 50], "pe": [2, 0], "pd": [8, 4], "md": "bolso"},
+	"cintura": {"be": [42, 86], "bd": [42, 86], "pe": [5, 0], "pd": [5, 0], "me": "cintura", "md": "cintura"},
+	"uma_mao": {"be": [8, 6], "bd": [42, 86], "pe": [1, 0], "pd": [9, 6], "md": "cintura"},
 	"heroi": {"be": [27, 18], "bd": [27, 18], "pe": [10, 0], "pd": [10, 0], "punho": true},
-	"cruzados": {"be": [16, 112], "bd": [16, 104], "pe": [4, 0], "pd": [4, 0], "punho": true},
+	"cruzados": {"be": [13, 101], "bd": [13, 108], "pe": [3, 0], "pd": [6, 0], "me": "reta", "md": "reta", "cruza": true},
 	"aceno": {"be": [8, 6], "bd": [128, -34], "pe": [3, 0], "pd": [3, 0], "palma": 1},
 	"trofeu": {"be": [8, 8], "bd": [150, -14], "pe": [3, 0], "pd": [3, 0], "punho": true},
 	"vitoria": {"be": [148, -12], "bd": [148, -12], "pe": [6, 0], "pd": [6, 0], "punho": true},
 	"mostra": {"be": [22, 108], "bd": [22, 108], "pe": [3, 0], "pd": [3, 0]},
-	"aponta": {"be": [8, 8], "bd": [82, 4], "pe": [6, 0], "pd": [4, 0]},
-	"queixo": {"be": [12, 98], "bd": [24, 148], "pe": [3, 0], "pd": [6, 2]},
+	"aponta": {"be": [8, 8], "bd": [82, 4], "pe": [6, 0], "pd": [4, 0], "md": "aponta"},
+	"queixo": {"be": [13, 97], "bd": [-6, 150], "pe": [3, 0], "pd": [6, 2], "md": "punho", "queixo": 1},
 	"danca": {"be": [118, 60], "bd": [64, -30], "pe": [12, 6], "pd": [2, 0]},
 	"abraco": {"be": [54, 60], "bd": [54, 60], "pe": [3, 0], "pd": [3, 0]},
 	"corre": {"be": [58, -76], "bd": [34, 96], "pe": [26, 40], "pd": [16, 8], "punho": true},
@@ -133,6 +133,11 @@ var ci := 1.2
 var qu := 1.3
 var pc := 0.4
 var luz := -1.0
+var braco := 0.34         ## meia largura do braço
+var quadril_x := 0.0      ## o peso numa perna só empurra o quadril para o lado
+var ombro_cai := 0.0      ## e o ombro desse lado desce
+var vista := Rect2(-3.6, -2.0, 7.2, 19.0)
+var malha_corpo := 26.0   ## pontos por unidade no mapa de alturas do corpo
 var c1: Color
 var c2: Color
 var c3: Color
@@ -155,6 +160,8 @@ func _init(folha: Svg, ficha: Dictionary, op := {}) -> void:
 	ro.merge(op.get("cores", {}), true)
 	c1 = Color(ro.get("c1", "888888")); c2 = Color(ro.get("c2", "333333")); c3 = Color(ro.get("c3", "e8e2d6"))
 	fem = p.fem; gord = Fisico.gordura(p); mus = p.musculo
+	malha_corpo = op.get("malha_corpo", 26.0)
+	vista = op.get("vista", vista)
 	tot = float(p.altura) / cm()
 	alt = tot - 2.0
 	so = lerpf(1.88, 1.6, fem) * (1.0 + 0.06 * gord) + 0.14 * mus
@@ -184,6 +191,18 @@ func _init(folha: Svg, ficha: Dictionary, op := {}) -> void:
 		qu = clampf(qu,0.99,2.25) + 0.045 * forma.y
 
 
+## Como a pessoa se apoia. Sem pose de ação, o peso fica numa perna: o quadril sai para esse lado e o ombro do mesmo lado desce.
+func _postura() -> void:
+	braco = lerpf(0.36, 0.272, fem) * (1.0 - 0.14 * p.idoso) * (1.0 - 0.14 * p.get("crianca", 0.0)) * (1.0 + 0.3 * gord + 0.35 * mus)
+	var lado := 1.0 if int(p.semente) % 2 else -1.0
+	var e := float(pose.get("pe", [3, 0])[0])
+	var d := float(pose.get("pd", [3, 0])[0])
+	if absf(e - d) >= 2.0: lado = 1.0 if e > d else -1.0      # quem abre menos a perna segura o peso
+	var peso: float = pose.get("apoio", 0.0 if maxf(e, d) > 9.0 or pose.get("punho", false) else 1.0)
+	quadril_x = lado * peso * lerpf(0.13, 0.19, fem)
+	ombro_cai = lado * peso * 0.022
+
+
 ## Quantas unidades abaixo dos olhos ficam as solas de quem tem esta altura.
 static func solas(altura: float) -> float:
 	return altura / ((22.6 + (altura - 170.0) * 0.035) * 0.5) - 1.0
@@ -205,17 +224,111 @@ func y(k: float) -> float:
 
 func desenha() -> void:
 	_tras()
-	_pernas()
-	_pescoco()
+	if not r.fino:
+		_pernas()
+		_pescoco()
+		_tronco()
+		_cabeca()
+		_bracos()
+		return
+	_postura()
+	_liga()
+	Membros.pernas(self)
+	_meio(false)
+	_reserva(0)
+	_so_cabeca()
+	_camada_bracos()
+	_ilumina()
+
+
+## Pescoço e tronco, com a inclinação do quadril.
+func _meio(so_tronco: bool) -> void:
+	var k := quadril_x / (y(0.4) - 1.3)
+	s.matriz(Transform2D(Vector2(1, ombro_cai), Vector2(k, 1), Vector2(-k * 1.3, 0)))
+	if not so_tronco: _pescoco()
 	_tronco()
-	if r.fino: Marcas.colo(self)
+	if not so_tronco: Marcas.colo(self)
+	s.fecha()
+
+
+func _liga() -> void:
+	s.molde = Molde.new()
+	_vagas.clear()
+
+
+func _so_cabeca() -> void:
+	var m := s.molde
+	s.molde = null
 	_cabeca()
-	_bracos()
+	s.molde = m
+
+
+func _camada_bracos() -> void:
+	s.molde.k = 1
+	Membros.bracos(self)
+	_reserva(1)
+
+
+var _vagas := {}
+
+
+## Guarda o lugar da luz desta camada: ela só pode ser feita quando o corpo inteiro já foi desenhado.
+func _reserva(n: int) -> void:
+	_vagas[n] = s.corpo.size()
+	for i in 3: s.corpo.append("")
+
+
+func _ilumina() -> void:
+	var m := s.molde
+	s.molde = null
+	if not m.limites.has_area(): return
+	var area := m.limites.grow(0.12).intersection(vista)
+	if not area.has_area(): return
+	var luzes := m.ilumina(area, malha_corpo, luz, r.pele)
+	for n in _vagas:
+		if luzes[n] == null: continue
+		var i := s.corpo.size()
+		s.recorta("".join(m.camadas[n].contornos))
+		s.pintura(luzes[n], area)
+		s.fecha()
+		for k in 3: s.corpo[_vagas[n] + k] = s.corpo[i + k]
+		s.corpo.resize(i)
+
+
+func material_do_pano() -> Color:
+	if ro.t == "couro" and ro.get("moda", "") in ["", "biker"]: return Molde.COURO
+	if ro.get("moda", "") in ["cetim", "ombro", "bomber"] or ro.t in ["gala", "sari"]: return Molde.CETIM
+	if ro.t == "armadura": return Molde.METAL
+	return Molde.PANO
+
+
+func material_da_calca() -> Color:
+	return Molde.CETIM if ro.t == "heroi" else Molde.PANO
 
 
 ## Só da cintura para cima, com o braço atrás da borda do quadro: cartões e cartazes.
 func busto() -> void:
 	_tras()
+	if r.fino:
+		_postura()
+		quadril_x *= 0.4
+		_liga()
+		if ombros != 0.0:
+			s.em(Vector2(0, 1.06), 1.0, ombros)
+			s.em(Vector2(0, -1.06))
+		_meio(false)
+		if ombros != 0.0: s.fecha(2)
+		_reserva(0)
+		if ombros != 0.0:
+			s.em(Vector2(0, 1.06), 1.0, ombros)
+			s.em(Vector2(0, -1.06))
+		s.molde.k = 1
+		Membros.bracos(self)
+		if ombros != 0.0: s.fecha(2)
+		_reserva(1)
+		_so_cabeca()
+		_ilumina()
+		return
 	if ombros != 0.0:
 		s.em(Vector2(0, 1.06), 1.0, ombros)
 		s.em(Vector2(0, -1.06))
@@ -255,6 +368,7 @@ func cla(c: Color, k: float, a := 1.0) -> Color:
 
 
 func _pano(c: Color, x: float) -> String:
+	if s.molde: return Svg.hexa(Membros.tinta(c))      # a luz vem do molde
 	var k := lerpf(1.0, 0.55, c.get_luminance())
 	return s.linear(Vector2(x * luz, 0), Vector2(-x * luz, 0.6), [[0.0, cla(c, 0.13)], [0.35, c], [0.75, esc(c, 0.24 * k)], [1.0, esc(c, 0.42 * k)]])
 
@@ -330,6 +444,12 @@ func _mostra_pele(d: String, cor: Color) -> void:
 	if not r.fino:
 		s.pinta(d, cor)
 		return
+	if s.molde:      # a abertura desce até a pele
+		var antes := s.molde.material
+		s.molde.material = Molde.PRONTO
+		s.pinta(d, cor)
+		s.molde.c().alt.pinta(d, Color.BLACK)
+		s.molde.material = antes
 	s.recorta(d)
 	_pinta_colo()
 	s.fecha()
@@ -337,14 +457,18 @@ func _mostra_pele(d: String, cor: Color) -> void:
 
 ## Vincos do pano por cima da cor.
 func _vincos(tipo: String, area: Rect2, alfa := 1.0) -> void:
+	if s.molde: return
 	s.pintura(Tecido.dobras(tipo, luz), area, alfa)
 
 
 func _pescoco() -> void:
 	var pc2 := pc * 1.12
 	var sx := r.sy * 0.18
-	var d := Svg.curva(PackedVector2Array([Vector2(-pc + sx, 0.45), Vector2(-pc + sx * 0.6, 1.1), Vector2(-pc2, 1.42), Vector2(-pc2 - 0.5, 1.72), Vector2(-so + 0.2, 1.95), Vector2(-ch, 2.6), Vector2(-ch * 0.9, 3.4),
-		Vector2(ch * 0.9, 3.4), Vector2(ch, 2.6), Vector2(so - 0.2, 1.95), Vector2(pc2 + 0.5, 1.72), Vector2(pc2, 1.42), Vector2(pc + sx * 0.6, 1.1), Vector2(pc + sx, 0.45)]), true)
+	var d := Svg.curva(PackedVector2Array([Vector2(-pc + sx, 0.45), Vector2(-pc + sx * 0.6, 1.1), Vector2(-pc2, 1.42), Vector2(-pc2 - 0.5, 1.72), Vector2(-so + 0.2, 1.95), Vector2(-ch * (0.9 if s.molde else 1.0), 2.6), Vector2(-ch * 0.8, 3.4),
+		Vector2(ch * 0.8, 3.4), Vector2(ch * (0.9 if s.molde else 1.0), 2.6), Vector2(so - 0.2, 1.95), Vector2(pc2 + 0.5, 1.72), Vector2(pc2, 1.42), Vector2(pc + sx * 0.6, 1.1), Vector2(pc + sx, 0.45)]), true)
+	if s.molde:
+		s.molde.material = Molde.PRONTO
+		s.molde.parte(d, 0.5, 0.02)
 	s.forma(d, s.linear(Vector2(-so * -luz * -1, 1.5), Vector2(so * -luz, 1.7), [[0.0, r.claro(0.06)], [0.4, r.pele], [1.0, r.sombra(0.5)]]))
 	s.recorta(d)
 	if r.fino:
@@ -397,6 +521,7 @@ func _corpo_de(lado: PackedVector2Array, gola_y := 1.5) -> String:
 
 
 func _dobras(c: Color, forca := 1.0) -> void:
+	if s.molde: return
 	if r.fino:
 		var claro_ := smoothstep(0.75, 0.95, c.get_luminance())
 		_vincos("firme" if ro.t in ["terno", "smoking", "blazer", "couro", "sobretudo", "farda", "tatico"] else "mole", Rect2(-so - 0.25, 1.35, so * 2 + 0.5, maxf(y(0.44) - 1.3, 1.0)), forca * lerpf(0.95, 0.6, claro_))
@@ -453,12 +578,52 @@ func _brilho(d: String, area: Rect2, k: float) -> void:
 
 func _peca(folga: float, barra: float, cor: Color, gola_y := 1.5, gola := 0.12, ombro := 0.0, dobra := 1.0) -> String:
 	var d := _corpo_de(_lado(folga, barra, gola, ombro), gola_y)
+	if s.molde:
+		s.molde.material = material_do_pano()
+		s.molde.parte(d, 0.62, 0.12)
 	s.forma(d, _pano(cor, ch * 1.2))
 	s.recorta(d)
+	if s.molde: s.molde.mudo += 1
 	_estampa(Rect2(-so, 1.3, so * 2, y(barra) - 1.2))
+	if s.molde:
+		s.molde.mudo -= 1
+		Membros.pregas_tronco(self, _caimento(), barra, folga, dobra)
 	_dobras(cor, dobra)
 	s.fecha()
 	return d
+
+
+## Peça cortada fora do padrão: ganha volume e pregas antes da cor.
+func _molda(d: String, tipo: String, barra: float, folga: float) -> void:
+	if s.molde == null: return
+	s.molde.material = material_do_pano()
+	s.molde.parte(d, 0.62, 0.13)
+	if tipo == "": return
+	s.recorta(d)
+	Membros.pregas_tronco(self, tipo, barra, folga)
+	s.fecha()
+
+
+## Como o pano desta roupa cai.
+func _caimento() -> String:
+	var m: String = ro.get("moda", "")
+	if m in ["canelado", "colete"] or ro.t == "heroi": return "justa"
+	if m in ["cetim", "ombro"] or ro.t in ["sari", "gala"]: return "seda"
+	if m in ["terno", "duplo", "smoking", "alfaiate", "tweed", "biker"]: return "firme"
+	if m == "" and ro.t in ["terno", "smoking", "blazer", "couro", "sobretudo", "farda", "tatico", "jaleco", "colete", "epoca", "vestido"]: return "firme"
+	return "mole"
+
+
+## O volume do casaco inteiro, antes de desenhar as metades: as pregas dele são uma peça só.
+func _corpo_do_casaco(folga: float, barra: float, gola := 0.14, ombro := 0.12) -> void:
+	if s.molde == null: return
+	var d := _corpo_de(_lado(folga, barra, gola, ombro))
+	s.molde.material = material_do_pano()
+	s.molde.parte(d, 0.62, 0.14)
+	s.molde.volume_feito = false
+	s.recorta(d)
+	Membros.pregas_tronco(self, "firme", barra, folga)
+	s.fecha()
 
 
 ## Abertura em V que mostra o que está por baixo.
@@ -626,6 +791,7 @@ func _veste() -> void:
 			var l := _lado(0.02, 0.42, 0.34)
 			l[2] = Vector2(so - 0.62, 1.78); l[3] = Vector2(ch * 0.86, 2.5)
 			var d := _corpo_de(l, 2.1)
+			_molda(d, "mole", 0.42, 0.02)
 			s.forma(d, _pano(c1, ch))
 			s.recorta(d); _dobras(c1); s.fecha()
 		"polo", "camisa":
@@ -659,6 +825,7 @@ func _veste() -> void:
 			if ro.t == "terno":
 				_gravata(c3)
 			var larg := 0.16
+			_corpo_do_casaco(0.17, 0.455)
 			for l in [-1.0, 1.0]:
 				var x := _lado(0.17, 0.455, 0.14, 0.12)
 				var pts := PackedVector2Array()
@@ -699,6 +866,7 @@ func _veste() -> void:
 			if ro.has("lenco"):
 				s.forma(Svg.curva(PackedVector2Array([Vector2(-pc - 0.1, 1.2), Vector2(-0.35, 1.7), Vector2(-0.22, 2.3), Vector2(0, 2.6), Vector2(0.26, 2.25), Vector2(0.35, 1.7), Vector2(pc + 0.1, 1.2), Vector2(0, 1.6)]), true), _pano(Color("f3f0e8"), 0.5))
 			var barra: float = {"couro": 0.36, "sobretudo": 0.68, "jaleco": 0.6}[ro.t]
+			_corpo_do_casaco(0.24, barra, 0.2)
 			for l in [-1.0, 1.0]:
 				var x := _lado(0.24, barra, 0.2, 0.12)
 				var pts := PackedVector2Array()
@@ -747,7 +915,11 @@ func _veste() -> void:
 		"armadura":
 			_peca(0.05, 0.42, c2, 1.5)
 			var d := Svg.curva(PackedVector2Array([Vector2(-pc - 0.2, 1.4), Vector2(-so + 0.35, 1.8), Vector2(-ch - 0.12, 2.6), Vector2(-ci - 0.12, y(0.27)), Vector2(0, y(0.31)), Vector2(ci + 0.12, y(0.27)), Vector2(ch + 0.12, 2.6), Vector2(so - 0.35, 1.8), Vector2(pc + 0.2, 1.4), Vector2(0, 1.75)]), true, 0.13)
-			s.forma(d, s.linear(Vector2(-ch * -luz * -1, 1.5), Vector2(ch * -luz, 3.5), [[0.0, cla(c1, 0.35)], [0.3, c1], [0.5, cla(c1, 0.55)], [0.62, c1], [1.0, esc(c1, 0.55)]]))
+			if s.molde:
+				s.molde.material = Molde.METAL
+				s.molde.parte(d, 0.72, 0.16)
+				for l in [-1.0, 1.0]: s.molde.bolha(Vector2(l * ch * 0.45, 2.9), 0.75, 0.8, 0.2)
+			s.forma(d, Svg.hexa(cla(c1, 0.1)) if s.molde else s.linear(Vector2(-ch * -luz * -1, 1.5), Vector2(ch * -luz, 3.5), [[0.0, cla(c1, 0.35)], [0.3, c1], [0.5, cla(c1, 0.55)], [0.62, c1], [1.0, esc(c1, 0.55)]]))
 			s.traco(d, esc(c1, 0.65), 0.04)
 			s.traco(Svg.curva(PackedVector2Array([Vector2(0, 1.8), Vector2(0.03, 3.0), Vector2(0, y(0.3))])), esc(c1, 0.4, 0.7), 0.04)
 			for l in [-1.0, 1.0]:
@@ -784,13 +956,25 @@ func _veste() -> void:
 			s.traco(Svg.curva(PackedVector2Array([Vector2(-ci - 0.2, y(0.27)), Vector2(0, y(0.286)), Vector2(ci + 0.2, y(0.27))])), Color("f0e6cc"), 0.07)
 		"sari":
 			_peca(0.0, 0.24, esc(c1, 0.25), 1.95, 0.3)
-			s.forma(Svg.curva(PackedVector2Array([Vector2(-ci, y(0.24)), Vector2(ci, y(0.24)), Vector2(ci + 0.02, y(0.29)), Vector2(-ci - 0.02, y(0.29))]), true), s.linear(Vector2(-ci, 0), Vector2(ci, 0), [[0.0, r.pele], [1.0, r.sombra(0.4)]]))
+			if s.molde:
+				var bar := Svg.reta([Vector2(-ci, y(0.225)), Vector2(ci, y(0.225)), Vector2(ci, y(0.31)), Vector2(-ci, y(0.31))])
+				s.molde.material = Molde.PELE
+				s.molde.parte(bar, 0.62, 0.1)
+				s.pinta(bar, r.pele)
+				s.molde.bolha(Vector2(0, y(0.283)), 0.07, 0.1, -0.35)
+			else: s.forma(Svg.curva(PackedVector2Array([Vector2(-ci, y(0.24)), Vector2(ci, y(0.24)), Vector2(ci + 0.02, y(0.29)), Vector2(-ci - 0.02, y(0.29))]), true), s.linear(Vector2(-ci, 0), Vector2(ci, 0), [[0.0, r.pele], [1.0, r.sombra(0.4)]]))
 			var d := Svg.curva(PackedVector2Array([Vector2(so - 0.45, 1.66), Vector2(so + 0.02, 1.95), Vector2(ch * 0.7, 3.2), Vector2(0.1, y(0.25)), Vector2(-ci * 0.8, y(0.33)), Vector2(-qu - 0.12, y(0.41)), Vector2(-qu - 0.1, y(0.34)), Vector2(-ci - 0.08, y(0.26)), Vector2(-ch * 0.6, y(0.17)), Vector2(0.4, 2.1)]), true, 0.13)
+			_molda(d, "seda", 0.33, 0.05)
 			s.forma(d, _pano(c1, ch)); s.traco(Svg.curva(PackedVector2Array([Vector2(so + 0.02, 1.95), Vector2(ch * 0.7, 3.2), Vector2(0.1, y(0.25)), Vector2(-ci * 0.8, y(0.33)), Vector2(-qu - 0.1, y(0.41))])), c2, 0.16)
 		"toga", "tunica":
 			var d := _peca(0.18, 0.62 if ro.t == "tunica" else 0.44, c1, 1.72, 0.14)
 			if ro.t == "toga":
 				var f := Svg.curva(PackedVector2Array([Vector2(so - 0.7, 1.5), Vector2(so + 0.1, 1.95), Vector2(ch + 0.2, 3.4), Vector2(ci + 0.2, y(0.32)), Vector2(-qu - 0.2, y(0.42)), Vector2(-ci - 0.2, y(0.27)), Vector2(-0.2, 2.7)]), true, 0.13)
+				_molda(f, "", 0.4, 0.1)
+				if s.molde:
+					s.recorta(f)
+					for i in 7: s.molde.prega(PackedVector2Array([Vector2(so - 0.62 + i * 0.09, 1.65), Vector2(0.55 - i * 0.06, y(0.155 + i * 0.032)), Vector2(-ci * 0.9, y(0.262 + i * 0.026))]), 0.17, 0.24)
+					s.fecha()
 				s.forma(f, _pano(cla(c1, 0.12), ch))
 				for i in 6:
 					s.traco(Svg.curva(PackedVector2Array([Vector2(so - 0.6 + i * 0.1, 1.7), Vector2(0.5 - i * 0.05, y(0.16 + i * 0.03)), Vector2(-ci, y(0.27 + i * 0.026))])), esc(c1, 0.45, 0.4), 0.04)
@@ -800,7 +984,7 @@ func _veste() -> void:
 				s.traco(Svg.curva(PackedVector2Array([Vector2(-qu - 0.2, y(0.612)), Vector2(0, y(0.628)), Vector2(qu + 0.2, y(0.612))])), c2, 0.14)
 		"gala", "vestido", "epoca":
 			var dec: String = ro.get("decote", "u")
-			var l := _lado(0.02, 0.4, 0.3)
+			var l := _lado(0.02, 0.4 if not s.molde else 0.31, 0.3)
 			var topo := 2.5
 			var meio := PackedVector2Array()
 			match dec:
@@ -826,6 +1010,7 @@ func _veste() -> void:
 					continue
 				pts.append(meio[i])
 			var d := Svg.curva(pts, true, 0.13)
+			_molda(d, _caimento(), 0.3, 0.02)
 			s.forma(d, _pano(c1, ch * 1.1))
 			s.recorta(d); _estampa(Rect2(-ch - 0.3, 1.4, ch * 2 + 0.6, yq)); _dobras(c1); s.fecha()
 			_brilho(d, Rect2(-ch, 1.4, ch * 2, yq - 1.2), ro.get("brilho", 0.0))
@@ -851,7 +1036,7 @@ func _veste() -> void:
 				var c := Vector2(l * (so - 0.55), 1.85).lerp(Vector2(-l * ci, y(0.3)), (i + 0.5) / 6.0)
 				s.pinta(Svg.oval(c, 0.06, 0.06), Color("e3bd55"))
 	if ro.has("cinto"):
-		s.pinta(Svg.curva(PackedVector2Array([Vector2(-ci - 0.16, y(0.312)), Vector2(0, y(0.326)), Vector2(ci + 0.16, y(0.312)), Vector2(ci + 0.18, y(0.338)), Vector2(0, y(0.352)), Vector2(-ci - 0.18, y(0.338))]), true), Color("2b1d14"))
+		s.pinta(Svg.curva(PackedVector2Array([Vector2(-ci - 0.14, y(0.312)), Vector2(-ci - 0.14, y(0.312)), Vector2(0, y(0.326)), Vector2(ci + 0.14, y(0.312)), Vector2(ci + 0.14, y(0.312)), Vector2(ci + 0.17, y(0.338)), Vector2(ci + 0.17, y(0.338)), Vector2(0, y(0.352)), Vector2(-ci - 0.17, y(0.338)), Vector2(-ci - 0.17, y(0.338))]), true), Color("2b1d14"))
 		s.traco(Svg.ret(-0.17, y(0.318), 0.34, 0.36, 0.04), Color("d9b24c"), 0.06)
 	if ro.has("capa"):
 		var c := Color(ro.capa)
@@ -863,10 +1048,33 @@ func _veste() -> void:
 func _capa_tras() -> void:
 	var c := Color(ro.capa)
 	var d := Svg.curva(PackedVector2Array([Vector2(-so + 0.3, 1.6), Vector2(-so - 0.55, 3.2), Vector2(-so - 1.0, y(0.5)), Vector2(-so - 1.25, y(0.88)), Vector2(-0.8, y(0.92)), Vector2(0.7, y(0.9)), Vector2(so + 1.35, y(0.87)), Vector2(so + 1.0, y(0.5)), Vector2(so + 0.55, 3.2), Vector2(so - 0.3, 1.6)]), true)
-	s.forma(d, s.linear(Vector2(-so - 1, 0), Vector2(so + 1, 0), [[0.0, c], [0.3, esc(c, 0.45)], [0.7, esc(c, 0.5)], [1.0, esc(c, 0.2)]]))
+	if not r.fino:
+		s.forma(d, s.linear(Vector2(-so - 1, 0), Vector2(so + 1, 0), [[0.0, c], [0.3, esc(c, 0.45)], [0.7, esc(c, 0.5)], [1.0, esc(c, 0.2)]]))
+		for i in 7:
+			var x := lerpf(-so - 0.6, so + 0.6, i / 6.0)
+			s.traco(Svg.curva(PackedVector2Array([Vector2(x * 0.6, 2.2), Vector2(x * 0.95, y(0.45)), Vector2(x * 1.15, y(0.86))])), esc(c, 0.65, 0.5), 0.07)
+		return
+	# A capa é pano pesado: cai dos ombros em gomos fundos, com a barra ondulada e o avesso escuro atrás das pernas.
+	_liga()
+	var pts := PackedVector2Array([Vector2(-so + 0.3, 1.6), Vector2(-so - 0.42, 3.2), Vector2(-so - 0.8, y(0.5)), Vector2(-so - 1.02, y(0.87))])
+	for i in range(1, 24):
+		var u := lerpf(-1.0, 1.0, i / 24.0)
+		pts.append(Vector2(u * (so + 1.02), y(0.885) + 0.14 * cos(u * 1.5) + 0.09 * sin(i * PI / 2.0)))
+	for v in [Vector2(so + 1.02, y(0.87)), Vector2(so + 0.8, y(0.5)), Vector2(so + 0.42, 3.2), Vector2(so - 0.3, 1.6)]: pts.append(v)
+	d = Svg.curva(pts, true)
+	s.molde.material = Molde.PANO
+	s.molde.parte(d, 0.35, 0.0)
+	s.forma(d, Svg.hexa(c))
+	s.recorta(d)
 	for i in 7:
-		var x := lerpf(-so - 0.6, so + 0.6, i / 6.0)
-		s.traco(Svg.curva(PackedVector2Array([Vector2(x * 0.6, 2.2), Vector2(x * 0.95, y(0.45)), Vector2(x * 1.15, y(0.86))])), esc(c, 0.65, 0.5), 0.07)
+		var x := lerpf(-1.0, 1.0, i / 6.0)
+		Membros._gomo(s.molde, PackedVector2Array([Vector2(x * (so - 0.3), 1.9), Vector2(x * (so + 0.45), y(0.45)), Vector2(x * (so + 0.95), y(0.95))]), 0.62, 0.36)
+	s.molde.mudo += 1
+	s.borrao(Vector2(0, y(0.6)), so * 0.95, alt * 0.55, esc(c, 0.85, 0.6))
+	s.molde.mudo -= 1
+	s.fecha()
+	_reserva(0)
+	_ilumina()
 
 
 func _dir(l: float, ang: float) -> Vector2:
@@ -874,6 +1082,9 @@ func _dir(l: float, ang: float) -> Vector2:
 
 
 func _pernas() -> void:
+	if s.molde:
+		Membros.pernas(self)
+		return
 	if ro.has("moda"):
 		Moda.pernas(self)
 		return
@@ -980,6 +1191,9 @@ func _pele_braco(l: float, o: Vector2, b: Vector2) -> String:
 
 
 func _bracos() -> void:
+	if s.molde:
+		Membros.bracos(self)
+		return
 	var sem: bool = ro.t in ["gala", "vestido", "regata"]
 	var curta: bool = ro.t in ["camiseta", "polo", "esporte", "sari"]
 	var larga: bool = ro.t in ["quimono", "manto"]

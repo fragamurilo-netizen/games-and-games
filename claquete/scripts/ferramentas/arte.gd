@@ -122,6 +122,33 @@ func bustos(args: Dictionary) -> Image:
 	return grade(l, 8, 200, 240)
 
 
+## Poucos corpos, grandes, para julgar o desenho: --o=provador --roupas=terno,seda [--poses=parado,mostra --idade=30 --w=320 --sexo=1,0 --semente=5]
+func provador(args: Dictionary) -> Image:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(args.get("semente", 5))
+	var rs := String(args.get("roupas", "camiseta,terno,cetim,denim,vestido_curto,bermuda")).split(",")
+	var ps := String(args.get("poses", "parado,relaxado,mostra,cintura")).split(",")
+	var w := int(args.get("w", 320))
+	var l := []
+	for i in rs.size():
+		var r: Dictionary = Moda.modelo(rs[i])
+		var fe := 1.0 if r.perna in ["longa", "media", "franja", "armada", "lapis"] and rs[i] not in ["toga", "manto"] else float(i % 2)
+		if args.has("sexo"): fe = float(String(args.sexo).split(",")[i % String(args.sexo).split(",").size()])
+		var f := Fisico.sortear(rng, {"fem": fe})
+		if args.has("peso"): f.peso = float(args.peso)
+		var op := {"idade": float(args.get("idade", rng.randf_range(22, 50))), "roupa": rs[i], "pose": ps[i % ps.size()], "vira": [0.0, 16.0, -20.0][i % 3]}
+		l.append(corpo(f, op, w, w * 26 / 10) if not args.has("perto") else perto_do_corpo(f, op, w, String(args.perto)))
+	return grade(l, int(args.get("cols", 6)), w, w * 26 / 10 if not args.has("perto") else w)
+
+
+## Um pedaço ampliado: --perto=x,y,lado em unidades de desenho.
+func perto_do_corpo(f: Dictionary, op: Dictionary, w: int, onde: String) -> Image:
+	var s := Svg.new()
+	Corpo.new(s, f, op).desenha()
+	var v := onde.split_floats(",")
+	return s.imagem(w, w, Rect2(v[0], v[1], v[2], v[2]))
+
+
 func corpos(args: Dictionary) -> Image:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(args.get("semente", 33))

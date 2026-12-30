@@ -83,6 +83,7 @@ static func tronco(c: Corpo) -> void:
 		c._gola_camisa(branco)
 		if m=="smoking": c._borboleta(b)
 		else: c._gravata(b)
+		c._corpo_do_casaco(0.12,0.49,0.08,0.08)
 		for l in [-1.0,1.0]:
 			var ombro := c._lado(0.12,0.49,0.08,0.08)
 			ombro.append(Vector2(0.19,c.y(0.49)))
@@ -116,10 +117,14 @@ static func tronco(c: Corpo) -> void:
 			for j in [-1.0,1.0]: s.traco(Svg.reta([Vector2(j*0.92,1.53),Vector2(j*0.95,2.44)],false),a,0.09)
 		elif m=="ombro":
 			d=Svg.curva(PackedVector2Array([Vector2(-gola,1.28),Vector2(-c.so+0.18,1.83),Vector2(-c.ch-0.02,3.1),Vector2(-c.ci-0.06,h+0.04),Vector2(c.ci+0.05,h+0.08),Vector2(c.ch+0.02,2.68),Vector2(0.2,2.23)]),true)
+		if s.molde:
+			s.molde.material=c.material_do_pano()
+			s.molde.parte(d,0.62,0.12)
 		s.forma(d,c._pano(a,w))
 		s.recorta(d)
 		c._dobras(a)
-		for i in 7:
+		if s.molde: Membros.pregas_tronco(c,"justa" if m=="colete" else "seda",fim,folga)
+		for i in 7 if not s.molde else 0:
 			var y := 2.3+i*0.29
 			_linha(s,[Vector2(-w,y-0.35),Vector2(-0.36,y+0.12),Vector2(w,y+(0.67 if m=="ombro" else -0.25))],c.cla(a,0.66,0.23),0.06)
 		s.fecha()
@@ -133,7 +138,7 @@ static func tronco(c: Corpo) -> void:
 	var d := c._peca(folga, fim, a,1.57,0.13,0.05)
 	s.recorta(d)
 	trama(s,m,a,h)
-	for i in 4:
+	for i in 4 if not s.molde else 0:
 		var y := h - 0.27 - i*0.14
 		_linha(s,[Vector2(-w,y-0.23),Vector2(-0.4,y+0.03),Vector2(0.9,y+0.13)],c.esc(a,0.67,0.25),0.034)
 	if m in ["track","box"]:
