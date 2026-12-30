@@ -1,6 +1,6 @@
 # Podium: passagem de trabalho
 
-Atualizado em 29/12/2026. Versão **2.6.0**, com **304 provas de 54 esportes** (ver `docs/podium-2.6.md`).
+Atualizado em 30/12/2026. Versão **2.7.0**, com **322 provas de 54 esportes** (ver `docs/podium-2.7.md`).
 
 ### Podium 2.5
 
