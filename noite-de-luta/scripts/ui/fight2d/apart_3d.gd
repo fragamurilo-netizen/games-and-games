@@ -19,6 +19,9 @@ const ANKLE := 0.95
 ## Altura mínima de cada junta sobre a lona, em U: a correção nunca empurra o corpo para baixo do chão.
 const FLOOR := [0.0, 0.20, 0.15, 0.0, 0.20, 0.15, 0.0, 0.28, 0.36, 0.12, 0.0, 0.28, 0.36, 0.12]
 
+const LooseBody := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
+## A junta do corpo solto que corresponde a cada junta daqui.
+const WHERE := [3, 5, 7, 4, 6, 8, 9, 11, 13, 15, 10, 12, 14, 16]
 const ROOTS := [0, 3, 6, 10]
 ## Amostras ao longo de cada osso: [osso, posição].
 const ARM_MARKS := [[0, 0.32], [0, 0.65], [0, 1.0], [1, 0.45], [1, 0.85], [2, 1.0], [2, 2.0]]
@@ -246,7 +249,8 @@ class Fighter3:
 ## `figs` são os dois atletas já com a pose do quadro. `amount` some quando a pose do chão assume.
 ## `trunk` diz se os troncos também podem se afastar (clinch e queda) ou só braços e pernas.
 ## `dt` e `tick` servem só para a correção não mudar depressa demais.
-static func solve(figs: Array, amount: float, trunk: bool, dt: float, tick: int) -> int:
+## `fence` é a distância do centro até a tela e o número de painéis; zero sem grade.
+static func solve(figs: Array, amount: float, trunk: bool, dt: float, tick: int, fence := Vector2.ZERO) -> int:
 	var owed := false
 	for f: Dictionary in figs:
 		f.erase("parted")
@@ -298,12 +302,52 @@ static func solve(figs: Array, amount: float, trunk: bool, dt: float, tick: int)
 		for i in 2:
 			if pair[i].moved:
 				_bones(pair[i])
+	if fence.y > 0.0:
+		_keep_inside(pair, fence)
 	for i in 2:
 		_ease(pair[i], amount, trunk, dt, tick)
 		if pair[i].moved:
 			_apply(pair[i])
 			touches += 1
 	return touches
+
+
+## Separar os dois encostados na grade não empurra ninguém pela tela: o que passaria volta com os dois juntos.
+## O que a pose do lance já encosta na tela continua como estava.
+static func _keep_inside(pair: Array[Fighter3], fence: Vector2) -> void:
+	if not pair[0].moved and not pair[1].moved:
+		return
+	var reach := fence.x - 3.0 * maxf(pair[0].u, pair[1].u)
+	if maxf(pair[0].core.length(), pair[1].core.length()) < reach:
+		return
+	for k in int(fence.y):
+		var angle := TAU * k / fence.y
+		var n := Vector3(sin(angle), 0.0, cos(angle))
+		if maxf(pair[0].core.dot(n), pair[1].core.dot(n)) < reach:
+			continue
+		var over := 0.0
+		for s in pair:
+			var spots: Array = s.f.get("spots", [])
+			if spots.is_empty():
+				continue
+			var points: PackedVector3Array = spots[0]
+			for j in 3:
+				var skin := LooseBody.RADIUS[j] * s.u
+				var plain := (s.to_world * points[j]).dot(n) + skin - fence.x
+				over = maxf(over, plain + s.shift.dot(n) - maxf(0.0, plain))
+			for j in s.at.size():
+				var skin := LooseBody.RADIUS[WHERE[j]] * s.u
+				var had := maxf(0.0, s.was[j].dot(n) + skin - fence.x)
+				var now := s.at[j].dot(n) + (s.shift.dot(n) if j in ROOTS and s.at[j] == s.was[j] else 0.0)
+				over = maxf(over, now + skin - fence.x - had)
+		if over <= 0.0:
+			continue
+		for s in pair:
+			s.shift -= n * over
+			s.core -= n * over
+			s.moved = true
+			for j in s.at.size():
+				s.at[j] -= n * over
 
 
 ## A correção que foi ao ar neste quadro, para a fita da reprise: o tronco e depois cada junta. Vazia sem correção.
