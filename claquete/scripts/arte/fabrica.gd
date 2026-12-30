@@ -125,9 +125,9 @@ static func pinta_busto(ficha: Dictionary, op: Dictionary, w: int, h: int, tipo:
 	var s := Svg.new()
 	var q := Corpo.quadro(tipo, 16.4)
 	var dir := op.duplicate()
-	if tipo == "retrato" and not op.has("solto"):
+	if tipo in ["retrato", "cartao"] and not op.has("solto"):
 		Figurino.Identidade.posar(ficha, dir)
-		q = Rect2(-1.48, -1.41, 2.96, 3.73)
+		q = Rect2(-1.48, -1.41, 2.96, 3.73) if tipo == "retrato" else Rect2(-1.4, -1.24, 2.8, 3.9)      # no cartão o nome cobre o pé: o rosto fica mais alto
 	var esc := maxf(w / q.size.x, h / q.size.y)
 	var vb := Rect2(-w / esc * 0.5, q.position.y, w / esc, h / esc)
 	if not dir.has("malha"): dir.malha = clampf(esc * 0.62, 34.0, 72.0)      # retrato pequeno não precisa de tanta pele
