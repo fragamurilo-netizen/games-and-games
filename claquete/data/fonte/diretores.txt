@@ -1,0 +1,66 @@
+# nome | nascimento | país | gênero | fama | talento | especialidades | filmes marcantes | Oscars de direção
+Steven Spielberg|1946|EUA|M|96|97|aventura,ficcao,historico,drama|A Lista de Schindler;E.T.;Jurassic Park;O Resgate do Soldado Ryan|2
+Martin Scorsese|1942|EUA|M|94|98|policial,drama,historico|Os Bons Companheiros;Taxi Driver;Os Infiltrados;Touro Indomável|1
+Christopher Nolan|1970|Reino Unido|M|95|95|ficcao,suspense,historico,acao|A Origem;Oppenheimer;Interestelar;Batman: O Cavaleiro das Trevas|1
+Quentin Tarantino|1963|EUA|M|94|95|policial,acao,comedia|Pulp Fiction;Bastardos Inglórios;Kill Bill;Django Livre|0
+James Cameron|1954|Canadá|M|93|91|ficcao,acao,romance|Avatar;Titanic;O Exterminador do Futuro 2;Aliens|1
+Ridley Scott|1937|Reino Unido|M|89|89|ficcao,historico,acao|Alien;Blade Runner;Gladiador;Perdido em Marte|0
+Denis Villeneuve|1967|Canadá|M|87|94|ficcao,suspense,drama|Duna;A Chegada;Incêndios;Blade Runner 2049|0
+Greta Gerwig|1983|EUA|F|86|90|comedia,drama,romance|Barbie;Lady Bird;Adoráveis Mulheres|0
+Francis Ford Coppola|1939|EUA|M|90|96|policial,drama,historico|O Poderoso Chefão;Apocalypse Now;A Conversação|1
+David Fincher|1962|EUA|M|87|94|suspense,policial,drama|Clube da Luta;Seven;A Rede Social;Zodíaco|0
+Tim Burton|1958|EUA|M|89|85|fantasia,terror,comedia|Edward Mãos de Tesoura;Batman;Os Fantasmas se Divertem;Peixe Grande|0
+Peter Jackson|1961|Nova Zelândia|M|87|89|fantasia,aventura,terror|O Senhor dos Anéis;King Kong;Almas Gêmeas|1
+Wes Anderson|1969|EUA|M|85|91|comedia,drama|O Grande Hotel Budapeste;Os Excêntricos Tenenbaums;Moonrise Kingdom|0
+Paul Thomas Anderson|1970|EUA|M|81|97|drama,comedia|Sangue Negro;Uma Batalha Após a Outra;Magnólia;Boogie Nights|1
+Joel Coen|1954|EUA|M|82|95|policial,comedia,drama|Fargo;Onde os Fracos Não Têm Vez;O Grande Lebowski|1
+Guillermo del Toro|1964|México|M|85|92|fantasia,terror,drama|O Labirinto do Fauno;A Forma da Água;Frankenstein;Círculo de Fogo|1
+Alfonso Cuarón|1961|México|M|82|95|drama,ficcao|Roma;Gravidade;Filhos da Esperança;E Sua Mãe Também|2
+Alejandro G. Iñárritu|1963|México|M|82|93|drama,aventura|Birdman;O Regresso;Amores Brutos;Babel|2
+Bong Joon-ho|1969|Coreia do Sul|M|83|96|suspense,drama,comedia,ficcao|Parasita;Memórias de um Assassino;O Hospedeiro;Mickey 17|1
+Park Chan-wook|1963|Coreia do Sul|M|78|95|suspense,romance,policial|Oldboy;A Criada;Decisão de Partir;A Única Saída|0
+Pedro Almodóvar|1949|Espanha|M|82|95|drama,comedia,romance|Tudo sobre Minha Mãe;Fale com Ela;Volver;Dor e Glória|0
+Jordan Peele|1979|EUA|M|82|89|terror,suspense,comedia|Corra!;Nós;Não! Não Olhe!|0
+Ryan Coogler|1986|EUA|M|81|89|acao,drama,terror|Pecadores;Pantera Negra;Creed;Fruitvale Station|0
+Kathryn Bigelow|1951|EUA|F|76|90|suspense,acao,historico|Guerra ao Terror;A Hora Mais Escura;Caçadores de Emoção;Casa de Dinamite|1
+Sofia Coppola|1971|EUA|F|78|87|drama,romance|Encontros e Desencontros;Maria Antonieta;As Virgens Suicidas;Priscilla|0
+Chloé Zhao|1982|China|F|74|89|drama,historico|Nomadland;Hamnet;Domando o Destino|1
+Jane Campion|1954|Nova Zelândia|F|74|93|drama,romance,historico|O Piano;Ataque dos Cães;Brilho de uma Paixão|1
+Yorgos Lanthimos|1973|Grécia|M|76|92|drama,comedia,fantasia|Pobres Criaturas;A Favorita;O Lagosta;Bugonia|0
+Michael Bay|1965|EUA|M|85|66|acao,ficcao|Transformers;A Rocha;Armageddon;Bad Boys|0
+Zack Snyder|1966|EUA|M|85|73|acao,fantasia,ficcao|300;Watchmen;O Homem de Aço;Madrugada dos Mortos|0
+James Gunn|1966|EUA|M|84|84|acao,comedia,ficcao|Guardiões da Galáxia;Superman;O Esquadrão Suicida|0
+George Miller|1945|Austrália|M|80|92|acao,aventura,ficcao|Mad Max: Estrada da Fúria;Mad Max 2;Furiosa;Babe|0
+Ron Howard|1954|EUA|M|82|85|drama,historico,aventura|Uma Mente Brilhante;Apollo 13;Rush;O Código Da Vinci|1
+Damien Chazelle|1985|EUA|M|77|90|musical,drama|La La Land;Whiplash;Babilônia;O Primeiro Homem|1
+Jon M. Chu|1979|EUA|M|74|80|musical,romance,comedia|Wicked;Podres de Ricos;Em um Bairro de Nova York|0
+Sean Baker|1971|EUA|M|72|91|drama,comedia|Anora;Projeto Flórida;Tangerina|1
+Kleber Mendonça Filho|1968|Brasil|M|68|93|drama,suspense|O Agente Secreto;Bacurau;Aquarius;O Som ao Redor|0
+Walter Salles|1956|Brasil|M|74|93|drama,aventura|Ainda Estou Aqui;Central do Brasil;Diários de Motocicleta;Terra Estrangeira|0
+Fernando Meirelles|1955|Brasil|M|74|91|policial,drama,suspense|Cidade de Deus;O Jardineiro Fiel;Dois Papas;Ensaio sobre a Cegueira|0
+José Padilha|1967|Brasil|M|66|85|policial,acao,drama|Tropa de Elite;Tropa de Elite 2;Ônibus 174;RoboCop|0
+Anna Muylaert|1964|Brasil|F|56|87|drama,comedia|Que Horas Ela Volta?;Durval Discos;É Proibido Fumar|0
+Karim Aïnouz|1966|Brasil|M|58|89|drama,romance|A Vida Invisível;Madame Satã;O Céu de Suely;Motel Destino|0
+Juliana Rojas|1981|Brasil|F|46|84|terror,drama|As Boas Maneiras;Trabalhar Cansa;Cidade; Campo|0
+Hirokazu Kore-eda|1962|Japão|M|70|95|drama|Assunto de Família;Ninguém Pode Saber;Pais e Filhos;Monster|0
+Ryusuke Hamaguchi|1978|Japão|M|62|93|drama,romance|Drive My Car;Roda do Destino;O Mal Não Existe|0
+Wong Kar-wai|1958|Hong Kong|M|77|96|romance,drama|Amor à Flor da Pele;Amores Expressos;Felizes Juntos;O Grande Mestre|0
+Ang Lee|1954|Taiwan|M|81|93|drama,romance,aventura|O Segredo de Brokeback Mountain;O Tigre e o Dragão;As Aventuras de Pi|2
+Zhang Yimou|1950|China|M|74|91|historico,acao,drama|Lanternas Vermelhas;Herói;O Clã das Adagas Voadoras;Ju Dou|0
+S. S. Rajamouli|1973|Índia|M|77|86|acao,historico,fantasia|RRR;Baahubali;Eega|0
+Sanjay Leela Bhansali|1963|Índia|M|68|84|musical,romance,historico|Devdas;Gangubai Kathiawadi;Padmaavat;Black|0
+Justine Triet|1978|França|F|62|90|suspense,drama|Anatomia de uma Queda;Sibyl;Victoria|0
+Céline Sciamma|1978|França|F|62|91|drama,romance|Retrato de uma Jovem em Chamas;Tomboy;Pequena Mamãe|0
+Joachim Trier|1974|Noruega|M|64|92|drama,romance|A Pior Pessoa do Mundo;Valor Sentimental;Oslo, 31 de Agosto|0
+Julia Ducournau|1983|França|F|60|86|terror,drama|Titane;Raw;Alpha|0
+Coralie Fargeat|1976|França|F|60|85|terror,suspense|A Substância;Vingança|0
+Robert Eggers|1983|EUA|M|72|90|terror,historico,fantasia|Nosferatu;A Bruxa;O Farol;O Homem do Norte|0
+Ari Aster|1986|EUA|M|72|88|terror,drama,comedia|Hereditário;Midsommar;Beau Tem Medo;Eddington|0
+James Wan|1977|Austrália|M|77|80|terror,acao,suspense|Invocação do Mal;Jogos Mortais;Aquaman;Sobrenatural|0
+Asghar Farhadi|1972|Irã|M|68|95|drama,suspense|A Separação;O Apartamento;À Procura de Elly;Um Herói|0
+Barry Jenkins|1979|EUA|M|68|91|drama,romance|Moonlight;Se a Rua Beale Falasse;Mufasa|0
+Ava DuVernay|1972|EUA|F|70|84|drama,historico|Selma;Uma Dobra no Tempo;Origin|0
+Patty Jenkins|1971|EUA|F|72|79|acao,drama,aventura|Mulher-Maravilha;Monster|0
+Steven Soderbergh|1963|EUA|M|78|90|policial,suspense,drama|Traffic;Onze Homens e um Segredo;Erin Brockovich;Sexo, Mentiras e Videotape|1
+Danny Boyle|1956|Reino Unido|M|78|89|drama,suspense,terror|Quem Quer Ser um Milionário?;Trainspotting;Extermínio;127 Horas|1
+Edgar Wright|1974|Reino Unido|M|77|86|comedia,acao,terror|Em Ritmo de Fuga;Todo Mundo Quase Morto;Scott Pilgrim Contra o Mundo;O Sobrevivente|0

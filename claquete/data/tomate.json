@@ -1,0 +1,66 @@
+{
+ "forca": {
+  "roteiro": ["um roteiro afiado", "diálogos que dão gosto de ouvir", "uma história bem amarrada"],
+  "direcao": ["direção segura", "pulso firme na condução", "uma direção cheia de personalidade"],
+  "elenco": ["um elenco em sintonia", "atuações de primeira", "personagens defendidos com unhas e dentes"],
+  "fotografia": ["imagens de encher os olhos", "fotografia deslumbrante", "um olhar que transforma cada plano"],
+  "arte": ["um mundo construído nos mínimos detalhes", "cenários e figurinos impecáveis", "um visual que convida a morar lá"],
+  "efeitos": ["efeitos que impressionam de verdade", "espetáculo com peso e textura", "truques que ainda surpreendem"],
+  "musica": ["uma trilha que gruda na memória", "música no lugar certo", "uma trilha sonora arrebatadora"],
+  "montagem": ["ritmo que não deixa ninguém piscar", "montagem precisa", "fôlego do começo ao fim"],
+  "cenas": ["cenas que nascem antológicas", "sequências para rever muitas vezes", "momentos de puro cinema"],
+  "original": ["uma ideia que não se parece com nada", "coragem para fugir da receita", "frescor de sobra"]
+ },
+ "fraqueza": {
+  "roteiro": ["um roteiro cheio de buracos", "uma história que não decide para onde vai", "diálogos sem vida"],
+  "direcao": ["uma direção sem convicção", "mudanças de tom desastradas", "falta de pulso na condução"],
+  "elenco": ["um elenco sem faísca", "personagens rasos", "atuações desencontradas"],
+  "fotografia": ["um visual sem graça", "imagens chapadas", "falta de imaginação visual"],
+  "arte": ["cenários com cara de cenário", "um mundo pouco convincente", "acabamento apressado"],
+  "efeitos": ["efeitos que envelheceram antes da estreia", "barulho demais e assombro de menos", "truques que não enganam ninguém"],
+  "musica": ["uma trilha que atropela as cenas", "música que explica o que devia emocionar", "uma trilha esquecível"],
+  "montagem": ["um ritmo arrastado", "meia hora a mais do que precisava", "uma montagem confusa"],
+  "cenas": ["falta de momentos marcantes", "cenas grandes que parecem pequenas", "um clímax que não chega"],
+  "original": ["a sensação de já ter visto tudo antes", "uma receita repetida sem tempero", "pouca coragem para arriscar"]
+ },
+ "molde": {
+  "cert": ["Com {b1} e {b2}, {f} é {g} de primeira grandeza.", "{F1} fazem de {f} {g} para ver e rever.", "{f} junta {b1} a {b2} e entrega um dos grandes momentos do ano.", "Raras vezes {b1} e {b2} andaram tão juntos: {f} é imperdível.", "{f} tem {b1}, {b2} e a confiança de quem sabe que tem um grande filme nas mãos."],
+  "fresco": ["{f} nem sempre escapa de {w1}, mas compensa com {b1}.", "Com {b1} e {b2}, {f} diverte mesmo sem reinventar o gênero.", "Apesar de {w1}, {f} conquista por {b1}.", "{f} é {g} de respeito, sustentado por {b1}.", "Quem perdoar {w1} vai encontrar em {f} {b1} e {b2}."],
+  "misto": ["Nem {b1} salva {f} de {w1}.", "Há {b1} em {f}, mas {w1} e {w2} falam mais alto.", "{f} tem {b1} e boas intenções, perdidas entre {w1} e {w2}.", "{f} fica no quase: sobra vontade, e {w1} pesa na conta."],
+  "podre": ["Entre {w1} e {w2}, {f} não encontra um motivo para existir.", "{f} desperdiça uma boa premissa com {w1} e {w2}.", "{F2} afundam {f} logo no primeiro ato.", "{f} promete muito e entrega {w1}, {w2} e uma saída de emergência bem sinalizada."]
+ },
+ "genero": {
+  "acao": "uma ação",
+  "aventura": "uma aventura",
+  "comedia": "uma comédia",
+  "drama": "um drama",
+  "romance": "um romance",
+  "suspense": "um suspense",
+  "terror": "um terror",
+  "ficcao": "uma ficção científica",
+  "fantasia": "uma fantasia",
+  "musical": "um musical",
+  "policial": "um policial",
+  "historico": "um filme histórico"
+ },
+ "olhar": {
+  "acao": [["As perseguições têm começo, meio e fim, coisa cada vez mais rara.", "Ação com cérebro e joelho ralado."], ["Muita correria para chegar ao mesmo lugar.", "Os socos são fortes, os motivos nem tanto."]],
+  "aventura": [["Dá vontade de fazer a mala na saída.", "Tem mapa, tem perigo e tem encanto."], ["A viagem é longa e a paisagem se repete.", "O tesouro era o caminho, e o caminho era chato."]],
+  "comedia": [["Ri alto, e o senhor da frente também.", "As piadas têm pontaria e as pausas, mais ainda."], ["Contei as risadas da sala: sobraram dedos.", "A graça chega sempre um segundo depois."]],
+  "drama": [["Dói do jeito certo.", "Confia no silêncio e no rosto de quem está em cena."], ["Confunde sofrimento com profundidade.", "Todo mundo chora, ninguém muda."]],
+  "romance": [["O casal convence no primeiro olhar.", "Romântico sem ser açucarado."], ["Os dois se amam porque o roteiro mandou.", "Tem beijo, tem chuva, falta desejo."]],
+  "suspense": [["Prendi a respiração por uns vinte minutos.", "A tensão sobe degrau por degrau, sem trapaça."], ["O culpado se entrega na segunda cena.", "O mistério é por que durou tanto."]],
+  "terror": [["Dormi de luz acesa, com orgulho.", "O medo vem da ideia, não do barulho."], ["Assusta uma vez, com o preço do ingresso.", "Sustos por atacado e nenhum medo."]],
+  "ficcao": [["Futuro que fala do agora sem apontar o dedo.", "Imagina muito e explica pouco. Ótimo."], ["Tanta regra que faltou espaço para a história.", "O futuro parece um escritório com luz azul."]],
+  "fantasia": [["Acreditei em cada criatura.", "Um mundo com cheiro, clima e contradição."], ["Mágica que resolve tudo não resolve nada.", "Muita profecia para pouco conto."]],
+  "musical": [["Saí cantando, e canto mal.", "As canções andam com a história, não por cima dela."], ["As músicas param o filme, e o filme já andava devagar.", "Três canções boas e um intervalo longo entre elas."]],
+  "policial": [["Investigação com sola gasta e café frio, como deve ser.", "Cada pista tem peso e cada mentira tem dono."], ["O detetive descobre tudo por telefone.", "O crime é não ter um suspense à altura."]],
+  "historico": [["O passado aqui tem barro nas botas.", "Faz a História caber em gente."], ["Aula com figurino caro.", "Tanta data, tão pouca vida."]]
+ },
+ "veiculos": ["Tela Cheia", "O Último Rolo", "Cine Mapa", "The Aisle Seat", "Fotograma", "Matiné Crítica", "Claqueta", "Le Troisième Acte", "Kinopunkt", "Plano Sequência", "Silver Dust", "Cinefilia Diária", "Popcorn Theory", "Sessão das Onze", "Hallyu Frame", "The Second Reel", "Película", "Corte Seco", "Filmkorn", "Ecran Total", "Nitrato", "Cinema Sotto Casa", "Frame by Frame", "Poltrona 12", "Noir Hour", "Cine Sertão", "Lagos Screen", "Bombaim Talkies", "Ponto de Virada", "Cahier Bleu", "Tokyo Matinee", "Sala Escura"],
+ "publico": {
+  "bom": ["Levei a família inteira e ninguém pegou no celular.", "Já comprei ingresso para ver de novo.", "Melhor surpresa do ano.", "Saí da sessão e mandei áudio de seis minutos para a minha irmã.", "Não sei explicar, só sentir. Vão ver.", "A sala aplaudiu. Em plena terça-feira."],
+  "medio": ["Bom para uma tarde de domingo.", "Gostei, mas esperava mais do final.", "O começo é ótimo, depois dá uma cochilada.", "Vale pelo elenco.", "Nem bom nem ruim, muito pelo contrário."],
+  "ruim": ["Queria meu dinheiro e minhas duas horas de volta.", "Fui pelo trailer. O trailer era melhor.", "Metade da sala saiu antes do fim.", "Dormi. Acordei. Ainda não tinha acabado.", "A pipoca estava boa."]
+ }
+}

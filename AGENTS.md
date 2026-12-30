@@ -14,6 +14,9 @@ Repositório de jogos do Murilo. Jogos ativos:
   marca fictícia "Jogos Mundiais 2028"). Instruções em `podium/AGENTS.md` e estado em
   `podium/HANDOFF.md`; leia antes de mexer lá. A verificação automática fica em
   `.github/workflows/verificar-podium.yml`.
+- **Filmdom**, antes Claquete (pasta `claquete/`, Godot 4.7.2, simulador do mundo do cinema para PC). Instruções em
+  `claquete/AGENTS.md` e design em `claquete/docs/GDD.md`; leia antes de mexer lá. A verificação automática
+  fica em `.github/workflows/verificar-claquete.yml`.
 
 ## Regras gerais
 

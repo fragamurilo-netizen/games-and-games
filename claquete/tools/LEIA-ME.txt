@@ -1,0 +1,78 @@
+FILMDOM   |   1.8.0   •   Windows x64
+
+Extraia o arquivo inteiro para uma pasta e abra Filmdom.exe.
+O jogo funciona sem internet. Os valores usam dólares da época.
+
+NOVO NA 1.8
+
+• Os filmes e os trailers foram refeitos. Os atores se movem como um corpo só, gesticulam, lutam, dançam e trocam de semblante. Os cenários têm luz de lâmpada, reflexo no piso e fundo fora de foco, e a imagem tem o brilho e o grão da película.
+• O estúdio visto de cima ganhou sol, sombras que seguem o horário, postes acesos, tijolo, telha, grama e vidro.
+• Rostos e corpos têm sombra de verdade. Barbas, bigodes e cabelos foram redesenhados fio a fio.
+• O trailer começa logo e revela o resto com a fita rodando.
+
+NOVO NA 1.7
+
+• Os corpos agora acompanham os rostos: roupas com dobras, couro, cetim e lã de verdade, mãos com dedos e unhas, calçados novos e poses mais soltas. Vale para o provador, o teste de câmera, os cartazes, as cenas dos filmes e quem anda pelo estúdio.
+• Os retratos pequenos aparecem mais depressa.
+
+NOVO NA 1.6
+
+• Todos os bonecos foram redesenhados: pele, cabelo em mechas, barba fio a fio, óculos, golas e tecidos. Cada pessoa posa numa sessão de fotos, com giro, luz e expressão próprios. São 4.848 artistas descritos um a um, e todos os outros também têm traços só deles.
+• O Escritório virou uma mesa de verdade. A carta do conselho mostra as metas, o livro-caixa desenha as curvas e a bandeja guarda os recados. Clique na pasta, no porta-retrato, no telefone ou no caderno para ir a outros lugares.
+• Em Setores, o prédio aparece em corte: cada nível acende mais uma luz na sala. História virou um álbum com os cartazes de cada ano. As conquistas ganham moldura e medalha.
+• O botão do calendário, ao lado de Avançar, abre a agenda do ano. Clique numa semana para avançar até ela. As latas no aparador voltam para semanas guardadas, e a volta pode ser desfeita.
+• O passaporte recebe um carimbo por viagem, e a sabatina acontece num palco de auditório.
+
+NOVO NA 1.5
+
+• O menu do lado virou cinco rolos de filme. Passe o ponteiro num rolo e a película sai com os lugares. M abre a Central, com todos eles e uma frase sobre o que acontece em cada um.
+• As decisões chegam em cena ilustrada, com um ingresso por resposta. O preço, o prazo e o risco aparecem antes. “Olhar o estúdio antes” guarda a decisão enquanto você confere as contas.
+• Na criação, escolha personalidade, história de família e formação. Elas voltam em decisões da sua vida durante a partida. Minha carreira virou um álbum.
+• A cidade se escolhe numa sala de viagens, com mapa de parede, voo e calendário; dá para fixar duas e comparar. O dinheiro, numa mesa de contrato com quatro maquetes. No fim, o portão com a sua marca e o jornal do dia.
+• O ateliê do logotipo tem materiais, luzes, letreiro e abertura animada com som. A marca nova abre os próximos filmes.
+• A música é original: um tema só, tocado por dez bandas, uma por época. Em Opções, Som, você prende a banda de que gostar mais.
+• Em Opções, Tela, escolha entre carretéis, lista ou ícones no menu do lado e o tamanho da interface.
+
+NOVO NA 1.4
+
+• Em “Criar minha carreira”, monte o rosto por modelos prontos ou peça por peça. Em Minha carreira, “Mudar meu visual” troca tudo depois.
+• Em Meu selo, “Mudar o logotipo” abre o ateliê da marca. Ela passa a abrir os seus trailers.
+• No alto das telas, os botões com varinha fazem a tarefa inteira, como contratar a equipe. O preço aparece antes.
+• Em Estrelato, acompanhe quem o jogo inventou e pode virar estrela.
+• Em Opções, escolha voltar no tempo, avançar até uma data, pausas e tamanho da interface.
+
+PRIMEIRA SESSÃO
+
+• Guarde uma cópia da sua partida antiga antes de salvar na versão nova.
+• Em Elenco, abra uma ficha e entre no Provador. Escolha a roupa, as cores e o sapato. Confirme em “Vestir e guardar”. Os trajes modernos chegam a partir de 1992.
+• Em Filmes, abra Preparação antes do sinal verde. Para cada intérprete fictício adulto, compare o corpo de hoje com o do papel e escolha um figurino. A transformação avança durante a pré-produção. Você escolhe se o novo porte continua na carreira ou regride em 40 semanas ou dois anos.
+• Para filmar terror, encomende uma história de Terror com tema Sobrenatural. Na pós-produção, abra Montagem e entre em Efeitos. Escolha uma cena e ajuste a aparição, o clima e o momento de entrada. Na aba Trailer, você pode editar os cortes separadamente.
+• Sangue requer classificação 16 ou 18. Gore de criatura e nudez artística são opcionais e exigem classificação 18 e “Com polêmicas e temas adultos” ao começar a carreira. Use “Suavizar” na sessão para esconder os efeitos fortes.
+• Dentro de uma partida, pressione F3 para entrar no Camarim. Abra a ficha de um intérprete fictício e use Prova de câmera para comparar idade, luz, ângulo e expressão. Na aba Conversa, ouça o que ele procura antes de oferecer um trabalho.
+• Para cumprir uma promessa, inicie a produção do filme ou do piloto com a pessoa escalada. São 16 semanas para um lugar no elenco e 26 para o papel principal.
+• Em Montagem, alterne entre Cobertura automática e Planos originais antes de fechar o corte.
+• Em “Criar minha carreira”, faça seu perfil, compare sedes e escolha o capital. Comece em uma sala alugada para ter só uma vaga fixa, ou use a produtora independente para contar com mais caixa.
+• Em “Jogar O Último Rolo”, revise o início em Los Angeles. Você decide se vai produzir o suspense, mudar a ideia ou arquivá-la. Comece entrevistando os três candidatos. O tempo fica parado enquanto você decide.
+• Na Diretoria, escolha uma ideia no Caderno. Abra Reunião para comparar três planos. Detalhes do roteiro e ajustes na seleção continuam editáveis até a confirmação.
+• Entre no filme para negociar, escalar e dar o sinal verde. Ao filmar, compare a reação da protagonista com a pista que ela viu. O plano duplo consome outra diária.
+• Em Minha carreira ou na tela do filme, use “Produzir e atuar”. Escolha o papel e o cachê antes de aprovar a filmagem. A origem Intérprete fica na biografia e é opcional.
+• Para uma série, escolha produção e atuação ao criá-la ou abra o elenco durante o desenvolvimento. “Cartaz da série” permite comparar seis artes inspiradas no acervo.
+• Em Montagem, organize a edição, faça uma sessão de teste e confira a cópia. Crie um cartaz no Ateliê e um trailer com as cenas liberadas.
+• Na Prancheta do Ateliê, a aba Ideias oferece referências da época. As artes do acervo são originais. A ficha indica quais obras receberam um estudo próprio e quais seguem a direção visual de outra.
+• Reserve a primeira exibição para um festival ou vá direto para o circuito. Depois da estreia, acompanhe sessões, repasses, opinião do público e contratos.
+
+O salvamento automático fica em %APPDATA%\Godot\app_userdata\Filmdom\partidas.
+O jogo se chamava Claquete. Na primeira abertura, as partidas antigas são copiadas para o Filmdom. A pasta antiga não é alterada.
+O anuário exportado e outros arquivos locais ficam na pasta de dados do jogo.
+Quem já tem uma partida pode criar um perfil sem pagar novamente pela empresa.
+O menu de pausa tem três arquivos independentes. A última carreira automática também é copiada para “Carreira anterior” ao começar outra partida.
+
+Todas as pessoas são desenhadas pelo jogo; não há fotografias. A simulação cria histórias fictícias e estimativas.
+
+CARREIRA E ACERVO
+
+• F1 abre o guia da semana. Ele usa o caixa, os prazos e a situação do filme selecionado. Fechar o guia mantém o relógio parado.
+• Na Diretoria, abra Convites para atuar ou produzir em outros estúdios. Negocie valor, data e bônus. O cachê é seu. A produtora continua pagando as próprias despesas enquanto você estiver fora.
+• F2 abre a Cinemateca. Busque um título, registre uma lembrança, reveja uma cópia ou programe uma sessão de repertório. Deixe os direitos livres no fim da carreira em salas se quiser fazer a reprise logo.
+• Em Minha carreira, Legado, você pode deixar uma empresa e começar outra. Consulte Bilheteria, Produtoras para acompanhar a antiga casa. O catálogo acompanha a empresa vendida.
+• Esc abre a pausa no lote. Em Opções, ajuste volume, tamanho da interface, tela cheia e pausa antes do vencimento de convites. F11 alterna tela cheia. Espaço pausa, 1 a 3 ajustam o ritmo e 4 avança até uma decisão ou por até 12 semanas.

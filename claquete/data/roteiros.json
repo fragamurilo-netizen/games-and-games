@@ -1,0 +1,1794 @@
+{
+ "episodios": ["O Começo", "A Carta", "O Visitante", "Duas Verdades", "Antes da Chuva", "O Dia Seguinte", "Portas Fechadas", "A Aposta", "Quem Ficou", "Uma Noite Longa", "O Convite", "Três Testemunhas", "A Volta", "Papel Timbrado", "Segunda Chance", "O Silêncio Dela", "Fora do Ar", "A Festa", "O Nome na Lista", "Contagem", "Última Parada", "A Outra Metade", "Sem Sinal", "O Espelho", "Maré Baixa", "Um Velho Amigo", "A Chave Errada", "Linha Cruzada", "O Acordo", "Vidro Quebrado", "Domingo", "A Herança", "O Mapa", "Sala Vazia", "Ninguém em Casa", "A Troca", "O Ensaio", "Bagagem", "Turno da Noite", "A Fotografia", "Meio Caminho", "Conta Aberta", "O Favor", "Poeira", "A Vizinha", "Rota de Fuga", "O Brinde", "Tudo ou Nada", "Sangue Frio", "A Promessa", "O Retrato", "Queda Livre", "Notícias de Casa", "A Regra do Jogo", "O Último a Saber", "Cinzas", "A Balsa", "Fio Solto", "O Dossiê", "Vista para o Mar", "O Relógio Parado", "A Entrevista", "Passo em Falso", "Ponto Cego", "A Lista de Convidados", "O Troco", "Chá das Cinco", "A Mudança", "O Túnel", "Palavra de Honra", "Vento Contra", "A Reunião", "O Impostor", "Luz Acesa", "A Dívida", "O Resgate", "Roupa Suja", "A Primeira Pedra", "O Jantar", "Noite de Estreia", "A Ponte", "O Apagão", "Volta por Cima", "A Sentença", "O Presente", "Terra Firme", "A Confissão", "O Plano B", "Sob Pressão", "A Despedida", "O Atalho", "Cartas na Mesa", "A Sombra", "O Reencontro", "Zona Neutra", "A Verdade Inteira", "O Salto", "Águas Passadas", "A Última Porta", "O Fim da Linha"],
+ "culturas": {
+  "en": {
+   "M": ["James", "Henry", "Jack", "Samuel", "Arthur", "Thomas", "Walter", "Frank", "Oliver", "Daniel", "Simon", "Noah", "Caleb", "Miles"],
+   "F": ["Alice", "Eleanor", "Grace", "Ruth", "Evelyn", "Claire", "Nora", "Hazel", "Emily", "Maggie", "June", "Violet", "Tess", "Abigail"],
+   "S": ["Harlow", "Whitaker", "Bennett", "Crane", "Sullivan", "Mercer", "Doyle", "Ashford", "Kessler", "Langley", "Pruitt", "Holloway", "Barlow", "Finch", "Maddox", "Thorne"]
+  },
+  "pt": {
+   "M": ["Rafael", "Tomás", "Elias", "Davi", "Marco", "Joaquim", "Antônio", "Caetano", "Bento", "Miguel", "Zé Preto", "Otávio", "Danilo", "Severino"],
+   "F": ["Helena", "Clara", "Marta", "Lívia", "Teresa", "Júlia", "Vera", "Conceição", "Jurema", "Dalva", "Cecília", "Iracema", "Rosa", "Luzia"],
+   "S": ["Amaral", "Bastos", "Farias", "Lacerda", "Prado", "Quintela", "Tavares", "Valente", "Monteiro", "Siqueira", "Nogueira", "Albuquerque", "Cordeiro", "Brandão", "Moura", "Teles"]
+  },
+  "es": {
+   "M": ["Mateo", "Santiago", "Joaquín", "Andrés", "Ramiro", "Esteban", "Julián", "Tomás", "Ignacio", "Emiliano", "Lautaro", "Gael"],
+   "F": ["Lucía", "Carmen", "Valentina", "Inés", "Soledad", "Paloma", "Ximena", "Pilar", "Elena", "Rocío", "Marisol", "Catalina"],
+   "S": ["Navarro", "Sandoval", "Castillo", "Ibarra", "Quiroga", "Montes", "Salvatierra", "Peralta", "Zamora", "Olmedo", "Rivas", "Carranza", "Mendizábal", "Luján"]
+  },
+  "fr": {
+   "M": ["Henri", "Luc", "Étienne", "Marcel", "Antoine", "Julien", "Bastien", "Gaspard", "Olivier", "Rémi", "Lucien", "Mathieu"],
+   "F": ["Camille", "Hélène", "Odette", "Margot", "Colette", "Élise", "Solange", "Juliette", "Manon", "Sylvie", "Agnès", "Noémie"],
+   "S": ["Giraud", "Delacroix", "Moreau", "Lefèvre", "Rousseau", "Valmont", "Carpentier", "Beaumont", "Dufresne", "Lacombe", "Marchand", "Vasseur"]
+  },
+  "it": {
+   "M": ["Marco", "Luca", "Enzo", "Salvatore", "Pietro", "Matteo", "Dario", "Vittorio", "Nico", "Aldo", "Sandro", "Tullio"],
+   "F": ["Giulia", "Chiara", "Rosaria", "Bianca", "Silvana", "Ornella", "Lucia", "Paola", "Fiorella", "Nives", "Ada", "Marina"],
+   "S": ["Rinaldi", "Conti", "Ferrante", "Moretti", "Zanetti", "Castel", "Bellini", "Donati", "Marchetti", "Vitale", "Lombardo", "Serra"]
+  },
+  "de": {
+   "M": ["Karl", "Lukas", "Emil", "Konrad", "Felix", "Jonas", "Otto", "Matthias", "Friedrich", "Anton", "Erik", "Ruben"],
+   "F": ["Greta", "Anna", "Lotte", "Klara", "Ingrid", "Marlene", "Hanna", "Ilse", "Frieda", "Johanna", "Petra", "Lena"],
+   "S": ["Brandt", "Vogel", "Kaufmann", "Richter", "Weiss", "Steiner", "Hartmann", "Lindner", "Falk", "Jansen", "Keller", "Roth"]
+  },
+  "nord": {
+   "M": ["Lars", "Nils", "Anders", "Mikkel", "Sven", "Jonas", "Eino", "Björn", "Aksel", "Tor", "Rasmus", "Henrik"],
+   "F": ["Astrid", "Freja", "Ingeborg", "Signe", "Liv", "Kaisa", "Solveig", "Maja", "Elin", "Tuva", "Birgit", "Aino"],
+   "S": ["Eklund", "Rasmussen", "Lindqvist", "Halvorsen", "Berg", "Nyström", "Dahl", "Virtanen", "Holm", "Kjeldsen", "Strand", "Aalto"]
+  },
+  "esl": {
+   "M": ["Viktor", "Ivan", "Aleksei", "Tomasz", "Milan", "Pavel", "Dragan", "Mikhail", "Jakub", "Stefan", "Grigori", "Andrei"],
+   "F": ["Irina", "Vera", "Katya", "Danuta", "Milena", "Olga", "Zofia", "Ludmila", "Nadia", "Ana", "Tereza", "Marija"],
+   "S": ["Volkov", "Kowal", "Sokolov", "Novák", "Petrov", "Marković", "Horvat", "Dvořák", "Zielinski", "Orlov", "Ionescu", "Balogh"]
+  },
+  "ja": {
+   "M": ["Kenji", "Haruto", "Takeshi", "Shiro", "Daichi", "Ryo", "Makoto", "Hiroshi", "Sōta", "Jun", "Kazuo", "Noboru"],
+   "F": ["Yuki", "Aiko", "Hana", "Michiko", "Sakura", "Keiko", "Rin", "Naomi", "Chiyo", "Emi", "Kaori", "Mariko"],
+   "S": ["Ishida", "Ueda", "Mori", "Kuroki", "Hayashi", "Nakamura", "Fujita", "Arai", "Okabe", "Shimizu", "Takeda", "Hoshino"]
+  },
+  "ko": {
+   "M": ["Min-jun", "Ji-ho", "Dong-hyun", "Tae-sik", "Sang-woo", "Hyun-soo", "Woo-jin", "Jae-min", "Seung-ho", "Ki-taek", "Do-yun", "Young-ho"],
+   "F": ["Soo-ah", "Ji-won", "Eun-ji", "Hye-jin", "Min-seo", "Yoon-hee", "Na-ri", "Sun-hee", "Da-eun", "Mi-rae", "Bo-ra", "Chae-won"],
+   "S": ["Yoon", "Han", "Seo", "Baek", "Kang", "Moon", "Shin", "Nam", "Oh", "Ryu", "Do", "Cha"]
+  },
+  "zh": {
+   "M": ["Wei", "Jian", "Bo", "Long", "Feng", "Chen", "Hao", "Ming", "Guo", "Tao", "Lei", "Yun"],
+   "F": ["Mei", "Lan", "Xiu", "Yan", "Ling", "Hua", "Jing", "Ning", "Qiu", "Shu", "Fang", "Rou"],
+   "S": ["Zhao", "Lin", "Gao", "Shen", "Tang", "Qin", "Song", "Du", "Fan", "Luo", "Cheng", "Xie"]
+  },
+  "hi": {
+   "M": ["Arjun", "Vikram", "Ravi", "Kabir", "Anand", "Dev", "Rohan", "Suraj", "Imran", "Aditya", "Mohan", "Karan"],
+   "F": ["Meera", "Anjali", "Priya", "Lakshmi", "Kavita", "Radha", "Nandini", "Zoya", "Sunita", "Asha", "Tara", "Leela"],
+   "S": ["Malhotra", "Verma", "Rathore", "Iyer", "Chatterjee", "Bose", "Nair", "Qureshi", "Desai", "Reddy", "Saxena", "Mehra"]
+  },
+  "ar": {
+   "M": ["Omar", "Karim", "Youssef", "Samir", "Tarek", "Hassan", "Bilal", "Nabil", "Idris", "Farid", "Ziad", "Rami"],
+   "F": ["Amira", "Leila", "Yasmin", "Nour", "Samia", "Fatima", "Hanan", "Rania", "Salma", "Dalia", "Mariam", "Zeina"],
+   "S": ["Haddad", "Mansour", "Nasser", "Saleh", "Aziz", "Farouk", "Khalil", "Rahal", "Benali", "Shadid", "Darwish", "Amari"]
+  },
+  "fa": {
+   "M": ["Reza", "Dariush", "Amir", "Kaveh", "Navid", "Farhad", "Babak", "Siavash"],
+   "F": ["Shirin", "Parisa", "Nasrin", "Mina", "Azadeh", "Roya", "Taraneh", "Laleh"],
+   "S": ["Karimi", "Rostami", "Tehrani", "Shirazi", "Moradi", "Ansari", "Kamali", "Jafari"]
+  },
+  "tr": {
+   "M": ["Kemal", "Emre", "Mehmet", "Orhan", "Selim", "Cem", "Halil", "Yusuf"],
+   "F": ["Zeynep", "Elif", "Ayla", "Defne", "Leyla", "Nur", "Sevda", "Ece"],
+   "S": ["Yılmaz", "Demir", "Aydın", "Kaya", "Arslan", "Çelik", "Doğan", "Şahin"]
+  },
+  "af": {
+   "M": ["Kofi", "Chidi", "Amadou", "Thabo", "Kwame", "Baraka", "Sekou", "Tunde", "Jabari", "Musa", "Themba", "Emeka"],
+   "F": ["Amara", "Zuri", "Ngozi", "Aminata", "Thandiwe", "Abena", "Wanjiru", "Fatou", "Adaeze", "Nala", "Lindiwe", "Oluchi"],
+   "S": ["Okoye", "Mbeki", "Diallo", "Mensah", "Adeyemi", "Kamau", "Dlamini", "Traoré", "Okafor", "Nkosi", "Sesay", "Balogun"]
+  },
+  "sea": {
+   "M": ["Somchai", "Anan", "Bao", "Minh", "Rizal", "Arif", "Budi", "Wira", "Tuan", "Krit"],
+   "F": ["Mali", "Linh", "Siti", "Dewi", "Ratna", "Thuy", "Pim", "Ayu", "Lan", "Intan"],
+   "S": ["Santos", "Nguyen", "Rahman", "Wijaya", "Pham", "Reyes", "Chai", "Tran", "Lim", "Hartono"]
+  }
+ },
+ "lingua_cultura": {
+  "en": "en",
+  "pt": "pt",
+  "gl": "pt",
+  "es": "es",
+  "ca": "es",
+  "eu": "es",
+  "fr": "fr",
+  "it": "it",
+  "de": "de",
+  "nl": "de",
+  "lb": "de",
+  "sv": "nord",
+  "da": "nord",
+  "no": "nord",
+  "fi": "nord",
+  "is": "nord",
+  "et": "nord",
+  "ru": "esl",
+  "uk": "esl",
+  "be": "esl",
+  "pl": "esl",
+  "cs": "esl",
+  "sk": "esl",
+  "hu": "esl",
+  "ro": "esl",
+  "bg": "esl",
+  "sr": "esl",
+  "hr": "esl",
+  "sl": "esl",
+  "mk": "esl",
+  "lt": "esl",
+  "lv": "esl",
+  "el": "it",
+  "ja": "ja",
+  "ko": "ko",
+  "zh": "zh",
+  "hi": "hi",
+  "ur": "hi",
+  "bn": "hi",
+  "si": "hi",
+  "ta": "hi",
+  "te": "hi",
+  "ne": "hi",
+  "ar": "ar",
+  "he": "ar",
+  "fa": "fa",
+  "tr": "tr",
+  "sw": "af",
+  "yo": "af",
+  "ig": "af",
+  "ha": "af",
+  "am": "af",
+  "wo": "af",
+  "th": "sea",
+  "vi": "sea",
+  "tl": "sea",
+  "ms": "sea",
+  "id": "sea"
+ },
+ "generos": {
+  "acao": {
+   "titulos": ["A Última Rota", "O Alvo", "A Caçada", "O Resgate", "Linha de Fogo", "O Mercenário", "Fronteira Zero", "O Comboio", "Contagem Final", "Código Vermelho", "Ponto Cego", "Fuga Total", "Sem Extradição", "Quilômetro 90", "A Entrega", "Noite de Cerco"],
+   "prot": [
+    ["um ex-agente que jurou parar", "uma ex-agente que jurou parar"],
+    ["um piloto de fuga aposentado", "uma pilota de fuga aposentada"],
+    ["um guarda-costas de confiança", "uma guarda-costas de confiança"],
+    ["um bombeiro teimoso", "uma bombeira teimosa"],
+    ["um caminhoneiro solitário", "uma caminhoneira solitária"],
+    ["um instrutor de artes marciais", "uma instrutora de artes marciais"],
+    ["um salva-vidas de plataforma", "uma salva-vidas de plataforma"],
+    ["um negociador da polícia", "uma negociadora da polícia"]
+   ],
+   "gatilho": ["aceita um último serviço que parece simples demais", "vê o comboio que protegia desaparecer em plena luz do dia", "recebe uma mala que não devia ter aberto", "descobre que a própria equipe foi vendida", "fica preso no prédio errado, na noite errada", "tem doze horas para achar quem sumiu sem deixar rastro", "é o único nome na lista que ainda não foi riscado"],
+   "objetivo": ["precisa cruzar a cidade antes do amanhecer", "precisa tirar trinta pessoas de um lugar sem saída", "precisa voltar ao mundo que abandonou", "precisa confiar em quem mais o traiu", "precisa roubar de volta o que ajudou a roubar", "precisa impedir que o trem chegue à última estação"],
+   "antagonista": ["um ex-parceiro que conhece todos os seus truques", "uma organização sem rosto", "um empresário acima de qualquer suspeita", "um caçador de recompensas paciente", "o chefe que assinou a missão", "uma quadrilha que nunca perdeu um golpe"],
+   "aposta": ["se parar, todo mundo atrás dele paga a conta", "o relógio não vai esperar a verdade aparecer", "quem ele quer salvar talvez não queira ser salvo", "a saída fica do lado de dentro do perigo"]
+  },
+  "aventura": {
+   "titulos": ["O Mapa", "A Expedição", "O Tesouro", "A Travessia", "O Vulcão", "A Ilha", "O Navio", "Coração da Selva", "Rota das Estrelas", "O Último Farol", "As Minas de Sal", "A Bússola", "Mar Aberto", "A Montanha Oca", "Sete Rios", "A Cidade Perdida"],
+   "prot": [
+    ["um arqueólogo falido", "uma arqueóloga falida"],
+    ["um capitão sem navio", "uma capitã sem navio"],
+    ["um cartógrafo medroso", "uma cartógrafa medrosa"],
+    ["um órfão criado no porto", "uma órfã criada no porto"],
+    ["um piloto de hidroavião", "uma pilota de hidroavião"],
+    ["um professor de geografia", "uma professora de geografia"],
+    ["um contrabandista de bom coração", "uma contrabandista de bom coração"],
+    ["um alpinista em queda", "uma alpinista em queda"]
+   ],
+   "gatilho": ["acha metade de um mapa dentro de um livro barato", "herda um barco e uma dívida do tamanho dele", "recebe uma carta enviada há trinta anos", "naufraga numa costa que não está nos mapas", "aposta tudo numa expedição em que ninguém acredita", "segue o rastro de um irmão dado como perdido"],
+   "objetivo": ["precisa chegar antes da estação das chuvas", "precisa juntar uma tripulação que se odeia", "precisa decifrar o que ninguém decifrou", "precisa atravessar o deserto com água para três dias", "precisa devolver o que nunca devia ter saído dali", "precisa escolher entre o ouro e a volta para casa"],
+   "antagonista": ["um colecionador que compra tudo, até gente", "um explorador rival com o dobro do dinheiro", "um almirante obcecado", "a própria montanha", "piratas de terno e gravata", "um guia que sabe mais do que conta"],
+   "aposta": ["o tesouro cobra um preço de quem chega primeiro", "a volta é mais longa do que a ida", "o lugar parece saber que eles estão ali", "nem todos vão querer ir embora"]
+  },
+  "comedia": {
+   "titulos": ["O Casamento", "A Sogra", "O Vizinho de Cima", "A Excursão", "O Síndico", "A Herança", "O Churrasco", "Reunião de Condomínio", "Férias em Família", "Doze Convidados", "Quase Marido", "O Estagiário", "Chá de Panela", "Primo Distante", "A Dieta", "Mudança de Planos"],
+   "prot": [
+    ["um noivo azarado", "uma noiva azarada"],
+    ["um professor demitido", "uma professora demitida"],
+    ["um síndico teimoso", "uma síndica teimosa"],
+    ["um garçom que finge ser milionário", "uma garçonete que finge ser milionária"],
+    ["um viúvo que aprende a dançar", "uma viúva que aprende a dançar"],
+    ["um contador certinho", "uma contadora certinha"],
+    ["um ator de comercial de margarina", "uma atriz de comercial de margarina"],
+    ["um guia de turismo que nunca viajou", "uma guia de turismo que nunca viajou"]
+   ],
+   "gatilho": ["perde as alianças na véspera do casamento", "é confundido com o novo dono da empresa", "ganha uma casa, com nove parentes dentro", "aceita fingir um namoro por um fim de semana", "troca de mala com um completo desconhecido", "precisa hospedar o ex e a família inteira do ex", "conta uma mentirinha que vira manchete"],
+   "objetivo": ["precisa sustentar a farsa até segunda-feira", "precisa organizar a maior festa da cidade sem um tostão", "precisa ganhar o concurso que sempre desprezou", "precisa convencer a família de que está tudo sob controle", "precisa devolver o cachorro certo para a dona errada", "precisa sobreviver a uma viagem de ônibus com a família"],
+   "antagonista": ["a sogra que percebe tudo", "um cunhado competitivo", "a tia que grava tudo no celular", "um chefe que quer ser amigo", "o vizinho perfeito", "um padre com pressa"],
+   "aposta": ["quanto mais ele explica, pior fica", "a verdade chega junto com o bolo", "todo mundo sabe, menos quem devia saber", "a cidade inteira já escolheu um lado"]
+  },
+  "drama": {
+   "titulos": ["A Casa do Meio", "O Filho", "A Carta", "O Silêncio", "A Colheita", "O Pai", "À Margem", "O Quarto ao Lado", "Depois do Inverno", "A Última Aula", "Terra Seca", "Domingo sem Fim", "O Peso das Coisas", "Água Parada", "Os Que Ficam", "Três Irmãs e um Rio"],
+   "prot": [
+    ["um pai recém-separado", "uma mãe recém-separada"],
+    ["um músico esquecido", "uma pianista esquecida"],
+    ["um médico em crise", "uma médica em crise"],
+    ["um operário perto da aposentadoria", "uma operária perto da aposentadoria"],
+    ["um professor de escola rural", "uma professora de escola rural"],
+    ["um filho que nunca voltou", "uma filha que nunca voltou"],
+    ["um boxeador fora do ringue", "uma nadadora fora das piscinas"],
+    ["um advogado que perdeu a fé", "uma advogada que perdeu a fé"]
+   ],
+   "gatilho": ["volta para casa depois de vinte anos", "recebe a guarda de quem mal conhece", "perde em uma tarde o trabalho de uma vida", "descobre as cartas que ninguém devia ler", "aceita cuidar de quem um dia o abandonou", "vê a fábrica que sustenta a cidade fechar as portas", "encontra no espelho o pai que jurou não ser"],
+   "objetivo": ["precisa dizer em voz alta o que a família escondeu", "precisa vender a casa onde tudo aconteceu", "precisa aprender a ficar", "precisa escolher entre a terra e o filho", "precisa pedir perdão antes que seja tarde", "precisa ensinar a última turma como se fosse a primeira"],
+   "antagonista": ["o irmão que ficou", "um banco com pressa", "a memória", "o orgulho da família", "um patrão que sorri", "a cidade que não esquece"],
+   "aposta": ["ninguém ali sabe conversar sem se ferir", "o que se cala pesa mais do que o que se diz", "perdoar custa mais caro do que partir", "o tempo não está do lado deles"]
+  },
+  "romance": {
+   "titulos": ["O Verão", "A Dança", "O Encontro", "A Promessa", "O Último Trem", "A Estação", "O Convite", "Nossa Canção", "Cartas de Lisboa", "Meia-Noite e Dez", "Antes da Chuva", "O Vestido Azul", "Dois Endereços", "Amanhã em Paris", "O Livreiro", "Quase Abril"],
+   "prot": [
+    ["um livreiro solitário", "uma livreira solitária"],
+    ["um chef famoso", "uma chef famosa"],
+    ["um fotógrafo de passagem", "uma fotógrafa de passagem"],
+    ["um pianista de hotel", "uma cantora de hotel"],
+    ["um arquiteto noivo de outra", "uma arquiteta noiva de outro"],
+    ["um carteiro que lê envelopes", "uma telefonista que ouve demais"],
+    ["um intérprete diplomático", "uma intérprete diplomática"],
+    ["um dono de floricultura", "uma dona de floricultura"]
+   ],
+   "gatilho": ["erra o endereço e acerta a pessoa", "reencontra, por acaso, o amor da juventude", "aceita dividir a última cabine do trem", "responde a uma carta que não era sua", "é contratado para organizar o casamento de quem ama", "tem só dez dias na cidade antes de embarcar de vez"],
+   "objetivo": ["precisa decidir se perde o voo", "precisa confessar antes da última música", "precisa desmanchar um noivado e uma mentira", "precisa acreditar em segunda chance", "precisa escolher entre a carreira e a estação de trem", "precisa aprender a língua de quem ama"],
+   "antagonista": ["um noivo sem defeitos", "a distância de um oceano", "uma família rica e educada demais", "o próprio medo", "uma promessa antiga", "a melhor amiga"],
+   "aposta": ["o amor chegou na hora errada, como sempre", "um dos dois sabe que o verão acaba", "a carta certa pode chegar tarde demais", "a cidade inteira torce, menos eles"]
+  },
+  "suspense": {
+   "titulos": ["O Inquilino", "A Testemunha", "O Arquivo", "A Janela", "O Jogo", "A Última Chamada", "O Segredo", "A Ausência", "Sala 9", "Sem Sinal", "O Tradutor", "Linha Cruzada", "A Terceira Versão", "O Hóspede", "Noite Branca", "Álibi"],
+   "prot": [
+    ["um jornalista desacreditado", "uma jornalista desacreditada"],
+    ["um psiquiatra respeitado", "uma psiquiatra respeitada"],
+    ["um tradutor de tribunal", "uma tradutora de tribunal"],
+    ["um restaurador de quadros", "uma restauradora de quadros"],
+    ["um operador de emergência", "uma operadora de emergência"],
+    ["um professor de matemática", "uma professora de matemática"],
+    ["um afinador de pianos", "uma afinadora de pianos"],
+    ["um porteiro noturno", "uma porteira noturna"]
+   ],
+   "gatilho": ["ouve pela parede algo que não devia", "recebe um envelope com fotos da própria casa", "percebe que um paciente sabe demais sobre a sua vida", "acorda num hotel onde ninguém confirma a reserva", "encontra o próprio nome num processo antigo", "atende uma ligação que já aconteceu"],
+   "objetivo": ["precisa provar o que viu antes que limpem tudo", "precisa descobrir quem está mentindo naquela casa", "precisa montar o quebra-cabeça sem confiar na memória", "precisa passar a noite sem abrir a porta", "precisa achar a testemunha que ninguém procurou", "precisa entrar no jogo para conhecer as regras"],
+   "antagonista": ["alguém que sempre chega um minuto antes", "um vizinho gentil demais", "a pessoa que pediu ajuda", "um advogado que nunca perde", "um homem que ninguém mais viu", "a própria irmã"],
+   "aposta": ["cada resposta apaga uma certeza", "ninguém ali é quem diz ser", "a única prova está com quem ele acusa", "a verdade estava na primeira cena"]
+  },
+  "terror": {
+   "titulos": ["O Porão", "A Boneca", "O Ritual", "A Névoa", "O Internato", "A Oração", "O Poço", "A Criatura", "Não Atenda", "Quarto 217B", "A Casa dos Sinos", "Lua de Sal", "O Andar de Baixo", "Hora Morta", "Colheita Negra", "Eles Sabem Contar"],
+   "prot": [
+    ["um padre afastado", "uma freira afastada"],
+    ["um caseiro novo", "uma enfermeira noturna"],
+    ["um viúvo recente", "uma viúva recente"],
+    ["um radialista da madrugada", "uma radialista da madrugada"],
+    ["um estudante de folclore", "uma estudante de folclore"],
+    ["um pai em casa nova", "uma mãe em casa nova"],
+    ["um vigia de museu", "uma vigia de museu"],
+    ["um técnico de som", "uma técnica de som"]
+   ],
+   "gatilho": ["compra barato uma casa que ninguém quis", "grava uma voz que não estava na sala", "encontra uma porta que não aparece na planta", "aceita passar o inverno no hotel vazio", "percebe que as crianças da vila contam sempre um a mais", "desenterra o que a cidade fez questão de esquecer"],
+   "objetivo": ["precisa aguentar até o sol nascer", "precisa descobrir o que a casa quer", "precisa completar o ritual ou desfazê-lo", "precisa tirar a família dali antes da lua cheia", "precisa parar de ouvir", "precisa voltar ao porão"],
+   "antagonista": ["algo que aprendeu a imitar vozes", "a antiga dona da casa", "uma congregação sorridente", "uma presença sem sombra", "a menina do retrato", "a coisa que mora no milharal"],
+   "aposta": ["a casa só deixa sair quem ela não quer", "rezar só piora", "quem conta a história vira parte dela", "o último a dormir é o primeiro a ver"]
+  },
+  "ficcao": {
+   "titulos": ["A Órbita", "O Sinal", "A Colônia", "O Androide", "A Fenda", "Horizonte Zero", "Estação Kepler", "O Código", "Memória de Máquina", "Terra Dois", "Os Últimos Oceanos", "Gravidade Fraca", "Neon e Chuva", "O Dia Repetido", "Arca 7", "Silêncio de Marte"],
+   "prot": [
+    ["um astronauta veterano", "uma astronauta veterana"],
+    ["um engenheiro de máquinas", "uma engenheira de máquinas"],
+    ["um colono de terceira geração", "uma colona de terceira geração"],
+    ["um técnico de memórias", "uma técnica de memórias"],
+    ["um mineiro de asteroides", "uma mineira de asteroides"],
+    ["um policial de cidade vertical", "uma policial de cidade vertical"],
+    ["um linguista convocado às pressas", "uma linguista convocada às pressas"],
+    ["um androide que sonha", "uma androide que sonha"]
+   ],
+   "gatilho": ["capta um sinal com a própria voz", "acorda cem anos antes da hora", "descobre que a missão nunca previu a volta", "recebe a memória de outra pessoa", "encontra vida onde só devia haver gelo", "percebe que o dia já aconteceu"],
+   "objetivo": ["precisa consertar a nave com ar para seis horas", "precisa ensinar uma máquina a mentir", "precisa decidir quem embarca na última arca", "precisa conversar com o que ninguém entende", "precisa voltar ao minuto em que tudo mudou", "precisa provar que ainda é humano"],
+   "antagonista": ["a inteligência que cuida da nave", "uma corporação que comprou o futuro", "a versão mais velha dele mesmo", "um comandante que esconde a rota", "o vazio", "uma espécie que não quer guerra nem paz"],
+   "aposta": ["a Terra talvez não esteja mais lá", "consertar o tempo quebra outra coisa", "a máquina aprendeu a ter medo", "alguém precisa ficar para trás"]
+  },
+  "fantasia": {
+   "titulos": ["O Reino", "A Coroa", "O Dragão", "A Feiticeira", "O Portal", "A Espada", "O Bosque", "A Profecia", "O Ladrão de Luas", "As Três Torres de Sal", "O Rei dos Corvos", "A Menina e o Gigante", "O Relojoeiro Mágico", "Sangue de Fênix", "A Última Bruxa", "O Livro que Respira"],
+   "prot": [
+    ["um aprendiz de mago desastrado", "uma aprendiz de maga desastrada"],
+    ["um rei deposto", "uma rainha deposta"],
+    ["um ladrão de relíquias", "uma ladra de relíquias"],
+    ["um ferreiro sem nome", "uma ferreira sem nome"],
+    ["um bardo mentiroso", "uma barda mentirosa"],
+    ["um cavaleiro que tem medo", "uma cavaleira que tem medo"],
+    ["um menino que fala com pedras, já crescido", "uma menina que fala com pedras, já crescida"],
+    ["um guardião de portais", "uma guardiã de portais"]
+   ],
+   "gatilho": ["acorda um dragão que devia ser lenda", "encontra uma coroa que escolhe quem a usa", "abre sem querer a porta entre dois mundos", "recebe uma profecia com o nome errado", "perde a sombra numa aposta", "vê a floresta caminhar em direção à aldeia"],
+   "objetivo": ["precisa cruzar o reino antes do eclipse", "precisa reunir as quatro relíquias", "precisa quebrar um feitiço lançado por amor", "precisa convencer os gigantes a voltar", "precisa roubar o fogo da torre mais alta", "precisa ensinar o dragão a voar de novo"],
+   "antagonista": ["uma rainha que não envelhece", "o irmão que ficou com o trono", "um feiticeiro sem coração, guardado em outro lugar", "o rei dos corvos", "um conselheiro paciente", "a própria profecia"],
+   "aposta": ["a magia cobra juros", "o trono está vazio porque alguém quis assim", "nem toda lenda quer ser salva", "a porta só fecha pelo lado de lá"]
+  },
+  "musical": {
+   "titulos": ["O Palco", "A Orquestra", "Cabaré Paraíso", "A Voz", "O Coral", "A Turnê", "O Compasso", "Estrela da Lapa", "Última Sessão de Dança", "Rádio Aurora", "Sapatos de Verniz", "Noite de Estreia", "O Samba da Rua Sete", "Coro de Inverno", "Brilho", "Um Tom Acima"],
+   "prot": [
+    ["um cantor de bar", "uma cantora de bar"],
+    ["um maestro arruinado", "uma maestrina arruinada"],
+    ["um dançarino de sapateado", "uma dançarina de sapateado"],
+    ["um compositor de jingles", "uma compositora de jingles"],
+    ["um professor de coral", "uma professora de coral"],
+    ["um porteiro de teatro que canta", "uma camareira de teatro que canta"],
+    ["um ídolo do passado", "uma diva do passado"],
+    ["um baterista surdo de um ouvido", "uma violinista de rua"]
+   ],
+   "gatilho": ["ganha uma noite no palco que sempre limpou", "ouve a própria música na voz de outra pessoa", "perde a voz a um mês da estreia", "herda um cabaré à beira da falência", "monta um coral com quem ninguém quis", "descobre que o rival compõe para ele em segredo"],
+   "objetivo": ["precisa encher o teatro numa segunda-feira", "precisa achar a última nota da canção", "precisa subir ao palco sem o parceiro", "precisa ganhar o concurso de rádio", "precisa ensinar a cidade a dançar", "precisa cantar a verdade diante de todos"],
+   "antagonista": ["um empresário de sorriso caro", "a antiga parceira de palco", "o crítico que nunca aplaude", "o silêncio", "o dono do prédio", "a estrela da companhia"],
+   "aposta": ["a música certa pode acabar com tudo", "o aplauso acaba, a conta fica", "quem canta por último carrega o cenário", "o palco não perdoa quem tem medo"]
+  },
+  "policial": {
+   "titulos": ["O Assalto", "A Delegacia", "O Informante", "A Família Ferrante", "O Cofre", "A Emboscada", "O Detetive", "A Dívida", "Rua sem Saída", "Cinco Homens e um Banco", "O Delator", "Crime na Rua Nove", "Turno da Noite", "Lavanderia", "O Plano B", "Porto Escuro"],
+   "prot": [
+    ["um detetive prestes a se aposentar", "uma detetive prestes a se aposentar"],
+    ["um policial infiltrado", "uma policial infiltrada"],
+    ["um arrombador fora de forma", "uma arrombadora fora de forma"],
+    ["um promotor novato", "uma promotora novata"],
+    ["um motorista da máfia", "uma contadora da máfia"],
+    ["um perito meticuloso", "uma perita meticulosa"],
+    ["um trapaceiro de cartas", "uma trapaceira de cartas"],
+    ["um investigador de seguros", "uma investigadora de seguros"]
+   ],
+   "gatilho": ["reabre um caso que todos querem fechado", "aceita planejar o golpe perfeito, só o plano", "encontra a mesma assinatura em três crimes antigos", "recebe a confissão de quem não cometeu nada", "percebe que o informante trabalha para os dois lados", "fica com a mala no lugar errado e na hora certa"],
+   "objetivo": ["precisa montar uma equipe em uma semana", "precisa provar que o álibi é bom demais", "precisa entrar no cofre durante o jantar de gala", "precisa pegar o chefe sem perder o disfarce", "precisa devolver o dinheiro antes de darem falta", "precisa resolver o caso antes do último turno"],
+   "antagonista": ["um chefão que manda flores", "o parceiro de vinte anos", "um delegado com pressa", "a dona do cassino", "um ladrão mais elegante do que ele", "alguém de dentro da corporação"],
+   "aposta": ["ninguém ali devolve favor de graça", "o golpe era outro desde o começo", "a cidade tem dono, e ele está ouvindo", "a lei e a justiça marcaram em endereços diferentes"]
+  },
+  "historico": {
+   "titulos": ["O Império", "A Revolução", "O General", "A Rainha", "O Tratado", "A Ferrovia", "O Cerco", "A República", "Os Navegantes", "Ouro e Sal", "A Marcha", "O Escriba", "Bandeira Branca", "A Conspiração", "Os Dias da Peste", "A Imprensa"],
+   "prot": [
+    ["um general derrotado", "uma espiã da corte"],
+    ["um líder operário", "uma líder operária"],
+    ["um cronista do rei", "uma cronista da rainha"],
+    ["um médico de campanha", "uma enfermeira de campanha"],
+    ["um tipógrafo clandestino", "uma tipógrafa clandestina"],
+    ["um engenheiro da ferrovia", "uma professora de aldeia"],
+    ["um navegador endividado", "uma mercadora de especiarias"],
+    ["um tradutor entre dois exércitos", "uma intérprete entre dois exércitos"]
+   ],
+   "gatilho": ["recebe a ordem que vai mudar o país", "esconde em casa quem o governo procura", "descobre que a guerra foi vendida antes de começar", "imprime à noite o jornal proibido de dia", "aceita negociar com o inimigo em segredo", "vê a cidade ser cercada na primeira neve"],
+   "objetivo": ["precisa atravessar as linhas com uma carta", "precisa sustentar o cerco até a primavera", "precisa convencer o rei a perder uma batalha", "precisa salvar a biblioteca antes do incêndio", "precisa ligar duas costas com trilho e suor", "precisa contar a história que vão tentar apagar"],
+   "antagonista": ["um ministro que não esquece", "o exército do outro lado do rio", "a corte inteira", "um marechal vaidoso", "a fome", "um espião entre os amigos"],
+   "aposta": ["a vitória tem o rosto de quem perdeu", "a história vai lembrar de outro nome", "a paz exige um culpado", "o país nasce sem perguntar a ninguém"]
+  }
+ },
+ "complementos": ["de Vidro", "do Norte", "sem Nome", "ao Amanhecer", "de Inverno", "do Fim do Mundo", "de Sal", "Depois da Chuva", "de Dentro", "do Outro Lado", "em Silêncio", "de Agosto", "do Rio", "de Papel", "em Chamas", "da Rua Sete", "de Ontem", "sem Volta", "da Meia-Noite", "dos Outros", "de Mentira", "no Escuro", "do Avesso", "de Primavera", "sob a Neve", "de Porcelana", "dos Ventos", "na Contramão", "de Domingo", "em Alto-Mar", "do Terceiro Andar", "entre Muros", "de Bolso", "às Cegas", "do Tempo Perdido", "para Dois"],
+ "temas": {
+  "vinganca": {
+   "nome": "Vingança",
+   "bom": ["acao", "policial", "suspense"],
+   "ruim": ["comedia", "musical"]
+  },
+  "familia": {
+   "nome": "Família",
+   "bom": ["drama", "comedia", "fantasia"],
+   "ruim": ["policial"]
+  },
+  "fama": {
+   "nome": "Fama",
+   "bom": ["musical", "drama", "comedia"],
+   "ruim": ["fantasia"]
+  },
+  "sobrevivencia": {
+   "nome": "Sobrevivência",
+   "bom": ["terror", "aventura", "ficcao"],
+   "ruim": ["comedia", "musical"]
+  },
+  "amor_proibido": {
+   "nome": "Amor proibido",
+   "bom": ["romance", "historico", "drama"],
+   "ruim": ["acao"]
+  },
+  "poder": {
+   "nome": "Poder e corrupção",
+   "bom": ["policial", "historico", "suspense"],
+   "ruim": ["romance"]
+  },
+  "tecnologia": {
+   "nome": "Tecnologia",
+   "bom": ["ficcao", "suspense"],
+   "ruim": ["historico", "fantasia"]
+  },
+  "amadurecimento": {
+   "nome": "Amadurecimento",
+   "bom": ["comedia", "romance", "fantasia"],
+   "ruim": ["policial"]
+  },
+  "guerra": {
+   "nome": "Guerra",
+   "bom": ["historico", "acao", "drama"],
+   "ruim": ["comedia", "musical"]
+  },
+  "sobrenatural": {
+   "nome": "Sobrenatural",
+   "bom": ["terror", "fantasia", "suspense"],
+   "ruim": ["historico", "policial"]
+  },
+  "crime_perfeito": {
+   "nome": "Crime perfeito",
+   "bom": ["policial", "suspense", "comedia"],
+   "ruim": ["fantasia"]
+  },
+  "viagem": {
+   "nome": "Viagem",
+   "bom": ["aventura", "comedia", "romance"],
+   "ruim": ["terror"]
+  },
+  "esporte": {
+   "nome": "Esporte",
+   "bom": ["drama", "comedia", "acao"],
+   "ruim": ["terror", "fantasia"]
+  },
+  "identidade": {
+   "nome": "Identidade",
+   "bom": ["drama", "suspense", "ficcao"],
+   "ruim": ["acao"]
+  },
+  "trabalho": {
+   "nome": "Trabalho",
+   "bom": ["drama", "comedia", "historico"],
+   "ruim": ["fantasia", "terror"]
+  },
+  "natureza": {
+   "nome": "Natureza",
+   "bom": ["aventura", "drama", "terror"],
+   "ruim": ["policial"]
+  },
+  "memoria": {
+   "nome": "Memória",
+   "bom": ["drama", "ficcao", "romance"],
+   "ruim": ["acao"]
+  },
+  "fe": {
+   "nome": "Fé",
+   "bom": ["terror", "historico", "drama"],
+   "ruim": ["comedia"]
+  },
+  "amizade": {
+   "nome": "Amizade",
+   "bom": ["comedia", "aventura", "fantasia"],
+   "ruim": ["suspense"]
+  },
+  "desigualdade": {
+   "nome": "Desigualdade",
+   "bom": ["drama", "policial", "suspense"],
+   "ruim": ["musical"]
+  }
+ },
+ "epocas": {
+  "atual": {
+   "nome": "Dias atuais",
+   "custo": 1.0,
+   "bom": [],
+   "serve": [],
+   "ano": 0
+  },
+  "antiguidade": {
+   "nome": "Antiguidade",
+   "custo": 1.75,
+   "bom": ["historico", "aventura", "fantasia", "drama"],
+   "serve": ["acao", "comedia"],
+   "ano": -50
+  },
+  "medieval": {
+   "nome": "Idade Média",
+   "custo": 1.6,
+   "bom": ["fantasia", "historico", "aventura"],
+   "serve": ["policial", "romance"],
+   "ano": 1250
+  },
+  "colonial": {
+   "nome": "Séculos XVI a XVIII",
+   "custo": 1.55,
+   "bom": ["historico", "aventura", "romance"],
+   "serve": ["terror"],
+   "ano": 1650
+  },
+  "sec19": {
+   "nome": "Século XIX",
+   "custo": 1.42,
+   "bom": ["historico", "romance", "drama", "terror", "aventura"],
+   "serve": ["suspense"],
+   "ano": 1870
+  },
+  "guerra1": {
+   "nome": "Primeira Guerra",
+   "custo": 1.45,
+   "bom": ["historico", "drama"],
+   "serve": ["romance"],
+   "ano": 1916
+  },
+  "entreguerras": {
+   "nome": "Anos 1920 e 1930",
+   "custo": 1.3,
+   "bom": ["policial", "musical", "romance", "drama"],
+   "serve": ["comedia"],
+   "ano": 1928
+  },
+  "guerra2": {
+   "nome": "Segunda Guerra",
+   "custo": 1.42,
+   "bom": ["historico", "drama", "acao"],
+   "serve": ["suspense", "romance"],
+   "ano": 1943
+  },
+  "anos50": {
+   "nome": "Anos 1950",
+   "custo": 1.22,
+   "bom": ["romance", "musical", "ficcao", "drama"],
+   "serve": ["comedia", "policial"],
+   "ano": 1956
+  },
+  "anos70": {
+   "nome": "Anos 1970",
+   "custo": 1.15,
+   "bom": ["policial", "drama", "musical"],
+   "serve": ["terror", "comedia"],
+   "ano": 1975
+  },
+  "anos80": {
+   "nome": "Anos 1980",
+   "custo": 1.12,
+   "bom": ["terror", "comedia", "ficcao"],
+   "serve": ["acao", "romance"],
+   "ano": 1985
+  },
+  "futuro": {
+   "nome": "Futuro próximo",
+   "custo": 1.45,
+   "bom": ["ficcao", "suspense"],
+   "serve": ["acao"],
+   "ano": 0
+  },
+  "espaco": {
+   "nome": "Futuro distante",
+   "custo": 1.8,
+   "bom": ["ficcao", "aventura"],
+   "serve": ["terror"],
+   "ano": 0
+  },
+  "fabula": {
+   "nome": "Mundo de fábula",
+   "custo": 1.65,
+   "bom": ["fantasia"],
+   "serve": ["aventura", "musical"],
+   "ano": 0
+  }
+ },
+ "tipos": {
+  "dialogo": {
+   "nome": "Diálogo",
+   "pede": {
+    "atuacao": 0.5,
+    "dialogos": 0.3,
+    "elenco": 0.2
+   },
+   "abordagens": ["texto", "closes", "improviso", "plano_sequencia"]
+  },
+  "confronto": {
+   "nome": "Confronto",
+   "pede": {
+    "atuacao": 0.45,
+    "carisma": 0.25,
+    "estrutura": 0.3
+   },
+   "abordagens": ["closes", "plano_sequencia", "texto", "muitos_takes"]
+  },
+  "acao": {
+   "nome": "Ação",
+   "pede": {
+    "fisico": 0.35,
+    "v_acao": 0.35,
+    "tecnica": 0.3
+   },
+   "abordagens": ["pratico", "digital", "camera_mao", "grandioso"]
+  },
+  "perseguicao": {
+   "nome": "Perseguição",
+   "pede": {
+    "tecnica": 0.35,
+    "v_acao": 0.35,
+    "ritmo": 0.3
+   },
+   "abordagens": ["pratico", "camera_mao", "plano_sequencia", "digital"]
+  },
+  "luta": {
+   "nome": "Luta",
+   "pede": {
+    "fisico": 0.5,
+    "tecnica": 0.25,
+    "ritmo": 0.25
+   },
+   "abordagens": ["coreografia", "plano_sequencia", "camera_mao", "sugestao"]
+  },
+  "romance": {
+   "nome": "Romance",
+   "pede": {
+    "carisma": 0.4,
+    "quimica": 0.4,
+    "atuacao": 0.2
+   },
+   "abordagens": ["closes", "silencio", "improviso", "muitos_takes"]
+  },
+  "humor": {
+   "nome": "Humor",
+   "pede": {
+    "humor": 0.55,
+    "ritmo": 0.25,
+    "dialogos": 0.2
+   },
+   "abordagens": ["improviso", "texto", "muitos_takes", "plano_sequencia"]
+  },
+  "susto": {
+   "nome": "Susto",
+   "pede": {
+    "ritmo": 0.35,
+    "v_efeitos": 0.3,
+    "visao": 0.35
+   },
+   "abordagens": ["sugestao", "pratico", "digital", "silencio"]
+  },
+  "tensao": {
+   "nome": "Tensão",
+   "pede": {
+    "ritmo": 0.4,
+    "visao": 0.3,
+    "atuacao": 0.3
+   },
+   "abordagens": ["silencio", "closes", "sugestao", "plano_sequencia"]
+  },
+  "numero": {
+   "nome": "Número musical",
+   "pede": {
+    "voz": 0.45,
+    "v_musica": 0.35,
+    "tecnica": 0.2
+   },
+   "abordagens": ["coreografia", "plano_sequencia", "grandioso", "closes"]
+  },
+  "espetaculo": {
+   "nome": "Espetáculo",
+   "pede": {
+    "v_cenarios": 0.4,
+    "tecnica": 0.35,
+    "v_efeitos": 0.25
+   },
+   "abordagens": ["grandioso", "digital", "pratico", "plano_sequencia"]
+  },
+  "emocao": {
+   "nome": "Emoção",
+   "pede": {
+    "atuacao": 0.6,
+    "elenco": 0.25,
+    "v_musica": 0.15
+   },
+   "abordagens": ["closes", "silencio", "muitos_takes", "improviso"]
+  },
+  "revelacao": {
+   "nome": "Revelação",
+   "pede": {
+    "estrutura": 0.4,
+    "visao": 0.3,
+    "atuacao": 0.3
+   },
+   "abordagens": ["closes", "texto", "silencio", "sugestao"]
+  }
+ },
+ "abordagens": {
+  "texto": {
+   "nome": "Seguir o roteiro",
+   "desc": "Filma como está escrito. Seguro quando o texto é bom.",
+   "pede": {
+    "dialogos": 0.5,
+    "atuacao": 0.3,
+    "elenco": 0.2
+   },
+   "risco": 4,
+   "custo": 0,
+   "semanas": 0,
+   "critica": 0,
+   "publico": 0,
+   "desde": 0
+  },
+  "closes": {
+   "nome": "Rostos em close",
+   "desc": "A câmera cola em quem atua. Depende de quem está em cena.",
+   "pede": {
+    "atuacao": 0.6,
+    "foto": 0.25,
+    "elenco": 0.15
+   },
+   "risco": 5,
+   "custo": 0,
+   "semanas": 0,
+   "critica": 1,
+   "publico": 0,
+   "desde": 0
+  },
+  "improviso": {
+   "nome": "Soltar o elenco",
+   "desc": "Sem marcação. Pode virar ouro ou confusão.",
+   "pede": {
+    "versatilidade": 0.45,
+    "humor": 0.25,
+    "elenco": 0.3
+   },
+   "risco": 11,
+   "custo": 0,
+   "semanas": 0,
+   "critica": 1,
+   "publico": 2,
+   "desde": 0
+  },
+  "plano_sequencia": {
+   "nome": "Plano-sequência",
+   "desc": "Tudo em uma tomada só. A crítica adora, a equipe sua.",
+   "pede": {
+    "tecnica": 0.45,
+    "foto": 0.35,
+    "atuacao": 0.2
+   },
+   "risco": 10,
+   "custo": 0.012,
+   "semanas": 0,
+   "critica": 4,
+   "publico": 0,
+   "desde": 0
+  },
+  "muitos_takes": {
+   "nome": "Repetir até acertar",
+   "desc": "Dezenas de tomadas. Custa dias e paciência.",
+   "pede": {
+    "visao": 0.5,
+    "atuacao": 0.35,
+    "elenco": 0.15
+   },
+   "risco": 3,
+   "custo": 0.025,
+   "semanas": 1,
+   "critica": 2,
+   "publico": 0,
+   "desde": 0
+  },
+  "camera_mao": {
+   "nome": "Câmera na mão",
+   "desc": "Nervosa, barata e por perto.",
+   "pede": {
+    "foto": 0.4,
+    "ritmo": 0.4,
+    "fisico": 0.2
+   },
+   "risco": 8,
+   "custo": 0,
+   "semanas": 0,
+   "critica": 1,
+   "publico": 0,
+   "desde": 1955
+  },
+  "pratico": {
+   "nome": "Dublês e efeitos práticos",
+   "desc": "Tudo de verdade diante da câmera.",
+   "pede": {
+    "fisico": 0.3,
+    "v_acao": 0.4,
+    "tecnica": 0.3
+   },
+   "risco": 7,
+   "custo": 0.035,
+   "semanas": 0,
+   "critica": 1,
+   "publico": 3,
+   "desde": 0
+  },
+  "digital": {
+   "nome": "Efeitos digitais",
+   "desc": "O que não existe entra na pós.",
+   "pede": {
+    "v_efeitos": 0.6,
+    "tecnica": 0.4
+   },
+   "risco": 7,
+   "custo": 0.035,
+   "semanas": 0,
+   "critica": -2,
+   "publico": 3,
+   "desde": 1991
+  },
+  "sugestao": {
+   "nome": "Sugerir, quase não mostrar",
+   "desc": "O público imagina o resto.",
+   "pede": {
+    "visao": 0.4,
+    "v_musica": 0.3,
+    "foto": 0.3
+   },
+   "risco": 7,
+   "custo": 0,
+   "semanas": 0,
+   "critica": 4,
+   "publico": -2,
+   "desde": 0
+  },
+  "coreografia": {
+   "nome": "Coreografia ensaiada",
+   "desc": "Semanas de ensaio para parecer fácil.",
+   "pede": {
+    "fisico": 0.3,
+    "voz": 0.2,
+    "tecnica": 0.25,
+    "v_musica": 0.25
+   },
+   "risco": 5,
+   "custo": 0.02,
+   "semanas": 0,
+   "critica": 1,
+   "publico": 2,
+   "desde": 0
+  },
+  "grandioso": {
+   "nome": "Plano geral com multidão",
+   "desc": "Centenas de figurantes e um horizonte.",
+   "pede": {
+    "v_cenarios": 0.5,
+    "tecnica": 0.3,
+    "foto": 0.2
+   },
+   "risco": 6,
+   "custo": 0.04,
+   "semanas": 0,
+   "critica": 1,
+   "publico": 3,
+   "desde": 0
+  },
+  "silencio": {
+   "nome": "Quase sem falas",
+   "desc": "Imagem, som e respiração.",
+   "pede": {
+    "atuacao": 0.4,
+    "foto": 0.3,
+    "v_musica": 0.3
+   },
+   "risco": 6,
+   "custo": 0,
+   "semanas": 0,
+   "critica": 3,
+   "publico": -1,
+   "desde": 0
+  }
+ },
+ "cenas": [
+  {
+   "id": "abertura_acao",
+   "generos": ["acao", "aventura", "policial"],
+   "slot": [
+    0
+   ],
+   "tipo": "acao",
+   "set": "rua",
+   "noite": true,
+   "ext": true,
+   "quem": ["P", "X"],
+   "nome": "Abertura a mil",
+   "texto": "{P} entra em cena no meio de um serviço que já deu errado."
+  },
+  {
+   "id": "abertura_calma",
+   "generos": ["drama", "romance", "historico"],
+   "slot": [
+    0
+   ],
+   "tipo": "emocao",
+   "set": "sala",
+   "noite": false,
+   "ext": false,
+   "quem": ["P"],
+   "nome": "Uma manhã comum",
+   "texto": "{P} começa o dia sem saber que é o último assim."
+  },
+  {
+   "id": "abertura_susto",
+   "generos": ["terror", "suspense"],
+   "slot": [
+    0
+   ],
+   "tipo": "susto",
+   "set": "corredor",
+   "noite": true,
+   "ext": false,
+   "quem": ["S"],
+   "nome": "O primeiro aviso",
+   "texto": "{S} percebe tarde demais que não está só."
+  },
+  {
+   "id": "abertura_mundo",
+   "generos": ["ficcao", "fantasia", "aventura"],
+   "slot": [
+    0
+   ],
+   "tipo": "espetaculo",
+   "set": "horizonte",
+   "noite": false,
+   "ext": true,
+   "quem": ["P", "X"],
+   "nome": "Um mundo inteiro",
+   "texto": "A câmera atravessa o cenário até encontrar {P}."
+  },
+  {
+   "id": "abertura_numero",
+   "generos": ["musical"],
+   "slot": [
+    0
+   ],
+   "tipo": "numero",
+   "set": "teatro",
+   "noite": true,
+   "ext": false,
+   "quem": ["P", "X"],
+   "nome": "Número de abertura",
+   "texto": "O elenco inteiro apresenta a cidade em uma canção."
+  },
+  {
+   "id": "abertura_humor",
+   "generos": ["comedia", "romance"],
+   "slot": [
+    0
+   ],
+   "tipo": "humor",
+   "set": "escritorio",
+   "noite": false,
+   "ext": false,
+   "quem": ["P", "S"],
+   "nome": "O pior dia possível",
+   "texto": "{P} consegue piorar uma segunda-feira que já era ruim."
+  },
+  {
+   "id": "encontro",
+   "generos": ["romance", "comedia", "musical", "drama"],
+   "slot": [
+    1
+   ],
+   "tipo": "romance",
+   "set": "cafe",
+   "noite": false,
+   "ext": false,
+   "quem": ["P", "C"],
+   "nome": "O encontro",
+   "texto": "{P} e {C} disputam a última mesa e perdem o rumo."
+  },
+  {
+   "id": "chamado",
+   "generos": ["acao", "aventura", "policial", "ficcao", "fantasia"],
+   "slot": [
+    1
+   ],
+   "tipo": "dialogo",
+   "set": "escritorio",
+   "noite": true,
+   "ext": false,
+   "quem": ["P", "S"],
+   "nome": "A proposta",
+   "texto": "{S} põe a missão na mesa. {P} diz não. Por enquanto."
+  },
+  {
+   "id": "carta",
+   "generos": ["drama", "historico", "suspense"],
+   "slot": [
+    1
+   ],
+   "tipo": "revelacao",
+   "set": "quarto",
+   "noite": true,
+   "ext": false,
+   "quem": ["P"],
+   "nome": "A carta",
+   "texto": "{P} lê a mesma página três vezes."
+  },
+  {
+   "id": "porta",
+   "generos": ["terror", "suspense", "fantasia"],
+   "slot": [
+    1
+   ],
+   "tipo": "tensao",
+   "set": "corredor",
+   "noite": true,
+   "ext": false,
+   "quem": ["P"],
+   "nome": "A porta que não existia",
+   "texto": "{P} encosta o ouvido na madeira. Do outro lado, alguém faz o mesmo."
+  },
+  {
+   "id": "interrogatorio",
+   "generos": ["policial", "suspense"],
+   "slot": [
+    1,
+    2
+   ],
+   "tipo": "confronto",
+   "set": "delegacia",
+   "noite": true,
+   "ext": false,
+   "quem": ["P", "A"],
+   "nome": "Interrogatório",
+   "texto": "{A} responde a tudo sorrindo. {P} percebe que é o contrário."
+  },
+  {
+   "id": "familia_mesa",
+   "generos": ["drama", "comedia", "historico", "romance"],
+   "slot": [
+    2
+   ],
+   "tipo": "dialogo",
+   "set": "cozinha",
+   "noite": true,
+   "ext": false,
+   "quem": ["P", "C", "S"],
+   "nome": "Jantar em família",
+   "texto": "O jantar esfria enquanto {P} e {S} dizem o que nunca disseram."
+  },
+  {
+   "id": "treino",
+   "generos": ["acao", "aventura", "fantasia", "musical"],
+   "slot": [
+    2
+   ],
+   "tipo": "acao",
+   "set": "patio",
+   "noite": false,
+   "ext": true,
+   "quem": ["P", "C"],
+   "nome": "O treino",
+   "texto": "{C} derruba {P} pela décima vez. Na décima primeira, não."
+  },
+  {
+   "id": "bar_briga",
+   "generos": ["acao", "policial", "comedia", "aventura"],
+   "slot": [
+    2,
+    3
+   ],
+   "tipo": "luta",
+   "set": "bar",
+   "noite": true,
+   "ext": false,
+   "quem": ["P", "X"],
+   "nome": "Briga de bar",
+   "texto": "Uma cadeira, um espelho e {P} no lugar errado."
+  },
+  {
+   "id": "planejamento",
+   "generos": ["policial", "comedia", "aventura"],
+   "slot": [
+    2
+   ],
+   "tipo": "dialogo",
+   "set": "galpao",
+   "noite": true,
+   "ext": false,
+   "quem": ["P", "C", "S"],
+   "nome": "O plano",
+   "texto": "{P} explica o golpe numa maquete feita de caixas de fósforo."
+  },
+  {
+   "id": "laboratorio",
+   "generos": ["ficcao", "terror", "suspense"],
+   "slot": [
+    2
+   ],
+   "tipo": "revelacao",
+   "set": "laboratorio",
+   "noite": true,
+   "ext": false,
+   "quem": ["P", "S"],
+   "nome": "O resultado",
+   "texto": "{S} mostra o exame. {P} pede para repetir."
+  },
+  {
+   "id": "passeio",
+   "generos": ["romance", "musical", "comedia"],
+   "slot": [
+    2
+   ],
+   "tipo": "romance",
+   "set": "praia",
+   "noite": false,
+   "ext": true,
+   "quem": ["P", "C"],
+   "nome": "Um dia sem relógio",
+   "texto": "{P} e {C} perdem o ônibus de propósito."
+  },
+  {
+   "id": "ensaio",
+   "generos": ["musical", "drama"],
+   "slot": [
+    2
+   ],
+   "tipo": "numero",
+   "set": "palco",
+   "noite": false,
+   "ext": false,
+   "quem": ["P", "C"],
+   "nome": "O ensaio",
+   "texto": "{P} erra a entrada até {C} fechar a partitura e cantar junto."
+  },
+  {
+   "id": "exploracao",
+   "generos": ["aventura", "ficcao", "fantasia", "terror"],
+   "slot": [
+    2,
+    3
+   ],
+   "tipo": "espetaculo",
+   "set": "ruinas",
+   "noite": false,
+   "ext": true,
+   "quem": ["P", "C", "S"],
+   "nome": "Lugar proibido",
+   "texto": "A tocha de {P} ilumina o que ninguém via há séculos."
+  },
+  {
+   "id": "feira",
+   "generos": ["historico", "fantasia", "aventura"],
+   "slot": [
+    2
+   ],
+   "tipo": "humor",
+   "set": "mercado",
+   "noite": false,
+   "ext": true,
+   "quem": ["P", "S", "X"],
+   "nome": "Mercado cheio",
+   "texto": "{P} tenta passar despercebido vestido de vendedor de tapetes."
+  },
+  {
+   "id": "baile",
+   "generos": ["romance", "historico", "musical"],
+   "slot": [
+    3
+   ],
+   "tipo": "romance",
+   "set": "salao",
+   "noite": true,
+   "ext": false,
+   "quem": ["P", "C", "X"],
+   "nome": "O baile",
+   "texto": "{P} atravessa o salão. A orquestra percebe antes de {C}."
+  },
+  {
+   "id": "perseguicao",
+   "generos": ["acao", "policial", "aventura", "suspense"],
+   "slot": [
+    3,
+    5
+   ],
+   "tipo": "perseguicao",
+   "set": "rua",
+   "noite": true,
+   "ext": true,
+   "quem": ["P", "A", "X"],
+   "nome": "Perseguição",
+   "texto": "{P} troca de carro duas vezes sem parar nenhum."
+  },
+  {
+   "id": "telhados",
+   "generos": ["acao", "policial", "aventura"],
+   "slot": [
+    3,
+    5
+   ],
+   "tipo": "perseguicao",
+   "set": "telhado",
+   "noite": true,
+   "ext": true,
+   "quem": ["P", "A"],
+   "nome": "Pelos telhados",
+   "texto": "{P} salta. {A} para na beirada e aplaude."
+  },
+  {
+   "id": "casa_escura",
+   "generos": ["terror"],
+   "slot": [
+    3,
+    4
+   ],
+   "tipo": "susto",
+   "set": "porao",
+   "noite": true,
+   "ext": false,
+   "quem": ["P", "C"],
+   "nome": "O porão",
+   "texto": "A lanterna de {P} falha três vezes. Na terceira, há mais alguém."
+  },
+  {
+   "id": "sessao",
+   "generos": ["terror", "fantasia"],
+   "slot": [
+    3
+   ],
+   "tipo": "tensao",
+   "set": "sala",
+   "noite": true,
+   "ext": false,
+   "quem": ["P", "C", "S"],
+   "nome": "A mesa de sete lugares",
+   "texto": "São seis pessoas. {P} conta de novo."
+  },
+  {
+   "id": "tribunal",
+   "generos": ["drama", "policial", "historico"],
+   "slot": [
+    3,
+    5
+   ],
+   "tipo": "confronto",
+   "set": "tribunal",
+   "noite": false,
+   "ext": false,
+   "quem": ["P", "A", "X"],
+   "nome": "O tribunal",
+   "texto": "{P} faz a única pergunta que não estava combinada."
+  },
+  {
+   "id": "duelo_verbal",
+   "generos": ["suspense", "drama", "historico", "policial"],
+   "slot": [
+    3
+   ],
+   "tipo": "confronto",
+   "set": "restaurante",
+   "noite": true,
+   "ext": false,
+   "quem": ["P", "A"],
+   "nome": "Jantar com o inimigo",
+   "texto": "{A} pede a conta de {P}. A conversa acabou antes da sobremesa."
+  },
+  {
+   "id": "nave",
+   "generos": ["ficcao"],
+   "slot": [
+    3,
+    4
+   ],
+   "tipo": "tensao",
+   "set": "nave",
+   "noite": true,
+   "ext": false,
+   "quem": ["P", "C"],
+   "nome": "Ar para seis horas",
+   "texto": "{P} desliga os alarmes para conseguir pensar."
+  },
+  {
+   "id": "batalha",
+   "generos": ["historico", "fantasia", "aventura"],
+   "slot": [
+    3,
+    5
+   ],
+   "tipo": "espetaculo",
+   "set": "campo",
+   "noite": false,
+   "ext": true,
+   "quem": ["P", "A", "X"],
+   "nome": "A batalha",
+   "texto": "Duas linhas se olham na neblina. {P} dá o primeiro passo."
+  },
+  {
+   "id": "mentira",
+   "generos": ["comedia", "romance"],
+   "slot": [
+    3
+   ],
+   "tipo": "humor",
+   "set": "salao",
+   "noite": true,
+   "ext": false,
+   "quem": ["P", "C", "S", "X"],
+   "nome": "A mentira cresce",
+   "texto": "{P} faz um brinde para uma pessoa que não existe."
+  },
+  {
+   "id": "hospital",
+   "generos": ["drama", "romance"],
+   "slot": [
+    4
+   ],
+   "tipo": "emocao",
+   "set": "hospital",
+   "noite": true,
+   "ext": false,
+   "quem": ["P", "C"],
+   "nome": "Sala de espera",
+   "texto": "{P} segura dois cafés. Um esfria."
+  },
+  {
+   "id": "despedida",
+   "generos": ["drama", "romance", "historico", "aventura"],
+   "slot": [
+    4,
+    6
+   ],
+   "tipo": "emocao",
+   "set": "estacao",
+   "noite": false,
+   "ext": true,
+   "quem": ["P", "C"],
+   "nome": "A estação",
+   "texto": "O trem parte. {P} não corre. Dessa vez, só olha."
+  },
+  {
+   "id": "traicao",
+   "generos": ["acao", "policial", "suspense", "historico", "fantasia"],
+   "slot": [
+    4
+   ],
+   "tipo": "revelacao",
+   "set": "galpao",
+   "noite": true,
+   "ext": false,
+   "quem": ["P", "S", "A"],
+   "nome": "A traição",
+   "texto": "{S} baixa os olhos antes de {A} entrar."
+  },
+  {
+   "id": "chuva_solo",
+   "generos": ["drama", "musical", "romance"],
+   "slot": [
+    4
+   ],
+   "tipo": "emocao",
+   "set": "rua",
+   "noite": true,
+   "ext": true,
+   "quem": ["P"],
+   "nome": "Chuva",
+   "texto": "{P} fecha o guarda-chuva e continua andando."
+  },
+  {
+   "id": "voz_perdida",
+   "generos": ["musical"],
+   "slot": [
+    4
+   ],
+   "tipo": "tensao",
+   "set": "camarim",
+   "noite": true,
+   "ext": false,
+   "quem": ["P", "C"],
+   "nome": "O camarim",
+   "texto": "{P} tira a maquiagem devagar. {C} apaga a luz do espelho."
+  },
+  {
+   "id": "espelho",
+   "generos": ["suspense", "terror", "ficcao", "drama"],
+   "slot": [
+    4
+   ],
+   "tipo": "tensao",
+   "set": "banheiro",
+   "noite": true,
+   "ext": false,
+   "quem": ["P"],
+   "nome": "O espelho",
+   "texto": "{P} olha o reflexo um segundo a mais do que devia."
+  },
+  {
+   "id": "fundo_poco",
+   "generos": ["comedia"],
+   "slot": [
+    4
+   ],
+   "tipo": "humor",
+   "set": "delegacia",
+   "noite": false,
+   "ext": false,
+   "quem": ["P", "S"],
+   "nome": "Uma cela, um smoking",
+   "texto": "{P} explica a história inteira ao delegado, que toma nota de receita."
+  },
+  {
+   "id": "memoria",
+   "generos": ["ficcao", "romance", "drama"],
+   "slot": [
+    4
+   ],
+   "tipo": "emocao",
+   "set": "praia",
+   "noite": false,
+   "ext": true,
+   "quem": ["P", "C"],
+   "nome": "Uma lembrança emprestada",
+   "texto": "{P} revive um dia que foi de outra pessoa."
+  },
+  {
+   "id": "cofre",
+   "generos": ["policial", "comedia", "acao"],
+   "slot": [
+    5
+   ],
+   "tipo": "tensao",
+   "set": "cofre",
+   "noite": true,
+   "ext": false,
+   "quem": ["P", "C", "S"],
+   "nome": "O cofre",
+   "texto": "Onze segundos. {P} usa dez."
+  },
+  {
+   "id": "confronto_final",
+   "generos": ["acao", "policial", "aventura", "fantasia", "ficcao"],
+   "slot": [
+    5
+   ],
+   "tipo": "luta",
+   "set": "telhado",
+   "noite": true,
+   "ext": true,
+   "quem": ["P", "A"],
+   "nome": "Confronto final",
+   "texto": "{P} e {A} sabem o próximo golpe um do outro."
+  },
+  {
+   "id": "ritual",
+   "generos": ["terror", "fantasia"],
+   "slot": [
+    5
+   ],
+   "tipo": "espetaculo",
+   "set": "igreja",
+   "noite": true,
+   "ext": false,
+   "quem": ["P", "A", "X"],
+   "nome": "O ritual",
+   "texto": "As velas acendem sozinhas. {P} não corre."
+  },
+  {
+   "id": "apresentacao",
+   "generos": ["musical", "comedia"],
+   "slot": [
+    5
+   ],
+   "tipo": "numero",
+   "set": "teatro",
+   "noite": true,
+   "ext": false,
+   "quem": ["P", "C", "X"],
+   "nome": "A grande noite",
+   "texto": "{P} entra sem orquestra. A plateia faz o compasso."
+  },
+  {
+   "id": "declaracao",
+   "generos": ["romance", "comedia"],
+   "slot": [
+    5
+   ],
+   "tipo": "romance",
+   "set": "aeroporto",
+   "noite": false,
+   "ext": false,
+   "quem": ["P", "C", "X"],
+   "nome": "Portão 9",
+   "texto": "{P} interrompe a chamada de embarque."
+  },
+  {
+   "id": "cerco",
+   "generos": ["historico", "acao", "ficcao"],
+   "slot": [
+    5
+   ],
+   "tipo": "espetaculo",
+   "set": "castelo",
+   "noite": false,
+   "ext": true,
+   "quem": ["P", "A", "X"],
+   "nome": "O cerco",
+   "texto": "Os portões cedem e {P} ainda está do lado de fora."
+  },
+  {
+   "id": "confissao",
+   "generos": ["suspense", "policial", "drama"],
+   "slot": [
+    5
+   ],
+   "tipo": "revelacao",
+   "set": "sala",
+   "noite": true,
+   "ext": false,
+   "quem": ["P", "A"],
+   "nome": "A última versão",
+   "texto": "{A} conta tudo de novo. Falta uma palavra, e {P} ouviu."
+  },
+  {
+   "id": "discurso",
+   "generos": ["historico", "drama"],
+   "slot": [
+    5
+   ],
+   "tipo": "dialogo",
+   "set": "parlamento",
+   "noite": false,
+   "ext": false,
+   "quem": ["P", "X"],
+   "nome": "O discurso",
+   "texto": "{P} rasga o papel e fala."
+  },
+  {
+   "id": "contato",
+   "generos": ["ficcao", "fantasia"],
+   "slot": [
+    5
+   ],
+   "tipo": "espetaculo",
+   "set": "nave",
+   "noite": true,
+   "ext": false,
+   "quem": ["P", "C"],
+   "nome": "O contato",
+   "texto": "{P} estende a mão. A luz responde."
+  },
+  {
+   "id": "decolagem",
+   "generos": ["ficcao", "aventura"],
+   "slot": [
+    5
+   ],
+   "tipo": "acao",
+   "set": "horizonte",
+   "noite": false,
+   "ext": true,
+   "quem": ["P", "C", "A"],
+   "nome": "Fuga",
+   "texto": "A pista acaba antes de a nave subir."
+  },
+  {
+   "id": "final_aberto",
+   "generos": ["drama", "suspense", "ficcao", "terror"],
+   "slot": [
+    6
+   ],
+   "tipo": "tensao",
+   "set": "horizonte",
+   "noite": false,
+   "ext": true,
+   "quem": ["P"],
+   "nome": "O último plano",
+   "texto": "{P} para na porta. A câmera não diz se entra."
+  },
+  {
+   "id": "final_festa",
+   "generos": ["comedia", "musical", "romance"],
+   "slot": [
+    6
+   ],
+   "tipo": "humor",
+   "set": "patio",
+   "noite": false,
+   "ext": true,
+   "quem": ["P", "C", "S", "X"],
+   "nome": "A festa",
+   "texto": "O bolo cai. Ninguém liga."
+  },
+  {
+   "id": "final_heroi",
+   "generos": ["acao", "aventura", "fantasia", "historico"],
+   "slot": [
+    6
+   ],
+   "tipo": "emocao",
+   "set": "horizonte",
+   "noite": false,
+   "ext": true,
+   "quem": ["P", "C"],
+   "nome": "A volta",
+   "texto": "{P} entrega o que prometeu e vai embora antes da banda."
+  },
+  {
+   "id": "final_delegacia",
+   "generos": ["policial"],
+   "slot": [
+    6
+   ],
+   "tipo": "dialogo",
+   "set": "rua",
+   "noite": true,
+   "ext": true,
+   "quem": ["P", "S"],
+   "nome": "Fim de turno",
+   "texto": "{P} deixa o distintivo na mesa e leva a planta."
+  },
+  {
+   "id": "final_susto",
+   "generos": ["terror"],
+   "slot": [
+    6
+   ],
+   "tipo": "susto",
+   "set": "quarto",
+   "noite": true,
+   "ext": false,
+   "quem": ["C"],
+   "nome": "Só mais um",
+   "texto": "{C} apaga a luz. A cadeira de balanço continua."
+  }
+ ],
+ "tracos": {
+  "valente": {
+   "nome": "Valente",
+   "pede": {
+    "fisico": 0.15,
+    "carisma": 0.1
+   }
+  },
+  "sarcastico": {
+   "nome": "Sarcástico",
+   "pede": {
+    "humor": 0.25
+   }
+  },
+  "fragil": {
+   "nome": "Frágil",
+   "pede": {
+    "atuacao": 0.2
+   }
+  },
+  "sedutor": {
+   "nome": "Sedutor",
+   "pede": {
+    "carisma": 0.25
+   }
+  },
+  "misterioso": {
+   "nome": "Misterioso",
+   "pede": {
+    "atuacao": 0.1,
+    "carisma": 0.1
+   }
+  },
+  "brutal": {
+   "nome": "Brutal",
+   "pede": {
+    "fisico": 0.25
+   }
+  },
+  "genial": {
+   "nome": "Genial",
+   "pede": {
+    "atuacao": 0.15,
+    "versatilidade": 0.1
+   }
+  },
+  "desastrado": {
+   "nome": "Atrapalhado",
+   "pede": {
+    "humor": 0.25
+   }
+  },
+  "elegante": {
+   "nome": "Elegante",
+   "pede": {
+    "carisma": 0.2
+   }
+  },
+  "obcecado": {
+   "nome": "Obcecado",
+   "pede": {
+    "atuacao": 0.2,
+    "versatilidade": 0.1
+   }
+  },
+  "ingenuo": {
+   "nome": "Ingênuo",
+   "pede": {
+    "versatilidade": 0.15
+   }
+  },
+  "cansado": {
+   "nome": "Cansado do mundo",
+   "pede": {
+    "atuacao": 0.2
+   }
+  },
+  "cantor": {
+   "nome": "Canta em cena",
+   "pede": {
+    "voz": 0.35
+   }
+  },
+  "lutador": {
+   "nome": "Luta em cena",
+   "pede": {
+    "fisico": 0.35
+   }
+  },
+  "duplo": {
+   "nome": "Leva vida dupla",
+   "pede": {
+    "versatilidade": 0.3
+   }
+  },
+  "lider": {
+   "nome": "Líder nato",
+   "pede": {
+    "carisma": 0.2
+   }
+  }
+ },
+ "tracos_genero": {
+  "acao": ["valente", "brutal", "lutador", "lider", "sarcastico", "cansado"],
+  "aventura": ["valente", "sarcastico", "lider", "ingenuo", "misterioso"],
+  "comedia": ["desastrado", "sarcastico", "ingenuo", "elegante", "obcecado"],
+  "drama": ["fragil", "cansado", "obcecado", "genial", "duplo"],
+  "romance": ["sedutor", "elegante", "ingenuo", "fragil", "sarcastico"],
+  "suspense": ["misterioso", "obcecado", "duplo", "genial", "fragil"],
+  "terror": ["fragil", "misterioso", "obcecado", "ingenuo", "duplo"],
+  "ficcao": ["genial", "lider", "obcecado", "cansado", "duplo"],
+  "fantasia": ["valente", "misterioso", "ingenuo", "lider", "lutador"],
+  "musical": ["cantor", "sedutor", "ingenuo", "elegante", "desastrado"],
+  "policial": ["cansado", "duplo", "brutal", "elegante", "sarcastico", "genial"],
+  "historico": ["lider", "elegante", "obcecado", "cansado", "valente"]
+ },
+ "publicos": {
+  "livre": {
+   "nome": "Livre",
+   "alcance": 1.06,
+   "desc": "crianças entram, violência não"
+  },
+  "12": {
+   "nome": "12 anos",
+   "alcance": 1.0,
+   "desc": "o maior público possível para aventura e ação"
+  },
+  "16": {
+   "nome": "16 anos",
+   "alcance": 0.9,
+   "desc": "mais liberdade para o suspense e o drama"
+  },
+  "18": {
+   "nome": "18 anos",
+   "alcance": 0.76,
+   "desc": "nenhum corte, público menor, crítica mais interessada"
+  }
+ },
+ "origens": {
+  "original": {
+   "nome": "Ideia original",
+   "original": 0,
+   "comercial": 0
+  },
+  "livro": {
+   "nome": "Adaptação de romance",
+   "original": -14,
+   "comercial": 8
+  },
+  "peca": {
+   "nome": "Adaptação de peça",
+   "original": -10,
+   "comercial": -2
+  },
+  "quadrinhos": {
+   "nome": "Adaptação de quadrinhos",
+   "original": -12,
+   "comercial": 14
+  },
+  "fatos": {
+   "nome": "Inspirado em fatos",
+   "original": -6,
+   "comercial": 4
+  },
+  "conto": {
+   "nome": "Adaptação de conto",
+   "original": -6,
+   "comercial": 0
+  },
+  "jogo": {
+   "nome": "Adaptação de jogo",
+   "original": -18,
+   "comercial": 12
+  },
+  "radio": {
+   "nome": "Adaptação de novela de rádio",
+   "original": -10,
+   "comercial": 8
+  }
+ }
+}

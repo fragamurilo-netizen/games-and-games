@@ -1,0 +1,74 @@
+name: Verificar Filmdom
+# Em cada PR que mexa no jogo: dados, scripts, regras e telas. Passando, gera o executável de Windows,
+# que fica 14 dias na página da execução para baixar e jogar.
+on:
+  pull_request:
+    paths: ['claquete/**', '.github/workflows/verificar-claquete.yml']
+  push:
+    branches: [main]
+    paths: ['claquete/**', '.github/workflows/verificar-claquete.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: verificar-claquete-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verificar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: claquete
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            claquete
+            .github
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.local/bin/godot
+            ~/.local/share/godot/export_templates
+          key: godot-4.7.2-claquete-windows
+      - name: Tela virtual
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0
+      - name: Dados, scripts, regras e telas
+        run: bash tools/ci.sh
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: telas
+          path: claquete/build/telas
+          retention-days: 14
+      - name: Executável de Windows
+        run: bash tools/exportar.sh
+      - uses: actions/upload-artifact@v5
+        with:
+          name: Filmdom-Windows
+          path: claquete/build/windows
+          retention-days: 14
+  testar-windows:
+    needs: verificar
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: Filmdom-Windows
+          path: teste
+      - name: Abrir o executável exportado e testar a carreira no Windows
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($grupo in @('diretoria', 'fundador', 'direcao', 'mercado')) {
+            $log = Join-Path $env:RUNNER_TEMP "claquete-$grupo.log"
+            $proc = Start-Process -FilePath .\teste\Filmdom.exe -ArgumentList "--headless --log-file `"$log`" -- --tool=teste --so=$grupo" -PassThru -Wait
+            $texto = Get-Content -LiteralPath $log -Raw
+            Write-Output $texto
+            if ($proc.ExitCode -ne 0 -or $texto -match 'SCRIPT ERROR|FALHOU|^ERROR:' -or $texto -notmatch ', 0 falhas') {
+              throw "Falha no grupo $grupo, código $($proc.ExitCode)"
+            }
+          }

@@ -1,0 +1,9038 @@
+{
+ "paletas": {
+  "brasa": [
+   "Brasa",
+   [
+    "1a1014",
+    "7a2b1d",
+    "f6c26b",
+    "ef5a24"
+   ],
+   [
+    "acao",
+    "terror",
+    "policial",
+    "aventura"
+   ],
+   1920,
+   2027
+  ],
+  "azul_laranja": [
+   "Azul e laranja",
+   [
+    "0d1b2a",
+    "1f5673",
+    "f7d9a6",
+    "f28a2e"
+   ],
+   [
+    "acao",
+    "ficcao",
+    "aventura"
+   ],
+   1984,
+   2027
+  ],
+  "noite": [
+   "Noite clara",
+   [
+    "0f1626",
+    "33477a",
+    "e8e3d3",
+    "e0a63a"
+   ],
+   [
+    "suspense",
+    "policial",
+    "drama",
+    "romance"
+   ],
+   1930,
+   2027
+  ],
+  "sangue": [
+   "Sangue",
+   [
+    "0c0a0c",
+    "4a141b",
+    "e9dccb",
+    "c1121f"
+   ],
+   [
+    "terror",
+    "suspense",
+    "policial"
+   ],
+   1920,
+   2027
+  ],
+  "pastel": [
+   "Pastel",
+   [
+    "4a3b52",
+    "e7a6a1",
+    "fbf1e3",
+    "e4574c"
+   ],
+   [
+    "comedia",
+    "romance",
+    "musical"
+   ],
+   1950,
+   2027
+  ],
+  "verao": [
+   "Sol de verão",
+   [
+    "2a2d5b",
+    "f4a12c",
+    "fff2cf",
+    "e6413a"
+   ],
+   [
+    "comedia",
+    "aventura",
+    "musical"
+   ],
+   1935,
+   2027
+  ],
+  "ouro": [
+   "Ouro velho",
+   [
+    "1d1710",
+    "6e5327",
+    "f0dfb8",
+    "d3a03b"
+   ],
+   [
+    "historico",
+    "fantasia",
+    "drama",
+    "aventura"
+   ],
+   1920,
+   2027
+  ],
+  "neon": [
+   "Néon",
+   [
+    "120a2a",
+    "4b1c7d",
+    "8ef6ff",
+    "ff2e93"
+   ],
+   [
+    "ficcao",
+    "acao",
+    "musical"
+   ],
+   1980,
+   2027
+  ],
+  "gelo": [
+   "Gelo",
+   [
+    "0e2230",
+    "4f8ba6",
+    "eaf6fb",
+    "8fd3e8"
+   ],
+   [
+    "drama",
+    "suspense",
+    "ficcao"
+   ],
+   1955,
+   2027
+  ],
+  "musgo": [
+   "Musgo",
+   [
+    "10180f",
+    "3f5a36",
+    "e7e3c4",
+    "c7a33a"
+   ],
+   [
+    "fantasia",
+    "terror",
+    "aventura",
+    "historico"
+   ],
+   1940,
+   2027
+  ],
+  "sepia": [
+   "Sépia",
+   [
+    "2a1c12",
+    "8c6a45",
+    "f2e4c7",
+    "b5452c"
+   ],
+   [
+    "historico",
+    "drama",
+    "romance",
+    "aventura"
+   ],
+   1920,
+   1962
+  ],
+  "dois_tons": [
+   "Vermelho e preto",
+   [
+    "111111",
+    "8d1b1b",
+    "f5efe2",
+    "d92b2b"
+   ],
+   [
+    "suspense",
+    "policial",
+    "acao",
+    "terror"
+   ],
+   1920,
+   2027
+  ],
+  "tres_tintas": [
+   "Três tintas",
+   [
+    "14213d",
+    "2f6f8f",
+    "f6ecd2",
+    "e4572e"
+   ],
+   [
+    "drama",
+    "suspense",
+    "comedia",
+    "aventura",
+    "romance"
+   ],
+   1925,
+   1978
+  ],
+  "menta": [
+   "Menta",
+   [
+    "1f3d3a",
+    "69b7a0",
+    "f7f3e3",
+    "ef7b5a"
+   ],
+   [
+    "comedia",
+    "romance",
+    "drama",
+    "fantasia"
+   ],
+   1948,
+   2027
+  ],
+  "choque": [
+   "Rosa choque",
+   [
+    "2b1037",
+    "b83280",
+    "ffe3ec",
+    "ff5d8f"
+   ],
+   [
+    "romance",
+    "musical",
+    "comedia"
+   ],
+   1964,
+   2027
+  ],
+  "ceu": [
+   "Céu aberto",
+   [
+    "173a5e",
+    "5fb0e5",
+    "fdf6e0",
+    "ffb627"
+   ],
+   [
+    "aventura",
+    "comedia",
+    "fantasia"
+   ],
+   1938,
+   2027
+  ],
+  "poeira": [
+   "Poeira",
+   [
+    "3a1f14",
+    "b5622e",
+    "f7dcae",
+    "e8a03c"
+   ],
+   [
+    "aventura",
+    "historico",
+    "acao",
+    "drama"
+   ],
+   1930,
+   2027
+  ],
+  "crepusculo": [
+   "Crepúsculo",
+   [
+    "1f1a3d",
+    "7a5ea8",
+    "fbe2d0",
+    "f2937a"
+   ],
+   [
+    "romance",
+    "fantasia",
+    "drama",
+    "ficcao"
+   ],
+   1960,
+   2027
+  ],
+  "pb": [
+   "Preto e branco",
+   [
+    "0e0e0e",
+    "5c5c5c",
+    "f4f2ec",
+    "bdbab2"
+   ],
+   [
+    "drama",
+    "policial",
+    "suspense"
+   ],
+   1920,
+   2027
+  ],
+  "pb_vermelho": [
+   "Preto, branco e vermelho",
+   [
+    "0e0e0e",
+    "6a6a6a",
+    "f4f2ec",
+    "d01f27"
+   ],
+   [
+    "policial",
+    "suspense",
+    "terror",
+    "drama"
+   ],
+   1925,
+   2027
+  ],
+  "tropical": [
+   "Tropical",
+   [
+    "0d3b2e",
+    "1d8a5f",
+    "fff3c4",
+    "ff7a2f"
+   ],
+   [
+    "aventura",
+    "comedia",
+    "musical"
+   ],
+   1940,
+   2027
+  ],
+  "anos70": [
+   "Anos 70",
+   [
+    "3b2314",
+    "b5651d",
+    "f6e2b3",
+    "e0892b"
+   ],
+   [
+    "drama",
+    "acao",
+    "policial",
+    "comedia"
+   ],
+   1964,
+   1984
+  ],
+  "concreto": [
+   "Concreto",
+   [
+    "1c1f24",
+    "5e6772",
+    "e6e8ea",
+    "e0c341"
+   ],
+   [
+    "suspense",
+    "drama",
+    "ficcao",
+    "policial",
+    "acao"
+   ],
+   1968,
+   2027
+  ],
+  "indigo": [
+   "Índigo",
+   [
+    "0a1033",
+    "2b3fa0",
+    "d9e4ff",
+    "ffcf3f"
+   ],
+   [
+    "ficcao",
+    "fantasia",
+    "musical",
+    "aventura"
+   ],
+   1950,
+   2027
+  ],
+  "grena": [
+   "Grená e creme",
+   [
+    "2a0f14",
+    "7c2136",
+    "f5e6cf",
+    "d8973c"
+   ],
+   [
+    "drama",
+    "romance",
+    "historico",
+    "policial"
+   ],
+   1920,
+   2027
+  ],
+  "petroleo": [
+   "Petróleo",
+   [
+    "07201f",
+    "1c5a5c",
+    "e9e2cb",
+    "f0803c"
+   ],
+   [
+    "suspense",
+    "drama",
+    "policial",
+    "acao"
+   ],
+   1950,
+   2027
+  ],
+  "mostarda": [
+   "Mostarda",
+   [
+    "2b2416",
+    "a8791b",
+    "f8edcf",
+    "2f6d6a"
+   ],
+   [
+    "comedia",
+    "drama",
+    "aventura",
+    "romance"
+   ],
+   1955,
+   1985
+  ],
+  "abacate": [
+   "Abacate",
+   [
+    "24301a",
+    "7f8f34",
+    "f4efcf",
+    "d9622b"
+   ],
+   [
+    "comedia",
+    "drama",
+    "aventura"
+   ],
+   1960,
+   1984
+  ],
+  "technicolor": [
+   "Technicolor",
+   [
+    "10204f",
+    "c8202e",
+    "fbe8b0",
+    "f5b51e"
+   ],
+   [
+    "musical",
+    "romance",
+    "aventura",
+    "comedia",
+    "historico"
+   ],
+   1936,
+   1964
+  ],
+  "bala": [
+   "Bala de goma",
+   [
+    "3a1d5c",
+    "ff7fb0",
+    "fff4fb",
+    "35c4d8"
+   ],
+   [
+    "comedia",
+    "musical",
+    "fantasia",
+    "romance"
+   ],
+   1965,
+   2027
+  ],
+  "cinema_novo": [
+   "Cinema Novo",
+   [
+    "0d0d0d",
+    "9a3b1b",
+    "f3e6c3",
+    "e5b21a"
+   ],
+   [
+    "drama",
+    "historico",
+    "aventura"
+   ],
+   1960,
+   1978
+  ],
+  "cordel": [
+   "Cordel",
+   [
+    "1a1512",
+    "7c5b39",
+    "f0dfb7",
+    "b8331f"
+   ],
+   [
+    "aventura",
+    "comedia",
+    "historico",
+    "drama"
+   ],
+   1920,
+   2027
+  ],
+  "baiana": [
+   "Azulejo",
+   [
+    "0e2f5a",
+    "3d7fb8",
+    "f6f3e6",
+    "e8a628"
+   ],
+   [
+    "drama",
+    "romance",
+    "historico",
+    "comedia"
+   ],
+   1930,
+   2027
+  ],
+  "carnaval": [
+   "Carnaval",
+   [
+    "2a0a4a",
+    "e3267f",
+    "fff1c2",
+    "20b57a"
+   ],
+   [
+    "musical",
+    "comedia",
+    "romance"
+   ],
+   1935,
+   2027
+  ],
+  "amazonia": [
+   "Amazônia",
+   [
+    "06231a",
+    "1f6b45",
+    "e9efc9",
+    "d9483b"
+   ],
+   [
+    "aventura",
+    "drama",
+    "terror",
+    "historico"
+   ],
+   1955,
+   2027
+  ],
+  "sertao": [
+   "Sertão",
+   [
+    "33180c",
+    "b4552a",
+    "f7dba7",
+    "3c6b73"
+   ],
+   [
+    "drama",
+    "historico",
+    "aventura",
+    "acao"
+   ],
+   1935,
+   2027
+  ],
+  "construtor": [
+   "Construtivista",
+   [
+    "141210",
+    "a51c1c",
+    "f1e4c8",
+    "e23b22"
+   ],
+   [
+    "drama",
+    "historico",
+    "policial",
+    "acao"
+   ],
+   1920,
+   1945
+  ],
+  "expressionista": [
+   "Expressionista",
+   [
+    "0b0b10",
+    "3f4a3c",
+    "e8dfb8",
+    "c79a26"
+   ],
+   [
+    "terror",
+    "suspense",
+    "drama"
+   ],
+   1920,
+   1935
+  ],
+  "deco": [
+   "Déco preto e ouro",
+   [
+    "0b0b0e",
+    "2b3a45",
+    "f3e7c6",
+    "d3a63c"
+   ],
+   [
+    "musical",
+    "romance",
+    "policial",
+    "drama"
+   ],
+   1920,
+   1948
+  ],
+  "polonesa": [
+   "Escola polonesa",
+   [
+    "1c1a22",
+    "5a6b4e",
+    "efe5cb",
+    "d9512c"
+   ],
+   [
+    "drama",
+    "suspense",
+    "terror",
+    "fantasia",
+    "historico"
+   ],
+   1952,
+   1985
+  ],
+  "cubana": [
+   "Serigrafia cubana",
+   [
+    "17152b",
+    "e24b3a",
+    "f8e9c0",
+    "14a0a0"
+   ],
+   [
+    "drama",
+    "historico",
+    "aventura",
+    "musical"
+   ],
+   1960,
+   1985
+  ],
+  "suico": [
+   "Suíço",
+   [
+    "111111",
+    "d4201f",
+    "f7f5ef",
+    "111111"
+   ],
+   [
+    "drama",
+    "suspense",
+    "ficcao",
+    "policial"
+   ],
+   1955,
+   2027
+  ],
+  "giallo": [
+   "Giallo",
+   [
+    "0a0a0a",
+    "c9a400",
+    "fdf3c4",
+    "c81420"
+   ],
+   [
+    "suspense",
+    "terror",
+    "policial"
+   ],
+   1964,
+   1985
+  ],
+  "psicodelica": [
+   "Psicodélica",
+   [
+    "3b0f5c",
+    "f0591e",
+    "ffe34d",
+    "ff2f92"
+   ],
+   [
+    "musical",
+    "comedia",
+    "ficcao",
+    "fantasia"
+   ],
+   1966,
+   1976
+  ],
+  "discoteca": [
+   "Discoteca",
+   [
+    "1b0b2e",
+    "8d2c91",
+    "ffe6b8",
+    "ffa51f"
+   ],
+   [
+    "musical",
+    "drama",
+    "comedia"
+   ],
+   1975,
+   1984
+  ],
+  "bollywood": [
+   "Bollywood",
+   [
+    "3c0d1e",
+    "d3322b",
+    "ffe9a8",
+    "f39a1d"
+   ],
+   [
+    "romance",
+    "musical",
+    "acao",
+    "drama"
+   ],
+   1950,
+   2027
+  ],
+  "hongkong": [
+   "Hong Kong",
+   [
+    "0c1a2a",
+    "b3182c",
+    "ffe7b5",
+    "f5c21d"
+   ],
+   [
+    "acao",
+    "policial",
+    "aventura",
+    "comedia"
+   ],
+   1966,
+   2003
+  ],
+  "ukiyo": [
+   "Gravura japonesa",
+   [
+    "1c2a44",
+    "4b7f94",
+    "f3e8cf",
+    "cf4530"
+   ],
+   [
+    "historico",
+    "drama",
+    "fantasia",
+    "aventura"
+   ],
+   1920,
+   2027
+  ],
+  "seul": [
+   "Seul à noite",
+   [
+    "0d1020",
+    "3a3f78",
+    "f1e8f2",
+    "ff6f91"
+   ],
+   [
+    "policial",
+    "suspense",
+    "romance",
+    "drama"
+   ],
+   1997,
+   2027
+  ],
+  "lavanda": [
+   "Lavanda",
+   [
+    "2f2745",
+    "9c89c9",
+    "f8f2fb",
+    "f3b562"
+   ],
+   [
+    "romance",
+    "fantasia",
+    "drama",
+    "musical"
+   ],
+   1965,
+   2027
+  ],
+  "pessego": [
+   "Pêssego",
+   [
+    "4b2a2a",
+    "f09f7f",
+    "fff3e6",
+    "3e8e8c"
+   ],
+   [
+    "romance",
+    "comedia",
+    "drama"
+   ],
+   1958,
+   2027
+  ],
+  "cereja": [
+   "Cereja",
+   [
+    "2c0713",
+    "b0173b",
+    "ffe8e6",
+    "ffc1c9"
+   ],
+   [
+    "romance",
+    "musical",
+    "terror",
+    "comedia"
+   ],
+   1950,
+   2027
+  ],
+  "algodao": [
+   "Algodão-doce",
+   [
+    "3d3a6b",
+    "8fc7ee",
+    "fff3f8",
+    "ff8fb8"
+   ],
+   [
+    "comedia",
+    "fantasia",
+    "musical",
+    "romance"
+   ],
+   1985,
+   2027
+  ],
+  "vapor": [
+   "Synthwave",
+   [
+    "160a35",
+    "6a2bbd",
+    "ffd9f2",
+    "19d8f0"
+   ],
+   [
+    "ficcao",
+    "musical",
+    "acao"
+   ],
+   1982,
+   2027
+  ],
+  "acido": [
+   "Verde ácido",
+   [
+    "0a0f0a",
+    "2c6b2f",
+    "efffd6",
+    "a8f02a"
+   ],
+   [
+    "ficcao",
+    "terror",
+    "acao"
+   ],
+   1993,
+   2027
+  ],
+  "matriz": [
+   "Verde de terminal",
+   [
+    "040a06",
+    "12472a",
+    "d2ffdf",
+    "34e07a"
+   ],
+   [
+    "ficcao",
+    "suspense",
+    "acao"
+   ],
+   1980,
+   2027
+  ],
+  "cobre": [
+   "Cobre",
+   [
+    "1b1210",
+    "80452c",
+    "f7dfc7",
+    "d9824a"
+   ],
+   [
+    "historico",
+    "drama",
+    "acao",
+    "fantasia"
+   ],
+   1945,
+   2027
+  ],
+  "aco": [
+   "Aço",
+   [
+    "10151b",
+    "4b5a69",
+    "e8edf1",
+    "c8d2da"
+   ],
+   [
+    "acao",
+    "ficcao",
+    "policial",
+    "suspense"
+   ],
+   1975,
+   2027
+  ],
+  "laranja_preto": [
+   "Laranja e preto",
+   [
+    "0d0c0c",
+    "5a3014",
+    "fff0d9",
+    "ff7a1a"
+   ],
+   [
+    "terror",
+    "acao",
+    "suspense",
+    "policial"
+   ],
+   1950,
+   2027
+  ],
+  "petala": [
+   "Pétala",
+   [
+    "46303a",
+    "d98ba0",
+    "fff4f2",
+    "a83a55"
+   ],
+   [
+    "romance",
+    "drama",
+    "historico"
+   ],
+   1930,
+   2027
+  ],
+  "jade": [
+   "Jade",
+   [
+    "0b2a26",
+    "2f8a76",
+    "eef6e6",
+    "d7b44a"
+   ],
+   [
+    "fantasia",
+    "historico",
+    "aventura",
+    "drama"
+   ],
+   1940,
+   2027
+  ],
+  "safira": [
+   "Safira e prata",
+   [
+    "0a1230",
+    "28408f",
+    "eef1fb",
+    "b9c6e4"
+   ],
+   [
+    "fantasia",
+    "ficcao",
+    "romance",
+    "musical"
+   ],
+   1945,
+   2027
+  ],
+  "carvao_osso": [
+   "Carvão e osso",
+   [
+    "141313",
+    "4a4541",
+    "efe8da",
+    "8f7f68"
+   ],
+   [
+    "drama",
+    "terror",
+    "historico",
+    "suspense"
+   ],
+   1920,
+   2027
+  ],
+  "vinho_verde": [
+   "Vinho e oliva",
+   [
+    "24101a",
+    "6d2a3c",
+    "efe6cc",
+    "8d9440"
+   ],
+   [
+    "drama",
+    "policial",
+    "historico",
+    "comedia"
+   ],
+   1955,
+   2027
+  ],
+  "terracota": [
+   "Terracota",
+   [
+    "3b1c17",
+    "c0603f",
+    "fbead7",
+    "2f5d62"
+   ],
+   [
+    "drama",
+    "romance",
+    "aventura",
+    "comedia"
+   ],
+   1950,
+   2027
+  ],
+  "gelo_vermelho": [
+   "Neve e vermelho",
+   [
+    "1a2a38",
+    "a9c4d3",
+    "fbfdfe",
+    "c8232c"
+   ],
+   [
+    "suspense",
+    "terror",
+    "drama",
+    "policial"
+   ],
+   1950,
+   2027
+  ],
+  "limao": [
+   "Limão",
+   [
+    "1f3b2c",
+    "c9d83a",
+    "fdfce4",
+    "ee5a5a"
+   ],
+   [
+    "comedia",
+    "musical",
+    "aventura"
+   ],
+   1958,
+   2027
+  ],
+  "amarelo_puro": [
+   "Amarelo e preto",
+   [
+    "0f0f0f",
+    "d9b400",
+    "fff7cf",
+    "ffd400"
+   ],
+   [
+    "suspense",
+    "policial",
+    "acao",
+    "comedia"
+   ],
+   1950,
+   2027
+  ],
+  "azul_klein": [
+   "Azul puro",
+   [
+    "06104a",
+    "1330d0",
+    "f2f3ff",
+    "ff5a3c"
+   ],
+   [
+    "drama",
+    "ficcao",
+    "comedia",
+    "suspense"
+   ],
+   1958,
+   2027
+  ],
+  "lilas_acido": [
+   "Lilás e verde",
+   [
+    "241a3c",
+    "8a6fd1",
+    "f5f0ff",
+    "b9f03c"
+   ],
+   [
+    "ficcao",
+    "musical",
+    "comedia"
+   ],
+   1995,
+   2027
+  ],
+  "fumaca": [
+   "Fumaça",
+   [
+    "191b1f",
+    "6d737a",
+    "f0eee9",
+    "b89a6a"
+   ],
+   [
+    "policial",
+    "drama",
+    "suspense",
+    "historico"
+   ],
+   1930,
+   2027
+  ],
+  "crisantemo": [
+   "Crisântemo",
+   [
+    "2d1420",
+    "a6413c",
+    "fbeccb",
+    "e9b44c"
+   ],
+   [
+    "historico",
+    "romance",
+    "drama",
+    "aventura"
+   ],
+   1935,
+   2027
+  ],
+  "rosa_musgo": [
+   "Rosa e musgo",
+   [
+    "1d2a1f",
+    "6d7f55",
+    "f4dfdc",
+    "e58a9b"
+   ],
+   [
+    "drama",
+    "comedia",
+    "romance",
+    "fantasia",
+    "terror"
+   ],
+   1960,
+   2027
+  ],
+  "solsticio": [
+   "Solstício",
+   [
+    "23303a",
+    "7fa6a0",
+    "fdf6e3",
+    "f2b632"
+   ],
+   [
+    "terror",
+    "drama",
+    "fantasia",
+    "aventura"
+   ],
+   1965,
+   2027
+  ],
+  "tangerina": [
+   "Tangerina",
+   [
+    "2b1a3a",
+    "c4467a",
+    "ffe9cf",
+    "ff7a2f"
+   ],
+   [
+    "comedia",
+    "musical",
+    "drama",
+    "romance"
+   ],
+   1966,
+   2027
+  ],
+  "mar_aberto": [
+   "Mar aberto",
+   [
+    "06222e",
+    "1f7a86",
+    "e7f6ee",
+    "ff6f59"
+   ],
+   [
+    "aventura",
+    "drama",
+    "suspense",
+    "romance"
+   ],
+   1955,
+   2027
+  ],
+  "hospital": [
+   "Corredor de hospital",
+   [
+    "16211f",
+    "6fa59a",
+    "eef5ec",
+    "d9443b"
+   ],
+   [
+    "terror",
+    "suspense",
+    "ficcao",
+    "drama"
+   ],
+   1975,
+   2027
+  ],
+  "motel": [
+   "Motel",
+   [
+    "170d26",
+    "5b2a86",
+    "ffd9ec",
+    "25e0d0"
+   ],
+   [
+    "policial",
+    "suspense",
+    "drama",
+    "acao",
+    "romance"
+   ],
+   1979,
+   2027
+  ],
+  "feira": [
+   "Feira livre",
+   [
+    "2a1a12",
+    "2f8f5b",
+    "fff3d0",
+    "f0452f"
+   ],
+   [
+    "comedia",
+    "drama",
+    "aventura",
+    "musical"
+   ],
+   1945,
+   2027
+  ],
+  "cafe": [
+   "Café e jornal",
+   [
+    "21150f",
+    "7d5a42",
+    "f3e7d3",
+    "c0762c"
+   ],
+   [
+    "drama",
+    "policial",
+    "historico",
+    "romance"
+   ],
+   1930,
+   2027
+  ],
+  "glacial": [
+   "Azul glacial",
+   [
+    "0a1a2f",
+    "4d86b8",
+    "f2f8ff",
+    "9fe0ff"
+   ],
+   [
+    "ficcao",
+    "suspense",
+    "aventura",
+    "drama"
+   ],
+   1960,
+   2027
+  ],
+  "argila": [
+   "Argila",
+   [
+    "3a1c14",
+    "b5573a",
+    "f7e6d2",
+    "2f6f73"
+   ],
+   [
+    "drama",
+    "historico",
+    "aventura",
+    "terror"
+   ],
+   1940,
+   2027
+  ],
+  "ameixa": [
+   "Ameixa",
+   [
+    "1f0f24",
+    "75355f",
+    "f7e3ea",
+    "f4a53c"
+   ],
+   [
+    "romance",
+    "terror",
+    "fantasia",
+    "musical"
+   ],
+   1950,
+   2027
+  ],
+  "verde_veneno": [
+   "Verde veneno",
+   [
+    "0c140c",
+    "3c6b2f",
+    "eaf7d4",
+    "b7f23a"
+   ],
+   [
+    "terror",
+    "ficcao",
+    "comedia",
+    "fantasia"
+   ],
+   1960,
+   2027
+  ],
+  "papel_carta": [
+   "Papel de carta",
+   [
+    "2c2f45",
+    "8c93b8",
+    "fbf7ee",
+    "c8413b"
+   ],
+   [
+    "romance",
+    "drama",
+    "historico",
+    "comedia"
+   ],
+   1935,
+   2027
+  ],
+  "asfalto_quente": [
+   "Asfalto quente",
+   [
+    "15151a",
+    "5a5550",
+    "ffe9c2",
+    "ff4b1f"
+   ],
+   [
+    "acao",
+    "policial",
+    "suspense"
+   ],
+   1968,
+   2027
+  ],
+  "girassol": [
+   "Girassol",
+   [
+    "27304a",
+    "4f7ab8",
+    "fff4cf",
+    "ffc21a"
+   ],
+   [
+    "comedia",
+    "drama",
+    "romance",
+    "aventura",
+    "musical"
+   ],
+   1950,
+   2027
+  ],
+  "igreja": [
+   "Vitral de igreja",
+   [
+    "150f2b",
+    "8f2440",
+    "ffe7a8",
+    "2b7fd1"
+   ],
+   [
+    "historico",
+    "terror",
+    "fantasia",
+    "drama"
+   ],
+   1930,
+   2027
+  ]
+ },
+ "fontes": {
+  "LeagueGothic": [
+   "Gótica condensada",
+   [
+    "acao",
+    "policial",
+    "suspense",
+    "drama",
+    "ficcao",
+    "historico"
+   ],
+   1920,
+   2027
+  ],
+  "Anton": [
+   "Impacto",
+   [
+    "acao",
+    "policial",
+    "suspense",
+    "comedia",
+    "terror"
+   ],
+   1950,
+   2027
+  ],
+  "BebasNeue": [
+   "Condensada moderna",
+   [
+    "acao",
+    "ficcao",
+    "drama",
+    "suspense",
+    "aventura"
+   ],
+   1985,
+   2027
+  ],
+  "LibreFranklin:wght=800": [
+   "Bastão pesado",
+   [
+    "comedia",
+    "drama",
+    "suspense",
+    "ficcao",
+    "romance"
+   ],
+   1958,
+   2027
+  ],
+  "LibreFranklin:wght=300": [
+   "Bastão leve",
+   [
+    "drama",
+    "suspense",
+    "ficcao",
+    "romance"
+   ],
+   1995,
+   2027
+  ],
+  "PlayfairDisplay:wght=700": [
+   "Serifa elegante",
+   [
+    "romance",
+    "drama",
+    "historico",
+    "suspense"
+   ],
+   1920,
+   2027
+  ],
+  "Cinzel:wght=700": [
+   "Romana de pedra",
+   [
+    "historico",
+    "fantasia",
+    "aventura",
+    "terror",
+    "drama"
+   ],
+   1950,
+   2027
+  ],
+  "Limelight": [
+   "Déco de teatro",
+   [
+    "musical",
+    "comedia",
+    "romance",
+    "policial"
+   ],
+   1920,
+   1950
+  ],
+  "PoiretOne": [
+   "Déco fina",
+   [
+    "romance",
+    "drama",
+    "musical"
+   ],
+   1920,
+   1948
+  ],
+  "Monoton": [
+   "Letreiro de tubos",
+   [
+    "musical",
+    "ficcao"
+   ],
+   1970,
+   1990
+  ],
+  "Bangers": [
+   "Gibi",
+   [
+    "comedia",
+    "aventura",
+    "acao"
+   ],
+   1940,
+   2027
+  ],
+  "SpecialElite": [
+   "Máquina de escrever",
+   [
+    "policial",
+    "suspense",
+    "drama",
+    "historico"
+   ],
+   1940,
+   2027
+  ],
+  "Creepster": [
+   "Escorrida",
+   [
+    "terror",
+    "comedia"
+   ],
+   1950,
+   1992
+  ],
+  "Rye": [
+   "Faroeste",
+   [
+    "aventura",
+    "historico",
+    "acao"
+   ],
+   1925,
+   1975
+  ],
+  "AbrilFatface": [
+   "Cartaz de rua",
+   [
+    "comedia",
+    "romance",
+    "drama",
+    "historico",
+    "musical"
+   ],
+   1920,
+   1985
+  ],
+  "Righteous": [
+   "Curvas de festa",
+   [
+    "musical",
+    "comedia",
+    "aventura"
+   ],
+   1930,
+   1985
+  ],
+  "Orbitron:wght=800": [
+   "Painel de nave",
+   [
+    "ficcao",
+    "acao"
+   ],
+   1977,
+   2027
+  ],
+  "Audiowide": [
+   "Velocidade",
+   [
+    "acao",
+    "ficcao"
+   ],
+   1978,
+   2010
+  ],
+  "Michroma": [
+   "Ficção limpa",
+   [
+    "ficcao",
+    "suspense"
+   ],
+   1965,
+   2027
+  ],
+  "Pacifico": [
+   "Letra de praia",
+   [
+    "romance",
+    "comedia",
+    "musical"
+   ],
+   1945,
+   2027
+  ],
+  "GreatVibes": [
+   "Caligrafia",
+   [
+    "romance",
+    "historico",
+    "musical"
+   ],
+   1920,
+   2027
+  ],
+  "PermanentMarker": [
+   "Pincel atômico",
+   [
+    "comedia",
+    "acao",
+    "drama",
+    "terror"
+   ],
+   1978,
+   2027
+  ],
+  "RockSalt": [
+   "Riscada à mão",
+   [
+    "terror",
+    "drama",
+    "aventura"
+   ],
+   1990,
+   2027
+  ],
+  "Caveat:wght=700": [
+   "Bilhete",
+   [
+    "romance",
+    "drama",
+    "comedia"
+   ],
+   1998,
+   2027
+  ],
+  "UnifrakturCookBold": [
+   "Gótica antiga",
+   [
+    "fantasia",
+    "terror",
+    "historico"
+   ],
+   1920,
+   2027
+  ],
+  "BlackOpsOne": [
+   "Estêncil",
+   [
+    "acao",
+    "policial"
+   ],
+   1960,
+   2027
+  ],
+  "Bungee": [
+   "Placa de rua",
+   [
+    "comedia",
+    "musical",
+    "acao"
+   ],
+   1965,
+   2027
+  ],
+  "MetalMania": [
+   "Metal",
+   [
+    "terror",
+    "acao"
+   ],
+   1980,
+   2005
+  ],
+  "Ultra": [
+   "Egípcia gorda",
+   [
+    "comedia",
+    "aventura",
+    "historico"
+   ],
+   1920,
+   1980
+  ],
+  "AlfaSlabOne": [
+   "Egípcia de choque",
+   [
+    "acao",
+    "comedia",
+    "aventura"
+   ],
+   1935,
+   2027
+  ],
+  "FasterOne": [
+   "A toda velocidade",
+   [
+    "acao",
+    "comedia"
+   ],
+   1970,
+   2027
+  ],
+  "PressStart2P": [
+   "Fliperama",
+   [
+    "ficcao",
+    "comedia",
+    "aventura"
+   ],
+   1980,
+   2027
+  ],
+  "Shrikhand": [
+   "Cartaz de Mumbai",
+   [
+    "comedia",
+    "musical",
+    "romance"
+   ],
+   1950,
+   2027
+  ],
+  "Lobster": [
+   "Lanchonete",
+   [
+    "comedia",
+    "romance",
+    "musical"
+   ],
+   1945,
+   2027
+  ],
+  "Sancreek": [
+   "Circo do Oeste",
+   [
+    "aventura",
+    "historico",
+    "comedia"
+   ],
+   1920,
+   1970
+  ],
+  "VT323": [
+   "Terminal",
+   [
+    "ficcao",
+    "suspense"
+   ],
+   1978,
+   2027
+  ],
+  "Nosifer": [
+   "Pingando",
+   [
+    "terror"
+   ],
+   1955,
+   2027
+  ],
+  "Eater": [
+   "Carcomida",
+   [
+    "terror",
+    "fantasia"
+   ],
+   1950,
+   2027
+  ],
+  "Butcherman": [
+   "Retalhada",
+   [
+    "terror"
+   ],
+   1965,
+   2027
+  ],
+  "BungeeShade": [
+   "Letreiro em relevo",
+   [
+    "comedia",
+    "musical"
+   ],
+   1930,
+   2027
+  ],
+  "SixCaps": [
+   "Agulha",
+   [
+    "drama",
+    "suspense",
+    "policial",
+    "historico"
+   ],
+   1925,
+   2027
+  ],
+  "GravitasOne": [
+   "Contraste gordo",
+   [
+    "romance",
+    "musical",
+    "drama",
+    "historico"
+   ],
+   1920,
+   1990
+  ],
+  "Chonburi": [
+   "Curva fina",
+   [
+    "romance",
+    "drama",
+    "musical"
+   ],
+   1935,
+   2027
+  ],
+  "YesevaOne": [
+   "Romântica",
+   [
+    "romance",
+    "drama",
+    "historico",
+    "fantasia"
+   ],
+   1920,
+   2027
+  ],
+  "BowlbyOne": [
+   "Bloco de madeira",
+   [
+    "comedia",
+    "acao",
+    "musical"
+   ],
+   1920,
+   2027
+  ],
+  "Chango": [
+   "Gorducha",
+   [
+    "comedia",
+    "musical"
+   ],
+   1940,
+   2027
+  ],
+  "RubikMonoOne": [
+   "Tijolo",
+   [
+    "acao",
+    "comedia",
+    "ficcao"
+   ],
+   1965,
+   2027
+  ],
+  "StalinistOne": [
+   "Usina",
+   [
+    "acao",
+    "historico",
+    "drama"
+   ],
+   1922,
+   1990
+  ],
+  "MedievalSharp": [
+   "Pergaminho",
+   [
+    "fantasia",
+    "historico"
+   ],
+   1935,
+   2027
+  ],
+  "PirataOne": [
+   "Corsária",
+   [
+    "aventura",
+    "historico",
+    "fantasia",
+    "terror"
+   ],
+   1925,
+   2027
+  ],
+  "UncialAntiqua": [
+   "Uncial",
+   [
+    "fantasia",
+    "historico"
+   ],
+   1930,
+   2027
+  ],
+  "Metamorphous": [
+   "Catedral",
+   [
+    "fantasia",
+    "terror",
+    "historico"
+   ],
+   1950,
+   2027
+  ],
+  "CinzelDecorative": [
+   "Pedra lavrada",
+   [
+    "fantasia",
+    "historico",
+    "aventura"
+   ],
+   1950,
+   2027
+  ],
+  "KaushanScript": [
+   "Pincel solto",
+   [
+    "aventura",
+    "comedia",
+    "romance",
+    "acao"
+   ],
+   1950,
+   2027
+  ],
+  "DMSerifDisplay": [
+   "Serifa de revista",
+   [
+    "romance",
+    "drama",
+    "comedia"
+   ],
+   1960,
+   2027
+  ],
+  "MajorMono": [
+   "Mono geométrica",
+   [
+    "ficcao",
+    "suspense",
+    "drama"
+   ],
+   1970,
+   2027
+  ],
+  "UnicaOne": [
+   "Técnica",
+   [
+    "ficcao",
+    "suspense",
+    "policial",
+    "acao"
+   ],
+   1960,
+   2027
+  ],
+  "Staatliches": [
+   "Bauhaus",
+   [
+    "drama",
+    "policial",
+    "historico",
+    "suspense"
+   ],
+   1922,
+   2027
+  ],
+  "Fredericka": [
+   "Giz de lousa",
+   [
+    "comedia",
+    "drama",
+    "fantasia"
+   ],
+   1950,
+   2027
+  ],
+  "LondrinaSolid": [
+   "Muro de São Paulo",
+   [
+    "comedia",
+    "drama",
+    "musical",
+    "acao"
+   ],
+   1960,
+   2027
+  ],
+  "LondrinaShadow": [
+   "Muro com sombra",
+   [
+    "comedia",
+    "musical"
+   ],
+   1965,
+   2027
+  ],
+  "EmblemaOne": [
+   "Placa de carro",
+   [
+    "acao",
+    "aventura"
+   ],
+   1935,
+   1995
+  ],
+  "RammettoOne": [
+   "Brincalhona",
+   [
+    "comedia",
+    "aventura",
+    "fantasia"
+   ],
+   1955,
+   2027
+  ],
+  "YatraOne": [
+   "Viagem à Índia",
+   [
+    "romance",
+    "musical",
+    "historico",
+    "aventura"
+   ],
+   1945,
+   2027
+  ],
+  "Wallpoet": [
+   "Estêncil futurista",
+   [
+    "ficcao",
+    "acao"
+   ],
+   1975,
+   2027
+  ],
+  "SairaStencil": [
+   "Estêncil moderno",
+   [
+    "acao",
+    "policial",
+    "ficcao",
+    "suspense"
+   ],
+   1960,
+   2027
+  ],
+  "AmaticSC": [
+   "Bilhete fino",
+   [
+    "drama",
+    "romance",
+    "comedia"
+   ],
+   2000,
+   2027
+  ],
+  "FascinateInline": [
+   "Cabaré",
+   [
+    "musical",
+    "comedia",
+    "romance"
+   ],
+   1925,
+   1960
+  ],
+  "Federant": [
+   "Expressionista",
+   [
+    "terror",
+    "drama",
+    "historico",
+    "fantasia"
+   ],
+   1920,
+   1945
+  ],
+  "AtomicAge": [
+   "Era atômica",
+   [
+    "ficcao",
+    "comedia"
+   ],
+   1948,
+   1972
+  ],
+  "Plaster": [
+   "Construtivista",
+   [
+    "drama",
+    "policial",
+    "historico",
+    "suspense"
+   ],
+   1922,
+   1985
+  ],
+  "Gruppo": [
+   "Fio de luz",
+   [
+    "ficcao",
+    "drama",
+    "romance"
+   ],
+   1970,
+   2027
+  ],
+  "Bahiana": [
+   "Feira livre",
+   [
+    "comedia",
+    "drama",
+    "musical",
+    "aventura"
+   ],
+   1950,
+   2027
+  ],
+  "Barrio": [
+   "Tinta gasta",
+   [
+    "drama",
+    "acao",
+    "terror",
+    "comedia"
+   ],
+   1960,
+   2027
+  ],
+  "Ranchers": [
+   "Matinê",
+   [
+    "aventura",
+    "comedia",
+    "fantasia"
+   ],
+   1938,
+   1970
+  ],
+  "JollyLodger": [
+   "Taverna",
+   [
+    "fantasia",
+    "terror",
+    "aventura"
+   ],
+   1935,
+   2027
+  ],
+  "RubikWetPaint": [
+   "Tinta fresca",
+   [
+    "terror",
+    "comedia",
+    "acao"
+   ],
+   1975,
+   2027
+  ],
+  "RubikGlitch": [
+   "Sinal ruim",
+   [
+    "ficcao",
+    "suspense",
+    "terror"
+   ],
+   1990,
+   2027
+  ],
+  "VastShadow": [
+   "Sombra vitoriana",
+   [
+    "historico",
+    "aventura",
+    "comedia"
+   ],
+   1920,
+   1965
+  ],
+  "KeaniaOne": [
+   "Módulo",
+   [
+    "ficcao",
+    "acao",
+    "suspense"
+   ],
+   1968,
+   2027
+  ],
+  "Megrim": [
+   "Arame",
+   [
+    "ficcao",
+    "suspense",
+    "fantasia"
+   ],
+   1970,
+   2027
+  ],
+  "Sedgwick": [
+   "Grafite",
+   [
+    "comedia",
+    "musical",
+    "acao",
+    "drama"
+   ],
+   1980,
+   2027
+  ],
+  "SquadaOne": [
+   "Quadrada",
+   [
+    "acao",
+    "ficcao",
+    "policial"
+   ],
+   1975,
+   2027
+  ],
+  "MarckScript": [
+   "Letra de carta",
+   [
+    "romance",
+    "drama"
+   ],
+   1940,
+   2027
+  ],
+  "Parisienne": [
+   "Parisiense",
+   [
+    "romance",
+    "musical",
+    "comedia"
+   ],
+   1925,
+   2027
+  ]
+ },
+ "efeitos": {
+  "liso": [
+   "Liso",
+   1920,
+   2027
+  ],
+  "sombra": [
+   "Sombra",
+   1930,
+   2027
+  ],
+  "contorno": [
+   "Contorno",
+   1935,
+   2027
+  ],
+  "vazado": [
+   "Só o contorno",
+   1965,
+   2027
+  ],
+  "extrusao": [
+   "Relevo 3D",
+   1935,
+   1992
+  ],
+  "faixa": [
+   "Faixa por trás",
+   1925,
+   2027
+  ],
+  "duas": [
+   "Duas cores",
+   1920,
+   2027
+  ],
+  "ouro": [
+   "Ouro",
+   1950,
+   2027
+  ],
+  "metal": [
+   "Metal",
+   1978,
+   2015
+  ],
+  "neon": [
+   "Néon",
+   1978,
+   2027
+  ],
+  "fogo": [
+   "Fogo",
+   1950,
+   2005
+  ],
+  "gelo": [
+   "Gelo",
+   1955,
+   2020
+  ],
+  "carimbo": [
+   "Gasto",
+   1960,
+   2027
+  ],
+  "longa": [
+   "Sombra comprida",
+   1958,
+   2027
+  ],
+  "fio": [
+   "Fio por dentro",
+   1920,
+   2027
+  ],
+  "degrade": [
+   "Degradê",
+   1930,
+   2027
+  ],
+  "papel": [
+   "Recorte de papel",
+   1950,
+   2027
+  ],
+  "giz": [
+   "Só riscos",
+   1950,
+   2027
+  ],
+  "pontilhado": [
+   "Lâmpadas",
+   1925,
+   2027
+  ],
+  "cromo": [
+   "Cromado",
+   1979,
+   1998
+  ],
+  "fantasma": [
+   "Fora de registro",
+   1955,
+   2027
+  ],
+  "tijolo": [
+   "Bloco de tinta",
+   1920,
+   2027
+  ],
+  "aceso": [
+   "Brilho suave",
+   1975,
+   2027
+  ],
+  "listrado": [
+   "Listrado",
+   1966,
+   2027
+  ],
+  "dupla": [
+   "Contorno duplo",
+   1938,
+   2027
+  ],
+  "costura": [
+   "Costurado",
+   1955,
+   2027
+  ],
+  "escorre": [
+   "Tinta escorrendo",
+   1950,
+   2027
+  ],
+  "eco": [
+   "Ondas em volta",
+   1966,
+   2027
+  ],
+  "corte": [
+   "Letra partida",
+   1958,
+   2027
+  ],
+  "aquarelado": [
+   "Aquarela",
+   1948,
+   2027
+  ]
+ },
+ "efeito_genero": {
+  "acao": [
+   "liso",
+   "contorno",
+   "metal",
+   "fogo",
+   "carimbo",
+   "faixa",
+   "cromo",
+   "dupla",
+   "longa",
+   "degrade",
+   "listrado",
+   "corte"
+  ],
+  "aventura": [
+   "contorno",
+   "extrusao",
+   "ouro",
+   "sombra",
+   "fogo",
+   "longa",
+   "dupla",
+   "degrade",
+   "tijolo"
+  ],
+  "comedia": [
+   "contorno",
+   "sombra",
+   "duas",
+   "extrusao",
+   "liso",
+   "faixa",
+   "longa",
+   "papel",
+   "dupla",
+   "fio",
+   "pontilhado",
+   "fantasma",
+   "costura",
+   "eco"
+  ],
+  "drama": [
+   "liso",
+   "liso",
+   "sombra",
+   "carimbo",
+   "papel",
+   "tijolo",
+   "degrade",
+   "aceso",
+   "aquarelado"
+  ],
+  "romance": [
+   "liso",
+   "sombra",
+   "contorno",
+   "aceso",
+   "degrade",
+   "fio",
+   "papel",
+   "aquarelado"
+  ],
+  "suspense": [
+   "liso",
+   "carimbo",
+   "vazado",
+   "duas",
+   "papel",
+   "fantasma",
+   "listrado",
+   "longa",
+   "corte"
+  ],
+  "terror": [
+   "liso",
+   "carimbo",
+   "sombra",
+   "vazado",
+   "giz",
+   "degrade",
+   "aceso",
+   "fantasma",
+   "escorre",
+   "corte"
+  ],
+  "ficcao": [
+   "liso",
+   "neon",
+   "metal",
+   "vazado",
+   "gelo",
+   "cromo",
+   "listrado",
+   "aceso",
+   "fantasma",
+   "degrade",
+   "corte"
+  ],
+  "fantasia": [
+   "ouro",
+   "sombra",
+   "contorno",
+   "degrade",
+   "aceso",
+   "fio",
+   "dupla",
+   "aquarelado",
+   "costura"
+  ],
+  "musical": [
+   "neon",
+   "ouro",
+   "extrusao",
+   "sombra",
+   "duas",
+   "pontilhado",
+   "fio",
+   "listrado",
+   "cromo",
+   "longa",
+   "eco"
+  ],
+  "policial": [
+   "liso",
+   "carimbo",
+   "sombra",
+   "faixa",
+   "tijolo",
+   "longa",
+   "papel",
+   "listrado",
+   "corte"
+  ],
+  "historico": [
+   "ouro",
+   "liso",
+   "sombra",
+   "fio",
+   "tijolo",
+   "degrade"
+  ]
+ },
+ "formatos": {
+  "bloco": "Bloco cheio",
+  "linha": "Uma linha",
+  "pilha": "Pilha à esquerda",
+  "pequeno": "Pequeno e espaçado",
+  "vertical": "De lado",
+  "arco": "Em arco",
+  "escada": "Em escada",
+  "caixa": "Dentro da caixa"
+ },
+ "formato_genero": {
+  "acao": [
+   "bloco",
+   "bloco",
+   "linha",
+   "escada"
+  ],
+  "aventura": [
+   "bloco",
+   "arco",
+   "escada"
+  ],
+  "comedia": [
+   "bloco",
+   "escada",
+   "arco",
+   "pilha"
+  ],
+  "drama": [
+   "linha",
+   "pequeno",
+   "pilha",
+   "bloco"
+  ],
+  "romance": [
+   "linha",
+   "linha",
+   "pequeno",
+   "bloco"
+  ],
+  "suspense": [
+   "bloco",
+   "pequeno",
+   "vertical",
+   "pilha"
+  ],
+  "terror": [
+   "linha",
+   "bloco",
+   "pequeno"
+  ],
+  "ficcao": [
+   "linha",
+   "pequeno",
+   "bloco",
+   "vertical"
+  ],
+  "fantasia": [
+   "bloco",
+   "linha"
+  ],
+  "musical": [
+   "arco",
+   "escada",
+   "bloco",
+   "linha"
+  ],
+  "policial": [
+   "bloco",
+   "pilha",
+   "caixa",
+   "vertical"
+  ],
+  "historico": [
+   "linha",
+   "bloco",
+   "pequeno"
+  ]
+ },
+ "composicoes": {
+  "solo": [
+   "Uma pessoa",
+   1,
+   "natural"
+  ],
+  "corpo": [
+   "Corpo inteiro",
+   1,
+   "natural"
+  ],
+  "dupla": [
+   "Dupla",
+   2,
+   "natural"
+  ],
+  "trio": [
+   "Trio",
+   3,
+   "natural"
+  ],
+  "linha": [
+   "Elenco em linha",
+   3,
+   "natural"
+  ],
+  "cabecas": [
+   "Elenco em pirâmide",
+   3,
+   "natural"
+  ],
+  "gigante": [
+   "Rosto gigante",
+   1,
+   "natural"
+  ],
+  "meio": [
+   "Meio rosto",
+   1,
+   "natural"
+  ],
+  "perfis": [
+   "Frente a frente",
+   2,
+   "natural"
+  ],
+  "exposicao": [
+   "Dupla exposição",
+   1,
+   "mistura"
+  ],
+  "silhueta": [
+   "Figura na paisagem",
+   1,
+   "longe"
+  ],
+  "motivo": [
+   "Um símbolo",
+   0,
+   "conceito"
+  ],
+  "vista": [
+   "Só a paisagem",
+   0,
+   "longe"
+  ],
+  "letras": [
+   "Só letras",
+   0,
+   "conceito"
+  ],
+  "tiras": [
+   "Faixas de rostos",
+   2,
+   "natural"
+  ],
+  "quadrinhos": [
+   "Quadros",
+   2,
+   "natural"
+  ],
+  "olhos": [
+   "Só os olhos",
+   1,
+   "natural"
+  ],
+  "janela": [
+   "Cena dentro da letra",
+   0,
+   "conceito"
+  ],
+  "carta": [
+   "Carta de baralho",
+   1,
+   "natural"
+  ],
+  "rasgo": [
+   "Papel rasgado",
+   1,
+   "natural"
+  ],
+  "epico": [
+   "Montagem épica",
+   3,
+   "natural"
+  ],
+  "frente": [
+   "Título por trás",
+   1,
+   "natural"
+  ],
+  "circulo": [
+   "Saindo do círculo",
+   1,
+   "natural"
+  ],
+  "porta": [
+   "Vulto na abertura",
+   1,
+   "longe"
+  ],
+  "sombra": [
+   "A sombra na parede",
+   1,
+   "mistura"
+  ],
+  "grade": [
+   "Nove rostos",
+   1,
+   "natural"
+  ],
+  "estilhaco": [
+   "Espelho quebrado",
+   2,
+   "natural"
+  ],
+  "diagonais": [
+   "Cortes na diagonal",
+   2,
+   "natural"
+  ],
+  "colunas": [
+   "Colunas de rostos",
+   3,
+   "natural"
+  ],
+  "fotogramas": [
+   "Pedaço de película",
+   2,
+   "natural"
+  ],
+  "polaroides": [
+   "Fotos instantâneas",
+   2,
+   "natural"
+  ],
+  "bolhas": [
+   "Bolhas",
+   2,
+   "natural"
+  ],
+  "gomos": [
+   "Leque de rostos",
+   3,
+   "natural"
+  ],
+  "dentro": [
+   "Cena dentro do símbolo",
+   1,
+   "natural"
+  ],
+  "inicial": [
+   "Letra gigante",
+   0,
+   "conceito"
+  ],
+  "fila": [
+   "Fila de rostos",
+   3,
+   "natural"
+  ],
+  "diagonal": [
+   "Elenco na diagonal",
+   3,
+   "natural"
+  ],
+  "coroa": [
+   "Coroa de rostos",
+   4,
+   "natural"
+  ],
+  "cerco": [
+   "Quatro cantos",
+   4,
+   "natural"
+  ],
+  "colosso": [
+   "Colosso",
+   1,
+   "natural"
+  ],
+  "miudo": [
+   "Pessoa miúda",
+   1,
+   "longe"
+  ],
+  "reflexo": [
+   "Reflexo na água",
+   1,
+   "longe"
+  ],
+  "metades": [
+   "Duas metades",
+   2,
+   "natural"
+  ],
+  "fatias": [
+   "Rosto em fatias",
+   3,
+   "natural"
+  ],
+  "queda": [
+   "Em queda",
+   1,
+   "longe"
+  ],
+  "costas": [
+   "De costas um para o outro",
+   2,
+   "natural"
+  ],
+  "carrossel": [
+   "Roda de rostos",
+   5,
+   "natural"
+  ],
+  "plateia": [
+   "Vista da plateia",
+   0,
+   "longe"
+  ],
+  "jornal": [
+   "Primeira página",
+   1,
+   "natural"
+  ],
+  "ficha_policial": [
+   "Ficha na delegacia",
+   1,
+   "natural"
+  ],
+  "selo": [
+   "Selo de correio",
+   1,
+   "natural"
+  ],
+  "taro": [
+   "Carta de tarô",
+   1,
+   "natural"
+  ],
+  "fosforo": [
+   "Caixa de fósforos",
+   0,
+   "conceito"
+  ],
+  "hq": [
+   "Capa de gibi",
+   1,
+   "natural"
+  ],
+  "tv": [
+   "Dentro da TV",
+   1,
+   "natural"
+  ],
+  "espia": [
+   "Buraco da fechadura",
+   1,
+   "natural"
+  ],
+  "binoculo": [
+   "Pelo binóculo",
+   2,
+   "natural"
+  ],
+  "vhs": [
+   "Fita de locadora",
+   2,
+   "natural"
+  ],
+  "cordel": [
+   "Folheto de cordel",
+   1,
+   "natural"
+  ],
+  "tipos": [
+   "Cartaz de oficina",
+   0,
+   "conceito"
+  ],
+  "repete": [
+   "Título repetido",
+   0,
+   "conceito"
+  ],
+  "padrao": [
+   "Um diferente no padrão",
+   0,
+   "conceito"
+  ],
+  "cabeca": [
+   "Ideia na cabeça",
+   1,
+   "natural"
+  ],
+  "mascarado": [
+   "Símbolo no lugar dos olhos",
+   1,
+   "natural"
+  ],
+  "alvo": [
+   "No centro do alvo",
+   1,
+   "longe"
+  ],
+  "colagem": [
+   "Colagem de papel",
+   2,
+   "natural"
+  ],
+  "real_montagem": [
+   "Cinema: grande montagem",
+   3,
+   "natural"
+  ],
+  "real_dois": [
+   "Cinema: dois rostos no horizonte",
+   2,
+   "natural"
+  ],
+  "real_penumbra": [
+   "Cinema: rosto na penumbra",
+   1,
+   "natural"
+  ],
+  "real_dupla_exposicao": [
+   "Cinema: dupla exposição",
+   1,
+   "natural"
+  ],
+  "real_imensidao": [
+   "Cinema: sozinho diante do mundo",
+   1,
+   "natural"
+  ],
+  "real_elenco": [
+   "Cinema: elenco avançando",
+   3,
+   "natural"
+  ],
+  "real_ceu": [
+   "Cinema: rosto no céu",
+   2,
+   "natural"
+  ],
+  "real_faixas": [
+   "Cinema: rostos em faixas",
+   2,
+   "natural"
+  ],
+  "real_contorno": [
+   "Cinema: contorno de luz",
+   1,
+   "natural"
+  ],
+  "real_abraco": [
+   "Cinema: quase um beijo",
+   2,
+   "natural"
+  ],
+  "real_vidro": [
+   "Cinema: atrás do vidro molhado",
+   1,
+   "natural"
+  ],
+  "real_agua": [
+   "Cinema: na linha da água",
+   1,
+   "natural"
+  ],
+  "real_branco": [
+   "Cinema: elenco no fundo branco",
+   3,
+   "natural"
+  ],
+  "real_fotograma": [
+   "Cinema: cena do filme",
+   2,
+   "natural"
+  ],
+  "real_fuga": [
+   "Cinema: fugindo do fogo",
+   1,
+   "natural"
+  ],
+  "real_olhos": [
+   "Cinema: olhar que vigia",
+   1,
+   "natural"
+  ],
+  "real_trono": [
+   "Cinema: herói e aliados",
+   3,
+   "natural"
+  ],
+  "real_horizonte": [
+   "Cinema: retrato e paisagem",
+   1,
+   "natural"
+  ],
+  "au_quadro": [
+   "Autor: quadro no vazio",
+   1,
+   "natural"
+  ],
+  "au_linhas": [
+   "Autor: rosto em linhas",
+   1,
+   "natural"
+  ],
+  "au_palavras": [
+   "Autor: rosto de palavras",
+   1,
+   "natural"
+  ],
+  "au_vitral": [
+   "Autor: vitral",
+   1,
+   "natural"
+  ],
+  "au_trancado": [
+   "Autor: dois rostos trançados",
+   2,
+   "natural"
+  ],
+  "au_passos": [
+   "Autor: passos no tempo",
+   1,
+   "natural"
+  ],
+  "au_termica": [
+   "Autor: câmera térmica",
+   1,
+   "natural"
+  ],
+  "au_sombra": [
+   "Autor: a sombra de outro",
+   1,
+   "longe"
+  ],
+  "au_janelas": [
+   "Autor: janelas do prédio",
+   2,
+   "natural"
+  ],
+  "au_globo": [
+   "Autor: globo de neve",
+   1,
+   "longe"
+  ],
+  "au_ampulheta": [
+   "Autor: ampulheta",
+   1,
+   "longe"
+  ],
+  "au_iris": [
+   "Autor: dentro da pupila",
+   1,
+   "longe"
+  ],
+  "au_mesa": [
+   "Autor: objetos na mesa",
+   1,
+   "mistura"
+  ],
+  "au_xadrez": [
+   "Autor: azulejos",
+   2,
+   "natural"
+  ],
+  "au_passaporte": [
+   "Autor: passaporte",
+   1,
+   "natural"
+  ],
+  "au_ingresso": [
+   "Autor: ingresso",
+   1,
+   "natural"
+  ],
+  "au_vinil": [
+   "Autor: capa de disco",
+   1,
+   "natural"
+  ],
+  "au_revista": [
+   "Autor: capa de revista",
+   1,
+   "natural"
+  ],
+  "au_letreiro": [
+   "Autor: letreiro de estrada",
+   1,
+   "longe"
+  ],
+  "au_campo": [
+   "Autor: vista do alto",
+   1,
+   "natural"
+  ],
+  "au_labirinto": [
+   "Autor: labirinto",
+   1,
+   "longe"
+  ],
+  "au_escadas": [
+   "Autor: escadas impossíveis",
+   1,
+   "longe"
+  ],
+  "au_lua": [
+   "Autor: diante da lua",
+   1,
+   "longe"
+  ],
+  "au_borda": [
+   "Autor: bordado antigo",
+   1,
+   "natural"
+  ],
+  "au_constelacao": [
+   "Autor: constelação",
+   1,
+   "natural"
+  ],
+  "au_flores": [
+   "Autor: rosto tomado",
+   1,
+   "natural"
+  ],
+  "au_quebra": [
+   "Autor: quebra-cabeça",
+   1,
+   "natural"
+  ],
+  "au_planta": [
+   "Autor: planta do arquiteto",
+   1,
+   "natural"
+  ],
+  "au_retrovisor": [
+   "Autor: no retrovisor",
+   1,
+   "natural"
+  ],
+  "au_geometria": [
+   "Autor: geometria",
+   1,
+   "longe"
+  ],
+  "au_praia": [
+   "Autor: praia vista do alto",
+   0,
+   "conceito"
+  ],
+  "au_fios": [
+   "Autor: preso por fios",
+   1,
+   "natural"
+  ],
+  "au_holofote": [
+   "Autor: sozinho no palco",
+   1,
+   "longe"
+  ],
+  "au_corredor": [
+   "Autor: fim do corredor",
+   1,
+   "longe"
+  ],
+  "au_espiral": [
+   "Autor: vertigem",
+   1,
+   "longe"
+  ],
+  "au_envelope": [
+   "Autor: carta pelo correio",
+   1,
+   "natural"
+  ],
+  "au_mapa": [
+   "Autor: mapa e rota",
+   1,
+   "mistura"
+  ],
+  "au_teclado": [
+   "Autor: andando no piano",
+   1,
+   "longe"
+  ],
+  "au_elevador": [
+   "Autor: porta do elevador",
+   2,
+   "natural",
+   1925
+  ],
+  "au_metro": [
+   "Autor: mapa do metrô",
+   0,
+   "conceito",
+   1935
+  ],
+  "au_tabuleiro": [
+   "Autor: peças no tabuleiro",
+   2,
+   "longe"
+  ],
+  "au_marquise": [
+   "Autor: fachada do cinema",
+   1,
+   "longe"
+  ],
+  "au_monstro": [
+   "Autor: algo maior atrás",
+   1,
+   "longe"
+  ],
+  "au_livro": [
+   "Autor: livro de bolso",
+   1,
+   "natural",
+   1935
+  ],
+  "au_domino": [
+   "Autor: dominós",
+   1,
+   "longe"
+  ],
+  "au_investigacao": [
+   "Autor: quadro da investigação",
+   2,
+   "mistura",
+   1940
+  ],
+  "au_cabine": [
+   "Autor: cabine de fotos",
+   1,
+   "natural",
+   1930
+  ],
+  "au_tarja": [
+   "Autor: título nos olhos",
+   1,
+   "natural"
+  ],
+  "au_synth": [
+   "Autor: pôr do sol digital",
+   1,
+   "longe",
+   1978
+  ],
+  "au_camadas": [
+   "Autor: papel em camadas",
+   1,
+   "longe"
+  ],
+  "au_guardachuvas": [
+   "Autor: guarda-chuvas do alto",
+   0,
+   "conceito"
+  ],
+  "au_fosforos": [
+   "Autor: fila de fósforos",
+   0,
+   "conceito"
+  ],
+  "au_porta": [
+   "Autor: porta para outro mundo",
+   1,
+   "longe"
+  ],
+  "au_barras": [
+   "Autor: código de barras",
+   1,
+   "natural",
+   1975
+  ],
+  "au_tinta": [
+   "Autor: mancha de tinta",
+   0,
+   "conceito"
+  ],
+  "au_placa": [
+   "Autor: placa de estrada",
+   0,
+   "conceito",
+   1930
+  ],
+  "au_iceberg": [
+   "Autor: iceberg",
+   1,
+   "longe"
+  ],
+  "au_varal": [
+   "Autor: fotos no varal",
+   2,
+   "natural",
+   1925
+  ],
+  "au_celular": [
+   "Autor: tela do celular",
+   1,
+   "natural",
+   2010
+  ],
+  "au_arcade": [
+   "Autor: fliperama",
+   1,
+   "longe",
+   1980
+  ],
+  "au_cedula": [
+   "Autor: cédula",
+   1,
+   "natural"
+  ],
+  "au_fundo": [
+   "Autor: fundo do mar",
+   1,
+   "longe"
+  ],
+  "au_radar": [
+   "Autor: tela de radar",
+   1,
+   "natural",
+   1942
+  ],
+  "au_contato": [
+   "Autor: folha de contato",
+   1,
+   "natural",
+   1935
+  ],
+  "au_raiox": [
+   "Autor: raio X",
+   1,
+   "natural"
+  ],
+  "au_teia": [
+   "Autor: centro da teia",
+   1,
+   "natural"
+  ],
+  "au_arvore": [
+   "Autor: árvore da família",
+   2,
+   "natural"
+  ],
+  "au_baloes": [
+   "Autor: levado por balões",
+   1,
+   "longe"
+  ],
+  "au_figurinha": [
+   "Autor: figurinha",
+   1,
+   "natural",
+   1930
+  ],
+  "au_estrada": [
+   "Autor: estrada do alto",
+   0,
+   "conceito",
+   1925
+  ],
+  "au_trilho": [
+   "Autor: trilhos do trem",
+   1,
+   "longe"
+  ]
+ },
+ "tratos": {
+  "cinema": "Cor de cinema",
+  "natural": "Cor natural",
+  "duotom": "Dois tons",
+  "pb": "Preto e branco",
+  "serigrafia": "Serigrafia",
+  "recorte": "Recorte de papel",
+  "silhueta": "Silhueta",
+  "pintura": "Pintado a guache"
+ },
+ "texturas": {
+  "nenhuma": "Sem textura",
+  "grao": "Grão de filme",
+  "papel": "Papel usado",
+  "dobras": "Dobras de cartaz",
+  "pontos": "Retícula",
+  "riscos": "Riscos",
+  "tecido": "Trama de tecido",
+  "madeira": "Veio de madeira",
+  "respingo": "Respingo de tinta",
+  "umidade": "Mancha de umidade",
+  "muro": "Colado no muro",
+  "tramas": "Linhas de TV",
+  "gasta": "Cantos gastos"
+ },
+ "molduras": {
+  "nenhuma": "Sem moldura",
+  "branca": "Borda branca",
+  "fina": "Filete",
+  "deco": "Cantos déco",
+  "pelicula": "Película",
+  "ferrovia": "Trilho grego",
+  "cinta": "Faixas em cima e embaixo",
+  "ondas": "Borda recortada",
+  "cantos": "Cantoneiras",
+  "arco": "Janela em arco",
+  "estrelas": "Fileira de estrelas",
+  "fita_crepe": "Fita crepe",
+  "losangos": "Losangos",
+  "dupla": "Filete duplo",
+  "preta": "Borda preta"
+ },
+ "generos": {
+  "acao": {
+   "fundo": [
+    "cidade",
+    "fogo",
+    "estrada",
+    "raios",
+    "listras",
+    "rua",
+    "trincheira",
+    "grade",
+    "chuva"
+   ],
+   "motivo": [
+    "carro",
+    "relogio",
+    "trem",
+    "aviao",
+    "raio",
+    "caveira",
+    "moto",
+    "luva",
+    "semaforo",
+    "chama",
+    "megafone"
+   ],
+   "comp": {
+    "solo": 3,
+    "dupla": 3,
+    "cabecas": 4,
+    "trio": 2,
+    "corpo": 2,
+    "meio": 1,
+    "gigante": 1,
+    "tiras": 1,
+    "silhueta": 1,
+    "motivo": 1,
+    "olhos": 1,
+    "janela": 1,
+    "epico": 5,
+    "frente": 2,
+    "estilhaco": 2,
+    "diagonais": 3,
+    "fila": 2,
+    "diagonal": 3,
+    "coroa": 1,
+    "costas": 2,
+    "vhs": 1,
+    "hq": 1,
+    "colosso": 2,
+    "reflexo": 1,
+    "binoculo": 1,
+    "queda": 2,
+    "metades": 1,
+    "inicial": 1,
+    "au_retrovisor": 2,
+    "au_termica": 2,
+    "au_trancado": 1,
+    "au_letreiro": 1,
+    "au_vitral": 1,
+    "au_radar": 3,
+    "au_barras": 2,
+    "au_domino": 2,
+    "au_synth": 2,
+    "au_arcade": 1,
+    "au_tarja": 2,
+    "au_trilho": 1,
+    "au_placa": 1,
+    "au_elevador": 2
+   }
+  },
+  "aventura": {
+   "fundo": [
+    "montanhas",
+    "mar",
+    "deserto",
+    "mapa",
+    "floresta",
+    "praia",
+    "raios",
+    "estrada"
+   ],
+   "motivo": [
+    "barco",
+    "balao",
+    "coroa",
+    "chave",
+    "aviao",
+    "sol",
+    "bussola",
+    "bau",
+    "piramide",
+    "timao",
+    "torii",
+    "elefante",
+    "tigre",
+    "abacaxi",
+    "pegada",
+    "palmeira",
+    "cacto",
+    "espada"
+   ],
+   "comp": {
+    "solo": 2,
+    "dupla": 2,
+    "cabecas": 4,
+    "trio": 3,
+    "corpo": 1,
+    "silhueta": 3,
+    "linha": 1,
+    "motivo": 1,
+    "janela": 2,
+    "epico": 6,
+    "circulo": 1,
+    "coroa": 2,
+    "diagonal": 2,
+    "colosso": 2,
+    "reflexo": 2,
+    "binoculo": 3,
+    "selo": 2,
+    "hq": 2,
+    "inicial": 1,
+    "miudo": 2,
+    "dentro": 1,
+    "carrossel": 1,
+    "cordel": 1,
+    "taro": 1,
+    "au_ampulheta": 2,
+    "au_passaporte": 2,
+    "au_globo": 1,
+    "au_iris": 1,
+    "au_lua": 2,
+    "au_mapa": 4,
+    "au_porta": 2,
+    "au_fundo": 3,
+    "au_iceberg": 2,
+    "au_baloes": 2,
+    "au_envelope": 2,
+    "au_trilho": 2,
+    "au_monstro": 2,
+    "au_estrada": 1
+   }
+  },
+  "comedia": {
+   "fundo": [
+    "formas",
+    "liso",
+    "listras",
+    "raios",
+    "campo",
+    "praia",
+    "casa",
+    "cidade",
+    "morro"
+   ],
+   "motivo": [
+    "xicara",
+    "telefone",
+    "gato",
+    "guarda_chuva",
+    "carro",
+    "maleta",
+    "chapeu",
+    "balao",
+    "salto",
+    "pipoca",
+    "laco",
+    "cartola",
+    "oculos",
+    "sorvete",
+    "bolo",
+    "talheres",
+    "megafone",
+    "onibus",
+    "televisor"
+   ],
+   "comp": {
+    "dupla": 4,
+    "linha": 4,
+    "corpo": 3,
+    "trio": 2,
+    "quadrinhos": 2,
+    "motivo": 2,
+    "solo": 1,
+    "tiras": 1,
+    "carta": 2,
+    "rasgo": 1,
+    "epico": 1,
+    "frente": 3,
+    "circulo": 2,
+    "sombra": 1,
+    "grade": 2,
+    "polaroides": 3,
+    "bolhas": 3,
+    "colunas": 2,
+    "gomos": 2,
+    "carrossel": 2,
+    "cerco": 2,
+    "tv": 2,
+    "hq": 2,
+    "padrao": 2,
+    "selo": 1,
+    "fosforo": 1,
+    "costas": 3,
+    "cabeca": 2,
+    "jornal": 1,
+    "tipos": 1,
+    "binoculo": 1,
+    "vhs": 1,
+    "au_mesa": 3,
+    "au_praia": 3,
+    "au_xadrez": 2,
+    "au_revista": 2,
+    "au_vinil": 1,
+    "au_passaporte": 1,
+    "au_ingresso": 2,
+    "au_varal": 4,
+    "au_cabine": 4,
+    "au_baloes": 3,
+    "au_figurinha": 2,
+    "au_celular": 2,
+    "au_domino": 2,
+    "au_placa": 3,
+    "au_cedula": 2,
+    "au_envelope": 2,
+    "au_guardachuvas": 1,
+    "au_livro": 1,
+    "au_contato": 1,
+    "au_estrada": 2,
+    "au_elevador": 2
+   }
+  },
+  "drama": {
+   "fundo": [
+    "liso",
+    "chuva",
+    "janela",
+    "campo",
+    "mar",
+    "casa",
+    "rua",
+    "papel",
+    "formas"
+   ],
+   "motivo": [
+    "porta",
+    "xicara",
+    "carta",
+    "relogio",
+    "borboleta",
+    "escada",
+    "mao",
+    "casa",
+    "folha",
+    "arvore",
+    "pena",
+    "livro",
+    "nuvem",
+    "espelho",
+    "laco",
+    "pegada",
+    "berimbau"
+   ],
+   "comp": {
+    "solo": 3,
+    "gigante": 2,
+    "meio": 2,
+    "exposicao": 3,
+    "silhueta": 3,
+    "motivo": 3,
+    "perfis": 1,
+    "vista": 1,
+    "dupla": 2,
+    "letras": 1,
+    "olhos": 1,
+    "janela": 1,
+    "carta": 1,
+    "rasgo": 2,
+    "frente": 2,
+    "circulo": 2,
+    "porta": 1,
+    "sombra": 1,
+    "polaroides": 2,
+    "reflexo": 2,
+    "miudo": 3,
+    "metades": 1,
+    "inicial": 2,
+    "jornal": 1,
+    "cabeca": 2,
+    "plateia": 1,
+    "fatias": 1,
+    "costas": 1,
+    "fotogramas": 2,
+    "colagem": 2,
+    "tipos": 1,
+    "repete": 1,
+    "selo": 1,
+    "dentro": 1,
+    "cordel": 1,
+    "queda": 1,
+    "au_quadro": 3,
+    "au_janelas": 2,
+    "au_campo": 2,
+    "au_flores": 2,
+    "au_linhas": 1,
+    "au_passos": 1,
+    "au_quebra": 2,
+    "au_geometria": 1,
+    "au_vitral": 1,
+    "au_contato": 3,
+    "au_camadas": 2,
+    "au_arvore": 4,
+    "au_corredor": 2,
+    "au_trilho": 3,
+    "au_varal": 2,
+    "au_porta": 2,
+    "au_livro": 3,
+    "au_tarja": 2,
+    "au_guardachuvas": 2,
+    "au_envelope": 2,
+    "au_estrada": 2,
+    "au_teclado": 1,
+    "au_iceberg": 2
+   }
+  },
+  "romance": {
+   "fundo": [
+    "liso",
+    "flores",
+    "mar",
+    "chuva",
+    "campo",
+    "praia",
+    "cidade",
+    "formas"
+   ],
+   "motivo": [
+    "coracao",
+    "rosa",
+    "carta",
+    "anel",
+    "coracao_partido",
+    "taca",
+    "borboleta",
+    "girassol",
+    "laco",
+    "as",
+    "sorvete",
+    "moinho",
+    "gota",
+    "batom"
+   ],
+   "comp": {
+    "dupla": 5,
+    "perfis": 4,
+    "silhueta": 2,
+    "motivo": 2,
+    "gigante": 1,
+    "exposicao": 1,
+    "carta": 1,
+    "rasgo": 1,
+    "frente": 2,
+    "circulo": 3,
+    "costas": 2,
+    "polaroides": 3,
+    "reflexo": 2,
+    "dentro": 4,
+    "selo": 2,
+    "bolhas": 1,
+    "miudo": 1,
+    "fotogramas": 1,
+    "inicial": 1,
+    "metades": 1,
+    "taro": 1,
+    "colagem": 1,
+    "au_quadro": 2,
+    "au_campo": 2,
+    "au_trancado": 2,
+    "au_globo": 2,
+    "au_vinil": 2,
+    "au_lua": 1,
+    "au_flores": 2,
+    "au_envelope": 4,
+    "au_cabine": 4,
+    "au_guardachuvas": 3,
+    "au_varal": 3,
+    "au_baloes": 3,
+    "au_trilho": 2,
+    "au_celular": 2,
+    "au_livro": 2,
+    "au_teclado": 2,
+    "au_camadas": 1
+   }
+  },
+  "suspense": {
+   "fundo": [
+    "rua",
+    "chuva",
+    "espiral",
+    "janela",
+    "floresta",
+    "casa",
+    "liso",
+    "cidade"
+   ],
+   "motivo": [
+    "olho",
+    "chave",
+    "telefone",
+    "labirinto",
+    "porta",
+    "relogio",
+    "escada",
+    "digital",
+    "fechadura",
+    "lupa",
+    "ampulheta",
+    "xadrez",
+    "aranha",
+    "pegada",
+    "espelho",
+    "tesoura",
+    "marionete"
+   ],
+   "comp": {
+    "meio": 3,
+    "gigante": 2,
+    "motivo": 4,
+    "silhueta": 3,
+    "exposicao": 2,
+    "solo": 1,
+    "letras": 1,
+    "dupla": 1,
+    "olhos": 3,
+    "carta": 2,
+    "rasgo": 2,
+    "frente": 2,
+    "circulo": 2,
+    "porta": 4,
+    "sombra": 3,
+    "espia": 4,
+    "estilhaco": 3,
+    "metades": 2,
+    "fatias": 2,
+    "queda": 3,
+    "alvo": 4,
+    "padrao": 3,
+    "repete": 1,
+    "mascarado": 2,
+    "binoculo": 2,
+    "miudo": 2,
+    "jornal": 1,
+    "ficha_policial": 1,
+    "inicial": 1,
+    "fotogramas": 1,
+    "cabeca": 1,
+    "au_janelas": 3,
+    "au_iris": 3,
+    "au_retrovisor": 3,
+    "au_sombra": 3,
+    "au_quebra": 2,
+    "au_labirinto": 2,
+    "au_fios": 2,
+    "au_termica": 1,
+    "au_corredor": 4,
+    "au_espiral": 4,
+    "au_investigacao": 4,
+    "au_teia": 4,
+    "au_iceberg": 3,
+    "au_elevador": 3,
+    "au_tarja": 3,
+    "au_domino": 2,
+    "au_fosforos": 3,
+    "au_tabuleiro": 2,
+    "au_barras": 2,
+    "au_porta": 1
+   }
+  },
+  "terror": {
+   "fundo": [
+    "casa",
+    "floresta",
+    "rua",
+    "liso",
+    "fogo",
+    "castelo"
+   ],
+   "motivo": [
+    "mao",
+    "caveira",
+    "corvo",
+    "vela",
+    "porta",
+    "lua",
+    "olho",
+    "gato",
+    "aranha",
+    "morcego",
+    "fantasma",
+    "abobora",
+    "lobo",
+    "coruja",
+    "arvore",
+    "marionete",
+    "sino",
+    "tesoura",
+    "cobra"
+   ],
+   "comp": {
+    "motivo": 4,
+    "silhueta": 4,
+    "gigante": 2,
+    "meio": 2,
+    "vista": 2,
+    "solo": 1,
+    "olhos": 3,
+    "rasgo": 1,
+    "porta": 5,
+    "sombra": 4,
+    "espia": 3,
+    "estilhaco": 2,
+    "dentro": 2,
+    "mascarado": 3,
+    "tv": 2,
+    "padrao": 1,
+    "fatias": 2,
+    "taro": 2,
+    "queda": 1,
+    "vhs": 3,
+    "metades": 1,
+    "reflexo": 2,
+    "cabeca": 1,
+    "colosso": 1,
+    "repete": 1,
+    "au_flores": 2,
+    "au_borda": 3,
+    "au_fios": 2,
+    "au_sombra": 2,
+    "au_iris": 2,
+    "au_labirinto": 1,
+    "au_linhas": 1,
+    "au_lua": 2,
+    "au_monstro": 4,
+    "au_corredor": 3,
+    "au_teia": 3,
+    "au_tinta": 4,
+    "au_raiox": 3,
+    "au_fosforos": 2,
+    "au_fundo": 2,
+    "au_espiral": 2,
+    "au_porta": 2,
+    "au_camadas": 1
+   }
+  },
+  "ficcao": {
+   "fundo": [
+    "espaco",
+    "nave",
+    "grade",
+    "cidade",
+    "deserto",
+    "liso"
+   ],
+   "motivo": [
+    "planeta",
+    "foguete",
+    "disco",
+    "olho",
+    "engrenagem",
+    "digital",
+    "robo",
+    "atomo",
+    "dna",
+    "satelite",
+    "capacete"
+   ],
+   "comp": {
+    "solo": 2,
+    "silhueta": 3,
+    "cabecas": 3,
+    "motivo": 3,
+    "exposicao": 2,
+    "corpo": 1,
+    "meio": 1,
+    "trio": 1,
+    "vista": 1,
+    "janela": 2,
+    "epico": 5,
+    "frente": 1,
+    "circulo": 2,
+    "porta": 2,
+    "colosso": 3,
+    "miudo": 3,
+    "alvo": 2,
+    "reflexo": 2,
+    "dentro": 1,
+    "diagonal": 1,
+    "tv": 1,
+    "fatias": 2,
+    "inicial": 2,
+    "vhs": 2,
+    "padrao": 1,
+    "hq": 2,
+    "queda": 1,
+    "coroa": 1,
+    "au_termica": 2,
+    "au_palavras": 3,
+    "au_constelacao": 3,
+    "au_iris": 2,
+    "au_planta": 3,
+    "au_escadas": 2,
+    "au_geometria": 1,
+    "au_radar": 3,
+    "au_barras": 4,
+    "au_synth": 4,
+    "au_arcade": 3,
+    "au_porta": 3,
+    "au_raiox": 2,
+    "au_monstro": 3,
+    "au_camadas": 2,
+    "au_celular": 2,
+    "au_espiral": 2,
+    "au_metro": 1
+   }
+  },
+  "fantasia": {
+   "fundo": [
+    "castelo",
+    "montanhas",
+    "floresta",
+    "espaco",
+    "mar",
+    "raios"
+   ],
+   "motivo": [
+    "coroa",
+    "lua",
+    "borboleta",
+    "corvo",
+    "estrela",
+    "chave",
+    "vela",
+    "cogumelo",
+    "espada",
+    "escudo",
+    "coruja",
+    "lobo",
+    "asas",
+    "livro",
+    "polvo"
+   ],
+   "comp": {
+    "cabecas": 4,
+    "silhueta": 3,
+    "solo": 2,
+    "trio": 2,
+    "motivo": 2,
+    "exposicao": 1,
+    "vista": 1,
+    "janela": 1,
+    "carta": 1,
+    "epico": 6,
+    "porta": 2,
+    "taro": 4,
+    "dentro": 3,
+    "coroa": 2,
+    "colosso": 3,
+    "reflexo": 2,
+    "cabeca": 1,
+    "miudo": 1,
+    "carrossel": 1,
+    "cordel": 1,
+    "inicial": 1,
+    "mascarado": 1,
+    "au_globo": 3,
+    "au_borda": 3,
+    "au_vitral": 2,
+    "au_ampulheta": 2,
+    "au_escadas": 2,
+    "au_constelacao": 2,
+    "au_lua": 2,
+    "au_porta": 4,
+    "au_camadas": 4,
+    "au_mapa": 3,
+    "au_monstro": 3,
+    "au_baloes": 3,
+    "au_fundo": 3,
+    "au_arvore": 1,
+    "au_tabuleiro": 2
+   }
+  },
+  "musical": {
+   "fundo": [
+    "palco",
+    "raios",
+    "cidade",
+    "leque",
+    "listras",
+    "liso",
+    "formas"
+   ],
+   "motivo": [
+    "microfone",
+    "violao",
+    "estrela",
+    "mascara",
+    "taca",
+    "piano",
+    "vinil",
+    "radio",
+    "pandeiro",
+    "salto",
+    "cassete",
+    "megafone",
+    "cartola",
+    "berimbau"
+   ],
+   "comp": {
+    "corpo": 4,
+    "dupla": 4,
+    "linha": 3,
+    "trio": 2,
+    "motivo": 2,
+    "solo": 2,
+    "janela": 1,
+    "carta": 1,
+    "frente": 3,
+    "circulo": 2,
+    "bolhas": 3,
+    "grade": 2,
+    "gomos": 4,
+    "carrossel": 2,
+    "plateia": 3,
+    "dentro": 2,
+    "repete": 2,
+    "tipos": 2,
+    "colunas": 1,
+    "diagonal": 1,
+    "inicial": 1,
+    "fosforo": 1,
+    "au_vinil": 4,
+    "au_letreiro": 3,
+    "au_passos": 2,
+    "au_ingresso": 2,
+    "au_xadrez": 1,
+    "au_revista": 1,
+    "au_trancado": 1,
+    "au_holofote": 5,
+    "au_marquise": 5,
+    "au_teclado": 5,
+    "au_synth": 2,
+    "au_cabine": 1,
+    "au_contato": 1,
+    "au_livro": 1
+   }
+  },
+  "policial": {
+   "fundo": [
+    "rua",
+    "janela",
+    "cidade",
+    "chuva",
+    "listras",
+    "formas"
+   ],
+   "motivo": [
+    "digital",
+    "chave",
+    "maleta",
+    "telefone",
+    "chapeu",
+    "relogio",
+    "algema",
+    "lupa",
+    "balanca",
+    "moeda",
+    "dado",
+    "garrafa",
+    "predio",
+    "pegada"
+   ],
+   "comp": {
+    "solo": 3,
+    "dupla": 3,
+    "motivo": 2,
+    "cabecas": 2,
+    "meio": 2,
+    "silhueta": 2,
+    "tiras": 2,
+    "corpo": 1,
+    "olhos": 2,
+    "carta": 2,
+    "rasgo": 3,
+    "epico": 1,
+    "frente": 2,
+    "porta": 2,
+    "sombra": 4,
+    "ficha_policial": 4,
+    "jornal": 4,
+    "fotogramas": 2,
+    "colunas": 2,
+    "alvo": 1,
+    "diagonais": 2,
+    "fosforo": 2,
+    "espia": 2,
+    "estilhaco": 1,
+    "polaroides": 2,
+    "binoculo": 1,
+    "repete": 1,
+    "tipos": 1,
+    "fila": 1,
+    "au_planta": 3,
+    "au_janelas": 2,
+    "au_sombra": 2,
+    "au_mesa": 2,
+    "au_labirinto": 2,
+    "au_palavras": 1,
+    "au_quebra": 2,
+    "au_passaporte": 1,
+    "au_investigacao": 5,
+    "au_metro": 3,
+    "au_tabuleiro": 3,
+    "au_cedula": 4,
+    "au_elevador": 2,
+    "au_contato": 2,
+    "au_domino": 2,
+    "au_barras": 2,
+    "au_fosforos": 2,
+    "au_livro": 3,
+    "au_teia": 2,
+    "au_tarja": 2,
+    "au_placa": 1
+   }
+  },
+  "historico": {
+   "fundo": [
+    "papel",
+    "campo",
+    "castelo",
+    "montanhas",
+    "mar",
+    "trincheira",
+    "mapa"
+   ],
+   "motivo": [
+    "coroa",
+    "carta",
+    "vela",
+    "barco",
+    "relogio",
+    "rosa",
+    "escudo",
+    "elmo",
+    "piramide",
+    "moinho",
+    "sino",
+    "pena",
+    "espada",
+    "livro",
+    "cavalo"
+   ],
+   "comp": {
+    "cabecas": 3,
+    "solo": 3,
+    "silhueta": 3,
+    "dupla": 2,
+    "corpo": 1,
+    "perfis": 1,
+    "vista": 1,
+    "motivo": 1,
+    "janela": 2,
+    "rasgo": 1,
+    "epico": 4,
+    "jornal": 2,
+    "selo": 3,
+    "colosso": 2,
+    "reflexo": 1,
+    "taro": 1,
+    "cordel": 2,
+    "coroa": 2,
+    "tipos": 2,
+    "fila": 1,
+    "inicial": 2,
+    "plateia": 1,
+    "dentro": 1,
+    "au_vitral": 3,
+    "au_borda": 2,
+    "au_ampulheta": 2,
+    "au_quadro": 1,
+    "au_passos": 1,
+    "au_arvore": 3,
+    "au_mapa": 3,
+    "au_cedula": 2,
+    "au_envelope": 2,
+    "au_trilho": 3,
+    "au_livro": 1,
+    "au_tabuleiro": 3,
+    "au_fosforos": 2,
+    "au_camadas": 1
+   }
+  }
+ },
+ "epocas": {
+  "antiguidade": [
+   [
+    "deserto",
+    "montanhas",
+    "mar",
+    "papel"
+   ],
+   [
+    "coroa",
+    "sol",
+    "barco",
+    "piramide",
+    "elmo"
+   ]
+  ],
+  "medieval": [
+   [
+    "castelo",
+    "floresta",
+    "montanhas"
+   ],
+   [
+    "coroa",
+    "corvo",
+    "vela",
+    "espada",
+    "escudo"
+   ]
+  ],
+  "colonial": [
+   [
+    "mar",
+    "mapa",
+    "floresta"
+   ],
+   [
+    "barco",
+    "carta",
+    "coroa",
+    "bussola",
+    "bau",
+    "timao"
+   ]
+  ],
+  "sec19": [
+   [
+    "campo",
+    "deserto",
+    "papel",
+    "montanhas"
+   ],
+   [
+    "trem",
+    "carta",
+    "relogio",
+    "vela",
+    "pena",
+    "moinho"
+   ]
+  ],
+  "guerra1": [
+   [
+    "trincheira",
+    "papel"
+   ],
+   [
+    "aviao",
+    "carta",
+    "elmo"
+   ]
+  ],
+  "entreguerras": [
+   [
+    "leque",
+    "palco",
+    "janela",
+    "cidade"
+   ],
+   [
+    "taca",
+    "chapeu",
+    "telefone",
+    "cartola",
+    "radio",
+    "leque"
+   ]
+  ],
+  "guerra2": [
+   [
+    "trincheira",
+    "listras",
+    "cidade"
+   ],
+   [
+    "aviao",
+    "carta",
+    "trem",
+    "submarino",
+    "paraquedas",
+    "radio"
+   ]
+  ],
+  "anos50": [
+   [
+    "formas",
+    "estrada",
+    "listras",
+    "praia"
+   ],
+   [
+    "carro",
+    "telefone",
+    "microfone",
+    "televisor",
+    "vinil",
+    "sorvete"
+   ]
+  ],
+  "anos70": [
+   [
+    "espiral",
+    "listras",
+    "estrada",
+    "formas"
+   ],
+   [
+    "violao",
+    "carro",
+    "sol",
+    "vinil",
+    "onibus",
+    "oculos"
+   ]
+  ],
+  "anos80": [
+   [
+    "grade",
+    "cidade",
+    "chuva",
+    "listras"
+   ],
+   [
+    "bicicleta",
+    "telefone",
+    "raio",
+    "cassete",
+    "televisor",
+    "moto"
+   ]
+  ],
+  "futuro": [
+   [
+    "cidade",
+    "grade",
+    "nave"
+   ],
+   [
+    "engrenagem",
+    "digital",
+    "olho",
+    "robo",
+    "dna"
+   ]
+  ],
+  "espaco": [
+   [
+    "espaco",
+    "nave"
+   ],
+   [
+    "planeta",
+    "foguete",
+    "disco",
+    "capacete",
+    "satelite"
+   ]
+  ],
+  "fabula": [
+   [
+    "castelo",
+    "floresta",
+    "montanhas"
+   ],
+   [
+    "coroa",
+    "estrela",
+    "lua",
+    "cogumelo",
+    "asas"
+   ]
+  ]
+ },
+ "temas": {
+  "vinganca": [
+   "raio",
+   "corvo",
+   "caveira",
+   "espada",
+   "tesoura",
+   "cobra"
+  ],
+  "familia": [
+   "porta",
+   "xicara",
+   "balao",
+   "casa",
+   "bolo"
+  ],
+  "fama": [
+   "microfone",
+   "estrela",
+   "mascara",
+   "cadeira",
+   "projetor",
+   "trofeu",
+   "camera"
+  ],
+  "sobrevivencia": [
+   "sol",
+   "barco",
+   "relogio",
+   "arvore",
+   "chama",
+   "palmeira"
+  ],
+  "amor_proibido": [
+   "rosa",
+   "coracao_partido",
+   "carta",
+   "laco",
+   "espelho"
+  ],
+  "poder": [
+   "coroa",
+   "maleta",
+   "xadrez",
+   "moeda",
+   "predio",
+   "leque"
+  ],
+  "tecnologia": [
+   "engrenagem",
+   "digital",
+   "olho",
+   "robo",
+   "dna",
+   "atomo",
+   "televisor"
+  ],
+  "amadurecimento": [
+   "bicicleta",
+   "balao",
+   "borboleta",
+   "pegada",
+   "sorvete",
+   "folha"
+  ],
+  "guerra": [
+   "aviao",
+   "carta",
+   "elmo",
+   "paraquedas",
+   "submarino"
+  ],
+  "sobrenatural": [
+   "vela",
+   "corvo",
+   "mao",
+   "lua",
+   "fantasma",
+   "coruja",
+   "sino"
+  ],
+  "crime_perfeito": [
+   "chave",
+   "maleta",
+   "digital",
+   "relogio",
+   "lupa",
+   "algema",
+   "as"
+  ],
+  "viagem": [
+   "trem",
+   "aviao",
+   "barco",
+   "maleta",
+   "onibus",
+   "bussola",
+   "ponte"
+  ],
+  "esporte": [
+   "bola",
+   "bicicleta",
+   "chuteira",
+   "luva",
+   "trofeu"
+  ],
+  "identidade": [
+   "mascara",
+   "olho",
+   "digital",
+   "marionete",
+   "espelho",
+   "luchador"
+  ],
+  "trabalho": [
+   "engrenagem",
+   "escada",
+   "maleta",
+   "martelo",
+   "predio",
+   "maquina"
+  ],
+  "natureza": [
+   "borboleta",
+   "sol",
+   "peixe",
+   "arvore",
+   "baleia",
+   "onda",
+   "girassol"
+  ],
+  "memoria": [
+   "relogio",
+   "borboleta",
+   "carta",
+   "ampulheta",
+   "cassete",
+   "radio"
+  ],
+  "fe": [
+   "vela",
+   "mao",
+   "estrela",
+   "sino",
+   "asas"
+  ],
+  "amizade": [
+   "bicicleta",
+   "balao",
+   "violao",
+   "pipoca",
+   "cassete"
+  ],
+  "desigualdade": [
+   "escada",
+   "porta",
+   "moeda",
+   "balanca"
+  ]
+ },
+ "tema_fundo": {
+  "esporte": [
+   "arena"
+  ],
+  "guerra": [
+   "trincheira"
+  ],
+  "fama": [
+   "palco"
+  ],
+  "viagem": [
+   "estrada",
+   "mapa"
+  ],
+  "natureza": [
+   "floresta",
+   "montanhas",
+   "mar"
+  ],
+  "tecnologia": [
+   "grade",
+   "nave"
+  ],
+  "sobrenatural": [
+   "casa",
+   "floresta"
+  ],
+  "sobrevivencia": [
+   "mar",
+   "neve",
+   "montanhas"
+  ],
+  "desigualdade": [
+   "morro",
+   "cidade"
+  ]
+ },
+ "visuais": {
+  "cidade_velha": [
+   "rua",
+   "cidade"
+  ],
+  "cidade": [
+   "cidade",
+   "rua"
+  ],
+  "deserto": [
+   "deserto"
+  ],
+  "castelo": [
+   "castelo"
+  ],
+  "praia": [
+   "praia",
+   "mar"
+  ],
+  "ruinas": [
+   "deserto",
+   "montanhas"
+  ],
+  "neve": [
+   "neve"
+  ],
+  "selva": [
+   "floresta"
+  ],
+  "campo": [
+   "campo",
+   "estrada"
+  ]
+ },
+ "paises": {
+  "BR": [
+   "morro",
+   "sertao",
+   "praia",
+   "floresta"
+  ],
+  "JP": [
+   "templo"
+  ],
+  "CN": [
+   "templo",
+   "montanhas"
+  ],
+  "KR": [
+   "templo",
+   "cidade"
+  ],
+  "TW": [
+   "templo"
+  ],
+  "TH": [
+   "templo",
+   "praia"
+  ],
+  "IS": [
+   "neve"
+  ],
+  "NO": [
+   "neve"
+  ],
+  "FI": [
+   "neve"
+  ],
+  "SE": [
+   "neve"
+  ],
+  "EG": [
+   "deserto"
+  ],
+  "MA": [
+   "deserto"
+  ],
+  "SA": [
+   "deserto"
+  ],
+  "IR": [
+   "deserto",
+   "montanhas"
+  ],
+  "MX": [
+   "deserto",
+   "sertao"
+  ],
+  "AU": [
+   "deserto",
+   "estrada"
+  ],
+  "PE": [
+   "montanhas"
+  ],
+  "CL": [
+   "montanhas"
+  ],
+  "CH": [
+   "montanhas"
+  ],
+  "GR": [
+   "mar"
+  ],
+  "IT": [
+   "mar",
+   "campo"
+  ]
+ },
+ "estilos": [
+  {
+   "nome": "Litografia dos anos 20",
+   "de": 1920,
+   "ate": 1934,
+   "fundo": [
+    "liso",
+    "leque",
+    "papel",
+    "raios",
+    "palco"
+   ],
+   "comp": {
+    "solo": 3,
+    "dupla": 3,
+    "corpo": 2,
+    "motivo": 1,
+    "carta": 1,
+    "porta": 1,
+    "sombra": 1
+   },
+   "textura": [
+    "papel",
+    "dobras",
+    "grao"
+   ],
+   "moldura": [
+    "deco",
+    "branca",
+    "fina"
+   ],
+   "efeito": [
+    "duas",
+    "faixa",
+    "liso",
+    "sombra"
+   ],
+   "trato": [
+    "cinema",
+    "serigrafia",
+    "natural",
+    "pintura",
+    "pintura",
+    "pintura"
+   ]
+  },
+  {
+   "nome": "Era de ouro",
+   "de": 1930,
+   "ate": 1952,
+   "fundo": [
+    "liso",
+    "raios",
+    "palco",
+    "janela"
+   ],
+   "comp": {
+    "cabecas": 2,
+    "dupla": 4,
+    "solo": 2,
+    "trio": 2,
+    "carta": 1,
+    "frente": 1,
+    "circulo": 1,
+    "porta": 1,
+    "sombra": 1
+   },
+   "textura": [
+    "dobras",
+    "papel",
+    "grao"
+   ],
+   "moldura": [
+    "branca",
+    "branca",
+    "fina",
+    "nenhuma"
+   ],
+   "efeito": [
+    "contorno",
+    "extrusao",
+    "sombra",
+    "duas"
+   ],
+   "trato": [
+    "cinema",
+    "natural",
+    "recorte",
+    "pintura",
+    "pintura",
+    "pintura"
+   ]
+  },
+  {
+   "nome": "Recorte moderno",
+   "de": 1953,
+   "ate": 1969,
+   "fundo": [
+    "formas",
+    "listras",
+    "espiral",
+    "liso"
+   ],
+   "comp": {
+    "motivo": 4,
+    "corpo": 2,
+    "letras": 2,
+    "tiras": 2,
+    "linha": 1,
+    "dupla": 2,
+    "olhos": 1,
+    "janela": 2,
+    "carta": 1,
+    "rasgo": 1,
+    "frente": 1,
+    "circulo": 1,
+    "porta": 1,
+    "sombra": 1
+   },
+   "textura": [
+    "papel",
+    "dobras",
+    "pontos"
+   ],
+   "moldura": [
+    "branca",
+    "nenhuma"
+   ],
+   "efeito": [
+    "liso",
+    "duas",
+    "vazado",
+    "contorno"
+   ],
+   "trato": [
+    "serigrafia",
+    "recorte",
+    "duotom",
+    "natural"
+   ]
+  },
+  {
+   "nome": "Nova onda",
+   "de": 1966,
+   "ate": 1982,
+   "fundo": [
+    "liso",
+    "espiral",
+    "formas",
+    "estrada",
+    "listras"
+   ],
+   "comp": {
+    "solo": 3,
+    "cabecas": 2,
+    "gigante": 2,
+    "tiras": 2,
+    "silhueta": 2,
+    "motivo": 2,
+    "olhos": 1,
+    "janela": 1,
+    "carta": 1,
+    "rasgo": 2,
+    "epico": 2,
+    "frente": 1,
+    "circulo": 1,
+    "porta": 1
+   },
+   "textura": [
+    "grao",
+    "dobras",
+    "papel"
+   ],
+   "moldura": [
+    "branca",
+    "branca",
+    "fina",
+    "nenhuma"
+   ],
+   "efeito": [
+    "liso",
+    "vazado",
+    "contorno",
+    "sombra"
+   ],
+   "trato": [
+    "duotom",
+    "cinema",
+    "serigrafia",
+    "pintura",
+    "pintura"
+   ]
+  },
+  {
+   "nome": "Pintura dos anos 80",
+   "de": 1980,
+   "ate": 1994,
+   "fundo": [
+    "grade",
+    "cidade",
+    "raios",
+    "espaco",
+    "liso"
+   ],
+   "comp": {
+    "cabecas": 6,
+    "solo": 2,
+    "dupla": 3,
+    "corpo": 2,
+    "trio": 2,
+    "epico": 2,
+    "frente": 1,
+    "circulo": 1,
+    "porta": 1
+   },
+   "textura": [
+    "dobras",
+    "grao",
+    "nenhuma"
+   ],
+   "moldura": [
+    "nenhuma",
+    "fina",
+    "branca"
+   ],
+   "efeito": [
+    "metal",
+    "neon",
+    "fogo",
+    "extrusao",
+    "contorno",
+    "liso"
+   ],
+   "trato": [
+    "cinema",
+    "natural",
+    "pintura",
+    "pintura"
+   ]
+  },
+  {
+   "nome": "Rostos dos anos 90",
+   "de": 1993,
+   "ate": 2006,
+   "fundo": [
+    "liso",
+    "cidade",
+    "fogo",
+    "chuva"
+   ],
+   "comp": {
+    "gigante": 3,
+    "cabecas": 3,
+    "meio": 2,
+    "dupla": 2,
+    "tiras": 2,
+    "olhos": 2,
+    "rasgo": 2,
+    "epico": 2,
+    "frente": 1,
+    "circulo": 1,
+    "porta": 1
+   },
+   "textura": [
+    "nenhuma",
+    "grao"
+   ],
+   "moldura": [
+    "nenhuma"
+   ],
+   "efeito": [
+    "liso",
+    "metal",
+    "ouro"
+   ],
+   "trato": [
+    "cinema",
+    "duotom",
+    "natural"
+   ]
+  },
+  {
+   "nome": "Digital",
+   "de": 2005,
+   "ate": 2019,
+   "fundo": [
+    "cidade",
+    "liso",
+    "fogo",
+    "nave"
+   ],
+   "comp": {
+    "silhueta": 3,
+    "solo": 2,
+    "cabecas": 2,
+    "meio": 2,
+    "exposicao": 2,
+    "motivo": 2,
+    "olhos": 2,
+    "janela": 1,
+    "rasgo": 1,
+    "epico": 2,
+    "frente": 1,
+    "circulo": 1,
+    "porta": 1
+   },
+   "textura": [
+    "nenhuma",
+    "nenhuma",
+    "grao"
+   ],
+   "moldura": [
+    "nenhuma"
+   ],
+   "efeito": [
+    "liso",
+    "carimbo",
+    "neon"
+   ],
+   "trato": [
+    "cinema",
+    "duotom"
+   ]
+  },
+  {
+   "nome": "Minimalista",
+   "de": 2014,
+   "ate": 2027,
+   "fundo": [
+    "liso",
+    "formas"
+   ],
+   "comp": {
+    "motivo": 4,
+    "silhueta": 3,
+    "exposicao": 3,
+    "letras": 1,
+    "gigante": 1,
+    "cabecas": 2,
+    "janela": 2,
+    "carta": 2,
+    "rasgo": 1,
+    "epico": 2,
+    "frente": 1,
+    "circulo": 1,
+    "porta": 1
+   },
+   "textura": [
+    "nenhuma",
+    "grao",
+    "papel"
+   ],
+   "moldura": [
+    "nenhuma",
+    "fina",
+    "branca"
+   ],
+   "efeito": [
+    "liso",
+    "carimbo",
+    "vazado"
+   ],
+   "trato": [
+    "cinema",
+    "duotom",
+    "serigrafia",
+    "recorte"
+   ]
+  },
+  {
+   "nome": "Expressionismo alemão",
+   "de": 1920,
+   "ate": 1935,
+   "fundo": [
+    "cidade",
+    "rua",
+    "castelo",
+    "lugar_corredor"
+   ],
+   "comp": {
+    "solo": 3,
+    "sombra": 4,
+    "estilhaco": 3,
+    "gigante": 2,
+    "mascarado": 2,
+    "corpo": 2,
+    "espia": 1,
+    "fatias": 1
+   },
+   "textura": [
+    "papel",
+    "gasta"
+   ],
+   "moldura": [
+    "preta",
+    "fina",
+    "branca"
+   ],
+   "efeito": [
+    "liso",
+    "papel",
+    "sombra"
+   ],
+   "trato": [
+    "duotom",
+    "serigrafia",
+    "recorte"
+   ],
+   "iso": [
+    "DE",
+    "AT"
+   ],
+   "pal": [
+    "expressionista",
+    "carvao_osso",
+    "dois_tons"
+   ],
+   "fonte": [
+    "Federant",
+    "UnifrakturCookBold",
+    "Staatliches"
+   ],
+   "tecnica": [
+    "xilo",
+    "gravura",
+    "carvao"
+   ]
+  },
+  {
+   "nome": "Construtivismo",
+   "de": 1920,
+   "ate": 1940,
+   "fundo": [
+    "raios",
+    "formas",
+    "listras"
+   ],
+   "comp": {
+    "diagonal": 3,
+    "diagonais": 4,
+    "alvo": 3,
+    "colagem": 4,
+    "gomos": 2,
+    "padrao": 2,
+    "tipos": 2
+   },
+   "textura": [
+    "papel",
+    "dobras"
+   ],
+   "moldura": [
+    "nenhuma",
+    "branca"
+   ],
+   "efeito": [
+    "liso",
+    "tijolo",
+    "faixa"
+   ],
+   "trato": [
+    "serigrafia",
+    "duotom",
+    "recorte"
+   ],
+   "iso": [
+    "RU",
+    "SU",
+    "UA",
+    "PL",
+    "DE"
+   ],
+   "pal": [
+    "construtor",
+    "dois_tons",
+    "pb_vermelho",
+    "suico"
+   ],
+   "fonte": [
+    "Staatliches",
+    "Plaster",
+    "StalinistOne"
+   ],
+   "tecnica": [
+    "chapada"
+   ]
+  },
+  {
+   "nome": "Luxo déco",
+   "de": 1923,
+   "ate": 1942,
+   "fundo": [
+    "leque",
+    "palco",
+    "raios",
+    "cidade"
+   ],
+   "comp": {
+    "motivo": 2,
+    "corpo": 3,
+    "costas": 3,
+    "inicial": 2,
+    "taro": 1,
+    "carta": 2,
+    "dupla": 2,
+    "selo": 1
+   },
+   "textura": [
+    "papel",
+    "grao"
+   ],
+   "moldura": [
+    "deco",
+    "dupla",
+    "losangos",
+    "arco"
+   ],
+   "efeito": [
+    "ouro",
+    "fio",
+    "duas",
+    "liso"
+   ],
+   "trato": [
+    "cinema",
+    "pintura",
+    "natural",
+    "serigrafia"
+   ],
+   "pal": [
+    "deco",
+    "ouro",
+    "grena",
+    "jade",
+    "safira"
+   ],
+   "fonte": [
+    "Limelight",
+    "PoiretOne",
+    "FascinateInline",
+    "GravitasOne"
+   ]
+  },
+  {
+   "nome": "Filme noir",
+   "de": 1940,
+   "ate": 1959,
+   "fundo": [
+    "rua",
+    "cidade",
+    "janela",
+    "chuva"
+   ],
+   "comp": {
+    "sombra": 4,
+    "metades": 2,
+    "dupla": 3,
+    "espia": 2,
+    "ficha_policial": 2,
+    "jornal": 2,
+    "solo": 3,
+    "fotogramas": 1
+   },
+   "textura": [
+    "grao",
+    "papel",
+    "gasta"
+   ],
+   "moldura": [
+    "nenhuma",
+    "branca",
+    "preta"
+   ],
+   "efeito": [
+    "sombra",
+    "longa",
+    "contorno"
+   ],
+   "trato": [
+    "pb",
+    "duotom",
+    "cinema"
+   ],
+   "iso": [
+    "US",
+    "GB",
+    "FR"
+   ],
+   "pal": [
+    "pb",
+    "pb_vermelho",
+    "fumaca",
+    "noite",
+    "amarelo_puro"
+   ],
+   "fonte": [
+    "LeagueGothic",
+    "SpecialElite",
+    "AlfaSlabOne",
+    "KaushanScript"
+   ],
+   "gen": [
+    "policial",
+    "suspense",
+    "drama"
+   ]
+  },
+  {
+   "nome": "Technicolor",
+   "de": 1938,
+   "ate": 1964,
+   "fundo": [
+    "palco",
+    "raios",
+    "montanhas",
+    "praia",
+    "flores"
+   ],
+   "comp": {
+    "dupla": 4,
+    "coroa": 3,
+    "colosso": 2,
+    "epico": 3,
+    "carrossel": 2,
+    "cerco": 1,
+    "costas": 2
+   },
+   "textura": [
+    "dobras",
+    "grao"
+   ],
+   "moldura": [
+    "branca",
+    "nenhuma",
+    "estrelas"
+   ],
+   "efeito": [
+    "extrusao",
+    "dupla",
+    "contorno",
+    "longa"
+   ],
+   "trato": [
+    "pintura",
+    "natural",
+    "cinema"
+   ],
+   "iso": [
+    "US",
+    "GB"
+   ],
+   "pal": [
+    "technicolor",
+    "verao",
+    "ceu",
+    "tropical"
+   ],
+   "fonte": [
+    "Lobster",
+    "Ranchers",
+    "AlfaSlabOne",
+    "Chango"
+   ],
+   "gen": [
+    "musical",
+    "romance",
+    "aventura",
+    "comedia",
+    "historico"
+   ]
+  },
+  {
+   "nome": "Escola polonesa",
+   "de": 1953,
+   "ate": 1985,
+   "fundo": [
+    "papel",
+    "liso",
+    "formas"
+   ],
+   "comp": {
+    "cabeca": 4,
+    "mascarado": 4,
+    "dentro": 3,
+    "motivo": 4,
+    "colagem": 2,
+    "fatias": 2,
+    "inicial": 1
+   },
+   "textura": [
+    "papel",
+    "respingo",
+    "umidade"
+   ],
+   "moldura": [
+    "branca",
+    "nenhuma"
+   ],
+   "efeito": [
+    "papel",
+    "liso",
+    "giz"
+   ],
+   "trato": [
+    "recorte",
+    "serigrafia",
+    "pintura"
+   ],
+   "iso": [
+    "PL",
+    "CZ",
+    "HU"
+   ],
+   "pal": [
+    "polonesa",
+    "vinho_verde",
+    "carvao_osso",
+    "petroleo"
+   ],
+   "fonte": [
+    "Barrio",
+    "RockSalt",
+    "LondrinaSolid",
+    "Fredericka"
+   ],
+   "tecnica": [
+    "aquarela",
+    "gravura",
+    "carvao"
+   ]
+  },
+  {
+   "nome": "Serigrafia cubana",
+   "de": 1960,
+   "ate": 1985,
+   "fundo": [
+    "raios",
+    "formas",
+    "listras",
+    "liso"
+   ],
+   "comp": {
+    "motivo": 4,
+    "repete": 2,
+    "padrao": 3,
+    "mascarado": 3,
+    "dentro": 3,
+    "grade": 2,
+    "alvo": 2
+   },
+   "textura": [
+    "papel",
+    "respingo"
+   ],
+   "moldura": [
+    "branca",
+    "nenhuma"
+   ],
+   "efeito": [
+    "liso",
+    "duas",
+    "listrado"
+   ],
+   "trato": [
+    "serigrafia",
+    "duotom"
+   ],
+   "iso": [
+    "CU",
+    "MX",
+    "AR",
+    "CL",
+    "BR"
+   ],
+   "pal": [
+    "cubana",
+    "tropical",
+    "limao",
+    "laranja_preto"
+   ],
+   "fonte": [
+    "Staatliches",
+    "BowlbyOne",
+    "Righteous",
+    "Plaster"
+   ],
+   "tecnica": [
+    "chapada",
+    "risografia"
+   ]
+  },
+  {
+   "nome": "Colagem tcheca",
+   "de": 1962,
+   "ate": 1978,
+   "fundo": [
+    "papel",
+    "formas",
+    "mapa"
+   ],
+   "comp": {
+    "colagem": 6,
+    "cabeca": 3,
+    "fotogramas": 2,
+    "selo": 2,
+    "mascarado": 2,
+    "bolhas": 1
+   },
+   "textura": [
+    "papel",
+    "umidade"
+   ],
+   "moldura": [
+    "branca"
+   ],
+   "efeito": [
+    "papel",
+    "liso"
+   ],
+   "trato": [
+    "recorte",
+    "pb",
+    "duotom"
+   ],
+   "iso": [
+    "CZ",
+    "SK",
+    "HU",
+    "PL"
+   ],
+   "pal": [
+    "polonesa",
+    "mostarda",
+    "tres_tintas",
+    "petala"
+   ],
+   "fonte": [
+    "SpecialElite",
+    "Staatliches",
+    "DMSerifDisplay"
+   ],
+   "tecnica": [
+    "gravura",
+    "pontos"
+   ]
+  },
+  {
+   "nome": "Suíço",
+   "de": 1955,
+   "ate": 2027,
+   "fundo": [
+    "liso",
+    "claro",
+    "formas"
+   ],
+   "comp": {
+    "inicial": 4,
+    "letras": 3,
+    "miudo": 3,
+    "padrao": 3,
+    "alvo": 2,
+    "metades": 2,
+    "tipos": 1
+   },
+   "textura": [
+    "nenhuma",
+    "grao"
+   ],
+   "moldura": [
+    "nenhuma",
+    "branca"
+   ],
+   "efeito": [
+    "liso",
+    "vazado"
+   ],
+   "trato": [
+    "duotom",
+    "pb",
+    "recorte"
+   ],
+   "iso": [
+    "CH",
+    "DE",
+    "NL",
+    "DK",
+    "SE"
+   ],
+   "pal": [
+    "suico",
+    "azul_klein",
+    "pb_vermelho",
+    "amarelo_puro"
+   ],
+   "fonte": [
+    "LibreFranklin:wght=800",
+    "LibreFranklin:wght=300",
+    "UnicaOne"
+   ]
+  },
+  {
+   "nome": "Recorte à moda dos anos 50",
+   "de": 1955,
+   "ate": 1970,
+   "fundo": [
+    "formas",
+    "liso"
+   ],
+   "comp": {
+    "queda": 4,
+    "alvo": 3,
+    "motivo": 4,
+    "padrao": 2,
+    "estilhaco": 2,
+    "miudo": 3,
+    "letras": 2
+   },
+   "textura": [
+    "papel"
+   ],
+   "moldura": [
+    "nenhuma",
+    "branca"
+   ],
+   "efeito": [
+    "papel",
+    "liso",
+    "tijolo"
+   ],
+   "trato": [
+    "recorte",
+    "silhueta",
+    "serigrafia"
+   ],
+   "iso": [
+    "US",
+    "GB"
+   ],
+   "pal": [
+    "laranja_preto",
+    "tres_tintas",
+    "azul_klein",
+    "amarelo_puro"
+   ],
+   "fonte": [
+    "LondrinaSolid",
+    "Barrio",
+    "Anton"
+   ],
+   "tecnica": [
+    "chapada"
+   ]
+  },
+  {
+   "nome": "Giallo",
+   "de": 1964,
+   "ate": 1985,
+   "fundo": [
+    "liso",
+    "espiral",
+    "rua",
+    "janela"
+   ],
+   "comp": {
+    "espia": 4,
+    "mascarado": 3,
+    "olhos": 3,
+    "estilhaco": 4,
+    "fatias": 2,
+    "queda": 1,
+    "gigante": 2
+   },
+   "textura": [
+    "dobras",
+    "gasta"
+   ],
+   "moldura": [
+    "preta",
+    "branca",
+    "nenhuma"
+   ],
+   "efeito": [
+    "liso",
+    "contorno",
+    "giz"
+   ],
+   "trato": [
+    "duotom",
+    "pintura",
+    "cinema"
+   ],
+   "iso": [
+    "IT",
+    "ES"
+   ],
+   "pal": [
+    "giallo",
+    "dois_tons",
+    "sangue"
+   ],
+   "fonte": [
+    "AbrilFatface",
+    "Anton",
+    "DMSerifDisplay"
+   ],
+   "gen": [
+    "suspense",
+    "terror",
+    "policial"
+   ]
+  },
+  {
+   "nome": "Nova onda francesa",
+   "de": 1959,
+   "ate": 1972,
+   "fundo": [
+    "liso",
+    "cidade",
+    "claro"
+   ],
+   "comp": {
+    "polaroides": 3,
+    "colunas": 3,
+    "grade": 2,
+    "solo": 3,
+    "fotogramas": 3,
+    "tipos": 2,
+    "costas": 2
+   },
+   "textura": [
+    "dobras",
+    "papel"
+   ],
+   "moldura": [
+    "branca"
+   ],
+   "efeito": [
+    "liso",
+    "duas",
+    "tijolo"
+   ],
+   "trato": [
+    "pb",
+    "duotom",
+    "serigrafia"
+   ],
+   "iso": [
+    "FR",
+    "BE"
+   ],
+   "pal": [
+    "tres_tintas",
+    "pb_vermelho",
+    "mostarda",
+    "azul_klein"
+   ],
+   "fonte": [
+    "LibreFranklin:wght=800",
+    "AbrilFatface",
+    "Staatliches"
+   ],
+   "tecnica": [
+    "pontos",
+    "chapada"
+   ]
+  },
+  {
+   "nome": "Pop art",
+   "de": 1962,
+   "ate": 1974,
+   "fundo": [
+    "raios",
+    "formas",
+    "listras"
+   ],
+   "comp": {
+    "grade": 6,
+    "bolhas": 3,
+    "hq": 3,
+    "repete": 2,
+    "gigante": 2,
+    "padrao": 2
+   },
+   "textura": [
+    "pontos"
+   ],
+   "moldura": [
+    "nenhuma",
+    "branca"
+   ],
+   "efeito": [
+    "contorno",
+    "fantasma",
+    "dupla"
+   ],
+   "trato": [
+    "duotom",
+    "serigrafia"
+   ],
+   "pal": [
+    "bala",
+    "limao",
+    "azul_klein",
+    "carnaval"
+   ],
+   "fonte": [
+    "Bangers",
+    "Chango",
+    "BowlbyOne"
+   ],
+   "tecnica": [
+    "pontos",
+    "risografia"
+   ],
+   "gen": [
+    "comedia",
+    "musical",
+    "ficcao",
+    "romance",
+    "acao"
+   ]
+  },
+  {
+   "nome": "Psicodélico",
+   "de": 1966,
+   "ate": 1976,
+   "fundo": [
+    "espiral",
+    "raios",
+    "flores"
+   ],
+   "comp": {
+    "gomos": 4,
+    "bolhas": 3,
+    "cabeca": 3,
+    "carrossel": 3,
+    "repete": 2,
+    "gigante": 2,
+    "mascarado": 2
+   },
+   "textura": [
+    "papel",
+    "grao"
+   ],
+   "moldura": [
+    "ondas",
+    "nenhuma"
+   ],
+   "efeito": [
+    "dupla",
+    "fio",
+    "duas"
+   ],
+   "trato": [
+    "serigrafia",
+    "duotom"
+   ],
+   "pal": [
+    "psicodelica",
+    "limao",
+    "choque",
+    "bala"
+   ],
+   "fonte": [
+    "Righteous",
+    "Shrikhand",
+    "Monoton",
+    "Chango"
+   ],
+   "tecnica": [
+    "chapada",
+    "risografia"
+   ],
+   "gen": [
+    "musical",
+    "comedia",
+    "ficcao",
+    "fantasia",
+    "terror",
+    "drama"
+   ]
+  },
+  {
+   "nome": "Pintado à mão em Mumbai",
+   "de": 1950,
+   "ate": 1999,
+   "fundo": [
+    "fogo",
+    "flores",
+    "raios",
+    "templo"
+   ],
+   "comp": {
+    "coroa": 4,
+    "cerco": 3,
+    "cabecas": 4,
+    "dupla": 3,
+    "costas": 3,
+    "carrossel": 2,
+    "diagonal": 2
+   },
+   "textura": [
+    "dobras",
+    "papel"
+   ],
+   "moldura": [
+    "nenhuma",
+    "branca"
+   ],
+   "efeito": [
+    "extrusao",
+    "fogo",
+    "dupla",
+    "longa"
+   ],
+   "trato": [
+    "pintura"
+   ],
+   "iso": [
+    "IN",
+    "PK",
+    "BD",
+    "LK"
+   ],
+   "pal": [
+    "bollywood",
+    "carnaval",
+    "verao",
+    "brasa"
+   ],
+   "fonte": [
+    "YatraOne",
+    "Shrikhand",
+    "AlfaSlabOne"
+   ]
+  },
+  {
+   "nome": "Hong Kong em ação",
+   "de": 1967,
+   "ate": 2003,
+   "fundo": [
+    "cidade",
+    "fogo",
+    "templo",
+    "raios"
+   ],
+   "comp": {
+    "coroa": 3,
+    "diagonal": 4,
+    "diagonais": 3,
+    "colosso": 2,
+    "vhs": 2,
+    "fila": 2,
+    "costas": 2
+   },
+   "textura": [
+    "dobras"
+   ],
+   "moldura": [
+    "nenhuma",
+    "branca"
+   ],
+   "efeito": [
+    "fogo",
+    "dupla",
+    "contorno",
+    "metal"
+   ],
+   "trato": [
+    "pintura",
+    "cinema"
+   ],
+   "iso": [
+    "HK",
+    "CN",
+    "TW"
+   ],
+   "pal": [
+    "hongkong",
+    "brasa",
+    "verao",
+    "dois_tons"
+   ],
+   "fonte": [
+    "FasterOne",
+    "AlfaSlabOne",
+    "BlackOpsOne",
+    "Bangers"
+   ]
+  },
+  {
+   "nome": "Gravura japonesa",
+   "de": 1920,
+   "ate": 2027,
+   "fundo": [
+    "mar",
+    "mar",
+    "montanhas",
+    "templo",
+    "neve"
+   ],
+   "comp": {
+    "reflexo": 3,
+    "miudo": 4,
+    "dentro": 3,
+    "motivo": 3,
+    "corpo": 2,
+    "colosso": 2
+   },
+   "textura": [
+    "papel",
+    "tecido"
+   ],
+   "moldura": [
+    "fina",
+    "branca",
+    "dupla"
+   ],
+   "efeito": [
+    "liso",
+    "tijolo"
+   ],
+   "trato": [
+    "serigrafia",
+    "recorte"
+   ],
+   "iso": [
+    "JP"
+   ],
+   "pal": [
+    "ukiyo",
+    "crisantemo",
+    "dois_tons",
+    "carvao_osso"
+   ],
+   "fonte": [
+    "YesevaOne",
+    "DMSerifDisplay",
+    "SixCaps"
+   ],
+   "tecnica": [
+    "chapada",
+    "xilo"
+   ]
+  },
+  {
+   "nome": "Folheto de cordel",
+   "de": 1920,
+   "ate": 2027,
+   "fundo": [
+    "sertao",
+    "papel",
+    "raios"
+   ],
+   "comp": {
+    "cordel": 4,
+    "motivo": 5,
+    "tipos": 2,
+    "dentro": 2,
+    "silhueta": 2
+   },
+   "textura": [
+    "papel",
+    "gasta",
+    "umidade"
+   ],
+   "moldura": [
+    "fina",
+    "dupla",
+    "nenhuma"
+   ],
+   "efeito": [
+    "liso"
+   ],
+   "trato": [
+    "serigrafia",
+    "recorte",
+    "silhueta"
+   ],
+   "iso": [
+    "BR"
+   ],
+   "pal": [
+    "cordel",
+    "sertao",
+    "carvao_osso"
+   ],
+   "fonte": [
+    "Bahiana",
+    "Rye",
+    "AbrilFatface",
+    "Sancreek"
+   ],
+   "tecnica": [
+    "xilo"
+   ],
+   "gen": [
+    "aventura",
+    "comedia",
+    "historico",
+    "drama",
+    "fantasia",
+    "romance"
+   ]
+  },
+  {
+   "nome": "Cinema Novo",
+   "de": 1960,
+   "ate": 1978,
+   "fundo": [
+    "sertao",
+    "morro",
+    "liso",
+    "raios",
+    "raios"
+   ],
+   "comp": {
+    "solo": 4,
+    "colagem": 2,
+    "mascarado": 1,
+    "alvo": 2,
+    "gigante": 3,
+    "diagonal": 2,
+    "cordel": 2,
+    "fatias": 1
+   },
+   "textura": [
+    "papel",
+    "gasta"
+   ],
+   "moldura": [
+    "branca",
+    "nenhuma"
+   ],
+   "efeito": [
+    "liso",
+    "tijolo"
+   ],
+   "trato": [
+    "duotom",
+    "serigrafia",
+    "pb"
+   ],
+   "iso": [
+    "BR"
+   ],
+   "pal": [
+    "cinema_novo",
+    "sertao",
+    "pb_vermelho"
+   ],
+   "fonte": [
+    "Staatliches",
+    "Bahiana",
+    "Anton"
+   ],
+   "tecnica": [
+    "chapada",
+    "xilo",
+    "pontos"
+   ]
+  },
+  {
+   "nome": "Boca do Lixo",
+   "de": 1969,
+   "ate": 1985,
+   "fundo": [
+    "praia",
+    "cidade",
+    "liso",
+    "morro"
+   ],
+   "comp": {
+    "coroa": 3,
+    "bolhas": 3,
+    "cerco": 2,
+    "costas": 3,
+    "polaroides": 3,
+    "dentro": 2,
+    "cabecas": 3
+   },
+   "textura": [
+    "dobras",
+    "gasta"
+   ],
+   "moldura": [
+    "branca",
+    "nenhuma"
+   ],
+   "efeito": [
+    "contorno",
+    "longa",
+    "dupla"
+   ],
+   "trato": [
+    "pintura",
+    "natural"
+   ],
+   "iso": [
+    "BR"
+   ],
+   "pal": [
+    "carnaval",
+    "anos70",
+    "bala",
+    "mostarda"
+   ],
+   "fonte": [
+    "Shrikhand",
+    "Lobster",
+    "Chango",
+    "LondrinaSolid"
+   ],
+   "gen": [
+    "comedia",
+    "romance",
+    "drama",
+    "policial"
+   ]
+  },
+  {
+   "nome": "Sessão dupla barata",
+   "de": 1966,
+   "ate": 1985,
+   "fundo": [
+    "fogo",
+    "cidade",
+    "estrada",
+    "raios"
+   ],
+   "comp": {
+    "vhs": 1,
+    "coroa": 2,
+    "jornal": 2,
+    "cerco": 3,
+    "diagonais": 3,
+    "tipos": 2,
+    "colosso": 2,
+    "cabecas": 3
+   },
+   "textura": [
+    "dobras",
+    "gasta",
+    "riscos"
+   ],
+   "moldura": [
+    "nenhuma",
+    "branca"
+   ],
+   "efeito": [
+    "fogo",
+    "extrusao",
+    "contorno",
+    "dupla"
+   ],
+   "trato": [
+    "pintura",
+    "duotom"
+   ],
+   "iso": [
+    "US",
+    "IT",
+    "PH"
+   ],
+   "pal": [
+    "laranja_preto",
+    "anos70",
+    "brasa",
+    "giallo"
+   ],
+   "fonte": [
+    "AlfaSlabOne",
+    "RubikWetPaint",
+    "Anton",
+    "Rye"
+   ],
+   "gen": [
+    "acao",
+    "terror",
+    "policial",
+    "aventura",
+    "ficcao"
+   ]
+  },
+  {
+   "nome": "Capa de locadora",
+   "de": 1980,
+   "ate": 1999,
+   "fundo": [
+    "grade",
+    "cidade",
+    "fogo",
+    "espaco",
+    "chuva"
+   ],
+   "comp": {
+    "vhs": 7,
+    "tv": 2,
+    "estilhaco": 2,
+    "coroa": 2,
+    "colosso": 2
+   },
+   "textura": [
+    "tramas",
+    "riscos",
+    "grao"
+   ],
+   "moldura": [
+    "nenhuma",
+    "preta"
+   ],
+   "efeito": [
+    "cromo",
+    "metal",
+    "neon",
+    "extrusao"
+   ],
+   "trato": [
+    "pintura",
+    "cinema",
+    "natural"
+   ],
+   "pal": [
+    "vapor",
+    "neon",
+    "hongkong",
+    "brasa",
+    "acido"
+   ],
+   "fonte": [
+    "FasterOne",
+    "Audiowide",
+    "BlackOpsOne",
+    "SquadaOne",
+    "Nosifer"
+   ],
+   "tecnica": [
+    "fita"
+   ],
+   "gen": [
+    "acao",
+    "terror",
+    "ficcao",
+    "comedia",
+    "aventura"
+   ]
+  },
+  {
+   "nome": "Néon noir",
+   "de": 2008,
+   "ate": 2027,
+   "fundo": [
+    "rua",
+    "cidade",
+    "chuva",
+    "grade"
+   ],
+   "comp": {
+    "metades": 3,
+    "costas": 2,
+    "reflexo": 3,
+    "espia": 1,
+    "solo": 2,
+    "inicial": 2,
+    "miudo": 2
+   },
+   "textura": [
+    "nenhuma",
+    "grao"
+   ],
+   "moldura": [
+    "nenhuma",
+    "fina"
+   ],
+   "efeito": [
+    "aceso",
+    "neon",
+    "vazado",
+    "liso"
+   ],
+   "trato": [
+    "cinema",
+    "duotom"
+   ],
+   "pal": [
+    "vapor",
+    "neon",
+    "choque",
+    "seul"
+   ],
+   "fonte": [
+    "Gruppo",
+    "UnicaOne",
+    "LondrinaSolid",
+    "Monoton"
+   ],
+   "gen": [
+    "acao",
+    "ficcao",
+    "suspense",
+    "policial",
+    "drama"
+   ]
+  },
+  {
+   "nome": "Minimalismo de festival",
+   "de": 2004,
+   "ate": 2027,
+   "fundo": [
+    "claro",
+    "liso",
+    "papel"
+   ],
+   "comp": {
+    "miudo": 6,
+    "motivo": 3,
+    "inicial": 2,
+    "cabeca": 2,
+    "reflexo": 2,
+    "repete": 1,
+    "selo": 1,
+    "dentro": 2
+   },
+   "textura": [
+    "nenhuma",
+    "papel"
+   ],
+   "moldura": [
+    "nenhuma",
+    "branca"
+   ],
+   "efeito": [
+    "liso",
+    "papel"
+   ],
+   "trato": [
+    "recorte",
+    "natural",
+    "silhueta"
+   ],
+   "pal": [
+    "pessego",
+    "terracota",
+    "azul_klein",
+    "gelo_vermelho",
+    "lavanda",
+    "limao"
+   ],
+   "fonte": [
+    "LibreFranklin:wght=300",
+    "AmaticSC",
+    "DMSerifDisplay",
+    "Gruppo"
+   ]
+  },
+  {
+   "nome": "Drama coreano",
+   "de": 2000,
+   "ate": 2027,
+   "fundo": [
+    "flores",
+    "cidade",
+    "chuva",
+    "neve"
+   ],
+   "comp": {
+    "costas": 4,
+    "polaroides": 2,
+    "metades": 2,
+    "dupla": 3,
+    "fatias": 2,
+    "colunas": 2,
+    "reflexo": 2
+   },
+   "textura": [
+    "nenhuma",
+    "grao"
+   ],
+   "moldura": [
+    "nenhuma",
+    "fina"
+   ],
+   "efeito": [
+    "aceso",
+    "liso"
+   ],
+   "trato": [
+    "cinema",
+    "natural"
+   ],
+   "iso": [
+    "KR"
+   ],
+   "pal": [
+    "seul",
+    "lavanda",
+    "petala",
+    "gelo"
+   ],
+   "fonte": [
+    "DMSerifDisplay",
+    "MarckScript",
+    "SixCaps",
+    "LibreFranklin:wght=300"
+   ]
+  },
+  {
+   "nome": "Cartaz turco",
+   "de": 1960,
+   "ate": 1985,
+   "fundo": [
+    "liso",
+    "raios",
+    "cidade"
+   ],
+   "comp": {
+    "cabecas": 4,
+    "cerco": 3,
+    "costas": 3,
+    "diagonal": 2,
+    "fila": 2,
+    "coroa": 2
+   },
+   "textura": [
+    "dobras",
+    "papel"
+   ],
+   "moldura": [
+    "branca",
+    "nenhuma"
+   ],
+   "efeito": [
+    "contorno",
+    "extrusao",
+    "longa"
+   ],
+   "trato": [
+    "pintura",
+    "natural"
+   ],
+   "iso": [
+    "TR",
+    "GR",
+    "EG"
+   ],
+   "pal": [
+    "technicolor",
+    "verao",
+    "bollywood"
+   ],
+   "fonte": [
+    "AlfaSlabOne",
+    "Lobster",
+    "EmblemaOne"
+   ]
+  },
+  {
+   "nome": "Pintura de saco de farinha",
+   "de": 1980,
+   "ate": 2005,
+   "fundo": [
+    "fogo",
+    "raios",
+    "cidade",
+    "floresta"
+   ],
+   "comp": {
+    "colosso": 3,
+    "coroa": 2,
+    "cerco": 3,
+    "cabeca": 2,
+    "corpo": 3,
+    "diagonal": 2
+   },
+   "textura": [
+    "tecido",
+    "gasta"
+   ],
+   "moldura": [
+    "nenhuma"
+   ],
+   "efeito": [
+    "contorno",
+    "liso",
+    "dupla"
+   ],
+   "trato": [
+    "pintura"
+   ],
+   "iso": [
+    "GH",
+    "NG",
+    "KE",
+    "SN"
+   ],
+   "pal": [
+    "tropical",
+    "bollywood",
+    "brasa",
+    "limao"
+   ],
+   "fonte": [
+    "LondrinaSolid",
+    "RammettoOne",
+    "Bahiana"
+   ],
+   "tecnica": [
+    "aquarela"
+   ]
+  },
+  {
+   "nome": "Selos e caixas de fósforos",
+   "de": 1948,
+   "ate": 1972,
+   "fundo": [
+    "raios",
+    "formas"
+   ],
+   "comp": {
+    "fosforo": 5,
+    "selo": 5,
+    "taro": 2,
+    "inicial": 1
+   },
+   "textura": [
+    "papel",
+    "dobras"
+   ],
+   "moldura": [
+    "ondas",
+    "branca"
+   ],
+   "efeito": [
+    "liso",
+    "duas",
+    "fio"
+   ],
+   "trato": [
+    "serigrafia",
+    "recorte"
+   ],
+   "pal": [
+    "tres_tintas",
+    "mostarda",
+    "menta",
+    "baiana"
+   ],
+   "fonte": [
+    "Ranchers",
+    "Righteous",
+    "Lobster",
+    "AbrilFatface"
+   ],
+   "tecnica": [
+    "chapada",
+    "pontos"
+   ]
+  },
+  {
+   "nome": "Gibi",
+   "de": 1940,
+   "ate": 2027,
+   "fundo": [
+    "cidade",
+    "raios",
+    "formas"
+   ],
+   "comp": {
+    "hq": 8,
+    "bolhas": 2,
+    "estilhaco": 1,
+    "diagonais": 2,
+    "colunas": 1
+   },
+   "textura": [
+    "pontos",
+    "dobras"
+   ],
+   "moldura": [
+    "preta",
+    "nenhuma"
+   ],
+   "efeito": [
+    "contorno",
+    "dupla",
+    "extrusao",
+    "longa"
+   ],
+   "trato": [
+    "natural",
+    "serigrafia"
+   ],
+   "pal": [
+    "technicolor",
+    "hongkong",
+    "indigo",
+    "limao"
+   ],
+   "fonte": [
+    "Bangers",
+    "BowlbyOne",
+    "RammettoOne"
+   ],
+   "tecnica": [
+    "pontos"
+   ],
+   "gen": [
+    "acao",
+    "aventura",
+    "comedia",
+    "ficcao",
+    "fantasia"
+   ]
+  },
+  {
+   "nome": "Manchete",
+   "de": 1930,
+   "ate": 1975,
+   "fundo": [
+    "papel",
+    "cidade"
+   ],
+   "comp": {
+    "jornal": 7,
+    "ficha_policial": 3,
+    "tipos": 2
+   },
+   "textura": [
+    "papel",
+    "dobras"
+   ],
+   "moldura": [
+    "nenhuma"
+   ],
+   "efeito": [
+    "liso",
+    "tijolo"
+   ],
+   "trato": [
+    "pb",
+    "duotom"
+   ],
+   "pal": [
+    "pb",
+    "pb_vermelho",
+    "fumaca"
+   ],
+   "fonte": [
+    "LeagueGothic",
+    "AbrilFatface",
+    "SpecialElite"
+   ],
+   "gen": [
+    "policial",
+    "drama",
+    "suspense",
+    "historico",
+    "comedia"
+   ]
+  },
+  {
+   "nome": "Néon dos anos 80",
+   "de": 1981,
+   "ate": 1992,
+   "fundo": [
+    "grade",
+    "cidade",
+    "espaco"
+   ],
+   "comp": {
+    "dentro": 2,
+    "diagonais": 3,
+    "gomos": 2,
+    "metades": 2,
+    "inicial": 2,
+    "tv": 1,
+    "vhs": 2
+   },
+   "textura": [
+    "nenhuma",
+    "tramas"
+   ],
+   "moldura": [
+    "fina",
+    "nenhuma"
+   ],
+   "efeito": [
+    "cromo",
+    "neon",
+    "listrado"
+   ],
+   "trato": [
+    "cinema",
+    "pintura",
+    "duotom"
+   ],
+   "pal": [
+    "vapor",
+    "neon",
+    "bala"
+   ],
+   "fonte": [
+    "Monoton",
+    "FasterOne",
+    "Orbitron:wght=800",
+    "KaushanScript"
+   ],
+   "gen": [
+    "ficcao",
+    "acao",
+    "musical",
+    "comedia"
+   ]
+  },
+  {
+   "nome": "Ilustração de livro",
+   "de": 1950,
+   "ate": 2027,
+   "fundo": [
+    "floresta",
+    "castelo",
+    "montanhas",
+    "campo"
+   ],
+   "comp": {
+    "taro": 3,
+    "dentro": 4,
+    "miudo": 2,
+    "cabeca": 2,
+    "colosso": 2,
+    "reflexo": 1
+   },
+   "textura": [
+    "papel",
+    "tecido"
+   ],
+   "moldura": [
+    "arco",
+    "dupla",
+    "cantos",
+    "losangos"
+   ],
+   "efeito": [
+    "fio",
+    "ouro",
+    "papel",
+    "degrade"
+   ],
+   "trato": [
+    "pintura",
+    "recorte",
+    "natural"
+   ],
+   "pal": [
+    "jade",
+    "musgo",
+    "ouro",
+    "lavanda",
+    "crisantemo"
+   ],
+   "fonte": [
+    "MedievalSharp",
+    "UncialAntiqua",
+    "Fredericka",
+    "CinzelDecorative"
+   ],
+   "tecnica": [
+    "aquarela",
+    "gravura"
+   ],
+   "gen": [
+    "fantasia",
+    "aventura",
+    "historico"
+   ]
+  },
+  {
+   "nome": "Risografia de fanzine",
+   "de": 2012,
+   "ate": 2027,
+   "fundo": [
+    "formas",
+    "claro",
+    "raios"
+   ],
+   "comp": {
+    "colagem": 4,
+    "grade": 2,
+    "mascarado": 2,
+    "tipos": 2,
+    "fila": 2,
+    "bolhas": 2,
+    "repete": 2
+   },
+   "textura": [
+    "respingo"
+   ],
+   "moldura": [
+    "branca",
+    "nenhuma"
+   ],
+   "efeito": [
+    "fantasma",
+    "liso"
+   ],
+   "trato": [
+    "duotom",
+    "serigrafia",
+    "recorte"
+   ],
+   "pal": [
+    "limao",
+    "azul_klein",
+    "algodao",
+    "lilas_acido"
+   ],
+   "fonte": [
+    "RubikMonoOne",
+    "BowlbyOne",
+    "LondrinaSolid",
+    "Sedgwick"
+   ],
+   "tecnica": [
+    "risografia",
+    "xerox"
+   ]
+  },
+  {
+   "nome": "Xerox punk",
+   "de": 1977,
+   "ate": 1998,
+   "fundo": [
+    "liso",
+    "cidade"
+   ],
+   "comp": {
+    "colagem": 4,
+    "gigante": 3,
+    "mascarado": 3,
+    "ficha_policial": 2,
+    "grade": 2,
+    "repete": 2
+   },
+   "textura": [
+    "gasta",
+    "riscos",
+    "muro"
+   ],
+   "moldura": [
+    "fita_crepe",
+    "nenhuma"
+   ],
+   "efeito": [
+    "giz",
+    "tijolo",
+    "papel"
+   ],
+   "trato": [
+    "pb",
+    "duotom"
+   ],
+   "pal": [
+    "pb",
+    "pb_vermelho",
+    "amarelo_puro",
+    "acido"
+   ],
+   "fonte": [
+    "Barrio",
+    "RockSalt",
+    "PermanentMarker",
+    "SpecialElite"
+   ],
+   "tecnica": [
+    "xerox"
+   ],
+   "gen": [
+    "drama",
+    "comedia",
+    "musical",
+    "terror",
+    "acao"
+   ]
+  },
+  {
+   "nome": "Pintura de grande aventura",
+   "de": 1974,
+   "ate": 1994,
+   "gen": [
+    "acao",
+    "aventura",
+    "ficcao",
+    "fantasia"
+   ],
+   "real": true,
+   "peso": 12,
+   "fundo": [
+    "filme_ceu",
+    "filme_montanhas",
+    "filme_deserto",
+    "filme_espaco",
+    "filme_tempestade",
+    "filme_castelo",
+    "filme_fogo",
+    "filme_cidade"
+   ],
+   "comp": {
+    "real_montagem": 7,
+    "real_trono": 3,
+    "real_ceu": 2,
+    "real_elenco": 2,
+    "real_fuga": 2,
+    "real_horizonte": 1
+   },
+   "textura": [
+    "nenhuma",
+    "grao",
+    "dobras"
+   ],
+   "moldura": [
+    "branca",
+    "preta",
+    "nenhuma",
+    "fina"
+   ],
+   "efeito": [
+    "ouro",
+    "metal",
+    "extrusao",
+    "contorno",
+    "fogo"
+   ],
+   "trato": [
+    "pintura"
+   ],
+   "pal": [
+    "azul_laranja",
+    "ouro",
+    "brasa",
+    "crepusculo",
+    "cobre",
+    "noite"
+   ],
+   "fonte": [
+    "BebasNeue",
+    "Cinzel:wght=700",
+    "Anton",
+    "LeagueGothic",
+    "AbrilFatface"
+   ]
+  },
+  {
+   "nome": "Superprodução",
+   "de": 1995,
+   "ate": 2027,
+   "gen": [
+    "acao",
+    "aventura",
+    "ficcao",
+    "fantasia"
+   ],
+   "real": true,
+   "peso": 12,
+   "fundo": [
+    "filme_cidade",
+    "filme_fogo",
+    "filme_espaco",
+    "filme_ruinas",
+    "filme_tempestade",
+    "filme_montanhas",
+    "filme_deserto",
+    "filme_neve"
+   ],
+   "comp": {
+    "real_montagem": 6,
+    "real_trono": 4,
+    "real_fuga": 3,
+    "real_elenco": 4,
+    "real_imensidao": 3,
+    "real_ceu": 1
+   },
+   "textura": [
+    "grao",
+    "nenhuma"
+   ],
+   "moldura": [
+    "nenhuma"
+   ],
+   "efeito": [
+    "metal",
+    "liso",
+    "ouro",
+    "degrade"
+   ],
+   "trato": [
+    "cinema"
+   ],
+   "pal": [
+    "azul_laranja",
+    "petroleo",
+    "aco",
+    "noite",
+    "brasa",
+    "indigo",
+    "cobre"
+   ],
+   "fonte": [
+    "BebasNeue",
+    "Cinzel:wght=700",
+    "LibreFranklin:wght=800",
+    "Michroma",
+    "UnicaOne",
+    "LeagueGothic"
+   ]
+  },
+  {
+   "nome": "Drama de prestígio",
+   "de": 1990,
+   "ate": 2027,
+   "gen": [
+    "drama",
+    "historico",
+    "romance",
+    "policial"
+   ],
+   "real": true,
+   "peso": 12,
+   "fundo": [
+    "filme_mar",
+    "filme_campo",
+    "filme_lago",
+    "filme_montanhas",
+    "filme_ceu",
+    "filme_floresta",
+    "filme_neve",
+    "filme_fumaca"
+   ],
+   "comp": {
+    "real_penumbra": 4,
+    "real_horizonte": 5,
+    "real_dupla_exposicao": 3,
+    "real_imensidao": 3,
+    "real_contorno": 2,
+    "real_agua": 2,
+    "real_fotograma": 3,
+    "real_vidro": 2
+   },
+   "textura": [
+    "grao",
+    "nenhuma"
+   ],
+   "moldura": [
+    "nenhuma",
+    "fina"
+   ],
+   "efeito": [
+    "liso",
+    "sombra"
+   ],
+   "trato": [
+    "cinema",
+    "natural"
+   ],
+   "pal": [
+    "crepusculo",
+    "ouro",
+    "petroleo",
+    "poeira",
+    "sepia",
+    "aco",
+    "musgo",
+    "cobre"
+   ],
+   "fonte": [
+    "Cinzel:wght=700",
+    "PlayfairDisplay:wght=700",
+    "LibreFranklin:wght=300",
+    "DMSerifDisplay",
+    "Gruppo",
+    "LeagueGothic"
+   ]
+  },
+  {
+   "nome": "Suspense contemporâneo",
+   "de": 1991,
+   "ate": 2027,
+   "gen": [
+    "suspense",
+    "policial",
+    "terror"
+   ],
+   "real": true,
+   "peso": 12,
+   "fundo": [
+    "filme_rua",
+    "filme_floresta",
+    "filme_persiana",
+    "filme_lago",
+    "filme_tempestade",
+    "filme_fumaca",
+    "filme_castelo",
+    "filme_cidade"
+   ],
+   "comp": {
+    "real_penumbra": 5,
+    "real_vidro": 4,
+    "real_olhos": 4,
+    "real_contorno": 3,
+    "real_faixas": 3,
+    "real_agua": 3,
+    "real_dois": 1,
+    "real_imensidao": 2,
+    "real_dupla_exposicao": 2
+   },
+   "textura": [
+    "grao",
+    "riscos",
+    "nenhuma"
+   ],
+   "moldura": [
+    "nenhuma"
+   ],
+   "efeito": [
+    "liso",
+    "carimbo",
+    "sombra"
+   ],
+   "trato": [
+    "cinema"
+   ],
+   "pal": [
+    "noite",
+    "petroleo",
+    "sangue",
+    "gelo",
+    "aco",
+    "musgo",
+    "carvao_osso"
+   ],
+   "fonte": [
+    "LeagueGothic",
+    "BebasNeue",
+    "LibreFranklin:wght=300",
+    "LibreFranklin:wght=800",
+    "SpecialElite",
+    "UnicaOne"
+   ]
+  },
+  {
+   "nome": "Romance de fim de tarde",
+   "de": 1950,
+   "ate": 2027,
+   "gen": [
+    "romance",
+    "drama",
+    "musical"
+   ],
+   "real": true,
+   "peso": 12,
+   "fundo": [
+    "filme_mar",
+    "filme_campo",
+    "filme_ceu",
+    "filme_lago",
+    "filme_cidade"
+   ],
+   "comp": {
+    "real_abraco": 6,
+    "real_dois": 3,
+    "real_horizonte": 3,
+    "real_ceu": 2,
+    "real_fotograma": 2
+   },
+   "textura": [
+    "nenhuma",
+    "grao",
+    "dobras"
+   ],
+   "moldura": [
+    "nenhuma",
+    "fina",
+    "branca"
+   ],
+   "efeito": [
+    "liso",
+    "sombra",
+    "ouro"
+   ],
+   "trato": [
+    "cinema",
+    "pintura",
+    "natural"
+   ],
+   "pal": [
+    "crepusculo",
+    "ouro",
+    "verao",
+    "brasa",
+    "pessego",
+    "cobre"
+   ],
+   "fonte": [
+    "PlayfairDisplay:wght=700",
+    "GreatVibes",
+    "AbrilFatface",
+    "Cinzel:wght=700",
+    "Lobster",
+    "DMSerifDisplay"
+   ]
+  },
+  {
+   "nome": "Comédia de fundo branco",
+   "de": 1986,
+   "ate": 2024,
+   "gen": [
+    "comedia"
+   ],
+   "real": true,
+   "peso": 12,
+   "fundo": [
+    "filme_ceu",
+    "filme_campo"
+   ],
+   "comp": {
+    "real_branco": 7,
+    "real_elenco": 1,
+    "real_faixas": 1
+   },
+   "textura": [
+    "nenhuma"
+   ],
+   "moldura": [
+    "nenhuma"
+   ],
+   "efeito": [
+    "liso",
+    "sombra"
+   ],
+   "trato": [
+    "natural"
+   ],
+   "pal": [
+    "tres_tintas",
+    "verao",
+    "dois_tons",
+    "choque",
+    "tropical",
+    "laranja_preto"
+   ],
+   "fonte": [
+    "LibreFranklin:wght=800",
+    "Anton",
+    "BebasNeue",
+    "AbrilFatface"
+   ]
+  },
+  {
+   "nome": "Pintura da era de ouro",
+   "de": 1920,
+   "ate": 1966,
+   "gen": [
+    "aventura",
+    "romance",
+    "drama",
+    "historico",
+    "musical",
+    "acao",
+    "fantasia",
+    "comedia",
+    "ficcao",
+    "policial",
+    "suspense",
+    "terror"
+   ],
+   "real": true,
+   "peso": 12,
+   "fundo": [
+    "filme_ceu",
+    "filme_mar",
+    "filme_montanhas",
+    "filme_deserto",
+    "filme_cidade",
+    "filme_palco",
+    "filme_castelo",
+    "filme_fogo"
+   ],
+   "comp": {
+    "real_montagem": 4,
+    "real_dois": 4,
+    "real_abraco": 4,
+    "real_ceu": 3,
+    "real_trono": 2,
+    "real_horizonte": 1,
+    "real_penumbra": 1,
+    "real_elenco": 1
+   },
+   "textura": [
+    "dobras",
+    "papel",
+    "grao"
+   ],
+   "moldura": [
+    "branca",
+    "branca",
+    "fina"
+   ],
+   "efeito": [
+    "sombra",
+    "contorno",
+    "extrusao",
+    "duas"
+   ],
+   "trato": [
+    "pintura"
+   ],
+   "pal": [
+    "technicolor",
+    "brasa",
+    "ouro",
+    "crepusculo",
+    "sepia",
+    "azul_laranja",
+    "grena"
+   ],
+   "fonte": [
+    "AbrilFatface",
+    "Anton",
+    "Limelight",
+    "Ultra",
+    "PlayfairDisplay:wght=700",
+    "LeagueGothic"
+   ]
+  },
+  {
+   "nome": "Noir fotográfico",
+   "de": 1931,
+   "ate": 1962,
+   "gen": [
+    "policial",
+    "suspense",
+    "terror",
+    "drama"
+   ],
+   "real": true,
+   "peso": 12,
+   "fundo": [
+    "filme_persiana",
+    "filme_rua",
+    "filme_fumaca",
+    "filme_cidade",
+    "filme_lago",
+    "filme_castelo"
+   ],
+   "comp": {
+    "real_penumbra": 5,
+    "real_contorno": 2,
+    "real_dois": 4,
+    "real_olhos": 3,
+    "real_vidro": 1,
+    "real_ceu": 1
+   },
+   "textura": [
+    "dobras",
+    "grao",
+    "papel"
+   ],
+   "moldura": [
+    "branca",
+    "nenhuma"
+   ],
+   "efeito": [
+    "liso",
+    "sombra",
+    "contorno"
+   ],
+   "trato": [
+    "pb"
+   ],
+   "pal": [
+    "pb",
+    "pb_vermelho"
+   ],
+   "fonte": [
+    "LeagueGothic",
+    "Anton",
+    "SpecialElite",
+    "AbrilFatface",
+    "BebasNeue"
+   ]
+  },
+  {
+   "nome": "Fotograma de cinema de arte",
+   "de": 1958,
+   "ate": 2027,
+   "gen": [
+    "drama",
+    "romance",
+    "historico",
+    "comedia"
+   ],
+   "real": true,
+   "peso": 12,
+   "fundo": [
+    "filme_mar",
+    "filme_campo",
+    "filme_rua",
+    "filme_lago",
+    "filme_neve",
+    "filme_ceu",
+    "filme_cidade"
+   ],
+   "comp": {
+    "real_fotograma": 6,
+    "real_horizonte": 3,
+    "real_imensidao": 3,
+    "real_agua": 1
+   },
+   "textura": [
+    "grao",
+    "nenhuma"
+   ],
+   "moldura": [
+    "nenhuma",
+    "fina"
+   ],
+   "efeito": [
+    "liso"
+   ],
+   "trato": [
+    "natural",
+    "pb",
+    "cinema"
+   ],
+   "pal": [
+    "poeira",
+    "sepia",
+    "petroleo",
+    "crepusculo",
+    "ouro",
+    "fumaca"
+   ],
+   "fonte": [
+    "LibreFranklin:wght=300",
+    "LibreFranklin:wght=800",
+    "PlayfairDisplay:wght=700",
+    "DMSerifDisplay",
+    "LeagueGothic"
+   ]
+  },
+  {
+   "nome": "Épico histórico",
+   "de": 1950,
+   "ate": 2027,
+   "gen": [
+    "historico",
+    "aventura",
+    "fantasia"
+   ],
+   "real": true,
+   "peso": 12,
+   "fundo": [
+    "filme_montanhas",
+    "filme_trincheira",
+    "filme_deserto",
+    "filme_castelo",
+    "filme_neve",
+    "filme_tempestade",
+    "filme_campo"
+   ],
+   "comp": {
+    "real_elenco": 4,
+    "real_imensidao": 3,
+    "real_montagem": 4,
+    "real_trono": 4,
+    "real_horizonte": 2
+   },
+   "textura": [
+    "nenhuma",
+    "dobras",
+    "grao"
+   ],
+   "moldura": [
+    "nenhuma",
+    "fina",
+    "dupla"
+   ],
+   "efeito": [
+    "ouro",
+    "metal",
+    "liso",
+    "sombra"
+   ],
+   "trato": [
+    "pintura",
+    "cinema"
+   ],
+   "pal": [
+    "ouro",
+    "cobre",
+    "brasa",
+    "sepia",
+    "poeira",
+    "aco"
+   ],
+   "fonte": [
+    "Cinzel:wght=700",
+    "CinzelDecorative",
+    "AbrilFatface",
+    "Metamorphous",
+    "LeagueGothic"
+   ]
+  },
+  {
+   "nome": "Rostos em faixas",
+   "de": 1989,
+   "ate": 2008,
+   "gen": [
+    "acao",
+    "policial",
+    "suspense",
+    "ficcao"
+   ],
+   "real": true,
+   "peso": 12,
+   "fundo": [
+    "filme_cidade",
+    "filme_rua",
+    "filme_tempestade",
+    "filme_fogo",
+    "filme_espaco"
+   ],
+   "comp": {
+    "real_faixas": 6,
+    "real_dois": 2,
+    "real_olhos": 1
+   },
+   "textura": [
+    "grao",
+    "nenhuma"
+   ],
+   "moldura": [
+    "nenhuma"
+   ],
+   "efeito": [
+    "liso",
+    "metal"
+   ],
+   "trato": [
+    "cinema"
+   ],
+   "pal": [
+    "azul_laranja",
+    "aco",
+    "petroleo",
+    "sangue",
+    "noite",
+    "musgo"
+   ],
+   "fonte": [
+    "LibreFranklin:wght=800",
+    "BebasNeue",
+    "LeagueGothic",
+    "Michroma"
+   ]
+  },
+  {
+   "nome": "Musical iluminado",
+   "de": 1950,
+   "ate": 2027,
+   "gen": [
+    "musical"
+   ],
+   "real": true,
+   "peso": 12,
+   "fundo": [
+    "filme_palco",
+    "filme_cidade",
+    "filme_fumaca"
+   ],
+   "comp": {
+    "real_contorno": 4,
+    "real_elenco": 5,
+    "real_abraco": 3,
+    "real_dois": 2,
+    "real_montagem": 1
+   },
+   "textura": [
+    "nenhuma",
+    "grao"
+   ],
+   "moldura": [
+    "nenhuma",
+    "fina"
+   ],
+   "efeito": [
+    "ouro",
+    "neon",
+    "liso",
+    "sombra"
+   ],
+   "trato": [
+    "cinema",
+    "pintura"
+   ],
+   "pal": [
+    "ouro",
+    "neon",
+    "grena",
+    "indigo",
+    "crepusculo",
+    "choque"
+   ],
+   "fonte": [
+    "Limelight",
+    "AbrilFatface",
+    "BebasNeue",
+    "Monoton",
+    "Righteous"
+   ]
+  },
+  {
+   "nome": "Cartaz pintado de medo",
+   "de": 1955,
+   "ate": 1993,
+   "gen": [
+    "terror",
+    "suspense",
+    "ficcao"
+   ],
+   "real": true,
+   "peso": 12,
+   "fundo": [
+    "filme_castelo",
+    "filme_floresta",
+    "filme_lago",
+    "filme_tempestade",
+    "filme_fumaca",
+    "filme_rua",
+    "filme_espaco",
+    "filme_ruinas"
+   ],
+   "comp": {
+    "real_penumbra": 4,
+    "real_olhos": 3,
+    "real_ceu": 3,
+    "real_dois": 2,
+    "real_montagem": 4,
+    "real_vidro": 2,
+    "real_agua": 2,
+    "real_trono": 2,
+    "real_imensidao": 2
+   },
+   "textura": [
+    "dobras",
+    "grao"
+   ],
+   "moldura": [
+    "branca",
+    "preta",
+    "nenhuma"
+   ],
+   "efeito": [
+    "sombra",
+    "liso",
+    "contorno",
+    "metal"
+   ],
+   "trato": [
+    "pintura",
+    "cinema"
+   ],
+   "pal": [
+    "sangue",
+    "noite",
+    "musgo",
+    "petroleo",
+    "grena",
+    "brasa"
+   ],
+   "fonte": [
+    "AbrilFatface",
+    "LeagueGothic",
+    "Anton",
+    "UnicaOne",
+    "BebasNeue",
+    "SpecialElite"
+   ]
+  },
+  {
+   "nome": "Cinema de rua dos anos 70",
+   "de": 1964,
+   "ate": 1992,
+   "gen": [
+    "policial",
+    "acao",
+    "suspense",
+    "drama"
+   ],
+   "real": true,
+   "peso": 12,
+   "fundo": [
+    "filme_cidade",
+    "filme_rua",
+    "filme_ceu",
+    "filme_campo",
+    "filme_tempestade",
+    "filme_fogo"
+   ],
+   "comp": {
+    "real_montagem": 4,
+    "real_horizonte": 4,
+    "real_fotograma": 3,
+    "real_elenco": 3,
+    "real_contorno": 2,
+    "real_dois": 3,
+    "real_fuga": 2
+   },
+   "textura": [
+    "dobras",
+    "grao"
+   ],
+   "moldura": [
+    "branca",
+    "nenhuma",
+    "fina"
+   ],
+   "efeito": [
+    "liso",
+    "sombra",
+    "contorno"
+   ],
+   "trato": [
+    "pintura",
+    "natural",
+    "cinema"
+   ],
+   "pal": [
+    "anos70",
+    "sepia",
+    "poeira",
+    "mostarda",
+    "cobre",
+    "brasa",
+    "aco"
+   ],
+   "fonte": [
+    "LeagueGothic",
+    "LibreFranklin:wght=800",
+    "Anton",
+    "BebasNeue",
+    "AbrilFatface"
+   ]
+  },
+  {
+   "nome": "Comédia pintada",
+   "de": 1955,
+   "ate": 1992,
+   "gen": [
+    "comedia",
+    "musical"
+   ],
+   "real": true,
+   "peso": 12,
+   "fundo": [
+    "filme_ceu",
+    "filme_campo",
+    "filme_cidade",
+    "filme_mar",
+    "filme_palco"
+   ],
+   "comp": {
+    "real_elenco": 5,
+    "real_montagem": 4,
+    "real_dois": 3,
+    "real_branco": 3,
+    "real_trono": 2,
+    "real_abraco": 2
+   },
+   "textura": [
+    "dobras",
+    "grao",
+    "nenhuma"
+   ],
+   "moldura": [
+    "branca",
+    "nenhuma"
+   ],
+   "efeito": [
+    "sombra",
+    "contorno",
+    "extrusao",
+    "liso"
+   ],
+   "trato": [
+    "pintura",
+    "natural"
+   ],
+   "pal": [
+    "verao",
+    "tropical",
+    "technicolor",
+    "anos70",
+    "ouro",
+    "tres_tintas"
+   ],
+   "fonte": [
+    "AbrilFatface",
+    "Anton",
+    "Lobster",
+    "Righteous",
+    "LibreFranklin:wght=800"
+   ]
+  },
+  {
+   "nome": "Selo de autor",
+   "de": 2010,
+   "ate": 2027,
+   "autor": true,
+   "peso": 12,
+   "fundo": [
+    "filme_ceu",
+    "filme_mar",
+    "filme_campo",
+    "filme_montanhas",
+    "filme_floresta",
+    "filme_fumaca"
+   ],
+   "comp": {
+    "au_quadro": 5,
+    "au_campo": 4,
+    "au_flores": 4,
+    "au_sombra": 3,
+    "au_retrovisor": 2,
+    "au_janelas": 2,
+    "au_fios": 2,
+    "au_lua": 2,
+    "real_horizonte": 2,
+    "real_penumbra": 2,
+    "miudo": 2
+   },
+   "textura": [
+    "nenhuma",
+    "grao"
+   ],
+   "moldura": [
+    "nenhuma"
+   ],
+   "efeito": [
+    "liso",
+    "liso",
+    "sombra",
+    "corte"
+   ],
+   "trato": [
+    "natural",
+    "pintura",
+    "cinema"
+   ],
+   "pal": [
+    "rosa_musgo",
+    "solsticio",
+    "ameixa",
+    "pessego",
+    "terracota",
+    "hospital",
+    "azul_klein",
+    "papel_carta"
+   ],
+   "fonte": [
+    "LibreFranklin:wght=300",
+    "DMSerifDisplay",
+    "AbrilFatface",
+    "LibreFranklin:wght=800",
+    "PlayfairDisplay:wght=700"
+   ]
+  },
+  {
+   "nome": "Bruxaria de campo",
+   "de": 1968,
+   "ate": 2027,
+   "gen": [
+    "terror",
+    "fantasia",
+    "historico",
+    "drama"
+   ],
+   "autor": true,
+   "peso": 7,
+   "fundo": [
+    "filme_campo",
+    "filme_floresta",
+    "filme_ceu"
+   ],
+   "comp": {
+    "au_borda": 6,
+    "au_flores": 4,
+    "au_vitral": 2,
+    "au_labirinto": 2,
+    "au_constelacao": 2,
+    "au_campo": 2,
+    "taro": 2
+   },
+   "textura": [
+    "nenhuma",
+    "grao"
+   ],
+   "moldura": [
+    "nenhuma"
+   ],
+   "efeito": [
+    "liso",
+    "ouro",
+    "costura",
+    "sombra"
+   ],
+   "trato": [
+    "pintura",
+    "natural"
+   ],
+   "pal": [
+    "solsticio",
+    "rosa_musgo",
+    "musgo",
+    "ameixa",
+    "igreja",
+    "argila"
+   ],
+   "fonte": [
+    "UncialAntiqua",
+    "CinzelDecorative",
+    "Metamorphous",
+    "MedievalSharp",
+    "PlayfairDisplay:wght=700"
+   ]
+  },
+  {
+   "nome": "Objeto de colecionador",
+   "de": 1968,
+   "ate": 2027,
+   "gen": [
+    "comedia",
+    "musical",
+    "romance",
+    "drama",
+    "aventura",
+    "policial"
+   ],
+   "autor": true,
+   "peso": 7,
+   "fundo": [
+    "filme_ceu",
+    "filme_mar",
+    "filme_campo",
+    "filme_montanhas",
+    "filme_floresta",
+    "filme_fumaca"
+   ],
+   "comp": {
+    "au_vinil": 5,
+    "au_ingresso": 4,
+    "au_passaporte": 4,
+    "au_revista": 4,
+    "au_mesa": 3,
+    "au_quebra": 3,
+    "selo": 2,
+    "fosforo": 2
+   },
+   "textura": [
+    "papel",
+    "grao",
+    "gasta"
+   ],
+   "moldura": [
+    "nenhuma"
+   ],
+   "efeito": [
+    "liso",
+    "sombra",
+    "eco",
+    "duas"
+   ],
+   "trato": [
+    "natural",
+    "cinema",
+    "pintura"
+   ],
+   "pal": [
+    "feira",
+    "cafe",
+    "girassol",
+    "mostarda",
+    "tangerina",
+    "papel_carta",
+    "anos70"
+   ],
+   "fonte": [
+    "AbrilFatface",
+    "BebasNeue",
+    "Righteous",
+    "Shrikhand",
+    "LibreFranklin:wght=800",
+    "Lobster"
+   ]
+  },
+  {
+   "nome": "Arte óptica",
+   "de": 1960,
+   "ate": 1982,
+   "autor": true,
+   "peso": 7,
+   "fundo": [
+    "liso",
+    "espiral",
+    "formas"
+   ],
+   "comp": {
+    "au_linhas": 5,
+    "au_geometria": 4,
+    "au_labirinto": 4,
+    "au_trancado": 4,
+    "alvo": 3,
+    "repete": 2,
+    "grade": 2
+   },
+   "textura": [
+    "papel",
+    "dobras",
+    "nenhuma"
+   ],
+   "moldura": [
+    "nenhuma"
+   ],
+   "efeito": [
+    "eco",
+    "liso",
+    "listrado",
+    "corte"
+   ],
+   "trato": [
+    "natural",
+    "duotom",
+    "pb"
+   ],
+   "pal": [
+    "dois_tons",
+    "tres_tintas",
+    "psicodelica",
+    "tangerina",
+    "azul_klein",
+    "gelo_vermelho"
+   ],
+   "fonte": [
+    "Righteous",
+    "BowlbyOne",
+    "Monoton",
+    "LibreFranklin:wght=800",
+    "Shrikhand"
+   ]
+  },
+  {
+   "nome": "Dados e máquinas",
+   "de": 1992,
+   "ate": 2027,
+   "gen": [
+    "ficcao",
+    "suspense",
+    "policial",
+    "acao",
+    "drama"
+   ],
+   "autor": true,
+   "peso": 7,
+   "fundo": [
+    "filme_espaco",
+    "filme_cidade"
+   ],
+   "comp": {
+    "au_termica": 4,
+    "au_palavras": 5,
+    "au_planta": 4,
+    "au_constelacao": 4,
+    "au_linhas": 3,
+    "au_labirinto": 1
+   },
+   "textura": [
+    "nenhuma",
+    "grao"
+   ],
+   "moldura": [
+    "nenhuma"
+   ],
+   "efeito": [
+    "liso",
+    "corte",
+    "aceso",
+    "vazado"
+   ],
+   "trato": [
+    "cinema",
+    "natural"
+   ],
+   "pal": [
+    "glacial",
+    "matriz",
+    "verde_veneno",
+    "hospital",
+    "azul_laranja",
+    "gelo"
+   ],
+   "fonte": [
+    "Michroma",
+    "Orbitron:wght=800",
+    "VT323",
+    "BebasNeue",
+    "MajorMono",
+    "LibreFranklin:wght=300"
+   ]
+  },
+  {
+   "nome": "Beira de estrada",
+   "de": 1955,
+   "ate": 2027,
+   "gen": [
+    "acao",
+    "policial",
+    "suspense",
+    "drama",
+    "romance",
+    "comedia",
+    "terror"
+   ],
+   "autor": true,
+   "peso": 7,
+   "fundo": [
+    "filme_deserto",
+    "filme_rua",
+    "filme_sertao",
+    "filme_tempestade"
+   ],
+   "comp": {
+    "au_letreiro": 7,
+    "au_retrovisor": 5,
+    "au_lua": 2,
+    "real_imensidao": 2
+   },
+   "textura": [
+    "nenhuma",
+    "grao"
+   ],
+   "moldura": [
+    "nenhuma"
+   ],
+   "efeito": [
+    "neon",
+    "aceso",
+    "pontilhado",
+    "sombra"
+   ],
+   "trato": [
+    "cinema",
+    "pintura"
+   ],
+   "pal": [
+    "motel",
+    "asfalto_quente",
+    "brasa",
+    "crepusculo",
+    "poeira",
+    "vapor"
+   ],
+   "fonte": [
+    "Lobster",
+    "BebasNeue",
+    "Righteous",
+    "Anton",
+    "Limelight",
+    "Pacifico"
+   ]
+  },
+  {
+   "nome": "Realismo mágico",
+   "de": 1950,
+   "ate": 2027,
+   "gen": [
+    "fantasia",
+    "drama",
+    "romance",
+    "ficcao",
+    "aventura",
+    "suspense",
+    "musical"
+   ],
+   "autor": true,
+   "peso": 9,
+   "fundo": [
+    "filme_mar",
+    "filme_deserto",
+    "filme_neve",
+    "filme_castelo",
+    "filme_montanhas"
+   ],
+   "comp": {
+    "au_globo": 4,
+    "au_ampulheta": 4,
+    "au_iris": 4,
+    "au_escadas": 4,
+    "au_lua": 3,
+    "au_fios": 3,
+    "au_flores": 2,
+    "cabeca": 2
+   },
+   "textura": [
+    "nenhuma",
+    "grao"
+   ],
+   "moldura": [
+    "nenhuma"
+   ],
+   "efeito": [
+    "liso",
+    "sombra",
+    "ouro",
+    "aquarelado"
+   ],
+   "trato": [
+    "pintura",
+    "cinema"
+   ],
+   "pal": [
+    "ameixa",
+    "crisantemo",
+    "lavanda",
+    "indigo",
+    "mar_aberto",
+    "girassol",
+    "petroleo"
+   ],
+   "fonte": [
+    "CinzelDecorative",
+    "DMSerifDisplay",
+    "YesevaOne",
+    "PlayfairDisplay:wght=700",
+    "AbrilFatface"
+   ]
+  },
+  {
+   "nome": "Comédia de objetos",
+   "de": 1994,
+   "ate": 2027,
+   "gen": [
+    "comedia",
+    "romance",
+    "musical"
+   ],
+   "autor": true,
+   "peso": 11,
+   "fundo": [
+    "claro",
+    "liso"
+   ],
+   "comp": {
+    "au_mesa": 5,
+    "au_praia": 5,
+    "au_xadrez": 4,
+    "au_vinil": 2,
+    "au_revista": 3,
+    "padrao": 2,
+    "au_geometria": 2
+   },
+   "textura": [
+    "nenhuma",
+    "grao"
+   ],
+   "moldura": [
+    "nenhuma"
+   ],
+   "efeito": [
+    "liso",
+    "sombra",
+    "costura",
+    "duas",
+    "eco"
+   ],
+   "trato": [
+    "natural",
+    "recorte"
+   ],
+   "pal": [
+    "girassol",
+    "tangerina",
+    "menta",
+    "bala",
+    "limao",
+    "feira"
+   ],
+   "fonte": [
+    "Chango",
+    "BowlbyOne",
+    "Shrikhand",
+    "LibreFranklin:wght=800",
+    "Righteous",
+    "LondrinaSolid"
+   ]
+  },
+  {
+   "nome": "Suspense de vizinhança",
+   "de": 1950,
+   "ate": 2027,
+   "gen": [
+    "suspense",
+    "policial",
+    "terror",
+    "drama"
+   ],
+   "autor": true,
+   "peso": 10,
+   "fundo": [
+    "filme_cidade",
+    "filme_rua"
+   ],
+   "comp": {
+    "au_janelas": 6,
+    "au_iris": 4,
+    "au_sombra": 4,
+    "au_fios": 3,
+    "au_retrovisor": 3,
+    "au_quebra": 2,
+    "espia": 2
+   },
+   "textura": [
+    "nenhuma",
+    "grao"
+   ],
+   "moldura": [
+    "nenhuma"
+   ],
+   "efeito": [
+    "liso",
+    "corte",
+    "carimbo",
+    "sombra"
+   ],
+   "trato": [
+    "cinema",
+    "natural",
+    "pb"
+   ],
+   "pal": [
+    "noite",
+    "asfalto_quente",
+    "motel",
+    "hospital",
+    "cafe",
+    "petroleo"
+   ],
+   "fonte": [
+    "BebasNeue",
+    "SpecialElite",
+    "LeagueGothic",
+    "Anton",
+    "LibreFranklin:wght=800"
+   ]
+  },
+  {
+   "nome": "Vidro e luz",
+   "de": 1930,
+   "ate": 2027,
+   "gen": [
+    "historico",
+    "fantasia",
+    "romance",
+    "drama",
+    "terror"
+   ],
+   "autor": true,
+   "peso": 8,
+   "fundo": [
+    "filme_ceu",
+    "filme_castelo",
+    "filme_montanhas"
+   ],
+   "comp": {
+    "au_vitral": 6,
+    "au_constelacao": 3,
+    "au_borda": 2,
+    "au_iris": 2
+   },
+   "textura": [
+    "nenhuma",
+    "grao"
+   ],
+   "moldura": [
+    "nenhuma"
+   ],
+   "efeito": [
+    "ouro",
+    "liso",
+    "sombra"
+   ],
+   "trato": [
+    "pintura",
+    "cinema"
+   ],
+   "pal": [
+    "igreja",
+    "ouro",
+    "indigo",
+    "crisantemo",
+    "jade",
+    "safira"
+   ],
+   "fonte": [
+    "Cinzel:wght=700",
+    "UnifrakturCookBold",
+    "CinzelDecorative",
+    "Metamorphous"
+   ]
+  },
+  {
+   "nome": "Movimento em série",
+   "de": 1948,
+   "ate": 2027,
+   "gen": [
+    "musical",
+    "acao",
+    "comedia",
+    "drama",
+    "policial"
+   ],
+   "autor": true,
+   "peso": 7,
+   "fundo": [
+    "claro",
+    "liso"
+   ],
+   "comp": {
+    "au_passos": 6,
+    "au_trancado": 3,
+    "au_geometria": 3,
+    "queda": 2,
+    "fatias": 2
+   },
+   "textura": [
+    "nenhuma",
+    "grao"
+   ],
+   "moldura": [
+    "nenhuma"
+   ],
+   "efeito": [
+    "liso",
+    "corte",
+    "eco",
+    "duas"
+   ],
+   "trato": [
+    "natural",
+    "duotom"
+   ],
+   "pal": [
+    "papel_carta",
+    "dois_tons",
+    "gelo_vermelho",
+    "girassol",
+    "argila"
+   ],
+   "fonte": [
+    "LibreFranklin:wght=800",
+    "Anton",
+    "BebasNeue",
+    "Ultra"
+   ]
+  },
+  {
+   "nome": "Bordado de Minas",
+   "de": 1950,
+   "ate": 2027,
+   "iso": [
+    "BR",
+    "PT",
+    "MX",
+    "CO"
+   ],
+   "autor": true,
+   "peso": 8,
+   "fundo": [
+    "filme_campo",
+    "filme_sertao",
+    "filme_ceu"
+   ],
+   "comp": {
+    "au_borda": 5,
+    "au_campo": 4,
+    "au_flores": 3,
+    "cordel": 1
+   },
+   "textura": [
+    "nenhuma",
+    "grao"
+   ],
+   "moldura": [
+    "nenhuma"
+   ],
+   "efeito": [
+    "costura",
+    "liso",
+    "sombra"
+   ],
+   "trato": [
+    "pintura",
+    "natural"
+   ],
+   "pal": [
+    "feira",
+    "cinema_novo",
+    "baiana",
+    "argila",
+    "girassol"
+   ],
+   "fonte": [
+    "LondrinaSolid",
+    "Lobster",
+    "YesevaOne",
+    "AbrilFatface"
+   ]
+  },
+  {
+   "nome": "Terror de cartaz novo",
+   "de": 2012,
+   "ate": 2027,
+   "gen": [
+    "terror",
+    "suspense"
+   ],
+   "autor": true,
+   "peso": 12,
+   "fundo": [
+    "filme_floresta",
+    "filme_fumaca",
+    "filme_lago"
+   ],
+   "comp": {
+    "au_sombra": 4,
+    "au_flores": 4,
+    "au_retrovisor": 3,
+    "au_quadro": 3,
+    "au_fios": 3,
+    "au_termica": 2,
+    "au_linhas": 3,
+    "mascarado": 2
+   },
+   "textura": [
+    "nenhuma",
+    "grao"
+   ],
+   "moldura": [
+    "nenhuma"
+   ],
+   "efeito": [
+    "liso",
+    "escorre",
+    "corte",
+    "giz"
+   ],
+   "trato": [
+    "cinema",
+    "natural",
+    "pintura"
+   ],
+   "pal": [
+    "hospital",
+    "verde_veneno",
+    "solsticio",
+    "carvao_osso",
+    "gelo_vermelho",
+    "ameixa"
+   ],
+   "fonte": [
+    "LibreFranklin:wght=300",
+    "Cinzel:wght=700",
+    "DMSerifDisplay",
+    "SixCaps",
+    "SpecialElite"
+   ]
+  }
+ ],
+ "frases": {
+  "acao": [
+   "Desta vez, ele não vai fugir.",
+   "O tempo acabou de acabar.",
+   "Ninguém sai antes do fim.",
+   "Um plano. Uma noite. Nenhuma saída.",
+   "Eles escolheram a pessoa errada.",
+   "A cidade inteira está no caminho.",
+   "Correr é só o começo."
+  ],
+  "aventura": [
+   "O mapa termina onde a história começa.",
+   "Alguns lugares não querem ser achados.",
+   "Vá mais longe do que o medo.",
+   "O mundo ainda guarda segredos.",
+   "Toda travessia cobra um preço.",
+   "Ninguém volta igual."
+  ],
+  "comedia": [
+   "Tudo que podia dar errado foi convidado.",
+   "Eles tinham um plano. Era um plano ruim.",
+   "Família a gente não escolhe. Infelizmente.",
+   "Vai piorar antes de piorar mais.",
+   "Um pequeno engano em proporções enormes.",
+   "Seja feliz. Ou finja bem."
+  ],
+  "drama": [
+   "Algumas portas só fecham por dentro.",
+   "O que não se diz também se ouve.",
+   "Voltar também é um caminho.",
+   "Toda família guarda um quarto fechado.",
+   "Há silêncios que duram uma vida.",
+   "Ninguém ensina a perder."
+  ],
+  "romance": [
+   "O amor chegou na hora errada. Ainda bem.",
+   "Duas cidades. Uma carta. Nenhum endereço.",
+   "Eles só tinham aquele verão.",
+   "Quase todo encontro é um acaso.",
+   "Diga antes que o trem parta.",
+   "Para sempre começou numa terça-feira."
+  ],
+  "suspense": [
+   "Alguém está mentindo. Talvez seja você.",
+   "Não abra. Não atenda. Não confie.",
+   "A verdade mora no andar de cima.",
+   "Quem procura vira a pista.",
+   "O detalhe estava lá o tempo todo.",
+   "Todo segredo tem testemunha."
+  ],
+  "terror": [
+   "Apague a luz por sua conta.",
+   "Ela nunca saiu da casa.",
+   "Não olhe para trás.",
+   "O silêncio aprendeu o seu nome.",
+   "Alguma coisa ficou acordada.",
+   "Feche a porta. Feche de novo."
+  ],
+  "ficcao": [
+   "O futuro lembra de você.",
+   "A resposta veio de muito longe.",
+   "Não estamos sozinhos no tempo.",
+   "A última mensagem ainda não foi enviada.",
+   "Humano era só o primeiro rascunho.",
+   "Além daqui, o mapa é o medo."
+  ],
+  "fantasia": [
+   "Toda lenda começa com um nome.",
+   "A magia cobra o que dá.",
+   "O reino espera. A noite, não.",
+   "Acredite antes que seja tarde.",
+   "Quem acorda o dragão conta a história.",
+   "O impossível mora depois da floresta."
+  ],
+  "musical": [
+   "A cidade tem ritmo. Falta coragem.",
+   "Cante como se a conta estivesse paga.",
+   "O show não espera ninguém.",
+   "Uma canção pode mudar o endereço da vida.",
+   "Quando a banda para, a verdade começa.",
+   "Dance primeiro. Explique depois."
+  ],
+  "policial": [
+   "Todo mundo tem um preço. Ele quer o recibo.",
+   "O caso estava fechado. A cova, não.",
+   "A lei termina na esquina.",
+   "Uma cidade limpa esconde melhor.",
+   "Siga o dinheiro. Leve um casaco.",
+   "Ninguém é inocente depois da meia-noite."
+  ],
+  "historico": [
+   "Antes da história, houve gente.",
+   "Um país mudou numa única noite.",
+   "O mundo olhava. Eles ficaram.",
+   "A coragem não assina documentos.",
+   "Quem escreve o fim escolhe o começo.",
+   "Algumas batalhas não têm placa."
+  ]
+ }
+}
