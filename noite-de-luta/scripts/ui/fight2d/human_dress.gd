@@ -252,6 +252,7 @@ func skin() -> ShaderMaterial:
 	var veins := 0. if staff else clampf(r.veins, 0., 1.) * dry
 	m.set_shader_parameter("body_look", Vector4(cut, veins, clampf(r.body_hair, 0., 1.), float(f.get("age", 28))))
 	m.set_shader_parameter("skin_phase", float(int(f.get("texture_seed", 0)) % 89) / 89.0)
+	m.set_shader_parameter("flesh", _flesh(hair_tone(r.hair)))
 	m.set_shader_parameter("fine_skin", Quality.current() >= Quality.BALANCED)
 	if not staff and r.outfit in ["", "walk"]:
 		var maps := BloodMaps.get_all(int(Quality.current() < Quality.BALANCED))
@@ -296,6 +297,32 @@ func _sharpen(m: ShaderMaterial) -> void:
 				mat.set_shader_parameter("fine_map", 1.0))
 
 
+## O que nasce na pele de cada um e não muda com a luta: raiz do cabelo raspado, coroa calva, sardas e pelo de
+## braço e perna. Sai da semente do rosto e da cor do fio, então a mesma pessoa é sempre igual.
+func _flesh(strand: Color) -> Vector4:
+	var f := r.face
+	var roll := RandomNumberGenerator.new()
+	roll.seed = hash([int(f.get("texture_seed", 0)), "pele"])
+	var age := float(f.get("age", 28))
+	var light := strand.get_luminance()
+	var dark := 1.0 - smoothstep(0.10, 0.42, light)
+	var root := 0.0
+	var crown_bare := 0.0
+	if r.bald and not r.fem:
+		# Uns passam a navalha no dia da luta, outros já têm dois dias de raiz.
+		root = lerpf(0.16, 0.52, roll.randf()) * lerpf(0.45, 1.0, dark)
+		crown_bare = 1.0 if roll.randf() < lerpf(0.15, 0.80, smoothstep(26.0, 42.0, age)) else 0.0
+		crown_bare *= roll.randf_range(0.65, 1.0)
+	elif bool(r.hair_shape.get("buzz", false)) and float(r.hair_shape.get("op", 1.0)) < 0.5:
+		root = 0.34 * lerpf(0.45, 1.0, dark)
+	# Sarda vem com pele clara e fio ruivo ou loiro.
+	var fair := smoothstep(0.60, 0.80, r.skin.v) * (1.0 - smoothstep(0.32, 0.50, r.skin.s))
+	var red := smoothstep(0.42, 0.62, strand.s) * smoothstep(0.30, 0.50, strand.v)
+	var spots := fair * maxf(red * roll.randf_range(0.5, 1.0), 0.75 * smoothstep(0.72, 1.0, roll.randf()))
+	var limbs := 0.0 if r.fem or r.outfit not in ["", "walk"] else clampf(0.30 + 0.75 * r.body_hair + roll.randf_range(-0.2, 0.2), 0.08, 1.0)
+	return Vector4(root, crown_bare, spots, limbs)
+
+
 ## Comprimento, arco, inclinação e espessura da sobrancelha no espaço da pele.
 static func brow_style(r: Rig2D) -> Vector4:
 	var f := r.face
@@ -323,6 +350,10 @@ func head_fields(m: ShaderMaterial) -> void:
 			float(f.get("temple_bias", 0.0)), float(f.get("crown_flow", 0.0))))
 	m.set_shader_parameter("scalp_growth", g)
 	m.set_shader_parameter("scalp_silver", Vector2(gray, float(r._hair_style.get("wing", 0.0))))
+	if r.bald and not r.fem:
+		# A navalha apaga o fio, não a linha dele: testa e entradas continuam as da ficha.
+		m.set_shader_parameter("hair_d", Vector4(clampf(7.36 - float(f.get("hairline", -0.58)) * 1.15, 7.84, 8.26),
+				clampf(float(f.get("recession", 0.0)) + 0.25, 0.0, 1.0), 0.0, 0.0))
 	_strands(m, hs, g)
 	if not r.bald and not hs.is_empty():
 		var top := float(hs.get("top", 0.1))
@@ -376,6 +407,7 @@ func head_fields(m: ShaderMaterial) -> void:
 			m.set_shader_parameter("hair_d", Vector4(line.x + a.z * 0.10, (line.y - line.x - 0.06) / 0.26, d.z, d.w))
 	if portrait.has("pelo"):
 		m.set_shader_parameter("whole_fur", 1.0)
+		m.set_shader_parameter("beard_off", float(portrait.get("dourada", 0.0)))
 		# Bigode ou cavanhaque: a foto dá a densidade, mas o desenho da ficha diz onde pode haver pelo.
 		m.set_shader_parameter("partial_beard", float(r.beard_kind in [HairShape.BD_MUSTACHE, HairShape.BD_GOATEE]))
 	var bound := r.tie > 0 or int(hs.get("bun", 0)) != HairShape.BUN_NONE or int(hs.get("rows", 0)) > 0

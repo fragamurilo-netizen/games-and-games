@@ -62,7 +62,7 @@ static func store(key: String, p: Dictionary) -> void:
 # --- No jogo -------------------------------------------------------------------------------------
 
 ## Suba quando a leitura mudar: os arquivos guardados no aparelho são refeitos.
-const VERSION := 15
+const VERSION := 16
 const MAPS := ["mapa", "pelo", "cor_fios"]
 const STUDIO_PX := 640
 
@@ -541,6 +541,8 @@ static func _skin(img: Image, clean: Image, pts: PackedVector2Array, field: Dict
 	var pale_beard := 0.0
 	if drawn and not female and (not shaven or (pale and gold / tip_n > 0.055 and grain / tip_n / tl > 0.085)):
 		pale_beard = 1.0 - bearded
+	# A barba cheia ruiva ou loira escurece o queixo como a preta, mas a cor dela continua dourada.
+	var golden := maxf(pale_beard, bearded * smoothstep(0.03, 0.05, gold / tip_n)) if pale else pale_beard
 	# Luz larga só da pele: pelo, narina e olho não puxam a média.
 	var sum := PackedFloat32Array()
 	sum.resize(LW * LH * 4)
@@ -675,6 +677,19 @@ static func _skin(img: Image, clean: Image, pts: PackedVector2Array, field: Dict
 			gleam = maxf(gleam, backlit)
 			lum = lerpf(lum, minf(lum, 0.96), backlit)
 			var fringe_k := smoothstep(0.22, 0.55, shine_map[(y * W + cx) * 3 + 1]) * smoothstep(0.46, 0.42, v)
+			# A barba loira ou ruiva nasce nas camadas de fio. Se o dourado ficasse também na pele, virava mancha
+			# amarela na bochecha e no queixo: aqui sobra a pele limpa, com o claro e escuro suavizado.
+			var gilt := 0.0
+			if golden > 0.0 and v > 0.54:
+				gilt = golden * smoothstep(0.015, 0.075, tone_blue - px[a + 2] / maxf(0.02, px[a])) * smoothstep(0.54, 0.60, v)
+				gleam = maxf(gleam, 0.92 * gilt)
+				lum = lerpf(lum, clampf(lum, 0.90, 1.04), 0.8 * gilt)
+			if not female and (shaven or full < 0.5):
+				# Na lateral da mandíbula, sem barba cheia, sobram falhas de sombra e fio borrado que na luta pareciam
+				# sujeira. O fio que existe ali vem do campo da barba; a pele por baixo fica limpa.
+				var flank := smoothstep(0.070, 0.100, side) * smoothstep(0.60, 0.66, v)
+				gleam = maxf(gleam, 0.80 * flank)
+				lum = lerpf(lum, clampf(lum, 0.86, 1.03), 0.85 * flank)
 			for c in 3:
 				face[o + c] = clampi(int(lerpf(lerpf(px[a + c] * k, tone[c] * lum, gleam), px[a + c] * shine_map[(y * W + cx) * 3], fringe_k) * 255.0), 0, 255)
 			# Lateral que a luz do estúdio não alcançou não tem o que mostrar: fica o tom da pele.
@@ -691,6 +706,10 @@ static func _skin(img: Image, clean: Image, pts: PackedVector2Array, field: Dict
 			# Uma mecha solta na têmpora, ao lado da ponta da sobrancelha, virava um risco em pé.
 			dusk = maxf(dusk, smoothstep(0.075, 0.10, side) * smoothstep(-0.003, -0.014, v - _brow_top(side)) * maxf(maxf(smoothstep(0.94, 0.80, lum), smoothstep(0.10, 0.30, h)), smoothstep(0.10, 0.13, side)))
 			room *= (1.0 - dusk) * smoothstep(0.02, 0.09, v)
+			if bald:
+				# A raiz da cabeça raspada é desenhada na pele, em volta de todo o crânio. O recorte da foto terminava num
+				# quadrado de fios no alto da testa.
+				room *= smoothstep(0.165, 0.225, v)
 			face[o + 3] = int(255.0 * room * (1.0 - lost * smoothstep(0.08, 0.14, side)) * chin * (1.0 - smoothstep(0.17, 0.25, side)) * (1.0 - smoothstep(0.30, 0.62, h) * (1.0 - zone)))
 			if (x & 1) == 0 and (y & 1) == 0:
 				var q := ((y / 2) * hw + x / 2) * 3
@@ -701,11 +720,12 @@ static func _skin(img: Image, clean: Image, pts: PackedVector2Array, field: Dict
 				var cheek := smoothstep(0.045, 0.08, side)
 				if cheek > 0.0 and dark > 0.0:
 					dark *= lerpf(1.0, hairy, cheek)
-				if pale_beard > 0.0:
+				if golden > 0.0:
 					var least := 0.075 if shaven else 0.045
-					dark = maxf(dark, pale_beard * smoothstep(least, least + 0.075, tone_blue - px[a + 2] / maxf(0.02, px[a])) * zone)
+					dark = maxf(dark, golden * smoothstep(least, least + 0.075, tone_blue - px[a + 2] / maxf(0.02, px[a])) * zone)
 				if dark > 0.0 and y >= H / 2:
-					dark *= threads[(y - H / 2) * W + x]
+					# O fio claro quase não faz contraste com a pele: nele o grão pesa menos.
+					dark *= lerpf(threads[(y - H / 2) * W + x], 1.0, 0.6 * golden)
 				# Abaixo da mandíbula o escuro é a sombra do queixo no pescoço.
 				dark *= 1.0 - smoothstep(0.005, 0.045, v - jaw[x])
 				down[q] = int(255.0 * dark)
@@ -775,6 +795,7 @@ static func _skin(img: Image, clean: Image, pts: PackedVector2Array, field: Dict
 			hang_n += 1
 	out["barba_queda"] = bearded * hang / hang_n
 	out["barba_vista"] = maxf(bearded, pale_beard)
+	out["dourada"] = golden
 	if lit != Vector3.ZERO:
 		out["fio_claro"] = Color(lit.x, lit.y, lit.z)
 		out["fio_foto"] = out.fio_claro

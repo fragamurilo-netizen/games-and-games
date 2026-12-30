@@ -742,6 +742,7 @@ static func _lighter(arrays: Array, care: float) -> Dictionary:
 
 
 const BoxingKit := preload("res://scripts/ui/fight2d/boxing_kit_3d.gd")
+const Refine := preload("res://scripts/ui/fight2d/human_refine.gd")
 
 
 func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
@@ -765,7 +766,7 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	# A malha do boxe perde faces sob as luvas e as botas. A tabela de
 	# subdivisão só pode ser compartilhada entre corpos de topologia idêntica.
 	elif r.outfit == "" and HumanDress.Quality.current() >= HumanDress.Quality.HIGH:
-		preload("res://scripts/ui/fight2d/human_refine.gd").refine(skin_arrays,unit)
+		Refine.refine(skin_arrays,unit)
 	_layer(m, skin_arrays, [])
 	mesh_i = _instance(m, surface)
 	var face := ArrayMesh.new()
@@ -775,7 +776,10 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	face.add_blend_shape("blink_negative_z")
 	var mouth := _bite(d, p)
 	var scalp := _surface(d, "head", mouth, ns)
-	_layer(face, scalp, _shapes(d, "head", ns), CARE_HEAD)
+	var moods := _shapes(d, "head", ns)
+	if not staff and HumanDress.Quality.current() >= HumanDress.Quality.HIGH:
+		Refine.refine(scalp, unit, "head", moods)
+	_layer(face, scalp, moods, CARE_HEAD)
 	for key: String in ["teeth", "tongue"]:
 		_layer(face, _surface(d, key, mouth, ns), _shapes(d, key, ns))
 	face.surface_set_material(0, surface)
