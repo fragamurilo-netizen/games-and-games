@@ -678,6 +678,7 @@ const FMT := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 
 
 func _instance(m: ArrayMesh, material: Material) -> MeshInstance3D:
+	# Vale até a primeira chamada de `bound`, e nos retratos, que não a chamam.
 	m.custom_aabb = AABB(Vector3(-8, -8, -8), Vector3(16, 16, 16))
 	var mi := MeshInstance3D.new()
 	mi.mesh = m
@@ -689,7 +690,55 @@ func _instance(m: ArrayMesh, material: Material) -> MeshInstance3D:
 		_skin_res = skel.create_skin_from_rest_transforms()
 	mi.skin = _skin_res
 	mi.skeleton = mi.get_path_to(skel)
+	_skinned.append(mi)
 	return mi
+
+
+## Só a luta 3D pede versões mais leves de cada malha. Retratos e estúdio usam sempre a inteira.
+static var reduce := false
+const CARE_CLOTH := 4.0
+const CARE_HEAD := 5.0
+const CARE_HAIR := 2.5
+
+
+## O motor escolhe a versão pelo tamanho na tela, com desvio de até um ponto. Os vértices são os mesmos:
+## só a lista de triângulos encurta, então pesos, expressões e mapas continuam valendo. A conta do motor só
+## olha a forma: gola, barra e linha do cabelo são pintadas nos vértices e quebravam antes da silhueta.
+## `care` conta o desvio dessas malhas como maior, e a troca acontece mais longe.
+func _layer(m: ArrayMesh, arrays: Array, shapes: Array, care := 1.0) -> void:
+	var lods := _lighter(arrays, care) if reduce and arrays[Mesh.ARRAY_INDEX] != null else {}
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, shapes, lods, FMT)
+
+
+## Corpos com os mesmos triângulos reaproveitam a conta, que custa perto de 40 ms por malha grande.
+static var _lighter_kept := {}
+
+
+static func _lighter(arrays: Array, care: float) -> Dictionary:
+	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var total := (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	# Olho, dente e língua já são pequenos.
+	if index.size() < 3000:
+		return {}
+	var key := [hash(index), index.size(), total, care]
+	if _lighter_kept.has(key):
+		return _lighter_kept[key]
+	var tool := ImporterMesh.new()
+	var plain := []
+	plain.resize(Mesh.ARRAY_MAX)
+	for k: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_INDEX]:
+		plain[k] = arrays[k]
+	tool.add_surface(Mesh.PRIMITIVE_TRIANGLES, plain)
+	tool.generate_lods(60.0, 25.0, [])
+	var out := {}
+	# Se o motor criou vértices, os índices não servem para a malha do jogo.
+	if (tool.get_surface_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() == total:
+		for i in tool.get_surface_lod_count(0):
+			out[tool.get_surface_lod_size(0, i) * care] = tool.get_surface_lod_indices(0, i)
+	if _lighter_kept.size() >= 24:
+		_lighter_kept.erase(_lighter_kept.keys()[0])
+	_lighter_kept[key] = out
+	return out
 
 
 const BoxingKit := preload("res://scripts/ui/fight2d/boxing_kit_3d.gd")
@@ -717,7 +766,7 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	# subdivisão só pode ser compartilhada entre corpos de topologia idêntica.
 	elif r.outfit == "" and HumanDress.Quality.current() >= HumanDress.Quality.HIGH:
 		preload("res://scripts/ui/fight2d/human_refine.gd").refine(skin_arrays,unit)
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, skin_arrays, [], {}, FMT)
+	_layer(m, skin_arrays, [])
 	mesh_i = _instance(m, surface)
 	var face := ArrayMesh.new()
 	face.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE
@@ -726,9 +775,9 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	face.add_blend_shape("blink_negative_z")
 	var mouth := _bite(d, p)
 	var scalp := _surface(d, "head", mouth, ns)
-	face.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, scalp, _shapes(d, "head", ns), {}, FMT)
+	_layer(face, scalp, _shapes(d, "head", ns), CARE_HEAD)
 	for key: String in ["teeth", "tongue"]:
-		face.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _surface(d, key, mouth, ns), _shapes(d, key, ns), {}, FMT)
+		_layer(face, _surface(d, key, mouth, ns), _shapes(d, key, ns))
 	face.surface_set_material(0, surface)
 	_teeth = dress.teeth()
 	_teeth_tone = _teeth.albedo_color
@@ -741,11 +790,11 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 		lashes.shader = preload("res://scripts/ui/fight2d/human_lash.gdshader")
 		lashes.set_shader_parameter("tint", r.hair.lerp(Color("#241716"), .75))
 		lashes.set_shader_parameter("fullness", float(r.fem))
-		face.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _surface(d, "lash", p, ns), _shapes(d, "lash", ns), {}, FMT)
+		_layer(face, _surface(d, "lash", p, ns), _shapes(d, "lash", ns))
 		face.surface_set_material(3, lashes)
 	head_mesh = _instance(face, null)
 	var globes := ArrayMesh.new()
-	globes.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _surface(d, "eyes", p, ns), [], {}, FMT)
+	_layer(globes, _surface(d, "eyes", p, ns), [])
 	eye_mat = dress.eyes()
 	_instance(globes, eye_mat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var coat := ArrayMesh.new()
@@ -755,7 +804,7 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	elif r.outfit in ["walk", "polo", "ref", "suit"]:
 		loose = _hang(d, p, 1.0 if r.outfit == "walk" else 0.6, 0.0 if r.outfit == "walk" else -0.20)
 	var cloth := _surface(d, "cloth", loose, _normals_of(d, loose, ["cloth"]))
-	coat.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dress.panels(cloth), [], {}, FMT)
+	_layer(coat, dress.panels(cloth), [], CARE_CLOTH)
 	cloth_mat = dress.cloth()
 	cloth_mesh = _instance(coat, cloth_mat)
 	if r.boxing and not staff:
@@ -765,20 +814,38 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 		if arr.is_empty():
 			continue
 		var hm := ArrayMesh.new()
-		hm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, FMT)
+		_layer(hm, arr, [], CARE_HAIR)
 		var hmat := dress.hair(beard)
 		hair_mats.append(hmat)
 		_instance(hm, hmat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if not staff and r.outfit != "walk" and not r.boxing:
 		var arr := dress.mitts(_surface(d, "body", p, ns), d)
 		var gm := ArrayMesh.new()
-		gm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, FMT)
+		_layer(gm, arr, [])
 		glove_mat = dress.glove()
 		_instance(gm, glove_mat)
 	parts = {"body": mesh_i, "head": head_mesh}
 
 
 # --- Pose --------------------------------------------------------------------------------------
+
+## Caixa do corpo na pose atual. A malha é deformada longe da origem do esqueleto, e a folga fixa de 40
+## unidades fazia quem estava fora do quadro ser desenhado inteiro, com cabelo e tudo. A caixa só serve
+## para descartar: a sombra de quem está fora continua, porque a luz faz a própria conta.
+func bound() -> void:
+	var box := AABB(_world[B_PELVIS].origin, Vector3.ZERO).expand(_world[B_CHEST].origin).expand(_world[B_HEAD].origin)
+	for limb: Array in _limb.values():
+		box = box.expand(limb[0]).expand(limb[1])
+	# Mão, cabeça, rabo de cavalo e a barra do calção passam das juntas.
+	box = box.grow(BOUND * unit)
+	for mi: MeshInstance3D in _skinned:
+		mi.custom_aabb = box
+		mi.extra_cull_margin = 0.0
+
+
+const BOUND := 1.8
+var _skinned: Array[MeshInstance3D] = []
+
 
 func _bone(i: int, origin: Vector3, basis: Basis) -> void:
 	skel.set_bone_pose(i, Transform3D(basis, origin))

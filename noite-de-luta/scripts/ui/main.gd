@@ -50,6 +50,7 @@ func _ready() -> void:
 	if not PCControls.enabled():
 		Engine.max_fps = AppSettings.frame_limit(OS.has_feature("mobile"))
 	PerfPanel.sync(self)
+	LabTuning.restore()
 	if PCControls.enabled():
 		desktop = PCControls.new()
 		add_child(desktop)

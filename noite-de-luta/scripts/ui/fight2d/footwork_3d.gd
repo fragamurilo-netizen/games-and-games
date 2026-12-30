@@ -483,6 +483,12 @@ func _search(root: Vector3, spin: Basis, legs: float, pace: Vector2, urgent: boo
 				for f in list:
 					if now >= 0 and absi(f - now) < 8:
 						continue
+					# A velocidade já elimina a maioria: a soma só cresce, então quem passou do melhor não volta.
+					var o := f * MARKS
+					var d0 := _marks[o] - q[0]
+					var d1 := _marks[o + 1] - q[1]
+					if d0 * d0 * 1.1 + d1 * d1 * 1.1 >= best:
+						continue
 					var c := _cost(f, q, up)
 					if c < best:
 						best = c
