@@ -22,9 +22,9 @@ const PLUMB := 5.0
 ## Quanto o tronco ainda se curva à frente quando ninguém bate, em graus. Quem ataca e quem vai receber se
 ## endireita (`_hunch`): curvado, o alvo ficaria perto demais e o soco reto chegaria com o braço dobrado.
 const HUNCH := 6.0
-## Queixo guardado: quanto a cabeça avança (alturas de cabeça) e quanto o pescoço some entre os ombros.
 ## Até onde o tronco pende para a frente no soco no corpo, em graus.
 const LOW_LEAN := 24.0
+## Queixo guardado: quanto a cabeça avança (alturas de cabeça) e quanto o pescoço some entre os ombros.
 const TUCK := Vector2(0.08, 0.05)
 ## Distância entre os dois quadris, em alturas de cabeça, em que a guarda está toda armada e em que está
 ## solta. Nas lutas do UFC a luva passa a maior parte do tempo abaixo do ombro.

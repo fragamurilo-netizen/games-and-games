@@ -133,6 +133,19 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
 - `_lock_stuffed` cuida da pegada de cintura que não derruba. Toda queda que falha precisa prender as mãos no outro
   (`_ik`); só com ângulo os braços ficam esticados no ar.
 
+## Ritmo e vida da luta (depois da 4.21.2)
+
+Pedido do dono: "realismo, ritmo das lutas, fluxo, golpes e animações realistas". Só muda a apresentação: o motor, os resultados e o save não mudam.
+
+- **Velocidade.** `FightStage2D.BLOW_PACE` leva o golpe do MMA em 3D de 82% para 92% do tempo real. A 100% a luva passa do alvo no contato (`strike_contact_3d_probe`). 2D e boxe ficam em 82%.
+- **Troca.** `_trades()`: a resposta do outro sai com a mão do primeiro ainda voltando (`TRADE_HAND`, `TRADE_KICK`).
+- **Entra e sai.** `_advance_dart()`: nos vazios um dos dois avança num passo com ameaça e o outro cede. `cue.dart` avisa a `guard_play.gd`. Passo maior ou mais frequente reprova o `quadril_probe`.
+- **Base.** Peso entre os pés (`Capture.CENTER`) e calcanhar de trás solto (`HEEL`).
+- **Soco no corpo.** Desce dobrando o joelho (`FightView3D.LOW_HIP`), com o tronco limitado (`LOW_LEAN`).
+- **Chute circular.** `Capture.OVER` soma no contato o giro da bacia e a queda do tronco que faltam na gravação de karatê.
+- **Clinch.** `_drive_clinch()`: fora da grade a dupla se empurra em arrancos e gira.
+- **Medir.** `tools/luta_viva_probe.gd` grava os pontos em CSV e `tools/luta_viva.py` resume em metros. `tools/luta3d_filme.gd` filma um trecho.
+
 ## Câmeras da luta
 
 - `LIVE` guarda cada câmera da luta em pé: lente, altura, quanto a dupla ocupa, ângulo, tempo no ar e tremida da mão.
