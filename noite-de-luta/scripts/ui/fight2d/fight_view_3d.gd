@@ -1114,6 +1114,7 @@ const ShinContact := preload("res://scripts/ui/fight2d/shin_contact.gd")
 const HitInertia := preload("res://scripts/ui/fight2d/hit_inertia.gd")
 const Capture := preload("res://scripts/ui/fight2d/capture_layer.gd")
 const LooseBody := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
+const Apart := preload("res://scripts/ui/fight2d/apart_3d.gd")
 const Rise := preload("res://scripts/ui/fight2d/rise_3d.gd")
 const Mat := preload("res://scripts/ui/fight2d/mat_3d.gd")
 const Kick := preload("res://scripts/ui/fight2d/kick_layer_3d.gd")
@@ -1217,6 +1218,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	var is_ref := r.outfit in ["ref", "polo", "suit", "ring"]
 	f["surface"] = body.surface
 	var motion: Motion = pair.get("motion")
+	f.motion = motion
 	var zz := zoff + float(r.pose.get("zz", 0.0)) + float(r.pose.get("orbit", 0.0))
 	if motion != null:
 		zz += motion.shift
@@ -1930,7 +1932,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	var hr := Uh * head_scale
 	f.frame_face = hf
 	body.pose_block(Body3D.B_HEAD, head, Basis(hf, hu, hf.cross(hu).normalized()),Vector3.ONE * head_scale)
-	body.settle(waist_pt, pair.get("head",head+hf*30.0*hr))
+	f.settled = [waist_pt, pair.get("head",head+hf*30.0*hr)]
+	body.settle(f.settled[0], f.settled[1])
 	body.bound()
 	# A rigidez depende da carga deste quadro. Avaliar antes da expressão,
 	# mas após a correção dos pés e da guarda, inclusive ao rebobinar.
@@ -1967,6 +1970,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		if body.glove_mat != null:
 			body.glove_mat.set_shader_parameter("transfer",mark)
 	if f.locks != null:
+		f.locks_pose = [head, hf, hu, hr, neck, waist_pt]
 		f.locks.pose(r, head, hf, hu, hr, neck, waist_pt)
 	if f.hat != null:
 		WalkHat3D.pose(f.hat, body)
@@ -2635,6 +2639,8 @@ func _stage_cast() -> void:
 		var fig: Dictionary = _figs[i]
 		fig.root.visible = not brain._loc_on()
 		_pose_fighter(fig,0.0,contacts[i] if paired else {})
+	if paired and apart:
+		_part_bodies()
 	_contact_light(paired)
 	if not live:
 		return
@@ -2727,6 +2733,28 @@ func _stage_cast() -> void:
 		brain._pose_doctor()
 		_scene = "medico"
 		_subjects = [_figs[brain._medical_side], _guest(brain.doctor, -0.6)]
+
+
+## Desligado só pelas provas que comparam o antes e o depois.
+var apart := true
+
+
+## O que ainda se cruzou depois das duas poses prontas se separa aqui. No chão a conta é de `mat_3d.gd`.
+func _part_bodies() -> void:
+	var act := String(brain._act.get("type", "")) if not brain.in_replay() else String(brain.motion_cue().get("type", ""))
+	var close := String(brain.st.get("pos", "solto")) != "solto" or act in ["queda", "clinch"]
+	# Na queda a conta vale até as costas encostarem na lona; depois a pose do chão assume.
+	var amount := 1.0 - smoothstep(0.0, 1.0, _floor.weight)
+	if act == "queda":
+		amount = maxf(amount, 1.0 - smoothstep(0.80, 1.0, float((brain.motion_cue() if brain.in_replay() else brain._act).get("p", 0.0))))
+	if Apart.solve(_figs, amount, close, _dt, _tick) == 0:
+		return
+	for f: Dictionary in _figs:
+		var off: Vector3 = f.get("apart", Vector3.ZERO)
+		f.erase("apart")
+		if off != Vector3.ZERO and f.get("locks") != null:
+			var k: Array = f.locks_pose
+			f.locks.pose(f.rig, k[0] + off, k[1], k[2], k[3], k[4] + off, k[5] + off)
 
 
 func _seat(i: int) -> void:
