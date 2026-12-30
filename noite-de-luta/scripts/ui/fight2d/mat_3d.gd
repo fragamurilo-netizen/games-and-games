@@ -162,6 +162,8 @@ var _ease_age := 1.0
 var _eased := -1
 var _quick := Vector2i(-1, -1)
 const EASE_S := 0.16
+## A distância entre os dois troncos para um passar pelo outro, em U.
+const CLEAR := 1.2
 ## A finalização em curso: a cena, a ficha dela, em que etapa está e quanto aperta (0 a 1).
 var _key := ""
 var _fin := {}
@@ -808,6 +810,7 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 			bodies[i] = (_from[i] as Stance).toward(aim[i], _u, _build[i].u)
 		if _rolling:
 			_roll_through(bodies, _u)
+		_go_round(bodies, aim)
 	if _key == "" and _g != "costas":
 		_rest_head(bodies)
 		if action != "":
@@ -1267,6 +1270,45 @@ func _reach(i: int, stance: Stance, trunk: PackedVector3Array, side: int, goal: 
 	var bend := (outward*0.71 - Basis(stance.che).y*0.66 + Vector3.UP*0.29).normalized()
 	stance.elbow[side] = stance.elbow[side].normalized().lerp(bend,weight_k)
 	stance.open[side] = lerpf(stance.open[side],palm,weight_k)
+
+
+## Trocar de lado na lona é dar a volta no outro. A mistura das duas posturas é uma reta, e nela um tronco
+## passava por dentro do outro: aqui o tronco de um contorna o do outro, por cima quando os lados são opostos.
+func _go_round(bodies: Array, aim: Array) -> void:
+	var gap := func(pair: Array) -> Vector3:
+		var a := _trunk(0, pair[0])
+		var b := _trunk(1, pair[1])
+		return (a[HIP] + a[NECK] - b[HIP] - b[NECK]) * 0.5
+	var start: Vector3 = gap.call(_from)
+	var end: Vector3 = gap.call(aim)
+	if start.length_squared() < 0.0001 or end.length_squared() < 0.0001:
+		return
+	var angle := start.angle_to(end)
+	var need := smoothstep(0.7, 1.5, angle)
+	if need <= 0.0:
+		return
+	var w := smoothstep(0.0, 1.0, _u)
+	var one := start.normalized()
+	var two := end.normalized()
+	var over := (one + two).lerp(Vector3.UP * 1.4, smoothstep(1.4, 2.6, angle))
+	if over.length_squared() < 0.01:
+		over = Vector3.UP
+	over = over.normalized()
+	var way := one.slerp(over, w).slerp(over.slerp(two, w), w)
+	var arc := pow(sin(PI * w), 0.6)
+	var u := 0.5 * (_build[0].u + _build[1].u)
+	var reach := lerpf(start.length(), end.length(), w)
+	var off: Vector3 = (way * lerpf(reach, maxf(reach, CLEAR * u), arc) - gap.call(bodies)) * need * minf(1.0, arc * 2.0)
+	for i in 2:
+		var own := off if i == 0 else -off
+		# Quem passa por cima sobe; o de baixo só abre espaço para o lado.
+		var by := Vector3(own.x * 0.5, maxf(0.0, own.y), own.z * 0.5)
+		var b: Stance = (bodies[i] as Stance).mixed(bodies[i], 1.0)
+		b.hip += by
+		for s in 2:
+			b.foot[s] += by * Vector3(0.6, 0.25, 0.6)
+			b.hand[s] += by * Vector3(0.6, 0.35, 0.6)
+		bodies[i] = b
 
 
 ## Raspagem. Em vez de cruzar as duas bacias na mesma reta, quem
