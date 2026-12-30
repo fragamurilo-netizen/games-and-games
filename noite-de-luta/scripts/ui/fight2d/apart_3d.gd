@@ -14,7 +14,7 @@ const PRESS := 0.035
 ## Quanto o tronco pode sair do lugar num quadro, em U.
 const TRUNK_ROOM := 1.1
 ## Velocidade máxima da correção no corpo a corpo, em U por segundo.
-const EASE := 15.0
+const EASE := 22.0
 const ANKLE := 0.95
 ## Altura mínima de cada junta sobre a lona, em U: a correção nunca empurra o corpo para baixo do chão.
 const FLOOR := [0.0, 0.20, 0.15, 0.0, 0.20, 0.15, 0.0, 0.28, 0.36, 0.12, 0.0, 0.28, 0.36, 0.12]
@@ -198,6 +198,9 @@ class Fighter3:
 			# Junta que a pose do lance já põe mais perto da lona continua onde estava.
 			# Perna no ar pode descer até a carne encostar; a que está de apoio não afunda.
 			var rest: bool = was[n].y < (FLOOR[n] + 0.12) * u
+			if n in [7, 11]:
+				# Joelho só é apoio com o quadril em cima dele; de costas no chão ele está solto.
+				rest = rest and was[n - 1].y > was[n].y + 0.55 * u
 			low.append(minf(was[n].y, FLOOR[n] * u if rest else 0.12 * u))
 		give.resize(at.size())
 		for n in at.size():
