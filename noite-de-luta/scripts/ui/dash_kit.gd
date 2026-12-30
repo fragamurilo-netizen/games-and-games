@@ -376,6 +376,9 @@ static var closing := false
 static func close_week(screen: BaseScreen, many: bool = false) -> void:
 	if closing or GameManager.world == null:
 		return
+	if FullCareer.locked(GameManager.world):
+		UIManager.push("full_career")
+		return
 	closing = true
 	var w := GameManager.world
 	var t := w.user_team()
@@ -393,7 +396,7 @@ static func close_week(screen: BaseScreen, many: bool = false) -> void:
 	while true:
 		await GameManager.advance_week_async()
 		n += 1
-		if not many or n >= SKIP_MAX or UIManager.busy_tapped or needs_player(GameManager.world, keys, cash):
+		if not many or n >= SKIP_MAX or UIManager.busy_tapped or FullCareer.locked(GameManager.world) or needs_player(GameManager.world, keys, cash):
 			break
 		UIManager.busy_text("Semana de %s" % GameWorld.week_short(GameManager.world.week))
 	GameManager.batch = false
@@ -403,6 +406,7 @@ static func close_week(screen: BaseScreen, many: bool = false) -> void:
 	if w == null:
 		return
 	week_turn(w, cash, keys, n)
+	free_year_notice(w)
 	if not is_instance_valid(screen) or UIManager.current() != screen:
 		return
 	screen.intro_pending = true
@@ -412,6 +416,13 @@ static func close_week(screen: BaseScreen, many: bool = false) -> void:
 	SeasonKit.after_week(w, screen.refresh)
 	if many and not snap.is_empty():
 		PeriodSheet.open(w, snap, n)
+
+
+## Edição da loja sem a compra: avisa nas últimas semanas do ano grátis.
+static func free_year_notice(w: GameWorld) -> void:
+	var text := FullCareer.warning(w)
+	if text != "":
+		UIManager.toast(I18n.t(text), UIColors.GOLD)
 
 
 ## Há algo novo que pede o jogador? (É o que faz o Adiantar parar.)

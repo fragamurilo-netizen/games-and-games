@@ -48,6 +48,7 @@ const SCREENS := {
 	"settings": "res://scripts/ui/screens/settings_screen.gd",
 	"career_editor": "res://scripts/ui/screens/career_editor_screen.gd",
 	"mods": "res://scripts/ui/screens/mods_screen.gd",
+	"full_career": "res://scripts/ui/screens/full_career_screen.gd",
 	"credits": "res://scripts/ui/screens/credits_screen.gd",
 	"laboratorio": "res://scripts/ui/screens/lab_screen.gd",
 	"licenses": "res://scripts/ui/screens/licenses_screen.gd",

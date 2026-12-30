@@ -170,6 +170,9 @@ func refresh() -> void:
 	screen.add_child(UIKit.label("Mostra no alto da tela os quadros por segundo, a memória e quanto demoram a semana, o save e as telas. Toque no painel para copiar os números.", "Meta", true))
 	c.add_child(UIKit.card_panel(screen))
 
+	if FullCareer.enforced():
+		c.add_child(UIKit.section_header("Carreira Completa"))
+		c.add_child(UIKit.menu_group([UIKit.menu_row("star", "Carreira Completa", "Liberada" if FullCareer.unlocked() else "O primeiro ano de cada carreira é grátis.", UIManager.push.bind("full_career"))]))
 	c.add_child(UIKit.section_header("Mods"))
 	c.add_child(UIKit.menu_group([UIKit.menu_row("down", "Abrir Mods", "Baixar pacotes de nomes e imagens", UIManager.push.bind("mods"))]))
 	if (world() == null and AppSettings.world_real) or (RealWorld.is_real(world()) and not MirrorWorld.is_mirror(world())):
