@@ -21,3 +21,11 @@ O seletor de mundo, as buscas de foto, cartel e música e o estilo de retrato po
 ## Nomes
 
 `data/world/espelho.json` guarda os nomes e `tools/espelho_elenco.py` o gera. Escolhas à mão ficam em `PRINCIPAIS`. O gerador conserva quem já tem nome e refaz só quem repete 85% ou mais do original. O nome anterior vai para `antigos`, para as carreiras salvas continuarem reconhecidas.
+
+## A versão pessoal continua licenciada
+
+O projeto em si é a versão pessoal: mundo real de fábrica, "UFC", fotos e rostos como sempre, app
+`com.noitedeluta.mma`. A edição da loja é uma cópia gerada em outra pasta, com outro id de app, e as duas
+instalam lado a lado. Toda troca de nome da loja (inclusive "Octagon" nas traduções) acontece no gerador,
+nunca nos arquivos do projeto. A liga VANTA só existe no mundo fictício. `tools/versao_pessoal_test.gd`
+confere isso e que as carreiras salvas do mundo real abrem sem nenhuma troca.

@@ -252,11 +252,21 @@ func _translations(path: String) -> void:
 	I18n.lang = "en"
 	var r := {}
 	for key: String in from:
-		r[keys[key]] = text(from[key]) if from[key] is String else _walk(from[key])
+		r[keys[key]] = text(_ring_word(from[key], path)) if from[key] is String else _walk(from[key])
 	pt = true
 	I18n.lang = I18n.DEFAULT
 	_seed()
 	_save(path, r)
+
+
+## "Octagon" é marca registrada. Em português "octógono" é palavra comum e fica.
+func _ring_word(line: String, path: String) -> String:
+	if path.ends_with("de.json"):
+		for pair: Array in [["durch das Octagon", "durch den Käfig"], ["ins Octagon", "in den Käfig"], ["des Octagons", "des Käfigs"], ["Octagon", "Käfig"]]:
+			line = line.replace(pair[0], pair[1])
+	elif path.ends_with("en.json"):
+		line = line.replace("Octagon", "Cage").replace("octagon", "cage")
+	return line
 
 
 # --- Dados -------------------------------------------------------------------------------------
