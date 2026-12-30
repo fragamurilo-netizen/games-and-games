@@ -1,6 +1,18 @@
 # CagePulse MMA — nota de passagem
 
-**Vai continuar o trabalho agora? Comece pela [PASSAGEM.md](PASSAGEM.md):** estado da 4.21, pendências e próximo passo.
+**Vai continuar o trabalho agora? Comece pela [PASSAGEM.md](PASSAGEM.md):** estado da 4.22, pendências e próximo passo.
+
+## Rodada 250 de 30/12/2026 — CagePulse MMA 4.22.0 (versionCode 284) — Rostos de foto, lutas de transmissão, carreiras vivas e pontos fortes
+
+Base `9a74c49a` da 4.21.2. Quatro frentes juntas no PR #341.
+
+- **Rostos** ([como funciona](ROSTOS_4_22_0.md)): cada atleta gerado usa a foto inteira de uma pessoa fictícia, só dele, escolhida por origem, país, tom, corte, barba, idade e peso. 1.554 pessoas no banco. Quando a origem fica sem ninguém livre, o jogo cria uma pessoa nova com a cabeça de uma e os traços do centro do rosto de outra. `Portraits.VERSION` 116.
+- **Lutas** ([o que mudou](LUTAS_4_22_0.md)): parada, comemoração, clinch na grade, cortes de câmera e guarda no padrão da transmissão. O quadril não dá mais um pulo em passada larga (`Capture._eased`). O placar de golpes não dispara mais (128 a 2 virou impossível, `placar_golpes_probe`).
+- **Carreiras e notícias** ([regras e números](FASES_CARREIRA.md)): fases com causa e fim, sensações, pedidos dos atletas e notícias refeitas.
+- **Pontos fortes e fracos, curiosidades e fotos salvas** ([detalhes](LEITURA_ATLETA_4_22.md)): em toda ficha, com a leitura contra o adversário.
+- A fase da carreira aparece uma vez só na ficha. `round_tv_runner` compara o lance pelo número.
+- `tests/mundo_26sem.txt` regravado: as fases e o placar mudam o mundo de propósito.
+- Sem teste em aparelho Android físico.
 
 ## Rodada 249 de 28/12/2026 — CagePulse MMA 4.21.2 (versionCode 283) — Arte dos cartazes leve
 

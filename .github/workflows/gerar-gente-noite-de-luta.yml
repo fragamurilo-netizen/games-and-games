@@ -1,12 +1,9 @@
 name: Gerar gente do CagePulse
 # Só para refazer o banco de pessoas (tools/retratos_hd/LEIAME.md). Cada foto leva de um a oito minutos, conforme a
 # máquina que o GitHub empresta: a lista vai em quarenta partes curtas, e a máquina que acaba primeiro pega a próxima.
-# Para refazer só o que falta, grave os números prontos em gente_feitas.txt e envie. Nada daqui roda no PR nem na
-# publicação.
+# Para gerar gente nova, acrescente pedidos no fim de gente_pedidos_2.json: quem está em gente_feitas.txt é pulado.
+# Só roda à mão.
 on:
-  push:
-    branches: ['claude/project-thread-ujz6ex']
-    paths: ['noite-de-luta/tools/retratos_hd/gente_feitas.txt']
   workflow_dispatch:
 permissions:
   contents: read
