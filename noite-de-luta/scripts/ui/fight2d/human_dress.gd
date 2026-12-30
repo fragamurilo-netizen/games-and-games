@@ -26,7 +26,7 @@ const CUTS := {
 	"vale": Vector2(0.014, 0.0), "sunga": Vector2(0.008, 0.0),
 }
 ## Camadas de fio por nível de qualidade.
-const LAYERS := [5, 8, 14, 18]
+const LAYERS := [5, 7, 14, 18]
 
 var body: Human3D
 var r: Rig2D
@@ -397,6 +397,8 @@ func head_fields(m: ShaderMaterial) -> void:
 		m.set_shader_parameter("root_gain", FIBER_PAINT)
 		m.set_shader_parameter("root_lift", fiber_lift(true_c))
 		m.set_shader_parameter("root_scale", Vector3(true_c.r / maxf(lit.r, 0.02), true_c.g / maxf(lit.g, 0.02), true_c.b / maxf(lit.b, 0.02)))
+		var root_lift := fiber_lift(true_c)
+		m.set_shader_parameter("root_c", Vector3(true_c.r + root_lift.x, true_c.g + root_lift.y, true_c.b + root_lift.z) * FIBER_PAINT)
 	m.set_shader_parameter("hair_tint", scan.get("cabelo", hair_tone(r.hair)))
 	m.set_shader_parameter("beard_tint", painted(portrait.barba_clara) if portrait.has("barba_clara") else scan.get("barba", hair_tone(r.beard)))
 
@@ -919,6 +921,8 @@ func cloth() -> ShaderMaterial:
 		m.set_shader_parameter("folds_on", smoothstep(0.10, 0.30, cut.y))
 	m.set_shader_parameter("cut", cut)
 	m.set_shader_parameter("upper", upper)
+	if r.outfit == "" and upper.x > 0.5:
+		m.set_shader_parameter("body_blood", BloodMaps.get_all(int(Quality.current() < Quality.BALANCED)).get("body_blood"))
 	m.set_shader_parameter("shoes", staff or (r.outfit == "walk" and not r.boxing))
 	m.set_shader_parameter("main_c", main)
 	m.set_shader_parameter("trim_c", trim if not staff or r.outfit == "ring" else main.lightened(0.06))

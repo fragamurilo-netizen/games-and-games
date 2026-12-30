@@ -1310,6 +1310,7 @@ func _controls() -> void:
 		UIKit.clear(_theater.extra)
 		UIKit.clear(_theater.cue)
 		UIKit.clear(_theater.note)
+	# A primeira montagem da tela acontece antes de a luta existir.
 	if _pad != null or _e == null:
 		return
 	if _side >= 0 or _table:

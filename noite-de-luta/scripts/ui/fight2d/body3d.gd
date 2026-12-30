@@ -168,7 +168,7 @@ const INK_ZONES := {
 	"calf": Vector4(2.53,0.48,37,56),
 	"clav": Vector4(2.24,0.064,25,19),
 	"chest": Vector4(1.93,0.41,0,49),
-	"pec": Vector4(1.94,0.31,24,21),
+	"pec": Vector4(1.96,0.31,30,21),
 	"sternum": Vector4(1.95,0.38,0,18),
 	"belly": Vector4(1.06,0.34,0,36),
 	"flank": Vector4(1.03,0.48,55,19),
