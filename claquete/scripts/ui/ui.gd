@@ -117,13 +117,13 @@ static func fonte_peso(peso: int) -> FontVariation:
 
 
 ## Pegador dos controles deslizantes, desenhado uma vez.
-static func _bolinha() -> ImageTexture:
+static func _bolinha(miolo := AMARELO, borda := TINTA) -> ImageTexture:
 	var n := 20
 	var im := Image.create(n, n, false, Image.FORMAT_RGBA8)
 	for y in n:
 		for x in n:
 			var d := Vector2(x + 0.5 - n / 2.0, y + 0.5 - n / 2.0).length()
-			im.set_pixel(x, y, Color(AMARELO if d < 5.5 else TINTA, clampf(9.5 - d, 0, 1)))
+			im.set_pixel(x, y, Color(miolo if d < 5.5 else borda, clampf(9.5 - d, 0, 1)))
 	return ImageTexture.create_from_image(im)
 
 

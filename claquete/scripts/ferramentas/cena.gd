@@ -24,8 +24,14 @@ func rodar(jogo: Node, args: Dictionary) -> int:
 			if args.has("editor"): menu.editor.merge(JSON.parse_string(args.editor), true)
 			if args.has("modelo"): menu.opt.merge(Visual.modelo(menu.opt, Visual.MODELOS[int(args.modelo)], menu.onde.ano), true)
 			if args.has("faz"): menu.call(args.faz)
+			if args.has("onde"): menu.onde.merge(JSON.parse_string(args.onde), true)
+			if args.has("opt"): menu.opt.merge(JSON.parse_string(args.opt), true)
+			if args.has("criacao"): menu.criacao.merge(JSON.parse_string(args.criacao), true)
 			if args.has("logo"): Marca.vestir(menu.opt, Logotipo.modelo(String(args.logo).replace("_", " ")))
 			if args.has("etapa"): menu.etapa(int(args.etapa))
+			if args.has("vai"):   # outra cidade depois de aberta, para ver a viagem no mapa
+				await jogo.get_tree().create_timer(0.8).timeout
+				menu.pagina.find_children("*", "MesaViagem", true, false)[0].escolher(args.vai)
 			await foto(jogo, args.get("nome", "menu"), float(args.get("seg", 1.2)))
 		"lote":
 			var m := partida(args)

@@ -175,6 +175,21 @@ func predios(args: Dictionary) -> Image:
 	return im
 
 
+## As quatro maquetes da mesa do contrato: apagadas em cima, com as luzes somadas embaixo.
+func maquetes(args: Dictionary) -> Image:
+	var im := Image.create_empty(1640, 900, false, Image.FORMAT_RGBA8)
+	im.fill(Color("6b4326"))
+	var x := 10
+	for porte in MaqueteEstudio.PLANTA:
+		var w: int = {"sala": 220, "independente": 340, "medio": 460, "gigante": 580}[porte]
+		var g := MaqueteEstudio.imagem(porte, args.get("casa", "Alvorada"), w)
+		im.blend_rect(g, Rect2i(Vector2i.ZERO, g.get_size()), Vector2i(x, 440 - g.get_height()))
+		g = MaqueteEstudio.imagem(porte, args.get("casa", "Alvorada"), w, true)
+		im.blend_rect(g, Rect2i(Vector2i.ZERO, g.get_size()), Vector2i(x, 890 - g.get_height()))
+		x += w + 6
+	return im
+
+
 func trofeus(args: Dictionary) -> Image:
 	var w := int(args.get("w", 173))
 	var h := int(w * 1.389)

@@ -154,6 +154,36 @@ CENAS.diretoria = P => {
   P.luz(x + w * 0.5, y + h * 0.35, 900, '#5d8fce', 0.24, 460); P.poeira(90, x, y, x + w, P.h * 0.8, '#ffe4b5', 0.35); P.banho('#e0a050', 0.12); P.vinheta(0.75, 0.5, 0.36, 0.72);
 };
 
+// A mesa do contrato: tampo largo em primeiro plano, quatro pendentes por cima das maquetes e a cidade na janela.
+CENAS.contrato = P => {
+  const T = 470;   // onde o tampo encontra o fundo da sala
+  P.ret(0, 0, P.w, T + 20, P.linear(0, 0, 0, T, [[0, '#0b1119'], [0.5, '#1d2b3a'], [1, '#121a24']]));
+  const x = 70, y = 40, w = 1160, h = 342;
+  janela(P, x, y, w, h, p => { ceu(p, x, y, w, h, ['#0d1738', '#2a3f7a', '#7a5f8f', '#e08a62', '#ffc07a']); p.estrelas(50, y + h * 0.32, 0.7); p.luz(x + w * 0.3, y + h * 0.95, 560, '#ffb070', 0.6, 300); p.camada(q => q.cidade(y + h * 0.99, h * 0.62, { c: '#4a3f63', x0: x, x1: x + w, dens: 0.22, neblina: '#c9826a' }), { borrao: 1.6 }); p.cidade(y + h + 4, h * 0.44, { c: '#1a1c33', x0: x, x1: x + w, dens: 0.46, lmin: 44, lmax: 120, jw: 6 }); }, { c: '#19120e', nx: 6, ny: 2, e: 11 });
+  P.camada(p => { p.cortina(x - 60, y - 34, 118, h + 78, '#5a1c28', { dobras: 5, luz: 0.42 }); p.cortina(x + w - 58, y - 34, 118, h + 78, '#5a1c28', { dobras: 5, luz: 0.42 }); });
+  P.ret(x - 90, y - 44, w + 180, 18, P.linear(0, y - 44, 0, y - 26, [[0, '#d9a441'], [0.4, '#8a5a1c'], [1, '#3a2410']]));
+  // estante de autos e contratos no lado do papel
+  P.estante(1330, 40, 560, T - 60, { andares: 4, madeira: '#33201a', tipo: 'livros' }); P.ret(1330, 40, 590, T - 60, cor('#0a0c12', 0.35));
+  // lambri e cadeiras do outro lado da mesa
+  P.ret(0, T - 78, P.w, 98, P.linear(0, T - 78, 0, T, [[0, '#4a2c1c'], [0.12, '#2c1a11'], [1, '#150c08']])); P.ret(0, T - 80, P.w, 4, cor('#e0a060', 0.35));
+  for (const cx of [250, 540, 830, 1130]) { P.camada(p => p.oval(cx, T + 4, 130, 20, cor('#000000', 0.6)), { borrao: 10 }); P.redondo(cx - 84, T - 150, 168, 170, 30, P.linear(cx - 84, 0, cx + 84, 0, [[0, '#2a130c'], [0.3, '#8a4526'], [0.6, '#5c2b18'], [1, '#1c0c08']])); P.redondo(cx - 70, T - 138, 140, 150, 22, P.linear(0, T - 138, 0, T, [[0, '#b0623a', 0.42], [0.5, '#7a3d22', 0.15], [1, '#000000', 0.3]])); for (let i = 0; i < 2; i++) for (const k of [-34, 0, 34]) P.oval(cx + k, T - 96 + i * 40, 4, 4, '#2a130c'); }
+  // tampo de nogueira, com as tábuas fugindo para o fundo
+  P.poli([[0, T], [P.w, T], [P.w, P.h], [0, P.h]], P.linear(0, T, 0, P.h, [[0, '#8a5530'], [0.14, '#6e3f22'], [0.55, '#4c2915'], [1, '#2a150a']]));
+  const f = [620, -1500], par = a => [f[0] + (a - f[0]) * (T - f[1]) / (P.h - f[1]), T];
+  for (let i = -3; i < 26; i++) { const a = i * 96 - 260, q = par(a), r = par(a + 96); P.poli([q, r, [a + 96, P.h], [a, P.h]], cor(i % 3 ? '#ffb070' : '#1a0a04', i % 2 ? 0.05 : 0.09)); P.traco([q, [a, P.h]], cor('#170a05', 0.55), 2.2); P.traco([[q[0] + 2, q[1]], [a + 3, P.h]], cor('#ffca90', 0.12), 1.4); }
+  P.grao([[0, T], [P.w, T], [P.w, P.h], [0, P.h]], 0.42, 'overlay', 1, 7);
+  P.ret(0, T - 3, P.w, 7, P.linear(0, T - 3, 0, T + 4, [[0, '#ffcf95', 0.75], [1, '#5a331c', 0]]));
+  P.camada(p => { for (const k of [0.08, 0.25, 0.42, 0.59, 0.76, 0.93]) p.poli([[x + w * k - 50, T], [x + w * k + 50, T], [x + w * k + 86, T + 250], [x + w * k - 86, T + 250]], p.linear(0, T, 0, T + 250, [[0, '#ffb57e', 0.34], [1, '#ffb57e', 0]])); }, { modo: 'screen', borrao: 14 });
+  // pendentes de latão, um sobre cada maquete
+  for (const [lx, ly, k] of [[140, 178, 0.82], [366, 168, 0.9], [662, 156, 1], [1024, 146, 1.12]]) {
+    P.ret(lx - 1.6, 0, 3.2, ly - 40 * k, '#0a0a0d'); P.feixe(lx, ly + 8, 96 * k, lx, T + 150, 230 * k, '#ffdfa6', 0.3, 18, 0.15);
+    P.camada(p => p.oval(lx, T + 128, 122 * k, 44 * k, cor('#ffd08a', 0.42)), { modo: 'screen', borrao: 30 });
+    const g = P.x; g.fillStyle = P.linear(lx - 70 * k, 0, lx + 70 * k, 0, [[0, '#5e3b10'], [0.28, '#ffe6a2'], [0.5, '#d29a3c'], [1, '#4a2c0c']]); g.beginPath(); g.moveTo(lx - 72 * k, ly); g.quadraticCurveTo(lx - 62 * k, ly - 58 * k, lx, ly - 62 * k); g.quadraticCurveTo(lx + 62 * k, ly - 58 * k, lx + 72 * k, ly); g.closePath(); g.fill();
+    P.oval(lx, ly, 72 * k, 13 * k, '#fff3cf'); P.oval(lx, ly - 64 * k, 8 * k, 6 * k, '#c18a34'); P.luz(lx, ly + 8, 230 * k, '#ffd48c', 0.62, 130 * k);
+  }
+  P.poeira(110, 0, 120, P.w, P.h * 0.8, '#ffe0ae', 0.4); P.banho('#ff9a50', 0.12); P.vinheta(0.6, 0.45, 0.42, 0.8);
+};
+
 CENAS.fundador = P => {
   P.cam({ vx: 0.5, vy: 0.46, f: 1000, alt: 1.5 });
   // galpão vazio: a porta grande entreaberta e uma cadeira debaixo de um facho só

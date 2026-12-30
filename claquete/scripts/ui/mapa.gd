@@ -1,6 +1,7 @@
 class_name Mapa
 extends Control
-## Mapa-múndi: países pintados por valor, marcas clicáveis e rotas.
+## Mapa-múndi: países pintados por valor, marcas clicáveis e rotas. Com "papel" ele vira o mapa de parede da sala de viagens:
+## tinta sépia, tachinhas de latão, alfinete na escolhida e a linha tracejada da última viagem.
 
 var valores := {}          ## iso -> 0..1 para a rampa; ausente fica apagado
 var cores := {}            ## iso -> cor fixa (vence valores)
@@ -8,6 +9,13 @@ var dicas := {}            ## iso -> texto
 var marcas := []           ## [{lat, lon, cor, txt, r, acao, icone}]
 var rotas := []            ## [[lat, lon, lat, lon, cor]]
 var clique := Callable()   ## clique(iso)
+var papel := false
+var folga := 0.0           ## faixa do alto que fica atrás de outra coisa
+var titulo := ""           ## cartela no canto do mapa de papel
+var voo := []              ## [de Vector2(lat, lon), para Vector2(lat, lon)]
+var _voo := 1.0            ## 0 a 1, até onde a linha já foi desenhada
+var _maquina: Font
+var _letra: Font           ## fica na variável: fonte só na função morre antes de a tela pintar
 var _sobre := ""
 var _marca := -1
 static var _formas := {}   ## iso -> [PackedVector2Array de 0 a 1]
@@ -48,16 +56,33 @@ static func _carrega() -> void:
 
 func _quadro() -> Rect2:
 	var prop := 360.0 / 134.0 * 0.86
-	var w := size.x
+	var area := Rect2(Vector2(0, folga), size - Vector2(0, folga))
+	if papel: area = area.grow_individual(-18, -10, -18, -12)
+	var w := area.size.x
 	var h := w / prop
-	if h > size.y:
-		h = size.y
+	if h > area.size.y:
+		h = area.size.y
 		w = h * prop
-	return Rect2((size.x - w) * 0.5, (size.y - h) * 0.5, w, h)
+	return Rect2(area.position.x + (area.size.x - w) * 0.5, area.position.y + (area.size.y - h) * 0.5, w, h)
 
 
 func _ready() -> void:
 	_carrega()
+	set_process(false)
+
+
+## Traça a viagem de uma cidade a outra, com o avião na ponta.
+func viaja(de: Vector2, para: Vector2) -> void:
+	voo = [de, para]
+	_voo = 1.0 if Ui.calmo or DisplayServer.get_name() == "headless" else 0.0
+	set_process(_voo < 1.0)
+	queue_redraw()
+
+
+func _process(dt: float) -> void:
+	_voo = minf(1.0, _voo + dt / 1.1)
+	queue_redraw()
+	if _voo >= 1.0: set_process(false)
 
 
 func ponto(lat: float, lon: float) -> Vector2:
@@ -67,6 +92,7 @@ func ponto(lat: float, lon: float) -> Vector2:
 
 func _cor(iso: String) -> Color:
 	if cores.has(iso): return cores[iso]
+	if papel: return Color("dcc08a")
 	if valores.has(iso):
 		var v := clampf(valores[iso], 0.0, 1.0) * 4.0
 		if Ui.claro: v = 4.0 - v   # no modo claro, mais forte é mais escuro
@@ -76,10 +102,13 @@ func _cor(iso: String) -> Color:
 
 func _draw() -> void:
 	var q := _quadro()
-	draw_rect(Rect2(Vector2.ZERO, size), Ui.MAR)
-	for i in 5:
-		var y := q.position.y + q.size.y * (0.12 + i * 0.19)
-		draw_line(Vector2(0, y), Vector2(size.x, y), Ui.LINHA, 1)
+	var mar := Color("ecd9ab") if papel else Ui.MAR
+	if papel: _pergaminho(q)
+	else:
+		draw_rect(Rect2(Vector2.ZERO, size), Ui.MAR)
+		for i in 5:
+			var y := q.position.y + q.size.y * (0.12 + i * 0.19)
+			draw_line(Vector2(0, y), Vector2(size.x, y), Ui.LINHA, 1)
 	draw_set_transform(q.position, 0, q.size)
 	for iso in _formas:
 		var c := _cor(iso)
@@ -97,15 +126,20 @@ func _draw() -> void:
 			var v := PackedVector2Array()
 			for z in p: v.append(q.position + z * q.size)
 			v.append(v[0])
-			draw_polyline(v, Ui.MAR, 1.0, true)
+			draw_polyline(v, Color("8d6433", 0.75) if papel else mar, 1.0, true)
 	for r in rotas:
 		var a := ponto(r[0], r[1])
 		var b := ponto(r[2], r[3])
 		draw_polyline(Svg.quad(a, (a + b) * 0.5 - Vector2(0, a.distance_to(b) * 0.22), b, 24), r[4], 2.0, true)
+	if papel and voo: _linha_do_voo()
+	if papel: _poe_etiquetas()
 	for i in marcas.size():
 		var k: Dictionary = marcas[i]
 		var p := ponto(k.lat, k.lon)
 		var r: float = k.get("r", 6.0) + (2.0 if i == _marca else 0.0)
+		if papel:
+			_alfinete(p, r, k.get("cor", Color("b8493a")), k)
+			continue
 		draw_circle(p, r + 2.0, Ui.MAR, true, -1, true)
 		draw_circle(p, r, k.get("cor", Ui.AMARELO), true, -1, true)
 	var txt := ""
@@ -119,8 +153,98 @@ func _draw() -> void:
 		var w := 0.0
 		for l in ls: w = maxf(w, Ui.forte.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x)
 		var c := (onde + Vector2(14, -ls.size() * 20.0 - 18)).clamp(Vector2(4, 4), size - Vector2(w + 24, ls.size() * 20 + 14))
-		draw_style_box(Ui.caixa(Ui.PAINEL, 4, 0, Ui.BORDA), Rect2(c, Vector2(w + 20, ls.size() * 20 + 10)))
-		for i in ls.size(): draw_string(Ui.forte if i == 0 else Ui.texto, c + Vector2(10, 21 + i * 20), ls[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Ui.TINTA if i == 0 else Ui.CINZA)
+		draw_style_box(Ui.caixa(Color("fbf3df"), 2, 0, Color("a8824d")) if papel else Ui.caixa(Ui.PAINEL, 4, 0, Ui.BORDA), Rect2(c, Vector2(w + 20, ls.size() * 20 + 10)))
+		for i in ls.size(): draw_string(Ui.forte if i == 0 else Ui.texto, c + Vector2(10, 21 + i * 20), ls[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, (Color("3a2a18") if i == 0 else Color("7a6243")) if papel else (Ui.TINTA if i == 0 else Ui.CINZA))
+
+
+# ---------------------------------------------------------------- mapa de parede
+
+func _pergaminho(q: Rect2) -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color("ecd9ab"))
+	var meia := Color("e2c88f")
+	for i in 14: draw_rect(Rect2(i * 5.0, i * 5.0, size.x - i * 10.0, size.y - i * 10.0), Color(meia, 0.13), false, 10.0)
+	for i in 13:
+		var x := q.position.x + q.size.x * i / 12.0
+		draw_line(Vector2(x, 0), Vector2(x, size.y), Color("b48a52", 0.30), 1.0)
+	for i in 8:
+		var y := q.position.y + q.size.y * i / 7.0
+		draw_line(Vector2(0, y), Vector2(size.x, y), Color("b48a52", 0.55 if i == 4 else 0.30), 1.0)
+	for x in [0.265, 0.5, 0.735]:   # vincos de quem viaja dobrado
+		draw_line(Vector2(size.x * x, 0), Vector2(size.x * x, size.y), Color("8a6536", 0.16), 3.0)
+		draw_line(Vector2(size.x * x + 2.5, 0), Vector2(size.x * x + 2.5, size.y), Color("fff6dc", 0.32), 1.5)
+	if titulo == "": return
+	if _letra == null: _letra = load("res://assets/fontes/Cinzel.ttf")
+	var f := _letra
+	var o := Vector2(q.position.x + 22.0, q.end.y - 66.0)
+	var w := f.get_string_size(titulo, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
+	draw_rect(Rect2(o + Vector2(-16, -30), Vector2(w + 32, 66)), Color("f3e4bd"))
+	draw_rect(Rect2(o + Vector2(-16, -30), Vector2(w + 32, 66)), Color("8a6233"), false, 2.0)
+	draw_rect(Rect2(o + Vector2(-11, -25), Vector2(w + 22, 56)), Color("8a6233", 0.6), false, 1.0)
+	draw_string(f, o, titulo, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color("4a2f16"))
+	draw_string(load("res://assets/fontes/CourierPrime.ttf"), o + Vector2(0, 20), "clique numa cidade ou num país", HORIZONTAL_ALIGNMENT_CENTER, w, 12, Color("7a5a34"))
+	var c := ponto(-37.0, -14.0)
+	draw_arc(c, 23.0, 0, TAU, 40, Color("8a6233"), 1.2, true)
+	draw_arc(c, 19.0, 0, TAU, 40, Color("8a6233", 0.6), 1.0, true)
+	for i in 8:
+		var a := i * TAU / 8.0 - PI * 0.5
+		var l := 31.0 if i % 2 == 0 else 17.0
+		var d := Vector2.from_angle(a)
+		var n := d.orthogonal() * (4.6 if i % 2 == 0 else 3.2)
+		draw_colored_polygon(PackedVector2Array([c + d * l, c + n, c]), Color("5a3a1c"))
+		draw_colored_polygon(PackedVector2Array([c + d * l, c - n, c]), Color("c79a5a"))
+
+
+## Tachinha para cidade comum; alfinete vermelho com etiqueta para a escolhida.
+func _alfinete(p: Vector2, r: float, cor: Color, k: Dictionary) -> void:
+	if r < 5.5:
+		draw_circle(p + Vector2(1.2, 1.8), r, Color(0.2, 0.1, 0.0, 0.35), true, -1, true)
+		draw_circle(p, r, cor, true, -1, true)
+		draw_circle(p - Vector2(r, r) * 0.28, r * 0.36, Color(1, 1, 1, 0.75), true, -1, true)
+		return
+	var c := p + Vector2(4, -17)
+	draw_line(p + Vector2(2, 2), p + Vector2(13, -6), Color(0.2, 0.1, 0.0, 0.28), 3.0, true)
+	draw_line(p, c, Color("8f8f96"), 2.0, true)
+	draw_circle(c + Vector2(1.5, 2.0), r + 1.0, Color(0.2, 0.1, 0.0, 0.3), true, -1, true)
+	draw_circle(c, r + 1.0, cor, true, -1, true)
+	draw_circle(c - Vector2(r, r) * 0.3, r * 0.34, Color(1, 1, 1, 0.8), true, -1, true)
+	if not k.has("_lugar"): return
+	var o: Rect2 = k._lugar
+	draw_rect(Rect2(o.position + Vector2(2, 3), o.size), Color(0.2, 0.1, 0.0, 0.25))
+	draw_rect(o, Color("fffaf0"))
+	draw_rect(Rect2(o.position, Vector2(4, 22)), cor)
+	draw_string(_maquina, o.position + Vector2(10, 16), k.etiqueta, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("3a2a18"))
+
+
+## Cidades vizinhas não escrevem uma por cima da outra: a escolhida, que é a última, pega o lugar primeiro.
+func _poe_etiquetas() -> void:
+	if _maquina == null: _maquina = load("res://assets/fontes/CourierPrimeBold.ttf")
+	var postas: Array[Rect2] = []
+	for i in range(marcas.size() - 1, -1, -1):
+		var k: Dictionary = marcas[i]
+		if str(k.get("etiqueta", "")) == "": continue
+		var r: float = k.get("r", 6.0)
+		var c := ponto(k.lat, k.lon) + Vector2(4, -17)
+		var w := _maquina.get_string_size(k.etiqueta, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 16.0
+		var lugar := Rect2()
+		for o in [Vector2(r + 7.0, -12.0), Vector2(-r - 7.0 - w, -12.0), Vector2(r + 7.0, -38.0), Vector2(-r - 7.0 - w, -38.0), Vector2(r + 7.0, 14.0), Vector2(-r - 7.0 - w, 14.0)]:
+			lugar = Rect2(c + o, Vector2(w, 22))
+			if lugar.position.x > 4.0 and lugar.end.x < size.x - 6.0 and not postas.any(func(x): return x.grow(3.0).intersects(lugar)): break
+		postas.append(lugar)
+		k._lugar = lugar
+
+
+func _linha_do_voo() -> void:
+	var a := ponto(voo[0].x, voo[0].y)
+	var b := ponto(voo[1].x, voo[1].y)
+	if a.distance_to(b) < 8.0: return
+	var v := Svg.quad(a, (a + b) * 0.5 - Vector2(0, a.distance_to(b) * 0.26), b, 90)
+	var ate := int((v.size() - 1) * ease(_voo, -1.8))
+	for i in ate: if i % 3 != 2: draw_line(v[i], v[i + 1], Color("b5382c", 0.85), 2.4, true)
+	if _voo >= 1.0 or ate < 1: return
+	var d := (v[ate] - v[ate - 1]).angle()
+	draw_set_transform(v[ate], d, Vector2.ONE * 1.25)
+	draw_colored_polygon(PackedVector2Array([Vector2(13, 0), Vector2(8, 2.2), Vector2(3, 2.2), Vector2(-3, 11), Vector2(-6, 11), Vector2(-3, 2.2), Vector2(-9, 1.8), Vector2(-12, 5), Vector2(-14, 5), Vector2(-12, 0), Vector2(-14, -5), Vector2(-12, -5), Vector2(-9, -1.8), Vector2(-3, -2.2), Vector2(-6, -11), Vector2(-3, -11), Vector2(3, -2.2), Vector2(8, -2.2)]), Color("3a2a18"))
+	draw_set_transform(Vector2.ZERO)
 
 
 func _gui_input(e: InputEvent) -> void:

@@ -5,7 +5,7 @@ extends Control
 const FIM := 5
 const PLACA := Rect2(566, 204, 788, 128)            ## a placa vazia do portão
 ## [nome, cenário, pergunta da etapa]
-const ETAPAS := [["Quem sou", "espelho", "Quem vai assinar os seus filmes?"], ["A sede", "mapa", "Em que cidade e em que ano a história começa?"], ["A empresa", "diretoria", "Com que dinheiro, com que tamanho e com que regras?"],
+const ETAPAS := [["Quem sou", "espelho", "Quem vai assinar os seus filmes?"], ["A sede", "mapa", "Em que cidade e em que ano a história começa?"], ["A empresa", "contrato", "Com que dinheiro, com que tamanho e com que regras?"],
 	["A marca", "projecao", "O que aparece na tela antes de todo filme seu?"], ["A estreia", "portao", "Confira tudo e abra as portas."]]
 const VAGAS := [["auto", "Automática", "A carreira em andamento. O jogo grava aqui sozinho."], ["anterior", "Carreira anterior", "A que estava aberta antes desta."],
 	["manual1", "Arquivo 1", "Cópia que você guardou na pausa."], ["manual2", "Arquivo 2", "Cópia que você guardou na pausa."], ["manual3", "Arquivo 3", "Cópia que você guardou na pausa."]]
@@ -603,7 +603,9 @@ func _quem() -> void:
 # ---------------------------------------------------------------- 2. a sede
 
 func _sede() -> void:
-	_painel_em(EscolheSede.nova(onde, _local), 40, 84, -40, -84)
+	var v := MesaViagem.nova(onde, _na_pintura, _local)
+	pagina.add_child(v)
+	v.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 
 
 # ---------------------------------------------------------------- 3. a empresa
@@ -612,49 +614,9 @@ var previa: VBoxContainer
 
 
 func _empresa() -> void:
-	var tipos := Fundador.CAPITAIS.keys()
-	previa = Ui.coluna([], 9)
-	var v := Ui.coluna([_pergunta(3), EditorFundador.item("Nome do estúdio", _editor_nome()),
-		Ui.linha([EditorFundador.item("Espaço e estrutura", _porte()), EditorFundador.item("Origem do capital", EditorFundador.opcao(opt, "capital", tipos, Fundador.CAPITAIS.values(), _resumo))]),
-		EditorFundador.item("Selo da casa · que filmes só ela faria", _selo()),
-		EditorFundador.item("Linha editorial", EditorFundador.campo(opt, "editorial", 160)), Ui.separador(),
-		EditorFundador.item("Clube Refletor · só personagens fictícios", _bastidores()),
-		Ui.linha([EditorFundador.item("Agenda histórica", EditorFundador.opcao(opt, "historia_alternativa", [true, false], ["História alternativa", "Preservar marcos"])),
-			EditorFundador.item("Semente da partida", EditorFundador.campo(criacao, "semente", 15, Callable(), "Automática"))]),
-		Ui.rot("No modo alternativo, uma contratação pode mudar o elenco histórico. Em ambos os modos, a carreira continua depois de 2027.", 15, Ui.CINZA, false, true)], 12)
-	_painel_em(Ui.rola(v), 40, 84, 800, -84)
-	_painel_em(Ui.rola(previa), 820, 84, -40, -84)
-	_resumo()
-
-
-func _editor_nome() -> Control:
-	var nome := EditorFundador.campo(criacao, "estudio", 36, _batiza, "Nome do estúdio")
-	var dado := Ui.bot_ic("dado", func():
-		var gerador := Mundo.new()
-		gerador.rng.randomize()
-		criacao.estudio = Nomes.estudio(gerador.rng, onde.iso).left(36)
-		nome.text = criacao.estudio
-		_batiza(), "Sortear nome")
-	return Ui.linha([Ui.cresce(nome), dado], 6)
-
-
-func _batiza() -> void:
-	_local()
-
-
-func _porte() -> Control:
-	return EditorFundador.opcao(criacao, "porte", Fundador.ESPACOS.keys(), Fundador.ESPACOS.values(), _resumo)
-
-
-## A cara da casa: pode nascer com a partida ou ser decidida depois, em Meu selo.
-func _selo() -> Control:
-	if not opt.has("selo"): opt.selo = ""
-	var ids := [""] + Selo.MANIFESTOS.keys()
-	return EditorFundador.opcao(opt, "selo", ids, ids.map(func(k): return "Selo · " + ("decidir depois" if k == "" else Selo.MANIFESTOS[k].nome)))
-
-
-func _bastidores() -> Control:
-	return EditorFundador.opcao(criacao, "bastidor", [0, 1, 2], Bastidores.NIVEIS.map(func(n): return "Bastidores · " + n[0]))
+	var v := MesaContrato.nova(opt, criacao, onde, _local)
+	pagina.add_child(v)
+	v.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 
 
 func _resumo() -> void:
