@@ -1,7 +1,14 @@
-FILMDOM   |   1.7.0   •   Windows x64
+FILMDOM   |   1.8.0   •   Windows x64
 
 Extraia o arquivo inteiro para uma pasta e abra Filmdom.exe.
 O jogo funciona sem internet. Os valores usam dólares da época.
+
+NOVO NA 1.8
+
+• Os filmes e os trailers foram refeitos. Os atores se movem como um corpo só, gesticulam, lutam, dançam e trocam de semblante. Os cenários têm luz de lâmpada, reflexo no piso e fundo fora de foco, e a imagem tem o brilho e o grão da película.
+• O estúdio visto de cima ganhou sol, sombras que seguem o horário, postes acesos, tijolo, telha, grama e vidro.
+• Rostos e corpos têm sombra de verdade. Barbas, bigodes e cabelos foram redesenhados fio a fio.
+• O trailer começa logo e revela o resto com a fita rodando.
 
 NOVO NA 1.7
 

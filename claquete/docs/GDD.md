@@ -186,6 +186,8 @@ Cada lugar é um objeto do estúdio: a mesa da presidência, o quadro de cortiç
 
 O corpo recebe a mesma luz do rosto (1.7): roupa com volume, dobra e material, mãos que tocam o bolso, a cintura e o queixo.
 
+O filme parece filme (1.8): o cenário tem espessura, lâmpadas que iluminam e fundo fora de foco; o ator se move como um corpo só, respira, gesticula e troca de semblante; a câmera e a película são da época. No lote, a sombra acompanha o sol e um prédio escurece o vizinho.
+
 Todo retrato é uma foto de sessão: a pessoa tem giro, luz, fundo e semblante próprios, sempre iguais de uma tela para outra. Gente real descrita na base nunca recebe pinta, cicatriz ou covinha sorteada.
 
 ### Personagem, marca e fama (1.4)

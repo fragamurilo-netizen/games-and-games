@@ -567,6 +567,7 @@ func _premio() -> void:
 	var fez := [false]
 	await _grava(func(s: float):
 		var u := smoothstep(3.0, 5.0, s)
+		n.cena.visible = s >= 3.0 and s < 5.0      # atrás dos retratos o palco só gastaria tempo
 		n.cena.zoom_max = 3.0
 		n.cena.centra(CenaIso.tela(15.6, lerpf(8.0, 6.6, u), 3.2), lerpf(2.1, 2.7, u), true)
 		if not fez[0] and s >= 3.0:

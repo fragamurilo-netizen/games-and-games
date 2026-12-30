@@ -1,6 +1,24 @@
 # Handoff do Filmdom (antes, Claquete)
 
-Versão 1.7.0, 30/12/2026. Branch `claude/project-thread-urd7pm`, PR 342, feita a partir da `claude/project-thread-k8zbjx`, PR 334, que já contém a 1.2.0 do Codex (PR 338). Nada foi juntado na `main`: isso depende de um pedido da pessoa. Regras e receitas em `AGENTS.md`; veja também [design](GDD.md), [cobertura](COBERTURA.md) e [medições](DESEMPENHO.md).
+Versão 1.8.0, 30/12/2026. Branch `claude/project-thread-urd7pm`, PR 342, feita a partir da `claude/project-thread-k8zbjx`, PR 334, que já contém a 1.2.0 do Codex (PR 338). Nada foi juntado na `main`: isso depende de um pedido da pessoa. Regras e receitas em `AGENTS.md`; veja também [design](GDD.md), [cobertura](COBERTURA.md) e [medições](DESEMPENHO.md).
+
+## Novidades da 1.8
+
+| O que entrou | Onde fica |
+|---|---|
+| Luz do isométrico calculada ponto a ponto: sol por horário, sombra de um prédio no outro, cantos escuros, postes, vidro, tijolo, telha e grama | `arte/solar.gd`, `arte/iso.gd`, `cenas/cena_iso.gd` |
+| Barba e bigode em tufos 3D, com crespos de verdade; fios mais finos, risca e trança que passa por trás | `arte/barbas.gd`, `arte/madeixas.gd`, `arte/pelos.gd` |
+| Corpo com sombra projetada do queixo, da lapela, do braço e da saia; pele na mesma exposição do rosto | `arte/molde.gd`, `arte/corpo.gd` |
+| Ator das cenas em malha contínua: o corpo é desenhado e iluminado inteiro uma vez, e a malha dobra sem emenda | `arte/interpretacao.gd`, `Corpo.partes` |
+| Cenário fotografado: sombra entre as camadas, reflexo no piso, luz de lâmpada e fundo fora de foco | `arte/cinema.gd` |
+| Película com brilho, halo, grão e aberração da lente; câmera na mão | `ui/toca_trailer.gd` |
+| Trailer em inglês regravado com o mesmo roteiro e a mesma trilha | `ferramentas/promo_en.gd` |
+
+- **Atuação.** `Interpretacao.pose(tipo, …)` devolve os ângulos de cada osso; `pose_viva()` escolhe a pose de partida. Tipo novo de ação entra em `pose`. Objeto na mão passa por `Interprete.segura`, em `quadro.gd`. Desenhar um ator custa cerca de 0,8 ms.
+- **Expressão nova da mesma pessoa** sai de `Corpo.rosto_novo`, que reaproveita o cabelo pronto. Não monte outro corpo para trocar a boca.
+- **Abertura do trailer.** `toca_trailer.gd` carrega som, texto e quadros nessa ordem e começa quando há folga (`_com_folga`). Quem grava ou fotografa liga `tudo = true` para esperar todos os quadros. Sem placa de vídeo, na nuvem, começa em cerca de 11 s e termina de carregar em 55 s.
+- **Shader.** O Godot recusa `TEXTURE` como argumento de função. Em `solar.gd` a leitura das faces é a macro `ACHA`.
+- **Folhas para conferir:** `arte barbas`, `arte fantoche` e, com janela, `--tool=cena --o=atores --tipos=dialogo,luta --plano=geral --tempos=4`.
 
 ## Novidades da 1.7
 
@@ -162,6 +180,9 @@ Versão 1.7.0, 30/12/2026. Branch `claude/project-thread-urd7pm`, PR 342, feita 
 13. Na tarde de 29/12: nome em inglês e logo mais comerciais, trailer do jogo, mais personalização do personagem e do logotipo do estúdio, mais botões que fazem a tarefa, conserto do sorteio com cadeado, qualidade de vida, gente fictícia que fica famosa, nenhuma foto e 100% do mundo com retrato.
 14. Em 30/12, depois da 1.6: "Rosto está ótimo, mas os corpos 2d precisam acompanhar o nivel de qualidade + procure skill de
     edição e monte um trailer em ingles, bem superior e até meio engraçado e tal. sem microcopy".
+15. Depois da 1.7: trailers e filmes "imensamente MELHORADOS, caprichados, realistas", isométrico mais detalhado, rosto e corpo
+    mais detalhados, "com sombra boa", animações caprichadas, cabelos e barbas melhores. "GOSTO do atual, mas podemos melhorar."
+    O trailer em inglês ficou ótimo e foi refeito "do mesmo jeito".
 
 ## Limites que continuam valendo
 
