@@ -1,0 +1,2 @@
+FER=$(cd "$(dirname "$0")" && pwd); cd "${JOGO:?diga onde fica noite-de-luta em JOGO}"
+rm -rf /tmp/xm$1; XDG_DATA_HOME=/tmp/xm$1 GALLIVM_DEBUG=nopt timeout 110 xvfb-run -a -s "-screen 0 1600x1200x24" godot --audio-driver Dummy --path . --script res://tools/mat_sheet.gd -- --fin=$2 --t=$3 --topo=${5:-0} --cameras=1,2,3,4 --cols=2 --out=/tmp/ml$1.png > /tmp/ml$1.log 2>&1; grep -m2 -A3 'SCRIPT ERR' /tmp/ml$1.log; ls -la /tmp/ml$1.png | cut -c20-90

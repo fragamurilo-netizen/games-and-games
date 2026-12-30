@@ -1,0 +1,36 @@
+exchange_motion res://tools/exchange_motion_probe.gd
+stance_broadcast res://tools/stance_broadcast_probe.gd
+impact_sequence res://tools/impact_sequence_probe.gd
+drape_motion res://tools/drape_motion_probe.gd
+range_response res://tools/range_response_probe.gd
+fight_light res://tools/fight_light_probe.gd
+studio_identity res://tools/studio_identity_probe.gd
+strike_chain res://tools/strike_chain_probe.gd
+ufc_fightwear res://tools/ufc_fightwear_probe.gd
+portrait_cast res://tools/portrait_cast_probe.gd
+style_motion res://tools/style_motion_probe.gd
+strike_path res://tools/strike_path_probe.gd
+movement res://tools/movement_probe.gd
+sole_contact res://tools/sole_contact_probe.gd
+photo_reference res://tools/photo_reference_probe.gd
+golpes res://tools/strike_motion_probe.gd
+contato-3d res://tools/strike_contact_3d_probe.gd
+contato-3d-30 res://tools/strike_contact_3d_probe.gd -- --hz=30
+contato-boxe-3d res://tools/strike_contact_3d_probe.gd -- --boxing
+contato-boxe-3d-30 res://tools/strike_contact_3d_probe.gd -- --boxing --hz=30
+cadeia-soco res://tools/punch_chain_probe.gd
+rebolado res://tools/quadril_probe.gd
+distancia-soco res://tools/distancia_soco_probe.gd
+arcos res://tools/striking_arc_probe.gd
+sola res://tools/sole_contact_probe.gd
+leitura-guarda res://tools/guard_reaction_probe.gd
+pesagem-frontal res://tools/lineup_pose_probe.gd
+encarada-3d res://tools/faceoff_pose_probe.gd
+movimento-chute res://tools/kick_motion_3d_probe.gd
+disputa-clinch res://tools/clinch_motion_probe.gd
+chute30 res://tools/kick_motion_3d_probe.gd -- --30
+impacto res://tools/impact_probe.gd
+reacao res://tools/hit_reaction_probe.gd
+impacto-calcao res://tools/shorts_impact_3d_probe.gd
+respostas res://tools/fight_response_probe.gd
+tranco res://tools/tranco_probe.gd
