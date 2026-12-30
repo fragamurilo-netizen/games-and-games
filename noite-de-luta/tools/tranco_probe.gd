@@ -52,9 +52,9 @@ func _initialize() -> void:
 	view.setup(st)
 	view.size = Vector2(480, 320)
 	root.add_child(view)
-	await process_frame
 	st.set_process(false)
 	view.set_process(false)
+	await process_frame
 	var dt := 1.0 / 60.0
 	for k in 60:
 		st._process(dt)
