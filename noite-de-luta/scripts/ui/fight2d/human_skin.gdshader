@@ -451,8 +451,6 @@ void fragment() {
 		float band = 1. - smoothstep(.014,.135,abs(tp.y - 3.053));
 		base *= 1. - (.183 * belt + .127 * band * lash_k) * (1. - COLOR.r);
 	}
-	// A cor da ficha vem de retrato de estúdio, mais viva que a pele de verdade. Sob a luz quente da
-	// arena ela virava laranja na sombra; aqui volta para o tom medido em pele (azul em um terço do vermelho).
 	// A luz que atravessa o tecido perde azul mais depressa. Reservar
 	// margem nos fototipos claros para reflexo sem descolorir a pele.
 	base *= 1. - vec3(.40,.47,.50) * cervical.y;
@@ -460,13 +458,6 @@ void fragment() {
 	// O ponto de branco do estúdio deixa pouca margem no ombro ao
 	// receber a luz lateral. Preservar o cromatismo sob o refletor.
 	base *= 1. - .071 * light_skin * (1. - .89 * scan);
-	base *= 1. - vec3(.054,.093,.108) * light_skin * (1.-scan);
-	float skin_l = dot(base, vec3(.30, .59, .11));
-	// Segurar o reflexo quente da arena em pele de baixa luminância.
-	// A cor original da foto continua com a resposta da calibração.
-	float saturation = mix(mix(.65,.91,light_skin), mix(.72,.91,light_skin), scanned);
-	base = mix(vec3(skin_l), base, saturation);
-	base = max(base, vec3(0., 0., base.r * mix(.24, .30, light_skin)));
 
 	// Tatuagem: o pigmento fica sob a pele, um pouco azulado e nunca preto puro.
 	if (inked) {

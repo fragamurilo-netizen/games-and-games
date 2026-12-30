@@ -202,6 +202,10 @@ func _place(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array
 			for q in 3:
 				var a: Vector3 = joint_pos["%sfinger-%d-%d" % [k, f + 1, q + 1]]
 				var b: Vector3 = joint_pos["%sfinger-%d-%d" % [k, f + 1, q + 2]]
+				if f > 0 and q == 0:
+					# O molde dobra o dedo na membrana. A junta de verdade fica 1,2 cm para dentro da mão:
+					# com ela no lugar o punho fecha curto e o nó aparece.
+					a = wr.lerp(a, 0.90)
 				var bk := back
 				if f == 0:
 					# O polegar dobra atravessando a palma.
@@ -285,26 +289,30 @@ func _skeleton(parent: Node, d: HumanData) -> void:
 	parent.add_child(skel)
 
 
-## No punho fechado a ponta dos dedos encontra a base da palma. O polegar
-## cruza por fora do indicador. Ajustar os eixos uma vez no espaço da mão,
-## pois as falanges do molde já vêm dobradas e abertas em leque.
+## Flexão de cada junta no punho fechado, em graus: nó, meio e ponta do indicador ao mínimo. A ponta
+## encosta na palma e o meio do dedo fica de pé, como a mão que soca.
+const CLENCH := [[84.0, 98.0, 44.0], [88.0, 98.0, 46.0], [90.0, 92.0, 38.0], [94.0, 90.0, 38.0]]
+## O polegar fecha por fora do indicador e do médio.
+const CLENCH_THUMB := [Vector3(-3.0, 2.5, 0.7), Vector3(-2.7, 2.7, -1.9), Vector3(-0.25, 0.30, -3.1)]
+
 func _fit_fist(s: int) -> void:
 	var sign_z := 1.0 if s == 0 else -1.0
 	for f in 5:
 		var parent := Basis.IDENTITY
-		var fan := (2.35 - f)*0.041*sign_z
-		var aim := [Vector3(-1, 0.185 - 0.038*f, fan),
-				Vector3(-0.63, -1, fan), Vector3(0.51, -1, fan*0.47)]
-		if f == 0:
-			aim = [Vector3(-0.85, 0.22, sign_z*0.46),
-					Vector3(-0.77, 0.62, -sign_z*0.26), Vector3(-0.36, 0.33, -sign_z*0.90)]
+		var fan := ([0.0, -0.03, -0.01, 0.02, 0.06][f] as float) * sign_z
+		var angle := 0.0
 		for q in 3:
 			var id := B_FING + s*15 + f*3 + q
 			var native := skel.get_bone_rest(id).basis.orthonormalized()
-			var v: Vector3 = aim[q].normalized()
+			var v: Vector3
+			if f == 0:
+				v = CLENCH_THUMB[q] * Vector3(1.0, 1.0, sign_z)
+			else:
+				angle += deg_to_rad(CLENCH[f - 1][q])
+				v = Vector3(-sin(angle), cos(angle), fan * (0.5 if q == 2 else 1.0))
 			# Cada articulação dobra no seu eixo local. Manter o giro
 			# herdado da anterior evita torcer a pele e a unha da ponta.
-			var turn := Quaternion(native.y, parent.transposed()*v)
+			var turn := Quaternion(native.y, parent.transposed()*v.normalized())
 			var fist := Basis(turn) * native
 			parent = parent * fist
 			_fist.append(fist.get_rotation_quaternion())
@@ -980,6 +988,8 @@ func _settle_arm(s: int, qc: Quaternion) -> void:
 	var open: float = info[1]
 	if absf(open - _curl[s]) > 0.000001:
 		_curl[s] = open
+		# Na guarda a mão descansa quase fechada. Só a pega, o apoio e a palma que apara abrem os dedos.
+		open *= smoothstep(0.08, 0.42, open)
 		for f in 5:
 			# O mindinho recolhe primeiro. O polegar cobre o indicador
 			# por último e é o primeiro a liberar a pega.

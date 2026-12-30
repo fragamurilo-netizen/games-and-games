@@ -100,6 +100,14 @@ func _initialize() -> void:
 				"peito":
 					view._cam.fov = 17.0
 					view._cam.look_at_from_position(b - toward * 11.0 + Vector3(0, 2.2, 10.0), b + Vector3(0, 1.2, 0))
+				"mao_a", "mao_b":
+					# As duas luvas de um atleta, vistas do lado do rival e um pouco de cima.
+					var who := 0 if cams[col] == "mao_a" else 1
+					var body: Human3D = view._figs[who].body
+					var hands := (body.skel.get_bone_global_pose(Human3D.B_HAND).origin + body.skel.get_bone_global_pose(Human3D.B_HAND + 1).origin) * 0.5
+					hands = body.skel.global_transform * hands
+					view._cam.fov = 13.0
+					view._cam.look_at_from_position(hands + toward * (6.0 if who == 0 else -6.0) + Vector3(0, 2.2, 8.0), hands)
 				"costas":
 					view._cam.fov = 26.0
 					view._cam.look_at_from_position(a - toward * 9.0 + Vector3(0, 3.5, 7.0), a + Vector3(0, 0.9, 0))
