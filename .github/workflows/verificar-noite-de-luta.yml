@@ -91,6 +91,8 @@ jobs:
           bash tools/ci_run.sh boxe-motor res://tools/boxing_match_probe.gd
           bash tools/ci_run.sh boxe-mundo res://tools/boxing_world_probe.gd
           bash tools/ci_run.sh boxe-camp res://tools/boxing_camp_probe.gd
+          bash tools/ci_run.sh coletiva res://tools/coletiva_probe.gd -- --years=1
+          bash tools/ci_run.sh mesmo-rosto res://tools/design_shots.gd -- --runner=mesmo_rosto_runner
           bash tools/ci_run.sh boxe-gym res://tools/boxing_gym_probe.gd
           bash tools/ci_run.sh boxe-weeks res://tools/boxing_weeks_probe.gd
           bash tools/ci_run.sh boxe-ring res://tools/boxing_ring_probe.gd
