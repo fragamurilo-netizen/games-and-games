@@ -993,9 +993,10 @@ func _gui_input(e: InputEvent) -> void:
 
 func _unhandled_key_input(e: InputEvent) -> void:
 	if not cheio or not e.is_pressed(): return
+	var v := get_viewport()    # Esc tira a sala da árvore
 	if e.keycode == KEY_ESCAPE: fechar.emit()
 	elif e.keycode == KEY_SPACE and pronto: pausa() if tocando else toca()
 	elif e.keycode == KEY_LEFT: volta(t - 5.0)
 	elif e.keycode == KEY_RIGHT: volta(t + 5.0)
 	elif e.keycode == KEY_HOME: volta(0.0)
-	get_viewport().set_input_as_handled()
+	v.set_input_as_handled()

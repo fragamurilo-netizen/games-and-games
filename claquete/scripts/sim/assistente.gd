@@ -163,8 +163,9 @@ static func melhor_festival(m: Mundo, f: Dictionary) -> Dictionary:
 	if not Viagens.pode_inscrever(f) or f.get("fest_fase", "") != "": return {}
 	var melhor := {}
 	var nota := 0.0
-	for c in Banco.cerimonias:
-		if not c.get("festival", false) or m.ano() < int(c.desde) or not Viagens.aberto(m, c) or Viagens.semanas_ate(m, c) > 16: continue
+	for c in Banco.festivais:
+		if m.ano() < int(c.desde) or not Viagens.aberto(m, c) or Viagens.semanas_ate(m, c) > 16: continue
+		if Viagens.exclusivo(c) and (f.get("circuito", []) or Licencas.disponivel(m, f, "*", "*", true) != ""): continue   # quer ser a primeira exibição
 		if m.filmes.values().any(func(x): return x.festival == c.id and x.get("fest_fase", "") in ["inscrito", "selecionado"]): continue
 		var p := Viagens.chance(m, f, c)
 		if p < 0.45: continue

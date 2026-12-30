@@ -3,16 +3,17 @@ extends RefCounted
 ## Preferências de quem joga. Valem para todas as partidas e ficam em user://preferencias.cfg.
 
 ## chave: valor de fábrica
-const PADRAO := {"volume": 100, "cheia": false, "escala": 100, "claro": false, "pausar": true, "quadros": 60, "calmo": false, "menu_curto": false, "epoca": true,
+const PADRAO := {"volume": 100, "cheia": false, "escala": 100, "claro": false, "pausar": true, "quadros": 60, "calmo": false, "menu": "carretel", "epoca": true,
 	"ritmo": 100, "pausa_fase": false, "pausa_vermelho": true, "pausa_foco": false, "seguir": false, "noites": "todas", "ate": 12,
 	"confirmar": true, "limite": 10, "estilo_elenco": "equilibrio", "salvar": 2, "copias": true, "mudo_foco": false}
 const ABAS := [["tela", "Tela e som"], ["tempo", "Tempo"], ["ajuda", "Ajuda"], ["salvar", "Salvamento"], ["teclas", "Teclas"]]
-const TECLAS := [["Espaço", "Pausar ou soltar o tempo"], ["1  2  3", "Velocidade do tempo"], ["4", "Avançar até algo importante"], ["L", "Abrir a Lia"], ["T", "Contratar todo mundo do filme em preparação"],
+const TECLAS := [["Espaço", "Pausar ou soltar o tempo"], ["1  2  3", "Velocidade do tempo"], ["4", "Avançar até algo importante"], ["M", "Central: todos os lugares do estúdio"], ["L", "Abrir a Lia"], ["T", "Contratar todo mundo do filme em preparação"],
 	["Ctrl + K", "Procurar pessoa, filme, lugar ou comando"], ["Ctrl + S", "Salvar agora"], ["Ctrl + Z", "Voltar à cópia da semana anterior"], ["Esc", "Voltar, fechar ou abrir a pausa"],
 	["F1", "Guia da semana"], ["F2", "Cinemateca"], ["F3", "Camarim"], ["F11", "Tela cheia"]]
 
 
 static func ler(j, k: String) -> Variant:
+	if k == "menu" and not j.prefs.has_section_key("geral", "menu") and j.prefs.get_value("geral", "menu_curto", false): return "icones"   # escolha de antes da 1.5
 	return j.prefs.get_value("geral", k, PADRAO[k])
 
 
@@ -75,7 +76,11 @@ static func _tela(j, c: Control) -> void:
 	_escolhe(j, c, "Quadros por segundo", "Menos quadros gastam menos bateria.", "quadros", [[30, "30"], [60, "60"], [120, "120"], [0, "Sem limite"]])
 	_liga(j, c, "Menos movimento", "Corta transições e deixa os retratos parados.", "calmo")
 	_linha(c, "Película da época", "A cor dos cenários muda com a década: prateada nos anos 20, desbotada nos 70.", _chave(j, "epoca", func(): if j.m: j.atualizar()))
-	_liga(j, c, "Menu lateral só com ícones", "Sobra mais espaço para a tela.", "menu_curto")
+	_linha(c, "Menu do lado", "Carretéis soltam a película com os lugares. A lista mostra todos os nomes.", Ui.escolha([["carretel", "Carretéis"], ["lista", "Lista"], ["icones", "Só ícones"]], ler(j, "menu"), func(v):
+		if v == ler(j, "menu"): return
+		j._preferencia("menu", v)
+		if j.m: j.remonta()
+		abre(j, "tela"), 14))
 	c.add_child(Ui.separador())
 	var v := int(ler(j, "volume"))
 	var num := Ui.larg(Ui.rot("%d%%" % v, 15, Ui.CINZA, true), 48)

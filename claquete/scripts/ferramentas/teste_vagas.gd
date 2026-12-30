@@ -44,13 +44,27 @@ func _abrir(vaga: String) -> void:
 	if b.has(vaga): b[vaga].pressed.emit()
 
 
-func _pausa(nome: String) -> void:
+## Um ingresso do intervalo, pelo título.
+func _bilhete(nome: String) -> void:
+	for b in jogo.camada.find_children("*", "Bilhete", true, false):
+		if not b.is_queued_for_deletion() and b.titulo == nome:
+			b.usa()
+			return
+	_ok(false, "ingresso ausente · " + nome)
+
+
+## Abre a pausa e guarda a partida numa das três latas. A ocupada pede um segundo clique.
+func _lata(n: int, confirma := true) -> void:
 	jogo.menu_pausa()
-	_botao(jogo.camada, nome)
+	_bilhete("Guardar uma cópia")
+	var cheia: bool = Mundo.existe("manual%d" % n)
+	_bilhete("Lata %d vazia" % n if not cheia else "Lata %d" % n)
+	if cheia and confirma: _bilhete("Trocar a lata %d?" % n)
 
 
 func _sair() -> void:
-	_pausa("Salvar e voltar ao menu")
+	jogo.menu_pausa()
+	_bilhete("Sair para o menu")
 
 
 func _dados(m: Mundo) -> Dictionary:
@@ -100,12 +114,12 @@ func rodar(raiz: Node) -> int:
 	_arquivo("auto", _dados(jogo.m))
 	var estado_rng: int = jogo.m.rng.state
 	jogo.menu_pausa()
-	_botao(jogo.camada, "Opções")
+	_bilhete("Opções")
 	_botao(jogo.camada, "110%")
 	_ok(is_equal_approx(jogo.get_window().content_scale_factor, 1.1), "a escala muda sem sair da partida")
 	_botao(jogo.camada, "100%")
 	_botao(jogo.camada, "Voltar à pausa")
-	_botao(jogo.camada, "Guia da semana   ·   F1")
+	_bilhete("Guia da semana")
 	_ok(jogo.camada.visible and jogo.veloc == 0 and jogo.m.rng.state == estado_rng, "o guia da partida não avança tempo ou sorteios")
 	_botao(jogo.camada, "Voltar à partida")
 	jogo.estado("fundador").externo = "antigo"
@@ -120,12 +134,12 @@ func rodar(raiz: Node) -> int:
 		if i > 0: _avancar()
 		Pauta.atual(jogo.m).notas = "Tratamento %d" % (i + 1)
 		arquivos.append(_dados(jogo.m))
-		_pausa("Arquivo %d" % (i + 1))
+		_lata(i + 1)
 	for i in 3: _arquivo("manual%d" % (i + 1), arquivos[i])
-	_pausa("Arquivo 1 •")
-	_botao(jogo.camada, "Voltar")
+	_lata(1, false)
+	_bilhete("Voltar aos ingressos")
 	_arquivo("manual1", arquivos[0])
-	_botao(jogo.camada, "Salvar e voltar ao menu")
+	_bilhete("Sair para o menu")
 	_arquivo("auto", arquivos[2])
 	# Se o aviso de salvamento ficar preso à raiz, ele tenta ocultar um painel já liberado.
 	await jogo.get_tree().create_timer(3.5).timeout
@@ -148,8 +162,7 @@ func rodar(raiz: Node) -> int:
 	_arquivo("auto", _dados(jogo.m))
 	_avancar()
 	var b := _dados(jogo.m)
-	_pausa("Arquivo 3 •")
-	_botao(jogo.camada, "Substituir")
+	_lata(3)
 	_arquivo("manual3", b)
 	_arquivo("manual1", arquivos[0])
 	_arquivo("manual2", arquivos[1])

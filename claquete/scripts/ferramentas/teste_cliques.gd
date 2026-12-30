@@ -2,7 +2,7 @@ extends RefCounted
 ## Cliques de verdade, com o ponteiro, nas telas em que a pessoa escolhe e prende. --tool=cliques roda tudo; --so=decisoes, só uma parte.
 ## Cada parte começa numa partida nova: o ci.sh roda todas ao mesmo tempo.
 
-const PARTES := ["sorteio", "tarefas", "conforto", "visual", "visual2", "marca", "decisoes", "carreira"]
+const PARTES := ["sorteio", "tarefas", "conforto", "visual", "visual2", "marca", "decisoes", "carreira", "lugares"]
 
 var jogo: Node
 var falhas := 0
@@ -18,6 +18,15 @@ func ok(cond: bool, nome: String) -> void:
 
 func passa(n := 3) -> void:
 	for i in n: await jogo.get_tree().process_frame
+
+
+func tecla(k: Key) -> void:
+	for desce in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = k
+		e.pressed = desce
+		jogo.get_viewport().push_input(e, true)
+	await passa(2)
 
 
 func clica(c: Control) -> void:
@@ -277,12 +286,6 @@ func _decisoes() -> void:
 	var D := load("res://scripts/ferramentas/decisoes.gd")
 	var m: Mundo = jogo.m
 	var bilhetes := func() -> Array: return jogo.camada.find_children("*", "Bilhete", true, false)
-	var tecla := func(k: Key):
-		for desce in [true, false]:
-			var e := InputEventKey.new()
-			e.keycode = k
-			e.pressed = desce
-			jogo.get_viewport().push_input(e, true)
 	var abre := func(nome: String):
 		D.por(m, nome)
 		jogo.atualizar()
@@ -291,7 +294,7 @@ func _decisoes() -> void:
 	ok(jogo.camada.visible and bilhetes.call().size() == 3, "um bilhete por saída")
 	var f: Dictionary = m.filmes[m.pendencias[0].filme]
 	var prazo: int = f.prazo.filmagem
-	tecla.call(KEY_1)
+	await tecla(KEY_1)
 	await passa(2)
 	ok(m.pendencias.size() == 1, "tecla nos primeiros instantes não responde sem querer")
 	await clica(bilhetes.call()[0])
@@ -299,7 +302,7 @@ func _decisoes() -> void:
 	ok(jogo.aviso.visible and jogo._aviso_g.visible, "a resposta aparece com a ilustração")
 	await abre.call("favor:sobrinho")
 	await jogo.get_tree().create_timer(0.7).timeout
-	tecla.call(KEY_3)
+	await tecla(KEY_3)
 	await passa(4)
 	ok(m.pendencias.is_empty(), "a tecla do número responde")
 	await abre.call("crise:briga")
@@ -312,7 +315,7 @@ func _decisoes() -> void:
 	jogo.define_veloc(2)
 	await passa(3)
 	ok(m.semana == s and jogo.camada.visible, "o tempo não anda e a decisão volta")
-	tecla.call(KEY_O)
+	await tecla(KEY_O)
 	await passa(3)
 	ok(not jogo.camada.visible, "a tecla O também olha o estúdio")
 	await clica(jogo._lembrete.find_children("*", "Button", true, false)[0])
@@ -364,3 +367,49 @@ func _carreira() -> void:
 	ok(metas.size() == Vivencia.AMBICOES.size(), "dez ambições para escolher (%d)" % metas.size())
 	await clica(metas[8])
 	ok(m.fundador.meta == Vivencia.AMBICOES.keys()[8] and not jogo.camada.visible, "a nova ambição vale na hora")
+
+
+## Carretéis, película e Central: chegar a qualquer lugar pelo menu novo, por clique e por teclado.
+func _lugares() -> void:
+	var calma := Ui.calmo
+	Ui.calmo = true        # sem animação, as medidas já são as finais
+	await passa()          # a barra e os carretéis tomam o lugar deles
+	var c: Carreteis = jogo.hud.carreteis
+	ok(c != null and c.rolos.size() == 6, "seis carretéis na faixa")
+	var vistos := {}
+	for i in 4:
+		await clica(c.rolos[i + 1])
+		await passa()
+		ok(is_instance_valid(c.fita) and c.fita.etapa == i and c.presa, "o carretel %s solta a película" % Carreteis.ETAPAS[i][0])
+		for q in c.fita.quadros:
+			vistos[q.id] = true
+			if q.fala == "": ok(false, "quadro sem notícia: " + q.id)
+		ok(jogo.get_viewport_rect().encloses(c.fita.get_global_rect().grow(-4)), "a película cabe na tela")
+	ok(vistos.size() == jogo.LUGARES.size(), "os %d lugares aparecem" % vistos.size())
+	await clica(c.fita.quadros[2])
+	await passa()
+	ok(jogo.local == "olheiros" and not is_instance_valid(c.fita), "o quadro abre o lugar e a película se recolhe")
+	await tecla(KEY_M)
+	await passa()
+	var ce: Central = jogo.camada.find_children("*", "Central", true, false)[0]
+	ok(ce.quadros.size() == jogo.LUGARES.size() and ce.foco == "olheiros", "a Central abre no lugar em que a pessoa está")
+	for q in ce.quadros: ce.mostra(q.id)
+	await clica(ce.quadros[0])
+	await passa()
+	ok(jogo.local == "escritorio" and not jogo.camada.visible, "escolher na Central leva para lá")
+	await tecla(KEY_ESCAPE)
+	ok(jogo.local == "olheiros", "Esc volta para o lugar anterior")
+	await clica(c.rolos[0])
+	await passa()
+	ok(jogo.local == "", "o primeiro carretel volta ao lote")
+	for j in ["lista", "icones", "carretel"]:
+		jogo._preferencia("menu", j)
+		jogo.remonta()
+		await passa()
+		ok(jogo.hud.lado() == {"lista": Hud.LADO, "icones": Hud.LADO_CURTO, "carretel": Carreteis.LARGO}[j] and (jogo.hud.carreteis != null) == (j == "carretel"), "menu do lado: " + j)
+	await tecla(KEY_ESCAPE)
+	await passa()
+	ok(jogo.camada.find_children("*", "Bilhete", true, false).size() == 6, "Esc no lote abre o intervalo")
+	await tecla(KEY_1)
+	ok(not jogo.camada.visible, "a tecla 1 volta ao jogo")
+	Ui.calmo = calma

@@ -430,7 +430,8 @@ func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, se
 			Caderno.titulos(jogo, f, f.titulo, func(_t): pass)
 	if alvo.begins_with("faz:"):       # chama um método da tela aberta, ou de uma peça dela, antes da foto: faz:_varia
 		await foto(jogo, nome, 0.1)
-		for x in [jogo.tela_no] + jogo.tela_no.find_children("*", "", true, false):
+		var onde: Node = jogo.tela_no if jogo.tela_no else jogo
+		for x in [onde] + onde.find_children("*", "", true, false) + [jogo] + jogo.find_children("*", "", true, false):
 			if x.has_method(alvo.get_slice(":", 1)):
 				x.callv(alvo.get_slice(":", 1), str_to_var(alvo.get_slice(":", 2)) if alvo.get_slice_count(":") > 2 else [])
 				break

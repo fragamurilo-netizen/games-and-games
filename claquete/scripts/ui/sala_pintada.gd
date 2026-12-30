@@ -87,5 +87,7 @@ func _encaixa() -> void:
 	pagina.size = size / k
 
 
+## Só a descida da tecla conta: quem abre a sala com uma tecla ainda vai soltá-la. A sala pode sair da árvore no caminho.
 func _unhandled_key_input(e: InputEvent) -> void:
-	if tecla.is_valid() and tecla.call(e): get_viewport().set_input_as_handled()
+	var v := get_viewport()
+	if tecla.is_valid() and e.is_pressed() and not e.is_echo() and tecla.call(e): v.set_input_as_handled()

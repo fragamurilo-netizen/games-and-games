@@ -11,9 +11,9 @@ var jogo
 var m: Mundo
 var nome_l: Label
 var estrelas: Control
-var data_l: Label
-var temp_l: Label
-var barra_s: ProgressBar
+var marca_g: CenterContainer
+var _marca_h := 0
+var claquete: Claquete
 var bot_vel: Array[Button] = []
 var caixa_l: Label
 var saldo_l: Label
@@ -24,6 +24,7 @@ var fita_caixa: Control
 var letreiro: Letreiro
 var baixo: VBoxContainer
 var menu: PanelContainer
+var carreteis: Carreteis       ## só no jeito "carretel"
 var sombra: Control
 var _ult_caixa := 0.0
 var _assinatura := ""
@@ -38,8 +39,18 @@ static func novo(jogo_) -> Hud:
 	return h
 
 
+## Como a pessoa quer o menu do lado: carretéis com película, lista com nomes ou só ícones.
+func jeito() -> String:
+	return Opcoes.ler(jogo, "menu")
+
+
 func lado() -> float:
-	return LADO_CURTO if jogo.prefs.get_value("geral", "menu_curto", false) else LADO
+	return {"lista": LADO, "icones": LADO_CURTO}.get(jeito(), Carreteis.LARGO)
+
+
+## Fecha a película aberta no menu do lado. Devolve se havia uma.
+func recolhe() -> bool:
+	return carreteis != null and carreteis.fecha()
 
 
 func _ready() -> void:
@@ -114,14 +125,14 @@ static func visor(filho: Control, margem_x := 12) -> PanelContainer:
 	return p
 
 
-## Nome e prestígio. O clique abre o escritório.
+## A marca da casa, o nome e o prestígio. O clique abre a Central.
 func _estudio() -> Control:
 	nome_l = Ui.tit(m.estudio.nome.to_upper(), 28)
 	Ui.corta(nome_l)
-	nome_l.custom_minimum_size.x = 236
-	nome_l.tooltip_text = m.estudio.nome
+	nome_l.custom_minimum_size.x = 214
 	estrelas = Control.new()
 	estrelas.custom_minimum_size = Vector2(100, 18)
+	estrelas.mouse_filter = MOUSE_FILTER_IGNORE
 	estrelas.draw.connect(func():
 		for i in 5:
 			var v := clampf(float(m.estudio.prestigio) / 20.0 - i, 0.0, 1.0)
@@ -132,27 +143,33 @@ func _estudio() -> Control:
 				estrelas.draw_texture_rect_region(t, Rect2(r.position, Vector2(17 * v, 17)), Rect2(0, 0, t.get_width() * v, t.get_height())))
 	var c := Ui.coluna([nome_l, estrelas], -2)
 	c.alignment = BoxContainer.ALIGNMENT_CENTER
-	var b := Ui.clicavel(c, func(): jogo.ir("escritorio"), false, 3)
-	b.tooltip_text = "Abrir o escritório"
+	marca_g = CenterContainer.new()
+	marca_g.custom_minimum_size = Vector2(66, 50)
+	marca_g.mouse_filter = MOUSE_FILTER_IGNORE
+	_brasao()
+	var b := Ui.clicavel(Ui.linha([marca_g, c], 10), func(): jogo.central(), false, 1)
+	b.tooltip_text = "%s  ·  todos os lugares (M)" % m.estudio.nome
 	return b
 
 
+## O símbolo da casa no canto da barra. Refaz quando a marca muda.
+func _brasao() -> void:
+	var d: Dictionary = m.estudio.get("marca", {"nome": m.estudio.nome})
+	var h := hash([d, m.estudio.nome])
+	if h == _marca_h: return
+	_marca_h = h
+	Ui.limpar(marca_g)
+	marca_g.add_child(Emblema.ficha(d if d.get("nome", "") else d.merged({"nome": m.estudio.nome}, true), 48))
+
+
 func _relogio() -> Control:
-	data_l = Ui.tit("", 26)
-	temp_l = Ui.rot("", 12, Ui.CINZA)
-	barra_s = Ui.barra(0, Ui.AMARELO, 4)
-	temp_l.size_flags_vertical = SIZE_SHRINK_END
-	Ui.corta(temp_l)
-	Ui.ao_lado(temp_l)
-	var esq := Ui.coluna([Ui.linha([data_l, Ui.cresce(Ui.margem(temp_l, 0, 0, 0, 4))], 12), barra_s], 1)
-	esq.custom_minimum_size.x = 324
-	esq.alignment = BoxContainer.ALIGNMENT_CENTER
+	claquete = Claquete.new()
 	var marcha := Ui.linha([], 3)
 	for x in [["pausa", 0, "Pausar (espaço)"], ["play", 1, "Velocidade normal (1)"], ["rapido", 2, "Rápido (2)"], ["turbo", 3, "Muito rápido (3)"]]:
 		var b := Ui.bot_ic(x[0], func(): jogo.define_veloc(x[1]), x[2], 18)
 		bot_vel.append(b)
 		marcha.add_child(b)
-	var l := Ui.linha([visor(esq, 14), visor(marcha, 4), Ui.bot_ic("pular", func(): jogo.pular(), "Avançar até acontecer algo importante (4)", 18, "Avançar")], 6)
+	var l := Ui.linha([claquete, visor(marcha, 4), Ui.bot_ic("pular", func(): jogo.pular(), "Avançar até acontecer algo importante (4)", 18, "Avançar")], 6)
 	var ate := MenuButton.new()
 	ate.flat = false
 	ate.icon = Icone.tex("desce", 12, Ui.TINTA)
@@ -200,6 +217,12 @@ func _comandos() -> Control:
 # ---------------------------------------------------------------- menu do lado
 
 func _menu() -> void:
+	if jeito() == "carretel":
+		if carreteis == null:
+			carreteis = Carreteis.novo(jogo, self)
+			menu.add_child(carreteis)
+		else: carreteis.atualiza()
+		return
 	Ui.limpar(menu)
 	var curto := lado() == LADO_CURTO
 	var c := Ui.coluna([Item.novo("lote", "Lote do estúdio", Ui.AMARELO, jogo.local == "", curto, 0, func(): jogo.fechar())], 0)
@@ -210,8 +233,9 @@ func _menu() -> void:
 		for k in g[1]:
 			c.add_child(Item.novo(jogo.LUGARES[k][4], jogo.CURTOS[k][0], jogo.LUGARES[k][1], jogo.local == k, curto, int(avisos.get(k, 0)), jogo.ir.bind(k)))
 	c.add_child(Ui.enche(Ui.espaco()))
+	c.add_child(Item.novo("grade", "Central (M)", Ui.CINZA, false, curto, 0, func(): jogo.central()))
 	c.add_child(Item.novo("avante" if curto else "voltar", "Recolher o menu" if not curto else "Abrir o menu", Ui.CINZA, false, curto, 0, func():
-		jogo._preferencia("menu_curto", not curto)
+		jogo._preferencia("menu", "lista" if curto else "icones")
 		jogo.remonta()))
 	menu.add_child(Ui.margem(c, 0, 5, 0, 5))
 
@@ -314,7 +338,7 @@ static func _furo() -> StyleBoxFlat:
 # ---------------------------------------------------------------- atualização
 
 func tic(frac: float) -> void:
-	barra_s.value = frac * 100.0
+	claquete.anda(frac)
 
 
 func marca_veloc(v: int) -> void:
@@ -336,13 +360,14 @@ func atualiza() -> void:
 	nome_l.text = m.estudio.nome.to_upper()
 	estrelas.tooltip_text = "Prestígio: %d de 100" % m.estudio.prestigio
 	estrelas.queue_redraw()
-	data_l.text = m.data_txt().to_upper()
-	temp_l.text = Bilheteria.temporada(m.semana % 52).nome
+	_brasao()
+	claquete.mostra(m.data_txt().to_upper(), Bilheteria.temporada(m.semana % 52).nome, m.semana)
 	caixa_l.text = m.dinheiro(m.estudio.caixa)
 	caixa_l.add_theme_color_override("font_color", Ui.RUIM if m.estudio.caixa < 0 else Ui.TINTA)
 	var d: float = m.estudio.caixa - _ult_caixa
 	saldo_l.text = "%s%s nesta semana" % ["+" if d > 0 else "", m.dinheiro(d)] if absf(d) > 0.004 else "caixa do estúdio"
 	saldo_l.add_theme_color_override("font_color", Ui.BOM if d > 0.004 else (Ui.CINZA if d > -0.004 else Ui.RUIM))
+	if absf(d) > 0.004 and caixa_l.is_inside_tree(): _moeda(d)
 	_ult_caixa = m.estudio.caixa
 	_aconselha()
 	_fita()
@@ -414,16 +439,154 @@ func _aconselha() -> void:
 	if s == _assinatura and conselho.get_child_count() > 0: return
 	_assinatura = s
 	Ui.limpar(conselho)
-	conselho.add_theme_stylebox_override("panel", Ui.caixa(Color(Ui.PAINEL, 0.96), 8, 14, Ui.BORDA))
-	var tx := Ui.rot(t.get("txt", "Deixe o tempo correr ou visite um prédio do lote."), 15, Ui.CINZA, false, true)
+	conselho.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	var tinta := Pecas.TINTA_PAPEL
+	var tx := Ui.fixa(Ui.rot(t.get("txt", "Deixe o tempo correr ou visite um prédio do lote."), 15, tinta, false, true), tinta.lightened(0.16))
 	tx.custom_minimum_size.x = 292
 	var bs := Ui.linha([], 8)
 	if t: bs.add_child(Ui.bot(t.ir if t.faz == "" else "Resolver", func(): jogo.lia._ir(t.lugar, t.get("aba", ""), t.filme, t.get("sel", "")), true))
-	if ts.size() > 1 or t.get("faz", "") != "": bs.add_child(Ui.bot("Ver com a Lia" if ts.size() < 2 else "Mais %d com a Lia" % (ts.size() - 1), func(): jogo.assistente()))
-	var col := Ui.coluna([Ui.rot("PRÓXIMO PASSO" if t else "TUDO EM DIA", 12, Ui.APAGADO, true), Ui.larg(Ui.rot(t.get("titulo", "O estúdio está andando"), 18, Ui.TINTA, true, true), 292), tx, Ui.margem(bs, 0, 6, 0, 0)], 3)
-	conselho.add_child(col)
+	if ts.size() > 1 or t.get("faz", "") != "": bs.add_child(Pecas.bot_papel("Ver com a Lia" if ts.size() < 2 else "Mais %d com a Lia" % (ts.size() - 1), func(): jogo.assistente()))
+	var titulo := Ui.fixa(Ui.rot(t.get("titulo", "O estúdio está andando"), 18, tinta, true, true), tinta)
+	titulo.custom_minimum_size.x = 292
+	var col := Ui.coluna([Ui.fixa(Ui.sobretitulo("Próximo passo" if t else "Tudo em dia", Ui.CINZA, 12), Color("8a5a1c")), titulo, tx], 2)
+	if bs.get_child_count(): col.add_child(Ui.margem(bs, 0, 7, 0, 0))
+	else: bs.free()
+	var balao := Pecas.folha(col, 14)
+	var est: StyleBoxFlat = balao.get_theme_stylebox("panel")
+	est.set_corner_radius_all(9)
+	balao.draw.connect(func():   # a ponta do balão, para o lado da Lia
+		balao.draw_colored_polygon(PackedVector2Array([Vector2(1, 26), Vector2(-13, 34), Vector2(1, 44)]), Pecas.PAPEL))
+	var rosto := Medalha.nova(Fabrica.busto(lia(), {"idade": 38, "roupa": "blazer", "expr": "sorriso" if not t or t.urg != "agora" else "serio"}, 176, 176, "retrato"), 78.0, Ui.AMARELO)
+	rosto.size_flags_vertical = SIZE_SHRINK_BEGIN
+	conselho.add_child(Ui.linha([rosto, balao], 16))
 	conselho.size = Vector2.ZERO
 	if not get_tree().process_frame.is_connected(conselho.reset_size): get_tree().process_frame.connect(conselho.reset_size, CONNECT_ONE_SHOT)
+	if not Ui.calmo and is_visible_in_tree() and conselho.visible:
+		balao.pivot_offset = Vector2(0, 34)
+		balao.scale = Vector2(0.86, 0.86)
+		balao.modulate.a = 0.0
+		var tw := balao.create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(balao, "scale", Vector2.ONE, 0.30)
+		tw.tween_property(balao, "modulate:a", 1.0, 0.16)
+
+
+## Dinheiro que entrou ou saiu escorrega para fora do caixa.
+func _moeda(d: float) -> void:
+	if Ui.calmo or not caixa_l.is_visible_in_tree(): return
+	var l := Ui.fixa(Ui.tit(("+" if d > 0 else "") + m.dinheiro(d), 24), Color("8fe3a5") if d > 0 else Color("ff9c86"))
+	Ui.sombreia(l)
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.75))
+	l.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(l)
+	l.global_position = caixa_l.global_position + Vector2(maxf(0.0, caixa_l.size.x - l.get_minimum_size().x), 48)
+	var t := l.create_tween().set_parallel()
+	t.tween_property(l, "position:y", l.position.y + 26.0, 1.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	t.tween_property(l, "modulate:a", 0.0, 0.5).set_delay(1.0)
+	t.chain().tween_callback(l.queue_free)
+
+
+## Retrato redondo com aro, para quem fala com você na moldura.
+class Medalha extends Control:
+	var tex: Texture2D
+	var aro := Color.WHITE
+
+	static func nova(tex_: Texture2D, lado: float, aro_: Color) -> Medalha:
+		var x := Medalha.new()
+		x.tex = tex_
+		x.aro = aro_
+		x.custom_minimum_size = Vector2(lado, lado)
+		x.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		x.mouse_filter = MOUSE_FILTER_IGNORE
+		tex_.changed.connect(x.queue_redraw)
+		return x
+
+	func _draw() -> void:
+		var c := size * 0.5
+		var q := size.x * 0.5
+		draw_circle(c + Vector2(0, 3), q, Color(0, 0, 0, 0.35), true, -1.0, true)
+		draw_circle(c, q, aro, true, -1.0, true)
+		draw_circle(c, q - 3.0, Color("4a3140"), true, -1.0, true)
+		if tex == null or tex.get_size().x < 20: return
+		var v := PackedVector2Array()
+		var uv := PackedVector2Array()
+		for i in 48:
+			var d := Vector2.from_angle(TAU * i / 48.0)
+			v.append(c + d * (q - 3.0))
+			uv.append(Vector2(0.5, 0.5) + d * 0.5)
+		draw_colored_polygon(v, Color.WHITE, uv, tex)
+		draw_arc(c, q - 3.0, 0, TAU, 48, Color(0, 0, 0, 0.3), 1.2, true)
+
+
+## A data numa claquete: o braço bate quando a semana vira, e o giz no pé mostra quanto da semana já passou.
+class Claquete extends Control:
+	const GIZ := Color("f4efe2")
+	var data := ""
+	var fase := ""
+	var pct := 0.0
+	var _semana := -1
+	var _abre := 0.0
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(346, 52)
+		size_flags_vertical = SIZE_SHRINK_CENTER
+		mouse_filter = MOUSE_FILTER_PASS
+		set_process(false)
+
+	func mostra(d: String, f: String, s: int) -> void:
+		var virou := s != _semana and _semana >= 0
+		data = d
+		fase = f
+		_semana = s
+		tooltip_text = "%s  ·  %s" % [d.capitalize(), f]
+		if virou and not Ui.calmo and is_inside_tree():
+			_abre = 1.0
+			set_process(true)
+		queue_redraw()
+
+	func anda(v: float) -> void:
+		if absf(v - pct) < 0.002: return
+		pct = v
+		queue_redraw()
+
+	func _process(dt: float) -> void:
+		_abre = maxf(0.0, _abre - dt / 0.26)
+		queue_redraw()
+		if _abre <= 0.0: set_process(false)
+
+	func _listras(y: float, h: float) -> void:
+		var w := size.x
+		var passo := 23.0
+		draw_rect(Rect2(0, y, w, h), Color("f2e8d3"))
+		var x := -passo
+		var i := 0
+		while x < w + passo:
+			if i % 2 == 0:
+				var p := PackedVector2Array([Vector2(x, y + h), Vector2(x + 7, y), Vector2(x + 7 + passo, y), Vector2(x + passo, y + h)])
+				for k in 4: p[k].x = clampf(p[k].x, 0.0, w)
+				if p[2].x - p[1].x > 0.5 or p[3].x - p[0].x > 0.5: draw_colored_polygon(p, Color("1b1519"))
+			x += passo
+			i += 1
+
+	func _draw() -> void:
+		var w := size.x
+		draw_style_box(_lousa(), Rect2(0, 10, w, size.y - 10))
+		_listras(9.0, 6.0)
+		draw_set_transform(Vector2.ZERO, -0.03 * _abre * _abre, Vector2.ONE)
+		_listras(1.0, 7.0)
+		draw_set_transform(Vector2.ZERO)
+		draw_circle(Vector2(6, 8.5), 2.4, Color("b9b2a6"), true, -1.0, true)
+		var f := Ui.titulo
+		draw_string(f, Vector2(13, 41), data, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, GIZ)
+		var dx := f.get_string_size(data, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x + 26.0
+		draw_string(Ui.texto, Vector2(dx, 39), QuadroLugar._cabe(fase, w - dx - 11.0, 13), HORIZONTAL_ALIGNMENT_RIGHT, w - dx - 11.0, 13, Color(GIZ, 0.66))
+		draw_rect(Rect2(12, 46, w - 24, 2), Color(1, 1, 1, 0.10))
+		if pct > 0.0: draw_rect(Rect2(12, 46, (w - 24) * pct, 2), Color("ffc94a"))
+
+	static var _lz: StyleBoxFlat
+	static func _lousa() -> StyleBoxFlat:
+		if _lz == null:
+			_lz = Ui.caixa(Color("14161a"), 3, 0, Color("5a4a3a"))
+		return _lz
 
 
 ## Letreiro de notícias que corre no pé da tela.

@@ -134,6 +134,17 @@ static func pintura(n: String, ja := false) -> ImageTexture:
 		return im, ja)
 
 
+## O quadrinho do lugar: um recorte da pintura que conta o que é aquilo num relance.
+static func mini(n: String, ja := false) -> ImageTexture:
+	var arq := PASTA + n + ".mini"
+	return Fabrica.textura("mini|" + n, func():
+		var im := Image.new()
+		if im.load_webp_from_buffer(FileAccess.get_file_as_bytes(arq)) != OK: return Image.create_empty(16, 9, false, Image.FORMAT_RGB8)
+		im.convert(Image.FORMAT_RGB8)
+		im.generate_mipmaps()
+		return im, ja)
+
+
 static func pronta(n: String) -> bool:
 	return Fabrica._tex.has("telao|" + n) and not Fabrica._espera.has("telao|" + n)
 

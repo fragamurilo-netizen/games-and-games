@@ -7,6 +7,7 @@ const TOM := {"custo": Color("a02f1e"), "ganho": Color("23683a"), "tempo": Color
 const PAPEL := Color("f7f0df")
 const CANHOTO := 54.0
 var numero := ""
+var titulo := ""
 var cor := Color("a02f1e")
 var vale := true
 var acao := Callable()
@@ -15,9 +16,10 @@ var _t := 0.0
 
 
 ## fichas: [[ícone, texto, tom], ...]
-static func novo(numero_: String, titulo: String, fichas: Array, nota: String, cor_: Color, acao_: Callable, vale_ := true) -> Bilhete:
+static func novo(numero_: String, titulo_: String, fichas: Array, nota: String, cor_: Color, acao_: Callable, vale_ := true) -> Bilhete:
 	var b := Bilhete.new()
 	b.numero = numero_
+	b.titulo = titulo_
 	b.cor = cor_
 	b.acao = acao_
 	b.vale = vale_
@@ -25,7 +27,7 @@ static func novo(numero_: String, titulo: String, fichas: Array, nota: String, c
 	s.content_margin_left = CANHOTO + 16.0; s.content_margin_right = 16
 	s.content_margin_top = 13; s.content_margin_bottom = 13
 	b.add_theme_stylebox_override("panel", s)
-	var t := Ui.fixa(Ui.rot(titulo, 18, Pecas.TINTA_PAPEL, true, true), Pecas.TINTA_PAPEL)
+	var t := Ui.fixa(Ui.rot(titulo_, 18, Pecas.TINTA_PAPEL, true, true), Pecas.TINTA_PAPEL)
 	t.add_theme_constant_override("line_spacing", -1)
 	var c := Ui.coluna([t], 7)
 	c.alignment = BoxContainer.ALIGNMENT_CENTER

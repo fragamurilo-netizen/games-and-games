@@ -467,7 +467,8 @@ func tecla(e: InputEvent) -> bool:
 
 
 func _unhandled_key_input(e: InputEvent) -> void:
-	if is_visible_in_tree() and tecla(e): get_viewport().set_input_as_handled()
+	var v := get_viewport()    # Esc pode tirar o ateliê da árvore
+	if is_visible_in_tree() and tecla(e): v.set_input_as_handled()
 
 
 ## Mostra a mudança na tela. Trocar de abertura passa do começo; o resto aparece pronto, com o logotipo aceso.

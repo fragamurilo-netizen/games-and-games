@@ -3,6 +3,7 @@ extends RefCounted
 
 
 static func rodar(t: Variant) -> void:
+	_festival(t)
 	var m := Mundo.novo("Atalho", "medio", 2025, "US", 77, 2)
 	m.estudio.caixa = 300.0
 	var rs := Atalhos.lista(m, "roteiros")
@@ -74,3 +75,28 @@ static func rodar(t: Variant) -> void:
 		var n: int = m.diretoria.equipe.size()
 		Atalhos.diretoria(m)
 		t.ok(m.diretoria.equipe.size() > n, "a chefia foi contratada (%d)" % (m.diretoria.equipe.size() - n))
+
+
+## A Lia enxerga o festival que combina com o filme pronto, respeita a primeira exibição e a tarefa inscreve de verdade.
+static func _festival(t: Variant) -> void:
+	var m := Mundo.novo("Festival", "medio", 2012, "BR", 334)
+	m.estudio.prestigio = 100.0
+	m.estudio.caixa = 50.0
+	var f := m.comprar_roteiro(m.roteiros[0].id)
+	f.fase = "pronto"
+	f.critica = 90.0
+	var tarefa := {}
+	for i in 52:
+		for x in Assistente.tarefas(m): if x.id == "festival|" + f.id: tarefa = x
+		if tarefa: break
+		m.semana += 1
+	t.ok(not tarefa.is_empty(), "a Lia sugere um festival para um filme bom")
+	if tarefa.is_empty(): return
+	var c := Premios.festival(tarefa.fest)
+	t.ok(Viagens.aberto(m, c) and Viagens.semanas_ate(m, c) <= 16 and Viagens.chance(m, f, c) >= 0.45, "a inscrição está aberta em %s e a chance é boa" % c.nome)
+	f.circuito = [["BR", "salas", m.semana]]
+	var outro := Assistente.melhor_festival(m, f)
+	t.ok(outro.is_empty() or not Viagens.exclusivo(outro), "filme que já passou não vai para festival de primeira exibição")
+	f.circuito = []
+	t.ok(Assistente.fazer(m, tarefa) != "" and f.fest_fase == "inscrito" and f.festival == tarefa.fest, "a tarefa inscreve em " + c.nome)
+	t.ok(Assistente.melhor_festival(m, f).is_empty(), "filme já inscrito não recebe outro convite")

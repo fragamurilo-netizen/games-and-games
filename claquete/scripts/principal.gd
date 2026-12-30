@@ -129,7 +129,8 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if e.keycode == KEY_ESCAPE:
-		if lia.visible and not camada.visible: lia.fecha()
+		if not camada.visible and hud.recolhe(): pass
+		elif lia.visible and not camada.visible: lia.fecha()
 		elif camada.visible:
 			if camada.has_meta("fecha"): _fecha_camada()
 		elif local != "": voltar()
@@ -140,6 +141,8 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		return
 	elif e.keycode == KEY_L:
 		assistente()
+	elif e.keycode == KEY_M:
+		central()
 	elif e.keycode == KEY_T:
 		var fs := m.meus("desenvolvimento").filter(func(f): return not Producao.falta_cargos(f).is_empty())
 		if fs: Escalacao.abre(self, m.filmes[filme_sel] if fs.any(func(f): return f.id == filme_sel) else fs[-1])
@@ -241,6 +244,7 @@ func _abre(t: String) -> void:
 
 func _mostra(t: String) -> void:
 	var novo := local != t
+	hud.recolhe()
 	if novo and local == "":
 		define_veloc(0)
 		var p: String = LUGARES[t][3]
@@ -597,6 +601,12 @@ func assistente() -> void:
 	else: lia.abre()
 
 
+## Todos os lugares numa tela só.
+func central() -> void:
+	hud.recolhe()
+	Central.abrir(self)
+
+
 ## Procurar qualquer coisa ou mandar um comando.
 func busca() -> void:
 	define_veloc(0)
@@ -683,25 +693,10 @@ func desfaz_semana() -> void:
 	else: Opcoes.voltar(self, "semana")
 
 
+## A pausa em tela cheia, com clima de intervalo de cinema.
 func menu_pausa() -> void:
-	define_veloc(0)
-	var arquivos := Ui.linha([], 9)
-	for k in range(1, 4):
-		var chave := "manual" + str(k)
-		arquivos.add_child(Ui.cresce(Ui.bot("Arquivo %d%s" % [k, " •" if Mundo.existe(chave) else ""], _copiar.bind(chave, k))))
-	janela(Ui.coluna([Ui.tit("Pausa", 44), Ui.bot("Continuar", _fecha_camada, true),
-		Ui.linha([Ui.cresce(Ui.bot("Guia da semana   ·   F1", guia)), Ui.cresce(Ui.bot("Opções", opcoes))]),
-		Ui.bot("Salvar agora", _guardar.bind("auto", false)), Ui.separador(), Ui.rot("Salvar uma cópia independente  ·  • ocupada", 15, Ui.CINZA),
-		arquivos, Ui.separador(), Ui.bot("Salvar e voltar ao menu", _guardar.bind("auto", true))], 12), 490, true)
-
-
-func _copiar(chave: String, k: int) -> void:
-	if not Mundo.existe(chave):
-		_guardar(chave, false)
-		return
-	_fecha_camada()
-	janela(Ui.coluna([Ui.tit("Substituir o arquivo %d?" % k, 32), Ui.rot("A cópia anterior nesse arquivo será perdida.", 16, Ui.CINZA),
-		Ui.linha([Ui.bot("Voltar", func(): _fecha_camada(); menu_pausa(), true), Ui.bot("Substituir", _guardar.bind(chave, false))])], 14), 510, true)
+	hud.recolhe()
+	Intervalo.abrir(self)
 
 
 func _guardar(chave: String, sair: bool) -> void:
