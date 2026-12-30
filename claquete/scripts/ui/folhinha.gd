@@ -41,6 +41,10 @@ static func abrir(j, semana := -99999, latas := {}) -> Folhinha:
 	f._sala = s
 	f.sel = j.m.semana if semana == -99999 else semana
 	f.copias = latas.duplicate()
+	if Ui.cel:
+		f._monta_cel()
+		Sons.toque("papel")
+		return f
 	s.pagina.add_child(f)
 	f.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	f.mouse_filter = MOUSE_FILTER_IGNORE
@@ -83,6 +87,67 @@ func _monta() -> void:
 	ano = -1
 	escolhe(sel, false)
 	if not Ui.calmo: _entra()
+
+
+## Celular: datas próximas numa fileira, a folha do ano com dois meses por linha e as latas no fim. Tocar numa semana abre a ficha dela.
+var _aberta: FolhaCel
+func _monta_cel() -> void:
+	if copias.is_empty():
+		for x in Opcoes.copias(m): copias[int(x.semana)] = x
+		var futuro := Opcoes.adiante(m)
+		if futuro: copias[int(futuro.semana)] = futuro
+	_folha = Folha.new()
+	_folha.f = self
+	_folha.custom_minimum_size = Vector2(0, 956)
+	_folha.set_meta("cel_fixo", true)
+	var papel := Pecas.folha(_folha, 0, Color("f6edd8"))
+	papel.set_meta("cel_fixo", true)
+	_folha.resized.connect(_folha.arruma)
+	var c := Ui.coluna([], 14)
+	var ds := Ui.linha([], 8)
+	for d in AgendaCasa.destinos(m).slice(0, 7):
+		var x := Canhoto.novo(m, d)
+		x.acao = escolhe.bind(int(d.s))
+		x.custom_minimum_size = Vector2(186, 84)
+		ds.add_child(x)
+	Ui.no_escuro(func():
+		if ds.get_child_count(): c.add_child(Ui.coluna([Ui.tit("Próximas datas", 22), InicioCel.de_lado(ds)], 6))
+		c.add_child(papel)
+		var ss := copias.keys()
+		ss.sort()
+		ss.reverse()
+		if ss:
+			var ls := Ui.linha([], 14)
+			for s in ss:
+				var l := Lata.new()
+				l.dados = copias[s]
+				l.m = m
+				l.acao = escolhe.bind(s)
+				l.custom_minimum_size = LATA
+				ls.add_child(l)
+			c.add_child(Ui.coluna([Ui.tit("Voltar no tempo", 22), Ui.rot("Cada lata guarda uma semana.", 14, Ui.CINZA), InicioCel.de_lado(ls)], 6)))
+	custom_minimum_size.y = 0
+	c.add_child(self)
+	_corpo = Ui.coluna([], 9)
+	ano = -1
+	var bs := [Ui.bot("Até algo importante", func():
+		jogo._fecha_camada()
+		jogo.pular(), true), Ui.bot("Opções de tempo", jogo.opcoes.bind("tempo"))]
+	_sala.em_pe("Calendário", "", c, bs)
+	_abre_ano(m.ano0 + sel / 52)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_instance_valid(_folha) or not _folha.is_inside_tree(): return
+	var mes := mini(11, int(posmod(sel, 52) * 7 / 30.4))
+	if mes > 3: _sala.rolo.scroll_vertical = int(papel.position.y + _folha.meses[mes].position.y - 120.0)
+
+
+func _abre_ficha() -> void:
+	_corpo = Ui.coluna([], 9)
+	_escreve()
+	var papel := Pecas.folha(_corpo, 16, Color("f6edd8"))
+	if is_instance_valid(_aberta) and not _aberta.is_queued_for_deletion(): _aberta.troca(papel)
+	else: _aberta = FolhaCel.sobre(_sala, jogo, "", papel)
 
 
 func _monta_latas() -> void:
@@ -184,6 +249,9 @@ func escolhe(s: int, som := true) -> void:
 	if som and s != sel: Sons.toque("escolhe", 0.5)
 	sel = s
 	_folha.queue_redraw()
+	if Ui.cel:
+		_abre_ficha()
+		return
 	for x in _latas: x.marca(int(x.dados.semana) == sel)
 	_escreve()
 	_fio.estica()
@@ -292,6 +360,7 @@ func _escreve() -> void:
 	lista.add_child(Ui.margem(Pecas.maquina(_contas(n), 12, CINZA), 6, 6, 6, 0))
 	var rol := Ui.rola(lista)
 	rol.size_flags_vertical = SIZE_EXPAND_FILL
+	if Ui.cel: rol.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_corpo.add_child(rol)
 	_corpo.add_child(_risco())
 	_corpo.add_child(_acoes(n))
@@ -363,7 +432,7 @@ func _acoes(n: int) -> Control:
 		c.add_child(Pecas.bot_papel("Avançar até algo importante", func():
 			jogo._fecha_camada()
 			jogo.pular()))
-		c.add_child(Pecas.maquina("Escolha uma semana na folha, um canhoto na mesa ou uma lata ao lado.", 13, CINZA))
+		c.add_child(Pecas.maquina("Toque numa semana da folha para ver o que cai nela." if Ui.cel else "Escolha uma semana na folha, um canhoto na mesa ou uma lata ao lado.", 13, CINZA))
 	if n >= 0:
 		c.add_child(_risco())
 		c.add_child(Pecas.maquina_forte("No caminho, parar também se", 13, TINTA))
@@ -394,7 +463,7 @@ class Folha extends Control:
 	var _forte: Font
 
 	func _ready() -> void:
-		mouse_filter = MOUSE_FILTER_STOP
+		mouse_filter = MOUSE_FILTER_PASS if Ui.cel else MOUSE_FILTER_STOP
 		_maq = load("res://assets/fontes/CourierPrime.ttf")
 		_forte = load("res://assets/fontes/CourierPrimeBold.ttf")
 		for n in [-1, 1]:
@@ -411,12 +480,14 @@ class Folha extends Control:
 	func arruma() -> void:
 		caixas.clear()
 		meses.clear()
-		var x0 := 18.0
+		var x0 := 10.0 if Ui.cel else 18.0
 		var y0 := 60.0
-		var vao := Vector2(13, 9)
-		var w := (size.x - x0 * 2.0 - vao.x * 3.0) / 4.0
-		var h := (size.y - y0 - 36.0 - vao.y * 2.0) / 3.0
-		for k in 12: meses.append(Rect2(x0 + (k % 4) * (w + vao.x), y0 + (k / 4) * (h + vao.y), w, h))
+		var vao := Vector2(8, 9) if Ui.cel else Vector2(13, 9)
+		var cs := 2 if Ui.cel else 4
+		var w := (size.x - x0 * 2.0 - vao.x * (cs - 1)) / cs
+		var h := (size.y - y0 - (12.0 if Ui.cel else 36.0) - vao.y * (12 / cs - 1)) / (12 / cs)
+		if w < 20.0: return
+		for k in 12: meses.append(Rect2(x0 + (k % cs) * (w + vao.x), y0 + (k / cs) * (h + vao.y), w, h))
 		var linha := (h - ALTO) / 5.0
 		var n := {}
 		for s in 52:
@@ -426,6 +497,10 @@ class Folha extends Control:
 			caixas[s] = Rect2(meses[mes].position + Vector2(0, ALTO + i * linha), Vector2(w, linha))
 		for i in 2:
 			_setas[i].size = Vector2(34, 34)
+			if Ui.cel:
+				_setas[i].size = Vector2(52, 42)
+				_setas[i].position = Vector2(10.0 if i == 0 else size.x - 62.0, 9)
+				continue
 			_setas[i].position = Vector2(size.x * 0.5 + (-112.0 if i == 0 else 78.0), 14)
 		queue_redraw()
 
@@ -485,11 +560,11 @@ class Folha extends Control:
 		if meses.is_empty(): return
 		var m: Mundo = f.m
 		for i in 2: _setas[i].disabled = not f.pode_ano(-1 if i == 0 else 1)
-		draw_string(Ui.titulo, Vector2(24, 40), "AGENDA DA CASA", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, TINTA)
-		draw_string(_maq, Vector2(24, 54), QuadroLugar._cabe(m.estudio.nome, 230, 12), HORIZONTAL_ALIGNMENT_LEFT, 240, 12, CINZA)
+		if not Ui.cel: draw_string(Ui.titulo, Vector2(24, 40), "AGENDA DA CASA", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, TINTA)
+		if not Ui.cel: draw_string(_maq, Vector2(24, 54), QuadroLugar._cabe(m.estudio.nome, 230, 12), HORIZONTAL_ALIGNMENT_LEFT, 240, 12, CINZA)
 		draw_string(Ui.titulo, Vector2(0, 50), str(f.ano), HORIZONTAL_ALIGNMENT_CENTER, size.x, 50, VERMELHO)
-		draw_string(_forte, Vector2(size.x - 274, 34), "Hoje, %s" % m.data_txt().get_slice(" de 1", 0).get_slice(" de 2", 0), HORIZONTAL_ALIGNMENT_RIGHT, 250, 14, TINTA)
-		draw_string(_maq, Vector2(size.x - 274, 51), "semana %d de 52 de %d" % [m.semana % 52 + 1, m.ano()], HORIZONTAL_ALIGNMENT_RIGHT, 250, 12, CINZA)
+		if not Ui.cel: draw_string(_forte, Vector2(size.x - 274, 34), "Hoje, %s" % m.data_txt().get_slice(" de 1", 0).get_slice(" de 2", 0), HORIZONTAL_ALIGNMENT_RIGHT, 250, 14, TINTA)
+		if not Ui.cel: draw_string(_maq, Vector2(size.x - 274, 51), "semana %d de 52 de %d" % [m.semana % 52 + 1, m.ano()], HORIZONTAL_ALIGNMENT_RIGHT, 250, 12, CINZA)
 		for k in 12:
 			var r := meses[k]
 			draw_rect(r, Color(1, 1, 1, 0.30))
@@ -497,7 +572,7 @@ class Folha extends Control:
 			draw_string(Ui.titulo, r.position + Vector2(9, 19), String(Elenco.MESES[k]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, CREME)
 		for s in 52: _linha(s)
 		for r in meses: draw_rect(r, Color(TINTA, 0.42), false, 1.2)
-		_legenda()
+		if not Ui.cel: _legenda()
 
 	func _linha(s: int) -> void:
 		var m: Mundo = f.m
@@ -639,6 +714,7 @@ class Lata extends Button:
 		queue_redraw()
 
 	func _puxa(dx: float) -> void:
+		if Ui.cel: return
 		var x := casa.x + maxf(dx, 14.0 if _on else 0.0)
 		if Ui.calmo or not is_inside_tree(): position.x = x
 		else: create_tween().tween_property(self, "position:x", x, 0.12).set_ease(Tween.EASE_OUT)
@@ -707,6 +783,7 @@ class Canhoto extends Button:
 		_data.size = Vector2(size.x - 56, 18)
 
 	func _sobe(dy: float) -> void:
+		if Ui.cel: return
 		if Ui.calmo or not is_inside_tree(): position.y = casa.y + dy
 		else: create_tween().tween_property(self, "position:y", casa.y + dy, 0.12).set_ease(Tween.EASE_OUT)
 		queue_redraw()

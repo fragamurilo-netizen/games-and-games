@@ -28,7 +28,7 @@ static func abrir(j) -> void:
 			j._fecha_camada()
 			a[5].call())
 	enche.call("")
-	j.janela(Ui.coluna([campo, rola, Ui.rot("Enter abre o primeiro da lista   ·   Esc fecha", 13, Ui.APAGADO)], 10), 720, true)
+	j.janela(Ui.coluna([campo, rola, Ui.espaco(1) if Ui.cel else Ui.rot("Enter abre o primeiro da lista   ·   Esc fecha", 13, Ui.APAGADO)], 10), 720, true)
 	campo.grab_focus.call_deferred()
 
 

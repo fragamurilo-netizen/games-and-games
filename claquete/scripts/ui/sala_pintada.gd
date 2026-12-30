@@ -57,6 +57,46 @@ func painel(p: Control, esq: float, alto: float, dir: float, baixo: float) -> Co
 	return p
 
 
+## Celular: a sala vira uma página com título, abas, conteúdo que rola e comandos presos no pé. A pintura fica atrás.
+var rolo: ScrollContainer
+func em_pe(titulo: String, sub: String, conteudo: Control, comandos := [], abas: Control = null, no_pe: Control = null) -> void:
+	Ui.limpar(pagina)
+	var veu := ColorRect.new()
+	veu.color = Color(0.05, 0.025, 0.05, 0.74)
+	veu.mouse_filter = MOUSE_FILTER_IGNORE
+	pagina.add_child(veu)
+	veu.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var tudo := Ui.coluna([Ui.espaco(Cel.topo + 6.0)], 8)
+	Ui.no_escuro(func():
+		var t := Ui.coluna([Ui.tit(titulo, 34)] + ([Ui.rot(sub, 14, Ui.CINZA, false, true)] if sub else []), -2)
+		tudo.add_child(Ui.margem(Ui.linha([Ui.cresce(t), FolhaCel.x_fecha(jogo._fecha_camada)], 8), 18, 0, 12, 0)))
+	if abas: tudo.add_child(abas)
+	rolo = ScrollContainer.new()
+	rolo.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rolo.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	rolo.size_flags_vertical = SIZE_EXPAND_FILL
+	var mg := Ui.margem(conteudo, Cel.MARGEM, 4, Cel.MARGEM, 24)
+	mg.size_flags_horizontal = SIZE_EXPAND_FILL
+	conteudo.size_flags_horizontal = SIZE_EXPAND_FILL
+	rolo.add_child(mg)
+	tudo.add_child(rolo)
+	if comandos:
+		var l := Ui.linha(comandos, 8)
+		for b in comandos: b.size_flags_horizontal = SIZE_EXPAND_FILL
+		no_pe = l
+	if no_pe:
+		var p := PanelContainer.new()
+		p.add_theme_stylebox_override("panel", Ui.caixa(Color(Ui.BARRA, 0.94), 0, 0))
+		p.add_child(Ui.margem(no_pe, Cel.MARGEM, 10, Cel.MARGEM, int(Cel.pe) + 10))
+		tudo.add_child(p)
+	pagina.add_child(tudo)
+	tudo.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var cabe := func(): if is_instance_valid(conteudo) and pagina.size.x > 50.0: Cel.cabe(conteudo, pagina.size.x - Cel.MARGEM * 2.0)
+	mg.minimum_size_changed.connect(cabe, CONNECT_DEFERRED)
+	pagina.resized.connect(cabe)
+	cabe.call()
+
+
 ## Faixa de comandos no pé da tela.
 func pe(filhos: Array) -> PanelContainer:
 	var p := PanelContainer.new()
@@ -81,7 +121,7 @@ func _prende(no: Control, r: Rect2) -> void:
 
 
 func _encaixa() -> void:
-	var k := minf(1.0, minf(size.x / 1600.0, size.y / 900.0))
+	var k := 1.0 if Ui.cel else minf(1.0, minf(size.x / 1600.0, size.y / 900.0))
 	if k <= 0.0: return
 	pagina.set_anchors_preset(PRESET_TOP_LEFT)
 	pagina.scale = Vector2(k, k)

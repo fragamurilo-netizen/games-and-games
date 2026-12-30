@@ -25,8 +25,22 @@ static func novo(j) -> PainelLia:
 	s.border_color = Ui.BORDA
 	s.shadow_color = Color(0, 0, 0, 0.35)
 	s.shadow_size = 22
+	if Ui.cel:
+		p.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		p.offset_top = Cel.topo + 6.0
+		s.border_width_left = 0
+		s.border_width_top = 1
+		s.corner_radius_top_left = 22
+		s.corner_radius_top_right = 22
+		s.shadow_size = 60
 	p.add_theme_stylebox_override("panel", s)
 	return p
+
+
+## O teclado do celular empurra o campo de pedido para cima.
+func _process(_dt: float) -> void:
+	if not Ui.cel or not visible or not DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD): return
+	offset_bottom = -DisplayServer.virtual_keyboard_get_height() * get_parent_area_size().y / maxf(1.0, get_window().size.y)
 
 
 func abre() -> void:
@@ -56,7 +70,10 @@ func atualiza() -> void:
 	var n := ts.filter(func(t): return t.urg != "ideia").size()
 	var rola := Ui.rola(corpo)
 	var c := Ui.coluna([_topo(ts), Ui.guias([["agora", "Agora (%d)" % n if n else "Agora"], ["piloto", "Deixar comigo"], ["diario", "O que já fiz"]], aba, func(v): aba = v; atualiza()), Ui.enche(rola), _pedido()], 12)
-	add_child(Ui.margem(c, 18, 16, 16, 16))
+	add_child(Ui.margem(c, 14 if Ui.cel else 18, 16, 14 if Ui.cel else 16, 16 + int(Cel.pe)))
+	if Ui.cel:
+		rola.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+		Cel.cabe(corpo, get_parent_area_size().x - 28.0)
 	if rolagem: rola.set_deferred("scroll_vertical", rolagem)
 
 
@@ -71,7 +88,7 @@ func _topo(ts: Array) -> Control:
 		var n := ts.filter(func(x): return x.urg == "agora").size()
 		txt = "Tudo em dia. Deixe o tempo correr." if ts.is_empty() else ("Nada urgente. Separei algumas ideias." if n == 0 else ("Uma coisa precisa de você agora." if n == 1 else "%d coisas precisam de você agora." % n))
 	var fala := Ui.rot(txt, 16, Ui.TINTA, false, true)
-	var x := Ui.bot_ic("fechar", fecha, "Fechar (L)", 16)
+	var x := Ui.bot_ic("fechar", fecha, "Fechar", 16)
 	x.size_flags_vertical = SIZE_SHRINK_BEGIN
 	return Ui.linha([t, Ui.cresce(Ui.coluna([Ui.tit("Lia, sua assistente", 25), fala], 2)), x], 12)
 
@@ -176,7 +193,7 @@ func _diario() -> Control:
 
 func _pedido() -> Control:
 	var campo := LineEdit.new()
-	campo.placeholder_text = "Peça com suas palavras: \"quero um terror\""
+	campo.placeholder_text = "Peça: \"quero um terror\"" if Ui.cel else "Peça com suas palavras: \"quero um terror\""
 	campo.text_submitted.connect(_pede)
 	return Ui.linha([Ui.cresce(campo), Ui.bot_ic("avante", func(): _pede(campo.text), "Pedir", 16)], 6)
 

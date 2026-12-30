@@ -41,7 +41,31 @@ static func abrir(j, aba_ := "tela") -> Cabine:
 	return c
 
 
+## Celular: as latas viram abas, o aparelho fica em cima e a ficha embaixo dele.
+var _abas_cel: Control
+func _monta_cel() -> void:
+	sala.pagina.remove_child(self)
+	_titulo = Label.new()
+	_sub = Ui.fixa(Ui.rot("", 14, CINZA, false, true), CINZA)
+	_corpo = Ui.coluna([], 0)
+	_corpo.size_flags_horizontal = SIZE_EXPAND_FILL
+	_ficha = Pecas.folha(Ui.coluna([_sub, Dupla.new(), _corpo], 8), 16)
+	_visor = Ui.coluna([], 6)
+	_chapa = Chapa.new()
+	_chapa.add_child(_visor)
+	var tudo := Ui.coluna([_chapa, _ficha], 14)
+	_abas_cel = Ui.coluna([], 0)
+	var bs := [Ui.bot("Voltar ao padrão", _padrao), Ui.bot("Pronto", jogo._fecha_camada, true)]
+	tudo.add_child(self)
+	custom_minimum_size.y = 0
+	sala.em_pe("Opções", "", tudo, bs, _abas_cel)
+	vai("tela" if aba == "teclas" else aba)
+
+
 func _monta() -> void:
+	if Ui.cel:
+		_monta_cel()
+		return
 	for i in 2:
 		var r := TextureRect.new()
 		r.texture = Telao.pintura("rolo")
@@ -132,9 +156,14 @@ func _exit_tree() -> void:
 
 func vai(k: String) -> void:
 	var mesma := k == aba
-	var y := _rola.scroll_vertical
+	var y := _rola.scroll_vertical if _rola else 0
 	aba = k
 	for l in _latas: l.acende(l.get_meta("aba") == k)
+	if Ui.cel:
+		Ui.limpar(_abas_cel)
+		_abas_cel.add_child(Ui.guias(Opcoes.ABAS.filter(func(x): return x[0] != "teclas").map(func(x): return [x[0], x[1]]), k, vai))
+		_chapa.visible = k != "tela"
+		if not mesma: sala.rolo.set_deferred("scroll_vertical", 0)
 	Ui.limpar(_corpo)
 	Ui.limpar(_visor)
 	var a: Array = Opcoes.ABAS.filter(func(x): return x[0] == k)[0]
@@ -147,7 +176,7 @@ func vai(k: String) -> void:
 		"ajuda": _ajuda()
 		"salvar": _salvar()
 		_: _teclas()
-	_rola.set_deferred("scroll_vertical", y if mesma else 0)
+	if _rola: _rola.set_deferred("scroll_vertical", y if mesma else 0)
 	_respira.call_deferred()
 
 
@@ -163,6 +192,13 @@ func grava(k: String, v: Variant) -> void:
 
 ## Uma linha da ficha: nome e explicação à esquerda, chave à direita, pontilhado embaixo.
 func _linha(nome: String, txt: String, controle: Control) -> void:
+	if Ui.cel and not controle is Chave:
+		controle.size_flags_horizontal = SIZE_EXPAND_FILL
+		var n := Ui.fixa(Ui.rot(nome, 16, TINTA, true, true), TINTA)
+		var cc := Ui.coluna([n] + ([Ui.fixa(Ui.rot(txt, 14, CINZA, false, true), CINZA)] if txt else []) + [Ui.espaco(3), controle], 1)
+		_corpo.add_child(Ui.margem(cc, 0, 10, 0, 12))
+		_corpo.add_child(Pontos.new())
+		return
 	controle.size_flags_horizontal = SIZE_SHRINK_END
 	controle.size_flags_vertical = SIZE_SHRINK_CENTER
 	var t := Ui.coluna([Ui.fixa(Ui.rot(nome, 17, TINTA, true), TINTA)], 0)
@@ -175,6 +211,7 @@ func _linha(nome: String, txt: String, controle: Control) -> void:
 
 ## Ficha curta respira: as linhas dividem um pouco do papel que sobra.
 func _respira() -> void:
+	if Ui.cel: return
 	var v := _corpo.get_children().filter(func(x): return x.has_meta("linha"))
 	var sobra := _rola.size.y - _corpo.get_combined_minimum_size().y
 	if v.is_empty(): return
@@ -200,8 +237,8 @@ func _liga(nome: String, txt: String, k: String, depois := Callable()) -> void:
 
 
 ## Escolha entre poucas opções, carimbada no papel. itens: [[valor, texto], ...]
-static func tiras(itens: Array, atual: Variant, acao: Callable) -> HBoxContainer:
-	var h := Ui.linha([], 3)
+static func tiras(itens: Array, atual: Variant, acao: Callable) -> Container:
+	var h: Container = Ui.fluxo([], 5) if Ui.cel else Ui.linha([], 3)
 	var pinta := func(v):
 		for b in h.get_children():
 			var sim: bool = b.get_meta("valor") == v
@@ -249,8 +286,8 @@ func _tela() -> void:
 			jogo.troca_modo()
 			abrir(jogo, "tela")))
 	_escolhe("Tamanho da interface", "Aumenta letras, botões e retratos.", "escala", [[90, "90%"], [100, "100%"], [110, "110%"], [125, "125%"]])
-	_escolhe("Menu do lado", "Os carretéis soltam a película com os lugares.", "menu", [["carretel", "Carretéis"], ["lista", "Lista"], ["icones", "Ícones"]], func(): if jogo.m: jogo.remonta())
-	_escolhe("Exibição", "F11 troca a qualquer hora.", "cheia", [[false, "Janela"], [true, "Tela cheia"]])
+	if not Ui.cel: _escolhe("Menu do lado", "Os carretéis soltam a película com os lugares.", "menu", [["carretel", "Carretéis"], ["lista", "Lista"], ["icones", "Ícones"]], func(): if jogo.m: jogo.remonta())
+	if not Ui.cel: _escolhe("Exibição", "F11 troca a qualquer hora.", "cheia", [[false, "Janela"], [true, "Tela cheia"]])
 	_escolhe("Quadros por segundo", "Menos quadros gastam menos bateria.", "quadros", [[30, "30"], [60, "60"], [120, "120"], [0, "Livre"]])
 	_liga("Película da época", "A cor dos cenários muda com a década: prateada nos anos 20, desbotada nos 70.", "epoca", func(): if jogo.m: jogo.atualizar())
 	_liga("Menos movimento", "Corta transições e deixa os retratos parados.", "calmo")
@@ -271,7 +308,7 @@ func _visor_tela() -> void:
 
 func _som() -> void:
 	_grupo("A banda")
-	var g := Ui.grade(2, [], 8)
+	var g := Ui.grade(1 if Ui.cel else 2, [], 8)
 	g.add_theme_constant_override("v_separation", 6)
 	var discos: Array[Disco] = []
 	for k in ["", "tema"] + Trilha.FAIXAS.keys().filter(func(x): return x != "tema"):
@@ -285,7 +322,7 @@ func _som() -> void:
 		g.add_child(Ui.cresce(d))
 	_corpo.add_child(Ui.margem(g, 0, 4, 4, 10))
 	_corpo.add_child(Pontos.new())
-	_liga("Silenciar fora da janela", "O som para quando você muda de programa.", "mudo_foco")
+	_liga("Silenciar ao sair" if Ui.cel else "Silenciar fora da janela", "O som para quando você muda de aplicativo." if Ui.cel else "O som para quando você muda de programa.", "mudo_foco")
 	_visor_som()
 
 
@@ -308,7 +345,7 @@ func _tempo() -> void:
 	_liga("Um filme mudar de etapa", "Começo da filmagem, da montagem e filme pronto.", "pausa_fase")
 	_liga("O caixa ficar negativo", "", "pausa_vermelho")
 	_liga("Um convite estiver para vencer", "Avisa com uma semana de antecedência.", "pausar")
-	_liga("A janela perder o foco", "Ninguém filma enquanto você responde uma mensagem.", "pausa_foco")
+	_liga("Você sair do jogo" if Ui.cel else "A janela perder o foco", "Ninguém filma enquanto você responde uma mensagem.", "pausa_foco")
 	_grupo("Depois de uma decisão")
 	_liga("Continuar sozinho", "O tempo volta à velocidade em que estava.", "seguir")
 	_visor_tempo()
@@ -367,8 +404,8 @@ func _salvar() -> void:
 		for x in v:
 			var falta: int = jogo.m.semana - int(x.semana)
 			_linha("%s, %s" % [x.nome, "agora mesmo" if falta <= 0 else Pulso._n(falta, "semana atrás", "semanas atrás")], x.txt, Pecas.bot_papel("Voltar para cá", func(): Opcoes.voltar(jogo, x.vaga)))
-	_grupo("Seus arquivos")
-	_linha("Pasta das partidas", "Para guardar uma cópia fora do jogo ou levar para outro computador.", Pecas.bot_papel("Abrir a pasta", func(): OS.shell_open(ProjectSettings.globalize_path(Mundo.PASTA))))
+	if not Ui.cel: _grupo("Seus arquivos")
+	if not Ui.cel: _linha("Pasta das partidas", "Para guardar uma cópia fora do jogo ou levar para outro computador.", Pecas.bot_papel("Abrir a pasta", func(): OS.shell_open(ProjectSettings.globalize_path(Mundo.PASTA))))
 	if Mudanca.pendente():
 		_linha("Partidas do Claquete", "As da versão anterior que ainda não vieram. As daqui não são trocadas.", Pecas.bot_papel("Trazer", func():
 			var n := Mudanca.trazer()
@@ -523,7 +560,7 @@ class Chave extends Button:
 		c.ligada = v
 		c._p = 1.0 if v else 0.0
 		c.flat = true
-		c.custom_minimum_size = Vector2(142, 34)
+		c.custom_minimum_size = Vector2(68 if Ui.cel else 142, 40 if Ui.cel else 34)
 		c.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 		for e in ["normal", "hover", "pressed", "focus", "disabled"]: c.add_theme_stylebox_override(e, StyleBoxEmpty.new())
 		c.pressed.connect(c._vira.bind(acao))
@@ -542,7 +579,7 @@ class Chave extends Button:
 
 	func _draw() -> void:
 		var r := Rect2(size.x - 62, size.y * 0.5 - 15, 58, 30)
-		draw_string(Ui.forte, Vector2(0, size.y * 0.5 + 5), "Ligado" if ligada else "Desligado", HORIZONTAL_ALIGNMENT_RIGHT, size.x - 74, 13, Color("2c6a3e") if ligada else CINZA)
+		if not Ui.cel: draw_string(Ui.forte, Vector2(0, size.y * 0.5 + 5), "Ligado" if ligada else "Desligado", HORIZONTAL_ALIGNMENT_RIGHT, size.x - 74, 13, Color("2c6a3e") if ligada else CINZA)
 		draw_style_box(Ui.caixa(Color("c9b27a"), 15), r.grow(2.5))
 		draw_style_box(Ui.caixa(Color("5a4522").lerp(Color("2f7a48"), _p), 13), r)
 		draw_style_box(Ui.caixa(Color(0, 0, 0, 0.28), 13), Rect2(r.position, Vector2(r.size.x, 8)))
@@ -616,7 +653,7 @@ class Disco extends Button:
 		d.id = id_
 		d.dados = dados_
 		d.flat = true
-		d.custom_minimum_size = Vector2(200, 64)
+		d.custom_minimum_size = Vector2(160 if Ui.cel else 200, 64)
 		d.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 		d.tooltip_text = dados_[3]
 		for e in ["normal", "hover", "pressed", "focus", "disabled"]: d.add_theme_stylebox_override(e, StyleBoxEmpty.new())
@@ -643,8 +680,8 @@ class Disco extends Button:
 		draw_circle(c, 10.5, Color(CORES[id]), true, -1.0, true)
 		draw_arc(c, 7.4, _g, _g + 2.2, 10, Color(1, 1, 1, 0.65), 1.4, true)
 		draw_circle(c, 1.8, Color("17120f"), true, -1.0, true)
-		draw_string(Ui.forte, Vector2(70, size.y * 0.5 - 3), dados[2], HORIZONTAL_ALIGNMENT_LEFT, size.x - 78, 16, TINTA)
-		draw_string(Ui.texto, Vector2(70, size.y * 0.5 + 16), epoca(), HORIZONTAL_ALIGNMENT_LEFT, size.x - 78, 14, CINZA)
+		draw_string(Ui.forte, Vector2(70, size.y * 0.5 - 3), dados[2], HORIZONTAL_ALIGNMENT_LEFT, size.x - 72, 14 if Ui.cel else 16, TINTA)
+		draw_string(Ui.texto, Vector2(70, size.y * 0.5 + 16), epoca(), HORIZONTAL_ALIGNMENT_LEFT, size.x - 72, 12 if Ui.cel else 14, CINZA)
 		if has_focus(): draw_rect(r.grow(1), Color(VERMELHO, 0.8), false, 2.0)
 
 	func epoca() -> String:
@@ -669,7 +706,7 @@ class Fader extends Control:
 		f.valor = v
 		f._acao = acao
 		f.focus_mode = FOCUS_ALL
-		f.custom_minimum_size = Vector2(80, 180)
+		f.custom_minimum_size = Vector2(70, 170)
 		f.mouse_default_cursor_shape = CURSOR_VSIZE
 		return f
 
@@ -771,7 +808,7 @@ class LataCopia extends Control:
 		var l := LataCopia.new()
 		l.dados = d
 		l.m = m_
-		l.custom_minimum_size = Vector2(64, 84)
+		l.custom_minimum_size = Vector2(54, 84)
 		l.tooltip_text = "%s: %s" % [d.nome, d.txt] if d else "Ainda sem cópia"
 		return l
 

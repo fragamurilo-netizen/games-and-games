@@ -5,7 +5,8 @@ extends PanelContainer
 
 const TOM := {"custo": Color("a02f1e"), "ganho": Color("23683a"), "tempo": Color("24567a"), "risco": Color("6a3a94"), "": Color("5d4d38")}
 const PAPEL := Color("f7f0df")
-const CANHOTO := 54.0
+static var CANHOTO: float:
+	get: return 42.0 if Ui.cel else 54.0
 var numero := ""
 var titulo := ""
 var cor := Color("a02f1e")
@@ -24,7 +25,7 @@ static func novo(numero_: String, titulo_: String, fichas: Array, nota: String, 
 	b.acao = acao_
 	b.vale = vale_
 	var s := StyleBoxEmpty.new()
-	s.content_margin_left = CANHOTO + 16.0; s.content_margin_right = 16
+	s.content_margin_left = CANHOTO + (13.0 if Ui.cel else 16.0); s.content_margin_right = 13 if Ui.cel else 16
 	s.content_margin_top = 13; s.content_margin_bottom = 13
 	b.add_theme_stylebox_override("panel", s)
 	var t := Ui.fixa(Ui.rot(titulo_, 18, Pecas.TINTA_PAPEL, true, true), Pecas.TINTA_PAPEL)
@@ -38,7 +39,10 @@ static func novo(numero_: String, titulo_: String, fichas: Array, nota: String, 
 	if nota != "": c.add_child(Ui.fixa(Ui.rot(nota, 14, Pecas.CINZA_PAPEL, false, true), Color("5d5240")))
 	b.add_child(c)
 	Ui._soltar(c)
-	b.focus_mode = Control.FOCUS_ALL
+	b.focus_mode = Control.FOCUS_NONE if Ui.cel else Control.FOCUS_ALL
+	if Ui.cel:
+		b.mouse_filter = Control.MOUSE_FILTER_PASS
+		b.set_meta("cel_fixo", true)
 	b.mouse_default_cursor_shape = CURSOR_POINTING_HAND if vale_ else CURSOR_FORBIDDEN
 	b.set_meta("acao", acao_)
 	b.tooltip_text = "" if vale_ else "Falta dinheiro para esta saída"
@@ -112,7 +116,7 @@ func _draw() -> void:
 		draw_line(Vector2(CANHOTO, y), Vector2(CANHOTO, y + 5.0), papel.darkened(0.12), 2.0)
 		y += 10.0
 	var f := Ui.titulo
-	var tam := 40
+	var tam := 32 if Ui.cel else 40
 	var w := f.get_string_size(numero, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
 	draw_string(f, Vector2((CANHOTO - w) * 0.5, size.y * 0.5 + tam * 0.36), numero, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color("fff8e8") if Ui.contraste(Color("fff8e8"), c) > 2.6 else Pecas.TINTA_PAPEL)
 	if has_focus():

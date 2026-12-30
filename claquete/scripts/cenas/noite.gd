@@ -57,7 +57,8 @@ func _abre_noite(jogo_, p_: Dictionary) -> Noite:
 	add_child(pn)
 	lado = Ui.coluna([], 12)
 	pe = Ui.linha([], 10)
-	pn.add_child(Ui.coluna([Ui.enche(lado), pe], 14))
+	if Ui.cel: _painel_cel(pn)
+	else: pn.add_child(Ui.coluna([Ui.enche(lado), pe], 14))
 	for i in 5:
 		var v := AudioStreamPlayer.new()
 		v.bus = Sons.canal("Cena")
@@ -67,6 +68,37 @@ func _abre_noite(jogo_, p_: Dictionary) -> Noite:
 	monta()
 	segue()
 	return self
+
+
+## Celular: o palco em cima e o que acontece embaixo, com os botões presos no pé.
+const PARTE := 0.56           ## altura da tela que fica com o painel
+var _rolo: ScrollContainer
+func _painel_cel(pn: PanelContainer) -> void:
+	var s := Ui.caixa(Color("12151c"), 0, 0)
+	s.corner_radius_top_left = 22
+	s.corner_radius_top_right = 22
+	s.shadow_color = Color(0, 0, 0, 0.5)
+	s.shadow_size = 16
+	pn.add_theme_stylebox_override("panel", s)
+	pn.set_anchors_preset(PRESET_FULL_RECT)
+	pn.anchor_top = 1.0 - PARTE
+	pn.offset_left = 0
+	_rolo = ScrollContainer.new()
+	_rolo.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_rolo.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_rolo.size_flags_vertical = SIZE_EXPAND_FILL
+	lado.size_flags_horizontal = SIZE_EXPAND_FILL
+	lado.size_flags_vertical = SIZE_EXPAND_FILL
+	_rolo.add_child(lado)
+	pn.add_child(Ui.margem(Ui.coluna([_rolo, pe], 10), 18, 18, 18, int(Cel.pe) + 12))
+	lado.minimum_size_changed.connect(_encaixa_cel, CONNECT_DEFERRED)
+	resized.connect(_encaixa_cel)
+
+
+func _encaixa_cel() -> void:
+	Cel.cabe(lado, size.x - 36.0)
+	for b in pe.get_children(): if b is Button: b.size_flags_horizontal = SIZE_EXPAND_FILL
+	for b in pe.get_children(): if not b is Button: b.visible = false
 
 
 func ceu_cores() -> Array:
@@ -100,6 +132,7 @@ func _botoes() -> void:
 		pe.add_child(Ui.bot_ic("avante", segue, "Ir para o próximo momento", 18, "Avançar"))
 		pe.add_child(Ui.espaco())
 		pe.add_child(Ui.bot(pular, pula)))
+	if Ui.cel: _encaixa_cel()
 
 
 ## Vai direto ao fim. Quem monta a noite cuida para que o fim mostre tudo sozinho.
@@ -113,6 +146,7 @@ func fim() -> void:
 	acabou = true
 	Ui.limpar(pe)
 	Ui.no_escuro(func(): for b in saidas(): pe.add_child(b))
+	if Ui.cel: _encaixa_cel()
 
 
 func saidas() -> Array:
@@ -167,6 +201,11 @@ func na_tela(x: float, y: float, z := 0.0) -> Vector2:
 
 func enquadra(x: float, y: float, z: float, zoom: float, ja := false) -> void:
 	cena.zoom_max = 3.0
+	if Ui.cel:
+		zoom *= 0.62
+		cena.zoom_min = minf(cena.zoom_min, zoom)
+		cena.centra(CenaIso.tela(x, y, z) + Vector2(0, size.y * PARTE * 0.5 / zoom), zoom, ja)
+		return
 	cena.centra(CenaIso.tela(x, y, z) + Vector2(LADO * 0.5 / zoom, 0), zoom, ja)
 
 
@@ -210,7 +249,7 @@ func poca(x: float, y: float, raio: float, cor: Color) -> Sprite2D:
 
 
 func cabeca(titulo: String, sub: String) -> Control:
-	var t := Ui.tit(titulo, 40)
+	var t := Ui.tit(titulo, 32 if Ui.cel else 40)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.max_lines_visible = 2
 	return Ui.coluna([t, Ui.rot(sub, 15, Ui.CINZA, false, true)], 0)

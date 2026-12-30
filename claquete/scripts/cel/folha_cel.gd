@@ -30,6 +30,18 @@ static func abrir(j, titulo: String, conteudo: Control, fecha := true, pe_: Cont
 	return f
 
 
+## Folha por cima de uma sala já aberta: fechar volta para a sala.
+var _solta := false
+static func sobre(no: Control, j, titulo: String, conteudo: Control, pe_: Control = null) -> FolhaCel:
+	var f := FolhaCel.new()
+	f.jogo = j
+	f._solta = true
+	no.add_child(f)
+	f.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	f._monta(titulo, "", conteudo, pe_)
+	return f
+
+
 func _monta(titulo: String, sobre: String, conteudo: Control, pe_: Control) -> void:
 	mouse_filter = MOUSE_FILTER_STOP
 	if pe_ == null: pe_ = Cel.tira_pe(conteudo)
@@ -188,7 +200,8 @@ func fecha() -> void:
 	if is_queued_for_deletion(): return
 	var fim := func():
 		if ao_fechar.is_valid(): ao_fechar.call()
-		if is_inside_tree() and jogo.camada.is_ancestor_of(self): jogo._fecha_camada()
+		if _solta: queue_free()
+		elif is_inside_tree() and jogo.camada.is_ancestor_of(self): jogo._fecha_camada()
 	if Ui.calmo or not is_inside_tree():
 		fim.call()
 		return

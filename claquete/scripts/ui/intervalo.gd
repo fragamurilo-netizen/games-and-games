@@ -16,6 +16,12 @@ static func abrir(j) -> void:
 	var s := SalaPintada.abrir(j, "projecao")
 	var i := Intervalo.new()
 	i.jogo = j
+	if Ui.cel:
+		i._monta_cel(s)
+		Sons.toque("entra")
+		Trilha.porta(true)
+		i.tree_exited.connect(func(): Trilha.porta(false))
+		return
 	s.poe(i._cartao(), TELA)
 	s.pagina.add_child(i)
 	i.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -31,11 +37,11 @@ static func abrir(j) -> void:
 func _cartao() -> Control:
 	var m: Mundo = jogo.m
 	var g := Gravura.nova("intervalo", 100.0, 3.0)
-	var n := Ui.fixa(Ui.tit(m.estudio.nome.to_upper(), 40), Color("400a10"))
-	var d := Ui.fixa(Ui.rot(m.data_txt(), 19, Ui.TINTA, true), Color("400a10"))
+	var n := Ui.fixa(Ui.tit(m.estudio.nome.to_upper(), 26 if Ui.cel else 40), Color("400a10"))
+	var d := Ui.fixa(Ui.rot(m.data_txt(), 14 if Ui.cel else 19, Ui.TINTA, true), Color("400a10"))
 	var fs := m.lancados().size()
 	var feito := "%s em caixa" % m.dinheiro(m.estudio.caixa) if fs == 0 else "%s, %s em caixa" % [Pulso._n(fs, "filme lançado", "filmes lançados"), m.dinheiro(m.estudio.caixa)]
-	var t := Ui.fixa(Ui.rot(feito, 15, Ui.TINTA, true), Color("400a10"))
+	var t := Ui.fixa(Ui.rot(feito, 12 if Ui.cel else 15, Ui.TINTA, true), Color("400a10"))
 	for l in [n, d, t]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		Ui.corta(l)
@@ -46,7 +52,24 @@ func _cartao() -> Control:
 	return g
 
 
+func _monta_cel(s: SalaPintada) -> void:
+	var cartao := _cartao()
+	cartao.custom_minimum_size = Vector2(0, 216)
+	cartao.set_meta("cel_fixo", true)
+	_mesa = Ui.grade(1, [], 9)
+	_aviso = Ui.fixa(Ui.rot("", 14, Ui.TINTA, false, true), Color("d9cbb2"))
+	_aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	custom_minimum_size.y = 0
+	s.em_pe("Pausa", "", Ui.coluna([cartao, _mesa, _aviso, self], 14))
+	_monta()
+
+
 func _monta() -> void:
+	if Ui.cel:
+		Ui.limpar(_mesa)
+		if _latas: _monta_latas()
+		else: _monta_menu()
+		return
 	Ui.limpar(self)
 	_mesa = GridContainer.new()
 	_mesa.columns = 3
@@ -92,14 +115,14 @@ func _bilhete(n: int, titulo: String, fichas: Array, nota: String, cor: Color, a
 func _monta_menu() -> void:
 	var m: Mundo = jogo.m
 	_bilhete(1, "Voltar ao jogo", [], "O tempo continua parado até você soltar.", Color("c8871a"), jogo._fecha_camada)
-	_bilhete(2, "Salvar agora", [], "Ctrl + S faz o mesmo de qualquer tela.", Color("23683a"), func():
+	_bilhete(2, "Salvar agora", [], "Grava a partida como está agora." if Ui.cel else "Ctrl + S faz o mesmo de qualquer tela.", Color("23683a"), func():
 		if m.salvar() == OK: _diz("Partida salva em %s." % m.data_txt())
 		else: _diz("Falha ao salvar. Confira o espaço livre."))
 	_bilhete(3, "Guardar uma cópia", [], "Três latas à parte, para experimentar sem medo.", Color("24567a"), func():
 		_latas = true
 		_monta())
-	_bilhete(4, "Opções", [], "Tela, som, tempo, ajuda, cópias no tempo e teclas.", Color("6a3a94"), jogo.opcoes)
-	_bilhete(5, "Guia da semana", [], "O que fazer agora, passo a passo. F1 abre direto.", Color("a02f1e"), func(): jogo._fecha_camada(); jogo.guia())
+	_bilhete(4, "Opções", [], "Tela, som, tempo, ajuda e cópias no tempo." if Ui.cel else "Tela, som, tempo, ajuda, cópias no tempo e teclas.", Color("6a3a94"), jogo.opcoes)
+	_bilhete(5, "Guia da semana", [], "O que fazer agora, passo a passo." if Ui.cel else "O que fazer agora, passo a passo. F1 abre direto.", Color("a02f1e"), func(): jogo._fecha_camada(); jogo.guia())
 	_bilhete(6, "Sair para o menu", [], "Salva a partida antes de sair.", Color("5d4d38"), jogo._guardar.bind("auto", true))
 	var v := Opcoes.copias(m)
 	_aviso.text = "O jogo salva sozinho. A cópia mais recente no tempo é de %s." % m.data_txt(int(v[0].semana)) if v else "O jogo salva sozinho a cada decisão e %s." % {1: "toda semana"}.get(int(Opcoes.ler(jogo, "salvar")), "a cada %d semanas" % int(Opcoes.ler(jogo, "salvar")))

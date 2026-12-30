@@ -203,6 +203,9 @@ func _monta() -> void:
 	veu.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(veu)
 	veu.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	if Ui.cel:
+		_monta_cel(m, a, c)
+		return
 	var meio := Control.new()
 	meio.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(meio)
@@ -210,13 +213,7 @@ func _monta() -> void:
 	_quadro = Fotograma.novo(a)
 	_grade = Ui.grade(_colunas(), [], 14)
 	_grade.add_theme_constant_override("v_separation", 12)
-	for i in p.opcoes.size():
-		var o: Dictionary = p.opcoes[i]
-		var j := em_jogo(m, p, o)
-		var pode: bool = p.tipo != "rival" or o.custo <= m.estudio.caixa
-		var b := Bilhete.novo(str(i + 1), o.t, j[0], j[1] if pode else "Falta dinheiro", c, _responde.bind(i), pode)
-		_bilhetes.append(b)
-		_grade.add_child(Ui.cresce(b))
+	_ingressos(m, c)
 	_caixa = Ui.coluna([Ui.linha([_quadro, Ui.cresce(_recado(m, c))], 0), _grade, _pe(m)], 16)
 	meio.add_child(_caixa)
 	_caixa.set_anchors_preset(PRESET_CENTER)
@@ -228,6 +225,52 @@ func _monta() -> void:
 		_altura()
 		_olhar = 2)
 	_encaixa()
+	_aparece(meio)
+
+
+## Celular: a cena em cima, o recado no papel por baixo dela, um ingresso por saída e o pé sempre à vista. Tudo rola junto.
+func _monta_cel(m: Mundo, a: String, c: Color) -> void:
+	_quadro = Fotograma.novo(a)
+	_quadro.set_meta("cel_fixo", true)
+	_grade = Ui.grade(1, [], 10)
+	_ingressos(m, c)
+	_caixa = Ui.coluna([_quadro, _recado(m, c), _grade], 12)
+	_meio = Control.new()
+	_meio.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_meio)
+	_meio.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var r := ScrollContainer.new()
+	r.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	r.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	r.size_flags_vertical = SIZE_EXPAND_FILL
+	r.add_child(Ui.margem(_caixa, 0, 12, 0, 14))
+	r.get_child(0).size_flags_horizontal = SIZE_EXPAND_FILL
+	r.get_child(0).size_flags_vertical = SIZE_EXPAND | SIZE_SHRINK_CENTER
+	var tudo := Ui.margem(Ui.coluna([r, _pe(m)], 8), Cel.MARGEM, int(Cel.topo), Cel.MARGEM, int(Cel.pe) + 10)
+	_meio.add_child(tudo)
+	tudo.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var ajusta := func():
+		var w := minf(size.x, 560.0) - Cel.MARGEM * 2.0
+		_quadro.custom_minimum_size = Vector2(0, minf(w * 0.5833 + 38.0, size.y * 0.235))
+		_caixa.custom_minimum_size.x = w
+		_caixa.get_parent().get_parent().scroll_horizontal = 0
+		Cel.cabe(_caixa, w)
+	resized.connect(ajusta)
+	ajusta.call()
+	_aparece(_meio)
+
+
+func _ingressos(m: Mundo, c: Color) -> void:
+	for i in p.opcoes.size():
+		var o: Dictionary = p.opcoes[i]
+		var j := em_jogo(m, p, o)
+		var pode: bool = p.tipo != "rival" or o.custo <= m.estudio.caixa
+		var b := Bilhete.novo(str(i + 1), o.t, j[0], j[1] if pode else "Falta dinheiro", c, _responde.bind(i), pode)
+		_bilhetes.append(b)
+		_grade.add_child(Ui.cresce(b))
+
+
+func _aparece(meio: Control) -> void:
 	Sons.toque("entra")
 	if Ui.calmo or not is_inside_tree(): return
 	modulate.a = 0.0
@@ -282,16 +325,17 @@ func _recado(m: Mundo, c: Color) -> Control:
 	var tinta := Pecas.TINTA_PAPEL
 	var curto := size.y < 780.0
 	var via := _via(m, q, meio)
+	if Ui.cel: via = ""
 	var sobre := Ui.linha([Ui.etiqueta(NOMES.get(q, ""), c, Color("fff8e8"), 13), Ui.espaco(), Ui.fixa(Ui.rot("%s%s" % [via + ", " if via else "", p.get("quando", m.data_txt())], 13, Color("6a5f4c")), Color("6a5f4c"))], 8)
-	var grande := 58 if String(p.titulo).length() < 24 else 48
-	var t := Ui.fixa(Ui.tit(p.titulo, grande - (10 if curto else 0), tinta), tinta)
+	var grande := (40 if Ui.cel else 58) if String(p.titulo).length() < 24 else (34 if Ui.cel else 48)
+	var t := Ui.fixa(Ui.tit(p.titulo, grande - (10 if curto and not Ui.cel else 0), tinta), tinta)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.add_theme_constant_override("line_spacing", -8)
 	var texto: Label
 	match meio:
-		"diario": texto = Pecas.fonte(Ui.rot(p.texto, 27, Color("2c3a63"), false, true), "Caveat")
-		"carta" when m.ano() < 1999: texto = Pecas.maquina(p.texto, 19)
-		_: texto = Ui.rot(p.texto, 20, tinta, false, true)
+		"diario": texto = Pecas.fonte(Ui.rot(p.texto, 23 if Ui.cel else 27, Color("2c3a63"), false, true), "Caveat")
+		"carta" when m.ano() < 1999: texto = Pecas.maquina(p.texto, 16 if Ui.cel else 19)
+		_: texto = Ui.rot(p.texto, 17 if Ui.cel else 20, tinta, false, true)
 	if meio == "jornal": Pecas.fonte(t, "DMSerifDisplay").add_theme_font_size_override("font_size", grande - 14)
 	Ui.fixa(texto, Color("2c3a63") if meio == "diario" else Color("3a3126"))
 	texto.add_theme_constant_override("line_spacing", 2 if meio == "diario" else 4)
@@ -300,7 +344,7 @@ func _recado(m: Mundo, c: Color) -> Control:
 	var v := Ui.coluna([sobre, t, texto, vao], 9)
 	if meio == "jornal": v.add_child(Ui.espaco(3)); v.move_child(v.get_child(-1), 1)   # lugar dos fios do cabeçalho
 	var pe := Ui.linha([], 16)
-	for x in _rostos(m, 78.0 if curto else 92.0): pe.add_child(x)
+	for x in _rostos(m, 74.0 if Ui.cel else (78.0 if curto else 92.0)): pe.add_child(x)
 	var caso := _caso(m)
 	if caso: pe.add_child(Ui.cresce(caso))
 	if pe.get_child_count(): v.add_child(pe)
@@ -308,6 +352,9 @@ func _recado(m: Mundo, c: Color) -> Control:
 	var s: StyleBoxFlat = folha.get_theme_stylebox("panel")
 	s.content_margin_left = 52 if meio == "diario" else 32
 	s.content_margin_right = 30; s.content_margin_top = 34 if meio == "ordem" else 24; s.content_margin_bottom = 24
+	if Ui.cel:
+		s.content_margin_left = 48 if meio == "diario" else 18
+		s.content_margin_right = 18; s.content_margin_top = 26 if meio == "ordem" else 16; s.content_margin_bottom = 16
 	folha.size_flags_vertical = SIZE_FILL
 	folha.draw.connect(_risca.bind(folha, meio, sobre, texto, pe, c))
 	return folha
@@ -519,10 +566,10 @@ func _pe(m: Mundo) -> Control:
 	if not solta:
 		l.add_child(claro.call("%s em caixa" % m.dinheiro(m.estudio.caixa), true))
 		var faltam: int = m.pendencias.size() - 1
-		if faltam > 0: l.add_child(claro.call("·   mais %d decis%s depois desta" % [faltam, "ões" if faltam > 1 else "ão"]))
+		if faltam > 0: l.add_child(claro.call("·  mais %d decis%s" if Ui.cel else "·   mais %d decis%s depois desta" % [faltam, "ões" if faltam > 1 else "ão"]))
 	l.add_child(Ui.espaco())
-	l.add_child(claro.call("Teclas 1 a %d respondem" % p.opcoes.size() if p.opcoes.size() > 1 else "Tecla 1 responde"))
-	if not solta: l.add_child(Ui.bot_ic("olho", func(): jogo.espiar(), "O tempo fica parado e a decisão espera por você. Tecla O.", 17, "Olhar o estúdio antes"))
+	if not Ui.cel: l.add_child(claro.call("Teclas 1 a %d respondem" % p.opcoes.size() if p.opcoes.size() > 1 else "Tecla 1 responde"))
+	if not solta: l.add_child(Ui.bot_ic("olho", func(): jogo.espiar(), "O tempo fica parado e a decisão espera por você. Tecla O.", 17, "Olhar o estúdio" if Ui.cel else "Olhar o estúdio antes"))
 	return l
 
 

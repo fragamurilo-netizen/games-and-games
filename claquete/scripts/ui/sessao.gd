@@ -13,7 +13,7 @@ static func nova(marca: Dictionary) -> Sessao:
 	a.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	a.acabou.connect(s.sai)
 	s.add_child(a)
-	var l := Ui.fixa(Ui.rot("Qualquer tecla pula", 14), Color(1, 1, 1, 0.45))
+	var l := Ui.fixa(Ui.rot("Toque para pular" if Ui.cel else "Qualquer tecla pula", 14), Color(1, 1, 1, 0.45))
 	l.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT, PRESET_MODE_MINSIZE, 24)
 	l.grow_horizontal = GROW_DIRECTION_BEGIN
 	l.grow_vertical = GROW_DIRECTION_BEGIN
