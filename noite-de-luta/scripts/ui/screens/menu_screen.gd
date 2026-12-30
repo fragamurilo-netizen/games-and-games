@@ -131,17 +131,28 @@ func refresh() -> void:
 	hero.resized.connect(align_nav)
 	align_nav.call_deferred()
 	_poster(art, vertical)
-	var modes: BoxContainer = UIKit.vbox(9) if vertical else UIKit.hbox(18)
-	var items := [[0,"Carreira MMA" if save.is_empty() else "Nova carreira",_new], [1,"Noite de lutas",UIManager.push.bind("fight_night")], [2,"Boxe",UIManager.push.bind("boxing")]]
-	if not save.is_empty():
+	var modes: BoxContainer = UIKit.vbox(9) if vertical else UIKit.hbox(12)
+	var items := [[5,"Modo Competição",UIManager.push.bind("cup")], [1,"Modo Noite",UIManager.push.bind("fight_night")], [6,"Arcade",UIManager.push.bind("arcade")],
+		[0,"Carreira MMA" if save.is_empty() else "Nova carreira",_new], [2,"Boxe",UIManager.push.bind("boxing")]]
+	if save.is_empty():
+		items.push_front(items.pop_at(3))
+	else:
 		items.push_front([3,"Luta rápida",UIManager.push.bind("quick_fight")])
 	var height := 116 if short else clampi(roundi(UILayout.viewport.y * 0.224), 118, 272)
 	if vertical:
-		height = clampi(roundi(UILayout.viewport.y * 0.34 / items.size()), 82, 154)
-	for item: Array in items:
-		var card := Front.mode(item[0],I18n.t(item[1]),item[2],height,vertical)
-		modes.add_child(card)
+		height = clampi(roundi(UILayout.viewport.y * 0.34 / ceili(items.size() * 0.5)), 82, 154)
+	var line: BoxContainer = null
+	for i in items.size():
+		var card := Front.mode(items[i][0],I18n.t(items[i][1]),items[i][2],height,vertical)
 		_track(card)
+		if not vertical:
+			modes.add_child(card)
+			continue
+		# Em pé, dois modos por linha. Com número ímpar, o primeiro ocupa a linha inteira.
+		if line == null or (i + items.size() % 2) % 2 == 0:
+			line = UIKit.hbox(9)
+			modes.add_child(line)
+		line.add_child(card)
 	var section := UIKit.vbox(7 if short else 12)
 	var strip := UIKit.hbox(18)
 	strip.add_child(Kit.line(I18n.t("Modos de jogo").to_upper(),22,Kit.WHITE,false,2))
@@ -288,6 +299,9 @@ func _poster(art: Control, vertical: bool) -> void:
 
 
 func on_show() -> void:
+	# As lutas fora da carreira trocam os nomes das ligas pelos do mundo escolhido em Opções.
+	if GameManager.world != null:
+		RealWorld.sync(GameManager.world)
 	if _desktop:
 		refresh()
 		return

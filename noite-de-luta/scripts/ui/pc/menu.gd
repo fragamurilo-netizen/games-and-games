@@ -29,8 +29,10 @@ func refresh() -> void:
 	if not save.is_empty():
 		_add_mode(4, I18n.t("Continuar"), _save_role(save), String(save.get("team","")) + "   /   " + GameWorld.week_short(int(save.get("week",0))), _open_slot.bind(GameManager.slot))
 	_add_mode(3, I18n.t("Luta rápida"), I18n.t("Exibição"), I18n.t("Escolha os atletas, as regras e o seu córner."), UIManager.push.bind("quick_fight"))
+	_add_mode(5, I18n.t("Modo Competição"), I18n.t("Exibição"), I18n.t("Grand Prix ou temporada. Uma chave, um cinturão."), UIManager.push.bind("cup"))
+	_add_mode(1, I18n.t("Modo Noite"), "CagePulse TV", I18n.t("Monte o card e lute a noite inteira."), UIManager.push.bind("fight_night"))
+	_add_mode(6, I18n.t("Arcade"), I18n.t("Exibição"), I18n.t("Suba a torre, um rival por andar, até o campeão."), UIManager.push.bind("arcade"))
 	_add_mode(0, I18n.t("Carreira MMA" if save.is_empty() else "Nova carreira"), I18n.t("Carreira"), I18n.t("Atleta") + "    /    " + I18n.t("Empresário") + "    /    " + I18n.t("Presidente"), _new)
-	_add_mode(1, I18n.t("Noite de lutas"), "CagePulse TV", I18n.t("Monte o card e acompanhe cada luta."), UIManager.push.bind("fight_night"))
 	_add_mode(2, I18n.t("Boxe"), I18n.t("Ringue"), I18n.t("Entre no ringue e dispute o cinturão."), UIManager.push.bind("boxing"))
 	_selected = clampi(_selected, 0, _modes.size()-1)
 	_short = UILayout.viewport.y < 820
@@ -219,16 +221,11 @@ static func _shade(host:Control, r:Rect2, a:Color, b:Color, vertical:bool) -> vo
 
 
 static func _art(idx:int) -> Texture2D:
-	if idx == 4:
-		return load("res://assets/ui/menu/arena.png")
-	return load(Front.COVER if idx == 3 else Front.STRIPS)
+	return Front.texture(idx)
 
 
 static func _photo(host:Control, art:Texture2D, dest:Rect2, idx:int) -> void:
-	var src := Rect2(Vector2.ZERO,art.get_size())
-	if idx < 3:
-		var h := src.size.y/3.
-		src = Rect2(0,h*idx+4,src.size.x,h-8)
+	var src := Front.region(idx, art)
 	var crop := dest.size / maxf(dest.size.x/src.size.x,dest.size.y/src.size.y)
 	var pos := Vector2(.5,.24) if idx >= 3 else Vector2([.68,.23,.76][idx],.38)
 	host.draw_texture_rect_region(art,dest,Rect2(src.position+(src.size-crop)*pos,crop))
@@ -251,10 +248,13 @@ func _tile(i:int) -> Button:
 		var chosen := i == _active
 		_photo(b,tex,r,m.art)
 		_shade(b,r,Color("#080B1055") if not chosen else Color("#080B1000"),Color("#07090EF6"),true)
-		var px := clampi(int(s.x*.111),24,44)
-		while px > 16 and font.get_string_size(text,0,-1,px).x > s.x-58:
-			px -= 1
-		b.draw_string(font,Vector2(19,s.y-22),text,0,s.x-36,px,Color.WHITE if chosen else Color("#D9DCE5"))
+		var px := clampi(int(s.x*.111),28,44)
+		var rows := Front.lines(text,font,px,s.x-38)
+		for row in rows:
+			while px > 16 and font.get_string_size(row,0,-1,px).x > s.x-38:
+				px -= 1
+		for k in rows.size():
+			b.draw_string(font,Vector2(19,s.y-22-(rows.size()-1-k)*px*1.04),rows[k],0,-1,px,Color.WHITE if chosen else Color("#D9DCE5"))
 		if chosen:
 			b.draw_rect(r,Color.WHITE if b.has_focus() else Kit.RED,false,3.)
 			b.draw_rect(Rect2(0,s.y-7,s.x,7),Kit.RED)
