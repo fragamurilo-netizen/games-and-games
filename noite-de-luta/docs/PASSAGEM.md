@@ -9,7 +9,7 @@ Atualizada em 30/12/2026 (Brasília). Leia este arquivo primeiro. O histórico p
 | Branch | `claude/project-thread-ujz6ex` |
 | PR | [#341](https://github.com/fragamurilo-netizen/games-and-games/pull/341), sobre o #336. Junta a frente dos pontos fortes, a #339 (carreiras) e a #340 (lutas) |
 | Versão no projeto | 4.22.0, código 284 |
-| Último APK entregue ao dono | 4.21.2 (283), assinado com a chave dele. O da 4.22.0 (284) está em produção |
+| Último APK entregue ao dono | 4.22.0 (284), assinado com a chave dele em 30/12: `Downloads\CagePulse-MMA-4.22.0-assinado.apk` no PC |
 
 ## Pedidos do dono para a 4.22 (29/12)
 
