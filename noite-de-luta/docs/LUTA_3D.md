@@ -243,3 +243,17 @@ Pedido do dono: "realismo, ritmo das lutas, fluxo, golpes e animações realista
 - Na vista 3D a dupla guarda de 0,85 a 1,15 U a mais que no 2D quando ninguém bate
   (`FightStage2D._idle_gap`). O giro, a guarda e a leitura do lance são os mesmos.
 - `lean` em `STYLES` e `OWN` soma aos 5 graus de `PLUMB`, e `HUNCH` curva mais 6 graus só enquanto ninguém bate: a inclinação de quem foi gravado é tirada antes.
+
+## Um corpo não atravessa o outro
+
+- Em pé, no clinch e na queda: `apart_3d.gd`, chamado por `FightView3D._part_bodies` depois que os dois têm a pose do
+  quadro. Mede o volume na malha do próprio atleta, afasta os troncos e dobra braço e perna pela junta. `FLOOR` impede que
+  o joelho de apoio afunde na lona e `EASE` limita a velocidade da correção.
+- No chão: `solid_bodies_3d.gd`, chamado por `mat_3d.gd` depois do freio de movimento. Cada corpo são 20 cápsulas
+  (`CAPS`, `GIRTH`). Nas costas, `choke` deixa o antebraço fechar no pescoço, `grab` prende a mão de quem se defende no
+  braço do rival (`_regrip`) e `HUG` mantém o peito colado.
+- A correção em pé depende dos quadros anteriores, por isso vai na fita da reprise (índice 7) e `Apart.play` a repete.
+  A mão que deita na pele do rival também vai (`touch`, dois pontos no fim do lugar no chão).
+- Prova: `corpos_probe.gd`. `TETO` é o pior caso aceito em centímetros, `--sem` mostra a luta sem a separação.
+- Medido com M77, sem e com: golpe 11,7 e 4,4; clinch 13,1 e 5,0; queda 13,4 e 6,9; finalização 12,3 e 8,8.
+- Custo por quadro em computador: de 1 a 5 ms a mais, conforme o lance. Não foi medido em celular.

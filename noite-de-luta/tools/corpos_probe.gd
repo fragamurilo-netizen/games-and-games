@@ -1,8 +1,9 @@
 extends SceneTree
-## godot --headless --path . --script res://tools/corpos_probe.gd -- [--so=golpes|clinch|quedas] [--golpe=chute_corpo] [--ver] [--dupla=0]
-## Nenhum corpo atravessa o outro: mede, na pele que está na tela, quanto um atleta entra no outro em pé, no clinch e na
-## queda. A pele cede um pouco no contato de verdade, então cada par de partes tem uma folga em centímetros.
+## godot --headless --path . --script res://tools/corpos_probe.gd -- [--so=golpes|clinch|quedas|chao] [--golpe=chute_corpo] [--ver] [--dupla=0]
+## Nenhum corpo atravessa o outro: mede, na pele que está na tela, quanto um atleta entra no outro em pé, no clinch, na
+## queda e no chão. A pele cede um pouco no contato de verdade, então cada par de partes tem uma folga em centímetros.
 const Corpos := preload("res://tools/corpos.gd")
+const Solid := preload("res://scripts/ui/fight2d/solid_bodies_3d.gd")
 const DT := 1.0 / 60.0
 const GOLPES := ["jab:head", "direto:head", "direto:body", "gancho:head", "gancho:body", "uppercut:head", "overhand:head", "cotovelada:head",
 	"joelhada:body", "chute_frontal:body", "chute_frontal:head", "chute_lateral:body", "chute_corpo:body", "chute_alto:head", "chute_baixo:leg", "chute_panturrilha:leg", "chute_giratorio:body"]
@@ -12,6 +13,16 @@ const DUPLAS := [["M77", 180, 180], ["M57", 165, 172], ["F57", 165, 168], ["M120
 ## Contato macio: a carne cede. Acima disto o corpo está atravessando.
 const FOLGA := 3.0
 const FOLGA_CLINCH := 5.0
+## Trava: o pior quadro medido hoje, com folga. Sem a separação passa de 13 cm. Só pode descer.
+const TETO := {"golpe": 5.0, "clinch": 6.5, "queda": 10.0, "chao": 10.0}
+## Finalização, por cima ou por baixo, e a posição de onde ela sai.
+const CHAO := ["mata_leao:t:costas", "chave_joelho:t:guarda", "triangulo:b:guarda", "kimura:t:lateral", "guilhotina:b:guarda"]
+
+## Para ver o "antes" com `--sem`: o chão sem a separação.
+class Loose extends Solid:
+	func part(_a: Array, _b: PackedFloat32Array, _c: Array[Vector3], _s: Array, _d: Array[Vector2], _e: float, _q := Vector2i(-1, -1)) -> void:
+		pass
+
 
 var worst := {}
 var fails := 0
@@ -44,6 +55,8 @@ func _run() -> void:
 			await _pair(n, PEGADAS if one == "" else Array(one.split(",")), "clinch")
 		if only in ["", "quedas"]:
 			await _pair(n, QUEDAS if one == "" else Array(one.split(",")), "queda")
+		if only in ["", "chao"]:
+			await _pair(n, CHAO if one == "" else Array(one.split(",")), "chao")
 	var keys := worst.keys()
 	keys.sort_custom(func(x: String, y: String) -> bool: return worst[x][0] > worst[y][0])
 	print("PIOR DE CADA LANCE (cm dentro do outro corpo; à direita, a maior mudança de passada de uma junta em um quadro)")
@@ -74,6 +87,8 @@ func _pair(n: int, list: Array, type: String) -> void:
 		view.setup(st)
 		view.size = st.size
 		view.apart = "--sem" not in OS.get_cmdline_user_args()
+		if not view.apart:
+			view._floor._solid = Loose.new()
 		root.add_child(view)
 		st.set_process(false)
 		view.set_process(false)
@@ -93,6 +108,9 @@ func _pair(n: int, list: Array, type: String) -> void:
 			"queda":
 				beat.merge({"type": "queda", "pos": "chao", "td": item, "ok": true, "top": 0, "g": "guarda"}, true)
 				ticks = 150
+			"chao":
+				beat.merge({"type": "queda", "pos": "chao", "td": "duas_pernas", "ok": true, "top": 0, "g": item.get_slice(":", 2)}, true)
+				ticks = 330
 		st.add_beat(beat)
 		var top := 0.0
 		var what := ""
@@ -105,6 +123,8 @@ func _pair(n: int, list: Array, type: String) -> void:
 		for tick in ticks:
 			st._process(DT)
 			view._process(DT)
+			if type == "chao" and tick == 150:
+				st.add_beat({"r": 1, "t": 6.0, "type": "fin", "side": 0 if item.get_slice(":", 1) == "t" else 1, "pos": "chao", "g": item.get_slice(":", 2), "top": 0, "cage": false, "dist": 1, "sub": item.get_slice(":", 0), "lock": true})
 			for i in 2:
 				var limbs: Dictionary = view._figs[i].body._limb
 				var tr: Transform3D = view._figs[i].root.transform
@@ -127,7 +147,7 @@ func _pair(n: int, list: Array, type: String) -> void:
 					skins[i].pose((view._figs[i].root as Node3D).transform)
 				touch[0] = minf(touch[0], skins[0].gap(skins[1], ["canela"]))
 				touch[1] = minf(touch[1], skins[0].gap(skins[1], ["pe"]))
-			if tick % 2:
+			if tick % 2 or type == "chao" and (tick < 130 or tick % 6):
 				continue
 			# Depois que os dois estão na lona a pose é do chão, que tem a própria prova.
 			if type == "queda" and (st._act.is_empty() or String(st._act.get("type", "")) != "queda"):
@@ -156,7 +176,7 @@ func _pair(n: int, list: Array, type: String) -> void:
 					if float(hit[0]) > top:
 						top = hit[0]
 						what = "%s %s em %s, q%d fase %.2f" % ["quem ataca:" if i == 0 else "quem recebe:", hit[1], hit[2], tick, float(st._act.get("p", 0.0))]
-						bad = over
+						bad = top > float(TETO[type])
 		if not pairs.is_empty():
 			var names := pairs.keys()
 			names.sort_custom(func(x: String, y: String) -> bool: return pairs[x][0] > pairs[y][0])

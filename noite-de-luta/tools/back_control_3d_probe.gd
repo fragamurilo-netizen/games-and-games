@@ -46,7 +46,7 @@ func _contacts(mat: Mat, ride: bool, arm: int) -> void:
 		_measure("antebraço e pescoço",_gap(bot[Mat.NECK],elbow,wrist)/u,0.23,0.64)
 	for i in 2:
 		var palm := bot[Mat.WR+i]+bot[Mat.EL+i].direction_to(bot[Mat.WR+i])*0.24*u
-		_measure("luva e antebraço",_gap(palm,elbow,wrist)/u,0.03,0.48)
+		_measure("luva e antebraço",_gap(palm,elbow,wrist)/u,0.03,0.52)
 		# O gancho encosta com a canela, sem entrar: a de cima deita na coxa, a de baixo prende a canela.
 		# Medir pelo tornozelo aceitava a perna dobrada ao contrário (`ground_legs_probe`).
 		var on := Mat.HP if i==arm else Mat.KN

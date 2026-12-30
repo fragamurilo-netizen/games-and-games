@@ -5,7 +5,7 @@ extends RefCounted
 ## Só mexe na pose mostrada. No corpo a corpo a correção tem uma velocidade máxima, para a perna que
 ## precisa contornar o outro corpo não pular de um lado para o outro; em pé ela é exata a cada quadro.
 
-const PASSES := 8
+const PASSES := 5
 ## De quantas em quantas passadas a lista do que está perto é refeita, e a folga dela em U.
 const SCAN := 4
 const NEAR := 0.45

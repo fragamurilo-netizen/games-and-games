@@ -49,6 +49,7 @@ const HOOK := 0.74
 const PINNED := 0.15
 const HUG := 0.14
 const TURNS := 10
+const SCAN := 4 ## De quantas em quantas voltas todos os pares são olhados; no meio, só os que estão se tocando.
 const PULL := 4.0 ## O desvio que não faz mais falta some nesse ritmo (1/s).
 const CARRY := 1.5 ## O mais que o tronco sai do lugar da ficha, em U.
 const ORBIT := 9.0 ## Quanto um tronco roda em volta do outro, em rad/s.
@@ -124,9 +125,13 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 		var near := Geometry3D.get_closest_points_between_segments(raw[0][ca.x], raw[0][ca.y], raw[1][cb.x], raw[1][cb.y])
 		first[at] = near[0] - near[1]
 	var rolling := _orbit(raw, units, dt)
+	var busy := pairs
 	for turn in TURNS:
 		var clear_now := true
-		for at in pairs:
+		var whole := turn % SCAN == 0 or turn == TURNS - 1
+		if whole:
+			busy = PackedInt32Array()
+		for at in (pairs if whole else busy):
 			var m := at / PARTS
 			var n := at % PARTS
 			var ca := CAPS[m]
@@ -161,6 +166,8 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 				if side < 0.0 and side > -0.8 * need:
 					dir = was
 					gap = side
+			if whole and gap < need * 1.12:
+				busy.append(at)
 			if gap >= need:
 				if gap > need * 1.25:
 					_way.erase(at)
@@ -189,7 +196,9 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 			_move(b, cb.x, -push * wb0 * (1.0 - t))
 			_move(b, cb.y, -push * wb1 * t)
 		if clear_now:
-			break
+			if whole:
+				break
+			continue
 		a = _whole(a, raw[0], units[0], size[0])
 		b = _whole(b, raw[1], units[1], size[1])
 	# Ceder uma parte de cada vez: o encaixe assenta em vez de tremer.
@@ -314,11 +323,11 @@ func _regrip(ends: Array[PackedVector3Array], raw: Array[PackedVector3Array], si
 			if gap < least:
 				least = gap
 				arm = k
-		if least > 0.7 * u:
+		if least > 0.9 * u:
 			continue
 		var by := _along(raw[i][TIP + s], old[EL + arm], old[WR + arm])
 		var turn := _between(old[EL + arm].direction_to(old[WR + arm]), foe[EL + arm].direction_to(foe[WR + arm]))
-		var to := me[WR + s].lerp(foe[EL + arm].lerp(foe[WR + arm], by) + turn * (raw[i][WR + s] - old[EL + arm].lerp(old[WR + arm], by)), _held[i] * (1.0 - smoothstep(0.5 * u, 0.7 * u, least)))
+		var to := me[WR + s].lerp(foe[EL + arm].lerp(foe[WR + arm], by) + turn * (raw[i][WR + s] - old[EL + arm].lerp(old[WR + arm], by)), _held[i] * (1.0 - smoothstep(0.7 * u, 0.9 * u, least)))
 		var one := size[s * 5 + 3]
 		var two := size[s * 5 + 4]
 		# A palma fica por fora do antebraço que ela segura.
