@@ -503,6 +503,34 @@ func perto(args: Dictionary) -> Image:
 	return grade(l, int(args.get("colunas", 3)), w, int(w * 1.2))
 
 
+## O ator articulado das cenas, em repouso e em gesto: --o=fantoche [--semente=3]
+func fantoche(args: Dictionary) -> Image:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(args.get("semente", 3))
+	var im := Image.create_empty(1600, 900, false, Image.FORMAT_RGBA8)
+	im.fill(Color("5b6472"))
+	var rs := ["terno", "vestido", "camiseta", "couro", "gala", "farda"]
+	for i in 6:
+		var f := Fisico.em(Fisico.sortear(rng, {"fem": float(i % 2)}), 34.0)
+		for parte in ["coxa_e", "canela_e", "coxa_d", "canela_d", "costas", "tronco", "rosto", "braco_e", "braco_d", "pulso_e", "pulso_d"]:
+			var s := Svg.new()
+			var c := Interpretacao._prova(s, f, rs[i])
+			var l := -1.0 if parte.ends_with("_e") else 1.0
+			var tipo: String = parte.get_slice("_", 0)
+			var o := Vector2.ZERO
+			var h := c.tot
+			match tipo:
+				"braco": o = Vector2(l * (c.so - lerpf(0.36, 0.27, c.fem)), 2.12)
+				"pulso": o = Vector2(l * (c.so - lerpf(0.36, 0.27, c.fem)), 2.12 + h * 0.168)
+				"coxa": o = Vector2(l * (c.qu - 0.63), c.y(0.415))
+				"canela": o = Vector2(l * (c.qu - 0.63), c.y(0.415) + (h - 2.0) * 0.285)
+			if tipo in ["coxa", "canela"] and c.ro.perna not in ["calca", "justa"]: continue
+			Interpretacao._peca(c, tipo, l, true, c.ro.perna in ["calca", "justa"])
+			var g := s.imagem(260, 900, Rect2(-2.9 - o.x, -2.0 - o.y, 5.8, 20.0), false)
+			im.blend_rect(g, Rect2i(0, 0, 260, 900), Vector2i(10 + i * 264, 0))
+	return im
+
+
 ## Parede de artes interpretadas. Usar --ids=Q47703,Q220741 ou --de e --ate para percorrer estudos.
 func cartazes(args: Dictionary) -> Image:
 	var m := Mundo.novo("Arquivo", "medio", 2027, "BR", 721)

@@ -15,6 +15,9 @@ const CAIXAS := {
 
 
 static func membro(c: Corpo, parte: String, l: float) -> void:
+	if c.r.fino:
+		_membro_fino(c, parte, l)
+		return
 	var s := c.s
 	var roupa: bool = c.ro.t not in ["gala", "vestido", "regata"]
 	var longa: bool = roupa and c.ro.t not in ["camiseta", "polo", "esporte", "sari"]
@@ -44,6 +47,94 @@ static func membro(c: Corpo, parte: String, l: float) -> void:
 		_segmento(s, h - 0.27, 0.46 * g, 0.48 * g, 0.37 * g, c.c2, c.luz, true)
 
 
+## Os mesmos volumes, dobras, mãos e calçados do corpo inteiro, um gomo por vez.
+static func _membro_fino(c: Corpo, parte: String, l: float) -> void:
+	var s := c.s
+	var ro := c.ro
+	c._postura()
+	c._liga()
+	c.vista = c.vista.grow(2.0)
+	var m := s.molde
+	var nua: bool = ro.t in ["gala", "vestido", "regata"]
+	var curta: bool = ro.t in ["camiseta", "polo", "esporte", "sari"]
+	var longa := not nua and not curta
+	var tecido := c.c1 if ro.t != "colete" else c.c3
+	var br := c.braco
+	var an: float = lerpf(0.31, 0.235, c.fem) * (1.0 - 0.14 * float(c.p.idoso)) * (1.0 + 0.2 * c.gord + 0.2 * c.mus)
+	var pu := lerpf(0.2, 0.158, c.fem) * (1.0 + 0.1 * c.gord)
+	var folga := 0.0 if ro.t == "heroi" else 0.09
+	match parte:
+		"braco":
+			var h := c.tot * 0.168
+			var f := folga if longa else 0.0
+			_gomo(c, h, [[0.0, br * 0.96 + f, br * 0.92 + f], [0.32, br * 1.06 + f, br * 0.97 + f], [0.62, br * 0.95 + f, br * 0.99 + f], [1.0, an + f, an * 0.96 + f]], l, tecido if longa else c.r.pele, longa, 0.12, false, true)
+			if curta: _gomo(c, h * 0.62, [[0.0, br + 0.08, br * 0.95 + 0.08], [0.5, br * 1.06 + 0.12, br + 0.12], [1.0, br * 1.02 + 0.17, br + 0.16]], l, tecido, true, 0.14, false, false)
+		"pulso":
+			var h := c.tot * 0.148
+			m.material = Molde.PELE
+			Membros.mao(c, Vector2(0, h - 0.05), Vector2.DOWN, l, "punho" if c.pose.get("punho", false) else "solta", 0.2)
+			var f := folga if longa else 0.0
+			_gomo(c, h, [[0.0, an + f, an * 0.96 + f], [0.26, an * 1.06 + f, an * 0.98 + f], [0.6, an * 0.84 + f, an * 0.8 + f], [1.0, pu + f * 0.7, pu + f * 0.7]], l, tecido if longa else c.r.pele, longa, 0.14, true, false)
+			if longa and folga > 0.0: Membros._punho(c, Vector2(0, h), Vector2.DOWN, l, pu + folga * 0.7, 0.13, tecido, false)
+		"coxa":
+			var g := 1.0 + 0.24 * c.gord + 0.14 * c.mus
+			_gomo(c, c.alt * 0.285, [[0.0, 0.62 * g, 0.62 * g], [0.3, 0.63 * g, 0.62 * g], [1.0, 0.47 * g, 0.47 * g]], l, c.c2, true, 0.1, true, true)
+		"canela":
+			var h := c.tot - 1 - c.y(0.415) - c.alt * 0.285
+			var g := 1.0 + 0.24 * c.gord + 0.14 * c.mus
+			Membros.calcado(c, ro.get("pe", "bota" if ro.t in ["farda", "tatico", "heroi", "armadura", "espacial"] else ("tenis" if ro.t in ["camiseta", "moletom", "esporte"] else "mocassim")), Vector2(0, h - 0.34), l, false)
+			_gomo(c, h - 0.2, [[0.0, 0.46 * g, 0.46 * g], [0.3, 0.46 * g, 0.45 * g], [1.0, 0.39 * g, 0.39 * g]], l, c.c2, true, 0.1, true, false)
+	c._reserva(0)
+	c._ilumina()
+
+
+## Gomo com as duas pontas redondas para girar na junta. tab: [t, meia largura de fora, de dentro].
+static func _gomo(c: Corpo, h: float, tab: Array, l: float, cor: Color, pano: bool, z: float, segue_cima: bool, segue_baixo: bool) -> void:
+	var s := c.s
+	var m := s.molde
+	var fora := PackedVector2Array()
+	var dentro := PackedVector2Array()
+	for i in 9:
+		var t := i / 8.0
+		var w: Array = Membros._interp(t, tab)
+		var on: float = 0.013 * sin(t * 15.0 + float(c.p.semente % 7)) if pano else 0.0
+		fora.append(Vector2(l * (float(w[0]) + on), h * t))
+		dentro.append(Vector2(-l * (float(w[1]) - on), h * t))
+	var a: float = tab[0][1]
+	var b: float = tab[-1][1]
+	var pts := PackedVector2Array([Vector2(l * a * 0.72, -a * 0.7) if segue_cima else Vector2(l * a * 0.74, -a * 0.44)])
+	pts.append_array(fora)
+	pts.append(Vector2(0, h + b * (0.5 if not pano else 0.3)))
+	dentro.reverse()
+	pts.append_array(dentro)
+	if segue_cima:
+		pts.append(Vector2(-l * a * 0.72, -a * 0.7))
+		pts.append(Vector2(0, -a * 0.94))
+	else:      # o ombro cai para fora; por dentro a manga some sob o peito
+		pts[-1] = Vector2(-l * a * 0.72, h * 0.03)
+		pts.append(Vector2(-l * a * 0.5, -a * 0.36))
+		pts.append(Vector2(l * a * 0.1, -a * 0.68))
+	var d := Svg.curva(pts, true, 0.15)
+	# Na junta o volume continua reto além do corte: os dois gomos têm a mesma luz e a emenda some.
+	var longo := PackedVector2Array()
+	for v in pts:
+		if v.y < 0.0 and segue_cima: v = Vector2(signf(v.x) * a if absf(v.x) > 0.01 else 0.0, v.y - 1.6)
+		elif v.y > h * 1.001 and segue_baixo: v = Vector2(0, v.y + 1.6)
+		elif is_equal_approx(v.y, h) and segue_baixo: v.y += 1.6
+		longo.append(v)
+	var dl := Svg.reta(longo) if segue_cima or segue_baixo else d
+	_lisa(c, d, dl, cor, c.material_do_pano() if pano else Molde.PELE, 0.95, z, z + 0.02, h)
+	if segue_cima: m.limites = m.limites.expand(Vector2(0, -a - 1.0))
+	if segue_baixo: m.limites = m.limites.expand(Vector2(0, h + b + 1.0))
+	if not pano: return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([int(c.p.semente), l, h])
+	for i in 4:
+		var y := h * (0.6 + 0.09 * i + rng.randf() * 0.04) if i < 3 else h * 0.16
+		var lado := l if i % 2 == 0 else -l
+		m.prega(PackedVector2Array([Vector2(lado * b * 1.02, y), Vector2(lado * b * 0.35, y + b * (0.28 + 0.2 * rng.randf())), Vector2(-lado * b * 0.4, y + b * 0.34)]), 0.075, 0.13 - 0.02 * i, 1.0)
+
+
 static func _segmento(s: Svg, h: float, a: float, b: float, fim: float, cor: Color, lado: float, tecido: bool) -> void:
 	var forma := Svg.curva(PackedVector2Array([Vector2(-a, 0), Vector2(-0.76 * a, -a * 0.7), Vector2(0, -a * 0.92),
 		Vector2(0.76 * a, -a * 0.7), Vector2(a, 0), Vector2(b, h * 0.31), Vector2(fim, h * 0.78),
@@ -67,6 +158,50 @@ static func _folha(s: Svg, area: Rect2, escala: float, d: Dictionary, cores: Arr
 	var box := im.get_used_rect()
 	if box.has_area(): return {"img": im.get_region(box), "rect": Rect2(area.position + Vector2(box.position) / escala, Vector2(box.size) / escala)}
 	return {}
+
+
+## Peça cujo volume (longo) continua além do corte (d), para emendar com a vizinha sem borda.
+static func _lisa(c: Corpo, d: String, longo: String, cor: Color, material: Color, alto: float, za := 0.08, zb := 0.08, h := 1.0) -> void:
+	var m := c.s.molde
+	m.material = material
+	m.parte(longo, alto, za, Vector2.ZERO, zb, Vector2(0, h))
+	if material.r < 0.5: m.c().alt.forma(longo, "#ffffff", m.espessura)
+	m.c().mat.pinta(longo, material)
+	m._contorna(d)
+	m.mudo += 1
+	c.s.forma(d, Svg.hexa(Membros.tinta(cor) if material.r < 0.5 else cor))
+	m.mudo -= 1
+
+
+static func _peca(c: Corpo, tipo: String, l: float, geral: bool, pernas: bool) -> void:
+	match tipo:
+		"costas": c._tras()
+		"rosto": c._cabeca()
+		"tronco":
+			if not c.r.fino:
+				if geral and not pernas: c._pernas()
+				c._pescoco()
+				c._tronco()
+				return
+			c._postura()
+			c.quadril_x = 0.0
+			c.ombro_cai = 0.0
+			c._liga()
+			if geral and not pernas: Membros.pernas(c)
+			elif geral:      # a bacia da calça, atrás da barra do casaco
+				var q := c.qu + 0.02
+				var bacia := func(desce: float) -> String:
+					return Svg.curva(PackedVector2Array([Vector2(-c.ci - 0.06, c.y(0.29)), Vector2(-q, c.y(0.375)), Vector2(-q, c.y(0.44) + desce), Vector2(-0.3, c.y(0.475) + desce), Vector2(0, c.y(0.462) + desce), Vector2(0.3, c.y(0.475) + desce), Vector2(q, c.y(0.44) + desce), Vector2(q, c.y(0.375)), Vector2(c.ci + 0.06, c.y(0.29))]), true, 0.1)
+				_lisa(c, bacia.call(0.0), bacia.call(1.8), c.c2, c.material_da_calca(), 0.72)
+				c.s.molde.limites = c.s.molde.limites.expand(Vector2(0, c.y(0.475) + 1.6))
+			c._meio(false)
+			c._reserva(0)
+			c._ilumina()
+		_: membro(c, tipo, l)
+
+
+static func _prova(s: Svg, f: Dictionary, roupa: String) -> Corpo:
+	return Corpo.new(s, f, {"roupa": roupa, "fino": true, "pose": "parado", "expr": "charme"})
 
 
 ## Gera as peças do personagem no worker, sem nós ou texturas da GPU.
@@ -99,14 +234,10 @@ static func montar(d: Dictionary, q: Array, i: int, w: int, cores: Array, luz: S
 			var folha := Svg.new()
 			var boneco: Corpo = Quadro._figura(folha, dados, q, i, "", w, luz, dir)
 			var area: Rect2 = CAIXAS[tipo]
-			match tipo:
-				"costas": boneco._tras()
-				"tronco":
-					if geral and not r.pernas: boneco._pernas()
-					boneco._pescoco()
-					boneco._tronco()
-					if not geral: area.size.y = 7.0
-				_: membro(boneco, tipo, -1.0 if nome.ends_with("_e") else 1.0)
+			if tipo == "tronco" and not geral: area.size.y = 7.0
+			boneco.vista = area
+			boneco.malha_corpo = clampf(minf(esc, 104.0) * 0.5, 9.0, 26.0)
+			_peca(boneco, tipo, -1.0 if nome.ends_with("_e") else 1.0, geral, r.pernas)
 			var folha_pronta := _folha(folha, area, minf(esc, 104.0), d, cores, luz, dir, false)
 			if folha_pronta: pecas[nome] = folha_pronta
 	return r
