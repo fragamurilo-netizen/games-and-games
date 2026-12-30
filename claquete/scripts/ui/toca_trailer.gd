@@ -1021,6 +1021,7 @@ func _comandos() -> Control:
 		for i in range(1, cortes.size()): linha.draw_rect(Rect2(w * ini[i] / total, y - 5, 1, 10), Color(0, 0, 0, 0.7) if ini[i] < t else Color(1, 1, 1, 0.35))
 		linha.draw_circle(Vector2(w * t / maxf(total, 0.01), y), 7, Color.WHITE, true, -1, true))
 	linha.gui_input.connect(func(e):
+		if e is InputEventMouseButton and e.pressed: Dedo.preso = true
 		if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or (e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT): volta(total * clampf(e.position.x / linha.size.x, 0, 1)))
 	var l := Ui.linha([Ui.bot_ic("play", func(): pausa() if tocando else toca(), "Tocar e parar"), Ui.bot_ic("repetir", func(): volta(0.0); toca(), "Do começo"), linha], 8)
 	if not _copia_cortada and cortes.any(func(p):return p.get("fx",{}).get("tipo","") in ["sangue","nudez","gore"]):

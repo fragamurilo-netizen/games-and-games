@@ -42,9 +42,57 @@ static func arruma(poe: Callable, dados: Dictionary, ano: int, est: Dictionary, 
 	return ed
 
 
-static func _comandos(barra: HBoxContainer, ed: EditorFundador, q: Espelho, est: Dictionary, escreve: Callable) -> void:
+## No celular: espelho e comandos lado a lado, parados em cima, e a mesa para rolar embaixo. Devolve [alto, mesa].
+static func em_pe(dados: Dictionary, ano: int, est: Dictionary, abas := []) -> Array:
+	var q := Espelho.novo(dados, ano)
+	q.passo = est.get("passo", 0)
+	var moldura := PanelContainer.new()
+	var s := Ui.caixa(Color("2a1016"), 10, 4, Color("c99a5c"))
+	s.set_border_width_all(3)
+	moldura.add_theme_stylebox_override("panel", s)
+	moldura.custom_minimum_size = Vector2(176, 204)
+	moldura.add_child(q)
+	var nome := Ui.tit("", 23, Color("fff3df"))
+	nome.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	nome.max_lines_visible = 2
+	nome.add_theme_constant_override("line_spacing", -5)
+	var linha := Ui.rot("", 14, Color("e8cfae"), false, true)
+	linha.max_lines_visible = 2
+	var ed := EditorFundador.novo(dados, ano, est, abas)
+	ed.fichas = MarginContainer.new()
+	ed.fichas.set_meta("largo", true)
+	var barra := Ui.coluna([], 6)
+	var escreve := func():
+		var tipo: String = dados.get("arquetipo", "")
+		nome.text = dados.artistico.strip_edges() if dados.artistico.strip_edges() else dados.civil
+		linha.text = "%d anos em %d, %s" % [q.idade(), ano + q.passo * 20, String(Vivencia.ARQUETIPOS[tipo][0] if Vivencia.ARQUETIPOS.has(tipo) else dados.profissao).to_lower()]
+	var monta := func():
+		Ui.limpar(barra)
+		var l := Ui.linha([], 0)
+		_comandos(l, ed, q, est, escreve)
+		var fs := l.get_children()
+		for f in fs: l.remove_child(f)
+		barra.add_child(fs[1])
+		barra.add_child(fs[0])
+		barra.add_child(Ui.linha([fs[2], fs[3]], 8))
+		l.free()
+	ed.mudou.connect(func():
+		q.mostra()
+		escreve.call())
+	ed.olha.connect(func(modo):
+		if q.modo == modo: return
+		q.modo = modo
+		q.mostra()
+		monta.call())
+	ed.lembrou.connect(monta)
+	escreve.call()
+	monta.call()
+	return [Ui.como_esta(Ui.linha([moldura, Ui.cresce(Ui.coluna([nome, linha, barra], 5))], 12)), ed]
+
+
+static func _comandos(barra: BoxContainer, ed: EditorFundador, q: Espelho, est: Dictionary, escreve: Callable) -> void:
 	Ui.limpar(barra)
-	barra.add_child(Ui.escolha(["Agora", "+20 anos", "+40 anos"], q.passo, func(i):
+	barra.add_child(Ui.escolha(["Agora", "+20", "+40"] if Ui.cel else ["Agora", "+20 anos", "+40 anos"], q.passo, func(i):
 		est.passo = i
 		q.passo = i
 		q.mostra()
@@ -95,16 +143,21 @@ static func abrir(j) -> SalaPintada:
 	var d: Dictionary = m.fundador.duplicate(true)
 	d.idade = m.ano() - int(d.nasc)
 	var sala := SalaPintada.abrir(j, "espelho")
-	var ed := arruma(sala.poe, d, m.ano(), {"aba_pessoa": "visuais"}, EditorFundador.DO_VISUAL)
-	sala.painel(Ui.painel(ed, 18, Ui.PAINEL), 748, 22, -20, -84)
-	sala.tecla = func(e): return tecla(ed, e)
-	sala.pe([Ui.bot("Deixar como está", j._fecha_camada), Ui.rot("Mudar é de graça e vale a partir da próxima foto. Atores e críticos vão notar.", 14, Ui.CINZA), Ui.espaco(), Ui.bot("Usar este visual", func():
+	var usa := func():
 		Fundador.mudar_visual(m, Visual.de(d))
 		Sons.toque("entra")
 		m.salvar()
 		j._fecha_camada()
 		j.atualizar()
-		j.avisar("Visual novo. As próximas fotos já saem assim."), true)])
+		j.avisar("Visual novo. As próximas fotos já saem assim.")
+	if Ui.cel:
+		var x := em_pe(d, m.ano(), {"aba_pessoa": "visuais"}, EditorFundador.DO_VISUAL)
+		sala.em_pe("Seu visual", "Mudar é de graça e vale a partir da próxima foto.", Ui.painel(x[1], 12), [Ui.bot("Usar este visual", usa, true)], Ui.coluna([Ui.margem(x[0], Cel.MARGEM, 0, Cel.MARGEM, 0), x[1].fichas], 8))
+		return sala
+	var ed := arruma(sala.poe, d, m.ano(), {"aba_pessoa": "visuais"}, EditorFundador.DO_VISUAL)
+	sala.painel(Ui.painel(ed, 18, Ui.PAINEL), 748, 22, -20, -84)
+	sala.tecla = func(e): return tecla(ed, e)
+	sala.pe([Ui.bot("Deixar como está", j._fecha_camada), Ui.rot("Mudar é de graça e vale a partir da próxima foto. Atores e críticos vão notar.", 14, Ui.CINZA), Ui.espaco(), Ui.bot("Usar este visual", usa, true)])
 	return sala
 
 
@@ -115,10 +168,7 @@ static func historia(j) -> SalaPintada:
 	d.idade = m.ano() - int(d.nasc)
 	d.merge({"tracos": [], "capitulos": {}, "dupla": {"nome": "", "oficio": "direcao", "sexo": "F"}})
 	var sala := SalaPintada.abrir(j, "espelho")
-	var ed := arruma(sala.poe, d, m.ano(), {"aba_pessoa": "historia"}, ["historia", "jeito"])
-	sala.painel(Ui.painel(ed, 18, Ui.PAINEL), 748, 22, -20, -84)
-	sala.tecla = func(e): return tecla(ed, e)
-	sala.pe([Ui.bot("Agora não", j._fecha_camada), Ui.rot("Dá para contar uma vez. Daqui em diante, cada escolha pesa na carreira.", 14, Ui.CINZA), Ui.espaco(), Ui.bot("É a minha história", func():
+	var conta := func():
 		if d.tracos.is_empty() and d.capitulos.values().all(func(x): return str(x) == ""):
 			j.avisar("Escolha pelo menos um traço ou um capítulo.")
 			return
@@ -127,5 +177,13 @@ static func historia(j) -> SalaPintada:
 		m.salvar()
 		j._fecha_camada()
 		j.atualizar()
-		j.avisar("Sua história está no álbum."), true)])
+		j.avisar("Sua história está no álbum.")
+	if Ui.cel:
+		var x := em_pe(d, m.ano(), {"aba_pessoa": "historia"}, ["historia", "jeito"])
+		sala.em_pe("Sua história", "Dá para contar uma vez. Cada escolha pesa na carreira.", Ui.painel(x[1], 12), [Ui.bot("É a minha história", conta, true)], Ui.coluna([Ui.margem(x[0], Cel.MARGEM, 0, Cel.MARGEM, 0), x[1].fichas], 8))
+		return sala
+	var ed := arruma(sala.poe, d, m.ano(), {"aba_pessoa": "historia"}, ["historia", "jeito"])
+	sala.painel(Ui.painel(ed, 18, Ui.PAINEL), 748, 22, -20, -84)
+	sala.tecla = func(e): return tecla(ed, e)
+	sala.pe([Ui.bot("Agora não", j._fecha_camada), Ui.rot("Dá para contar uma vez. Daqui em diante, cada escolha pesa na carreira.", 14, Ui.CINZA), Ui.espaco(), Ui.bot("É a minha história", conta, true)])
 	return sala

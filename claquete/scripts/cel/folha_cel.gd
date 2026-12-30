@@ -170,8 +170,7 @@ func _mede() -> void:
 
 
 func teclado() -> float:
-	if not DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD): return 0.0
-	return DisplayServer.virtual_keyboard_get_height() * size.y / maxf(1.0, get_window().size.y)
+	return Cel.teclado(self)
 
 
 var _tec := 0.0

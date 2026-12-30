@@ -44,7 +44,46 @@ static func nova(opt_: Dictionary, criacao_: Dictionary, onde_: Dictionary, bati
 	return x
 
 
+## No celular: as quatro maquetes de duas em duas, os três papéis numa fileira que corre, os carimbos e o contrato, tudo na mesma rolagem.
+func em_pe() -> Control:
+	_cria()
+	for x in _modelos.values() + _papeis.values() + [_carimbos, _cartao, _folha]: remove_child(x)
+	var g := Ui.grade(2, [], 8)
+	for k in _modelos:
+		var m: Modelo = _modelos[k]
+		var w: float = {"sala": 104.0, "independente": 132.0, "medio": 150.0, "gigante": 172.0}[k]
+		var c := Control.new()
+		c.custom_minimum_size = Vector2(150, 176)
+		c.add_child(m)
+		c.resized.connect(func(): m.assenta(Vector2(c.size.x * 0.5, c.size.y - 52.0), w / m.larg))
+		g.add_child(Ui.cresce(c))
+	Ui.como_esta(g)
+	var papeis := Ui.linha([], 10)
+	for k in _papeis:
+		var p: Papel = _papeis[k]
+		var c := Control.new()
+		c.custom_minimum_size = Vector2(164, 236)
+		c.mouse_filter = MOUSE_FILTER_PASS
+		c.add_child(p)
+		p.poe(Rect2(1, 14, 162, 214), 0.0)
+		papeis.add_child(c)
+	_carimbos.custom_minimum_size.y = 104
+	_carimbos.size_flags_horizontal = SIZE_EXPAND_FILL
+	return Ui.coluna([_cab("O tamanho"), g, _cab("O dinheiro"), InicioCel.de_lado(papeis), _cab("O selo da casa"), _carimbos, _cartao, _cab("O contrato"), _folha], 8)
+
+
+func _cab(t: String) -> Control:
+	return Ui.margem(Ui.sombreia(Ui.fixa(Ui.tit(t, 24), Color("fff3df"))), 2, 6, 0, 0)
+
+
 func _ready() -> void:
+	if Ui.cel: return
+	_cria()
+	resized.connect(_arruma)
+	_arruma()
+
+
+func _cria() -> void:
 	var tom := Shader.new()   # a maquete não escolhida fica em papelão cru
 	tom.code = "shader_type canvas_item;\nuniform float cor = 1.0;\nvoid fragment() {\n\tfloat l = dot(COLOR.rgb, vec3(0.3, 0.55, 0.15));\n\tvec3 p = mix(vec3(0.36, 0.29, 0.23), vec3(0.93, 0.86, 0.74), smoothstep(0.04, 0.9, l));\n\tCOLOR.rgb = mix(p, COLOR.rgb, cor);\n}"
 	for k in MODELOS:
@@ -76,8 +115,6 @@ func _ready() -> void:
 	_folha.minimum_size_changed.connect(_encolhe, CONNECT_DEFERRED)
 	add_child(_folha)
 	_escreve()
-	resized.connect(_arruma)
-	_arruma()
 	dados()
 
 
@@ -106,6 +143,7 @@ func _arruma() -> void:
 
 
 func _encolhe() -> void:
+	if Ui.cel: return
 	_folha.size = Vector2(_larg, _alto)
 	_cartao.size = _pequeno
 
@@ -136,7 +174,7 @@ func _mostra_selo(k: String) -> void:
 	Ui.limpar(_cartao)
 	var id: String = k if k else opt.selo
 	if id == "":
-		_cartao.add_child(Ui.coluna([Pecas.maquina_forte("O selo da casa", 16), Pecas.maquina("Que filmes só ela faria? Passe pelos carimbos para ler cada promessa. Também dá para decidir depois, em Meu selo.", 13, CINZA)], 4))
+		_cartao.add_child(Ui.coluna([Pecas.maquina_forte("O selo da casa", 16), Pecas.maquina("Que filmes só ela faria? %s para ler cada promessa. Também dá para decidir depois, em Meu selo." % ("Toque nos carimbos" if Ui.cel else "Passe pelos carimbos"), 13, CINZA)], 4))
 		return
 	var d: Dictionary = Selo.MANIFESTOS[id]
 	var c := Color(d.cor).darkened(0.34)
@@ -181,6 +219,7 @@ func _rico(tam := 14) -> RichTextLabel:
 func _item(n: int, c: Control) -> void:
 	var r := Ui.larg(Ui.fixa(Pecas.maquina_forte("%d." % n, 15, VERMELHO), VERMELHO), 22)
 	r.size_flags_vertical = SIZE_SHRINK_BEGIN
+	if Ui.cel: c.set_meta("cel_quer", 240.0)
 	_corpo.add_child(Ui.linha([r, Ui.cresce(c)], 4))
 
 
@@ -388,7 +427,7 @@ class Modelo extends Button:
 			draw_set_transform(o + Vector2(0, 8), 0.0, Vector2(1.0, 0.46))
 			for i in 10: draw_circle(Vector2.ZERO, w * (0.82 - i * 0.05), Color(1.0, 0.82, 0.5, 0.030 * _v), true, -1, true)
 			draw_set_transform(Vector2.ZERO)
-		var pw := maxf(minf(w, 190.0), 150.0)
+		var pw := maxf(minf(w, 190.0), 172.0 if Ui.cel else 150.0)
 		var q := Rect2((size.x - pw) * 0.5, size.y - 46.0, pw, 42.0)
 		draw_rect(Rect2(q.position + Vector2(3, 5), q.size), Color(0.05, 0.02, 0.0, 0.42))
 		var cor := Color("a98548").lerp(Color("f0cd84"), _v)

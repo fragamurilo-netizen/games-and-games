@@ -39,8 +39,7 @@ static func novo(j) -> PainelLia:
 
 ## O teclado do celular empurra o campo de pedido para cima.
 func _process(_dt: float) -> void:
-	if not Ui.cel or not visible or not DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD): return
-	offset_bottom = -DisplayServer.virtual_keyboard_get_height() * get_parent_area_size().y / maxf(1.0, get_window().size.y)
+	if Ui.cel and visible: offset_bottom = -Cel.teclado(self)
 
 
 func abre() -> void:

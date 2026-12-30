@@ -50,6 +50,24 @@ static func mede(janela: Window) -> void:
 	pe = clampf((px.y - r.end.y) / k, 0.0, 40.0)
 
 
+## Altura do teclado do celular, em pontos de desenho. No computador, "teclado_falso" serve para testar.
+static var teclado_falso := 0.0
+static func teclado(c: Control) -> float:
+	if teclado_falso > 0.0: return teclado_falso
+	if not DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD): return 0.0
+	return DisplayServer.virtual_keyboard_get_height() * c.get_viewport_rect().size.y / maxf(1.0, c.get_window().size.y)
+
+
+## Quanto a tela inteira precisa subir para o campo que está sendo escrito não ficar atrás do teclado.
+static func sobe(jogo: Control) -> float:
+	var t := teclado(jogo)
+	if t <= 0.0: return 0.0
+	var foco := jogo.get_viewport().gui_get_focus_owner()
+	if not (foco is LineEdit or foco is TextEdit): return 0.0
+	var fim := foco.get_global_rect().end.y - jogo.position.y
+	return clampf(jogo.get_viewport_rect().size.y - t - 14.0 - fim, -t, 0.0)
+
+
 ## Tremor curto que confirma um comando importante.
 static func treme(ms := 14) -> void:
 	if OS.has_feature("mobile"): Input.vibrate_handheld(ms, 0.35)
@@ -271,3 +289,13 @@ static func _grade(g: GridContainer, w: float) -> void:
 		if not c is Control: continue
 		if c is PanelContainer and c.size_flags_horizontal == Control.SIZE_FILL: c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cabe(c, maxf(cada, quer(c)) if g.columns > 1 else w)
+
+
+## Leva ao começo a rolagem que segura este nó, para uma aba nova não abrir pela metade.
+static func ao_topo(no: Node) -> void:
+	var p := no.get_parent() if no.is_inside_tree() else null
+	while p:
+		if p is ScrollContainer:
+			p.scroll_vertical = 0
+			return
+		p = p.get_parent()

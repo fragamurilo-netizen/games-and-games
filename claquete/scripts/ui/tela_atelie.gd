@@ -292,6 +292,7 @@ func _mexe(ev: InputEvent) -> void:
 				_pega = _sob(ev.position)
 				_de = ev.position
 				if Ui.cel and _pega != "":
+					Dedo.preso = true
 					_folha.accept_event()
 					_ultimo = _pega
 					_botoes_mira.call_deferred()

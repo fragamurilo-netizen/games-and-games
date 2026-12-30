@@ -723,6 +723,7 @@ class Fader extends Control:
 		var t := _trilho()
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 			_pega = e.pressed
+			Dedo.preso = _pega
 			grab_focus()
 			if not e.pressed: Sons.toque("entra")
 		if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: muda(valor + (5 if e.button_index == MOUSE_BUTTON_WHEEL_UP else -5))

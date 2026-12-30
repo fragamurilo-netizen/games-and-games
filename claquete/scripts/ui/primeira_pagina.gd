@@ -73,7 +73,7 @@ func _ready() -> void:
 	c.add_child(Ui.linha([_txt("Ano %d" % maxi(1, ano - 1918), 12, APAGADA, "PlayfairDisplay", false), Ui.espaco(), _txt(t.preco if impresso and t.preco else "Edição impressa", 12, APAGADA, "PlayfairDisplay", false)]))
 	var tam := 50
 	var f: Font = load("res://assets/fontes/%s.ttf" % fonte)
-	while tam > 24 and f.get_string_size(nome, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > 364.0: tam -= 1
+	while tam > 24 and f.get_string_size(nome, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > (330.0 if Ui.cel else 364.0): tam -= 1
 	var cab := _txt(nome, tam, TINTA, fonte, false)
 	cab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	c.add_child(cab)

@@ -49,6 +49,8 @@ var d := {}
 var ano := 2027
 var est := {}
 var so := []                    ## abas à vista; vazio mostra todas
+var fichas: Control             ## no celular, onde as abas ficam paradas enquanto o resto rola
+var _na_aba := ""
 var _rola: ScrollContainer
 var _pedido := false
 
@@ -98,9 +100,21 @@ func _monta() -> void:
 		Sons.toque("passa")
 		_monta())
 	for b in guias.get_children(): b.add_theme_font_size_override("font_size", 15)
-	add_child(guias)
+	if fichas:
+		Ui.limpar(fichas)
+		fichas.add_child(guias)
+	else: add_child(guias)
 	var c: Control = call("_" + aba)
 	var fixo: Control = c.get_meta("fixo") if c.has_meta("fixo") else null
+	if Ui.cel:
+		if fixo: add_child(fixo)
+		add_child(Ui.cresce(c))
+		if c.has_meta("pe"): add_child(c.get_meta("pe"))
+		var chave := aba + str(est.get("sub_" + aba, ""))
+		if chave != _na_aba: Cel.ao_topo(self)
+		_na_aba = chave
+		olha.emit.call_deferred(_vista(aba))
+		return
 	if fixo: add_child(fixo)
 	_rola = Ui.rola(c)
 	_rola.name = aba + str(est.get("sub_" + aba, ""))
@@ -235,6 +249,7 @@ static func estudo(dados: Dictionary, idade: int) -> Control:
 
 ## Miniatura desenhada pelo motor com a cara de quem está sendo criado.
 func _amostra(tex: Texture2D, tam: Vector2, txt: String, sim: bool, acao: Callable, fundo := Color("4a2430")) -> Control:
+	if Ui.cel and tam.x > 106.0 and tam.x < 135.0: tam *= 106.0 / tam.x   # três por fileira
 	var q := PanelContainer.new()
 	q.add_theme_stylebox_override("panel", Ui.caixa(fundo, 4, 0))
 	q.custom_minimum_size = tam
@@ -359,14 +374,14 @@ func _cartao(icone: String, titulo: String, frase: String, lista: Array, sim: bo
 	if lista: v.add_child(Ui.efeitos(lista))
 	var p := Ui.clicavel(v, acao, sim, 8, Color(Ui.PAINEL2, 0.85))
 	if lista: p.tooltip_text = "\n".join(lista.map(func(x): return x[2] if x.size() > 2 else x[0]))
-	if alto > 0.0: p.custom_minimum_size.y = alto
+	if alto > 0.0 and not Ui.cel: p.custom_minimum_size.y = alto
 	return Ui.cresce(p)
 
 
 # ---------------------------------------------------------------- começo: pontos de partida
 
 func _comeco() -> Control:
-	var sub := _subguias("comeco", [["tipos", "Quem é você?"], ["visuais", "Visuais prontos"], ["guardados", "Meus visuais"]], "tipos")
+	var sub := _subguias("comeco", [["tipos", "Quem é você?"], ["visuais", "Prontos" if Ui.cel else "Visuais prontos"], ["guardados", "Meus" if Ui.cel else "Meus visuais"]], "tipos")
 	match est.get("sub_comeco", "tipos"):
 		"visuais":
 			var v := _prontos()
@@ -376,7 +391,8 @@ func _comeco() -> Control:
 			var v := _guardados()
 			v.set_meta("fixo", sub)
 			return v
-	var g := Ui.grade(4, [], 10)
+	var g := Ui.grade(2 if Ui.cel else 4, [], 10)
+	if Ui.cel: Ui.como_esta(g)
 	for k in Vivencia.ARQUETIPOS:
 		var A: Array = Vivencia.ARQUETIPOS[k]
 		var sim: bool = d.get("arquetipo", "") == k
@@ -637,7 +653,7 @@ func _corpo() -> Control:
 		var alt := roundf(base + p[1])
 		var medidas := {"altura": alt, "peso": roundf(p[2] * pow(alt / 100.0, 2.0)), "musculo": p[3]}
 		var sim: bool = absf(d.ficha.altura - alt) < 1.0 and absf(d.ficha.peso - medidas.peso) < 1.0
-		fila.add_child(_amostra(Espelho.corpo(_ficha(medidas), _idade(), d.roupa), Vector2(80, 300), p[0], sim, func(): _escolheu(func(): d.ficha.merge(medidas, true))))
+		fila.add_child(_amostra(Espelho.corpo(_ficha(medidas), _idade(), d.roupa), Vector2(78, 150) if Ui.cel else Vector2(80, 300), p[0], sim, func(): _escolheu(func(): d.ficha.merge(medidas, true))))
 	var g := Ui.grade(2, [], 13)
 	g.add_theme_constant_override("h_separation", 22)
 	for x in [["altura", "Altura", 140, 215, 1, " cm"], ["peso", "Peso", 42, 145, 1, " kg"], ["fem", "Silhueta", 0.0, 1.0], ["musculo", "Musculatura", 0.0, 1.0], ["dorso", "Ombros"], ["busto", "Busto e tórax"],

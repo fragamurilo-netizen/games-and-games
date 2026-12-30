@@ -87,7 +87,9 @@ func _ready() -> void:
 		if a.begins_with("--"):
 			var kv := a.substr(2).split("=", true, 1)
 			args[kv[0]] = kv[1] if kv.size() > 1 else "1"
-	if Cel.vale(args): Cel.liga(get_window(), args)
+	if Cel.vale(args):
+		Cel.liga(get_window(), args)
+		Dedo.liga(self)
 	theme = Ui.tema()
 	if args.has("tool"):
 		get_tree().quit(await load("res://scripts/ferramentas/ferramentas.gd").new().rodar(args.tool, args, self))
@@ -176,6 +178,10 @@ func _unhandled_key_input(e: InputEvent) -> void:
 
 ## O botão Voltar do celular: fecha o que está por cima, depois a tela, e só no começo abre a pausa.
 func recua() -> void:
+	var soltas := find_children("*", "FolhaCel", true, false).filter(func(f): return f._solta and not f.is_queued_for_deletion())
+	if soltas:
+		soltas[-1].fecha()
+		return
 	if m == null:
 		if is_instance_valid(camada) and camada.visible: _fecha_camada()
 		elif get_child_count() and get_child(0).has_method("recua"): get_child(0).recua()
@@ -574,6 +580,7 @@ func pular() -> void:
 
 
 func _process(dt: float) -> void:
+	if Ui.cel: position.y = Cel.sobe(self)
 	if m == null or lote == null or not is_instance_valid(lote):
 		return
 	if veloc > 0 and not camada.visible:

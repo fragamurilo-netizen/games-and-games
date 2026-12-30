@@ -57,10 +57,30 @@ func _cria() -> void:
 	tela.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	tela.tooltip_text = "Clique para repetir a abertura"
 	tela.gui_input.connect(func(e): if Ui.tocou(e): tela.repetir())
-	esquerda = Ui.painel(_letreiro(), 16)
-	direita = Ui.painel(_cabine(), 16)
-	mesa = Ui.painel(Control.new(), 14)
+	if not Ui.cel:
+		esquerda = Ui.painel(_letreiro(), 16)
+		direita = Ui.painel(_cabine(), 16)
+	mesa = Ui.painel(Control.new(), 12 if Ui.cel else 14)
+	if Ui.cel: _fichas = MarginContainer.new()
 	_monta()
+
+
+var _fichas: MarginContainer
+## No celular: a tela, os comandos e as abas ficam parados em cima, e só as opções rolam.
+func fixos_cel() -> Array:
+	var quadro := AspectRatioContainer.new()
+	quadro.ratio = 16.0 / 9.0
+	quadro.custom_minimum_size.y = 204
+	quadro.add_child(tela)
+	_volta = Ui.bot_ic("desfaz", desfaz, "Desfazer", 18)
+	_refaz = Ui.bot_ic("refaz", refaz, "Refazer", 18)
+	_botoes()
+	_fichas.set_meta("largo", true)
+	return [Ui.como_esta(quadro), Ui.como_esta(Ui.linha([_volta, _refaz, Ui.cresce(Ui.bot_ic("play", _repete, "Passa do começo, com som", 17, "Passar")), Ui.cresce(Ui.bot_ic("dado", sorteia, "O que estiver preso fica como está", 17, "Sortear"))], 8)), _fichas]
+
+
+func _aba_letreiro() -> void:
+	_miolo.add_child(_letreiro())
 
 
 const NA_SALA := Rect2(446, 98, 1028, 578)      ## a tela pintada na sala de cinema
@@ -73,6 +93,16 @@ static func abrir(j, usar: Callable) -> SalaPintada:
 	var sala := SalaPintada.abrir(j, "projecao")
 	var o := OficinaMarca.nova(x, func(): return m.estudio.nome, {"ano": int(x.desde) if int(x.desde) else m.ano0})
 	o.pais = m.estudio.get("pais", "US")
+	if Ui.cel:
+		var f := o.fixos_cel()
+		for i in 2: f[i] = Ui.margem(f[i], Cel.MARGEM, 0, Cel.MARGEM, 0)
+		sala.em_pe("A marca da casa", "Abre os próximos filmes. Os já lançados guardam a da época.", o.mesa, [Ui.bot("Usar esta marca", func():
+			Sons.toque("entra")
+			j._fecha_camada()
+			usar.call(o.marca()), true)], Ui.coluna(f, 8))
+		o.visible = false
+		sala.pagina.add_child(o)
+		return sala
 	sala.pagina.add_child(o)
 	sala.poe(o.tela, NA_SALA)
 	sala.painel(o.esquerda, 20, 20, 344, 562)
@@ -100,6 +130,9 @@ func _letreiro() -> Control:
 	v.add_child(Ui.rot("Como fica por aí", 14, Ui.CINZA, true))
 	_prova = Ui.coluna([], 8)
 	v.add_child(Ui.enche(_prova))
+	if Ui.cel:
+		_provas()
+		return v
 	_volta = Ui.bot_ic("desfaz", desfaz, "Desfazer a última escolha (Ctrl Z)", 17)
 	_refaz = Ui.bot_ic("refaz", refaz, "Refazer (Ctrl Y)", 17)
 	_botoes()
@@ -110,6 +143,7 @@ func _letreiro() -> Control:
 
 ## O logotipo nas situações em que ele costuma falhar: miúdo, sobre papel e numa cor só.
 func _provas() -> void:
+	if not is_instance_valid(_prova): return
 	Ui.limpar(_prova)
 	var m := marca()
 	var l1 := Ui.linha([Emblema.ficha(m, 62), Emblema.ficha(m, 40), Emblema.ficha(m, 26)], 9)
@@ -148,6 +182,7 @@ func _cabine() -> Control:
 
 
 func _legenda() -> void:
+	if not is_instance_valid(_ab_nome): return
 	var a: Array = Abertura.LISTA.get(d.abertura, Abertura.LISTA.nascer)
 	_ab_nome.text = a[0]
 	_ab_txt.text = a[1]
@@ -169,6 +204,9 @@ func _monta() -> void:
 	var aba: String = est.get("aba_marca", "ideias")
 	Ui.limpar(mesa)
 	_miolo = MarginContainer.new()
+	if Ui.cel:
+		_monta_cel(aba)
+		return
 	_dica = Ui.corta(Ui.rot(DICAS[aba], 14, Ui.CINZA))
 	_dica.size_flags_vertical = SIZE_SHRINK_CENTER
 	var topo := Ui.linha([Ui.guias(ABAS, aba, func(v): est.aba_marca = v; Sons.toque("passa"); _monta()), Ui.cresce(_dica)], 16)
@@ -183,7 +221,26 @@ func _monta() -> void:
 	call("_aba_" + aba)
 
 
+func _monta_cel(aba: String) -> void:
+	Ui.limpar(_fichas)
+	_fichas.add_child(Ui.guias(ABAS + [["letreiro", "Lema e provas"]], aba, func(v):
+		est.aba_marca = v
+		Sons.toque("passa")
+		_monta()
+		Cel.ao_topo(mesa)))
+	var topo := Ui.linha([Ui.cresce(Ui.rot(DICAS.get(aba, "O lema, o ano de fundação e como a marca fica fora da tela."), 14, Ui.CINZA, false, true))], 10)
+	if aba == "ideias": topo.add_child(Ui.bot_ic("dado", func(): _novas_ideias(); est.das_ideias = "acaso"; _monta(), "Propostas novas para o mesmo nome", 17))
+	elif aba != "letreiro":
+		var presos: Dictionary = est.get_or_add("presos", {})
+		var b := Ui.bot_ic("cadeado", func(): presos[aba] = not presos.get(aba, false); _monta(), "Preso, o sorteio não mexe em %s" % NA_FRASE[aba], 17)
+		Ui.marca(b, presos.get(aba, false))
+		topo.add_child(b)
+	mesa.add_child(Ui.coluna([Ui.como_esta(topo), _miolo], 10))
+	call("_aba_" + aba)
+
+
 func _peca(m: Dictionary, txt: String, sim: bool, acao: Callable, tam: Vector2, so := "") -> Control:
+	if Ui.cel: tam *= (160.0 if tam.x > 140.0 else (104.0 if tam.x > 104.0 else tam.x)) / tam.x   # duas ou três por fileira
 	var c := Marca.completa(m)
 	var caixa := PanelContainer.new()
 	caixa.add_theme_stylebox_override("panel", Ui.caixa(Color(c.cores[0]), 4, 7))
@@ -201,6 +258,10 @@ func _peca(m: Dictionary, txt: String, sim: bool, acao: Callable, tam: Vector2, 
 
 func _fila(itens: Array, sep := 6) -> void:
 	var f := Ui.fluxo(itens, sep)
+	if Ui.cel:
+		f.alignment = FlowContainer.ALIGNMENT_CENTER
+		_miolo.add_child(f)
+		return
 	var r := Ui.rola(f)
 	r.set_meta("nome", "mesa")
 	_miolo.add_child(r)
@@ -334,7 +395,7 @@ func _aba_cores() -> void:
 	var guarda := _miolo
 	_miolo = MarginContainer.new()
 	_fila(v)
-	guarda.add_child(Ui.linha([Ui.enche(_miolo), livres], 16))
+	guarda.add_child(Ui.coluna([_miolo, livres], 14) if Ui.cel else Ui.linha([Ui.enche(_miolo), livres], 16))
 	_miolo = guarda
 
 
@@ -368,7 +429,7 @@ func _aba_abertura() -> void:
 		var a := Abertura.nova(x, false)
 		a.tocando = false
 		a.t = quando
-		a.custom_minimum_size = Vector2(170, 95)
+		a.custom_minimum_size = Vector2(160, 90) if Ui.cel else Vector2(170, 95)
 		var l := Ui.ao_lado(Ui.corta(Ui.rot(lista[k][0] if lista[k] is Array else lista[k], 12, Ui.TINTA if sim else Ui.CINZA, sim)), HORIZONTAL_ALIGNMENT_CENTER)
 		var p := Ui.clicavel(Ui.coluna([a, l], 3), acao, sim, 5)
 		p.tooltip_text = lista[k][1] if lista[k] is Array else lista[k]

@@ -44,6 +44,7 @@ static func nova(estado: Dictionary, prende: Callable, acao := Callable(), ano_f
 
 
 func _ready() -> void:
+	if Ui.cel: return
 	_monta_fichario()
 	_calendario = Calendario.novo(est, fixa, _muda_ano)
 	add_child(_calendario)
@@ -61,6 +62,66 @@ func _ready() -> void:
 	resized.connect(_arruma)
 	_arruma()
 	_dados()
+
+
+## No celular: a cidade escolhida, o postal com o carimbo, o calendário e a ficha, um embaixo do outro. O mapa fica parado em cima.
+func em_pe(dono: Control, jogo) -> Control:
+	if not est.has("pinos"): est.pinos = []
+	mapa = Mapa.novo(330)
+	mapa.papel = true
+	mapa.titulo = ""
+	mapa.clique = func(iso): if iso in Sedes.paises(): escolher(Sedes.inicial(iso))
+	_troca = Ui.clicavel(Ui.linha([], 10), func(): _lista(dono, jogo), false, 12, Ui.PAINEL)
+	_calendario = Calendario.novo(est, fixa, _muda_ano)
+	_postais = Control.new()
+	_postais.mouse_filter = MOUSE_FILTER_IGNORE
+	_postais.custom_minimum_size.y = 236
+	_corpo = Ui.coluna([], 9)
+	_ficha = Pecas.folha(_corpo, 15)
+	_selo = Control.new()
+	_selo.mouse_filter = MOUSE_FILTER_IGNORE
+	_selo.draw.connect(_carimba)
+	_selo.position = Vector2(312, 182)
+	_postais.add_child(_selo)
+	var c := Ui.coluna([_troca, _postais, Ui.espaco(8), _calendario, Ui.espaco(2), _ficha], 8)
+	c.ready.connect(_dados)
+	return c
+
+
+var _troca: Control
+func _lista(dono: Control, jogo) -> void:
+	var bs := []
+	var folha: FolhaCel
+	var q := LineEdit.new()
+	q.placeholder_text = "Procurar cidade ou país"
+	q.clear_button_enabled = true
+	var l := Ui.coluna([], 4)
+	var c := Ui.coluna([q, l], 10)
+	folha = FolhaCel.sobre(dono, jogo, "Onde abrir as portas", c)
+	var ids: Array = Sedes.cidades().keys()
+	ids.sort_custom(func(a, b): return (a.begins_with(Sedes.REGIONAIS) as int) * 2 + int(Banco.simples(_nome(a)) > Banco.simples(_nome(b))) < (b.begins_with(Sedes.REGIONAIS) as int) * 2 + int(Banco.simples(_nome(b)) > Banco.simples(_nome(a))))
+	var regiao := false
+	for id in ids:
+		if id.begins_with(Sedes.REGIONAIS) and not regiao:
+			regiao = true
+			l.add_child(Ui.margem(Ui.rot("Um país inteiro", 15, Ui.CINZA, true), 4, 10, 0, 2))
+		var iso: String = Sedes.cidades()[id].iso
+		var x := Ui.clicavel(Ui.linha([Bandeira.no(iso, 18), Ui.cresce(Ui.rot(_nome(id), 17, Ui.TINTA, true)), Ui.rot("" if regiao else Banco.pais(iso), 14, Ui.CINZA)], 11), func():
+			escolher(id)
+			folha.fecha(), id == est.cidade, 11, Color(Ui.PAINEL2, 0.55))
+		bs.append([x, Banco.simples(_nome(id) + " " + Banco.pais(iso))])
+		l.add_child(x)
+	q.text_changed.connect(func(t):
+		var s := Banco.simples(t.strip_edges())
+		for x in bs: x[0].visible = s == "" or x[1].contains(s))
+	folha._mede()
+
+
+func _mostra_troca() -> void:
+	var l: Control = _troca.find_children("*", "BoxContainer", true, false)[0]
+	Ui.limpar(l)
+	var iso: String = Sedes.cidades()[est.cidade].iso
+	for x in [Bandeira.no(iso, 24), Ui.cresce(Ui.coluna([Ui.rot(_nome(est.cidade), 19, Ui.TINTA, true), Ui.rot(Banco.pais(iso), 14, Ui.CINZA)], -1)), Ui.rot("Trocar", 15, Ui.sobre_painel(Ui.destaque), true), Icone.no("avante", 16, Ui.APAGADO)]: l.add_child(x)
 
 
 ## O que é da parede segue o mapa pintado; o que é da mesa fica entre ele e a barra do pé.
@@ -240,6 +301,7 @@ func _dados() -> void:
 	mapa._marca = -1
 	mapa.queue_redraw()
 	_calendario.mostra(est.ano)
+	if _troca: _mostra_troca()
 	_pinta_linhas()
 	_monta_postais(ids)
 	Ui.limpar(_corpo)
@@ -257,17 +319,20 @@ static func arte(id: String) -> String:
 
 
 func _monta_postais(ids: Array) -> void:
-	Ui.limpar(_postais)
+	for x in _postais.get_children(): if x != _selo: _postais.remove_child(x); x.queue_free()
 	for i in range(ids.size() - 1, -1, -1):
 		var id: String = ids[i]
 		var l: Dictionary = Sedes.cidades()[id]
 		var nome := _nome(id)
 		var a := arte(id)
 		var w := 326.0 if i == 0 else 214.0
+		if Ui.cel: w = 300.0 if ids.size() == 1 else (222.0 if i == 0 else 190.0)
 		var c: Control = load("res://scripts/ui/tela_viagens.gd").cartao(a, nome, w, l.iso, 0, est.ano) if a else _sem_foto(l.iso, nome, w)
 		c.rotation_degrees = [-2.4, 5.0, -6.5][i]
 		c.position = [Vector2(0, 0), Vector2(-122, -46), Vector2(176, -152)][i]
+		if Ui.cel: c.position = Vector2(34, 18) if ids.size() == 1 else [Vector2(6, 22), Vector2(184, 44)][i]
 		_postais.add_child(c)
+		if Ui.cel: _postais.move_child(_selo, -1)
 
 
 ## País sem lugar desenhado: a bandeira ocupa o cartão.
@@ -314,7 +379,7 @@ func _uma(c: Dictionary) -> void:
 	if mo: topo.add_child(mo)
 	var comparar := Pecas.bot_papel("Fixar e comparar", func():
 		est.pinos.append(est.cidade)
-		if est.pinos.size() > 2: est.pinos.pop_front()
+		if est.pinos.size() > (1 if Ui.cel else 2): est.pinos.pop_front()
 		_escolhe_outra())
 	comparar.add_theme_font_size_override("font_size", 13)
 	comparar.tooltip_text = "Prende esta cidade no mapa. Clique em outra para ver as duas lado a lado."
@@ -348,7 +413,8 @@ func _uma(c: Dictionary) -> void:
 		t.add_theme_color_override("default_color", TINTA)
 		t.text = "[b]%s[/b]  %s" % [par[0], String(par[1]).to_lower() if par[0] != "Depois das salas" else par[1]]
 		tres.add_child(t)
-	_corpo.add_child(Ui.linha([Ui.cresce(tres), Ui.larg(Control.new(), 118)], 6))   # o vazio é do carimbo
+	if Ui.cel: _corpo.add_child(tres)
+	else: _corpo.add_child(Ui.linha([Ui.cresce(tres), Ui.larg(Control.new(), 118)], 6))   # o vazio é do carimbo
 
 
 ## Depois de prender, a sede vai para outra cidade parecida: a mais próxima em custo, só para a comparação já aparecer.
@@ -388,12 +454,13 @@ func _lado_a_lado(ids: Array) -> void:
 	if mo: cab.add_child(mo)
 	_corpo.add_child(cab)
 	var g := Ui.grade(ids.size() + 1, [], 12)
+	if Ui.cel: Ui.como_esta(g)
 	g.add_theme_constant_override("v_separation", 5)
-	g.add_child(Ui.larg(Control.new(), 132))
+	g.add_child(Ui.larg(Control.new(), 104 if Ui.cel else 132))
 	for i in ids.size():
 		var c := Ui.coluna([Ui.linha([Bandeira.no(fs[i].iso, 14), Ui.cresce(Ui.corta(Ui.fixa(Pecas.maquina_forte(_nome(ids[i]), 15 if ids.size() > 2 else 17, PINOS[i]), PINOS[i])))], 6)], 3)
 		if i > 0:
-			var vai := Pecas.bot_papel("Ficar aqui", func():
+			var vai := Pecas.bot_papel("Ficar" if Ui.cel else "Ficar aqui", func():
 				est.pinos.append(est.cidade)
 				est.pinos.erase(ids[i])
 				escolher(ids[i]))
@@ -403,8 +470,8 @@ func _lado_a_lado(ids: Array) -> void:
 			c.add_child(Ui.linha([vai, x], 4))
 		else: c.add_child(Ui.fixa(Pecas.maquina("sede escolhida", 13, CINZA, false), CINZA))
 		g.add_child(Ui.cresce(c))
-	for r in [["Aluguel, semana", "aluguel", -1], ["Salário, semana", "folha", -1], ["Diária de rodagem", "diaria", -1], ["Público no mundo", "fatia", 1], ["Profissionais", "profissionais", 1], ["Infraestrutura", "infra", 1]]:
-		g.add_child(Pecas.maquina(r[0], 13, CINZA, false))
+	for r in [["Aluguel, semana", "aluguel", -1], ["Salário, semana", "folha", -1], ["Diária" if Ui.cel else "Diária de rodagem", "diaria", -1], ["Público" if Ui.cel else "Público no mundo", "fatia", 1], ["Profissionais", "profissionais", 1], ["Infraestrutura", "infra", 1]]:
+		g.add_child(Ui.larg(Pecas.maquina(String(r[0]).trim_suffix(", semana") if Ui.cel else r[0], 13, CINZA, Ui.cel), 104 if Ui.cel else 0))
 		var melhor: float = fs.map(func(f): return float(f[r[1]]) * r[2]).max()
 		for f in fs:
 			var v: float = f[r[1]]
@@ -466,7 +533,8 @@ class Calendario extends PanelContainer:
 			var bola := Ui._bolinha(VERMELHO, Color("fffaf0"))
 			for e in ["grabber", "grabber_highlight", "grabber_disabled"]: _desliza.add_theme_icon_override(e, bola)
 			c.add_child(_desliza)
-			var g := Ui.grade(4, [], 3)
+			var g := Ui.grade(6 if Ui.cel else 4, [], 3)
+			if Ui.cel: Ui.como_esta(g)
 			g.add_theme_constant_override("v_separation", 2)
 			for d in range(1920, 2021, 10) + [Mundo.ANO_MAX]:
 				var b := Button.new()
@@ -486,6 +554,7 @@ class Calendario extends PanelContainer:
 
 	## A folha tem a altura do que está escrito nela.
 	func encolhe() -> void:
+		if Ui.cel: return
 		size = Vector2(larg, 0)
 
 	func _gui_input(e: InputEvent) -> void:
@@ -504,7 +573,7 @@ class Calendario extends PanelContainer:
 			var sim: bool = ano == x[0] if x[0] == Mundo.ANO_MAX else (ano >= x[0] and ano < x[0] + 10 and ano != Mundo.ANO_MAX)
 			for e in ["normal", "hover", "pressed", "focus"]:
 				var s := Ui.caixa(VERMELHO if sim else Color(TINTA, 0.0 if e in ["normal", "focus"] else 0.1), 2, 0)
-				s.content_margin_top = 3; s.content_margin_bottom = 3
+				s.content_margin_top = 9 if Ui.cel else 3; s.content_margin_bottom = 9 if Ui.cel else 3
 				x[1].add_theme_stylebox_override(e, s)
 			for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: x[1].add_theme_color_override(c, Color("fff6e2") if sim else CINZA)
 
