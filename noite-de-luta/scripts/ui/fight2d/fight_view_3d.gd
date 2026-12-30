@@ -2255,7 +2255,8 @@ func _lay(f: Dictionary, r: Rig2D, loose: Dictionary, u: float) -> void:
 				var skin: Vector3 = loose.touch[s]
 				var held := skin.length()
 				back = back.lerp(skin.normalized(), held).slide(gd).normalized()
-				open = maxf(open, 0.9 * held)
+				# A mão que agarra continua fechada.
+				open = maxf(open, 0.9 * held * smoothstep(0.18, 0.36, open))
 				flex = lerpf(flex, clampf(asin(clampf(gd.dot(skin.normalized()), -1.0, 1.0)), -1.25, 0.35), held)
 			body.pose_hand(s, (was[0] as Vector3).normalized().lerp(back, palms.z), lerpf(was[1], open, palms.z), lerpf(was[2], flex, palms.z))
 		elif loose.has("gaze"):
