@@ -28,6 +28,13 @@ const REACH_V := 34.0
 const BLOW_V := 62.0
 const BEND_V := 11.0
 const TRUNK_V := 8.0
+## Quanto a rótula sai da frente do corpo, em radianos: para dentro e para fora.
+const KNEE_IN := 0.75
+const KNEE_OUT := 1.45
+const HOOK_A := Vector3(1.09, 1.02, -0.47)
+const HOOK_K := Vector3(0.55, 0.75, 0.3)
+const HOOK_B := Vector3(0.85, 0.40, 0.0)
+const HOOK_L := Vector3(0.45, 0.30, 0.85)
 const SHIFTS: Array[String] = ["passa", "raspa", "repoe"]
 
 
@@ -1015,10 +1022,29 @@ func _back_control(pair: Array, ride: bool, t: float) -> void:
 			# Encostar o centro da luva, descontando a distância ao punho.
 			var along := pb[EL+side].direction_to(pb[WR+side])
 			bot.hand[side] = (palm-along*0.24*u).lerp(resting,_limp)
-		# Cada tornozelo envolve a face interna da respectiva coxa.
 		pb = _leg(lower,side,bot,pb)
-		var thigh := pb[HP+side].lerp(pb[KN+side],0.72 if high else 0.82)
-		top.foot[side] = thigh+(across*(-0.34 if high else 0.30)+front*0.148)*u
+	_hooks(top,bot,pt,pb,arm,across,u)
+
+
+## Os ganchos de quem está nas costas. A perna de cima passa por cima do quadril do rival e a canela
+## deita na coxa dele, com o calcanhar atrás do joelho. A de baixo entra por trás, no vão entre as duas
+## coxas, e o pé prende a canela de baixo. Nas duas o joelho vai na frente e a canela volta: o pé na
+## frente do joelho dobrava a perna ao contrário e a canela atravessava a coxa.
+func _hooks(top: Stance, bot: Stance, pt: PackedVector3Array, pb: PackedVector3Array, high: int, across: Vector3, u: float) -> void:
+	var low := 1-high
+	var spine := Basis(bot.pel).y
+	var face := Basis(bot.pel).x
+	var thigh := pb[HP+high].direction_to(pb[KN+high])
+	var behind := across.cross(thigh).normalized()
+	if behind.dot(spine) > 0.0:
+		behind = -behind
+	top.foot[high] = pb[HP+high]+(thigh*HOOK_A.x+behind*HOOK_A.y+across*HOOK_A.z)*u
+	top.knee[high] = spine*HOOK_K.x+across*HOOK_K.y+face*HOOK_K.z
+	top.toe[high] = -across*0.5+face*0.6-spine*0.35
+	var shin := pb[KN+low].lerp(pb[AN+low],HOOK_B.x)
+	top.foot[low] = shin+(across*HOOK_B.y-face*HOOK_B.z)*u
+	top.knee[low] = spine*HOOK_L.x+across*HOOK_L.y+face*HOOK_L.z
+	top.toe[low] = face*0.8-spine*0.4-across*0.3
 
 
 ## Um mesmo impulso liga os corpos. O quadril começa, o ombro
@@ -1500,6 +1526,26 @@ static func _on_mat(origin: Vector3, target: Vector3, length: float, height: flo
 	return origin + along.normalized()*sqrt(maxf(0., length*length - rise*rise)) + Vector3.UP*rise
 
 
+## Para que lado o joelho pode ir. Com o pé no lugar pedido, a rótula gira em torno da linha do quadril
+## ao tornozelo. Passando de um quarto de volta da frente do corpo, o quadril não gira tanto e a perna
+## aparece dobrada ao contrário. Aí o joelho para no limite, de preferência aberto para fora.
+static func _knee_way(b: Stance, s: int, line: Vector3) -> Vector3:
+	var pel := Basis(b.pel)
+	var dir := line.normalized()
+	var hint := b.knee[s].slide(dir)
+	var hinge := pel.z.slide(dir)
+	if hint.length_squared() < 0.0001 or hinge.length_squared() < 0.04:
+		return b.knee[s]
+	hinge = hinge.normalized()
+	# A coxa dobra em torno do eixo entre os dois quadris: erguida à frente, a frente dela olha para cima.
+	var front := hinge.cross(dir)
+	var out := hinge * (1.0 if s == 0 else -1.0)
+	var off := atan2(hint.dot(out), hint.dot(front))
+	if off < -KNEE_IN - 0.7:
+		off += TAU
+	return b.knee[s] if off >= -KNEE_IN and off <= KNEE_OUT else front * cos(clampf(off, -KNEE_IN, KNEE_OUT)) + out * sin(clampf(off, -KNEE_IN, KNEE_OUT))
+
+
 func _leg(i: int, s: int, b: Stance, p: PackedVector3Array) -> PackedVector3Array:
 	var m := _build[i]
 	var tip := b.foot[s]
@@ -1508,7 +1554,7 @@ func _leg(i: int, s: int, b: Stance, p: PackedVector3Array) -> PackedVector3Arra
 	var hip := p[HP + s]
 	var got: Array
 	if load < 1.:
-		got = _bend(hip, tip, b.knee[s], m.leg[0], m.leg[1], LooseBody.RADIUS[KN] * m.u)
+		got = _bend(hip, tip, _knee_way(b, s, tip - hip), m.leg[0], m.leg[1], LooseBody.RADIUS[KN] * m.u)
 	if load > 0.:
 		var knee := _on_mat(hip, hip + b.knee[s], m.leg[0], m.kneecap)
 		var ankle := _on_mat(knee, tip, m.leg[1], 0.105*m.u)
