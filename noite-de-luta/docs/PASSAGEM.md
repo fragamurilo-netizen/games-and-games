@@ -94,7 +94,7 @@ Nada foi medido em celular de verdade, em nenhuma frente.
 
 1. Pôr as imagens do banco de pessoas no pacote, ou combinar com o dono que a 4.22 sai com os rostos de antes. Juntar tudo numa branch só, com a bateria do GitHub verde.
 2. Conferir em imagem: ficha do atleta, proposta, plano de luta, Caixa de entrada com pedido, matéria do Combate, uma luta 3D com nocaute e retratos em lista e em tamanho grande.
-3. Abrir um save antigo, da 4.21.2, e avançar algumas semanas . A prova de saves antigos do GitHub passou no `fb4e7fe8`, mas a 4.22 mexe em retrato e em fase da carreira, que ficam no save.
+3. Abrir um save antigo, da 4.21.2, e avançar algumas semanas (`release_compat_probe`). A prova de saves antigos do GitHub passou no `fb4e7fe8`, mas a 4.22 mexe em retrato e em fase da carreira, que ficam no save.
 4. Subir a versão: `config/version` em `project.godot` para `4.22.0`, e `version/name` e `version/code` em `export_presets.cfg`. O código precisa ser **284 ou maior**, porque o 283 já está no celular do dono.
 5. Escrever a rodada 250 no topo do `HANDOFF.md`.
 6. Exportar e assinar com a **chave atual do dono**. Entregue apenas se `apksigner verify --print-certs` mostrar `353de71e…`.
