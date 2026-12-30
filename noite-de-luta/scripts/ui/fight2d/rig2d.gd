@@ -12506,12 +12506,14 @@ func advance_tracks(dt: float, between: bool) -> void:
 		return
 	var tilt := deg_to_rad(float(pose.get("torso", 0.0)) + float(pose.get("head", 0.0)) * 0.5 - float(pose.get("rot", 0.0)))
 	var down := Vector2(sin(tilt), -cos(tilt))
+	var streams := PackedFloat32Array()
 	for i in tracks.size():
 		var stream := 0.0
 		if sites.is_empty():
 			stream = bleed if i == 0 else 0.0
 		elif i < sites.size():
 			stream = local_flow(i)
+		streams.append(stream)
 		var length := tracks[i].length()
 		if between:
 			traces[i] = traces[i].move_toward(Vector2.ZERO, dt * 0.51)
@@ -12523,6 +12525,7 @@ func advance_tracks(dt: float, between: bool) -> void:
 			tracks[i] = tracks[i].move_toward(Vector2.ZERO, dt * (0.46 if between else 0.032))
 			continue
 		tracks[i] = _flow_front(tracks[i], down, stream, dt)
+	wear.run_film(tracks, streams, dt, between)
 
 
 ## Perfil aproximado no espaço de desenho da cabeça. O contorno frontal

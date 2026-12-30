@@ -12769,6 +12769,14 @@ func _impact() -> void:
 		if type == "golpe" and CONTACT.has(tool):
 			arm = striker.lead() if String(CONTACT[tool][0]).begins_with("L") else striker.rear()
 		var flank := rd.dir * (1. if arm == "n" else -1.)
+		if surface == "head":
+			# A lesão nasce no lado em que a mão entrou e fica nele até o fim da luta.
+			var place := int(b.get("contact_site", -1))
+			if place < 0:
+				place = 0 if local.y > 0.25 * Rig2D.R_HEAD else (3 if local.y < -0.4 * Rig2D.R_HEAD else (2 if local.x > 0.84 * Rig2D.R_HEAD else 1))
+			rd.wear.hit_side(place, flank, rd.face_marks[place])
+			if place != 0:
+				rd.wear.hit_side(0, flank, rd.face_marks.x)
 		var rise := motion.dot(basis.y.normalized())
 		var axis := _head_axis(tool,motion.y,0.)
 		var arc := clampf((absf(axis.y) - .21) / .66,0.,1.)
@@ -12800,6 +12808,7 @@ func _impact() -> void:
 				attacker.smear = minf(1.0, attacker.smear + load * 0.07)
 			var flow := clampf(load * (0.28 + 0.61 * transferred), 0.033, 1.0)
 			rd.wear.splash(0.035 + 0.16 * flow)
+			rd.wear.rub(maxi(0, site if site >= 0 else FightDamage.SITES.find(wound)), 0.05 + 0.24 * flow)
 			attacker.wear.splash(0.012 + (0.10 if String(st.pos) != "solto" else 0.05) * flow)
 			# A lateral da sobrancelha e da maçã fica fora do plano central.
 			# O impacto lança parte do leque para fora da linha do ombro.
