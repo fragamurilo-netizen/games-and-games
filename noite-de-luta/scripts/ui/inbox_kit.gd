@@ -1,12 +1,14 @@
 class_name InboxKit
 extends RefCounted
+const OfferPreview := preload("res://scripts/ui/components/offer_preview.gd")
+
 ## Peças da caixa de entrada: a linha de uma mensagem, o cartão de uma pendência com os botões
 ## de ação, a folha com a mensagem inteira e quem executa cada ação. As regras estão em Inbox.
 
 const Metrics := preload("res://scripts/ui/components/fight_metrics.gd")
 const CAT_ICON := {"luta": "glove", "equipe": "users", "contrato": "book", "olheiro": "search", "financas": "money",
 	"noite": "bell", "tv": "play", "cinturao": "belt", "temporada": "trophy", "mundo": "globe"}
-const MAIN_LABEL := {"offer": "Ver proposta", "offer_set": "Comparar caminhos", "fight_plan": "Plano de luta", "talk": "Conversar", "renew": "Renovar contrato",
+const MAIN_LABEL := {"radar": "Abrir radar", "offer": "Ver proposta", "offer_set": "Comparar caminhos", "fight_plan": "Plano de luta", "talk": "Conversar", "renew": "Renovar contrato",
 	"camp": "Montar o camp", "fighter": "Abrir a ficha", "market": "Ir ao Mercado", "gym": "Ver as contas", "incident": "Decidir",
 	"night": "Ir para a noite", "tv": "Ver propostas", "rival_commit": "Abrir Diário do Card", "org_event": "Montar o card", "venue": "Sede e ingressos", "book_div": "Marcar a luta",
 	"season": "Ver a temporada", "gala": "Ir para a cerimônia", "business": "Ver propostas", "decision": "Decidir", "swap": "Ver o convite", "rival": "Responder", "reality": "Escolher os técnicos"}
@@ -68,6 +70,8 @@ static func run(w: GameWorld, m: Dictionary, on_change: Callable) -> void:
 	var act := String(m["act"])
 	Inbox.mark_read(m)
 	match act:
+		"radar":
+			UIManager.push("competicao", {"series":String(m.arg.series), "tab":"radar"})
 		"offer":
 			if _offer(w, _arg_id(m)).is_empty():
 				UIManager.toast("Essa proposta não está mais na mesa.")
@@ -378,6 +382,8 @@ static func card(w: GameWorld, m: Dictionary, on_change: Callable) -> PanelConta
 		done.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.add_child(done)
 	else:
+		if m.act == "offer":
+			OfferPreview.append_to(c, w, _offer(w, _arg_id(m)), true)
 		for b: Dictionary in buttons(w, m, on_change):
 			var cb: Callable = b["cb"]
 			var main := String(b["style"]) == "PrimaryButton"
@@ -454,6 +460,8 @@ static func decide_card(w: GameWorld, m: Dictionary, on_change: Callable) -> Pan
 	var go: Callable = (func(): run(w, m, on_change)) if String(m["act"]) != "none" else Callable()
 	c.add_child(UIKit.tap_row(h, go, "RowPanel") if go.is_valid() else h)
 	if not btns.is_empty():
+		if m.act == "offer":
+			OfferPreview.append_to(c, w, _offer(w, _arg_id(m)), true)
 		var bar := UIKit.hbox(UITokens.S1)
 		for b: Dictionary in btns:
 			var cb: Callable = b["cb"]

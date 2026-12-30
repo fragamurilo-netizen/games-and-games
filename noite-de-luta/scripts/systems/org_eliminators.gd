@@ -2,6 +2,9 @@ extends RefCounted
 ## A promessa é da organização. Guarda a dupla original para que um
 ## substituto de última hora não ganhe a prioridade sem passar pela seleção.
 ## Quem só consulta a tela não cria dados no save nem consome sorteios.
+##
+## 4.23: a revanche prometida à mesa ao campeão que caiu (`TableDeal`) é a mesma promessa. O plano leva
+## `back` com quem tem direito a ela, e a fila, o prazo e a cobrança dos sócios são os de sempre.
 
 const WEEKS := 20
 const KEY := "eliminators"
@@ -16,7 +19,7 @@ static func bout(w: GameWorld, div: String) -> Bout:
 	if plan.is_empty():
 		return null
 	var b := w.bout(int(plan.bid))
-	if b == null or b.status == "cancelada" or b.division != div or b.title or b.interim:
+	if b == null or b.status == "cancelada" or b.division != div or ((b.title or b.interim) and not plan.has("back")):
 		return null
 	return b if b.has(int(plan.a)) and b.has(int(plan.b)) else null
 
@@ -24,12 +27,16 @@ static func bout(w: GameWorld, div: String) -> Bout:
 static func _winner(w: GameWorld, b: Bout) -> Fighter:
 	if b == null or b.status != "feita" or b.result.get("overturned", false):
 		return null
-	var fid := int(b.result.get("winner_id", -1))
-	if fid < 0 or not b.has(fid) or b.result.get("method", "") in ["EMP", "SR"]:
+	var back := int((entries(w).get(b.division, {}) as Dictionary).get("back", -1))
+	var fid := back if back >= 0 else int(b.result.get("winner_id", -1))
+	if fid < 0 or not b.has(fid):
 		return null
-	for missed in b.weigh.get("missed", []):
-		if int(missed) == fid:
+	if back < 0:
+		if b.result.get("method", "") in ["EMP", "SR"]:
 			return null
+		for missed in b.weigh.get("missed", []):
+			if int(missed) == fid:
+				return null
 	var f := w.fighter(fid)
 	if f == null or f.retired or f.division != b.division or f.promo.has("rv") or Leagues.signed(f) or not Org.eligible(w,f):
 		return null
@@ -65,11 +72,35 @@ static func record(w: GameWorld, b: Bout) -> void:
 	w.add_news("cinturao", "Eliminatória dos %s em %s. Quem vencer dentro do peso terá prioridade por %d semanas." % [Matchmaker.division_name(b.division, true), GameWorld.fight_date_text(b.week), WEEKS], [b.a, b.b], true)
 
 
+## A disputa anunciada durante a luta (`TableDeal`): quem venceu já tem a prioridade.
+static func promise(w: GameWorld, b: Bout) -> void:
+	if w.support.is_empty():
+		Season.ensure(w)
+	var plans := entries(w)
+	plans[b.division] = {"bid": b.id, "a": b.a, "b": b.b}
+	w.support[KEY] = plans
+
+
+## O campeão que caiu volta direto à disputa. Quem estava na vez perde o lugar.
+static func rematch(w: GameWorld, b: Bout, f: Fighter) -> void:
+	if w.support.is_empty():
+		Season.ensure(w)
+	var plans := entries(w)
+	plans[b.division] = {"bid": b.id, "a": b.a, "b": b.b, "back": f.id, "notified": true}
+	w.support[KEY] = plans
+	w.add_news("cinturao", "A liga prometeu a revanche a %s até %s." % [f.display_name(), GameWorld.week_text(b.week + WEEKS)], [b.a, b.b], true)
+
+
+static func is_rematch(w: GameWorld, div: String) -> bool:
+	return (entries(w).get(div, {}) as Dictionary).has("back")
+
+
 static func release(w: GameWorld, div: String) -> void:
 	if priority(w, div) < 0:
 		return
 	var f := w.fighter(priority(w, div))
 	Season.nudge(w, -1.0, "Prioridade retirada de %s" % f.short_name())
+	Morale.bump(w, f, -8.0, "Perdeu a vez prometida")
 	w.add_news("cinturao", "%s perdeu a preferência pelo cinturão por decisão da presidência." % f.display_name(), [f.id], true)
 	entries(w).erase(div)
 
@@ -106,6 +137,7 @@ static func update(w: GameWorld) -> void:
 		var remaining := b.week + WEEKS - w.week
 		if remaining < 0:
 			Season.nudge(w, -1.0, "Prazo de %s vencido" % f.short_name())
+			Morale.bump(w, f, -12.0, "A liga não cumpriu a promessa")
 			w.add_news("cinturao", "O prazo passou sem proposta fechada para %s. A divisão volta a ficar aberta." % f.display_name(), [f.id], true)
 			plans.erase(div)
 		elif not plan.has("notified"):
@@ -135,4 +167,5 @@ static func blocking(w: GameWorld, fa: Fighter, fb: Fighter) -> String:
 	var limit := 15 if int(w.champions.get(fa.division, -1)) >= 0 else 10
 	if w.rank_of(w.fighter(id)) > limit:
 		return ""
-	return "%s venceu a eliminatória. Consulte Divisões antes de oferecer o cinturão a outra pessoa." % w.fighter(id).short_name()
+	var why := "%s tem a revanche prometida." if is_rematch(w, fa.division) else "%s venceu a eliminatória."
+	return (why % w.fighter(id).short_name()) + " Consulte Divisões antes de oferecer o cinturão a outra pessoa."

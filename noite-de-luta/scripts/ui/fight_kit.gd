@@ -1,5 +1,6 @@
 class_name FightKit
 extends RefCounted
+const BoutPortrait := preload("res://scripts/ui/components/bout_portrait.gd")
 const AttributeArt := preload("res://scripts/ui/components/attribute_art.gd")
 const UfcArt := preload("res://scripts/ui/brand/ufc_art.gd")
 ## Peças de interface próprias do jogo de luta: retrato do lutador, linha de lista, barras de
@@ -14,8 +15,14 @@ static func portrait(w: GameWorld, f: Fighter, px: int, tone: Color = Color(0, 0
 	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	v.tone = tone
 	v.setup(Portraits.spec_of(w, f), px)
+	if px >= 48:
+		champion_belt(v,w,f)
+	return v
+
+
+static func champion_belt(v: Portrait, w: GameWorld, f: Fighter) -> void:
 	# Campeão aparece com o cinturão no ombro (em miniatura não cabe).
-	if px >= 48 and w != null and f != null and w.rank_of(f) == 0:
+	if w != null and f != null and w.rank_of(f) == 0:
 		v.belt = true
 		# Campeão do UFC licenciado: o cinturão oficial, com o logo gravado na placa.
 		if not w.is_president() and Promotions.licensed():
@@ -23,7 +30,6 @@ static func portrait(w: GameWorld, f: Fighter, px: int, tone: Color = Color(0, 0
 		else:
 			# Fora do UFC licenciado: o emblema da LGC ou da liga do presidente gravado no ouro.
 			v.set_belt_logo(OrgEmblems.belt_logo(w))
-	return v
 
 
 ## O lutador recortado, sem quadro (cartazes, cabeçalho da ficha).
@@ -533,11 +539,13 @@ static func physique_text(f: Fighter, age: int = 27) -> String:
 
 
 ## Encarada com a arte da disputa e retratos ancorados na base do cartaz.
-static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corners: bool = true, links: bool = false, belt := false) -> VBoxContainer:
-	var big := px >= 100
+static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corners: bool = true, links: bool = false, belt := false, studio := false, pose := -1) -> VBoxContainer:
+	var condensed := pose >= 0 and (not UILayout.is_landscape() or UILayout.viewport.y < 800)
+	var big := px >= 100 and not condensed
 	# Cartaz grande só usa os bonecos quando os dois estão sem foto e a opção de boneco está ligada.
 	# Com retrato oficial, ou no modo sem bonecos, os dois saem no recorte (foto ou busto).
-	var dolls := UfcArt.versus() == null and px >= 200 and not AppSettings.no_rigs and not RealPhotos.show_photo(fa, w) and not RealPhotos.show_photo(fb, w)
+	var portraits := studio and BoutPortrait.available(w, fa, fb)
+	var dolls := not studio and UfcArt.versus() == null and px >= 200 and not AppSettings.no_rigs and not RealPhotos.show_photo(fa, w) and not RealPhotos.show_photo(fb, w)
 	var box := UIKit.vbox(6)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var stage := Control.new()
@@ -547,7 +555,12 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 	ArenaArt.mount(stage, ArenaArt.Scene.TITLE if belt else (ArenaArt.Scene.DUEL if corners else ArenaArt.Scene.ARENA))
 	if corners:
 		ArenaArt.rail(stage, UIColors.CORNER_RED, UIColors.CORNER_BLUE)
-	if dolls:
+	if portraits and pose in [0, 1]:
+		preload("res://scripts/ui/components/lineup_portrait.gd").mount(stage, w, [fa, fb], pose == 1)
+	elif portraits:
+		BoutPortrait.mount(stage, w, fa, 0, fb.height_cm if pose == 2 else 0)
+		BoutPortrait.mount(stage, w, fb, 1, fa.height_cm if pose == 2 else 0)
+	elif dolls:
 		# Cartaz grande (a luta da semana, a noite de luta): os dois de corpo, na guarda de cada um,
 		# frente a frente e vivos, do joelho para cima, com o calção na cor do córner.
 		var live := FighterStage.of(w, [fa, fb])
@@ -612,10 +625,14 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 			first.uppercase = true
 			first.horizontal_alignment = al
 			first.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			if f.nickname != "":
+			if studio:
+				first.add_theme_color_override(&"font_color", FightHud.corner_color(i).lightened(0.42))
+			elif f.nickname != "":
 				first.add_theme_color_override(&"font_color", UIColors.GOLD)
 			v.add_child(first)
 		var n := UIKit.label(f.short_name(), "Title" if px >= 126 else "Section")
+		if condensed:
+			n.add_theme_font_size_override(&"font_size", 31)
 		# Nome de gente não se traduz ("Cruz", "Marco", "Mercado" também são palavras do jogo).
 		n.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		n.horizontal_alignment = al
@@ -626,13 +643,17 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 		var fg := UIKit.flag(f.nation, 28)
 		fg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var rec := UIKit.label(f.record_text() if f.is_pro() else "Estreia", "Small")
+		rec.size_flags_horizontal = Control.SIZE_SHRINK_END if i else Control.SIZE_SHRINK_BEGIN
 		if i == 0:
 			fl.add_child(fg)
 			fl.add_child(rec)
 		else:
 			fl.add_child(rec)
 			fl.add_child(fg)
-		v.add_child(fl)
+		if condensed and UILayout.is_landscape():
+			fl.free()
+		else:
+			v.add_child(fl)
 		if links:
 			var link := UIKit.tap_row(v, UIManager.push.bind("fighter", {"id":f.id}))
 			link.find_child("Tap", true, false).accessibility_name = f.display_name()

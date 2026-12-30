@@ -36,7 +36,9 @@ var load := 0.0
 var kick := 0.0
 var pivot_side := ""
 var heel_drive := 0.0
+var transfer_side := 0.0
 var brace := 0.0
+var punch_guard := 0.0
 var extend := 0.0
 var guide := 0.0
 var recover := 0.0
@@ -44,15 +46,21 @@ var evade_cover := 0.0
 var evade_front := Vector3.ZERO
 var evade_rear := Vector3.ZERO
 var shrug := 0.0
+## Preparação sem conhecer o desfecho do lance. As mãos saem em tempos diferentes.
+var anticipate := Vector3.ZERO
+var gather := 0.0
 var cover := 0.0
 var block := 0.0
 var defense := ""
 var redirect := 0.0
+## Desvio local da luva da frente, em alturas de cabeça (avanço, queda, lateral).
+var guard_shift := Vector3.ZERO
 var reaction := 0.0
 var glance := 0.0
 var answer := 0.0
 var alignment := 0.0
 var front_guard := Vector3.ZERO
+var survey := Vector4.ZERO
 var back_guard := Vector3.ZERO
 var shoot := 0.0
 var sprawl := 0.0
@@ -60,6 +68,23 @@ var u := 1.0
 var face := Vector4.ZERO
 var grip := 0.0
 var release_air := 0.0
+## Canais de preparação, retorno e contrapeso comuns às duas câmeras.
+var setup_arc := 0.0
+var to_guard := 0.0
+var balance := 0.0
+var chamber := 0.0
+var round_arc := 0.0
+var shoulder_turn := 0.0
+var hip_turn := 0.0
+var check_lift := 0.0
+## Vetores em alturas de cabeça, relativos ao olhar. X vai para a
+## frente, Y para baixo, Z para fora, W pesa o alvo da própria mão.
+var catch_front := Vector4.ZERO
+var catch_rear := Vector4.ZERO
+var counterweight := 0.0
+## Braço de distância ao recarregar a perna de trás.
+var post := 0.0
+var yield_leg := 0.0
 var _prior: RefCounted
 var _blend := 0.0
 
@@ -124,12 +149,16 @@ static func bridge_joints(now: Dictionary, prior: Dictionary, w: float) -> void:
 
 
 func bridge_spatial(old: RefCounted, w: float) -> void:
+	post = lerpf(post,old.post,w)
+	shoulder_turn = lerpf(shoulder_turn,old.shoulder_turn,w)
+	hip_turn = lerpf(hip_turn,old.hip_turn,w)
 	_prior = old
 	_blend = w
 	twist = lerpf(twist,old.twist,w)
 	pelvis_turn = lerpf(pelvis_turn,old.pelvis_turn,w)
 	slip = lerpf(slip,old.slip,w)
 	shift = lerpf(shift,old.shift,w)
+	transfer_side = lerpf(transfer_side,old.transfer_side,w)
 	turn_head = lerpf(turn_head,old.turn_head,w)
 	cover = lerpf(cover,old.cover,w)
 	alignment = lerpf(alignment,old.alignment,w)
@@ -142,6 +171,55 @@ func bridge_spatial(old: RefCounted, w: float) -> void:
 
 static func _pulse(t: float, start: float, peak: float, end: float) -> float:
 	return smoothstep(start, peak, t) * (1.0 - smoothstep(peak, end, t))
+
+
+## A pista inicial é o movimento do rival. Antes de distinguir o alvo
+## da vez, o atleta tende a repetir a cobertura que a troca exigiu.
+## Um jab curto pode chegar antes do tempo de reação de quem está cansado.
+static func read_start(observed: Vector4, p: float, at: float, seconds: float) -> Vector3:
+	var learned := Vector3(observed.x, observed.y, observed.z)
+	var habit := learned.length()
+	var delay := lerpf(0.158, 0.085, observed.w) * (1.0 - 0.43*habit)
+	var rise := smoothstep(delay, delay + 0.084, seconds*p)
+	var release := 1.0 - smoothstep(0.67*at, at, p)
+	var reflex := Vector3(0.36, 0.14, 0.08)*(1.0 - habit)
+	return (learned + reflex)*rise*release
+
+
+## O ombro dianteiro encurta o caminho até a têmpora. Para a costela
+## desce só a mão desse lado, mantendo a outra próxima ao rosto.
+func _shield(front: bool) -> Vector3:
+	var high := anticipate.x
+	var low := anticipate.y
+	var pull := 0.68*anticipate.z
+	var weight := high + low + pull
+	var height := (0.085 if front else 0.129) + (0.71 if front else 0.088)*low/maxf(0.001,weight)
+	return Vector3(0.636 if front else 0.384, height, weight*(0.87 if front else 0.72))
+
+
+## Fração do recuo que cabe na base atual. Se a bacia já passou da
+## sola traseira ou o pé está em voo, o joelho cede no lugar de deslizar.
+func _rear_room(r: Rig2D, j: Dictionary) -> float:
+	var rear := r.rear() + "l"
+	var gap := (float(j.hip.x) - float(j[rear+"_an"].x)) * r.dir / u
+	var sole := 1.0 - smoothstep(0.018, 0.225, float(r.feet_up[rear]))
+	return smoothstep(0.08, 0.89, gap) * sole * (1.0 - float(r._free_w[rear]))
+
+
+## Articular a resposta da cintura com os apoios que o atleta já tem.
+## A inclinação vem da pose, da captura e do impulso. Quando a direção
+## do pescoço já consome a margem de flexão, redistribuir o excesso em
+## rotação em torno da bacia, sem alongar a coluna nem mudar os apoios.
+func _limit_fold(r: Rig2D, j: Dictionary, weight: float) -> void:
+	var axis: Vector2 = j.neck - j.hip
+	var angle := atan2(axis.x * r.dir, -axis.y)
+	var excess := maxf(0.0, angle - 0.22)
+	if excess <= 0.0:
+		return
+	var correction := (0.21 * tanh(excess / 0.21) - excess) * r.dir * weight
+	for key: String in TORSO:
+		if key != "hip":
+			j[key] = j.hip + (Vector2(j[key]) - Vector2(j.hip)).rotated(correction)
 
 
 ## Desloca o centro de massa antes do membro distal. O pé de apoio não
@@ -159,8 +237,23 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 	var hip := Vector2.ZERO
 	var chest := Vector2.ZERO
 	var chin := Vector2.ZERO
+	var protect_ribs := 0.0
 	var turn := 1.0 if r.rear() == "n" else -1.0
 	var k := String(cue.k)
+	if i == int(cue.get("player", -1)):
+		# A postura defensiva também desloca ombros e luvas em volume.
+		# O contato usa a defesa resolvida pelo lance, sem somar as duas.
+		var protect: Vector2 = cue.protect
+		block = upright * protect.x
+		cover = block
+		zone = "head"
+		slip = turn * u * 0.37 * protect.y * upright
+		pelvis_turn = -0.15 * protect.y * upright
+		sprawl = upright * float(cue.get("sprawl", 0.0))
+		slip -= turn * u * 0.09 * sprawl
+		pelvis_turn -= 0.13 * sprawl
+	if i == int(cue.get("check_side",-1)):
+		check_lift = float(cue.check_lift) * upright
 	if kind == "golpe" and cue.code != "" and cue.pos != "chao":
 		var code := String(cue.code)
 		var at := float(cue.at)
@@ -190,9 +283,10 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 		# O impulso distingue dois golpes de mesma qualidade e massas
 		# diferentes. No desvio, só uma fração do choque move o tronco.
 		var grazed: bool = landed and cue.get("impact_kind","") == "glance"
-		power *= (0.68 if grazed else 0.76 + 0.57 * impulse)
+		var damped: bool = landed and cue.get("impact_kind","") == "damped"
+		power *= 0.76 + 0.57 * impulse
 		if grazed:
-			glance = _pulse(elapsed,0.0,0.069,0.236)*on_feet
+			glance = _pulse(elapsed,0.0,0.082,0.302)*on_feet*(0.61+0.39*impulse)*softness
 		if blocked and defense == "parry":
 			redirect = _pulse(dt,-0.078,0.063,0.245)*on_feet
 		if landed or blocked:
@@ -224,13 +318,13 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 			# A mão acelera por último, freia contra a guarda e volta
 			# antes do corpo. No vazio o cotovelo demora mais a dobrar.
 			var resisted := blocked or landed
-			var release := 0.147 if resisted else 0.228
+			var release := 0.194 if grazed else (0.147 if resisted else 0.228)
 			var rebound := _pulse(elapsed,0.002,0.084,0.221)*resistance
 			recoil = _pulse(settle,0.009,release,0.417) * power
 			if blocked:
 				recoil += rebound*on_feet*1.17
 			elif landed:
-				recoil += rebound*on_feet*0.52
+				recoil += rebound*on_feet*(0.19 if grazed else 0.52)
 			recoil *= softness
 			return_arc = _pulse(settle,0.01,release,0.39) * on_feet * softness
 			grip = _pulse(dt,-0.139,0.0,0.175)*on_feet
@@ -289,6 +383,88 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 				pivot_side = opposite if leg else (r.rear() if jab else strike_side)
 				var lever := 0.49 if jab else (0.58 if straight_kick else 1.0)
 				var phase := p / maxf(0.01,at)
+				if not r.boxing and (leg or hammer):
+					# A base começa a girar antes do ombro. No vazio a rotação
+					# atravessa a linha e custa mais tempo voltar à guarda.
+					var linked := bool(cue.get("linked",false))
+					var effort := (0.47 if jab else 1.0)*on_feet
+					var timing := dt / (1.0+0.18*fatigue)
+					var stop := 0.019 if resisted else 0.095
+					var snap := 0.23 if linked or jab else (0.285 if resisted else 0.36)
+					to_guard = smoothstep(stop,snap,timing)*(1.0-smoothstep(0.625,1.0,p))
+					to_guard *= on_feet*(0.93 if resisted else 0.69)
+					setup_arc = _pulse(phase,0.028,0.573,1.0)*on_feet
+					var crank := _pulse(phase,0.15,0.745,1.17)
+					var finish := _pulse(dt,-0.182,0.028 if resisted else 0.11,0.35)
+					hip_turn = direction*effort*(0.156*crank-0.105*windup-0.19*to_guard)
+					shoulder_turn = direction*effort*(0.095*finish-0.174*setup_arc-0.251*to_guard)
+					if leg:
+						balance = on_feet*smoothstep(0.19,0.925,phase)*(1.0-smoothstep(0.027,0.368,timing))
+						chamber = _pulse(phase,0.175,0.53,0.918)*on_feet
+						chamber += _pulse(timing,0.035,0.205,0.464)*on_feet*softness
+						# Circular de canela. A perna de base carrega antes de
+						# estender, o quadril abre antes do tórax e a canela
+						# sai por último. A linha do golpe vem do próprio lance.
+						if not straight_kick and (k.begins_with("chute_baixo") or k.begins_with("chute_alto") or k.begins_with("chute_panturrilha") or k in ["chute_corpo","chute_medio_saida","chute_costela","chute_redondo_frente","chute_diagonal"]):
+							# Na volta do circular, deixar o joelho acompanhar a
+							# abertura do quadril antes de recolher a tíbia. Na
+							# defesa a volta começa cedo, no erro segue o arco.
+							var low := zone in ["leg","legs"]
+							var fold_at := 0.0 if blocked else (0.021 if landed else 0.055)
+							var reset := 0.17 if low else (0.231 if linked else 0.257)
+							var fold := _pulse(timing,fold_at,reset,0.423 if low else 0.497)
+							chamber = _pulse(phase,0.19,0.54,0.95)*on_feet
+							chamber += fold*on_feet*softness*(0.86 if blocked else 0.75)
+							var scale_up := 1.0 if zone == "head" else (0.84 if zone == "body" else 0.53)
+							var style := 1.0 if r.family()=="thai" else 0.68
+							var spring := scale_up * style * effort * (1.0-0.36*fatigue)
+							if not lead:
+								# No chute de trás a mão dianteira acompanha o
+								# adversário durante a câmara. Volta ao queixo no
+								# impacto e volta a medir enquanto o pé desce.
+								var rise_hand := _pulse(phase,0.09,0.54,0.99)
+								var reset_hand := _pulse(timing,0.025,0.176,0.419)*softness
+								var style_post := 0.91 if r.family()=="thai" else (0.56 if r.family() in ["kick","dutch"] else 0.164)
+								post = style_post*(rise_hand+reset_hand*(0.65 if blocked else 1.0))*on_feet*(1.0-0.31*fatigue)
+							var preload_knee := _pulse(phase,0.0,0.23,0.52)*spring
+							round_arc = _pulse(phase,0.24,0.66,1.0)*spring
+							var rise := _pulse(phase,0.31,0.79,1.18)*spring
+							var catch := _pulse(timing,0.08,0.265,0.46)*spring*softness
+							hip += Vector2(0.106*round_arc,0.118*preload_knee-0.21*rise+0.098*catch)
+							chest += Vector2(-0.159*round_arc,0.096*preload_knee-0.184*rise+0.072*catch)
+							hip_turn += direction*(0.272*round_arc-0.093*catch)
+							shoulder_turn -= direction*(0.188*round_arc-0.113*rise)
+							shift -= side*u*(0.184*round_arc+0.084*rise)
+							slip -= side*u*0.176*rise
+							# A mão da perna que sai varre para trás enquanto a
+							# oposta cobre o rosto. Não travar ambas na cabeça.
+							var stop_at := 0.127 if defense == "check" else 0.256
+							var cut := smoothstep(0.018,stop_at,timing)
+							counterweight = smoothstep(0.34,0.92,phase)*(1.0-cut)*on_feet
+							counterweight *= (0.73+0.26*style)*(1.0-0.21*fatigue)
+							var follow_leg := _pulse(timing,0.0,0.126,0.367)*softness*on_feet
+							follow_leg *= 0.32 if blocked else (0.68 if landed else 1.0)
+							hip_turn += direction*(0.196*round_arc+0.312*follow_leg)
+							shoulder_turn -= direction*(0.131*round_arc+0.237*follow_leg)
+							chest += Vector2(-0.11,-0.052)*round_arc
+							hip += Vector2(-0.091,0.117)*follow_leg
+							slip -= side*u*(0.157*round_arc-0.103*follow_leg)
+							# O bloqueio freia a tíbia antes que a bacia complete
+							# o arco. No erro ela ainda leva o peito para dentro.
+							if blocked:
+								chest.x -= 0.195*rebound
+							elif not landed:
+								chest.x += 0.31*follow_leg
+						chest.x -= 0.12*balance
+						chin += Vector2(0.093,0.072)*balance
+					else:
+						# A esquiva curta acompanha o desenrolar da base.
+						var dip := 0.11*effort*setup_arc
+						hip.y += 0.53*dip
+						chest += Vector2(-0.072*setup_arc, dip)
+						chin += Vector2(-0.037,0.098)*effort*drive
+						slip += side*(0.178*setup_arc-0.155*to_guard)*u
+
 				heel_drive = lever * on_feet * smoothstep(0.045,0.61,phase)
 				heel_drive *= 1.0-smoothstep(at*0.87,at+0.29,p)
 				# Compressão, saída da bacia, rotação do ombro. Ceder
@@ -304,17 +480,55 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 				brace = smoothstep(0.045,0.715,phase)*(1.0-smoothstep(0.057,0.368,dt))
 				brace *= on_feet * (0.84-0.21*fatigue)
 				if part == "a":
+					# A bacia sai do apoio motor e chega ao outro pé antes da luva.
+					var push := (1.0 if pivot_side == "n" else -1.0)
+					transfer_side = push*(0.33*coil-0.65*heel_drive-0.21*roll)
+					shift += transfer_side*u*0.129
 					# Após a pausa de impacto, soltar a projeção da luva
 					# antes de o cotovelo dobrar. Manter a mão presa ao alvo
 					# durante a reação da cabeça concentra a volta num quadro.
 					contact *= 1.0-0.81*smoothstep(0.0,0.089,dt)
 					# A luva sai da face por último e volta antes do tronco.
-					# No jab já existe extensão do braço da frente.
-					if not hook and not rising and not hammer:
-						extend = smoothstep(0.088 if jab else 0.16,0.768,phase)
-						guide = _pulse(phase,0.016,0.548,0.951)*on_feet*0.758
 					recover = _pulse(settle,0.054,0.214 if resisted else 0.308,0.519)
 					recover *= on_feet*softness*(0.54 if resisted else 0.375)
+					if not hammer:
+						var dip := _punch(cue,phase,settle,direction,fatigue,resisted,r.boxing)
+						hip.y += dip*0.51
+						chest += Vector2(-0.062*setup_arc+0.074*guide,dip)
+						chin += Vector2(-0.037,0.098)*lever*drive
+						slip += side*u*(0.155*setup_arc-0.137*to_guard)
+						if not r.boxing:
+							# Separar o giro do quadril do giro do ombro. A mão
+							# acelera na segunda metade, o ombro fecha o queixo
+							# e o joelho da frente absorve a frenagem.
+							var effort := (0.45 if jab else 1.0)*(1.0-0.25*fatigue)
+							var screw := _pulse(phase,0.18,0.625,1.0)*effort*on_feet
+							var reach := _pulse(phase,0.49,0.832,1.0)*effort*on_feet
+							var brake := _pulse(settle,0.019,0.192,0.425)*softness*effort*on_feet
+							var thrust := (1.0 if resisted else 0.35)*brake
+							hip_turn += direction*(0.198*screw-0.148*thrust)
+							shoulder_turn += direction*((0.312 if hook else 0.191)*reach-0.125*thrust)
+							hip += Vector2(0.081*screw-0.166*thrust,0.077*brake)
+							chest += Vector2(0.128*reach-0.18*thrust,-0.124*screw if rising else 0.034*screw)
+							slip -= side*u*(0.197*reach+0.158*brake)
+							turn_head -= direction*0.157*reach
+							transfer_side -= push*(0.146*screw-0.259*thrust)
+			if cue.pos == "solto" and part == "a" and (not r.boxing or not hammer):
+				# No vazio a rotação prossegue por uma fração do lance.
+				# Frear no joelho da frente, recolher primeiro o cotovelo,
+				# depois levar o queixo para fora da linha de resposta.
+				var whiff := 0.0 if resisted else _pulse(settle, 0.0, 0.122, 0.374)*on_feet*softness
+				var swing := whiff*(0.49 if not hook and not hammer and not rising else 1.0)
+				var delay_back := 0.149 + fatigue*0.064 + (0.071 if not resisted else 0.0)
+				gather = _pulse(settle, delay_back, delay_back+0.139, 0.648)*on_feet*softness
+				gather *= 0.47 if cue.get("linked", false) else 1.0
+				hip += Vector2(0.076*swing-0.075*gather, 0.108*swing+0.038*gather)
+				chest += Vector2(0.174*swing-0.112*gather, 0.112*swing+0.051*gather)
+				chin += Vector2(-0.054, 0.045)*gather
+				twist += direction*(0.282*swing-0.146*gather)
+				slip += side*u*(0.143*swing-0.206*gather)
+				brace = maxf(brace, 0.61*gather)
+				recover = maxf(recover, gather*(0.76 - 0.28*fatigue))
 			if answer > 0.0:
 				var down := 0.132 if reply == "roll" else 0.036
 				var cross := -0.161 if reply in ["slip","roll"] else 0.089
@@ -326,42 +540,155 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 		else:
 			var evade := _pulse(dt, -minf(0.32, at), -0.02, 0.31) * on_feet
 			if landed:
-				# O queixo cede antes dos ombros. A pelve freia a volta.
+				# O contato oblíquo dissipa menos velocidade na direção do golpe.
+				# Não reduzir o braço de quem bateu antes da colisão.
+				power *= 0.32 if grazed else (0.71 if damped else 1.0)
+				var head_hit := zone == "head"
+				var low_hit := zone in ["leg","legs"]
 				var shock := _pulse(elapsed, 0.0, 0.067, 0.249) * power / inertia
-				var brace := _pulse(settle, 0.009, 0.149, 0.396) * power * (0.81 + instability*0.68) * softness
-				var absorb := _pulse(settle,0.089,0.231,0.44) * instability*power*softness
+				# O tórax recebe a carga diretamente na costela e só depois do
+				# pescoço no direto. No chute baixo o quadril cede primeiro.
+				var chest_peak := 0.147 if head_hit else (0.189 if low_hit else 0.082)
+				var brace := _pulse(settle, chest_peak*0.23, chest_peak, 0.386) * power * (0.81 + instability*0.68) * softness
+				var base := _pulse(settle,0.091,0.258,0.465)*power*softness
+				if low_hit:
+					base = _pulse(settle,0.0,0.097,0.36)*power*softness
+				var absorb := base * instability
 				grip = minf(1.0,shock*0.79)
 				release_air = _pulse(settle,0.053,0.19,0.427)*power*softness
-				var head_hit := zone == "head"
 				var rise := -0.137 if k.begins_with("uppercut") else (0.089 if k.begins_with("overhand") else -0.048)
 				chin = Vector2(-0.158, rise) * shock if head_hit else Vector2.ZERO
 				chest = Vector2(-0.119, 0.027 if head_hit else 0.146) * brace
-				hip = Vector2(-0.048, 0.074) * brace
-				if zone in ["leg","legs"]:
+				hip = Vector2(-0.048, 0.074) * base
+				if low_hit:
 					chest = Vector2(0.083,0.063) * brace
-					hip = Vector2(-0.124,0.159) * brace
+					hip = Vector2(-0.124,0.159) * base
 					pelvis_turn = 0.125 * shock
-				turn_head = turn * ((0.201 if head_hit else 0.043) * shock + 0.109 * glance)
+				# O raspão arrasta pelo lado da luva. Ao recolher o queixo,
+				# o atleta protege a face antes de recuperar a base.
+				var sweep := -turn if code.begins_with("L") else turn
+				var tuck := _pulse(settle,0.145,0.292,0.501)*power*softness
+				if head_hit:
+					chin += Vector2(0.053,0.072)*tuck
+				turn_head = sweep * ((0.201 if head_hit else 0.043) * shock + 0.157 * glance - 0.051*tuck)
 				# A bacia cede sobre a perna carregada depois do tronco.
 				# Na linha de cintura dobra o abdome, no rosto gira o eixo.
 				hip += Vector2(-0.106,0.155+0.081*fatigue)*absorb
-				chest += Vector2(-0.074 if head_hit else 0.119,0.088)*absorb
-				twist -= (0.112*shock+0.194*glance)*turn
+				chest += Vector2(-0.029 if head_hit else 0.089,0.044)*absorb
+				twist -= (0.112*shock+0.194*glance)*sweep
 				pelvis_turn += 0.117*absorb*turn
-				slip = -turn * (shock * 0.137 + glance*0.093) * u
-				cover = 0.58 * brace
+				slip = -sweep * (shock * 0.137 + glance*0.147) * u
+				cover = minf(1.0,maxf(0.58*brace,0.55*tuck))
+				if damped:
+					cover = maxf(cover,0.78*_pulse(settle,0.0,0.104,0.331)*on_feet*softness)
+				if upright > 0.0 and not r.boxing and impulse > 0.0 and dt > 0.0:
+					# A transferência dura mais que o tranco. A planta que
+					# recebeu o peso muda a direção da correção seguinte.
+					var arrival: Vector3 = cue.get("arrival",Vector3(0.0,0.0,r.support_factor()))
+					var loss := clampf(0.66*(1.0-arrival.z)+0.69*instability,0.0,1.0)
+					var force := minf(1.0,power*sqrt(impulse))*softness
+					var delay := (0.073+0.065*fatigue+0.038*loss)*inertia
+					var age := dt*seconds
+					var sink := _pulse(age,0.032,0.108+0.062*loss,0.347)*force
+					var right := _pulse(age,delay,delay+0.095,delay+0.303)*force
+					var recoil_side := (0.41+0.59*loss)*sink
+					var free_side := (1.0-0.34*fatigue)*right
+					if low_hit:
+						yield_leg = _pulse(age,0.024,0.108,0.298)*force*(0.58+0.42*loss)
+						transfer_side = turn*yield_leg
+						shift += turn*u*0.316*yield_leg
+						hip += Vector2(-0.247,-0.038)*yield_leg
+						chest += Vector2(0.126,0.144)*recoil_side
+						hip_turn -= 0.211*yield_leg
+						shoulder_turn += 0.214*recoil_side
+						catch_front = Vector4(0.91,0.286,0.52,0.78*right)
+						catch_rear = Vector4(0.34,0.134,0.455,0.89*sink)
+					elif head_hit:
+						var room := _rear_room(r, j)
+						var take := recoil_side * room
+						hip += Vector2(-0.253*take,0.121*recoil_side-0.061*take)
+						chest += Vector2(0.168,0.087)*free_side
+						chin += Vector2(-0.028,0.136)*free_side
+						transfer_side = -sweep*recoil_side
+						slip -= sweep*u*(0.199*recoil_side-0.239*free_side)
+						shoulder_turn -= sweep*turn*(0.247*recoil_side-0.309*free_side)
+						hip_turn += sweep*turn*0.186*recoil_side
+						# O choque abre a guarda. Proteger primeiro a têmpora
+						# atingida e trazer a outra luva à mandíbula depois.
+						var left := _pulse(age,delay-0.042,delay+0.063,delay+0.272)*force
+						catch_front = Vector4(0.597,0.065,0.439,(left if sweep==turn else right))
+						catch_rear = Vector4(0.32,0.018,0.523,(right if sweep==turn else left))
+					else:
+						# Fechar o cotovelo sobre as costelas, em vez de
+						# erguer as duas luvas como após um direto.
+						var pocket := _pulse(age,0.0,0.069*inertia,0.265)*force
+						var foot := _rear_room(r, j)
+						var retreat := (0.186+0.239*foot)*sink
+						var roll := k.begins_with("gancho") or (k.begins_with("chute") and not FightStage2D._straight_kick(k))
+						# O abdome cede ao golpe. A bacia segue a pressão até o
+						# apoio traseiro. Uma base curta desce mais sobre o joelho.
+						hip += Vector2(-retreat,(0.134-0.108*foot)*sink)
+						# A costela recebe a carga antes da bacia, então dobra e volta primeiro.
+						var fold := _pulse(age,0.018,0.084+0.048*loss,0.312)*force
+						chest += Vector2(-(0.186+0.239*foot)*fold-0.198*pocket,0.142*fold)
+						chin += Vector2(-0.099*pocket,-0.104*right)
+						protect_ribs = smoothstep(0.0,0.058*inertia,age)*softness*on_feet*smoothstep(0.0,0.29,impulse)
+						slip += sweep*u*((0.361 if roll else 0.135)*sink-0.071*right)
+						hip_turn -= sweep*turn*0.133*sink
+						shoulder_turn += sweep*turn*(0.279 if roll else 0.141)*sink
+						transfer_side = turn*sink*(0.37+0.48*foot)
+						# O cotovelo cobre a costela, a outra mão fica junto
+						# à têmpora. Recolher o cotovelo antes de soltar o olhar.
+						var close := minf(1.0,maxf(pocket*0.81,sink))
+						var guard := minf(1.0,maxf(sink,right))
+						catch_front = Vector4(0.46,0.82,0.444,close)
+						catch_rear = Vector4(0.368,0.099,0.462,guard)
+						if roll and sweep!=turn:
+							catch_front = Vector4(0.495,0.091,0.462,guard)
+							catch_rear = Vector4(0.33,0.758,0.471,close)
+					cover = maxf(cover,maxf(catch_front.w,catch_rear.w))
 			elif blocked:
 				block = evade
 				cover = evade
-				var give := reaction * (0.34 if defense=="parry" else 1.0)
-				grip = 0.48*evade + 0.33*give
-				release_air = _pulse(elapsed,0.025,0.12,0.279)*0.32
+				# A luva cede, o ombro acompanha e só então o apoio freia.
+				# Aparar manda a mão rival para fora da linha do rosto.
+				var load_in := impulse*on_feet*softness*(0.34 if defense=="parry" else 1.0)
+				var give := _pulse(settle,0.029,0.131,0.317)*load_in
+				if defense == "parry":
+					guard_shift = Vector3(0.283,0.127,-0.398)*redirect
+				elif defense != "check":
+					var cushion := _pulse(elapsed,0.0,0.057,0.218)*(0.081+0.161*impulse)*on_feet
+					guard_shift = Vector3(-1.0,0.26,0.0)*cushion
+				grip = 0.48*evade + 0.33*reaction
+				release_air = _pulse(elapsed,0.025,0.12,0.279)*0.32*load_in
 				chest = Vector2(-0.07, 0.061) * evade + Vector2(-0.143,0.056)*give
-				hip = Vector2(-0.057,0.068)*give
+				hip = Vector2(-0.057,0.068)*_pulse(settle,0.068,0.213,0.389)*load_in
 				twist = -0.148 * redirect + 0.079 * give
 				if defense == "cover":
 					chest += Vector2(0.104,0.081)*evade
 					hip.y += 0.071*evade
+				if not r.boxing and upright > 0.0 and defense != "check":
+					# Antebraços verticais na linha da cabeça, cotovelos
+					# juntos sobre as costelas. A mão da frente conduz o
+					# desvio lateral, sem abandonar a guarda da mão oposta.
+					var head_line := zone=="head"
+					var palm := defense=="parry"
+					var h := 0.023 if head_line else 0.736
+					var shell := smoothstep(-at*0.91,-at*0.14,dt)*(1.0-smoothstep(0.066,0.341,dt))*on_feet
+					catch_front = Vector4(0.93 if palm else 0.607,h,0.321 if head_line else 0.456,shell*0.816)
+					catch_rear = Vector4(0.391,h+0.064,0.439,shell*0.945)
+					shrug += (0.132 if head_line else 0.044)*shell
+					# Bloqueio sólido descarrega o peso na sola de trás.
+					# Aparar devolve a luva para o lado sem sentar na base.
+					var load_back := _pulse(dt*seconds,0.022,0.112,0.289)*load_in
+					var room := _rear_room(r,j)
+					hip += Vector2(-0.183*room,0.104-0.072*room)*load_back
+					chest.x -= 0.148*load_back
+					transfer_side = turn*0.74*load_back
+					hip_turn += 0.164*give
+					shoulder_turn -= 0.206*give
+					slip += turn*u*(0.181*redirect-0.097*give)
+					cover = maxf(cover,shell)
 			elif defense in ["slip", "roll", "duck", "back", "pull", "lean", "legback", "esquiva"]:
 				var lateral := float(r.pose.get("orbit", 0.0))
 				var low := defense in ["duck", "roll", "esquiva"]
@@ -376,6 +703,15 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 					hip.x -= 0.14 * evade
 					slip *= 0.37
 					chest.x -= (0.198 if defense == "lean" else 0.091) * evade
+				if cue.pos == "solto" and defense in ["slip","roll","esquiva"]:
+					# O joelho recebe o peso antes da cabeça. No pêndulo a
+					# saída passa de uma perna para a outra sob a guarda.
+					transfer_side = _pulse(dt,-minf(0.361,at),-0.083,0.207)
+					if defense == "roll":
+						transfer_side -= _pulse(dt,-0.048,0.139,0.402)
+					transfer_side *= flank*on_feet*softness
+					shift += 0.135*transfer_side*u
+					hip_turn -= turn*0.128*transfer_side
 				cover = 0.49 * evade
 				if cue.pos == "solto" and zone=="head" and not r.boxing:
 					# O pé que suporta a saída recebe o peso enquanto o
@@ -388,8 +724,8 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 					var rolling := defense == "roll"
 					var retreat := defense in ["lean","back","pull"]
 					var family := r.family()
-					var high := family in ["muay_thai","kickboxing"]
-					var compact := family in ["boxe","muay_thai"]
+					var high := family in ["thai","kick"]
+					var compact := family in ["boxe","thai"]
 					if low:
 						# Pêndulo: agachar antes de transferir a cabeça para
 						# o outro lado. O mergulho reto não cruza o eixo.
@@ -405,6 +741,16 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 						slip += flank*u*(0.269*weave-0.079*out)
 						twist += flank*(0.288*weave-0.054*dip)
 						pelvis_turn -= flank*0.147*weave
+						if rolling:
+							# A cabeça sai do corredor antes de abrir os
+							# joelhos. A cintura lidera a troca de lado.
+							hip_turn -= turn*flank*(0.251*weave+0.126*out)
+							shoulder_turn += turn*flank*(0.367*weave-0.109*out)
+							shift += flank*u*(0.124*entry-0.174*out)
+							slip += flank*u*(0.226*entry-0.269*out)
+							chest += Vector2(-0.069*entry+0.149*out,0.176*dip)
+							chin += Vector2(-0.105*dip,0.081*dip)
+							hip.y += 0.143*dip
 					elif retreat:
 						# No recuo o quadril permanece sob a base, enquanto
 						# a escápula volta à frente antes da cabeça.
@@ -423,6 +769,10 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 						slip += flank*u*(0.201*dip+0.118*out)
 						twist += flank*(0.204*dip-0.093*reset)
 						pelvis_turn -= flank*0.091*out
+						shoulder_turn += flank*turn*0.216*dip
+						hip_turn -= flank*turn*0.126*entry
+						shift += flank*u*(0.149*entry+0.095*dip)
+						chin += Vector2(-0.084,0.049)*dip
 					# Uma esquiva bem-sucedida não deve parecer um bloqueio
 					# por manter a luva estendida até o pé ou punho que errou.
 					evade_cover = smoothstep(-minf(0.323,at),-0.053,dt)*(1.0-smoothstep(0.116,0.392,dt))
@@ -435,6 +785,19 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 					cover = maxf(cover,0.673*evade_cover)
 					grip = 0.39*evade_cover
 					release_air = (0.21+0.16*fatigue)*out
+			if cue.has("watch") and cue.pos == "solto" and p < at:
+				anticipate = read_start(cue.watch, p, at, seconds)*on_feet
+				var high := anticipate.x
+				var low := anticipate.y
+				var leg_line := anticipate.z
+				hip += Vector2(-0.042*high - 0.173*leg_line, 0.087*low + 0.043*high)
+				chest += Vector2(-0.109*high - 0.196*leg_line, 0.216*low + 0.093*high)
+				chin += Vector2(0.035*low, 0.066*high)
+				twist -= turn*(0.148*high + 0.103*low)
+				slip -= turn*u*(0.122*high + 0.078*low)
+				shift += turn*u*0.138*leg_line
+				shrug += 0.153*high
+				grip = maxf(grip, 0.45*anticipate.length())
 	elif kind == "queda" and cue.td in ["double", "single"]:
 		# A entrada baixa termina antes que a coreografia de chão assuma.
 		var level := _pulse(p, 0.0, 0.19, 0.48) * smoothstep(0.66, 1.61, depth)
@@ -446,12 +809,35 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 			# A cabeça fica ao lado da cintura até a passagem para o
 			# solo, inclusive quando o joelho da frente toca a lona.
 			slip = turn * u * _pulse(p, 0.11, 0.35, 0.64) * 0.85
-			pelvis_turn = 0.135 * level
+			# A passada da dupla empurra pelo centro. Na simples, a
+			# cabeça fica por dentro e a bacia vira ao recolher a perna.
+			var single: bool = cue.td == "single"
+			var penetrate := _pulse(p,0.16,0.375,0.54) * lock
+			pelvis_turn = 0.135*level + turn*penetrate*(0.29 if single else 0.08)
+			twist -= turn*(0.192 if single else 0.1)*penetrate
+			shift += turn*u*(0.268 if single else 0.073)*penetrate
+			if cue.ok:
+				hip += Vector2(0.18,-0.17)*penetrate
+				chest += Vector2(0.16,-0.123)*penetrate
+			else:
+				chest += Vector2(-0.128,0.115)*penetrate
+				chin.y += 0.085*penetrate
 		else:
 			sprawl = lock * (0.75 if bool(cue.ok) else 1.0)
 			hip = Vector2(-0.208, 0.104) * sprawl
 			chest = Vector2(0.072, 0.203) * sprawl
 			slip = -turn * 0.097 * u * sprawl
+			if not cue.ok:
+				var stuff := _pulse(p,0.22,0.406,0.59) * sprawl
+				hip += Vector2(-0.24,0.134)*stuff
+				chest += Vector2(0.079,0.202)*stuff
+				pelvis_turn -= turn*0.184*stuff
+	if check_lift > 0.0:
+		hip += Vector2(-0.29,-0.075)*check_lift
+		chest += Vector2(-0.398,-0.035)*check_lift
+		chin += Vector2(0.065,0.093)*check_lift
+		cover = maxf(cover,check_lift*0.82)
+		shift += turn*0.18*u*check_lift
 	if hip.is_zero_approx() and chest.is_zero_approx() and chin.is_zero_approx():
 		return
 	var scale := Vector2(r.dir, 1.0) * u
@@ -467,6 +853,60 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 			j[arm + "_sh"] += Vector2(0.346*shrug,-shrug)*scale
 		j[arm + "_el"] += chest * scale * (1.0 - 0.57 * anchored)
 		j[arm + "_wr"] += chest * scale * (1.0 - anchored)
+	if protect_ribs > 0.0:
+		_limit_fold(r,j,protect_ribs)
+
+
+## Fase 1 é o contato já marcado pelo lance. O tronco sai primeiro,
+## a escápula avança depois e a mão acelera no último trecho. Na saída
+## usamos o tempo de recuperação do atleta, já corrigido por sua inércia.
+func _punch(cue: Dictionary, phase: float, settle: float, direction: float, fatigue: float, resisted: bool, boxing: bool) -> float:
+	var quick := lead and not hook and not rising
+	var short_arc: bool = bool(cue.get("linked",false)) or cue.get("intercept","") != ""
+	var effort := 0.46 if quick else (1.14 if hook else 1.0)
+	var preparation := upright*(0.54 if short_arc else 1.0)
+	var p := float(cue.p)
+	var finish := upright*(1.0-smoothstep(0.69,1.0,p))
+	var stop := 0.017 if resisted else 0.089
+	# Soltar a luva, dobrar o cotovelo e então fechar a guarda.
+	# O cansaço atrasa a recomposição, sem deslocar o contato.
+	var snap := 0.239 if quick or short_arc else (0.248 if resisted else 0.346)
+	snap += 0.048 * fatigue
+	if not short_arc:
+		# No gancho o retorno recolhe o cotovelo após o arco lateral.
+		# O uppercut volta por dentro, pelo caminho mais curto.
+		snap += 0.041 if hook else (-0.021 if rising else 0.0)
+	if quick and resisted and not boxing:
+		# A volta do jab parte do cotovelo. O ombro ainda fecha
+		# o queixo enquanto o antepé de trás recompõe a distância.
+		stop = 0.009
+		snap *= 0.87
+	var retract := smoothstep(stop,snap,settle)
+	if resisted and not boxing and not hook and not rising:
+		# O cotovelo já recolhe a força enquanto o ombro permanece alto.
+		# A fração balística distribui a volta por mais quadros.
+		# Se a mão parou no antebraço, a defesa amortece a saída.
+		var pushback := 0.24 if blocked else 0.47
+		var early := clampf(settle/snap,0.0,1.0)
+		retract = lerpf(retract,early*(2.0-early),pushback)
+	to_guard = retract*finish*(0.95 if resisted else 0.74)
+	setup_arc = _pulse(phase,0.018,0.38 if quick else 0.47,0.94)*preparation
+	var push_at := 0.535 if quick else (0.666 if rising else 0.62)
+	var turn_at := 0.785 if quick else (0.882 if hook else 0.845)
+	var thrust := _pulse(phase,0.09,push_at,1.0)*upright
+	var rotation := _pulse(phase,0.36,turn_at,1.0)*upright
+	var hold := smoothstep(0.47,1.0,phase)*(1.0-smoothstep(stop,snap,settle))*finish
+	hip_turn = direction*effort*(0.206*thrust-0.088*setup_arc+0.104*hold-0.124*to_guard)
+	shoulder_turn = direction*effort*(0.138*rotation-0.136*setup_arc+0.095*hold-0.183*to_guard)
+	# A mão de guarda fecha antes de abrir a outra. O cotovelo oposto
+	# protege a costela mesmo enquanto o tronco atravessa um erro.
+	punch_guard = smoothstep(0.0,0.48,phase)*(1.0-smoothstep(snap*0.72,snap+0.237,settle))*finish
+	brace = maxf(brace,punch_guard*((0.98 if boxing else 0.94)-0.18*fatigue))
+	if not hook and not rising:
+		extend = smoothstep(0.09 if quick else 0.30,0.864,phase)
+		guide = _pulse(phase,0.022,0.51,0.962)*upright*(0.66 if quick else 0.79)
+	recover = maxf(recover,to_guard*(0.71 if quick else 0.59))
+	return setup_arc*effort*(0.267 if rising else (0.163 if hook else 0.098))
 
 
 ## A guarda espacial usa os mesmos perfis e o compasso da passagem
@@ -475,6 +915,7 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 func ready(r: Rig2D, other: Rig2D, i: int, cue: Dictionary, j: Dictionary = {}) -> void:
 	if r.boxing or upright <= 0.001 or not r.grounded() or not cue.has("rhythm"):
 		return
+	survey = GuardRead.range_hand(r,other,cue,i)
 	var style := GuardRead.stance(r)
 	var beat := GuardRead.phase(r,i,cue,0.0)
 	var read := GuardRead.read(r,other,cue,i,beat)
@@ -489,7 +930,7 @@ func ready(r: Rig2D, other: Rig2D, i: int, cue: Dictionary, j: Dictionary = {}) 
 	var travel := sin(beat)*style.w
 	front_guard = Vector3(range_hand,-lift+travel-0.185*lower,0.421+loose*0.139)
 	back_guard = Vector3(0.403+0.099*loose,-0.191-0.179*tire-0.286*lower-0.33*travel,0.522)
-	alignment = upright * (1.0-block) * (1.0-0.8*reaction)
+	alignment = upright * (1.0-block) * (1.0-0.8*reaction) * (1.0-sprawl)
 	var idle := alignment * (1.0-maxf(cover,drive)) * (1.0-tire*0.63)
 	var turn := 1.0 if r.rear()=="n" else -1.0
 	slip += turn*u*idle*(read.y*0.69 + travel*0.57)
@@ -578,6 +1019,13 @@ func arm(r: Rig2D, pair: Dictionary, side: String, shoulder: Vector3, elbow: Vec
 			wrist.y -= 0.26 * u * (windup + 0.48 * return_arc)
 		if hammer:
 			wrist.y += 0.175 * u * windup
+		# Encurtar o raio do gancho, mantendo altura. O uppercut
+		# carrega junto à costela. Soltar ambos antes do ajuste de contato.
+		if setup_arc > 0.0 and part == "a" and (hook or rising):
+			var pocket := shoulder + (forward*0.69+lateral*0.21+Vector3.DOWN*0.68)*u
+			if hook:
+				pocket = head + (forward*1.19+lateral*1.03+Vector3.DOWN*(0.13 if zone=="head" else 0.91))*u
+			wrist = wrist.lerp(pocket,setup_arc*0.58)
 		if guide > 0.0 or recover > 0.0:
 			var home := head + (forward*0.445 + lateral*0.406 + Vector3.DOWN*0.158)*u
 			if guide > 0.0:
@@ -662,9 +1110,43 @@ func arm(r: Rig2D, pair: Dictionary, side: String, shoulder: Vector3, elbow: Vec
 		var slot := head+(forward*temple.x + Vector3.DOWN*temple.y + lateral*temple.z)*u
 		wrist = wrist.lerp(slot,evade_cover)
 		pole = pole.lerp(Vector3.DOWN + forward*0.16 + lateral*0.271,evade_cover*0.83)
+	if counterweight > 0.0 and side == strike_side:
+		var swing := shoulder + (forward*(-1.32+0.59*round_arc)+lateral*1.19+Vector3.DOWN*1.41)*u
+		wrist = wrist.lerp(swing,counterweight*0.86)
+		pole = pole.lerp(lateral*0.433-forward*0.721+Vector3.DOWN*0.39,counterweight)
+	var shield_hand := catch_front if side==r.lead() else catch_rear
+	if shield_hand.w > 0.0:
+		var slot := head+(forward*shield_hand.x+Vector3.DOWN*shield_hand.y+lateral*shield_hand.z)*u
+		wrist = wrist.lerp(slot,shield_hand.w)
+		pole = pole.lerp(Vector3.DOWN+forward*0.09+lateral*0.14,shield_hand.w)
+	if side == r.lead() and not guard_shift.is_zero_approx():
+		wrist += u*(forward*guard_shift.x + lateral*guard_shift.z + Vector3.DOWN*guard_shift.y)
+	if not anticipate.is_zero_approx():
+		var target := _shield(side == r.lead())
+		var guard_point := head+(forward*target.x + Vector3.DOWN*target.y + lateral*0.476)*u
+		wrist = wrist.lerp(guard_point,target.z)
+		pole = pole.lerp(Vector3.DOWN + lateral*0.193,target.z)
 	pole += lateral * 0.096 * amount
 	var chain := solve(shoulder, elbow, wrist, pole, a, b, 0.258, amount)
 	return [shoulder, chain[0], chain[1]]
+
+
+## Evitar que a guarda neutra da captura puxe a luva para baixo no
+## instante em que ela está ocupada protegendo a têmpora ou o queixo.
+func hand_task(r: Rig2D, side: String) -> float:
+	if r.boxing:
+		return 0.0
+	var cover_hand := catch_front.w if side==r.lead() else catch_rear.w
+	var weight := maxf(maxf(cover_hand,evade_cover),anticipate.length())
+	if side != strike_side:
+		weight = maxf(weight,brace)
+	elif part == "l":
+		weight = maxf(weight,counterweight)
+	if _blend > 0.0:
+		# A captura neutra não pode derrubar a luva no primeiro
+		# quadro de uma combinação. A outra mão ainda cobre a face.
+		weight = lerpf(weight, _prior.hand_task(r,side), _blend)
+	return clampf(weight,0.0,1.0)
 
 
 ## A mão que acabou de bloquear pode ser a que vai contra-atacar.
@@ -680,6 +1162,68 @@ func bridge_arm(r: Rig2D, pair: Dictionary, side: String, start: Vector3, bend: 
 	var pole := (elbow - shoulder.lerp(wrist,0.5))/u
 	var chain := solve(shoulder,elbow,wrist,pole,r.upper_arm*r.reach_k*u,r.forearm*r.reach_k*u,0.258,1.0)
 	return [shoulder,chain[0],chain[1]]
+
+
+## O ajuste de alcance da captura às vezes levanta os dois pés.
+## Descarregar apenas o apoio motor na lona enquanto o outro pé sai.
+func plant_depth(r: Rig2D, ld: String, height: float) -> float:
+	if pivot_side == "" or not ld.begins_with(pivot_side) or height <= 0.0:
+		return 0.0
+	var pressure := smoothstep(0.065,0.414,heel_drive)*upright
+	pressure *= 1.0-smoothstep(0.017,0.53,float(r._free_w[ld]))
+	return height * pressure * (1.0-smoothstep(0.316,0.626,height/u))
+
+
+## O marcador da sola fica no piso. A malha prende a tíbia ao
+## tornozelo acima dele. Distribuir esta diferença entre os dois ossos
+## da perna, acompanhando o arco do calcanhar sem deslocar o antepé.
+func support_knee(body: Human3D, r: Rig2D, s: int, ld: String, hip: Vector3, knee: Vector3, heel: Vector3, toe: Vector3) -> Vector3:
+	var weight := upright * (1.0-smoothstep(0.058,0.51,minf(heel.y,toe.y)/u))
+	if ld.begins_with(strike_side) and part in ["l","k"]:
+		weight *= 1.0-maxf(drive,windup)
+	if weight < 0.001:
+		return knee
+	var sole := heel.direction_to(toe)
+	var height := float(body.joint_pos["l-ankle" if s==0 else "r-ankle"].y)-body.sole
+	var ankle := heel + Vector3.UP.slide(sole).normalized()*height
+	var length := (r.thigh_length+r.shin_length)*u
+	var span := maxf(length-height,hip.distance_to(ankle)*1.003)
+	var thigh := span * r.thigh_length*u/length
+	var forward := Vector3.RIGHT*r.dir
+	var pole := (knee-hip.lerp(heel,0.5))/u
+	# Com a perna estendida o plano da dobra quase desaparece.
+	# Guiar a patela na direção dos dedos ao retomar a flexão.
+	pole += forward*0.118 + sole.slide(Vector3.UP)*(0.176+0.186*absf(transfer_side))
+	return solve(hip,knee,ankle,pole,thigh,span-thigh,0.12,weight)[0]
+
+
+## O pé gravado já traz flexão e torção. Conduzir a sola até o
+## ângulo de impulso, sem somar outra elevação à que foi capturada.
+func _push_off(r: Rig2D, side: String, heel: Vector3, toe: Vector3, support: float) -> Vector3:
+	var axis := heel.direction_to(toe)
+	var sign_z := 1.0 if side == "n" else -1.0
+	var motor := side == pivot_side
+	var jab := technique.begins_with("jab")
+	var push := heel_drive*(2.0 if jab else 1.0)
+	var weight := maxf(push,absf(transfer_side))*support
+	if weight < 0.001:
+		return heel
+	var loaded := maxf(0.0,sign_z*transfer_side)
+	var pitch := 0.094 + 0.132*maxf(0.0,-sign_z*transfer_side)
+	var yaw := atan2(axis.z*sign_z,axis.x*r.dir)
+	if motor:
+		pitch = 0.345 if jab else 0.477
+		yaw = 0.263 if jab else (-0.342 if hook else -0.151)
+	else:
+		pitch *= 1.0-loaded
+		yaw = clampf(yaw,-0.27,0.69)
+		if yield_leg > 0.0 and side==r.lead():
+			# O calcanhar da perna golpeada cede para fora, sem
+			# arrastar os dedos nem erguer a perna como numa checagem.
+			pitch += 0.351*yield_leg
+			yaw -= 0.512*yield_leg
+	var target := Vector3(r.dir*cos(yaw),0.0,sign_z*sin(yaw))*cos(pitch) + Vector3.DOWN*sin(pitch)
+	return toe - axis.lerp(target,minf(1.0,weight*0.88)).normalized()*0.55*u
 
 
 func leg(r: Rig2D, pair: Dictionary, side: String, hip: Vector3, knee: Vector3, ankle: Vector3, toe: Vector3) -> Array:
@@ -714,7 +1258,9 @@ func leg(r: Rig2D, pair: Dictionary, side: String, hip: Vector3, knee: Vector3, 
 		var push_foot := heel_drive if side==pivot_side else 0.0
 		var transfer := load if pivot_side=="" else push_foot*1.41
 		var pivot := (kick * 0.61 + transfer * 0.22) * support
-		if pivot > 0.001:
+		if part=="a" or absf(transfer_side)>0.001:
+			ankle = _push_off(r,side,ankle,toe,support)
+		elif pivot > 0.001:
 			var pivot_angle := pivot * r.dir * lateral.z
 			ankle = toe + (ankle - toe).rotated(Vector3.UP, pivot_angle)
 			ankle.y += (0.104 * kick + 0.071 * transfer) * u * support
@@ -754,16 +1300,46 @@ func planar(r: Rig2D, lens: Vector3, i: int, cue: Dictionary) -> Dictionary:
 	# Dissolver também a segunda passagem do IK nas pontas da ação.
 	# Assim uma sequência começa e termina na guarda já desenhada.
 	var envelope := smoothstep(0.0, 0.18, maxf(cover, maxf(shoot, sprawl)))
+	envelope = maxf(envelope, smoothstep(0.0, 0.28, maxf(anticipate.length(),gather)))
+	envelope = maxf(envelope,check_lift)
 	if envelope <= 0.0:
 		return j
 	for side: String in ["n", "f"]:
 		var ld := side + "l"
-		if not (side == strike_side and part in ["l", "k"]):
+		if check_lift > 0.0 and side == r.lead():
+			var base: Vector2 = j.hip
+			var shin := shield(r,Vector3(base.x,-base.y,0),side,true)
+			for index in 3:
+				var key: String = ld+["_kn","_an","_toe"][index]
+				j[key] = Vector2(j[key]).lerp(Vector2(shin[index].x,-shin[index].y),check_lift)
+		elif not (side == strike_side and part in ["l", "k"]):
 			var ankle: Vector2 = j[ld + "_an"]
+			if yield_leg > 0.0 and side == r.lead():
+				var toe: Vector2 = j[ld+"_toe"]
+				var roll := (ankle-toe).rotated(0.421*r.dir*yield_leg)
+				ankle = toe + roll
 			r._support_leg(j, ld, ankle, u)
 			j[ld + "_an"] = ankle
 		elif part == "l":
 			var ankle: Vector2 = j[ld + "_an"]
+			if chamber > 0.0:
+				# Coxa conduz, calcanhar dobra por baixo. Repetir a dobra na
+				# saída para que a perna não volte esticada como um pêndulo.
+				var knee: Vector2 = j[ld + "_kn"]
+				var bend := chamber*(0.38 if zone in ["leg","legs"] else 0.64) + 0.16*round_arc
+				# O apoio esvazia primeiro. Misturar a flexão só depois
+				# de o pé perder carga, sem puxar o joelho no arranque.
+				bend *= smoothstep(0.03,0.22,float(cue.p))
+				var thigh := Vector2(j.hip).direction_to(knee)
+				var shin_axis := knee.direction_to(ankle)
+				var goal := Vector2(r.dir,-0.39 if straight_kick else -0.18-0.51*round_arc).normalized()
+				var line := Vector2(-0.285*r.dir,1.0).normalized()
+				knee = j.hip + thigh.slerp(goal,bend)*r.thigh_length*u
+				var next := knee + shin_axis.slerp(line,bend+0.12*round_arc)*r.shin_length*u
+				j[ld+"_toe"] += next-ankle
+				j[ld+"_kn"] = knee
+				j[ld+"_an"] = next
+				ankle = next
 			var shin := (ankle - Vector2(j[ld + "_kn"])).normalized()
 			var instep := Vector2.UP if straight_kick else shin
 			var axis := (Vector2(j[ld + "_toe"]) - ankle).normalized().lerp(instep, drive * 0.89)
@@ -782,7 +1358,7 @@ func planar(r: Rig2D, lens: Vector3, i: int, cue: Dictionary) -> Dictionary:
 			shoulder += Vector2(0.087 * r.dir, -0.097) * drive * u
 			wrist.x += r.dir * 0.17 * answer * u
 			wrist.x -= r.dir * (0.11 * windup + 0.17 * recoil) * u
-			var arc := 0.25 if rising else (-0.19 if hammer else 0.04)
+			var arc := 0.60 if rising else (-0.19 if hammer else 0.04)
 			wrist.y += arc * (windup + 0.53 * return_arc) * u
 			if guide > 0.0 or recover > 0.0:
 				var home: Vector2 = j.head + Vector2(r.dir*0.445,0.158)*u
@@ -795,12 +1371,46 @@ func planar(r: Rig2D, lens: Vector3, i: int, cue: Dictionary) -> Dictionary:
 			if hook and not landed and not blocked and defense in ["roll","duck","esquiva","slip"]:
 				var miss := Vector2(shoulder.x+r.dir*u*1.61,float(j.head.y)-0.421*u)
 				wrist = wrist.lerp(miss,smoothstep(0.09,0.89,drive))
+			if setup_arc > 0.0:
+				var gather_at: Vector2 = j.head + Vector2(1.52*r.dir,0.079 if zone=="head" else 0.61)*u
+				if rising:
+					gather_at = shoulder + Vector2(0.68*r.dir,1.24)*u
+				elif hammer:
+					gather_at = j.head + Vector2(1.23*r.dir,-0.61)*u
+				elif hook:
+					gather_at = j.head + Vector2(1.24*r.dir,0.147 if zone=="head" else 0.98)*u
+				wrist = wrist.lerp(gather_at,setup_arc*(0.37 if lead and not hook else (0.78 if rising else 0.62)))
+			if to_guard > 0.0:
+				var back: Vector2 = j.head + Vector2((0.705 if lead else 0.49)*r.dir,0.183)*u
+				wrist = wrist.lerp(back,to_guard*0.655)
 		elif cover > 0.0:
 			var front := side == r.lead()
 			var shelf: Vector2 = j.head + Vector2((0.78 if front else 0.44) * r.dir, 0.26) * u
 			if block > 0.0:
 				shelf.y += (-0.16 if zone == "head" else 0.36) * block * u
 			wrist += (shelf - wrist).limit_length(0.56 * u) * cover * 0.65
+			if front:
+				wrist += Vector2(guard_shift.x*r.dir,guard_shift.y)*u
+		if not striking and punch_guard > 0.0:
+			var cheek: Vector2 = j.head+Vector2((0.484 if side==r.lead() else 0.373)*r.dir,0.142)*u
+			wrist = wrist.lerp(cheek,minf(brace,punch_guard))
+		if counterweight > 0.0:
+			if side==strike_side:
+				var sweep := shoulder+Vector2((-1.187+0.486*round_arc)*r.dir,1.667)*u
+				wrist = wrist.lerp(sweep,counterweight*0.914)
+			else:
+				wrist = wrist.lerp(j.head+Vector2(0.521*r.dir,0.147)*u,counterweight)
+		if evade_cover > 0.0:
+			var slot := evade_front if side==r.lead() else evade_rear
+			wrist = wrist.lerp(j.head+Vector2(slot.x*r.dir,slot.y)*u,evade_cover)
+		var shield_hand := catch_front if side==r.lead() else catch_rear
+		if shield_hand.w > 0.0:
+			wrist = wrist.lerp(j.head+Vector2(shield_hand.x*r.dir,shield_hand.y)*u,shield_hand.w)
+			if side == r.lead():
+				wrist += Vector2(guard_shift.x*r.dir,guard_shift.y)*u*shield_hand.w
+		if not anticipate.is_zero_approx():
+			var target := _shield(side == r.lead())
+			wrist = wrist.lerp(j.head + Vector2(r.dir*target.x,target.y)*u, target.z)
 		# A dobradiça do braço aponta para baixo no direto e para
 		# trás em guarda alta. Usa o mesmo limite da malha espacial.
 		var ray := wrist - shoulder
@@ -815,3 +1425,12 @@ func planar(r: Rig2D, lens: Vector3, i: int, cue: Dictionary) -> Dictionary:
 		for part_name: String in ["na_el","na_wr","na_sh","fa_el","fa_wr","fa_sh","nl_kn","fl_kn","nl_toe","fl_toe"]:
 			j[part_name] = Vector2(original[part_name]).lerp(j[part_name], envelope)
 	return j
+
+
+## A canela sobe na frente da coxa. Na vista espacial o joelho abre
+## para o lado da perna levantada e a ponta fica voltada para a lona.
+func shield(r: Rig2D, hip: Vector3, side: String, flat: bool) -> Array:
+	var outside := 0.0 if flat else (0.40 if side=="n" else -0.40)
+	var knee := hip + Vector3(0.89*r.dir,-0.255,outside).normalized()*r.thigh_length*u
+	var ankle := knee + Vector3(-0.315*r.dir,-0.95,-0.28*outside).normalized()*r.shin_length*u
+	return [knee,ankle,ankle+Vector3(0.422*r.dir,-0.906,0.0)*0.55*u]

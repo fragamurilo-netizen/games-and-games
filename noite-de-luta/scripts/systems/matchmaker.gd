@@ -487,6 +487,9 @@ static func _fill_one(w: GameWorld, ev: FightEvent, tier: int, pools: Dictionary
 		d -= Rivalry.pull(w, fa, fb)
 		# Trocação contra agarrada vende mais e varia o card; dois da mesma família se afastam um pouco.
 		d -= style_pull(fa, fb)
+		# Quem está subindo pega alguém da frente: a organização quer saber logo se é de verdade.
+		if tier == 2:
+			d -= Fase.pull(w, fa, fb, ra, rb)
 		if d < best_d:
 			best_d = d
 			best = fb
@@ -660,7 +663,7 @@ static func _title_fights(w: GameWorld) -> void:
 				continue
 			make_bout(w, event, champ, c, true, true)
 			var resume := Rankings.claim(w, c)
-			var line := I18n.t("%s defende o cinturão dos %s contra %s na %s.") % [champ.display_name(), division_name(div, true), c.display_name(), event.name]
+			var line := I18n.t("%s defende o cinturão dos %s contra %s %s.") % [champ.display_name(), division_name(div, true), c.display_name(), Pauta.at(event.name)]
 			if resume.wins > 0 and resume.last == "V" and resume.idle <= 44:
 				line += " " + c.short_name() + " " + Rankings.claim_line(resume).to_lower() + "."
 			w.add_news("cinturao", line, [champ.id, c.id])
@@ -678,7 +681,7 @@ static func _vacant_pair(w: GameWorld, div: String, candidates: Array, events: A
 			if ev == null:
 				continue
 			make_bout(w, ev, a, b, true, true)
-			w.add_news("cinturao", I18n.t("%s e %s disputam o cinturão vago dos %s na %s.") % [a.display_name(), b.display_name(), division_name(div, true), ev.name], [a.id, b.id])
+			w.add_news("cinturao", I18n.t("%s e %s disputam o cinturão vago dos %s %s.") % [a.display_name(), b.display_name(), division_name(div, true), Pauta.at(ev.name)], [a.id, b.id])
 			return
 
 
@@ -1137,7 +1140,7 @@ static func accept_offer(w: GameWorld, offer: Dictionary) -> String:
 	Card.refresh(w, ev)
 	w.offers = w.offers.filter(func(x: Dictionary) -> bool: return int(x["fighter"]) != f.id)
 	var what := " valendo o cinturão" if title else (" valendo o cinturão interino" if interim else (" valendo o cinturão%s do %s" % [" interino" if b.belt_interim else "", Houses.belt_house(w, belt)] if belt != "" else ""))
-	w.add_news("equipe", "%s enfrenta %s na %s (%s)%s." % [f.display_name(), o.display_name(), ev.name, GameWorld.fight_date_text(ev.week), what], [f.id, o.id], title or interim)
+	w.add_news("equipe", "%s enfrenta %s %s (%s)%s." % [f.display_name(), o.display_name(), Pauta.at(ev.name), GameWorld.fight_date_text(ev.week), what], [f.id, o.id], title or interim)
 	return ""
 
 
@@ -1284,5 +1287,5 @@ static func challenge(w: GameWorld, mine: Fighter, target: Fighter, ask: int = 0
 		pm["show"] = snappedf(float(pm["show"]) * k, 100.0)
 		pm["win"] = snappedf(float(pm["win"]) * k, 100.0)
 	var what := " valendo o cinturão" if title else (" valendo o cinturão interino" if interim else "")
-	w.add_news("equipe", "Desafio aceito: %s enfrenta %s na %s%s." % [mine.display_name(), target.display_name(), ev.name, what], [mine.id, target.id], title or interim)
-	return {"ok": true, "text": "Desafio aceito! %s vs %s na %s, %s%s." % [mine.short_name(), target.short_name(), ev.name, GameWorld.fight_date_text(ev.week), what], "bout": b.id}
+	w.add_news("equipe", "Desafio aceito: %s enfrenta %s %s%s." % [mine.display_name(), target.display_name(), Pauta.at(ev.name), what], [mine.id, target.id], title or interim)
+	return {"ok": true, "text": "Desafio aceito! %s vs %s %s, %s%s." % [mine.short_name(), target.short_name(), Pauta.at(ev.name), GameWorld.fight_date_text(ev.week), what], "bout": b.id}

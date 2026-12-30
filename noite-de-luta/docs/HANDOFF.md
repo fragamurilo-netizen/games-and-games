@@ -1,5 +1,380 @@
 # CagePulse MMA — nota de passagem
 
+**Vai continuar o trabalho agora? Comece pela [PASSAGEM.md](PASSAGEM.md):** estado da 4.23, pendências e próximo passo.
+
+## Rodada 252 de 30/12/2026 — CagePulse MMA 4.23.0 (versionCode 286) — Luta em 3D refeita, momentos decisivos e Combate enxuto
+
+Base `dd472af8` da 4.22.1. Pedidos do dono: levar os gráficos e a modelagem ao nível de duas imagens do UFC Undisputed 3, "os corpos n PARECEM pessoas reais", e "capriche mais no impacto dos golpes, postura, quebra ali de quadril mais realista, dano e sangue imensamente mais realista, cabelos e barbas muito melhores". Detalhes em [CORPO_ESTUDIO.md](CORPO_ESTUDIO.md).
+
+- **Corpo.** A malha CC0 do jogo carrega a anatomia das bases humanas do Blender Studio (CC0), homem e mulher, com proporção, massa e cor de pele medidas em gente de verdade.
+- **Cabelo, barba e rosto.** Saem da foto do retrato: linha da testa, franja, altura, largura, sobrancelha, barba e cor do fio. Comprido entra preso.
+- **Dano e sangue.** Mapas assados na forma do rosto e do tronco (`tools/corpo3d/sangue`). O estado da luta diz só quanto cada filete já andou, e a reprise refaz o mesmo desenho. O lado ferido é do atleta (`BodyWear.sides`).
+- **Golpes.** Impacto com peso, postura curvada, quadril que gira antes do ombro, clinch que anda, golpe perto do tempo real.
+- **Arena.** Poste acolchoado, imprensa em volta, lona cinza, luz de cima. A arena nova e a transmissão entram na versão seguinte (PR #346).
+- **Tela da luta.** Em pé, só o octógono, o placar e os quatro gritos. Até três momentos decisivos por luta em todos os modos, no boxe inclusive.
+- **Combate.** Até quatro matérias por semana, só com fato novo, sobre equipe, rivais, quem o jogador segue e cinturão. Três vozes fixas.
+- **Marca.** Logo novo, sem as iniciais (PR #345).
+- Sem teste em aparelho Android físico.
+
+## Rodada 251 de 30/12/2026 — CagePulse MMA 4.22.1 (versionCode 285) — Direto no corpo com o braço esticado
+
+O CI da 4.22.0 reprovou o direto no corpo: cotovelo em 115 graus, com mínimo de 118. O defeito já existia na 4.21.2. Com 36 golpes por versão, a mediana era 112 graus lá e 113 na 4.22.0. A prova usava só 6 golpes e passava ou caía por sorte.
+
+- `FightStage2D._hit_gap`: `direto_corpo` para na mesma distância do `direto_plexo` (`HIT_GAP["maos"] + 0.72`; antes era sem o acréscimo). A mediana foi a 135 graus em 36 golpes, e o punho continua encostando no corpo.
+- `distancia_soco_probe` mede 12 golpes por caso, o dobro.
+- Conferido em imagem com `fight_strip.gd --case=golpes9 --contatos --3d`. As 40 provas de golpe, contato e corpo passaram.
+
+## Rodada 250 de 30/12/2026 — CagePulse MMA 4.22.0 (versionCode 284) — Rostos de foto, lutas de transmissão, carreiras vivas e pontos fortes
+
+Base `9a74c49a` da 4.21.2. Quatro frentes juntas no PR #341.
+
+- **Rostos** ([como funciona](ROSTOS_4_22_0.md)): cada atleta gerado usa a foto inteira de uma pessoa fictícia, só dele, escolhida por origem, país, tom, corte, barba, idade e peso. 1.554 pessoas no banco. Quando a origem fica sem ninguém livre, o jogo cria uma pessoa nova com a cabeça de uma e os traços do centro do rosto de outra. `Portraits.VERSION` 116.
+- **Lutas** ([o que mudou](LUTAS_4_22_0.md)): parada, comemoração, clinch na grade, cortes de câmera e guarda no padrão da transmissão. O quadril não dá mais um pulo em passada larga (`Capture._eased`). O placar de golpes não dispara mais (128 a 2 virou impossível, `placar_golpes_probe`).
+- **Carreiras e notícias** ([regras e números](FASES_CARREIRA.md)): fases com causa e fim, sensações, pedidos dos atletas e notícias refeitas.
+- **Pontos fortes e fracos, curiosidades e fotos salvas** ([detalhes](LEITURA_ATLETA_4_22.md)): em toda ficha, com a leitura contra o adversário.
+- Fechar a ficha ou o editor antes de o boneco 3D ler o retrato podia derrubar o jogo: `HumanPortrait.ensure` recebia uma função solta de uma tela já apagada. Agora recebe método (`_portrait_read`).
+- Editor de atleta: a medida ou o atributo escolhido voltava branco sobre branco no papel escuro. A letra segue o contrário da chapa.
+- A fase da carreira aparece uma vez só na ficha. `round_tv_runner` compara o lance pelo número.
+- `tests/mundo_26sem.txt` regravado: as fases e o placar mudam o mundo de propósito.
+- Sem teste em aparelho Android físico.
+
+## Rodada 249 de 28/12/2026 — CagePulse MMA 4.21.2 (versionCode 283) — Arte dos cartazes leve
+
+Pedido do dono, com a 4.21.1 instalada: "opçao rapida de deixar sem a arte pq ta deixando o jogo lento, talvez deixe a arte, mas use o retrato de foto ou o 3d pode ser?"
+
+- `AppSettings.poster_art`: `leve` (padrão, foto ou retrato), `3d` (boneco posado) e `sem`. Troca no botão **Arte** da página do evento ou em Opções → Gráficos.
+- Abrir a página do evento travava 9,5 s no PC com o boneco 3D e 1,3 s com a foto (`tools/arte_leve_runner.gd`).
+- O fundo da noite é pintado uma vez e guardado (`NightArt._bake`). Antes o shader refazia a conta a cada quadro, inclusive no Início.
+- Sem medição em celular.
+
+## Rodada 248 de 28/12/2026 — CagePulse MMA 4.21.1 (versionCode 282) — Rostos dos saves antigos e fechamento da 4.21
+
+Base `af211ab7` da 4.21.0.
+
+- Atleta sem `studio_cast` no save volta a usar a conta de rosto de antes da 4.20 (`StudioPortrait.casting`, `old`). A mudança de etnias podia trocar a cara dele. `Portraits.VERSION` 115.
+- Sul da Ásia aceita rosto mediterrâneo como segunda opção, porque o banco só tem quatro mulheres da região.
+- Encarada: o painel dobra nas pontas, e o fim do cenário não aparece mais por cima do ombro.
+- Provas de uniforme e de elenco de rostos atualizadas para o que a 4.18 e a 4.20 mudaram de propósito. `tests/mundo_26sem.txt` regravado: origens dos países e `_call_elite` mudam o mundo.
+
+## Rodada 247 de 28/12/2026 — CagePulse MMA 4.21.0 (versionCode 281) — Cartazes 3D, encarada filmada, estatísticas e scouting
+
+[O que mudou](CARTAZES_ENCARADA_4_21_0.md). Base `bc9ee4c8` da 4.20.0. **Em andamento: veja o que falta na [PASSAGEM.md](PASSAGEM.md).**
+
+- Cartaz próprio de cada noite com os bonecos 3D posados (`scripts/ui/night_art/`), em nove composições.
+- Encarada filmada em 3D (`scripts/ui/faceoff/`).
+- Estatísticas com recortes, mapa e projeção. Scouting com dossiê e mapa de alvos.
+- Fechados: gancho a 30 quadros, alcance do reto, quadril da guarda e o portão de dez anos do empresário.
+
+## Rodada 246 de 28/12/2026 — CagePulse MMA 4.20.0 (versionCode 280) — Elencos das ligas, aviso do assistente e arte de lenda
+
+[Pedidos, o que mudou, testes e limites](ELENCOS_LENDAS_4_20_0.md). Base `170db14c` da 4.19.0.
+
+- Tela Elencos (`OrgRostersScreen`, `OrgWatch`): principais, promessas, livres e elenco inteiro de cada organização.
+- Aviso semanal do assistente quando alguém de outra organização pode assinar.
+- Cartaz, placa e selo de lenda (`LegendArt`, `LegendStatus`). Aviso de recusa mais curto e que sai com um toque.
+- Retratos: 117 países ganharam origem própria de rosto e nome (`Portraits.VERSION` 114).
+- A ficha de lenda estourava a memória no APK de código 279 (`LegendArt._fitted`). Corrigido no 280.
+- Luta: a luva que erra não atravessa mais o rosto na volta (`_clear_miss`), o soco no corpo dobra o joelho (`BUCKLE_BODY`) e a costela cede antes da bacia.
+- Reprovam, como antes: `arcos` (alcance do reto), `contato-3d-30` (um gancho), `rebolado` e o portão de dez anos do empresário (3,1 pontos para um limite de 3,0).
+
+## Rodada 245 de 28/12/2026 — CagePulse MMA 4.19.0 (versionCode 278) — Replay fiel, golpes no alvo e corpo medido na fonte
+
+[Defeitos corrigidos, medidas, testes e limites](CONTATO_CORPO_4_19_0.md). Base `6dbf4cdb` da 4.18.0.
+
+- O replay 3D repete o joelho da guarda, que a 4.18 deixava fora da fita. Fita antiga continua abrindo.
+- Chutes de quem é bem mais baixo chegam à cabeça e às costelas. Uppercut 2D sobe de baixo e a canela defende mais alta.
+- `HumanFit.ADULT` refeita com os dados públicos da ANSUR II. Antebraço e ombro mais perto da tabela.
+- Barba ruiva cheia, testa sem faixa de sombra em pele escura e Weili Zhang de cabelo liso (`HumanPortrait.VERSION` 3).
+- A Casa da Luta não cancela mais a temporada por falta de técnico livre no prazo.
+- Bateria local no Windows: rode com `--headless` e `APPDATA` descartável. A importação altera centenas de `.import`, que ficam fora do commit.
+
+## Rodada 244 de 28/12/2026 — CagePulse MMA 4.18.0 (versionCode 277) — Corpo na medida de cada peso e luta em pé mais natural
+
+[O que mudou, medidas, fontes, testes e limites](MOVIMENTO_4_18_0.md). Base `387b649f` da 4.17.0.
+
+- Cabeça e pescoço maiores, ombros, braços e pernas presos à faixa real de cada altura e peso (`HumanFit.ADULT`).
+- Tatuagem colorida no 3D, relevo muscular mais visível e nove atletas acertados por foto de corpo.
+- Base mais longa, ritmo e balanço do tronco, e soco reto que chega quase esticado.
+- Sondas novas: `corpo_real_probe` e `distancia_soco_probe`. `contorno-membros` segue reprovando, como antes.
+- O APK que instala por cima do jogo do dono precisa do certificado `353de71e…`. A chave não está no repositório nem nos segredos.
+
+## Rodada 243 de 28/12/2026 — CagePulse MMA 4.17.0 (versionCode 276) — Rosto, corpo e estilo de cada atleta
+
+[O que mudou, medidas, testes e limites](CORPO_ESTILO_4_17_0.md). Base `cd862c16` da 4.16.0.
+
+- Barba, têmpora, linha do cabelo e cabelo raspado mais perto da foto. A leitura guardada no aparelho se refaz (`HumanPortrait.VERSION` 2).
+- Pernas e tronco usam o alcance de perna oficial do UFC. Ombro mais alto e base mais fechada em pé.
+- `RealStyle` traz entrada, ritual, encarada, comemoração e voz de 37 atletas, com papakha e tymaq na caminhada.
+- `contorno-membros` segue reprovando, como antes. Sem teste em aparelho físico.
+
+## Rodada 242 de 28/12/2026 — CagePulse MMA 4.16.0 (versionCode 275) — Cabeça 3D feita a partir do retrato
+
+[Onde conferir, funcionamento, testes e limites](ROSTOS_4_16_0.md). Base `9428f98e` da 4.15.0.
+
+- A foto baixada do atleta real, ou o retrato realista do gerado, dá ao boneco 3D a pele, a barba, o cabelo, a cor dos olhos, a expressão de repouso e a largura do pescoço. `human_portrait.gd` lê em segundo plano e guarda em `user://escaneados`.
+- Cabelo comprido refeito em `HumanLocks._curtain`: risca, franja, queda, volume e cor da foto. Mullet sai só da nuca, e a foto não troca o corte dele.
+- Ficha 3D, editor, pesagem e encarada se refazem quando a leitura termina. A luta usa a que estiver pronta. Atleta editado pelo jogador não muda.
+- Proporções do corpo corrigidas na régua comum (`AthleteAnatomy.BARE`, `HumanFit._tall`): menos volume, membros e quadril mais finos nos reais, antebraço mais curto.
+- Sem teste em aparelho Android físico. O estado para continuar está em [HANDOFF_ROSTO_CORPO_3D.md](HANDOFF_ROSTO_CORPO_3D.md).
+
+## Rodada 241 de 28/12/2026 — CagePulse MMA 4.15.0 (versionCode 274) — Retratos de estúdio e cartéis de circuito
+
+[Medidas, regras, testes e limites](RETRATOS_4_15_0.md). Base `b1a639c7` da 4.14.0.
+
+- Retratos gerados com corte, pose, luz frontal e fundo medidos nas fotos oficiais do UFC. Pescoço, queixo e trapézio refeitos com a mesma luz na cabeça e no corpo. Cache 113.
+- Atletas gerados fora do UFC, sem contrato e promessas têm número de lutas compatível com a idade e o caminho. `circuit_records.gd` acerta uma vez os saves antigos, só com lutas anteriores às registradas.
+- **A Casa da Luta** tenta abrir em todo o mês de fevereiro e aceita prospecto com até quatro semanas de descanso. Duas falhas de `reality_test` na segunda temporada seguem abertas, como na 4.14.0.
+- `cartel_circuito_test` entrou na Action e a impressão de 26 semanas foi atualizada. Sem teste em aparelho Android físico.
+
+## Rodada 240 de 28/12/2026 — CagePulse MMA 4.14.0 (versionCode 273) — Pescoço, contato e dano progressivo
+
+[Como conferir, testes e limites](ANATOMIA_4_14_0.md). Base `27aedbb1` da 4.13.0.
+
+- Pesagem e encarada partem da posição dos olhos em relação ao peito de cada atleta. O pescoço ganhou contorno, compensação no giro e relevo em função da pose. A ficha recebeu nova transição sob a mandíbula e cache 112.
+- A ativação por membro acompanha a solução de movimento. A segunda camada da compressão muscular retorna com atraso. A exposição do olho ferido acompanha o edema, com pálpebras independentes.
+- O sangue passa ao tronco pelo contato no clinch e no chão. Os apoios transferem parte das manchas úmidas da lona. O efeito respeita a reprise e os filtros de lesões.
+- Testes de pescoço, musculatura, pálpebras, gotas e catálogo 2D e 3D sem falhas. Regras e saves preservados. Capturas em Linux, sem aparelho Android ou Windows físico.
+
+## Rodada 239 de 28/12/2026 — CagePulse MMA 4.13.0 (versionCode 272) — Esquiva, transmissão e perfil Máximo
+
+[Controles, referências, testes e limites](TRANSMISSAO_4_13_0.md). Base `637c14d1` da 4.12.0.
+
+- **Luta rápida** aceita esquiva com recuo e pivô, finta de nível e respostas com janela de tempo. A IA do controle direto aprende as saídas repetidas. O resultado das 616 lutas da referência permaneceu igual.
+- **Opções → Gráficos → Máximo** fixa Ultra no PC e no celular. Alto e Ultra compartilham os detalhes de corpo, cabelo, barba, lente e sombras. Retratos de encarada a 1536 e pesagem a 2048 de altura no Ultra.
+- Entrada com vapor, passada e gesto sincronizados. A apresentadora gira a placa no intervalo. Nova lona em 2D e 3D, portão e postes em 3D. O juiz segue o contato e a névoa do suor é reproduzível.
+- A captura em área de luta de 1920 × 1080 usou palco de 3840 × 2160 no Linux. Os ensaios não medem a taxa de quadros no aparelho. Persistem os avisos de duas instâncias ao encerrar a interface.
+
+## Rodada 238 de 28/12/2026 — CagePulse MMA 4.12.0 (versionCode 271) — Ritmo, uniformes e córner
+
+[Como jogar, medidas, testes e limites](RITMO_4_12_0.md). Base `83e84334` da 4.11.0.
+
+- Guarda, jab, gancho, chute circular, respiração e ponte de quadril revistos. O histórico passou de 10 para 14 contatos exatos em 14, em ambos os palcos. Corrigida a defasagem de quadro da reprise 3D. Calção duplo com forro independente, acabamentos e cós de boxe individual.
+- **CagePulse TV → Técnicas → Combinar** aceita até cinco golpes com defesa e troca de atacante. A leitura da reprise abre o treino de resposta com cópias dos atletas. A prancheta oferece plano base e duas condições em MMA e boxe profissional.
+- **Projetos da casa** no início da carreira de empresário ou presidente. Acompanhamento de oito semanas com investimento, revisão na quarta, prorrogação e histórico. A preferência do córner é local e os projetos usam o apoio já persistido na carreira.
+- O catálogo de 188 demonstrações passou nos dois palcos. A impressão sequencial e paralela ficou igual à referência. Há ressalvas sobre dobras e sobreposição no solo, duas instâncias ao encerrar a interface e divergência do estado aleatório depois de passar o mundo por JSON, também observada sem projeto. Sem teste em aparelho físico.
+
+## Rodada 237 de 28/12/2026 — CagePulse MMA 4.11.0 (versionCode 270) — Luz, guarda e reação
+
+[Comparações, referências e testes](LUZ_4_11_0.md). Base `bdc09ac1` da 4.10.0. Em **CagePulse TV → Técnicas**, compare os dois palcos e a volta da guarda após um direto no corpo. O resultado simulado e a carreira não mudaram.
+
+- Sombras articuladas na lona acompanham os apoios, com luz lateral e penumbra por altura. No PC em Alto ou Ultra com Cinema, a exposição curta acompanha a mão ou o pé e sai ao pausar. A lente também usa a profundidade no entorno dos atletas.
+- A pele recebe oclusão das dobras do modelo individual. Foram revistos olhos, cílios, suor, cabelo, tecido e lona. Houve ajustes na inclinação da guarda, na mão que protege a mandíbula e na distribuição da reação ao golpe no corpo.
+- O catálogo percorreu 188 sequências por palco. A varredura cobriu 36.524 quadros sem pés invertidos. Os três testes novos exercitam ótica da arena, sombras laterais e reação no tronco. Permanecem limites de realismo em pegadas, pelos e contatos no solo.
+
+## Rodada 236 de 28/12/2026 — CagePulse MMA 4.10.0 (versionCode 269) — Técnicas, trote e contato
+
+[Uso, cobertura e testes](TECNICAS_4_10_0.md). Base `076b8193` da 4.9.0. No menu principal, abra **CagePulse TV**, escolha a dupla e entre em **Técnicas**. O treino usa um mundo separado e as mesmas rotinas visuais da luta. Não houve migração do save nem alteração do resultado do motor.
+
+- A biblioteca inclui 188 demonstrações, com os 137 golpes em pé do catálogo, controles de lado e velocidade, bloqueio, pausa no contato, câmeras e troca de palco.
+- O percurso do trote sincroniza câmera, equipe e passos nas entradas agitado, festa e esquiva. A iniciativa, a fadiga e a escola modulam a leitura da guarda. Ajustados tempos articulares, apoio no início dos chutes, pegadas, projeções e raspagens.
+- O cache de retratos passou para 111. Revistos olhos, orelhas, mandíbula, pescoço e luz. Ajustadas a forma do braço e do tronco e a resposta da pele e do suor em 3D.
+- Os testes percorrem as 188 demonstrações em cada palco. A varredura de pés cobriu 36.524 quadros. A impressão de 26 semanas continua em `b98d3530451348ba` em ambas as execuções. Consulte o documento para o alcance das medições e os limites visuais.
+
+## Rodada 235 de 28/12/2026 — CagePulse MMA 4.9.0 (versionCode 268) — Mundo, Radar e TV das ligas
+
+[Uso, limites e testes](MUNDO_4_9_0.md). Base `34e374b3` da 4.8.0. Abra **Início → Mundo**, visite uma organização, selecione **Radar** e marque um alvo. No menu principal, **CagePulse TV** oferece três exibições para assistir ou jogar.
+
+- **Mundo.** A rota de `Promotions.series_route` une diretório, página da liga, card e pacote visual da TV. O índice inclui as séries geradas pelo calendário. Mantivemos as fichas das casas e a chave da temporada. O Balanço compara períodos, abre as lutas por desfecho e leva ao replay salvo.
+- **Carreira.** `competition_watch.gd` guarda avisos e alvos em `w.site.radar` e reúne as chamadas, os resultados e as oportunidades a cada semana. O Radar usa a observação com custo e prazo, a negociação e as condições de escalação da carreira.
+- **Transmissão.** Sete famílias gráficas, emissoras e dados por liga em 2D e 3D. Os destaques durante o round contam apenas ações observadas. Os replays de arquivo ocultam parciais incompletas.
+- **Verificação.** 1.083 scripts, 2.862 combinações da TV, 52 semanas nos dois papéis, 1.200 lutas, dois saves antigos e a impressão de referência preservada. O replay 3D abriu nos dois pacotes no Linux. Faltam testes nativos, traduções secundárias e investigar avisos de objetos pendentes ao fechar os testes gráficos.
+
+## Rodada 234 de 28/12/2026 — CagePulse MMA 4.8.0 (versionCode 267) — Combate e retratos de imprensa
+
+[Uso, limites e reprodução dos testes](COMBATE_4_8_0.md). Base `f20b6ef9` da 4.7.0. Para conferir, abra **Início → Combate**. A busca em Fotos aceita nomes sem acentos. A primeira semana já traz entrevistas e treinos simulados.
+
+- **Redação.** O arquivo mantém 12 edições. As novas seções usam os dados da carreira e as falas dadas pelo jogador. Nas 13 edições do ensaio foram 133 matérias, 26 entrevistas e 20 análises.
+- **Lances.** O Raio X liga a foto ao recorte e à ação citada. Vídeos permite pausar, avançar por foto, rever em câmera lenta, salvar um cartaz e abrir a gravação na TV. O treino isolado aparece identificado.
+- **Retratos.** O cache v110 diferencia a imagem da ficha, a encarada, a coletiva e a capa. O estúdio atualiza a luz, o relevo facial, as expressões, o contorno do queixo e a passagem para o pescoço. A galeria oferece seis cenários.
+- **Verificação.** Passaram 1.071 scripts, 1.200 lutas, 52 semanas em cada papel, saves 4.1.1 e 4.3.0, 90 verificações de controle e 36.524 quadros de pés. A impressão sequencial e paralela ficou em `b98d3530451348ba`. Android e Windows tiveram os recursos testados no Godot para Linux. Faltam testes em dispositivos físicos.
+
+## Rodada 233 de 28/12/2026 — CagePulse MMA 4.7.0 (versionCode 266) — Distância e contato
+
+[Referências, medições e reprodução](OCTOGONO_4_7_0.md). Base `8b801c71` da 4.6.0. Em **Noite de lutas → Demonstração · Lessa × Brook**, observe no primeiro round a medição da mão, a esquiva do jab, o chute brasileiro na guarda, a entrada no clinch e a queda. Os dois modos recebem a mesma fita.
+
+- **Leitura por estilo.** Em Noite de lutas e nas carreiras com ajustes, a aptidão de cada atleta, a distância e a resposta recente do rival pesam na escolha da ação. A medição não pontua. O motor registra a finta de alcance e o recuo que de fato abriu distância. Há 288 pares de lutas, com 48 por escola, em `octagon_style_probe.gd`. A carreira clássica preserva sua sequência de resultados.
+- **Trocação.** A passada varia com a envergadura. A mão traseira volta ao queixo e o pivô acompanha a perna em vez de puxar o tórax na volta do chute brasileiro. `range_hand_probe.gd` confere a mão dianteira e a reprise. `angle_contact_probe.gd` mede a luva, a canela e a planta nos deslocamentos laterais e testa a inclinação na esquiva e no bloqueio.
+- **Grade e chão.** O controle depende da posição real junto à cerca. A inversão alivia a pressão, a levantada livre abre distância e a ponte altera as chances de passagem. O joelho, a palma e a nuca acompanham a descida. `wall_grapple_probe.gd` cobre quatro formatos de arena.
+- **Corpo.** A torção mantém mais volume na cintura e o ombro acompanha a projeção do braço. O 2D trata a forma do cotovelo e o apoio na ponta do pé. No 3D a luz responde à compressão e à distância dos painéis, com simplificações no perfil Desempenho.
+- **Verificação.** Passaram 1.062 scripts, 1.200 lutas, as duas temporadas de 52 semanas, as 26 semanas em paralelo e em sequência, dois saves antigos e 36.524 quadros de pés. Os recursos dos dois pacotes abriram a luta e a reprise no Linux com GL Compatibility. O controle passou em 90 verificações diretas e nas rotas dos pacotes. Faltam medições em aparelhos reais.
+- **Pendências.** O teste de dez anos passou no presidente. No empresário repetiu a falha anterior do nível do top 5, de 82,9 para 79,3. A pressão junto à grade pode durar demais. As recuperações têm durações diferentes entre as vistas. Ainda há pequenas sobreposições na volta de chutes e o aviso de dois objetos ao fechar a cena.
+
+## Rodada 232 de 28/12/2026 — CagePulse MMA 4.6.0 (versionCode 265) — Queixo, guarda e queda
+
+[Comparações, medições e reprodução](NATURAL_4_6_0.md). Base `4e302e5a` da 4.5.0. Em **Noite de lutas**, veja a frenagem, o primeiro ataque a partir da guarda, o pivô dos chutes e a descida até a lona.
+
+- **Retratos Realistas.** O arco de cada lado da mandíbula controla a sombra sob o queixo. O pescoço acompanha a constituição do atleta até o trapézio. Cache 109. As 24 poses preservaram a identidade e as 768 miniaturas passaram na prova de opacidade interna.
+- **Movimento.** Bacia e ombros acompanham o apoio em tempos distintos. A emenda da guarda lateral usa a última pose desenhada. No 3D, o pé que sustenta o chute fica no pivô e a passagem para o solo parte da pegada em pé. A reprise inclui o balanço e os apoios. Os 32 contatos amostrados conservaram o instante anterior na respectiva vista e taxa.
+- **Câmeras e materiais.** A lateral mantém os pés no plano aberto, acompanha a queda e ilumina os membros pelo lado correto. No 3D, a oclusão afeta pele e uniforme, a sombra dos segmentos acompanha a altura de cada extremidade e as tranças acompanham a curva da cabeça.
+- **Verificação.** Os dois pacotes exportados reproduziram a luta de 312 eventos por decisão e abriram a leitura da reprise. Testes em Linux com GL Compatibility por software. Persiste um aviso de dois objetos pendentes ao sair, sobreposições em algumas trocas de guarda e recortes de alças no retrato. Pendente a medição em aparelhos físicos e a questão de equilíbrio de dez anos do empresário registrada na 4.5.0.
+
+## Rodada 231 de 28/12/2026 — CagePulse MMA 4.5.0 (versionCode 264) — A noite da luta
+
+[Guia, ensaios e desempenho](NOITE_4_5_0.md). Base `a8bf52b4`. Em **Noite de lutas → 3D → Demonstração · Lessa × Brook**, usar transmissão em 1× com efeitos sonoros. A demonstração mantém os personagens e a semente 412 da 4.4.0.
+
+- **Entrada e locução.** Portal com faíscas instanciadas, piso iluminado, bandeira segura na palma, cartela comum ao 2D e 3D. Os apresentadores fictícios do jogo usam dez chamadas originais em inglês, com movimento da mandíbula, microfone e papeleta. Os nomes aparecem por escrito. `Pular` durante a apresentação e LB na transmissão levam ao primeiro lance, preservando a fila.
+- **Leitura e plano.** `defense_read.gd` reage a padrões recentes de bloqueio, esquiva e defesa de canela nos modos com ajustes. `tape_patterns.gd` permite saltar até a defesa de origem na reprise. Antes da luta, `target_study.gd` mostra onde o adversário recebeu golpes e deixa aplicar um alvo ao primeiro round. A impressão do mundo tradicional ficou em `b98d3530451348ba` nos dois modos de processamento.
+- **Movimento.** Bacia, ombro e apoio trabalham em fases diferentes. Retorno da guarda por região e fadiga, alcance em profundidade, braços e joelhos na queda, reação de quem está por baixo. O teste de transmissão passou a 1× e 0,25×, com seis contatos e 887 apoios.
+- **Dano.** Edema, cortes, impressão da luva, trajetórias de sangue, transferência e secagem na lona usam o estado de dano da luta. No ensaio fixo a reprise coincidiu com o acúmulo nas duas vistas. O controle de lesões continua disponível.
+- **Pacotes.** A mesma luta de 312 eventos terminou por decisão nos dados extraídos do Android e no PCK do Windows, com reprise 3D e leitura. Verificação em Linux por software. Ainda faltam aparelhos físicos e medição com GPU. Os saves 4.1.1 e 4.3.0 avançaram quatro semanas. A compilação de 1.056 scripts passou.
+- **Pendências.** O teste de dez anos passou no presidente e repetiu a falha da 4.4.0 no empresário, somente no nível médio do top 5. Caiu de 82,87 para 79,30, acima da tolerância de três pontos. Os limites permanecem iguais. Os registros de encerramento de algumas cenas ainda apontam objetos residuais.
+
+## Rodada 230 de 28/12/2026 — CagePulse MMA 4.4.0 (versionCode 263) — Octógono e controle
+
+[Guia de controle, ensaios e medições](OCTOGONO_4_4_0.md). Base `e5866019`, com a 4.3.0 e a correção da alta antes da pesagem. Na tela inicial do PC, **Lessa × Brook** abre o confronto da semente 412. No celular fica em **Noite de lutas → Demonstração**.
+
+- **Motor.** `weapon_reads.gd` e `fight_engine.gd` registram o alvo provável do golpe seguinte, o custo de defender, a disputa de braço e o desgaste de pegada. O primeiro ajuste da finalização precisa de tempo. Os eventos de chão registram quem está por cima e a posição. As gravações antigas continuam aceitas. Resultado idêntico com e sem transmissão em 120 pares. Impressão de 26 semanas `b98d3530451348ba` em série e em paralelo.
+- **Modelos e luta.** O PC em Alto e Ultra refina a superfície dos atletas de MMA, com luz e foco por profundidade. No celular permanece a malha anterior. O circular muda de abertura com estilo e fadiga. A guarda usa a leitura registrada. Manter o apoio ao trocar de câmera evita inverter os pés. Os retratos de estúdio têm cache 108 e recuperação facial por estágio.
+- **Interface.** Menu e confronto rápido em duas colunas no PC. `controller_nav.gd` coordena navegação e foco. O comando de luta continua em `FightPad`. Opções mostra o controle conectado. A reprise aceita quatro câmeras mesmo em pausa. A troca não consome tempo do lance nem altera o sorteio.
+- **Carreira.** `career_archive.gd` agrupa os históricos longos. NDL2 identifica o arquivo interno agrupado. Opções exporta NDL1 com os históricos nas fichas. Usar `GameManager.decode` na leitura de arquivo e `GameWorld.from_dict` para hidratar a carreira. A amostra da 4.3.0 fica em `tests/saves`. O teste de estresse reproduz registros para conferir integridade, sem alterar uma carreira de jogador.
+- **Validação.** Dados exportados do APK e do pacote Windows rodados no Linux. Retratos, controle simulado, 2D, 3D e reprise exercitados em GL Compatibility por software. Falta medir em Android e Windows nativos e conferir um controle físico, inclusive a vibração. O primeiro ensaio de estilos passou em 53 de 54 critérios. A repetição de wrestling com 600 lutas passou nos três.
+- **Equilíbrio.** Em dez anos pela semente 2027, o JSON cresceu 661 KB por ano no empresário e 735 KB no presidente. O presidente passou. O empresário reprovou apenas no top 5, de 82,87 para 79,30, limite de três pontos. A curva alternativa de evolução técnica também falhou nesse quesito e ficou fora dos pacotes. Nenhuma régua foi alterada.
+
+## Rodada 229 de 27/12/2026 — CagePulse MMA 4.3.0 (versionCode 262) — Corpo, rosto e guarda
+
+[Comparação com a 4.2.0, medições e comandos](ATLETAS_4_3_0.md). Base `0586ec02`. Em **Noite de lutas → 3D → Demonstração · Lessa × Brook** a semente continua 412.
+
+- **Corpo.** `athlete_build.gd` e `human_shape.gd` redistribuem volume entre membros e tronco conforme o porte e o perfil. Foram retirados o aumento fixo de braços e trapézio e a definição mínima. Ajustes explícitos da ficha têm precedência. A variação da pele sobre a roupa tem limites na cintura e no top.
+- **Retratos.** `assets/portrait/studio/revelacao.gdshaderinc` participa da iluminação da face e do busto. O cache passa a 107. Mantidos os dados de rosto, as tatuagens, o formato da carreira e o histórico da 4.2.0.
+- **Luta.** O atleta distribui o peso no estúdio. Na arena, a guarda fecha mais perto do rosto e a passada freia nos socos curtos. Luz de contato nos níveis altos com oito volumes no perfil móvel e 16 no PC. O foco da grade segue a dupla. Revistos tecido, luvas, olhos, cabelo e barba.
+- **Verificação.** A sonda de anatomia mediu 32 atletas. A de proporções fez 204 verificações em 12 fichas. A carreira da 4.1.1 avançou quatro semanas. A impressão do mundo ficou em `b48e8742b4a324af`. Falta medir em Android físico e conferir o executável no Windows.
+
+## Rodada 228 de 27/12/2026 — CagePulse MMA 4.2.0 (versionCode 261) — Da proposta à reprise
+
+[Guia de simulação, demonstração, comandos e limites](SIMULACAO_4_2_0.md). Base 4.1.1 com o trabalho das versões 4.0.11 e 4.1.0. Abra **Noite de lutas → Demonstração · Lessa × Brook** para repetir a semente 412.
+
+- **Motor e tática.** Alcance projetado, apoio, defesa, memória de reações, leitura das opções e evidências do intervalo em `FightEngine`, `fight_trace.gd` e `FightStudy`. Os 300 pares de `tools/corner_pairs.gd` mudam uma instrução por vez.
+- **Apresentação.** Ajustes do esqueleto 2D, movimento pareado, clinch, apoios e câmera 3D. A sonda `tools/broadcast_contact_probe.gd` verifica os dois ritmos. `athlete_identity_sheet` fotografa 24 fichas em retrato, 2D, 3D e pesagem.
+- **Carreira.** Prévia de propostas, reserva e adiamento no reality, perfis de cotoveladas no evento. A conferência médica da semana protege quem continua em tratamento. A sonda de reservas fica em `tools/clearance_booking.gd`. `bout_recording.gd` registra aparência histórica, kit e decisões. A limpeza limita as fitas longas, sem descartar os cartões do histórico restante. Saves antigos usam a reprise curta.
+- **Referência esportiva.** O novo cálculo de alcance, as decisões e a liberação de atletas mudaram os lances. Em 26 semanas, 615 lutas e impressão `b48e8742b4a324af` nos modos sequencial e paralelo.
+
+## Rodada 227 de 27/12/2026 — CagePulse MMA 4.1.1 (versionCode 260) — Realismo da luta 3D e dos retratos
+
+[Guia do que mudou, como conferir e limites](REALISMO_4_1_0.md). Godot 4.7.2 em GL Compatibility. Só imagem e pose: saves e referência de 26 semanas iguais.
+
+- **Corpo e pele.** Relevo muscular redesenhado por `tools/corpo3d/desenhar_musculos.py`, emenda das costas tratada por `costurar_perfis.py`, proporções em `athlete_build.gd`, suor e contraluz em `human_skin.gdshader`.
+- **Luz.** `KEY`, `FILL`, `RIM`, `AMBIENT` e `HOUSE` em `fight_view_3d.gd`. A prancha `tools/realismo_sheet.gd` fotografa a luta pela transmissão e de perto.
+- **Pose.** Guarda mais baixa e tronco à frente em `capture_layer.gd` (`HUNCH`, `STAND`, `SETTLE_*`, `TUCK`). Na 4.1.0 (259) a inclinação valia também no golpe e o direto chegava com o braço dobrado; a 4.1.1 endireita os dois atletas enquanto o golpe corre.
+- **Retratos.** `Portraits.VERSION` 105, com luz lateral e poros em `rosto.gdshader` e `corpo.gdshader`.
+- **Pendências.** Conferir em celular Android. `strike_motion_probe`, `quadril_probe`, `impact_sequence_probe`, `range_response_probe` e `strike_chain_probe` já falhavam na 4.0.11, nas mesmas verificações.
+
+## Rodada 226 de 27/12/2026 — CagePulse MMA 4.0.11 (versionCode 258) — Proporções, golpes e luta agarrada
+
+[Guia de movimentos, medições e limites](PROPORCOES_4_0_11.md). Godot 4.7.2 em GL Compatibility.
+
+- `athlete_anatomy.gd`, `athlete_build.gd` e `human_3d.gd` ajustam o espaço da luva, a relação tronco e pernas e a espessura dos membros. Pesagem e estúdio compartilham a solução de apoio.
+- `human_skin.gdshader` lê o alfa das veias sem inversão. Os dois relevos exigem reimportação com a correção de borda transparente desativada. Os materiais do uniforme e das luvas também mudaram.
+- `combat_motion.gd`, `kick_layer_3d.gd` e `hit_inertia.gd` diferenciam rotação, pivô, recuperação e impacto. Em `fight_stage_2d.gd` e `close_contact_3d.gd` a pegada orienta as mãos e a pressão na reprise. Em `mat_3d.gd`, rever os apoios dos joelhos, a troca de mão na guarda e a distância do antebraço no controle das costas.
+- A Action inclui cinco novas sondas. Os dois saves antigos e a referência de 26 semanas passaram. Validar o desempenho no celular, observar a saída dos chutes e a transição de pegadas nas diferentes envergaduras.
+
+## Rodada 225 de 27/12/2026 — CagePulse MMA 4.0.10 (versionCode 257) — Corpo e marcas da luta
+
+[Guia de corpos, sequências de teste e desempenho](CORPOS_4_0_10.md). Godot 4.7.2 em GL Compatibility.
+
+- A montagem 3D combina seis perfis em `athlete_build.gd` e três relevos por sexo. `HumanFit` separa estatura e escala de câmera. A ficha e os ajustes de foto continuam sendo a fonte das medidas.
+- `tissue_response.gd`, `drape_motion.gd` e os materiais da roupa e do cabelo tratam a resposta ao contato e o movimento de barras e mechas.
+- `FightStage2D`, `BodyWear` e `arena_effects_3d.gd` registram a interceptação pelo tronco, a transferência, a secagem e os respingos na lona. A reprise e os filtros usam esses registros.
+- A Action ganhou três sondas e novos casos na sonda de líquidos. Os saves e a referência de 26 semanas foram preservados. Conferir no Android físico, revisar o apoio dos joelhos no chão, o cós e as raízes em close antes de dar por concluída a revisão visual.
+
+## Rodada 224 de 27/12/2026 — CagePulse MMA 4.0.9 (versionCode 256) — Medidas corporais, movimento e uniformes
+
+[Guia de escaneamento, ajustes e verificações](ESCANEAMENTO_4_0_9.md). Godot 4.7.2 em compatibilidade. A referência de 26 semanas permanece igual.
+
+- **Corpo por foto.** Em `photo_reference_screen.gd`, a leitura direta usa `silhouette_sections.gd`. O estúdio local em `tools/captura/video/corpo.js` cruza a máscara corporal e as articulações de até quatro fotos. `body_capture.gd` valida CPS1 e ajusta as proporções do modelo antes da confirmação. As fotos ficam fora do arquivo de medidas.
+- **Anatomia.** `human_shape.gd`, `human_3d.gd` e `human_skin.gdshader` tratam relevo e contração dos braços, ombros e pernas. `combat_motion.gd` e `kick_layer_3d.gd` corrigem a passada, a flexão e o pivô do apoio.
+- **Roupa.** `wardrobe.gd` guarda comprimento e folga dos calções. `human_dress.gd` e `human_cloth.gdshader` ajustam cós e barras à pose no MMA e no boxe.
+- **Verificação.** Cinco execuções novas na Action. O guia detalha a divergência anterior do teste de projeção, as medições de superfície e os limites das fotos. Conferir em aparelhos físicos e no Windows.
+
+## Rodada 223 de 27/12/2026 — CagePulse MMA 4.0.8 (versionCode 255) — Captura, passada e contato
+
+[Guia de movimento, proporções e testes](CAPTURA_4_0_8.md). Godot 4.7.2 em compatibilidade. A biblioteca local de golpes fica fora da carreira. A referência de 26 semanas permanece igual.
+
+- **Vídeo.** O conversor em `tools/captura/video` gera CPM1 por estimativa local de pose. `video_motion.gd` valida a biblioteca e a aplica a atletas fictícios adultos em `fight_stage_2d.gd` e `capture_layer.gd`. Os arquivos externos de demonstração ficam fora do repositório.
+- **Distância e impacto.** `duel_space.gd`, `rig2d.gd`, `gait_3d.gd` e `footwork_3d.gd` coordenam o passo. A resposta ao impacto separa contato limpo, parcial, raspão e aparada. `strike_contact_3d.gd` resolve também a espessura das luvas no boxe.
+- **Prévia e chão.** `lineup_portrait.gd` e `faceoff_pose_3d.gd` usam o modelo de luta. `mat_3d.gd` e `mat_fins.gd` tratam o controle das costas e a saída da finalização.
+- **Fotos.** `photo_source.gd` verifica a ficha e o crédito local. `photo_calibration.gd` ajusta os parâmetros usados no corpo e no rosto. Retratos públicos continuam estáticos.
+- **Verificação.** A Action recebeu nove execuções. O guia registra a divergência do teste antigo de coordenadas do palco, separada dos testes de superfície. Conferir custo das prévias, uso de memória e seleção de arquivos nos aparelhos físicos.
+
+## Rodada 222 de 27/12/2026 — CagePulse MMA 4.0.7 (versionCode 254) — Luta 3D e iluminação da arena
+
+[Guia de gráficos e verificação](ARENA_4_0_7.md). Godot 4.7.2 em compatibilidade. O formato de carreira e os resultados de referência de 26 semanas continuam iguais.
+
+- **Alcance.** Em `strike_contact_3d.gd` e `fight_view_3d.gd`, a transição da guarda conserva os segmentos do braço e protege a face. Em `kick_layer_3d.gd`, o chute frontal alto coordena quadril, joelho e antepé na chegada.
+- **Pele e roupa.** `human_3d.gd` envia a flexão dos cotovelos e joelhos ao material de pele. O suor e o tecido respondem à iluminação. Os uniformes incluem o cetim do boxe e as luvas de arbitragem.
+- **Lona.** `canvas_shadows.gd` projeta a pose final em uma MultiMesh por atleta. O perfil controla quantas fontes contribuem. O quadro de reprise reaproveita as juntas da pose gravada. A sombra de sola permanece independente.
+- **Transmissão.** `fight_view_3d.gd` ajusta os vínculos entre câmera e quadris, a grua, a malha da grade e o vinil dos cantos. `arena_board_3d.gd` usa o placar da luta. `arena_bowl.gd` e os materiais cuidam de galerias, LEDs, foco da torcida e lona. `broadcast_grade.gdshader` trata o contorno da cena antes do placar.
+- **Regressão.** A Action roda `arena_depth_probe`, `muscle_light_probe`, `fight_light_probe --ultra` e `strike_contact_3d_probe` a 30 e 60 Hz. Para ler de volta as matrizes da MultiMesh, rodar também `arena_depth_probe.gd` com vídeo. O driver vazio só permite verificar a entrada da projeção. Conferir sobreposição no cós em torções extremas, os objetos retidos ao sair e o custo das sombras em aparelhos físicos.
+
+## Rodada 221 de 27/12/2026 — CagePulse MMA 4.0.6 (versionCode 253) — Modelagem e uniforme dos atletas
+
+[Guia do editor e ensaios da 4.0.6](VISUAL_4_0_6.md) e [carreira de boxe](BOXE.md). Godot 4.7.2 em compatibilidade. Foram preservados os formatos dos arquivos de MMA e boxe e a referência de 26 semanas.
+
+- **Modelagem.** Em `look_screen.gd`, as abas Corpo e Rosto abrem `sculpt_pad.gd`. São 12 regiões com dois ajustes por gesto. O editor edita uma cópia e agrupa a confirmação no histórico. `athlete_studio_3d.gd` projeta guias da cabeça e do corpo. `fit_preview_3d.gd` cuida da órbita e das três luzes.
+- **Anatomia.** `human_shape.gd` distribui o volume no corpo, inclusive nos membros. `human_fit.gd` ajusta o relevo do rosto usado no estúdio e no combate. Os materiais de cabeça, pele, olhos, cabelo e tecido acompanham as mudanças.
+- **Roupa.** `wardrobe.gd` e `roster_look.gd` reconhecem recorte, vivo, identificação e cores de luvas e botas. Os três conjuntos do atleta aceitam kits antigos. `body_view.gd`, `rig2d.gd`, `fight_stage_2d.gd` e `fight_view_3d.gd` consomem essas escolhas. `boxing_kit_3d.gd` equipa o atleta de boxe no estúdio e no ringue.
+- **Boxe.** `boxing_screen.gd` passa ao editor uma cópia e o mundo do boxe. Depois da escolha do atleta, as medidas de competição ficam protegidas. Uma luta marcada bloqueia novas edições. O uniforme do histórico é o da data da luta.
+- **Verificação.** A Action ganhou `physique_3d_probe`, `face_identity_3d_probe`, `boxing_kit_3d_probe` e `identity_3d_runner`. A captura com vídeo habilitado espera a camada do rosto em 2D. No ambiente local passaram 34 verificações por resolução e 21 por pacote exportado. Conferir em aparelhos o tempo de montagem do retrato, os cruzamentos de peças em poses extremas e as sombras sob os peitorais. Algumas sondas ainda registram objetos retidos ao sair.
+
+## Rodada 220 de 27/12/2026 — CagePulse MMA 4.0.5 (versionCode 252) — Boxe profissional
+
+[Guia do boxe](BOXE.md) e [ensaios da 4.0.5](VALIDACAO_4_0_5.md). Godot 4.7.2 em compatibilidade. O save de MMA e a referência de 26 semanas permanecem iguais.
+
+- **Circuito.** `boxing_world.gd` mantém os oito índices originais e amplia o elenco por opção para 21 divisões, 294 atletas. `boxing_record.gd` calcula o peso por peso, registra os reinados encerrados e lê os totais das últimas lutas. O rating usa a precisão do arquivo também em memória.
+- **Academia.** `boxing_gym.gd` administra as quatro vagas, as luvas, a delegação, a carga, os compromissos e o caixa. `boxing_camp.gd`, `boxing_weeks.gd` e `boxing_weight_graph.gd` ligam a agenda semanal à projeção de pesagem e à ficha do ringue. A tela de gestão fica em `boxing_screen.gd`.
+- **Ringue.** `boxing_match.gd` preserva as lutas sem a marca `pro`. `boxing_ring.gd` trata as entradas, o cerco, as saídas, o reconhecimento de padrões, a potência, as reações, a arbitragem e os perfis de julgamento. `boxing_fight_screen.gd` refaz apenas o que ainda pode mudar, preservando a fila exibida. A hora da chamada viaja no plano. `boxing_report.gd` separa a análise do intervalo da súmula oficial.
+- **Testes.** A Action cobre camp, agenda, academia, motor e telas novas. A opção local `--temporada` do `boxing_ring_probe` acompanha a persistência por 30 noites. Em `ui_manager.gd`, o diálogo com dois botões cria diretamente a caixa horizontal. Ainda há avisos de encerramento de interface. Repetir os testes de desempenho e toque em aparelhos físicos.
+
+## Rodada 219 de 27/12/2026 — CagePulse MMA 4.0.4 (versionCode 251) — Da trocação à luta no chão
+
+[Como lutar](CONTROLE.md) e [Ensaios da 4.0.4](VALIDACAO_4_0_4.md). Godot 4.7.2 em compatibilidade. A carreira mantém o formato e a referência das 26 semanas.
+
+- **Trocação.** Em `direct_striking.gd`, o contato alimenta as combinações da escola. A distância contínua, o apoio, o cansaço e as defesas limitam a próxima ação. `fight_pilot.gd` registra a defesa de canela e o aparo no tempo da simulação. `fight_engine.gd` resolve a distância, a defesa e a potência do chute abafado. No painel, o azul indica a série disponível e o verde indica a brecha. Checar usa G, LB + RT ou o botão de toque.
+- **Clinch e solo.** `direct_grapple.gd` governa esgrima, postura, amarração, pressão e ponte. A vantagem é disputada pelos dois lados e se encerra após o uso, a mudança de posição ou o limite de tempo. O adversário lê o apoio que já apareceu e pode responder antes da próxima ação. O motor distingue o atleta que tentou a esgrima daquele que controla o clinch.
+- **Animação.** `combat_motion.gd`, `fight_stage_2d.gd`, `fight_view_3d.gd`, `strike_contact_3d.gd` e `kick_layer_3d.gd` diferenciam arco, rotação, apoio e retorno. `close_contact_3d.gd`, `mat_3d.gd` e `mat_motion_2d.gd` cuidam das pegadas e do contato dos dois atletas na lona. O tempo restante da defesa de canela segue na reprise.
+- **Galeria.** Em `menu_screen.gd`, a dupla fictícia recebe uniformes apenas quando há bonecos ativos. O teste `interface_regression_runner.gd` percorre as duas capas do PC e do celular, verifica as identidades e a opção de recortes. A verificação antiga esperava a ausência de setas no celular e uma propriedade da capa anterior no PC.
+- **Verificação.** Entraram na Action as sondas `direct_striking_probe`, `direct_grapple_probe`, `striking_arc_probe` e `grapple_motion_probe`. Continuar acompanhando o contato em ângulos extremos, o aviso de objetos no encerramento da interface e o desempenho em aparelho físico.
+
+## Rodada 218 de 27/12/2026 — CagePulse MMA 4.0.3 (versionCode 250) — Guarda, apoio e revanche
+
+Consulte [Como lutar](CONTROLE.md) e [Verificações da 4.0.3](VALIDACAO_4_0_3.md). Versão de teste com Godot 4.7.2, renderizador de compatibilidade e os mesmos espaços de carreira.
+
+- **Menu.** O PC usa a mesma capa adaptável do toque em `menu_screen.gd`. A arte estática de `front_page.gd` e a origem das pranchas estão em `assets/ui/menu/FONTES.md`. O primeiro botão leva à exibição ou abre a última carreira. O cartaz usa `bout_portrait.gd` e o esqueleto de pesagem para as fichas fictícias elegíveis. Cada câmera gera uma imagem e libera seus recursos. A opção de desempenho do celular mantém o cartaz leve.
+- **Combate.** A IA de controle direto em `direct_rival.gd` lê as defesas já executadas e escolhe a resposta conforme a escola, a grade e o fôlego. `fight_pilot.gd` mede a oportunidade após uma esquiva ou finta e `fight_pad.gd` destaca os golpes elegíveis. A exibição em `quick_fight_screen.gd` ganhou quatro duelos de estilos. `fight_screen.gd` soma um ponto por vitória e recria o mundo avulso da revanche. O placar fica no parâmetro da tela, fora dos arquivos de noite e carreira.
+- **Mãos, pés e luz.** `human_3d.gd` calcula uma rotação para cada falange e orienta o antepé sob carga. A luva tem dorso, reforços, tira e costura. `close_contact_3d.gd` trata pegada e pivô. Nos níveis alto e ultra do PC, `fight_view_3d.gd` passa 16 volumes da pose final a `human_skin.gdshader` para sombrear a pele junto às outras superfícies. O desenho de `rig2d.gd` ganhou articulação, dedos, apoio, luvas e sombreamento local.
+- **Regressão.** A Action ganhou `hand_foot_2d_probe`, `hands_feet_3d_probe` e `direct_openings_probe`. O fluxo de Luta rápida cobre a troca de estilos, a TV, a revanche com ficha editada e o retorno ao cartaz. Acompanhar as pequenas interseções com a lona, o custo da criação do cartaz e os avisos ao fechar as sondas de interface.
+
+## Rodada 217 de 26/12/2026 — CagePulse MMA 4.0.2 (versionCode 249) — Corpo, resposta e ferimentos
+
+A linha 4.0 segue em teste. Consulte [Como jogar](CONTROLE.md) e [Ensaios da 4.0.2](VALIDACAO_4_0_2.md).
+
+- **Corpo e imagem.** O estúdio e o octógono compartilham os volumes de `human_shape.gd`, o novo ajuste do antebraço em `human_fit.gd` e as seis juntas de apoio de `human_3d.gd`. O material da pele, dos olhos e dos fios acompanha a expressão e a umidade. A câmera do controle direto desce na aproximação e volta a abrir para as quedas. O 2D ganhou transições do deltoide, tríceps, coxa e panturrilha e luz regional em `rig2d.gd` e `stage_fx.gd`.
+- **Movimento.** A guarda conserva a memória do alvo durante a série. O movimento de volta depende do contato. A reação recebe o impulso no tempo do lance, incluindo na reprise. A correção do pé traseiro no jab ocorre em `fight_view_3d.gd`, depois de aplicar a captura. Na entrada de queda, o joelho, o antepé e a pegada ao redor da coxa usam os apoios de `close_contact_3d.gd`. No controle direto, `fight_pilot.gd` escolhe a saída pela posição da grade, pela repetição e pelo desgaste. Um golpe forte pode interromper o preparo da resposta.
+- **Marcas.** `skin_flow.gdshaderinc` segue o arco do rosto. A vazão ativa e a película antiga usam trajetos diferentes. `body_wear.gd` integra o volume até peito e calção. A queda, o arrasto e o instante de pouso das gotas são comuns aos dois palcos. `stain_3d.gdshader` muda a absorção e o brilho com a idade de cada mancha. O intervalo limpa a pele e conserva a marca do tecido. Uma nova dupla no mesmo palco começa sem os destaques e as manchas da luta anterior.
+- **Validação.** Entram na Action as sondas de anatomia 3D, preparação defensiva, partículas e material de pele. As sondas de controle cobrem o pivô no jab e as escolhas do rival. A referência de 26 semanas continua `6485df4094777e06`. O formato de save permanece igual.
+
+## Rodada 216 de 26/12/2026 — CagePulse MMA 4.0.1 (versionCode 248) — Noite de lutas, grappling e escala de elenco
+
+A linha 4.0 segue em teste. Consulte [Como jogar](CONTROLE.md), [Coleções de atletas](MODS.md) e [Ensaios e limites da 4.0.1](VALIDACAO_4_0_1.md).
+
+- **Noite de lutas.** O menu do PC e do celular abre um card de 3, 5 ou 7 lutas. `fight_night.gd` compartilha motor e apuração com Luta rápida. O jogador pode comparar, editar, lutar, assistir, simular e ver a reprise. A semente pertence ao confronto. O arquivo local `user://noite_de_lutas.sav` guarda só os dados da exibição. Uma noite concluída fica em `user://noites` quando outra é criada. A leitura evita a migração de ligas da carreira, que completava o card com 124 atletas extras.
+- **Combate.** As páginas de ações alternam com F, LT ou Mais. A Escola seleciona até oito golpes adicionais do atleta. T ou R3 aciona o sprawl. Por cima, o Peso impede a saída no instante certo. Por baixo, Espaço ajuda a resistir à passagem. Os ajustes custam fôlego e expõem a cabeça ou as chaves. A IA lê repetição. Os dois palcos mostram os apoios, o quadril e a pressão. `live_commentary.gd` acompanha os eventos já exibidos e reage com comentários escritos e torcida.
+- **Carreira e gestão.** O Treino do atleta permite estudar a abertura. A escolha usa o histórico disponível e acompanha o camp até o primeiro round. Mudar o rival invalida a abertura. A aba Divisões em Buscar talentos compara períodos de 13 semanas e estima os compromissos financeiros.
+- **Editor e escala.** O Estúdio 3D gera PNGs de rosto, perfil e card. Coleções de modelos têm versão, licença declarada e dependências. A busca de rostos usa vetores para descartar distâncias sem mudar o mínimo. O estúdio reaproveita os custos das peças ao sortear a mesma pessoa. O ensaio gerou 50 mil fichas no mesmo mundo, sem avançar semanas. O estudo de temporadas usa a população normal.
+- **Plataformas e testes.** Opções tem perfis gráficos separados. O preset iOS gera o projeto Xcode com a variável de compilação `CAGE_TEAM_ID`. O Godot compilou 945 scripts. As amostras incluíram 2.400 confrontos automáticos, 192 de controle e 13 saves antigos. Os dois papéis completaram dez anos. O primeiro ensaio excedeu a razão de tempo permitida com outras tarefas em execução. A repetição passou nos mesmos limites. Em 26 semanas o mundo manteve a impressão de referência em série e paralelo.
+- **Limites.** Testes locais no Linux, sem aparelho físico, Windows nativo, Xcode no Mac ou controle físico. Há avisos de objetos ao fechar algumas sondas. Falta validação de desempenho, realismo e licenças para publicação comercial. A versão não atingiu todos os critérios de lançamento.
+
+## Rodada 215 de 26/12/2026 — CagePulse MMA 4.0.0 (versionCode 247) — Luta rápida, controle direto e modelos de atleta
+
+O menu abre uma exibição sem carreira. No plano de luta, **Lutar** permite entrar com o atleta da equipe. A transmissão também oferece a escolha do canto. Consulte o [guia de comandos](CONTROLE.md) e os [ensaios de equilíbrio](VALIDACAO_4_0.md).
+
+- **Motor.** `FightEngine.direct_step` avança a luta em passos de 1/30 s. `FightPilot` organiza os comandos e a decisão adversária. A resolução de golpes, quedas, dano, arbitragem e estatísticas continua no motor da carreira. A simulação de semanas usa os intervalos entre ações, sem carregar o palco. A passagem de espectador para jogador termina a troca em andamento antes de liberar os controles.
+- **Luta em pé e no chão.** Alcance, deslocamento lateral, base, guarda, esquiva e fintas afetam o contato. A IA prepara a ação, leva em conta o relógio, a leitura do córner e o desgaste. Há disputa da grade, saída das cordas, golpes de perto, quedas, controle, passagem, raspagem, ponte, reposição e finalização em etapas. A pegada se recompõe após a tentativa. Uma defesa de queda abre espaço para contra-atacar.
+- **Palco e controles.** `FightPad` recebe toque simultâneo, mouse, teclado e gamepad. A pausa permite trocar de lado ou devolver a luta à IA. A câmera acompanha a circulação e sobe na luta de solo. Guarda, intenção de golpe, mudança de base e tempo dos ajustes chegam às duas vistas. A TV preserva a base manual e a câmera da exibição. Faltas com interrupção suspendem o relógio até o reinício.
+- **Editor.** O cartaz usa o mesmo editor da carreira, sem gravar contratos ou alterar o mundo. A prévia 3D permite girar e aproximar o atleta. `AthletePreset` valida arquivos JSON e separa aparência, medidas, estilo, atributos e perfil. A biblioteca fica em `user://modelos_atletas`, independente dos espaços de carreira.
+- **Persistência.** A carreira registra um resultado e um pagamento, inclusive quando o jogador troca de canto. A lista de estatísticas de `Fighter` aceita mais três valores opcionais para acertos na cabeça, corpo e pernas. Foi acrescentado o save de teste da 3.99.0. A exibição usa um mundo temporário para o combate e a reprise.
+- **Verificação.** 926 scripts sem erro, 316 verificações de motor, 24 táticas, 34 de gamepad e 27 de modelos. Passaram os testes de apresentação 2D/3D, alternância de câmera, controle com dois dedos, pausa, exibição, carreira, compatibilidade, contagem de toques e transmissão. A varredura de pés passou em 36.614 quadros. A mesma carreira de 26 semanas manteve a impressão digital em série e em paralelo. Os dois papéis passaram nas simulações de 52 semanas e no teste de dez anos. O primeiro ensaio de década ultrapassou o limite de tempo com a máquina carregada. A repetição passou com os mesmos limites.
+- **Limites.** A movimentação usa distância, pressão e posição lateral sobre o sistema de poses existente. Não há simulação física integral de articulações nem nova biblioteca de captura de movimento. As amostras de comandos automáticos ainda favorecem agarrar. As capturas foram feitas no Linux com renderização por software. Faltam medições de FPS no hardware de referência, testes em Android, Windows e gamepad físicos e teste do seletor nativo de arquivos. Alguns testes com interface avisam sobre objetos que ficaram alocados ao encerrar o Godot.
+
 ## Rodada 214 de 26/12/2026 — CagePulse MMA 3.99.0 (versionCode 246) — Fighter Stats e luta 3D com fintas, clinch colado e direção de câmera
 
 Pedido do dono: melhorar o fluxo, as animações, o comportamento dos atletas, o gráfico e as câmeras de transmissão, e criar uma tela de Fighter Stats com os números de cada lutador. Feita sobre a 3.98.0 (Rodada 213). Guia em "Gestos entre os golpes" e "Câmeras da luta" no [LUTA_3D.md](LUTA_3D.md).

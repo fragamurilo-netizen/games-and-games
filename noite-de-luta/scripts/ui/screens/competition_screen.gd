@@ -9,7 +9,19 @@ extends BaseScreen
 
 var Studio: GDScript
 const STUDIO_PATH := "res://scripts/ui/studio/studio_ui.gd"
-var _catalog: Array[String] = []
+const Guide := preload("res://scripts/ui/components/competition_guide.gd")
+const Pack := preload("res://scripts/ui/brand/org_package.gd")
+const Desk := preload("res://scripts/ui/components/competition_desk.gd")
+const Radar := preload("res://scripts/ui/components/competition_radar.gd")
+const Index := preload("res://scripts/ui/components/league_index.gd")
+const REGIONS := {"top":"Principais ligas", "continental":"Circuitos continentais", "CONMEBOL":"América do Sul", "CONCACAF":"América do Norte e Central", "UEFA":"Europa", "AFC":"Ásia", "OFC":"Oceania", "CAF":"África", "other":"Outras séries", "past":"Históricas"}
+var _guide := Guide.new()
+var _pack := {}
+var _region := "all"
+var _weeks := 52
+var _weight := ""
+var _selected := -1
+var _limit := 12
 var _saved_views := {}
 var _switch_generation := 0
 
@@ -21,7 +33,7 @@ const GOLD := Color("#F8D18A")
 const Book := preload("res://scripts/ui/components/house_book.gd")
 const ScaleKit = preload("res://scripts/ui/scale_kit.gd")
 
-var _tab := "home"
+var _tab := "panel"
 var _div := ""
 var _stage := ""
 
@@ -29,7 +41,11 @@ var _stage := ""
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	Studio = load(STUDIO_PATH) as GDScript
+	max_content_width = 1380
 	screen_title = "Organizações"
+	_tab = str(p.get("tab","panel"))
+	if p.has("div") or p.has("stage"):
+		_tab = str(p.get("tab","home"))
 	_stage = String(p.get("stage",""))
 
 
@@ -37,6 +53,7 @@ func refresh() -> void:
 	var w := world()
 	if w == null:
 		return
+	_guide.index(w)
 	var series := String(params.get("series", ""))
 	if series == "":
 		_directory(w)
@@ -46,99 +63,82 @@ func refresh() -> void:
 
 # --- Diretório ----------------------------------------------------------------------------
 
+func _section_tabs() -> Control:
+	var tabs := super._section_tabs()
+	if not _pack.is_empty():
+		Desk.style_tabs(tabs,_pack)
+	return tabs
+
+
 func _directory(w: GameWorld) -> void:
-	_site_mode(false)
-	screen_title = "Organizações do mundo"
-	screen_subtitle = "Da liga de bairro ao topo"
+	_pack = {}
+	screen_title = I18n.t("Mundo")
+	screen_subtitle = I18n.t("%d organizações") % _guide.routes.size()
 	UIManager.refresh_chrome()
 	var c := reset()
-	var directory_scope: Dictionary = Studio.scope()
-	Studio.header(c,directory_scope,I18n.t("Circuito"),I18n.t("Organizações do mundo"))
-	var pick: Button = Studio.button(c,directory_scope,I18n.t("Buscar organização"),_picker.bind("",{}),"secondary")
+	var row := UIKit.hbox(8)
+	var pick := UIKit.button(I18n.t("Buscar organização"), "GhostButton", _picker.bind("",{}), "search")
+	pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pick.name = "DirectoryPicker"
-	pick.custom_minimum_size.y = 84
-	var tops: Array = [Promotions.top_short(), I18n.in_world("Contender Series")]
-	c.add_child(UIKit.menu_row("globe", "Circuito mundial", "Agenda e resultados por organização", UIManager.push.bind("circuito", {"tab": "agenda"})))
-	var rows: Array = []
-	for s: String in tops:
-		rows.append(_org_row(w, s, Promotions.ident_of_name(w, s + " 1")))
-	c.add_child(UIKit.section_header("No topo"))
-	c.add_child(UIKit.menu_group(rows))
-	var leagues: Array = []
-	for league: String in Leagues.KINDS:
-		var idn := Promotions._league_ident(league)
-		var spec := Leagues.spec(w, league)
-		var line := "%s  ·  %s" % [spec.sede, Fmt.money(Leagues.prize(w)) if league == "vfl" else I18n.t("Cinturão")]
-		leagues.append(_org_row(w, Leagues.short_of(league), idn, line))
-	c.add_child(UIKit.section_header("Ligas mundiais"))
-	c.add_child(UIKit.menu_group(leagues))
-	c.add_child(UIKit.section_header("Circuitos continentais"))
-	var crow: Array = []
-	var cont: Dictionary = DataDB.mma()["continental"]
-	for confed: String in cont:
-		crow.append(_org_row(w, String(cont[confed]), Promotions.circuit_ident(confed)))
-	c.add_child(UIKit.menu_group(crow))
-	# Promoções de cada país, agrupadas pelo continente da nação.
-	var by_conf := {}
-	for nat: String in DataDB.mma().get("national_promos", {}):
-		if nat.begins_with("_"):
+	row.add_child(pick)
+	row.add_child(UIKit.button(I18n.t("Calendário"), "GhostButton", UIManager.push.bind("circuito",{"tab":"agenda"}),"calendar"))
+	c.add_child(row)
+	c.add_child(UIKit.menu_row("users", I18n.t("Elencos das organizações"), I18n.t("Principais nomes, promessas e quem dá para assinar"), UIManager.push.bind("elencos")))
+	var tabs := [["all",I18n.t("Destaques")]]
+	for k: String in REGIONS:
+		if k in _guide.groups.values():
+			tabs.append([k,I18n.t(REGIONS[k])])
+	sections(tabs,_region,func(key:String):
+		_region = key
+		refresh())
+	var wide := UILayout.columns_for(content_width(),2) > 1
+	if _region == "all":
+		Radar.favorites(c,w)
+		var upcoming := []
+		for ev: FightEvent in w.events.values():
+			if not ev.done and ev.week >= w.week and Guide.main(w,ev):
+				upcoming.append(ev)
+		upcoming.sort_custom(func(a: FightEvent,b: FightEvent):
+			if a.week != b.week: return a.week < b.week
+			if a.tier != b.tier: return a.tier > b.tier
+			return a.id < b.id)
+		if not upcoming.is_empty():
+			var top: FightEvent = upcoming.front()
+			for ev: FightEvent in upcoming:
+				if ev.tier==2:
+					top=ev
+					break
+			var cols := Desk.columns(c,wide)
+			cols[0].add_child(Desk.showpiece(w,Pack.of(OrgLook.of_event(w,top)),top,wide,UIManager.push.bind("event",{"id":top.id}),I18n.t("Ver card")))
+			var used := {Promotions.series_route(Promotions.identity(w,top)):true}
+			for ev: FightEvent in upcoming:
+				var series := Promotions.series_route(Promotions.identity(w,ev))
+				if used.has(series):
+					continue
+				if used.size()==1:
+					cols[1].add_child(UIKit.section_header(I18n.t("Próximas noites")))
+				cols[1].add_child(Desk.event_link(w,ev,true))
+				used[series]=true
+				if used.size()>=4:
+					break
+	for k: String in REGIONS:
+		if _region not in ["all",k]:
 			continue
-		var confed := Promotions.circuit_of_nation(nat)
-		if not by_conf.has(confed):
-			by_conf[confed] = []
-		for pr: Array in (DataDB.mma()["national_promos"] as Dictionary)[nat]:
-			(by_conf[confed] as Array).append([String(pr[0]), nat])
-	for confed: String in cont:
-		if not by_conf.has(confed):
-			continue
-		c.add_child(UIKit.section_header(I18n.t("Promoções · %s") % I18n.t(String({"UEFA": "Europa", "CONMEBOL": "América do Sul", "CONCACAF": "América do Norte e Central",
-			"CAF": "África", "AFC": "Ásia", "OFC": "Oceania"}.get(confed, confed)))))
-		# 3.35: as promoções nacionais seguem a mesma lista das ligas de cima (escudo, sede e ano),
-		# em vez de uma pilha de botões largos sem identidade.
-		var rows_n: Array = []
-		for it: Array in by_conf[confed]:
-			var series := String(it[0])
-			rows_n.append(_org_row(w, series, Promotions.ident_of_name(w, series + " 1"), DataDB.nation_name(String(it[1]))))
-		c.add_child(UIKit.menu_group(rows_n))
-	# Mundo real: as promoções que pararam ficam como história, sem noite nova.
-	var past := RealWorld.historic_promos()
-	if not past.is_empty():
-		c.add_child(UIKit.section_header(I18n.t("Promoções históricas")))
-		var rows_h: Array = []
-		for nat: String in past:
-			for nm: Variant in (past[nat] as Array):
-				var series := String(nm)
-				rows_h.append(_org_row(w, series, Promotions.ident_of_name(w, series + " 1"), DataDB.nation_name(nat) + " · " + I18n.t("Parada")))
-		c.add_child(UIKit.menu_group(rows_h))
+		var houses := _guide.routes.filter(func(route:String):return _guide.groups[route]==k)
+		if houses.is_empty():continue
+		c.add_child(UIKit.section_header(I18n.t(REGIONS[k])))
+		var grid := GridContainer.new()
+		grid.columns = (3 if content_width()>=1220 else 2) if wide else 1
+		grid.add_theme_constant_override(&"h_separation",12)
+		grid.add_theme_constant_override(&"v_separation",10)
+		c.add_child(grid)
+		for route: String in houses:
+			grid.add_child(Desk.organization(w,_guide,route))
 
 
-## Identificadores de rota, não o letreiro traduzido. A ordem acompanha o diretório.
 func _other_series(w: GameWorld) -> Array[String]:
-	if not _catalog.is_empty():
-		return _catalog
-	_catalog.append(Promotions.top_short())
-	_catalog.append(I18n.in_world("Contender Series"))
-	for kind: String in Leagues.KINDS:
-		_catalog.append(Leagues.short_of(kind))
-	var data := DataDB.mma()
-	var continents: Dictionary = data.get("continental", {})
-	for confed: String in continents:
-		_catalog.append(String(continents[confed]))
-	var national: Dictionary = data.get("national_promos", {})
-	for confed: String in continents:
-		for nat: String in national:
-			if nat.begins_with("_") or Promotions.circuit_of_nation(nat) != confed:
-				continue
-			for promotion: Array in national[nat]:
-				var route := String(promotion[0])
-				if not _catalog.has(route):
-					_catalog.append(route)
-	var past := RealWorld.historic_promos()
-	for nat: String in past:
-		for nm: Variant in (past[nat] as Array):
-			if not _catalog.has(String(nm)):
-				_catalog.append(String(nm))
-	return _catalog
+	_guide.index(w)
+	return _guide.routes
 
 
 func _switch_series(wanted: String) -> void:
@@ -149,12 +149,18 @@ func _switch_series(wanted: String) -> void:
 	var nav_focus := String(prior.name) if is_instance_valid(prior) and is_ancestor_of(prior) and String(prior.name) in ["OrgPrev","OrgNext","OrgPicker"] else ""
 	var sc := scroll()
 	_saved_views[old] = {"params":params.duplicate(), "tab":_tab, "rtab":_rtab,
-		"div":_div, "stage":_stage, "y":sc.scroll_vertical if sc != null else 0}
+		"div":_div, "stage":_stage, "weeks":_weeks, "weight":_weight, "clip":_selected, "limit":_limit, "y":sc.scroll_vertical if sc != null else 0}
 	var cache: Dictionary = _saved_views.get(wanted, {})
 	params = (cache.get("params", {"series":wanted}) as Dictionary).duplicate()
-	_tab = String(cache.get("tab","home"))
+	_tab = String(cache.get("tab","panel"))
+	_weeks = int(cache.get("weeks",52))
+	_weight = String(cache.get("weight",""))
+	_selected = int(cache.get("clip",-1))
+	_limit = int(cache.get("limit",12))
 	_rtab = String(cache.get("rtab",""))
 	_roster_div = ""
+	_all_reigns = false
+	_belt_div = ""
 	_div = String(cache.get("div",""))
 	_stage = String(cache.get("stage",""))
 	_switch_generation += 1
@@ -199,7 +205,7 @@ func _picker(series: String, ident: Dictionary) -> void:
 	var items: Array[Dictionary] = []
 	for choice: String in choices:
 		var target := choice
-		var tag := String(Promotions.ident_of_name(world(),choice+" 1").get("name",choice))
+		var tag := String(_guide.resolve(world(),choice).get("name",choice))
 		var b: Button = Studio.button(rows,scope_,tag,func():
 			UIManager.close_modal()
 			if series.is_empty():
@@ -210,7 +216,7 @@ func _picker(series: String, ident: Dictionary) -> void:
 		b.disabled = choice == series
 		b.accessibility_name = tag + (" · "+I18n.t("Atual") if b.disabled else "")
 		if b.disabled: b.text += " · " + I18n.t("Atual")
-		items.append({"node":b,"key":tag.to_lower()+" "+choice.to_lower()})
+		items.append({"node":b,"key":I18n.in_world(tag+" "+choice+" "+DataDB.nation_name(_guide.nations[choice])).to_lower() if _guide.nations[choice] != "" else (tag+" "+choice).to_lower()})
 	var no_match: VBoxContainer = Studio.state(rows,scope_,"empty",I18n.t("Nenhuma organização encontrada"))
 	no_match.hide()
 	search.text_changed.connect(func(value:String):
@@ -229,88 +235,136 @@ func _picker(series: String, ident: Dictionary) -> void:
 func _switch_bar(c:VBoxContainer,w:GameWorld,series:String,ident:Dictionary) -> void:
 	var choices := _other_series(w)
 	var idx := choices.find(series)
-	var scope_: Dictionary = Studio.scope(ident)
-	var bar := UIKit.hbox(UITokens.S1)
-	c.add_child(bar)
+	var pack := Pack.of(OrgLook.of(ident))
+	var bar := UIKit.hbox(8)
 	var prior := String(choices[idx-1]) if idx > 0 else ""
 	var next := String(choices[idx+1]) if idx >= 0 and idx < choices.size()-1 else ""
-	for spec: Array in [[prior,"OrgPrev","Anterior"],["*","OrgPicker","Organizações"],[next,"OrgNext","Próxima"]]:
-		var route := String(spec[0])
-		var cb := _picker.bind(series,ident) if route == "*" else _switch_series.bind(route)
-		var b: Button = Studio.button(bar,scope_,I18n.t(String(spec[2])),cb,"secondary")
-		b.name = String(spec[1])
-		b.custom_minimum_size.y = 84
-		b.disabled = route == ""
-		b.accessibility_name = I18n.t("Trocar organização") if route == "*" else I18n.t(String(spec[2])) + " · " + route
-		b.tooltip_text = b.accessibility_name
+	var previous := UIKit.icon_button("back",_switch_series.bind(prior),I18n.t("Anterior")+" · "+prior)
+	previous.name = "OrgPrev"
+	previous.disabled = prior.is_empty()
+	bar.add_child(previous)
+	var caption := String(pack.channel)
+	var extra := ""
+	if content_width() >= 1080:
+		var nights: Array = _guide.events.get(series,[])
+		extra = "%s    /    %s" % [caption,Fmt.plural(nights.size(),"evento","eventos")]
+	var center := Desk.mast(pack,_picker.bind(series,ident),I18n.t("Trocar organização"),extra)
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var button := center.find_child("Tap",true,false) as Button
+	button.name = "OrgPicker"
+	button.tooltip_text = I18n.t("Trocar organização")
+	button.accessibility_name = "%s · %s · %s" % [I18n.t("Trocar organização"),pack.name,caption]
+	bar.add_child(center)
+	var advance := UIKit.icon_button("forward",_switch_series.bind(next),I18n.t("Próxima")+" · "+next)
+	advance.name = "OrgNext"
+	advance.disabled = next.is_empty()
+	bar.add_child(advance)
+	c.add_child(bar)
 
-func _org_row(w: GameWorld, series: String, ident: Dictionary, sub: String = "") -> Control:
-	var p := Promotions.profile_of(w, ident)
-	var line := sub
-	if not p.is_empty():
-		var sede := String(p.get("sede", ""))
-		line = ("%s · " % sub if sub != "" else "") + (I18n.t("Desde %d · %s") % [int(p.get("desde", 1993)), sede] if sede != "" else I18n.t("Desde %d") % int(p.get("desde", 1993)))
-	var badge := OrgBadge.make(ident, 30.0)
-	return UIKit.menu_row("", String(ident.get("name", series)), line, UIManager.push.bind("competicao", {"series":series}), badge)
+
+func _stage_tab(key: String) -> void:
+	var org := String(_guide.resolve(world(),String(params.series)).get("league",""))
+	if key == "titles":
+		_tab = "home" if org in Leagues.KINDS else "info"
+		_rtab = "campeoes"
+	else:
+		_tab = key
+		_rtab = ""
+	_limit = 12
+	_selected = -1
+	scroll().scroll_vertical = 0
+	refresh()
 
 
-# --- Página da competição ---------------------------------------------------------------------
+func _report(w:GameWorld, c:VBoxContainer, p:Dictionary, past:Array, wide:bool) -> void:
+	var line := UIKit.hbox(10)
+	var periods := [["13",I18n.t("13 semanas")],["26",I18n.t("26 semanas")],["52",I18n.t("52 semanas")],["0",I18n.t("Toda a carreira")]]
+	var weights := [["",I18n.t("Todas as categorias")]]
+	for div: Dictionary in DataDB.divisions():
+		weights.append([String(div.id),Matchmaker.division_name(div.id)])
+	var period := I18n.t("Toda a carreira") if _weeks==0 else I18n.t("%d semanas") % _weeks
+	var weight := I18n.t("Todas as categorias") if _weight=="" else Matchmaker.division_name(_weight)
+	line.add_child(PickSheet.button(period,func():
+		PickSheet.open(I18n.t("Período"),periods,str(_weeks),func(value:String):
+			_weeks = int(value)
+			refresh()),false,I18n.t("Período")))
+	line.add_child(PickSheet.button(weight,func():
+		PickSheet.open(I18n.t("Categoria"),weights,_weight,func(value:String):
+			_weight = value
+			refresh()),false,I18n.t("Categoria")))
+	c.add_child(line)
+	var report := Guide.form(w,past,_weeks,_weight)
+	if _tab=="video":
+		Desk.broadcasts(w,c,report,wide,_selected,func(id:int):
+			_selected=id
+			scroll().scroll_vertical = 0
+			refresh(), _limit, _more)
+	else:
+		Desk.form(w,c,p,report,wide)
+
+
+func _more() -> void:
+	_limit += 12
+	refresh()
+
 
 func _page(w: GameWorld, series: String) -> void:
-	var ident := Promotions.ident_of_name(w, series + " 1")
-	if ident.is_empty():
-		_site_mode(false)
-		reset().add_child(UIKit.state_block("empty", "Organização não encontrada"))
-		return
-	# Mundo real: a página copia o site da casa (3.13.0).
+	var ident := _guide.resolve(w,series)
 	var real := RealOrgs.of(ident)
-	if not real.is_empty():
-		_real_page(w, series, ident, real)
-		return
-	_site_mode(false)
-	var lk := OrgLook.of(ident)
+	var lk := Pack.of(OrgLook.of(ident))
 	var league := OrgMarks.league(ident)
+	var org := String(ident.get("league",""))
+	var p := Leagues.spec(w,org) if org in Leagues.KINDS else Promotions.profile_of(w,ident)
+	var schedule := _guide.schedule(ident,w.week)
+	var mine: Array = schedule.mine
+	var names: Dictionary = schedule.names
+	var next: Array = schedule.next
+	var past: Array = schedule.past
+	var lead: FightEvent = schedule.lead
+	var wide := UILayout.columns_for(content_width(),2)>1
 	screen_title = String(ident.get("name", series))
-	var p := Promotions.profile_of(w, ident)
-	var org := String(ident.get("league", ""))
-	if org in Leagues.KINDS:
-		p = Leagues.spec(w, org)
-	screen_subtitle = String(p.get("sede", ""))
+	screen_subtitle = String(p.get("sede",lk.channel))
 	UIManager.refresh_chrome()
 	var c := reset()
+	c.add_theme_constant_override(&"separation",12)
 	_switch_bar(c,w,series,ident)
-	# Eventos da casa (pelo nome da identidade de cada noite).
-	var mine: Array = []
-	var names := {}
-	for ev: FightEvent in w.events.values():
-		if org != "" and ev.kind != org:
-			continue
-		var idn := Promotions.identity(w, ev)
-		if String(idn.get("name", "")) == String(ident.get("name", "")) and String(idn.get("key", "")) == String(ident.get("key", "")):
-			mine.append(ev)
-			names[ev.name.rstrip("0123456789 ").strip_edges()] = true
-	# Próximas e últimas noites.
-	var next := mine.filter(func(e: FightEvent) -> bool: return not e.done and e.week >= w.week)
-	next.sort_custom(func(x: FightEvent, y: FightEvent) -> bool: return x.week < y.week)
-	var past := mine.filter(func(e: FightEvent) -> bool: return e.done)
-	past.sort_custom(func(x: FightEvent, y: FightEvent) -> bool: return x.week > y.week)
-	var lead: FightEvent = next.front() if not next.is_empty() else null
+	var items := [["panel",I18n.t("Destaques")],["agenda",I18n.t("Eventos")],["radar",I18n.t("Radar")],["forma",I18n.t("Balanço")],["video",I18n.t("Vídeos")]]
 	if org in Leagues.KINDS:
-		c.add_theme_constant_override(&"separation", UITokens.S2)
-		_league_home(w, c, lk, p, org, league, lead)
-		if _tab == "agenda":
-			if next.is_empty() and past.is_empty():
-				c.add_child(UIKit.state_block("empty", "Sem eventos marcados"))
-			_agenda(w, c, next, past, false)
+		items.insert(1,["home",I18n.t("Torneio" if org=="vfl" else "Títulos")])
+	items.append(["info",I18n.t("A liga")])
+	if _tab == "results" and params.has("bouts"):
+		Desk.results(w,c,params,_limit,_more)
+		return
+	if not items.any(func(it:Array):return it[0]==_tab):
+		_rtab = _tab
+		_tab = "info"
+	_pack = lk
+	sections(items,_tab,_stage_tab)
+	match _tab:
+		"panel":
+			Desk.cover_page(w,c,lk,schedule,wide,_stage_tab)
 			return
-		if _tab == "home":
+		"agenda":
+			Desk.event_list(w,c,next,past,wide,_limit,_more)
 			return
-	else:
-		c.add_child(OrgHero.make(lk, p))
-		if ident.key == "ufc":
-			c.add_child(UIKit.button("Elenco UFC", "InkButton", UIManager.push.bind("ufc_roster", {"career":true})))
-		if lead != null:
-			_next_event(w, c, lead, lk)
+		"radar":
+			Radar.draw(c,w,series,ident,refresh)
+			return
+		"forma","video":
+			_report(w,c,lk,past,wide)
+			return
+		"home":
+			_league_home(w,c,lk,p,org,lead)
+			if league!="" and not MirrorWorld.is_mirror(w):
+				c.add_child(UIKit.button(I18n.t("Perfis reais"),"GhostButton",UIManager.push.bind("perfis_mma",{"league":league.to_upper()})))
+			return
+	if not real.is_empty():
+		_real_page(w,series,ident,real,c,schedule)
+		return
+	var fixed := c.get_child_count()
+	c.add_child(OrgHero.make(lk, p))
+	if ident.key == "ufc":
+		c.add_child(UIKit.button(I18n.t("Elenco UFC"), "InkButton", UIManager.push.bind("ufc_roster", {"career":true})))
 	# Ficha.
 	var fc := UIKit.card("Card", UITokens.S1)
 	fc.add_child(UIKit.label("Ficha", "Section"))
@@ -411,7 +465,7 @@ func _page(w: GameWorld, series: String) -> void:
 		c.add_child(UIKit.card_panel(gc))
 	if org == "":
 		_agenda(w, c, next, past)
-	columnize(c, 2 if org != "" else 1, 2)
+	columnize(c, fixed+1, 2)
 
 
 func _agenda(w: GameWorld, c: VBoxContainer, next: Array, past: Array, compact := true) -> void:
@@ -440,12 +494,6 @@ func _agenda(w: GameWorld, c: VBoxContainer, next: Array, past: Array, compact :
 		c.add_child(UIKit.menu_group(rows))
 
 
-func _choose_tab(key: String) -> void:
-	_tab = key
-	scroll_to_top()
-	refresh()
-
-
 func _choose_div(key: String) -> void:
 	_div = key
 	_stage = ""
@@ -459,11 +507,8 @@ func _choose_stage(key: String) -> void:
 	refresh()
 
 
-func _league_home(w: GameWorld, c: VBoxContainer, lk: Dictionary, spec: Dictionary, org: String, mark: String, lead: FightEvent, own_tabs := true) -> void:
+func _league_home(w: GameWorld, c: VBoxContainer, lk: Dictionary, spec: Dictionary, org: String, lead: FightEvent) -> void:
 	var tournament := org == "vfl"
-	var tabs := [["home", "Torneio" if tournament else "Títulos"], ["agenda", "Agenda"], ["info", "Liga"]]
-	if mark != "" and not MirrorWorld.is_mirror(w):
-		tabs.append(["files", "Perfis reais"])
 	var divisions: Array = spec.divs
 	if _div not in divisions:
 		_div = String(params.get("div", ""))
@@ -509,19 +554,6 @@ func _league_home(w: GameWorld, c: VBoxContainer, lk: Dictionary, spec: Dictiona
 		c.add_child(_tap(head, UIManager.push.bind("fighter", {"id":holder.id}), Color.TRANSPARENT))
 	else:
 		c.add_child(head)
-	if own_tabs:
-		var switches := UIKit.tabs(tabs, _tab, func(k: String):
-			if k == "files":
-				UIManager.push("perfis_mma", {"league": mark.to_upper()})
-			else:
-				_choose_tab(k))
-		if mark != "" and not MirrorWorld.is_mirror(w):
-			var files := switches.get_child(tabs.size() - 1) as Button
-			files.button_group = null
-			files.toggle_mode = false
-		c.add_child(switches)
-		if _tab != "home":
-			return
 	var options := []
 	for div: String in divisions:
 		options.append([div, Matchmaker.division_short(div)])
@@ -880,43 +912,6 @@ var _roster_div := ""
 var _belt_div := ""
 var _all_reigns := false
 const RosterPage := preload("res://scripts/ui/components/progressive_roster.gd")
-var _site_bg: ColorRect = null
-
-
-func _site_mode(on: bool, real: Dictionary = {}) -> void:
-	if on and _site_bg == null:
-		_site_bg = ColorRect.new()
-		_site_bg.name = "SiteBg"
-		_site_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_site_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		add_child(_site_bg)
-		move_child(_site_bg, 0)
-	if _site_bg != null:
-		_site_bg.visible = on
-		if on:
-			_site_bg.color = RealOrgs.color(real, "fundo", Color("#111111"))
-	_margin_node.add_theme_constant_override(&"margin_left", 0 if on else UITokens.GUTTER)
-	_margin_node.add_theme_constant_override(&"margin_right", 0 if on else UITokens.GUTTER)
-	_margin_node.add_theme_constant_override(&"margin_top", 0 if on else UITokens.S3)
-
-
-## As noites da casa (pelo nome da identidade de cada uma): todas, as próximas, as últimas e a
-## primeira da fila.
-func _events_of(w: GameWorld, ident: Dictionary, org: String) -> Dictionary:
-	var mine: Array = []
-	var names := {}
-	for ev: FightEvent in w.events.values():
-		if org != "" and ev.kind != org:
-			continue
-		var idn := Promotions.identity(w, ev)
-		if String(idn.get("name", "")) == String(ident.get("name", "")) and String(idn.get("key", "")) == String(ident.get("key", "")):
-			mine.append(ev)
-			names[ev.name.rstrip("0123456789 ").strip_edges()] = true
-	var next := mine.filter(func(e: FightEvent) -> bool: return not e.done and e.week >= w.week)
-	next.sort_custom(func(x: FightEvent, y: FightEvent) -> bool: return x.week < y.week)
-	var past := mine.filter(func(e: FightEvent) -> bool: return e.done)
-	past.sort_custom(func(x: FightEvent, y: FightEvent) -> bool: return x.week > y.week)
-	return {"mine": mine, "names": names, "next": next, "past": past, "lead": next.front() if not next.is_empty() else null}
 
 
 ## As abas do site que o jogo sabe mostrar, sempre com Regras e Sobre no fim quando o menu do
@@ -949,16 +944,16 @@ func _choose_rtab(kind: String) -> void:
 	refresh()
 
 
-func _real_page(w: GameWorld, series: String, ident: Dictionary, real: Dictionary) -> void:
+func _real_page(w:GameWorld, series:String, ident:Dictionary, real:Dictionary, parent:VBoxContainer, evs:Dictionary) -> void:
 	var lk := OrgLook.of(ident)
-	var org := String(ident.get("league", ""))
-	var evs := _events_of(w, ident, org)
-	screen_title = String(ident.get("name", series))
-	screen_subtitle = String(real.get("site", real.get("sede", "")))
-	UIManager.refresh_chrome()
-	_site_mode(true, real)
-	var c := reset()
-	c.add_theme_constant_override(&"separation", 0)
+	var org := String(ident.get("league",""))
+	var c := UIKit.vbox(0)
+	var site := PanelContainer.new()
+	var paper := StyleBoxFlat.new()
+	paper.bg_color = RealOrgs.color(real,"fundo",Color("#111111"))
+	site.add_theme_stylebox_override("panel",paper)
+	site.add_child(c)
+	parent.add_child(site)
 	var tabs := _site_tabs(real)
 	var kinds := tabs.map(func(t: Array) -> String: return String(t[0]))
 	if _rtab not in kinds:
@@ -966,7 +961,6 @@ func _real_page(w: GameWorld, series: String, ident: Dictionary, real: Dictionar
 		if _rtab not in kinds:
 			_rtab = kinds[0]
 	c.add_child(SiteBar.make(real, lk))
-	_switch_bar(c,w,series,ident)
 	c.add_child(_site_nav(real, tabs))
 	var dark := RealOrgs.color(real, "fundo").get_luminance() < 0.5
 	var ink := RealOrgs.color(real, "tinta", Color.WHITE if dark else Color("#111111"))
@@ -983,8 +977,7 @@ func _real_page(w: GameWorld, series: String, ident: Dictionary, real: Dictionar
 					_site_champions(w, body, real, ink, ident, lk, evs)
 		"campeoes":
 			if org in Leagues.KINDS:
-				_tab = "home"
-				_league_home(w, body, lk, Leagues.spec(w, org), org, OrgMarks.league(ident), evs.lead, false)
+				_league_home(w, body, lk, Leagues.spec(w, org), org, evs.lead)
 			else:
 				_site_champions(w, body, real, ink, ident, lk, evs)
 		"atletas":

@@ -29,6 +29,7 @@ func _initialize() -> void:
 	_effort_and_defense()
 	_feints()
 	_submission_fatigue()
+	_sustained_grip()
 	_panel()
 	_presentation()
 	_styles_and_transitions()
@@ -200,11 +201,38 @@ func _submission_fatigue() -> void:
 			e.s[0]["st"] = 1.0 if tired == 0 else 0.15
 			e.s[1]["st"] = 0.25
 			e._sub_attempt(0, "mata_leao")
+			while e._submission != null and e.round_live:
+				e.step_round()
 			locks[tired] += int(e.s[0]["total"]["sub_lock"])
 			if e.finished:
 				taps[tired] += 1
 	check(locks[0] > locks[1] and taps[0] > taps[1], "atacante cansado sustenta menos finalizações contra o mesmo defensor")
 	print("Encaixes/finalizações em 1200 tentativas, descansado/exausto: ", locks, " / ", taps)
+
+
+func _sustained_grip() -> void:
+	# Mesmo encaixe, mesma resposta e mesmo fôlego. Só o antebraço muda.
+	var taps := [0, 0]
+	for tired in 2:
+		for k in 400:
+			var e := engine(47000 + k)
+			e.begin_round()
+			e.pos = "chao"
+			e.top = 0
+			e.gpos = "costas"
+			e._grip_load[0] = 0.15 if tired == 0 else 0.88
+			var hold := FightEngine.Submission.new()
+			hold.attacker = 0
+			hold.sid = "mata_leao"
+			hold.next = 1
+			hold.count = 2
+			hold.hazard = 0.39
+			hold.response = "apertar"
+			e._submission = hold
+			e.step_round()
+			taps[tired] += int(e.finished)
+	check(taps[0] > taps[1], "a pegada perde força com a sobrecarga do antebraço")
+	print("Finalizações no último ajuste em 400 encaixes, antebraço descansado/sobrecarregado: ", taps)
 
 
 func _panel() -> void:

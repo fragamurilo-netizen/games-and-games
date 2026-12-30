@@ -1,0 +1,637 @@
+class_name HumanFrame
+extends RefCounted
+## Porte do atleta sobre a anatomia esculpida: comprimento dos ossos, larguras do tronco e grossura dos
+## membros. O ajuste antigo somava formas prontas do MakeHuman até fechar as medidas e, por cima da
+## escultura, abria um anel no pescoço, apertava a bacia e deixava o braço com dois terços do comprimento;
+## a pose esticava o resto. Aqui cada osso estica e engrossa por uma curva suave e o tronco segue uma régua
+## contínua do quadril ao pescoço, então o desenho dos músculos continua sendo o da escultura.
+##
+## Alvos em centímetros de gente, pela altura e pelo peso, com a variação da ficha ou da foto por cima.
+
+const GROUPS := 14
+const TRUNK := 0
+const HEAD := 1
+## Por lado: braço, antebraço, mão; depois coxa, canela, pé.
+const ARM := 2
+const LEG := 8
+const SAMPLES := 96
+
+static var _lock := Mutex.new()
+static var _ids: Array[PackedInt32Array] = []
+static var _w: Array[PackedFloat32Array] = []
+static var _bands := {}
+static var _share := {}
+
+
+# --- Alvos -------------------------------------------------------------------------------------
+
+## Medidas do atleta em centímetros: larguras e profundidades do tronco, circunferência dos membros.
+static func goal(r: Rig2D) -> Dictionary:
+	var f := r.face
+	var a: Dictionary = f.get("anatomy", {})
+	var cm := clampf(float(f.get("stature_cm", 178.0)), 145.0, 215.0)
+	var kg := clampf(float(f.get("weight_kg", 77.0)), 42.0, 150.0)
+	var fat := AthleteAnatomy.fight_fat(f)
+	var mus := clampf(float(f.get("muscle", 0.5)), 0.0, 1.0)
+	var fem := r.fem
+	# Quanto o atleta é mais seco que um adulto do mesmo peso: o que falta de gordura vira músculo.
+	var lean := clampf(((0.25 if fem else 0.19) - fat) / 0.10, -1.0, 1.0)
+	var extra := 0.5 + 0.5 * lean + 0.7 * (mus - 0.5)
+	var o := {}
+	if fem:
+		o.shoulder = 41.6 - 0.04 * (cm - 165.0) + 0.215 * (kg - 60.0) + 1.1 * extra
+		o.chest = 28.6 + 0.16 * (kg - 60.0) + 0.7 * extra
+		o.chest_depth = 22.0 + 0.15 * (kg - 60.0) - 0.02 * (cm - 165.0)
+		o.waist = 25.2 + 0.19 * (kg - 60.0) - 0.02 * (cm - 165.0) + 24.0 * (fat - 0.18)
+		o.waist_depth = 17.8 + 0.17 * (kg - 60.0) - 0.03 * (cm - 165.0) + 22.0 * (fat - 0.18)
+		o.hips = 34.4 + 0.20 * (kg - 60.0) - 0.02 * (cm - 165.0) + 8.0 * (fat - 0.18)
+		o.arm = 26.6 - 0.110 * (cm - 165.0) + 0.250 * (kg - 60.0) + 1.0 * extra
+		o.forearm = 23.9 - 0.030 * (cm - 165.0) + 0.140 * (kg - 60.0) + 0.6 * extra
+		o.thigh = 54.6 - 0.180 * (cm - 165.0) + 0.460 * (kg - 60.0) + 0.6 * extra
+		o.calf = 35.0 - 0.050 * (cm - 165.0) + 0.210 * (kg - 60.0)
+		o.neck = 11.0 + 0.045 * (kg - 60.0) + 0.3 * extra
+	else:
+		o.shoulder = 49.3 - 0.050 * (cm - 178.0) + 0.200 * (kg - 78.0) + 1.5 * extra
+		o.chest = 36.0 - 0.03 * (cm - 178.0) + 0.15 * (kg - 78.0) + 1.1 * extra
+		o.chest_depth = 24.0 - 0.03 * (cm - 178.0) + 0.14 * (kg - 78.0) + 0.5 * extra
+		o.waist = 30.0 - 0.05 * (cm - 178.0) + 0.17 * (kg - 78.0) + 26.0 * (fat - 0.12)
+		o.waist_depth = 20.3 - 0.04 * (cm - 178.0) + 0.16 * (kg - 78.0) + 28.0 * (fat - 0.12)
+		o.hips = 35.6 + 0.02 * (cm - 178.0) + 0.135 * (kg - 78.0)
+		o.arm = 32.4 - 0.115 * (cm - 178.0) + 0.200 * (kg - 78.0) + 2.3 * extra
+		o.forearm = 28.6 - 0.032 * (cm - 178.0) + 0.122 * (kg - 78.0) + 1.0 * extra
+		o.thigh = 56.4 - 0.180 * (cm - 178.0) + 0.360 * (kg - 78.0) + 1.0 * extra
+		o.calf = 37.2 - 0.066 * (cm - 178.0) + 0.170 * (kg - 78.0)
+		o.neck = 12.9 + 0.045 * (kg - 78.0) + 0.5 * extra + 0.7 * (clampf(float(f.get("trap", 0.35)), 0.0, 1.0) - 0.35)
+	# A ficha, o editor e a foto mudam a medida em volta do porte.
+	for row: Array in TRAITS:
+		o[row[0]] = float(o[row[0]]) * _trait(r, a, row)
+	# O volume sai das seções (contas tiradas de 96 corpos montados, erro médio de 1,3%). A diferença para os
+	# quilos da ficha engrossa ou afina o corpo por igual, até 5%; a cabeça desenhada já traz 2% do peso.
+	var solid := 0.00292 * pow(cm, 3)
+	var flesh: float = cm * (0.1013 * o.chest * o.chest_depth + 0.1119 * o.waist * o.waist_depth + 0.0517 * o.hips * o.hips
+			+ 0.0383 * o.arm * o.arm + 0.0175 * o.thigh * o.thigh)
+	var trim := sqrt(clampf((980.0 * kg / HumanFit.density(fat) - solid) / flesh, 0.90, 1.10))
+	for key: String in o:
+		o[key] = float(o[key]) * lerpf(1.0, trim, {"shoulder": 0.35, "chest": 0.6, "neck": 0.5}.get(key, 1.0))
+	return o
+
+
+## Medida, eixo da ficha, coluna da foto, quanto a ficha pesa, menor e maior desvio.
+const TRAITS := [
+	["shoulder", "shoulders", "shoulder", 0.75, 0.94, 1.07], ["chest", "ribs", "chest", 0.65, 0.93, 1.08],
+	["waist", "waist", "waist", 0.75, 0.90, 1.10], ["hips", "hips", "hips", 0.65, 0.93, 1.07],
+	["arm", "upper", "arm", 0.70, 0.90, 1.12], ["forearm", "forearms", "forearm", 0.65, 0.92, 1.10],
+	["thigh", "lower", "thigh", 0.65, 0.91, 1.09], ["calf", "calves", "calf", 0.65, 0.90, 1.10],
+	["neck", "neck_width", "neck", 0.70, 0.92, 1.10], ["waist_depth", "abdomen", "waist", 0.60, 0.90, 1.12],
+	["chest_depth", "chest", "chest", 0.60, 0.94, 1.08],
+]
+
+
+static func _trait(r: Rig2D, a: Dictionary, row: Array) -> float:
+	var k := 1.0 + float(row[3]) * (float(a.get(row[1], 1.0)) - 1.0)
+	if a.has("medida"):
+		k *= exp(0.7 * AthleteAnatomy.measured(r.face, row[2]))
+	var free := 1.8 if r.body_edits.has(row[1]) else 1.0
+	return clampf(k, 1.0 - (1.0 - float(row[4])) * free, 1.0 + (float(row[5]) - 1.0) * free)
+
+
+## Centímetros de gente por unidade do esqueleto da luta. A cabeça desenhada é maior que a da malha, então a
+## conta sai do esqueleto em pé, e não da altura dos vértices.
+static func centimeters(r: Rig2D) -> float:
+	return clampf(float(r.face.get("stature_cm", 178.0)), 145.0, 215.0) / (r.thigh_length + r.shin_length + r.torso_length + r.neck_length + 1.0)
+
+
+## Quilos do corpo montado (`p` na escala da luta com altura `h`), pelo volume da malha e pela gordura.
+static func kilos(r: Rig2D, d: HumanData, p: PackedVector3Array, h: float) -> float:
+	return HumanFit.volume(d, p) * pow(centimeters(r) / h, 3) / 1000.0 * HumanFit.density(AthleteAnatomy.fight_fat(r.face))
+
+
+# --- Malha -------------------------------------------------------------------------------------
+
+static func _group_of(b: int) -> int:
+	if b in [Human3D.B_HEAD, Human3D.B_EYE, Human3D.B_EYE + 1]:
+		return HEAD
+	for s in 2:
+		if b in [Human3D.side_bone(s, 0), Human3D.B_UTW + s]:
+			return ARM + s * 3
+		if b in [Human3D.side_bone(s, 1), Human3D.B_FTW + s]:
+			return ARM + s * 3 + 1
+		if b == Human3D.B_HAND + s or (b >= Human3D.B_FING + s * 15 and b < Human3D.B_FING + s * 15 + 15):
+			return ARM + s * 3 + 2
+		if b == Human3D.side_bone(s, 2):
+			return LEG + s * 3
+		if b == Human3D.side_bone(s, 3):
+			return LEG + s * 3 + 1
+		if b in [Human3D.side_bone(s, 4), Human3D.B_BALL + s]:
+			return LEG + s * 3 + 2
+	return TRUNK
+
+
+## Peso de cada grupo de ossos em cada vértice, uma vez só.
+static func _prepare(d: HumanData) -> void:
+	_lock.lock()
+	if _ids.is_empty():
+		var ids: Array[PackedInt32Array] = []
+		var w: Array[PackedFloat32Array] = []
+		var of := PackedInt32Array()
+		for b in d.info.bones.size():
+			of.append(_group_of(b))
+		var sums: Array[PackedFloat32Array] = []
+		for g in GROUPS:
+			var row := PackedFloat32Array()
+			row.resize(d.pos.size())
+			sums.append(row)
+		var total := PackedFloat32Array()
+		total.resize(d.pos.size())
+		for i in d.pos.size():
+			for k in 4:
+				var x := d.weights[i * 4 + k]
+				if x > 0.0:
+					sums[of[d.bones[i * 4 + k]]][i] += x
+					total[i] += x
+		for g in GROUPS:
+			var list := PackedInt32Array()
+			var part := PackedFloat32Array()
+			for i in d.pos.size():
+				if sums[g][i] > 0.0:
+					list.append(i)
+					part.append(sums[g][i] / total[i])
+			ids.append(list)
+			w.append(part)
+		_w = w
+		_find_bands(d, sums, total)
+		_ids = ids
+	_lock.unlock()
+
+
+## Vértices de cada faixa medida e, nos membros, o peso de cada um pela volta que ele cobre.
+static func _find_bands(d: HumanData, sums: Array[PackedFloat32Array], total: PackedFloat32Array) -> void:
+	var used := {}
+	for part: String in ["body", "head"]:
+		for q in d.tris[part]:
+			used[d.rpos[q]] = true
+	var hip: Vector3 = d.joints[d.joint_id["l-upper-leg"]]
+	var neck: Vector3 = d.joints[d.joint_id["neck"]]
+	var head: Vector3 = d.joints[d.joint_id["head"]]
+	var span := neck.y - hip.y
+	var trunk := {}
+	for v: int in used:
+		var limb := 0.0
+		for g in range(ARM, ARM + 6):
+			limb += sums[g][v]
+		if limb < 0.12 * total[v]:
+			trunk[v] = true
+	for row: Array in [["chest", 0.57, 0.045], ["rib", 0.45, 0.03], ["waist", 0.31, 0.03], ["groin", 0.16, 0.03], ["hips", -0.06, 0.04]]:
+		var ids := PackedInt32Array()
+		for v: int in trunk:
+			if absf((d.pos[v].y - hip.y) / span - float(row[1])) < float(row[2]):
+				ids.append(v)
+		_bands[row[0]] = ids
+	var high := neck.y + 0.10 * (head.y - neck.y) + 0.08
+	var nape := PackedInt32Array()
+	for v: int in trunk:
+		if absf(d.pos[v].y - high) < 0.09 and absf(d.pos[v].z) < 0.95 and sums[HEAD][v] < 0.5 * total[v]:
+			nape.append(v)
+	_bands["neck"] = nape
+	for row: Array in [["arm", "l-shoulder", "l-elbow", 0.52, ARM], ["forearm", "l-elbow", "l-hand", 0.31, ARM + 1], ["thigh", "l-upper-leg", "l-knee", 0.40, LEG], ["calf", "l-knee", "l-ankle", 0.30, LEG + 1], ["cap", "l-shoulder", "l-elbow", 0.20, ARM]]:
+		var a: Vector3 = d.joints[d.joint_id[row[1]]]
+		var c: Vector3 = d.joints[d.joint_id[row[2]]]
+		var axis := (c - a).normalized()
+		var ids := PackedInt32Array()
+		var mid := Vector3.ZERO
+		for v: int in used:
+			if sums[row[4]][v] < 0.45 * total[v]:
+				continue
+			var t := (d.pos[v] - a).dot(axis) / a.distance_to(c)
+			if absf(t - float(row[3])) < (0.25 if row[0] == "cap" else 0.05):
+				ids.append(v)
+				mid += d.pos[v]
+		_bands[row[0]] = ids
+		mid /= maxf(1.0, ids.size())
+		var u := axis.cross(Vector3.RIGHT).normalized()
+		var bins := PackedInt32Array()
+		var count := {}
+		for v in ids:
+			var off := d.pos[v] - mid
+			var n := int(floorf((atan2(off.dot(u.cross(axis)), off.dot(u)) / TAU + 0.5) * 15.99))
+			bins.append(n)
+			count[n] = int(count.get(n, 0)) + 1
+		var share := PackedFloat32Array()
+		for n in bins:
+			share.append(1.0 / (float(count[n]) * count.size()))
+		_share[row[0]] = share
+
+
+## Curva suave por marcos [posição, valor] em ordem crescente, sem passar dos valores dados (Hermite com a
+## inclinação limitada). Fora dos marcos fica no valor da ponta.
+static func _table(rows: Array, lo: float, hi: float) -> PackedFloat32Array:
+	var n := rows.size()
+	var slope := PackedFloat32Array()
+	slope.resize(n)
+	for i in range(1, n - 1):
+		var a := (float(rows[i][1]) - float(rows[i - 1][1])) / (float(rows[i][0]) - float(rows[i - 1][0]))
+		var b := (float(rows[i + 1][1]) - float(rows[i][1])) / (float(rows[i + 1][0]) - float(rows[i][0]))
+		slope[i] = 2.0 * a * b / (a + b) if a * b > 0.0 else 0.0
+	var out := PackedFloat32Array()
+	var at := 0
+	for s in SAMPLES + 1:
+		var x := lerpf(lo, hi, float(s) / SAMPLES)
+		while at < n - 2 and x > float(rows[at + 1][0]):
+			at += 1
+		var x0 := float(rows[at][0])
+		var h := float(rows[at + 1][0]) - x0
+		var t := clampf((x - x0) / h, 0.0, 1.0)
+		var u := 1.0 - t
+		out.append(float(rows[at][1]) * (1.0 + 2.0 * t) * u * u + float(rows[at + 1][1]) * t * t * (3.0 - 2.0 * t)
+				+ h * t * u * (slope[at] * u - slope[at + 1] * t))
+	return out
+
+
+static func _at(table: PackedFloat32Array, t: float) -> float:
+	var x := clampf(t, 0.0, 0.99999) * SAMPLES
+	var i := int(x)
+	return lerpf(table[i], table[i + 1], x - i)
+
+
+## Uma montagem: curvas do tronco e dos membros para um conjunto de escalas `k`.
+class Build:
+	var j: PackedVector3Array
+	var id: Dictionary
+	var k: Dictionary
+	var lo := 0.0
+	var hi := 0.0
+	var hip := Vector3.ZERO
+	var neck := Vector3.ZERO
+	var tall := 1.0
+	var wide: PackedFloat32Array
+	var deep: PackedFloat32Array
+	var mid: PackedFloat32Array
+	var shift := Vector3.ZERO
+	# Por lado: [ombro, cotovelo, punho, quadril, joelho, tornozelo] antes e depois.
+	var old := []
+	var now := []
+	var girth := []
+
+	func trunk(q: Vector3) -> Vector3:
+		var t := (q.y - lo) / (hi - lo)
+		var c := HumanFrame._at(mid, t)
+		var up := clampf(q.y, hip.y, neck.y)
+		return Vector3(c + (q.x - c) * HumanFrame._at(deep, t), q.y + (up - hip.y) * (tall - 1.0), q.z * HumanFrame._at(wide, t))
+
+
+## Leva `p` e `j` (em dm) ao porte do atleta.
+static func fit(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array) -> void:
+	_prepare(d)
+	var want := goal(r)
+	var low := _floor(d, p)
+	var neck := j[d.joint_id.neck]
+	# Decímetros do molde por unidade do esqueleto da luta e por centímetro do atleta.
+	var per := (neck.y - low) / (r.thigh_length + r.shin_length + r.torso_length)
+	var dm := per / centimeters(r)
+	var k := {"shoulder": 1.0, "chest": 1.0, "chest_depth": 1.0, "waist": 1.0, "waist_depth": 1.0, "hips": 1.0, "hips_depth": 1.0, "rib": 1.0, "rib_depth": 1.0, "groin": 1.0, "groin_depth": 1.0, "arm": 1.0, "cap": 1.0, "forearm": 1.0, "thigh": 1.0, "calf": 1.0, "neck": 1.0}
+	var b := _build(r, d, p, j, k, per, low)
+	# No corpo seco a cintura é um ponto entre a bacia e a costela e o resto acompanha a escultura. Com
+	# barriga, a largura entre o quadril e o peito é que manda, senão a costela e o quadril marcavam dois pneus.
+	var round_ := smoothstep(0.17, 0.32, AthleteAnatomy.fight_fat(r.face))
+	var bare := {}
+	for turn in 4:
+		var got := _measure(d, p, b)
+		if turn == 0:
+			bare = got
+		for key: String in k:
+			if got.has(key) and want.has(key):
+				var ratio := float(want[key]) * dm / maxf(0.01, float(got[key]))
+				k[key] = clampf(float(k[key]) * pow(ratio, 0.9), 0.72, 1.45)
+		k.cap = lerpf(float(k.shoulder), float(k.arm), 0.65)
+		k.hips_depth = lerpf(float(k.hips), float(k.waist_depth), 0.35)
+		for row: Array in [["groin", "hips", "waist", 0.62, 0.72], ["rib", "waist", "chest", 0.36, 0.42]]:
+			for side: String in ["", "_depth"]:
+				var low_k := float(k[row[1] + side])
+				var top_k := float(k[row[2] + side])
+				var filled := lerpf(low_k * float(bare[row[1] + side]), top_k * float(bare[row[2] + side]), row[4]) / maxf(0.01, float(bare[row[0] + side]))
+				k[row[0] + side] = lerpf(lerpf(low_k, top_k, row[3]), filled, round_)
+		b = _build(r, d, p, j, k, per, low)
+	_move(d, p, b)
+	_joints(d, j, b)
+	if round_ > 0.0:
+		_belly(d, p, j, round_)
+
+
+const ROWS := 34
+const COLS := 36
+
+## A barriga grande do molde fecha em bico no umbigo e dobra no flanco. Aqui o tronco vira um mapa de raio
+## por altura e ângulo e o contorno passa a seguir a média larga desse mapa: fica o volume, sem o bico.
+static func _belly(d: HumanData, p: PackedVector3Array, j: PackedVector3Array, amount: float) -> void:
+	var hip := (j[d.joint_id["l-upper-leg"]] + j[d.joint_id["r-upper-leg"]]) * 0.5
+	var span := j[d.joint_id["neck"]].y - hip.y
+	var lo := hip.y - 0.16 * span
+	var high := 0.90 * span
+	var skin := {}
+	for part: String in ["body", "head"]:
+		for q in d.tris[part]:
+			skin[d.rpos[q]] = true
+	var ids := _ids[TRUNK]
+	var w := _w[TRUNK]
+	# Meio do tronco de perfil em cada altura.
+	var front := PackedFloat32Array()
+	var back := PackedFloat32Array()
+	front.resize(ROWS)
+	back.resize(ROWS)
+	front.fill(-INF)
+	back.fill(INF)
+	for n in ids.size():
+		var q := p[ids[n]]
+		if w[n] > 0.75 and skin.has(ids[n]) and absf(q.z) < 0.6:
+			var row := int((q.y - lo) / high * ROWS)
+			for near in range(maxi(0, row - 2), mini(ROWS - 1, row + 2) + 1):
+				front[near] = maxf(front[near], q.x)
+				back[near] = minf(back[near], q.x)
+	var mid := PackedFloat32Array()
+	for row in ROWS:
+		mid.append((front[row] + back[row]) * 0.5 if front[row] > back[row] else (mid[row - 1] if row > 0 else hip.x))
+	mid = _soften(mid, 1, ROWS, 8, false)
+	var spot := func(q: Vector3) -> Array:
+		var y := clampf((q.y - lo) / high * ROWS - 0.5, 0.0, ROWS - 1.001)
+		var off := Vector2(q.x - lerpf(mid[int(y)], mid[int(y) + 1], fposmod(y, 1.0)), q.z)
+		return [y, fposmod(off.angle() / TAU * COLS, COLS), off]
+	var sum := PackedFloat32Array()
+	var count := PackedFloat32Array()
+	sum.resize(ROWS * COLS)
+	count.resize(ROWS * COLS)
+	var at := []
+	for n in ids.size():
+		var q := p[ids[n]]
+		var here: Array = spot.call(q)
+		at.append(here)
+		if w[n] >= 0.6 and skin.has(ids[n]) and q.y > lo and q.y < lo + high:
+			_drop(sum, here, (here[2] as Vector2).length())
+			_drop(count, here, 1.0)
+	sum = _soften(_soften(sum, COLS, ROWS, 26, false), COLS, ROWS, 14, true)
+	var many := _soften(_soften(count, COLS, ROWS, 26, false), COLS, ROWS, 14, true)
+	var soft := PackedFloat32Array()
+	for i in sum.size():
+		soft.append(sum[i] / maxf(0.0001, many[i]))
+	# A roupa acompanha o tanto que a pele andou no mesmo ponto.
+	var gone := PackedFloat32Array()
+	gone.resize(ROWS * COLS)
+	for turn in 2:
+		if turn == 1:
+			gone = _soften(_soften(gone, COLS, ROWS, 3, false), COLS, ROWS, 3, true)
+			count = _soften(_soften(count, COLS, ROWS, 3, false), COLS, ROWS, 3, true)
+			for i in gone.size():
+				gone[i] /= maxf(0.0001, count[i])
+		for n in ids.size():
+			var bare := skin.has(ids[n])
+			if bare != (turn == 0):
+				continue
+			var here: Array = at[n]
+			var off: Vector2 = here[2]
+			var gap := _pick(soft, here) - off.length() if bare else _pick(gone, here)
+			if bare and w[n] >= 0.6 and p[ids[n]].y > lo and p[ids[n]].y < lo + high:
+				_drop(gone, here, gap)
+			var t := (p[ids[n]].y - hip.y) / span
+			# Atrás, embaixo, é o glúteo: esse volume fica como está.
+			var seat := smoothstep(0.1, 0.7, -off.normalized().x) * (1.0 - smoothstep(0.16, 0.34, t))
+			gap *= 0.9 * amount * w[n] * smoothstep(-0.10, 0.08, t) * (1.0 - smoothstep(0.44, 0.66, t)) * (1.0 - seat)
+			var way := off.normalized() * gap
+			p[ids[n]] += Vector3(way.x, 0.0, way.y)
+
+
+static func _drop(map: PackedFloat32Array, here: Array, value: float) -> void:
+	var y := int(here[0])
+	var x := int(here[1])
+	var v := fposmod(here[0], 1.0)
+	var u := fposmod(here[1], 1.0)
+	map[y * COLS + x % COLS] += value * (1.0 - v) * (1.0 - u)
+	map[y * COLS + (x + 1) % COLS] += value * (1.0 - v) * u
+	map[(y + 1) * COLS + x % COLS] += value * v * (1.0 - u)
+	map[(y + 1) * COLS + (x + 1) % COLS] += value * v * u
+
+
+static func _pick(map: PackedFloat32Array, here: Array) -> float:
+	var y := int(here[0])
+	var x := int(here[1])
+	var v := fposmod(here[0], 1.0)
+	var u := fposmod(here[1], 1.0)
+	return lerpf(lerpf(map[y * COLS + x % COLS], map[y * COLS + (x + 1) % COLS], u),
+			lerpf(map[(y + 1) * COLS + x % COLS], map[(y + 1) * COLS + (x + 1) % COLS], u), v)
+
+
+## Média [1 2 1] repetida, em volta (`ring`) ou na altura.
+static func _soften(map: PackedFloat32Array, cols: int, rows: int, times: int, ring: bool) -> PackedFloat32Array:
+	var out := map.duplicate()
+	for pass_id in times:
+		var before := out.duplicate()
+		for row in rows:
+			for col in cols:
+				var a := row * cols + posmod(col - 1, cols) if ring else maxi(0, row - 1) * cols + col
+				var c := row * cols + (col + 1) % cols if ring else mini(rows - 1, row + 1) * cols + col
+				out[row * cols + col] = (before[a] + before[row * cols + col] * 2.0 + before[c]) * 0.25
+	return out
+
+
+static func _floor(d: HumanData, p: PackedVector3Array) -> float:
+	var low := INF
+	var t: PackedInt32Array = d.tris["body"]
+	for i in range(0, t.size(), 7):
+		low = minf(low, p[d.rpos[t[i]]].y)
+	return low
+
+
+static func _build(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array, k: Dictionary, per: float, low: float) -> Build:
+	var b := Build.new()
+	b.j = j
+	b.id = d.joint_id
+	b.k = k
+	b.hip = (j[d.joint_id["l-upper-leg"]] + j[d.joint_id["r-upper-leg"]]) * 0.5
+	b.neck = j[d.joint_id["neck"]]
+	var head: Vector3 = j[d.joint_id["head"]]
+	var sh: Vector3 = j[d.joint_id["l-shoulder"]]
+	var span := b.neck.y - b.hip.y
+	b.tall = r.torso_length * per / span
+	b.lo = b.hip.y - 1.4
+	b.hi = head.y + 0.9
+	var y := func(t: float) -> float: return b.hip.y + span * t
+	b.wide = _table([[y.call(-0.10), k.hips], [y.call(0.02), k.hips],
+		[y.call(0.16), k.groin], [y.call(0.31), k.waist], [y.call(0.45), k.rib], [y.call(0.62), k.chest], [sh.y - 0.05, k.shoulder],
+		[b.neck.y - 0.12, lerpf(k.shoulder, k.neck, 0.55)], [lerpf(b.neck.y, head.y, 0.35), k.neck], [lerpf(b.neck.y, head.y, 0.70), lerpf(k.neck, 1.0, 0.4)], [head.y + 0.25, 1.0]], b.lo, b.hi)
+	b.deep = _table([[y.call(-0.10), k.hips_depth], [y.call(0.02), k.hips_depth],
+		[y.call(0.16), k.groin_depth], [y.call(0.31), k.waist_depth], [y.call(0.45), k.rib_depth], [y.call(0.62), k.chest_depth], [sh.y, k.chest_depth],
+		[b.neck.y - 0.05, lerpf(k.chest_depth, k.neck, 0.5)], [lerpf(b.neck.y, head.y, 0.35), k.neck], [lerpf(b.neck.y, head.y, 0.70), lerpf(k.neck, 1.0, 0.4)], [head.y + 0.25, 1.0]], b.lo, b.hi)
+	b.mid = _spine(d, p, b)
+	b.shift = b.trunk(b.neck) - b.neck
+	for s in 2:
+		var c := "l-" if s == 0 else "r-"
+		var old: Array[Vector3] = []
+		for name: String in ["shoulder", "elbow", "hand", "upper-leg", "knee", "ankle"]:
+			old.append(j[d.joint_id[c + name]])
+		var now: Array[Vector3] = [b.trunk(old[0])]
+		now.append(now[0] + (old[1] - old[0]).normalized() * r.upper_arm * per)
+		now.append(now[1] + (old[2] - old[1]).normalized() * r.forearm * per)
+		now.append(b.trunk(old[3]))
+		now.append(now[3] + (old[4] - old[3]).normalized() * r.thigh_length * per)
+		# No esqueleto da luta a canela termina na sola; na malha, no tornozelo.
+		var ankle := old[5].y - low
+		now.append(now[4] + (old[5] - old[4]).normalized() * maxf(1.0, r.shin_length * per - ankle))
+		b.old.append(old)
+		b.now.append(now)
+	var elbow := 1.0 + (float(k.arm) - 1.0) * 0.32
+	var knee := 1.0 + (float(k.thigh) - 1.0) * 0.34
+	b.girth = [
+		_table([[-0.10, k.cap], [0.20, k.cap], [0.52, k.arm], [0.86, lerpf(elbow, k.arm, 0.25)], [1.0, elbow]], -0.25, 1.15),
+		_table([[0.0, elbow], [0.27, k.forearm], [0.60, lerpf(1.0, k.forearm, 0.72)], [0.95, lerpf(1.0, k.forearm, 0.30)]], -0.25, 1.15),
+		_table([[-0.05, lerpf(k.hips, k.thigh, 0.6)], [0.38, k.thigh], [0.70, lerpf(knee, k.thigh, 0.6)], [0.95, knee]], -0.25, 1.15),
+		_table([[0.0, knee], [0.30, k.calf], [0.62, lerpf(1.0, k.calf, 0.72)], [0.93, lerpf(1.0, k.calf, 0.25)]], -0.25, 1.15),
+	]
+	return b
+
+
+## Meio do tronco de perfil, para engrossar sem empurrar a barriga ou as costas.
+static func _spine(d: HumanData, p: PackedVector3Array, b: Build) -> PackedFloat32Array:
+	var front := PackedFloat32Array()
+	var back := PackedFloat32Array()
+	front.resize(SAMPLES + 1)
+	back.resize(SAMPLES + 1)
+	front.fill(-INF)
+	back.fill(INF)
+	var ids := _ids[TRUNK]
+	for n in ids.size():
+		var i := ids[n]
+		var q := p[i]
+		if absf(q.z) > 0.45:
+			continue
+		var s := int(clampf((q.y - b.lo) / (b.hi - b.lo), 0.0, 0.999) * SAMPLES)
+		for near in range(maxi(0, s - 2), mini(SAMPLES, s + 2) + 1):
+			front[near] = maxf(front[near], q.x)
+			back[near] = minf(back[near], q.x)
+	var out := PackedFloat32Array()
+	var last := 0.0
+	for s in SAMPLES + 1:
+		if front[s] > back[s]:
+			last = (front[s] + back[s]) * 0.5
+		out.append(last)
+	for pass_id in 6:
+		var before := out.duplicate()
+		for s in range(1, SAMPLES):
+			out[s] = (before[s - 1] + before[s] * 2.0 + before[s + 1]) * 0.25
+	return out
+
+
+static func _limb(q: Vector3, a: Vector3, c: Vector3, a1: Vector3, c1: Vector3, girth: PackedFloat32Array) -> Vector3:
+	var line := c - a
+	var t := (q - a).dot(line) / line.length_squared()
+	var side := q - a - line * t
+	return a1 + (c1 - a1) * t + side * _at(girth, (t + 0.25) / 1.4)
+
+
+## Posição nova de um ponto do grupo `g`.
+static func _carry(b: Build, g: int, q: Vector3) -> Vector3:
+	if g == TRUNK:
+		return b.trunk(q)
+	if g == HEAD:
+		return q + b.shift
+	var leg := g >= LEG
+	var n := g - (LEG if leg else ARM)
+	var s := n / 3
+	var part := n % 3
+	var o: Array[Vector3] = b.old[s]
+	var w: Array[Vector3] = b.now[s]
+	var at := 3 if leg else 0
+	if part == 2:
+		return q - o[at + 2] + w[at + 2]
+	return _limb(q, o[at + part], o[at + part + 1], w[at + part], w[at + part + 1], b.girth[(2 if leg else 0) + part])
+
+
+static func _move(d: HumanData, p: PackedVector3Array, b: Build) -> void:
+	var out := PackedVector3Array()
+	out.resize(p.size())
+	for g in GROUPS:
+		var ids := _ids[g]
+		var w := _w[g]
+		for n in ids.size():
+			var i := ids[n]
+			out[i] += _carry(b, g, p[i]) * w[n]
+	for i in p.size():
+		p[i] = out[i]
+
+
+static func _joints(d: HumanData, j: PackedVector3Array, b: Build) -> void:
+	for name: String in d.joint_id:
+		var i: int = d.joint_id[name]
+		var g := TRUNK
+		var s := 0 if name.begins_with("l-") else 1
+		var key := name.substr(2) if name.begins_with("l-") or name.begins_with("r-") else name
+		if key in ["head", "head-2", "jaw", "mouth", "eye"]:
+			g = HEAD
+		elif key in ["elbow", "hand"] or key.begins_with("finger") or key.begins_with("hand"):
+			g = ARM + s * 3 + (0 if key == "elbow" else 2)
+		elif key in ["knee", "ankle"] or key.begins_with("foot"):
+			g = LEG + s * 3 + (0 if key == "knee" else 2)
+		j[i] = _carry(b, g, j[i])
+
+
+## Medidas de um corpo em montagem, em dm, só nos vértices das faixas.
+static func _measure(d: HumanData, p: PackedVector3Array, b: Build) -> Dictionary:
+	var at := {}
+	for key: String in _bands:
+		var pts := PackedVector3Array()
+		for v: int in _bands[key]:
+			var q := Vector3.ZERO
+			for k in 4:
+				var x := d.weights[v * 4 + k]
+				if x > 0.0:
+					q += _carry(b, _group_of(d.bones[v * 4 + k]), p[v]) * x
+			pts.append(q)
+		at[key] = pts
+	return _gauge(at, b.now[0])
+
+
+## Medidas do corpo pronto em centímetros, com as mesmas chaves de `goal`. `h` é a altura na câmera.
+static func read(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array, h: float) -> Dictionary:
+	_prepare(d)
+	var at := {}
+	for key: String in _bands:
+		var pts := PackedVector3Array()
+		for v: int in _bands[key]:
+			pts.append(p[v])
+		at[key] = pts
+	var bones: Array[Vector3] = []
+	for name: String in ["shoulder", "elbow", "hand", "upper-leg", "knee", "ankle"]:
+		bones.append(j[d.joint_id["l-" + name]])
+	var out := _gauge(at, bones)
+	var cm := centimeters(r) / h
+	for key: String in out:
+		out[key] = float(out[key]) * cm
+	return out
+
+
+static func _gauge(at: Dictionary, bones: Array[Vector3]) -> Dictionary:
+	var out := {}
+	for row: Array in [["chest", "chest_depth"], ["rib", "rib_depth"], ["waist", "waist_depth"], ["groin", "groin_depth"], ["hips", "hips_depth"], ["neck", "nape"]]:
+		var lo := Vector3.INF
+		var hi := -Vector3.INF
+		for q: Vector3 in at[row[0]]:
+			lo = lo.min(q)
+			hi = hi.max(q)
+		out[row[0]] = hi.z - lo.z
+		out[row[1]] = hi.x - lo.x
+	for row: Array in [["arm", 0], ["forearm", 1], ["thigh", 3], ["calf", 4]]:
+		var axis := (bones[row[1] + 1] - bones[row[1]]).normalized()
+		var pts: PackedVector3Array = at[row[0]]
+		var share: PackedFloat32Array = _share[row[0]]
+		var mid := Vector3.ZERO
+		for i in pts.size():
+			mid += pts[i] * share[i]
+		var sum := 0.0
+		for i in pts.size():
+			sum += (pts[i] - mid).slide(axis).length() * share[i]
+		out[row[0]] = sum * TAU * 1.01
+	# De ombro a ombro com o braço solto: a junta mais a espessura do deltoide para fora.
+	var arm := (bones[1] - bones[0]).normalized()
+	var outward := Vector3.BACK.slide(arm).normalized()
+	var far := 0.0
+	for q: Vector3 in at["cap"]:
+		far = maxf(far, (q - bones[0]).dot(outward))
+	out["shoulder"] = 2.0 * (bones[0].z + far)
+	return out

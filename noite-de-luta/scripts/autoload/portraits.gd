@@ -15,7 +15,7 @@ extends Node
 ## resolução) ou o desenho da versão anterior, e trocava pelo certo quando ficava pronto.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 104
+const VERSION := 116
 const SILHOUETTE := preload("res://assets/portrait/silhueta.svg")
 const SILHOUETTE_KEY := -2
 const Studio := preload("res://scripts/generation/studio_portrait.gd")
@@ -63,6 +63,8 @@ class Job:
 	## Retrato de passagem (as miniaturas do editor de visual): não vai para o disco.
 	var temp := false
 	var photograph := false
+	## O arquivo da foto existe e não abriu (sendo trocado naquele instante, ou estragado).
+	var unread := false
 	## O que montar, quando o arquivo não está no disco (o PortraitView nasce, monta e some na
 	## própria thread: fora da árvore, nada dele passa pela thread principal).
 	var spec: Dictionary = {}
@@ -148,11 +150,11 @@ static func bucket_for(px: int) -> int:
 static func spec_of(w: GameWorld, f: Fighter, preview_style := "") -> Dictionary:
 	var drawing := (AppSettings.portrait_style if preview_style == "" else preview_style) == "2d"
 	var real := RealPhotos.real_identity(f, w)
-	var saved := RealPhotos.has_photo(f, w)
+	var saved := RealPhotos.show_photo(f, w)
 	# Atleta real sem foto no aparelho: o modo Realista mostra o retrato medido
 	# nas fotos dele (3.84). Sem medida, ou no modo 2D, continua a silhueta. O
 	# caminho fica no pedido para a tela acompanhar o primeiro download.
-	var scan := PortraitLikeness.key_for(f, w) if real and not drawing else ""
+	var scan := PortraitLikeness.key_for(f, w) if (real or Edition.faces) and not drawing else ""
 	if real and ((not saved and scan.is_empty()) or (saved and not drawing and preview_style.is_empty())):
 		var record := {"photo_only":true, "studio":true}
 		if saved or RealPhotos.eligible(f, w):
@@ -184,16 +186,16 @@ static func spec_of(w: GameWorld, f: Fighter, preview_style := "") -> Dictionary
 		# A mesma precisão do campo visual no save, inclusive nos 93 kg.
 		if spec.look.has("wt"):
 			spec.look.wt = snappedf(float(spec.look.wt), 0.001)
-		if real:
+		if real or not scan.is_empty():
 			# A seleção acontece na exibição e não grava peças no save.
 			spec["roster"] = true
 			if not scan.is_empty():
 				spec["scan"] = scan
-				if not saved and preview_style.is_empty():
+				if real and not saved and preview_style.is_empty():
 					spec["photo_path"] = RealPhotos.path_of(f)
 		if drawing:
 			spec.look["fem"] = int(f.is_female())
-		elif Studio.eligible(f, spec.look, real):
+		elif Studio.eligible(f, spec.look, real or not scan.is_empty()):
 			# Masculino é o padrão de FaceGen. Não inventar um campo nas fichas antigas.
 			if f.is_female() or spec.look.has("fem"):
 				spec.look["fem"] = 1 if f.is_female() else 0
@@ -234,6 +236,13 @@ static func key_v(spec: Dictionary, bucket: int, ver: int) -> int:
 		String(spec.get("photo", ""))])
 	if ver >= 79 and spec.get("procedural", false):
 		base = hash([base, "estudio"])
+		# A câmera frontal explícita e a ficha compartilham uma textura.
+		if ver >= 106 and spec.has("press_side") and (ver < 110 or int(spec.press_side) != 0):
+			base = hash([base, "cartaz", int(spec.press_side)])
+		if ver >= 110:
+			var mood := Studio.editorial_mood(spec)
+			if mood != 0:
+				base = hash([base, "expressao", mood])
 		if ver >= 90 and spec.get("roster", false):
 			base = hash([base, "elenco"])
 		if ver >= 100 and spec.has("scan"):
@@ -377,6 +386,7 @@ func _worker() -> void:
 				job.photograph = job.image != null
 				# Nunca montar um avatar se o arquivo real falhar na leitura.
 				if not job.photograph and job.spec.get("photo_only", false):
+					job.unread = true
 					_lock.lock()
 					_done.append(job)
 					_lock.unlock()
@@ -582,8 +592,12 @@ func _step() -> void:
 		_lock.unlock()
 		if job == null:
 			break
-		if job.spec.get("photo_only", false) and not job.photograph:
-			_publish(job, SILHOUETTE, 0)
+		if job.unread:
+			_unread(job)
+		elif job.spec.get("photo_only", false) and not job.photograph:
+			# 4.22: quem pediu saiu da tela antes de a foto abrir. Isso não é foto ausente: guardar a
+			# silhueta aqui deixava o atleta sem rosto até o jogo fechar.
+			_drop(job)
 		elif job.image != null:
 			loads -= 1
 			loaded += 1
@@ -595,6 +609,17 @@ func _step() -> void:
 			room -= 1
 			_skipped = 0
 			_render(job)
+
+
+## A foto não abriu. A silhueta aparece agora, sem ficar guardada: na próxima vez que o atleta for
+## pedido o arquivo é lido de novo.
+func _unread(job: Job) -> void:
+	_jobs.erase(job.key)
+	var lst: Array = _waiters.get(job.key, [])
+	_waiters.erase(job.key)
+	for who in lst:
+		if is_instance_valid(who):
+			who.call(&"_on_texture", SILHOUETTE)
 
 
 func _drop(job: Job) -> void:

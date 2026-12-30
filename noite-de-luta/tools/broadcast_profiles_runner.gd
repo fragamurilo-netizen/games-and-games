@@ -83,6 +83,8 @@ func _run_fight(org: String, role: String, width: int, theme_name: String, slot:
 		elif phase == "replay":
 			await _shot_live(fight,"replay")
 		if fight._state=="round" or fight._state=="recap":
+			if is_instance_valid(fight._moment_card):
+				fight._moment_card.leave()
 			stage._process(0.20)
 			fight._process(0.20)
 		elif fight._state=="corner":

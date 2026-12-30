@@ -40,6 +40,32 @@ func skip() -> void:
 	super.skip()
 
 
+## Aceitar o controle durante a entrada corta só a cerimônia. O primeiro
+## golpe pode já estar na fila e a gravação do round precisa continuar.
+func skip_intro() -> void:
+	if not holding():
+		return
+	if _intro_p() < 0.0:
+		_apply_state(_queue.pop_front(), false)
+	else:
+		var next := _queue
+		_queue = []
+		super.skip()
+		_queue = next
+		_replayed = false
+	for i in 2:
+		var r: Rig2D = rigs[i]
+		r.px = -r.dir * _idle_gap(int(st.dist)) * 0.5
+		r.pose = r.stance()
+		r.reset_feet()
+		_pv[i] = {}
+		_raw[i] = {}
+	_plan = 1
+	_camera(0.0, true)
+	_say("ROUND 1", 1.2)
+	_sound("sino_round", -6.0, "sino", 0.5)
+
+
 func _start(b: Dictionary) -> void:
 	super._start(b)
 	if b.type == "fim_round":

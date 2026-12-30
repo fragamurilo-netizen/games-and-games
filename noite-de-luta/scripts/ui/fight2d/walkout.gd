@@ -29,6 +29,7 @@ const QUAD_IDX := [0, 1, 2, 0, 2, 3]
 
 ## Jeito de andar de cada entrada: passos por segundo, abertura da passada e do braço, cotovelo,
 ## inclinação do tronco e da cabeça (positivo = olhando para baixo).
+const Run := preload("res://scripts/ui/fight2d/run_cycle.gd")
 const STYLES := {
 	"escuta": {"f": 1.58, "amp": 18.0, "arm": 14.0, "elbow": 34.0, "torso": 2.0, "head": -5.0},
 	"saudacao": {"f": 1.53, "amp": 17.0, "arm": 11.0, "elbow": 28.0, "torso": 5.0, "head": 0.0},
@@ -87,6 +88,7 @@ func _init(stage: FightStage2D) -> void:
 		var r: Rig2D = st.rigs[i]
 		c["keep"] = {"outfit": r.outfit, "walk_top": r.walk_top, "shirt": r.shirt, "trim": r.trim}
 		r.outfit = "walk"
+		r.headwear = String(RealStyle.of(c["f"]).get("chapeu", ""))
 		r.walk_top = int(c["top"])
 		r.shirt = c["shirt"]
 		r.trim = c["trim"]
@@ -138,9 +140,9 @@ static func song(genre: String) -> String:
 
 
 ## Integral da velocidade. Quadril, pés, câmera e equipe freiam juntos na escada.
-static func stride_time(lt: float) -> float:
+static func stride_time(lt: float, entry: String = "") -> float:
 	var brake := clampf(lt - SLOW_AT, 0.0, STOP_AT - SLOW_AT)
-	return minf(lt, SLOW_AT) + brake * (1.0 - 0.5 * brake / (STOP_AT - SLOW_AT))
+	return Run.advance(entry, lt) + minf(lt, SLOW_AT) + brake * (1.0 - 0.5 * brake / (STOP_AT - SLOW_AT))
 
 
 func _pulse() -> float:
@@ -157,9 +159,9 @@ func tick(dt: float) -> void:
 	# A entrada usa uma pose própria. Integra o balanço uma vez por passo
 	# da simulação, mesmo quando a câmera pinta o corredor várias vezes.
 	var g: Dictionary = c["walker"]
-	var ph := float(g["ph0"]) + PI * float(g["f"]) * stride_time(lt)
+	var ph := _phase(g, lt)
 	var drape: Rig2D = c["drape"]
-	drape.pose = pose_at(ph, g["sty"], String(c["ent"]), lt)
+	drape.pose = pose_at(ph, g["sty"], String(c["ent"]), lt, g)
 	drape.secondary(dt)
 	if seg != _seg:
 		_seg = seg
@@ -202,6 +204,11 @@ func _cast_of(i: int) -> Dictionary:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([f.id, f.face_seed, "caminhada"])
 	var ent := String(night["entrance"])
+	# A ficha de ensaio pode pedir uma entrada específica (--ent).
+	var chosen_entry := String(f.look.get("entrance", ""))
+	if STYLES.has(chosen_entry) and chosen_entry != "equipe":
+		ent = chosen_entry
+		night["entrance"] = ent
 	var top := 3 if ent == "capuz" else (1 if r.randf() < 0.45 else 2)
 	var rig: Rig2D = st.rigs[i]
 	var colors := Wardrobe.walk_colors(w, f, rig)
@@ -279,6 +286,7 @@ func _cast_of(i: int) -> Dictionary:
 	c["crew"] = crew
 	# Com a frequência definitiva da equipe, sincroniza o último apoio.
 	for g: Dictionary in crew + [walker]:
+		g["travel"] = ent
 		var end_phase := PI * float(g["f"]) * stride_time(WALK_S)
 		var support := PI * 0.5 - 0.55
 		var steps := roundf((end_phase + float(g["ph0"]) - support) / PI)
@@ -342,7 +350,7 @@ func _gx(g: Dictionary, ph: float) -> float:
 
 
 ## Pose inteira da passada, com o jeito da entrada nos braços e na cabeça.
-static func pose_at(ph: float, sty: Dictionary, ent: String, lt: float) -> Dictionary:
+static func pose_at(ph: float, sty: Dictionary, ent: String, lt: float, gait: Dictionary = {}) -> Dictionary:
 	var p := _legs(ph, sty)
 	var s := sin(ph)
 	var beat := float(sty.get("beat", 0.5))
@@ -523,6 +531,22 @@ static func pose_at(ph: float, sty: Dictionary, ent: String, lt: float) -> Dicti
 		p.rib += 1.6 * nod
 	else:
 		p.head -= 12.0 * nod
+	# Duas batidas no peito na chegada. A troca do último apoio
+	# precede a primeira batida, a outra mão segue em guarda.
+	if ent in ["agitado","punhos","esquiva","intimidador","ombros"] and sty.get("ritual","") != "aponta_ceu" and not AppSettings.reduce_motion:
+		var settle := smoothstep(8.45, 9.21, lt)
+		var thump := _gesture(lt, 9.24, 9.44, 9.48, 9.69) + _gesture(lt, 9.68, 9.86, 9.90, 10.16)
+		p["chest_tap"] = Vector2(settle, thump)
+		p.tw = lerpf(p.tw, 12.0 - 11.0 * thump, settle)
+		p.rib += 1.7 * settle - 1.4 * thump
+		p.na_s = lerpf(p.na_s, 33.0 - 25.0 * thump, settle)
+		p.na_e = lerpf(p.na_e, 113.0 + 27.0 * thump, settle)
+		p.fa_s = lerpf(p.fa_s, 31.0, settle)
+		p.fa_e = lerpf(p.fa_e, 113.0, settle)
+		p.head += thump * 4.0
+	var run := Run.weight(ent, lt)
+	if run > 0.0 and not gait.is_empty():
+		Run.planar(p, ph, gait, run)
 	return p
 
 
@@ -630,7 +654,7 @@ func _frame(w: float, h: float) -> void:
 	_scale = (1.0 + 0.17 * track + 0.95 * _close + 0.17 * arrival) / lerpf(1.0, rig.height_k, track)
 	_Uw = _base_unit * _scale
 	_gy = h * 0.905 + _base_unit * (5.54 * _close + 0.25 * arrival)
-	_cam = X0 + float(c["v"]) * stride_time(lt)
+	_cam = X0 + float(c["v"]) * stride_time(lt, c.ent)
 	_cam += 0.48 * (1.0 - smoothstep(0.0, 1.5, lt)) - 0.67 * arrival
 	_cam += 0.15 * _close
 	if c["ent"] == "bandeira":
@@ -782,12 +806,16 @@ func paint_back(ci: CanvasItem) -> void:
 	_barricade(ci, i, bar_top, bar_base)
 	# Chão do corredor: escuro, com o reflexo da luz do painel perto da grade.
 	if bar_base < h:
-		_vgrad(ci, bar_base, h, Color("#1C2029"), Color("#070910"))
+		_vgrad(ci, bar_base, h, Color("#333D50"), Color("#121826"))
 		_vgrad(ci, bar_base, bar_base + _Uw * 0.74, Color(_lamp, 0.22), Color(_lamp, 0.0))
 		var panel := fposmod(-_cam * _Uw, _Uw * 3.15) - _Uw * 3.15
 		while panel < w:
 			ci.draw_line(Vector2(panel, bar_base), Vector2(panel + (panel - w * 0.5) * 0.1, h), Color(0, 0, 0, 0.19), 1.5)
 			_halo(ci, Vector2(panel, bar_base), Vector2(0.9, 1.22) * _Uw, Color(_lamp, 0.17))
+			for stripe in 2:
+				var arrow := Vector2(panel + _Uw * (0.40 + stripe * 0.37),bar_base + 0.30 * _Uw)
+				var ink := _lamp.lightened(0.21 + stripe * 0.38)
+				ci.draw_polyline(PackedVector2Array([arrow - Vector2(.26,.14) * _Uw, arrow, arrow + Vector2(-.26,.14) * _Uw]), Color(ink,.69), .068 * _Uw, true)
 			panel += _Uw * 3.15
 	if st._lay_dof != null:
 		var m := st._lay_dof.material as ShaderMaterial
@@ -885,7 +913,8 @@ func paint_actors(ci: CanvasItem) -> void:
 ## O segurança segue para a lateral, desimpedindo a escada. A posição e as
 ## pernas usam a mesma fase, inclusive quando o resto da equipe já parou.
 static func _phase(g: Dictionary, lt: float) -> float:
-	var steps := lt if g.get("role", "") == "security" else stride_time(lt)
+	var travel := String(g.get("travel", ""))
+	var steps := lt + Run.advance(travel, lt) if g.get("role", "") == "security" else stride_time(lt, travel)
 	return float(g["ph0"]) + PI * float(g["f"]) * steps
 
 
@@ -893,6 +922,9 @@ static func _phase(g: Dictionary, lt: float) -> float:
 func _place(g: Dictionary, lt: float) -> float:
 	var ph := _phase(g, lt)
 	var x := X0 + float(g["off"]) + float(g["k"]) * (_gx(g, ph) - float(g["x0"]))
+	if not g.has("role"):
+		var ent := String(g.get("travel", ""))
+		x = lerpf(x, X0 + float(g.off) + float(g.v) * stride_time(lt, ent), Run.weight(ent, lt))
 	return _sx(x)
 
 
@@ -923,7 +955,7 @@ func _draw_rig(ci: CanvasItem, g: Dictionary, lt: float, ent: String, i: int, ma
 	if sx < -_Uw * 4.0 or sx > _w + _Uw * 4.0:
 		return {}
 	var keep := [rig.pose, rig.px, rig.dir, rig.plant, rig.view, rig.rim_light, rig.belt, rig.talk, rig.smirk, rig.blink, rig.gasp]
-	rig.pose = pose_at(ph, g["sty"], ent, lt)
+	rig.pose = pose_at(ph, g["sty"], ent, lt, g)
 	if not main:
 		_team_pose(rig.pose, String(g["role"]), lt, bool(cast[i]["pole"]))
 	if main:
@@ -1055,10 +1087,32 @@ func _tunnel(ci: CanvasItem) -> void:
 		var mw := minf(mh * OrgMarks.aspect(mark), (x1 - x0) * 0.9)
 		mh = mw / OrgMarks.aspect(mark)
 		ci.draw_texture_rect(mark, Rect2(Vector2((x0 + x1) * 0.5 - mw * 0.5, top - pw * 2.4 - mh), Vector2(mw, mh)), false)
+	if st.production >= 2 and not AppSettings.reduce_motion and local_t() < 2.42:
+		_fountain(ci, x1 - _Uw * 0.45, local_t())
 	# Fumaça saindo do túnel.
 	for k in 4:
 		var sp := Vector2(x1 + _Uw * (0.4 + 0.9 * float(k)) + sin(st._rt * 0.7 + float(k)) * _Uw * 0.4, _gy - _Uw * (0.6 + 0.5 * float(k % 2)))
 		_halo(ci, sp, Vector2(2.35, 1.48) * _Uw, Color(0.75, 0.78, 0.85, 0.115))
+
+
+## A mesma janela e gravidade do corredor 3D em projeção lateral.
+func _fountain(ci: CanvasItem, x: float, time: float) -> void:
+	var start := Vector2(x, _gy - 0.31*_Uw)
+	var light := smoothstep(0.26,0.48,time)*(1.0-smoothstep(1.24,1.94,time))
+	_halo(ci,start + Vector2.UP*2.7*_Uw,Vector2(2.2,4.5)*_Uw,Color(1,0.53,0.22,0.56*light))
+	for n in range(1,85):
+		var age := time - 0.26 - fposmod(sin(n*15.9)*4326.37,1.0)*1.06
+		if age <= 0.0 or age > 1.07:
+			continue
+		var vx := (fposmod(sin(n*3.893)*4326.37,1.0)-0.5)*3.2
+		var vy := 12.4+fposmod(sin(n*9.374)*4326.37,1.0)*19.0
+		var before := maxf(0.0,age-0.025)
+		var delta := Vector2(vx*age,age*(22.3*age-vy))
+		if delta.y > 0.0:
+			continue
+		var tail := Vector2(vx*before,before*(22.3*before-vy))
+		var ink := Color(1.0,0.89-0.51*age,0.57-0.42*age,1.0-smoothstep(0.34,1.07,age))
+		ci.draw_line(start+tail*_Uw,start+delta*_Uw,ink,maxf(1.0,0.037*_Uw),true)
 
 
 ## Chegada: a escada e a borda do octógono (lona preta com a faixa da casa, grade e o poste).
@@ -1119,26 +1173,6 @@ func _cage_end(ci: CanvasItem, x_end: float) -> void:
 			ci.draw_line(a, a + Vector2(-run, sign_y * run), mesh, 1.0, true)
 		distance += step
 	ci.draw_rect(Rect2(mx, gtop, span, _Uw * 0.25), Color("#16171C"))
-
-
-## Lower third: a entrada dele com a música.
-func draw_plates(w: float, h: float) -> void:
-	var i := who()
-	var c: Dictionary = cast[i]
-	var lt := local_t()
-	var k := smoothstep(0.5, 0.85, lt) * (1.0 - smoothstep(WALK_S - 0.95, WALK_S - 0.65, lt))
-	if k <= 0.0:
-		return
-	var info: Dictionary = st._info[i]
-	var corner := "CANTO VERMELHO" if i == 0 else "CANTO AZUL"
-	var change := smoothstep(2.82, 3.24, lt)
-	var rank := st._rank_tag(i)
-	if rank == "" and bool(c["champ"]):
-		rank = "C"
-	UfcTv.name_super(st._ci, w, h, st._U, k, st._tv_mark(), {"name": String(info["name"]), "nat": st._nat(i),
-		"tag": I18n.t("ENTRADA") + "   /   " + I18n.t(corner), "line": c["song"] if change < 0.5 else c["profile"], "side": i,
-		"rank": rank, "alias": String(info.get("nick", "")), "walk": lt / WALK_S, "change": change,
-		"brand": st._org, "panel": st._look.get("panel", UfcTv.BLACK)}, st._flagp)
 
 
 # --- Torcida ---------------------------------------------------------------------------------

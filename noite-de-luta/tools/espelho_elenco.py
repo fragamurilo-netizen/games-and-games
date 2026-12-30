@@ -7,6 +7,7 @@ arquivo e, por último, adversários citados só nos históricos.
 """
 
 import collections
+import difflib
 import json
 import re
 import sys
@@ -26,11 +27,29 @@ def fold(s):
     return re.sub("[^a-z0-9]", "", unicodedata.normalize("NFKD", s.casefold().replace("ł", "l")))
 
 
+def close(source, alias):
+    """Quanto o nome fictício repete do nome de origem, de 0 a 1."""
+    plain = lambda s: re.sub("[^a-z ]", "", unicodedata.normalize("NFKD", s.casefold().replace("ł", "l")))
+    return difflib.SequenceMatcher(None, plain(source), plain(alias), autojunk=False).ratio()
+
+
 def table(text):
     return dict(row.split("=", 1) for row in text.strip().splitlines())
 
 
 PRINCIPAIS = table("""
+Aleksandar Rakić=Andrej Radovan
+Gilbert Burns=Guilherme Barros
+Alexandr Romanov=Anatol Romanciuc
+Shamil Musaev=Shakir Mustafin
+Bilal Hasan=Basim Haddad
+Tahir Abdullayev=Taleh Abbasov
+André Lima=Adriano Lins
+Charles Johnson=Chester Jameson
+Gabriel Lorenço=Guido Lourival
+Kevin Christian=Kelson Cristo
+Michelle Waterson-Gomez=Mila Watkins
+Michelle Waterson=Mila Watkins
 Aaron Pico=Adam Pike
 Tracy Cortez=Trina Cortés
 Tagir Ulanbekov=Tahir Uzbekov
@@ -41,7 +60,7 @@ Tyrell Fortune=Tyron Ford
 Yana Santos=Yulia Santiago
 Joe Pyfer=Joel Piper
 Raul Rosas Jr.=Ramón Rosales
-Steve Garcia=Steven Garza
+Steve Garcia=Stefan Garza
 Abdul-Rakhman Yakhyaev=Abdul-Rashid Yakubov
 Miranda Maverick=Michelle Mercer
 Angela Hill=Angelina Hayes
@@ -50,7 +69,7 @@ Aiemann Zahabi=Adnan Zahir
 Jasmine Jasudavicius=Jade Jankauskas
 Maycee Barber=Madison Barnes
 Serghei Spivac=Sorin Spiru
-Yaroslav Amosov=Yaroslav Antonov
+Yaroslav Amosov=Yevhen Antonenko
 Alonzo Menifield=Alton Mayfield
 Tim Elliott=Timothy Ellison
 Michelle Montague=Mila Montgomery
@@ -64,7 +83,7 @@ Luana Santos=Luísa Santana
 Tom Nolan=Tommy Newman
 Vitor Petrino=Vicente Peixoto
 Su Mudaerji=Sun Muren
-Cong Wang=Rong Wan
+Cong Wang=Rong Wei
 Joselyne Edwards=Jocelyn Ellis
 Jacqueline Cavalcanti=Jaqueline Carvalho
 Nora Cornolle=Noémie Corbin
@@ -79,7 +98,7 @@ Gregory Rodrigues=Gregório Ribeiro
 Daniel Rodriguez=David Romero
 Regina Tarin=Renata Tapia
 David Martínez=Diego Marín
-Mario Bautista=Marco Batista
+Mario Bautista=Marco Benítez
 Payton Talbott=Parker Taylor
 Alexia Thainara=Alessia Tavares
 Reinier de Ridder=Ruben de Ruiter
@@ -95,7 +114,7 @@ Loopy Godinez=Lola González
 Joaquin Buckley=Jermaine Bentley
 Lone'er Kavanagh=Landon Kennedy
 Anthony Hernandez=Andrés Herrera
-Xiaonan Yan=Xiaoyan Yang
+Xiaonan Yan=Xiulan Yang
 Ailín Pérez=Alma Perea
 Christian Leroy Duncan=Chris Leon Dawson
 Bryce Mitchell=Blake Miller
@@ -162,7 +181,7 @@ Mauricio Ruffy=Murilo Rufino
 Salahdine Parnasse=Salim Parmentier
 Mateusz Gamrot=Maciej Gromek
 Rafael Fiziev=Rauf Farziev
-Dan Hooker=Dean Booker
+Dan Hooker=Dean Boulter
 Renato Moicano=Renan Monteiro
 Alexander Volkanovski=Anton Volansky
 Movsar Evloev=Mousa Evlanov
@@ -177,7 +196,7 @@ Youssef Zalal=Yassin Ziani
 Patricio Pitbull=Patrício Pitão
 Patricio Freire=Patrício Pitão
 Petr Yan=Pavel Yarov
-Merab Dvalishvili=Merab Davitashvili
+Merab Dvalishvili=Mirian Davitadze
 Sean O'Malley=Shawn O'Mara
 Song Yadong=Sun Yalong
 Umar Nurmagomedov=Omar Nurmatov
@@ -195,7 +214,7 @@ Kyoji Horiguchi=Koji Hoshino
 Brandon Moreno=Bruno Molina
 Amir Albazi=Amjad Albasri
 Mackenzie Dern=Maddie Dyer
-Weili Zhang=Weilin Zhao
+Weili Zhang=Weilan Zhou
 Zhang Weili=Weilin Zhao
 Tatiana Suarez=Tania Suero
 Denise Gomes=Daniela Gama
@@ -275,12 +294,66 @@ Helio Gracie=Hélber Garcia
 Rorion Gracie=Ronan Garcia
 Ken Shamrock=Keith Sherman
 Frank Shamrock=Fred Sherman
-Dan Severn=Dean Severin
+Dan Severn=Dale Sorensen
 Art Davie=Al Davis
 Dana White=Dale Wright
 Joe Rogan=Jack Roman
 Bruce Buffer=Barry Butler
 Herb Dean=Hank Davis
+Natália Silva=Naiara Silveira
+Jacobe Smith=Jalen Smits
+Nathaniel Wood=Nigel Woods
+Patrício Pitbull=Paulino Pitão
+Grant Dawson=Graham Dalton
+Adriano Moraes=Aurélio Morales
+Anatoly Tokov=Arkadiy Toporov
+Eric Kelly=Errol Keane
+Eduard Vartanyan=Edgar Vardazaryan
+Shamil Abdulaev=Shakir Abidov
+Gilbert Melendez=Gilmar Méndez
+Paul Cheng=Peter Chan
+Murad Abdulaev=Marat Abakarov
+Daniel Oliveira=Danilo Olivetti
+Natan Schulte=Nicolas Schultz
+Luis Henrique=Leandro Henriques
+Daniel Torres=Danilo Tavares
+Ibragim Magomedov=Idris Magarov
+Kanna Asakura=Kaho Sakurai
+Islam Omarov=Ismat Umarov
+Viktor Kolesnik=Valeri Kolosov
+Oumar Kane=Ousmane Kanté
+Cheick Kongo=Cédric Kombo
+Andrew Leone=Austin Leonard
+Albert Duraev=Aslan Dudaev
+Valeriu Mircea=Viorel Mitrea
+Mariana Morais=Marcela Moreira
+Gegard Mousasi=Gaspar Mousavi
+Salamu Abdurakhmanov=Salman Abdulov
+Daniel Rutkowski=Dawid Rudnicki
+Damian Janikowski=Dariusz Jankowski
+Diego Sanchez=Dario Sandoval
+Brock Larson=Brady Lawson
+Borys Mańkowski=Bartosz Malinowski
+Kai Asakura=Kaito Sakuma
+Evan Tanner=Ethan Tennant
+Matt Serra=Mark Serrano
+Michael Chiesa=Mitchell Chester
+Edson Barboza=Edmilson Barreto
+Thanh Le=Thien Ly
+Marlon Moraes=Marcelo Moreno
+Johny Hendricks=Joel Hendrix
+Joseph Benavidez=Josiah Bernal
+Josh Barnett=Joel Barnes
+Anthony Johnson=Andre Jansson
+Alexander Gustafsson=Axel Gunnarsson
+Jack Hermansson=Jonas Herrmann
+Stephen Thompson=Stuart Thomson
+Patrik Kincl=Pavel Kindl
+Albert Tumenov=Aslan Tulegenov
+Matheus Mattos=Mauro Matias
+Fabrício Andrade=Fabiano Andrews
+Muslim Magomedov=Murtaz Magarov
+Ricco Rodriguez=Rocco Robles
 """)
 
 ACADEMIAS = table("""
@@ -573,6 +646,15 @@ def build():
         map(fold, fixed.values())
     )
     blocked.update(map(fold, fixed.values()))
+    # Quem já tem nome fica com ele, para as carreiras salvas. Só muda quem ainda repete demais o
+    # nome de origem, e o nome antigo continua reconhecido ("antigos").
+    before = json.loads(OUT.read_text(encoding="utf8"))
+    keep = {
+        n: a
+        for n, a in before["pessoas"].items()
+        if spellings.get(fold(n), fold(n)) not in fixed and fold(a) not in blocked and close(n, a) < 0.85
+    }
+    kept = set(map(fold, keep.values()))
     first_sex = {fold(w) for (c, k), words in pool.items() if k == "first" for w in words}
     for name, (culture, woman) in people.items():
         key = spellings.get(fold(name), fold(name))
@@ -589,6 +671,8 @@ def build():
         )
         if key in fixed:
             chosen = fixed[key]
+        elif name in keep and fold(keep[name]) not in occupied:
+            chosen = keep[name]
         else:
             first = candidates(words[0], culture, sex)
             last = candidates(words[-1], culture, "last")
@@ -598,7 +682,7 @@ def build():
             ):
                 alias = first[i] + " " + last[j]
                 norm = fold(alias)
-                if norm not in blocked and norm not in occupied and first[i] != last[j]:
+                if norm not in blocked and norm not in occupied and norm not in kept and first[i] != last[j] and close(name, alias) < 0.8:
                     chosen = alias
                     break
             assert chosen, name
@@ -649,7 +733,7 @@ def build():
         "Bolt",
     ]
     suffixes = ["Gym", "Fight Team", "MMA", "Combat Lab", "Club"]
-    clubs = ACADEMIAS.copy()
+    clubs = {g: a for g, a in before["academias"].items() if g in gyms} | ACADEMIAS
     for name in sorted(gyms - set(clubs)):
         total = len(colors) * len(fixtures) * len(suffixes)
         start = zlib.crc32(name.encode("utf8"))
@@ -671,11 +755,20 @@ def build():
             if spelling not in aliases and spelling:
                 aliases[spelling] = aliases[person["name"]]
     print(len(aliases), "grafias,", len(occupied), "nomes de personagem,", len(clubs), "academias")
+    renamed = dict(before.get("antigos", {}))
+    for name, alias in before["pessoas"].items():
+        if name in aliases and aliases[name] != alias:
+            renamed[alias] = aliases[name]
+    used = set(aliases.values()) | set(aliases)
+    renamed = {old: aliases.get(old, now) for old, now in renamed.items() if old not in used}
+    while any(now in renamed for now in renamed.values()):
+        renamed = {old: renamed.get(now, now) for old, now in renamed.items()}
     return {
         "pessoas": aliases,
         "academias": clubs,
         "apelidos": nickname,
         "homonimos": {"one:magomed-magomedov-3": DUPLICADO},
+        "antigos": renamed,
     }
 
 

@@ -30,13 +30,19 @@ func _run() -> void:
 	_assert(MirrorWorld.is_mirror(w) and MirrorWorld.ready() and RealWorld.is_real(w), "carreira de " + config.role)
 	_assert(not MirrorWorld.pending and not RealWorld.pending, "pedido consumido")
 	if manager:
-		_assert(w.league_short() == "AFC" and w.user_team().name == config.name, "academia do jogador")
+		_assert(w.league_short() == "VANTA" and w.user_team().name == config.name, "academia do jogador")
 	else:
-		_assert(w.plays_ufc() and w.league_short() == "AFC" and w.user_team().name == "AFC" and w.user_team().arena == "AFC Forum", "presidência da AFC")
+		_assert(w.plays_ufc() and w.league_short() == "VANTA" and w.user_team().name == "VANTA" and w.user_team().arena == "VANTA Forum", "presidência da VANTA")
 	_assert(Leagues.short_of("vfl") == "SCL" and Leagues.short_of("zen") == "KAI", "ligas")
 	_assert(RealOrgs.of_name("Iron Ward").get("id", "") == "cw" and Promotions.circuit_name("UEFA") == "Iron Ward", "circuito europeu")
-	_assert(MirrorWorld.mask("AFC 301: Karim Nurmatov vs. Iuri Toriba") == "AFC 301: Karim Nurmatov vs. Iuri Toriba", "título já espelhado")
-	_assert(MirrorWorld.mask("UFC 321: Alex Pereira vs. Ilia Topuria") == "AFC 321: Alan Peres vs. Iuri Toriba", "nomes em títulos")
+	_assert(MirrorWorld.mask("VANTA 301: Karim Nurmatov vs. Iuri Toriba") == "VANTA 301: Karim Nurmatov vs. Iuri Toriba", "título já espelhado")
+	_assert(MirrorBrands.mask("Assina com o UFC e volta ao UFC") == "Assina com a VANTA e volta à VANTA", "artigo da liga")
+	var older := {"ev_count":{"_mirror":1, "_top":"AFC"}, "teams":[{"name":"AFC", "short":"AFC", "arena":"AFC Forum"}, {"name":"Lotus", "conf":"AFC"}],
+		"news":[{"text":"Alan Peres vence no AFC 337"}, {"text":"AFC 6: Alabama Fighting Championship"}]}
+	MirrorWorld.refit(older)
+	_assert(older.teams[0] == {"name":"VANTA", "short":"VANTA", "arena":"VANTA Forum"} and older.teams[1].conf == "AFC" and older.ev_count._top == "VANTA"
+		and older.news[0].text == "Alan Peres vence na VANTA 337" and older.news[1].text.begins_with("AFC 6"), "save com o nome antigo da liga: %s" % older)
+	_assert(MirrorWorld.mask("UFC 321: Alex Pereira vs. Ilia Topuria") == "VANTA 321: Alan Peres vs. Iuri Toriba", "nomes em títulos")
 	var names := {}
 	var duplicates := []
 	var old := []
@@ -95,7 +101,7 @@ func _run() -> void:
 	w = GameWorld.from_dict(got.data)
 	RealWorld.sync(w)
 	Promotions.ensure(w)
-	_assert(MirrorWorld.ready() and w.fighter(al.id).display_name() == "Alan Peres" and w.league_short() == "AFC", "reabertura pelo codec")
+	_assert(MirrorWorld.ready() and w.fighter(al.id).display_name() == "Alan Peres" and w.league_short() == "VANTA", "reabertura pelo codec")
 	_assert(w.champions == original.champions, "campeões no save")
 	# O JSON lê os números como float. Conferir cada contador do cartel
 	# pelo valor numérico, inclusive as vitórias e derrotas por método.

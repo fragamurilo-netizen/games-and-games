@@ -53,6 +53,7 @@ func _initialize() -> void:
 				var ol := Press.opp_line(w, b)
 				lines[ol] = int(lines.get(ol, 0)) + 1
 			b.set_meta(&"k", k)
+			b.set_meta(&"me", Press.mine(w, b))
 			if b.title:
 				titles += 1
 			before.append(b)
@@ -61,7 +62,8 @@ func _initialize() -> void:
 			if b.status != "feita":
 				continue
 			var k2 := String(b.get_meta(&"k"))
-			var me := Press.mine(w, b)
+			# Guardado antes da luta: o atleta infeliz pode sair da equipe na mesma semana.
+			var me: Fighter = b.get_meta(&"me")
 			var s: Dictionary = st[k2]
 			s["n"] += 1
 			var wid := int(b.result.get("winner_id", -1))

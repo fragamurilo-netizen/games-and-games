@@ -34,10 +34,8 @@ func _ready() -> void:
 	var options := Press.talk_options(w, b)
 	Press.talk_pick(w, b, options[0])
 	w.week += 1
-	Noticiario._ranking(w)
-	var art: Dictionary = Combate._recap(w)
-	art.wk = w.week
-	w.site.ed = [{"wk": w.week, "a": [art], "g": []}]
+	Combate.week(w)
+	var art: Dictionary = Combate.latest(w).a[0]
 	GameManager.world = w
 	w.tut = {"on": false, "tips_on": false, "skipped": true}
 	UIManager.goto("combate", {"tab": "redes"})

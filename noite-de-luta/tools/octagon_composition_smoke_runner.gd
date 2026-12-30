@@ -41,7 +41,8 @@ func _mount_smoke(p: String) -> void:
 	for mode in ["2d","texto","octagon3d","2d","octagon3d"]:
 		AppSettings.fight_view = mode
 		f._mount_view()
-		_check(f._board_matchup.visible == (mode == "texto" or p=="neutral"),p+" · cabeçalho "+mode)
+		# Em pé o placar da transmissão vai sobre a imagem em toda organização (4.23).
+		_check(f._board_matchup.visible == (mode == "texto" or p=="neutral" and not f._open_stage()),p+" · cabeçalho "+mode)
 		_check(f._stage_holder.visible==(mode!="texto"),p+" · palco "+mode)
 		_check((f._stage!=null)==(mode!="texto") and (f._view3d!=null)==(mode=="octagon3d"),p+" · render exclusivo "+mode)
 		if f._stage:
@@ -50,7 +51,7 @@ func _mount_smoke(p: String) -> void:
 		if f._view3d:
 			f._view3d.set_process(false)
 			_check(f._view3d.brain == f._stage and f._stage.spatial_view and f._stage.broadcast_frame().clock == f._clock_lbl.text,p+" · 3D retoma no segundo correto")
-		if mode == "texto" or p == "neutral":
+		if f._board_matchup.visible:
 			_check(f._clock_lbl.visible and f._clock_lbl.horizontal_alignment==HORIZONTAL_ALIGNMENT_CENTER,p+" · relógio central em "+mode)
 		_check(model==[f._e.get_instance_id(),f._e.t,f._clock,f._bi,f._cue_i,f._clock_lbl.text,w.rng.state],p+" · trocar visual não muda a luta")
 	print("MOUNT ",p," "+f._clock_lbl.text," ",f._bi," lances")

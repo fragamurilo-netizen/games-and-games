@@ -34,6 +34,14 @@ func sample(r: Rig2D, foe: Rig2D, cue: Dictionary, i: int, cycle: float, read: V
 	var beat := sin(cycle+0.31)*load
 	var rock := sin(cycle*0.5-0.67)*load
 	var relaxed := (1.0-near)*load
+	if cue.has("balance_a"):
+		# Em movimento, o compasso dos apoios substitui o balanço
+		# da guarda. A mão de trás não balança junto da dianteira.
+		var stride: Vector4 = cue.balance_a if i==0 else cue.balance_b
+		var effort := smoothstep(0.05,0.83,stride.length())
+		beat = lerpf(beat,0.47*stride.z,effort)
+		rock = lerpf(rock,0.33*stride.x-0.24*stride.y,effort)
+		step = stride.z
 	var drift := 0.52 if r.guard.begins_with("mma_") else 1.0
 	var high := 1.0
 	var wrestler := school in ["wrestler","bjj","sambo","judo","sumo","greco"]
@@ -78,7 +86,15 @@ func sample(r: Rig2D, foe: Rig2D, cue: Dictionary, i: int, cycle: float, read: V
 	shift += Vector2(0.081*step,0.061*absf(step))
 	transfer += 0.28*step
 	if action == "finta":
-		if actor:
+		if actor and cue.get("measure",false):
+			var press := smoothstep(0.0,0.31,p)*(1.0-smoothstep(0.56,0.9,p))*load
+			var recoil := _pulse(p,0.57,0.79,1.0)
+			shoulder += Vector2(0.142,-0.109)*press
+			shift += Vector2(0.089*press-0.128*recoil,0.058*recoil)
+			chin += 0.061*press
+			transfer += 0.293*press-0.316*recoil
+			rear += Vector2(-0.107,-0.09)*press
+		elif actor:
 			_feint(school,p,wrestler,load)
 		else:
 			_read_feint(r,foe,cue,p,near)
@@ -96,10 +112,82 @@ func sample(r: Rig2D, foe: Rig2D, cue: Dictionary, i: int, cycle: float, read: V
 	shell *= strength
 	chamber *= strength
 	transfer *= strength
+	if cue.has("balance_a"):
+		var stride: Vector4 = cue.balance_a if i==0 else cue.balance_b
+		var follow: Vector4 = cue.follow_a if i==0 else cue.follow_b
+		_follow_step(stride,follow,room*load,near,wrestler)
+	if cue.has("read_a"):
+		_spare(r, cycle, near, step, room)
 	if not actor and action == "golpe" and not cue.hit and cue.zone == "head":
 		_evade(school,cue,p,wrestler)
 	expression.x = clampf(expression.x+0.23*near+0.08*absf(rock),0.0,1.0)
 	expression.z = maxf(expression.z,(0.054+0.39*fatigue)*(0.5+0.5*sin(cycle*0.48)))
+
+
+## O lado que apoia começa a girar antes da clavícula. A luva da
+## frente mede espaço no avanço e fecha no recuo. Na freada o quadril
+## cede primeiro, depois o cotovelo, sem baixar a guarda de trás.
+func _follow_step(base: Vector4, upper: Vector4, weight: float, near: float, wrestler: bool) -> void:
+	var lag := (base-upper)*weight
+	var press := upper.x*weight
+	var curve := upper.y*weight
+	var roll := upper.z*weight
+	var stop := upper.w*weight
+	var away := maxf(0.0,-press)
+	var step_in := maxf(0.0,press)*(1.0-near)
+	var reach := 0.31*step_in - 0.18*away - 0.20*stop
+	var lower := 0.11 if wrestler else -0.09
+	shift += Vector2(0.118*base.z+0.035*base.x,0.094*base.w+0.039*absf(base.y))*weight
+	transfer += (0.29*base.z-0.13*base.y)*weight
+	tilt += 0.047*press - 0.069*lag.z - 0.041*curve + 0.029*stop
+	chin += 0.054*away + 0.04*stop
+	shoulder += Vector2(0.115*roll+0.073*step_in,-0.065*roll-0.105*away+0.05*stop)
+	front += Vector2(reach-0.161*lag.x+0.137*curve,lower*step_in-0.16*away-0.107*curve-0.21*lag.w)
+	rear += Vector2(-0.12*step_in-0.062*curve,-0.086*absf(press)+0.074*roll-0.072*stop)
+	# Entrada rápida em dois apoios. A perna de trás dispara,
+	# a da frente recebe o peso e só então o tronco freia.
+	var rush := smoothstep(0.42, 0.94, base.x) * (1.0 - near) * weight
+	var catch := maxf(0.0, -lag.x) * weight
+	var load := maxf(0.0, -base.z) * rush
+	shift += Vector2(0.096*rush - 0.12*catch, 0.145*load + 0.09*catch)
+	tilt += (0.086 if wrestler else 0.052)*rush - 0.084*catch
+	transfer += 0.26*load - 0.19*catch
+	shoulder += Vector2(-0.074*load, 0.086*load)
+	front += Vector2(0.17*load - 0.09*catch, -0.11*rush)
+	rear += Vector2(-0.08*rush, -0.16*load - 0.10*catch)
+	shell = clampf(shell + 0.22*away + 0.12*stop,0.0,0.88)
+
+
+## A marca pode durar o round inteiro mesmo depois de o susto passar.
+## Evitar somar três deslocamentos completos num atleta muito castigado.
+func _spare(r: Rig2D, cycle: float, near: float, step: float, room: float) -> void:
+	var orbit := maxf(r.swelling, maxf(r.face_marks.x, r.face_marks.y))
+	var temple := smoothstep(0.06, 0.68, orbit)*(0.46 + 0.54*near)
+	var air := smoothstep(0.08, 0.83, maxf(r.winded, r.body_dmg*0.82))
+	var leg := smoothstep(0.10, 0.76, maxf(r.sting, r.leg_dmg))
+	if temple + air + leg <= 0.001:
+		return
+	# Depois de sentir a perna, testar a carga quando o pé de trás
+	# está no chão. Na panturrilha a retirada de peso começa antes.
+	var calf := clampf(r.calf_dmg / maxf(0.01, r.calf_dmg + r.thigh_dmg), 0.0, 1.0)
+	var support := 1.0 - smoothstep(0.02, 0.16, float(r.feet_up[r.rear()+"l"]))
+	var unload := leg*(0.61 + 0.39*support)*(0.86 + 0.14*sin(cycle*0.71 - 0.77*calf))
+	var exhale := 0.5 + 0.5*sin(cycle*0.61 + 0.51)
+	var brace := air*(0.58 + 0.42*exhale)
+	var freedom := room / maxf(1.0, 0.59*(temple + brace + unload))
+	# A mão de trás cobre a órbita. É o cotovelo dianteiro que desce
+	# para a costela quando o rival continua na distância de ataque.
+	rear += Vector2(-0.154*temple, -0.216*temple + 0.043*brace)*freedom
+	front += Vector2(-0.216*brace - 0.105*temple, 0.319*brace - 0.086*temple)*freedom
+	shoulder += Vector2(0.047*temple, 0.128*brace - 0.076*temple)*freedom
+	chin += 0.061*temple*freedom
+	shell = minf(0.88, shell + 0.19*temple*freedom)
+	var shorten := maxf(0.0, step)*0.085
+	shift += Vector2(-(0.122 + 0.068*calf + shorten)*unload, 0.088*brace+0.072*unload*(1.0-calf))*freedom
+	transfer -= unload*0.379*freedom
+	tilt += (0.071*brace+0.026*unload)*freedom
+	expression.x += 0.17*temple
+	expression.z = maxf(expression.z, 0.43*brace)
 
 
 ## Carrega a perna de apoio e recupera a guarda entre as trocas.

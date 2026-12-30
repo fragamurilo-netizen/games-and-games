@@ -1,9 +1,10 @@
 class_name Human3D
 extends Body3D
 ## Corpo humano da luta 3D: malha anatômica única (`HumanData`) com as formas da ficha
-## (`HumanShape`), 58 ossos e expressão. Usa a mesma interface do `Body3D`: a vista posa os
+## (`HumanShape`), 58 ossos, seis juntas de apoio e expressão. Usa a mesma interface do `Body3D`: a vista posa os
 ## treze ossos principais e `settle` completa coluna, clavículas, torções, mãos e dedos.
 
+const Tissue := preload("res://scripts/ui/fight2d/tissue_response.gd")
 const EXTRA := 13
 const B_WAIST := 13
 const B_SPINE := 14
@@ -15,12 +16,43 @@ const B_BALL := 22
 const B_FING := 24
 const B_EYE := 54
 const B_UTW := 56
+# A junta entre os dois ossos descreve o arco que o peso linear da pele perde.
+# Três por lado, com os mesmos quatro pesos por vértice e sem mudar o arquivo.
+const B_ELBOW := 58
+const B_KNEE := 60
+const B_ROTATION := 62
+const HINGES := ["elbow_l", "elbow_r", "knee_l", "knee_r", "radius_l", "radius_r"]
+## O alto do braço perde volume quando o peso linear da pele mistura tórax e úmero: o ombro fica quadrado
+## com o braço baixo e afunda com ele no alto. O osso auxiliar desliza, engrossa e gira conforme a direção
+## do braço no tórax. Valores tirados por mínimos quadrados de 1.400 poses de luta de oito atletas contra
+## a mesma pele sem beliscão: o erro cai de 2,0 para 1,2 cm. Deslize, escala e giro: matriz e constante.
+const SHOULDER := [
+	Basis(Vector3(0.126, -0.021, 0.017), Vector3(0.005, 0.157, -0.045), Vector3(-0.019, 0.034, 0.137)), Vector3(-0.003, 0.105, -0.116),
+	Basis(Vector3(-0.200, 0.003, -0.013), Vector3(-0.067, -0.305, -0.081), Vector3(0.218, 0.311, 0.249)), Vector3(-0.166, -0.415, -0.244),
+	Basis(Vector3(-0.091, -0.175, 0.013), Vector3(0.264, -0.209, 0.002), Vector3(0.218, -0.141, -0.016)), Vector3(0.091, -0.080, 0.003),
+]
+static var _skin_bones := PackedInt32Array()
+static var _skin_weights := PackedFloat32Array()
+static var _hinge_lock := Mutex.new()
+const Cervical := preload("res://scripts/ui/fight2d/cervical_3d.gd")
+const Effects := preload("res://scripts/ui/fight2d/arena_effects_3d.gd")
 const EXPR := ["blink", "open", "grit", "frown", "slit", "smile"]
 
 ## Decímetros do modelo para unidades da luta, já com a altura do atleta.
 var unit := 1.0
 var rig: Rig2D
+var _padding := 0.0
+var _wave := Vector4.ZERO
+var _stroke := Vector4.ZERO
+var _deep_wave := Vector4.ZERO
+var _brace := Vector4.ZERO
+var _teeth: StandardMaterial3D
+var _teeth_tone: Color
 var head_mesh: MeshInstance3D
+## Altura do crânio e contorno do cabelo lidos no retrato (`HumanPortrait.crown`).
+var crown := {}
+## Expressão de repouso lida no retrato (x olho, y testa, z sorriso).
+var calm := Vector3.ZERO
 var body_mesh: MeshInstance3D
 var rests: Array[Transform3D] = []
 var sole := 0.0
@@ -31,6 +63,8 @@ var shape_joints := PackedVector3Array()
 var parts := {}
 var surface: ShaderMaterial
 var eye_mat: ShaderMaterial
+## Quanto o olhar sobe em relação à cabeça, em radianos.
+var _sight := 0.0
 var cloth_mat: ShaderMaterial
 var glove_mat: ShaderMaterial
 var hair_mats: Array[ShaderMaterial] = []
@@ -40,6 +74,7 @@ var _limb := {}
 var _world := {}
 var _hand := [[Vector3.ZERO, 0.1, 0.0], [Vector3.ZERO, 0.1, 0.0]]
 var _finger_rest: Array[Quaternion] = []
+var _fist: Array[Quaternion] = []
 var _inv: Array[Transform3D] = []
 var _curl := [-1.0, -1.0]
 
@@ -56,6 +91,7 @@ static func make(r: Rig2D, parent: Node) -> Human3D:
 
 func _make(r: Rig2D, parent: Node) -> void:
 	rig = r
+	_padding = HumanShape.padding(r)
 	H = r.height_k
 	var d := HumanData.get_one()
 	var p := d.pos.duplicate()
@@ -79,16 +115,36 @@ func _make(r: Rig2D, parent: Node) -> void:
 			d.apply(p, j, tag, solved[tag])
 		for k: String in own:
 			d.morph(p, j, k, own[k])
-	var measured := HumanScan.offsets(String(r.face.get("real_key", "")))
+		HumanFit.face_details(r, d, p, j)
+	# O retrato realista traz a forma do próprio desenho; o atleta real, a medida nas fotos.
+	var shown := HumanPortrait.pack(String(r.face.get("portrait_key", "")))
+	var measured: PackedVector3Array = shown.get("forma", PackedVector3Array())
+	if measured.is_empty():
+		measured = HumanScan.offsets(String(r.face.get("real_key", "")))
 	if not measured.is_empty():
 		HumanScan.apply(d, p, j, measured)
+		var span := HumanPortrait.spans(d, p)
+		crown = HumanPortrait.crown(shown, 0.03 if r.bald or bool(r.hair_shape.get("buzz", false)) else float(r.hair_shape.get("top", 0.1)) * 1.15, span.y)
+		if not crown.is_empty():
+			shown["fio"] = (crown.contorno as Image).get_data().to_float32_array()
+			crown.contorno = ImageTexture.create_from_image(crown.contorno)
+			HumanPortrait.fit_crown(d, p, float(crown.alto) - span.z)
 	if r.outfit in ["", "walk"]:
-		HumanFit.body(r, d, p, j)
+		HumanShape.sculpt(r, d, p)
+		HumanFrame.fit(r, d, p, j)
+		if shown.has("pescoco"):
+			HumanPortrait.fit_neck(d, p, j, String(r.face.portrait_key), HumanPortrait.spans(d, p).y)
 	_place(r, d, p, j)
 	shape_pos = p
+	if not shown.is_empty() and float(r.hair_shape.get("back", 0.0)) >= 0.2:
+		HumanPortrait.cask(d, p, rest_pos[B_HEAD], unit, String(r.face.portrait_key))
 	shape_joints = j
+	_hinge_weights(d)
 	_skeleton(parent, d)
 	_meshes(r, d, p)
+	calm = HumanPortrait.calm_of(String(r.face.get("portrait_key", "")))
+	if calm != Vector3.ZERO:
+		mood(0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
 
 
 func _j(d: HumanData, j: PackedVector3Array, key: String) -> Vector3:
@@ -113,7 +169,7 @@ func _place(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array
 	joint_pos = {}
 	for k: String in d.joint_id:
 		joint_pos[k] = j[d.joint_id[k]]
-	var n: int = d.info.bones.size()
+	var n: int = d.info.bones.size() + HINGES.size()
 	rests.resize(n)
 	rest_pos.resize(n)
 	rest_len.resize(n)
@@ -146,6 +202,9 @@ func _place(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array
 		_rest_limb(B_CLAV + s, joint_pos[k + "clavicle"], sh, Vector3.UP)
 		_rest_limb(B_FTW + s, el, wr, bend)
 		_rest_limb(B_UTW + s, sh, el, bend)
+		rests[B_ELBOW + s] = Transform3D(Basis.IDENTITY, el)
+		rests[B_KNEE + s] = Transform3D(Basis.IDENTITY, kn)
+		rests[B_ROTATION + s] = Transform3D(Basis.IDENTITY, el)
 		# Mão: Y do punho ao dedo médio, X para fora do dorso.
 		var mid: Vector3 = joint_pos[k + "finger-3-1"]
 		var across: Vector3 = joint_pos[k + "finger-2-1"] - joint_pos[k + "finger-5-1"]
@@ -156,6 +215,10 @@ func _place(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array
 			for q in 3:
 				var a: Vector3 = joint_pos["%sfinger-%d-%d" % [k, f + 1, q + 1]]
 				var b: Vector3 = joint_pos["%sfinger-%d-%d" % [k, f + 1, q + 2]]
+				if f > 0 and q == 0:
+					# O molde dobra o dedo na membrana. A junta de verdade fica 1,2 cm para dentro da mão:
+					# com ela no lugar o punho fecha curto e o nó aparece.
+					a = wr.lerp(a, 0.90)
 				var bk := back
 				if f == 0:
 					# O polegar dobra atravessando a palma.
@@ -185,9 +248,43 @@ static func limb_basis(d: Vector3, front: Vector3) -> Basis:
 	return Basis(x, y, x.cross(y))
 
 
+## Os pesos do molde são ordenados. Transferir a mesma parcela dos dois maiores
+## para a rotação intermediária preserva a soma, o centro e a direção do movimento.
+static func _hinge_weights(d: HumanData) -> void:
+	_hinge_lock.lock()
+	if _skin_bones.is_empty():
+		var pairs := {}
+		for s in 2:
+			var arm := side_bone(s, P_UARM)
+			var thigh := side_bone(s, P_THIGH)
+			pairs[Vector2i(arm, arm + 1)] = B_ELBOW + s
+			pairs[Vector2i(thigh, thigh + 1)] = B_KNEE + s
+			pairs[Vector2i(arm + 1, B_FTW + s)] = B_ROTATION + s
+		_skin_bones = d.bones.duplicate()
+		_skin_weights = d.weights.duplicate()
+		for i in range(0, d.bones.size(), 4):
+			# O arquivo compacta os pesos em precisão reduzida. Devolver o arredondamento
+			# ao maior peso elimina pequenas frestas na pele em movimento.
+			_skin_weights[i] = 1.0 - d.weights[i + 1] - d.weights[i + 2] - d.weights[i + 3]
+			if d.weights[i + 1] < 0.01 or d.weights[i + 3] > 0.0:
+				continue
+			var a := d.bones[i]
+			var b := d.bones[i + 1]
+			var pair := Vector2i(mini(a, b), maxi(a, b))
+			if not pairs.has(pair):
+				continue
+			var joint: int = pairs[pair]
+			var share := d.weights[i + 1] * (0.88 if joint >= B_ROTATION else 0.72)
+			_skin_bones[i + 3] = joint
+			_skin_weights[i] -= share
+			_skin_weights[i + 1] -= share
+			_skin_weights[i + 3] = 2.0 * share
+	_hinge_lock.unlock()
+
+
 func _skeleton(parent: Node, d: HumanData) -> void:
 	skel = Skeleton3D.new()
-	var names: Array = d.info.bones
+	var names: Array = d.info.bones + HINGES
 	for i in names.size():
 		skel.add_bone(names[i])
 	for i in names.size():
@@ -198,11 +295,42 @@ func _skeleton(parent: Node, d: HumanData) -> void:
 		else:
 			skel.set_bone_rest(i, rests[i])
 	skel.reset_bone_poses()
-	for i in 30:
-		_finger_rest.append(skel.get_bone_rest(B_FING + i).basis.get_rotation_quaternion())
+	for side in 2:
+		_fit_fist(side)
 	for i in names.size():
 		_world[i] = rests[i]
 	parent.add_child(skel)
+
+
+## Flexão de cada junta no punho fechado, em graus: nó, meio e ponta do indicador ao mínimo. A ponta
+## encosta na palma e o meio do dedo fica de pé, como a mão que soca.
+const CLENCH := [[84.0, 98.0, 44.0], [88.0, 98.0, 46.0], [90.0, 92.0, 38.0], [94.0, 90.0, 38.0]]
+## O polegar atravessa por fora: a polpa encosta no indicador e no médio, abaixo da dobra do meio. As três direções
+## saíram de um ajuste contra a pele dos dedos já fechados, nas mãos dele e dela.
+const CLENCH_THUMB := [Vector3(-0.703, 0.592, 0.394), Vector3(-0.480, 0.779, -0.405), Vector3(0.036, -0.294, -0.955)]
+
+func _fit_fist(s: int) -> void:
+	var sign_z := 1.0 if s == 0 else -1.0
+	for f in 5:
+		var parent := Basis.IDENTITY
+		var fan := ([0.0, -0.03, -0.01, 0.02, 0.06][f] as float) * sign_z
+		var angle := 0.0
+		for q in 3:
+			var id := B_FING + s*15 + f*3 + q
+			var native := skel.get_bone_rest(id).basis.orthonormalized()
+			var v: Vector3
+			if f == 0:
+				v = CLENCH_THUMB[q] * Vector3(1.0, 1.0, sign_z)
+			else:
+				angle += deg_to_rad(CLENCH[f - 1][q])
+				v = Vector3(-sin(angle), cos(angle), fan * (0.5 if q == 2 else 1.0))
+			# Cada articulação dobra no seu eixo local. Manter o giro
+			# herdado da anterior evita torcer a pele e a unha da ponta.
+			var turn := Quaternion(native.y, parent.transposed()*v.normalized())
+			var fist := Basis(turn) * native
+			parent = parent * fist
+			_fist.append(fist.get_rotation_quaternion())
+			_finger_rest.append(native.get_rotation_quaternion())
 
 
 ## Só dedos e olhos têm pai: o resto recebe a posição no mundo a cada quadro.
@@ -219,6 +347,7 @@ func _normals_of(d: HumanData, p: PackedVector3Array, keys: Array) -> PackedVect
 	var ns := PackedVector3Array()
 	ns.resize(p.size())
 	for key: String in keys:
+		var skin := key == "body"
 		var t: PackedInt32Array = d.tris[key]
 		var rp := d.rpos
 		for i in range(0, t.size(), 3):
@@ -227,6 +356,10 @@ func _normals_of(d: HumanData, p: PackedVector3Array, keys: Array) -> PackedVect
 			var c := rp[t[i + 2]]
 			var va := p[a]
 			var n := (p[c] - va).cross(p[b] - va)
+			# Na perna, os triângulos compridos da canela encontram os
+			# curtos da articulação. Equilibrar a contribuição por área.
+			if skin and d.pos[a].y + d.pos[b].y + d.pos[c].y < 3.0 * 5.7:
+				n *= 1.0 / sqrt(maxf(n.length(), 0.0000001))
 			ns[a] += n
 			ns[b] += n
 			ns[c] += n
@@ -235,7 +368,33 @@ func _normals_of(d: HumanData, p: PackedVector3Array, keys: Array) -> PackedVect
 	return ns
 
 
-## Marca de cada vértice de desenho: braço, perna, orelha e parte de dentro da boca.
+## Fração do horizonte coberta pelas dobras da própria pele. Medir na
+## superfície esculpida do atleta antes de separar as costuras da textura.
+## A componente tangencial da aresta (plano ou convexo) não fecha o céu.
+## As linhas UV de uma mesma dobra recebem sempre a mesma profundidade.
+static func _folds(d: HumanData, p: PackedVector3Array, ns: PackedVector3Array, key: String) -> PackedFloat32Array:
+	var corners: PackedInt32Array = d.tris[key]
+	var index := d.rpos
+	var shade := PackedFloat32Array()
+	var count := PackedByteArray()
+	shade.resize(p.size())
+	count.resize(p.size())
+	for i in range(0, corners.size(), 3):
+		var a := index[corners[i+2]]
+		for j in 3:
+			var b := index[corners[i+j]]
+			var slope := (ns[a] - ns[b]).dot(p[a].direction_to(p[b]))
+			shade[a] += maxf(0.,slope - .025)
+			count[a] += 1
+			a = b
+	for i in shade.size():
+		if count[i] > 0:
+			shade[i] = minf(1., shade[i] * 2.7 / count[i])
+	return shade
+
+
+## Marca de cada vértice de desenho: braço, perna e orelha. O quarto
+## canal da pele depende do atleta e só é preenchido na montagem.
 func _tags(d: HumanData) -> PackedColorArray:
 	if not _tag_cache.is_empty():
 		return _tag_cache
@@ -279,12 +438,20 @@ func _surface(d: HumanData, key: String, p: PackedVector3Array, ns: PackedVector
 	ws.resize(n * 4)
 	cs.resize(n)
 	var coat := key == "cloth"
+	var uv := d.uv.slice(a, a + n)
+	var active := key == "body" and rig.outfit == ""
+	var relief := HumanShape.flexion() if active else PackedFloat32Array()
 	var tags := _tags(d)
+	var shade := PackedFloat32Array()
+	if (active or key == "head" and rig.outfit in ["", "walk"]) and HumanDress.Quality.current() >= HumanDress.Quality.BALANCED:
+		shade = _folds(d, p, ns, key)
 	for i in n:
 		var q := d.rpos[a + i]
 		v[i] = p[q]
 		nn[i] = ns[q]
 		cs[i] = tags[q]
+		if not shade.is_empty():
+			cs[i].a = shade[q]
 		var t := i * 4
 		var q4 := q * 4
 		if coat:
@@ -295,6 +462,9 @@ func _surface(d: HumanData, key: String, p: PackedVector3Array, ns: PackedVector
 			c0[t + 3] = c.w
 			# Distância até o pescoço, vista de cima: desenha a gola sem depender dos triângulos.
 			var g := d.pos[q]
+			if rig.outfit == "":
+				# Coordenadas do molde, independentes das rotações dos ossos.
+				uv[i] = Vector2(g.x, g.z)
 			var back := g.x < 0.12
 			cs[i].a = clampf(absf(g.z) * 0.5, 0.0, 1.0)
 			cs[i].b = 4.0
@@ -305,18 +475,34 @@ func _surface(d: HumanData, key: String, p: PackedVector3Array, ns: PackedVector
 			c0[t] = g.x
 			c0[t + 1] = g.y
 			c0[t + 2] = g.z
+			if active:
+				c0[t + 3] = relief[q]
 		for k in 4:
-			bs[t + k] = d.bones[q4 + k]
-			ws[t + k] = d.weights[q4 + k]
+			bs[t + k] = _skin_bones[q4 + k]
+			ws[t + k] = _skin_weights[q4 + k]
 	var idx: PackedInt32Array = d.tris[key].duplicate()
 	for i in idx.size():
 		idx[i] -= a
+	if key == "body" and rig.duty == "arbitro" and rig.outfit == "ref":
+		# O levantar do braço pode expor a pele na junção da manga
+		# com a axila. Omitir só as faces sempre sob o tecido, usando
+		# o molde neutro, longe da gola e da bainha do árbitro.
+		var keep := PackedInt32Array()
+		for t in range(0,idx.size(),3):
+			for k in 3:
+				var g := d.pos[d.rpos[a+idx[t+k]]]
+				if absf(g.z) < 1.04 or absf(g.z) > 2.18 or g.y < 3.3 or g.y > 5.76:
+					keep.append(idx[t])
+					keep.append(idx[t+1])
+					keep.append(idx[t+2])
+					break
+		idx = keep
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = v
 	arr[Mesh.ARRAY_NORMAL] = nn
 	arr[Mesh.ARRAY_COLOR] = cs
-	arr[Mesh.ARRAY_TEX_UV] = d.uv.slice(a, a + n)
+	arr[Mesh.ARRAY_TEX_UV] = uv
 	arr[Mesh.ARRAY_CUSTOM0] = c0
 	arr[Mesh.ARRAY_BONES] = bs
 	arr[Mesh.ARRAY_WEIGHTS] = ws
@@ -434,6 +620,9 @@ func _shapes(d: HumanData, key: String, ns: PackedVector3Array) -> Array:
 	var out := []
 	var zero := PackedVector3Array()
 	zero.resize(n)
+	# Separar os dois lados do piscar já esculpido. Os cílios seguem a
+	# pálpebra, inclusive nas cópias de um vértice criadas pela costura UV.
+	var other := zero.duplicate()
 	for name: String in EXPR:
 		var dv := zero.duplicate()
 		var e := d.delta("e:" + name)
@@ -441,9 +630,14 @@ func _shapes(d: HumanData, key: String, ns: PackedVector3Array) -> Array:
 		var off: PackedVector3Array = e[1]
 		for i in ids.size():
 			if where.has(ids[i]):
+				var opposite := name == "blink" and d.pos[ids[i]].z < 0.0
 				for k: int in where[ids[i]]:
-					dv[k] = off[i] * unit
+					if opposite:
+						other[k] = off[i] * unit
+					else:
+						dv[k] = off[i] * unit
 		out.append([dv, same, null])
+	out.append([other, same, null])
 	return out
 
 
@@ -484,6 +678,7 @@ const FMT := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 
 
 func _instance(m: ArrayMesh, material: Material) -> MeshInstance3D:
+	# Vale até a primeira chamada de `bound`, e nos retratos, que não a chamam.
 	m.custom_aabb = AABB(Vector3(-8, -8, -8), Vector3(16, 16, 16))
 	var mi := MeshInstance3D.new()
 	mi.mesh = m
@@ -495,60 +690,162 @@ func _instance(m: ArrayMesh, material: Material) -> MeshInstance3D:
 		_skin_res = skel.create_skin_from_rest_transforms()
 	mi.skin = _skin_res
 	mi.skeleton = mi.get_path_to(skel)
+	_skinned.append(mi)
 	return mi
+
+
+## Só a luta 3D pede versões mais leves de cada malha. Retratos e estúdio usam sempre a inteira.
+static var reduce := false
+const CARE_CLOTH := 4.0
+const CARE_HEAD := 5.0
+const CARE_HAIR := 2.5
+
+
+## O motor escolhe a versão pelo tamanho na tela, com desvio de até um ponto. Os vértices são os mesmos:
+## só a lista de triângulos encurta, então pesos, expressões e mapas continuam valendo. A conta do motor só
+## olha a forma: gola, barra e linha do cabelo são pintadas nos vértices e quebravam antes da silhueta.
+## `care` conta o desvio dessas malhas como maior, e a troca acontece mais longe.
+func _layer(m: ArrayMesh, arrays: Array, shapes: Array, care := 1.0) -> void:
+	var lods := _lighter(arrays, care) if reduce and arrays[Mesh.ARRAY_INDEX] != null else {}
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, shapes, lods, FMT)
+
+
+## Corpos com os mesmos triângulos reaproveitam a conta, que custa perto de 40 ms por malha grande.
+static var _lighter_kept := {}
+
+
+static func _lighter(arrays: Array, care: float) -> Dictionary:
+	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var total := (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	# Olho, dente e língua já são pequenos.
+	if index.size() < 3000:
+		return {}
+	var key := [hash(index), index.size(), total, care]
+	if _lighter_kept.has(key):
+		return _lighter_kept[key]
+	var tool := ImporterMesh.new()
+	var plain := []
+	plain.resize(Mesh.ARRAY_MAX)
+	for k: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_INDEX]:
+		plain[k] = arrays[k]
+	tool.add_surface(Mesh.PRIMITIVE_TRIANGLES, plain)
+	tool.generate_lods(60.0, 25.0, [])
+	var out := {}
+	# Se o motor criou vértices, os índices não servem para a malha do jogo.
+	if (tool.get_surface_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() == total:
+		for i in tool.get_surface_lod_count(0):
+			out[tool.get_surface_lod_size(0, i) * care] = tool.get_surface_lod_indices(0, i)
+	if _lighter_kept.size() >= 24:
+		_lighter_kept.erase(_lighter_kept.keys()[0])
+	_lighter_kept[key] = out
+	return out
+
+
+const BoxingKit := preload("res://scripts/ui/fight2d/boxing_kit_3d.gd")
 
 
 func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	var staff := r.outfit in ["ref", "polo", "suit", "ring"]
-	var ns := _normals_of(d, p, ["head", "body", "eyes", "teeth", "tongue", "cloth"])
+	var ns := _normals_of(d, p, ["head", "body", "eyes", "teeth", "tongue", "cloth", "lash"])
+	if r.outfit in ["", "walk"]:
+		HumanShape.skin_normals(ns, _padding)
 	var dress := HumanDress.new(self, r)
 	mat = StandardMaterial3D.new()
 	surface = dress.skin()
+	if r.duty == "arbitro":
+		# O punho é medido no molde, antes da deformação dos dedos.
+		var wrist := d.joints[d.joint_id["l-hand"]]
+		var fore := d.joints[d.joint_id["l-elbow"]].direction_to(wrist)
+		surface.set_shader_parameter("ref_cuff",Vector4(fore.x,fore.y,fore.z,-wrist.dot(fore)+.23))
 	surface.set_shader_parameter("brow_drop", HumanFit.brow_drop(r, d, p))
 	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _surface(d, "body", p, ns), [], {}, FMT)
+	var skin_arrays := _surface(d, "body", p, ns)
+	if r.boxing and not staff:
+		BoxingKit.lining(self, skin_arrays, r.outfit != "walk")
+	# A malha do boxe perde faces sob as luvas e as botas. A tabela de
+	# subdivisão só pode ser compartilhada entre corpos de topologia idêntica.
+	elif r.outfit == "" and HumanDress.Quality.current() >= HumanDress.Quality.HIGH:
+		preload("res://scripts/ui/fight2d/human_refine.gd").refine(skin_arrays,unit)
+	_layer(m, skin_arrays, [])
 	mesh_i = _instance(m, surface)
 	var face := ArrayMesh.new()
 	face.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE
 	for name: String in EXPR:
 		face.add_blend_shape(name)
+	face.add_blend_shape("blink_negative_z")
 	var mouth := _bite(d, p)
-	for key: String in ["head", "teeth", "tongue"]:
-		face.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _surface(d, key, mouth, ns), _shapes(d, key, ns), {}, FMT)
+	var scalp := _surface(d, "head", mouth, ns)
+	_layer(face, scalp, _shapes(d, "head", ns), CARE_HEAD)
+	for key: String in ["teeth", "tongue"]:
+		_layer(face, _surface(d, key, mouth, ns), _shapes(d, key, ns))
 	face.surface_set_material(0, surface)
-	face.surface_set_material(1, dress.teeth())
+	_teeth = dress.teeth()
+	_teeth_tone = _teeth.albedo_color
+	face.surface_set_material(1, _teeth)
 	face.surface_set_material(2, dress.tongue())
+	if not staff and HumanDress.Quality.current() >= HumanDress.Quality.HIGH:
+		# A faixa usa os mesmos pesos e expressões do olho. Manter os
+		# índices da pele, da arcada e da língua nas superfícies anteriores.
+		var lashes := ShaderMaterial.new()
+		lashes.shader = preload("res://scripts/ui/fight2d/human_lash.gdshader")
+		lashes.set_shader_parameter("tint", r.hair.lerp(Color("#241716"), .75))
+		lashes.set_shader_parameter("fullness", float(r.fem))
+		_layer(face, _surface(d, "lash", p, ns), _shapes(d, "lash", ns))
+		face.surface_set_material(3, lashes)
 	head_mesh = _instance(face, null)
 	var globes := ArrayMesh.new()
-	globes.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _surface(d, "eyes", p, ns), [], {}, FMT)
+	_layer(globes, _surface(d, "eyes", p, ns), [])
 	eye_mat = dress.eyes()
 	_instance(globes, eye_mat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var coat := ArrayMesh.new()
 	var loose := p
-	if r.outfit in ["walk", "polo", "ref", "suit"]:
+	if r.outfit == "":
+		loose = dress.bridge(d, p)
+	elif r.outfit in ["walk", "polo", "ref", "suit"]:
 		loose = _hang(d, p, 1.0 if r.outfit == "walk" else 0.6, 0.0 if r.outfit == "walk" else -0.20)
-	coat.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _surface(d, "cloth", loose, _normals_of(d, loose, ["cloth"])), [], {}, FMT)
+	var cloth := _surface(d, "cloth", loose, _normals_of(d, loose, ["cloth"]))
+	_layer(coat, dress.panels(cloth), [], CARE_CLOTH)
 	cloth_mat = dress.cloth()
 	cloth_mesh = _instance(coat, cloth_mat)
+	if r.boxing and not staff:
+		glove_mat = BoxingKit.new().fit(self, r)
 	for beard: bool in [false, true]:
-		var arr := dress.fibers(_surface(d, "head", p, ns), beard)
+		var arr := dress.fibers(scalp, beard)
 		if arr.is_empty():
 			continue
 		var hm := ArrayMesh.new()
-		hm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, FMT)
+		_layer(hm, arr, [], CARE_HAIR)
 		var hmat := dress.hair(beard)
 		hair_mats.append(hmat)
 		_instance(hm, hmat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if not staff and r.outfit != "walk" and not r.boxing:
 		var arr := dress.mitts(_surface(d, "body", p, ns), d)
 		var gm := ArrayMesh.new()
-		gm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, FMT)
+		_layer(gm, arr, [])
 		glove_mat = dress.glove()
 		_instance(gm, glove_mat)
 	parts = {"body": mesh_i, "head": head_mesh}
 
 
 # --- Pose --------------------------------------------------------------------------------------
+
+## Caixa do corpo na pose atual. A malha é deformada longe da origem do esqueleto, e a folga fixa de 40
+## unidades fazia quem estava fora do quadro ser desenhado inteiro, com cabelo e tudo. A caixa só serve
+## para descartar: a sombra de quem está fora continua, porque a luz faz a própria conta.
+func bound() -> void:
+	var box := AABB(_world[B_PELVIS].origin, Vector3.ZERO).expand(_world[B_CHEST].origin).expand(_world[B_HEAD].origin)
+	for limb: Array in _limb.values():
+		box = box.expand(limb[0]).expand(limb[1])
+	# Mão, cabeça, rabo de cavalo e a barra do calção passam das juntas.
+	box = box.grow(BOUND * unit)
+	for mi: MeshInstance3D in _skinned:
+		mi.custom_aabb = box
+		mi.extra_cull_margin = 0.0
+
+
+const BOUND := 1.8
+var _skinned: Array[MeshInstance3D] = []
+
 
 func _bone(i: int, origin: Vector3, basis: Basis) -> void:
 	skel.set_bone_pose(i, Transform3D(basis, origin))
@@ -574,9 +871,26 @@ func at(bone: int, point: Vector3) -> Vector3:
 	return _world[bone] * (_inv[bone] * point)
 
 
-## Ombro em repouso, relativo à base do pescoço e no quadro do peito.
+## Leva um ponto da malha em repouso para a pose atual de um osso (peças rígidas presas nele).
+func block(bone: int) -> Transform3D:
+	return _world[bone] * _inv[bone]
+
+
+## Quanto o atleta está armado na guarda (0 a 1): os ombros sobem e avançam para esconder o queixo.
+var guard := 0.0
+const SHRUG := Vector3(0.115, 0.125, -0.030)
+
+
+## Ombro relativo à base do pescoço, no quadro do peito: o repouso do molde mais a guarda.
 func shoulder_offset(side: int, _u: float) -> Vector3:
-	return rests[side_bone(side, P_UARM)].origin - rests[B_CHEST].origin
+	var rise := SHRUG * guard
+	rise.z *= 1.0 if side == 0 else -1.0
+	return rests[side_bone(side, P_UARM)].origin - rests[B_CHEST].origin + rise
+
+
+## Pivô da cabeça em repouso, relativo à base do pescoço e no quadro do peito.
+func head_offset() -> Vector3:
+	return rest_pos[B_HEAD] - rest_pos[B_CHEST]
 
 
 ## Direção do dorso da mão e o quanto ela está aberta. Chamado depois de `pose_limb` do antebraço.
@@ -592,29 +906,114 @@ func settle(waist: Vector3, aim: Vector3) -> void:
 	var qp := tp.basis.get_rotation_quaternion()
 	var qc := tc.basis.get_rotation_quaternion()
 	var qh := th.basis.get_rotation_quaternion()
+	# A mistura linear dos ossos come a seção do abdome no giro. Recuperar
+	# parte da perda radial da rotação relativa nos dois ossos intermediários.
+	# Mesma transformação para pele, cós e tatuagens. A pelve, as pernas,
+	# o pescoço e os alvos de combate não se deslocam.
+	var twist := 1. - absf(qp.dot(qc))
+	var chain := tc.origin - tp.origin
+	var length := maxf(.001,chain.length())
+	var arch := Vector3.ZERO
+	if waist != Vector3.INF:
+		# Medir a curvatura perpendicular ao tronco. A altura do ponto
+		# de controle não deve puxar a lombar para dentro da bermuda.
+		arch = (waist - tp.origin).slide(chain / length).limit_length(.115 * length)
+	var braced := clampf(1. - length / maxf(.001,rest_pos[B_CHEST].length()),0.,.22)
+	var reserve := minf(.112, .31*twist + .36*braced + .29*arch.length()/length)
 	for w: Array in [[B_WAIST, 0.34], [B_SPINE, 0.80]]:
 		var b: int = w[0]
 		var k: float = w[1]
 		var low := at(B_PELVIS, rest_pos[b])
 		var high := at(B_CHEST, rest_pos[b])
 		var pos := low.lerp(high, k)
-		if waist != Vector3.INF:
-			var line := tp.origin.lerp(tc.origin, 0.48)
-			pos += (waist - line) * 0.55 * (1.0 - absf(k - 0.45) * 1.2)
-		_world[b] = Transform3D(Basis(qp.slerp(qc, k)).scaled_local(tc.basis.get_scale().lerp(Vector3.ONE, 1.0 - k)), pos)
+		var belly := 4.*k*(1.-k)
+		pos += arch * (.46 * belly)
+		var section := Vector3.ONE.lerp(tc.basis.get_scale(), k)
+		section += Vector3(.82,0.,1.) * reserve * belly
+		_world[b] = Transform3D(Basis(qp.slerp(qc, k)).scaled_local(section), pos)
 		_bone(b, pos, _world[b].basis)
-	var np := at(B_CHEST, rest_pos[B_NECK]).lerp(at(B_HEAD, rest_pos[B_NECK]), 0.5)
-	_world[B_NECK] = Transform3D(Basis(qc.slerp(qh, 0.5)), np)
-	_bone(B_NECK, np, _world[B_NECK].basis)
+	var link: float = rest_pos[B_HEAD].distance_to(rest_pos[B_CHEST])
+	var pivot: Vector3 = rest_pos[B_NECK]
+	var cervical := Cervical.settle(qc,qh,at(B_CHEST,pivot),at(B_HEAD,pivot),link)
+	_world[B_NECK] = cervical
+	_bone(B_NECK,cervical.origin,cervical.basis)
+	var looking := (qc.inverse() * qh) * Vector3.RIGHT
+	surface.set_shader_parameter("neck_pose",Vector2(looking.z,-looking.y))
+	var bend := Vector4.ZERO
+	var press := Vector2.ZERO
+	var chest := tc.basis.orthonormalized()
+	var pelvis := tp.basis.orthonormalized()
+	var turn := chest.z.dot(pelvis.x)
+	var shortening := smoothstep(.005,.17,braced + .24*maxf(0.,chest.y.dot(pelvis.x)))
+	var stamina := 0. if rig.ko else 1. - .31*clampf(rig.winded,0.,1.)
+	var distal := Vector4.ZERO
 	for s in 2:
 		_settle_arm(s, qc)
 		_settle_foot(s)
+		var arm := side_bone(s, P_UARM)
+		var leg := side_bone(s, P_THIGH)
+		# Adução e elevação do úmero recrutam o peitoral e o deltoide
+		# sem mudar a trajetória da mão, o tronco nem os pontos de contato.
+		var humerus := chest.transposed() * (_world[arm] as Transform3D).basis.y.normalized()
+		press[s] = smoothstep(0.02, 0.98, humerus.x) * (0.69 + 0.31 * smoothstep(-0.87, 0.05, humerus.y))
+		bend[s] = _bend(arm)
+		bend[s + 2] = _bend(leg)
+		# Avaliar após a correção da planta e da mão. Uma perna
+		# recolhida para chutar não sustenta o peso do tronco.
+		var foot_points: Array = _limb.get(leg + 2, [])
+		var heel: Vector3 = foot_points[0] if not foot_points.is_empty() else Vector3.UP * H
+		var toe: Vector3 = foot_points[1] if not foot_points.is_empty() else heel
+		var planted := 1. - smoothstep(.042,.245,minf(heel.y,toe.y)/H)
+		var push := smoothstep(.01,.31,(heel.y-toe.y)/H)
+		var thigh := (_world[leg] as Transform3D).basis.y.normalized()
+		var lift := smoothstep(-.92,.21,thigh.dot(pelvis.y))
+		var active := Tissue.recruitment(rig,s,bend[s],bend[s+2],press[s],planted,lift)
+		surface.set_shader_parameter("muscle_l" if s == 0 else "muscle_r",active)
+		var grip := 1. - float(_hand[s][1])
+		distal[s] = stamina*grip*(.22 + .46*maxf(active.x, active.y)) + .30*active.x
+		distal[s+2] = stamina*planted*(.29 + .47*push + .21*active.z) + .21*active.w
+		_brace[s] = stamina*clampf(.43*rig.effort + .56*shortening
+			+ .62*maxf(0.,turn if s == 0 else -turn) + .39*active.y,0.,1.)
+		_brace[s+2] = maxf(active.z, maxf(active.w,distal[s+2]))
+		_hinge(B_ELBOW + s, arm, arm + 1)
+		_hinge(B_KNEE + s, leg, leg + 1)
+		_hinge(B_ROTATION + s, arm + 1, B_FTW + s)
 		var eb: int = B_EYE + s
 		var eye: Vector3 = th * (_inv[B_HEAD] * rest_pos[eb])
 		var look: Vector3 = th.basis.orthonormalized().inverse() * (aim - eye)
 		var yaw := clampf(atan2(-look.z, maxf(0.01, look.x)), -0.42, 0.42)
 		var pitch := clampf(atan2(look.y, maxf(0.01, Vector2(look.x, look.z).length())), -0.28, 0.28)
 		skel.set_bone_pose_rotation(eb, Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.BACK, pitch))
+		_sight = pitch
+	surface.set_shader_parameter("contraction", bend)
+	surface.set_shader_parameter("press", press)
+	surface.set_shader_parameter("distal_load",distal)
+	surface.set_shader_parameter("core_load",Vector2(_brace.x,_brace.y))
+
+
+## A pose já passou pela captura e pelo contato. Usa o ângulo final dos
+## segmentos, inclusive na reprise, sem tomar como base uma ação anunciada.
+func _bend(bone: int) -> float:
+	var proximal: Transform3D = _world[bone]
+	var distal: Transform3D = _world[bone + 1]
+	return smoothstep(0.98, -0.63, proximal.basis.y.normalized().dot(distal.basis.y.normalized()))
+
+
+## A normal externa do cotovelo e da patela descreve um arco durante a flexão.
+## As duas rotações são relativas aos eixos da pose de montagem, que já é dobrada.
+func _hinge(id: int, above: int, below: int) -> void:
+	var a: Transform3D = _world[above]
+	var b: Transform3D = _world[below]
+	var qa := (a.basis.orthonormalized() * _inv[above].basis).get_rotation_quaternion()
+	var qb := (b.basis.orthonormalized() * _inv[below].basis).get_rotation_quaternion()
+	var mid := Basis(qa.slerp(qb, 0.5))
+	if id >= B_ROTATION:
+		# O rádio e a ulna compartilham o comprimento, mesmo com a palma virada.
+		mid = mid * rests[above].basis
+		mid = mid.scaled_local(a.basis.get_scale().lerp(b.basis.get_scale(), 0.5))
+		mid = mid * _inv[above].basis
+	_world[id] = Transform3D(mid, b.origin)
+	_bone(id, b.origin, mid)
 
 
 func _settle_arm(s: int, qc: Quaternion) -> void:
@@ -638,9 +1037,40 @@ func _settle_arm(s: int, qc: Quaternion) -> void:
 	var clean := Basis(arc) * from
 	var full: Basis = limb_basis(el - sh, _limb[ub][2])
 	var mid := clean.get_rotation_quaternion().slerp(full.get_rotation_quaternion(), 0.35)
-	_bone(B_UTW + s, sh, Basis(mid).scaled_local(Vector3(1.0, sh.distance_to(el) / float(rest_len[ub]), 1.0)))
-	# Mão
+	# O braço encurta na guarda. A contração projeta o bíceps para a frente
+	# e deixa o deltoide arredondado, sem engrossar todo o braço por igual.
 	var fd := (wr - el).normalized()
+	var bent := smoothstep(0.88, -0.72, dir.dot(fd))
+	var thick := float(_limb[ub][3])
+	var gain := clampf(0.48 + 0.5 * float(rig.face.get("muscle", 0.5)), 0.3, 1.0)
+	# A pele já projeta o ventre muscular em CUSTOM0. Só a pequena
+	# redistribuição entre profundidade e largura cabe ao osso.
+	var flex := 0.042 * gain * bent
+	# Ao baixar o braço, a rotação do úmero comprime a largura do bíceps
+	# na transição com o deltoide. O antebraço afina até a articulação.
+	var low := smoothstep(0.22, -0.74, dir.dot(Basis(qc).y))
+	var fullness := gain * (0.011 + 0.032 * low)
+	var active := full.scaled_local(Vector3(thick + flex + fullness * 0.37, sh.distance_to(el) / float(rest_len[ub]), thick + fullness - 0.66 * flex))
+	_world[ub] = Transform3D(active, sh)
+	_bone(ub, sh, active)
+	# Recobrir o acrômio ao estender a guarda. O osso auxiliar só veste
+	# a raiz do braço. A mistura com a clavícula é maior na protração.
+	var raised := smoothstep(-.83,.13,dir.dot(Basis(qc).y))
+	var projected := smoothstep(.08,.92,dir.dot(Basis(qc).x))
+	var cap := 1. + gain * raised * (.036 + .079 * projected)
+	var side := 1. if s == 0 else -1.
+	var aim := Basis(qc).inverse() * dir
+	aim.z *= side
+	var slide: Vector3 = SHOULDER[0] * aim + SHOULDER[1]
+	var swell: Vector3 = SHOULDER[2] * aim + SHOULDER[3]
+	var roll: Vector3 = (SHOULDER[4] * aim + SHOULDER[5]) * side
+	slide.z *= side
+	var turned := Basis(mid)
+	roll = turned * roll
+	if roll.length_squared() > .0000001:
+		turned = Basis(roll.normalized(), roll.length()) * turned
+	_bone(B_UTW + s, sh + Basis(qc) * slide, turned.scaled_local(Vector3(cap, sh.distance_to(el) / float(rest_len[ub]), cap) + swell))
+	# Mão
 	var info: Array = _hand[s]
 	var back: Vector3 = info[0]
 	if back == Vector3.ZERO:
@@ -652,19 +1082,29 @@ func _settle_arm(s: int, qc: Quaternion) -> void:
 	var follow := hb * rest_twist.inverse()
 	var target := limb_basis(fd, follow.x)
 	var tq := fore.get_rotation_quaternion().slerp(target.get_rotation_quaternion(), 0.72)
-	_bone(B_FTW + s, el, Basis(tq).scaled_local(Vector3(1.0, el.distance_to(wr) / float(rest_len[fb]), 1.0)))
+	var radius := float(_limb[fb][3]) - gain * (0.019 + 0.031 * low)
+	var length := el.distance_to(wr) / float(rest_len[fb])
+	var fore_basis := fore.scaled_local(Vector3(radius, length, radius))
+	_world[fb] = Transform3D(fore_basis, el)
+	_bone(fb, el, fore_basis)
+	var twist := Basis(tq).scaled_local(Vector3(0.985, length, 0.985))
+	_world[B_FTW + s] = Transform3D(twist, el)
+	_bone(B_FTW + s, el, twist)
 	_world[B_HAND + s] = Transform3D(hb, wr)
 	_bone(B_HAND + s, wr, hb)
 	var open: float = info[1]
-	if absf(open - _curl[s]) > 0.004:
+	if absf(open - _curl[s]) > 0.000001:
 		_curl[s] = open
+		# Na guarda a mão descansa quase fechada. Só a pega, o apoio e a palma que apara abrem os dedos.
+		open *= smoothstep(0.08, 0.42, open)
 		for f in 5:
+			# O mindinho recolhe primeiro. O polegar cobre o indicador
+			# por último e é o primeiro a liberar a pega.
+			var release := open*(1.0+0.37*(1.0-open)) if f==0 else pow(open, 1.13+0.086*f)
 			for q in 3:
-				var fist: float = [[0.35, 0.55, 0.75], [1.18, 1.52, 1.0], [1.25, 1.55, 1.0], [1.3, 1.55, 1.0], [1.35, 1.5, 1.0]][f][q]
-				var flat: float = [[0.05, 0.12, 0.1], [0.16, 0.3, 0.2], [0.2, 0.34, 0.22], [0.26, 0.38, 0.24], [0.32, 0.4, 0.25]][f][q]
-				var b := B_FING + s * 15 + f * 3 + q
-				var turn := Quaternion(Vector3.BACK, lerpf(fist, flat, open))
-				skel.set_bone_pose_rotation(b, _finger_rest[s * 15 + f * 3 + q] * turn)
+				var i := s*15 + f*3 + q
+				var turn := _fist[i].slerp(_finger_rest[i], release)
+				skel.set_bone_pose_rotation(B_FING + i, turn)
 
 
 func _settle_foot(s: int) -> void:
@@ -672,6 +1112,17 @@ func _settle_foot(s: int) -> void:
 	var fb := side_bone(s, P_FOOT)
 	if not _limb.has(fb):
 		return
+	# O joelho pode rodar para fora sem que a borda oposta da sola
+	# atravesse a lona. Retirar o excesso de rotação conforme entra carga.
+	var base: Vector3 = _limb[fb][0]
+	var tip: Vector3 = _limb[fb][1]
+	var dir := (tip-base).normalized()
+	var support := 1.0-smoothstep(0.042,0.245,minf(base.y,tip.y)/H)
+	support *= 1.0-smoothstep(0.865,0.998,absf(dir.y))
+	var lateral := limb_basis(dir,_limb[fb][2]).x
+	var normal := lateral.lerp(Vector3.UP,support*0.935)
+	if support > 0.0:
+		pose_limb(fb,base,tip,normal)
 	# A articulação do tornozelo fica acima da sola, na vertical do próprio pé.
 	var ft: Transform3D = _world[fb]
 	var an: Vector3 = ft * (_inv[fb] * rest_pos[tb] + _inv[fb].basis * (rests[tb].basis.y * float(rest_len[tb])))
@@ -679,19 +1130,54 @@ func _settle_foot(s: int) -> void:
 	pose_limb(tb, kn, an, _limb[tb][2], float(_limb[tb][3]))
 	var ball := B_BALL + s
 	var pos := at(fb, rest_pos[ball])
-	var dir := ft.basis.y.normalized()
-	# Com o calcanhar no ar e a ponta na lona, os dedos dobram e ficam planos.
-	var down := smoothstep(0.02, -0.35, dir.y) * (1.0 - smoothstep(0.10, 0.45, pos.y))
-	var flat := Vector3(dir.x, dir.y * 0.12, dir.z).normalized()
-	var toe := dir.lerp(flat, down * 0.85).normalized() if dir.dot(flat) > -0.9 else dir
-	_bone(ball, pos, limb_basis(toe, ft.basis.x if down < 0.5 else ft.basis.x.lerp(Vector3.UP, 0.5)))
+	# A base dos dedos recebe o peso na subida do calcanhar. A ponta
+	# permanece tangente à lona até o pé sair, inclusive no pivô do chute.
+	var flat := Vector3(dir.x, 0.0, dir.z).normalized()
+	if flat.is_zero_approx():
+		# Pé na vertical na saída de uma queda. Usar o peito do pé
+		# para recuperar o rumo dos dedos e manter a base ortogonal.
+		flat = Vector3(ft.basis.x.x, 0.0, ft.basis.x.z).normalized()
+	var press := (1.0-smoothstep(0.028,0.22,pos.y/H))*smoothstep(0.02,0.18,-dir.y)
+	var toe := dir.lerp(flat,press).normalized()
+	if toe.y < 0.0 and flat.length_squared() > 0.99 and pos.y < float(rest_len[ball]):
+		var slope := clampf(-pos.y / float(rest_len[ball]), -1.0, 0.0)
+		if toe.y < slope:
+			toe = flat*sqrt(maxf(0.0,1.0-slope*slope)) + Vector3.UP*slope
+	var toe_up := ft.basis.x.normalized().lerp(Vector3.UP,press)
+	_bone(ball,pos,limb_basis(toe,toe_up))
 
 
 ## Pesos: olho fechado, boca aberta, dentes cerrados, testa franzida, olhos apertados, sorriso.
 func mood(blink: float, open: float, grit: float, frown: float, slit: float, smile: float) -> void:
-	var v := [blink, open, grit, frown, slit, smile]
-	for i in EXPR.size():
-		head_mesh.set_blend_shape_value(i, clampf(float(v[i]), 0.0, 1.0))
+	# O olho ferido fecha gradualmente. Piscar usa apenas a abertura
+	# que ainda resta. Sem relógio próprio, a reprise recompõe o mesmo olhar.
+	var puff := Effects.edema(rig)
+	var shut := lerpf(puff * (.11 + .83 * puff), 1.0, smoothstep(.55, .92, puff)) * (1.0 - .29 * clampf(slit, 0., 1.) * (1.0 - smoothstep(.55, .92, puff)))
+	var injured := lerpf(shut, 1.0, clampf(blink, 0., 1.))
+	# O jeito do rosto na foto aparece em repouso e some quando a luta pede outra expressão.
+	var rest := 1.0 - clampf(maxf(maxf(open, grit), maxf(blink, smile)), 0.0, 1.0)
+	slit = maxf(slit, calm.x * rest)
+	frown = maxf(frown, calm.y * rest)
+	smile = maxf(smile, calm.z * rest)
+	if rig.fem:
+		# O olho delas nasce mais aberto no molde: em repouso a pálpebra cobre o alto da íris, senão é olhar de susto.
+		blink = maxf(blink, 0.13 * rest)
+		injured = maxf(injured, 0.13 * rest)
+	if _teeth != null:
+		# Com a boca quase fechada não chega luz ao protetor: sem isto ele é um risco claro entre os lábios.
+		var gap := smoothstep(0.12, 0.55, maxf(open, grit))
+		_teeth.albedo_color = Color(_teeth_tone * lerpf(0.10, 1.0, gap), 1.0)
+		_teeth.metallic_specular = 0.14 * gap
+	# O olho que fecha é o que apanhou, não o que está virado para a câmera.
+	var right := Effects.sides(rig).x > 0.0
+	var v := [injured if right else blink, open, grit, frown, slit, smile, blink if right else injured]
+	# A pálpebra de cima anda junto com o globo. Sem isso, de queixo baixo e olhando para cima, a íris sumia
+	# atrás dela e só sobrava o branco.
+	var follow := _sight * 1.43
+	surface.set_shader_parameter("lids", Vector2(float(v[0]), float(v[6])))
+	for i in v.size():
+		var lid := i == 0 or i == 6
+		head_mesh.set_blend_shape_value(i, clampf(float(v[i]) - (follow * (1.0 - float(v[i])) if lid else 0.0), -0.45 if lid else 0.0, 1.0))
 
 
 ## Cabelo solto responde à inércia da cabeça.
@@ -699,6 +1185,7 @@ func hair_move(fw: Vector3, up: Vector3, r: Rig2D) -> void:
 	var bend := float(r.pose.get("crown_lag", 0.0))
 	var lift := float(r.pose.get("crown_lift", 0.0))
 	var chin := float(r.pose.get("beard_swing", 0.0))
+	surface.set_shader_parameter("face_dir", fw)
 	for m in hair_mats:
 		m.set_shader_parameter("up", up)
 		m.set_shader_parameter("fwd", fw)
@@ -711,9 +1198,13 @@ func hair_move(fw: Vector3, up: Vector3, r: Rig2D) -> void:
 
 ## Leva para a pele o estado do quadro: marcas, cortes, sangue, suor e a compressão do último golpe.
 func damage(events: Array, index: int) -> void:
-	const Effects := preload("res://scripts/ui/fight2d/arena_effects_3d.gd")
 	Effects.skin(surface, rig)
-	surface.set_shader_parameter("pressure_at", _press_point(events, index))
+	eye_mat.set_shader_parameter("state", Vector4(rig.winded, Effects.edema(rig), rig.flash * AppSettings.damage_scale(), Effects.sides(rig).x))
+	var press_at := _press_point(events, index)
+	surface.set_shader_parameter("pressure_at", press_at)
+	surface.set_shader_parameter("tissue_wave", _wave)
+	surface.set_shader_parameter("tissue_stroke", _stroke)
+	surface.set_shader_parameter("deep_wave",_deep_wave)
 	_wear()
 
 
@@ -738,7 +1229,7 @@ func _wear() -> void:
 		var at := Vector3.ZERO
 		match int(w.x):
 			Rig2D.BodyWear.TRUNK:
-				at = Vector3(0.15 + 1.05 * cos(turn), 3.4 + (w.y - 1.315) * 2.1, side * rig.dir * 1.25 * sin(turn))
+				at = Vector3(0.15 + 1.05 * cos(turn), 3.4 + (w.y - 1.315) * 2.1, side * Effects.sides(rig).y * 1.25 * sin(turn))
 			Rig2D.BodyWear.THIGH:
 				at = Vector3(0.2 + 0.75 * cos(turn), 0.486 - 2.2 * w.y, lead * (1.25 + 0.75 * sin(turn)))
 			Rig2D.BodyWear.CALF:
@@ -754,15 +1245,31 @@ func _wear() -> void:
 	surface.set_shader_parameter("welts", spots)
 	surface.set_shader_parameter("welt_age", ages)
 	surface.set_shader_parameter("welt_count", count)
+	var total := rig.wear.prints.size() if gore else 0
+	surface.set_shader_parameter("deposit_count", total)
+	if total > 0:
+		var prints := rig.wear.prints.duplicate()
+		var seconds := rig.wear.print_ages.duplicate()
+		prints.resize(Rig2D.BodyWear.PRINT_LIMIT)
+		seconds.resize(Rig2D.BodyWear.PRINT_LIMIT)
+		surface.set_shader_parameter("deposits", prints)
+		surface.set_shader_parameter("deposit_age", seconds)
+		var runs := rig.wear.print_runs.duplicate()
+		runs.resize(Rig2D.BodyWear.PRINT_LIMIT)
+		surface.set_shader_parameter("deposit_run", runs)
 	var run := rig.wear.blood if gore else Vector4.ZERO
 	surface.set_shader_parameter("spill", run)
 	surface.set_shader_parameter("spill_wet", clampf(rig.bleed * 1.8, 0.0, 1.0))
 	if cloth_mat != null:
 		cloth_mat.set_shader_parameter("soak", Vector4(maxf(run.z, rig.smear * 0.42 if gore else 0.0), maxf(run.w * 0.8, rig.smear * 0.7 if gore else 0.0), run.y, float(int(rig.face.get("texture_seed", 0)) % 43)))
+		cloth_mat.set_shader_parameter("blood_side", Effects.sides(rig).x)
 
 
 ## O golpe chega medido no esqueleto da luta; aqui vira um ponto no molde.
 func _press_point(events: Array, index: int) -> Vector4:
+	_wave = Vector4.ZERO
+	_stroke = Vector4.ZERO
+	_deep_wave = Vector4.ZERO
 	if index < 0 or AppSettings.reduce_motion:
 		return Vector4.ZERO
 	var d := HumanData.get_one()
@@ -771,24 +1278,41 @@ func _press_point(events: Array, index: int) -> Vector4:
 		if hit.kind != "hit" or int(hit.get("side", -1)) != index or not hit.has("local"):
 			continue
 		var pt: Vector2 = hit.local
+		var zone := String(hit.get("z", ""))
+		# A direção é local ao alvo. Limitar à superfície do molde
+		# mantém o centro junto à pele nos golpes tangenciais.
+		var direction := clampf(pt.x * 2.4,-1.,1.)
 		var lead := rig.dir if rig.lead() == "n" else -rig.dir
 		var leg := "l-" if lead > 0.0 else "r-"
 		var spot := Vector3.ZERO
-		match String(hit.get("z", "")):
-			"head":
-				spot = Vector3(0.7 + pt.x * 2.0, 7.25 + pt.y * 2.0, rig.dir * 0.4)
-			"body":
-				spot = Vector3(0.2 + pt.x * 2.2, 3.4 + pt.y * 2.1, rig.dir * 0.5)
+		var flank := float(hit.get("flank",rig.dir))
+		var arc := float(hit.get("arc",0.))
+		match zone:
+			"head", "body":
+				spot = Tissue.surface(zone,pt,flank,arc)
 			"leg", "calf":
 				var up := String(hit.z) == "leg"
 				var a := _j(d, d.joints, leg + ("upper-leg" if up else "knee"))
 				var b := _j(d, d.joints, leg + ("knee" if up else "ankle"))
-				spot = a.lerp(b, 0.62 if up else 0.45) + Vector3(pt.x * 2.2, pt.y * 2.0, lead * 0.5)
+				var along := clampf((.70 if up else .50) - pt.y*.55,.13,.92)
+				spot = a.lerp(b, along) + Vector3(direction*(.60 if up else .32),0.,lead*(.51 if up else .35))
 			_:
 				continue
-		var power := clampf(float(hit.pw), 0.0, 1.37)
-		var t := float(hit.t)
-		# Compressão curta seguida por uma recuperação menor em sentido oposto.
-		var response := (1.0 - smoothstep(0.007, 0.071, t)) - 0.21 * exp(-pow((t - 0.078) / 0.024, 2))
-		return Vector4(spot.x, spot.y, spot.z, power * response)
+		var stamp := Tissue.contact(hit.t,hit.pw,hit.get("impact_kind",""),hit.get("tool",""),rig.boxing)
+		var pulse := Tissue.pulse(zone,float(hit.t),hit.pw * stamp.x,_padding,float(rig.face.get("muscle",.5)))
+		if pulse == Vector4.ZERO:
+			continue
+		# A componente tangente desliza pela pele. O braço da elipse
+		# acompanha a trajetória, o lado se mantém mesmo no contracampo.
+		var rise := float(hit.get("rise",-float(hit.get("slope",0.))))
+		var tangent := Vector3(.46 * arc,rise,-flank * (.24 + .66*arc)).normalized()
+		spot += tangent * stamp.y
+		_stroke = Vector4(tangent.x,tangent.y,tangent.z,stamp.z)
+		pulse.y /= stamp.w*stamp.w
+		pulse.w *= stamp.w
+		_wave = pulse
+		var loaded := _brace[(0 if spot.z > 0. else 1) + (0 if zone == "body" else 2)]
+		_deep_wave = Tissue.deep_pulse(zone,hit.t,hit.pw*stamp.x,_padding,
+			float(rig.face.get("muscle",.5)),loaded)
+		return Vector4(spot.x,spot.y,spot.z,pulse.x)
 	return Vector4.ZERO

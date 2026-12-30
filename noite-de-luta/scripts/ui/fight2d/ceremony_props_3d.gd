@@ -48,6 +48,28 @@ func _word(label: Label3D, text: String, height: float, y: float, ink: Color) ->
 	add_child(label)
 
 
+## Cantos chanfrados na frente e no verso. Cada faixa acompanha o giro
+## das mãos e tem espessura para continuar legível na câmera lateral.
+func _sign_face(w: float, h: float, z: float, rim: float, ink: Material) -> void:
+	var ring := PackedVector3Array([
+		Vector3(-w+rim,h,z),Vector3(w-rim,h,z),Vector3(w,h-rim,z),Vector3(w,-h+rim,z),
+		Vector3(w-rim,-h,z),Vector3(-w+rim,-h,z),Vector3(-w,-h+rim,z),Vector3(-w,h-rim,z)])
+	var v := PackedVector3Array()
+	for i in ring.size():
+		var a := ring[i]
+		var b := ring[(i+1)%8]
+		var dz := Vector3.BACK * (0.086 if z < 0.01 else 0.024)
+		v.append_array([Vector3(0,0,z),a,b,a,a-dz,b,b,a-dz,b-dz])
+		if z < 0.01:
+			v.append_array([Vector3(0,0,z)-dz,b-dz,a-dz])
+	var mesh := ArrayMesh.new()
+	var data := []
+	data.resize(Mesh.ARRAY_MAX)
+	data[Mesh.ARRAY_VERTEX] = v
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+	_piece(_frame,mesh,ink,Vector3.ZERO)
+
+
 func prepare(color: Color) -> void:
 	_frame = Node3D.new()
 	add_child(_frame)
@@ -55,11 +77,14 @@ func prepare(color: Color) -> void:
 	_empty = _finish(Color("#464B55"), true)
 	var dark := _finish(Color("#101521"),true)
 	var ink := _finish(color,true)
-	_box(_frame, Vector3(2.22,1.63,0.073), _tint, Vector3.ZERO)
-	_box(_frame, Vector3(2.13,1.54,0.027), dark, Vector3(0,0,0.047))
-	_box(_frame, Vector3(2.13,0.35,0.023), ink, Vector3(0,0.593,0.070))
-	_word(Label3D.new(),I18n.t("ROUND"),0.29,0.59,OrgLook.ink_on(color))
-	_word(number,"",1.16,-0.124,Color.WHITE)
+	_sign_face(1.11,0.882,0.0,0.265,_tint)
+	_sign_face(1.066,0.839,0.018,0.243,ink)
+	_sign_face(0.993,0.78,0.037,0.216,dark)
+	_box(_frame, Vector3(1.58,0.292,0.023), ink, Vector3(0,0.644,0.055))
+	_word(Label3D.new(),I18n.t("ROUND"),0.27,0.647,OrgLook.ink_on(color))
+	_word(number,"",1.22,-0.067,Color.WHITE)
+	for sd in [-1.,1.]:
+		_box(_frame,Vector3(0.073,0.59,0.016),ink,Vector3(0.94*sd,-0.06,0.05))
 
 
 func hold(pair: Dictionary, n: int, total: int) -> void:
@@ -75,8 +100,8 @@ func hold(pair: Dictionary, n: int, total: int) -> void:
 	var front := right.cross(Vector3.UP).normalized()
 	var upright := front.cross(right)
 	basis = Basis(right,upright,front)
-	position = (a+b)*0.5 + upright*0.48 + front*0.071
-	_frame.scale.x = clampf((a.distance_to(b) + 0.31)/2.22,0.85,1.63)
+	position = (a+b)*0.5 + upright*0.446 + front*0.235
+	_frame.scale.x = clampf((a.distance_to(b) + 0.31)/2.22,0.96,1.22)
 	if _used == n and _total == total:
 		return
 	number.text = str(n)

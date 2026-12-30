@@ -64,7 +64,7 @@ func refresh() -> void:
 			refresh()))
 	else:
 		detail.add_child(Kit.line(I18n.t("UNIVERSO ALTERNATIVO"), 20))
-		detail.add_child(UIKit.label(I18n.t("AFC, SCL e KAI lideram o circuito mundial."), "Small", true))
+		detail.add_child(UIKit.label(I18n.t("VANTA, SCL e KAI lideram o circuito mundial."), "Small", true))
 	bottom.add_child(detail)
 	c.add_child(Kit.panel(bottom, Kit.PANEL, 20))
 	if _real:
@@ -102,7 +102,7 @@ func _select_role() -> void:
 func _setup_details(c: VBoxContainer) -> void:
 	var pres := _role == "presidente"
 	if pres and (not _real or Promotions.licensed()):
-		c.add_child(UIKit.segment([["ufc", I18n.t("Comandar o UFC") if _real else I18n.t("Comandar a AFC")], ["nova", I18n.t("Criar uma organização")]], "ufc" if _ufc else "nova", func(k: String):
+		c.add_child(UIKit.segment([["ufc", I18n.t("Comandar o UFC") if _real else I18n.t("Comandar a VANTA")], ["nova", I18n.t("Criar uma organização")]], "ufc" if _ufc else "nova", func(k: String):
 			_ufc = k == "ufc"
 			_funds = 1
 			refresh()))

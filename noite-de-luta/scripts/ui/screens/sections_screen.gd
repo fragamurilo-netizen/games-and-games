@@ -365,20 +365,21 @@ func _build_sections(w: GameWorld) -> void:
 		["hash", "Fighter Stats", _go.bind("fighter_stats"), I18n.t("Os números de cada lutador e o frente a frente")],
 		["glove", I18n.t("Academias"), _go.bind("academias"), I18n.t("Equipes, elencos e próximos combates")],
 		["globe", "Circuito mundial", _go.bind("circuito"), "Cards, chaves e disputas de cinturão"],
-		["news", I18n.t("Combate"), _go.bind("combate"), I18n.t("Capa, notícias, matérias e peso por peso")],
+		["news", I18n.t("Combate"), _go.bind("combate"), I18n.t("Notícias, entrevistas, fotos, vídeos e peso por peso")],
 		["play", "CagePulse TV", _go.bind("highlights"), I18n.t("Melhores momentos, eventos e especiais")],
 		["list", I18n.t("Resultados"), _go.bind("results"), I18n.t("Os cards das últimas semanas, luta a luta")],
 		["bolt", I18n.t("Rivalidades"), _go.bind("rivalidade"), I18n.t("Quem não se suporta, e por quê")],
 		["trophy", I18n.t("Legado"), _go.bind("legacy"), I18n.t("Prêmios do ano, Hall da Fama e recordes")],
 		["book", I18n.t("História da liga"), _go.bind("history"), I18n.t("Campeões de cada categoria desde 1993")],
-		["globe", I18n.t("Organizações"), _go.bind("competicao"), I18n.t("Circuitos, promoções e os cinturões de cada casa")],
+		["users", I18n.t("Elencos das organizações"), _go.bind("elencos"), I18n.t("Principais nomes, promessas e quem dá para assinar")],
+		["globe", I18n.t("Organizações do mundo"), _go.bind("competicao"), I18n.t("Eventos, radar de atletas, estatísticas e vídeos por liga")],
 	]
 	if not pres:
 		league.insert(3, ["belt", I18n.t("Cinturões"), _go.bind("titles"), I18n.t("O campeão de cada categoria e a linhagem")])
 	else:
 		league.insert(3, ["card", I18n.t("Eventos"), UIManager.switch_area.bind("events")])
 	if MirrorWorld.is_mirror(w):
-		league.push_front(["users", "Elenco da AFC", UIManager.push.bind("ufc_roster", {"career":true}), "Contratos, ranking e agenda"])
+		league.push_front(["users", "Elenco da VANTA", UIManager.push.bind("ufc_roster", {"career":true}), "Contratos, ranking e agenda"])
 	elif w.plays_ufc() or (Promotions.licensed() and Promotions.ready(w)):
 		league.push_front(["users", "Elenco do UFC", UIManager.push.bind("ufc_roster", {"career":true}), "Contratos, ranking e agenda"])
 	if athlete:
@@ -394,6 +395,8 @@ func _build_sections(w: GameWorld) -> void:
 			sports.append(item)
 	var tools := [
 		["gear", I18n.t("Opções"), _go.bind("settings"), I18n.t("Imagem, som e carreira")],
+		["down", I18n.t("Mods"), _go.bind("mods"), I18n.t("Baixar pacotes de nomes e imagens")],
+		["chart", I18n.t("Laboratório"), _go.bind("laboratorio"), I18n.t("Teste do aparelho e ajustes da luta 3D")],
 		["info", I18n.t("Créditos e licenças"), _go.bind("licenses")],
 	]
 	var name := I18n.t("Meu atleta") if athlete else (I18n.t("Organização") if pres else I18n.t("Minha academia"))

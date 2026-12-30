@@ -66,6 +66,9 @@ static func sender(w: GameWorld, d: Dictionary) -> String:
 			return "Assessoria"
 		"crise":
 			return "Assessoria de imprensa"
+		"pedido":
+			var who := w.fighter(int(d["f"]))
+			return who.display_name() if who != null else "Atleta"
 		"liga":
 			return Leagues.name_of(String((d.get("a", {}) as Dictionary).get("o", "vfl")))
 		"casa":
@@ -100,6 +103,8 @@ static func resolve(w: GameWorld, id: int, choice: int) -> String:
 	var f := w.fighter(int(d["f"]))
 	if int(d["f"]) >= 0 and (f == null or f.retired):
 		return ""
+	if choice < 0:
+		d["auto"] = true
 	return _apply(w, d, i, f)
 
 
@@ -125,6 +130,8 @@ static func _apply(w: GameWorld, d: Dictionary, i: int, f: Fighter) -> String:
 			return Houses.apply_choice(w, f, d, i)
 		"crise":
 			return Social.apply_choice(w, f, d, i)
+		"pedido":
+			return Pedidos.apply_choice(w, f, d, i)
 	return ""
 
 
@@ -135,7 +142,9 @@ static func week(w: GameWorld) -> void:
 		var fid := int(d["f"])
 		if fid >= 0:
 			var f := w.fighter(fid)
-			if f == null or f.retired or not w.is_user_fighter(f):
+			# O presidente não tem equipe: os pedidos vêm dos nomes do elenco da liga.
+			var mine := f != null and (w.is_user_fighter(f) or (w.is_president() and String(d["k"]) == "pedido" and Org.eligible(w, f)))
+			if f == null or f.retired or not mine:
 				w.decisions.erase(d)
 				continue
 		if int(d["due"]) < w.week:

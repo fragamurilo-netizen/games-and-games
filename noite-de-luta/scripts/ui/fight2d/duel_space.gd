@@ -12,6 +12,8 @@ const PREFERENCE := {
 }
 
 var preferred := Vector2.ZERO
+## Diferença útil de um braço. Cada U representa cerca de 22 cm.
+var reach_edge := Vector2.ZERO
 var reading := Vector2.ZERO
 var mobility := Vector2.ONE
 var alert := Vector2.ZERO
@@ -24,6 +26,9 @@ var entry := 0.8
 var miss_gap := 0.0
 var evasion := 0.0
 var reaction := 0.0
+## Arco livre na medição e ângulo de saída depois do golpe, em U.
+var measure := false
+var exit_lane := 0.0
 
 
 func configure(rigs: Array, fighters: Array) -> void:
@@ -32,11 +37,21 @@ func configure(rigs: Array, fighters: Array) -> void:
 		var f: Fighter = fighters[i]
 		var other: Fighter = fighters[1 - i]
 		var reach := clampf(float(f.reach_cm - other.reach_cm) / 23.0, -1.0, 1.0)
+		reach_edge[i] = clampf(float(f.reach_cm - other.reach_cm) / 44.0, -0.55, 0.55)
 		var reach_skill := float(r.manner.get("range", 0.0))
 		var entries := float(r.manner.get("level_change", 0.0))
 		preferred[i] = clampf(float(PREFERENCE.get(r.family(), 0.0)) + 0.28 * reach + 0.10 * reach_skill - 0.09 * entries, -0.56, 0.56)
 		reading[i] = clampf(0.34 + 0.18 * float(r.manner.get("read", 0.0)) + 0.006 * (f.a("qi") - 50.0), 0.10, 0.90)
 	reset()
+
+
+## Medir com a mão da frente exige mais passo de quem tem braço curto.
+## Com o rival já à distância da luva freia antes e cede à ameaça.
+func measure_step(i: int, forward: float, retreat: float, gap: float, middle: float) -> float:
+	var clear := smoothstep(-0.95, 1.02, gap - middle - reach_edge[i])
+	var approach := (0.63 - 0.42 * reach_edge[i]) * lerpf(0.26, 1.16, clear)
+	var give := (0.37 + 0.24 * reach_edge[1-i]) * lerpf(1.32, 0.62, clear)
+	return (approach * forward - give * retreat) * lerpf(0.55, 1.0, mobility[i])
 
 
 func reset() -> void:
@@ -53,6 +68,8 @@ func _clear_entry() -> void:
 	miss_gap = 0.0
 	evasion = 0.0
 	reaction = 0.0
+	measure = false
+	exit_lane = 0.0
 
 
 ## Memória curta de perigo. Só se registra no instante em que o placar
@@ -117,6 +134,10 @@ func plan(b: Dictionary, rigs: Array, fuel: Array, hurt: Array) -> void:
 	# Na grade o recuo vira pivô. Quando a saída está fechada, o atleta
 	# acompanha o rival com passos curtos sem atravessar a grade.
 	goal.z = clampf(0.28 * border * mobility[d] - 0.22 * edge + 0.24 * (mobility[d] - 1.0) - (0.19 * absf(pressure) if cutting else 0.0), -0.34, 0.38)
+	# O adversário mais curto tenta ganhar a lateral da mão da frente.
+	# Em bases opostas há mais espaço para disputar o pé de fora.
+	var open_guard: bool = rigs[m].southpaw != rigs[d].southpaw
+	goal.z += maxf(0.0, reach_edge[m]) * (0.31 if open_guard else 0.19) * mobility[d] * (1.0 - border)
 	if b.get("type") not in ["golpe", "finta"]:
 		return
 	var a := clampi(int(b.get("side", 0)), 0, 1)
@@ -125,10 +146,22 @@ func plan(b: Dictionary, rigs: Array, fuel: Array, hurt: Array) -> void:
 	# Quem intercepta deixa que a entrada do adversário cubra parte do
 	# trajeto. Um alvo preso à grade nunca é puxado para o golpe.
 	var trapped := smoothstep(0.48, 0.86, space if a == 0 else -space)
-	entry = clampf(0.8 + 0.12 * pressure * (1.0 if a == 0 else -1.0) + 0.07 * (mobility[a] - mobility[opponent]), 0.63, 0.93)
+	entry = clampf(0.8 - 0.095 * reach_edge[a] + 0.12 * pressure * (1.0 if a == 0 else -1.0) + 0.07 * (mobility[a] - mobility[opponent]), 0.63, 0.93)
 	if intercept:
 		entry = clampf(0.51 + 0.18 * (1.0 - mobility[opponent]), 0.48, 0.69)
 	entry = lerpf(entry, 1.0, trapped)
+	measure = b.get("type")=="finta" and b.get("measure",false)
+	# O lado da saída é o da disputa de espaço. A mão que pressiona
+	# faz um corte mais curto. Quem circula abre a linha e repõe a
+	# base fora do alcance, especialmente em guarda oposta.
+	var bearing := float(b.get("lane",0.0))
+	var outside := float(b.get("angle",0.0))*(1.0 if a==0 else -1.0)
+	var wing := signf(bearing) if absf(bearing)>0.04 else signf(outside)
+	var turn := 0.24 if cutting else (0.48 if pursuing else 0.63)
+	turn *= clampf(1.0+0.32*outside+0.23*preferred[a],0.56,1.25)
+	if open_guard:
+		turn *= 1.13
+	exit_lane = wing*turn*mobility[a]*(1.0-0.42*trapped)
 	if b.get("type") == "finta":
 		entry = 1.0 if b.get("ok", false) else lerpf(0.76, 1.0, trapped)
 		miss_gap = 0.23 * mobility[opponent] * (1.0 - trapped) if b.get("ok", false) else 0.0
@@ -142,6 +175,11 @@ func plan(b: Dictionary, rigs: Array, fuel: Array, hurt: Array) -> void:
 	if defense in ["back", "legback"]:
 		entry = 1.0
 		miss_gap = (0.45 if defense == "back" else 0.25) * freedom * (1.0 - trapped)
+		if b.get("step_back",false):
+			# A faixa longa já desloca os dois. Quem deu o passo
+			# para sair da linha conserva esse ganho na recomposição.
+			miss_gap += 0.36*freedom*(1.0-trapped)
+			exit_lane *= 0.69
 	if defense not in ["slip", "roll", "duck", "lean", "esquiva", "back"]:
 		return
 	var lane := float(b.get("lane", 0.0))

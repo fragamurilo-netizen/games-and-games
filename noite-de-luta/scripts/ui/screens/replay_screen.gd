@@ -1,6 +1,8 @@
 extends BaseScreen
 static var _studio_runtime: GDScript
 ## A transmissão roda as ações arquivadas sem voltar a simular a luta.
+const Recording := preload("res://scripts/systems/bout_recording.gd")
+const Review := preload("res://scripts/ui/components/tape_review.gd")
 const Reel := preload("res://scripts/systems/fight_reel.gd")
 const TV := preload("res://scripts/ui/cagepulse_tv.gd")
 const Special := preload("res://scripts/systems/tv_specials.gd")
@@ -8,8 +10,8 @@ const Theater := preload("res://scripts/ui/components/fight_theater.gd")
 const BREAK_S := 3.0
 ## Velocidades do botão, em ordem de toque. 1× é o ritmo real da luta (antes 0,82×, o mais
 ## lento da tela de luta, e o replay parecia arrastado).
-const SPEEDS: Array[float] = [1.0, 2.0, 0.5]
-const SPEED_LABELS := ["1×", "2×", "0,5×"]
+const SPEEDS: Array[float] = [1.0, 2.0, 0.5, 0.25]
+const SPEED_LABELS := ["1×", "2×", "0,5×", "0,25×"]
 ## O lance que fecha o recorte, quando é grande (knockdown, nocaute, finalização encaixada,
 ## golpe que balança), passa em câmera lenta, como na reprise da TV. O resto corre no ritmo.
 const CLIMAX_MIN := 3.4
@@ -32,9 +34,13 @@ var _display: Control
 var _index := 0
 var _pending: Array
 var _pause := false
+const ANGLES := ["Transmissão", "Lateral", "De cima", "Detalhe"]
+var _angle := 0
+var _angle_button: Button
 var _speed := 0
 var _climax := false
 var _armed := false
+var _seeking := false
 var _done := false
 var _gap := 0.0
 var _clock_action := -1
@@ -77,12 +83,27 @@ func setup(p: Dictionary) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not preload("res://scripts/ui/pc_controls.gd").enabled() or not is_instance_valid(_stage) or UIManager.current() != self or UIManager.has_modal():
+	if not is_instance_valid(_stage) or UIManager.current() != self or UIManager.has_modal():
+		return
+	if event is InputEventJoypadButton and event.pressed:
+		match event.button_index:
+			JOY_BUTTON_START: _toggle_play()
+			JOY_BUTTON_LEFT_SHOULDER: _step(-1)
+			JOY_BUTTON_RIGHT_SHOULDER: _step(1)
+			JOY_BUTTON_Y: _cycle_speed()
+			JOY_BUTTON_BACK: _cycle_angle()
+			JOY_BUTTON_X: _set_cinema(not _cinema)
+			_: return
+		_sync_cinema()
+		get_viewport().set_input_as_handled()
+		return
+	if not preload("res://scripts/ui/pc_controls.gd").enabled():
 		return
 	if not event is InputEventKey or not event.pressed or event.echo or event.alt_pressed or event.is_command_or_control_pressed():
 		return
 	match event.keycode:
 		KEY_SPACE: _toggle_play()
+		KEY_C: _cycle_angle()
 		KEY_LEFT: _step(-1)
 		KEY_RIGHT: _step(1)
 		_: return
@@ -91,7 +112,9 @@ func _input(event: InputEvent) -> void:
 
 func _motion(on: bool) -> void:
 	_stage.set_process(on)
-	if _display != _stage:
+	if _display is FightView3D:
+		(_display as FightView3D).play_motion(on)
+	elif _display != _stage:
 		_display.set_process(on)
 
 
@@ -185,10 +208,16 @@ func refresh() -> void:
 	_summary.visible = false
 	details.add_child(_summary)
 	details.add_child(_controls())
+	if params.get("view", AppSettings.fight_view) == "octagon3d":
+		_angle_button = UIKit.button(_angle_text(), "GhostButton", _cycle_angle)
+		_angle_button.tooltip_text = I18n.t("Mudar câmera") + "  ·  C / Back"
+		details.add_child(_angle_button)
+	if _b.result.has("tape"):
+		details.add_child(UIKit.button(I18n.t("Leitura da luta"), "GhostButton", _review, "tactics"))
 	if not params.has("tv_world"):
 		_connections(details, w, ev)
 	else:
-		details.add_child(UIKit.button("Voltar ao especial", "GhostButton", UIManager.back, "trophy"))
+		details.add_child(UIKit.button(I18n.t("Voltar ao resultado" if params.has("exhibition") else "Voltar ao especial"), "GhostButton", UIManager.back, "trophy"))
 	_numbers = UIKit.vbox(UITokens.S2)
 	_numbers.visible = false
 	details.add_child(_numbers)
@@ -258,9 +287,12 @@ func _sync_cinema() -> void:
 	var edge := Theater.spread(_sheet, true) if on else Rect2()
 	_stage.set_theater(on, AppSettings.theater_score, edge.position)
 	if on:
-		_theater.set_buttons([["prev", "", "Anterior"], ["toggle", "", I18n.t("Continuar") if _pause else I18n.t("Pausar")],
+		var commands := [["prev", "", "Anterior"], ["toggle", "", I18n.t("Continuar") if _pause else I18n.t("Pausar")],
 			["next", "", "Próximo"], ["speed", "", SPEED_LABELS[_speed]],
-			["score", "", "Placar"], ["exit", "", "Painéis"]])
+			["score", "", "Placar"], ["exit", "", "Painéis"]]
+		if _display is FightView3D:
+			commands.insert(4, ["angle", "", I18n.t(ANGLES[_angle])])
+		_theater.set_buttons(commands)
 		_theater.button("prev").disabled = _prev.disabled
 		_theater.button("next").disabled = _next.disabled
 		_theater.pin(_pause)
@@ -280,6 +312,7 @@ func _theater_action(command: String) -> void:
 		"speed":
 			_cycle_speed()
 			_sync_cinema()
+		"angle": _cycle_angle()
 		"score":
 			AppSettings.theater_score = not AppSettings.theater_score
 			AppSettings.save_settings()
@@ -289,6 +322,20 @@ func _theater_action(command: String) -> void:
 			return
 	if is_instance_valid(_theater):
 		_theater.wake()
+
+
+func _angle_text() -> String:
+	return I18n.t("Câmera") + "   ·   " + I18n.t(ANGLES[_angle])
+
+
+func _cycle_angle() -> void:
+	if not _display is FightView3D:
+		return
+	_angle = (_angle + 1) % ANGLES.size()
+	_display.archive_camera(_angle)
+	_angle_button.text = _angle_text()
+	if _cinema:
+		_sync_cinema()
 
 
 func _cycle_speed() -> void:
@@ -360,6 +407,9 @@ func _stats() -> void:
 	var totals: Array = _b.result.get("stats", [])
 	if totals.size() != 2 or not (totals[0] is Dictionary and totals[1] is Dictionary):
 		return
+	var cards: Array = _b.result.get("rcards", [])
+	if cards.size() == 3 and not cards[0].is_empty():
+		_numbers.add_child(FightHud.cards_table(FightHud.judge_names(_b), cards, _b.rounds))
 	_numbers.add_child(UIKit.section_header("A luta em números"))
 	for line: Array in [["sig_land", "Significativos"], ["kd", "Knockdowns"], ["td", "Quedas"], ["sub_att", "Finalizações tentadas"]]:
 		var a := int(totals[0].get(line[0], 0))
@@ -436,7 +486,7 @@ func _next_clip() -> int:
 
 
 func _update_controls() -> void:
-	var action := I18n.t("Continuar") if _pause else I18n.t("Pausar")
+	var action := I18n.t("Seguir") if _pause else I18n.t("Pausar")
 	_toggle.text = (I18n.t("Rever") if _done else action).to_upper()
 	_toggle.tooltip_text = _toggle.text
 	_prev.disabled = _index == 0 and _cursor == 0
@@ -446,7 +496,26 @@ func _update_controls() -> void:
 	_round_label.text = "R%d" % int(_b.reel[_index][0])
 
 
-func _play(index: int) -> void:
+func _review() -> void:
+	var viewer := Review.new()
+	if not viewer.setup(Recording.unpack(_b.result.get("tape")), Recording.fighters(world(), _b), _seek_recording):
+		viewer.free()
+		UIManager.toast(I18n.t("Luta sem gravação"))
+		return
+	if not _done and not _pause:
+		_toggle_play()
+	UIManager.show_modal(viewer, true)
+
+
+func _seek_recording(r: int, sequence: Array) -> void:
+	for j in _b.reel.size():
+		if int(_b.reel[j][0]) == r:
+			_play(j, sequence)
+			return
+
+
+func _play(index: int, sequence: Array = []) -> void:
+	_seeking = not sequence.is_empty()
 	_index = index
 	_clock_action = -1
 	scroll().scroll_vertical = 0
@@ -460,8 +529,9 @@ func _play(index: int) -> void:
 	var w := world()
 	if not params.has("tv_world"):
 		TV.remember(w, _b, index, _lineup)
-	var fa := w.fighter(_b.a)
-	var fb := w.fighter(_b.b)
+	var pair := Recording.fighters(w, _b)
+	var fa := pair[0]
+	var fb := pair[1]
 	UIKit.clear(_slot)
 	if _cinema:
 		UIKit.clear(_sheet)
@@ -470,11 +540,13 @@ func _play(index: int) -> void:
 	_stage.setup(w, fa, fb)
 	_stage.set_weigh(_b.weigh)
 	_stage.set_event(w, w.event(_b.event_id))
+	_stage.bout_info["div"] = Matchmaker.division_name(_b.division)
 	_crowd()
 	_display = _stage
-	if AppSettings.fight_view == "octagon3d":
+	if params.get("view", AppSettings.fight_view) == "octagon3d":
 		var view := FightView3D.new()
 		view.setup(_stage, _stage._org, _stage.logo)
+		view.archive_camera(_angle)
 		_display = view
 	_stage.archive_clip = true
 	_stage.intro = false
@@ -483,11 +555,11 @@ func _play(index: int) -> void:
 	_armed = false
 	_stage.time_scale = _rate()
 	_stage.set_scorebug({"a": fa.short_name().to_upper(), "b": fb.short_name().to_upper(),
-		"ta": "", "tb": "", "title": TV.NAME.to_upper(), "rounds": _b.rounds})
+		"ta": "", "tb": "", "title": I18n.t(_stage.bout_info.div).to_upper(), "rounds": _b.rounds})
 	_mount()
-	_pending = Reel.unpack(_b.reel[index])
+	_pending = Reel.unpack(_b.reel[index]) if sequence.is_empty() else sequence
 	# Lances muito antes do principal ficam de fora: o recorte começa perto da jogada.
-	while _pending.size() > 2 and float(_pending.back().t) - float(_pending.front().t) > LEAD_S:
+	while sequence.is_empty() and _pending.size() > 2 and float(_pending.back().t) - float(_pending.front().t) > LEAD_S:
 		_pending.pop_front()
 	var first: Dictionary = _pending.front()
 	_stage.bug.r = int(first.r)
@@ -499,7 +571,7 @@ func _play(index: int) -> void:
 func _feed() -> void:
 	_stage.add_beat(_pending.pop_front())
 	# A câmera lenta espera o lance anterior terminar: só vale quando o último entra em cena.
-	_armed = _pending.is_empty() and Reel.climax(_b.reel[_index]) >= CLIMAX_MIN
+	_armed = not _seeking and _pending.is_empty() and Reel.climax(_b.reel[_index]) >= CLIMAX_MIN
 
 
 func _process(delta: float) -> void:
@@ -534,6 +606,12 @@ func _process(delta: float) -> void:
 		_stage.time_scale = _rate()
 	_gap += delta
 	if _gap < GAP_S:
+		return
+	if _seeking:
+		# O lance escolhido termina na recuperação, sem saltar ao próximo
+		# destaque nem revelar o resultado final automaticamente.
+		_seeking = false
+		_toggle_play()
 		return
 	var next := _next_clip()
 	if next >= 0:

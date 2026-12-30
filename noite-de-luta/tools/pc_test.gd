@@ -85,7 +85,7 @@ func _start() -> void:
 		create.refresh()
 		await _frames(6)
 		_check(create.get("_real") == AppSettings.world_real, "Universo escolhido em Opções")
-		await _shot("AFC-PC")
+		await _shot("VANTA-PC")
 		create.set("_real", true)
 		create.refresh()
 		await _frames(6)

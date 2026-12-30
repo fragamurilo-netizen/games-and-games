@@ -1,4 +1,5 @@
 extends BaseScreen
+const TriviaKit := preload("res://scripts/ui/components/trivia_kit.gd")
 const ArchiveRoutes := preload("res://scripts/ui/components/archive_routes.gd")
 ## Legado da liga: os prêmios de cada ano, o Hall da Fama e os recordes. É a memória do mundo:
 ## quem marcou época continua aqui depois de aposentado.
@@ -22,7 +23,7 @@ func refresh() -> void:
 	screen_subtitle = w.league_name()
 	UIManager.refresh_chrome()
 	var c := reset()
-	sections([["premios", "Prêmios"], ["hall", "Hall da Fama"], ["recordes", "Recordes"]], _tab, func(k: String):
+	sections([["premios", "Prêmios"], ["hall", "Hall da Fama"], ["recordes", "Recordes"], ["curiosidades", "Curiosidades"]], _tab, func(k: String):
 		_tab = k
 		refresh())
 	match _tab:
@@ -30,6 +31,8 @@ func refresh() -> void:
 			_hall(w, c)
 		"recordes":
 			_records(w, c)
+		"curiosidades":
+			_almanac(w, c)
 		_:
 			_awards(w, c)
 
@@ -156,7 +159,7 @@ func _hall(w: GameWorld, c: VBoxContainer) -> void:
 				c.add_child(UIKit.menu_row("user", h.name, caption, ArchiveRoutes.named.bind(h.name, caption)))
 				continue
 			var fid := f.id
-			c.add_child(FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": fid}), caption, UIColors.GOLD, Matchmaker.division_short(String(h["div"]))))
+			c.add_child(FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": fid}), caption, UIColors.GOLD, Matchmaker.division_short(String(h["div"])), LegendArt.badge(w, f)))
 	_hall_watch(w, c)
 
 
@@ -195,6 +198,16 @@ func _records(w: GameWorld, c: VBoxContainer) -> void:
 		return
 	for r: Dictionary in recs:
 		c.add_child(_record_card(w, r))
+	columnize(c, 1, 2)
+
+
+func _almanac(w: GameWorld, c: VBoxContainer) -> void:
+	var cards := TriviaKit.almanac(w)
+	if UILayout.columns_for(content_width(), 2) <= 1:
+		UIKit.fill_rows(c, cards.size(), func(i: int) -> Control: return cards[i], cards.size() if int(get_meta(&"scroll_y", 0)) > 200 else 3, 3)
+		return
+	for card: Control in cards:
+		c.add_child(card)
 	columnize(c, 1, 2)
 
 

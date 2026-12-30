@@ -3,6 +3,8 @@ extends RefCounted
 ## fica em pixels da imagem, independente do zoom e da orientação da tela.
 ## Não há identificação, nem estimativa de altura, peso ou atributos esportivos.
 
+const Source := preload("res://scripts/generation/photo_source.gd")
+const Calibration := preload("res://scripts/generation/photo_calibration.gd")
 const Profile := preload("res://scripts/generation/profile_guides.gd")
 var profile := false
 const HEAD := ["Têmporas", "Mandíbula", "Topo e queixo", "Pupilas", "Nariz", "Boca",
@@ -783,7 +785,10 @@ func styling(female: bool) -> Dictionary:
 
 ## Consolida somente fotos válidas da mesma sessão. As cores só entram
 ## quando o jogador seleciona uma amostra em uma ou mais referências.
-static func combine(models: Array, f: Fighter, power: float, w: GameWorld = null, style_keys: Dictionary = {}) -> Dictionary:
+static func combine(models: Array, f: Fighter, power: float, w: GameWorld = null, style_keys: Dictionary = {}, fine := false) -> Dictionary:
+	if Source.static_only(w, f):
+		return {"changes":{}, "styles":{}, "disagree":[], "count":0, "axes":0, "calibration":{}}
+	var accepted := []
 	var values := {}
 	var weights := {}
 	var colors := {}
@@ -799,7 +804,11 @@ static func combine(models: Array, f: Fighter, power: float, w: GameWorld = null
 		full = model.body
 		seen[model.fingerprint] = true
 		scores.append(review.score)
+		accepted.append(model)
 		var axes: Dictionary = model.targets()
+		if fine and model.profile:
+			# O queixo lateral marca projeção, nunca altura.
+			axes.erase("chin")
 		for key: String in axes:
 			if not values.has(key):
 				values[key] = []
@@ -825,7 +834,8 @@ static func combine(models: Array, f: Fighter, power: float, w: GameWorld = null
 			for channel in 3:
 				colors[i][channel].append(c[channel])
 			colors[i][3].append(review.score)
-	var dna := VisualIdentity.resolve(f.face_seed, f.look if full else RealPhotos.portrait_look(f, w))
+	var look := f.look if full else RealPhotos.portrait_look(f, w)
+	var dna := VisualIdentity.resolve(int(look.get("semente", f.face_seed)), look)
 	var out := {}
 	for key: String in values:
 		var target := consensus(values[key], weights[key])
@@ -850,8 +860,9 @@ static func combine(models: Array, f: Fighter, power: float, w: GameWorld = null
 				styles[key] = option
 		if style_keys.get(key, false):
 			out[key] = styles[key]
-	return {"changes": out, "styles": styles, "disagree": conflicts, "count": scores.size(), "axes": values.size()}
+	var report := Calibration.fit(accepted, out, f, w, clampf(power, 0.0, 1.0), consensus) if fine else {}
+	return {"changes": out, "styles": styles, "disagree": conflicts, "count": scores.size(), "axes": values.size(), "calibration":report}
 
 
 func propose(f: Fighter, power: float, w: GameWorld = null) -> Dictionary:
-	return combine([self], f, power, w).changes
+	return combine([self], f, power, w, {}, w != null).changes

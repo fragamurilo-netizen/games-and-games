@@ -38,12 +38,17 @@ static var lang: String = ""
 ## Nome real da organização de topo (UFC, licenciado). Desligado: a Liga Global de Combate.
 static var real_ufc: bool = true
 ## Define o editor e as novas carreiras. Os saves guardam seu próprio universo.
-static var world_real := not OS.has_feature("cage_store")
+static var world_real := not Edition.store
 ## Painel de medição no alto da tela (PerfPanel): quadros, memória e tempos da semana e do save.
 static var perf_panel: bool = false
 ## Luta 2D com imagem de cinema (foco do fundo, luz de cima, suor, cor e cortes de câmera).
 ## Desligado fica o desenho simples, mais leve para celulares fracos.
 static var cinema: bool = true
+## Os perfis substituem temporariamente a qualidade e o teto manuais.
+## As duas plataformas mantêm escolhas independentes se settings.cfg for copiado.
+enum GraphicsProfile { AUTO, DETAIL, SPEED, MAXIMUM }
+static var pc_profile := GraphicsProfile.AUTO
+static var mobile_profile := GraphicsProfile.AUTO
 static var fight_quality: int = -1 # automático, desempenho, equilibrado, alto, ultra
 static var cover_filter := 1 # original, arena, preto e branco
 ## Listas de lutadores (ranking, equipe): "lista" ou "cards" (grade de cards com o busto).
@@ -54,6 +59,8 @@ static var no_rigs: bool = false
 ## já saía antes, com ou sem esta opção.
 static var photo_cutout: bool = true
 static var portrait_style := "realista"
+## Arte dos cartazes: "leve" (foto ou retrato do atleta), "3d" (boneco posado, mais pesado) ou "sem".
+static var poster_art := "leve"
 ## Espaço de carreira jogado por último (1 a 3): o "Continuar" do menu abre este.
 static var last_slot: int = 1
 ## Aparência dos menus: "claro", "escuro" ou "auto" (segue o modo do celular). A luta, a gala e a
@@ -62,6 +69,28 @@ static var last_slot: int = 1
 static var appearance: String = "escuro"
 const APPEARANCES := ["claro", "escuro", "auto"]
 static var _loaded := false
+
+
+static func graphics_profile(handheld: bool = OS.has_feature("mobile")) -> GraphicsProfile:
+	return mobile_profile if handheld else pc_profile
+
+
+static func frame_limit(handheld: bool, automatic_pc: int = 0) -> int:
+	match graphics_profile(handheld):
+		GraphicsProfile.MAXIMUM:
+			return 60
+		GraphicsProfile.DETAIL:
+			return 30 if handheld else 60
+		GraphicsProfile.SPEED:
+			return 60 if handheld else 120
+	return 60 if handheld else automatic_pc
+
+
+static func _read_profile(cfg: ConfigFile, key: String) -> GraphicsProfile:
+	var value: Variant = cfg.get_value("jogo", key, GraphicsProfile.AUTO)
+	if value is int and value in GraphicsProfile.values():
+		return value as GraphicsProfile
+	return GraphicsProfile.AUTO
 
 
 static func damage_scale() -> float:
@@ -76,9 +105,9 @@ static func load_settings() -> void:
 	apply_lang()
 
 
-static func _read() -> void:
+static func _read(path: String = PATH) -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(PATH) != OK:
+	if cfg.load(path) != OK:
 		return
 	sound = bool(cfg.get_value("audio", "sound", sound))
 	vibration = bool(cfg.get_value("audio", "vibration", vibration))
@@ -95,13 +124,18 @@ static func _read() -> void:
 	if fight_view not in FIGHT_VIEWS:
 		fight_view = "2d"
 	lang = String(cfg.get_value("jogo", "lang", lang))
-	world_real = bool(cfg.get_value("jogo", "mundo_real", world_real))
+	world_real = bool(cfg.get_value("jogo", "mundo_real", world_real)) and not Edition.store
 	real_ufc = true
 	perf_panel = bool(cfg.get_value("jogo", "perf_panel", perf_panel))
 	roster_view = String(cfg.get_value("jogo", "roster_view", roster_view))
 	no_rigs = bool(cfg.get_value("jogo", "no_rigs", no_rigs))
+	poster_art = String(cfg.get_value("jogo", "arte_cartazes", poster_art))
+	if poster_art not in ["leve", "3d", "sem"]:
+		poster_art = "leve"
 	portrait_style = "2d" if cfg.get_value("jogo", "estilo_retratos", "realista") == "2d" else "realista"
 	photo_cutout = bool(cfg.get_value("jogo", "photo_cutout", photo_cutout))
+	pc_profile = _read_profile(cfg, "perfil_pc")
+	mobile_profile = _read_profile(cfg, "perfil_celular")
 	fight_quality = clampi(int(cfg.get_value("jogo", "qualidade_lutas", -1)), -1, 3)
 	cover_filter = clampi(int(cfg.get_value("jogo", "filtro_capa", 1)), 0, 2)
 	cinema = bool(cfg.get_value("jogo", "cinema", cinema))
@@ -128,7 +162,7 @@ static func apply_lang() -> void:
 			I18n.miss_path = a.substr(12)
 
 
-static func save_settings() -> void:
+static func save_settings(path: String = PATH) -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("audio", "sound", sound)
 	cfg.set_value("audio", "vibration", vibration)
@@ -149,13 +183,16 @@ static func save_settings() -> void:
 	cfg.set_value("jogo", "no_rigs", no_rigs)
 	cfg.set_value("jogo", "photo_cutout", photo_cutout)
 	cfg.set_value("jogo", "estilo_retratos", portrait_style)
+	cfg.set_value("jogo", "arte_cartazes", poster_art)
 	cfg.set_value("jogo", "cinema", cinema)
+	cfg.set_value("jogo", "perfil_pc", pc_profile)
+	cfg.set_value("jogo", "perfil_celular", mobile_profile)
 	cfg.set_value("jogo", "qualidade_lutas", fight_quality)
 	cfg.set_value("jogo", "filtro_capa", cover_filter)
 	cfg.set_value("jogo", "last_slot", last_slot)
 	cfg.set_value("jogo", "appearance", appearance)
 	cfg.set_value("jogo", "visual_336", true)
-	cfg.save(PATH)
+	cfg.save(path)
 
 
 ## Menus no escuro? (opção "Aparência"; "auto" pergunta ao sistema, quando ele sabe dizer.)

@@ -17,7 +17,7 @@ static func get_pattern(pattern: int, width: float) -> Texture2D:
 
 static func mask(pattern: int, width: float) -> Image:
 	var img := Image.create(SIZE,SIZE,false,Image.FORMAT_L8)
-	for strip: Array in Wardrobe.INLAYS.get(pattern,[]):
+	for strip: Array in Wardrobe.inlays(pattern, width):
 		var pigment := Color.WHITE * float(strip[0])
 		for i in range(2,strip.size()):
 			var p: Vector4 = strip[i-1] * SIZE
@@ -48,3 +48,48 @@ static func _triangle(img: Image, a: Vector2, b: Vector2, c: Vector2, color: Col
 		for x in range(maxi(0,floori(lo.x)),mini(SIZE,ceili(hi.x))):
 			if Geometry2D.point_is_inside_triangle(Vector2(x+0.5,y+0.5),a,b,c):
 				img.set_pixel(x,y,color)
+
+
+## Uma prancha compartilhada por todos os uniformes de cada categoria.
+## Acima, a etiqueta do cós. Abaixo, o escudo já usado na vista lateral.
+## Máscara branca para a linha e preta para o fundo bordado.
+static func emblem(champion: bool) -> Texture2D:
+	var key := -2 if champion else -1
+	if _textures.has(key):
+		return _textures[key]
+	var img := Image.create(320, 256, false, Image.FORMAT_RGBA8)
+	var ink := Color("#F4F6FA") if not champion else Color("#F0C46A")
+	for path: PackedVector2Array in KitLabel.strokes("CAGEPULSE"):
+		var letters := PackedVector2Array()
+		for point in path:
+			var y := (point.y - KitLabel.NAME_TOP) / (1.0 - KitLabel.NAME_TOP)
+			letters.append(Vector2(18.0 + point.x*284.0 + (0.5-y)*14.0, 15.0 + 50.0*y))
+		_stroke(img, letters, ink, 4.5)
+	var placement := Transform2D(Vector2(78,0), Vector2(0,78), Vector2(160,162))
+	var badge := placement * Wardrobe.BADGE
+	for y in range(91,243):
+		for x in range(84,236):
+			if Geometry2D.is_point_in_polygon(Vector2(x,y), badge):
+				img.set_pixel(x,y,Color("#0F1420"))
+	badge.append(badge[0])
+	_stroke(img, badge, ink, 5.0)
+	_stroke(img, placement * (Wardrobe.CROWN if champion else Wardrobe.PULSE), ink, 4.8)
+	if champion:
+		img.fill_rect(Rect2i(128,185,64,7),ink)
+	img.generate_mipmaps()
+	var tex := ImageTexture.create_from_image(img)
+	_textures[key] = tex
+	return tex
+
+
+static func _stroke(img: Image, path: PackedVector2Array, ink: Color, radius: float) -> void:
+	for i in range(1, path.size()):
+		var a := path[i-1]
+		var b := path[i]
+		var area := Rect2(a,Vector2.ZERO).expand(b).grow(radius + 1.0)
+		for y in range(floori(area.position.y), ceili(area.end.y)):
+			for x in range(floori(area.position.x), ceili(area.end.x)):
+				var p := Vector2(x+0.5,y+0.5)
+				var coverage := clampf(radius + 0.5 - p.distance_to(Geometry2D.get_closest_point_to_segment(p,a,b)), 0.0, 1.0)
+				if coverage > 0.0:
+					img.set_pixel(x, y, img.get_pixel(x, y).blend(Color(ink,coverage)))

@@ -12,10 +12,21 @@ uniform vec4 collar;
 uniform vec4 trap;
 uniform float scale_ref = 1.0;
 uniform mat4 own; // encaixe da mecha no espaço da luta (independe da escala do estúdio)
+uniform bool detail = true;
+uniform vec4 streak : source_color = vec4(0.);
+uniform vec4 tips : source_color = vec4(0.);
+varying float luster;
 uniform bool rigid = false; // coque: acompanha a cabeça sem curvar
 uniform float curly = 0.;
 uniform float damp_k = 0.;
 uniform vec3 tint : source_color = vec3(.1, .07, .05);
+uniform sampler2D hair_photo : source_color, filter_linear_mipmap, repeat_disable; // cor do cabelo no retrato
+uniform float dyed = 0.;
+uniform vec3 hair_mean : source_color = vec3(.1);
+uniform vec3 photo_gain = vec3(1.);
+uniform vec3 photo_lift = vec3(0.);
+uniform vec4 photo_at; // centro do crânio em volta do osso e a escala do molde
+varying vec3 rooted;
 varying float kind;
 varying float seed;
 varying vec3 strand;
@@ -36,8 +47,9 @@ vec3 clear_ball(vec3 p, vec4 sphere, float weight) {
 
 void vertex() {
 	kind = UV2.x;
+	rooted = (VERTEX - photo_at.xyz) / max(photo_at.w, .01) + vec3(.42, 7.50, 0.);
 	seed = UV2.y;
-	strand = vec3(0., 1., 0.);
+	strand = normalize(vec3(-VERTEX.z, .36, VERTEX.x));
 	if (!rigid) {
 		float f = clamp((fiber_info.x-VERTEX.y)/fiber_info.y,0.,1.);
 		float u = f*3.;
@@ -51,10 +63,16 @@ void vertex() {
 		float lane = clamp(VERTEX.z*3.1,-1.,1.);
 		float fly = (lane*end_dir.w+start_dir.w*VERTEX.x)*f*f;
 		bend += vec3(.19*fly,abs(fly)*.154,fly*.41);
-		VERTEX += bend;
+		// A raiz segue o crânio. A ponta de cada fita cede um pouco
+		// mais ou menos conforme a própria mola, inclusive na reprise.
+		float spread = kind < .5 ? (fract(seed * 17.) - .5) * .242 * (1. - damp_k) : 0.;
+		VERTEX += bend * (1. + spread * f);
 		vec3 tangent = mix(start_dir.xyz,center_dir.xyz,smoothstep(.07,.5,f));
 		tangent = mix(tangent,end_dir.xyz,smoothstep(.50,.97,f));
-		strand = tangent;
+		// Tangente real codificada nos canais livres da cor de vértice.
+		vec2 horizontal = COLOR.gb * 2. - 1.;
+		vec3 rest = vec3(horizontal.x, -sqrt(max(.001, 1. - dot(horizontal,horizontal))), horizontal.y);
+		strand = normalize(rest + (tangent + vec3(0.,1.,0.)) * abs(rest.y));
 		NORMAL = normalize(NORMAL - vec3(0.,dot(NORMAL.xz,tangent.xz),0.)*.79);
 		vec3 pos = (own*vec4(VERTEX,1.)).xyz;
 		vec3 clear = clear_ball(pos,skull,smoothstep(.0,.35,f));
@@ -67,7 +85,9 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
+	// A camada de fora é vista dos dois lados quando a cabeça gira.
+	vec3 n = dot(NORMAL, VIEW) >= 0. ? NORMAL : -NORMAL;
+	luster = .45;
 	float px = fwidth(UV.x);
 	float near_k = 1. - smoothstep(.03, .14, px);
 	float shade = COLOR.r;
@@ -76,27 +96,48 @@ void fragment() {
 		c = COLOR.rgb;
 		ROUGHNESS = .8;
 	} else if (kind > .5) { // trança, dread e coque: fios torcidos em volta da mecha
-		float turn = UV.x * 9. + UV.y * mix(1.1, .5, float(rigid)) + seed * 7.;
-		float thread = mix(.5, n1(turn * 3.), near_k);
+		float turn = UV.x * 9. + UV.y * mix(.43, .5, float(rigid)) + seed * 7.;
+		float fold = sin(turn * 2.094 + .56 * sin(UV.y * 1.24));
+		turn += fold * .38;
+		float thread = mix(.5, n1(turn * 3.), 1. - smoothstep(.035, .121, px));
+		luster = .46 + .27 * fold + .42 * thread;
 		float edge = rigid ? 1. : .72 + .28 * clamp(dot(n, VIEW), 0., 1.);
-		c = tint * (.55 + .75 * thread) * shade * edge;
+		c = tint * (.60 + .78 * thread + .135 * fold) * shade * edge;
+		c = mix(c, tips.rgb, tips.a * smoothstep(7., 14., UV.y));
 		ROUGHNESS = mix(.66, .36, damp_k);
 	} else { // fita: os fios das bordas e da ponta somem, sem recorte reto
-		float x = UV.x * 26. + seed * 90. + curly * .8 * sin(UV.y * 22. + seed * 20.);
-		float fine = n1(x);
-		float lock = n1(UV.x * 6. + seed * 40.);
-		float side = 1. - abs(UV.x * 2. - 1.);
-		float tip = 1. - smoothstep(.62 + .34 * lock, .74 + .30 * lock, UV.y);
-		float keep = smoothstep(0., .34, side) * (.35 + .65 * tip) + (mix(.5, fine, near_k) - .5) * .85;
-		float root = smoothstep(.0, .16, UV.y + .10 * (lock - .5));
-		if (keep * tip * root < .22) discard;
-		c = tint * mix(.92, .55 + .85 * fine, near_k) * (.70 + .5 * lock) * mix(.6, 1.1, shade);
+		float flow = UV.x + (.011 + .022 * curly) * sin(UV.y * (7. + curly * 13.) + seed * 25.);
+		float lock = n1(flow * 4.6 + seed * 32.);
+		float fine = mix(.5, n1(flow * 23. + seed * 73.), near_k);
+		float side = 1. - abs(2. * UV.x - 1.);
+		float length_k = .86 + lock * .127 + .083 * (fine - .5);
+		float ends = 1. - smoothstep(length_k - .142, length_k, UV.y);
+		float keep = smoothstep(0., .31, side) * ends * smoothstep(.0, .125, UV.y);
+		if (keep + (fine - .5) * .304 < .215) discard;
+		float depth = mix(.65,1.12,shade);
+		luster = (.35 + .48 * lock + .39 * fine) * depth;
+		float stripe = smoothstep(.58, .94, .48 * seed + .52 * lock) * streak.a;
+		vec3 own_tint = tint;
+		if (dyed > .5) {
+			vec2 uv = vec2(.5 - rooted.z / 3.8, (9.75 - rooted.y) / 4.45);
+			own_tint = textureLod(hair_photo, uv, mix(4.2, 1.4, smoothstep(.2, 1., rooted.x))).rgb;
+			// A luz do estúdio clareia as pontas: fora da frente vale mais a cor média do cabelo.
+			own_tint = (mix(own_tint, hair_mean, mix(.65, .25, smoothstep(.2, 1., rooted.x))) + photo_lift) * photo_gain;
+		}
+		vec3 pigment = mix(own_tint, streak.rgb, stripe * .172 * smoothstep(.08, .48, UV.y));
+		c = pigment * (.46 + .66 * lock + .54 * fine) * depth;
+		c = mix(c, tips.rgb * (.73 + .45 * lock), tips.a * smoothstep(.52, .95, UV.y));
+		if (detail) {
+			float sheen = smoothstep(.57, .9, fine) * near_k;
+			c += sheen * (vec3(.022,.018,.015) + own_tint * .19);
+			luster += .29 * sheen;
+		}
 		ROUGHNESS = mix(.62, .34, damp_k);
 	}
 	ALBEDO = c * (1. - .35 * damp_k);
 	SPECULAR = .3;
 	// A mecha de baixo fica na sombra da de cima: sem isto a cortina de fitas clareava por igual.
-	AO = mix(.45, 1., smoothstep(.1, .9, h1(seed + 3.)));
+	AO = mix(.54, 1., smoothstep(.43, .96, shade));
 	AO_LIGHT_AFFECT = .6;
 	NORMAL = n;
 }
@@ -107,8 +148,10 @@ void light() {
 	float tv = dot(t, VIEW);
 	float sl = sqrt(max(0., 1. - tl * tl));
 	float sv = sqrt(max(0., 1. - tv * tv));
-	float nl = clamp(dot(NORMAL, LIGHT) * .7 + .3, 0., 1.);
+	float nl = clamp(dot(NORMAL, LIGHT) * .64 + .36, .12, 1.);
 	DIFFUSE_LIGHT += (nl * .75 + .25 * sl * nl) * ATTENUATION * LIGHT_COLOR / PI;
-	float s1 = pow(max(0., sl * sv - tl * tv), mix(26., 60., damp_k));
-	SPECULAR_LIGHT += (vec3(.0032) + ALBEDO * .20) * s1 * nl * ATTENUATION * LIGHT_COLOR * (1. + 1.6 * damp_k);
+	float s1 = pow(max(0., sl * sv - tl * tv), mix(17., 48., damp_k));
+	// Reflexo principal e reflexo mais largo, tingido pela própria mecha.
+	float silk = (.56 + .44 * s1 * s1) * s1 * luster * (1. + .74 * damp_k);
+	SPECULAR_LIGHT += (vec3(.009,.008,.007) + ALBEDO * .23) * silk * nl * ATTENUATION * LIGHT_COLOR;
 }

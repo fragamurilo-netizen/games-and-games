@@ -57,6 +57,8 @@ func refresh() -> void:
 	split.add_child(agenda)
 	c.add_child(split)
 	var links := UIKit.hbox(3)
+	links.add_child(_link_pc(I18n.t("Mundo"), I18n.t("Todas as competições"), "globe", UIManager.push.bind("competicao")))
+	links.add_child(_link_pc(I18n.t("Combate"), I18n.t("Notícias e entrevistas"), "news", UIManager.push.bind("combate")))
 	if president:
 		links.add_child(_link_pc(I18n.t("Eventos"), Fmt.plural(events.size(), "evento agendado", "eventos agendados"), "clock", UIManager.switch_area.bind("events")))
 		if w.plays_ufc() and Promotions.expanded(w):
@@ -64,7 +66,7 @@ func refresh() -> void:
 			links.add_child(_link_pc(I18n.t("Lendas"), I18n.t("Conversar sobre retorno"), "medal", UIManager.push.bind("talentos", {"view":"ufc", "focus":"legends"})))
 	else:
 		links.add_child(_link_pc(I18n.t("Mercado"), I18n.t("Procurar reforços"), "users", UIManager.switch_area.bind("market")))
-	links.add_child(_link_pc(I18n.t("Circuito mundial"), I18n.t("Ligas e competições"), "globe", UIManager.push.bind("circuito")))
+	links.add_child(_link_pc(I18n.t("Circuito"), I18n.t("Calendário e lutas"), "globe", UIManager.push.bind("circuito")))
 	links.add_child(_link_pc(I18n.t("Assistente"), I18n.t("Delegar decisões"), "tactics", UIManager.push.bind("assistant")))
 	links.add_child(_link_pc(I18n.t("CagePulse TV"), I18n.t("Lutas e especiais"), "play", UIManager.push.bind("highlights")))
 	c.add_child(Kit.panel(links, Kit.PANEL))
@@ -81,10 +83,10 @@ func _link_pc(title: String, detail: String, icon: String, go: Callable) -> Butt
 	b.accessibility_description = detail
 	b.size_flags_horizontal = Kit.WIDE
 	b.custom_minimum_size.y = 72 if UILayout.viewport.y < 820 else 86
-	var body := UIKit.hbox(16)
+	var body := UIKit.hbox(11)
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	body.offset_left = 20
+	body.offset_left = 12
 	body.offset_right = -14
 	var symbol := UIKit.icon_rect(icon, 31, Kit.WHITE)
 	symbol.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -94,7 +96,8 @@ func _link_pc(title: String, detail: String, icon: String, go: Callable) -> Butt
 	lines.size_flags_horizontal = Kit.WIDE
 	lines.alignment = BoxContainer.ALIGNMENT_CENTER
 	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lines.add_child(Kit.fitted(title.to_upper(), 28))
+	lines.add_child(Kit.fitted(title.to_upper(), 26))
+	lines.add_child(Kit.fitted(detail, 18, Kit.MUTED, false))
 	b.tooltip_text = detail
 	body.add_child(lines)
 	b.add_child(body)
@@ -111,102 +114,18 @@ func _stat(value: String, label: String) -> Control:
 
 
 func _hero(w: GameWorld, mine: Array, pending: Array, night: FightEvent, events: Array) -> Control:
-	var pres := w.is_president()
 	var event := night
 	if event == null and not events.is_empty():
 		event = events[0]
 	var bout: Bout = pending[0] if not pending.is_empty() else null
-	if not pres and bout == null:
+	if not w.is_president() and bout == null:
 		for f: Fighter in mine:
 			var b := Camp.bout_of(w, f)
 			if b != null and b.week >= w.week and (bout == null or b.week < bout.week):
 				bout = b
 	if bout != null:
 		event = w.event(bout.event_id)
-	var label := I18n.t("TREINAMENTO")
-	var title := I18n.t("SUA ACADEMIA")
-	var sub := I18n.t("Selecione um atleta para conferir seu treino.")
-	var action := I18n.t("Ver equipe")
-	var go := UIManager.switch_area.bind("team")
-	var image := MenuArt.GYM
-	if pres:
-		label = I18n.t("ORGANIZAÇÃO")
-		title = w.league_name().to_upper()
-		sub = I18n.t("Escolha a próxima cidade e monte o card.")
-		action = I18n.t("Ver eventos")
-		go = UIManager.switch_area.bind("events")
-		image = MenuArt.ARENA
-	elif mine.is_empty():
-		label = I18n.t("MERCADO DE ATLETAS")
-		title = I18n.t("MONTE SUA EQUIPE")
-		sub = I18n.t("Procure atletas livres para a sua academia.")
-		action = I18n.t("Abrir mercado")
-		go = UIManager.switch_area.bind("market")
-	if event != null:
-		image = MenuArt.ARENA if pres else MenuArt.FACEOFF
-		var gap := event.week - w.week
-		label = I18n.t("NOITE DE LUTA") if gap <= 0 else I18n.t("PRÓXIMA NOITE")
-		title = RealOrgs.title_of(w, event, false).to_upper()
-		sub = GameWorld.fight_date_text(event.week)
-		if not event.city.is_empty() and not title.contains(event.city.to_upper()):
-			sub += "   ·   " + event.city
-		if pres:
-			for match_up: Bout in Card.bouts(w, event):
-				if match_up.main_event:
-					bout = match_up
-					break
-			action = I18n.t("Abrir card")
-			go = UIManager.push.bind("org_event", {"id": event.id})
-		elif bout != null:
-			label = I18n.t("LUTA DA SEMANA") if gap <= 0 else I18n.t("PRÓXIMA LUTA")
-			if gap > 0:
-				action = I18n.t("Preparar luta")
-				var fid := bout.a if w.is_user_fighter(w.fighter(bout.a)) else bout.b
-				go = UIManager.push.bind("fighter", {"id": fid, "tab": "treino"})
-			else:
-				action = I18n.t("Abrir plano de luta")
-				go = UIManager.push.bind("fight_plan", {"bout": bout.id})
-	var art := Control.new()
-	art.clip_contents = true
-	MenuArt.photo(art, image, Color(0.91, 0.91, 0.96))
-	Kit.gradient(art, Color("#06070910"), Color("#040509F5"), false)
-	Kit.gradient(art, Color("#06070998"), Color("#06070900"))
-	var group := UIKit.hbox(16)
-	group.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	group.offset_left = 26
-	group.offset_top = 24
-	group.offset_bottom = -24
-	group.offset_right = -26
-	art.add_child(group)
-	var text := UIKit.vbox(0)
-	text.size_flags_horizontal = Kit.WIDE
-	group.add_child(text)
-	var can_show := bout != null and w.fighter(bout.a) != null and w.fighter(bout.b) != null
-	var small := UILayout.viewport.y < 820 or UILayout.viewport.x < 1400
-	text.add_child(Kit.fitted(label, 19, Color("#D5DBEB"), false))
-	text.add_child(UIKit.spacer())
-	var card_name := title.get_slice(" · ", 0)
-	text.add_child(Kit.fitted(card_name, 46 if small else 56))
-	if card_name != title:
-		text.add_child(Kit.fitted(title.trim_prefix(card_name + " · "), 35 if small else 40))
-	text.add_child(Kit.fitted(sub, 21, Kit.WHITE, false))
-	if can_show:
-		var weight := Matchmaker.division_short(bout.division)
-		if bout.title or bout.interim:
-			weight += "   ·   " + (I18n.t("Cinturão") if bout.title else I18n.t("Interino"))
-		text.add_child(Kit.fitted(weight, 20, Color("#CCD3E2"), false))
-		var pairing := MenuArt.duel(w, bout, 160 if small else clampi(int(UILayout.viewport.x * 0.132), 165, 232))
-		pairing.name = "Confronto"
-		pairing.size_flags_horizontal = Kit.WIDE
-		pairing.size_flags_stretch_ratio = 1.54
-		pairing.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		group.add_child(pairing)
-	text.add_child(UIKit.spacer())
-	var cta := Kit.button(action, go, "forward", true, 23)
-	cta.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	cta.name = "PCDefault"
-	text.add_child(cta)
-	return art
+	return Headlines.new().setup(w, true, event, bout)
 
 
 func _tasks(w: GameWorld, compact: bool) -> Control:
@@ -254,7 +173,14 @@ func _tasks(w: GameWorld, compact: bool) -> Control:
 	var open := Kit.text_button(I18n.t("Caixa de entrada") + "  (%d)" % inbox.size(), UIManager.push.bind("inbox"), "forward", 19)
 	open.custom_minimum_size.y = 36
 	open.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	body.add_child(open)
+	var row_links := UIKit.hbox(4)
+	row_links.add_child(open)
+	row_links.add_child(UIKit.spacer())
+	var projects := Kit.text_button(ProjectsPanel.compact_title(w), UIManager.push.bind("projects"), "tactics", 19)
+	projects.custom_minimum_size.y = 36
+	projects.tooltip_text = ProjectsPanel.summary(w)
+	row_links.add_child(projects)
+	body.add_child(row_links)
 	return Kit.panel(body, Color("#14171D"), 18)
 
 
@@ -273,7 +199,7 @@ func _actions_pc(w: GameWorld, pending: Array, night: FightEvent) -> void:
 	var row := UIKit.hbox(14)
 	row.add_child(Kit.text_button(I18n.t("Seções"), UIManager.push.bind("secoes"), "menu"))
 	row.add_child(Kit.text_button(I18n.t("Temporada"), UIManager.push.bind("season"), "medal"))
-	row.add_child(Kit.text_button(I18n.t("Mundo"), UIManager.push.bind("hub_world"), "globe") if not w.is_president() else Kit.text_button(I18n.t("Minha liga"), UIManager.switch_area.bind("org"), "shield"))
+	row.add_child(Kit.text_button(I18n.t("Resumo"), UIManager.push.bind("hub_world"), "globe") if not w.is_president() else Kit.text_button(I18n.t("Minha liga"), UIManager.switch_area.bind("org"), "shield"))
 	row.add_child(UIKit.spacer())
 	if night != null:
 		var urgent := FightWeek.pending(w, night)

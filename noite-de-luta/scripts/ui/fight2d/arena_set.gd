@@ -23,12 +23,12 @@ static func ringside(view: FightView3D, radius: float, org: Color, level: int, g
 		var along := Vector3(dir.z, 0, -dir.x)
 		tops.append([dir * out + Vector3.UP * table, Color("#16181D"), a])
 		fronts.append([dir * (out - 0.46) + Vector3.UP * (table - 1.75), Color("#0B0C10"), a])
-		strips.append([dir * (out - 0.5) + Vector3.UP * (table - 0.4), org, a])
+		strips.append([dir * (out - 0.5) + Vector3.UP * (table - 0.4), org.darkened(0.55), a])
 		for n in 4:
 			var at := dir * out + along * ((n - 1.5) * 3.1)
 			if n % 2 == 0 or k % 2 == 0:
 				monitors.append([at + Vector3.UP * (table + 0.62), Color("#0A0B0E"), a + rng.randf_range(-0.2, 0.2)])
-				faces.append([at + Vector3.UP * (table + 0.62) + dir * 0.08, Color("#5C86B8"), a])
+				faces.append([at + Vector3.UP * (table + 0.62) + dir * 0.08, Color("#3E5470"), a])
 			seats.append([at + dir * 2.4 + Vector3.UP * ground, a, 0.74, 0.0])
 			if (n + k) % 2 == 0:
 				hats.append([at + Vector3.UP * (table + 0.12) + along * 0.55, Color("#C9CCD2"), a])
@@ -45,6 +45,63 @@ static func ringside(view: FightView3D, radius: float, org: Color, level: int, g
 		view._cluster(view._venue, _box(2.1, 1.18, 0.02), glow, faces)
 		view._cluster(view._venue, _box(0.9, 0.04, 0.7), dark, hats)
 	return seats
+
+
+## Ângulo de cada um em volta da jaula (0 é o lado da câmera principal), coluna na folha de imagens e
+## onde fica: 0 debruçado na plataforma, com os pés no piso; 1 em pé no praticável; 2 em pé na passarela.
+const PRESS := [
+	[151.0, 0, 0], [156.0, 2, 0], [163.5, 4, 0], [174.0, 1, 0], [180.5, 3, 0], [189.0, 0, 0], [194.5, 4, 0], [204.0, 2, 0], [209.0, 1, 0],
+	[329.0, 3, 0], [335.0, 1, 0], [351.0, 2, 0], [358.0, 0, 0], [8.0, 4, 0], [22.0, 3, 0], [28.0, 1, 0],
+	[64.0, 2, 0], [70.0, 4, 0], [113.0, 1, 0], [119.0, 3, 0], [241.0, 0, 0], [247.0, 4, 0], [294.0, 2, 0], [299.5, 1, 0],
+	[167.0, 5, 1], [345.0, 6, 1], [73.5, 6, 1], [253.5, 5, 1], [198.5, 7, 2], [105.0, 7, 2], [285.0, 7, 2]]
+
+
+## Fotógrafos, cinegrafistas e fiscais. Uma malha só, com a mesma luz que vaza da lona.
+static func press(view: FightView3D, out: float, ground: float, sides: int) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://scripts/ui/fight2d/press_3d.gdshader")
+	mat.set_shader_parameter("people", preload("res://assets/corpo3d/imprensa.png"))
+	mat.set_shader_parameter("still", float(AppSettings.reduce_motion))
+	var quad := QuadMesh.new()
+	# A célula tem 8,8 unidades de altura e a pessoa ocupa 7,5: esticada até 1,78 m na escala do palco.
+	var tall := 9.75
+	quad.size = Vector2(tall * 136.0 / 256.0, tall)
+	quad.center_offset = Vector3(0, tall * 0.5 - 0.08, 0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 311
+	var stools := []
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.use_custom_data = true
+	mm.mesh = quad
+	mm.instance_count = PRESS.size()
+	var half := PI / sides
+	for i in PRESS.size():
+		var spot: Array = PRESS[i]
+		var a := deg_to_rad(float(spot[0]))
+		# A beira da plataforma é um polígono: a distância cresce na direção das quinas.
+		var edge := out / cos(wrapf(a, -half, half))
+		var place := int(spot[2])
+		var r: float = [edge + 0.95, edge - 1.5, edge - 1.1][place]
+		var y: float = [ground - rng.randf_range(0.15, 0.75), 1.15, 0.0][place]
+		var at := Vector3(sin(a) * r, y, cos(a) * r)
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, a + PI).scaled_local(Vector3.ONE * rng.randf_range(0.96, 1.03)), at))
+		mm.set_instance_color(i, Color(1.0, 0.985, 0.96) * ([0.50, 0.60, 0.66][place] * rng.randf_range(0.82, 1.12)))
+		mm.set_instance_custom_data(i, Color(float(spot[1]) / 8.0, rng.randf(), rng.randf(), 0.0))
+		if place == 1:
+			stools.append([Vector3(at.x, 0.55, at.z), Color("#101115"), a])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = mat
+	mmi.extra_cull_margin = 2.0
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	view._venue.add_child(mmi)
+	var steel := FightView3D._mat(Color.WHITE, 0.6)
+	steel.vertex_color_use_as_albedo = true
+	steel.vertex_color_is_srgb = true
+	view._cluster(view._venue, _box(2.6, 1.1, 2.2), steel, stools)
+	return mat
 
 
 static func led_material(cells: Vector2, gain: float, tint: Color) -> ShaderMaterial:

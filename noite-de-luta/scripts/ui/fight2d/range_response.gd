@@ -51,7 +51,7 @@ func observe(b: Dictionary) -> void:
 		power = 0.46 + 0.32 * quality + 0.22 * recoil
 		if b.get("impact_kind") == "glance":
 			power *= 0.54
-	elif defense in ["cover", "block", "check"]:
+	elif defense in ["cover", "block", "check", "parry", "guard", "shell"]:
 		power = 0.24
 	elif defense in ["slip", "roll", "duck", "esquiva"]:
 		_turn[other] = 1.0
@@ -73,6 +73,20 @@ func observe(b: Dictionary) -> void:
 	# As duas mãos ainda podem proteger linhas diferentes após um 1-2.
 	risk[index] += (1.0 - risk[index]) * power
 	_danger[other] = risk
+
+
+## Expectativa antes de o alvo ficar claro. Só entram os contatos já vistos
+## e a condição de quem defende. Os três eixos são cabeça, corpo e perna.
+## W indica quão cedo o atleta consegue ler a saída do outro.
+func anticipate(i: int, r: Rig2D, plan: Duel, fatigue: float) -> Vector4:
+	var vision := clampf(0.58*r.swelling + 0.54*r.residual, 0.0, 1.0)
+	var alert := clampf(0.23 + 0.85*plan.reading[i] - 0.32*fatigue - 0.36*vision, 0.0, 1.0)
+	var bias := _pattern[i] * (0.42 + 0.58*alert)
+	var habit := _danger[i] * 0.55 + (Vector3.ONE - _danger[i]*0.55) * bias
+	# Elevar a guarda deixa a costela mais exposta. Uma única mudança
+	# de peso não pode proteger todas as alturas de uma vez.
+	habit /= maxf(1.0, habit.x + habit.y + habit.z)
+	return Vector4(habit.x, habit.y, habit.z, alert)
 
 
 func tick(dt: float, st: Dictionary, rigs: Array, plan: Duel, velocity: Array, strain: Array,
@@ -102,8 +116,10 @@ func tick(dt: float, st: Dictionary, rigs: Array, plan: Duel, velocity: Array, s
 		var feedback := 1.0 - exp(-dt * 2.0 / delay)
 		_notice[i] = lerpf(_notice[i], target if free else 0.0, feedback)
 		_since[i] += dt
-		_pattern[i] *= exp(-dt * (0.62 if free else 2.1))
-		if not free:
+		# A medição cessa durante cada golpe, mas a leitura da série
+		# continua até a troca acabar ou até a luta ir para o clinch.
+		_pattern[i] *= exp(-dt * 0.62)
+		if _since[i] >= 2.15:
 			_last[i] = -1
 		var hit := _danger[i]
 		var adapt := (0.28 + 0.59 * plan.reading[i]) * (0.61 + 0.39 * near) * (1.0 - 0.44 * tired)

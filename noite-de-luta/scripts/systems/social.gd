@@ -670,7 +670,7 @@ static func controversy(w: GameWorld, f: Fighter, r: RandomNumberGenerator) -> v
 	if w.is_user_fighter(f):
 		_crisis(w, f, kind, susp)
 	elif susp > 0:
-		f.suspension = maxi(f.suspension, susp)
+		Vida._suspend(w, f, susp)
 
 
 static func _crisis(w: GameWorld, f: Fighter, kind: String, susp: int) -> void:
@@ -719,11 +719,11 @@ static func apply_choice(w: GameWorld, f: Fighter, d: Dictionary, i: int) -> Str
 				t.add_money(w.week, "Advogado: %s" % f.short_name(), -20000.0)
 			if _r(w, [w.week, f.id, "recurso"]).randf() < 0.55:
 				susp = int(susp / 2.0)
-				f.suspension = maxi(f.suspension, susp)
+				Vida._suspend(w, f, susp)
 				return "O recurso funcionou: %d semanas de suspensão." % susp
-			f.suspension = maxi(f.suspension, susp)
+			Vida._suspend(w, f, susp)
 			return "O recurso não colou: %d semanas de suspensão." % susp
-		f.suspension = maxi(f.suspension, susp)
+		Vida._suspend(w, f, susp)
 		Repute.add(w, f, 2.0, 1.0, "aceitou")
 		return "%s cumpre %d semanas de suspensão." % [f.short_name(), susp]
 	match i:

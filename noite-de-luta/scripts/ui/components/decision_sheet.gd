@@ -1,5 +1,7 @@
 class_name DecisionSheet
 extends RefCounted
+const OfferPreview := preload("res://scripts/ui/components/offer_preview.gd")
+
 ## Folha de decisão: o que aconteceu, as opções (cada uma com o que acontece se escolhida) e o
 ## prazo, com a opção que vale se ninguém responder. A escolha sai na hora (ver Decisions).
 
@@ -16,7 +18,7 @@ static func open(w: GameWorld, id: int, done: Callable) -> void:
 	v.custom_minimum_size.x = 540
 	var head := UIKit.hbox(UITokens.S2)
 	var f := w.fighter(int(d["f"]))
-	if f == null and (d.get("a", {}) as Dictionary).has("t"):
+	if f == null and String(d["k"]) != "pedido" and (d.get("a", {}) as Dictionary).has("t"):
 		f = w.fighter(int(d["a"]["t"]))
 	if f != null:
 		head.add_child(FightKit.portrait(w, f, 88))
@@ -26,7 +28,14 @@ static func open(w: GameWorld, id: int, done: Callable) -> void:
 	hv.add_child(UIKit.label(String(d["t"]), "Section", true))
 	hv.add_child(UIKit.colored(Decisions.due_text(w, d), UIColors.GOLD if int(d["due"]) <= w.week else UIColors.MUTED, "Caps", true))
 	head.add_child(hv)
+	var about := w.fighter(int((d.get("a", {}) as Dictionary).get("o", -1))) if String(d["k"]) == "pedido" else null
+	if about != null:
+		head.add_child(FightKit.portrait(w, about, 72))
 	v.add_child(head)
+	# O pedido chega na voz do atleta; a situação vem depois.
+	var said := String((d.get("a", {}) as Dictionary).get("q", ""))
+	if said != "":
+		v.add_child(CareerMoment.quote(said))
 	v.add_child(UIKit.label(String(d["x"]), "Body", true))
 	if Manager.relevant(w,d):
 		if Manager.options(w,d).is_empty():
@@ -79,6 +88,7 @@ static func _dates(w: GameWorld,id: int,done: Callable) -> void:
 		text.add_child(UIKit.label(ev.name,"H3",true))
 		text.add_child(UIKit.label(details,"Small",true))
 		text.add_child(UIKit.label(Manager.option_note(w, item), "Meta", true))
+		OfferPreview.append_to(text, w, item)
 		var row := UIKit.tap_row(text,_confirm.bind(w,id,item.duplicate(),done))
 		row.custom_minimum_size.y = UITokens.H_ROW
 		var touch := row.find_child("Tap",true,false) as Button

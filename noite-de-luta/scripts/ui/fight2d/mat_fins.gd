@@ -11,14 +11,16 @@ extends RefCounted
 
 const V := {
 	"mata_leao": {
+		# Ambos apoiados no mesmo lado. A ficha marca os apoios na lona.
+		# O encaixe das mãos e dos ganchos acompanha os ossos do adversário.
 		"lock": {
-			"B": {"hip": Vector3(0, 0.45, 0), "pel": [Vector3(-0.62, 0.76, 0), Vector3(0.78, 0.62, 0)], "che": [Vector3(-0.70, 0.70, 0), Vector3(0.70, 0.72, 0)], "head": Vector3(0.78, 0.62, 0.05), "look": Vector3(-0.55, 0.85, 0.1),
-				"arm": [[["M.che", Vector3(0.72, 0.02, 0.35)], Vector3(-0.3, -0.7, -0.7), 0.2], [["M.che", Vector3(0.62, 0.10, -0.42)], Vector3(-0.3, -0.7, 0.7), 0.2]],
-				"leg": [[Vector3(-2.75, 0.15, -0.55), Vector3(-0.2, 1, -0.3), Vector3(-1, 0.1, -0.1)], [Vector3(-1.75, 0.15, 0.80), Vector3(-0.3, 1, 0.3), Vector3(-1, -0.1, 0.1)]]},
-			"T": {"hip": Vector3(0.80, 0.42, 0), "pel": [Vector3(-0.74, 0.67, 0), Vector3(0.67, 0.74, 0)], "che": [Vector3(-0.90, 0.42, 0), Vector3(0.42, 0.90, 0)], "head": Vector3(-0.05, 0.85, -0.55),
-				"arm": [[["F.che", Vector3(-0.20, 0.28, -0.80)], Vector3(-1, 0.35, -0.35), 0.15], [["F.head", Vector3(-0.46, 0.05, -0.12)], Vector3(-0.5, 0.1, 1), 0.7]],
-				"leg": [[["F.pel", Vector3(0.62, 0.25, -0.62)], Vector3(-0.2, 0.6, -1), Vector3(-0.5, 0.2, 0.9)], [["F.pel", Vector3(0.78, -1.0, 0.25)], Vector3(-0.2, 0.7, 1), Vector3(-0.8, -0.1, -0.5)]]}},
-		"pull": {"T": {"pel": 0.10, "che": 0.20, "arm0": Vector3(-0.08, 0, -0.10)}, "B": {"hip": Vector3(-0.05, 0.14, 0), "pel": 0.06, "che": 0.16}},
+			"B": {"hip": Vector3(0, 0.75, 0.47), "pel": [Vector3(0.18, 0.10, 1), Vector3(1, 0.12, -0.18)], "che": [Vector3(-0.07, 0.21, 1), Vector3(1, 0.16, 0.04)], "head": Vector3(0.94, -0.21, 0.28), "look": Vector3(-0.32, 0.30, 1),
+				"arm": [[["F.el0", Vector3(-0.2, -0.2, 0.20)], Vector3(-1, 0.2, 0.5), 0.27], [["F.wr0", Vector3(-0.2, 0.16, 0.22)], Vector3(-1, -0.2, 0.4), 0.31]],
+				"leg": [[Vector3(-2.35, 0.75, 1.46), Vector3(0.1, 0.42, 1), Vector3(-0.38, -0.45, 0.80)], [Vector3(-2.90, 0.21, 0.80), Vector3(0, -0.13, 1), Vector3(-0.38, -0.1, 0.95)]]},
+			"T": {"hip": Vector3(0.09, 0.82, -0.49), "pel": [Vector3(0.13, 0.12, 1), Vector3(1, 0.17, -0.13)], "che": [Vector3(-0.04, 0.16, 1), Vector3(1, 0.21, 0.06)], "head": Vector3(0.75, 0.61, 0.31), "look": Vector3(-0.15, -0.24, 1),
+				"arm": [[["F.che", Vector3(0.43, 0.04, -0.72)], Vector3(0.18, 0.58, 1), 0.17], [["F.head", Vector3(-0.47, 0.08, -0.12)], Vector3(-0.17, -0.4, 1), 0.45]],
+				"leg": [[["F.pel", Vector3(0.90, -1.10, 0.14)], Vector3(-0.93, 0.56, 0.16), Vector3(-0.54, -0.65, 0.44)], [["F.pel", Vector3(0.87, -1.28, -0.08)], Vector3(-1, -0.24, 0.08), Vector3(-0.42, 0.53, 0.63)]]}},
+		"pull": {"T": {"che": -0.04, "arm0": Vector3(0.05, 0, -0.04)}, "B": {"hip": Vector3(-0.07, 0.07, 0), "che": 0.05}},
 		"tap": [1, ["F.kn1", Vector3(0.0, 0.22, 0.05)], Vector3(0, 0, 1)]},
 	"neck_crank_c": {
 		"lock": {

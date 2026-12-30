@@ -29,6 +29,9 @@ var ticket: int = 2
 var manual: bool = false
 ## Série especial: "dwcs" (Contender Series, a vitrine de contratos do UFC) ou "".
 var kind: String = ""
+## Exibições podem adotar apenas a regra de cotoveladas de uma edição.
+## A ausência deste campo preserva integralmente o regulamento da casa.
+var elbow_profile: String = ""
 
 
 func to_dict() -> Dictionary:
@@ -40,6 +43,8 @@ func to_dict() -> Dictionary:
 		d["ticket"] = ticket
 	if manual:
 		d["manual"] = true
+	if not elbow_profile.is_empty():
+		d["elbow_profile"] = elbow_profile
 	if kind != "":
 		d["kind"] = kind
 	return d
@@ -63,5 +68,6 @@ static func from_dict(d: Dictionary) -> FightEvent:
 	e.venue = String(d.get("venue", "arena"))
 	e.ticket = int(d.get("ticket", 2))
 	e.kind = String(d.get("kind", ""))
+	e.elbow_profile = String(d.get("elbow_profile", ""))
 	e.manual = bool(d.get("manual", false))
 	return e

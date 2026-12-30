@@ -2,20 +2,27 @@ extends RefCounted
 ## Aloca as peças de estúdio uma vez por pessoa. A reserva é da carreira,
 ## não do processo nem da fila de fotos. Roupas, penteado, idade, pose e
 ## resolução não entram na comparação. Os traços finos vêm do genoma.
+## Desde a 4.22 cada atleta gerado recebe também uma pessoa inteira do banco
+## (PersonCast), da mesma origem e só dele. As peças antigas continuam no save
+## para o rosto conhecido não se perder se a foto faltar.
 const Studio := preload("res://scripts/generation/studio_portrait.gd")
+const Person := preload("res://scripts/generation/person_cast.gd")
 const KEY := &"portrait_cast"
 const FIELD := "studio_cast"
 
 
 static func _eligible(f: Fighter) -> bool:
+	if RealPhotos.worn(f) and not PortraitLikeness.key_for(f).is_empty():
+		return false
 	return (not f.vida.has("real") or f.vida.has("espelho")) and not f.look.has("scan") and not f.look.has("geo") and not f.look.has("ed")
 
 
 static func _pool() -> Dictionary:
-	return {"used": {}, "people": {}, "pairs": {}, "div": {}, "local": {}}
+	return {"used": {}, "people": {}, "pairs": {}, "div": {}, "local": {}, "faces": {}, "blends": {}}
 
 
 static func _mark(index: Dictionary, f: Fighter, p: Vector4i) -> void:
+	Person.mark(index.faces, index.blends, int(f.look.get(Person.FIELD, -1)))
 	index.used[p] = true
 	index.people[int(f.look.get("semente",f.face_seed))] = true
 	var pair := Vector3i(p.x,p.y,p.z)
@@ -44,16 +51,49 @@ static func index_of(w: GameWorld) -> Dictionary:
 			p = Studio._parts(int(f.look.get("semente", f.face_seed)), _base(f))
 		_mark(index,f,p)
 	w.set_meta(KEY,index)
+	_adopt(w, index)
 	return index
+
+
+## Carreira de antes da 4.22: quem já está no mundo também ganha a sua pessoa.
+## Primeiro quem está em atividade, depois os aposentados, sempre na mesma ordem.
+static func _adopt(w: GameWorld, index: Dictionary) -> void:
+	if not Studio.People.ready():
+		return
+	var late := []
+	for id: int in w.fighters:
+		var f: Fighter = w.fighters[id]
+		if not f.look.has(Person.FIELD) and _eligible(f):
+			late.append(f)
+	late.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.id < b.id if a.retired == b.retired else b.retired)
+	for f: Fighter in late:
+		_give(w, f, index, FaceGen.features(f.face_seed, f.eth, w.age_of(f), f.look))
+
+
+## Reserva a pessoa e ajusta o desenho ao que se vê na foto.
+static func _give(w: GameWorld, f: Fighter, index: Dictionary, face: Dictionary) -> void:
+	var person := int(f.look.get("semente", f.face_seed))
+	face["eth"] = face.get("eth", f.eth)
+	var want := Person.wish(face, w.age_of(f), float(f.look.get("body_kg", 60.0 if f.is_female() else 79.0)))
+	want["nat"] = f.nation
+	want["tone"] = Studio._luma(Studio.photo_skin(face.skin))
+	var code := Person.choose(want, person, index.faces, index.blends)
+	if code < 0:
+		return
+	f.look[Person.FIELD] = code
+	Person.mark(index.faces, index.blends, code)
+	Person.dress(f, face, person)
 
 
 static func opening(w: GameWorld) -> void:
 	var index := _pool()
 	w.set_meta(KEY,index)
-	# O espelho só tem o rosto definitivo depois de trocar o elenco.
-	for f: Fighter in w.fighters.values():
-		if _eligible(f):
-			assign(w,f)
+	# O espelho só tem o rosto definitivo depois de trocar o elenco. Quem está em
+	# atividade escolhe a pessoa antes dos aposentados.
+	for idle in [false, true]:
+		for f: Fighter in w.fighters.values():
+			if f.retired == idle and _eligible(f):
+				assign(w,f)
 
 
 ## O Editor usa um índice descartável. Cancelar a prévia não ocupa nenhuma
@@ -75,17 +115,18 @@ static func assign(w: GameWorld, f: Fighter) -> void:
 		person = candidate
 		f.look["semente"] = person
 	var face := FaceGen.features(f.face_seed, f.eth, w.age_of(f), f.look)
-	var first := Studio._parts(person,face,true)
+	var casting := Studio.casting(face)
+	var first := casting.draw(person)
 	var div: Dictionary = index.div.get(f.division,{})
 	var area: Dictionary = index.local.get(f.division + "/" + f.nation,{})
 	var result := first
 	var best := INF
-	var goal := Studio._luma(Studio.photo_skin(face.skin))
+	var goal := casting.goal
 	# Reduzir repetições do mesmo contorno entre rivais, sobretudo dentro de
 	# um mesmo país. Cabelo e barba são camadas e não pesam mais na escolha.
 	# Nenhuma chamada usa w.rng.
 	for i in 14:
-		var p := first if i == 0 else Studio._parts(hash([person,"foto",i]),face,true)
+		var p := first if i == 0 else casting.draw(hash([person,"foto",i]))
 		if index.used.has(p):
 			continue
 		var score := float(div.get(p.x,0))*.45 + float(area.get(p.x,0))*1.1
@@ -108,6 +149,8 @@ static func assign(w: GameWorld, f: Fighter) -> void:
 			result = _available(index.used,Vector4i(x,first.y,first.z,first.w),goal,bool(face.fem))
 	f.look[FIELD] = Studio.pack_parts(result)
 	_mark(index,f,result)
+	if not f.look.has(Person.FIELD):
+		_give(w, f, index, face)
 
 
 static func _available(used: Dictionary, first: Vector4i, goal: float, fem: bool) -> Vector4i:

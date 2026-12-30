@@ -78,6 +78,8 @@ func _bytes(url: String, image: bool) -> PackedByteArray:
 
 
 func _allowed(url: String, image: bool) -> bool:
+	if Edition.store:
+		return false
 	return Catalog.allowed(url, image) or (image and web and Catalog.allowed_web(url))
 
 

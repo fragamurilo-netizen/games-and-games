@@ -1,23 +1,42 @@
 shader_type canvas_item;
-// Acabamento da imagem da luta, como na mesa de corte: nitidez de lente, meio-tom com mais contraste,
-// sombra fria e luz quente, e os cantos um pouco mais escuros para a jaula segurar o olhar.
-// Só trata a cor da cena; placar e legendas são desenhados por cima, sem passar por aqui.
-uniform float vignette = .24;
+// A textura aqui contém só a arena. O placar é composto depois em
+// resolução nativa. Os cinco pontos servem para a borda e para o detalhe.
+uniform float vignette = .20;
 uniform float sharp = .30;
 uniform float grade = 1.;
 
+float luma(vec3 c) {
+	return dot(c,vec3(.25,.66,.09));
+}
+
 void fragment() {
-	vec3 c = texture(TEXTURE, UV).rgb;
 	vec2 px = TEXTURE_PIXEL_SIZE;
-	vec3 around = texture(TEXTURE, UV + vec2(px.x, 0.)).rgb + texture(TEXTURE, UV - vec2(px.x, 0.)).rgb
-		+ texture(TEXTURE, UV + vec2(0., px.y)).rgb + texture(TEXTURE, UV - vec2(0., px.y)).rgb;
-	// O limite evita a borda branca em volta do atleta.
-	c = max(c + clamp((c - around * .25) * sharp, vec3(-.05), vec3(.05)), vec3(0.));
-	float l = dot(c, vec3(.299, .587, .114));
-	vec3 curve = mix(c, c * c * (3. - 2. * c), .22);
-	vec3 toned = curve * mix(vec3(.95, .99, 1.07), vec3(1.03, 1.005, .965), smoothstep(.10, .62, l));
-	c = mix(c, toned, grade);
-	vec2 q = (UV - .5) * vec2(1., .9);
-	float edge = smoothstep(.36, .82, length(q));
-	COLOR = vec4(c * (1. - vignette * edge), 1.);
+	vec3 raw = texture(TEXTURE, UV).rgb;
+	vec3 n = texture(TEXTURE,UV-vec2(0.,px.y)).rgb;
+	vec3 s = texture(TEXTURE,UV+vec2(0.,px.y)).rgb;
+	vec3 e = texture(TEXTURE,UV+vec2(px.x,0.)).rgb;
+	vec3 w = texture(TEXTURE,UV-vec2(px.x,0.)).rgb;
+	vec3 mean = (n+s+e+w)*.25;
+	float y = luma(raw);
+	float low = min(min(luma(n),luma(s)),min(luma(e),luma(w)));
+	float high = max(max(luma(n),luma(s)),max(luma(e),luma(w)));
+	float edge = smoothstep(.09,.42,high-low);
+	// Evitar uma linha clara entre o personagem e as áreas escuras.
+	// Suavizar em particular os pontos de alta frequência no alambrado.
+	float alias = smoothstep(.08,.36,abs(y-luma(mean)));
+	float weight = mix(sharp*1.15, -.12,edge);
+	weight = min(weight,.34-.62*alias);
+	vec3 c = clamp(raw+clamp((raw-mean)*weight,vec3(-.048),vec3(.048)),0.,1.);
+	// Curva de luminância comum aos canais para manter o tom de pele.
+	// A parte alta curva gradualmente nos reflexos de pele, couro e cetim.
+	float v = luma(c);
+	float contrast = (v-.48)*v*(1.-v)*.32;
+	vec3 toned = c + vec3(contrast);
+	toned *= mix(vec3(.985,.995,1.022),vec3(1.012,1.003,.990),smoothstep(.065,.53,v));
+	toned -= smoothstep(vec3(.765),vec3(1.),toned)*.044;
+	toned = mix(vec3(luma(toned)),toned,.956);
+	c = mix(c,toned,grade);
+	vec2 q = (UV - .5) * vec2(1.,.9);
+	float falloff = smoothstep(.31,.745,length(q));
+	COLOR = vec4(max(c,vec3(.0)) * (1. - vignette * falloff),1.);
 }

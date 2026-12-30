@@ -34,6 +34,7 @@ func _build() -> void:
 	_edit.text_submitted.connect(func(_t: String): _search())
 	bar.add_child(_edit)
 	bar.add_child(UIKit.icon_button("search", _search, I18n.t("Procurar")))
+	bar.visible = not Edition.store
 	add_child(bar)
 	_note = UIKit.label("", "Muted", true)
 	_note.visible = false

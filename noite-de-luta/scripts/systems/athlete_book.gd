@@ -20,6 +20,12 @@ static func published() -> Dictionary:
 	return _index
 
 
+## Alcance da perna sobre a altura, da ficha oficial. Zero para quem não tem as duas medidas.
+static func leg_ratio(key: String) -> float:
+	var facts: Dictionary = published().get(key, {})
+	return float(facts.perna) / float(facts.altura) if float(facts.get("altura", 0)) > 140.0 and facts.has("perna") else 0.0
+
+
 ## Só na abertura do elenco oficial. Preserva fichas sem medidas verificadas
 ## e não aplica um cartel parcial de uma liga ao total da carreira.
 static func opening(row: Dictionary) -> Dictionary:

@@ -9,9 +9,13 @@ extends RefCounted
 const Bank := preload("res://scripts/generation/face_bank.gd")
 const Bodies := preload("res://scripts/generation/body_bank.gd")
 const Head := preload("res://scripts/ui/components/studio_head.gd")
+# Pessoas inteiras (4.22): a foto de um adulto fictício só para um atleta.
+const People := preload("res://scripts/generation/person_bank.gd")
+const Person := preload("res://scripts/ui/components/studio_person.gd")
+const Choice := preload("res://scripts/generation/person_cast.gd")
 # Escala em relação às medidas da cabeça e margem superior no quadrado.
 # O estúdio usa a transformação inversa para compor com o corpo inteiro.
-const FRAMING := Vector2(0.827, 0.049)
+const FRAMING := Bodies.FRAMING
 # Pessoas que já existiam nas pranchas antigas. O número delas é permanente:
 # carreiras salvas continuam a apontar para o mesmo rosto.
 const CLASSIC := 36
@@ -21,8 +25,8 @@ enum { SHAVED, SHORT, BRUSHED, CURLY, BRAIDED, FAIR }
 
 # Afinidade de cada origem de FaceGen com os grupos de aparência do banco.
 const KIN := [
-	{"euro": 1.0}, {"euro": 1.0, "medi": 0.5}, {"medi": 1.0, "euro": 0.6}, {"medi": 1.0}, {"lati": 1.0, "medi": 0.6}, {"lati": 1.0, "ocea": 0.5, "asia": 0.3},
-	{"lati": 1.0, "afro": 0.6, "medi": 0.5}, {"afro": 1.0}, {"asia": 1.0}, {"suda": 1.0}, {"afro": 1.0, "suda": 0.7}, {"ocea": 1.0},
+	{"euro": 1.0}, {"euro": 1.0, "medi": 0.5}, {"medi": 1.0, "euro": 0.6}, {"medi": 1.0}, {"lati": 1.0, "medi": 0.6}, {"lati": 1.0, "ocea": 0.55, "asia": 0.55},
+	{"lati": 1.0, "afro": 0.6, "medi": 0.5}, {"afro": 1.0}, {"asia": 1.0}, {"suda": 1.0, "medi": 0.8}, {"afro": 1.0, "suda": 0.7, "medi": 0.5}, {"ocea": 1.0},
 	{"ocea": 1.0, "asia": 0.7}, {"euro": 1.0}, {"medi": 0.9, "euro": 0.9}, {"euro": 1.0}, {"medi": 1.0, "euro": 0.4}, {"medi": 1.0, "lati": 0.5},
 	{"asia": 1.0, "medi": 0.7}, {"afro": 1.0}, {"afro": 0.9, "ocea": 0.8}, {"afro": 1.0},
 ]
@@ -124,41 +128,83 @@ static func photo_skin(c: Color) -> Vector3:
 	return hue * (goal / _luma(hue))
 
 
-## Uma pessoa de referência para uma região. Tom, origem e idade contam como
-## preferência, nunca como regra fechada: o sorteio ainda mistura traços.
-static func _pick(ids: Array, f: Dictionary, goal: float, kin: Dictionary, rng: RandomNumberGenerator, luck: float, avoid := -1) -> int:
-	var first := int(ids[0])
-	var best := INF
-	for i: int in ids:
-		var who: Dictionary = Bank.people[i]
-		var score := rng.randf() * luck
-		score += absf(_luma(tone_of(i)) - goal) * 15.0
+## A lista é local ao atleta. Tom, origem e idade têm o mesmo custo
+## nos quatro sorteios de cada tentativa. As três parcelas ficam separadas
+## em precisão dupla para manter a ordem das somas dos saves antigos.
+class Casting:
+	var goal: float
+	var ids: PackedInt32Array
+	var tones := PackedFloat64Array()
+	var origins := PackedFloat64Array()
+	var ages := PackedFloat64Array()
+
+
+	func _pick(rng: RandomNumberGenerator, luck: float, avoid := -1) -> int:
+		var first := ids[0]
+		var best := INF
+		for k in ids.size():
+			var score := rng.randf() * luck
+			score += tones[k]
+			score += origins[k]
+			score += ages[k]
+			if ids[k] == avoid:
+				score += 2.0
+			if score < best:
+				best = score
+				first = ids[k]
+		return first
+
+
+	func draw(person: int) -> Vector4i:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([person, "estudio"])
+		var base := _pick(rng, 5.0)
+		var eye := _pick(rng, 5.5, base)
+		var nose := _pick(rng, 5.5, base)
+		var lips := _pick(rng, 5.5, base)
+		return Vector4i(base, eye, nose, lips)
+
+
+## Até a 4.19 a origem pesava menos. Andino, sul da Ásia e corno da África também
+## tinham outra afinidade.
+const OLD_KIN := {5: {"lati": 1.0, "ocea": 0.5, "asia": 0.3}, 9: {"suda": 1.0}, 10: {"afro": 1.0, "suda": 0.7}}
+
+
+## `old`: a conta de antes da 4.20, para quem não tem `studio_cast` no save conservar o rosto já visto.
+static func casting(f: Dictionary, expanded := true, old := false) -> Casting:
+	var out := Casting.new()
+	out.ids = Bank.ids(bool(f.fem)) if expanded else PackedInt32Array(sources(bool(f.fem), false))
+	out.goal = _luma(photo_skin(f.skin))
+	var eth := clampi(int(f.get("eth", 1)), 0, KIN.size() - 1)
+	var kin: Dictionary = OLD_KIN.get(eth, KIN[eth]) if old else KIN[eth]
+	var kinship := PackedFloat64Array()
+	var best := 0.05
+	for i: int in out.ids:
 		var near := 0.0
 		for g: String in kin:
-			near = maxf(near, float(kin[g]) * float(who.origem.get(g, 0.0)))
-		score += 4.6 * (1.0 - near)
-		score += maxf(0.0, float(who.idade) - 41.0) * 0.16
-		if i == avoid:
-			score += 2.0
-		if score < best:
-			best = score
-			first = i
-	return first
+			near = maxf(near, float(kin[g]) * float(Bank.people[i].origem.get(g, 0.0)))
+		kinship.append(near)
+		best = maxf(best, near)
+	for n in out.ids.size():
+		var who: Dictionary = Bank.people[out.ids[n]]
+		if old:
+			out.tones.append(absf(_luma(tone_of(out.ids[n])) - out.goal) * 15.0)
+			out.origins.append(4.6 * (1.0 - kinship[n]))
+			out.ages.append(maxf(0.0, float(who.idade) - 41.0) * 0.16)
+			continue
+		# A pele recebe o tom do atleta, então osso, olho, nariz e boca têm de ser de gente da mesma origem.
+		# Medido contra o rosto mais parecido do banco: abaixo de 35% dele a peça praticamente não entra.
+		var near := kinship[n] / best
+		out.tones.append(absf(_luma(tone_of(out.ids[n])) - out.goal) * 7.0)
+		out.origins.append(7.0 * (1.0 - near) + 5.0 * (1.0 - smoothstep(0.20, 0.45, near)))
+		out.ages.append(maxf(0.0, float(who.idade) - 41.0) * 0.16)
+	return out
 
 
 ## Cada região tem um sorteio independente. Cabelo e barba são camadas à parte
 ## e não limitam mais o rosto: olhos e nariz não mudam ao trocar o corte.
 static func _parts(person: int, f: Dictionary, expanded := false) -> Vector4i:
-	var ids := sources(bool(f.fem), expanded)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([person, "estudio"])
-	var goal := _luma(photo_skin(f.skin))
-	var kin: Dictionary = KIN[clampi(int(f.get("eth", 1)), 0, KIN.size() - 1)]
-	var base := _pick(ids, f, goal, kin, rng, 5.0)
-	var eye := _pick(ids, f, goal, kin, rng, 5.5, base)
-	var nose := _pick(ids, f, goal, kin, rng, 5.5, base)
-	var lips := _pick(ids, f, goal, kin, rng, 5.5, base)
-	return Vector4i(base, eye, nose, lips)
+	return casting(f, expanded, true).draw(person)
 
 
 ## Os nove bits de cada região cabem num inteiro de 64 e nos 53 bits do JSON.
@@ -362,6 +408,10 @@ static func _measures(a: Dictionary, f: Dictionary, dna: Dictionary, g: Dictiona
 	}
 	for key: String in out:
 		out[key] = clampf(float(out[key]) * gain, -1.7, 1.7)
+	if f.fem:
+		# Mandíbula e mento femininos: nas fotos oficiais o terço de baixo é mais curto e afila.
+		for part: Array in [["maxilar", 0.42], ["queixo_larg", 0.30], ["queixo_y", 0.45], ["queixo_quad", 0.30]]:
+			out[part[0]] = maxf(-1.7, float(out[part[0]]) - float(part[1]) * gain / 0.50)
 	# Estes não têm par nas pessoas de referência: valem inteiros.
 	out["desvio"] = clampf((float(f.get("nose_dx", 0.0)) + float(f.get("nose_dx_t", 0.0))) / 0.088, -1.0, 1.0)
 	out["queixo_lado"] = clampf(float(a.jaw_plane.x) * 6.0 + 0.35 * dna.asym, -1.0, 1.0)
@@ -373,6 +423,36 @@ static func _measures(a: Dictionary, f: Dictionary, dna: Dictionary, g: Dictiona
 	out["sobr_y"] = float(out["sobr_y"]) + clampf(float(g.brow_raise) - float(g.brow_in), -0.7, 0.8)
 	out["pescoco"] = clampf(0.45 * dna.neck + 0.4 * dna.neck_width + (mass - 0.45) * 1.1 + 0.4 * clampf(float(f.get("trap", 0.0)), 0.0, 1.0), -1.0, 1.3)
 	return out
+
+
+## A pose existe só na tomada de imprensa. Nenhuma expressão fica no
+## visual salvo do atleta, nem cria variantes de uma foto ou de um exame.
+static func editorial_mood(spec: Dictionary) -> int:
+	if not spec.has("press_mood") or not spec.get("procedural", false) or spec.get("roster", false) or spec.has("photo") or spec.has("scan"):
+		return 0
+	# O retrato de capa tem expressão neutra e luz de arena. A ficha
+	# simples, sem pedido de imprensa, conserva a luz do estúdio.
+	var mood := clampi(int(spec.press_mood), 0, 2)
+	return 3 if mood == 0 and spec.has("press_side") else mood
+
+
+## Ativa grupos de músculos juntos. A arcada desce e converge no foco.
+## Ao sorrir, o zigomático puxa as comissuras e também ergue a bochecha.
+## O selamento dos lábios acontece na malha, depois destas contrações.
+static func _expression(values: Dictionary, mood: int) -> void:
+	if mood == 1:
+		values.sobr_incl = minf(1.7, values.sobr_incl + 1.24)
+		values.sobr_y = maxf(-1.7, values.sobr_y - 0.94)
+		values.sobr_dist = maxf(-1.6, values.sobr_dist - 0.57)
+		values.sorriso = -0.43 + 0.22 * values.sorriso
+		values.labio_s = maxf(-1.52, values.labio_s - 0.22)
+		values.labio_i = maxf(-1.52, values.labio_i - 0.16)
+		values.aperto = minf(0.96, values.aperto + 0.54)
+	elif mood == 2:
+		values.sorriso = 1.89 + 0.28 * values.sorriso
+		values.malar_y = minf(1.6, values.malar_y + 0.82)
+		values.sobr_y = minf(1.7, values.sobr_y + 0.44)
+		values.aperto = minf(0.85, values.aperto + 0.36)
 
 
 ## Só números e cores. Executado no mesmo trabalhador da montagem clássica.
@@ -450,6 +530,10 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 	var beard_col := _rgb(grooming.beard_col)
 	var brow_col := _rgb(grooming.brow_col)
 	var hair_col := _rgb(grooming.hair)
+	# Fio branco antes dos 36 é um ou outro na têmpora, não a cabeça inteira.
+	var early := 1.0 - smoothstep(30.0, 42.0, float(age))
+	if early > 0.0 and float(grooming.gray) > float(f.gray):
+		hair_col = hair_col.lerp(_rgb(f.hair), 0.80 * early)
 	var brow_ink := clampf(float(grooming.brow_dens), 0.0, 1.0)
 	if not scan.is_empty():
 		# A sobrancelha do doador já é a escolhida: pintar por cima só pesa.
@@ -476,8 +560,8 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 	pigment += Vector3(0.007 * hues.x, 0.004 * hues.y, -0.007 * hues.x)
 	var iris := _rgb(f.eye)
 	# Olho claro de verdade é acinzentado: a cor cheia da ficha parece lente.
-	iris = iris.lerp(Vector3.ONE * _luma(iris) * 0.78, 0.55 if not scan.is_empty() else 0.45)
-	var values := _measures(morphology, f, dna, grooming, mass, fat, 0.92 if roster else 0.66)
+	iris = iris.lerp(Vector3.ONE * _luma(iris) * 0.78, 0.60)
+	var values := _measures(morphology, f, dna, grooming, mass, fat, 0.92 if roster else 0.50)
 	if not scan.is_empty():
 		for key: String in scan.values:
 			values[key] = scan.values[key]
@@ -495,7 +579,7 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 		"lip_shave": 1.0 if float(bp.get("mu", 1)) <= 0.0 else 0.0,
 		"brow_tone": Vector4(brow_col.x, brow_col.y, brow_col.z, brow_ink),
 		"lip_color": Vector4(lip.x, lip.y, lip.z, float(grooming.get("lip_tint_k", 0.0)) * lerpf(0.42, 0.85, smoothstep(0.2, 0.6, goal)) if fem else 0.0),
-		"fuzz": Vector4(stubble_scalp, five, clampf(float(grooming.gray) + 0.25 * mature, 0.0, 1.0), float(hash([person, "fios"]) % 997) / 997.0),
+		"fuzz": Vector4(stubble_scalp, five, clampf(float(grooming.gray) * (1.0 - 0.65 * early) + 0.25 * mature, 0.0, 1.0), float(hash([person, "fios"]) % 997) / 997.0),
 		"marks": Vector4(0.85 if f.get("freckles", false) else 0.0, 0.501 + mole.x * 0.225, 0.445 + 0.165 * mole.y if f.get("mole", false) else -1.0, 0.95 * mature),
 		"scar_track": scar,
 		"optics": Vector4(grooming.skin_gloss, grooming.skin_flush, grooming.skin_roughness, grooming.skin_transmission),
@@ -504,13 +588,75 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 			clampf(float(f.get("cauli", 0.0)), 0.0, 1.0), float(dna.density)),
 		"healing": Vector3(recovery),
 		"garment": _rgb(spec.get("gear", Color("16161a"))), "trim": _rgb(spec.get("trim", Color("b52735"))),
+		"planes": Vector4(morphology.canthus.z, morphology.nasal_root.y, morphology.cheekbone.w, values.bochecha),
+		"mentum": Vector4(morphology.mandible.z, morphology.jaw_plane.z, morphology.jaw_plane.w, morphology.jaw_plane.y),
 		"landmarks": morphology.landmarks, "physique": Vector4(mass, muscle, dna.cuts, fat),
 	}
+	# Apenas na composição de fictícios. A leve rotação usa a profundidade
+	# da malha. A íris acompanha o olhar em direção ao outro canto do cartaz.
+	if not roster and scan.is_empty():
+		var mood := editorial_mood(spec)
+		_expression(values, mood)
+		# A encarada recebe um recorte frio. Na coletiva, um painel
+		# frontal mais aberto alcança também o lado de sombra.
+		params.key_light.w = float(mood)
+		var side := clampi(int(spec.get("press_side", 0)), -1, 1)
+		# A câmera de ficha continua frontal. O atleta gira levemente a
+		# cabeça, em torno do queixo, mantendo os olhos na lente.
+		if side == 0:
+			params.pose *= Vector2(0.62, 0.55)
+		var gaze := -0.026 * float(params.pose.x)
+		if side != 0:
+			var turn := 0.143 if mood == 0 else (0.238 if mood == 1 else 0.216)
+			var lean := 0.0 if mood == 0 else (-0.036 if mood == 1 else 0.029)
+			params.pose = Vector2(turn * side + params.pose.x * 0.34, params.pose.y * 0.75 + lean * side)
+			params.key_light.x += side * 0.16
+			gaze = side * (0.0049 if mood == 2 else 0.0062)
+		params["eye_focus"] = Vector2(gaze, 1.0)
+		# Máquina baixa tem uma faixa de pigmento contínua. A opção
+		# raspada rente continua mostrando a pele entre os fios.
+		if cap < 0 and cut.get("tx", "") == "dots" and not cut.has("stubble"):
+			params.fuzz.x = lerpf(0.82, 0.96, smoothstep(0.53, 0.93, float(cut.get("op", 0.6))))
+	if not roster and scan.is_empty():
+		_whole_person(params, look, fem, age, grooming, early)
+		values = params.values
+	params["orientation"] = Vector4(params.pose.x, params.pose.y, values.get("sorriso", 0.0), values.get("aperto", 0.0))
 	params["body"] = Bodies.recipe(person, f, look, params, age)
 	# O pescoço da cabeça vai ao encontro do pescoço do corpo escolhido.
-	if not params.body.is_empty():
+	if not params.body.is_empty() and not params.has("pessoa"):
 		values["pescoco"] = clampf(lerpf(float(values.pescoco), (Bodies.neck_of(params.body) - 0.2295) / 0.028, 0.72), -2.2, 1.6)
 	return params
+
+
+## Troca a montagem de doadores pela foto da pessoa reservada para o atleta.
+## Rosto, corte, barba e luz são os dela. A ficha só acrescenta o que a carreira
+## faz: idade, fios brancos, cicatriz, lesão, tatuagem e a expressão de imprensa.
+static func _whole_person(params: Dictionary, look: Dictionary, fem: bool, age: int, grooming: Dictionary, early: float) -> void:
+	var code := int(look.get(Choice.FIELD, -1))
+	var id := Choice.first_of(code)
+	if not People.has(id, fem):
+		return
+	var other := Choice.second_of(code)
+	var who: Dictionary = People.people[id]
+	var years := float(who.idade)
+	var mature := clampf((age - maxf(30.0, years + 2.0)) / 24.0, 0.0, 1.0)
+	if not People.has(other, fem):
+		other = -1
+	params["pessoa"] = {"id": id, "other": other, "mouth": other >= 0 and who.barba == People.people[other].barba, "flip": bool(code & 1), "tom": who.tom, "fio": who.fio, "tinta": Vector4.ZERO,
+		"grisalho": {"gray": 0.0, "graying dark": 0.45}.get(who.cor, 1.0) * clampf(float(grooming.gray) * (1.0 - 0.65 * early) + 0.22 * mature, 0.0, 1.0)}
+	params.pigment = who.tom
+	params.marks = Vector4(0.0, 0.0, -1.0, 0.92 * mature)
+	params.pose = Vector2.ZERO
+	params.erase("eye_focus")
+	var mood := int(params.key_light.w)
+	var values := {}
+	if mood in [1, 2]:
+		for key in ["sobr_incl", "sobr_y", "sobr_dist", "sorriso", "labio_s", "labio_i", "aperto", "malar_y"]:
+			values[key] = 0.0
+		_expression(values, mood)
+		for key: String in values:
+			values[key] = float(values[key]) * (0.62 if mood == 1 else 0.50)
+	params.values = values
 
 
 ## Imagens usadas por um retrato, decodificadas na thread da fila. Miniaturas
@@ -520,6 +666,15 @@ static func load_pages(_fem: bool, params: Dictionary = {}, px := 512) -> Dictio
 		return {}
 	var side := Bank.tile if px > 256 else (512 if px > 144 else 320)
 	var pages := {}
+	if params.has("pessoa"):
+		var who: Dictionary = People.people[params.pessoa.id]
+		pages["base_map"] = People.image(who.foto, side)
+		pages["parts_map"] = People.image(who.marca)
+		if int(params.pessoa.other) >= 0:
+			pages["second_map"] = People.image(People.people[params.pessoa.other].foto, side)
+		if params.marks.w > 0.01:
+			pages["age_map"] = Bank.image(Bank.people[params.elder].pele, side)
+		return pages
 	var cache := {}
 	var p: Vector4i = params.parts
 	var names := ["base_map", "eyes_map", "nose_map", "mouth_map"]
@@ -543,15 +698,15 @@ static func ink_for(params: Dictionary) -> Image:
 
 ## Malha e materiais do retrato, para um SubViewport de `px` pixels.
 static func draw_at(px: int, params: Dictionary, pages: Dictionary) -> Control:
-	var view := Head.new()
+	var view: Control = Person.new() if params.has("pessoa") else Head.new()
 	view.size = Vector2(px, px)
 	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	view.params = params
-	view.pages = pages
-	view.framing = FRAMING
-	view.build(px)
+	view.set(&"params", params)
+	view.set(&"pages", pages)
+	view.set(&"framing", FRAMING)
+	view.call(&"build", px)
 	return view
 
 
 static func mesh_of(params: Dictionary) -> PackedVector2Array:
-	return Bank.mesh_of(params)
+	return People.mesh_of(params) if params.has("pessoa") else Bank.mesh_of(params)

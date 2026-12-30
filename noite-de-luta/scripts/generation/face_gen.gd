@@ -2220,7 +2220,10 @@ static func features_base(seed_value: int, eth: int, age: int, look: Dictionary 
 	# Riscos na sobrancelha, tatuagem no pescoço e luzes: sorteio próprio (não mexe no resto)
 	var xrng := RandomNumberGenerator.new()
 	xrng.seed = hash([seed_value, "estilo"])
-	var slit_p := 0.07 * (1.8 if age < 25 else (1.0 if age < 31 else 0.3))
+	# O risco consome o mesmo sorteio que precede a tatuagem. Congelar
+	# as duas decisões impede que ela mude de lado ou suma num aniversário.
+	var ink_age := int(look.get("ink_age", age))
+	var slit_p := 0.07 * (1.8 if ink_age < 25 else (1.0 if ink_age < 31 else 0.3))
 	if e in [E_AFR, E_MIX, E_LAT, E_HAE, E_NIL, E_SAH, E_MEL]:
 		slit_p *= 1.6
 	elif e in [E_EAS, E_SEA, E_NOR, E_CAS, E_CEL]:
@@ -2232,7 +2235,7 @@ static func features_base(seed_value: int, eth: int, age: int, look: Dictionary 
 		slit = int(look["sl"])
 	f["brow_slit"] = slit
 	# Tatuagem visível no pescoço/ombro: comum no futebol de hoje (menos no leste asiático e no mundo árabe)
-	var tat_p := 0.13 * (1.4 if age >= 21 and age <= 33 else 0.55)
+	var tat_p := 0.13 * (1.4 if ink_age >= 21 and ink_age <= 33 else 0.55)
 	if e in [E_LAT, E_MIX, E_AFR, E_HAE, E_EUR, E_NOR, E_MED, E_SLV, E_BAL, E_CEL, E_NIL, E_SAH]:
 		tat_p *= 1.3
 	elif e in [E_EAS, E_SEA, E_ARB, E_SAS, E_CAS]:

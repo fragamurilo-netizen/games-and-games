@@ -165,6 +165,10 @@ static func search(text: String, done: Callable) -> void:
 
 
 static func _fetch(url: String, done: Callable, fail := Callable()) -> void:
+	if Edition.store:
+		if fail.is_valid():
+			fail.call()
+		return
 	# O pedido mora na raiz: trocar de tela no meio não derruba a resposta.
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null:

@@ -4,23 +4,35 @@ const ArchiveRoutes := preload("res://scripts/ui/components/archive_routes.gd")
 ## as notícias, as matérias (com leitura), o peso por peso, as listas, as promessas, os
 ## aposentados e os bastidores. Os dois papéis abrem pelo Início.
 
+const Desk := preload("res://scripts/ui/components/combate_desk.gd")
+const Photo := preload("res://scripts/ui/components/combate_photo.gd")
+const Media := preload("res://scripts/ui/components/combate_media.gd")
+const Sections := preload("res://scripts/ui/screens/sections_screen.gd")
 const Reel := preload("res://scripts/systems/fight_reel.gd")
 const HATS := {"carreira": "Perfil da semana", "coletiva": "Coletiva", "perfil": "Perfil", "cinturao": "Cinturão", "resultado": "Resultado", "equipe": "Academia", "organizacao": "Liga", "aposentadoria": "Aposentadoria",
 	"marco": "Marco", "olheiro": "Olheiro", "mercado": "Mercado", "rivalidade": "Rivalidade", "tv": "Contrato de TV", "premio": "Prêmios",
 	"hall": "Hall da Fama", "categoria": "Categoria", "visual": "Visual", "meta": "Temporada", "apoio": "Cidade", "conquista": "Conquista",
 	"noite": "A noite", "circuito": "Pelo mundo", "anuncio": "Luta marcada", "ranking": "Ranking", "baixa": "Fora da luta", "vida": "Vida", "liga": "Outras ligas", "dinheiro": "Dinheiro", "contrato": "Contrato",
-	"antidoping": "Antidoping"}
+	"antidoping": "Antidoping", "queixa": "Reclamação"}
 const GOSSIP_HATS := {"fato": "Curiosidade", "fofoca": "Fofoca", "enquete": "Enquete"}
-const TABS := [["capa", "Capa"], ["noticias", "Notícias"], ["redes", "Redes"], ["materias", "Matérias"], ["p4p", "Peso por peso"], ["ligas", "Outras ligas"],
+const TABS := [["capa", "Capa"], ["noticias", "Notícias"], ["videos", "Vídeos"], ["entrevistas", "Entrevistas"], ["fotos", "Fotos"],
+	["materias", "Matérias"], ["redes", "Redes"], ["p4p", "Peso por peso"], ["ligas", "Outras ligas"],
 	["listas", "Listas"], ["promessas", "Promessas"], ["aposentados", "Aposentados"], ["bastidores", "Bastidores"]]
 
 var _tab := "capa"
 var _news_mode := "todas"
 var _news_count := 20
+var _news_query := ""
 var _feed_mode := "todas"
 var _feed_count := 12
 var _bout_filter := -1
 var _fem := false
+var _query := ""
+var _page_size := 10
+var _photo_query := ""
+var _photo_id := -1
+var _photo_limit := 12
+var _scene := Photo.ARENA
 ## Matéria aberta para leitura (vazia = as abas).
 var _art: Dictionary = {}
 
@@ -32,6 +44,9 @@ func setup(p: Dictionary) -> void:
 	_bout_filter = int(p.get("bout", -1))
 	_feed_mode = String(p.get("mode", "todas"))
 	_art = p.get("art", {})
+	_photo_id = int(p.get("fid",-1))
+	_scene = clampi(int(p.get("scene",0)),Photo.ARENA,Photo.STUDIO)
+	max_content_width = 1380.0
 
 
 func refresh() -> void:
@@ -45,16 +60,16 @@ func refresh() -> void:
 	if not _art.is_empty():
 		_reader(w, c, _art)
 		return
-	if _tab not in ["noticias", "redes"]:
-		c.add_child(_masthead())
-	sections(TABS, _tab, func(k: String):
-		_tab = k
-		_bout_filter = -1
-		refresh())
+	sections(TABS, _tab, _go)
 	match _tab:
 		"noticias":
 			_news(w, c)
-		"materias":
+		"videos":
+			c.add_child(Media.section(w))
+			c.add_child(UIKit.button(I18n.t("Abrir CagePulse TV"),"GhostButton",UIManager.push.bind("highlights"),"play"))
+		"fotos":
+			_photos(w,c)
+		"materias","entrevistas":
 			_articles(w, c)
 		"p4p":
 			_p4p(w, c)
@@ -74,243 +89,157 @@ func refresh() -> void:
 			_front(w, c)
 
 
-## O nome do portal e o acesso à TV dividem a faixa preta.
-func _masthead() -> Control:
-	var p := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = UIColors.INK if UIColors.light else Color("#000000")
-	sb.set_content_margin_all(UITokens.S2)
-	sb.content_margin_left = UITokens.S3
-	p.add_theme_stylebox_override(&"panel", sb)
-	var h := UIKit.hbox(UITokens.S2)
-	var tick := ColorRect.new()
-	tick.color = UIColors.L_RED
-	tick.custom_minimum_size = Vector2(14, 44)
-	tick.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(tick)
-	var logo := UIKit.label("COMBATE", "Display")
-	logo.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	logo.add_theme_color_override(&"font_color", UIColors.ON_INK)
-	logo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(logo)
-	var watch := UIKit.button("CagePulse TV", "TextButton", func(): UIManager.push("highlights"), "play")
-	watch.add_theme_color_override(&"font_color", UIColors.ON_INK)
-	watch.add_theme_color_override(&"icon_normal_color", UIColors.INK_ACCENT)
-	UIKit.fit_font(logo, UITokens.F_SECTION)
-	h.add_child(watch)
-	p.add_child(h)
-	return p
-
-
 static func _open(a: Dictionary) -> void:
 	UIManager.push("combate", {"art": a})
 
 
-# --- Capa ------------------------------------------------------------------------------------
+func _go(key: String) -> void:
+	_tab = key
+	_query = ""
+	_news_query = ""
+	_page_size = 10
+	_bout_filter = -1
+	scroll().scroll_vertical = 0
+	refresh()
+
+
+## A coluna de notícias só aparece ao lado da manchete se as duas couberem.
+## No celular a leitura continua na mesma ordem, sem separar foto e título.
+func _columns(c: VBoxContainer, ratio := 1.22) -> Array[VBoxContainer]:
+	if UILayout.columns_for(content_width(), 2) == 1:
+		return [c,c]
+	var pair := UIKit.hbox(20)
+	var left := UIKit.vbox(16)
+	var right := UIKit.vbox(16)
+	for col in [left,right]:
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pair.add_child(col)
+	left.size_flags_stretch_ratio = ratio
+	c.add_child(pair)
+	return [left,right]
+
 
 func _front(w: GameWorld, c: VBoxContainer) -> void:
 	var ed := Combate.latest(w)
-	var arts: Array = ed.get("a", [])
-	if arts.is_empty():
-		c.add_child(UIKit.state_block("empty", "Semana calma no mundo do MMA."))
-	else:
-		c.add_child(_headline(w, arts[0]))
-		# Momento para mostrar: a capa da semana vira imagem (Moment).
-		var share := UIKit.button("Salvar a capa", "GhostButton", func(): Moment.save(func() -> Control: return Moment.combate_cover(w), "combate"), "save")
-		share.size_flags_horizontal = Control.SIZE_SHRINK_END
-		c.add_child(share)
-		# As outras da semana; semana com pouca matéria completa com as da edição anterior.
-		var lst: Array = arts.slice(1)
-		var eds := Combate.editions(w)
-		if lst.size() < 4 and eds.size() >= 2:
-			for a: Dictionary in (eds[eds.size() - 2] as Dictionary).get("a", []):
-				if lst.size() >= 4:
-					break
-				lst.append(a)
-		if not lst.is_empty():
-			c.add_child(_top_list(w, lst))
-	c.add_child(UIKit.section_header("Perfis", "Destaques do mundo", UIManager.push.bind("rankings", {"spotlight": true})))
-	var profiles := _news_rows(w, 2, true)
-	if not profiles.is_empty():
-		c.add_child(UIKit.menu_group(profiles))
-	var news := _news_rows(w, 4)
+	var arts: Array = ed.get("a",[])
+	var cols := _columns(c,1.32)
+	var main := cols[0]
+	var side := cols[1]
+	var wide := main != side
+	if not arts.is_empty():
+		main.add_child(Desk.cover(w,arts[0],_open.bind(arts[0]),wide))
+		var latest := UIKit.vbox(3)
+		var exclusive: Dictionary = {}
+		for a: Dictionary in arts.slice(1):
+			if a.k=="entrevista" and exclusive.is_empty():
+				exclusive=a
+			elif latest.get_child_count() < 3:
+				latest.add_child(Desk.row(w,a,_open.bind(a),true))
+		if latest.get_child_count() > 0:
+			side.add_child(UIKit.section_header(I18n.t("Nesta edição"), I18n.t("Ver tudo"), _go.bind("materias")))
+			side.add_child(latest)
+		if not exclusive.is_empty():
+			side.add_child(UIKit.section_header(I18n.t("Entrevista"),I18n.t("Ver todas"),_go.bind("entrevistas")))
+			side.add_child(Desk.cover(w,exclusive,_open.bind(exclusive),true))
+	var feature := Media.feature(w)
+	if feature != null:
+		main.add_child(UIKit.section_header(I18n.t("Vídeo em destaque"), I18n.t("Ver vídeos"), _go.bind("videos")))
+		main.add_child(feature)
+	var news := _news_rows(w,4)
 	if not news.is_empty():
-		c.add_child(UIKit.section_header("Últimas notícias", "Ver todas", func():
-			_tab = "noticias"
-			refresh()))
-		c.add_child(UIKit.menu_group(news))
-	var gs: Array = (ed.get("g", []) as Array).slice(0, 3)
+		main.add_child(UIKit.section_header(I18n.t("Últimas notícias"), I18n.t("Ver todas"), _go.bind("noticias")))
+		main.add_child(UIKit.menu_group(news))
+	var people := _lineup(w)
+	if not people.is_empty():
+		side.add_child(UIKit.section_header(I18n.t("Ensaio da semana"), I18n.t("Ver fotos"), _go.bind("fotos")))
+		side.add_child(_strip(w,people.slice(0,3),3,true))
+	var gs: Array = (ed.get("g",[]) as Array).slice(0,3)
 	if not gs.is_empty():
-		c.add_child(UIKit.section_header("Bastidores", "Ver todos", func():
-			_tab = "bastidores"
-			refresh()))
-		c.add_child(UIKit.menu_group(gs.map(func(g: Dictionary) -> Control: return _gossip_row(w, g))))
-	var top := Combate.p4p(w, false, 5)
+		main.add_child(UIKit.section_header(I18n.t("Bastidores"),I18n.t("Ver todos"),_go.bind("bastidores")))
+		main.add_child(UIKit.menu_group(gs.map(func(g: Dictionary) -> Control: return _gossip_row(w,g))))
+	var top := Combate.p4p(w,false,5)
 	if not top.is_empty():
-		c.add_child(UIKit.section_header("Peso por peso", "Ver lista", func():
-			_tab = "p4p"
-			refresh()))
-		var prow: Array = []
+		side.add_child(UIKit.section_header(I18n.t("Peso por peso"), I18n.t("Ver lista"), _go.bind("p4p")))
+		var ranks := []
 		for i in top.size():
-			prow.append(_rank_row(w, top[i], i, false))
-		c.add_child(UIKit.menu_group(prow))
-	columnize(c, 2, 2)
+			ranks.append(_rank_row(w,top[i],i,false))
+		side.add_child(UIKit.menu_group(ranks))
+	var profiles := _news_rows(w,2,true)
+	if not profiles.is_empty():
+		main.add_child(UIKit.section_header(I18n.t("Perfis"),I18n.t("Destaques do mundo"),UIManager.push.bind("rankings",{"spotlight":true})))
+		main.add_child(UIKit.menu_group(profiles))
+	if not arts.is_empty():
+		main.add_child(UIKit.button(I18n.t("Salvar a capa"),"GhostButton",func():
+			Moment.save(func() -> Control: return Moment.combate_cover(w),"combate"),"save"))
+	side.add_child(UIKit.button("CagePulse TV","GhostButton",UIManager.push.bind("highlights"),"play"))
 
 
-## A manchete: bloco preto de capa, com o encontro dos dois (ou o rosto), o tipo em vermelho, o
-## título grande em caixa alta e a linha fina.
-func _headline(w: GameWorld, a: Dictionary) -> Control:
-	var p := UIKit.ink_card(func(card: VBoxContainer):
-		var ids: Array = a.get("f", [])
-		if ids.size() >= 2 and String(a["k"]) in ["resultado", "previa", "rivalidade", "memoria", "analise"] and w.fighter(int(ids[0])) != null and w.fighter(int(ids[1])) != null:
-			card.add_child(FightKit.faceoff(w, w.fighter(int(ids[0])), w.fighter(int(ids[1])), 150, false))
-		elif not ids.is_empty() and w.fighter(int(ids[0])) != null:
-			# 3.36: o rosto recortado num palco de capa (holofote e grade), do peito para cima e
-			# encostado na beira de baixo, como a foto de capa de site de luta; sem moldura.
-			var px := 250
-			var stage := Control.new()
-			stage.custom_minimum_size = Vector2(0, 220)
-			stage.clip_contents = true
-			stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			Ringside.backdrop(stage, UIColors.L_RED, px)
-			var bust := FightKit.cutout(w, w.fighter(int(ids[0])), px, false, 1.1)
-			bust.anchor_left = 0.5
-			bust.anchor_right = 0.5
-			bust.anchor_top = 1.0
-			bust.anchor_bottom = 1.0
-			bust.offset_left = -px * 0.5
-			bust.offset_right = px * 0.5
-			bust.offset_top = -px + 6
-			bust.offset_bottom = 6
-			stage.add_child(bust)
-			card.add_child(stage)
-		card.add_child(UIKit.colored(Combate.kind_name(String(a["k"])).to_upper(), Color("#FF4A4A"), "Kicker"))
-		var t := UIKit.label(String(a["t"]), "Title", true)
-		t.uppercase = true
-		card.add_child(t)
-		card.add_child(UIKit.label(String(a["l"]), "Muted", true)), UITokens.S2)
-	var tap := Button.new()
-	tap.theme_type_variation = "RowOverlay"
-	tap.pressed.connect(func():
-		Sfx.click()
-		_open(a))
-	UIKit.attach_row_overlay(p, tap)
-	return p
-
-
-## As outras matérias da capa: lista numerada em bloco preto, número branco em quadrado vermelho,
-## o tipo em cinza e o título em caixa alta.
-func _top_list(w: GameWorld, arts: Array) -> Control:
-	var box := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = UIColors.INK if UIColors.light else UIColors.SURFACE
-	sb.content_margin_left = 18
-	sb.content_margin_right = 18
-	sb.content_margin_top = 8
-	sb.content_margin_bottom = 8
-	box.add_theme_stylebox_override(&"panel", sb)
-	var v := UIKit.vbox(0)
-	box.add_child(v)
-	for i in arts.size():
-		var a: Dictionary = arts[i]
-		if i > 0:
-			var line := ColorRect.new()
-			line.color = UIColors.INK_LINE
-			line.custom_minimum_size.y = 1
-			line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			v.add_child(line)
-		var h := UIKit.hbox(UITokens.S3)
-		h.custom_minimum_size.y = 96
-		var sq := PanelContainer.new()
-		var sqs := StyleBoxFlat.new()
-		sqs.bg_color = UIColors.L_RED
-		sq.add_theme_stylebox_override(&"panel", sqs)
-		sq.custom_minimum_size = Vector2(52, 60)
-		sq.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var num := UIKit.label(str(i + 2), "Section")
-		num.add_theme_color_override(&"font_color", Color.WHITE)
-		num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		num.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		sq.add_child(num)
-		h.add_child(sq)
-		var tv := UIKit.vbox(2)
-		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var k := UIKit.label(Combate.kind_name(String(a["k"])).to_upper(), "Caps")
-		k.add_theme_color_override(&"font_color", Color("#B5B5B5"))
-		tv.add_child(k)
-		var t := UIKit.label(String(a["t"]), "H3", true)
-		t.uppercase = true
-		t.add_theme_color_override(&"font_color", Color.WHITE)
-		t.add_theme_font_override(&"font", get_theme_font(&"font", &"Section"))
-		t.add_theme_font_size_override(&"font_size", 25)
-		tv.add_child(t)
-		h.add_child(tv)
-		var row := UIKit.tap_row(h, func(): _open(a))
-		var clear := StyleBoxEmpty.new()
-		clear.content_margin_top = 12
-		clear.content_margin_bottom = 12
-		row.add_theme_stylebox_override(&"panel", clear)
-		v.add_child(row)
-	return box
-
-
-## Uma matéria em lista: rosto, tipo e quando, título.
 static func article_row(w: GameWorld, a: Dictionary) -> PanelContainer:
-	var h := UIKit.hbox(UITokens.S2)
-	var ids: Array = a.get("f", [])
-	if not ids.is_empty() and w.fighter(int(ids[0])) != null:
-		var p := FightKit.portrait(w, w.fighter(int(ids[0])), 64)
-		p.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		h.add_child(p)
-	var v := UIKit.vbox(2)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_child(UIKit.colored("%s · %s" % [Combate.kind_name(String(a["k"])), w.weeks_from_now(int(a.get("wk", w.week)))], UIColors.ACCENT, "Caps"))
-	v.add_child(UIKit.label(String(a["t"]), "H3", true))
-	h.add_child(v)
-	return UIKit.tap_row(h, func(): _open(a))
+	return Desk.row(w,a,_open.bind(a))
 
 
-# --- Leitura de uma matéria ---------------------------------------------------------------------
-
+## As respostas ficam separadas das perguntas e são congeladas na publicação.
 func _reader(w: GameWorld, c: VBoxContainer, a: Dictionary) -> void:
-	var card := UIKit.card("Card", UITokens.S2)
-	card.add_child(UIKit.colored("%s · %s" % [Combate.kind_name(String(a["k"])), GameWorld.week_short(int(a.get("wk", w.week)))], UIColors.ACCENT, "Caps"))
-	var rt := UIKit.label(String(a["t"]), "Title", true)
-	rt.uppercase = true
-	card.add_child(rt)
-	var ids: Array = a.get("f", [])
-	var fs: Array = []
-	for id: Variant in ids:
-		var f := w.fighter(int(id))
-		if f != null:
-			fs.append(f)
-	if fs.size() >= 2 and String(a["k"]) in ["resultado", "previa", "rivalidade", "memoria", "analise"]:
-		card.add_child(FightKit.faceoff(w, fs[0], fs[1], 150, false))
-	elif not fs.is_empty():
-		var pr := FightKit.portrait(w, fs[0], 160, FightKit.tone_of(w, fs[0]))
-		pr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		card.add_child(pr)
-	card.add_child(UIKit.label(String(a["l"]), "H3", true))
-	for p: String in a.get("p", []):
-		if p.begins_with("\"") or p.begins_with("“"):
-			card.add_child(UIKit.colored(p, UIColors.ACCENT, "", true))
-		else:
-			card.add_child(UIKit.label(p, "", true))
-	if a.has("poll") and fs.size() >= 2:
-		card.add_child(UIKit.separator())
-		card.add_child(UIKit.label("Enquete do Combate", "Caps"))
+	var people := Photo.subjects(w,a)
+	var cols := _columns(c,1.40)
+	var kind := String(HATS.get(a.k,"Notícia")) if a.get("brief",false) else Combate.kind_name(a.k)
+	var left := cols[0]
+	var right := cols[1]
+	left.add_child(UIKit.colored("%s   /   %s   /   %s" % [kind.to_upper(),GameWorld.week_short(int(a.get("wk",w.week))),Desk.duration(a)],UIColors.ACCENT,"Caps",true))
+	left.add_child(Desk.title(String(a.t),40,UIColors.TEXT))
+	if not String(a.l).is_empty():
+		left.add_child(UIKit.colored(String(a.l),UIColors.MUTED,"H3",true))
+	var photo := Desk.picture(w,a,305,true,false)
+	if not people.is_empty():
+		var primary := people[0]
+		left.add_child(Desk.tap(photo,I18n.t("Ver fotos de %s") % primary.display_name(),_album.bind(primary.id,Photo.scene_for(a)),Color.BLACK))
+		var caption := primary.display_name()
+		if people.size()>1 and Photo.is_pair(a):
+			caption += "   /   "+people[1].display_name()
+		left.add_child(UIKit.colored(caption,UIColors.MUTED,"Small",true))
+	else:
+		left.add_child(photo)
+	for para: String in a.get("p",[]):
+		var quote := para.begins_with("\"") or para.begins_with("“")
+		left.add_child(UIKit.colored(para, UIColors.ACCENT if quote else UIColors.TEXT, "H3" if quote else "", true))
+	for item: Dictionary in a.get("qa",[]):
+		left.add_child(Desk.question(w.fighter(int(a.f[0])) if not a.get("f",[]).is_empty() else null,item))
+	if a.has("poll") and people.size() >= 2:
+		left.add_child(UIKit.separator())
+		left.add_child(UIKit.label(I18n.t("Enquete do Combate"),"Caps"))
 		var pa := int(a["poll"])
-		card.add_child(UIKit.versus_row("", "%d%%" % pa, "%d%%" % (100 - pa), float(pa), float(100 - pa)))
-	c.add_child(UIKit.card_panel(card))
-	_coverage(w, c, w.bout(int(a.get("bout", -1))), true)
-	var rows: Array = []
-	for f: Fighter in fs:
-		var fid := f.id
-		rows.append(FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": fid}), "%s · %s" % [f.record_text(), w.rank_text(f)]))
-	if not rows.is_empty():
-		c.add_child(UIKit.menu_group(rows))
-	columnize(c, 1, 2)
+		left.add_child(UIKit.versus_row("", "%d%%" % pa, "%d%%" % (100 - pa), float(pa), float(100 - pa)))
+	var b := w.bout(int(a.get("bout",-1)))
+	var film: Control
+	if b and Reel.playable(w,b):
+		film = Media.feature(w,b.id,-1,a.get("cue",[]))
+	elif not a.has("bout") and not people.is_empty() and not a.get("brief",false):
+		film = Media.feature(w,-1,people[0].id)
+	if film != null:
+		right.add_child(film)
+	_coverage(w,right,b,true,film!=null)
+	if not people.is_empty():
+		right.add_child(UIKit.section_header(I18n.t("Na matéria"),I18n.t("Ver fotos"),_album.bind(people[0].id,Photo.scene_for(a))))
+		var rows := []
+		for f: Fighter in people:
+			rows.append(FightKit.fighter_row(w,f,UIManager.push.bind("fighter",{"id":f.id}),"%s · %s" % [f.record_text(), w.rank_text(f)]))
+		right.add_child(UIKit.menu_group(rows))
+	var related := []
+	var others := []
+	for story: Dictionary in Combate.articles(w):
+		if story.t == a.t:
+			continue
+		if story.get("f",[]).any(func(fid): return a.get("f",[]).has(fid)):
+			related.append(story)
+		else:
+			others.append(story)
+		if related.size()==3:
+			break
+	related.append_array(others)
+	if not related.is_empty():
+		right.add_child(UIKit.section_header(I18n.t("Leia também")))
+		for story: Dictionary in related.slice(0,3):
+			right.add_child(Desk.row(w,story,_open.bind(story),true))
 
 
 # --- Notícias --------------------------------------------------------------------------------
@@ -323,8 +252,38 @@ func _news_rows(w: GameWorld, limit: int, profiles := false) -> Array:
 		var item: Dictionary = w.news[i]
 		if (item.get("kind", "") == "carreira") != profiles or (profiles and w.week - int(item.week) > 12):
 			continue
-		rows.append(DashKit._news_row(w, item, HATS, true))
+		rows.append(_brief(w,item))
 	return rows
+
+
+## A nota do plantão guarda o texto da época e a lista dos envolvidos.
+## Um par de nomes não identifica uma luta, especialmente em revanche.
+func _brief(w: GameWorld, item: Dictionary) -> Control:
+	var ids: Array = item.get("fighters",[])
+	if ids.is_empty() or w.fighter(int(ids[0])) == null:
+		return DashKit._news_row(w,item,HATS,true)
+	var split := DashKit.headline_split(String(item.text))
+	var story := {"brief":true, "k":String(item.kind),"wk":int(item.week),"f":ids,
+		"t":split[0],"l":split[1],"p":[]}
+	if String(story.t).is_empty():
+		story.t = String(HATS.get(story.k,"Notícia"))
+	return DashKit._news_row(w,item,HATS,true,_open.bind(story))
+
+
+static func _matches(words: Array, text: String) -> bool:
+	var key := Sections.search_key(text)
+	return words.all(func(word: String): return word in key)
+
+
+static func _matches_article(w: GameWorld, a: Dictionary, words: Array) -> bool:
+	if words.is_empty():
+		return true
+	var text := "%s %s %s %s" % [a.t,a.l,Combate.kind_name(a.k)," ".join(a.get("p",[]))]
+	for person in Photo.subjects(w,a):
+		text += " "+person.display_name()
+	for q: Dictionary in a.get("qa",[]):
+		text += " "+q.q+" "+q.a
+	return _matches(words,text)
 
 
 ## Notícias e posts compartilham a mesma lista de atletas acompanhados.
@@ -334,6 +293,12 @@ func _news(w: GameWorld, c: VBoxContainer) -> void:
 		_news_count = 20
 		scroll().scroll_vertical = 0
 		refresh()))
+	c.add_child(_search_box(_news_query,I18n.t("Buscar nas notícias"),func(value: String):
+		_news_query = value.strip_edges()
+		_news_count = 20
+		scroll().scroll_vertical = 0
+		refresh()))
+	var words := Array(Sections.search_key(_news_query).split(" ",false))
 	var news: Array = []
 	for i in range(w.news.size() - 1, -1, -1):
 		var item: Dictionary = w.news[i]
@@ -346,71 +311,225 @@ func _news(w: GameWorld, c: VBoxContainer) -> void:
 			continue
 		if _news_mode == "mercado" and kind not in ["mercado", "liga", "dinheiro", "contrato", "tv", "organizacao", "equipe", "aposentadoria"]:
 			continue
+		if not words.is_empty():
+			var text := "%s %s" % [item.text,HATS.get(kind,"")]
+			for id: Variant in item.get("fighters",[]):
+				var person := w.fighter(int(id))
+				if person:
+					text += " "+person.display_name()
+			if not _matches(words,text):
+				continue
 		news.append(item)
-	if _news_mode == "todas":
-		var arts := Combate.articles(w)
-		for a: Dictionary in arts:
-			if int(a.get("wk", -1)) < w.week - 1:
+	var relevant := []
+	for a: Dictionary in Combate.articles(w):
+		if int(a.get("wk",w.week)) < w.week - 1:
+			break
+		if _news_mode=="lutas" and not a.has("bout"):
+			continue
+		if _news_mode=="mercado" and a.k not in ["mercado","adeus","contrato"]:
+			continue
+		if _news_mode=="seguindo" and not Photo.subjects(w,a).any(func(f: Fighter): return w.is_followed(f) or w.is_user_fighter(f)):
+			continue
+		if _matches_article(w,a,words):
+			relevant.append(a)
+			if relevant.size()==3:
 				break
-			if a.has("bout"):
-				c.add_child(_story_lead(w, a))
-				break
+	var wire := c
+	if not relevant.is_empty():
+		var columns: Array = _columns(c,1.02) if not news.is_empty() else [c,c]
+		var desk: VBoxContainer = columns[0]
+		wire = columns[1]
+		desk.add_child(Desk.cover(w,relevant[0],_open.bind(relevant[0]),true))
+		for a: Dictionary in relevant.slice(1,3):
+			desk.add_child(Desk.row(w,a,_open.bind(a),true))
+	if news.is_empty() and not relevant.is_empty():
+		return
 	if news.is_empty():
 		var msg := I18n.t("Sem notícias dos atletas que você segue ou da sua equipe.") if _news_mode == "seguindo" else I18n.t("Ainda não há notícias nesta seção.")
-		c.add_child(UIKit.state_block("empty", msg))
+		c.add_child(UIKit.state_block("empty", msg if words.is_empty() else I18n.t("Nenhuma notícia encontrada.")))
 		return
 	var wk := -1
 	var rows: Array = []
 	for it: Dictionary in news.slice(0, _news_count):
 		if int(it["week"]) != wk:
 			if not rows.is_empty():
-				c.add_child(UIKit.menu_group(rows))
+				wire.add_child(UIKit.menu_group(rows))
 				rows = []
 			wk = int(it["week"])
-			c.add_child(UIKit.section_header(GameWorld.week_short(wk)))
-		rows.append(DashKit._news_row(w, it, HATS, true))
+			wire.add_child(UIKit.section_header(GameWorld.week_short(wk)))
+		rows.append(_brief(w,it))
 	if not rows.is_empty():
-		c.add_child(UIKit.menu_group(rows))
+		wire.add_child(UIKit.menu_group(rows))
 	if news.size() > _news_count:
-		c.add_child(UIKit.button(I18n.t("Notícias anteriores"), "GhostButton", func():
+		wire.add_child(UIKit.button(I18n.t("Notícias anteriores"), "GhostButton", func():
 			_news_count += 20
 			refresh()))
 
 
-func _story_lead(w: GameWorld, a: Dictionary) -> Control:
-	var p := UIKit.ink_card(func(card: VBoxContainer):
-		var k := I18n.t("Em destaque") + "   /   " + String(a.get("ev", Combate.kind_name(String(a.k))))
-		card.add_child(UIKit.colored(k.to_upper(), UIColors.ON_INK, "Caps", true))
-		var h := UIKit.hbox(UITokens.S2)
-		var ids: Array = a.get("f", [])
-		if ids.size() >= 2:
-			var f := w.fighter(int(ids[0]))
-			var o := w.fighter(int(ids[1]))
-			if f != null and o != null:
-				var faces := FightKit.faceoff(w, f, o, 80, false)
-				faces.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-				faces.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-				h.add_child(faces)
-		var headline := UIKit.label(String(a.t), "Section", true)
-		headline.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		h.add_child(headline)
-		var arrow := UIKit.icon_rect("forward", 24, UIColors.ON_INK)
-		arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(arrow)
-		card.add_child(h), UITokens.S2)
-	var tap := Button.new()
-	tap.theme_type_variation = "RowOverlay"
-	tap.pressed.connect(func(): _open(a))
-	UIKit.attach_row_overlay(p, tap)
-	return p
+func _search_box(query: String, prompt: String, submit: Callable) -> Control:
+	var bar := UIKit.hbox(UITokens.S1)
+	var field := LineEdit.new()
+	field.placeholder_text = prompt
+	field.accessibility_name = prompt
+	field.max_length = 80
+	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	field.custom_minimum_size.y = 60
+	field.text = query
+	field.text_submitted.connect(submit)
+	bar.add_child(field)
+	if not query.is_empty():
+		bar.add_child(UIKit.icon_button("close",submit.bind(""),I18n.t("Limpar busca")))
+	bar.add_child(UIKit.icon_button("search",func(): submit.call(field.text),I18n.t("Buscar")))
+	return bar
+
+
+func _find_articles(value: String) -> void:
+	_query = value.strip_edges()
+	_page_size = 10
+	scroll().scroll_vertical = 0
+	refresh()
 
 
 func _articles(w: GameWorld, c: VBoxContainer) -> void:
-	var lst := Combate.articles(w)
+	var interviews := _tab == "entrevistas"
+	c.add_child(_search_box(_query,I18n.t("Buscar atleta ou assunto"),_find_articles))
+	var words := Array(Sections.search_key(_query).split(" ",false))
+	var lst := []
+	for a: Dictionary in Combate.articles(w):
+		if interviews and a.k != "entrevista":
+			continue
+		if _matches_article(w,a,words):
+			lst.append(a)
 	if lst.is_empty():
-		c.add_child(UIKit.state_block("empty", "As matérias saem toda semana."))
+		c.add_child(UIKit.state_block("empty",I18n.t("Nenhuma matéria encontrada.") if not words.is_empty() else I18n.t("As matérias saem toda semana.")))
 		return
-	c.add_child(UIKit.menu_group(lst.map(func(a: Dictionary) -> Control: return article_row(w, a))))
+	var cols := _columns(c,1.2)
+	if interviews:
+		cols[0].add_child(Desk.cover(w,lst[0],_open.bind(lst[0]),cols[0]!=cols[1]))
+		cols[0].add_child(UIKit.colored(I18n.t("%d perguntas") % lst[0].qa.size()+"   /   "+Desk.duration(lst[0]),UIColors.MUTED,"Small"))
+	for i in range(1 if interviews else 0, mini(lst.size(),_page_size)):
+		var dest := cols[i%2] if not interviews or i>3 else cols[1]
+		dest.add_child(Desk.row(w,lst[i],_open.bind(lst[i]),interviews))
+	if lst.size()>_page_size:
+		c.add_child(UIKit.button(I18n.t("Carregar mais"),"GhostButton",func():
+			_page_size += 10
+			refresh()))
+
+
+## Fotos da redação. Cada assunto aponta para o atleta da carreira, inclusive
+## após editar o cabelo, trocar de equipe ou carregar uma foto local.
+func _lineup(w: GameWorld) -> Array[Fighter]:
+	var people: Array[Fighter] = []
+	var all := {}
+	for a: Dictionary in Combate.latest(w).get("a",[]):
+		for f in Photo.subjects(w,a):
+			all[f.id] = f
+	for f in Combate.p4p(w,true,5)+Combate.p4p(w,false,5):
+		all[f.id] = f
+	for f: Fighter in all.values().slice(0,12):
+		people.append(f)
+	return people
+
+
+func _album(fid: int, scene: int) -> void:
+	UIManager.push("combate",{"tab":"fotos","fid":fid,"scene":scene})
+
+
+func _select_photo(fid: int, scene: int) -> void:
+	_photo_id = fid
+	_scene = scene
+	scroll().scroll_vertical = 0
+	refresh()
+
+
+func _strip(w: GameWorld, people: Array, count: int, push := false) -> GridContainer:
+	var tiles := GridContainer.new()
+	tiles.columns = count
+	tiles.add_theme_constant_override(&"h_separation",6)
+	tiles.add_theme_constant_override(&"v_separation",8)
+	for f: Fighter in people:
+		var index := tiles.get_child_count()%(Photo.STUDIO+1)
+		var cell := UIKit.vbox(5)
+		var pic := Photo.new().compose(w,[f],index,121)
+		cell.add_child(pic)
+		var nameplate := Desk.title(f.short_name(),19,UIColors.TEXT)
+		nameplate.autowrap_mode = TextServer.AUTOWRAP_OFF
+		nameplate.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		UIKit.fit_font(nameplate,15)
+		cell.add_child(nameplate)
+		var open := _album.bind(f.id,index) if push else _select_photo.bind(f.id,index)
+		var tile := Desk.tap(cell,f.display_name(),open,UIColors.SURFACE,5)
+		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tiles.add_child(tile)
+	return tiles
+
+
+func _find_photos(value: String) -> void:
+	_photo_query = value.strip_edges()
+	_photo_id = -1
+	_photo_limit = 12
+	scroll().scroll_vertical = 0
+	refresh()
+
+
+func _photos(w: GameWorld, c: VBoxContainer) -> void:
+	var candidates: Array[Fighter] = []
+	if _photo_query.is_empty():
+		candidates = _lineup(w)
+		var chosen := w.fighter(_photo_id)
+		if chosen and not candidates.has(chosen):
+			candidates.push_front(chosen)
+	else:
+		var words := Array(Sections.search_key(_photo_query).split(" ",false))
+		for f: Fighter in w.fighters.values():
+			var name_key := Sections.search_key(f.display_name())
+			if words.all(func(s: String): return s in name_key):
+				candidates.append(f)
+		candidates.sort_custom(func(a: Fighter,b: Fighter):return a.display_name()<b.display_name())
+	var search := _search_box(_photo_query,I18n.t("Buscar atleta do elenco"),_find_photos)
+	if candidates.is_empty():
+		c.add_child(search)
+		c.add_child(UIKit.state_block("empty",I18n.t("Nenhum atleta encontrado.")))
+		return
+	var index := maxi(0,candidates.find(w.fighter(_photo_id)))
+	var current := candidates[index]
+	var cols := _columns(c,1.12)
+	var main := cols[0]
+	var side := cols[1]
+	side.add_child(search)
+	var scenes := [I18n.t("Arena"),I18n.t("Academia"),I18n.t("Octógono"),I18n.t("Coletiva"),I18n.t("Túnel"),I18n.t("Estúdio")]
+	var pic := Photo.new().compose(w,[current],_scene,300 if main!=side else 437,true)
+	main.add_child(pic)
+	var bar := UIKit.hbox(6)
+	if candidates.size()>1:
+		bar.add_child(UIKit.icon_button("back",_select_photo.bind(candidates[index-1].id,_scene),I18n.t("Atleta anterior")))
+	var nameplate := Desk.title(current.display_name(),29,UIColors.TEXT)
+	nameplate.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nameplate.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	bar.add_child(nameplate)
+	if candidates.size()>1:
+		bar.add_child(UIKit.icon_button("forward",_select_photo.bind(candidates[(index+1)%candidates.size()].id,_scene),I18n.t("Próximo atleta")))
+	main.add_child(bar)
+	var sub := UIKit.colored("%s   /   %s   /   %s" % [DataDB.nation_name(current.nation), Matchmaker.division_name(current.division),Styles.name(current.base)],UIColors.MUTED,"Small",true)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	main.add_child(sub)
+	var options := []
+	for i in scenes.size():
+		options.append([str(i),scenes[i]])
+	var actions := UIKit.hbox(8)
+	var scene_id := _scene
+	actions.add_child(PickSheet.button(scenes[scene_id],func():
+		PickSheet.open(I18n.t("Cenário da foto"),options,str(scene_id),func(key: String):_select_photo(current.id,int(key))),false,I18n.t("Cenário")))
+	actions.add_child(UIKit.button(I18n.t("Salvar foto"),"GhostButton",func():
+		Moment.save(func() -> Control: return Desk.print_photo(w,current,scene_id),"combate-%s-%d" % [current.short_name(),scene_id]),"save"))
+	side.add_child(actions)
+	side.add_child(UIKit.button(I18n.t("Ver ficha"),"GhostButton",UIManager.push.bind("fighter",{"id":current.id}),"user"))
+	side.add_child(UIKit.section_header(I18n.t("Ensaio da semana") if _photo_query.is_empty() else I18n.t("Atletas encontrados")))
+	side.add_child(_strip(w,candidates.slice(0,_photo_limit),3))
+	if candidates.size()>_photo_limit:
+		side.add_child(UIKit.button(I18n.t("Ver mais atletas"),"GhostButton",func():
+			_photo_limit += 12
+			refresh()))
 
 
 # --- Peso por peso ---------------------------------------------------------------------------
@@ -779,10 +898,10 @@ func _post_row(w: GameWorld, p: Dictionary, featured: bool = false) -> PanelCont
 	return UIKit.card_panel(card)
 
 
-func _coverage(w: GameWorld, c: VBoxContainer, b: Bout, reader: bool) -> void:
+func _coverage(w: GameWorld, c: VBoxContainer, b: Bout, reader: bool, has_film := false) -> void:
 	if b == null:
 		return
-	if Reel.playable(w, b):
+	if Reel.playable(w, b) and not has_film:
 		c.add_child(UIKit.button("CagePulse TV", "InkButton", func(): UIManager.push("replay", {"bout": b.id}), "play"))
 	elif w.event(b.event_id) != null:
 		c.add_child(UIKit.button(I18n.t("Ver o card"), "GhostButton", func(): UIManager.push("event", {"id": b.event_id})))

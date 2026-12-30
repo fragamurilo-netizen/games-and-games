@@ -277,6 +277,7 @@ retorno
 evento
 contrato
 NDL1
+NDL2
 gravar a carreira
 %d qps · %d MB · tela %s %d ms
 %d+%d ms

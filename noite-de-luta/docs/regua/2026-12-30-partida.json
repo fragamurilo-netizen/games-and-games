@@ -1,0 +1,177 @@
+{
+ "versao": "4.22.0 (3a42acfe), nível Equilibrado",
+ "quando": "2026-12-30",
+ "quem": "Claude, olhando as imagens da bancada",
+ "itens": {
+  "rosto": {
+   "pontos": [
+    1,
+    1,
+    1,
+    null,
+    0
+   ],
+   "porque": "Traços próprios nos dois homens; no par médio o olho de trás e a boca aparecem deformados na pose de guarda (medio_rosto_14). Expressão não foi avaliada."
+  },
+  "pele": {
+   "pontos": [
+    2,
+    1,
+    1,
+    1,
+    null
+   ],
+   "porque": "Poros e sardas bons de perto. O hematoma do par médio lê como mancha amarela pintada. Faltou comparar tons lado a lado em close."
+  },
+  "anatomia": {
+   "pontos": [
+    2,
+    1,
+    2,
+    1,
+    1
+   ],
+   "porque": "Pesado, médio e feminino bem diferentes. No chão a canela e o pé do atleta de cima afinam e ficam retos (medio_chao_14)."
+  },
+  "musculo": {
+   "pontos": [
+    1,
+    1,
+    1,
+    1,
+    null
+   ],
+   "porque": "Braço e coxa mudam de volume, mas pouco à distância da câmera de luta. Tremor no impacto não dá para julgar em quadro parado."
+  },
+  "cabelo": {
+   "pontos": [
+    1,
+    1,
+    null,
+    0,
+    null
+   ],
+   "porque": "Curto convence de longe. O comprido é feito de fitas largas e chapadas (mulheres_rosto_14) e a franja nasce num degrau."
+  },
+  "roupa": {
+   "pontos": [
+    1,
+    1,
+    1,
+    2,
+    null
+   ],
+   "porque": "Bermuda estampada boa. No chão o tecido do quadril vira um bloco liso e estufado (pesado_chao)."
+  },
+  "equipamento": {
+   "pontos": [
+    2,
+    2,
+    1,
+    null,
+    0
+   ],
+   "porque": "A luva é um dos melhores itens do close. Não há protetor bucal visível."
+  },
+  "luz": {
+   "pontos": [
+    1,
+    1,
+    1,
+    1,
+    null
+   ],
+   "porque": "Contraste de arena presente, mas a lona é clara e uniforme e o fundo se perde no preto."
+  },
+  "sombra": {
+   "pontos": [
+    1,
+    1,
+    1,
+    1,
+    null
+   ],
+   "porque": "Há sombra projetada na lona. De cima, no chão, quase não há escurecimento onde os corpos se encostam."
+  },
+  "reflexo": {
+   "pontos": [
+    1,
+    1,
+    1,
+    1,
+    null
+   ],
+   "porque": "Brilho no olho pequeno, luva e tubo da grade com reflexo próprio."
+  },
+  "movimento": {
+   "pontos": [
+    1,
+    1,
+    1,
+    1,
+    null
+   ],
+   "porque": "Golpes com giro de quadril legível. Sequência de 16 quadros; falta julgar em vídeo e comparar pesos."
+  },
+  "pose": {
+   "pontos": [
+    1,
+    1,
+    0,
+    1,
+    1
+   ],
+   "porque": "Em pé a guarda é boa. No clinch a mão às vezes fica aberta no ar. No chão o atleta de cima apoia nas pontas dos pés, com as pernas retas e o quadril alto, em vez de deitar o peso."
+  },
+  "contato": {
+   "pontos": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "porque": "Joelhada e soco do clinch chegam ao alvo. Na meia-guarda as pernas dos dois não se entrelaçam."
+  },
+  "arena": {
+   "pontos": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "porque": "Octógono e patrocínios corretos; a plateia do fundo é escura e repetida, e a lona tem pouco uso."
+  },
+  "transmissao": {
+   "pontos": [
+    1,
+    null,
+    null,
+    null,
+    1
+   ],
+   "porque": "Em pé (celular) a cena usa só o miolo da tela. Cortes, reprise e placar não foram avaliados pela bancada."
+  },
+  "desempenho": {
+   "pontos": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "porque": "Sem nota até sair o primeiro relatório de um celular. O servidor não tem placa de vídeo."
+  },
+  "estabilidade": {
+   "pontos": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "porque": "Sem nota até a medição no celular."
+  }
+ }
+}
