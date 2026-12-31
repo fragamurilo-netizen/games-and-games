@@ -52,6 +52,7 @@ const TURN_S := 0.45
 const TWIST := 66.0
 ## Em quanto tempo a bacia acompanha o tronco na guarda, em segundos.
 const HIPS_S := 0.24
+const LOOSE_HIPS := 0.5
 ## Giro máximo do joelho e do cotovelo em volta do próprio membro, e do pé, em graus por segundo.
 const POLE := 1500.0
 const FOOT_TURN := 1500.0
@@ -371,9 +372,13 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 	if upright and Biomech.on:
 		var hit := 0.0 if motion == null else clampf(maxf(motion.windup, maxf(motion.travel, maxf(motion.contact, motion.recoil))) * 1.6, 0.0, 1.0)
 		var fix := Biomech.hips(Basis(qp_s), Basis(qc_s), back.basis * out[HIP].direction_to(out[NECK]), hit).get_rotation_quaternion() * qp_s.inverse()
+		var loose := held and not bool(f.get("locked", false))
+		if loose:
+			# Na queda quem manda na bacia é a separação dos dois corpos: girá-la depois punha o pé dentro do outro.
+			fix = Quaternion.IDENTITY.slerp(fix, LOOSE_HIPS)
 		if not turned and st.has("hips"):
-			# O tronco balança mais que a bacia: na guarda ela o segue com atraso; no golpe, quase junto.
-			fix = (st.hips as Quaternion).slerp(fix, 1.0 - exp(-dt / lerpf(HIPS_S, 0.05, hit)))
+			# O tronco balança mais que a bacia: na guarda ela o segue com atraso; no golpe e no corpo a corpo, quase junto.
+			fix = (st.hips as Quaternion).slerp(fix, 1.0 - exp(-dt / (0.05 if held else lerpf(HIPS_S, 0.05, hit))))
 		hips = fix
 		qp_s = (fix * qp_s).normalized()
 	var pelvis := to_world.basis * Basis(qp)

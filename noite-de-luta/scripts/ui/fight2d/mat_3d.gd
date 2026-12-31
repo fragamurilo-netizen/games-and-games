@@ -478,7 +478,7 @@ func _grip(brain: FightStage2D, held: String, type: String, p: float, dt: float)
 			_leaving = true
 			if not brain._ended:
 				# Quem escapou é quem se mexe primeiro.
-				_go(_choose(brain, -1 if int(brain._act.get("side", _top)) == _top else 1, true), 0.78, brain)
+				_go(_choose(brain, -1 if int(brain._act.get("side", _top)) == _top else 1, true), 0.88 if legs else 0.78, brain)
 				_from_leg = legs
 		return
 	var span := float(brain._act.get("dur", 1.2)) / maxf(brain.time_scale, 0.2)
