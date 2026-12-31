@@ -80,6 +80,13 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 4.25.0 (código 288)
+
+Rodada 254 do HANDOFF. Trilha nova e som da luta com instrumentos gravados do banco FluidR3_GM (MIT): `tools/audio/`
+(`sf.py`, `gera_luta.py`, `trilha.py`, `gera_trilha.py`). Torcida em três laços com vida própria e faixas que se revezam
+nos menus (`AudioManager`: `_stand_life`, `_mix_crowd`, `MENU_TRACKS`). Como funciona e como gerar:
+[docs/AUDIO.md](docs/AUDIO.md). Origem e licença de cada arquivo: [assets/audio/FONTES.md](assets/audio/FONTES.md).
+
 ## O que entrou na 3.99.0 (código 246)
 
 Rodada 214 do HANDOFF. Tela **Fighter Stats** (`fighter_stats`): a categoria em ordem numa medida, a página de números de

@@ -1,13 +1,16 @@
 extends Node
 ## Som do jogo: efeitos (assets/audio/efeitos e assets/audio/luta), a torcida da arena e a música
-## (assets/audio/musica), mais a vibração. Desde a 1.56.0 tudo é feito por conta
-## (`tools/gera_sons_mma.py` e `tools/gera_musica.py`), sem amostra de terceiros.
+## (assets/audio/musica), mais a vibração. Tudo é gerado no repositório (`tools/audio/`, sobre
+## `tools/gera_sons_mma.py`); desde a 4.25 as gravações de instrumento vêm do banco FluidR3_GM
+## (licença MIT). Origem de cada arquivo: `assets/audio/FONTES.md`. Como funciona: `docs/AUDIO.md`.
 ##
 ## - `play(nome)`: toca uma das variações do som (`nome_1`, `nome_2`...), sem repetir a última,
-##   com uma variação pequena de altura quando pedida (golpe nunca soa igual duas vezes).
-## - Torcida: dois laços (calma e viva) que se misturam pelo nível pedido (`crowd`), mais as
-##   reações por cima (`react`: "uuuh", "grito", "explode", "aplauso", "vaia").
-## - Música: uma faixa por vez, com cruzamento (`music`); "" para.
+##   com uma variação pequena de altura quando pedida (golpe nunca soa igual duas vezes). O golpe
+##   mais forte leva um impacto grave por cima.
+## - Torcida: três laços (calma, viva e quente) que se misturam pelo nível pedido (`crowd`), as
+##   reações por cima (`react`: "uuuh", "grito", "explode", "aplauso", "vaia") e a vida própria
+##   da arquibancada (gente solta, palmas em coro, suspense na sequência, fotógrafos no nocaute).
+## - Música: uma faixa por vez, com cruzamento (`music`); "" para. Nos menus as faixas se revezam.
 ## Barramentos: SFX e Torcida seguem o volume de efeitos; Musica segue o volume da música. Um
 ## limitador no Master segura o pico quando muita coisa toca junta.
 
@@ -17,6 +20,12 @@ const MUSIC_DIR := "res://assets/audio/musica/"
 const ALIASES := {"applause": "aplauso", "boo": "vaia", "coins": "cash"}
 ## Onde cada faixa volta ao laço (pula a introdução), em segundos.
 const LOOP_AT := {"tema": 6.857143, "noite": 6.4, "entrada": 0.0}
+## Faixas que se revezam nas telas de gestão, e quantas voltas cada uma dá antes de passar a vez.
+const MENU_TRACKS := ["tema", "gestao", "academia"]
+const MENU_LOOPS := 2
+## Telas da noite de luta (faixa tensa) e telas em que a luta fala sozinha (sem trilha).
+const NIGHT_SCREENS := ["gala", "night", "event", "org_event"]
+const ARENA_SCREENS := ["fight", "replay"]
 const CROWD_REACT := {"uuuh": "torcida_uuuh", "grito": "torcida_grito", "explode": "torcida_explode", "aplauso": "aplauso", "vaia": "vaia"}
 
 const RINGSIDE := [&"ArenaL2", &"ArenaL1", &"SFX", &"ArenaR1", &"ArenaR2"]
@@ -40,6 +49,15 @@ var _crowd_envelope := 0.0
 ## Torcida: laço calmo e laço vivo, nível pedido e nível atual (0 = muda, 1 = arena explodindo).
 var _crowd_calm: AudioStreamPlayer
 var _crowd_live: AudioStreamPlayer
+var _crowd_hot: AudioStreamPlayer
+## Vida própria da arquibancada: gente solta dos dois lados, canto, suspense e fotógrafos.
+var _stand_players: Array[AudioStreamPlayer] = []
+var _stand_rng := RandomNumberGenerator.new()
+var _stand_queue: Array[Dictionary] = []
+var _chatter := 3.0
+var _chant := 30.0
+var _tension := 0.0
+var _hold := 0.0
 var _crowd_react: Array[AudioStreamPlayer] = []
 var _crowd_on := false
 var _crowd_target := 0.0
@@ -53,6 +71,8 @@ var _track := ""
 ## Faixa que a tela pediu (volta a tocar quando a música é ligada de novo nas Opções).
 var _want := ""
 var _mus_tween: Tween
+var _menu_i := 0
+var _menu_clock: Timer
 
 
 func _ready() -> void:
@@ -65,14 +85,23 @@ func _ready() -> void:
 	_bus(&"Musica", &"Master")
 	_ringside_buses()
 	_arena_bus()
+	_stand_buses()
 	_limiter()
-	for i in 12:
+	_stand_rng.randomize()
+	_menu_clock = Timer.new()
+	_menu_clock.one_shot = true
+	_menu_clock.timeout.connect(_next_menu_track)
+	add_child(_menu_clock)
+	for i in 16:
 		var p := AudioStreamPlayer.new()
 		p.bus = &"SFX"
 		add_child(p)
 		_players.append(p)
 	_crowd_calm = _loop_player(&"Torcida")
 	_crowd_live = _loop_player(&"Torcida")
+	_crowd_hot = _loop_player(&"Torcida")
+	for bus: StringName in [&"TorcidaE", &"TorcidaD", &"Torcida"]:
+		_stand_players.append(_loop_player(bus))
 	for i in 3:
 		var p := AudioStreamPlayer.new()
 		p.bus = &"Torcida"
@@ -197,6 +226,17 @@ func _ringside_buses() -> void:
 		AudioServer.add_bus_effect(AudioServer.get_bus_index(bus), pan)
 
 
+## A gente solta da arquibancada vem de um lado ou do outro. Os dois barramentos seguem a Torcida.
+func _stand_buses() -> void:
+	for pair: Array in [[&"TorcidaE", -0.62], [&"TorcidaD", 0.62]]:
+		if AudioServer.get_bus_index(pair[0]) >= 0:
+			continue
+		_bus(pair[0], &"Torcida")
+		var pan := AudioEffectPanner.new()
+		pan.pan = pair[1]
+		AudioServer.add_bus_effect(AudioServer.get_bus_index(pair[0]), pan)
+
+
 ## Apenas o retorno difuso dos impactos usa este barramento. Três envios
 ## curtos compartilham o mesmo efeito estéreo. A frente mono continua seca.
 func _arena_bus() -> void:
@@ -294,6 +334,7 @@ func play(sound: String, volume_db: float = 0.0, pitch_var: float = 0.0, beat: D
 	var detail_db := volume_db
 	var mat := false
 	var reflect := false
+	var heavy := -1.0
 	var depth := clampf(float(beat.get("audio_depth", 0.45)), 0.0, 1.0)
 	var close := 0.45 - depth
 	match sound:
@@ -306,9 +347,13 @@ func play(sound: String, volume_db: float = 0.0, pitch_var: float = 0.0, beat: D
 			volume_db += 3.4 * (q - 0.87) + 1.8 * (strike - 0.72)
 			volume_db += close * 1.52
 			_focus_contact(1.9 * strike)
+			# O golpe que entra cheio leva o impacto grave por cima. O jab nunca.
+			if strike > 0.72 and q > 0.6 and sound != "golpe_jab":
+				heavy = inverse_lerp(0.72, 1.0, strike)
 			if _crowd_on:
 				_combination = minf(1.0, _combination + 0.42 * strike * q)
 				_surge = maxf(_surge, smoothstep(0.35, 0.97, _combination) * 0.43)
+				_sense_finish()
 			mat = sound == "gnp" or beat.get("pos", "") == "chao"
 			if beat.get("impact_kind", "clean" if q > 0.74 else "damped") == "clean":
 				# Uma batida limpa tem uma frente curta de pele. A área
@@ -365,6 +410,8 @@ func play(sound: String, volume_db: float = 0.0, pitch_var: float = 0.0, beat: D
 		_detail(detail, detail_db + 4.0 * close, pitch, bus)
 	if mat:
 		_detail("contato_apoio", volume_db - 7.5 + 3.7 * force, pitch, bus)
+	if heavy >= 0.0:
+		_detail("impacto_grave", volume_db - 6.5 + 4.5 * heavy, 1.0, bus)
 
 
 ## Tocador livre; se todos estiverem ocupados, o que começou há mais tempo.
@@ -406,7 +453,11 @@ func crowd_start(size: float = 1.0) -> void:
 	_crowd_envelope = 0.0
 	_crowd_level = 0.0
 	_crowd_target = 0.25
-	for pair: Array in [[_crowd_calm, "torcida_calma"], [_crowd_live, "torcida_viva"]]:
+	_chatter = _stand_rng.randf_range(2.0, 5.0)
+	_chant = _stand_rng.randf_range(22.0, 40.0)
+	_tension = 0.0
+	_hold = 0.0
+	for pair: Array in [[_crowd_calm, "torcida_calma"], [_crowd_live, "torcida_viva"], [_crowd_hot, "torcida_quente"]]:
 		var p: AudioStreamPlayer = pair[0]
 		var s := _load(DIRS[0] + String(pair[1]))
 		if s == null:
@@ -425,6 +476,8 @@ func crowd_stop(fade_s: float = 1.2) -> void:
 	_crowd_on = false
 	_reaction_windows.clear()
 	_reaction_queue.clear()
+	_stand_queue.clear()
+	_hold = 0.0
 	_surge = 0.0
 	_combination = 0.0
 	_release = maxf(0.001, fade_s)
@@ -439,7 +492,10 @@ func crowd_stop(fade_s: float = 1.2) -> void:
 func _quiet_arena() -> void:
 	_crowd_calm.stop()
 	_crowd_live.stop()
+	_crowd_hot.stop()
 	for p in _crowd_react:
+		p.stop()
+	for p in _stand_players:
 		p.stop()
 	for p in _reflections:
 		p.stop()
@@ -496,11 +552,66 @@ func _play_reaction(kind: String, volume_db: float) -> void:
 	p.play()
 	if _crowd_on:
 		_surge = maxf(_surge, float({"explode":1.0, "grito":0.68, "uuuh":0.42, "aplauso":0.24}.get(kind,0.0)))
+		if kind == "explode":
+			# A casa fica de pé por alguns segundos e os fotógrafos disparam na grade.
+			_hold = 3.2
+			_chant = maxf(_chant, 20.0)
+			_stand_queue.append({"sound": "flash", "db": -7.0, "wait": 0.35, "side": 2})
+			_stand_queue.append({"sound": "flash", "db": -9.0, "wait": 1.5, "side": 2})
+
+
+## Uma sequência que entra faz a arquibancada pressentir o fim, uma vez por sequência.
+func _sense_finish() -> void:
+	if _combination > 0.86 and _tension <= 0.0 and float(_reaction_windows.get("explode", 0.0)) <= 0.0:
+		_tension = 11.0
+		_stand_queue.append({"sound": "torcida_suspense", "db": -5.0, "wait": 0.12, "side": 2})
+
+
+## Som solto da arquibancada: um lado, o outro ou o meio (`side` 0, 1 ou 2).
+func _stand_play(sound: String, db: float, side: int) -> void:
+	if not AppSettings.sound:
+		return
+	var p: AudioStreamPlayer = _stand_players[clampi(side, 0, 2)]
+	if p.playing and sound.begins_with("torcida_voz"):
+		return
+	var s := _pick(sound)
+	if s == null:
+		return
+	p.stream = s
+	p.volume_db = db + linear_to_db(maxf(0.3, _crowd_size))
+	p.pitch_scale = _stand_rng.randf_range(0.96, 1.045)
+	p.play()
+
+
+## Entre um lance e outro alguém grita, assobia ou puxa palmas. Quanto mais quente a luta, mais
+## gente aparece. O canto de palmas só vem em casa grande, com a luta morna, e some no desfecho.
+func _stand_life(delta: float) -> void:
+	_tension = maxf(0.0, _tension - delta)
+	for i in range(_stand_queue.size() - 1, -1, -1):
+		var item := _stand_queue[i]
+		item.wait = float(item.wait) - delta
+		if item.wait <= 0.0:
+			_stand_queue.remove_at(i)
+			_stand_play(item.sound, item.db, item.side)
+	var busy := float(_reaction_windows.get("explode", 0.0)) > 0.0
+	_chatter -= delta * (0.55 + 1.5 * _crowd_level)
+	if _chatter <= 0.0:
+		_chatter = _stand_rng.randf_range(2.4, 6.2)
+		if not busy:
+			_stand_play("torcida_voz", _stand_rng.randf_range(-9.0, -4.0) + 3.0 * _crowd_level, _stand_rng.randi_range(0, 1))
+	_chant -= delta
+	if _chant <= 0.0:
+		_chant = _stand_rng.randf_range(34.0, 62.0)
+		if not busy and _crowd_size > 0.8 and _crowd_level > 0.2 and _crowd_level < 0.72:
+			_stand_play("torcida_canto", -8.0, 2)
 
 
 func _stands(delta: float) -> void:
 	_combination = maxf(0.0, _combination - delta * 0.36)
-	_surge = maxf(0.0, _surge - delta * (0.34 - 0.12 * _crowd_size))
+	_hold = maxf(0.0, _hold - delta)
+	if _hold <= 0.0:
+		_surge = maxf(0.0, _surge - delta * (0.34 - 0.12 * _crowd_size))
+	_stand_life(delta)
 	for key: String in _reaction_windows:
 		_reaction_windows[key] = maxf(0.0, float(_reaction_windows[key]) - delta)
 	for i in range(_reaction_queue.size()-1, -1, -1):
@@ -517,7 +628,7 @@ func _process(delta: float) -> void:
 		_crowd_envelope = minf(1.0, _crowd_envelope + delta * 5.0)
 	else:
 		_crowd_envelope = maxf(0.0, _crowd_envelope - delta / _release)
-		for p in _crowd_react:
+		for p: AudioStreamPlayer in _crowd_react + _stand_players:
 			if p.playing:
 				p.volume_db -= 48.0 * delta / _release
 	var target := maxf(_surge, _crowd_target)
@@ -544,10 +655,14 @@ func _mix_crowd() -> void:
 	var size_db := linear_to_db(maxf(0.2, _crowd_size)) - _duck_db
 	var size_k := smoothstep(0.5, 1.18, _crowd_size)
 	var energy := smoothstep(0.24 - 0.14 * size_k, 1.0, _crowd_level)
+	# A quente só entra no topo e toma o lugar de parte da viva: a arena de pé.
+	var heat := smoothstep(0.62, 1.0, _crowd_level)
 	var calm := _crowd_envelope * sqrt(1.0 - 0.84 * energy)
-	var live := _crowd_envelope * sqrt(energy)
+	var live := _crowd_envelope * sqrt(energy * (1.0 - 0.5 * heat))
+	var hot := _crowd_envelope * sqrt(heat)
 	_crowd_calm.volume_db = linear_to_db(maxf(0.0005, calm)) + size_db - 5.2
 	_crowd_live.volume_db = linear_to_db(maxf(0.0005, live)) + size_db - 4.2
+	_crowd_hot.volume_db = linear_to_db(maxf(0.0005, hot)) + size_db - 3.4
 
 
 # --- Música ----------------------------------------------------------------------------------
@@ -557,6 +672,7 @@ func music(track: String, fade_s: float = 1.4, restart: bool = false) -> void:
 	_want = track
 	if track == _track and not restart:
 		return
+	_menu_clock.stop()
 	if track == "" or not AppSettings.music:
 		_stop_music(fade_s)
 		return
@@ -568,11 +684,28 @@ func music(track: String, fade_s: float = 1.4, restart: bool = false) -> void:
 		(s as AudioStreamOggVorbis).loop = true
 		(s as AudioStreamOggVorbis).loop_offset = float(LOOP_AT.get(track, 0.0))
 	_cross(s, track, fade_s)
+	if track in MENU_TRACKS:
+		_menu_i = MENU_TRACKS.find(track)
+		var loop_s := s.get_length() - float(LOOP_AT.get(track, 0.0))
+		_menu_clock.start(s.get_length() + loop_s * (MENU_LOOPS - 1) - 3.0)
+
+
+## A faixa dos menus deu as voltas dela: entra a próxima, devagar. Faixa que falta é pulada.
+func _next_menu_track() -> void:
+	if _track not in MENU_TRACKS or not AppSettings.music:
+		return
+	for step in range(1, MENU_TRACKS.size()):
+		var next: String = MENU_TRACKS[(_menu_i + step) % MENU_TRACKS.size()]
+		if _load(MUSIC_DIR + next) != null:
+			music(next, 3.5)
+			return
+	_menu_clock.start(60.0)
 
 
 ## Toca uma faixa que veio de fora (o trecho da música de entrada). `key` vale como nome dela.
 func music_stream(s: AudioStream, key: String, fade_s: float = 0.3) -> void:
 	_want = key
+	_menu_clock.stop()
 	if s != null and AppSettings.music:
 		_cross(s, key, fade_s)
 
@@ -596,6 +729,7 @@ func _cross(s: AudioStream, track: String, fade_s: float) -> void:
 
 func _stop_music(fade_s: float) -> void:
 	_track = ""
+	_menu_clock.stop()
 	if _mus_tween != null:
 		_mus_tween.kill()
 	_mus_tween = create_tween().set_parallel(true)
@@ -618,14 +752,16 @@ func track() -> String:
 
 
 ## Música de cada tela: a luta não tem música (é a torcida); as telas da noite de luta têm a
-## faixa pesada; o resto, o tema do jogo.
+## faixa tensa; o menu de abertura, o tema; nas telas de gestão as faixas se revezam e a troca de
+## tela não recomeça a que está tocando.
 func screen_changed(screen_name: String) -> void:
-	if screen_name not in ["fight", "replay"] and _crowd_on:
+	if screen_name not in ARENA_SCREENS and _crowd_on:
 		crowd_stop()
-	match screen_name:
-		"fight", "replay":
-			music("", 1.6)
-		"gala", "night", "event", "org_event":
-			music("noite")
-		_:
-			music("tema")
+	if screen_name in ARENA_SCREENS:
+		music("", 1.6)
+	elif screen_name in NIGHT_SCREENS:
+		music("noite")
+	elif screen_name == "menu":
+		music("tema")
+	elif _track not in MENU_TRACKS:
+		music(MENU_TRACKS[_menu_i])
