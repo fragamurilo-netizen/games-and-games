@@ -1264,10 +1264,11 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	var neck := _v(j["neck"],float(pair.get("neck_z",zz + 0.526*slip + float(cap.get("neck_z", 0.0)))))
 	var sh := _v(j["sh"], neck.z)
 	var waist_pt := _v(j.waist,zz + 0.29*slip*float(pair.get("lean",0.0)) + lerpf(float(cap.get("hip_z", 0.0)), float(cap.get("neck_z", 0.0)), 0.42))
-	if held > 0.001 and motion != null and pair.has("aim"):
+	if motion != null and pair.has("aim") and (held > 0.001 or motion.part == "e"):
 		var fist := 0 if (motion.strike_side == "n") == (r.dir > 0.0) else 1
-		var step := StrikeContact.lunge(r, pair, neck + (cap.chest as Basis) * body.shoulder_offset(fist, Uh)) * held
-		if not (cap.hit as Array).is_empty():
+		# A cotovelada entra com o tronco também fora da gravação: sem isso a ponta do cotovelo para antes do rosto.
+		var step := StrikeContact.lunge(r, pair, neck + (cap.get("chest", Basis.IDENTITY) as Basis) * body.shoulder_offset(fist, Uh)) * (1.0 if motion.part == "e" else held)
+		if held > 0.001 and not (cap.hit as Array).is_empty():
 			pair.led = [Capture.world(cap.hit[0], r.dir, cap.south, cap.turn), Capture.world(cap.hit[1], r.dir, cap.south, cap.turn), held]
 		if step != Vector3.ZERO:
 			neck += step
@@ -1548,6 +1549,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 				Contact.arm(r,pair,near,chain,head)
 				if pair.has("aim"):
 					StrikeContact.punch(r,pair,sd.left(1),chain)
+					StrikeContact.elbow(r,pair,sd.left(1),chain)
 				elif pair.has("past"):
 					StrikeContact.pass_by(r,pair,sd.left(1),chain)
 				StrikeContact.path(r,pair,sd.left(1),chain,head)
