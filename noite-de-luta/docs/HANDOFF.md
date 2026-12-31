@@ -6,6 +6,16 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 266 de 31/12/2026 — CagePulse MMA 4.37.0 (versionCode 300) — Cotovelada que encosta no alvo
+
+Terceira leva da frente da luta 3D, sobre a 4.36.0. Detalhe: [LUTA_3D.md](LUTA_3D.md), seção "A cotovelada encosta no alvo".
+
+- **Medida.** `tools/impacto_luta_probe.gd` em quatro lutas inteiras (237 golpes em pé que acertaram): soco e chute chegam com a ponta de 0 a 4 cm dentro do alvo e nenhum acerta no ar. A cotovelada na cabeça ficava a 14 cm no pior décimo, com 30% delas a mais de 6 cm do rosto.
+- **Causa.** `StrikeContact.prepare` tratava braço, perna e joelho; o cotovelo ficava só com o desenho do palco.
+- **Cotovelada** (`strike_contact_3d.gd`, `fight_view_3d.gd`). No golpe que entra limpo o tronco entra junto (`_elbow_step`, `ELBOW_LEAN`) e a ponta do cotovelo termina na superfície do alvo (`elbow`, `ELBOW_TIP`). Depois: pior décimo a 1 cm, nenhuma no ar. Na guarda e no vento segue como era.
+- **Ficou:** o salto de 30 a 40 cm num quadro do cotovelo e do joelho nos golpes do clinch (vem da pose do lance) e a joelhada em pé na cabeça e na coxa, a uns 10 cm do alvo.
+- **Não testado:** celular de verdade, APK e versão de Windows exportada. Só renderização por software.
+
 ## Rodada 265 de 31/12/2026 — CagePulse MMA 4.36.0 (versionCode 299) — Joelho que não dobra ao contrário nas quedas
 
 Segunda leva da frente da luta 3D, sobre a 4.31.0. A 4.35.0 é a imagem avançada do PC, que entrou antes. Detalhe e o que ficou: [LUTA_3D.md](LUTA_3D.md), seção "A pose fica inteira".
