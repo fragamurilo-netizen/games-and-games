@@ -16,6 +16,7 @@ const KEY_PLAIN := 1.55
 const FILL_PLAIN := 0.8
 ## Brilho das luzes de preenchimento, que só iluminam gente: é delas o reflexo do suor.
 const FILL_SHINE := 2.6
+const SUN_SHINE := 3.2
 const RIM := 1.7
 const FILL := 0.95
 const AMBIENT := 4.0
@@ -86,6 +87,10 @@ static func sun(light: DirectionalLight3D, level: int) -> void:
 		rs.SHADOW_QUALITY_SOFT_HIGH, rs.SHADOW_QUALITY_SOFT_ULTRA][level])
 	if level < Quality.HIGH:
 		light.shadow_opacity = 0.9
+	else:
+		# O painel ficou fraco para os refletores recortarem, e com ele ia embora o reflexo do suor
+		# que define o músculo. O reflexo volta sem a luz voltar; ele vem de cima e não lava a lona.
+		light.light_specular = SUN_SHINE
 
 
 ## Ambiente: o que o Forward+ faz a mais com a mesma cena.
