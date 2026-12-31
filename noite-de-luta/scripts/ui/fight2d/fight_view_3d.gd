@@ -88,6 +88,7 @@ var _ref_aim := Vector3.ZERO
 var _ref_steps := RefSteps.new()
 var _ref_on := false
 var _ref_turned := false
+var _ref_cross := Vector2.ZERO
 var _ref_foot := 0.0
 var _ref_sink := 0.0
 const WalkoutFlag := preload("res://scripts/ui/fight2d/walkout_flag_3d.gd")
@@ -1731,7 +1732,35 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 					var follow := sin(_t*2.4) * .055 * flank
 					wr += (up * (.19 + follow) + fw * (.16 - follow)) * Uh * ready
 					el = _joint_ik(s0,el - fw * Uh * ready * .09,wr,r.upper_arm*Uh*r.reach_k,r.forearm*Uh*r.reach_k)
-			if is_ref and _ref_on and _ref_steps.speed > 0.4:
+			if is_ref and _ref_on and _ref_cross.x > 0.0:
+				# O X: antebraços cruzados acima da testa, depois os dois braços varrem para os lados.
+				var a := r.upper_arm * Uh * r.reach_k
+				var b := r.forearm * Uh * r.reach_k
+				var crossed := neck + (up * 1.62 + fw * (0.80 if near else 0.62) - side * flank * 0.36) * Uh
+				var apart := s0 + (up * 0.34 + fw * 0.62 + side * flank * 1.85) * Uh
+				var arc := crossed.lerp(apart, _ref_cross.y) + (up * 0.30 + fw * 0.35) * Uh * sin(PI * _ref_cross.y)
+				var out := (side * flank * 1.0 + up * 0.15 + fw * 0.35) * a
+				var held_up := Motion.solve(s0, s0 + out, arc, out, a, b, 0.1, 1.0)
+				el = el.lerp(held_up[0], _ref_cross.x)
+				wr = wr.lerp(held_up[1], _ref_cross.x)
+				var fit := Motion.solve(s0, el, wr, el - (s0 + wr) * 0.5, a, b, 0.1, 1.0)
+				el = fit[0]
+				wr = fit[1]
+			elif is_ref and _ref_on and brain.ref_grab() > 0.01 and brain._winner in [0, 1]:
+				# As duas palmas no peito e no ombro de quem ainda quer bater.
+				var won: Dictionary = _figs[brain._winner]
+				var base_n: Vector3 = (won.root as Node3D).transform * ((won.body as Human3D)._world[Body3D.B_CHEST] as Transform3D).origin
+				var from := (hip - base_n) * Vector3(1, 0, 1)
+				if from.length() > 0.2 * Uh:
+					from = from.normalized()
+					var a := r.upper_arm * Uh * r.reach_k
+					var b := r.forearm * Uh * r.reach_k
+					var palm := base_n + (from * 0.78 - Vector3.UP * (0.30 if near else 0.62)) * Uh + side * flank * 0.34 * Uh
+					var hold := brain.ref_grab() * (1.0 - smoothstep(0.98, 1.30, s0.distance_to(palm) / (a + b)))
+					var push := Motion.solve(s0, el, wr.lerp(palm, hold), Vector3.DOWN + side * flank * 0.6, a, b, 0.1, 1.0)
+					el = el.lerp(push[0], hold)
+					wr = wr.lerp(push[1], hold)
+			elif is_ref and _ref_on and _ref_steps.speed > 0.4:
 				# O braço vai com a perna do outro lado.
 				var pump := _ref_steps.ahead(0 if near else 1, float(_ref_steps._face), Uh) * 0.30 * _ref_foot * minf(1.0, _ref_steps.speed * 0.5)
 				wr += (fw * pump + up * absf(pump) * 0.12) * Uh
@@ -1852,6 +1881,10 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			# Braço solto: o dorso fica para fora, com o polegar à frente.
 			var hang := smoothstep(0.2, -0.6, gd.y)
 			var dorsal := (side * zl).lerp(Vector3(fore[0]), 1.0 - hang)
+			if _ref_on and _ref_cross.x > 0.0:
+				# Palmas para fora no X.
+				dorsal = dorsal.lerp(-fw, _ref_cross.x)
+				open = maxf(open, _ref_cross.x)
 			if r.outfit == "ring" and not near:
 				dorsal = dorsal.lerp(Vector3.FORWARD, float(r.pose.get("show_wave", 0.0)))
 			body.pose_hand(s, dorsal, open)
@@ -2755,7 +2788,7 @@ func _pose_belt(f: Dictionary, waist: Vector3, facing: Vector3, up: Vector3, uni
 func _ref_watch(loose: bool) -> void:
 	var f := _ref_fig
 	var goal := 1.0 if loose else 0.0
-	_ref_loose = goal if _snap else move_toward(_ref_loose, goal, _dt * (1.5 if loose else 5.0))
+	_ref_loose = goal if _snap else move_toward(_ref_loose, goal, _dt * (1.5 if loose and _ref_cross.x <= 0.0 else 5.0))
 	if _ref_loose <= 0.001:
 		f.root.transform = Transform3D.IDENTITY
 		_ref_aim = Vector3.ZERO
@@ -2772,6 +2805,12 @@ func _ref_watch(loose: bool) -> void:
 		# Instruções: fala com o azul e depois com o vermelho, virando o corpo de um para o outro.
 		target.x = lerpf(mid.x, float(brain.rigs[1 if intro < 0.70 else 0].px), 0.8)
 	var to := target - (at + slide)
+	if brain._ended and brain.replay.is_empty():
+		# Na parada ele fica onde o palco o pôs e dá o sinal de frente para quem bateu e para a mesa.
+		slide = Vector3.ZERO
+		var foe := Vector3(signf(float(brain.rigs[brain._winner].px) - at.x) if brain._winner in [0, 1] else 0.0, 0.0, 0.0)
+		var lens := (_cam.global_position - at) * Vector3(1, 0, 1)
+		to = foe * 0.45 + (lens.normalized() if lens.length() > 0.5 else Vector3.BACK)
 	if to.length() < 0.5:
 		to = Vector3(float(f.rig.dir), 0.0, 0.0)
 	to = to.normalized()
@@ -2871,12 +2910,13 @@ func _stage_cast() -> void:
 			var apart := 1.0 if (brain.ref_hands_apart() or brain._intro_p() >= 0.44) and check < 0 and not down else 0.0
 			_ref_apart = apart if _snap else move_toward(_ref_apart, apart, _dt * 4.0)
 			# Na parada, no anúncio e na revista quem manda nos pés é o palco.
-			var stepping := check < 0 and not down and (not brain._ended or brain.in_replay())
+			_ref_cross = brain.ref_cross() if live else Vector2.ZERO
+			var stepping := check < 0 and (not down and (not brain._ended or brain.in_replay()) or _ref_cross.x > 0.0)
 			_ref_foot = (1.0 if stepping else 0.0) if _snap else move_toward(_ref_foot, 1.0 if stepping else 0.0, _dt * 5.0)
 			if _snap or _ref_foot <= 0.0:
 				_ref_steps.reset()
 			_ref_on = true
-			_ref_turned = loose
+			_ref_turned = loose or _ref_cross.x > 0.0
 			_pose_fighter(_ref_fig, -_ref_back)
 			_ref_on = false
 	if walk:

@@ -161,6 +161,40 @@ static func elbow(inv: Basis, sh: Vector3, wr: Vector3, pole: Vector3, a: float,
 	return way.rotated(line, pick)
 
 
+## Quanto a cintura dobra antes de a bacia ir junto, em graus: até o primeiro número ela dobra solta, e o segundo ela não
+## passa. Para a frente, para trás (lombar arqueada), para o lado e torcida; a última linha é a torção no meio do golpe.
+const WAIST_FLEX := [7.0, 17.0]
+const WAIST_ARCH := [6.0, 15.0]
+const WAIST_SIDE := [4.0, 11.0]
+const WAIST_TWIST := [14.0, 32.0]
+const WAIST_STRIKE := [22.0, 46.0]
+
+
+static func _soft(v: float, room: Array) -> float:
+	var easy := deg_to_rad(float(room[0]))
+	if absf(v) <= easy:
+		return v
+	var span := deg_to_rad(float(room[1])) - easy
+	return signf(v) * (easy + span * (1.0 - exp(-(absf(v) - easy) / span)))
+
+
+## A bacia acompanha o tronco. Quem se inclina dobra no quadril, e não na cintura: a bacia parada embaixo de um tronco
+## deitado e virado parecia quebrada e deixava o quadril empinado. `low` e `chest` têm a frente em X, o alto em Y;
+## `trunk` vai da bacia ao pescoço; `hit` é quanto do golpe está em curso, de 0 a 1.
+static func hips(low: Basis, chest: Basis, trunk: Vector3, hit: float) -> Basis:
+	var out := low
+	var flex := atan2(trunk.dot(out.x), trunk.dot(out.y))
+	out = Basis(out.z, -(flex - _soft(flex, WAIST_FLEX if flex > 0.0 else WAIST_ARCH))) * out
+	var side := atan2(trunk.dot(out.z), trunk.dot(out.y))
+	out = Basis(out.x, side - _soft(side, WAIST_SIDE)) * out
+	var way := chest.x.slide(out.y)
+	if way.length_squared() > 0.09:
+		var twist := out.x.signed_angle_to(way.normalized(), out.y)
+		var room := [lerpf(WAIST_TWIST[0], WAIST_STRIKE[0], hit), lerpf(WAIST_TWIST[1], WAIST_STRIKE[1], hit)]
+		out = Basis(out.y, twist - _soft(twist, room)) * out
+	return out.orthonormalized()
+
+
 ## A cabeça que virou mais do que o pescoço deixa volta para o lado do peito. O golpe que gira o tronco leva o rosto
 ## junto em vez de o deixar olhando por cima do ombro. As duas bases têm a frente em X e o alto em Y.
 static func nape(chest: Basis, skull: Basis) -> Basis:

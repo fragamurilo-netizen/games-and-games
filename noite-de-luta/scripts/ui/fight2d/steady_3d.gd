@@ -50,6 +50,8 @@ const PLAY_SUNK := 0.2
 const TURN_S := 0.45
 ## Quanto o peito pode girar em relação à bacia, em graus. Passou disso a cintura parece quebrada.
 const TWIST := 66.0
+## Em quanto tempo a bacia acompanha o tronco na guarda, em segundos.
+const HIPS_S := 0.24
 ## Giro máximo do joelho e do cotovelo em volta do próprio membro, e do pé, em graus por segundo.
 const POLE := 1500.0
 const FOOT_TURN := 1500.0
@@ -364,6 +366,16 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 			if over > 0.0:
 				qp_s = Quaternion(low.y, signf(twist) * over * 0.6) * qp_s
 				qc_s = Quaternion(low.y, -signf(twist) * over * 0.4) * qc_s
+	var qp_keep := qp_s
+	var hips := Quaternion.IDENTITY
+	if upright and Biomech.on:
+		var hit := 0.0 if motion == null else clampf(maxf(motion.windup, maxf(motion.travel, maxf(motion.contact, motion.recoil))) * 1.6, 0.0, 1.0)
+		var fix := Biomech.hips(Basis(qp_s), Basis(qc_s), back.basis * out[HIP].direction_to(out[NECK]), hit).get_rotation_quaternion() * qp_s.inverse()
+		if not turned and st.has("hips"):
+			# O tronco balança mais que a bacia: na guarda ela o segue com atraso; no golpe, quase junto.
+			fix = (st.hips as Quaternion).slerp(fix, 1.0 - exp(-dt / lerpf(HIPS_S, 0.05, hit)))
+		hips = fix
+		qp_s = (fix * qp_s).normalized()
 	var pelvis := to_world.basis * Basis(qp)
 	var chest := to_world.basis * Basis(qc)
 	var soles: Array[Vector3] = [raw[TO] - raw[AN], raw[TO + 1] - raw[AN + 1]]
@@ -559,7 +571,7 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 	if absf(angle) < 0.002:
 		angle = 0.0
 		spin = 0.0
-	f.steady = {"tick": tick, "raw": raw, "pace": pace, "off": off, "qp": qp_s, "qc": qc_s, "poles": poles, "feet": feet, "heels": heels, "dir": rig.dir, "spin": spin, "spin_t": spin_t, "pins": pins, "lean": lean, "pulls": pulls}
+	f.steady = {"tick": tick, "raw": raw, "pace": pace, "off": off, "qp": qp_keep, "hips": hips, "qc": qc_s, "poles": poles, "feet": feet, "heels": heels, "dir": rig.dir, "spin": spin, "spin_t": spin_t, "pins": pins, "lean": lean, "pulls": pulls}
 	var moved := angle != 0.0 or qp_s.angle_to(qp) > 0.002 or qc_s.angle_to(qc) > 0.002
 	if not moved:
 		for n in LooseBody.COUNT:
@@ -731,6 +743,8 @@ static func _turned_state(st: Dictionary, to_world: Transform3D, angle: float) -
 	var facing := to_world.basis.get_rotation_quaternion()
 	var yaw := facing.inverse() * Quaternion(Vector3.UP, angle) * facing
 	out.raw = raw
+	if st.has("hips"):
+		out.hips = yaw * (st.hips as Quaternion) * yaw.inverse()
 	out.off = off
 	out.pace = pace
 	out.qp = yaw * (st.qp as Quaternion)
