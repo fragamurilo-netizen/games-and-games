@@ -130,11 +130,16 @@ static func reopen() -> void:
 		await tree.process_frame
 	if GameManager.world == null:
 		return
+	var top := UIManager.current()
+	var here := top != null and top.screen_name == "mods"
 	GameManager.save_now()
 	GameManager.flush()
 	if GameManager.load_save():
-		# As telas guardadas ainda apontam para o mundo de antes.
+		# As telas guardadas ainda apontam para o mundo de antes. Quem estava em Mods continua em Mods.
+		await UIManager.screens_ready()
 		UIManager.restart_career()
+		if here:
+			UIManager.push("mods")
 
 
 static func _in_fight() -> bool:
