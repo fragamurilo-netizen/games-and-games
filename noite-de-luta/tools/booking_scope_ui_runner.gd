@@ -32,7 +32,8 @@ func _booking_manager(w: GameWorld) -> void:
 	_fit("lista de caminhos do Empresário")
 	_check((_said("Desafio mais difícil") or _said("Melhor chance prevista") or _said("A escolha valoriza o apelo"))
 		and _said("até a data") and w.rng.state==rng,"Explica a proposta real com aposta/camp sem consumir sorteio")
-	if not await _tap("Recusar todas"):
+	# A recusa pede confirmação: o segundo toque é no botão da folha.
+	if not await _tap("Recusar todas") or not await _tap("Recusar todas"):
 		return
 	_check(w.offers.is_empty(),"Recusa remove o lote inteiro")
 	var re := await _save(w,1)

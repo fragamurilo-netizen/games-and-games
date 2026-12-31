@@ -18,7 +18,7 @@ func setup(p: Dictionary) -> void:
 
 func refresh() -> void:
 	var w := world()
-	var target := w.fighter(int(params["target"]))
+	var target := w.fighter(int(params.get("target", -1)))
 	var c := reset()
 	if target == null:
 		c.add_child(UIKit.state_block("empty", "Alvo do desafio indisponível"))

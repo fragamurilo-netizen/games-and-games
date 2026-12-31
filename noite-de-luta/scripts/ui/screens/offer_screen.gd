@@ -52,17 +52,32 @@ func refresh() -> void:
 		var out := Titles.champion_out(w, f.division)
 		if out != "":
 			card.add_child(UIKit.label("%s. Quem vencer enfrenta o campeão na volta." % (out.substr(0, 1).to_upper() + out.substr(1)), "Small", true))
+	# 4.30: a decisão na primeira dobra. Bolsa, bônus e chance em números grandes; lugar no card,
+	# rounds, camp, fuso e fama em selos, sem frase para ler.
+	var five := title or interim or (slot == "principal" and ev.tier == 2)
+	var camp_w := clampi(int(o["week"]) - w.week, 0, Camp.WEEKS)
+	var tiles := UIKit.hbox(0)
+	tiles.add_child(UIKit.stat_tile(Fmt.money(float(o["show"])), "Para lutar"))
+	tiles.add_child(UIKit.stat_tile(Fmt.money(float(o["win"])), "Bônus de vitória", UIColors.GREEN))
+	for r: Array in OfferRead.rows(w, o):
+		if String(r[0]) == "Chance pelas apostas":
+			tiles.add_child(UIKit.stat_tile(String(r[1]), "Chance", r[2]))
+	card.add_child(tiles)
+	var tags := UIKit.flow(6)
+	tags.add_child(UIKit.pill(Card.slot_name(slot), UIColors.MUTED, 17))
+	tags.add_child(UIKit.pill("%d rounds" % (5 if five else 3), UIColors.MUTED, 17))
+	tags.add_child(UIKit.pill("Camp: %d de %d semanas" % [camp_w, Camp.WEEKS], UIColors.ORANGE if camp_w <= 3 else UIColors.MUTED, 17))
 	var home := w.team(f.team_id)
 	if home != null:
 		var offset := FightJourney.zone_gap(home.city, home.nation, ev)
 		if offset >= 3.0:
-			card.add_child(UIKit.label(I18n.t("Da academia à sede, %s h de diferença. Planeje a chegada no camp.") % str(offset).replace(".", ","), "Small", true))
-	card.add_child(UIKit.kv("Lugar no card", Card.slot_name(slot)))
+			tags.add_child(UIKit.pill(I18n.t("Fuso: %s h") % str(offset).replace(".", ","), UIColors.ORANGE, 17))
 	var kf := Card.fame_k(slot)
 	if kf > 1.01:
-		card.add_child(UIKit.label("Mais gente vê: a fama de quem vence cresce %d%% a mais." % int(round((kf - 1.0) * 100.0)), "Small", true))
+		tags.add_child(UIKit.pill("Fama +%d%%" % int(round((kf - 1.0) * 100.0)), UIColors.GREEN, 17))
 	elif kf < 0.99:
-		card.add_child(UIKit.label("Nas preliminares pouca gente vê: a fama cresce %d%% a menos." % int(round((1.0 - kf) * 100.0)), "Small", true))
+		tags.add_child(UIKit.pill("Fama -%d%%" % int(round((1.0 - kf) * 100.0)), UIColors.MUTED, 17))
+	card.add_child(tags)
 	if not title and not interim and Matchmaker.shot_promised(w, f):
 		card.add_child(UIKit.colored("A liga sinalizou a próxima disputa de cinturão para %s. Aceitar esta luta tira a vez %s." % [f.short_name(), "dela" if f.is_female() else "dele"], UIColors.GOLD, "Small", true))
 	c.add_child(UIKit.card_panel(card))
@@ -72,7 +87,7 @@ func refresh() -> void:
 	stake.add_child(UIKit.label("Em jogo" if path == "" else OfferRead.path_name(path), "Section"))
 	stake.add_child(UIKit.colored(OfferRead.selection_reason(w, o), UIColors.MUTED if why == "" else UIColors.RED, "Small", true))
 	for r: Array in OfferRead.rows(w, o):
-		if String(r[0]) in ["Chance pelas apostas", "Se vencer", "Se perder", "Plano de carreira"]:
+		if String(r[0]) in ["Se vencer", "Se perder", "Plano de carreira"]:
 			stake.add_child(UIKit.kv(String(r[0]), String(r[1]), r[2]))
 	if why.is_empty():
 		OfferPreview.append_to(stake, w, o)
@@ -80,15 +95,8 @@ func refresh() -> void:
 	var money := UIKit.card("Card", UITokens.S1)
 	money.add_child(UIKit.label("Bolsa", "Section"))
 	var cut := float(f.contract.get("cut", 0.2))
-	money.add_child(UIKit.kv("Para lutar", Fmt.money(float(o["show"]))))
-	money.add_child(UIKit.kv("Bônus de vitória", Fmt.money(float(o["win"]))))
 	money.add_child(UIKit.kv("Para a academia (%d%%)" % int(round(cut * 100.0)), "%s a %s" % [Fmt.money(float(o["show"]) * cut), Fmt.money((float(o["show"]) + float(o["win"])) * cut)], UIColors.GREEN))
-	var five := title or interim or (slot == "principal" and ev.tier == 2)
-	money.add_child(UIKit.kv("Rounds", "%d de 5 minutos" % (5 if five else 3)))
 	money.add_child(UIKit.kv("Responder até", w.weeks_from_now(int(o["expires"]))))
-	# Quanto de camp dá para fazer até lá (o camp completo são oito semanas).
-	var camp_w := clampi(int(o["week"]) - w.week, 0, Camp.WEEKS)
-	money.add_child(UIKit.kv("Tempo de camp", "%s de %d" % [Fmt.plural(camp_w, "semana", "semanas"), Camp.WEEKS], UIColors.ORANGE if camp_w <= 3 else UIColors.TEXT))
 	var asked: Array = o.get("asked", [])
 	if not asked.is_empty():
 		var names := {"bolsa": "o valor", "formato": "o formato da bolsa", "data": "a data", "card": "o lugar no card"}
@@ -105,9 +113,12 @@ func refresh() -> void:
 	var foot := footer()
 	var row := UIKit.hbox(UITokens.S1)
 	var no := UIKit.button("Recusar", "GhostButton", func():
-		w.offers.erase(o)
-		GameManager.save_now()
-		UIManager.back())
+		# Recusar não tem volta: pede um segundo toque.
+		UIManager.confirm("Recusar a proposta?", I18n.t("%s vs %s sai da mesa e não volta.") % [f.short_name(), opp.short_name()], "Recusar", func():
+			w.offers.erase(o)
+			GameManager.save_now()
+			UIManager.toast("Proposta recusada.")
+			UIManager.back(), true))
 	no.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(no)
 	var neg := UIKit.button("Negociar", "GhostButton", func(): _negotiate(w, o))

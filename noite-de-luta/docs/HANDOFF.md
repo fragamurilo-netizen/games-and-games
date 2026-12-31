@@ -6,6 +6,22 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 259 de 31/12/2026 — CagePulse MMA 4.30.0 (versionCode 293) — Passe tela a tela: metas, proposta, recusa que confirma e listas em grade no PC
+
+Segunda leva da frente de interface, sobre a 4.26.0. Os números 4.27.0 a 4.29.0 são das frentes da luta, dos gráficos e dos estilos; se esta entrar antes delas, quem vier depois refaz só as linhas de versão. O inventário das 93 telas, com o que mudou em cada versão e o que falta, está em [INTERFACE_TELAS.md](INTERFACE_TELAS.md).
+
+- **Temporada** (`SeasonKit._goal_card`, `GoalRing`). Cada meta tinha quatro linhas de texto sob o título. Agora o anel mostra o andamento (vira o visto quando fecha), o "2 de 4" vem em número grande, o prêmio em selos e a explicação em uma linha que abre no toque. A noite de gala usa o mesmo cartão. O cartão curto do Início não mudou.
+- **Proposta de luta** (`offer_screen.gd`). A bolsa ficava três cartões abaixo do confronto. Bolsa, bônus de vitória e chance pelas apostas vêm em números grandes logo sob os nomes; lugar no card, rounds, camp, fuso e fama viraram selos no lugar de três frases. O cartão "Bolsa" ficou só com a parte da academia e o prazo. Na carreira de atleta, `athlete_screen._offers` ganhou os mesmos três números.
+- **Recusar pede confirmação.** Na tela da proposta e nos botões "Recusar" e "Recusar todas" da caixa de entrada (`InboxKit.buttons`). Um toque errado tirava a luta da mesa sem volta. Em Caminhos de luta também ("Recusar todas"); o `booking_scope_ui_runner` dá o segundo toque.
+- **Contrato de TV** (`tv_screen._current`). O que a TV paga por Fight Night e por evento numerado e as semanas que restam em números grandes; pay-per-view, bônus de audiência e meta em selos.
+- **Listas em grade na tela larga** (`UIKit.list_box`). Devolve um `VBoxContainer` no celular e um `GridContainer` de duas colunas quando `UILayout.columns_for` deixa. Mercado e Elencos usam; no PC o Mercado mostrava três nomes por vez. `progressive_roster.gd` já sabia encher grade.
+- **Espera dos elencos** nos modos de exibição com a barra de tempo (`busy(..., "elencos")`, 6 s na primeira vez).
+- **Telas que quebravam sem parâmetro.** `challenge`, `offer_set` e `venue` liam `params["..."]` direto; abertas sem o alvo davam erro de script e tela vazia. Agora caem no aviso que já existia.
+- **Traduções** dos textos novos nos seis idiomas (`data/i18n/*.json`), inclusive "+%d de reputação", "+%d de apoio", "+%d de prestígio" e "+%d de confiança", que antes apareciam em português dentro da frase traduzida.
+- **Fotos de todas as telas** (`tools/todas_telas_runner.gd`): menu, empresário, presidente e atleta; `--telas=` fotografa só as escolhidas e `--pc` roda no modo computador.
+- **Provas.** `check_scripts` 1273 sem erro; `toques`, `menus-navegacao`, `interface-426`, `mesmo-rosto` e `offer_preview_runner` sem falha; fotos de antes e depois no celular e no PC.
+- **Não testado:** celular de verdade, APK e versão de Windows exportada. Tablet só pelo mesmo caminho de largura do PC.
+
 ## Rodada 255 de 31/12/2026 — CagePulse MMA 4.26.0 (versionCode 289) — Entrada sem imagem parada, esperas com aviso e Opções em abas
 
 Pedido do dono: "Melhore a entrada no jogo pra não parecer que travou", "Otimize carregamento do jogo e corrija bugs" e "Melhore de forma substancial UI/UX/Interface/Design e qualidade de vida de TODO o jogo", estudando antes de implementar, para a versão pessoal e a da loja. Sobre a 4.25.0 (PR #361). Esta frente não mexe em `scripts/ui/fight2d/`, em `fight_screen.gd` nem no `audio_manager.gd`.

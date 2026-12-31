@@ -78,14 +78,19 @@ func _current(w: GameWorld) -> Control:
 	head.add_child(UIKit.label(String(p["kind"]), "Caps"))
 	card.add_child(head)
 	card.add_child(UIKit.label(String(p["help"]), "Small", true))
-	card.add_child(UIKit.kv("Por Fight Night", Fmt.money(float(w.tv.get("fee", 0.0))), UIColors.GREEN))
-	card.add_child(UIKit.kv("Por evento numerado", Fmt.money(float(w.tv.get("fee_ppv", 0.0))), UIColors.GREEN))
-	card.add_child(UIKit.kv("Pay-per-view", "é da organização" if float(p["ppv_k"]) > 0.0 else "dentro do contrato"))
+	# 4.30: o que o contrato paga e quando acaba em números grandes; as condições viram selos.
 	var left := TVDeal.weeks_left(w)
-	card.add_child(UIKit.kv("Termina", "em %s" % Fmt.plural(left, "semana", "semanas"), UIColors.ORANGE if left <= TVDeal.NOTICE else UIColors.TEXT))
-	card.add_child(UIKit.label("Bônus de audiência: %d%% a mais quando a noite passa de %d de hype." % [int(TVDeal.BONUS_K * 100.0), int(TVDeal.BONUS_HYPE)], "Small", true))
+	var tiles := UIKit.hbox(0)
+	tiles.add_child(UIKit.stat_tile(Fmt.money(float(w.tv.get("fee", 0.0))), "Por Fight Night", UIColors.GREEN))
+	tiles.add_child(UIKit.stat_tile(Fmt.money(float(w.tv.get("fee_ppv", 0.0))), "Por evento numerado", UIColors.GREEN))
+	tiles.add_child(UIKit.stat_tile(str(left), "Semanas restantes", UIColors.ORANGE if left <= TVDeal.NOTICE else Color(0, 0, 0, 0)))
+	card.add_child(tiles)
+	var tags := UIKit.flow(6)
+	tags.add_child(UIKit.pill("Pay-per-view da organização" if float(p["ppv_k"]) > 0.0 else "Pay-per-view no contrato", UIColors.MUTED, 17))
+	tags.add_child(UIKit.pill("Bônus +%d%% acima de %d de hype" % [int(TVDeal.BONUS_K * 100.0), int(TVDeal.BONUS_HYPE)], UIColors.GREEN, 17))
 	if float(w.tv.get("floor", 0.0)) > 0.0:
-		card.add_child(UIKit.kv("Meta de audiência", _floor(w.tv), UIColors.ORANGE))
+		tags.add_child(UIKit.pill(I18n.t("Meta: %s") % _floor(w.tv), UIColors.ORANGE, 17))
+	card.add_child(tags)
 	return UIKit.card_panel(card)
 
 

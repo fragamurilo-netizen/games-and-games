@@ -92,7 +92,10 @@ func refresh() -> void:
 		return
 	# A lista é comprida: as primeiras linhas saem na hora e o resto chega nos quadros seguintes
 	# (inteira de uma vez só quando a tela volta já rolada lá para baixo).
-	var rows := UIKit.vbox(c.get_theme_constant(&"separation"))
+	# 4.30: em tela larga (PC e tablet) a lista vira grade de duas colunas. Em uma coluna só, o
+	# monitor mostrava três nomes por vez.
+	var rows := UIKit.list_box(content_width(), c.get_theme_constant(&"separation"))
+	var cols := (rows as GridContainer).columns if rows is GridContainer else 1
 	c.add_child(rows)
 	var deep := int(get_meta(&"scroll_y", 0)) > 400
 	var shown := mini(lst.size(), PAGE + _more)
@@ -101,7 +104,7 @@ func refresh() -> void:
 		var p := Signing.chance(w, f, 0.2, 5, 0.0, 0.5 if not f.is_pro() else 0.0)
 		# Quem tende a aceitar aparece em verde; a chance exata fica na proposta.
 		var line := "%s · %d anos · %s" % [Matchmaker.division_short(f.division), w.age_of(f), FightKit.record_detail(f).split(" · ")[0]]
-		return FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": f.id}), line, UIColors.GREEN if p >= 0.5 else Color(0, 0, 0, 0), "", FightKit.potential_stars(w, f)), shown if deep or _more > 0 else 12)
+		return FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": f.id}), line, UIColors.GREEN if p >= 0.5 else Color(0, 0, 0, 0), "", FightKit.potential_stars(w, f)), shown if deep or _more > 0 else 12 * cols)
 	# A lista parava em 80 sem dizer nada: agora diz quantos faltam e deixa trazer o resto.
 	if lst.size() > shown:
 		var rest := lst.size() - shown
