@@ -59,7 +59,7 @@ O jogo lê `mods/catalogo.json` pela branch `main`. Ao publicar uma mudança, au
 
 ## Mundo Real (só na versão pessoal)
 
-Em **Opções → Mods**, escolha **Baixar Mundo Real**. O jogo baixa 19 arquivos, verifica cada arquivo antes de gravar e registra o pacote quando a coleção está completa. Se a conexão cair, toque novamente para retomar pelos arquivos que faltam. A instalação continua ao sair da tela enquanto o jogo estiver aberto.
+Em **Opções → Mods → Instalados**, escolha **Baixar Mundo Real**. O jogo baixa 19 arquivos, verifica cada arquivo antes de gravar e registra o pacote quando a coleção está completa. Se a conexão cair, toque novamente para retomar pelos arquivos que faltam. A instalação continua ao sair da tela enquanto o jogo estiver aberto.
 
 Para instalar sem internet, escolha **Instalar Mundo Real do arquivo** e abra o arquivo da versão. Em ambos os casos, reabra o jogo depois da instalação. **Desativar pacote** volta a usar os dados incluídos no aplicativo após uma nova abertura. Instalar um pacote preserva a escolha de mundo em Opções.
 
@@ -67,11 +67,11 @@ Para instalar sem internet, escolha **Instalar Mundo Real do arquivo** e abra o 
 
 ## Coleções de atletas
 
-No menu inicial, abra **Opções → Mods → Ver coleção de exemplo**. Confira a autoria, a licença e os nomes antes de tocar em **Instalar coleção**. A Dupla do litoral reúne Lia Duarte e Breno Nobre, dois atletas fictícios. Outras coleções entram por **Importar coleção JSON**.
+No menu inicial, abra **Opções → Mods → Instalados → Ver coleção de exemplo**. Confira a autoria, a licença e os nomes antes de tocar em **Instalar coleção**. A Dupla do litoral reúne Lia Duarte e Breno Nobre, dois atletas fictícios. Outras coleções entram por **Importar coleção JSON**.
 
 * Para lutar, entre em **Luta rápida** ou em **Noite de lutas → Editar confronto**. Toque no estilo de um canto, abra a coleção e escolha o atleta. A lista filtra pelo tipo de corpo. A ficha passa pela validação da categoria antes de mudar o cartaz.
 * Para aproveitar parte de uma ficha, abra **Meus modelos** no editor. Escolha a coleção e marque os grupos desejados. O botão **Levar ao rascunho** permite revisar tudo antes de aplicar. **Salvar no aparelho** cria uma cópia pessoal.
-* Para desativar, reativar ou remover uma coleção, toque no nome dela em **Opções → Mods**. Desative primeiro as coleções que dependem dela. A mudança vale na próxima abertura da lista de modelos. As fichas já aplicadas, os cards e os modelos pessoais conservam seus dados.
+* Para desativar, reativar ou remover uma coleção, toque no nome dela em **Opções → Mods → Instalados**. Desative primeiro as coleções que dependem dela. A mudança vale na próxima abertura da lista de modelos. As fichas já aplicadas, os cards e os modelos pessoais conservam seus dados.
 
 ### Montar uma coleção
 
