@@ -723,7 +723,7 @@ static func _straight(s: Fighter3) -> void:
 				flat = flat.normalized() * sqrt(1.0 - least * least)
 				way = Vector3(flat.x, least, flat.y)
 			s.at[a + 1] = s.at[a] + way * s.lengths[a]
-	if Biomech.on:
+	if Biomech.on and not bool(s.f.get("locked", false)):
 		_arms(s)
 
 
@@ -731,7 +731,10 @@ static func _straight(s: Fighter3) -> void:
 ## onde a separação a pôs.
 static func _arms(s: Fighter3) -> void:
 	var inv := (s.to_world.basis * (s.body._world[Body3D.B_CHEST] as Transform3D).basis).orthonormalized().transposed()
+	var motion: RefCounted = s.f.get("motion")
 	for part in 2:
+		if motion != null and maxf(motion.travel, motion.contact) > 0.5 and motion.part in ["a", "e"] and part == (0 if (motion.strike_side == "n") == (s.body.rig.dir > 0.0) else 1):
+			continue
 		var base := part * 3
 		var sh := s.at[base]
 		var el := s.at[base + 1]

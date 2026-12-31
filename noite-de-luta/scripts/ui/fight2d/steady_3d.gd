@@ -58,6 +58,8 @@ const FOOT_TURN := 1500.0
 ## bate ganha a folga `REACH` para a luva e a canela chegarem ao alvo.
 const STRETCH := 0.10
 const REACH := 0.17
+## O braço não cresce: quando o ombro ficou para trás, a mão chega um pouco menos longe.
+const ARM_STRETCH := 0.003
 ## Até onde o calcanhar sobe para a perna de apoio alcançar, em graus.
 const HEEL := 62.0
 ## Quanto a bacia chega para perto do pé de apoio que a perna não alcança, em cabeças.
@@ -68,7 +70,9 @@ const PLANTED := 0.24
 ## quantos segundos.
 const PEEL := 34.0
 const BALANCE := 0.75
-const BALANCE_S := 0.13
+const BALANCE_S := 0.80
+## Inércia do peito na guarda, em segundos.
+const CHEST_S := 0.045
 ## Altura em que o joelho e o cotovelo descansam na lona, em cabeças.
 const REST := 0.27
 ## O pé pode virar até aqui em relação à frente da canela e, em pé, à frente da bacia (graus).
@@ -312,9 +316,12 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 	var motion: Motion = f.get("motion")
 	var touch := smoothstep(0.0, 1.0, motion.contact) if motion != null else 0.0
 	var hitting := motion != null and motion.contact > 0.02
+	# Quem bate chega ao alvo com o corpo inteiro: o atraso da bacia e do peito se desfaz durante a extensão, e não só na
+	# mão, senão o braço teria de esticar para compensar.
+	var sent := maxf(touch, smoothstep(0.35, 0.95, motion.travel)) if motion != null else 0.0
 	var out := raw.duplicate()
 	for k in KEYS.size():
-		out[KEYS[k]] = raw[KEYS[k]] + off[k] * (1.0 if k < 2 else 1.0 - touch)
+		out[KEYS[k]] = raw[KEYS[k]] + off[k] * (1.0 - (sent if k < 2 else touch))
 	var spine := raw[HIP].distance_to(raw[NECK])
 	if out[NECK].distance_to(out[HIP]) > 0.001:
 		out[NECK] = out[HIP] + out[HIP].direction_to(out[NECK]) * spine
@@ -334,6 +341,9 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 		else:
 			turned = true
 	var upright := out[HIP].y > 2.2 * u and out[HIP].direction_to(out[NECK]).y > 0.55
+	if Biomech.on and not turned and upright and not held and (motion == null or maxf(motion.windup, maxf(motion.travel, maxf(motion.contact, motion.recoil))) < 0.02):
+		# O tronco tem inércia: na guarda ele não acompanha cada tranco da gravação.
+		qc_s = (st.qc as Quaternion).slerp(qc_s, 1.0 - exp(-dt / CHEST_S))
 	if upright:
 		# A coluna torce até certo ponto: o que passa, a bacia acompanha e o peito devolve.
 		var low := Basis(qp_s)
@@ -354,12 +364,13 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 		pins = _ground(f, st, fresh or turned or swapped, raw, out, soles, qp_s, pelvis, to_world, rig, motion, u, dt)
 		var dizzy := maxf(float(rig.wince), 1.0 if rig.ko else 0.0)
 		lean = _balance(lean, raw, out, pins, upright and not held, 1.0 - dizzy, motion, u, dt)
-		out[HIP] += lean
-		out[NECK] += lean
-		out[HEAD] += lean
+		var shift := lean * (1.0 - sent)
+		out[HIP] += shift
+		out[NECK] += shift
+		out[HEAD] += shift
 		for s in 2:
 			var side := "n" if rig.dir * (1.0 if s == 0 else -1.0) > 0.0 else "f"
-			out[WR + s] += lean * (1.0 - (touch if motion != null and motion.strike_side == side else 0.0))
+			out[WR + s] += shift * (1.0 - (touch if motion != null and motion.strike_side == side else 0.0))
 	if upright:
 		# Perna de apoio que não alcança o pé: antes de o pé sair de onde pisou, o calcanhar sobe e a bacia chega
 		# mais perto dele. O soco que nasce do chão puxava a canela como elástico.
@@ -379,7 +390,14 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 				near = toe + heel.rotated(axis.normalized(), minf(deg_to_rad(HEEL), heel.angle_to(hip - toe)))
 			var gap := hip.distance_to(near) - reach
 			if gap > 0.0:
-				sink += hip.direction_to(near) * gap
+				var chase := hip.direction_to(near) * gap
+				if sent > 0.0 and pins.size() == 2:
+					# Na chegada do golpe quem cede é o pé de trás, que arrasta na bola: puxar a bacia tiraria o punho do alvo.
+					var drag := chase.slide(Vector3.UP) * sent
+					out[AN + s] -= drag
+					(pins[s] as Biomech.Foot).at -= drag
+					chase *= 1.0 - sent
+				sink += chase
 		if sink != Vector3.ZERO:
 			sink = sink.limit_length(SINK * u)
 			out[HIP] += sink
@@ -404,7 +422,7 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 		var fore := rig.forearm * rig.reach_k * u
 		var had_pole: Vector3 = had_poles[s] if had_poles.size() == 4 and not turned else Vector3.ZERO
 		var aim := Vector3.ZERO
-		if Biomech.on:
+		if Biomech.on and not bool(f.get("locked", false)):
 			# O ombro e o cotovelo só vão até onde a junta deixa. A mão fica no alvo.
 			var line := out[SH + s].direction_to(out[WR + s])
 			var drawn := (raw[EL + s] - raw[SH + s]).slide(raw[SH + s].direction_to(raw[WR + s]))
@@ -422,10 +440,13 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 				line = out[SH + s].direction_to(out[WR + s])
 				way = drawn.slide(line).normalized()
 				aim = Biomech.elbow(inv, out[SH + s], out[WR + s], way, upper, fore, out_side, had_pole, mat)
-				if aim == way:
+				if aim != way and motion != null and motion.strike_side == side:
+					# O caminho do golpe já foi resolvido até o alvo: mexer no cotovelo aqui tiraria o punho dele.
+					aim = way.slerp(aim, 1.0 - sent) if way.dot(aim) > -0.98 else (way if sent > 0.5 else aim)
+				if aim.is_equal_approx(way):
 					aim = Vector3.ZERO
 		var arm := _limb(raw[SH + s], raw[EL + s], raw[WR + s], out[SH + s], out[WR + s], upper, fore,
-			REACH if striking and motion.part == "a" else STRETCH, had_pole, Vector3.ZERO, dt, u, true, aim)
+			lerpf(ARM_STRETCH, REACH, touch) if striking and motion.part == "a" else ARM_STRETCH, had_pole, Vector3.ZERO, dt, u, true, aim)
 		out[EL + s] = arm[0]
 		out[WR + s] = arm[1]
 		poles[s] = arm[2]
@@ -556,10 +577,12 @@ static func _ground(_f: Dictionary, st: Dictionary, fresh: bool, raw: PackedVect
 	var turned := to_world.basis * Basis(qp)
 	var legs := (rig.thigh_length + rig.shin_length) * u
 	var busy := false
+	var firm := false
 	for s in 2:
 		var side := "n" if rig.dir * (1.0 if s == 0 else -1.0) > 0.0 else "f"
 		var kicks := motion != null and motion.strike_side == side and motion.part in ["l", "k"]
 		busy = busy or motion != null and motion.strike_side == side and maxf(motion.windup, maxf(motion.drive, motion.contact)) > 0.05
+		firm = firm or motion != null and motion.strike_side == side and (motion.contact > 0.05 or motion.travel > 0.45)
 		goals[s] = out[AN + s] + soles[s]
 		var ankle := out[AN + s].y
 		down[s] = up and not kicks and goals[s].y < Biomech.GROUNDED * u and ankle > goals[s].y - 0.10 * u and ankle < 0.56 * u and out[HIP].y > ankle + 0.8 * u
@@ -569,7 +592,7 @@ static func _ground(_f: Dictionary, st: Dictionary, fresh: bool, raw: PackedVect
 		tight[s] = hip.distance_to((pins[s] as Biomech.Foot).at - soles[s]) > legs * 1.05
 	if began:
 		return pins
-	var spots := Biomech.feet(pins, goals, down, tight, busy, dt, u)
+	var spots := Biomech.feet(pins, goals, down, tight, busy, firm, dt, u)
 	for s in 2:
 		var pin: Biomech.Foot = pins[s]
 		if pin.peel > 0.0:

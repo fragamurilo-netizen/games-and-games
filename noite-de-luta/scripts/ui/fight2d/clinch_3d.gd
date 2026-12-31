@@ -269,6 +269,7 @@ func _wrestle(brain: FightStage2D, act: Dictionary, type: String, p: float, t: f
 		_calm[i] = brake(_calm[i], shown[i], dt, _build[i].u, quick(i))
 		shown[i] = (_calm[i] as PackedVector3Array).duplicate()
 	_solid.part(shown, PackedFloat32Array([_build[0].u, _build[1].u]), gaze, spine, [Vector2.ZERO, Vector2.ZERO], dt, Vector2i(_quick.x, _quick.y % 2))
+	_shoulders(dt)
 	for i in 2:
 		var p_now: PackedVector3Array = shown[i]
 		for s in 2:

@@ -37,6 +37,8 @@ const STRIDE := 0.30
 const STRIDE_BUSY := 0.42
 ## Com o outro pé no ar o passo espera, até este limite.
 const STRIDE_WAIT := 1.15
+## Quanto o pé de apoio arrasta por segundo no golpe quando a perna não alcança mais onde ele está, em U.
+const DRAG := 7.0
 ## Duração do passo curto e do longo, em segundos, e o comprimento do longo, em U.
 const STEP_S := [0.15, 0.25]
 const STEP_LONG := 2.6
@@ -226,8 +228,9 @@ class Foot extends RefCounted:
 
 
 ## Os dois pés deste quadro. `raw`: a ponta de cada pé na pose do lance; `down`: se está na lona; `tight`: a distância
-## do quadril ao tornozelo passa do comprimento da perna com o pé onde está; `busy`: golpe, pegada ou queda em curso.
-static func feet(pins: Array, raw: Array[Vector3], down: Array[bool], tight: Array[bool], busy: bool, dt: float, u: float) -> Array[Vector3]:
+## do quadril ao tornozelo passa do comprimento da perna com o pé onde está; `busy`: golpe, pegada ou queda em curso;
+## `firm`: o golpe está chegando ao alvo.
+static func feet(pins: Array, raw: Array[Vector3], down: Array[bool], tight: Array[bool], busy: bool, firm: bool, dt: float, u: float) -> Array[Vector3]:
 	var limit := (STRIDE_BUSY if busy else STRIDE) * u
 	# Só um pé sai por vez: o que está mais fora do lugar.
 	var first := 0 if (pins[0] as Foot).owed(raw[0]) >= (pins[1] as Foot).owed(raw[1]) else 1
@@ -239,9 +242,20 @@ static func feet(pins: Array, raw: Array[Vector3], down: Array[bool], tight: Arr
 			continue
 		var owed := foot.owed(raw[s])
 		var alone := other.mode == Foot.HELD
+		if firm:
+			# Na hora do impacto o pé de apoio não sai da lona: se a perna não alcança, a bola do pé arrasta o que falta.
+			if tight[s] and owed > 0.02 * u:
+				foot.at += Vector3(raw[s].x - foot.at.x, 0.0, raw[s].z - foot.at.z).limit_length(DRAG * u * dt)
+			continue
 		if owed > (limit if alone else STRIDE_WAIT * u) or (tight[s] and owed > 0.10 * u):
 			foot.lift()
-	return [(pins[0] as Foot).move(raw[0], down[0], dt, u), (pins[1] as Foot).move(raw[1], down[1], dt, u)]
+	var out: Array[Vector3] = []
+	for s in 2:
+		var foot: Foot = pins[s]
+		# O passo que o golpe pega no meio pousa mais cedo.
+		var hurry := 2.4 if firm and foot.mode == Foot.STEP else 1.0
+		out.append(foot.move(raw[s], down[s], dt * hurry, u))
+	return out
 
 
 ## Quanto a bacia tem de andar para o peso cair entre os dois pés, no plano da lona. `room`: até onde do meio da base

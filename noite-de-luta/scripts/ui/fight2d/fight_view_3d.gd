@@ -2844,8 +2844,11 @@ func _steady_bodies(corner: bool) -> void:
 	var taped := brain.in_replay() and brain.capture_tape.size() == 2
 	var cue := brain.motion_cue() if _figs.size() == 2 else {}
 	var held := String(cue.get("pos", "solto")) != "solto" or String(cue.get("type", "")) in ["queda", "clinch"]
+	# No chão e no clinch o próprio encaixe já deixou os braços dentro do que a junta permite, sem entrar no outro corpo.
+	var locked := maxf(_floor.weight, _tie.weight) > 0.6
 	for i in _figs.size():
 		var f: Dictionary = _figs[i]
+		f.locked = locked
 		if bool(f.walking) or not (f.root as Node3D).visible:
 			f.erase("steady")
 			f.erase("shown")

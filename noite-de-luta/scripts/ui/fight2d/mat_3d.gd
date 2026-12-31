@@ -9,6 +9,7 @@ const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 const Positions := preload("res://scripts/ui/fight2d/mat_positions.gd")
 const Fins := preload("res://scripts/ui/fight2d/mat_fins.gd")
 const Solid := preload("res://scripts/ui/fight2d/solid_bodies_3d.gd")
+const Biomech := preload("res://scripts/ui/fight2d/biomech_3d.gd")
 
 const HIP := LooseBody.HIP
 const NECK := LooseBody.NECK
@@ -192,6 +193,7 @@ func clear() -> void:
 	_leaving = false
 	_apart.clear()
 	_solid.clear()
+	_elbows = [[0.0, 0.0], [0.0, 0.0]]
 	_calm = [PackedVector3Array(), PackedVector3Array()]
 	_last = [null, null]
 	_ease = [null, null]
@@ -891,8 +893,74 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 	_solid.choke = Vector2i(_top, 0 if _mirror() > 0.0 else 1) if _key == "mata_leao" else Vector2i(-1, -1)
 	_solid.grab = 1 - _top if ride or _key == "mata_leao" else -1
 	_solid.part(shown, PackedFloat32Array([_build[0].u, _build[1].u]), gaze, spine, [(bodies[0] as Stance).kneel, (bodies[1] as Stance).kneel], dt, Vector2i(_quick.x, _quick.y % 2))
+	_shoulders(dt)
 	if not brain.ring:
 		_fit_panels(brain.bounds+0.50,24 if brain._circle else brain.cage_sides)
+
+
+## Quanto cada cotovelo já girou em volta da linha do ombro ao punho para a junta caber, em radianos.
+var _elbows := [[0.0, 0.0], [0.0, 0.0]]
+const ELBOW_V := 7.0
+
+
+## O ombro e o cotovelo só vão até onde a junta deixa. Aqui os dois corpos estão entrelaçados: o cotovelo procura uma
+## volta que sirva para a junta sem entrar no outro atleta, e fica onde está quando não há nenhuma. As mãos não saem da
+## pegada.
+func _shoulders(dt: float) -> void:
+	if not Biomech.on:
+		return
+	var full: Array = [null, null]
+	for i in 2:
+		var p: PackedVector3Array = shown[i]
+		var u := _build[i].u
+		var inv := LooseBody._basis(spine[i][1], p[SH] - p[SH + 1]).transposed()
+		for s in 2:
+			var side := 1.0 if s == 0 else -1.0
+			var line := p[SH + s].direction_to(p[WR + s])
+			var way := (p[EL + s] - p[SH + s]).slide(line)
+			var high := way.length()
+			var goal := 0.0
+			var busy_arm := _quick.x == i and _quick.y % FREE == s
+			var over := Biomech.strain(inv, p[SH + s], p[EL + s], p[WR + s], side)
+			if high > 0.08 * u and over > 0.04 and not busy_arm:
+				if full[1 - i] == null:
+					full[1 - i] = Solid._full(shown[1 - i], _build[1 - i].u, gaze[1 - i], spine[1 - i])
+				var foe: PackedVector3Array = full[1 - i]
+				var mid := p[EL + s] - way
+				var uf := _build[1 - i].u
+				var held := maxf(0.0, _sunk(p[SH + s], p[EL + s], p[WR + s], foe, u, uf))
+				var best := over * 6.0
+				for n in range(-10, 11):
+					if n == 0:
+						continue
+					var angle := float(n) * PI / 11.0
+					var el := mid + way.rotated(line, angle)
+					var cost := Biomech.strain(inv, p[SH + s], el, p[WR + s], side) * 6.0 + absf(angle) * 0.45 + absf(angle - float(_elbows[i][s])) * 0.30
+					if cost >= best or el.y < minf(p[EL + s].y, 0.17 * u):
+						continue
+					cost += maxf(0.0, _sunk(p[SH + s], el, p[WR + s], foe, u, uf) - held) / u * 60.0
+					if cost < best:
+						best = cost
+						goal = angle
+			_elbows[i][s] = move_toward(float(_elbows[i][s]), goal, ELBOW_V * dt)
+			if absf(float(_elbows[i][s])) > 0.002 and high > 0.02 * u:
+				p[EL + s] = p[EL + s] - way + way.rotated(line, _elbows[i][s])
+		shown[i] = p
+
+
+## Quanto o braço e a mão entram no corpo do outro, no ponto mais fundo.
+static func _sunk(sh: Vector3, el: Vector3, wr: Vector3, foe: PackedVector3Array, u: float, uf: float) -> float:
+	var deep := -INF
+	for bone in 3:
+		var a: Vector3 = [sh.lerp(el, 0.45), el, wr][bone]
+		var b: Vector3 = [el, el.lerp(wr, 0.8), wr + el.direction_to(wr) * 0.26 * u][bone]
+		for n in Solid.PARTS:
+			var c := Solid.CAPS[n]
+			if a.distance_squared_to(foe[c.x]) > 12.0 * u * u:
+				continue
+			var near := Geometry3D.get_closest_points_between_segments(a, b, foe[c.x], foe[c.y])
+			deep = maxf(deep, lerpf(Solid.GIRTH[n].x, Solid.GIRTH[n].y, Solid._along(near[1], foe[c.x], foe[c.y])) * uf + 0.18 * u - near[0].distance_to(near[1]))
+	return deep
 
 
 ## A panturrilha precisa contornar a lombar inteira. Testar só o
