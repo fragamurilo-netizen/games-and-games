@@ -221,7 +221,7 @@ const V := {
 				"arm": [[["F.che", Vector3(0.52, -0.20, -0.30)], Vector3(-0.3, 0.8, -0.4), 0.2], [["F.che", Vector3(0.55, -0.60, 0.08)], Vector3(-0.2, -0.6, 0.6), 0.3]],
 				"leg": [[Vector3(-1.45, 0.95, 0.55), Vector3(-0.2, 1, -0.4), Vector3(-0.6, -0.2, 0.8)], [Vector3(-1.45, 0.30, 0.45), Vector3(-0.3, -0.2, 0.6), Vector3(-0.8, 0, 0.5)]]}},
 		# De quatro, fechado: cotovelos na lona e as mãos no rosto, com o outro montado nas costas.
-		{"by": -1, "hit": true,
+		{"by": -1, "hit": true, "near": 0,
 			"B": {"hip": Vector3(0, 1.40, 0), "pel": [Vector3(-0.14, -0.98, 0), Vector3(-0.98, 0.14, 0)], "che": [Vector3(0.10, -0.99, 0), Vector3(-0.99, -0.10, 0)], "head": Vector3(-0.92, -0.38, 0), "look": Vector3(-0.35, -0.93, 0),
 				"arm": [[Vector3(-3.15, 0.22, -0.48), Vector3(0.5, -0.5, -0.7), 0.2], [Vector3(-3.10, 0.22, 0.48), Vector3(0.5, -0.5, 0.7), 0.2]],
 				"leg": [[Vector3(1.35, 0.15, -0.46), Vector3(-1, -0.5, -0.25), Vector3(1, -0.2, 0)], [Vector3(1.35, 0.15, 0.46), Vector3(-1, -0.5, 0.25), Vector3(1, -0.2, 0)]]},

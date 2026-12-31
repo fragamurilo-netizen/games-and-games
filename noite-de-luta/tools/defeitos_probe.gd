@@ -9,6 +9,7 @@ extends SceneTree
 ##   tranco     a bacia gira num quadro mais do que um corpo consegue
 ##   estica     coxa, canela, braço ou antebraço mudam de comprimento
 ##   lona       um ponto afunda na lona
+##   curupira   o pé vira para fora da frente da canela (60°) ou, apoiado, da frente da bacia (85°), em qualquer posição
 ##   desliza    pé apoiado que escorrega (medido em U por segundo, só em pé)
 ## Cada defeito sai por situação (em pé, golpe, clinch, queda, chão, finalização, levantada, nocaute, reprise).
 ## `--lista=N` mostra os N piores, com a semente, o round e o relógio, para filmar com tools/luta3d_filme.gd.
@@ -31,7 +32,7 @@ const NAMES := ["bacia", "pescoço", "cabeça", "ombro0", "ombro1", "cotovelo0",
 ## Quanto cada ponto pode andar num quadro de 1/60 s, em U (1 U = 21,5 cm). Bacia a 0,50 são 6,5 m/s; punho a 1,6 são 20 m/s.
 const PASSO: Array[float] = [0.50, 0.60, 0.80, 0.75, 0.75, 1.25, 1.25, 1.70, 1.70, 0.55, 0.55, 1.25, 1.25, 1.75, 1.75, 2.00, 2.00]
 ## Defeitos por minuto de luta aceitos hoje, por tipo. Só pode descer.
-const TETO := {"salto": 9.0, "joelho": 4.0, "pe": 4.0, "pe_bacia": 4.0, "quadril": 4.0, "tranco": 4.0, "estica": 4.0, "lona": 4.0}
+const TETO := {"salto": 9.0, "joelho": 4.0, "pe": 4.0, "pe_bacia": 4.0, "quadril": 4.0, "tranco": 4.0, "estica": 4.0, "lona": 4.0, "curupira": 4.0}
 const DEFAULT_PAIRS := ["boxe:muay_thai", "wrestling:karate", "jiu_jitsu:kickboxing", "judo:boxe"]
 
 var _count := {}
@@ -101,6 +102,13 @@ func _initialize() -> void:
 	print(line2)
 	print("  pé apoiado que escorrega, em pé: média %.2f U/s, p95 %.2f U/s, acima de 1,5 U/s em %.1f%% dos quadros (%d)" % [
 		_mean(_slide.get("v", [])), _p95(_slide.get("v", [])), 100.0 * float(_slide.get("fast", 0)) / maxf(1.0, float((_slide.get("v", []) as Array).size())), (_slide.get("v", []) as Array).size()])
+	print("\nPÉS · quanto a ponta vira da frente da canela e da frente da bacia")
+	print("  %-20s %8s %7s %7s %7s %6s" % ["medida:situação", "quadros", ">45°", ">60°", ">85°", "pior"])
+	var turns := _turns.keys()
+	turns.sort()
+	for k: String in turns:
+		var row: Array = _turns[k]
+		print("  %-20s %8d %6.1f%% %6.1f%% %6.1f%% %5.0f°" % [k, row[0], 100.0 * row[1] / row[0], 100.0 * row[2] / row[0], 100.0 * row[3] / row[0], row[4]])
 	_events.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) > float(b[0]))
 	if list > 0:
 		print("\nPIORES (gravidade, tipo, situação, semente, round, relógio do round, tempo de tela, quem, detalhe)")
@@ -294,6 +302,7 @@ func _fight(ba: String, bb: String, seed_v: int, rounds: int, secs: float, div: 
 					# Pé deitado na lona (de joelhos, sentado): quem manda na direção dele é o chão.
 					if got.y < -0.26 and not (p[TO + s].y < 0.05 * u and p[AN + s].y < 0.45 * u):
 						_note("pe", ctx, -got.y, seed_v, e, clock, real, i, "pé %d para trás da canela, %.2f (%s)" % [s, got.y, _lance(st)])
+					_foot_way(body, at.basis, p, pel, s, ctx, u, seed_v, e, clock, real, i, st)
 					var foot := (p[TO + s] - p[AN + s]) * Vector3(1, 0, 1)
 					var low := p[AN + s].y < 0.45 * u and p[TO + s].y < 0.30 * u
 					if upright and low and foot.length() > 0.2 * u:
@@ -349,6 +358,41 @@ func _fight(ba: String, bb: String, seed_v: int, rounds: int, secs: float, div: 
 	view.queue_free()
 	st.queue_free()
 	await process_frame
+
+
+## Pé de curupira: quanto a ponta do pé vira em volta da canela que está na malha (frente da canela, onde fica a rótula), e
+## quanto o pé de apoio aponta para fora da frente da bacia. Vale também deitado, onde `pe` não olha.
+func _foot_way(body: Human3D, to_world: Basis, p: PackedVector3Array, pel: Basis, s: int, ctx: String, u: float, seed_v: int, e: FightEngine, clock: float, real: float, i: int, st: FightStage2D) -> void:
+	var shin := p[KN + s].direction_to(p[AN + s])
+	var way := p[AN + s].direction_to(p[TO + s])
+	var flat := way.slide(shin)
+	var front := (to_world * (body._world[Body3D.side_bone(s, Body3D.P_SHIN)] as Transform3D).basis.x).slide(shin)
+	if flat.length() > 0.45 and front.length() > 0.01:
+		var off := rad_to_deg(front.angle_to(flat))
+		_keep_foot("canela:" + ctx, off)
+		if off > 60.0:
+			_note("curupira", ctx, off / 60.0, seed_v, e, clock, real, i, "pé %d vira %.0f° em volta da canela, tornozelo a %.2f (%s)" % [s, off, p[AN + s].y / u, _lance(st)])
+	var level := way * Vector3(1, 0, 1)
+	var ahead := pel.x * Vector3(1, 0, 1)
+	if p[HIP].y > 2.2 * u and p[AN + s].y < 0.45 * u and level.length() > 0.5 and ahead.length() > 0.5:
+		var off := rad_to_deg(ahead.angle_to(level))
+		_keep_foot("bacia:" + ctx, off)
+		if off > 85.0:
+			_note("curupira", ctx, off / 85.0, seed_v, e, clock, real, i, "pé %d de apoio a %.0f° da frente da bacia (%s)" % [s, off, _lance(st)])
+
+
+var _turns := {}
+
+
+func _keep_foot(key: String, off: float) -> void:
+	if not _turns.has(key):
+		_turns[key] = [0, 0, 0, 0, 0.0]
+	var row: Array = _turns[key]
+	row[0] += 1
+	row[1] += int(off > 45.0)
+	row[2] += int(off > 60.0)
+	row[3] += int(off > 85.0)
+	row[4] = maxf(row[4], off)
 
 
 func _lance(st: FightStage2D) -> String:

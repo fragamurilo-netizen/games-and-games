@@ -463,7 +463,7 @@ func _grip(brain: FightStage2D, held: String, type: String, p: float, dt: float)
 			_leaving = true
 			if not brain._ended:
 				# Quem escapou é quem se mexe primeiro.
-				_go(_choose(brain, -1 if int(brain._act.get("side", _top)) == _top else 1, true), 0.62, brain)
+				_go(_choose(brain, -1 if int(brain._act.get("side", _top)) == _top else 1, true), 0.78, brain)
 		return
 	var span := float(brain._act.get("dur", 1.2)) / maxf(brain.time_scale, 0.2)
 	if held != _key:
@@ -844,6 +844,7 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 		if _rolling:
 			_roll_through(bodies, _u)
 		_go_round(bodies, aim)
+		_limbs_round(bodies, aim)
 	if _key == "" and _g != "costas":
 		_rest_head(bodies)
 		if action != "":
@@ -1474,6 +1475,57 @@ func _go_round(bodies: Array, aim: Array) -> void:
 			b.foot[s] += by * Vector3(0.6, 0.25, 0.6)
 			b.hand[s] += by * Vector3(0.6, 0.35, 0.6)
 		bodies[i] = b
+
+
+## Trocando de postura, a mão ou o pé que passa de um lado para o outro do tronco do rival dá a volta por fora dele. Em linha
+## reta ela atravessava o peito: na saída do mata-leão, o braço ia do pescoço para baixo da axila por dentro das costelas.
+func _limbs_round(bodies: Array, aim: Array) -> void:
+	for i in 2:
+		var foe := 1 - i
+		var u := _build[foe].u
+		var was := _barrel(foe, _from[foe])
+		var next := _barrel(foe, aim[foe])
+		var now := _barrel(foe, bodies[foe])
+		var b: Stance = bodies[i]
+		var own: Stance = b.mixed(b, 1.0)
+		for s in 4:
+			var leg := s > 1
+			var side := s % 2
+			var late := 0.18 * float(1 - side) if leg else 0.16 * float(side)
+			var h := smoothstep(0.02 + late, 0.74 + late, _u) if leg else smoothstep(0.04 + late, 0.76 + late, _u)
+			var one := was.affine_inverse() * ((_from[i] as Stance).foot[side] if leg else (_from[i] as Stance).hand[side])
+			var two := next.affine_inverse() * ((aim[i] as Stance).foot[side] if leg else (aim[i] as Stance).hand[side])
+			var at := now.affine_inverse() * (b.foot[side] if leg else b.hand[side])
+			var r0 := Vector2(one.x, one.z)
+			var r1 := Vector2(two.x, two.z)
+			var here := Vector2(at.x, at.z)
+			var turn := r0.angle_to(r1)
+			var far := lerpf(r0.length(), r1.length(), h)
+			# Só conta quem está junto do tronco e muda de lado.
+			var need := smoothstep(0.6, 1.2, absf(turn)) * (1.0 - smoothstep(1.8 * u, 2.6 * u, far)) * sin(PI * h)
+			var along := clampf(at.y, -0.2 * u, _build[foe].trunk + 0.3 * u)
+			if need <= 0.0 or absf(along - at.y) > 0.6 * u:
+				continue
+			far = maxf(far, ROUND * u)
+			var arc := r0.normalized().rotated(turn * h) * far
+			var miss := smoothstep(0.0, 0.35 * u, far - here.length())
+			at.x = lerpf(at.x, arc.x, need * miss)
+			at.z = lerpf(at.z, arc.y, need * miss)
+			if leg:
+				own.foot[side] = now * at
+			else:
+				own.hand[side] = now * at
+		bodies[i] = own
+
+
+## A que distância do eixo do tronco do rival a mão e o pé dão a volta, em U.
+const ROUND := 0.92
+
+
+## O tronco como um cilindro: origem na bacia, Y até o pescoço e X para a frente do peito.
+func _barrel(i: int, b: Stance) -> Transform3D:
+	var trunk := _trunk(i, b)
+	return Transform3D(_frame(Basis(b.che).x, trunk[NECK] - trunk[HIP]), trunk[HIP])
 
 
 ## Raspagem. Em vez de cruzar as duas bacias na mesma reta, quem

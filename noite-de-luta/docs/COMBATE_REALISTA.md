@@ -118,6 +118,19 @@ M120 (limite 13,5) e ombro de quem controla torce 1,22 rad no M77 (limite 0,95).
 frouxos (9 cm parado, salto de 37 cm por quadro), para travar regressão, não prova de que está bom**: falta baixar e
 rodar as outras duplas.
 
+## Pés de curupira (pedido de 31/12/2026)
+
+Medido por `tools/defeitos_probe.gd` (tabela "PÉS"): quanto a ponta do pé vira da frente da canela que está na malha.
+Antes, no chão, 23% dos quadros passavam de 45° e o pior chegava a 132°. Agora nenhum quadro passa de 45° em três lutas
+medidas, em nenhuma situação (pior: 41°). O teto `curupira` entrou na prova.
+
+- `Steady3D`: `ANKLE_TWIST`, `LEG_TWIST`, `SHIN_TWIST` e `SHIN_BENT` dizem quanto tornozelo, canela e quadril giram somados.
+  `_foot_way` limita a ponta, `_fronts` vira a coxa e a canela junto com o pé, `_laid` tomba o pé da perna deitada e, de
+  joelhos, o calcanhar sobe (`HEEL_UP`) em vez de o pé virar. A ponta na lona não sai do lugar: gira o calcanhar.
+- `Human3D.pose_foot` tira o peito do pé da canela da malha. `Apart3D._apply` repete o limite depois de separar os corpos.
+- `Mat3D._limbs_round`: na troca de postura, a mão e o pé que passam para o outro lado do tronco do rival dão a volta por
+  fora. Antes cortavam em linha reta por dentro do peito (12,5 cm no pior caso; agora 9,8).
+
 ## Falta, em ordem
 
 1. As três provas acima, sem afrouxar limite.

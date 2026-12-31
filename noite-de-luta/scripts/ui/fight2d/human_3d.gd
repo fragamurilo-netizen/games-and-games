@@ -865,6 +865,16 @@ func pose_limb(bone: int, a: Vector3, b: Vector3, front: Vector3, thick: float =
 	_bone(bone, a, _world[bone].basis)
 
 
+## O pé, depois da canela do mesmo lado. O peito do pé olha para a rótula: tirado da coxa ou de uma pose antiga, o pé
+## rolava em volta dele mesmo e a sola aparecia de lado ou para cima.
+func pose_foot(side: int, ankle: Vector3, toe: Vector3) -> void:
+	var shin: Array = _limb[side_bone(side, P_SHIN)]
+	var up := (shin[0] as Vector3) - (shin[1] as Vector3)
+	var front := (_world[side_bone(side, P_SHIN)] as Transform3D).basis.x
+	var thick: float = _limb[side_bone(side, P_FOOT)][3] if _limb.has(side_bone(side, P_FOOT)) else 1.0
+	pose_limb(side_bone(side, P_FOOT), ankle, toe, up.normalized() + front.normalized() * 0.9, thick)
+
+
 func pose_block(bone: int, origin: Vector3, basis: Basis, scale: Vector3 = Vector3.ONE) -> void:
 	_world[bone] = Transform3D(basis.scaled_local(scale), origin)
 	_bone(bone, origin, _world[bone].basis)

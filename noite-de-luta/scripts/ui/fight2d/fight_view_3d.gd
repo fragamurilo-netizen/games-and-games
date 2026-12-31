@@ -1847,7 +1847,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 				Rig2D.DrapeMotion.bind_panels(body.cloth_mat,r,Uh,thigh_a,axis,up)
 		body.pose_limb(Body3D.side_bone(s, Body3D.P_THIGH), h0, kn, lhint,1.0+0.020*float(r.pose.get("quad_"+ld,0.0)))
 		body.pose_limb(Body3D.side_bone(s, Body3D.P_SHIN), kn, an, lhint)
-		body.pose_limb(Body3D.side_bone(s, Body3D.P_FOOT), an, toe, kn - an)
+		body.pose_foot(s, an, toe)
 		spots[LooseBody.SH + s] = s0
 		spots[LooseBody.EL + s] = el
 		spots[LooseBody.WR + s] = wr
@@ -2333,7 +2333,7 @@ func _lay(f: Dictionary, r: Rig2D, loose: Dictionary, u: float) -> void:
 		var lhint := (kn - (h0 + an) * 0.5) * 2.5 + front * 0.9
 		body.pose_limb(Body3D.side_bone(s, Body3D.P_THIGH), h0, kn, lhint)
 		body.pose_limb(Body3D.side_bone(s, Body3D.P_SHIN), kn, an, lhint)
-		body.pose_limb(Body3D.side_bone(s, Body3D.P_FOOT), an, toe, front)
+		body.pose_foot(s, an, toe)
 		axes[s] = Rig2D.DrapeMotion.leg_axis(r.pose, ld, h0, kn)
 		f[ld + "_foot"] = toe.lerp(an, 0.38)
 		var grounded := 1.0 - smoothstep(0.042, 0.58, minf(an.y, toe.y) / u)
