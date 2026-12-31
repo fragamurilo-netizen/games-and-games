@@ -38,6 +38,8 @@ const FADE := 0.085
 const TURN_PELVIS := 1000.0
 const TURN_CHEST := 1300.0
 const FLIP := 100.0
+## Quanto dura a meia-volta de quem o palco vira de frente para trás num quadro, em segundos.
+const TURN_S := 0.45
 ## Quanto o peito pode girar em relação à bacia, em graus. Passou disso a cintura parece quebrada.
 const TWIST := 66.0
 ## Giro máximo do joelho e do cotovelo em volta do próprio membro, e do pé, em graus por segundo.
@@ -120,7 +122,7 @@ static func play(f: Dictionary, take: PackedVector3Array) -> bool:
 	f.erase("steady")
 	f.erase("steadied")
 	var raw := points(f)
-	if raw.is_empty() or take.size() != LooseBody.COUNT + 4:
+	if raw.is_empty() or take.size() < LooseBody.COUNT + 4:
 		f.erase("shown")
 		return false
 	var body: Human3D = f.body
@@ -133,29 +135,48 @@ static func play(f: Dictionary, take: PackedVector3Array) -> bool:
 	var dc := Quaternion(take[LooseBody.COUNT + 2].x, take[LooseBody.COUNT + 2].y, take[LooseBody.COUNT + 2].z, take[LooseBody.COUNT + 3].x).normalized()
 	# O giro da fita está no mundo: volta para o espaço do atleta, que pode estar girado (chute, queda).
 	var turn := ((f.root as Node3D).transform as Transform3D).basis.get_rotation_quaternion()
+	var qp_s := turn.inverse() * dp * turn * qp
+	var qc_s := turn.inverse() * dc * turn * qc
+	# A meia-volta vai na fita como ângulo: somada ponto a ponto, qualquer diferença da pose da reprise esticava os ossos.
+	var angle := take[LooseBody.COUNT + 4].x if take.size() > LooseBody.COUNT + 4 else 0.0
+	if angle != 0.0:
+		var yaw := turn.inverse() * Quaternion(Vector3.UP, angle) * turn
+		out = _spun(out, angle)
+		qp_s = yaw * qp_s
+		qc_s = yaw * qc_s
 	f.shown = out
-	_apply(f, body, ((f.root as Node3D).transform as Transform3D).affine_inverse(), raw, out, turn.inverse() * dp * turn * qp, turn.inverse() * dc * turn * qc)
+	_apply(f, body, ((f.root as Node3D).transform as Transform3D).affine_inverse(), raw, out, qp_s, qc_s)
 	return true
+
+
+## A pose girada em torno do eixo de pé que passa pela bacia.
+static func _spun(p: PackedVector3Array, angle: float) -> PackedVector3Array:
+	var out := p.duplicate()
+	for n in LooseBody.COUNT:
+		out[n] = p[HIP] + (p[n] - p[HIP]).rotated(Vector3.UP, angle)
+	return out
 
 
 ## A correção entre dois quadros da fita, na câmera lenta da reprise. Quadro sem correção vale nenhuma.
 static func between(a: PackedVector3Array, b: PackedVector3Array, f: float) -> PackedVector3Array:
-	var size := LooseBody.COUNT + 4
-	if a.size() != size and b.size() != size:
+	var least := LooseBody.COUNT + 4
+	if a.size() < least and b.size() < least:
 		return PackedVector3Array()
+	var size := LooseBody.COUNT + 5
 	var out := PackedVector3Array()
 	out.resize(size)
 	for n in size:
-		# Sem correção, o ponto não sai do lugar e o giro é nenhum (w = 1).
+		# Sem correção, o ponto não sai do lugar e o giro é nenhum (w = 1). Fita antiga não traz a meia-volta.
 		var none := Vector3(1.0, 0.0, 0.0) if n == LooseBody.COUNT + 1 or n == LooseBody.COUNT + 3 else Vector3.ZERO
-		out[n] = (a[n] if a.size() == size else none).lerp(b[n] if b.size() == size else none, f)
+		out[n] = (a[n] if a.size() > n and a.size() >= least else none).lerp(b[n] if b.size() > n and b.size() >= least else none, f)
 	return out
 
 
 ## A mesma correção vista do outro lado do octógono (meia volta em torno do eixo de pé).
 static func turned(take: PackedVector3Array) -> PackedVector3Array:
-	if take.size() != LooseBody.COUNT + 4:
+	if take.size() < LooseBody.COUNT + 4:
 		return PackedVector3Array()
+	# A meia-volta gira em torno do eixo de pé: do outro lado do octógono o ângulo é o mesmo.
 	var out := take.duplicate()
 	for n in LooseBody.COUNT:
 		out[n] *= Vector3(-1, 1, -1)
@@ -187,6 +208,34 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool) -> bool:
 		f.erase("steady")
 		f.shown = raw
 		return false
+	# --- Meia-volta: o palco vira o atleta de frente para trás num quadro só (o vencedor, depois do nocaute em pé).
+	# A pose nova vale inteira, mas aparece girada de volta e desfaz o giro em `TURN_S`, em torno da bacia.
+	var spin := 0.0
+	var spin_t := 0.0
+	var swapped := false
+	if not fresh and st.has("dir"):
+		spin = float(st.get("spin", 0.0))
+		spin_t = float(st.get("spin_t", 0.0)) + dt
+		if signf(float(st.dir)) != signf(rig.dir) and _stands(raw, u) and _stands(st.raw, u):
+			var was_ahead := (to_world.basis * Basis(st.qp as Quaternion)).x
+			var now_ahead := (to_world.basis * Basis(qp)).x
+			was_ahead.y = 0.0
+			now_ahead.y = 0.0
+			if was_ahead.length() > 0.3 and now_ahead.length() > 0.3:
+				var gone := now_ahead.signed_angle_to(was_ahead, Vector3.UP)
+				if absf(gone) > deg_to_rad(FLIP):
+					var left := spin * (1.0 - smoothstep(0.0, 1.0, spin_t / TURN_S))
+					if absf(left) > 0.002:
+						# Virou de novo no meio de uma meia-volta: a pose nova vale inteira e o que faltava entra no giro.
+						spin = wrapf(gone + left, -PI, PI)
+						fresh = true
+					else:
+						# O que o passo guardava do quadro anterior gira junto, para a pose seguir de onde estava: sem
+						# isso as pernas, que trocam de lugar na virada, saltavam.
+						spin = gone
+						st = _turned_state(st, to_world, -gone)
+						swapped = true
+					spin_t = 0.0
 	# --- Salto: cada ponto que carrega o corpo continua de onde estava.
 	var off := PackedVector3Array()
 	off.resize(KEYS.size())
@@ -204,7 +253,11 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool) -> bool:
 			var step := raw[n] - was[n]
 			var most := SPEED[k] * u * dt
 			pace[k] = step / dt
-			if step.length() > most:
+			if swapped:
+				# Na meia-volta as pernas e os braços trocam de lado: cada ponto segue de onde estava e chega aos poucos.
+				off[k] -= step
+				pace[k] = Vector3.ZERO
+			elif step.length() > most:
 				# Continua com a velocidade que tinha; o que o salto andou a mais vira sobra.
 				var extra := (had[k] * dt).limit_length(most) - step
 				off[k] += extra
@@ -373,20 +426,25 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool) -> bool:
 				level = Vector3(pelvis_s.x.x, 0.0, pelvis_s.x.z)
 			out[TO + s] = out[AN + s] + level.normalized() * sqrt(maxf(0.0, length * length - drop * drop)) + Vector3.DOWN * drop
 			feet[s] = out[AN + s].direction_to(out[TO + s])
-	f.steady = {"tick": tick, "raw": raw, "pace": pace, "off": off, "qp": qp_s, "qc": qc_s, "poles": poles, "feet": feet}
-	f.shown = out
-	var moved := qp_s.angle_to(qp) > 0.002 or qc_s.angle_to(qc) > 0.002
+	var angle := spin * (1.0 - smoothstep(0.0, 1.0, spin_t / TURN_S)) if spin != 0.0 else 0.0
+	if absf(angle) < 0.002:
+		angle = 0.0
+		spin = 0.0
+	f.steady = {"tick": tick, "raw": raw, "pace": pace, "off": off, "qp": qp_s, "qc": qc_s, "poles": poles, "feet": feet, "dir": rig.dir, "spin": spin, "spin_t": spin_t}
+	var moved := angle != 0.0 or qp_s.angle_to(qp) > 0.002 or qc_s.angle_to(qc) > 0.002
 	if not moved:
 		for n in LooseBody.COUNT:
 			if out[n].distance_squared_to(raw[n]) > 0.00001 * u * u:
 				moved = true
 				break
 	if not moved:
+		f.shown = out
 		return false
 	var took := PackedVector3Array()
-	took.resize(LooseBody.COUNT + 4)
+	took.resize(LooseBody.COUNT + 5)
 	for n in LooseBody.COUNT:
 		took[n] = out[n] - raw[n]
+	took[LooseBody.COUNT + 4] = Vector3(angle, 0.0, 0.0)
 	# Na fita o giro vai no mundo: a reprise pode mostrar a luta do outro lado.
 	var turn := to_world.basis.get_rotation_quaternion()
 	var dp := turn * (qp_s * qp.inverse()) * turn.inverse()
@@ -396,8 +454,48 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool) -> bool:
 	took[LooseBody.COUNT + 2] = Vector3(dc.x, dc.y, dc.z)
 	took[LooseBody.COUNT + 3] = Vector3(dc.w, 0.0, 0.0)
 	f.steadied = took
+	if angle != 0.0:
+		# A meia-volta entra por último e vai na fita como ângulo, e não ponto a ponto.
+		var facing := to_world.basis.get_rotation_quaternion()
+		var yaw := facing.inverse() * Quaternion(Vector3.UP, angle) * facing
+		out = _spun(out, angle)
+		qp_s = yaw * qp_s
+		qc_s = yaw * qc_s
+	f.shown = out
 	_apply(f, body, back, raw, out, qp_s, qc_s)
 	return true
+
+
+## O que o passo guardou do quadro anterior, girado em torno da bacia: é a mesma pose vista depois da meia-volta.
+static func _turned_state(st: Dictionary, to_world: Transform3D, angle: float) -> Dictionary:
+	var out := st.duplicate()
+	var raw: PackedVector3Array = (st.raw as PackedVector3Array).duplicate()
+	var off: PackedVector3Array = (st.off as PackedVector3Array).duplicate()
+	var pace: PackedVector3Array = (st.pace as PackedVector3Array).duplicate()
+	var pivot := raw[HIP] + off[0]
+	for n in raw.size():
+		raw[n] = pivot + (raw[n] - pivot).rotated(Vector3.UP, angle)
+	for k in off.size():
+		off[k] = off[k].rotated(Vector3.UP, angle)
+		pace[k] = pace[k].rotated(Vector3.UP, angle)
+	var facing := to_world.basis.get_rotation_quaternion()
+	var yaw := facing.inverse() * Quaternion(Vector3.UP, angle) * facing
+	out.raw = raw
+	out.off = off
+	out.pace = pace
+	out.qp = yaw * (st.qp as Quaternion)
+	out.qc = yaw * (st.qc as Quaternion)
+	for key: String in ["poles", "feet"]:
+		var kept: Array = []
+		for v: Vector3 in (st.get(key, []) as Array):
+			kept.append(v.rotated(Vector3.UP, angle))
+		out[key] = kept
+	return out
+
+
+## De pé, com o tronco para cima.
+static func _stands(p: PackedVector3Array, u: float) -> bool:
+	return p[HIP].y > 2.2 * u and p[HIP].direction_to(p[NECK]).y > 0.55
 
 
 ## Um membro de dois ossos: da raiz ao fim, com o comprimento do atleta e a dobra para o lado certo.
@@ -493,7 +591,10 @@ static func _apply(f: Dictionary, body: Human3D, back: Transform3D, raw: PackedV
 	var th: Transform3D = body._world[Body3D.B_HEAD]
 	body.pose_block(Body3D.B_PELVIS, p[HIP], Basis(qp), tp.basis.get_scale())
 	body.pose_block(Body3D.B_CHEST, p[NECK], Basis(qc), tc.basis.get_scale())
-	body.pose_block(Body3D.B_HEAD, p[HEAD], Basis(th.basis.get_rotation_quaternion()), th.basis.get_scale())
+	# A cabeça acompanha o peito quando ele gira muito (a meia-volta): sem isso ela olhava para trás durante o giro.
+	var head_turn := qc * tc.basis.get_rotation_quaternion().inverse()
+	var much := smoothstep(deg_to_rad(15.0), deg_to_rad(40.0), head_turn.get_angle())
+	body.pose_block(Body3D.B_HEAD, p[HEAD], Basis(Quaternion.IDENTITY.slerp(head_turn, much) * th.basis.get_rotation_quaternion()), th.basis.get_scale())
 	for s in 2:
 		for arm: bool in [true, false]:
 			var first := Body3D.side_bone(s, Body3D.P_UARM if arm else Body3D.P_THIGH)

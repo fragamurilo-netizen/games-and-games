@@ -6,6 +6,19 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 269 de 31/12/2026 — CagePulse MMA 4.40.0 (versionCode 303) — Vencedor que vira em meio segundo e cotovelada do clinch sem chicote
+
+Quarta leva da frente da luta 3D, sobre a 4.37.0. A 4.38.0 (estilos) e a 4.39.0 (sombras na lona no celular) entraram antes. Detalhe: [LUTA_3D.md](LUTA_3D.md), seção "A meia-volta de quem vence" e "O que ficou" da seção "A pose fica inteira".
+
+- **Meia-volta do vencedor** (`steady_3d.gd`). No nocaute em pé o palco vira o vencedor de frente para trás num quadro, e o corpo 3D girava 178° de uma vez (punhos 82 cm num quadro), ao vivo e nas três tomadas da reprise. Agora a virada dura 0,45 s em torno da bacia, a cabeça acompanha e no quadro da troca nenhum ponto anda mais de 5 cm. Na fita da reprise ela vai como ângulo.
+- **Reprise** (`fight_stage_2d.gd`). Entre dois quadros em que o atleta virou, a fita de captura não se mistura: a média das duas poses encolhia os braços em até 29% na câmera lenta. Na luta medida, osso esticado na reprise de 40 para 21 quadros.
+
+- **Causa.** Em `Motion.arm` o punho e o polo do braço da cotovelada só eram levados para a posição do golpe pelo pulso `contact`, que sobe em uns quatro quadros em volta do contato. Com o punho colado no ombro, essa troca rápida fazia o cotovelo andar mais de 30 cm num quadro.
+- **Mudança** (`combat_motion.gd`). A dobra usa `maxf(contact, travel)`: entra durante todo o caminho do golpe e sai na volta. No caso medido o pico do cotovelo caiu de 35 para 21 cm por quadro; numa luta de muay thai os saltos no clinch foram de 24 para 18, e noutra de 5 para 3. A cotovelada continua encostando no alvo (`impacto_luta_probe.gd`: mediana de -1 cm, pior décimo a 1 cm).
+- **Medido e descartado para o PC.** Dobrar as passadas da separação dos corpos (`Apart.PASSES` 10, `SCAN` 2) não muda o que sobra de um corpo dentro do outro (9 cm na chave de joelho, 8 no kimura): é a pegada do lance. Não entrou.
+- **Ficou:** o salto do cotovelo no começo e no fim do golpe do clinch (troca da pegada para o golpe), o braço que segura, que anda 25 cm num quadro quando o lance acaba, e a joelhada em pé a uns 10 cm do alvo.
+- **Não testado:** celular de verdade, APK e versão de Windows exportada. Só renderização por software.
+
 ## Rodada 268 de 31/12/2026 — CagePulse MMA 4.39.0 (versionCode 302) — Sombras dos lutadores na lona no celular
 
 Segunda leva da frente de gráficos, sobre a 4.38.0 da main. A 4.35.0 dos gráficos só mudou o PC; o pedido "Deixe os gráficos mais próximos da vida real" vale também para o jogo no celular, na versão pessoal e na da loja. Daqui entrou o que cabe no GL Compatibility sem custo que se meça.
@@ -17,6 +30,7 @@ Segunda leva da frente de gráficos, sobre a 4.38.0 da main. A 4.35.0 dos gráfi
 - **O que não coube.** Oclusão de tela, espalhamento na pele e refletores com sombra própria não existem no GL Compatibility. A plateia do celular já tinha a luz da jaula nas primeiras filas (`spill` em `stands_3d.gdshader`); não mexi.
 - **Provas.** `check_scripts` sem erro; `luz-da-arena`, `luz-da-luta` e `perfis-graficos` sem falha; fotos de antes e depois nos dois níveis.
 - **Não testado:** celular de verdade (quadros por segundo, aquecimento, bateria) e a sombra em movimento num aparelho. Sem APK.
+
 
 ## Rodada 267 de 31/12/2026 — CagePulse MMA 4.38.0 (versionCode 301) — Estilo próprio de cada atleta
 
@@ -33,6 +47,7 @@ Pedido do dono: "Torne cada lutador com estilo de luta único, movimentos próxi
 - **Provas que mudaram.** A luta agora é outra, e quatro provas dependiam de como as antigas terminavam: `tela_cheia_runner` deixa o momento decisivo com o córner; `striking_arc_probe` mede na guarda da escola; `reality_test` devolve a dupla anunciada quando um técnico lutou na mesma semana; e 35 golpes que entram na página do jogador pela marca do atleta ganharam nome curto em `fight_pilot.gd`. No ringue de boxe vale a guarda da escola (`equip_boxer` limpa `capture_style`): com a guarda própria o uppercut errava o contato a 30 quadros por segundo.
 - **Para a frente da luta.** Com o estilo ligado, `defeitos_probe --semente=11` termina em nocaute técnico e a reprise passa do teto em braço esticado, pé virado e ponto na lona. Sai igual com `NDL_SEM_GUARDA_PROPRIA=1`: é da reprise do nocaute, não da guarda.
 - **Ninguém jogou.** As fichas à mão são leitura minha das lutas públicas, sem conferência luta a luta. Sem teste em aparelho.
+
 
 ## Rodada 266 de 31/12/2026 — CagePulse MMA 4.37.0 (versionCode 300) — Cotovelada que encosta no alvo
 

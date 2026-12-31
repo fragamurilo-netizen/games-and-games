@@ -4171,7 +4171,10 @@ func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: 
 	capture_tape = fr.get("capture", [])
 	if f > 0.001 and capture_tape.size() == 2 and (nxt.get("capture", []) as Array).size() == 2:
 		var tapes := [capture_tape, nxt.capture]
-		capture_tape = [Capture3D.between(capture_tape[0], nxt.capture[0], f), Capture3D.between(capture_tape[1], nxt.capture[1], f)]
+		# Quem virou de frente para trás entre os dois quadros não se mistura: a média das duas poses encolhia os braços.
+		var turned_now := [not is_equal_approx(float(nxt["d"][0]), float(fr["d"][0])), not is_equal_approx(float(nxt["d"][1]), float(fr["d"][1]))]
+		capture_tape = [capture_tape[0] if turned_now[0] else Capture3D.between(capture_tape[0], nxt.capture[0], f),
+			capture_tape[1] if turned_now[1] else Capture3D.between(capture_tape[1], nxt.capture[1], f)]
 		# Entre um quadro com os pés presos à lona e outro sem (a queda, a ida ao chão), o peso ainda vale um
 		# pouco: usa os pés do quadro que os tem. Sem eles o boneco perdia a pose na câmera lenta.
 		for i in 2:
