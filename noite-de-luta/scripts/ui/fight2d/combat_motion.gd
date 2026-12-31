@@ -1054,8 +1054,11 @@ func arm(r: Rig2D, pair: Dictionary, side: String, shoulder: Vector3, elbow: Vec
 				var elbow_goal := shoulder + reach * a
 				var fold := head + (forward * 0.51 - lateral * 0.28 + Vector3.DOWN * 0.2) * u
 				var guard_wrist := elbow_goal + elbow_goal.direction_to(fold) * b
-				wrist = wrist.lerp(guard_wrist, contact)
-				pole = pole.lerp((elbow_goal - shoulder) / u, contact)
+				# O braço dobra para a cotovelada durante todo o caminho do golpe, e não só nos quatro quadros em volta
+				# do contato: com o punho colado no ombro, a troca rápida fazia o cotovelo andar mais de 30 cm num quadro.
+				var folded := maxf(contact, travel)
+				wrist = wrist.lerp(guard_wrist, folded)
+				pole = pole.lerp((elbow_goal - shoulder) / u, folded)
 			else:
 				var normal := -reach
 				if hook:

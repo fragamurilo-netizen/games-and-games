@@ -6,6 +6,19 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 267 de 31/12/2026 — CagePulse MMA 4.38.0 (versionCode 301) — Vencedor que vira em meio segundo e cotovelada do clinch sem chicote
+
+Quarta leva da frente da luta 3D, sobre a 4.37.0. Detalhe: [LUTA_3D.md](LUTA_3D.md), seção "A meia-volta de quem vence" e "O que ficou" da seção "A pose fica inteira".
+
+- **Meia-volta do vencedor** (`steady_3d.gd`). No nocaute em pé o palco vira o vencedor de frente para trás num quadro, e o corpo 3D girava 178° de uma vez (punhos 82 cm num quadro), ao vivo e nas três tomadas da reprise. Agora a virada dura 0,45 s em torno da bacia, a cabeça acompanha e no quadro da troca nenhum ponto anda mais de 5 cm. Na fita da reprise ela vai como ângulo.
+- **Reprise** (`fight_stage_2d.gd`). Entre dois quadros em que o atleta virou, a fita de captura não se mistura: a média das duas poses encolhia os braços em até 29% na câmera lenta. Na luta medida, osso esticado na reprise de 40 para 21 quadros.
+
+- **Causa.** Em `Motion.arm` o punho e o polo do braço da cotovelada só eram levados para a posição do golpe pelo pulso `contact`, que sobe em uns quatro quadros em volta do contato. Com o punho colado no ombro, essa troca rápida fazia o cotovelo andar mais de 30 cm num quadro.
+- **Mudança** (`combat_motion.gd`). A dobra usa `maxf(contact, travel)`: entra durante todo o caminho do golpe e sai na volta. No caso medido o pico do cotovelo caiu de 35 para 21 cm por quadro; numa luta de muay thai os saltos no clinch foram de 24 para 18, e noutra de 5 para 3. A cotovelada continua encostando no alvo (`impacto_luta_probe.gd`: mediana de -1 cm, pior décimo a 1 cm).
+- **Medido e descartado para o PC.** Dobrar as passadas da separação dos corpos (`Apart.PASSES` 10, `SCAN` 2) não muda o que sobra de um corpo dentro do outro (9 cm na chave de joelho, 8 no kimura): é a pegada do lance. Não entrou.
+- **Ficou:** o salto do cotovelo no começo e no fim do golpe do clinch (troca da pegada para o golpe), o braço que segura, que anda 25 cm num quadro quando o lance acaba, e a joelhada em pé a uns 10 cm do alvo.
+- **Não testado:** celular de verdade, APK e versão de Windows exportada. Só renderização por software.
+
 ## Rodada 266 de 31/12/2026 — CagePulse MMA 4.37.0 (versionCode 300) — Cotovelada que encosta no alvo
 
 Terceira leva da frente da luta 3D, sobre a 4.36.0. Detalhe: [LUTA_3D.md](LUTA_3D.md), seção "A cotovelada encosta no alvo".
