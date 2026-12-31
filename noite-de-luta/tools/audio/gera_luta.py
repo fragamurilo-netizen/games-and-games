@@ -13,6 +13,7 @@ O que muda em relação ao gera_sons_mma.py (que continua sendo a base de cada g
     torcida_canto (palmas em coro), torcida_suspense e flash (fotógrafos no nocaute).
 
 Uso (na pasta noite-de-luta): python3 tools/audio/gera_luta.py [--so=golpes|quedas|sinos|torcida]
+A torcida também sai por partes: --so=lacos, --so=reacoes ou --so=solta.
 Precisa de numpy, scipy, ffmpeg, fluidsynth e fluid-soundfont-gm.
 """
 import os
@@ -290,17 +291,39 @@ def hall(x, wet, seed, rt60=2.2):
     return velho.reverb_st(x, wet, seed, rt60)
 
 
+_PALMAS = {}
+
+
+def aplauso_fonte(rng, sec, pitch):
+    """Aplauso gravado sem fim. A gravação do banco cai uns 2,5 dB por segundo, então o som
+    é montado com trechos de 3,4 s que se cruzam, cada um numa altura vizinha."""
+    n = n_of(sec)
+    out = np.zeros(n + n_of(4.0))
+    t = -rng.u(0.0, 2.0)
+    while t < sec:
+        p = pitch + rng.i(-4, 4)
+        if p not in _PALMAS:
+            g = sf.one(126, p, 3.6, 100, tail=0.3).mean(axis=1)[:n_of(3.4)]
+            a, r = n_of(0.5), n_of(1.3)
+            g[:a] *= np.sin(np.linspace(0, np.pi / 2, a)) ** 2
+            g[-r:] *= np.cos(np.linspace(0, np.pi / 2, r)) ** 2
+            _PALMAS[p] = g
+        g = _PALMAS[p] * rng.u(0.8, 1.1)
+        i = n_of(t)
+        if i < 0:
+            g = g[-i:]
+            i = 0
+        out[i:i + len(g)] += g
+        t += rng.u(1.3, 1.8)
+    return out[:n]
+
+
 def aplauso_gravado(rng, sec, dens, env_pts):
     """Aplauso de verdade: a gravação do banco em várias alturas e pontos, uma em cada lado."""
     n = n_of(sec)
     out = np.zeros((n, 2))
     for k in range(dens):
-        pitch = rng.i(50, 70)
-        raw = sf.one(126, pitch, sec + 1.0, rng.i(70, 118), tail=1.0).mean(axis=1)
-        off = n_of(rng.u(0.0, 0.8))
-        seg = raw[off:off + n]
-        if len(seg) < n:
-            seg = np.concatenate([seg, np.zeros(n - len(seg))])
+        seg = aplauso_fonte(rng, sec, rng.i(52, 68))
         seg = seg / (np.std(seg) + 1e-9)
         dist = rng.u(0.25, 1.0)
         if dist < 0.6:
@@ -319,9 +342,9 @@ def coro(rng, sec, voices, kind):
         fem = rng.u(0, 1) < 0.3
         pitch = rng.i(57, 67) if fem else rng.i(45, 57)
         d = {"uuuh": rng.u(0.8, 1.4), "grito": rng.u(1.4, 2.4), "explode": rng.u(2.4, 4.2), "vaia": rng.u(1.4, 2.4),
-             "fundo": rng.u(0.6, 2.2)}[kind]
+             }[kind]
         start = {"explode": abs(rng.g.normal(0.05, 0.25)), "vaia": abs(rng.g.normal(0.3, 0.4)),
-                 "fundo": rng.u(0, sec - 0.5)}.get(kind, abs(rng.g.normal(0.08, 0.08)))
+                 }.get(kind, abs(rng.g.normal(0.08, 0.08)))
         d = min(d, sec - start - 0.05)
         if d < 0.3:
             continue
@@ -344,6 +367,40 @@ def coro(rng, sec, voices, kind):
             v = lp(v, 2400.0, 1)
         st_place(out, pan(v * dist, rng.u(-0.9, 0.9)), start)
     return out / np.sqrt(max(1, voices))
+
+
+def coro_massa(rng, sec, streams):
+    """Massa de vozes de coro para o burburinho, num render só: quinze canais, cada um com a sua
+    deriva de altura (fora do tom, sem degrau) e o seu lugar na arquibancada. Poucas vozes soltas
+    soariam a coral; dezenas ao mesmo tempo viram o corpo de gente do salão."""
+    tracks = []
+    for ch in [c for c in range(16) if c != 9]:
+        notes = []
+        for _stream in range(streams):
+            fem = rng.u(0, 1) < 0.3
+            t = rng.u(0.0, 1.5)
+            while t < sec:
+                d = rng.u(0.5, 2.0)
+                notes.append((t * 2, d * 2, rng.i(57, 67) if fem else rng.i(45, 57), rng.i(60, 115)))
+                t += d + rng.u(0.0, 0.5)
+        v, bends = rng.u(-0.5, 0.5), []
+        for k in range(int(sec * 20)):
+            v = max(-1.0, min(1.0, v + rng.u(-0.07, 0.07)))
+            bends.append((k * 0.1, v))
+        tracks.append({"ch": ch, "prog": 52 if ch % 3 else 53, "notes": notes, "bends": bends, "bend_range": 2,
+                       "cc": [(0, 10, rng.i(6, 121))]})
+    x = sf.render(tracks, 120.0, 0.25, 2.0)[:n_of(sec)]
+    if len(x) < n_of(sec):
+        x = np.concatenate([x, np.zeros((n_of(sec) - len(x), 2))])
+    # Rouquidão e ar: a voz de coro é limpa demais para ser torcida.
+    for chn in range(2):
+        r = 1 + 0.3 * lp(rng.n(len(x)), 55.0, 1) * 8
+        x[:, chn] = x[:, chn] * r + 0.04 * np.std(x[:, chn]) * hp(rng.n(len(x)), 1500.0)
+    return x
+
+
+def unit(x):
+    return x / (np.std(x) + 1e-9)
 
 
 def ar(rng, sec, excite):
@@ -377,10 +434,10 @@ def voz_solta(rng, kind):
                                   ([0, 0.2, 0.7, 1], [1.0, rng.u(1.2, 1.4), rng.u(1.1, 1.3), rng.u(0.8, 0.95)]), rng.u(0.6, 1.0), fem)
             v *= velho.env_adsr(len(v), 0.05, 0.1, 0.8, min(0.3, d * 0.4))
             st_place(out, pan(v * 0.25, p + rng.u(-0.15, 0.15)), 0.03 + j * rng.u(0.15, 0.5))
-        st_place(out, coro(rng, 1.6, 2, "grito") * 0.6, 0.02)
+        st_place(out, coro(rng, 1.6, 2, "grito") * 0.12, 0.02)
     else:  # "uuu" comprido de um grupo
-        st_place(out, coro(rng, 2.2, 4, "grito") * 0.9, 0.02)
-        st_place(out, velho.crowd_reaction(rng, "grito", 2.2, 5) / 5.0 * 0.5, 0.02)
+        st_place(out, coro(rng, 2.2, 4, "grito") * 0.3, 0.02)
+        st_place(out, velho.crowd_reaction(rng, "grito", 2.2, 7) / 7.0 * 1.2, 0.02)
     out = hall(out, 0.5, 930 + rng.i(0, 9))
     for ch in range(2):
         out[:, ch] = lp(hp(out[:, ch], 180.0), 9000.0)
@@ -447,35 +504,51 @@ def flash(rng):
 
 
 def laco(rng, excite, sec=48.0):
-    """Burburinho em laço. excite 0,2 (calma), 0,6 (viva), 1,0 (quente)."""
+    """Burburinho em laço. excite 0,2 (calma), 0,6 (viva), 1,0 (quente). Cada camada entra com
+    um peso fixo em relação ao fundo, para nenhuma tomar conta: fundo de ruído 1, falatório 1,
+    coro 0,5 a 0,9, ar 0,3 a 0,6, e na quente o grito contínuo por cima de tudo."""
     total = sec + 3.0
-    x = 0.5 * velho.crowd_bed(rng, total, excite)
-    x += 0.9 * velho.babble(rng, total, int(70 + 60 * excite), min(1.0, excite)) / 8.0
-    x += (0.10 + 0.16 * excite) * ar(rng, total, excite)
-    x += (0.25 + 0.45 * excite) * coro(rng, total, int(40 + 90 * excite), "fundo") * 3.0
+    n = n_of(total)
+    x = 1.0 * unit(velho.crowd_bed(rng, total, excite))[:n]
+    x += 1.0 * unit(velho.babble(rng, total, int(70 + 60 * excite), min(1.0, excite)))[:n]
+    x += (0.3 + 0.3 * excite) * unit(ar(rng, total, excite))[:n]
+    x += (0.4 + 0.5 * excite) * unit(coro_massa(rng, total, 2 if excite < 0.4 else (3 if excite < 0.9 else 4)))[:n]
     if excite > 0.4:
         for k in range(int(8 + 14 * excite)):
-            st_place(x, pan(velho.whistle(rng, sec) * rng.u(0.12, 0.35), rng.u(-1, 1)), rng.u(0.5, sec - 1))
+            st_place(x, pan(velho.whistle(rng, sec) * rng.u(0.25, 0.7), rng.u(-1, 1)), rng.u(0.5, sec - 1))
         for k in range(int(4 + 8 * excite)):
             at = rng.u(0.5, sec - 4)
-            st_place(x, velho.crowd_reaction(rng, "grito", 2.4, 6) / 6.0, at, rng.u(0.3, 0.6))
-            st_place(x, coro(rng, 2.2, 5, "grito"), at, rng.u(0.3, 0.6))
+            st_place(x, unit(velho.crowd_reaction(rng, "grito", 2.4, 6)), at, rng.u(0.25, 0.5))
+            st_place(x, unit(coro(rng, 2.2, 5, "grito")), at, rng.u(0.08, 0.16))
         waves = ([0, 0.15, 0.3, 0.5, 0.65, 0.8, 1.0], [0.15, 0.6, 0.2, 0.7, 0.25, 0.55, 0.15])
-        x[:n_of(total)] += aplauso_gravado(rng, total, 6, waves)[:len(x)] * (0.10 + 0.22 * (excite - 0.4))
+        x += (0.5 + 0.5 * (excite - 0.4)) * unit(aplauso_gravado(rng, total, 6, waves))[:n]
     if excite > 0.9:
-        # Arena explodindo: grito contínuo por cima.
-        roar = velho.crowd_reaction(rng, "explode", total, 220)
-        roar2 = velho.crowd_reaction(Rng(rng.i(1, 9999)), "explode", total - 3.5, 220)
-        st_place(roar, roar2, 3.2)
-        x += roar / 220.0 * 9.0
-    x = hall(x, 0.55, 905 + int(excite * 10))[:n_of(total)]
+        # Arena explodindo: grito contínuo por cima. Cada leva de gente dura uns 4 s, então uma
+        # leva nova entra a cada segundo: o grito não tem começo nem fim dentro do laço.
+        roar = np.zeros((n, 2))
+        for at in np.arange(-3.0, total, 1.0):
+            wave_ = velho.crowd_reaction(rng, "explode", 5.2, 36)
+            if at < 0:
+                wave_ = wave_[n_of(-at):]
+            st_place(roar, wave_, max(0.0, float(at)))
+        x += 1.3 * unit(roar)
+    x = hall(x, 0.55, 905 + int(excite * 10))[:n]
     x = velho.loopify(x, 3.0)
     for ch in range(2):
         x[:, ch] = lp(hp(x[:, ch], 90.0), 12000.0)
     return x
 
 
-def torcida(rng):
+def salto(x):
+    """Quanto o trecho mais alto do laço passa do nível típico (dB, janelas de 0,2 s). Um laço
+    de fundo não pode ter um momento que se destaque: ele se repetiria a cada volta."""
+    m = x.mean(axis=1)
+    w = n_of(0.2)
+    db = np.array([10 * np.log10(np.mean(m[i:i + w] ** 2) + 1e-12) for i in range(0, len(m) - w, w)])
+    return float(db.max() - np.median(db))
+
+
+def torcida_lacos(rng):
     s = {}
     alvo = {0.2: ((7, 50, 34, 9), -24.0), 0.6: ((6, 46, 37, 11), -20.5), 1.0: ((5, 42, 40, 13), -17.5)}
     for name, excite in (("torcida_calma", 0.2), ("torcida_viva", 0.6), ("torcida_quente", 1.0)):
@@ -484,6 +557,12 @@ def torcida(rng):
         for ch in range(2):
             x[:, ch] = match_bands(x[:, ch], bands, 9.0, circular=True)
         s[name] = velho.level_st(x, lufs)
+        print("  %s: o trecho mais alto passa %.1f dB do típico%s" % (name, salto(x), "  << ALTO DEMAIS" if salto(x) > 3.5 else ""))
+    return s
+
+
+def torcida_reacoes(rng):
+    s = {}
     for k in range(5):
         x = velho.crowd_reaction(rng, "uuuh", 2.6, 140) + 5.0 * coro(rng, 2.6, 60, "uuuh")
         x += 0.5 * ar(rng, 2.6, 0.5)[:len(x)] * np.interp(np.linspace(0, 1, len(x)), [0, 0.1, 1], [0, 1, 0])[:, None]
@@ -521,6 +600,11 @@ def torcida(rng):
         x = velho.crowd_reaction(rng, "vaia", 4.4, 180) + 6.0 * coro(rng, 4.4, 70, "vaia")
         x = hall(x, 0.5, 928 + k)
         s["vaia_%d" % (k + 1)] = velho.level_st(velho.fade_st(velho.trim_st(velho.bands_st(x, (16, 60, 20, 4)))), -19.0)
+    return s
+
+
+def torcida_solta(rng):
+    s = {}
     kinds = ["grito", "assobio", "palmas", "grupo", "grito", "assobio", "grito", "grupo", "palmas", "grito"]
     for k, kind in enumerate(kinds):
         s["torcida_voz_%d" % (k + 1)] = voz_solta(rng, kind)
@@ -549,8 +633,13 @@ def main():
         s.update(quedas(Rng(4252)))
     if only in ("", "sinos"):
         s.update(sinos())
-    if only in ("", "torcida"):
-        s.update(torcida(Rng(4253)))
+    if only in ("", "torcida", "lacos"):
+        s.update(torcida_lacos(Rng(4253)))
+    if only in ("", "torcida", "reacoes"):
+        s.update(torcida_reacoes(Rng(4254)))
+    if only in ("", "torcida", "solta"):
+        s.update(torcida_solta(Rng(4255)))
+    if only in ("", "torcida", "reacoes"):
         for name in VELHOS:
             for ext in ("", ".import"):
                 path = os.path.join(OUT, name + ext)

@@ -22,7 +22,7 @@ sudo apt install fluidsynth fluid-soundfont-gm ffmpeg
 pip install numpy scipy
 cd noite-de-luta
 python3 tools/audio/gera_luta.py            # golpes, quedas, sinos e torcida (uns 9 minutos na primeira vez)
-python3 tools/audio/gera_luta.py --so=golpes
+python3 tools/audio/gera_luta.py --so=golpes   # ou quedas, sinos, torcida, lacos, reacoes, solta
 python3 tools/audio/gera_trilha.py          # as dez faixas e as quatro vinhetas (uns 2 minutos)
 python3 tools/audio/gera_trilha.py --so=tema,noite
 CAGEPULSE_PISTAS=1 python3 tools/audio/gera_trilha.py --so=tema   # lista as pistas da faixa
@@ -57,6 +57,12 @@ Cada golpe é a base sintetizada mais as camadas de `RECEITA`: palma de mão gra
   - `torcida_canto`: palmas em coro, só em casa grande (`_crowd_size` acima de 0,8), com a luta morna, a cada 34 a 62 s.
   - `torcida_suspense`: uma vez por sequência, quando `_combination` passa de 0,86 (`_sense_finish`).
   - `flash`: duas rajadas de fotógrafos depois de `react("explode")`, e a arena fica de pé por 3,2 s (`_hold`).
+
+Três cuidados da geração (`gera_luta.py`), achados medindo:
+
+- **Laço sem momento que se destaque.** `salto()` mede quanto o trecho mais alto passa do típico e a geração avisa acima de 3,5 dB. Um grito ou um aplauso mais alto voltaria igual a cada 48 s.
+- **Coro só em massa no fundo.** `coro_massa` toca dezenas de vozes de uma vez, fora do tom. Poucas vozes soltas soam a coral.
+- **Aplauso gravado cai 2,5 dB por segundo** no banco. `aplauso_fonte` cruza trechos de 3,4 s para ele não acabar no meio do laço.
 
 O palco não mudou: `FightStage2D` chama os mesmos nomes de som de antes.
 
