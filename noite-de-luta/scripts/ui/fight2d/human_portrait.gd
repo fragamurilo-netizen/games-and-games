@@ -122,11 +122,31 @@ static func ensure(f: Fighter, w: GameWorld, then := Callable()) -> bool:
 	return false
 
 
+## Números das tarefas no WorkerThreadPool. Toda tarefa precisa ser recolhida: as que ficavam soltas
+## faziam o jogo abortar ao fechar.
+static var _tasks: Array[int] = []
+
+
+static func _task(work: Callable, label: String) -> void:
+	for tid: int in _tasks.duplicate():
+		if WorkerThreadPool.is_task_completed(tid):
+			WorkerThreadPool.wait_for_task_completion(tid)
+			_tasks.erase(tid)
+	_tasks.append(WorkerThreadPool.add_task(work, false, label))
+
+
+## Espera o que ainda está sendo montado em outra thread. Chamado ao fechar o jogo (`Portraits._exit_tree`).
+static func drain() -> void:
+	for tid: int in _tasks:
+		WorkerThreadPool.wait_for_task_completion(tid)
+	_tasks.clear()
+
+
 static func _next() -> void:
 	if _running or _queue.is_empty():
 		return
 	_running = true
-	WorkerThreadPool.add_task(_work.bind(_queue[0]), false, "retrato 3D")
+	_task(_work.bind(_queue[0]), "retrato 3D")
 
 
 static func _work(job: Dictionary) -> void:
@@ -156,7 +176,7 @@ static func _draw(job: Dictionary, recipe: Dictionary, pages: Dictionary) -> voi
 	await RenderingServer.frame_post_draw
 	var img := vp.get_texture().get_image()
 	vp.queue_free()
-	WorkerThreadPool.add_task(_read_drawn.bind(job, recipe, img), false, "retrato 3D")
+	_task(_read_drawn.bind(job, recipe, img), "retrato 3D")
 
 
 static func _read_drawn(job: Dictionary, recipe: Dictionary, img: Image) -> void:

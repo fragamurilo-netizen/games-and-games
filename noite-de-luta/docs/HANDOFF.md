@@ -20,6 +20,19 @@ Pedido do dono: "Deixe os gráficos mais próximos da vida real", estudando ante
 - **Provas.** GL antes e depois, Ultra, cinco tomadas de `arena_fotos` em 1280 × 720: diferença máxima 0 em todas. `check_scripts` 1274 sem erro. `perfis-graficos`, `luz-da-luta`, `luz-da-arena` e `pele-3d` sem falha. Forward+ sem erro de shader nos níveis 1, 2 e 3. Menu e pesagem 3D fotografados nos dois renderizadores, sem mudança de tom.
 - **Não testado:** placa de vídeo de verdade (tudo foi renderizado por software), quadros por segundo no PC, exportação do Windows e a reabertura em "Compatível" no Windows. Encarada, cartaz 3D e estúdio de fotos não foram fotografados no Forward+ (usam luz sem sombra, o mesmo caminho da pesagem). A malha dos corpos é a mesma.
 
+
+## Rodada 260 de 31/12/2026 — CagePulse MMA 4.31.0 (versionCode 294) — Pose inteira na luta 3D e passo que sai da lona
+
+Pedido do dono: "Corrija bugs de teleportes, pés contrários e quebras de quadril. Melhore o foot planting", estudando antes de implementar, para a versão pessoal e a da loja. Como funciona, medidas e o que ficou: [LUTA_3D.md](LUTA_3D.md), seção "A pose fica inteira".
+
+- **Estudo.** `tools/defeitos_probe.gd` roda lutas inteiras na vista 3D e conta os defeitos que o olho pega. Na 4.25, em 52 minutos de luta, havia por minuto 5,5 saltos de um quadro, 675 quadros de pé virado além do tornozelo (quase tudo no chão), 116 de osso esticado, 5,4 estalos da bacia e 2,4 de cintura quebrada.
+- **Passo que firma a pose** (`scripts/ui/fight2d/steady_3d.gd`): roda depois da pose de cada atleta e antes da separação dos corpos. Tira o salto de um quadro, freia o giro da bacia e do peito, limita a torção da cintura, devolve o comprimento dos ossos, corrige joelho ao contrário e pé virado, e não deixa mão, cotovelo, joelho e pé entrarem na lona. Depois dele: 1,9 saltos, 5,4 de pé virado, 0,8 de osso esticado, 0,3 estalos e 0,1 de cintura quebrada por minuto.
+- **Reprise.** A correção vai na fita (índice 8), é misturada na câmera lenta e espelhada. Quadro sem fita recebe só o que não depende do quadro anterior. Saiu também um defeito antigo: na reprise espelhada do nocaute, em câmera lenta, as pernas alternavam de lado a cada quadro (`Capture.turned` virava os pés na própria lista guardada).
+- **Passo da guarda** (`footwork_3d.gd`, `capture_layer.gd`): o pé sobe de 4 a 9 cm em vez de 2 e o calcanhar sai antes da ponta. O pé apoiado que escorrega caiu de 24% para 14% dos quadros em pé.
+- **Ao fechar o jogo.** As tarefas de retrato em outra thread (`human_portrait.gd`, `human_photo.gd`, limpeza do cache em `portraits.gd`) agora são recolhidas em `Portraits._exit_tree`. Era a causa provável do aborto na saída citado na PASSAGEM. Não foi provado com os runners de captura.
+- **Sondas.** `quadril_probe.gd` mede o joelho da guarda na perna apoiada. `luta3d_filme.gd` atravessa o fim do round. `CAGEPULSE_SEM_FIRMAR=1` desliga o passo.
+- **Ficou:** joelho ao contrário por alguns quadros nas quedas (vem do `apart_3d.gd`) e cotovelo rápido demais nas cotoveladas do clinch. Impacto dos golpes, andamento das lutas, clinch, finalização e os comandos não mudaram nesta versão.
+- Provas: as 26 sondas de luta da verificação, `defeitos_probe.gd`, `pes_probe.gd`, `check_scripts`. Vale igual para celular e PC. **Sem teste em aparelho**: só computador, com vídeo por software.
 ## Rodada 259 de 31/12/2026 — CagePulse MMA 4.30.0 (versionCode 293) — Passe tela a tela: metas, proposta, recusa que confirma e listas em grade no PC
 
 Segunda leva da frente de interface, sobre a 4.26.0. Os números 4.27.0 a 4.29.0 são das frentes da luta, dos gráficos e dos estilos; se esta entrar antes delas, quem vier depois refaz só as linhas de versão. O inventário das 93 telas, com o que mudou em cada versão e o que falta, está em [INTERFACE_TELAS.md](INTERFACE_TELAS.md).

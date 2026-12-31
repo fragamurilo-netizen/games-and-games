@@ -1146,6 +1146,7 @@ const Apart := preload("res://scripts/ui/fight2d/apart_3d.gd")
 const Rise := preload("res://scripts/ui/fight2d/rise_3d.gd")
 const Mat := preload("res://scripts/ui/fight2d/mat_3d.gd")
 const Kick := preload("res://scripts/ui/fight2d/kick_layer_3d.gd")
+const Steady := preload("res://scripts/ui/fight2d/steady_3d.gd")
 var _inertia := HitInertia.new()
 ## Quanto do tranco do tronco (`HitInertia.trunk.z`) vira inclinação do corpo inteiro em torno do quadril.
 const ROCK := 2.1
@@ -2667,6 +2668,9 @@ func _stage_cast() -> void:
 		var fig: Dictionary = _figs[i]
 		fig.root.visible = not brain._loc_on()
 		_pose_fighter(fig,0.0,contacts[i] if paired else {})
+	# Primeiro a pose de cada um fica inteira (sem salto, sem osso esticado, sem junta ao contrário); depois os dois
+	# corpos se afastam onde um entrou no outro, já com os ossos do tamanho certo.
+	_steady_bodies(corner)
 	if paired and apart:
 		_part_bodies()
 	_contact_light(paired)
@@ -2689,6 +2693,7 @@ func _stage_cast() -> void:
 		brain.capture_tape[i].append(swing.left if bool(swing.get("kept", false)) else PackedVector3Array())
 		brain.capture_tape[i].append(_inertia.slump[i])
 		brain.capture_tape[i].append(Apart.tape(_figs[i]) if paired and apart else PackedVector3Array())
+		brain.capture_tape[i].append(Steady.tape(_figs[i]))
 	brain.finish_capture()
 	var intro := brain._intro_p()
 	if brain.announcer != null and (brain._loc_on() or (intro >= 0.135 and intro < 0.55) or brain.reading_verdict()):
@@ -2786,6 +2791,35 @@ func _part_bodies() -> void:
 		if off != Vector3.ZERO and f.get("locks") != null:
 			var k: Array = f.locks_pose
 			f.locks.pose(f.rig, k[0] + off, k[1], k[2], k[3], k[4] + off, k[5] + off)
+
+
+## O corpo que vai para a tela não salta, não estica e não dobra para o lado errado (`steady_3d.gd`). É o último
+## passo da pose, ao vivo e na reprise. No corte de cena a pose nova vale inteira.
+func _steady_bodies(corner: bool) -> void:
+	var stamp := [brain.in_replay(), int(brain.replay.get("take", -1)), float(brain.replay.get("hold", 0.0)) > 0.0, corner, brain._loc_on()]
+	var clock := float(brain.replay.get("t", 0.0)) if brain.in_replay() else 0.0
+	var cut := _snap or stamp != _steady_stamp or clock < _steady_clock
+	_steady_stamp = stamp
+	_steady_clock = clock
+	var taped := brain.in_replay() and brain.capture_tape.size() == 2
+	for i in _figs.size():
+		var f: Dictionary = _figs[i]
+		if bool(f.walking) or not (f.root as Node3D).visible:
+			f.erase("steady")
+			f.erase("shown")
+			continue
+		if taped:
+			var take: Array = brain.capture_tape[i]
+			# Quadro sem correção na fita (a pose ao vivo veio inteira, ou era outra cena): vale só o que não depende
+			# dos quadros anteriores, como o comprimento dos ossos e o lado das juntas.
+			if not Steady.play(f, take[8] if take.size() > 8 else PackedVector3Array()):
+				Steady.settle(f, _dt, _tick, true)
+		else:
+			Steady.settle(f, _dt, _tick, cut)
+
+
+var _steady_stamp: Array = []
+var _steady_clock := 0.0
 
 
 func _seat(i: int) -> void:
