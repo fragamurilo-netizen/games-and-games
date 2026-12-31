@@ -1,9 +1,10 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_prepass_alpha;
+#include "cor_saida.gdshaderinc"
 
 // Fotógrafos, cinegrafistas e fiscais em volta da jaula, fotografados do corpo do próprio jogo por
 // tools/corpo3d/assar_imprensa.gd: 12 pessoas em 2 momentos. O relógio é o do lance, como o da torcida.
-uniform sampler2D people : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D people : filter_linear_mipmap, repeat_disable;
 uniform vec2 reaction; // tempo, intensidade
 uniform float still = 0.;
 uniform float gap = 0.; // meia largura do corredor aberto na entrada
@@ -66,4 +67,5 @@ void fragment() {
 		vec2 q = (uv - vec2(.60, .165)) * vec2(.53, 1.);
 		ALBEDO += who.z * vec3(3.2, 3.4, 3.8) * exp(-dot(q, q) * 420.);
 	}
+	COR_SAIDA
 }

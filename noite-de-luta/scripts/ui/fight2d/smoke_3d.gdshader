@@ -1,7 +1,8 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+#include "cor_saida.gdshaderinc"
 // Fumaça de palco: jato de CO2 que sobe (jet = 1) ou névoa baixa no corredor (jet = 0).
-uniform vec4 tint : source_color = vec4(1.);
+uniform vec4 tint : source_color, color_conversion_disabled = vec4(1.);
 uniform float clock;
 uniform float force = 1.;
 uniform float jet = 1.;
@@ -29,4 +30,5 @@ void fragment() {
 	}
 	ALBEDO = tint.rgb;
 	ALPHA = a;
+	COR_SAIDA
 }

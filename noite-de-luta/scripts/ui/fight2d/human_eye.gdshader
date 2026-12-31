@@ -1,9 +1,10 @@
 shader_type spatial;
 render_mode cull_back;
+#include "cor_saida.gdshaderinc"
 // Globo ocular: esclera com vasos, íris raiada, pupila e o reflexo úmido da córnea.
-uniform vec4 iris_l : source_color = vec4(.22, .12, .06, 1.);
-uniform vec4 iris_r : source_color = vec4(.22, .12, .06, 1.);
-uniform vec4 state; // cansaço, inchaço, clarão, lado machucado
+uniform vec4 iris_l : source_color, color_conversion_disabled = vec4(.22, .12, .06, 1.);
+uniform vec4 iris_r : source_color, color_conversion_disabled = vec4(.22, .12, .06, 1.);
+uniform vec4 state : source_color, color_conversion_disabled = vec4(0.); // cansaço, inchaço, clarão, lado machucado
 varying vec3 tp;
 
 void vertex() {
@@ -78,4 +79,5 @@ void fragment() {
 	ALBEDO = c*(1.-.63*shade);
 	ROUGHNESS = .19 - .073*film + .33*shade;
 	SPECULAR = .37*(1.-.92*shade);
+	COR_SAIDA_LUZ
 }

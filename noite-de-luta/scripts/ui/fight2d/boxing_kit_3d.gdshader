@@ -1,11 +1,12 @@
 shader_type spatial;
 render_mode cull_back;
+#include "cor_saida.gdshaderinc"
 // UV = ângulo e comprimento da peça em unidades do modelo, UV2.x = peça.
-uniform vec4 leather : source_color;
-uniform vec4 corner : source_color;
-uniform vec4 boot : source_color;
-uniform vec4 trim : source_color;
-uniform vec4 laces : source_color;
+uniform vec4 leather : source_color, color_conversion_disabled;
+uniform vec4 corner : source_color, color_conversion_disabled;
+uniform vec4 boot : source_color, color_conversion_disabled;
+uniform vec4 trim : source_color, color_conversion_disabled;
+uniform vec4 laces : source_color, color_conversion_disabled;
 uniform float transfer = 0.;
 
 float line(float d, float r, float aa) {
@@ -87,4 +88,5 @@ void fragment() {
 	ALBEDO = c * (1. + .085 * (grain - .5) * (1. - smoothstep(.008,.026,aa)));
 	ROUGHNESS = rough;
 	SPECULAR = .42;
+	COR_SAIDA
 }

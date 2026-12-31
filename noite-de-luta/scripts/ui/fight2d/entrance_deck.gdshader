@@ -1,9 +1,10 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled;
+#include "cor_saida.gdshaderinc"
 // Passarela. Um único passe para borracha, emendas, reflexo difuso das
 // faixas laterais e poça de luz acompanhando o centro de cada passada.
-uniform vec3 corner : source_color;
-uniform vec4 chase;
+uniform vec3 corner : source_color, color_conversion_disabled;
+uniform vec4 chase : source_color, color_conversion_disabled = vec4(0.);
 uniform bool follow_spot = false;
 uniform vec2 spill_light;
 varying vec2 track;
@@ -48,4 +49,5 @@ void fragment() {
 	vec3 metal = mix(vec3(.89,.91,.99),vec3(1.,.73,.27),chase.w);
 	vec3 ink = mix(corner,metal,.36+.55*falloff);
 	ALBEDO = mix(floor_color,ink,arrow)+line*vec3(.36,.39,.44);
+	COR_SAIDA
 }

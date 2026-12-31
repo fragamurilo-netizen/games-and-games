@@ -1,13 +1,14 @@
 shader_type spatial;
 render_mode cull_disabled;
+#include "cor_saida.gdshaderinc"
 // Luva de MMA: forro colado na mão, tira de velcro na cor do córner e almofadas de couro.
 // COLOR.a: 0 no forro, 1 na almofada. No forro, R marca o dorso, G o punho e B a palma. Na almofada,
 // R cai dentro das costuras e UV corre do indicador ao mínimo e do punho à ponta dos dedos.
 // No forro, UV.x é a distância até a borda por onde saem os dedos, em decímetros: negativa por dentro.
 // CUSTOM0.xy mede a travessia e o alcance na mão. Z distingue dorso e palma.
-uniform vec4 leather : source_color = vec4(.02, .02, .025, 1.);
-uniform vec4 strap_c : source_color = vec4(.6, .05, .08, 1.);
-uniform vec4 mark_c : source_color = vec4(.85, .85, .82, 1.);
+uniform vec4 leather : source_color, color_conversion_disabled = vec4(.02, .02, .025, 1.);
+uniform vec4 strap_c : source_color, color_conversion_disabled = vec4(.6, .05, .08, 1.);
+uniform vec4 mark_c : source_color, color_conversion_disabled = vec4(.85, .85, .82, 1.);
 uniform float transfer = 0.;
 uniform float dm = .44;
 varying vec3 tp;
@@ -128,4 +129,5 @@ void fragment() {
 	AO_LIGHT_AFFECT = .6;
 	ROUGHNESS = mix(rough, .20, wet * .9);
 	SPECULAR = mix(spec, .56, wet) * shut;
+	COR_SAIDA
 }

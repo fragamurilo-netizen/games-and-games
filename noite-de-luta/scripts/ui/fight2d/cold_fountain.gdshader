@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode blend_add, unshaded, cull_disabled, shadows_disabled, depth_draw_never, fog_disabled;
+#include "cor_saida.gdshaderinc"
 // Trajetórias balísticas em U. Nas duas câmeras a ignição segue a entrada,
 // nunca TIME global. O corte de câmera e a pausa não reiniciam a coluna.
 uniform float seconds;
@@ -20,4 +21,5 @@ void vertex(){
 void fragment(){
 	ALBEDO = mix(vec3(1.,.28,.042),vec3(1.,.94,.68),hot);
 	ALPHA = min(1.,hot*1.54);
+	COR_SAIDA
 }

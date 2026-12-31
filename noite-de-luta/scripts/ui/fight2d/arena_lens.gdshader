@@ -6,15 +6,15 @@ render_mode unshaded, fog_disabled, shadows_disabled, depth_draw_never, depth_te
 // O HUD é desenhado em outra superfície, depois de toda a ótica.
 uniform sampler2D stage : hint_screen_texture, repeat_disable, filter_linear;
 uniform sampler2D depth : hint_depth_texture, repeat_disable, filter_nearest;
-uniform vec3 focus_point = vec3(0., 4., 0.);
+uniform vec3 focus_point : source_color, color_conversion_disabled = vec3(0., 4., 0.);
 uniform float aperture = 1.;
 uniform bool fine_lens = false;
 varying flat float focus;
 // Um segmento da pose final, sem cópia do quadro anterior. A exposição
 // em unidades do mundo independe da resolução e da frequência da tela.
-uniform vec3 exposure = vec3(0.);
-uniform vec4 tip;
-uniform vec3 hinge;
+uniform vec3 exposure : source_color, color_conversion_disabled = vec3(0.);
+uniform vec4 tip : source_color, color_conversion_disabled = vec4(0.);
+uniform vec3 hinge : source_color, color_conversion_disabled = vec3(0.);
 varying flat vec3 point_view;
 varying flat vec3 axis_view;
 varying flat vec2 shutter;
