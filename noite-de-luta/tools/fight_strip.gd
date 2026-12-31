@@ -876,7 +876,7 @@ func _initialize() -> void:
 				var goal := Vector3(c[3], c[4], c[5])
 				if c[0] >= 900.0:
 					# 900, 901 ou 902 (árbitro),ângulo (graus, 0 de frente),altura,distância,descida do alvo,0,lente: segue o rosto do lutador.
-					var fig: Dictionary = view._ref_fig if int(c[0]) == 902 else view._figs[int(c[0]) - 900]
+					var fig: Dictionary = view._cast[st.girl] if int(c[0]) == 903 and view._cast.has(st.girl) else view._ref_fig if int(c[0]) >= 902 else view._figs[int(c[0]) - 900]
 					var turn := deg_to_rad(c[1])
 					goal = (fig.root.transform * (fig.body._world[Human3D.B_HEAD] as Transform3D).origin) - Vector3.UP * c[4]
 					eye = goal + Vector3(fig.rig.dir * cos(turn), 0, sin(turn)) * c[3] + Vector3.UP * c[2]

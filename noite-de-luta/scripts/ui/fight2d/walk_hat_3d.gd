@@ -9,6 +9,8 @@ const SIDES := 56
 
 
 static func make(r: Rig2D, body: Human3D, parent: Node3D) -> MeshInstance3D:
+	if r.tee and r.headwear.begins_with("bone"):
+		return _cap(r, body, parent)
 	if r.outfit != "walk" or not r.headwear in ["papakha", "tymaq"]:
 		return null
 	var mi := MeshInstance3D.new()
@@ -23,6 +25,99 @@ static func make(r: Rig2D, body: Human3D, parent: Node3D) -> MeshInstance3D:
 	m.set_shader_parameter("curl", 0.25 if fox else 1.0)
 	mi.material_override = m
 	parent.add_child(mi)
+	return mi
+
+
+## Boné de aba curva: seis gomos, pesponto, botão no alto e a marca na frente. "bone_tras" vai virado.
+static func _cap(r: Rig2D, body: Human3D, parent: Node3D) -> MeshInstance3D:
+	var at := _measure(body)
+	var u := body.unit
+	var c: Vector3 = at.c
+	var hair := 0.0 if r.bald else clampf(float(r.hair_shape.get("side", 0.05)), 0.0, 0.16)
+	var rx: float = at.half.x + (0.075 + hair) * u
+	var rz: float = at.half.z + (0.075 + hair) * u
+	var base: float = at.brow + 0.10 * u
+	var top: float = at.top + 0.17 * u
+	var back := r.headwear == "bone_tras"
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const ROWS := 11
+	for k in ROWS + 1:
+		var h := float(k) / ROWS
+		# Sobe quase reto até a metade e fecha redondo.
+		var wide := pow(maxf(0.0, 1.0 - pow(h, 2.7)), 0.46)
+		for i in SIDES + 1:
+			var a := TAU * i / SIDES
+			var gore := 1.0 - 0.012 * pow(absf(cos(a * 3.0)), 18.0)
+			var tilt := (0.06 - 0.12 * (0.5 - 0.5 * cos(a))) * (1.0 - h) * u
+			var shade := r.tee_cap.darkened(0.20 if k == 0 else 0.0)
+			if absf(cos(a * 3.0)) > 0.995 and k > 0:
+				shade = shade.darkened(0.16)
+			st.set_color(shade)
+			st.set_uv(Vector2(float(i) / SIDES, h))
+			st.add_vertex(Vector3(c.x + cos(a) * rx * wide * gore, lerpf(base, top, h) + tilt, c.z + sin(a) * rz * wide * gore))
+	for k in ROWS:
+		for i in SIDES:
+			var p := k * (SIDES + 1) + i
+			var q := p + SIDES + 1
+			for v: int in [p, q, p + 1, p + 1, q, q + 1]:
+				st.add_index(v)
+	# Aba: nasce na testa, avança e cai dos lados.
+	var first := (ROWS + 1) * (SIDES + 1)
+	const ACROSS := 18
+	const OUT := 7
+	for face in 2:
+		for j in OUT + 1:
+			var reach := float(j) / OUT
+			for i in ACROSS + 1:
+				var s := float(i) / ACROSS * 2.0 - 1.0
+				var a := s * 1.12
+				var root := Vector3(cos(a) * rx * 0.985, 0.0, sin(a) * rz * 0.985)
+				var length := 0.86 * u * pow(maxf(0.0, 1.0 - pow(absf(s), 2.6)), 0.5)
+				var y := base + (0.06 - 0.02 * face) * u - 0.06 * u * reach - (0.17 * s * s) * u * (0.35 + 0.65 * reach)
+				var x := (cos(a) * rx + length * reach)
+				st.set_color((r.tee_cap_brim if face == 0 else r.tee_cap_brim.darkened(0.35)).darkened(0.12 if j == OUT else 0.0))
+				st.set_uv(Vector2.ZERO)
+				st.add_vertex(Vector3(c.x + x * (-1.0 if back else 1.0), y, c.z + root.z * (1.0 - 0.10 * reach)))
+	for face in 2:
+		for j in OUT:
+			for i in ACROSS:
+				var p := first + face * (OUT + 1) * (ACROSS + 1) + j * (ACROSS + 1) + i
+				var q := p + ACROSS + 1
+				var quad := [p, p + 1, q, p + 1, q + 1, q] if (face == 0) != back else [p, q, p + 1, p + 1, q, q + 1]
+				for v: int in quad:
+					st.add_index(v)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.layers = 2
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.roughness = 0.88
+	m.metallic_specular = 0.2
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	parent.add_child(mi)
+	if not back:
+		# A marca bordada na frente.
+		var logo := MeshInstance3D.new()
+		var plate := QuadMesh.new()
+		plate.size = Vector2(0.50, 0.42) * u
+		logo.mesh = plate
+		logo.layers = 2
+		var ink := StandardMaterial3D.new()
+		var mark := AtlasTexture.new()
+		mark.atlas = preload("res://scripts/ui/fight2d/kit_print.gd").emblem(r.kit_title)
+		mark.region = Rect2(80, 84, 160, 160)
+		ink.albedo_texture = mark.atlas
+		ink.uv1_scale = Vector3(0.5, 0.625, 1.0)
+		ink.uv1_offset = Vector3(0.25, 0.328, 0.0)
+		ink.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		ink.roughness = 0.8
+		logo.material_override = ink
+		logo.transform = Transform3D(Basis(Vector3(0, 0, -1), Vector3(-0.22, 1, 0).normalized(), Vector3(1, 0.22, 0).normalized()), Vector3(c.x + rx * 1.0 + 0.012 * u, base + 0.42 * u, c.z))
+		mi.add_child(logo)
 	return mi
 
 

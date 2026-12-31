@@ -9,6 +9,7 @@ extends Control
 ## Raio dos vértices da jaula, em U; o lado plano fica em `brain.bounds` + 0,5. Vem do tamanho real
 ## de cada local (`ArenaBowl`): 30 pés no octógono grande, 25 no Apex.
 var _oct := 16.8
+const LineUp := preload("res://scripts/ui/fight2d/cage_lineup.gd")
 const FENCE_H := 8.1 ## 1,74 m de grade
 const FightQuality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
@@ -1286,6 +1287,13 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		if f.hat != null:
 			f.hat.queue_free()
 		f.hat = WalkHat3D.make(r, f.body, f.root)
+		f.teed = false
+	if r.tee != bool(f.get("teed", false)):
+		f.teed = r.tee
+		(f.body as Human3D).wear_tee(r, r.tee)
+		if f.hat != null:
+			f.hat.queue_free()
+		f.hat = WalkHat3D.make(r, f.body, f.root)
 	var body: Human3D = f["body"]
 	var walk: Dictionary = pair.get("walk", {})
 	if walk.is_empty() and _scene != "entrada":
@@ -1379,7 +1387,11 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			j[key] = Vector2(p.x, -p.y)
 		walk.shift = neck - from
 	var whirl := float(pair.get("whirl", 0.0))
-	var swung := {} if is_ref or f.walking or not walk.is_empty() or not pair.has("joints") else _swing_round(f, r, hip, whirl)
+	var lined := LineUp.weight(brain) if r == brain.ref or r in brain.rigs else 0.0
+	var fronted := LineUp.facing(brain, r) if r == brain.ref or r in brain.rigs else 0.0
+	if fronted > 0.0:
+		f.root.transform = LineUp.spin(brain, r, Vector3(hip.x, 0.0, hip.z))
+	var swung := {} if fronted > 0.0 or is_ref or f.walking or not walk.is_empty() or not pair.has("joints") else _swing_round(f, r, hip, whirl)
 	var tf := _frame(neck - waist_pt, r.dir)
 	var lower := _frame(waist_pt - hip, r.dir)
 	var close := 1.0 - smoothstep(0.5,3.7,hip.y)
@@ -1750,6 +1762,14 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			f[sd+"_hand"] = wr + (wr-el).normalized() * 0.19*Uh
 		elif r.duty == "promotor":
 			f[sd+"_hand"] = wr + (wr-el).normalized() * 0.19*Uh
+		var held_open := -1.0
+		if lined > 0.0:
+			var post := LineUp.arm(brain, f, f.root.transform, s0, near, hip, Uh, arm_len)
+			if not post.is_empty():
+				var chain := Motion.solve(s0, el, wr.lerp(post[0], post[2]), post[1], r.upper_arm * Uh * r.reach_k, r.forearm * Uh * r.reach_k, 0.1, 1.0)
+				el = chain[0]
+				wr = chain[1]
+				held_open = post[3]
 		var bend := (s0 + wr) * 0.5 - el
 		var hint := bend * 4.0 + fw * 0.2 + up * 0.1
 		var flex := clampf(1.0 - s0.distance_to(wr) / arm_len, 0.0, 1.0)
@@ -1765,6 +1785,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			open = maxf(open, 0.78 if r.duty == "arbitro" else 0.55)
 			if f.has("mic") and (sd == "fa" or f.has("card")):
 				open = 0.12 if sd == "fa" else 0.32
+		if held_open >= 0.0:
+			open = held_open
 		if r.pose.has("chest_tap"):
 			open = lerpf(open, 0.0, Vector2(r.pose.chest_tap).x)
 		if r.outfit == "ring":
@@ -1966,7 +1988,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		f.center.visible = belt
 		if belt:
 			var waist := hip + up * Uh * 0.52
-			var facing := (fw*0.62+side).normalized()
+			var facing := (fw*(0.62+fronted*2.0)+side*(1.0-0.85*fronted)).normalized()
 			_pose_belt(f, waist, facing, up, Uh)
 		elif f.has("relief"):
 			f.relief.visible = false
@@ -2727,7 +2749,8 @@ func _stage_cast() -> void:
 			var apart := 1.0 if brain.ref_hands_apart() and check < 0 and not down else 0.0
 			_ref_apart = apart if _snap else move_toward(_ref_apart, apart, _dt * 4.0)
 			_pose_fighter(_ref_fig, -_ref_back)
-			_ref_watch(loose)
+			if LineUp.facing(brain, brain.ref) <= 0.0:
+				_ref_watch(loose)
 	if walk:
 		var who := brain._wk.who()
 		for pole: WalkoutFlag in _flags.values():
@@ -2850,9 +2873,12 @@ func _stage_cast() -> void:
 			var champ: Dictionary = _figs[brain._winner]
 			var unit := float(champ.joints.U)
 			var fit := smoothstep(2.36,3.03,brain._ann)
-			var direction := Vector3(float(champ.rig.dir)*0.62,0,1).normalized()
+			var turned: Transform3D = champ.root.transform
+			var fronted := LineUp.facing(brain, champ.rig)
+			carrier = turned.affine_inverse() * carrier
+			var direction := Vector3(float(champ.rig.dir)*(0.62+2.0*fronted),0,1.0-0.85*fronted).normalized()
 			var dest := _v(champ.joints.hip,0.0) + Vector3.UP * unit*0.52
-			_pose_belt(champ, carrier.lerp(dest,fit), Vector3.BACK.lerp(direction,fit).normalized(),Vector3.UP,unit)
+			_pose_belt(champ, carrier.lerp(dest,fit), (turned.basis.inverse() * Vector3.BACK).lerp(direction,fit).normalized(),Vector3.UP,unit)
 	if brain._iv != null and brain._iv.active():
 		_scene = "entrevista"
 		_subjects = [_figs[brain._iv.side], _guest(brain._iv.rep, -0.8)]

@@ -20,6 +20,8 @@ signal event_shown(beat: Dictionary)
 ## O contato foi desenhado. Um golpe no ar não envia vibração.
 signal impact_shown(beat: Dictionary, blocked: bool)
 
+const LineUp := preload("res://scripts/ui/fight2d/cage_lineup.gd")
+const TeeArt := preload("res://scripts/ui/fight2d/tee_art.gd")
 const MatMotion := preload("res://scripts/ui/fight2d/mat_motion_2d.gd")
 const MatGrade := preload("res://scripts/ui/fight2d/mat_grade_2d.gdshader")
 const CombatMotion := preload("res://scripts/ui/fight2d/combat_motion.gd")
@@ -6727,7 +6729,7 @@ func _animate_announcer(delta: float) -> void:
 		d = signf(float(_ann_from[_winner]) - float(_ann_from[1 - _winner])) if _winner >= 0 else -1.0
 		if is_zero_approx(d) or absf(_ann_c - d * 5.6) > bounds:
 			d = -1.0 if _ann_c <= 0.0 else 1.0
-		a.px = _ann_c - d * (4.45 + 1.35 * smoothstep(2.76,3.45,_ann))
+		a.px = _ann_c - d * ((5.5 if lined else 4.45) + 1.35 * smoothstep(2.76,3.45,_ann))
 		want.merge({"fa_s": 76.0, "fa_e": 125.0, "na_s": 51.0 + 34.0 * call, "na_e": 75.0 - 52.0 * call,
 			"torso": 5.0 - 7.0 * call + breath, "head": 21.0 - 28.0 * call, "tw": 12.0 * call}, true)
 	elif _loc_on():
@@ -8841,6 +8843,9 @@ func announce(belt: bool, caption: String = "") -> void:
 	_ann_on = true
 	_ann_belt = belt
 	_ann_caption = caption
+	if spatial_view and not boxing:
+		for i in 2:
+			TeeArt.order.callv(_tee_words(i))
 
 
 ## Luta que foi para a decisão (o motor não manda o lance "fim"): os dois esperam no centro, sem
@@ -8989,6 +8994,36 @@ func _animate_promoter(dt: float) -> void:
 		SubScenes.apply_grab(pair, ["T", "fa", "B", "hip", 0.20, 0.56, -1.0], side, fit)
 
 
+## Nome do arco, linha de baixo e semente da estampa da camiseta deste canto.
+func _tee_words(i: int) -> Array:
+	var f: Fighter = _fgt[i]
+	var name := f.nickname if f.nickname != "" and f.nickname.length() < 13 else f.last
+	return [name.to_upper(), String(_info[i].get("land", "")).to_upper() if _info.size() > i else "", absi(hash([f.id, f.first, f.last, "camiseta"]))]
+
+
+## Veste a camiseta e o boné que a equipe entrega antes da leitura do resultado.
+func _put_tee(i: int) -> void:
+	var r: Rig2D = rigs[i]
+	var words := _tee_words(i)
+	var taste := int(words[2])
+	var colors := Wardrobe.walk_colors(_wld, _fgt[i], r)
+	r.tee_cloth = colors[0]
+	if taste % 3 == 0:
+		r.tee_cloth = Color("#ECEAE4")
+	elif taste % 3 == 1 and r.tee_cloth.get_luminance() > 0.6:
+		r.tee_cloth = Color("#17181C")
+	r.tee_ink = Color("#23252B") if r.tee_cloth.get_luminance() > 0.45 else Color("#EDEBE4")
+	r.tee_print = TeeArt.texture.callv(words)
+	r.headwear = ["", "bone", "bone", "bone_tras", "bone"][(taste >> 4) % 5]
+	r.tee_cap = [Color("#1B1C20"), Color("#8F9299"), Color("#E6E4DE"), r.shorts.darkened(0.15)][(taste >> 7) % 4]
+	r.tee_cap_brim = r.tee_cap if (taste >> 9) % 2 == 0 else colors[1]
+	r.tee = true
+
+
+## A fila de frente do anúncio (`cage_lineup.gd`) está montada.
+var lined := false
+
+
 func _tick_announce(dt: float) -> void:
 	if not _ann_on or not replay.is_empty() or _end_t < 3.4 or _act.has("count"):
 		return
@@ -9013,6 +9048,13 @@ func _tick_announce(dt: float) -> void:
 		_ann_from = [(rigs[0] as Rig2D).px, (rigs[1] as Rig2D).px]
 		_ann_c = clampf((float(_ann_from[0]) + float(_ann_from[1])) * 0.5, -bounds + 4.0, bounds - 4.0)
 		_pick_victory()
+		if spatial_view and announcer != null and not boxing:
+			# A transmissão corta para a fila do anúncio: os três já estão no lugar, de camiseta.
+			lined = true
+			for i in 2:
+				if _method in ["DEC", "EMP"] or i == _winner:
+					_put_tee(i)
+				(rigs[i] as Rig2D).reset_feet()
 	var before := _ann
 	_ann += dt
 	if _ann >= 1.4 and _method == "KO":
@@ -9085,7 +9127,7 @@ func _pick_victory() -> void:
 	_cele_side = signf(float(_ann_from[_winner]) - float(_ann_from[1 - _winner]))
 	if _cele_side == 0.0:
 		_cele_side = 1.0 if _winner == 1 else -1.0
-	_cele_origin = _ann_c + 1.9 * _cele_side
+	_cele_origin = _ann_c + (LineUp.GAP if spatial_view and announcer != null and not boxing else 1.9) * _cele_side
 	_cele_rhythm = lerpf(0.96, 1.09, float(posmod(seed_v / 11, 113)) / 112.0) + 0.05 * float(_strain[_winner])
 	_climb_start = 0.40 + absf(_cele_side * (OCT_R - 1.38) - _cele_origin) / 6.15
 	_victory_end = GESTURE_AT + (_climb_start + 3.62 if _signature == 1 else 2.62) * _cele_rhythm
@@ -9281,6 +9323,9 @@ func _announce_pose(raw: Array) -> Array:
 		sw = 1.0 if w == 1 else -1.0
 	var k := smoothstep(0.0, 1.8, _ann)
 	var up := smoothstep(0.2, 1.7, _ann)
+	if lined:
+		k = 1.0
+		up = 1.0
 	var raise := smoothstep(2.53, 3.06, _ann)
 	if _iv_ok():
 		# O braço desce antes de o repórter chegar.
@@ -9309,7 +9354,7 @@ func _announce_pose(raw: Array) -> Array:
 			gesture.tw = 64.0 - float(gesture.tw)
 		_mix(pw, gesture, salute)
 	if _method in ["KO", "TKO", "medical"]:
-		up = smoothstep(1.2, 3.4, _ann)
+		up = 1.0 if lined else smoothstep(1.2, 3.4, _ann)
 		_add(pl, {"torso": 12.0, "crouch": 0.12, "head": 9.0}, 1.0 - smoothstep(3.72, 6.2, _ann))
 	else:
 		_add(pl, {"head": -13.0, "torso": -5.0, "na_s": 36.0, "na_e": 62.0}, sin(PI * smoothstep(3.29, 5.13, _ann)))
@@ -9321,14 +9366,20 @@ func _announce_pose(raw: Array) -> Array:
 			var breath := sin(_time * (2.4 + float(_strain[i])) + float(i) * 1.86)
 			_add(poses[i], {"head": 3.2, "rib": 1.03, "torso": 1.4, "fa_s": -4.1}, breath * (1.0 - smoothstep(2.14, 2.53, _ann)))
 	var pxs := [0.0, 0.0]
-	pxs[w] = lerpf(float(_ann_from[w]), _ann_c + sw * 1.9, k)
-	pxs[l] = lerpf(float(_ann_from[l]), _ann_c - sw * 1.9, up)
+	var gap := LineUp.GAP if lined else 1.9
+	pxs[w] = lerpf(float(_ann_from[w]), _ann_c + sw * gap, k)
+	pxs[l] = lerpf(float(_ann_from[l]), _ann_c - sw * gap, up)
 	pxs[l] -= sw * 4.12 * smoothstep(4.15, 6.36, _ann)
 	var dirs := [1.0, -1.0]
 	dirs[w] = -sw
 	dirs[l] = sw
 	if _signature > 0 and _ann >= GESTURE_AT and _iv == null:
 		_victory_gesture(poses, pxs, dirs)
+	if lined and _iv == null:
+		# De frente para a câmera o peito já está aberto: o giro que a pose de lado pedia sai.
+		var front := LineUp.facing(self, rigs[w])
+		poses[w]["tw"] = lerpf(float(poses[w].get("tw", 0.0)), 0.0, front)
+		poses[l]["tw"] = lerpf(float(poses[l].get("tw", 0.0)), 0.0, LineUp.facing(self, rigs[l]))
 	if _iv != null and _iv.active():
 		_iv.adjust(poses, pxs, dirs)
 	return [poses, pxs, dirs]

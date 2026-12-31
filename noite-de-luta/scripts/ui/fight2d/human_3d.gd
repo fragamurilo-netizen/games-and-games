@@ -512,7 +512,9 @@ func _surface(d: HumanData, key: String, p: PackedVector3Array, ns: PackedVector
 
 ## Camisa solta: o pano passa por cima dos vãos do peito e das costas e cai reto da parte mais
 ## larga até a barra (`hem`, na altura marcada na roupa), em vez de copiar cada músculo.
-func _hang(d: HumanData, p: PackedVector3Array, fall: float, hem: float) -> PackedVector3Array:
+## `over`: a camisa também passa por cima do alto das coxas. Sem isso ela colava na virilha e a barriga
+## ficava com um triângulo de cada lado, que é o recorte entre o tronco e a perna do molde.
+func _hang(d: HumanData, p: PackedVector3Array, fall: float, hem: float, over := false) -> PackedVector3Array:
 	const ROWS := 26
 	const RAYS := 32
 	const TOP := -1.0
@@ -522,6 +524,7 @@ func _hang(d: HumanData, p: PackedVector3Array, fall: float, hem: float) -> Pack
 	for i in d.tris["cloth"]:
 		used[d.rpos[i]] = true
 	var ids := []
+	var extra := []
 	var sum := []
 	var count := []
 	sum.resize(ROWS)
@@ -531,6 +534,11 @@ func _hang(d: HumanData, p: PackedVector3Array, fall: float, hem: float) -> Pack
 	var span := hem + 0.02 - TOP
 	for q: int in used:
 		var c := d.cloth[q]
+		if over and c.x > 0.02 and c.x < 1.5:
+			var y_top := trunk_row(d.pos[q])
+			if y_top < hem + 0.12:
+				extra.append(q)
+			continue
 		if c.x > 0.02 or c.y < TOP or c.y > hem + 0.16:
 			continue
 		ids.append(q)
@@ -581,8 +589,8 @@ func _hang(d: HumanData, p: PackedVector3Array, fall: float, hem: float) -> Pack
 			for a in RAYS:
 				var flat: float = before[h][a] * 0.4 + (before[h - 1][a] + before[h + 1][a]) * 0.22 + (before[h][(a + 1) % RAYS] + before[h][(a + RAYS - 1) % RAYS]) * 0.08
 				hull[h][a] = lerpf(before[h][a], flat, free)
-	for q: int in ids:
-		var y := d.cloth[q].y
+	for q: int in ids + extra:
+		var y := d.cloth[q].y if d.cloth[q].x <= 0.02 else trunk_row(d.pos[q])
 		var fh := clampf((y - TOP) / span * ROWS - 0.5, 0.0, ROWS - 1.001)
 		var h := int(fh)
 		var center: Vector2 = (mid[h] as Vector2).lerp(mid[h + 1], fh - h)
@@ -598,6 +606,11 @@ func _hang(d: HumanData, p: PackedVector3Array, fall: float, hem: float) -> Pack
 		var grown := at.normalized() * lerpf(at.length(), maxf(to, at.length() - 0.10 * unit), k)
 		out[q] = Vector3(center.x + grown.x, p[q].y, center.y + grown.y)
 	return out
+
+
+## Altura no molde da camisa de um ponto que o molde deu à perna.
+static func trunk_row(g: Vector3) -> float:
+	return 0.10 - g.y * 0.1865
 
 
 ## Deslocamento das expressões para os vértices de uma parte.
@@ -808,7 +821,7 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	if r.outfit == "":
 		loose = dress.bridge(d, p)
 	elif r.outfit in ["walk", "polo", "ref", "suit"]:
-		loose = _hang(d, p, 1.0 if r.outfit == "walk" else 0.6, 0.0 if r.outfit == "walk" else -0.20)
+		loose = _hang(d, p, 1.0 if r.outfit == "walk" else 0.6, 0.0 if r.outfit == "walk" else -0.20, r.outfit != "walk")
 	var cloth := _surface(d, "cloth", loose, _normals_of(d, loose, ["cloth"]))
 	_layer(coat, dress.panels(cloth), [], CARE_CLOTH)
 	cloth_mat = dress.cloth()
@@ -835,6 +848,35 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 		glove_mat = dress.glove()
 		_instance(gm, glove_mat)
 	parts = {"body": mesh_i, "head": head_mesh}
+
+
+## Veste ou tira a camiseta por cima do calção. A malha é a mesma camisa solta da entrada, feita uma vez só.
+func wear_tee(r: Rig2D, on: bool) -> void:
+	if tee == null and on:
+		var d := HumanData.get_one()
+		var loose := _hang(d, shape_pos, 1.0, 0.14, true)
+		var m := ArrayMesh.new()
+		var arr := _surface(d, "cloth", loose, _normals_of(d, loose, ["cloth"]))
+		# O alto da coxa vira camisa: ganha a altura do tronco, para a barra sair reta em volta do quadril.
+		var c0: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM0]
+		var first := int(d.info.parts["cloth"][0])
+		for i in range(0, c0.size(), 4):
+			if c0[i] > 0.02 and c0[i] < 1.5:
+				var g := d.pos[d.rpos[first + i / 4]]
+				c0[i] = 0.0
+				c0[i + 1] = trunk_row(g)
+				c0[i + 2] = -0.35 if g.x > 0.2 else PI - 0.35
+		arr[Mesh.ARRAY_CUSTOM0] = c0
+		_layer(m, arr, [], CARE_CLOTH)
+		tee = _instance(m, HumanDress.tee(self, r))
+		_skin_coat = float(surface.get_shader_parameter("coat")) if surface.get_shader_parameter("coat") != null else 0.0
+	if tee != null:
+		tee.visible = on
+		surface.set_shader_parameter("coat", 0.09 if on else _skin_coat)
+
+
+var tee: MeshInstance3D
+var _skin_coat := 0.0
 
 
 # --- Pose --------------------------------------------------------------------------------------

@@ -51,6 +51,13 @@ var has_beard := false
 var bald := false
 ## Chapéu da caminhada (`WalkHat3D`), só com a roupa de entrada.
 var headwear := ""
+## Camiseta de patrocinador por cima do calção, no anúncio do resultado, com a estampa e o boné dele.
+var tee := false
+var tee_cap := Color("#1B1C20")
+var tee_cap_brim := Color("#1B1C20")
+var tee_print: Texture2D
+var tee_ink := Color.WHITE
+var tee_cloth := Color("#17181C")
 const KIT_COLORS := ["#16171B", "#F1F0EC", "#1F3A6E", "#B3262E", "#1E6B45", "#D9A521", "#5B2A86", "#D8641F", "#157A7A", "#6B6E78", "#C2417A", "#2B4BA8"]
 ## Corte do calção (medio | curto | sunga), faixa lateral e barra de outra cor.
 var _cut_index := 0

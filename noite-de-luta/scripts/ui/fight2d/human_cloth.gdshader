@@ -60,6 +60,10 @@ uniform vec4 brand_ink : source_color, color_conversion_disabled = vec4(.95, .95
 uniform vec4 side_ink : source_color, color_conversion_disabled = vec4(.95, .95, .95, 1.);
 uniform vec4 band_ink : source_color, color_conversion_disabled = vec4(.95, .95, .95, 1.);
 uniform int brand_slots = 0; // 1 lateral dos dois lados, 2 coxa, 4 quadril, 8 traseira, 16 cós
+uniform bool only_top = false; // camiseta vestida por cima do calção: esta malha não desenha a parte de baixo
+uniform sampler2D chest_map : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform float chest_on = 0.; // estampa da frente da camiseta
+uniform vec4 chest_ink : source_color, color_conversion_disabled = vec4(1.);
 uniform float polo = 0.; // camisa de gola do árbitro, por dentro da calça social com cinto
 varying vec4 cc;
 varying vec3 rest;
@@ -439,6 +443,7 @@ void fragment() {
 		tension_h = -.17 * joint + .108 * lip;
 		rough = .62;
 	} else if (part == 1) {
+		if (only_top) discard;
 		if (shoes && t > 1.93) {
 			col = shoe_c.rgb;
 			rough = .38;
@@ -598,6 +603,7 @@ void fragment() {
 		// quadril. Só a camisa termina na troca de domínio dos ossos.
 		bool join = cc.x > .004 && !fight_kit && t > cut.w;
 		bool lower = t > cut.w || join;
+		if (only_top && t > cut.w) discard;
 		if (!lower) {
 			if (upper.x < .5) discard;
 			float y = -t;
@@ -689,6 +695,15 @@ void fragment() {
 				}
 				// Camiseta lisa: o recorte raglã parava no meio do peito e deixava um serrilhado na manga.
 				if (upper.z > .175 && upper.w < .5) rough = .88;
+				if (chest_on > .5 && around.x > 0.) {
+					// Serigrafia: acompanha a dobra e deixa um pouco da trama aparecer.
+					vec2 at = vec2(-rest.z / dm / 1.34, (y - .600) / .248);
+					if (max(abs(at.x), abs(at.y)) < 1.) {
+						float k = texture(chest_map, vec2(.5 - .5 * at.x, .5 - .5 * at.y)).r;
+						col = mix(col, chest_ink.rgb, k * .92);
+						rough = mix(rough, .62, k);
+					}
+				}
 				if (lettered) {
 					float across = rest.z / dm;
 					bool back = around.x < 0.;
@@ -716,9 +731,9 @@ void fragment() {
 						}
 					}
 					// Escudo bordado no peito.
-					vec2 mark = vec2((rest_side * sign(around.y) - .74) / .20, (y - .672) / .040);
+					vec2 mark = vec2((.74 + rest.z / dm) / .20, (y - .672) / .040);
 					if (around.x > 0. && max(abs(mark.x), abs(mark.y)) < 1.) {
-						vec4 ink = texture(emblem, vec2(.5 - .25 * mark.x, .641 - .304 * mark.y));
+						vec4 ink = texture(emblem, vec2(.5 + .25 * mark.x, .641 - .304 * mark.y));
 						col = mix(col, ink.rgb, ink.a);
 					}
 				}
@@ -904,7 +919,7 @@ void fragment() {
 		float down = t - cut.w - band_width;
 		// Braguilha em curva e bolso faca, só na parte do quadril.
 		if (part == 0 && around.x > 0.) {
-			float curve = rest_side * sign(around.y) - .12 * smoothstep(.26, .14, down);
+			float curve = rest.z / dm - .12 * smoothstep(.26, .14, down);
 			seam = max(seam, .9 * (1. - smoothstep(.0, .012 + fwidth(curve), abs(curve))) * smoothstep(.27, .24, down));
 		}
 		if (part == 0) {
