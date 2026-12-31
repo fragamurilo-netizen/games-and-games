@@ -192,6 +192,11 @@ func _initialize() -> void:
 			print("%6.2f %s p=%.2f anda=%s segura=%s" % [real, act.get("type", "-"), float(act.get("p", 0.0)), st._walk_on(), st.holding()])
 		if sound_only or real < from or tick % every != 0:
 			continue
+		if _has("olho") or _arg("olho", "") != "":
+			# `--olho=x,y,z,ax,ay,az,lente` olha a cena de um ponto fixo: é como se confere uma passada de lado.
+			var eye := _arg("olho", "").split_floats(",")
+			view._cam.look_at_from_position(Vector3(eye[0], eye[1], eye[2]), Vector3(eye[3], eye[4], eye[5]))
+			view._cam.fov = eye[6]
 		if flat:
 			# O retrato chega de outra linha de execução, no relógio de verdade.
 			OS.delay_msec(400)

@@ -12,7 +12,7 @@ const Gait := preload("res://scripts/ui/fight2d/gait_3d.gd")
 ## Segundos de cada trecho: chegar à escada, subir, passar, ir ao centro, saudar e ir para o canto.
 ## Passo de gente: do ponto da revista ao pé da escada são dois metros, do portão ao canto azul mais de três.
 const APPROACH := 2.4
-const CLIMB := 2.3
+const CLIMB := 3.4
 const PASS_ROPES := 2.6
 const PASS_GATE := 1.4
 const CENTRE := 2.4
@@ -209,25 +209,31 @@ static func _climb(r: Rig2D, u: float, leg: float, sole: float, k: float, s: Dic
 	var to: Vector3 = lands.call(n + 1)
 	if n >= TREADS + 1:
 		to = support + Vector3(0.1 * u, 0, 0)
-	# A perna de cima empurra primeiro: a bacia sobe e só então o pé de trás sai do degrau e passa adiante.
-	var lift := sin(PI * smoothstep(0.22, 1.0, f)) * 0.34 * u
-	var swing := Vector3(lerpf(from.x, to.x, smoothstep(0.34, 0.97, f)), lerpf(from.y, to.y, smoothstep(0.22, 0.90, f)) + lift, 0)
+	# O pé de trás empurra, sai do degrau de calcanhar erguido, sobe mais que avança e pousa dois apoios adiante.
+	var lift := sin(PI * smoothstep(0.10, 0.94, f)) * 0.42 * u
+	var swing := Vector3(lerpf(from.x, to.x, smoothstep(0.20, 0.95, f)), lerpf(from.y, to.y, smoothstep(0.08, 0.80, f)) + lift, 0)
 	var prev: Vector3 = lands.call(n - 1) if n > 0 else support
-	var hip := Vector3(lerpf(prev.x, support.x, smoothstep(0.0, 0.8, f)) + 0.30 * u, lerpf(prev.y, support.y, smoothstep(0.0, 0.66, f)) + sole + leg * 0.965, 0)
-	# O pé direito (perto) pisa nos apoios ímpares.
+	# O corpo avança sem parar em cada degrau: antes a bacia freava a cada apoio e a subida saía aos trancos.
+	var along := lerpf(f, smoothstep(0.0, 1.0, f), 0.35)
+	# O pé direito (perto) pisa nos apoios ímpares e o peso passa para o lado de quem apoia.
 	var near_support := n % 2 == 1
-	var lean := 0.24 * (1.0 - smoothstep(0.86, 1.0, k))
-	var out := _frame(hip, lean, 0.0, -0.10 - 0.25 * (1.0 - smoothstep(0.7, 1.0, k)))
+	var part := smoothstep(0.0, 0.10, k) * (1.0 - smoothstep(0.90, 1.0, k))
+	var weight := (1.0 if near_support else -1.0) * lerpf(-1.0, 1.0, smoothstep(0.0, 0.55, f)) * part
+	var hip := Vector3(lerpf(prev.x, support.x, along) + 0.22 * u, lerpf(prev.y, support.y, smoothstep(0.0, 0.92, f)) + sole + leg * (0.955 - 0.02 * sin(PI * f)), weight * 0.13 * u)
+	var lean := 0.17 * smoothstep(0.0, 0.10, k) * (1.0 - smoothstep(0.86, 1.0, k))
+	var out := _frame(hip, lean, -0.09 * weight, -0.06 + 0.10 * part)
 	for near: bool in [true, false]:
 		var flank := 1.0 if near else -1.0
 		var mine := near == near_support
-		var at := (support if mine else swing) + Vector3(0, sole, flank * 0.42 * u)
-		var tip := Vector3(0.95, -0.12 if mine else -0.12 - 0.55 * sin(PI * f), flank * 0.16).normalized()
-		out["nl" if near else "fl"] = [Vector3(0.62, -0.78, flank * 0.05).normalized(), at, at + tip * 0.55 * u]
-		# O braço do lado oposto ao pé que sobe vai à frente; com luva, o cotovelo fica mais fechado.
-		var reach := (1.0 if mine else -1.0) * sin(PI * f) * 0.34
-		var bend := 0.62 if r.boxing else 0.34
-		out["na" if near else "fa"] = [Vector3(reach * 0.7, -1.0, flank * 0.16).normalized(), Vector3(reach + bend, -0.92, -flank * 0.04).normalized()]
+		var at := (support if mine else swing) + Vector3(0, sole, flank * 0.40 * u)
+		# Calcanhar solto na saída, ponta erguida no meio do voo e o pé inteiro no degrau ao pousar.
+		var pitch := -0.16 if mine else -0.16 - 0.75 * sin(PI * smoothstep(0.0, 0.42, f)) + 0.22 * sin(PI * smoothstep(0.45, 1.0, f))
+		var tip := Vector3(0.95, pitch, flank * 0.14).normalized()
+		out["nl" if near else "fl"] = [Vector3(0.66, -0.74, flank * 0.07).normalized(), at, at + tip * 0.55 * u]
+		# O braço vai à frente com a perna do outro lado, sem parar no meio do degrau; com luva, o cotovelo fecha.
+		var reach := (-1.0 if mine else 1.0) * cos(PI * f) * 0.36 * part
+		var bend := 0.62 if r.boxing else 0.40
+		out["na" if near else "fa"] = [Vector3(reach, -1.0, flank * 0.20).normalized(), Vector3(reach * 1.1 + bend, -0.92, -flank * 0.03).normalized()]
 	return out
 
 

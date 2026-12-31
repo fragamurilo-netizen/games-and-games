@@ -141,7 +141,11 @@ func _platform() -> void:
 	steel.metallic = 0.6
 	for sd: float in ([-1.0] if view.brain.ring else [-1.0, 1.0]):
 		for n in 5:
-			_put(ArenaSet._box(1.35, 0.22, 6.4), steel, Vector3(sd * (out + 0.9 + n * 1.3), -0.55 - n * 1.08, 0))
+			var tread := Vector3(sd * (out + 0.9 + n * 1.3), -0.55 - n * 1.08, 0)
+			_put(ArenaSet._box(1.35, 0.22, 6.4), steel, tread)
+			# Espelho fechado e filete aceso na quina: vazada e no escuro, a escada sumia e o pé parecia pisar no ar.
+			_put(ArenaSet._box(0.12, 0.90, 6.3), skirt, tread + Vector3(sd * 0.58, -0.55, 0))
+			_put(ArenaSet._box(0.05, 0.07, 6.2), glow, tread + Vector3(sd * 0.69, 0.05, 0))
 		for z: float in [-3.3, 3.3]:
 			var rail := _put(ArenaSet._box(8.4, 0.16, 0.16), steel, Vector3(sd * (out + 3.4), 0.4, z))
 			rail.rotation.z = -sd * 0.69
