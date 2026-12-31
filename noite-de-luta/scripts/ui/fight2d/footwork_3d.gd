@@ -392,7 +392,8 @@ func _foot(i: int, a: int, b: int, k: float, root: Vector3, spin: Basis, legs: f
 		var w := t * t * (3.0 - 2.0 * t)
 		var far := Vector2(goal.x - from.x, goal.z - from.z).length() / legs
 		now = from.lerp(goal, w)
-		now.y = lerpf(from.y, 0.0, w) + pow(sin(PI * t), 1.3) * clampf(0.034 + 0.10 * far, 0.04, 0.10) * legs
+		# A altura deste passo já era de passo de verdade (2 a 7 cm): só a curva mudou, para sair e pousar de uma vez.
+		now.y = lerpf(from.y, 0.0, w) + pow(sin(PI * t), 1.3) * clampf(0.028 + 0.075 * far, 0.03, 0.085) * legs
 		_own[i] = t if t < 1.0 else -1.0
 		lift[i] = sin(PI * clampf(t * 1.25, 0.0, 1.0))
 		if t >= 1.0:

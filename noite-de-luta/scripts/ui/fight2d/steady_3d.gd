@@ -54,6 +54,8 @@ const HEEL := 62.0
 const SINK := 0.45
 ## Quanto a perna de apoio ainda cede depois disso, para o pé não sair de onde pisou.
 const PLANTED := 0.24
+## Altura em que o joelho e o cotovelo descansam na lona, em cabeças.
+const REST := 0.27
 ## O pé pode virar até aqui em relação à frente da canela e, em pé, à frente da bacia (graus).
 const ANKLE_TWIST := 100.0
 ## Quanto o pé passa da linha da canela para o lado da panturrilha (seno do ângulo).
@@ -451,7 +453,10 @@ static func _limb(root0: Vector3, mid0: Vector3, tip0: Vector3, root: Vector3, t
 	if shown == Vector3.ZERO:
 		shown = line.cross(Vector3.UP if absf(line.y) < 0.9 else Vector3.RIGHT).normalized()
 	var solved := Motion.solve(root, root + line * ta + shown * 0.1 * u, tip, shown, ta, tb, 0.04, 1.0)
-	if floor and (solved[0] as Vector3).y < 0.0:
+	# Joelho e cotovelo têm espessura: de joelhos a junta descansa um pouco acima da lona. Se a pose do lance já a
+	# trazia mais baixa, vale a altura dela.
+	var ground := minf(maxf(mid0.y, 0.0), REST * u) if floor else 0.0
+	if floor and (solved[0] as Vector3).y < ground:
 		# O joelho não entra na lona nem encurta a coxa: a dobra gira em volta da perna até ele sair.
 		var up := Vector3.UP.slide(line)
 		if up.length() > 0.05:
@@ -462,11 +467,11 @@ static func _limb(root0: Vector3, mid0: Vector3, tip0: Vector3, root: Vector3, t
 				for n in 8:
 					var tilted := shown.rotated(axis, most * float(n + 1) / 8.0)
 					solved = Motion.solve(root, root + line * ta + tilted * 0.1 * u, tip, tilted, ta, tb, 0.04, 1.0)
-					if (solved[0] as Vector3).y >= 0.0:
+					if (solved[0] as Vector3).y >= ground:
 						shown = tilted
 						break
-		if (solved[0] as Vector3).y < 0.0:
-			solved[0] = Vector3((solved[0] as Vector3).x, 0.0, (solved[0] as Vector3).z)
+		if (solved[0] as Vector3).y < ground:
+			solved[0] = Vector3((solved[0] as Vector3).x, ground, (solved[0] as Vector3).z)
 	return [solved[0], solved[1], shown]
 
 
