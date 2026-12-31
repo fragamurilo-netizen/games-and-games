@@ -6,17 +6,27 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
-## Rodada 265 de 31/12/2026 — CagePulse MMA 4.36.0 (versionCode 299) — Sombras dos lutadores na lona no celular
+## Rodada 266 de 31/12/2026 — CagePulse MMA 4.37.0 (versionCode 300) — Sombras dos lutadores na lona no celular
 
-Segunda leva da frente de gráficos, sobre a 4.35.0. A 4.35.0 só mudou o PC; o pedido "Deixe os gráficos mais próximos da vida real" vale também para o jogo no celular, na versão pessoal e na da loja. Daqui entrou o que cabe no GL Compatibility sem custo que se meça.
+Segunda leva da frente de gráficos, sobre a 4.36.0 da luta. A 4.35.0 dos gráficos só mudou o PC; o pedido "Deixe os gráficos mais próximos da vida real" vale também para o jogo no celular, na versão pessoal e na da loja. Daqui entrou o que cabe no GL Compatibility sem custo que se meça.
 
 - **O que faltava.** No nível Desempenho (aparelho com até 4 núcleos ou pouca memória) não há mapa de sombra, e os lutadores não tinham sombra nenhuma na lona: pareciam flutuar. No Equilibrado (o nível automático dos outros celulares) havia uma sombra só, a do painel.
 - **Sombras da lona** (`canvas_shadows.gd`, `setup(full, level)`). As projeções em cápsula que já existiam no Alto passam a valer em todos os níveis: no Desempenho o painel desenha sozinho a sombra do corpo (`_key_gain` 1,8), mais o contato; no Equilibrado as duas lâmpadas laterais da treliça cruzam as sombras com a do mapa; no Alto e no Ultra do GL entra a segunda lâmpada lateral. É uma chamada de desenho por atleta, sem luz nova e sem mapa de sombra novo. No PC com imagem avançada nada muda (lá os refletores fazem a sombra de verdade).
-- **Chave em Opções** ("Sombras dos lutadores na lona", `AppSettings.mat_shadows`, `jogo/sombras_lona`), ligada por padrão. Desligada, a imagem é idêntica à da 4.35.0 (conferido ponto a ponto, 12 tomadas nos níveis Desempenho e Equilibrado). Textos nos seis idiomas.
+- **Chave em Opções** ("Sombras dos lutadores na lona", `AppSettings.mat_shadows`, `jogo/sombras_lona`), ligada por padrão. Desligada, a imagem é idêntica à de antes (conferido ponto a ponto, 12 tomadas nos níveis Desempenho e Equilibrado). Textos nos seis idiomas.
 - **Custo medido na nuvem** (`tools/arena_fps_probe.gd`, 390 × 844, sem placa de vídeo): Desempenho, 2 chamadas de desenho e 86 triângulos a mais; Equilibrado, nenhuma chamada a mais e 108 triângulos. O tempo por quadro não mudou além do ruído entre execuções, em duas medidas de cada (Desempenho: 76,9 para 78,8 ms e 88,7 para 85,6 ms; Equilibrado: 297 para 291 ms e 321 para 318 ms). O número em ms é de renderizador por software e não vale como quadros por segundo de aparelho.
 - **O que não coube.** Oclusão de tela, espalhamento na pele e refletores com sombra própria não existem no GL Compatibility. A plateia do celular já tinha a luz da jaula nas primeiras filas (`spill` em `stands_3d.gdshader`); não mexi.
 - **Provas.** `check_scripts` sem erro; `luz-da-arena`, `luz-da-luta` e `perfis-graficos` sem falha; fotos de antes e depois nos dois níveis.
 - **Não testado:** celular de verdade (quadros por segundo, aquecimento, bateria) e a sombra em movimento num aparelho. Sem APK.
+
+## Rodada 265 de 31/12/2026 — CagePulse MMA 4.36.0 (versionCode 299) — Joelho que não dobra ao contrário nas quedas
+
+Segunda leva da frente da luta 3D, sobre a 4.31.0. A 4.35.0 é a imagem avançada do PC, que entrou antes. Detalhe e o que ficou: [LUTA_3D.md](LUTA_3D.md), seção "A pose fica inteira".
+
+- **Joelho é dobradiça na separação dos corpos** (`apart_3d.gd`, `_straight`, `KNEE_OVER`). Empurrada pelo corpo do outro numa queda, a canela passava para a frente da coxa e a perna dobrava ao contrário por alguns quadros. Agora ela estica até a linha da coxa e para. Em quatro lutas inteiras (52 minutos): de 3,3 para 0,5 quadros por minuto. Junto da grade a perna fica como estava (`Fighter3.wall`): esticada, o pé atravessava a tela e `parada_probe.gd` acusava.
+- **Ponta do pé na lona** (`steady_3d.gd`). Com o pé quase a prumo, a ponta que ia para baixo da lona era devolvida para baixo. Agora pousa para o lado em que já apontava. Aparecia na meia-guarda parada.
+- **Medidor de impacto** (`tools/impacto_luta_probe.gd`). Em lutas inteiras, para cada golpe em pé que acerta: a folga em centímetros entre o que bate e o alvo na pose que foi para a tela, e quanto quem levou andou nos 0,15 s seguintes. Só mede; serve de base para a próxima leva.
+- **Ficou:** o pé virado no fim das quedas subiu um pouco no mesmo trecho (de 5,4 para 5,8 quadros por minuto na luta inteira), porque a pose do lance já vem com o pé torcido quando a perna está no ar e presa pelo outro. Cotoveladas rápidas do clinch, impacto dos golpes, finalização e comandos seguem sem mexer.
+- **Não testado:** celular de verdade, APK e versão de Windows exportada. Só renderização por software.
 
 ## Rodada 264 de 31/12/2026 — CagePulse MMA 4.35.0 (versionCode 298) — Imagem avançada da luta no PC (Forward+)
 
@@ -33,6 +43,7 @@ Pedido do dono: "Deixe os gráficos mais próximos da vida real", estudando ante
 - **Ferramenta.** `tools/arena_fotos.gd` ganhou a tomada `busto` e `--cinema=0`. Para fotografar no Forward+: `--rendering-method forward_plus --rendering-driver vulkan` antes de `--script`.
 - **Provas.** GL da main e GL deste ramo, Ultra, tomadas de `arena_fotos` em 1280 × 720: diferença máxima 0 em todas. `check_scripts` sem erro. `perfis-graficos`, `luz-da-luta`, `luz-da-arena` e `pele-3d` sem falha. Forward+ sem erro de shader nos níveis 1, 2 e 3. Menu e pesagem 3D fotografados nos dois renderizadores, sem mudança de tom.
 - **Não testado:** placa de vídeo de verdade (tudo foi renderizado por software), quadros por segundo no PC, exportação do Windows e a reabertura em "Compatível" no Windows. Encarada, cartaz 3D e estúdio de fotos não foram fotografados no Forward+ (usam luz sem sombra, o mesmo caminho da pesagem). A malha dos corpos é a mesma.
+
 
 ## Rodada 263 de 31/12/2026 — CagePulse MMA 4.34.0 (versionCode 297) — Medição das telas, resumo em Negócios e botão Replay
 
