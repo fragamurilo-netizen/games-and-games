@@ -335,7 +335,25 @@ O que ficou:
   (`Fighter3.wall`): esticada, o pé atravessava a tela.
 - **Pé virado durante a queda** (de 20 a 80 quadros por luta): com a perna no ar e presa pelo outro, a pose do lance
   já vem com o pé torcido em volta da canela.
-- **Cotoveladas do clinch**: no contato o cotovelo anda 30 cm num quadro. É a coreografia do palco, e o passo não mexe
-  no membro que bate na hora do contato.
+- **Cotoveladas e joelhadas do clinch**: num quadro do golpe o cotovelo ou o joelho anda de 30 a 40 cm (cerca de 24
+  vezes numa luta de muay thai). Vem da pose do lance: com `CAGEPULSE_SEM_FIRMAR=1` o salto é o mesmo, e a separação
+  dos corpos muda menos de 8 cm por quadro (`EASE`).
+- **Joelhada na cabeça e na coxa em pé**: fica a uns 10 cm do alvo (um caso de cada em 52 minutos). A coxa não alcança;
+  o quadril teria de entrar junto.
 - De joelhos, o tornozelo fica rente à lona e o pé passa um pouco da linha da canela.
 
+## A cotovelada encosta no alvo
+
+Medido com `tools/impacto_luta_probe.gd` em quatro lutas inteiras (237 golpes em pé que acertaram): soco e chute chegam
+com a ponta de 0 a 4 cm dentro do alvo e nenhum acerta no ar. A cotovelada na cabeça ficava a 3 cm na mediana e a 14 cm
+no pior décimo, com 30% delas a mais de 6 cm do rosto. `StrikeContact.prepare` só tratava braço (`a`), perna (`l`) e
+joelho (`k`); o cotovelo (`e`) ficava só com o desenho do palco, que aponta o cotovelo para a cabeça até onde o braço de
+cima alcança.
+
+- `StrikeContact.prepare` aceita `e` no golpe que entra limpo. Na guarda e no vento a cotovelada segue como era.
+- `StrikeContact._elbow_step` (chamado por `lunge`): o tronco entra até `ELBOW_LEAN` para o braço de cima alcançar,
+  também fora da gravação.
+- `StrikeContact.elbow`: a ponta do cotovelo (`ELBOW_TIP`) termina na superfície do alvo, pelo lado de onde vinha. O
+  ombro cede até 0,149 de cabeça e o antebraço acompanha dobrado, do mesmo tamanho. Depois da batida solta, como o soco.
+
+Depois: mediana de 0 cm, pior décimo a 1 cm, nenhuma no ar.

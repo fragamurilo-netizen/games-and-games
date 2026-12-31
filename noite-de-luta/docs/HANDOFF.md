@@ -6,9 +6,9 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
-## Rodada 266 de 31/12/2026 — CagePulse MMA 4.37.0 (versionCode 300) — Estilo próprio de cada atleta
+## Rodada 267 de 31/12/2026 — CagePulse MMA 4.38.0 (versionCode 301) — Estilo próprio de cada atleta
 
-Pedido do dono: "Torne cada lutador com estilo de luta único, movimentos próximos e como lutam", para a versão pessoal e a da loja ("os indicadores são os mesmos, só muda no rosto"), estudando antes de implementar. Como funciona, de onde vêm os dados e como mexer: [ESTILO_PROPRIO.md](ESTILO_PROPRIO.md). Entrou depois da luta (4.31.0, rodada 260), da terceira leva da interface (4.34.0, rodada 263) da imagem do PC (4.35.0, rodada 264) e do joelho nas quedas (4.36.0, rodada 265); 4.32.0 e 4.33.0 não existem na main.
+Pedido do dono: "Torne cada lutador com estilo de luta único, movimentos próximos e como lutam", para a versão pessoal e a da loja ("os indicadores são os mesmos, só muda no rosto"), estudando antes de implementar. Como funciona, de onde vêm os dados e como mexer: [ESTILO_PROPRIO.md](ESTILO_PROPRIO.md). Entrou depois da luta (4.31.0, rodada 260), da terceira leva da interface (4.34.0, rodada 263) da imagem do PC (4.35.0, rodada 264), do joelho nas quedas (4.36.0, rodada 265) e da cotovelada que encosta (4.37.0, rodada 266); 4.32.0 e 4.33.0 não existem na main.
 
 - **Estudo.** A escola e o estilo de jogo eram da turma. O que era do atleta parava em alvo, ritmo e três golpes por grupo para quem tinha números do UFC, e numa guarda própria para 41 nomes, só no Mundo real. A edição da loja cortava as tabelas por atleta dos scripts.
 - **Cartão de estilo** (`scripts/systems/own_style.gd`, `OwnStyle`): jeito em pé (onze), como derruba, o que procura no chão, até quatro armas golpe por golpe, duas combinações próprias e a guarda. Nada é salvo: sai da ficha e acompanha a carreira.
@@ -21,6 +21,17 @@ Pedido do dono: "Torne cada lutador com estilo de luta único, movimentos próxi
 - **Provas que mudaram.** A luta agora é outra, e quatro provas dependiam de como as antigas terminavam: `tela_cheia_runner` deixa o momento decisivo com o córner; `striking_arc_probe` mede na guarda da escola; `reality_test` devolve a dupla anunciada quando um técnico lutou na mesma semana; e 35 golpes que entram na página do jogador pela marca do atleta ganharam nome curto em `fight_pilot.gd`. No ringue de boxe vale a guarda da escola (`equip_boxer` limpa `capture_style`): com a guarda própria o uppercut errava o contato a 30 quadros por segundo.
 - **Para a frente da luta.** Com o estilo ligado, `defeitos_probe --semente=11` termina em nocaute técnico e a reprise passa do teto em braço esticado, pé virado e ponto na lona. Sai igual com `NDL_SEM_GUARDA_PROPRIA=1`: é da reprise do nocaute, não da guarda.
 - **Ninguém jogou.** As fichas à mão são leitura minha das lutas públicas, sem conferência luta a luta. Sem teste em aparelho.
+
+## Rodada 266 de 31/12/2026 — CagePulse MMA 4.37.0 (versionCode 300) — Cotovelada que encosta no alvo
+
+Terceira leva da frente da luta 3D, sobre a 4.36.0. Detalhe: [LUTA_3D.md](LUTA_3D.md), seção "A cotovelada encosta no alvo".
+
+- **Medida.** `tools/impacto_luta_probe.gd` em quatro lutas inteiras (237 golpes em pé que acertaram): soco e chute chegam com a ponta de 0 a 4 cm dentro do alvo e nenhum acerta no ar. A cotovelada na cabeça ficava a 14 cm no pior décimo, com 30% delas a mais de 6 cm do rosto.
+- **Causa.** `StrikeContact.prepare` tratava braço, perna e joelho; o cotovelo ficava só com o desenho do palco.
+- **Cotovelada** (`strike_contact_3d.gd`, `fight_view_3d.gd`). No golpe que entra limpo o tronco entra junto (`_elbow_step`, `ELBOW_LEAN`) e a ponta do cotovelo termina na superfície do alvo (`elbow`, `ELBOW_TIP`). Depois: pior décimo a 1 cm, nenhuma no ar. Na guarda e no vento segue como era.
+- **Ficou:** o salto de 30 a 40 cm num quadro do cotovelo e do joelho nos golpes do clinch (vem da pose do lance) e a joelhada em pé na cabeça e na coxa, a uns 10 cm do alvo.
+- **Não testado:** celular de verdade, APK e versão de Windows exportada. Só renderização por software.
+
 
 ## Rodada 265 de 31/12/2026 — CagePulse MMA 4.36.0 (versionCode 299) — Joelho que não dobra ao contrário nas quedas
 

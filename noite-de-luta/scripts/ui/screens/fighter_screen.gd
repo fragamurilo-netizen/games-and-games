@@ -853,7 +853,7 @@ func _fight_card(f: Fighter) -> Control:
 	if tendency != "":
 		card.add_child(UIKit.label(tendency, "Small", true))
 	card.add_child(_fact("Arte de base", Styles.describe(f)))
-	# 4.37: o que é só dele. Em pé, na agarrada e, com os detalhes abertos, a frase e as combinações.
+	# 4.38: o que é só dele. Em pé, na agarrada e, com os detalhes abertos, a frase e as combinações.
 	card.add_child(_fact("Em pé", OwnStyle.stand_name(f)))
 	var mat_parts: Array = []
 	for part: String in OwnStyle.mat_name(f).split(" · ", false):
