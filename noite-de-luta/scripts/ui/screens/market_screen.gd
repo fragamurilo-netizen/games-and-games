@@ -8,6 +8,13 @@ var _stage := "amador"
 var _div := ""
 ## "" todos os países; "terra" só os do país da academia.
 var _from := ""
+## Ordem da lista: "" as indicações (quem tende a aceitar e o que o olheiro vê), "nivel", "idade"
+## ou "vitorias".
+var _sort := ""
+const SORTS := [["", "Indicados"], ["nivel", "Maior nível"], ["idade", "Mais novos"], ["vitorias", "Mais vitórias"]]
+## Quantas linhas a mais o jogador pediu além das primeiras 80.
+var _more := 0
+const PAGE := 80
 
 
 func setup(p: Dictionary) -> void:
@@ -36,23 +43,48 @@ func refresh() -> void:
 		_scout_finds(w, c)
 	c.add_child(UIKit.segment([["amador", "Amadores"], ["profissional", "Profissionais"], ["veterano", "Veteranos"]], _stage, func(k: String):
 		_stage = k
+		_more = 0
 		refresh()))
 	var home := w.user_team().nation
 	var filters := UIKit.hbox(UITokens.S1)
-	filters.add_child(PickSheet.button(Matchmaker.division_title(_div) if _div != "" else "Todas as categorias", func():
+	filters.add_child(PickSheet.button(Matchmaker.division_title(_div) if _div != "" else "Categorias", func():
 		PickSheet.divisions("Todas", _div, func(k: String):
 			_div = k
+			_more = 0
 			refresh()), _div != "", "Categoria"))
-	filters.add_child(PickSheet.button(DataDB.nation_name(home) if _from != "" else "Todos os países", func():
+	filters.add_child(PickSheet.button(DataDB.nation_name(home) if _from != "" else "Países", func():
 		PickSheet.open("País", [["", "Todos os países"], ["terra", DataDB.nation_name(home)]], _from, func(k: String):
 			_from = k
+			_more = 0
 			refresh()), _from != "", "País"))
+	var sort_name := "Indicados"
+	for it: Array in SORTS:
+		if String(it[0]) == _sort:
+			sort_name = String(it[1])
+	filters.add_child(PickSheet.button(sort_name, func():
+		PickSheet.open("Ordem", SORTS, _sort, func(k: String):
+			_sort = k
+			_more = 0
+			refresh()), _sort != "", "Ordem"))
 	c.add_child(filters)
 	var y := w.year()
 	var m := w.month()
 	var lst: Array = w.fighters.values().filter(func(f: Fighter) -> bool:
 		return not f.retired and f.team_id < 0 and f.stage(y, m) == _stage and (_div == "" or f.division == _div) and (_from == "" or f.nation == home))
 	Scouting.sort_market(w, lst)
+	match _sort:
+		"nivel":
+			lst.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.rating > b.rating or (a.rating == b.rating and a.id < b.id))
+		"idade":
+			lst.sort_custom(func(a: Fighter, b: Fighter) -> bool:
+				var aa := w.age_of(a)
+				var ab := w.age_of(b)
+				return aa < ab or (aa == ab and a.rating > b.rating))
+		"vitorias":
+			lst.sort_custom(func(a: Fighter, b: Fighter) -> bool:
+				var wa := int(a.record.get("w", 0))
+				var wb := int(b.record.get("w", 0))
+				return wa > wb or (wa == wb and a.rating > b.rating))
 	screen_subtitle = Fmt.plural(lst.size(), "livre", "livres")
 	UIManager.refresh_chrome()
 	if lst.is_empty():
@@ -60,15 +92,31 @@ func refresh() -> void:
 		return
 	# A lista é comprida: as primeiras linhas saem na hora e o resto chega nos quadros seguintes
 	# (inteira de uma vez só quando a tela volta já rolada lá para baixo).
-	var rows := UIKit.vbox(c.get_theme_constant(&"separation"))
+	# 4.30: em tela larga (PC e tablet) a lista vira grade de duas colunas. Em uma coluna só, o
+	# monitor mostrava três nomes por vez.
+	var rows := UIKit.list_box(content_width(), c.get_theme_constant(&"separation"))
+	var cols := (rows as GridContainer).columns if rows is GridContainer else 1
 	c.add_child(rows)
 	var deep := int(get_meta(&"scroll_y", 0)) > 400
-	UIKit.fill_rows(rows, mini(lst.size(), 80), func(i: int) -> Control:
+	var shown := mini(lst.size(), PAGE + _more)
+	UIKit.fill_rows(rows, shown, func(i: int) -> Control:
 		var f: Fighter = lst[i]
 		var p := Signing.chance(w, f, 0.2, 5, 0.0, 0.5 if not f.is_pro() else 0.0)
 		# Quem tende a aceitar aparece em verde; a chance exata fica na proposta.
 		var line := "%s · %d anos · %s" % [Matchmaker.division_short(f.division), w.age_of(f), FightKit.record_detail(f).split(" · ")[0]]
-		return FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": f.id}), line, UIColors.GREEN if p >= 0.5 else Color(0, 0, 0, 0), "", FightKit.potential_stars(w, f)), 80 if deep else 12)
+		return FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": f.id}), line, UIColors.GREEN if p >= 0.5 else Color(0, 0, 0, 0), "", FightKit.potential_stars(w, f)), shown if deep or _more > 0 else 12 * cols)
+	# A lista parava em 80 sem dizer nada: agora diz quantos faltam e deixa trazer o resto.
+	if lst.size() > shown:
+		var rest := lst.size() - shown
+		c.add_child(UIKit.label(I18n.t("Mostrando %d de %d.") % [shown, lst.size()], "Meta"))
+		c.add_child(UIKit.button(I18n.t("Mostrar mais %d") % mini(rest, PAGE), "GhostButton", func():
+			var sc := scroll()
+			var keep := sc.scroll_vertical if sc != null else 0
+			_more += PAGE
+			set_meta(&"scroll_y", keep)
+			refresh()
+			if sc != null:
+				sc.set_deferred(&"scroll_vertical", keep)))
 	TutorialKit.tip(self, "market")
 
 

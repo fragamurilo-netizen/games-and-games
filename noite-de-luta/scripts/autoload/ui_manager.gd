@@ -130,6 +130,21 @@ func register_main(m: Node) -> void:
 	# uma a uma, cada tela relia os mesmos kits e a preparação levava quase três vezes mais.
 	# Começa depois do primeiro quadro: o menu compila antes, sem esperar.
 	get_tree().process_frame.connect(_warm_step)
+	if not GameManager.save_failed.is_connected(_on_save_failed):
+		GameManager.save_failed.connect(_on_save_failed)
+
+
+var _save_warn_at := -1000000
+
+
+## A carreira não foi para o disco (quase sempre falta de espaço): o jogador precisa saber, senão
+## fecha o jogo achando que está salvo. No máximo um aviso por minuto.
+func _on_save_failed() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _save_warn_at < 60000:
+		return
+	_save_warn_at = now
+	toast(I18n.t("Não deu para salvar a carreira. Veja se o aparelho tem espaço livre."), UIColors.RED)
 
 
 func _warm_step() -> void:
@@ -170,7 +185,8 @@ func tabs() -> Array:
 	return TABS_BY_ROLE.get(role, TABS_BY_ROLE["empresario"])
 
 
-func _instance(name: String, params: Dictionary) -> BaseScreen:
+## Nome de verdade da tela (o papel da carreira troca algumas) e o script que a monta.
+func _resolve(name: String, params: Dictionary) -> Array:
 	var real := name
 	if GameManager.has_career():
 		real = String((ROLE_SCREENS.get(GameManager.world.role, {}) as Dictionary).get(name, name))
@@ -179,6 +195,110 @@ func _instance(name: String, params: Dictionary) -> BaseScreen:
 	var dedicated: bool = pc != null and pc.has_screen(real, params)
 	if dedicated:
 		path = pc.screen_path(real)
+	return [real, path, dedicated]
+
+
+# ---------------------------------------------------------------------------
+# Telas que demoram a abrir
+# ---------------------------------------------------------------------------
+
+## Telas que montam a luta 3D: corpos, arena e shaders levam alguns segundos na primeira vez.
+const HEAVY_SCREENS := ["fight", "boxing_fight", "replay"]
+## Uma tela está abrindo atrás do aviso: outro toque não abre a segunda.
+var _opening := false
+var _heavy_seen := false
+
+
+## O jogo de verdade (não as ferramentas, que montam a raiz à mão e contam com a troca na hora).
+func _in_game() -> bool:
+	return main != null and is_instance_valid(main) and DisplayServer.get_name() != "headless" and get_tree().current_scene == main
+
+
+## A tela pede espera com aviso: monta a luta 3D, ou o script dela ainda está sendo compilado em
+## segundo plano (logo depois da abertura) e carregá-lo agora travaria a tela sem dizer nada.
+func _must_wait(name: String, params: Dictionary) -> bool:
+	if _opening or not _in_game() or not SCREENS.has(name):
+		return false
+	var got := _resolve(name, params)
+	if _warm_state == 1 and not _script_cache.has(got[1]):
+		return true
+	return _heavy(String(got[0]), params)
+
+
+func _heavy(real: String, params: Dictionary) -> bool:
+	if real not in HEAVY_SCREENS or AppSettings.no_rigs:
+		return false
+	# Luta já simulada (só o resultado) ou vista em 2D abre na hora.
+	if bool(params.get("fresh", false)):
+		return false
+	return String(params.get("view", AppSettings.fight_view)) != "2d"
+
+
+func _open_later(name: String, params: Dictionary, open: Callable) -> void:
+	_opening = true
+	var heavy := _heavy(String(_resolve(name, params)[0]), params)
+	var veil: Control = null
+	if heavy:
+		veil = _veil(I18n.t("Preparando o ringue…" if name == "boxing_fight" else "Preparando o octógono…"),
+			"" if _heavy_seen else I18n.t("A primeira luta depois de abrir o jogo demora um pouco mais."))
+		_heavy_seen = true
+	else:
+		await busy(I18n.t("Carregando…"))
+	# Dois quadros: o aviso precisa estar desenhado antes de a tela travar na montagem.
+	for i in 2:
+		await get_tree().process_frame
+	await screens_ready()
+	open.call(name, params)
+	if veil == null:
+		busy_done()
+	else:
+		# A luta desenha o primeiro quadro (o mais caro) ainda atrás do aviso.
+		for i in 2:
+			await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+		if is_instance_valid(veil):
+			var tw := veil.create_tween()
+			tw.tween_property(veil, "modulate:a", 0.0, 0.16)
+			tw.tween_callback(veil.queue_free)
+	_opening = false
+
+
+## Cortina de carregamento da luta: cobre a tela inteira, segura o toque e diz o que está vindo.
+func _veil(text: String, hint: String) -> Control:
+	var layer := ColorRect.new()
+	layer.color = Color("#0B0B0D")
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	var holder := CenterContainer.new()
+	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var v := UIKit.vbox(UITokens.S2)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.custom_minimum_size.x = 420
+	var sp := Spinner.new()
+	sp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(sp)
+	var l := UIKit.label(text, "Section")
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_color_override(&"font_color", Color.WHITE)
+	v.add_child(l)
+	if hint != "":
+		var hl := UIKit.label(hint, "Small", true)
+		hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		hl.add_theme_color_override(&"font_color", Color(1, 1, 1, 0.62))
+		v.add_child(hl)
+	holder.add_child(v)
+	layer.add_child(holder)
+	main.modal_host.add_child(layer)
+	return layer
+
+
+func _instance(name: String, params: Dictionary) -> BaseScreen:
+	var got := _resolve(name, params)
+	var real: String = got[0]
+	var path: String = got[1]
+	var dedicated: bool = got[2]
+	var pc: Node = main.get("desktop") if main != null else null
 	if not _script_cache.has(path):
 		# Já compilada pelo aquecimento (ou compila agora; se o aquecimento estiver nela, espera ele).
 		_script_cache[path] = load(path)
@@ -200,6 +320,13 @@ func _instance(name: String, params: Dictionary) -> BaseScreen:
 ## Abre uma tela do zero. Área (Início, Elenco...): recomeça a pilha dela. Fora das áreas
 ## (menu, boas-vindas, nova carreira): descarta todas as pilhas.
 func goto(name: String, params: Dictionary = {}) -> void:
+	if _must_wait(name, params):
+		_open_later(name, params, _goto_now)
+		return
+	_goto_now(name, params)
+
+
+func _goto_now(name: String, params: Dictionary = {}) -> void:
 	nav_frame = Engine.get_process_frames()
 	close_all_modals()
 	if name in tabs():
@@ -320,6 +447,13 @@ func _free_stack(a: String) -> void:
 
 ## Empilha uma tela (perfil, negociação...). "Voltar" retorna à anterior.
 func push(name: String, params: Dictionary = {}) -> void:
+	if _must_wait(name, params):
+		_open_later(name, params, _push_now)
+		return
+	_push_now(name, params)
+
+
+func _push_now(name: String, params: Dictionary = {}) -> void:
 	nav_frame = Engine.get_process_frames()
 	if name == "fighter" and params.has("id"):
 		var fid := int(params["id"])
@@ -341,6 +475,13 @@ func push(name: String, params: Dictionary = {}) -> void:
 
 ## Substitui a tela do topo (fluxos lineares: pré-jogo → partida → resultados).
 func replace(name: String, params: Dictionary = {}) -> void:
+	if _must_wait(name, params):
+		_open_later(name, params, _replace_now)
+		return
+	_replace_now(name, params)
+
+
+func _replace_now(name: String, params: Dictionary = {}) -> void:
 	nav_frame = Engine.get_process_frames()
 	close_all_modals()
 	var cur := current()
@@ -464,7 +605,7 @@ func restyle() -> void:
 		goto(a if a in tabs() else "hub")
 	else:
 		goto("menu")
-	push("settings")
+	push("settings", {"tab": "tela"})
 
 
 func _apply_chrome(screen: BaseScreen) -> void:
@@ -489,6 +630,17 @@ func _redraw_tree(n: Node) -> void:
 		_redraw_tree(c)
 
 
+## A tela é uma luta da carreira, do jogador, que ainda não terminou.
+func _live_fight(screen: BaseScreen) -> bool:
+	if screen == null or screen.screen_name != "fight" or not GameManager.has_career():
+		return false
+	var p: Dictionary = screen.params
+	if p.has("exhibition") or bool(p.get("spectator", false)) or bool(p.get("fresh", false)):
+		return false
+	var b: Bout = GameManager.world.bout(int(p.get("bout", -1)))
+	return b != null and b.status != "feita"
+
+
 ## Botão voltar do Android / Esc.
 var _back_quit_at := -100000
 
@@ -496,10 +648,15 @@ var _back_quit_at := -100000
 func handle_back() -> void:
 	# 3.45: durante a virada da semana (conta em outra thread) o voltar não troca de tela: a tela
 	# nova leria o mundo no meio da conta.
-	if GameManager.turning or is_instance_valid(_busy):
+	if GameManager.turning or is_instance_valid(_busy) or _opening:
 		return
 	var editor := current()
 	if not has_modal() and editor != null and editor.has_method(&"editor_back") and editor.call(&"editor_back"):
+		return
+	# Luta de carreira do jogador ainda em andamento: sair deixava a luta marcada, e dava para
+	# refazê-la com outro plano. (O aviso que existia mais abaixo nunca chegava a aparecer.)
+	if not has_modal() and _live_fight(editor):
+		toast(I18n.t("A luta está em andamento."))
 		return
 	if back():
 		return
@@ -735,6 +892,11 @@ func _release_modal(layer: Control) -> void:
 			prior.grab_focus()
 
 ## O diálogo que está por cima, para quem precisa saber quando ele fecha.
+## A janela ainda está aberta (fechar tira da lista na hora; o nó some depois da animação).
+func modal_open(m: Control) -> bool:
+	return m != null and _modals.has(m)
+
+
 func top_modal() -> Control:
 	return _modals.back() if not _modals.is_empty() else null
 
@@ -797,11 +959,11 @@ func dialog(title: String, body: String, buttons: Array) -> void:
 	show_modal(v)
 
 
-func confirm(title: String, body: String, yes_text: String, cb: Callable) -> void:
-	# Ações que destroem algo (apagar, demitir, vender...) ganham o botão vermelho.
-	var danger := false
-	for word in ["Apagar", "Excluir", "Remover", "Demitir", "Dispensar", "Rescindir", "Sair"]:
-		if yes_text.begins_with(word):
+func confirm(title: String, body: String, yes_text: String, cb: Callable, danger: bool = false) -> void:
+	# Ações que destroem algo (apagar, demitir, vender...) ganham o botão vermelho. Vale para o
+	# texto em português e para o já traduzido; `danger` marca à mão o que a lista não pega.
+	for word in ["Apagar", "Excluir", "Remover", "Demitir", "Dispensar", "Rescindir", "Sair", "Encerrar", "Recusar", "Liberar", "Desistir"]:
+		if yes_text.begins_with(word) or yes_text.begins_with(I18n.t(word)):
 			danger = true
 	dialog(title, body, [{"text": yes_text, "style": "DangerButton" if danger else "PrimaryButton", "cb": cb}, {"text": "Cancelar", "style": "GhostButton"}])
 
@@ -868,7 +1030,7 @@ func toast(text: String, color: Color = UIColors.TEXT) -> void:
 	main.place_toasts()
 	main.toast_host.add_child(p)
 	main.toast_host.move_child(p, 0)
-	if (good or bad) and OS.has_feature("mobile") and not AppSettings.reduce_motion:
+	if (good or bad) and OS.has_feature("mobile") and AppSettings.vibration and not AppSettings.reduce_motion:
 		Input.vibrate_handheld(18 if good else 40)
 	p.modulate.a = 0.0
 	var tw := p.create_tween()
@@ -974,11 +1136,15 @@ var _busy_label: Label
 var busy_tapped := false
 
 
-func busy(text: String, hint: String = "") -> void:
+## Com `key`, o aviso ganha uma barra que anda pelo tempo que essa mesma espera levou da última
+## vez neste aparelho (criar o mundo, abrir a carreira): dá para ver quanto falta.
+func busy(text: String, hint: String = "", key: String = "") -> void:
 	busy_done()
 	busy_tapped = false
 	if main == null or DisplayServer.get_name() == "headless":
 		return
+	_busy_key = key
+	_busy_at = Time.get_ticks_msec()
 	# Fundo escurecido (segura o toque) e, no meio, o aviso com o arco dourado girando.
 	var layer := ColorRect.new()
 	layer.color = Color(UIColors.BG, 0.78)
@@ -1004,6 +1170,10 @@ func busy(text: String, hint: String = "") -> void:
 		layer.gui_input.connect(func(ev: InputEvent):
 			if (ev is InputEventMouseButton or ev is InputEventScreenTouch) and ev.is_pressed():
 				busy_tapped = true)
+	if key != "":
+		var bar := WaitBar.new()
+		bar.expect = _wait_expect(key)
+		v.add_child(bar)
 	var box := PanelContainer.new()
 	box.theme_type_variation = "Popover"
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1056,8 +1226,55 @@ func busy_text(text: String) -> void:
 func busy_done() -> void:
 	if is_instance_valid(_busy):
 		_busy.queue_free()
+		if _busy_key != "":
+			_wait_store(_busy_key, Time.get_ticks_msec() - _busy_at)
 	_busy = null
 	_busy_label = null
+	_busy_key = ""
+
+
+var _busy_key := ""
+var _busy_at := 0
+## Quanto cada espera levou da última vez (ms), por chave. Arquivo à parte das opções.
+const WAIT_MEMO := "user://esperas.cfg"
+const WAIT_DEFAULT := {"criar": 22000.0, "abrir": 1500.0, "elencos": 6000.0}
+
+
+func _wait_expect(key: String) -> float:
+	var cfg := ConfigFile.new()
+	var base := float(WAIT_DEFAULT.get(key, 4000.0))
+	if cfg.load(WAIT_MEMO) == OK:
+		base = float(cfg.get_value("ms", key, base))
+	return clampf(base, 400.0, 120000.0)
+
+
+func _wait_store(key: String, ms: int) -> void:
+	if ms < 200:
+		return
+	var cfg := ConfigFile.new()
+	cfg.load(WAIT_MEMO)
+	cfg.set_value("ms", key, ms)
+	cfg.save(WAIT_MEMO)
+
+
+## Barra de espera: anda pelo tempo previsto e desacelera perto do fim, sem nunca encostar.
+class WaitBar extends Control:
+	var expect := 4000.0
+	var _t0 := Time.get_ticks_msec()
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(0, 6)
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _process(_delta: float) -> void:
+		queue_redraw()
+
+	func _draw() -> void:
+		var k := float(Time.get_ticks_msec() - _t0) / expect
+		var p := k * 0.9 if k < 1.0 else 0.9 + 0.09 * (1.0 - exp(-(k - 1.0) * 1.5))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(UIColors.TEXT, 0.14))
+		draw_rect(Rect2(Vector2.ZERO, Vector2(size.x * p, size.y)), UIColors.L_RED)
 
 
 ## Aviso de comemoração (meta cumprida, conquista): ícone, título e uma linha, com filete

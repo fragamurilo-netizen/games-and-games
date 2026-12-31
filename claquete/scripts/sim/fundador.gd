@@ -100,6 +100,7 @@ static func comecar(m: Mundo, op: Dictionary, migrar := false) -> void:
 	var d := opcoes(e.pais, m.ano())
 	d.sala = false
 	d.merge(op.duplicate(true), true)
+	d.erase("regras")
 	d.id = ID
 	d.idade = clampi(int(d.idade), 18, 90)
 	d.nasc = m.ano() - d.idade

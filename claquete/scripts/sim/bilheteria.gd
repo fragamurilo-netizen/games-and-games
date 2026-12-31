@@ -380,6 +380,8 @@ static func semana(m: Mundo, f: Dictionary) -> float:
 		ingressos += sala.ingressos
 		sessoes += sala.sessoes
 		var parte := Exibicao.repasse(iso, casa, int(f.cartaz_semana), m.ano_f())
+		var regra := Regras.f(m, "salas")
+		if regra != 1.0: parte = minf(parte * regra, 0.92 if iso == casa else 0.52)
 		repasse += sala.bruta * parte
 		exibidor += sala.bruta * (0.95 - parte if iso == casa else 0.45)
 		locais[iso] = [sala.sessoes, sala.ingressos, sala.bruta]

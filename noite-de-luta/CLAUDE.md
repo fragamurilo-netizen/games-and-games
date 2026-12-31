@@ -80,6 +80,22 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 4.30.0 (código 293)
+
+Rodada 259 do HANDOFF, segunda leva da interface. Metas da Temporada com anel e selos (`SeasonKit._goal_card`),
+Proposta de luta com bolsa, bônus e chance em números grandes, recusa de proposta que pede confirmação, Mercado e
+Elencos em grade de duas colunas na tela larga (`UIKit.list_box`: use em toda lista nova que apareça no PC). O que
+cada tela já recebeu e o que falta está em `docs/INTERFACE_TELAS.md`; refaça as fotos com
+`tools/todas_telas_runner.gd` antes e depois de mexer numa tela.
+
+## O que entrou na 4.26.0 (código 289)
+
+Rodada 255 do HANDOFF. A entrada do jogo deixou de ser uma imagem parada: `override.cfg` troca os autoloads por um
+script vazio e `scripts/boot/boot.gd` compila o jogo numa thread com a abertura e uma barra na tela. **Autoload novo ou
+renomeado precisa entrar em `REAL` (boot.gd) e no `override.cfg`.** O editor não lê `override.cfg`; as ferramentas leem e
+trocam os scripts na hora. Medir: `-- --sonda-entrada`. Esperas com aviso no `UIManager` (`HEAVY_SCREENS`, `busy` com
+chave), Opções em abas (`settings_screen.gd`, `flat` no PC), Mercado com ordem. Prova: `tools/interface_426_runner.gd`.
+
 ## O que entrou na 4.25.0 (código 288)
 
 Rodada 254 do HANDOFF. Trilha nova e som da luta com instrumentos gravados do banco FluidR3_GM (MIT): `tools/audio/`

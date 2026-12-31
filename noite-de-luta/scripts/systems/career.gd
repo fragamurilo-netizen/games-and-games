@@ -54,6 +54,7 @@ static func new_career(team_name: String, short: String, nation: String, city: S
 	Tutorial.start(w, true)
 	Season.ensure(w)
 	History.post_briefing(w)
+	WorldGenerator.stage = 6
 	open_houses(w)
 	return w
 

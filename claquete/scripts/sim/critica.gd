@@ -12,7 +12,7 @@ static func avaliar(m: Mundo, f: Dictionary) -> void:
 	var final: Array = Producao.FINAIS[f.corte.final]
 	if not f.has("sorte_critica"): f.sorte_critica = m.rng.randfn(0, 3.0)
 	if not f.has("sorte_publico"): f.sorte_publico = m.rng.randfn(0, 3.0)
-	var base_c: float = f.qualidade + float(g.critica) + (f.partes.original - 52.0) * 0.17 + (50.0 - f.tom) * 0.03 + f.aj_critica + final[1] + float(fm.critica) * (1.0 if m.ano() > 1968 or f.formato != "pb" else 0.0) + f.sorte_critica
+	var base_c: float = f.qualidade + float(g.critica) + (f.partes.original - 52.0) * 0.17 + (50.0 - f.tom) * 0.03 + f.aj_critica + final[1] + float(fm.critica) * (1.0 if m.ano() > 1968 or f.formato != "pb" else 0.0) + f.sorte_critica + float(Regras.v(m, "critica"))
 	var base_p: float = f.qualidade + 8.5 + (f.partes.comercial - 50.0) * 0.17 + (f.comp.efeitos - 60.0) * 0.06 + f.aj_publico + final[2] + f.sorte_publico
 	if f.formato == "mudo" and m.ano() >= 1930: base_p -= 9.0
 	f.base_critica = base_c

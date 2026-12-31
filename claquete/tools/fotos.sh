@@ -20,5 +20,12 @@ for ((i = 0; i < ${#TELAS[@]}; i += 20)); do
   # shellcheck disable=SC2086
   xvfb-run -a -s "-screen 0 1600x900x24" timeout "${LIM:-360}" godot --path . --audio-driver Dummy --rendering-driver opengl3 --resolution 1600x900 -- --tool=cena --o=jogo --vaga="$VAGA" ${CLARO:+--claro} $INICIO --semanas=70 "--lista=$grupo" --saida="$out" >> "$log" 2>&1 || cod=$?
 done
+# A campanha e o tutorial vivem fora da partida comum: cabine, sessão, lata, missão, manual, nova carreira e guia.
+if [[ $LISTA == "$PADRAO" ]]; then
+  for v in "sala --feitas=1" "sessao --lata=fila" "lata --lata=rolo" "missao --lata=set" "manual" "nova" "guia --lugar=1"; do
+    # shellcheck disable=SC2086
+    xvfb-run -a -s "-screen 0 1600x900x24" timeout "${LIM:-360}" godot --path . --audio-driver Dummy --rendering-driver opengl3 --resolution 1600x900 -- --tool=cena --o=campanha ${CLARO:+--claro} --ver=$v "--nome=campanha-${v%% *}" --saida="$out" >> "$log" 2>&1 || cod=$?
+  done
+fi
 grep -E '^foto|^aviso|sem filme|SCRIPT ERROR|Parse Error|^ERROR:|^ +at: .*res:' "$log" | awk '!v[$0]++'
 if [[ $cod -ne 0 ]] || grep -qE 'SCRIPT ERROR|Parse Error|^ERROR:' "$log"; then echo "FOTOS COM ERRO (saída $cod)"; exit 1; fi

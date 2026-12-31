@@ -20,7 +20,7 @@ func refresh() -> void:
 	if lot.is_empty():
 		c.add_child(UIKit.state_block("empty", "Estas propostas não valem mais"))
 		return
-	var f := w.fighter(int(lot[0]["fighter"]))
+	var f := w.fighter(int((lot[0] as Dictionary).get("fighter", -1)))
 	if f == null:
 		c.add_child(UIKit.state_block("empty", "Propostas sem atleta disponível"))
 		return
@@ -36,11 +36,13 @@ func refresh() -> void:
 	var foot := footer()
 	var row := UIKit.hbox(UITokens.S1)
 	var no := UIKit.button("Recusar todas", "GhostButton", func():
-		for o: Dictionary in lot:
-			w.offers.erase(o)
-		GameManager.save_now()
-		UIManager.toast("Propostas recusadas.")
-		UIManager.back())
+		# 4.30: recusar não tem volta, então pede um segundo toque, como na proposta e na caixa.
+		UIManager.confirm("Recusar todas as propostas?", f.display_name(), "Recusar todas", func():
+			for o: Dictionary in lot:
+				w.offers.erase(o)
+			GameManager.save_now()
+			UIManager.toast("Propostas recusadas.")
+			UIManager.back(), true))
 	no.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(no)
 	if f.is_pro():
