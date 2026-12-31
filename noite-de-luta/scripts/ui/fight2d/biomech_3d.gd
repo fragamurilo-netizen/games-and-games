@@ -29,6 +29,9 @@ const TURN_OUT := 88.0
 const BEHIND := 0.80
 const ACROSS := 0.74
 const ABOVE := 0.84
+## Até onde a cabeça vira em relação ao peito, em graus: a partir de `EASY` o pescoço resiste e não passa de `MOST`.
+const NECK_EASY := 58.0
+const NECK_MOST := 80.0
 
 ## Altura da ponta do pé, em U, abaixo da qual ele está na lona.
 const GROUNDED := 0.075
@@ -156,6 +159,21 @@ static func elbow(inv: Basis, sh: Vector3, wr: Vector3, pole: Vector3, a: float,
 				pick = turn
 		step *= 0.5
 	return way.rotated(line, pick)
+
+
+## A cabeça que virou mais do que o pescoço deixa volta para o lado do peito. O golpe que gira o tronco leva o rosto
+## junto em vez de o deixar olhando por cima do ombro. As duas bases têm a frente em X e o alto em Y.
+static func nape(chest: Basis, skull: Basis) -> Basis:
+	var ahead := chest.x.slide(skull.y)
+	if ahead.length_squared() < 0.04:
+		return skull
+	var turn := ahead.normalized().signed_angle_to(skull.x, skull.y)
+	var easy := deg_to_rad(NECK_EASY)
+	if absf(turn) <= easy:
+		return skull
+	var room := deg_to_rad(NECK_MOST - NECK_EASY)
+	var most := easy + room * (1.0 - exp(-(absf(turn) - easy) / room))
+	return Basis(skull.y.normalized(), signf(turn) * (most - absf(turn))) * skull
 
 
 ## Um pé: preso na lona, no meio de um passo ou solto (chute, chão, queda).

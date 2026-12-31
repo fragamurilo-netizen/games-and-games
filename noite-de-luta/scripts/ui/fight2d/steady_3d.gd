@@ -879,7 +879,12 @@ static func _apply(f: Dictionary, body: Human3D, back: Transform3D, raw: PackedV
 	# A cabeça acompanha o peito quando ele gira muito (a meia-volta): sem isso ela olhava para trás durante o giro.
 	var head_turn := qc * tc.basis.get_rotation_quaternion().inverse()
 	var much := smoothstep(deg_to_rad(15.0), deg_to_rad(40.0), head_turn.get_angle())
-	body.pose_block(Body3D.B_HEAD, p[HEAD], Basis(Quaternion.IDENTITY.slerp(head_turn, much) * th.basis.get_rotation_quaternion()), th.basis.get_scale())
+	var skull := Basis(Quaternion.IDENTITY.slerp(head_turn, much) * th.basis.get_rotation_quaternion())
+	if Biomech.on:
+		skull = Biomech.nape(Basis(qc), skull)
+	body.pose_block(Body3D.B_HEAD, p[HEAD], skull, th.basis.get_scale())
+	if f.has("frame_face"):
+		f.frame_face = skull.x
 	for s in 2:
 		for arm: bool in [true, false]:
 			var first := Body3D.side_bone(s, Body3D.P_UARM if arm else Body3D.P_THIGH)

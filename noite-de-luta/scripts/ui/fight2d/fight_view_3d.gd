@@ -2945,6 +2945,7 @@ func _stage_cast() -> void:
 
 ## Desligado só pelas provas que comparam o antes e o depois.
 var apart := true
+var _landed := 0.0
 
 
 ## O que ainda se cruzou depois das duas poses prontas se separa aqui. No chão a conta é de `mat_3d.gd`.
@@ -2952,9 +2953,14 @@ func _part_bodies() -> void:
 	var act := String(brain._act.get("type", "")) if not brain.in_replay() else String(brain.motion_cue().get("type", ""))
 	var close := String(brain.st.get("pos", "solto")) != "solto" or act in ["queda", "clinch"]
 	# Na queda a conta vale até as costas encostarem na lona; depois a pose do chão assume.
-	var amount := 1.0 - smoothstep(0.0, 1.0, _floor.weight)
+	var amount := 1.0 - smoothstep(0.55, 1.0, _floor.weight)
 	if act == "queda":
-		amount = maxf(amount, 1.0 - smoothstep(0.80, 1.0, float((brain.motion_cue() if brain.in_replay() else brain._act).get("p", 0.0))))
+		amount = 1.0
+		_landed = 1.0
+	else:
+		# Com os dois já na lona a separação sai aos poucos: largar de uma vez jogava a coxa para dentro do peito.
+		_landed = 0.0 if not brain.in_replay() and String(brain.st.get("pos", "solto")) != "chao" else move_toward(_landed, 0.0, _dt / 0.7)
+		amount = maxf(amount, smoothstep(0.0, 1.0, _landed))
 	var fence := Vector2.ZERO if brain.ring else Vector2(brain.bounds + 0.50, 24.0 if brain._circle else float(brain.cage_sides))
 	var taped := brain.in_replay() and brain.capture_tape.size() == 2 and (brain.capture_tape[0] as Array).size() > 7
 	if (Apart.play(_figs, [brain.capture_tape[0][7], brain.capture_tape[1][7]]) if taped else Apart.solve(_figs, amount, close, _dt, _tick, fence)) == 0:
@@ -2979,7 +2985,7 @@ func _steady_bodies(corner: bool) -> void:
 	var cue := brain.motion_cue() if _figs.size() == 2 else {}
 	var held := String(cue.get("pos", "solto")) != "solto" or String(cue.get("type", "")) in ["queda", "clinch"]
 	# No chão e no clinch o próprio encaixe já deixou os braços dentro do que a junta permite, sem entrar no outro corpo.
-	var locked := maxf(_floor.weight, _tie.weight) > 0.6
+	var locked := maxf(_floor.weight, _tie.weight) > 0.97
 	for i in _figs.size():
 		var f: Dictionary = _figs[i]
 		f.locked = locked

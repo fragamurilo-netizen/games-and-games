@@ -287,7 +287,7 @@ func _measure(st: FightStage2D, view: FightView3D, i: int, ctx: String, p: Packe
 		var over := maxf(0.0, maxf(h.w - 100.0, -h.w - 100.0))
 		_add(ctx, "cotovelo", 100.0 if over > 0.0 else 0.0)
 		if over > 0.0:
-			_bad(ctx, "cotovelo", 1.0 + over / 50.0, real, i, "braço %d: úmero girado %.0f graus, braço em %.2f %.2f %.2f (%s p%.2f)" % [s, h.w, h.x, h.y, h.z, act, float(st._act.get("p", 0.0))])
+			_bad(ctx, "cotovelo", 1.0 + over / 50.0, real, i, "braço %d: úmero girado %.0f graus, dobra %.0f, braço em %.2f %.2f %.2f (%s p%.2f)" % [s, h.w, rad_to_deg((p[EL + s] - p[SH + s]).angle_to(p[WR + s] - p[EL + s])), h.x, h.y, h.z, act, float(st._act.get("p", 0.0))])
 		var odd := h.x < -0.86 or (h.x < -0.45 and h.y > 0.25) or h.z < -0.80
 		_add(ctx, "ombro", 100.0 if odd else 0.0)
 		if odd:
