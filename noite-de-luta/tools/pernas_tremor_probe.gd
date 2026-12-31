@@ -198,7 +198,7 @@ func _run() -> void:
 							if int(since[i][n]) <= 3:
 								shakes[key] = int(shakes.get(key, 0)) + 1
 								if ctx == "guarda":
-									shake_list.append([minf(a.length(), b.length()), real, i, PARTS[n % 3], String(act.get("type", "-")), float(view._capture._firm[i])])
+									shake_list.append([minf(a.length(), b.length()), real, i, PARTS[n % 3], String(act.get("type", "-")), float(view._capture._firm[i]), int(view._capture._walk[i]._swing), float(view._capture._walk[i]._phase), float(view._capture._walk[i]._idle), n])
 							since[i][n] = 0
 							row[1] = int(row[1]) + 1
 							row[2] = float(row[2]) + minf(a.length(), b.length())
@@ -247,6 +247,21 @@ func _run() -> void:
 		for row: Array in shake_list:
 			by_act[row[4]] = int(by_act.get(row[4], 0)) + 1
 		print("  tremidas na guarda por ato: ", by_act)
+		# Onde a tremida acontece: com um pé no ar (e se é na perna do passo), logo depois do pouso ou parado.
+		var fly := 0
+		var land := 0
+		var still := 0
+		var same := 0
+		for row: Array in shake_list:
+			if int(row[6]) >= 0:
+				fly += 1
+				if int(row[9]) / 3 == int(row[6]):
+					same += 1
+			elif float(row[8]) < 0.12:
+				land += 1
+			else:
+				still += 1
+		print("  tremidas: %d com um pé no ar (%d na perna do passo), %d até 0,12 s depois do pouso, %d parado" % [fly, same, land, still])
 		for row: Array in shake_list.slice(0, 14):
 			print("   %.1f cm  %.2f s  %s  %s  ato %s  firme %.2f" % [float(row[0]), float(row[1]), "AB"[int(row[2])], String(row[3]), String(row[4]), float(row[5])])
 	print("pernas_tremor_probe: %s" % ("ok" if fails == 0 else "passos acima do teto"))

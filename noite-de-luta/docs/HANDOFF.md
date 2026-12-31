@@ -16,7 +16,7 @@ Pedido do dono, depois de ver os vídeos dos estilos: "Movimento mais natural, p
 - **Medidas** em quatro lutas (três pares do elenco e um gerado): passos por segundo de 2,7 a 3,9 para 1,7 a 2,5; pé no ar de 0,10 a 0,14 s para 0,18 a 0,22 s; passos de até 7 quadros de 36% a 76% para 5% a 30%; pé apoiado escorregando de 8% a 12% para 6% a 8% dos quadros.
 - Prova nova na Action: `pernas-tremor` (`--teto=2.6`).
 - **Prova do uppercut** (`striking_arc_probe`, "Subida do uppercut 3D"): media a mão contra a cabeça num único começo de cena e passava na main por 0,003 (0,423 para um mínimo de 0,42). O corpo sobe junto com o golpe, então a medida depende do passo em que o atleta está: em sete começos a main ia de 0,27 a 0,50 e reprovaria em cinco. Agora a prova pede que a mão suba 0,34 na cena (vai de 0,36 a 0,60, antes e depois) e 0,20 contra a cabeça.
-- **Ficou:** os passinhos da finta e do balanço (pernas no desenho do palco) e um vai e volta de até 2 cm no joelho no pouso. Ninguém jogou; sem teste em aparelho.
+- **Ficou:** os passinhos da finta e do balanço (pernas no desenho do palco) e um vai e volta de 1 a 2 cm no joelho, de 0,5 a 1,1 vez por segundo. `--tremidas` mostra onde: seis em cada dez com um pé no ar, quase sempre na perna de apoio; o resto logo depois do pouso ou parado. A origem não foi achada. Ninguém jogou; sem teste em aparelho.
 ## Rodada 271 de 31/12/2026 — CagePulse MMA 4.42.0 (versionCode 305) — Reprise do nocaute sem braço esticado nem cotovelo dentro da lona
 
 Quinta leva da frente da luta 3D, sobre a 4.41.0 (noite de boxe). Detalhe: [LUTA_3D.md](LUTA_3D.md), seção "A reprise confere a fita".
