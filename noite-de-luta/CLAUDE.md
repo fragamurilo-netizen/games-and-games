@@ -80,6 +80,12 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 4.46.0 (código 309)
+
+Rodada 275 do HANDOFF. Narrador e comentarista com voz (`BroadcastBooth`), tela de confronto (`VersusCard`) e placas novas
+(`BoothGfx`). Leia `docs/TRANSMISSAO.md` antes de mexer. Fala nova: `tools/audio/locucao/falas.txt`, gravar e rodar
+`tools/cabine_probe.gd`. Os bancos `reais_*` têm sobrenomes de atletas reais e não vão para a loja.
+
 ## O que entrou na 4.45.0 (código 308)
 
 - Aba Mods em três partes (Explorar, Instalados, Criar) e editor de pacotes no jogo.

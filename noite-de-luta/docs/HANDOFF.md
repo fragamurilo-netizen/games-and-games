@@ -6,6 +6,18 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 275 de 31/12/2026 — CagePulse MMA 4.46.0 (versionCode 309) — Transmissão com narrador, comentarista e tela de confronto
+
+Pedidos do dono: "melhore muito a transmissao" e "Introduçoes oficiais tbm + isso aqui com fotos de vdd e tal, 3d ou retratos" (com imagens do UFC Undisputed 3). Como funciona, regras e limites: [TRANSMISSAO.md](TRANSMISSAO.md).
+
+- **Cabine** (`broadcast_booth.gd`): narrador e comentarista com voz em português, inglês e espanhol, 133 situações de fala e 730 sobrenomes. Seguem o que o palco mostra, da entrada ao resultado. Opção de desligar, só voz ou voz e legenda, e volume próprio.
+- **Tela de confronto** (`versus_card.gd`): os dois atletas da cabeça ao peito, em 3D, foto ou retrato, com medidas, cinturão e VS. No lugar da ficha técnica antiga, em todas as ligas e no boxe.
+- **Placas** (`booth_graphics.gd`): apresentação oficial com cartel, altura, peso e cidade; últimas lutas na chegada; knockdown e queda; placar da cabine no intervalo.
+- **Boxe:** a faixa da luta dizia "rounds de 5 minutos"; agora diz 3.
+- **Loja:** os sobrenomes reais gravados ficam fora (`edicao_loja.gd`).
+- **Medido:** voz em 34% a 39% do tempo de luta, silêncio mais longo de 12 a 20 s nas lutas da prova `cabine`.
+- **Não testado:** ninguém ouviu as vozes; sem celular e sem APK. O jogo fica 13 MB maior.
+
 ## Rodada 274 de 31/12/2026 — CagePulse MMA 4.45.0 (versionCode 308) — Mods: criar no próprio jogo, instalar de tudo e organizar
 
 Pedido do dono: "torne o sistema de mods e customizaçao bem mais completo e facil pros jogadores" (a transmissão, da mesma mensagem, é outra frente). Uso e formato: [MODS.md](MODS.md), "A aba Mods".

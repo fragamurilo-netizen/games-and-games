@@ -228,6 +228,8 @@ jobs:
       - name: CagePulse TV, retomada, Grand Prix e defesas
         run: |
           bash tools/ci_run.sh especiais res://tools/tv_specials_probe.gd
+          bash tools/ci_run.sh cabine res://tools/cabine_probe.gd -- --semente=42
+          bash tools/ci_run.sh cabine-mulheres res://tools/cabine_probe.gd -- --semente=11 --mulheres
           bash tools/ci_run.sh intervalo res://tools/design_shots.gd -- --runner=round_tv_runner
           bash tools/ci_run.sh interrupcao res://tools/design_shots.gd -- --runner=round_tv_runner --stoppage
           bash tools/ci_run.sh tela-cheia-2d res://tools/design_shots.gd -- --runner=tela_cheia_runner --view=2d --atleta
