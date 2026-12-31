@@ -35,6 +35,19 @@ const SCHOOL_LABELS := {
 	"joelhada_curva":"Joelho curvo", "joelhada_diagonal":"Joelho diagonal", "joelhada_frente":"Joelho à frente",
 	"joelhada_longa":"Joelho longo", "overhand_frente":"Over de frente", "soco_curto":"Soco curto",
 	"superman":"Superman", "uppercut_frente":"Upper à frente",
+	# 4.35: golpes que entram na página pela marca de cada atleta (estilo próprio) e não tinham nome curto.
+	"uppercut_circular":"Upper em arco", "chute_panturrilha_interno":"Pantur. dentro", "chute_baixo_resposta":"Baixo resposta",
+	"chute_frontal_salto":"Frontal salto", "chute_alto_chicote":"Alto chicote", "chute_medio_saida":"Circ. na saída",
+	"cotovelada_corpo":"Cot. no corpo", "uppercut_intercepta":"Upper encontro", "chute_baixo_passo":"Baixo c/passo",
+	"chute_baixo_externo":"Baixo por fora", "chute_panturrilha_troca":"Pantur. troca", "chute_frontal_passo":"Frontal c/passo",
+	"chute_frontal_troca":"Frontal troca", "chute_lateral_tras":"Lateral atrás", "chute_medio_troca":"Circular troca",
+	"chute_medio_pivo":"Circular pivô", "chute_alto_passo":"Alto c/passo", "chute_pergunta_frente":"Brasil. frente",
+	"joelhada_entrada":"Joelho entrada", "joelhada_coxa_interna":"Joelho p/dentro", "cotovelada_cruzada":"Cot. cruzada",
+	"cotovelada_subida":"Cot. subindo", "cotovelada_corte":"Cot. em arco", "uppercut_costela":"Upper costela",
+	"chute_baixo_dentro":"Baixo dentro", "chute_panturrilha_frente":"Pantur. frente", "chute_joelho_falso":"Frontal falso",
+	"chute_alto_troca":"Alto de troca", "joelhada_coxa_frente":"Coxa de frente", "joelhada_lateral":"Joelho lateral",
+	"cotovelada_interna":"Cot. por dentro", "cotovelada_recuo":"Cot. na saída", "chute_baixo_troca":"Baixo de troca",
+	"chute_lateral_alto":"Lateral alto", "cotovelada_passo":"Cot. em avanço",
 }
 
 var side: int
