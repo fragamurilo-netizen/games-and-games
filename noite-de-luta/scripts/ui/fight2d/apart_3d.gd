@@ -22,6 +22,7 @@ const KNEE_OVER := 0.06
 const FLOOR := [0.0, 0.20, 0.15, 0.0, 0.20, 0.15, 0.0, 0.28, 0.36, 0.12, 0.0, 0.28, 0.36, 0.12]
 
 const LooseBody := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
+const Biomech := preload("res://scripts/ui/fight2d/biomech_3d.gd")
 ## A junta do corpo solto que corresponde a cada junta daqui.
 const WHERE := [3, 5, 7, 4, 6, 8, 9, 11, 13, 15, 10, 12, 14, 16]
 const ROOTS := [0, 3, 6, 10]
@@ -722,6 +723,29 @@ static func _straight(s: Fighter3) -> void:
 				flat = flat.normalized() * sqrt(1.0 - least * least)
 				way = Vector3(flat.x, least, flat.y)
 			s.at[a + 1] = s.at[a] + way * s.lengths[a]
+	if Biomech.on:
+		_arms(s)
+
+
+## Empurrado pelo corpo do outro, o cotovelo sai para o lado que o ombro deixa, e não para trás das costas. A mão fica
+## onde a separação a pôs.
+static func _arms(s: Fighter3) -> void:
+	var inv := (s.to_world.basis * (s.body._world[Body3D.B_CHEST] as Transform3D).basis).orthonormalized().transposed()
+	for part in 2:
+		var base := part * 3
+		var sh := s.at[base]
+		var el := s.at[base + 1]
+		var wr := s.at[base + 2]
+		var side := 1.0 if part == 0 else -1.0
+		var over := Biomech.strain(inv, sh, el, wr, side)
+		if over <= 0.0:
+			continue
+		var line := sh.direction_to(wr)
+		var out := (el - sh).slide(line)
+		if out.length() < 0.10 * s.u:
+			continue
+		var way := Biomech.elbow(inv, sh, wr, out.normalized(), s.lengths[base], s.lengths[base + 1], side, Vector3.ZERO, s.low[base + 1])
+		s.at[base + 1] = sh + line * (el - sh).dot(line) + way * out.length()
 
 
 static func _apply(s: Fighter3) -> void:

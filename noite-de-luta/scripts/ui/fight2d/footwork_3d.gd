@@ -70,6 +70,8 @@ const STEP_TIME := [0.36, 0.26]
 const STEP_REST := 0.14
 const STEP_URGENT := 0.36
 const STEP_AHEAD := 0.50
+## Quanto a base pode abrir no meio de um deslocamento, em vezes a base do atleta.
+const WIDEST := 1.28
 ## Quanto cada pé está no meio de um passo (0 na lona, 1 no alto): o calcanhar sai primeiro e a ponta vai atrás.
 var lift := [0.0, 0.0]
 ## Altura do passo de quem se desloca na guarda, em pernas: a parte fixa, o quanto cresce com o comprimento do passo,
@@ -157,6 +159,21 @@ func reset() -> void:
 	_held = [false, false]
 	_own = [-1.0, -1.0]
 	lift = [0.0, 0.0]
+
+
+## Base que o passo recompõe, em pernas: o pé de trás leva um pouco menos que o da frente, que vai adiante do quadril.
+## Muda aos poucos: quem cansa encurta a base no passo seguinte, não na hora.
+func settle_base(length: float, width: float) -> void:
+	_base = Vector2(length, width)
+	if _stance.size() == 2:
+		_stance = _based()
+
+
+var _base := Vector2.ZERO
+
+
+func _based() -> PackedVector3Array:
+	return PackedVector3Array([Vector3(-0.46 * _base.x, 0.0, 0.5 * _base.y), Vector3(0.54 * _base.x, 0.0, -0.5 * _base.y)])
 
 
 ## Começa dos pés que o desenho tinha: nenhum pé muda de lugar na troca de dono. O que ainda está no
@@ -255,6 +272,8 @@ func step(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, stri
 		var foot := (Vector3(-body[6 + i].x, 0.0, -body[6 + i].z) / 0.15).limit_length(1.0)
 		knees.append(spin * (body[8 + i].slide(line.normalized()) + foot * 0.25 + body[1] * 0.35))
 	var hip := body[0]
+	if _stance.is_empty() and _base != Vector2.ZERO:
+		_stance = _based()
 	if _stance.is_empty():
 		for i in 2:
 			var rest := spin.transposed() * ((toes[i] as Vector3) - root) / legs
@@ -345,7 +364,7 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 		var goal := root + spin * (_stance[i] + advance) * legs
 		var width := inv * (goal - pivot) / legs
 		var sign_x := 1.0 if i == 1 else -1.0
-		width.x = sign_x * clampf(sign_x * width.x, 0.22, 0.91)
+		width.x = sign_x * clampf(sign_x * width.x, 0.22, 0.91 if _base == Vector2.ZERO else _base.x * WIDEST)
 		width.z = -sign_x * clampf(-sign_x * width.z, 0.18, 0.68)
 		goal = pivot + spin * width * legs
 		_landing = goal if _phase == 0.0 else _landing.move_toward(goal, legs * dt * 1.7)

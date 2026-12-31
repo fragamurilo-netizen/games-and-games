@@ -2817,6 +2817,8 @@ func _steady_bodies(corner: bool) -> void:
 	_steady_stamp = stamp
 	_steady_clock = clock
 	var taped := brain.in_replay() and brain.capture_tape.size() == 2
+	var cue := brain.motion_cue() if _figs.size() == 2 else {}
+	var held := String(cue.get("pos", "solto")) != "solto" or String(cue.get("type", "")) in ["queda", "clinch"]
 	for i in _figs.size():
 		var f: Dictionary = _figs[i]
 		if bool(f.walking) or not (f.root as Node3D).visible:
@@ -2828,9 +2830,9 @@ func _steady_bodies(corner: bool) -> void:
 			# Quadro sem correção na fita (a pose ao vivo veio inteira, ou era outra cena): vale só o que não depende
 			# dos quadros anteriores, como o comprimento dos ossos e o lado das juntas.
 			if not Steady.play(f, take[8] if take.size() > 8 else PackedVector3Array()):
-				Steady.settle(f, _dt, _tick, true)
+				Steady.settle(f, _dt, _tick, true, held)
 		else:
-			Steady.settle(f, _dt, _tick, cut)
+			Steady.settle(f, _dt, _tick, cut, held)
 
 
 var _steady_stamp: Array = []
