@@ -16,7 +16,7 @@ const KEY_PLAIN := 1.55
 const FILL_PLAIN := 0.8
 const RIM := 1.7
 const FILL := 0.95
-const AMBIENT := 6.0
+const AMBIENT := 4.0
 const LAMPS := 1.0
 ## Refletores da treliça: quantos por nível (Alto e Ultra), energia de cada um e a altura em U.
 const SPOTS := [0, 0, 3, 4]
@@ -93,7 +93,7 @@ static func environment(env: Environment, level: int, cinema: bool) -> void:
 	# O ambiente pelo céu pintado enche a lona de luz no Forward+ e não obedece à energia: as sombras
 	# somem. Aqui o ambiente é uma cor fria e fraca, e quem enche a sombra é a luz que volta da lona.
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.70, 0.78, 0.92)
+	env.ambient_light_color = Color(0.88, 0.89, 0.92)
 	if cinema and level >= Quality.BALANCED:
 		env.glow_enabled = true
 		env.glow_intensity = 0.5
@@ -159,7 +159,7 @@ func build(parent: Node, level: int, ring: float, rig_y: float, tint: Color, wid
 		sp.set_meta(&"share", share)
 		# Lâmpadas de descarga da treliça: quase brancas, uma em cada três puxada para a cor da casa.
 		sp.light_color = Color("#FFF6EA") if k % 3 != 1 else Color("#F2F6FF").lerp(tint, 0.06)
-		sp.light_specular = 0.9
+		sp.light_specular = 2.4
 		sp.light_size = 0.22
 		sp.shadow_enabled = true
 		# Só gente (camada 2) faz sombra nestes refletores. A treliça, os telões e as vigas ficam entre a
@@ -171,7 +171,7 @@ func build(parent: Node, level: int, ring: float, rig_y: float, tint: Color, wid
 		sp.shadow_normal_bias = 0.12
 		sp.shadow_opacity = 0.94
 		sp.shadow_blur = 1.0
-		sp.light_volumetric_fog_energy = 0.5
+		sp.light_volumetric_fog_energy = 0.12
 		# A cena é montada antes de entrar na árvore: a posição vai direto na transformação local.
 		var from := Vector3(sin(a) * ring, rig_y, cos(a) * ring)
 		sp.transform = Transform3D(Basis.looking_at(Vector3(-sin(a) * 2.0, 3.0, -cos(a) * 2.0) - from, Vector3.UP), from)
@@ -183,4 +183,4 @@ func build(parent: Node, level: int, ring: float, rig_y: float, tint: Color, wid
 func dim(on: bool) -> void:
 	for sp in _spots:
 		sp.light_energy = (SPOT_WALK if on else SPOT_ENERGY) * 6.0 / maxf(1.0, _spots.size()) * float(sp.get_meta(&"share", 1.0))
-		sp.light_volumetric_fog_energy = 1.6 if on else 0.5
+		sp.light_volumetric_fog_energy = 1.6 if on else 0.12
