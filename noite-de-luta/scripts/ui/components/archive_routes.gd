@@ -2,6 +2,7 @@ extends RefCounted
 ## O mesmo toque serve para o cartel da carreira, o livro de recordes e o editor.
 const Archive := preload("res://scripts/systems/fight_archive.gd")
 const Directory := preload("res://scripts/systems/ufc_directory.gd")
+const RealCatalog := preload("res://scripts/systems/real_catalog.gd")
 
 
 static func lookup_world() -> GameWorld:
@@ -148,8 +149,4 @@ static func milestones(parent: Control, info: Dictionary) -> void:
 ## Datas, eventos e passagens permanecem na trajetória. As notas editoriais
 ## sobre como uma referência foi conferida ficam somente no insumo.
 static func editorial_note(text: String) -> bool:
-	var lower := text.to_lower()
-	for term: String in ["fonte", "documentad", "ufcstats", "sherdog", "tapology", "no recorte", "perfil oficial", "não confirma", "não comprova", "não informado"]:
-		if lower.contains(term):
-			return true
-	return false
+	return RealCatalog.editorial_note(text)

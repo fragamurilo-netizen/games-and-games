@@ -10,6 +10,41 @@ Sobre a 4.43.0, no ramo `claude/project-thread-54vgoq`: [COMBATE_REALISTA.md](CO
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 275 de 31/12/2026 — CagePulse MMA 4.46.0 (versionCode 309) — Transmissão com narrador, comentarista e tela de confronto
+
+Pedidos do dono: "melhore muito a transmissao" e "Introduçoes oficiais tbm + isso aqui com fotos de vdd e tal, 3d ou retratos" (com imagens do UFC Undisputed 3). Como funciona, regras e limites: [TRANSMISSAO.md](TRANSMISSAO.md).
+
+- **Cabine** (`broadcast_booth.gd`): narrador e comentarista com voz em português, inglês e espanhol, 133 situações de fala e 730 sobrenomes. Seguem o que o palco mostra, da entrada ao resultado. Opção de desligar, só voz ou voz e legenda, e volume próprio.
+- **Tela de confronto** (`versus_card.gd`): os dois atletas da cabeça ao peito, em 3D, foto ou retrato, com medidas, cinturão e VS. No lugar da ficha técnica antiga, em todas as ligas e no boxe.
+- **Placas** (`booth_graphics.gd`): apresentação oficial com cartel, altura, peso e cidade; últimas lutas na chegada; knockdown e queda; placar da cabine no intervalo.
+- **Boxe:** a faixa da luta dizia "rounds de 5 minutos"; agora diz 3.
+- **Loja:** os sobrenomes reais gravados ficam fora (`edicao_loja.gd`).
+- **Medido:** voz em 34% a 39% do tempo de luta, silêncio mais longo de 12 a 20 s nas lutas da prova `cabine`.
+- **Não testado:** ninguém ouviu as vozes; sem celular e sem APK. O jogo fica 13 MB maior.
+
+## Rodada 274 de 31/12/2026 — CagePulse MMA 4.45.0 (versionCode 308) — Mods: criar no próprio jogo, instalar de tudo e organizar
+
+Pedido do dono: "torne o sistema de mods e customizaçao bem mais completo e facil pros jogadores" (a transmissão, da mesma mensagem, é outra frente). Uso e formato: [MODS.md](MODS.md), "A aba Mods".
+
+- **Criar** (`mod_editor_screen.gd`, `mod_builder.gd`): pacote montado no jogo, com nome, apelido, foto, visual, escudo, cores, lema e canal; lista colada, planilha e imagens em lote; exporta `.cagemod`. Atalho na ficha do atleta.
+- **Tutorial** (`mod_guide_screen.gd`): "Como criar um mod", pedido do dono, com exemplos nas três abas. Mudou o editor, mude o passo.
+- **Instalar** (`mod_packs.gd`, `mod_table.gd`): catálogo um por um, `.zip` comum sem manifesto, soltar o arquivo na janela do PC.
+- **Organizar:** ordem, nomes em comum, prévia, atualizar, ligar e desligar todos.
+- **Formato:** segue `CagePulse/pacote/1`, com campos novos opcionais. Pacote antigo continua abrindo. Versões do jogo anteriores a esta não leem academia com escudo ou cor.
+- **Save:** `lore.mods.cores` guarda as cores de antes; `vida.mod_look` guarda o visual de antes e uma marca. Se o visual mudou depois, o jogo entende que foi o jogador e não mexe. Campo que o jogo passar a pôr sozinho em `look` precisa entrar na exceção de `ModPacks._look_mark`, senão o atleta fica preso no visual do pacote.
+- **Provas:** `mod_builder_test.gd` (nova, nas duas edições), `mod_packs_test.gd` e `mods_shots_runner.gd`, que agora monta um pacote pelos botões.
+- **Não testado:** celular de verdade, APK, seletor de arquivos do Android e link do mod.io (a página ainda está em análise).
+
+## Rodada 273 de 31/12/2026 — CagePulse MMA 4.44.0 (versionCode 307) — Biografia, linha do tempo nova e perfil reorganizado
+
+Pedido do dono: "Melhorar organização dos perfis dos lutadores + melhorar linha do tempo das carreiras de cada atleta + criar seção biografia que conta toda a carreira do atleta, lutas marcantes, momentos especiais, momentos que acharam que seria um grande, decepções e por aí vai. MUITO completo de verdade." Detalhe, regras e como conferir: [BIOGRAFIA.md](BIOGRAFIA.md).
+
+- **Biografia** (aba nova, todos os atletas): capítulos da origem a hoje, lutas marcantes, momentos, promessa com veredito, decepções, voltas por cima, rivais, vida, legado e curiosidades, com índice. Sai do que aconteceu na carreira; nada é sorteado nem gravado no save.
+- **Linha do tempo** (aba nova): faixa com uma barra por luta, filtros e um bloco por ano. Substitui o cartão "A história até aqui" (`Bio.timeline` saiu; use `CareerTimeline.items`).
+- **Perfil:** Ficha em blocos (Momento, O lutador, Fora do octógono), Lutas (chave `carreira`) e Números (chave `tecnicas`). Aposentado não mostra mais o cartão de mercado vazio. Os cartões que já existiam foram mudados de lugar, não cortados.
+- **Conferência:** 1.487 biografias do mundo fictício (carreira de 182 semanas) e 3.368 do Mundo real (130 semanas), sem falha; `biografia_runner` nos dois. Provas novas na Action: `biografia`, `biografia-real` e `biografia-tela`.
+- **Não testado:** celular de verdade e APK.
+
 ## Rodada 272 de 31/12/2026 — CagePulse MMA 4.43.0 (versionCode 306) — Pernas sem tremedeira na guarda
 
 Pedido do dono, depois de ver os vídeos dos estilos: "Movimento mais natural, pernas mais naturais. sem tremedeiras". Detalhe em [LUTA_3D.md](LUTA_3D.md), "Passo da guarda", e em [ESTILO_PROPRIO.md](ESTILO_PROPRIO.md), "Limites".

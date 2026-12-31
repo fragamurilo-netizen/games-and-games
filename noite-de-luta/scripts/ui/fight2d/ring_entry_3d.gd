@@ -241,10 +241,13 @@ func shot(at: float, who: int, h: float, aspect: float) -> Array:
 	var ground := float(site.ground)
 	match n:
 		0:
-			# Atrás dele, do piso: as costas subindo a escada para o ringue aceso.
+			# Atrás e ao lado, por cima da mureta: o corpo inteiro e os degraus, com o ringue aceso ao fundo. Ele fica à
+			# direita do quadro, livre do painel das últimas lutas. Colada nas costas, a câmera só mostrava os ombros.
 			var k := clampf(at / float(m[1]), 0.0, 1.0)
-			var pos := Vector3(-float(site.foot) - 18.0 * narrow + 7.0 * k, ground + 3.4 + 2.0 * k, 2.9)
-			return [pos + sway, Vector3(_star.x + 3.0, _star.y + 0.9, 0), 46.0, fresh]
+			var glide := smoothstep(0.0, 1.0, k)
+			var pos := Vector3(-float(site.foot) - lerpf(27.0, 17.0, glide) * narrow, ground + lerpf(6.2, 8.4, glide), 4.4)
+			var aside := -1.9 / narrow
+			return [pos + sway, Vector3(lerpf(-float(site.foot), _star.x, 0.6), _star.y - 1.7, aside), 32.0, fresh]
 		1:
 			# De dentro, na altura do peito, vendo ele se abaixar entre as cordas ou cruzar o portão.
 			var k := clampf((at - float(m[1])) / (float(m[2]) - float(m[1])), 0.0, 1.0)

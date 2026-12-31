@@ -4,8 +4,10 @@ const WeeklyReviewKit := preload("res://scripts/ui/components/weekly_review_kit.
 const Evidence := preload("res://scripts/generation/mma_evidence.gd")
 const ArchiveRoutes := preload("res://scripts/ui/components/archive_routes.gd")
 const Archive := preload("res://scripts/systems/fight_archive.gd")
-## Perfil do lutador: retrato sob a luz do octógono, ficha (atributos em três blocos e físico),
-## carreira e, se for da equipe, treino e contrato. Daqui sai o desafio e a contratação.
+## Perfil do lutador: retrato sob a luz do octógono e as seções. Ficha (quem é e como está agora),
+## Biografia (a carreira contada), Linha do tempo (ano a ano), Lutas (o cartel e os recordes) e
+## Números (técnicas, atributos e médias); o atleta da equipe tem ainda Treino e Contrato. Daqui
+## sai o desafio e a contratação.
 
 const AttributeSheet := preload("res://scripts/ui/components/fighter_attribute_sheet.gd")
 const Raster := preload("res://scripts/ui/components/cage_raster_backdrop.gd")
@@ -14,7 +16,7 @@ const AthleteBook := preload("res://scripts/systems/athlete_book.gd")
 const PhotoCrop := preload("res://scripts/ui/components/photo_crop.gd")
 const MarketKit := preload("res://scripts/ui/components/athlete_market_kit.gd")
 const AthleteRoutes := preload("res://scripts/ui/components/athlete_routes_kit.gd")
-const RealCatalog := preload("res://scripts/systems/real_catalog.gd")
+const RealGyms := preload("res://scripts/systems/real_gyms.gd")
 const ReignArt := preload("res://scripts/ui/title_art_kit.gd")
 const ReadKit := preload("res://scripts/ui/components/athlete_read_kit.gd")
 const TriviaKit := preload("res://scripts/ui/components/trivia_kit.gd")
@@ -24,12 +26,13 @@ var _f: Fighter
 var _moral_open := false
 var _attrs_open := false
 var _skill_group := 0
-## A história de vida inteira (fechada mostra só as duas primeiras frases).
-var _story_open := false
+## As seções da biografia abertas por inteiro.
+var _bio_open := {}
+## A linha do tempo: o filtro e a ordem.
+var _line := {"filter": "destaques", "old": false}
 ## Os pontos fortes e fracos: abertos por inteiro, e a leitura contra um adversário.
 var _read_open := false
 var _read_rival := false
-var _trivia_open := false
 
 
 func setup(p: Dictionary) -> void:
@@ -47,11 +50,11 @@ func refresh() -> void:
 	UIManager.refresh_chrome()
 	var c := reset()
 	c.add_child(_header(w, f))
-	var tabs := [["ficha", "Ficha"], ["tecnicas", I18n.t("Técnicas")], ["carreira", "Carreira"]]
-	var mine := w.is_user_fighter(f)
-	if mine:
-		tabs.append(["treino", "Treino"])
-		tabs.append(["contrato", "Contrato"])
+	# As chaves "carreira" (Lutas) e "tecnicas" (Números) são as de antes: outras telas abrem por elas.
+	var tabs := [["ficha", "Ficha"]]
+	if w.is_user_fighter(f):
+		tabs.append_array([["treino", "Treino"], ["contrato", "Contrato"]])
+	tabs.append_array([["biografia", "Biografia"], ["linha", "Linha do tempo"], ["carreira", "Lutas"], ["tecnicas", "Números"]])
 	if _tab not in tabs.map(func(it: Array) -> String: return it[0]):
 		_tab = "ficha"
 	sections(tabs, _tab, func(k: String):
@@ -60,10 +63,14 @@ func refresh() -> void:
 	match _tab:
 		"ficha":
 			_ficha(w, f, c)
+		"biografia":
+			BiographyKit.build(w, f, c, _bio_open, refresh, _jump)
+			columnize(c, 2, 2, 1)
+		"linha":
+			CareerTimelineKit.build(w, f, c, _line, refresh)
+			columnize(c, 2, 2, 2)
 		"tecnicas":
-			c.add_child(_skills(w, f))
-			c.add_child(FightKit.attr_card(f, null, content_width()))
-			columnize(c, 2, 2)
+			_numbers(w, f, c)
 		"carreira":
 			_carreira(w, f, c)
 		"treino":
@@ -72,6 +79,14 @@ func refresh() -> void:
 			_contrato(w, f, c)
 	_actions(w, f)
 	TutorialKit.tip(self, "fighter")
+
+
+## Leva a rolagem até uma seção da biografia, deixando livre a faixa das abas presa no alto.
+func _jump(node: Control) -> void:
+	if not is_instance_valid(node) or not node.is_inside_tree():
+		return
+	var sc := scroll()
+	sc.scroll_vertical += roundi(node.global_position.y - sc.global_position.y) - UITokens.H_TAB - UITokens.S2
 
 
 func _open_attributes(w: GameWorld, f: Fighter) -> void:
@@ -466,6 +481,13 @@ func _edit_menu(w: GameWorld, f: Fighter) -> void:
 	rows.append(UIKit.menu_row("camera", "Foto", "Baixar, escolher na galeria ou voltar ao desenho", go.bind(_photo_menu.bind(f))))
 	if RealPhotos.has_photo(f, w):
 		rows.append(UIKit.menu_row("tela_cheia", "Recortar", "Enquadrar a foto no retrato", go.bind(_adjust_crop.bind(f))))
+	if MirrorWorld.is_mirror(w) and f.vida.has("espelho"):
+		rows.append(UIKit.menu_row("archive", "Levar ao meu pacote", "Nome, foto e visual que valem em todas as carreiras", go.bind(func():
+			var id := ModBuilder.current()
+			if id == "":
+				UIManager.toast("Remova um pacote antes de criar outro.", UIColors.RED)
+				return
+			UIManager.push("mod_editor", {"id": id, "part": "atletas", "name": String(f.vida.get("base", f.display_name().strip_edges())), "fighter": f.id}))))
 	var v := UIKit.vbox(UITokens.S1)
 	v.add_child(UIKit.section_header(f.display_name()))
 	v.add_child(UIKit.menu_group(rows))
@@ -667,66 +689,53 @@ func _photo_done(f: Fighter, path: String) -> void:
 		_use_drawing(f, false))
 
 
+## A ficha por assunto: os números de agora e as ações, a biografia, o momento, como luta e quem é.
 func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
-	var data := _data_card(w, f)
-	var wide := UILayout.columns_for(content_width(), 2) > 1
-	# Em duas colunas a leitura do atleta também abre a ficha (4.22): antes ficava embaixo dos avisos.
-	var start := c.get_child_count()
-	c.add_child(data)
-	# 1.75: a ficha na ordem em que se procura, sem repetir nada. Primeiro como ele luta (os três
-	# blocos de atributos e o estilo no mesmo cartão: o estilo aparecia em três lugares, um deles no
-	# pé da página) e o atleta (o corpo e os dados do site numa grade). Depois como ele está agora
-	# (saúde, moral, plano, potencial, rivais e cinturão) e, por último, quem ele é (história,
-	# noite de luta com as marcas dele, reputação, redes e dinheiro).
+	var front: Array = [_data_card(w, f)]
 	if not AthleteRoutes.LegendSheet.Return.candidate(w, f):
-		c.add_child(AthleteRoutes.card(w,f,refresh))
-	var priorities := WeeklyReviewKit.profile(w, f)
-	if priorities != null:
-		c.add_child(priorities)
-	if not wide:
-		start = c.get_child_count()
-	var cards: Array = [MarketKit.card(w, f, false, false), _fight_card(f), _athlete_card(w, f)]
-	var facts := TriviaKit.card(w, f, _trivia_open, func():
-		_trivia_open = not _trivia_open
-		refresh())
-	if facts != null:
-		cards.insert(2, facts)
-	if WeightPlan.can_talk(w, f):
-		cards.insert(1, UIKit.button("Conversar sobre categoria e título", "GhostButton", _talk_weight.bind(w, f), "users"))
-	if w.is_president() and w.plays_ufc() and Promotions.expanded(w) and not f.retired and Promotions.on_roster(w,f):
-		cards.push_front(UIKit.menu_row("users", I18n.t("Contrato com o UFC"), I18n.t("Ver situação e decisões"), UIManager.push.bind("talentos", {"id":f.id})))
-	var moment := CareerMoment.card(w, f, refresh)
-	if moment != null:
-		cards.insert(1, moment)
+		front.append(AthleteRoutes.card(w, f, refresh))
+	front.append(BiographyKit.teaser(w, f, func() -> void:
+		pick_section("biografia")))
+	front.append(WeeklyReviewKit.profile(w, f))
+	if w.is_president() and w.plays_ufc() and Promotions.expanded(w) and not f.retired and Promotions.on_roster(w, f):
+		front.append(UIKit.menu_row("users", I18n.t("Contrato com o UFC"), I18n.t("Ver situação e decisões"), UIManager.push.bind("talentos", {"id":f.id})))
 	if not f.retired:
-		var comeback := DivisionDesk.return_card(w, f)
-		if comeback != null:
-			cards.push_front(comeback)
-		var hc := CareerKit.health_card(w, f)
-		if hc != null:
-			cards.append(hc)
-		cards.append(_moral_card(w, f))
+		front.append(MarketKit.card(w, f, false, false))
+	_group(c, "", front)
+
+	var now: Array = [CareerMoment.card(w, f, refresh)]
+	if not f.retired:
+		now.append_array([DivisionDesk.return_card(w, f), CareerKit.health_card(w, f), _moral_card(w, f)])
 		if w.is_user_fighter(f):
-			cards.append(_plan_card(w, f))
-		cards.append(_potential_card(w, f))
-		var road := _ufc_road_card(w, f)
-		if road != null:
-			cards.append(road)
-		var rv := _rivals_card(w, f)
-		if rv != null:
-			cards.append(rv)
-		var pc := CareerKit.promo_card(w, f)
-		if pc != null:
-			cards.append(pc)
-	cards.append(_story_card(w, f))
-	cards.append(_night_card(f))
-	cards.append(CareerKit.repute_card(w, f))
-	var sm := CareerKit.social_money_card(w, f)
-	if sm != null:
-		cards.append(sm)
+			now.append(_plan_card(w, f))
+		now.append_array([_ufc_road_card(w, f), _rivals_card(w, f), CareerKit.promo_card(w, f)])
+	_group(c, "Momento", now)
+
+	var body: Array = [_fight_card(f), _athlete_card(w, f)]
+	if not f.retired:
+		body.append(_potential_card(w, f))
+	if WeightPlan.can_talk(w, f):
+		body.append(UIKit.button("Conversar sobre categoria e título", "GhostButton", _talk_weight.bind(w, f), "users"))
+	_group(c, "O lutador", body)
+
+	_group(c, "Fora do octógono", [_who_card(w, f), _bonds_card(w, f), CareerKit.teams_card(w, f), _night_card(f), CareerKit.repute_card(w, f), CareerKit.social_money_card(w, f)])
+
+
+## Um bloco da ficha: o título e os cartões, em duas colunas no tablet e no celular deitado. Os
+## cartões que não se aplicam ao atleta chegam nulos e ficam de fora; sem nenhum, nem o título.
+func _group(c: VBoxContainer, title: String, cards: Array) -> void:
+	cards = cards.filter(func(x: Variant) -> bool: return x != null)
+	if cards.is_empty():
+		return
+	if title != "":
+		var head := UIKit.label(title, "H2")
+		head.add_theme_font_size_override(&"font_size", UITokens.F_SCREEN)
+		head.name = "Group_" + title.replace(" ", "")
+		c.add_child(head)
+	var at := c.get_child_count()
 	for x: Control in cards:
 		c.add_child(x)
-	columnize(c, start, 2)
+	columnize(c, at, 2)
 
 
 ## 3.31: quem está fora do UFC vê o degrau em que está e o que falta para o contrato (UfcPath).
@@ -801,8 +810,8 @@ func _fact(key: String, value: String, color: Color = Color(0, 0, 0, 0)) -> Cont
 	return b
 
 
-## Quem ele é: a terra, a escola, o dom raro, o temperamento e a história de vida em poucas frases.
-func _story_card(w: GameWorld, f: Fighter) -> Control:
+## Quem ele é, de relance: a formação, o dom raro, a família e o temperamento. A história está na Biografia.
+func _who_card(w: GameWorld, f: Fighter) -> Control:
 	var card := UIKit.card("Card", UITokens.S2)
 	card.add_child(UIKit.label("Quem é", "Section"))
 	if not RealWorld.is_real_fighter(f) and not History.is_legend(w,f):
@@ -819,24 +828,13 @@ func _story_card(w: GameWorld, f: Fighter) -> Control:
 		chips.add_child(UIKit.state_pill("Família %s" % her, UIColors.MUTED, 16))
 	for t: String in f.traits:
 		chips.add_child(UIKit.trait_pill(t, 16))
-	card.add_child(chips)
-	var lines: Array = Bio.lines(w, f).duplicate()
-	if not MirrorWorld.is_mirror(w):
-		var bio := RealCatalog.athlete(RealCatalog.key_of(w, f))
-		if bio.get("verified", false):
-			for text: String in bio.get("bio", []):
-				if text not in lines and not ArchiveRoutes.editorial_note(text):
-					lines.append(text)
-	for i in lines.size():
-		if i >= 2 and not _story_open:
-			break
-		card.add_child(UIKit.label(String(lines[i]), "", true))
-	if lines.size() > 2:
-		var more := UIKit.button("Menos" if _story_open else "Mais", "TextButton", func():
-			_story_open = not _story_open
-			refresh())
-		more.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		card.add_child(more)
+	if chips.get_child_count() == 0:
+		chips.free()
+	else:
+		card.add_child(chips)
+	if card.get_child_count() < 2:
+		UIKit.card_panel(card).free()
+		return null
 	return UIKit.card_panel(card)
 
 
@@ -1150,7 +1148,6 @@ func _open_history() -> void:
 
 
 func _carreira(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
-	c.add_child(_fights_block(w, f))
 	var r := f.record
 	var sum := UIKit.card("Card", UITokens.S1)
 	sum.add_child(UIKit.label("Cartel profissional", "Section"))
@@ -1186,38 +1183,25 @@ func _carreira(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 		var hl := UIKit.colored(hn, UIColors.GOLD, "Small", true)
 		sum.add_child(UIKit.tap_row(hl, func(): UIManager.push("legacy", {"tab": "hall" if hn.begins_with("Hall") else "premios"})))
 	c.add_child(UIKit.card_panel(sum))
-	if not MirrorWorld.is_mirror(w):
-		var v := UIKit.vbox(UITokens.S1)
-		ArchiveRoutes.milestones(v, RealCatalog.athlete(RealCatalog.key_of(w, f)))
-		var gyms := preload("res://scripts/systems/real_gyms.gd")
-		for stint: Dictionary in gyms.links(w, f):
-			if stint.kind == "base" and w.team(f.team_id) == gyms.team_for(w,stint.gym):
-				continue
-			var label := I18n.t("Camp") if stint.kind == "camp" else I18n.t("Equipe")
-			v.add_child(UIKit.menu_row("team", stint.gym, label + " · " + String(stint.date), UIManager.push.bind("academias", {"gym":stint.gym})))
-		if v.get_child_count() > 0:
-			c.add_child(v)
-		else:
-			v.free()
-	# A história e as lutas primeiro; as curvas e as médias ficam depois, para quem quiser.
-	var tl := _timeline_card(w, f)
-	if tl != null:
-		c.add_child(tl)
-	var best := TriviaKit.records(w, f)
-	if best != null:
-		c.add_child(best)
-	var bonds := _bonds_card(w, f)
-	if bonds != null:
-		c.add_child(bonds)
-	if f.is_pro():
-		c.add_child(AthleteKit.stats_card(w, f))
-	c.add_child(_evolution_card(w, f))
-	for x: Control in [CareerKit.scores_card(f), CareerKit.attr_log_card(w, f), CareerKit.past_rivals_card(w, f), CareerKit.teams_card(w, f)]:
+	c.add_child(_fights_block(w, f))
+	for x: Control in [TriviaKit.records(w, f), CareerKit.past_rivals_card(w, f)]:
 		if x != null:
 			c.add_child(x)
 	if f.is_pro():
 		c.add_child(_marks_card(w, f))
-	# Tablet e celular deitado: os cartões da carreira em duas colunas, como na ficha.
+	columnize(c, 2, 2)
+
+
+## Os números: as técnicas, os atributos, as médias por luta, a evolução e as notas.
+func _numbers(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
+	c.add_child(_skills(w, f))
+	c.add_child(FightKit.attr_card(f, null, content_width()))
+	if f.is_pro():
+		c.add_child(AthleteKit.stats_card(w, f))
+	c.add_child(_evolution_card(w, f))
+	for x: Control in [CareerKit.scores_card(f), CareerKit.attr_log_card(w, f)]:
+		if x != null:
+			c.add_child(x)
 	columnize(c, 2, 2)
 
 
@@ -1250,6 +1234,12 @@ func _bonds_card(w: GameWorld, f: Fighter) -> Control:
 			people.append([o, "Equipe"])
 	for o: Fighter in Vida.countrymen(w, f, 2):
 		people.append([o, Bio.region(f) if Bio.region(f) != "" else "Conterrâneo"])
+	if not MirrorWorld.is_mirror(w):
+		for stint: Dictionary in RealGyms.links(w, f):
+			if stint.kind == "base" and t == RealGyms.team_for(w, stint.gym):
+				continue
+			var label := I18n.t("Camp") if stint.kind == "camp" else I18n.t("Equipe")
+			rows.append(UIKit.menu_row("team", stint.gym, label + " · " + String(stint.date), UIManager.push.bind("academias", {"gym":stint.gym})))
 	if rows.is_empty() and people.is_empty():
 		return null
 	var card := UIKit.card("Card", UITokens.S2)
@@ -1265,32 +1255,6 @@ func c_people(w: GameWorld, card: Control, people: Array) -> void:
 		var o: Fighter = it[0]
 		var oid := o.id
 		card.add_child(FightKit.fighter_row(w, o, func(): UIManager.push("fighter", {"id": oid}), "%s · %s" % [String(it[1]), o.record_text()]))
-
-
-## A carreira em marcos: a estreia, a primeira derrota, o cinturão, a maior vitória.
-func _timeline_card(w: GameWorld, f: Fighter) -> Control:
-	var items := Bio.timeline(w, f)
-	if items.is_empty():
-		return null
-	var card := UIKit.card("Card", UITokens.S2)
-	card.add_child(UIKit.label("A história até aqui", "Section"))
-	for it: Dictionary in items:
-		var row := UIKit.hbox(10)
-		var yr := UIKit.label(str(int(it["year"])), "Caps")
-		yr.custom_minimum_size.x = 48
-		row.add_child(yr)
-		var mark := ColorRect.new()
-		mark.custom_minimum_size = Vector2(3, 0)
-		var tone := String(it.get("tone", ""))
-		mark.color = UIColors.GOLD if tone == "gold" else (UIColors.RED if tone == "bad" else (UIColors.GREEN if tone == "good" else UIColors.MUTED))
-		row.add_child(mark)
-		var tv := UIKit.vbox(0)
-		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tv.add_child(UIKit.label(String(it["title"]), "H3", true))
-		tv.add_child(UIKit.label(String(it["text"]), "Small", true))
-		row.add_child(tv)
-		card.add_child(row)
-	return UIKit.card_panel(card)
 
 
 var _all_fights := false

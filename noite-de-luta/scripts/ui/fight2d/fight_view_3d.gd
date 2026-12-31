@@ -81,6 +81,11 @@ var _ref_back := 0.0
 var _ref_loose := 0.0
 var _ref_apart := 0.0
 var _ref_aim := Vector3.ZERO
+## Passos do árbitro: `_ref_on` só vale durante a montagem dele; o peso solta os pés para a corrida da parada.
+var _ref_steps := RefSteps.new()
+var _ref_on := false
+var _ref_turned := false
+var _ref_foot := 0.0
 const WalkoutFlag := preload("res://scripts/ui/fight2d/walkout_flag_3d.gd")
 var _flags := {}
 var _ground_shadow: Texture2D
@@ -1319,6 +1324,10 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		_capture.keep(who, 1, neck)
 	if is_ref:
 		f.ground = Vector3(hip.x, 0.0, hip.z)
+		if _ref_on:
+			_ref_watch(_ref_turned)
+			var ahead := (f.root as Node3D).basis * Vector3(r.dir, 0, 0)
+			_ref_steps.walk(f.ground, atan2(-ahead.z, ahead.x), Uh, _dt)
 	else:
 		f.frame_hip = hip
 	if not walk.is_empty():
@@ -1625,6 +1634,11 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 					var follow := sin(_t*2.4) * .055 * flank
 					wr += (up * (.19 + follow) + fw * (.16 - follow)) * Uh * ready
 					el = _joint_ik(s0,el - fw * Uh * ready * .09,wr,r.upper_arm*Uh*r.reach_k,r.forearm*Uh*r.reach_k)
+			if is_ref and _ref_on and _ref_steps.speed > 0.4:
+				# O braço vai com a perna do outro lado.
+				var pump := _ref_steps.ahead(0 if near else 1, float(_ref_steps._face), Uh) * 0.30 * _ref_foot * minf(1.0, _ref_steps.speed * 0.5)
+				wr += (fw * pump + up * absf(pump) * 0.12) * Uh
+				el = _joint_ik(s0, el + fw * pump * Uh * 0.35, wr, r.upper_arm*Uh*r.reach_k, r.forearm*Uh*r.reach_k)
 			if f.walking:
 				# Na câmera de frente o punho erguido taparia o rosto: ele para na altura do peito, ao lado do queixo.
 				var over := smoothstep(-0.95,-0.35,(wr-head).dot(up)/Uh) * (1.0-smoothstep(0.75,1.25,(wr-head).dot(up)/Uh))
@@ -1803,6 +1817,18 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			kn = chain[0]
 			an = chain[1]
 			toe = step[2] + (an - (step[1] as Vector3))
+		if is_ref and _ref_on and _ref_foot > 0.001:
+			# O pé fica onde pisou no octógono, por mais que o corpo ande ou gire em cima dele.
+			var home := (f.root as Node3D).transform.affine_inverse()
+			var tread := _ref_steps.foot(1 if near else 0, Uh)
+			var spot := an.lerp(home * (tread[0] as Vector3), _ref_foot)
+			var tip := toe.lerp(home * (tread[1] as Vector3), _ref_foot)
+			var knee := h0 + (Vector3(r.dir * 0.42, -0.9, zl * 0.10)).normalized() * r.thigh_length * Uh
+			knee = kn.lerp(knee, _ref_foot)
+			var bent := Motion.solve(h0, knee, spot, knee - (h0 + spot) * 0.5 + bp.x * 0.25 * Uh, r.thigh_length * Uh, r.shin_length * Uh, 0.1, 1.0)
+			kn = bent[0]
+			an = bent[1]
+			toe = tip + an - spot
 		if not swung.is_empty():
 			# No meio do giro o pé parte de onde pisava, por mais que o desenho já o tenha trocado de lugar.
 			var root: Transform3D = swung.root
@@ -2604,6 +2630,10 @@ func _ref_watch(loose: bool) -> void:
 	var slide := Vector3((mid.x - at.x) * 0.5 * k, 0.0, 0.0)
 	var target := mid
 	target.x = lerpf(mid.x,brain._ref_alert.y,brain._ref_alert.x*.84)
+	var intro := brain._intro_p()
+	if intro >= 0.56 and intro < 0.86:
+		# Instruções: fala com o azul e depois com o vermelho, virando o corpo de um para o outro.
+		target.x = lerpf(mid.x, float(brain.rigs[1 if intro < 0.70 else 0].px), 0.8)
 	var to := target - (at + slide)
 	if to.length() < 0.5:
 		to = Vector3(float(f.rig.dir), 0.0, 0.0)
@@ -2653,14 +2683,23 @@ func _stage_cast() -> void:
 			if check >= 0:
 				back = 0.15
 				loose = false
-			elif brain._intro_p() >= 0.54:
-				back = 1.64
-				loose = false
-			_ref_back = back if _snap or _ref_back <= 0.0 else move_toward(_ref_back, back, _dt * (4.2 if loose else 9.0))
-			var apart := 1.0 if brain.ref_hands_apart() and check < 0 and not down else 0.0
+			elif brain._intro_p() >= 0.44:
+				# Vem andando do fundo e para um passo e meio atrás das luvas, de frente para os dois. Encostado na
+				# linha deles, o corpo dele atravessava os braços de quem se encarava.
+				back = 4.3
+				loose = true
+			_ref_back = back if _snap or _ref_back <= 0.0 else move_toward(_ref_back, back, _dt * (4.6 if loose else 9.0))
+			var apart := 1.0 if (brain.ref_hands_apart() or brain._intro_p() >= 0.44) and check < 0 and not down else 0.0
 			_ref_apart = apart if _snap else move_toward(_ref_apart, apart, _dt * 4.0)
+			# Na parada, no anúncio e na revista quem manda nos pés é o palco.
+			var stepping := check < 0 and not down and (not brain._ended or brain.in_replay())
+			_ref_foot = (1.0 if stepping else 0.0) if _snap else move_toward(_ref_foot, 1.0 if stepping else 0.0, _dt * 5.0)
+			if _snap or _ref_foot <= 0.0:
+				_ref_steps.reset()
+			_ref_on = true
+			_ref_turned = loose
 			_pose_fighter(_ref_fig, -_ref_back)
-			_ref_watch(loose)
+			_ref_on = false
 	if walk:
 		var who := brain._wk.who()
 		for pole: WalkoutFlag in _flags.values():

@@ -115,6 +115,19 @@ func refresh() -> void:
 			if not Edition.store:
 				sound.add_child(_toggle("Música real nas entradas (internet)", AppSettings.real_music, func(on: bool):
 					AppSettings.real_music = on))
+		sound.add_child(UIKit.label("Narração da luta", "Muted"))
+		sound.add_child(UIKit.segment(BroadcastBooth.modes(), str(AppSettings.booth), func(k: String):
+			BroadcastBooth.pick(k)
+			refresh.call_deferred()))
+		if AppSettings.booth > 0:
+			sound.add_child(UIKit.label("Volume da narração", "Muted"))
+			var bitems: Array = []
+			for v: Array in VOLUMES:
+				bitems.append([str(v[0]), I18n.ctx("nivel", String(v[1]))])
+			sound.add_child(UIKit.segment(bitems, str(_nearest_step(AppSettings.booth_volume)), func(k: String):
+				AppSettings.booth_volume = int(k)
+				AppSettings.save_settings()
+				Sfx.apply_volumes()))
 		sound.add_child(_toggle("Vibração", AppSettings.vibration, func(on: bool):
 			AppSettings.vibration = on
 			if on:
@@ -159,6 +172,8 @@ func refresh() -> void:
 		fight.add_child(UIKit.segment([["0", I18n.t("Automática")], ["1", I18n.t("Limpa")], ["2", I18n.t("Transmissão")]], str(int(AppSettings.fight_image)), func(k: String):
 			AppSettings.fight_image = int(k) as AppSettings.FightImage
 			AppSettings.save_settings()))
+		fight.add_child(UIKit.label(I18n.t("Atletas na tela de confronto"), "Muted"))
+		fight.add_child(UIKit.segment(VersusCard.faces(), str(AppSettings.versus_face), VersusCard.pick))
 		fight.add_child(UIKit.label(I18n.t("Ferimentos na transmissão"), "Muted"))
 		fight.add_child(UIKit.segment([["0", I18n.t("Normal")], ["1", I18n.t("Reduzido")], ["2", I18n.t("Desligado")]], str(AppSettings.injuries), func(k: String):
 			AppSettings.injuries = int(k)

@@ -106,6 +106,8 @@ var _gas_at_bell := 1.0
 var _feed: VBoxContainer
 var _booth := Commentary.new()
 var _caption: Label
+## Narrador e comentarista com voz (`_booth` segue cuidando das linhas de número em texto).
+var _cabin: BroadcastBooth
 var _board: PanelContainer
 var _board_holder: MarginContainer
 var _board_matchup: Control
@@ -949,6 +951,7 @@ func _impact_feedback(beat: Dictionary, blocked: bool) -> void:
 func _prepare_stage(w: GameWorld) -> void:
 	_stage = RoundTV.new()
 	_stage.impact_shown.connect(_impact_feedback)
+	_cabin = BroadcastBooth.attach(_stage, [w.fighter(_b.a).short_name(), w.fighter(_b.b).short_name()], w.fighter(_b.a).is_female(), BroadcastBooth.brief(w, _b))
 	_stage.setup(w, w.fighter(_b.a), w.fighter(_b.b))
 	_stage.set_weigh(_b.weigh if _b.status == "feita" or _exhibition != null else Career.weigh_in(w, _b))
 	# Quem provocou na coletiva chega à encarada mais perto e sem tocar as luvas.
@@ -1978,7 +1981,9 @@ func _decide_table(m: Dictionary, pick: Dictionary) -> void:
 ## segura abaixo do placar. A legenda não participa da entrada por toque.
 func _sync_caption(held: bool) -> void:
 	var show_it := _cinema and not held and not (_pad is PlayPad and (_pad as PlayPad)._dueling()) and (_pad != null or AppSettings.theater_score)
-	var line := _booth.current(_clock) if show_it else ""
+	var line := ""
+	if show_it:
+		line = _cabin.caption if is_instance_valid(_cabin) and AppSettings.booth == 2 and _cabin.talking() else _booth.current(_clock)
 	if line.is_empty() or _stage == null or _stage.direct_stopped():
 		if _caption != null:
 			_caption.hide()

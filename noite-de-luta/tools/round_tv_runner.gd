@@ -184,5 +184,7 @@ func _run() -> void:
 		_check(fs._state in ["done", "corner"] and not stage.in_replay(), "Pular o round")
 	AudioManager.crowd_stop(0.01)
 	await _frames(12)
+	# Sair com as telas ainda compilando em segundo plano acusa erro de carga na saída.
+	await UIManager.screens_ready()
 	print("CagePulse TV no intervalo · ",_fail," falhas")
 	get_tree().quit(int(_fail > 0))

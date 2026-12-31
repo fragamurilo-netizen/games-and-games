@@ -64,6 +64,10 @@ var _crowd_target := 0.0
 var _crowd_level := 0.0
 var _crowd_size := 1.0
 var _duck_db := 0.0
+## A cabine falando: a torcida cede espaço devagar e volta devagar, como na mesa da TV.
+const VOICE_DUCK := 5.5
+var _voice_on := false
+var _voice_db := 0.0
 ## Música: dois tocadores para cruzar uma faixa na outra.
 var _mus: Array[AudioStreamPlayer] = []
 var _mus_cur := 0
@@ -82,6 +86,7 @@ func _ready() -> void:
 	_room_rng.randomize()
 	_bus(&"SFX", &"Master")
 	_bus(&"Torcida", &"Master")
+	_bus(&"Locucao", &"Master")
 	_bus(&"Musica", &"Master")
 	_ringside_buses()
 	_arena_bus()
@@ -151,6 +156,7 @@ func apply_volumes() -> void:
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(&"SFX"), sfx)
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(&"Torcida"), sfx)
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(&"Musica"), mus)
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(&"Locucao"), linear_to_db(maxf(0.01, AppSettings.booth_volume / 100.0)) if AppSettings.sound else -80.0)
 	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"Musica"), not AppSettings.music)
 	if not AppSettings.music and _track != "":
 		_stop_music(0.3)
@@ -641,7 +647,12 @@ func _process(delta: float) -> void:
 		set_process(false)
 		return
 	_duck_db *= exp(-delta / 0.056)
+	_voice_db = move_toward(_voice_db, VOICE_DUCK if _voice_on else 0.0, delta * (30.0 if _voice_on else 9.0))
 	_mix_crowd()
+
+
+func voice_over(on: bool) -> void:
+	_voice_on = on
 
 
 ## Abre espaço para o ataque no ruído de fundo da arena, sem baixar o grito de reação.
@@ -654,7 +665,7 @@ func _focus_contact(db: float) -> void:
 
 func _mix_crowd() -> void:
 	# Calma sempre por baixo. A viva entra com a empolgação.
-	var size_db := linear_to_db(maxf(0.2, _crowd_size)) - _duck_db
+	var size_db := linear_to_db(maxf(0.2, _crowd_size)) - _duck_db - _voice_db
 	var size_k := smoothstep(0.5, 1.18, _crowd_size)
 	var energy := smoothstep(0.24 - 0.14 * size_k, 1.0, _crowd_level)
 	# A quente só entra no topo e toma o lugar de parte da viva: a arena de pé.

@@ -81,3 +81,10 @@ static func screen_changed(screen_name: String) -> void:
 	var a := _a()
 	if a != null:
 		a.screen_changed(screen_name)
+
+
+## A cabine da transmissão está falando: a torcida abre espaço.
+static func voice_over(on: bool) -> void:
+	var a := _a()
+	if a != null:
+		a.voice_over(on)

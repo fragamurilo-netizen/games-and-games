@@ -98,9 +98,14 @@ func _measure(f: Fighter, level: float, d: Dictionary) -> void:
 		styles[f.base][1].add(f.a(attr) - level, f.level() - level)
 
 
+## A linha do tempo sem os objetos, para comparar duas fichas iguais.
+func _told(w: GameWorld, f: Fighter) -> Array:
+	return CareerTimeline.items(w, f).map(func(e: Dictionary) -> Array: return [e.week, e.title, e.text])
+
+
 func _timeline(w: GameWorld, f: Fighter) -> void:
 	var state := w.rng.state
-	var events := Bio.timeline(w, f)
+	var events := CareerTimeline.items(w, f)
 	var amateur := false
 	var past := PastFights.of(w, f)
 	for event: Dictionary in events:
@@ -183,12 +188,12 @@ func _controls() -> void:
 				check(is_equal_approx(profile[axis], loaded[axis]), "porte após carregar")
 				b.look["an_" + axis] = 0.75
 				check(VisualIdentity.resolve(b.face_seed, b.look)[axis] == 0.75, "controle " + axis)
-			check(Bio.timeline(w, a) == Bio.timeline(w, b), "marcos após carregar")
+			check(_told(w, a) == _told(w, b), "marcos após carregar")
 			b.vida.erase("circuito")
-			check(Bio.timeline(w, b).is_empty(), "amador de save anterior")
+			check(CareerTimeline.items(w, b).is_empty(), "amador de save anterior")
 			b.vida["circuito"] = 0
 			b.vida["real"] = 1
-			check(Bio.timeline(w, b).is_empty(), "amador do elenco real")
+			check(CareerTimeline.items(w, b).is_empty(), "amador do elenco real")
 			check(w.age_of(a) == age if age > 0 else w.age_of(a) >= 18 and w.age_of(a) <= 24, "idade de amador")
 			check(a.fights() == 0 and not a.amateur.is_empty(), "estreante")
 			check(a.height_cm == b.height_cm and a.reach_cm == b.reach_cm and is_equal_approx(a.natural_kg, b.natural_kg), "medidas após carregar")

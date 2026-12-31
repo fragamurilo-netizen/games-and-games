@@ -51,3 +51,14 @@ Não mudou na 4.25 e não foi gerado por estes scripts. As dez chamadas entraram
 registro daquela versão ([docs/NOITE_4_5_0.md](../../docs/NOITE_4_5_0.md)) diz: "voz de catálogo
 gerada com Sound, com reverberação de arena". A licença de uso dessa voz não está registrada no
 repositório. Vale conferir antes de uma nova publicação na loja.
+
+## Cabine da transmissão (`voz/cabine/`), por `tools/audio/locucao/grava.py` (4.46)
+
+Narrador e comentarista fictícios, com vozes sintéticas geradas neste repositório. Nenhuma imita uma pessoa conhecida.
+
+| Vozes | Modelo | Licença |
+|---|---|---|
+| Inglês (`am_fenrir`, `am_michael`) e narrador em espanhol (`em_alex`) | Kokoro-82M v1.0, de hexgrad | Apache 2.0 ([LICENCA_KOKORO.txt](LICENCA_KOKORO.txt)) |
+| Português (`faber`, `cadu`) e comentarista em espanhol (`davefx`) | Piper, do projeto rhasspy/piper-voices | Vozes treinadas em gravações CC0, segundo a ficha de cada modelo |
+
+O programa e os modelos não entram no jogo: só o áudio gerado.

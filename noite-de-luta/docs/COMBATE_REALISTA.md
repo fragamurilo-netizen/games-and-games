@@ -7,7 +7,7 @@ Atualizada em 31/12/2026, 16h (Brasília). **Quem vai continuar esta frente come
 |---|---|
 | Repositório | `fragamurilo-netizen/games-and-games`, pasta `noite-de-luta/`, Godot 4.7.2 |
 | Ramo | `claude/project-thread-h5e50s`, continuação de `claude/project-thread-54vgoq`, saído da `main` em `00c325a` (4.43.0, código 306) |
-| Versão no projeto | ainda 4.43.0 (306). Na entrega vira 4.45.0 (308): a 4.44.0 (307) é a da biografia, PR 378 |
+| Versão no projeto | ainda 4.43.0 (306). Na entrega vira 4.47.0 (310): a `main` já está na 4.46.0 (309) |
 | PR | ainda não aberto. Abrir para a `main` quando as provas passarem |
 | Entregue ao dono | nada ainda: nem filme, nem build |
 | Situação | **em obra, não juntar** até a lista de "Falta, em ordem" acabar |

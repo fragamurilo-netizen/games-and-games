@@ -19,6 +19,8 @@ const CALLS := ["noite", "ouvir", "barulho"]
 var _voice: AudioStreamPlayer
 var _curve := ""
 var _start := 0.0
+## A cabine da transmissão, quando a tela tem uma. O locutor da arena tem a preferência.
+var booth: Node
 
 
 static func unanimous(cards: Array, winner: int) -> bool:
@@ -34,6 +36,8 @@ func speak(stage: FightStage2D, key: String) -> void:
 	stop()
 	if not LEVEL.has(key) or stage.time_scale > 1.41 or stage.in_replay() or stage.archive_clip:
 		return
+	if is_instance_valid(booth):
+		booth.hush()
 	_curve = LEVEL[key]
 	_start = stage._rt
 	if not stage._audible() or not AppSettings.sound:

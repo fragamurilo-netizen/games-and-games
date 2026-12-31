@@ -55,7 +55,7 @@ func _ready() -> void:
 			print("=== ", f.display_name(), " · ", DataDB.nation_name(f.nation), " · ", Styles.describe(f), " · ", f.record_text(), (" · DOM: " + Bio.gift_name(f)) if f.gift != "" else "")
 			for l: String in Bio.lines(w, f):
 				print("   ", l)
-			for t: Dictionary in Bio.timeline(w, f):
+			for t: Dictionary in CareerTimeline.items(w, f):
 				print("   %d  %s: %s" % [t["year"], t["title"], t["text"]])
 	print("russos e caucasianos: ", by_cult)
 	print("dons: ", gifts, " de ", w.fighters.size())
