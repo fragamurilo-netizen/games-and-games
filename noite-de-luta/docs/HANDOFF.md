@@ -6,6 +6,19 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 256 de 31/12/2026 — CagePulse MMA 4.27.0 (versionCode 290) — Pose inteira na luta 3D e passo que sai da lona
+
+Pedido do dono: "Corrija bugs de teleportes, pés contrários e quebras de quadril. Melhore o foot planting", estudando antes de implementar, para a versão pessoal e a da loja. Como funciona, medidas e o que ficou: [LUTA_3D.md](LUTA_3D.md), seção "A pose fica inteira". A 4.26.0 é a da interface.
+
+- **Estudo.** `tools/defeitos_probe.gd` roda lutas inteiras na vista 3D e conta os defeitos que o olho pega. Na 4.25, em 52 minutos de luta, havia por minuto 5,5 saltos de um quadro, 675 quadros de pé virado além do tornozelo (quase tudo no chão), 116 de osso esticado, 5,4 estalos da bacia e 2,4 de cintura quebrada.
+- **Passo que firma a pose** (`scripts/ui/fight2d/steady_3d.gd`): roda depois da pose de cada atleta e antes da separação dos corpos. Tira o salto de um quadro, freia o giro da bacia e do peito, limita a torção da cintura, devolve o comprimento dos ossos, corrige joelho ao contrário e pé virado, e não deixa mão, cotovelo, joelho e pé entrarem na lona. Depois dele: 1,9 saltos, 5,4 de pé virado, 0,8 de osso esticado, 0,3 estalos e 0,1 de cintura quebrada por minuto.
+- **Reprise.** A correção vai na fita (índice 8), é misturada na câmera lenta e espelhada. Quadro sem fita recebe só o que não depende do quadro anterior.
+- **Passo da guarda** (`footwork_3d.gd`, `capture_layer.gd`): o pé sobe de 4 a 9 cm em vez de 2 e o calcanhar sai antes da ponta. O pé apoiado que escorrega caiu de 24% para 14% dos quadros em pé.
+- **Ao fechar o jogo.** As tarefas de retrato em outra thread (`human_portrait.gd`, `human_photo.gd`, limpeza do cache em `portraits.gd`) agora são recolhidas em `Portraits._exit_tree`. Era a causa provável do aborto na saída citado na PASSAGEM. Não foi provado com os runners de captura.
+- **Sondas.** `quadril_probe.gd` mede o joelho da guarda na perna apoiada. `luta3d_filme.gd` atravessa o fim do round. `CAGEPULSE_SEM_FIRMAR=1` desliga o passo.
+- **Ficou:** joelho ao contrário por alguns quadros nas quedas (vem do `apart_3d.gd`), cotovelo rápido demais nas cotoveladas do clinch, e as pernas do vencedor tremendo na câmera lenta da reprise do nocaute, que já existia. Impacto dos golpes, andamento das lutas, clinch, finalização e os comandos não mudaram nesta versão.
+- Provas: as 26 sondas de luta da verificação, `defeitos_probe.gd`, `pes_probe.gd`, `check_scripts`. Vale igual para celular e PC. **Sem teste em aparelho**: só computador, com vídeo por software.
+
 ## Rodada 254 de 31/12/2026 — CagePulse MMA 4.25.0 (versionCode 288) — Trilha nova e som da luta com instrumentos gravados
 
 Pedido do dono: "crie músicas melhores também, e melhore também o sistema de som das lutas, de impacto, de torcida e muito mais", para a versão pessoal e a da loja, estudando antes de implementar. Como funciona, como gerar e o que falta: [AUDIO.md](AUDIO.md). Origem e licença de cada arquivo: [assets/audio/FONTES.md](../assets/audio/FONTES.md).

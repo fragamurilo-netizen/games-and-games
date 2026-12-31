@@ -307,7 +307,30 @@ contam como salto.
 Medido em quatro lutas inteiras (boxe x muay thai, wrestling x karatê, jiu-jítsu x kickboxing, judô x boxe), por minuto,
 sem e com o passo:
 
-MEDIDAS_AQUI
+| Defeito | Sem | Com |
+| --- | --- | --- |
+| Salto de um quadro | 5,5 | 1,9 |
+| Joelho ao contrário | 3,7 | 3,3 |
+| Pé virado além do tornozelo | 675 | 5,4 |
+| Pé para trás da bacia, em pé | 5,0 | 0,4 |
+| Quadril quebrado | 2,4 | 0,1 |
+| Estalo da bacia | 5,4 | 0,3 |
+| Osso esticado ou encolhido | 116 | 0,8 |
+| Ponto dentro da lona | 0,7 | 0,2 |
 
-Não foi medido em celular. O custo em computador ficou abaixo de 1 ms por quadro para os dois atletas.
+São 52 minutos de luta. O pé apoiado que escorrega (mais de 1,5 cabeça por segundo com a ponta na lona) estava em 24% dos
+quadros em pé com o passo antigo e ficou em 14% (boxe x muay thai, 150 s). As lutas levaram o mesmo tempo de máquina
+com e sem o passo, dentro do ruído da medida. Não foi medido em celular.
+
+O que ficou:
+
+- **Joelho ao contrário nas quedas** (de 20 a 90 quadros por luta). A pose sai certa do passo e a separação dos corpos
+  (`apart_3d.gd`) dobra a perna para o lado errado. Girar o joelho de volta depois dela faz a perna pular de lado e
+  derruba `corpos_probe.gd`. O conserto é dentro do `Apart`: a junta só pode ceder para o lado em que dobra.
+- **Cotoveladas do clinch**: no contato o cotovelo anda 30 cm num quadro. É a coreografia do palco, e o passo não mexe
+  no membro que bate na hora do contato.
+- **Reprise do nocaute em câmera lenta**: as pernas de quem venceu alternam entre duas poses a cada quadro por uns
+  décimos de segundo (jiu-jítsu x kickboxing, semente 25, tela 373,98 a 374,18). Já acontecia antes da 4.27 e a causa
+  não foi achada.
+- De joelhos, o tornozelo fica rente à lona e o pé passa um pouco da linha da canela.
 
