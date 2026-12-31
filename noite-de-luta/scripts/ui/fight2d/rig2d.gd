@@ -54,6 +54,7 @@ var headwear := ""
 ## Camiseta de patrocinador por cima do calção, no anúncio do resultado, com a estampa e o boné dele.
 var tee := false
 var tee_cap := Color("#1B1C20")
+var walk_name := "" ## sobrenome nas costas da camisa de entrada
 var tee_cap_brim := Color("#1B1C20")
 var tee_print: Texture2D
 var tee_ink := Color.WHITE

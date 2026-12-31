@@ -62,6 +62,7 @@ uniform vec4 band_ink : source_color, color_conversion_disabled = vec4(.95, .95,
 uniform int brand_slots = 0; // 1 lateral dos dois lados, 2 coxa, 4 quadril, 8 traseira, 16 cós
 uniform bool only_top = false; // camiseta vestida por cima do calção: esta malha não desenha a parte de baixo
 uniform sampler2D chest_map : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform float chest_side = -1.; // sentido da leitura: a camisa de entrada nasce do lado contrário ao da camiseta
 uniform float chest_on = 0.; // estampa da frente da camiseta
 uniform vec4 chest_ink : source_color, color_conversion_disabled = vec4(1.);
 uniform float belted = 0.; // cinto de couro com fivela no lugar do elástico
@@ -713,7 +714,7 @@ void fragment() {
 				if (upper.z > .175 && upper.w < .5) rough = .88;
 				if (chest_on > .5 && around.x > 0.) {
 					// Serigrafia: acompanha a dobra e deixa um pouco da trama aparecer.
-					vec2 at = vec2(-rest.z / dm / 1.34, (y - .600) / .248);
+					vec2 at = vec2(chest_side * rest.z / dm / 1.34, (y - .600) / .248);
 					if (max(abs(at.x), abs(at.y)) < 1.) {
 						float k = texture(chest_map, vec2(.5 - .5 * at.x, .5 - .5 * at.y)).r;
 						col = mix(col, chest_ink.rgb, k * .92);
@@ -723,7 +724,7 @@ void fragment() {
 				if (lettered) {
 					float across = rest.z / dm;
 					bool back = around.x < 0.;
-					vec2 bp = back ? vec2(across / 1.20, (y - .72) / .09) : vec2((-.72 - across) / .46, (y - .72) / .035);
+					vec2 bp = back ? vec2(across / 1.85, (y - .690) / .155) : chest_on > .5 ? vec2(2.) : vec2((-.72 - across) / .46, (y - .72) / .035);
 					if (abs(bp.x) < 1. && abs(bp.y) < 1.) {
 						vec4 b = texture(badge, vec2(.5 + .5 * bp.x, .5 - .5 * bp.y));
 						col = mix(col, b.rgb, b.a);

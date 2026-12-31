@@ -15,6 +15,7 @@ extends RefCounted
 ## Só desenho: nada aqui mexe no sorteio da carreira nem no do palco (as sementes vêm do lutador).
 
 ## Segundos de cada um no corredor.
+const TeeArt := preload("res://scripts/ui/fight2d/tee_art.gd")
 const WALK_S := 10.4
 const SLOW_AT := 8.55
 const STOP_AT := 9.6
@@ -89,12 +90,19 @@ func _init(stage: FightStage2D) -> void:
 		arrive_s = RingEntry.total(stage.ring)
 		seg_s = WALK_S + arrive_s
 		total = seg_s * 2.0
+	if stage.spatial_view:
+		# As duas estampas saem juntas, fora do quadro.
+		for i in 2:
+			TeeArt.order.callv(st._tee_words(i))
 	for i in 2:
 		cast[i] = _cast_of(i)
 		var c: Dictionary = cast[i]
 		var r: Rig2D = st.rigs[i]
 		c["keep"] = {"outfit": r.outfit, "walk_top": r.walk_top, "shirt": r.shirt, "trim": r.trim}
 		r.outfit = "walk"
+		r.walk_name = KitLabel.text_of(c["f"])
+		if stage.spatial_view:
+			r.tee_print = TeeArt.texture.callv(st._tee_words(i))
 		r.headwear = String(RealStyle.of(c["f"]).get("chapeu", ""))
 		r.walk_top = int(c["top"])
 		r.shirt = c["shirt"]

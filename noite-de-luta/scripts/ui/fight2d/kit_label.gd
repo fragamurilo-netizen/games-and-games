@@ -7,10 +7,11 @@ extends RefCounted
 const NationFlag := preload("res://scripts/ui/components/nation_flag.gd")
 ## Largura dividida pela altura.
 const RATIO := 2.5
+const KitBrands := preload("res://scripts/ui/fight2d/kit_brands.gd")
 const FLAG_BOX := Rect2(0.36, 0.0, 0.28, 0.46)
 const NAME_TOP := 0.58
 const CELLS := Vector2i(12, 8)
-const SIZE := Vector2i(320, 128)
+const SIZE := Vector2i(640, 256)
 ## Letras em traços, numa caixa de 4 por 6.
 const GLYPHS := {
 	"A": "06 02 20 42 46|04 44", "B": "00 06 36 45 44 33 03|33 42 41 30 00", "C": "41 30 10 01 05 16 36 45",
@@ -123,22 +124,20 @@ static func texture(text: String, nation: String, tint: Color) -> Texture2D:
 	var flag := _flag(nation)
 	_lock.unlock()
 	if flag != null:
-		var box := Rect2i(Vector2i(FLAG_BOX.position * Vector2(SIZE)) + Vector2i(0, 3), Vector2i(FLAG_BOX.size * Vector2(SIZE)) - Vector2i(0, 3))
+		var box := Rect2i(Vector2i(FLAG_BOX.position * Vector2(SIZE)) + Vector2i(0, 6), Vector2i(FLAG_BOX.size * Vector2(SIZE)) - Vector2i(0, 6))
 		flag.resize(box.size.x, box.size.y, Image.INTERPOLATE_LANCZOS)
 		img.blit_rect(flag, Rect2i(Vector2i.ZERO, box.size), box.position)
-	var radius := 4.6 * weight(text)
-	var box := Vector2(SIZE) - Vector2(14, 7)
-	for path: PackedVector2Array in strokes(text):
-		for i in path.size() - 1:
-			var a := path[i] * box + Vector2(7, 0)
-			var b := path[i + 1] * box + Vector2(7, 0)
-			var area := Rect2(a, Vector2.ZERO).expand(b).grow(radius + 1.0)
-			for y in range(maxi(0, int(area.position.y)), mini(SIZE.y, int(area.end.y) + 1)):
-				for x in range(maxi(0, int(area.position.x)), mini(SIZE.x, int(area.end.x) + 1)):
-					var at := Vector2(x + 0.5, y + 0.5)
-					var k := clampf(radius + 0.5 - at.distance_to(Geometry2D.get_closest_point_to_segment(at, a, b)), 0.0, 1.0)
-					if k > img.get_pixel(x, y).a:
-						img.set_pixel(x, y, Color(tint, k))
+	if text != "":
+		# Letra de verdade, inteira: em traço fino o nome serrilhava e tremia na dobra do pano.
+		var word := KitBrands.letters(text, KitBrands.FACES[1], 128)
+		var high := int((1.0 - NAME_TOP) * SIZE.y) - 4
+		var wide := mini(roundi(word.get_width() * float(high) / word.get_height()), SIZE.x - 12)
+		word.resize(wide, high, Image.INTERPOLATE_LANCZOS)
+		var left := (SIZE.x - wide) >> 1
+		var top := int(NAME_TOP * SIZE.y)
+		for y in high:
+			for x in wide:
+				img.set_pixel(left + x, top + y, Color(tint, word.get_pixel(x, y).r))
 	img.generate_mipmaps()
 	var made := ImageTexture.create_from_image(img)
 	_lock.lock()
