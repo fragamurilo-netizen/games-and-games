@@ -14,6 +14,8 @@ const KEY := 0.24 ## O "sol" fica só como o painel largo do teto; quem recorta 
 ## Nos níveis Desempenho e Equilibrado não há refletores: o painel do teto volta a ser a luz principal.
 const KEY_PLAIN := 1.55
 const FILL_PLAIN := 0.8
+## Brilho das luzes de preenchimento, que só iluminam gente: é delas o reflexo do suor.
+const FILL_SHINE := 2.6
 const RIM := 1.7
 const FILL := 0.95
 const AMBIENT := 4.0
@@ -94,11 +96,16 @@ static func environment(env: Environment, level: int, cinema: bool) -> void:
 	# somem. Aqui o ambiente é uma cor fria e fraca, e quem enche a sombra é a luz que volta da lona.
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.88, 0.89, 0.92)
+	# A soma de luz de verdade passa inteira pelo AgX e sai mais chapada do que no GL (lá a luz com
+	# sombra entra depois do tom): a pintura da lona e o músculo perdiam recorte. O contraste devolve.
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.12
+	env.adjustment_saturation = 1.12
 	if cinema and level >= Quality.BALANCED:
 		env.glow_enabled = true
-		env.glow_intensity = 0.5
-		env.glow_bloom = 0.02
-		env.glow_hdr_threshold = 1.1
+		env.glow_intensity = 0.4
+		env.glow_bloom = 0.0
+		env.glow_hdr_threshold = 1.6
 		env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	if not full() or level < Quality.BALANCED:
 		return
@@ -159,7 +166,9 @@ func build(parent: Node, level: int, ring: float, rig_y: float, tint: Color, wid
 		sp.set_meta(&"share", share)
 		# Lâmpadas de descarga da treliça: quase brancas, uma em cada três puxada para a cor da casa.
 		sp.light_color = Color("#FFF6EA") if k % 3 != 1 else Color("#F2F6FF").lerp(tint, 0.06)
-		sp.light_specular = 2.4
+		# Os refletores quase não fazem brilho: com a câmera baixa, os do lado oposto viravam um véu
+		# branco sobre as marcas pintadas na lona. O brilho da pele vem das luzes só de gente.
+		sp.light_specular = 0.2
 		sp.light_size = 0.22
 		sp.shadow_enabled = true
 		# Só gente (camada 2) faz sombra nestes refletores. A treliça, os telões e as vigas ficam entre a

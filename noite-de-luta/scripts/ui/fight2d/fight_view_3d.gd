@@ -540,7 +540,7 @@ func _build_world() -> void:
 		fill.rotation_degrees = Vector3(-24, yaw, 0)
 		fill.light_energy = FILL * _g_fill
 		fill.light_color = Color("#F6F7FF")
-		fill.light_specular = 0.38
+		fill.light_specular = 0.38 * (ArenaRender.FILL_SHINE if _adv else 1.0)
 		fill.light_cull_mask = 2
 		fill.shadow_enabled = false
 		_fill.append(fill)
