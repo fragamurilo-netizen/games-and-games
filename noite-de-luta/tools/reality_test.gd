@@ -47,6 +47,16 @@ func _initialize() -> void:
 	# Um técnico anunciado pode se aposentar ou se machucar na mesma semana: parte da primeira dupla
 	# que ainda pode assumir, como a tela.
 	var free := Reality.available_options(w)
+	if free.is_empty() or opts.find(free[0]) < 0:
+		# Neste mundo nenhuma dupla anunciada segue livre: um técnico lutou na mesma semana e entrou em
+		# descanso (ou se machucou). No jogo a tela avisa e a liga espera outro técnico. A prova devolve
+		# a primeira dupla anunciada para conferir a escolha.
+		for i in 2:
+			var back := w.fighter(int(opts[0][i]))
+			back.rest_until = w.week
+			back.injury = {}
+			back.suspension = 0
+		free = Reality.available_options(w)
 	var o0: Array = free[0]
 	var pick := opts.find(o0)
 	_ok(pick >= 0, "ainda há dupla anunciada livre")

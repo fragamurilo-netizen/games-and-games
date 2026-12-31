@@ -3,12 +3,20 @@ extends RefCounted
 ## conhece a posição final da guarda sem reler o esqueleto nem atrasar
 ## a colisão por um quadro. Os dois dicionários só vivem neste instante.
 const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
+## Da junta do cotovelo até a ponta que bate, em alturas de cabeça.
+const ELBOW_TIP := 0.17
+## Quanto o tronco entra para a cotovelada alcançar, e quanto a ponta do cotovelo é levada até o alvo.
+const ELBOW_LEAN := 0.85
+const ELBOW_FIX := 0.9
 
 
 static func prepare(pair: Array) -> int:
 	for i in pair.size():
 		var motion: Motion = pair[i].motion
-		if maxf(motion.contact, motion.travel) <= 0.001 or motion.part not in ["a","l","k"] or pair[i].grapple:
+		if maxf(motion.contact, motion.travel) <= 0.001 or motion.part not in ["a","l","k","e"] or pair[i].grapple:
+			continue
+		# A cotovelada só procura o alvo quando entra limpa: na guarda e no vento ela segue o desenho do palco.
+		if motion.part == "e" and not motion.landed:
 			continue
 		var surface := {}
 		if not (motion.landed or motion.blocked):
@@ -71,6 +79,8 @@ static func _point(m: Motion, surface: Dictionary, shoulder: Vector3, tip: Vecto
 ## transferência de peso de verdade. O soco que errou não ganha esse empurrão.
 static func lunge(r: Rig2D, pair: Dictionary, shoulder: Vector3) -> Vector3:
 	var m: Motion = pair.motion
+	if m.part == "e":
+		return _elbow_step(r, pair, shoulder)
 	if m.part != "a" or not (pair.get("aim", {}) as Dictionary).has("wrist"):
 		return Vector3.ZERO
 	var u := m.u
@@ -88,6 +98,56 @@ static func lunge(r: Rig2D, pair: Dictionary, shoulder: Vector3) -> Vector3:
 	var brake := .62 * u if straight else (.50 * u if m.landed and not m.blocked and (m.hook or m.rising) else .0)
 	var lack := clampf(absf(line.x) - sqrt(maxf(0.0, flat * flat - line.z * line.z)), -brake, 1.15 * u)
 	return Vector3(signf(line.x) * lack * m.travel, 0.0, 0.0)
+
+
+## Raio do alvo da cotovelada, do centro da cabeça ou do tronco até a ponta do cotovelo.
+static func _elbow_radius(m: Motion, foe_u: float) -> float:
+	return (0.422 if m.zone == "head" else 0.536) * foe_u + ELBOW_TIP * m.u
+
+
+## A cotovelada só alcança o que o braço de cima alcança. Quando o ombro fica longe, o tronco entra junto.
+static func _elbow_step(r: Rig2D, pair: Dictionary, shoulder: Vector3) -> Vector3:
+	var m: Motion = pair.motion
+	var surface: Dictionary = pair.get("aim", {})
+	if not m.landed or not surface.has("head"):
+		return Vector3.ZERO
+	var center: Vector3 = surface.head if m.zone == "head" else surface.body
+	var reach := r.upper_arm * m.u * r.reach_k + _elbow_radius(m, float(pair.foe_u))
+	var line := center - shoulder
+	var flat := sqrt(maxf(0.0, reach * reach - line.y * line.y))
+	var lack := clampf(absf(line.x) - sqrt(maxf(0.0, flat * flat - line.z * line.z)), 0.0, ELBOW_LEAN * m.u)
+	return Vector3(signf(line.x) * lack * maxf(m.travel, smoothstep(0.0, 0.5, m.contact)), 0.0, 0.0)
+
+
+## A ponta do cotovelo termina na superfície do alvo, pelo lado de onde vinha. O ombro cede um pouco e o antebraço
+## acompanha dobrado, do mesmo tamanho.
+static func elbow(r: Rig2D, pair: Dictionary, side: String, chain: Array) -> void:
+	var m: Motion = pair.motion
+	if m.part != "e" or side != m.strike_side or not m.landed:
+		return
+	var surface: Dictionary = pair.get("aim", {})
+	if not surface.has("head"):
+		return
+	var u := m.u
+	var shoulder: Vector3 = chain[0]
+	var tip: Vector3 = chain[1]
+	var wrist: Vector3 = chain[2]
+	var center: Vector3 = surface.head if m.zone == "head" else surface.body
+	var from := center.direction_to(tip) if center.distance_squared_to(tip) > 0.000001 else center.direction_to(shoulder)
+	var target := center + from * _elbow_radius(m, float(pair.foe_u))
+	var force := smoothstep(0.0, 0.91, m.contact)
+	if not m.coming and m.contact > 0.0:
+		# Depois da batida a cabeça recua: o cotovelo solta em vez de seguir o rosto.
+		force = m.contact
+		target += target.direction_to(shoulder) * 0.26 * u * m.reaction
+	var end := tip + (target - tip).limit_length(ELBOW_FIX * u) * force
+	var a := r.upper_arm * u * r.reach_k
+	var need := shoulder.distance_to(end) - a
+	shoulder += shoulder.direction_to(end) * clampf(need, -0.149 * u, 0.149 * u)
+	end = shoulder + shoulder.direction_to(end) * a
+	chain[0] = shoulder
+	chain[1] = end
+	chain[2] = wrist + (end - tip)
 
 
 ## O acolchoamento da luva fechada de boxe vai até 0,67 da altura

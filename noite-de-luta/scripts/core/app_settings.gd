@@ -51,8 +51,8 @@ static var perf_panel: bool = false
 ## Luta 2D com imagem de cinema (foco do fundo, luz de cima, suor, cor e cortes de câmera).
 ## Desligado fica o desenho simples, mais leve para celulares fracos.
 static var cinema: bool = true
-## Sombras dos lutadores na lona (4.37): a sombra do corpo no nível Desempenho e as sombras cruzadas das
-## lâmpadas laterais nos outros. Desligado, a lona fica como era até a 4.36.
+## Sombras dos lutadores na lona (4.39): a sombra do corpo no nível Desempenho e as sombras cruzadas das
+## lâmpadas laterais nos outros. Desligado, a lona fica como era até a 4.38.
 static var mat_shadows: bool = true
 ## Imagem da luta 3D: automática (limpa ao controlar o lutador, de transmissão ao assistir), sempre limpa ou
 ## sempre de transmissão.

@@ -26,7 +26,7 @@ var _used := 0
 
 
 ## Só com `full`, o desenho de sempre: contato, e no Alto também o painel e uma lâmpada lateral.
-## Com `level` (0 a 3), as sombras da lona da 4.37: no Desempenho, onde não há mapa de sombra, o
+## Com `level` (0 a 3), as sombras da lona da 4.39: no Desempenho, onde não há mapa de sombra, o
 ## painel desenha sozinho a sombra do corpo; no Equilibrado o mapa faz o painel e as duas laterais
 ## cruzam as sombras em estrela; no Alto e no Ultra entram as quatro.
 func setup(full: bool, level := -1) -> void:

@@ -80,12 +80,16 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
-## O que entrou na 4.37.0 (código 300)
+## O que entrou na 4.39.0 (código 302)
 
-Rodada 266 do HANDOFF. Sombras dos lutadores na lona em todos os níveis do GL (`canvas_shadows.gd`, `setup(full, level)`):
+Rodada 268 do HANDOFF. Sombras dos lutadores na lona em todos os níveis do GL (`canvas_shadows.gd`, `setup(full, level)`):
 sombra do corpo no Desempenho, sombras cruzadas das lâmpadas laterais no Equilibrado. Chave em Opções
 (`AppSettings.mat_shadows`); desligada, a imagem é a de antes. Meça custo com `tools/arena_fps_probe.gd` e lembre que
 a pasta de usuário muda a luta nas ferramentas: use um `XDG_DATA_HOME` novo a cada medida.
+
+## O que entrou na 4.38.0 (código 301)
+
+Rodada 267 do HANDOFF. Estilo próprio de cada atleta (`OwnStyle`, `scripts/systems/own_style.gd`): jeito em pé, queda, chão, até quatro armas golpe por golpe, duas combinações e a guarda da luta 3D. Sai de um sorteio fixo do atleta, dos números e desfechos do cartel e de 136 fichas à mão (`data/world/estilos_proprios.json`). O motor lê por `Archetype.profile` e `Persona.strike_k`, a luta 3D por `Rig2D.capture_style`. Vale no Mundo real, no mundo fictício e na edição da loja. Como funciona e como mexer: [docs/ESTILO_PROPRIO.md](docs/ESTILO_PROPRIO.md). Provas: `estilo_proprio_probe`, `estilo_proprio_luta_probe`.
 
 ## O que entrou na 4.35.0 (código 298)
 
