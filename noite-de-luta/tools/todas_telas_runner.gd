@@ -13,6 +13,9 @@ var _log: Array = []
 var _n := 0
 var _only := ""
 var _pick := PackedStringArray()
+var _text: Array = []
+var _touch: Array = []
+var _touch_seen := {}
 
 
 func _ready() -> void:
@@ -42,6 +45,48 @@ func _shot(name: String) -> void:
 	_n += 1
 	get_viewport().get_texture().get_image().save_png("%s/%s%03d_%s.png" % [out_dir, prefix, _n, name])
 	print("[tela] ", name)
+	_text.append("%s\t%s" % [name, _text_load()])
+	_touch_load(name)
+
+
+## Alvos de toque menores que 44 px (o mínimo confortável para o dedo) na tela inteira, com a
+## barra do topo e a navegação. Cada linha: tela, tipo do botão, texto, largura x altura.
+func _touch_load(name: String) -> void:
+	var seen := 0
+	for b: BaseButton in get_tree().root.find_children("*", "BaseButton", true, false):
+		if not b.is_visible_in_tree() or b.disabled or b.mouse_filter == Control.MOUSE_FILTER_IGNORE:
+			continue
+		if b.has_meta(&"row_overlay"):
+			continue
+		var r := b.get_global_rect()
+		if r.size.x < 1.0 or r.size.y < 1.0:
+			continue
+		seen += 1
+		if r.size.y < 44.0 or r.size.x < 44.0:
+			var label := (b as Button).text if b is Button else ""
+			if label == "":
+				label = b.accessibility_name if b.accessibility_name != "" else (b.tooltip_text if b.tooltip_text != "" else String(b.name))
+			_touch.append("%s\t%s\t%s\t%dx%d" % [name, String(b.theme_type_variation) if String(b.theme_type_variation) != "" else b.get_class(), label.substr(0, 28), int(r.size.x), int(r.size.y)])
+	_touch_seen[name] = seen
+
+
+## Quanto texto corrido a tela mostra: parágrafos de ajuda com mais de duas linhas e as letras
+## deles, na tela inteira (não só na primeira dobra). Serve para achar as telas mais carregadas.
+func _text_load() -> String:
+	var cur := UIManager.current()
+	if cur == null:
+		return "0\t0\t0"
+	var long := 0
+	var chars := 0
+	var labels := 0
+	for l: Label in cur.find_children("*", "Label", true, false):
+		if not l.is_visible_in_tree() or l.autowrap_mode == TextServer.AUTOWRAP_OFF:
+			continue
+		labels += 1
+		if l.get_line_count() > 2 and (l.max_lines_visible < 0 or l.max_lines_visible > 2):
+			long += 1
+			chars += l.text.length()
+	return "%d\t%d\t%d" % [long, chars, labels]
 
 
 ## Abre a tela por cima do Início (ou do menu) e fotografa. Tela que não abre entra na lista.
@@ -97,6 +142,14 @@ func _run() -> void:
 	if f != null:
 		f.store_string("\n".join(_log) + "\n")
 		f.close()
+	var t := FileAccess.open(out_dir + "/" + prefix + "texto.txt", FileAccess.WRITE)
+	if t != null:
+		t.store_string("tela\tparagrafos_longos\tletras\trotulos_com_quebra\n" + "\n".join(_text) + "\n")
+		t.close()
+	var tt := FileAccess.open(out_dir + "/" + prefix + "toque.txt", FileAccess.WRITE)
+	if tt != null:
+		tt.store_string("tela\ttipo\ttexto\ttamanho\n" + "\n".join(_touch) + "\n")
+		tt.close()
 	print("telas: %d, sem abrir: %d" % [_log.size(), _log.filter(func(l: String) -> bool: return not l.ends_with("ok")).size()])
 	get_tree().quit()
 

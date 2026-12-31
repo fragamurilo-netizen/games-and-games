@@ -6,6 +6,16 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 263 de 31/12/2026 — CagePulse MMA 4.34.0 (versionCode 297) — Medição das telas, resumo em Negócios e botão Replay
+
+Terceira leva da frente de interface, sobre a 4.30.0. Os números 4.31.0 a 4.33.0 são da luta, dos gráficos e dos estilos.
+
+- **Medição** (`tools/todas_telas_runner.gd`). Cada tela aberta passa por `_text_load` (parágrafos com mais de duas linhas) e `_touch_load` (botões com menos de 44 px); saem `texto.txt` e `toque.txt` ao lado das fotos. Números e conclusão em [INTERFACE_TELAS.md](INTERFACE_TELAS.md): 76 das 92 telas medidas sem parágrafo longo, 88 sem botão pequeno.
+- **Negócios** (`business_screen._summary`). Cartão no alto com mensalidades, negócios paralelos e o total por semana; antes era preciso somar os cartões.
+- **Resultados.** Botão "Replay" com 44 px de altura (tinha 42).
+- **O que a medição mostrou que já existia:** troca de aba com o dedo, aba presa no alto, rolagem guardada. Não refazer.
+- **Não testado:** celular de verdade, APK e versão de Windows exportada.
+
 ## Rodada 259 de 31/12/2026 — CagePulse MMA 4.30.0 (versionCode 293) — Passe tela a tela: metas, proposta, recusa que confirma e listas em grade no PC
 
 Segunda leva da frente de interface, sobre a 4.26.0. Os números 4.27.0 a 4.29.0 são das frentes da luta, dos gráficos e dos estilos; se esta entrar antes delas, quem vier depois refaz só as linhas de versão. O inventário das 93 telas, com o que mudou em cada versão e o que falta, está em [INTERFACE_TELAS.md](INTERFACE_TELAS.md).
