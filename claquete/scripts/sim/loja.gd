@@ -48,7 +48,7 @@ static func liga(j, args := {}) -> void:
 
 
 ## A parte grátis desta partida acabou?
-static func travou(m: Mundo) -> bool: return eu != null and not eu.completa and m.semana >= LIVRES and not _avaliacao(m)
+static func travou(m: Mundo) -> bool: return eu != null and not eu.completa and m.semana >= LIVRES and not _avaliacao(m) and not (Campanha.e_lata(m) and Campanha.ativa(m))   # a lata da campanha tem o prazo dela
 
 
 ## Quem avalia o jogo no Google não pode comprar: um estúdio com o nome combinado na Play Console (aqui só o resumo dele) não trava.

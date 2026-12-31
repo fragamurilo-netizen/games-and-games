@@ -166,6 +166,7 @@ static func enviar(m: Mundo, sid: String, mi: Dictionary) -> bool:
 	m.pagar(custo)
 	s.missao = mi.duplicate()
 	s.missao.merge({"ini": m.semana, "fim": m.semana + int(mi.semanas), "custo": custo, "achou": 0}, true)
+	Campanha.evento(m, "missao")
 	return true
 
 

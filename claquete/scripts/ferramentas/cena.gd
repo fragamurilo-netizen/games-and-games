@@ -43,6 +43,7 @@ func rodar(jogo: Node, args: Dictionary) -> int:
 			c.define_hora(float(args.get("hora", 15)))
 			if args.has("zoom"): c.centra(CenaIso.tela(float(args.get("x", 58)), float(args.get("y", 50))), float(args.zoom), true)
 			await foto(jogo, args.get("nome", "lote"), float(args.get("seg", 1.2)))
+		"campanha": await _campanha(jogo, args)
 		"trailer": await _trailer(jogo, args)
 		"atores": await _atores(jogo, args)
 		"marcas": await _marcas(jogo, args)
@@ -60,6 +61,71 @@ func rodar(jogo: Node, args: Dictionary) -> int:
 		var fa := FileAccess.open("%s/faltas_%d.json" % [pasta, OS.get_process_id()], FileAccess.WRITE)
 		fa.store_string(JSON.stringify(Fala.faltas))
 	return 0
+
+
+## As telas da campanha e do tutorial: --o=campanha --ver=sala|sessao|lata|missao|pronta|premio|emperrou|manual|nova|guia
+##   [--lata=set] [--quadro=2] [--estrelas=3] [--cap=1] [--feitas=3] [--lugar=roteiros]
+func _campanha(jogo: Node, args: Dictionary) -> void:
+	Banco.carregar()
+	Campanha.ARQ = "user://fotos_campanha.cfg"
+	Campanha.esquece()
+	Campanha._abre().clear()
+	Campanha.marca_visto("abertura")
+	var id: String = args.get("lata", "rolo")
+	for i in int(args.get("feitas", 0)):      # latas já vencidas, para a prateleira não aparecer vazia
+		var r = load("res://scripts/ferramentas/teste_campanha.gd").jogar(Campanha.latas()[i].id)
+		Campanha.fechar(r.m)
+	jogo.mostrar_menu()
+	var ver: String = args.get("ver", "sala")
+	var seg := float(args.get("seg", 1.0))
+	match ver:
+		"sala": SalaCampanha.abrir(jogo, id)
+		"sessao":
+			var l := Campanha.lata(id)
+			var qs: Array = Campanha.dados().abertura if args.has("abertura") else SalaCampanha.sessao(l)
+			var c := Cinejornal.passar(jogo, qs)
+			for k in int(args.get("quadro", 1)): c._mostra(k + 1 if k + 1 < qs.size() else k)
+			c._veu = 0.0
+			c._letras = 9999
+			c._fala.visible_characters = -1
+			c._t = float(args.get("t", 3.0))
+			seg = 0.4
+		"manual": Manual.abrir(jogo, int(args.get("cap", 0)))
+		"nova": jogo.get_child(0)._nova()
+		"premio":
+			var r = load("res://scripts/ferramentas/teste_campanha.gd").jogar(id)
+			var g := Campanha.fechar(r.m)
+			Missao.premio(jogo, Campanha.lata(id), g)
+		"guia":
+			var m := Mundo.novo("Estúdio Alvorada", "medio", 2027, "BR", 42, 0, Fundador.opcoes("BR", 2027).merged({"regras": MesaRegras.novas()}, true))
+			Campanha.ligar_guia(m)
+			jogo.iniciar(m)
+			if args.has("lugar"):
+				Campanha.conferir(m)
+				Missao.ir(jogo, Missao.tarefa(m))
+		_:
+			var m := Campanha.comecar(id)
+			var robo = load("res://scripts/ferramentas/teste_campanha.gd")
+			for s in int(args.get("semanas", 0)):
+				robo._maos(m, id)
+				robo._decide(m)
+				Campanha.conferir(m)
+				if not m.avancar(): break
+			if ver == "pronta":
+				for a in Regras.LIA.tudo[1]: Assistente.entregar(m, a, true)
+				while not Campanha.pronta(m) and Campanha.prazo(m) > 0:
+					robo._maos(m, id)
+					robo._decide(m)
+					Campanha.conferir(m)
+					if not m.avancar(): break
+				robo._decide(m)
+			jogo.iniciar(m)
+			if ver == "missao": Missao.abrir(jogo)
+			elif ver == "emperrou": Missao.emperrou(jogo)
+			elif args.has("lugar"): Missao.ir(jogo, {"lugar": args.lugar, "aba": args.get("aba", "")})
+	await foto(jogo, args.get("nome", "campanha_" + ver), seg)
+	Campanha.ARQ = "user://campanha.cfg"
+	Campanha.esquece()
 
 
 ## Quadros das aberturas animadas: --o=abertura [--qual=farol,neon] [--em=1.0,2.2,3.2,4.4] [--modelo=Terror]

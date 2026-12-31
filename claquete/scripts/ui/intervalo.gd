@@ -72,8 +72,8 @@ func _monta() -> void:
 		return
 	Ui.limpar(self)
 	_mesa = GridContainer.new()
-	_mesa.columns = 3
-	_mesa.add_theme_constant_override("h_separation", 16)
+	_mesa.columns = 4
+	_mesa.add_theme_constant_override("h_separation", 14)
 	_mesa.add_theme_constant_override("v_separation", 14)
 	add_child(_mesa)
 	_mesa.anchor_left = 0.5; _mesa.anchor_right = 0.5; _mesa.anchor_top = 1.0; _mesa.anchor_bottom = 1.0
@@ -123,8 +123,14 @@ func _monta_menu() -> void:
 		_monta())
 	_bilhete(4, "Opções", [], "Tela, som, tempo, ajuda e cópias no tempo." if Ui.cel else "Tela, som, tempo, ajuda, cópias no tempo e teclas.", Color("6a3a94"), jogo.opcoes)
 	_bilhete(5, "Guia da semana", [], "O que fazer agora, passo a passo." if Ui.cel else "O que fazer agora, passo a passo. F1 abre direto.", Color("a02f1e"), func(): jogo._fecha_camada(); jogo.guia())
-	_bilhete(6, "Sair para o menu", [], "Salva a partida antes de sair.", Color("5d4d38"), jogo._guardar.bind("auto", true))
-	if Loja.eu: _bilhete(7, "Loja", [], "Carreira completa liberada, extras para a partida." if Loja.eu.completa else "Carreira completa e extras para a partida.", Color("1f6f6a"), func(): jogo._fecha_camada(); Balcao.abrir(jogo))
+	_bilhete(6, "Como jogar", [], "O manual ilustrado: o caminho de um filme, o relógio, o dinheiro e os lugares.", Color("8a5a1c"), func(): jogo._fecha_camada(); Manual.abrir(jogo))
+	var n := 7
+	if Campanha.ativa(m):
+		_bilhete(n, "A missão", [], "Os objetivos da lata, o prazo e as estrelas." if Campanha.e_lata(m) else "Os passos do primeiro filme, com a Lia.", Color("b0452a"), func(): jogo._fecha_camada(); Missao.abrir(jogo))
+		n += 1
+	if Campanha.e_lata(m): _bilhete(n, "Sair para a cabine", [], "Guarda a lata pela metade. Dá para continuar depois.", Color("5d4d38"), jogo._guardar.bind("auto", true))
+	else: _bilhete(n, "Sair para o menu", [], "Salva a partida antes de sair.", Color("5d4d38"), jogo._guardar.bind("auto", true))
+	if Loja.eu: _bilhete(n + 1, "Loja", [], "Carreira completa liberada, extras para a partida." if Loja.eu.completa else "Carreira completa e extras para a partida.", Color("1f6f6a"), func(): jogo._fecha_camada(); Balcao.abrir(jogo))
 	var v := Opcoes.copias(m)
 	_aviso.text = "O jogo salva sozinho. A cópia mais recente no tempo é de %s." % m.data_txt(int(v[0].semana)) if v else "O jogo salva sozinho a cada decisão e %s." % {1: "toda semana"}.get(int(Opcoes.ler(jogo, "salvar")), "a cada %d semanas" % int(Opcoes.ler(jogo, "salvar")))
 

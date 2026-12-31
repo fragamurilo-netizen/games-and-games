@@ -41,7 +41,7 @@ static func abrir(j, p_: Dictionary) -> Decisao:
 static func fim(j) -> Decisao:
 	var m: Mundo = j.m
 	var feitos := m.meus().filter(func(f): return f.lancado >= 0)
-	var txt := "Foram 16 semanas no vermelho e o banco encerrou o crédito. "
+	var txt := "Foram %d semanas no vermelho e o banco encerrou o crédito. " % Regras.banco(m)
 	if feitos:
 		var melhor: Dictionary = feitos.reduce(func(a, b): return a if a.bilheteria >= b.bilheteria else b)
 		txt += "%s lançou %d filme%s. O mais visto foi %s, com %s no mundo." % [m.estudio.nome, feitos.size(), "s" if feitos.size() > 1 else "", melhor.titulo, m.dinheiro(melhor.bilheteria)]

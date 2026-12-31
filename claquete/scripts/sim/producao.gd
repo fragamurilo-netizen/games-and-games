@@ -457,7 +457,7 @@ static func finalizar(m: Mundo, f: Dictionary) -> void:
 
 static func sortear_evento(m: Mundo, f: Dictionary) -> Dictionary:
 	var chance: float = {"filmagem": 0.16, "pos": 0.1}.get(f.fase, 0.0)
-	chance *= (1.12 - 0.08 * m.nivel("producao")) * (1.0 + Vivencia.efeito(m, "imprevisto"))
+	chance *= (1.12 - 0.08 * m.nivel("producao")) * (1.0 + Vivencia.efeito(m, "imprevisto")) * Regras.f(m, "imprevistos")
 	if m.rng.randf() > chance:
 		return {}
 	var a := m.ano()
@@ -478,7 +478,7 @@ static func imprevisto(m: Mundo, f: Dictionary, e: Dictionary) -> Dictionary:
 	f.eventos_vistos.append(e.id)
 	var opcoes := []
 	for o in e.opcoes:
-		var custo := snappedf(float(o.custo) * f.orcamento, 0.001)
+		var custo := snappedf(float(o.custo) * f.orcamento * (0.7 if Regras.tem(m, "seguro") else 1.0), 0.001)
 		var det := []
 		if custo > 0: det.append(m.dinheiro(custo))
 		if int(o.semanas) > 0: det.append("%d semana%s" % [int(o.semanas), "s" if int(o.semanas) > 1 else ""])

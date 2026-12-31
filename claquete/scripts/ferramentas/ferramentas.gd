@@ -17,6 +17,7 @@ func rodar(nome: String, args: Dictionary, raiz: Node) -> int:
 	match nome:
 		"teste": return teste(args.get("so", ""), int(args.get("parte", -1)))
 		"robo": return load("res://scripts/ferramentas/robo.gd").rodar(args)
+		"campanha": return load("res://scripts/ferramentas/teste_campanha.gd").medir(args)
 		"arte": return load("res://scripts/ferramentas/arte.gd").new().rodar(args)
 		"vagas": return await load("res://scripts/ferramentas/teste_vagas.gd").new().rodar(raiz)
 		"cliques": return await load("res://scripts/ferramentas/teste_cliques.gd").new().rodar(raiz, args.get("so", ""))
@@ -54,10 +55,10 @@ func _toca(m: Mundo, semanas: int) -> void:
 		if not m.avancar(): break
 
 
-## --so=dados|regras|talentos|bastidores|series|viagens|jornal|estatisticas|acervo|noites|sets|partidas roda só um grupo; --parte=0..3 divide os bastidores em quatro e --parte=0..4 as partidas em cinco.
+## --so=dados|regras|talentos|bastidores|series|viagens|jornal|estatisticas|acervo|noites|sets|partidas|campanha roda só um grupo; --parte=0..3 divide os bastidores em quatro e --parte=0..4 as partidas em cinco.
 func teste(so := "", parte_ := -1) -> int:
 	parte = parte_
-	for p in ["dados", "regras", "talentos", "bastidores", "series", "viagens", "jornal", "estatisticas", "acervo", "noites", "sets", "partidas", "mercado", "fundador", "direcao", "diretoria", "trajetoria", "oficina", "mirins", "exibicao", "conjunto", "selo", "rivais", "novidades", "estrelato", "atalhos", "vivencia", "decisoes", "marca", "sons", "idiomas", "loja"]: if so in ["", p]: call("_" + p)
+	for p in ["dados", "regras", "talentos", "bastidores", "series", "viagens", "jornal", "estatisticas", "acervo", "noites", "sets", "partidas", "mercado", "fundador", "direcao", "diretoria", "trajetoria", "oficina", "mirins", "exibicao", "conjunto", "selo", "rivais", "novidades", "estrelato", "atalhos", "vivencia", "decisoes", "marca", "sons", "idiomas", "loja", "campanha"]: if so in ["", p]: call("_" + p)
 	if feitos == 0: return 2
 	print("%d verificações, %d falhas" % [feitos, falhas])
 	return 1 if falhas else 0
@@ -546,6 +547,10 @@ func _idiomas() -> void:
 
 func _loja() -> void:
 	load("res://scripts/ferramentas/teste_loja.gd").rodar(self)
+
+
+func _campanha() -> void:
+	load("res://scripts/ferramentas/teste_campanha.gd").rodar(self)
 
 
 func _trajetoria() -> void:

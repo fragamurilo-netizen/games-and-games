@@ -236,13 +236,33 @@ func _menu() -> void:
 		if curto: c.add_child(Ui.margem(Ui.separador(), 8, 4, 8, 4))
 		else: c.add_child(Ui.margem(Ui.sobretitulo(g[0], Ui.APAGADO, 11), 12, 5, 0, 0))
 		for k in g[1]:
-			c.add_child(Item.novo(jogo.LUGARES[k][4], jogo.CURTOS[k][0], jogo.LUGARES[k][1], jogo.local == k, curto, int(avisos.get(k, 0)), jogo.ir.bind(k)))
+			var item := Item.novo(jogo.LUGARES[k][4], jogo.CURTOS[k][0], jogo.LUGARES[k][1], jogo.local == k, curto, int(avisos.get(k, 0)), jogo.ir.bind(k))
+			item.set_meta("lugar", k)
+			c.add_child(item)
 	c.add_child(Ui.enche(Ui.espaco()))
 	c.add_child(Item.novo("grade", "Central (M)", Ui.CINZA, false, curto, 0, func(): jogo.central()))
 	c.add_child(Item.novo("avante" if curto else "voltar", "Recolher o menu" if not curto else "Abrir o menu", Ui.CINZA, false, curto, 0, func():
 		jogo._preferencia("menu", "lista" if curto else "icones")
 		jogo.remonta()))
 	menu.add_child(Ui.margem(c, 0, 5, 0, 5))
+
+
+## Onde está, na tela, a entrada de um lugar: o quadro na película aberta, o carretel da etapa ou a linha do menu.
+func alvo(lugar: String) -> Rect2:
+	if carreteis != null:
+		for g in jogo.GRUPOS.size():
+			if lugar not in jogo.GRUPOS[g][1]: continue
+			if is_instance_valid(carreteis.fita) and carreteis.fita.etapa == g:
+				for q in carreteis.fita.quadros: if q.id == lugar: return q.get_global_rect()
+			return carreteis.rolos[g + 1].get_global_rect().grow_individual(-10, 0, -10, -28)
+		return Rect2()
+	for i in menu.find_children("*", "Control", true, false): if i.has_meta("lugar") and i.get_meta("lugar") == lugar: return i.get_global_rect()
+	return Rect2()
+
+
+## O comando que faz o tempo andar.
+func alvo_tempo() -> Rect2:
+	return pular_b.get_global_rect()
 
 
 ## Um lugar no menu: a cor dele acende da esquerda para a direita quando está aberto ou sob o ponteiro.
@@ -453,21 +473,28 @@ static func lia() -> Dictionary:
 func _aconselha() -> void:
 	var ts := Assistente.tarefas(m).filter(func(x): return not Assistente.cuida(m, x.area))
 	var t: Dictionary = ts[0] if ts else {}
-	var s := "%s|%s|%d" % [t.get("id", ""), t.get("txt", ""), ts.size()]
+	var ms := Missao.tarefa(m)
+	var s := "%s|%s|%d|%s" % [t.get("id", ""), t.get("txt", ""), ts.size(), ms.get("id", "")]
 	if s == _assinatura and conselho.get_child_count() > 0: return
 	if _assinatura != "" and t.get("urg", "") == "agora": Sons.toque_raro("aviso", 0.55, 10.0)
 	_assinatura = s
 	Ui.limpar(conselho)
 	conselho.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	var tinta := Pecas.TINTA_PAPEL
-	var tx := Ui.fixa(Ui.rot(t.get("txt", "Deixe o tempo correr ou visite um prédio do lote."), 15, tinta, false, true), tinta.lightened(0.16))
-	tx.custom_minimum_size.x = 292
+	var tx := Ui.fixa(Ui.rot(ms.get("txt", t.get("txt", "Deixe o tempo correr ou visite um prédio do lote.")), 15, tinta, false, true), tinta.lightened(0.16))
+	tx.custom_minimum_size.x = 292 if ms.is_empty() else 340
 	var bs := Ui.linha([], 8)
-	if t: bs.add_child(Ui.bot(t.ir if t.faz == "" else "Resolver", func(): jogo.lia._ir(t.lugar, t.get("aba", ""), t.filme, t.get("sel", "")), true))
-	if ts.size() > 1 or t.get("faz", "") != "": bs.add_child(Pecas.bot_papel("Ver com a Lia" if ts.size() < 2 else "Mais %d com a Lia" % (ts.size() - 1), func(): jogo.assistente()))
-	var titulo := Ui.fixa(Ui.rot(t.get("titulo", "O estúdio está andando"), 18, tinta, true, true), tinta)
-	titulo.custom_minimum_size.x = 292
-	var col := Ui.coluna([Ui.fixa(Ui.sobretitulo("Próximo passo" if t else "Tudo em dia", Ui.CINZA, 12), Color("8a5a1c")), titulo, tx], 2)
+	if ms:      # a missão da lata ou do guia vem antes dos conselhos do dia
+		if ms.get("pronta", false): bs.add_child(Ui.bot("Fechar a lata", func(): Missao.pronta(jogo), true))
+		elif ms.lugar != "": bs.add_child(Ui.bot("Me leva lá", func(): Missao.ir(jogo, ms), true))
+		elif "@tempo" in ms.o.get("botao", []): bs.add_child(Ui.bot("Avançar o tempo", func(): jogo.pular(), true))
+		bs.add_child(Pecas.bot_papel("Ver a missão", func(): Missao.abrir(jogo)))
+	else:
+		if t: bs.add_child(Ui.bot(t.ir if t.faz == "" else "Resolver", func(): jogo.lia._ir(t.lugar, t.get("aba", ""), t.filme, t.get("sel", "")), true))
+		if ts.size() > 1 or t.get("faz", "") != "": bs.add_child(Pecas.bot_papel("Ver com a Lia" if ts.size() < 2 else "Mais %d com a Lia" % (ts.size() - 1), func(): jogo.assistente()))
+	var titulo := Ui.fixa(Ui.rot(ms.get("titulo", t.get("titulo", "O estúdio está andando")), 18, tinta, true, true), tinta)
+	titulo.custom_minimum_size.x = tx.custom_minimum_size.x
+	var col := Ui.coluna([Ui.fixa(Ui.sobretitulo(ms.get("sobre", "Próximo passo" if t else "Tudo em dia"), Ui.CINZA, 12), Color("8a5a1c")), titulo, tx], 2)
 	if bs.get_child_count(): col.add_child(Ui.margem(bs, 0, 7, 0, 0))
 	else: bs.free()
 	var balao := Pecas.folha(col, 14)

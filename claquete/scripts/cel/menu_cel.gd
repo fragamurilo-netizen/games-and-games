@@ -34,8 +34,8 @@ static func inicio(me) -> void:
 	me.aviso.visible = me.aviso.text != ""
 	c.add_child(Ui.no_escuro(func(): return _sessao(me) if tem else _convite(me)))
 	var guardadas: int = me.VAGAS.filter(func(v): return Mundo.existe(v[0])).size()
-	var itens := [["mais", "Nova carreira", "Crie etapa por etapa", me._criar], ["dado", "Sortear estúdio", "Tudo no dado", me._sortear_tudo]]
-	if tem: itens.append(["claquete", "O Último Rolo", "Los Angeles, 2012", me._exemplo])
+	var feitas := Campanha.herancas().size()
+	var itens := [["rolo", "Campanha", "Sete Latas" if feitas == 0 else "%d de 7 latas" % feitas, me.jogo.campanha], ["mais", "Nova carreira", "Criar, sortear ou pronta", me._nova], ["lista", "Como jogar", "O manual ilustrado", func(): Manual.abrir(me.jogo)]]
 	if guardadas: itens.append(["rolo", "Carreiras", "%d na estante" % guardadas, me._estante])
 	if Loja.eu: itens.append(["dinheiro", "Loja", "Carreira e extras", func(): Balcao.abrir(me.jogo)])
 	var g := Ui.grade(2, [], 10)
@@ -104,11 +104,12 @@ static func _sessao(me) -> Control:
 
 
 static func _convite(me) -> Control:
-	var d := Marca.completa(me.CONVITE)
-	var tx := Ui.coluna([Ui.corta(Ui.rot("Primeira vez por aqui?", 14, Ui.AMARELO, true)), Ui.tit("O Último Rolo", 30), Ui.rot("Los Angeles, 2012", 14, Ui.CINZA)], 0)
+	var tx := Ui.coluna([Ui.corta(Ui.rot("Primeira vez por aqui?", 14, Ui.AMARELO, true)), Ui.tit("Sete Latas", 30), Ui.rot("A campanha", 14, Ui.CINZA)], 0)
 	tx.alignment = BoxContainer.ALIGNMENT_CENTER
-	var l := Ui.como_esta(Ui.linha([me.telinha(d, 132), Ui.cresce(tx)], 12))
-	return me.pelicula(Ui.coluna([l, Ui.rot("Um estúdio pequeno, uma ideia no caderno e três finalistas para a direção de produção.", 15, Ui.CINZA, false, true), _grande("Começar por esta história", me._exemplo)], 12))
+	var arte := Gravura.nova("q_latas", 78, 4)
+	arte.custom_minimum_size = Vector2(132, 78)
+	var l := Ui.como_esta(Ui.linha([arte, Ui.cresce(tx)], 12))
+	return me.pelicula(Ui.coluna([l, Ui.rot("O Cine Aurora fechou e deixou sete filmes pela metade. Cada lata ensina um pedaço do jogo.", 15, Ui.CINZA, false, true), _grande("Começar pela campanha", me.jogo.campanha)], 12))
 
 
 # ---------------------------------------------------------------- a página de cada etapa
@@ -197,6 +198,12 @@ static func etapa(me, n: int, dados: Array) -> void:
 			me.pagina.add_child(v)
 			conteudo = v.em_pe()
 		4:
+			var v := MesaRegras.nova(me.regras, 4, me.FIM)
+			v.visible = false
+			v.set_meta("refaz", func(): me.etapa(4))
+			me.pagina.add_child(v)
+			conteudo = v.em_pe()
+		5:
 			var o := OficinaMarca.nova(me.opt, func(): return me.criacao.estudio, me.editor.get_or_add("oficina", {}))
 			o.pais = me.onde.iso
 			o.est.ano = me.onde.ano
