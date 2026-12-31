@@ -152,6 +152,86 @@ func _venue_checks(am: Node) -> void:
 	am.crowd_stop(0.0)
 
 
+## A arquibancada da 4.25: terceiro laço, impacto grave, gente solta, suspense, fotógrafos e a
+## fila de faixas dos menus.
+func _stand_checks(am: Node) -> void:
+	_check(am._variants("torcida_explode").size() >= 3 and am._variants("aplauso").size() >= 3 and am._variants("vaia").size() >= 2,
+		"tomadas das reações")
+	for family: String in ["impacto_grave", "torcida_voz", "torcida_canto", "torcida_suspense", "flash"]:
+		_check(am._variants(family).size() >= 2, "família " + family)
+	am.crowd_start(1.12)
+	_check(am._crowd_hot.playing and am._crowd_live.playing and am._crowd_calm.playing, "três laços da torcida")
+	am.crowd(0.2)
+	for i in 12:
+		am._process(0.25)
+	var cool: float = am._crowd_hot.volume_db
+	_check(cool < am._crowd_live.volume_db - 20.0, "arena fria sem o laço quente")
+	am.crowd(1.0)
+	for i in 12:
+		am._process(0.25)
+	_check(am._crowd_hot.volume_db > cool + 30.0 and am._crowd_hot.volume_db > am._crowd_live.volume_db, "arena de pé")
+	am.crowd(0.4)
+	# Golpe cheio leva o impacto grave. Jab e golpe fraco não.
+	am._last.erase("impacto_grave")
+	am.play("golpe_jab", -3.0)
+	am.play("golpe_forte", -11.0)
+	_check(not am._last.has("impacto_grave"), "impacto grave em golpe leve")
+	for player: AudioStreamPlayer in am._players:
+		player.stop()
+	am.play("chute_cabeca", -3.5)
+	_check(am._last.has("impacto_grave"), "impacto grave no golpe cheio")
+	# Gente solta: aparece sozinha, de um lado ou do outro, e respeita o desfecho.
+	for player: AudioStreamPlayer in am._stand_players:
+		player.stop()
+	am._last.erase("torcida_voz")
+	am._chatter = 0.01
+	am._process(0.05)
+	_check(am._last.has("torcida_voz") and (am._stand_players[0].playing or am._stand_players[1].playing), "gente solta na arquibancada")
+	_check(am._stand_players[0].bus == &"TorcidaE" and AudioServer.get_bus_send(AudioServer.get_bus_index(&"TorcidaE")) == &"Torcida",
+		"arquibancada segue o volume da torcida")
+	# Sequência: o suspense vem uma vez só.
+	am._stand_queue.clear()
+	am._tension = 0.0
+	am._combination = 0.9
+	am._sense_finish()
+	am._sense_finish()
+	_check(am._stand_queue.size() == 1 and am._stand_queue[0].sound == "torcida_suspense", "suspense da sequência")
+	am._stand_queue.clear()
+	# Nocaute: a casa segura o grito e os fotógrafos disparam.
+	am.react("explode", -2.0)
+	am._process(0.3)
+	_check(am._hold > 2.0 and am._stand_queue.size() == 2 and am._stand_queue[0].sound == "flash", "fotógrafos no nocaute")
+	var held: float = am._surge
+	am._process(1.0)
+	_check(is_equal_approx(am._surge, held), "casa de pé depois do nocaute")
+	am._last.erase("torcida_voz")
+	am._chatter = 0.01
+	am._process(0.05)
+	_check(not am._last.has("torcida_voz"), "gente solta por cima do nocaute")
+	am.crowd_stop(0.0)
+	_check(not am._crowd_hot.playing and not am._stand_players[2].playing and am._stand_queue.is_empty(), "arquibancada vazou para o menu")
+	# Menus: as faixas se revezam e a troca de tela não recomeça a que toca.
+	var had_music: bool = AppSettings.music
+	AppSettings.music = true
+	am.screen_changed("menu")
+	_check(am._want == "tema", "tema na abertura")
+	am.screen_changed("hub")
+	_check(am._want == "tema" and not am._menu_clock.is_stopped(), "faixa continua na gestão")
+	am._next_menu_track()
+	_check(am._want == "gestao" and am._track == "gestao", "revezamento das faixas")
+	am.screen_changed("gym")
+	_check(am._want == "gestao", "troca de tela sem recomeçar a faixa")
+	am.screen_changed("event")
+	_check(am._want == "noite" and am._menu_clock.is_stopped(), "noite de luta")
+	am.screen_changed("market")
+	_check(am._want == "gestao", "volta para a faixa da vez")
+	am.screen_changed("fight")
+	_check(am._want == "" and am._menu_clock.is_stopped(), "luta sem trilha")
+	AppSettings.music = had_music
+	for player: AudioStreamPlayer in am._players:
+		player.stop()
+
+
 ## O palco emite posições de tela a cada lance. O replay preserva
 ## seus campos originais e pode mudar de câmera durante o mesmo lance.
 func _projection_checks(s: FightStage2D, am: Node) -> void:
@@ -269,6 +349,7 @@ func _go() -> void:
 		_check(am._last == last, "canal mudo com palco oculto")
 		_mix_checks(am)
 		_venue_checks(am)
+		_stand_checks(am)
 		_projection_checks(s, am)
 		am.screen_changed("replay")
 		_check(am._want == "", "replay sem trilha dos menus")

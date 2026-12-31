@@ -6,6 +6,20 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 254 de 31/12/2026 — CagePulse MMA 4.25.0 (versionCode 288) — Trilha nova e som da luta com instrumentos gravados
+
+Pedido do dono: "crie músicas melhores também, e melhore também o sistema de som das lutas, de impacto, de torcida e muito mais", para a versão pessoal e a da loja, estudando antes de implementar. Como funciona, como gerar e o que falta: [AUDIO.md](AUDIO.md). Origem e licença de cada arquivo: [assets/audio/FONTES.md](../assets/audio/FONTES.md).
+
+- **Estudo.** O áudio da 4.24 era todo síntese e nunca tinha sido ouvido. A música tinha de 37% a 66% da energia abaixo de 120 Hz (o celular não toca), o tema de 55 s cobria todos os menus e a torcida eram dois laços de 32 s.
+- **Instrumentos gravados.** O banco FluidR3_GM (Frank Wen, licença MIT, pacote `fluid-soundfont-gm`) é tocado pelo FluidSynth em `tools/audio/sf.py`. O banco não entra no jogo. O aviso da licença está em `assets/audio/LICENCA_FLUIDR3.txt` e entra no pacote (`assets/audio/*.txt` no filtro de exportação).
+- **Música** (`tools/audio/gera_trilha.py`, `trilha.py`): dez faixas compostas aqui, 8,5 minutos ao todo (eram 3,6). `tema` com 89 s, `noite` com 70 s, duas faixas novas de gestão (`gestao`, `academia`), a entrada e as cinco entradas por gênero com os mesmos BPM do `Walkout`, e as vinhetas `win`, `lose`, `title` e `achievement`.
+- **Menus.** `AudioManager.screen_changed` reveza `tema`, `gestao` e `academia` nas telas de gestão (duas voltas cada) e não recomeça a faixa na troca de tela.
+- **Golpes** (`tools/audio/gera_luta.py`): a base sintetizada ganha palma, baqueta, aro, bumbo, surdo e tom gravados, cauda mais longa e grave que aparece no celular. De 4 a 6 tomadas por golpe. `impacto_grave` entra por cima do golpe cheio.
+- **Torcida.** Três laços de 48 s (calma, viva, quente), aplauso gravado, vozes de coro por baixo das sintetizadas, mais tomadas em cada reação. A arquibancada tem vida própria: gente solta dos dois lados, palmas em coro, suspense na sequência e fotógrafos no nocaute.
+- **O palco não mudou.** `FightStage2D` chama os mesmos nomes de som. Nada da frente da luta nem dos menus foi editado.
+- Provas: `som_luta_probe` (com `_stand_checks`), `combate_vozes_probe`, `entrance_music_test`, `arena_probe`, `check_scripts`.
+- **Ninguém ouviu.** Só medidas. Sem teste em aparelho. O áudio foi de 8,1 para 18 MB.
+
 ## Rodada 253 de 30/12/2026 — CagePulse MMA 4.24.0 (versionCode 287) — Compra única na edição da loja
 
 Decisão do Murilo: grátis para baixar, com uma compra única. Junta também a arena, os controles, os modos, os corpos, o rosto e o dinheiro da luta que entraram na main depois da 4.23.0.
