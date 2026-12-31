@@ -38,6 +38,10 @@ const FADE := 0.085
 const TURN_PELVIS := 1000.0
 const TURN_CHEST := 1300.0
 const FLIP := 100.0
+## Na reprise, quanto um osso pode passar dos limites depois de somada a correção da fita antes de ela ser descartada.
+const PLAY_SLACK := 0.02
+## Na reprise, quanto um cotovelo, punho, joelho ou tornozelo pode ficar abaixo da lona antes de a fita ser descartada, em U.
+const PLAY_SUNK := 0.2
 ## Quanto dura a meia-volta de quem o palco vira de frente para trás num quadro, em segundos.
 const TURN_S := 0.45
 ## Quanto o peito pode girar em relação à bacia, em graus. Passou disso a cintura parece quebrada.
@@ -129,6 +133,24 @@ static func play(f: Dictionary, take: PackedVector3Array) -> bool:
 	var out := raw.duplicate()
 	for n in LooseBody.COUNT:
 		out[n] += take[n]
+	# A fita só serve onde a pose da reprise é a da luta. Onde ela sai diferente (o corpo caído no nocaute, a câmera
+	# lenta entre dois quadros), a correção somada esticava os ossos até o dobro: aí vale o que não depende da fita.
+	var rig: Rig2D = f.rig
+	var u := float(f.joints.U)
+	var sizes: Array[float] = [rig.upper_arm * rig.reach_k * u, rig.forearm * rig.reach_k * u, rig.thigh_length * u, rig.shin_length * u]
+	var ends: Array[int] = [SH, EL, WR, HP, KN, AN]
+	for s in 2:
+		for bone in 4:
+			var from := ends[bone if bone < 2 else bone + 1] + s
+			var to := ends[bone + 1 if bone < 2 else bone + 2] + s
+			var length := out[from].distance_to(out[to]) / sizes[bone]
+			if length < 1.0 - STRETCH - PLAY_SLACK or length > 1.0 + REACH + PLAY_SLACK:
+				f.erase("shown")
+				return false
+		for joint: int in [EL, WR, KN, AN]:
+			if out[joint + s].y < -PLAY_SUNK * u:
+				f.erase("shown")
+				return false
 	var qp := (body._world[Body3D.B_PELVIS] as Transform3D).basis.get_rotation_quaternion()
 	var qc := (body._world[Body3D.B_CHEST] as Transform3D).basis.get_rotation_quaternion()
 	var dp := Quaternion(take[LooseBody.COUNT].x, take[LooseBody.COUNT].y, take[LooseBody.COUNT].z, take[LooseBody.COUNT + 1].x).normalized()
@@ -350,7 +372,7 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool) -> bool:
 		# --- Braço. Nem a mão nem o cotovelo entram na lona.
 		out[WR + s].y = maxf(out[WR + s].y, 0.0)
 		var arm := _limb(raw[SH + s], raw[EL + s], raw[WR + s], out[SH + s], out[WR + s], rig.upper_arm * rig.reach_k * u, rig.forearm * rig.reach_k * u,
-			REACH if striking and motion.part in ["a", "e"] else STRETCH, had_poles[s] if had_poles.size() == 4 and not turned else Vector3.ZERO, Vector3.ZERO, dt, u, true)
+			REACH if striking and motion.part == "a" else STRETCH, had_poles[s] if had_poles.size() == 4 and not turned else Vector3.ZERO, Vector3.ZERO, dt, u, true)
 		out[EL + s] = arm[0]
 		out[WR + s] = arm[1]
 		poles[s] = arm[2]

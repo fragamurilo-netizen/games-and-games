@@ -378,3 +378,23 @@ reprise. Na câmera lenta a reprise ainda misturava a pose de antes com a de dep
 Medido na luta s25 (jiu-jitsu x kickboxing, nocaute técnico em pé): ao vivo, de 1 salto e 1 estalo de bacia para
 nenhum; na reprise, osso esticado de 40 para 21 quadros, saltos de 5 para 2 e estalos de 9 para 6. O que sobra na
 reprise é da troca de tomada.
+
+## A reprise confere a fita
+
+A correção do `Steady` vai gravada na fita como diferença, ponto a ponto, sobre a pose da luta. Na reprise a pose é
+refeita a partir do quadro guardado, e nem sempre sai igual: no corpo que cai no nocaute (pose solta, tombo, câmera
+lenta entre dois quadros) ela difere em até 80 cm no cotovelo. Somar a diferença gravada a uma pose que já vinha sã
+esticava o antebraço até o dobro e punha o cotovelo 13 cm dentro da lona.
+
+`Steady.play` agora confere o resultado antes de usá-lo: se braço, antebraço, coxa ou canela saem da faixa
+`[1 - STRETCH - PLAY_SLACK, 1 + REACH + PLAY_SLACK]` do tamanho do atleta, ou se cotovelo, punho, joelho ou tornozelo
+ficam mais de `PLAY_SUNK` abaixo da lona, a fita daquele quadro é descartada e a vista cai no `Steady.settle` sem
+estado sobre a pose da própria reprise (o mesmo caminho de uma fita antiga).
+
+Medido com `defeitos_probe.gd --semente=11 --pares=boxe:muay_thai` (nocaute aos 10,9 min, três tomadas de reprise):
+osso esticado na reprise de 302 para 23 quadros, ponto dentro da lona de 106 para 2. O que sobra fica entre 12% e 15%.
+O pé de quem cai continua torcido na reprise (372 quadros): a pose solta do tombo já vem assim, ao vivo também.
+
+Na mesma leva, a folga `REACH` do membro que bate passou a valer só para o soco (parte `"a"`). Com a dobra nova da
+cotovelada (4.40), a folga deixava o antebraço 17% mais comprido por alguns quadros no clinch: de 7 quadros para 0.
+
