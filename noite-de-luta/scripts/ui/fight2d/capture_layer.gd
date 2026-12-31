@@ -168,6 +168,8 @@ const CENTER := 0.050
 const HEEL := 0.22
 ## No soco o calcanhar do lado que bate sobe até aqui (seno) e a bacia gira estes graus a mais, antes do ombro.
 const DRIVE_HEEL := 0.55
+## Até onde o calcanhar sobe no meio de um passo da guarda, em graus do pé com a lona.
+const STEP_HEEL := 30.0
 const DRIVE_HIP := 13.0
 var _pulse := [0.0, 0.0]
 var _give := [0.0, 0.0]
@@ -722,6 +724,14 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 			var heel := (spin * Vector3(-0.90, 0.0, 0.0)).normalized() * sqrt(1.0 - DRIVE_HEEL * DRIVE_HEEL) + Vector3.UP * DRIVE_HEEL
 			if sole.y < heel.y:
 				sole = _toward(sole, heel, 0.75 * k)
+		if not leaving and float(walk.lift[n]) > 0.01:
+			# No passo o calcanhar sai da lona antes da ponta do pé e pousa depois dela.
+			var flat := Vector3(sole.x, 0.0, sole.z)
+			if flat.length_squared() > 0.0001:
+				var pitch := deg_to_rad(STEP_HEEL) * float(walk.lift[n])
+				var raised := flat.normalized() * cos(pitch) + Vector3.UP * sin(pitch)
+				if sole.y < raised.y:
+					sole = raised
 		var ankle := toe + sole * 0.55 * u
 		ankle.y = maxf(ankle.y, 0.0)
 		feet.append(ankle)

@@ -60,6 +60,13 @@ var _phase := 0.0
 var _beat := 0
 var _duration := 0.0
 var _landing := Vector3.ZERO
+## Quanto cada pé está no meio de um passo (0 na lona, 1 no alto): o calcanhar sai primeiro e a ponta vai atrás.
+var lift := [0.0, 0.0]
+## Altura do passo de quem se desloca na guarda, em pernas: a parte fixa, o quanto cresce com o comprimento do passo,
+## o mínimo e o máximo. Com 2 cm o pé parecia escorregar na lona; quem luta tira o pé uns 4 a 7 cm.
+const STEP_RISE := [0.030, 0.150, 0.038, 0.095]
+## O pé que só recolhe a base sobe menos que o que abre o passo.
+const STEP_GATHER := 0.72
 ## Sobra do quadril, do tronco, dos calcanhares e das coxas quando a base troca de trecho.
 var _rest := PackedVector3Array()
 var _shown := PackedVector3Array()
@@ -139,6 +146,7 @@ func reset() -> void:
 	_shown = PackedVector3Array()
 	_held = [false, false]
 	_own = [-1.0, -1.0]
+	lift = [0.0, 0.0]
 
 
 ## Começa dos pés que o desenho tinha: nenhum pé muda de lugar na troca de dono. O que ainda está no
@@ -328,13 +336,16 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 		_landing = goal if _phase == 0.0 else _landing.move_toward(goal, legs * dt * 1.7)
 	_phase = minf(1.0, _phase + dt / _duration)
 	var arc := sin(PI * _phase)
-	var rise := clampf(0.015 + 0.105 * from.distance_to(_landing) / legs, 0.022, 0.068)
+	var rise := clampf(float(STEP_RISE[0]) + float(STEP_RISE[1]) * from.distance_to(_landing) / legs, float(STEP_RISE[2]), float(STEP_RISE[3]))
 	var toe := from.lerp(_landing, smoothstep(0.0, 1.0, _phase))
-	toe.y += legs * rise * arc * arc * (0.64 if _gather < 0 else 1.0)
+	# O pé sai da lona de uma vez e pousa de uma vez: com a curva achatada nas pontas ele passava metade do passo rente a ela.
+	toe.y += legs * rise * pow(arc, 1.3) * (STEP_GATHER if _gather < 0 else 1.0)
 	toes[i] = toe
+	lift[i] = sin(PI * clampf(_phase * 1.25, 0.0, 1.0))
 	if _phase >= 1.0:
 		_swing = -1
 		_held[i] = true
+		lift[i] = 0.0
 	# O quadril baixa e fica sobre a perna carregada durante o voo.
 	var load := (inv * (pivot - root) / legs).limit_length(0.42)
 	load.y = -0.12
@@ -370,6 +381,9 @@ func _foot(i: int, a: int, b: int, k: float, root: Vector3, spin: Basis, legs: f
 	var pb := _num(b, PHASE + i)
 	var phase := pa if pb <= 0.0 or pa <= 0.0 else lerpf(pa, pb, k)
 	var now: Vector3 = toes[i]
+	if float(_own[i]) < 0.0:
+		# No passo gravado o calcanhar já vem da gravação.
+		lift[i] = move_toward(float(lift[i]), 0.0, dt * 8.0)
 	if float(_own[i]) >= 0.0:
 		# Passo por conta própria: sai de onde estava e pousa onde o corpo vai estar.
 		var t := minf(1.0, float(_own[i]) + dt / CATCH)
@@ -378,11 +392,13 @@ func _foot(i: int, a: int, b: int, k: float, root: Vector3, spin: Basis, legs: f
 		var w := t * t * (3.0 - 2.0 * t)
 		var far := Vector2(goal.x - from.x, goal.z - from.z).length() / legs
 		now = from.lerp(goal, w)
-		now.y = lerpf(from.y, 0.0, w) + sin(PI * t) * clampf(0.028 + 0.075 * far, 0.03, 0.085) * legs
+		now.y = lerpf(from.y, 0.0, w) + pow(sin(PI * t), 1.3) * clampf(0.034 + 0.10 * far, 0.04, 0.10) * legs
 		_own[i] = t if t < 1.0 else -1.0
+		lift[i] = sin(PI * clampf(t * 1.25, 0.0, 1.0))
 		if t >= 1.0:
 			now.y = 0.0
 			_held[i] = true
+			lift[i] = 0.0
 		toes[i] = now
 		return
 	# Trecho que começa com o pé já no fim do passo: quem está na lona fica, ou dá o próprio passo.

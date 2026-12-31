@@ -47,6 +47,26 @@ static func possible(slug: String) -> bool:
 	return slug != "" and FileAccess.file_exists(photo_of(slug)) and not HumanScan.skin(slug).is_empty()
 
 
+## Números das tarefas no WorkerThreadPool. Toda tarefa precisa ser recolhida: as que ficavam soltas
+## faziam o jogo abortar ao fechar.
+static var _tasks: Array[int] = []
+
+
+static func _task(work: Callable, label: String) -> void:
+	for tid: int in _tasks.duplicate():
+		if WorkerThreadPool.is_task_completed(tid):
+			WorkerThreadPool.wait_for_task_completion(tid)
+			_tasks.erase(tid)
+	_tasks.append(WorkerThreadPool.add_task(work, false, label))
+
+
+## Espera o que ainda está sendo montado em outra thread. Chamado ao fechar o jogo (`Portraits._exit_tree`).
+static func drain() -> void:
+	for tid: int in _tasks:
+		WorkerThreadPool.wait_for_task_completion(tid)
+	_tasks.clear()
+
+
 ## Faz o mapa fora da linha principal e chama `then` com a textura quando ficar pronto.
 static func request(slug: String, then: Callable) -> void:
 	_lock.lock()
@@ -56,7 +76,7 @@ static func request(slug: String, then: Callable) -> void:
 	_busy[slug] = waiting
 	_lock.unlock()
 	if first:
-		WorkerThreadPool.add_task(_work.bind(slug), false, "pele 3D")
+		_task(_work.bind(slug), "pele 3D")
 
 
 static func _work(slug: String) -> void:
