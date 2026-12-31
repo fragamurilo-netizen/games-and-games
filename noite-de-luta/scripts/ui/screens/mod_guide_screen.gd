@@ -98,9 +98,9 @@ func _sheet(rows: Array) -> Control:
 	grid.add_theme_constant_override(&"h_separation", 20)
 	grid.add_theme_constant_override(&"v_separation", 8)
 	for i in rows.size():
-		for j in rows[i].size():
-			var l := ModRow._plain(rows[i][j], "Meta" if i == 0 else "Body")
-			l.size_flags_stretch_ratio = [1.15, 1.35, 0.8][j]
+		for cell: String in rows[i]:
+			var l := ModRow._plain(cell, "Meta" if i == 0 else "Body")
+			l.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			grid.add_child(l)
 	box.add_child(grid)
