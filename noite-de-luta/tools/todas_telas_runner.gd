@@ -1,5 +1,7 @@
 extends Node
 ## Uma captura (a primeira dobra) de cada tela do jogo: sem carreira, empresário, presidente e atleta.
+## Rode sempre com XDG_DATA_HOME e XDG_CONFIG_HOME descartáveis: as telas gravam ajustes em
+## user://settings.cfg, e uma sonda de luta que venha depois na mesma pasta lê esses ajustes.
 ## Serve de inventário para rever a interface inteira e de "antes e depois" de uma leva de
 ## mudanças. Grava também `lista.txt` com as telas que abriram e as que não abriram.
 ## xvfb-run -a -s "-screen 0 1400x1400x24" godot --path . --resolution 390x844 \

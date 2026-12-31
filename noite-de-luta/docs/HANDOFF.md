@@ -13,9 +13,22 @@ Terceira leva da frente de interface, sobre a 4.30.0. Os números 4.31.0 a 4.33.
 - **Medição** (`tools/todas_telas_runner.gd`). Cada tela aberta passa por `_text_load` (parágrafos com mais de duas linhas) e `_touch_load` (botões com menos de 44 px); saem `texto.txt` e `toque.txt` ao lado das fotos. Números e conclusão em [INTERFACE_TELAS.md](INTERFACE_TELAS.md): 76 das 92 telas medidas sem parágrafo longo, 88 sem botão pequeno.
 - **Negócios** (`business_screen._summary`). Cartão no alto com mensalidades, negócios paralelos e o total por semana; antes era preciso somar os cartões.
 - **Resultados.** Botão "Replay" com 44 px de altura (tinha 42).
+- **Pasta de usuário separada.** O teste `interface-426` passa a rodar com `XDG_DATA_HOME` próprio na verificação, e o cabeçalho do `todas_telas_runner` pede o mesmo: as telas gravam ajustes em `user://settings.cfg`, e as sondas de luta que rodavam depois na mesma pasta liam esses ajustes (aviso da frente da luta).
 - **O que a medição mostrou que já existia:** troca de aba com o dedo, aba presa no alto, rolagem guardada. Não refazer.
 - **Não testado:** celular de verdade, APK e versão de Windows exportada.
 
+## Rodada 260 de 31/12/2026 — CagePulse MMA 4.31.0 (versionCode 294) — Pose inteira na luta 3D e passo que sai da lona
+
+Pedido do dono: "Corrija bugs de teleportes, pés contrários e quebras de quadril. Melhore o foot planting", estudando antes de implementar, para a versão pessoal e a da loja. Como funciona, medidas e o que ficou: [LUTA_3D.md](LUTA_3D.md), seção "A pose fica inteira".
+
+- **Estudo.** `tools/defeitos_probe.gd` roda lutas inteiras na vista 3D e conta os defeitos que o olho pega. Na 4.25, em 52 minutos de luta, havia por minuto 5,5 saltos de um quadro, 675 quadros de pé virado além do tornozelo (quase tudo no chão), 116 de osso esticado, 5,4 estalos da bacia e 2,4 de cintura quebrada.
+- **Passo que firma a pose** (`scripts/ui/fight2d/steady_3d.gd`): roda depois da pose de cada atleta e antes da separação dos corpos. Tira o salto de um quadro, freia o giro da bacia e do peito, limita a torção da cintura, devolve o comprimento dos ossos, corrige joelho ao contrário e pé virado, e não deixa mão, cotovelo, joelho e pé entrarem na lona. Depois dele: 1,9 saltos, 5,4 de pé virado, 0,8 de osso esticado, 0,3 estalos e 0,1 de cintura quebrada por minuto.
+- **Reprise.** A correção vai na fita (índice 8), é misturada na câmera lenta e espelhada. Quadro sem fita recebe só o que não depende do quadro anterior. Saiu também um defeito antigo: na reprise espelhada do nocaute, em câmera lenta, as pernas alternavam de lado a cada quadro (`Capture.turned` virava os pés na própria lista guardada).
+- **Passo da guarda** (`footwork_3d.gd`, `capture_layer.gd`): o pé sobe de 4 a 9 cm em vez de 2 e o calcanhar sai antes da ponta. O pé apoiado que escorrega caiu de 24% para 14% dos quadros em pé.
+- **Ao fechar o jogo.** As tarefas de retrato em outra thread (`human_portrait.gd`, `human_photo.gd`, limpeza do cache em `portraits.gd`) agora são recolhidas em `Portraits._exit_tree`. Era a causa provável do aborto na saída citado na PASSAGEM. Não foi provado com os runners de captura.
+- **Sondas.** `quadril_probe.gd` mede o joelho da guarda na perna apoiada. `luta3d_filme.gd` atravessa o fim do round. `CAGEPULSE_SEM_FIRMAR=1` desliga o passo.
+- **Ficou:** joelho ao contrário por alguns quadros nas quedas (vem do `apart_3d.gd`) e cotovelo rápido demais nas cotoveladas do clinch. Impacto dos golpes, andamento das lutas, clinch, finalização e os comandos não mudaram nesta versão.
+- Provas: as 26 sondas de luta da verificação, `defeitos_probe.gd`, `pes_probe.gd`, `check_scripts`. Vale igual para celular e PC. **Sem teste em aparelho**: só computador, com vídeo por software.
 ## Rodada 259 de 31/12/2026 — CagePulse MMA 4.30.0 (versionCode 293) — Passe tela a tela: metas, proposta, recusa que confirma e listas em grade no PC
 
 Segunda leva da frente de interface, sobre a 4.26.0. Os números 4.27.0 a 4.29.0 são das frentes da luta, dos gráficos e dos estilos; se esta entrar antes delas, quem vier depois refaz só as linhas de versão. O inventário das 93 telas, com o que mudou em cada versão e o que falta, está em [INTERFACE_TELAS.md](INTERFACE_TELAS.md).

@@ -21,6 +21,7 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
 | Chutes gravados: perna, pé de apoio e mira | `kick_layer_3d.gd` (o trecho e o tronco saem de `Capture.kick`) |
 | Últimos centímetros da canela e da luva | `shin_contact.gd`, `strike_contact_3d.gd` |
 | Corpo solto no nocaute e no knockdown | `loose_body_3d.gd` |
+| Pose inteira: sem salto, sem osso esticado, sem junta ao contrário | `steady_3d.gd` |
 | Chão: encaixe, postura, golpes, aperto | `mat_3d.gd`, com as fichas em `mat_positions.gd` e `mat_fins.gd` |
 | Levantada gravada de quem estava de costas | `rise_3d.gd` |
 | Entrada: passada, corredor, câmeras | `gait_3d.gd`, `walk_set_3d.gd`, `walkout.gd` |
@@ -257,3 +258,80 @@ Pedido do dono: "realismo, ritmo das lutas, fluxo, golpes e animações realista
 - Prova: `corpos_probe.gd`. `TETO` é o pior caso aceito em centímetros, `--sem` mostra a luta sem a separação.
 - Medido com M77, sem e com: golpe 11,7 e 4,4; clinch 13,1 e 5,0; queda 13,4 e 6,9; finalização 12,3 e 8,8.
 - Custo por quadro em computador: de 1 a 5 ms a mais, conforme o lance. Não foi medido em celular.
+
+## A pose fica inteira (a partir da 4.31)
+
+`steady_3d.gd` é o último passo da pose de cada atleta. `FightView3D._steady_bodies` chama depois de `_pose_fighter` e
+antes de `_part_bodies`, porque a separação dos corpos conserva o comprimento que os ossos tiverem. Ele lê os 17 pontos
+do corpo (`Steady.points`, os mesmos de `loose_body_3d.gd`), acerta e veste a malha de novo. Não muda a pose do palco
+nem o resultado da luta.
+
+O que ele faz, na ordem:
+
+1. **Salto de um quadro.** Bacia, pescoço, punhos e tornozelos têm velocidade máxima (`SPEED`, em cabeças por segundo).
+   O que passa disso vira uma diferença que some em `FADE` segundos, em vez de teleporte. No contato do golpe o punho e
+   o tornozelo não cedem: a luva chega onde o motor mandou.
+2. **Estalo da bacia e do peito.** O giro tem teto (`TURN_PELVIS`, `TURN_CHEST`). Meia volta de verdade (`FLIP`) passa
+   inteira, porque é troca de base.
+3. **Cintura.** Em pé, peito e bacia torcem até `TWIST` graus. O excesso é dividido entre os dois.
+4. **Perna de apoio curta.** Antes de o pé sair de onde pisou, o calcanhar sobe (`HEEL`), a bacia chega perto (`SINK`)
+   e só então a perna cede (`PLANTED`).
+5. **Ossos.** Braço e perna voltam ao comprimento do atleta, com folga `STRETCH`. O membro que bate ganha `REACH` para
+   alcançar, nunca para encolher. Cotovelo e joelho giram em volta do membro com velocidade máxima (`POLE`).
+6. **Joelho ao contrário.** A frente da coxa sai do eixo dos quadris. Canela que dobra para ela volta para trás.
+7. **Pé.** Não vira além de `ANKLE_TWIST` em volta da canela, nem além de `HIP_TWIST` da frente da bacia em pé, nem
+   passa da linha da canela (`PLANTAR`). Com a ponta na lona ele gira livre, que é o pivô do soco.
+8. **Lona.** Mão, cotovelo, joelho e ponta do pé não entram nela.
+
+A correção depende dos quadros anteriores, então vai na fita da reprise (índice 8). `Steady.play` a repete,
+`Steady.between` a mistura na câmera lenta e `Steady.turned` a espelha. Sem isso a reprise mostra a pose crua.
+
+`CAGEPULSE_SEM_FIRMAR=1` no ambiente desliga o passo, para comparar.
+
+Um defeito antigo saiu junto: na reprise espelhada, `Capture.turned` virava os pés gravados dentro da própria lista do
+quadro guardado. Cada vez que o mesmo quadro voltava à tela, na câmera lenta, os pés viravam de novo e as pernas
+alternavam de lado a cada quadro. Agora a lista é copiada antes.
+
+### Passo da guarda
+
+`footwork_3d.gd` dava o passo curto (`_shuffle`) com o pé a 2 cm da lona, e o olho lia como pé escorregando. Agora o
+pé sobe de 4 a 9 cm (`STEP_RISE`), sai e pousa de uma vez, e o calcanhar levanta antes da ponta (`lift`, usado em
+`capture_layer.gd` com `STEP_HEEL`).
+
+### Prova
+
+`tools/defeitos_probe.gd` roda lutas inteiras do motor na vista 3D e conta, por minuto e por situação: salto, joelho ao
+contrário, pé contrário, pé para trás da bacia, quadril quebrado, estalo da bacia, osso esticado e ponto dentro da
+lona. Também mede quanto o pé apoiado escorrega. `--sem` roda sem o passo. `--olho=de:ate:quem` mostra quadro a quadro.
+`tools/pes_probe.gd` separa o escorregão por tipo de lance. Troca de cena, de tomada da reprise e corte de câmera não
+contam como salto.
+
+`tools/luta3d_filme.gd` agora atravessa o fim do round e o intervalo.
+
+Medido em quatro lutas inteiras (boxe x muay thai, wrestling x karatê, jiu-jítsu x kickboxing, judô x boxe), por minuto,
+sem e com o passo:
+
+| Defeito | Sem | Com |
+| --- | --- | --- |
+| Salto de um quadro | 5,5 | 1,9 |
+| Joelho ao contrário | 3,7 | 3,3 |
+| Pé virado além do tornozelo | 675 | 5,4 |
+| Pé para trás da bacia, em pé | 5,0 | 0,4 |
+| Quadril quebrado | 2,4 | 0,1 |
+| Estalo da bacia | 5,4 | 0,3 |
+| Osso esticado ou encolhido | 116 | 0,8 |
+| Ponto dentro da lona | 0,7 | 0,2 |
+
+São 52 minutos de luta. O pé apoiado que escorrega (mais de 1,5 cabeça por segundo com a ponta na lona) estava em 24% dos
+quadros em pé com o passo antigo e ficou em 14% (boxe x muay thai, 150 s). As lutas levaram o mesmo tempo de máquina
+com e sem o passo, dentro do ruído da medida. Não foi medido em celular.
+
+O que ficou:
+
+- **Joelho ao contrário nas quedas** (de 20 a 90 quadros por luta). A pose sai certa do passo e a separação dos corpos
+  (`apart_3d.gd`) dobra a perna para o lado errado. Girar o joelho de volta depois dela faz a perna pular de lado e
+  derruba `corpos_probe.gd`. O conserto é dentro do `Apart`: a junta só pode ceder para o lado em que dobra.
+- **Cotoveladas do clinch**: no contato o cotovelo anda 30 cm num quadro. É a coreografia do palco, e o passo não mexe
+  no membro que bate na hora do contato.
+- De joelhos, o tornozelo fica rente à lona e o pé passa um pouco da linha da canela.
+

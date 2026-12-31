@@ -10,6 +10,7 @@ const BODY := 17
 const PATH := "res://data/corpo3d/captura.bin"
 const HitInertia := preload("res://scripts/ui/fight2d/hit_inertia.gd")
 const Footwork := preload("res://scripts/ui/fight2d/footwork_3d.gd")
+const Steady := preload("res://scripts/ui/fight2d/steady_3d.gd")
 const GuardPlay := preload("res://scripts/ui/fight2d/guard_play.gd")
 
 enum { HIP, HIP_F, HIP_U, CHEST_F, CHEST_U, HEAD_F, HEAD_U, NECK, R_UP, R_FORE, L_UP, L_FORE, R_THIGH, R_SHIN, R_FOOT, R_ANKLE, L_THIGH, L_SHIN, L_FOOT, L_ANKLE, ADVANCE }
@@ -168,6 +169,8 @@ const CENTER := 0.050
 const HEEL := 0.22
 ## No soco o calcanhar do lado que bate sobe até aqui (seno) e a bacia gira estes graus a mais, antes do ombro.
 const DRIVE_HEEL := 0.55
+## Até onde o calcanhar sobe no meio de um passo da guarda, em graus do pé com a lona.
+const STEP_HEEL := 30.0
 const DRIVE_HIP := 13.0
 var _pulse := [0.0, 0.0]
 var _give := [0.0, 0.0]
@@ -477,6 +480,8 @@ static func between(a: Array, b: Array, f: float) -> Array:
 	var out := [pose, (a[1] as Vector3).lerp(b[1], f), (a[2] as Vector3).lerp(b[2], f), lerpf(a[3], b[3], f), loose, swing, slumped(a).lerp(slumped(b), f)]
 	if a.size() > 7 and b.size() > 7:
 		out.append(_parted(a[7], b[7], f))
+		if a.size() > 8 and b.size() > 8:
+			out.append(Steady.between(a[8], b[8], f))
 	return out
 
 
@@ -497,6 +502,9 @@ static func turned(take: Array) -> Array:
 			gap.append((pose[3] as PackedVector3Array)[n] * Vector3(-1, 1, -1))
 		pose = [pose[0], pose[1], pose[2], gap, pose[4], pose[5], pose[6], pose[7], _given(pose), _loosened(pose)]
 	if not pose.is_empty() and not (pose[6] as PackedVector3Array).is_empty():
+		# A pose é a mesma lista guardada no quadro da reprise: virar os pés nela mesma virava de novo a cada vez que o
+		# quadro voltava à tela, e na câmera lenta as pernas alternavam de lado.
+		pose = pose.duplicate()
 		var feet: PackedVector3Array = (pose[6] as PackedVector3Array).duplicate()
 		for n in range(1, feet.size()):
 			feet[n] *= Vector3(-1, 1, -1)
@@ -512,6 +520,8 @@ static func turned(take: Array) -> Array:
 	var out := [pose, (take[1] as Vector3) * Vector3(1, -1, 1), (take[2] as Vector3) * Vector3(1, -1, 1), -float(take[3]), loose, swing, slumped(take)]
 	if take.size() > 7:
 		out.append(PackedVector3Array(Array(take[7]).map(func(v: Vector3) -> Vector3: return v * Vector3(-1, 1, -1))))
+		if take.size() > 8:
+			out.append(Steady.turned(take[8]))
 	return out
 
 
@@ -722,6 +732,14 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 			var heel := (spin * Vector3(-0.90, 0.0, 0.0)).normalized() * sqrt(1.0 - DRIVE_HEEL * DRIVE_HEEL) + Vector3.UP * DRIVE_HEEL
 			if sole.y < heel.y:
 				sole = _toward(sole, heel, 0.75 * k)
+		if not leaving and float(walk.lift[n]) > 0.01:
+			# No passo o calcanhar sai da lona antes da ponta do pé e pousa depois dela.
+			var flat := Vector3(sole.x, 0.0, sole.z)
+			if flat.length_squared() > 0.0001:
+				var pitch := deg_to_rad(STEP_HEEL) * float(walk.lift[n])
+				var raised := flat.normalized() * cos(pitch) + Vector3.UP * sin(pitch)
+				if sole.y < raised.y:
+					sole = raised
 		var ankle := toe + sole * 0.55 * u
 		ankle.y = maxf(ankle.y, 0.0)
 		feet.append(ankle)
