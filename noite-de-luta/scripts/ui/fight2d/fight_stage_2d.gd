@@ -29,6 +29,7 @@ const GuardCapture := preload("res://scripts/ui/fight2d/guard_capture.gd")
 const FightQuality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 const DuelSpace := preload("res://scripts/ui/fight2d/duel_space.gd")
 const RangeResponse := preload("res://scripts/ui/fight2d/range_response.gd")
+const Acting := preload("res://scripts/ui/fight2d/fight_acting.gd")
 const ARENA := 15.0 ## meia largura do octógono, em U
 ## Meia largura útil da luta em andamento. O 3D usa o tamanho real da jaula do local.
 var bounds := ARENA
@@ -1343,6 +1344,8 @@ var _pv := [{}, {}]
 var _eng := 0.0
 var _duel := DuelSpace.new()
 var _response := RangeResponse.new()
+## O que cada um sente e mostra entre um golpe e outro (`fight_acting.gd`).
+var _acting := Acting.new()
 var _eng_gap := 4.05
 var _eng_share := 0.8
 var _eng_side := 0
@@ -1824,6 +1827,7 @@ func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8
 	for i in 2:
 		var traits := Persona.profile(_fgt[i])
 		_temper[i] = Vector3(float(traits.composure), float(traits.boldness), float(traits.discipline))
+		_acting.setup(i, _temper[i], (rigs[i] as Rig2D).manner)
 	_wld = w
 	if _flagp == null:
 		_flagp = FlagView.new()
@@ -3979,6 +3983,8 @@ func motion_cue() -> Dictionary:
 			cue.measure = true
 		elif cue.type in ["","move","estudo","pausa"] and absf(_range_beat.x)>0.001:
 			cue.survey = _range_beat.x
+	if st.pos == "solto" and not boxing and not archive_clip and cue.type in ["", "move", "estudo", "pausa"]:
+		cue.acts = [_acting.cue(0), _acting.cue(1)]
 	if not _dart.is_empty() and cue.type in ["", "move", "estudo", "pausa"]:
 		cue.dart = [_dart.side, float(_dart.t) / DART_S, _dart.out, _dart.low, _dart.roll]
 	if _act.has("arrival"):
@@ -4969,6 +4975,7 @@ func _reset_stride() -> void:
 	_guard_clock = -1.0
 	_duel.reset()
 	_response.reset()
+	_acting.reset()
 	for body: HitReaction in _yield:
 		body.reset()
 	_stride_speed.fill(0.0)
@@ -5099,6 +5106,22 @@ func _track_space(dt: float) -> float:
 	return _arc_depth * _lane_width.x * free * (0.65 if AppSettings.reduce_motion else 1.0) + side_step
 
 
+## Sem relógio próprio: o tempo é o da luta, então a câmera lenta e a pausa seguram o gesto no lugar.
+func _live_on(dt: float, open: bool) -> void:
+	if boxing or AppSettings.reduce_motion or not _live_cam() or archive_clip or st.pos != "solto":
+		if st.pos != "solto":
+			_acting.reset()
+		return
+	var gap := absf(footwork_line().x) - _idle_gap(1)
+	var free := [false, false]
+	for i in 2:
+		free[i] = open and not (rigs[i] as Rig2D).ko and float(_eng) < 0.35
+	var closing := -1.0
+	if int(bug.get("r", 0)) >= int(bout_info.get("rounds", bug.get("rounds", 99))):
+		closing = float(UfcTv._secs(String(bug.get("clock", ""))))
+	_acting.tick(dt, free, smoothstep(-1.9, 0.9, gap), Vector2(_strain[0], _strain[1]), direct_side(), closing)
+
+
 ## A mão da frente pergunta e o adversário reage um instante depois. A dupla
 ## compartilha o tempo da aproximação, sem consumir a semente da luta.
 ## x é a pressão de quem entra e y a resposta do outro, ambos com sinal do lado.
@@ -5153,6 +5176,7 @@ func _animate(dt: float) -> void:
 	else:
 		_response.tick(dt, st, rigs, _duel, _vel, _strain, _cage_side, measuring)
 	_advance_rhythm(dt)
+	_live_on(dt, measuring)
 	_duel.tick(dt, standing)
 	if direct_side() < 0:
 		_advance_roam(dt, standing)
@@ -5504,6 +5528,23 @@ func _yield_to_blows(dt: float) -> void:
 		if (_raw[i] as Dictionary).is_empty():
 			_raw[i] = r.pose.duplicate()
 		body.apply(r.pose)
+		if not falling and not r.ko:
+			_hold_spine(r.pose)
+
+
+## A coluna tem fim de curso. Coreografia, mola e choque somados dobravam o tronco para trás como borracha: passado
+## o limite, o que sobra vira passo atrás e joelho, que é como um corpo de verdade escapa do golpe.
+func _hold_spine(pose: Dictionary) -> void:
+	var back := -(float(pose.get("torso", 0.0)) + 0.6 * float(pose.get("spine", 0.0)))
+	if back > 13.0:
+		var kept := 13.0 + 11.0 * (1.0 - exp(-(back - 13.0) / 11.0))
+		var spare := back - kept
+		pose["torso"] = float(pose.torso) + spare
+		pose["x"] = float(pose.get("x", 0.0)) - minf(0.22, spare * 0.011)
+		pose["crouch"] = clampf(float(pose.get("crouch", 0.0)) + minf(0.12, spare * 0.006), 0.0, 1.0)
+	var nape := -float(pose.get("head", 0.0))
+	if nape > 26.0:
+		pose["head"] = -(26.0 + 20.0 * (1.0 - exp(-(nape - 26.0) / 20.0)))
 
 
 ## Velocidade em U/s. A perna de apoio acelera o quadril. Ao inverter
@@ -9890,6 +9931,10 @@ func _life(s: Dictionary, poses: Array) -> void:
 			var tw := fmod(_time * 0.21 + float(m["phase"]) * 0.13, 1.0)
 			if tw < 0.28:
 				r.talk = maxf(0.0, sin(_time * 11.0 + float(i))) * sin(PI * tw / 0.28)
+		if pos == "solto" and not boxing and not r.ko and _acting.playing(i) != "":
+			var mien := Acting.pose(_acting.cue(i))
+			r.talk = maxf(r.talk, mien.talk)
+			r.smirk = maxf(r.smirk, mien.smile)
 		# Inspiração curta, expiração mais longa. O ombro acompanha a caixa torácica com atraso.
 		var phase := float(_breath_phase[i])
 		var breath := sin(phase + 0.22 * sin(phase)) - 0.38 * r.effort
@@ -10087,7 +10132,8 @@ func _life(s: Dictionary, poses: Array) -> void:
 			p[ld + "a_s"] += hd
 			p[rr + "a_s"] += hd * 0.7
 			p["torso"] = float(p.get("torso", 0.0)) + 4.0 * float(m["press"]) + 3.0 * float(m.get("lean", 0.0))
-			_habit(r, p, m, t)
+			if boxing:
+				_habit(r, p, m, t)
 			if not spatial_view and not AppSettings.reduce_motion:
 				# O balanço gravado com gente de verdade. No 3D a captura já chega pelo capture_layer.
 				var alive := 1.0 if _act.is_empty() or _act.get("type") in ["estudo", "move", "pausa"] else 0.45
@@ -12811,6 +12857,9 @@ func _impact() -> void:
 	var fy := -pt.y
 	if not bool(b.get("hit", false)):
 		var standing := String(st["pos"]) != "chao"
+		if type == "golpe" and st.pos == "solto" and not boxing:
+			var tool0 := String(b.get("k", ""))
+			_acting.missed(1 - d, tool0 in KICKS or tool0 in SPIN_KICKS or tool0.begins_with("overhand") or tool0.begins_with("cruzado"), direct_side() == d, _act_n)
 		var blocked := _defense(b, rd) in ["check", "cover", "parry", "block"]
 		if type == "golpe" and standing and blocked:
 			impact_shown.emit(b, true)
@@ -12872,6 +12921,10 @@ func _impact() -> void:
 	var dmg := float(b.get("dmg", 0.3))
 	var impulse := lerpf(0.48, 1.06, quality)
 	var response := _reaction_load(b)
+	if type == "golpe" and st.pos == "solto" and not boxing:
+		_acting.hit(d, z, response, float(rock[d]), rd.cut > 0.05 and rd.bleed > 0.05, direct_side() == d, _act_n)
+	elif type == "gnp":
+		_acting.shift(d, 0.05 * response, 0.03 * response, -0.06 * response)
 	if type == "golpe" and z == "head":
 		# Componente tangencial gira a cabeça. O pescoço e o tórax cedem depois.
 		var off_axis := clampf((pt.y - float(j.head.y)) / (Rig2D.R_HEAD * float(j.U)), -1.0, 1.0)

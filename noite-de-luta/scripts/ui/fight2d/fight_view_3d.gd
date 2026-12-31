@@ -2519,6 +2519,7 @@ func _pair_targets() -> Array:
 		# De pé o tranco vale inteiro; no chão a lona segura o tronco.
 		var free := smoothstep(1.2, 2.8, -float((targets[i].joints.hip as Vector2).y) / float(targets[i].joints.U))
 		targets[i].snap = (_inertia.head[i] as Vector3) * lerpf(0.45, 1.0, free) * (0.0 if rig.ko else 1.0)
+		targets[i].snap += (targets[i].motion as Motion).crown * free
 		targets[i].trunk = (_inertia.trunk[i] as Vector3) * free
 		var off := float(_inertia.drift[i]) * free * float(targets[i].joints.U)
 		targets[i].slip += off

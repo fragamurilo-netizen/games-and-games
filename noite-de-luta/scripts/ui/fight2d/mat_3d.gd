@@ -1603,6 +1603,18 @@ func _roll_through(bodies: Array, aim: Array, phase: float) -> void:
 	for i in 2:
 		var a := _turned(start[i], ahead, one, at)
 		bodies[i] = a.mixed(_turned(aim[i], back, two, at), w)
+	# As duas bacias trocam de lado passando uma por fora da outra, nunca por dentro.
+	var apart: Vector3 = bodies[1].hip - bodies[0].hip
+	var room := 1.04 * maxf(_build[0].u, _build[1].u)
+	if apart.length() < room and apart.length_squared() > 0.0001:
+		var push := apart.normalized() * (room - apart.length()) * 0.5 * arc
+		for i in 2:
+			var b: Stance = bodies[i]
+			var side := push if i == 1 else -push
+			b.hip += side
+			for s in 2:
+				b.hand[s] += side
+				b.foot[s] += side
 	# O tronco pousa na lona: sobe quando entraria nela, desce quando sobraria ar embaixo.
 	var low := INF
 	for i in 2:

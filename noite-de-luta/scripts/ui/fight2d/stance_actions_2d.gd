@@ -1,4 +1,5 @@
 extends RefCounted
+const Acting := preload("res://scripts/ui/fight2d/fight_acting.gd")
 ## Gesto de luta para a câmera lateral. Distâncias na escala da própria
 ## cabeça, rotações em radianos e tempos na fase do lance. Não há relógio
 ## extra, acumuladores entre quadros ou alteração da pose física.
@@ -12,6 +13,11 @@ var chamber := 0.0
 var transfer := 0.0
 var shell := 0.0
 var expression := Vector4.ZERO
+## Gesto de atuação (`fight_acting.gd`): onde cada mão vai em volta da cabeça e o quanto, e a cabeça em si
+## (giro, tombo e aceno, em radianos).
+var hand_front := Vector4.ZERO
+var hand_rear := Vector4.ZERO
+var crown := Vector3.ZERO
 
 
 static func _pulse(p: float, start: float, full: float, end: float) -> float:
@@ -120,8 +126,29 @@ func sample(r: Rig2D, foe: Rig2D, cue: Dictionary, i: int, cycle: float, read: V
 		_spare(r, cycle, near, step, room)
 	if not actor and action == "golpe" and not cue.hit and cue.zone == "head":
 		_evade(school,cue,p,wrestler)
+	if cue.has("acts") and action in ["","move","estudo","pausa"]:
+		_act_out(Acting.pose(cue.acts[i]), room)
 	expression.x = clampf(expression.x+0.23*near+0.08*absf(rock),0.0,1.0)
 	expression.z = maxf(expression.z,(0.054+0.39*fatigue)*(0.5+0.5*sin(cycle*0.48)))
+
+
+## O sentimento entra por cima do estilo: quem se protege de verdade larga o balanço da escola.
+func _act_out(o: Acting.Pose, room: float) -> void:
+	var busy := clampf(maxf(o.front.w,o.rear.w),0.0,1.0)*room
+	front *= 1.0-busy
+	rear *= 1.0-busy
+	shoulder *= 1.0-0.7*busy
+	hand_front = o.front*Vector4(1.0,1.0,1.0,room)
+	hand_rear = o.rear*Vector4(1.0,1.0,1.0,room)
+	shift += o.shift*room
+	tilt += o.tilt*room
+	chin += o.chin*room
+	shell = clampf(shell+o.shell*room*(1.0-busy),0.0,0.88)
+	chamber = maxf(chamber,o.lift*room)
+	crown = Vector3(o.shake,o.roll,o.nod)*room
+	expression.x = maxf(expression.x,o.strain*room)
+	expression.z = maxf(expression.z,o.gasp*room)
+	expression.w = maxf(expression.w,o.ache*0.62*room)
 
 
 ## O lado que apoia começa a girar antes da clavícula. A luva da

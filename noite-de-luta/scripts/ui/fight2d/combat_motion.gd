@@ -11,6 +11,8 @@ var pelvis_turn := 0.0
 var slip := 0.0
 var shift := 0.0
 var turn_head := 0.0
+## Giro, tombo e aceno da cabeça pedidos pela atuação, em radianos.
+var crown := Vector3.ZERO
 var upright := 0.0
 var strike_side := ""
 var technique := ""
@@ -963,6 +965,7 @@ func ready(r: Rig2D, other: Rig2D, i: int, cue: Dictionary, j: Dictionary = {}) 
 	var action := Gesture.new()
 	action.sample(r,other,cue,i,beat,read,idle)
 	face = action.expression
+	crown = action.crown
 	if String(cue.type) not in ["","move","pausa","estudo","finta"]:
 		return
 	var scale := Vector2(r.dir,1.0)*u
@@ -994,6 +997,10 @@ func ready(r: Rig2D, other: Rig2D, i: int, cue: Dictionary, j: Dictionary = {}) 
 	front_guard += Vector3(action.front.x,-action.front.y,-action.shell*0.13)
 	back_guard += Vector3(action.rear.x,-action.rear.y,-action.shell*0.12)
 	cover = maxf(cover,action.shell)
+	if action.hand_front.w > catch_front.w:
+		catch_front = action.hand_front
+	if action.hand_rear.w > catch_rear.w:
+		catch_rear = action.hand_rear
 	pelvis_turn += action.transfer*0.11
 	twist += 0.27*action.shoulder.x
 	slip += turn*u*(0.23*action.transfer+action.tilt*0.7)

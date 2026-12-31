@@ -308,7 +308,8 @@ static func _sample(r: Rig2D, opponent: Rig2D, lens: Vector3, i: int, cue: Dicti
 	j.neck += bend
 	j.sh += bend
 	j.head += bend + Vector2(-0.077*r.dir, 0.067) * near * freedom * u
-	j.head += nape.rotated(tilt+gesture.chin*r.dir)-nape
+	# De perfil o giro da cabeça quase não aparece: parte dele vira aceno.
+	j.head += nape.rotated(tilt+(gesture.chin+gesture.crown.z+0.42*gesture.crown.x)*r.dir)-nape
 	var press := clampf(0.5 + forward + m.load + gesture.transfer - 0.51*r.leg_dmg,0.0,1.0)
 	var check := gesture.chamber*(1.0-smoothstep(0.016,0.19,float(r.feet_up[back_leg])))
 	check *= 1.0-clampf(float(r._free_w[back_leg]),0.0,1.0)
@@ -413,6 +414,9 @@ static func _sample(r: Rig2D, opponent: Rig2D, lens: Vector3, i: int, cue: Dicti
 				var rise := clampf(j.head.y+survey_hand.z*u-origin.y,-reach*0.75,reach*0.75)
 				goal = origin+Vector2(r.dir*sqrt(reach*reach-rise*rise),rise)
 			wrist = wrist.lerp(goal,survey_hand.x*freedom*(1.0 if front else 0.81))
+		var show: Vector4 = gesture.hand_front if front else gesture.hand_rear
+		if show.w > 0.0:
+			wrist = wrist.lerp(j.head+Vector2(show.x*r.dir,show.y)*u,show.w)
 		_arm(j, r, arm, wrist)
 	return j
 
