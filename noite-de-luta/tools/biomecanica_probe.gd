@@ -150,7 +150,7 @@ func _refine(st: FightStage2D, view: FightView3D, i: int, ctx: String, p: Packed
 			_rest[i] = 0
 			tag = "chuta" if FightView3D._foot_strike(k) else ("combina" if bool(_chain[i]) else "soca")
 		"clinch":
-			tag = "grade" if bool(st.st.get("cage", false)) else "clinch"
+			tag = "grade" if bool(st.st.get("cage", false)) or view._tie._cage > 0.5 else "clinch"
 		"chao":
 			tag = "passagem" if type in ["passa", "raspa", "repoe"] else ("disputa" if type in ["disputa", "fin", "aperta", "escapa"] else "chao")
 	if _uneven:

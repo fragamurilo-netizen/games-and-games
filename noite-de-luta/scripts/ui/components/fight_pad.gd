@@ -171,6 +171,10 @@ func _down(first: int, second: int) -> bool:
 	return _keys.has(first) or _keys.has(second)
 
 
+## Nocaute do jogador: até o árbitro chegar, qualquer botão de golpe leva o atleta para cima.
+var finishing := false
+
+
 func take_action() -> String:
 	var action := _queued
 	_queued = ""
@@ -193,7 +197,7 @@ func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float,
 	_chains.clear()
 	if waiting or stopped:
 		_waiting = true
-		_notice = I18n.t("Luta interrompida" if stopped else "Fim da troca")
+		_notice = I18n.t("Bata para continuar" if finishing else ("Luta interrompida" if stopped else "Fim da troca"))
 		_threat = false
 		queue_redraw()
 		return
@@ -365,6 +369,12 @@ func _layout() -> void:
 func _press(key: String, finger: int) -> void:
 	if key in ["pause", "view"]:
 		command.emit(key)
+		return
+	if finishing and key not in ["more", "guarda"]:
+		_queued = "segue"
+		_flash = key
+		_light = 0.16
+		queue_redraw()
 		return
 	if _waiting or not _cells.has(key):
 		return

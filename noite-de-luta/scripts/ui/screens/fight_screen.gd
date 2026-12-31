@@ -1523,6 +1523,7 @@ func _drop_pad() -> void:
 func _sync_pad(delta: float) -> void:
 	if _pad is PlayPad:
 		_pad.replaying = _stage.in_replay()
+	_pad.finishing = _stage.finishing()
 	_pad.sync(_e, _clock_lbl.text, _view3d != null, _handover or not _e.round_live, delta, _stage.direct_stopped())
 
 
@@ -1535,6 +1536,8 @@ func _direct_frame(delta: float) -> void:
 	if _stage.direct_stopped():
 		_pad.clear_input()
 		return
+	if _stage.finishing() and String(_pad.take_action()) == "segue":
+		_stage.pounce()
 	# O motor acumula o passo fixo. Não compense uma suspensão do aparelho.
 	if _e.round_live:
 		_e.direct_aim(_pad.aim())
