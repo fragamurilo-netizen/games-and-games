@@ -17,8 +17,23 @@ extends RefCounted
 ##   hit   posição de onde saem os golpes de quem está por cima;
 ##   hold  quanto tempo dá para ficar nela, em segundos (a ponte cai logo);
 ##   near  a postura da mesma posição por onde o corpo passa antes de uma finalização, quando esta fica longe do encaixe;
+##   gv    a forma da posição nas regras (`GroundShape`): a ficha só aparece quando o motor diz que é essa a forma;
 ##   wall  só na grade: a tela fica em X = `WALL`, nas costas de quem está sentado.
 const WALL := 0.98
+
+## No meio da raspagem os dois estão de lado, um de frente para o outro. Quem estava por baixo apoia o antebraço na lona,
+## engancha a perna de cima no quadril e corta com a de baixo; o outro perde o joelho de apoio e cai sobre o ombro.
+## `T` já é quem vai ficar por cima. Sem esta ficha a troca virava os dois pelo caminho mais curto, que passa um por
+## dentro do outro ou joga quem cai para o alto.
+const VIA := {
+	"raspa": {
+		"B": {"hip": Vector3(-0.35, 0.66, 1.02), "pel": [Vector3(0.10, 0.22, -0.97), Vector3(0.99, 0.12, 0.08)], "che": [Vector3(0.05, 0.40, -0.91), Vector3(0.97, 0.20, 0.10)], "head": Vector3(0.80, 0.58, 0.10),
+			"arm": [[Vector3(2.15, 0.17, 2.05), Vector3(0.2, 0.2, 1), 0.95], [["F.che", Vector3(0.35, -0.30, 0.62)], Vector3(-0.3, 0.8, 0.2), 0.6]],
+			"leg": [[Vector3(-2.30, 0.17, 1.30), Vector3(0.5, 0.1, -1), Vector3(-1, -0.2, 0)], [Vector3(-2.45, 0.92, 1.25), Vector3(0.3, 0.8, -0.8), Vector3(-0.9, 0.1, -0.2)]]},
+		"T": {"hip": Vector3(-0.45, 0.72, -0.62), "pel": [Vector3(0.0, -0.05, 1.0), Vector3(0.98, 0.16, 0.0)], "che": [Vector3(0.05, -0.12, 0.99), Vector3(0.92, 0.38, 0.0)], "head": Vector3(0.80, 0.60, 0.0),
+			"arm": [[["F.che", Vector3(-0.30, 0.10, 0.55)], Vector3(-0.2, 0.9, 0.2), 0.35], [Vector3(1.55, 0.17, -0.55), Vector3(0.2, 0.3, -1), 0.85]],
+			"leg": [[["F.pel", Vector3(-0.30, -0.35, 0.95)], Vector3(-0.1, 1, 0.5), Vector3(-0.3, 0.1, 1)], [Vector3(-2.35, 0.17, -0.40), Vector3(-0.2, 0.2, 1), Vector3(-0.8, -0.1, 0.5)]]}},
+}
 
 const V := {
 	"guarda": [
@@ -67,7 +82,7 @@ const V := {
 				"arm": [[["F.che", Vector3(0.62, -0.62, -0.40)], Vector3(-0.3, -0.3, 1), 0.6], [["F.che", Vector3(0.62, -0.30, 0.50)], Vector3(-0.3, -0.3, -1), 0.6]],
 				"leg": [[Vector3(-3.70, 0.15, 0.78), Vector3(1, -0.3, 0.45), Vector3(-1, -0.2, 0)], [Vector3(-3.70, 0.15, -0.78), Vector3(1, -0.3, -0.45), Vector3(-1, -0.2, 0)]]}},
 		# Borboleta: sentado de frente, com os dois pés enganchados por dentro das coxas e um braço passado por baixo.
-		{"by": -1, "near": 0,
+		{"by": -1, "near": 0, "hit": true, "gv": "borboleta",
 			"B": {"hip": Vector3(0, 0.50, 0), "pel": [Vector3(-0.93, 0.36, 0), Vector3(0.36, 0.93, 0)], "che": [Vector3(-0.97, -0.24, 0), Vector3(-0.24, 0.97, 0)], "head": Vector3(-0.30, 0.90, -0.30), "look": Vector3(-0.9, -0.2, 0.3),
 				"arm": [[["F.che", Vector3(-0.44, -0.45, -0.30)], Vector3(-0.1, -0.4, -1), 0.4], [["F.el0", Vector3(0.10, 0.05, 0.14)], Vector3(0.1, -0.6, 1), 0.35]],
 				"leg": [[Vector3(-1.72, 0.42, -0.42), Vector3(0.1, 0.7, -1), Vector3(-0.8, 0.1, 0.5)], [Vector3(-1.72, 0.42, 0.42), Vector3(0.1, 0.7, 1), Vector3(-0.8, 0.1, -0.5)]]},
@@ -75,7 +90,7 @@ const V := {
 				"arm": [[["F.che", Vector3(-0.42, 0.05, -0.30)], Vector3(-0.2, 0.3, 1), 0.4], [["F.kn0", Vector3(-0.02, 0.24, -0.02)], Vector3(-0.3, 0.2, -1), 0.6]],
 				"leg": [[Vector3(-3.10, 0.15, 0.95), Vector3(1, -0.4, 0.75), Vector3(-1, -0.2, 0)], [Vector3(-3.10, 0.15, -0.95), Vector3(1, -0.4, -0.75), Vector3(-1, -0.2, 0)]]}},
 		# De pé dentro da guarda, segurando os tornozelos para abrir caminho; o de baixo empurra o quadril com os pés.
-		{"by": 1, "near": 1,
+		{"by": 1, "near": 1, "gv": "em_pe",
 			"B": {"hip": Vector3(0, 0.55, 0), "pel": [Vector3(-0.42, 0.90, 0), Vector3(0.90, 0.42, 0)], "che": [Vector3(-0.35, 0.93, 0), Vector3(0.93, 0.35, 0)], "head": Vector3(0.70, 0.70, 0),
 				"arm": [[["M.che", Vector3(1.05, 0.10, 0.45)], Vector3(0, -0.3, -1), 0.6], [["M.che", Vector3(1.00, 0.0, -0.50)], Vector3(0, -0.3, 1), 0.6]],
 				"leg": [[["F.pel", Vector3(0.46, 0.05, -0.34)], Vector3(0.2, 1, -0.7), Vector3(-0.2, 1, -0.2)], [["F.pel", Vector3(0.46, 0.05, 0.34)], Vector3(0.2, 1, 0.7), Vector3(-0.2, 1, 0.2)]]},
@@ -144,7 +159,7 @@ const V := {
 				"arm": [[["F.pel", Vector3(-0.10, 0.20, -0.72)], Vector3(-1, 0.3, 0.2), 0.7], [Vector3(2.60, 0.20, 0.70), Vector3(0.7, -0.4, -0.7), 0.6]],
 				"leg": [[Vector3(0.10, 0.15, -3.05), Vector3(-0.45, -0.25, 1), Vector3(-0.2, -0.5, -0.8)], [Vector3(2.15, 0.15, -5.30), Vector3(0.3, -1, 0.2), Vector3(0.1, -0.8, -0.6)]]}},
 		# Norte-sul: peito com peito, a cabeça na barriga do outro e os joelhos dos dois lados da cabeça dele.
-		{"by": 1, "near": 0,
+		{"by": 1, "near": 0, "gv": "norte_sul",
 			"B": {"hip": Vector3(0, 0.43, 0), "pel": [Vector3(0.05, 1, 0), Vector3(1, -0.05, 0)], "che": [Vector3(-0.05, 1, 0), Vector3(1, 0.05, 0)], "head": Vector3(0.95, 0.12, 0.10),
 				"arm": [[["F.pel", Vector3(0.10, 0.10, 0.62)], Vector3(0.1, 0.5, -1), 0.55], [["F.pel", Vector3(0.10, 0.20, -0.62)], Vector3(0.1, 0.5, 1), 0.55]],
 				"leg": [[Vector3(-1.45, 0.15, -0.50), Vector3(-0.3, 1, -0.2), Vector3(-1, -0.1, -0.1)], [Vector3(-1.70, 0.15, 0.55), Vector3(-0.3, 1, 0.2), Vector3(-1, -0.1, 0.1)]]},
@@ -152,7 +167,7 @@ const V := {
 				"arm": [[["F.pel", Vector3(-0.05, 0.72, 0.62)], Vector3(0.5, 0.1, -1), 0.4], [["F.pel", Vector3(-0.05, 0.72, -0.62)], Vector3(0.5, 0.1, 1), 0.4]],
 				"leg": [[Vector3(4.25, 0.15, -0.95), Vector3(-1, -0.5, -0.8), Vector3(1, -0.2, 0)], [Vector3(4.25, 0.15, 0.95), Vector3(-1, -0.5, 0.8), Vector3(1, -0.2, 0)]]}},
 		# Joelho na barriga: um joelho no abdome, o outro pé plantado perto da cabeça e o tronco alto para bater.
-		{"by": 1, "hit": true, "near": 2,
+		{"by": 1, "hit": true, "near": 2, "gv": "joelho",
 			"B": {"hip": Vector3(0, 0.43, 0), "pel": [Vector3(0.05, 0.97, -0.22), Vector3(1, -0.03, 0)], "che": [Vector3(-0.06, 0.97, -0.22), Vector3(0.99, 0.06, 0)], "head": Vector3(0.88, 0.45, 0.05),
 				"arm": [[["F.kn0", Vector3(0.24, 0.12, -0.25)], Vector3(-0.1, 0.1, -1), 0.5], [["M.che", Vector3(0.95, 0.30, -0.25)], Vector3(-0.3, 0.2, 1), 0.5]],
 				"leg": [[Vector3(-1.45, 0.15, -0.42), Vector3(-0.3, 1, -0.2), Vector3(-1, -0.1, -0.1)], [Vector3(-1.85, 0.15, 0.55), Vector3(-0.3, 1, 0.25), Vector3(-1, -0.1, 0.1)]]},
@@ -190,7 +205,7 @@ const V := {
 				"arm": [[Vector3(2.55, 0.18, 1.30), Vector3(-0.4, 0.3, 1), 0.95], [["F.che", Vector3(0.40, 0.05, 0.55)], Vector3(-0.3, 0.2, -1), 0.6]],
 				"leg": [[Vector3(-0.25, 0.15, 1.02), Vector3(1, -0.45, 0.6), Vector3(-1, -0.2, -0.2)], [Vector3(-0.10, 0.15, -1.15), Vector3(1, -0.45, -0.5), Vector3(-1, -0.2, 0.2)]]}},
 		# Montada alta: os joelhos sobem até as axilas e os braços de quem está por baixo perdem a base.
-		{"by": 1, "hit": true,
+		{"by": 1, "hit": true, "gv": "alta",
 			"B": {"hip": Vector3(0, 0.43, 0), "pel": [Vector3(0.05, 1, 0), Vector3(1, -0.05, 0)], "che": [Vector3(-0.05, 1, 0), Vector3(1, 0.05, 0)], "head": Vector3(0.85, 0.50, 0),
 				"arm": [[["M.head", Vector3(0.54, -0.06, 0.34)], Vector3(-0.3, 0.9, -0.6), 0.2], [["M.head", Vector3(0.50, -0.14, -0.32)], Vector3(-0.3, 0.9, 0.6), 0.2]],
 				"leg": [[Vector3(-1.35, 0.15, -0.50), Vector3(-0.3, 1, -0.2), Vector3(-1, -0.1, -0.1)], [Vector3(-1.60, 0.15, 0.55), Vector3(-0.3, 1, 0.2), Vector3(-1, -0.1, 0.1)]]},
@@ -221,7 +236,7 @@ const V := {
 				"arm": [[["F.che", Vector3(0.52, -0.20, -0.30)], Vector3(-0.3, 0.8, -0.4), 0.2], [["F.che", Vector3(0.55, -0.60, 0.08)], Vector3(-0.2, -0.6, 0.6), 0.3]],
 				"leg": [[Vector3(-1.45, 0.95, 0.55), Vector3(-0.2, 1, -0.4), Vector3(-0.6, -0.2, 0.8)], [Vector3(-1.45, 0.30, 0.45), Vector3(-0.3, -0.2, 0.6), Vector3(-0.8, 0, 0.5)]]}},
 		# De quatro, fechado: cotovelos na lona e as mãos no rosto, com o outro montado nas costas.
-		{"by": -1, "hit": true, "near": 0,
+		{"by": -1, "hit": true, "near": 0, "gv": "tartaruga",
 			"B": {"hip": Vector3(0, 1.40, 0), "pel": [Vector3(-0.14, -0.98, 0), Vector3(-0.98, 0.14, 0)], "che": [Vector3(0.10, -0.99, 0), Vector3(-0.99, -0.10, 0)], "head": Vector3(-0.92, -0.38, 0), "look": Vector3(-0.35, -0.93, 0),
 				"arm": [[Vector3(-3.15, 0.22, -0.48), Vector3(0.5, -0.5, -0.7), 0.2], [Vector3(-3.10, 0.22, 0.48), Vector3(0.5, -0.5, 0.7), 0.2]],
 				"leg": [[Vector3(1.35, 0.15, -0.46), Vector3(-1, -0.5, -0.25), Vector3(1, -0.2, 0)], [Vector3(1.35, 0.15, 0.46), Vector3(-1, -0.5, 0.25), Vector3(1, -0.2, 0)]]},
@@ -229,7 +244,7 @@ const V := {
 				"arm": [[["F.che", Vector3(0.10, -0.95, 0.86)], Vector3(0.2, 0.2, -1), 0.3], [["F.che", Vector3(0.10, -0.95, -0.86)], Vector3(0.2, 0.2, 1), 0.3]],
 				"leg": [[Vector3(2.20, 0.15, -1.15), Vector3(-1, 0.1, -0.5), Vector3(1, -0.2, 0)], [Vector3(2.45, 0.15, 0.72), Vector3(-1, 0.1, 0.4), Vector3(1, -0.2, 0)]]}},
 		# Achatado de bruços: o quadril de quem está por cima pesa na lombar e o de baixo só esconde o rosto.
-		{"by": 1, "hit": true, "near": 0,
+		{"by": 1, "hit": true, "near": 0, "gv": "brucos",
 			"B": {"hip": Vector3(0, 0.46, 0), "pel": [Vector3(-0.04, -1, 0), Vector3(-1, 0.04, 0)], "che": [Vector3(-0.10, -0.99, 0), Vector3(-0.99, 0.10, 0)], "head": Vector3(-0.94, 0.05, 0.10), "look": Vector3(-0.3, -0.9, 0.3),
 				"arm": [[["M.head", Vector3(-0.05, 0.38, 0.44)], Vector3(0.4, -0.2, -1), 0.3], [["M.head", Vector3(0.05, 0.30, -0.46)], Vector3(0.4, -0.2, 1), 0.3]],
 				"leg": [[Vector3(3.25, 0.17, -0.62), Vector3(0, -1, -0.3), Vector3(1, -0.2, -0.2)], [Vector3(3.10, 0.17, 0.72), Vector3(0, -1, 0.4), Vector3(1, -0.2, 0.2)]]},

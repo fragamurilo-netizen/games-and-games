@@ -438,11 +438,50 @@ static func _ease(s: Fighter3, amount: float, trunk: bool, dt: float, tick: int)
 	kept.append_array(by)
 	s.f.parted = kept
 	_straight(s)
+	if last.has("ways"):
+		_brake_turn(s, last, EASE * s.u * dt)
+		for n in by.size():
+			if n not in ROOTS:
+				kept[n + 1] = s.at[n] - s.was[n]
+		s.f.parted = kept
 	s.moved = true
 	if trunk or left > 0.002 * s.u:
-		s.f.parting = {"tick": tick, "by": by, "shift": s.shift}
+		s.f.parting = {"tick": tick, "by": by, "shift": s.shift, "ways": _ways(s.at), "had": _ways(s.was)}
 	else:
 		s.f.erase("parting")
+
+
+## O rumo de cada osso, do ombro ao punho e do quadril à ponta do pé.
+static func _ways(at: PackedVector3Array) -> PackedVector3Array:
+	var ways := PackedVector3Array()
+	for n in at.size() - 1:
+		ways.append(at[n].direction_to(at[n + 1]))
+	return ways
+
+
+## O osso empurrado gira até onde a pose girou mais o que a separação pode andar no quadro. Contas só de posição deixavam
+## o braço dobrado sobre o ombro trocar de lado de uma vez.
+static func _brake_turn(s: Fighter3, last: Dictionary, most: float) -> void:
+	var ways: PackedVector3Array = last.ways
+	var had: PackedVector3Array = last.had
+	for part in 4:
+		var base := part * 3 if part < 2 else 6 + (part - 2) * 4
+		for a in range(base, base + (2 if part < 2 else 3)):
+			var way := s.at[a].direction_to(s.at[a + 1])
+			var room := had[a].angle_to(s.was[a].direction_to(s.was[a + 1])) + most / maxf(0.05, s.lengths[a])
+			var turn := ways[a].angle_to(way)
+			if turn > room and turn < 3.12:
+				way = ways[a].slerp(way, room / turn)
+			elif turn >= 3.12:
+				way = ways[a]
+			var least := (s.low[a + 1] - s.at[a].y) / maxf(0.0001, s.lengths[a])
+			if way.y < least:
+				least = clampf(least, -1.0, 1.0)
+				var flat := Vector2(way.x, way.z).normalized() * sqrt(1.0 - least * least)
+				way = Vector3(flat.x, least, flat.y)
+			ways[a] = way
+		for a in range(base, base + (2 if part < 2 else 3)):
+			s.at[a + 1] = s.at[a] + ways[a] * s.lengths[a]
 
 
 ## Fundura de um ponto com raio `r` no elipsoide, e a saída mais curta. Zero de fundura: fora.

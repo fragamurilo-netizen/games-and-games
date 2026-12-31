@@ -368,6 +368,8 @@ func tick(e: FightEngine, dt: float) -> void:
 				e.cage = not e.ring and absf(e.space) > 0.83
 		"chao":
 			e._balance_ground(dt)
+			if _cool[0] <= 0.0 and _cool[1] <= 0.0 and _queued.is_empty():
+				e._shape_ground()
 			if e._submission == null and _cool[side] <= 0.0 and guard.is_empty():
 				_shift_weight(e, dt)
 	if e.direct_duel != null:

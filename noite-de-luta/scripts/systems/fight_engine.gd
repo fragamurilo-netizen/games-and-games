@@ -463,6 +463,9 @@ var tie_edge := 0.0
 var pin_edge := 0.0
 var _pin_owner := -1
 var _pin_position := ""
+## A forma da posição de agora no chão (`GroundShape`), "" na comum, e há quanto tempo dura.
+var gvar := ""
+var _gvar_age := 0.0
 var _clinch_margin := 0.0
 var tie_owner := -1 # Quem ganhou a pegada conserva o controle até a inversão ou saída.
 var top := -1
@@ -489,6 +492,7 @@ var events: Array = []
 ## é o mesmo com ou sem animação.
 var beats: Array = []
 const Reel := preload("res://scripts/systems/fight_reel.gd")
+const GroundShape := preload("res://scripts/systems/ground_shape.gd")
 var reel: Reel
 var ko_factor := 1.0
 var sub_factor := 1.0
@@ -4231,6 +4235,10 @@ func _balance_ground(dt: float) -> void:
 		pin_edge = 0.0
 	elif _pin_position != gpos:
 		pin_edge *= 0.28
+	if _pin_owner != tp or _pin_position != gpos:
+		gvar = ""
+		_gvar_age = 0.0
+	_gvar_age += dt
 	_pin_owner = tp
 	_pin_position = gpos
 	# Uma base estabilizada permite descansar os braços. A guarda ativa,
@@ -4247,6 +4255,43 @@ func _balance_ground(dt: float) -> void:
 	balance += 0.26 if gpos in ["costas", "montada", "lateral"] else (-0.13 if cage else 0.0)
 	balance += 0.2 if int(plans[tp]["por_cima"]) == 2 else 0.0
 	pin_edge = lerpf(pin_edge, clampf(balance, -1.0, 1.0), minf(dt / 15.0, 1.0))
+
+
+## De tempo em tempo alguém muda a forma da posição sem sair dela: engancha a borboleta, sobe no joelho, gira para o
+## norte-sul. Quem está dominado perde a forma que escolheu, e quem domina volta à base quando o quadril de baixo se solta.
+func _shape_ground() -> void:
+	if finished or _submission != null or _gvar_age < GroundShape.EVERY or rng.randf() > 0.55:
+		return
+	_gvar_age = 0.0
+	var tp := top
+	if gvar != "":
+		var mine: bool = GroundShape.LIST[gpos][gvar].cima
+		var loose := 0.30 + (0.35 * _hip_space - 0.2 * pin_edge) * (1.0 if mine else -1.0)
+		if rng.randf() < clampf(loose, 0.08, 0.8):
+			_set_shape("", 1 - tp if mine else tp)
+		return
+	var w := GroundShape.wants(self, gpos)
+	var sum := 0.0
+	for k: String in w:
+		sum += float(w[k])
+	if rng.randf() >= minf(sum, 0.85):
+		return
+	var pick := String(RngUtil.weighted_key(rng, w))
+	var who := tp if GroundShape.LIST[gpos][pick].cima else 1 - tp
+	if float(s[who].rock) < 0.45 and float(s[who].st) > 0.12:
+		_set_shape(pick, who)
+
+
+func _set_shape(to: String, who: int) -> void:
+	gvar = to
+	_spend(who, 0.003)
+	_beat("disputa", 1 - top, {"attempt": "troca", "to": to, "by": who, "partial": true, "hips": _hip_space})
+	if narrate and to != "" and commentary_rng.randf() < 0.7:
+		_log(who, "chao", _say(GroundShape.LINES[to], who))
+
+
+func _shape(key: String) -> float:
+	return GroundShape.bonus(gpos, gvar, key) if gvar != "" else 0.0
 
 
 ## Para passar a guarda é preciso soltar a pressão. O especialista em
@@ -4271,6 +4316,7 @@ func _tick_ground(dt: float) -> void:
 	var tp := top
 	var bt := 1 - top
 	_balance_ground(dt)
+	_shape_ground()
 	var p_top := 0.56 + 0.065 * pin_edge + (_skill(tp, "controle") - _at(bt, "por_baixo")) / 200.0 + 0.04 * _tr(tp, "ride") - 0.04 * _tr(bt, "guard")
 	if gpos in ["costas", "montada", "lateral"]:
 		p_top += 0.04 * _tr(tp, "ride")
@@ -4346,6 +4392,7 @@ func _tick_ground(dt: float) -> void:
 		esc += _hip_space * (0.16 if gpos in ["guarda", "meia"] else 0.085)
 		esc += 0.035 * (float(_grip_load[tp]) - float(_grip_load[bt]))
 		esc -= 0.085 * float(s[bt].winded) + 0.03 * float(s[bt].sting)
+		esc += _shape("escapa")
 		if rng.randf() < clampf(esc, 0.015, 0.52):
 			if gpos not in ["meia", "guarda"]:
 				_regain_space(bt)
@@ -4401,13 +4448,16 @@ func _stand_from_top(tp: int) -> void:
 
 func _gnp(tp: int, forced := "") -> void:
 	var bt := 1 - tp
+	if gvar == "norte_sul":
+		# Do norte-sul não se bate: antes ele volta para o lado.
+		_set_shape("", tp)
 	var rs: Array = round_stats.back()
 	var pos_acc: float = {"guarda": -0.08, "meia": 0.0, "lateral": 0.08, "montada": 0.15, "costas": 0.12}.get(gpos, 0.0)
 	var acc := clampf(0.52 + (_skill(tp, "gnp") - _at(bt, "por_baixo")) / 150.0 + pos_acc + float(s[bt]["rock"]) * 0.2 + 0.04 * _tr(tp, "gnp"), 0.15, 0.9)
 	# Erguer o tronco dá alavanca, mas tira peso do quadril. A guarda pode
 	# usar essa folga para sair, sobretudo quando o apoio de cima já cansou.
 	var posture: float = {"guarda": 0.38, "meia": 0.45, "lateral": 0.39, "montada": 0.7, "costas": 0.29}.get(gpos, 0.5)
-	posture = clampf(posture + 0.28 * pin_edge - 0.21 * _hip_space - 0.17 * float(_grip_load[tp]) + 0.15 * _tr(tp, "gnp"), 0.04, 1.0)
+	posture = clampf(posture + 0.28 * pin_edge - 0.21 * _hip_space - 0.17 * float(_grip_load[tp]) + 0.15 * _tr(tp, "gnp") + _shape("postura"), 0.04, 1.0)
 	var frame := clampf(_hip_space + 0.35 * maxf(0.0, -pin_edge) - 0.2 * float(_grip_load[bt]), 0.0, 1.0)
 	acc = clampf(acc + 0.085 * pin_edge - 0.106 * frame, 0.15, 0.9)
 	# Na contagem do UFC, o golpe curto de quem só segura por cima não é significativo.
@@ -4525,7 +4575,7 @@ func _advance(tp: int, take_back := false, leap := false) -> void:
 		p += 0.14 * _pilot._grapple.bonus(self, tp, "passar")
 		if play_rules and tp == control_side:
 			p += 0.09 * _pilot.spin - (0.10 if leap else 0.0)
-	p = clampf(p - 0.075 * _hip_space, 0.04, 0.82)
+	p = clampf(p - 0.075 * _hip_space + _shape("passa"), 0.04, 0.82)
 	var roll := rng.randf()
 	if roll >= p:
 		if gpos in ["guarda", "meia", "lateral"] and roll - p < 0.26:
@@ -4604,7 +4654,7 @@ func _get_up(bt: int) -> void:
 	p += 0.06 * _tr(bt, "scramble") - 0.05 * _tr(tp, "ride")
 	if _pilot != null:
 		p += 0.16 * _pilot._grapple.bonus(self, bt, "levantar")
-	p = clampf(p + 0.16 * _hip_space - 0.055 * float(s[bt].effort), 0.04, 0.75)
+	p = clampf(p + 0.16 * _hip_space - 0.055 * float(s[bt].effort) + _shape("levanta"), 0.04, 0.75)
 	_spend(bt, 0.012)
 	var roll := rng.randf()
 	if roll < p:
@@ -4645,7 +4695,7 @@ func _sweep(bt: int) -> void:
 	var p := 0.17 - 0.11 * pin_edge + (_at(bt, "por_baixo") - _at(tp, "por_cima")) / 130.0 + 0.06 * _tr(bt, "guard")
 	if _pilot != null:
 		p += 0.18 * _pilot._grapple.bonus(self, bt, "raspar")
-	p = clampf(p + 0.12 * _hip_space, 0.03, 0.6)
+	p = clampf(p + 0.12 * _hip_space + _shape("raspa"), 0.03, 0.6)
 	_spend(bt, 0.01)
 	var roll := rng.randf()
 	if roll < p:
@@ -4667,7 +4717,7 @@ func _recover(bt: int) -> void:
 	var tp := 1 - bt
 	var p := 0.42 + (_at(bt, "por_baixo") - _at(tp, "por_cima")) / 140.0
 	p += 0.09 * (_tr(bt, "scramble") + _tr(bt, "guard") - _tr(tp, "ride"))
-	p += (0.08 if cage else 0.0) - (0.09 if gpos == "costas" else 0.0)
+	p += (0.08 if cage else 0.0) - (0.09 if gpos == "costas" else 0.0) + _shape("repoe")
 	if _pilot != null:
 		p += 0.18 * _hip_space - 0.095 * pin_edge
 		p += 0.17 * _pilot._grapple.bonus(self, bt, "repor")
@@ -4691,7 +4741,7 @@ func _pick_sub(i: int, on_top: bool, legs_only: bool = false) -> String:
 		if legs_only and not bool(info.get("leg", false)):
 			continue
 		if gpos in (info.get(side, []) as Array):
-			w[k] = float(subs[k]) * (3.0 if k == sigs[i] else 1.0)
+			w[k] = float(subs[k]) * (3.0 if k == sigs[i] else 1.0) * GroundShape.sub_weight(gpos, gvar, k)
 	if w.is_empty():
 		if legs_only:
 			return "chave_calcanhar" if gpos != "guarda" else "botinha"
@@ -5285,7 +5335,9 @@ func _beat(type: String, side: int, data: Dictionary = {}) -> void:
 			data["grip"] = _grip(tie_owner)
 		data["plum"] = data["grip"] == "nuca"
 	if pos == "chao":
-		data["pin"] = pin_edge if _pin_owner == top and _pin_position == gpos else 0.0
+		var kept := _pin_owner == top and _pin_position == gpos
+		data["pin"] = pin_edge if kept else 0.0
+		data["gv"] = gvar if kept else ""
 	if reel != null and pos in ["clinch", "chao"]:
 		data["grip_load"] = [snappedf(_grip_load[0], 0.01), snappedf(_grip_load[1], 0.01)]
 	if float(s[0].head) > 0.0 or float(s[1].head) > 0.0:

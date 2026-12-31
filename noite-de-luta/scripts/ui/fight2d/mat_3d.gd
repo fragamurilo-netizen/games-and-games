@@ -11,6 +11,7 @@ const Fins := preload("res://scripts/ui/fight2d/mat_fins.gd")
 const Solid := preload("res://scripts/ui/fight2d/solid_bodies_3d.gd")
 const Apart := preload("res://scripts/ui/fight2d/apart_3d.gd")
 const Biomech := preload("res://scripts/ui/fight2d/biomech_3d.gd")
+const Steady := preload("res://scripts/ui/fight2d/steady_3d.gd")
 
 const HIP := LooseBody.HIP
 const NECK := LooseBody.NECK
@@ -77,10 +78,15 @@ class Stance extends RefCounted:
 			late = 0.18 * float(1 - s)
 			var f := smoothstep(0.02 + late, 0.74 + late, u)
 			var stride := foot[s].distance_to(to.foot[s])
-			out.foot[s] = foot[s].lerp(to.foot[s], f) + Vector3.UP * sin(PI * f) * minf(0.35 * unit, stride * 0.16)
+			# De peito do pé na lona para a sola (ou o contrário), o pé roda com a ponta para baixo: o tornozelo sobe para caber.
+			var one := toe[s].normalized()
+			var two := to.toe[s].normalized()
+			var flip := smoothstep(0.1, -0.7, one.dot(two))
+			out.foot[s] = foot[s].lerp(to.foot[s], f) + Vector3.UP * sin(PI * f) * maxf(minf(0.35 * unit, stride * 0.16), 0.62 * unit * flip)
 			out.kneel[s] = lerpf(kneel[s], to.kneel[s], f)
 			out.knee[s] = knee[s].lerp(to.knee[s], f)
-			out.toe[s] = toe[s].lerp(to.toe[s], f)
+			var mid := (one + two) * 0.5 + Vector3.DOWN * flip
+			out.toe[s] = one.lerp(mid, f).lerp(mid.lerp(two, f), f)
 		return out
 
 
@@ -135,6 +141,12 @@ var _top := 0
 var _pick := 0
 var _u := 1.0
 var _rolling := false
+## A ficha do meio do caminho (`Positions.VIA`), o lado para onde os dois rolam nela e quanto tempo falta depois dela.
+var _via := {}
+var _via_side := 0.0
+var _via_rest := 0.0
+## Trecho da troca com parada no meio: 1 até a ficha do caminho, 2 dela em diante, 0 sem parada.
+var _leg_n := 0
 ## Da finalização de volta para a posição.
 var _leaving := false
 ## Quanto cada joelho e cada tornozelo está desviado das pernas do outro (dois joelhos e dois tornozelos de cada).
@@ -192,12 +204,15 @@ func clear() -> void:
 	_now = [null, null]
 	_from = [null, null]
 	_rolling = false
+	_via = {}
+	_leg_n = 0
 	_leaving = false
 	_apart.clear()
 	_solid.clear()
 	_elbows = [[0.0, 0.0], [0.0, 0.0]]
 	_sweep = [[Vector3.ZERO, Vector3.ZERO], [Vector3.ZERO, Vector3.ZERO]]
 	_calm = [PackedVector3Array(), PackedVector3Array()]
+	_last_shown = [PackedVector3Array(), PackedVector3Array()]
 	_last = [null, null]
 	_ease = [null, null]
 	_key = ""
@@ -317,10 +332,12 @@ var _keeps := false
 
 ## Nenhuma mão nem pé troca de lugar num quadro, e o cotovelo não vira para o outro lado de repente.
 ## `was` são os pontos do quadro anterior e `quick` a mão que está batendo (-1 sem golpe).
-static func brake(was: PackedVector3Array, now: PackedVector3Array, dt: float, u: float, quick: int) -> PackedVector3Array:
+## `slack` afrouxa todos os limites: a segunda passada, depois da separação dos corpos, só segura o que ela fez saltar.
+static func brake(was: PackedVector3Array, now: PackedVector3Array, dt: float, u: float, quick: int, slack := 1.0) -> PackedVector3Array:
 	if was.size() != now.size() or dt <= 0.0 or was[HIP].distance_to(now[HIP]) > 1.2 * u:
 		return now
 	now = now.duplicate()
+	dt *= slack
 	# O tronco também não troca de inclinação num quadro.
 	var line := now[NECK] - now[HIP]
 	var before := was[NECK] - was[HIP]
@@ -342,6 +359,10 @@ static func brake(was: PackedVector3Array, now: PackedVector3Array, dt: float, u
 		# O limite acompanha o corpo: só conta o que a mão anda além do ombro.
 		var from := was[e] + (now[a] - was[a])
 		var tip := from + (now[e] - from).limit_length(reach)
+		if not leg and limb != quick:
+			var least: float = Steady.FOLD * now[a].distance_to(now[m])
+			if tip.distance_to(now[a]) < least:
+				tip = now[a] + Steady.folded(was[e] - was[a], tip - now[a], least, dt)
 		var ray := (tip - now[a]).normalized()
 		var pole := (now[m] - now[a]).slide((now[e] - now[a]).normalized())
 		var old := (was[m] - was[a]).slide((was[e] - was[a]).normalized())
@@ -366,7 +387,7 @@ static func brake(was: PackedVector3Array, now: PackedVector3Array, dt: float, u
 		tip.y = maxf(tip.y,floor_y)
 		var got := Motion.solve(now[a], now[m], tip, pole, one, two, 0.1, 1.0)
 		var min_y := minf(LooseBody.RADIUS[m]*u,maxf(0.0,now[m].y))
-		if got[0].y < min_y:
+		if limb != quick or got[0].y < min_y:
 			# A dobradiça descreve uma circunferência em torno do eixo
 			# ombro-pulso (ou bacia-tornozelo). Girar até o primeiro
 			# contato, mantendo os dois comprimentos e o alvo.
@@ -374,12 +395,18 @@ static func brake(was: PackedVector3Array, now: PackedVector3Array, dt: float, u
 			var center := now[a]+ray*(hinge-now[a]).dot(ray)
 			var radius := hinge.distance_to(center)
 			var up := Vector3.UP.slide(ray)
-			if radius>0.0001 and up.length_squared()>0.00001:
-				var rise := clampf((min_y-center.y)/(radius*up.length()),-1.0,1.0)
-				var side := ray.cross(up).normalized()
-				if (hinge-center).dot(side)<0.0:
-					side = -side
-				got[0] = center + radius*(up.normalized()*rise+side*sqrt(maxf(0.0,1.0-rise*rise)))
+			var rise := (min_y-center.y)/maxf(radius*up.length(),0.0001)
+			if radius>0.0001 and up.length_squared()>0.00001 and rise>-1.0:
+				# Com a lona no caminho só há um jeito de o joelho trocar de lado: por cima. O giro parte de onde ele
+				# estava, sem saltar de um ponto de contato para o outro.
+				up = up.normalized()
+				var across := ray.cross(up)
+				var most_down := acos(clampf(rise,-1.0,1.0))
+				var goal_turn := clampf(atan2((hinge-center).dot(across),(hinge-center).dot(up)),-most_down,most_down)
+				if old.length() > 0.5:
+					var from_turn := clampf(atan2(old.dot(across),old.dot(up)),-most_down,most_down)
+					goal_turn = move_toward(from_turn,goal_turn,BEND_V*dt*(1.8 if limb == quick else 1.0))
+				got[0] = center + radius*(up*cos(goal_turn)+across*sin(goal_turn))
 			if got[0].y < min_y-0.0001:
 				got[0] = _on_mat(now[a],got[0],one,min_y)
 				got[1] = _on_mat(got[0],got[1],two,got[1].y)
@@ -394,6 +421,13 @@ static func brake(was: PackedVector3Array, now: PackedVector3Array, dt: float, u
 			var length := now[e].distance_to(now[TO+s])
 			out[TO+s] = out[e]+toe*length
 			if out[TO+s].y < 0.0:
+				# De ponta para baixo a lona não deixa o pé passar: ele gira deitado, do lado em que já estava.
+				var flat := Vector2(last.x,last.z)
+				var aim := Vector2(now[TO+s].x-now[e].x,now[TO+s].z-now[e].z)
+				if flat.length() > 0.1 and aim.length() > 0.001:
+					var yaw := flat.angle_to(aim)
+					flat = flat.normalized().rotated(clampf(yaw,-BEND_V*dt,BEND_V*dt))
+					out[TO+s] = out[e]+Vector3(flat.x,0.0,flat.y)*length
 				out[TO+s] = _on_mat(out[e],out[TO+s],length,0.0)
 	return out
 
@@ -552,8 +586,16 @@ func _change(brain: FightStage2D, state: Dictionary, type: String, act: Dictiona
 		var wait := float(act.get("dur", 0.75)) / maxf(brain.time_scale, 0.2) * 0.96 if type in SHIFTS else 0.7
 		_go(0 if type in SHIFTS else _choose(brain, 0), clampf(wait, 0.45, 1.5), brain)
 		_rolling = swapped and type == "raspa"
+		if _rolling and _from[0] != null:
+			_via = Positions.VIA.raspa
+			_leg_n = 1
+			_via_rest = _span * 0.52
+			_span *= 0.48
+			# Cai para o lado em que já pesava; com os dois alinhados, para o lado da câmera da ficha.
+			var off := ((_from[1 - _top] as Stance).hip - (_from[_top] as Stance).hip).dot(Basis(Vector3.UP, _yaw).z)
+			_via_side = signf(off) if absf(off) > 0.12 * _build[_top].u else _mirror()
 	elif fresh and type == "gnp" and int(act.get("side", -1)) == _top:
-		var ready := _striking()
+		var ready := _striking(brain)
 		if ready != _pick:
 			_go(ready, 0.42, brain)
 		_hold = maxf(_hold, 0.9)
@@ -563,15 +605,18 @@ func _change(brain: FightStage2D, state: Dictionary, type: String, act: Dictiona
 		var b: Dictionary = act.get("b", {})
 		var action := String(b.get("attempt",""))
 		var pick := _choose(brain, -1)
-		if pinned < 0:
+		if pinned < 0 and action != "troca":
 			if (action == "postura" and b.get("ok",true)) or (action == "prender" and not b.get("partial",false)):
-				pick = _striking()
+				pick = _striking(brain)
 			elif action in ["prender","postura"]:
 				pick = 1 if _g in ["montada","costas"] else 0
 			elif action == "ponte" and _g in ["montada","lateral"]:
 				pick = 2 if _g == "montada" else 1
 		var span := float(act.get("dur",0.75)) / maxf(brain.time_scale,0.2)
-		_go(pick, clampf(span*0.58,0.32,0.76), brain)
+		_go(pick, clampf(span * 0.92, 0.6, 1.5) if action == "troca" else clampf(span*0.58,0.32,0.76), brain)
+	elif _u >= 1.0 and _hold <= 0.0 and type in ["", "pausa", "estudo", "move"] and _shaped(brain) == _pick:
+		# A forma é do motor: ele continua nela, só respirando e brigando pela pegada.
+		_hold = 1.0
 	elif _u >= 1.0 and _hold <= 0.0 and type in ["", "pausa", "estudo", "move"]:
 		var edge := brain._pin_edge
 		var who := 1 if brain._hash01(_beat, 71) < 0.5 + 0.32 * edge else -1
@@ -600,6 +645,8 @@ func _tired(brain: FightStage2D, i: int) -> float:
 func _go(pick: int, span: float, brain: FightStage2D) -> void:
 	_beat += 1
 	_rolling = false
+	_via = {}
+	_leg_n = 0
 	_pick = pick
 	if _now[0] != null:
 		_from = _now.duplicate()
@@ -612,19 +659,34 @@ func _go(pick: int, span: float, brain: FightStage2D) -> void:
 	_hold = minf(_hold, float((Positions.V[_g][_pick] as Dictionary).get("hold", 9.0)))
 
 
-func _striking() -> int:
+## A ficha da forma que o motor diz ser a de agora: -1 se é a posição comum, -2 se a luta é antiga e não diz.
+func _shaped(brain: FightStage2D) -> int:
+	if not brain.st.has("gv"):
+		return -2
+	var want := String(brain.st.gv)
+	var list: Array = Positions.V[_g]
+	for n in list.size():
+		if want != "" and String((list[n] as Dictionary).get("gv", "")) == want:
+			return n
+	return -1
+
+
+func _striking(brain: FightStage2D) -> int:
 	var list: Array = Positions.V[_g]
 	if pinned >= 0:
 		return pinned % list.size()
+	var shape := _shaped(brain)
+	if shape >= 0 and bool((list[shape] as Dictionary).get("hit", false)):
+		return shape
 	# Quem já está numa postura de bater bate dali, sem trocar de base antes.
 	var now: Dictionary = list[_pick % list.size()]
-	if bool(now.get("hit", false)) and (_walled or not now.get("wall", false)):
+	if bool(now.get("hit", false)) and (_walled or not now.get("wall", false)) and (shape == -2 or not now.has("gv")):
 		return _pick % list.size()
 	for wall: bool in ([true, false] if _walled and now.get("wall", false) else [false]):
 		var able: Array[int] = []
 		for n in list.size():
 			var spec: Dictionary = list[n]
-			if bool(spec.get("hit", false)) and bool(spec.get("wall", false)) == wall:
+			if bool(spec.get("hit", false)) and bool(spec.get("wall", false)) == wall and (shape == -2 or not spec.has("gv")):
 				able.append(n)
 		if not able.is_empty():
 			# Montada baixa ou alta, cem quilos ou joelho na barriga: cada sequência abre de um lugar.
@@ -638,19 +700,23 @@ func _choose(brain: FightStage2D, who: int, close := false) -> int:
 	var list: Array = Positions.V[_g]
 	if pinned >= 0:
 		return pinned % list.size()
+	var shape := _shaped(brain)
+	if shape >= 0 and not close:
+		return shape
 	var able: Array[int] = []
 	# Na grade o de baixo procura sentar na tela, e quem está por cima às vezes o arrasta de volta.
 	var lean := _walled and brain._hash01(_beat + _salt, 53) < (0.45 if who == 1 and _leaning() else 0.78)
 	for n in list.size():
 		var spec: Dictionary = list[n]
 		var by := int(spec.get("by", 0))
-		if bool(spec.get("wall", false)) != lean or close and spec.has("near"):
+		if bool(spec.get("wall", false)) != lean or close and spec.has("near") or shape != -2 and spec.has("gv"):
 			continue
 		if n != _pick and (lean or who == 0 or by == 0 or by == who):
 			able.append(n)
 	if able.is_empty():
 		for n in list.size():
-			if n != _pick and (_walled or not (list[n] as Dictionary).get("wall", false)) and not (close and (list[n] as Dictionary).has("near")):
+			if n != _pick and (_walled or not (list[n] as Dictionary).get("wall", false)) and not (close and (list[n] as Dictionary).has("near")) \
+					and not (shape != -2 and (list[n] as Dictionary).has("gv")):
 				able.append(n)
 	return able[int(brain._hash01(_beat + _salt, 13) * able.size()) % able.size()] if not able.is_empty() else 0
 
@@ -658,11 +724,27 @@ func _choose(brain: FightStage2D, who: int, close := false) -> int:
 ## O par gira e desliza devagar na lona e volta, sem pressa, para onde a transmissão o espera.
 func _drift(dt: float, type: String) -> void:
 	_u = minf(1.0, _u + dt / _span)
+	if _u >= 1.0 and not _via.is_empty():
+		_via = {}
+		_leg_n = 2
+		_from = _now.duplicate()
+		_u = 0.0
+		_span = _via_rest
+	elif _u >= 1.0:
+		_leg_n = 0
 	if _u >= 1.0:
 		_hold -= dt
 	var rate := 0.9 if type in SHIFTS else (0.45 if _u < 1.0 else 0.10)
 	_yaw = _yaw - clampf(_twist(), -rate * dt, rate * dt)
 	_at = _at.move_toward(_flat, dt * (3.4 if _walled else (1.6 if _u < 1.0 else 0.5)))
+
+
+## Com uma ficha no caminho o corpo passa por ela sem parar: acelera no primeiro trecho e só freia no segundo.
+func _pace() -> float:
+	if _leg_n == 0:
+		return _u
+	var t := 2.0 * smoothstep(0.0, 1.0, _u * 0.5) if _leg_n == 1 else 2.0 * smoothstep(0.0, 1.0, 0.5 + _u * 0.5) - 1.0
+	return 0.5 - sin(asin(clampf(1.0 - 2.0 * t, -1.0, 1.0)) / 3.0)
 
 
 static func _wave(t: float, seed_v: float) -> float:
@@ -788,6 +870,8 @@ func _post(i: int, b: Stance, s: int, load: float) -> void:
 func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: float, dt: float) -> void:
 	var list: Array = Positions.V[_g]
 	var sheet: Dictionary = list[_pick % list.size()] if _key == "" else _tight(_fin[_stage])
+	if not _via.is_empty():
+		sheet = _via
 	var ride := _key == "" and _g == "costas" and _pick == 2
 	if ride:
 		sheet = Fins.V.mata_leao.lock
@@ -831,6 +915,8 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 		work = _contest(nudge, action, p, b)
 		if action == "postura" and not b.get("ok", true):
 			action = "prender"
+		elif action == "troca":
+			action = ""
 	var aim := _place(sheet, nudge)
 	if _key == "mata_leao":
 		# As pernas do defensor se mexem antes da colocação dos ganchos.
@@ -840,9 +926,7 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 	var bodies: Array = [aim[0], aim[1]]
 	if _u < 1.0 and _from[0] != null:
 		for i in 2:
-			bodies[i] = (_from[i] as Stance).toward(aim[i], _u, _build[i].u)
-		if _rolling:
-			_roll_through(bodies, _u)
+			bodies[i] = (_from[i] as Stance).toward(aim[i], _pace(), _build[i].u)
 		_go_round(bodies, aim)
 		_limbs_round(bodies, aim)
 	if _key == "" and _g != "costas":
@@ -926,8 +1010,20 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 	_solid.grab = 1 - _top if ride or _key == "mata_leao" else -1
 	_solid.part(shown, PackedFloat32Array([_build[0].u, _build[1].u]), gaze, spine, [(bodies[0] as Stance).kneel, (bodies[1] as Stance).kneel], dt, Vector2i(_quick.x, _quick.y % 2))
 	_shoulders(dt)
+	for i in 2:
+		if dt > 0.0:
+			_last_shown[i] = brake(_last_shown[i], shown[i], dt, _build[i].u, quick(i), 1.4)
+			_last_ask[i] = shown[i]
+			shown[i] = (_last_shown[i] as PackedVector3Array).duplicate()
+		elif Solid._same(_last_ask[i], shown[i]):
+			shown[i] = (_last_shown[i] as PackedVector3Array).duplicate()
 	if not brain.ring:
 		_fit_panels(brain.bounds+0.50,24 if brain._circle else brain.cage_sides)
+
+
+## O que apareceu no quadro anterior e o que tinha sido pedido antes do último freio.
+var _last_shown := [PackedVector3Array(), PackedVector3Array()]
+var _last_ask := [PackedVector3Array(), PackedVector3Array()]
 
 
 ## Quanto cada cotovelo já girou em volta da linha do ombro ao punho para a junta caber, em radianos.
@@ -1528,46 +1624,6 @@ func _barrel(i: int, b: Stance) -> Transform3D:
 	return Transform3D(_frame(Basis(b.che).x, trunk[NECK] - trunk[HIP]), trunk[HIP])
 
 
-## Raspagem. Em vez de cruzar as duas bacias na mesma reta, quem
-## estava embaixo faz ponte e gira sobre a escápula. O parceiro tomba
-## para o lado oposto. Só depois entram a palma e o joelho de apoio.
-func _roll_through(bodies: Array, phase: float) -> void:
-	var turn := smoothstep(0.0, 1.0, phase)
-	var arc := sin(PI * turn)
-	if arc <= 0.0:
-		return
-	var under := 1 - _top
-	var rising: Stance = bodies[_top]
-	var falling: Stance = bodies[under]
-	var u := 0.5 * (_build[_top].u + _build[under].u)
-	var lateral := Basis(Vector3.UP,_yaw).z * _mirror()
-	var line := rising.hip - falling.hip
-	# Manter o sentido de giro com a câmera e o lado da guarda.
-	var initial: Vector3 = _from[_top].hip - _from[under].hip
-	if initial.dot(lateral) < -0.04*u:
-		lateral = -lateral
-	var want := 1.30 * u * arc
-	var correction := maxf(0.0, want - line.dot(lateral)) * smoothstep(0.0,0.18,arc)
-	var bridge := smoothstep(0.0,0.29,phase)*(1.0-smoothstep(0.32,0.78,phase))
-	var brace := smoothstep(0.41,0.67,phase)*(1.0-smoothstep(0.71,1.0,phase))
-	var rise := lateral*correction*0.42 + Vector3.UP*u*0.20*bridge
-	var fall := -lateral*correction*0.58 + Vector3.UP*u*0.12*bridge
-	rising.hip += rise
-	falling.hip += fall
-	for s in 2:
-		# O pé de impulso fica na lona até o alto da ponte. O outro
-		# persegue a bacia e abre espaço para o joelho pelo lado de fora.
-		var base := (s == 0) == (lateral.dot(Basis(_from[_top].pel).z) > 0.0)
-		rising.foot[s] += rise * (0.15 if base else 0.75)
-		rising.knee[s] += lateral * arc * (0.34 if base else 0.18)
-		falling.foot[s] += fall*0.72 + Vector3.UP*u*arc*(0.36 if base else 0.15)
-		falling.kneel[s] *= 1.0 - arc
-		falling.hand[s] += fall * 0.44
-		rising.hand[s] += rise * 0.36
-		if base:
-			_post(_top,rising,s,brace)
-
-
 func _exchange(bodies: Array, action: String, work: Vector4) -> void:
 	var low := 1 - _top
 	var top: Stance = bodies[_top]
@@ -1828,6 +1884,8 @@ func _place(sheet: Dictionary, nudge: Array) -> Array:
 ## A ficha da meia-guarda foi escrita com o quadril de quem passa do outro lado: a passagem para o cem
 ## quilos sai do lado em que ele já está.
 func _mirror() -> float:
+	if not _via.is_empty():
+		return _via_side
 	return -1.0 if _flip != (_g == "meia" and _key == "") else 1.0
 
 

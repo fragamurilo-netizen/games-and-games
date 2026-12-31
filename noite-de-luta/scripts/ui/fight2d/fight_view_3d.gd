@@ -2184,8 +2184,8 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 		if out.is_empty() and _floor.busy:
 			var w := smoothstep(0.0, 1.0, _floor.weight)
 			var held: Array = _floor.spine[i]
-			var seen: Array = f.get("spots", [])
-			if _floor.weight < 1.0 and seen.size() == 3 and int(seen[2]) == _tick - 1:
+			var seen: Array = f.get("asked", [])
+			if _floor.weight < 1.0 and seen.size() == 2 and int(seen[1]) == _tick - 1:
 				goal = Mat.brake(seen[0], goal, _dt, u, _floor.quick(i))
 			out = {"points": goal, "roll": 0.0, "gaze": _floor.gaze[i] * w, "spine": [(line[0] as Vector3).lerp(held[0], w), (line[1] as Vector3).lerp(held[1], w)],
 				"palms": Vector3(_floor.open[i].x, _floor.open[i].y, w), "touch": _floor.touch(i)}
@@ -2193,9 +2193,20 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 				out = _tied(f, i, goal, u, line)
 		elif out.is_empty() and tied:
 			out = _tied(f, i, goal, u, line)
+		if _floor.busy or tied:
+			_letting_go[i] = LETTING_GO_S
+		elif out.is_empty() and _letting_go[i] > 0.0 and not AppSettings.reduce_motion:
+			# Largou o chão ou o clinch: por um instante o freio ainda vale, e a mão e o pé não saltam para a base em pé.
+			_letting_go[i] -= _dt
+			var seen: Array = f.get("asked", [])
+			if seen.size() == 2 and int(seen[1]) == _tick - 1:
+				out = {"points": Mat.brake(seen[0], goal, _dt, u, -1), "roll": 0.0}
 	_free[i] = out
 	var shown: PackedVector3Array = out.points if not out.is_empty() else goal
 	var last: Array = f.get("spots", [])
+	# O freio compara com o que ele mesmo devolveu: `spots` ainda passa pela separação e pelo passo firme, e frear a partir
+	# dali fazia um corrigir o outro sem parar.
+	f.asked = [shown, _tick]
 	f.spots = [shown, last[0] if last.size() == 3 and int(last[2]) == _tick - 1 else shown, _tick]
 	return out
 
@@ -2204,8 +2215,8 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 func _tied(f: Dictionary, i: int, goal: PackedVector3Array, u: float, line: Array) -> Dictionary:
 	var w := smoothstep(0.0, 1.0, _tie.weight)
 	var held: Array = _tie.spine[i]
-	var seen: Array = f.get("spots", [])
-	if _tie.weight < 1.0 and seen.size() == 3 and int(seen[2]) == _tick - 1:
+	var seen: Array = f.get("asked", [])
+	if _tie.weight < 1.0 and seen.size() == 2 and int(seen[1]) == _tick - 1:
 		goal = Mat.brake(seen[0], goal, _dt, u, _tie.quick(i))
 	return {"points": goal, "roll": 0.0, "gaze": _tie.gaze[i] * w, "spine": [(line[0] as Vector3).lerp(held[0], w), (line[1] as Vector3).lerp(held[1], w)],
 		"palms": Vector3(_tie.open[i].x, _tie.open[i].y, w), "touch": _tie.touch(i)}
@@ -2971,6 +2982,9 @@ var _loose: Array = [null, null]
 ## Quem está se levantando do chão: [lance, `Rise` ou nulo]. E os pontos que mandaram na malha neste quadro.
 var _rising: Array = [null, null]
 const WINNER_RISE_S := 1.9
+## Quanto falta do freio que segue valendo depois de soltar o chão ou o clinch, em segundos.
+var _letting_go: Array[float] = [0.0, 0.0]
+const LETTING_GO_S := 0.35
 ## Onde e para que lado ficou quem foi finalizado: [quadril, rumo dos pés], ou vazio.
 var _rest: Array = [[], []]
 var _free: Array = [{}, {}]

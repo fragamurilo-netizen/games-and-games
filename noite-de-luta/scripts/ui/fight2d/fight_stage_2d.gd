@@ -2570,7 +2570,7 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 			(rigs[i] as Rig2D).southpaw = _southpaw(i) != spatial_view
 	var was_cage := bool(st.get("cage", false))
 	st = {"pos": String(b["pos"]), "g": String(b["g"]), "top": int(b["top"]), "cage": bool(b["cage"]), "dist": int(b["dist"])}
-	for field: String in ["space", "move", "mover", "lane", "angle"]:
+	for field: String in ["space", "move", "mover", "lane", "angle", "gv"]:
 		if b.has(field):
 			st[field] = b[field]
 	if b.has("stamina"):
@@ -2691,7 +2691,7 @@ func _start(b: Dictionary) -> void:
 	elif type == "aperta":
 		d = (0.94 if b.get("sub", "") in FightEngine.CHOKES else 0.66) - 0.082 * float(b.get("leverage", 0.0))
 	elif type == "disputa":
-		d = 0.93 if b.attempt == "sobe" and b.get("partial",false) else (0.61 if b.attempt == "trava" else 0.74)
+		d = 0.93 if b.attempt == "sobe" and b.get("partial",false) else (0.61 if b.attempt == "trava" else (1.05 if b.attempt == "troca" else 0.74))
 	elif type == "solta" and b.get("exit", "") == "giro":
 		d = 0.74
 	elif type == "levanta" and spatial_view and not boxing and _prev.pos == "chao" and st.pos == "solto" and not AppSettings.reduce_motion:
