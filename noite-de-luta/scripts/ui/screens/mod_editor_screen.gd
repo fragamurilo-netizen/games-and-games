@@ -67,6 +67,8 @@ func refresh() -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		top.add_child(b)
 	c.add_child(top)
+	if ModRow.counts(p) == I18n.t("Vazio"):
+		c.add_child(UIKit.button("Como criar um mod", "GhostButton", UIManager.push.bind("mod_guide", {}), "book"))
 	sections([["atletas", _count(p, "atletas", "Atletas")], ["academias", _count(p, "academias", "Academias")], ["ligas", _count(p, "ligas", "Ligas")]], _part, func(key: String):
 		_part = key
 		_query = ""

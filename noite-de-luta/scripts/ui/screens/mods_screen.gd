@@ -230,6 +230,9 @@ static func reopen() -> void:
 		UIManager.restart_career()
 		if here == "mods":
 			UIManager.push("mods", {"tab": tab})
+		elif here == "mod_guide":
+			UIManager.push("mods", {"tab": "criar"})
+			UIManager.push(here, back)
 		elif here in ["fighter", "competicao"]:
 			UIManager.push(here, back)
 
@@ -375,7 +378,8 @@ func _create(c: VBoxContainer) -> void:
 	var v := UIKit.card()
 	v.add_child(UIKit.label("Monte o seu pacote", "H2"))
 	v.add_child(UIKit.label("Troque nomes, apelidos, fotos, escudos e cores aqui mesmo, sem computador. Depois é só mandar o arquivo para quem quiser.", "Body", true))
-	v.add_child(UIKit.button("Criar pacote", "PrimaryButton" if own.is_empty() else "GhostButton", _new_pack, "plus"))
+	v.add_child(UIKit.button("Criar pacote", "PrimaryButton" if own.is_empty() else "GhostButton", new_pack, "plus"))
+	v.add_child(UIKit.button("Como criar um mod", "GhostButton", UIManager.push.bind("mod_guide", {}), "book"))
 	c.add_child(UIKit.card_panel(v))
 	if not own.is_empty():
 		c.add_child(UIKit.section_header("Seus pacotes"))
@@ -386,10 +390,10 @@ func _create(c: VBoxContainer) -> void:
 		c.add_child(UIKit.menu_group(rows))
 	c.add_child(UIKit.section_header("No computador"))
 	c.add_child(UIKit.label("Junte num .zip as fotos com o nome do atleta (Alan Peres.jpg) e, se quiser, uma planilha. O jogo reconhece quem é quem.", "Body", true))
-	c.add_child(UIKit.button("Salvar planilhas em branco", "GhostButton", _blank, "table"))
+	c.add_child(UIKit.button("Salvar planilhas em branco", "GhostButton", blank.bind(self), "table"))
 
 
-func _new_pack() -> void:
+static func new_pack() -> void:
 	var v := UIKit.vbox(10)
 	v.add_child(UIKit.label("Criar pacote", "H2"))
 	var fields := {}
@@ -410,8 +414,8 @@ func _new_pack() -> void:
 
 
 ## Um zip com as três planilhas e as pastas certas: preencher e abrir de volta no jogo.
-func _blank() -> void:
-	FilePick.save(self, "Salvar planilhas", "cagepulse-pacote.zip", PackedStringArray(["*.zip ; ZIP"]), func(path: String):
+static func blank(host: Node) -> void:
+	FilePick.save(host, "Salvar planilhas", "cagepulse-pacote.zip", PackedStringArray(["*.zip ; ZIP"]), func(path: String):
 		UIManager.toast("Planilhas salvas." if ModBuilder.blank(path) else "Não foi possível gravar. Confira o espaço livre."))
 
 

@@ -10,7 +10,7 @@ Abra **Mods** no menu inicial, em **Opções → Mods** ou no menu da carreira. 
 
 * **Explorar.** **Baixar tudo** instala o pacote oficial num toque: escudos de doze ligas e apelidos de 80 atletas, tudo criado para o jogo. Se a conexão cair, o mesmo botão continua de onde parou. **Escolher um por um** mostra a lista do catálogo com autor, tamanho e o que já está instalado. **Pacote de outra pessoa** recebe um link (de um `.cagemod`, um `.zip` ou um catálogo; Google Drive, Dropbox e GitHub viram link direto) ou um arquivo do aparelho. No PC dá para soltar o arquivo em cima da janela.
 * **Instalados.** Liga, desliga, remove e atualiza. Quando dois pacotes mexem no mesmo nome, vale o que está mais acima: **Subir** e **Descer** mudam a ordem, e a ficha do pacote diz quantos nomes ele tem em comum com os outros. **Ver o que muda** mostra antes e depois.
-* **Criar.** Monta um pacote no próprio jogo, sem computador.
+* **Criar.** Monta um pacote no próprio jogo, sem computador. **Como criar um mod** (`mod_guide_screen.gd`) ensina passo a passo as três partes: no jogo, no computador e como compartilhar. O botão também aparece no editor enquanto o pacote está vazio.
 
 A mudança vale na hora, também para a carreira aberta. Desligar ou remover devolve nomes, cores e visual do jogo. Um atleta que o jogador redesenhou depois fica como ele deixou. Um pacote só leva dados e imagens: nenhum código é executado, e as fotos escolhidas à mão continuam na frente. Os pacotes ficam em `user://mods/pacotes`.
 

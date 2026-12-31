@@ -11,6 +11,7 @@
 Pedido do dono: "torne o sistema de mods e customizaçao bem mais completo e facil pros jogadores" (a transmissão, da mesma mensagem, é outra frente). Uso e formato: [MODS.md](MODS.md), "A aba Mods".
 
 - **Criar** (`mod_editor_screen.gd`, `mod_builder.gd`): pacote montado no jogo, com nome, apelido, foto, visual, escudo, cores, lema e canal; lista colada, planilha e imagens em lote; exporta `.cagemod`. Atalho na ficha do atleta.
+- **Tutorial** (`mod_guide_screen.gd`): "Como criar um mod", pedido do dono, com exemplos nas três abas. Mudou o editor, mude o passo.
 - **Instalar** (`mod_packs.gd`, `mod_table.gd`): catálogo um por um, `.zip` comum sem manifesto, soltar o arquivo na janela do PC.
 - **Organizar:** ordem, nomes em comum, prévia, atualizar, ligar e desligar todos.
 - **Formato:** segue `CagePulse/pacote/1`, com campos novos opcionais. Pacote antigo continua abrindo. Versões do jogo anteriores a esta não leem academia com escudo ou cor.
