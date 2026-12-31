@@ -80,12 +80,19 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
-## O que entrou na 4.39.0 (código 302)
+## O que entrou na 4.40.0 (código 303)
 
-Rodada 268 do HANDOFF. A entrada 3D não corta mais no fim do corredor: `RingEntry` e `RingEntry3D` levam o atleta
+Rodada 269 do HANDOFF. A entrada 3D não corta mais no fim do corredor: `RingEntry` e `RingEntry3D` levam o atleta
 pela escada, pelas cordas (ou pelo portão), ao centro e ao canto. A fatia de cada atleta na entrada é
 `stage._wk.seg_s`, não `Walkout.WALK_S`. A luta de boxe abre com entrada e locutor e fecha com anúncio, cinturão e
 entrevista (`boxing_fight_screen.gd`, estado "ceremony"). Leia `docs/NOITE_DE_BOXE.md` antes de mexer na entrada.
+
+## O que entrou na 4.39.0 (código 302)
+
+Rodada 268 do HANDOFF. Sombras dos lutadores na lona em todos os níveis do GL (`canvas_shadows.gd`, `setup(full, level)`):
+sombra do corpo no Desempenho, sombras cruzadas das lâmpadas laterais no Equilibrado. Chave em Opções
+(`AppSettings.mat_shadows`); desligada, a imagem é a de antes. Meça custo com `tools/arena_fps_probe.gd` e lembre que
+a pasta de usuário muda a luta nas ferramentas: use um `XDG_DATA_HOME` novo a cada medida.
 
 ## O que entrou na 4.38.0 (código 301)
 
