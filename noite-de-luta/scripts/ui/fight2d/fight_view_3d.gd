@@ -41,6 +41,8 @@ var _press: ShaderMaterial
 var _lamps: Array[SpotLight3D] = []
 var _wire_mat: ShaderMaterial
 var _aisle: WalkSet3D
+## A chegada ao ringue depois do corredor (escada, cordas ou portão, saudação e canto).
+var _entry: RingEntry3D
 var _shell: Array[ShaderMaterial] = []
 var _env: Environment
 var _sun: DirectionalLight3D
@@ -2589,6 +2591,8 @@ func _stage_cast() -> void:
 	_dim_house(walk)
 	if _aisle != null:
 		_aisle.visible = walk
+	if _entry != null and not walk and _entry._open > 0.0:
+		_entry.gap(0.0)
 	var live := not brain.in_replay()
 	var corner := brain._between and not brain._ended and live
 	var check := brain.inspecting() if live else -1
@@ -2627,7 +2631,16 @@ func _stage_cast() -> void:
 			pole.visible = false
 		var data: Dictionary = brain._wk.cast[who]
 		var lt := brain._wk.local_t()
-		_runway(data, who, lt)
+		_runway(data, who, minf(lt, Walkout.WALK_S))
+		if brain._wk.arrive_t() >= 0.0:
+			# Fim do corredor: ele sobe a escada, entra no ringue, saúda a casa e vai para o canto.
+			if _entry == null:
+				_entry = RingEntry3D.new()
+				_entry.setup(self)
+			_scene = "chegada"
+			_subjects = [_figs[who]]
+			_entry.stage(data, who, brain._wk.arrive_t())
+			return
 		_scene = "entrada"
 		_figs[1 - who].root.visible = false
 		_figs[who].root.visible = true
@@ -3381,6 +3394,15 @@ func _direct(delta: float) -> void:
 		_cam.fov = plan[2]
 		_live_distance = 0.0
 		return
+	if _scene == "chegada":
+		var hero: Dictionary = _subjects[0]
+		var view_plan := _entry.shot(brain._wk.arrive_t(), _walk_last, 0.45 - float((hero.joints.head as Vector2).y), _vp.size.x / maxf(1.0, _vp.size.y))
+		var glide := 1.0 if cut or view_plan[3] else 1.0 - exp(-9.0 * delta)
+		_cam_pos = _cam_pos.lerp(view_plan[0], glide)
+		_cam_look = _cam_look.lerp(view_plan[1], glide)
+		_cam.fov = view_plan[2]
+		_live_distance = 0.0
+		return
 	if _scene == "arena":
 		# Câmera aérea atravessando a arena: plateia, telões e a jaula acesa no meio.
 		var glide := smoothstep(0.0, ARENA_S, brain._bt)
@@ -3736,3 +3758,5 @@ func _aim(delta: float) -> void:
 			var gone: bool = hide and not (mesh_stays and m == fs[0][0])
 			if m.visible == gone:
 				m.visible = not gone
+	if _entry != null:
+		_entry.after_fence()

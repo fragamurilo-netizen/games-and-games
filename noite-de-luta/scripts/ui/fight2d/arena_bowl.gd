@@ -135,12 +135,11 @@ func _platform() -> void:
 			_put(panel, show, dir * (out + 0.18) + Vector3.UP * (ground * 0.5 - 0.1), a)
 			var word := view._print(view._branding(k) if k % 2 == 1 else view._logo.to_upper(), dir * (out + 0.24) + Vector3.UP * (ground * 0.5 - 0.1), Color.WHITE, width * 0.6, 2.6)
 			word.rotation.y = a
-	if view.brain.ring:
-		return
-	# Portões opostos: o do corredor da entrada e o do outro canto, com escada de quatro degraus.
+	# Portões opostos: o do corredor da entrada e o do outro canto, com escada de cinco degraus. No ringue só
+	# o lado do corredor tem escada: é por ela que o pugilista sobe para passar pelas cordas (`RingEntry`).
 	var steel := FightView3D._mat(Color("#3A3E46"), 0.35)
 	steel.metallic = 0.6
-	for sd: float in [-1.0, 1.0]:
+	for sd: float in ([-1.0] if view.brain.ring else [-1.0, 1.0]):
 		for n in 5:
 			_put(ArenaSet._box(1.35, 0.22, 6.4), steel, Vector3(sd * (out + 0.9 + n * 1.3), -0.55 - n * 1.08, 0))
 		for z: float in [-3.3, 3.3]:

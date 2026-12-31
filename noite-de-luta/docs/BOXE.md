@@ -4,6 +4,10 @@ Para experimentar o circuito completo, entre em **Boxe → Carreira** e toque em
 
 **Já tem uma carreira?** Conclua a luta marcada e use a engrenagem em **Boxe → Opções → Exportar boxe** para guardar uma cópia. **Ampliar circuito** acrescenta 13 categorias à carreira atual e mantém os oito rankings. A ampliação é permanente nesse arquivo. A carreira, os campeões, o sorteio e o caixa ficam em `user://boxe.cpb`.
 
+## A noite da luta
+
+Na vista 3D, o primeiro round abre com a entrada dos dois até o ringue, o locutor e a apresentação. O botão de pular leva direto ao gongo. No fim da luta, o locutor anuncia o vencedor, o cinturão é entregue nas disputas de título e o repórter sobe para a entrevista; **Ver o resultado** corta para os números. Com **Reduzir movimento** ligado, a luta abre e fecha direto, como antes. Detalhes em [NOITE_DE_BOXE.md](NOITE_DE_BOXE.md).
+
 ## Personalizar o atleta
 
 Use **Personalizar atleta** na escolha inicial para acertar as medidas, o rosto, o físico e a roupa. Durante a carreira, o botão volta a aparecer na ficha de atletas da academia entre compromissos. A altura, a envergadura e o peso habitual ficam fixos depois da escolha. A reprise mantém o uniforme daquela noite.

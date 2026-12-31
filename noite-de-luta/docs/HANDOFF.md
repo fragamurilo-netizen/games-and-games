@@ -6,6 +6,18 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 265 de 31/12/2026 — CagePulse MMA 4.36.0 (versionCode 299) — Noite de boxe e chegada ao ringue
+
+Pedido do dono: "melhorar muito [...] entradas no ring, apresentação, e também deixar o modo box extremamente mais completo", estudando antes de implementar, para a versão pessoal e a da loja. Primeira leva da frente do boxe e das entradas, sobre a 4.35.0. Como funciona: [NOITE_DE_BOXE.md](NOITE_DE_BOXE.md).
+
+- **Estudo.** No boxe a luta abria direto no round 1 (`_stage.walkout = false`) e o palco era descartado no fim: sem entrada, sem anúncio do vencedor, sem cinturão e sem entrevista. O locutor dizia "3 rounds" em qualquer luta e a placa do corredor mostrava o rótulo de MMA. No MMA e no boxe a entrada cortava no fim do corredor: ninguém subia no ringue nem entrava no octógono.
+- **Chegada** (`ring_entry.gd`, `ring_entry_3d.gd`): escada, passagem entre as cordas abertas pelo auxiliar (ou pelo portão), centro, saudação e canto, com quatro planos de câmera. Vale para boxe e MMA na vista 3D. Cada atleta ganha cerca de 15 s de entrada, em passo de gente; o botão de pular continua valendo.
+- **Noite de boxe** (`boxing_fight_screen.gd`, `fight_stage_2d.boxing_card`): entrada, locutor com os rounds e o título certos, e no fim o anúncio, o cinturão e a entrevista antes da tela de resultado.
+- **Entrevista** (`cage_interview.gd`): perguntas do boxe, respostas próprias de defesa de cinturão, número de rounds por extenso até doze e fala acima da placa do nome.
+- **Provas novas na verificação:** `chegada_probe.gd` (sem salto, sem correria, pés no piso, canto certo) e `boxe_cerimonia_runner.gd` (entrada, pular, anúncio, cartões e entrevista na tela de verdade). `boxing_kit_3d_probe.gd` exige as luvas também na entrada.
+- **Ferramentas:** `chegada_sheet.gd`, `noite_filme.gd`, `boxe_noite_runner.gd`. `walkout_sheet.gd` e `scan_tv_shots_runner.gd` passam a usar a fatia `seg_s`.
+- **Não testado:** celular, APK, Forward+ do PC. A vista 2D não mudou. Jogar o boxe no controle não entrou.
+
 ## Rodada 264 de 31/12/2026 — CagePulse MMA 4.35.0 (versionCode 298) — Imagem avançada da luta no PC (Forward+)
 
 Pedido do dono: "Deixe os gráficos mais próximos da vida real", estudando antes de implementar, e depois "CagePulse PC aumento substancial gráfico no 3d nível AAA". Sobre a 4.34.0 (a main já tinha a 4.31.0 da luta e a 4.34.0 da interface). Explicação completa, tabela do que muda e armadilhas medidas: [IMAGEM_PC.md](IMAGEM_PC.md).

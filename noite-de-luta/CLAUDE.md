@@ -80,6 +80,13 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 4.36.0 (código 299)
+
+Rodada 265 do HANDOFF. A entrada 3D não corta mais no fim do corredor: `RingEntry` e `RingEntry3D` levam o atleta
+pela escada, pelas cordas (ou pelo portão), ao centro e ao canto. A fatia de cada atleta na entrada é
+`stage._wk.seg_s`, não `Walkout.WALK_S`. A luta de boxe abre com entrada e locutor e fecha com anúncio, cinturão e
+entrevista (`boxing_fight_screen.gd`, estado "ceremony"). Leia `docs/NOITE_DE_BOXE.md` antes de mexer na entrada.
+
 ## O que entrou na 4.35.0 (código 298)
 
 Rodada 264 do HANDOFF. A exportação do PC abre no Forward+ (`rendering_method.cage_pc`) e a luta 3D ganha refletores

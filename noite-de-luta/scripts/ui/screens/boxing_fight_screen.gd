@@ -103,6 +103,10 @@ var _reports := []
 var _write_path := League.PATH
 var _save_error := false
 var _full := false
+## Depois do último lance o ringue fica no ar para o anúncio do vencedor, o cinturão e a entrevista (4.36).
+var _ceremony_t := 0.0
+var _ceremony_tail := 0.0
+const CEREMONY_MAX_S := 75.0
 var _overlay: Control
 var _wide: VBoxContainer
 var _theater: Theater
@@ -191,7 +195,7 @@ func _leave() -> void:
 
 
 func refresh() -> void:
-	if _state == "live" and is_instance_valid(_stage):
+	if _state in ["live", "ceremony"] and is_instance_valid(_stage):
 		if not _full:
 			_display.custom_minimum_size.y = _ring_height()
 			_fit_ring.call_deferred()
@@ -587,7 +591,7 @@ func _ring_height() -> float:
 
 ## No celular o ringue ocupa o que sobra do placar e das ordens.
 func _fit_ring() -> void:
-	if _state != "live" or _full or PC.enabled() or not is_instance_valid(_display) or _display.get_parent() != content():
+	if _state not in ["live", "ceremony"] or _full or PC.enabled() or not is_instance_valid(_display) or _display.get_parent() != content():
 		return
 	var used := float(_margin_node.get_theme_constant(&"margin_top") + _margin_node.get_theme_constant(&"margin_bottom"))
 	for n: Node in content().get_children():
@@ -639,6 +643,7 @@ func _show_ring(c: VBoxContainer) -> void:
 		split.add_child(c)
 	_stage = FightStage2D.new()
 	_stage.setup_boxing(_world,_f[0],_f[1],String(_row.get("stage","title" if _row.title else "ranked")))
+	_stage.boxing_card(_row,_champion())
 	_stage.event_shown.connect(_on_event_shown)
 	_display = _stage
 	if AppSettings.fight_view == "octagon3d":
@@ -647,7 +652,8 @@ func _show_ring(c: VBoxContainer) -> void:
 		_display = view
 	_display.custom_minimum_size.y = _ring_height()
 	_stage.intro = _engine.round_no == 1 and _mode != "replay"
-	_stage.walkout = false
+	# A entrada de cada um abre a noite, como no MMA; a reprise começa direto no sino.
+	_stage.walkout = _stage.intro
 	_stage.time_scale = SPEED[_speed]
 	_stage.clip_contents = true
 	if _desk_slot != null:
@@ -1117,6 +1123,16 @@ func _show_clock() -> void:
 
 
 func _process(delta: float) -> void:
+	if _state == "ceremony":
+		if _paused or not is_instance_valid(_stage):
+			return
+		_ceremony_t += delta
+		var talk: CageInterview = _stage._iv
+		var spoke := talk == null or not talk.active() or talk.over()
+		_ceremony_tail = _ceremony_tail + delta if spoke and _stage._ann > CageInterview.T0 + 1.2 else 0.0
+		if _ceremony_tail > 1.6 or _ceremony_t > CEREMONY_MAX_S:
+			_end_ceremony()
+		return
 	if _state != "live" or _paused or not is_instance_valid(_stage):
 		return
 	if _stage.holding() or not _stage.replay.is_empty():
@@ -1141,7 +1157,14 @@ func _process(delta: float) -> void:
 
 
 func _skip() -> void:
+	if _state == "ceremony":
+		_end_ceremony()
+		return
 	if _state != "live":
+		return
+	if is_instance_valid(_stage) and _stage.holding() and _clock <= 0.001 and _engine.round_no == 1:
+		# Durante a entrada e a apresentação, Pular corta só a cerimônia: o round começa no sino.
+		_stage.skip_ceremony()
 		return
 	_moment = {}
 	_stage.skip()
@@ -1152,11 +1175,82 @@ func _complete() -> void:
 	set_process(false)
 	_follow_order(true)
 	_store_damage()
+	if not _engine.result.is_empty() and _mode != "replay" and not AppSettings.reduce_motion and _stage._ended:
+		_begin_ceremony()
+		return
+	_leave_ring()
+
+
+func _leave_ring() -> void:
 	if _full:
 		_expand()
 	_stage.set_process(false)
 	_stage = null
 	_after_round()
+
+
+## Quem era o dono do cinturão quando a luta foi marcada (0 se nenhum dos dois).
+func _champion() -> int:
+	var ranks: Array = _row.get("ranks",[])
+	if ranks.size() == 2:
+		for i in 2:
+			if int(ranks[i]) == 0:
+				return _f[i].id
+		return 0
+	var holder := int(_league.crowns[int(_row.div)]) if int(_row.div) < _league.crowns.size() else 0
+	return holder if holder in [_f[0].id,_f[1].id] else 0
+
+
+## Fim de luta no ringue: o locutor lê o resultado, o árbitro ergue o braço de quem venceu, o cinturão vai
+## para a cintura do campeão e o repórter sobe para a entrevista. O resultado em números vem depois.
+func _begin_ceremony() -> void:
+	_state = "ceremony"
+	_ceremony_t = 0.0
+	_ceremony_tail = 0.0
+	var result: Dictionary = _engine.result
+	var side := int(result.winner)
+	var belt := false
+	var caption := ""
+	if bool(_row.get("title",false)) and side >= 0:
+		belt = true
+		var fem := _f[side].is_female()
+		if _champion() == _f[side].id:
+			caption = "E AINDA CAMPEÃ!" if fem else "E AINDA CAMPEÃO!"
+		else:
+			caption = "E A NOVA CAMPEÃ!" if fem else "E O NOVO CAMPEÃO!"
+	var cards := []
+	if not result.method in ["KO","TKO"]:
+		var judges: Array = _engine.judge_names()
+		for j in mini(judges.size(),(result.cards as Array).size()):
+			cards.append([String(judges[j]),int(result.cards[j][0]),int(result.cards[j][1])])
+	var headline := _f[side].display_name() if side >= 0 else "%s  ×  %s" % [_f[0].short_name(),_f[1].short_name()]
+	var early: bool = result.method in ["KO","TKO"]
+	_stage.result_info = {"side":side,"name":headline,"method":I18n.t(BoxUI.METHOD[result.method]),
+		"when":"%s %d · %s" % [I18n.t("ROUND"),int(result.round),Fmt.elapsed(float(result.time))] if early else "",
+		"caption":caption,"cards":cards,"round":int(result.round),"secs":float(result.time),"rounds":int(_row.rounds)}
+	_stage.announce(belt,caption)
+	_ceremony_footer()
+	if _full and _theater != null:
+		_theater.set_buttons([["skip","","Resultado"]],true)
+	set_process(true)
+
+
+func _ceremony_footer() -> void:
+	var foot := footer()
+	UIKit.clear(foot)
+	_calls_row = null
+	_echo = null
+	var done := UIKit.button("Ver o resultado","PrimaryButton",_end_ceremony)
+	done.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(done)
+
+
+func _end_ceremony() -> void:
+	if _state != "ceremony":
+		return
+	set_process(false)
+	_state = "live"
+	_leave_ring()
 
 
 func _simulate_one() -> void:
