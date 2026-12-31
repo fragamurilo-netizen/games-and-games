@@ -33,6 +33,10 @@ const BLOW_V := 62.0
 ## Quanto o braço gira no ombro e a coxa no quadril, em rad/s, fora de golpe.
 const ARM_SWING := 13.0
 const LEG_SWING := 13.0
+## Grossura do tronco (em U) até onde a ficha já deixa espaço, e quanto do que passa disso vira altura no meio da troca.
+const THIN := 0.55
+const ROOM := 0.7
+var _berth := 0.0
 const BEND_V := 11.0
 const TRUNK_V := 8.0
 ## Quanto a rótula sai da frente do corpo, em radianos: para dentro e para fora.
@@ -216,6 +220,7 @@ func clear() -> void:
 	_sweep = [[Vector3.ZERO, Vector3.ZERO], [Vector3.ZERO, Vector3.ZERO]]
 	_calm = [PackedVector3Array(), PackedVector3Array()]
 	_last_shown = [PackedVector3Array(), PackedVector3Array()]
+	_berth = 0.0
 	_last = [null, null]
 	_ease = [null, null]
 	_key = ""
@@ -985,6 +990,14 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 	if _ease[0] != null and _ease_age < EASE_S:
 		for i in 2:
 			bodies[i] = (_ease[i] as Stance).mixed(bodies[i], smoothstep(0.0, 1.0, _ease_age / EASE_S))
+	# Barriga e peito grossos ocupam mais espaço: na troca quem está por cima sobe o que falta para o braço e a coxa do
+	# outro passarem, e só assenta depois que eles passaram.
+	_berth = maxf(sin(PI * clampf(_u, 0.0, 1.0)) if _key == "" and type in SHIFTS else 0.0, _berth * exp(-dt / 0.30))
+	if _key == "" and _berth > 0.01:
+		var thick := 0.0
+		for i in 2:
+			thick += maxf(0.0, _solid.girth[i][0].y - THIN) * _build[i].u
+		(bodies[_top] as Stance).hip.y += thick * ROOM * _berth
 	if _key == "" and type in SHIFTS:
 		# A cabeça acompanha primeiro a rotação do peito. No meio da
 		# raspagem, quem troca de lado ainda não está inteiramente por cima.

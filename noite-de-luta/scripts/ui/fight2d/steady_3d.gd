@@ -90,6 +90,8 @@ const ASIDE_V := 12.0
 ## O cotovelo dobra até uns 154 graus: a mão não chega mais perto do ombro do que esta parte do braço. Passando por dentro
 ## do ombro, o cotovelo não teria para onde apontar e saltava para o outro lado.
 const FOLD := 0.28
+## Em quanto tempo o pé solto no ar se ajeita, com o corpo no chão.
+const FOOT_CALM := 0.10
 ## Quanto o braço gira no ombro, em graus por segundo, fora de golpe.
 const ARM_SWING := 1600.0
 ## O mesmo para a coxa no quadril, de quem está no chão.
@@ -642,6 +644,9 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 			var now := out[AN + s].direction_to(out[TO + s])
 			var bent := before.angle_to(now)
 			var most := deg_to_rad(FOOT_TURN) * dt
+			if _fitted and out[TO + s].y > 0.10 * u:
+				# Pé solto no ar, no chão: ele se ajeita sem pressa. Entre dois giros que servem para o tornozelo ele ia e voltava.
+				most = minf(most, maxf(bent * (1.0 - exp(-dt / FOOT_CALM)), deg_to_rad(0.2)))
 			if bent > most and bent < PI - 0.01 and (not upright or bent < deg_to_rad(FLIP)):
 				var slow := before.slerp(now, most / bent).normalized()
 				var least := -clampf(out[AN + s].y / length, 0.0, 1.0)
