@@ -129,6 +129,8 @@ static func profile(f: Fighter) -> Dictionary:
 	for t: String in add:
 		tr[t] = minf(1.0, float(tr.get(t, 0.0)) + float(add[t]))
 	RealRep.blend(f, p)
+	# 4.33: o que é só dele (combinações, queda, finalização e marcas do jeito de lutar).
+	OwnStyle.blend(f, p)
 	return p
 
 
