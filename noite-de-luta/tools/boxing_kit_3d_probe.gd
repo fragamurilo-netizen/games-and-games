@@ -37,7 +37,7 @@ func _gear(b: Human3D, r: Rig2D) -> void:
 		valid = valid and absf(total - 1.0) < .001 and points[i].is_finite()
 		pieces[roundi(tags[i].x)] = true
 	_check(valid and points.size() > 1000, "Vértices ou pesos inválidos")
-	# Desde a 4.39.0 o pugilista entra de luva calçada: as seis peças valem na luta e na entrada.
+	# Desde a 4.40.0 o pugilista entra de luva calçada: as seis peças valem na luta e na entrada.
 	_check(pieces.size() == 6, "Peça ausente")
 	for s in 2:
 		_check(used.has(Body3D.side_bone(s, Body3D.P_SHIN)), "Cano sem apoio")

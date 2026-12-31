@@ -3829,6 +3829,8 @@
 	"Encurta as transições entre as telas e pula a abertura do jogo.": "Raccourcit les transitions entre écrans et passe l'introduction du jeu.",
 	"Luz e câmera de cinema na luta": "Lumière et caméra cinéma pendant le combat",
 	"Desligado, a luta fica mais leve em celulares mais simples.": "Désactivé, le combat est plus léger sur les téléphones modestes.",
+	"Sombras dos lutadores na lona": "Ombres des combattants sur la toile",
+	"Sombra do corpo no nível Desempenho e sombras cruzadas nos outros. Vale a partir da próxima luta.": "Ombre du corps au niveau Performance et ombres croisées aux autres. S'applique dès le prochain combat.",
 	"Sobre": "À propos",
 	"Créditos e licenças": "Crédits et licences",
 	"CagePulse MMA, versão %s": "CagePulse MMA, version %s",

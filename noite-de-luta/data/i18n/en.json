@@ -3771,6 +3771,8 @@
 	"Encurta as transições entre as telas e pula a abertura do jogo.": "Shortens screen transitions and skips the game's intro.",
 	"Luz e câmera de cinema na luta": "Cinematic lighting and camera in fights",
 	"Desligado, a luta fica mais leve em celulares mais simples.": "Turn it off to make fights lighter on simpler phones.",
+	"Sombras dos lutadores na lona": "Fighter shadows on the canvas",
+	"Sombra do corpo no nível Desempenho e sombras cruzadas nos outros. Vale a partir da próxima luta.": "Body shadow on the Performance level and crossed shadows on the others. Applies from the next fight.",
 	"Sobre": "About",
 	"Créditos e licenças": "Credits and licenses",
 	"CagePulse MMA, versão %s": "CagePulse MMA, version %s",

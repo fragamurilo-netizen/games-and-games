@@ -3797,6 +3797,8 @@
 	"Encurta as transições entre as telas e pula a abertura do jogo.": "Сокращает переходы между экранами и пропускает заставку.",
 	"Luz e câmera de cinema na luta": "Кинематографичный свет и камера в бою",
 	"Desligado, a luta fica mais leve em celulares mais simples.": "Если выключить, бой будет легче для простых телефонов.",
+	"Sombras dos lutadores na lona": "Тени бойцов на настиле",
+	"Sombra do corpo no nível Desempenho e sombras cruzadas nos outros. Vale a partir da próxima luta.": "Тень тела на уровне «Производительность» и перекрёстные тени на остальных. Действует со следующего боя.",
 	"Sobre": "Об игре",
 	"Créditos e licenças": "Авторы и лицензии",
 	"CagePulse MMA, versão %s": "«Вечер боёв», версия %s",

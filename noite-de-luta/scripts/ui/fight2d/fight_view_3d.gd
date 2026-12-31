@@ -948,9 +948,12 @@ func _build_fighter(r: Rig2D) -> Dictionary:
 	f.fl_contact = _shadow()
 	# No PC com imagem avançada cada refletor da treliça faz a sombra de verdade: as projeções
 	# desenhadas na lona dobrariam a sombra.
-	if _quality != null and _quality.level >= FightQuality.BALANCED and not is_ref and _pc == null:
+	# Com as sombras da lona ligadas (Opções), o nível Desempenho também ganha a sombra do corpo e os
+	# outros cruzam as sombras das lâmpadas laterais. Desligadas, vale o desenho de antes.
+	var rich := AppSettings.mat_shadows
+	if _quality != null and (_quality.level >= FightQuality.BALANCED or rich) and not is_ref and _pc == null:
 		var pool := CanvasShadows.new()
-		pool.setup(_quality.level >= FightQuality.HIGH)
+		pool.setup(_quality.level >= FightQuality.HIGH, _quality.level if rich else -1)
 		_building.add_child(pool)
 		f["pool"] = pool
 	if is_ref:
