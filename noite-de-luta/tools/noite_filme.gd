@@ -75,7 +75,8 @@ func _initialize() -> void:
 		st.setup(w, fa, fb)
 		st.production = 2
 		mma.begin_round()
-	st.time_scale = AppSettings.FIGHT_MOTION[0]
+	# O andamento de cada tela: a do MMA abre em 0,82 e a do boxe em 1.
+	st.time_scale = 1.0 if _has("boxe") else AppSettings.FIGHT_MOTION[0]
 	st.size = Vector2(W, H)
 	st.intro = true
 	st.walkout = not _has("sem-entrada")

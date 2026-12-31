@@ -1,5 +1,5 @@
 extends Node
-## Noite de boxe na tela de verdade (4.36.0): a luta abre com a entrada, o botão de pular leva ao gongo sem perder
+## Noite de boxe na tela de verdade (4.37.0): a luta abre com a entrada, o botão de pular leva ao gongo sem perder
 ## os lances, e o fim passa pelo anúncio do vencedor, pelo cinturão e pela entrevista antes do resultado.
 ## godot --headless --path . --script res://tools/design_shots.gd -- --runner=boxe_cerimonia_runner
 
