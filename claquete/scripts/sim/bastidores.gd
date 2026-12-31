@@ -6,6 +6,8 @@ extends RefCounted
 
 const NIVEIS := [["Desligado", "Só cinema. Nenhuma fofoca, suborno ou escândalo."], ["Com polêmicas", "Casais, trocas de favor, brigas, vazamentos e gestão de crise."],
 	["Com polêmicas e temas adultos", "Tudo isso, mais filmes para maiores de 18, censura, denúncias e efeitos opcionais de gore e nudez ilustrada."]]
+## A edição da loja fica nos dois primeiros níveis: sem temas adultos, gore ou nudez.
+static func niveis() -> Array: return NIVEIS.slice(0, 2) if Loja.eu != null or OS.has_feature("loja") else NIVEIS
 const JUNTOS := ["boato", "namoro", "noivado", "casados", "crise"]
 const FASE_TXT := {"boato": "Só boatos", "namoro": "Namorando", "noivado": "Noivos", "casados": "Casados", "crise": "Em crise", "separados": "Separados"}
 const MIN_IDADE := 21
@@ -15,6 +17,7 @@ const INVENTADOS := 22         ## quantos nomes inventados o mercado mantém par
 # ---------------------------------------------------------------- estado
 
 static func comecar(m: Mundo, nivel: int) -> void:
+	nivel = mini(nivel, niveis().size() - 1)
 	m.bastidores = {"nivel": nivel, "gente": {}, "casais": [], "crises": [], "favores": [], "conduta": {}, "etica": 62.0, "clima": 64.0, "imprensa": 52.0, "vistos": {}, "prox": m.semana + 5, "coluna": [], "apura": []}
 	for k in Banco.bastidores.conduta: m.bastidores.conduta[k] = 0
 	if nivel == 0: return
@@ -31,12 +34,12 @@ static func ligado(m: Mundo) -> bool:
 
 
 static func adulto(m: Mundo) -> bool:
-	return int(m.bastidores.get("nivel", 0)) > 1
+	return int(m.bastidores.get("nivel", 0)) > 1 and niveis().size() > 2
 
 
 static func mudar_nivel(m: Mundo, nivel: int) -> void:
 	if m.bastidores.is_empty(): comecar(m, nivel)
-	m.bastidores.nivel = nivel
+	m.bastidores.nivel = mini(nivel, niveis().size() - 1)
 	if nivel > 0: _povoar(m)
 	else: m.pendencias = m.pendencias.filter(func(p): return p.tipo not in ["bastidor", "censura"])
 

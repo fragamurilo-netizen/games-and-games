@@ -3,6 +3,8 @@ extends RefCounted
 ## O menu e a criação da carreira no celular. No PC cada etapa se espalha pela pintura; aqui a página tem o cabeçalho em cima,
 ## a peça que a pessoa está mexendo sempre à vista, as escolhas rolando embaixo e o Avançar no polegar.
 
+const PRIVACIDADE := "https://fragamurilo-netizen.github.io/games-and-games/filmdom/privacidade/"
+
 
 # ---------------------------------------------------------------- a porta do jogo
 
@@ -44,6 +46,12 @@ static func inicio(me) -> void:
 	var v := Ui.sombreia(Ui.fixa(Ui.rot("Game Overdrive Studios   ·   Versão %s" % ProjectSettings.get_setting("application/config/version"), 13), Color("bba7a4")))
 	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	c.add_child(v)
+	# a Play pede a política de privacidade também dentro do jogo
+	var pol := Ui.sombreia(Ui.fixa(Ui.rot("Política de privacidade", 14, Ui.TINTA, true), Color("e6cfa0")))
+	pol.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pol.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	pol.custom_minimum_size.y = 36.0
+	c.add_child(Ui.clicavel(pol, func(): OS.shell_open(PRIVACIDADE), false, 0))
 	var rolo := _rolo(c, Cel.topo + 6.0, Cel.pe + 6.0)
 	me.pagina.add_child(rolo)
 	rolo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

@@ -202,7 +202,7 @@ func _locacoes() -> Control:
 		mp.marcas.append({"lat": x.lat, "lon": x.lon, "r": 8.0 if x.id == sel.id else 5.0, "cor": Ui.destaque if x.id == sel.id else (Ui.BOM if foi else Color("dfe5ea")), "txt": "%s, %s\n%s" % [x.nome, Banco.pais(x.iso), x.frase], "acao": func(): entra(); muda("loc", x.id)})
 	var fila := Ui.fluxo([], 10)
 	for x in ls:
-		var b := Ui.clicavel(cartao(x.id, x.nome, 172.0 if Ui.cel else 146.0, x.iso, 19, m.ano()), func(): entra(); muda("loc", x.id), x.id == sel.id and not Ui.cel, 3)
+		var b := Ui.clicavel(cartao(x.id, x.nome, 166.0 if Ui.cel else 146.0, x.iso, 19, m.ano()), func(): entra(); muda("loc", x.id), x.id == sel.id and not Ui.cel, 3)
 		b.size_flags_horizontal = SIZE_SHRINK_BEGIN
 		fila.add_child(b)
 	if Ui.cel: return mestre("loc", Ui.coluna([mp, Ui.guias(tipos, tp, func(v): muda("tipo", v)), fila], 12), _local(sel))

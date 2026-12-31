@@ -48,7 +48,12 @@ static func liga(j, args := {}) -> void:
 
 
 ## A parte grátis desta partida acabou?
-static func travou(m: Mundo) -> bool: return eu != null and not eu.completa and m.semana >= LIVRES
+static func travou(m: Mundo) -> bool: return eu != null and not eu.completa and m.semana >= LIVRES and not _avaliacao(m)
+
+
+## Quem avalia o jogo no Google não pode comprar: um estúdio com o nome combinado na Play Console (aqui só o resumo dele) não trava.
+const AVALIACAO := "d68056d313d342a6c6bb72a0d8721c7d8f268f7ed79a7b3e9125093a90ec03b0"
+static func _avaliacao(m: Mundo) -> bool: return String(m.estudio.nome).strip_edges().to_lower().sha256_text() == AVALIACAO
 
 
 static func faltam(m: Mundo) -> int: return maxi(0, LIVRES - m.semana)

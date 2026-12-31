@@ -193,6 +193,10 @@ func _traduz(txt: String, fundo: int) -> String:
 	if s != "": return s
 	s = _colado(txt)
 	if s != "": return s
+	var em := txt.rfind(", em ")       # "Personagem, em Título": os dois podem ser nomes que ficam como estão
+	if em > 0 and txt.substr(em + 5, 1) != txt.substr(em + 5, 1).to_lower():
+		var x := _traduz(txt.left(em), fundo + 1); var y := _traduz(txt.substr(em + 5), fundo + 1)
+		return (x if x != "" else txt.left(em)) + (", in " if _ing else ", en ") + (y if y != "" else txt.substr(em + 5))
 	for corte in ["\n", ". ", "! ", "? ", " · ", "  ", " | ", ": ", " — ", "; ", ", "]:
 		if corte in txt.strip_edges():
 			s = _em_partes(txt, corte, fundo)

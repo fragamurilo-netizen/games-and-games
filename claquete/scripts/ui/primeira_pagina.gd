@@ -104,7 +104,7 @@ func _ready() -> void:
 	c.add_child(_txt("Precisa-se de direção de produção. %s Entrevistar não custa nada." % ("Três finalistas e uma ideia no caderno já esperam na recepção." if ideia else "Três finalistas já esperam na recepção."), 13))
 	c.add_child(Ui.enche(Control.new()))
 	c.add_child(_fio(1.0, 0.4))
-	var pe := _txt("Bastidores: %s.  Agenda: %s.  A carreira não tem data para acabar." % [Bastidores.NIVEIS[criacao.bastidor][0].to_lower(), "a história do cinema pode mudar" if opt.historia_alternativa else "a história do cinema segue os marcos"], 11, APAGADA)
+	var pe := _txt("Bastidores: %s.  Agenda: %s.  A carreira não tem data para acabar." % [Bastidores.NIVEIS[mini(criacao.bastidor, Bastidores.niveis().size() - 1)][0].to_lower(), "a história do cinema pode mudar" if opt.historia_alternativa else "a história do cinema segue os marcos"], 11, APAGADA)
 	c.add_child(pe)
 	add_child(c)
 

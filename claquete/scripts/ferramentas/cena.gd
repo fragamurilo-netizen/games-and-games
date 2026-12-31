@@ -565,6 +565,12 @@ static func _confere(jogo: Node, nome: String, im: Image) -> void:
 		var cor := Ui.luz(l.get_theme_color("font_color"))
 		var k := (maxf(cor, fundo) + 0.05) / (minf(cor, fundo) + 0.05)
 		if k < 3.0: ruins["contraste %.1f: %s" % [k, l.text.left(40).replace("\n", " ")]] = true
+	# no celular, cartões um embaixo do outro com meia tela vazia ao lado
+	if Ui.cel:
+		for g in topo.find_children("*", "HFlowContainer", true, false):
+			var fs: Array = g.get_children().filter(func(c): return c is Control and c.visible)
+			if not g.is_visible_in_tree() or fs.size() < 3 or fs.any(func(c): return c.size.x < 90.0 or c.size.x > g.size.x * 0.62 or c.position.x > 1.0): continue
+			ruins["coluna sozinha: %d de %d (%d peças)" % [fs[0].size.x, g.size.x, fs.size()]] = true
 	for x in ruins.keys().slice(0, 8): print("aviso ", nome, " ", x)
 
 
