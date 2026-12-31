@@ -87,6 +87,10 @@ func _run() -> void:
 	b.base = "muay_thai"
 	stage = FightStage2D.new()
 	stage.setup(w,a,b)
+	# A prova mede o arco de base de cada golpe, na guarda da escola. A guarda própria do atleta (4.38)
+	# inclina o tronco e muda a distância do contato de propósito, como as de `Capture.OWN`.
+	for rig: Rig2D in stage.rigs:
+		rig.capture_style = {}
 	arena = FightView3D.new()
 	arena.setup(stage)
 	root.add_child(arena)

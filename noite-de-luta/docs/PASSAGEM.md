@@ -37,6 +37,10 @@ Limites conhecidos: tatuagens de verdade pedem foto de corpo inteiro, ombros seg
 1. Confira se os testes do PR #341 passaram no commit mais novo.
 2. Espere o retorno do dono sobre a 4.22, principalmente dos rostos.
 
+## Estilo próprio de cada atleta (4.38.0, 31/12)
+
+`OwnStyle` dá a cada atleta as armas, as combinações, a queda, o chão e a guarda dele, no Mundo real, no fictício e na loja. Leia [ESTILO_PROPRIO.md](ESTILO_PROPRIO.md) antes de mexer em repertório ou guarda. A guarda por atleta entra por `Rig2D.capture_style`; `Capture.OWN` segue valendo, e a cópia dela em `estilos_proprios.json` é a que chega à loja. Pendente: ninguém jogou, e as 136 fichas à mão pedem o olho do dono.
+
 ## Motor da luta 3D: onde cada frente encaixa (31/12)
 
 A frente "Animações, chão e impacto da luta" cuida do motor: `scripts/ui/fight2d/` e as sondas de luta em `tools/`.
@@ -64,6 +68,7 @@ imagem: de joelhos, o tornozelo fica rente à lona e o pé passa um pouco da lin
 
 Quem cria fita nova para a reprise acrescenta no fim de `brain.capture_tape[i]` e trata o índice em
 `Capture.between` e `Capture.turned`. Esquecer deixa a câmera lenta sem a correção.
+
 
 ## Conferir em imagem
 
