@@ -4840,6 +4840,11 @@ func _animate_ref(dt: float) -> void:
 				var emphasis := sin(PI * fposmod((pa-0.54)/0.16,1.0))
 				p.merge({"torso":4.0 + 6.0*command, "head":-6.0 + 7.0*emphasis,
 					"na_s":24.0 + command*(36.0 + 12.0*emphasis), "na_e":52.0 - 29.0*emphasis, "fa_s":-43.0*command}, true)
+				if spatial_view:
+					# Em volume ele olha para os dois do fundo: as mãos falam à frente do peito, sem abrir para trás.
+					face = 1.0
+					p.merge({"na_s":14.0 + command*(20.0 + 14.0*emphasis), "na_e":38.0 + 34.0*command - 16.0*emphasis,
+						"fa_s":8.0 + 18.0*command, "fa_e":40.0 + 34.0*command}, true)
 		if up > 0.0:
 			# O sinal com o braço de trás deixa a linha dos olhos livre.
 			p.merge({"fa_s": lerpf(float(p.get("fa_s", 12.0)), lerpf(152.0, 75.0, chop), up), "fa_e": 5.0, "na_s": 18.0, "torso": 6.0 + 14.0 * chop}, true)
