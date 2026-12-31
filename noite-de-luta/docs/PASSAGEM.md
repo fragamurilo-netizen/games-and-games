@@ -4,7 +4,7 @@ Atualizada em 30/12/2026 (Brasília). Leia este arquivo primeiro. O histórico p
 
 ## Frente de gráficos: imagem avançada da luta no PC (31/12/2026)
 
-Versão **4.35.0, código 298**, ramo `claude/cagepulse-graficos-pc`, rodada 264 do [HANDOFF.md](HANDOFF.md). A exportação do PC abre no Forward+ e a luta 3D ganha refletores com sombra, contato e pele; o celular não muda. Como funciona, armadilhas e o que falta medir numa placa de verdade: [IMAGEM_PC.md](IMAGEM_PC.md). Próximo passo desta frente: medir quadros por segundo no PC do dono e, se ele pedir, a malha dos corpos (mãos, pés e rosto seguem os da 3.98.0).
+Versão **4.35.0, código 298**, ramo `claude/cagepulse-graficos-pc`, rodada 264 do [HANDOFF.md](HANDOFF.md). A exportação do PC abre no Forward+ e a luta 3D ganha refletores com sombra, contato e pele; o celular não muda. Como funciona, armadilhas e o que falta medir numa placa de verdade: [IMAGEM_PC.md](IMAGEM_PC.md). Segunda leva, **4.39.0, código 302**, ramo `claude/cagepulse-graficos-celular`, rodada 268: sombras dos lutadores na lona no celular, com chave em Opções. Próximo passo desta frente: medir quadros por segundo no PC e num celular do dono e, se ele pedir, a malha dos corpos (mãos, pés e rosto seguem os da 3.98.0).
 
 ## Frente de interface, carregamento e entrada (31/12/2026)
 
