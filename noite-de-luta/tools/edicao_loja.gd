@@ -231,7 +231,7 @@ func _story(value: Variant) -> Variant:
 		for hit: RegExMatch in _solo_re.search_all(line):
 			parts += line.substr(at, hit.get_start() - at) + String(_solo[hit.get_string()])
 			at = hit.get_end()
-		return parts + line.substr(at)
+		return (parts + line.substr(at)).replace("do liga anterior", "da liga anterior")
 	if value is Array:
 		return (value as Array).map(_story)
 	if value is Dictionary:
@@ -241,8 +241,21 @@ func _story(value: Variant) -> Variant:
 
 
 ## A chave é a frase em português do código; o valor já está em outro idioma.
+func _real_story() -> Array:
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://" + WORLD + "historia_real.json"))
+	var out_: Array = [d.org.donos, d.org.texto]
+	for era: Dictionary in d.eras:
+		out_.append(era.texto)
+	for seat: Array in d.hall.values():
+		out_.append(seat[1])
+	return out_
+
+
 func _translations(path: String) -> void:
 	var from: Dictionary = _read(path)
+	# A história real do UFC não aparece nesta edição: a tradução dela também não vai no pacote.
+	for real: String in _real_story():
+		from.erase(real)
 	var keys := {}
 	_seed()
 	for key: String in from:

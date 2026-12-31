@@ -1,7 +1,7 @@
 {
   "pecas": [
     {"id": "L01", "por": "livia", "caso": "resultado", "se": ["ko", "era_p"], "nao": ["tit"],
-     "t": ["{V} nocauteia {P} no {round_n} round", "{P} para em {V}"],
+     "t": ["{V} nocauteia {P} no {round_n}º round", "{P} para em {V}"],
      "l": "[[{^um_golpe} {relogio} decidiu a luta {ev}.~~A luta {ev} acabou {relogio}.]]",
      "p": ["{p} era {p:o|a} {era_p} do ranking dos {div}. [[Vinha de {serie_antes_p}.]] [[É o {vez_v} de {v} em {lutas_v}.]]",
            "[[{num}]]"],
@@ -15,7 +15,7 @@
      "f": "[[{v} sobe {salto_v}.~~{v} soma {serie_v}.~~{v} vai a {cartel_v}.]] [[{p} cumpre {susp_p} de suspensão médica.~~{p} cai para {cartel_p}.]]"},
 
     {"id": "L03", "por": "livia", "caso": "resultado", "se": ["fin"], "nao": ["tit"],
-     "t": ["{V} finaliza {P} no {round_n} round", "[[{?bateu}{P} bate para {V}~~{V} finaliza {P}]]"],
+     "t": ["{V} finaliza {P} no {round_n}º round", "[[{?bateu}{P} bate para {V}~~{V} finaliza {P}]]"],
      "l": "[[{?apagou}{p} não bateu e apagou {relogio}, {ev}.~~Foi com {um_golpe}, {relogio}, {ev}.~~A luta {ev} terminou {relogio}.]]",
      "p": ["[[É a {vez_v} de {v}, em {vitorias_v}.]] [[{p} era {p:o|a} {era_p} do ranking.~~{p} vinha de {serie_antes_p}.]]",
            "[[{v} conseguiu {quedas_v} e ficou {controle_v} por cima.~~{num}]]"],

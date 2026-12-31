@@ -123,6 +123,8 @@ static func fill(text: String, d: Dictionary) -> String:
 ## "Miller vinha de 11 vitórias. Miller tentou..." vira "Miller vinha de 11 vitórias. Tentou...": duas frases
 ## seguidas sobre a mesma pessoa não repetem o nome dela.
 static func once(text: String, d: Dictionary) -> String:
+	if I18n.lang == "en":
+		return text  # Em inglês o verbo não anda sem sujeito.
 	for x: String in ["v", "p", "a", "o", "c", "s"]:
 		var n := String(d.get(x, ""))
 		if n == "" or not text.contains(". " + n + " "):
@@ -133,7 +135,7 @@ static func once(text: String, d: Dictionary) -> String:
 			var mine := s.begins_with(n + " ")
 			var rest := s.substr(n.length() + 1)
 			# Só corta quando o que vem depois do nome é verbo (minúscula, sem "e", "vs" ou vírgula).
-			if mine and before and rest != "" and rest[0] == rest[0].to_lower() and not rest.begins_with("e ") and not rest.begins_with("vs "):
+			if mine and before and rest != "" and rest[0] == rest[0].to_lower() and not rest.begins_with("e ") and not rest.begins_with("y ") and not rest.begins_with("vs "):
 				out.append(Pauta.cap(rest))
 			else:
 				out.append(s)
@@ -163,6 +165,44 @@ static func _rx() -> RegEx:
 	return _slot
 
 
+## Pedaços que são nome de gente, casa ou evento: não passam pela tradução ("Costa" é sobrenome).
+const NAMES := ["dono", "fav", "azar", "fila_c", "desafiante", "anterior", "maior", "ultimo", "evento", "publico", "antiga", "nova", "destino", "texto"]
+
+
+## O fato na língua do jogo. Os fatos nascem em português, um pedaço por vez.
+static func _said(key: String, d: Dictionary) -> String:
+	var v := String(d.get(key, ""))
+	if I18n.is_pt() or v == "" or key.length() == 1 or key in NAMES or key.begins_with("casa_") or key.begins_with("tecnico_") or (key.begins_with("prox_") and not key.begins_with("prox_data_")):
+		return v
+	var en := I18n.lang == "en"
+	if key == "ev" and d.has("evento"):
+		return ("at " if en else "en ") + String(d.evento) if I18n.lang in ["en", "es"] else I18n.t(v)
+	if key.begins_with("cartel_") and v == "cartel zerado":
+		return "0-0"
+	if key == "um_golpe":
+		return _a_hit(v)
+	if key == "como" and d.has("fin") and d.has("um_golpe"):
+		return I18n.t("com %s no %dº round") % [_a_hit(String(d.um_golpe)), int(d.round_n)]
+	if key == "vez_v":
+		var two := v.split(" ", true, 1)
+		return "%s %s" % [I18n.t(two[0]).trim_suffix("o") if two[0] in ["primeiro", "terceiro"] and I18n.lang == "es" else I18n.t(two[0]), I18n.t(two[1])]
+	return I18n.t(v)
+
+
+## "a right hook", "an elbow", "una patada alta", "un codazo".
+static func _a_hit(pt: String) -> String:
+	var whole := I18n.exact(pt)
+	if whole != "":
+		return whole
+	var x := I18n.t(pt.trim_prefix("uma ").trim_prefix("um "))
+	if I18n.lang == "en":
+		return ("an " if x.substr(0, 1).to_lower() in ["a", "e", "i", "o", "u"] else "a ") + x
+	if I18n.lang == "es":
+		var w0 := x.get_slice(" ", 0)
+		return ("una " if w0 != "mata" and (w0.ends_with("a") or w0.ends_with("ión") or w0 == "llave") else "un ") + x
+	return x
+
+
 static func _slots(text: String, d: Dictionary) -> String:
 	var out := ""
 	var at := 0
@@ -176,7 +216,7 @@ static func _slots(text: String, d: Dictionary) -> String:
 		if m.get_string(3) != "" or m.get_string(4) != "":
 			out += m.get_string(4) if bool((d.get("_f", {}) as Dictionary).get(key, false)) else m.get_string(3)
 			continue
-		var v := String(d.get(key, ""))
+		var v := _said(key, d)
 		out += Pauta.cap(v) if mark == "^" else v
 	return out + text.substr(at)
 

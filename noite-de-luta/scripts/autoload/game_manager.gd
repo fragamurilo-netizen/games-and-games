@@ -497,6 +497,8 @@ func import_from(path: String) -> String:
 
 ## Fecha a semana (as lutas do jogador já jogadas) e salva.
 func advance_week() -> void:
+	if FullCareer.locked(world):
+		return
 	var t0 := Time.get_ticks_usec()
 	Career.advance_week(world)
 	last_week_ms = (Time.get_ticks_usec() - t0) / 1000.0
@@ -511,7 +513,7 @@ var batch := false
 
 
 func advance_week_async() -> void:
-	if turning or world == null:
+	if turning or world == null or FullCareer.locked(world):
 		return
 	if DisplayServer.get_name() == "headless":
 		advance_week()

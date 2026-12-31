@@ -33,7 +33,7 @@ static func div_tag(div: String) -> String:
 static func strengths(f: Fighter) -> String:
 	var keys: Array = Fighter.ATTRS.duplicate()
 	keys.sort_custom(func(a: String, b: String) -> bool: return f.a(a) > f.a(b))
-	return " · ".join(keys.slice(0, 3).map(func(k: String) -> String: return String(Fighter.ATTR_NAMES.get(k, k))))
+	return " · ".join(keys.slice(0, 3).map(func(k: String) -> String: return I18n.t(String(Fighter.ATTR_NAMES.get(k, k)))))
 
 
 # --- Destaque ------------------------------------------------------------------------------
@@ -162,7 +162,7 @@ static func table(w: GameWorld, items: Array, view: String, state: Dictionary, s
 		var keys: Array = (Fighter.GROUPS[int(view)] as Array)[1]
 		for k: String in keys:
 			var key := k
-			cols.append({"key": key, "title": String(SHORT.get(key, key)), "w": 40, "align": "c", "tip": String(Fighter.ATTR_NAMES.get(key, key)),
+			cols.append({"key": key, "title": I18n.tc("sigla", String(SHORT.get(key, key))), "w": 40, "align": "c", "tip": String(Fighter.ATTR_NAMES.get(key, key)),
 				"cell": func(f: Fighter) -> Control: return _letter_cell(f.a(key)),
 				"sort": func(f: Fighter) -> float: return f.a(key)})
 	if not state.has("sort"):

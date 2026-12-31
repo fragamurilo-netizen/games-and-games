@@ -85,6 +85,9 @@ func _case(w: GameWorld, a: Fighter, b: Fighter, c: Array, n: int, worst: Dictio
 	view._floor.pinned = 2 if c[0] == "" else -1
 	view.size = st.size
 	root.add_child(view)
+	# Antes do primeiro quadro: senão ele corre com o tempo real da máquina e a medida muda a cada execução.
+	st.set_process(false)
+	view.set_process(false)
 	await process_frame
 	st.set_process(false)
 	view.set_process(false)

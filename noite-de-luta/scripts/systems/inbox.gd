@@ -263,7 +263,7 @@ static func _manager(w: GameWorld) -> Array:
 			out.append(_request(w, d))
 			continue
 		out.append(_c("dec:%d" % int(d["id"]), "decisao", Decisions.sender(w, d), String(d["t"]),
-			"%s %s" % [String(d["x"]), Decisions.due_text(w, d)], [fid] if fid >= 0 else [], "decision", {"id": int(d["id"])}, 94 if left <= 0 else 84))
+			"%s %s" % [I18n.t(String(d["x"])), Decisions.due_text(w, d)], [fid] if fid >= 0 else [], "decision", {"id": int(d["id"])}, 94 if left <= 0 else 84))
 	if mine.is_empty() and not by["contratacoes"]:
 		out.append(_c("vazio", "equipe", "Academia", "Sua academia ainda não tem lutadores",
 			"Amadores custam pouco e aceitam fácil. Profissionais rendem bolsas maiores, mas querem uma academia com nome.", [], "market", {}, 85))
@@ -418,7 +418,7 @@ static func _request(w: GameWorld, d: Dictionary) -> Dictionary:
 	if int(a.get("o", -1)) >= 0:
 		ids.append(int(a["o"]))
 	return _c("dec:%d" % int(d["id"]), "decisao", Decisions.sender(w, d), String(d["t"]),
-		"“%s” %s %s" % [String(a.get("q", "")), String(d["x"]), Decisions.due_text(w, d)], ids, "decision", {"id": int(d["id"])}, 88 if last else 58)
+		"“%s” %s %s" % [String(a.get("q", "")), I18n.t(String(d["x"])), Decisions.due_text(w, d)], ids, "decision", {"id": int(d["id"])}, 88 if last else 58)
 
 
 static func _president(w: GameWorld) -> Array:

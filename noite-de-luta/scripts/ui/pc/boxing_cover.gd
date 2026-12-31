@@ -15,7 +15,7 @@ static func draw(p: Control) -> void:
 	Ringside.slash(p, focus.x - r * 0.68, 0, r * 0.022, h, gold)
 	var font := Fonts.ui(960, 62)
 	var px := roundi(r * 0.64)
-	p.draw_string(font, Vector2(focus.x - r, focus.y - r * 0.42), "BOXE", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, px, gold)
+	p.draw_string(font, Vector2(focus.x - r, focus.y - r * 0.42), I18n.t("Boxe").to_upper(), HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, px, gold)
 	var points := PackedVector2Array([
 		focus + Vector2(-0.08, 0.05) * r, focus + Vector2(0.97, 0.34) * r,
 		focus + Vector2(0.16, 0.80) * r, focus + Vector2(-1.0, 0.39) * r])

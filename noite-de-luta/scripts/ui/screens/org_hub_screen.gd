@@ -217,7 +217,7 @@ func _champions_strip(w: GameWorld) -> Control:
 		var out := Titles.champion_out(w, div)
 		if b != null and b.status == "marcada" and b.has(fid):
 			var defending := b.title and not b.interim and b.division == div
-			line = I18n.t("Defende %s" if defending else "Luta %s") % DashKit.short_when(w, b.week)
+			line = I18n.t("Defende %s" if defending else "Luta %s") % I18n.t(DashKit.short_when(w, b.week))
 			col = UIColors.TEXT
 		elif out != "":
 			line = "Fora de combate"

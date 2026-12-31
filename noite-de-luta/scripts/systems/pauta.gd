@@ -19,7 +19,9 @@ static func g(f: Fighter, text: String) -> String:
 
 ## Junta frases num parágrafo só.
 static func say(parts: Array) -> String:
-	return " ".join(parts.filter(func(p: Variant) -> bool: return String(p) != ""))
+	var kept := parts.filter(func(p: Variant) -> bool: return String(p) != "")
+	# Fora do português cada frase é traduzida sozinha: juntas, o molde de uma engole a outra.
+	return " ".join(kept if I18n.is_pt() else kept.map(func(p: Variant) -> String: return I18n.t(String(p))))
 
 
 static func list(items: Array) -> String:
@@ -36,6 +38,8 @@ const FEM_EVENTS := ["Noite", "Copa", "Arena", "Liga", "Final", "Batalha", "Edi�
 
 static func at(event: String) -> String:
 	event = event.get_slice(": ", 0)
+	if I18n.lang in ["en", "es"]:
+		return ("at " if I18n.lang == "en" else "en ") + event
 	return ("na " if FEM_EVENTS.has(event.get_slice(" ", 0)) else "no ") + event
 
 
@@ -78,6 +82,8 @@ static func day(w: GameWorld, week: int) -> String:
 		return "no sábado que vem"
 	var d := GameWorld.date_of(week, 5)
 	var text := "em %d de %s" % [int(d["day"]), Fmt.month_full(int(d["month"]))]
+	if I18n.lang in ["en", "es"]:
+		text = ("on %s %d" % [Fmt.month_full(int(d["month"])), int(d["day"])]) if I18n.lang == "en" else "el %d de %s" % [int(d["day"]), Fmt.month_full(int(d["month"]))]
 	return text if int(d["year"]) == w.year() else "%s de %d" % [text, int(d["year"])]
 
 
@@ -153,6 +159,8 @@ const NUM_M := ["zero", "um", "dois", "três", "quatro", "cinco", "seis", "sete"
 ## Até dez por extenso, como em jornal: "três vitórias", "14 vitórias".
 static func count(n: int, one: String, many: String, fem: bool = true) -> String:
 	var t: Array = NUM_F if fem else NUM_M
+	if not I18n.is_pt():
+		return "%s %s" % [I18n.tc("num", String(t[n])) if n >= 0 and n < t.size() else str(n), I18n.t(one if n == 1 else many)]
 	return "%s %s" % [String(t[n]) if n >= 0 and n < t.size() else str(n), one if n == 1 else many]
 
 
@@ -172,10 +180,10 @@ static func ago(w: GameWorld, week: int) -> String:
 	if n <= 1:
 		return "na semana passada" if n == 1 else "nesta semana"
 	if n < 9:
-		return "há %s" % count(n, "semana", "semanas")
+		return I18n.t("há %s") % count(n, "semana", "semanas")
 	if n < 80:
-		return "há %s" % count(maxi(2, roundi(n / 4.35)), "mês", "meses", false)
-	return "há %s" % count(roundi(n / 52.0), "ano", "anos", false)
+		return I18n.t("há %s") % count(maxi(2, roundi(n / 4.35)), "mês", "meses", false)
+	return I18n.t("há %s") % count(roundi(n / 52.0), "ano", "anos", false)
 
 
 # --- O atleta ---------------------------------------------------------------------------------
@@ -229,11 +237,17 @@ static func last_fight(w: GameWorld, f: Fighter, skip_bout: int = -1) -> String:
 	match String(h.get("res", "")):
 		"V":
 			var how: String = {"KO": "nocautear", "TKO": "nocautear", "FIN": "finalizar"}.get(m, "vencer")
+			if not I18n.is_pt():
+				return I18n.t("vem de %s %s%s, %s") % [I18n.t(how), h.opp_name, where, I18n.t(when)]
 			return "vem de %s %s%s, %s" % [how, h.opp_name, where, when]
 		"D":
 			var how2: String = {"KO": "nocaute", "TKO": "nocaute", "FIN": "finalização"}.get(m, "decisão")
+			if not I18n.is_pt():
+				return I18n.t("vem de derrota por %s para %s%s, %s") % [I18n.t(how2), h.opp_name, where, I18n.t(when)]
 			return "vem de derrota por %s para %s%s, %s" % [how2, h.opp_name, where, when]
 		"E":
+			if not I18n.is_pt():
+				return I18n.t("vem de empate com %s%s, %s") % [h.opp_name, where, I18n.t(when)]
 			return "vem de empate com %s%s, %s" % [h.opp_name, where, when]
 	return ""
 
@@ -606,7 +620,9 @@ static func between(w: GameWorld, fa: Fighter, fb: Fighter, skip_bout: int = -1)
 	var how := _method_noun(String(last.get("method", "")))
 	var when := ago(w, int(last.get("week", w.week)))
 	if met.size() == 1:
-		return g(fa, "{Eles|Elas} já se enfrentaram uma vez, %s: %s." if skip_bout < 0 else "{Os dois|As duas} já tinham se encontrado uma vez, %s: %s.") % [when, "%s venceu por %s" % [who.short_name(), how] if who != null else "deu empate"]
+		var line := g(fa, "{Eles|Elas} já se enfrentaram uma vez, %s: %s." if skip_bout < 0 else "{Os dois|As duas} já tinham se encontrado uma vez, %s: %s.")
+		var end := I18n.t("%s venceu por %s") % [who.short_name(), I18n.t(how)] if who != null else I18n.t("deu empate")
+		return I18n.t(line) % [when, end]
 	var t := [0, 0]
 	for h2: Dictionary in met:
 		t[0] += int(String(h2.res) == "V")

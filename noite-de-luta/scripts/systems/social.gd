@@ -79,6 +79,8 @@ static func followers(f: Fighter) -> int:
 ## "1,2 mi", "86 mil", "940".
 static func followers_text(f: Fighter) -> String:
 	var n := followers(f)
+	if n >= 1000 and I18n.lang == "en":
+		return "%sM" % String.num(snappedf(float(n) / 1000000.0, 0.1)) if n >= 1000000 else "%dK" % int(round(float(n) / 1000.0))
 	if n >= 1000000:
 		return "%s mi" % String.num(snappedf(float(n) / 1000000.0, 0.1)).replace(".", ",")
 	if n >= 1000:

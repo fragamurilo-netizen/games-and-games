@@ -57,6 +57,7 @@ const SPEED := 16.0 ## O mais que o tronco anda na tela, em U/s.
 const SWING := 13.0 ## Quanto cada osso pode girar para sair do outro, em rad/s.
 const LEG_V := 15.0 ## E o mais que perna e braço giram na tela, somado o movimento deles.
 const ARM_V := 24.0
+const HINGE_V := 20.0 ## O mais que o joelho roda em torno da perna para voltar ao lado certo.
 const TWIST := 1.1 ## Quanto o cotovelo pode rodar em torno da linha do ombro à mão.
 const BONES: Array[Vector2i] = [Vector2i(HP, KN), Vector2i(HP + 1, KN + 1), Vector2i(KN, AN), Vector2i(KN + 1, AN + 1), Vector2i(AN, TO), Vector2i(AN + 1, TO + 1),
 	Vector2i(SH, EL), Vector2i(SH + 1, EL + 1), Vector2i(EL, WR), Vector2i(EL + 1, WR + 1)]
@@ -232,6 +233,12 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 					now = _seen[i][n].slerp(now, most / before).normalized()
 			_turn[i][n] = _between(plain, now)
 		var out := _turned(raw[i], i, units[i])
+		# Cada osso girou no ritmo dele: no caminho, a canela podia passar para a frente da coxa.
+		for s in 2:
+			_hinge(out, raw[i], s, true, HINGE_V * dt)
+			for n: int in [s, s + 2]:
+				_turn[i][n] = _between(raw[i][BONES[n].x].direction_to(raw[i][BONES[n].y]), out[BONES[n].x].direction_to(out[BONES[n].y]))
+		_ends(out, units[i])
 		_seen[i].resize(BONES.size() + 1)
 		_seen[i][BONES.size()] = out[HIP]
 		for n in BONES.size():
@@ -495,7 +502,7 @@ static func _whole(p: PackedVector3Array, raw: PackedVector3Array, u: float, siz
 
 ## O empurrão gira o joelho e o cotovelo em torno da linha da perna e do braço, mas só até onde a junta
 ## vai: o joelho aponta para a frente ou para fora da bacia, e o cotovelo não passa para o outro lado.
-static func _hinge(p: PackedVector3Array, raw: PackedVector3Array, s: int, leg: bool) -> void:
+static func _hinge(p: PackedVector3Array, raw: PackedVector3Array, s: int, leg: bool, most := TAU) -> void:
 	var o := (HP if leg else SH) + s
 	var m := (KN if leg else EL) + s
 	var e := (AN if leg else WR) + s
@@ -529,7 +536,7 @@ static func _hinge(p: PackedVector3Array, raw: PackedVector3Array, s: int, leg: 
 	if absf(to - off) > PI:
 		to = low if to == high else high
 	if to != off:
-		p[m] += bend.rotated(line, to - off) - bend
+		p[m] += bend.rotated(line, clampf(to - off, -most, most)) - bend
 
 
 static func _chain(p: PackedVector3Array, o: int, m: int, e: int, one: float, two: float, u: float) -> void:

@@ -45,7 +45,14 @@ var _pattern_count := 0
 ## Nomes e sobrenomes dos lutadores (I18n preenche): dentro de uma frase nunca se traduzem, mesmo
 ## quando são também uma palavra do jogo ("Cruz", "Mercado", "Moreno", "Marco").
 var people: Dictionary = {}
+## Texto que ainda vai escolher o gênero depois de traduzido ("{él|ella}", "[o|a]"): entra inteiro, como está.
+var _raw_re := RegEx.create_from_string("\\{[^{}]*\\|[^{}]*\\}|(?<!\\[)\\[[^\\[\\]|]*\\|[^\\[\\]|]*\\](?!\\])")
 var _gender_re := RegEx.create_from_string("\\[\\[([^|\\]]*)\\|([^\\]]*)\\]\\]")
+
+
+## O que já saiu daqui traduzido. Frase pronta que passa de novo pela tradução (a matéria montada com
+## pedaços, o rótulo que traduz sozinho) fica como está, e não vira mistura.
+var _outs := {}
 
 
 func load_entries(entries: Dictionary) -> void:
@@ -53,6 +60,11 @@ func load_entries(entries: Dictionary) -> void:
 		var src := String(key)
 		var dst := String(entries[key])
 		if src.begins_with("_") or dst == "":
+			continue
+		if dst.length() > 12:
+			_outs[dst] = true
+		if _raw_re.search(src) != null or _raw_re.search(dst) != null:
+			_exact[src] = dst
 			continue
 		var has_tok := _token_re.search(src) != null
 		if dst.contains("|") and not dst.contains("[["):
@@ -78,12 +90,30 @@ func load_entries(entries: Dictionary) -> void:
 			(idx[w] as Array).sort_custom(func(a, b): return a["len"] > b["len"] or (a["len"] == b["len"] and a["ord"] < b["ord"]))
 
 
+## Sobrenomes comuns que também são palavras do catálogo. Um rótulo só com eles é o nome do atleta
+## ("Luz" não vira "Light"). Quem quer a palavra chama I18n.t.
+const SURNAMES := ["Serra", "Nascimento", "Guerra", "Machado", "Luz", "Falcão", "Mata", "Cruz", "Rosa",
+	"SERRA", "NASCIMENTO", "GUERRA", "MACHADO", "FALCÃO", "MATA", "CRUZ", "ROSA"]
+
+
 func _get_message(src_message: StringName, _context: StringName) -> StringName:
 	var src := String(src_message)
+	if src in SURNAMES:
+		return StringName()
 	var out := lookup(src)
-	if out == "" and I18n.log_misses and _letter_re.search(src) != null:
+	if out == "" and I18n.log_misses and not _outs.has(src) and _letter_re.search(src) != null:
 		I18n.note_miss(src)
+	elif I18n.log_misses and _half_done(out):
+		I18n.note_miss("≈ " + out)
 	return StringName(out) if out != "" else StringName()
+
+
+## Saiu traduzido pela metade: a frase pronta ainda tem palavra que só existe em português
+## (só para as ferramentas, com `I18n.log_misses`).
+func _half_done(out: String) -> bool:
+	var low := " " + out.to_lower() + " "
+	return DONE.has(lang) and (STILL_PT.any(func(m: String) -> bool: return low.contains(m) and not (lang == "es" and m in [" o ", " com "]))
+		or (lang == "en" and STILL_PT_EN.any(func(m: String) -> bool: return low.contains(m))))
 
 
 ## Todas as formas da tradução ("brasileño", "brasileña"); vazio se não houver tradução.
@@ -106,14 +136,42 @@ func lookup(src: String, depth: int = 0) -> String:
 	var hit: Variant = _exact.get(src, null)
 	if hit != null:
 		return hit
+	if depth == 0 and _outs.has(src):
+		return ""
+	# "de Melo", "da Silva": sobrenome com partícula não é frase ("from Melo").
+	if people.has(src.get_slice(" ", 1)) and src.get_slice(" ", 0) in ["de", "da", "do", "dos", "das", "del", "di", "van"] and src.count(" ") <= 2:
+		return ""
 	if depth == 0 and _cache.has(src):
 		return _cache[src]
+	# "hace dos semanas" já é espanhol: o "dos" de dois não é o "dos" de "cinturão dos leves".
+	if lang == "es" and ES_COUNT.any(func(m: String) -> bool: return src.contains(m)):
+		return ""
+	# Notícia guardada já no idioma do jogo: nada a traduzir ("on a run" não vira "on to run").
+	if src.length() > 20 and _is_done(src):
+		return ""
 	var out := _lookup_uncached(src, depth)
 	if depth == 0:
 		if _cache.size() >= _CACHE_MAX:
 			_cache.clear()
 		_cache[src] = out
 	return out
+
+
+## Palavras que só existem no idioma de chegada e as que só existem em português.
+const DONE := {"en": [" the ", " is ", " and ", " of ", " with ", " by ", " beats ", " was "], "es": [" el ", " y ", " del ", " los ", " vence a ", " una ", " es "]}
+const STILL_PT := [" o ", " os ", " um ", " uma ", " na ", " nas ", " do ", " dos ", " em ", " com ", " e ", " é ", " foi ", " não ", " ao ", " pelo ", " pela ", " das ", "ção ", "ções "]
+const STILL_PT_EN := [" vence ", " por ", " contra ", " soma ", " que ", " vem ", " para "]
+
+
+const ES_COUNT := ["hace ", "dos semanas", "dos años", "dos victorias", "dos peleas"]
+
+
+func _is_done(src: String) -> bool:
+	if not DONE.has(lang):
+		return false
+	var low := " " + src.to_lower() + " "
+	var here := func(m: String) -> bool: return low.contains(m)
+	return DONE[lang].any(here) and not STILL_PT.any(here) and not (lang == "en" and STILL_PT_EN.any(here))
 
 
 func _lookup_uncached(src: String, depth: int) -> String:
@@ -240,7 +298,7 @@ func _split_compound(src: String, depth: int) -> String:
 					return left + tr2.strip_edges(true, false)
 				return left + (tr2 if tr2.begins_with(" ") else " " + tr2)
 		at = src.find(". ", at + 1)
-	for sep in [" · ", " — ", " / ", ": ", " | ", ". ", ", "]:
+	for sep in [" · ", " • ", " × ", " — ", " / ", ": ", " | ", ". ", ", ", "  "]:
 		if not src.contains(sep):
 			continue
 		var parts := src.split(sep)

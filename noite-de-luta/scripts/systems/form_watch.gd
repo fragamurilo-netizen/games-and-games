@@ -82,20 +82,20 @@ static func publish(w: GameWorld) -> void:
 			continue
 		var f: Fighter = best[slot]
 		var m := movement(w, f)
-		var story := "%s: %s, %d anos, %s. " % [headline(w, f, m), f.display_name(), w.age_of(f), league(w, f)]
+		var parts := ["%s: %s, %d anos, %s." % [headline(w, f, m), f.display_name(), w.age_of(f), league(w, f)]]
 		var last := Pauta.last_fight(w, f)
 		if f.streak >= 2:
-			story += "%s soma %s seguidas e %s. " % [f.short_name(), Pauta.count(f.streak, "vitória", "vitórias"), last]
+			parts.append(I18n.t("%s soma %s seguidas e %s.") % [f.short_name(), Pauta.count(f.streak, "vitória", "vitórias"), last])
 		elif f.streak <= -2:
-			story += "%s soma %s seguidas e %s. " % [f.short_name(), Pauta.count(-f.streak, "derrota", "derrotas"), last]
+			parts.append(I18n.t("%s soma %s seguidas e %s.") % [f.short_name(), Pauta.count(-f.streak, "derrota", "derrotas"), last])
 		elif last != "":
-			story += "%s %s. " % [f.short_name(), last]
+			parts.append("%s %s." % [f.short_name(), last])
 		var why := Fase.why(w, f)
 		if why != "":
-			story += why
+			parts.append(why)
 		elif m.delta >= 2:
-			story += "Quem treina junto diz que é outro atleta em relação ao começo do ano." if not f.is_female() else "Quem treina junto diz que é outra atleta em relação ao começo do ano."
+			parts.append("Quem treina junto diz que é outro atleta em relação ao começo do ano." if not f.is_female() else "Quem treina junto diz que é outra atleta em relação ao começo do ano.")
 		elif m.delta <= -2:
-			story += "As pernas já não chegam na hora em que chegavam."
-		w.add_news("carreira", story.strip_edges(), [f.id], w.is_followed(f))
+			parts.append("As pernas já não chegam na hora em que chegavam.")
+		w.add_news("carreira", Pauta.say(parts), [f.id], w.is_followed(f))
 		f.vida["last_feature"] = w.week

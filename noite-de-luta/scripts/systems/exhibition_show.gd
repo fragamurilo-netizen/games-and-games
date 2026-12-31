@@ -36,7 +36,7 @@ static func competitions() -> Array:
 	for code: String in Roster.orgs():
 		match code:
 			"ufc":
-				out.append(["ufc", _masked("UFC numerado")])
+				out.append(["ufc", _masked(I18n.t("UFC numerado"))])
 				out.append(["ufc:fn", _masked("UFC Fight Night")])
 				out.append(["ufc:dwcs", _masked("Contender Series")])
 			"pfl":

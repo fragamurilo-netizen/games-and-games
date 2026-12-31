@@ -18,6 +18,10 @@ cd /tmp/loja && godot --headless --import # exporte o app a partir desta pasta
 
 O seletor de mundo, as buscas de foto, cartel e música e o estilo de retrato por IA somem. A rede só é usada na aba **Mods**: `raw.githubusercontent.com` em **Baixar tudo**, e o endereço que o jogador colar. Ver [MODS.md](MODS.md).
 
+## Compra única
+
+O primeiro ano de cada carreira é grátis; a Carreira Completa (`carreira_completa`, não consumível) libera daí em diante. Só cobra o app da loja em versão final. `bash tools/edicao_loja_aab.sh PASTA` liga o plugin de compras na cópia e gera o App Bundle.
+
 ## Nomes
 
 `data/world/espelho.json` guarda os nomes e `tools/espelho_elenco.py` o gera. Escolhas à mão ficam em `PRINCIPAIS`. O gerador conserva quem já tem nome e refaz só quem repete 85% ou mais do original. O nome anterior vai para `antigos`, para as carreiras salvas continuarem reconhecidas.

@@ -80,10 +80,10 @@ static func _pool(l) -> Array:
 	for lst: Array in lists:
 		for text: String in lst:
 			wanted[text] = true
-	var out: Array = (_book().get("frases", []) as Array).filter(func(p: Dictionary) -> bool: return wanted.has(String(p["fonte"])))
+	var out: Array = (_book().get("frases", []) as Array).filter(func(p: Dictionary) -> bool: return wanted.has(String(p["origem_fala"])))
 	# O campeão que ainda não defendeu não fala em defesa anterior.
 	if row.title and l.rank_of(opp.id) == 0 and opp.title_defenses == 0:
-		out = out.filter(func(p: Dictionary) -> bool: return not String(p["fonte"]).begins_with("Já defendi"))
+		out = out.filter(func(p: Dictionary) -> bool: return not String(p["origem_fala"]).begins_with("Já defendi"))
 	return out
 
 

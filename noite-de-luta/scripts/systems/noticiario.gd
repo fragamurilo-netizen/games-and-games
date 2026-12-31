@@ -49,7 +49,7 @@ static func _how(b: Bout) -> String:
 			return "por nocaute no %dº round" % int(b.result.get("round", 1))
 		"FIN":
 			var d := String(b.result.get("detail", ""))
-			return ("com %s no %dº round" % [d.to_lower(), int(b.result.get("round", 1))]) if d != "" else "por finalização no %dº round" % int(b.result.get("round", 1))
+			return (I18n.t("com %s no %dº round") % [I18n.t(d.to_lower()), int(b.result.get("round", 1))]) if d != "" else "por finalização no %dº round" % int(b.result.get("round", 1))
 	return "na decisão"
 
 
@@ -74,7 +74,7 @@ static func _line(w: GameWorld, b: Bout) -> String:
 		return I18n.t("a luta de %s e %s ficou sem resultado") % [w.fighter(b.a).display_name(), w.fighter(b.b).display_name()]
 	if win < 0:
 		return "%s e %s empataram" % [w.fighter(b.a).display_name(), w.fighter(b.b).display_name()]
-	return "%s venceu %s %s" % [w.fighter(win).display_name(), w.fighter(b.other(win)).display_name(), _how(b)]
+	return I18n.t("%s venceu %s %s") % [w.fighter(win).display_name(), w.fighter(b.other(win)).display_name(), I18n.t(_how(b))]
 
 
 # --- As noites da semana ----------------------------------------------------------------------
@@ -169,7 +169,7 @@ static func _announce(w: GameWorld, circle: Dictionary = {}) -> void:
 			text = "%s põe o cinturão dos %s em jogo contra %s %s, %s." % [champ.display_name(), div, rival.display_name(), night, when] if champ != null \
 				else "%s e %s disputam o cinturão dos %s %s, %s." % [fa.display_name(), fb.display_name(), div, night, when]
 		elif b.main_event:
-			text = "%s e %s fazem a luta principal %s, %s." % [_ranked(w, fa), _ranked(w, fb), "d" + night.substr(1), when]
+			text = "%s e %s fazem a luta principal %s, %s." % [_ranked(w, fa), _ranked(w, fb), "d" + night.substr(1) if I18n.is_pt() else night, when]
 		else:
 			text = "%s e %s se enfrentam %s, %s." % [_ranked(w, fa), _ranked(w, fb), night, when]
 		var past := Pauta.between(w, fa, fb)
@@ -178,7 +178,7 @@ static func _announce(w: GameWorld, circle: Dictionary = {}) -> void:
 		else:
 			for f: Fighter in [fa, fb]:
 				if f.streak >= 4 and w.rank_of(f) != 0:
-					text += " %s vem de %s." % [f.short_name(), Pauta.count(f.streak, "vitória seguida", "vitórias seguidas")]
+					text += " " + I18n.t("%s vem de %s.") % [f.short_name(), Pauta.count(f.streak, "vitória seguida", "vitórias seguidas")]
 					break
 		var tag := Vida.event_tag(ev)
 		if tag != "" and (b.title or b.main_event):

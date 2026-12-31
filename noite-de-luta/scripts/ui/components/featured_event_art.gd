@@ -134,7 +134,7 @@ static func art(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Contro
 	else:
 		body.add_child(_label(I18n.t("Sem luta principal"), "headline", 34, 17, Color.WHITE))
 	if not compact:
-		var place := "" if ev.city.is_empty() or title.contains(ev.city) else "  ·  " + ev.city
+		var place := "" if ev.city.is_empty() or title.contains(ev.city) else "  ·  " + I18n.t(ev.city)
 		body.add_child(_label(UIKit.date_dots(ev.week) + place, "number", 21, 16, Color("#E7EAF0")))
 	st.add_child(body)
 	# Letra maior (tablet, celular deitado) não pode empurrar a data para fora do pé do cartaz.

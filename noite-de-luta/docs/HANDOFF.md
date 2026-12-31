@@ -6,6 +6,15 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 253 de 30/12/2026 — CagePulse MMA 4.24.0 (versionCode 287) — Compra única na edição da loja
+
+Decisão do Murilo: grátis para baixar, com uma compra única. Junta também a arena, os controles, os modos, os corpos, o rosto e o dinheiro da luta que entraram na main depois da 4.23.0.
+
+- **Regra** (`scripts/core/full_career.gd`): 52 semanas grátis em cada carreira. Depois, a semana não vira sem a Carreira Completa. Luta rápida, Competição, Noite, Arcade, Boxe e Mods ficam grátis. A versão pessoal nunca cobra.
+- **Google Play** (`scripts/autoload/store.gd`): produto `carreira_completa`, não consumível. O plugin em `addons/` é o mesmo do Mais Uma Rodada e só é ligado por `tools/edicao_loja_aab.sh`.
+- **Idiomas:** as telas da compra estão nos seis idiomas. O resto do catálogo parou no tempo: `tools/i18n_check.py` ainda acha perto de 10 mil textos sem tradução em cada um.
+- Provas: `full_career_probe.gd` e `compra_shots_runner.gd`. A compra de verdade só dá para testar no app instalado pela Google Play.
+
 ## Rodada 252 de 30/12/2026 — CagePulse MMA 4.23.0 (versionCode 286) — Luta em 3D refeita, momentos decisivos e Combate enxuto
 
 Base `dd472af8` da 4.22.1. Pedidos do dono: levar os gráficos e a modelagem ao nível de duas imagens do UFC Undisputed 3, "os corpos n PARECEM pessoas reais", e "capriche mais no impacto dos golpes, postura, quebra ali de quadril mais realista, dano e sangue imensamente mais realista, cabelos e barbas muito melhores". Detalhes em [CORPO_ESTUDIO.md](CORPO_ESTUDIO.md).

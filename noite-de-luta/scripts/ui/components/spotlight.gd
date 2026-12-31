@@ -74,7 +74,7 @@ static func row(w: GameWorld, d: Dictionary, featured := false) -> Control:
 	text.add_child(title)
 	var detail := f.record_text()
 	if absi(f.streak) >= 2:
-		detail += "  ·  %d%s seguidas" % [absi(f.streak),"V" if f.streak > 0 else "D"]
+		detail += "  ·  " + I18n.t("%dV seguidas" if f.streak > 0 else "%dD seguidas") % absi(f.streak)
 	text.add_child(Index.line(detail,20,sub))
 	if m.delta != 0:
 		text.add_child(Index.line("GER %d → %d  ·  %d sem." % [m.base,m.now,m.weeks],19,sub))

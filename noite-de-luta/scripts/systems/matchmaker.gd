@@ -773,7 +773,7 @@ static func division_title(div: String) -> String:
 ## Nome curto para listas: "Leve", "Palha (F)".
 static func division_short(div: String) -> String:
 	var d := DataDB.division(div)
-	return String(d.get("name", div)) + (" (F)" if String(d.get("sex", "m")) == "f" else "")
+	return I18n.t(String(d.get("name", div))) + (" (F)" if String(d.get("sex", "m")) == "f" else "")
 
 
 # --- Propostas e desafios do jogador --------------------------------------------------------

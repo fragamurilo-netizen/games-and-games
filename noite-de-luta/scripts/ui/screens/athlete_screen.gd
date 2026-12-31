@@ -111,6 +111,9 @@ func _fight() -> void:
 func _advance() -> void:
 	if _turning or GameManager.turning or _f.retired:
 		return
+	if FullCareer.locked(_w):
+		UIManager.push("full_career")
+		return
 	if not Career.pending_user_bouts(_w).is_empty():
 		_fight()
 		return
@@ -133,6 +136,7 @@ func _next_week() -> void:
 	await GameManager.advance_week_async()
 	UIManager.busy_done()
 	_turning = false
+	DashKit.free_year_notice(_w)
 	if is_inside_tree():
 		if screen_name == "hub":
 			refresh()

@@ -125,6 +125,7 @@ static func _clock(sec: int) -> String:
 
 
 static func _names(list: Array) -> String:
+	list = list.map(func(s: Variant) -> String: return I18n.t(String(s)))
 	if list.size() <= 1:
 		return "".join(list)
 	return ", ".join(list.slice(0, list.size() - 1)) + I18n.t(" e ") + String(list[-1])
@@ -457,7 +458,7 @@ static func _from_people(w: GameWorld, f: Fighter, list: Array) -> void:
 		if near.size() in [1, 2, 3]:
 			_put(list, "cidade", "origem", I18n.t("É da mesma cidade que %s: %s.") % [_names(near.map(called)), _town_name(town)], 6.8)
 		elif near.size() > 3 and inside:
-			_put(list, "cidade", "origem", I18n.t("%s tem %d atletas no elenco. É %s.") % [_town_name(town), near.size() + 1, "uma delas" if she else "um deles"], 5.8)
+			_put(list, "cidade", "origem", I18n.t("%s tem %d atletas no elenco. É %s.") % [_town_name(town), near.size() + 1, I18n.t("uma delas" if she else "um deles")], 5.8)
 		elif near.size() > 3:
 			near.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.popularity > b.popularity if a.popularity != b.popularity else a.id < b.id)
 			_put(list, "cidade", "origem", I18n.t("É da mesma cidade que %s: %s.") % [_names(near.slice(0, 2).map(called)), _town_name(town)], 5.4)

@@ -85,6 +85,8 @@ static func t(text: String) -> String:
 	if table == null:
 		return in_world(text)
 	var out := table.lookup(text)
+	if log_misses and (out == "" or table._half_done(out)) and not table._outs.has(text):
+		note_miss("t: " + (text if out == "" else out))
 	return in_world(text if out == "" else out)
 
 
@@ -108,6 +110,12 @@ static func ctx(c: String, text: String) -> String:
 		return in_world(text)
 	var out := table.exact(c + "|" + text)
 	return in_world(out) if out != "" else in_world(text)
+
+
+## Só a frase inteira do catálogo, sem moldes nem pedaços ("" se não houver).
+static func exact(text: String) -> String:
+	var table: PatternTranslation = _tables.get(lang, null)
+	return table.exact(text) if lang != DEFAULT and table != null else ""
 
 
 ## Palavra de marca (nome de equipe, organização ou arena): só a chave "marca|palavra", nunca o

@@ -680,14 +680,14 @@ static func close_event(w: GameWorld, ev: FightEvent, bonuses: Dictionary) -> Di
 		for fid: int in [fb.a, fb.b]:
 			var f := w.fighter(fid)
 			Fame.add(w, f, 3.0)
-		names.append("luta da noite para %s e %s" % [w.fighter(fb.a).short_name(), w.fighter(fb.b).short_name()])
+		names.append(I18n.t("luta da noite para %s e %s") % [w.fighter(fb.a).short_name(), w.fighter(fb.b).short_name()])
 	for fid: int in potn:
 		var f := w.fighter(int(fid))
 		if f == null:
 			continue
 		paid_bonus += BONUS
 		Fame.add(w, f, 3.0)
-		names.append("performance da noite para %s" % f.short_name())
+		names.append(I18n.t("performance da noite para %s") % f.short_name())
 	var rep := t.reputation if t != null else 50.0
 	if event_bouts(w, ev).filter(func(b: Bout) -> bool: return b.status == "feita").is_empty():
 		# Noite cancelada: só o prejuízo da produção montada e o prestígio que vai embora.

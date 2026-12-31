@@ -951,7 +951,7 @@ func _tab_face(c: VBoxContainer) -> void:
 		_modeling(c,false)
 		if Portraits.Studio.eligible(_f, _f.look, RealPhotos.eligible(_f, world())) and not RealPhotos.has_photo(_f, world()):
 			c.add_child(UIKit.label(I18n.t("As medidas ajustam o retrato de estúdio. Estilos do catálogo usam o desenho do editor."), "Small", true))
-	var groups := [["forma", I18n.t("Forma")], ["olhos", I18n.t("Olhos")], ["centro", I18n.t("Nariz e boca")], ["marcas", I18n.t("Marcas")]]
+	var groups := [["forma", I18n.tc("rosto", "Forma")], ["olhos", I18n.t("Olhos")], ["centro", I18n.t("Nariz e boca")], ["marcas", I18n.t("Marcas")]]
 	c.add_child(UIKit.segment(groups, _face_area, func(k: String):
 		_face_area = k
 		scroll().scroll_vertical = 0

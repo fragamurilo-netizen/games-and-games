@@ -96,6 +96,8 @@ func _ready() -> void:
 	home._training()
 	home._terms("camp","longo")
 	home._book()
+	_check(home.tab == "camp","Coletiva depois de assinar")
+	home._live(league.pending,"career")
 	var ring = UIManager.current()
 	_check(ring.screen_name == "boxing_fight","Abertura")
 	if ring.screen_name == "boxing_fight":
