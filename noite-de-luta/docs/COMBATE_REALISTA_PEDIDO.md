@@ -160,3 +160,10 @@ Diretrizes inegociáveis:
 O resultado precisa transmitir a sensação de estar controlando atletas reais dentro de um octógono, com movimentação fluida, golpes convincentes, luta agarrada profunda e respostas físicas coerentes. Use UFC Undisputed 3 como referência de profundidade, variedade e qualidade de gameplay, mas procure superar suas limitações técnicas com sistemas modernos.
 
 Não quero apenas um Cage Pulse com gráficos melhores. Quero um Cage Pulse com um sistema de combate muito melhor.
+
+## Pedidos que chegaram depois (31/12/2026)
+
+- "Corrigir também pés de curupira e melhorar de forma SUBSTANCIAl o impacto e contato dos golpes com o outro atleta e
+  capriche imensamente nos melhores momentos pra ser nivel transmissão de UFC mesmo" (14h18)
+- "e também melhore muito a defesa de queda e a guarda pra socos, chutes no corpo, pernas e panturrilhas e tbm no caso de
+  pernas a possibilidade de machucar o rival com a defesa" (14h19)

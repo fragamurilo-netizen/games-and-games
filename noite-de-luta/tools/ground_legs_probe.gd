@@ -159,7 +159,7 @@ func _measure(mat: RefCounted, worst: Dictionary, detail: bool, n: int) -> void:
 						var gap := near[0].distance_to(near[1]) / u - need
 						_low(worst, "vao" if mat._key != "" and mat._stage == "lock" and mat._u >= 1.0 or mat._key == "" and mat._u >= 1.0 else "troca", gap)
 						if detail and gap < -0.08:
-							print("    " + mat._key + ":" + mat._stage + (" %.1f" % mat._u) + " atravessa %s%d %s com %s%d %s: %.2f" % [who, side, "coxa" if mine == HP else "canela", "B" if who == "T" else "T", (1 - r) if mat._mirror() < 0.0 else r, "coxa" if his == HP else "canela", gap])
+							print("    " + mat._key + ":" + mat._stage + (" postura %d %.1f" % [mat._pick, mat._u]) + " atravessa %s%d %s com %s%d %s: %.2f" % [who, side, "coxa" if mine == HP else "canela", "B" if who == "T" else "T", (1 - r) if mat._mirror() < 0.0 else r, "coxa" if his == HP else "canela", gap])
 
 
 func _loc(mat: RefCounted, v: Vector3) -> String:

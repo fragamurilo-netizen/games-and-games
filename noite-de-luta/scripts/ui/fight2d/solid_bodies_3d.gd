@@ -138,8 +138,10 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 	a = _turned(raw[0], 0, units[0], keep)
 	b = _turned(raw[1], 1, units[1], keep)
 	_unstick(dt)
-	var ga: Array[Vector2] = girth[0]
-	var gb: Array[Vector2] = girth[1]
+	# Nas costas com os ganchos o peito fica colado (`HUG`) e a carne dos dois achata: o que sobra de barriga não abre
+	# espaço ali, só empurrava os ganchos para dentro das coxas de quem está preso.
+	var ga: Array[Vector2] = girth[0] if grab < 0 else GIRTH
+	var gb: Array[Vector2] = girth[1] if grab < 0 else GIRTH
 	var pairs := _close(a, b, units)
 	var first := {}
 	for at in pairs:
