@@ -731,6 +731,11 @@ func _initialize() -> void:
 		if a.begins_with("--cam="):
 			for one in a.substr(6).split(";"):
 				free_cam.append(one.split_floats(","))
+	var plans := PackedStringArray()
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--plano="):
+			# --plano=baixa,rosto,ombro: prende a câmera da luta em cada plano, um por foto.
+			plans = a.substr(8).split(",")
 	var display: Control = st
 	var view: FightView3D = null
 	if "--3d" in OS.get_cmdline_user_args():
@@ -866,6 +871,14 @@ func _initialize() -> void:
 		var pending := contacts and not bool(st._act.get("hit", false))
 		var p0 := float(st._act.get("p", -1.0)) if String(st._act.get("type", "")) in ptypes else -1.0
 		st._process(1.0 / 60.0)
+		if view != null and not movie and not plans.is_empty():
+			var plan := plans[shots.size() % plans.size()]
+			view.plan_lock = plan
+			if view._shot != plan:
+				view._shot = plan
+				view._face_of = shots.size() % 2
+				view._snap = true
+			view._shot_left = 9.0
 		if view != null and not movie:
 			view._process(1.0 / 60.0)
 			# Câmera livre para conferir a arena: --cam=x,y,z,alvo x,y,z,lente (várias, com ";", uma por foto).

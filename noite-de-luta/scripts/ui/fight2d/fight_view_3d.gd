@@ -60,7 +60,9 @@ const AMBIENT := 0.19
 const LAMPS := 0.62
 const LAMPS_WALK := 1.2
 ## Quanto da luz geral chega às arquibancadas e aos camarotes durante a luta.
-const HOUSE := 0.50
+const HOUSE := 0.34
+## Com a luta rolando a arquibancada fica no escuro e só a jaula aparece acesa, como na transmissão.
+const HOUSE_SPILL := 0.52
 var _dimmed := -1
 ## Imagem avançada do PC (Forward+): ganhos de luz e refletores com sombra. No GL os ganhos valem 1.
 var _adv := ArenaRender.advanced()
@@ -527,7 +529,8 @@ func _dim_house(on: bool) -> void:
 	_fans.set_shader_parameter("gap", gap)
 	_fans.set_shader_parameter("house", 0.38 if on else HOUSE)
 	_press.set_shader_parameter("gap", gap)
-	_press.set_shader_parameter("house", 0.10 if on else 1.0)
+	_fans.set_shader_parameter("spill", 1.0 if on else HOUSE_SPILL)
+	_press.set_shader_parameter("house", 0.10 if on else 0.80)
 	for m in _bowl_mats:
 		m.set_shader_parameter("gap", gap)
 		m.set_shader_parameter("span", span)
@@ -703,6 +706,9 @@ func _build_world() -> void:
 			pc = UIColors.CORNER_RED.darkened(0.22)
 		elif k == segments / 4:
 			pc = UIColors.CORNER_BLUE.darkened(0.22)
+		elif k % 4 == 2:
+			# Um patrocinador de espuma azul-marinho entre os pretos.
+			pc = Color("#1B2C5E")
 		var pst := _add(post, _cover(pc, 3.0), Vector3(sin(va) * radius, (FENCE_H + 0.6) * 0.5, cos(va) * radius))
 		var axis := Vector3(sin(va), 0, cos(va))
 		var ad := _print(_branding(k+1), axis * (radius - 0.646) + Vector3.UP * FENCE_H * 0.53, Color.WHITE, FENCE_H * 0.74, 0.91)
@@ -3035,6 +3041,8 @@ const SHOTS := {
 	"fechado": {"yaw": 0.48, "pitch": 8.0, "pad": 1.0},
 	"cima": {"yaw": 0.1, "pitch": 64.0, "pad": 1.3},
 	"grua": {"yaw": 0.30, "pitch": 22.0, "pad": 1.4},
+	"baixa": {"yaw": 0.40, "pitch": 1.5, "pad": 1.2},
+	"rosto": {"yaw": 0.60, "pitch": 2.0, "pad": 1.2},
 	"ombro": {"yaw": 0.84, "pitch": 5.0, "pad": 1.2},
 	"pegada": {"yaw": 0.34, "pitch": 4.0, "pad": 1.0},
 	"aperto": {"yaw": 0.38, "pitch": 15.0, "pad": 1.02},
@@ -3077,15 +3085,16 @@ var _struck := 1 ## quem recebeu o golpe do replay
 ## `clear` é quanto espaço, em U, sobra entre os dois quadris na imagem: a câmera nunca gira além disso.
 ## `crop` corta até o joelho, como a câmera da beira da jaula (some quando alguém chuta ou derruba).
 const LIVE := {
-	"aberto": {"fov": 24.0, "pitch": 8.7, "fill": 0.875, "side": 0.22, "tall": 0.62, "clear": 2.9, "crop": 0.0, "hold": 6.2, "hand": 0.0},
+	"aberto": {"fov": 30.0, "pitch": 5.6, "fill": 0.885, "side": 0.24, "tall": 0.62, "clear": 2.9, "crop": 0.0, "hold": 6.2, "hand": 0.0},
 	"lateral": {"fov": 26.0, "pitch": 5.4, "fill": 0.916, "side": 0.52, "tall": 0.84, "clear": 2.5, "crop": 0.35, "hold": 4.6, "hand": 1.0},
 	"fechado": {"fov": 25.0, "pitch": 3.6, "fill": 0.945, "side": 0.70, "tall": 0.94, "clear": 2.4, "crop": 1.0, "hold": 4.2, "hand": 1.0},
 	"ombro": {"fov": 33.0, "pitch": 7.4, "fill": 0.93, "side": 1.06, "tall": 1.14, "clear": 1.85, "crop": 1.0, "hold": 3.8, "hand": 1.2},
+	"baixa": {"fov": 40.0, "pitch": 0.8, "fill": 0.95, "side": 0.46, "tall": 0.70, "clear": 2.6, "crop": 0.0, "hold": 5.4, "hand": 0.7},
 	"grua": {"fov": 29.0, "pitch": 21.0, "fill": 0.76, "side": 0.30, "tall": 0.56, "clear": 2.7, "crop": 0.0, "hold": 4.6, "hand": 0.0},
 	"pegada": {"fov": 23.0, "pitch": 5.0, "fill": 0.90, "side": 0.40, "tall": 0.52, "clear": 1.2, "crop": 0.8, "hold": 4.4, "hand": 0.9},
 }
 ## Uma transmissão volta sempre para a câmera principal. Entre uma volta e outra, a beira da jaula e o ombro.
-const ROTATION := ["lateral", "aberto", "ombro", "aberto", "fechado", "aberto", "ombro", "lateral", "aberto", "grua"]
+const ROTATION := ["baixa", "aberto", "ombro", "lateral", "aberto", "baixa", "fechado", "aberto", "ombro", "baixa", "aberto", "grua"]
 ## Dois planos seguidos precisam de ângulos bem diferentes; com menos que isto o corte parece um tranco.
 const CUT_ANGLE := 0.42
 ## Rumo da câmera nesta tomada, em relação à linha entre os dois, e quanto a dupla gira sem ela acompanhar.
@@ -3102,6 +3111,82 @@ var _crane := 0.0
 ## 1 na descida que abre cada assalto: a grua parte do alto da arena, com o octógono inteiro no quadro.
 var _opening := 0.0
 var _tied_for := 0.0
+## O corte para o rosto: em quem a lente está, quem espera a vez e há quanto tempo a dupla só se estuda.
+var _face_of := -1
+var plan_lock := "" ## ferramenta de conferência: prende o plano (tools/fight_strip.gd --plano=)
+var _face_next := -1
+var _face_rest := 5.0
+var _study := 0.0
+var _hurt_was: Array[float] = [0.0, 0.0]
+const FACE_S := 1.5
+
+
+## Depois do golpe que balança, a transmissão corta para o rosto de quem sentiu; no estudo longo, para o
+## rosto de um e depois do outro. Só com ninguém atacando, e volta à câmera principal no primeiro golpe.
+func _face_cut(delta: float, lull: bool) -> String:
+	_face_rest -= delta
+	for i in 2:
+		var now := float(brain.rock[i])
+		if now > 0.34 and now > _hurt_was[i] + 0.12:
+			_face_next = i
+		_hurt_was[i] = now
+	var standing := String(brain.st.get("pos", "solto")) == "solto" and _apart() > 3.4
+	if _shot == "rosto":
+		if not standing or not lull or brain.rigs[_face_of].ko:
+			_face_next = -1
+			return "aberto"
+		if _shot_left > 0.0:
+			return "rosto"
+		if _face_next >= 0 and _face_next != _face_of:
+			# O contraplano: o rosto do outro.
+			_face_of = _face_next
+			_face_next = -1
+			_shot_left = FACE_S
+			_snap = true
+			return "rosto"
+		_face_next = -1
+		_study = 0.0
+		return "aberto"
+	_study = _study + delta if standing and lull else 0.0
+	if not standing or not lull or _face_rest > 0.0 or _shot == "grua" or _shot_age < 1.4:
+		return ""
+	if _face_next >= 0:
+		_face_of = _face_next
+		_face_next = -1
+	elif _study > 1.1 and _shot_left < 1.6:
+		_face_of = _shot_n % 2
+		_face_next = 1 - _face_of
+	else:
+		return ""
+	_face_rest = 11.0
+	_shot_left = FACE_S
+	return "rosto"
+
+
+## Cabeça e ombros, em três quartos, na altura dos olhos. A luva do outro pode entrar na beira do quadro.
+func _follow_face(delta: float, cut: bool, aspect: float) -> void:
+	var f: Dictionary = _figs[_face_of]
+	var h := float(f.rig.height_k)
+	var face: Vector3 = f.frame_face
+	var ahead := atan2(face.x, face.z)
+	# Do lado da câmera principal, aberto o bastante para o adversário não tapar.
+	var turn := -signf(sin(ahead)) if absf(sin(ahead)) > 0.05 else 1.0
+	var yaw := ahead + turn * lerpf(0.86, 0.98, smoothstep(0.0, FACE_S, _shot_age))
+	_cam.fov = 17.0
+	var tv := tan(deg_to_rad(_cam.fov * 0.5))
+	var axis := Vector3(sin(yaw) * 0.999, 0.03, cos(yaw) * 0.999)
+	var aim: Vector3 = f.frame_head
+	aim.y -= 0.34 * h
+	var dist := 3.05 * h / (2.0 * tv) * maxf(1.0, 0.82 / aspect)
+	_cam_look = _cam_look.lerp(aim, 1.0 if cut else 1.0 - exp(-5.2 * delta))
+	if cut:
+		_live_yaw = yaw
+		_live_distance = dist
+	else:
+		_live_yaw = lerp_angle(_live_yaw, yaw, 1.0 - exp(-1.6 * delta))
+		_live_distance = lerpf(_live_distance, dist, 1.0 - exp(-3.0 * delta))
+	axis = Vector3(sin(_live_yaw), 0.03, cos(_live_yaw)).normalized()
+	_cam_pos = _cam_look + axis * _live_distance
 
 
 func _pick_shot() -> String:
@@ -3623,6 +3708,14 @@ func _direct(delta: float) -> void:
 			if LIVE.has(want) and String(brain.st.get("pos", "solto")) != "chao":
 				_shot_left = float((LIVE[want] as Dictionary).hold) * (0.86 + 0.14 * float(_shot_n % 3))
 		_last_ground = ground and box.size.y < 7.0
+		if _figs.size() == 2 and _figs[0].has("frame_face") and not brain.boxing and not kd and not ground \
+				and brain.direct_side() < 0 and not AppSettings.reduce_motion and brain._rt > 4.0:
+			var face_shot := _face_cut(delta, lull) if plan_lock == "" else plan_lock
+			if face_shot != "":
+				want = face_shot
+			if _snap:
+				_snap = false
+				cut = true
 		# Finalização encaixada: a lente desce para a beira da lona e fica no aperto.
 		var squeeze: bool = String(brain._act.get("type", "")) == "aperta" or String(brain._act.get("type", "")) == "fin" and bool(brain._sub.get("lock", false)) and float(brain._act.get("p", 0.0)) > 0.7
 		if squeeze and _last_ground and _shot != "aperto":
@@ -3754,6 +3847,9 @@ func _direct(delta: float) -> void:
 	var pad := maxf(float(sp["pad"]), 1.16)
 	var aspect := maxf(0.5, float(_vp.size.x) / maxf(1.0, float(_vp.size.y)))
 	var live := _scene == "luta" and not brain.boxing and not rep and not brain._ended
+	if live and _shot == "rosto" and _face_of >= 0 and not _last_ground:
+		_follow_face(delta, cut, aspect)
+		return
 	if live and _shot != "cima" and not _last_ground and box.size.y > 5.5:
 		_follow_pair(delta, cut or _live_distance <= 0.0, aspect)
 		return
