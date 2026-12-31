@@ -22,6 +22,7 @@ var _vp: SubViewport
 var _quality: FightQuality
 var _target_fps := 60.0
 var _cam: Camera3D
+var _scope: BodyScope
 var _figs: Array = []
 var _effects := ArenaEffects.new()
 var _hud: Control
@@ -89,6 +90,7 @@ var _ref_steps := RefSteps.new()
 var _ref_on := false
 var _ref_turned := false
 var _ref_cross := Vector2.ZERO
+var _mount := Vector3.ZERO
 var _ref_foot := 0.0
 const WalkoutFlag := preload("res://scripts/ui/fight2d/walkout_flag_3d.gd")
 var _flags := {}
@@ -1665,6 +1667,24 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			var pushing := motion.through if motion != null and sd.left(1) == motion.strike_side else 0.0
 			el = guard[0].lerp(el, maxf(taken, cheer))
 			wr = guard[1].lerp(wr, maxf(taken, cheer))
+			if over and brain._winner in [0, 1] and brain.rigs[brain._winner] == r and _mount.x > 0.0:
+				# Por cima de quem apagou: um braço sobe e desce no rosto dele, o outro segura o corpo na lona.
+				var down: Dictionary = _figs[1 - brain._winner]
+				var laid: PackedVector3Array = Steady.points(down)
+				if laid.size() > LooseBody.NECK:
+					var mark: Vector3 = laid[LooseBody.HEAD] + Vector3.UP * 0.62 * Uh
+					var brace: Vector3 = laid[LooseBody.NECK].lerp(laid[LooseBody.HIP], 0.22) + Vector3.UP * 0.62 * Uh
+					var mine := (_mount.y < 0.5) == (sd == "na")
+					var ph := _mount.z
+					var cocked := s0 + (up * 0.62 - fw * 0.10 + side * (0.75 if near else -0.75)) * Uh
+					var spot := brace
+					if mine:
+						spot = brace.lerp(cocked, smoothstep(0.0, 0.42, ph)).lerp(mark, smoothstep(0.45, 0.60, ph)).lerp(brace, smoothstep(0.72, 1.0, ph))
+					var a := r.upper_arm * Uh * r.reach_k
+					var b := r.forearm * Uh * r.reach_k
+					var arm := Motion.solve(s0, el, spot, side * (0.8 if near else -0.8) + up * 0.35 - fw * 0.2, a, b, 0.1, 1.0)
+					el = el.lerp(arm[0], _mount.x)
+					wr = wr.lerp(arm[1], _mount.x)
 			var hail := brain._greet.reach(brain, maxi(0, brain.rigs.find(r)), sd.left(1) != r.lead())
 			if hail > 0.0:
 				# As luvas se encontram na frente do peito, cada uma do seu lado da linha.
@@ -2904,6 +2924,7 @@ func _stage_cast() -> void:
 		_tie.step(brain, _figs)
 	elif live:
 		_tie.clear()
+	_mount = brain.pounce_blow() if live else Vector3.ZERO
 	var contacts := _pair_targets() if paired else []
 	var first := StrikeContact.prepare(contacts)
 	for slot in _figs.size():
@@ -2914,8 +2935,10 @@ func _stage_cast() -> void:
 	# Primeiro a pose de cada um fica inteira (sem salto, sem osso esticado, sem junta ao contrário); depois os dois
 	# corpos se afastam onde um entrou no outro, já com os ossos do tamanho certo.
 	_steady_bodies(corner)
-	if paired and apart:
-		_part_bodies()
+	# Quem monta em quem apagou se ajoelha ao redor do corpo, e não dentro dele.
+	var mounted := live and _figs.size() == 2 and brain.on_top_of_out()
+	if (paired or mounted) and apart:
+		_part_bodies(mounted)
 	_contact_light(paired)
 	if not live:
 		return
@@ -2935,7 +2958,7 @@ func _stage_cast() -> void:
 		var swing: Dictionary = _figs[i].get("swing", {})
 		brain.capture_tape[i].append(swing.left if bool(swing.get("kept", false)) else PackedVector3Array())
 		brain.capture_tape[i].append(_inertia.slump[i])
-		brain.capture_tape[i].append(Apart.tape(_figs[i]) if paired and apart else PackedVector3Array())
+		brain.capture_tape[i].append(Apart.tape(_figs[i]) if (paired or mounted) and apart else PackedVector3Array())
 		brain.capture_tape[i].append(Steady.tape(_figs[i]))
 	brain.finish_capture()
 	var intro := brain._intro_p()
@@ -3027,12 +3050,12 @@ var _landed := 0.0
 
 
 ## O que ainda se cruzou depois das duas poses prontas se separa aqui. No chão a conta é de `mat_3d.gd`.
-func _part_bodies() -> void:
+func _part_bodies(mounted := false) -> void:
 	var act := String(brain._act.get("type", "")) if not brain.in_replay() else String(brain.motion_cue().get("type", ""))
-	var close := String(brain.st.get("pos", "solto")) != "solto" or act in ["queda", "clinch"]
+	var close := String(brain.st.get("pos", "solto")) != "solto" or act in ["queda", "clinch"] or mounted
 	# Na queda a conta vale até as costas encostarem na lona; depois a pose do chão assume.
 	var amount := 1.0 - smoothstep(0.55, 1.0, _floor.weight)
-	if act == "queda":
+	if act == "queda" or mounted:
 		amount = 1.0
 		_landed = 1.0
 	else:
@@ -4013,6 +4036,14 @@ func _process(delta: float) -> void:
 	_effects.frame(brain._fx,brain.stains)
 	if LabTuning.on:
 		LabTuning.frame(self)
+	if BodyScope.wanted() and _figs.size() == 2:
+		if _scope == null:
+			_scope = BodyScope.new()
+			_vp.add_child(_scope)
+			_scope.setup(self)
+		_scope.visible = _scene == "luta"
+		if _scope.visible:
+			_scope.frame(delta)
 	_hud.queue_redraw()
 
 

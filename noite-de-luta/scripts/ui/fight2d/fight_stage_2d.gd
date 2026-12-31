@@ -9780,6 +9780,27 @@ func _follow_end() -> float:
 	return _pounce_at() + POUNCE_LEAD + POUNCE_STEP * float(_hunt if _hunt > 0 else _follow) + 0.12
 
 
+## Quem venceu está em cima de quem apagou, ou acabou de ser tirado dali.
+func on_top_of_out() -> bool:
+	return _ended and _method == "KO" and _follow > 0 and _winner >= 0 and _ann <= 0.0 and replay.is_empty() \
+		and _end_t > _pounce_at() - 0.1 and _end_t < _follow_end() + 0.9
+
+
+## O golpe por cima de quem apagou: x, quanto quem venceu já está montado; y, o braço (0 perto, 1 longe); z, o andamento
+## do golpe (sobe até 0,45, desce até 0,6 e volta). -1 fora disso.
+func pounce_blow() -> Vector3:
+	if not on_top_of_out() or _end_t > _follow_end():
+		return Vector3(0.0, 0.0, -1.0)
+	var on := smoothstep(_pounce_at() + 0.12, _pounce_at() + POUNCE_LEAD, _end_t) * (1.0 - smoothstep(_follow_end() - 0.12, _follow_end(), _end_t))
+	var now := -1
+	for i in _follow:
+		if _end_t >= _blow_at(i):
+			now = i
+	if now < 0:
+		return Vector3(on, 1.0, 0.0)
+	return Vector3(on, 1.0 if now % 2 == 0 else 0.0, minf(1.0, (_end_t - _blow_at(now)) / POUNCE_STEP))
+
+
 ## Quando quem venceu pode cair em cima de quem apagou: depois que o corpo bate na lona (antes ele
 ## ajoelhava em cima de quem ainda estava caindo).
 func _pounce_at() -> float:
