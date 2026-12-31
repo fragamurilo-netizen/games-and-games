@@ -32,7 +32,7 @@ Três camadas, da mais fraca para a mais forte:
 - `Rig2D.from_fighter` põe `OwnStyle.guard` em `capture_style`, o ponto que a frente da luta reservou para a guarda por atleta. `fight_engine.gd`, `capture_layer.gd`, `fight_view_3d.gd` e `steady_3d.gd` não foram tocados.
 - Ficha do atleta, cartão "Como luta": "Em pé", "Na agarrada", os golpes marcantes e, com os detalhes abertos, a frase e as duas combinações.
 
-O peso das armas (`RANK_W`) é o lugar que cada uma passa a ocupar no repertório geral. Golpe arriscado (giro, salto, chute na cabeça) fica com 40% disso (`RISKY`).
+O peso das armas (`RANK_W`) é o lugar que cada uma passa a ocupar no repertório geral. Golpe arriscado (giro, salto, chute na cabeça) fica com 40% disso (`RISKY`). Como quase metade dos golpes sai de séries treinadas, as duas primeiras armas ganham também séries curtas (`LEAD_W`): a arma sozinha e o jab seguido dela. A emenda de queda de quem derruba pesa mais que as outras (`ENTRY_W`), para o lutador de chão não trocar a queda por golpes em pé.
 
 ## Mundo fictício e edição da loja
 
@@ -42,7 +42,7 @@ A edição da loja cortava de propósito as tabelas por atleta que moram nos scr
 
 Medido em 31/12/2026:
 
-- Mundo fictício do app: 2.182 de 2.183 personagens com o cartão idêntico ao do atleta de origem (o outro é um homônimo).
+- Mundo fictício do app: 2.181 de 2.183 personagens com o cartão idêntico ao do atleta de origem (os outros dois são homônimos).
 - Cópia da loja: 118 fichas à mão e 37 guardas inteiras aplicadas, 0 nome de origem na conferência, e 2.069 de 2.183 personagens (95%) com o mesmo cartão do app pessoal. Os outros 114 mudam porque a loja não leva as medidas do atleta e os atributos saem diferentes.
 
 ## De onde vêm os dados
@@ -60,11 +60,11 @@ NDL_SEM_ESTILO_PROPRIO=1 godot --headless --path . --script res://tools/fight_so
 ```
 
 - `estilo_proprio_probe`: confere as fichas, monta o cartão do elenco inteiro, conta os cartões repetidos, compara o mundo fictício com o real e cobra a guarda. Roda também dentro da cópia da loja. `--lista` imprime todas as fichas à mão.
-- `estilo_proprio_luta_probe`: atletas iguais em escola e nível lutam contra os mesmos rivais, sem e com o estilo próprio. Em 6 escolas, 6 atletas e 14 lutas cada, a diferença média na mistura de golpes entre dois atletas foi de 20,0 para 30,0 (de 0 a 100), e as armas passaram de 3% para 7% a 18% dos golpes.
+- `estilo_proprio_luta_probe`: atletas iguais em escola e nível lutam contra os mesmos rivais, sem e com o estilo próprio. Em 6 escolas, 6 atletas e 14 lutas cada, a diferença média na mistura de golpes entre dois atletas foi de 20,0 para 33,3 (de 0 a 100), e as armas passaram de 3% para 8% a 25% dos golpes.
 - `NDL_SEM_ESTILO_PROPRIO=1` desliga o estilo próprio em qualquer sonda ou filme, para o antes e depois.
 - `tools/estilos_filme.gd` filma dois atletas pelo nome, no Mundo real ou no fictício.
 
-Resultado das lutas, três sementes de `fight_soak` (3.600 lutas cada lado): nocaute e nocaute técnico foram de 27,2% para 29,8%, finalização de 16,0% para 14,3% e decisão de 55,7% para 54,8%. As 54 marcas de escola do `style_dna_probe` passam.
+Resultado das lutas, três sementes de `fight_soak` (3.600 lutas cada lado): nocaute e nocaute técnico foram de 27,2% para 27,6%, finalização de 16,0% para 15,6% e decisão de 55,7% para 55,9%. No `style_dna_probe`, 53 de 54 marcas de escola na semente 7, com a mesma marca em falta de antes (chave de perna do sambo), e 54 de 54 nas sementes 11 e 23. O `decade_gate` de dez anos passa nos dois papéis.
 
 ## Como mexer
 

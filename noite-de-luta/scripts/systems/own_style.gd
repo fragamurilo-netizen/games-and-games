@@ -175,6 +175,8 @@ const SUB_MAT := {"mata_leao": "costas", "guilhotina": "pescoco", "darce": "pesc
 
 ## Desliga o estilo próprio para comparar o antes e o depois nas sondas e nos filmes (NDL_SEM_ESTILO_PROPRIO=1).
 static var off := OS.get_environment("NDL_SEM_ESTILO_PROPRIO") == "1"
+## Só para sondas: mantém as armas e desliga a guarda própria (`NDL_SEM_GUARDA_PROPRIA=1`), para separar o que é da pose.
+static var no_guard := OS.get_environment("NDL_SEM_GUARDA_PROPRIA") == "1"
 static var _doc := {}
 static var _cards := {}
 static var _lock := Mutex.new()
@@ -262,7 +264,7 @@ static func blend(f: Fighter, p: Dictionary) -> void:
 
 ## Guarda da luta 3D para `Rig2D.capture_style`. Vazio: vale a da escola.
 static func guard(f: Fighter, family: String) -> Dictionary:
-	if off:
+	if off or no_guard:
 		return {}
 	if _capture == null:
 		_capture = load(CAPTURE)
