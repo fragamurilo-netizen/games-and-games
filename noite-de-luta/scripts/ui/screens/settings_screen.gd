@@ -7,11 +7,22 @@ const Profile := AppSettings.GraphicsProfile
 const VOLUMES := [[30, "Baixo"], [60, "Médio"], [100, "Alto"]]
 
 
+## As opções em cinco abas (Geral, Tela, Luta, Som, Dados): antes era um rolo só com quinze
+## seções. `flat` devolve tudo num fluxo só, que a versão de PC reparte nas páginas dela.
+var flat := false
+var _tab := "geral"
+
+
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = "Opções"
 	show_nav = false
 	max_content_width = 820.0
+	_tab = String(p.get("tab", "geral"))
+
+
+func _on(tab: String) -> bool:
+	return flat or _tab == tab
 
 
 func _pick_world(mode: String) -> void:
@@ -26,169 +37,186 @@ func _pick_world(mode: String) -> void:
 
 func refresh() -> void:
 	var c := reset()
-	if world() != null:
-		c.add_child(UIKit.menu_group([UIKit.menu_row("tactics", I18n.t("Editor"), I18n.t("Atletas, equipes e valores"), func(): UIManager.push("career_editor"))]))
-	else:
-		c.add_child(UIKit.section_header("Mundo"))
-		c.add_child(_world_cover())
-		if not Edition.store:
-			c.add_child(UIKit.segment([["real","Mundo real"],["ficticio","Mundo fictício"]], "real" if AppSettings.world_real else "ficticio", _pick_world))
-			c.add_child(UIKit.label("Vale para o Editor e para novas carreiras. As carreiras salvas mantêm o próprio mundo.", "Meta", true))
-		c.add_child(UIKit.menu_row("tactics", "Editor", "Atletas, organizações e academias", UIManager.push.bind("world_editor")))
-	c.add_child(UIKit.section_header(I18n.t("Retratos")))
-	c.add_child(preload("res://scripts/ui/components/portrait_options.gd").new())
+	if not flat:
+		sections([["geral", "Geral"], ["tela", "Tela"], ["luta", "Luta"], ["som", "Som"], ["dados", "Dados"]], _tab, func(k: String):
+			_tab = k
+			params["tab"] = k
+			set_meta(&"scroll_y", 0)
+			refresh())
+	if _on("geral"):
+		if world() != null:
+			c.add_child(UIKit.menu_group([UIKit.menu_row("tactics", I18n.t("Editor"), I18n.t("Atletas, equipes e valores"), func(): UIManager.push("career_editor"))]))
+		else:
+			c.add_child(UIKit.section_header("Mundo"))
+			c.add_child(_world_cover())
+			if not Edition.store:
+				c.add_child(UIKit.segment([["real","Mundo real"],["ficticio","Mundo fictício"]], "real" if AppSettings.world_real else "ficticio", _pick_world))
+				c.add_child(UIKit.label("Vale para o Editor e para novas carreiras. As carreiras salvas mantêm o próprio mundo.", "Meta", true))
+			c.add_child(UIKit.menu_row("tactics", "Editor", "Atletas, organizações e academias", UIManager.push.bind("world_editor")))
+	if _on("tela"):
+		c.add_child(UIKit.section_header(I18n.t("Retratos")))
+		c.add_child(preload("res://scripts/ui/components/portrait_options.gd").new())
 	var pc: Node = UIManager.main.get("desktop") if UIManager.main != null else null
-	if pc != null:
-		c.add_child(UIKit.section_header(I18n.t("Computador")))
-		var computer := UIKit.card()
-		pc.add_options(computer)
-		c.add_child(UIKit.card_panel(computer))
-	c.add_child(UIKit.section_header("Idioma"))
-	var langs := GridContainer.new()
-	langs.columns = 2
-	langs.add_theme_constant_override(&"h_separation", 10)
-	langs.add_theme_constant_override(&"v_separation", 10)
-	var g := ButtonGroup.new()
-	for code in I18n.LANGS:
-		var b := UIKit.chip(I18n.lang_name(code), code == I18n.lang, g, func(): _set_lang(code))
-		# Cada idioma aparece escrito nele mesmo, nunca traduzido.
-		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		langs.add_child(b)
-	var lcard := UIKit.card()
-	lcard.add_child(langs)
-	c.add_child(UIKit.card_panel(lcard))
+	if _on("geral"):
+		if pc != null:
+			c.add_child(UIKit.section_header(I18n.t("Computador")))
+			var computer := UIKit.card()
+			pc.add_options(computer)
+			c.add_child(UIKit.card_panel(computer))
+	if _on("geral"):
+		c.add_child(UIKit.section_header("Idioma"))
+		var langs := GridContainer.new()
+		langs.columns = 2
+		langs.add_theme_constant_override(&"h_separation", 10)
+		langs.add_theme_constant_override(&"v_separation", 10)
+		var g := ButtonGroup.new()
+		for code in I18n.LANGS:
+			var b := UIKit.chip(I18n.lang_name(code), code == I18n.lang, g, func(): _set_lang(code))
+			# Cada idioma aparece escrito nele mesmo, nunca traduzido.
+			b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			langs.add_child(b)
+		var lcard := UIKit.card()
+		lcard.add_child(langs)
+		c.add_child(UIKit.card_panel(lcard))
 
-	c.add_child(UIKit.section_header("Som"))
-	var sound := UIKit.card()
-	sound.add_child(_toggle("Efeitos sonoros", AppSettings.sound, func(on: bool):
-		AppSettings.sound = on
-		AppSettings.save_settings()
-		Sfx.apply_volumes()
-		refresh.call_deferred()))
-	if AppSettings.sound:
-		sound.add_child(UIKit.label("Volume", "Muted"))
-		var items: Array = []
-		for v: Array in VOLUMES:
-			items.append([str(v[0]), I18n.ctx("nivel", String(v[1]))])
-		sound.add_child(UIKit.segment(items, str(_volume_step()), func(k: String):
-			AppSettings.sfx_volume = int(k)
+	if _on("som"):
+		c.add_child(UIKit.section_header("Som"))
+		var sound := UIKit.card()
+		sound.add_child(_toggle("Efeitos sonoros", AppSettings.sound, func(on: bool):
+			AppSettings.sound = on
 			AppSettings.save_settings()
 			Sfx.apply_volumes()
-			Sfx.play("score")))
-	sound.add_child(_toggle("Música", AppSettings.music, func(on: bool):
-		AppSettings.music = on
-		AppSettings.save_settings()
-		Sfx.apply_volumes()
-		refresh.call_deferred()))
-	if AppSettings.music:
-		sound.add_child(UIKit.label("Volume da música", "Muted"))
-		var mitems: Array = []
-		for v: Array in VOLUMES:
-			mitems.append([str(v[0]), I18n.ctx("nivel", String(v[1]))])
-		sound.add_child(UIKit.segment(mitems, str(_music_step()), func(k: String):
-			AppSettings.music_volume = int(k)
+			refresh.call_deferred()))
+		if AppSettings.sound:
+			sound.add_child(UIKit.label("Volume", "Muted"))
+			var items: Array = []
+			for v: Array in VOLUMES:
+				items.append([str(v[0]), I18n.ctx("nivel", String(v[1]))])
+			sound.add_child(UIKit.segment(items, str(_volume_step()), func(k: String):
+				AppSettings.sfx_volume = int(k)
+				AppSettings.save_settings()
+				Sfx.apply_volumes()
+				Sfx.play("score")))
+		sound.add_child(_toggle("Música", AppSettings.music, func(on: bool):
+			AppSettings.music = on
 			AppSettings.save_settings()
-			Sfx.apply_volumes()))
-		if not Edition.store:
-			sound.add_child(_toggle("Música real nas entradas (internet)", AppSettings.real_music, func(on: bool):
-				AppSettings.real_music = on))
-	sound.add_child(_toggle("Vibração", AppSettings.vibration, func(on: bool):
-		AppSettings.vibration = on
-		if on:
-			Sfx.vibrate(30)
-		for id in Input.get_connected_joypads():
+			Sfx.apply_volumes()
+			refresh.call_deferred()))
+		if AppSettings.music:
+			sound.add_child(UIKit.label("Volume da música", "Muted"))
+			var mitems: Array = []
+			for v: Array in VOLUMES:
+				mitems.append([str(v[0]), I18n.ctx("nivel", String(v[1]))])
+			sound.add_child(UIKit.segment(mitems, str(_music_step()), func(k: String):
+				AppSettings.music_volume = int(k)
+				AppSettings.save_settings()
+				Sfx.apply_volumes()))
+			if not Edition.store:
+				sound.add_child(_toggle("Música real nas entradas (internet)", AppSettings.real_music, func(on: bool):
+					AppSettings.real_music = on))
+		sound.add_child(_toggle("Vibração", AppSettings.vibration, func(on: bool):
+			AppSettings.vibration = on
 			if on:
-				Input.start_joy_vibration(id,.24,.34,.1)
-			else:
-				Input.stop_joy_vibration(id)))
-	sound.add_child(UIKit.button(I18n.t("Controle"),"GhostButton",preload("res://scripts/ui/controller_nav.gd").guide))
-	c.add_child(UIKit.card_panel(sound))
+				Sfx.vibrate(30)
+			for id in Input.get_connected_joypads():
+				if on:
+					Input.start_joy_vibration(id,.24,.34,.1)
+				else:
+					Input.stop_joy_vibration(id)))
+		sound.add_child(UIKit.button(I18n.t("Controle"),"GhostButton",preload("res://scripts/ui/controller_nav.gd").guide))
+		c.add_child(UIKit.card_panel(sound))
 
-	c.add_child(UIKit.section_header(I18n.t("Gráficos")))
-	c.add_child(_graphics(pc, OS.has_feature("mobile")))
-	var posters := UIKit.card()
-	posters.add_child(UIKit.label("Arte dos cartazes", "H3"))
-	posters.add_child(UIKit.segment([["leve", "Leve"], ["3d", "Boneco 3D"], ["sem", "Sem arte"]], AppSettings.poster_art, func(k: String):
-		AppSettings.poster_art = k
-		AppSettings.save_settings()))
-	posters.add_child(UIKit.label("Leve usa a foto ou o retrato do atleta. O boneco 3D pesa mais no celular.", "Meta", true))
-	c.add_child(UIKit.card_panel(posters))
-	c.add_child(UIKit.section_header("Luta ao vivo"))
-	var fight := UIKit.card()
-	fight.add_child(UIKit.label("Velocidade", "Muted"))
-	var speeds: Array = []
-	for i in AppSettings.FIGHT_SPEED_NAMES.size():
-		speeds.append([str(i), AppSettings.FIGHT_SPEED_NAMES[i]])
-	fight.add_child(UIKit.segment(speeds, str(AppSettings.fight_speed), func(k: String):
-		AppSettings.fight_speed = int(k)
-		AppSettings.save_settings()))
-	fight.add_child(UIKit.label("Como assistir", "Muted"))
-	var views: Array = []
-	for i in AppSettings.FIGHT_VIEWS.size():
-		views.append([AppSettings.FIGHT_VIEWS[i], AppSettings.FIGHT_VIEW_NAMES[i]])
-	fight.add_child(UIKit.segment(views, AppSettings.fight_view, func(k: String):
-		AppSettings.fight_view = k
-		AppSettings.save_settings()))
-	fight.add_child(UIKit.label("Você também pode trocar de vista durante a luta.", "Meta", true))
-	fight.add_child(UIKit.label(I18n.t("Imagem da luta 3D"), "Muted"))
-	fight.add_child(UIKit.segment([["0", I18n.t("Automática")], ["1", I18n.t("Limpa")], ["2", I18n.t("Transmissão")]], str(int(AppSettings.fight_image)), func(k: String):
-		AppSettings.fight_image = int(k) as AppSettings.FightImage
-		AppSettings.save_settings()))
-	fight.add_child(UIKit.label(I18n.t("Ferimentos na transmissão"), "Muted"))
-	fight.add_child(UIKit.segment([["0", I18n.t("Normal")], ["1", I18n.t("Reduzido")], ["2", I18n.t("Desligado")]], str(AppSettings.injuries), func(k: String):
-		AppSettings.injuries = int(k)
-		AppSettings.save_settings()))
-	c.add_child(UIKit.card_panel(fight))
-	_motion_settings(c)
+	if _on("tela"):
+		c.add_child(UIKit.section_header(I18n.t("Gráficos")))
+		c.add_child(_graphics(pc, OS.has_feature("mobile")))
+		var posters := UIKit.card()
+		posters.add_child(UIKit.label("Arte dos cartazes", "H3"))
+		posters.add_child(UIKit.segment([["leve", "Leve"], ["3d", "Boneco 3D"], ["sem", "Sem arte"]], AppSettings.poster_art, func(k: String):
+			AppSettings.poster_art = k
+			AppSettings.save_settings()))
+		posters.add_child(UIKit.label("Leve usa a foto ou o retrato do atleta. O boneco 3D pesa mais no celular.", "Meta", true))
+		c.add_child(UIKit.card_panel(posters))
+	if _on("luta"):
+		c.add_child(UIKit.section_header("Luta ao vivo"))
+		var fight := UIKit.card()
+		fight.add_child(UIKit.label("Velocidade", "Muted"))
+		var speeds: Array = []
+		for i in AppSettings.FIGHT_SPEED_NAMES.size():
+			speeds.append([str(i), AppSettings.FIGHT_SPEED_NAMES[i]])
+		fight.add_child(UIKit.segment(speeds, str(AppSettings.fight_speed), func(k: String):
+			AppSettings.fight_speed = int(k)
+			AppSettings.save_settings()))
+		fight.add_child(UIKit.label("Como assistir", "Muted"))
+		var views: Array = []
+		for i in AppSettings.FIGHT_VIEWS.size():
+			views.append([AppSettings.FIGHT_VIEWS[i], AppSettings.FIGHT_VIEW_NAMES[i]])
+		fight.add_child(UIKit.segment(views, AppSettings.fight_view, func(k: String):
+			AppSettings.fight_view = k
+			AppSettings.save_settings()))
+		fight.add_child(UIKit.label("Você também pode trocar de vista durante a luta.", "Meta", true))
+		fight.add_child(UIKit.label(I18n.t("Imagem da luta 3D"), "Muted"))
+		fight.add_child(UIKit.segment([["0", I18n.t("Automática")], ["1", I18n.t("Limpa")], ["2", I18n.t("Transmissão")]], str(int(AppSettings.fight_image)), func(k: String):
+			AppSettings.fight_image = int(k) as AppSettings.FightImage
+			AppSettings.save_settings()))
+		fight.add_child(UIKit.label(I18n.t("Ferimentos na transmissão"), "Muted"))
+		fight.add_child(UIKit.segment([["0", I18n.t("Normal")], ["1", I18n.t("Reduzido")], ["2", I18n.t("Desligado")]], str(AppSettings.injuries), func(k: String):
+			AppSettings.injuries = int(k)
+			AppSettings.save_settings()))
+		c.add_child(UIKit.card_panel(fight))
+		_motion_settings(c)
 
-	c.add_child(UIKit.section_header("Tela"))
-	var screen := UIKit.card()
-	# Aparência dos menus: claro, escuro ou como o celular estiver. Trocar remonta as telas.
-	screen.add_child(UIKit.label("Aparência", "H3"))
-	var looks: Array = [["claro", I18n.t("Claro")], ["escuro", I18n.t("Escuro")]]
-	if DisplayServer.is_dark_mode_supported():
-		looks.append(["auto", I18n.t("Do sistema") if pc != null else I18n.t("Do celular")])
-	screen.add_child(UIKit.segment(looks, AppSettings.appearance, func(k: String):
-		if k == AppSettings.appearance:
-			return
-		var was := AppSettings.dark_ui()
-		AppSettings.appearance = k
-		AppSettings.save_settings()
-		if AppSettings.dark_ui() != was:
-			UIManager.restyle.call_deferred()))
-	if not MirrorWorld.is_mirror(world()) and (world() != null or AppSettings.world_real):
-		screen.add_child(preload("res://scripts/ui/components/cover_library.gd").new())
-	screen.add_child(_toggle("Só texto nas lutas", AppSettings.no_rigs, func(on: bool): AppSettings.no_rigs = on))
-	screen.add_child(UIKit.label("Menus ficam no retrato ou na foto. A luta corre só em texto, sem montar o palco.", "Meta", true))
-	screen.add_child(_toggle("Menos animação", AppSettings.reduce_motion, func(on: bool): AppSettings.reduce_motion = on))
-	screen.add_child(UIKit.label("Encurta as transições entre as telas e pula a abertura do jogo.", "Meta", true))
-	screen.add_child(_toggle("Luz e câmera de cinema na luta", AppSettings.cinema, func(on: bool): AppSettings.cinema = on))
-	screen.add_child(UIKit.label("Desligado, a luta fica mais leve em celulares mais simples.", "Meta", true))
-	screen.add_child(_toggle("Painel de medição", AppSettings.perf_panel, func(on: bool):
-		AppSettings.perf_panel = on
-		PerfPanel.sync(self)))
-	screen.add_child(UIKit.label("Mostra no alto da tela os quadros por segundo, a memória e quanto demoram a semana, o save e as telas. Toque no painel para copiar os números.", "Meta", true))
-	c.add_child(UIKit.card_panel(screen))
+	if _on("tela"):
+		c.add_child(UIKit.section_header("Tela"))
+		var screen := UIKit.card()
+		# Aparência dos menus: claro, escuro ou como o celular estiver. Trocar remonta as telas.
+		screen.add_child(UIKit.label("Aparência", "H3"))
+		var looks: Array = [["claro", I18n.t("Claro")], ["escuro", I18n.t("Escuro")]]
+		if DisplayServer.is_dark_mode_supported():
+			looks.append(["auto", I18n.t("Do sistema") if pc != null else I18n.t("Do celular")])
+		screen.add_child(UIKit.segment(looks, AppSettings.appearance, func(k: String):
+			if k == AppSettings.appearance:
+				return
+			var was := AppSettings.dark_ui()
+			AppSettings.appearance = k
+			AppSettings.save_settings()
+			if AppSettings.dark_ui() != was:
+				UIManager.restyle.call_deferred()))
+		if not MirrorWorld.is_mirror(world()) and (world() != null or AppSettings.world_real):
+			screen.add_child(preload("res://scripts/ui/components/cover_library.gd").new())
+		screen.add_child(_toggle("Só texto nas lutas", AppSettings.no_rigs, func(on: bool): AppSettings.no_rigs = on))
+		screen.add_child(UIKit.label("Menus ficam no retrato ou na foto. A luta corre só em texto, sem montar o palco.", "Meta", true))
+		screen.add_child(_toggle("Menos animação", AppSettings.reduce_motion, func(on: bool): AppSettings.reduce_motion = on))
+		screen.add_child(UIKit.label("Encurta as transições entre as telas e pula a abertura do jogo.", "Meta", true))
+		screen.add_child(_toggle("Luz e câmera de cinema na luta", AppSettings.cinema, func(on: bool): AppSettings.cinema = on))
+		screen.add_child(UIKit.label("Desligado, a luta fica mais leve em celulares mais simples.", "Meta", true))
+		screen.add_child(_toggle("Painel de medição", AppSettings.perf_panel, func(on: bool):
+			AppSettings.perf_panel = on
+			PerfPanel.sync(self)))
+		screen.add_child(UIKit.label("Mostra no alto da tela os quadros por segundo, a memória e quanto demoram a semana, o save e as telas. Toque no painel para copiar os números.", "Meta", true))
+		c.add_child(UIKit.card_panel(screen))
 
-	if FullCareer.enforced():
-		c.add_child(UIKit.section_header("Carreira Completa"))
-		c.add_child(UIKit.menu_group([UIKit.menu_row("star", "Carreira Completa", "Liberada" if FullCareer.unlocked() else "O primeiro ano de cada carreira é grátis.", UIManager.push.bind("full_career"))]))
-	c.add_child(UIKit.section_header("Mods"))
-	c.add_child(UIKit.menu_group([UIKit.menu_row("down", "Abrir Mods", "Baixar pacotes de nomes e imagens", UIManager.push.bind("mods"))]))
-	if (world() == null and AppSettings.world_real) or (RealWorld.is_real(world()) and not MirrorWorld.is_mirror(world())):
-		_real_world(c)
+	if _on("dados"):
+		if FullCareer.enforced():
+			c.add_child(UIKit.section_header("Carreira Completa"))
+			c.add_child(UIKit.menu_group([UIKit.menu_row("star", "Carreira Completa", "Liberada" if FullCareer.unlocked() else "O primeiro ano de cada carreira é grátis.", UIManager.push.bind("full_career"))]))
+		c.add_child(UIKit.section_header("Mods"))
+		c.add_child(UIKit.menu_group([UIKit.menu_row("down", "Abrir Mods", "Baixar pacotes de nomes e imagens", UIManager.push.bind("mods"))]))
+		if (world() == null and AppSettings.world_real) or (RealWorld.is_real(world()) and not MirrorWorld.is_mirror(world())):
+			_real_world(c)
 
-	var w := world()
-	if w != null:
-		_career_help(c, w)
-	else:
-		_saved_career(c)
+	if _on("dados"):
+		var w := world()
+		if w != null:
+			_career_help(c, w)
+		else:
+			_saved_career(c)
 
-	c.add_child(UIKit.section_header("Sobre"))
-	c.add_child(UIKit.menu_group([
-		UIKit.menu_row("book", "Créditos e licenças", "CagePulse MMA, versão %s" % GameManager.app_version(), func(): UIManager.push("credits")),
-	]))
+	if _on("geral"):
+		c.add_child(UIKit.section_header("Sobre"))
+		c.add_child(UIKit.menu_group([
+			UIKit.menu_row("book", "Créditos e licenças", "CagePulse MMA, versão %s" % GameManager.app_version(), func(): UIManager.push("credits")),
+		]))
 
 
 func _motion_settings(c: VBoxContainer) -> void:
@@ -388,24 +416,9 @@ static func _nearest_step(value: int) -> int:
 
 
 ## Da carreira aberta: as dicas de primeira vez das telas e a saída para o menu.
-func _career_help(c: VBoxContainer, w: GameWorld) -> void:
-	c.add_child(UIKit.section_header("Ajuda nesta carreira"))
-	var card := UIKit.card()
-	var tips := CheckButton.new()
-	tips.text = "Dicas na primeira visita a cada tela"
-	tips.button_pressed = bool(w.tut.get("tips_on", false))
-	tips.custom_minimum_size.y = UITokens.H_BUTTON
-	tips.toggled.connect(func(v: bool):
-		w.tut["tips_on"] = v
-		GameManager.save_now())
-	card.add_child(tips)
-	card.add_child(UIKit.button("Mostrar todas as dicas de novo", "GhostButton", func():
-		w.tut["tips"] = {}
-		w.tut["tips_on"] = true
-		GameManager.save_now()
-		UIManager.toast("As dicas voltam a aparecer na próxima visita a cada tela.")
-		refresh()))
-	c.add_child(UIKit.card_panel(card))
+## As faixas de dica por tela estão desligadas desde a 1.2.0 (TutorialKit.force_tips): os dois
+## controles que ficavam aqui não faziam mais nada e saíram.
+func _career_help(c: VBoxContainer, _w: GameWorld) -> void:
 	c.add_child(UIKit.section_header("Carreira"))
 	c.add_child(UIKit.menu_group([
 		UIKit.menu_row("archive", "Exportar carreira", "Guarda uma cópia da carreira num arquivo fora do jogo.", _export),

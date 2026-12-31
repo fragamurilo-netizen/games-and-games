@@ -18,6 +18,8 @@ extends Node
 ## o espaço (`use_slot`) e o `Continuar` abre o último jogado (`AppSettings.last_slot`).
 
 signal world_changed
+## A gravação da carreira falhou (o UIManager avisa o jogador).
+signal save_failed
 
 const Exhibition := preload("res://scripts/systems/exhibition_roster.gd")
 
@@ -269,6 +271,7 @@ func _write() -> bool:
 	if not stored:
 		_dirty = true
 		set_process(true)
+		save_failed.emit()
 	return stored
 
 
@@ -306,6 +309,7 @@ func _finish_task() -> void:
 		save_kb = _task_kb
 	else:
 		_dirty = true
+		save_failed.emit()
 
 
 ## Toda tarefa do WorkerThreadPool precisa ser recolhida (sem isso o jogo aborta ao fechar).
@@ -399,7 +403,32 @@ func load_save() -> bool:
 	if not FileAccess.file_exists(path):
 		return false
 	var bytes := FileAccess.get_file_as_bytes(path)
-	var got := decode(bytes)
+	return _open_decoded(decode(bytes), bytes.size(), t0)
+
+
+## O mesmo que `load_save`, com a leitura do arquivo, a descompressão e o JSON em outra thread:
+## o aviso de "Abrindo a carreira" segue girando nessa parte (perto de metade da espera numa
+## carreira longa). Use com `await`. Montar o mundo continua na linha principal.
+func load_save_async() -> bool:
+	_wait_task()
+	WorldEditorBase.release()
+	Exhibition.release()
+	var t0 := Time.get_ticks_usec()
+	var path := save_path()
+	if not FileAccess.file_exists(path):
+		return false
+	var box := {"got": {}, "size": 0}
+	var task := WorkerThreadPool.add_task(func() -> void:
+		var bytes := FileAccess.get_file_as_bytes(path)
+		box["size"] = bytes.size()
+		box["got"] = decode(bytes), false, "abrir a carreira")
+	while not WorkerThreadPool.is_task_completed(task):
+		await get_tree().process_frame
+	WorkerThreadPool.wait_for_task_completion(task)
+	return _open_decoded(box["got"], int(box["size"]), t0)
+
+
+func _open_decoded(got: Dictionary, size: int, t0: int) -> bool:
 	if got.is_empty():
 		return false
 	var meta: Dictionary = got["meta"]
@@ -419,7 +448,7 @@ func load_save() -> bool:
 	preload("res://scripts/generation/portrait_cast.gd").index_of(world)
 	rev += 1
 	last_load_ms = (Time.get_ticks_usec() - t0) / 1000.0
-	save_kb = int(bytes.size() / 1024)
+	save_kb = int(size / 1024)
 	world_changed.emit()
 	return true
 

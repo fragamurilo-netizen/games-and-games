@@ -54,6 +54,8 @@ const F_EYEBROW := F_CAPTION
 const H_BUTTON := 72
 const H_BUTTON_SM := 66
 const H_CHIP := 66
+## Altura mínima de um chip tocável (40 dp). Eram 52 (34 dp), abaixo do que um dedo acerta bem.
+const H_CHIP_MIN := 60
 const H_TAB := 72
 const H_ROW := 84
 const H_NAV := 96

@@ -21,7 +21,15 @@ const TEAMS_BY_NATION := {"USA": 8, "BRA": 6, "RUS": 5, "ENG": 2, "POL": 2, "MEX
 const RUS_TEAM_CULT := ["dag", "dag", "chech", "ru", "ru"]
 
 
+## Em que parte da criação o mundo está (índice de STAGES). Só um número, escrito pela thread que
+## cria o mundo e lido pela tela de nova carreira para trocar o texto do aviso.
+static var stage := 0
+const STAGES := ["Fundando as academias…", "Formando as categorias…", "Chamando os atletas…", "Escrevendo a história das ligas…",
+	"Marcando as primeiras lutas…", "Fotografando o elenco…", "Abrindo as outras ligas…", "Guardando a carreira…"]
+
+
 static func generate(seed_v: int, ufc_calendar: bool = true, editor := false) -> GameWorld:
+	stage = 0
 	var mirror := MirrorWorld.pending
 	MirrorWorld.pending = false
 	var w := GameWorld.new()
@@ -34,6 +42,7 @@ static func generate(seed_v: int, ufc_calendar: bool = true, editor := false) ->
 	w.rng.seed = seed_v
 	w.event_counters["_v"] = Calendar.NUM_V
 	_make_teams(w)
+	stage = 1
 	for d: Dictionary in DataDB.divisions():
 		_fill_division(w, d)
 	# Mundo real (1.77): os dados de verdade (organizações e, desde a 1.78, a história do UFC) valem
@@ -44,6 +53,7 @@ static func generate(seed_v: int, ufc_calendar: bool = true, editor := false) ->
 		# Os nomes feitos à mão que ainda lutam (ex-campeões veteranos e prospectos). Ver History.
 		History.add_active(w)
 	_assign_teams(w)
+	stage = 2
 	# Mundo real: os lutadores, as academias e as organizações de verdade no topo.
 	if real:
 		RealWorld.pending = false
@@ -51,6 +61,7 @@ static func generate(seed_v: int, ufc_calendar: bool = true, editor := false) ->
 			w.event_counters["_ufc_full"] = 1
 		RealWorld.apply(w)
 		FighterGenerator.Circuit.opening(w)
+	stage = 3
 	# Famílias de lutadores (irmãos na mesma equipe), antes de qualquer retrato ser desenhado.
 	Vida.seed_families(w)
 	Rankings.rebuild(w)
@@ -71,6 +82,7 @@ static func generate(seed_v: int, ufc_calendar: bool = true, editor := false) ->
 	# O elenco do UFC: o campeão e os primeiros de cada categoria (ver Promotions).
 	Promotions.ensure(w, real and not RealWorld.uses_import())
 	StaffMarket.refresh(w)
+	stage = 4
 	Calendar.ensure_events(w)
 	for _i in 2:
 		Matchmaker.book_cpu(w)
@@ -79,7 +91,9 @@ static func generate(seed_v: int, ufc_calendar: bool = true, editor := false) ->
 		MirrorWorld.finish(w)
 		Editor.apply_edits(w, Editor.MIRROR_FILE)
 	w.remove_meta(&"assembling_roster")
+	stage = 5
 	preload("res://scripts/generation/portrait_cast.gd").opening(w)
+	stage = 6
 	return w
 
 

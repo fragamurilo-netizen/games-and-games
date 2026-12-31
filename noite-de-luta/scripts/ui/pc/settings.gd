@@ -13,6 +13,7 @@ func setup(p: Dictionary) -> void:
 	super.setup(p)
 	max_content_width = 1410
 	intro_enabled = false
+	flat = true
 
 
 func refresh() -> void:

@@ -37,6 +37,19 @@ capturas de tela precisam de `xvfb-run` (pacote `xvfb`); o resto roda com `--hea
 - `tools/`: scripts de teste, sondas de equilíbrio e geradores de imagens (ver HANDOFF).
 - `assets/`: tema, fontes, áudio, marca.
 
+## Entrada do jogo (4.26.0)
+
+O `override.cfg` da pasta do jogo faz os autoloads nascerem vazios e a cena de entrada ser `scenes/boot.tscn`;
+`scripts/boot/boot.gd` (autoload `Boot`, o último) compila os scripts de verdade numa thread, com a abertura na tela, e
+troca o script de cada autoload. O editor ignora o arquivo; o jogo e as ferramentas leem. Regras:
+
+- Autoload novo, renomeado ou removido: mude `project.godot`, a tabela `REAL` do `boot.gd` e o `override.cfg`.
+- `boot.gd` e `autoload_stub.gd` não podem citar classe nenhuma do jogo (é isso que os faz abrir rápido).
+- O `_ready` de cada autoload roda depois da troca, na ordem de sempre. Código que roda antes do menu não pode contar
+  com os autoloads no primeiro quadro: quem espera é a cena `main.tscn`, que só entra depois da troca.
+- Tela que monta a luta 3D entra em `UIManager.HEAVY_SCREENS` para ganhar a cortina de carregamento.
+- Medir a entrada: `godot --path . -- --sonda-entrada` (com tela). Roteiro dentro do jogo de verdade: `-- --roteiro=NOME`.
+
 ## Como verificar uma mudança
 
 Rode na pasta `noite-de-luta/`:

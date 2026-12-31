@@ -403,18 +403,22 @@ func _search_athletes() -> void:
 
 
 func _open_slot(n: int, search := false) -> void:
-	GameManager.use_slot(n)
+	var before := GameManager.slot
+	# O espaço só vira o "Continuar" depois de a carreira abrir de verdade.
+	GameManager.use_slot(n, false)
 	# Carreira longa leva um instante para abrir em celular fraco: o aviso aparece antes.
-	await UIManager.busy("Abrindo a carreira…")
-	if GameManager.load_save():
+	await UIManager.busy(I18n.t("Abrindo a carreira…"), "", "abrir")
+	if await GameManager.load_save_async():
+		GameManager.use_slot(n)
 		await UIManager.screens_ready()
 		UIManager.goto("hub")
 		UIManager.busy_done()
 		if search:
 			UIManager.push("secoes", {"athletes": true})
 	else:
+		GameManager.use_slot(before, false)
 		UIManager.busy_done()
-		UIManager.toast("Não foi possível abrir o save.", UIColors.RED)
+		UIManager.toast(I18n.t("Não foi possível abrir esta carreira. O arquivo dela continua guardado."), UIColors.RED)
 
 
 static func _save_role(meta: Dictionary) -> String:
