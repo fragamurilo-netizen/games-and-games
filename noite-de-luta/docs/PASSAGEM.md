@@ -4,7 +4,7 @@ Atualizada em 30/12/2026 (Brasília). Leia este arquivo primeiro. O histórico p
 
 ## Frente do boxe, das entradas e da apresentação (31/12/2026)
 
-Versão **4.40.0, código 303**, ramo `claude/cagepulse-noite-de-boxe`, rodada 269 do [HANDOFF.md](HANDOFF.md). A entrada de qualquer luta 3D termina dentro do ringue ou do octógono, e a luta de boxe ganhou entrada, locutor, anúncio do vencedor, cinturão e entrevista. Como funciona e o que não foi testado: [NOITE_DE_BOXE.md](NOITE_DE_BOXE.md). Na mesma versão, o boxe ganhou quatro cinturões por categoria, unificação, prazo das entidades, exibição valendo cinturão e torneio (ver [BOXE.md](BOXE.md)). Próximo passo desta frente: perguntar ao dono se ele quer o boxe jogado no controle; mudar de categoria e exibição entre categorias também ficaram de fora.
+Versão **4.41.0, código 304**, ramo `claude/cagepulse-noite-de-boxe`, rodada 270 do [HANDOFF.md](HANDOFF.md). A entrada de qualquer luta 3D termina dentro do ringue ou do octógono, e a luta de boxe ganhou entrada, locutor, anúncio do vencedor, cinturão e entrevista. Como funciona e o que não foi testado: [NOITE_DE_BOXE.md](NOITE_DE_BOXE.md). Na mesma versão, o boxe ganhou quatro cinturões por categoria, unificação, prazo das entidades, exibição valendo cinturão e torneio (ver [BOXE.md](BOXE.md)). Próximo passo desta frente: perguntar ao dono se ele quer o boxe jogado no controle; mudar de categoria e exibição entre categorias também ficaram de fora.
 
 ## Frente de gráficos: imagem avançada da luta no PC (31/12/2026)
 

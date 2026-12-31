@@ -1,4 +1,4 @@
-# Noite de boxe e chegada ao ringue (4.40.0)
+# Noite de boxe e chegada ao ringue (4.41.0)
 
 Pedido do dono em 31/12/2026: "melhorar muito [...] entradas no ring, apresentação, e também deixar o modo box
 extremamente mais completo". Esta é a primeira leva: a noite de boxe passa a ter começo e fim, e a entrada de

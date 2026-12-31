@@ -335,9 +335,11 @@ O que ficou:
   (`Fighter3.wall`): esticada, o pé atravessava a tela.
 - **Pé virado durante a queda** (de 20 a 80 quadros por luta): com a perna no ar e presa pelo outro, a pose do lance
   já vem com o pé torcido em volta da canela.
-- **Cotoveladas e joelhadas do clinch**: num quadro do golpe o cotovelo ou o joelho anda de 30 a 40 cm (cerca de 24
+- **Cotoveladas e joelhadas do clinch**: num quadro do golpe o cotovelo ou o joelho andava de 30 a 40 cm (cerca de 24
   vezes numa luta de muay thai). Vem da pose do lance: com `CAGEPULSE_SEM_FIRMAR=1` o salto é o mesmo, e a separação
-  dos corpos muda menos de 8 cm por quadro (`EASE`).
+  dos corpos muda menos de 8 cm por quadro (`EASE`). Na 4.40 a dobra do braço da cotovelada passou a acompanhar o
+  caminho inteiro do golpe (`Motion.arm`, `folded`): o pico caiu de 35 para 21 cm e os saltos, de 24 para 18 por luta.
+  O que sobra é do começo e do fim do lance, quando o braço troca da pegada para o golpe e volta.
 - **Joelhada na cabeça e na coxa em pé**: fica a uns 10 cm do alvo (um caso de cada em 52 minutos). A coxa não alcança;
   o quadril teria de entrar junto.
 - De joelhos, o tornozelo fica rente à lona e o pé passa um pouco da linha da canela.
@@ -357,3 +359,22 @@ cima alcança.
   ombro cede até 0,149 de cabeça e o antebraço acompanha dobrado, do mesmo tamanho. Depois da batida solta, como o soco.
 
 Depois: mediana de 0 cm, pior décimo a 1 cm, nenhuma no ar.
+
+## A meia-volta de quem vence
+
+No nocaute em pé o palco vira o vencedor de frente para trás (`Rig2D.dir` troca de sinal) num quadro só. Na vista 3D o
+corpo girava 178° de uma vez: os punhos andavam 82 cm e um joelho 64 cm naquele quadro, ao vivo e nas três tomadas da
+reprise. Na câmera lenta a reprise ainda misturava a pose de antes com a de depois, e os braços encolhiam até 29%.
+
+- `Steady.settle`: quando o sinal de `dir` troca com o atleta de pé, a pose nova vale, mas aparece girada de volta e
+  desfaz o giro em `TURN_S` (0,45 s), em torno do eixo de pé que passa pela bacia. O que o passo guardava do quadro
+  anterior gira junto (`_turned_state`) e cada ponto segue de onde estava (`swapped`), porque na virada os braços e
+  as pernas trocam de lado. No quadro da virada nenhum ponto anda mais de 5 cm.
+- A cabeça acompanha o peito quando ele gira mais de 15 a 40 graus em relação à pose do lance (`Steady._apply`).
+- Na fita da reprise a meia-volta vai como ângulo (índice `COUNT + 4`), aplicada por último em `Steady.play`. Somada
+  ponto a ponto, qualquer diferença entre a pose da reprise e a da luta esticava os antebraços.
+- `FightStage2D` (reprise): entre dois quadros em que o atleta virou, a fita de captura dele não se mistura.
+
+Medido na luta s25 (jiu-jitsu x kickboxing, nocaute técnico em pé): ao vivo, de 1 salto e 1 estalo de bacia para
+nenhum; na reprise, osso esticado de 40 para 21 quadros, saltos de 5 para 2 e estalos de 9 para 6. O que sobra na
+reprise é da troca de tomada.
