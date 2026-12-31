@@ -5793,5 +5793,19 @@
 	"Nenhuma compra encontrada nesta conta da Google Play.": "Aucun achat trouvé sur ce compte Google Play.",
 	"A Google Play não aceita compras neste aparelho ou nesta conta.": "Google Play n'accepte pas les achats sur cet appareil ou ce compte.",
 	"A compra não está disponível no momento.": "L'achat n'est pas disponible pour le moment.",
-	"Não foi possível concluir a compra (código %d).": "L'achat n'a pas pu aboutir (code %d)."
+	"Não foi possível concluir a compra (código %d).": "L'achat n'a pas pu aboutir (code %d).",
+	"Cumprida %s": "Atteint %s",
+	"Fecha no fim do ano": "Compte en fin d'année",
+	"+%d de reputação": "+%d de réputation",
+	"+%d de apoio": "+%d de soutien",
+	"+%d de prestígio": "+%d de prestige",
+	"+%d de confiança": "+%d de confiance",
+	"Camp: %d de %d semanas": "Camp : %d sur %d semaines",
+	"Fuso: %s h": "Décalage : %s h",
+	"Fama +%d%%": "Notoriété +%d%%",
+	"Fama -%d%%": "Notoriété -%d%%",
+	"Chance": "Chances",
+	"Recusar a proposta?": "Refuser la proposition ?",
+	"%s vs %s sai da mesa e não volta.": "%s vs %s quitte la table pour de bon.",
+	"Recusar todas as propostas?": "Refuser toutes les propositions ?"
 }

@@ -185,10 +185,12 @@ static func buttons(w: GameWorld, m: Dictionary, on_change: Callable) -> Array:
 		if o.is_empty():
 			return out
 		out.append({"text": "Recusar", "style": "GhostButton", "cb": func():
-			w.offers.erase(o)
-			GameManager.save_now()
-			UIManager.toast("Proposta recusada.")
-			on_change.call()})
+			# Recusar não tem volta: pede um segundo toque (4.29).
+			UIManager.confirm("Recusar a proposta?", String(m["t"]), "Recusar", func():
+				w.offers.erase(o)
+				GameManager.save_now()
+				UIManager.toast("Proposta recusada.")
+				on_change.call(), true)})
 		out.append({"text": "Detalhes", "style": "GhostButton", "cb": func(): run(w, m, on_change)})
 		out.append({"text": "Aceitar", "style": "PrimaryButton", "cb": func():
 			var f := w.fighter(int(o["fighter"]))
@@ -207,11 +209,12 @@ static func buttons(w: GameWorld, m: Dictionary, on_change: Callable) -> Array:
 		if lot.is_empty():
 			return out
 		out.append({"text": "Recusar todas", "style": "GhostButton", "cb": func():
-			for o: Dictionary in lot:
-				w.offers.erase(o)
-			GameManager.save_now()
-			UIManager.toast("Propostas recusadas.")
-			on_change.call()})
+			UIManager.confirm("Recusar todas as propostas?", String(m["t"]), "Recusar todas", func():
+				for o: Dictionary in lot:
+					w.offers.erase(o)
+				GameManager.save_now()
+				UIManager.toast("Propostas recusadas.")
+				on_change.call(), true)})
 		out.append({"text": "Comparar", "style": "PrimaryButton", "cb": func(): run(w, m, on_change)})
 		return out
 	if act == "renew":

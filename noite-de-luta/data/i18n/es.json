@@ -17484,5 +17484,19 @@
 	"Zebra do ano: %s.": "Sorpresa del año: %s.",
 	"Rivalidade do ano: %s.": "Rivalidad del año: %s.",
 	"Evento do ano: %s.": "Evento del año: %s.",
-	"Academia do ano: %s.": "Gimnasio del año: %s."
+	"Academia do ano: %s.": "Gimnasio del año: %s.",
+	"Cumprida %s": "Cumplida %s",
+	"Fecha no fim do ano": "Cuenta a fin de año",
+	"+%d de reputação": "+%d de reputación",
+	"+%d de apoio": "+%d de apoyo",
+	"+%d de prestígio": "+%d de prestigio",
+	"+%d de confiança": "+%d de confianza",
+	"Camp: %d de %d semanas": "Camp: %d de %d semanas",
+	"Fuso: %s h": "Huso: %s h",
+	"Fama +%d%%": "Fama +%d%%",
+	"Fama -%d%%": "Fama -%d%%",
+	"Chance": "Opción",
+	"Recusar a proposta?": "¿Rechazar la propuesta?",
+	"%s vs %s sai da mesa e não volta.": "%s vs %s sale de la mesa y no vuelve.",
+	"Recusar todas as propostas?": "¿Rechazar todas las propuestas?"
 }

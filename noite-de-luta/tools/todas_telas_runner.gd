@@ -1,21 +1,26 @@
 extends Node
-## Uma captura (a primeira dobra) de cada tela do jogo: sem carreira, empresário e presidente.
+## Uma captura (a primeira dobra) de cada tela do jogo: sem carreira, empresário, presidente e atleta.
 ## Serve de inventário para rever a interface inteira e de "antes e depois" de uma leva de
 ## mudanças. Grava também `lista.txt` com as telas que abriram e as que não abriram.
 ## xvfb-run -a -s "-screen 0 1400x1400x24" godot --path . --resolution 390x844 \
-##   --script res://tools/design_shots.gd -- --runner=todas_telas_runner --out=PASTA [--so=menu|empresario|presidente]
+##   --script res://tools/design_shots.gd -- --runner=todas_telas_runner --out=PASTA [--so=menu|empresario|presidente|atleta] [--telas=emp_offer,emp_season]
+
+const AthleteCareer := preload("res://scripts/systems/athlete_career.gd")
 
 var out_dir := "user://shots"
 var prefix := ""
 var _log: Array = []
 var _n := 0
 var _only := ""
+var _pick := PackedStringArray()
 
 
 func _ready() -> void:
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--so="):
 			_only = a.substr(5)
+		if a.begins_with("--telas="):
+			_pick = a.substr(8).split(",", false)
 	_run()
 
 
@@ -42,6 +47,8 @@ func _shot(name: String) -> void:
 ## Abre a tela por cima do Início (ou do menu) e fotografa. Tela que não abre entra na lista.
 func _open(group: String, name: String, params: Dictionary = {}, label: String = "") -> void:
 	var tag := "%s_%s" % [group, label if label != "" else name]
+	if not _pick.is_empty() and tag not in _pick:
+		return
 	if not UIManager.SCREENS.has(name):
 		_log.append("%s\tnão existe" % tag)
 		return
@@ -60,6 +67,8 @@ func _open(group: String, name: String, params: Dictionary = {}, label: String =
 
 
 func _area(group: String, name: String) -> void:
+	if not _pick.is_empty() and ("%s_area_%s" % [group, name]) not in _pick:
+		return
 	UIManager.close_all_modals()
 	if name == "hub":
 		UIManager.goto("hub")
@@ -82,6 +91,8 @@ func _run() -> void:
 		await _manager()
 	if _only == "" or _only == "presidente":
 		await _president()
+	if _only == "" or _only == "atleta":
+		await _athlete()
 	var f := FileAccess.open(out_dir + "/" + prefix + "lista.txt", FileAccess.WRITE)
 	if f != null:
 		f.store_string("\n".join(_log) + "\n")
@@ -148,8 +159,40 @@ func _manager() -> void:
 		await _open("emp", "event", {"id": next.id})
 	for s: String in ["inbox", "secoes", "season", "titles", "results", "legacy", "combate", "competicao", "circuito", "history",
 			"records", "academias", "talentos", "ufc_roster", "elencos", "business", "assistant", "gym_logo", "scout", "highlights",
-			"tv_specials", "hub_world", "projects", "settings", "career_editor", "replay", "gala", "challenge", "offer_set"]:
+			"tv_specials", "hub_world", "projects", "settings", "career_editor", "gala"]:
 		await _open("emp", s)
+	# Telas que só abrem com um alvo: o desafio a um ranqueado da categoria e os caminhos de luta.
+	var rival: Fighter = null
+	for f: Fighter in w.fighters.values():
+		if f.division == me.division and f.team_id != w.user_team_id and not f.retired and f.stage(y, m) == "profissional":
+			if rival == null or f.level() > rival.level():
+				rival = f
+	if rival != null:
+		await _open("emp", "challenge", {"target": rival.id})
+	for o: Dictionary in w.offers:
+		if int(o.get("set", -1)) >= 0:
+			await _open("emp", "offer_set", {"set": int(o["set"])})
+			break
+	GameManager.close_career()
+	GameManager.delete_save()
+
+
+func _athlete() -> void:
+	var w := WorldGenerator.generate(2027)
+	var y := w.year()
+	var m := w.month()
+	var pros: Array = w.fighters.values().filter(func(f: Fighter) -> bool: return f.team_id < 0 and not f.retired and f.stage(y, m) == "profissional")
+	pros.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.level() > b.level())
+	if pros.is_empty() or not AthleteCareer.begin(w, pros[3]):
+		_log.append("atl\tnão criou a carreira")
+		return
+	GameManager.start_career(w)
+	for i in 3:
+		Career.advance_week(w)
+	for a: String in ["hub", "athlete_train", "rankings", "athlete_offers", "athlete_history"]:
+		await _area("atl", a)
+	for s: String in ["athlete_office", "inbox", "secoes", "season", "settings"]:
+		await _open("atl", s)
 	GameManager.close_career()
 	GameManager.delete_save()
 
@@ -166,7 +209,8 @@ func _president() -> void:
 		await _open("pres", "org_event", {"id": (up[0] as FightEvent).id})
 		await _open("pres", "book", {"event": (up[0] as FightEvent).id})
 		await _open("pres", "night", {"id": (up[0] as FightEvent).id})
-	for s: String in ["venue", "tv", "inbox", "secoes", "season", "combate", "elencos", "ufc_roster", "settings"]:
+		await _open("pres", "venue", {"id": (up[0] as FightEvent).id})
+	for s: String in ["tv", "inbox", "secoes", "season", "combate", "elencos", "ufc_roster", "settings"]:
 		await _open("pres", s)
 	GameManager.close_career()
 	GameManager.delete_save()

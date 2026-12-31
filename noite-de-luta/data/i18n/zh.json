@@ -5793,5 +5793,19 @@
 	"Nenhuma compra encontrada nesta conta da Google Play.": "此 Google Play 帐号没有购买记录。",
 	"A Google Play não aceita compras neste aparelho ou nesta conta.": "Google Play 不接受此设备或帐号的购买。",
 	"A compra não está disponível no momento.": "目前无法购买。",
-	"Não foi possível concluir a compra (código %d).": "购买未能完成（代码 %d）。"
+	"Não foi possível concluir a compra (código %d).": "购买未能完成（代码 %d）。",
+	"Cumprida %s": "%s完成",
+	"Fecha no fim do ano": "年底结算",
+	"+%d de reputação": "+%d 声望",
+	"+%d de apoio": "+%d 支持",
+	"+%d de prestígio": "+%d 威望",
+	"+%d de confiança": "+%d 信任",
+	"Camp: %d de %d semanas": "备战：%d/%d 周",
+	"Fuso: %s h": "时差：%s 小时",
+	"Fama +%d%%": "名气 +%d%%",
+	"Fama -%d%%": "名气 -%d%%",
+	"Chance": "胜率",
+	"Recusar a proposta?": "拒绝这份邀约？",
+	"%s vs %s sai da mesa e não volta.": "%s vs %s 将被撤下，不会再来。",
+	"Recusar todas as propostas?": "拒绝全部邀约？"
 }
