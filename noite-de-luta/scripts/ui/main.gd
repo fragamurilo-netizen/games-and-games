@@ -43,6 +43,7 @@ const MOBILE_PORTRAIT_LAYERS := 60
 
 
 func _ready() -> void:
+	BootClock.mark("raiz")
 	UIColors.set_dark(false)
 	UIManager.register_main(self)
 	_lp_wanted = OS.low_processor_usage_mode
@@ -98,6 +99,8 @@ func _ready() -> void:
 	UIKit.install_switches()
 	(func(): UfcArt.warm()).call_deferred()
 	UIManager.goto("menu")
+	BootClock.mark("menu montado")
+	BootClock.after_first_frame(self)
 
 
 ## A noite atrás das telas: o clarão do refletor no alto e um resto de vermelho e de azul nos
