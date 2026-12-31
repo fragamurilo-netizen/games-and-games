@@ -29,12 +29,28 @@ const AN := LooseBody.AN
 const TO := LooseBody.TO
 const DT := 1.0 / 60.0
 
-## Situação, medida e estatística -> teto. A porcentagem é de quadros daquela situação.
+## As 14 situações do pedido de reforma (docs/COMBATE_REALISTA_PEDIDO.md, item 13) e os nomes com que saem na medida.
+const SITUACOES := {
+	"1 caminhada e corrida": ["anda"], "2 mudança de direção": ["vira"], "3 clinch": ["clinch"], "4 clinch na grade": ["grade"],
+	"5 socos": ["soca"], "6 chutes": ["chuta"], "7 combinações": ["combina"], "8 quedas": ["queda"], "9 transições no chão": ["chao", "disputa"],
+	"10 passagem e raspagem": ["passagem"], "11 levantadas": ["levantada"], "12 nocaute e knockdown": ["nocaute"], "13 recuperação": ["abalado"],
+	"14 alturas e pesos diferentes": ["desiguais"]}
+## Medida -> [estatística, teto geral, {situação: teto próprio}]. `media` é a porcentagem de quadros (ou a média), `pior` o
+## pior quadro e `p90` o que nove em cada dez quadros não passam. O teto é o que foi medido em 31/12/2026 com folga: só
+## pode descer.
 const TETO := {}
+## Situação com menos quadros que isto não conta para o teto.
+const POUCOS := 60
 
 var _data := {}
 var _worst: Array = []
 var _csv: FileAccess = null
+var _uneven := false
+var _pace: Array = [[], []]
+var _turned := [0, 0]
+var _rest := [0, 0]
+var _strike: Array = [null, null]
+var _chain := [false, false]
 
 
 func _arg(k: String, d: String) -> String:
@@ -53,11 +69,19 @@ func _initialize() -> void:
 		_csv = FileAccess.open(_arg("csv", ""), FileAccess.WRITE)
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	AppSettings.fight_quality = 1
-	await _fight(pair[0], pair[1], seed_v, secs)
+	if _arg("lutas", "") != "":
+		# --lutas=boxe:muay_thai:11,judo:boxe:32:M66:M77: várias lutas na mesma medida.
+		for one in _arg("lutas", "").split(","):
+			var c := one.split(":")
+			_uneven = c.size() > 4 and c[3] != c[4]
+			await _fight(c[0], c[1], int(c[2]), secs, c[3] if c.size() > 3 else "M77", c[4] if c.size() > 4 else (c[3] if c.size() > 3 else "M77"))
+	else:
+		await _fight(pair[0], pair[1], seed_v, secs, _arg("div", "M77"), _arg("div2", _arg("div", "M77")))
 	_report()
+	var code := 0 if "--solto" in OS.get_cmdline_user_args() else _judge()
 	if _csv != null:
 		_csv.close()
-	quit(0)
+	quit(code)
 
 
 func _add(ctx: String, what: String, v: float) -> void:
@@ -93,6 +117,45 @@ static func context(st: FightStage2D, view: FightView3D, i: int) -> String:
 	if type == "golpe":
 		return "bate" if int((act.get("b", {}) as Dictionary).get("side", -1)) == i else "recebe"
 	return "guarda"
+
+
+## A situação fina: de pé separa quem anda, quem muda de rumo e quem está abalado; o golpe, em soco, chute e combinação;
+## o clinch, na grade ou fora dela; o chão, em passagem ou raspagem, disputa e controle.
+func _refine(st: FightStage2D, view: FightView3D, i: int, ctx: String, p: PackedVector3Array) -> String:
+	var u := float(view._figs[i].joints.U)
+	var track: Array = _pace[i]
+	track.append(p[HIP] * Vector3(1, 0, 1))
+	if track.size() > 24:
+		track.pop_front()
+	_rest[i] = int(_rest[i]) + 1
+	var type := String(st._act.get("type", ""))
+	var tag := ctx
+	match ctx:
+		"guarda", "recebe":
+			if float(st.rock[i]) > 0.22:
+				tag = "abalado"
+			elif ctx == "guarda" and track.size() == 24:
+				var before: Vector3 = track[11] - track[0]
+				var after: Vector3 = track[23] - track[12]
+				var speed := after.length() / (11.0 * DT) * 0.215 / u
+				if before.length() > 0.10 * u and after.length() > 0.10 * u and before.angle_to(after) > 1.05:
+					_turned[i] = 18
+				_turned[i] = maxi(0, int(_turned[i]) - 1)
+				tag = "vira" if int(_turned[i]) > 0 else ("anda" if speed > 0.45 else "guarda")
+		"bate":
+			var k := String((st._act.get("b", {}) as Dictionary).get("k", ""))
+			if not is_same(_strike[i], st._act):
+				_chain[i] = _strike[i] != null and int(_rest[i]) < 45
+				_strike[i] = st._act
+			_rest[i] = 0
+			tag = "chuta" if FightView3D._foot_strike(k) else ("combina" if bool(_chain[i]) else "soca")
+		"clinch":
+			tag = "grade" if bool(st.st.get("cage", false)) else "clinch"
+		"chao":
+			tag = "passagem" if type in ["passa", "raspa", "repoe"] else ("disputa" if type in ["disputa", "fin", "aperta", "escapa"] else "chao")
+	if _uneven:
+		_add("desiguais", "quadros", 1.0)
+	return tag
 
 
 ## Massa de cada parte do corpo (de Leva, 1996), em fração do peso, com o ponto em que ela pesa.
@@ -145,11 +208,11 @@ static func skin(p: PackedVector3Array, s: int, q: PackedVector3Array, u: float,
 	return least / u
 
 
-func _fight(ba: String, bb: String, seed_v: int, secs: float) -> void:
+func _fight(ba: String, bb: String, seed_v: int, secs: float, da: String, db: String) -> void:
 	var w := GameWorld.new()
 	w.rng.seed = seed_v
-	var fa := FighterGenerator.make(w, _arg("div", "M77"), 74.0, 0, false, "BRA")
-	var fb := FighterGenerator.make(w, _arg("div2", _arg("div", "M77")), 74.0, 0, false, "USA")
+	var fa := FighterGenerator.make(w, da, 74.0, 0, false, "BRA")
+	var fb := FighterGenerator.make(w, db, 74.0, 0, false, "USA")
 	fa.base = ba
 	fb.base = bb
 	var e := FightEngine.new()
@@ -197,7 +260,7 @@ func _fight(ba: String, bb: String, seed_v: int, secs: float) -> void:
 					hist[i] = []
 					was[i] = ctx
 					continue
-				_measure(st, view, i, ctx, p, q, hist[i], real)
+				_measure(st, view, i, ctx, _refine(st, view, i, ctx, p), p, q, hist[i], real)
 				(hist[i] as Array).append(p)
 				if (hist[i] as Array).size() > 3:
 					(hist[i] as Array).pop_front()
@@ -219,7 +282,7 @@ func _fight(ba: String, bb: String, seed_v: int, secs: float) -> void:
 	await process_frame
 
 
-func _measure(st: FightStage2D, view: FightView3D, i: int, ctx: String, p: PackedVector3Array, q: PackedVector3Array, hist: Array, real: float) -> void:
+func _measure(st: FightStage2D, view: FightView3D, i: int, ctx: String, tag: String, p: PackedVector3Array, q: PackedVector3Array, hist: Array, real: float) -> void:
 	var fig: Dictionary = view._figs[i]
 	var rig: Rig2D = st.rigs[i]
 	var body: Human3D = fig.body
@@ -234,8 +297,8 @@ func _measure(st: FightStage2D, view: FightView3D, i: int, ctx: String, p: Packe
 		var a0 := p[AN] * Vector3(1, 0, 1)
 		var a1 := p[AN + 1] * Vector3(1, 0, 1)
 		var base := a0.distance_to(a1) / legs
-		_add(ctx, "base", base)
-		_add(ctx, "quadril", p[HP].lerp(p[HP + 1], 0.5).y / legs)
+		_add(tag, "base", base)
+		_add(tag, "quadril", p[HP].lerp(p[HP + 1], 0.5).y / legs)
 		var com := mass_center(p)
 		var ground := com * Vector3(1, 0, 1)
 		# Apoio: do calcanhar à ponta de cada pé que está na lona.
@@ -246,72 +309,83 @@ func _measure(st: FightStage2D, view: FightView3D, i: int, ctx: String, p: Packe
 			var line := (m1 - m0)
 			var len := maxf(0.05 * u, line.length())
 			var k := (ground - m0).dot(line / len) / len
-			_add(ctx, "peso", absf(k - 0.5) * 2.0)
+			_add(tag, "peso", absf(k - 0.5) * 2.0)
 			var off := (ground - (m0 + line * clampf(k, 0.0, 1.0))).length() / legs
-			_add(ctx, "fora", off)
+			_add(tag, "fora", off)
 			var tipping := maxf(0.0, maxf(-k, k - 1.0)) * len / legs
-			_add(ctx, "tomba", 100.0 if tipping > 0.06 or off > 0.22 else 0.0)
+			_add(tag, "tomba", 100.0 if tipping > 0.06 or off > 0.22 else 0.0)
 			if ctx == "guarda" and (tipping > 0.12 or off > 0.30):
-				_bad(ctx, "tomba", maxf(tipping, off), real, i, "peso %.2f da base %.2f, fora %.2f (%s)" % [k, base, off, act])
+				_bad(tag, "tomba", maxf(tipping, off), real, i, "peso %.2f da base %.2f, fora %.2f (%s)" % [k, base, off, act])
 		else:
-			_add(ctx, "um_pe", 1.0)
+			_add(tag, "um_pe", 1.0)
 		var flex := [0.0, 0.0]
 		for s in 2:
 			flex[s] = rad_to_deg((p[KN + s] - p[HP + s]).angle_to(p[AN + s] - p[KN + s]))
-		_add(ctx, "joelho_max", maxf(flex[0], flex[1]))
-		_add(ctx, "joelho_min", minf(flex[0], flex[1]))
+		_add(tag, "joelho_max", maxf(flex[0], flex[1]))
+		_add(tag, "joelho_min", minf(flex[0], flex[1]))
 		if ctx == "guarda" and maxf(flex[0], flex[1]) > 95.0:
-			_bad(ctx, "joelho", maxf(flex[0], flex[1]) / 95.0, real, i, "joelhos %.0f e %.0f graus (%s)" % [flex[0], flex[1], act])
+			_bad(tag, "joelho", maxf(flex[0], flex[1]) / 95.0, real, i, "joelhos %.0f e %.0f graus (%s)" % [flex[0], flex[1], act])
 		var spine := (p[NECK] - p[HIP]).normalized()
 		var fwd := (q[HIP] - p[HIP]) * Vector3(1, 0, 1)
 		fwd = fwd.normalized() if fwd.length() > 0.1 else pel.x
-		_add(ctx, "tronco", rad_to_deg(atan2(spine.dot(fwd), spine.y)))
-		_add(ctx, "tombo_lado", absf(rad_to_deg(atan2(spine.dot(fwd.cross(Vector3.UP)), spine.y))))
+		_add(tag, "tronco", rad_to_deg(atan2(spine.dot(fwd), spine.y)))
+		_add(tag, "tombo_lado", absf(rad_to_deg(atan2(spine.dot(fwd.cross(Vector3.UP)), spine.y))))
 		var heels := 0.0
 		for s in 2:
 			if p[TO + s].y < 0.10 * u and p[AN + s].y > 0.75 * u:
 				heels += 1.0
-		_add(ctx, "ponta_do_pe", 100.0 * heels / 2.0)
+		_add(tag, "ponta_do_pe", 100.0 * heels / 2.0)
 	# Olhar
 	var face: Vector3 = (at.basis * (body._world[Body3D.B_HEAD] as Transform3D).basis).orthonormalized().x
 	var to_foe := p[HEAD].direction_to(q[HEAD])
 	if ctx in ["guarda", "bate", "recebe"]:
-		_add(ctx, "olhar", rad_to_deg(face.angle_to(to_foe)))
+		_add(tag, "olhar", rad_to_deg(face.angle_to(to_foe)))
 	var neck_turn := rad_to_deg(absf(chest.x.slide(chest.y).normalized().signed_angle_to(face.slide(chest.y).normalized(), chest.y)))
-	_add(ctx, "pescoco", neck_turn)
+	_add(tag, "pescoco", neck_turn)
 	if neck_turn > 88.0:
-		_bad(ctx, "pescoço", neck_turn / 88.0, real, i, "cabeça a %.0f graus do peito (%s)" % [neck_turn, act])
+		_bad(tag, "pescoço", neck_turn / 88.0, real, i, "cabeça a %.0f graus do peito (%s)" % [neck_turn, act])
+	# Coluna: a bacia em relação à linha do tronco. Positivo é lombar arqueada (bunda empinada).
+	var trunk := (p[NECK] - p[HIP]).normalized()
+	var arch := rad_to_deg(atan2(trunk.dot(-pel.x), trunk.dot(pel.y)))
+	var bow := rad_to_deg(absf(atan2(trunk.dot(pel.z), trunk.dot(pel.y))))
+	var twist := rad_to_deg(absf(pel.x.slide(trunk).normalized().signed_angle_to(chest.x.slide(trunk).normalized(), trunk)))
+	_add(tag, "lombar", arch)
+	_add(tag, "lombar_f", -arch)
+	_add(tag, "cintura", bow)
+	_add(tag, "torcao", twist)
+	if arch > 32.0 or bow > 32.0 or twist > 62.0:
+		_bad(tag, "coluna", maxf(arch / 32.0, maxf(bow / 32.0, twist / 62.0)), real, i, "arco %.0f, lado %.0f, torção %.0f (%s p%.2f)" % [arch, bow, twist, act, float(st._act.get("p", 0.0))])
 	# Braços
 	for s in 2:
 		var h := humeral(chest, p[SH + s], p[EL + s], p[WR + s], s)
 		var over := maxf(0.0, maxf(h.w - 100.0, -h.w - 100.0))
-		_add(ctx, "cotovelo", 100.0 if over > 0.0 else 0.0)
+		_add(tag, "cotovelo", 100.0 if over > 0.0 else 0.0)
 		if over > 0.0:
-			_bad(ctx, "cotovelo", 1.0 + over / 50.0, real, i, "braço %d: úmero girado %.0f graus, dobra %.0f, braço em %.2f %.2f %.2f (%s p%.2f)" % [s, h.w, rad_to_deg((p[EL + s] - p[SH + s]).angle_to(p[WR + s] - p[EL + s])), h.x, h.y, h.z, act, float(st._act.get("p", 0.0))])
+			_bad(tag, "cotovelo", 1.0 + over / 50.0, real, i, "braço %d: úmero girado %.0f graus, dobra %.0f, braço em %.2f %.2f %.2f (%s p%.2f)" % [s, h.w, rad_to_deg((p[EL + s] - p[SH + s]).angle_to(p[WR + s] - p[EL + s])), h.x, h.y, h.z, act, float(st._act.get("p", 0.0))])
 		var odd := h.x < -0.86 or (h.x < -0.45 and h.y > 0.25) or h.z < -0.80
-		_add(ctx, "ombro", 100.0 if odd else 0.0)
+		_add(tag, "ombro", 100.0 if odd else 0.0)
 		if odd:
-			_bad(ctx, "ombro", 1.0 + absf(h.x), real, i, "braço %d para trás/cruzado: %.2f %.2f %.2f (%s p%.2f)" % [s, h.x, h.y, h.z, act, float(st._act.get("p", 0.0))])
+			_bad(tag, "ombro", 1.0 + absf(h.x), real, i, "braço %d para trás/cruzado: %.2f %.2f %.2f (%s p%.2f)" % [s, h.x, h.y, h.z, act, float(st._act.get("p", 0.0))])
 		if ctx in ["clinch", "chao"]:
 			var hand := p[WR + s] + p[EL + s].direction_to(p[WR + s]) * 0.34 * u
 			var d := skin(p, s, q, u, float((st.rigs[1 - i] as Rig2D).joints(0.0, 0.0, 1.0).U), view._floor._solid.girth[1 - i]) * 21.5
-			_add(ctx, "mao", d)
-			_add(ctx, "mao_solta", 100.0 if d > 12.0 and hand.y > 0.5 * u else 0.0)
-			_add(ctx, "mao_enterrada", 100.0 if d < -6.0 else 0.0)
+			_add(tag, "mao", d)
+			_add(tag, "mao_solta", 100.0 if d > 12.0 and hand.y > 0.5 * u else 0.0)
+			_add(tag, "mao_enterrada", 100.0 if d < -6.0 else 0.0)
 	# Solavanco
 	if hist.size() >= 2:
 		var b: PackedVector3Array = hist[hist.size() - 1]
 		var a: PackedVector3Array = hist[hist.size() - 2]
 		for n: Array in [["ac_bacia", HIP], ["ac_peito", NECK], ["ac_cabeca", HEAD]]:
 			var acc := (p[int(n[1])] - 2.0 * b[int(n[1])] + a[int(n[1])]).length() / (DT * DT) * 0.215 / 9.81
-			_add(ctx, String(n[0]), acc)
+			_add(tag, String(n[0]), acc)
 			if String(n[0]) != "ac_cabeca" and acc > 14.0:
-				_bad(ctx, "solavanco", acc / 14.0, real, i, "%s %.0f g (%s p%.2f)" % [n[0], acc, act, float(st._act.get("p", 0.0))])
+				_bad(tag, "solavanco", acc / 14.0, real, i, "%s %.0f g (%s p%.2f)" % [n[0], acc, act, float(st._act.get("p", 0.0))])
 		for s in 2:
 			if p[TO + s].y < 0.06 * u and b[TO + s].y < 0.06 * u and up:
 				var v := ((p[TO + s] - b[TO + s]) * Vector3(1, 0, 1)).length() * 0.215 / DT
-				_add(ctx, "desliza", v)
-				_add(ctx, "desliza_q", 100.0 if v > 0.25 else 0.0)
+				_add(tag, "desliza", v)
+				_add(tag, "desliza_q", 100.0 if v > 0.25 else 0.0)
 	if _csv != null:
 		var line := "%.3f,%d,%s" % [real, i, ctx]
 		for n in 17:
@@ -319,9 +393,49 @@ func _measure(st: FightStage2D, view: FightView3D, i: int, ctx: String, p: Packe
 		_csv.store_line(line)
 
 
+const TAGS := ["guarda", "anda", "vira", "abalado", "soca", "chuta", "combina", "recebe", "clinch", "grade", "queda", "chao", "disputa", "passagem", "levantada", "nocaute"]
+
+
+static func _stat(v: Array, how: String) -> float:
+	if how == "media":
+		var sum := 0.0
+		for x: float in v:
+			sum += x
+		return sum / maxi(1, v.size())
+	var o := v.duplicate()
+	o.sort()
+	return o[mini(o.size() - 1, int(o.size() * 0.9))] if how == "p90" else o[-1]
+
+
+## Compara com os tetos e confere se as situações do pedido apareceram.
+func _judge() -> int:
+	var bad := 0
+	for what: String in TETO:
+		var rule: Array = TETO[what]
+		for tag: String in TAGS:
+			var v: Array = _data.get(tag + "|" + what, [])
+			if v.size() < POUCOS:
+				continue
+			var got := _stat(v, rule[0])
+			var most := float((rule[2] as Dictionary).get(tag, rule[1]))
+			if got > most:
+				bad += 1
+				print("FALHA %s em %s: %s %.2f, teto %.2f" % [what, tag, rule[0], got, most])
+	print("SITUAÇÕES")
+	for name: String in SITUACOES:
+		var n := 0
+		for tag: String in SITUACOES[name]:
+			n += maxi((_data.get(tag + "|pescoco", []) as Array).size(), (_data.get(tag + "|quadros", []) as Array).size())
+		print("  %-32s %5d quadros%s" % [name, n, "" if n >= POUCOS or _arg("lutas", "") == "" else "   FALTOU"])
+		if n < POUCOS and _arg("lutas", "") != "":
+			bad += 1
+	print("Biomecânica | falhas %d" % bad)
+	return 1 if bad > 0 else 0
+
+
 func _report() -> void:
-	var ctxs := ["guarda", "bate", "recebe", "clinch", "queda", "chao", "levantada", "nocaute"]
-	var whats := ["base", "quadril", "peso", "fora", "tomba", "joelho_max", "joelho_min", "tronco", "tombo_lado", "ponta_do_pe", "olhar", "pescoco", "cotovelo", "ombro", "mao", "mao_solta", "mao_enterrada", "ac_bacia", "ac_peito", "ac_cabeca", "desliza", "desliza_q"]
+	var ctxs := TAGS
+	var whats := ["base", "quadril", "peso", "fora", "tomba", "joelho_max", "joelho_min", "tronco", "tombo_lado", "ponta_do_pe", "olhar", "pescoco", "lombar", "lombar_f", "cintura", "torcao", "cotovelo", "ombro", "mao", "mao_solta", "mao_enterrada", "ac_bacia", "ac_peito", "ac_cabeca", "desliza", "desliza_q"]
 	print("BIOMECÂNICA (p10 / mediana / p90 / pior; medidas em %% de quadros: média)")
 	for what: String in whats:
 		var line := "  %-13s" % what

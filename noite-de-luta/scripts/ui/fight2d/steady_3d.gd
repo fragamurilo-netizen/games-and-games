@@ -364,6 +364,10 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 			if over > 0.0:
 				qp_s = Quaternion(low.y, signf(twist) * over * 0.6) * qp_s
 				qc_s = Quaternion(low.y, -signf(twist) * over * 0.4) * qc_s
+	var qp_keep := qp_s
+	if upright and Biomech.on:
+		var hit := 0.0 if motion == null else clampf(maxf(motion.windup, maxf(motion.travel, maxf(motion.contact, motion.recoil))) * 1.6, 0.0, 1.0)
+		qp_s = Biomech.hips(Basis(qp_s), Basis(qc_s), back.basis * out[HIP].direction_to(out[NECK]), hit).get_rotation_quaternion()
 	var pelvis := to_world.basis * Basis(qp)
 	var chest := to_world.basis * Basis(qc)
 	var soles: Array[Vector3] = [raw[TO] - raw[AN], raw[TO + 1] - raw[AN + 1]]
@@ -559,7 +563,7 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 	if absf(angle) < 0.002:
 		angle = 0.0
 		spin = 0.0
-	f.steady = {"tick": tick, "raw": raw, "pace": pace, "off": off, "qp": qp_s, "qc": qc_s, "poles": poles, "feet": feet, "heels": heels, "dir": rig.dir, "spin": spin, "spin_t": spin_t, "pins": pins, "lean": lean, "pulls": pulls}
+	f.steady = {"tick": tick, "raw": raw, "pace": pace, "off": off, "qp": qp_keep, "qc": qc_s, "poles": poles, "feet": feet, "heels": heels, "dir": rig.dir, "spin": spin, "spin_t": spin_t, "pins": pins, "lean": lean, "pulls": pulls}
 	var moved := angle != 0.0 or qp_s.angle_to(qp) > 0.002 or qc_s.angle_to(qc) > 0.002
 	if not moved:
 		for n in LooseBody.COUNT:
