@@ -243,8 +243,9 @@ func _draw() -> void:
 	# A liga espelhada tem marca própria, separada do cache de imagens oficiais.
 	if team != null and team.is_ufc and MirrorWorld.active():
 		var mark := MirrorMarks.texture("ufc", "escuro")
-		draw_rect(r, Color("#07172F"))
-		draw_rect(Rect2(r.position.x, r.end.y - s * 0.06, s, s * 0.06), Color("#18D9D0"))
+		var sheet := MirrorMarks.mark("ufc")
+		draw_rect(r, Color(String(sheet.c1)))
+		draw_rect(Rect2(r.position.x, r.end.y - s * 0.06, s, s * 0.06), Color(String(sheet.c2)))
 		OrgMarks.draw_centered(self, mark, r.get_center(), s * 0.84 / OrgMarks.aspect(mark))
 		return
 	# O UFC do presidente (licenciado): a marca oficial branca no quadrado vermelho.
@@ -255,6 +256,12 @@ func _draw() -> void:
 		var tw := s * 0.82
 		var th := tw * float(lt.get_height()) / float(lt.get_width())
 		draw_texture_rect(lt, Rect2(r.get_center() - Vector2(tw, th) * 0.5, Vector2(tw, th)), false)
+		return
+	# Escudo que um pacote de mods trouxe para a academia.
+	var own := ModPacks.gym_logo(team)
+	if own != null:
+		var fit := own.get_size() * (s / maxf(own.get_width(), own.get_height()))
+		draw_texture_rect(own, Rect2(r.get_center() - fit * 0.5, fit), false)
 		return
 	var k := 2.0
 	if is_inside_tree():

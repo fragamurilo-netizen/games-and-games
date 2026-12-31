@@ -6,6 +6,19 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 274 de 31/12/2026 — CagePulse MMA 4.45.0 (versionCode 308) — Mods: criar no próprio jogo, instalar de tudo e organizar
+
+Pedido do dono: "torne o sistema de mods e customizaçao bem mais completo e facil pros jogadores" (a transmissão, da mesma mensagem, é outra frente). Uso e formato: [MODS.md](MODS.md), "A aba Mods".
+
+- **Criar** (`mod_editor_screen.gd`, `mod_builder.gd`): pacote montado no jogo, com nome, apelido, foto, visual, escudo, cores, lema e canal; lista colada, planilha e imagens em lote; exporta `.cagemod`. Atalho na ficha do atleta.
+- **Tutorial** (`mod_guide_screen.gd`): "Como criar um mod", pedido do dono, com exemplos nas três abas. Mudou o editor, mude o passo.
+- **Instalar** (`mod_packs.gd`, `mod_table.gd`): catálogo um por um, `.zip` comum sem manifesto, soltar o arquivo na janela do PC.
+- **Organizar:** ordem, nomes em comum, prévia, atualizar, ligar e desligar todos.
+- **Formato:** segue `CagePulse/pacote/1`, com campos novos opcionais. Pacote antigo continua abrindo. Versões do jogo anteriores a esta não leem academia com escudo ou cor.
+- **Save:** `lore.mods.cores` guarda as cores de antes; `vida.mod_look` guarda o visual de antes e uma marca. Se o visual mudou depois, o jogo entende que foi o jogador e não mexe. Campo que o jogo passar a pôr sozinho em `look` precisa entrar na exceção de `ModPacks._look_mark`, senão o atleta fica preso no visual do pacote.
+- **Provas:** `mod_builder_test.gd` (nova, nas duas edições), `mod_packs_test.gd` e `mods_shots_runner.gd`, que agora monta um pacote pelos botões.
+- **Não testado:** celular de verdade, APK, seletor de arquivos do Android e link do mod.io (a página ainda está em análise).
+
 ## Rodada 273 de 31/12/2026 — CagePulse MMA 4.44.0 (versionCode 307) — Biografia, linha do tempo nova e perfil reorganizado
 
 Pedido do dono: "Melhorar organização dos perfis dos lutadores + melhorar linha do tempo das carreiras de cada atleta + criar seção biografia que conta toda a carreira do atleta, lutas marcantes, momentos especiais, momentos que acharam que seria um grande, decepções e por aí vai. MUITO completo de verdade." Detalhe, regras e como conferir: [BIOGRAFIA.md](BIOGRAFIA.md).

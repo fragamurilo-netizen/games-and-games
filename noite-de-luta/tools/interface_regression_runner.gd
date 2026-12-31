@@ -60,6 +60,7 @@ func _ready() -> void:
 	_check(not AppSettings.world_real, "Fictício selecionado")
 	await _tap("Mods" if pc else "Dados")
 	await _tap("Abrir Mods")
+	await _tap("Instalados")
 	await _capture("pacotes")
 	_check(_action("Baixar Mundo Real") != null and _action("Instalar Mundo Real do arquivo") != null, "Instalação direta ou por arquivo")
 	UIManager.back()

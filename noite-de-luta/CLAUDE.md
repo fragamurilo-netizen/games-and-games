@@ -80,6 +80,13 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 4.45.0 (código 308)
+
+- Aba Mods em três partes (Explorar, Instalados, Criar) e editor de pacotes no jogo.
+  Regras e formato em [docs/MODS.md](docs/MODS.md). Mods só valem no mundo fictício.
+  Campo novo que o jogo escreva sozinho em `look` entra na exceção de
+  `ModPacks._look_mark`.
+
 ## O que entrou na 4.44.0 (código 307)
 
 Rodada 273 do HANDOFF. Biografia, linha do tempo e abas novas no perfil. Leia `docs/BIOGRAFIA.md` antes de mexer:
