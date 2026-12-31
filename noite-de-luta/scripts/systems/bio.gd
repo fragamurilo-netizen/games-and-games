@@ -1,11 +1,8 @@
 class_name Bio
 extends RefCounted
 ## A vida de cada lutador: de onde veio (cidade e região pela cultura), como começou, o que fazia
-## antes, o que o move, uma mania, o dom raro (quando tem) e a linha do tempo da carreira (das
-## lutas de antes do jogo e das de dentro). Os textos saem de `data/world/bio.json` e da semente
-## do lutador. A cronologia usa o cartel, a cidade e a semana de entrada no mundo.
-
-const Profile := preload("res://scripts/generation/generated_profile.gd")
+## antes, o que o move, uma mania e o dom raro (quando tem). Os textos saem de `data/world/bio.json`
+## e da semente do lutador. A carreira contada está em `Biography` e, ano a ano, em `CareerTimeline`.
 
 static var _doc: Dictionary = {}
 static var _region_of: Dictionary = {}
@@ -224,111 +221,3 @@ static func debut_age(w: GameWorld, f: Fighter) -> int:
 		wk = int((f.history[0] as Dictionary)["week"])
 	var dt := GameWorld.date_of(wk)
 	return f.age(int(dt["year"]), int(dt["month"]))
-
-
-## Os momentos da carreira, do mais antigo para o mais novo: [{week, year, title, text, tone}]
-## (tone: "gold" cinturão, "good", "bad", "").
-static func timeline(w: GameWorld, f: Fighter) -> Array:
-	var all: Array = PastFights.of(w, f).duplicate()
-	all.append_array(f.history)
-	var out: Array = []
-	var circuit := f.vida.has("circuito") and not RealWorld.is_real_fighter(f) and not History.is_pre_game(w, f)
-	if circuit:
-		var amateur := Profile.amateur_stage(f, all)
-		if not amateur.is_empty():
-			out.append(amateur)
-	# A vida fora do octógono (casamento, filho, faixa, a volta...) entra na mesma linha do tempo.
-	for e: Array in Vida.log_of(f):
-		out.append({"week": int(e[0]), "year": int(GameWorld.date_of(int(e[0]))["year"]), "title": String(e[2]), "text": String(e[3]), "tone": String(e[4])})
-	# As viradas da carreira (Fase) e o dia em que virou a sensação.
-	for e2: Array in Fase.arc(f).slice(maxi(0, Fase.arc(f).size() - 6)):
-		var k := String(e2[1])
-		out.append({"week": int(e2[0]), "year": int(GameWorld.date_of(int(e2[0]))["year"]), "title": Fase.name_of(f, k),
-			"text": Fase.cause_text(w, f, k, String(e2[2]), int(e2[4]) if e2.size() > 4 else -1), "tone": "good" if int(Fase.KINDS[k]["tone"]) > 0 else "bad"})
-	if f.vida.has("sens"):
-		var since := int(f.vida.sens.s)
-		out.append({"week": since, "year": int(GameWorld.date_of(since)["year"]), "title": "A sensação", "text": "O nome mais comentado da categoria.", "tone": "good"})
-	if all.is_empty():
-		return out
-	var add := func(h: Dictionary, title: String, text: String, tone: String) -> void:
-		out.append({"week": int(h["week"]), "year": int(GameWorld.date_of(int(h["week"]))["year"]), "title": title, "text": text, "tone": tone})
-	var how := func(h: Dictionary) -> String:
-		var t := String(h.get("detail", ""))
-		if not Bout.full_time(h):
-			t += ", %dº round" % int(h.get("round", 1))
-		return t
-	var first: Dictionary = all[0]
-	var tpl: String = {"V": "Vence %s por %s.", "D": "Perde para %s por %s.", "E": "Empata com %s por %s."}.get(String(first["res"]), "Enfrenta %s por %s.")
-	var ev := String(first.get("event", ""))
-	if ev != "":
-		tpl = tpl.trim_suffix(".") + " em %s."
-	add.call(first, "Estreia profissional", tpl % ([String(first["opp_name"]), how.call(first), ev] if ev != "" else [String(first["opp_name"]), how.call(first)]), "")
-	var streak := 0
-	var best := 0
-	var best_end := -1
-	var first_loss := false
-	var belts := 0
-	var top := -1
-	var top_w := -1
-	var international := -1
-	var opponent_country := ""
-	for i in all.size():
-		var h: Dictionary = all[i]
-		var res := String(h["res"])
-		if res == "V":
-			streak += 1
-			# Adversário de outro país não implica viagem para o exterior.
-			if circuit and international < 0 and int(h.get("tier", 0)) >= 1:
-				var nation := String(h.get("opp_nation", ""))
-				if nation == "":
-					var rival := w.fighter(int(h.get("opp", -1)))
-					if rival != null:
-						nation = rival.nation
-				if nation != "" and nation != f.nation:
-					opponent_country = nation
-					international = i
-			if streak > best:
-				best = streak
-				best_end = i
-			if bool(h.get("title", false)):
-				belts += 1
-				if belts == 1:
-					add.call(h, "Campe%s" % ("ã" if f.is_female() else "ão"), "Conquista o cinturão contra %s: %s. %s." % [String(h["opp_name"]), how.call(h), String(h.get("event", ""))], "gold")
-			elif i > 0 and h.has("opp_rec"):
-				var ow := int(String(h["opp_rec"]).split("-")[0])
-				if ow > top_w and int(h.get("tier", 0)) >= 1:
-					top_w = ow
-					top = i
-		else:
-			if res == "D":
-				if not first_loss and i >= 3:
-					add.call(h, "Primeira derrota", "Cai para %s: %s." % [String(h["opp_name"]), how.call(h)], "bad")
-				first_loss = true
-				if bool(h.get("dethroned", false)) or (bool(h.get("title", false)) and belts > 0):
-					add.call(h, "Perde o cinturão", "%s leva o título: %s." % [String(h["opp_name"]), how.call(h)], "bad")
-			streak = 0
-	# Defesa é vencer pelo cinturão já sendo o dono dele: outro cinturão ou a reconquista não contam.
-	if f.title_defenses > 0:
-		var last_def: Dictionary = {}
-		var held := false
-		for h: Dictionary in all:
-			if not bool(h.get("title", false)):
-				continue
-			if String(h["res"]) == "V" and held:
-				last_def = h
-			held = String(h["res"]) != "D"
-		if not last_def.is_empty():
-			add.call(last_def, Fmt.plural(f.title_defenses, "defesa de cinturão", "defesas de cinturão"), "A mais recente contra %s." % String(last_def["opp_name"]), "gold")
-	if top >= 0 and belts == 0:
-		var h2: Dictionary = all[top]
-		add.call(h2, "A maior vitória", "Bate %s (%s): %s." % [String(h2["opp_name"]), String(h2["opp_rec"]), how.call(h2)], "good")
-	if best >= 4:
-		add.call(all[best_end], "%d vitórias seguidas" % best, "A maior sequência da carreira.", "good")
-	if international > 0:
-		var win: Dictionary = all[international]
-		var week := int(win.week)
-		if not out.any(func(item: Dictionary) -> bool: return int(item.week) == week):
-			var text := "Supera %s (%s) por %s." % [win.opp_name, DataDB.nation_name(opponent_country), how.call(win)]
-			add.call(win, "Vitória no circuito internacional", text, "good")
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["week"]) < int(b["week"]))
-	return out

@@ -3,6 +3,7 @@ extends Node
 ## um atleta da própria equipe. Serve para comparar o antes e o depois do perfil.
 ## xvfb-run -a -s "-screen 0 1400x1400x24" godot --audio-driver Dummy --path . --resolution 390x844
 ##   --script res://tools/design_shots.gd -- --runner=perfil_runner --out=DIR [--nomes="Alex Pereira,Islam Makhachev"]
+##   [--abas=biografia,linha] [--paginas=2] [--save=carreira.json] [--equipe=0] [--escuro]
 
 var out_dir := "user://shots"
 var prefix := ""
@@ -50,7 +51,7 @@ func _pages(name: String) -> void:
 
 func _run() -> void:
 	var nomes := ["Alex Pereira"]
-	var abas := ["ficha", "tecnicas", "carreira", "treino", "contrato"]
+	var abas := ["ficha", "biografia", "linha", "carreira", "tecnicas", "treino", "contrato"]
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--nomes="):
 			nomes = Array(a.trim_prefix("--nomes=").split(","))
@@ -58,15 +59,27 @@ func _run() -> void:
 			abas = Array(a.trim_prefix("--abas=").split(","))
 		elif a.begins_with("--paginas="):
 			_max_pages = int(a.trim_prefix("--paginas="))
+	var saved := ""
+	var with_team := true
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--save="):
+			saved = a.trim_prefix("--save=")
+		elif a == "--equipe=0":
+			with_team = false
 	GameManager.delete_save()
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child(main)
 	await _frames(8)
-	RealWorld.pending = true
-	var w := Career.new_career("Equipe Nova Era", "", "BRA", "Recife", Color("#B3262E"), Color("#F1F0EC"), 250000.0, 2027)
-	GameManager.start_career(w)
-	for i in 2:
-		Career.advance_week(w, true)
+	var w: GameWorld
+	if saved != "":
+		w = GameWorld.from_dict(JSON.parse_string(FileAccess.get_file_as_string(saved)))
+		GameManager.start_career(w)
+	else:
+		RealWorld.pending = true
+		w = Career.new_career("Equipe Nova Era", "", "BRA", "Recife", Color("#B3262E"), Color("#F1F0EC"), 250000.0, 2027)
+		GameManager.start_career(w)
+		for i in 2:
+			Career.advance_week(w, true)
 	await _frames(4)
 	var alvos: Array = []
 	for nome: String in nomes:
@@ -75,7 +88,7 @@ func _run() -> void:
 				alvos.append([nome.to_lower().replace(" ", "_"), x])
 				break
 	var team := w.user_team()
-	if team != null:
+	if team != null and with_team:
 		for x: Fighter in w.fighters.values():
 			if x.team_id == team.id:
 				alvos.append(["equipe_" + x.last.to_lower().replace(" ", "_"), x])

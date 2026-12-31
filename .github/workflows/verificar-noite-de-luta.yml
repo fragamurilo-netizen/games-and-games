@@ -175,6 +175,7 @@ jobs:
           bash tools/ci_run.sh ranking-painel res://tools/ranking_probe.gd -- --semanas=26 --exemplos=0
           bash tools/ci_run.sh casas res://tools/casas_test.gd -- --semanas=8
           bash tools/ci_run.sh carreira-viva res://tools/carreira_viva_test.gd -- --semanas=4
+          bash tools/ci_run.sh biografia-real res://tools/biografia_test.gd -- --real
   verificar-ufc:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -396,6 +397,8 @@ jobs:
           bash tools/ci_run.sh menus-navegacao res://tools/design_shots.gd -- --runner=menus_navegacao_runner
           XDG_DATA_HOME="$RUNNER_TEMP/interface-426" XDG_CONFIG_HOME="$RUNNER_TEMP/interface-426" bash tools/ci_run.sh interface-426 res://tools/design_shots.gd -- --runner=interface_426_runner
           bash tools/ci_run.sh fighter-stats res://tools/design_shots.gd -- --runner=fighter_stats_runner
+          bash tools/ci_run.sh biografia res://tools/biografia_test.gd
+          bash tools/ci_run.sh biografia-tela res://tools/design_shots.gd -- --runner=biografia_runner
           grep "^\[toques\]" "$RUNNER_TEMP/ndl-toques.log" >> "$GITHUB_STEP_SUMMARY" || true
       - name: Impressão digital do mundo (só aviso)
         run: |

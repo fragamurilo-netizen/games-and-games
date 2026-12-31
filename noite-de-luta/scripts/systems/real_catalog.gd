@@ -121,3 +121,51 @@ static func opening(w: GameWorld) -> void:
 					if t.name == team_name(String(link.team)):
 						f.team_id = t.id
 		w.event_counters["_catalogo_real"] = 1
+
+
+## Notas sobre como uma referência foi conferida: ficam no insumo e nunca aparecem na história.
+static func editorial_note(text: String) -> bool:
+	var lower := text.to_lower()
+	for term: String in ["fonte", "documentad", "ufcstats", "sherdog", "tapology", "recorte", "perfil oficial", "não confirma", "não comprova", "não informado", "registro histórico"]:
+		if lower.contains(term):
+			return true
+	return false
+
+
+## As frases publicadas sobre o atleta que valem no mundo do jogo: a despedida de quem ainda luta aqui
+## (ou que já voltou) não entra, porque nesta carreira ela não aconteceu.
+static func story(w: GameWorld, f: Fighter) -> Array:
+	var a := athlete(key_of(w, f)) if not MirrorWorld.is_mirror(w) else {}
+	var out: Array = []
+	if not bool(a.get("verified", false)):
+		return out
+	for text: String in a.get("bio", []):
+		if not editorial_note(text) and ((f.retired and f.retired_week < 0) or not _farewell(text)):
+			out.append(text)
+	return out
+
+
+## Os marcos publicados com data completa, só até o dia em que o jogo começa: [{week, text, end}].
+static func milestones(w: GameWorld, f: Fighter) -> Array:
+	var a := athlete(key_of(w, f)) if not MirrorWorld.is_mirror(w) else {}
+	var out: Array = []
+	if not bool(a.get("verified", false)):
+		return out
+	var rows: Array = []
+	for part: String in ["events", "career_milestones", "post_career"]:
+		if a.get(part) is Array:
+			rows.append_array(a[part])
+	for it: Dictionary in rows:
+		var d := String(it.get("date", "")).split("-")
+		var text := String(it.get("text", ""))
+		if d.size() != 3 or not d[0].is_valid_int() or text == "" or editorial_note(text):
+			continue
+		var week := History._raw_week(int(d[0]), int(d[1]), int(d[2]))
+		if week < 0:
+			out.append({"week": week, "text": text, "end": _farewell(text)})
+	return out
+
+
+static func _farewell(text: String) -> bool:
+	var lower := text.to_lower()
+	return lower.contains("aposentadoria") or lower.contains("desped") or lower.contains("encerrou")

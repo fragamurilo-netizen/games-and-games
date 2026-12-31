@@ -80,6 +80,13 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 4.44.0 (código 307)
+
+Rodada 273 do HANDOFF. Biografia, linha do tempo e abas novas no perfil. Leia `docs/BIOGRAFIA.md` antes de mexer:
+`CareerLog` lê as lutas, `CareerLife` a vida, `Biography` monta os capítulos e as seções e `BioProse` escreve. Nada
+sorteia no mundo nem grava no save, e atleta real não ganha passado inventado. As abas Lutas e Números guardam as chaves
+antigas (`carreira` e `tecnicas`). Frase nova: rode `tools/biografia_test.gd` com e sem `-- --real`.
+
 ## O que entrou na 4.43.0 (código 306)
 
 Rodada 272 do HANDOFF. Pernas sem tremedeira na guarda da luta 3D: o passo puxado (`Footwork._shuffle`, `STEP_OPEN`, `STEP_TIME`, `STEP_REST`, `STEP_AHEAD`) sai menos vezes e dura mais, e o ritmo da guarda de cada atleta passa por `OwnStyle.pace` (0,86 a 1,14). Sonda: `tools/pernas_tremor_probe.gd` (passos por segundo, pé no ar, pé que escorrega). Antes de mexer em passo ou em ritmo de guarda, rode a sonda nos mesmos pares e compare.

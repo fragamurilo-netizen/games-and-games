@@ -190,7 +190,7 @@ func _run() -> void:
 			await _save("troca_99_final")
 	get_tree().process_frame.disconnect(_tick)
 	if _wants("ficha") and star != null:
-		for tab: String in ["ficha", "carreira", "treino", "contrato"]:
+		for tab: String in ["ficha", "biografia", "linha", "carreira", "treino", "contrato"]:
 			UIManager.goto("hub")
 			UIManager.push("fighter", {"id": star.id, "tab": tab})
 			await _page("casa_" + tab)
@@ -203,7 +203,7 @@ func _run() -> void:
 				champ = c
 				break
 		if champ != null:
-			for tab: String in ["ficha", "carreira"]:
+			for tab: String in ["ficha", "biografia", "linha", "carreira"]:
 				UIManager.goto("hub")
 				UIManager.push("fighter", {"id": champ.id, "tab": tab})
 				await _page("campeao_" + tab)
