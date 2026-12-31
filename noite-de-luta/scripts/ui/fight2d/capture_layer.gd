@@ -502,6 +502,9 @@ static func turned(take: Array) -> Array:
 			gap.append((pose[3] as PackedVector3Array)[n] * Vector3(-1, 1, -1))
 		pose = [pose[0], pose[1], pose[2], gap, pose[4], pose[5], pose[6], pose[7], _given(pose), _loosened(pose)]
 	if not pose.is_empty() and not (pose[6] as PackedVector3Array).is_empty():
+		# A pose é a mesma lista guardada no quadro da reprise: virar os pés nela mesma virava de novo a cada vez que o
+		# quadro voltava à tela, e na câmera lenta as pernas alternavam de lado.
+		pose = pose.duplicate()
 		var feet: PackedVector3Array = (pose[6] as PackedVector3Array).duplicate()
 		for n in range(1, feet.size()):
 			feet[n] *= Vector3(-1, 1, -1)

@@ -288,6 +288,10 @@ A correção depende dos quadros anteriores, então vai na fita da reprise (índ
 
 `CAGEPULSE_SEM_FIRMAR=1` no ambiente desliga o passo, para comparar.
 
+Um defeito antigo saiu junto: na reprise espelhada, `Capture.turned` virava os pés gravados dentro da própria lista do
+quadro guardado. Cada vez que o mesmo quadro voltava à tela, na câmera lenta, os pés viravam de novo e as pernas
+alternavam de lado a cada quadro. Agora a lista é copiada antes.
+
 ### Passo da guarda
 
 `footwork_3d.gd` dava o passo curto (`_shuffle`) com o pé a 2 cm da lona, e o olho lia como pé escorregando. Agora o
@@ -329,8 +333,5 @@ O que ficou:
   derruba `corpos_probe.gd`. O conserto é dentro do `Apart`: a junta só pode ceder para o lado em que dobra.
 - **Cotoveladas do clinch**: no contato o cotovelo anda 30 cm num quadro. É a coreografia do palco, e o passo não mexe
   no membro que bate na hora do contato.
-- **Reprise do nocaute em câmera lenta**: as pernas de quem venceu alternam entre duas poses a cada quadro por uns
-  décimos de segundo (jiu-jítsu x kickboxing, semente 25, tela 373,98 a 374,18). Já acontecia antes da 4.31 e a causa
-  não foi achada.
 - De joelhos, o tornozelo fica rente à lona e o pé passa um pouco da linha da canela.
 
