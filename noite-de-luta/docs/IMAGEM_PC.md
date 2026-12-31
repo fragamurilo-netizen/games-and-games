@@ -77,3 +77,10 @@ na imagem avançada, quadros por segundo no Ultra em 1080p e 1440p, e a volta pa
 
 As outras cenas 3D (retratos, encarada, cartaz, estúdio) usam luz sem sombra e passam pelo mesmo
 caminho de cor; foram fotografadas no Forward+ para conferir que não mudaram de tom.
+
+## E no celular (4.39.0)
+
+O GL Compatibility não tem oclusão de tela, espalhamento na pele nem refletor com sombra própria.
+O que coube foi a sombra na lona: as projeções em cápsula de `canvas_shadows.gd` valem em todos os
+níveis desde a 4.39.0 (sombra do corpo no Desempenho, sombras cruzadas no Equilibrado), com chave
+em Opções. Detalhes e custo medido: rodada 268 do [HANDOFF.md](HANDOFF.md).

@@ -19,12 +19,26 @@ const KEY_ANGLES := Vector3(-60.0, 21.0, 0.0)
 const SIDE_LAMP := Vector3(-14.0, 26.0, 4.5)
 var _key_ray: Vector3
 var _taper := .5
-var _banks := 1
+## Projeções em uso: 0 contato, 1 painel principal, 2 e 3 as duas lâmpadas laterais da treliça.
+var _plan := PackedInt32Array([0])
+var _key_gain := 1.0
 var _used := 0
 
 
-func setup(full: bool) -> void:
-	_banks = 3 if full else 1
+## Só com `full`, o desenho de sempre: contato, e no Alto também o painel e uma lâmpada lateral.
+## Com `level` (0 a 3), as sombras da lona da 4.39: no Desempenho, onde não há mapa de sombra, o
+## painel desenha sozinho a sombra do corpo; no Equilibrado o mapa faz o painel e as duas laterais
+## cruzam as sombras em estrela; no Alto e no Ultra entram as quatro.
+func setup(full: bool, level := -1) -> void:
+	_plan = PackedInt32Array([0, 1, 2] if full else [0])
+	_key_gain = 1.0
+	if level == 0:
+		_plan = PackedInt32Array([0, 1])
+		_key_gain = 1.8
+	elif level == 1:
+		_plan = PackedInt32Array([0, 2, 3])
+	elif level >= 2:
+		_plan = PackedInt32Array([0, 1, 2, 3])
 	var axis := Basis.from_euler(KEY_ANGLES * (PI/180.0)).z
 	_key_ray = -Vector3(axis.x,0,axis.z) / axis.y
 	var quad := QuadMesh.new()
@@ -37,7 +51,7 @@ func setup(full: bool) -> void:
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_custom_data = true
 	multimesh.mesh = quad
-	multimesh.instance_count = _banks * BONES.size()
+	multimesh.instance_count = _plan.size() * BONES.size()
 	multimesh.visible_instance_count = 0
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -60,7 +74,8 @@ func project_pose(points: PackedVector3Array, unit: float, actor_basis: Basis, o
 		var local := actor_basis.transposed()
 		var key := local * _key_ray
 		var side := local * (SIDE_LAMP - origin)
-		for bank in _banks:
+		var side_b := local * (SIDE_LAMP * Vector3(-1.0, 1.0, 1.0) - origin)
+		for bank in _plan:
 			for bone: Array in BONES:
 				var a := points[bone[0]]
 				var b := points[bone[1]]
@@ -73,13 +88,15 @@ func project_pose(points: PackedVector3Array, unit: float, actor_basis: Basis, o
 					continue
 				var density := Vector2(maxf(.0001,ea.y),maxf(.0001,eb.y))*float(bone[3])
 				if bank == 1:
+					density *= _key_gain
 					a += key*maxf(0.,a.y)
 					b += key*maxf(0.,b.y)
-				elif bank == 2:
+				elif bank >= 2:
 					# As pontas ficam na mesma reta da lâmpada até a lona,
 					# inclusive com o atleta de costas e longe do centro.
-					a += (a-side)*(maxf(0.,a.y)/maxf(1.,side.y-a.y))
-					b += (b-side)*(maxf(0.,b.y)/maxf(1.,side.y-b.y))
+					var lamp := side if bank == 2 else side_b
+					a += (a-lamp)*(maxf(0.,a.y)/maxf(1.,lamp.y-a.y))
+					b += (b-lamp)*(maxf(0.,b.y)/maxf(1.,lamp.y-b.y))
 				# Uma cápsula quase vertical tem as duas pontas no mesmo
 				# pixel. Evitar que o eixo residual crie uma costura no meio.
 				var span := Vector2(a.x-b.x,a.z-b.z).length()

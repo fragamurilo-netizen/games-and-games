@@ -337,7 +337,7 @@ O que ficou:
   já vem com o pé torcido em volta da canela.
 - **Cotoveladas e joelhadas do clinch**: num quadro do golpe o cotovelo ou o joelho andava de 30 a 40 cm (cerca de 24
   vezes numa luta de muay thai). Vem da pose do lance: com `CAGEPULSE_SEM_FIRMAR=1` o salto é o mesmo, e a separação
-  dos corpos muda menos de 8 cm por quadro (`EASE`). Na 4.39 a dobra do braço da cotovelada passou a acompanhar o
+  dos corpos muda menos de 8 cm por quadro (`EASE`). Na 4.40 a dobra do braço da cotovelada passou a acompanhar o
   caminho inteiro do golpe (`Motion.arm`, `folded`): o pico caiu de 35 para 21 cm e os saltos, de 24 para 18 por luta.
   O que sobra é do começo e do fim do lance, quando o braço troca da pegada para o golpe e volta.
 - **Joelhada na cabeça e na coxa em pé**: fica a uns 10 cm do alvo (um caso de cada em 52 minutos). A coxa não alcança;

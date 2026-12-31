@@ -6,9 +6,9 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
-## Rodada 268 de 31/12/2026 — CagePulse MMA 4.39.0 (versionCode 302) — Vencedor que vira em meio segundo e cotovelada do clinch sem chicote
+## Rodada 269 de 31/12/2026 — CagePulse MMA 4.40.0 (versionCode 303) — Vencedor que vira em meio segundo e cotovelada do clinch sem chicote
 
-Quarta leva da frente da luta 3D, sobre a 4.37.0. A 4.38.0 é a dos estilos, que entrou antes. Detalhe: [LUTA_3D.md](LUTA_3D.md), seção "A meia-volta de quem vence" e "O que ficou" da seção "A pose fica inteira".
+Quarta leva da frente da luta 3D, sobre a 4.37.0. A 4.38.0 (estilos) e a 4.39.0 (sombras na lona no celular) entraram antes. Detalhe: [LUTA_3D.md](LUTA_3D.md), seção "A meia-volta de quem vence" e "O que ficou" da seção "A pose fica inteira".
 
 - **Meia-volta do vencedor** (`steady_3d.gd`). No nocaute em pé o palco vira o vencedor de frente para trás num quadro, e o corpo 3D girava 178° de uma vez (punhos 82 cm num quadro), ao vivo e nas três tomadas da reprise. Agora a virada dura 0,45 s em torno da bacia, a cabeça acompanha e no quadro da troca nenhum ponto anda mais de 5 cm. Na fita da reprise ela vai como ângulo.
 - **Reprise** (`fight_stage_2d.gd`). Entre dois quadros em que o atleta virou, a fita de captura não se mistura: a média das duas poses encolhia os braços em até 29% na câmera lenta. Na luta medida, osso esticado na reprise de 40 para 21 quadros.
@@ -18,6 +18,19 @@ Quarta leva da frente da luta 3D, sobre a 4.37.0. A 4.38.0 é a dos estilos, que
 - **Medido e descartado para o PC.** Dobrar as passadas da separação dos corpos (`Apart.PASSES` 10, `SCAN` 2) não muda o que sobra de um corpo dentro do outro (9 cm na chave de joelho, 8 no kimura): é a pegada do lance. Não entrou.
 - **Ficou:** o salto do cotovelo no começo e no fim do golpe do clinch (troca da pegada para o golpe), o braço que segura, que anda 25 cm num quadro quando o lance acaba, e a joelhada em pé a uns 10 cm do alvo.
 - **Não testado:** celular de verdade, APK e versão de Windows exportada. Só renderização por software.
+
+## Rodada 268 de 31/12/2026 — CagePulse MMA 4.39.0 (versionCode 302) — Sombras dos lutadores na lona no celular
+
+Segunda leva da frente de gráficos, sobre a 4.38.0 da main. A 4.35.0 dos gráficos só mudou o PC; o pedido "Deixe os gráficos mais próximos da vida real" vale também para o jogo no celular, na versão pessoal e na da loja. Daqui entrou o que cabe no GL Compatibility sem custo que se meça.
+
+- **O que faltava.** No nível Desempenho (aparelho com até 4 núcleos ou pouca memória) não há mapa de sombra, e os lutadores não tinham sombra nenhuma na lona: pareciam flutuar. No Equilibrado (o nível automático dos outros celulares) havia uma sombra só, a do painel.
+- **Sombras da lona** (`canvas_shadows.gd`, `setup(full, level)`). As projeções em cápsula que já existiam no Alto passam a valer em todos os níveis: no Desempenho o painel desenha sozinho a sombra do corpo (`_key_gain` 1,8), mais o contato; no Equilibrado as duas lâmpadas laterais da treliça cruzam as sombras com a do mapa; no Alto e no Ultra do GL entra a segunda lâmpada lateral. É uma chamada de desenho por atleta, sem luz nova e sem mapa de sombra novo. No PC com imagem avançada nada muda (lá os refletores fazem a sombra de verdade).
+- **Chave em Opções** ("Sombras dos lutadores na lona", `AppSettings.mat_shadows`, `jogo/sombras_lona`), ligada por padrão. Desligada, a imagem é idêntica à de antes (conferido ponto a ponto, 12 tomadas nos níveis Desempenho e Equilibrado). Textos nos seis idiomas.
+- **Custo medido na nuvem** (`tools/arena_fps_probe.gd`, 390 × 844, sem placa de vídeo): Desempenho, 2 chamadas de desenho e 86 triângulos a mais; Equilibrado, nenhuma chamada a mais e 108 triângulos. O tempo por quadro não mudou além do ruído entre execuções, em duas medidas de cada (Desempenho: 76,9 para 78,8 ms e 88,7 para 85,6 ms; Equilibrado: 297 para 291 ms e 321 para 318 ms). O número em ms é de renderizador por software e não vale como quadros por segundo de aparelho.
+- **O que não coube.** Oclusão de tela, espalhamento na pele e refletores com sombra própria não existem no GL Compatibility. A plateia do celular já tinha a luz da jaula nas primeiras filas (`spill` em `stands_3d.gdshader`); não mexi.
+- **Provas.** `check_scripts` sem erro; `luz-da-arena`, `luz-da-luta` e `perfis-graficos` sem falha; fotos de antes e depois nos dois níveis.
+- **Não testado:** celular de verdade (quadros por segundo, aquecimento, bateria) e a sombra em movimento num aparelho. Sem APK.
+
 
 ## Rodada 267 de 31/12/2026 — CagePulse MMA 4.38.0 (versionCode 301) — Estilo próprio de cada atleta
 
