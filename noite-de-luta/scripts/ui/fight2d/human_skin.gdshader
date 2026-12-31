@@ -1090,6 +1090,11 @@ void fragment() {
 	SPECULAR = (.23 + .42 * moisture) * (1. - .9 * mouth_in);
 	AO = mix(1., ao, .85);
 	AO_LIGHT_AFFECT = .5;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// No PC a luz entra na pele e sai ao lado: a borda da sombra fica quente e macia, sem cara de massa.
+	// A boca por dentro e a pele coberta de sangue não espalham.
+	SSS_STRENGTH = .16 * (1. - mouth_in);
+#endif
 	COR_SAIDA
 }
 

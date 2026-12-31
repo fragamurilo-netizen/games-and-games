@@ -11,17 +11,17 @@ const Quality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 ## O GL soma a luz com sombra em sRGB, depois do tom, e por isso clareia mais do que a soma de luz de
 ## verdade. Estes ganhos devolvem ao Forward+ a exposição para a qual a luta foi acertada.
 const KEY := 0.24 ## O "sol" fica só como o painel largo do teto; quem recorta são os refletores.
-const RIM := 1.35
-const FILL := 1.5
+const RIM := 1.7
+const FILL := 1.15
 const AMBIENT := 6.0
 const LAMPS := 1.0
 ## Refletores da treliça: quantos por nível (Alto e Ultra), energia de cada um e a altura em U.
 const SPOTS := [0, 0, 3, 4]
-const SPOT_ENERGY := 7.6
+const SPOT_ENERGY := 6.5
 const SPOT_WALK := 1.0
 const WEIGHTS_4: Array[float] = [1.9, 0.75, 0.6, 0.75]
 const WEIGHTS_3: Array[float] = [1.7, 0.65, 0.65]
-const HAZE := 0.0012 ## Densidade da névoa da casa, por U. Acima de 0,006 a plateia some.
+const HAZE := 0.0004 ## Densidade da névoa da casa, por U. Acima de 0,006 a plateia some.
 
 static var _method := ""
 
@@ -67,7 +67,7 @@ static func viewport(vp: SubViewport, level: int) -> void:
 	rs.environment_set_ssil_quality(rs.ENV_SSIL_QUALITY_MEDIUM, true, 0.5, 2, 50.0, 300.0)
 	rs.sub_surface_scattering_set_quality(rs.SUB_SURFACE_SCATTERING_QUALITY_HIGH if level == Quality.ULTRA else rs.SUB_SURFACE_SCATTERING_QUALITY_MEDIUM)
 	# 1 U = 21,5 cm: a luz anda perto de 1 cm dentro da pele.
-	rs.sub_surface_scattering_set_scale(0.045, 0.012)
+	rs.sub_surface_scattering_set_scale(0.028, 0.012)
 	rs.environment_set_volumetric_fog_volume_size(96 if level == Quality.ULTRA else 64, 96 if level == Quality.ULTRA else 64)
 	rs.environment_set_volumetric_fog_filter_active(true)
 
@@ -159,7 +159,7 @@ func build(parent: Node, level: int, ring: float, rig_y: float, tint: Color, wid
 		sp.shadow_normal_bias = 0.12
 		sp.shadow_opacity = 0.94
 		sp.shadow_blur = 1.0
-		sp.light_volumetric_fog_energy = 3.0
+		sp.light_volumetric_fog_energy = 0.5
 		var dbg := OS.get_environment("NDL_DBG") # DBG
 		if dbg.contains("plain1"): sp.light_size = 0.0
 		if dbg.contains("plain2"): sp.shadow_caster_mask = 0xFFFFFFFF
@@ -178,4 +178,4 @@ func build(parent: Node, level: int, ring: float, rig_y: float, tint: Color, wid
 func dim(on: bool) -> void:
 	for sp in _spots:
 		sp.light_energy = (SPOT_WALK if on else SPOT_ENERGY) * 6.0 / maxf(1.0, _spots.size()) * float(sp.get_meta(&"share", 1.0)) * dbg # DBG
-		sp.light_volumetric_fog_energy = 1.0 if on else 3.0
+		sp.light_volumetric_fog_energy = 1.6 if on else 0.5

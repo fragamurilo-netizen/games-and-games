@@ -136,7 +136,7 @@ void fragment() {
 	ALBEDO = col * mix(vec3(1.02), vec3(.47,.485,.52),pool);
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 	// No PC os refletores somam luz de verdade: a lona clara estourava antes de a pele ficar exposta.
-	ALBEDO *= .82;
+	ALBEDO *= .92;
 #endif
 	ROUGHNESS = .814 - .11 * wide + .063 * worn - .065 * grip;
 	SPECULAR = .31 + .09 * (1. - worn);
