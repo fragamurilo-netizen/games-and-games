@@ -10,15 +10,17 @@ const Quality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 
 ## O GL soma a luz com sombra em sRGB, depois do tom, e por isso clareia mais do que a soma de luz de
 ## verdade. Estes ganhos devolvem ao Forward+ a exposição para a qual a luta foi acertada.
-const KEY := 0.70 ## O "sol" fica só como o painel largo do teto; quem recorta são os refletores.
+const KEY := 0.24 ## O "sol" fica só como o painel largo do teto; quem recorta são os refletores.
 const RIM := 1.35
 const FILL := 1.5
-const AMBIENT := 1.2
+const AMBIENT := 6.0
 const LAMPS := 1.0
 ## Refletores da treliça: quantos por nível (Alto e Ultra), energia de cada um e a altura em U.
-const SPOTS := [0, 0, 4, 6]
-const SPOT_ENERGY := 3.2
-const SPOT_WALK := 0.6
+const SPOTS := [0, 0, 3, 4]
+const SPOT_ENERGY := 7.6
+const SPOT_WALK := 1.0
+const WEIGHTS_4: Array[float] = [1.9, 0.75, 0.6, 0.75]
+const WEIGHTS_3: Array[float] = [1.7, 0.65, 0.65]
 const HAZE := 0.0012 ## Densidade da névoa da casa, por U. Acima de 0,006 a plateia some.
 
 static var _method := ""
@@ -74,6 +76,10 @@ static func viewport(vp: SubViewport, level: int) -> void:
 static func environment(env: Environment, level: int, cinema: bool) -> void:
 	if not advanced():
 		return
+	# O ambiente pelo céu pintado enche a lona de luz no Forward+ e não obedece à energia: as sombras
+	# somem. Aqui o ambiente é uma cor fria e fraca, e quem enche a sombra é a luz que volta da lona.
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.70, 0.78, 0.92)
 	if cinema and level >= Quality.BALANCED:
 		env.glow_enabled = true
 		env.glow_intensity = 0.5
@@ -115,7 +121,7 @@ static func environment(env: Environment, level: int, cinema: bool) -> void:
 
 ## Refletores da treliça em volta da jaula. Cada um faz a própria sombra, e as sombras se cruzam
 ## na lona em estrela, como na transmissão.
-func build(parent: Node, level: int, ring: float, rig_y: float, tint: Color, wide: Array) -> void:
+func build(parent: Node, level: int, ring: float, rig_y: float, tint: Color, wide: Array, key_from: Vector3) -> void:
 	_level = level
 	if not advanced():
 		return
@@ -124,31 +130,43 @@ func build(parent: Node, level: int, ring: float, rig_y: float, tint: Color, wid
 	for light: Light3D in wide:
 		light.light_volumetric_fog_energy = 0.0
 	var count: int = SPOTS[level]
+	if OS.get_environment("NDL_DBG").contains("one"): count = 1 # DBG
+	if OS.get_environment("NDL_SPOTS") != "": count = int(OS.get_environment("NDL_SPOTS")) # DBG
+	var a0 := atan2(key_from.x, key_from.z)
 	for k in count:
-		var a := TAU * (k + 0.5) / count
+		# O primeiro refletor fica do lado do painel principal e é o mais forte: com todos iguais o
+		# corpo perde o volume. Os outros enchem e desenham as sombras cruzadas.
+		var a := a0 + TAU * k / count
+		var share: float = (WEIGHTS_4[k] if count == 4 else (WEIGHTS_3[k] if count == 3 else 1.0))
 		var sp := SpotLight3D.new()
 		sp.spot_range = rig_y * 1.9
 		sp.spot_angle = 27.0
 		sp.spot_angle_attenuation = 0.72
 		sp.spot_attenuation = 0.55
-		sp.light_energy = SPOT_ENERGY * 6.0 / count
+		sp.light_energy = SPOT_ENERGY * 6.0 / count * share
+		sp.set_meta(&"share", share)
 		# Lâmpadas de descarga da treliça: quase brancas, uma em cada três puxada para a cor da casa.
 		sp.light_color = Color("#FFF6EA") if k % 3 != 1 else Color("#F2F6FF").lerp(tint, 0.06)
 		sp.light_specular = 0.9
-		sp.light_size = 0.9
+		sp.light_size = 0.22
 		sp.shadow_enabled = true
 		# Só gente (camada 2) faz sombra nestes refletores. A treliça, os telões e as vigas ficam entre a
 		# lâmpada e a jaula e poriam a lona inteira na sombra.
 		sp.shadow_caster_mask = 2
-		sp.shadow_bias = 0.06
-		sp.shadow_normal_bias = 1.4
-		sp.shadow_opacity = 0.82
-		sp.shadow_blur = 1.2
+		# O desvio pela normal é multiplicado pelo tamanho do ponto do mapa de sombra, que aqui é grande
+		# (lâmpada longe e fora do quadro): com 1,0 a sombra só nascia a meio corpo do chão.
+		sp.shadow_bias = 0.03
+		sp.shadow_normal_bias = 0.12
+		sp.shadow_opacity = 0.94
+		sp.shadow_blur = 1.0
 		sp.light_volumetric_fog_energy = 3.0
 		var dbg := OS.get_environment("NDL_DBG") # DBG
 		if dbg.contains("plain1"): sp.light_size = 0.0
 		if dbg.contains("plain2"): sp.shadow_caster_mask = 0xFFFFFFFF
 		if dbg.contains("plain3"): sp.shadow_bias = 0.1; sp.shadow_normal_bias = 1.0; sp.shadow_opacity = 1.0; sp.shadow_blur = 1.0
+		if dbg.contains("plain4"): sp.shadow_bias = 0.03; sp.shadow_normal_bias = 0.12; sp.shadow_opacity = 1.0; sp.shadow_blur = 1.0
+		if OS.get_environment("NDL_LS") != "": sp.light_size = float(OS.get_environment("NDL_LS")) # DBG
+		if OS.get_environment("NDL_RING") != "": ring = float(OS.get_environment("NDL_RING")) # DBG
 		# A cena é montada antes de entrar na árvore: a posição vai direto na transformação local.
 		var from := Vector3(sin(a) * ring, rig_y, cos(a) * ring)
 		sp.transform = Transform3D(Basis.looking_at(Vector3(-sin(a) * 2.0, 3.0, -cos(a) * 2.0) - from, Vector3.UP), from)
@@ -159,5 +177,5 @@ func build(parent: Node, level: int, ring: float, rig_y: float, tint: Color, wid
 ## Na entrada só o corredor fica aceso; a treliça baixa junto com o resto.
 func dim(on: bool) -> void:
 	for sp in _spots:
-		sp.light_energy = (SPOT_WALK if on else SPOT_ENERGY) * 6.0 / maxf(1.0, _spots.size()) * dbg # DBG
+		sp.light_energy = (SPOT_WALK if on else SPOT_ENERGY) * 6.0 / maxf(1.0, _spots.size()) * float(sp.get_meta(&"share", 1.0)) * dbg # DBG
 		sp.light_volumetric_fog_energy = 1.0 if on else 3.0

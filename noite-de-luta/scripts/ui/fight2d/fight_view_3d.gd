@@ -690,7 +690,7 @@ func _build_world() -> void:
 		var wide: Array = [_sun, _rim]
 		wide.append_array(_fill)
 		wide.append_array(_lamps)
-		_pc.build(_vp, _quality.level, _bowl.rig_half * 0.94, _bowl.rig_y - 2.5, _house.light, wide)
+		_pc.build(_vp, _quality.level, _bowl.rig_half * 0.62, _bowl.rig_y - 2.5, _house.light, wide, _sun.basis.z)
 		if OS.get_environment("NDL_GAINS") != "": # DBG
 			var gs := OS.get_environment("NDL_GAINS").split_floats(",")
 			_g_key = gs[0]; _g_rim = gs[1]; _g_fill = gs[2]; _g_amb = gs[3]; _g_lamps = gs[4]
