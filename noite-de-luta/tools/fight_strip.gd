@@ -732,6 +732,7 @@ func _initialize() -> void:
 			for one in a.substr(6).split(";"):
 				free_cam.append(one.split_floats(","))
 	var plans := PackedStringArray()
+	var last_plan := ""
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--plano="):
 			# --plano=baixa,rosto,ombro: prende a câmera da luta em cada plano, um por foto.
@@ -871,6 +872,9 @@ func _initialize() -> void:
 		var pending := contacts and not bool(st._act.get("hit", false))
 		var p0 := float(st._act.get("p", -1.0)) if String(st._act.get("type", "")) in ptypes else -1.0
 		st._process(1.0 / 60.0)
+		if view != null and "--cortes" in OS.get_cmdline_user_args() and view._shot != last_plan:
+			last_plan = view._shot
+			print("plano ", last_plan, " aos ", snappedf(frame / 60.0, 0.1), " s")
 		if view != null and not movie and not plans.is_empty():
 			var plan := plans[shots.size() % plans.size()]
 			view.plan_lock = plan
