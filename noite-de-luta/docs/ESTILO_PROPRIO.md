@@ -1,8 +1,8 @@
-# Estilo próprio de cada atleta (4.33.0)
+# Estilo próprio de cada atleta (4.35.0)
 
 Pedido do dono: "Torne cada lutador com estilo de luta único, movimentos próximos e como lutam", na versão pessoal e na da loja ("os indicadores são os mesmos, só muda no rosto").
 
-Até a 4.32 a escola (`Styles`) dizia o que a turma aprende, o estilo de jogo (`Archetype`) dizia onde o atleta quer a luta e o repertório do UFC (`RealRep`) dava alvo, ritmo e três golpes por grupo a quem tinha números. Dois boxeadores de nível parecido soltavam quase os mesmos golpes, e a guarda própria existia para 41 atletas, só no Mundo real. O estilo próprio (`scripts/systems/own_style.gd`, `OwnStyle`) acrescenta o que é só de cada um.
+Até a 4.34 a escola (`Styles`) dizia o que a turma aprende, o estilo de jogo (`Archetype`) dizia onde o atleta quer a luta e o repertório do UFC (`RealRep`) dava alvo, ritmo e três golpes por grupo a quem tinha números. Dois boxeadores de nível parecido soltavam quase os mesmos golpes, e a guarda própria existia para 41 atletas, só no Mundo real. O estilo próprio (`scripts/systems/own_style.gd`, `OwnStyle`) acrescenta o que é só de cada um.
 
 ## O cartão
 

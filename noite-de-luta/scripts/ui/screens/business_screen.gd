@@ -20,6 +20,7 @@ func refresh() -> void:
 	screen_subtitle = ("+%s/sem" if net >= 0.0 else "%s/sem") % Fmt.money(net)
 	UIManager.refresh_chrome()
 	var c := reset()
+	c.add_child(_summary(w, net))
 	if w.role == "empresario":
 		var debt := HouseKit.debt(w, _done)
 		if debt != null:
@@ -32,7 +33,19 @@ func refresh() -> void:
 	var sem := _seminars(w)
 	if sem != null:
 		c.add_child(sem)
-	columnize(c, 0, 2)
+	columnize(c, 1, 2)
+
+
+## 4.34: o resumo no alto. Antes era preciso somar os cartões para saber quanto entra por semana.
+func _summary(w: GameWorld, net: float) -> Control:
+	var card := UIKit.card("CardHighlight", UITokens.S1)
+	var tiles := UIKit.hbox(0)
+	tiles.add_child(UIKit.stat_tile("+" + Fmt.money(Career.tuition(w)), "Mensalidades"))
+	var side := Business.net(w)
+	tiles.add_child(UIKit.stat_tile(("+" if side >= 0.0 else "") + Fmt.money(side), "Turmas, loja e marca", UIColors.RED if side < 0.0 else Color(0, 0, 0, 0)))
+	tiles.add_child(UIKit.stat_tile(("+" if net >= 0.0 else "") + Fmt.money(net), "Por semana", UIColors.GREEN if net >= 0.0 else UIColors.RED))
+	card.add_child(tiles)
+	return UIKit.card_panel(card)
 
 
 func _done(err: String, ok_text: String = "") -> void:

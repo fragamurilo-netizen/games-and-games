@@ -6,9 +6,9 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
-## Rodada 262 de 31/12/2026 — CagePulse MMA 4.33.0 (versionCode 296) — Estilo próprio de cada atleta
+## Rodada 264 de 31/12/2026 — CagePulse MMA 4.35.0 (versionCode 298) — Estilo próprio de cada atleta
 
-Pedido do dono: "Torne cada lutador com estilo de luta único, movimentos próximos e como lutam", para a versão pessoal e a da loja ("os indicadores são os mesmos, só muda no rosto"), estudando antes de implementar. Como funciona, de onde vêm os dados e como mexer: [ESTILO_PROPRIO.md](ESTILO_PROPRIO.md). As rodadas 260 e 261 ficaram reservadas para a luta (4.31.0) e os gráficos (4.32.0), que estavam em andamento.
+Pedido do dono: "Torne cada lutador com estilo de luta único, movimentos próximos e como lutam", para a versão pessoal e a da loja ("os indicadores são os mesmos, só muda no rosto"), estudando antes de implementar. Como funciona, de onde vêm os dados e como mexer: [ESTILO_PROPRIO.md](ESTILO_PROPRIO.md). Entrou depois da luta (4.31.0, rodada 260) e da terceira leva da interface (4.34.0, rodada 263); 4.32.0 e 4.33.0 não existem na main.
 
 - **Estudo.** A escola e o estilo de jogo eram da turma. O que era do atleta parava em alvo, ritmo e três golpes por grupo para quem tinha números do UFC, e numa guarda própria para 41 nomes, só no Mundo real. A edição da loja cortava as tabelas por atleta dos scripts.
 - **Cartão de estilo** (`scripts/systems/own_style.gd`, `OwnStyle`): jeito em pé (onze), como derruba, o que procura no chão, até quatro armas golpe por golpe, duas combinações próprias e a guarda. Nada é salvo: sai da ficha e acompanha a carreira.
@@ -19,6 +19,18 @@ Pedido do dono: "Torne cada lutador com estilo de luta único, movimentos próxi
 - **Medidas.** Dois atletas da mesma escola ficaram dois terços mais diferentes na mistura de golpes (20,0 para 33,3, de 0 a 100) e as armas de cada um foram de 3% para 8% a 25% dos golpes. Em 3.600 lutas de cada lado, nocaute e nocaute técnico de 27,2% para 27,6%, finalização de 16,0% para 15,6% e decisão de 55,7% para 55,9%. Marcas de escola: 53 de 54 na semente 7, com a mesma marca em falta de antes (chave de perna do sambo), e 54 de 54 nas sementes 11 e 23. Dez anos de carreira passam nos dois papéis. `tests/mundo_26sem.txt` regravado: a escolha de golpes muda o mundo de propósito.
 - Provas novas na Action: `estilo_proprio_probe` e `estilo_proprio_luta_probe`. Filme de dois atletas pelo nome: `tools/estilos_filme.gd`.
 - **Ninguém jogou.** As fichas à mão são leitura minha das lutas públicas, sem conferência luta a luta. Sem teste em aparelho.
+
+## Rodada 263 de 31/12/2026 — CagePulse MMA 4.34.0 (versionCode 297) — Medição das telas, resumo em Negócios e botão Replay
+
+Terceira leva da frente de interface, sobre a 4.30.0. Os números 4.31.0 a 4.33.0 são da luta, dos gráficos e dos estilos.
+
+- **Medição** (`tools/todas_telas_runner.gd`). Cada tela aberta passa por `_text_load` (parágrafos com mais de duas linhas) e `_touch_load` (botões com menos de 44 px); saem `texto.txt` e `toque.txt` ao lado das fotos. Números e conclusão em [INTERFACE_TELAS.md](INTERFACE_TELAS.md): 76 das 92 telas medidas sem parágrafo longo, 88 sem botão pequeno.
+- **Negócios** (`business_screen._summary`). Cartão no alto com mensalidades, negócios paralelos e o total por semana; antes era preciso somar os cartões.
+- **Resultados.** Botão "Replay" com 44 px de altura (tinha 42).
+- **Pasta de usuário separada.** O teste `interface-426` passa a rodar com `XDG_DATA_HOME` próprio na verificação, e o cabeçalho do `todas_telas_runner` pede o mesmo: as telas gravam ajustes em `user://settings.cfg`, e as sondas de luta que rodavam depois na mesma pasta liam esses ajustes (aviso da frente da luta).
+- **O que a medição mostrou que já existia:** troca de aba com o dedo, aba presa no alto, rolagem guardada. Não refazer.
+- **Não testado:** celular de verdade, APK e versão de Windows exportada.
+
 
 ## Rodada 260 de 31/12/2026 — CagePulse MMA 4.31.0 (versionCode 294) — Pose inteira na luta 3D e passo que sai da lona
 

@@ -80,9 +80,16 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
-## O que entrou na 4.33.0 (código 296)
+## O que entrou na 4.35.0 (código 298)
 
-Rodada 262 do HANDOFF. Estilo próprio de cada atleta (`OwnStyle`, `scripts/systems/own_style.gd`): jeito em pé, queda, chão, até quatro armas golpe por golpe, duas combinações e a guarda da luta 3D. Sai de um sorteio fixo do atleta, dos números e desfechos do cartel e de 136 fichas à mão (`data/world/estilos_proprios.json`). O motor lê por `Archetype.profile` e `Persona.strike_k`, a luta 3D por `Rig2D.capture_style`. Vale no Mundo real, no mundo fictício e na edição da loja. Como funciona e como mexer: [docs/ESTILO_PROPRIO.md](docs/ESTILO_PROPRIO.md). Provas: `estilo_proprio_probe`, `estilo_proprio_luta_probe`.
+Rodada 264 do HANDOFF. Estilo próprio de cada atleta (`OwnStyle`, `scripts/systems/own_style.gd`): jeito em pé, queda, chão, até quatro armas golpe por golpe, duas combinações e a guarda da luta 3D. Sai de um sorteio fixo do atleta, dos números e desfechos do cartel e de 136 fichas à mão (`data/world/estilos_proprios.json`). O motor lê por `Archetype.profile` e `Persona.strike_k`, a luta 3D por `Rig2D.capture_style`. Vale no Mundo real, no mundo fictício e na edição da loja. Como funciona e como mexer: [docs/ESTILO_PROPRIO.md](docs/ESTILO_PROPRIO.md). Provas: `estilo_proprio_probe`, `estilo_proprio_luta_probe`.
+
+## O que entrou na 4.34.0 (código 297)
+
+Rodada 263 do HANDOFF. O `tools/todas_telas_runner.gd` mede texto corrido e alvos de toque de cada tela
+(`texto.txt` e `toque.txt`). Negócios ganhou o resumo no alto e o botão Replay de Resultados subiu para 44 px. Antes
+de propor mudança de interface, rode a medição: 76 das 92 telas medidas não têm parágrafo longo e 88 não têm botão pequeno.
+
 ## O que entrou na 4.30.0 (código 293)
 
 Rodada 259 do HANDOFF, segunda leva da interface. Metas da Temporada com anel e selos (`SeasonKit._goal_card`),
