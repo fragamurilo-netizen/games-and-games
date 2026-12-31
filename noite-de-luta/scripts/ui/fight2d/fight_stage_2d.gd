@@ -1905,16 +1905,17 @@ func setup_boxing(w: GameWorld, fa: Fighter, fb: Fighter, stage: String = "ranke
 
 ## A noite de boxe para o locutor e para as fichas da transmissão (4.36): quantos rounds, se vale cinturão,
 ## a sede e quem é o dono do cinturão da categoria (`champion`, 0 quando não há ou não importa).
-func boxing_card(row: Dictionary, champion: int = 0) -> void:
+func boxing_card(row: Dictionary, champion: int = 0, holders: Array = []) -> void:
 	var League := preload("res://scripts/systems/boxing_world.gd")
 	var d := int(row.get("div", -1))
 	var division := String(League.DIVISIONS[d][1]) if d >= 0 and d < League.DIVISIONS.size() else ""
-	var title := bool(row.get("title", false))
+	# Vale cinturão a disputa mundial e também a luta de quem tem cinturão de entidade.
+	var title := bool(row.get("title", false)) or not (row.get("belts", []) as Array).is_empty()
 	bout_info = {"event": "CagePulse Boxe", "venue": String(row.get("venue", "")), "city": String(row.get("venue", "")), "ppv": title,
 		"rounds": int(row.get("rounds", 4)), "title": title, "div": division}
 	for i in 2:
 		var f: Fighter = _fgt[i]
-		_info[i]["champ"] = champion != 0 and f.id == champion
+		_info[i]["champ"] = (champion != 0 and f.id == champion) or holders.has(f.id)
 		_info[i]["team"] = ""
 
 

@@ -6,6 +6,17 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 269 de 31/12/2026 — CagePulse MMA 4.40.0 (versionCode 303) — Boxe: quatro cinturões, unificação e torneio
+
+Segunda leva da frente do boxe, sobre a 4.39.0 (noite de boxe). Pedido do dono: "deixar o modo box extremamente mais completo". Para o jogador: [BOXE.md](BOXE.md), seções "Cinturões, unificação e campeão indiscutível" e "Exibição valendo cinturão e torneio".
+
+- **Cinturões por entidade** (`boxing_world.gd`): `BODIES` (UGR, LAB, FCB, APB, todas inventadas), `belts[d]` (dono de cada um) e `belt_runs[d]`. O 0 é sempre do campeão mundial (`crowns[d]`, topo do ranking): a regra antiga do título não mudou. `quote()` põe em `row.belts` tudo o que os dois têm e leva a luta à distância máxima; `_update()` entrega os cinturões do perdedor (`row.took`), sobe o novo campeão de entidade para logo abaixo do campeão mundial e aplica o prazo (`STRIP_AFTER = 4` lutas sem enfrentar `belt_challenger(d, k)` para quem tem mais de um; `row.stripped`). Sem o prazo, os quatro cinturões acabavam para sempre na mão do campeão mundial em todas as categorias (medido na prova).
+- **Arquivo.** Chaves novas e opcionais: `belts`, `belt_runs` e, nas lutas, `belts`, `took`, `stripped`, `held`, `unify`. Carreira antiga abre e recebe `_belt_start()` sobre o ranking do momento, sem consumir o sorteio do mundo. `_belts_valid` recusa dono de outra categoria e cinturão 0 fora do campeão.
+- **Telas** (`boxing_screen.gd`): `title_name`, `belt_pills`, `_belt_strip` (faixa dos quatro cinturões, prazo de cada entidade, aviso de cinturão retirado), `stage_name` com "Unificação" e "Cinturão LAB", botão "Unificar". **Luta** (`boxing_fight_screen.gd`): `_belt_caption` (indiscutível, unificado, da entidade), os dois sobem como campeões, ringue de noite de título. **Entrevista:** perguntas de unificação e de campeão indiscutível.
+- **Exibição:** "Valendo cinturão" e o **Torneio** mata-mata de 4 ou 8 (`cup`, `_cup_*`, guardado em `user://boxe_torneio.json` enquanto o circuito for o mesmo). A tela da luta devolve o resultado da exibição por `done`.
+- **Provas novas na verificação:** `boxing_belts_probe.gd` (70 noites no circuito mundial: troca só em luta ou por prazo, unificação, retirada, arquivo, carreira antiga) e `boxe_cinturoes_runner.gd` (ranking, carreira, proposta de unificação, luta até o locutor chamar o campeão unificado, prazo das entidades, torneio inteiro).
+- **Não testado:** celular, APK, Windows exportado. **Não entrou:** jogar o boxe no controle (pede um controle direto próprio para o `boxing_match.gd`; perguntar ao dono), mudar de categoria e exibição entre categorias diferentes.
+
 ## Rodada 268 de 31/12/2026 — CagePulse MMA 4.39.0 (versionCode 302) — Noite de boxe e chegada ao ringue
 
 Pedido do dono: "melhorar muito [...] entradas no ring, apresentação, e também deixar o modo box extremamente mais completo", estudando antes de implementar, para a versão pessoal e a da loja. Primeira leva da frente do boxe e das entradas, sobre a 4.38.0 (a luta e os estilos entraram antes). Como funciona: [NOITE_DE_BOXE.md](NOITE_DE_BOXE.md).

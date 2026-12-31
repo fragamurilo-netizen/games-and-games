@@ -136,6 +136,8 @@ jobs:
           bash tools/ci_run.sh boxe-telas res://tools/design_shots.gd -- --runner=boxing_runner
           bash tools/ci_run.sh boxe-noite res://tools/design_shots.gd -- --runner=boxe_cerimonia_runner
           bash tools/ci_run.sh chegada res://tools/chegada_probe.gd
+          bash tools/ci_run.sh boxe-cinturoes res://tools/boxing_belts_probe.gd
+          bash tools/ci_run.sh boxe-cinturoes-telas res://tools/design_shots.gd -- --runner=boxe_cinturoes_runner
       - name: Fotos do Mundo real
         run: |
           bash tools/ci_run.sh fotos-reais res://tools/real_photos_test.gd

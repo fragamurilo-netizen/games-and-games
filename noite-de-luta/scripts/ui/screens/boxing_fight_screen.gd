@@ -105,6 +105,8 @@ var _save_error := false
 var _full := false
 ## Depois do último lance o ringue fica no ar para o anúncio do vencedor, o cinturão e a entrevista (4.36).
 var _ceremony_t := 0.0
+## Quem abriu a luta de exibição (o torneio) recebe o resultado uma vez.
+var _done := Callable()
 var _ceremony_tail := 0.0
 const CEREMONY_MAX_S := 75.0
 var _overlay: Control
@@ -123,6 +125,7 @@ func setup(p: Dictionary) -> void:
 	_row = p.row
 	_mode = p.mode
 	_write_path = p.get("path",League.PATH)
+	_done = p.get("done",Callable())
 	_world.week = int(_row.week)
 	for k in ["red","blue"]:
 		var f := Fighter.from_dict(_row[k].duplicate(true))
@@ -203,7 +206,7 @@ func refresh() -> void:
 	var c := reset()
 	c.add_theme_constant_override(&"separation",UITokens.S1 + 2 if _state == "live" else 9)
 	_margin_node.add_theme_constant_override(&"margin_bottom",0 if _state == "live" else UITokens.S6)
-	var label := "EXIBIÇÃO" if _mode == "friendly" else ("CAGEPULSE TV" if _mode == "replay" else BoxUI.stage_name(_row).to_upper())
+	var label := ("TORNEIO" if _row.has("cup") else "EXIBIÇÃO") if _mode == "friendly" else ("CAGEPULSE TV" if _mode == "replay" else BoxUI.stage_name(_row).to_upper())
 	BoxUI.heading(c,_leave,label)
 	if _state != "live" or PC.enabled():
 		BoxUI.ribbon(c,League.DIVISIONS[_row.div][1], "%s   •   %d × %d min" % [_row.venue,_row.rounds,int(_engine.limit / 60)])
@@ -642,8 +645,10 @@ func _show_ring(c: VBoxContainer) -> void:
 		c.alignment = BoxContainer.ALIGNMENT_CENTER
 		split.add_child(c)
 	_stage = FightStage2D.new()
-	_stage.setup_boxing(_world,_f[0],_f[1],String(_row.get("stage","title" if _row.title else "ranked")))
-	_stage.boxing_card(_row,_champion())
+	# Luta com cinturão de entidade em jogo veste o ringue como noite de título.
+	var staked := _mode != "friendly" and not (_row.get("belts",[]) as Array).is_empty()
+	_stage.setup_boxing(_world,_f[0],_f[1],"title" if staked else String(_row.get("stage","title" if _row.title else "ranked")))
+	_stage.boxing_card(_row,_champion(),_holders())
 	_stage.event_shown.connect(_on_event_shown)
 	_display = _stage
 	if AppSettings.fight_view == "octagon3d":
@@ -1201,6 +1206,41 @@ func _champion() -> int:
 	return holder if holder in [_f[0].id,_f[1].id] else 0
 
 
+## Quem sobe ao ringue com cinturão de entidade (só na carreira: a exibição não põe cinturão em jogo).
+func _holders() -> Array:
+	var out := []
+	if _mode != "career" or (_row.get("belts",[]) as Array).is_empty():
+		return out
+	for i in 2:
+		if not _league.belts_of(_f[i].id).is_empty():
+			out.append(_f[i].id)
+	return out
+
+
+## A chamada do locutor para quem venceu valendo cinturão: indiscutível, unificado, mundial ou de uma entidade.
+func _belt_caption(side: int) -> String:
+	var fem := _f[side].is_female()
+	var stake: Array = _row.get("belts",[]) if _mode == "career" else []
+	if not stake.is_empty():
+		var mine: Array = _league.belts_of(_f[side].id)
+		var total := mine.duplicate()
+		for k: int in stake:
+			if not total.has(k):
+				total.append(k)
+		if total.size() == League.BODIES.size() and mine.size() < total.size():
+			return "CAMPEÃ INDISCUTÍVEL!" if fem else "CAMPEÃO INDISCUTÍVEL!"
+		if bool(_row.get("unify",false)):
+			return "CAMPEÃ UNIFICADA!" if fem else "CAMPEÃO UNIFICADO!"
+		if not bool(_row.get("title",false)):
+			var body := String(League.BODIES[stake[0]][0])
+			if mine.has(stake[0]):
+				return ("E AINDA CAMPEÃ DA %s!" if fem else "E AINDA CAMPEÃO DA %s!") % body
+			return ("E A NOVA CAMPEÃ DA %s!" if fem else "E O NOVO CAMPEÃO DA %s!") % body
+	if _champion() == _f[side].id:
+		return "E AINDA CAMPEÃ!" if fem else "E AINDA CAMPEÃO!"
+	return "E A NOVA CAMPEÃ!" if fem else "E O NOVO CAMPEÃO!"
+
+
 ## Fim de luta no ringue: o locutor lê o resultado, o árbitro ergue o braço de quem venceu, o cinturão vai
 ## para a cintura do campeão e o repórter sobe para a entrevista. O resultado em números vem depois.
 func _begin_ceremony() -> void:
@@ -1211,13 +1251,12 @@ func _begin_ceremony() -> void:
 	var side := int(result.winner)
 	var belt := false
 	var caption := ""
-	if bool(_row.get("title",false)) and side >= 0:
+	var staked := _mode == "career" and not (_row.get("belts",[]) as Array).is_empty()
+	if (bool(_row.get("title",false)) or staked) and side >= 0:
 		belt = true
-		var fem := _f[side].is_female()
-		if _champion() == _f[side].id:
-			caption = "E AINDA CAMPEÃ!" if fem else "E AINDA CAMPEÃO!"
-		else:
-			caption = "E A NOVA CAMPEÃ!" if fem else "E O NOVO CAMPEÃO!"
+		caption = _belt_caption(side)
+		if String(_row.get("cup","")) == "final":
+			caption = "CAMPEÃ DO TORNEIO!" if _f[side].is_female() else "CAMPEÃO DO TORNEIO!"
 	var cards := []
 	if not result.method in ["KO","TKO"]:
 		var judges: Array = _engine.judge_names()
@@ -1291,6 +1330,9 @@ func _resolve() -> void:
 
 func _commit() -> void:
 	_state = "done"
+	if _mode == "friendly" and _done.is_valid():
+		_done.call(_engine.result)
+		_done = Callable()
 	if _mode == "career":
 		_row = _league.finish(_engine.result,_plans)
 		_save_error = not _league.save(_write_path)

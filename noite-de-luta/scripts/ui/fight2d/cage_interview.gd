@@ -50,6 +50,10 @@ const Q_MED := ["O médico parou a luta. Não é o jeito que você queria vencer
 const Q_FAST := ["Nem deu tempo de sentar! Você esperava acabar tão cedo?", "Foi rápido demais! Deu tempo de suar?"]
 const Q_NEW := ["{O|A} nov{o|a} campe{ão|ã}! Como é ouvir isso?", "Você acabou de ganhar o cinturão. O que passa pela sua cabeça agora?"]
 const Q_KEEP := ["E ainda campe{ão|ã}! Qual foi o segredo dessa defesa?", "Mais uma defesa de cinturão. Até quando ele fica com você?"]
+const Q_UNIFY := ["Dois campeões entraram, um saiu com os cinturões. Qual é a sensação de unificar?",
+	"Campe{ão|ã} unificad{o|a}! Falta algum cinturão nessa categoria para você?"]
+const Q_ALL := ["Os quatro cinturões são seus. Como é ser {o|a} campe{ão|ã} indiscutível?",
+	"Não sobrou cinturão para mais ninguém. Você imaginava chegar aqui?"]
 const Q_INTERIM := ["Campe{ão|ã} interin{o|a}! Esse cinturão é só o começo?"]
 const Q_DEBUT := ["Estreia com vitória! O que você diz para quem está te conhecendo agora?"]
 
@@ -219,6 +223,12 @@ func _lines_for_winner() -> void:
 	var ctx := "dec" if m == "DEC" else "fin"
 	if cap.contains("INTERIN"):
 		q1 = _pick(Q_INTERIM)
+		ctx = "belt"
+	elif cap.contains("INDISCUT"):
+		q1 = _pick(Q_ALL)
+		ctx = "belt"
+	elif cap.contains("UNIFICAD"):
+		q1 = _pick(Q_UNIFY)
 		ctx = "belt"
 	elif cap.contains("AINDA"):
 		q1 = _pick(Q_KEEP)

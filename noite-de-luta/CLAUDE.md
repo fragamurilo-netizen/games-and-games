@@ -80,6 +80,14 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 4.40.0 (código 303)
+
+Rodada 269 do HANDOFF. O boxe tem quatro cinturões por categoria (`League.BODIES`, `belts`, `belt_runs` em
+`scripts/systems/boxing_world.gd`): o 0 é sempre do campeão mundial, os outros mudam de mão em qualquer luta do dono,
+dois campeões fazem unificação e quem tem mais de um perde o cinturão da entidade cujo desafiante não enfrentar em 4
+lutas. Exibição ganhou "Valendo cinturão" e o Torneio mata-mata. Ao mexer no circuito do boxe, rode
+`tools/boxing_belts_probe.gd` e `--runner=boxe_cinturoes_runner`.
+
 ## O que entrou na 4.39.0 (código 302)
 
 Rodada 268 do HANDOFF. A entrada 3D não corta mais no fim do corredor: `RingEntry` e `RingEntry3D` levam o atleta

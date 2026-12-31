@@ -8,6 +8,19 @@ Para experimentar o circuito completo, entre em **Boxe → Carreira** e toque em
 
 Na vista 3D, o primeiro round abre com a entrada dos dois até o ringue, o locutor e a apresentação. O botão de pular leva direto ao gongo. No fim da luta, o locutor anuncia o vencedor, o cinturão é entregue nas disputas de título e o repórter sobe para a entrevista; **Ver o resultado** corta para os números. Com **Reduzir movimento** ligado, a luta abre e fecha direto, como antes. Detalhes em [NOITE_DE_BOXE.md](NOITE_DE_BOXE.md).
 
+## Cinturões, unificação e campeão indiscutível
+
+Cada categoria tem quatro cinturões, de quatro entidades inventadas: **UGR** (União Global do Ringue), **LAB** (Liga Atlântica), **FCB** (Federação Continental) e **APB** (Aliança do Pacífico). O da UGR é o do campeão mundial, no topo do ranking, e segue as regras de sempre (eliminatória, desafiante oficial, defesa obrigatória). Os outros três começam espalhados entre os primeiros do ranking e mudam de mão na luta: **quem tem cinturão põe em jogo toda vez que luta**, sempre na distância máxima da categoria.
+
+- **Unificação.** Luta entre dois campeões: o vencedor sai com os cinturões dos dois. Quem junta dois é campeão unificado; os quatro, **campeão indiscutível**. No Top 8, quem tem cinturão de entidade aparece nas propostas mesmo fora da sua faixa do ranking.
+- **Prazo das entidades.** Campeão com mais de um cinturão tem de enfrentar o desafiante de cada entidade (o melhor do ranking sem cinturão para a LAB, o segundo para a FCB, o terceiro para a APB) a cada **4 lutas**. Passou disso, a entidade retira o cinturão e entrega ao desafiante dela. A tela da carreira mostra quantas lutas faltam para cada um e a proposta marca "Desafiante da LAB". Quem tem um cinturão só não tem prazo.
+- **Onde ver.** Em **Ranking → Categoria**, a faixa com os quatro cinturões e as plaquinhas ao lado dos nomes; em **Noites da divisão**, as lutas que valeram cinturão. No ringue, o locutor anuncia a disputa e, no fim, chama o campeão unificado ou indiscutível.
+- **Carreira antiga.** Ao abrir uma carreira de antes desta versão, os quatro cinturões são distribuídos sobre o ranking do momento (o campeão mundial fica sempre com o da UGR).
+
+## Exibição valendo cinturão e torneio
+
+Em **Exibição → Luta**, **Valendo cinturão** veste o ringue de noite de título, com o anúncio e a entrega do cinturão no fim; nada muda na carreira. Em **Exibição → Torneio**, monte um mata-mata de 4 ou 8 atletas com os primeiros do ranking de uma categoria (o primeiro contra o último; os dois primeiros só se encontram na final), escolha os rounds e assista a cada luta do canto vermelho ou simule. A final tem dois rounds a mais e fecha com o campeão do torneio. Empate passa quem está acima no ranking. Com uma carreira aberta, o torneio em andamento fica guardado; cartel, ranking e cinturões não mudam.
+
 ## Personalizar o atleta
 
 Use **Personalizar atleta** na escolha inicial para acertar as medidas, o rosto, o físico e a roupa. Durante a carreira, o botão volta a aparecer na ficha de atletas da academia entre compromissos. A altura, a envergadura e o peso habitual ficam fixos depois da escolha. A reprise mantém o uniforme daquela noite.
