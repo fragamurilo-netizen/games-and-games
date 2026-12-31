@@ -1,7 +1,10 @@
 extends SceneTree
 ## Filma a noite inteira na vista 3D, quadro a quadro: a entrada, o locutor, a apresentação e a luta. Serve para o
 ## MMA e para o boxe (`--boxe`), e é com ele que se compara o antes e o depois de uma mudança na cerimônia.
-## xvfb-run -a -s "-screen 0 1400x1000x24" godot --audio-driver Dummy --path . --resolution 854x480 --script res://tools/noite_filme.gd -- --dir=/tmp/filme [--boxe] [--titulo] [--sem-entrada] [--de=0] [--ate=40] [--cada=2] [--semente=78] [--rounds=4] [--div=2] [--qualidade=3] [--pula=9.5] [--diario]
+## xvfb-run -a -s "-screen 0 1400x1000x24" godot --audio-driver Dummy --path . --resolution 854x480 --script res://tools/noite_filme.gd -- --dir=/tmp/filme [--boxe] [--titulo] [--sem-entrada] [--de=0] [--ate=40] [--cada=2] [--semente=78] [--rounds=4] [--div=2] [--qualidade=3] [--pula=9.5] [--diario] [--direto]
+## `--cabine` liga narrador, comentarista, placar e os rounds seguintes; `--legenda` escreve a fala na imagem.
+## Com som: rode de novo a mesma noite com `--som` e `--write-movie /tmp/som.avi --fixed-fps 60`. Essa volta não desenha o 3D e só
+## serve pelo áudio; "som começa em" diz quantos segundos cortar do começo para casar com os quadros.
 ## Depois: ffmpeg -framerate 30 -i /tmp/filme/%04d.png -pix_fmt yuv420p filme.mp4
 
 const League := preload("res://scripts/systems/boxing_world.gd")
@@ -29,6 +32,9 @@ func _initialize() -> void:
 	var seed_v := int(_arg("semente", "78"))
 	var rounds := int(_arg("rounds", "4"))
 	var diary := _has("diario")
+	var sound_only := _has("som")
+	AppSettings.versus_face = int(_arg("rosto", "0"))
+	seed(seed_v)
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	AppSettings.fight_quality = int(_arg("qualidade", "3"))
 	var size := DisplayServer.window_get_size()
@@ -40,6 +46,7 @@ func _initialize() -> void:
 	var mma: FightEngine
 	var box
 	var beats: Array = []
+	var booth: BroadcastBooth
 	if boxing:
 		var l := League.new()
 		l.generate(seed_v)
@@ -66,14 +73,27 @@ func _initialize() -> void:
 		var fa := FighterGenerator.make(w, "M77", 74.0, 0, false, "BRA")
 		var fb := FighterGenerator.make(w, "M77", 72.0, 0, false, "USA")
 		fa.nickname = "Pitbull"
-		fa.record = {"w": 14, "l": 2, "d": 0}
-		fb.record = {"w": 9, "l": 3, "d": 1}
+		fa.record.merge({"w": 14, "l": 2, "d": 0, "ko_w": 8, "sub_w": 3, "dec_w": 3, "ko_l": 1, "sub_l": 0, "dec_l": 1}, true)
+		fb.record.merge({"w": 9, "l": 3, "d": 1, "ko_w": 4, "sub_w": 3, "dec_w": 2, "ko_l": 1, "sub_l": 1, "dec_l": 1}, true)
 		mma = FightEngine.new()
 		var r := RandomNumberGenerator.new()
 		r.seed = seed_v
 		mma.setup(fa, fb, 3, false, r, {"narrate": true})
 		st.setup(w, fa, fb)
+		if _has("cabine"):
+			st.set_scorebug({"a": fa.short_name(), "b": fb.short_name(), "ta": "", "tb": "", "title": "", "rounds": 3})
+			AppSettings.booth = 2
+			booth = BroadcastBooth.attach(st, [fa.short_name(), fb.short_name()], false, {"main": true, "styles": ["trocacao", "chao"]})
+			booth._rng.seed = seed_v
+			booth.follow = false
+			booth.offline = true
+			booth.loud = sound_only
+			booth.set_process(false)
 		st.production = 2
+		st.bout_info = {"event": "CagePulse 1", "div": "Meio-médio", "slot": "Luta principal", "rounds": 3, "title": _has("titulo")}
+		if _has("marca"):
+			st._mark_w = load("res://assets/brand/ufc/cinturao.png")
+		st.set_weigh({"kg": [77.1, 76.8]})
 		mma.begin_round()
 	# O andamento de cada tela: a do MMA abre em 0,82 e a do boxe em 1.
 	st.time_scale = 1.0 if _has("boxe") else AppSettings.FIGHT_MOTION[0]
@@ -83,10 +103,35 @@ func _initialize() -> void:
 	var view := FightView3D.new()
 	view.setup(st, st._org, st.logo)
 	view.size = Vector2(W, H)
-	root.add_child(view)
+	# O palco só fala quando está visível dentro de uma tela.
+	var host := Control.new()
+	root.add_child(host)
+	# `--plano` filma a vista 2D.
+	var flat := _has("plano")
+	if flat:
+		view.release()
+		host.add_child(st)
+		st.size = Vector2(W, H)
+	else:
+		host.add_child(view)
+	if sound_only:
+		view._vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	var caption := Label.new()
+	if _has("legenda"):
+		caption.position = Vector2(W * 0.1, H * 0.04)
+		caption.size = Vector2(W * 0.8, H * 0.08)
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		caption.add_theme_font_override(&"font", Fonts.ui(650, 82))
+		caption.add_theme_font_size_override(&"font_size", int(H * 0.042))
+		caption.add_theme_color_override(&"font_color", Color.WHITE)
+		caption.add_theme_constant_override(&"outline_size", 8)
+		caption.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.8))
+		root.add_child(caption)
 	await process_frame
 	st.set_process(false)
 	view.set_process(false)
+	if sound_only:
+		print("som começa em %.3f" % (Engine.get_process_frames() / 60.0))
 	var dt := 1.0 / 60.0
 	var clock := 0.0
 	var bi := 0
@@ -117,15 +162,36 @@ func _initialize() -> void:
 			while bi < mma.beats.size() and float((mma.beats[bi] as Dictionary)["t"]) <= clock:
 				st.add_beat(mma.beats[bi])
 				bi += 1
+			if booth != null:
+				st.set_clock(mma.round_no, Fmt.clock(FightEngine.ROUND_S - minf(clock, FightEngine.ROUND_S)))
+				if not mma.round_live and not mma.finished and st.idle() and clock > FightEngine.ROUND_S + 23.0:
+					mma.between_rounds()
+					while bi < mma.beats.size():
+						st.add_beat(mma.beats[bi])
+						bi += 1
+					mma.begin_round()
+					clock = 0.0
 		st._process(dt)
-		view._process(dt)
+		if booth != null:
+			booth._process(dt)
+			if diary and booth.caption != "" and booth.caption != caption.text:
+				print("%6.2f fala [%s] %s" % [real, booth.key, booth.caption])
+			caption.text = booth.caption
+		if sound_only:
+			await process_frame
+		elif not flat and (not _has("direto") or real > from - 3.0):
+			# `--direto` só acorda o 3D perto do trecho pedido: chega ao fim do round em segundos.
+			view._process(dt)
 		real += dt
 		tick += 1
 		if diary and tick % 30 == 0:
 			var act: Dictionary = st._act
 			print("%6.2f %s p=%.2f anda=%s segura=%s" % [real, act.get("type", "-"), float(act.get("p", 0.0)), st._walk_on(), st.holding()])
-		if real < from or tick % every != 0:
+		if sound_only or real < from or tick % every != 0:
 			continue
+		if flat:
+			# O retrato chega de outra linha de execução, no relógio de verdade.
+			OS.delay_msec(400)
 		await process_frame
 		if not warm:
 			warm = true

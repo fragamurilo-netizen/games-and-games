@@ -25,6 +25,7 @@ func setup(state: Dictionary) -> void:
 		add_child(UIKit.setting(I18n.t("Velocidade"), UIKit.segment(speeds, String(state.speed), func(k: String): action.emit("speed", k))))
 	if state.get("tab", "") != "":
 		add_child(UIKit.setting(I18n.t("Painel"), UIKit.segment(state.tabs, String(state.tab), func(k: String): action.emit("tab", k))))
+	add_child(UIKit.setting(I18n.t("Narração"), UIKit.segment(BroadcastBooth.modes(), str(AppSettings.booth), BroadcastBooth.pick)))
 	var rows: Array = state.get("rows", [])
 	if not rows.is_empty():
 		var made: Array = []

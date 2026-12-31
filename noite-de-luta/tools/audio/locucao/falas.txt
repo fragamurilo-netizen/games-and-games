@@ -1,0 +1,669 @@
+# Falas da cabine. Uma chave por bloco: "chave voz energia", depois pt:, en: e es:.
+# voz: N narrador, C comentarista. energia: 0 conversa, 1 lance, 2 grito.
+# "|" separa variações. "@" no começo ou no fim é o lugar do nome (narrador) ou do canto (comentarista);
+# a frase precisa fazer sentido sem ele. Nada de "ele" ou "ela": a mesma fala serve para os dois.
+
+abre N 0
+pt: Boa noite! Está no ar mais uma luta pra você.|Tudo pronto na arena, a noite é de luta!|A casa está cheia e a luta já vai começar.
+en: Good evening, and welcome to fight night!|The arena is ready, and so are the fighters.|We have a packed house, and a fight is coming up.
+es: ¡Buenas noches! Llega una pelea más para ustedes.|Todo listo en la arena, ¡es noche de pelea!|La casa está llena y la pelea está por empezar.
+
+abre_titulo N 1
+pt: É disputa de cinturão! Hoje sai daqui um campeão.|Vale o cinturão! É a luta que todo mundo esperava.
+en: This one is for the belt! A champion walks out tonight.|The title is on the line! This is the one we were waiting for.
+es: ¡Es pelea por el título! Hoy sale de aquí un campeón.|¡Está en juego el cinturón! Es la pelea que todos esperaban.
+
+abre_principal N 1
+pt: Chegou a hora da luta principal da noite!|É a luta principal! Pode chamar todo mundo pra sala.
+en: It is time for the main event!|This is your main event of the evening!
+es: ¡Llegó la hora de la pelea estelar!|¡Es la pelea estelar de la noche!
+
+abre_rival C 0
+pt: Esses dois não se gostam. Pode esperar faísca desde o começo.|Tem história aqui. Essa rivalidade é de verdade.
+en: There is no love lost here. Expect sparks from the opening bell.|There is history between these two. This rivalry is real.
+es: Estos dos no se quieren nada. Va a haber chispas desde el inicio.|Aquí hay historia. Esta rivalidad es de verdad.
+
+abre_revanche C 0
+pt: Os dois já se enfrentaram antes. Agora um conhece bem o outro.|É reencontro. Quem se ajustou melhor desde a última vez?
+en: These two have met before. They know each other very well.|It is a rematch. Who made the better adjustments?
+es: Ya se enfrentaron antes. Ahora se conocen muy bien.|Es una revancha. ¿Quién se ajustó mejor desde la última vez?
+
+abre_invicto C 0
+pt: Tem invencibilidade em jogo hoje, e isso pesa.|Alguém aqui nunca perdeu. Hoje o teste é duro.
+en: There is an undefeated record at stake tonight.|Somebody in there has never lost. Tonight is a real test.
+es: Hoy hay un invicto en juego, y eso pesa.|Alguien aquí nunca perdió. Hoy la prueba es dura.
+
+abre_casa C 0
+pt: Escuta essa torcida. Tem gente lutando em casa hoje.
+en: Listen to that crowd. Somebody is fighting at home tonight.
+es: Escucha a la gente. Alguien pelea en casa esta noche.
+
+estilo_trocacao C 0
+pt: Dois trocadores. A tendência é ficar em pé e pegar fogo.|Os dois gostam da trocação. Eu não piscaria nessa luta.
+en: Two strikers here. This should stay standing, and it could catch fire.|They both love to stand and trade. I would not blink.
+es: Dos golpeadores. Esto debería quedarse de pie, y puede arder.|A los dos les gusta el intercambio. Yo no parpadearía.
+
+estilo_chao C 0
+pt: São dois especialistas de chão. Às vezes isso vira uma guerra em pé.|Quem cair por baixo aqui vai ter trabalho.
+en: Two grapplers. Sometimes that turns into a war on the feet.|Whoever ends up on the bottom here is in for hard work.
+es: Son dos especialistas del suelo. A veces eso termina en guerra de pie.|El que caiga abajo aquí va a tener trabajo.
+
+estilo_misto C 0
+pt: É o clássico choque de estilos. Um quer distância, o outro quer agarrar.|A pergunta é simples. A luta fica em pé ou vai para o chão?
+en: It is a classic clash of styles. One wants range, the other wants to grab.|The question is simple. Does it stay standing, or does it hit the mat?
+es: Es el clásico choque de estilos. Uno quiere distancia, el otro quiere agarrar.|La pregunta es simple. ¿Se queda de pie o va al suelo?
+
+estilo_alcance C 0
+pt: Repara na diferença de envergadura. A distância vai ser tudo.
+en: Look at that reach difference. Distance is going to be everything.
+es: Mira la diferencia de alcance. La distancia va a ser todo.
+
+entra N 1
+pt: Vem aí @|Olha quem está chegando! @|A torcida se levanta para receber @
+en: Here comes @|Look who is on the way! @|The crowd is on its feet for @
+es: Ahí viene @|¡Miren quién llega! @|La gente se pone de pie para recibir a @
+
+entra_c C 0
+pt: Rosto fechado, muito foco. Gostei do que vi no aquecimento.|Parece bem à vontade nesse corredor.|Hoje a preparação foi feita com muito cuidado.
+en: Stone faced, very focused. I liked what I saw in the warm up.|Looks very comfortable making that walk.|A lot of careful work went into this camp.
+es: Rostro serio, mucho foco. Me gustó lo que vi en el calentamiento.|Se ve muy a gusto en ese pasillo.|Se trabajó con mucho cuidado en esta preparación.
+
+r1 N 1
+pt: Começa a luta!|Valendo! Está aberto o primeiro round!|Autoriza o árbitro, começou!
+en: And here we go!|We are under way in round one!|The referee says fight, and off we go!
+es: ¡Empieza la pelea!|¡Arrancó el primer asalto!|¡Autoriza el árbitro, comenzó!
+
+r2 N 1
+pt: Começa o segundo round!|Vamos para o segundo!
+en: Round two is under way!|Here comes the second round!
+es: ¡Empieza el segundo asalto!|¡Vamos al segundo!
+
+r3 N 1
+pt: Começa o terceiro round!|Terceiro round no ar!
+en: Round three is under way!|Into the third we go!
+es: ¡Empieza el tercer asalto!|¡Vamos con el tercero!
+
+r4 N 1
+pt: Quarto round! Agora entram os rounds de campeonato.
+en: Round four! These are the championship rounds.
+es: ¡Cuarto asalto! Ahora vienen los asaltos de campeonato.
+
+r5 N 1
+pt: Quinto round! Está tudo em jogo.
+en: Round five! It is all on the line.
+es: ¡Quinto asalto! Está todo en juego.
+
+rx N 1
+pt: Começa mais um round!|Soou o gongo, vamos de novo!
+en: Another round begins!|There is the bell, here we go again!
+es: ¡Empieza otro asalto!|¡Sonó la campana, vamos de nuevo!
+
+r_ultimo N 1
+pt: É o último round! Quem quer mais?|Último round! Agora é tudo ou nada.
+en: Last round! Who wants it more?|Final round! It is all or nothing now.
+es: ¡Último asalto! ¿Quién lo quiere más?|¡Último asalto! Ahora es todo o nada.
+
+minuto N 1
+pt: Entramos no último minuto do round.|Um minuto no relógio!
+en: One minute left in the round.|We are inside the final minute.
+es: Entramos en el último minuto del asalto.|¡Un minuto en el reloj!
+
+dez N 1
+pt: Dez segundos!|Últimos dez segundos!
+en: Ten seconds!|Ten seconds left!
+es: ¡Diez segundos!|¡Últimos diez segundos!
+
+fim_round N 1
+pt: Soa o gongo! Fim de round.|Acabou o round!|Fim de papo nesse round!
+en: There is the horn! End of the round.|That is the end of the round!|And that will do it for the round!
+es: ¡Suena la campana! Fin del asalto.|¡Se acabó el asalto!|¡Y ahí termina el asalto!
+
+jab N 1
+pt: Entra o jab. @|Jab no rosto! @|Bom jab! @
+en: Nice jab. @|The jab lands! @|Good stiff jab! @
+es: Entra el jab. @|¡Jab al rostro! @|¡Buen jab! @
+
+direto N 1
+pt: Direto! @|Que direto! @|Entrou o direto! @|Mão reta, no alvo! @
+en: Straight right down the pipe! @|What a straight! @|The cross lands! @|Straight down the middle! @
+es: ¡Directo! @|¡Qué directo! @|¡Entró el directo! @|¡Recto, al blanco! @
+
+cruzado N 1
+pt: Cruzado! @|Que cruzado! @|Acertou o cruzado! @|O gancho entrou! @
+en: Hook! @|What a hook! @|The hook gets through! @|Big hook upstairs! @
+es: ¡Gancho! @|¡Qué gancho! @|¡Conectó el gancho! @|¡Volado de gancho! @
+
+uppercut N 1
+pt: Uppercut! @|De baixo para cima, entrou! @|Que uppercut! @
+en: Uppercut! @|Right up the middle! @|What an uppercut! @
+es: ¡Uppercut! @|¡De abajo hacia arriba, entró! @|¡Qué uppercut! @
+
+overhand N 1
+pt: Mão por cima, pegou! @|Que bomba por cima da guarda! @
+en: Overhand lands! @|A big overhand over the top! @
+es: ¡Volado por arriba, entró! @|¡Qué bomba por encima de la guardia! @
+
+cotovelo N 1
+pt: Cotovelada! @|Que cotovelo! @|O cotovelo passou cortando! @
+en: Elbow! @|What an elbow! @|A slicing elbow gets in! @
+es: ¡Codazo! @|¡Qué codazo! @|¡El codo pasó cortando! @
+
+joelho N 1
+pt: Joelhada! @|Que joelhada! @|O joelho entrou! @
+en: Knee! @|What a knee! @|The knee lands! @
+es: ¡Rodillazo! @|¡Qué rodillazo! @|¡Entró la rodilla! @
+
+chute_perna N 1
+pt: Chute na perna! @|Que chute baixo! @|Bateu forte na coxa! @
+en: Hard leg kick! @|What a low kick! @|Chopping at the leg! @
+es: ¡Patada a la pierna! @|¡Qué patada baja! @|¡Pegó fuerte en el muslo! @
+
+chute_corpo N 1
+pt: Chute no corpo! @|Pegou nas costelas! @|Que chute na linha de cintura! @
+en: Body kick! @|Right to the ribs! @|What a kick to the body! @
+es: ¡Patada al cuerpo! @|¡Pegó en las costillas! @|¡Qué patada a la zona media! @
+
+chute_alto N 2
+pt: Chute alto, pegou! @|Que chute na cabeça! @|A canela foi lá em cima! @
+en: Head kick lands! @|What a head kick! @|The shin goes upstairs! @
+es: ¡Patada alta, entró! @|¡Qué patada a la cabeza! @|¡La pierna fue allá arriba! @
+
+frontal N 1
+pt: Chute frontal! @|Empurrou com a sola do pé. @
+en: Front kick! @|Pushes away with the teep. @
+es: ¡Patada frontal! @|Empujó con la planta del pie. @
+
+giratorio N 2
+pt: Golpe giratório! @|Girou e acertou! @
+en: Spinning attack lands! @|Spins and connects! @
+es: ¡Golpe giratorio! @|¡Giró y conectó! @
+
+corpo N 1
+pt: Mão no corpo! @|Bateu no fígado! @|Trabalha bem embaixo. @
+en: Punch to the body! @|Right to the liver! @|Good work downstairs. @
+es: ¡Mano al cuerpo! @|¡Pegó en el hígado! @|Trabaja bien abajo. @
+
+forte N 2
+pt: Que pancada! @|Pegou em cheio! @|Entrou limpo! @|Nossa, que golpe! @
+en: What a shot! @|Caught flush! @|That one landed clean! @|Oh, what a blow! @
+es: ¡Qué golpazo! @|¡Le pegó de lleno! @|¡Entró limpio! @|¡Uf, qué golpe! @
+
+contra N 2
+pt: No contragolpe! @|Esperou e respondeu na hora! @
+en: On the counter! @|Waited for it and countered! @
+es: ¡Al contragolpe! @|¡Esperó y respondió al instante! @
+
+serie N 2
+pt: Que sequência! @|Soltou as mãos! @|Um golpe atrás do outro! @
+en: What a combination! @|Letting the hands go! @|One shot after another! @
+es: ¡Qué combinación! @|¡Soltó las manos! @|¡Un golpe tras otro! @
+
+troca N 2
+pt: Os dois trocam no centro!|Virou briga! Os dois se acertam!
+en: They are trading in the center!|It is a brawl now! Both are landing!
+es: ¡Los dos intercambian en el centro!|¡Se armó! ¡Los dos conectan!
+
+passou N 1
+pt: Passou perto!|Passou no vazio!|Por pouco não pega!
+en: Just missed!|That one hits nothing but air!|That was close!
+es: ¡Pasó cerca!|¡Pasó al vacío!|¡Por poco no entra!
+
+travou N 1
+pt: Travou o chute na canela!|Defendeu com a canela!
+en: The kick is checked!|Good check on that kick!
+es: ¡Bloqueó la patada con la tibia!|¡Buena defensa de pierna!
+
+bloqueou N 1
+pt: Parou na guarda.|Boa defesa!
+en: Blocked by the gloves.|Good defense there!
+es: Quedó en la guardia.|¡Buena defensa!
+
+abalou N 2
+pt: Sentiu! Sentiu o golpe!|Balançou! As pernas ficaram moles!|Está em apuros!
+en: That hurt! That one really hurt!|Wobbled! The legs are gone!|There is big trouble here!
+es: ¡Lo sintió! ¡Sintió el golpe!|¡Se tambalea! ¡Le tiemblan las piernas!|¡Está en problemas!
+
+abalou_c C 1
+pt: Agora é hora de ter calma e achar o golpe certo.|Tem que segurar, abraçar, fazer qualquer coisa para respirar!
+en: Now stay calm, and pick the right shot!|You have to hold on, clinch, do anything to breathe!
+es: Ahora hay que tener calma y buscar el golpe justo.|¡Hay que agarrarse, abrazar, lo que sea para respirar!
+
+kd N 2
+pt: Caiu! Caiu! Foi para o chão!|Knockdown! Que golpe! @|Derrubou! Derrubou! @
+en: Down! Down goes the opponent!|Knockdown! What a shot! @|It is a knockdown! @
+es: ¡Cayó! ¡Cayó! ¡Se fue a la lona!|¡Knockdown! ¡Qué golpe! @|¡A la lona! @
+
+kd_c C 1
+pt: Meu Deus! O golpe não foi visto chegando.|Olha a chance de acabar agora!|Isso muda o round inteiro.
+en: Oh my goodness! Never saw it coming.|This could be the finish right here!|That changes the whole round.
+es: ¡Madre mía! No vio venir ese golpe.|¡Mira la oportunidad de terminar ahora!|Eso cambia todo el asalto.
+
+sobreviveu N 1
+pt: Sobreviveu! Que coração!|Está de pé de novo, a luta segue!
+en: Survived it! What heart!|Back up again, and the fight goes on!
+es: ¡Sobrevivió! ¡Qué corazón!|¡De pie otra vez, la pelea sigue!
+
+queda N 1
+pt: Botou para baixo! @|Que queda! @|Levou para o chão! @|Queda perfeita! @
+en: Takedown! @|What a takedown! @|Takes the fight to the mat! @|Beautiful takedown! @
+es: ¡Derribo! @|¡Qué derribo! @|¡La llevó al suelo! @|¡Derribo perfecto! @
+
+queda_def N 1
+pt: Defendeu a queda! @|Não caiu! Grande defesa! @|Tentou a queda e não levou nada.
+en: Takedown stuffed! @|Still standing! Great defense! @|The shot goes nowhere.
+es: ¡Defendió el derribo! @|¡No cayó! ¡Gran defensa! @|Buscó el derribo y no logró nada.
+
+queda_c C 0
+pt: O tempo da entrada foi perfeito.|Mudou de nível na hora certa.|Agora o importante é segurar por cima.
+en: The timing on that entry was perfect.|Changed levels at just the right time.|Now the key is holding the top position.
+es: El momento de la entrada fue perfecto.|Cambió de nivel en el momento justo.|Ahora lo importante es mantenerse arriba.
+
+puxa N 1
+pt: Puxou para a guarda. @
+en: Pulls guard. @
+es: Tiró guardia. @
+
+clinch N 0
+pt: Os dois se agarram.|Vai para o clinch.|Briga de pegada agora.
+en: They tie up.|Into the clinch.|Battling for grips now.
+es: Los dos se agarran.|Van al clinch.|Pelea de agarres ahora.
+
+grade N 0
+pt: Prensa contra a grade. @|Trabalho na grade agora.
+en: Pressed up against the fence. @|Working along the cage now.
+es: Presiona contra la reja. @|Trabajo en la reja ahora.
+
+solta N 0
+pt: Os dois se separam.|Volta a distância.
+en: They break apart.|Back out at range.
+es: Los dos se separan.|Vuelve la distancia.
+
+passa N 1
+pt: Passou a guarda! @|Melhorou a posição. @
+en: Passes the guard! @|Improves position. @
+es: ¡Pasó la guardia! @|Mejora la posición. @
+
+montada N 1
+pt: Montada! Posição de perigo! @|Conseguiu a montada! @
+en: Full mount! That is a dangerous spot! @|Moves into full mount! @
+es: ¡Montada! ¡Posición de peligro! @|¡Consiguió la montada! @
+
+costas N 1
+pt: Pegou as costas! @|Está nas costas, olha o perigo! @
+en: Takes the back! @|On the back now, this is dangerous! @
+es: ¡Tomó la espalda! @|¡Está en la espalda, mucho peligro! @
+
+raspa N 1
+pt: Inverteu! Agora está por cima! @|Que raspagem! @
+en: Reversal! Now on top! @|What a sweep! @
+es: ¡Invirtió! ¡Ahora está arriba! @|¡Qué raspado! @
+
+levanta N 1
+pt: Voltou de pé! @|Conseguiu levantar. @
+en: Back to the feet! @|Gets back up. @
+es: ¡De pie otra vez! @|Logró levantarse. @
+
+volta_chao N 1
+pt: Tentou levantar e voltou para o chão! @|Não deixa sair! @
+en: Tried to get up, and gets dragged back down! @|No way out! @
+es: ¡Intentó levantarse y volvió al suelo! @|¡No deja salir! @
+
+repoe N 0
+pt: Recuperou a guarda. @
+en: Recovers the guard. @
+es: Recuperó la guardia. @
+
+h_norte_sul N 0
+pt: Gira para o norte sul. @
+en: Spins to north south. @
+es: Gira a norte sur. @
+
+h_joelho N 1
+pt: Joelho na barriga! @
+en: Knee on belly! @
+es: ¡Rodilla en el abdomen! @
+
+h_borboleta N 0
+pt: Guarda borboleta agora. @
+en: Butterfly guard now. @
+es: Guardia mariposa ahora. @
+
+h_em_pe N 0
+pt: Fica de pé dentro da guarda. @
+en: Standing up inside the guard. @
+es: Se pone de pie dentro de la guardia. @
+
+h_alta N 1
+pt: Montada alta! @
+en: High mount! @
+es: ¡Montada alta! @
+
+h_tartaruga N 0
+pt: Vira de quatro para se proteger. @
+en: Turtles up for protection. @
+es: Se pone en tortuga para protegerse. @
+
+h_brucos N 1
+pt: Achatou de bruços! @
+en: Flattened out face down! @
+es: ¡Quedó boca abajo! @
+
+gnp N 1
+pt: Bate por cima! @|Castiga no chão! @|Mais um no chão! @|Encaixa um curto por cima. @|Achou espaço para bater! @|Vai pontuando por cima. @
+en: Ground and pound! @|Punishing shots on the mat! @|Another one lands on the ground! @|Short shot from the top. @|Finds room to strike! @|Scoring from the top. @
+es: ¡Golpea desde arriba! @|¡Castiga en el suelo! @|¡Otro más en el suelo! @|Conecta uno corto desde arriba. @|¡Encontró espacio para golpear! @|Va sumando desde arriba. @
+
+gnp_forte N 2
+pt: Que pancada no chão! @|O árbitro está de olho!|Chove golpe por cima! @
+en: Huge shot on the ground! @|The referee is watching closely!|Raining down punches! @
+es: ¡Qué golpazo en el suelo! @|¡El árbitro mira de cerca!|¡Llueven los golpes! @
+
+f_mata_leao N 2
+pt: Procura o mata leão! @|Olha o pescoço!
+en: Looking for the rear naked choke! @|Watch the neck!
+es: ¡Busca el mataleón! @|¡Cuidado con el cuello!
+
+f_guilhotina N 2
+pt: Guilhotina! @|Pegou o pescoço!
+en: Guillotine! @|Grabs the neck!
+es: ¡Guillotina! @|¡Atrapó el cuello!
+
+f_triangulo N 2
+pt: Triângulo! @|Fechou as pernas no pescoço!
+en: Triangle! @|The legs lock around the neck!
+es: ¡Triángulo! @|¡Cerró las piernas en el cuello!
+
+f_braco N 2
+pt: Chave de braço! @|Esticou o braço!
+en: Armbar! @|Going for the arm!
+es: ¡Palanca de brazo! @|¡Va por el brazo!
+
+f_ombro N 2
+pt: Ataca o ombro! @|Olha a torção no ombro!
+en: Attacking the shoulder! @|Look at the angle on that shoulder!
+es: ¡Ataca el hombro! @|¡Mira cómo tuerce el hombro!
+
+f_perna N 2
+pt: Foi na perna! @|Chave de perna! @
+en: Going for the leg! @|Leg lock! @
+es: ¡Fue por la pierna! @|¡Llave de pierna! @
+
+f_estrangula N 2
+pt: Estrangulamento! @|Procura o pescoço! @
+en: Choke attempt! @|Hunting for the neck! @
+es: ¡Estrangulación! @|¡Busca el cuello! @
+
+encaixou N 2
+pt: Está encaixado! Vai ter que bater!|Encaixou! Encaixou de verdade!
+en: It is locked in! This could be it!|That is tight! That is really tight!
+es: ¡Está cerrada! ¡Va a tener que rendirse!|¡Cerró! ¡Cerró de verdad!
+
+aperta N 2
+pt: Está apertando!|Aperta mais! Não tem para onde ir!
+en: Squeezing now!|Tighter and tighter! Nowhere to go!
+es: ¡Está apretando!|¡Aprieta más! ¡No hay a dónde ir!
+
+aperta_c C 1
+pt: Tem que brigar pela mão, senão acabou.|Está muito justo. Respira e procura o espaço!
+en: You have to fight the hands, or it is over.|That is so tight. Breathe, and find some space!
+es: Hay que pelear la mano, si no, se acabó.|Está muy justo. ¡Respira y busca el espacio!
+
+escapou N 2
+pt: Escapou! Inacreditável!|Saiu! Conseguiu sair! @
+en: Escaped! Unbelievable!|Out of it! What an escape! @
+es: ¡Escapó! ¡Increíble!|¡Salió! ¡Logró salir! @
+
+arbitro N 0
+pt: O árbitro manda levantar.|O árbitro separa os dois.
+en: The referee stands them up.|The referee breaks them apart.
+es: El árbitro los pone de pie.|El árbitro los separa.
+
+aviso N 0
+pt: O árbitro cobra mais ação.
+en: The referee wants more action.
+es: El árbitro pide más acción.
+
+medico N 0
+pt: O médico entra para examinar.
+en: The doctor comes in to take a look.
+es: Entra el médico a revisar.
+
+estudo N 0
+pt: Os dois se estudam.|Troca de olhares, ninguém quer errar.|Muita movimentação, poucos golpes por enquanto.
+en: They are feeling each other out.|Nobody wants to make the first mistake.|Plenty of movement, not many shots so far.
+es: Los dos se estudian.|Nadie quiere cometer el primer error.|Mucho movimiento, pocos golpes por ahora.
+
+estudo_c C 0
+pt: É um jogo de xadrez agora.|Os dois respeitam a mão do outro.|A finta está valendo mais do que o golpe.|Quem controlar o centro vai mandar nessa luta.
+en: It is a chess match right now.|They respect each other's power.|The feints are doing more work than the punches.|Whoever controls the center will run this fight.
+es: Ahora es una partida de ajedrez.|Los dos respetan la mano del otro.|La finta vale más que el golpe.|Quien controle el centro va a mandar en esta pelea.
+
+s_frente C 0
+pt: @ está acertando mais neste round.|Pela minha conta, @ leva vantagem nos golpes.
+en: @ is landing more in this round.|By my count, @ is ahead on strikes.
+es: @ está conectando más en este asalto.|Según mi cuenta, @ lleva ventaja en los golpes.
+
+s_igual C 0
+pt: Round muito parelho até aqui. Qualquer detalhe decide.|Está tudo igual. Os juízes vão ter trabalho.
+en: This round is dead even so far. Any detail could decide it.|It is neck and neck. The judges have work to do.
+es: Asalto muy parejo hasta aquí. Cualquier detalle decide.|Está todo igual. Los jueces van a tener trabajo.
+
+s_perna C 0
+pt: Esses chutes na perna somam. Daqui a pouco falta apoio.|A perna da frente já está marcada.
+en: Those leg kicks add up. Soon there will be nothing to stand on.|That lead leg is already marked up.
+es: Esas patadas a la pierna suman. Pronto va a faltar apoyo.|La pierna de adelante ya está marcada.
+
+s_corpo C 0
+pt: O trabalho no corpo está sendo muito bom. Isso cobra no fim.
+en: The body work has been excellent. That pays off later.
+es: El trabajo al cuerpo está siendo muy bueno. Eso se cobra al final.
+
+s_controle C 0
+pt: @ manda no tempo de controle.|É muito tempo por cima. Isso conta para os juízes.
+en: @ is dominating the control time.|That is a lot of time on top. The judges will notice.
+es: @ domina el tiempo de control.|Es mucho tiempo arriba. Eso cuenta para los jueces.
+
+s_defesa C 0
+pt: A defesa de queda está impecável hoje.
+en: The takedown defense has been flawless tonight.
+es: La defensa de derribo está impecable hoy.
+
+s_precisao C 0
+pt: Que precisão. Quase tudo que sai da mão entra.
+en: Such accuracy. Almost everything is landing.
+es: Qué precisión. Casi todo lo que lanza entra.
+
+s_cansado C 0
+pt: @ já respira pela boca. O gás está acabando.|Olha as mãos baixando. É cansaço.
+en: @ is breathing heavy. The gas tank is running low.|Look at those hands dropping. That is fatigue.
+es: @ ya respira por la boca. Se le acaba el aire.|Mira cómo bajan las manos. Es cansancio.
+
+s_corte C 0
+pt: Tem corte no rosto. O canto vai ter que trabalhar.
+en: There is a cut on the face. The corner will have work to do.
+es: Hay un corte en el rostro. La esquina va a tener que trabajar.
+
+s_virada C 1
+pt: Olha a virada! @ tomou conta do round!
+en: What a turnaround! @ has taken over this round!
+es: ¡Qué remontada! ¡@ se adueñó del asalto!
+
+round_claro C 0
+pt: Para mim, esse round foi de @, dez a nove.|Dez a nove, sem dúvida, para @
+en: For me, that round goes to @, ten nine.|Ten nine, no doubt, for @
+es: Para mí, ese asalto fue de @, diez a nueve.|Diez nueve, sin duda, para @
+
+round_apertado C 0
+pt: Round apertado. Eu dou dez a nove para @|Dava para os dois lados. Fico com @
+en: Close round. I give it ten nine to @|That could go either way. I lean towards @
+es: Asalto cerrado. Le doy diez a nueve a @|Podía ser para cualquiera. Me quedo con @
+
+round_dominio C 1
+pt: Que domínio! Para mim é dez a oito para @
+en: Total domination! That is a ten eight for @
+es: ¡Qué dominio! Para mí es diez a ocho para @
+
+canto_frente C 0
+pt: Agora o canto só precisa pedir calma.|Se continuar assim, a luta está na mão.
+en: Now the corner just needs to ask for calm.|Keep this up, and the fight is there for the taking.
+es: Ahora la esquina solo tiene que pedir calma.|Si sigue así, tiene la pelea en la mano.
+
+canto_atras C 0
+pt: O outro lado precisa mudar alguma coisa, e rápido.|Só pontuar já não basta. Tem que arriscar.
+en: The other side needs to change something, and fast.|Points will not be enough anymore. It is time to take risks.
+es: El otro lado tiene que cambiar algo, y rápido.|Ya no alcanza con sumar puntos. Hay que arriesgar.
+
+reprise N 0
+pt: Olha de novo!|Vamos ver o lance outra vez.|Veja por outro ângulo.
+en: Take another look!|Let us see that one again.|Here it is from another angle.
+es: ¡Míralo de nuevo!|Vamos a ver la jugada otra vez.|Míralo desde otro ángulo.
+
+reprise_golpe C 0
+pt: Repara como a guarda abre um instante antes.|Olha o giro do quadril. É daí que vem a força.|A distância estava perfeita.
+en: Watch the guard open up a moment before.|Look at the hips turn. That is where the power comes from.|The distance was perfect.
+es: Fíjate cómo se abre la guardia un instante antes.|Mira el giro de la cadera. De ahí viene la fuerza.|La distancia era perfecta.
+
+reprise_queda C 0
+pt: Olha a mudança de nível. Entrou por baixo da guarda.
+en: Watch the level change. Right under the guard.
+es: Mira el cambio de nivel. Entró por debajo de la guardia.
+
+reprise_chao C 0
+pt: Repara na paciência. Primeiro a posição, depois o ataque.
+en: Notice the patience. Position first, then the attack.
+es: Fíjate en la paciencia. Primero la posición, después el ataque.
+
+nocaute N 2
+pt: Acabou! Acabou! É nocaute! @|Nocaute! Nocaute! Que coisa espetacular! @|Apagou! Fim de luta! @
+en: It is all over! Knockout! @|Knockout! Unbelievable! @|Out cold! That is it! @
+es: ¡Se acabó! ¡Se acabó! ¡Es nocaut! @|¡Nocaut! ¡Nocaut! ¡Qué espectáculo! @|¡Fuera de combate! ¡Fin de la pelea! @
+
+tko N 2
+pt: O árbitro interrompe! Acabou! @|Chega! Não dá mais! Nocaute técnico! @
+en: The referee steps in! It is over! @|That is enough! It is a technical knockout! @
+es: ¡El árbitro detiene la pelea! ¡Se acabó! @|¡Basta! ¡No va más! ¡Nocaut técnico! @
+
+tko_medico N 1
+pt: O médico não deixa continuar! A luta acabou! @
+en: The doctor will not let it go on! The fight is over! @
+es: ¡El médico no deja seguir! ¡Se acabó la pelea! @
+
+finaliza N 2
+pt: Bateu! Bateu! Acabou! @|Finalização! Que coisa linda! @
+en: There is the tap! It is over! @|Submission! That is beautiful! @
+es: ¡Se rindió! ¡Se rindió! ¡Se acabó! @|¡Sumisión! ¡Qué belleza! @
+
+dormiu N 2
+pt: Dormiu! O árbitro para a luta! @
+en: Out cold in the choke! The referee stops it! @
+es: ¡Se durmió! ¡El árbitro para la pelea! @
+
+fim_c C 1
+pt: Que final! Isso vai rodar o mundo.|Eu estou de pé aqui na cabine!|Foi uma aula. Leitura perfeita da luta.
+en: What a finish! That one goes around the world.|I am on my feet here in the booth!|That was a clinic. A perfect read of the fight.
+es: ¡Qué final! Esto va a dar la vuelta al mundo.|¡Estoy de pie aquí en la cabina!|Fue una clase. Lectura perfecta de la pelea.
+
+fim_rapido C 1
+pt: Foi muito rápido! Quem piscou, perdeu!
+en: That was so fast! If you blinked, you missed it!
+es: ¡Fue rapidísimo! ¡El que parpadeó se lo perdió!
+
+fim_virada C 1
+pt: Estava perdendo a luta e buscou! Que virada!
+en: Behind on the cards, and still found a way! What a comeback!
+es: ¡Iba perdiendo y lo buscó! ¡Qué remontada!
+
+fim_zebra C 1
+pt: Zebra! Quase ninguém acreditava nesse resultado!
+en: What an upset! Hardly anybody saw this coming!
+es: ¡Sorpresa! ¡Casi nadie creía en este resultado!
+
+decisao N 0
+pt: Fim de luta! Vamos para a decisão dos juízes.|Acabou o tempo! Agora é com os juízes.
+en: That is the fight! We go to the judges.|Time is up! It is in the hands of the judges.
+es: ¡Fin de la pelea! Vamos a la decisión de los jueces.|¡Se acabó el tiempo! Ahora deciden los jueces.
+
+vence N 1
+pt: A vitória é de @|Quem vence é @
+en: The winner is @|The victory goes to @
+es: La victoria es de @|Gana la pelea @
+
+empate N 1
+pt: É empate! Os juízes não separaram os dois!
+en: It is a draw! The judges could not split them!
+es: ¡Es empate! ¡Los jueces no los separaron!
+
+dividida C 0
+pt: Decisão dividida. Vai dar conversa a semana inteira.
+en: Split decision. They will be arguing about this all week.
+es: Decisión dividida. Se va a hablar de esto toda la semana.
+
+campeao N 2
+pt: Temos novo campeão! O cinturão muda de dono! @|O cinturão tem novo dono! @
+en: We have a new champion! @|The belt has a new owner! @
+es: ¡Tenemos nuevo campeón! @|¡El cinturón cambia de dueño! @
+
+defende N 1
+pt: O cinturão fica em casa! @
+en: And still the champion! @
+es: ¡El cinturón se queda en casa! @
+
+tchau N 0
+pt: Que noite! Obrigado pela companhia, e até a próxima luta.
+en: What a night! Thanks for watching, and see you at the next fight.
+es: ¡Qué noche! Gracias por la compañía, y hasta la próxima pelea.
+
+luvas N 0
+pt: Tocam as luvas. Respeito dos dois lados.|Cumprimento feito, agora é luta.
+en: They touch gloves. Respect on both sides.|Gloves are touched, now it is a fight.
+es: Chocan los guantes. Respeto de ambos lados.|Saludo hecho, ahora es pelea.
+
+luvas_nao N 1
+pt: Nada de cumprimento! Já partiu para cima! @
+en: No touch of gloves! Straight on the attack! @
+es: ¡Nada de saludo! ¡Salió directo al ataque! @
+
+socorro N 0
+pt: O médico já está lá dentro. Vamos torcer para que esteja tudo bem.|A equipe médica entra na hora. É o mais importante agora.
+en: The doctor is already in there. Let us hope everything is all right.|The medical team is in right away. That is what matters most now.
+es: El médico ya está adentro. Esperemos que esté todo bien.|El equipo médico entra de inmediato. Es lo más importante ahora.
+
+socorro_bem N 0
+pt: Boa notícia, já está consciente. Aplausos da arena inteira.
+en: Good news, awake and alert. The whole arena applauds.
+es: Buena noticia, ya está consciente. Aplaude toda la arena.
+
+comemora N 1
+pt: Olha a comemoração! @|Que noite! Pode festejar! @
+en: Look at the celebration! @|What a night! Go ahead and celebrate! @
+es: ¡Miren el festejo! @|¡Qué noche! ¡A celebrar! @
+
+chao N 0
+pt: Segue a briga por posição no chão.|Trabalho duro na lona, centímetro por centímetro.|Quem está por baixo tenta achar espaço.|Muito peso em cima agora.|Tenta abrir espaço para o golpe.|Os dois brigam pela pegada.|Nada de descanso ali embaixo.|Vai ajeitando o corpo, sem pressa.|A torcida pede ação.
+en: The fight for position goes on down there.|Hard work on the mat, inch by inch.|The bottom fighter is looking for space.|Heavy pressure from the top now.|Trying to open some space to strike.|Both of them fight for the grip.|There is no rest down there.|Adjusting the position, taking the time.|The crowd wants action.
+es: Sigue la lucha por la posición en el suelo.|Trabajo duro en la lona, centímetro a centímetro.|Quien está abajo busca espacio.|Mucho peso arriba ahora.|Intenta abrir espacio para el golpe.|Los dos pelean por el agarre.|No hay descanso ahí abajo.|Va acomodando el cuerpo, sin prisa.|La gente pide acción.
+
+chao_c C 0
+pt: Quadril no chão, cabeça na altura do peito. Isso é base.|Quem está por baixo precisa tirar o quadril e levantar.|Tem que controlar o punho antes de pensar em bater.|Cada segundo por baixo gasta muito fôlego.|Não adianta só segurar. Tem que trabalhar, senão o árbitro levanta.|Cuidado com o braço esticado nessa posição.|O peso no peito tira o ar de qualquer um.|Eu gosto desse joelho colado na cintura.|Se virar de costas, a luta muda de figura.|A grade ajuda a levantar. Tem que usar.|Golpe curto não derruba, mas conta ponto e abre a guarda.
+en: Hips low, head at chest level. That is good base.|From the bottom, you need to move the hips and stand up.|Control the wrist first, then think about striking.|Every second on the bottom burns a lot of energy.|You cannot just hold. Stay busy, or the referee will stand you up.|Be careful leaving an arm out there.|That weight on the chest takes the air out of anyone.|I like that knee tight against the waist.|If the back is exposed, this becomes another fight.|The cage helps you get up. You have to use it.|Short shots do not finish, but they score and open the guard.
+es: Cadera baja, cabeza a la altura del pecho. Eso es base.|Desde abajo hay que mover la cadera y levantarse.|Primero controla la muñeca, después piensa en golpear.|Cada segundo abajo gasta mucho aire.|No basta con sujetar. Hay que trabajar o el árbitro los levanta.|Cuidado con dejar el brazo estirado ahí.|Ese peso en el pecho le quita el aire a cualquiera.|Me gusta esa rodilla pegada a la cintura.|Si da la espalda, la pelea cambia por completo.|La reja ayuda a levantarse. Hay que usarla.|El golpe corto no noquea, pero suma puntos y abre la guardia.
+
+clinch_c C 0
+pt: Quem ganhar a posição de cabeça manda nesse clinch.|Joelho e cotovelo moram aí. Todo cuidado é pouco.|Esse trabalho na grade cansa as pernas dos dois.|Repara na mão que controla o pulso. Ela decide tudo.|Aqui não dá para relaxar nem um segundo.
+en: Whoever wins the head position controls this clinch.|Knees and elbows live in there. Be very careful.|This cage work drains the legs.|Watch the hand on the wrist. It decides everything.|You cannot relax here, not for a second.
+es: Quien gane la posición de la cabeza manda en este clinch.|Ahí viven las rodillas y los codos. Mucho cuidado.|Este trabajo en la reja cansa las piernas.|Mira la mano que controla la muñeca. Lo decide todo.|Aquí no se puede relajar ni un segundo.
+
+papo C 0
+pt: Gosto de ver essa calma. Ninguém aqui está com pressa.|Repara nos pés. É ali que a luta começa a ser ganha.|O jab ainda é o golpe mais importante desse esporte.|Nesse nível, um erro pequeno já custa caro.|Tem que misturar as alturas. Só na cabeça fica fácil de ler.|Dá para ver muita hora de treino nesses movimentos.|Eu quero ver quem aceita dar o primeiro passo para trás.|A torcida está gostando, e eu também.
+en: I like this composure. Nobody in there is rushing.|Watch the feet. That is where the fight starts to be won.|The jab is still the most important punch in this sport.|At this level, one small mistake costs you a lot.|You have to mix the levels. Only going to the head is easy to read.|You can see many hours of training in those movements.|I want to see who takes the first step back.|The crowd is enjoying this, and so am I.
+es: Me gusta esa calma. Aquí nadie tiene prisa.|Mira los pies. Ahí se empieza a ganar la pelea.|El jab sigue siendo el golpe más importante de este deporte.|A este nivel, un error pequeño cuesta caro.|Hay que mezclar las alturas. Solo a la cabeza es fácil de leer.|Se ven muchas horas de entrenamiento en esos movimientos.|Quiero ver quién da el primer paso atrás.|La gente lo disfruta, y yo también.
+
+entra_d N 0
+pt: Escuta só essa torcida!|O caminho até o octógono parece não ter fim.|Últimos passos antes da luta.
+en: Just listen to this crowd!|That walk to the cage feels like it never ends.|The last few steps before the fight.
+es: ¡Escuchen a la gente!|El camino hasta el octágono parece no tener fin.|Los últimos pasos antes de la pelea.
+
+ficha N 0
+pt: Olho na ficha dos dois.|Vamos comparar os números.|Lado a lado, as medidas desta luta.
+en: Here is the tale of the tape.|Let us compare the numbers.|Side by side, the measurements for this fight.
+es: Vamos con la ficha de la pelea.|Comparemos los números.|Lado a lado, las medidas de esta pelea.

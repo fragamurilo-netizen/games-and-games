@@ -101,6 +101,10 @@ xvfb-run -a godot --path . --fixed-fps 60 --write-movie /tmp/som.png --script re
 # o som fica em /tmp/som.wav
 ```
 
+## A cabine da 4.46
+
+Canal `Locucao`, com volume próprio, que abaixa a torcida enquanto fala. Ver [TRANSMISSAO.md](TRANSMISSAO.md).
+
 ## O que falta
 
 - **Ninguém ouviu.** Quem fez não tem ouvido: conferiu sonoridade, pico, espectro, emenda do laço e se cada pista toca. O dono precisa ouvir no celular e dizer o que soa errado.

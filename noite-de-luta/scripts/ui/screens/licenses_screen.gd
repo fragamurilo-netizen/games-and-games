@@ -1,12 +1,13 @@
 extends BaseScreen
 ## Licenças. Sem parâmetro, a lista dos componentes que a Godot traz dentro dela (vem da própria
 ## engine: `Engine.get_copyright_info`). Com `component`, os avisos de um deles. Com `license`,
-## o texto de uma licença. Com `doc`, o texto da licença da Godot ("godot") das fontes ("saira", "barlow", "noto") ou do banco de instrumentos ("fluid").
+## o texto de uma licença. Com `doc`, o texto da licença da Godot ("godot") das fontes ("saira", "barlow", "noto") ou do banco de instrumentos ("fluid") e das vozes da cabine ("vozes").
 
 const SAIRA := "res://assets/fonts/OFL-Saira.txt"
 const BARLOW := "res://assets/fonts/OFL-Barlow.txt"
 const NOTO := ["res://assets/fonts/OFL-NotoSans.txt", "res://assets/fonts/OFL-NotoSansSC.txt"]
 const FLUID := "res://assets/audio/LICENCA_FLUIDR3.txt"
+const VOICES := "res://assets/audio/LICENCA_KOKORO.txt"
 
 
 func setup(p: Dictionary) -> void:
@@ -14,7 +15,7 @@ func setup(p: Dictionary) -> void:
 	show_nav = false
 	max_content_width = 820.0
 	if p.has("doc"):
-		screen_title = {"godot": "Godot Engine", "noto": "Noto Sans", "barlow": "Barlow", "fluid": "FluidR3_GM"}.get(String(p["doc"]), "Saira")
+		screen_title = {"godot": "Godot Engine", "noto": "Noto Sans", "barlow": "Barlow", "fluid": "FluidR3_GM", "vozes": "Vozes da cabine"}.get(String(p["doc"]), "Saira")
 	elif p.has("license"):
 		screen_title = String(p["license"])
 	elif p.has("component"):
@@ -51,6 +52,11 @@ func _doc(c: VBoxContainer, which: String) -> void:
 		c.add_child(UIKit.label("A trilha e os sons da luta usam instrumentos gravados do banco FluidR3_GM, de Frank Wen, distribuído sob a licença MIT. O texto da licença, como ela pede, segue abaixo.", "Muted", true))
 		var ff := FileAccess.open(FLUID, FileAccess.READ)
 		_text(c, ff.get_as_text() if ff != null else "FluidR3_GM, Copyright (c) 2000-2002, 2008 Frank Wen. MIT License.")
+		return
+	if which == "vozes":
+		c.add_child(UIKit.label("A narração da luta usa vozes sintéticas. As vozes em inglês e a do narrador em espanhol vêm do modelo Kokoro-82M, de hexgrad, sob a licença Apache 2.0. As demais vêm do Piper, treinadas em gravações CC0. O texto da licença segue abaixo.", "Muted", true))
+		var vf := FileAccess.open(VOICES, FileAccess.READ)
+		_text(c, vf.get_as_text() if vf != null else "Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0")
 		return
 	if which == "barlow":
 		c.add_child(UIKit.label("Os textos do jogo usam a fonte Barlow (larga, semicondensada e condensada), de Jeremy Tribby, distribuída sob a SIL Open Font License 1.1. O texto da licença segue abaixo.", "Muted", true))

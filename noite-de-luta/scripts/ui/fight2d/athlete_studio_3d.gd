@@ -5,11 +5,12 @@ extends RefCounted
 ## carreira ou os modelos usados durante a luta.
 
 
-static func build(w: GameWorld, f: Fighter, parent: Node, side: int = -1, gaze := 0.) -> Node3D:
+## `seen`: o boneco que já está em cena na luta. O busto da tela de confronto sai dele, com o mesmo cabelo e a mesma pele.
+static func build(w: GameWorld, f: Fighter, parent: Node, side: int = -1, gaze := 0., seen: Rig2D = null) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Pesagem"
 	parent.add_child(root)
-	var rig := _studio_rig(w, f, side)
+	var rig := _studio_rig(w, f, side) if seen == null else _twin(seen)
 	var body := Human3D.make(rig, root)
 	var locks := HumanLocks.make(rig, root)
 	if side in [0, 1]:
@@ -145,6 +146,12 @@ static func _stand(b: Human3D, r: Rig2D, locks: HumanLocks = null) -> float:
 	b.settle(Vector3.INF, Vector3(40.0, hip.y + r.torso_length + 0.9, 0.0))
 	b.mood(0.0, 0.0, 0.0, .14 + .10 * sin(phase), .08 + .04 * cos(phase), .07 * maxf(cos(phase),0.0))
 	return head.y
+
+
+static func _twin(seen: Rig2D) -> Rig2D:
+	var r: Rig2D = dict_to_inst(inst_to_dict(seen))
+	r.height_k = 1.0
+	return r
 
 
 static func _studio_rig(w: GameWorld, f: Fighter, side: int = -1) -> Rig2D:

@@ -60,12 +60,17 @@ func credits(ci: CanvasItem, w: float, h: float, u: float, p: float, accent: Col
 	var mark := accent.lightened(0.32) if accent.get_luminance() < 0.13 else accent
 	var at := box.get_center()
 	ci.draw_line(at - Vector2(0, 0.34 * u), at + Vector2(0, 0.34 * u), Color(mark, k), 0.045 * u)
+	# Primeiro a arena, depois a cabine: a mesma faixa troca de nomes no meio do tempo dela.
+	var booth := p > 0.9
+	k *= smoothstep(0.9, 0.912, p) if booth else 1.0 - smoothstep(0.888, 0.9, p)
+	var roles := ["NARRAÇÃO", "COMENTÁRIOS"] if booth else ["ARBITRAGEM", "LOCUÇÃO"]
+	var people := BroadcastBooth.CREW if booth else [referee, caller]
 	for i in 2:
 		var rect := Rect2(box.position + Vector2(i * box.size.x * 0.5, 0), Vector2(box.size.x * 0.5, u * 0.46))
-		_word(ci, I18n.t("ARBITRAGEM" if i == 0 else "LOCUÇÃO"), rect, u * 0.29, Color(0.74, 0.77, 0.82, k))
+		_word(ci, I18n.t(roles[i]), rect, u * 0.29, Color(0.74, 0.77, 0.82, k))
 		rect.position.y += 0.36 * u
 		rect.size.y = 0.65 * u
-		_word(ci, (referee if i == 0 else caller).to_upper(), rect, u * 0.48, Color(1,1,1,k))
+		_word(ci, String(people[i]).to_upper(), rect, u * 0.48, Color(1,1,1,k))
 
 
 static func _plate(box: Rect2, cut: float) -> PackedVector2Array:

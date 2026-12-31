@@ -17,6 +17,11 @@ static var music: bool = true
 static var music_volume: int = 60
 ## Trecho oficial da música de cada atleta na entrada, pela internet.
 static var real_music: bool = true
+## Narração da luta: 0 desligada, 1 só voz, 2 voz e legenda.
+static var booth: int = 2
+static var booth_volume: int = 100
+## Rosto na tela de confronto: 0 automático, 1 modelo 3D, 2 foto ou retrato.
+static var versus_face: int = 0
 static var fight_speed: int = 0
 ## Texto ou a mesma transmissão em 2D e 3D. O identificador legado "3d" continua migrando para 2D.
 const FIGHT_VIEWS: Array[String] = ["2d", "texto", "octagon3d"]
@@ -128,6 +133,9 @@ static func _read(path: String = PATH) -> void:
 	sfx_volume = int(cfg.get_value("audio", "sfx_volume", sfx_volume))
 	music = bool(cfg.get_value("audio", "music", music))
 	music_volume = clampi(int(cfg.get_value("audio", "music_volume", music_volume)), 0, 100)
+	booth = clampi(int(cfg.get_value("audio", "narracao", booth)), 0, 2)
+	versus_face = clampi(int(cfg.get_value("luta", "rosto_confronto", versus_face)), 0, 2)
+	booth_volume = clampi(int(cfg.get_value("audio", "narracao_volume", booth_volume)), 0, 100)
 	real_music = bool(cfg.get_value("audio", "real_music", real_music))
 	fight_speed = clampi(int(cfg.get_value("jogo", "fight_speed", fight_speed)), 0, FIGHT_SPEEDS.size() - 1)
 	injuries = clampi(int(cfg.get_value("jogo", "injuries", injuries)), 0, 2)
@@ -192,6 +200,9 @@ static func save_settings(path: String = PATH) -> void:
 	cfg.set_value("audio", "sfx_volume", sfx_volume)
 	cfg.set_value("audio", "music", music)
 	cfg.set_value("audio", "music_volume", music_volume)
+	cfg.set_value("audio", "narracao", booth)
+	cfg.set_value("luta", "rosto_confronto", versus_face)
+	cfg.set_value("audio", "narracao_volume", booth_volume)
 	cfg.set_value("audio", "real_music", real_music)
 	cfg.set_value("jogo", "fight_speed", fight_speed)
 	cfg.set_value("jogo", "injuries", injuries)

@@ -1666,6 +1666,7 @@ const ANN_SEED := 731215
 const LOC_S := 3.78
 const TitlesTV := preload("res://scripts/ui/fight2d/arena_titles.gd")
 const RingVoice := preload("res://scripts/ui/fight2d/ring_voice.gd")
+const BoothGfx := preload("res://scripts/ui/fight2d/booth_graphics.gd")
 var ring_voice := RingVoice.new()
 var _loc_t := 0.0
 var _loc_said := 0
@@ -1734,7 +1735,9 @@ var _fgt: Array = []
 var _temper := [Vector3.ZERO, Vector3.ZERO]
 var _wld: GameWorld = null
 var _flagp: FlagView = null
-var _tape_pics: Array = []
+var _versus: VersusCard
+## Onde os gráficos saíram no último quadro (o palco ou a camada por cima do 3D).
+var _air: Node
 var _rs_eng: Array = []
 var _plan := 1
 var _pan_speed := 0.0
@@ -1911,7 +1914,7 @@ func boxing_card(row: Dictionary, champion: int = 0, holders: Array = []) -> voi
 	var division := String(League.DIVISIONS[d][1]) if d >= 0 and d < League.DIVISIONS.size() else ""
 	# Vale cinturão a disputa mundial e também a luta de quem tem cinturão de entidade.
 	var title := bool(row.get("title", false)) or not (row.get("belts", []) as Array).is_empty()
-	bout_info = {"event": "CagePulse Boxe", "venue": String(row.get("venue", "")), "city": String(row.get("venue", "")), "ppv": title,
+	bout_info = {"event": "CagePulse Boxe", "boxing": true, "venue": String(row.get("venue", "")), "city": String(row.get("venue", "")), "ppv": title,
 		"rounds": int(row.get("rounds", 4)), "title": title, "div": division}
 	for i in 2:
 		var f: Fighter = _fgt[i]
@@ -2987,7 +2990,7 @@ func _process(delta: float) -> void:
 	_slowmo -= delta
 	_cap_age += delta
 	_rt += delta
-	_tick_tape_pics()
+	_tick_versus(delta)
 	if not _stab.is_empty():
 		_stab["t"] = float(_stab["t"]) + delta
 		if float(_stab["t"]) > STAB_S:
@@ -3064,9 +3067,9 @@ func _process(delta: float) -> void:
 			_act["pre"] = maxf(0.0, float(_act["pre"]) - dt * speed)
 			_loc_tick(dt * speed)
 			adv = 0.0
-		if bool(_act.get("intro", false)) and _ufc() and float(_act["p"]) > 0.56 and float(_act["p"]) < 0.8:
-			# Transmissão do UFC: a encarada segura mais, com a ficha técnica na tela.
-			adv *= 0.5
+		if bool(_act.get("intro", false)) and float(_act["p"]) > 0.56 and float(_act["p"]) < 0.8:
+			# A encarada segura mais, com a tela de confronto no ar.
+			adv *= 0.4
 		elif float(_act.get("step_in", 0.0)) > 0.0:
 			# No 3D ninguém se teletransporta: primeiro a passada até o alcance, depois o golpe.
 			_act["step_in"] = float(_act.step_in) - dt * speed
@@ -13877,9 +13880,11 @@ func draw_broadcast(target: CanvasItem, frame: Vector2, interval := -1.0) -> voi
 		return
 	var previous := _ci
 	var unit := _U
+	_air = target
 	_ci = target
 	_U = minf(frame.y / 9.6, frame.x / 12.5)
 	_draw_graphics(frame.x, frame.y, interval)
+	BoothGfx.draw(self, _ci, frame.x, frame.y)
 	_U = unit
 	_ci = previous
 
@@ -14416,25 +14421,6 @@ func _tv_mark() -> Texture2D:
 	return null
 
 
-## Durante a encarada só há ficha com medidas dos dois atletas.
-func _draw_tape(w: float, h: float, k: float) -> void:
-	if k <= 0.0 or _tape.size() < 2 or _fgt.size() < 2:
-		return
-	var labels := ["Cartel", "Idade", "Altura", "Envergadura", "Base"]
-	var rows := []
-	for i in labels.size():
-		rows.append([labels[i], _tape[0][i], _tape[1][i]])
-	rows.append(["Peso", _weigh_in(_fgt[0]), _weigh_in(_fgt[1])])
-	var a: Fighter = _fgt[0]
-	var b: Fighter = _fgt[1]
-	var diff := {}
-	if mini(a.height_cm,b.height_cm) > 0:
-		diff["Altura"] = a.height_cm - b.height_cm
-	if mini(a.reach_cm,b.reach_cm) > 0:
-		diff["Envergadura"] = a.reach_cm - b.reach_cm
-	_broadcast.tape(_ci, w, h, k, _package_logo(), _short_names(), rows, diff)
-
-
 ## Quanto tempo os números do round ficam na tela no intervalo.
 const STATS_S := 4.6
 
@@ -14508,24 +14494,18 @@ func _draw_plates(w: float, h: float) -> void:
 		_draw_ufc_plates(w, h)
 		return
 	var p := _intro_p()
-	if p >= 0.0 and _tv_mark() != null:
-		_draw_tape(w, h, _tape_k())
 	if p >= 0.0 and not bout_info.is_empty():
 		TvGfx.bumper(_ci, w, h, _U, smoothstep(0.455, 0.48, p) * (1.0 - smoothstep(0.555, 0.575, p)), _look, _tv_mark(), bout_info)
 	if p >= 0.0:
 		for i in 2:
 			var a0 := 0.02 if _slot(i) == 0 else 0.24
 			var a1 := a0 + 0.2
-			var info: Dictionary = _info[i]
-			var tag := _walk_tag(p, i)
-			if String(info["nick"]) != "":
-				tag += "  ·  “%s”" % String(info["nick"])
-			_plate(w, h, i, smoothstep(a0, a0 + 0.05, p) * (1.0 - smoothstep(a1 - 0.04, a1, p)), tag, String(info["name"]), String(info["sub"]))
+			BoothGfx.athlete(self, _ci, w, h, i, smoothstep(a0, a0 + 0.05, p) * (1.0 - smoothstep(a1 - 0.04, a1, p)))
 	elif _corner_on() and _medical_side >= 0:
 		# Durante o exame a tabela continua no painel do intervalo, fora da imagem.
 		return
 	elif boxing and _corner_on() and replay.is_empty():
-		if _focus >= 0:
+		if _focus >= 0 and not BoothGfx.holds_corner(self):
 			var ts := _bt - 0.8 - _girl_span()
 			var stats: Dictionary = _stat[_focus]
 			var label := I18n.t("%d acertos em %d socos  ·  %d KD") % [int(stats.g), int(stats.a), int(stats.kd)]
@@ -14535,7 +14515,7 @@ func _draw_plates(w: float, h: float) -> void:
 		# 1.62.0: depois da placa do round, os números do round lado a lado, como na TV.
 		var t0 := _bt - 0.8 - _girl_span()
 		TvGfx.round_stats(_ci, w, h, _U, smoothstep(0.0, 0.3, t0) * (1.0 - smoothstep(STATS_S - 0.4, STATS_S, t0)), _look, _tv_mark(), _short_names(), _stat, _stat_r)
-	elif _corner_on() and _focus >= 0 and replay.is_empty():
+	elif _corner_on() and _focus >= 0 and replay.is_empty() and not BoothGfx.holds_corner(self):
 		var t := fmod(_bt - 0.8 - _girl_span() - STATS_S, 3.8)
 		var stt: Dictionary = _stat[_focus]
 		_plate(w, h, _focus, smoothstep(0.7, 0.95, t) * (1.0 - smoothstep(3.5, 3.75, t)), "NO CANTO VERMELHO" if _focus == 0 else "NO CANTO AZUL",
@@ -14549,41 +14529,17 @@ func _walk_tag(p: float, i: int) -> String:
 	return I18n.t("CAMINHADA") if ep < 0.25 else (I18n.t("REVISTA") if ep < 0.5 else I18n.t("APRESENTAÇÃO"))
 
 
-## Retratos da ficha técnica: dois recortes (FightKit.cutout) postos por cima do painel do UFC,
-## nos lados de cada canto, só enquanto a ficha está na tela. Desde a 3.29 as outras ligas também
-## (em cima da ficha, sobre a coluna de cada um) e a faixa da caminhada de cada um; o recorte é o
-## retrato escaneado pelas fotos quando o atleta tem.
-func _tick_tape_pics() -> void:
-	var ufc := _ufc()
-	var k := 0.0
-	if replay.is_empty() and (ufc or (_tv_mark() != null and _tape.size() >= 2)):
-		k = _tape_k()
-	if k <= 0.0 or not _make_tape_pics():
-		for pc: Control in _tape_pics:
-			pc.visible = false
-		return
-	var slots := UfcTv.tale_slots(size.x, size.y, _U, k) if ufc else _broadcast.tape_slots(size.x, size.y, k, 6)
-	for i in _tape_pics.size():
-		var pc: Control = _tape_pics[i]
-		var sl: Rect2 = slots[i]
-		pc.visible = true
-		var side := minf(sl.size.x, sl.size.y)
-		pc.position = Vector2(sl.position.x + (sl.size.x - side) * 0.5, sl.end.y - side)
-		pc.size = Vector2(side, side)
-		pc.modulate.a = clampf(k * 1.5, 0.0, 1.0)
-
-
-## Os dois recortes, feitos na primeira vez que aparecem. Falso sem mundo ou sem os retratos.
-func _make_tape_pics() -> bool:
-	if _tape_pics.is_empty() and _wld != null and _fgt.size() == 2 and Engine.get_main_loop().root.has_node("Portraits"):
-		# Carregado na hora: as ferramentas com --script (sem autoloads) também compilam o palco.
-		var kit: GDScript = load("res://scripts/ui/fight_kit.gd")
-		for i in 2:
-			var pc: Control = kit.cutout(_wld, _fgt[i], 160, i == 1)
-			pc.custom_minimum_size = Vector2.ZERO
-			add_child(pc)
-			_tape_pics.append(pc)
-	return _tape_pics.size() == 2
+## A tela de confronto (VersusCard) cobre o quadro na encarada, em todas as ligas.
+func _tick_versus(delta: float) -> void:
+	var home: Node = _air if spatial_view and is_instance_valid(_air) else self
+	if not is_instance_valid(_versus):
+		if _fgt.size() < 2 or _wld == null or _intro_p() < 0.0:
+			return
+		_versus = VersusCard.new(self)
+		home.add_child(_versus)
+	elif _versus.get_parent() != home:
+		_versus.reparent(home, false)
+	_versus.tick(delta, _tape_k() if replay.is_empty() and not _walk_on() and not _loc_on() else 0.0)
 
 
 ## Quanto a ficha técnica está na tela (na encarada).
@@ -14610,9 +14566,6 @@ func _draw_ufc_plates(w: float, h: float) -> void:
 	var p := _intro_p()
 	var mk := _mark_w
 	if p >= 0.0:
-		var tk := _tape_k()
-		if tk > 0.0:
-			UfcTv.tale(_ci, w, h, _U, tk, mk, _tale_data(), _flagp)
 		if not bout_info.is_empty():
 			# Faixa da luta no pacote da TV: reta, letra da transmissão (não a do logo).
 			var tv_look := _look.duplicate()
@@ -14621,22 +14574,14 @@ func _draw_ufc_plates(w: float, h: float) -> void:
 		for i in 2:
 			var a0 := 0.02 if _slot(i) == 0 else 0.24
 			var a1 := a0 + 0.2
-			var k := smoothstep(a0, a0 + 0.06, p) * (1.0 - smoothstep(a1 - 0.03, a1, p))
-			if k <= 0.0:
-				continue
-			var info: Dictionary = _info[i]
-			var tag := "%s  ·  %s" % [I18n.t("CANTO VERMELHO") if i == 0 else I18n.t("CANTO AZUL"), _walk_tag(p, i)]
-			if String(info["nick"]) != "":
-				tag += "  ·  “%s”" % String(info["nick"]).to_upper()
-			UfcTv.name_super(_ci, w, h, _U, k, mk, {"tag": tag, "name": String(info["name"]), "line": _super_line(i), "nat": _nat(i),
-				"rank": _rank_tag(i), "side": i}, _flagp)
+			BoothGfx.athlete(self, _ci, w, h, i, smoothstep(a0, a0 + 0.06, p) * (1.0 - smoothstep(a1 - 0.03, a1, p)))
 		return
 	if not _corner_on() or _medical_side >= 0 or not replay.is_empty():
 		return
 	var t0 := _bt - 0.8 - _girl_span()
 	if t0 >= 0.0 and t0 < STATS_S:
 		UfcTv.round_stats(_ci, w, h, _U, smoothstep(0.0, 0.3, t0) * (1.0 - smoothstep(STATS_S - 0.4, STATS_S, t0)), mk, _short_names(), _ufc_rows(), _stat_r)
-	elif _focus >= 0:
+	elif _focus >= 0 and not BoothGfx.holds_corner(self):
 		var t := fmod(t0 - STATS_S, 3.8)
 		var stt: Dictionary = _stat[_focus]
 		UfcTv.name_super(_ci, w, h, _U, smoothstep(0.6, 0.95, t) * (1.0 - smoothstep(3.45, 3.75, t)), mk,
@@ -14654,37 +14599,6 @@ func _super_line(i: int) -> String:
 	if f.is_pro():
 		rec = f.record_text() if f.record_text().contains("(") else I18n.t("%s (V-D-E)") % f.record_text()
 	return "%s  ·  %s  ·  %s" % [rec, DataDB.nation_name(f.nation).to_upper(), I18n.t(f.style_label()).to_upper()]
-
-
-## Ficha técnica de tela cheia do UFC: nomes, bandeiras, ranking e as linhas.
-func _tale_data() -> Dictionary:
-	var rows: Array = []
-	var labels := ["Cartel", "Idade", "Altura", "Peso", "Envergadura", "Base", "Equipe"]
-	for r in labels.size():
-		var row: Array = [labels[r]]
-		for i in 2:
-			var v := ""
-			var f: Fighter = _fgt[i] if _fgt.size() == 2 else null
-			match String(labels[r]):
-				"Cartel":
-					v = String((_tape[i] as Array)[0])
-				"Idade":
-					v = String((_tape[i] as Array)[1])
-				"Altura":
-					v = String((_tape[i] as Array)[2])
-				"Envergadura":
-					v = String((_tape[i] as Array)[3])
-				"Base":
-					v = String((_tape[i] as Array)[4])
-				"Peso":
-					v = _weigh_in(f)
-				"Equipe":
-					v = _team_of(f)
-			row.append(v)
-		if String(row[0]) == "Equipe" and String(row[1]) == "—" and String(row[2]) == "—":
-			continue
-		rows.append(row)
-	return {"names": _short_names(), "nats": [_nat(0), _nat(1)], "ranks": [_rank_tag(0), _rank_tag(1)], "rows": rows, "event":bout_info.get("event",""), "category":bout_info.get("div", "")}
 
 
 ## A ficha registra a balança. O corpo ganha inércia com a massa recuperada.
