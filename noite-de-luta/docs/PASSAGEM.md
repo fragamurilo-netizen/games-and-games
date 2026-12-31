@@ -2,6 +2,10 @@
 
 Atualizada em 30/12/2026 (Brasília). Leia este arquivo primeiro. O histórico por versão está no [HANDOFF.md](HANDOFF.md), os rostos novos em [ROSTOS_4_22_0.md](ROSTOS_4_22_0.md) e as regras em [../AGENTS.md](../AGENTS.md).
 
+## Frente de interface, carregamento e entrada (31/12/2026)
+
+Versão **4.26.0, código 289**, ramo `claude/cagepulse-interface-entrada`, sobre a 4.25.0 do áudio (PR #361). O que entrou, como medir e o que ficou de fora: rodada 255 do [HANDOFF.md](HANDOFF.md). A frente da luta combinou a 4.27.0 (código 290). Atenção ao `override.cfg` e ao `scripts/boot/boot.gd`: é por eles que o jogo abre com a tela viva; a regra está em "Entrada do jogo" no [AGENTS.md](../AGENTS.md).
+
 ## Onde está
 
 | Item | Valor |
