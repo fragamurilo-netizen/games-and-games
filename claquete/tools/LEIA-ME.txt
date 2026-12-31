@@ -1,7 +1,18 @@
-FILMDOM   |   1.8.0   •   Windows x64
+FILMDOM   |   1.10.0   •   Windows x64
 
 Extraia o arquivo inteiro para uma pasta e abra Filmdom.exe.
 O jogo funciona sem internet. Os valores usam dólares da época.
+
+NOVO NA 1.10
+
+• Campanha Sete Latas: sete carreiras curtas, de 1947 a 2027, com objetivos, estrelas e heranças que valem nas carreiras livres.
+• A Lia mostra o próximo passo e um anel amarelo aponta onde clicar. O manual fica em Como jogar.
+• A criação da carreira ganhou as regras da casa e seis começos prontos.
+• Os lugares estão em cinco grupos: Estúdio, Gente, Criar, Lançar e Mundo.
+
+NOVO NA 1.9
+
+• O jogo inteiro em inglês e espanhol.
 
 NOVO NA 1.8
 
