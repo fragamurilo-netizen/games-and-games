@@ -127,9 +127,40 @@ static func rodar(t) -> void:
 	Campanha.ligar_guia(livre)
 	t.ok(Campanha.ativa(livre) and not Campanha.e_lata(livre) and Campanha.proximo(livre).id == "roteiros" and Campanha.prazo(livre) == -1, "campanha: guia ligado numa carreira livre, sem prazo")
 	t.ok(livre.casa() == "auto" and de_novo.m.casa() == Campanha.VAGA, "campanha: a lata tem vaga própria")
+	_regras(t)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Campanha.ARQ))
 	Campanha.ARQ = arq
 	Campanha.esquece()
+
+
+## As regras da casa: o padrão não muda nada, cada sessão e cada herança fazem o que prometem.
+static func _regras(t) -> void:
+	var base := _casa_de({})
+	var igual := _casa_de(Regras.PADRAO.duplicate(true))
+	t.ok(is_equal_approx(igual.estudio.caixa, base.estudio.caixa) and is_equal_approx(igual.estudio.prestigio, base.estudio.prestigio) and igual.rng.state == base.rng.state and is_equal_approx(igual.custo_fixo(), base.custo_fixo()), "regras: o padrão deixa a carreira como sempre foi")
+	t.ok(Regras.qual(Regras.PADRAO) == "normal" and Regras.resumo(Regras.PADRAO) == "regras de sempre", "regras: a sessão das oito é o padrão")
+	for id in Regras.SESSOES: t.ok(Regras.qual(Regras.sessao(id)) == id, "regras: a sessão %s se reconhece" % id)
+	var mexida := Regras.sessao("matine")
+	mexida.critica = 6
+	t.ok(Regras.qual(mexida) == "livre" and Regras.completa({"caixa": 123, "lia": "x", "herancas": ["nada", "seguro"], "estranha": 1}) == Regras.completa({"herancas": ["seguro"]}), "regras: mexida à mão vira livre e valor estranho volta ao padrão")
+	var matine := _casa_de(Regras.sessao("matine"))
+	t.ok(is_equal_approx(matine.estudio.caixa, base.estudio.caixa * 1.5) and Regras.banco(matine) == 32 and matine.custo_fixo() < base.custo_fixo() and "equipe" in Assistente.dados(matine).areas, "regras: a matinê abre com mais caixa, banco paciente, estrutura barata e a Lia no básico")
+	var meia := _casa_de(Regras.sessao("meia_noite"))
+	t.ok(meia.estudio.caixa < base.estudio.caixa and Regras.banco(meia) == 8 and meia.custo_fixo() > base.custo_fixo(), "regras: a meia-noite aperta caixa, banco e estrutura")
+	var ensaio := _casa_de(Regras.sessao("ensaio"))
+	t.ok(Regras.banco(ensaio) == 0 and ensaio.estudio.prestigio > base.estudio.prestigio, "regras: no ensaio livre o banco nunca fecha a casa")
+	var r := Regras.PADRAO.duplicate(true)
+	r.herancas = Regras.HERANCAS.keys()
+	var rico := _casa_de(r)
+	t.ok(rico.meus().size() == base.meus().size() + 1 and rico.roteiros.size() == base.roteiros.size() - 1, "regras: o caderno deixa um roteiro na gaveta")
+	t.ok(rico.olheiros.equipe.size() == base.olheiros.equipe.size() + 1, "regras: o faro traz um olheiro a mais")
+	t.ok(is_equal_approx(rico.estudio.prestigio, minf(100.0, base.estudio.prestigio + 8.0)) and is_equal_approx(rico.estudio.caixa, base.estudio.caixa * 1.12), "regras: convite e antena valem no primeiro dia")
+	t.ok(Regras.banco(rico) == Regras.banco(base) + 8 and Regras.tem(rico, "seguro") and Regras.tem(rico, "cartazista"), "regras: a bênção do Aurora dá oito semanas de banco")
+	for m in [ensaio, base]:
+		for i in 60:
+			m.estudio.caixa = -500.0
+			if not m.avancar(): _decide(m)
+	t.ok(ensaio.fim == "" and base.fim == "falencia", "regras: sessenta semanas no vermelho fecham a casa comum e não o ensaio")
 
 
 ## Mede: em que semana cada objetivo cai, com várias sementes.
@@ -147,3 +178,10 @@ static func medir(o: Dictionary) -> int:
 			print("%-6s s%-5d %d estrelas · pronta %3d de %3d · caixa %s (de %s) · %s%s" % [l.id, k, r.estrelas, r.pronta, int(l.prazo), m.dinheiro(m.estudio.caixa), m.dinheiro(Campanha.de(m).caixa0), " ".join(txt), " · FIM " + m.fim if m.fim else ""])
 			for f in ls: print("        %-30s crít %2d púb %2d renda %.2fx capa %d fest %s/%s prêmios %d" % [String(f.titulo).left(30), int(f.critica), int(f.publico_nota), f.bilheteria / maxf(0.0001, Producao.custo_total(f)), int(f.capa_nota), f.festival, f.get("fest_fase", ""), f.premios.size()])
 	return 0
+
+
+## A mesma casa, com a mesma semente e a mesma pessoa, mudando só as regras.
+static func _casa_de(r: Dictionary) -> Mundo:
+	var op := {"civil": "Ana Regra"}
+	if not r.is_empty(): op.regras = r
+	return Mundo.novo("Regra", "medio", 2027, "BR", 5, 0, op)

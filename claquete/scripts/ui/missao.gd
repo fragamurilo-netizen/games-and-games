@@ -145,7 +145,7 @@ static func emperrou(j) -> void:
 	var falta := Campanha.proximo(m)
 	var motivo := "A casa fechou as portas antes de terminar." if m.fim != "" else "As %d semanas da lata acabaram." % int(Campanha.lata(id).prazo)
 	var col := Ui.coluna([Ui.ao_lado(Ui.sobretitulo(cabeca(m), Ui.AMARELO, 13), HORIZONTAL_ALIGNMENT_CENTER), Ui.ao_lado(Ui.tit("O filme emperrou no projetor", 44), HORIZONTAL_ALIGNMENT_CENTER),
-		Ui.ao_lado(Ui.rot("%s Faltou: %s. O seu Nicanor rebobina e você tenta de novo, sabendo onde aperta." % [motivo, String(falta.get("txt", "")).to_lower()], 17, Ui.TINTA, false, true), HORIZONTAL_ALIGNMENT_CENTER),
+		Ui.ao_lado(Ui.rot("%s Faltou: %s. O seu Nicanor rebobina e você tenta de novo, sabendo onde aperta." % [motivo, Fala.t(String(falta.get("txt", ""))).to_lower()], 17, Ui.TINTA, false, true), HORIZONTAL_ALIGNMENT_CENTER),
 		Ui.margem(Ui.linha([Ui.espaco(), Ui.bot("Tentar de novo", func(): recomecar(j, id), true), Ui.bot("Voltar à cabine", func(): sair(j, false)), Ui.espaco()], 12), 0, 10, 0, 0)], 10)
 	j.janela(col, 640, true)
 

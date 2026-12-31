@@ -2,7 +2,7 @@ extends RefCounted
 ## Cliques de verdade, com o ponteiro, nas telas em que a pessoa escolhe e prende. --tool=cliques roda tudo; --so=decisoes, só uma parte.
 ## Cada parte começa numa partida nova: o ci.sh roda todas ao mesmo tempo.
 
-const PARTES := ["sorteio", "tarefas", "conforto", "agenda", "visual", "visual2", "visual3", "marca", "decisoes", "carreira", "lugares", "mesa", "cabine", "criacao"]
+const PARTES := ["sorteio", "tarefas", "conforto", "agenda", "visual", "visual2", "visual3", "marca", "decisoes", "carreira", "lugares", "mesa", "cabine", "criacao", "campanha"]
 
 var jogo: Node
 var falhas := 0
@@ -612,9 +612,9 @@ func _lugares() -> void:
 	Ui.calmo = true        # sem animação, as medidas já são as finais
 	await passa()          # a barra e os carretéis tomam o lugar deles
 	var c: Carreteis = jogo.hud.carreteis
-	ok(c != null and c.rolos.size() == 6, "seis carretéis na faixa")
+	ok(c != null and c.rolos.size() == Carreteis.N + 2, "sete carretéis na faixa: lote, cinco etapas e Central")
 	var vistos := {}
-	for i in 4:
+	for i in Carreteis.N:
 		await clica(c.rolos[i + 1])
 		await passa()
 		ok(is_instance_valid(c.fita) and c.fita.etapa == i and c.presa, "o carretel %s solta a película" % Carreteis.ETAPAS[i][0])
@@ -623,7 +623,9 @@ func _lugares() -> void:
 			if q.fala == "": ok(false, "quadro sem notícia: " + q.id)
 		ok(jogo.get_viewport_rect().encloses(c.fita.get_global_rect().grow(-4)), "a película cabe na tela")
 	ok(vistos.size() == jogo.LUGARES.size(), "os %d lugares aparecem" % vistos.size())
-	await clica(c.fita.quadros[2])
+	await clica(c.rolos[2])
+	await passa()
+	await clica(c.fita.quadros[1])
 	await passa()
 	ok(jogo.local == "olheiros" and not is_instance_valid(c.fita), "o quadro abre o lugar e a película se recolhe")
 	await tecla(KEY_M)
@@ -646,7 +648,73 @@ func _lugares() -> void:
 		ok(jogo.hud.lado() == {"lista": Hud.LADO, "icones": Hud.LADO_CURTO, "carretel": Carreteis.LARGO}[j] and (jogo.hud.carreteis != null) == (j == "carretel"), "menu do lado: " + j)
 	await tecla(KEY_ESCAPE)
 	await passa()
-	ok(jogo.camada.find_children("*", "Bilhete", true, false).size() == 6, "Esc no lote abre o intervalo")
+	ok(jogo.camada.find_children("*", "Bilhete", true, false).size() == (8 if Campanha.ativa(jogo.m) else 7), "Esc no lote abre o intervalo")
 	await tecla(KEY_1)
 	ok(not jogo.camada.visible, "a tecla 1 volta ao jogo")
 	Ui.calmo = calma
+
+
+## A campanha de ponta a ponta: manual, cabine, sessão, missão, o anel que aponta o caminho e a volta para a cabine.
+func _campanha() -> void:
+	var arq := Campanha.ARQ
+	Campanha.ARQ = "user://teste_cliques_campanha.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Campanha.ARQ))
+	Campanha.esquece()
+	var sessoes := func() -> Array: return jogo.find_children("*", "Cinejornal", true, false)
+	jogo.mostrar_menu()
+	await passa(4)
+	await tecla(KEY_H)
+	ok(jogo.camada.visible and botoes(jogo.camada, "Próximo  ›").size() == 1 and botoes(jogo.camada, "‹  Anterior")[0].disabled, "H abre o manual no primeiro capítulo")
+	await clica(botoes(jogo.camada, "Próximo  ›")[0])
+	ok(not botoes(jogo.camada, "‹  Anterior")[0].disabled, "o manual passa de capítulo")
+	await clica(botoes(jogo.camada, "Fechar")[0])
+	await tecla(KEY_N)
+	ok(jogo.camada.visible and jogo.camada.find_children("*", "Label", true, false).any(func(l): return l.text == "Tela muda"), "N abre as três portas da nova carreira")
+	jogo._fecha_camada()
+	await tecla(KEY_A)
+	await passa(4)
+	ok(sessoes.call().size() == 1 and Campanha.viu("abertura"), "a campanha abre com a sessão de abertura")
+	await tecla(KEY_SPACE)
+	await tecla(KEY_ESCAPE)
+	await passa(8)
+	ok(sessoes.call().is_empty() and botoes(jogo, "Abrir a lata").size() == 1, "pulada a abertura, a cabine mostra a primeira lata")
+	await tecla(KEY_RIGHT)
+	await passa(3)
+	ok(botoes(jogo, "Abrir a lata").is_empty(), "a segunda lata está trancada")
+	await tecla(KEY_LEFT)
+	await passa(3)
+	await clica(botoes(jogo, "Abrir a lata")[0])
+	await passa(4)
+	ok(sessoes.call().size() == 1 and jogo.m == null, "abrir a lata passa a sessão antes da partida")
+	await tecla(KEY_ESCAPE)
+	await passa(10)
+	ok(jogo.m != null and Campanha.e_lata(jogo.m) and jogo.m.estudio.nome == "Lapa Filmes" and jogo.m.ano() == 1958 and jogo.m.casa() == Campanha.VAGA and Mundo.existe(Campanha.VAGA), "a lata abre a Lapa Filmes de 1958, na vaga da campanha")
+	ok(jogo.camada.visible and botoes(jogo.camada, "Sair para a cabine").size() == 1, "a lata começa mostrando a missão")
+	await clica(botoes(jogo.camada, "Voltar à partida")[0])
+	var passo: Passo = jogo.find_children("*", "Passo", true, false)[0]
+	ok(Missao.tarefa(jogo.m).lugar == "roteiros" and passo.alvos().size() == 1, "o primeiro passo aponta o carretel Criar")
+	await clica(botoes(jogo.hud, "Me leva lá")[0])
+	await passa(6)
+	ok(jogo.local == "roteiros" and Campanha.proximo(jogo.m).id == "compra", "Me leva lá abre a Casa dos roteiros e cumpre o passo")
+	ok(passo.alvos().size() >= 1, "dentro do lugar, o anel aponta o botão de comprar")
+	await tecla(KEY_ESCAPE)
+	await passa(4)
+	await tecla(KEY_ESCAPE)
+	await passa(4)
+	var bilhetes: Array = jogo.camada.find_children("*", "Bilhete", true, false)
+	ok(bilhetes.size() == 8, "a pausa da lata tem a missão e a saída para a cabine: %d" % bilhetes.size())
+	jogo._fecha_camada()
+	Missao.abrir(jogo)
+	await passa(3)
+	await clica(botoes(jogo.camada, "Sair para a cabine")[0])
+	await passa(8)
+	ok(jogo.m == null and botoes(jogo, "Continuar de onde parou").size() == 1, "sair guarda a lata e volta para a cabine")
+	await clica(botoes(jogo, "Continuar de onde parou")[0])
+	await passa(8)
+	ok(jogo.m != null and Campanha.proximo(jogo.m).id == "compra", "a lata continua do passo em que parou")
+	jogo.mostrar_menu()
+	await passa(4)
+	Mundo.apagar(Campanha.VAGA)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Campanha.ARQ))
+	Campanha.ARQ = arq
+	Campanha.esquece()

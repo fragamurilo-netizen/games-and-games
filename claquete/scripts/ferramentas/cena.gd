@@ -90,6 +90,25 @@ func _campanha(jogo: Node, args: Dictionary) -> void:
 			c._fala.visible_characters = -1
 			c._t = float(args.get("t", 3.0))
 			seg = 0.4
+		"filme":         # a abertura e a sessão de uma lata, quadro a quadro, para montar um vídeo (rode com --fixed-fps 30)
+			var qs: Array = ([{"cartela": "Campanha", "txt": Campanha.dados().titulo, "sub": Campanha.dados().frase}] + Campanha.dados().abertura if not args.has("so_lata") else []) + SalaCampanha.sessao(Campanha.lata(id))
+			var c := Cinejornal.passar(jogo, qs)
+			var n := 0
+			var parado := 0
+			while is_instance_valid(c) and not c._saindo and n < 4500:
+				await RenderingServer.frame_post_draw
+				var im: Image = jogo.get_viewport().get_texture().get_image()
+				im.convert(Image.FORMAT_RGB8)
+				im.save_jpg("%s/%05d.jpg" % [args.get("saida", "build/telas"), n], 0.92)
+				n += 1
+				parado = parado + 1 if c._letras >= c._total else 0
+				if parado > (54 if c._total > 0 else 75):
+					c.avanca()
+					parado = 0
+			print("filme: %d quadros" % n)
+			Campanha.ARQ = "user://campanha.cfg"
+			Campanha.esquece()
+			return
 		"manual": Manual.abrir(jogo, int(args.get("cap", 0)))
 		"nova": jogo.get_child(0)._nova()
 		"premio":
@@ -554,6 +573,11 @@ func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, se
 		Loja.eu.compra("aporte_2")
 		Balcao.abrir(jogo)
 		Loja.eu.compra(Loja.COMPLETA)
+	if alvo == "central": jogo.central()
+	if alvo == "pausa": jogo.menu_pausa()
+	if alvo.begins_with("carretel:") and jogo.hud.carreteis:   # carretel:1 solta a película de Gente
+		Ui.calmo = true
+		jogo.hud.carreteis.abre(int(alvo.substr(9)), true)
 	if alvo == "busca": jogo.busca()
 	if alvo.begins_with("agenda"):     # agenda, agenda:8 ou agenda:-18 escolhem a semana a partir de hoje, com latas de mentira que não tocam no disco
 		var latas := {}

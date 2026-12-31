@@ -24,7 +24,8 @@ static func abrir(j, sel := "") -> void:
 			_monta(s, Campanha.latas()[n - 1].id)
 			return true
 		if e.keycode in [KEY_ENTER, KEY_KP_ENTER] and Campanha.aberta_para_jogar(s.get_meta("sel")):
-			comecar(j, s.get_meta("sel"))
+			if guardada() == s.get_meta("sel"): continuar(j)
+			else: pedir(j, s.get_meta("sel"))
 			return true
 		return false
 	_monta(s, sel)
@@ -113,7 +114,7 @@ static func _ficha(s: SalaPintada, l: Dictionary) -> Control:
 	var est := Ui.linha([], 4)
 	for k in 3: est.add_child(Icone.no("estrela", 34, Color("d99a1c") if k < Campanha.estrelas_de(l.id) else Color("cbbd9c")))
 	est.alignment = BoxContainer.ALIGNMENT_CENTER
-	var her := Pecas.folha(Ui.coluna([Ui.fixa(Ui.sobretitulo("Herança" if feita.is_empty() else "Herança conquistada", Color("8a5a1c"), 11), Color("8a5a1c")), Ui.fixa(Ui.rot(h[0], 16, tinta, true), tinta), Ui.fixa(Ui.rot(h[1], 13, cinza, false, true), cinza)], 1), 10, Color("e6d9b8"))
+	var her := Pecas.folha(Ui.coluna([Ui.fixa(Ui.sobretitulo("Herança da lata" if feita.is_empty() else "Herança conquistada", Color("8a5a1c"), 11), Color("8a5a1c")), Ui.fixa(Ui.rot(h[0], 16, tinta, true), tinta), Ui.fixa(Ui.rot(h[1], 13, cinza, false, true), cinza)], 1), 10, Color("e6d9b8"))
 	var dir := Ui.coluna([est, her, Ui.enche(Ui.espaco())], 10)
 	dir.custom_minimum_size.x = 250
 	if not aberta:
@@ -123,9 +124,9 @@ static func _ficha(s: SalaPintada, l: Dictionary) -> Control:
 			var c := Ui.bot("Continuar de onde parou", func(): continuar(j), true)
 			c.add_theme_font_size_override("font_size", 18)
 			dir.add_child(c)
-			dir.add_child(Pecas.bot_papel("Começar de novo", func(): comecar(j, l.id)))
+			dir.add_child(Pecas.bot_papel("Começar de novo", func(): pedir(j, l.id)))
 		else:
-			var b := Ui.bot("Abrir a lata" if feita.is_empty() else "Jogar de novo", func(): comecar(j, l.id), true)
+			var b := Ui.bot("Abrir a lata" if feita.is_empty() else "Jogar de novo", func(): pedir(j, l.id), true)
 			b.add_theme_font_size_override("font_size", 19)
 			dir.add_child(b)
 		if not feita.is_empty(): dir.add_child(Pecas.bot_papel("Rever a sessão", func(): Cinejornal.passar(j, sessao(l, false) + l.fecha)))
@@ -140,9 +141,20 @@ static func sessao(l: Dictionary, com_cartela := true) -> Array:
 
 
 ## Passa a sessão de abertura e entra na partida da lata.
+## Só uma lata fica guardada pela metade. Antes de passar por cima dela, a pessoa confirma.
+static func pedir(j, id: String) -> void:
+	var g := guardada()
+	if g == "":
+		comecar(j, id)
+		return
+	var txt := "Começar de novo apaga o que você já fez nesta lata." if g == id else "A lata %d, %s, está guardada pela metade. Abrir outra apaga o que foi feito nela." % [Campanha.numero(g), Campanha.lata(g).titulo]
+	var pe := Ui.linha([Ui.espaco(), Ui.bot("Começar de novo" if g == id else "Abrir assim mesmo", func(): comecar(j, id), true), Ui.bot("Voltar", j._fecha_camada)], 10)
+	j.janela(Ui.coluna([Ui.tit("Começar de novo?" if g == id else "Trocar de lata?", 34 if not Ui.cel else 26), Ui.rot(txt, 16, Ui.TINTA, false, true), pe], 12), 520, true)
+
+
 static func comecar(j, id: String) -> void:
 	var l := Campanha.lata(id)
-	if j.m == null or is_instance_valid(j.camada): j._fecha_camada()
+	j._fecha_camada()
 	Cinejornal.passar(j, sessao(l), func():
 		var m := Campanha.comecar(id)
 		if m == null or not m.assumir_vaga():
@@ -190,9 +202,9 @@ static func _em_pe(s: SalaPintada, sel: String) -> void:
 				if not aberta: item.add_child(Ui.fixa(Ui.rot("Feche a lata %d para abrir esta." % (n - 1), 14, Ui.CINZA, false, true), Color("c8b89a")))
 				elif guardada() == l.id:
 					item.add_child(Ui.como_esta(Ui.bot("Continuar de onde parou", func(): continuar(j), true)))
-					item.add_child(Ui.como_esta(Ui.bot("Começar de novo", func(): comecar(j, l.id))))
+					item.add_child(Ui.como_esta(Ui.bot("Começar de novo", func(): pedir(j, l.id))))
 				else:
-					item.add_child(Ui.como_esta(Ui.bot("Abrir a lata" if feita.is_empty() else "Jogar de novo", func(): comecar(j, l.id), true)))
+					item.add_child(Ui.como_esta(Ui.bot("Abrir a lata" if feita.is_empty() else "Jogar de novo", func(): pedir(j, l.id), true)))
 				if not feita.is_empty(): item.add_child(Ui.como_esta(Ui.bot("Rever a sessão", func(): Cinejornal.passar(j, sessao(l, false) + l.fecha))))
 			col.add_child(Ui.clicavel(item, func(): _monta(s, l.id), l.id == sel, 12, Color(0.1, 0.06, 0.09, 0.82)))
 		col.add_child(Ui.como_esta(Ui.bot("Rever a abertura", func(): Cinejornal.passar(j, Campanha.dados().abertura)))))

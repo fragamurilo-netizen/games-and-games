@@ -1,6 +1,27 @@
 # Handoff do Filmdom (antes, Claquete)
 
-Versão 1.9.0, 30/12/2026. A 1.9.0 está na `main` pela PR 359 (contém as PRs 342 e 334). Os ajustes para a Play Store vêm em outra PR, da branch `claude/project-thread-cul3yb`. Juntar na `main` depende de um pedido da pessoa. Regras e receitas em `AGENTS.md`; veja também [design](GDD.md), [cobertura](COBERTURA.md) e [medições](DESEMPENHO.md).
+Versão 1.10.0, 31/12/2026: campanha Sete Latas, tutorial, regras da casa e menus em cinco grupos. A 1.9.0 está na `main` pela PR 359 (contém as PRs 342 e 334); os ajustes para a Play Store vieram pela PR 360. O arquivo Android segue na 1.9.0, código 2: quem gerar o próximo sobe o nome e o código no preset. Regras e receitas em `AGENTS.md`; veja também [design](GDD.md), [cobertura](COBERTURA.md) e [medições](DESEMPENHO.md).
+
+## Novidades da 1.10: campanha, tutorial, regras da casa e menus
+
+| O que entrou | Onde fica |
+|---|---|
+| Campanha Sete Latas: sete carreiras curtas, em sete épocas e cidades, cada uma ensinando um pedaço do jogo, com objetivos, três estrelas, herança e cartaz na parede | `scripts/sim/campanha.gd`, `data/campanha.json`, `tools/campanha_texto.py` |
+| Sessões de cinejornal (cutscenes) na abertura, na entrada e no fecho de cada lata e na reabertura do Cine Aurora | `scripts/ui/cinejornal.gd`, `tools/telao/campanha.js`, `assets/vida/q_*.cena` |
+| Cabine do projecionista: a sala da campanha, com as sete latas, a ficha de cada uma e o seu Nicanor | `scripts/ui/sala_campanha.gd` |
+| Missão: o balão da Lia mostra o passo de agora, leva até o lugar, e um anel amarelo aponta o carretel, a aba ou o botão | `scripts/ui/missao.gd`, `scripts/ui/passo.gd` |
+| Guia do primeiro filme nas carreiras livres: os mesmos oito passos da lata 1, sem prazo e sem prêmio | `Campanha.GUIA`, `Campanha.ligar_guia` |
+| Como jogar: manual ilustrado em seis capítulos, mais os lugares e as teclas (ou os toques) | `scripts/ui/manual.gd` |
+| As regras: etapa nova na criação da carreira, com quatro sessões prontas, oito ajustes, a Lia, as rivais, o guia e as heranças | `scripts/sim/regras.gd`, `scripts/ui/mesa_regras.gd` |
+| Nova carreira com três portas: criar do zero, sortear ou um de seis começos prontos | `menu.gd` (`COMECOS`, `_nova`) |
+| Lugares em cinco grupos: Estúdio, Gente, Criar, Lançar e Mundo; no celular, cinco abas e Tudo | `principal.gd` (`GRUPOS`), `carreteis.gd`, `hud_cel.gd` |
+
+- **Campanha.** O texto das latas mora em `tools/campanha_texto.py`; `python3 tools/campanha_texto.py` grava `data/campanha.json`. Cada lata diz cidade, ano, casa, regras, preparo (filme já adiantado, olheiro, semanas), prazo, herança, quadros de abertura e de fecho e objetivos. Um objetivo tem `tipo` (o predicado em `Campanha._vale`), `txt`, `dica`, `lugar`, `aba`, `alvo`, `bonus` e `botao` (começo do texto dos botões que o anel deve apontar; `@tempo` aponta o Avançar). A partida de uma lata guarda o andamento em `m.estudio.campanha` e mora na vaga `campanha`, com cópias de tempo `c_*`; estrelas e heranças ficam em `user://campanha.cfg`. Só uma lata fica guardada por vez.
+- **Medir e testar.** `--tool=campanha [--lata=id] [--n=3]` joga cada lata com o robô e mostra em que semana cada objetivo cai. `--tool=teste --so=campanha` confere a estrutura, se cada lata se vence com folga e as regras da casa. Cliques: `--tool=cliques --so=campanha`. Fotos: `--tool=cena --o=campanha --ver=sala|sessao|lata|missao|pronta|premio|emperrou|manual|nova|guia`.
+- **Pinturas da campanha.** `q_*` em `tools/telao/campanha.js`, no dobro do tamanho (`dobro = 2`) porque enchem a tela. Sem Chromium na máquina, `NODE_PATH=/opt/node-tools/node_modules node tools/telao/gera_vida_node.js q_` pinta com `@napi-rs/canvas`; com Chromium, `node tools/telao/gera.js` segue valendo.
+- **Regras da casa.** Ficam em `m.estudio.regras`. O padrão (`Regras.PADRAO`) não muda nada da simulação. Quem lê: `Mundo.custo_fixo`, prazo do banco (`Regras.banco`), `Producao` (imprevistos), `Bilheteria` (fatia das salas), `Critica`. Heranças: caderno, seguro, cartazista, faro, convite, antena e aurora, uma por lata.
+- **Edição da loja.** A campanha não trava na semana 104: `Loja.travou` deixa passar a lata em andamento. A decisão de cobrar ou não pela campanha é de quem cuida da loja.
+- **Falta.** Jogar a campanha inteira com as mãos, no PC e num celular de verdade; o equilíbrio das latas foi medido só com o robô. As pinturas `q_*` não têm versão com palavras em inglês e espanhol porque não levam palavras.
 
 ## Novidades da 1.9: Android, três idiomas e edição da loja
 

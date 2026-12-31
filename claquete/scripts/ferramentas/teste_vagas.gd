@@ -104,7 +104,7 @@ func rodar(raiz: Node) -> int:
 
 	# Abertura de uma carreira A e três momentos independentes de uma negociação.
 	var menu = jogo.get_child(0)
-	_botao(menu, "Jogar O Último Rolo")
+	menu._comeco(menu.COMECOS[0])
 	menu.opt.civil = "Inês Dourado"
 	menu.opt.artistico = "Inês Luz"
 	menu.criacao.estudio = "Aurora Filmes"

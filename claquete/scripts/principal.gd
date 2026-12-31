@@ -757,6 +757,7 @@ func janela(conteudo: Control, largura := 640.0, fecha := false) -> void:
 
 
 func _fecha_camada() -> void:
+	if not is_instance_valid(camada): return     # no menu, antes da primeira janela, não há o que fechar
 	Ui.limpar(camada)
 	camada.visible = false
 	if camada.has_meta("fecha"): camada.remove_meta("fecha")

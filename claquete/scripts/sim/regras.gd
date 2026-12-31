@@ -90,11 +90,11 @@ static func resumo(r: Dictionary) -> String:
 	var v := []
 	for k in AJUSTES:
 		var x := int(r.get(k, PADRAO[k]))
-		if x != int(PADRAO[k]): v.append("%s: %s" % [String(AJUSTES[k][0]).to_lower(), valor_txt(k, x)])
-	if not r.get("rivais", true): v.append("sem casas rivais")
-	if r.get("lia", "nada") != "nada": v.append("Lia: %s" % String(LIA[r.lia][0]).to_lower())
-	for h in r.get("herancas", []): v.append(String(HERANCAS[h][0]))
-	return ", ".join(v) if v else "regras de sempre"
+		if x != int(PADRAO[k]): v.append("%s: %s" % [Fala.t(String(AJUSTES[k][0])).to_lower(), Fala.t(valor_txt(k, x))])
+	if not r.get("rivais", true): v.append(Fala.t("sem casas rivais"))
+	if r.get("lia", "nada") != "nada": v.append("Lia: %s" % Fala.t(String(LIA[r.lia][0])).to_lower())
+	for h in r.get("herancas", []): v.append(Fala.t(String(HERANCAS[h][0])))
+	return ", ".join(v) if v else Fala.t("regras de sempre")
 
 
 ## Grava as regras na partida recém-criada e aplica o que vale só no primeiro dia.

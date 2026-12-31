@@ -78,7 +78,7 @@ func _sessoes() -> Control:
 		var s: Array = Regras.SESSOES[id]
 		var muda: Array = []
 		for k in s[2]:
-			if Regras.AJUSTES.has(k): muda.append("%s %s" % [String(Regras.AJUSTES[k][0]).to_lower(), Regras.valor_txt(k, int(s[2][k]))])
+			if Regras.AJUSTES.has(k): muda.append("%s %s" % [Fala.t(String(Regras.AJUSTES[k][0])).to_lower(), Fala.t(Regras.valor_txt(k, int(s[2][k])))])
 		var tx := Ui.coluna([Ui.tit(s[0], 28, Ui.TINTA), Ui.rot(s[1], 14, Ui.CINZA, false, true)], -1)
 		if muda: tx.add_child(Ui.rot(" · ".join(muda.slice(0, 4)), 12, Ui.sobre_painel(Ui.destaque), false, true))
 		c.add_child(Ui.clicavel(tx, func():
