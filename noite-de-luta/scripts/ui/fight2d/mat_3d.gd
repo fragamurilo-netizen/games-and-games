@@ -30,6 +30,9 @@ const LANDING: Array[String] = ["queda", "puxa_guarda", "mat_return"]
 ## Mais depressa que isto (U por segundo) só a mão que bate; a dobra do cotovelo e do joelho gira até tantos radianos por segundo.
 const REACH_V := 34.0
 const BLOW_V := 62.0
+## Quanto o braço gira no ombro e a coxa no quadril, em rad/s, fora de golpe.
+const ARM_SWING := 13.0
+const LEG_SWING := 13.0
 const BEND_V := 11.0
 const TRUNK_V := 8.0
 ## Quanto a rótula sai da frente do corpo, em radianos: para dentro e para fora.
@@ -410,14 +413,26 @@ static func brake(was: PackedVector3Array, now: PackedVector3Array, dt: float, u
 			if got[0].y < min_y-0.0001:
 				got[0] = _on_mat(now[a],got[0],one,min_y)
 				got[1] = _on_mat(got[0],got[1],two,got[1].y)
+		if limb != quick:
+			var swing := (LEG_SWING if leg else ARM_SWING) * dt
+			# O braço inteiro gira no ombro até um tanto por quadro: varrendo de um lado para o outro ele cortava o peito
+			# do adversário antes que a separação abrisse caminho.
+			var stood := was[m] - was[a]
+			var goes: Vector3 = got[0] - now[a]
+			var sweep := stood.angle_to(goes)
+			if sweep > swing and sweep < PI - 0.01:
+				got[0] = now[a] + stood.normalized().slerp(goes.normalized(), swing / sweep) * one
+				got[0] = _on_mat(now[a], got[0], one, min_y) if got[0].y < min_y else got[0]
+				got[1] = got[0] + (got[0] as Vector3).direction_to(got[1]) * two
+				got[1] = _on_mat(got[0], got[1], two, floor_y) if got[1].y < floor_y else got[1]
 		out[m] = got[0]
 		out[e] = got[1]
 		if leg:
 			var toe := (now[TO + s] - now[e]).normalized()
 			var last := (was[TO + s] - was[e]).normalized()
-			var swing := last.angle_to(toe)
-			if swing > BEND_V * dt and swing < PI - 0.01:
-				toe = last.slerp(toe, BEND_V * dt / swing)
+			var toe_turn := last.angle_to(toe)
+			if toe_turn > BEND_V * dt and toe_turn < PI - 0.01:
+				toe = last.slerp(toe, BEND_V * dt / toe_turn)
 			var length := now[e].distance_to(now[TO+s])
 			out[TO+s] = out[e]+toe*length
 			if out[TO+s].y < 0.0:

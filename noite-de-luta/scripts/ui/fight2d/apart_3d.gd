@@ -15,6 +15,7 @@ const PRESS := 0.035
 const TRUNK_ROOM := 1.1
 ## Velocidade máxima da correção no corpo a corpo, em U por segundo.
 const EASE := 22.0
+const BLOW := 3.0
 const ANKLE := 0.95
 ## Quanto a canela pode passar para a frente da linha da coxa (seno do ângulo): o joelho quase não estica além de reto.
 const KNEE_OVER := 0.06
@@ -313,8 +314,13 @@ static func solve(figs: Array, amount: float, trunk: bool, dt: float, tick: int,
 				_bones(pair[i])
 	if fence.y > 0.0:
 		_keep_inside(pair, fence)
+	# No golpe o corpo atingido sai do caminho no ritmo do golpe.
+	var hot := false
+	for f: Dictionary in figs:
+		var motion: RefCounted = f.get("motion")
+		hot = hot or motion != null and maxf(motion.travel, maxf(motion.contact, motion.recoil)) > 0.02
 	for i in 2:
-		_ease(pair[i], amount, trunk, dt, tick)
+		_ease(pair[i], amount, trunk, dt * (BLOW if hot else 1.0), tick)
 		if pair[i].moved:
 			_apply(pair[i])
 			touches += 1
@@ -430,6 +436,12 @@ static func _ease(s: Fighter3, amount: float, trunk: bool, dt: float, tick: int)
 		for n in by.size():
 			by[n] = had[n] + (by[n] - had[n]).limit_length(most)
 			left = maxf(left, by[n].length())
+	else:
+		# Primeiro quadro com correção: ela fica guardada também em pé. Sem isto o freio só valia no clinch e na queda, e
+		# em pé o braço empurrado saltava de um lado para o outro do adversário.
+		left = s.shift.length()
+		for by_one in by:
+			left = maxf(left, by_one.length())
 	for n in by.size():
 		s.at[n] = s.was[n] + by[n]
 	for part in 4:
@@ -439,7 +451,7 @@ static func _ease(s: Fighter3, amount: float, trunk: bool, dt: float, tick: int)
 	s.f.parted = kept
 	_straight(s)
 	if last.has("ways"):
-		_brake_turn(s, last, EASE * s.u * dt)
+		_brake_turn(s, last, EASE * 0.7 * s.u * dt)
 		for n in by.size():
 			if n not in ROOTS:
 				kept[n + 1] = s.at[n] - s.was[n]

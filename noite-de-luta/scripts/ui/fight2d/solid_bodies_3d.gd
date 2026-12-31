@@ -106,7 +106,15 @@ func fit(i: int, waist: float, hips: float, forearm: float, calf: float) -> void
 	girth[i] = out
 
 
+## O quanto do ajuste vale por quadro quando ninguém se mexe.
+const CALM := 0.22
+var _was_raw: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
+var _stir := 0.0
+
+
 func clear() -> void:
+	_was_raw = [PackedVector3Array(), PackedVector3Array()]
+	_stir = 0.0
 	_shift = [Vector3.ZERO, Vector3.ZERO]
 	_turn = [[], []]
 	_seen = [PackedVector3Array(), PackedVector3Array()]
@@ -234,6 +242,17 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 	# Ceder uma parte de cada vez: o encaixe assenta em vez de tremer.
 	var soft := 1.0 - exp(-dt * 32.0)
 	var firm := 1.0 - exp(-dt * 40.0)
+	# Com os dois parados o encaixe só ajeita: respondendo inteiro, o braço preso entre dois contatos ia e voltava sem fim.
+	var stir := 0.0
+	for i in 2:
+		if _was_raw[i].size() == raw[i].size() and dt > 0.0:
+			for n in LooseBody.COUNT:
+				stir = maxf(stir, _was_raw[i][n].distance_to(raw[i][n]) / (units[i] * dt))
+		else:
+			stir = 100.0
+		_was_raw[i] = raw[i]
+	_stir = maxf(stir, _stir * exp(-dt / 0.12))
+	firm *= lerpf(CALM, 1.0, smoothstep(0.8, 3.5, _stir))
 	var ends: Array[PackedVector3Array] = [a, b]
 	if grab >= 0:
 		# Peito colado nas costas: o braço que ficou no meio não descola um tronco do outro.
