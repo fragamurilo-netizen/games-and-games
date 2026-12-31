@@ -742,6 +742,7 @@ static func _lighter(arrays: Array, care: float) -> Dictionary:
 
 
 const BoxingKit := preload("res://scripts/ui/fight2d/boxing_kit_3d.gd")
+const StaffCollar := preload("res://scripts/ui/fight2d/staff_collar_3d.gd")
 const Refine := preload("res://scripts/ui/fight2d/human_refine.gd")
 
 
@@ -758,6 +759,7 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 		var wrist := d.joints[d.joint_id["l-hand"]]
 		var fore := d.joints[d.joint_id["l-elbow"]].direction_to(wrist)
 		surface.set_shader_parameter("ref_cuff",Vector4(fore.x,fore.y,fore.z,-wrist.dot(fore)+.23))
+		surface.set_shader_parameter("ref_glove", r.hand.darkened(0.26))
 	surface.set_shader_parameter("brow_drop", HumanFit.brow_drop(r, d, p))
 	var m := ArrayMesh.new()
 	var skin_arrays := _surface(d, "body", p, ns)
@@ -811,6 +813,10 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	_layer(coat, dress.panels(cloth), [], CARE_CLOTH)
 	cloth_mat = dress.cloth()
 	cloth_mesh = _instance(coat, cloth_mat)
+	if r.outfit == "ref" and r.duty == "arbitro":
+		var collar := ArrayMesh.new()
+		_layer(collar, StaffCollar.make(d, loose, _normals_of(d, loose, ["cloth"]), _skin_bones, _skin_weights, unit, r.shirt.darkened(0.12), r.trim), [])
+		_instance(collar, StaffCollar.material())
 	if r.boxing and not staff:
 		glove_mat = BoxingKit.new().fit(self, r)
 	for beard: bool in [false, true]:

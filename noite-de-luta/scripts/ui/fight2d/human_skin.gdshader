@@ -32,6 +32,7 @@ uniform vec3 brow_trim : source_color, color_conversion_disabled = vec3(0.);
 uniform bool inked = false;
 uniform bool fine_skin = true;
 uniform bool shoes = false;
+uniform vec4 ref_glove : source_color = vec4(.38, .47, .56, 1.);
 uniform vec4 ref_cuff : source_color, color_conversion_disabled = vec4(0.);
 uniform float lash_k = 0.;
 uniform float bust_cover = 0.;
@@ -1081,7 +1082,7 @@ void fragment() {
 	if (ref_cuff.z != 0. && abs(tp.z) > 2.95) {
 		float at = dot(ref_cuff, vec4(tp.xy,abs(tp.z),1.));
 		float glove = smoothstep(-.022,.022,at);
-		base = mix(base,vec3(.015,.019,.024) * (1. + .6 * (1. - smoothstep(.04,.07,at))),glove);
+		base = mix(base,ref_glove.rgb * (1. + .6 * (1. - smoothstep(.04,.07,at))),glove);
 		rough = mix(rough,.51,glove);
 	}
 	NORMAL = n;

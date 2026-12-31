@@ -588,8 +588,10 @@ func fibers(head: Array, beard: bool) -> Array:
 	if tri.is_empty():
 		return []
 	var layers: int = LAYERS[Quality.current()]
+	# O árbitro divide o quadro com os lutadores a luta inteira: cabelo e barba dele não são de figurante.
+	var extra := staff and r.duty != "arbitro"
 	if staff:
-		layers = mini(layers, 6)
+		layers = mini(layers, 6 if extra else 12)
 	if not beard and bool(r.hair_shape.get("buzz", false)):
 		layers = mini(layers, 5)
 	if beard and r.beard_length < 0.05:
@@ -653,7 +655,7 @@ func fibers(head: Array, beard: bool) -> Array:
 	# Fitas entre as camadas do topo. Perto do contorno a câmera vê
 	# os intervalos entre as cascas. Usar os mesmos vértices orientados
 	# ao longo da mecha para preencher esses vãos sem duplicar ossos.
-	if not beard and not staff and not bool(r.hair_shape.get("buzz", false)):
+	if not beard and not extra and not bool(r.hair_shape.get("buzz", false)):
 		var tip := (layers - 1) * keep.size()
 		var root := (layers / 5) * keep.size()
 		for i in range(0,tri.size(),6):
@@ -667,7 +669,7 @@ func fibers(head: Array, beard: bool) -> Array:
 	# Fios soltos com dois segmentos, na mesma superfície das camadas.
 	# Herdam o peso ósseo da raiz. A ponta curva e a espessura são
 	# resolvidas pelo material já na pose atual. Sem sorteio na carreira.
-	var loose := not staff and Quality.current() >= Quality.HIGH
+	var loose := not extra and Quality.current() >= Quality.HIGH
 	if beard:
 		loose = loose and r.beard_length > 0.066
 	else:
@@ -933,6 +935,14 @@ func cloth() -> ShaderMaterial:
 			upper = Vector4(2.0, 0.62, 0.16, 0.0)
 			main = Color("#17181C")
 			stripe = 0.0
+			if r.duty == "arbitro":
+				main = Color("#22242B")
+				m.set_shader_parameter("polo", 1.0)
+				m.set_shader_parameter("band_width", 0.082)
+				m.set_shader_parameter("emblem", KitPrint.emblem(false))
+				m.set_shader_parameter("folds_map", FOLDS)
+				m.set_shader_parameter("folds_shade", FOLDS_SHADE)
+				m.set_shader_parameter("folds_on", 0.62)
 		"suit":
 			cut = Vector4(2.04, 0.20, 0.0, -0.24)
 			upper = Vector4(2.0, 1.93, 0.17, 1.0)
@@ -957,7 +967,7 @@ func cloth() -> ShaderMaterial:
 		m.set_shader_parameter("body_blood", BloodMaps.get_all(int(Quality.current() < Quality.BALANCED)).get("body_blood"))
 	m.set_shader_parameter("shoes", staff or (r.outfit == "walk" and not r.boxing))
 	m.set_shader_parameter("main_c", main)
-	m.set_shader_parameter("trim_c", trim if not staff or r.outfit == "ring" else main.lightened(0.06))
+	m.set_shader_parameter("trim_c", trim if not staff or r.outfit == "ring" or r.duty == "arbitro" else main.lightened(0.06))
 	m.set_shader_parameter("band_c", Color("#0C0C0E") if staff else (main if r.outfit == "walk" else trim if r.kit_band else main.lightened(0.05)))
 	m.set_shader_parameter("top_c", (r.shirt if staff or r.outfit == "walk" else r.shorts.darkened(0.1)))
 	var art := r.kit_pattern - Wardrobe.ALL_OVER + 1 if r.outfit == "" and not r.boxing else 0

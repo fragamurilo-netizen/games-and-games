@@ -1,6 +1,7 @@
 extends RefCounted
 ## Mesmo molde e sublimação da pesagem e da vista de lado. A máscara é
 ## independente de cor, atleta e resolução. No máximo 20 estampas x 3 traços.
+const KitBrands := preload("res://scripts/ui/fight2d/kit_brands.gd")
 const SIZE := 128
 static var _textures := {}
 
@@ -59,12 +60,14 @@ static func emblem(champion: bool) -> Texture2D:
 		return _textures[key]
 	var img := Image.create(320, 256, false, Image.FORMAT_RGBA8)
 	var ink := Color("#F4F6FA") if not champion else Color("#F0C46A")
-	for path: PackedVector2Array in KitLabel.strokes("CAGEPULSE"):
-		var letters := PackedVector2Array()
-		for point in path:
-			var y := (point.y - KitLabel.NAME_TOP) / (1.0 - KitLabel.NAME_TOP)
-			letters.append(Vector2(18.0 + point.x*284.0 + (0.5-y)*14.0, 15.0 + 50.0*y))
-		_stroke(img, letters, ink, 4.5)
+	# Letra de verdade, de bordado: o traço de uma espessura só parecia escrito à mão.
+	var word := KitBrands.letters("CAGEPULSE", KitBrands.FACES[1], 96)
+	word.resize(276, 66, Image.INTERPOLATE_LANCZOS)
+	for y in word.get_height():
+		for x in word.get_width():
+			var cover := word.get_pixel(x, y).r
+			if cover > 0.0:
+				img.set_pixel(22 + x + roundi((33 - y) * 0.2), 8 + y, Color(ink, cover))
 	var placement := Transform2D(Vector2(78,0), Vector2(0,78), Vector2(160,162))
 	var badge := placement * Wardrobe.BADGE
 	for y in range(91,243):

@@ -1006,7 +1006,7 @@ func _build_fighter(r: Rig2D) -> Dictionary:
 		var patch := _mat(Color.WHITE,0.72)
 		patch.albedo_texture = _staff_insignia()
 		f["badge"] = _part(box, patch)
-		f.badge.visible = r.duty in ["arbitro","medico"]
+		f.badge.visible = r.duty == "medico"
 	f["locks"] = HumanLocks.make(r, _building)
 	f["hat"] = WalkHat3D.make(r, f["body"], _building)
 	if not is_ref:

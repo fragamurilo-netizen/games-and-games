@@ -768,9 +768,9 @@ func dress_staff(job: String) -> void:
 	match job:
 		"arbitro":
 			outfit = "ref"
-			shirt = Color("#21252F")
+			shirt = Color("#2A2D36")
 			shorts = Color("#30333D")
-			hand = Color("#638DB3") if rng.randf() < 0.36 else Color("#323943")
+			hand = Color("#5F7E95") if rng.randf() < 0.36 else Color("#5E7186")
 			trim = Color("#E4E6EF")
 		"medico":
 			outfit = "ref"
