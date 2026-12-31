@@ -15,16 +15,16 @@ const KEY := 0.24 ## O "sol" fica só como o painel largo do teto; quem recorta 
 const KEY_PLAIN := 1.55
 const FILL_PLAIN := 0.8
 const RIM := 1.7
-const FILL := 1.15
+const FILL := 0.95
 const AMBIENT := 6.0
 const LAMPS := 1.0
 ## Refletores da treliça: quantos por nível (Alto e Ultra), energia de cada um e a altura em U.
 const SPOTS := [0, 0, 3, 4]
 const SPOT_ENERGY := 6.5
 const SPOT_WALK := 1.0
-const WEIGHTS_4: Array[float] = [1.9, 0.75, 0.6, 0.75]
-const WEIGHTS_3: Array[float] = [1.7, 0.65, 0.65]
-const HAZE := 0.0004 ## Densidade da névoa da casa, por U. Acima de 0,006 a plateia some.
+const WEIGHTS_4: Array[float] = [2.2, 0.7, 0.4, 0.7]
+const WEIGHTS_3: Array[float] = [1.9, 0.55, 0.55]
+const HAZE := 0.00022 ## Densidade da névoa da casa, por U. Acima de 0,006 a plateia some.
 
 static var _method := ""
 

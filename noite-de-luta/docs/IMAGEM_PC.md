@@ -58,7 +58,7 @@ oclusão de contato (Equilibrado) e o brilho.
 7. Seis refletores iguais e longe apagam as sombras (cada uma tira um sexto da luz) e achatam o
    corpo. Ficaram três ou quatro, mais perto do centro, com o do lado do painel mais forte.
 8. A névoa em volume é acesa por todas as luzes: as luzes largas têm energia de névoa zero, e a dos
-   refletores é baixa. Densidade acima de 0,0006 por U vira véu cinza sobre a imagem inteira.
+   refletores é baixa. Densidade acima de 0,0004 por U vira véu cinza sobre a imagem inteira.
 9. O espalhamento da pele borra também a textura: força acima de 0,2 apaga poros e tatuagens.
 
 ## O que não foi medido
