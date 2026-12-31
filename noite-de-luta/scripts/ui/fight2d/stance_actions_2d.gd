@@ -140,7 +140,8 @@ func _act_out(o: Acting.Pose, room: float) -> void:
 	shoulder *= 1.0-0.7*busy
 	hand_front = o.front*Vector4(1.0,1.0,1.0,room)
 	hand_rear = o.rear*Vector4(1.0,1.0,1.0,room)
-	shift += o.shift*room
+	# O tronco e a cabeça contam o gesto; a bacia quase não sai de cima dos pés.
+	shift += o.shift*Vector2(0.4,0.85)*room
 	tilt += o.tilt*room
 	chin += o.chin*room
 	shell = clampf(shell+o.shell*room*(1.0-busy),0.0,0.88)

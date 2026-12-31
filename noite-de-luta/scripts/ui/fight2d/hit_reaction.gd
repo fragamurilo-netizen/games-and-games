@@ -148,8 +148,8 @@ func head_hit(power: float, axis: Vector2, front: String, salt: int) -> void:
 	push("tw", 19.0 * power * axis.y, 0.006)
 	push("spine", -8.0 * power * absf(axis.x), 0.022)
 	push("rib", -0.35 * power, 0.026)
-	push("torso", -(7.0 + 8.0 * heavy) * power * axis.x, 0.038)
-	push("x", -0.17 * power, 0.030)
+	push("torso", -(2.5 + 2.0 * heavy) * power * axis.x, 0.050)
+	push("x", -0.06 * power, 0.045)
 	# Os braços ficam para trás do ombro que recuou e a guarda abre.
 	push(front + "a_e", -(17.0 + 17.0 * heavy) * power * a, 0.030)
 	push(front + "a_s", -(8.0 + 15.0 * heavy) * power * b, 0.044)
@@ -158,9 +158,9 @@ func head_hit(power: float, axis: Vector2, front: String, salt: int) -> void:
 	# Os joelhos só cedem quando o choque desce pela coluna.
 	push("crouch", (0.035 + 0.12 * heavy) * power, 0.078)
 	push(back + "l_k", 14.0 * heavy * power * a, 0.090)
-	push("sink_torso", -8.0 * heavy * power * axis.x, 0.050)
-	push("sink_head", -12.0 * heavy * power * axis.x, 0.040)
-	push("sink_x", -0.13 * heavy * power, 0.050)
+	push("sink_torso", -10.0 * heavy * power * axis.x, 0.060)
+	push("sink_head", -15.0 * heavy * power * axis.x, 0.040)
+	push("sink_x", -0.14 * heavy * power, 0.060)
 	push("sink_crouch", 0.085 * heavy * power, 0.080)
 	push("flat", minf(0.21, 0.07 + 0.10 * power))
 	push("drag", clampf(-0.14 * power * signf(axis.x) - 0.05 * axis.y, -0.22, 0.22), 0.008)

@@ -2,7 +2,7 @@ extends RefCounted
 ## Camada visual da luta. Recebe os dados do quadro, inclusive ao voltar no
 ## replay. Não avança relógios nem consome números aleatórios do simulador.
 const Quality := preload("res://scripts/ui/fight2d/fight_quality.gd")
-const WATER_LIMIT := 96
+const WATER_LIMIT := 210
 const BLOOD_LIMIT := 110
 const FLOOR_LIMIT := 96
 ## Gotículas que só existem na imagem, por nível de qualidade. Nascem do mesmo leque da pancada.
@@ -113,8 +113,8 @@ func setup(parent: Node) -> void:
 		glint.shader = preload("res://scripts/ui/fight2d/sweat_glint.gdshader")
 		var billboard := QuadMesh.new()
 		billboard.size = Vector2.ONE
-		_mist = _batch(parent,billboard,glint,64)
-	_water_limit = [26,56,82,WATER_LIMIT][_level]
+		_mist = _batch(parent,billboard,glint,96)
+	_water_limit = [44,96,150,WATER_LIMIT][_level]
 	_water = _batch(parent,bead,water,_water_limit)
 	var liquid := ShaderMaterial.new()
 	liquid.shader = preload("res://scripts/ui/fight2d/blood_drop.gdshader")
@@ -178,7 +178,7 @@ func _blood(e: Dictionary, index: int) -> int:
 		if not drip:
 			head.z = -FightStage2D._spray_depth(e,i,p.x,t)
 			back.z = -FightStage2D._spray_depth(e,i,tail.x,before)
-		var width := (0.015 + 0.027 * mass) * (0.76 + float(e.pw) * 0.44) * DROP_SIZE
+		var width := (0.015 + 0.027 * mass) * (0.76 + float(e.pw) * 0.44) * DROP_SIZE * (1.0 + 0.7 * float(e.get("heft",0.0)))
 		# O centro ponderado segue a trajetória. O fio é curto quando a gota
 		# perde velocidade perto do ápice, e segue a tangente na descida.
 		var ink := Color("#A00F18").lerp(Color("#6A060D"), mass)
@@ -265,7 +265,7 @@ func _spray(e: Dictionary, index: int) -> int:
 		if shift.w <= 0.:
 			continue
 		var pos := origin + Vector3(shift.x,-shift.y,-shift.z)
-		var size := .039 + .049*FightStage2D._hash01(int(e.seed),i+2031)
+		var size := (.039 + .049*FightStage2D._hash01(int(e.seed),i+2031)) * (1.+.5*float(e.get("heft",0.)))
 		# Algumas nuvens difusas entre as gotículas no contraluz.
 		if i%9 == 0:
 			size = .22 + .39*smoothstep(0.,.21,float(e.t))
@@ -281,7 +281,8 @@ func _sweat(e: Dictionary, index: int) -> int:
 	var seed_v := int(e.seed)
 	var blocked := bool(e.get("block",false))
 	var origin := Vector3(float(e.x),float(e.y),-float(e.get("depth",0.0)))
-	var count := clampi(roundi(1.0+wet*minf(1.0,float(e.pw))*78.0),2,_water_limit)
+	var heft := float(e.get("heft",0.0))
+	var count := clampi(roundi(1.0+wet*minf(1.0,float(e.pw))*(78.0+84.0*heft)),2,_water_limit)
 	for i in count:
 		if index >= _water_limit:
 			break
@@ -289,10 +290,10 @@ func _sweat(e: Dictionary, index: int) -> int:
 		var small := i%2 != 0
 		var t := float(e.t) - 0.012*FightStage2D._hash01(seed_v,group+38) - (0.009 if small else 0.0)
 		var mass := FightStage2D._hash01(seed_v,group+11)*(0.43 if small else 1.0)
-		var life := lerpf(0.23,0.64,mass)*(0.64 if blocked else 1.0)
+		var life := lerpf(0.23,0.64,mass)*(0.64 if blocked else 1.0+0.62*heft)
 		if t <= 0.0 or t >= life:
 			continue
-		var drag := lerpf(7.3,1.8,mass)
+		var drag := lerpf(7.3,1.8,mass)*(1.0-0.36*heft)
 		var flow := FightStage2D._sweat_velocity(e,i,mass)
 		var p := origin + FightStage2D._sweat_flight(flow,t,drag)*Vector3(1,-1,-1)
 		if p.y < 0.02:
@@ -302,7 +303,7 @@ func _sweat(e: Dictionary, index: int) -> int:
 		alpha *= smoothstep(0.0,0.019,t)*(0.84+0.16*cos(48.0*t+seed_v+i*0.83))
 		var glint := maxf(0.0,cos(53.0*t+group*1.97))
 		alpha *= (0.48+0.58*glint*glint)*(0.77 if small else 1.0)
-		_bead(_water,index,p,tail,(0.008+0.019*mass)*SWEAT_SIZE,Color(0.74+0.13*glint,0.86+0.08*glint,1.0,alpha))
+		_bead(_water,index,p,tail,(0.008+0.019*mass)*SWEAT_SIZE*(1.0+0.75*heft),Color(0.74+0.13*glint,0.86+0.08*glint,1.0,alpha))
 		index += 1
 	return index
 

@@ -136,6 +136,7 @@ func setup(brain_: FightStage2D, org_color: Color = Color("#C8102E"), logo: Stri
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	brain.set_spatial_view(true)
+	brain.seen_hit = _seen_hit
 	brain.custom_minimum_size = Vector2.ZERO
 	add_child(brain)
 	brain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -188,11 +189,56 @@ func _draw_hud() -> void:
 		brain.draw_broadcast(_hud, _hud.size)
 
 
+## Onde a luva, a canela, o joelho ou o cotovelo encostou no corpo que está na tela: [ponto na pele, eixo do alvo], ou
+## vazio se nada chegou perto. O palco solta daqui o suor, o sangue e a marca na pele. Antes ele media no esqueleto de
+## lado, que em 3D fica a um palmo do corpo desenhado: o golpe entrava e nada saía dele.
+func _seen_hit(side: int, k: String, zone: String) -> Array:
+	if _figs.size() < 2:
+		return []
+	var hit := Steady.points(_figs[side])
+	var got := Steady.points(_figs[1 - side])
+	if hit.size() < 17 or got.size() < 17:
+		return []
+	var u := float(_figs[side].joints.U)
+	var v := float(_figs[1 - side].joints.U)
+	var tool := String((FightStage2D.CONTACT.get(k, ["Ra"]) as Array)[0]).substr(1, 1)
+	var targets: Array = [[got[LooseBody.HEAD], got[LooseBody.HEAD], 0.44 * v]]
+	if zone == "body":
+		targets = [[got[LooseBody.HIP], got[LooseBody.NECK], 0.58 * v]]
+	elif zone != "head":
+		targets = []
+		for s in 2:
+			targets.append([got[LooseBody.HP + s], got[LooseBody.KN + s], 0.34 * v])
+			targets.append([got[LooseBody.KN + s], got[LooseBody.AN + s], 0.22 * v])
+	var best := 1.5 * v
+	var out := []
+	for s in 2:
+		var tips: Array = []
+		match tool:
+			"a":
+				tips = [hit[LooseBody.WR + s] + hit[LooseBody.EL + s].direction_to(hit[LooseBody.WR + s]) * 0.32 * u]
+			"k":
+				tips = [hit[LooseBody.KN + s]]
+			"e":
+				tips = [hit[LooseBody.EL + s]]
+			_:
+				tips = [hit[LooseBody.AN + s], hit[LooseBody.KN + s].lerp(hit[LooseBody.AN + s], 0.78), hit[LooseBody.TO + s]]
+		for tip: Vector3 in tips:
+			for t: Array in targets:
+				var core := Geometry3D.get_closest_point_to_segment(tip, t[0], t[1])
+				var gap := core.distance_to(tip) - float(t[2])
+				if gap < best:
+					best = gap
+					out = [core + core.direction_to(tip) * float(t[2]), core]
+	return out
+
+
 ## Devolve o cérebro para quem vai mostrar a luta de outro jeito.
 func release() -> FightStage2D:
 	if brain != null and brain.get_parent() == self:
 		remove_child(brain)
 	brain.set_spatial_view(false)
+	brain.seen_hit = Callable()
 	brain.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	return brain
 
@@ -1573,15 +1619,32 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			var cheer := smoothstep(-0.25, 0.45, (wr.y - head.y) / Uh) if over else 0.0
 			if cheer > 0.0:
 				# Os braços abrem em V, com o rosto livre entre eles.
-				var wide := wr + Vector3.BACK * (1.0 if near else -1.0) * Uh * 0.78 * cheer
+				# Mão que volta para a própria cabeça ou o peito fica fechada; só o braço estendido abre.
+				var folded := smoothstep(0.62, 0.80, s0.distance_to(wr) / ((r.upper_arm + r.forearm) * Uh * r.reach_k))
+				var wide := wr + Vector3.BACK * (1.0 if near else -1.0) * Uh * lerpf(0.16, 0.78, folded) * cheer
 				el = _joint_ik(s0, el + (wide - wr) * 0.7, wide, r.upper_arm * Uh * r.reach_k, r.forearm * Uh * r.reach_k)
 				wr = wide
-			if over and brain._ann <= 0.0 and String(r.manner.cele) == "guerra" and brain._winner in [0, 1] and brain.rigs[brain._winner] == r:
+			if over and brain._ann <= 0.0 and brain._winner in [0, 1] and brain.rigs[brain._winner] == r:
 				cheer = maxf(cheer, smoothstep(0.1, 0.5, brain._celebration_time()))
+				# Mão baixa mora do lado do corpo, e não cruzada na frente do calção.
+				var low := smoothstep(1.2, 2.0, (head.y - wr.y) / Uh)
+				var side_z := s0.z + (1.0 if near else -1.0) * Uh * 0.42
+				if low > 0.0 and (wr.z - side_z) * (1.0 if near else -1.0) < 0.0:
+					var beside := Vector3(wr.x, wr.y, lerpf(wr.z, side_z, low))
+					el = _joint_ik(s0, el + (beside - wr) * 0.8, beside, r.upper_arm * Uh * r.reach_k, r.forearm * Uh * r.reach_k)
+					wr = beside
 			# A mão que ainda empurra o alvo não volta para a guarda antes de sair dele.
 			var pushing := motion.through if motion != null and sd.left(1) == motion.strike_side else 0.0
 			el = guard[0].lerp(el, maxf(taken, cheer))
 			wr = guard[1].lerp(wr, maxf(taken, cheer))
+			var hail := brain._greet.reach(brain, maxi(0, brain.rigs.find(r)), sd.left(1) != r.lead())
+			if hail > 0.0:
+				# As luvas se encontram na frente do peito, cada uma do seu lado da linha.
+				var spot := _v(brain._greet.meet(brain), hip.z)
+				var hold := wr.lerp(spot + Vector3(-r.dir * 0.32 * Uh, 0.0, (0.26 if near else -0.26) * Uh), hail)
+				var shake := Motion.solve(s0, el, hold, Vector3.DOWN + Vector3.BACK * (0.4 if near else -0.4), r.upper_arm * Uh * r.reach_k, r.forearm * Uh * r.reach_k, 0.1, 1.0)
+				el = shake[0]
+				wr = shake[1]
 			if pushing > 0.001 and pushing > maxf(taken, cheer):
 				# A volta mistura o caminho da mão e resolve o braço de novo, para os ossos não encolherem no meio.
 				var tip := wr.lerp(chain_wr, pushing)
@@ -2131,6 +2194,9 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 		goal = _tie.over(i, goal)
 	goal = _floor.over(i, goal)
 	var fall := clampf(float(r.pose.get("fall_mix", 0.0)), 0.0, 1.0) if not AppSettings.reduce_motion else 0.0
+	if brain.aid.on and r.ko:
+		# Quem volta a si deixa de ser peso morto: a pose dele assume o corpo aos poucos.
+		fall *= 1.0 - smoothstep(0.0, 1.0, brain.aid.wake)
 	if fall > 0.02:
 		var clock := brain._end_t if brain._ended else float(brain._act.get("p", 0.0)) * float(brain._act.get("dur", 1.0))
 		var body: LooseBody = _loose[i]
@@ -2814,6 +2880,12 @@ func _stage_cast() -> void:
 			if brain._girl_cam:
 				_scene = "round"
 				_subjects = [presenter]
+	if brain.aid.on and not brain.in_replay():
+		var medic := _guest(brain.doctor, -0.30)
+		if brain._after_shot() == 1 - brain._winner and _figs.size() == 2:
+			# O corte do atendimento: quem caiu, o médico e o árbitro no mesmo quadro.
+			_scene = "socorro"
+			_subjects = [_figs[1 - brain._winner], medic]
 	if brain._medical_side >= 0 and (corner or brain._method == "medical") and brain._ann <= 0.2:
 		brain._pose_doctor()
 		_scene = "medico"
@@ -3471,7 +3543,7 @@ func _direct(delta: float) -> void:
 	_last_take = take
 	var box := _bbox()
 	var want := _shot
-	if _scene in ["azul","vermelho","vitoria","festa","medico","round"]:
+	if _scene in ["azul","vermelho","vitoria","festa","medico","round","socorro"]:
 		want = "fechado"
 	elif _scene in ["locutor", "entrevista", "intervalo", "revista", "leitura", "instrucoes"]:
 		want = "lateral"
@@ -3614,6 +3686,14 @@ func _direct(delta: float) -> void:
 		yaw = signf(brain._ann_c + 0.01) * 0.12
 		pitch = 0.015
 		c.y += 0.5
+	elif _scene == "socorro":
+		# De joelhos na lona, na altura do médico, chegando devagar.
+		var near_in := 0.0 if AppSettings.reduce_motion else smoothstep(0.0, 2.6, _shot_age)
+		yaw = brain.doctor.dir * lerpf(0.70, 0.52, near_in)
+		pitch = 0.17
+		framed_height = maxf(lerpf(6.6, 5.7, near_in), box.size.x * 0.62)
+		c = box.get_center()
+		c.y = framed_height * 0.36
 	elif _scene in ["entrevista","medico"]:
 		framed_height = maxf(6.2,box.size.x*0.8)
 		c.y = box.end.y - framed_height*0.4

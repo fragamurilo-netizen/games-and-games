@@ -815,6 +815,10 @@ func _initialize() -> void:
 					keep.append(_b("levanta", 1, "solto"))
 					keep.append({"wait": 0.6})
 		beats = keep
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--festa="):
+			# --festa=rugido,joelhos: prende os atos da comemoração (cage_joy.gd).
+			st.joy.pin = Array(arg.get_slice("=", 1).split(","))
 	var shots: Array = []
 	var frame := 0
 	var after := 0.0

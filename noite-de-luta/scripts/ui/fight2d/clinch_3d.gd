@@ -84,7 +84,24 @@ func _leg(i: int, s: int, b: Stance, p: PackedVector3Array) -> PackedVector3Arra
 func over(i: int, goal: PackedVector3Array) -> PackedVector3Array:
 	if weight <= 0.0 or (shown[i] as PackedVector3Array).is_empty():
 		return goal
-	return LooseBody.blend(goal, shown[i], smoothstep(0.0, 1.0, weight))
+	var out := LooseBody.blend(goal, shown[i], smoothstep(0.0, 1.0, weight))
+	if _shot != "":
+		_kneel_down(i, out)
+	return out
+
+
+## Entre a transmissão e a defesa de queda, o joelho que desce para na lona e o calcanhar fica acima dos dedos.
+func _kneel_down(i: int, p: PackedVector3Array) -> void:
+	var m := _build[i]
+	for s in 2:
+		if p[KN + s].y >= 0.44 * m.u:
+			continue
+		p[KN + s].y = maxf(p[KN + s].y, 0.30 * m.u)
+		var way := p[AN + s].direction_to(p[TO + s])
+		if way.slide(Vector3.UP).normalized().dot((p[KN + s] - p[AN + s]).slide(Vector3.UP).normalized()) < 0.2 or p[AN + s].y >= 0.38 * m.u:
+			continue
+		p[AN + s] = _on_mat(p[KN + s], p[AN + s], m.leg[1], 0.38 * m.u)
+		p[TO + s] = _on_mat(p[AN + s], p[AN + s] + way, 0.55 * m.u, 0.04 * m.u)
 
 
 ## A ficha da pegada ou da defesa de queda em curso.

@@ -2048,7 +2048,10 @@ func _leg(i: int, s: int, b: Stance, p: PackedVector3Array) -> PackedVector3Arra
 		got = _bend(hip, tip, _knee_way(b, s, tip - hip), m.leg[0], m.leg[1], LooseBody.RADIUS[KN] * m.u)
 	if load > 0.:
 		var knee := _on_mat(hip, hip + b.knee[s], m.leg[0], m.kneecap)
-		var ankle := _on_mat(knee, tip, m.leg[1], 0.105*m.u)
+		# De joelho o peito do pé deita na lona; quem ainda empurra dobra os dedos e o calcanhar fica no alto.
+		var toe := b.toe[s].normalized()
+		var tuck := smoothstep(0.15, 0.5, toe.dot((knee - tip).slide(Vector3.UP).normalized())) * smoothstep(0.35, 0.65, -toe.y)
+		var ankle := _on_mat(knee, tip, m.leg[1], lerpf(0.105, 0.42, tuck) * m.u)
 		if load < 1.:
 			var old_knee: Vector3 = got[0]
 			var old_ankle: Vector3 = got[1]
