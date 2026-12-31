@@ -16,6 +16,8 @@ const TRUNK_ROOM := 1.1
 ## Velocidade máxima da correção no corpo a corpo, em U por segundo.
 const EASE := 22.0
 const ANKLE := 0.95
+## Quanto a canela pode passar para a frente da linha da coxa (seno do ângulo): o joelho quase não estica além de reto.
+const KNEE_OVER := 0.06
 ## Altura mínima de cada junta sobre a lona, em U: a correção nunca empurra o corpo para baixo do chão.
 const FLOOR := [0.0, 0.20, 0.15, 0.0, 0.20, 0.15, 0.0, 0.28, 0.36, 0.12, 0.0, 0.28, 0.36, 0.12]
 
@@ -179,6 +181,8 @@ class Fighter3:
 	var shift := Vector3.ZERO
 	var core := Vector3.ZERO
 	var moved := false
+	## Distância do centro até a tela, zero sem grade: junto dela o joelho não estica a perna.
+	var wall := 0.0
 
 	func _init(fig: Dictionary, volumes: Volumes) -> void:
 		f = fig
@@ -267,6 +271,9 @@ static func solve(figs: Array, amount: float, trunk: bool, dt: float, tick: int,
 	if near.length() > 7.5 * maxf(float(figs[0].joints.U), float(figs[1].joints.U)) and not owed:
 		return 0
 	var pair: Array[Fighter3] = [Fighter3.new(figs[0], volumes_of(figs[0])), Fighter3.new(figs[1], volumes_of(figs[1]))]
+	if fence.y > 0.0:
+		for s in pair:
+			s.wall = fence.x
 	if not trunk:
 		# Em pé a sola plantada não desliza: quem abre espaço é o resto da perna.
 		for s in pair:
@@ -679,6 +686,8 @@ static func _bones(s: Fighter3) -> void:
 
 
 static func _straight(s: Fighter3) -> void:
+	# O eixo dos quadris diz para que lado o joelho dobra.
+	var side := (s.to_world.basis * (s.body._world[Body3D.B_PELVIS] as Transform3D).basis).z.normalized()
 	for part in 4:
 		var base := part * 3 if part < 2 else 6 + (part - 2) * 4
 		for a in range(base, base + (2 if part < 2 else 3)):
@@ -687,6 +696,16 @@ static func _straight(s: Fighter3) -> void:
 			# Junta espremida contra a de cima não diz mais o rumo do osso: vale o da pose do lance.
 			bone += first * maxf(0.0, s.lengths[a] - bone.length()) * 0.4
 			var way := bone.normalized() if bone.length_squared() > 0.000001 else first
+			if part >= 2 and a == base + 1:
+				# O joelho é dobradiça: empurrada pelo corpo do outro, a canela estica até a linha da coxa e para ali.
+				# Sem isto ela passava para a frente da coxa e a perna dobrava ao contrário por alguns quadros.
+				var thigh := s.at[a - 1].direction_to(s.at[a])
+				# Encostado na grade a perna fica como estava: esticada, levaria o pé para o outro lado da tela.
+				if absf(thigh.dot(side)) < 0.85 and (s.wall <= 0.0 or s.core.length() < s.wall - 3.0 * s.u):
+					var ahead := side.slide(thigh).normalized().cross(thigh)
+					var over := way.dot(ahead) - KNEE_OVER
+					if over > 0.0 and first.dot(ahead) < way.dot(ahead):
+						way = (way - ahead * over).normalized()
 			if a == base + 2:
 				# O tornozelo tem limite: o pé acompanha a pose do lance até uns 55 graus.
 				var bent := way.angle_to(first)

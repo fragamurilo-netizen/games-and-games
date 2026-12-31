@@ -281,7 +281,8 @@ O que ele faz, na ordem:
 6. **Joelho ao contrário.** A frente da coxa sai do eixo dos quadris. Canela que dobra para ela volta para trás.
 7. **Pé.** Não vira além de `ANKLE_TWIST` em volta da canela, nem além de `HIP_TWIST` da frente da bacia em pé, nem
    passa da linha da canela (`PLANTAR`). Com a ponta na lona ele gira livre, que é o pivô do soco.
-8. **Lona.** Mão, cotovelo, joelho e ponta do pé não entram nela.
+8. **Lona.** Mão, cotovelo, joelho e ponta do pé não entram nela. Joelho e cotovelo descansam a `REST` da lona. A
+   ponta do pé que ia para baixo pousa para o lado em que já apontava.
 
 A correção depende dos quadros anteriores, então vai na fita da reprise (índice 8). `Steady.play` a repete,
 `Steady.between` a mistura na câmera lenta e `Steady.turned` a espelha. Sem isso a reprise mostra a pose crua.
@@ -328,9 +329,12 @@ com e sem o passo, dentro do ruído da medida. Não foi medido em celular.
 
 O que ficou:
 
-- **Joelho ao contrário nas quedas** (de 20 a 90 quadros por luta). A pose sai certa do passo e a separação dos corpos
-  (`apart_3d.gd`) dobra a perna para o lado errado. Girar o joelho de volta depois dela faz a perna pular de lado e
-  derruba `corpos_probe.gd`. O conserto é dentro do `Apart`: a junta só pode ceder para o lado em que dobra.
+- **Joelho ao contrário nas quedas**: saiu na versão seguinte. Em `Apart._straight` o joelho é dobradiça
+  (`KNEE_OVER`): empurrada pelo corpo do outro, a canela estica até a linha da coxa e para ali. Em quatro lutas
+  inteiras foi de 3,3 para 0,5 por minuto, com `corpos_probe.gd` passando. Junto da grade a perna fica como estava
+  (`Fighter3.wall`): esticada, o pé atravessava a tela.
+- **Pé virado durante a queda** (de 20 a 80 quadros por luta): com a perna no ar e presa pelo outro, a pose do lance
+  já vem com o pé torcido em volta da canela.
 - **Cotoveladas do clinch**: no contato o cotovelo anda 30 cm num quadro. É a coreografia do palco, e o passo não mexe
   no membro que bate na hora do contato.
 - De joelhos, o tornozelo fica rente à lona e o pé passa um pouco da linha da canela.

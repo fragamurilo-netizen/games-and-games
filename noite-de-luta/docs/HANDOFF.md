@@ -6,9 +6,9 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
-## Rodada 265 de 31/12/2026 — CagePulse MMA 4.36.0 (versionCode 299) — Estilo próprio de cada atleta
+## Rodada 266 de 31/12/2026 — CagePulse MMA 4.37.0 (versionCode 300) — Estilo próprio de cada atleta
 
-Pedido do dono: "Torne cada lutador com estilo de luta único, movimentos próximos e como lutam", para a versão pessoal e a da loja ("os indicadores são os mesmos, só muda no rosto"), estudando antes de implementar. Como funciona, de onde vêm os dados e como mexer: [ESTILO_PROPRIO.md](ESTILO_PROPRIO.md). Entrou depois da luta (4.31.0, rodada 260), da terceira leva da interface (4.34.0, rodada 263) e da imagem do PC (4.35.0, rodada 264); 4.32.0 e 4.33.0 não existem na main.
+Pedido do dono: "Torne cada lutador com estilo de luta único, movimentos próximos e como lutam", para a versão pessoal e a da loja ("os indicadores são os mesmos, só muda no rosto"), estudando antes de implementar. Como funciona, de onde vêm os dados e como mexer: [ESTILO_PROPRIO.md](ESTILO_PROPRIO.md). Entrou depois da luta (4.31.0, rodada 260), da terceira leva da interface (4.34.0, rodada 263) da imagem do PC (4.35.0, rodada 264) e do joelho nas quedas (4.36.0, rodada 265); 4.32.0 e 4.33.0 não existem na main.
 
 - **Estudo.** A escola e o estilo de jogo eram da turma. O que era do atleta parava em alvo, ritmo e três golpes por grupo para quem tinha números do UFC, e numa guarda própria para 41 nomes, só no Mundo real. A edição da loja cortava as tabelas por atleta dos scripts.
 - **Cartão de estilo** (`scripts/systems/own_style.gd`, `OwnStyle`): jeito em pé (onze), como derruba, o que procura no chão, até quatro armas golpe por golpe, duas combinações próprias e a guarda. Nada é salvo: sai da ficha e acompanha a carreira.
@@ -21,6 +21,17 @@ Pedido do dono: "Torne cada lutador com estilo de luta único, movimentos próxi
 - **Provas que mudaram.** A luta agora é outra, e quatro provas dependiam de como as antigas terminavam: `tela_cheia_runner` deixa o momento decisivo com o córner; `striking_arc_probe` mede na guarda da escola; `reality_test` devolve a dupla anunciada quando um técnico lutou na mesma semana; e 35 golpes que entram na página do jogador pela marca do atleta ganharam nome curto em `fight_pilot.gd`. No ringue de boxe vale a guarda da escola (`equip_boxer` limpa `capture_style`): com a guarda própria o uppercut errava o contato a 30 quadros por segundo.
 - **Para a frente da luta.** Com o estilo ligado, `defeitos_probe --semente=11` termina em nocaute técnico e a reprise passa do teto em braço esticado, pé virado e ponto na lona. Sai igual com `NDL_SEM_GUARDA_PROPRIA=1`: é da reprise do nocaute, não da guarda.
 - **Ninguém jogou.** As fichas à mão são leitura minha das lutas públicas, sem conferência luta a luta. Sem teste em aparelho.
+
+## Rodada 265 de 31/12/2026 — CagePulse MMA 4.36.0 (versionCode 299) — Joelho que não dobra ao contrário nas quedas
+
+Segunda leva da frente da luta 3D, sobre a 4.31.0. A 4.35.0 é a imagem avançada do PC, que entrou antes. Detalhe e o que ficou: [LUTA_3D.md](LUTA_3D.md), seção "A pose fica inteira".
+
+- **Joelho é dobradiça na separação dos corpos** (`apart_3d.gd`, `_straight`, `KNEE_OVER`). Empurrada pelo corpo do outro numa queda, a canela passava para a frente da coxa e a perna dobrava ao contrário por alguns quadros. Agora ela estica até a linha da coxa e para. Em quatro lutas inteiras (52 minutos): de 3,3 para 0,5 quadros por minuto. Junto da grade a perna fica como estava (`Fighter3.wall`): esticada, o pé atravessava a tela e `parada_probe.gd` acusava.
+- **Ponta do pé na lona** (`steady_3d.gd`). Com o pé quase a prumo, a ponta que ia para baixo da lona era devolvida para baixo. Agora pousa para o lado em que já apontava. Aparecia na meia-guarda parada.
+- **Medidor de impacto** (`tools/impacto_luta_probe.gd`). Em lutas inteiras, para cada golpe em pé que acerta: a folga em centímetros entre o que bate e o alvo na pose que foi para a tela, e quanto quem levou andou nos 0,15 s seguintes. Só mede; serve de base para a próxima leva.
+- **Ficou:** o pé virado no fim das quedas subiu um pouco no mesmo trecho (de 5,4 para 5,8 quadros por minuto na luta inteira), porque a pose do lance já vem com o pé torcido quando a perna está no ar e presa pelo outro. Cotoveladas rápidas do clinch, impacto dos golpes, finalização e comandos seguem sem mexer.
+- **Não testado:** celular de verdade, APK e versão de Windows exportada. Só renderização por software.
+
 
 ## Rodada 264 de 31/12/2026 — CagePulse MMA 4.35.0 (versionCode 298) — Imagem avançada da luta no PC (Forward+)
 

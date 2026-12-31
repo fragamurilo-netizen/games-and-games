@@ -365,8 +365,14 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool) -> bool:
 		feet[s] = way
 		out[TO + s] = out[AN + s] + way * length
 		if out[TO + s].y < 0.0:
-			out[TO + s].y = 0.0
-			out[TO + s] = out[AN + s] + out[AN + s].direction_to(out[TO + s]) * length
+			# A ponta do pé pousa na lona para o lado em que já apontava. Com o pé quase a prumo, só zerar a altura e
+			# refazer o comprimento devolvia a ponta para baixo da lona.
+			var drop := minf(maxf(out[AN + s].y, 0.0), length)
+			var level := Vector3(way.x, 0.0, way.z)
+			if level.length_squared() < 0.0001:
+				level = Vector3(pelvis_s.x.x, 0.0, pelvis_s.x.z)
+			out[TO + s] = out[AN + s] + level.normalized() * sqrt(maxf(0.0, length * length - drop * drop)) + Vector3.DOWN * drop
+			feet[s] = out[AN + s].direction_to(out[TO + s])
 	f.steady = {"tick": tick, "raw": raw, "pace": pace, "off": off, "qp": qp_s, "qc": qc_s, "poles": poles, "feet": feet}
 	f.shown = out
 	var moved := qp_s.angle_to(qp) > 0.002 or qc_s.angle_to(qc) > 0.002
