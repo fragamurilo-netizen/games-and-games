@@ -4,6 +4,7 @@ extends RefCounted
 ## guarda referências ao palco nem altera o Fighter da carreira.
 
 const STEP := 1.0 / 30.0
+const Holds := preload("res://scripts/systems/ground_holds.gd")
 const BUFFER := 0.22
 const Rival := preload("res://scripts/systems/direct_rival.gd")
 const OPEN_TIME := 0.60
@@ -168,6 +169,7 @@ func actions(e: FightEngine, advanced: bool) -> Array[String]:
 				list.append("joelhada")
 			if e.gpos in ["lateral", "montada"]:
 				list.append("pegar_costas")
+			_add_holds(e, list)
 		else:
 			list.append("bater")
 			if e.gpos != "costas":
@@ -178,11 +180,20 @@ func actions(e: FightEngine, advanced: bool) -> Array[String]:
 			if e.gpos != "costas":
 				list.append("postura")
 	elif not advanced:
-		list.assign(["raspar", "repor", "finalizar", "levantar"] if e.gpos in ["guarda", "meia"] else ["repor", "ponte"])
+		list.assign(["raspar", "repor", "finalizar", "levantar"] if e.gpos in ["guarda", "meia"] else (["levantar", "repor", "ponte"] if Holds.current(e) == "tartaruga" else ["repor", "ponte"]))
 		list.append("enquadrar")
 		if e.gpos in ["guarda", "meia"]:
 			list.append("prender")
+	else:
+		_add_holds(e, list)
 	return list
+
+
+## As mudanças de base que o corpo permite agora, na segunda página do comando.
+func _add_holds(e: FightEngine, list: Array[String]) -> void:
+	for name: String in Holds.options(e, side):
+		if list.size() < 8:
+			list.append(Holds.ORDER + name)
 
 
 ## A escola usa os pesos já combinados das duas artes e do dom. A assinatura
@@ -790,6 +801,9 @@ func _choose(e: FightEngine, i: int) -> String:
 			var top_action := _grapple.choice(e, i, roll, _grip[i])
 			if top_action != "":
 				return top_action
+			var shift := Holds.wish(e, i) if roll < 0.24 else ""
+			if shift != "":
+				return Holds.ORDER + shift
 			# Apoiar os dois braços contra a passagem descobre a cabeça.
 			if frames > 0.0 and roll < frames * 0.85:
 				return "bater"
@@ -809,6 +823,11 @@ func _choose(e: FightEngine, i: int) -> String:
 		var bottom_action := _grapple.choice(e, i, roll, _grip[i])
 		if bottom_action != "":
 			return bottom_action
+		var turn := Holds.wish(e, i) if roll > 0.80 else ""
+		if turn != "":
+			return Holds.ORDER + turn
+		if Holds.current(e) == "tartaruga":
+			return "levantar"
 		if e.gpos in ["lateral", "costas", "montada"]:
 			return "ponte" if e._hip_space < 0.18 and roll < 0.34 else "repor"
 		if time_left >= 1.55 and _grip[i] >= 1.0 and roll < frames * 0.54 * e._sub_bias(i):
@@ -1222,6 +1241,13 @@ func _mat(e: FightEngine, i: int, a: String) -> void:
 				_note(I18n.t("Braço livre" if won else "Tronco preso"))
 			else:
 				_note(I18n.t("Postura quebrada" if won else "O rival soltou o braço"))
+		return
+	if a.begins_with(Holds.ORDER):
+		var name := a.trim_prefix(Holds.ORDER)
+		var moved := Holds.change(e, i, name)
+		if i == side:
+			_note(I18n.t(Holds.LABELS[a]) if moved else I18n.t("Transição defendida"))
+		_grapple.reset()
 		return
 	var before := e.gpos
 	if a == "finalizar":

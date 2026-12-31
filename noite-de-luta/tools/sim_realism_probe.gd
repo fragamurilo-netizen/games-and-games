@@ -66,6 +66,9 @@ func _initialize() -> void:
 			var m := String(res["method"])
 			if m == "TKO":
 				m = "KO"
+			if not cnt.has(m):
+				# Desclassificação e luta anulada não entram na conta do UFCStats.
+				continue
 			var r := int(res["round"])
 			var minutes := (r - 1) * 5.0 + float(res["time"]) / 60.0
 			if rounds == 3:

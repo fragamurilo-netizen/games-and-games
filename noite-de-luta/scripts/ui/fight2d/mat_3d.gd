@@ -43,6 +43,15 @@ const HOOK_K := Vector3(0.55, 0.75, 0.3)
 const HOOK_B := Vector3(0.85, 0.40, 0.0)
 const HOOK_L := Vector3(0.45, 0.30, 0.85)
 const SHIFTS: Array[String] = ["passa", "raspa", "repoe"]
+## As posturas de cada variação que o motor conhece (`ground_holds.gd`). A chave vazia é a posição comum. As da grade
+## (`wall`) valem em qualquer uma. Postura de bater da variação: a primeira da lista que tiver `hit`.
+const HOLD_AT := {
+	"guarda": {"": [0, 1, 3], "aberta": [2, 1], "borboleta": [6, 1], "em_pe": [7, 8]},
+	"meia": {"": [0, 1, 2]},
+	"lateral": {"": [0, 1, 2, 3], "norte_sul": [4], "joelho": [5]},
+	"montada": {"": [0, 1, 2, 3], "alta": [4]},
+	"costas": {"": [0, 1, 2], "tartaruga": [3], "brucos": [4]},
+}
 
 
 ## Um corpo no espaço: tronco, cabeça e o que cada mão e cada pé procura.
@@ -132,6 +141,8 @@ var _now: Array = [null, null]
 var _from: Array = [null, null]
 var _g := ""
 var _top := 0
+## Nome da variação do motor em que a dupla está ("" na posição comum).
+var _hold_name := ""
 var _pick := 0
 var _u := 1.0
 var _rolling := false
@@ -435,6 +446,7 @@ func _measure(i: int, fig: Dictionary) -> void:
 
 func _begin(brain: FightStage2D, state: Dictionary) -> void:
 	_g = String(state.g)
+	_hold_name = String(state.get("hold", ""))
 	_top = clampi(int(state.top), 0, 1)
 	_yaw = _flat_yaw
 	_at = _flat
@@ -542,6 +554,7 @@ static func _plus(at: Variant, add: Vector3) -> Variant:
 func _change(brain: FightStage2D, state: Dictionary, type: String, act: Dictionary) -> void:
 	var g := String(state.get("g", ""))
 	var fresh := brain._act_n != _act_n
+	_hold_name = String(state.get("hold", ""))
 	if String(state.get("pos", "")) == "chao" and (g != _g or int(state.top) != _top) and Positions.V.has(g):
 		var swapped := int(state.top) != _top
 		_g = g
@@ -564,14 +577,17 @@ func _change(brain: FightStage2D, state: Dictionary, type: String, act: Dictiona
 		var action := String(b.get("attempt",""))
 		var pick := _choose(brain, -1)
 		if pinned < 0:
-			if (action == "postura" and b.get("ok",true)) or (action == "prender" and not b.get("partial",false)):
+			if action == "troca":
+				# O motor mudou de variação: o corpo vai para a postura dela, sem pressa de golpe.
+				pick = _choose(brain, 0) if _hold_name == "" else int(HOLD_AT[_g][_hold_name][0])
+			elif (action == "postura" and b.get("ok",true)) or (action == "prender" and not b.get("partial",false)):
 				pick = _striking()
-			elif action in ["prender","postura"]:
+			elif action in ["prender","postura"] and _hold_name == "":
 				pick = 1 if _g in ["montada","costas"] else 0
-			elif action == "ponte" and _g in ["montada","lateral"]:
+			elif action == "ponte" and _g in ["montada","lateral"] and _hold_name == "":
 				pick = 2 if _g == "montada" else 1
 		var span := float(act.get("dur",0.75)) / maxf(brain.time_scale,0.2)
-		_go(pick, clampf(span*0.58,0.32,0.76), brain)
+		_go(pick, clampf(span * 0.94, 0.6, 1.1) if action == "troca" else clampf(span*0.58,0.32,0.76), brain)
 	elif _u >= 1.0 and _hold <= 0.0 and type in ["", "pausa", "estudo", "move"]:
 		var edge := brain._pin_edge
 		var who := 1 if brain._hash01(_beat, 71) < 0.5 + 0.32 * edge else -1
@@ -612,24 +628,34 @@ func _go(pick: int, span: float, brain: FightStage2D) -> void:
 	_hold = minf(_hold, float((Positions.V[_g][_pick] as Dictionary).get("hold", 9.0)))
 
 
+## A postura `n` serve para a variação em que a luta está.
+func _fits(n: int, strikes := false) -> bool:
+	var table: Dictionary = HOLD_AT.get(_g, {})
+	var own: Array = table.get(_hold_name, table.get("", []))
+	if bool((Positions.V[_g][n] as Dictionary).get("wall", false)):
+		return true
+	# A segunda da lista de uma variação é só para bater: fora do golpe o corpo volta para a primeira.
+	return n in own and (strikes or _hold_name == "" or n == own[0])
+
+
 func _striking() -> int:
 	var list: Array = Positions.V[_g]
 	if pinned >= 0:
 		return pinned % list.size()
 	# Quem já está numa postura de bater bate dali, sem trocar de base antes.
 	var now: Dictionary = list[_pick % list.size()]
-	if bool(now.get("hit", false)) and (_walled or not now.get("wall", false)):
+	if bool(now.get("hit", false)) and _fits(_pick % list.size(), true) and (_walled or not now.get("wall", false)):
 		return _pick % list.size()
 	for wall: bool in ([true, false] if _walled and now.get("wall", false) else [false]):
 		var able: Array[int] = []
 		for n in list.size():
 			var spec: Dictionary = list[n]
-			if bool(spec.get("hit", false)) and bool(spec.get("wall", false)) == wall:
+			if bool(spec.get("hit", false)) and bool(spec.get("wall", false)) == wall and _fits(n, true):
 				able.append(n)
 		if not able.is_empty():
 			# Montada baixa ou alta, cem quilos ou joelho na barriga: cada sequência abre de um lugar.
 			return able[posmod(_beat * 7 + _salt, able.size())]
-	return 0
+	return int((HOLD_AT[_g] as Dictionary).get(_hold_name, [0])[0])
 
 
 ## Uma postura diferente da atual. `who` é quem toma a iniciativa: 1 por cima, -1 por baixo. `close`: só as que ficam
@@ -644,14 +670,16 @@ func _choose(brain: FightStage2D, who: int, close := false) -> int:
 	for n in list.size():
 		var spec: Dictionary = list[n]
 		var by := int(spec.get("by", 0))
-		if bool(spec.get("wall", false)) != lean or close and spec.has("near"):
+		if bool(spec.get("wall", false)) != lean or close and spec.has("near") or not lean and not _fits(n):
 			continue
 		if n != _pick and (lean or who == 0 or by == 0 or by == who):
 			able.append(n)
 	if able.is_empty():
 		for n in list.size():
-			if n != _pick and (_walled or not (list[n] as Dictionary).get("wall", false)) and not (close and (list[n] as Dictionary).has("near")):
+			if n != _pick and (_walled or not (list[n] as Dictionary).get("wall", false)) and not (close and (list[n] as Dictionary).has("near")) and _fits(n):
 				able.append(n)
+	if able.is_empty() and _hold_name != "" and not close:
+		return int((HOLD_AT[_g] as Dictionary).get(_hold_name, [0])[0])
 	return able[int(brain._hash01(_beat + _salt, 13) * able.size()) % able.size()] if not able.is_empty() else 0
 
 

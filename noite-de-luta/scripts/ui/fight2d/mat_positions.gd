@@ -82,6 +82,14 @@ const V := {
 			"T": {"hip": Vector3(-2.35, 3.02, 0), "pel": [Vector3(0.90, -0.44, 0), Vector3(0.44, 0.90, 0)], "che": [Vector3(0.68, -0.73, 0), Vector3(0.73, 0.68, 0)], "head": Vector3(0.55, 0.83, 0), "look": Vector3(0.7, -0.7, 0),
 				"arm": [[["F.an1", Vector3(0.16, 0.22, 0.10)], Vector3(-0.3, 0.1, 1), 0.3], [["F.an0", Vector3(0.16, 0.22, -0.10)], Vector3(-0.3, 0.1, -1), 0.3]],
 				"leg": [[Vector3(-1.75, 0.10, 0.85), Vector3(1, 0, 0.4), Vector3(1, -0.1, 0.25)], [Vector3(-3.35, 0.12, -0.72), Vector3(1, 0, -0.4), Vector3(1, -0.1, -0.25)]]}},
+		# De pé e curvado para bater: uma mão empurra o peito, a outra desce de cima. O de baixo segura o quadril com os pés.
+		{"by": 1, "hit": true, "near": 1,
+			"B": {"hip": Vector3(0, 0.50, 0), "pel": [Vector3(-0.20, 0.97, 0), Vector3(0.97, 0.20, 0)], "che": [Vector3(-0.35, 0.93, 0), Vector3(0.93, 0.35, 0)], "head": Vector3(0.66, 0.74, 0),
+				"arm": [[["M.head", Vector3(0.55, -0.10, 0.36)], Vector3(-0.3, 0.6, -0.8), 0.25], [["F.wr0", Vector3(-0.05, -0.14, 0.12)], Vector3(0.1, 0, 1), 0.35]],
+				"leg": [[["F.pel", Vector3(-0.10, -0.10, 0.62)], Vector3(-0.1, 0.8, -0.8), Vector3(-0.5, 0.8, -0.1)], [["F.pel", Vector3(-0.10, -0.10, -0.62)], Vector3(-0.1, 0.8, 0.8), Vector3(-0.5, 0.8, 0.1)]]},
+			"T": {"hip": Vector3(-1.32, 2.42, 0), "pel": [Vector3(0.62, -0.78, 0), Vector3(0.78, 0.62, 0)], "che": [Vector3(0.25, -0.97, 0), Vector3(0.97, 0.25, 0)], "head": Vector3(0.80, 0.55, 0), "look": Vector3(0.55, -0.83, 0),
+				"arm": [[["F.che", Vector3(0.50, 0.0, 0.10)], Vector3(-0.3, 0.2, 1), 0.7], [["F.kn0", Vector3(0.0, 0.20, -0.05)], Vector3(-0.4, 0.2, -1), 0.5]],
+				"leg": [[Vector3(-0.75, 0.10, 1.15), Vector3(1, 0, 0.5), Vector3(1, -0.1, 0.3)], [Vector3(-2.75, 0.12, -0.95), Vector3(1, 0, -0.5), Vector3(1, -0.1, -0.3)]]}},
 	],
 	"meia": [
 		{"by": 1,

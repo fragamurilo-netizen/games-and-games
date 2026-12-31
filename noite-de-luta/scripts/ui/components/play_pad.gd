@@ -474,7 +474,7 @@ func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float,
 	_ring.sync(e, dt)
 	for i in 2:
 		_gas[i] = float(e.s[i].st)
-	var context := "%s/%s/%d/%d/%s" % [e.pos, e.gpos, e.top, e.tie_owner, _dueling()]
+	var context := "%s/%s%s/%d/%d/%s" % [e.pos, e.gpos, FightEngine.Holds.current(e), e.top, e.tie_owner, _dueling()]
 	if context != _context:
 		_context = context
 		_layout()
@@ -545,6 +545,10 @@ func _hint_list() -> Array:
 		out.append(["ld_gira" if pro else "ld_baixo", major])
 	if special != major and special != minor:
 		out.append(["l1," + turn, special])
+	for what: String in ["cima", "baixo"]:
+		var shift := PadMoves.grapple(e, what, false, true)
+		if shift.begins_with(FightEngine.Holds.ORDER):
+			out.append(["l2," + ("ld_gira" if pro else "ld_" + what), shift])
 	var click := PadMoves.right_click(e)
 	if not click.is_empty():
 		out.append(["r3", click])

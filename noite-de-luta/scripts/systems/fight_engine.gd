@@ -467,6 +467,10 @@ var _clinch_margin := 0.0
 var tie_owner := -1 # Quem ganhou a pegada conserva o controle até a inversão ou saída.
 var top := -1
 var gpos := ""
+## Variação da posição do chão (borboleta, joelho na barriga, tartaruga...) e quem estava por cima quando ela começou.
+var ground_hold := ""
+var hold_top := -1
+const Holds := preload("res://scripts/systems/ground_holds.gd")
 var judges: Array = []
 ## Semente da comissão: a percepção de cada juiz em cada round sai dela, sem gastar o sorteio da luta.
 var _judge_seed := 0
@@ -4246,6 +4250,7 @@ func _balance_ground(dt: float) -> void:
 	balance += 0.19 * (_tr(tp, "ride") - _tr(bt, "guard"))
 	balance += 0.26 if gpos in ["costas", "montada", "lateral"] else (-0.13 if cage else 0.0)
 	balance += 0.2 if int(plans[tp]["por_cima"]) == 2 else 0.0
+	balance += Holds.mod(self, "ride")
 	pin_edge = lerpf(pin_edge, clampf(balance, -1.0, 1.0), minf(dt / 15.0, 1.0))
 
 
@@ -4280,6 +4285,7 @@ func _tick_ground(dt: float) -> void:
 	if not adjustments.is_empty() and _signals[tp].w != 0.0:
 		p_top += 0.036 * _expect(tp, 3) * (1.0 - _hip_space)
 	if rng.randf() < clampf(p_top, 0.14, 0.89):
+		Holds.work(self, tp)
 		match int(plans[tp]["por_cima"]):
 			0:
 				# Quem bate por cima também aproveita as costas e a montada: o adversário que vira
@@ -4309,6 +4315,7 @@ func _tick_ground(dt: float) -> void:
 				_stand_from_top(tp)
 				return
 	else:
+		Holds.work(self, bt)
 		match int(plans[bt]["por_baixo"]):
 			0:
 				_get_up(bt)
@@ -4340,6 +4347,7 @@ func _tick_ground(dt: float) -> void:
 		esc += clampf((_skill(bt, "levantar") - _skill(tp, "controle")) / 460.0, -0.07, 0.07)
 		esc *= clampf(0.52 + float(s[bt]["st"]) * 0.67, 0.45, 1.2)
 		esc -= 0.076 * pin_edge
+		esc += Holds.mod(self, "esc")
 		esc += 0.06 * (_tr(bt, "scramble") - _tr(tp, "ride"))
 		# A base de quem bate no chão abre espaço para o adversário.
 		# A guarda presa e o fôlego curto dificultam aproveitar a janela.
@@ -4347,7 +4355,7 @@ func _tick_ground(dt: float) -> void:
 		esc += 0.035 * (float(_grip_load[tp]) - float(_grip_load[bt]))
 		esc -= 0.085 * float(s[bt].winded) + 0.03 * float(s[bt].sting)
 		if rng.randf() < clampf(esc, 0.015, 0.52):
-			if gpos not in ["meia", "guarda"]:
+			if gpos not in ["meia", "guarda"] and Holds.current(self) != "tartaruga":
 				_regain_space(bt)
 				return
 			_free_stand(bt)
@@ -4408,6 +4416,8 @@ func _gnp(tp: int, forced := "") -> void:
 	# usar essa folga para sair, sobretudo quando o apoio de cima já cansou.
 	var posture: float = {"guarda": 0.38, "meia": 0.45, "lateral": 0.39, "montada": 0.7, "costas": 0.29}.get(gpos, 0.5)
 	posture = clampf(posture + 0.28 * pin_edge - 0.21 * _hip_space - 0.17 * float(_grip_load[tp]) + 0.15 * _tr(tp, "gnp"), 0.04, 1.0)
+	var held := Holds.current(self)
+	acc = clampf(acc + Holds.mod(self, "acc"), 0.15, 0.9)
 	var frame := clampf(_hip_space + 0.35 * maxf(0.0, -pin_edge) - 0.2 * float(_grip_load[bt]), 0.0, 1.0)
 	acc = clampf(acc + 0.085 * pin_edge - 0.106 * frame, 0.15, 0.9)
 	# Na contagem do UFC, o golpe curto de quem só segura por cima não é significativo.
@@ -4430,7 +4440,7 @@ func _gnp(tp: int, forced := "") -> void:
 	var gw := {"soco": 1.0, "martelo": 0.45 * (1.0 + _tr(tp, "gnp"))}
 	if bool(rules.get("elbows", true)):
 		gw["cotovelada"] = 0.4 * (1.0 + _tr(tp, "elbows") + 0.5 * _tr(tp, "gnp"))
-	if gpos in ["lateral", "meia"]:
+	if gpos in ["lateral", "meia"] or held == "tartaruga":
 		gw["joelhada"] = 0.35 * (1.0 + _tr(tp, "plum"))
 	gw["martelo"] *= 0.53 + posture
 	if gw.has("cotovelada"):
@@ -4462,6 +4472,7 @@ func _gnp(tp: int, forced := "") -> void:
 	var mult: float = {"guarda": 0.75, "meia": 0.9, "lateral": 1.05, "montada": 1.3, "costas": 1.1}.get(gpos, 1.0)
 	var dmg := MAT_FORCE * mult * (0.5 + _at(tp, "potencia") / 100.0 * 0.5 + _at(tp, "forca") / 250.0) * ko_factor * rng.randf_range(0.6, 1.3) * (1.0 + 0.25 * _tr(tp, "gnp"))
 	var quality := _contact_quality(tp, acc, roll, false)
+	dmg *= 1.0 + Holds.mod(self, "force")
 	dmg *= (0.85 + 0.3 * posture) * (1.0 - 0.12 * frame)
 	dmg *= 1.0 - 0.10 * float(s[tp]["effort"])
 	dmg *= {"soco": 1.0, "martelo": 0.9, "cotovelada": 1.15, "joelhada": 1.05}.get(gk, 1.0)
@@ -4525,7 +4536,7 @@ func _advance(tp: int, take_back := false, leap := false) -> void:
 		p += 0.14 * _pilot._grapple.bonus(self, tp, "passar")
 		if play_rules and tp == control_side:
 			p += 0.09 * _pilot.spin - (0.10 if leap else 0.0)
-	p = clampf(p - 0.075 * _hip_space, 0.04, 0.82)
+	p = clampf(p - 0.075 * _hip_space + Holds.mod(self, "pass"), 0.04, 0.82)
 	var roll := rng.randf()
 	if roll >= p:
 		if gpos in ["guarda", "meia", "lateral"] and roll - p < 0.26:
@@ -4536,6 +4547,8 @@ func _advance(tp: int, take_back := false, leap := false) -> void:
 	var i := GROUND_ORDER.find(gpos)
 	var nxt := gpos
 	if gpos == "costas":
+		if Holds.current(self) == "tartaruga":
+			Holds.change(self, tp, "ganchos")
 		return
 	if gpos in ["lateral", "montada"] and (take_back or rng.randf() < 0.3 + 0.25 * _tr(tp, "back")):
 		nxt = "costas"
@@ -4592,13 +4605,14 @@ func _contest_ground(bt: int, action: String, partial: bool) -> void:
 
 
 func _get_up(bt: int) -> void:
-	if gpos not in ["guarda", "meia"]:
+	if gpos not in ["guarda", "meia"] and Holds.current(self) != "tartaruga":
 		_recover(bt)
 		return
 	var tp := 1 - bt
 	var pen: float = {"guarda": 0.05, "meia": 0.0, "lateral": -0.08, "montada": -0.13, "costas": -0.1}.get(gpos, 0.0)
 	var p := 0.21 + (_at(bt, "por_baixo") * 0.4 + _at(bt, "forca") * 0.3 + _at(bt, "velocidade") * 0.3 - _at(tp, "por_cima") * 0.7 - _at(tp, "forca") * 0.3) / 120.0 + pen
 	p -= 0.12 * pin_edge
+	p += Holds.mod(self, "rise")
 	if cage and not ring:
 		p += 0.07 * clampf(_skill(bt, "levantar") / 70.0, 0.5, 1.4)
 	p += 0.06 * _tr(bt, "scramble") - 0.05 * _tr(tp, "ride")
@@ -4645,7 +4659,7 @@ func _sweep(bt: int) -> void:
 	var p := 0.17 - 0.11 * pin_edge + (_at(bt, "por_baixo") - _at(tp, "por_cima")) / 130.0 + 0.06 * _tr(bt, "guard")
 	if _pilot != null:
 		p += 0.18 * _pilot._grapple.bonus(self, bt, "raspar")
-	p = clampf(p + 0.12 * _hip_space, 0.03, 0.6)
+	p = clampf(p + 0.12 * _hip_space + Holds.mod(self, "sweep"), 0.03, 0.6)
 	_spend(bt, 0.01)
 	var roll := rng.randf()
 	if roll < p:
@@ -4661,11 +4675,11 @@ func _sweep(bt: int) -> void:
 
 
 func _recover(bt: int) -> void:
-	if gpos in ["guarda", "meia"]:
+	if gpos in ["guarda", "meia"] or Holds.current(self) == "tartaruga":
 		_get_up(bt)
 		return
 	var tp := 1 - bt
-	var p := 0.42 + (_at(bt, "por_baixo") - _at(tp, "por_cima")) / 140.0
+	var p := 0.42 + Holds.mod(self, "back") + (_at(bt, "por_baixo") - _at(tp, "por_cima")) / 140.0
 	p += 0.09 * (_tr(bt, "scramble") + _tr(bt, "guard") - _tr(tp, "ride"))
 	p += (0.08 if cage else 0.0) - (0.09 if gpos == "costas" else 0.0)
 	if _pilot != null:
@@ -4691,7 +4705,7 @@ func _pick_sub(i: int, on_top: bool, legs_only: bool = false) -> String:
 		if legs_only and not bool(info.get("leg", false)):
 			continue
 		if gpos in (info.get(side, []) as Array):
-			w[k] = float(subs[k]) * (3.0 if k == sigs[i] else 1.0)
+			w[k] = float(subs[k]) * (3.0 if k == sigs[i] else 1.0) * Holds.sub_weight(self, k)
 	if w.is_empty():
 		if legs_only:
 			return "chave_calcanhar" if gpos != "guarda" else "botinha"
@@ -4724,6 +4738,7 @@ func _sub_attempt(i: int, sid: String, announced: bool = false, depth: int = 0) 
 	var off := _skill(i, "encaixe") * 0.75 + _at(i, "forca") * 0.1 + _at(i, "qi") * 0.15
 	var dfn := _skill(o, "escape") * 0.75 + _at(o, "forca") * 0.1 + _at(o, "qi") * 0.15
 	var bonus: float = {"costas": 0.14, "montada": 0.08, "lateral": 0.05, "meia": 0.02, "guarda": 0.0}.get(gpos, 0.0)
+	bonus += Holds.mod(self, "sub")
 	if i != top:
 		bonus = -0.04
 	# Chave de perna contra quem nunca treinou isso: o calcanhar estoura antes de bater.
@@ -5285,6 +5300,9 @@ func _beat(type: String, side: int, data: Dictionary = {}) -> void:
 			data["grip"] = _grip(tie_owner)
 		data["plum"] = data["grip"] == "nuca"
 	if pos == "chao":
+		var held := Holds.current(self)
+		if held != "":
+			data["hold"] = held
 		data["pin"] = pin_edge if _pin_owner == top and _pin_position == gpos else 0.0
 	if reel != null and pos in ["clinch", "chao"]:
 		data["grip_load"] = [snappedf(_grip_load[0], 0.01), snappedf(_grip_load[1], 0.01)]
