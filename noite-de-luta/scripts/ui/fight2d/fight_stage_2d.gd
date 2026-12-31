@@ -4658,13 +4658,54 @@ func _ref_leaves() -> float:
 	return maxf(REF_REACTS, _stop_time() - 0.95) if _follow > 0 else REF_REACTS
 
 
+## O X do árbitro: segundos desde que ele tomou o lugar entre os dois. Negativo enquanto ainda separa.
+const CROSS_END := 1.95
+var _cross_t := -1.0
+
+
+## x: quanto os braços estão no sinal; y: 0 cruzados em X no alto, 1 abertos para os lados.
+func ref_cross() -> Vector2:
+	if _cross_t <= 0.0 or not _ref_rushes():
+		return Vector2.ZERO
+	var on := smoothstep(0.0, 0.24, _cross_t) * (1.0 - smoothstep(CROSS_END - 0.38, CROSS_END, _cross_t))
+	# Segura o X um instante, abre os dois braços e cruza de novo, duas vezes.
+	var beat := clampf((_cross_t - 0.46) / 0.56, 0.0, 2.0)
+	return Vector2(on, 0.5 - 0.5 * cos(TAU * beat))
+
+
+## Quanto as mãos do árbitro estão em quem venceu, empurrando.
+var _ref_grab := 0.0
+
+
+func ref_grab() -> float:
+	return _ref_grab if _ref_rushes() else 0.0
+
+
+## O sinal ainda está no ar: a imagem fica nele e o árbitro continua de pé.
+func ref_signals() -> bool:
+	return _ref_rushes() and _end_t > _stop_time() - 0.3 and _cross_t < CROSS_END
+
+
+## Para que lado quem venceu é tirado. Montado em quem apagou, sai pelas pernas: pela cabeça passaria por cima do rosto
+## e do médico, que entra por ali.
+func _exit_side() -> float:
+	var wr: Rig2D = rigs[_winner]
+	var lr: Rig2D = rigs[1 - _winner]
+	if _method == "KO" and _follow > 0 and lr.ko:
+		var j := lr.joints(0.0, 0.0, 1.0)
+		var line := (j["head"] as Vector2).x - (j["hip"] as Vector2).x
+		if absf(line) > 0.7:
+			return -signf(line)
+	return signf(wr.px - lr.px + 0.001)
+
+
 func _ref_stops(dt: float) -> Dictionary:
 	var wr: Rig2D = rigs[_winner]
 	var lr: Rig2D = rigs[1 - _winner]
 	var stop := _stop_time()
 	var lj := lr.joints(0.0, 0.0, 1.0)
 	var chest := ((lj["neck"] as Vector2).x + (lj["hip"] as Vector2).x) * 0.5
-	var toward := signf(wr.px - lr.px + 0.001)
+	var toward := _exit_side()
 	var standing := _method == "TKO" and _ko_kind == 4
 	var run := clampf(absf(_ref_speed) / REF_SPRINT, 0.0, 1.0)
 	# As mãos vão para o ombro de quem venceu e empurram até ele sair de cima.
@@ -4679,6 +4720,10 @@ func _ref_stops(dt: float) -> Dictionary:
 	var out := {"x": lerpf(hold, beside, split), "face": toward}
 	if run > 0.35 and absf(ref.px - float(out.x)) > 1.6:
 		out.face = signf(float(out.x) - ref.px)
+	if _end_t > stop - 0.42 and (wr.px - ref.px) * toward > 0.0:
+		# Já entre os dois: recua de frente para quem bate, e não de costas para ele.
+		out.face = toward
+	_ref_grab = grab
 	var pace := cos(TAU * ref.run_phase)
 	var p := _relaxed(ref)
 	p.merge({"torso": 8.0 + 20.0 * run, "head": -4.0 - 10.0 * run, "crouch": 0.10 + 0.12 * run,
@@ -4686,30 +4731,35 @@ func _ref_stops(dt: float) -> Dictionary:
 		"fa_s": lerpf(6.0, 8.0 + 38.0 * pace, run), "fa_e": lerpf(40.0, 80.0, run)}, true)
 	p = Rig2D.blend(p, _relaxed(ref).merged({"torso": 24.0, "head": -6.0, "crouch": 0.24, "na_s": 88.0, "na_e": 12.0,
 		"fa_s": 76.0, "fa_e": 20.0, "tw": 8.0}, true), grab)
-	# Um braço só, no alto, cruzando na frente do rosto: acabou.
-	var wave := smoothstep(stop + 0.30, stop + 0.55, _end_t) * (1.0 - smoothstep(stop + 1.55, stop + 1.95, _end_t))
-	var beat := sin((_end_t - stop) * 10.4)
+	# Os dois braços no alto, cruzados em X e abertos: acabou.
+	if _cross_t >= 0.0:
+		_cross_t += dt
+	elif _end_t > stop + 0.34 and absf(ref.px - float(out.x)) < 1.5:
+		_cross_t = 0.0
+	var cross := ref_cross()
+	var sign_pose := {"torso": 2.0, "head": -4.0, "crouch": 0.10, "tw": 0.0,
+		"na_s": lerpf(102.0, 74.0, cross.y), "na_e": lerpf(95.0, 10.0, cross.y),
+		"fa_s": lerpf(162.0, 246.0, cross.y), "fa_e": lerpf(-84.0, -6.0, cross.y)}
 	if standing:
 		# Em pé, sem responder: abraça quem perdeu e o segura enquanto as pernas dele cedem.
-		var hug := smoothstep(stop, stop + 0.4, _end_t)
-		if _end_t > stop + 0.1:
+		var hug := smoothstep(CROSS_END - 0.3, CROSS_END + 0.2, _cross_t)
+		if hug > 0.0:
 			out.face = -toward
 		var low := _knees_give()
 		p = Rig2D.blend(p, _relaxed(ref).merged({"crouch": 0.14 + 0.34 * low, "torso": 14.0 + 20.0 * low, "head": 8.0,
 			"na_s": 84.0 - 22.0 * low, "na_e": 60.0, "fa_s": 96.0, "fa_e": 66.0}, true), hug)
-		_mix(p, {"fa_s": 150.0 + 24.0 * beat, "fa_e": 16.0}, wave * hug)
 	else:
-		if absf(ref.px - beside) < 1.1 and _end_t > stop + 0.22:
+		if absf(ref.px - beside) < 1.1 and _cross_t >= CROSS_END - 0.1:
 			_ref_kneel = minf(1.0, _ref_kneel + dt * 3.0)
 		p = Rig2D.blend(p, REF_KNEEL, smoothstep(0.0, 1.0, _ref_kneel))
-		_mix(p, {"na_s": 146.0 + 27.0 * beat, "na_e": 14.0, "head": -10.0, "torso": 12.0}, wave)
+	_mix(p, sign_pose, cross.x)
 	out.pose = p
 	return out
 
 
 ## Quem tomou a sequência em pé ainda fica um instante coberto e depois vai ao joelho.
 func _knees_give() -> float:
-	return smoothstep(_stop_time() + 0.12, _stop_time() + 0.95, _end_t)
+	return smoothstep(CROSS_END - 0.25, CROSS_END + 0.6, _cross_t)
 
 
 func _animate_ref(dt: float) -> void:
@@ -4738,6 +4788,8 @@ func _animate_ref(dt: float) -> void:
 	var tx := mid + off
 	# Para onde ele olha quando a cena manda (0: segue a regra de sempre).
 	var face := 0.0
+	if not _ended:
+		_cross_t = -1.0
 	if not _ended or _ann > 0.0:
 		_ref_kneel = maxf(0.0, _ref_kneel - dt * 3.0)
 	var type := String(_act.get("type", ""))
@@ -4936,7 +4988,8 @@ func _animate_ref(dt: float) -> void:
 			p["head"] += attention*9.
 			p["tw"] += _ref_lane*12.
 		ref.gesture = maxf(ref.gesture,.71*attention)
-	ref.pose = Rig2D.blend(ref.pose, p, 1.0 - exp(-8.0 * dt))
+	# No sinal os braços varrem rápido: com a mola de sempre o X não chegava a fechar.
+	ref.pose = Rig2D.blend(ref.pose, p, 1.0 - exp(-lerpf(8.0, 22.0, ref_cross().x) * dt))
 	# Ajoelhado, o pé de trás deita com a canela na lona (o pé plantado puxaria a perna para cima).
 	var kneel_on := _ref_kneel < 0.3
 	if ref.plant != kneel_on:
@@ -7138,11 +7191,12 @@ func _after_shot() -> int:
 	if boxing or not _ended or _winner < 0 or _ann > 0.0 or not replay.is_empty() or AppSettings.reduce_motion or _method not in ["KO", "TKO"] and not aid.on:
 		return -1
 	var t := _celebration_time()
-	if t < 0.55:
+	if t < 0.55 or ref_signals():
+		# O X do árbitro é a imagem do fim da luta: o corte para quem venceu espera.
 		return -1
 	if not aid.on:
 		return _winner
-	return _winner if t < 3.0 else (1 - _winner if t < 5.4 else _winner)
+	return _winner if t < 3.9 else (1 - _winner if t < 6.0 else _winner)
 
 
 ## Enquadra quem está em cena: o centro segue a dupla, o zoom fecha até onde o plano deixa e os
@@ -9435,9 +9489,9 @@ func _celebration_time() -> float:
 
 
 ## Segundos ao vivo depois da separação, antes do replay.
-const LIVE_AFTER := 3.0
+const LIVE_AFTER := 3.8
 ## Com o médico dentro, a imagem espera ele chegar e o atleta responder.
-const LIVE_AID := 5.6
+const LIVE_AID := 6.2
 ## Segundos entre a separação e a chegada na grade de quem sai correndo para comemorar.
 const RUN_OFF := 1.75
 
@@ -9455,7 +9509,7 @@ func _runs_off(cele: String) -> bool:
 
 ## Os dois momentos em que quem venceu corre: cair em cima de quem apagou e sair para comemorar.
 func _bolting(cele: String) -> bool:
-	return _runs_off(cele) or (_method == "KO" and _follow > 0 and _end_t >= _pounce_at() - 0.15 and _end_t < _follow_end())
+	return _runs_off(cele) or (_method == "KO" and _follow > 0 and _end_t >= _pounce_at() - 0.15 and _end_t < _follow_end() + 0.6)
 
 
 func _victory_face(wr: Rig2D) -> void:
@@ -9523,6 +9577,11 @@ func _celebrate(s: Dictionary) -> Array:
 			var watch := _relaxed(wr)
 			watch.merge({"torso": 9.0, "head": 11.0, "na_s": 34.0, "na_e": 95.0, "fa_s": 26.0,
 				"fa_e": 101.0, "crouch": 0.12, "nl_h": 19.0, "fl_h": -14.0, "tw": 15.0}, true)
+			if _method in ["KO", "TKO"] and not _walk and _follow == 0 and not boxing:
+				# Vai para cima para bater mais, de braço armado, até o árbitro pôr o corpo na frente e empurrá-lo.
+				var charge := smoothstep(0.12, _stop_time() - 0.10, _end_t) * (1.0 - smoothstep(_stop_time() - 0.02, _stop_time() + 0.26, _end_t))
+				_mix(watch, {"torso": 24.0, "crouch": 0.30, "head": 14.0, "na_s": 58.0, "na_e": 74.0, "fa_s": 22.0, "fa_e": 128.0, "tw": -20.0, "nl_h": 34.0, "fl_h": -24.0}, charge)
+				away -= 1.35 * charge
 			poses[w] = Rig2D.blend(watch, pw, ease)
 		if pounce:
 			poses[w] = _pounce_pose(wr)
@@ -9625,6 +9684,9 @@ func _celebrate(s: Dictionary) -> Array:
 		var side := dl
 		if _winner >= 0 and absf((rigs[w] as Rig2D).px - (rigs[l] as Rig2D).px) > 0.6:
 			side = signf((rigs[w] as Rig2D).px - (rigs[l] as Rig2D).px)
+		if _winner >= 0 and _method == "KO" and _follow > 0 and _end_t > _pounce_at():
+			side = _exit_side()
+			away = maxf(away, 5.4)
 		if boxing and _method == "KO":
 			# O vencedor vai ao canto neutro. Não passa por cima do
 			# adversário nem volta para perto dele após a contagem.
