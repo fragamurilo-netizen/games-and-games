@@ -1002,7 +1002,7 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	s = []
 	for i in 2:
 		# swell: inchaço do rosto (o olho fecha); seen: quantas vezes viu cada golpe do outro (leitura).
-		s.append({"st": 1.0, "head": 0.0, "body": 0.0, "legs": 0.0, "cut": 0.0, "bleed": 0.0, "rock": 0.0, "opening": 0.0, "kd": 0, "unans": 0,
+		s.append({"st": 1.0, "head": 0.0, "body": 0.0, "legs": 0.0, "cut": 0.0, "bleed": 0.0, "rock": 0.0, "fade": 0.0, "opening": 0.0, "kd": 0, "unans": 0,
 			"calf": 0.0, "swell": 0.0, "edema": 0.0, "shock": 0.0, "guard_load": 0.0,
 			"marks": [0.0, 0.0, 0.0, 0.0], "winded": 0.0, "sting": 0.0, "flurry": 0.0,
 			"flows": [0.0, 0.0, 0.0, 0.0], "sites": [0.0, 0.0, 0.0, 0.0], "source": 0, "peak": 0.0, "trend": [0], "seen": {}, "effort": 0.0, "guard_zone": "", "guard_read": 0.0, "total": _blank_stats()})
@@ -1369,6 +1369,7 @@ func between_rounds() -> void:
 		s[i]["guard_zone"] = ""
 		s[i]["st"] = minf(cap, float(s[i]["st"]) + TANK_REST * (0.55 + _at(i, "cardio") / 220.0))
 		s[i]["rock"] = 0.0
+		s[i].fade = 0.0
 		s[i]["unans"] = 0
 		s[i]["opening"] = 0.0
 		var severity := float(s[i]["cut"])
@@ -1599,6 +1600,7 @@ func _drain(dt: float) -> void:
 		# Só desconta o tempo decorrido antes do próximo contato.
 		# Quem acabou de ser abalado não se recupera retroativamente.
 		s[i].rock = maxf(0.0, float(s[i].rock) - dt * 0.011 * (0.6 + _at(i, "coracao") / 120.0))
+		_come_round(i, dt)
 		_recover_effort(i, dt)
 		if not adjustments.is_empty():
 			adjustments[i].decay(dt, pos == "solto")
@@ -3489,7 +3491,11 @@ func _head_hit(att: int, kind: String, dmg: float, counter: bool, quality: float
 		# Um abalo passageiro pode derrubar sem apagar. A chance de perder
 		# a consciência é menor no contato de raspão que num golpe limpo.
 		ko_p *= lerpf(0.54, 1.045, smoothstep(0.13, 0.87, quality))
-		if rng.randf() < ko_p:
+		var faint := rng.randf() < ko_p
+		if faint and _stays_awake(d, shock):
+			_hurt_down(att, kind, shock)
+			return true
+		if faint:
 			_finish(att, "KO", "nocaute (%s)" % _strike_name(kind, false, att), _ko_scene(att, kind, shock))
 			_log(att, "fim", _ko_text(att, kind))
 			if kind == sigs[att] and narrate:
@@ -3528,6 +3534,64 @@ func _head_hit(att: int, kind: String, dmg: float, counter: bool, quality: float
 		_log(att, "golpe" if dmg < 1.0 else "forte", _hit_text(att, kind, "head", dmg, counter))
 	_check_tko(att)
 	return true
+
+
+## Acima deste choque o golpe apaga na hora. Abaixo, quem caiu pode ainda estar acordado e lutar para ficar na luta.
+const OUT_COLD := 1.9
+## Segundos em que quem caiu quase apagado ainda não responde por si: é a chance de quem derrubou.
+const FADE_S := 7.0
+
+
+## Caiu mole, mas acordado? Na luta controlada pelo jogador o fim é sempre disputado: quem derrubou precisa ir buscar, quem
+## caiu precisa se defender. Nas outras o queixo, o coração e a força do golpe decidem.
+func _stays_awake(d: int, shock: float) -> bool:
+	if pos != "solto" or shock >= OUT_COLD or bool(rules.get("boxing", false)):
+		return false
+	if _pilot != null:
+		return true
+	return rng.randf() < clampf(0.34 + (_at(d, "coracao") + _at(d, "queixo") - 130.0) / 260.0 - (shock - 1.0) * 0.22, 0.08, 0.62)
+
+
+## O knockdown que quase é nocaute: quem derrubou vai para cima e bate até o árbitro entrar, e quem caiu ainda pode travar,
+## repor a guarda ou levantar.
+func _hurt_down(att: int, kind: String, shock: float) -> void:
+	var d := 1 - att
+	var place := "guarda" if rng.randf() < 0.45 else "lateral"
+	if narrate or reel != null:
+		_beat("kd", att, {"k": kind, "next_guard": place, "base_loss": 1.0, "faint": true})
+	s[d].rock = 1.0
+	s[d].fade = FADE_S
+	s[d].kd = int(s[d].kd) + 1
+	round_stats.back()[att]["kd"] += 1
+	s[att]["total"]["kd"] += 1
+	_log(att, "kd", "%s vai ao chão com %s de %s!" % [f[d].short_name(), _strike_name(kind, true, att), f[att].short_name()])
+	pos = "chao"
+	top = att
+	gpos = place
+	if _pilot != null:
+		_pilot.floored(self, att)
+		return
+	for _k in rng.randi_range(2, 4):
+		_gnp(att)
+		if finished:
+			return
+
+
+## Passou a tontura sem o árbitro parar: ele volta para a luta, ainda balançado.
+func _come_round(i: int, dt: float) -> void:
+	if float(s[i].fade) <= 0.0:
+		return
+	# Coberto, ele respira e a cabeça volta mais cedo.
+	var calm := 2.2 if i == control_side and direct_guard in ["guarda", "enquadrar"] else 1.0
+	s[i].fade = maxf(0.0, float(s[i].fade) - dt * calm)
+	if float(s[i].fade) > 0.0 or finished:
+		return
+	s[i].rock = minf(float(s[i].rock), 0.42)
+	s[i].unans = 0
+	if narrate:
+		_log(i, "forte", "%s sobrevive! Recupera os sentidos e está de volta na luta." % f[i].short_name())
+	if _pilot != null:
+		_pilot.came_round(i)
 
 
 ## O primeiro round é o mais perigoso: os dois chegam inteiros, com a potência toda e sem ainda
@@ -4456,6 +4520,8 @@ func _gnp(tp: int, forced := "") -> void:
 	if roll >= acc:
 		s[bt]["unans"] = 0
 		s[bt].flurry *= 0.38
+		# Cada golpe que ele trava ou esquiva é tempo ganho para a cabeça voltar.
+		s[bt].fade = maxf(0.01, float(s[bt].fade) - 1.1) if float(s[bt].fade) > 0.0 else 0.0
 		var defense := "block" if (roll - acc) / (1.0 - acc) < 0.68 + 0.22 * frame else "slip"
 		if defense == "block":
 			incidents.on_ground_strike(self, tp, gpos, gk)
@@ -4511,9 +4577,15 @@ func _gnp(tp: int, forced := "") -> void:
 			_log(tp, "golpe" if dmg < 0.95 else "forte", _say(gl, tp))
 		# No chão o árbitro para quando quem está embaixo não se defende mais.
 		if gpos in ["lateral", "montada", "costas"] or float(s[bt]["rock"]) > 0.55:
-			if float(s[bt]["rock"]) > 0.35 and int(s[bt]["unans"]) >= 4:
+			var fading := float(s[bt].fade) > 0.0
+			if float(s[bt]["rock"]) > 0.35 and int(s[bt]["unans"]) >= (2 if fading else 4):
 				var p := (float(s[bt]["rock"]) * 0.5 + int(s[bt]["unans"]) * 0.03) * ref_stop * 0.55 * lerpf(1.0, _round_danger(), 0.4)
 				p *= 0.55 + 0.58 * smoothstep(0.38, 1.36, float(s[bt].flurry))
+				if fading:
+					p = clampf(p * 1.2, 0.0, 0.8)
+				if bt == control_side:
+					# O árbitro dá tempo a quem cobre o rosto e faz por onde ficar. Parado, ele entra logo.
+					p *= 0.35 if direct_guard in ["guarda", "enquadrar"] else 1.35
 				if rng.randf() < p:
 					_finish(tp, "TKO", "nocaute técnico (socos no chão)", {"ko": "chao", "gk": gk})
 					_log(tp, "fim", "%s só cobre o rosto, %s continua batendo e o árbitro encerra!" % [f[bt].short_name(), f[tp].short_name()])

@@ -1318,6 +1318,15 @@ var _ref_speed := 0.0
 ## venceu já sai andando e como a finalização acabou ("tap" bateu, "sleep" apagou, "break" lesão).
 var _follow := 0
 var _follow_hit := 0
+## Golpes que ainda cabem até o árbitro chegar, quando é o jogador quem decide bater mais (0: não é ele). `_blows` guarda a
+## hora de cada um e `_leap`, a hora em que ele foi para cima.
+const HUNT_LEAST := 3
+const HUNT_MOST := 4
+## Quanto o árbitro ainda observa quem caiu antes de encerrar, se ninguém for para cima.
+const HUNT_WAIT := 0.5
+var _hunt := 0
+var _blows: Array[float] = []
+var _leap := 0.0
 var _walk := false
 var _fin_how := ""
 ## Quanto cada um está balançado agora (o motor manda em cada lance): pernas bambas, mãos caindo.
@@ -2689,6 +2698,13 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 			_follow = int(b.get("follow", 0)) if _method == "KO" and not boxing else 0
 			_follow_hit = 0
 			_walk = bool(b.get("walk", false))
+			_blows.clear()
+			_hunt = 0
+			if _method == "KO" and not boxing and not silent and side >= 0 and direct_side() == side and not AppSettings.reduce_motion:
+				# Quem controla o atleta decide se vai para cima. O lance guarda o que ele fez, para o replay repetir.
+				_hunt = clampi(_follow + 1, HUNT_LEAST, HUNT_MOST)
+				_follow = 0
+				b["follow"] = 0
 			_fin_how = String(b.get("how", ""))
 	if silent and type == "fim":
 		_caption_for(b)
@@ -4647,19 +4663,51 @@ func _ref_rushes() -> bool:
 	return _ended and _winner >= 0 and _ann <= 0.0 and _method in ["KO", "TKO", "FIN"] and not _act.has("count") and replay.is_empty()
 
 
+## O jogador derrubou e ainda pode bater: o árbitro não chegou.
+func finishing() -> bool:
+	return _ended and _hunt > 0 and _winner >= 0 and _ann <= 0.0 and replay.is_empty() and _act.get("type", "") == "fim" \
+		and _follow < _hunt and _end_t < (_stop_time() - 0.12 if _follow == 0 else _follow_end() - 0.12 - POUNCE_STEP)
+
+
+## Um toque de golpe depois do nocaute: o primeiro leva o atleta para cima, os outros batem. O resultado já está dado.
+func pounce() -> bool:
+	if not finishing():
+		return false
+	if _follow == 0:
+		_leap = maxf(_end_t, _pounce_at())
+		_walk = false
+		_blows.append(_leap + POUNCE_LEAD)
+	else:
+		_blows.append(maxf(_end_t, _blows[-1] + POUNCE_STEP))
+		if _blows[-1] > _follow_end() - 0.12 - POUNCE_STEP * 0.7:
+			_blows.pop_back()
+			return false
+	_follow += 1
+	var b: Dictionary = _act.get("b", {})
+	b["follow"] = _follow
+	b["walk"] = false
+	_act["dur"] = maxf(float(_act["dur"]), _stop_time() + (LIVE_AID if CageAid.called(_method, _ko_kind, _fin_how) else LIVE_AFTER))
+	return true
+
+
+## Hora em que começa o golpe `i` depois do apagão.
+func _blow_at(i: int) -> float:
+	return _blows[i] if i < _blows.size() else _pounce_at() + POUNCE_LEAD + POUNCE_STEP * float(i)
+
+
 ## O instante em que ele separa os dois, no relógio do fim da luta.
 func _stop_time() -> float:
 	if _follow > 0:
 		return _follow_end()
 	if _method == "TKO" and (_ko_kind == 4 or _fall.is_empty()):
 		return 0.62
-	return maxf(0.5, float(_fall.get("end", 0.55)) + 0.1)
+	return maxf(0.5, float(_fall.get("end", 0.55)) + 0.1) + (HUNT_WAIT if _hunt > 0 else 0.0)
 
 
 ## Quando o árbitro dispara. Com golpes ainda entrando ele chega junto com o último, nem antes
 ## (ficaria parado olhando) nem muito depois.
 func _ref_leaves() -> float:
-	return maxf(REF_REACTS, _stop_time() - 0.95) if _follow > 0 else REF_REACTS
+	return maxf(REF_REACTS, _stop_time() - 0.95) if _follow > 0 or _hunt > 0 else REF_REACTS
 
 
 ## O X do árbitro: segundos desde que ele tomou o lugar entre os dois. Negativo enquanto ainda separa.
@@ -9582,7 +9630,7 @@ func _celebrate(s: Dictionary) -> Array:
 			var watch := _relaxed(wr)
 			watch.merge({"torso": 9.0, "head": 11.0, "na_s": 34.0, "na_e": 95.0, "fa_s": 26.0,
 				"fa_e": 101.0, "crouch": 0.12, "nl_h": 19.0, "fl_h": -14.0, "tw": 15.0}, true)
-			if _method in ["KO", "TKO"] and not _walk and _follow == 0 and not boxing:
+			if _method in ["KO", "TKO"] and not _walk and _follow == 0 and _hunt == 0 and not boxing:
 				# Vai para cima para bater mais, de braço armado, até o árbitro pôr o corpo na frente e empurrá-lo.
 				var charge := smoothstep(0.12, _stop_time() - 0.10, _end_t) * (1.0 - smoothstep(_stop_time() - 0.02, _stop_time() + 0.26, _end_t))
 				_mix(watch, {"torso": 24.0, "crouch": 0.30, "head": 14.0, "na_s": 58.0, "na_e": 74.0, "fa_s": 22.0, "fa_e": 128.0, "tw": -20.0, "nl_h": 34.0, "fl_h": -24.0}, charge)
@@ -9734,13 +9782,35 @@ const POUNCE_STEP := 0.33
 
 ## Quando acabam os golpes depois do apagão (o árbitro chega e tira quem venceu de cima).
 func _follow_end() -> float:
-	return _pounce_at() + POUNCE_LEAD + POUNCE_STEP * float(_follow) + 0.12
+	return _pounce_at() + POUNCE_LEAD + POUNCE_STEP * float(_hunt if _hunt > 0 else _follow) + 0.12
+
+
+## Quem venceu está em cima de quem apagou, ou acabou de ser tirado dali.
+func on_top_of_out() -> bool:
+	return _ended and _method == "KO" and _follow > 0 and _winner >= 0 and _ann <= 0.0 and replay.is_empty() \
+		and _end_t > _pounce_at() - 0.1 and _end_t < _follow_end() + 0.9
+
+
+## O golpe por cima de quem apagou: x, quanto quem venceu já está montado; y, o braço (0 perto, 1 longe); z, o andamento
+## do golpe (sobe até 0,45, desce até 0,6 e volta). -1 fora disso.
+func pounce_blow() -> Vector3:
+	if not on_top_of_out() or _end_t > _follow_end():
+		return Vector3(0.0, 0.0, -1.0)
+	var on := smoothstep(_pounce_at() + 0.12, _pounce_at() + POUNCE_LEAD, _end_t) * (1.0 - smoothstep(_follow_end() - 0.12, _follow_end(), _end_t))
+	var now := -1
+	for i in _follow:
+		if _end_t >= _blow_at(i):
+			now = i
+	if now < 0:
+		return Vector3(on, 1.0, 0.0)
+	return Vector3(on, 1.0 if now % 2 == 0 else 0.0, minf(1.0, (_end_t - _blow_at(now)) / POUNCE_STEP))
 
 
 ## Quando quem venceu pode cair em cima de quem apagou: depois que o corpo bate na lona (antes ele
 ## ajoelhava em cima de quem ainda estava caindo).
 func _pounce_at() -> float:
-	return maxf(0.0, float(_fall.get("end", 0.0)) - 0.15) if not _fall.is_empty() else 0.0
+	var landed := maxf(0.0, float(_fall.get("end", 0.0)) - 0.15) if not _fall.is_empty() else 0.0
+	return maxf(landed, _leap) if not _blows.is_empty() else landed
 
 
 ## Quem venceu em cima de quem apagou: um joelho quase na lona, o tronco debruçado, e o braço de
@@ -9748,7 +9818,10 @@ func _pounce_at() -> float:
 func _pounce_pose(r: Rig2D) -> Dictionary:
 	var p := _relaxed(r)
 	var t0 := _pounce_at()
-	var k := clampf((_end_t - t0 - POUNCE_LEAD) / POUNCE_STEP, -1.0, float(_follow))
+	var k := -1.0
+	for i in _follow:
+		if _end_t >= _blow_at(i):
+			k = float(i) + minf(0.999, (_end_t - _blow_at(i)) / POUNCE_STEP)
 	var ph := fposmod(k, 1.0) if k >= 0.0 else 0.0
 	var arm := "fa" if int(floor(maxf(k, 0.0))) % 2 == 0 else "na"
 	var other := "na" if arm == "fa" else "fa"
@@ -10009,7 +10082,7 @@ func _fall_drive(i: int, tp: Dictionary) -> void:
 func _tick_follow() -> void:
 	if not _ended or _method != "KO" or _follow <= 0 or _winner < 0 or not replay.is_empty():
 		return
-	while _follow_hit < _follow and _end_t >= _pounce_at() + POUNCE_LEAD + POUNCE_STEP * (float(_follow_hit) + 0.57):
+	while _follow_hit < _follow and _end_t >= _blow_at(_follow_hit) + POUNCE_STEP * 0.57:
 		_follow_hit += 1
 		var rd: Rig2D = rigs[1 - _winner]
 		var j := rd.joints(0.0, 0.0, 1.0)
