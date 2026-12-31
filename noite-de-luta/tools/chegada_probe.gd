@@ -17,7 +17,7 @@ func _check(ok: bool, text: String) -> void:
 func _init() -> void:
 	var w := GameWorld.new()
 	w.rng.seed = 5
-	var order := ["escada", "passagem", "centro", "saudacao", "canto"]
+	var order := ["aquece", "escada", "passagem", "centro", "saudacao", "canto"]
 	var site := RingEntry.site(15.5, 5.0, -5.6)
 	for div: String in ["M57", "M77", "M120", "F52"]:
 		var f := FighterGenerator.make(w, div, 74.0, 0, false, "BRA")

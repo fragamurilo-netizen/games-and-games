@@ -61,6 +61,10 @@ const STARE_X := 1.3
 ## Encarada de quem brigou na coletiva: mais perto, peito estufado, e ninguém toca as luvas.
 const STARE_X_HOT := 1.08
 const CORNER_X := 11.0
+## Na apresentação, quando os dois saem do canto e quando chegam frente a frente (fração dela). Em passo de gente: do canto
+## ao centro são dois metros, e em segundo e meio eles atravessavam correndo com os pés no lugar.
+const MEET_FROM := 0.44
+const MEET_TO := 0.68
 ## Quanto o quadril pode avançar sobre os pés plantados num golpe; o resto vira passo (U).
 const STEP_FREE := 0.32
 ## Quanto cada efeito fica na tela, em segundos.
@@ -8651,7 +8655,8 @@ func _corner_base() -> Array:
 func _intro_base(p: float) -> Array:
 	_focus = _intro_who(p) if p < 0.44 else -1
 	var loose := 1.0 - smoothstep(0.44, 0.5, p)
-	var walk := smoothstep(0.46, 0.6, p)
+	# Sai devagar, anda no mesmo passo e freia: a passada gravada precisa de velocidade constante no meio.
+	var walk := RingEntry._ease(clampf((p - MEET_FROM) / (MEET_TO - MEET_FROM), 0.0, 1.0), 0.18)
 	var stare := smoothstep(0.56, 0.62, p) * (1.0 - smoothstep(0.78, 0.83, p))
 	var back := smoothstep(0.79, 0.87, p)
 	var guard := smoothstep(0.84, 0.92, p)
@@ -8692,7 +8697,7 @@ func _intro_base(p: float) -> Array:
 			pose["y"] = lerpf(y0, float(rp.get("y", y0)), rk)
 			pose["crouch"] = lerpf(c0, float(rp.get("crouch", c0)), rk)
 		poses[i] = pose
-		var entry_x := lerpf(bounds + 1.2, CORNER_X, smoothstep(0.0, 0.25, entry_p))
+		var entry_x := CORNER_X if spatial_view else lerpf(bounds + 1.2, CORNER_X, smoothstep(0.0, 0.25, entry_p))
 		var x := lerpf(entry_x, STARE_X_HOT if heated else STARE_X, walk)
 		x = lerpf(x, GAP[1] * 0.5, back)
 		pxs[i] = sgn * x

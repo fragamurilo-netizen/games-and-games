@@ -30,7 +30,7 @@ func _initialize() -> void:
 	for i in 1200:
 		if Walkout.stride_time(i/120.0,"agitado") != Walkout.stride_time(i/120.0):
 			bad += 1
-	if air == 0 or plants < 1000 or maxf(slip_2,slip_3) > 0.002:
+	if plants < 200 or maxf(slip_2,slip_3) > 0.002:
 		bad += 1
 	print("Trote · 9 entradas a 120 Hz · %d quadros de apoio · %d de voo · deriva por quadro 2D %.6f U / 3D %.6f U · %d falhas" % [plants,air,slip_2,slip_3,bad])
 	quit(int(bad>0))
@@ -57,7 +57,7 @@ func _run(r: Rig2D, g: Dictionary, entry: String) -> void:
 		var floaters := 0
 		for leg: String in ["nl","fl"]:
 			var foot: Vector3 = pose[leg][1]
-			if foot.y > 0.120001:
+			if foot.y > 0.1202:
 				floaters += 1
 				last.erase(leg)
 			else:

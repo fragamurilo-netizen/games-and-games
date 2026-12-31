@@ -24,6 +24,8 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
 | Pose inteira: sem salto, sem osso esticado, sem junta ao contrário | `steady_3d.gd` |
 | Chão: encaixe, postura, golpes, aperto | `mat_3d.gd`, com as fichas em `mat_positions.gd` e `mat_fins.gd` |
 | Levantada gravada de quem estava de costas | `rise_3d.gd` |
+| Entrada: aquecimento, escada, espera e equipe (gravados) | `cena_3d.gd`, `ring_entry.gd`, `ring_entry_3d.gd` |
+| Passos do árbitro | `ref_steps.gd` |
 | Entrada: passada, corredor, câmeras | `gait_3d.gd`, `walk_set_3d.gd`, `walkout.gd` |
 | Malha, medidas do corpo, rosto medido | `human_3d.gd`, `human_fit.gd`, `human_scan.gd` |
 | Pele, cabelo, roupa, luva | `human_dress.gd`, `human_locks.gd`, `human_*.gdshader` |
@@ -66,6 +68,20 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
 - O que sai de `_settle` vai para `Capture.tape` junto com os pés, então a reprise repete o mesmo quadro.
 - Prova: `tools/quadril_probe.gd` (no CI, "rebolado") anda pela luta de verdade e cobra giro, tombo, empino, balanço,
   postura da guarda parada e passos por segundo. `--solto` só mostra os números. Filme: `tools/luta3d_filme.gd -- --cam=perto`.
+
+## Entrada, ida ao centro e passos do árbitro
+
+- Tudo o que se vê do corredor até a encarada é gente gravada (Carnegie Mellon): `tools/captura/cenas.py` corta os
+  trechos e os junta ao `captura.bin`. A passada sai assentada (cada tornozelo na altura do apoio) e presa (o pé que
+  pisa não anda). `Capture.advance` interpola o avanço da bacia entre os quadros: truncado, o pé tremia no chão.
+- Ordem da chegada (`RingEntry.solve`): aquece na frente da escada, sobe um pé por degrau, passa a porta ou as cordas,
+  vai ao centro, saúda e volta ao canto, onde continua aquecendo até a apresentação.
+- A equipe não anda em bloco: `Gait.STYLES` tem uma passada por função e cada um espera com um trecho de `Cena3D.WAITS`.
+- Na apresentação (`FightView3D._present`) os dois vão do canto ao centro com a passada gravada, no compasso da
+  distância que andam. O pé manda na bacia, nunca o contrário.
+- Árbitro: `RefSteps` escolhe primeiro o pé que abre para o lado do movimento, mantém `APART` entre os dois e a bacia é
+  a média dos pés (`pelvis`). Perna cruzada é erro de prova.
+- Provas: `entrada_passos_probe.gd` (deslize, degraus, vida na espera), `arbitro_passos_probe.gd`, `chegada_probe.gd`.
 
 ## Luz da luta e árbitro
 
