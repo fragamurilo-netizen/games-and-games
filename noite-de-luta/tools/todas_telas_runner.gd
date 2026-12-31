@@ -191,7 +191,7 @@ func _manager() -> void:
 	for a: String in ["hub", "team", "rankings", "market", "gym"]:
 		await _area("emp", a)
 	var me: Fighter = w.user_fighters()[0]
-	for tab: String in ["ficha", "tecnicas", "carreira", "treino", "contrato"]:
+	for tab: String in ["ficha", "biografia", "linha", "carreira", "tecnicas", "treino", "contrato"]:
 		await _open("emp", "fighter", {"id": me.id, "tab": tab}, "fighter_" + tab)
 	var champ: Fighter = null
 	for div: String in w.champions:

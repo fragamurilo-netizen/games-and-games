@@ -246,7 +246,7 @@ func _phases(w: GameWorld) -> void:
 			_check(not art.is_empty(), "fase %s vira matéria" % k)
 			for t: String in [art.get("t", ""), art.get("l", "")] + (art.get("p", []) as Array):
 				_text(t, "virada %s" % k)
-			_check(Bio.timeline(w, f).any(func(e: Dictionary) -> bool: return String(e.title) == Fase.label(f)), "%s na linha do tempo" % k)
+			_check(CareerTimeline.items(w, f).any(func(e: Dictionary) -> bool: return String(e.title) == Fase.label(f)), "%s na linha do tempo" % k)
 			Fase.finish(w, f)
 			_check(Fase.kind(f) == "" and is_equal_approx(Fase.train_k(f), 1.0), "termina %s" % k)
 

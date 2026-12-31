@@ -6,6 +6,16 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 273 de 31/12/2026 — CagePulse MMA 4.44.0 (versionCode 307) — Biografia, linha do tempo nova e perfil reorganizado
+
+Pedido do dono: "Melhorar organização dos perfis dos lutadores + melhorar linha do tempo das carreiras de cada atleta + criar seção biografia que conta toda a carreira do atleta, lutas marcantes, momentos especiais, momentos que acharam que seria um grande, decepções e por aí vai. MUITO completo de verdade." Detalhe, regras e como conferir: [BIOGRAFIA.md](BIOGRAFIA.md).
+
+- **Biografia** (aba nova, todos os atletas): capítulos da origem a hoje, lutas marcantes, momentos, promessa com veredito, decepções, voltas por cima, rivais, vida, legado e curiosidades, com índice. Sai do que aconteceu na carreira; nada é sorteado nem gravado no save.
+- **Linha do tempo** (aba nova): faixa com uma barra por luta, filtros e um bloco por ano. Substitui o cartão "A história até aqui" (`Bio.timeline` saiu; use `CareerTimeline.items`).
+- **Perfil:** Ficha em blocos (Momento, O lutador, Fora do octógono), Lutas (chave `carreira`) e Números (chave `tecnicas`). Aposentado não mostra mais o cartão de mercado vazio. Os cartões que já existiam foram mudados de lugar, não cortados.
+- **Conferência:** 1.487 biografias do mundo fictício (carreira de 182 semanas) e 3.368 do Mundo real (130 semanas), sem falha; `biografia_runner` nos dois. Provas novas na Action: `biografia`, `biografia-real` e `biografia-tela`.
+- **Não testado:** celular de verdade e APK.
+
 ## Rodada 272 de 31/12/2026 — CagePulse MMA 4.43.0 (versionCode 306) — Pernas sem tremedeira na guarda
 
 Pedido do dono, depois de ver os vídeos dos estilos: "Movimento mais natural, pernas mais naturais. sem tremedeiras". Detalhe em [LUTA_3D.md](LUTA_3D.md), "Passo da guarda", e em [ESTILO_PROPRIO.md](ESTILO_PROPRIO.md), "Limites".
