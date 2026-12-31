@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_back, depth_draw_never;
+#include "cor_saida.gdshaderinc"
 // Gota de sangue no ar. A malha é uma esfera esticada pelo rastro de um quadro. Longe, a gota menor que
 // um pixel mantém um pixel de largura e perde opacidade: não pisca nem precisa ser maior do que é.
 varying float cover;
@@ -22,4 +23,5 @@ void fragment() {
 	ROUGHNESS = .14;
 	SPECULAR = .5;
 	ALPHA = clamp(cover * mix(.55, 1., smoothstep(.05, .45, facing)), 0., 1.);
+	COR_SAIDA_LUZ
 }

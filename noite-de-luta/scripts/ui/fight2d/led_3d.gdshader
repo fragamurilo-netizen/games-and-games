@@ -1,16 +1,17 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
+#include "cor_saida.gdshaderinc"
 // Um painel de entrada pode ter uma imagem. Os anéis da galeria são duas
 // fitas de vídeo com animação contínua e bordas menos luminosas.
-uniform sampler2D show : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D show : filter_linear_mipmap, repeat_disable;
 uniform float has_show = 0.;
-uniform vec4 tint : source_color = vec4(1.);
+uniform vec4 tint : source_color, color_conversion_disabled = vec4(1.);
 uniform vec2 cells = vec2(160., 90.);
 uniform vec2 pulse;
 uniform float gain = 1.;
 uniform float base = .10;
 uniform float balcony = 0.;
-uniform vec3 accent : source_color = vec3(.6, .78, 1.);
+uniform vec3 accent : source_color, color_conversion_disabled = vec3(.6, .78, 1.);
 uniform float still = 0.;
 
 void fragment() {
@@ -39,4 +40,5 @@ void fragment() {
 	if (balcony > .5) away = max(.82, away);
 	c *= mix((1. - smoothstep(.3,.5,max(g.x,g.y))) * 1.25, .86, away);
 	ALBEDO = c * gain;
+	COR_SAIDA
 }

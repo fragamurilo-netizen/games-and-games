@@ -1,10 +1,10 @@
 // Contrações calculadas a partir da pose final. Tudo no referencial de
 // montagem em decímetros, antes do giro do ombro e da dobra do joelho.
-uniform vec4 muscle_l; // flexor e extensor do braço, quadríceps, posterior
-uniform vec4 muscle_r;
-uniform vec4 distal_load; // antebraços, panturrilhas
+uniform vec4 muscle_l : source_color, color_conversion_disabled = vec4(0.); // flexor e extensor do braço, quadríceps, posterior
+uniform vec4 muscle_r : source_color, color_conversion_disabled = vec4(0.);
+uniform vec4 distal_load : source_color, color_conversion_disabled = vec4(0.); // antebraços, panturrilhas
 uniform vec2 core_load; // oblíquos
-uniform vec4 deep_wave; // depressão, retorno lateral, arraste e 1/raio²
+uniform vec4 deep_wave : source_color, color_conversion_disabled = vec4(0.); // depressão, retorno lateral, arraste e 1/raio²
 
 // O ventre sobe e encurta. Ao mesmo tempo as duas inserções ficam mais
 // aparentes. Deslocamentos de sinais opostos evitam inflar todo o membro.

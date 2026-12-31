@@ -1,7 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
+#include "cor_saida.gdshaderinc"
 // Lona de luta: trama do tecido, vincos da montagem, marcas de pé e manchas antigas já lavadas.
-uniform vec4 ink : source_color;
+uniform vec4 ink : source_color, color_conversion_disabled;
 uniform float ap = 18.;
 uniform float panels = 8.;
 uniform float detail = 1.;
@@ -133,6 +134,11 @@ void fragment() {
 	// A lona perde luz ao se aproximar da grade.
 	float pool = smoothstep(3.5,19.,length(p));
 	ALBEDO = col * mix(vec3(1.02), vec3(.47,.485,.52),pool);
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	// No PC os refletores somam luz de verdade: a lona clara estourava antes de a pele ficar exposta.
+	ALBEDO *= .82;
+#endif
 	ROUGHNESS = .814 - .11 * wide + .063 * worn - .065 * grip;
 	SPECULAR = .31 + .09 * (1. - worn);
+	COR_SAIDA
 }

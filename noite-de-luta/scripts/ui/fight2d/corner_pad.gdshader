@@ -1,8 +1,9 @@
 shader_type spatial;
 render_mode diffuse_burley;
+#include "cor_saida.gdshaderinc"
 // Vinil granulado. A emenda e a fita passam ao redor da espuma,
 // acompanhando a curvatura do poste ou do tubo da grade.
-uniform vec4 dye : source_color;
+uniform vec4 dye : source_color, color_conversion_disabled;
 uniform float bands = 3.;
 uniform float length_ratio = 3.;
 uniform bool rail = false;
@@ -52,4 +53,5 @@ void fragment() {
 	ROUGHNESS = clamp(.55 + grain*.16 - band*.18 + crease*.047, .26, .81);
 	SPECULAR = rail ? .47 : .36;
 	NORMAL_MAP = vec3(.5 + grain*.055, .5 + .02 * crease - band * .054, 1.);
+	COR_SAIDA_LUZ
 }

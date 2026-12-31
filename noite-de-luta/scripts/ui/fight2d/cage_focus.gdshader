@@ -1,12 +1,13 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never;
+#include "cor_saida.gdshaderinc"
 
 // A câmera acompanha os atletas. Na grade a malha continua nítida.
 // Quando a dupla volta ao centro, a lente longa reduz a frequência do
 // arame distante. O filtro usa a pirâmide já calculada da textura do elo.
-uniform sampler2D chain : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D chain : filter_linear_mipmap, repeat_enable;
 uniform vec2 repeats = vec2(16.,14.);
-uniform vec3 focus = vec3(0.,4.,0.);
+uniform vec3 focus : source_color, color_conversion_disabled = vec3(0.,4.,0.);
 uniform bool cinema = true;
 uniform bool loaded = false;
 uniform vec4 contact[16];
@@ -48,4 +49,5 @@ void fragment() {
 	vec4 link = textureGrad(chain,UV,dFdx(UV)*footprint,dFdy(UV)*footprint);
 	ALBEDO = link.rgb * (1. - .37*tension);
 	ALPHA = link.a * (1. - blur * .31) * (1. - .68*near);
+	COR_SAIDA
 }

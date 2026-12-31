@@ -1,9 +1,10 @@
 shader_type spatial;
 render_mode cull_disabled;
+#include "cor_saida.gdshaderinc"
 // Lã de carneiro cacheada (papakha) e pelo de raposa (tymaq). COLOR.r: 1 pelo, 0 tecido.
 uniform float unit = 1.;
-uniform vec4 wool : source_color = vec4(1.);
-uniform vec4 lining : source_color = vec4(.1, .1, .1, 1.);
+uniform vec4 wool : source_color, color_conversion_disabled = vec4(1.);
+uniform vec4 lining : source_color, color_conversion_disabled = vec4(.1, .1, .1, 1.);
 uniform float curl = 1.;
 varying vec3 tp;
 
@@ -51,4 +52,5 @@ void fragment() {
 	SPECULAR = .12;
 	AO = mix(1., mix(.55, 1., h), COLOR.r);
 	AO_LIGHT_AFFECT = .5;
+	COR_SAIDA
 }
