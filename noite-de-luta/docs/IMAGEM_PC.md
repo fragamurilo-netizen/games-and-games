@@ -14,11 +14,10 @@ desenha. No celular, no tablet e nas ferramentas nada muda: a imagem do GL sai p
 | Contato | manchas desenhadas na lona | oclusão de tela em axila, virilha, queixo, pé e nos dois corpos colados |
 | Pele | luz só na superfície | a luz entra e sai ao lado (espalhamento), a borda da sombra fica quente |
 | Luz que volta | não havia | a lona clara devolve luz para pernas e calção (Alto e Ultra) |
-| Ar da casa | sem volume | névoa leve em volume; os refletores desenham feixe na entrada |
 | Serrilhado | MSAA | MSAA mais SMAA (Alto e Ultra) e correção de faixas no degradê |
 | Plateia e arquibancada | quase preta fora da jaula | recebe a luz que espalha da jaula e aparece |
 
-Os níveis Desempenho e Equilibrado no PC ficam sem refletores e sem névoa; mantêm o "sol", a
+Os níveis Desempenho e Equilibrado no PC ficam sem refletores; mantêm o "sol", a
 oclusão de contato (Equilibrado) e o brilho.
 
 ## Como liga e como volta
@@ -35,7 +34,7 @@ oclusão de contato (Equilibrado) e o brilho.
 ## Onde está no código
 
 - `scripts/ui/fight2d/arena_render.gd` (`ArenaRender`): tudo o que é só do Forward+. Ganhos de luz,
-  refletores, sombras, oclusão, pele, névoa. `fight_view_3d.gd` só chama.
+  refletores, sombras, oclusão, pele. `fight_view_3d.gd` só chama.
 - `scripts/ui/fight2d/cor_saida.gdshaderinc`: os shaders da luta escrevem a cor em sRGB (convenção do
   GL, que converte sozinho). No Forward+ a macro `COR_SAIDA` converte no fim do `fragment()`.
 - Todos os `uniform vec3/vec4` dos shaders da luta levam `source_color, color_conversion_disabled`.
@@ -57,12 +56,16 @@ oclusão de contato (Equilibrado) e o brilho.
    1,0 a sombra nascia a meio corpo do chão. Ficou em 0,12 (e 0,03 de desvio).
 7. Seis refletores iguais e longe apagam as sombras (cada uma tira um sexto da luz) e achatam o
    corpo. Ficaram três ou quatro, mais perto do centro, com o do lado do painel mais forte.
-8. A névoa em volume é acesa por todas as luzes: as luzes largas têm energia de névoa zero, e a dos
-   refletores é baixa. Densidade acima de 0,0004 por U vira véu cinza sobre a imagem inteira.
+8. A névoa em volume ficou de fora. Com espalhamento para a frente, a câmera baixa olhando na
+   direção de um refletor recebia um véu azulado sobre a imagem inteira, mesmo com densidade de
+   0,0002 por U; e ela só chega ao regime depois de alguns quadros, então foto e vídeo não batiam.
+   Para voltar com ela, medir sempre num vídeo, não numa foto.
 9. O espalhamento da pele borra também a textura: força acima de 0,2 apaga poros e tatuagens.
 10. As marcas pintadas na lona são `Label3D` com luz (brilho padrão do material). Refletor com
     reflexo forte do lado oposto à câmera cobre as marcas de branco em plano baixo. Os refletores
-    ficam com `light_specular` 0,2 e o reflexo da pele vem das luzes só de gente (`FILL_SHINE`).
+    ficam com `light_specular` 0,2. O reflexo do suor vem de luzes que só iluminam gente: as de
+    preenchimento (`FILL_SHINE`) e uma luz só de reflexo na direção do painel (`SHINE`, energia
+    baixa e reflexo alto). Subir o reflexo do próprio painel lavava as marcas pelo outro lado.
 11. A soma de luz de verdade passa inteira pelo AgX e sai mais chapada do que no GL. O ambiente
     do Forward+ leva contraste 1,12; acima de 1,2 a plateia e a grade fecham no preto.
 

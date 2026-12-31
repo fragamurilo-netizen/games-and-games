@@ -682,10 +682,7 @@ func _build_world() -> void:
 		sp.look_at_from_position(sp.position, Vector3(-4.2+8.4*k, 0.0, 0.0))
 	if _adv and _quality.level >= FightQuality.HIGH:
 		_pc = ArenaRender.new()
-		var wide: Array = [_sun, _rim]
-		wide.append_array(_fill)
-		wide.append_array(_lamps)
-		_pc.build(_vp, _quality.level, _bowl.rig_half * 0.62, _bowl.rig_y - 2.5, _house.light, wide, _sun.basis.z)
+		_pc.build(_vp, _quality.level, _bowl.rig_half * 0.62, _bowl.rig_y - 2.5, _house.light, _sun.basis.z)
 	_cam = Camera3D.new()
 	_cam.fov = 32.0
 	_cam.near = 0.3

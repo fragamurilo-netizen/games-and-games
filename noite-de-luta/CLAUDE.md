@@ -83,7 +83,7 @@ cd noite-de-luta
 ## O que entrou na 4.35.0 (código 298)
 
 Rodada 264 do HANDOFF. A exportação do PC abre no Forward+ (`rendering_method.cage_pc`) e a luta 3D ganha refletores
-com sombra cruzada, oclusão de contato, pele com espalhamento, névoa em volume e SMAA (`ArenaRender`, em
+com sombra cruzada, oclusão de contato, pele com espalhamento e SMAA (`ArenaRender`, em
 `scripts/ui/fight2d/arena_render.gd`; leia `docs/IMAGEM_PC.md` antes de mexer em luz ou shader da luta). Celular,
 editor e ferramentas seguem no GL, com imagem idêntica. **Shader novo da luta inclui `cor_saida.gdshaderinc`, termina o
 `fragment()` com `COR_SAIDA` e marca os uniforms de cor com `source_color, color_conversion_disabled`; não use nome de
