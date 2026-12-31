@@ -4,7 +4,7 @@ Atualizada em 30/12/2026 (Brasília). Leia este arquivo primeiro. O histórico p
 
 ## Frente do boxe, das entradas e da apresentação (31/12/2026)
 
-Versão **4.37.0, código 300**, ramo `claude/cagepulse-noite-de-boxe`, rodada 266 do [HANDOFF.md](HANDOFF.md). A entrada de qualquer luta 3D termina dentro do ringue ou do octógono, e a luta de boxe ganhou entrada, locutor, anúncio do vencedor, cinturão e entrevista. Como funciona e o que não foi testado: [NOITE_DE_BOXE.md](NOITE_DE_BOXE.md). Próximo passo desta frente: deixar o modo boxe mais completo (cinturões por entidade, unificação, torneio) e perguntar ao dono se ele quer o boxe jogado no controle.
+Versão **4.38.0, código 301**, ramo `claude/cagepulse-noite-de-boxe`, rodada 267 do [HANDOFF.md](HANDOFF.md). A entrada de qualquer luta 3D termina dentro do ringue ou do octógono, e a luta de boxe ganhou entrada, locutor, anúncio do vencedor, cinturão e entrevista. Como funciona e o que não foi testado: [NOITE_DE_BOXE.md](NOITE_DE_BOXE.md). Próximo passo desta frente: deixar o modo boxe mais completo (cinturões por entidade, unificação, torneio) e perguntar ao dono se ele quer o boxe jogado no controle.
 
 ## Frente de gráficos: imagem avançada da luta no PC (31/12/2026)
 

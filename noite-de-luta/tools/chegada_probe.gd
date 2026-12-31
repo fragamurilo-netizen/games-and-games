@@ -1,5 +1,5 @@
 extends SceneTree
-## Chegada ao ringue e ao octógono (4.37.0): o caminho do atleta do fim do corredor ao canto não pode saltar de um
+## Chegada ao ringue e ao octógono (4.38.0): o caminho do atleta do fim do corredor ao canto não pode saltar de um
 ## quadro para o outro, ele anda em passo de gente, os pés não entram no piso, as fases vêm em ordem e cada um termina no canto dele.
 ## godot --headless --path . --script res://tools/chegada_probe.gd
 
