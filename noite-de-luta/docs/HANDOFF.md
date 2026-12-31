@@ -6,6 +6,15 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 271 de 31/12/2026 — CagePulse MMA 4.42.0 (versionCode 305) — Reprise do nocaute sem braço esticado nem cotovelo dentro da lona
+
+Quinta leva da frente da luta 3D, sobre a 4.41.0 (noite de boxe). Detalhe: [LUTA_3D.md](LUTA_3D.md), seção "A reprise confere a fita".
+
+- **Reprise do nocaute** (`steady_3d.gd`, `Steady.play`). A correção gravada na fita é uma diferença sobre a pose da luta; na reprise a pose de quem cai sai diferente e a soma esticava o antebraço até o dobro e afundava o cotovelo 13 cm na lona. Agora o resultado é conferido (tamanho dos oito ossos de braços e pernas, juntas acima da lona, `PLAY_SLACK` e `PLAY_SUNK`); fora da faixa, a fita do quadro é descartada e vale o `Steady.settle` sem estado. Na luta medida (semente 11, boxe contra muay thai): osso esticado na reprise de 302 para 23 quadros, ponto dentro da lona de 106 para 2.
+- **Cotovelada do clinch** (`steady_3d.gd`). A folga `REACH` do membro que bate vale só para o soco. Antebraço 17% mais comprido no clinch: de 7 quadros para 0 na mesma luta.
+- **Não mudou:** o pé torcido de quem cai (372 quadros na reprise, vem da pose solta do tombo), os saltos de cotovelo e joelho na troca de pegada do clinch, a joelhada em pé a 10 cm do alvo.
+- **Vale para:** celular e PC, versão pessoal e da loja. **Não testado:** celular, APK, Forward+ do PC.
+
 ## Rodada 270 de 31/12/2026 — CagePulse MMA 4.41.0 (versionCode 304) — Noite de boxe, chegada ao ringue, quatro cinturões e torneio
 
 Pedido do dono: "melhorar muito [...] entradas no ring, apresentação, e também deixar o modo box extremamente mais completo", estudando antes de implementar, para a versão pessoal e a da loja. Primeira leva da frente do boxe e das entradas, sobre a 4.40.0 (a luta, os estilos e as sombras do celular entraram antes). Como funciona: [NOITE_DE_BOXE.md](NOITE_DE_BOXE.md).
