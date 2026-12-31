@@ -18,6 +18,7 @@ static func probing() -> bool:
 static func after_first_frame(node: Node) -> void:
 	await RenderingServer.frame_post_draw
 	mark("primeiro quadro do menu")
+	_script(node)
 	if not probing():
 		return
 	await UIManager.screens_ready()
@@ -32,3 +33,16 @@ static func after_first_frame(node: Node) -> void:
 	for m: Array in all:
 		print("[entrada] %s: %d ms" % [m[0], m[1]])
 	node.get_tree().quit()
+
+
+## `-- --roteiro=NOME` roda `res://tools/NOME.gd` (um Node) dentro do jogo de verdade, depois de
+## o menu aparecer: serve para provar o que só existe fora das ferramentas (a entrada, a cortina
+## da luta, os avisos de espera). A pasta tools/ não vai no jogo exportado.
+static func _script(node: Node) -> void:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--roteiro="):
+			var path := "res://tools/%s.gd" % a.substr(10)
+			if ResourceLoader.exists(path):
+				var n := Node.new()
+				n.set_script(load(path))
+				node.get_tree().root.add_child(n)

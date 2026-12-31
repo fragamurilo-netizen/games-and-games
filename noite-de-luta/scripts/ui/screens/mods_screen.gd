@@ -123,9 +123,23 @@ static func reopen() -> void:
 		return
 	if not MirrorWorld.is_mirror(GameManager.world):
 		return
+	# A carreira só é relida com o mundo parado: no meio da virada da semana ou de uma luta, a
+	# troca perdia a semana ou o resultado.
+	var tree := Engine.get_main_loop() as SceneTree
+	while GameManager.turning or _in_fight():
+		await tree.process_frame
+	if GameManager.world == null:
+		return
 	GameManager.save_now()
 	GameManager.flush()
-	GameManager.load_save()
+	if GameManager.load_save():
+		# As telas guardadas ainda apontam para o mundo de antes.
+		UIManager.restart_career()
+
+
+static func _in_fight() -> bool:
+	var cur := UIManager.current()
+	return cur != null and cur.screen_name in ["fight", "boxing_fight"]
 
 
 func _process(_dt: float) -> void:
