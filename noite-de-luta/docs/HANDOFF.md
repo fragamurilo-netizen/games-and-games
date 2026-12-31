@@ -6,6 +6,22 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 264 de 31/12/2026 — CagePulse MMA 4.35.0 (versionCode 298) — Imagem avançada da luta no PC (Forward+)
+
+Pedido do dono: "Deixe os gráficos mais próximos da vida real", estudando antes de implementar, e depois "CagePulse PC aumento substancial gráfico no 3d nível AAA". Sobre a 4.34.0 (a main já tinha a 4.31.0 da luta e a 4.34.0 da interface). Explicação completa, tabela do que muda e armadilhas medidas: [IMAGEM_PC.md](IMAGEM_PC.md).
+
+- **O estudo.** A luta 3D rodava no renderizador do celular (GL Compatibility) também no PC. É ele que impede sombra de refletor, penumbra, oclusão de contato, luz dentro da pele e névoa em volume. O maior salto possível sem refazer a malha dos corpos era abrir a exportação do PC no Forward+ e manter o celular como está.
+- **PC no Forward+** (`project.godot`: `renderer/rendering_method.cage_pc="forward_plus"`). Só a exportação do PC tem o recurso `cage_pc`. Android, iOS, editor e ferramentas seguem no GL. Sem Vulkan nem Direct3D 12 a engine cai sozinha para o GL.
+- **`ArenaRender`** (`scripts/ui/fight2d/arena_render.gd`). Tudo o que é só do Forward+: 3 refletores na treliça no Alto e 4 no Ultra, cada um com sombra própria e penumbra (as sombras se cruzam em estrela na lona, o do lado do painel é o mais forte); oclusão de tela; luz que volta da lona; espalhamento na pele (`SSS_STRENGTH` em `human_skin.gdshader`); SMAA e correção de faixas; ganhos de luz próprios. `fight_view_3d.gd` só chama (`_adv`, `_pc`, `_g_*`).
+- **Shaders da luta nos dois renderizadores.** `cor_saida.gdshaderinc` converte a cor no fim do `fragment()` quando não é o GL; os 144 `uniform vec3/vec4` levam `source_color, color_conversion_disabled`; duas variáveis locais com nome de uniform foram renomeadas em `human_head.gdshaderinc`. **Shader novo da luta: inclua `cor_saida.gdshaderinc`, termine o `fragment()` com `COR_SAIDA` (ou `COR_SAIDA_LUZ` se escreve `EMISSION`) e ponha a dica nos uniforms de cor.**
+- **Volta para a imagem antiga.** Opções → Computador → "Imagem da luta no computador": Avançada ou Compatível (`pc_controls.gd`, `user://janela.cfg`). Vale na abertura seguinte: `boot.gd._reopen_plain` reabre o jogo com `--rendering-method gl_compatibility`. Textos nos seis idiomas.
+- **Brilho.** Os refletores quase não fazem reflexo (`light_specular` 0,2): as marcas da lona são `Label3D` com luz, e com a câmera baixa os refletores do lado oposto as cobriam de branco. O reflexo do suor vem de luzes que só iluminam gente: as de preenchimento (`FILL_SHINE`) e uma só de reflexo na direção do painel (`SHINE`).
+- **Névoa em volume ficou de fora.** Virava véu azulado na câmera baixa e só aparecia depois de alguns quadros (foto e vídeo não batiam). Medir mudança de luz sempre num vídeo (`tools/luta3d_filme.gd`), dos dois lados da jaula.
+- **Níveis.** Desempenho e Equilibrado no Forward+ ficam sem refletores (`KEY_PLAIN`, `FILL_PLAIN`), com a sombra do painel em filtro um degrau acima (o mais simples sai pontilhado).
+- **Ferramenta.** `tools/arena_fotos.gd` ganhou a tomada `busto` e `--cinema=0`. Para fotografar no Forward+: `--rendering-method forward_plus --rendering-driver vulkan` antes de `--script`.
+- **Provas.** GL da main e GL deste ramo, Ultra, tomadas de `arena_fotos` em 1280 × 720: diferença máxima 0 em todas. `check_scripts` sem erro. `perfis-graficos`, `luz-da-luta`, `luz-da-arena` e `pele-3d` sem falha. Forward+ sem erro de shader nos níveis 1, 2 e 3. Menu e pesagem 3D fotografados nos dois renderizadores, sem mudança de tom.
+- **Não testado:** placa de vídeo de verdade (tudo foi renderizado por software), quadros por segundo no PC, exportação do Windows e a reabertura em "Compatível" no Windows. Encarada, cartaz 3D e estúdio de fotos não foram fotografados no Forward+ (usam luz sem sombra, o mesmo caminho da pesagem). A malha dos corpos é a mesma.
+
 ## Rodada 263 de 31/12/2026 — CagePulse MMA 4.34.0 (versionCode 297) — Medição das telas, resumo em Negócios e botão Replay
 
 Terceira leva da frente de interface, sobre a 4.30.0. Os números 4.31.0 a 4.33.0 são da luta, dos gráficos e dos estilos.

@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, blend_mix, depth_draw_never, shadows_disabled;
+#include "cor_saida.gdshaderinc"
 // Um retângulo por osso. O quarto canal indica qual ponta é mais larga.
 varying flat vec4 shape;
 
@@ -18,4 +19,5 @@ void fragment() {
 	float density = mix(shape.y,shape.z,along);
 	ALBEDO = vec3(.012,.017,.028);
 	ALPHA = density * profile * profile * (1. - .66 * min(1.,d2));
+	COR_SAIDA
 }

@@ -1,12 +1,13 @@
 shader_type spatial;
 render_mode cull_disabled, unshaded;
+#include "cor_saida.gdshaderinc"
 #include "fight_ink.gdshaderinc"
 
 // A transferência se concentra no couro que faz contato. Dedos, fita
 // de identificação e punho mantêm suas cores originais.
 uniform float transfer;
 uniform bool boxing;
-uniform vec4 base : source_color;
+uniform vec4 base : source_color, color_conversion_disabled;
 varying vec3 point;
 
 void vertex() {
@@ -40,4 +41,5 @@ void fragment() {
 	float hide = boxing ? 1. : smoothstep(-.144,.016,point.x);
 	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
 	ALBEDO = sports_ink(dye,n,VIEW,1.-hide,0.,hide,0.,0.);
+	COR_SAIDA
 }

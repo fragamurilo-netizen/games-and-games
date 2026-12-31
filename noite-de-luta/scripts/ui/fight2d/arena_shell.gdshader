@@ -1,7 +1,8 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
+#include "cor_saida.gdshaderinc"
 // A abertura do corredor afeta apenas a entrada, abaixo da verga.
-uniform vec4 tint = vec4(1.);
+uniform vec4 tint : source_color, color_conversion_disabled = vec4(1.);
 uniform float gap = 0.;
 uniform vec2 span = vec2(-1.4, 60.);
 uniform vec2 gallery = vec2(0.);
@@ -68,4 +69,5 @@ void fragment() {
 		c *= .80;
 	}
 	ALBEDO = c + air;
+	COR_SAIDA
 }

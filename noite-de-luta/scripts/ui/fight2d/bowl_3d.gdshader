@@ -1,15 +1,16 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
+#include "cor_saida.gdshaderinc"
 
 // A escala da cadeira vem da distância na fila. A posição de uma escada
 // vem da fração do perímetro, independente da lotação de cada fila.
-uniform sampler2D people : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D people : filter_linear_mipmap, repeat_disable;
 uniform vec2 reaction;
 uniform float still = 0.;
 uniform vec2 span = vec2(-1.4, 60.);
 uniform float gap = 0.;
 uniform float house = 1.;
-uniform vec3 light : source_color = vec3(.6, .72, 1.);
+uniform vec3 light : source_color, color_conversion_disabled = vec3(.6, .72, 1.);
 uniform float soft = 1.;
 uniform float pairs = 1.;
 const vec2 SHEET = vec2(24., 5.);
@@ -124,4 +125,5 @@ void fragment() {
 		col += shot * exp(-fract(tick) * 5. - dot(f,f) * 25.) * vec3(1.7, 1.9, 2.3);
 	}
 	ALBEDO = col;
+	COR_SAIDA
 }

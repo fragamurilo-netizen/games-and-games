@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, skip_vertex_transform;
+#include "cor_saida.gdshaderinc"
 
 // Oclusão pela luva e pelo corpo com o teste de profundidade normal.
 // Um lote por arena, independente do número de contatos no quadro.
@@ -15,4 +16,5 @@ void fragment() {
 	float halo = 1. - smoothstep(0.,1.,r);
 	ALBEDO = vec3(.78,.91,1.);
 	ALPHA = COLOR.a * (.79 * core + .21 * halo);
+	COR_SAIDA
 }

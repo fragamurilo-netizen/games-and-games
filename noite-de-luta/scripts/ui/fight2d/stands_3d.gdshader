@@ -1,15 +1,16 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_prepass_alpha;
+#include "cor_saida.gdshaderinc"
 
 // Público fotografado do próprio corpo humano do jogo: 24 pessoas em 5 poses. Cada assento reage
 // no seu tempo, com o mesmo relógio do palco e da reprise.
-uniform sampler2D people : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D people : filter_linear_mipmap, repeat_disable;
 uniform vec2 reaction; // tempo, intensidade
 uniform float still = 0.;
 uniform float gap = 0.; // meia largura do corredor aberto na arquibancada
 uniform float turn = 0.; // 1: a pessoa acompanha a câmera (corredor visto de frente)
-uniform vec4 star; // refletor que segue o atleta: posição e alcance
-uniform vec3 star_tint = vec3(1.);
+uniform vec4 star : source_color, color_conversion_disabled = vec4(0.); // refletor que segue o atleta: posição e alcance
+uniform vec3 star_tint : source_color, color_conversion_disabled = vec3(1.);
 uniform float house = 1.; // luz da plateia
 uniform float spill = 1.; // luz da jaula que volta da lona e alcança as primeiras filas
 uniform float fine = 1.; // contraluz na cabeça e nos ombros
@@ -96,4 +97,5 @@ void fragment() {
 		body += COLOR.rgb * vec3(.62, .74, 1.) * (1. - smoothstep(.1, .8, sky)) * (.05 + .10 * house) * (.4 + .6 * chest);
 	}
 	ALBEDO = ambient + mix(vec3(.055,.065,.081),body,smoothstep(.16,.81,c.a));
+	COR_SAIDA
 }
