@@ -16,7 +16,7 @@ func _run() -> void:
 	var career := GameManager.world
 	var before := GameManager.save_summary()
 	UIManager.goto("menu")
-	UIManager.push("mods")
+	UIManager.push("mods", {"tab": "instalados"})
 	await _frames(6)
 	var panel: Controls
 	for node: Node in UIManager.current().find_children("*", "VBoxContainer", true, false):
@@ -61,7 +61,7 @@ func _run() -> void:
 	_check(selected == [["Lia Duarte", ["visual"]]], "Editor aplica apenas os grupos escolhidos")
 	UIManager.back()
 	await _frames(4)
-	UIManager.push("mods")
+	UIManager.push("mods", {"tab": "instalados"})
 	await _frames(6)
 	await _tap("Dupla do litoral")
 	await _tap("Remover coleção")

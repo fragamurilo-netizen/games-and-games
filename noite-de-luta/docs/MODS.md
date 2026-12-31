@@ -10,7 +10,7 @@ Abra **Mods** no menu inicial, em **Opções → Mods** ou no menu da carreira. 
 
 * **Explorar.** **Baixar tudo** instala o pacote oficial num toque: escudos de doze ligas e apelidos de 80 atletas, tudo criado para o jogo. Se a conexão cair, o mesmo botão continua de onde parou. **Escolher um por um** mostra a lista do catálogo com autor, tamanho e o que já está instalado. **Pacote de outra pessoa** recebe um link (de um `.cagemod`, um `.zip` ou um catálogo; Google Drive, Dropbox e GitHub viram link direto) ou um arquivo do aparelho. No PC dá para soltar o arquivo em cima da janela.
 * **Instalados.** Liga, desliga, remove e atualiza. Quando dois pacotes mexem no mesmo nome, vale o que está mais acima: **Subir** e **Descer** mudam a ordem, e a ficha do pacote diz quantos nomes ele tem em comum com os outros. **Ver o que muda** mostra antes e depois.
-* **Criar.** Monta um pacote no próprio jogo, sem computador.
+* **Criar.** Monta um pacote no próprio jogo, sem computador. **Como criar um mod** (`mod_guide_screen.gd`) ensina passo a passo as três partes: no jogo, no computador e como compartilhar. O botão também aparece no editor enquanto o pacote está vazio.
 
 A mudança vale na hora, também para a carreira aberta. Desligar ou remover devolve nomes, cores e visual do jogo. Um atleta que o jogador redesenhou depois fica como ele deixou. Um pacote só leva dados e imagens: nenhum código é executado, e as fotos escolhidas à mão continuam na frente. Os pacotes ficam em `user://mods/pacotes`.
 
@@ -59,7 +59,7 @@ O jogo lê `mods/catalogo.json` pela branch `main`. Ao publicar uma mudança, au
 
 ## Mundo Real (só na versão pessoal)
 
-Em **Opções → Mods**, escolha **Baixar Mundo Real**. O jogo baixa 19 arquivos, verifica cada arquivo antes de gravar e registra o pacote quando a coleção está completa. Se a conexão cair, toque novamente para retomar pelos arquivos que faltam. A instalação continua ao sair da tela enquanto o jogo estiver aberto.
+Em **Opções → Mods → Instalados**, escolha **Baixar Mundo Real**. O jogo baixa 19 arquivos, verifica cada arquivo antes de gravar e registra o pacote quando a coleção está completa. Se a conexão cair, toque novamente para retomar pelos arquivos que faltam. A instalação continua ao sair da tela enquanto o jogo estiver aberto.
 
 Para instalar sem internet, escolha **Instalar Mundo Real do arquivo** e abra o arquivo da versão. Em ambos os casos, reabra o jogo depois da instalação. **Desativar pacote** volta a usar os dados incluídos no aplicativo após uma nova abertura. Instalar um pacote preserva a escolha de mundo em Opções.
 
@@ -67,11 +67,11 @@ Para instalar sem internet, escolha **Instalar Mundo Real do arquivo** e abra o 
 
 ## Coleções de atletas
 
-No menu inicial, abra **Opções → Mods → Ver coleção de exemplo**. Confira a autoria, a licença e os nomes antes de tocar em **Instalar coleção**. A Dupla do litoral reúne Lia Duarte e Breno Nobre, dois atletas fictícios. Outras coleções entram por **Importar coleção JSON**.
+No menu inicial, abra **Opções → Mods → Instalados → Ver coleção de exemplo**. Confira a autoria, a licença e os nomes antes de tocar em **Instalar coleção**. A Dupla do litoral reúne Lia Duarte e Breno Nobre, dois atletas fictícios. Outras coleções entram por **Importar coleção JSON**.
 
 * Para lutar, entre em **Luta rápida** ou em **Noite de lutas → Editar confronto**. Toque no estilo de um canto, abra a coleção e escolha o atleta. A lista filtra pelo tipo de corpo. A ficha passa pela validação da categoria antes de mudar o cartaz.
 * Para aproveitar parte de uma ficha, abra **Meus modelos** no editor. Escolha a coleção e marque os grupos desejados. O botão **Levar ao rascunho** permite revisar tudo antes de aplicar. **Salvar no aparelho** cria uma cópia pessoal.
-* Para desativar, reativar ou remover uma coleção, toque no nome dela em **Opções → Mods**. Desative primeiro as coleções que dependem dela. A mudança vale na próxima abertura da lista de modelos. As fichas já aplicadas, os cards e os modelos pessoais conservam seus dados.
+* Para desativar, reativar ou remover uma coleção, toque no nome dela em **Opções → Mods → Instalados**. Desative primeiro as coleções que dependem dela. A mudança vale na próxima abertura da lista de modelos. As fichas já aplicadas, os cards e os modelos pessoais conservam seus dados.
 
 ### Montar uma coleção
 
