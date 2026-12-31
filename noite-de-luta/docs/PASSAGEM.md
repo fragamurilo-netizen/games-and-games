@@ -27,6 +27,34 @@ Limites conhecidos: tatuagens de verdade pedem foto de corpo inteiro, ombros seg
 1. Confira se os testes do PR #341 passaram no commit mais novo.
 2. Espere o retorno do dono sobre a 4.22, principalmente dos rostos.
 
+## Motor da luta 3D: onde cada frente encaixa (31/12)
+
+A frente "Animações, chão e impacto da luta" cuida do motor: `scripts/ui/fight2d/` e as sondas de luta em `tools/`.
+Detalhe em [LUTA_3D.md](LUTA_3D.md), seção "A pose fica inteira".
+
+A ordem de um quadro, em `FightView3D._stage_cast`: pose de cada atleta (`_pose_fighter`: desenho do palco, captura,
+passos, chute, chão) → `Steady` firma a pose → `Apart` afasta os corpos → luz de contato → fita da reprise.
+
+**Estilo por lutador** entra antes do `Steady`, sem mexer nele:
+
+- Guarda, inclinação, altura das mãos e ritmo: `Capture.STYLES` (por escola) e `Capture.OWN` (por atleta), lidos em
+  `Capture._style_of`. `Rig2D.capture_style` passa por cima dos dois e é o ponto para um estilo gerado por atleta.
+- Passada: `style_motion.gd` (`GAIT`: cadência, comprimento, altura da sola, abertura) e `Footwork.STEP_RISE`.
+- Chutes de assinatura: `Capture.OWN_KICKS` e `kick_layer_3d.gd`.
+- O `Steady` só exige que a pose seja possível. Se um estilo pedir algo que ele corta (cintura torcida além de 66
+  graus, pé virado além de 105 da bacia), mude o limite em `steady_3d.gd` com a sonda `defeitos_probe.gd` na mão,
+  não desligue o passo.
+
+**Modo novo** (boxe completo, por exemplo): o palco já tem `brain.boxing` e `Rig2D.boxing`. O `Steady` e o `Apart` não
+olham o modo. O que muda por modo fica em `_pose_fighter` e no palco. Rode `defeitos_probe.gd`, `corpos_probe.gd` e
+`strike_contact_3d_probe.gd -- --boxing` depois de mexer.
+
+**Imagem** (para a frente dos gráficos): nada da luta ficou travado por imagem. Um resto conhecido é de pose, não de
+imagem: de joelhos, o tornozelo fica rente à lona e o pé passa um pouco da linha da canela.
+
+Quem cria fita nova para a reprise acrescenta no fim de `brain.capture_tape[i]` e trata o índice em
+`Capture.between` e `Capture.turned`. Esquecer deixa a câmera lenta sem a correção.
+
 ## Conferir em imagem
 
 - `XDG_DATA_HOME` descartável, com tela (não `--headless`), `--script res://tools/design_shots.gd -- --runner=NOME --out=PASTA`.

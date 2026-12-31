@@ -10,6 +10,7 @@ const BODY := 17
 const PATH := "res://data/corpo3d/captura.bin"
 const HitInertia := preload("res://scripts/ui/fight2d/hit_inertia.gd")
 const Footwork := preload("res://scripts/ui/fight2d/footwork_3d.gd")
+const Steady := preload("res://scripts/ui/fight2d/steady_3d.gd")
 const GuardPlay := preload("res://scripts/ui/fight2d/guard_play.gd")
 
 enum { HIP, HIP_F, HIP_U, CHEST_F, CHEST_U, HEAD_F, HEAD_U, NECK, R_UP, R_FORE, L_UP, L_FORE, R_THIGH, R_SHIN, R_FOOT, R_ANKLE, L_THIGH, L_SHIN, L_FOOT, L_ANKLE, ADVANCE }
@@ -479,6 +480,8 @@ static func between(a: Array, b: Array, f: float) -> Array:
 	var out := [pose, (a[1] as Vector3).lerp(b[1], f), (a[2] as Vector3).lerp(b[2], f), lerpf(a[3], b[3], f), loose, swing, slumped(a).lerp(slumped(b), f)]
 	if a.size() > 7 and b.size() > 7:
 		out.append(_parted(a[7], b[7], f))
+		if a.size() > 8 and b.size() > 8:
+			out.append(Steady.between(a[8], b[8], f))
 	return out
 
 
@@ -514,6 +517,8 @@ static func turned(take: Array) -> Array:
 	var out := [pose, (take[1] as Vector3) * Vector3(1, -1, 1), (take[2] as Vector3) * Vector3(1, -1, 1), -float(take[3]), loose, swing, slumped(take)]
 	if take.size() > 7:
 		out.append(PackedVector3Array(Array(take[7]).map(func(v: Vector3) -> Vector3: return v * Vector3(-1, 1, -1))))
+		if take.size() > 8:
+			out.append(Steady.turned(take[8]))
 	return out
 
 

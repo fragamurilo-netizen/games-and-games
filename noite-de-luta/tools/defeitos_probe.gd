@@ -209,6 +209,7 @@ func _fight(ba: String, bb: String, seed_v: int, rounds: int, secs: float, div: 
 	var was: Array = [PackedVector3Array(), PackedVector3Array()]
 	var was_pel: Array = [Basis(), Basis()]
 	var was_ctx := ["", ""]
+	var was_take: Array = [[], []]
 	var cut := [0, 0]
 	var began := Time.get_ticks_msec()
 	while not e.is_over() and (secs <= 0.0 or real < secs):
@@ -249,6 +250,12 @@ func _fight(ba: String, bb: String, seed_v: int, rounds: int, secs: float, div: 
 				_frames[ctx] = int(_frames.get(ctx, 0)) + 1
 				# A reprise e o intervalo trocam a cena de um quadro para o outro: é corte de imagem, não teleporte.
 				var scene_cut: bool = (ctx == "reprise") != (was_ctx[i] == "reprise") or ctx == "intervalo" or was_ctx[i] == "intervalo" or was_ctx[i] == ""
+				# Dentro da reprise, a troca de tomada (e a vinheta por cima dela) também é corte.
+				var take := [int(st.replay.get("take", -1)), float(st.replay.get("hold", 0.0)) > 0.0] if st.in_replay() else []
+				# E o corte de câmera da transmissão: o que muda embaixo dele não se vê andar.
+				if take != was_take[i] or float(view._shot_age) <= DT * 1.5:
+					scene_cut = true
+				was_take[i] = take
 				if scene_cut:
 					cut[i] = 3
 				var old: PackedVector3Array = was[i]
@@ -269,7 +276,8 @@ func _fight(ba: String, bb: String, seed_v: int, rounds: int, secs: float, div: 
 				if _eye.size() == 3 and i == int(_eye[2]) and real >= float(_eye[0]) and real <= float(_eye[1]) and old.size() == 17:
 					# `--olho=de:ate:quem`: quanto cada ponto andou neste quadro, em cm, antes e depois do passo que firma.
 					var seen: PackedVector3Array = (fig.steady as Dictionary).get("raw", p) if fig.has("steady") else p
-					var line := "  olho %.3f %s" % [real, _lance(st)]
+					var line := "  olho %.3f %s corte=%d plano=%s/%.2f reprise=%s" % [real, _lance(st), int(cut[i]), String(view._shot), float(view._shot_age),
+						("%d t=%.3f espera=%s" % [int(st.replay.get("take", -1)), float(st.replay.get("t", 0.0)), st.replay.has("hold")]) if st.in_replay() else "-"]
 					for n in 17:
 						line += " %s %.0f" % [NAMES[n].left(3) + str(n), p[n].distance_to(old[n]) * 21.5]
 					print(line)
@@ -283,7 +291,8 @@ func _fight(ba: String, bb: String, seed_v: int, rounds: int, secs: float, div: 
 					var got := knee(p, s, pel)
 					if got.x < -0.35 and got.w > 22.0:
 						_note("joelho", ctx, -got.x * got.w / 30.0, seed_v, e, clock, real, i, "perna %d dobra %.0f° para a frente (%s)" % [s, got.w, _lance(st)])
-					if got.y < -0.26:
+					# Pé deitado na lona (de joelhos, sentado): quem manda na direção dele é o chão.
+					if got.y < -0.26 and not (p[TO + s].y < 0.05 * u and p[AN + s].y < 0.45 * u):
 						_note("pe", ctx, -got.y, seed_v, e, clock, real, i, "pé %d para trás da canela, %.2f (%s)" % [s, got.y, _lance(st)])
 					var foot := (p[TO + s] - p[AN + s]) * Vector3(1, 0, 1)
 					var low := p[AN + s].y < 0.45 * u and p[TO + s].y < 0.30 * u

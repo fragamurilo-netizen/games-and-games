@@ -2768,7 +2768,7 @@ func _part_bodies() -> void:
 ## O corpo que vai para a tela não salta, não estica e não dobra para o lado errado (`steady_3d.gd`). É o último
 ## passo da pose, ao vivo e na reprise. No corte de cena a pose nova vale inteira.
 func _steady_bodies(corner: bool) -> void:
-	var stamp := [brain.in_replay(), int(brain.replay.get("take", -1)), brain.replay.has("hold"), corner, brain._loc_on()]
+	var stamp := [brain.in_replay(), int(brain.replay.get("take", -1)), float(brain.replay.get("hold", 0.0)) > 0.0, corner, brain._loc_on()]
 	var clock := float(brain.replay.get("t", 0.0)) if brain.in_replay() else 0.0
 	var cut := _snap or stamp != _steady_stamp or clock < _steady_clock
 	_steady_stamp = stamp
@@ -2782,7 +2782,10 @@ func _steady_bodies(corner: bool) -> void:
 			continue
 		if taped:
 			var take: Array = brain.capture_tape[i]
-			Steady.play(f, take[8] if take.size() > 8 else PackedVector3Array())
+			# Quadro sem correção na fita (a pose ao vivo veio inteira, ou era outra cena): vale só o que não depende
+			# dos quadros anteriores, como o comprimento dos ossos e o lado das juntas.
+			if not Steady.play(f, take[8] if take.size() > 8 else PackedVector3Array()):
+				Steady.settle(f, _dt, _tick, true)
 		else:
 			Steady.settle(f, _dt, _tick, cut)
 

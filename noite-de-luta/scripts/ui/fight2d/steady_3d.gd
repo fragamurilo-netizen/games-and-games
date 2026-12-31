@@ -56,6 +56,8 @@ const SINK := 0.45
 const PLANTED := 0.24
 ## O pé pode virar até aqui em relação à frente da canela e, em pé, à frente da bacia (graus).
 const ANKLE_TWIST := 100.0
+## Quanto o pé passa da linha da canela para o lado da panturrilha (seno do ângulo).
+const PLANTAR := 0.30
 const HIP_TWIST := 105.0
 
 ## Ligado por padrão. As provas que comparam o antes e o depois desligam.
@@ -127,9 +129,37 @@ static func play(f: Dictionary, take: PackedVector3Array) -> bool:
 	var qc := (body._world[Body3D.B_CHEST] as Transform3D).basis.get_rotation_quaternion()
 	var dp := Quaternion(take[LooseBody.COUNT].x, take[LooseBody.COUNT].y, take[LooseBody.COUNT].z, take[LooseBody.COUNT + 1].x).normalized()
 	var dc := Quaternion(take[LooseBody.COUNT + 2].x, take[LooseBody.COUNT + 2].y, take[LooseBody.COUNT + 2].z, take[LooseBody.COUNT + 3].x).normalized()
+	# O giro da fita está no mundo: volta para o espaço do atleta, que pode estar girado (chute, queda).
+	var turn := ((f.root as Node3D).transform as Transform3D).basis.get_rotation_quaternion()
 	f.shown = out
-	_apply(f, body, ((f.root as Node3D).transform as Transform3D).affine_inverse(), raw, out, dp * qp, dc * qc)
+	_apply(f, body, ((f.root as Node3D).transform as Transform3D).affine_inverse(), raw, out, turn.inverse() * dp * turn * qp, turn.inverse() * dc * turn * qc)
 	return true
+
+
+## A correção entre dois quadros da fita, na câmera lenta da reprise. Quadro sem correção vale nenhuma.
+static func between(a: PackedVector3Array, b: PackedVector3Array, f: float) -> PackedVector3Array:
+	var size := LooseBody.COUNT + 4
+	if a.size() != size and b.size() != size:
+		return PackedVector3Array()
+	var out := PackedVector3Array()
+	out.resize(size)
+	for n in size:
+		# Sem correção, o ponto não sai do lugar e o giro é nenhum (w = 1).
+		var none := Vector3(1.0, 0.0, 0.0) if n == LooseBody.COUNT + 1 or n == LooseBody.COUNT + 3 else Vector3.ZERO
+		out[n] = (a[n] if a.size() == size else none).lerp(b[n] if b.size() == size else none, f)
+	return out
+
+
+## A mesma correção vista do outro lado do octógono (meia volta em torno do eixo de pé).
+static func turned(take: PackedVector3Array) -> PackedVector3Array:
+	if take.size() != LooseBody.COUNT + 4:
+		return PackedVector3Array()
+	var out := take.duplicate()
+	for n in LooseBody.COUNT:
+		out[n] *= Vector3(-1, 1, -1)
+	out[LooseBody.COUNT] *= Vector3(-1, 1, -1)
+	out[LooseBody.COUNT + 2] *= Vector3(-1, 1, -1)
+	return out
 
 
 static func settle(f: Dictionary, dt: float, tick: int, cut: bool) -> bool:
@@ -262,9 +292,10 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool) -> bool:
 		var striking := hitting and motion.strike_side == side
 		out[SH + s] = out[NECK] + chest_s * (chest.inverse() * (raw[SH + s] - raw[NECK]))
 		out[HP + s] = out[HIP] + pelvis_s * (pelvis.inverse() * (raw[HP + s] - raw[HIP]))
-		# --- Braço.
+		# --- Braço. Nem a mão nem o cotovelo entram na lona.
+		out[WR + s].y = maxf(out[WR + s].y, 0.0)
 		var arm := _limb(raw[SH + s], raw[EL + s], raw[WR + s], out[SH + s], out[WR + s], rig.upper_arm * rig.reach_k * u, rig.forearm * rig.reach_k * u,
-			REACH if striking and motion.part in ["a", "e"] else STRETCH, had_poles[s] if had_poles.size() == 4 and not turned else Vector3.ZERO, Vector3.ZERO, dt, u)
+			REACH if striking and motion.part in ["a", "e"] else STRETCH, had_poles[s] if had_poles.size() == 4 and not turned else Vector3.ZERO, Vector3.ZERO, dt, u, true)
 		out[EL + s] = arm[0]
 		out[WR + s] = arm[1]
 		poles[s] = arm[2]
@@ -292,12 +323,7 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool) -> bool:
 				lifted[s] = true
 				# Ainda falta: o pé fica onde pisou e a perna cede o que resta, até um limite.
 				slack = maxf(slack, minf(PLANTED, hip.distance_to(ankle) / (thigh_len + shin_len) - 0.998))
-		# Frente da perna: perpendicular ao eixo dos quadris e à linha do quadril ao tornozelo.
-		var line := hip.direction_to(ankle)
-		var front := Vector3.ZERO
-		if absf(line.dot(pelvis_s.z)) < 0.85:
-			front = pelvis_s.z.slide(line).normalized().cross(line)
-		var leg := _limb(raw[HP + s], raw[KN + s], raw[AN + s], hip, ankle, thigh_len, shin_len, slack, had_poles[2 + s] if had_poles.size() == 4 and not turned else Vector3.ZERO, front, dt, u, true)
+		var leg := _limb(raw[HP + s], raw[KN + s], raw[AN + s], hip, ankle, thigh_len, shin_len, slack, had_poles[2 + s] if had_poles.size() == 4 and not turned else Vector3.ZERO, pelvis_s.z, dt, u, true)
 		out[KN + s] = leg[0]
 		out[AN + s] = leg[1]
 		poles[2 + s] = leg[2]
@@ -308,6 +334,12 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool) -> bool:
 			var shin := out[KN + s].direction_to(out[AN + s])
 			var face := (leg[2] as Vector3).slide(shin)
 			var flat := way.slide(shin)
+			if face.length() > 0.2:
+				# O peito do pé estica até quase a linha da canela, não além: de joelhos, a ponta do pé não aponta para o alto.
+				var beyond := way.dot(face.normalized()) + PLANTAR
+				if beyond < 0.0:
+					way = (way - face.normalized() * beyond).normalized()
+					flat = way.slide(shin)
 			if face.length() > 0.2 and flat.length() > 0.45:
 				# Para trás da canela: volta até o limite do tornozelo, girando em volta dela.
 				var twist := face.normalized().signed_angle_to(flat.normalized(), shin)
@@ -347,8 +379,10 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool) -> bool:
 	took.resize(LooseBody.COUNT + 4)
 	for n in LooseBody.COUNT:
 		took[n] = out[n] - raw[n]
-	var dp := qp_s * qp.inverse()
-	var dc := qc_s * qc.inverse()
+	# Na fita o giro vai no mundo: a reprise pode mostrar a luta do outro lado.
+	var turn := to_world.basis.get_rotation_quaternion()
+	var dp := turn * (qp_s * qp.inverse()) * turn.inverse()
+	var dc := turn * (qc_s * qc.inverse()) * turn.inverse()
 	took[LooseBody.COUNT] = Vector3(dp.x, dp.y, dp.z)
 	took[LooseBody.COUNT + 1] = Vector3(dp.w, 0.0, 0.0)
 	took[LooseBody.COUNT + 2] = Vector3(dc.x, dc.y, dc.z)
@@ -359,8 +393,8 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool) -> bool:
 
 
 ## Um membro de dois ossos: da raiz ao fim, com o comprimento do atleta e a dobra para o lado certo.
-## Devolve [meio, fim, direção da dobra]. `front`: para onde o joelho aponta (zero no braço).
-static func _limb(root0: Vector3, mid0: Vector3, tip0: Vector3, root: Vector3, tip: Vector3, a: float, b: float, slack: float, before: Vector3, front: Vector3, dt: float, u: float, floor := false) -> Array:
+## Devolve [meio, fim, direção da dobra]. `side`: o eixo dos quadris, de onde sai a frente do joelho (zero no braço).
+static func _limb(root0: Vector3, mid0: Vector3, tip0: Vector3, root: Vector3, tip: Vector3, a: float, b: float, slack: float, before: Vector3, side: Vector3, dt: float, u: float, floor := false) -> Array:
 	var la := root0.distance_to(mid0)
 	var lb := mid0.distance_to(tip0)
 	# A folga do golpe é para alcançar: encolher, nem quem bate encolhe.
@@ -384,13 +418,19 @@ static func _limb(root0: Vector3, mid0: Vector3, tip0: Vector3, root: Vector3, t
 	var bent := pole.length() > 0.10 * u
 	var line := root.direction_to(tip)
 	var wrong := false
-	if front != Vector3.ZERO and bent:
-		# Joelho ao contrário: a canela dobra para a frente da coxa.
+	if side != Vector3.ZERO and bent:
+		# Joelho ao contrário: a canela dobra para a frente da coxa. A frente da coxa sai do eixo dos quadris.
 		var thigh := root0.direction_to(mid0)
 		var shin := mid0.direction_to(tip0)
 		var flex := thigh.angle_to(shin)
-		if flex > deg_to_rad(18.0) and shin.slide(thigh).normalized().dot(front) > 0.15:
-			wrong = true
+		if flex > deg_to_rad(18.0) and absf(thigh.dot(side)) < 0.85:
+			var ahead := side.slide(thigh).normalized().cross(thigh)
+			if shin.slide(thigh).normalized().dot(ahead) > 0.15:
+				wrong = true
+	# Para onde o joelho deve apontar, visto da linha do quadril ao tornozelo.
+	var front := side.slide(line).normalized().cross(line) if side != Vector3.ZERO and absf(line.dot(side)) < 0.85 else Vector3.ZERO
+	if front == Vector3.ZERO:
+		wrong = false
 	var want := front if wrong else (pole.normalized() if bent else Vector3.ZERO)
 	if want != Vector3.ZERO:
 		want = want.slide(line)
@@ -405,7 +445,7 @@ static func _limb(root0: Vector3, mid0: Vector3, tip0: Vector3, root: Vector3, t
 				shown = kept
 			else:
 				shown = _swing(kept, want, line, deg_to_rad(POLE) * dt)
-	var same := not wrong and shown == want and absf(ta - la) < 0.0005 * u and absf(tb - lb) < 0.0005 * u and root.distance_squared_to(root0) < 0.000001 * u * u and tip.distance_squared_to(tip0) < 0.000001 * u * u
+	var same := not (floor and mid0.y < 0.0) and not wrong and shown == want and absf(ta - la) < 0.0005 * u and absf(tb - lb) < 0.0005 * u and root.distance_squared_to(root0) < 0.000001 * u * u and tip.distance_squared_to(tip0) < 0.000001 * u * u
 	if same:
 		return [mid0, tip0, shown]
 	if shown == Vector3.ZERO:
