@@ -82,3 +82,4 @@ Resultado das lutas, três sementes de `fight_soak` (3.600 lutas cada lado): noc
 - A página de golpes do jogador (`FightPilot.school_actions`) lê as combinações do perfil, então as armas do atleta aparecem ali. Golpe novo no repertório precisa de nome curto em `FightPilot.SCHOOL_LABELS` (até 15 letras), senão `direct_school_test` reprova.
 - A frase escrita à mão de cada atleta só existe em português. Nos outros idiomas a ficha mostra a frase do jeito de lutar.
 - Provas que medem a pose de base (`striking_arc_probe`) limpam `capture_style` e medem na guarda da escola.
+- O ritmo da guarda toca a passada gravada mais depressa ou mais devagar. `OwnStyle.pace` vale metade da diferença para 1 e fica entre 0,86 e 1,14: com 1,28 a 1,35 (os mais rápidos das fichas) as pernas tremiam. A ficha continua com o número original; `NDL_RITMO_GUARDA=x` força um ritmo para sonda.

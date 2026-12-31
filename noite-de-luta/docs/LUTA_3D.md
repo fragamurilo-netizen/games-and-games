@@ -299,6 +299,20 @@ alternavam de lado a cada quadro. Agora a lista é copiada antes.
 pé sobe de 4 a 9 cm (`STEP_RISE`), sai e pousa de uma vez, e o calcanhar levanta antes da ponta (`lift`, usado em
 `capture_layer.gd` com `STEP_HEEL`).
 
+Na 4.43 mudou a hora do passo, não o desenho dele. O dono viu "pernas tremendo" nos vídeos de luta em pé, e a sonda
+`tools/pernas_tremor_probe.gd` mostrou a causa: na guarda cada atleta dava de 2,7 a 3,9 passos por segundo, com o
+pé um décimo de segundo no ar, porque o passo saía assim que o pé ficava 0,106 a 0,152 perna fora da base e durava
+de 0,146 a 0,253 s. Agora o corpo balança mais em cima dos pés antes de pedir passo (`STEP_OPEN`, 0,20 a 0,24 perna,
+e mais largo quando anda depressa), o voo dura de 0,26 a 0,36 s (`STEP_TIME`), o pé assenta 0,14 s antes de outro
+sair (`STEP_REST`; só um desvio acima de `STEP_URGENT` fura a pausa) e pousa até meia perna à frente do corpo que
+anda (`STEP_AHEAD`). Em quatro lutas: de 2,7 a 3,9 passos por segundo para 1,7 a 2,5; pé no ar de 0,10 a 0,14 s
+para 0,18 a 0,22 s; passos de até 7 quadros de 36% a 76% para 5% a 30%; pé apoiado que escorrega de 8% a 12% para
+6% a 8% dos quadros. Os passinhos que sobram são da finta e do balanço, quando o desenho do palco tem as pernas. Sobra também um vai e
+volta de 1 a 2 cm no joelho, de 0,5 a 1,1 vez por segundo, quase sempre na perna de apoio enquanto o outro pé está
+no ar (`--tremidas` na sonda); a origem não foi achada.
+O ritmo da guarda de cada atleta (`style.speed`) também foi contido no `OwnStyle.pace`: valia de 0,72 a 1,35 e
+agora de 0,86 a 1,14, porque ele acelera a passada gravada.
+
 ### Prova
 
 `tools/defeitos_probe.gd` roda lutas inteiras do motor na vista 3D e conta, por minuto e por situação: salto, joelho ao
