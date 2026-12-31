@@ -4,7 +4,7 @@ Atualizada em 30/12/2026 (Brasília). Leia este arquivo primeiro. O histórico p
 
 ## Reforma do combate sobre a 4.43.0 (31/12/2026, em obra)
 
-Ramo `claude/project-thread-54vgoq`. O que já entrou, o que está quebrado e o próximo passo: [COMBATE_REALISTA.md](COMBATE_REALISTA.md). **Não juntar à `main` antes de as provas listadas lá passarem.**
+Ramo `claude/project-thread-54vgoq`. O que já entrou, o que está quebrado e o próximo passo: [COMBATE_REALISTA.md](COMBATE_REALISTA.md); o pedido na íntegra: [COMBATE_REALISTA_PEDIDO.md](COMBATE_REALISTA_PEDIDO.md). **Não juntar à `main` antes de as provas listadas lá passarem.**
 
 ## Frente do boxe, das entradas e da apresentação (31/12/2026)
 
