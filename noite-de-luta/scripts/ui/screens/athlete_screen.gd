@@ -419,8 +419,17 @@ func _offers(left: VBoxContainer, right: VBoxContainer) -> void:
 		box.add_child(UIKit.label(OfferRead.selection_reason(_w,o),"Small",true))
 		var why := Matchmaker.offer_reason(_w,o)
 		if why == "":
+			# 4.30: bolsa, bônus e chance em números grandes, como na proposta do empresário.
+			var tiles := UIKit.hbox(0)
+			tiles.add_child(UIKit.stat_tile(Fmt.money(float(o["show"])), "Para lutar"))
+			tiles.add_child(UIKit.stat_tile(Fmt.money(float(o["win"])), "Bônus de vitória", UIColors.GREEN))
 			for row: Array in OfferRead.rows(_w,o):
-				box.add_child(UIKit.kv(row[0],row[1],UIColors.ink(row[2])))
+				if String(row[0]) == "Chance pelas apostas":
+					tiles.add_child(UIKit.stat_tile(String(row[1]), "Chance", row[2]))
+			box.add_child(tiles)
+			for row: Array in OfferRead.rows(_w,o):
+				if String(row[0]) not in ["Chance pelas apostas", "Bolsa"]:
+					box.add_child(UIKit.kv(row[0],row[1],UIColors.ink(row[2])))
 		box.add_child(UIKit.label("Prazo até %s" % GameWorld.week_short(int(o.expires)),"Small"))
 		if why.is_empty():
 			OfferPreview.append_to(box, _w, o)

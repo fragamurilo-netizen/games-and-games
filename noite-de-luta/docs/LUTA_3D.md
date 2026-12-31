@@ -259,7 +259,7 @@ Pedido do dono: "realismo, ritmo das lutas, fluxo, golpes e animações realista
 - Medido com M77, sem e com: golpe 11,7 e 4,4; clinch 13,1 e 5,0; queda 13,4 e 6,9; finalização 12,3 e 8,8.
 - Custo por quadro em computador: de 1 a 5 ms a mais, conforme o lance. Não foi medido em celular.
 
-## A pose fica inteira (a partir da 4.27)
+## A pose fica inteira (a partir da 4.31)
 
 `steady_3d.gd` é o último passo da pose de cada atleta. `FightView3D._steady_bodies` chama depois de `_pose_fighter` e
 antes de `_part_bodies`, porque a separação dos corpos conserva o comprimento que os ossos tiverem. Ele lê os 17 pontos
@@ -330,7 +330,7 @@ O que ficou:
 - **Cotoveladas do clinch**: no contato o cotovelo anda 30 cm num quadro. É a coreografia do palco, e o passo não mexe
   no membro que bate na hora do contato.
 - **Reprise do nocaute em câmera lenta**: as pernas de quem venceu alternam entre duas poses a cada quadro por uns
-  décimos de segundo (jiu-jítsu x kickboxing, semente 25, tela 373,98 a 374,18). Já acontecia antes da 4.27 e a causa
+  décimos de segundo (jiu-jítsu x kickboxing, semente 25, tela 373,98 a 374,18). Já acontecia antes da 4.31 e a causa
   não foi achada.
 - De joelhos, o tornozelo fica rente à lona e o pé passa um pouco da linha da canela.
 

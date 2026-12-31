@@ -415,6 +415,22 @@ static func gap(px: int) -> Control:
 ## Lista comprida montada aos poucos: as primeiras linhas na hora e o resto em blocos nos
 ## quadros seguintes. A tela abre logo e a rolagem já funciona enquanto o fim da lista chega.
 ## `make` recebe o índice e devolve a linha.
+## Caixa de lista que vira grade em tela larga (PC e tablet): uma coluna no celular, `max_cols`
+## quando o conteúdo tem largura para isso. As linhas entram na ordem de leitura e esticam sozinhas.
+static func list_box(width: float, sep: int, max_cols: int = 2) -> Container:
+	var cols := UILayout.columns_for(width, max_cols)
+	if cols <= 1:
+		return vbox(sep)
+	var grid := GridContainer.new()
+	grid.columns = cols
+	grid.add_theme_constant_override(&"h_separation", maxi(sep, UITokens.S2))
+	grid.add_theme_constant_override(&"v_separation", sep)
+	grid.child_entered_tree.connect(func(n: Node):
+		if n is Control:
+			(n as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL)
+	return grid
+
+
 static func fill_rows(parent: Node, count: int, make: Callable, first: int = 12, chunk: int = 8) -> void:
 	for i in mini(count, first):
 		parent.add_child(make.call(i))

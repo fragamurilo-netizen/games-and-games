@@ -72,7 +72,7 @@ func refresh() -> void:
 	c.add_child(UIKit.section_header("%s · %d" % [I18n.t({"nomes": "Principais nomes", "promessas": "Promessas até 25 anos", "livres": "Já dá para fazer proposta"}.get(_tab, "Elenco completo")), shown]))
 	var page := RosterPage.new()
 	c.add_child(page)
-	page.start(scroll(), UIKit.vbox(UITokens.S1), shown, func(box: Container, i: int): box.add_child(_row(w, list[i])))
+	page.start(scroll(), UIKit.list_box(content_width(), UITokens.S1), shown, func(box: Container, i: int): box.add_child(_row(w, list[i])))
 
 
 ## Sem organização escolhida, os três maiores nomes de cada uma.
@@ -86,7 +86,7 @@ func _by_org(w: GameWorld, c: VBoxContainer, codes: Array, all: Dictionary) -> v
 			list = list.filter(func(f: Fighter) -> bool: return f.division == _div)
 		if not list.is_empty():
 			ready.append([code, list])
-	page.start(scroll(), UIKit.vbox(UITokens.S2), ready.size(), func(box: Container, i: int):
+	page.start(scroll(), UIKit.list_box(content_width(), UITokens.S2), ready.size(), func(box: Container, i: int):
 		var code := String(ready[i][0])
 		var card := UIKit.card("Card", UITokens.S1)
 		card.add_child(UIKit.section_header(OrgWatch.name_of(w, code), I18n.t("Elenco · %d") % (all[code] as Array).size(), func():

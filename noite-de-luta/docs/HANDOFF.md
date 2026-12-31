@@ -6,9 +6,9 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
-## Rodada 256 de 31/12/2026 — CagePulse MMA 4.27.0 (versionCode 290) — Pose inteira na luta 3D e passo que sai da lona
+## Rodada 260 de 31/12/2026 — CagePulse MMA 4.31.0 (versionCode 294) — Pose inteira na luta 3D e passo que sai da lona
 
-Pedido do dono: "Corrija bugs de teleportes, pés contrários e quebras de quadril. Melhore o foot planting", estudando antes de implementar, para a versão pessoal e a da loja. Como funciona, medidas e o que ficou: [LUTA_3D.md](LUTA_3D.md), seção "A pose fica inteira". A 4.26.0 é a da interface.
+Pedido do dono: "Corrija bugs de teleportes, pés contrários e quebras de quadril. Melhore o foot planting", estudando antes de implementar, para a versão pessoal e a da loja. Como funciona, medidas e o que ficou: [LUTA_3D.md](LUTA_3D.md), seção "A pose fica inteira".
 
 - **Estudo.** `tools/defeitos_probe.gd` roda lutas inteiras na vista 3D e conta os defeitos que o olho pega. Na 4.25, em 52 minutos de luta, havia por minuto 5,5 saltos de um quadro, 675 quadros de pé virado além do tornozelo (quase tudo no chão), 116 de osso esticado, 5,4 estalos da bacia e 2,4 de cintura quebrada.
 - **Passo que firma a pose** (`scripts/ui/fight2d/steady_3d.gd`): roda depois da pose de cada atleta e antes da separação dos corpos. Tira o salto de um quadro, freia o giro da bacia e do peito, limita a torção da cintura, devolve o comprimento dos ossos, corrige joelho ao contrário e pé virado, e não deixa mão, cotovelo, joelho e pé entrarem na lona. Depois dele: 1,9 saltos, 5,4 de pé virado, 0,8 de osso esticado, 0,3 estalos e 0,1 de cintura quebrada por minuto.
@@ -18,6 +18,22 @@ Pedido do dono: "Corrija bugs de teleportes, pés contrários e quebras de quadr
 - **Sondas.** `quadril_probe.gd` mede o joelho da guarda na perna apoiada. `luta3d_filme.gd` atravessa o fim do round. `CAGEPULSE_SEM_FIRMAR=1` desliga o passo.
 - **Ficou:** joelho ao contrário por alguns quadros nas quedas (vem do `apart_3d.gd`), cotovelo rápido demais nas cotoveladas do clinch, e as pernas do vencedor tremendo na câmera lenta da reprise do nocaute, que já existia. Impacto dos golpes, andamento das lutas, clinch, finalização e os comandos não mudaram nesta versão.
 - Provas: as 26 sondas de luta da verificação, `defeitos_probe.gd`, `pes_probe.gd`, `check_scripts`. Vale igual para celular e PC. **Sem teste em aparelho**: só computador, com vídeo por software.
+## Rodada 259 de 31/12/2026 — CagePulse MMA 4.30.0 (versionCode 293) — Passe tela a tela: metas, proposta, recusa que confirma e listas em grade no PC
+
+Segunda leva da frente de interface, sobre a 4.26.0. Os números 4.27.0 a 4.29.0 são das frentes da luta, dos gráficos e dos estilos; se esta entrar antes delas, quem vier depois refaz só as linhas de versão. O inventário das 93 telas, com o que mudou em cada versão e o que falta, está em [INTERFACE_TELAS.md](INTERFACE_TELAS.md).
+
+- **Temporada** (`SeasonKit._goal_card`, `GoalRing`). Cada meta tinha quatro linhas de texto sob o título. Agora o anel mostra o andamento (vira o visto quando fecha), o "2 de 4" vem em número grande, o prêmio em selos e a explicação em uma linha que abre no toque. A noite de gala usa o mesmo cartão. O cartão curto do Início não mudou.
+- **Proposta de luta** (`offer_screen.gd`). A bolsa ficava três cartões abaixo do confronto. Bolsa, bônus de vitória e chance pelas apostas vêm em números grandes logo sob os nomes; lugar no card, rounds, camp, fuso e fama viraram selos no lugar de três frases. O cartão "Bolsa" ficou só com a parte da academia e o prazo. Na carreira de atleta, `athlete_screen._offers` ganhou os mesmos três números.
+- **Recusar pede confirmação.** Na tela da proposta e nos botões "Recusar" e "Recusar todas" da caixa de entrada (`InboxKit.buttons`). Um toque errado tirava a luta da mesa sem volta. Em Caminhos de luta também ("Recusar todas"); o `booking_scope_ui_runner` dá o segundo toque.
+- **Contrato de TV** (`tv_screen._current`). O que a TV paga por Fight Night e por evento numerado e as semanas que restam em números grandes; pay-per-view, bônus de audiência e meta em selos.
+- **Listas em grade na tela larga** (`UIKit.list_box`). Devolve um `VBoxContainer` no celular e um `GridContainer` de duas colunas quando `UILayout.columns_for` deixa. Mercado e Elencos usam; no PC o Mercado mostrava três nomes por vez. `progressive_roster.gd` já sabia encher grade.
+- **Espera dos elencos** nos modos de exibição com a barra de tempo (`busy(..., "elencos")`, 6 s na primeira vez).
+- **Telas que quebravam sem parâmetro.** `challenge`, `offer_set` e `venue` liam `params["..."]` direto; abertas sem o alvo davam erro de script e tela vazia. Agora caem no aviso que já existia.
+- **Traduções** dos textos novos nos seis idiomas (`data/i18n/*.json`), inclusive "+%d de reputação", "+%d de apoio", "+%d de prestígio" e "+%d de confiança", que antes apareciam em português dentro da frase traduzida.
+- **Fotos de todas as telas** (`tools/todas_telas_runner.gd`): menu, empresário, presidente e atleta; `--telas=` fotografa só as escolhidas e `--pc` roda no modo computador.
+- **Provas.** `check_scripts` 1273 sem erro; `toques`, `menus-navegacao`, `interface-426`, `mesmo-rosto` e `offer_preview_runner` sem falha; fotos de antes e depois no celular e no PC.
+- **Não testado:** celular de verdade, APK e versão de Windows exportada. Tablet só pelo mesmo caminho de largura do PC.
+
 ## Rodada 255 de 31/12/2026 — CagePulse MMA 4.26.0 (versionCode 289) — Entrada sem imagem parada, esperas com aviso e Opções em abas
 
 Pedido do dono: "Melhore a entrada no jogo pra não parecer que travou", "Otimize carregamento do jogo e corrija bugs" e "Melhore de forma substancial UI/UX/Interface/Design e qualidade de vida de TODO o jogo", estudando antes de implementar, para a versão pessoal e a da loja. Sobre a 4.25.0 (PR #361). Esta frente não mexe em `scripts/ui/fight2d/`, em `fight_screen.gd` nem no `audio_manager.gd`.

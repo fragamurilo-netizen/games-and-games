@@ -104,11 +104,95 @@ class GoalMark extends Control:
 
 ## Linha de uma meta: marca, título, andamento em texto e barra. `detailed` acrescenta a
 ## explicação e a recompensa.
-static func goal_row(w: GameWorld, g: Dictionary, detailed: bool = false, intro: bool = false) -> Control:
-	var p := Season.progress(w, g)
+## Anel da meta na tela da Temporada: enche com o andamento e vira o visto quando a meta fecha.
+class GoalRing extends Control:
+	var ok := false
+	var soft := false
+	var frac := 0.0:
+		set(v):
+			frac = v
+			queue_redraw()
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(56, 56)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+
+	func _draw() -> void:
+		var c := size * 0.5
+		var r := minf(size.x, size.y) * 0.5 - 4.0
+		draw_arc(c, r, 0.0, TAU, 48, UIColors.LINE, 5.0, true)
+		var col := UIColors.GREEN if ok else UIColors.GOLD
+		if soft:
+			col = Color(UIColors.GREEN, 0.6)
+		var part := clampf(frac, 0.0, 1.0)
+		if part > 0.004:
+			draw_arc(c, r, -PI * 0.5, -PI * 0.5 + TAU * part, 48, col, 5.0, true)
+		if ok:
+			var k := r * 0.42
+			draw_polyline(PackedVector2Array([c + Vector2(-k, 0.0), c + Vector2(-k * 0.25, k * 0.7), c + Vector2(k, -k * 0.7)]), col, 3.5, true)
+		else:
+			var font := get_theme_default_font()
+			var text := "%d%%" % int(round(part * 100.0))
+			var px := 15
+			var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+			draw_string(font, c + Vector2(-w * 0.5, px * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, UIColors.MUTED)
+
+
+## Meta na tela da Temporada (4.30): o anel diz quanto falta, o número grande diz onde está e o
+## prêmio vem em selos. A explicação fica em uma linha; o toque abre o texto inteiro.
+static func _goal_card(w: GameWorld, g: Dictionary, p: Dictionary, intro: bool) -> Control:
 	var ok := bool(p["ok"])
 	var final := bool(p["final"])
-	var hold := bool(p["hold"])
+	var h := UIKit.hbox(UITokens.S2)
+	var ring := GoalRing.new()
+	ring.ok = ok
+	ring.soft = ok and not final
+	if intro:
+		Anim.grow(ring, "frac", float(p["frac"]), 0.6, 0.15)
+	else:
+		ring.frac = float(p["frac"])
+	h.add_child(ring)
+	var v := UIKit.vbox(6)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var top := UIKit.hbox(8)
+	var t := UIKit.label(String(g["t"]), "H3", true)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(t)
+	var text := String(p["text"])
+	# Andamento curto ("2 de 4") vira o número grande; o comprido (dinheiro) fica em uma linha.
+	var big := text.length() <= 10
+	var st := UIKit.label(text, "H2" if big else "Small")
+	if ok:
+		st.add_theme_color_override(&"font_color", UIColors.GREEN)
+	v.add_child(top)
+	if big:
+		st.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		top.add_child(st)
+	else:
+		v.add_child(st)
+	var chips := UIKit.flow(6)
+	if final:
+		chips.add_child(UIKit.pill("Cumprida %s" % w.weeks_from_now(int(g["done"])), UIColors.GREEN, 17))
+	elif bool(p["hold"]):
+		chips.add_child(UIKit.pill("Fecha no fim do ano", UIColors.MUTED, 17))
+	for part: String in Season.reward_text(w, g).split(", "):
+		chips.add_child(UIKit.pill(part, UIColors.GREEN if final else UIColors.MUTED, 17))
+	v.add_child(chips)
+	var x := UIKit.label(String(g["x"]), "Small", true)
+	x.max_lines_visible = 1
+	x.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(x)
+	h.add_child(v)
+	return UIKit.tap_row(h, func(): x.max_lines_visible = -1 if x.max_lines_visible == 1 else 1, "RowPanel")
+
+
+static func goal_row(w: GameWorld, g: Dictionary, detailed: bool = false, intro: bool = false) -> Control:
+	var p := Season.progress(w, g)
+	if detailed:
+		return _goal_card(w, g, p, intro)
+	var ok := bool(p["ok"])
+	var final := bool(p["final"])
 	var h := UIKit.hbox(UITokens.S2)
 	var mark := GoalMark.new()
 	mark.ok = ok
@@ -117,21 +201,19 @@ static func goal_row(w: GameWorld, g: Dictionary, detailed: bool = false, intro:
 	var v := UIKit.vbox(4)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var top := UIKit.hbox(8)
-	var t := UIKit.label(String(g["t"]), "H3" if detailed else "", detailed)
+	var t := UIKit.label(String(g["t"]))
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if not detailed:
-		t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	top.add_child(t)
-	if not detailed:
-		# Andamento curto: texto comprido (dinheiro) vira porcentagem.
-		var short := String(p["text"])
-		if short.length() > 16:
-			short = "%d%%" % int(round(float(p["frac"]) * 100.0))
-		var st := UIKit.label("Cumprida" if final else short, "Caps")
-		if ok:
-			st.add_theme_color_override(&"font_color", UIColors.GREEN)
-		st.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		top.add_child(st)
+	# Andamento curto: texto comprido (dinheiro) vira porcentagem.
+	var short := String(p["text"])
+	if short.length() > 16:
+		short = "%d%%" % int(round(float(p["frac"]) * 100.0))
+	var st := UIKit.label("Cumprida" if final else short, "Caps")
+	if ok:
+		st.add_theme_color_override(&"font_color", UIColors.GREEN)
+	st.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(st)
 	v.add_child(top)
 	var bar := UIKit.bar(0.0, 1.0, UIColors.GREEN if ok else UIColors.GOLD, 6)
 	if intro:
@@ -139,23 +221,6 @@ static func goal_row(w: GameWorld, g: Dictionary, detailed: bool = false, intro:
 	else:
 		bar.value = float(p["frac"])
 	v.add_child(bar)
-	if detailed:
-		var st2 := UIKit.label(String(p["text"]), "Small")
-		if ok:
-			st2.add_theme_color_override(&"font_color", UIColors.GREEN)
-		v.add_child(st2)
-		v.add_child(UIKit.label(String(g["x"]), "Small", true))
-		var note := ""
-		if final:
-			note = "Cumprida %s. Recebido: %s." % [w.weeks_from_now(int(g["done"])), Season.reward_text(w, g)]
-		elif hold:
-			note = "Fecha no fim do ano. Prêmio: %s." % Season.reward_text(w, g)
-		else:
-			note = "Prêmio: %s." % Season.reward_text(w, g)
-		var nl := UIKit.label(note, "Caps", true)
-		if final:
-			nl.add_theme_color_override(&"font_color", UIColors.GREEN)
-		v.add_child(nl)
 	h.add_child(v)
 	return h
 

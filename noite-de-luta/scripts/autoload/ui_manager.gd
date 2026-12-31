@@ -1237,7 +1237,7 @@ var _busy_key := ""
 var _busy_at := 0
 ## Quanto cada espera levou da última vez (ms), por chave. Arquivo à parte das opções.
 const WAIT_MEMO := "user://esperas.cfg"
-const WAIT_DEFAULT := {"criar": 22000.0, "abrir": 1500.0}
+const WAIT_DEFAULT := {"criar": 22000.0, "abrir": 1500.0, "elencos": 6000.0}
 
 
 func _wait_expect(key: String) -> float:
