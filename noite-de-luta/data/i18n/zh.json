@@ -3829,6 +3829,8 @@
 	"Encurta as transições entre as telas e pula a abertura do jogo.": "缩短界面切换动画，并跳过游戏开场。",
 	"Luz e câmera de cinema na luta": "格斗时使用电影级灯光和镜头",
 	"Desligado, a luta fica mais leve em celulares mais simples.": "关闭后，格斗画面在较低端手机上运行更轻快。",
+	"Sombras dos lutadores na lona": "选手在擂台上的阴影",
+	"Sombra do corpo no nível Desempenho e sombras cruzadas nos outros. Vale a partir da próxima luta.": "性能档显示身体阴影，其他档显示交叉阴影。从下一场比赛起生效。",
 	"Sobre": "关于",
 	"Créditos e licenças": "制作人员与许可证",
 	"CagePulse MMA, versão %s": "格斗之夜，版本%s",

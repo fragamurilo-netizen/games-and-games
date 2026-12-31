@@ -190,6 +190,8 @@ func refresh() -> void:
 		screen.add_child(UIKit.label("Encurta as transições entre as telas e pula a abertura do jogo.", "Meta", true))
 		screen.add_child(_toggle("Luz e câmera de cinema na luta", AppSettings.cinema, func(on: bool): AppSettings.cinema = on))
 		screen.add_child(UIKit.label("Desligado, a luta fica mais leve em celulares mais simples.", "Meta", true))
+		screen.add_child(_toggle("Sombras dos lutadores na lona", AppSettings.mat_shadows, func(on: bool): AppSettings.mat_shadows = on))
+		screen.add_child(UIKit.label("Sombra do corpo no nível Desempenho e sombras cruzadas nos outros. Vale a partir da próxima luta.", "Meta", true))
 		screen.add_child(_toggle("Painel de medição", AppSettings.perf_panel, func(on: bool):
 			AppSettings.perf_panel = on
 			PerfPanel.sync(self)))

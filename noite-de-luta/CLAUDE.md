@@ -80,6 +80,13 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 4.36.0 (código 299)
+
+Rodada 265 do HANDOFF. Sombras dos lutadores na lona em todos os níveis do GL (`canvas_shadows.gd`, `setup(full, level)`):
+sombra do corpo no Desempenho, sombras cruzadas das lâmpadas laterais no Equilibrado. Chave em Opções
+(`AppSettings.mat_shadows`); desligada, a imagem é a da 4.35.0. Meça custo com `tools/arena_fps_probe.gd` e lembre que
+a pasta de usuário muda a luta nas ferramentas: use um `XDG_DATA_HOME` novo a cada medida.
+
 ## O que entrou na 4.35.0 (código 298)
 
 Rodada 264 do HANDOFF. A exportação do PC abre no Forward+ (`rendering_method.cage_pc`) e a luta 3D ganha refletores

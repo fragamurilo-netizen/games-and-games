@@ -6,6 +6,18 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 265 de 31/12/2026 — CagePulse MMA 4.36.0 (versionCode 299) — Sombras dos lutadores na lona no celular
+
+Segunda leva da frente de gráficos, sobre a 4.35.0. A 4.35.0 só mudou o PC; o pedido "Deixe os gráficos mais próximos da vida real" vale também para o jogo no celular, na versão pessoal e na da loja. Daqui entrou o que cabe no GL Compatibility sem custo que se meça.
+
+- **O que faltava.** No nível Desempenho (aparelho com até 4 núcleos ou pouca memória) não há mapa de sombra, e os lutadores não tinham sombra nenhuma na lona: pareciam flutuar. No Equilibrado (o nível automático dos outros celulares) havia uma sombra só, a do painel.
+- **Sombras da lona** (`canvas_shadows.gd`, `setup(full, level)`). As projeções em cápsula que já existiam no Alto passam a valer em todos os níveis: no Desempenho o painel desenha sozinho a sombra do corpo (`_key_gain` 1,8), mais o contato; no Equilibrado as duas lâmpadas laterais da treliça cruzam as sombras com a do mapa; no Alto e no Ultra do GL entra a segunda lâmpada lateral. É uma chamada de desenho por atleta, sem luz nova e sem mapa de sombra novo. No PC com imagem avançada nada muda (lá os refletores fazem a sombra de verdade).
+- **Chave em Opções** ("Sombras dos lutadores na lona", `AppSettings.mat_shadows`, `jogo/sombras_lona`), ligada por padrão. Desligada, a imagem é idêntica à da 4.35.0 (conferido ponto a ponto, 12 tomadas nos níveis Desempenho e Equilibrado). Textos nos seis idiomas.
+- **Custo medido na nuvem** (`tools/arena_fps_probe.gd`, 390 × 844, sem placa de vídeo): Desempenho, 2 chamadas de desenho e 86 triângulos a mais, 76,9 ms para 78,8 ms por quadro (dentro do ruído da medida); Equilibrado, nenhuma chamada a mais, 108 triângulos, tempo igual. O número em ms é de renderizador por software e não vale como quadros por segundo de aparelho.
+- **O que não coube.** Oclusão de tela, espalhamento na pele e refletores com sombra própria não existem no GL Compatibility. A plateia do celular já tinha a luz da jaula nas primeiras filas (`spill` em `stands_3d.gdshader`); não mexi.
+- **Provas.** `check_scripts` sem erro; `luz-da-arena`, `luz-da-luta` e `perfis-graficos` sem falha; fotos de antes e depois nos dois níveis.
+- **Não testado:** celular de verdade (quadros por segundo, aquecimento, bateria) e a sombra em movimento num aparelho. Sem APK.
+
 ## Rodada 264 de 31/12/2026 — CagePulse MMA 4.35.0 (versionCode 298) — Imagem avançada da luta no PC (Forward+)
 
 Pedido do dono: "Deixe os gráficos mais próximos da vida real", estudando antes de implementar, e depois "CagePulse PC aumento substancial gráfico no 3d nível AAA". Sobre a 4.34.0 (a main já tinha a 4.31.0 da luta e a 4.34.0 da interface). Explicação completa, tabela do que muda e armadilhas medidas: [IMAGEM_PC.md](IMAGEM_PC.md).
