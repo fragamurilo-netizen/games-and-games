@@ -281,17 +281,19 @@ static func solve(figs: Array, amount: float, trunk: bool, dt: float, tick: int,
 		for s in pair:
 			for n in [8, 9, 12, 13]:
 				s.give[n] = smoothstep(0.0, 1.0, (s.give[n] - 0.12) / 0.88)
-	if trunk:
+	# Com a pose do chão inteira a conta não vale nada (`amount` zero): só a correção antiga ainda sai aos poucos.
+	var works := amount > 0.0
+	if trunk and works:
 		for n in 3:
 			if not _trunks(pair[0], pair[1]):
 				break
 	var touches := 0
 	var warm := false
-	if trunk:
+	if trunk and works:
 		for i in 2:
 			warm = _resume(pair[i]) or warm
 	var links: Array[Vector4i] = []
-	for n in PASSES:
+	for n in (PASSES if works else 0):
 		var found := 0
 		if warm and n < PASSES - 3:
 			for i in 2:
@@ -430,6 +432,10 @@ static func _ease(s: Fighter3, amount: float, trunk: bool, dt: float, tick: int)
 		for n in by.size():
 			by[n] = had[n] + (by[n] - had[n]).limit_length(most)
 			left = maxf(left, by[n].length())
+	if amount <= 0.0 and left <= 0.0 and bool(s.f.get("locked", false)):
+		s.f.parting = {"tick": tick, "by": by, "shift": s.shift}
+		s.moved = false
+		return
 	for n in by.size():
 		s.at[n] = s.was[n] + by[n]
 	for part in 4:
