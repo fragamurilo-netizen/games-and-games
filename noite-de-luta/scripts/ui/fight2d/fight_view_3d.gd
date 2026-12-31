@@ -1147,6 +1147,9 @@ const LooseBody := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
 const Apart := preload("res://scripts/ui/fight2d/apart_3d.gd")
 const Rise := preload("res://scripts/ui/fight2d/rise_3d.gd")
 const Mat := preload("res://scripts/ui/fight2d/mat_3d.gd")
+## O mais que o punho fecha para a palma deitar nas costas do outro, em radianos.
+const WRIST_CURL := 0.95
+const Clinch := preload("res://scripts/ui/fight2d/clinch_3d.gd")
 const Kick := preload("res://scripts/ui/fight2d/kick_layer_3d.gd")
 const Steady := preload("res://scripts/ui/fight2d/steady_3d.gd")
 var _inertia := HitInertia.new()
@@ -2113,6 +2116,9 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 	elif i == 1 - brain._winner and not AppSettings.reduce_motion and not r.boxing:
 		goal = _stay(f, i, goal, u)
 	var plain := goal
+	var tied := _tie.weight > 0.0 and not (_tie.shown[i] as PackedVector3Array).is_empty()
+	if tied:
+		goal = _tie.over(i, goal)
 	goal = _floor.over(i, goal)
 	var fall := clampf(float(r.pose.get("fall_mix", 0.0)), 0.0, 1.0) if not AppSettings.reduce_motion else 0.0
 	if fall > 0.02:
@@ -2147,11 +2153,26 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 				goal = Mat.brake(seen[0], goal, _dt, u, _floor.quick(i))
 			out = {"points": goal, "roll": 0.0, "gaze": _floor.gaze[i] * w, "spine": [(line[0] as Vector3).lerp(held[0], w), (line[1] as Vector3).lerp(held[1], w)],
 				"palms": Vector3(_floor.open[i].x, _floor.open[i].y, w), "touch": _floor.touch(i)}
+			if tied and _floor.weight <= 0.0:
+				out = _tied(f, i, goal, u, line)
+		elif out.is_empty() and tied:
+			out = _tied(f, i, goal, u, line)
 	_free[i] = out
 	var shown: PackedVector3Array = out.points if not out.is_empty() else goal
 	var last: Array = f.get("spots", [])
 	f.spots = [shown, last[0] if last.size() == 3 and int(last[2]) == _tick - 1 else shown, _tick]
 	return out
+
+
+## O clinch em volume (`clinch_3d.gd`), misturado com a pose da transmissão na entrada e na saída.
+func _tied(f: Dictionary, i: int, goal: PackedVector3Array, u: float, line: Array) -> Dictionary:
+	var w := smoothstep(0.0, 1.0, _tie.weight)
+	var held: Array = _tie.spine[i]
+	var seen: Array = f.get("spots", [])
+	if _tie.weight < 1.0 and seen.size() == 3 and int(seen[2]) == _tick - 1:
+		goal = Mat.brake(seen[0], goal, _dt, u, _tie.quick(i))
+	return {"points": goal, "roll": 0.0, "gaze": _tie.gaze[i] * w, "spine": [(line[0] as Vector3).lerp(held[0], w), (line[1] as Vector3).lerp(held[1], w)],
+		"palms": Vector3(_tie.open[i].x, _tie.open[i].y, w), "touch": _tie.touch(i)}
 
 
 ## Quem estava de costas na lona e volta a ficar em pé sobe com o movimento gravado (`rise_3d.gd`).
@@ -2294,7 +2315,7 @@ func _lay(f: Dictionary, r: Rig2D, loose: Dictionary, u: float) -> void:
 				back = back.lerp(skin.normalized(), held).slide(gd).normalized()
 				# A mão que agarra continua fechada.
 				open = maxf(open, 0.9 * held * smoothstep(0.18, 0.36, open))
-				flex = lerpf(flex, clampf(asin(clampf(gd.dot(skin.normalized()), -1.0, 1.0)), -1.25, 0.35), held)
+				flex = lerpf(flex, clampf(asin(clampf(gd.dot(skin.normalized()), -1.0, 1.0)), -1.25, WRIST_CURL), held)
 			body.pose_hand(s, (was[0] as Vector3).normalized().lerp(back, palms.z), lerpf(was[1], open, palms.z), lerpf(was[2], flex, palms.z))
 		elif loose.has("gaze"):
 			# Quem levanta fecha a mão de novo quando chega à guarda.
@@ -2676,6 +2697,10 @@ func _stage_cast() -> void:
 		_floor.step(brain, _figs)
 	elif live:
 		_floor.clear()
+	if live and paired:
+		_tie.step(brain, _figs)
+	elif live:
+		_tie.clear()
 	var contacts := _pair_targets() if paired else []
 	var first := StrikeContact.prepare(contacts)
 	for slot in _figs.size():
@@ -2898,6 +2923,7 @@ const WINNER_RISE_S := 1.9
 var _rest: Array = [[], []]
 var _free: Array = [{}, {}]
 var _floor := Mat.new()
+var _tie := Clinch.new()
 var _twirl: Array = [Vector2.ZERO, Vector2.ZERO]
 var _tick := 0
 var _shot := "aberto"

@@ -2,6 +2,10 @@
 
 Atualizada em 30/12/2026 (Brasília). Leia este arquivo primeiro. O histórico por versão está no [HANDOFF.md](HANDOFF.md), os rostos novos em [ROSTOS_4_22_0.md](ROSTOS_4_22_0.md) e as regras em [../AGENTS.md](../AGENTS.md).
 
+## Reforma do combate sobre a 4.43.0 (31/12/2026, em obra)
+
+Ramo `claude/project-thread-54vgoq`. O que já entrou, o que está quebrado e o próximo passo: [COMBATE_REALISTA.md](COMBATE_REALISTA.md). **Não juntar à `main` antes de as provas listadas lá passarem.**
+
 ## Frente do boxe, das entradas e da apresentação (31/12/2026)
 
 Versão **4.41.0, código 304**, ramo `claude/cagepulse-noite-de-boxe`, rodada 270 do [HANDOFF.md](HANDOFF.md). A entrada de qualquer luta 3D termina dentro do ringue ou do octógono, e a luta de boxe ganhou entrada, locutor, anúncio do vencedor, cinturão e entrevista. Como funciona e o que não foi testado: [NOITE_DE_BOXE.md](NOITE_DE_BOXE.md). Na mesma versão, o boxe ganhou quatro cinturões por categoria, unificação, prazo das entidades, exibição valendo cinturão e torneio (ver [BOXE.md](BOXE.md)). Próximo passo desta frente: perguntar ao dono se ele quer o boxe jogado no controle; mudar de categoria e exibição entre categorias também ficaram de fora.

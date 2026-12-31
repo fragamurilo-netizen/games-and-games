@@ -2,6 +2,10 @@
 
 **Vai continuar o trabalho agora? Comece pela [PASSAGEM.md](PASSAGEM.md):** estado da 4.23, pendências e próximo passo.
 
+## Em aberto — Reforma do combate (corpo em pé, clinch, chão, golpes)
+
+Sobre a 4.43.0, no ramo `claude/project-thread-54vgoq`: [COMBATE_REALISTA.md](COMBATE_REALISTA.md). A versão ainda não subiu.
+
 ## Em aberto — Luta rápida, Competição, Noite e Arcade
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
