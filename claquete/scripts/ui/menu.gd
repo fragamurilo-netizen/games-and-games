@@ -1,12 +1,12 @@
 extends Control
-## A porta do jogo: o estúdio à noite com o letreiro, a estante das carreiras guardadas e as cinco etapas de uma carreira nova,
-## cada uma no seu cenário (camarim, mapa, sala de reunião, cinema e portão).
+## A porta do jogo: o estúdio à noite com o letreiro, a estante das carreiras guardadas e as seis etapas de uma carreira nova,
+## cada uma no seu cenário (camarim, mapa, sala de contrato, mesa da diretoria, cinema e portão).
 
-const FIM := 5
+const FIM := 6
 const PLACA := Rect2(566, 204, 788, 128)            ## a placa vazia do portão
 ## [nome, cenário, pergunta da etapa]
-const ETAPAS := [["Quem sou", "espelho", "Quem vai assinar os seus filmes?"], ["A sede", "mapa", "Em que cidade e em que ano a história começa?"], ["A empresa", "contrato", "Com que dinheiro, com que tamanho e com que regras?"],
-	["A marca", "projecao", "O que aparece na tela antes de todo filme seu?"], ["A estreia", "portao", "Confira tudo e abra as portas."]]
+const ETAPAS := [["Quem sou", "espelho", "Quem vai assinar os seus filmes?"], ["A sede", "mapa", "Em que cidade e em que ano a história começa?"], ["A empresa", "contrato", "Com que dinheiro e com que tamanho?"],
+	["As regras", "diretoria", "Que sessão vai ser: tranquila, justa ou sem rede?"], ["A marca", "projecao", "O que aparece na tela antes de todo filme seu?"], ["A estreia", "portao", "Confira tudo e abra as portas."]]
 const VAGAS := [["auto", "Automática", "A carreira em andamento. O jogo grava aqui sozinho."], ["anterior", "Carreira anterior", "A que estava aberta antes desta."],
 	["manual1", "Arquivo 1", "Cópia que você guardou na pausa."], ["manual2", "Arquivo 2", "Cópia que você guardou na pausa."], ["manual3", "Arquivo 3", "Cópia que você guardou na pausa."]]
 const TEMPO := [["depois", "De onde você voltou"], ["semana", "Semana anterior"], ["copia0", "Começo de trimestre"], ["copia1", "Começo de trimestre"], ["copia2", "Começo de trimestre"], ["copia3", "Começo de trimestre"]]
@@ -19,6 +19,7 @@ var pagina: Control
 var opt := {}
 var onde := {"ano": 2027, "cidade": "la", "iso": "US", "pinos": []}
 var criacao := {"estudio": "Alvorada Pictures", "porte": "medio", "bastidor": 2, "semente": ""}
+var regras := {}           ## as regras da casa, que a etapa 4 ajusta e Mundo.novo recebe em op.regras
 var editor := {}
 var anterior := {}
 var sorteado := false
@@ -58,6 +59,7 @@ func _ready() -> void:
 	resized.connect(_encaixa)
 	_encaixa()
 	opt = Fundador.opcoes()
+	regras = MesaRegras.novas()
 	Vivencia.veste(opt, "cineclube", onde.ano)
 	Marca.vestir(opt)
 	etapa(0)
@@ -121,7 +123,9 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		return
 	elif atual == 0:
 		match e.keycode:
-			KEY_N: _criar()
+			KEY_N: _nova()
+			KEY_A: jogo.campanha()
+			KEY_H, KEY_F1: Manual.abrir(jogo)
 			KEY_R: _exemplo()
 			KEY_S: _sortear_tudo()
 			KEY_L: _estante()
@@ -130,7 +134,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 				if not Mundo.existe(): return
 				_continuar()
 			_: return
-	elif atual > 0 and e.keycode >= KEY_1 and e.keycode <= KEY_5: etapa(e.keycode - KEY_0)
+	elif atual > 0 and e.keycode >= KEY_1 and e.keycode < KEY_1 + FIM: etapa(e.keycode - KEY_0)
 	elif atual > 0 and e.keycode == KEY_PAGEUP: etapa(atual - 1)
 	elif atual > 0 and e.keycode == KEY_PAGEDOWN and atual < FIM: etapa(atual + 1)
 	else: return
@@ -143,8 +147,9 @@ func etapa(n: int) -> void:
 		_inicio()
 		return
 	var dados: Array = ETAPAS[n - 1]
+	opt.regras = regras
 	telao.mostra(dados[1], onde.ano)
-	Ui.destaque = [Color("e0739b"), Color("62b8d9"), Color("d29f50"), Color("e0523f"), Color("f0a95a")][n - 1]
+	Ui.destaque = [Color("e0739b"), Color("62b8d9"), Color("d29f50"), Color("b79af0"), Color("e0523f"), Color("f0a95a")][n - 1]
 	if Ui.cel:
 		MenuCel.etapa(self, n, dados)
 		_local()
@@ -153,7 +158,8 @@ func etapa(n: int) -> void:
 		1: _quem()
 		2: _sede()
 		3: _empresa()
-		4: _marca()
+		4: _regras()
+		5: _marca()
 		_: _estreia()
 	_moldura(n, dados)
 	_local()
@@ -247,10 +253,11 @@ func _inicio() -> void:
 	var guardadas := VAGAS.filter(func(v): return Mundo.existe(v[0])).size()
 	var itens := []
 	if tem: itens.append(["Continuar", "Volta para a carreira em andamento.   C", _continuar])
-	itens.append(["Nova carreira", "Crie a pessoa, a cidade, a empresa e a marca, etapa por etapa.   N", _criar])
-	itens.append(["Sortear um estúdio", "Fundador, cidade, época, nome e logotipo no dado. Dá para trocar tudo antes de assinar.   S", _sortear_tudo])
-	if tem: itens.append(["O Último Rolo", "Los Angeles, 2012. Uma ideia no caderno e três finalistas para entrevistar.   R", _exemplo])
+	var feitas := Campanha.herancas().size()
+	itens.append(["Campanha", ("Sete Latas: sete filmes pela metade, em sete épocas. Cada lata ensina um pedaço do jogo.   A" if feitas == 0 else "Sete Latas: %d de 7 fechadas, %d de 21 estrelas.   A" % [feitas, Campanha.total_estrelas()]), jogo.campanha])
+	itens.append(["Nova carreira", "Crie do zero, sorteie um estúdio ou pegue um começo pronto, com as regras que quiser.   N", _nova])
 	if guardadas: itens.append(["Carregar partida", "%s na estante, com as cópias no tempo.   L" % ("Uma carreira" if guardadas == 1 else "%d carreiras" % guardadas), _estante])
+	itens.append(["Como jogar", "O manual ilustrado: o caminho de um filme, o relógio, o dinheiro e os atalhos.   H", func(): Manual.abrir(jogo)])
 	itens.append(["Opções", "Tela, som, tempo, salvamento e teclas.   O", func(): jogo.opcoes()])
 	itens.append(["Sair", "Fecha o jogo. A carreira já está gravada.", func(): get_tree().quit()])
 	_dica = Ui.sombreia(Ui.fixa(Ui.rot("", 16), Color("f3dcc2")))
@@ -388,10 +395,12 @@ func _ultima_sessao() -> Control:
 ## Quem abre o jogo pela primeira vez encontra uma história pronta para começar.
 func _convite() -> Control:
 	return Ui.no_escuro(func():
-		var d := Marca.completa(CONVITE)
-		var tx := Ui.coluna([Ui.sobretitulo("Primeira vez por aqui?", Ui.AMARELO, 12), Ui.tit("O Último Rolo", 44), Ui.larg(Ui.rot("Los Angeles, 2012. Um estúdio pequeno, uma ideia no caderno e três finalistas para a direção de produção. Bom começo para conhecer a casa.", 16, Ui.CINZA, false, true), 400), Ui.espaco(4), Ui.linha([Ui.bot("Jogar O Último Rolo", _exemplo, true), Ui.espaco()])], 4)
+		var tx := Ui.coluna([Ui.sobretitulo("Primeira vez por aqui?", Ui.AMARELO, 12), Ui.tit("Sete Latas", 44), Ui.larg(Ui.rot("O Cine Aurora fechou e deixou sete filmes pela metade. Cada lata é uma carreira curta, numa época, que ensina um pedaço do jogo. A primeira é um filme inteiro, do roteiro à estreia.", 16, Ui.CINZA, false, true), 420), Ui.espaco(4), Ui.linha([Ui.bot("Começar pela campanha", jogo.campanha, true), Ui.espaco()])], 4)
 		tx.alignment = BoxContainer.ALIGNMENT_CENTER
-		return pelicula(Ui.linha([telinha(d, 300), Ui.cresce(tx)], 22), 780.0))
+		var arte := Gravura.nova("q_latas", 170, 4)
+		arte.custom_minimum_size = Vector2(300, 170)
+		arte.size_flags_vertical = SIZE_SHRINK_CENTER
+		return pelicula(Ui.linha([arte, Ui.cresce(tx)], 22), 800.0))
 
 
 # ---------------------------------------------------------------- estante das carreiras
@@ -561,15 +570,15 @@ func _moldura(n: int, dados: Array) -> void:
 	topo.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
 	local = Ui.rot("", 16, Ui.destaque, true)
 	var dado: Control = null
-	if n < FIM: dado = Ui.bot_ic("dado", _sorteia_etapa.bind(n), ["Outra pessoa, com outro rosto e outro passado", "Outra cidade e outra época", "Outro nome, outro lema e outra linha editorial", "Símbolo, letra, moldura, cores, material e abertura"][n - 1],
-		18, ["Sortear a pessoa", "Sortear cidade e ano", "Sortear a empresa", "Sortear o logotipo"][n - 1])
+	if n < FIM: dado = Ui.bot_ic("dado", _sorteia_etapa.bind(n), ["Outra pessoa, com outro rosto e outro passado", "Outra cidade e outra época", "Outro nome, outro lema e outra linha editorial", "Uma das quatro sessões, no dado", "Símbolo, letra, moldura, cores, material e abertura"][n - 1],
+		18, ["Sortear a pessoa", "Sortear cidade e ano", "Sortear a empresa", "Sortear a sessão", "Sortear o logotipo"][n - 1])
 	elif sorteado: dado = Ui.bot_ic("dado", _sortear_tudo, "Outro estúdio, do zero", 18, "Sortear tudo de novo")
 	if dado == null: dado = Control.new()
 	dado.size_flags_horizontal = SIZE_SHRINK_BEGIN
 	aviso.size_flags_horizontal = SIZE_EXPAND_FILL
 	var proximo := Ui.bot("Avançar   ›" if n < FIM else "Abrir o estúdio", etapa.bind(n + 1) if n < FIM else _abrir, true)
 	proximo.add_theme_font_size_override("font_size", 19)
-	var pe := Ui.linha([Ui.bot_ic("voltar", etapa.bind(n - 1), "Esc", 17, "Voltar"), dado, local, aviso, Ui.rot("1 a 5  etapas   ·   Esc  voltar", 14, Ui.CINZA), proximo], 16)
+	var pe := Ui.linha([Ui.bot_ic("voltar", etapa.bind(n - 1), "Esc", 17, "Voltar"), dado, local, aviso, Ui.rot("1 a 6  etapas   ·   Esc  voltar", 14, Ui.CINZA), proximo], 16)
 	var base := PanelContainer.new()
 	var sb := Ui.caixa(Ui.BARRA, 0)
 	sb.border_width_top = 1
@@ -598,7 +607,11 @@ func _sorteia_etapa(n: int) -> void:
 		3:
 			Sorteio.negocio(rng, opt)
 			criacao.estudio = Nomes.estudio(rng, onde.iso).left(36)
-		4: Marca.vestir(opt, Marca.sortear(rng, criacao.estudio, opt.get("lema", "")))
+		4:
+			var nova := Regras.sessao(Regras.SESSOES.keys()[rng.randi() % Regras.SESSOES.size()])
+			for k in ["rivais", "guia", "herancas"]: nova[k] = regras[k]
+			regras.merge(nova, true)
+		5: Marca.vestir(opt, Marca.sortear(rng, criacao.estudio, opt.get("lema", "")))
 		_:
 			_sortear_tudo()
 			return
@@ -665,7 +678,15 @@ func _empresa() -> void:
 	v.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 
 
-# ---------------------------------------------------------------- 4. a marca
+# ---------------------------------------------------------------- 4. as regras
+
+func _regras() -> void:
+	var v := MesaRegras.nova(regras, 4, FIM)
+	pagina.add_child(v)
+	v.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+
+
+# ---------------------------------------------------------------- 5. a marca
 
 func _marca() -> void:
 	var o := OficinaMarca.nova(opt, func(): return criacao.estudio, editor.get_or_add("oficina", {}))
@@ -678,7 +699,7 @@ func _marca() -> void:
 	_poe_painel(o.mesa, 20, -322, -20, -72)
 
 
-# ---------------------------------------------------------------- 5. a estreia
+# ---------------------------------------------------------------- 6. a estreia
 
 ## O portão ao pôr do sol: a placa com a marca em ouro, quem fundou na entrada e o jornal do dia com tudo o que foi decidido.
 func _estreia() -> void:
@@ -767,6 +788,53 @@ func _exemplo() -> void:
 	etapa(FIM)
 
 
+## Três portas para uma carreira livre: criar do zero, sortear ou pegar um começo pronto.
+const COMECOS := [
+	["O Último Rolo", "Los Angeles, 2012", "Um estúdio pequeno, uma ideia no caderno e três finalistas para a direção de produção.", {}],
+	["Tela muda", "Los Angeles, 1922", "Sem som e sem cor. Um galpão, uma câmera de manivela e Hollywood ainda por inventar.", {"ano": 1922, "cidade": "la", "porte": "independente", "sessao": "normal"}],
+	["Boca do Lixo", "São Paulo, 1969", "Sala alugada, filme barato e fila na porta. Começo curto de dinheiro e longo de assunto.", {"ano": 1969, "cidade": "saopaulo", "porte": "sala", "sessao": "meia_noite"}],
+	["Nova Hollywood", "Nova York, 1971", "Os velhos estúdios perderam o faro. Um estúdio médio com dinheiro para apostar em autor.", {"ano": 1971, "cidade": "ny", "porte": "medio", "sessao": "normal"}],
+	["Vídeo e néon", "Hong Kong, 1985", "A era da locadora. Produtora independente numa cidade que filma mais rápido que todo mundo.", {"ano": 1985, "cidade": "hongkong", "porte": "independente", "sessao": "normal"}],
+	["Guerra das telas", "Los Angeles, 2019", "Estúdio gigante, streaming batendo à porta e seis rivais de olho no mesmo sábado.", {"ano": 2019, "cidade": "la", "porte": "gigante", "sessao": "matine"}]]
+
+
+func _nova() -> void:
+	var portas := Ui.linha([], 14) if not Ui.cel else Ui.coluna([], 10)
+	for x in [["lapis", "Criar do zero", "Você escolhe a pessoa, a cidade, a empresa, as regras e a marca, em seis etapas.", _criar], ["dado", "Sortear um estúdio", "Fundador, cidade, época, nome e logotipo no dado. Dá para trocar tudo antes de assinar.", _sortear_tudo]]:
+		var tx := Ui.coluna([Icone.no(x[0], 30, Ui.AMARELO), Ui.tit(x[1], 30), Ui.rot(x[2], 15, Ui.CINZA, false, true)], 4)
+		portas.add_child(Ui.cresce(Ui.clicavel(tx, func(): jogo._fecha_camada(); x[3].call(), false, 16, Ui.PAINEL2)))
+	var prontos := Ui.grade(1 if Ui.cel else 2, [], 8)
+	for c in COMECOS:
+		var tx := Ui.coluna([Ui.linha([Ui.rot(c[0], 18, Ui.TINTA, true), Ui.espaco(), Ui.rot(c[1], 13, Ui.sobre_painel(Ui.AMARELO))], 6), Ui.rot(c[2], 14, Ui.CINZA, false, true)], 1)
+		prontos.add_child(Ui.cresce(Ui.clicavel(tx, func(): jogo._fecha_camada(); _comeco(c), false, 11, Ui.PAINEL2)))
+	var col := Ui.coluna([Ui.coluna([Ui.sobretitulo("Nova carreira", Ui.AMARELO, 13), Ui.tit("Por onde você quer começar?", 38 if not Ui.cel else 28)], -3), portas,
+		Ui.margem(Ui.sobretitulo("Começos prontos: confira e abra as portas", Ui.CINZA, 12), 0, 6, 0, 0), prontos], 10)
+	if Campanha.herancas().is_empty(): col.add_child(Ui.rot("Nunca jogou? A campanha Sete Latas ensina um pedaço do jogo por vez. Ela está no menu, acima de Nova carreira.", 14, Ui.CINZA, false, true))
+	jogo.janela(col, 920, true)
+
+
+## Um começo pronto: época, cidade, tamanho e sessão escolhidos; o resto sai no dado e tudo pode ser trocado na última etapa.
+func _comeco(c: Array) -> void:
+	var d: Dictionary = c[3]
+	if d.is_empty():
+		_exemplo()
+		return
+	var s := Sorteio.estudio(Sorteio.novo_dado(), {"ano": int(d.ano), "cidade": d.cidade, "bastidor": criacao.bastidor})
+	anterior = {}
+	onde = s.onde
+	opt = s.opt
+	criacao = s.criacao
+	criacao.porte = d.porte
+	opt.sala = d.porte == "sala"
+	opt.ambicao = c[0]
+	var nova := Regras.sessao(d.sessao)
+	for k in ["rivais", "guia", "herancas"]: nova[k] = regras[k]
+	regras = nova
+	editor = {"iniciado": true}
+	sorteado = true
+	etapa(FIM)
+
+
 func _criar() -> void:
 	if not editor.has("iniciado"):
 		criacao.porte = "sala"
@@ -788,7 +856,11 @@ func _abrir() -> void:
 func _comeca(semente: int) -> void:
 	opt.sala = criacao.porte == "sala"
 	var porte: String = "independente" if opt.sala else criacao.porte
+	opt.regras = regras
+	opt.rivais = bool(regras.get("rivais", true))
 	var partida := Mundo.novo(String(criacao.estudio).strip_edges(), porte, onde.ano, onde.iso, semente, criacao.bastidor, opt)
+	var guiada: bool = bool(regras.get("guia", true)) and anterior.is_empty()
+	if guiada: Campanha.ligar_guia(partida)
 	var vaga := {}
 	if anterior:
 		Pauta.criar(partida, true)
@@ -800,5 +872,5 @@ func _comeca(semente: int) -> void:
 	jogo.iniciar(partida)
 	if historia:
 		jogo.estado("diretoria").merge({"aba": "selecao", "cargo": vaga.cargo, "fonte": vaga.fonte, "vaga": vaga.id, "candidato": 0}, true)
-	jogo.ir("diretoria")
+	if not guiada: jogo.ir("diretoria")     # com o guia, a pessoa começa no lote, com a Lia apontando o primeiro passo
 	jogo.sessao_de_abertura()

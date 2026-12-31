@@ -25,8 +25,8 @@ const LUGARES := {
 	"estrelato": ["Estrelato", Color("e8b84a"), "tela_estrelato", "talentos", "estrela"],
 	"acervo": ["História do cinema", Color("b08a63"), "tela_acervo", "dados", "rolo"]}
 ## Ordem do menu do lado. Cada grupo é uma etapa da vida do estúdio.
-const GRUPOS := [["ESTÚDIO", ["escritorio", "diretoria", "fundador", "selo"]], ["CRIAR", ["roteiros", "elenco", "filmes", "montagem", "atelie", "series"]],
-	["LANÇAR", ["mercado", "viagens", "premios"]], ["MUNDO", ["rivais", "estrelato", "olheiros", "bastidores", "jornal", "dados", "cinemateca", "acervo"]]]
+const GRUPOS := [["ESTÚDIO", ["escritorio", "diretoria", "fundador", "selo"]], ["GENTE", ["elenco", "olheiros", "estrelato", "bastidores"]],
+	["CRIAR", ["roteiros", "filmes", "montagem", "atelie", "series"]], ["LANÇAR", ["mercado", "viagens", "premios"]], ["MUNDO", ["rivais", "jornal", "dados", "cinemateca", "acervo"]]]
 ## Nome que cabe no menu e a frase que diz para que serve o lugar.
 const CURTOS := {
 	"escritorio": ["Escritório", "Caixa, dívidas, setores do estúdio e o que precisa de você hoje."],
@@ -160,7 +160,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		return
 	if e.is_command_or_control_pressed() and not camada.visible and e.keycode in [KEY_S, KEY_Z]:
 		if get_viewport().gui_get_focus_owner() is LineEdit or get_viewport().gui_get_focus_owner() is TextEdit: return
-		if e.keycode == KEY_S: _guardar("auto", false)
+		if e.keycode == KEY_S: _guardar(m.casa(), false)
 		else: desfaz_semana()
 		get_viewport().set_input_as_handled()
 		return
@@ -204,6 +204,10 @@ func _unhandled_key_input(e: InputEvent) -> void:
 
 ## O botão Voltar do celular: fecha o que está por cima, depois a tela, e só no começo abre a pausa.
 func recua() -> void:
+	for c in get_children():
+		if c is Cinejornal:
+			c.recua()
+			return
 	var soltas := find_children("*", "FolhaCel", true, false).filter(func(f): return f._solta and not f.is_queued_for_deletion())
 	if soltas:
 		soltas[-1].fecha()
@@ -266,6 +270,7 @@ func iniciar(mundo: Mundo) -> void:
 	_caixa_tela.resized.connect(_ajusta_pagina)
 	add_child(_caixa_tela)
 	add_child(hud)
+	add_child(Passo.novo(self))
 	lia = PainelLia.novo(self)
 	add_child(lia)
 	camada = Control.new()
@@ -303,6 +308,7 @@ func ir(t: String) -> void:
 
 
 func _abre(t: String) -> void:
+	Campanha.evento(m, "visita:" + t)
 	if local != "" and local != t: _historia.append([local, filme_sel, pessoa_sel])
 	if _historia.size() > 24: _historia.pop_front()
 	_mostra(t)
@@ -568,6 +574,7 @@ func atualizar() -> void:
 	Trilha.pede(m.ano())
 	if local != "":
 		_monta_tela()
+		Missao.confere(self)
 		return
 	Ui.destaque = Ui.AMARELO
 	hud.modo(true)
@@ -575,6 +582,7 @@ func atualizar() -> void:
 	lote.atualiza()
 	lia.atualiza()
 	_camada()
+	Missao.confere(self)
 
 
 # ---------- tempo
@@ -626,6 +634,10 @@ func _passa_semana() -> void:
 	if Loja.travou(m):
 		_fim_gratis()
 		return
+	if Campanha.perdeu(m):      # o prazo da lata acabou: o tempo não anda mais
+		define_veloc(0)
+		atualizar()
+		return
 	Opcoes.guarda(self)
 	if not m.avancar():
 		define_veloc(0)
@@ -646,7 +658,7 @@ func _passa_semana() -> void:
 		avisar("Chegamos: %s." % nome)
 	if azul and m.estudio.caixa < 0.0 and Opcoes.ler(self, "pausa_vermelho"):
 		define_veloc(0)
-		avisar("O caixa ficou negativo. Com 16 semanas assim, o banco fecha o estúdio.")
+		avisar("O caixa ficou negativo. " + Regras.banco_txt(m))
 	if Opcoes.ler(self, "pausar") and m.fundador.get("agencia", {}).get("ativos", []).any(func(x): return x.estado == "oferta" and x.prazo == m.semana + 1):
 		define_veloc(0)
 		avisar("Convite vence em uma semana. Abra Minha carreira ou pressione F1.")
@@ -745,6 +757,7 @@ func janela(conteudo: Control, largura := 640.0, fecha := false) -> void:
 
 
 func _fecha_camada() -> void:
+	if not is_instance_valid(camada): return     # no menu, antes da primeira janela, não há o que fechar
 	Ui.limpar(camada)
 	camada.visible = false
 	if camada.has_meta("fecha"): camada.remove_meta("fecha")
@@ -778,7 +791,7 @@ func assistente() -> void:
 func central() -> void:
 	hud.recolhe()
 	if Ui.cel:
-		hud.etapa(0)
+		hud.etapa(HudCel.N)
 		return
 	Central.abrir(self)
 
@@ -821,6 +834,11 @@ func remonta() -> void:
 
 func guia() -> void:
 	Guia.abrir(self)
+
+
+## A cabine do Cine Aurora, com as sete latas.
+func campanha() -> void:
+	SalaCampanha.abrir(self)
 
 
 func _aplicar_preferencias() -> void:
@@ -867,9 +885,9 @@ func _retoma() -> void:
 
 ## Desfaz a última semana, com a cópia guardada antes de ela correr.
 func desfaz_semana() -> void:
-	var v := Opcoes.copias(m).filter(func(x): return x.vaga == "semana" and x.semana < m.semana)
+	var v := Opcoes.copias(m).filter(func(x): return x.vaga == m.lata_de("semana") and x.semana < m.semana)
 	if v.is_empty(): avisar("Não há cópia da semana anterior para voltar.")
-	else: Opcoes.voltar(self, "semana")
+	else: Opcoes.voltar(self, m.lata_de("semana"))
 
 
 ## A pausa em tela cheia, com clima de intervalo de cinema.
@@ -879,11 +897,14 @@ func menu_pausa() -> void:
 
 
 func _guardar(chave: String, sair: bool) -> void:
+	if chave == "auto": chave = m.casa()      # a lata da campanha tem vaga própria
 	if m.salvar(chave) != OK:
 		avisar("Falha ao salvar. Confira o espaço livre.")
 		return
 	if sair:
+		var lata: String = Campanha.de(m).get("cap", "") if Campanha.e_lata(m) else ""
 		mostrar_menu()
+		if lata != "": SalaCampanha.abrir(self, lata)
 		return
 	_fecha_camada()
 	avisar("Partida salva.")
@@ -900,7 +921,8 @@ func _camada() -> void:
 		_retoma()
 		return
 	if m.fim != "":
-		Decisao.fim(self)
+		if Campanha.perdeu(m): Missao.emperrou(self)
+		else: Decisao.fim(self)
 		return
 	var p: Dictionary = m.pendencias[0]
 	if p.tipo in ["estreia", "festa"] and not _abre_noite(p):

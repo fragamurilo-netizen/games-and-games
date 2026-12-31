@@ -7,7 +7,8 @@ const LARGO := 92.0            ## largura da faixa
 const PASSO := 97.0            ## altura de cada carretel com o nome
 const RAIO := 29.0
 const EIXO := 49.0             ## centro dos carretéis, para sobrar lugar para a fita que os liga
-const ETAPAS := [["Estúdio", "casa", Color("e3b04b")], ["Criar", "claquete", Color("35b3a4")], ["Lançar", "bilhete", Color("e0506a")], ["Mundo", "globo", Color("6aa7e0")]]
+const ETAPAS := [["Estúdio", "casa", Color("e3b04b")], ["Gente", "pessoas", Color("b79af0")], ["Criar", "claquete", Color("35b3a4")], ["Lançar", "bilhete", Color("e0506a")], ["Mundo", "globo", Color("6aa7e0")]]
+const N := 5                   ## quantas etapas; a Central vem depois delas
 const VOLTAS := [0.0, 0.55, 1.5, 3.6]      ## radianos por segundo em cada velocidade do jogo
 
 var jogo
@@ -31,7 +32,7 @@ static func novo(j, pai: Control) -> Carreteis:
 
 
 func _ready() -> void:
-	for i in 6:
+	for i in N + 2:
 		var r := Rolo.novo(self, i - 1)
 		add_child(r)
 		rolos.append(r)
@@ -40,11 +41,11 @@ func _ready() -> void:
 	atualiza()
 
 
-## Lote em cima, as quatro etapas no meio e a Central no pé.
+## Lote em cima, as etapas no meio e a Central no pé.
 func _arruma() -> void:
-	var folga := minf(PASSO, (size.y - 16.0) / 6.0)
+	var folga := minf(PASSO, (size.y - 16.0) / float(N + 2))
 	for i in rolos.size():
-		rolos[i].position = Vector2(0, 8.0 + i * folga) if i < 5 else Vector2(0, maxf(8.0 + 5 * folga, size.y - PASSO - 4.0))
+		rolos[i].position = Vector2(0, 8.0 + i * folga) if i < N + 1 else Vector2(0, maxf(8.0 + (N + 1) * folga, size.y - folga - 4.0))
 		rolos[i].size = Vector2(LARGO, folga)
 	queue_redraw()
 
@@ -70,7 +71,7 @@ func _ponteiro(dt: float) -> void:
 	if not is_visible_in_tree() or jogo.camada.visible: return
 	var p := get_global_mouse_position()
 	var em := -1
-	for r in rolos: if r.etapa >= 0 and r.etapa < 4 and r.get_global_rect().has_point(p) and r._perto: em = r.etapa
+	for r in rolos: if r.etapa >= 0 and r.etapa < N and r.get_global_rect().has_point(p) and r._perto: em = r.etapa
 	var aberta := fita.etapa if is_instance_valid(fita) else -1
 	if em >= 0 and em != aberta and not presa:
 		if _quer != em:
@@ -139,7 +140,7 @@ func _draw() -> void:
 
 class Rolo extends Control:
 	var dono: Carreteis
-	var etapa := -1            ## -1 é o lote; 4 é a Central
+	var etapa := -1            ## -1 é o lote; N é a Central
 	var espera := 0
 	var _luz := 0.0
 	var _alvo := 0.0
@@ -153,7 +154,7 @@ class Rolo extends Control:
 		r.focus_mode = FOCUS_ALL
 		r.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 		r.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		r.tooltip_text = "Voltar para o lote do estúdio" if i < 0 else ("Todos os lugares numa tela só (M)" if i == 4 else "")
+		r.tooltip_text = "Voltar para o lote do estúdio" if i < 0 else ("Todos os lugares numa tela só (M)" if i == N else "")
 		if i < 0:
 			r._tex = Telao.mini("portao")
 			r._tex.changed.connect(r.queue_redraw)
@@ -167,18 +168,18 @@ class Rolo extends Control:
 		set_process(false)
 
 	func nome() -> String:
-		return "Lote" if etapa < 0 else ("Central" if etapa == 4 else ETAPAS[etapa][0])
+		return "Lote" if etapa < 0 else ("Central" if etapa == N else ETAPAS[etapa][0])
 
 	func cor() -> Color:
-		return Ui.AMARELO if etapa < 0 or etapa == 4 else ETAPAS[etapa][2]
+		return Ui.AMARELO if etapa < 0 or etapa == N else ETAPAS[etapa][2]
 
 	func ativo() -> bool:
 		if etapa < 0: return dono.jogo.local == ""
-		return etapa < 4 and dono.jogo.local in dono.jogo.GRUPOS[etapa][1]
+		return etapa < N and dono.jogo.local in dono.jogo.GRUPOS[etapa][1]
 
 	func conta(av: Dictionary) -> void:
 		espera = 0
-		if etapa >= 0 and etapa < 4: for k in dono.jogo.GRUPOS[etapa][1]: espera += int(av.get(k, 0))
+		if etapa >= 0 and etapa < N: for k in dono.jogo.GRUPOS[etapa][1]: espera += int(av.get(k, 0))
 		queue_redraw()
 
 	func _acende(liga: bool) -> void:
@@ -197,7 +198,7 @@ class Rolo extends Control:
 		if etapa < 0:
 			dono.fecha()
 			dono.jogo.fechar()
-		elif etapa == 4:
+		elif etapa == N:
 			dono.fecha()
 			dono.jogo.central()
 		elif dono.presa and is_instance_valid(dono.fita) and dono.fita.etapa == etapa: dono.fecha()
@@ -210,7 +211,7 @@ class Rolo extends Control:
 		if Ui.tocou(e):
 			accept_event()
 			aciona()
-		elif e.is_action_pressed("ui_accept") or (e.is_action_pressed("ui_right") and etapa >= 0 and etapa < 4):
+		elif e.is_action_pressed("ui_accept") or (e.is_action_pressed("ui_right") and etapa >= 0 and etapa < N):
 			accept_event()
 			aciona(true)
 
@@ -226,7 +227,7 @@ class Rolo extends Control:
 			draw_rect(Rect2(0, 6, 4, size.y - 16), Ui.sobre_painel(k))
 		draw_circle(c + Vector2(0, 2.5), q + 1.5, Color(0, 0, 0, 0.38), true, -1.0, true)
 		if etapa < 0: _porta(c, q, sim)
-		elif etapa == 4: _central(c, q)
+		elif etapa == N: _central(c, q)
 		else: _carretel(c, q, k, sim or solto)
 		var f: Font = Ui.forte
 		draw_string(f, Vector2(4, c.y + RAIO + 21.0), Fala.t(nome()), HORIZONTAL_ALIGNMENT_CENTER, size.x + 2, 14, Ui.TINTA if sim or _luz > 0.4 or solto else Ui.CINZA)
@@ -273,7 +274,7 @@ class Rolo extends Control:
 		for y in 3:
 			for x in 3:
 				var i := y * 3 + x
-				var k: Color = ETAPAS[i % 4][2]
+				var k: Color = ETAPAS[i % N][2]
 				draw_rect(Rect2(c + Vector2(x * 11.0 - 15.5, y * 9.0 - 12.5), Vector2(9, 7)), k if _luz > 0.3 else k.darkened(0.12))
 
 

@@ -63,6 +63,7 @@ static func levar(m: Mundo, f: Dictionary, k: int) -> bool:
 	if dif > m.estudio.caixa: return false
 	m.paga_filme(f, dif)
 	f.comitiva = k
+	if k > 0: Campanha.evento(m, "comitiva")
 	return true
 
 

@@ -91,7 +91,8 @@ func _ready() -> void:
 	c.add_child(Ui.linha([_foto(quem), Ui.cresce(_ficha())], 12))
 	c.add_child(_fio(1.0, 0.7))
 	var numeros := Ui.coluna([_secao("Os números")], 3)
-	for x in [["Caixa", _aux.dinheiro(p.total)], ["Aluguel, semana", _aux.dinheiro(p.aluguel)], ["Votos da casa", "%d%%" % p.votos], ["Fôlego", "%d semanas" % floori(p.total / p.base)]]:
+	var regras: Dictionary = opt.get("regras", {})
+	for x in [["Caixa", _aux.dinheiro(p.total * float(regras.get("caixa", 100)) / 100.0 * (1.12 if "antena" in regras.get("herancas", []) else 1.0))], ["Aluguel, semana", _aux.dinheiro(p.aluguel)], ["Votos da casa", "%d%%" % p.votos], ["Fôlego", "%d semanas" % floori(p.total / p.base)]]:
 		numeros.add_child(Ui.linha([Ui.cresce(_txt(x[0], 13, APAGADA, "PlayfairDisplay", false)), _txt(x[1], 13, TINTA, "forte", false)], 3))
 	var selo: Dictionary = Selo.MANIFESTOS.get(opt.get("selo", ""), {})
 	var promessa := Ui.coluna([_secao("A promessa"), _txt("“%s”" % opt.editorial.strip_edges() if opt.editorial.strip_edges() else "A casa ainda não disse que filmes pretende fazer.", 14 if opt.editorial.length() < 90 else 13)], 3)
@@ -106,6 +107,7 @@ func _ready() -> void:
 	c.add_child(_fio(1.0, 0.4))
 	var pe := _txt("Bastidores: %s.  Agenda: %s.  A carreira não tem data para acabar." % [Bastidores.NIVEIS[mini(criacao.bastidor, Bastidores.niveis().size() - 1)][0].to_lower(), "a história do cinema pode mudar" if opt.historia_alternativa else "a história do cinema segue os marcos"], 11, APAGADA)
 	c.add_child(pe)
+	if regras: c.add_child(_txt("Regras da casa: %s." % Regras.resumo(regras), 11, APAGADA))
 	add_child(c)
 
 

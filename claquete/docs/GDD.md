@@ -1,7 +1,31 @@
 # Filmdom: documento de design
 
 Nome provisório. Simulador do mundo do cinema para PC, em Godot 4.7.2, um jogador, em português do Brasil.
-Revisão 1.3.0 de 29/12/2026. As seções iniciais abaixo descrevem as regras atuais. Onde houver diferença, elas substituem o desenho original da versão 0.1.
+Revisão 1.10.0 de 31/12/2026. As seções iniciais abaixo descrevem as regras atuais. Onde houver diferença, elas substituem o desenho original da versão 0.1.
+
+## 1.10 · Aprender jogando: a campanha Sete Latas
+
+O Cine Aurora fechou e deixou na cabine sete latas, cada uma com um filme pela metade. O seu Nicanor, projecionista, guarda as latas; a Lia toca a produção. Cada lata é uma carreira curta, com casa, cidade e época próprias, e ensina um pedaço do jogo:
+
+| Lata | Onde e quando | O que ensina | Herança |
+|---|---|---|---|
+| 1. O Primeiro Rolo | Rio de Janeiro, 1958 | Um filme inteiro, do roteiro à estreia | Caderno da Aurora |
+| 2. Silêncio no Set | Los Angeles, 1947 | Filmagem, imprevistos, montagem e sessão-teste | Seguro de set |
+| 3. A Fila na Porta | Hong Kong, 1978 | Capa, trailer, data, circuito e bilheteria | Cartazista da casa |
+| 4. Eu Vi Primeiro | Roma, 1955 | Olheiros, teste de câmera e revelações | Faro de olheiro |
+| 5. Tapete Vermelho | Paris, 1966 | Festivais, viagens e prêmios | Convite permanente |
+| 6. Horário Nobre | Nova York, 1999 | Séries: piloto, canal, temporada e renovação | Antena ligada |
+| 7. Casa Cheia | São Paulo, 2027 | Selo, diretoria e casas rivais | Bênção do Aurora |
+
+Cada lata tem objetivos principais, que a fecham, e dois de bônus: uma estrela por fechar e uma por bônus. Fechar dá a herança, uma vantagem pequena que a pessoa pode ligar nas carreiras livres, e pendura na cabine o cartaz do filme que ela fez. O prazo é folgado: o robô fecha cada lata com menos de 85% dele. Perder o prazo não pune; a fita "enrosca" e a lata recomeça. Com as sete fechadas, o Aurora reabre.
+
+A história é contada em sessões de cinejornal: pintura em tela larga, legenda datilografada e a fala do Nicanor ou da Lia. Dá para pular e para rever na cabine.
+
+O mesmo motor de objetivos guia o primeiro filme de quem prefere a carreira livre, sem prazo e sem prêmio. O manual "Como jogar" fica no menu e na pausa.
+
+Quem cria a carreira escolhe as regras da casa: Matinê, Sessão das oito, Sessão da meia-noite ou Ensaio livre, e pode mexer em cada ajuste (dinheiro de abertura, prestígio, departamentos, paciência do banco, imprevistos, fatia das salas, custo da estrutura e humor da crítica). A Sessão das oito é o jogo de sempre.
+
+Os lugares do estúdio passam a cinco grupos, na ordem em que um filme anda: Estúdio, Gente, Criar, Lançar e Mundo.
 
 ## 1.3 · Um mercado vivo e uma casa com cara própria
 

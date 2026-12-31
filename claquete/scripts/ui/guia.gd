@@ -49,7 +49,7 @@ static func abrir(j) -> void:
 	barra.custom_minimum_size.y = 390
 	var coluna := Ui.coluna([Ui.rot("GUIA DA SEMANA    /    " + j.m.data_txt().to_upper(), 14, AGUA, true),
 		Ui.tit("O que fazer agora?", 39, CREME), barra, Ui.espaco(1) if Ui.cel else Ui.rot("Espaço   Pausar      1 a 3   Velocidade      4   Até a decisão      F2   Cinemateca      F3   Camarim      Esc   Voltar", 14, Ui.CINZA),
-		Ui.bot("Voltar à partida", j._fecha_camada)], 11)
+		Ui.linha([Ui.bot("Voltar à partida", j._fecha_camada), Ui.espaco(), Ui.bot("Como jogar: o manual", func(): Manual.abrir(j))], 10)], 11)
 	j.janela(coluna, 772, true)
 
 
