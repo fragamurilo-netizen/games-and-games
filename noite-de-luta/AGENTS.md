@@ -9,6 +9,7 @@ uma organização; as lutas são simuladas e mostradas num palco 2D com bonecos 
 - `docs/HANDOFF.md`: diário de bordo, uma "rodada" por versão, da mais nova (topo) para a mais
   antiga. Diz o que cada versão fez, onde mora cada sistema e o que ficou por fazer. No fim tem a
   lista de **Comandos** e os **Avisos**.
+- `docs/TRANSMISSAO.md`: narrador e comentarista, tela de confronto e placas da luta.
 - `docs/PRESIDENTE.md`: pesquisa e ideias para o modo presidente.
 - Versão atual em `project.godot` (`config/version`) e `export_presets.cfg`
   (`version/name` e `version/code`). Toda versão nova sobe os três e ganha uma rodada no topo do

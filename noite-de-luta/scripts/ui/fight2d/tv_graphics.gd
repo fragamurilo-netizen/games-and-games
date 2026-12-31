@@ -69,13 +69,13 @@ static func bumper(ci: CanvasItem, w: float, h: float, u: float, k: float, look:
 	var acc: Color = look.get("accent", UIColors.GOLD)
 	var top := String(d.get("event", "")).to_upper()
 	var slot := I18n.t(String(d.get("slot", ""))).to_upper()
-	var line1 := slot if top == "" else "%s  ·  %s" % [top, slot]
+	var line1 := "  ·  ".join([top, slot].filter(func(part: String) -> bool: return part != ""))
 	_text(ci, small, Vector2(tx, y0 + u * 0.62), line1, _fit(small, line1, int(u * 0.34), maxw), Color(acc, a))
 	var main := I18n.t(String(d.get("div", ""))).to_upper()
 	if bool(d.get("title", false)):
 		main = "%s  ·  %s" % [I18n.t("DISPUTA DE CINTURÃO"), main]
 	_text(ci, font, Vector2(tx, y0 + u * 1.32), main, _fit(font, main, int(u * 0.62), maxw), Color(1, 1, 1, a))
-	var rounds := I18n.t("%d ROUNDS DE 5 MINUTOS") % int(d.get("rounds", 3))
+	var rounds := (I18n.t("%d ROUNDS DE 3 MINUTOS") if bool(d.get("boxing", false)) else I18n.t("%d ROUNDS DE 5 MINUTOS")) % int(d.get("rounds", 3))
 	var ch := String(look.get("channel", ""))
 	var l3 := rounds if ch == "" else "%s  ·  %s" % [rounds, ch.to_upper()]
 	_text(ci, small, Vector2(tx, y0 + u * 1.82), l3, _fit(small, l3, int(u * 0.3), maxw), Color(0.82, 0.83, 0.86, a))

@@ -198,8 +198,9 @@ static func sheet(source: Dictionary) -> Dictionary:
 	var row: Array = BRANDS[id]
 	var name := String(row[1])
 	var sigla := short(id)
-	var panel := String(row[6])
-	var accent := String(row[7])
+	var own := ModPacks.league(id)
+	var panel := String(own.get("painel", row[6]))
+	var accent := String(own.get("cor", row[7]))
 	var format := String(row[8])
 	var seal := String(row[4])
 	var plate := String(_PLATES.get(seal, "octogono"))
@@ -241,5 +242,9 @@ static func sheet(source: Dictionary) -> Dictionary:
 	if not rules.is_empty():
 		rules.nome = mask(String(rules.get("nome","Regras unificadas")))
 		rules.extra = (rules.get("extra", []) as Array).map(func(item: String) -> String: return mask(item))
+	if own.has("lema"):
+		e.lema = own.lema
+	if own.has("canal"):
+		e.canal = own.canal
 	_sheets[id] = e
 	return e

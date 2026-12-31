@@ -24,7 +24,10 @@ const FACE_BINS := ["rostos3d", "peles3d", "moldes_rosto"]
 const REMOVE := ["data/mods/mundo_real.json",
 	"assets/brand/real", "assets/brand/ufc", "assets/fonts/ufc", "assets/ui/menu/campeoes.png", "assets/ui/menu/estrelas.png",
 	"assets/ui/menu/alex-pereira.jpg", "assets/ui/menu/alex-cinturoes.jpg", "assets/ui/menu/ilia-topuria.jpg", "assets/ui/menu/kayla-harrison.jpg",
-	"assets/ui/menu/FONTES.md"]
+	"assets/ui/menu/FONTES.md",
+	"assets/audio/voz/cabine/reais_pt.bin", "assets/audio/voz/cabine/reais_en.bin", "assets/audio/voz/cabine/reais_es.bin",
+	"assets/audio/voz/cabine/reais_pt.json", "assets/audio/voz/cabine/reais_en.json", "assets/audio/voz/cabine/reais_es.json",
+	"tools/audio/locucao/nomes_reais.txt"]
 ## Campos que descrevem a pessoa ou apontam para a página dela.
 const PRIVATE := ["bio", "fonte", "fontes", "fonte_eventos", "source", "sources", "site", "url", "espn", "path", "ufc", "cidade_natal", "sherdog", "wiki",
 	"evidence", "publisher", "espelho", "ufcstats_url", "_doc", "curiosidade", "elenco"]

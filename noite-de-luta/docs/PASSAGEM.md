@@ -2,6 +2,13 @@
 
 Atualizada em 30/12/2026 (Brasília). Leia este arquivo primeiro. O histórico por versão está no [HANDOFF.md](HANDOFF.md), os rostos novos em [ROSTOS_4_22_0.md](ROSTOS_4_22_0.md) e as regras em [../AGENTS.md](../AGENTS.md).
 
+## Frente da transmissão (31/12/2026)
+
+Versão **4.46.0, código 309**, sobre a 4.45.0 dos mods, ramo `claude/project-thread-0r1grp`, rodada 275 do [HANDOFF.md](HANDOFF.md). Narrador e comentarista com voz, tela de confronto e placas novas: [TRANSMISSAO.md](TRANSMISSAO.md). Próximo passo desta frente: o dono ouvir as vozes e dizer o que trocar.
+
+## Frente dos mods (31/12/2026)
+
+Versão **4.45.0, código 308**, ramo `claude/project-thread-tdqe1y`, rodada 274 do [HANDOFF.md](HANDOFF.md). O jogador cria pacotes dentro do jogo e instala zip, planilha e fotos soltas. Como funciona: [MODS.md](MODS.md). Próximo passo desta frente: testar o seletor de arquivos num Android e, quando a página do mod.io for aprovada, avaliar a busca de pacotes de lá dentro do jogo (pede chave de API).
 ## Reforma do combate sobre a 4.43.0 (31/12/2026, em obra)
 
 Ramo `claude/project-thread-ds3ky3` (continua `h5e50s` e já traz a biografia 4.44.0). O que já entrou, o que está quebrado e o próximo passo: [COMBATE_REALISTA.md](COMBATE_REALISTA.md); o pedido na íntegra: [COMBATE_REALISTA_PEDIDO.md](COMBATE_REALISTA_PEDIDO.md). **Não juntar à `main` antes de as provas listadas lá passarem.**

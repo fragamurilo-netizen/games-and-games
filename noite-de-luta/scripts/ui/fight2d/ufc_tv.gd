@@ -7,7 +7,6 @@ extends RefCounted
 ## - `clock`: compatibilidade legada; o palco usa BroadcastScore para o placar horizontal
 ##   da referência atual, com dados de round/tempo e estatísticas vindos do motor;
 ## - `name_super`: a placa de nome da caminhada e da apresentação, entrando da esquerda;
-## - `tale`: a ficha técnica de tela cheia, os dois frente a frente com o retrato de cada um;
 ## - `round_stats`: os números do round no intervalo, com os do motor (certos/tentados, quedas,
 ##   tempo de controle);
 ## - `scorecards` e `result`: os cartões oficiais e o resultado oficial;
@@ -300,73 +299,6 @@ static func name_super(ci: CanvasItem, w: float, h: float, u: float, k: float, m
 
 ## Onde ficam os dois retratos (o palco põe os Portrait por cima): [Rect2 vermelho, Rect2 azul].
 const Score := preload("res://scripts/ui/fight2d/broadcast_score.gd")
-
-static func tale_slots(w: float, h: float, u: float, k: float) -> Array:
-	var r: Rect2 = _tale_geom(w,h,u,k)[0]
-	return [Score.part(r,0.005,0.05,0.265,0.69), Score.part(r,0.73,0.05,0.265,0.69)]
-
-
-static func _tale_geom(w: float, h: float, _u: float, k: float) -> Array:
-	var width := w * 0.96
-	var height := minf(h * 0.89,w * 0.63)
-	return [Rect2(w*0.02,(h-height)*0.45+(1-k)*18,width,height)]
-
-
-## Central four-row measurement card; portraits and names have separate safe areas.
-## Missing weigh-in data remains unknown, never replaced by a division limit.
-static func tale(ci: CanvasItem, w: float, h: float, u: float, k: float, mark: Texture2D, d: Dictionary, painter: FlagView) -> void:
-	if k <= 0:
-		return
-	var r: Rect2 = _tale_geom(w,h,u,k)[0]
-	var a := clampf(k*1.5,0,1)
-	var center := Score.part(r,0.285,0,0.43,0.99)
-	# Full-frame broadcast card: do not show a second fighter behind the portrait.
-	ci.draw_rect(Rect2(0,0,w,h),Color(0.025,0.027,0.032,0.97*a))
-	ci.draw_rect(r,Color(0.025,0.025,0.03,0.72*a))
-	ci.draw_rect(center,Color(BLACK,0.98*a))
-	for edge in [0.272,0.715]:
-		ci.draw_rect(Score.part(r,edge,0,0.013,0.75),Color(GOLD,a))
-	var mast := Score.part(center,0.28,0,0.44,0.16)
-	ci.draw_rect(mast,Color(GOLD,a))
-	Score.mark(ci,Score.part(mast,0.12,0.09,0.76,0.58),mark)
-	Score.text(ci,Score.part(mast,0.01,0.67,0.98,0.31),String(d.get("event", "")).trim_prefix("UFC "),num(),0.79,Score.WHITE)
-	var title := String(d.get("category",I18n.t("FICHA TÉCNICA"))).to_upper()
-	Score.text(ci,Score.part(center,0.03,0.17,0.94,0.13),title,heavy(),0.60,Color(Score.WHITE,a))
-	Score.text(ci,Score.part(center,0.04,0.30,0.92,0.07),I18n.t("FICHA TÉCNICA"),mid(),0.72,Color(GREY.lightened(0.3),a))
-	var rows: Array = d.get("rows",[])
-	var measure := ["Idade","Altura","Peso","Envergadura"]
-	for j in measure.size():
-		var row := [measure[j],"—","—"]
-		for candidate: Array in rows:
-			if String(candidate[0]) == measure[j]:
-				row = candidate
-		var line := Score.part(center,0,0.39+j*0.15,1,0.15)
-		var ink := BLACK if j == 3 else Score.WHITE
-		ci.draw_rect(line,Color(Score.WHITE if j==3 else (COAL if j%2==0 else BLACK),a))
-		Score.text(ci,Score.part(line,0.02,0,0.24,1),String(row[1]),num(),0.67,Color(ink,a))
-		Score.text(ci,Score.part(line,0.27,0,0.46,1),I18n.t(String(row[0])).to_upper(),mid(),0.38,Color(ink if j==3 else GREY.lightened(0.3),a))
-		Score.text(ci,Score.part(line,0.74,0,0.24,1),String(row[2]),num(),0.67,Color(ink,a))
-	var names: Array = d.get("names",["",""])
-	var nats: Array = d.get("nats",["",""])
-	var ranks: Array = d.get("ranks",["",""])
-	for side in 2:
-		var namebox := Score.part(r,0.005 if side==0 else 0.73,0.75,0.265,0.14)
-		Score.text(ci,namebox,String(names[side]),heavy(),0.68,Color(Score.WHITE,a))
-		ci.draw_line(Vector2(namebox.position.x,namebox.end.y),namebox.end,Color(Score.SILVER,a),1.0)
-		var recordbox := Score.part(r,0.005 if side==0 else 0.73,0.90,0.265,0.09)
-		ci.draw_rect(recordbox,Color(COAL2,a))
-		flag(ci,painter,String(nats[side]),Score.part(recordbox,0.03,0.12,0.21,0.76),a)
-		var record := "—"
-		for row: Array in rows:
-			if row[0] == "Cartel":
-				record = String(row[side+1])
-		Score.text(ci,Score.part(recordbox,0.26,0,0.72,1),record,num(),0.85,Color(Score.WHITE,a))
-		var tag := String(ranks[side])
-		if tag != "":
-			var chip := Score.part(r,0.01 if side==0 else 0.94,0.08,0.05,0.07)
-			ci.draw_rect(chip,Color(GOLD if tag in ["C","IC"] else Score.SILVER,a))
-			Score.text(ci,chip,tag,num(),0.8,Color(BLACK,a))
-
 
 # --- Intervalo ----------------------------------------------------------------------------
 
