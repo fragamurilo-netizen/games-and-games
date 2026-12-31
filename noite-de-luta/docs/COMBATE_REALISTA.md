@@ -1,28 +1,13 @@
 # Reforma do combate (sobre a 4.43.0) — nota de passagem
 
-Atualizada em 31/12/2026, 16h (Brasília). **Quem vai continuar esta frente começa por aqui.** O pedido do dono, na
+Atualizada em 31/12/2026, 21h (Brasília). **Quem vai continuar esta frente começa por aqui.** O pedido do dono, na
 íntegra, está em [COMBATE_REALISTA_PEDIDO.md](COMBATE_REALISTA_PEDIDO.md).
 
 | Item | Valor |
 |---|---|
-| Repositório | `fragamurilo-netizen/games-and-games`, pasta `noite-de-luta/`, Godot 4.7.2 |
-| Ramo | `claude/project-thread-h5e50s`, continuação de `claude/project-thread-54vgoq`, saído da `main` em `00c325a` (4.43.0, código 306) |
-| Versão no projeto | ainda 4.43.0 (306). Na entrega vira 4.45.0 (308): a 4.44.0 (307) é a da biografia, PR 378 |
-| PR | ainda não aberto. Abrir para a `main` quando as provas passarem |
-| Entregue ao dono | nada ainda: nem filme, nem build |
-| Situação | **em obra, não juntar** até a lista de "Falta, em ordem" acabar |
-| Quem mexe agora | a conversa "Reformar o combate do Cage Pulse" |
-
-## Começar em cinco minutos
-
-```bash
-git fetch origin claude/project-thread-h5e50s && git switch claude/project-thread-h5e50s
-git worktree add /tmp/base 00c325a          # a 4.43.0 ao lado, para comparar
-cd noite-de-luta && godot --headless --path . --import   # e o mesmo em /tmp/base/noite-de-luta
-```
-
-1. Ler `AGENTS.md`, `noite-de-luta/AGENTS.md` e esta nota.
-2. Seguir "Falta, em ordem". Trabalhar neste ramo ou num novo saído dele; não refazer da `main`.
+| Ramo | `claude/project-thread-ds3ky3`, com a `main` 4.46.0 e a entrada nova (`claude/project-thread-0r1grp`) já juntas |
+| Versão | **4.47.0, código 310** |
+| Situação | entregue em PR para a `main`, à espera da palavra do dono. Nunca testado em celular de verdade |
 
 Regras do dono que valem sempre: português do Brasil; corpo em proporção real em cada categoria (nada de braço enorme
 com cabeça pequena); **foto de atleta não entra no repositório, no save nem no APK**; chave de assinatura, senha e APK
@@ -146,27 +131,29 @@ medidas, em nenhuma situação (pior: 41°). O teto `curupira` entrou na prova.
 - Ver: `xvfb-run -a godot --fixed-fps 30 --path . --script res://tools/design_shots.gd -- --runner=replay_fim_runner
   --vista=octagon3d --passo=24 --golpes=chute_alto,direto --out=/tmp/r` (`--final=FIN` termina em finalização).
 
-## Falta, em ordem
+## Nocaute disputado, parada e raio-X (4.47.0)
 
-1. `corpos`, M77 `kimura:t:lateral`: 10,3 cm no peito (limite 10). `estilo-proprio-luta`: muay thai fica no limite do acaso, também na 4.43.0.
-2. Chão: passagem com apoio de verdade entre as posturas, raspagem, levantar técnico e explosivo, e decidir se o motor
-   passa a conhecer norte-sul, joelho na barriga e borboleta (`FightStage2D.st.g` só tem `guarda, meia, lateral, montada,
-   costas`). Ombro ainda torce até 1,6 rad por instantes na troca. Pior salto: cotovelo do M120 em costas 2 para 3, 35 cm.
-3. Clinch: a saída (`solta`), a reprise e um olhar de perto na cotovelada e no uppercut. `cabeca_braco` ainda tem braços
-   muito esticados. A mão fica a 2,7 cm da pele; na 4.43.0 era 1,8.
-4. Queda: na última medida o pé deslizava em 3 a 17% dos quadros. Nos golpes, de 6 a 14% (era 28 a 44% na 4.43.0).
-5. Golpes, reações por região e diferença visível de estilo: não começado.
-6. Espaço, grade e passos (item 8 e 9 do pedido): não começado.
-7. Olhar, rosto, respiração; nome e bandeira da pré-luta (`walkout.gd`, `walk_set_3d.gd`, `walkout_flag_3d.gd`,
-   `human_cloth.gdshader`, `human_dress.gd`): ainda não lidos.
-8. `biomecanica_probe.gd`: `TETO` está vazio e a prova sempre sai com 0. Pôr limites, cobrir as 14 situações do pedido e
-   entrar com `posturas_probe` no `verificar-noite-de-luta.yml`. Visualizador interno de esqueleto, juntas, colisão e
-   contato: não começado.
-9. Desempenho: o custo de `_shoulders`, `Solid.fit` e do clinch novo não foi medido em celular nem em PC.
-10. Entrega: `check_scripts`, lista da verificação inteira, `.gd.uid`, `python3 tools/gen_screen_warmup.py` se houver
-    `class_name` novo, versão em `project.godot` e `export_presets.cfg` (código acima de 306), rodada 273 no `HANDOFF.md`,
-    `PASSAGEM.md`, `LUTA_3D.md`, PR, filmes de antes e depois. O APK que atualiza o jogo do dono precisa da chave dele, que
-    fica só no PC: o gerado pelo GitHub usa outra, e desinstalar apaga a carreira.
+- **Motor** (`fight_engine.gd`): golpe forte derruba; só acima de `OUT_COLD` (1,9) apaga na hora. Abaixo disso o atleta fica
+  `fade` segundos zonzo no chão. Quem derrubou decide se vai buscar; quem caiu bloqueia, repõe a guarda ou levanta e a luta
+  segue. O árbitro dá tempo a quem se defende e encerra mais cedo com quem só apanha. Vale para o jogador e para o rival.
+  Medido: atacando, 57% acabam ali; esperando, 2%. Defendendo, perde 42%; sem reagir, 62%. Nocautes no total: 34% (era 35,5%).
+- **Parada** (`fight_stage_2d.gd`): `ref_cross()` guarda o empurrão e o X das mãos; `on_top_of_out()` e `pounce_blow()`, quem
+  venceu montado e o braço que bate. Os dois corpos continuam separados (`_part_bodies(mounted)`).
+- **Raio-X** (`body_scope.gd`): abrir o jogo ou o `fight_strip` com `-- --raio-x`. Esqueleto, juntas (verde a vermelho pelo
+  esforço), cápsulas (vermelhas onde os corpos se cruzam), ponto de contato, rastro de mãos e pés e o estado da animação.
+- **Bacia** (`Biomech.hips`): a cintura dobra e torce até um limite e a bacia acompanha com atraso na guarda (`HIPS_S`). Na
+  queda ela corrige só metade (`LOOSE_HIPS`): a separação dos corpos conta com a bacia onde ela está.
+- **Provas novas na verificação** (trabalho `corpo-na-luta`): `biomecanica` nas 14 situações do pedido, com teto em cada
+  medida; `posturas`; `posicoes-chao`; `nocaute-disputado`; e o custo por quadro, só como relatório.
+- **Custo por quadro no processador** (`luta_custo_probe.gd`, sem desenhar, na máquina de teste): em pé 5,3 ms contra 4,8 da
+  4.46.0; chão perto de 6,8 contra 7,8; clinch 8,4 contra 6,2, porque agora ele é montado em volume.
+
+## Falta
+
+1. Medir num celular de verdade. O clinch é o trecho mais pesado: `Solid.part` e `Apart.solve` rodam os dois.
+2. Saindo de uma chave de perna, a coxa de um ainda cruza a do outro por instantes (como na 4.46.0).
+3. Pés deslizam em 14 a 18% dos quadros de chute e combinação (eram 28 a 44% na 4.43.0).
+4. Clinch: `cabeca_braco` ainda tem braços muito esticados.
 
 ## Como medir
 

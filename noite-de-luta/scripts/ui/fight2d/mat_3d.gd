@@ -966,7 +966,7 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 
 ## Quanto cada cotovelo já girou em volta da linha do ombro ao punho para a junta caber, em radianos.
 var _elbows := [[0.0, 0.0], [0.0, 0.0]]
-const ELBOW_V := 7.0
+const ELBOW_V := 6.0
 ## Para onde cada cotovelo apontava no quadro anterior, visto da linha do ombro ao punho, e o mais que ele roda em volta
 ## dela em um segundo. Sem isso a troca de postura virava o cotovelo para o outro lado do braço de um quadro para o outro.
 var _sweep := [[Vector3.ZERO, Vector3.ZERO], [Vector3.ZERO, Vector3.ZERO]]

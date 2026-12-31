@@ -2,13 +2,23 @@
 
 **Vai continuar o trabalho agora? Comece pela [PASSAGEM.md](PASSAGEM.md):** estado da 4.23, pendências e próximo passo.
 
-## Em aberto — Reforma do combate (corpo em pé, clinch, chão, golpes)
-
-Sobre a 4.43.0, no ramo `claude/project-thread-54vgoq`: [COMBATE_REALISTA.md](COMBATE_REALISTA.md). A versão ainda não subiu.
-
 ## Em aberto — Luta rápida, Competição, Noite e Arcade
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
+
+## Rodada 276 de 31/12/2026 — CagePulse MMA 4.47.0 (versionCode 310) — O combate refeito: corpo, impacto, chão, nocaute e entrada
+
+Pedido do dono: "A questão da luta, do realismo, da simulação e da jogabilidade tem que dar um salto geracional". Estado, medidas e armadilhas: [COMBATE_REALISTA.md](COMBATE_REALISTA.md); o pedido inteiro: [COMBATE_REALISTA_PEDIDO.md](COMBATE_REALISTA_PEDIDO.md).
+
+- **Corpo:** pés presos na lona, limite de ombro, cotovelo, pescoço, cintura e bacia, peso sobre os apoios e base por escola.
+- **Clinch e chão em volume:** sete pegadas, seis posturas novas e oito variações que o motor conhece (borboleta, joelho na barriga, norte-sul, tartaruga...). Um corpo não atravessa o outro.
+- **Impacto e personalidade:** suor e sangue que voam no golpe forte, reação por região, toque de luvas (ou não), médico, comemoração por atleta.
+- **Nocaute disputado:** quem derruba decide se vai bater mais; quem caiu pode se defender e voltar. O árbitro empurra e encerra com o X das mãos.
+- **Transmissão:** cortes, reprise e melhores momentos novos, ring girl, árbitro e roupa de luta refeitos.
+- **Entrada:** aquecimento, escada, equipe viva e ida ao centro sem patinar; o árbitro anda sem cruzar as pernas.
+- **Ferramentas:** raio-X da luta (`-- --raio-x`) e o trabalho `corpo-na-luta` na verificação.
+- **Mudou a simulação:** `tests/mundo_26sem.txt` foi refeito de propósito.
+- **Não testado:** celular de verdade. O clinch ficou mais pesado para o processador.
 
 ## Rodada 275 de 31/12/2026 — CagePulse MMA 4.46.0 (versionCode 309) — Transmissão com narrador, comentarista e tela de confronto
 
