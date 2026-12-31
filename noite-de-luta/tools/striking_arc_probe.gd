@@ -173,7 +173,11 @@ func _measure(i: int, poses: Array) -> void:
 			_check(pre[1].z>1.0 and absf(hit[0].y-hit[1].y)<0.71,"Cotovelo do gancho 3D")
 			_check(absf(hit[2].y-hit[3].y)<0.58,"Cotovelo do gancho 2D")
 		3:
-			_check(pre[1].y< -0.95 and hit[1].y>pre[1].y+0.42,"Subida do uppercut 3D")
+			# A mão sobe na cena e sobe em relação à cabeça. Só a segunda medida, com 0,42, dependia do passo
+			# em que o golpe pegava o atleta: o corpo sobe junto com o uppercut de 0 a 0,33, e em sete começos
+			# de cena a medida ia de 0,27 a 0,50 (0,22 a 0,41 com o passo da 4.42). Na cena a mão sobe de 0,36
+			# a 0,60 com os dois passos.
+			_check(pre[1].y< -0.95 and hit[9].y>pre[9].y+0.34 and hit[1].y>pre[1].y+0.20,"Subida do uppercut 3D")
 			_check(pre[3].y< -0.70 and hit[3].y>pre[3].y+0.42,"Subida do uppercut 2D")
 		4:
 			_check(pre[1].y>0.12 and pre[3].y>0.55,"Arco descendente do overhand")
