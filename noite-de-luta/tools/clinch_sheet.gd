@@ -40,7 +40,7 @@ func _measure(view: FightView3D, name: String) -> void:
 			for n in Solid.PARTS:
 				var c := Solid.CAPS[n]
 				var near := Geometry3D.get_closest_points_between_segments(full[7 + s], full[22 + s], foe[c.x], foe[c.y])
-				gap = minf(gap, near[0].distance_to(near[1]) / units[i] - lerpf(Solid.GIRTH[n].x, Solid.GIRTH[n].y, Solid._along(near[1], foe[c.x], foe[c.y])) - 0.19)
+				gap = minf(gap, near[0].distance_to(near[1]) / units[i] - lerpf(view._tie._solid.girth[1 - i][n].x, view._tie._solid.girth[1 - i][n].y, Solid._along(near[1], foe[c.x], foe[c.y])) - 0.19)
 			var ask: PackedVector3Array = view._tie._solid._asked[i]
 			if detail:
 				var turn := Basis(Vector3.UP, view._tie._yaw).transposed()

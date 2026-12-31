@@ -133,7 +133,7 @@ static func seg_dist(p: Vector3, a: Vector3, b: Vector3) -> float:
 
 
 ## Distância da palma à pele do rival, em U, com as mesmas cápsulas que separam os dois corpos (`solid_bodies_3d.gd`).
-static func skin(p: PackedVector3Array, s: int, q: PackedVector3Array, u: float, uq: float) -> float:
+static func skin(p: PackedVector3Array, s: int, q: PackedVector3Array, u: float, uq: float, girth: Array[Vector2]) -> float:
 	var tip := p[WR + s] + p[EL + s].direction_to(p[WR + s]) * 0.26 * u
 	var line := q[HIP].direction_to(q[NECK])
 	var foe := Solid._full(q, uq, q[SH].direction_to(q[SH + 1]).cross(line) * -1.0, [line, line])
@@ -141,7 +141,7 @@ static func skin(p: PackedVector3Array, s: int, q: PackedVector3Array, u: float,
 	for n in Solid.PARTS:
 		var c := Solid.CAPS[n]
 		var near := Geometry3D.get_closest_points_between_segments(p[WR + s], tip, foe[c.x], foe[c.y])
-		least = minf(least, near[0].distance_to(near[1]) - lerpf(Solid.GIRTH[n].x, Solid.GIRTH[n].y, Solid._along(near[1], foe[c.x], foe[c.y])) * uq - 0.19 * u)
+		least = minf(least, near[0].distance_to(near[1]) - lerpf(girth[n].x, girth[n].y, Solid._along(near[1], foe[c.x], foe[c.y])) * uq - 0.19 * u)
 	return least / u
 
 
@@ -294,7 +294,7 @@ func _measure(st: FightStage2D, view: FightView3D, i: int, ctx: String, p: Packe
 			_bad(ctx, "ombro", 1.0 + absf(h.x), real, i, "braço %d para trás/cruzado: %.2f %.2f %.2f (%s p%.2f)" % [s, h.x, h.y, h.z, act, float(st._act.get("p", 0.0))])
 		if ctx in ["clinch", "chao"]:
 			var hand := p[WR + s] + p[EL + s].direction_to(p[WR + s]) * 0.34 * u
-			var d := skin(p, s, q, u, float((st.rigs[1 - i] as Rig2D).joints(0.0, 0.0, 1.0).U)) * 21.5
+			var d := skin(p, s, q, u, float((st.rigs[1 - i] as Rig2D).joints(0.0, 0.0, 1.0).U), view._floor._solid.girth[1 - i]) * 21.5
 			_add(ctx, "mao", d)
 			_add(ctx, "mao_solta", 100.0 if d > 12.0 and hand.y > 0.5 * u else 0.0)
 			_add(ctx, "mao_enterrada", 100.0 if d < -6.0 else 0.0)

@@ -36,6 +36,8 @@ const GIRTH: Array[Vector2] = [Vector2(0.45, 0.50), Vector2(0.45, 0.50), Vector2
 	Vector2(0.43, 0.25), Vector2(0.43, 0.25), Vector2(0.31, 0.19), Vector2(0.31, 0.19), Vector2(0.22, 0.16), Vector2(0.22, 0.16),
 	Vector2(0.26, 0.18), Vector2(0.26, 0.18), Vector2(0.19, 0.16), Vector2(0.19, 0.16), Vector2(0.19, 0.20), Vector2(0.19, 0.20), Vector2(0.30, 0.30),
 	Vector2(0.50, 0.46), Vector2(0.50, 0.46), Vector2(0.52, 0.32)]
+## Atleta com que os raios acima foram medidos: cintura, bacia, antebraço, coxa e panturrilha, em U dele.
+const MODEL := {"waist": 0.424, "hips": 0.463, "forearm": 0.167, "calf": 0.325}
 ## Quanto cada ponto cede no empurrão. O tronco anda inteiro e pesa mais.
 const GIVE: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.8, 0.8, 1.0, 1.0, 0.0, 0.0, 0.7, 0.7, 1.0, 1.0, 1.2, 1.2, 0.0, 0.0, 0.0, 0.0, 0.0, 1.1, 1.1, 1.2, 1.2, 0.0, 0.0, 0.0, 0.0, 0.8, 0.8]
 const TRUNK := 0.12
@@ -76,10 +78,28 @@ var _roll := Vector3.ZERO
 ## senão o antebraço sai do pescoço e a mão solta o punho que ela defende.
 var choke := Vector2i(-1, -1)
 var grab := -1
+## Os raios de cada um dos dois atletas: a barriga do peso-pesado chega antes da do peso-médio.
+var girth: Array = [GIRTH, GIRTH]
 var _asked: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()] ## O último pedido e a resposta dele.
 var _given: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 var _held := Vector2.ZERO ## Quanto a pegada de cada atleta no braço do outro já fechou.
 var _stuck := {} ## Há quanto tempo cada par não consegue se soltar.
+
+
+## Ajusta os raios ao corpo medido na malha (`apart_3d.gd`). Só o que engorda ou afina de um atleta para outro.
+func fit(i: int, waist: float, hips: float, forearm: float, calf: float) -> void:
+	var w := clampf(waist / float(MODEL.waist), 0.94, 1.45)
+	var h := clampf(hips / float(MODEL.hips), 0.94, 1.35)
+	var f := clampf(forearm / float(MODEL.forearm), 0.90, 1.30)
+	var c := clampf(calf / float(MODEL.calf), 0.90, 1.30)
+	var out: Array[Vector2] = GIRTH.duplicate()
+	for s in 2:
+		out[s] = GIRTH[s] * Vector2(h, w)
+		out[17 + s] = GIRTH[17 + s] * Vector2(w, 1.0)
+		out[6 + s] = GIRTH[6 + s] * Vector2(c, 1.0)
+		out[12 + s] = GIRTH[12 + s] * Vector2(f, 1.0)
+	out[19] = GIRTH[19] * Vector2(w, 1.0)
+	girth[i] = out
 
 
 func clear() -> void:
@@ -118,6 +138,8 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 	a = _turned(raw[0], 0, units[0], keep)
 	b = _turned(raw[1], 1, units[1], keep)
 	_unstick(dt)
+	var ga: Array[Vector2] = girth[0]
+	var gb: Array[Vector2] = girth[1]
 	var pairs := _close(a, b, units)
 	var first := {}
 	for at in pairs:
@@ -140,7 +162,7 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 			var near := Geometry3D.get_closest_points_between_segments(a[ca.x], a[ca.y], b[cb.x], b[cb.y])
 			var s := _along(near[0], a[ca.x], a[ca.y])
 			var t := _along(near[1], b[cb.x], b[cb.y])
-			var need := lerpf(GIRTH[m].x, GIRTH[m].y, s) * units[0] + lerpf(GIRTH[n].x, GIRTH[n].y, t) * units[1]
+			var need := lerpf(ga[m].x, ga[m].y, s) * units[0] + lerpf(gb[n].x, gb[n].y, t) * units[1]
 			need -= (GRASP if m in [14, 15] or n in [14, 15] else FLESH) * (units[0] + units[1])
 			need *= _snug(m, n)
 			var away := near[0] - near[1]
@@ -253,12 +275,12 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 	_given = [(shown[0] as PackedVector3Array).duplicate(), (shown[1] as PackedVector3Array).duplicate()]
 	for i in 2:
 		for s in 2:
-			var to := Vector3.ZERO if quick.x == i and s == quick.y else _palm(ends[i], ends[1 - i], s, units[i], units[1 - i])
+			var to := Vector3.ZERO if quick.x == i and s == quick.y else _palm(ends[i], ends[1 - i], s, units[i], units[1 - i], girth[1 - i])
 			touch[i][s] = touch[i][s].lerp(to, 1.0 - exp(-dt * 14.0))
 
 
 ## Para onde fica a pele do outro debaixo desta mão. O comprimento vai de 0, longe, a 1, encostada.
-static func _palm(me: PackedVector3Array, foe: PackedVector3Array, s: int, u: float, other: float) -> Vector3:
+static func _palm(me: PackedVector3Array, foe: PackedVector3Array, s: int, u: float, other: float, skin: Array[Vector2]) -> Vector3:
 	var out := Vector3.ZERO
 	var least := 0.45 * u
 	for n in PARTS:
@@ -267,7 +289,7 @@ static func _palm(me: PackedVector3Array, foe: PackedVector3Array, s: int, u: fl
 		var c := CAPS[n]
 		var near := Geometry3D.get_closest_points_between_segments(me[WR + s], me[TIP + s], foe[c.x], foe[c.y])
 		var off := near[0] - near[1]
-		var gap := off.length() - lerpf(GIRTH[n].x, GIRTH[n].y, _along(near[1], foe[c.x], foe[c.y])) * other
+		var gap := off.length() - lerpf(skin[n].x, skin[n].y, _along(near[1], foe[c.x], foe[c.y])) * other
 		if gap < least and not off.is_zero_approx():
 			least = gap
 			out = off.normalized()
@@ -556,10 +578,10 @@ func _close(a: PackedVector3Array, b: PackedVector3Array, units: PackedFloat32Ar
 	var span := PackedFloat32Array()
 	for n in PARTS:
 		mid.append((b[CAPS[n].x] + b[CAPS[n].y]) * 0.5)
-		span.append(b[CAPS[n].x].distance_to(b[CAPS[n].y]) * 0.5 + GIRTH[n].x * units[1])
+		span.append(b[CAPS[n].x].distance_to(b[CAPS[n].y]) * 0.5 + float(girth[1][n].x) * units[1])
 	for m in PARTS:
 		var o := (a[CAPS[m].x] + a[CAPS[m].y]) * 0.5
-		var r := a[CAPS[m].x].distance_to(a[CAPS[m].y]) * 0.5 + GIRTH[m].x * units[0] + 0.15 * units[0]
+		var r := a[CAPS[m].x].distance_to(a[CAPS[m].y]) * 0.5 + float(girth[0][m].x) * units[0] + 0.15 * units[0]
 		for n in PARTS:
 			var most := r + span[n]
 			if o.distance_squared_to(mid[n]) < most * most:

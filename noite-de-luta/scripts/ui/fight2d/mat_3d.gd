@@ -9,6 +9,7 @@ const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 const Positions := preload("res://scripts/ui/fight2d/mat_positions.gd")
 const Fins := preload("res://scripts/ui/fight2d/mat_fins.gd")
 const Solid := preload("res://scripts/ui/fight2d/solid_bodies_3d.gd")
+const Apart := preload("res://scripts/ui/fight2d/apart_3d.gd")
 const Biomech := preload("res://scripts/ui/fight2d/biomech_3d.gd")
 
 const HIP := LooseBody.HIP
@@ -111,6 +112,7 @@ class Build extends RefCounted:
 	var hips := 0.48
 	var kneecap := Rig2D.KNEE_R
 	var shoulder: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+	var skin: Human3D = null
 
 
 ## Quanto a pose em volume vale agora (0 a 1) e os pontos de cada um.
@@ -194,6 +196,7 @@ func clear() -> void:
 	_apart.clear()
 	_solid.clear()
 	_elbows = [[0.0, 0.0], [0.0, 0.0]]
+	_sweep = [[Vector3.ZERO, Vector3.ZERO], [Vector3.ZERO, Vector3.ZERO]]
 	_calm = [PackedVector3Array(), PackedVector3Array()]
 	_last = [null, null]
 	_ease = [null, null]
@@ -421,6 +424,13 @@ func _measure(i: int, fig: Dictionary) -> void:
 	# para a pele na flexão profunda e a mistura dos ossos.
 	b.kneecap = (0.568 + 0.055*smoothstep(1.03,1.16,r.inertia)) * body.unit
 	b.shoulder = [body.shoulder_offset(0, b.u), body.shoulder_offset(1, b.u)]
+	if b.skin != body:
+		b.skin = body
+		var vol := Apart.volumes_of(fig)
+		var wide := {}
+		for blob: Array in vol.blobs:
+			wide[blob[0]] = maxf(float(wide.get(blob[0], 0.0)), (blob[2] as Vector3).x / b.u)
+		_solid.fit(i, wide.get(Human3D.B_WAIST, 0.424), wide.get(Body3D.B_PELVIS, 0.463), vol.arm[3] / b.u, vol.leg[3] / b.u)
 
 
 func _begin(brain: FightStage2D, state: Dictionary) -> void:
@@ -595,10 +605,14 @@ func _striking() -> int:
 	if bool(now.get("hit", false)) and (_walled or not now.get("wall", false)):
 		return _pick % list.size()
 	for wall: bool in ([true, false] if _walled and now.get("wall", false) else [false]):
+		var able: Array[int] = []
 		for n in list.size():
 			var spec: Dictionary = list[n]
 			if bool(spec.get("hit", false)) and bool(spec.get("wall", false)) == wall:
-				return n
+				able.append(n)
+		if not able.is_empty():
+			# Montada baixa ou alta, cem quilos ou joelho na barriga: cada sequência abre de um lugar.
+			return able[posmod(_beat * 7 + _salt, able.size())]
 	return 0
 
 
@@ -901,6 +915,10 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 ## Quanto cada cotovelo já girou em volta da linha do ombro ao punho para a junta caber, em radianos.
 var _elbows := [[0.0, 0.0], [0.0, 0.0]]
 const ELBOW_V := 7.0
+## Para onde cada cotovelo apontava no quadro anterior, visto da linha do ombro ao punho, e o mais que ele roda em volta
+## dela em um segundo. Sem isso a troca de postura virava o cotovelo para o outro lado do braço de um quadro para o outro.
+var _sweep := [[Vector3.ZERO, Vector3.ZERO], [Vector3.ZERO, Vector3.ZERO]]
+const SWEEP_V := 15.0
 
 
 ## O ombro e o cotovelo só vão até onde a junta deixa. Aqui os dois corpos estão entrelaçados: o cotovelo procura uma
@@ -920,7 +938,8 @@ func _shoulders(dt: float) -> void:
 			var way := (p[EL + s] - p[SH + s]).slide(line)
 			var high := way.length()
 			var goal := 0.0
-			var busy_arm := _quick.x == i and _quick.y % FREE == s
+			# Nas costas o braço que estrangula e as mãos que o seguram têm encaixe próprio: girar o cotovelo soltaria a pegada.
+			var busy_arm := _quick.x == i and _quick.y % FREE == s or _solid.grab >= 0
 			var over := Biomech.strain(inv, p[SH + s], p[EL + s], p[WR + s], side)
 			if high > 0.08 * u and over > 0.04 and not busy_arm:
 				if full[1 - i] == null:
@@ -928,7 +947,8 @@ func _shoulders(dt: float) -> void:
 				var foe: PackedVector3Array = full[1 - i]
 				var mid := p[EL + s] - way
 				var uf := _build[1 - i].u
-				var held := maxf(0.0, _sunk(p[SH + s], p[EL + s], p[WR + s], foe, u, uf))
+				# A carne cede um pouco: só o que passa disso pesa contra a volta do cotovelo.
+				var held := maxf(0.12 * u, _sunk(p[SH + s], p[EL + s], p[WR + s], foe, u, uf, _solid.girth[1 - i]))
 				var best := over * 6.0
 				for n in range(-10, 11):
 					if n == 0:
@@ -938,18 +958,33 @@ func _shoulders(dt: float) -> void:
 					var cost := Biomech.strain(inv, p[SH + s], el, p[WR + s], side) * 6.0 + absf(angle) * 0.45 + absf(angle - float(_elbows[i][s])) * 0.30
 					if cost >= best or el.y < minf(p[EL + s].y, 0.17 * u):
 						continue
-					cost += maxf(0.0, _sunk(p[SH + s], el, p[WR + s], foe, u, uf) - held) / u * 60.0
+					cost += maxf(0.0, _sunk(p[SH + s], el, p[WR + s], foe, u, uf, _solid.girth[1 - i]) - held) / u * 60.0
 					if cost < best:
 						best = cost
 						goal = angle
 			_elbows[i][s] = move_toward(float(_elbows[i][s]), goal, ELBOW_V * dt)
 			if absf(float(_elbows[i][s])) > 0.002 and high > 0.02 * u:
 				p[EL + s] = p[EL + s] - way + way.rotated(line, _elbows[i][s])
+				way = way.rotated(line, _elbows[i][s])
+			var last: Vector3 = (_sweep[i][s] as Vector3).slide(line)
+			if high > 0.05 * u and last.length_squared() > 0.04 and dt > 0.0:
+				last = last.normalized()
+				var most := SWEEP_V * dt * (1.6 if busy_arm else 1.0)
+				var turn := last.signed_angle_to(way / high, line)
+				if absf(turn) > most:
+					var slow := last.rotated(line, clampf(turn, -most, most)) * high
+					var low := p[EL + s].y - way.y + slow.y
+					# Rodando devagar o cotovelo não pode varrer por dentro da lona: ali ele vai pelo lado de cima.
+					if low < 0.17 * u and p[EL + s].y >= 0.17 * u:
+						slow = last.rotated(line, clampf(-signf(turn) * (TAU - absf(turn)), -most, most)) * high
+					p[EL + s] += slow - way
+					way = slow
+			_sweep[i][s] = way / high if high > 0.05 * u else last
 		shown[i] = p
 
 
 ## Quanto o braço e a mão entram no corpo do outro, no ponto mais fundo.
-static func _sunk(sh: Vector3, el: Vector3, wr: Vector3, foe: PackedVector3Array, u: float, uf: float) -> float:
+static func _sunk(sh: Vector3, el: Vector3, wr: Vector3, foe: PackedVector3Array, u: float, uf: float, skin: Array[Vector2]) -> float:
 	var deep := -INF
 	for bone in 3:
 		var a: Vector3 = [sh.lerp(el, 0.45), el, wr][bone]
@@ -959,7 +994,7 @@ static func _sunk(sh: Vector3, el: Vector3, wr: Vector3, foe: PackedVector3Array
 			if a.distance_squared_to(foe[c.x]) > 12.0 * u * u:
 				continue
 			var near := Geometry3D.get_closest_points_between_segments(a, b, foe[c.x], foe[c.y])
-			deep = maxf(deep, lerpf(Solid.GIRTH[n].x, Solid.GIRTH[n].y, Solid._along(near[1], foe[c.x], foe[c.y])) * uf + 0.18 * u - near[0].distance_to(near[1]))
+			deep = maxf(deep, lerpf(skin[n].x, skin[n].y, Solid._along(near[1], foe[c.x], foe[c.y])) * uf + 0.18 * u - near[0].distance_to(near[1]))
 	return deep
 
 
