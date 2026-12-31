@@ -638,7 +638,7 @@ func _on_clock(left: int) -> void:
 
 func _call_round(n: int) -> void:
 	var last: bool = n == stage.round_total() and n > 1
-	say("r_ultimo" if last else ("r%d" % n if n <= 5 else "rx"), -1, 1.2)
+	say("r_ultimo" if last else ("r%d" % n if n <= 5 else "rx"), -1, 2.0, 0.9)
 
 
 ## A papeleta da cabine: quem bateu mais, derrubou mais e controlou mais. Não é a dos juízes, que segue secreta.

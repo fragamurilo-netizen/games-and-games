@@ -543,5 +543,3 @@ func lower(ci: CanvasItem, w: float, h: float, progress: float, mark: Texture2D,
 	_text(ci, small, _part(pane, 0.02, 0.05, 0.96, 0.235), tag, 0.70, tag_ink, HORIZONTAL_ALIGNMENT_LEFT)
 	_text(ci, title_font if title_font != null else number, _part(pane, 0, 0.29, 1, 0.385), name, 0.80, title_ink, HORIZONTAL_ALIGNMENT_LEFT)
 	_text(ci, small, _part(pane, 0, 0.69, 1, 0.225), line, 0.71, line_ink, HORIZONTAL_ALIGNMENT_LEFT)
-
-

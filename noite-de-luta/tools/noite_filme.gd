@@ -131,6 +131,7 @@ func _initialize() -> void:
 	st.set_process(false)
 	view.set_process(false)
 	if sound_only:
+		view._vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		print("som começa em %.3f" % (Engine.get_process_frames() / 60.0))
 	var dt := 1.0 / 60.0
 	var clock := 0.0
@@ -178,6 +179,8 @@ func _initialize() -> void:
 				print("%6.2f fala [%s] %s" % [real, booth.key, booth.caption])
 			caption.text = booth.caption
 		if sound_only:
+			# O 3D anda junto, sem desenhar: é ele que dá a hora de alguns lances.
+			view._process(dt)
 			await process_frame
 		elif not flat and (not _has("direto") or real > from - 3.0):
 			# `--direto` só acorda o 3D perto do trecho pedido: chega ao fim do round em segundos.
