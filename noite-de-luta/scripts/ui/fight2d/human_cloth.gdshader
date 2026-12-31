@@ -64,6 +64,8 @@ uniform bool only_top = false; // camiseta vestida por cima do calção: esta ma
 uniform sampler2D chest_map : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float chest_on = 0.; // estampa da frente da camiseta
 uniform vec4 chest_ink : source_color, color_conversion_disabled = vec4(1.);
+uniform float belted = 0.; // cinto de couro com fivela no lugar do elástico
+uniform bool promo = false; // conjunto da ring girl: top esportivo com vivo e marca
 uniform float polo = 0.; // camisa de gola do árbitro, por dentro da calça social com cinto
 varying vec4 cc;
 varying vec3 rest;
@@ -609,13 +611,14 @@ void fragment() {
 			float y = -t;
 			if (upper.x < 1.5) {
 				// Top de luta: faixa no peito e alças largas até o ombro.
-				float z = fight_kit && !boxing_kit ? rest_side : abs(rest.z) / dm;
+				bool sport = (fight_kit && !boxing_kit) || promo;
+				float z = sport ? rest_side : abs(rest.z) / dm;
 				float rim = 0.;
 				float neckline = .74 + .06 * smoothstep(.2, .7, z);
 				float drape_out = .224 * smoothstep(.74,.984,y);
 				float border = abs(z - .798 - drape_out) - .254;
 				float strap = 1. - smoothstep(-.025,.025,border);
-				if (fight_kit && !boxing_kit) {
+				if (sport) {
 					// Decote redondo e cava sob o braço. As distâncias e o
 					// pesponto permanecem no molde ao levantar os braços.
 					float inner = .719 + .162 * z * z;
@@ -659,6 +662,19 @@ void fragment() {
 				seam = .67 * binding_width;
 				col = top_c.rgb;
 				if (y < .51) col = trim_c.rgb;
+				if (promo) {
+					// Dois vivos embaixo do busto, com o painel escuro entre eles, e a marca do lado do peito.
+					float wave = y - .050 * exp2(-3.2 * z * z) * step(0., around.x);
+					col = mix(top_c.rgb, trim_c.rgb, 1. - smoothstep(.008, .010 + aa, abs(y - .492)));
+					col = mix(col, trim_c.rgb, 1. - smoothstep(.006, .008 + aa, abs(wave - .552)));
+					col *= 1. - .30 * step(y, .552) * step(.500, y) * step(wave, .546);
+					vec2 mark = vec2((.62 + rest.z / dm) / .34, (y - .690) / .034);
+					if (around.x > 0. && max(abs(mark.x), abs(mark.y)) < 1.) {
+						vec4 ink = texture(emblem, vec2(.5 + .5 * mark.x * .92, .160 - .130 * mark.y));
+						col = mix(col, trim_c.rgb, ink.a);
+					}
+					col = mix(trim_c.rgb, col, smoothstep(.011, .014 + aa * .6, abs(rim)));
+				}
 				if (fight_kit) {
 					float bra = min(abs(y - .518), abs(y - neckline + .02) * (1. + 18. * strap));
 					if (!boxing_kit) bra = min(abs(y - .518), abs(rim + .008));
@@ -749,7 +765,7 @@ void fragment() {
 			if (cut.w > -.1 && !join) col *= mix(.45, 1., smoothstep(cut.w, cut.w + .05, t));
 			seam = join ? 0. : 1. - smoothstep(.0, .005, abs(t - cut.w - width - .006));
 			rough = mix(rough, .75, band);
-			if (polo > .5 && !join) {
+			if (belted > .5 && !join) {
 				// Couro liso com pesponto nas bordas, passantes e fivela de metal.
 				float q = (t - cut.w) / width;
 				float lane = around.x > 0. ? rest_side : 9.;
@@ -772,7 +788,7 @@ void fragment() {
 			}
 			float tension = fight_kit ? 1. - smoothstep(.009, .033, fwidth(ang_z)) : 1.;
 			float side = fight_kit ? sign(cc.w) : sign(rest.z);
-			h = band * sin(ang_z * 90.) * .068 * tension * (1. - polo) + (1. - band) * folds(t, ang_z, side) * .56 * (1. - smoothstep(-.12, -.01, t)) * float(!join);
+			h = band * sin(ang_z * 90.) * .068 * tension * (1. - belted) + (1. - band) * folds(t, ang_z, side) * .56 * (1. - smoothstep(-.12, -.01, t)) * float(!join);
 			// A costura imobiliza a dobra no centro. A fase do outro
 			// painel não pode saltar de um lado para o outro ao girar.
 			if (fight_kit) h *= smoothstep(.0,.20,rest_side);

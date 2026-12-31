@@ -269,8 +269,11 @@ func skin() -> ShaderMaterial:
 	m.set_shader_parameter("bust_cover", float(r.fem and r.outfit == ""))
 	var gloss: Color = f.get("lip_tint", Color.WHITE)
 	m.set_shader_parameter("lip_look", Color(gloss.lightened(0.35), clampf(float(f.get("lip_tint_k", 0.0)), 0.0, 1.0) * 0.6))
+	if r.outfit == "ring":
+		m.set_shader_parameter("glam", 1.0)
+		m.set_shader_parameter("lip_look", Color(1.0, 0.56, 0.60, 0.78))
 	m.set_shader_parameter("brow_trim", Vector3(0.0, float(slit % 10 > 0), float(slit >= 10)))
-	m.set_shader_parameter("brow_tint", (f.get("brow_col", r.hair) as Color).darkened(0.1))
+	m.set_shader_parameter("brow_tint", (f.get("brow_col", r.hair) as Color).darkened(0.45 if r.outfit == "ring" else 0.1))
 	if not staff and r.outfit == "" and not f.is_empty():
 		var ink := ink_layer(r)
 		if ink != null:
@@ -329,7 +332,7 @@ static func brow_style(r: Rig2D) -> Vector4:
 	return Vector4(clampf(float(f.get("brow_len", 0.46)) * 0.258, 0.093, 0.12),
 		clampf(float(f.get("brow_arch", 0.028)) * 0.429, 0.008, 0.027),
 		clampf(float(f.get("brow_tilt", 0.014)) * 0.33, -0.011, 0.017),
-		clampf(float(f.get("brow_t", 0.062)) * 0.33, 0.016, 0.030) * (0.62 if r.fem else 1.0))
+		clampf(float(f.get("brow_t", 0.062)) * 0.33, 0.016, 0.030) * (0.92 if r.outfit == "ring" else 0.62 if r.fem else 1.0))
 
 
 ## A cor da ficha foi escolhida para o desenho 2D. Sob a luz real a pele precisa de menos brilho.
@@ -354,6 +357,8 @@ func head_fields(m: ShaderMaterial) -> void:
 		# A navalha apaga o fio, não a linha dele: testa e entradas continuam as da ficha.
 		m.set_shader_parameter("hair_d", Vector4(clampf(7.36 - float(f.get("hairline", -0.58)) * 1.15, 7.84, 8.26),
 				clampf(float(f.get("recession", 0.0)) + 0.25, 0.0, 1.0), 0.0, 0.0))
+	if f.has("solto"):
+		m.set_shader_parameter("under_locks", 1.0)
 	_strands(m, hs, g)
 	if not r.bald and not hs.is_empty():
 		var top := float(hs.get("top", 0.1))
@@ -372,6 +377,9 @@ func head_fields(m: ShaderMaterial) -> void:
 			top = minf(top, 0.05)
 			side = minf(side, 0.04)
 		m.set_shader_parameter("hair_a", Vector4(top * k, side * k, float(hs.get("front", 0.1)), float(hs.get("lift", 0.0))))
+		if f.has("solto"):
+			# As mechas soltas já fazem o volume; a raiz da testa sai rente, sem topete.
+			m.set_shader_parameter("hair_a", Vector4(0.05, 0.035, 0.0, 0.0))
 		# Linha da testa, entradas e coroa rala: as mesmas medidas do retrato.
 		m.set_shader_parameter("hair_d", Vector4(clampf(7.36 - float(r.face.get("hairline", -0.58)) * 1.15, 7.84, 8.26),
 			clampf(float(r.face.get("recession", 0.0)), 0.0, 1.0),
@@ -938,6 +946,7 @@ func cloth() -> ShaderMaterial:
 			if r.duty == "arbitro":
 				main = Color("#22242B")
 				m.set_shader_parameter("polo", 1.0)
+				m.set_shader_parameter("belted", 1.0)
 				m.set_shader_parameter("band_width", 0.082)
 				m.set_shader_parameter("emblem", KitPrint.emblem(false))
 				m.set_shader_parameter("folds_map", FOLDS)
@@ -953,6 +962,10 @@ func cloth() -> ShaderMaterial:
 			upper = Vector4(1.0, 0.0, 0.0, 0.0)
 			main = r.shirt
 			stripe = 0.0
+			m.set_shader_parameter("promo", true)
+			m.set_shader_parameter("belted", 1.0)
+			m.set_shader_parameter("band_width", 0.078)
+			m.set_shader_parameter("emblem", KitPrint.emblem(false))
 		"walk":
 			# Camisa ou moletom por fora do calção, com a barra no quadril.
 			cut = Vector4(maxf(cut.x, 0.76), 0.27, 0.0, -0.04)
@@ -968,7 +981,7 @@ func cloth() -> ShaderMaterial:
 	m.set_shader_parameter("shoes", staff or (r.outfit == "walk" and not r.boxing))
 	m.set_shader_parameter("main_c", main)
 	m.set_shader_parameter("trim_c", trim if not staff or r.outfit == "ring" or r.duty == "arbitro" else main.lightened(0.06))
-	m.set_shader_parameter("band_c", Color("#0C0C0E") if staff else (main if r.outfit == "walk" else trim if r.kit_band else main.lightened(0.05)))
+	m.set_shader_parameter("band_c", Color("#ECEBE6") if r.outfit == "ring" else Color("#0C0C0E") if staff else (main if r.outfit == "walk" else trim if r.kit_band else main.lightened(0.05)))
 	m.set_shader_parameter("top_c", (r.shirt if staff or r.outfit == "walk" else r.shorts.darkened(0.1)))
 	var art := r.kit_pattern - Wardrobe.ALL_OVER + 1 if r.outfit == "" and not r.boxing else 0
 	if art > 0:

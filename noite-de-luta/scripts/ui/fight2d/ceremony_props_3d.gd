@@ -101,7 +101,13 @@ func hold(pair: Dictionary, n: int, total: int) -> void:
 	var upright := front.cross(right)
 	basis = Basis(right,upright,front)
 	position = (a+b)*0.5 + upright*0.446 + front*0.235
-	_frame.scale.x = clampf((a.distance_to(b) + 0.31)/2.22,0.96,1.22)
+	var drop := float((pair.rig as Rig2D).pose.get("show_drop", 0.0))
+	if drop > 0.0:
+		# Numa mão só: pendurada pela borda de cima, um pouco torta, de frente para a câmera.
+		var turned := Basis(Vector3.UP, 0.0).rotated(Vector3.BACK, 0.10)
+		basis = Basis(basis.get_rotation_quaternion().slerp(turned.get_rotation_quaternion(), drop))
+		position = position.lerp(a - basis.y * 0.80 + basis.z * 0.16, drop)
+	_frame.scale.x = 1.0 if drop > 0.5 else clampf((a.distance_to(b) + 0.31)/2.22,0.96,1.22)
 	if _used == n and _total == total:
 		return
 	number.text = str(n)

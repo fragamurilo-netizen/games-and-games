@@ -833,6 +833,9 @@ static func ring_girl(rng: RandomNumberGenerator) -> Rig2D:
 	r.face = FaceGen.features(seed_v, eth, age, look)
 	var height := rng.randf_range(165.0, 176.0)
 	r.face["weight_kg"] = height - 107.0 + rng.randf_range(-4.0, 5.0)
+	# Linha do cabelo baixa e cheia: a testa alta do sorteio envelhecia o rosto no plano de perto.
+	r.face["hairline"] = -0.40
+	r.face["recession"] = 0.0
 	r.skin = r.face["skin"]
 	r.hair = r.face.get("hair", Color("#2A1D16"))
 	r.beard = r.hair

@@ -138,6 +138,8 @@ func _make(r: Rig2D, parent: Node) -> void:
 	shape_pos = p
 	if not shown.is_empty() and float(r.hair_shape.get("back", 0.0)) >= 0.2:
 		HumanPortrait.cask(d, p, rest_pos[B_HEAD], unit, String(r.face.portrait_key))
+	elif r.outfit == "ring":
+		r.face["solto"] = HumanPortrait.styled(d, p, rest_pos[B_HEAD], unit, absi(int(r.face.get("hair_seed", 0))))
 	shape_joints = j
 	_hinge_weights(d)
 	_skeleton(parent, d)
@@ -1223,8 +1225,9 @@ func mood(blink: float, open: float, grit: float, frown: float, slit: float, smi
 	smile = maxf(smile, calm.z * rest)
 	if rig.fem:
 		# O olho delas nasce mais aberto no molde: em repouso a pálpebra cobre o alto da íris, senão é olhar de susto.
-		blink = maxf(blink, 0.13 * rest)
-		injured = maxf(injured, 0.13 * rest)
+		var lid := 0.13 * (1.0 - clampf(maxf(maxf(open, grit), blink), 0.0, 1.0)) + 0.10 * smile
+		blink = maxf(blink, lid)
+		injured = maxf(injured, lid)
 	if _teeth != null:
 		# Com a boca quase fechada não chega luz ao protetor: sem isto ele é um risco claro entre os lábios.
 		var gap := smoothstep(0.12, 0.55, maxf(open, grit))

@@ -1697,7 +1697,7 @@ var _coach_names := ["", ""]
 ## Ring girl do intervalo (pedido do dono, 09/12): depois que os dois sentam ela atravessa o
 ## octógono pela frente com a placa do próximo round no alto, para no meio virada para o público e
 ## sai pelo outro lado. A câmera fica nela por `GIRL_T` segundos; depois corta para os cantos.
-const GIRL_T := 5.2
+const GIRL_T := 6.3
 var girl: Rig2D = null
 var _girl_n := 2
 var _girl_live := false
@@ -2112,11 +2112,10 @@ func _dress_coach(c: Rig2D, w: GameWorld, f: Fighter, i: int) -> void:
 func _tint_girl() -> void:
 	if girl == null:
 		return
-	girl.shorts = [_org, _org2, _org.darkened(0.28), Color("#E2DED3")][posmod(_girl_n - 2, 4)]
+	# Uniforme da casa: grafite ou a cor do evento, com vivo claro e cinto branco.
+	girl.shorts = [Color("#1D1F25"), _org.darkened(0.12), Color("#1D1F25"), Color("#E2DED3")][posmod(_girl_n - 2, 4)]
 	girl.shirt = girl.shorts
-	girl.trim = Color("#F1F0EC") if girl.shorts.get_luminance() < 0.55 else Color("#16171B")
-	if absf(girl.shorts.get_luminance() - _org.get_luminance()) > 0.2:
-		girl.trim = _org
+	girl.trim = Color("#DADCE0") if girl.shorts.get_luminance() < 0.55 else _org
 
 
 static func production_for(w: GameWorld, ev: FightEvent) -> int:
@@ -6645,7 +6644,7 @@ func _girl_x(t: float) -> float:
 	const RUN := 11.5
 	const V := 4.6
 	const BRAKE := 0.6
-	const T_STOP := 1.0
+	const T_STOP := CARD_HOLD
 	var t_in := RUN / V + BRAKE * 0.5
 	if t < t_in:
 		var d := V * minf(t, t_in - BRAKE)
@@ -6778,7 +6777,7 @@ func _animate_announcer(delta: float) -> void:
 # os pés no chão e o último passo encurta ao chegar à marca.
 const CARD_STEP := 0.46
 const CARD_MARK := 2.8
-const CARD_HOLD := 1.0
+const CARD_HOLD := 2.2
 
 
 func _girl_contact(k: int) -> float:
@@ -6829,17 +6828,17 @@ func _animate_girl(delta: float) -> void:
 	# O passo é parametrizado pela distância e o freio é o da trajetória,
 	# sem derivada do quadro anterior (a primeira tomada já começa em marcha).
 	girl.px = x
-	var speed := 1.0 - smoothstep(2.20,2.80,gt) + smoothstep(3.80,4.40,gt)
+	var speed := 1.0 - smoothstep(2.20,2.80,gt) + smoothstep(5.00,5.60,gt)
 	var ph := x * (1.27 + 0.079*sin(girl.staff_phase)) * face + girl.staff_phase
 	var cycle := sin(ph)*speed
 	var stop := 1.0-speed
 	# Olhar, ombros e bacia chegam à marca em momentos distintos.
-	var reveal := smoothstep(2.06,2.87,gt)*(1.0-smoothstep(3.72,4.53,gt))
-	var glance := smoothstep(1.80,2.66,gt)*(1.0-smoothstep(3.52,4.20,gt))
-	var lift := smoothstep(2.58,3.05,gt)*(1.0-smoothstep(3.49,3.98,gt))
+	var reveal := smoothstep(2.06,2.87,gt)*(1.0-smoothstep(4.92,5.73,gt))
+	var glance := smoothstep(1.80,2.66,gt)*(1.0-smoothstep(4.72,5.40,gt))
+	var lift := smoothstep(2.58,2.95,gt)*(1.0-smoothstep(3.20,3.60,gt))
 	var nod := sin(PI * smoothstep(3.01,3.52,gt))
 	var shift := sin(gt*2.4 + girl.staff_phase)*stop
-	girl.smirk = 0.18 + 0.65 * glance
+	girl.smirk = 0.14 + (0.30 if spatial_view else 0.65) * glance
 	var sway := 2.5*cycle + 1.7*shift
 	var opened := 49.0 - 10.0*lift
 	# A mão mais próxima segura o canto de trás. Assim o antebraço
@@ -6856,6 +6855,11 @@ func _animate_girl(delta: float) -> void:
 	p.show_look = glance
 	p.show_lift = lift
 	p.show_rock = sway
+	if spatial_view:
+		# A placa desce para o lado do corpo, numa mão só, e a outra acena para a arquibancada.
+		p.show_drop = smoothstep(3.22,3.78,gt)
+		p.show_wave = smoothstep(3.40,3.95,gt)*(1.0-smoothstep(4.72,5.25,gt))
+		p.show_beat = sin((gt-3.4)*8.6)
 	girl.pose = p
 	_girl_steps(gt)
 	girl.secondary(delta)

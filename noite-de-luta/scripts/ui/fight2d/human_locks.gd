@@ -147,6 +147,8 @@ func _fall(r: Rig2D, tied: bool) -> void:
 		var cask: Dictionary = HumanPortrait.pack(String(r.face.get("portrait_key", ""))).get("casco", {})
 		if not ropes and not cask.is_empty():
 			_curtain(hs, rng, HumanPortrait.pack(String(r.face.portrait_key)), cask)
+		elif not ropes and r.face.has("solto"):
+			_curtain(hs, rng, r.face.solto, r.face.solto.casco)
 		elif ropes:
 			_dreads(hs, rng, cut)
 		else:

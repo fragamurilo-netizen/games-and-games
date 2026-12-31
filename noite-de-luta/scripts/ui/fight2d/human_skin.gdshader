@@ -26,6 +26,7 @@ uniform vec4 hair_tint : source_color, color_conversion_disabled = vec4(.1, .07,
 uniform vec4 beard_tint : source_color, color_conversion_disabled = vec4(.1, .07, .05, 1.);
 uniform vec4 brow_tint : source_color, color_conversion_disabled = vec4(.1, .07, .05, 1.);
 uniform vec4 body_look : source_color, color_conversion_disabled = vec4(.5, .3, 0., 28.); // definição, veias, pelos, idade
+uniform float glam = 0.; // maquiagem de palco: delineado, sombra, blush e batom
 uniform float brow_drop = 0.; // altura medida da sobrancelha
 uniform vec4 brow_style : source_color, color_conversion_disabled = vec4(.10, .018, .009, .016);
 uniform vec3 brow_trim : source_color, color_conversion_disabled = vec3(0.);
@@ -695,6 +696,15 @@ void fragment() {
 		vec3 accent = face_accents(tp, eye, lash_k, beard, near);
 		float blush = feature(vec2(abs(tp.z)-.43,tp.y-7.033), vec2(.227,.145));
 		blush += .64 * feature(vec2(tp.z,tp.y-6.946), vec2(.151,.100));
+		if (glam > 0.) {
+			float upper = eye.y - .060 + 1.37 * eye.x * eye.x + .048 * eye.x;
+			float liner = feature(vec2(eye.x - .030, upper), vec2(.170, .020));
+			float wing = feature(vec2(eye.x - .165, upper - .005 - .5 * (eye.x - .165)), vec2(.052, .017));
+			float shadow = feature(vec2(eye.x - .02, upper - .062), vec2(.190, .066));
+			accent *= mix(vec3(1.), vec3(.60, .47, .46), glam * .85 * shadow);
+			accent *= 1. - glam * .72 * max(liner, wing);
+			accent *= mix(vec3(1.), vec3(1.02, .89, .90), glam * feature(vec2(abs(tp.z) - .46, tp.y - 6.99 - .35 * (abs(tp.z) - .46)), vec2(.20, .11)));
+		}
 		accent *= 1. + vec3(.03,-.055,-.045) * blush * (complexion.y - .41) * (1. - beard);
 		base *= mix(vec3(1.), accent, (1. - scan) * smoothstep(1.13, 1.26, tp.x));
 	}

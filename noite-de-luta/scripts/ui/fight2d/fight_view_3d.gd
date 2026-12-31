@@ -1756,6 +1756,22 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			var center := neck + Vector3(0.12*r.dir,1.77 + 0.31*rise,0.43)*Uh
 			var aim := center - zl*Uh*(along*0.97 + Vector3.UP*deg_to_rad(ripple))
 			var guide := Vector3(-zl*0.80,0.01,0.62)
+			var drop := float(r.pose.get("show_drop", 0.0))
+			var out := -zl * along
+			if drop > 0.0:
+				# A mão da frente leva a placa para o lado da coxa; a outra sai dela e acena de palma aberta.
+				var ahead := along.cross(Vector3.UP)
+				if near:
+					aim = aim.lerp(s0 + (out * 0.62 - Vector3.UP * 1.92 + ahead * 0.30) * Uh, drop)
+					guide = guide.lerp(out * 0.6 - ahead * 0.5, drop)
+				else:
+					var wave := float(r.pose.get("show_wave", 0.0))
+					var beat := float(r.pose.get("show_beat", 0.0))
+					var rest := s0 + (out * 0.34 - Vector3.UP * 2.0 + ahead * 0.12) * Uh
+					var hello := s0 + (out * (0.98 + 0.17 * beat) + Vector3.UP * (0.92 - 0.03 * absf(beat)) + ahead * 0.62) * Uh
+					var from := aim if wave > 0.0 and drop < 1.0 else rest
+					aim = from.lerp(rest, drop).lerp(hello, wave)
+					guide = guide.lerp(out * 0.75 - Vector3.UP * 0.65, drop)
 			var arm := Motion.solve(s0,el,aim,guide,r.upper_arm*Uh*r.reach_k,r.forearm*Uh*r.reach_k,0.1,1.0)
 			el = arm[0]
 			wr = arm[1]
@@ -1790,7 +1806,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		if r.pose.has("chest_tap"):
 			open = lerpf(open, 0.0, Vector2(r.pose.chest_tap).x)
 		if r.outfit == "ring":
-			open = 0.17
+			open = 0.17 if near else lerpf(0.17, 1.0, float(r.pose.get("show_wave", 0.0)))
 		if sd == "fa" and bool(pair.get("flag",false)):
 			# A haste fica entre a palma e os dedos, inclusive na passada gravada.
 			open = 0.07
@@ -1799,7 +1815,10 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		if is_ref or f.walking:
 			# Braço solto: o dorso fica para fora, com o polegar à frente.
 			var hang := smoothstep(0.2, -0.6, gd.y)
-			body.pose_hand(s, (side * zl).lerp(Vector3(fore[0]), 1.0 - hang), open)
+			var dorsal := (side * zl).lerp(Vector3(fore[0]), 1.0 - hang)
+			if r.outfit == "ring" and not near:
+				dorsal = dorsal.lerp(Vector3.FORWARD, float(r.pose.get("show_wave", 0.0)))
+			body.pose_hand(s, dorsal, open)
 		else:
 			var pose := Contact.hand_pose(r, pair, sd, gd, side*zl, fore[0], open, impact)
 			body.pose_hand(s, pose[0], 0.0 if r.boxing else pose[1], pose[2])
@@ -2904,7 +2923,7 @@ func _stage_cast() -> void:
 			var presenter := _guest(brain.girl, 2.1)
 			_round_sign(presenter)
 			if brain._girl_cam:
-				_scene = "round"
+				_scene = "aceno" if float(brain.girl.pose.get("show_wave", 0.0)) > 0.3 and brain._bt < 0.8 + 5.1 else "round"
 				_subjects = [presenter]
 	if brain.aid.on and not brain.in_replay():
 		var medic := _guest(brain.doctor, -0.30)
@@ -3569,7 +3588,7 @@ func _direct(delta: float) -> void:
 	_last_take = take
 	var box := _bbox()
 	var want := _shot
-	if _scene in ["azul","vermelho","vitoria","festa","medico","round","socorro"]:
+	if _scene in ["azul","vermelho","vitoria","festa","medico","round","aceno","socorro"]:
 		want = "fechado"
 	elif _scene in ["locutor", "entrevista", "intervalo", "revista", "leitura", "instrucoes"]:
 		want = "lateral"
@@ -3703,6 +3722,13 @@ func _direct(delta: float) -> void:
 		pitch = lerpf(0.035,-0.004,show)
 		box = box.expand(_board.position + Vector3.UP * 1.01)
 		c = box.get_center()
+	elif _scene == "aceno":
+		# Da cintura para cima, na altura dos olhos dela, enquanto a mão acena.
+		var star: Dictionary = _subjects[0]
+		yaw = brain._girl_side() * -0.10
+		pitch = 0.0
+		framed_height = 4.7 * float(star.rig.height_k)
+		c = _v(star.joints.head, float(star.depth)) - Vector3.UP * framed_height * 0.235
 	elif _scene in ["revista", "instrucoes"]:
 		yaw = -0.24 * brain.ref.dir if _scene == "instrucoes" and not AppSettings.reduce_motion else 0.0
 		pitch = 0.024
