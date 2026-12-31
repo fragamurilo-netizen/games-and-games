@@ -39,6 +39,9 @@ falta: `docs/HANDOFF.md`. Design: `docs/GDD.md`.
 - **Teste novo**: `scripts/ferramentas/teste_x.gd` com `static func rodar(t)`, função `_x()` e nome na lista em `ferramentas.gd`, e na linha dos grupos em `tools/ci.sh`.
 - **Texto novo na tela**: escreva em português e acrescente inglês e espanhol em `data/idiomas/`; texto desenhado com `draw_string` passa por `Fala.t`.
 - **Marca do jogo**: `node tools/marca/logo.js` refaz logo, ícone e abertura em `assets/marca`. **Trailer do jogo**: `bash tools/promo.sh saída.mp4 [cena]`; com `LINGUA=en`, o trailer em inglês (`promo_en.gd` e `trilha_en.py`).
+- **Lata ou objetivo da campanha**: edite `tools/campanha_texto.py` e rode `python3 tools/campanha_texto.py`. Predicado novo entra em `Campanha._vale`; o robô de `teste_campanha.gd` precisa saber cumprir. Personagem de campanha é sempre inventado. Meça com `--tool=campanha --lata=id`.
+- **Quadro de cinejornal**: vinheta `q_nome` em `tools/telao/campanha.js`, pintura em `assets/vida/q_nome.cena` e `{arte, txt, quem}` na lista de quadros.
+- **Regra da casa nova**: linha em `Regras.AJUSTES` (e em `PADRAO`), leitura com `Regras.v` ou `Regras.f` no ponto da simulação, e teste em `teste_campanha._regras`.
 - **Composição de capa nova**: função em `scripts/arte/capa.gd` e peso em `data/capas.json`.
 
 ## Regras

@@ -29,27 +29,27 @@ static func abre(j, aba := "tela") -> void:
 static func guarda(j) -> void:
 	if not ler(j, "copias"): return
 	var m: Mundo = j.m
-	m.salvar("semana")
-	if m.semana % 13 == 0: m.salvar("copia%d" % (m.semana / 13 % 4))
+	m.salvar(m.lata_de("semana"))
+	if m.semana % 13 == 0: m.salvar(m.lata_de("copia%d" % (m.semana / 13 % 4)))
 
 
 ## Só as cópias desta partida, e só as que ficaram para trás: outra carreira não aparece na lista.
 static func copias(m: Mundo) -> Array:
-	var v := ["semana", "copia0", "copia1", "copia2", "copia3"].map(_lata.bind(m)).filter(func(x): return x and x.semana <= m.semana)
+	var v := ["semana", "copia0", "copia1", "copia2", "copia3"].map(func(x): return _lata(m.lata_de(x), m)).filter(func(x): return x and x.semana <= m.semana)
 	v.sort_custom(func(a, b): return a.semana > b.semana)
 	return v
 
 
 ## O presente que ficou guardado na última volta no tempo. Vazio se não há ou se a partida já passou dele.
 static func adiante(m: Mundo) -> Dictionary:
-	var x := _lata("depois", m)
+	var x := _lata(m.lata_de("depois"), m)
 	return x if x and x.semana > m.semana else {}
 
 
 static func _lata(vaga: String, m: Mundo) -> Dictionary:
 	var f := Mundo.ficha_vaga(vaga)
 	if f.is_empty() or f.has("ruim") or f.semente != m.rng.seed or f.estudio != m.estudio.nome: return {}
-	return {"vaga": vaga, "semana": int(f.semana), "nome": {"semana": "Semana anterior", "depois": "De onde você voltou"}.get(vaga, "Começo do trimestre"),
+	return {"vaga": vaga, "semana": int(f.semana), "nome": {"semana": "Semana anterior", "depois": "De onde você voltou"}.get(vaga.trim_prefix("c_"), "Começo do trimestre"),
 		"txt": "%s, %s em caixa, %s" % [f.data, f.caixa, Pulso._n(int(f.filmes), "filme lançado", "filmes lançados")]}
 
 
@@ -64,7 +64,7 @@ static func voltar(j, vaga: String) -> void:
 		return
 	var de: Mundo = j.m
 	var tras: bool = de != null and m.semana < de.semana
-	if tras and de.fim == "" and not (de.semana == _pousou and adiante(de)): de.salvar("depois")
+	if tras and de.fim == "" and not (de.semana == _pousou and adiante(de)): de.salvar(de.lata_de("depois"))
 	j.iniciar(m)
 	m.salvar()
 	_pousou = m.semana

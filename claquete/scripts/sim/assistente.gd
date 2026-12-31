@@ -47,7 +47,7 @@ static func tarefas(m: Mundo) -> Array:
 	if m.estudio.caixa < 0.0:
 		var falta: float = -m.estudio.caixa * 1.15 + m.custo_fixo() * 8.0
 		var pode: float = maxf(0.0, m.limite_credito() - m.estudio.divida)
-		v.append(_t("vermelho", "", "escritorio", "agora", "O caixa está no vermelho", "Há %s assim. Com 16, o banco fecha o estúdio. Um empréstimo de %s dá fôlego de oito semanas." % [Mundo.semanas_txt(m.estudio.negativo), m.dinheiro(minf(falta, pode))],
+		v.append(_t("vermelho", "", "escritorio", "agora", "O caixa está no vermelho", "Há %s assim. %s Um empréstimo de %s dá fôlego de oito semanas." % [Mundo.semanas_txt(m.estudio.negativo), Regras.banco_txt(m), m.dinheiro(minf(falta, pode))],
 			{"faz": "emprestar" if pode > 0.0 else "", "valor": minf(falta, pode), "bot": "Pegar o empréstimo", "aba": "contas", "ir": "Ver as contas"}))
 	var ativos := 0
 	for f in m.meus():

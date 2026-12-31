@@ -153,13 +153,20 @@ func viagem() -> void:
 func _passo() -> Control:
 	var ts := Assistente.tarefas(m).filter(func(x): return not Assistente.cuida(m, x.area))
 	var t: Dictionary = ts[0] if ts else {}
+	var ms := Missao.tarefa(m)
 	var tinta := Pecas.TINTA_PAPEL
 	var rosto := Hud.Medalha.nova(Fabrica.busto(Hud.lia(), {"idade": 38, "roupa": "blazer", "expr": "sorriso" if not t or t.urg != "agora" else "serio"}, 176, 176, "retrato"), 62.0, Ui.AMARELO)
 	rosto.size_flags_vertical = SIZE_SHRINK_BEGIN
-	var tit := Ui.fixa(Ui.rot(t.get("titulo", "O estúdio está andando"), 19, tinta, true, true), tinta)
-	var txt := Ui.fixa(Ui.rot(t.get("txt", "Toque em Avançar para o tempo correr, ou visite um prédio do lote."), 15, tinta, false, true), Color("4a4136"))
-	var c := Ui.coluna([Ui.linha([rosto, Ui.cresce(Ui.coluna([Ui.fixa(Ui.sobretitulo("Próximo passo" if t else "Tudo em dia", Ui.CINZA, 12), Color("8a5a1c")), tit, txt], 2))], 12)], 12)
-	if t:
+	var tit := Ui.fixa(Ui.rot(ms.get("titulo", t.get("titulo", "O estúdio está andando")), 19, tinta, true, true), tinta)
+	var txt := Ui.fixa(Ui.rot(ms.get("txt", t.get("txt", "Toque em Avançar para o tempo correr, ou visite um prédio do lote.")), 15, tinta, false, true), Color("4a4136"))
+	var c := Ui.coluna([Ui.linha([rosto, Ui.cresce(Ui.coluna([Ui.fixa(Ui.sobretitulo(ms.get("curto", ms.get("sobre", "Próximo passo" if t else "Tudo em dia")), Ui.CINZA, 12), Color("8a5a1c")), tit, txt], 2))], 12)], 12)
+	if ms:
+		var bs := Ui.linha([], 8)
+		if ms.get("pronta", false): bs.add_child(Ui.cresce(Ui.bot("Fechar a lata", func(): Missao.pronta(jogo), true)))
+		elif ms.lugar != "": bs.add_child(Ui.cresce(Ui.bot("Me leva lá", func(): Missao.ir(jogo, ms), true)))
+		bs.add_child(Ui.cresce(Pecas.bot_papel("Ver a missão", func(): Missao.abrir(jogo))))
+		c.add_child(bs)
+	elif t:
 		var bs := Ui.linha([], 8)
 		bs.add_child(Ui.cresce(Ui.bot(t.ir if t.faz == "" else "Resolver", func(): jogo.lia._ir(t.lugar, t.get("aba", ""), t.filme, t.get("sel", "")), true)))
 		bs.add_child(Ui.cresce(Pecas.bot_papel("Falar com a Lia" if ts.size() < 2 else "Ver mais %d" % (ts.size() - 1), jogo.assistente)))

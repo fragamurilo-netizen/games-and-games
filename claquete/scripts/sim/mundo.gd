@@ -93,6 +93,7 @@ static func novo(nome: String, porte: String, ano := 2027, pais := "BR", semente
 	if op.get("selo", "") != "": Selo.fundar(m, op.selo)
 	if op.get("rivais", true): Concorrentes.comecar(m)
 	Vivencia.comecar(m)
+	if op.has("regras"): Regras.aplicar(m, op.regras)
 	m.historico.append({"s": 0, "caixa": m.estudio.caixa, "prestigio": m.estudio.prestigio})
 	m.noticia("estudio", "%s abre as portas %s, em %d." % [nome, Banco.no_pais(pais), m.ano0])
 	return m
@@ -105,7 +106,18 @@ static func vitrine() -> Mundo:
 	return m
 
 
-func salvar(vaga := "auto") -> Error:
+## A vaga em que esta partida se grava sozinha: a carreira livre em "auto", a lata da campanha na dela.
+func casa() -> String:
+	return Campanha.VAGA if Campanha.e_lata(self) else "auto"
+
+
+## Cópias no tempo de uma lata não passam por cima das da carreira livre.
+func lata_de(nome: String) -> String:
+	return "c_" + nome if Campanha.e_lata(self) else nome
+
+
+func salvar(vaga := "") -> Error:
+	if vaga == "": vaga = casa()
 	DirAccess.make_dir_recursive_absolute(PASTA)
 	var d := {"versao": VERSAO, "rng_seed": rng.seed, "rng_state": rng.state}
 	for c in _campos(): d[c] = get(c)
@@ -131,7 +143,7 @@ func ficha() -> Dictionary:
 	var e := estudio
 	return {"v": 1, "estudio": e.nome, "marca": e.get("marca", {"nome": e.nome, "pais": e.pais}).duplicate(true), "semente": rng.seed, "semana": semana, "ano": ano(), "data": data_txt(semana), "caixa": dinheiro(e.caixa), "vermelho": e.caixa < 0.0,
 		"prestigio": int(e.prestigio), "filmes": fs.size(), "fazendo": meus().filter(func(f): return f.lancado < 0 and f.fase != "cancelado").size(), "premios": premios, "fundador": fundador.get("nome", ""),
-		"cidade": Sedes.nome(e.cidade) if e.has("cidade") else Banco.pais(e.pais), "fim": fim, "capas": fs.slice(0, 5).map(func(f): return Cartaz.de(self, f).duplicate(true)), "titulos": fs.slice(0, 5).map(func(f): return f.titulo)}
+		"cidade": Sedes.nome(e.cidade) if e.has("cidade") else Banco.pais(e.pais), "fim": fim, "capas": fs.slice(0, 5).map(func(f): return Cartaz.de(self, f).duplicate(true)), "titulos": fs.slice(0, 5).map(func(f): return f.titulo), "lata": Campanha.de(self).get("cap", "") if Campanha.e_lata(self) else ""}
 
 
 func _guarda_ficha(vaga: String) -> Dictionary:
@@ -168,7 +180,7 @@ static func apagar(vaga: String) -> bool:
 ## A vaga anterior só é trocada depois da gravação da nova carreira.
 ## Se faltar espaço, tanto o menu quanto os dois arquivos permanecem como antes.
 func assumir_vaga() -> bool:
-	if not existe(): return salvar() == OK
+	if casa() != "auto" or not existe(): return salvar() == OK
 	var dir := ProjectSettings.globalize_path(PASTA)
 	var temporario := dir.path_join("anterior.tmp")
 	var atual := dir.path_join("auto.sav")
@@ -314,7 +326,7 @@ func custo_fixo() -> float:
 	var t := 0.014
 	for d in estudio.deps: t += 0.0085 * pow(estudio.deps[d], 1.75)
 	if estudio.get("sala", false): t = 0.0
-	return Fundador.fixo(self) + Diretoria.folha(self) + t * indice() * (0.08 + 0.92 * Banco.custo_pais(estudio.pais)) + Olheiros.folha(self) + Bastidores.folha(self)
+	return (Fundador.fixo(self) + Diretoria.folha(self) + t * indice() * (0.08 + 0.92 * Banco.custo_pais(estudio.pais)) + Olheiros.folha(self) + Bastidores.folha(self)) * Regras.f(self, "custos")
 
 
 func limite_credito() -> float:
@@ -817,6 +829,7 @@ func quitar(v: float) -> void:
 
 
 func decidir(indice_: int) -> String:
+	_conta_decisao()
 	var p: Dictionary = pendencias.pop_front()
 	var op: Dictionary = p.opcoes[indice_]
 	match p.tipo:
@@ -835,6 +848,11 @@ func decidir(indice_: int) -> String:
 		"rival": return Concorrentes.decidir(self, p, op)
 		"vida": return Vivencia.decidir(self, p, op)
 	return ""
+
+
+## Conta a decisão para a lata da campanha antes de respondê-la.
+func _conta_decisao() -> void:
+	if not pendencias.is_empty(): Campanha.evento(self, "decisao:" + String(pendencias[0].tipo))
 
 
 # ---------------------------------------------------------------- relógio
@@ -870,8 +888,9 @@ func avancar() -> bool:
 	recebiveis = recebiveis.filter(func(r): return r.semanas > 0)
 	if semana % 2 == 0: _renovar_roteiros()
 	estudio.negativo = estudio.negativo + 1 if estudio.caixa < 0 else 0
-	if estudio.negativo == 1: noticia("estudio", "O caixa de %s ficou negativo. O banco dá 16 semanas para resolver." % estudio.nome)
-	elif estudio.negativo >= 16: fim = "falencia"
+	var prazo := Regras.banco(self)
+	if estudio.negativo == 1: noticia("estudio", ("O caixa de %s ficou negativo. O banco dá %d semanas para resolver." % [estudio.nome, prazo]) if prazo > 0 else "O caixa de %s ficou negativo." % estudio.nome)
+	elif prazo > 0 and estudio.negativo >= prazo: fim = "falencia"
 	if semana % 4 == 0: historico.append({"s": semana, "caixa": estudio.caixa, "prestigio": estudio.prestigio})
 	_conferir_conquistas()
 	Tomate.semana(self)
@@ -907,7 +926,7 @@ func _andar_filme(f: Dictionary) -> void:
 func capa_da_casa(f: Dictionary) -> void:
 	var c := Cartaz.melhor(self, f, 1 + nivel("arte"), hash(f.id))
 	f.capa = c.capa
-	f.capa_nota = c.nota
+	f.capa_nota = minf(99.0, c.nota + (8.0 if Regras.tem(self, "cartazista") else 0.0))
 
 
 func _estrear(f: Dictionary) -> void:
