@@ -75,7 +75,25 @@ func _initialize() -> void:
 	var shot := 0
 	var warm := false
 	e.begin_round()
-	while real < to and e.round_live:
+	var tail := 0.0
+	while real < to:
+		# O filme atravessa o fim do round, o intervalo e a reprise, como a tela da luta.
+		if not e.round_live and bi >= e.beats.size() and (clock >= FightEngine.ROUND_S or e.finished):
+			tail += dt
+			if st.idle() or tail > 40.0:
+				if e.finished or e.round_no >= e.rounds:
+					break
+				e.between_rounds()
+				while bi < e.beats.size():
+					st.add_beat(e.beats[bi])
+					bi += 1
+				if e.finished:
+					break
+				for i in 2:
+					e.apply_corner(i)
+				e.begin_round()
+				clock = 0.0
+				tail = 0.0
 		if not st.holding():
 			clock += dt
 		while e.round_live and e.t <= clock:

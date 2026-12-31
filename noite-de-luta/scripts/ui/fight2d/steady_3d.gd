@@ -1,0 +1,522 @@
+extends RefCounted
+## Corpo firme. Último passo da pose de cada atleta na luta 3D, depois da captura, do contato, do chão e da
+## separação dos corpos (`apart_3d.gd`). Olha o corpo que vai para a tela e tira o que um corpo de verdade não faz:
+##   - teleporte: o ponto que num quadro anda mais do que gente consegue continua de onde estava, com a velocidade que
+##     tinha, e a diferença some em décimos de segundo;
+##   - quadril que estala: a bacia e o peito têm velocidade máxima de giro;
+##   - osso que estica: coxa, canela, braço e antebraço ficam no comprimento do atleta. Quando a perna de apoio não
+##     alcança, o calcanhar sobe com a ponta do pé no lugar, como em quem soca;
+##   - joelho ao contrário e cotovelo que troca de lado num quadro: a dobra tem lado certo e gira com velocidade máxima;
+##   - pé contrário: o pé não aponta para trás da canela nem, em pé, para trás da bacia;
+##   - ponto abaixo da lona.
+## Só mexe na pose mostrada. A conta parte da pose do lance a cada quadro, então a reprise passa pelo mesmo passo.
+## Prova: tools/defeitos_probe.gd.
+
+const LooseBody := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
+const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
+const HIP := LooseBody.HIP
+const NECK := LooseBody.NECK
+const HEAD := LooseBody.HEAD
+const SH := LooseBody.SH
+const EL := LooseBody.EL
+const WR := LooseBody.WR
+const HP := LooseBody.HP
+const KN := LooseBody.KN
+const AN := LooseBody.AN
+const TO := LooseBody.TO
+
+## Pontos que carregam o corpo: bacia, pescoço, punhos e tornozelos. O resto sai deles.
+const KEYS: Array[int] = [HIP, NECK, WR, WR + 1, AN, AN + 1]
+## Velocidade máxima de cada um, em U por segundo (1 U = 21,5 cm): bacia a 6,5 m/s, punho e pé a 22 m/s.
+const SPEED: Array[float] = [30.0, 36.0, 74.0, 74.0, 105.0, 105.0]
+## Acima disto num quadro, em U, é corte de cena: a pose nova vale inteira.
+const CUT := 2.6
+## Segundos em que a sobra de um salto some.
+const FADE := 0.085
+## Giro máximo da bacia e do peito, em graus por segundo. Acima de `FLIP` graus num quadro o atleta virou de lado
+## no desenho: vale a pose nova.
+const TURN_PELVIS := 1000.0
+const TURN_CHEST := 1300.0
+const FLIP := 100.0
+## Quanto o peito pode girar em relação à bacia, em graus. Passou disso a cintura parece quebrada.
+const TWIST := 66.0
+## Giro máximo do joelho e do cotovelo em volta do próprio membro, e do pé, em graus por segundo.
+const POLE := 1500.0
+const FOOT_TURN := 1500.0
+## Quanto cada osso pode passar do comprimento do atleta, para mais ou para menos. A guarda em pé já usa uns 8% (coxa
+## mais curta, canela mais longa) e ninguém vê; acima disso o osso estica na tela. No golpe que encosta, o membro que
+## bate ganha a folga `REACH` para a luva e a canela chegarem ao alvo.
+const STRETCH := 0.10
+const REACH := 0.17
+## Até onde o calcanhar sobe para a perna de apoio alcançar, em graus.
+const HEEL := 62.0
+## Quanto a bacia chega para perto do pé de apoio que a perna não alcança, em cabeças.
+const SINK := 0.45
+## Quanto a perna de apoio ainda cede depois disso, para o pé não sair de onde pisou.
+const PLANTED := 0.24
+## Altura em que o joelho e o cotovelo descansam na lona, em cabeças.
+const REST := 0.27
+## O pé pode virar até aqui em relação à frente da canela e, em pé, à frente da bacia (graus).
+const ANKLE_TWIST := 100.0
+## Quanto o pé passa da linha da canela para o lado da panturrilha (seno do ângulo).
+const PLANTAR := 0.30
+const HIP_TWIST := 105.0
+
+## Ligado por padrão. As provas que comparam o antes e o depois desligam.
+static var on := OS.get_environment("CAGEPULSE_SEM_FIRMAR") == ""
+
+
+static func _toward(a: Quaternion, b: Quaternion, most: float) -> Quaternion:
+	var angle := a.angle_to(b)
+	return b if angle <= most or angle < 0.0001 else a.slerp(b, most / angle)
+
+
+## Gira `from` em direção a `to` em volta de `axis`, no máximo `most` radianos. Os dois já sem a parte ao longo do eixo.
+static func _swing(from: Vector3, to: Vector3, axis: Vector3, most: float) -> Vector3:
+	var angle := from.signed_angle_to(to, axis)
+	if absf(angle) <= most:
+		return to
+	return from.rotated(axis, signf(angle) * most)
+
+
+## Devolve verdadeiro quando a pose mostrada mudou. `cut`: a cena cortou neste quadro (reprise, round, anúncio).
+## Os 17 pontos do corpo como estão na malha agora, no mundo. Vazio se o corpo ainda não tem os membros posados.
+static func points(f: Dictionary) -> PackedVector3Array:
+	var body: Human3D = f.body
+	for s in 2:
+		for part: int in [Body3D.P_UARM, Body3D.P_FARM, Body3D.P_THIGH, Body3D.P_SHIN, Body3D.P_FOOT]:
+			if not body._limb.has(Body3D.side_bone(s, part)):
+				return PackedVector3Array()
+	var to_world: Transform3D = (f.root as Node3D).transform
+	var raw := PackedVector3Array()
+	raw.resize(LooseBody.COUNT)
+	raw[HIP] = to_world * (body._world[Body3D.B_PELVIS] as Transform3D).origin
+	raw[NECK] = to_world * (body._world[Body3D.B_CHEST] as Transform3D).origin
+	raw[HEAD] = to_world * (body._world[Body3D.B_HEAD] as Transform3D).origin
+	for s in 2:
+		var arm: Array = body._limb[Body3D.side_bone(s, Body3D.P_UARM)]
+		var fore: Array = body._limb[Body3D.side_bone(s, Body3D.P_FARM)]
+		var thigh: Array = body._limb[Body3D.side_bone(s, Body3D.P_THIGH)]
+		var foot: Array = body._limb[Body3D.side_bone(s, Body3D.P_FOOT)]
+		raw[SH + s] = to_world * (arm[0] as Vector3)
+		raw[EL + s] = to_world * (arm[1] as Vector3)
+		raw[WR + s] = to_world * (fore[1] as Vector3)
+		raw[HP + s] = to_world * (thigh[0] as Vector3)
+		raw[KN + s] = to_world * (thigh[1] as Vector3)
+		# O tornozelo da pose é o do pé: depois de `settle` a canela da malha termina na articulação, acima da sola.
+		raw[AN + s] = to_world * (foot[0] as Vector3)
+		raw[TO + s] = to_world * (foot[1] as Vector3)
+	return raw
+
+
+## O que este passo mudou neste quadro, para a fita da reprise: quanto cada ponto saiu da pose do lance e o giro
+## a mais da bacia e do peito. Vazia quando a pose do lance foi ao ar como veio.
+static func tape(f: Dictionary) -> PackedVector3Array:
+	return f.get("steadied", PackedVector3Array())
+
+
+## Na reprise a correção vem da fita: refeita, ela dependeria dos quadros anteriores e a pose sairia outra.
+static func play(f: Dictionary, take: PackedVector3Array) -> bool:
+	f.erase("steady")
+	f.erase("steadied")
+	var raw := points(f)
+	if raw.is_empty() or take.size() != LooseBody.COUNT + 4:
+		f.erase("shown")
+		return false
+	var body: Human3D = f.body
+	var out := raw.duplicate()
+	for n in LooseBody.COUNT:
+		out[n] += take[n]
+	var qp := (body._world[Body3D.B_PELVIS] as Transform3D).basis.get_rotation_quaternion()
+	var qc := (body._world[Body3D.B_CHEST] as Transform3D).basis.get_rotation_quaternion()
+	var dp := Quaternion(take[LooseBody.COUNT].x, take[LooseBody.COUNT].y, take[LooseBody.COUNT].z, take[LooseBody.COUNT + 1].x).normalized()
+	var dc := Quaternion(take[LooseBody.COUNT + 2].x, take[LooseBody.COUNT + 2].y, take[LooseBody.COUNT + 2].z, take[LooseBody.COUNT + 3].x).normalized()
+	# O giro da fita está no mundo: volta para o espaço do atleta, que pode estar girado (chute, queda).
+	var turn := ((f.root as Node3D).transform as Transform3D).basis.get_rotation_quaternion()
+	f.shown = out
+	_apply(f, body, ((f.root as Node3D).transform as Transform3D).affine_inverse(), raw, out, turn.inverse() * dp * turn * qp, turn.inverse() * dc * turn * qc)
+	return true
+
+
+## A correção entre dois quadros da fita, na câmera lenta da reprise. Quadro sem correção vale nenhuma.
+static func between(a: PackedVector3Array, b: PackedVector3Array, f: float) -> PackedVector3Array:
+	var size := LooseBody.COUNT + 4
+	if a.size() != size and b.size() != size:
+		return PackedVector3Array()
+	var out := PackedVector3Array()
+	out.resize(size)
+	for n in size:
+		# Sem correção, o ponto não sai do lugar e o giro é nenhum (w = 1).
+		var none := Vector3(1.0, 0.0, 0.0) if n == LooseBody.COUNT + 1 or n == LooseBody.COUNT + 3 else Vector3.ZERO
+		out[n] = (a[n] if a.size() == size else none).lerp(b[n] if b.size() == size else none, f)
+	return out
+
+
+## A mesma correção vista do outro lado do octógono (meia volta em torno do eixo de pé).
+static func turned(take: PackedVector3Array) -> PackedVector3Array:
+	if take.size() != LooseBody.COUNT + 4:
+		return PackedVector3Array()
+	var out := take.duplicate()
+	for n in LooseBody.COUNT:
+		out[n] *= Vector3(-1, 1, -1)
+	out[LooseBody.COUNT] *= Vector3(-1, 1, -1)
+	out[LooseBody.COUNT + 2] *= Vector3(-1, 1, -1)
+	return out
+
+
+static func settle(f: Dictionary, dt: float, tick: int, cut: bool) -> bool:
+	var body: Human3D = f.body
+	var rig: Rig2D = f.rig
+	f.erase("steadied")
+	var raw := points(f)
+	if raw.is_empty():
+		f.erase("steady")
+		return false
+	var to_world: Transform3D = (f.root as Node3D).transform
+	var back := to_world.affine_inverse()
+	var u := float(f.joints.U)
+	var tp: Transform3D = body._world[Body3D.B_PELVIS]
+	var tc: Transform3D = body._world[Body3D.B_CHEST]
+	var qp := tp.basis.get_rotation_quaternion()
+	var qc := tc.basis.get_rotation_quaternion()
+	var st: Dictionary = f.get("steady", {})
+	var fresh: bool = not on or cut or st.is_empty() or int(st.tick) != tick - 1 or dt <= 0.0001 or dt > 0.2
+	if not fresh and raw[HIP].distance_to((st.raw as PackedVector3Array)[HIP]) > CUT * u:
+		fresh = true
+	if not on:
+		f.erase("steady")
+		f.shown = raw
+		return false
+	# --- Salto: cada ponto que carrega o corpo continua de onde estava.
+	var off := PackedVector3Array()
+	off.resize(KEYS.size())
+	var pace := PackedVector3Array()
+	pace.resize(KEYS.size())
+	if not fresh:
+		var was: PackedVector3Array = st.raw
+		var had: PackedVector3Array = st.pace
+		off = (st.off as PackedVector3Array).duplicate()
+		var fade := exp(-dt / FADE)
+		var hip_step := raw[HIP] - was[HIP]
+		var hip_extra := Vector3.ZERO
+		for k in KEYS.size():
+			var n := KEYS[k]
+			var step := raw[n] - was[n]
+			var most := SPEED[k] * u * dt
+			pace[k] = step / dt
+			if step.length() > most:
+				# Continua com a velocidade que tinha; o que o salto andou a mais vira sobra.
+				var extra := (had[k] * dt).limit_length(most) - step
+				off[k] += extra
+				pace[k] = had[k]
+				if k == 0:
+					hip_extra = extra
+			elif k > 0 and hip_extra != Vector3.ZERO and (step - hip_step).length() < 0.6 * hip_step.length():
+				# O corpo inteiro mudou de lugar: quem foi junto com a bacia volta junto com ela.
+				off[k] += hip_extra
+				pace[k] = had[k]
+			off[k] *= fade
+			if off[k].length() > CUT * u or off[k].length() < 0.0015 * u:
+				off[k] = Vector3.ZERO
+	# No instante do contato a mão e o pé estão no alvo: a sobra sai do caminho.
+	var motion: Motion = f.get("motion")
+	var touch := smoothstep(0.0, 1.0, motion.contact) if motion != null else 0.0
+	var hitting := motion != null and motion.contact > 0.02
+	var out := raw.duplicate()
+	for k in KEYS.size():
+		out[KEYS[k]] = raw[KEYS[k]] + off[k] * (1.0 if k < 2 else 1.0 - touch)
+	var spine := raw[HIP].distance_to(raw[NECK])
+	if out[NECK].distance_to(out[HIP]) > 0.001:
+		out[NECK] = out[HIP] + out[HIP].direction_to(out[NECK]) * spine
+	out[HEAD] = out[NECK] + (raw[HEAD] - raw[NECK])
+	# --- Estalo: bacia e peito giram com velocidade máxima.
+	var qp_s := qp
+	var qc_s := qc
+	# O atleta virou de lado no desenho (troca de base, giro, raspagem): a pose nova vale inteira.
+	var turned := fresh
+	if not fresh:
+		if rad_to_deg((st.qp as Quaternion).angle_to(qp)) < FLIP:
+			qp_s = _toward(st.qp, qp, deg_to_rad(TURN_PELVIS) * dt)
+		else:
+			turned = true
+		if rad_to_deg((st.qc as Quaternion).angle_to(qc)) < FLIP:
+			qc_s = _toward(st.qc, qc, deg_to_rad(TURN_CHEST) * dt)
+		else:
+			turned = true
+	var upright := out[HIP].y > 2.2 * u and out[HIP].direction_to(out[NECK]).y > 0.55
+	if upright:
+		# A coluna torce até certo ponto: o que passa, a bacia acompanha e o peito devolve.
+		var low := Basis(qp_s)
+		var ahead := low.x
+		var chest_way := Basis(qc_s).x.slide(low.y)
+		if chest_way.length() > 0.3:
+			var twist := ahead.signed_angle_to(chest_way.normalized(), low.y)
+			var over := absf(twist) - deg_to_rad(TWIST)
+			if over > 0.0:
+				qp_s = Quaternion(low.y, signf(twist) * over * 0.6) * qp_s
+				qc_s = Quaternion(low.y, -signf(twist) * over * 0.4) * qc_s
+	var pelvis := to_world.basis * Basis(qp)
+	var chest := to_world.basis * Basis(qc)
+	if upright:
+		# Perna de apoio que não alcança o pé: antes de o pé sair de onde pisou, o calcanhar sobe e a bacia chega
+		# mais perto dele. O soco que nasce do chão puxava a canela como elástico.
+		var low := to_world.basis * Basis(qp_s)
+		var sink := Vector3.ZERO
+		for s in 2:
+			var foot := raw[TO + s] - raw[AN + s]
+			var toe := out[AN + s] + foot
+			if toe.y > 0.14 * u or foot.length() < 0.2 * u:
+				continue
+			var hip := out[HIP] + low * (pelvis.inverse() * (raw[HP + s] - raw[HIP]))
+			var reach := (rig.thigh_length + rig.shin_length) * u * (1.0 + STRETCH) * 0.998
+			var near := Vector3(out[AN + s].x, maxf(out[AN + s].y, 0.0), out[AN + s].z)
+			var heel := -foot
+			var axis := heel.cross(hip - toe)
+			if axis.length_squared() > 0.000001:
+				near = toe + heel.rotated(axis.normalized(), minf(deg_to_rad(HEEL), heel.angle_to(hip - toe)))
+			var gap := hip.distance_to(near) - reach
+			if gap > 0.0:
+				sink += hip.direction_to(near) * gap
+		if sink != Vector3.ZERO:
+			sink = sink.limit_length(SINK * u)
+			out[HIP] += sink
+			out[NECK] += sink
+			out[HEAD] += sink
+	var pelvis_s := to_world.basis * Basis(qp_s)
+	var chest_s := to_world.basis * Basis(qc_s)
+	var poles: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+	var feet: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+	var had_poles: Array = st.get("poles", []) if not fresh else []
+	var had_feet: Array = st.get("feet", []) if not fresh else []
+	var lifted := [false, false]
+	for s in 2:
+		var side := "n" if rig.dir * (1.0 if s == 0 else -1.0) > 0.0 else "f"
+		var striking := hitting and motion.strike_side == side
+		out[SH + s] = out[NECK] + chest_s * (chest.inverse() * (raw[SH + s] - raw[NECK]))
+		out[HP + s] = out[HIP] + pelvis_s * (pelvis.inverse() * (raw[HP + s] - raw[HIP]))
+		# --- Braço. Nem a mão nem o cotovelo entram na lona.
+		out[WR + s].y = maxf(out[WR + s].y, 0.0)
+		var arm := _limb(raw[SH + s], raw[EL + s], raw[WR + s], out[SH + s], out[WR + s], rig.upper_arm * rig.reach_k * u, rig.forearm * rig.reach_k * u,
+			REACH if striking and motion.part in ["a", "e"] else STRETCH, had_poles[s] if had_poles.size() == 4 and not turned else Vector3.ZERO, Vector3.ZERO, dt, u, true)
+		out[EL + s] = arm[0]
+		out[WR + s] = arm[1]
+		poles[s] = arm[2]
+		# --- Perna.
+		var foot := raw[TO + s] - raw[AN + s]
+		var thigh_len := rig.thigh_length * u
+		var shin_len := rig.shin_length * u
+		var slack := REACH if striking and motion.part in ["l", "k"] else STRETCH
+		var hip := out[HP + s]
+		var ankle := out[AN + s]
+		var toe := ankle + foot
+		ankle.y = maxf(ankle.y, 0.0)
+		var reach := (thigh_len + shin_len) * (1.0 + slack) * 0.998
+		if upright and hip.distance_to(ankle) > reach and toe.y < 0.14 * u and foot.length() > 0.2 * u:
+			# A perna de apoio não alcança: a ponta do pé fica onde pisou e o calcanhar sobe.
+			var heel := -foot
+			var axis := heel.cross(hip - toe)
+			if axis.length_squared() > 0.000001:
+				axis = axis.normalized()
+				var limit := minf(deg_to_rad(HEEL), heel.angle_to(hip - toe))
+				for n in 7:
+					ankle = toe + heel.rotated(axis, limit * float(n + 1) / 7.0)
+					if hip.distance_to(ankle) <= reach:
+						break
+				lifted[s] = true
+				# Ainda falta: o pé fica onde pisou e a perna cede o que resta, até um limite.
+				slack = maxf(slack, minf(PLANTED, hip.distance_to(ankle) / (thigh_len + shin_len) - 0.998))
+		var leg := _limb(raw[HP + s], raw[KN + s], raw[AN + s], hip, ankle, thigh_len, shin_len, slack, had_poles[2 + s] if had_poles.size() == 4 and not turned else Vector3.ZERO, pelvis_s.z, dt, u, true)
+		out[KN + s] = leg[0]
+		out[AN + s] = leg[1]
+		poles[2 + s] = leg[2]
+		# --- Pé.
+		var length := foot.length()
+		var way := (toe - ankle).normalized() if lifted[s] else (foot / length if length > 0.0001 else pelvis_s.x)
+		if not lifted[s] and length > 0.0001:
+			var shin := out[KN + s].direction_to(out[AN + s])
+			var face := (leg[2] as Vector3).slide(shin)
+			var flat := way.slide(shin)
+			if face.length() > 0.2:
+				# O peito do pé estica até quase a linha da canela, não além: de joelhos, a ponta do pé não aponta para o alto.
+				var beyond := way.dot(face.normalized()) + PLANTAR
+				if beyond < 0.0:
+					way = (way - face.normalized() * beyond).normalized()
+					flat = way.slide(shin)
+			if face.length() > 0.2 and flat.length() > 0.45:
+				# Para trás da canela: volta até o limite do tornozelo, girando em volta dela.
+				var twist := face.normalized().signed_angle_to(flat.normalized(), shin)
+				if absf(twist) > deg_to_rad(ANKLE_TWIST):
+					way = (face.normalized().rotated(shin, signf(twist) * deg_to_rad(ANKLE_TWIST)) * flat.length() + shin * way.dot(shin)).normalized()
+			if upright and out[AN + s].y < 0.45 * u and raw[TO + s].y < 0.30 * u:
+				var ahead := (pelvis_s.x * Vector3(1, 0, 1)).normalized()
+				var level := (way * Vector3(1, 0, 1))
+				if level.length() > 0.3 and ahead.length() > 0.5:
+					var turn := ahead.signed_angle_to(level.normalized(), Vector3.UP)
+					if absf(turn) > deg_to_rad(HIP_TWIST):
+						var fixed := ahead.rotated(Vector3.UP, signf(turn) * deg_to_rad(HIP_TWIST)) * level.length()
+						way = Vector3(fixed.x, way.y, fixed.z).normalized()
+			# Com a ponta do pé na lona o calcanhar gira em volta dela, rápido como for: frear esse giro arrastaria a ponta.
+			if had_feet.size() == 2 and (had_feet[s] as Vector3) != Vector3.ZERO and raw[TO + s].y > 0.03 * u:
+				var before: Vector3 = had_feet[s]
+				var bent := before.angle_to(way)
+				var most := deg_to_rad(FOOT_TURN) * dt
+				if bent > most and bent < deg_to_rad(FLIP):
+					way = before.slerp(way, most / bent).normalized()
+		feet[s] = way
+		out[TO + s] = out[AN + s] + way * length
+		if out[TO + s].y < 0.0:
+			out[TO + s].y = 0.0
+			out[TO + s] = out[AN + s] + out[AN + s].direction_to(out[TO + s]) * length
+	f.steady = {"tick": tick, "raw": raw, "pace": pace, "off": off, "qp": qp_s, "qc": qc_s, "poles": poles, "feet": feet}
+	f.shown = out
+	var moved := qp_s.angle_to(qp) > 0.002 or qc_s.angle_to(qc) > 0.002
+	if not moved:
+		for n in LooseBody.COUNT:
+			if out[n].distance_squared_to(raw[n]) > 0.00001 * u * u:
+				moved = true
+				break
+	if not moved:
+		return false
+	var took := PackedVector3Array()
+	took.resize(LooseBody.COUNT + 4)
+	for n in LooseBody.COUNT:
+		took[n] = out[n] - raw[n]
+	# Na fita o giro vai no mundo: a reprise pode mostrar a luta do outro lado.
+	var turn := to_world.basis.get_rotation_quaternion()
+	var dp := turn * (qp_s * qp.inverse()) * turn.inverse()
+	var dc := turn * (qc_s * qc.inverse()) * turn.inverse()
+	took[LooseBody.COUNT] = Vector3(dp.x, dp.y, dp.z)
+	took[LooseBody.COUNT + 1] = Vector3(dp.w, 0.0, 0.0)
+	took[LooseBody.COUNT + 2] = Vector3(dc.x, dc.y, dc.z)
+	took[LooseBody.COUNT + 3] = Vector3(dc.w, 0.0, 0.0)
+	f.steadied = took
+	_apply(f, body, back, raw, out, qp_s, qc_s)
+	return true
+
+
+## Um membro de dois ossos: da raiz ao fim, com o comprimento do atleta e a dobra para o lado certo.
+## Devolve [meio, fim, direção da dobra]. `side`: o eixo dos quadris, de onde sai a frente do joelho (zero no braço).
+static func _limb(root0: Vector3, mid0: Vector3, tip0: Vector3, root: Vector3, tip: Vector3, a: float, b: float, slack: float, before: Vector3, side: Vector3, dt: float, u: float, floor := false) -> Array:
+	var la := root0.distance_to(mid0)
+	var lb := mid0.distance_to(tip0)
+	# A folga do golpe é para alcançar: encolher, nem quem bate encolhe.
+	var ta := clampf(la, a * (1.0 - STRETCH), a * (1.0 + slack))
+	var tb := clampf(lb, b * (1.0 - STRETCH), b * (1.0 + slack))
+	# Com os ossos acertados o membro pode ficar curto para o alvo: antes de tirar a mão ou o pé do lugar, cada
+	# osso cresce até onde pode, primeiro o que estava mais encolhido.
+	var short := root.distance_to(tip) * 1.002 - (ta + tb)
+	if short > 0.0:
+		var room_a := maxf(0.0, a * (1.0 + slack) - ta)
+		var room_b := maxf(0.0, b * (1.0 + slack) - tb)
+		var first := minf(short, room_a) if ta / a <= tb / b else minf(short, room_b)
+		if ta / a <= tb / b:
+			ta += first
+			tb += minf(short - first, room_b)
+		else:
+			tb += first
+			ta += minf(short - first, room_a)
+	var line0 := root0.direction_to(tip0)
+	var pole := (mid0 - root0).slide(line0)
+	var bent := pole.length() > 0.10 * u
+	var line := root.direction_to(tip)
+	var wrong := false
+	if side != Vector3.ZERO and bent:
+		# Joelho ao contrário: a canela dobra para a frente da coxa. A frente da coxa sai do eixo dos quadris.
+		var thigh := root0.direction_to(mid0)
+		var shin := mid0.direction_to(tip0)
+		var flex := thigh.angle_to(shin)
+		if flex > deg_to_rad(18.0) and absf(thigh.dot(side)) < 0.85:
+			var ahead := side.slide(thigh).normalized().cross(thigh)
+			if shin.slide(thigh).normalized().dot(ahead) > 0.15:
+				wrong = true
+	# Para onde o joelho deve apontar, visto da linha do quadril ao tornozelo.
+	var front := side.slide(line).normalized().cross(line) if side != Vector3.ZERO and absf(line.dot(side)) < 0.85 else Vector3.ZERO
+	if front == Vector3.ZERO:
+		wrong = false
+	var want := front if wrong else (pole.normalized() if bent else Vector3.ZERO)
+	if want != Vector3.ZERO:
+		want = want.slide(line)
+		want = want.normalized() if want.length() > 0.001 else Vector3.ZERO
+	var shown := want
+	if before != Vector3.ZERO:
+		var kept := before.slide(line)
+		if kept.length() > 0.001:
+			kept = kept.normalized()
+			if want == Vector3.ZERO:
+				# Membro esticado não diz para onde dobra: vale o lado em que estava.
+				shown = kept
+			else:
+				shown = _swing(kept, want, line, deg_to_rad(POLE) * dt)
+	var same := not (floor and mid0.y < 0.0) and not wrong and shown == want and absf(ta - la) < 0.0005 * u and absf(tb - lb) < 0.0005 * u and root.distance_squared_to(root0) < 0.000001 * u * u and tip.distance_squared_to(tip0) < 0.000001 * u * u
+	if same:
+		return [mid0, tip0, shown]
+	if shown == Vector3.ZERO:
+		shown = line.cross(Vector3.UP if absf(line.y) < 0.9 else Vector3.RIGHT).normalized()
+	var solved := Motion.solve(root, root + line * ta + shown * 0.1 * u, tip, shown, ta, tb, 0.04, 1.0)
+	# Joelho e cotovelo têm espessura: de joelhos a junta descansa um pouco acima da lona. Se a pose do lance já a
+	# trazia mais baixa, vale a altura dela.
+	var ground := minf(maxf(mid0.y, 0.0), REST * u) if floor else 0.0
+	if floor and (solved[0] as Vector3).y < ground:
+		# O joelho não entra na lona nem encurta a coxa: a dobra gira em volta da perna até ele sair.
+		var up := Vector3.UP.slide(line)
+		if up.length() > 0.05:
+			var most := shown.angle_to(up.normalized())
+			var axis := shown.cross(up)
+			if axis.length() > 0.0001:
+				axis = axis.normalized()
+				for n in 8:
+					var tilted := shown.rotated(axis, most * float(n + 1) / 8.0)
+					solved = Motion.solve(root, root + line * ta + tilted * 0.1 * u, tip, tilted, ta, tb, 0.04, 1.0)
+					if (solved[0] as Vector3).y >= ground:
+						shown = tilted
+						break
+		if (solved[0] as Vector3).y < ground:
+			solved[0] = Vector3((solved[0] as Vector3).x, ground, (solved[0] as Vector3).z)
+	return [solved[0], solved[1], shown]
+
+
+## Veste a malha com a pose firmada, como `Apart._apply`: troncos, membros, coluna, mãos e caixa.
+static func _apply(f: Dictionary, body: Human3D, back: Transform3D, raw: PackedVector3Array, out: PackedVector3Array, qp: Quaternion, qc: Quaternion) -> void:
+	var from := PackedVector3Array()
+	var p := PackedVector3Array()
+	for n in LooseBody.COUNT:
+		from.append(back * raw[n])
+		p.append(back * out[n])
+	var tp: Transform3D = body._world[Body3D.B_PELVIS]
+	var tc: Transform3D = body._world[Body3D.B_CHEST]
+	var th: Transform3D = body._world[Body3D.B_HEAD]
+	body.pose_block(Body3D.B_PELVIS, p[HIP], Basis(qp), tp.basis.get_scale())
+	body.pose_block(Body3D.B_CHEST, p[NECK], Basis(qc), tc.basis.get_scale())
+	body.pose_block(Body3D.B_HEAD, p[HEAD], Basis(th.basis.get_rotation_quaternion()), th.basis.get_scale())
+	for s in 2:
+		for arm: bool in [true, false]:
+			var first := Body3D.side_bone(s, Body3D.P_UARM if arm else Body3D.P_THIGH)
+			var a := (SH if arm else HP) + s
+			var m := (EL if arm else KN) + s
+			var e := (WR if arm else AN) + s
+			# A dobradiça acompanha o joelho ou o cotovelo que saiu do lugar.
+			var had := (from[a] + from[e]) * 0.5 - from[m]
+			var has := (p[a] + p[e]) * 0.5 - p[m]
+			var turn := (has - had) * (4.0 if arm else -2.5)
+			var upper: Array = body._limb[first]
+			var lower: Array = body._limb[first + 1]
+			body.pose_limb(first, p[a], p[m], (upper[2] as Vector3) + turn, upper[3])
+			body.pose_limb(first + 1, p[m], p[e], (lower[2] as Vector3) + turn, lower[3])
+			if not arm:
+				var foot: Array = body._limb[first + 2]
+				body.pose_limb(first + 2, p[e], p[TO + s], foot[2], foot[3])
+	var hip_off := p[HIP] - from[HIP]
+	var head_off := p[HEAD] - from[HEAD]
+	var kept: Array = f.get("settled", [Vector3.INF, p[HEAD] + th.basis.x * 30.0])
+	body.settle((kept[0] as Vector3) + hip_off if kept[0] != Vector3.INF else kept[0], kept[1])
+	body.bound()
+	var spots: Array = f.get("spots", [])
+	if spots.size() == 3:
+		f.spots[0] = p
+	if f.has("frame_hip"):
+		f.frame_hip += hip_off
+	if f.has("frame_head"):
+		f.frame_head += head_off
+	if head_off.length_squared() > 0.000001 and f.get("locks") != null and f.has("locks_pose"):
+		var k: Array = f.locks_pose
+		f.locks.pose(f.rig, (k[0] as Vector3) + head_off, k[1], k[2], k[3], (k[4] as Vector3) + head_off, (k[5] as Vector3) + hip_off)

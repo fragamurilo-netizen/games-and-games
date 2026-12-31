@@ -115,13 +115,22 @@ func _ready() -> void:
 		t.start(_worker)
 		_threads.append(t)
 	if _disk_ok:
-		WorkerThreadPool.add_task(_trim_disk, false, "retratos: limpar cache")
+		_trim_task = WorkerThreadPool.add_task(_trim_disk, false, "retratos: limpar cache")
+
+
+## A limpeza do cache em disco, que roda em outra thread: recolhida ao fechar.
+var _trim_task := -1
 
 
 func _exit_tree() -> void:
 	# Cabeças e retratos montados em outra thread fora desta fila: encerrar antes de fechar.
 	BodyView.drain()
 	PortraitView.drain_async()
+	HumanPortrait.drain()
+	HumanPhoto.drain()
+	if _trim_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_trim_task)
+		_trim_task = -1
 	_exit = true
 	for t: Thread in _threads:
 		_sem.post()
