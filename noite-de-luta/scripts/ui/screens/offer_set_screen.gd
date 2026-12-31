@@ -20,7 +20,7 @@ func refresh() -> void:
 	if lot.is_empty():
 		c.add_child(UIKit.state_block("empty", "Estas propostas não valem mais"))
 		return
-	var f := w.fighter(int(lot[0]["fighter"]))
+	var f := w.fighter(int((lot[0] as Dictionary).get("fighter", -1)))
 	if f == null:
 		c.add_child(UIKit.state_block("empty", "Propostas sem atleta disponível"))
 		return
