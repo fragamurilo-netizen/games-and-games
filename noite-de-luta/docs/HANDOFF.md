@@ -6,7 +6,7 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
-## Rodada 271 de 31/12/2026 — CagePulse MMA 4.42.0 (versionCode 305) — Pernas sem tremedeira na guarda
+## Rodada 272 de 31/12/2026 — CagePulse MMA 4.43.0 (versionCode 306) — Pernas sem tremedeira na guarda
 
 Pedido do dono, depois de ver os vídeos dos estilos: "Movimento mais natural, pernas mais naturais. sem tremedeiras". Detalhe em [LUTA_3D.md](LUTA_3D.md), "Passo da guarda", e em [ESTILO_PROPRIO.md](ESTILO_PROPRIO.md), "Limites".
 
@@ -17,6 +17,14 @@ Pedido do dono, depois de ver os vídeos dos estilos: "Movimento mais natural, p
 - Prova nova na Action: `pernas-tremor` (`--teto=2.6`).
 - **Prova do uppercut** (`striking_arc_probe`, "Subida do uppercut 3D"): media a mão contra a cabeça num único começo de cena e passava na main por 0,003 (0,423 para um mínimo de 0,42). O corpo sobe junto com o golpe, então a medida depende do passo em que o atleta está: em sete começos a main ia de 0,27 a 0,50 e reprovaria em cinco. Agora a prova pede que a mão suba 0,34 na cena (vai de 0,36 a 0,60, antes e depois) e 0,20 contra a cabeça.
 - **Ficou:** os passinhos da finta e do balanço (pernas no desenho do palco) e um vai e volta de até 2 cm no joelho no pouso. Ninguém jogou; sem teste em aparelho.
+## Rodada 271 de 31/12/2026 — CagePulse MMA 4.42.0 (versionCode 305) — Reprise do nocaute sem braço esticado nem cotovelo dentro da lona
+
+Quinta leva da frente da luta 3D, sobre a 4.41.0 (noite de boxe). Detalhe: [LUTA_3D.md](LUTA_3D.md), seção "A reprise confere a fita".
+
+- **Reprise do nocaute** (`steady_3d.gd`, `Steady.play`). A correção gravada na fita é uma diferença sobre a pose da luta; na reprise a pose de quem cai sai diferente e a soma esticava o antebraço até o dobro e afundava o cotovelo 13 cm na lona. Agora o resultado é conferido (tamanho dos oito ossos de braços e pernas, juntas acima da lona, `PLAY_SLACK` e `PLAY_SUNK`); fora da faixa, a fita do quadro é descartada e vale o `Steady.settle` sem estado. Na luta medida (semente 11, boxe contra muay thai): osso esticado na reprise de 302 para 23 quadros, ponto dentro da lona de 106 para 2.
+- **Cotovelada do clinch** (`steady_3d.gd`). A folga `REACH` do membro que bate vale só para o soco. Antebraço 17% mais comprido no clinch: de 7 quadros para 0 na mesma luta.
+- **Não mudou:** o pé torcido de quem cai (372 quadros na reprise, vem da pose solta do tombo), os saltos de cotovelo e joelho na troca de pegada do clinch, a joelhada em pé a 10 cm do alvo.
+- **Vale para:** celular e PC, versão pessoal e da loja. **Não testado:** celular, APK, Forward+ do PC.
 
 ## Rodada 270 de 31/12/2026 — CagePulse MMA 4.41.0 (versionCode 304) — Noite de boxe, chegada ao ringue, quatro cinturões e torneio
 

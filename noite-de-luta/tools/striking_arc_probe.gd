@@ -175,7 +175,7 @@ func _measure(i: int, poses: Array) -> void:
 		3:
 			# A mão sobe na cena e sobe em relação à cabeça. Só a segunda medida, com 0,42, dependia do passo
 			# em que o golpe pegava o atleta: o corpo sobe junto com o uppercut de 0 a 0,33, e em sete começos
-			# de cena a medida ia de 0,27 a 0,50 (0,22 a 0,41 com o passo da 4.42). Na cena a mão sobe de 0,36
+			# de cena a medida ia de 0,27 a 0,50 (0,22 a 0,41 com o passo da 4.43). Na cena a mão sobe de 0,36
 			# a 0,60 com os dois passos.
 			_check(pre[1].y< -0.95 and hit[9].y>pre[9].y+0.34 and hit[1].y>pre[1].y+0.20,"Subida do uppercut 3D")
 			_check(pre[3].y< -0.70 and hit[3].y>pre[3].y+0.42,"Subida do uppercut 2D")
