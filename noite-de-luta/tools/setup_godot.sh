@@ -23,5 +23,9 @@ if [ "${TEMPLATES:-0}" = "1" ]; then
 fi
 # Primeira importação (gera .godot/, que não vai para o git).
 cd "$(dirname "$0")/.."
-godot --headless --path . --import >/dev/null 2>&1 || true
+# O editor às vezes aborta no meio e deixa imagens sem importar: a passada seguinte continua dali.
+for i in 1 2 3; do
+  godot --headless --path . --import >/dev/null 2>&1 && break
+  echo "Importação interrompida (passada $i)." >&2
+done
 godot --version
