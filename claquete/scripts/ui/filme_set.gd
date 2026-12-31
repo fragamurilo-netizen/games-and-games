@@ -146,6 +146,7 @@ static func comando(t: Tela, f: Dictionary, k: int) -> Control:
 			return
 		var ok := Producao.refazer_cena(m, f, k, c.get("nova_abordagem", c.abordagem)) if refaz else Producao.filmar_cena(m, f, k)
 		if ok:
+			Campanha.evento(m, "tomada")
 			m.salvar()
 			t.jogo.avisar("Tomada %s · nota %d" % [String.chr(65 + int(c.escolhida)), int(c.nota)])
 			t.jogo.atualizar()

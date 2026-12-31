@@ -1,9 +1,10 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, fog_disabled, shadows_disabled;
+#include "cor_saida.gdshaderinc"
 
 // Duas válvulas, um único lote. Cada volume conserva a hora de emissão
 // e continua se expandindo quando a pressão na boca do jato já caiu.
-uniform vec3 rim : source_color;
+uniform vec3 rim : source_color, color_conversion_disabled;
 uniform float packets;
 uniform vec2 valve; // relógio da caminhada, duração do pulso
 varying vec3 scatter;
@@ -60,4 +61,5 @@ void fragment() {
 	float light = .83+.40*mass-.10*p.y + .08*r2;
 	ALBEDO = scatter*light;
 	ALPHA = density*edge*min(1.,.16+1.20*mass);
+	COR_SAIDA
 }

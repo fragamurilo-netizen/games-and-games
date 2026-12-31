@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+#include "cor_saida.gdshaderinc"
 #include "human_head.gdshaderinc"
 
 // Pele da luta 3D. CUSTOM0.xyz é a posição do vértice no molde (antes das formas do atleta e da
@@ -8,30 +9,30 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 uniform sampler2D detail : hint_default_white, filter_linear_mipmap_anisotropic;
 // R, G, B guardam alturas independentes em torno de 128/255.
 uniform sampler2D profiles : filter_linear_mipmap, repeat_disable;
-uniform vec3 relief_weights = vec3(0.);
-uniform vec4 regional = vec4(1.); // abdome, costas, braços, pernas
+uniform vec3 relief_weights : source_color, color_conversion_disabled = vec3(0.);
+uniform vec4 regional : source_color, color_conversion_disabled = vec4(1.); // abdome, costas, braços, pernas
 uniform sampler2D relief : hint_default_white, filter_linear_mipmap_anisotropic; // R e G inclinação, B sulco, A veia
 const float RELIEF = 1.6327; // inclinação de ±0,80 guardada em ±0,49
 uniform sampler2D ink_map : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform float scanned = 0.;
 uniform vec2 neck_pose = vec2(0.); // giro lateral e flexão em relação ao tórax
-uniform vec3 scan_gain = vec3(1.);
+uniform vec3 scan_gain : source_color, color_conversion_disabled = vec3(1.);
 uniform float fine_map = 0.; // mapa na nitidez da foto: já traz fio e poro
 uniform sampler2D face_even : hint_default_white, filter_linear, repeat_disable; // ganho largo que iguala a pele da foto, pela metade
 uniform float evened = 0.;
-uniform vec4 tone : source_color = vec4(.75, .55, .43, 1.);
+uniform vec4 tone : source_color, color_conversion_disabled = vec4(.75, .55, .43, 1.);
 uniform vec2 complexion = vec2(1., .72);
-uniform vec4 hair_tint : source_color = vec4(.1, .07, .05, 1.);
-uniform vec4 beard_tint : source_color = vec4(.1, .07, .05, 1.);
-uniform vec4 brow_tint : source_color = vec4(.1, .07, .05, 1.);
-uniform vec4 body_look = vec4(.5, .3, 0., 28.); // definição, veias, pelos, idade
+uniform vec4 hair_tint : source_color, color_conversion_disabled = vec4(.1, .07, .05, 1.);
+uniform vec4 beard_tint : source_color, color_conversion_disabled = vec4(.1, .07, .05, 1.);
+uniform vec4 brow_tint : source_color, color_conversion_disabled = vec4(.1, .07, .05, 1.);
+uniform vec4 body_look : source_color, color_conversion_disabled = vec4(.5, .3, 0., 28.); // definição, veias, pelos, idade
 uniform float brow_drop = 0.; // altura medida da sobrancelha
-uniform vec4 brow_style = vec4(.10, .018, .009, .016);
-uniform vec3 brow_trim = vec3(0.);
+uniform vec4 brow_style : source_color, color_conversion_disabled = vec4(.10, .018, .009, .016);
+uniform vec3 brow_trim : source_color, color_conversion_disabled = vec3(0.);
 uniform bool inked = false;
 uniform bool fine_skin = true;
 uniform bool shoes = false;
-uniform vec4 ref_cuff = vec4(0.);
+uniform vec4 ref_cuff : source_color, color_conversion_disabled = vec4(0.);
 uniform float lash_k = 0.;
 uniform float bust_cover = 0.;
 uniform float coat = 0.; // camisa por cima: o corpo encolhe e não fura o pano
@@ -40,25 +41,25 @@ uniform float dm = .44; // unidades da luta por decímetro do molde
 uniform float skin_phase = 0.;
 uniform float padding = 0.;
 uniform float beard_off = 0.; // a barba clara saiu da foto do rosto: a pele pinta o fio
-uniform vec4 flesh = vec4(0.); // sombra do couro raspado, coroa sem raiz, sardas e pelo de braço e perna
-uniform vec4 lip_look = vec4(1., 1., 1., 0.); // batom ou lábio da ficha e a força
+uniform vec4 flesh : source_color, color_conversion_disabled = vec4(0.); // sombra do couro raspado, coroa sem raiz, sardas e pelo de braço e perna
+uniform vec4 lip_look : source_color, color_conversion_disabled = vec4(1., 1., 1., 0.); // batom ou lábio da ficha e a força
 
 uniform vec2 press; // avanço do úmero, por lado
-uniform vec4 contraction; // flexão dos cotovelos (xy) e joelhos (zw)
-uniform vec3 face_dir = vec3(0.); // para onde o rosto aponta, no espaço da malha
+uniform vec4 contraction : source_color, color_conversion_disabled = vec4(0.); // flexão dos cotovelos (xy) e joelhos (zw)
+uniform vec3 face_dir : source_color, color_conversion_disabled = vec3(0.); // para onde o rosto aponta, no espaço da malha
 uniform vec2 lids = vec2(0.); // quanto cada olho está fechado: direito e esquerdo
-uniform vec4 expression; // contração, impacto, boca aberta, cansaço
-uniform vec4 face_marks;
-uniform vec4 mature;
-uniform vec4 swipe;
+uniform vec4 expression : source_color, color_conversion_disabled = vec4(0.); // contração, impacto, boca aberta, cansaço
+uniform vec4 face_marks : source_color, color_conversion_disabled = vec4(0.);
+uniform vec4 mature : source_color, color_conversion_disabled = vec4(0.);
+uniform vec4 swipe : source_color, color_conversion_disabled = vec4(0.);
 uniform float swipe_age;
-uniform vec4 body_marks; // costela, coxa, panturrilha e antebraço
-uniform vec4 sites;
-uniform vec4 wet; // suor, fase, sangue de contato, inchaço
-uniform vec4 pose = vec4(1., 1., 0., 0.); // lado próximo, perna da frente, clarão e peso das lesões
-uniform vec4 tissue_stroke; // direção do contato no molde e alongamento da marca
-uniform vec4 tissue_wave; // compressão, inverso da largura², amplitude e raio da crista
-uniform vec4 pressure_at; // ponto no molde e compressão do golpe
+uniform vec4 body_marks : source_color, color_conversion_disabled = vec4(0.); // costela, coxa, panturrilha e antebraço
+uniform vec4 sites : source_color, color_conversion_disabled = vec4(0.);
+uniform vec4 wet : source_color, color_conversion_disabled = vec4(0.); // suor, fase, sangue de contato, inchaço
+uniform vec4 pose : source_color, color_conversion_disabled = vec4(1., 1., 0., 0.); // lado próximo, perna da frente, clarão e peso das lesões
+uniform vec4 tissue_stroke : source_color, color_conversion_disabled = vec4(0.); // direção do contato no molde e alongamento da marca
+uniform vec4 tissue_wave : source_color, color_conversion_disabled = vec4(0.); // compressão, inverso da largura², amplitude e raio da crista
+uniform vec4 pressure_at : source_color, color_conversion_disabled = vec4(0.); // ponto no molde e compressão do golpe
 uniform vec4 welts[12]; // vergões: ponto no molde e força
 uniform float welt_age[12]; // 0 acabou de levar, 1 hematoma formado
 uniform int welt_count = 0;
@@ -66,7 +67,7 @@ uniform int deposit_count = 0;
 uniform vec4 deposits[6];
 uniform float deposit_age[6];
 uniform vec4 deposit_run[6];
-uniform vec4 spill = vec4(0.); // sangue no pescoço, no peito, no calção e respingos
+uniform vec4 spill : source_color, color_conversion_disabled = vec4(0.); // sangue no pescoço, no peito, no calção e respingos
 uniform float spill_wet = 0.;
 
 #include "skin_flow.gdshaderinc"
@@ -297,9 +298,9 @@ void fragment() {
 	det = mix(det, vec3(dot(det, vec3(.3, .55, .15))) * vec3(1.03, .99, .97), scanned * .72 * (1. - ear));
 	vec3 base = tone.rgb * det;
 	float lum = dot(tone.rgb, vec3(.3, .6, .1));
-	// Em Compatibility, source_color já chega em sRGB. A régua de tons
-	// é linear nos outros renderizadores. Classificar cada pele uma vez.
-	float light_skin = OUTPUT_IS_SRGB ? smoothstep(.235, .652, lum) : smoothstep(.06, .38, lum);
+	// A cor chega em sRGB nos dois renderizadores (ver cor_saida.gdshaderinc).
+	// Classificar cada pele uma vez.
+	float light_skin = smoothstep(.235, .652, lum);
 
 	// Variação larga de cor: sangue nas extremidades e no rosto, mais oliva no tronco.
 	// Variação em centímetros presa ao molde, sem contaminar o mapa escaneado.
@@ -1089,6 +1090,12 @@ void fragment() {
 	SPECULAR = (.23 + .42 * moisture) * (1. - .9 * mouth_in);
 	AO = mix(1., ao, .85);
 	AO_LIGHT_AFFECT = .5;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// No PC a luz entra na pele e sai ao lado: a borda da sombra fica quente e macia, sem cara de massa.
+	// A boca por dentro e a pele coberta de sangue não espalham.
+	SSS_STRENGTH = .16 * (1. - mouth_in);
+#endif
+	COR_SAIDA
 }
 
 // Luz que atravessa a pele: o vermelho avança para a sombra antes do verde e do azul.

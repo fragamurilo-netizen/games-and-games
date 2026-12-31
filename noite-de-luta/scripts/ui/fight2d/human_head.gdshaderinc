@@ -2,42 +2,42 @@
 // campos para a raiz e o degradê, e as camadas de fio para o volume. Olhos em (1.35, 7.28, 0.31),
 // topo da cabeça em y 8.49, queixo em y 6.19.
 uniform bool ultra_groom = false;
-uniform vec4 whorl = vec4(0., 1., 0., 0.); // ângulo, espessura, têmporas, direção da coroa
-uniform vec4 scalp_growth = vec4(0.); // da semente do cabelo
-uniform vec4 beard_growth = vec4(0., 1., 0., 0.); // inclinação, grão, semente, afunilamento
-uniform vec4 beard_cut = vec4(0.); // degradê, curvatura da borda, ondulação, ponta dupla
+uniform vec4 whorl : source_color, color_conversion_disabled = vec4(0., 1., 0., 0.); // ângulo, espessura, têmporas, direção da coroa
+uniform vec4 scalp_growth : source_color, color_conversion_disabled = vec4(0.); // da semente do cabelo
+uniform vec4 beard_growth : source_color, color_conversion_disabled = vec4(0., 1., 0., 0.); // inclinação, grão, semente, afunilamento
+uniform vec4 beard_cut : source_color, color_conversion_disabled = vec4(0.); // degradê, curvatura da borda, ondulação, ponta dupla
 uniform vec2 scalp_silver = vec2(0.); // idade, têmporas
-uniform vec3 beard_silver = vec3(0.); // idade ou sal e pimenta, costeleta, queixo
-uniform vec4 hair_a = vec4(0.); // alto, lados, franja, topete
-uniform vec4 hair_b = vec4(0.); // degradê, crista, topo reto, risca
-uniform vec4 hair_c = vec4(0.); // cacho, fileiras de trança, cobertura, contorno marcado
+uniform vec3 beard_silver : source_color, color_conversion_disabled = vec3(0.); // idade ou sal e pimenta, costeleta, queixo
+uniform vec4 hair_a : source_color, color_conversion_disabled = vec4(0.); // alto, lados, franja, topete
+uniform vec4 hair_b : source_color, color_conversion_disabled = vec4(0.); // degradê, crista, topo reto, risca
+uniform vec4 hair_c : source_color, color_conversion_disabled = vec4(0.); // cacho, fileiras de trança, cobertura, contorno marcado
 uniform float soft_line = 0.; // 1: implantação arredondada e fina, sem entradas
-uniform vec4 tie = vec4(0.); // ponto onde o cabelo é preso e o quanto ele é puxado para lá
-uniform vec4 hair_d = vec4(8.03, 0., 0., 0.); // linha da testa, entradas, coroa rala
+uniform vec4 tie : source_color, color_conversion_disabled = vec4(0.); // ponto onde o cabelo é preso e o quanto ele é puxado para lá
+uniform vec4 hair_d : source_color, color_conversion_disabled = vec4(8.03, 0., 0., 0.); // linha da testa, entradas, coroa rala
 uniform sampler2D fur_map : hint_default_black, filter_linear_mipmap, repeat_disable; // barba (r) e cabelo (g) medidos na foto
 uniform float furred = 0.;
 uniform sampler2D hair_rim : hint_default_black, filter_linear, repeat_disable; // altura do cabelo em volta do crânio, lida no retrato
 uniform float rimmed = 0.;
 uniform float under_locks = 0.; // as mechas soltas dão o volume: a casca fica rente
-uniform sampler2D face_map : source_color, hint_default_transparent, filter_linear_mipmap, repeat_disable; // pele e cabelo medidos na foto, abertos em volta do rosto
+uniform sampler2D face_map : hint_default_transparent, filter_linear_mipmap, repeat_disable; // pele e cabelo medidos na foto, abertos em volta do rosto
 uniform float photo_root = 0.; // a foto mostra o cabelo de frente: raiz, fio e ponta da franja vêm dela
 uniform float photo_lit = .2; // claridade do fio iluminado na foto
 uniform float photo_skin = .55; // claridade da pele na foto
-uniform vec3 root_gain = vec3(.78, .78, .735); // da cor vista na foto para a cor do material
-uniform vec3 root_lift = vec3(.016, .045, .072);
-uniform vec3 root_scale = vec3(1.); // da cor da foto para a cor certa do fio
-uniform vec3 root_c = vec3(.09, .06, .045); // cor pronta do fio junto da raiz
+uniform vec3 root_gain : source_color, color_conversion_disabled = vec3(.78, .78, .735); // da cor vista na foto para a cor do material
+uniform vec3 root_lift : source_color, color_conversion_disabled = vec3(.016, .045, .072);
+uniform vec3 root_scale : source_color, color_conversion_disabled = vec3(1.); // da cor da foto para a cor certa do fio
+uniform vec3 root_c : source_color, color_conversion_disabled = vec3(.09, .06, .045); // cor pronta do fio junto da raiz
 uniform float whole_fur = 0.; // a barba inteira segue o retrato, inclusive fora do rosto visto
 uniform float partial_beard = 0.;
-uniform vec4 beard_a = vec4(0.); // bochecha, costeleta, mandíbula, queixo
-uniform vec4 beard_b = vec4(0.); // bigode, mosca, pescoço, comprimento
-uniform vec4 beard_c = vec4(0.); // cobertura, falhas, contorno, desenho próprio
+uniform vec4 beard_a : source_color, color_conversion_disabled = vec4(0.); // bochecha, costeleta, mandíbula, queixo
+uniform vec4 beard_b : source_color, color_conversion_disabled = vec4(0.); // bigode, mosca, pescoço, comprimento
+uniform vec4 beard_c : source_color, color_conversion_disabled = vec4(0.); // cobertura, falhas, contorno, desenho próprio
 
 // Fios assados em mapa que se repete (tools/corpo3d/assar_fios.py e assar_cachos.py): R claridade, G altura,
 // B mecha, A a vez de cada fio sumir quando o cabelo rareia.
 uniform sampler2D strand_map : hint_default_transparent, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform vec4 strand_from = vec4(-.42, .9075, 0., .6); // de onde os fios saem, como direção no crânio, e o giro do redemoinho
-uniform vec3 strand_run = vec3(1.1, 3., 6.); // repetições por dm ao longo do fio, no alto e longe dele, e na volta inteira
+uniform vec4 strand_from : source_color, color_conversion_disabled = vec4(-.42, .9075, 0., .6); // de onde os fios saem, como direção no crânio, e o giro do redemoinho
+uniform vec3 strand_run : source_color, color_conversion_disabled = vec3(1.1, 3., 6.); // repetições por dm ao longo do fio, no alto e longe dele, e na volta inteira
 uniform float swept = 0.; // penteado que sai da testa: atrás do redemoinho o fio volta a descer para a nuca
 const vec3 SKULL = vec3(.42, 7.50, 0.);
 const vec4 WHORL = vec4(-.4197, .9069, .0366, .35);
@@ -236,10 +236,10 @@ float hair_cover(vec3 p, float ear) {
 
 // Comprimento do fio (dm) na raiz `p`.
 float hair_length(vec3 p) {
-	float up = smoothstep(7.55, 8.15, p.y);
+	float crown = smoothstep(7.55, 8.15, p.y);
 	// O alto cresce para cima; quase nada da altura vai para os lados.
-	float len = mix(hair_a.y, mix(hair_a.x, hair_a.y, .55 * smoothstep(.30, .62, abs(p.z))), up);
-	len *= mix(1., .55 + .9 * smoothstep(.4, 1.25, p.x), hair_a.w * up);
+	float len = mix(hair_a.y, mix(hair_a.x, hair_a.y, .55 * smoothstep(.30, .62, abs(p.z))), crown);
+	len *= mix(1., .55 + .9 * smoothstep(.4, 1.25, p.x), hair_a.w * crown);
 	if (rimmed > .0) {
 		// O contorno do retrato vale no alto e nos lados; a nuca segue o corte.
 		float around = clamp(atan(p.z, p.y - 7.35) / 4.8 + .5, 0., 1.);
@@ -251,7 +251,7 @@ float hair_length(vec3 p) {
 		len = mix(len, mine, rimmed * low);
 	}
 	if (hair_b.x > .5) len *= mix(.03, 1., smoothstep(7.25, 8.0, p.y + (hair_b.x > 2.5 ? -.12 : (hair_b.x > 1.5 ? .04 : .24))));
-	if (hair_b.z > .5) len = max(.0, mix(len, 8.55 + hair_a.x - p.y, up));
+	if (hair_b.z > .5) len = max(.0, mix(len, 8.55 + hair_a.x - p.y, crown));
 	if (hair_b.w > .5) len *= .55 + .45 * smoothstep(.0, .12, abs(p.z - .36 - .087 * scalp_growth.x));
 	if (hair_c.y > .5) {
 		float lane = cornrow(p);
@@ -372,11 +372,11 @@ vec3 face_accents(vec3 p, vec2 eye, float lashes, float beard, float detail) {
 		float upper = eye.y - .060 + 1.37 * eye.x * eye.x + .048 * eye.x;
 		float lower = eye.y + .054 - .90 * eye.x * eye.x;
 		float lash = feature(vec2(eye.x - .008, upper), vec2(.139, .022));
-		float wet = feature(vec2(eye.x, lower), vec2(.125, .011));
+		float moist = feature(vec2(eye.x, lower), vec2(.125, .011));
 		float tear = feature(eye - vec2(-.131, -.007), vec2(.032, .028));
 		float trough = feature(vec2(eye.x + .03, lower + .082 - .15 * eye.x), vec2(.154, .034));
 		color -= mix(.40, .74, lashes) * lash + vec3(.052, .084, .070) * trough;
-		color += detail * (vec3(.16, .095, .09) * wet - vec3(.035, .26, .20) * tear);
+		color += detail * (vec3(.16, .095, .09) * moist - vec3(.035, .26, .20) * tear);
 	} else if (z < .35) {
 		float nostril = feature(vec2(z - .115, p.y - 6.856 - .25 * (z - .115)), vec2(.052, .032));
 		float tip = feature(vec2(z, p.y - 6.95), vec2(.13, .087));

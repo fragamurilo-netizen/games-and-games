@@ -623,7 +623,7 @@ class Maquete extends Control:
 		var y := r.position.y + 27 * e
 		for i in {"carretel": 5, "lista": 14, "icones": 14}[menu]:
 			if y > r.end.y - 9 * e: break
-			var c: Color = Carreteis.ETAPAS[i % 4][2]
+			var c: Color = Carreteis.ETAPAS[i % Carreteis.N][2]
 			if menu == "carretel":
 				draw_circle(Vector2(r.position.x + l * 0.5, y + 8 * e), 8.0 * e, Color("9c95a3"), true, -1.0, true)
 				draw_circle(Vector2(r.position.x + l * 0.5, y + 8 * e), 3.6 * e, c, true, -1.0, true)

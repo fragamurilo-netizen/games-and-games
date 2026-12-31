@@ -11,6 +11,8 @@ const Fixed := {
 	"publico": [Vector3(4, 7.0, 12.0), Vector3(-6, 5.0, -40), 26.0],
 	"telao": [Vector3(0, 6, 22), Vector3(0, 21, -34), 46.0],
 	"lona": [Vector3(6, 7, 11), Vector3(0, 0, 0), 38.0],
+	"busto": [Vector3(1.5, 7.2, 8.5), Vector3(-0.6, 6.4, 0), 30.0],
+	"tv": [Vector3(2.0, 6.2, 27.0), Vector3(0, 4.6, 0), 30.0],
 	"poste": [Vector3(3, 5, 4), Vector3(7.5, 4, -16), 30.0],
 	"lado": [Vector3(-13, 5.5, 10), Vector3(18, 4, -14), 40.0]}
 
@@ -31,7 +33,7 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	AppSettings.fight_quality = int(_arg("qualidade", "2"))
-	AppSettings.cinema = true
+	AppSettings.cinema = _arg("cinema", "1") != "0"
 	AppSettings.fight_image = int(_arg("imagem", "0")) as AppSettings.FightImage
 	seed(237)
 	var w := GameWorld.new()

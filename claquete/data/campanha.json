@@ -1,0 +1,1061 @@
+{
+ "titulo": "Sete Latas",
+ "frase": "Sete filmes pela metade, em sete épocas. Termine todos e o Cine Aurora abre de novo.",
+ "abertura": [
+  {
+   "arte": "q_fachada",
+   "txt": "O Cine Aurora fechou numa terça-feira, sem aviso na porta. Quarenta anos de sessão dupla e, de um dia para o outro, só a marquise sem letras.",
+   "quem": ""
+  },
+  {
+   "arte": "heranca",
+   "txt": "Uma semana depois chegou um envelope com o seu nome. Dentro, uma chave e um bilhete escrito à mão: \"A cabine agora é sua. Procure o Nicanor.\"",
+   "quem": ""
+  },
+  {
+   "arte": "q_cabine",
+   "txt": "Cinquenta e um anos passando filme nesta cabine. A dona Aurora produziu, quebrou e levantou três vezes. Antes de ir embora, deixou uma coisa para quem viesse depois.",
+   "quem": "nicanor"
+  },
+  {
+   "arte": "q_latas",
+   "txt": "Sete latas sem rótulo. Cada uma guarda o começo de um filme que alguém, em algum canto do mundo, não conseguiu terminar.",
+   "quem": "nicanor"
+  },
+  {
+   "arte": "q_feixe",
+   "txt": "O projetor desta casa tem um defeito antigo: quem fica na frente da luz entra na história. Termine as sete e o Aurora abre de novo. Eu seguro o foco.",
+   "quem": "nicanor"
+  }
+ ],
+ "final": [
+  {
+   "arte": "q_latas",
+   "txt": "Sete latas, sete rótulos. Fazia trinta anos que essa prateleira não ficava completa.",
+   "quem": "nicanor"
+  },
+  {
+   "arte": "multidao",
+   "txt": "A notícia correu o bairro antes de a tinta da marquise secar. Na sexta, a fila dobrava a esquina.",
+   "quem": ""
+  },
+  {
+   "arte": "q_reabre",
+   "txt": "O Cine Aurora reabriu com uma mostra de sete filmes. Todos produzidos por você, cada um numa época, cada um com um pedaço do ofício.",
+   "quem": ""
+  },
+  {
+   "arte": "premio",
+   "txt": "A dona Aurora dizia que cinema é uma coisa que se aprende fazendo o próximo. Agora a casa é sua. O próximo filme também.",
+   "quem": "nicanor"
+  }
+ ],
+ "guia": {
+  "id": "guia",
+  "titulo": "O primeiro filme",
+  "em_ordem": true,
+  "objetivos": [
+   {
+    "id": "roteiros",
+    "tipo": "evento",
+    "txt": "Entre na Casa dos roteiros",
+    "dica": "Todo filme começa por uma história. Abra Criar e escolha Roteiros.",
+    "lugar": "roteiros",
+    "chave": "visita:roteiros"
+   },
+   {
+    "id": "compra",
+    "tipo": "compra",
+    "txt": "Compre um roteiro",
+    "dica": "Em À venda, cada texto traz a leitura da casa e o preço. Roteiro melhor custa mais e rende crítica. Escolha um e compre.",
+    "lugar": "roteiros",
+    "aba": "venda",
+    "botao": [
+     "Comprar por"
+    ]
+   },
+   {
+    "id": "equipe",
+    "tipo": "equipe",
+    "txt": "Monte a equipe e o elenco",
+    "dica": "Em Meus filmes, cada cargo vazio trava a produção. O botão de contratar todo mundo propõe um nome para cada vaga. Ninguém recebe antes do sinal verde.",
+    "lugar": "filmes",
+    "botao": [
+     "Contratar todo mundo",
+     "Contratar todos"
+    ]
+   },
+   {
+    "id": "sinal",
+    "tipo": "sinal",
+    "txt": "Dê o sinal verde",
+    "dica": "Com todos contratados, o botão Dar sinal verde fica aceso na mesa do filme. Dali em diante o dinheiro sai toda semana.",
+    "lugar": "filmes",
+    "botao": [
+     "Dar sinal verde"
+    ]
+   },
+   {
+    "id": "tempo",
+    "tipo": "tempo",
+    "txt": "Solte o tempo",
+    "dica": "O relógio fica parado até você mandar. Avançar corre até acontecer algo que peça a sua atenção.",
+    "botao": [
+     "@tempo"
+    ]
+   },
+   {
+    "id": "pronto",
+    "tipo": "pronto",
+    "txt": "Leve o filme até o fim da pós-produção",
+    "dica": "São três fases: pré-produção, filmagem e pós. Quando o set tem um imprevisto, o tempo para e a decisão vem para a sua mesa, com o preço de cada saída.",
+    "botao": [
+     "@tempo"
+    ]
+   },
+   {
+    "id": "data",
+    "tipo": "data",
+    "txt": "Marque a estreia",
+    "dica": "Em Bilheteria, escolha a data, o tamanho do circuito e a campanha. A previsão muda a cada escolha: olhe antes de confirmar.",
+    "lugar": "mercado",
+    "aba": "estreias",
+    "botao": [
+     "Marcar estreia",
+     "Marcar a estreia"
+    ]
+   },
+   {
+    "id": "estreia",
+    "tipo": "estreia",
+    "txt": "Estreie o filme",
+    "dica": "Solte o tempo até a noite de estreia. Depois, a renda entra semana a semana enquanto o filme estiver em cartaz.",
+    "botao": [
+     "@tempo"
+    ]
+   }
+  ]
+ },
+ "latas": [
+  {
+   "id": "rolo",
+   "titulo": "O Primeiro Rolo",
+   "sub": "Um filme inteiro, do roteiro à estreia.",
+   "cidade": "rio",
+   "ano": 1958,
+   "casa": "Lapa Filmes",
+   "quem": "Dinorá Pacheco",
+   "pronomes": "ela/dela",
+   "porte": "independente",
+   "semente": 1958,
+   "lema": "Do bairro para o mundo",
+   "editorial": "Comédias de bairro com música",
+   "historia": "Saiu do balcão da loja do pai com as economias de seis anos e a certeza de um filme.",
+   "regras": {
+    "caixa": 150,
+    "banco": 32,
+    "imprevistos": 50,
+    "custos": 50
+   },
+   "prazo": 96,
+   "heranca": "caderno",
+   "arte": "primeiro",
+   "em_ordem": true,
+   "sistemas": [
+    "Roteiros",
+    "Elenco e equipe",
+    "Meus filmes",
+    "O relógio",
+    "Bilheteria"
+   ],
+   "abre": [
+    {
+     "arte": "q_rio",
+     "txt": "Rio de Janeiro, 1958. O Brasil acaba de ganhar a Copa e todo mundo quer se ver na tela. Dinorá Pacheco aluga uma sala em cima de uma alfaiataria, na Lapa, e pendura a placa: Lapa Filmes.",
+     "quem": ""
+    },
+    {
+     "arte": "caderno",
+     "txt": "As economias dão para um filme. Um só. Se der errado, ela volta para o balcão da loja do pai.",
+     "quem": ""
+    },
+    {
+     "arte": "primeiro",
+     "txt": "Eu sou a Lia, produtora da casa em qualquer época. Hoje você faz um filme do começo ao fim e eu vou do seu lado: roteiro, equipe, sinal verde e estreia.",
+     "quem": "lia"
+    }
+   ],
+   "fecha": [
+    {
+     "arte": "porta",
+     "txt": "O filme da Lapa Filmes entrou em cartaz numa sala de bairro. No sábado, a dona da alfaiataria fechou mais cedo para pegar a sessão das quatro.",
+     "quem": ""
+    },
+    {
+     "arte": "q_rotulo",
+     "txt": "Primeira lata com rótulo. O caminho inteiro de um filme você já sabe: história, gente, sinal verde, estreia. As outras seis são sobre fazer cada parte melhor.",
+     "quem": "nicanor"
+    }
+   ],
+   "objetivos": [
+    {
+     "id": "roteiros",
+     "tipo": "evento",
+     "txt": "Entre na Casa dos roteiros",
+     "dica": "Todo filme começa por uma história. Abra Criar e escolha Roteiros.",
+     "lugar": "roteiros",
+     "chave": "visita:roteiros"
+    },
+    {
+     "id": "compra",
+     "tipo": "compra",
+     "txt": "Compre um roteiro",
+     "dica": "Em À venda, cada texto traz a leitura da casa e o preço. Roteiro melhor custa mais e rende crítica. Escolha um e compre.",
+     "lugar": "roteiros",
+     "aba": "venda",
+     "botao": [
+      "Comprar por"
+     ]
+    },
+    {
+     "id": "equipe",
+     "tipo": "equipe",
+     "txt": "Monte a equipe e o elenco",
+     "dica": "Em Meus filmes, cada cargo vazio trava a produção. O botão de contratar todo mundo propõe um nome para cada vaga. Ninguém recebe antes do sinal verde.",
+     "lugar": "filmes",
+     "botao": [
+      "Contratar todo mundo",
+      "Contratar todos"
+     ]
+    },
+    {
+     "id": "sinal",
+     "tipo": "sinal",
+     "txt": "Dê o sinal verde",
+     "dica": "Com todos contratados, o botão Dar sinal verde fica aceso na mesa do filme. Dali em diante o dinheiro sai toda semana.",
+     "lugar": "filmes",
+     "botao": [
+      "Dar sinal verde"
+     ]
+    },
+    {
+     "id": "tempo",
+     "tipo": "tempo",
+     "txt": "Solte o tempo",
+     "dica": "O relógio fica parado até você mandar. Avançar corre até acontecer algo que peça a sua atenção.",
+     "botao": [
+      "@tempo"
+     ]
+    },
+    {
+     "id": "pronto",
+     "tipo": "pronto",
+     "txt": "Leve o filme até o fim da pós-produção",
+     "dica": "São três fases: pré-produção, filmagem e pós. Quando o set tem um imprevisto, o tempo para e a decisão vem para a sua mesa, com o preço de cada saída.",
+     "botao": [
+      "@tempo"
+     ]
+    },
+    {
+     "id": "data",
+     "tipo": "data",
+     "txt": "Marque a estreia",
+     "dica": "Em Bilheteria, escolha a data, o tamanho do circuito e a campanha. A previsão muda a cada escolha: olhe antes de confirmar.",
+     "lugar": "mercado",
+     "aba": "estreias",
+     "botao": [
+      "Marcar estreia",
+      "Marcar a estreia"
+     ]
+    },
+    {
+     "id": "estreia",
+     "tipo": "estreia",
+     "txt": "Estreie o filme",
+     "dica": "Solte o tempo até a noite de estreia. Depois, a renda entra semana a semana enquanto o filme estiver em cartaz.",
+     "botao": [
+      "@tempo"
+     ]
+    },
+    {
+     "id": "critica",
+     "tipo": "critica",
+     "txt": "Crítica 55 ou mais",
+     "dica": "A nota da crítica sai na estreia. Roteiro bem lido, direção de talento e verba perto do que a história pede ajudam.",
+     "alvo": 55,
+     "bonus": true
+    },
+    {
+     "id": "renda",
+     "tipo": "renda",
+     "txt": "Bilheteria maior que o custo do filme",
+     "dica": "Filme barato em circuito do tamanho certo se paga. A renda soma semana a semana até o filme sair de cartaz.",
+     "lugar": "mercado",
+     "alvo": 1.0,
+     "bonus": true
+    }
+   ]
+  },
+  {
+   "id": "set",
+   "titulo": "Silêncio no Set",
+   "sub": "Filmagem, imprevistos e a mesa de montagem.",
+   "cidade": "la",
+   "ano": 1947,
+   "casa": "Meridian Pictures",
+   "quem": "Evelyn Marsh",
+   "pronomes": "ela/dela",
+   "porte": "medio",
+   "semente": 1947,
+   "lema": "Grandes emoções, sempre",
+   "editorial": "Dramas de estúdio com estrela no cartaz",
+   "historia": "Herdou o cargo do chefe na véspera da filmagem mais cara do ano.",
+   "regras": {
+    "imprevistos": 200,
+    "banco": 32
+   },
+   "preparo": [
+    {
+     "o": "filme",
+     "ate": "pre"
+    }
+   ],
+   "prazo": 70,
+   "heranca": "seguro",
+   "arte": "m_mais_uma",
+   "sistemas": [
+    "O set",
+    "Imprevistos",
+    "Montagem",
+    "Sessão-teste"
+   ],
+   "abre": [
+    {
+     "arte": "q_la",
+     "txt": "Los Angeles, 1947. A Meridian Pictures tem dois galpões, um contrato com os cinemas do centro e um filme que começa a rodar em poucas semanas.",
+     "quem": ""
+    },
+    {
+     "arte": "m_mais_uma",
+     "txt": "Evelyn Marsh assumiu a produção ontem. O elenco está contratado, o cenário está de pé e ninguém combinou com a chuva, com o astro nem com a censura.",
+     "quem": ""
+    },
+    {
+     "arte": "e_corte",
+     "txt": "Filme se faz três vezes: no papel, no set e na tesoura. Hoje você cuida das duas últimas. Quando der problema, e vai dar, o tempo para e a escolha é sua.",
+     "quem": "lia"
+    }
+   ],
+   "fecha": [
+    {
+     "arte": "e_sessao_amiga",
+     "txt": "Na primeira sessão da Meridian, ninguém na plateia soube da chuva, do atraso nem da cena refeita. Viram um filme.",
+     "quem": ""
+    },
+    {
+     "arte": "q_rotulo",
+     "txt": "Segunda lata. Imprevisto não é azar: é a parte do orçamento que ninguém escreveu. Quem decide rápido filma mais barato.",
+     "quem": "nicanor"
+    }
+   ],
+   "objetivos": [
+    {
+     "id": "set",
+     "tipo": "evento",
+     "txt": "Visite o set",
+     "dica": "Meus filmes mostra o set em miniatura, com o elenco no cenário. O filme já está com sinal verde: solte o tempo para a pré-produção andar.",
+     "lugar": "filmes",
+     "chave": "visita:filmes"
+    },
+    {
+     "id": "decisoes",
+     "tipo": "decisoes",
+     "txt": "Resolva dois imprevistos da produção",
+     "dica": "Na filmagem e na pós, o tempo para quando algo sai do plano. Cada saída cobra em dinheiro, em semanas ou em qualidade. Leia o que cada ingresso custa antes de escolher.",
+     "alvo": 2,
+     "botao": [
+      "@tempo"
+     ]
+    },
+    {
+     "id": "teste",
+     "tipo": "teste",
+     "txt": "Faça uma sessão-teste",
+     "dica": "Com o filme na pós-produção ou pronto, abra Montagem, Ritmo e teste. A plateia responde por grupo e aponta a cena que incomodou.",
+     "lugar": "montagem",
+     "aba": "ritmo",
+     "botao": [
+      "Fazer sessão-teste",
+      "Fazer uma sessão-teste"
+     ]
+    },
+    {
+     "id": "corte",
+     "tipo": "corte",
+     "txt": "Escolha o final na montagem",
+     "dica": "Na mesa de Montagem ficam o ritmo, a duração e o final. Final feliz agrada a plateia, final aberto agrada a crítica. A sessão-teste ajuda a decidir.",
+     "lugar": "montagem",
+     "aba": "corte"
+    },
+    {
+     "id": "estreia",
+     "tipo": "estreia",
+     "txt": "Estreie o filme",
+     "dica": "Marque a data em Bilheteria e solte o tempo. A Lia pode planejar a estreia por você, se preferir.",
+     "lugar": "mercado",
+     "aba": "estreias",
+     "botao": [
+      "Marcar estreia",
+      "Marcar a estreia"
+     ]
+    },
+    {
+     "id": "critica",
+     "tipo": "critica",
+     "txt": "Crítica 62 ou mais",
+     "dica": "Cena refeita com outra abordagem e montagem no ritmo do gênero sobem a nota.",
+     "alvo": 62,
+     "bonus": true
+    },
+    {
+     "id": "publico",
+     "tipo": "publico",
+     "txt": "Público 66 ou mais",
+     "dica": "A plateia perdoa menos o filme longo e o final sem resposta. Ouça a sessão-teste.",
+     "alvo": 66,
+     "bonus": true
+    }
+   ]
+  },
+  {
+   "id": "fila",
+   "titulo": "A Fila na Porta",
+   "sub": "Capa, trailer, data de estreia e bilheteria.",
+   "cidade": "hongkong",
+   "ano": 1978,
+   "casa": "Lanterna Dourada",
+   "quem": "Lau Mei-ling",
+   "pronomes": "ela/dela",
+   "porte": "medio",
+   "semente": 1978,
+   "lema": "Feito para a tela grande",
+   "editorial": "Ação e aventura para a sala cheia",
+   "historia": "Vendia ingresso na porta. Sabe de cor o que faz alguém parar na calçada.",
+   "regras": {
+    "banco": 32
+   },
+   "preparo": [
+    {
+     "o": "filme",
+     "ate": "pronto",
+     "por": "comercial",
+     "generos": [
+      "acao",
+      "aventura",
+      "policial",
+      "comedia"
+     ]
+    }
+   ],
+   "prazo": 60,
+   "heranca": "cartazista",
+   "arte": "c_cartaz",
+   "sistemas": [
+    "Ateliê de capas",
+    "Trailer",
+    "Data de estreia",
+    "Bilheteria",
+    "Depois das salas"
+   ],
+   "abre": [
+    {
+     "arte": "q_hk",
+     "txt": "Hong Kong, 1978. A rua Nathan tem um cinema por quarteirão e um cartaz novo por semana. A Lanterna Dourada terminou um filme e ninguém sabe que ele existe.",
+     "quem": ""
+    },
+    {
+     "arte": "c_cartaz",
+     "txt": "Lau Mei-ling vendia ingresso antes de produzir. Ela sabe que a fila se forma na calçada, olhando a capa, três semanas antes da estreia.",
+     "quem": ""
+    },
+    {
+     "arte": "r_data",
+     "txt": "O filme está pronto, e filme na lata não paga aluguel. Capa, trailer, data, circuito e campanha: é isso que põe gente na porta.",
+     "quem": "lia"
+    }
+   ],
+   "fecha": [
+    {
+     "arte": "multidao",
+     "txt": "Na segunda semana, o gerente do cinema da rua Nathan pendurou a placa que todo produtor quer ler: lotado.",
+     "quem": ""
+    },
+    {
+     "arte": "q_rotulo",
+     "txt": "Terceira lata. Filme bom que ninguém vê é só um segredo caro. Agora você sabe fazer barulho.",
+     "quem": "nicanor"
+    }
+   ],
+   "objetivos": [
+    {
+     "id": "capa",
+     "tipo": "capa",
+     "txt": "Chegue a uma capa de nota 70",
+     "dica": "No Ateliê de capas, o gerador tira provas de várias escolas. Compare as notas, escolha a melhor e aplique no filme.",
+     "lugar": "atelie",
+     "alvo": 70
+    },
+    {
+     "id": "trailer",
+     "tipo": "trailer",
+     "txt": "Publique um trailer",
+     "dica": "Em Montagem, Trailer: escolha o jeito de montar e quanto da história entregar. Trailer publicado antes da data aumenta a procura.",
+     "lugar": "montagem",
+     "aba": "trailer"
+    },
+    {
+     "id": "data",
+     "tipo": "data",
+     "txt": "Marque a estreia",
+     "dica": "Em Bilheteria, cada semana do calendário tem um público diferente e rivais diferentes. Circuito grande pede campanha grande.",
+     "lugar": "mercado",
+     "aba": "estreias",
+     "botao": [
+      "Marcar estreia",
+      "Marcar a estreia"
+     ]
+    },
+    {
+     "id": "estreia",
+     "tipo": "estreia",
+     "txt": "Estreie o filme",
+     "dica": "Solte o tempo até a noite de estreia.",
+     "botao": [
+      "@tempo"
+     ]
+    },
+    {
+     "id": "renda",
+     "tipo": "renda",
+     "txt": "Faça a bilheteria passar do custo",
+     "dica": "A renda da primeira semana depende da procura. Das outras, do boca a boca. Acompanhe em Bilheteria.",
+     "alvo": 1.0,
+     "botao": [
+      "@tempo"
+     ]
+    },
+    {
+     "id": "renda2",
+     "tipo": "renda",
+     "txt": "Bilheteria de duas vezes o custo",
+     "dica": "Data sem rival do mesmo gênero e campanha nos canais certos fazem a diferença.",
+     "alvo": 2.0,
+     "bonus": true
+    },
+    {
+     "id": "janela",
+     "tipo": "janela",
+     "txt": "Venda o filme para depois das salas",
+     "dica": "Quando o filme sai de cartaz, chegam as propostas das janelas da época: reprise, televisão, vídeo. Compare o que cada uma paga.",
+     "bonus": true
+    }
+   ]
+  },
+  {
+   "id": "faro",
+   "titulo": "Eu Vi Primeiro",
+   "sub": "Olheiros, teste de câmera e contrato de revelação.",
+   "cidade": "roma",
+   "ano": 1955,
+   "casa": "Aventino Film",
+   "quem": "Carla Benedetti",
+   "pronomes": "ela/dela",
+   "porte": "medio",
+   "semente": 1955,
+   "lema": "Todo mundo tem um filme",
+   "editorial": "Revelar talentos locais",
+   "historia": "Achou o protagonista do primeiro filme num teatro de paróquia.",
+   "regras": {
+    "banco": 32,
+    "prestigio": 20
+   },
+   "preparo": [
+    {
+     "o": "olheiro"
+    }
+   ],
+   "prazo": 90,
+   "heranca": "faro",
+   "arte": "revelar",
+   "sistemas": [
+    "Casa de talentos",
+    "Caderno de relatórios",
+    "Teste de câmera",
+    "Contrato de revelação",
+    "Estrelato"
+   ],
+   "abre": [
+    {
+     "arte": "q_roma",
+     "txt": "Roma, 1955. Os estúdios cobram caro e as estrelas, mais ainda. A Aventino Film não tem como pagar um nome de cartaz.",
+     "quem": ""
+    },
+    {
+     "arte": "estrada",
+     "txt": "Carla Benedetti resolveu de outro jeito: se não dá para contratar a estrela, a casa encontra a pessoa antes de ela virar uma.",
+     "quem": ""
+    },
+    {
+     "arte": "d_teste",
+     "txt": "Olheiro viaja, assiste e escreve. O relatório sempre vem com margem de erro. O teste de câmera diminui a dúvida e o contrato segura quem é bom antes da fama.",
+     "quem": "lia"
+    }
+   ],
+   "fecha": [
+    {
+     "arte": "revelar",
+     "txt": "O nome que ninguém conhecia subiu no cartaz da Aventino. Em dois anos, os estúdios grandes estariam ligando para pedir emprestado.",
+     "quem": ""
+    },
+    {
+     "arte": "q_rotulo",
+     "txt": "Quarta lata. Estrela cara qualquer um contrata. Achar antes é outro ofício, e agora ele é seu.",
+     "quem": "nicanor"
+    }
+   ],
+   "objetivos": [
+    {
+     "id": "olheiro",
+     "tipo": "olheiro",
+     "txt": "Mande um olheiro viajar",
+     "dica": "Em Talentos, no Mapa das buscas, escolha o país, onde procurar e por quanto tempo. Olheiro parado é salário sem retorno.",
+     "lugar": "olheiros",
+     "aba": "buscas",
+     "botao": [
+      "Mandar"
+     ]
+    },
+    {
+     "id": "relatorio",
+     "tipo": "relatorio",
+     "txt": "Receba o primeiro relatório",
+     "dica": "Solte o tempo. Os relatórios chegam ao Caderno de talentos com a nota prevista e a margem de erro de quem viu.",
+     "botao": [
+      "@tempo"
+     ]
+    },
+    {
+     "id": "teste_camera",
+     "tipo": "teste_camera",
+     "txt": "Faça um teste de câmera",
+     "dica": "No Caderno de talentos, o teste de câmera custa pouco e encolhe a margem do relatório. É o que separa palpite de aposta.",
+     "lugar": "olheiros",
+     "aba": "caderno",
+     "botao": [
+      "Teste de câmera"
+     ]
+    },
+    {
+     "id": "revelacao",
+     "tipo": "revelacao",
+     "txt": "Assine um contrato de revelação",
+     "dica": "Proponha anos de casa e salário. Quem ainda não tem fama costuma aceitar a primeira chance. Não demore: os rivais também leem jornal.",
+     "lugar": "olheiros",
+     "aba": "caderno",
+     "botao": [
+      "Assinar"
+     ]
+    },
+    {
+     "id": "cria_no_filme",
+     "tipo": "cria_no_filme",
+     "txt": "Dê um papel à revelação num filme com sinal verde",
+     "dica": "Compre um roteiro, escale a pessoa da casa num papel e dê o sinal verde. Gente da casa tem cachê combinado em contrato.",
+     "lugar": "filmes"
+    },
+    {
+     "id": "revelacao2",
+     "tipo": "revelacao",
+     "txt": "Tenha duas revelações na casa",
+     "dica": "Mais olheiros e mais países aumentam a chance de um achado.",
+     "lugar": "olheiros",
+     "alvo": 2,
+     "bonus": true
+    },
+    {
+     "id": "cria_estreou",
+     "tipo": "cria_estreou",
+     "txt": "Estreie um filme com a revelação no elenco",
+     "dica": "A fama de quem é da casa sobe a cada estreia. Em Estrelato dá para acompanhar a subida.",
+     "lugar": "estrelato",
+     "bonus": true
+    }
+   ]
+  },
+  {
+   "id": "tapete",
+   "titulo": "Tapete Vermelho",
+   "sub": "Festivais, comitiva e temporada de prêmios.",
+   "cidade": "paris",
+   "ano": 1966,
+   "casa": "Les Films du Quai",
+   "quem": "Hélène Aubry",
+   "pronomes": "ela/dela",
+   "porte": "medio",
+   "semente": 1966,
+   "lema": "Sem final fácil",
+   "editorial": "Cinema de autor com orçamento curto",
+   "selo": "autor",
+   "historia": "Programou cineclube por dez anos antes de produzir o primeiro filme.",
+   "regras": {
+    "banco": 32,
+    "prestigio": 20,
+    "critica": 6
+   },
+   "preparo": [
+    {
+     "o": "filme",
+     "ate": "pronto",
+     "generos": [
+      "drama",
+      "romance",
+      "historico"
+     ]
+    }
+   ],
+   "prazo": 80,
+   "heranca": "convite",
+   "arte": "palma",
+   "sistemas": [
+    "Festivais",
+    "Comitiva e viagens",
+    "Sala de prêmios",
+    "Temporada"
+   ],
+   "abre": [
+    {
+     "arte": "q_paris",
+     "txt": "Paris, 1966. A Les Films du Quai faz filme pequeno, de sala pequena. Hélène Aubry acaba de terminar o melhor que a casa já fez.",
+     "quem": ""
+    },
+    {
+     "arte": "viagem",
+     "txt": "Filme pequeno não tem dinheiro para campanha. Tem outro caminho: uma sala de festival, um júri e a manchete do dia seguinte.",
+     "quem": ""
+    },
+    {
+     "arte": "t_outono",
+     "txt": "Festival grande quer ser a primeira exibição: a inscrição vem antes da estreia. Seleção não é sorte só. Pesam a nota, o prestígio da casa e a cara de cada festival.",
+     "quem": "lia"
+    }
+   ],
+   "fecha": [
+    {
+     "arte": "palma",
+     "txt": "A sessão acabou de pé. Na saída, três distribuidores esperavam Hélène Aubry com o cartão na mão.",
+     "quem": ""
+    },
+    {
+     "arte": "q_rotulo",
+     "txt": "Quinta lata. Prêmio não paga a conta do mês, mas abre a porta do filme seguinte.",
+     "quem": "nicanor"
+    }
+   ],
+   "objetivos": [
+    {
+     "id": "festival",
+     "tipo": "festival",
+     "txt": "Inscreva o filme num festival",
+     "dica": "Em Festivais e viagens, cada festival aberto mostra a chance de seleção. Os grandes exigem a primeira exibição: inscreva antes de marcar a estreia.",
+     "lugar": "viagens",
+     "aba": "festivais",
+     "botao": [
+      "Inscrever"
+     ]
+    },
+    {
+     "id": "comitiva",
+     "tipo": "evento",
+     "txt": "Leve uma comitiva",
+     "dica": "Na ficha do festival, escolha quem viaja com o filme. Direção e elenco na plateia rendem imprensa e contratos de distribuição.",
+     "lugar": "viagens",
+     "aba": "festivais",
+     "chave": "comitiva"
+    },
+    {
+     "id": "selecao",
+     "tipo": "selecao",
+     "txt": "Entre na seleção oficial",
+     "dica": "A resposta chega algumas semanas antes do festival. Se vier um não, ainda dá para tentar outro.",
+     "botao": [
+      "@tempo"
+     ]
+    },
+    {
+     "id": "estreia",
+     "tipo": "estreia",
+     "txt": "Estreie nos cinemas",
+     "dica": "Depois do festival, marque a estreia em Bilheteria. Filme premiado estreia com mais procura.",
+     "lugar": "mercado",
+     "aba": "estreias",
+     "botao": [
+      "Marcar estreia",
+      "Marcar a estreia"
+     ]
+    },
+    {
+     "id": "palmas",
+     "tipo": "palmas",
+     "txt": "Cinco minutos de aplauso na sessão",
+     "dica": "Quem viaja com o filme muda a recepção. Comitiva maior custa mais e rende mais palmas, imprensa e contratos.",
+     "lugar": "viagens",
+     "aba": "festivais",
+     "alvo": 5,
+     "bonus": true
+    },
+    {
+     "id": "critica",
+     "tipo": "critica",
+     "txt": "Crítica 72 ou mais",
+     "dica": "A crítica do festival sai antes da estreia e puxa a nota final.",
+     "alvo": 72,
+     "bonus": true
+    }
+   ]
+  },
+  {
+   "id": "nobre",
+   "titulo": "Horário Nobre",
+   "sub": "Séries: piloto, canal, audiência e renovação.",
+   "cidade": "ny",
+   "ano": 1999,
+   "casa": "Hudson Line",
+   "quem": "Dana Whitfield",
+   "pronomes": "ela/dela",
+   "porte": "medio",
+   "semente": 1999,
+   "lema": "Uma história por vez",
+   "editorial": "Dramas de gente comum",
+   "historia": "Escreveu doze pilotos que nenhum canal comprou. O décimo terceiro é dela.",
+   "regras": {
+    "banco": 32,
+    "caixa": 150
+   },
+   "prazo": 100,
+   "heranca": "antena",
+   "arte": "g_vender",
+   "sistemas": [
+    "Séries",
+    "Piloto",
+    "Canais e contratos",
+    "Audiência",
+    "Renovação"
+   ],
+   "abre": [
+    {
+     "arte": "q_ny",
+     "txt": "Nova York, 1999. A televisão a cabo descobriu que a mesma pessoa volta toda semana se a história for boa. A Hudson Line quer um horário para chamar de seu.",
+     "quem": ""
+    },
+    {
+     "arte": "g_vender",
+     "txt": "Dana Whitfield tem a ideia, o elenco na cabeça e dinheiro para um piloto. Se nenhum canal comprar, a casa fecha a conta da televisão.",
+     "quem": ""
+    },
+    {
+     "arte": "g_renovar",
+     "txt": "Série é outro bicho: você grava o piloto, os canais fazem a oferta e a audiência decide, capítulo por capítulo, se existe segunda temporada.",
+     "quem": "lia"
+    }
+   ],
+   "fecha": [
+    {
+     "arte": "folhetim",
+     "txt": "Domingo, nove da noite. Em milhares de salas, alguém pediu silêncio porque ia começar.",
+     "quem": ""
+    },
+    {
+     "arte": "q_rotulo",
+     "txt": "Sexta lata. Filme é um encontro. Série é um casamento: precisa dar certo toda semana.",
+     "quem": "nicanor"
+    }
+   ],
+   "objetivos": [
+    {
+     "id": "serie",
+     "tipo": "serie",
+     "txt": "Crie uma série",
+     "dica": "Em Séries, Criar série: gênero, formato e verba por episódio. Formato semanal custa menos por capítulo e dura mais.",
+     "lugar": "series",
+     "aba": "criar",
+     "botao": [
+      "Criar série"
+     ]
+    },
+    {
+     "id": "piloto",
+     "tipo": "piloto",
+     "txt": "Grave o piloto",
+     "dica": "Na ficha da série, preencha os papéis e grave o piloto. São cinco semanas, pelo custo de dois episódios.",
+     "lugar": "series",
+     "aba": "minhas",
+     "botao": [
+      "Gravar o piloto"
+     ]
+    },
+    {
+     "id": "serie_vendida",
+     "tipo": "serie_vendida",
+     "txt": "Feche com um canal",
+     "dica": "Piloto pronto, os canais mandam propostas: licença por episódio, alcance e o que cada um espera em troca. O tempo para até você responder.",
+     "botao": [
+      "@tempo"
+     ]
+    },
+    {
+     "id": "no_ar",
+     "tipo": "no_ar",
+     "txt": "Ponha a série no ar",
+     "dica": "A temporada é gravada e depois exibida. A cada capítulo a audiência sobe ou desce, e dá para mexer no rumo da história.",
+     "botao": [
+      "@tempo"
+     ]
+    },
+    {
+     "id": "renovada",
+     "tipo": "renovada",
+     "txt": "Consiga a segunda temporada",
+     "dica": "No fim da exibição, o canal decide. Audiência acima do combinado e crítica boa pesam a favor.",
+     "lugar": "series",
+     "aba": "minhas",
+     "bonus": true
+    },
+    {
+     "id": "estreia",
+     "tipo": "estreia",
+     "txt": "Lance também um filme",
+     "dica": "Cinema e televisão dividem o mesmo caixa e a mesma agenda de elenco. Quem equilibra os dois não depende de um só.",
+     "lugar": "roteiros",
+     "bonus": true
+    }
+   ]
+  },
+  {
+   "id": "casa",
+   "titulo": "Casa Cheia",
+   "sub": "Selo, diretoria, rivais e o estúdio inteiro.",
+   "cidade": "saopaulo",
+   "ano": 2027,
+   "casa": "Aurora Filmes",
+   "quem": "Você",
+   "porte": "medio",
+   "semente": 2027,
+   "lema": "O próximo rolo é nosso",
+   "editorial": "Filmes que enchem sala de rua",
+   "rivais": true,
+   "historia": "Recebeu uma chave, sete latas e a última casa que a dona Aurora abriu.",
+   "regras": {
+    "banco": 32
+   },
+   "prazo": 104,
+   "heranca": "aurora",
+   "arte": "lider",
+   "sistemas": [
+    "Meu selo",
+    "Diretoria",
+    "Rivais e mercado",
+    "Escritório e contas",
+    "Franquias"
+   ],
+   "abre": [
+    {
+     "arte": "q_sampa",
+     "txt": "São Paulo, 2027. A última lata não tem filme dentro. Tem um contrato social em branco e o nome de uma empresa: Aurora Filmes.",
+     "quem": ""
+    },
+    {
+     "arte": "r_parceria",
+     "txt": "Do outro lado da rua há seis casas rivais, com chefe, cofre e calendário. Elas compram o roteiro que você demorou a ler e marcam a estreia em cima da sua.",
+     "quem": ""
+    },
+    {
+     "arte": "lider",
+     "txt": "Agora é o estúdio inteiro. A casa precisa de uma cara, de gente para decidir sem você e de um filme que leve o nome dela. Tudo o que as seis latas ensinaram vale aqui.",
+     "quem": "lia"
+    }
+   ],
+   "fecha": [
+    {
+     "arte": "f_salas",
+     "txt": "O letreiro da Aurora Filmes acendeu em salas de cinco cidades na mesma noite.",
+     "quem": ""
+    },
+    {
+     "arte": "q_rotulo",
+     "txt": "Sétima lata. A prateleira está completa. Desce comigo: tem gente na calçada esperando a porta abrir.",
+     "quem": "nicanor"
+    }
+   ],
+   "objetivos": [
+    {
+     "id": "selo",
+     "tipo": "selo",
+     "txt": "Funde o selo da casa",
+     "dica": "Em Meu selo, escolha o que a casa defende. Filme com a cara do selo ganha fãs antes mesmo do título.",
+     "lugar": "selo",
+     "aba": "cara"
+    },
+    {
+     "id": "executivo",
+     "tipo": "executivo",
+     "txt": "Contrate alguém para a diretoria",
+     "dica": "Em Diretoria, Contratar: abra a vaga, entreviste e faça a proposta. Executivo bom sobe o nível do setor e resolve sem você.",
+     "lugar": "diretoria",
+     "aba": "selecao"
+    },
+    {
+     "id": "rivais",
+     "tipo": "evento",
+     "txt": "Olhe o calendário dos rivais",
+     "dica": "Em Rivais ficam as casas concorrentes e as estreias de todo mundo. Antes de marcar a sua data, veja quem estreia junto.",
+     "lugar": "rivais",
+     "aba": "agenda",
+     "chave": "visita:rivais"
+    },
+    {
+     "id": "estreia",
+     "tipo": "estreia",
+     "txt": "Lance um filme com a marca da casa",
+     "dica": "Do roteiro à estreia, do jeito que você já sabe. A Lia pode cuidar das áreas que você entregar a ela.",
+     "lugar": "roteiros"
+    },
+    {
+     "id": "lucro",
+     "tipo": "lucro",
+     "txt": "Feche um filme com lucro",
+     "dica": "Lucro é o que entra das salas e das janelas menos tudo o que o filme gastou. As contas ficam no Escritório.",
+     "lugar": "escritorio",
+     "aba": "contas"
+    },
+    {
+     "id": "critica",
+     "tipo": "critica",
+     "txt": "Crítica 70 ou mais",
+     "dica": "Selo, diretoria e roteiro revisado empurram a nota para cima.",
+     "alvo": 70,
+     "bonus": true
+    },
+    {
+     "id": "prestigio",
+     "tipo": "prestigio",
+     "txt": "Chegue a prestígio 42",
+     "dica": "Crítica boa, prêmio e meta do conselho cumprida sobem o prestígio. Ele abre elenco, crédito e festival.",
+     "lugar": "escritorio",
+     "aba": "mesa",
+     "alvo": 42,
+     "bonus": true
+    }
+   ]
+  }
+ ]
+}

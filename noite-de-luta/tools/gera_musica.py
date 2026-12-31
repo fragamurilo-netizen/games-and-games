@@ -10,6 +10,9 @@ Faixas (assets/audio/musica/, OGG em laço; o AudioManager sabe onde cada uma vo
 Vinhetas (assets/audio/efeitos/, substituem as antigas sem licença registrada):
   win (vitória), lose (derrota), title (abertura da gala), achievement (conquista).
 
+DESDE A 4.25: a trilha sai de tools/audio/gera_trilha.py (instrumentos gravados). Este arquivo
+segue como base dos sons de síntese (808, subida, estrondo) e só regrava as faixas com --antigo.
+
 Uso: python3 tools/gera_musica.py [--so=tema|noite|entrada|vinhetas]. Ninguém ouviu ainda: as
 contas seguem receitas conhecidas de síntese, e o script confere sonoridade, pico e emenda do laço.
 """
@@ -658,6 +661,8 @@ def main():
     for a in sys.argv[1:]:
         if a.startswith("--so="):
             only = a[5:]
+    if "--antigo" not in sys.argv:
+        sys.exit("A trilha sai de tools/audio/gera_trilha.py desde a 4.25. Para as faixas antigas: --antigo.")
     jobs = []
     if only in ("", "tema"):
         jobs.append(("tema", tema, OUT_MUS, 6.857))

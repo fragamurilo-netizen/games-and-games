@@ -762,7 +762,7 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	var m := ArrayMesh.new()
 	var skin_arrays := _surface(d, "body", p, ns)
 	if r.boxing and not staff:
-		BoxingKit.lining(self, skin_arrays, r.outfit != "walk")
+		BoxingKit.lining(self, skin_arrays, true)
 	# A malha do boxe perde faces sob as luvas e as botas. A tabela de
 	# subdivisão só pode ser compartilhada entre corpos de topologia idêntica.
 	elif r.outfit == "" and HumanDress.Quality.current() >= HumanDress.Quality.HIGH:

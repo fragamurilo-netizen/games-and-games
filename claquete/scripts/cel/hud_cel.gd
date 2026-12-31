@@ -1,11 +1,12 @@
 class_name HudCel
 extends Control
-## A moldura do jogo no celular: em cima, a casa e o caixa; embaixo, as quatro etapas do estúdio com Avançar no meio.
+## A moldura do jogo no celular: em cima, a casa e o caixa; embaixo, as cinco etapas do estúdio e Tudo, com Avançar no meio.
 ## Na primeira tela ela traz também o Inicio, com o lote, o próximo passo, as produções e o diário.
 
 const ALTO := 58.0
 const BAIXO := 66.0
-const ETAPAS := [["Estúdio", "casa", Color("e3b04b")], ["Criar", "claquete", Color("35b3a4")], ["Lançar", "bilhete", Color("e0506a")], ["Mundo", "globo", Color("6aa7e0")]]
+const ETAPAS := [["Estúdio", "casa", Color("e3b04b")], ["Gente", "pessoas", Color("b79af0")], ["Criar", "claquete", Color("35b3a4")], ["Lançar", "bilhete", Color("e0506a")], ["Mundo", "globo", Color("6aa7e0")], ["Tudo", "grade", Color("f7b93a")]]
+const N := 5                    ## etapas de verdade; a sexta aba junta todas
 
 var jogo
 var m: Mundo
@@ -57,10 +58,10 @@ func _ready() -> void:
 	add_child(_barra)
 	var l := BoxContainer.new()
 	l.add_theme_constant_override("separation", 0)
-	for i in 4:
-		if i == 2:
+	for i in ETAPAS.size():
+		if i == 3:
 			var vao := Control.new()
-			vao.custom_minimum_size.x = 92
+			vao.custom_minimum_size.x = 86
 			vao.mouse_filter = MOUSE_FILTER_IGNORE
 			l.add_child(vao)
 		var a := Aba.new()
@@ -82,8 +83,8 @@ func _mede() -> void:
 	_barra.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
 	_barra.offset_top = -baixo()
 	for a in _abas: a.pe = Cel.pe
-	botao.size = Vector2(88, 92)
-	botao.position = Vector2((size.x - 88.0) * 0.5, size.y - baixo() - 26.0)
+	botao.size = Vector2(84, 92)
+	botao.position = Vector2((size.x - 84.0) * 0.5, size.y - baixo() - 26.0)
 	inicio.position = Vector2(0, alto())
 	inicio.size = Vector2(size.x, size.y - alto() - baixo())
 
@@ -167,12 +168,14 @@ func etapa(i: int) -> void:
 	Ui.destaque = ETAPAS[i][2]
 	var av := Assistente.avisos(m)
 	var c := Ui.coluna([], 2)
-	for k in jogo.GRUPOS[i][1]:
-		var p := Pulso.lugar(m, k)
-		c.add_child(FolhaCel.item(FolhaCel.quadro(k), jogo.CURTOS[k][0], p[0], func():
-			jogo._fecha_camada()
-			jogo.ir(k), int(av.get(k, 0)), true, {"bom": Ui.BOM, "ruim": Ui.RUIM}.get(p[1], Ui.CINZA)))
-	if i == 0:
+	for g in (range(N) if i >= N else [i]):
+		if i >= N: c.add_child(Ui.margem(Ui.sobretitulo(jogo.GRUPOS[g][0], Ui.sobre_painel(ETAPAS[g][2]), 12), 4, 10 if g else 0, 0, 2))
+		for k in jogo.GRUPOS[g][1]:
+			var p := Pulso.lugar(m, k)
+			c.add_child(FolhaCel.item(FolhaCel.quadro(k), jogo.CURTOS[k][0], p[0], func():
+				jogo._fecha_camada()
+				jogo.ir(k), int(av.get(k, 0)), true, {"bom": Ui.BOM, "ruim": Ui.RUIM}.get(p[1], Ui.CINZA)))
+	if i == 0 or i >= N:
 		c.add_child(Ui.margem(Ui.separador(), 0, 6, 0, 6))
 		c.add_child(FolhaCel.item(_bolinha("busca", Ui.CINZA), "Procurar", "Pessoa, filme, lugar ou comando", func(): jogo._fecha_camada(); jogo.busca()))
 	FolhaCel.abrir(jogo, ETAPAS[i][0], c)
@@ -187,7 +190,7 @@ func atualiza() -> void:
 	_ult = m.estudio.caixa
 	_monta_topo()
 	var av := Assistente.avisos(m)
-	for i in 4:
+	for i in N:
 		var n := 0
 		for k in jogo.GRUPOS[i][1]: n += int(av.get(k, 0))
 		_abas[i].espera = n
@@ -199,6 +202,16 @@ func atualiza() -> void:
 
 
 func modo(no_lote: bool) -> void: inicio.visible = no_lote
+
+
+## Onde fica, na barra de baixo, a etapa de um lugar; e o botão que faz o tempo andar.
+func alvo(lugar: String) -> Rect2:
+	for g in N: if lugar in jogo.GRUPOS[g][1]: return _abas[g].get_global_rect().grow_individual(-3, 4, -3, -Cel.pe - 4)
+	return Rect2()
+
+
+func alvo_tempo() -> Rect2:
+	return botao.get_global_rect().grow_individual(-6, 0, -6, -12)
 
 
 func tic(frac: float) -> void:
@@ -245,7 +258,8 @@ class Aba extends Control:
 		var meio := size.x * 0.5
 		if aberta: draw_style_box(Ui.caixa(Color(cor, 0.9), 2), Rect2(meio - 17, 0, 34, 3))
 		draw_texture_rect(Icone.tex(icone, 25, c), Rect2(meio - 12.5, 11, 25, 25), false)
-		draw_string(Ui.forte, Vector2(0, 54), Fala.t(nome), HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, Ui.TINTA if aberta else Ui.CINZA)
+		var tam := 13 if Ui.forte.get_string_size(Fala.t(nome), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x <= size.x - 2.0 else 11
+		draw_string(Ui.forte, Vector2(0, 54), Fala.t(nome), HORIZONTAL_ALIGNMENT_CENTER, size.x, tam, Ui.TINTA if aberta else Ui.CINZA)
 		if espera > 0:
 			var t := str(espera)
 			var w := maxf(19.0, Ui.forte.get_string_size(Fala.t(t), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 10.0)

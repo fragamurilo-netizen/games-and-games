@@ -2,6 +2,20 @@
 
 Atualizada em 30/12/2026 (Brasília). Leia este arquivo primeiro. O histórico por versão está no [HANDOFF.md](HANDOFF.md), os rostos novos em [ROSTOS_4_22_0.md](ROSTOS_4_22_0.md) e as regras em [../AGENTS.md](../AGENTS.md).
 
+## Frente do boxe, das entradas e da apresentação (31/12/2026)
+
+Versão **4.41.0, código 304**, ramo `claude/cagepulse-noite-de-boxe`, rodada 270 do [HANDOFF.md](HANDOFF.md). A entrada de qualquer luta 3D termina dentro do ringue ou do octógono, e a luta de boxe ganhou entrada, locutor, anúncio do vencedor, cinturão e entrevista. Como funciona e o que não foi testado: [NOITE_DE_BOXE.md](NOITE_DE_BOXE.md). Na mesma versão, o boxe ganhou quatro cinturões por categoria, unificação, prazo das entidades, exibição valendo cinturão e torneio (ver [BOXE.md](BOXE.md)). Próximo passo desta frente: perguntar ao dono se ele quer o boxe jogado no controle; mudar de categoria e exibição entre categorias também ficaram de fora.
+
+## Frente de gráficos: imagem avançada da luta no PC (31/12/2026)
+
+Versão **4.35.0, código 298**, ramo `claude/cagepulse-graficos-pc`, rodada 264 do [HANDOFF.md](HANDOFF.md). A exportação do PC abre no Forward+ e a luta 3D ganha refletores com sombra, contato e pele; o celular não muda. Como funciona, armadilhas e o que falta medir numa placa de verdade: [IMAGEM_PC.md](IMAGEM_PC.md). Segunda leva, **4.39.0, código 302**, ramo `claude/cagepulse-graficos-celular`, rodada 268: sombras dos lutadores na lona no celular, com chave em Opções. Próximo passo desta frente: medir quadros por segundo no PC e num celular do dono e, se ele pedir, a malha dos corpos (mãos, pés e rosto seguem os da 3.98.0).
+
+## Frente de interface, carregamento e entrada (31/12/2026)
+
+Segunda leva: **4.30.0, código 293**, ramo `claude/cagepulse-interface-telas`, rodada 259 do [HANDOFF.md](HANDOFF.md); a lista das 93 telas e o que falta em cada uma está em [INTERFACE_TELAS.md](INTERFACE_TELAS.md).
+
+Versão **4.26.0, código 289**, ramo `claude/cagepulse-interface-entrada`, sobre a 4.25.0 do áudio (PR #361). O que entrou, como medir e o que ficou de fora: rodada 255 do [HANDOFF.md](HANDOFF.md). A frente da luta combinou a 4.31.0 (código 290). Atenção ao `override.cfg` e ao `scripts/boot/boot.gd`: é por eles que o jogo abre com a tela viva; a regra está em "Entrada do jogo" no [AGENTS.md](../AGENTS.md).
+
 ## Onde está
 
 | Item | Valor |
@@ -26,6 +40,39 @@ Limites conhecidos: tatuagens de verdade pedem foto de corpo inteiro, ombros seg
 
 1. Confira se os testes do PR #341 passaram no commit mais novo.
 2. Espere o retorno do dono sobre a 4.22, principalmente dos rostos.
+
+## Estilo próprio de cada atleta (4.38.0, 31/12)
+
+`OwnStyle` dá a cada atleta as armas, as combinações, a queda, o chão e a guarda dele, no Mundo real, no fictício e na loja. Leia [ESTILO_PROPRIO.md](ESTILO_PROPRIO.md) antes de mexer em repertório ou guarda. A guarda por atleta entra por `Rig2D.capture_style`; `Capture.OWN` segue valendo, e a cópia dela em `estilos_proprios.json` é a que chega à loja. Pendente: ninguém jogou, e as 136 fichas à mão pedem o olho do dono.
+
+## Motor da luta 3D: onde cada frente encaixa (31/12)
+
+A frente "Animações, chão e impacto da luta" cuida do motor: `scripts/ui/fight2d/` e as sondas de luta em `tools/`.
+Detalhe em [LUTA_3D.md](LUTA_3D.md), seção "A pose fica inteira".
+
+A ordem de um quadro, em `FightView3D._stage_cast`: pose de cada atleta (`_pose_fighter`: desenho do palco, captura,
+passos, chute, chão) → `Steady` firma a pose → `Apart` afasta os corpos → luz de contato → fita da reprise.
+
+**Estilo por lutador** entra antes do `Steady`, sem mexer nele:
+
+- Guarda, inclinação, altura das mãos e ritmo: `Capture.STYLES` (por escola) e `Capture.OWN` (por atleta), lidos em
+  `Capture._style_of`. `Rig2D.capture_style` passa por cima dos dois e é o ponto para um estilo gerado por atleta.
+- Passada: `style_motion.gd` (`GAIT`: cadência, comprimento, altura da sola, abertura) e `Footwork.STEP_RISE`.
+- Chutes de assinatura: `Capture.OWN_KICKS` e `kick_layer_3d.gd`.
+- O `Steady` só exige que a pose seja possível. Se um estilo pedir algo que ele corta (cintura torcida além de 66
+  graus, pé virado além de 105 da bacia), mude o limite em `steady_3d.gd` com a sonda `defeitos_probe.gd` na mão,
+  não desligue o passo.
+
+**Modo novo** (boxe completo, por exemplo): o palco já tem `brain.boxing` e `Rig2D.boxing`. O `Steady` e o `Apart` não
+olham o modo. O que muda por modo fica em `_pose_fighter` e no palco. Rode `defeitos_probe.gd`, `corpos_probe.gd` e
+`strike_contact_3d_probe.gd -- --boxing` depois de mexer.
+
+**Imagem** (para a frente dos gráficos): nada da luta ficou travado por imagem. Um resto conhecido é de pose, não de
+imagem: de joelhos, o tornozelo fica rente à lona e o pé passa um pouco da linha da canela.
+
+Quem cria fita nova para a reprise acrescenta no fim de `brain.capture_tape[i]` e trata o índice em
+`Capture.between` e `Capture.turned`. Esquecer deixa a câmera lenta sem a correção.
+
 
 ## Conferir em imagem
 

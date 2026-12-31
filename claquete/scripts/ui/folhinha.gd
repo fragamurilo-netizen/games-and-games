@@ -597,7 +597,7 @@ class Folha extends Control:
 			draw_polyline(PackedVector2Array([Vector2(r.position.x + 5, y + 6 + g * 0.6), Vector2(r.position.x + 15, y - 1), Vector2(r.position.x + 28, y - 8 + g)]), Color(CANETA, 0.8), 1.8, true)
 		var x1 := r.end.x - 5.0
 		if f.copias.has(abs_):
-			_lata(Vector2(x1 - 9.0, y), str(f.copias[abs_].vaga) == "depois")
+			_lata(Vector2(x1 - 9.0, y), str(f.copias[abs_].vaga).trim_prefix("c_") == "depois")
 			x1 -= 23.0
 		var v: Array = f.marcas.get(abs_, []).filter(func(x): return not x.miudo)
 		var mais: bool = f.marcas.get(abs_, []).size() > v.size()
@@ -722,7 +722,7 @@ class Lata extends Button:
 
 	func _draw() -> void:
 		var w := size.x
-		var azul: bool = dados.vaga == "depois"
+		var azul: bool = String(dados.vaga).trim_prefix("c_") == "depois"
 		var aco := Color("3f78b3") if azul else Color("a9b3ba")
 		var h := size.y - 8.0
 		draw_rect(Rect2(6, size.y - 9, w - 8, 8), Color(0, 0, 0, 0.35))
@@ -736,7 +736,7 @@ class Lata extends Button:
 		draw_rect(Rect2(0, h, w, 2), Color(0, 0, 0, 0.4))
 		var fita := Rect2(18, 16, w - 36, 23)
 		draw_rect(fita, Color("ffe08a") if _on else Color("f3e7c8"))
-		draw_rect(Rect2(fita.position, Vector2(5, fita.size.y)), Color("24567a") if azul else (Color("23683a") if dados.vaga == "semana" else Color("a02f1e")))
+		draw_rect(Rect2(fita.position, Vector2(5, fita.size.y)), Color("24567a") if azul else (Color("23683a") if String(dados.vaga).trim_prefix("c_") == "semana" else Color("a02f1e")))
 		var n: int = int(dados.semana) - m.semana
 		draw_string(Ui.forte, fita.position + Vector2(12, 16), Fala.t(m.data_curta(int(dados.semana))), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, TINTA)
 		draw_string(Ui.texto, fita.position + Vector2(0, 16), Fala.t("agora" if n == 0 else ("%d sem." % n if n < 0 else "+%d sem." % n)), HORIZONTAL_ALIGNMENT_RIGHT, fita.size.x - 8, 13, CINZA)

@@ -1,12 +1,12 @@
 // O molde traz o comprimento real da bainha em UV.y. Frente e verso
 // levantam com fases diferentes sem arrastar o bordado acima do cós.
-uniform vec4 panel_shape; // escala, comprimento, atraso da cinta, alça
-uniform vec4 cloth_a; // encurtamento, viés da barra, bolsa, ondulação
-uniform vec4 cloth_b;
-uniform vec4 axis_a; // eixo da coxa e abertura da fenda
-uniform vec4 axis_b;
-uniform vec4 top_pull; // eixo do tronco e tração da alça oposta
-uniform vec4 crown_move; // deslocamento livre no topo, centro do crânio em repouso
+uniform vec4 panel_shape : source_color, color_conversion_disabled = vec4(0.); // escala, comprimento, atraso da cinta, alça
+uniform vec4 cloth_a : source_color, color_conversion_disabled = vec4(0.); // encurtamento, viés da barra, bolsa, ondulação
+uniform vec4 cloth_b : source_color, color_conversion_disabled = vec4(0.);
+uniform vec4 axis_a : source_color, color_conversion_disabled = vec4(0.); // eixo da coxa e abertura da fenda
+uniform vec4 axis_b : source_color, color_conversion_disabled = vec4(0.);
+uniform vec4 top_pull : source_color, color_conversion_disabled = vec4(0.); // eixo do tronco e tração da alça oposta
+uniform vec4 crown_move : source_color, color_conversion_disabled = vec4(0.); // deslocamento livre no topo, centro do crânio em repouso
 
 vec3 drape(vec3 p, vec3 n, vec2 tex, vec3 bind_pos, float kind) {
 	if (panel_shape.x <= .0) return p;

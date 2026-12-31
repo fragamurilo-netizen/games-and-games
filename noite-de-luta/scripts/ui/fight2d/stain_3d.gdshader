@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_back, diffuse_burley;
+#include "cor_saida.gdshaderinc"
 
 // Cada instância conserva a umidade, a semente, o avanço dos satélites e o
 // volume. O tempo vem do lance gravado, inclusive na pausa e na câmera lenta.
@@ -127,4 +128,5 @@ void fragment() {
 	ALPHA = opacity * (.81 + .16 * wet);
 	ROUGHNESS = mix(.94, .23, glaze);
 	SPECULAR = .17 + .34 * glaze;
+	COR_SAIDA
 }

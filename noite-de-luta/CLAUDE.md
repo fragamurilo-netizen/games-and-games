@@ -80,6 +80,71 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 4.43.0 (código 306)
+
+Rodada 272 do HANDOFF. Pernas sem tremedeira na guarda da luta 3D: o passo puxado (`Footwork._shuffle`, `STEP_OPEN`, `STEP_TIME`, `STEP_REST`, `STEP_AHEAD`) sai menos vezes e dura mais, e o ritmo da guarda de cada atleta passa por `OwnStyle.pace` (0,86 a 1,14). Sonda: `tools/pernas_tremor_probe.gd` (passos por segundo, pé no ar, pé que escorrega). Antes de mexer em passo ou em ritmo de guarda, rode a sonda nos mesmos pares e compare.
+
+## O que entrou na 4.41.0 (código 304)
+
+Rodada 270 do HANDOFF. A entrada 3D não corta mais no fim do corredor: `RingEntry` e `RingEntry3D` levam o atleta
+pela escada, pelas cordas (ou pelo portão), ao centro e ao canto. A fatia de cada atleta na entrada é
+`stage._wk.seg_s`, não `Walkout.WALK_S`. A luta de boxe abre com entrada e locutor e fecha com anúncio, cinturão e
+entrevista (`boxing_fight_screen.gd`, estado "ceremony"). Leia `docs/NOITE_DE_BOXE.md` antes de mexer na entrada.
+O boxe tem quatro cinturões por categoria (`League.BODIES`, `belts`, `belt_runs` em `scripts/systems/boxing_world.gd`):
+o 0 é sempre do campeão mundial, os outros mudam de mão em qualquer luta do dono, dois campeões fazem unificação e quem
+tem mais de um perde o cinturão da entidade cujo desafiante não enfrentar em 4 lutas. Exibição ganhou "Valendo cinturão"
+e o Torneio mata-mata. Ao mexer no circuito do boxe, rode `tools/boxing_belts_probe.gd` e
+`--runner=boxe_cinturoes_runner`.
+
+## O que entrou na 4.39.0 (código 302)
+
+Rodada 268 do HANDOFF. Sombras dos lutadores na lona em todos os níveis do GL (`canvas_shadows.gd`, `setup(full, level)`):
+sombra do corpo no Desempenho, sombras cruzadas das lâmpadas laterais no Equilibrado. Chave em Opções
+(`AppSettings.mat_shadows`); desligada, a imagem é a de antes. Meça custo com `tools/arena_fps_probe.gd` e lembre que
+a pasta de usuário muda a luta nas ferramentas: use um `XDG_DATA_HOME` novo a cada medida.
+
+## O que entrou na 4.38.0 (código 301)
+
+Rodada 267 do HANDOFF. Estilo próprio de cada atleta (`OwnStyle`, `scripts/systems/own_style.gd`): jeito em pé, queda, chão, até quatro armas golpe por golpe, duas combinações e a guarda da luta 3D. Sai de um sorteio fixo do atleta, dos números e desfechos do cartel e de 136 fichas à mão (`data/world/estilos_proprios.json`). O motor lê por `Archetype.profile` e `Persona.strike_k`, a luta 3D por `Rig2D.capture_style`. Vale no Mundo real, no mundo fictício e na edição da loja. Como funciona e como mexer: [docs/ESTILO_PROPRIO.md](docs/ESTILO_PROPRIO.md). Provas: `estilo_proprio_probe`, `estilo_proprio_luta_probe`.
+
+## O que entrou na 4.35.0 (código 298)
+
+Rodada 264 do HANDOFF. A exportação do PC abre no Forward+ (`rendering_method.cage_pc`) e a luta 3D ganha refletores
+com sombra cruzada, oclusão de contato, pele com espalhamento e SMAA (`ArenaRender`, em
+`scripts/ui/fight2d/arena_render.gd`; leia `docs/IMAGEM_PC.md` antes de mexer em luz ou shader da luta). Celular,
+editor e ferramentas seguem no GL, com imagem idêntica. **Shader novo da luta inclui `cor_saida.gdshaderinc`, termina o
+`fragment()` com `COR_SAIDA` e marca os uniforms de cor com `source_color, color_conversion_disabled`; não use nome de
+uniform em variável local.** Para ver no Forward+: `godot --rendering-method forward_plus -- --pc`.
+
+## O que entrou na 4.34.0 (código 297)
+
+Rodada 263 do HANDOFF. O `tools/todas_telas_runner.gd` mede texto corrido e alvos de toque de cada tela
+(`texto.txt` e `toque.txt`). Negócios ganhou o resumo no alto e o botão Replay de Resultados subiu para 44 px. Antes
+de propor mudança de interface, rode a medição: 76 das 92 telas medidas não têm parágrafo longo e 88 não têm botão pequeno.
+
+## O que entrou na 4.30.0 (código 293)
+
+Rodada 259 do HANDOFF, segunda leva da interface. Metas da Temporada com anel e selos (`SeasonKit._goal_card`),
+Proposta de luta com bolsa, bônus e chance em números grandes, recusa de proposta que pede confirmação, Mercado e
+Elencos em grade de duas colunas na tela larga (`UIKit.list_box`: use em toda lista nova que apareça no PC). O que
+cada tela já recebeu e o que falta está em `docs/INTERFACE_TELAS.md`; refaça as fotos com
+`tools/todas_telas_runner.gd` antes e depois de mexer numa tela.
+
+## O que entrou na 4.26.0 (código 289)
+
+Rodada 255 do HANDOFF. A entrada do jogo deixou de ser uma imagem parada: `override.cfg` troca os autoloads por um
+script vazio e `scripts/boot/boot.gd` compila o jogo numa thread com a abertura e uma barra na tela. **Autoload novo ou
+renomeado precisa entrar em `REAL` (boot.gd) e no `override.cfg`.** O editor não lê `override.cfg`; as ferramentas leem e
+trocam os scripts na hora. Medir: `-- --sonda-entrada`. Esperas com aviso no `UIManager` (`HEAVY_SCREENS`, `busy` com
+chave), Opções em abas (`settings_screen.gd`, `flat` no PC), Mercado com ordem. Prova: `tools/interface_426_runner.gd`.
+
+## O que entrou na 4.25.0 (código 288)
+
+Rodada 254 do HANDOFF. Trilha nova e som da luta com instrumentos gravados do banco FluidR3_GM (MIT): `tools/audio/`
+(`sf.py`, `gera_luta.py`, `trilha.py`, `gera_trilha.py`). Torcida em três laços com vida própria e faixas que se revezam
+nos menus (`AudioManager`: `_stand_life`, `_mix_crowd`, `MENU_TRACKS`). Como funciona e como gerar:
+[docs/AUDIO.md](docs/AUDIO.md). Origem e licença de cada arquivo: [assets/audio/FONTES.md](assets/audio/FONTES.md).
+
 ## O que entrou na 3.99.0 (código 246)
 
 Rodada 214 do HANDOFF. Tela **Fighter Stats** (`fighter_stats`): a categoria em ordem numa medida, a página de números de

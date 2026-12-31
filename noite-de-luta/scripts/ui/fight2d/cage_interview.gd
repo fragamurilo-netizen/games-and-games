@@ -36,12 +36,28 @@ const Q_DEC := ["Foram %s rounds duros. Você sabia que tinha vencido?",
 	"Você teve que trabalhar cada minuto hoje. Como está o corpo?"]
 const Q_SPLIT := ["Decisão dividida. Deu frio na barriga na hora dos cartões?",
 	"Os juízes não concordaram entre si. Você achou que tinha vencido?"]
+## No ringue de boxe: a contagem, o gancho no fígado e a distância inteira.
+const Q_KO_BOX := ["Dez na contagem e {ele|ela} não levantou! Você sentiu a mão entrar?",
+	"Que nocaute! Foi a mão que você treinou para hoje?",
+	"O ginásio veio abaixo! O que passou pela sua cabeça quando o árbitro abriu a contagem?"]
+const Q_TKO_BOX := ["O árbitro abraçou {ele|ela} e acabou. Você sentiu que {ele|ela} não voltava mais?",
+	"Você encurralou nas cordas e não parou de bater. Era esse o plano?",
+	"O córner d{ele|ela} já estava preocupado. Quando você viu que a luta era sua?"]
+const Q_DEC_BOX := ["Foram %s rounds de boxe. Você sabia que estava na frente nos cartões?",
+	"Luta na distância inteira. Em que round você sentiu que tinha virado para o seu lado?",
+	"Você trabalhou o jab a noite toda. Como estão as mãos?"]
 const Q_MED := ["O médico parou a luta. Não é o jeito que você queria vencer, né?"]
 const Q_FAST := ["Nem deu tempo de sentar! Você esperava acabar tão cedo?", "Foi rápido demais! Deu tempo de suar?"]
 const Q_NEW := ["{O|A} nov{o|a} campe{ão|ã}! Como é ouvir isso?", "Você acabou de ganhar o cinturão. O que passa pela sua cabeça agora?"]
 const Q_KEEP := ["E ainda campe{ão|ã}! Qual foi o segredo dessa defesa?", "Mais uma defesa de cinturão. Até quando ele fica com você?"]
+const Q_UNIFY := ["Dois campeões entraram, um saiu com os cinturões. Qual é a sensação de unificar?",
+	"Campe{ão|ã} unificad{o|a}! Falta algum cinturão nessa categoria para você?"]
+const Q_ALL := ["Os quatro cinturões são seus. Como é ser {o|a} campe{ão|ã} indiscutível?",
+	"Não sobrou cinturão para mais ninguém. Você imaginava chegar aqui?"]
 const Q_INTERIM := ["Campe{ão|ã} interin{o|a}! Esse cinturão é só o começo?"]
 const Q_DEBUT := ["Estreia com vitória! O que você diz para quem está te conhecendo agora?"]
+
+const ROUND_WORDS := {3: "três", 4: "quatro", 5: "cinco", 6: "seis", 8: "oito", 10: "dez", 12: "doze"}
 
 const Q2 := ["E agora, o que vem pela frente?", "Quer mandar um recado para alguém?", "O que vem depois dessa vitória?"]
 const Q2_CHAMP := ["Quem vem agora para tentar tirar esse cinturão de você?"]
@@ -59,28 +75,34 @@ const A1 := {
 			"Eu treino para isso. Encostou, acabou.", "Falei que não chegava no fim. Falei ou não falei?"],
 		"dec": ["Fácil. Podia ter acabado antes, mas eu quis dar um show.", "Ganhei todos os rounds. Os juízes só confirmaram.",
 			"{Ele|Ela} correu a luta inteira. Mesmo assim eu ganhei."],
-		"belt": ["Esse cinturão tem dono agora. Podem fazer fila.", "Eu disse que ia sair daqui com ele. Taí."]},
+		"belt": ["Esse cinturão tem dono agora. Podem fazer fila.", "Eu disse que ia sair daqui com ele. Taí."],
+		"keep": ["Podem trazer outro. O cinturão não sai daqui.", "Mais um que tentou. Mais um que voltou para casa sem nada."]},
 	"humilde": {
 		"fin": ["Primeiro, parabéns para %s. Hoje deu certo para mim.", "Foi o que a gente treinou. Mérito da equipe, eu só executei.",
 			"Respeito total por %s. Lutou com coração."],
 		"dec": ["Luta dura. %s é muito bo{m|a}, me fez trabalhar cada segundo.", "Não foi bonito, mas foi o que a gente planejou."],
-		"belt": ["Ainda não caiu a ficha. Esse cinturão é de todo mundo que acreditou em mim."]},
+		"belt": ["Ainda não caiu a ficha. Esse cinturão é de todo mundo que acreditou em mim."],
+		"keep": ["Cada defesa é mais difícil que a anterior. Obrigad{o|a} a quem veio hoje.", "%s me levou ao limite. O cinturão fica, mas o respeito é todo d{ele|ela}."]},
 	"seco": {
 		"fin": ["Vi a abertura. Entrei.", "Plano funcionou.", "Treinei para isso."],
 		"dec": ["Ganhei os rounds. Próxima pergunta.", "Era o plano. Deu certo."],
-		"belt": ["Era meu. Agora é."]},
+		"belt": ["Sempre foi meu. Agora está escrito."],
+		"keep": ["Enquanto eu estiver treinando.", "Continua comigo. É isso."]},
 	"emotivo": {
 		"fin": ["Desculpa... Muita gente ficou do meu lado quando ninguém acreditava.", "Minha família está ali. Essa é para eles."],
 		"dec": ["Eu saí de muito longe para estar aqui. Não dá para segurar o choro.", "Foram meses longe de casa. Valeu cada dia."],
-		"belt": ["Eu sonhava com isso desde criança. Mãe, a gente conseguiu!"]},
+		"belt": ["Eu sonhava com isso desde criança. Mãe, a gente conseguiu!"],
+		"keep": ["Toda vez eu acho que vou perder ele. Toda vez a minha equipe me segura de pé.", "Eu olho para esse cinturão e lembro de tudo que passei para chegar aqui."]},
 	"religioso": {
 		"fin": ["Primeiro, agradecer a Deus. Ele me deu força nessa hora.", "Deus preparou esse momento. Eu só fiz a minha parte."],
 		"dec": ["Foi duro, mas Deus me sustentou até o fim.", "Agradeço a Deus por mais uma vitória e pela saúde de nós dois."],
-		"belt": ["Esse cinturão é de Deus. Ele me trouxe até aqui."]},
+		"belt": ["Esse cinturão é de Deus. Ele me trouxe até aqui."],
+		"keep": ["Enquanto Deus permitir, ele fica comigo.", "Deus me deu o cinturão e me deu força para guardar mais uma noite."]},
 	"brincalhao": {
 		"fin": ["Nem eu acreditei! Achei que ia ter que trabalhar mais um pouco.", "Agora posso comer? Faz três semanas que eu só vejo frango."],
 		"dec": ["Lutar esse tempo todo cansa! Alguém me arruma uma cadeira?", "Cansei só de lembrar. Alguém tem água aí?"],
-		"belt": ["Ele é mais pesado do que parece! Vou dormir abraçad{o|a} com ele."]},
+		"belt": ["Ele é mais pesado do que parece! Vou dormir abraçad{o|a} com ele."],
+		"keep": ["Ele já tem lugar na estante. Não ia deixar levarem agora!", "Fica comigo até eu enjoar. E eu não enjoo fácil."]},
 }
 ## Segunda resposta (o que vem agora). Na do provocador, %s = quem ele chama.
 const A2 := {
@@ -202,9 +224,15 @@ func _lines_for_winner() -> void:
 	if cap.contains("INTERIN"):
 		q1 = _pick(Q_INTERIM)
 		ctx = "belt"
+	elif cap.contains("INDISCUT"):
+		q1 = _pick(Q_ALL)
+		ctx = "belt"
+	elif cap.contains("UNIFICAD"):
+		q1 = _pick(Q_UNIFY)
+		ctx = "belt"
 	elif cap.contains("AINDA"):
 		q1 = _pick(Q_KEEP)
-		ctx = "belt"
+		ctx = "keep"
 	elif cap.contains("NOV"):
 		q1 = _pick(Q_NEW)
 		ctx = "belt"
@@ -215,22 +243,22 @@ func _lines_for_winner() -> void:
 	elif m in ["KO", "TKO", "FIN"] and int(info.get("round", 2)) == 1 and float(info.get("secs", 999.0)) < 75.0:
 		q1 = _pick(Q_FAST)
 	elif m == "KO":
-		q1 = _pick(Q_KO)
+		q1 = _pick(Q_KO_BOX if st.boxing else Q_KO)
 	elif m == "TKO":
-		q1 = _pick(Q_TKO)
+		q1 = _pick(Q_TKO_BOX if st.boxing else Q_TKO)
 	elif m == "FIN":
 		q1 = _pick(Q_FIN)
 	elif _split():
 		q1 = _pick(Q_SPLIT)
 	else:
-		q1 = _pick(Q_DEC)
+		q1 = _pick(Q_DEC_BOX if st.boxing else Q_DEC)
 		if q1.contains("%s"):
-			q1 = q1 % ("cinco" if int(info.get("rounds", 3)) >= 5 else "três")
+			q1 = q1 % String(ROUND_WORDS.get(int(info.get("rounds", 3)), "cinco" if int(info.get("rounds", 3)) >= 5 else "três"))
 	_push("r", _fmt(q1, i))
 	var a1s: Dictionary = A1.get(voice, A1["humilde"])
 	_push("f", _fmt(_pick(a1s.get(ctx, a1s["fin"])), i, opp.short_name()), "", "aplauso")
 	var q2 := _pick(Q2)
-	if ctx == "belt":
+	if ctx in ["belt", "keep"]:
 		q2 = _pick(Q2_CHAMP)
 	elif fights == 1:
 		q2 = _pick(Q2_DEBUT)
@@ -328,6 +356,11 @@ func _facing(i: int) -> float:
 
 func active() -> bool:
 	return side >= 0
+
+
+## A última fala já saiu do ar (o repórter segue no quadro até a tela trocar).
+func over() -> bool:
+	return side >= 0 and _entered and cur.is_empty() and queue.is_empty()
 
 
 ## Avança a entrevista: o repórter chega, cada fala espera a dela e a torcida responde.

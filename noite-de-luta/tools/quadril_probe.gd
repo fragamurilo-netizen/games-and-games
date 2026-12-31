@@ -163,11 +163,18 @@ func _run(ba: String, bb: String, seed_v: int, secs: float, csv: FileAccess) -> 
 			# Empino: quanto o alto da bacia pende para a frente do atleta (o glúteo vai para trás).
 			var ahead := Vector3(bp.x.x, 0.0, bp.x.z).normalized()
 			var tilt := rad_to_deg(atan2(bp.y.dot(ahead), bp.y.y))
+			# O joelho da guarda é o da perna apoiada: a que está no meio de um passo dobra mais, e deve.
 			var knee := 0.0
+			var grounded := 0
 			for s in 2:
+				if (at * p[15 + s]).y > 0.012 * legs:
+					continue
+				grounded += 1
 				var a: Vector3 = p[9 + s] - p[11 + s]
 				var b: Vector3 = p[13 + s] - p[11 + s]
 				knee = maxf(knee, 180.0 - rad_to_deg(a.angle_to(b)))
+			if grounded == 0:
+				knee = -1.0
 			var base := Vector2(p[13].x - p[14].x, p[13].z - p[14].z).length() / legs
 			if csv != null:
 				csv.store_line("%s-%s,%.4f,%d,%s,%.2f,%.2f,%.2f,%.2f,%.3f,%.3f,%.3f,%.2f,%.2f,%.3f" % [ba, bb, real, i, kind, now.yaw, now.roll, now.pitch, now.chest, hip.x, hip.y, hip.z, tilt, knee, base])
@@ -183,7 +190,8 @@ func _run(ba: String, bb: String, seed_v: int, secs: float, csv: FileAccess) -> 
 				(out.bob as Array).append(absf(float(now.y) - float(was.y)) / dt)
 				(out.rock as Array).append(rad_to_deg((now.spine as Vector3).angle_to(was.spine)) / dt)
 				(out.tilt as Array).append(tilt)
-				(out.knee as Array).append(knee)
+				if knee >= 0.0:
+					(out.knee as Array).append(knee)
 				(out.base as Array).append(base)
 			last[i] = now
 	print("%s x %s: giro %.1f°/s, tombo %.1f, empino %.1f, quadril %.2f U/s, sobe-desce %.2f, bacia empinada %.1f°, joelho %.1f°, base %.2f (%d quadros)" % [ba, bb,

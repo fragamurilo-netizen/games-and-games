@@ -10,6 +10,8 @@ const FRAME_LIMITS := [30, 60, 120, 0]
 var header: Control
 var _theme: Theme
 var frame_index := 1
+## Imagem da luta no PC: falso abre no Forward+ (padrão), verdadeiro reabre no GL do celular.
+var plain_image := false
 var _focused := true
 const INITIAL := Vector2i(1280, 720)
 const MINIMUM := Vector2i(960, 540)
@@ -30,6 +32,7 @@ func _ready() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(PREFS)
 	frame_index = clampi(int(cfg.get_value("tela", "fps", 1)), 0, FRAME_LIMITS.size() - 1)
+	plain_image = bool(cfg.get_value("tela", "imagem_compativel", false))
 	apply_frame_limit()
 	_window.focus_entered.connect(func(): _focused = true; apply_frame_limit())
 	_window.focus_exited.connect(func(): _focused = false; apply_frame_limit())
@@ -78,6 +81,7 @@ func _save() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("tela", "interface", scale_index)
 	cfg.set_value("tela", "fps", frame_index)
+	cfg.set_value("tela", "imagem_compativel", plain_image)
 	cfg.set_value("tela", "tamanho", _windowed)
 	cfg.set_value("tela", "cheia", fullscreen())
 	cfg.set_value("tela", "maximizada", _maximized)
@@ -161,6 +165,15 @@ func add_frame_options(card: VBoxContainer) -> void:
 		frame_index = int(k)
 		apply_frame_limit()
 		_save()))
+	# A imagem avançada (refletores com sombra, pele, névoa) só existe na exportação do PC. Trocar
+	# vale na próxima abertura: é a engine que escolhe o renderizador antes de qualquer tela.
+	if OS.has_feature("cage_pc") or ArenaRender.advanced():
+		card.add_child(UIKit.label(I18n.t("Imagem da luta no computador"), "Muted"))
+		card.add_child(UIKit.segment([["0", I18n.t("Avançada")], ["1", I18n.t("Compatível")]], "1" if plain_image else "0", func(k: String):
+			plain_image = k == "1"
+			_save()
+			UIManager.toast(I18n.t("Vale na próxima vez que abrir o jogo."))))
+		card.add_child(UIKit.label(I18n.t("Avançada pede placa de vídeo com Vulkan ou DirectX 12. Se a luta ficar lenta, escolha Compatível."), "Meta", true))
 
 
 func _input(event: InputEvent) -> void:

@@ -1,4 +1,4 @@
-"""Trilhas instrumentais originais das entradas. Execute com python3 tools/musica_entrada.py."""
+"""Trilhas instrumentais das entradas até a 4.24. Desde a 4.25 elas saem de tools/audio/gera_trilha.py."""
 import os
 from gera_musica import (Drums, Mix, OUT_MUS, Rng, amp_cab, bass808, finish, guitar_notes,
                          hz, irs, lead, master, pad, pick_bass, riser, save_ogg)

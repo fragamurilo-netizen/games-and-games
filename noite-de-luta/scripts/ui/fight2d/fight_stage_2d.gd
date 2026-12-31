@@ -1903,6 +1903,30 @@ func setup_boxing(w: GameWorld, fa: Fighter, fb: Fighter, stage: String = "ranke
 	ref.shorts = Color("#12151D")
 
 
+## A noite de boxe para o locutor e para as fichas da transmissão (4.36): quantos rounds, se vale cinturão,
+## a sede e quem é o dono do cinturão da categoria (`champion`, 0 quando não há ou não importa).
+func boxing_card(row: Dictionary, champion: int = 0, holders: Array = []) -> void:
+	var League := preload("res://scripts/systems/boxing_world.gd")
+	var d := int(row.get("div", -1))
+	var division := String(League.DIVISIONS[d][1]) if d >= 0 and d < League.DIVISIONS.size() else ""
+	# Vale cinturão a disputa mundial e também a luta de quem tem cinturão de entidade.
+	var title := bool(row.get("title", false)) or not (row.get("belts", []) as Array).is_empty()
+	bout_info = {"event": "CagePulse Boxe", "venue": String(row.get("venue", "")), "city": String(row.get("venue", "")), "ppv": title,
+		"rounds": int(row.get("rounds", 4)), "title": title, "div": division}
+	for i in 2:
+		var f: Fighter = _fgt[i]
+		_info[i]["champ"] = (champion != 0 and f.id == champion) or holders.has(f.id)
+		_info[i]["team"] = ""
+
+
+## O jeito de lutar de cada canto, como a ficha da transmissão escreve: o estilo de boxe no ringue, o de MMA na jaula.
+func style_name(i: int) -> String:
+	var f: Fighter = _fgt[i]
+	if boxing:
+		return I18n.t(String(preload("res://scripts/systems/boxing_world.gd").STYLES.get(f.look.get("bx_style", ""), "Boxe")))
+	return I18n.t(f.style_label())
+
+
 ## Escala da equipe do evento. Cada profissional reaparece com a mesma
 ## fisionomia no mesmo evento, sem consumir o sorteio esportivo.
 func _present_round(n: int) -> void:
@@ -2267,6 +2291,31 @@ func skip() -> void:
 
 func idle() -> bool:
 	return _act.is_empty() and _queue.is_empty() and replay.is_empty()
+
+
+## Corta a entrada, o locutor e a apresentação e põe os dois em guarda para o sino (4.36). Os lances que já
+## estão na fila continuam nela: quem pula a cerimônia não perde o começo do round.
+func skip_ceremony() -> void:
+	if not holding():
+		return
+	if _intro_p() < 0.0:
+		_apply_state(_queue.pop_front(), false)
+	else:
+		var next := _queue
+		_queue = []
+		skip()
+		_queue = next
+		_replayed = false
+	for i in 2:
+		var r: Rig2D = rigs[i]
+		r.px = -r.dir * _idle_gap(int(st.dist)) * 0.5
+		r.pose = r.stance()
+		r.reset_feet()
+		_pv[i] = {}
+		_raw[i] = {}
+	_camera(0.0, true)
+	_say("ROUND 1", 1.2)
+	_sound("sino_round", -6.0, "sino", 0.5)
 
 
 ## Uma falta interruptiva vem depois do golpe que a causou. O relógio
@@ -4171,7 +4220,10 @@ func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: 
 	capture_tape = fr.get("capture", [])
 	if f > 0.001 and capture_tape.size() == 2 and (nxt.get("capture", []) as Array).size() == 2:
 		var tapes := [capture_tape, nxt.capture]
-		capture_tape = [Capture3D.between(capture_tape[0], nxt.capture[0], f), Capture3D.between(capture_tape[1], nxt.capture[1], f)]
+		# Quem virou de frente para trás entre os dois quadros não se mistura: a média das duas poses encolhia os braços.
+		var turned_now := [not is_equal_approx(float(nxt["d"][0]), float(fr["d"][0])), not is_equal_approx(float(nxt["d"][1]), float(fr["d"][1]))]
+		capture_tape = [capture_tape[0] if turned_now[0] else Capture3D.between(capture_tape[0], nxt.capture[0], f),
+			capture_tape[1] if turned_now[1] else Capture3D.between(capture_tape[1], nxt.capture[1], f)]
 		# Entre um quadro com os pés presos à lona e outro sem (a queda, a ida ao chão), o peso ainda vale um
 		# pouco: usa os pés do quadro que os tem. Sem eles o boneco perdia a pose na câmera lenta.
 		for i in 2:
@@ -14301,6 +14353,9 @@ func _draw_caption(w: float, h: float) -> void:
 	# Na entrevista o close ocupa o alto inteiro. Reserve o rodapé para a placa do nome.
 	if _iv_cam:
 		var space := _U * (1.94 if _ufc() else 2.54) if not result_info.is_empty() else h * 0.055
+		if not result_info.is_empty() and not _ufc():
+			# A placa do nome tem a aba do canal por cima: a fala fica acima dela, nunca sobre ela.
+			space = maxf(space, minf(w / 12.8, h / 9.6) * 2.95)
 		c.y = h - space - bh
 		pop = 1.0
 	var sl := float(fs) * 0.33 if n == 1 else 0.0

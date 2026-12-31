@@ -6,6 +6,195 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 272 de 31/12/2026 — CagePulse MMA 4.43.0 (versionCode 306) — Pernas sem tremedeira na guarda
+
+Pedido do dono, depois de ver os vídeos dos estilos: "Movimento mais natural, pernas mais naturais. sem tremedeiras". Detalhe em [LUTA_3D.md](LUTA_3D.md), "Passo da guarda", e em [ESTILO_PROPRIO.md](ESTILO_PROPRIO.md), "Limites".
+
+- **Causa medida.** `tools/pernas_tremor_probe.gd` (nova) conta passos, tempo do pé no ar, vai e volta de joelho e tornozelo e pé apoiado que escorrega. Na guarda cada atleta dava de 2,7 a 3,9 passinhos por segundo, com o pé um décimo de segundo no ar. Saía igual com `CAGEPULSE_SEM_FIRMAR=1` e sem a guarda própria: vinha do gatilho do passo em `Footwork._shuffle`, e o ritmo da guarda de alguns atletas (até 1,35) piorava.
+- **Passo** (`footwork_3d.gd`): o pé só sai com 0,20 a 0,24 perna fora da base (era 0,152 a 0,106), o voo dura de 0,26 a 0,36 s (era 0,146 a 0,253), o pé assenta 0,14 s antes de outro sair e pousa até meia perna à frente de quem anda. O desenho do passo (altura, calcanhar) é o da 4.31.
+- **Ritmo da guarda** (`OwnStyle.pace`): de 0,72 a 1,35 para 0,86 a 1,14.
+- **Medidas** em quatro lutas (três pares do elenco e um gerado): passos por segundo de 2,7 a 3,9 para 1,7 a 2,5; pé no ar de 0,10 a 0,14 s para 0,18 a 0,22 s; passos de até 7 quadros de 36% a 76% para 5% a 30%; pé apoiado escorregando de 8% a 12% para 6% a 8% dos quadros.
+- Prova nova na Action: `pernas-tremor` (`--teto=2.6`).
+- **Prova do uppercut** (`striking_arc_probe`, "Subida do uppercut 3D"): media a mão contra a cabeça num único começo de cena e passava na main por 0,003 (0,423 para um mínimo de 0,42). O corpo sobe junto com o golpe, então a medida depende do passo em que o atleta está: em sete começos a main ia de 0,27 a 0,50 e reprovaria em cinco. Agora a prova pede que a mão suba 0,34 na cena (vai de 0,36 a 0,60, antes e depois) e 0,20 contra a cabeça.
+- **Ficou:** os passinhos da finta e do balanço (pernas no desenho do palco) e um vai e volta de 1 a 2 cm no joelho, de 0,5 a 1,1 vez por segundo. `--tremidas` mostra onde: seis em cada dez com um pé no ar, quase sempre na perna de apoio; o resto logo depois do pouso ou parado. A origem não foi achada. Ninguém jogou; sem teste em aparelho.
+## Rodada 271 de 31/12/2026 — CagePulse MMA 4.42.0 (versionCode 305) — Reprise do nocaute sem braço esticado nem cotovelo dentro da lona
+
+Quinta leva da frente da luta 3D, sobre a 4.41.0 (noite de boxe). Detalhe: [LUTA_3D.md](LUTA_3D.md), seção "A reprise confere a fita".
+
+- **Reprise do nocaute** (`steady_3d.gd`, `Steady.play`). A correção gravada na fita é uma diferença sobre a pose da luta; na reprise a pose de quem cai sai diferente e a soma esticava o antebraço até o dobro e afundava o cotovelo 13 cm na lona. Agora o resultado é conferido (tamanho dos oito ossos de braços e pernas, juntas acima da lona, `PLAY_SLACK` e `PLAY_SUNK`); fora da faixa, a fita do quadro é descartada e vale o `Steady.settle` sem estado. Na luta medida (semente 11, boxe contra muay thai): osso esticado na reprise de 302 para 23 quadros, ponto dentro da lona de 106 para 2.
+- **Cotovelada do clinch** (`steady_3d.gd`). A folga `REACH` do membro que bate vale só para o soco. Antebraço 17% mais comprido no clinch: de 7 quadros para 0 na mesma luta.
+- **Não mudou:** o pé torcido de quem cai (372 quadros na reprise, vem da pose solta do tombo), os saltos de cotovelo e joelho na troca de pegada do clinch, a joelhada em pé a 10 cm do alvo.
+- **Vale para:** celular e PC, versão pessoal e da loja. **Não testado:** celular, APK, Forward+ do PC.
+
+## Rodada 270 de 31/12/2026 — CagePulse MMA 4.41.0 (versionCode 304) — Noite de boxe, chegada ao ringue, quatro cinturões e torneio
+
+Pedido do dono: "melhorar muito [...] entradas no ring, apresentação, e também deixar o modo box extremamente mais completo", estudando antes de implementar, para a versão pessoal e a da loja. Primeira leva da frente do boxe e das entradas, sobre a 4.40.0 (a luta, os estilos e as sombras do celular entraram antes). Como funciona: [NOITE_DE_BOXE.md](NOITE_DE_BOXE.md).
+
+- **Estudo.** No boxe a luta abria direto no round 1 (`_stage.walkout = false`) e o palco era descartado no fim: sem entrada, sem anúncio do vencedor, sem cinturão e sem entrevista. O locutor dizia "3 rounds" em qualquer luta e a placa do corredor mostrava o rótulo de MMA. No MMA e no boxe a entrada cortava no fim do corredor: ninguém subia no ringue nem entrava no octógono.
+- **Chegada** (`ring_entry.gd`, `ring_entry_3d.gd`): escada, passagem entre as cordas abertas pelo auxiliar (ou pelo portão), centro, saudação e canto, com quatro planos de câmera. Vale para boxe e MMA na vista 3D. Cada atleta ganha cerca de 15 s de entrada, em passo de gente; o botão de pular continua valendo.
+- **Noite de boxe** (`boxing_fight_screen.gd`, `fight_stage_2d.boxing_card`): entrada, locutor com os rounds e o título certos, e no fim o anúncio, o cinturão e a entrevista antes da tela de resultado.
+- **Entrevista** (`cage_interview.gd`): perguntas do boxe, respostas próprias de defesa de cinturão, número de rounds por extenso até doze e fala acima da placa do nome.
+- **Provas novas na verificação:** `chegada_probe.gd` (sem salto, sem correria, pés no piso, canto certo) e `boxe_cerimonia_runner.gd` (entrada, pular, anúncio, cartões e entrevista na tela de verdade). `boxing_kit_3d_probe.gd` exige as luvas também na entrada.
+- **Ferramentas:** `chegada_sheet.gd`, `noite_filme.gd`, `boxe_noite_runner.gd`. `walkout_sheet.gd` e `scan_tv_shots_runner.gd` passam a usar a fatia `seg_s`.
+- **Cinturões por entidade** (`boxing_world.gd`): `BODIES` (UGR, LAB, FCB, APB, todas inventadas), `belts[d]` (dono de cada um) e `belt_runs[d]`. O 0 é sempre do campeão mundial (`crowns[d]`, topo do ranking): a regra antiga do título não mudou. `quote()` põe em `row.belts` tudo o que os dois têm e leva a luta à distância máxima; `_update()` entrega os cinturões do perdedor (`row.took`), sobe o novo campeão de entidade para logo abaixo do campeão mundial e aplica o prazo (`STRIP_AFTER = 4` lutas sem enfrentar `belt_challenger(d, k)` para quem tem mais de um; `row.stripped`). Sem o prazo, os quatro cinturões acabavam para sempre na mão do campeão mundial em todas as categorias (medido na prova). Para o jogador: [BOXE.md](BOXE.md), "Cinturões, unificação e campeão indiscutível".
+- **Arquivo do boxe.** Chaves novas e opcionais: `belts`, `belt_runs` e, nas lutas, `belts`, `took`, `stripped`, `held`, `unify`. Carreira antiga abre e recebe `_belt_start()` sobre o ranking do momento, sem consumir o sorteio do mundo. `_belts_valid` recusa dono de outra categoria e cinturão 0 fora do campeão.
+- **Telas do boxe** (`boxing_screen.gd`): `title_name`, `belt_pills`, `_belt_strip` (faixa dos quatro cinturões, prazo de cada entidade, aviso de cinturão retirado), `stage_name` com "Unificação" e "Cinturão LAB", botão "Unificar". Na luta (`boxing_fight_screen.gd`), `_belt_caption` chama o campeão indiscutível, unificado ou da entidade, os dois sobem como campeões e o ringue veste noite de título. A entrevista tem perguntas de unificação e de campeão indiscutível.
+- **Exibição:** "Valendo cinturão" e o **Torneio** mata-mata de 4 ou 8 (`cup`, `_cup_*`, guardado em `user://boxe_torneio.json` enquanto o circuito for o mesmo). A tela da luta devolve o resultado da exibição por `done`.
+- **Mais provas na verificação:** `boxing_belts_probe.gd` (70 noites no circuito mundial: troca só em luta ou por prazo, unificação, retirada, arquivo, carreira antiga) e `boxe_cinturoes_runner.gd` (ranking, carreira, proposta de unificação, luta até o locutor chamar o campeão unificado, prazo das entidades, torneio inteiro).
+- **Não testado:** celular, APK, Forward+ do PC. A vista 2D não mudou. **Não entrou:** jogar o boxe no controle (pede um controle direto próprio para o `boxing_match.gd`; perguntar ao dono), mudar de categoria e exibição entre categorias diferentes.
+## Rodada 269 de 31/12/2026 — CagePulse MMA 4.40.0 (versionCode 303) — Vencedor que vira em meio segundo e cotovelada do clinch sem chicote
+
+Quarta leva da frente da luta 3D, sobre a 4.37.0. A 4.38.0 (estilos) e a 4.39.0 (sombras na lona no celular) entraram antes. Detalhe: [LUTA_3D.md](LUTA_3D.md), seção "A meia-volta de quem vence" e "O que ficou" da seção "A pose fica inteira".
+
+- **Meia-volta do vencedor** (`steady_3d.gd`). No nocaute em pé o palco vira o vencedor de frente para trás num quadro, e o corpo 3D girava 178° de uma vez (punhos 82 cm num quadro), ao vivo e nas três tomadas da reprise. Agora a virada dura 0,45 s em torno da bacia, a cabeça acompanha e no quadro da troca nenhum ponto anda mais de 5 cm. Na fita da reprise ela vai como ângulo.
+- **Reprise** (`fight_stage_2d.gd`). Entre dois quadros em que o atleta virou, a fita de captura não se mistura: a média das duas poses encolhia os braços em até 29% na câmera lenta. Na luta medida, osso esticado na reprise de 40 para 21 quadros.
+
+- **Causa.** Em `Motion.arm` o punho e o polo do braço da cotovelada só eram levados para a posição do golpe pelo pulso `contact`, que sobe em uns quatro quadros em volta do contato. Com o punho colado no ombro, essa troca rápida fazia o cotovelo andar mais de 30 cm num quadro.
+- **Mudança** (`combat_motion.gd`). A dobra usa `maxf(contact, travel)`: entra durante todo o caminho do golpe e sai na volta. No caso medido o pico do cotovelo caiu de 35 para 21 cm por quadro; numa luta de muay thai os saltos no clinch foram de 24 para 18, e noutra de 5 para 3. A cotovelada continua encostando no alvo (`impacto_luta_probe.gd`: mediana de -1 cm, pior décimo a 1 cm).
+- **Medido e descartado para o PC.** Dobrar as passadas da separação dos corpos (`Apart.PASSES` 10, `SCAN` 2) não muda o que sobra de um corpo dentro do outro (9 cm na chave de joelho, 8 no kimura): é a pegada do lance. Não entrou.
+- **Ficou:** o salto do cotovelo no começo e no fim do golpe do clinch (troca da pegada para o golpe), o braço que segura, que anda 25 cm num quadro quando o lance acaba, e a joelhada em pé a uns 10 cm do alvo.
+- **Não testado:** celular de verdade, APK e versão de Windows exportada. Só renderização por software.
+
+## Rodada 268 de 31/12/2026 — CagePulse MMA 4.39.0 (versionCode 302) — Sombras dos lutadores na lona no celular
+
+Segunda leva da frente de gráficos, sobre a 4.38.0 da main. A 4.35.0 dos gráficos só mudou o PC; o pedido "Deixe os gráficos mais próximos da vida real" vale também para o jogo no celular, na versão pessoal e na da loja. Daqui entrou o que cabe no GL Compatibility sem custo que se meça.
+
+- **O que faltava.** No nível Desempenho (aparelho com até 4 núcleos ou pouca memória) não há mapa de sombra, e os lutadores não tinham sombra nenhuma na lona: pareciam flutuar. No Equilibrado (o nível automático dos outros celulares) havia uma sombra só, a do painel.
+- **Sombras da lona** (`canvas_shadows.gd`, `setup(full, level)`). As projeções em cápsula que já existiam no Alto passam a valer em todos os níveis: no Desempenho o painel desenha sozinho a sombra do corpo (`_key_gain` 1,8), mais o contato; no Equilibrado as duas lâmpadas laterais da treliça cruzam as sombras com a do mapa; no Alto e no Ultra do GL entra a segunda lâmpada lateral. É uma chamada de desenho por atleta, sem luz nova e sem mapa de sombra novo. No PC com imagem avançada nada muda (lá os refletores fazem a sombra de verdade).
+- **Chave em Opções** ("Sombras dos lutadores na lona", `AppSettings.mat_shadows`, `jogo/sombras_lona`), ligada por padrão. Desligada, a imagem é idêntica à de antes (conferido ponto a ponto, 12 tomadas nos níveis Desempenho e Equilibrado). Textos nos seis idiomas.
+- **Custo medido na nuvem** (`tools/arena_fps_probe.gd`, 390 × 844, sem placa de vídeo): Desempenho, 2 chamadas de desenho e 86 triângulos a mais; Equilibrado, nenhuma chamada a mais e 108 triângulos. O tempo por quadro não mudou além do ruído entre execuções, em duas medidas de cada (Desempenho: 76,9 para 78,8 ms e 88,7 para 85,6 ms; Equilibrado: 297 para 291 ms e 321 para 318 ms). O número em ms é de renderizador por software e não vale como quadros por segundo de aparelho.
+- **O que não coube.** Oclusão de tela, espalhamento na pele e refletores com sombra própria não existem no GL Compatibility. A plateia do celular já tinha a luz da jaula nas primeiras filas (`spill` em `stands_3d.gdshader`); não mexi.
+- **Provas.** `check_scripts` sem erro; `luz-da-arena`, `luz-da-luta` e `perfis-graficos` sem falha; fotos de antes e depois nos dois níveis.
+- **Não testado:** celular de verdade (quadros por segundo, aquecimento, bateria) e a sombra em movimento num aparelho. Sem APK.
+
+
+## Rodada 267 de 31/12/2026 — CagePulse MMA 4.38.0 (versionCode 301) — Estilo próprio de cada atleta
+
+Pedido do dono: "Torne cada lutador com estilo de luta único, movimentos próximos e como lutam", para a versão pessoal e a da loja ("os indicadores são os mesmos, só muda no rosto"), estudando antes de implementar. Como funciona, de onde vêm os dados e como mexer: [ESTILO_PROPRIO.md](ESTILO_PROPRIO.md). Entrou depois da luta (4.31.0, rodada 260), da terceira leva da interface (4.34.0, rodada 263) da imagem do PC (4.35.0, rodada 264), do joelho nas quedas (4.36.0, rodada 265) e da cotovelada que encosta (4.37.0, rodada 266); 4.32.0 e 4.33.0 não existem na main.
+
+- **Estudo.** A escola e o estilo de jogo eram da turma. O que era do atleta parava em alvo, ritmo e três golpes por grupo para quem tinha números do UFC, e numa guarda própria para 41 nomes, só no Mundo real. A edição da loja cortava as tabelas por atleta dos scripts.
+- **Cartão de estilo** (`scripts/systems/own_style.gd`, `OwnStyle`): jeito em pé (onze), como derruba, o que procura no chão, até quatro armas golpe por golpe, duas combinações próprias e a guarda. Nada é salvo: sai da ficha e acompanha a carreira.
+- **Três camadas.** Sorteio fixo do atleta pela escola, atributos e corpo; o que os números e os desfechos do cartel mostram; e 136 fichas escritas à mão em `data/world/estilos_proprios.json`.
+- **Motor sem mudança.** `Archetype.profile` soma o cartão ao perfil, `Persona.strike_k` dá o peso de cada golpe e `Rig2D.from_fighter` põe a guarda em `capture_style`. `fight_engine.gd` e os arquivos da frente da luta não foram tocados.
+- **Mundo fictício e loja.** A chave é a do atleta de origem e o sorteio usa o nome do personagem. A guarda dos 41 foi copiada para a ficha de dados, que a loja leva. 2.181 de 2.183 personagens do mundo fictício lutam igual ao atleta (os dois que sobram são homônimos); na cópia da loja, 95%.
+- **Ficha.** "Como luta" mostra "Em pé", "Na agarrada" e os golpes marcantes de todo atleta.
+- **Medidas.** Dois atletas da mesma escola ficaram dois terços mais diferentes na mistura de golpes (20,0 para 33,3, de 0 a 100) e as armas de cada um foram de 3% para 8% a 25% dos golpes. Em 3.600 lutas de cada lado, nocaute e nocaute técnico de 27,2% para 27,6%, finalização de 16,0% para 15,6% e decisão de 55,7% para 55,9%. Marcas de escola: 53 de 54 na semente 7, com a mesma marca em falta de antes (chave de perna do sambo), e 54 de 54 nas sementes 11 e 23. Dez anos de carreira passam nos dois papéis. `tests/mundo_26sem.txt` regravado: a escolha de golpes muda o mundo de propósito.
+- Provas novas na Action: `estilo_proprio_probe` e `estilo_proprio_luta_probe`. Filme de dois atletas pelo nome: `tools/estilos_filme.gd`.
+- **Provas que mudaram.** A luta agora é outra, e quatro provas dependiam de como as antigas terminavam: `tela_cheia_runner` deixa o momento decisivo com o córner; `striking_arc_probe` mede na guarda da escola; `reality_test` devolve a dupla anunciada quando um técnico lutou na mesma semana; e 35 golpes que entram na página do jogador pela marca do atleta ganharam nome curto em `fight_pilot.gd`. No ringue de boxe vale a guarda da escola (`equip_boxer` limpa `capture_style`): com a guarda própria o uppercut errava o contato a 30 quadros por segundo.
+- **Para a frente da luta.** Com o estilo ligado, `defeitos_probe --semente=11` termina em nocaute técnico e a reprise passa do teto em braço esticado, pé virado e ponto na lona. Sai igual com `NDL_SEM_GUARDA_PROPRIA=1`: é da reprise do nocaute, não da guarda.
+- **Ninguém jogou.** As fichas à mão são leitura minha das lutas públicas, sem conferência luta a luta. Sem teste em aparelho.
+
+
+## Rodada 266 de 31/12/2026 — CagePulse MMA 4.37.0 (versionCode 300) — Cotovelada que encosta no alvo
+
+Terceira leva da frente da luta 3D, sobre a 4.36.0. Detalhe: [LUTA_3D.md](LUTA_3D.md), seção "A cotovelada encosta no alvo".
+
+- **Medida.** `tools/impacto_luta_probe.gd` em quatro lutas inteiras (237 golpes em pé que acertaram): soco e chute chegam com a ponta de 0 a 4 cm dentro do alvo e nenhum acerta no ar. A cotovelada na cabeça ficava a 14 cm no pior décimo, com 30% delas a mais de 6 cm do rosto.
+- **Causa.** `StrikeContact.prepare` tratava braço, perna e joelho; o cotovelo ficava só com o desenho do palco.
+- **Cotovelada** (`strike_contact_3d.gd`, `fight_view_3d.gd`). No golpe que entra limpo o tronco entra junto (`_elbow_step`, `ELBOW_LEAN`) e a ponta do cotovelo termina na superfície do alvo (`elbow`, `ELBOW_TIP`). Depois: pior décimo a 1 cm, nenhuma no ar. Na guarda e no vento segue como era.
+- **Ficou:** o salto de 30 a 40 cm num quadro do cotovelo e do joelho nos golpes do clinch (vem da pose do lance) e a joelhada em pé na cabeça e na coxa, a uns 10 cm do alvo.
+- **Não testado:** celular de verdade, APK e versão de Windows exportada. Só renderização por software.
+
+
+## Rodada 265 de 31/12/2026 — CagePulse MMA 4.36.0 (versionCode 299) — Joelho que não dobra ao contrário nas quedas
+
+Segunda leva da frente da luta 3D, sobre a 4.31.0. A 4.35.0 é a imagem avançada do PC, que entrou antes. Detalhe e o que ficou: [LUTA_3D.md](LUTA_3D.md), seção "A pose fica inteira".
+
+- **Joelho é dobradiça na separação dos corpos** (`apart_3d.gd`, `_straight`, `KNEE_OVER`). Empurrada pelo corpo do outro numa queda, a canela passava para a frente da coxa e a perna dobrava ao contrário por alguns quadros. Agora ela estica até a linha da coxa e para. Em quatro lutas inteiras (52 minutos): de 3,3 para 0,5 quadros por minuto. Junto da grade a perna fica como estava (`Fighter3.wall`): esticada, o pé atravessava a tela e `parada_probe.gd` acusava.
+- **Ponta do pé na lona** (`steady_3d.gd`). Com o pé quase a prumo, a ponta que ia para baixo da lona era devolvida para baixo. Agora pousa para o lado em que já apontava. Aparecia na meia-guarda parada.
+- **Medidor de impacto** (`tools/impacto_luta_probe.gd`). Em lutas inteiras, para cada golpe em pé que acerta: a folga em centímetros entre o que bate e o alvo na pose que foi para a tela, e quanto quem levou andou nos 0,15 s seguintes. Só mede; serve de base para a próxima leva.
+- **Ficou:** o pé virado no fim das quedas subiu um pouco no mesmo trecho (de 5,4 para 5,8 quadros por minuto na luta inteira), porque a pose do lance já vem com o pé torcido quando a perna está no ar e presa pelo outro. Cotoveladas rápidas do clinch, impacto dos golpes, finalização e comandos seguem sem mexer.
+- **Não testado:** celular de verdade, APK e versão de Windows exportada. Só renderização por software.
+
+
+## Rodada 264 de 31/12/2026 — CagePulse MMA 4.35.0 (versionCode 298) — Imagem avançada da luta no PC (Forward+)
+
+Pedido do dono: "Deixe os gráficos mais próximos da vida real", estudando antes de implementar, e depois "CagePulse PC aumento substancial gráfico no 3d nível AAA". Sobre a 4.34.0 (a main já tinha a 4.31.0 da luta e a 4.34.0 da interface). Explicação completa, tabela do que muda e armadilhas medidas: [IMAGEM_PC.md](IMAGEM_PC.md).
+
+- **O estudo.** A luta 3D rodava no renderizador do celular (GL Compatibility) também no PC. É ele que impede sombra de refletor, penumbra, oclusão de contato, luz dentro da pele e névoa em volume. O maior salto possível sem refazer a malha dos corpos era abrir a exportação do PC no Forward+ e manter o celular como está.
+- **PC no Forward+** (`project.godot`: `renderer/rendering_method.cage_pc="forward_plus"`). Só a exportação do PC tem o recurso `cage_pc`. Android, iOS, editor e ferramentas seguem no GL. Sem Vulkan nem Direct3D 12 a engine cai sozinha para o GL.
+- **`ArenaRender`** (`scripts/ui/fight2d/arena_render.gd`). Tudo o que é só do Forward+: 3 refletores na treliça no Alto e 4 no Ultra, cada um com sombra própria e penumbra (as sombras se cruzam em estrela na lona, o do lado do painel é o mais forte); oclusão de tela; luz que volta da lona; espalhamento na pele (`SSS_STRENGTH` em `human_skin.gdshader`); SMAA e correção de faixas; ganhos de luz próprios. `fight_view_3d.gd` só chama (`_adv`, `_pc`, `_g_*`).
+- **Shaders da luta nos dois renderizadores.** `cor_saida.gdshaderinc` converte a cor no fim do `fragment()` quando não é o GL; os 144 `uniform vec3/vec4` levam `source_color, color_conversion_disabled`; duas variáveis locais com nome de uniform foram renomeadas em `human_head.gdshaderinc`. **Shader novo da luta: inclua `cor_saida.gdshaderinc`, termine o `fragment()` com `COR_SAIDA` (ou `COR_SAIDA_LUZ` se escreve `EMISSION`) e ponha a dica nos uniforms de cor.**
+- **Volta para a imagem antiga.** Opções → Computador → "Imagem da luta no computador": Avançada ou Compatível (`pc_controls.gd`, `user://janela.cfg`). Vale na abertura seguinte: `boot.gd._reopen_plain` reabre o jogo com `--rendering-method gl_compatibility`. Textos nos seis idiomas.
+- **Brilho.** Os refletores quase não fazem reflexo (`light_specular` 0,2): as marcas da lona são `Label3D` com luz, e com a câmera baixa os refletores do lado oposto as cobriam de branco. O reflexo do suor vem de luzes que só iluminam gente: as de preenchimento (`FILL_SHINE`) e uma só de reflexo na direção do painel (`SHINE`).
+- **Névoa em volume ficou de fora.** Virava véu azulado na câmera baixa e só aparecia depois de alguns quadros (foto e vídeo não batiam). Medir mudança de luz sempre num vídeo (`tools/luta3d_filme.gd`), dos dois lados da jaula.
+- **Níveis.** Desempenho e Equilibrado no Forward+ ficam sem refletores (`KEY_PLAIN`, `FILL_PLAIN`), com a sombra do painel em filtro um degrau acima (o mais simples sai pontilhado).
+- **Ferramenta.** `tools/arena_fotos.gd` ganhou a tomada `busto` e `--cinema=0`. Para fotografar no Forward+: `--rendering-method forward_plus --rendering-driver vulkan` antes de `--script`.
+- **Provas.** GL da main e GL deste ramo, Ultra, tomadas de `arena_fotos` em 1280 × 720: diferença máxima 0 em todas. `check_scripts` sem erro. `perfis-graficos`, `luz-da-luta`, `luz-da-arena` e `pele-3d` sem falha. Forward+ sem erro de shader nos níveis 1, 2 e 3. Menu e pesagem 3D fotografados nos dois renderizadores, sem mudança de tom.
+- **Não testado:** placa de vídeo de verdade (tudo foi renderizado por software), quadros por segundo no PC, exportação do Windows e a reabertura em "Compatível" no Windows. Encarada, cartaz 3D e estúdio de fotos não foram fotografados no Forward+ (usam luz sem sombra, o mesmo caminho da pesagem). A malha dos corpos é a mesma.
+
+
+## Rodada 263 de 31/12/2026 — CagePulse MMA 4.34.0 (versionCode 297) — Medição das telas, resumo em Negócios e botão Replay
+
+Terceira leva da frente de interface, sobre a 4.30.0. Os números 4.31.0 a 4.33.0 são da luta, dos gráficos e dos estilos.
+
+- **Medição** (`tools/todas_telas_runner.gd`). Cada tela aberta passa por `_text_load` (parágrafos com mais de duas linhas) e `_touch_load` (botões com menos de 44 px); saem `texto.txt` e `toque.txt` ao lado das fotos. Números e conclusão em [INTERFACE_TELAS.md](INTERFACE_TELAS.md): 76 das 92 telas medidas sem parágrafo longo, 88 sem botão pequeno.
+- **Negócios** (`business_screen._summary`). Cartão no alto com mensalidades, negócios paralelos e o total por semana; antes era preciso somar os cartões.
+- **Resultados.** Botão "Replay" com 44 px de altura (tinha 42).
+- **Pasta de usuário separada.** O teste `interface-426` passa a rodar com `XDG_DATA_HOME` próprio na verificação, e o cabeçalho do `todas_telas_runner` pede o mesmo: as telas gravam ajustes em `user://settings.cfg`, e as sondas de luta que rodavam depois na mesma pasta liam esses ajustes (aviso da frente da luta).
+- **O que a medição mostrou que já existia:** troca de aba com o dedo, aba presa no alto, rolagem guardada. Não refazer.
+- **Não testado:** celular de verdade, APK e versão de Windows exportada.
+
+
+## Rodada 260 de 31/12/2026 — CagePulse MMA 4.31.0 (versionCode 294) — Pose inteira na luta 3D e passo que sai da lona
+
+Pedido do dono: "Corrija bugs de teleportes, pés contrários e quebras de quadril. Melhore o foot planting", estudando antes de implementar, para a versão pessoal e a da loja. Como funciona, medidas e o que ficou: [LUTA_3D.md](LUTA_3D.md), seção "A pose fica inteira".
+
+- **Estudo.** `tools/defeitos_probe.gd` roda lutas inteiras na vista 3D e conta os defeitos que o olho pega. Na 4.25, em 52 minutos de luta, havia por minuto 5,5 saltos de um quadro, 675 quadros de pé virado além do tornozelo (quase tudo no chão), 116 de osso esticado, 5,4 estalos da bacia e 2,4 de cintura quebrada.
+- **Passo que firma a pose** (`scripts/ui/fight2d/steady_3d.gd`): roda depois da pose de cada atleta e antes da separação dos corpos. Tira o salto de um quadro, freia o giro da bacia e do peito, limita a torção da cintura, devolve o comprimento dos ossos, corrige joelho ao contrário e pé virado, e não deixa mão, cotovelo, joelho e pé entrarem na lona. Depois dele: 1,9 saltos, 5,4 de pé virado, 0,8 de osso esticado, 0,3 estalos e 0,1 de cintura quebrada por minuto.
+- **Reprise.** A correção vai na fita (índice 8), é misturada na câmera lenta e espelhada. Quadro sem fita recebe só o que não depende do quadro anterior. Saiu também um defeito antigo: na reprise espelhada do nocaute, em câmera lenta, as pernas alternavam de lado a cada quadro (`Capture.turned` virava os pés na própria lista guardada).
+- **Passo da guarda** (`footwork_3d.gd`, `capture_layer.gd`): o pé sobe de 4 a 9 cm em vez de 2 e o calcanhar sai antes da ponta. O pé apoiado que escorrega caiu de 24% para 14% dos quadros em pé.
+- **Ao fechar o jogo.** As tarefas de retrato em outra thread (`human_portrait.gd`, `human_photo.gd`, limpeza do cache em `portraits.gd`) agora são recolhidas em `Portraits._exit_tree`. Era a causa provável do aborto na saída citado na PASSAGEM. Não foi provado com os runners de captura.
+- **Sondas.** `quadril_probe.gd` mede o joelho da guarda na perna apoiada. `luta3d_filme.gd` atravessa o fim do round. `CAGEPULSE_SEM_FIRMAR=1` desliga o passo.
+- **Ficou:** joelho ao contrário por alguns quadros nas quedas (vem do `apart_3d.gd`) e cotovelo rápido demais nas cotoveladas do clinch. Impacto dos golpes, andamento das lutas, clinch, finalização e os comandos não mudaram nesta versão.
+- Provas: as 26 sondas de luta da verificação, `defeitos_probe.gd`, `pes_probe.gd`, `check_scripts`. Vale igual para celular e PC. **Sem teste em aparelho**: só computador, com vídeo por software.
+
+## Rodada 259 de 31/12/2026 — CagePulse MMA 4.30.0 (versionCode 293) — Passe tela a tela: metas, proposta, recusa que confirma e listas em grade no PC
+
+Segunda leva da frente de interface, sobre a 4.26.0. Os números 4.27.0 a 4.29.0 são das frentes da luta, dos gráficos e dos estilos; se esta entrar antes delas, quem vier depois refaz só as linhas de versão. O inventário das 93 telas, com o que mudou em cada versão e o que falta, está em [INTERFACE_TELAS.md](INTERFACE_TELAS.md).
+
+- **Temporada** (`SeasonKit._goal_card`, `GoalRing`). Cada meta tinha quatro linhas de texto sob o título. Agora o anel mostra o andamento (vira o visto quando fecha), o "2 de 4" vem em número grande, o prêmio em selos e a explicação em uma linha que abre no toque. A noite de gala usa o mesmo cartão. O cartão curto do Início não mudou.
+- **Proposta de luta** (`offer_screen.gd`). A bolsa ficava três cartões abaixo do confronto. Bolsa, bônus de vitória e chance pelas apostas vêm em números grandes logo sob os nomes; lugar no card, rounds, camp, fuso e fama viraram selos no lugar de três frases. O cartão "Bolsa" ficou só com a parte da academia e o prazo. Na carreira de atleta, `athlete_screen._offers` ganhou os mesmos três números.
+- **Recusar pede confirmação.** Na tela da proposta e nos botões "Recusar" e "Recusar todas" da caixa de entrada (`InboxKit.buttons`). Um toque errado tirava a luta da mesa sem volta. Em Caminhos de luta também ("Recusar todas"); o `booking_scope_ui_runner` dá o segundo toque.
+- **Contrato de TV** (`tv_screen._current`). O que a TV paga por Fight Night e por evento numerado e as semanas que restam em números grandes; pay-per-view, bônus de audiência e meta em selos.
+- **Listas em grade na tela larga** (`UIKit.list_box`). Devolve um `VBoxContainer` no celular e um `GridContainer` de duas colunas quando `UILayout.columns_for` deixa. Mercado e Elencos usam; no PC o Mercado mostrava três nomes por vez. `progressive_roster.gd` já sabia encher grade.
+- **Espera dos elencos** nos modos de exibição com a barra de tempo (`busy(..., "elencos")`, 6 s na primeira vez).
+- **Telas que quebravam sem parâmetro.** `challenge`, `offer_set` e `venue` liam `params["..."]` direto; abertas sem o alvo davam erro de script e tela vazia. Agora caem no aviso que já existia.
+- **Traduções** dos textos novos nos seis idiomas (`data/i18n/*.json`), inclusive "+%d de reputação", "+%d de apoio", "+%d de prestígio" e "+%d de confiança", que antes apareciam em português dentro da frase traduzida.
+- **Fotos de todas as telas** (`tools/todas_telas_runner.gd`): menu, empresário, presidente e atleta; `--telas=` fotografa só as escolhidas e `--pc` roda no modo computador.
+- **Provas.** `check_scripts` 1273 sem erro; `toques`, `menus-navegacao`, `interface-426`, `mesmo-rosto` e `offer_preview_runner` sem falha; fotos de antes e depois no celular e no PC.
+- **Não testado:** celular de verdade, APK e versão de Windows exportada. Tablet só pelo mesmo caminho de largura do PC.
+
+## Rodada 255 de 31/12/2026 — CagePulse MMA 4.26.0 (versionCode 289) — Entrada sem imagem parada, esperas com aviso e Opções em abas
+
+Pedido do dono: "Melhore a entrada no jogo pra não parecer que travou", "Otimize carregamento do jogo e corrija bugs" e "Melhore de forma substancial UI/UX/Interface/Design e qualidade de vida de TODO o jogo", estudando antes de implementar, para a versão pessoal e a da loja. Sobre a 4.25.0 (PR #361). Esta frente não mexe em `scripts/ui/fight2d/`, em `fight_screen.gd` nem no `audio_manager.gd`.
+
+- **O que travava.** Os autoloads puxam 326 scripts (7,5 MB) e a engine compilava tudo antes do primeiro quadro: 8 s com os dados exportados e 11 s rodando do código, só com a imagem de abertura (servidor de 4 núcleos, sem placa de vídeo). Parecia travado porque estava parado.
+- **Entrada** (`override.cfg`, `scripts/boot/boot.gd`, `scenes/boot.tscn`). O `override.cfg` faz os cinco autoloads nascerem com `autoload_stub.gd` (vazio), põe o autoload `Boot` por último e troca a cena de entrada pela vazia. O `Boot` aponta os autoloads para os scripts de verdade nas configurações em memória (o compilador passa a enxergar os tipos certos), mostra a abertura com uma barra andando, compila tudo numa thread, troca o script de cada nó (`remove_child`, `set_script`, `request_ready`, `add_child`) e chama `main.tscn`. A abertura aparece em 0,6 s; o menu chega no mesmo tempo de antes. Ferramentas (`--script`), cena avulsa, sem tela e `--write-movie` trocam os scripts na hora, no `_init` do `Boot`, e ficam como sempre foram. **O editor não lê `override.cfg`**: nele nada muda. Sem o arquivo, o jogo abre do jeito antigo. O arquivo agora vai no pacote exportado (saiu do `exclude_filter`).
+- **Medir.** `godot --path . -- --sonda-entrada` (com tela) imprime os marcos (`BootClock`). `-- --roteiro=NOME` roda `tools/NOME.gd` dentro do jogo de verdade; `tools/esperas_roteiro.gd` passa por criar carreira, abrir carreira e entrar na luta.
+- **Esperas** (`UIManager`). Entrar numa luta 3D mostra a cortina "Preparando o octógono" antes de a tela travar na montagem (`HEAVY_SCREENS`, `_open_later`, `_veil`); ela sai depois do primeiro quadro da luta. Toque num modo com as telas ainda compilando abre "Carregando" em vez de travar. `busy(texto, dica, chave)` ganha uma barra pelo tempo da última vez no aparelho (`user://esperas.cfg`). Criar carreira diz a etapa (`WorldGenerator.stage`, `STAGES`); o cenário passou a criar o mundo numa thread. Abrir carreira lê, descomprime e interpreta o arquivo em outra thread (`GameManager.load_save_async`).
+- **Onde o tempo de criar carreira vai** (32 s aqui, 3.026 atletas; não foi otimizado): `RealWorld.apply` 10,2 s, `Career.open_houses` 7,6 s, `portrait_cast.opening` 7,0 s, `RealWorld.activate` com as categorias 3,2 s. É o próximo alvo de quem for acelerar.
+- **Correções.** Voltar não sai mais de uma luta de carreira do jogador em andamento (`UIManager._live_fight`; dava para refazer a luta com outro plano, e o aviso que existia nunca aparecia). Falha ao salvar avisa (`GameManager.save_failed`). Mods só relê a carreira com o mundo parado e volta ao Início. A importação em lote do Editor não morre quando a folha é fechada. O aviso respeita a opção Vibração. O "Continuar" só aponta para um espaço depois de a carreira abrir. `confirm()` aceita `danger` e reconhece o texto traduzido.
+- **Interface.** Opções em cinco abas (Geral, Tela, Luta, Som, Dados) no lugar de um rolo com quinze seções; o PC usa `flat = true` e segue com as páginas dele. Saíram os dois controles de dicas, mortos desde a 1.2.0. Mercado com ordem (indicados, nível, idade, vitórias) e "Mostrar mais" depois de 80. Fechar turma e abrir loja confirmam. Toque num botão travado mostra o `tooltip_text` num aviso (`main._explain_disabled`). Chips com 60 de altura (`UITokens.H_CHIP_MIN`).
+- **Licença do áudio.** A linha do FluidR3_GM em Créditos e o texto em Licenças vieram do ramo `claude/cagepulse-audio-licenca`.
+- Provas: `interface_426_runner` (nova, na Action), `tap_count_runner`, `menus_navegacao_runner`, `slots_test`, `scenario_test`, `check_scripts`, `world_sim`.
+- **Não testado:** celular de verdade, APK montado e Windows exportado. A entrada foi medida com os dados exportados soltos numa pasta, que é o caminho que o Android usa para ler o `override.cfg`. A cortina da luta foi vista só com o desenho por software, onde o primeiro quadro leva 25 s.
+- **Ficou de fora:** tamanho da interface no celular, desfazer ao recusar proposta, busca por nome no Mercado e no Elenco, e o dreno das tarefas de `HumanPortrait` e `HumanPhoto` em `Portraits._exit_tree` (provável causa do aborto ao fechar; os arquivos são da frente da luta).
+
+## Rodada 254 de 31/12/2026 — CagePulse MMA 4.25.0 (versionCode 288) — Trilha nova e som da luta com instrumentos gravados
+
+Pedido do dono: "crie músicas melhores também, e melhore também o sistema de som das lutas, de impacto, de torcida e muito mais", para a versão pessoal e a da loja, estudando antes de implementar. Como funciona, como gerar e o que falta: [AUDIO.md](AUDIO.md). Origem e licença de cada arquivo: [assets/audio/FONTES.md](../assets/audio/FONTES.md).
+
+- **Estudo.** O áudio da 4.24 era todo síntese e nunca tinha sido ouvido. A música tinha de 37% a 66% da energia abaixo de 120 Hz (o celular não toca), o tema de 55 s cobria todos os menus e a torcida eram dois laços de 32 s.
+- **Instrumentos gravados.** O banco FluidR3_GM (Frank Wen, licença MIT, pacote `fluid-soundfont-gm`) é tocado pelo FluidSynth em `tools/audio/sf.py`. O banco não entra no jogo. O aviso da licença está em `assets/audio/LICENCA_FLUIDR3.txt` e entra no pacote (`assets/audio/*.txt` no filtro de exportação).
+- **Música** (`tools/audio/gera_trilha.py`, `trilha.py`): dez faixas compostas aqui, 8,5 minutos ao todo (eram 3,6). `tema` com 89 s, `noite` com 70 s, duas faixas novas de gestão (`gestao`, `academia`), a entrada e as cinco entradas por gênero com os mesmos BPM do `Walkout`, e as vinhetas `win`, `lose`, `title` e `achievement`.
+- **Menus.** `AudioManager.screen_changed` reveza `tema`, `gestao` e `academia` nas telas de gestão (duas voltas cada) e não recomeça a faixa na troca de tela.
+- **Golpes** (`tools/audio/gera_luta.py`): a base sintetizada ganha palma, baqueta, aro, bumbo, surdo e tom gravados, cauda mais longa e grave que aparece no celular. De 4 a 6 tomadas por golpe. `impacto_grave` entra por cima do golpe cheio.
+- **Torcida.** Três laços de 48 s (calma, viva, quente), aplauso gravado, vozes de coro por baixo das sintetizadas, mais tomadas em cada reação. A arquibancada tem vida própria: gente solta dos dois lados, palmas em coro, suspense na sequência e fotógrafos no nocaute.
+- **O palco não mudou.** `FightStage2D` chama os mesmos nomes de som. Nada da frente da luta nem dos menus foi editado.
+- Provas: `som_luta_probe` (com `_stand_checks`), `combate_vozes_probe`, `entrance_music_test`, `arena_probe`, `check_scripts`.
+- **Ninguém ouviu.** Só medidas. Sem teste em aparelho. O áudio foi de 8,1 para 18 MB.
+
 ## Rodada 253 de 30/12/2026 — CagePulse MMA 4.24.0 (versionCode 287) — Compra única na edição da loja
 
 Decisão do Murilo: grátis para baixar, com uma compra única. Junta também a arena, os controles, os modos, os corpos, o rosto e o dinheiro da luta que entraram na main depois da 4.23.0.

@@ -34,6 +34,12 @@ var _training_view := "blocks"
 var _week := 0
 var _first := true
 var _rank_page := "peso"
+## Exibição: luta avulsa ou torneio; se a avulsa vale cinturão; e o torneio em andamento.
+var _quick_page := "luta"
+var _stakes := false
+var cup := {}
+var _cup_size := 8
+var _cup_rounds := 6
 var _women := false
 var _dirty := false
 var _new_seed := 0
@@ -192,8 +198,11 @@ func _hero(c: VBoxContainer, f: Fighter) -> void:
 		line.add_child(portrait)
 		var info := UIKit.vbox(3)
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		info.add_child(_text("CAMPEÃO" if league.rank_of(f.id) == 0 and not f.is_female() else ("CAMPEÃ" if league.rank_of(f.id) == 0 else "#%d   •   %s" % [league.rank_of(f.id), style(f).to_upper()]), "Meta", GOLD))
+		var crown := title_name(league,f)
+		info.add_child(_text(crown if league.rank_of(f.id) == 0 else ("#%d   •   %s" % [league.rank_of(f.id), style(f).to_upper()] if crown.is_empty() else "#%d   •   %s" % [league.rank_of(f.id), crown]), "Meta", GOLD))
 		info.add_child(_fighter_name(f))
+		if not league.belts_of(f.id).is_empty():
+			info.add_child(belt_pills(league,f.id,17))
 		info.add_child(_text(f.record_text() + "   /   %d KO" % f.record.ko_w, "Section"))
 		info.add_child(_text("%d anos   •   %s" % [league.w.age_of(f),f.stance_name()], "Meta", MUTED))
 		info.add_child(_text("%d cm   •   %d de alcance" % [f.height_cm, f.reach_cm],"Meta", MUTED))
@@ -271,17 +280,26 @@ func _row(c: VBoxContainer, f: Fighter, cb: Callable, selected := false, offer: 
 	var texts := UIKit.vbox(0)
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	texts.add_child(_fighter_name(f,24))
+	if not league.belts_of(f.id).is_empty():
+		texts.add_child(belt_pills(league,f.id))
 	var reason := ""
-	if not offer.is_empty() and offer.get("stage","ranked") != "ranked":
+	if not offer.is_empty() and (offer.get("stage","ranked") != "ranked" or not (offer.get("belts",[]) as Array).is_empty()):
 		reason = stage_name(offer)
 	elif league.reigns[league.div_of(f.id)].challenger == f.id:
 		reason = "Desafiante oficial"
+	# Para o campeão unificado, o que importa na proposta é de qual entidade o rival é desafiante.
+	if league.player and f.id != league.player and league.div_of(league.player) == league.div_of(f.id) and league.belts_of(league.player).size() >= 2 \
+			and not bool(offer.get("unify",false)):
+		for k: int in league.belts_of(league.player):
+			if k > 0 and league.belt_challenger(league.div_of(f.id),k) == f.id:
+				reason = I18n.t("Desafiante da %s") % League.BODIES[k][0]
+				break
 	var line2 := "%s  •  %s" % [style(f) if reason.is_empty() else reason, f.record_text()]
 	texts.add_child(_text(line2,"Meta",MUTED if reason.is_empty() else GOLD))
 	line.add_child(texts)
 	if not offer.is_empty():
 		var details := UIKit.vbox(0)
-		var r := UIKit.colored("%d R" % offer.rounds, GOLD if offer.title else Color.WHITE, "Small")
+		var r := UIKit.colored("%d R" % offer.rounds, GOLD if offer.title or not (offer.get("belts",[]) as Array).is_empty() else Color.WHITE, "Small")
 		r.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		details.add_child(r)
 		details.add_child(UIKit.colored(Fmt.money(offer.gross), MUTED, "Meta"))
@@ -403,8 +421,37 @@ func _start(id: int) -> void:
 
 static func stage_name(row: Dictionary) -> String:
 	var stage := String(row.get("stage","title" if row.get("title",false) else "ranked"))
+	var stake: Array = row.get("belts",[])
+	if bool(row.get("unify",false)) and stake.size() >= 2:
+		return I18n.t("Unificação") + "  " + League.belt_names(stake)
+	if not stake.is_empty() and stage not in ["title","mandatory"]:
+		return I18n.t("Cinturão") + " " + League.belt_names(stake)
 	return {"title":"Cinturão mundial","mandatory":"Defesa obrigatória","eliminator":"Eliminatória",
 		"comeback":"Recuperação","ranked":"Ranking"}.get(stage,"Ranking")
+
+
+## O título que o atleta carrega hoje, por extenso: indiscutível, unificado, mundial ou de uma entidade.
+static func title_name(l: League, f: Fighter) -> String:
+	var held: Array = l.belts_of(f.id)
+	if held.is_empty():
+		return ""
+	var fem := f.is_female()
+	match l.belt_rank(f.id):
+		"indiscutivel":
+			return "CAMPEÃ INDISCUTÍVEL" if fem else "CAMPEÃO INDISCUTÍVEL"
+		"unificado":
+			return "CAMPEÃ UNIFICADA" if fem else "CAMPEÃO UNIFICADO"
+	if held[0] == 0:
+		return "CAMPEÃ MUNDIAL" if fem else "CAMPEÃO MUNDIAL"
+	return ("CAMPEÃ DA %s" if fem else "CAMPEÃO DA %s") % League.BODIES[held[0]][0]
+
+
+## Uma plaquinha por cinturão, na cor da entidade.
+static func belt_pills(l: League, id: int, font := 15) -> HBoxContainer:
+	var line := UIKit.hbox(5)
+	for k: int in l.belts_of(id):
+		line.add_child(UIKit.pill(String(League.BODIES[k][0]), Color(String(League.BODIES[k][2])), font))
+	return line
 
 
 func _path_label(d: int, id: int) -> String:
@@ -437,7 +484,7 @@ func _race(c: VBoxContainer, d: int) -> void:
 	var panel := UIKit.vbox(1)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var line := UIKit.hbox(8)
-	line.add_child(_text("CAMPEÃ MUNDIAL" if champ.is_female() else "CAMPEÃO MUNDIAL","Meta",GOLD))
+	line.add_child(_text(title_name(league,champ),"Meta",GOLD))
 	line.add_child(UIKit.colored("%d DEF" % state.defenses,GOLD,"Meta"))
 	panel.add_child(line)
 	panel.add_child(_fighter_name(champ,24))
@@ -447,6 +494,47 @@ func _race(c: VBoxContainer, d: int) -> void:
 	var press := UIKit.tap_row(row, _division_story.bind(d),"RowPanel")
 	press.find_child("Tap",true,false).accessibility_name = "Histórico do cinturão"
 	c.add_child(press)
+	_belt_strip(c,d)
+
+
+## Os quatro cinturões da categoria, cada um com a sigla da entidade e o sobrenome de quem o tem.
+func _belt_strip(c: VBoxContainer, d: int) -> void:
+	var grid := GridContainer.new()
+	grid.columns = 4 if content_width() >= 560 else 2
+	grid.add_theme_constant_override(&"h_separation",8)
+	grid.add_theme_constant_override(&"v_separation",8)
+	for k in League.BODIES.size():
+		var holder := league.w.fighter(int(league.belts[d][k]))
+		var cell := UIKit.vbox(1)
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cell.add_child(UIKit.pill(String(League.BODIES[k][0]),Color(String(League.BODIES[k][2])),15))
+		var who := _text(holder.last,"Small",GOLD if holder.id == league.player else Color.WHITE)
+		who.clip_text = true
+		cell.add_child(who)
+		grid.add_child(cell)
+	c.add_child(grid)
+	var top := league.w.fighter(int(league.crowns[d]))
+	var rank := league.belt_rank(top.id)
+	var mine: Array = league.belts_of(league.player) if league.player and league.div_of(league.player) == d else []
+	# Uma entidade acabou de tirar um cinturão do atleta: o aviso fica até a próxima luta.
+	if league.player and league.div_of(league.player) == d and not league.journal.is_empty():
+		var last: Dictionary = league.journal[0]
+		for k: int in last.get("stripped",[]):
+			if int(league.belts[d][k]) != league.player:
+				_note(c,I18n.t("A %s retirou o seu cinturão: passaram %d lutas sem enfrentar o desafiante dela. Agora ele é de %s.") % [
+					League.BODIES[k][0],League.STRIP_AFTER,league.w.fighter(int(league.belts[d][k])).last],RED)
+	if mine.size() >= 2:
+		# Campeão unificado: cada entidade tem o desafiante dela e um prazo em lutas.
+		for k: int in mine:
+			var left := league.belt_deadline(d,k)
+			var due := league.belt_challenger(d,k) if k > 0 else 0
+			if left >= 0 and due != 0:
+				_note(c,I18n.t("%s: enfrente %s em até %d %s para manter o cinturão.") % [League.BODIES[k][0],league.w.fighter(due).last,left,
+					I18n.t("luta") if left == 1 else I18n.t("lutas")],GOLD if left <= 1 else MUTED)
+	elif rank == "indiscutivel":
+		_note(c,I18n.t("%s tem os quatro cinturões da categoria.") % top.last,GOLD)
+	elif not mine.is_empty():
+		_note(c,"Quem tem cinturão põe em jogo toda vez que luta. Vencer outro campeão unifica.",MUTED)
 
 
 func _division_story(d: int) -> void:
@@ -466,6 +554,11 @@ func _division_story(d: int) -> void:
 			_bio(f))
 	else:
 		box.add_child(UIKit.label("Vencer a eliminatória garante a vaga. A disputa direta também está aberta ao número 1 sem derrota na última luta e ao Top 3 com duas vitórias seguidas.", "Small",true))
+	box.add_child(UIKit.section_header("Cinturões da categoria"))
+	for k in League.BODIES.size():
+		var holder := league.w.fighter(int(league.belts[d][k]))
+		ribbon(box,"%s   •   %s" % [League.BODIES[k][0],I18n.t(String(League.BODIES[k][1]))],holder.last,Color(String(League.BODIES[k][2])))
+	box.add_child(UIKit.label("O cinturão da UGR é o do campeão mundial, no topo do ranking. Os outros três mudam de mão em qualquer luta do dono. Quem junta dois é campeão unificado; os quatro, indiscutível. Campeão com mais de um cinturão tem de enfrentar o desafiante de cada entidade a cada 4 lutas, ou ela retira o cinturão.", "Small",true))
 	var items := league.recent(d,0,18)
 	if not items.is_empty():
 		box.add_child(UIKit.section_header("Noites da divisão"))
@@ -491,14 +584,14 @@ func _history_row(c: VBoxContainer, item: Dictionary, id: int) -> void:
 			name += "   /   " + ("C" if pos == 0 else "#%d" % pos)
 	else:
 		tag = "R%d" % item.round
-		tint = GOLD if item.stage in ["mandatory","title"] else MUTED
+		tint = GOLD if item.stage in ["mandatory","title"] or item.has("belts") else MUTED
 		result = "Empate" if win < 0 else "%s   •   %s" % [item.red if win == 0 else item.blue,item.method]
 	var line := UIKit.hbox(12)
 	line.add_child(UIKit.pill(tag,tint))
 	var info := UIKit.vbox(2)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.add_child(_text(name,"Section"))
-	ribbon(info,stage_name(item),GameWorld.fight_date_text(item.week),GOLD if item.stage in ["eliminator","title","mandatory"] else MUTED)
+	ribbon(info,stage_name(item),GameWorld.fight_date_text(item.week),GOLD if item.stage in ["eliminator","title","mandatory"] or item.has("belts") else MUTED)
 	info.add_child(_text(item.venue + "   /   " + result,"Meta",MUTED))
 	line.add_child(info)
 	for row: Dictionary in league.journal + league.archive:
@@ -576,7 +669,8 @@ func _camp(c: VBoxContainer) -> void:
 		_note(c, Camp.INTEL[blue.look.bx_style])
 	var actions := UIKit.hbox(8)
 	actions.add_child(UIKit.button("Observar","GhostButton",_training.bind("scout"),"search"))
-	var action := "Defender" if league.rank_of(f.id) == 0 else ("Cinturão" if offer.title else "Negociar")
+	var stake: Array = offer.get("belts",[])
+	var action := "Unificar" if bool(offer.get("unify",false)) else ("Defender" if league.rank_of(f.id) == 0 or (not league.belts_of(f.id).is_empty() and league.belts_of(opp).is_empty()) else ("Cinturão" if offer.title or not stake.is_empty() else "Negociar"))
 	var choose := UIKit.button(action + "   /   " + blue.last,"PrimaryButton", _training.bind("deal"))
 	choose.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	choose.clip_text = true
@@ -1420,6 +1514,13 @@ func _rankings(c: VBoxContainer) -> void:
 func _exhibition(c: VBoxContainer) -> void:
 	if league.player:
 		ribbon(c, "Exibição", "Sem alterar o cartel")
+	c.add_child(UIKit.segment([["luta","Luta"],["torneio","Torneio"]],_quick_page,func(page: String):
+		_quick_page = page
+		refresh()
+		scroll_to_top()))
+	if _quick_page == "torneio":
+		_cup_page(c)
+		return
 	_division(c)
 	var list: Array = league.ladder[group]
 	var fa := league.w.fighter(list[chosen])
@@ -1442,17 +1543,258 @@ func _exhibition(c: VBoxContainer) -> void:
 	for n in lengths:
 		labels.append([str(n),str(n)])
 	c.add_child(UIKit.segment(labels,str(distance),func(k: String): distance = int(k)))
+	# Noite de título de mentira: ringue vestido, locutor anunciando o cinturão e a entrega no fim. Nada muda na carreira.
+	c.add_child(UIKit.segment([["nao","Amistoso"],["sim","Valendo cinturão"]],"sim" if _stakes else "nao",func(k: String):
+		_stakes = k == "sim"))
 	footer().add_child(UIKit.button("Começar exibição","PrimaryButton",func():
 		var row := league.quote(fa.id,fb.id)
 		row.rounds = distance
-		row.title = false
-		row.stage = "ranked"
+		row.title = _stakes
+		row.stage = "title" if _stakes else "ranked"
+		row.belts = []
+		row.unify = false
 		row.seed = randi()
 		row.red = fa.to_dict()
 		row.blue = fb.to_dict()
 		row.plans = []
 		row.week = league.w.week
 		_live(row,"friendly")))
+
+
+# --- Torneio de exibição -------------------------------------------------------------------
+
+const CUP_PATH := "user://boxe_torneio.json"
+const CUP_STAGES := {8: ["Quartas de final","Semifinais","Final"], 4: ["Semifinais","Final"]}
+
+
+## Chave: o primeiro contra o último, e os dois primeiros só se encontram na final.
+static func cup_draw(ids: Array) -> Array:
+	var order: Array = [0,7,3,4,1,6,2,5] if ids.size() == 8 else [0,3,1,2]
+	var first := []
+	for i in range(0, order.size(), 2):
+		first.append({"a":int(ids[order[i]]),"b":int(ids[order[i+1]]),"w":0,"how":""})
+	return [first]
+
+
+func _cup_start() -> void:
+	var ids: Array = (league.ladder[group] as Array).slice(0,_cup_size)
+	cup = {"world":league.w.seed,"div":group,"size":_cup_size,"rounds":_cup_rounds,"stages":cup_draw(ids)}
+	_cup_save()
+	refresh()
+	scroll_to_top()
+
+
+## Próxima luta sem resultado: [fase, índice] ou [] quando o torneio acabou.
+func _cup_next() -> Array:
+	var stages: Array = cup.stages
+	for si in stages.size():
+		for mi in (stages[si] as Array).size():
+			if int(stages[si][mi].w) == 0:
+				return [si,mi]
+	return []
+
+
+func _cup_champion() -> int:
+	var stages: Array = cup.get("stages",[])
+	if stages.is_empty() or (stages[-1] as Array).size() != 1:
+		return 0
+	return int(stages[-1][0].w)
+
+
+func _cup_row(si: int, mi: int) -> Dictionary:
+	var m: Dictionary = cup.stages[si][mi]
+	var fa := league.w.fighter(int(m.a))
+	var fb := league.w.fighter(int(m.b))
+	var final_bout := (cup.stages[si] as Array).size() == 1
+	var row := league.quote(fa.id,fb.id)
+	row.rounds = mini(int(cup.rounds) + (2 if final_bout else 0), int(League.DIVISIONS[int(cup.div)][3]))
+	row.title = final_bout
+	row.stage = "title" if final_bout else "ranked"
+	row.belts = []
+	row.unify = false
+	row.cup = "final" if final_bout else "fase"
+	row.seed = randi()
+	row.red = fa.to_dict()
+	row.blue = fb.to_dict()
+	row.plans = []
+	row.week = league.w.week
+	return row
+
+
+## Guarda o resultado e, fechada a fase, monta a seguinte com os vencedores lado a lado.
+func _cup_result(si: int, mi: int, result: Dictionary) -> void:
+	if cup.is_empty() or si >= (cup.stages as Array).size():
+		return
+	var m: Dictionary = cup.stages[si][mi]
+	if int(m.w) != 0:
+		return
+	var side := int(result.get("winner",-1))
+	if side < 0:
+		# Empate não elimina ninguém no boxe; no torneio passa quem está acima no ranking.
+		side = 0 if league.rank_of(int(m.a)) < league.rank_of(int(m.b)) else 1
+		m.how = I18n.t("Empate   •   passa pelo ranking")
+	else:
+		m.how = "%s   R%d" % [String(result.method),int(result.round)]
+	m.w = int(m.a) if side == 0 else int(m.b)
+	var stage: Array = cup.stages[si]
+	var closed := true
+	for item: Dictionary in stage:
+		closed = closed and int(item.w) != 0
+	if closed and stage.size() > 1:
+		var next := []
+		for i in range(0,stage.size(),2):
+			next.append({"a":int(stage[i].w),"b":int(stage[i+1].w),"w":0,"how":""})
+		(cup.stages as Array).append(next)
+	_cup_save()
+
+
+func _cup_watch() -> void:
+	var at := _cup_next()
+	if at.is_empty():
+		return
+	UIManager.push("boxing_fight",{"league":league,"row":_cup_row(at[0],at[1]),"mode":"friendly","path":_write_path,
+		"done":func(result: Dictionary): _cup_result(at[0],at[1],result)})
+
+
+func _cup_sim(all := false) -> void:
+	var at := _cup_next()
+	while not at.is_empty():
+		_cup_result(at[0],at[1],league.open_match(_cup_row(at[0],at[1])).run_all())
+		at = _cup_next() if all else []
+	refresh()
+
+
+func _cup_drop() -> void:
+	cup = {}
+	if FileAccess.file_exists(CUP_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(CUP_PATH))
+	refresh()
+	scroll_to_top()
+
+
+func _cup_save() -> void:
+	var file := FileAccess.open(CUP_PATH,FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify(cup))
+		file.close()
+
+
+## Só volta o torneio do mesmo circuito, com os mesmos atletas ainda na categoria.
+func _cup_load() -> void:
+	if not cup.is_empty() or not FileAccess.file_exists(CUP_PATH):
+		return
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(CUP_PATH))
+	if not data is Dictionary or int(data.get("world",-1)) != league.w.seed or not data.get("stages") is Array:
+		return
+	var d := int(data.get("div",-1))
+	var size := int(data.get("size",0))
+	if d < 0 or d >= league.ladder.size() or not CUP_STAGES.has(size) or (data.stages as Array).is_empty():
+		return
+	var stages := []
+	var expect := size / 2
+	for stage: Variant in data.stages:
+		if not stage is Array or (stage as Array).size() != expect:
+			return
+		var clean := []
+		for m: Variant in stage:
+			if not m is Dictionary:
+				return
+			var item := {"a":int(m.get("a",0)),"b":int(m.get("b",0)),"w":int(m.get("w",0)),"how":String(m.get("how",""))}
+			if not (league.ladder[d] as Array).has(item.a) or not (league.ladder[d] as Array).has(item.b) or not item.w in [0,item.a,item.b]:
+				return
+			clean.append(item)
+		stages.append(clean)
+		expect /= 2
+	cup = {"world":league.w.seed,"div":d,"size":size,"rounds":clampi(int(data.get("rounds",6)),4,10),"stages":stages}
+
+
+func _cup_page(c: VBoxContainer) -> void:
+	_cup_load()
+	if cup.is_empty():
+		_division(c)
+		ribbon(c,"Participantes","Os primeiros do ranking")
+		c.add_child(UIKit.segment([["4","4 atletas"],["8","8 atletas"]],str(_cup_size),func(k: String):
+			_cup_size = int(k)
+			refresh()))
+		ribbon(c,"Rounds por luta","A final tem 2 a mais")
+		c.add_child(UIKit.segment([["4","4"],["6","6"],["8","8"]],str(_cup_rounds),func(k: String): _cup_rounds = int(k)))
+		var draw := cup_draw((league.ladder[group] as Array).slice(0,_cup_size))
+		c.add_child(UIKit.section_header(String(CUP_STAGES[_cup_size][0])))
+		for m: Dictionary in draw[0]:
+			_cup_line(c,m,false)
+		_note(c,"Mata-mata numa noite só. Você assiste do canto vermelho ou simula cada luta. O cartel e o ranking da carreira não mudam.")
+		footer().add_child(UIKit.button("Começar torneio","PrimaryButton",_cup_start))
+		return
+	var d := int(cup.div)
+	var names: Array = CUP_STAGES[int(cup.size)]
+	var at := _cup_next()
+	var champion := _cup_champion()
+	ribbon(c,I18n.t("Torneio") + "   •   " + div_name(d),I18n.t("Encerrado") if at.is_empty() else I18n.t(String(names[at[0]])),GOLD)
+	if champion:
+		var f := league.w.fighter(champion)
+		c.add_child(UIKit.ink_card(func(box: VBoxContainer):
+			var line := UIKit.hbox(14)
+			var face := _face(league.w,f,112)
+			face.belt = true
+			line.add_child(face)
+			var info := UIKit.vbox(2)
+			info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			info.add_child(_text("CAMPEÃ DO TORNEIO" if f.is_female() else "CAMPEÃO DO TORNEIO","Meta",GOLD))
+			info.add_child(_fighter_name(f))
+			info.add_child(_text(String(cup.stages[-1][0].how),"Small",MUTED))
+			line.add_child(info)
+			box.add_child(line)))
+	for si in (cup.stages as Array).size():
+		c.add_child(UIKit.section_header(String(names[si])))
+		for mi in (cup.stages[si] as Array).size():
+			_cup_line(c,cup.stages[si][mi],not at.is_empty() and at[0] == si and at[1] == mi)
+	for si in range((cup.stages as Array).size(),names.size()):
+		c.add_child(UIKit.section_header(String(names[si])))
+		_note(c,"Aguardando os vencedores.")
+	if at.is_empty():
+		footer().add_child(UIKit.button("Novo torneio","PrimaryButton",_cup_drop))
+		return
+	var actions := UIKit.hbox(8)
+	actions.add_child(UIKit.button("Simular","GhostButton",_cup_sim.bind(false)))
+	var watch := UIKit.button("Assistir à próxima","PrimaryButton",_cup_watch)
+	watch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	watch.clip_text = true
+	actions.add_child(watch)
+	footer().add_child(actions)
+	var more := UIKit.hbox(8)
+	for item: Array in [["Simular até o fim",_cup_sim.bind(true)],["Encerrar torneio",_cup_drop]]:
+		var b := UIKit.button(String(item[0]),"GhostButton",item[1])
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		more.add_child(b)
+	c.add_child(more)
+
+
+## Uma luta da chave: os dois nomes, o resultado quando há, e a marca de quem passou.
+func _cup_line(c: VBoxContainer, m: Dictionary, next: bool) -> void:
+	var line := UIKit.hbox(10)
+	for side in 2:
+		var f := league.w.fighter(int(m.a if side == 0 else m.b))
+		var won := int(m.w) == f.id
+		var cell := UIKit.hbox(8)
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cell.add_child(_face(league.w,f,48))
+		var name := _text(f.last,"Section",GOLD if won else (MUTED if int(m.w) != 0 else Color.WHITE))
+		name.clip_text = true
+		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cell.add_child(name)
+		line.add_child(cell)
+		if side == 0:
+			line.add_child(UIKit.colored("vs",MUTED,"Meta"))
+	var box := UIKit.vbox(2)
+	box.add_child(line)
+	if String(m.how) != "":
+		box.add_child(_text(String(m.how),"Meta",MUTED))
+	elif next:
+		box.add_child(_text("PRÓXIMA LUTA","Meta",GOLD))
+	var panel := PanelContainer.new()
+	panel.theme_type_variation = "CardHighlight" if next else "RowPanel"
+	panel.add_child(box)
+	c.add_child(panel)
 
 
 func _swap(side: int) -> void:
@@ -1483,10 +1825,10 @@ func _tv(c: VBoxContainer) -> void:
 			for row: Dictionary in block:
 				var info := UIKit.vbox(3)
 				var winner := int(row.result.winner)
-				ribbon(info, League.DIVISIONS[row.div][1], GameWorld.fight_date_text(row.week), GOLD if row.title else MUTED)
+				ribbon(info, League.DIVISIONS[row.div][1], GameWorld.fight_date_text(row.week), GOLD if row.title or not (row.get("belts",[]) as Array).is_empty() else MUTED)
 				if row.has("commission"):
 					ribbon(info,I18n.t("Comissão da academia"),cash(row.commission),BLUE)
-				if row.title or row.get("stage","") == "eliminator":
+				if row.title or row.get("stage","") == "eliminator" or not (row.get("belts",[]) as Array).is_empty():
 					info.add_child(_text(stage_name(row).to_upper(),"Meta",GOLD))
 				info.add_child(_text("%s  vs  %s" % [row.red.last,row.blue.last],"Section"))
 				var label := "Empate" if winner < 0 else "%s   •   %s   R%d" % [row.red.last if winner == 0 else row.blue.last,row.result.method,row.result.round]

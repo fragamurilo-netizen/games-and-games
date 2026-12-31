@@ -134,6 +134,10 @@ jobs:
           bash tools/ci_run.sh boxe-ui-corner res://tools/design_shots.gd -- --runner=boxing_corner_runner
           bash tools/ci_run.sh boxe-ui-voice res://tools/design_shots.gd -- --runner=boxing_voice_runner
           bash tools/ci_run.sh boxe-telas res://tools/design_shots.gd -- --runner=boxing_runner
+          bash tools/ci_run.sh boxe-noite res://tools/design_shots.gd -- --runner=boxe_cerimonia_runner
+          bash tools/ci_run.sh chegada res://tools/chegada_probe.gd
+          bash tools/ci_run.sh boxe-cinturoes res://tools/boxing_belts_probe.gd
+          bash tools/ci_run.sh boxe-cinturoes-telas res://tools/design_shots.gd -- --runner=boxe_cinturoes_runner
       - name: Fotos do Mundo real
         run: |
           bash tools/ci_run.sh fotos-reais res://tools/real_photos_test.gd
@@ -328,6 +332,9 @@ jobs:
           bash tools/ci_run.sh tatuagens res://tools/ink_studio_probe.gd
           bash tools/ci_run.sh musica-entrada res://tools/entrance_music_test.gd
           bash tools/ci_run.sh estilo-real res://tools/estilo_real_test.gd
+          bash tools/ci_run.sh estilo-proprio res://tools/estilo_proprio_probe.gd
+          bash tools/ci_run.sh estilo-proprio-luta res://tools/estilo_proprio_luta_probe.gd -- --n=6 --lutas=14
+          bash tools/ci_run.sh pernas-tremor res://tools/pernas_tremor_probe.gd -- --escolas=karate:wrestling --semente=18 --ate=60 --teto=2.6
           bash tools/ci_run.sh distancia-soco res://tools/distancia_soco_probe.gd
           bash tools/ci_run.sh arena-3d res://tools/arena_probe.gd
           bash tools/ci_run.sh corpo-3d res://tools/corpo_medidas_probe.gd
@@ -387,6 +394,7 @@ jobs:
         run: |
           bash tools/ci_run.sh toques res://tools/design_shots.gd -- --runner=tap_count_runner
           bash tools/ci_run.sh menus-navegacao res://tools/design_shots.gd -- --runner=menus_navegacao_runner
+          XDG_DATA_HOME="$RUNNER_TEMP/interface-426" XDG_CONFIG_HOME="$RUNNER_TEMP/interface-426" bash tools/ci_run.sh interface-426 res://tools/design_shots.gd -- --runner=interface_426_runner
           bash tools/ci_run.sh fighter-stats res://tools/design_shots.gd -- --runner=fighter_stats_runner
           grep "^\[toques\]" "$RUNNER_TEMP/ndl-toques.log" >> "$GITHUB_STEP_SUMMARY" || true
       - name: Impressão digital do mundo (só aviso)

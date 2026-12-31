@@ -7,11 +7,11 @@ uniform sampler2D wound_map : hint_default_white, filter_linear_mipmap, repeat_d
 uniform sampler2D bruise_map : hint_default_black, filter_linear_mipmap, repeat_disable; // olho, maçã, nariz, boca
 uniform sampler2D scrape_map : hint_default_white, filter_linear_mipmap, repeat_disable; // esfolado e trama dos vasos
 uniform sampler2D body_blood : hint_default_white, filter_linear_mipmap, repeat_enable; // filete, respingo, esfregado, trama
-uniform vec4 run_up = vec4(0.);
-uniform vec4 run_back = vec4(0.);
-uniform vec4 run_live = vec4(0.); // 1 corre agora, 0 já secou
+uniform vec4 run_up : source_color, color_conversion_disabled = vec4(0.);
+uniform vec4 run_back : source_color, color_conversion_disabled = vec4(0.);
+uniform vec4 run_live : source_color, color_conversion_disabled = vec4(0.); // 1 corre agora, 0 já secou
 uniform vec2 rubbed = vec2(0.);
-uniform vec4 site_side = vec4(1.); // lado do rosto de cada lesão
+uniform vec4 site_side : source_color, color_conversion_disabled = vec4(1.); // lado do rosto de cada lesão
 
 // Espessura da película: a borda e a ponta arredondam como menisco. Onde o sangue acabou de chegar
 // ele é fino e deixa ver a pele; por onde já passou muito, engrossa e escurece.

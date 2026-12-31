@@ -76,9 +76,10 @@ func _run() -> void:
 	screen._set_control(-1)
 	screen._clock = 99999.0
 	screen._skip = true
-	for frame in 300:
-		if screen._state == "done":
-			break
+	# Por tempo, não por quadros: o fim por nocaute ou finalização espera a cena do palco (uns 3 s),
+	# e uma máquina rápida gasta 300 quadros antes disso.
+	var limit := Time.get_ticks_msec() + 20000
+	while screen._state != "done" and Time.get_ticks_msec() < limit:
 		await get_tree().process_frame
 	_check(screen._state == "done" and bout.status == "feita" and not bout.result.is_empty(), "Resultado de exibição")
 	_check(GameManager.world == before and GameManager.save_summary() == summary, "Carreira intacta")

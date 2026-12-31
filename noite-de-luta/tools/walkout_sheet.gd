@@ -65,7 +65,7 @@ func _run() -> void:
 	var film := _arg("filme", "")
 	if film != "":
 		for who in _arg("quem", "0,1").split(","):
-			st._wk.t = st._wk.order.find(int(who)) * Walkout.WALK_S + float(film.get_slice(",", 0))
+			st._wk.t = st._wk.order.find(int(who)) * st._wk.seg_s + float(film.get_slice(",", 0))
 			view._snap = true
 			for i in int((float(film.get_slice(",", 1)) - float(film.get_slice(",", 0))) * 30.0):
 				st._process(1.0 / 60.0)
@@ -79,7 +79,7 @@ func _run() -> void:
 		var c: Dictionary = st._wk.cast[int(who)]
 		print("Entra %s: %s | %s | passo %.2f/s" % [c.screen_name, c.song, c.ent, c.v])
 		for at in _arg("at", "0.6,2.4,4.5,7.2,9.8").split(","):
-			st._wk.t = slot * Walkout.WALK_S + float(at) - 0.1
+			st._wk.t = slot * st._wk.seg_s + float(at) - 0.1
 			for i in 6:
 				st._process(1.0 / 60.0)
 			view._snap = true

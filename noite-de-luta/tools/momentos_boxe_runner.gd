@@ -69,6 +69,10 @@ func _ready() -> void:
 	while is_instance_valid(ring) and ring._state != "done" and guard < 6000:
 		guard += 1
 		await get_tree().process_frame
+		if ring._state == "ceremony":
+			# O anúncio do vencedor no ringue: aqui só interessa o resultado.
+			ring._skip()
+			continue
 		if ring._state == "corner":
 			ring._start_round()
 			ring._stage.intro = false

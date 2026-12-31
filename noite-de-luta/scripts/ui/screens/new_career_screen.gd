@@ -397,16 +397,43 @@ func _scenarios(c: VBoxContainer) -> void:
 
 
 func _start_scenario(id: String) -> void:
-	UIManager.toast("Criando o mundo do MMA…")
-	await get_tree().process_frame
-	await get_tree().process_frame
+	if _creating:
+		return
+	_creating = true
+	await UIManager.busy(I18n.t("Criando o mundo do MMA…"), I18n.t("São milhares de atletas, com história, equipe e rosto. Só acontece uma vez por carreira."), "criar")
+	UIManager.hold_screens(true)
+	var seed_v := int(Time.get_unix_time_from_system()) % 100000
+	var w: GameWorld
+	var thread := Thread.new()
+	if DisplayServer.get_name() != "headless" and thread.start(Scenarios.new_world.bind(id, seed_v)) == OK:
+		await _follow(thread)
+		w = thread.wait_to_finish()
+	else:
+		w = Scenarios.new_world(id, seed_v)
+	UIManager.hold_screens(false)
+	if w == null:
+		_creating = false
+		UIManager.busy_done()
+		UIManager.toast(I18n.t("Não foi possível montar a carreira."), UIColors.RED)
+		return
+	# O save antigo do espaço só sai quando o mundo novo já existe.
 	GameManager.use_slot(int(params.get("slot", GameManager.slot)))
 	GameManager.delete_save()
-	var w := Scenarios.new_world(id, int(Time.get_unix_time_from_system()) % 100000)
 	Tutorial.start(w, false)
 	GameManager.start_career(w)
 	await UIManager.screens_ready()
+	UIManager.busy_done()
 	UIManager.goto("hub")
+
+
+## Enquanto a thread cria o mundo, o aviso diz em que parte a criação está.
+func _follow(thread: Thread) -> void:
+	var shown := -1
+	while thread.is_alive():
+		if WorldGenerator.stage != shown:
+			shown = WorldGenerator.stage
+			UIManager.busy_text(I18n.t(WorldGenerator.STAGES[clampi(shown, 0, WorldGenerator.STAGES.size() - 1)]))
+		await get_tree().process_frame
 
 
 func _preview_team() -> Team:
@@ -530,14 +557,15 @@ func _start() -> void:
 	var config := {"dana": _dana, "role": _role, "real": _real, "top": top, "name": _name, "short": _short, "nation": _nation,
 		"city": _city, "arena": _arena, "c1": _c1, "c2": _c2, "funds": _funds, "seed": int(Time.get_unix_time_from_system()) % 100000}
 	_creating = true
-	await UIManager.busy("Criando o mundo do MMA…", "Montando elencos, categorias e calendários.")
+	await UIManager.busy(I18n.t("Criando o mundo do MMA…"), I18n.t("São milhares de atletas, com história, equipe e rosto. Só acontece uma vez por carreira."), "criar")
 	UIManager.hold_screens(true)
 	var w: GameWorld
 	var thread := Thread.new()
 	if DisplayServer.get_name() != "headless" and thread.start(_make_world.bind(config)) == OK:
-		while thread.is_alive():
-			await get_tree().process_frame
+		await _follow(thread)
 		w = thread.wait_to_finish()
+		UIManager.busy_text(I18n.t(WorldGenerator.STAGES[WorldGenerator.STAGES.size() - 1]))
+		await get_tree().process_frame
 	else:
 		w = _make_world(config)
 	UIManager.hold_screens(false)

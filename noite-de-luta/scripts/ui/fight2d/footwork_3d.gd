@@ -60,6 +60,23 @@ var _phase := 0.0
 var _beat := 0
 var _duration := 0.0
 var _landing := Vector3.ZERO
+## Tempo desde o último pouso do passo puxado.
+var _idle := 9.0
+## Passo puxado na guarda. Quanto o pé pode ficar fora da base antes de sair (parado, depressa), em pernas;
+## quanto dura o voo (devagar, depressa), em segundos: gente leva de 0,25 a 0,4 s num passo de luta;
+## a pausa depois do pouso; o desvio que fura a pausa; e até onde o pé pousa à frente do corpo que anda.
+const STEP_OPEN := [0.20, 0.24]
+const STEP_TIME := [0.36, 0.26]
+const STEP_REST := 0.14
+const STEP_URGENT := 0.36
+const STEP_AHEAD := 0.50
+## Quanto cada pé está no meio de um passo (0 na lona, 1 no alto): o calcanhar sai primeiro e a ponta vai atrás.
+var lift := [0.0, 0.0]
+## Altura do passo de quem se desloca na guarda, em pernas: a parte fixa, o quanto cresce com o comprimento do passo,
+## o mínimo e o máximo. Com 2 cm o pé parecia escorregar na lona; quem luta tira o pé uns 4 a 7 cm.
+const STEP_RISE := [0.030, 0.150, 0.038, 0.095]
+## O pé que só recolhe a base sobe menos que o que abre o passo.
+const STEP_GATHER := 0.72
 ## Sobra do quadril, do tronco, dos calcanhares e das coxas quando a base troca de trecho.
 var _rest := PackedVector3Array()
 var _shown := PackedVector3Array()
@@ -139,6 +156,7 @@ func reset() -> void:
 	_shown = PackedVector3Array()
 	_held = [false, false]
 	_own = [-1.0, -1.0]
+	lift = [0.0, 0.0]
 
 
 ## Começa dos pés que o desenho tinha: nenhum pé muda de lugar na troca de dono. O que ainda está no
@@ -278,7 +296,14 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 		var speed := velocity.length()
 		# A mudança de peso cabe entre os apoios. Só abrir nova passada
 		# quando a base não comporta a projeção do próximo deslocamento.
-		var best := lerpf(0.152, 0.106, smoothstep(0.2, 1.2, speed))
+		# O corpo balança em cima dos pés antes de pedir passo, e mais ainda quando anda depressa: aí o passo é
+		# mais largo, não mais frequente. Com 0,152 a 0,106 perna saíam de 3 a 4 passinhos por segundo na guarda,
+		# com o pé um décimo de segundo no ar: de longe, pernas tremendo.
+		var best := lerpf(float(STEP_OPEN[0]), float(STEP_OPEN[1]), smoothstep(0.2, 1.2, speed))
+		# Depois de pousar, o pé assenta antes de outro sair. Só o passo urgente fura a pausa.
+		_idle += dt
+		if _idle < STEP_REST:
+			best = maxf(best, STEP_URGENT)
 		for i in 2:
 			var toe: Vector3 = toes[i]
 			toe.y = move_toward(toe.y, 0.0, legs * dt * 1.65)
@@ -301,9 +326,7 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 			_swing = -1
 			return Vector3.ZERO
 		var closing := _swing == _gather
-		_duration = lerpf(0.253, 0.146, smoothstep(0.12, 1.35, speed)) / clampf(tempo, 0.86, 1.16)
-		if closing:
-			_duration *= 0.88
+		_duration = lerpf(float(STEP_TIME[0]), float(STEP_TIME[1]), smoothstep(0.12, 1.35, speed)) / clampf(tempo, 0.92, 1.08)
 		# Ninguém pisa em compasso: na gravação o passo curto e o longo se alternam sem ordem.
 		_beat += 1
 		_duration *= 1.0 + 0.20 * sin(float(_beat) * 2.399)
@@ -318,7 +341,7 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 	# O último terço do voo já tem destino. O pé que recolhe nunca
 	# ultrapassa o de apoio, mesmo quando há uma freada ou um pivô.
 	if _phase < 0.64:
-		var advance := (velocity * (_duration * (1.0 - _phase) + 0.055)).limit_length(0.28)
+		var advance := (velocity * (_duration * (1.0 - _phase) + 0.055)).limit_length(STEP_AHEAD)
 		var goal := root + spin * (_stance[i] + advance) * legs
 		var width := inv * (goal - pivot) / legs
 		var sign_x := 1.0 if i == 1 else -1.0
@@ -328,13 +351,17 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 		_landing = goal if _phase == 0.0 else _landing.move_toward(goal, legs * dt * 1.7)
 	_phase = minf(1.0, _phase + dt / _duration)
 	var arc := sin(PI * _phase)
-	var rise := clampf(0.015 + 0.105 * from.distance_to(_landing) / legs, 0.022, 0.068)
+	var rise := clampf(float(STEP_RISE[0]) + float(STEP_RISE[1]) * from.distance_to(_landing) / legs, float(STEP_RISE[2]), float(STEP_RISE[3]))
 	var toe := from.lerp(_landing, smoothstep(0.0, 1.0, _phase))
-	toe.y += legs * rise * arc * arc * (0.64 if _gather < 0 else 1.0)
+	# O pé sai da lona de uma vez e pousa de uma vez: com a curva achatada nas pontas ele passava metade do passo rente a ela.
+	toe.y += legs * rise * pow(arc, 1.3) * (STEP_GATHER if _gather < 0 else 1.0)
 	toes[i] = toe
+	lift[i] = sin(PI * clampf(_phase * 1.25, 0.0, 1.0))
 	if _phase >= 1.0:
 		_swing = -1
 		_held[i] = true
+		lift[i] = 0.0
+		_idle = 0.0
 	# O quadril baixa e fica sobre a perna carregada durante o voo.
 	var load := (inv * (pivot - root) / legs).limit_length(0.42)
 	load.y = -0.12
@@ -370,6 +397,9 @@ func _foot(i: int, a: int, b: int, k: float, root: Vector3, spin: Basis, legs: f
 	var pb := _num(b, PHASE + i)
 	var phase := pa if pb <= 0.0 or pa <= 0.0 else lerpf(pa, pb, k)
 	var now: Vector3 = toes[i]
+	if float(_own[i]) < 0.0:
+		# No passo gravado o calcanhar já vem da gravação.
+		lift[i] = move_toward(float(lift[i]), 0.0, dt * 8.0)
 	if float(_own[i]) >= 0.0:
 		# Passo por conta própria: sai de onde estava e pousa onde o corpo vai estar.
 		var t := minf(1.0, float(_own[i]) + dt / CATCH)
@@ -378,11 +408,14 @@ func _foot(i: int, a: int, b: int, k: float, root: Vector3, spin: Basis, legs: f
 		var w := t * t * (3.0 - 2.0 * t)
 		var far := Vector2(goal.x - from.x, goal.z - from.z).length() / legs
 		now = from.lerp(goal, w)
-		now.y = lerpf(from.y, 0.0, w) + sin(PI * t) * clampf(0.028 + 0.075 * far, 0.03, 0.085) * legs
+		# A altura deste passo já era de passo de verdade (2 a 7 cm): só a curva mudou, para sair e pousar de uma vez.
+		now.y = lerpf(from.y, 0.0, w) + pow(sin(PI * t), 1.3) * clampf(0.028 + 0.075 * far, 0.03, 0.085) * legs
 		_own[i] = t if t < 1.0 else -1.0
+		lift[i] = sin(PI * clampf(t * 1.25, 0.0, 1.0))
 		if t >= 1.0:
 			now.y = 0.0
 			_held[i] = true
+			lift[i] = 0.0
 		toes[i] = now
 		return
 	# Trecho que começa com o pé já no fim do passo: quem está na lona fica, ou dá o próprio passo.

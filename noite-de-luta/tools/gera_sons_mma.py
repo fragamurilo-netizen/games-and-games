@@ -14,6 +14,10 @@ ouve numa transmissão de MMA e virou som aqui:
     grande, o grito do knockdown, a explosão do nocaute, aplausos e vaia;
   - os toques da interface com cara de noite de luta (luva, sino, chicote de ar).
 
+DESDE A 4.25: os golpes, as quedas, os sinos e a torcida saem de tools/audio/gera_luta.py, que usa
+este arquivo como base e põe camadas gravadas por cima. Rodar este script sozinho devolve os sons
+antigos por cima dos novos: ele só roda com --antigo. A interface (--so=ui) segue aqui.
+
 Uso: python3 tools/gera_sons_mma.py [--so=golpes|contato|luta|torcida|ui] (na pasta noite-de-luta).
 Saída: assets/audio/luta/ (luta e torcida) e assets/audio/efeitos/ (interface). Imprime pico,
 sonoridade (LUFS) e centro do espectro de cada arquivo. --so=contato exclui sinos e torcida.
@@ -774,6 +778,9 @@ def main():
     for a in sys.argv[1:]:
         if a.startswith("--so="):
             only = a[5:]
+    if only != "ui" and "--antigo" not in sys.argv:
+        sys.exit("Os sons de luta e a torcida saem de tools/audio/gera_luta.py desde a 4.25. "
+                 "Para a interface: --so=ui. Para os sons antigos: --antigo.")
     rng = Rng(156)
     groups = []
     if only == "golpes":

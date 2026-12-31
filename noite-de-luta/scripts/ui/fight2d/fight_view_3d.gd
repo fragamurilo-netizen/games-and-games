@@ -41,6 +41,8 @@ var _press: ShaderMaterial
 var _lamps: Array[SpotLight3D] = []
 var _wire_mat: ShaderMaterial
 var _aisle: WalkSet3D
+## A chegada ao ringue depois do corredor (escada, cordas ou portão, saudação e canto).
+var _entry: RingEntry3D
 var _shell: Array[ShaderMaterial] = []
 var _env: Environment
 var _sun: DirectionalLight3D
@@ -59,6 +61,14 @@ const LAMPS_WALK := 1.2
 ## Quanto da luz geral chega às arquibancadas e aos camarotes durante a luta.
 const HOUSE := 0.50
 var _dimmed := -1
+## Imagem avançada do PC (Forward+): ganhos de luz e refletores com sombra. No GL os ganhos valem 1.
+var _adv := ArenaRender.advanced()
+var _pc: ArenaRender
+var _g_key := ArenaRender.KEY if _adv else 1.0
+var _g_rim := ArenaRender.RIM if _adv else 1.0
+var _g_fill := ArenaRender.FILL if _adv else 1.0
+var _g_amb := ArenaRender.AMBIENT if _adv else 1.0
+var _g_lamps := ArenaRender.LAMPS if _adv else 1.0
 var _grade: ShaderMaterial
 ## Quanto da imagem é de transmissão (1) ou limpa de jogo (0), e a exposição da câmera neste instante.
 var _air := -1.0
@@ -138,6 +148,11 @@ func setup(brain_: FightStage2D, org_color: Color = Color("#C8102E"), logo: Stri
 	_vp = SubViewport.new()
 	_vp.msaa_3d = FightQuality.MSAA[_quality.level]
 	_vp.mesh_lod_threshold = FightQuality.MESH_ERROR[_quality.level]
+	ArenaRender.viewport(_vp, _quality.level)
+	if _adv and _quality.level < FightQuality.HIGH:
+		_g_key = ArenaRender.KEY_PLAIN
+		_g_rim = 1.0
+		_g_fill = ArenaRender.FILL_PLAIN
 	_vp.own_world_3d = true
 	_vp.gui_disable_input = true
 	_vp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
@@ -450,13 +465,15 @@ func _dim_house(on: bool) -> void:
 	if _dimmed == int(on):
 		return
 	_dimmed = int(on)
-	_sun.light_energy = (0.16 if _quality.level > FightQuality.PERFORMANCE else 0.6) if on else KEY
-	_rim.light_energy = 0.25 if on else RIM
+	_sun.light_energy = ((0.16 if _quality.level > FightQuality.PERFORMANCE else 0.6) if on else KEY) * _g_key
+	_rim.light_energy = (0.25 if on else RIM) * _g_rim
 	for fill in _fill:
-		fill.light_energy = 0.10 if on else FILL
-	_env.ambient_light_energy = (0.40 if _quality.level > FightQuality.PERFORMANCE else 0.75) if on else AMBIENT
+		fill.light_energy = (0.10 if on else FILL) * _g_fill
+	_env.ambient_light_energy = ((0.40 if _quality.level > FightQuality.PERFORMANCE else 0.75) if on else AMBIENT) * _g_amb
 	for lamp in _lamps:
-		lamp.light_energy = LAMPS_WALK if on else LAMPS
+		lamp.light_energy = (LAMPS_WALK if on else LAMPS) * _g_lamps
+	if _pc != null:
+		_pc.dim(on)
 	_env.fog_enabled = not on and AppSettings.cinema and _quality.level >= FightQuality.BALANCED
 	var gap := WalkSet3D.GAP if on else 0.0
 	var span := Vector2(_bowl.ground + 0.4, _bowl.ground + WalkSet3D.LINTEL)
@@ -487,7 +504,7 @@ func _build_world() -> void:
 	_bowl = ArenaBowl.new(_house, brain.ring)
 	_oct = _bowl.apothem / cos(PI / 8.0)
 	var env := ArenaLight.environment(_quality.level, _house.light, brain._mat_face)
-	env.ambient_light_energy = AMBIENT
+	env.ambient_light_energy = AMBIENT * _g_amb
 	env.adjustment_contrast = 1.05
 	env.adjustment_saturation = 1.10
 	if AppSettings.cinema and _quality.level >= FightQuality.BALANCED:
@@ -501,6 +518,7 @@ func _build_world() -> void:
 		env.fog_density = 0.30
 		env.fog_sky_affect = 0.12
 		env.fog_light_color = Color("#0A0C11").lerp(_house.seats.darkened(0.7), 0.3)
+	ArenaRender.environment(env, _quality.level, AppSettings.cinema)
 	var we := WorldEnvironment.new()
 	we.environment = env
 	_env = env
@@ -510,7 +528,7 @@ func _build_world() -> void:
 	# separa ombro, cabeça e suor do fundo escuro. Azul e forte ele contornava o corpo inteiro.
 	var rim := DirectionalLight3D.new()
 	rim.rotation_degrees = Vector3(-32, -155, 0)
-	rim.light_energy = RIM
+	rim.light_energy = RIM * _g_rim
 	rim.light_color = Color("#F1F4FF")
 	rim.light_cull_mask = 2
 	rim.shadow_enabled = false
@@ -522,16 +540,16 @@ func _build_world() -> void:
 	for yaw: float in [-72.0, 72.0]:
 		var fill := DirectionalLight3D.new()
 		fill.rotation_degrees = Vector3(-24, yaw, 0)
-		fill.light_energy = FILL
+		fill.light_energy = FILL * _g_fill
 		fill.light_color = Color("#F6F7FF")
-		fill.light_specular = 0.38
+		fill.light_specular = 0.38 * (ArenaRender.FILL_SHINE if _adv else 1.0)
 		fill.light_cull_mask = 2
 		fill.shadow_enabled = false
 		_fill.append(fill)
 		_vp.add_child(fill)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = CanvasShadows.KEY_ANGLES
-	sun.light_energy = KEY
+	sun.light_energy = KEY * _g_key
 	sun.light_color = Color("#FFF8EE")
 	sun.light_angular_distance = 2.6
 	sun.shadow_enabled = _quality.level >= FightQuality.BALANCED
@@ -555,6 +573,7 @@ func _build_world() -> void:
 	sun.shadow_bias = 0.03
 	sun.shadow_normal_bias = 1.1
 	_sun = sun
+	ArenaRender.sun(sun, _quality.level)
 	_vp.add_child(sun)
 	# A distância até a grade fica constante para todas as geometrias.
 	var ropes := brain.ring
@@ -658,11 +677,14 @@ func _build_world() -> void:
 		sp.spot_range = 58.0
 		sp.spot_angle = 35.5
 		sp.spot_angle_attenuation = 0.81
-		sp.light_energy = LAMPS
+		sp.light_energy = LAMPS * _g_lamps
 		sp.light_color = Color("#F3F6FF") if k == 0 else Color("#FFF7EC")
 		_lamps.append(sp)
 		_vp.add_child(sp)
 		sp.look_at_from_position(sp.position, Vector3(-4.2+8.4*k, 0.0, 0.0))
+	if _adv and _quality.level >= FightQuality.HIGH:
+		_pc = ArenaRender.new()
+		_pc.build(_vp, _quality.level, _bowl.rig_half * 0.62, _bowl.rig_y - 2.5, _house.light, _sun.basis.z)
 	_cam = Camera3D.new()
 	_cam.fov = 32.0
 	_cam.near = 0.3
@@ -891,6 +913,9 @@ func _shadow() -> Sprite3D:
 	shadow.rotation.x = -PI * 0.5
 	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	shadow.render_priority = 2
+	if _pc != null:
+		# A oclusão de tela já escurece o contato; a mancha fica só como reforço.
+		shadow.modulate = Color(1, 1, 1, 0.45)
 	_building.add_child(shadow)
 	return shadow
 
@@ -921,9 +946,14 @@ func _build_fighter(r: Rig2D) -> Dictionary:
 	f.shadow = _shadow()
 	f.nl_contact = _shadow()
 	f.fl_contact = _shadow()
-	if _quality != null and _quality.level >= FightQuality.BALANCED and not is_ref:
+	# No PC com imagem avançada cada refletor da treliça faz a sombra de verdade: as projeções
+	# desenhadas na lona dobrariam a sombra.
+	# Com as sombras da lona ligadas (Opções), o nível Desempenho também ganha a sombra do corpo e os
+	# outros cruzam as sombras das lâmpadas laterais. Desligadas, vale o desenho de antes.
+	var rich := AppSettings.mat_shadows
+	if _quality != null and (_quality.level >= FightQuality.BALANCED or rich) and not is_ref and _pc == null:
 		var pool := CanvasShadows.new()
-		pool.setup(_quality.level >= FightQuality.HIGH)
+		pool.setup(_quality.level >= FightQuality.HIGH, _quality.level if rich else -1)
 		_building.add_child(pool)
 		f["pool"] = pool
 	if is_ref:
@@ -1118,6 +1148,7 @@ const Apart := preload("res://scripts/ui/fight2d/apart_3d.gd")
 const Rise := preload("res://scripts/ui/fight2d/rise_3d.gd")
 const Mat := preload("res://scripts/ui/fight2d/mat_3d.gd")
 const Kick := preload("res://scripts/ui/fight2d/kick_layer_3d.gd")
+const Steady := preload("res://scripts/ui/fight2d/steady_3d.gd")
 var _inertia := HitInertia.new()
 ## Quanto do tranco do tronco (`HitInertia.trunk.z`) vira inclinação do corpo inteiro em torno do quadril.
 const ROCK := 2.1
@@ -1238,10 +1269,11 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	var neck := _v(j["neck"],float(pair.get("neck_z",zz + 0.526*slip + float(cap.get("neck_z", 0.0)))))
 	var sh := _v(j["sh"], neck.z)
 	var waist_pt := _v(j.waist,zz + 0.29*slip*float(pair.get("lean",0.0)) + lerpf(float(cap.get("hip_z", 0.0)), float(cap.get("neck_z", 0.0)), 0.42))
-	if held > 0.001 and motion != null and pair.has("aim"):
+	if motion != null and pair.has("aim") and (held > 0.001 or motion.part == "e"):
 		var fist := 0 if (motion.strike_side == "n") == (r.dir > 0.0) else 1
-		var step := StrikeContact.lunge(r, pair, neck + (cap.chest as Basis) * body.shoulder_offset(fist, Uh)) * held
-		if not (cap.hit as Array).is_empty():
+		# A cotovelada entra com o tronco também fora da gravação: sem isso a ponta do cotovelo para antes do rosto.
+		var step := StrikeContact.lunge(r, pair, neck + (cap.get("chest", Basis.IDENTITY) as Basis) * body.shoulder_offset(fist, Uh)) * (1.0 if motion.part == "e" else held)
+		if held > 0.001 and not (cap.hit as Array).is_empty():
 			pair.led = [Capture.world(cap.hit[0], r.dir, cap.south, cap.turn), Capture.world(cap.hit[1], r.dir, cap.south, cap.turn), held]
 		if step != Vector3.ZERO:
 			neck += step
@@ -1522,6 +1554,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 				Contact.arm(r,pair,near,chain,head)
 				if pair.has("aim"):
 					StrikeContact.punch(r,pair,sd.left(1),chain)
+					StrikeContact.elbow(r,pair,sd.left(1),chain)
 				elif pair.has("past"):
 					StrikeContact.pass_by(r,pair,sd.left(1),chain)
 				StrikeContact.path(r,pair,sd.left(1),chain,head)
@@ -2563,6 +2596,8 @@ func _stage_cast() -> void:
 	_dim_house(walk)
 	if _aisle != null:
 		_aisle.visible = walk
+	if _entry != null and not walk and _entry._open > 0.0:
+		_entry.gap(0.0)
 	var live := not brain.in_replay()
 	var corner := brain._between and not brain._ended and live
 	var check := brain.inspecting() if live else -1
@@ -2601,7 +2636,16 @@ func _stage_cast() -> void:
 			pole.visible = false
 		var data: Dictionary = brain._wk.cast[who]
 		var lt := brain._wk.local_t()
-		_runway(data, who, lt)
+		_runway(data, who, minf(lt, Walkout.WALK_S))
+		if brain._wk.arrive_t() >= 0.0:
+			# Fim do corredor: ele sobe a escada, entra no ringue, saúda a casa e vai para o canto.
+			if _entry == null:
+				_entry = RingEntry3D.new()
+				_entry.setup(self)
+			_scene = "chegada"
+			_subjects = [_figs[who]]
+			_entry.stage(data, who, brain._wk.arrive_t())
+			return
 		_scene = "entrada"
 		_figs[1 - who].root.visible = false
 		_figs[who].root.visible = true
@@ -2639,6 +2683,9 @@ func _stage_cast() -> void:
 		var fig: Dictionary = _figs[i]
 		fig.root.visible = not brain._loc_on()
 		_pose_fighter(fig,0.0,contacts[i] if paired else {})
+	# Primeiro a pose de cada um fica inteira (sem salto, sem osso esticado, sem junta ao contrário); depois os dois
+	# corpos se afastam onde um entrou no outro, já com os ossos do tamanho certo.
+	_steady_bodies(corner)
 	if paired and apart:
 		_part_bodies()
 	_contact_light(paired)
@@ -2661,6 +2708,7 @@ func _stage_cast() -> void:
 		brain.capture_tape[i].append(swing.left if bool(swing.get("kept", false)) else PackedVector3Array())
 		brain.capture_tape[i].append(_inertia.slump[i])
 		brain.capture_tape[i].append(Apart.tape(_figs[i]) if paired and apart else PackedVector3Array())
+		brain.capture_tape[i].append(Steady.tape(_figs[i]))
 	brain.finish_capture()
 	var intro := brain._intro_p()
 	if brain.announcer != null and (brain._loc_on() or (intro >= 0.135 and intro < 0.55) or brain.reading_verdict()):
@@ -2758,6 +2806,35 @@ func _part_bodies() -> void:
 		if off != Vector3.ZERO and f.get("locks") != null:
 			var k: Array = f.locks_pose
 			f.locks.pose(f.rig, k[0] + off, k[1], k[2], k[3], k[4] + off, k[5] + off)
+
+
+## O corpo que vai para a tela não salta, não estica e não dobra para o lado errado (`steady_3d.gd`). É o último
+## passo da pose, ao vivo e na reprise. No corte de cena a pose nova vale inteira.
+func _steady_bodies(corner: bool) -> void:
+	var stamp := [brain.in_replay(), int(brain.replay.get("take", -1)), float(brain.replay.get("hold", 0.0)) > 0.0, corner, brain._loc_on()]
+	var clock := float(brain.replay.get("t", 0.0)) if brain.in_replay() else 0.0
+	var cut := _snap or stamp != _steady_stamp or clock < _steady_clock
+	_steady_stamp = stamp
+	_steady_clock = clock
+	var taped := brain.in_replay() and brain.capture_tape.size() == 2
+	for i in _figs.size():
+		var f: Dictionary = _figs[i]
+		if bool(f.walking) or not (f.root as Node3D).visible:
+			f.erase("steady")
+			f.erase("shown")
+			continue
+		if taped:
+			var take: Array = brain.capture_tape[i]
+			# Quadro sem correção na fita (a pose ao vivo veio inteira, ou era outra cena): vale só o que não depende
+			# dos quadros anteriores, como o comprimento dos ossos e o lado das juntas.
+			if not Steady.play(f, take[8] if take.size() > 8 else PackedVector3Array()):
+				Steady.settle(f, _dt, _tick, true)
+		else:
+			Steady.settle(f, _dt, _tick, cut)
+
+
+var _steady_stamp: Array = []
+var _steady_clock := 0.0
 
 
 func _seat(i: int) -> void:
@@ -3322,6 +3399,15 @@ func _direct(delta: float) -> void:
 		_cam.fov = plan[2]
 		_live_distance = 0.0
 		return
+	if _scene == "chegada":
+		var hero: Dictionary = _subjects[0]
+		var view_plan := _entry.shot(brain._wk.arrive_t(), _walk_last, 0.45 - float((hero.joints.head as Vector2).y), _vp.size.x / maxf(1.0, _vp.size.y))
+		var glide := 1.0 if cut or view_plan[3] else 1.0 - exp(-9.0 * delta)
+		_cam_pos = _cam_pos.lerp(view_plan[0], glide)
+		_cam_look = _cam_look.lerp(view_plan[1], glide)
+		_cam.fov = view_plan[2]
+		_live_distance = 0.0
+		return
 	if _scene == "arena":
 		# Câmera aérea atravessando a arena: plateia, telões e a jaula acesa no meio.
 		var glide := smoothstep(0.0, ARENA_S, brain._bt)
@@ -3677,3 +3763,5 @@ func _aim(delta: float) -> void:
 			var gone: bool = hide and not (mesh_stays and m == fs[0][0])
 			if m.visible == gone:
 				m.visible = not gone
+	if _entry != null:
+		_entry.after_fence()

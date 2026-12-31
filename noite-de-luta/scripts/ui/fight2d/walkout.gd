@@ -51,6 +51,9 @@ var st: FightStage2D
 ## Tempo da caminhada inteira e quem anda em cada trecho (o azul primeiro).
 var t := 0.0
 var total := WALK_S * 2.0
+## Tempo de cada atleta: o corredor e, na vista 3D, a chegada ao ringue (`RingEntry`).
+var seg_s := WALK_S
+var arrive_s := 0.0
 var order := [1, 0]
 ## Por canto: o lutador, a noite dele (Signature.night), a roupa, a equipe que anda junto e as
 ## passadas de cada um.
@@ -82,6 +85,10 @@ var _wipe_keep := ""
 
 func _init(stage: FightStage2D) -> void:
 	st = stage
+	if stage.spatial_view and not AppSettings.reduce_motion:
+		arrive_s = RingEntry.total(stage.ring)
+		seg_s = WALK_S + arrive_s
+		total = seg_s * 2.0
 	for i in 2:
 		cast[i] = _cast_of(i)
 		var c: Dictionary = cast[i]
@@ -103,20 +110,36 @@ func finish() -> void:
 		var keep: Dictionary = (cast[i] as Dictionary).get("keep", {})
 		if keep.is_empty():
 			continue
-		r.outfit = String(keep["outfit"])
-		r.walk_top = int(keep["walk_top"])
-		r.shirt = keep["shirt"]
-		r.trim = keep["trim"]
+		_undress(i)
 	st.wipe_text = _wipe_keep
+
+
+## Tira a roupa de entrada de um canto e devolve a de luta.
+func _undress(i: int) -> void:
+	var r: Rig2D = st.rigs[i]
+	var keep: Dictionary = (cast[i] as Dictionary).get("keep", {})
+	if keep.is_empty() or r.outfit != "walk":
+		return
+	r.outfit = String(keep["outfit"])
+	r.walk_top = int(keep["walk_top"])
+	r.shirt = keep["shirt"]
+	r.trim = keep["trim"]
+	r.headwear = ""
 
 
 ## Quem está no corredor agora (0 = vermelho, 1 = azul) e há quanto tempo.
 func who() -> int:
-	return int(order[clampi(int(t / WALK_S), 0, 1)])
+	return int(order[clampi(int(t / seg_s), 0, 1)])
 
 
 func local_t() -> float:
-	return t - float(clampi(int(t / WALK_S), 0, 1)) * WALK_S
+	return t - float(clampi(int(t / seg_s), 0, 1)) * seg_s
+
+
+## Segundos de chegada ao ringue de quem está na vez, ou -1 enquanto ele ainda está no corredor.
+func arrive_t() -> float:
+	var lt := local_t()
+	return lt - WALK_S if arrive_s > 0.0 and lt >= WALK_S else -1.0
 
 
 static func song_line(night: Dictionary) -> String:
@@ -152,10 +175,17 @@ func _pulse() -> float:
 
 func tick(dt: float) -> void:
 	t += dt
-	var seg := clampi(int(t / WALK_S), 0, 1)
+	var seg := clampi(int(t / seg_s), 0, 1)
 	var i := who()
 	var c: Dictionary = cast[i]
 	var lt := local_t()
+	if seg == 1:
+		# Quem entrou primeiro já espera no canto, de roupa de luta.
+		_undress(int(order[0]))
+	if arrive_t() >= 0.0 and not st.boxing:
+		# No MMA a camisa fica com o córner antes da escada; o pugilista sobe de roupão.
+		_undress(i)
+	_arrive_cues(seg, i)
 	# A entrada usa uma pose própria. Integra o balanço uma vez por passo
 	# da simulação, mesmo quando a câmera pinta o corredor várias vezes.
 	var g: Dictionary = c["walker"]
@@ -178,9 +208,25 @@ func tick(dt: float) -> void:
 		_cheer[seg] = true
 		st._crowd_react(String(c["crowd"]), -5.0 if String(c["crowd"]) != "aplauso" else -7.0)
 	# Vinheta da casa cobrindo o corte para o próximo (e para o locutor, no fim).
-	if not _wiped[seg] and lt > WALK_S - FightStage2D.WIPE_S * 0.5:
+	if not _wiped[seg] and lt > seg_s - FightStage2D.WIPE_S * 0.5:
 		_wiped[seg] = true
 		st._wipe = FightStage2D.WIPE_S
+
+
+## A casa reage quando ele entra no ringue e quando ergue o braço.
+var _arrived := [0, 0]
+func _arrive_cues(seg: int, i: int) -> void:
+	var at := arrive_t()
+	if at < 0.0:
+		return
+	var m := RingEntry.marks(st.ring)
+	if int(_arrived[seg]) == 0 and at > float(m[1]) + 0.5:
+		_arrived[seg] = 1
+		st._crowd_react("aplauso", -8.0)
+	elif int(_arrived[seg]) == 1 and at > float(m[3]) + 0.15:
+		_arrived[seg] = 2
+		st._hype = maxf(st._hype, 0.9 if bool((cast[i] as Dictionary).get("champ", false)) else 0.72)
+		st._crowd_react("grito", -5.0)
 
 
 ## A música dele de verdade, ou a faixa do jogo com o clima do gênero enquanto ela não vem.
@@ -219,6 +265,13 @@ func _cast_of(i: int) -> Dictionary:
 		shirt = Color("#141519")
 		trim = Color("#C9A24A") if rig.kit_title else Color("#E4E6EA")
 	var chosen := clampi(int(f.look.get("sh_walk", 0)), 0, Wardrobe.WALK.size() - 1)
+	if st.boxing:
+		# O pugilista vem de roupão curto de cetim nas cores do calção, de capuz quando entra fechado.
+		top = 3 if ent in ["capuz", "concentrado", "intimidador", "respira", "oracao"] else 2
+		shirt = rig.shorts
+		trim = rig.trim
+		if absf(shirt.get_luminance() - trim.get_luminance()) < 0.12:
+			trim = Color("#F1F0EC") if shirt.get_luminance() < 0.5 else Color("#16171B")
 	if chosen > 0:
 		top = chosen
 	var c := {"f": f, "night": night, "ent": ent, "top": top, "shirt": shirt, "trim": trim}
@@ -227,7 +280,7 @@ func _cast_of(i: int) -> Dictionary:
 	c["song"] = "♪ %s" % song_line(night)
 	EntranceMusic.prepare(night["music"])
 	c["screen_name"] = f.short_name().to_upper()
-	c["profile"] = f.record_text() + "   ·   " + I18n.t(f.style_label())
+	c["profile"] = f.record_text() + "   ·   " + st.style_name(i)
 	var info: Dictionary = st._info[i]
 	var origin := f.city if f.city != "" else String(info.get("land", ""))
 	if origin != "":

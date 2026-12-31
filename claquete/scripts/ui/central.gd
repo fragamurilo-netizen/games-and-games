@@ -9,7 +9,7 @@ const PONTA := 44.0
 const FURO := 13.0
 const Y0 := 327.0            ## alto da primeira película
 const ENTRE := 5.0
-const FILAS := [[0, 2], [1], [3]]      ## etapas de cada película, na ordem de Principal.GRUPOS
+const FILAS := [[0, 1], [2, 3], [4]]      ## etapas de cada película, na ordem de Principal.GRUPOS
 var jogo
 var quadros: Array[QuadroLugar] = []
 var foco := ""

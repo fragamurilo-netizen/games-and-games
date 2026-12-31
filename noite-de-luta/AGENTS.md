@@ -37,6 +37,19 @@ capturas de tela precisam de `xvfb-run` (pacote `xvfb`); o resto roda com `--hea
 - `tools/`: scripts de teste, sondas de equilíbrio e geradores de imagens (ver HANDOFF).
 - `assets/`: tema, fontes, áudio, marca.
 
+## Entrada do jogo (4.26.0)
+
+O `override.cfg` da pasta do jogo faz os autoloads nascerem vazios e a cena de entrada ser `scenes/boot.tscn`;
+`scripts/boot/boot.gd` (autoload `Boot`, o último) compila os scripts de verdade numa thread, com a abertura na tela, e
+troca o script de cada autoload. O editor ignora o arquivo; o jogo e as ferramentas leem. Regras:
+
+- Autoload novo, renomeado ou removido: mude `project.godot`, a tabela `REAL` do `boot.gd` e o `override.cfg`.
+- `boot.gd` e `autoload_stub.gd` não podem citar classe nenhuma do jogo (é isso que os faz abrir rápido).
+- O `_ready` de cada autoload roda depois da troca, na ordem de sempre. Código que roda antes do menu não pode contar
+  com os autoloads no primeiro quadro: quem espera é a cena `main.tscn`, que só entra depois da troca.
+- Tela que monta a luta 3D entra em `UIManager.HEAVY_SCREENS` para ganhar a cortina de carregamento.
+- Medir a entrada: `godot --path . -- --sonda-entrada` (com tela). Roteiro dentro do jogo de verdade: `-- --roteiro=NOME`.
+
 ## Como verificar uma mudança
 
 Rode na pasta `noite-de-luta/`:
@@ -87,6 +100,10 @@ Conforme a área:
   comportamento por escola do motor? Rode `tools/style_dna_probe.gd` (as marcas de cada arte têm de continuar
   passando) e o `fight_soak` (KO+TKO perto de 32%). Guardas: `tools/guard_sheet.gd`. Estudo e técnica de cada
   escola no palco: `FightStage2D._study` e `_school_touch`.
+- Estilo próprio de cada atleta (`OwnStyle`, `data/world/estilos_proprios.json`, 4.38): armas, combinações, queda, chão e guarda que são só
+  dele. Mexeu nos jeitos, nos pesos ou numa ficha? Rode `tools/estilo_proprio_probe.gd` (fichas, cartões repetidos, mundo fictício, guarda) e
+  `tools/estilo_proprio_luta_probe.gd` (dois atletas da mesma escola têm de lutar diferente), mais o `style_dna_probe` e o `fight_soak`.
+  `NDL_SEM_ESTILO_PROPRIO=1` desliga para comparar. A frase da ficha não leva nome de gente: o arquivo vai para a edição da loja.
 - Plano e leitura do adversário: `FightTells`; mexeu no peso das respostas ou no motor? Rode
   `tools/plan_read_probe.gd` (alvo: quem responde a tudo perto de 65%, técnico médio perto de 53%).
 - Propostas em caminhos (degrau acima, luta segura, luta grande): `OfferRead` e `Matchmaker._offer_set`.
