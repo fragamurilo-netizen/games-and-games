@@ -15,7 +15,7 @@ var _side := 1.0
 ## Tela do portão da jaula, do lado do corredor.
 var _gate: MeshInstance3D
 var _open := 0.0
-var _cut := -1
+var _cut := -2
 var _star := Vector3.ZERO
 
 
@@ -130,16 +130,21 @@ func stage(data: Dictionary, who: int, at: float) -> void:
 		o.dir = was[1]
 		o.px = was[2]
 		o.plant = was[3]
-	_crew(data, at, inside)
+	_crew(data, at, inside, stop_x)
 	_light(at, inside, bool(data.champ))
 
 
-## A equipe fica do lado de fora: o técnico no pé da escada, o auxiliar na plataforma segurando as cordas e o
-## segurança no piso.
-func _crew(data: Dictionary, at: float, inside: float) -> void:
+## Onde cada um da equipe fica depois que ele sobe, em volta do pé da escada: [x, z, para onde vira (graus)].
+const POSTS := {"coach": [-2.6, -4.4, -18.0], "aide": [-6.4, -5.8, -30.0], "security": [1.6, -6.6, -120.0]}
+
+
+## A equipe para com ele no corredor, incentiva o aquecimento e vai para o posto dela quando ele sobe: o técnico e o
+## auxiliar ao lado da escada, o segurança de olho no público. No boxe o auxiliar sobe e segura as cordas.
+func _crew(data: Dictionary, at: float, inside: float, stop_x: float) -> void:
 	var brain := view.brain
 	var m := RingEntry.marks(brain.ring)
 	var foot := -float(site.foot)
+	var ground := float(site.ground)
 	for g: Dictionary in data.crew:
 		var role := String(g.get("role", ""))
 		var rig: Rig2D = g.rig
@@ -150,31 +155,66 @@ func _crew(data: Dictionary, at: float, inside: float) -> void:
 		rig.px = 0.0
 		rig.plant = false
 		var u := float(rig.joints(0.0, 0.0, 1.0).U)
-		var walk := Gait.solve(rig, u, "equipe", 0.0, 0.0, 0.0, 1.0, 0.0, 100.0 + at)
-		var root := Transform3D(Basis.IDENTITY, Vector3(foot - 2.6, float(site.ground), -4.4))
-		match role:
-			"aide":
-				if brain.ring:
-					# Na plataforma, de lado para a passagem: uma mão ergue a corda de cima e o pé pisa a de baixo.
-					var on := smoothstep(float(m[0]) + RingEntry.CLIMB * 0.35, float(m[1]), at) * (1.0 - smoothstep(float(m[2]) + 0.5, float(m[2]) + 1.4, at))
-					root = Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(-float(site.barrier) - 1.55, 0.03, 3.3))
-					_hold_ropes(walk, u, on)
-				else:
-					root = Transform3D(Basis.IDENTITY, Vector3(foot - 5.0, float(site.ground), -5.6))
-			"security":
-				# Do outro lado da escada, de costas para a câmera, virado para o público.
-				root = Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(foot + 1.2, float(site.ground), -6.2))
-		# Todos acompanham o atleta com o olhar.
+		var spot: Array = FightView3D.CREW.get(role, [0.0, 0.0])
+		var from := Transform3D(Basis.IDENTITY, Vector3(stop_x + float(spot[0]), ground, float(spot[1])))
+		var post: Array = POSTS.get(role, [-2.6, -4.4, 0.0])
+		var to := Transform3D(Basis(Vector3.UP, deg_to_rad(float(post[2]))), Vector3(foot + float(post[0]), ground, float(post[1])))
+		var root := from
+		var walk := {}
+		if role == "aide" and brain.ring and at > float(m[0]):
+			# Na plataforma, de lado para a passagem: uma mão ergue a corda de cima e o pé pisa a de baixo.
+			var on := smoothstep(float(m[0]) + RingEntry.CLIMB * 0.35, float(m[1]), at) * (1.0 - smoothstep(float(m[2]) + 0.5, float(m[2]) + 1.4, at))
+			root = Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(-float(site.barrier) - 1.55, 0.03, 3.3))
+			walk = Cena3D.stand(rig, u, at, 1)
+			_hold_ropes(walk, u, on)
+		else:
+			var go := _move(rig, u, role, from, to, at, RingEntry.WARM + {"coach": 0.5, "aide": 0.9, "security": -0.6}.get(role, 0.5))
+			root = go[0]
+			walk = go[1]
+		# Todos acompanham o atleta com o olhar, cada um do seu jeito; o segurança olha mais para o público.
 		var to_star := (root.affine_inverse() * _star)
-		walk.look = Vector3(to_star.x, clampf(to_star.y - 6.5, -2.0, 6.0) * 0.25, to_star.z).normalized().lerp(walk.look as Vector3, 0.25).normalized()
-		if role == "coach" and inside > 0.5:
-			_clap(walk, at)
+		var gaze := Vector3(to_star.x, clampf(to_star.y - 6.5, -2.0, 6.0) * 0.25, to_star.z).normalized()
+		var own := 0.35 if role != "security" else 0.25 + 0.75 * smoothstep(-0.2, 0.5, sin(at * 0.9))
+		if gaze.x > -0.25:
+			walk.look = Cena3D._turn(gaze, walk.look, own)
+		if role == "coach":
+			_cheer(walk, at, inside, _star.distance_to(root.origin) < 16.0)
+		elif role == "aide" and not brain.ring:
+			_clap(walk, at + 0.4, Walkout._gesture(fposmod(at + 2.0, 8.6), 0.2, 0.7, 2.4, 3.0))
 		fig.root.transform = root
 		view._pose_fighter(fig, 0.0, {"walk": walk, "acts": {"na": 0.0, "fa": 0.0}})
 		rig.pose = keep[0]
 		rig.dir = keep[1]
 		rig.px = keep[2]
 		rig.plant = keep[3]
+
+
+## Espera em `from`, anda até `to` a partir de `start` e fica lá: [raiz, pose].
+static func _move(rig: Rig2D, u: float, role: String, from: Transform3D, to: Transform3D, at: float, start: float) -> Array:
+	var pick := int(Gait.WAIT.get(role, 0))
+	var way := to.origin - from.origin
+	var far := Vector2(way.x, way.z).length()
+	var pace := Gait.pace(rig, u, role)
+	var last := far / pace
+	var t := at - start
+	var here := func(k: float) -> Transform3D: return Transform3D(Basis(Vector3.UP, atan2(-way.z, way.x)), from.origin + way * k)
+	var stop := func(moved: float) -> Dictionary: return Gait.solve(rig, u, role, moved, 0.0, 0.0, 0.0, 0.0, 0.0)
+	const TURN := 0.55
+	if t <= -TURN:
+		return [from, Cena3D.stand(rig, u, at, pick)]
+	if t < 0.0:
+		# Vira para o caminho com os pés, sem girar em cima deles.
+		var k := 1.0 + t / TURN
+		var root: Transform3D = here.call(0.0)
+		return [root, Cena3D.step(Cena3D.rebase(Cena3D.stand(rig, u, at, pick), from, root), stop.call(0.0), k, u)]
+	if t < last:
+		return [here.call(t / last), stop.call(pace * t)]
+	var root: Transform3D = here.call(1.0)
+	var k := (t - last) / TURN
+	var rest := Cena3D.stand(rig, u, at, pick)
+	if k >= 1.0:
+		return [to, rest]
+	return [to, Cena3D.step(Cena3D.rebase(stop.call(far), root, to), rest, k, u)]
 
 
 ## O auxiliar abre a passagem: o braço de perto sobe com a terceira corda e o corpo pesa sobre a segunda.
@@ -191,14 +231,36 @@ static func _hold_ropes(walk: Dictionary, u: float, on: float) -> void:
 	walk.hip = (walk.hip as Vector3) - Vector3(0, 0.22 * u * on, 0)
 
 
-## O técnico bate palma quando o atleta já está lá dentro.
-static func _clap(walk: Dictionary, at: float) -> void:
-	var beat := 0.5 + 0.5 * sin(at * 9.0)
+## O técnico não para quieto: bate palma, aponta o que quer e grita com a mão na boca, com pausas no meio.
+static func _cheer(walk: Dictionary, at: float, inside: float, near_him: bool) -> void:
+	var t := fposmod(at, 9.4)
+	_clap(walk, at, Walkout._gesture(t, 0.5, 0.9, 2.5, 3.0))
+	var point := Walkout._gesture(t, 3.7, 4.1, 5.2, 5.7) * (1.0 if near_him or inside > 0.5 else 0.6)
+	if point > 0.0:
+		var arm: Array = walk.na
+		var jab := sin(at * 7.0) * 0.10
+		arm[0] = Cena3D._turn(arm[0], Vector3(0.80, -0.18 + jab, 0.30), point)
+		arm[1] = Cena3D._turn(arm[1], Vector3(0.95, 0.18 + jab * 1.6, 0.05), point)
+	var shout := Walkout._gesture(t, 6.4, 6.8, 8.0, 8.5)
+	if shout > 0.0:
+		for key: String in ["na", "fa"]:
+			var flank := 1.0 if key == "na" else -1.0
+			var arm: Array = walk[key]
+			arm[0] = Cena3D._turn(arm[0], Vector3(0.55, -0.40, flank * 0.62), shout)
+			arm[1] = Cena3D._turn(arm[1], Vector3(0.42, 0.86, -flank * 0.55), shout)
+		walk.spine = ((walk.spine as Vector3) + Vector3(0.10 * shout, 0, 0)).normalized()
+
+
+static func _clap(walk: Dictionary, at: float, w: float) -> void:
+	if w <= 0.0:
+		return
+	# A batida é rápida na ida e solta na volta.
+	var beat := pow(0.5 + 0.5 * sin(at * 11.0), 1.6)
 	for near: bool in [true, false]:
 		var flank := 1.0 if near else -1.0
 		var arm: Array = walk["na" if near else "fa"]
-		arm[0] = Vector3(0.42, -0.80, flank * 0.30).normalized()
-		arm[1] = Vector3(0.70, 0.52, -flank * (0.30 + 0.28 * beat)).normalized()
+		arm[0] = Cena3D._turn(arm[0], Vector3(0.46, -0.78, flank * (0.34 + 0.10 * beat)), w)
+		arm[1] = Cena3D._turn(arm[1], Vector3(0.74, 0.46, -flank * (0.34 - 0.34 * beat)), w)
 
 
 ## O canhão de luz segue o atleta e o ringue acende quando ele passa pelas cordas.
@@ -206,7 +268,7 @@ func _light(at: float, inside: float, champion: bool) -> void:
 	var aisle := view._aisle
 	var local := _star - Vector3(0, aisle.ground, 0)
 	# Na escada a câmera está atrás dele: o canhão vem de trás também. Lá dentro, de frente.
-	var front := smoothstep(RingEntry.marks(view.brain.ring)[1] - 0.3, RingEntry.marks(view.brain.ring)[1] + 0.1, at)
+	var front := 1.0 if at < RingEntry.WARM + 0.35 else smoothstep(RingEntry.marks(view.brain.ring)[1] - 0.3, RingEntry.marks(view.brain.ring)[1] + 0.1, at)
 	var lamp := local + Vector3(lerpf(-8.0, 9.0, front), 15.0, 6.0)
 	aisle._spot.transform = Transform3D(Basis.looking_at(local - lamp), lamp)
 	aisle._spot.light_energy = 9.0
@@ -226,7 +288,7 @@ func shot(at: float, who: int, h: float, aspect: float) -> Array:
 	var ropes: bool = view.brain.ring
 	var m := RingEntry.marks(ropes)
 	var narrow := clampf(1.25 / maxf(0.5, aspect), 1.0, 1.7)
-	var n := 0
+	var n := 0 if at >= RingEntry.WARM + 0.35 else -1
 	if at >= float(m[1]) - 0.25:
 		n = 1
 	if at >= float(m[2]) + 0.25:
@@ -240,10 +302,17 @@ func shot(at: float, who: int, h: float, aspect: float) -> Array:
 	var sway := Vector3(sin(at * 1.7) * 0.05, sin(at * 5.9) * 0.03 + sin(at * 2.3) * 0.04, sin(at * 2.9 + 1.0) * 0.06)
 	var ground := float(site.ground)
 	match n:
+		-1:
+			# De frente e de lado, o corpo inteiro: ele aquecendo com a equipe em volta e o corredor aceso atrás.
+			var k := clampf(at / RingEntry.WARM, 0.0, 1.0)
+			var az := lerpf(0.62, 0.30, smoothstep(0.0, 1.0, k))
+			var reach := lerpf(14.5, 12.6, k) * narrow
+			var pos := Vector3(_star.x + cos(az) * reach, ground + lerpf(3.4, 4.6, k), sin(az) * reach)
+			return [pos + sway, Vector3(_star.x, ground + h * 0.52, 0), 38.0, fresh]
 		0:
 			# Atrás e ao lado, por cima da mureta: o corpo inteiro e os degraus, com o ringue aceso ao fundo. Ele fica à
 			# direita do quadro, livre do painel das últimas lutas. Colada nas costas, a câmera só mostrava os ombros.
-			var k := clampf(at / float(m[1]), 0.0, 1.0)
+			var k := clampf((at - RingEntry.WARM) / (float(m[1]) - RingEntry.WARM), 0.0, 1.0)
 			var glide := smoothstep(0.0, 1.0, k)
 			var pos := Vector3(-float(site.foot) - lerpf(27.0, 17.0, glide) * narrow, ground + lerpf(6.2, 8.4, glide), 4.4)
 			var aside := -1.9 / narrow

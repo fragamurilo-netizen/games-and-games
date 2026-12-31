@@ -89,6 +89,7 @@ var _ref_steps := RefSteps.new()
 var _ref_on := false
 var _ref_turned := false
 var _ref_foot := 0.0
+var _ref_sink := 0.0
 const WalkoutFlag := preload("res://scripts/ui/fight2d/walkout_flag_3d.gd")
 var _flags := {}
 var _ground_shadow: Texture2D
@@ -1388,6 +1389,15 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			_ref_watch(_ref_turned)
 			var ahead := (f.root as Node3D).basis * Vector3(r.dir, 0, 0)
 			_ref_steps.walk(f.ground, atan2(-ahead.z, ahead.x), Uh, _dt)
+			# No passo largo a bacia desce o que a perna de trás não alcança, em vez de arrancar o pé do chão.
+			var sink := 0.0
+			for n in 2:
+				var tread := _ref_steps.foot(n, Uh)[0] as Vector3
+				var gap := Vector2(tread.x - f.ground.x, tread.z - f.ground.z).length()
+				var bone := (r.thigh_length + r.shin_length) * Uh * 0.985
+				sink = maxf(sink, hip.y - tread.y - sqrt(maxf(0.0, bone * bone - gap * gap)))
+			_ref_sink = lerpf(minf(sink, 0.55 * Uh), _ref_sink, exp(-18.0 * _dt)) if not _snap else 0.0
+			(f.root as Node3D).position.y -= _ref_sink * _ref_foot
 	else:
 		f.frame_hip = hip
 	if not walk.is_empty():
@@ -1447,6 +1457,12 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		# A bacia já iniciou a volta quando o punho chega à guarda.
 		bc = Basis(up,stance_sign*motion.shoulder_turn)*bc
 		bp = Basis(lower[1],stance_sign*motion.hip_turn)*bp
+	if is_ref and _ref_on and _ref_foot > 0.0 and fronted <= 0.0:
+		# A bacia acompanha os pés e o peito vai um pouco junto: ele anda para o lado com o olho na luta.
+		var ahead := (f.root as Node3D).basis * Vector3(r.dir, 0, 0)
+		var veer := angle_difference(atan2(-ahead.z, ahead.x), _ref_steps.pelvis) * _ref_foot
+		bp = Basis(Vector3.UP, veer * 0.85) * bp
+		bc = Basis(Vector3.UP, veer * 0.28) * bc
 	if not walk.is_empty():
 		bc = walk.chest
 		bp = walk.pelvis
@@ -1933,7 +1949,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			var tread := _ref_steps.foot(1 if near else 0, Uh)
 			var spot := an.lerp(home * (tread[0] as Vector3), _ref_foot)
 			var tip := toe.lerp(home * (tread[1] as Vector3), _ref_foot)
-			var knee := h0 + (Vector3(r.dir * 0.42, -0.9, zl * 0.10)).normalized() * r.thigh_length * Uh
+			# O joelho dobra para onde o pé aponta.
+			var knee := h0 + (Vector3(bp.x.x * 0.42, -0.9, bp.x.z * 0.42) + bp.z * zl * 0.10).normalized() * r.thigh_length * Uh
 			knee = kn.lerp(knee, _ref_foot)
 			var bent := Motion.solve(h0, knee, spot, knee - (h0 + spot) * 0.5 + bp.x * 0.25 * Uh, r.thigh_length * Uh, r.shin_length * Uh, 0.1, 1.0)
 			kn = bent[0]
@@ -2538,7 +2555,10 @@ func _walk_pose(fig: Dictionary, gait: Dictionary, lt: float, entry: String) -> 
 		for sd: String in ["na", "fa"]:
 			var far := absf(float(r.pose[sd + "_s"]) - float(plain[sd + "_s"])) / 26.0
 			var bent := maxf(0.0, float(r.pose[sd + "_e"]) - float(gait.sty.elbow) - 11.0) / 34.0
-			acts[sd] = smoothstep(0.15, 1.0, maxf(far, bent)) * (1.0 - Walkout.Run.weight(entry, lt))
+			# O gesto é um momento da caminhada, não a caminhada inteira de guarda armada: o resto do corredor o braço
+			# é o de quem anda. A parada no fim é da gravação.
+			var brief := 1.0 if entry == "oracao" or gait.has("role") else 0.0
+			acts[sd] = smoothstep(0.15, 1.0, maxf(far, bent)) * brief * (1.0 - still)
 		if entry == "bandeira":
 			acts.fa = 1.0
 		var glance := 0.16 * sin(lt * 0.83 + float(r.manner.phase)) if not gait.has("role") else 0.24 * sin(lt * 0.61 + float(r.manner.phase) * 2.0)
@@ -2550,7 +2570,10 @@ func _walk_pose(fig: Dictionary, gait: Dictionary, lt: float, entry: String) -> 
 				glance = lerpf(glance, -lens, smoothstep(8.42, 9.23, lt))
 		if AppSettings.reduce_motion:
 			glance = 0.0
-		pair = {"walk": Gait.solve(r, u, entry, _pace(team) * Walkout.stride_time(lt, team.ent), 0.0, z, still, glance, lt), "acts": acts}
+		pair = {"walk": Gait.solve(r, u, String(gait.get("role", entry)), _pace(team) * Walkout.stride_time(lt), 0.0, z, still, glance, lt), "acts": acts}
+		if not gait.has("role") and entry not in ["oracao", "bandeira", "capuz", "concentrado"]:
+			# Uma vez no caminho ele fala com a arquibancada, do jeito dele.
+			RingEntry._arms(pair.walk, r, entry, Walkout._gesture(lt, 3.1, 3.8, 5.0, 5.8) * (0.0 if AppSettings.reduce_motion else 1.0), lt, r.boxing)
 	fig.root.position = Vector3(x, _aisle.ground, 0)
 	var own := entry == "bandeira"
 	var has_flag: bool = (own or (gait.get("role","") == "aide" and team.pole)) and team.f.nation != ""
@@ -2760,6 +2783,48 @@ func _ref_watch(loose: bool) -> void:
 	f.ground = at + slide
 
 
+## Rituais que o desenho faz inteiro, de joelho ou de mãos juntas. Nos outros o atleta segue aquecendo.
+const SOLEMN := ["ajoelha", "wai_kru", "reverencia", "sinal_da_cruz", "aponta_ceu"]
+## Quando os dois saem do canto e quando chegam frente a frente, no andamento da apresentação.
+const MEET := [FightStage2D.MEET_FROM, FightStage2D.MEET_TO]
+
+
+## A apresentação com o corpo de gente: no canto ele aquece (sombra gravada), vem ao centro andando, com o pé preso onde
+## pisa, e espera parado diante do outro. Vazio quando a pose é a do palco: na revista, no ritual e da luva em diante.
+func _present(i: int) -> Dictionary:
+	var p := brain._intro_p()
+	if p < 0.0 or p > 0.70 or brain._loc_on() or brain._walk_on() or AppSettings.reduce_motion or not Cena3D.ready():
+		return {}
+	var r: Rig2D = _figs[i].rig
+	var u := float(r.joints(0.0, 0.0, 1.0).U)
+	if not _figs[i].has("entry"):
+		_figs[i].entry = String(Signature.night(brain._fgt[i]).entrance) if i < brain._fgt.size() else "equipe"
+	var entry: String = _figs[i].entry
+	var clock := brain._time
+	var out := {}
+	var warm := Cena3D.warm(r, u, entry, clock + 2.6 * i, true, Vector3(r.px, 0, 0))
+	var ep := (p - float(FightStage2D._slot(i)) * 0.22) / 0.22
+	var solemn: bool = String((brain._info[i] as Dictionary).get("ritual", "")) in SOLEMN
+	# Quanto a pose é a do palco agora.
+	var drawn := smoothstep(0.14, 0.24, ep) * (1.0 - (smoothstep(0.93, 1.0, ep) if solemn else smoothstep(0.50, 0.62, ep)))
+	if p < MEET[0]:
+		if drawn >= 1.0:
+			return {}
+		out = warm if drawn <= 0.0 else Cena3D.step(warm, Cena3D.from_rig(r, 0.0), drawn, u)
+		if not solemn and ep > 0.68:
+			# Chamado pelo nome: ergue o braço para a casa.
+			RingEntry._arms(out, r, entry, Walkout._gesture(ep, 0.70, 0.78, 0.90, 0.98), clock, r.boxing)
+	else:
+		var gone := FightStage2D.CORNER_X - absf(r.px)
+		var k := (p - MEET[0]) / (MEET[1] - MEET[0])
+		var way := RingEntry._walk(r, u, entry, gone, maxf(1.0 - smoothstep(0.0, 0.12, k), smoothstep(0.84, 1.0, k)), clock)
+		way = Cena3D.rebase(way, Transform3D(Basis.IDENTITY, Vector3(r.px, 0, 0)), Transform3D.IDENTITY)
+		out = Cena3D.step(warm, way, k / 0.16, u)
+		# De olho no outro desde o primeiro passo.
+		out.look = Cena3D._turn(out.look, Vector3(r.dir, -0.04, 0), 0.75 * smoothstep(0.1, 0.5, k))
+	return {"walk": out, "acts": {"na": 0.0, "fa": 0.0}}
+
+
 func _stage_cast() -> void:
 	for fig: Dictionary in _cast.values():
 		fig.root.visible = false
@@ -2866,15 +2931,19 @@ func _stage_cast() -> void:
 		_tie.clear()
 	var contacts := _pair_targets() if paired else []
 	var first := StrikeContact.prepare(contacts)
+	var staged := false
 	for slot in _figs.size():
 		var i := 1-slot if first == 1 else slot
 		var fig: Dictionary = _figs[i]
 		fig.root.visible = not brain._loc_on()
-		_pose_fighter(fig,0.0,contacts[i] if paired else {})
+		var show := _present(i) if live else {}
+		fig.staged = not show.is_empty()
+		staged = staged or fig.staged
+		_pose_fighter(fig,0.0,show if fig.staged else (contacts[i] if paired else {}))
 	# Primeiro a pose de cada um fica inteira (sem salto, sem osso esticado, sem junta ao contrário); depois os dois
 	# corpos se afastam onde um entrou no outro, já com os ossos do tamanho certo.
 	_steady_bodies(corner)
-	if paired and apart:
+	if paired and apart and not staged:
 		_part_bodies()
 	_contact_light(paired)
 	if not live:
@@ -2895,7 +2964,7 @@ func _stage_cast() -> void:
 		var swing: Dictionary = _figs[i].get("swing", {})
 		brain.capture_tape[i].append(swing.left if bool(swing.get("kept", false)) else PackedVector3Array())
 		brain.capture_tape[i].append(_inertia.slump[i])
-		brain.capture_tape[i].append(Apart.tape(_figs[i]) if paired and apart else PackedVector3Array())
+		brain.capture_tape[i].append(Apart.tape(_figs[i]) if paired and apart and not staged else PackedVector3Array())
 		brain.capture_tape[i].append(Steady.tape(_figs[i]))
 	brain.finish_capture()
 	var intro := brain._intro_p()
@@ -3027,7 +3096,7 @@ func _steady_bodies(corner: bool) -> void:
 	for i in _figs.size():
 		var f: Dictionary = _figs[i]
 		f.locked = locked
-		if bool(f.walking) or not (f.root as Node3D).visible:
+		if bool(f.walking) or bool(f.get("staged", false)) or not (f.root as Node3D).visible:
 			f.erase("steady")
 			f.erase("shown")
 			continue

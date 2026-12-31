@@ -9,10 +9,11 @@ extends RefCounted
 const Capture := preload("res://scripts/ui/fight2d/capture_layer.gd")
 const Gait := preload("res://scripts/ui/fight2d/gait_3d.gd")
 
-## Segundos de cada trecho: chegar à escada, subir, passar, ir ao centro, saudar e ir para o canto.
+## Segundos de cada trecho: aquecer diante da equipe, chegar à escada, subir, passar, ir ao centro, saudar e ir para o canto.
 ## Passo de gente: do ponto da revista ao pé da escada são dois metros, do portão ao canto azul mais de três.
-const APPROACH := 2.4
-const CLIMB := 3.4
+const WARM := 4.2
+const APPROACH := 2.6
+const CLIMB := 4.0
 const PASS_ROPES := 2.6
 const PASS_GATE := 1.4
 const CENTRE := 2.4
@@ -32,12 +33,12 @@ const CORNER_X := 11.0
 
 ## Duração da chegada de um atleta.
 static func total(ropes: bool) -> float:
-	return APPROACH + CLIMB + (PASS_ROPES if ropes else PASS_GATE) + CENTRE + SALUTE + CORNER
+	return WARM + APPROACH + CLIMB + (PASS_ROPES if ropes else PASS_GATE) + CENTRE + SALUTE + CORNER
 
 
 ## Início de cada trecho, na ordem: subida, passagem, centro, saudação, canto e fim.
 static func marks(ropes: bool) -> Array:
-	var t := [APPROACH]
+	var t := [WARM + APPROACH]
 	for d: float in [CLIMB, PASS_ROPES if ropes else PASS_GATE, CENTRE, SALUTE, CORNER]:
 		t.append(float(t[-1]) + d)
 	return t
@@ -74,21 +75,31 @@ static func solve(r: Rig2D, u: float, entry: String, ropes: bool, who: int, at: 
 	var sole := 0.12 * u
 	var floor_y := float(s.ground)
 	var foot_x := -float(s.foot)
-	var out := {"part": "escada", "inside": 0.0, "turn": 0.0}
+	var gone := pace * Walkout.stride_time(Walkout.WALK_S)
+	var out := {"part": "aquece", "inside": 0.0, "turn": 0.0}
+	if at < WARM:
+		# Diante da equipe, já sem a camisa: solta o corpo do jeito dele.
+		out.root = Transform3D(Basis.IDENTITY, Vector3(stop_x, floor_y, 0))
+		out.walk = _warm(r, u, entry, gone, at)
+		return out
 	if at < float(m[0]):
 		# Do ponto da revista até o pé da escada, na passada dele.
-		var k := at / APPROACH
-		var x := lerpf(stop_x, foot_x, smoothstep(0.0, 1.0, k))
-		out.walk = _walk(r, u, entry, pace * Walkout.stride_time(Walkout.WALK_S) + x - stop_x, 1.0 - smoothstep(0.0, 0.3, k) * (1.0 - smoothstep(0.72, 1.0, k)), at)
+		out.part = "escada"
+		var k := (at - WARM) / APPROACH
+		var x := lerpf(stop_x, foot_x, _ease(k, 0.16))
+		out.walk = _walk(r, u, entry, gone + x - stop_x, _still(k, 0.12, 0.84), at)
 		out.root = Transform3D(Basis.IDENTITY, Vector3(x, floor_y, 0))
+		if k < 0.16:
+			var was := Transform3D(Basis.IDENTITY, Vector3(stop_x, floor_y, 0))
+			out.walk = Cena3D.step(Cena3D.rebase(_warm(r, u, entry, gone, WARM), was, out.root), out.walk, k / 0.16, u)
 		return out
 	if at < float(m[1]):
+		out.part = "escada"
 		var k := (at - float(m[0])) / CLIMB
-		out.walk = _climb(r, u, leg, sole, k, s)
-		# Emenda com o último passo no piso: a bacia segue de onde parou e a diferença some no primeiro degrau.
-		var stood := _walk(r, u, entry, pace * Walkout.stride_time(Walkout.WALK_S) + foot_x - stop_x, 1.0, float(m[0]))
-		var seam: Vector3 = (stood.hip as Vector3) - (_climb(r, u, leg, sole, 0.0, s).hip as Vector3)
-		out.root = Transform3D(Basis.IDENTITY, Vector3(foot_x, floor_y, 0) + seam * (1.0 - smoothstep(0.0, 0.14, k)))
+		out.root = Transform3D(Basis.IDENTITY, Vector3(foot_x, floor_y, 0))
+		out.walk = _climb(r, u, k, s)
+		if k < 0.10:
+			out.walk = Cena3D.step(_walk(r, u, entry, gone + foot_x - stop_x, 1.0, at), out.walk, k / 0.10, u)
 		return out
 	var gate_x := -float(s.barrier)
 	if at < float(m[2]):
@@ -97,71 +108,111 @@ static func solve(r: Rig2D, u: float, entry: String, ropes: bool, who: int, at: 
 		out.inside = smoothstep(0.35, 0.9, k)
 		var rope := float(s.edge) - float(s.barrier) - 0.75
 		var base := Vector3(-float(s.edge) + 0.75, 0.03 if ropes else 0.0, 0)
-		var top: Vector3 = Vector3(foot_x, floor_y, 0) + (_climb(r, u, leg, sole, 1.0, s).hip as Vector3)
+		var stairs := Transform3D(Basis.IDENTITY, Vector3(foot_x, floor_y, 0))
 		if ropes:
 			# Dois passos pelo avental até a corda, parado diante dela, e então por entre a segunda e a terceira.
 			var ka := 0.34
 			if k < ka:
 				var kk := k / ka
 				var x := lerpf(0.1, rope - 0.9, smoothstep(0.0, 1.0, kk))
-				out.walk = _walk(r, u, "equipe", x, maxf(smoothstep(0.66, 1.0, kk), 1.0 - smoothstep(0.0, 0.22, kk)), at)
-				var first: Vector3 = base + Vector3(0.1, 0, 0) + (_walk(r, u, "equipe", 0.1, 1.0, float(m[1])).hip as Vector3)
-				out.root = Transform3D(Basis.IDENTITY, base + Vector3(x, 0, 0) + (top - first) * (1.0 - smoothstep(0.0, 0.5, kk)))
+				out.walk = _walk(r, u, entry, x, maxf(smoothstep(0.66, 1.0, kk), 1.0 - smoothstep(0.0, 0.22, kk)), at)
+				out.root = Transform3D(Basis.IDENTITY, base + Vector3(x, 0, 0))
+				out.walk = Cena3D.step(Cena3D.rebase(_climb(r, u, 1.0, s), stairs, out.root), out.walk, kk / 0.45, u)
 			else:
 				var kd := (k - ka) / (1.0 - ka)
 				out.walk = _duck(r, u, leg, sole, kd, rope)
-				var stood: Vector3 = Vector3(rope - 0.9, 0, 0) + (_walk(r, u, "equipe", rope - 0.9, 1.0, at).hip as Vector3)
-				var seam: Vector3 = stood - (_duck(r, u, leg, sole, 0.0, rope).hip as Vector3)
-				out.root = Transform3D(Basis.IDENTITY, base + seam * (1.0 - smoothstep(0.0, 0.25, kd)))
+				out.root = Transform3D(Basis.IDENTITY, base)
+				if kd < 0.14:
+					var was := Transform3D(Basis.IDENTITY, base + Vector3(rope - 0.9, 0, 0))
+					out.walk = Cena3D.step(Cena3D.rebase(_walk(r, u, entry, rope - 0.9, 1.0, at), was, out.root), out.walk, kd / 0.14, u)
 			out.inside = smoothstep(0.5, 0.92, k)
 		else:
 			var x := lerpf(-float(s.edge) + 0.75, gate_x + 2.6, k)
-			out.walk = _walk(r, u, "equipe", x + float(s.edge), 0.0, at)
-			var first: Vector3 = base + (_walk(r, u, "equipe", 0.75, 0.0, float(m[1])).hip as Vector3)
-			out.root = Transform3D(Basis.IDENTITY, Vector3(x, 0.0, 0) + (top - first) * (1.0 - smoothstep(0.0, 0.24, k)))
+			out.walk = _walk(r, u, entry, x + float(s.edge), 0.0, at)
+			out.root = Transform3D(Basis.IDENTITY, Vector3(x, 0.0, 0))
+			if k < 0.34:
+				out.walk = Cena3D.step(Cena3D.rebase(_climb(r, u, 1.0, s), stairs, out.root), out.walk, k / 0.34, u)
 		return out
 	out.inside = 1.0
 	var in_x := gate_x + (3.1 if ropes else 2.6)
 	var mark_x := float(SALUTE_X[who])
+	# Do portão para dentro a passada continua de onde vinha.
+	var from := in_x if ropes else -float(s.edge)
 	if at < float(m[3]):
-		# Anda (ou trota) até o ponto da saudação.
+		# Anda até o ponto da saudação.
 		out.part = "centro"
 		var k := (at - float(m[2])) / CENTRE
 		# O vermelho para mais perto da entrada: chega antes e já ergue o braço.
 		var reach := 0.72 if who == 0 else 1.0
-		var x := lerpf(in_x, mark_x, smoothstep(0.0, reach, k))
+		var x := lerpf(in_x, mark_x, _glide(minf(k / reach, 1.0)) if not ropes else smoothstep(0.0, reach, k))
 		var still := smoothstep(reach - 0.22, reach, k)
-		out.walk = _walk(r, u, "equipe", x - in_x, maxf(still, 1.0 - smoothstep(0.0, 0.16, k)), at)
+		out.walk = _walk(r, u, entry, x - from, maxf(still, (1.0 - smoothstep(0.0, 0.16, k)) if ropes else 0.0), at)
 		_arms(out.walk, r, entry, smoothstep(reach - 0.45, reach, k), at, r.boxing)
 		out.root = Transform3D(Basis.IDENTITY, Vector3(x, 0.0, 0))
+		if ropes and k < 0.2:
+			var was := Transform3D(Basis.IDENTITY, Vector3(-float(s.edge) + 0.75, 0.03, 0))
+			var rope := float(s.edge) - float(s.barrier) - 0.75
+			out.walk = Cena3D.step(Cena3D.rebase(_duck(r, u, leg, sole, 1.0, rope), was, out.root), out.walk, k / 0.2, u)
 		return out
 	if at < float(m[4]):
 		# Parado, de braço erguido para a casa: a câmera é que dá a volta nele.
 		out.part = "saudacao"
 		var k := (at - float(m[3])) / SALUTE
-		out.walk = _walk(r, u, "equipe", mark_x - in_x, 1.0, at)
+		out.walk = _walk(r, u, entry, mark_x - from, 1.0, at)
 		_arms(out.walk, r, entry, 1.0 - smoothstep(0.82, 1.0, k), at, r.boxing)
-		_sway(out.walk, u, at, k)
 		out.root = Transform3D(Basis.IDENTITY, Vector3(mark_x, 0.0, 0))
 		return out
 	out.part = "canto"
 	var k := clampf((at - float(m[4])) / CORNER, 0.0, 1.0)
 	var end_x := -CORNER_X if who == 0 else CORNER_X
 	# O azul atravessa o ringue inteiro; o vermelho só recua alguns passos.
-	var span := 0.42 if who == 0 else 0.82
-	var go := smoothstep(0.0, span, k)
-	var x := lerpf(mark_x, end_x, go)
-	# O vermelho recua de frente para o centro; o azul atravessa e vira no canto.
-	var moved := (mark_x - in_x) + (x - mark_x)
-	out.walk = _walk(r, u, "equipe", moved, maxf(smoothstep(span - 0.14, span + 0.04, k), 1.0 - smoothstep(0.0, 0.10, k)), at)
-	var yaw := 0.0
-	if who == 1:
-		yaw = PI * smoothstep(0.76, 1.0, k)
-		if k > 0.76 and k < 1.0:
-			_shuffle(out.walk, u, sole, (k - 0.76) / 0.24)
-	out.turn = yaw
-	out.root = Transform3D(Basis(Vector3.UP, yaw), Vector3(x, 0.0, 0))
+	var span := 0.42 if who == 0 else 0.80
+	var x := lerpf(mark_x, end_x, smoothstep(0.0, span, k))
+	out.walk = _walk(r, u, entry, x - from, maxf(smoothstep(span - 0.10, span, k), 1.0 - smoothstep(0.0, 0.08, k)), at)
+	out.root = Transform3D(Basis.IDENTITY, Vector3(x, 0.0, 0))
+	# No canto ele não para: vira para o centro andando e segue aquecendo, com a sombra dele.
+	var there := (at - float(m[4])) - span * CORNER
+	if there > 0.0:
+		var yaw := PI if who == 1 else 0.0
+		var home := Transform3D(Basis(Vector3.UP, yaw), Vector3(end_x, 0.0, 0))
+		var busy := Cena3D.warm(r, u, entry, there, true)
+		var w := clampf(there / (0.72 if who == 1 else 0.5), 0.0, 1.0)
+		if w < 1.0 and who == 1:
+			# A meia-volta gira a raiz junto, para o corpo não passar por dentro dele mesmo.
+			var spin := Transform3D(Basis(Vector3.UP, yaw * smoothstep(0.0, 1.0, w)), Vector3(end_x, 0.0, 0))
+			out.walk = Cena3D.step(out.walk, busy, w, u)
+			out.root = spin
+		else:
+			out.walk = Cena3D.step(Cena3D.rebase(out.walk, out.root, home), busy, w, u)
+			out.root = home
+		out.turn = yaw * w
 	return out
+
+
+## Aquecendo: da parada no corredor para o trecho gravado, com os pés andando de um para o outro.
+static func _warm(r: Rig2D, u: float, entry: String, gone: float, at: float) -> Dictionary:
+	var busy := Cena3D.warm(r, u, entry, at, false)
+	return Cena3D.step(_walk(r, u, entry, gone, 1.0, at), busy, at / 0.6, u)
+
+
+## Arranca, anda em passo constante e freia: `edge` é a fração do trecho gasta em cada ponta.
+static func _ease(k: float, edge: float) -> float:
+	var v := 1.0 / (1.0 - edge)
+	if k < edge:
+		return v * k * k * 0.5 / edge
+	if k > 1.0 - edge:
+		return 1.0 - v * (1.0 - k) * (1.0 - k) * 0.5 / edge
+	return v * (k - edge * 0.5)
+
+
+## Já vem andando e só freia no fim.
+static func _glide(k: float) -> float:
+	var d := maxf(0.0, k - 0.5)
+	return (minf(k, 0.5) + d - d * d) / 0.75 if k < 1.0 else 1.0
+
+
+static func _still(k: float, start: float, stop: float) -> float:
+	return maxf(1.0 - smoothstep(0.0, start, k), smoothstep(stop, 1.0, k))
 
 
 ## A passada gravada em `moved` unidades, parando quando `still` vai a 1. O `Gait.solve` só sabe frear no fim do
@@ -171,70 +222,16 @@ static func _walk(r: Rig2D, u: float, entry: String, moved: float, still: float,
 	if still <= 0.0:
 		return go
 	var rest := Gait.solve(r, u, entry, moved, 0.0, 0.0, 1.0, 0.0, 100.0 + clock)
-	return rest if still >= 1.0 else _mix(go, rest, still)
+	return Cena3D.step(go, rest, still, u)
 
 
-static func _mix(a: Dictionary, b: Dictionary, w: float) -> Dictionary:
-	var out := {"hip": (a.hip as Vector3).lerp(b.hip, w), "spine": (a.spine as Vector3).lerp(b.spine, w).normalized(),
-		"chest": (a.chest as Basis).orthonormalized().slerp((b.chest as Basis).orthonormalized(), w),
-		"pelvis": (a.pelvis as Basis).orthonormalized().slerp((b.pelvis as Basis).orthonormalized(), w),
-		"look": (a.look as Vector3).lerp(b.look, w).normalized(), "crown": (a.crown as Vector3).lerp(b.crown, w).normalized()}
-	for key: String in ["nl", "fl"]:
-		var p: Array = a[key]
-		var q: Array = b[key]
-		out[key] = [(p[0] as Vector3).lerp(q[0], w).normalized(), (p[1] as Vector3).lerp(q[1], w), (p[2] as Vector3).lerp(q[2], w)]
-	for key: String in ["na", "fa"]:
-		var p: Array = a[key]
-		var q: Array = b[key]
-		out[key] = [(p[0] as Vector3).lerp(q[0], w).normalized(), (p[1] as Vector3).lerp(q[1], w).normalized()]
-	return out
-
-
-## Sobe os cinco degraus, um pé de cada vez. `k` vai de 0 a 1; a raiz fica no pé da escada.
-static func _climb(r: Rig2D, u: float, leg: float, sole: float, k: float, s: Dictionary) -> Dictionary:
+## A subida gravada nos degraus da casa. `k` vai de 0 a 1; a raiz fica no pé da escada.
+static func _climb(r: Rig2D, u: float, k: float, s: Dictionary) -> Dictionary:
 	var base := tread(s, 0)
 	var spots: Array[Vector3] = []
 	for i in TREADS + 2:
 		spots.append(tread(s, i) - base)
-	# Sete apoios: os cinco degraus, a plataforma e o pé de trás que chega junto.
-	var steps := float(TREADS + 2)
-	var p := clampf(k, 0.0, 1.0) * steps
-	var n := mini(int(p), TREADS + 1)
-	var f := p - float(n)
-	# Pé que apoia agora (pisou no apoio n) e pé que voa do apoio n-1 para o n+1.
-	var lands := func(i: int) -> Vector3:
-		return spots[clampi(i, 0, TREADS + 1)] if i <= TREADS + 1 else spots[TREADS + 1] + Vector3(0.15 * u, 0, 0)
-	var support: Vector3 = lands.call(n)
-	var from: Vector3 = lands.call(n - 1)
-	var to: Vector3 = lands.call(n + 1)
-	if n >= TREADS + 1:
-		to = support + Vector3(0.1 * u, 0, 0)
-	# O pé de trás empurra, sai do degrau de calcanhar erguido, sobe mais que avança e pousa dois apoios adiante.
-	var lift := sin(PI * smoothstep(0.10, 0.94, f)) * 0.42 * u
-	var swing := Vector3(lerpf(from.x, to.x, smoothstep(0.20, 0.95, f)), lerpf(from.y, to.y, smoothstep(0.08, 0.80, f)) + lift, 0)
-	var prev: Vector3 = lands.call(n - 1) if n > 0 else support
-	# O corpo avança sem parar em cada degrau: antes a bacia freava a cada apoio e a subida saía aos trancos.
-	var along := lerpf(f, smoothstep(0.0, 1.0, f), 0.35)
-	# O pé direito (perto) pisa nos apoios ímpares e o peso passa para o lado de quem apoia.
-	var near_support := n % 2 == 1
-	var part := smoothstep(0.0, 0.10, k) * (1.0 - smoothstep(0.90, 1.0, k))
-	var weight := (1.0 if near_support else -1.0) * lerpf(-1.0, 1.0, smoothstep(0.0, 0.55, f)) * part
-	var hip := Vector3(lerpf(prev.x, support.x, along) + 0.22 * u, lerpf(prev.y, support.y, smoothstep(0.0, 0.92, f)) + sole + leg * (0.955 - 0.02 * sin(PI * f)), weight * 0.13 * u)
-	var lean := 0.17 * smoothstep(0.0, 0.10, k) * (1.0 - smoothstep(0.86, 1.0, k))
-	var out := _frame(hip, lean, -0.09 * weight, -0.06 + 0.10 * part)
-	for near: bool in [true, false]:
-		var flank := 1.0 if near else -1.0
-		var mine := near == near_support
-		var at := (support if mine else swing) + Vector3(0, sole, flank * 0.40 * u)
-		# Calcanhar solto na saída, ponta erguida no meio do voo e o pé inteiro no degrau ao pousar.
-		var pitch := -0.16 if mine else -0.16 - 0.75 * sin(PI * smoothstep(0.0, 0.42, f)) + 0.22 * sin(PI * smoothstep(0.45, 1.0, f))
-		var tip := Vector3(0.95, pitch, flank * 0.14).normalized()
-		out["nl" if near else "fl"] = [Vector3(0.66, -0.74, flank * 0.07).normalized(), at, at + tip * 0.55 * u]
-		# O braço vai à frente com a perna do outro lado, sem parar no meio do degrau; com luva, o cotovelo fecha.
-		var reach := (-1.0 if mine else 1.0) * cos(PI * f) * 0.36 * part
-		var bend := 0.62 if r.boxing else 0.40
-		out["na" if near else "fa"] = [Vector3(reach, -1.0, flank * 0.20).normalized(), Vector3(reach * 1.1 + bend, -0.92, -flank * 0.03).normalized()]
-	return out
+	return Cena3D.climb(r, u, k, spots)
 
 
 ## Passa entre a segunda e a terceira corda. `k` vai de 0 a 1; a raiz fica na beira da plataforma e as cordas
@@ -317,22 +314,3 @@ static func _arms(walk: Dictionary, r: Rig2D, entry: String, w: float, clock: fl
 	# O queixo sobe com os braços.
 	walk.look = ((walk.look as Vector3) + Vector3(0, 0.22 * w, 0)).normalized()
 	walk.spine = ((walk.spine as Vector3) + Vector3(-0.05 * w, 0, 0)).normalized()
-
-
-## Parado na saudação ele não vira estátua: o peso troca de perna devagar.
-static func _sway(walk: Dictionary, u: float, clock: float, k: float) -> void:
-	var s := sin(clock * 2.1)
-	walk.hip = (walk.hip as Vector3) + Vector3(0, -absf(s) * 0.03 * u, s * 0.10 * u)
-	walk.look = (Basis(Vector3.UP, 0.42 * sin(clock * 1.3 + 0.6)) * (walk.look as Vector3)).normalized()
-
-
-## Meia-volta no canto: dois passos curtos no lugar enquanto a raiz gira.
-static func _shuffle(walk: Dictionary, u: float, sole: float, k: float) -> void:
-	for near: bool in [true, false]:
-		var p := clampf(k * 2.0 - (0.0 if near else 1.0), 0.0, 1.0)
-		var step: Array = walk["nl" if near else "fl"]
-		var at := step[1] as Vector3
-		var up := sin(PI * p) * 0.30 * u
-		step[1] = at + Vector3(0, up, 0)
-		step[2] = (step[2] as Vector3) + Vector3(0, up * 0.6, 0)
-	walk.hip = (walk.hip as Vector3) - Vector3(0, sin(PI * k) * 0.04 * u, 0)

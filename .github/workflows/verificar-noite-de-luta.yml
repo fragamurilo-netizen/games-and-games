@@ -343,6 +343,8 @@ jobs:
           bash tools/ci_run.sh corpo-3d res://tools/corpo_medidas_probe.gd
           bash tools/ci_run.sh rosto-3d res://tools/rosto_medidas_probe.gd
           bash tools/ci_run.sh entradas res://tools/ringside_probe.gd
+          bash tools/ci_run.sh arbitro-passos res://tools/arbitro_passos_probe.gd
+          bash tools/ci_run.sh entrada-passos res://tools/entrada_passos_probe.gd
           bash tools/ci_run.sh parada-e-grade res://tools/parada_probe.gd
       - name: Editor de carreira, finanças, comissão e marcas
         run: |

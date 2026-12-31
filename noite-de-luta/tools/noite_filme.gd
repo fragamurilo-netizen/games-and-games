@@ -192,7 +192,14 @@ func _initialize() -> void:
 			print("%6.2f %s p=%.2f anda=%s segura=%s" % [real, act.get("type", "-"), float(act.get("p", 0.0)), st._walk_on(), st.holding()])
 		if sound_only or real < from or tick % every != 0:
 			continue
-		if _has("olho") or _arg("olho", "") != "":
+		if _arg("segue", "") != "":
+			# `--segue=x,y,z,lente` anda junto de quem entra (ou do canto 0/1 com um quinto número), a essa distância.
+			var off := _arg("segue", "").split_floats(",")
+			var star: int = int(off[4]) if off.size() > 4 else st._wk.who()
+			var root3: Vector3 = view._figs[star].root.transform * (view._figs[star].at.hip as Vector3 if view._figs[star].has("at") else Vector3(0, 4, 0))
+			view._cam.look_at_from_position(root3 + Vector3(off[0], off[1], off[2]), root3)
+			view._cam.fov = off[3]
+		elif _has("olho") or _arg("olho", "") != "":
 			# `--olho=x,y,z,ax,ay,az,lente` olha a cena de um ponto fixo: é como se confere uma passada de lado.
 			var eye := _arg("olho", "").split_floats(",")
 			view._cam.look_at_from_position(Vector3(eye[0], eye[1], eye[2]), Vector3(eye[3], eye[4], eye[5]))

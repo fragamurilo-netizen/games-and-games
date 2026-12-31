@@ -17,7 +17,9 @@ func _check(ok: bool, text: String) -> void:
 func _init() -> void:
 	# Nome, para onde anda, para onde olha no começo e no fim, distância e velocidade (U/s).
 	for row: Array in [["frente", Vector3(0, 0, 1), -PI * 0.5, -PI * 0.5, 7.3, 4.6], ["costas", Vector3(0, 0, -1), -PI * 0.5, -PI * 0.5, 7.3, 4.2],
-			["lado", Vector3(1, 0, 0), -PI * 0.5, -PI * 0.5, 6.0, 5.0], ["giro", Vector3.ZERO, 0.0, -PI, 0.0, 0.0], ["ligeiro", Vector3(1, 0, 0), 0.0, 0.0, 14.0, 7.5]]:
+			["lado", Vector3(1, 0, 0), -PI * 0.5, -PI * 0.5, 6.0, 5.0], ["giro", Vector3.ZERO, 0.0, -PI, 0.0, 0.0], ["ligeiro", Vector3(1, 0, 0), 0.0, 0.0, 14.0, 7.5],
+			["lado esquerdo", Vector3(-1, 0, 0), -PI * 0.5, -PI * 0.5, 6.0, 5.0], ["lado virando", Vector3(1, 0, 0), -PI * 0.75, -PI * 0.25, 6.0, 4.0], ["meia-volta", Vector3(0, 0, 1), -PI * 0.5, PI * 0.5, 3.0, 3.0],
+			["em volta da luta", Vector3(1, 0, 0), -PI * 0.2, -PI * 0.8, 9.0, 4.6]]:
 		for hz: float in [30.0, 60.0]:
 			var steps := RefSteps.new()
 			var body := Vector3.ZERO
@@ -27,6 +29,8 @@ func _init() -> void:
 			var slip := 0.0
 			var reach := 0.0
 			var both := false
+			var crossed := 0.0
+			var tight := 9.0
 			steps.walk(body, float(row[2]), 1.0, 0.0)
 			for k in int(5.0 * hz):
 				var dt := 1.0 / hz
@@ -44,9 +48,15 @@ func _init() -> void:
 					if held[n] and not air:
 						slip = maxf(slip, before[n].distance_to(steps.spot[n]))
 					reach = maxf(reach, body.distance_to(steps.spot[n]))
+				# Perna na frente da outra, no eixo do corpo: só pode ser passagem rápida de quem gira.
+				var apart := steps.split(steps.pelvis, 1.0)
+				tight = minf(tight, apart)
+				if apart < 0.12:
+					crossed += dt
 				both = both or (was[0] and was[1])
 			var tag := "%s a %d Hz" % [row[0], int(hz)]
-			print("%s: %d passos, alcance %.2f" % [tag, strides, reach])
+			print("%s: %d passos, alcance %.2f, abertura mínima %.2f, cruzado por %.2f s" % [tag, strides, reach, tight, crossed])
+			_check(crossed <= 0.0, "%s: pernas cruzadas por %.2f s" % [tag, crossed])
 			_check(slip < 0.0001, "%s: pé apoiado escorregou %.3f" % [tag, slip])
 			_check(not both, "%s: dois pés no ar" % tag)
 			_check(strides >= (4 if float(row[4]) > 0.0 else 2), "%s: só %d passos" % [tag, strides])

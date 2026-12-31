@@ -299,8 +299,15 @@ static func field(c: Dictionary, t: float, from: int) -> Vector3:
 
 static func advance(c: Dictionary, t: float) -> float:
 	var n := int(c.n)
-	var a := mini(int(fposmod(t, float(n))), n - 1)
-	return float(_raw.decode_s16(_from + (int(c.at) + a) * _wide * 2 + (_wide - 1) * 2)) * _scale
+	t = fposmod(t, float(n))
+	var a := mini(int(t), n - 1)
+	var here := float(_raw.decode_s16(_from + (int(c.at) + a) * _wide * 2 + (_wide - 1) * 2)) * _scale
+	# Entre dois quadros a bacia avança junto com o resto do corpo; o último emenda na passada seguinte.
+	var b := (a + 1) % n
+	var next := float(_raw.decode_s16(_from + (int(c.at) + b) * _wide * 2 + (_wide - 1) * 2)) * _scale
+	if b == 0:
+		next += float(c.get("stride", 0.0))
+	return lerpf(here, next, t - a)
 
 
 static func mix(a: PackedVector3Array, b: PackedVector3Array, w: float) -> PackedVector3Array:

@@ -417,18 +417,18 @@ func dress(who: int, data: Dictionary) -> void:
 
 
 ## Onde está o quadril de quem entra, sem o balanço do passo.
-func track(lt: float, pace: float, entry: String = "") -> float:
+func track(lt: float, pace: float, _entry: String = "") -> float:
 	var n := 0
 	for k in CUTS.size():
 		if lt >= float(CUTS[k]) and not AppSettings.reduce_motion:
 			n = k
-	return begin + _skip * float(JUMP[n] if not AppSettings.reduce_motion else 1.0) + pace * Walkout.stride_time(lt, entry)
+	return begin + _skip * float(JUMP[n] if not AppSettings.reduce_motion else 1.0) + pace * Walkout.stride_time(lt)
 
 
 ## Luzes, telão e fumaça do instante. `beat` vai de 0 a 1 na batida da música.
 func frame(lt: float, pace: float, beat: float, cue: Vector2, champion: bool, entry: String = "") -> void:
 	_x = track(lt, pace, entry)
-	_jog = Walkout.Run.drive(entry) > 0.0
+	_jog = false
 	var still := AppSettings.reduce_motion
 	var clock := 0.0 if still else lt
 	if still:
