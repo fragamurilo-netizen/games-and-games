@@ -5813,5 +5813,9 @@
 	"Chance": "Chance",
 	"Recusar a proposta?": "Angebot ablehnen?",
 	"%s vs %s sai da mesa e não volta.": "%s vs %s ist dann endgültig vom Tisch.",
-	"Recusar todas as propostas?": "Alle Angebote ablehnen?"
+	"Recusar todas as propostas?": "Alle Angebote ablehnen?",
+	"Pay-per-view da organização": "Pay-per-view bleibt bei der Liga",
+	"Pay-per-view no contrato": "Pay-per-view im Vertrag",
+	"Bônus +%d%% acima de %d de hype": "Bonus +%d%% über %d Hype",
+	"Meta: %s": "Ziel: %s"
 }

@@ -17444,5 +17444,9 @@
 	"Chance": "Odds",
 	"Recusar a proposta?": "Turn down the offer?",
 	"%s vs %s sai da mesa e não volta.": "%s vs %s leaves the table for good.",
-	"Recusar todas as propostas?": "Turn down all offers?"
+	"Recusar todas as propostas?": "Turn down all offers?",
+	"Pay-per-view da organização": "Pay-per-view stays with the league",
+	"Pay-per-view no contrato": "Pay-per-view in the deal",
+	"Bônus +%d%% acima de %d de hype": "Bonus +%d%% above %d hype",
+	"Meta: %s": "Target: %s"
 }

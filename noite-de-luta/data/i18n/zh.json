@@ -5807,5 +5807,9 @@
 	"Chance": "胜率",
 	"Recusar a proposta?": "拒绝这份邀约？",
 	"%s vs %s sai da mesa e não volta.": "%s vs %s 将被撤下，不会再来。",
-	"Recusar todas as propostas?": "拒绝全部邀约？"
+	"Recusar todas as propostas?": "拒绝全部邀约？",
+	"Pay-per-view da organização": "付费点播归组织",
+	"Pay-per-view no contrato": "付费点播含在合同内",
+	"Bônus +%d%% acima de %d de hype": "奖金 +%d%%（热度超过 %d）",
+	"Meta: %s": "目标：%s"
 }

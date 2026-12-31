@@ -17498,5 +17498,9 @@
 	"Chance": "Opción",
 	"Recusar a proposta?": "¿Rechazar la propuesta?",
 	"%s vs %s sai da mesa e não volta.": "%s vs %s sale de la mesa y no vuelve.",
-	"Recusar todas as propostas?": "¿Rechazar todas las propuestas?"
+	"Recusar todas as propostas?": "¿Rechazar todas las propuestas?",
+	"Pay-per-view da organização": "Pay-per-view de la organización",
+	"Pay-per-view no contrato": "Pay-per-view en el contrato",
+	"Bônus +%d%% acima de %d de hype": "Bono +%d%% por encima de %d de hype",
+	"Meta: %s": "Meta: %s"
 }

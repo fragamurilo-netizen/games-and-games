@@ -85,7 +85,7 @@ Colunas: **4.26.0** e **4.30.0** dizem o que mudou em cada versão. Linha sem na
 | Replay | `emp_replay` |  |  |
 | Noite de gala | `emp_gala` |  | Metas novas no mesmo desenho |
 | Desafio | `emp_challenge` |  | Abre com aviso em vez de erro quando o alvo some |
-| Caminhos de luta | `emp_offer_set` |  | Idem |
+| Caminhos de luta | `emp_offer_set` |  | Abre com aviso quando o lote some; "Recusar todas" pede confirmação |
 
 ## Presidente
 
@@ -100,7 +100,7 @@ Colunas: **4.26.0** e **4.30.0** dizem o que mudou em cada versão. Linha sem na
 | Marcar luta | `pres_book` |  |  |
 | Noite do evento | `pres_night` |  |  |
 | Sede e ingressos | `pres_venue` |  | Idem |
-| Contrato de TV | `pres_tv` |  |  |
+| Contrato de TV | `pres_tv` |  | Valores e prazo em números grandes; condições em selos |
 | Caixa de entrada | `pres_inbox` |  | Idem |
 | Menu de seções | `pres_secoes` |  |  |
 | Temporada | `pres_season` |  | Idem |
@@ -126,14 +126,13 @@ Colunas: **4.26.0** e **4.30.0** dizem o que mudou em cada versão. Linha sem na
 
 ## Resumo
 
-- 10 telas mudaram na 4.26.0 e 19 na 4.30.0. Em todas valem a abertura nova, o aviso de espera, a cortina antes da luta 3D e o botão travado que explica o motivo.
-- 65 telas foram revistas nas fotos e não mudaram.
+- 10 telas mudaram na 4.26.0 e 20 na 4.30.0. Em todas valem a abertura nova, o aviso de espera, a cortina antes da luta 3D e o botão travado que explica o motivo.
+- 64 telas foram revistas nas fotos e não mudaram.
 
 ## O que falta, em ordem
 
 1. **Início** (empresário, presidente e atleta): é a tela mais usada e está boa; falta só medir os alvos de toque do topo, que seguem pequenos.
 2. **Plano de luta, Evento, Noite do evento**: dependem do que a frente da luta entregar na 4.27.0. Rever depois dela.
-3. **Contrato de TV, Negócios, Projetos, História**: ainda têm muito texto corrido. Mesmo tratamento da Proposta: número grande e selo no lugar de frase.
-4. **Resultados e Buscar talentos no PC**: lista em uma coluna só. Usar `UIKit.list_box`.
-5. **Caminhos de luta**: "Recusar todas" ainda não pede confirmação (o teste `booking_scope_ui_runner` toca nesse botão).
-6. Sem medir: celular de verdade, APK e versão de Windows exportada.
+3. **Negócios, Projetos, História e o resto do Contrato de TV**: ainda têm muito texto corrido. Mesmo tratamento da Proposta: número grande e selo no lugar de frase.
+4. **Resultados e Buscar talentos no PC**: lista em uma coluna só. Em Resultados o título do evento precisa ocupar a linha inteira; em Buscar talentos a largura é a da coluna da lista, não a da tela.
+5. Sem medir: celular de verdade, APK e versão de Windows exportada.
