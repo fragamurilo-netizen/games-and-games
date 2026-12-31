@@ -111,9 +111,12 @@ Passaram antes das últimas mudanças do chão e precisam rodar de novo: contato
 transferencia-boxe, juntas, cadeia-soco, passos, pernas-tremor, corpos-quedas, luta-agarrada, defeitos (11 e 18).
 As demais provas da verificação ainda não rodaram neste ramo.
 
-`posturas_probe` (nova, fora da verificação por enquanto) roda as 28 posturas em sequência. Os limites dela são o pior
-valor medido no M77 (todas) e no M120 (montada e costas), com folga: corpo no corpo 9 cm parado e 13,5 na troca, junta 0,95 rad parado, salto de 37 cm
-por quadro. **São limites frouxos, para travar regressão, não prova de que está bom**: falta baixar e rodar as outras duplas.
+`posturas_probe` (nova, fora da verificação por enquanto) roda as 28 posturas em sequência. Na última rodada, M77 em todas
+e M120 em montada e costas, sobram duas falhas, as duas na troca de costas 1 para costas 2: coxa entra 13,8 cm no peito no
+M120 (limite 13,5) e ombro de quem controla torce 1,22 rad no M77 (limite 0,95). Vêm de desligar `_shoulders` quando
+`_solid.grab >= 0`, que foi o que consertou quase toda a `costas-3d`: falta um meio-termo. **Os limites desta prova são
+frouxos (9 cm parado, salto de 37 cm por quadro), para travar regressão, não prova de que está bom**: falta baixar e
+rodar as outras duplas.
 
 ## Falta, em ordem
 
