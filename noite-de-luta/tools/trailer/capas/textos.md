@@ -1,7 +1,6 @@
 # Cage Pulse: textos finais por rede (versão para busca, 31/12/2026)
 
-Capas em `capas/`. Grupo de testadores, aberto: https://groups.google.com/g/cage-pulse-testers
-O teste na Play Store ainda está em análise do Google, e os textos avisam isso.
+Capas em `capas/`. O beta está aberto, em dois passos: 1) entrar no grupo https://groups.google.com/g/cage-pulse-testers ; 2) com a mesma conta Google, tocar em "Seja um testador" em https://play.google.com/apps/testing/com.cagepulse.mma . O passo 2 não funciona sem o 1.
 
 ## YouTube (inglês)
 
@@ -14,8 +13,10 @@ MMA Manager Game for Android: Run the League & Fight | Cage Pulse Trailer
 Description:
 Cage Pulse is an MMA manager game for Android where you run the league for years and can also step in the cage and play the fights yourself.
 
-👊 Join the testers group: https://groups.google.com/g/cage-pulse-testers
-The beta opens to the group as soon as Google approves the test.
+👊 THE ANDROID BETA IS OPEN AND FREE
+1. Join the testers group: https://groups.google.com/g/cage-pulse-testers
+2. With the same Google account, tap "Become a tester": https://play.google.com/apps/testing/com.cagepulse.mma
+Then install it from the Play Store. Please stay in the test for at least 14 days, it helps us launch.
 
 WHAT YOU CAN DO
 • President career: sign fighters, build fight cards, pick the arena and set ticket prices
@@ -30,7 +31,7 @@ CHAPTERS
 0:12 President career
 0:28 Fights, modes and mods
 
-Coming soon on Android. Free to start, no ads.
+Full release coming soon on Android. Free to start, no ads.
 Made by Game Overdrive Studios. All footage is from the game.
 
 #MMAGame #AndroidGames #IndieGame
@@ -43,7 +44,7 @@ Capa: capa-short-1-en.jpg
 Title: You Run the MMA League for Years 🏆 MMA Manager Game #shorts
 Description:
 She started 2027 ranked #13. Three years later, she's #1. In Cage Pulse, an MMA manager game for Android, you sign fighters, build the cards and watch careers rise and fall.
-Coming soon, free to start. Full trailer on the channel.
+The Android beta is open and free: links in the trailer description.
 #MMAGame #AndroidGames #MMA
 Tags: mma manager game, mma management game, mma career mode, mma game android, sports management game, cage pulse
 
@@ -52,7 +53,7 @@ Capa: capa-short-2-en.jpg
 Title: This MMA Fighting Game Runs on Your Phone 🥊 Android #shorts
 Description:
 Striking, submission battles and knockout replays, all on your phone. This is Cage Pulse, an MMA fighting game for Android with a full league career behind the fights.
-Coming soon, free to start. Full trailer on the channel.
+The Android beta is open and free: links in the trailer description.
 #MMAGame #AndroidGames #FightingGames
 Tags: mma fighting game, mma game android, mobile fighting game, fighting games for android, mma knockout game, cage pulse
 
@@ -61,19 +62,28 @@ Capa: capa-short-3-en.jpg
 Title: 8 Ways to Play One MMA Game on Android (+ Mods) #shorts
 Description:
 Quick fight, fight night, arcade, boxing, careers and more in one MMA game for Android. With mod support, you can also change the names, photos and logos of the whole roster. Which mode would you play first?
-Cage Pulse is coming soon, free to start. Full trailer on the channel.
+The Cage Pulse beta for Android is open and free: links in the trailer description.
 #MMAGame #AndroidGames #Mods
 Tags: mma game android, mma game with mods, boxing game android, arcade fighting game, mma career mode, cage pulse
 
 ## TikTok (português)
 
-1. (capa-short-1-pt.jpg) Jogo de MMA para celular em que você comanda a liga por anos 🏆 Ela começou em 13º e em três anos virou a nº 1. Cage Pulse, em breve para Android, grátis para começar. #MMA #jogosdecelular #jogosandroid #jogodeluta #indiegame
-2. (capa-short-2-pt.jpg) Esse jogo de luta de MMA roda no celular 🥊 Trocação, finalização e nocaute no replay. Cage Pulse, em breve para Android. #MMA #jogodeluta #jogosdecelular #jogosandroid #indiegame
-3. (capa-short-3-pt.jpg) 8 jeitos de jogar um jogo de MMA só: luta rápida, arcade, boxe, carreira... e com mods dá pra mudar nome, foto e escudo. Qual você jogaria primeiro? #MMA #jogosdecelular #jogosandroid #mods #indiegame
+1. (capa-short-1-pt.jpg) Jogo de MMA para celular em que você comanda a liga por anos 🏆 Ela começou em 13º e em três anos virou a nº 1. Cage Pulse, com beta aberto e grátis para Android: links no meu X, @murilopsx. #MMA #jogosdecelular #jogosandroid #jogodeluta #indiegame
+2. (capa-short-2-pt.jpg) Esse jogo de luta de MMA roda no celular 🥊 Trocação, finalização e nocaute no replay. Cage Pulse, com beta aberto e grátis para Android: links no meu X, @murilopsx. #MMA #jogodeluta #jogosdecelular #jogosandroid #indiegame
+3. (capa-short-3-pt.jpg) 8 jeitos de jogar um jogo de MMA só: luta rápida, arcade, boxe, carreira... e com mods dá pra mudar nome, foto e escudo. Qual você jogaria primeiro? Beta aberto para Android: links no meu X, @murilopsx. #MMA #jogosdecelular #jogosandroid #mods #indiegame
 
-## X (português): já publicado
+## X (português)
 
-https://x.com/murilopsx/status/2138419724857794724
+Já publicado: https://x.com/murilopsx/status/2138419724857794724
+
+Resposta no mesmo post:
+
+o beta do Cage Pulse abriu!!! é grátis, só pra Android
+
+1. entra no grupo: https://groups.google.com/g/cage-pulse-testers
+2. com a mesma conta Google, toca em "seja um testador" e instala: https://play.google.com/apps/testing/com.cagepulse.mma
+
+fica no teste por 14 dias que ajuda muito 🙏
 
 ## Reddit (inglês)
 
@@ -91,7 +101,12 @@ The league and the fighters are fictional, but the game supports mods. A mod pac
 
 It'll be a free download with no ads. The first career year is free, and a single purchase unlocks the rest of the career.
 
-We're looking for beta testers. The test is waiting for Google's approval and will open to this group first: https://groups.google.com/g/cage-pulse-testers
+The Android beta is open and free, and we're looking for testers. Google asks us for 12 people who stay in the test for 14 days, so staying opted in helps a lot:
+
+1. Join the testers group: https://groups.google.com/g/cage-pulse-testers
+2. With the same Google account, tap "Become a tester" and install it from the Play Store: https://play.google.com/apps/testing/com.cagepulse.mma
+
+It's still a beta and we haven't tested it on real phones much yet, so if it runs badly on yours, please tell us which phone you have.
 
 What do you miss in the MMA games you've played on your phone?
 
@@ -101,7 +116,10 @@ Title: In our MMA manager game this fighter started ranked #13. Three years late
 
 This is Cage Pulse, an MMA manager game we're making for Android. You run the league: sign fighters, build the cards and live with the results. Nobody stays on top forever, so every few years the rankings look completely different. You can also step in and play the fights.
 
-If you'd like to test it, the beta will open to this group once Google approves it: https://groups.google.com/g/cage-pulse-testers
+The Android beta is open and free. Staying opted in for 14 days helps us launch:
+
+1. Join the testers group: https://groups.google.com/g/cage-pulse-testers
+2. With the same Google account, tap "Become a tester" and install it from the Play Store: https://play.google.com/apps/testing/com.cagepulse.mma
 
 ### r/godot
 Vídeo: cagepulse-short-2-luta-9x16-en.mp4
