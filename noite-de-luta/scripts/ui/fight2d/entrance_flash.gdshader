@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled, blend_add, depth_draw_never, cull_disabled;
+#include "cor_saida.gdshaderinc"
 
 // Uma única malha de halos para os celulares da barreira. O pulso depende
 // da posição e do relógio da entrada, inclusive ao rever um quadro.
@@ -20,4 +21,5 @@ void fragment() {
 	float flare = smoothstep(.89,.988,1.-uv.y) * glow;
 	ALBEDO = vec3(.67,.82,1.);
 	ALPHA = intensity*(glow*glow*glow+.32*flare);
+	COR_SAIDA
 }

@@ -3,7 +3,7 @@
 uniform vec4 blockers[16];
 uniform bool contact_light = false;
 uniform bool hands_only = false;
-uniform vec4 wall_normals;
+uniform vec4 wall_normals : source_color, color_conversion_disabled = vec4(0.);
 uniform float wall_radius = 100.;
 varying float visibility;
 

@@ -59,6 +59,14 @@ const LAMPS_WALK := 1.2
 ## Quanto da luz geral chega às arquibancadas e aos camarotes durante a luta.
 const HOUSE := 0.50
 var _dimmed := -1
+## Imagem avançada do PC (Forward+): ganhos de luz e refletores com sombra. No GL os ganhos valem 1.
+var _adv := ArenaRender.advanced()
+var _pc: ArenaRender
+var _g_key := ArenaRender.KEY if _adv else 1.0
+var _g_rim := ArenaRender.RIM if _adv else 1.0
+var _g_fill := ArenaRender.FILL if _adv else 1.0
+var _g_amb := ArenaRender.AMBIENT if _adv else 1.0
+var _g_lamps := ArenaRender.LAMPS if _adv else 1.0
 var _grade: ShaderMaterial
 ## Quanto da imagem é de transmissão (1) ou limpa de jogo (0), e a exposição da câmera neste instante.
 var _air := -1.0
@@ -138,6 +146,11 @@ func setup(brain_: FightStage2D, org_color: Color = Color("#C8102E"), logo: Stri
 	_vp = SubViewport.new()
 	_vp.msaa_3d = FightQuality.MSAA[_quality.level]
 	_vp.mesh_lod_threshold = FightQuality.MESH_ERROR[_quality.level]
+	ArenaRender.viewport(_vp, _quality.level)
+	if _adv and _quality.level < FightQuality.HIGH:
+		_g_key = ArenaRender.KEY_PLAIN
+		_g_rim = 1.0
+		_g_fill = ArenaRender.FILL_PLAIN
 	_vp.own_world_3d = true
 	_vp.gui_disable_input = true
 	_vp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
@@ -450,13 +463,15 @@ func _dim_house(on: bool) -> void:
 	if _dimmed == int(on):
 		return
 	_dimmed = int(on)
-	_sun.light_energy = (0.16 if _quality.level > FightQuality.PERFORMANCE else 0.6) if on else KEY
-	_rim.light_energy = 0.25 if on else RIM
+	_sun.light_energy = ((0.16 if _quality.level > FightQuality.PERFORMANCE else 0.6) if on else KEY) * _g_key
+	_rim.light_energy = (0.25 if on else RIM) * _g_rim
 	for fill in _fill:
-		fill.light_energy = 0.10 if on else FILL
-	_env.ambient_light_energy = (0.40 if _quality.level > FightQuality.PERFORMANCE else 0.75) if on else AMBIENT
+		fill.light_energy = (0.10 if on else FILL) * _g_fill
+	_env.ambient_light_energy = ((0.40 if _quality.level > FightQuality.PERFORMANCE else 0.75) if on else AMBIENT) * _g_amb
 	for lamp in _lamps:
-		lamp.light_energy = LAMPS_WALK if on else LAMPS
+		lamp.light_energy = (LAMPS_WALK if on else LAMPS) * _g_lamps
+	if _pc != null:
+		_pc.dim(on)
 	_env.fog_enabled = not on and AppSettings.cinema and _quality.level >= FightQuality.BALANCED
 	var gap := WalkSet3D.GAP if on else 0.0
 	var span := Vector2(_bowl.ground + 0.4, _bowl.ground + WalkSet3D.LINTEL)
@@ -487,7 +502,7 @@ func _build_world() -> void:
 	_bowl = ArenaBowl.new(_house, brain.ring)
 	_oct = _bowl.apothem / cos(PI / 8.0)
 	var env := ArenaLight.environment(_quality.level, _house.light, brain._mat_face)
-	env.ambient_light_energy = AMBIENT
+	env.ambient_light_energy = AMBIENT * _g_amb
 	env.adjustment_contrast = 1.05
 	env.adjustment_saturation = 1.10
 	if AppSettings.cinema and _quality.level >= FightQuality.BALANCED:
@@ -501,6 +516,7 @@ func _build_world() -> void:
 		env.fog_density = 0.30
 		env.fog_sky_affect = 0.12
 		env.fog_light_color = Color("#0A0C11").lerp(_house.seats.darkened(0.7), 0.3)
+	ArenaRender.environment(env, _quality.level, AppSettings.cinema)
 	var we := WorldEnvironment.new()
 	we.environment = env
 	_env = env
@@ -510,7 +526,7 @@ func _build_world() -> void:
 	# separa ombro, cabeça e suor do fundo escuro. Azul e forte ele contornava o corpo inteiro.
 	var rim := DirectionalLight3D.new()
 	rim.rotation_degrees = Vector3(-32, -155, 0)
-	rim.light_energy = RIM
+	rim.light_energy = RIM * _g_rim
 	rim.light_color = Color("#F1F4FF")
 	rim.light_cull_mask = 2
 	rim.shadow_enabled = false
@@ -522,16 +538,16 @@ func _build_world() -> void:
 	for yaw: float in [-72.0, 72.0]:
 		var fill := DirectionalLight3D.new()
 		fill.rotation_degrees = Vector3(-24, yaw, 0)
-		fill.light_energy = FILL
+		fill.light_energy = FILL * _g_fill
 		fill.light_color = Color("#F6F7FF")
-		fill.light_specular = 0.38
+		fill.light_specular = 0.38 * (ArenaRender.FILL_SHINE if _adv else 1.0)
 		fill.light_cull_mask = 2
 		fill.shadow_enabled = false
 		_fill.append(fill)
 		_vp.add_child(fill)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = CanvasShadows.KEY_ANGLES
-	sun.light_energy = KEY
+	sun.light_energy = KEY * _g_key
 	sun.light_color = Color("#FFF8EE")
 	sun.light_angular_distance = 2.6
 	sun.shadow_enabled = _quality.level >= FightQuality.BALANCED
@@ -555,6 +571,7 @@ func _build_world() -> void:
 	sun.shadow_bias = 0.03
 	sun.shadow_normal_bias = 1.1
 	_sun = sun
+	ArenaRender.sun(sun, _quality.level)
 	_vp.add_child(sun)
 	# A distância até a grade fica constante para todas as geometrias.
 	var ropes := brain.ring
@@ -658,11 +675,14 @@ func _build_world() -> void:
 		sp.spot_range = 58.0
 		sp.spot_angle = 35.5
 		sp.spot_angle_attenuation = 0.81
-		sp.light_energy = LAMPS
+		sp.light_energy = LAMPS * _g_lamps
 		sp.light_color = Color("#F3F6FF") if k == 0 else Color("#FFF7EC")
 		_lamps.append(sp)
 		_vp.add_child(sp)
 		sp.look_at_from_position(sp.position, Vector3(-4.2+8.4*k, 0.0, 0.0))
+	if _adv and _quality.level >= FightQuality.HIGH:
+		_pc = ArenaRender.new()
+		_pc.build(_vp, _quality.level, _bowl.rig_half * 0.62, _bowl.rig_y - 2.5, _house.light, _sun.basis.z)
 	_cam = Camera3D.new()
 	_cam.fov = 32.0
 	_cam.near = 0.3
@@ -891,6 +911,9 @@ func _shadow() -> Sprite3D:
 	shadow.rotation.x = -PI * 0.5
 	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	shadow.render_priority = 2
+	if _pc != null:
+		# A oclusão de tela já escurece o contato; a mancha fica só como reforço.
+		shadow.modulate = Color(1, 1, 1, 0.45)
 	_building.add_child(shadow)
 	return shadow
 
@@ -921,7 +944,9 @@ func _build_fighter(r: Rig2D) -> Dictionary:
 	f.shadow = _shadow()
 	f.nl_contact = _shadow()
 	f.fl_contact = _shadow()
-	if _quality != null and _quality.level >= FightQuality.BALANCED and not is_ref:
+	# No PC com imagem avançada cada refletor da treliça faz a sombra de verdade: as projeções
+	# desenhadas na lona dobrariam a sombra.
+	if _quality != null and _quality.level >= FightQuality.BALANCED and not is_ref and _pc == null:
 		var pool := CanvasShadows.new()
 		pool.setup(_quality.level >= FightQuality.HIGH)
 		_building.add_child(pool)

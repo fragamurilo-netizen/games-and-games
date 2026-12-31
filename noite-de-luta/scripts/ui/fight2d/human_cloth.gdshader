@@ -1,45 +1,46 @@
 shader_type spatial;
 render_mode cull_disabled;
+#include "cor_saida.gdshaderinc"
 #include "contact_light.gdshaderinc"
 // Roupa da luta 3D: a mesma malha justa vira calção, sunga, top, camisa, calça e bota. CUSTOM0 é
 // [parte (0 tronco, 1 perna, 2 braço, 3 forro), altura, ângulo em volta do eixo, lado].
 // UV do uniforme na luta = X e Z do molde. A cintura usa os dois quadris,
 // por isso seu centro é diferente do eixo das estampas de cada coxa.
-uniform vec4 main_c : source_color = vec4(.05, .05, .06, 1.);
-uniform vec4 trim_c : source_color = vec4(.6, .05, .08, 1.);
-uniform vec4 band_c : source_color = vec4(.05, .05, .06, 1.);
-uniform vec4 thread : source_color = vec4(.9, .9, .9, 1.);
-uniform vec4 top_c : source_color = vec4(.05, .05, .06, 1.);
-uniform vec4 shoe_c : source_color = vec4(.012, .012, .014, 1.);
+uniform vec4 main_c : source_color, color_conversion_disabled = vec4(.05, .05, .06, 1.);
+uniform vec4 trim_c : source_color, color_conversion_disabled = vec4(.6, .05, .08, 1.);
+uniform vec4 band_c : source_color, color_conversion_disabled = vec4(.05, .05, .06, 1.);
+uniform vec4 thread : source_color, color_conversion_disabled = vec4(.9, .9, .9, 1.);
+uniform vec4 top_c : source_color, color_conversion_disabled = vec4(.05, .05, .06, 1.);
+uniform vec4 shoe_c : source_color, color_conversion_disabled = vec4(.012, .012, .014, 1.);
 uniform sampler2D print_map : hint_default_black, filter_linear_mipmap, repeat_disable;
-uniform sampler2D badge : source_color, hint_default_transparent, filter_linear_mipmap, repeat_disable;
-uniform vec4 cut = vec4(.72, .30, .0, -.27); // barra na perna, folga, fenda, alto do cós
-uniform vec4 upper = vec4(0.); // 0 nada, 1 top, 2 camisa; comprimento da manga; folga; abertura
-uniform vec4 fabric = vec4(.6, .3, 1., 0.); // aspereza, brilho, faixa lateral, estampa
+uniform sampler2D badge : hint_default_transparent, filter_linear_mipmap, repeat_disable;
+uniform vec4 cut : source_color, color_conversion_disabled = vec4(.72, .30, .0, -.27); // barra na perna, folga, fenda, alto do cós
+uniform vec4 upper : source_color, color_conversion_disabled = vec4(0.); // 0 nada, 1 top, 2 camisa; comprimento da manga; folga; abertura
+uniform vec4 fabric : source_color, color_conversion_disabled = vec4(.6, .3, 1., 0.); // aspereza, brilho, faixa lateral, estampa
 uniform bool shoes = false;
 uniform bool fight_kit = false;
 uniform bool boxing_kit = false;
-uniform sampler2D emblem : source_color, hint_default_transparent, filter_linear_mipmap, repeat_disable;
-uniform vec4 textile = vec4(1.,.14,1.,1.); // rigidez, lustro, pregas, ar
+uniform sampler2D emblem : hint_default_transparent, filter_linear_mipmap, repeat_disable;
+uniform vec4 textile : source_color, color_conversion_disabled = vec4(1.,.14,1.,1.); // rigidez, lustro, pregas, ar
 uniform int cloth_type = 0;
 uniform bool patch = false;
-uniform vec4 liner : source_color;
+uniform vec4 liner : source_color, color_conversion_disabled;
 uniform float liner_end = 0.;
 uniform bool binding = false;
 uniform int panel = 0;
-uniform vec4 piping : source_color;
+uniform vec4 piping : source_color, color_conversion_disabled;
 uniform bool lettered = false; // camisa da entrada: bandeira e sobrenome nas costas e no peito
 uniform float dm = .44;
-uniform vec4 cloth_a; // encurtamento, viés da barra, bolsa, ondulação
-uniform vec4 cloth_b;
-uniform vec4 strip_a; // distância da frente e das costas, inclinação e prega do meio
-uniform vec4 strip_b;
-uniform vec4 panel_shape; // escala, comprimento, atraso do cós, alça
-uniform vec4 axis_a; // eixo da coxa no esqueleto posado, torção da barra
-uniform vec4 axis_b;
-uniform vec4 top_pull; // eixo do tronco e tração da alça
+uniform vec4 cloth_a : source_color, color_conversion_disabled = vec4(0.); // encurtamento, viés da barra, bolsa, ondulação
+uniform vec4 cloth_b : source_color, color_conversion_disabled = vec4(0.);
+uniform vec4 strip_a : source_color, color_conversion_disabled = vec4(0.); // distância da frente e das costas, inclinação e prega do meio
+uniform vec4 strip_b : source_color, color_conversion_disabled = vec4(0.);
+uniform vec4 panel_shape : source_color, color_conversion_disabled = vec4(0.); // escala, comprimento, atraso do cós, alça
+uniform vec4 axis_a : source_color, color_conversion_disabled = vec4(0.); // eixo da coxa no esqueleto posado, torção da barra
+uniform vec4 axis_b : source_color, color_conversion_disabled = vec4(0.);
+uniform vec4 top_pull : source_color, color_conversion_disabled = vec4(0.); // eixo do tronco e tração da alça
 uniform float band_width = .072;
-uniform vec4 soak = vec4(0.); // sangue que desceu do cós, respingos, peito e semente do atleta
+uniform vec4 soak : source_color, color_conversion_disabled = vec4(0.); // sangue que desceu do cós, respingos, peito e semente do atleta
 uniform sampler2D body_blood : hint_default_white, filter_linear_mipmap, repeat_enable; // o mesmo mapa da pele do tronco
 uniform float blood_side = 1.;
 // Dobras medidas numa simulação de tecido. RG = inclinação em pé, BA = com o quadril dobrado.
@@ -48,16 +49,16 @@ uniform sampler2D folds_map : hint_default_black, filter_linear_mipmap_anisotrop
 uniform sampler2D folds_shade : hint_default_white, filter_linear_mipmap, repeat_disable;
 uniform float folds_on = 0.;
 uniform int art = 0; // 0 nenhuma, 1 camuflado, 2 camuflado digital, 3 tigrado, 4 respingo
-uniform vec4 art_a : source_color;
-uniform vec4 art_b : source_color;
-uniform vec4 art_c : source_color;
+uniform vec4 art_a : source_color, color_conversion_disabled;
+uniform vec4 art_b : source_color, color_conversion_disabled;
+uniform vec4 art_c : source_color, color_conversion_disabled;
 uniform float art_seed = 0.;
 // Patrocinadores: uma marca por linha da prancha. Cada valor é a largura da marca dividida pela altura.
 uniform sampler2D brands : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;
-uniform vec3 brand_size = vec3(0.);
-uniform vec4 brand_ink : source_color = vec4(.95, .95, .95, 1.);
-uniform vec4 side_ink : source_color = vec4(.95, .95, .95, 1.);
-uniform vec4 band_ink : source_color = vec4(.95, .95, .95, 1.);
+uniform vec3 brand_size : source_color, color_conversion_disabled = vec3(0.);
+uniform vec4 brand_ink : source_color, color_conversion_disabled = vec4(.95, .95, .95, 1.);
+uniform vec4 side_ink : source_color, color_conversion_disabled = vec4(.95, .95, .95, 1.);
+uniform vec4 band_ink : source_color, color_conversion_disabled = vec4(.95, .95, .95, 1.);
 uniform int brand_slots = 0; // 1 lateral dos dois lados, 2 coxa, 4 quadril, 8 traseira, 16 cós
 varying vec4 cc;
 varying vec3 rest;
@@ -1019,6 +1020,7 @@ void fragment() {
 	ALBEDO = col * visibility;
 	ROUGHNESS = rough;
 	SPECULAR = fabric.y;
+	COR_SAIDA
 }
 
 

@@ -1,9 +1,10 @@
 shader_type spatial;
 render_mode cull_disabled;
+#include "cor_saida.gdshaderinc"
 
 // O molde já tem duas faixas por olho. A curvatura dos cílios acompanha
 // a abertura, o piscar e a pressão da pálpebra pelas formas da própria face.
-uniform vec4 tint : source_color = vec4(.07,.04,.03,1.);
+uniform vec4 tint : source_color, color_conversion_disabled = vec4(.07,.04,.03,1.);
 uniform float fullness = .5;
 
 void fragment() {
@@ -28,4 +29,5 @@ void fragment() {
 	ALBEDO = tint.rgb * (.80 + .25 * v) + (top ? .021 : .093);
 	ROUGHNESS = .69;
 	SPECULAR = .09;
+	COR_SAIDA
 }

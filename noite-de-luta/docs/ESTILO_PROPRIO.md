@@ -1,8 +1,8 @@
-# Estilo próprio de cada atleta (4.35.0)
+# Estilo próprio de cada atleta (4.36.0)
 
 Pedido do dono: "Torne cada lutador com estilo de luta único, movimentos próximos e como lutam", na versão pessoal e na da loja ("os indicadores são os mesmos, só muda no rosto").
 
-Até a 4.34 a escola (`Styles`) dizia o que a turma aprende, o estilo de jogo (`Archetype`) dizia onde o atleta quer a luta e o repertório do UFC (`RealRep`) dava alvo, ritmo e três golpes por grupo a quem tinha números. Dois boxeadores de nível parecido soltavam quase os mesmos golpes, e a guarda própria existia para 41 atletas, só no Mundo real. O estilo próprio (`scripts/systems/own_style.gd`, `OwnStyle`) acrescenta o que é só de cada um.
+Até a 4.35 a escola (`Styles`) dizia o que a turma aprende, o estilo de jogo (`Archetype`) dizia onde o atleta quer a luta e o repertório do UFC (`RealRep`) dava alvo, ritmo e três golpes por grupo a quem tinha números. Dois boxeadores de nível parecido soltavam quase os mesmos golpes, e a guarda própria existia para 41 atletas, só no Mundo real. O estilo próprio (`scripts/systems/own_style.gd`, `OwnStyle`) acrescenta o que é só de cada um.
 
 ## O cartão
 
@@ -78,3 +78,7 @@ Resultado das lutas, três sementes de `fight_soak` (3.600 lutas cada lado): noc
 - Ninguém jogou. As medidas são de sonda e os filmes saíram do Linux, sem celular.
 - A passada e os gestos da luta 2D (`Rig2D._manner_of`) continuam sorteados pelo nome, então mudam entre o atleta e o personagem fictício.
 - O estilo não muda a animação de um golpe: o gancho de um atleta é desenhado como o de outro. Muda quais golpes saem, em que ordem, de que guarda e com que ritmo.
+- No ringue de boxe vale a guarda da escola e o `bx_style`: `Rig2D.equip_boxer` limpa `capture_style`. Os jeitos são de MMA, e com a guarda própria o uppercut errava o contato na prova `contato-boxe-3d-30`.
+- A página de golpes do jogador (`FightPilot.school_actions`) lê as combinações do perfil, então as armas do atleta aparecem ali. Golpe novo no repertório precisa de nome curto em `FightPilot.SCHOOL_LABELS` (até 15 letras), senão `direct_school_test` reprova.
+- A frase escrita à mão de cada atleta só existe em português. Nos outros idiomas a ficha mostra a frase do jeito de lutar.
+- Provas que medem a pose de base (`striking_arc_probe`) limpam `capture_style` e medem na guarda da escola.

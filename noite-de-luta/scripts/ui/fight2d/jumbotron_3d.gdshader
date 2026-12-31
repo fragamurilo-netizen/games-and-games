@@ -1,10 +1,11 @@
 shader_type spatial;
 render_mode unshaded, cull_back, shadows_disabled, fog_disabled;
+#include "cor_saida.gdshaderinc"
 // Telão de LED com o próprio sinal da transmissão. De longe a imagem é lisa; de perto aparecem os diodos.
-uniform sampler2D feed : source_color, filter_linear, repeat_disable;
+uniform sampler2D feed : filter_linear, repeat_disable;
 uniform vec2 cells = vec2(208., 117.);
 uniform float gain = .80;
-uniform vec4 tint : source_color = vec4(.05, .06, .10, 1.);
+uniform vec4 tint : source_color, color_conversion_disabled = vec4(.05, .06, .10, 1.);
 
 void fragment() {
 	vec3 c = texture(feed, UV).rgb;
@@ -19,4 +20,5 @@ void fragment() {
 	c *= 1. - .10 * smoothstep(.485, .5, max(m.x, m.y)) * (1. - away);
 	c *= .62 + .38 * smoothstep(.1, .7, abs(dot(normalize(NORMAL), normalize(VIEW))));
 	ALBEDO = c * gain;
+	COR_SAIDA
 }

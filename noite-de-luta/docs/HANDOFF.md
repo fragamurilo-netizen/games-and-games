@@ -6,9 +6,9 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
-## Rodada 264 de 31/12/2026 — CagePulse MMA 4.35.0 (versionCode 298) — Estilo próprio de cada atleta
+## Rodada 265 de 31/12/2026 — CagePulse MMA 4.36.0 (versionCode 299) — Estilo próprio de cada atleta
 
-Pedido do dono: "Torne cada lutador com estilo de luta único, movimentos próximos e como lutam", para a versão pessoal e a da loja ("os indicadores são os mesmos, só muda no rosto"), estudando antes de implementar. Como funciona, de onde vêm os dados e como mexer: [ESTILO_PROPRIO.md](ESTILO_PROPRIO.md). Entrou depois da luta (4.31.0, rodada 260) e da terceira leva da interface (4.34.0, rodada 263); 4.32.0 e 4.33.0 não existem na main.
+Pedido do dono: "Torne cada lutador com estilo de luta único, movimentos próximos e como lutam", para a versão pessoal e a da loja ("os indicadores são os mesmos, só muda no rosto"), estudando antes de implementar. Como funciona, de onde vêm os dados e como mexer: [ESTILO_PROPRIO.md](ESTILO_PROPRIO.md). Entrou depois da luta (4.31.0, rodada 260), da terceira leva da interface (4.34.0, rodada 263) e da imagem do PC (4.35.0, rodada 264); 4.32.0 e 4.33.0 não existem na main.
 
 - **Estudo.** A escola e o estilo de jogo eram da turma. O que era do atleta parava em alvo, ritmo e três golpes por grupo para quem tinha números do UFC, e numa guarda própria para 41 nomes, só no Mundo real. A edição da loja cortava as tabelas por atleta dos scripts.
 - **Cartão de estilo** (`scripts/systems/own_style.gd`, `OwnStyle`): jeito em pé (onze), como derruba, o que procura no chão, até quatro armas golpe por golpe, duas combinações próprias e a guarda. Nada é salvo: sai da ficha e acompanha a carreira.
@@ -18,7 +18,26 @@ Pedido do dono: "Torne cada lutador com estilo de luta único, movimentos próxi
 - **Ficha.** "Como luta" mostra "Em pé", "Na agarrada" e os golpes marcantes de todo atleta.
 - **Medidas.** Dois atletas da mesma escola ficaram dois terços mais diferentes na mistura de golpes (20,0 para 33,3, de 0 a 100) e as armas de cada um foram de 3% para 8% a 25% dos golpes. Em 3.600 lutas de cada lado, nocaute e nocaute técnico de 27,2% para 27,6%, finalização de 16,0% para 15,6% e decisão de 55,7% para 55,9%. Marcas de escola: 53 de 54 na semente 7, com a mesma marca em falta de antes (chave de perna do sambo), e 54 de 54 nas sementes 11 e 23. Dez anos de carreira passam nos dois papéis. `tests/mundo_26sem.txt` regravado: a escolha de golpes muda o mundo de propósito.
 - Provas novas na Action: `estilo_proprio_probe` e `estilo_proprio_luta_probe`. Filme de dois atletas pelo nome: `tools/estilos_filme.gd`.
+- **Provas que mudaram.** A luta agora é outra, e quatro provas dependiam de como as antigas terminavam: `tela_cheia_runner` deixa o momento decisivo com o córner; `striking_arc_probe` mede na guarda da escola; `reality_test` devolve a dupla anunciada quando um técnico lutou na mesma semana; e 35 golpes que entram na página do jogador pela marca do atleta ganharam nome curto em `fight_pilot.gd`. No ringue de boxe vale a guarda da escola (`equip_boxer` limpa `capture_style`): com a guarda própria o uppercut errava o contato a 30 quadros por segundo.
+- **Para a frente da luta.** Com o estilo ligado, `defeitos_probe --semente=11` termina em nocaute técnico e a reprise passa do teto em braço esticado, pé virado e ponto na lona. Sai igual com `NDL_SEM_GUARDA_PROPRIA=1`: é da reprise do nocaute, não da guarda.
 - **Ninguém jogou.** As fichas à mão são leitura minha das lutas públicas, sem conferência luta a luta. Sem teste em aparelho.
+
+## Rodada 264 de 31/12/2026 — CagePulse MMA 4.35.0 (versionCode 298) — Imagem avançada da luta no PC (Forward+)
+
+Pedido do dono: "Deixe os gráficos mais próximos da vida real", estudando antes de implementar, e depois "CagePulse PC aumento substancial gráfico no 3d nível AAA". Sobre a 4.34.0 (a main já tinha a 4.31.0 da luta e a 4.34.0 da interface). Explicação completa, tabela do que muda e armadilhas medidas: [IMAGEM_PC.md](IMAGEM_PC.md).
+
+- **O estudo.** A luta 3D rodava no renderizador do celular (GL Compatibility) também no PC. É ele que impede sombra de refletor, penumbra, oclusão de contato, luz dentro da pele e névoa em volume. O maior salto possível sem refazer a malha dos corpos era abrir a exportação do PC no Forward+ e manter o celular como está.
+- **PC no Forward+** (`project.godot`: `renderer/rendering_method.cage_pc="forward_plus"`). Só a exportação do PC tem o recurso `cage_pc`. Android, iOS, editor e ferramentas seguem no GL. Sem Vulkan nem Direct3D 12 a engine cai sozinha para o GL.
+- **`ArenaRender`** (`scripts/ui/fight2d/arena_render.gd`). Tudo o que é só do Forward+: 3 refletores na treliça no Alto e 4 no Ultra, cada um com sombra própria e penumbra (as sombras se cruzam em estrela na lona, o do lado do painel é o mais forte); oclusão de tela; luz que volta da lona; espalhamento na pele (`SSS_STRENGTH` em `human_skin.gdshader`); SMAA e correção de faixas; ganhos de luz próprios. `fight_view_3d.gd` só chama (`_adv`, `_pc`, `_g_*`).
+- **Shaders da luta nos dois renderizadores.** `cor_saida.gdshaderinc` converte a cor no fim do `fragment()` quando não é o GL; os 144 `uniform vec3/vec4` levam `source_color, color_conversion_disabled`; duas variáveis locais com nome de uniform foram renomeadas em `human_head.gdshaderinc`. **Shader novo da luta: inclua `cor_saida.gdshaderinc`, termine o `fragment()` com `COR_SAIDA` (ou `COR_SAIDA_LUZ` se escreve `EMISSION`) e ponha a dica nos uniforms de cor.**
+- **Volta para a imagem antiga.** Opções → Computador → "Imagem da luta no computador": Avançada ou Compatível (`pc_controls.gd`, `user://janela.cfg`). Vale na abertura seguinte: `boot.gd._reopen_plain` reabre o jogo com `--rendering-method gl_compatibility`. Textos nos seis idiomas.
+- **Brilho.** Os refletores quase não fazem reflexo (`light_specular` 0,2): as marcas da lona são `Label3D` com luz, e com a câmera baixa os refletores do lado oposto as cobriam de branco. O reflexo do suor vem de luzes que só iluminam gente: as de preenchimento (`FILL_SHINE`) e uma só de reflexo na direção do painel (`SHINE`).
+- **Névoa em volume ficou de fora.** Virava véu azulado na câmera baixa e só aparecia depois de alguns quadros (foto e vídeo não batiam). Medir mudança de luz sempre num vídeo (`tools/luta3d_filme.gd`), dos dois lados da jaula.
+- **Níveis.** Desempenho e Equilibrado no Forward+ ficam sem refletores (`KEY_PLAIN`, `FILL_PLAIN`), com a sombra do painel em filtro um degrau acima (o mais simples sai pontilhado).
+- **Ferramenta.** `tools/arena_fotos.gd` ganhou a tomada `busto` e `--cinema=0`. Para fotografar no Forward+: `--rendering-method forward_plus --rendering-driver vulkan` antes de `--script`.
+- **Provas.** GL da main e GL deste ramo, Ultra, tomadas de `arena_fotos` em 1280 × 720: diferença máxima 0 em todas. `check_scripts` sem erro. `perfis-graficos`, `luz-da-luta`, `luz-da-arena` e `pele-3d` sem falha. Forward+ sem erro de shader nos níveis 1, 2 e 3. Menu e pesagem 3D fotografados nos dois renderizadores, sem mudança de tom.
+- **Não testado:** placa de vídeo de verdade (tudo foi renderizado por software), quadros por segundo no PC, exportação do Windows e a reabertura em "Compatível" no Windows. Encarada, cartaz 3D e estúdio de fotos não foram fotografados no Forward+ (usam luz sem sombra, o mesmo caminho da pesagem). A malha dos corpos é a mesma.
+
 
 ## Rodada 263 de 31/12/2026 — CagePulse MMA 4.34.0 (versionCode 297) — Medição das telas, resumo em Negócios e botão Replay
 

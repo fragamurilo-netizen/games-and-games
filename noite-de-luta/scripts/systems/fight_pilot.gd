@@ -35,7 +35,7 @@ const SCHOOL_LABELS := {
 	"joelhada_curva":"Joelho curvo", "joelhada_diagonal":"Joelho diagonal", "joelhada_frente":"Joelho à frente",
 	"joelhada_longa":"Joelho longo", "overhand_frente":"Over de frente", "soco_curto":"Soco curto",
 	"superman":"Superman", "uppercut_frente":"Upper à frente",
-	# 4.35: golpes que entram na página pela marca de cada atleta (estilo próprio) e não tinham nome curto.
+	# 4.36: golpes que entram na página pela marca de cada atleta (estilo próprio) e não tinham nome curto.
 	"uppercut_circular":"Upper em arco", "chute_panturrilha_interno":"Pantur. dentro", "chute_baixo_resposta":"Baixo resposta",
 	"chute_frontal_salto":"Frontal salto", "chute_alto_chicote":"Alto chicote", "chute_medio_saida":"Circ. na saída",
 	"cotovelada_corpo":"Cot. no corpo", "uppercut_intercepta":"Upper encontro", "chute_baixo_passo":"Baixo c/passo",

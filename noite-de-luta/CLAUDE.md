@@ -80,9 +80,18 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 4.36.0 (código 299)
+
+Rodada 265 do HANDOFF. Estilo próprio de cada atleta (`OwnStyle`, `scripts/systems/own_style.gd`): jeito em pé, queda, chão, até quatro armas golpe por golpe, duas combinações e a guarda da luta 3D. Sai de um sorteio fixo do atleta, dos números e desfechos do cartel e de 136 fichas à mão (`data/world/estilos_proprios.json`). O motor lê por `Archetype.profile` e `Persona.strike_k`, a luta 3D por `Rig2D.capture_style`. Vale no Mundo real, no mundo fictício e na edição da loja. Como funciona e como mexer: [docs/ESTILO_PROPRIO.md](docs/ESTILO_PROPRIO.md). Provas: `estilo_proprio_probe`, `estilo_proprio_luta_probe`.
+
 ## O que entrou na 4.35.0 (código 298)
 
-Rodada 264 do HANDOFF. Estilo próprio de cada atleta (`OwnStyle`, `scripts/systems/own_style.gd`): jeito em pé, queda, chão, até quatro armas golpe por golpe, duas combinações e a guarda da luta 3D. Sai de um sorteio fixo do atleta, dos números e desfechos do cartel e de 136 fichas à mão (`data/world/estilos_proprios.json`). O motor lê por `Archetype.profile` e `Persona.strike_k`, a luta 3D por `Rig2D.capture_style`. Vale no Mundo real, no mundo fictício e na edição da loja. Como funciona e como mexer: [docs/ESTILO_PROPRIO.md](docs/ESTILO_PROPRIO.md). Provas: `estilo_proprio_probe`, `estilo_proprio_luta_probe`.
+Rodada 264 do HANDOFF. A exportação do PC abre no Forward+ (`rendering_method.cage_pc`) e a luta 3D ganha refletores
+com sombra cruzada, oclusão de contato, pele com espalhamento e SMAA (`ArenaRender`, em
+`scripts/ui/fight2d/arena_render.gd`; leia `docs/IMAGEM_PC.md` antes de mexer em luz ou shader da luta). Celular,
+editor e ferramentas seguem no GL, com imagem idêntica. **Shader novo da luta inclui `cor_saida.gdshaderinc`, termina o
+`fragment()` com `COR_SAIDA` e marca os uniforms de cor com `source_color, color_conversion_disabled`; não use nome de
+uniform em variável local.** Para ver no Forward+: `godot --rendering-method forward_plus -- --pc`.
 
 ## O que entrou na 4.34.0 (código 297)
 

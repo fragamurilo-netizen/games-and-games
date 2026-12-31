@@ -100,7 +100,7 @@ Conforme a área:
   comportamento por escola do motor? Rode `tools/style_dna_probe.gd` (as marcas de cada arte têm de continuar
   passando) e o `fight_soak` (KO+TKO perto de 32%). Guardas: `tools/guard_sheet.gd`. Estudo e técnica de cada
   escola no palco: `FightStage2D._study` e `_school_touch`.
-- Estilo próprio de cada atleta (`OwnStyle`, `data/world/estilos_proprios.json`, 4.35): armas, combinações, queda, chão e guarda que são só
+- Estilo próprio de cada atleta (`OwnStyle`, `data/world/estilos_proprios.json`, 4.36): armas, combinações, queda, chão e guarda que são só
   dele. Mexeu nos jeitos, nos pesos ou numa ficha? Rode `tools/estilo_proprio_probe.gd` (fichas, cartões repetidos, mundo fictício, guarda) e
   `tools/estilo_proprio_luta_probe.gd` (dois atletas da mesma escola têm de lutar diferente), mais o `style_dna_probe` e o `fight_soak`.
   `NDL_SEM_ESTILO_PROPRIO=1` desliga para comparar. A frase da ficha não leva nome de gente: o arquivo vai para a edição da loja.

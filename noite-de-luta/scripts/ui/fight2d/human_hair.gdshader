@@ -1,18 +1,19 @@
 shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque;
+#include "cor_saida.gdshaderinc"
 #include "human_head.gdshaderinc"
 // Fios em camadas sobre o couro cabeludo e a barba. CUSTOM0.w é a altura da camada (0 raiz, 1 ponta); negativo é o fio solto.
 uniform bool beard = false;
 uniform bool detail_fibers = false;
-uniform vec4 root_tone : source_color = vec4(.5, .34, .24, 1.);
-uniform vec4 tint : source_color = vec4(.1, .07, .05, 1.);
-uniform vec4 tips : source_color = vec4(.1, .07, .05, 0.);
-uniform sampler2D hair_photo : source_color, filter_linear_mipmap, repeat_disable; // cor do cabelo no retrato, vista de frente
+uniform vec4 root_tone : source_color, color_conversion_disabled = vec4(.5, .34, .24, 1.);
+uniform vec4 tint : source_color, color_conversion_disabled = vec4(.1, .07, .05, 1.);
+uniform vec4 tips : source_color, color_conversion_disabled = vec4(.1, .07, .05, 0.);
+uniform sampler2D hair_photo : filter_linear_mipmap, repeat_disable; // cor do cabelo no retrato, vista de frente
 uniform float dyed = 0.;
 uniform float dm = .44;
-uniform vec3 up = vec3(0., 1., 0.);
-uniform vec3 fwd = vec3(1., 0., 0.);
-uniform vec3 sway = vec3(0.);
+uniform vec3 up : source_color, color_conversion_disabled = vec3(0., 1., 0.);
+uniform vec3 fwd : source_color, color_conversion_disabled = vec3(1., 0., 0.);
+uniform vec3 sway : source_color, color_conversion_disabled = vec3(0.);
 uniform float damp_k = 0.;
 uniform float comb = 0.; // quanto o fio deita: 0 arrepiado, 1 rente
 varying vec3 tp;
@@ -174,6 +175,7 @@ void fragment() {
 	SPECULAR = .3;
 	AO = mix(mix(1., .62, body * (1. - rare)), 1., mix(s.g, layer, .5));
 	AO_LIGHT_AFFECT = .4;
+	COR_SAIDA
 }
 
 void light() {

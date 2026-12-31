@@ -1,31 +1,32 @@
 shader_type spatial;
 render_mode cull_disabled, specular_schlick_ggx;
+#include "cor_saida.gdshaderinc"
 
 // A presilha e a linha do couro ficam presas. Cada segmento da curva
 // recebe a direção da mola correspondente, nunca uma fase do relógio.
-uniform vec4 fiber_info; // início, comprimento de repouso, tamanho, grau de liberdade
-uniform vec4 start_dir;
-uniform vec4 center_dir;
-uniform vec4 end_dir;
-uniform vec4 skull;
-uniform vec4 collar;
-uniform vec4 trap;
+uniform vec4 fiber_info : source_color, color_conversion_disabled = vec4(0.); // início, comprimento de repouso, tamanho, grau de liberdade
+uniform vec4 start_dir : source_color, color_conversion_disabled = vec4(0.);
+uniform vec4 center_dir : source_color, color_conversion_disabled = vec4(0.);
+uniform vec4 end_dir : source_color, color_conversion_disabled = vec4(0.);
+uniform vec4 skull : source_color, color_conversion_disabled = vec4(0.);
+uniform vec4 collar : source_color, color_conversion_disabled = vec4(0.);
+uniform vec4 trap : source_color, color_conversion_disabled = vec4(0.);
 uniform float scale_ref = 1.0;
 uniform mat4 own; // encaixe da mecha no espaço da luta (independe da escala do estúdio)
 uniform bool detail = true;
-uniform vec4 streak : source_color = vec4(0.);
-uniform vec4 tips : source_color = vec4(0.);
+uniform vec4 streak : source_color, color_conversion_disabled = vec4(0.);
+uniform vec4 tips : source_color, color_conversion_disabled = vec4(0.);
 varying float luster;
 uniform bool rigid = false; // coque: acompanha a cabeça sem curvar
 uniform float curly = 0.;
 uniform float damp_k = 0.;
-uniform vec3 tint : source_color = vec3(.1, .07, .05);
-uniform sampler2D hair_photo : source_color, filter_linear_mipmap, repeat_disable; // cor do cabelo no retrato
+uniform vec3 tint : source_color, color_conversion_disabled = vec3(.1, .07, .05);
+uniform sampler2D hair_photo : filter_linear_mipmap, repeat_disable; // cor do cabelo no retrato
 uniform float dyed = 0.;
-uniform vec3 hair_mean : source_color = vec3(.1);
-uniform vec3 photo_gain = vec3(1.);
-uniform vec3 photo_lift = vec3(0.);
-uniform vec4 photo_at; // centro do crânio em volta do osso e a escala do molde
+uniform vec3 hair_mean : source_color, color_conversion_disabled = vec3(.1);
+uniform vec3 photo_gain : source_color, color_conversion_disabled = vec3(1.);
+uniform vec3 photo_lift : source_color, color_conversion_disabled = vec3(0.);
+uniform vec4 photo_at : source_color, color_conversion_disabled = vec4(0.); // centro do crânio em volta do osso e a escala do molde
 varying vec3 rooted;
 varying float kind;
 varying float seed;
@@ -140,6 +141,7 @@ void fragment() {
 	AO = mix(.54, 1., smoothstep(.43, .96, shade));
 	AO_LIGHT_AFFECT = .6;
 	NORMAL = n;
+	COR_SAIDA
 }
 
 void light() {
