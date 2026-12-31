@@ -28,6 +28,8 @@ const K_MAX := 30.0
 const COMBO_W := [1.7, 1.25]
 ## Peso da primeira e da segunda arma como golpe que abre a troca.
 const LEAD_W := [1.5, 1.0]
+## Peso da emenda de queda de quem derruba.
+const ENTRY_W := 2.4
 
 ## Jeitos em pé. arms: de onde saem as armas; combos: [golpes, depois]; less: o que ele quase não usa;
 ## guard: o que muda na guarda da escola (inclinação e perfil em graus, mãos em alturas de cabeça).
@@ -432,7 +434,9 @@ static func _build(f: Fighter) -> Dictionary:
 			td[t] = float(entry.td[t]) * (1.0 if known.has(t) or entrada != "arremesso" else 0.5)
 		var links: Array = entry.combos
 		var link: Array = links[int(_noise(seed_v, "emenda") * 97.0) % links.size()]
-		var made := _combo(link[0], String(link[1]), 1.1)
+		# Pesa mais que as outras: sem isso as combinações próprias tiravam a vez das emendas de queda da escola,
+		# e o wrestler passava menos tempo no chão.
+		var made := _combo(link[0], String(link[1]), ENTRY_W)
 		if not made.is_empty() and not combos.any(func(other: Dictionary) -> bool: return other["s"] == made["s"]):
 			combos.append(made)
 		_add(marks, entry.t)
