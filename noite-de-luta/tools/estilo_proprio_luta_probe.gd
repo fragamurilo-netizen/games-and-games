@@ -1,5 +1,5 @@
 extends SceneTree
-## Quanto dois atletas da mesma escola lutam diferente (4.29). Monta `--n` atletas iguais em escola e nível,
+## Quanto dois atletas da mesma escola lutam diferente (4.33). Monta `--n` atletas iguais em escola e nível,
 ## põe cada um em `--lutas` lutas contra os mesmos rivais e compara a mistura de golpes de um com a do outro
 ## (distância de variação total, de 0 a 100: 0 é igual, 100 é nenhum golpe em comum). Roda duas vezes na
 ## mesma execução, sem e com o estilo próprio, e confere que as armas de cada um aparecem na luta.

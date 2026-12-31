@@ -2,6 +2,12 @@
 
 Atualizada em 30/12/2026 (Brasília). Leia este arquivo primeiro. O histórico por versão está no [HANDOFF.md](HANDOFF.md), os rostos novos em [ROSTOS_4_22_0.md](ROSTOS_4_22_0.md) e as regras em [../AGENTS.md](../AGENTS.md).
 
+## Frente de interface, carregamento e entrada (31/12/2026)
+
+Segunda leva: **4.30.0, código 293**, ramo `claude/cagepulse-interface-telas`, rodada 259 do [HANDOFF.md](HANDOFF.md); a lista das 93 telas e o que falta em cada uma está em [INTERFACE_TELAS.md](INTERFACE_TELAS.md).
+
+Versão **4.26.0, código 289**, ramo `claude/cagepulse-interface-entrada`, sobre a 4.25.0 do áudio (PR #361). O que entrou, como medir e o que ficou de fora: rodada 255 do [HANDOFF.md](HANDOFF.md). A frente da luta combinou a 4.27.0 (código 290). Atenção ao `override.cfg` e ao `scripts/boot/boot.gd`: é por eles que o jogo abre com a tela viva; a regra está em "Entrada do jogo" no [AGENTS.md](../AGENTS.md).
+
 ## Onde está
 
 | Item | Valor |
@@ -27,7 +33,7 @@ Limites conhecidos: tatuagens de verdade pedem foto de corpo inteiro, ombros seg
 1. Confira se os testes do PR #341 passaram no commit mais novo.
 2. Espere o retorno do dono sobre a 4.22, principalmente dos rostos.
 
-## Estilo próprio de cada atleta (4.29.0, 31/12)
+## Estilo próprio de cada atleta (4.33.0, 31/12)
 
 `OwnStyle` dá a cada atleta as armas, as combinações, a queda, o chão e a guarda dele, no Mundo real, no fictício e na loja. Leia [ESTILO_PROPRIO.md](ESTILO_PROPRIO.md) antes de mexer em repertório ou guarda. A guarda por atleta entra por `Rig2D.capture_style`; `Capture.OWN` segue valendo, e a cópia dela em `estilos_proprios.json` é a que chega à loja. Pendente: ninguém jogou, e as 136 fichas à mão pedem o olho do dono.
 

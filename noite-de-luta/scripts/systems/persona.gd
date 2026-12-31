@@ -282,7 +282,7 @@ static func strike_k(f: Fighter, kind: String, zone: String) -> float:
 		k *= 1.25
 	if has(f, "cauteloso") and kind in ["jab", "chute_baixo", "chute_frontal", "chute_panturrilha"]:
 		k *= 1.25
-	# 4.29: as armas do estilo próprio, golpe por golpe.
+	# 4.33: as armas do estilo próprio, golpe por golpe.
 	return k * OwnStyle.strike_k(f, kind)
 
 

@@ -43,6 +43,7 @@ const MOBILE_PORTRAIT_LAYERS := 60
 
 
 func _ready() -> void:
+	BootClock.mark("raiz")
 	UIColors.set_dark(false)
 	UIManager.register_main(self)
 	_lp_wanted = OS.low_processor_usage_mode
@@ -98,6 +99,8 @@ func _ready() -> void:
 	UIKit.install_switches()
 	(func(): UfcArt.warm()).call_deferred()
 	UIManager.goto("menu")
+	BootClock.mark("menu montado")
+	BootClock.after_first_frame(self)
 
 
 ## A noite atrás das telas: o clarão do refletor no alto e um resto de vermelho e de azul nos
@@ -498,6 +501,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
 		_press_at = event.position
 	if tap:
+		_explain_disabled(event.position)
 		_drop_button_focus.call_deferred()
 		# Um toque (não um arrasto de rolagem) que não levou a outra tela pode ter mudado alguma
 		# coisa: as telas guardadas se remontam quando voltarem a aparecer.
@@ -510,6 +514,23 @@ func _input(event: InputEvent) -> void:
 
 
 var _press_at := Vector2.ZERO
+
+
+## Toque num botão travado: o motivo (o texto de ajuda do botão) aparece num aviso. No celular
+## não existe "parar o mouse em cima", então o motivo ficava escondido.
+func _explain_disabled(at: Vector2) -> void:
+	if desktop != null or UIManager.has_modal() and not _in_modal(at):
+		return
+	var c := get_viewport().gui_get_hovered_control()
+	var b := c as BaseButton
+	if b == null or not b.disabled or b.tooltip_text.strip_edges() == "" or not b.get_global_rect().has_point(at):
+		return
+	UIManager.toast(I18n.t(b.tooltip_text))
+
+
+func _in_modal(at: Vector2) -> bool:
+	var c := get_viewport().gui_get_hovered_control()
+	return c != null and modal_host.is_ancestor_of(c) and c.get_global_rect().has_point(at)
 
 
 func _after_tap(frame: int) -> void:

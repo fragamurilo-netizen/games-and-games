@@ -12,7 +12,7 @@ func setup(p: Dictionary) -> void:
 
 func refresh() -> void:
 	var w := world()
-	var ev := w.event(int(params["id"]))
+	var ev := w.event(int(params.get("id", -1)))
 	var c := reset()
 	hide_footer()
 	if ev == null:

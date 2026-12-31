@@ -1,10 +1,10 @@
 extends SceneTree
-## Filma na vista 3D a luta de dois atletas do elenco, para ver o estilo próprio de cada um (`OwnStyle`, 4.29).
+## Filma na vista 3D a luta de dois atletas do elenco, para ver o estilo próprio de cada um (`OwnStyle`, 4.33).
 ## xvfb-run -a -s "-screen 0 1400x1000x24" godot --audio-driver Dummy --path . --resolution 854x480 --script res://tools/estilos_filme.gd -- \
 ##   --dir=/tmp/filme --par=alex-pereira,magomed-ankalaev [--mundo=real|ficticio] [--de=4] [--ate=24] [--semente=11] [--cam=tv|inteiro]
 ## Depois: ffmpeg -framerate 30 -i /tmp/filme/%04d.png -pix_fmt yuv420p filme.mp4
 ## `--mundo=ficticio` filma os personagens do mundo fictício que nascem desses atletas (a chave continua a de origem).
-## `--roteiro` não filma: imprime os golpes do primeiro round de dez em dez segundos, para escolher `--de` e `--ate`.
+## `--so-golpes` não filma: imprime os golpes do primeiro round de dez em dez segundos, para escolher `--de` e `--ate`.
 ## Com NDL_SEM_ESTILO_PROPRIO=1 sai o filme de antes, para comparar. Sem `--par` válido, lista as chaves do elenco.
 
 
@@ -34,7 +34,7 @@ func _initialize() -> void:
 			cam = a.get_slice("=", 1)
 		elif a.begins_with("--mundo="):
 			world = a.get_slice("=", 1)
-		elif a == "--roteiro":
+		elif a == "--so-golpes":
 			script_only = true
 	var size := DisplayServer.window_get_size()
 	DirAccess.make_dir_recursive_absolute(dir)

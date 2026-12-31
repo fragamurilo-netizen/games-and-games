@@ -743,11 +743,12 @@ func _fetch_one(base: GameWorld, f: Fighter, row: Dictionary) -> void:
 	box.add_child(UIKit.button("Parar", "GhostButton", func():
 		job.call("cancel")
 		UIManager.close_modal()))
-	UIManager.show_modal(box, true)
+	var sheet := UIManager.show_modal(box, true)
 	var raw: Dictionary = await job.call("history", f.first, f.last)
 	var stopped := bool(job.get("stopped"))
 	job.queue_free()
-	if stopped or not is_inside_tree():
+	# Folha fechada com um toque fora ou com o voltar: a busca vale como cancelada.
+	if stopped or not is_inside_tree() or not UIManager.modal_open(sheet):
 		return
 	UIManager.close_modal()
 	if raw.is_empty():
@@ -785,8 +786,17 @@ func _fetch_one(base: GameWorld, f: Fighter, row: Dictionary) -> void:
 ## Todos que ainda não têm a carreira luta a luta (fora do UFC), um de cada vez, até acabar ou
 ## parar. Só entra o que bate com o cartel do jogo.
 func _batch() -> void:
-	if _mirror:
+	if _mirror or _batching:
 		return
+	_batching = true
+	await _batch_run()
+	_batching = false
+
+
+var _batching := false
+
+
+func _batch_run() -> void:
 	var base := WorldEditorBase.world()
 	if base == null:
 		UIManager.toast("Preparando a busca…")
@@ -814,11 +824,13 @@ func _batch() -> void:
 	box.add_child(bar)
 	box.add_child(UIKit.label("Deixe o jogo aberto. Você pode parar quando quiser: o que já chegou fica salvo.", "Small", true))
 	box.add_child(UIKit.button("Parar", "GhostButton", func(): job.call("cancel")))
-	UIManager.show_modal(box, true)
+	var sheet := UIManager.show_modal(box, true)
 	var ok := 0
 	var skipped := 0
 	for i in todo.size():
-		if bool(job.get("stopped")) or not is_inside_tree():
+		# Folha fechada com um toque fora ou com o voltar vale como "Parar": o que já chegou é
+		# gravado logo abaixo.
+		if bool(job.get("stopped")) or not is_inside_tree() or not UIManager.modal_open(sheet):
 			break
 		var row: Dictionary = todo[i][0]
 		var f: Fighter = todo[i][1]
@@ -837,8 +849,10 @@ func _batch() -> void:
 		if ok % 10 == 0:
 			FightHistoryWeb.flush()
 	FightHistoryWeb.flush()
+	job.call("cancel")
 	job.queue_free()
 	if is_inside_tree():
-		UIManager.close_modal()
+		if UIManager.modal_open(sheet):
+			UIManager.close_modal()
 		UIManager.toast("%d atletas atualizados, %d com cartel divergente." % [ok, skipped], UIColors.GREEN if ok > 0 else UIColors.RED)
 		refresh()

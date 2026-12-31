@@ -1,5 +1,5 @@
 extends SceneTree
-## Estilo próprio de cada atleta (`OwnStyle`, 4.29): confere a ficha escrita à mão, monta o cartão de todo o
+## Estilo próprio de cada atleta (`OwnStyle`, 4.33): confere a ficha escrita à mão, monta o cartão de todo o
 ## elenco do Mundo real e do mundo fictício e diz quantos lutam de um jeito que é só deles.
 ## godot --headless --path . --script res://tools/estilo_proprio_probe.gd [-- --ver=alex-pereira,ilia-topuria] [--lista]
 

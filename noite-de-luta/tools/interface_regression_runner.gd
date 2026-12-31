@@ -36,8 +36,8 @@ func _ready() -> void:
 	_check(previous.get("procedural",false), "Realista no primeiro uso")
 	await _tap("Opções")
 	await _capture("mundo")
-	if pc:
-		await _tap("Retratos")
+	# 4.26: no celular as Opções têm abas. Retratos fica em Tela, o mundo em Geral e os Mods em Dados.
+	await _tap("Retratos" if pc else "Tela")
 	await _capture("retratos")
 	await _tap_prefix("Selecionar retrato 2D")
 	_check(_action("2D").button_pressed, "Toque na imagem seleciona também a legenda")
@@ -54,13 +54,11 @@ func _ready() -> void:
 	await _tap_prefix("Selecionar retrato REALISTA")
 	_check(_action("Realista").button_pressed, "Toque na imagem restaura o estilo realista")
 	_check(Portraits.spec_of(null,f) == previous, "Mesmo rosto depois da troca")
-	if pc:
-		await _tap("Mundo")
+	await _tap("Mundo" if pc else "Geral")
 	await _tap("Mundo fictício")
 	await _capture("afc")
 	_check(not AppSettings.world_real, "Fictício selecionado")
-	if pc:
-		await _tap("Mods")
+	await _tap("Mods" if pc else "Dados")
 	await _tap("Abrir Mods")
 	await _capture("pacotes")
 	_check(_action("Baixar Mundo Real") != null and _action("Instalar Mundo Real do arquivo") != null, "Instalação direta ou por arquivo")

@@ -57,9 +57,9 @@ func _run() -> void:
 	fight._set_control(-1)
 	fight._clock = 99999.0
 	fight._skip = true
-	for frame in 300:
-		if fight._state == "done":
-			break
+	# Por tempo, não por quadros: o fim por nocaute ou finalização espera a cena do palco.
+	var limit := Time.get_ticks_msec() + 20000
+	while fight._state != "done" and Time.get_ticks_msec() < limit:
 		await get_tree().process_frame
 	_check(first.status == "feita" and not first.reel.is_empty(), "Partida ao vivo gravada")
 	UIManager.back()

@@ -1,6 +1,6 @@
 class_name OwnStyle
 extends RefCounted
-## Estilo próprio (4.29): o jeito de lutar que é só daquele atleta. A escola diz o que a turma aprende, o
+## Estilo próprio (4.33): o jeito de lutar que é só daquele atleta. A escola diz o que a turma aprende, o
 ## estilo de jogo diz onde ele quer a luta, e isto diz como ele faz: as armas que mais solta (golpe por
 ## golpe, não por grupo), as combinações dele, a queda e a finalização que procura e a guarda de cada um.
 ##

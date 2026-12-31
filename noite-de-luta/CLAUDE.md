@@ -80,9 +80,24 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
-## O que entrou na 4.29.0 (código 292)
+## O que entrou na 4.33.0 (código 296)
 
-Rodada 258 do HANDOFF. Estilo próprio de cada atleta (`OwnStyle`, `scripts/systems/own_style.gd`): jeito em pé, queda, chão, até quatro armas golpe por golpe, duas combinações e a guarda da luta 3D. Sai de um sorteio fixo do atleta, dos números e desfechos do cartel e de 136 fichas à mão (`data/world/estilos_proprios.json`). O motor lê por `Archetype.profile` e `Persona.strike_k`, a luta 3D por `Rig2D.capture_style`. Vale no Mundo real, no mundo fictício e na edição da loja. Como funciona e como mexer: [docs/ESTILO_PROPRIO.md](docs/ESTILO_PROPRIO.md). Provas: `estilo_proprio_probe`, `estilo_proprio_luta_probe`.
+Rodada 262 do HANDOFF. Estilo próprio de cada atleta (`OwnStyle`, `scripts/systems/own_style.gd`): jeito em pé, queda, chão, até quatro armas golpe por golpe, duas combinações e a guarda da luta 3D. Sai de um sorteio fixo do atleta, dos números e desfechos do cartel e de 136 fichas à mão (`data/world/estilos_proprios.json`). O motor lê por `Archetype.profile` e `Persona.strike_k`, a luta 3D por `Rig2D.capture_style`. Vale no Mundo real, no mundo fictício e na edição da loja. Como funciona e como mexer: [docs/ESTILO_PROPRIO.md](docs/ESTILO_PROPRIO.md). Provas: `estilo_proprio_probe`, `estilo_proprio_luta_probe`.
+## O que entrou na 4.30.0 (código 293)
+
+Rodada 259 do HANDOFF, segunda leva da interface. Metas da Temporada com anel e selos (`SeasonKit._goal_card`),
+Proposta de luta com bolsa, bônus e chance em números grandes, recusa de proposta que pede confirmação, Mercado e
+Elencos em grade de duas colunas na tela larga (`UIKit.list_box`: use em toda lista nova que apareça no PC). O que
+cada tela já recebeu e o que falta está em `docs/INTERFACE_TELAS.md`; refaça as fotos com
+`tools/todas_telas_runner.gd` antes e depois de mexer numa tela.
+
+## O que entrou na 4.26.0 (código 289)
+
+Rodada 255 do HANDOFF. A entrada do jogo deixou de ser uma imagem parada: `override.cfg` troca os autoloads por um
+script vazio e `scripts/boot/boot.gd` compila o jogo numa thread com a abertura e uma barra na tela. **Autoload novo ou
+renomeado precisa entrar em `REAL` (boot.gd) e no `override.cfg`.** O editor não lê `override.cfg`; as ferramentas leem e
+trocam os scripts na hora. Medir: `-- --sonda-entrada`. Esperas com aviso no `UIManager` (`HEAVY_SCREENS`, `busy` com
+chave), Opções em abas (`settings_screen.gd`, `flat` no PC), Mercado com ordem. Prova: `tools/interface_426_runner.gd`.
 
 ## O que entrou na 4.25.0 (código 288)
 
