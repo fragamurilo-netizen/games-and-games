@@ -472,12 +472,14 @@ func _grip(brain: FightStage2D, held: String, type: String, p: float, dt: float)
 		_taut = 0.0
 		_tap = -1.0
 		if _key != "":
+			var legs := _key in LEG_LOCKS
 			_key = ""
 			_fin = {}
 			_leaving = true
 			if not brain._ended:
 				# Quem escapou é quem se mexe primeiro.
 				_go(_choose(brain, -1 if int(brain._act.get("side", _top)) == _top else 1, true), 0.78, brain)
+				_from_leg = legs
 		return
 	var span := float(brain._act.get("dur", 1.2)) / maxf(brain.time_scale, 0.2)
 	if held != _key:
@@ -618,6 +620,7 @@ func _tired(brain: FightStage2D, i: int) -> float:
 func _go(pick: int, span: float, brain: FightStage2D) -> void:
 	_beat += 1
 	_rolling = false
+	_from_leg = false
 	_pick = pick
 	if _now[0] != null:
 		_from = _now.duplicate()
@@ -1519,7 +1522,7 @@ func _limbs_round(bodies: Array, aim: Array) -> void:
 		var now := _barrel(foe, bodies[foe])
 		var b: Stance = bodies[i]
 		var own: Stance = b.mixed(b, 1.0)
-		for s in 4:
+		for s in (2 if _from_leg or _key in LEG_LOCKS else 4):
 			var leg := s > 1
 			var side := s % 2
 			var late := 0.18 * float(1 - side) if leg else 0.16 * float(side)
@@ -1547,6 +1550,12 @@ func _limbs_round(bodies: Array, aim: Array) -> void:
 			else:
 				own.hand[side] = now * at
 		bodies[i] = own
+
+
+## Entrando numa chave de perna ou saindo dela, as pernas de um estão presas nas pernas do outro, e não em volta do tronco dele: a volta por
+## fora do tronco passava uma canela por dentro da coxa.
+var _from_leg := false
+const LEG_LOCKS: Array[String] = ["heel_t", "heel_b", "knee_t", "knee_b", "foot_t", "foot_b"]
 
 
 ## A que distância do eixo do tronco do rival a mão e o pé dão a volta, em U.
@@ -1722,7 +1731,7 @@ func _suffer(bodies: Array, t: float) -> void:
 		var n := (1 - s) if _mirror() < 0.0 else s
 		# Nas chaves de perna a âncora F.an0 está nas mãos de quem
 		# finaliza. A perna oposta empurra a lona sem arrastar o pé preso.
-		if n == 0 and _key in ["heel_t","heel_b","knee_t","knee_b","foot_t","foot_b"]:
+		if n == 0 and _key in LEG_LOCKS:
 			continue
 		if legs[n][0] is Vector3:
 			var lift := pow(maxf(0.0, sin(t * 5.3 + 2.6 * float(s))), 2.0)
