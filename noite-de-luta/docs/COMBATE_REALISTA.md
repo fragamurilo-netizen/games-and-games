@@ -1,29 +1,28 @@
 # Reforma do combate (sobre a 4.43.0) — nota de passagem
 
-Atualizada em 31/12/2026, 14h (Brasília). **Quem vai continuar esta frente começa por aqui.** O pedido do dono, na
+Atualizada em 31/12/2026, 16h (Brasília). **Quem vai continuar esta frente começa por aqui.** O pedido do dono, na
 íntegra, está em [COMBATE_REALISTA_PEDIDO.md](COMBATE_REALISTA_PEDIDO.md).
 
 | Item | Valor |
 |---|---|
 | Repositório | `fragamurilo-netizen/games-and-games`, pasta `noite-de-luta/`, Godot 4.7.2 |
-| Ramo | `claude/project-thread-54vgoq`, saído da `main` em `00c325a` (4.43.0, código 306). Tudo está enviado |
-| Versão no projeto | ainda 4.43.0 (306). Subir só na entrega |
+| Ramo | `claude/project-thread-h5e50s`, continuação de `claude/project-thread-54vgoq`, saído da `main` em `00c325a` (4.43.0, código 306) |
+| Versão no projeto | ainda 4.43.0 (306). Na entrega vira 4.45.0 (308): a 4.44.0 (307) é a da biografia, PR 378 |
 | PR | ainda não aberto. Abrir para a `main` quando as provas passarem |
 | Entregue ao dono | nada ainda: nem filme, nem build |
-| Situação | **em obra, não juntar**: três provas que passavam na 4.43.0 falham aqui (abaixo) |
-| Quem mexe agora | ninguém: a conversa que fez isto parou para o colega assumir |
+| Situação | **em obra, não juntar** até a lista de "Falta, em ordem" acabar |
+| Quem mexe agora | a conversa "Reformar o combate do Cage Pulse" |
 
 ## Começar em cinco minutos
 
 ```bash
-git fetch origin claude/project-thread-54vgoq && git switch claude/project-thread-54vgoq
+git fetch origin claude/project-thread-h5e50s && git switch claude/project-thread-h5e50s
 git worktree add /tmp/base 00c325a          # a 4.43.0 ao lado, para comparar
 cd noite-de-luta && godot --headless --path . --import   # e o mesmo em /tmp/base/noite-de-luta
 ```
 
 1. Ler `AGENTS.md`, `noite-de-luta/AGENTS.md` e esta nota.
-2. Resolver "Falha agora", logo abaixo: a causa já está achada nas provas do chão.
-3. Seguir "Falta, em ordem". Trabalhar neste ramo ou num novo saído dele; não refazer da `main`.
+2. Seguir "Falta, em ordem". Trabalhar neste ramo ou num novo saído dele; não refazer da `main`.
 
 Regras do dono que valem sempre: português do Brasil; corpo em proporção real em cada categoria (nada de braço enorme
 com cabeça pequena); **foto de atleta não entra no repositório, no save nem no APK**; chave de assinatura, senha e APK
@@ -97,27 +96,6 @@ tem inércia na guarda (`CHEST_S`).
   (`_sunk`), e `SWEEP_V` limita quanto ele roda por segundo. Fica desligado nas costas com gancho (`_solid.grab >= 0`).
 - `Steady` e `Apart._arms` não mexem no braço quando o chão ou o clinch passam de 60% (`f.locked`).
 
-## Falha agora e passava na 4.43.0 (primeira coisa a resolver)
-
-| Prova | O que diz | Causa e saída |
-|---|---|---|
-| `corpos` | `chave_joelho:t:guarda`: a canela de quem recebe entra 11,7 cm no peito (limite 10,0), q288 | **Causa confirmada**: a finalização sai de uma das duas posturas novas da guarda (6 ou 7). Sem elas dá 6,5 cm. Raio e cotovelo não têm culpa. Saída: em `Mat3D._grip`, passar por uma postura antiga da posição antes da ficha da finalização, ou dar uma etapa `pre` própria |
-| `pernas-no-chao` | `mata_leao` por cima, nas costas: pernas atravessando (-0,15) | Provável mesma origem: o golpe sai da postura nova de bruços (costas 4). Não confirmado |
-| `costas-3d` | "luva e antebraço" 0,534 e "gancho e coxa" nos limites (0,52 e 0,78): 2 quadros de 2.896 | Provável efeito do raio novo da F57 em `Solid.fit`. Não confirmado |
-
-Passam, rodadas nesta versão do código: apoio, quedas, gestos, encarada-3d, reprise-mistura, contato-3d,
-contato-boxe-3d, movimento-chute, transferencia-peso, rebolado (0,40 no limite de 0,40) e disputa-clinch.
-Passaram antes das últimas mudanças do chão e precisam rodar de novo: contato-3d-30, contato-boxe-3d-30,
-transferencia-boxe, juntas, cadeia-soco, passos, pernas-tremor, corpos-quedas, luta-agarrada, defeitos (11 e 18).
-As demais provas da verificação ainda não rodaram neste ramo.
-
-`posturas_probe` (nova, fora da verificação por enquanto) roda as 28 posturas em sequência. Na última rodada, M77 em todas
-e M120 em montada e costas, sobram duas falhas, as duas na troca de costas 1 para costas 2: coxa entra 13,8 cm no peito no
-M120 (limite 13,5) e ombro de quem controla torce 1,22 rad no M77 (limite 0,95). Vêm de desligar `_shoulders` quando
-`_solid.grab >= 0`, que foi o que consertou quase toda a `costas-3d`: falta um meio-termo. **Os limites desta prova são
-frouxos (9 cm parado, salto de 37 cm por quadro), para travar regressão, não prova de que está bom**: falta baixar e
-rodar as outras duplas.
-
 ## Pés de curupira (pedido de 31/12/2026)
 
 Medido por `tools/defeitos_probe.gd` (tabela "PÉS"): quanto a ponta do pé vira da frente da canela que está na malha.
@@ -131,9 +109,46 @@ medidas, em nenhuma situação (pior: 41°). O teto `curupira` entrou na prova.
 - `Mat3D._limbs_round`: na troca de postura, a mão e o pé que passam para o outro lado do tronco do rival dão a volta por
   fora. Antes cortavam em linha reta por dentro do peito (12,5 cm no pior caso; agora 9,8).
 
+## Impacto e contato dos golpes (pedido de 31/12/2026)
+
+- O golpe atravessa o alvo em vez de encostar e voltar: `through` em `combat_motion.gd`, e `pushing` em `fight_view_3d.gd`
+  mantém punho, cotovelo e ombro atrás da luva enquanto o corpo de quem recebe cede. O braço não estica: ele é resolvido
+  de novo depois que o peso sai (`strike_contact_3d.gd::punch`), e a variação de comprimento fica em 0,3%.
+- `solid_bodies_3d.gd` (`knee`, `knee_in`, `DENT`) dá volume ao joelho que entra; no clinch o quadril acompanha (`HIPS_IN`).
+- `tools/impacto_luta_probe.gd` mede e `tools/impacto_sheet.gd` fotografa golpe por golpe, com e sem defesa.
+
+## Guarda e defesa (pedido de 31/12/2026)
+
+- **Chute na perna e na panturrilha**: quem lê o chute levanta o joelho até a cintura, com a canela em pé e a ponta para
+  cima (`cue.check_side`, `cue.check_lift`). Quem apanha na perna aprende (`_seen_kick`) e trava mais.
+- **A defesa machuca quem chuta** (`FightEngine._stop_shin`): perna, dor, base e abertura para o contra-ataque. O campo
+  `chk` (0 a 1) vai no lance; no palco o som é mais seco, quem chutou sente e recolhe a perna. Medido em 120 lutas do M70:
+  1,5 trava por luta e 0,6 forte.
+- **Corpo**: o cotovelo do lado do golpe cola na costela e o tronco fecha por cima (`cover_arm`, `ribs`). Pode ser o braço
+  de trás. A canela que bate no cotovelo também sente.
+- **Queda**: cinco defesas com pose e custo próprios (`_stuff`, `how` no lance): `sprawl`, `whizzer` (gancho no braço),
+  `esgrima`, `quadril` e `grade`. As poses estão em `stuff_positions.gd` e passam pelo mesmo encaixe do clinch.
+- Equilíbrio em 2 × 720 lutas, contra a 4.43.0: nocaute 12,7% (11,3%), técnico 15,7% (16,2%), finalização 14,8% (15,3%),
+  decisão 55,9% (56,7%), quedas por luta 2,17 (2,36).
+
+## Melhores momentos de transmissão (pedido de 31/12/2026)
+
+- `replay_plan.gd` decide o corte: o mesmo lance passa aberto quase na velocidade da luta e volta de perto, em câmera
+  lenta funda no contato. O lance da luta ganha ainda a volta em torno da imagem parada (`giro`) e o nocaute, a queda de
+  perto e de cima. Entre ângulos do mesmo lance o corte é seco; entre lances passa a vinheta da organização.
+- `replay_camera.gd` filma: `impacto` corre colada no contato, do lado do membro que bate; `rasteira` fica rente à lona no
+  chute na perna e na queda; `giro` dá a volta. As outras (`aberta`, `rosto`, `oposta`, `topo`, `solo`) já existiam.
+- `replay_graphics.gd` escreve: etiqueta com o que está no ar e placa com o canto, o nome, o golpe e o tempo do round.
+  As tarjas pretas e o filtro sépia saíram.
+- Em volta do contato a fita guarda todos os quadros da tela (`_near_contact`), para a câmera lenta não andar aos trancos.
+- O som do golpe toca de novo na reprise, mais grave quanto mais lenta a imagem, inclusive no nocaute.
+- Trava forte de chute e queda bem defendida também entram na seleção (`round_broadcast.gd::worth`).
+- Ver: `xvfb-run -a godot --fixed-fps 30 --path . --script res://tools/design_shots.gd -- --runner=replay_fim_runner
+  --vista=octagon3d --passo=24 --golpes=chute_alto,direto --out=/tmp/r` (`--final=FIN` termina em finalização).
+
 ## Falta, em ordem
 
-1. As três provas acima, sem afrouxar limite.
+1. `corpos`, M77 `kimura:t:lateral`: 10,3 cm no peito (limite 10). `estilo-proprio-luta`: muay thai fica no limite do acaso, também na 4.43.0.
 2. Chão: passagem com apoio de verdade entre as posturas, raspagem, levantar técnico e explosivo, e decidir se o motor
    passa a conhecer norte-sul, joelho na barriga e borboleta (`FightStage2D.st.g` só tem `guarda, meia, lateral, montada,
    costas`). Ombro ainda torce até 1,6 rad por instantes na troca. Pior salto: cotovelo do M120 em costas 2 para 3, 35 cm.

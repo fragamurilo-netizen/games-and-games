@@ -78,6 +78,10 @@ var _roll := Vector3.ZERO
 ## senão o antebraço sai do pescoço e a mão solta o punho que ela defende.
 var choke := Vector2i(-1, -1)
 var grab := -1
+## A joelhada: quem bate, com qual perna, e quanto ela já entrou (0 a 1). A perna afunda no alvo em vez de abrir espaço.
+var knee := Vector2i(-1, -1)
+var knee_in := 0.0
+const DENT := 0.62
 ## Os raios de cada um dos dois atletas: a barriga do peso-pesado chega antes da do peso-médio.
 var girth: Array = [GIRTH, GIRTH]
 var _asked: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()] ## O último pedido e a resposta dele.
@@ -111,6 +115,7 @@ func clear() -> void:
 	_stuck.clear()
 	choke = Vector2i(-1, -1)
 	grab = -1
+	knee_in = 0.0
 	_held = Vector2.ZERO
 	_asked = [PackedVector3Array(), PackedVector3Array()]
 	touch = [PackedVector3Array([Vector3.ZERO, Vector3.ZERO]), PackedVector3Array([Vector3.ZERO, Vector3.ZERO])]
@@ -392,6 +397,10 @@ func _snug(m: int, n: int) -> float:
 		# O gancho aperta a coxa de quem está preso.
 		if hand in [4, 5] and (n if grab == 0 else m) in [6, 7, 8, 9]:
 			return HOOK
+	if knee_in > 0.0:
+		var limb := m if knee.x == 0 else n
+		if limb in [4 + knee.y, 6 + knee.y, 8 + knee.y]:
+			return lerpf(1.0, DENT, knee_in)
 	return 1.0
 
 

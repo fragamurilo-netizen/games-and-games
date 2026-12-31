@@ -1741,6 +1741,10 @@ func _place(sheet: Dictionary, nudge: Array) -> Array:
 		var n: Array = nudge[i]
 		if i == _top and _g == "guarda" and _key == "":
 			b.kneel = Vector2.ONE
+		elif spec.has("lay"):
+			# Quem não pisa de sola segue as regras da perna no chão, de joelho ou esticada.
+			var down: Vector2 = spec.get("kneel", Vector2.ZERO)
+			b.kneel = (down if z > 0.0 else Vector2(down.y, down.x)).max(Vector2.ONE * 0.002)
 		b.hip = _at + way.call((spec.hip as Vector3) * k) + turn * (n[0] as Vector3)
 		b.hip.y = maxf(b.hip.y, LooseBody.RADIUS[HIP] * k)
 		var pel := _frame(way.call(spec.pel[0]), way.call(spec.pel[1]))

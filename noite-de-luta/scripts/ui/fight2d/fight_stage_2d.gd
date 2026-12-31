@@ -1318,6 +1318,8 @@ var _rec_clock := 0.0
 var _ko_at := -1.0
 ## Relógio da gravação no último golpe que entrou (o replay do nocaute desacelera ali).
 var _last_hit_at := -1.0
+var _last_hit_beat := {}
+var _last_fin := {}
 var _best := {}
 ## Melhores momentos da luta: o maior lance de cada round, para passar antes da decisão.
 var _reel: Array = []
@@ -2672,6 +2674,8 @@ func _start(b: Dictionary) -> void:
 	_prev = st.duplicate()
 	_apply_state(b, false)
 	var type := String(b["type"])
+	if type == "fin":
+		_last_fin = b
 	var k := String(b.get("k", ""))
 	var d: float = DUR.get(type, 0.5)
 	if type == "golpe":
@@ -3160,21 +3164,10 @@ func _process(delta: float) -> void:
 			if was_ko and not archive_clip and not _replayed and _hist.size() > 30 and not AppSettings.reduce_motion:
 				_replayed = true
 				var at := _ko_at if _ko_at >= 0.0 else _rec_clock - 2.2
-				if _method == "FIN":
-					# A finalização: o aperto e a batida; depois, de perto, a mão batendo (ou o apagão).
-					var tap := [[at - 2.6, _rec_clock, 0.5, -1.0, false, "aberta"], [at - 1.0, at + 1.1, 0.3, at, false, "rosto"]]
-					if spatial_view:
-						tap.append([at - 1.7, at + 0.5, 0.55, -1.0, false, "topo"])
-					_start_replay(_hist.duplicate(), tap)
-				else:
-					# O golpe, a queda e os golpes depois do apagão; depois só o golpe, bem devagar e do
-					# outro lado do octógono, com a câmera lenta afundando no contato.
-					var hit_at := _ko_hit_at(at)
-					var shots := [[at - 1.5, minf(_rec_clock, at + minf(2.8, _stop_time() + 0.5)), 0.5, hit_at, false, "aberta"], [at - 0.55, at + 1.15, 0.25, hit_at, true, "rosto"]]
-					if spatial_view:
-						# A pino, a queda inteira cabe no quadro. No 2D não existe esse ângulo.
-						shots.append([at - 0.35, at + 1.5, 0.45, hit_at, false, "topo"])
-					_start_replay(_hist.duplicate(), shots)
+				# Do ângulo aberto para o detalhe do contato, a volta em torno da imagem parada e a vista de cima.
+				var shots := ReplayPlan.submission(at, _rec_clock, _last_fin if int(_last_fin.get("side", -1)) == _winner else {"type": "fin", "side": _winner, "lock": true, "pos": "chao"}, spatial_view) if _method == "FIN" \
+					else ReplayPlan.knockout(_ko_hit_at(at), at, _rec_clock, _stop_time(), _ko_beat(), spatial_view)
+				_start_replay(_hist.duplicate(), shots, {"finish": true})
 				_caption_t = 0.0
 	# A lesão e a falta que o árbitro só avisa correm com a luta: legenda, sem virar um lance que
 	# cortaria a passada dos dois.
@@ -3219,7 +3212,7 @@ func _process(delta: float) -> void:
 	# O contato pode cair entre duas amostras, mesmo numa tela de
 	# 60 Hz. Guardar este quadro exato e reiniciar o intervalo nele.
 	var key_pose: bool = posed_at_contact and not boxing and _act.get("type") == "golpe" and st.pos == "solto"
-	if not archive_clip and (_record_tick >= 1.0 / 30.0 or _hist.is_empty() or key_pose):
+	if not archive_clip and (_record_tick >= 1.0 / 30.0 or _hist.is_empty() or key_pose or _near_contact()):
 		if is_visible_in_tree():
 			_record(_record_tick)
 		_record_tick = 0.0
@@ -3886,6 +3879,15 @@ func _tick_trail(dt: float) -> void:
 
 ## Uma janela curta cobre o lance e a reação. Só o nocaute precisa também
 ## dos segundos depois da interrupção, enquanto o árbitro chega.
+## Em volta do contato a fita guarda todos os quadros da tela. A câmera lenta mais funda passa dez vezes mais
+## devagar que a luta, e com trinta amostras por segundo a mão andava em linha reta de uma à outra.
+func _near_contact() -> bool:
+	if boxing or AppSettings.reduce_motion or String(_act.get("type", "")) not in ["golpe", "gnp"]:
+		return false
+	var due := (float(_act.get("p", 0.0)) - _contact_time(String(_act.b.get("k", "")))) * float(_act.get("dur", 0.4))
+	return due > -0.16 and due < 0.20
+
+
 func _record(dt: float) -> void:
 	_rec_clock += dt
 	var fr := _frame(dt)
@@ -3895,7 +3897,7 @@ func _record(dt: float) -> void:
 	_history_seconds += dt
 	var knockout := _ended and _method in ["KO", "TKO"]
 	var window := 9.4 if knockout else 4.15
-	var limit := 320 if knockout else 160
+	var limit := 560 if knockout else 280
 	while _hist.size() > 1 and (_history_seconds - float(_hist[0]["dt"]) > window or _hist.size() > limit):
 		_history_seconds -= float(_hist.pop_front()["dt"])
 	# Melhor momento do round: depois do lance grande, a gravação segue um pouco para pegar a
@@ -3933,6 +3935,18 @@ func _leave_guard(dt: float, phase: float = -1.0) -> void:
 	_guard_clock = _time - dt
 
 var _pose_clock_2d := 0.0
+## Defesa de canela, em segundos: subida do joelho, tempo no alto e volta do pé à lona.
+const CHECK_UP := 0.24
+const CHECK_HOLD := 0.09
+const CHECK_DOWN := 0.26
+
+
+## O braço que desce para cobrir a costela: no golpe circular é o do lado em que ele chega; no reto, o da frente.
+static func cover_arm(k: String, code: String, by: Rig2D, on: Rig2D) -> String:
+	var round_shot := k.begins_with("gancho") or k.begins_with("joelhada_circular") or (k.begins_with("chute") and not _straight_kick(k))
+	if not round_shot or code == "":
+		return on.lead()
+	return by.lead() if code.begins_with("L") else by.rear()
 
 
 func motion_cue() -> Dictionary:
@@ -3998,6 +4012,13 @@ func motion_cue() -> Dictionary:
 			cue.protect = _direct_guard
 			cue.sprawl = _direct_brace.x
 			cue.tell = _direct_tell
+	if cue.type == "golpe" and cue.zone == "body" and actor in [0, 1] and defense in ["cover", "block"]:
+		cue.cover_arm = cover_arm(k, code, rigs[actor], rigs[1 - actor])
+	if cue.type == "golpe" and st.pos == "solto" and not boxing and actor in [0, 1] and defense == "check" and not b.get("hit", false):
+		# O joelho sobe até a linha da cintura antes de a canela chegar, segura o choque e só então o pé volta à lona.
+		var due := (float(cue.p) - float(cue.at)) * float(cue.seconds)
+		cue.check_side = 1 - actor
+		cue.check_lift = smoothstep(-CHECK_UP, -0.02, due) * (1.0 - smoothstep(CHECK_HOLD, CHECK_HOLD + CHECK_DOWN, due))
 	if st.pos == "solto" and direct_side() >= 0 and _direct.get("guard","") == "checar":
 		# A perna sai mesmo se o adversário desistir de chutar. A fita
 		# guarda o gesto deste instante, sem consultar o controle depois.
@@ -4099,7 +4120,9 @@ func _start_replay(frames: Array, wins: Array, extra: Dictionary = {}) -> void:
 			# [de, até, velocidade, instante do golpe (a câmera lenta afunda ali; -1 = sem rampa),
 			# ângulo invertido (a câmera do outro lado do octógono)].
 			# Por último, o nome do ângulo que a vista 3D filma: aberta, rosto, topo ou oposta.
-			ws.append([a0, a1, float(wn[2]), float(wn[3]) if wn.size() > 3 else -1.0, bool(wn[4]) if wn.size() > 4 else false, String(wn[5]) if wn.size() > 5 else ""])
+			# Os detalhes do corte (`replay_plan.gd`): câmera lenta, imagem parada, corte seco e o lance do letreiro.
+			ws.append([a0, a1, float(wn[2]), float(wn[3]) if wn.size() > 3 else -1.0, bool(wn[4]) if wn.size() > 4 else false, String(wn[5]) if wn.size() > 5 else "",
+				wn[6] if wn.size() > 6 else {}])
 	if ws.is_empty():
 		return
 	replay = {"frames": frames, "t": 0.0, "take": 0, "win": ws}
@@ -4206,6 +4229,8 @@ func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: 
 		if _motion_replay.has("protect") and following.get("player", -1) == _motion_replay.player:
 			_motion_replay.protect = Vector2(_motion_replay.protect).lerp(following.protect, f)
 			_motion_replay.tell = Vector3(_motion_replay.tell).lerp(following.tell, f)
+		if _motion_replay.has("check_lift") and following.has("check_lift") and _motion_replay.check_side == following.check_side:
+			_motion_replay.check_lift = lerpf(_motion_replay.check_lift, following.check_lift, f)
 		if _motion_replay.has("ground_cover") and following.has("ground_cover"):
 			_motion_replay.ground_cover = lerpf(_motion_replay.ground_cover, following.ground_cover, f)
 		var same: bool = (following.type == _motion_replay.type and following.side == _motion_replay.side
@@ -4349,26 +4374,29 @@ func _play_replay(delta: float) -> void:
 		var pend := String(replay.get("pend", ""))
 		replay.erase("pend")
 		if pend == "next":
-			replay["take"] = int(replay.get("take", 0)) + 1
-			replay["t"] = 0.0
+			_next_take()
 		elif pend == "end":
 			_end_replay()
 			_camera(delta)
 			queue_redraw()
 			return
+	replay["shown"] = float(replay.get("shown", 0.0)) + delta
 	var frames: Array = replay["frames"]
 	var wins: Array = replay["win"]
 	var take := int(replay.get("take", 0))
 	var wn: Array = wins[take]
 	# Rampa: perto do golpe a câmera lenta afunda (até um terço da velocidade da tomada) e depois
 	# volta, como na transmissão.
-	var speed := float(wn[2])
-	var focus := float(wn[3]) if wn.size() > 3 else -1.0
-	if focus >= 0.0:
-		var near := absf(float(wn[0]) + float(replay["t"]) - focus)
-		speed *= lerpf(0.34, 1.0, smoothstep(0.06, 0.55, near))
-	replay["t"] = float(replay["t"]) + delta * speed
-	var want := float(wn[0]) + float(replay["t"])
+	var focus := float(wn[3])
+	var info: Dictionary = wn[6]
+	var before := float(wn[0]) + float(replay["t"])
+	var want := before + delta * ReplayPlan.speed(wn, before)
+	var still := float(info.get("freeze", 0.0))
+	if still > 0.0 and focus >= before and want > focus and float(replay.get("froze", 0.0)) < still:
+		# A imagem para no contato e só a câmera anda, em volta dos dois.
+		replay["froze"] = minf(still, float(replay.get("froze", 0.0)) + delta)
+		want = maxf(before, focus - 0.0001)
+	replay["t"] = want - float(wn[0])
 	var idx := frames.size() - 1
 	for i in frames.size():
 		if float((frames[i] as Dictionary).get("at", 0.0)) >= want:
@@ -4398,18 +4426,60 @@ func _play_replay(delta: float) -> void:
 	var cut_short := bool(replay.get("hl", false)) and not _queue.is_empty()
 	if want >= float(wn[1]) or idx >= frames.size() - 1 or cut_short:
 		var more := take + 1 < wins.size() and not cut_short
-		if not AppSettings.reduce_motion and not cut_short:
+		if more and bool(info.get("cut", false)):
+			# De um ângulo para outro do mesmo lance a TV corta seco. O primeiro quadro da tomada nova já
+			# entra neste desenho: sem isso a câmera nova filmava por um instante a pose do fim da anterior.
+			_next_take()
+			_play_replay(0.0)
+			return
+		elif not AppSettings.reduce_motion and not cut_short:
 			# A vinheta cobre a troca de tomada (e a volta ao vivo): o corte sai embaixo dela.
 			_wipe = WIPE_S
 			replay["hold"] = WIPE_S * 0.5
 			replay["pend"] = "next" if more else "end"
 		elif more:
-			replay["take"] = take + 1
-			replay["t"] = 0.0
+			_next_take()
 		else:
 			_end_replay()
 	_camera(delta)
 	queue_redraw()
+
+
+func _next_take() -> void:
+	var clip := int(replay_info().get("clip", 0))
+	replay["take"] = int(replay.get("take", 0)) + 1
+	if int(replay_info().get("clip", 0)) != clip:
+		replay["shown"] = 0.0
+	replay["t"] = 0.0
+	replay.erase("froze")
+
+
+## A fita já está na tela? Enquanto a vinheta entra, a imagem de baixo ainda é o ao vivo.
+func on_tape() -> bool:
+	return not replay.is_empty() and String(replay.get("pend", "")) != "start"
+
+
+func is_recap() -> bool:
+	return bool(replay.get("reel", false))
+
+
+## O nome do atleta no letreiro da reprise.
+func replay_name(side: int) -> String:
+	var known := String(bug.get("ab"[side], ""))
+	return known.to_upper() if not known.is_empty() else String(_fgt[side].short_name()).to_upper()
+
+
+## Os detalhes da tomada no ar (ver `replay_plan.gd`).
+func replay_info() -> Dictionary:
+	var wins: Array = replay.get("win", [])
+	var take := replay_take()
+	return wins[take][6] if take >= 0 and take < wins.size() and (wins[take] as Array).size() > 6 else {}
+
+
+## A lente fecha neste plano? Na vista de lado é só isso que muda de uma tomada para a outra.
+func _replay_wide() -> bool:
+	var shot := replay_shot()
+	return shot == "aberta" or shot.is_empty() and replay_take() == 0
 
 
 ## Fim do replay: volta ao quadro ao vivo guardado (no intervalo) ou ao fim da luta.
@@ -4436,6 +4506,12 @@ func _end_replay() -> void:
 ## Instante do golpe que derrubou: o último que entrou pouco antes da queda (ou a própria queda).
 func _ko_hit_at(at: float) -> float:
 	return _last_hit_at if _last_hit_at >= at - 2.0 and _last_hit_at <= at + 0.1 else at
+
+
+## O golpe que decidiu, para escolher a câmera do detalhe e escrever o letreiro.
+func _ko_beat() -> Dictionary:
+	var b: Dictionary = _last_hit_beat if int(_last_hit_beat.get("side", -1)) == _winner else {}
+	return b if not b.is_empty() else {"type": "golpe", "side": _winner, "z": "head"}
 
 
 func replay_take() -> int:
@@ -6918,7 +6994,7 @@ func _draw_cage_cam(w: float, h: float) -> void:
 ## chão descendo, os pés saem do quadro e os lutadores crescem (plano americano da transmissão).
 func _shot() -> Array:
 	if not replay.is_empty():
-		return [1.12, 0.06] if replay_take() == 0 else [1.32, 0.17]
+		return [1.12, 0.06] if _replay_wide() else [1.32, 0.17]
 	if _girl_cam:
 		# A ring girl inteira, do tênis à placa.
 		return [1.3, 0.0]
@@ -7133,9 +7209,9 @@ func _camera(delta: float, snap: bool = false) -> void:
 			if st.pos == "clinch":
 				lens += 0.64 if st.cage else 0.34
 	elif not replay.is_empty() and not AppSettings.reduce_motion:
-		distance = 29.0 if replay_take() == 0 else 39.0
-		lens = 11.2 if replay_take() == 0 else 8.1
-		focus_depth = 0.55 if replay_take() == 0 else 0.94
+		distance = 29.0 if _replay_wide() else 39.0
+		lens = 11.2 if _replay_wide() else 8.1
+		focus_depth = 0.55 if _replay_wide() else 0.94
 	var change := 1.0 if snap or AppSettings.reduce_motion else 1.0 - exp(-3.8 * delta)
 	_lens_height = lerpf(_lens_height, lens, change)
 	_lens_distance = lerpf(_lens_distance, distance, change)
@@ -11730,6 +11806,9 @@ func _react(pd: Dictionary, rd: Rig2D, dir: float, b: Dictionary, p: float) -> v
 			var arm := 76.0 if shell else 84.0
 			var guard := {"La_s": arm if high else 22.0, "La_e": 137.0 if high else 144.0,
 				"Ra_s": 68.0 if high else 61.0, "Ra_e": 137.0}
+			if not high and CONTACT.has(k) and cover_arm(k, String(CONTACT[k][0]), rigs[int(_act.side)], rd) == rd.rear():
+				# O circular da outra perna chega do lado de trás: é aquele cotovelo que desce.
+				guard = {"Ra_s": 22.0, "Ra_e": 144.0, "La_s": 61.0, "La_e": 137.0}
 			_mix(pd, _resolve(rd, dir, guard), amt2)
 			_add(pd, {"x": -0.16, "head": 8.0, "torso": 3.0 if high else 11.0, "crouch": 0.08}, amt2)
 			var load := clampf(float(b.get("dmg", 0.34)) + (0.58 if k in KICKS else 0.27), 0.28, 1.1)
@@ -12754,7 +12833,17 @@ func _impact() -> void:
 				_:
 					if z == "body" or kb0 in KICKS or kb0 in SPIN_KICKS:
 						block_sound = "defesa_braco"
-			_sound(block_sound, -13.5 + minf(5.0, stopped * 6.5), "hit", 0.05, 0.04)
+			var bone := clampf(float(b.get("chk", 0.0)), 0.0, 1.6)
+			_sound(block_sound, -13.5 + minf(5.0, stopped * 6.5) + 3.4 * minf(1.0, bone), "hit", 0.05, 0.04)
+			if bone > 0.0:
+				# Osso com osso: a perna de quem chutou volta de uma vez, o corpo encolhe em cima dela e o rosto acusa.
+				var kicker: Rig2D = rigs[1 - d]
+				var leg := "L" if String(CONTACT.get(kb0, ["Rl"])[0]).begins_with("L") else "R"
+				_jolt(1 - d, _resolve(kicker, kicker.dir, {leg + "l_k": 210.0 * bone, leg + "l_h": -96.0 * bone, "torso": 74.0 * bone, "head": 40.0 * bone, "x": -0.62 * bone}))
+				kicker.wince = maxf(kicker.wince, clampf(0.20 + 0.62 * bone, 0.0, 0.95))
+				if bone > 0.55 and time_scale < 2.0 and _queue.size() < 3 and not AppSettings.reduce_motion:
+					_hitstop = maxf(_hitstop, 0.022 + 0.016 * minf(bone, 1.0))
+					_shake = maxf(_shake, 0.17)
 			# Suor onde o golpe parou: na luva, no antebraço ou na canela de quem defendeu.
 			var bp := tip if tip.is_finite() else pt
 			var kb := String(b.get("k", ""))
@@ -12776,6 +12865,7 @@ func _impact() -> void:
 	impact_shown.emit(b, false)
 	_damage_state(b)
 	_last_hit_at = _rec_clock
+	_last_hit_beat = b
 	if z == "head" and type == "golpe":
 		_act["release_origin"] = j.head
 	var quality := clampf(float(b.get("quality", 0.9)),0.0,1.0)
@@ -13888,43 +13978,11 @@ func _draw_graphics(w: float, h: float, _interval: float) -> void:
 	if _wipe > 0.0:
 		_draw_wipe(w, h)
 		return
-	if theater and not replay.is_empty() and String(replay.get("pend", "")) != "start":
-		if theater_score:
-			var word := I18n.t("REPLAY")
-			var size_r := maxi(12, roundi(21.0 * clampf(minf(w, h) / 600.0, 0.55, 1.6)))
-			var spot := theater_inset + Vector2(size_r, size_r) * 0.6
-			var word_w := BroadcastScore.TITLE.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size_r).x
-			_ci.draw_rect(Rect2(spot, Vector2(word_w + size_r, size_r * 1.4)), Color(0.03, 0.035, 0.045, 0.62))
-			_ci.draw_string(BroadcastScore.TITLE, spot + Vector2(size_r * 0.5, size_r * 1.04), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size_r, Color.WHITE)
-		return
-	if not replay.is_empty() and String(replay.get("pend", "")) != "start":
-		var bar := h * REPLAY_MATTE
-		_ci.draw_rect(Rect2(0, 0, w, bar), Color(0, 0, 0, 0.92))
-		_ci.draw_rect(Rect2(0, h - bar, w, bar), Color(0, 0, 0, 0.92))
-		_ci.draw_rect(Rect2(0, 0, w, h), Color(0.15, 0.1, 0.05, 0.12))
-		var tv_font := UfcTv.heavy()
-		var tv_size := maxi(7, int(_U * 0.42))
-		var net := BroadcastScore.fit_text(tv_font, _tv_name, tv_size, w * 0.31)
-		var tv_w := UfcTv.tw(tv_font, net.text, net.size) + _U * 0.56
-		var tint := UIColors.L_RED if _ufc() else _broadcast.stripe
-		_ci.draw_rect(Rect2(0, 0, tv_w, bar), tint)
-		UfcTv.mid_text(_ci, tv_font, _U * 0.28, 0, bar, net.text, net.size, OrgLook.ink_on(tint))
-		var lbl := I18n.t("REPLAY · PLANO ABERTO") if replay_take() == 0 else I18n.t("REPLAY · DETALHE EM CÂMERA LENTA")
-		var wins: Array = replay.get("win", [])
-		var tk := replay_take()
-		if tk >= 0 and tk < wins.size() and (wins[tk] as Array).size() > 4 and bool((wins[tk] as Array)[4]) and is_visible_in_tree():
-			lbl = I18n.t("REPLAY · DO OUTRO LADO, EM CÂMERA LENTA")
-		elif replay_shot() == "topo":
-			lbl = I18n.t("REPLAY · DE CIMA")
-		if bool(replay.get("hl", false)):
-			lbl = I18n.t("REPLAY · MELHOR MOMENTO DO ROUND")
-		if bool(replay.get("reel", false)):
-			var rs: Array = replay.get("rounds", [])
-			lbl = I18n.t("MELHORES MOMENTOS")
-			if tk >= 0 and tk < rs.size():
-				lbl += " · " + I18n.t("ROUND %d") % int(rs[tk])
-		var caption_size := UfcTv.fit(tv_font, lbl, tv_size, w - tv_w - _U * 0.56)
-		UfcTv.mid_text(_ci, tv_font, tv_w + _U * 0.28, 0, bar, lbl, caption_size, Color.WHITE)
+	if on_tape():
+		if not theater:
+			ReplayGraphics.draw(self, _ci, w, h)
+		elif theater_score or AppSettings.theater_score:
+			ReplayGraphics.draw(self, _ci, w, h, theater_inset)
 		return
 	if not replay.is_empty():
 		return

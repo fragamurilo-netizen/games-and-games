@@ -457,7 +457,7 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 				if aim.is_equal_approx(way):
 					aim = Vector3.ZERO
 		var arm := _limb(raw[SH + s], raw[EL + s], raw[WR + s], out[SH + s], out[WR + s], upper, fore,
-			lerpf(ARM_STRETCH, REACH, touch) if striking and motion.part == "a" else ARM_STRETCH, had_pole, Vector3.ZERO, dt, u, true, aim)
+			lerpf(ARM_STRETCH, REACH, smoothstep(0.12, 1.0, touch)) if striking and motion.part == "a" else ARM_STRETCH, had_pole, Vector3.ZERO, dt, u, true, aim)
 		out[EL + s] = arm[0]
 		out[WR + s] = arm[1]
 		poles[s] = arm[2]

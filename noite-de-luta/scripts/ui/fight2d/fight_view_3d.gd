@@ -1565,6 +1565,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 				el = chain[1]
 				wr = chain[2]
 		if not is_ref and not f.walking and not r.ko and not bool(pair.get("grapple",false)):
+			var chain_el := el
+			var chain_wr := wr
 			var guard := _tucked(r,motion,sd,s0,el,wr,head,(1.0 if near else -1.0),Uh)
 			# Acabou a luta: o braço que passa da altura do rosto é comemoração, e não guarda.
 			var over := brain._ended and brain.replay.is_empty()
@@ -1576,8 +1578,16 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 				wr = wide
 			if over and brain._ann <= 0.0 and String(r.manner.cele) == "guerra" and brain._winner in [0, 1] and brain.rigs[brain._winner] == r:
 				cheer = maxf(cheer, smoothstep(0.1, 0.5, brain._celebration_time()))
+			# A mão que ainda empurra o alvo não volta para a guarda antes de sair dele.
+			var pushing := motion.through if motion != null and sd.left(1) == motion.strike_side else 0.0
 			el = guard[0].lerp(el, maxf(taken, cheer))
 			wr = guard[1].lerp(wr, maxf(taken, cheer))
+			if pushing > 0.001 and pushing > maxf(taken, cheer):
+				# A volta mistura o caminho da mão e resolve o braço de novo, para os ossos não encolherem no meio.
+				var tip := wr.lerp(chain_wr, pushing)
+				var bent := Motion.solve(s0, el, tip, el.lerp(chain_el, pushing) - (s0 + tip) * 0.5, r.upper_arm * Uh * r.reach_k, r.forearm * Uh * r.reach_k, 0.1, 1.0)
+				el = bent[0]
+				wr = bent[1]
 			if motion != null and motion.upright > 0.45:
 				var fitted := StrikeContact.fit_guard(r, motion, sd.left(1), s0, el, wr, head)
 				var standing := smoothstep(0.45, 0.91, motion.upright)
@@ -1593,7 +1603,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 				wr = bent[1]
 		if who >= 0:
 			_capture.keep(who, 3 if near else 4, wr)
-		if pair.has("receive") and sd.begins_with(r.lead()):
+		if pair.has("receive") and sd.begins_with(motion.ribs_arm if motion != null and motion.ribs_arm != "" else r.lead()):
 			pair.receive.shoulder = s0
 			pair.receive.elbow = el
 			pair.receive.wrist = wr
@@ -3285,7 +3295,7 @@ func _follow_replay(delta: float, cut: bool, aspect: float) -> void:
 
 func _close_replay() -> bool:
 	var key := brain.replay_shot()
-	return key == "rosto" or key.is_empty() and brain.replay_take() > 0
+	return key in ["rosto", "solo"] or key.is_empty() and brain.replay_take() > 0
 
 
 ## Ângulos com nome da reprise. Os demais seguem no operador de sempre. Devolve se filmou.
@@ -3337,6 +3347,8 @@ func _named_replay(delta: float, cut: bool) -> bool:
 	return true
 
 
+var _last_take := -1
+var _replay_cam := ReplayCamera.new()
 var _named := ""
 var _named_yaw := 0.0
 
@@ -3450,7 +3462,12 @@ func _direct(delta: float) -> void:
 		_live_distance = 0.0
 		_shot_age = 0.0 if cut else _shot_age + delta
 		return
-	var rep := brain.in_replay()
+	var rep := brain.on_tape()
+	# Trocar de tomada é um corte mesmo quando o plano tem o mesmo nome.
+	var take := brain.replay_take() if rep else -1
+	if take != _last_take:
+		cut = true
+	_last_take = take
 	var box := _bbox()
 	var want := _shot
 	if _scene in ["azul","vermelho","vitoria","festa","medico","round"]:
@@ -3503,8 +3520,18 @@ func _direct(delta: float) -> void:
 		if want != "grua":
 			_opening = 0.0
 	_shot_age = 0.0 if cut else _shot_age + delta
-	if rep and _archive_camera == 0 and _scene == "luta" and _named_replay(delta, cut):
-		return
+	if rep and _archive_camera == 0 and _scene == "luta":
+		var shape := maxf(0.5, float(_vp.size.x) / maxf(1.0, float(_vp.size.y)))
+		var official: Variant = _ref_fig.ground if not _ref_fig.is_empty() and _ref_fig.root.visible and _ref_fig.has("ground") else null
+		if _replay_cam.aim(_figs, brain, cut or _shot_age <= 0.0, delta, shape, official):
+			_named = ""
+			_cam.fov = _replay_cam.fov
+			_cam_look = _replay_cam.look
+			_cam_pos = _above_crowd(_replay_cam.pos)
+			_live_distance = _cam_pos.distance_to(_cam_look)
+			return
+		if _named_replay(delta, cut):
+			return
 	if ((rep and _archive_camera == 0) or _archive_camera == 3) and _scene == "luta" and _figs.size() == 2 and String(brain.st.get("pos", "solto")) == "solto" and _figs[0].has("frame_head"):
 		_follow_replay(delta, cut, maxf(0.5, float(_vp.size.x) / maxf(1.0, float(_vp.size.y))))
 		return

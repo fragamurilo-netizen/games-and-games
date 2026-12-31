@@ -2183,9 +2183,9 @@ func _update_recap() -> void:
 	if AppSettings.reduce_motion or not _stage_audible() or not _stage.in_replay():
 		_leave_recap()
 		return
-	var take := _stage.replay_take()
-	if take < 0 or take >= _stage.clips.size():
+	if _stage.replay_take() < 0 or _stage.clips.is_empty():
 		return
+	var take := _stage.clip_index()
 	var clip: Dictionary = _stage.clips[take]
 	if _recap_take != take:
 		_recap_take = take
@@ -2209,7 +2209,7 @@ func _update_recap() -> void:
 		row.add_child(label)
 		_recap_caption.add_child(row)
 		_recap_caption.add_child(UIKit.fit_font(UIKit.label(RoundTV.label_for(beat), "H3"), UITokens.F_META))
-	_recap_marks[take].value = float(_stage.replay.t) / (clip.finish - clip.start)
+	_recap_marks[take].value = _stage.clip_progress()
 
 
 func _leave_recap() -> void:

@@ -136,10 +136,10 @@ static func elbow(r: Rig2D, pair: Dictionary, side: String, chain: Array) -> voi
 	var from := center.direction_to(tip) if center.distance_squared_to(tip) > 0.000001 else center.direction_to(shoulder)
 	var target := center + from * _elbow_radius(m, float(pair.foe_u))
 	var force := smoothstep(0.0, 0.91, m.contact)
-	if not m.coming and m.contact > 0.0:
+	if not m.coming and maxf(m.contact, m.through) > 0.0:
 		# Depois da batida a cabeça recua: o cotovelo solta em vez de seguir o rosto.
-		force = m.contact
-		target += target.direction_to(shoulder) * 0.26 * u * m.reaction
+		force = maxf(m.contact, m.through)
+		target += target.direction_to(shoulder) * 0.26 * u * m.reaction * (1.0 - m.through)
 	var end := tip + (target - tip).limit_length(ELBOW_FIX * u) * force
 	var a := r.upper_arm * u * r.reach_k
 	var need := shoulder.distance_to(end) - a
@@ -210,12 +210,12 @@ static func punch(r: Rig2D, pair: Dictionary, side: String, chain: Array) -> voi
 	# Depois da batida a cabeça recua por inércia. Soltar a mão desde o
 	# primeiro quadro da reação, para que ela não siga o queixo e depois
 	# volte inteira de uma vez. A guarda, por sua vez, amortece a parada.
-	if not m.coming and m.landed and m.contact > 0.0:
-		force = m.contact
-		var release := (0.38 if m.hook or m.hammer else 0.26) * u * m.reaction
+	if not m.coming and m.landed and maxf(m.contact, m.through) > 0.0:
+		force = maxf(m.contact, m.through)
+		var release := (0.38 if m.hook or m.hammer else 0.26) * u * m.reaction * (1.0 - m.through)
 		target += target.direction_to(shoulder) * release
 	if not r.boxing and not m.coming and m.contact>0.0 and not (m.hook or m.hammer or m.rising):
-		var spring := (0.31 if m.blocked else 0.216)*m.return_arc
+		var spring := (0.31 if m.blocked else 0.216)*m.return_arc*(1.0-m.through)
 		target += target.direction_to(shoulder)*spring*u
 	# O soco gravado já sai da guarda com o caminho corrigido: a distância entre onde a gravação
 	# acertaria e onde está o alvo entra aos poucos, sem puxão no último quadro.
@@ -267,10 +267,16 @@ static func punch(r: Rig2D, pair: Dictionary, side: String, chain: Array) -> voi
 	var locked := Motion.solve(shoulder,elbow,end,pole,a,b+glove,0.244,1.0)
 	var hinge: Vector3 = locked[0]
 	var solved := hinge + hinge.direction_to(locked[1])*b
-	var weight := maxf(smoothstep(0.0,0.38,m.contact), 0.0 if led.is_empty() else float(led[2]) * smoothstep(0.0, 0.2, m.travel))
+	var weight := maxf(smoothstep(0.0,0.38,maxf(m.contact,m.through)), 0.0 if led.is_empty() else float(led[2]) * smoothstep(0.0, 0.2, m.travel))
 	chain[0] = shoulder
 	chain[1] = elbow.lerp(hinge,weight)
 	chain[2] = wrist.lerp(solved,weight)
+	if weight > 0.0 and weight < 1.0:
+		# No meio da mistura os ossos encolheriam: o braço é resolvido de novo até o punho misturado.
+		var spot: Vector3 = chain[2]
+		var whole := Motion.solve(shoulder,chain[1],spot,(chain[1] as Vector3)-(shoulder+spot)*0.5,a,b,0.1,1.0)
+		chain[1] = whole[0]
+		chain[2] = whole[1]
 
 
 ## Repor o comprimento real dos dois ossos após a mistura da captura
@@ -323,7 +329,7 @@ static func path(r: Rig2D, pair: Dictionary, side: String, arm: Array, head: Vec
 	var m: Motion = pair.motion
 	if side != m.strike_side or r.boxing or pair.grapple:
 		return
-	var w := maxf(m.balance,maxf(m.setup_arc,m.to_guard))*(1.0-m._blend)
+	var w := maxf(m.balance,maxf(m.setup_arc,m.to_guard))*(1.0-m._blend)*(1.0-m.through)
 	if w < 0.001:
 		return
 	var root: Vector3 = arm[0]
