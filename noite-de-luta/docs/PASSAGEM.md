@@ -2,6 +2,10 @@
 
 Atualizada em 30/12/2026 (Brasília). Leia este arquivo primeiro. O histórico por versão está no [HANDOFF.md](HANDOFF.md), os rostos novos em [ROSTOS_4_22_0.md](ROSTOS_4_22_0.md) e as regras em [../AGENTS.md](../AGENTS.md).
 
+## Frente de gráficos: imagem avançada da luta no PC (31/12/2026)
+
+Versão **4.32.0, código 295**, ramo `claude/cagepulse-graficos-pc`, rodada 261 do [HANDOFF.md](HANDOFF.md). A exportação do PC abre no Forward+ e a luta 3D ganha refletores com sombra, contato, pele e névoa; o celular não muda. Como funciona, armadilhas e o que falta medir numa placa de verdade: [IMAGEM_PC.md](IMAGEM_PC.md). Próximo passo desta frente: medir quadros por segundo no PC do dono e, se ele pedir, a malha dos corpos (mãos, pés e rosto seguem os da 3.98.0).
+
 ## Frente de interface, carregamento e entrada (31/12/2026)
 
 Segunda leva: **4.30.0, código 293**, ramo `claude/cagepulse-interface-telas`, rodada 259 do [HANDOFF.md](HANDOFF.md); a lista das 93 telas e o que falta em cada uma está em [INTERFACE_TELAS.md](INTERFACE_TELAS.md).

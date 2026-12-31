@@ -101,12 +101,4 @@ func _run() -> void:
 		var vp := view._vp.get_viewport_rid()
 		print("%s chamadas=%d triangulos=%d" % [shot, rs.viewport_get_render_info(vp, rs.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, rs.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME),
 			rs.viewport_get_render_info(vp, rs.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, rs.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)])
-	if OS.get_environment("NDL_DBG") != "": # DBG
-		var rs2 := RenderingServer
-		var vp2 := view._vp.get_viewport_rid()
-		print("DBG sombra chamadas=%d triangulos=%d" % [rs2.viewport_get_render_info(vp2, rs2.VIEWPORT_RENDER_INFO_TYPE_SHADOW, rs2.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), rs2.viewport_get_render_info(vp2, rs2.VIEWPORT_RENDER_INFO_TYPE_SHADOW, rs2.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)])
-		for c in view._vp.get_children():
-			if c is SpotLight3D:
-				print("DBG spot ", c.position.round(), " e=", c.light_energy, " sh=", c.shadow_enabled, " vis=", c.is_visible_in_tree(), " mask=", c.shadow_caster_mask, " cull=", c.light_cull_mask)
-		print("DBG cam mask ", view._cam.cull_mask, " atlas ", view._vp.positional_shadow_atlas_size)
 	quit()

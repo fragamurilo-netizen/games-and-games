@@ -31,6 +31,7 @@ const SPLASH := "res://assets/brand/abertura.png"
 const FONT := "res://assets/fonts/BarlowCondensed-SemiBold.ttf"
 const MEMO := "user://entrada.cfg"
 const SETTINGS := "user://settings.cfg"
+const WINDOW := "user://janela.cfg"
 ## A cor de `boot_splash/bg_color` (project.godot).
 const BG := Color(0.054902, 0.054902, 0.062745)
 const RED := Color("#D20A0A")
@@ -66,6 +67,8 @@ func _init() -> void:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_process(false)
+	if _reopen_plain():
+		return
 	if live:
 		_leave_placeholder()
 		return
@@ -80,6 +83,22 @@ func _ready() -> void:
 	_queue.append(MAIN)
 	_next()
 	set_process(true)
+
+
+## Opções → Computador → Imagem da luta: quem escolheu "Compatível" tem o jogo reaberto no
+## renderizador do celular. A engine escolhe o renderizador antes de qualquer script, por isso a
+## troca é uma segunda abertura; com `--rendering-method` na linha de comando nada acontece.
+func _reopen_plain() -> bool:
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility" or "--rendering-method" in OS.get_cmdline_args():
+		return false
+	var cfg := ConfigFile.new()
+	if cfg.load(WINDOW) != OK or not bool(cfg.get_value("tela", "imagem_compativel", false)):
+		return false
+	var args := PackedStringArray(["--rendering-method", "gl_compatibility"])
+	args.append_array(OS.get_cmdline_args())
+	OS.set_restart_on_exit(true, args)
+	get_tree().quit()
+	return true
 
 
 ## Troca na hora: ferramenta, cena avulsa aberta pelo editor, sem tela ou gravação de filme.

@@ -147,9 +147,10 @@ func setup(brain_: FightStage2D, org_color: Color = Color("#C8102E"), logo: Stri
 	_vp.msaa_3d = FightQuality.MSAA[_quality.level]
 	_vp.mesh_lod_threshold = FightQuality.MESH_ERROR[_quality.level]
 	ArenaRender.viewport(_vp, _quality.level)
-	if OS.get_environment("NDL_DBG").contains("unshaded"): _vp.debug_draw = Viewport.DEBUG_DRAW_UNSHADED # DBG
-	if OS.get_environment("NDL_DBG").contains("atlas"): _vp.debug_draw = Viewport.DEBUG_DRAW_SHADOW_ATLAS # DBG
-	if OS.get_environment("NDL_DBG").contains("dirsh"): _vp.debug_draw = Viewport.DEBUG_DRAW_DIRECTIONAL_SHADOW_ATLAS # DBG
+	if _adv and _quality.level < FightQuality.HIGH:
+		_g_key = ArenaRender.KEY_PLAIN
+		_g_rim = 1.0
+		_g_fill = ArenaRender.FILL_PLAIN
 	_vp.own_world_3d = true
 	_vp.gui_disable_input = true
 	_vp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
@@ -516,13 +517,6 @@ func _build_world() -> void:
 		env.fog_sky_affect = 0.12
 		env.fog_light_color = Color("#0A0C11").lerp(_house.seats.darkened(0.7), 0.3)
 	ArenaRender.environment(env, _quality.level, AppSettings.cinema)
-	if OS.get_environment("NDL_DBG").contains("novol"): env.volumetric_fog_enabled = false # DBG
-	if OS.get_environment("NDL_DBG").contains("nofog"): env.fog_enabled = false # DBG
-	if OS.get_environment("NDL_DBG").contains("noglow"): env.glow_enabled = false # DBG
-	if OS.get_environment("NDL_DBG").contains("nossil"): env.ssil_enabled = false # DBG
-	if OS.get_environment("NDL_DBG").contains("nossao"): env.ssao_enabled = false # DBG
-	if OS.get_environment("NDL_DBG").contains("norefl"): env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED # DBG
-	if OS.get_environment("NDL_DBG").contains("ambcolor"): env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color.BLACK # DBG
 	var we := WorldEnvironment.new()
 	we.environment = env
 	_env = env
@@ -577,6 +571,7 @@ func _build_world() -> void:
 	sun.shadow_bias = 0.03
 	sun.shadow_normal_bias = 1.1
 	_sun = sun
+	ArenaRender.sun(sun, _quality.level)
 	_vp.add_child(sun)
 	# A distância até a grade fica constante para todas as geometrias.
 	var ropes := brain.ring
@@ -691,18 +686,6 @@ func _build_world() -> void:
 		wide.append_array(_fill)
 		wide.append_array(_lamps)
 		_pc.build(_vp, _quality.level, _bowl.rig_half * 0.62, _bowl.rig_y - 2.5, _house.light, wide, _sun.basis.z)
-		if OS.get_environment("NDL_GAINS") != "": # DBG
-			var gs := OS.get_environment("NDL_GAINS").split_floats(",")
-			_g_key = gs[0]; _g_rim = gs[1]; _g_fill = gs[2]; _g_amb = gs[3]; _g_lamps = gs[4]
-			_pc.dbg = gs[5]
-			_dimmed = -1
-		if OS.get_environment("NDL_DBG").contains("box"): # DBG
-			var bx := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(2,8,2); bx.mesh = bm; bx.position = Vector3(6,4,6); _vp.add_child(bx)
-			var bx2 := MeshInstance3D.new(); bx2.mesh = bm; bx2.position = Vector3(-6,4,6); bx2.layers = 2; _vp.add_child(bx2)
-			var fl := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(12,12); fl.mesh = pm; fl.position = Vector3(-6,0.05,6); _vp.add_child(fl)
-			print("DBG spots ", _pc._spots.size(), " pos ", _pc._spots[0].position, " range ", _pc._spots[0].spot_range, " atlas ", _vp.positional_shadow_atlas_size, " sh ", _pc._spots[0].shadow_enabled)
-		if OS.get_environment("NDL_DBG").contains("nospots"): # DBG
-			for l in _pc._spots: l.visible = false
 	_cam = Camera3D.new()
 	_cam.fov = 32.0
 	_cam.near = 0.3

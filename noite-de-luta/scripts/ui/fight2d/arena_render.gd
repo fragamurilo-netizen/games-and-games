@@ -11,6 +11,9 @@ const Quality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 ## O GL soma a luz com sombra em sRGB, depois do tom, e por isso clareia mais do que a soma de luz de
 ## verdade. Estes ganhos devolvem ao Forward+ a exposição para a qual a luta foi acertada.
 const KEY := 0.24 ## O "sol" fica só como o painel largo do teto; quem recorta são os refletores.
+## Nos níveis Desempenho e Equilibrado não há refletores: o painel do teto volta a ser a luz principal.
+const KEY_PLAIN := 1.55
+const FILL_PLAIN := 0.8
 const RIM := 1.7
 const FILL := 1.15
 const AMBIENT := 6.0
@@ -27,7 +30,6 @@ static var _method := ""
 
 var _spots: Array[SpotLight3D] = []
 var _level := 0
-var dbg := 1.0 # DBG
 
 
 ## Verdadeiro em qualquer renderizador que trabalha com cor linear (Forward+ e Mobile).
@@ -70,6 +72,18 @@ static func viewport(vp: SubViewport, level: int) -> void:
 	rs.sub_surface_scattering_set_scale(0.028, 0.012)
 	rs.environment_set_volumetric_fog_volume_size(96 if level == Quality.ULTRA else 64, 96 if level == Quality.ULTRA else 64)
 	rs.environment_set_volumetric_fog_filter_active(true)
+
+
+## O painel largo do teto. A penumbra mais simples do Forward+ sai pontilhada, e a sombra somada em
+## luz de verdade fica mais fraca do que a do GL: sobe um degrau de filtro e fecha a sombra.
+static func sun(light: DirectionalLight3D, level: int) -> void:
+	if not advanced():
+		return
+	var rs := RenderingServer
+	rs.directional_soft_shadow_filter_set_quality([rs.SHADOW_QUALITY_SOFT_LOW, rs.SHADOW_QUALITY_SOFT_MEDIUM,
+		rs.SHADOW_QUALITY_SOFT_HIGH, rs.SHADOW_QUALITY_SOFT_ULTRA][level])
+	if level < Quality.HIGH:
+		light.shadow_opacity = 0.9
 
 
 ## Ambiente: o que o Forward+ faz a mais com a mesma cena.
@@ -130,8 +144,6 @@ func build(parent: Node, level: int, ring: float, rig_y: float, tint: Color, wid
 	for light: Light3D in wide:
 		light.light_volumetric_fog_energy = 0.0
 	var count: int = SPOTS[level]
-	if OS.get_environment("NDL_DBG").contains("one"): count = 1 # DBG
-	if OS.get_environment("NDL_SPOTS") != "": count = int(OS.get_environment("NDL_SPOTS")) # DBG
 	var a0 := atan2(key_from.x, key_from.z)
 	for k in count:
 		# O primeiro refletor fica do lado do painel principal e é o mais forte: com todos iguais o
@@ -160,13 +172,6 @@ func build(parent: Node, level: int, ring: float, rig_y: float, tint: Color, wid
 		sp.shadow_opacity = 0.94
 		sp.shadow_blur = 1.0
 		sp.light_volumetric_fog_energy = 0.5
-		var dbg := OS.get_environment("NDL_DBG") # DBG
-		if dbg.contains("plain1"): sp.light_size = 0.0
-		if dbg.contains("plain2"): sp.shadow_caster_mask = 0xFFFFFFFF
-		if dbg.contains("plain3"): sp.shadow_bias = 0.1; sp.shadow_normal_bias = 1.0; sp.shadow_opacity = 1.0; sp.shadow_blur = 1.0
-		if dbg.contains("plain4"): sp.shadow_bias = 0.03; sp.shadow_normal_bias = 0.12; sp.shadow_opacity = 1.0; sp.shadow_blur = 1.0
-		if OS.get_environment("NDL_LS") != "": sp.light_size = float(OS.get_environment("NDL_LS")) # DBG
-		if OS.get_environment("NDL_RING") != "": ring = float(OS.get_environment("NDL_RING")) # DBG
 		# A cena é montada antes de entrar na árvore: a posição vai direto na transformação local.
 		var from := Vector3(sin(a) * ring, rig_y, cos(a) * ring)
 		sp.transform = Transform3D(Basis.looking_at(Vector3(-sin(a) * 2.0, 3.0, -cos(a) * 2.0) - from, Vector3.UP), from)
@@ -177,5 +182,5 @@ func build(parent: Node, level: int, ring: float, rig_y: float, tint: Color, wid
 ## Na entrada só o corredor fica aceso; a treliça baixa junto com o resto.
 func dim(on: bool) -> void:
 	for sp in _spots:
-		sp.light_energy = (SPOT_WALK if on else SPOT_ENERGY) * 6.0 / maxf(1.0, _spots.size()) * float(sp.get_meta(&"share", 1.0)) * dbg # DBG
+		sp.light_energy = (SPOT_WALK if on else SPOT_ENERGY) * 6.0 / maxf(1.0, _spots.size()) * float(sp.get_meta(&"share", 1.0))
 		sp.light_volumetric_fog_energy = 1.6 if on else 0.5

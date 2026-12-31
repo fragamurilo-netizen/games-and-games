@@ -12,7 +12,7 @@ config_version=5
 
 config/name="CagePulse MMA"
 config/description="Controle um lutador em 2D ou 3D, treine sua equipe ou presida uma liga de MMA."
-config/version="4.30.0"
+config/version="4.32.0"
 run/main_scene="res://scenes/main.tscn"
 config/quit_on_go_back=false
 config/features=PackedStringArray("4.7", "GL Compatibility")
@@ -59,5 +59,6 @@ locale/include_text_server_data=true
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+renderer/rendering_method.cage_pc="forward_plus"
 textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(0.054902, 0.054902, 0.062745, 1)
