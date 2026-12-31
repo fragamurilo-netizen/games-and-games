@@ -80,14 +80,20 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
-## O que entrou na 4.32.0 (código 295)
+## O que entrou na 4.35.0 (código 298)
 
-Rodada 261 do HANDOFF. A exportação do PC abre no Forward+ (`rendering_method.cage_pc`) e a luta 3D ganha refletores
+Rodada 264 do HANDOFF. A exportação do PC abre no Forward+ (`rendering_method.cage_pc`) e a luta 3D ganha refletores
 com sombra cruzada, oclusão de contato, pele com espalhamento, névoa em volume e SMAA (`ArenaRender`, em
 `scripts/ui/fight2d/arena_render.gd`; leia `docs/IMAGEM_PC.md` antes de mexer em luz ou shader da luta). Celular,
 editor e ferramentas seguem no GL, com imagem idêntica. **Shader novo da luta inclui `cor_saida.gdshaderinc`, termina o
 `fragment()` com `COR_SAIDA` e marca os uniforms de cor com `source_color, color_conversion_disabled`; não use nome de
 uniform em variável local.** Para ver no Forward+: `godot --rendering-method forward_plus -- --pc`.
+
+## O que entrou na 4.34.0 (código 297)
+
+Rodada 263 do HANDOFF. O `tools/todas_telas_runner.gd` mede texto corrido e alvos de toque de cada tela
+(`texto.txt` e `toque.txt`). Negócios ganhou o resumo no alto e o botão Replay de Resultados subiu para 44 px. Antes
+de propor mudança de interface, rode a medição: 76 das 92 telas medidas não têm parágrafo longo e 88 não têm botão pequeno.
 
 ## O que entrou na 4.30.0 (código 293)
 

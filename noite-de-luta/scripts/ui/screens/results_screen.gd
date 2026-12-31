@@ -152,6 +152,8 @@ func _versus(w: GameWorld, b: Bout, body: VBoxContainer) -> void:
 		tv.focus_mode = Control.FOCUS_ALL
 		tv.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		# 4.34: a medição de toque achou este botão com 42 px; o mínimo do jogo é 44.
+		tv.custom_minimum_size.y = 44
 		tv.accessibility_name = I18n.t("CagePulse TV")
 		tv.pressed.connect(func():
 			Sfx.click()
