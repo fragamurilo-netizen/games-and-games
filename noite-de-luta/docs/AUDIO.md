@@ -15,6 +15,8 @@ O estudo mediu a 4.24 antes de mexer:
 
 A saída foi trazer **instrumentos gravados** para dentro da geração. O banco FluidR3_GM (licença MIT) vem do pacote `fluid-soundfont-gm` do Ubuntu e é tocado pelo FluidSynth. Bancos de sons da internet (Freesound, OpenGameArt, Kenney) não estavam ao alcance da máquina que fez este trabalho, e o repositório é público: só entra o que tem licença clara.
 
+O aviso da licença MIT acompanha o jogo: o texto está em `assets/audio/LICENCA_FLUIDR3.txt`, entra no pacote e abre em Créditos, na linha FluidR3_GM (`credits_screen.gd` e `licenses_screen.gd`).
+
 ## Como gerar
 
 ```bash
@@ -104,5 +106,4 @@ xvfb-run -a godot --path . --fixed-fps 60 --write-movie /tmp/som.png --script re
 - **Ninguém ouviu.** Quem fez não tem ouvido: conferiu sonoridade, pico, espectro, emenda do laço e se cada pista toca. O dono precisa ouvir no celular e dizer o que soa errado.
 - O banco FluidR3_GM é de 2002. Guitarra distorcida e metais soam a teclado em trecho exposto. Uma gravação de verdade (ou um banco melhor com licença clara) melhora mais do que qualquer ajuste.
 - A torcida ainda parte de vozes sintetizadas. Gravação de arena com licença livre seria o passo seguinte.
-- A licença MIT pede o aviso junto do produto. O texto está em `assets/audio/LICENCA_FLUIDR3.txt`; falta a linha na tela de Licenças.
 - A voz do locutor (`assets/audio/voz/`) não tem licença registrada no repositório.
