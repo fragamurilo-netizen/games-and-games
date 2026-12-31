@@ -102,7 +102,7 @@ func _run() -> void:
 			if who != null:
 				break
 	if who != null:
-		for tab: String in ["ficha", "carreira", "treino", "contrato"]:
+		for tab: String in ["ficha", "biografia", "linha", "carreira", "treino", "contrato"]:
 			UIManager.goto("hub")
 			UIManager.push("fighter", {"id": who.id, "tab": tab})
 			await _page("fighter_" + tab, 4)

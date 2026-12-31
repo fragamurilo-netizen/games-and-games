@@ -26,6 +26,7 @@ static func items(w: GameWorld, f: Fighter) -> Array:
 		if not am.is_empty():
 			_add(out, int(am.week), GameWorld.date_of(int(am.week)), "amador", String(am.title), String(am.text), "", true)
 	var abroad := _abroad(w, f, log)
+	var tops := _tops(rows)
 	for r: Dictionary in rows:
 		var title := {"V": "Vitória", "D": "Derrota", "E": "Empate"}.get(String(r.res), "Sem resultado") as String
 		var big := float(r.score) >= BIG_FIGHT or bool(r.get("debut", false)) or int(r.i) == 0
@@ -36,6 +37,8 @@ static func items(w: GameWorld, f: Fighter) -> Array:
 			title = Biography.tag_of(r, league)
 			if int(r.i) == 0 and title == "A estreia":
 				title = "Estreia no profissional"
+		elif tops.has(int(r.i)):
+			big = true
 		var text := p.fight(r)
 		var more := BioProse.facts(r, 2 if big else 1, 4.5, ["relampago"] if int(r.secs) <= 60 else [])
 		_add(out, int(r.week), r.date, "luta", title, text + (" " + more if more != "" else ""), Biography._tone(r), big, r)
@@ -50,6 +53,20 @@ static func items(w: GameWorld, f: Fighter) -> Array:
 	for i in out.size():
 		out[i]["at"] = i
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.week) < int(b.week) if int(a.week) != int(b.week) else int(a.at) < int(b.at))
+	return out
+
+
+## A luta que mais pesou em cada ano que não teve nenhuma de destaque: a linha do tempo não pula anos
+## em que o atleta lutou.
+static func _tops(rows: Array) -> Dictionary:
+	var best := {}
+	for r: Dictionary in rows:
+		var y := int(r.date.year)
+		if not best.has(y) or float(r.score) > float(best[y].score):
+			best[y] = r
+	var out := {}
+	for y: int in best:
+		out[int(best[y].i)] = true
 	return out
 
 

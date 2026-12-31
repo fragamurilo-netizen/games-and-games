@@ -143,7 +143,8 @@ static func _lead(w: GameWorld, f: Fighter, log: Dictionary, p: BioProse, arc: A
 			(", " if int(f.record.get("d", 0)) > 0 else " e ") + (CareerLog.count(int(f.record.l), "derrota", "derrotas") if int(f.record.l) > 0 else "nenhuma derrota"),
 			" e %s" % CareerLog.count(int(f.record.d), "empate", "empates", false) if int(f.record.get("d", 0)) > 0 else ""])
 	bits.append(String(arc[2]))
-	var wins := rows.filter(func(r: Dictionary) -> bool: return r.res == "V")
+	# A estreia abre a história, mas não é a noite mais importante de quem fez carreira.
+	var wins := rows.filter(func(r: Dictionary) -> bool: return r.res == "V" and int(r.i) > 0)
 	if wins.size() >= 3:
 		wins.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.score) > float(b.score))
 		var best: Dictionary = wins[0]
