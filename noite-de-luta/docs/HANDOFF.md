@@ -6,6 +6,20 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 258 de 31/12/2026 — CagePulse MMA 4.29.0 (versionCode 292) — Estilo próprio de cada atleta
+
+Pedido do dono: "Torne cada lutador com estilo de luta único, movimentos próximos e como lutam", para a versão pessoal e a da loja ("os indicadores são os mesmos, só muda no rosto"), estudando antes de implementar. Como funciona, de onde vêm os dados e como mexer: [ESTILO_PROPRIO.md](ESTILO_PROPRIO.md). As rodadas 255 a 257 ficaram reservadas para a interface (4.26.0), a luta (4.27.0) e os gráficos (4.28.0), que estavam em andamento.
+
+- **Estudo.** A escola e o estilo de jogo eram da turma. O que era do atleta parava em alvo, ritmo e três golpes por grupo para quem tinha números do UFC, e numa guarda própria para 41 nomes, só no Mundo real. A edição da loja cortava as tabelas por atleta dos scripts.
+- **Cartão de estilo** (`scripts/systems/own_style.gd`, `OwnStyle`): jeito em pé (onze), como derruba, o que procura no chão, até quatro armas golpe por golpe, duas combinações próprias e a guarda. Nada é salvo: sai da ficha e acompanha a carreira.
+- **Três camadas.** Sorteio fixo do atleta pela escola, atributos e corpo; o que os números e os desfechos do cartel mostram; e 136 fichas escritas à mão em `data/world/estilos_proprios.json`.
+- **Motor sem mudança.** `Archetype.profile` soma o cartão ao perfil, `Persona.strike_k` dá o peso de cada golpe e `Rig2D.from_fighter` põe a guarda em `capture_style`. `fight_engine.gd` e os arquivos da frente da luta não foram tocados.
+- **Mundo fictício e loja.** A chave é a do atleta de origem e o sorteio usa o nome do personagem. A guarda dos 41 foi copiada para a ficha de dados, que a loja leva. 2.182 de 2.183 personagens do mundo fictício lutam igual ao atleta; na cópia da loja, 95%.
+- **Ficha.** "Como luta" mostra "Em pé", "Na agarrada" e os golpes marcantes de todo atleta.
+- **Medidas.** Dois atletas da mesma escola ficaram 50% mais diferentes na mistura de golpes (20,0 para 30,0). Nocaute e nocaute técnico de 27,2% para 29,8% e finalização de 16,0% para 14,3% em 3.600 lutas. As 54 marcas de escola passam. `tests/mundo_26sem.txt` regravado: a escolha de golpes muda o mundo de propósito.
+- Provas novas na Action: `estilo_proprio_probe` e `estilo_proprio_luta_probe`. Filme de dois atletas pelo nome: `tools/estilos_filme.gd`.
+- **Ninguém jogou.** As fichas à mão são leitura minha das lutas públicas, sem conferência luta a luta. Sem teste em aparelho.
+
 ## Rodada 254 de 31/12/2026 — CagePulse MMA 4.25.0 (versionCode 288) — Trilha nova e som da luta com instrumentos gravados
 
 Pedido do dono: "crie músicas melhores também, e melhore também o sistema de som das lutas, de impacto, de torcida e muito mais", para a versão pessoal e a da loja, estudando antes de implementar. Como funciona, como gerar e o que falta: [AUDIO.md](AUDIO.md). Origem e licença de cada arquivo: [assets/audio/FONTES.md](../assets/audio/FONTES.md).

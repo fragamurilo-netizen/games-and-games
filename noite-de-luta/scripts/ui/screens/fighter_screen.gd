@@ -853,6 +853,11 @@ func _fight_card(f: Fighter) -> Control:
 	if tendency != "":
 		card.add_child(UIKit.label(tendency, "Small", true))
 	card.add_child(_fact("Arte de base", Styles.describe(f)))
+	# 4.29: o que é só dele. Em pé, na agarrada e, com os detalhes abertos, a frase e as combinações.
+	card.add_child(_fact("Em pé", OwnStyle.stand_name(f)))
+	var mat := OwnStyle.mat_name(f)
+	if mat != "":
+		card.add_child(_fact("Na agarrada", mat))
 	var sig := _signature_strikes(f)
 	if not sig.is_empty():
 		var cap := UIKit.label("Golpes marcantes", "Caps")
@@ -862,6 +867,10 @@ func _fight_card(f: Fighter) -> Control:
 			chips.add_child(UIKit.pill(name, UIColors.TEXT, 16))
 		card.add_child(chips)
 	if _attrs_open:
+		card.add_child(UIKit.label(I18n.t(OwnStyle.stand_line(f)), "Small", true))
+		for combo: Dictionary in (OwnStyle.card(f)["combos"] as Array).filter(func(c: Dictionary) -> bool: return (c["s"] as Array).size() > 1).slice(0, 2):
+			var series := String(combo["name"])
+			card.add_child(UIKit.kv(I18n.t("Combinação"), series.substr(0, 1).to_upper() + series.substr(1)))
 		# A escola por dentro: de onde vem, as marcas, as quedas e finalizações que ele mais usa.
 		card.add_child(UIKit.label(String(Styles.base(f.base).get("desc", "")), "Small", true))
 		for t: Array in Styles.trait_list(f):
@@ -889,6 +898,9 @@ func _fight_card(f: Fighter) -> Control:
 
 ## Os golpes que são a cara dele: os do repertório real (até três) ou o golpe da casa.
 func _signature_strikes(f: Fighter) -> Array:
+	var own := OwnStyle.weapon_names(f, 4)
+	if not own.is_empty():
+		return own.map(func(name: String) -> String: return I18n.t(name))
 	var gol: Array = RealRep.of(f).get("gol", [])
 	if gol.is_empty():
 		gol = [Signature.ensure(f)]

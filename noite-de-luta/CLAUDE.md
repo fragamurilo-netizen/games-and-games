@@ -80,6 +80,10 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 4.29.0 (código 292)
+
+Rodada 258 do HANDOFF. Estilo próprio de cada atleta (`OwnStyle`, `scripts/systems/own_style.gd`): jeito em pé, queda, chão, até quatro armas golpe por golpe, duas combinações e a guarda da luta 3D. Sai de um sorteio fixo do atleta, dos números e desfechos do cartel e de 136 fichas à mão (`data/world/estilos_proprios.json`). O motor lê por `Archetype.profile` e `Persona.strike_k`, a luta 3D por `Rig2D.capture_style`. Vale no Mundo real, no mundo fictício e na edição da loja. Como funciona e como mexer: [docs/ESTILO_PROPRIO.md](docs/ESTILO_PROPRIO.md). Provas: `estilo_proprio_probe`, `estilo_proprio_luta_probe`.
+
 ## O que entrou na 4.25.0 (código 288)
 
 Rodada 254 do HANDOFF. Trilha nova e som da luta com instrumentos gravados do banco FluidR3_GM (MIT): `tools/audio/`

@@ -493,6 +493,8 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 	r.kit_brands = preload("res://scripts/ui/fight2d/kit_brands.gd").of(w, f)
 	r.glove = r._gear_color(f,"sh_glove",r.glove)
 	r.guard = guard_of(f)
+	# 4.29: a guarda do atleta por cima da guarda da escola (OwnStyle), também no mundo fictício e na loja.
+	r.capture_style = OwnStyle.guard(f, r.family())
 	r.style_motion.setup(f.base, f.base2, _guard_for(f.base), _guard_for(f.base2), GUARDS)
 	if f.look.has("bx_div"):
 		r.equip_boxer(f, facing < 0.0)
