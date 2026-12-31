@@ -6,9 +6,9 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
-## Rodada 267 de 31/12/2026 — CagePulse MMA 4.38.0 (versionCode 301) — Noite de boxe e chegada ao ringue
+## Rodada 268 de 31/12/2026 — CagePulse MMA 4.39.0 (versionCode 302) — Noite de boxe e chegada ao ringue
 
-Pedido do dono: "melhorar muito [...] entradas no ring, apresentação, e também deixar o modo box extremamente mais completo", estudando antes de implementar, para a versão pessoal e a da loja. Primeira leva da frente do boxe e das entradas, sobre a 4.37.0 (duas levas da luta entraram antes). Como funciona: [NOITE_DE_BOXE.md](NOITE_DE_BOXE.md).
+Pedido do dono: "melhorar muito [...] entradas no ring, apresentação, e também deixar o modo box extremamente mais completo", estudando antes de implementar, para a versão pessoal e a da loja. Primeira leva da frente do boxe e das entradas, sobre a 4.38.0 (a luta e os estilos entraram antes). Como funciona: [NOITE_DE_BOXE.md](NOITE_DE_BOXE.md).
 
 - **Estudo.** No boxe a luta abria direto no round 1 (`_stage.walkout = false`) e o palco era descartado no fim: sem entrada, sem anúncio do vencedor, sem cinturão e sem entrevista. O locutor dizia "3 rounds" em qualquer luta e a placa do corredor mostrava o rótulo de MMA. No MMA e no boxe a entrada cortava no fim do corredor: ninguém subia no ringue nem entrava no octógono.
 - **Chegada** (`ring_entry.gd`, `ring_entry_3d.gd`): escada, passagem entre as cordas abertas pelo auxiliar (ou pelo portão), centro, saudação e canto, com quatro planos de câmera. Vale para boxe e MMA na vista 3D. Cada atleta ganha cerca de 15 s de entrada, em passo de gente; o botão de pular continua valendo.
@@ -17,6 +17,22 @@ Pedido do dono: "melhorar muito [...] entradas no ring, apresentação, e també
 - **Provas novas na verificação:** `chegada_probe.gd` (sem salto, sem correria, pés no piso, canto certo) e `boxe_cerimonia_runner.gd` (entrada, pular, anúncio, cartões e entrevista na tela de verdade). `boxing_kit_3d_probe.gd` exige as luvas também na entrada.
 - **Ferramentas:** `chegada_sheet.gd`, `noite_filme.gd`, `boxe_noite_runner.gd`. `walkout_sheet.gd` e `scan_tv_shots_runner.gd` passam a usar a fatia `seg_s`.
 - **Não testado:** celular, APK, Forward+ do PC. A vista 2D não mudou. Jogar o boxe no controle não entrou.
+## Rodada 267 de 31/12/2026 — CagePulse MMA 4.38.0 (versionCode 301) — Estilo próprio de cada atleta
+
+Pedido do dono: "Torne cada lutador com estilo de luta único, movimentos próximos e como lutam", para a versão pessoal e a da loja ("os indicadores são os mesmos, só muda no rosto"), estudando antes de implementar. Como funciona, de onde vêm os dados e como mexer: [ESTILO_PROPRIO.md](ESTILO_PROPRIO.md). Entrou depois da luta (4.31.0, rodada 260), da terceira leva da interface (4.34.0, rodada 263) da imagem do PC (4.35.0, rodada 264), do joelho nas quedas (4.36.0, rodada 265) e da cotovelada que encosta (4.37.0, rodada 266); 4.32.0 e 4.33.0 não existem na main.
+
+- **Estudo.** A escola e o estilo de jogo eram da turma. O que era do atleta parava em alvo, ritmo e três golpes por grupo para quem tinha números do UFC, e numa guarda própria para 41 nomes, só no Mundo real. A edição da loja cortava as tabelas por atleta dos scripts.
+- **Cartão de estilo** (`scripts/systems/own_style.gd`, `OwnStyle`): jeito em pé (onze), como derruba, o que procura no chão, até quatro armas golpe por golpe, duas combinações próprias e a guarda. Nada é salvo: sai da ficha e acompanha a carreira.
+- **Três camadas.** Sorteio fixo do atleta pela escola, atributos e corpo; o que os números e os desfechos do cartel mostram; e 136 fichas escritas à mão em `data/world/estilos_proprios.json`.
+- **Motor sem mudança.** `Archetype.profile` soma o cartão ao perfil, `Persona.strike_k` dá o peso de cada golpe e `Rig2D.from_fighter` põe a guarda em `capture_style`. `fight_engine.gd` e os arquivos da frente da luta não foram tocados.
+- **Mundo fictício e loja.** A chave é a do atleta de origem e o sorteio usa o nome do personagem. A guarda dos 41 foi copiada para a ficha de dados, que a loja leva. 2.181 de 2.183 personagens do mundo fictício lutam igual ao atleta (os dois que sobram são homônimos); na cópia da loja, 95%.
+- **Ficha.** "Como luta" mostra "Em pé", "Na agarrada" e os golpes marcantes de todo atleta.
+- **Medidas.** Dois atletas da mesma escola ficaram dois terços mais diferentes na mistura de golpes (20,0 para 33,3, de 0 a 100) e as armas de cada um foram de 3% para 8% a 25% dos golpes. Em 3.600 lutas de cada lado, nocaute e nocaute técnico de 27,2% para 27,6%, finalização de 16,0% para 15,6% e decisão de 55,7% para 55,9%. Marcas de escola: 53 de 54 na semente 7, com a mesma marca em falta de antes (chave de perna do sambo), e 54 de 54 nas sementes 11 e 23. Dez anos de carreira passam nos dois papéis. `tests/mundo_26sem.txt` regravado: a escolha de golpes muda o mundo de propósito.
+- Provas novas na Action: `estilo_proprio_probe` e `estilo_proprio_luta_probe`. Filme de dois atletas pelo nome: `tools/estilos_filme.gd`.
+- **Provas que mudaram.** A luta agora é outra, e quatro provas dependiam de como as antigas terminavam: `tela_cheia_runner` deixa o momento decisivo com o córner; `striking_arc_probe` mede na guarda da escola; `reality_test` devolve a dupla anunciada quando um técnico lutou na mesma semana; e 35 golpes que entram na página do jogador pela marca do atleta ganharam nome curto em `fight_pilot.gd`. No ringue de boxe vale a guarda da escola (`equip_boxer` limpa `capture_style`): com a guarda própria o uppercut errava o contato a 30 quadros por segundo.
+- **Para a frente da luta.** Com o estilo ligado, `defeitos_probe --semente=11` termina em nocaute técnico e a reprise passa do teto em braço esticado, pé virado e ponto na lona. Sai igual com `NDL_SEM_GUARDA_PROPRIA=1`: é da reprise do nocaute, não da guarda.
+- **Ninguém jogou.** As fichas à mão são leitura minha das lutas públicas, sem conferência luta a luta. Sem teste em aparelho.
+
 ## Rodada 266 de 31/12/2026 — CagePulse MMA 4.37.0 (versionCode 300) — Cotovelada que encosta no alvo
 
 Terceira leva da frente da luta 3D, sobre a 4.36.0. Detalhe: [LUTA_3D.md](LUTA_3D.md), seção "A cotovelada encosta no alvo".
@@ -27,6 +43,7 @@ Terceira leva da frente da luta 3D, sobre a 4.36.0. Detalhe: [LUTA_3D.md](LUTA_3
 - **Ficou:** o salto de 30 a 40 cm num quadro do cotovelo e do joelho nos golpes do clinch (vem da pose do lance) e a joelhada em pé na cabeça e na coxa, a uns 10 cm do alvo.
 - **Não testado:** celular de verdade, APK e versão de Windows exportada. Só renderização por software.
 
+
 ## Rodada 265 de 31/12/2026 — CagePulse MMA 4.36.0 (versionCode 299) — Joelho que não dobra ao contrário nas quedas
 
 Segunda leva da frente da luta 3D, sobre a 4.31.0. A 4.35.0 é a imagem avançada do PC, que entrou antes. Detalhe e o que ficou: [LUTA_3D.md](LUTA_3D.md), seção "A pose fica inteira".
@@ -36,6 +53,7 @@ Segunda leva da frente da luta 3D, sobre a 4.31.0. A 4.35.0 é a imagem avançad
 - **Medidor de impacto** (`tools/impacto_luta_probe.gd`). Em lutas inteiras, para cada golpe em pé que acerta: a folga em centímetros entre o que bate e o alvo na pose que foi para a tela, e quanto quem levou andou nos 0,15 s seguintes. Só mede; serve de base para a próxima leva.
 - **Ficou:** o pé virado no fim das quedas subiu um pouco no mesmo trecho (de 5,4 para 5,8 quadros por minuto na luta inteira), porque a pose do lance já vem com o pé torcido quando a perna está no ar e presa pelo outro. Cotoveladas rápidas do clinch, impacto dos golpes, finalização e comandos seguem sem mexer.
 - **Não testado:** celular de verdade, APK e versão de Windows exportada. Só renderização por software.
+
 
 ## Rodada 264 de 31/12/2026 — CagePulse MMA 4.35.0 (versionCode 298) — Imagem avançada da luta no PC (Forward+)
 
@@ -65,6 +83,7 @@ Terceira leva da frente de interface, sobre a 4.30.0. Os números 4.31.0 a 4.33.
 - **O que a medição mostrou que já existia:** troca de aba com o dedo, aba presa no alto, rolagem guardada. Não refazer.
 - **Não testado:** celular de verdade, APK e versão de Windows exportada.
 
+
 ## Rodada 260 de 31/12/2026 — CagePulse MMA 4.31.0 (versionCode 294) — Pose inteira na luta 3D e passo que sai da lona
 
 Pedido do dono: "Corrija bugs de teleportes, pés contrários e quebras de quadril. Melhore o foot planting", estudando antes de implementar, para a versão pessoal e a da loja. Como funciona, medidas e o que ficou: [LUTA_3D.md](LUTA_3D.md), seção "A pose fica inteira".
@@ -77,6 +96,7 @@ Pedido do dono: "Corrija bugs de teleportes, pés contrários e quebras de quadr
 - **Sondas.** `quadril_probe.gd` mede o joelho da guarda na perna apoiada. `luta3d_filme.gd` atravessa o fim do round. `CAGEPULSE_SEM_FIRMAR=1` desliga o passo.
 - **Ficou:** joelho ao contrário por alguns quadros nas quedas (vem do `apart_3d.gd`) e cotovelo rápido demais nas cotoveladas do clinch. Impacto dos golpes, andamento das lutas, clinch, finalização e os comandos não mudaram nesta versão.
 - Provas: as 26 sondas de luta da verificação, `defeitos_probe.gd`, `pes_probe.gd`, `check_scripts`. Vale igual para celular e PC. **Sem teste em aparelho**: só computador, com vídeo por software.
+
 ## Rodada 259 de 31/12/2026 — CagePulse MMA 4.30.0 (versionCode 293) — Passe tela a tela: metas, proposta, recusa que confirma e listas em grade no PC
 
 Segunda leva da frente de interface, sobre a 4.26.0. Os números 4.27.0 a 4.29.0 são das frentes da luta, dos gráficos e dos estilos; se esta entrar antes delas, quem vier depois refaz só as linhas de versão. O inventário das 93 telas, com o que mudou em cada versão e o que falta, está em [INTERFACE_TELAS.md](INTERFACE_TELAS.md).

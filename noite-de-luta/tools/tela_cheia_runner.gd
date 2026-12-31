@@ -48,6 +48,11 @@ func _find(w: GameWorld, slug: String) -> Fighter:
 
 
 func _step(f: FightScreen, dt: float) -> void:
+	# Momento decisivo aberto para o atleta do jogador: deixa com o córner, como nas outras provas.
+	# Sem isso a luta fica parada no cartão e a prova confere a tela cheia com o relógio preso.
+	if is_instance_valid(f._moment_card):
+		f._moment_card.leave()
+		_freeze(f)
 	if f._stage != null:
 		f._stage._process(dt)
 	f._process(dt)
