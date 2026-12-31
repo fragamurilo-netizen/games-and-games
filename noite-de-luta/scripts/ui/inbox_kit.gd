@@ -185,7 +185,7 @@ static func buttons(w: GameWorld, m: Dictionary, on_change: Callable) -> Array:
 		if o.is_empty():
 			return out
 		out.append({"text": "Recusar", "style": "GhostButton", "cb": func():
-			# Recusar não tem volta: pede um segundo toque (4.29).
+			# Recusar não tem volta: pede um segundo toque (4.30).
 			UIManager.confirm("Recusar a proposta?", String(m["t"]), "Recusar", func():
 				w.offers.erase(o)
 				GameManager.save_now()

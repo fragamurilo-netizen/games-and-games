@@ -52,7 +52,7 @@ func refresh() -> void:
 		var out := Titles.champion_out(w, f.division)
 		if out != "":
 			card.add_child(UIKit.label("%s. Quem vencer enfrenta o campeão na volta." % (out.substr(0, 1).to_upper() + out.substr(1)), "Small", true))
-	# 4.29: a decisão na primeira dobra. Bolsa, bônus e chance em números grandes; lugar no card,
+	# 4.30: a decisão na primeira dobra. Bolsa, bônus e chance em números grandes; lugar no card,
 	# rounds, camp, fuso e fama em selos, sem frase para ler.
 	var five := title or interim or (slot == "principal" and ev.tier == 2)
 	var camp_w := clampi(int(o["week"]) - w.week, 0, Camp.WEEKS)

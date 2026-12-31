@@ -139,7 +139,7 @@ class GoalRing extends Control:
 			draw_string(font, c + Vector2(-w * 0.5, px * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, UIColors.MUTED)
 
 
-## Meta na tela da Temporada (4.29): o anel diz quanto falta, o número grande diz onde está e o
+## Meta na tela da Temporada (4.30): o anel diz quanto falta, o número grande diz onde está e o
 ## prêmio vem em selos. A explicação fica em uma linha; o toque abre o texto inteiro.
 static func _goal_card(w: GameWorld, g: Dictionary, p: Dictionary, intro: bool) -> Control:
 	var ok := bool(p["ok"])

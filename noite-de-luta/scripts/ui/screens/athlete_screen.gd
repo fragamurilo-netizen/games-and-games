@@ -419,7 +419,7 @@ func _offers(left: VBoxContainer, right: VBoxContainer) -> void:
 		box.add_child(UIKit.label(OfferRead.selection_reason(_w,o),"Small",true))
 		var why := Matchmaker.offer_reason(_w,o)
 		if why == "":
-			# 4.29: bolsa, bônus e chance em números grandes, como na proposta do empresário.
+			# 4.30: bolsa, bônus e chance em números grandes, como na proposta do empresário.
 			var tiles := UIKit.hbox(0)
 			tiles.add_child(UIKit.stat_tile(Fmt.money(float(o["show"])), "Para lutar"))
 			tiles.add_child(UIKit.stat_tile(Fmt.money(float(o["win"])), "Bônus de vitória", UIColors.GREEN))
