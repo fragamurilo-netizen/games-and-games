@@ -448,6 +448,8 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Pacotes da aba Mods na versão pessoal
         run: XDG_DATA_HOME="$RUNNER_TEMP/mods" bash tools/ci_run.sh mods res://tools/mod_packs_test.gd
+      - name: Editor de pacotes na versão pessoal
+        run: XDG_DATA_HOME="$RUNNER_TEMP/mods-editor" bash tools/ci_run.sh mods-editor res://tools/mod_builder_test.gd
       - name: Montar e conferir a edição da loja
         run: |
           python3 tools/espelho_elenco.py --check
@@ -459,6 +461,7 @@ jobs:
           cd "$RUNNER_TEMP/loja"
           bash tools/ci_run.sh loja-compilar res://tools/check_scripts.gd
           XDG_DATA_HOME="$RUNNER_TEMP/loja-mods" bash tools/ci_run.sh loja-mods res://tools/mod_packs_test.gd
+          XDG_DATA_HOME="$RUNNER_TEMP/loja-mods-editor" bash tools/ci_run.sh loja-mods-editor res://tools/mod_builder_test.gd
           XDG_DATA_HOME="$RUNNER_TEMP/loja-telas" bash tools/ci_run.sh loja-telas res://tools/design_shots.gd -- --runner=mods_shots_runner --pacote="$GITHUB_WORKSPACE/noite-de-luta/mods/oficial-1.cagemod"
           bash tools/ci_run.sh loja-empresario res://tools/world_sim.gd -- --weeks=16
           bash tools/ci_run.sh loja-presidente res://tools/world_sim.gd -- --weeks=16 --role=presidente

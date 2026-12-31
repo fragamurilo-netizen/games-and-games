@@ -1,11 +1,14 @@
 extends BaseScreen
-## Mods: um botão baixa tudo do pacote oficial, um campo aceita o link de outros pacotes e a lista
-## liga, desliga ou remove o que já está no aparelho. O download segue se o jogador sair da tela.
+## Mods em três abas. Explorar baixa (o pacote oficial inteiro, um da lista, um link ou um arquivo);
+## Instalados liga, ordena, mostra o que cada pacote muda e procura atualização; Criar monta um
+## pacote dentro do jogo. O download segue se o jogador sair da tela.
 
+const FILES := ["*.cagemod, *.zip ; CagePulse"]
 var _bar: ProgressBar
 var _count: Label
 var _link: LineEdit
 var _was_busy := false
+var _tab := "explorar"
 static var _notice := ""
 
 
@@ -14,6 +17,37 @@ func setup(p: Dictionary) -> void:
 	screen_title = "Mods"
 	show_nav = false
 	max_content_width = 820.0
+	_tab = String(p.get("tab", _tab))
+
+
+## A lista e o editor mudam fora daqui: voltar a esta tela sempre remonta.
+func _stamp() -> String:
+	return super._stamp() + "|" + ModPacks.signature()
+
+
+func on_show() -> void:
+	super.on_show()
+	if not get_tree().root.files_dropped.is_connected(_dropped):
+		get_tree().root.files_dropped.connect(_dropped)
+	if ModBuilder.apply():
+		reopen()
+		refresh()
+
+
+func on_hide() -> void:
+	super.on_hide()
+	if not ModPacks.busy:
+		_notice = ""
+	if get_tree() != null and get_tree().root.files_dropped.is_connected(_dropped):
+		get_tree().root.files_dropped.disconnect(_dropped)
+
+
+## No PC, soltar o arquivo em cima da janela instala.
+func _dropped(files: PackedStringArray) -> void:
+	for file: String in files:
+		if file.get_extension().to_lower() in ["cagemod", "zip"]:
+			_picked(file)
+			return
 
 
 func refresh() -> void:
@@ -23,48 +57,101 @@ func refresh() -> void:
 	_was_busy = ModPacks.busy
 	set_process(ModPacks.busy)
 	c.add_child(UIKit.gap(UITokens.S1))
-	c.add_child(_official())
 	if ModPacks.busy:
+		c.add_child(_progress())
 		return
-	c.add_child(UIKit.section_header("Pacote por link"))
+	sections([["explorar", "Explorar"], ["instalados", "Instalados"], ["criar", "Criar"]], _tab, func(key: String):
+		_tab = key
+		_notice = ""
+		refresh())
+	if _notice != "":
+		c.add_child(UIKit.colored(I18n.t(_notice), UIColors.RED if ModPacks.error != "" else UIColors.GREEN, "Small", true))
+	if not Edition.store and (AppSettings.world_real if world() == null else not MirrorWorld.is_mirror(world())):
+		c.add_child(UIKit.label("Os pacotes valem no mundo fictício. A carreira ou o mundo escolhido agora é o real.", "Small", true))
+	match _tab:
+		"instalados":
+			_installed(c)
+		"criar":
+			_create(c)
+		_:
+			_explore(c)
+
+
+# --- Explorar -----------------------------------------------------------------------------------
+
+func _explore(c: VBoxContainer) -> void:
+	c.add_child(_official())
+	var rows: Array = ModPacks.catalogs.get(ModPacks.OFFICIAL, [])
+	if rows.is_empty():
+		c.add_child(UIKit.button("Escolher um por um", "GhostButton", _browse, "list"))
+	else:
+		c.add_child(UIKit.section_header("Escolher um por um"))
+		var list := []
+		for row: Dictionary in rows:
+			var have := ModPacks.installed(row.id)
+			var state := I18n.t("Baixar") if have.is_empty() else (I18n.t("Atualizar") if int(have.revisao) < int(row.revisao) else I18n.t("Instalado"))
+			var info := "%.1f MB" % (int(row.tamanho) / 1048576.0)
+			if row.autor != "":
+				info = row.autor + "  ·  " + info
+			list.append(UIKit.menu_row("check" if state == I18n.t("Instalado") else "down", row.nome, state + "  ·  " + info, _offer.bind(row)))
+		c.add_child(UIKit.menu_group(list))
+	c.add_child(UIKit.section_header("Pacote de outra pessoa"))
 	c.add_child(_by_link())
-	var packs := ModPacks.library()
-	if not packs.is_empty():
-		c.add_child(UIKit.section_header("Instalados"))
-		var rows := []
-		for p: Dictionary in packs:
-			var on := I18n.t("Ligado") if p.ativo else I18n.t("Desligado")
-			rows.append(UIKit.menu_row("check" if p.ativo else "close", p.nome, "%s  ·  %s" % [on, p.autor], _details.bind(p)))
-		c.add_child(UIKit.menu_group(rows))
-	var more := preload("res://scripts/ui/components/mod_controls.gd").new()
-	c.add_child(UIKit.section_header("Coleções de atletas" if Edition.store else "Mundo real e coleções"))
-	c.add_child(more)
 
 
 func _official() -> Control:
 	var v := UIKit.card()
-	if ModPacks.busy:
-		v.add_child(UIKit.label("Baixando", "H2"))
-		_count = UIKit.label("", "Body", true)
-		v.add_child(_count)
-		_bar = UIKit.bar(0, 1, UIColors.D_ACCENT, 14)
-		v.add_child(_bar)
-		v.add_child(UIKit.label("Pode sair desta tela. O download continua com o jogo aberto.", "Small", true))
-		v.add_child(UIKit.button("Parar", "GhostButton", ModPacks.cancel))
-		_paint()
-		return UIKit.card_panel(v)
 	v.add_child(UIKit.label("Pacote oficial", "H2"))
 	v.add_child(UIKit.label("Escudos das ligas e apelidos para o elenco. Baixa e instala tudo de uma vez, e vale também para a carreira aberta.", "Body", true))
-	if _notice != "":
-		v.add_child(UIKit.colored(I18n.t(_notice), UIColors.RED if ModPacks.error != "" else UIColors.GREEN, "Small", true))
-	var have := ModPacks.library().any(func(p: Dictionary) -> bool: return p.id == "oficial")
+	var have := not ModPacks.installed("oficial").is_empty()
 	v.add_child(UIKit.button("Procurar atualização" if have else "Baixar tudo", "GhostButton" if have else "PrimaryButton", _start.bind(ModPacks.OFFICIAL), "down"))
+	return UIKit.card_panel(v)
+
+
+func _browse() -> void:
+	_notice = ""
+	_list_official(get_tree())
+	refresh()
+
+
+static func _list_official(tree: SceneTree) -> void:
+	_notice = await ModPacks.browse(tree)
+
+
+func _offer(row: Dictionary) -> void:
+	var have := ModPacks.installed(row.id)
+	if not have.is_empty() and int(have.revisao) >= int(row.revisao):
+		_details(have)
+		return
+	var v := UIKit.vbox(10)
+	v.add_child(UIKit.label(row.nome, "H2", true))
+	if row.autor != "":
+		v.add_child(UIKit.label(I18n.t("Por %s  ·  Revisão %d") % [row.autor, int(row.revisao)], "Meta", true))
+	if row.resumo != "":
+		v.add_child(UIKit.label(row.resumo, "Body", true))
+	v.add_child(UIKit.button("Baixar" if have.is_empty() else "Atualizar", "PrimaryButton", func():
+		UIManager.close_modal()
+		_start(ModPacks.OFFICIAL, [row.id]), "down"))
+	v.add_child(UIKit.button("Voltar", "GhostButton", UIManager.close_modal))
+	UIManager.show_modal(v, true)
+
+
+func _progress() -> Control:
+	var v := UIKit.card()
+	v.add_child(UIKit.label("Baixando", "H2"))
+	_count = UIKit.label("", "Body", true)
+	v.add_child(_count)
+	_bar = UIKit.bar(0, 1, UIColors.D_ACCENT, 14)
+	v.add_child(_bar)
+	v.add_child(UIKit.label("Pode sair desta tela. O download continua com o jogo aberto.", "Small", true))
+	v.add_child(UIKit.button("Parar", "GhostButton", ModPacks.cancel))
+	_paint()
 	return UIKit.card_panel(v)
 
 
 func _by_link() -> Control:
 	var v := UIKit.card()
-	v.add_child(UIKit.label("Cole o link de um pacote .cagemod feito por outra pessoa. Um toque baixa e instala.", "Body", true))
+	v.add_child(UIKit.label("Cole o link ou abra o arquivo. Vale .cagemod e também um .zip com fotos e planilhas.", "Body", true))
 	_link = LineEdit.new()
 	_link.placeholder_text = "https://"
 	_link.max_length = 600
@@ -95,18 +182,19 @@ func _from_link() -> void:
 	_start(_link.text)
 
 
-func _start(link: String) -> void:
+func _start(link: String, only: Array = []) -> void:
 	if ModPacks.busy:
 		return
 	_notice = ""
-	_transfer(get_tree(), link)
+	_transfer(get_tree(), link, only)
 	refresh()
 
 
 ## Não depende da tela: quem sai e volta encontra o andamento ou o resultado.
-static func _transfer(tree: SceneTree, link: String) -> void:
+## Sem link, procura versão nova de tudo o que está instalado.
+static func _transfer(tree: SceneTree, link: String, only: Array = []) -> void:
 	var before := ModPacks.signature()
-	var fail := await ModPacks.download(tree, link)
+	var fail := await ModPacks.update_all(tree) if link == "" else await ModPacks.download(tree, link, only)
 	_notice = fail if fail != "" else ("Tudo instalado." if ModPacks.signature() != before else "Você já tem a versão mais nova.")
 	if ModPacks.signature() != before:
 		reopen()
@@ -131,15 +219,19 @@ static func reopen() -> void:
 	if GameManager.world == null:
 		return
 	var top := UIManager.current()
-	var here := top != null and top.screen_name == "mods"
+	var here := top.screen_name if top != null else ""
+	var back := top.params if top != null else {}
+	var tab := String(top.get("_tab")) if here == "mods" else ""
 	GameManager.save_now()
 	GameManager.flush()
 	if GameManager.load_save():
 		# As telas guardadas ainda apontam para o mundo de antes. Quem estava em Mods continua em Mods.
 		await UIManager.screens_ready()
 		UIManager.restart_career()
-		if here:
-			UIManager.push("mods")
+		if here == "mods":
+			UIManager.push("mods", {"tab": tab})
+		elif here in ["fighter", "competicao"]:
+			UIManager.push(here, back)
 
 
 static func _in_fight() -> bool:
@@ -165,6 +257,43 @@ func _paint() -> void:
 	_count.text = mb if ModPacks.label == "" else ModPacks.label + "  ·  " + mb
 
 
+# --- Instalados ---------------------------------------------------------------------------------
+
+func _installed(c: VBoxContainer) -> void:
+	var packs := ModPacks.library()
+	if packs.is_empty():
+		c.add_child(UIKit.empty_state("archive", "Nenhum pacote instalado", "Baixe um em Explorar ou monte o seu em Criar."))
+	else:
+		var rows := []
+		# O de cima vence: a lista mostra a ordem ao contrário de como ela é lida.
+		for i in range(packs.size() - 1, -1, -1):
+			var p: Dictionary = packs[i]
+			var on := I18n.t("Ligado") if p.ativo else I18n.t("Desligado")
+			var row := UIKit.menu_row("check" if p.ativo else "close", p.nome, "%s  ·  %s" % [on, p.autor], _details.bind(p))
+			row.modulate.a = 1.0 if p.ativo else 0.6
+			rows.append(row)
+		c.add_child(UIKit.menu_group(rows))
+		if packs.size() > 1:
+			c.add_child(UIKit.label("Quando dois pacotes mexem no mesmo nome, vale o que está mais acima.", "Small", true))
+		if packs.any(func(p: Dictionary) -> bool: return p.origem != ""):
+			c.add_child(UIKit.button("Procurar atualizações", "GhostButton", _start.bind(""), "down"))
+		if packs.size() > 1:
+			var any := ModPacks.active()
+			c.add_child(UIKit.button("Desligar todos" if any else "Ligar todos", "GhostButton", func():
+				for p: Dictionary in packs:
+					ModPacks.enable(p.id, not any)
+				_changed()))
+	c.add_child(UIKit.section_header("Coleções de atletas" if Edition.store else "Mundo real e coleções"))
+	c.add_child(preload("res://scripts/ui/components/mod_controls.gd").new())
+
+
+## Alguma coisa mudou na lista: os nomes entram na carreira aberta e a tela é refeita.
+func _changed() -> void:
+	reopen()
+	if is_inside_tree():
+		refresh()
+
+
 func _details(p: Dictionary) -> void:
 	var v := UIKit.vbox(10)
 	v.add_child(UIKit.label(p.nome, "H2", true))
@@ -173,46 +302,133 @@ func _details(p: Dictionary) -> void:
 		v.add_child(UIKit.label(p.resumo, "Body", true))
 	if p.licenca != "":
 		v.add_child(UIKit.label(p.licenca, "Small", true))
-	v.add_child(UIKit.label(I18n.t("%d atletas  ·  %d academias  ·  %d ligas") % [p.atletas.size(), p.academias.size(), p.ligas.size()], "Small", true))
+	v.add_child(UIKit.label(ModRow.counts(p), "Small", true))
+	var clash := ModPacks.clashes(p.id)
+	for id: String in clash:
+		v.add_child(UIKit.label(I18n.t("%d em comum com %s") % [clash[id], ModPacks.installed(id).nome], "Small", true))
 	v.add_child(UIKit.button("Desligar" if p.ativo else "Ligar", "InkButton", func():
 		UIManager.close_modal()
 		ModPacks.enable(p.id, not p.ativo)
-		reopen()
-		refresh()))
+		_changed()))
+	v.add_child(UIKit.button("Ver o que muda", "GhostButton", func():
+		UIManager.close_modal()
+		_changes(p)))
+	if p.meu:
+		v.add_child(UIKit.button("Editar", "GhostButton", func():
+			UIManager.close_modal()
+			UIManager.push("mod_editor", {"id": p.id})))
+	var packs := ModPacks.library()
+	if packs.size() > 1:
+		var at := packs.find_custom(func(o: Dictionary) -> bool: return o.id == p.id)
+		var row := UIKit.hbox(10)
+		for item: Array in [["Subir", 1, at < packs.size() - 1, "up"], ["Descer", -1, at > 0, "down"]]:
+			var b := UIKit.button(item[0], "GhostButton", func():
+				UIManager.close_modal()
+				ModPacks.move(p.id, item[1])
+				_changed(), item[3])
+			b.disabled = not item[2]
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(b)
+		v.add_child(row)
 	v.add_child(UIKit.button("Remover do aparelho", "GhostButton", func():
 		UIManager.close_modal()
-		ModPacks.remove(p.id)
-		reopen()
-		refresh()))
+		if p.meu:
+			UIManager.confirm("Remover o seu pacote?", "O que você montou será apagado deste aparelho. Exporte antes se quiser guardar.", "Remover", _drop.bind(p.id))
+		else:
+			_drop(p.id)))
 	v.add_child(UIKit.button("Voltar", "GhostButton", UIManager.close_modal))
 	UIManager.show_modal(v, true)
+
+
+func _drop(id: String) -> void:
+	ModPacks.remove(id)
+	_changed()
+
+
+## Antes e depois de cada nome, com a imagem quando há.
+func _changes(p: Dictionary) -> void:
+	const LIMIT := 60
+	var v := UIKit.vbox(8)
+	v.add_child(UIKit.label(p.nome, "H2", true))
+	for part: Array in [["ligas", "Ligas"], ["academias", "Academias"], ["atletas", "Atletas"]]:
+		var rows: Dictionary = p[part[0]]
+		if rows.is_empty():
+			continue
+		v.add_child(UIKit.section_header(part[1]))
+		var ids := {}
+		if MirrorWorld.is_mirror(world()):
+			for r: Dictionary in ModTable.roster(part[0], world()):
+				ids[r.nome] = int(r.id)
+		var names := rows.keys().slice(0, LIMIT)
+		for name: String in names:
+			v.add_child(ModRow.make(p, part[0], name, Callable(), "", ids.get(name, -1)))
+		if rows.size() > LIMIT:
+			v.add_child(UIKit.label(I18n.t("e mais %d") % (rows.size() - LIMIT), "Small"))
+	v.add_child(UIKit.button("Voltar", "GhostButton", UIManager.close_modal))
+	UIManager.show_modal(v, true)
+
+
+# --- Criar --------------------------------------------------------------------------------------
+
+func _create(c: VBoxContainer) -> void:
+	var own := ModBuilder.mine()
+	var v := UIKit.card()
+	v.add_child(UIKit.label("Monte o seu pacote", "H2"))
+	v.add_child(UIKit.label("Troque nomes, apelidos, fotos, escudos e cores aqui mesmo, sem computador. Depois é só mandar o arquivo para quem quiser.", "Body", true))
+	v.add_child(UIKit.button("Criar pacote", "PrimaryButton" if own.is_empty() else "GhostButton", _new_pack, "plus"))
+	c.add_child(UIKit.card_panel(v))
+	if not own.is_empty():
+		c.add_child(UIKit.section_header("Seus pacotes"))
+		var rows := []
+		for p: Dictionary in own:
+			rows.append(UIKit.menu_row("palette", p.nome, ModRow.counts(p),
+				UIManager.push.bind("mod_editor", {"id": p.id})))
+		c.add_child(UIKit.menu_group(rows))
+	c.add_child(UIKit.section_header("No computador"))
+	c.add_child(UIKit.label("Junte num .zip as fotos com o nome do atleta (Alan Peres.jpg) e, se quiser, uma planilha. O jogo reconhece quem é quem.", "Body", true))
+	c.add_child(UIKit.button("Salvar planilhas em branco", "GhostButton", _blank, "table"))
+
+
+func _new_pack() -> void:
+	var v := UIKit.vbox(10)
+	v.add_child(UIKit.label("Criar pacote", "H2"))
+	var fields := {}
+	for item: Array in [["nome", "Nome do pacote", I18n.t("Meu pacote")], ["autor", "Seu nome", ""]]:
+		var line := ModRow.field(v, item[1], item[2], 84)
+		fields[item[0]] = line
+	v.add_child(UIKit.button("Criar", "PrimaryButton", func():
+		var title: String = fields.nome.text.strip_edges()
+		var author: String = fields.autor.text.strip_edges()
+		var id := ModBuilder.create(title if title != "" else I18n.t("Meu pacote"), author if author != "" else I18n.t("Autor não informado"))
+		if id == "":
+			UIManager.toast("Não foi possível criar. Remova um pacote ou confira o nome.", UIColors.RED)
+			return
+		UIManager.close_modal()
+		UIManager.push("mod_editor", {"id": id})))
+	v.add_child(UIKit.button("Voltar", "GhostButton", UIManager.close_modal))
+	UIManager.show_modal(v, true)
+
+
+## Um zip com as três planilhas e as pastas certas: preencher e abrir de volta no jogo.
+func _blank() -> void:
+	FilePick.save(self, "Salvar planilhas", "cagepulse-pacote.zip", PackedStringArray(["*.zip ; ZIP"]), func(path: String):
+		UIManager.toast("Planilhas salvas." if ModBuilder.blank(path) else "Não foi possível gravar. Confira o espaço livre."))
 
 
 func _picked(path: String) -> void:
 	var fail := ModPacks.install(path)
 	ModPacks.error = fail
 	_notice = fail if fail != "" else "Tudo instalado."
+	var lost := ModPacks.leftovers.duplicate()
 	if fail == "":
+		_tab = "instalados"
+		UIManager.toast(_notice, UIColors.GREEN)
 		reopen()
 	if is_inside_tree():
 		refresh()
+	if not lost.is_empty():
+		ModRow.report(lost)
 
 
 func _open() -> void:
-	if DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE):
-		if DisplayServer.file_dialog_show(I18n.t("Abrir pacote"), "", "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_FILE, PackedStringArray(),
-				func(ok: bool, paths: PackedStringArray, _index: int):
-					if ok and not paths.is_empty():
-						_picked.call_deferred(paths[0])) == OK:
-			return
-	var dialog := FileDialog.new()
-	dialog.title = I18n.t("Abrir pacote")
-	dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
-	dialog.access = FileDialog.ACCESS_FILESYSTEM
-	dialog.filters = PackedStringArray(["*.cagemod ; CagePulse"])
-	dialog.file_selected.connect(_picked)
-	dialog.visibility_changed.connect(func():
-		if not dialog.visible:
-			dialog.queue_free())
-	add_child(dialog)
-	dialog.popup_centered_ratio(0.9)
+	FilePick.open(self, "Abrir pacote", PackedStringArray(FILES), func(paths: PackedStringArray): _picked(paths[0]))

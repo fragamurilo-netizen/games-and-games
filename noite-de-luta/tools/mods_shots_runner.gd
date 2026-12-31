@@ -4,6 +4,93 @@ extends "res://tools/menus_navegacao_runner.gd"
 ## -- --runner=mods_shots_runner --out=DIR [--pacote=ARQUIVO.cagemod]
 
 
+## Montar um pacote pelos botões: criar, editar um atleta, foto, colar lista, academia com cor, liga,
+## voltar para a carreira com tudo trocado, prévia, ordem e o caminho pela ficha do atleta.
+func _editor() -> void:
+	var w := GameManager.world
+	UIManager.goto("mods", {"tab": "criar"})
+	await _shot("criar")
+	await _tap("Criar pacote")
+	await _shot("criar_novo")
+	await _tap("Criar")
+	await _frames(6)
+	var page := UIManager.current()
+	_check(page.screen_name == "mod_editor", "o pacote novo abre no editor")
+	await _shot("editor")
+	var star: Dictionary = page._roster()[0]
+	page._card(star.nome, star.id)
+	await _frames(4)
+	var sheet: Node = UIManager._modals.back()
+	for item: Array in [["nome", "Tadeu Montanha"], ["apelido", "Bigorna"]]:
+		var line := sheet.find_child(item[0], true, false) as LineEdit
+		line.text = item[1]
+		line.text_changed.emit(item[1])
+	await _shot("editor_atleta")
+	var face := Image.create(700, 900, false, Image.FORMAT_RGBA8)
+	face.fill(Color("#336699"))
+	face.fill_rect(Rect2i(200, 150, 300, 400), Color("#d9a679"))
+	await _tap("Usar o visual desta carreira")
+	_check(ModBuilder.mine()[0].atletas[star.nome].has("modelo"), "visual da carreira pelo botão")
+	page._use_image("atletas", star.nome, star.id, face)
+	await _frames(4)
+	await _shot("editor_foto")
+	await _tap("Salvar retrato")
+	await _tap("Salvar")
+	var second: Dictionary = page._roster()[1]
+	page._result(ModBuilder.paste(page._id, "atletas", "%s = Raul Quintela (Trovão)\nNinguém = Nada" % second.nome))
+	await _frames(4)
+	_check(not UIManager._modals.is_empty(), "avisa o nome que não existe")
+	await _shot("editor_sobras")
+	UIManager.close_all_modals()
+	await _shot("editor_alterados")
+	await _tap("Em lote")
+	await _shot("editor_lote")
+	UIManager.close_all_modals()
+	page.pick_section("academias")
+	await _frames(6)
+	var gym: Dictionary = page._roster()[0]
+	page._card(gym.nome, gym.id)
+	await _shot("editor_academia")
+	(UIManager._modals.back().find_child("nome", true, false) as LineEdit).text_changed.emit("Casa do Vento")
+	await _tap("#d41d38")
+	await _tap("Salvar")
+	page.pick_section("ligas")
+	await _frames(6)
+	await _shot("editor_ligas")
+	page._card("VANTA")
+	await _shot("editor_liga")
+	(UIManager._modals.back().find_child("sigla", true, false) as LineEdit).text_changed.emit("FAROL")
+	await _tap("#ff8c39")
+	await _tap("Salvar")
+	UIManager.back()
+	for i in 600:
+		await get_tree().process_frame
+		if GameManager.world != w and UIManager.current() != null and UIManager.current().screen_name == "mods":
+			break
+	w = GameManager.world
+	_check(w.fighter(star.id).display_name() == "Tadeu Montanha" and w.team(gym.id).name == "Casa do Vento", "sair do editor põe os nomes na carreira")
+	await _shot("criar_pronto")
+	await _tap("Instalados")
+	await _shot("instalados")
+	await _tap(String(ModBuilder.mine()[0].nome))
+	await _shot("instalados_detalhe")
+	await _tap("Ver o que muda")
+	await _shot("instalados_muda")
+	await _tap("Voltar")
+	UIManager.goto("fighter", {"id": star.id})
+	await _shot("editor_ficha")
+	await _tap("Editar")
+	await _tap("Levar ao meu pacote")
+	await _frames(8)
+	_check(UIManager.current().screen_name == "mod_editor" and not UIManager._modals.is_empty(), "da ficha do atleta para o pacote")
+	await _shot("editor_da_ficha")
+	UIManager.close_all_modals()
+	UIManager.goto("academias")
+	await _shot("editor_ficha_academia")
+	UIManager.goto("rankings", {"div": "M93"})
+	await _shot("editor_rankings")
+
+
 ## Só desenha os quadros das capturas (muito mais rápido sem placa de vídeo). Rode com
 ## --fixed-fps 60 e tire esta troca se o jogo ganhar partículas na GPU.
 func _shot(name: String) -> void:
@@ -82,11 +169,12 @@ func _run() -> void:
 		for section in ["next", "champs", "p4p", "all"]:
 			UIManager.current()._section(section)
 			await _shot("elenco_%s_%s" % ["carreira" if career else "consulta", section])
-	UIManager.goto("mods")
+	await _editor()
+	UIManager.goto("mods", {"tab": "instalados"})
 	await _frames(4)
-	await _tap(String(ModPacks.library()[0].nome))
+	await _tap("Pacote oficial")
 	await _tap("Remover do aparelho")
-	_check(ModPacks.library().is_empty(), "remover pela tela")
+	_check(ModPacks.installed("oficial").is_empty() and ModPacks.library().size() == 1, "remover pela tela")
 	print("Mods na tela · %d falhas" % fails)
 	GameManager.close_career()
 	get_tree().quit(int(fails > 0))

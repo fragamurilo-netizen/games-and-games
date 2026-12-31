@@ -12,8 +12,8 @@ static func mark(id: String) -> Dictionary:
 		return {}
 	var row: Array = MirrorBrands.BRANDS[id]
 	var pack := ModPacks.league(id)
-	return {"s":pack.get("sigla", row[2]), "sub":row[3], "f":row[4], "m":row[5], "c1":row[6], "c2":row[7],
-		"c3":row[7], "mc":"c3", "ink":"#FFFFFF", "r1":row[1], "r2":"MMA"}
+	return {"s":pack.get("sigla", row[2]), "sub":row[3], "f":row[4], "m":row[5], "c1":pack.get("painel", row[6]), "c2":pack.get("cor", row[7]),
+		"c3":pack.get("cor", row[7]), "mc":"c3", "ink":"#FFFFFF", "r1":row[1], "r2":"MMA"}
 
 
 static func texture(id: String, variant := "cor") -> Texture2D:
@@ -28,9 +28,8 @@ static func texture(id: String, variant := "cor") -> Texture2D:
 	var key := id + "|" + variant
 	if _cache.has(key):
 		return _cache[key]
-	var row: Array = MirrorBrands.BRANDS[id]
-	var ink := String(row[6]) if variant == "cor" else "#FFFFFF"
-	var accent := "#FFFFFF" if mono else String(row[7])
+	var ink := String(mark(id).c1) if variant == "cor" else "#FFFFFF"
+	var accent := "#FFFFFF" if mono else String(mark(id).c2)
 	var shape := ""
 	var height := 100
 	match id:

@@ -481,6 +481,13 @@ func _edit_menu(w: GameWorld, f: Fighter) -> void:
 	rows.append(UIKit.menu_row("camera", "Foto", "Baixar, escolher na galeria ou voltar ao desenho", go.bind(_photo_menu.bind(f))))
 	if RealPhotos.has_photo(f, w):
 		rows.append(UIKit.menu_row("tela_cheia", "Recortar", "Enquadrar a foto no retrato", go.bind(_adjust_crop.bind(f))))
+	if MirrorWorld.is_mirror(w) and f.vida.has("espelho"):
+		rows.append(UIKit.menu_row("archive", "Levar ao meu pacote", "Nome, foto e visual que valem em todas as carreiras", go.bind(func():
+			var id := ModBuilder.current()
+			if id == "":
+				UIManager.toast("Remova um pacote antes de criar outro.", UIColors.RED)
+				return
+			UIManager.push("mod_editor", {"id": id, "part": "atletas", "name": String(f.vida.get("base", f.display_name().strip_edges())), "fighter": f.id}))))
 	var v := UIKit.vbox(UITokens.S1)
 	v.add_child(UIKit.section_header(f.display_name()))
 	v.add_child(UIKit.menu_group(rows))

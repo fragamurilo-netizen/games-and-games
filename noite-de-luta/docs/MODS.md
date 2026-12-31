@@ -6,32 +6,53 @@ O jogo pessoal abre no mundo real. Em **Opções → Mundo** a escolha vale para
 
 ## A aba Mods
 
-Abra **Mods** no menu inicial, em **Opções → Mods** ou no menu da carreira.
+Abra **Mods** no menu inicial, em **Opções → Mods** ou no menu da carreira. São três abas.
 
-* **Pacote oficial → Baixar tudo** baixa e instala num toque: escudos de doze ligas e apelidos de 80 atletas, tudo criado para o jogo. Se a conexão cair, o mesmo botão continua de onde parou.
-* **Pacote por link** recebe o endereço de um `.cagemod` ou de um catálogo feito por outra pessoa. Links de compartilhamento do Google Drive, do Dropbox e do GitHub viram o link direto. **Abrir arquivo do aparelho** instala um `.cagemod` já baixado.
-* **Instalados** liga, desliga e remove cada pacote. A mudança vale na hora, também para a carreira aberta. Remover devolve os nomes do jogo.
+* **Explorar.** **Baixar tudo** instala o pacote oficial num toque: escudos de doze ligas e apelidos de 80 atletas, tudo criado para o jogo. Se a conexão cair, o mesmo botão continua de onde parou. **Escolher um por um** mostra a lista do catálogo com autor, tamanho e o que já está instalado. **Pacote de outra pessoa** recebe um link (de um `.cagemod`, um `.zip` ou um catálogo; Google Drive, Dropbox e GitHub viram link direto) ou um arquivo do aparelho. No PC dá para soltar o arquivo em cima da janela.
+* **Instalados.** Liga, desliga, remove e atualiza. Quando dois pacotes mexem no mesmo nome, vale o que está mais acima: **Subir** e **Descer** mudam a ordem, e a ficha do pacote diz quantos nomes ele tem em comum com os outros. **Ver o que muda** mostra antes e depois.
+* **Criar.** Monta um pacote no próprio jogo, sem computador.
 
-Um pacote só leva dados e imagens. Nenhum código é executado, e as fotos que o jogador escolheu à mão continuam na frente. Os pacotes ficam em `user://mods/pacotes`.
+A mudança vale na hora, também para a carreira aberta. Desligar ou remover devolve nomes, cores e visual do jogo. Um atleta que o jogador redesenhou depois fica como ele deixou. Um pacote só leva dados e imagens: nenhum código é executado, e as fotos escolhidas à mão continuam na frente. Os pacotes ficam em `user://mods/pacotes`.
 
-### Montar um pacote
+### Montar um pacote no jogo
 
-O `.cagemod` é um ZIP com `manifesto.json` e as imagens citadas nele. As chaves são os nomes do mundo fictício. Veja [mods/oficial](../mods/oficial/manifesto.json).
+Em **Criar → Criar pacote**, toque num atleta, academia ou liga e mude o que quiser: nome, apelido, sigla, lema, canal, cores, foto ou escudo. Com uma carreira aberta, **Usar o visual desta carreira** leva rosto, corpo, cabelo, tatuagens e roupa do atleta. O mesmo caminho existe na ficha dele, em **Editar → Levar ao meu pacote**.
+
+**Em lote** resolve muita coisa de uma vez:
+
+* **Colar uma lista**, um por linha: `Alan Peres = Tadeu Montanha (Bigorna)`. Entre parênteses vai o apelido, ou a sigla no caso das ligas.
+* **Várias imagens de uma vez**, cada arquivo com o nome de quem aparece.
+* **Salvar planilha** e **Abrir planilha**, para preencher no Excel ou no Google.
+
+O que o jogo não reconhece aparece numa lista no fim. **Exportar para compartilhar** grava o `.cagemod` para mandar a outra pessoa.
+
+### Montar um pacote no computador
+
+Um `.zip` comum serve, sem manifesto: fotos com o nome do atleta (`Alan Peres.jpg`), escudos com o nome da academia ou da liga e, se quiser, planilhas `atletas.csv`, `academias.csv` e `ligas.csv`. **Criar → Salvar planilhas em branco** dá um zip pronto para preencher, com as pastas certas.
+
+### O arquivo por dentro
+
+O `.cagemod` é um ZIP com `manifesto.json` e as imagens citadas nele. As chaves são os nomes do mundo fictício. Veja [mods/oficial](../mods/oficial/manifesto.json). Todo campo dentro de cada linha é opcional, e uma academia ainda pode ser só o nome novo em texto.
 
 ```json
 {
  "formato": "CagePulse/pacote/1", "id": "meu-pacote", "revisao": 1,
  "nome": "Meu pacote", "autor": "Eu", "licenca": "Uso livre", "resumo": "O que muda.",
  "atletas": {"Nome Do Jogo": {"nome": "Nome Novo", "apelido": "Apelido", "foto": "fotos/a.png"}},
- "academias": {"Academia Do Jogo": "Academia Nova"},
- "ligas": {"lfa": {"nome": "Liga Nova", "sigla": "LN", "logo": "ligas/ln.png"}}
+ "academias": {"Academia Do Jogo": {"nome": "Academia Nova", "logo": "academias/a.png", "cor1": "#112233", "cor2": "#ffffff"}},
+ "ligas": {"lfa": {"nome": "Liga Nova", "sigla": "LN", "logo": "ligas/ln.png", "cor": "#ff8c39", "painel": "#0b1a33", "lema": "Lema", "canal": "Canal"}}
 }
 ```
+
+Um atleta também aceita `modelo`, com um objeto `CagePulse/atleta/1` de uma pessoa só: o jogo usa o visual dele e ignora a ficha esportiva.
+
+Código: `scripts/core/mod_packs.gd` (instalar, ordem, carreira), `mod_builder.gd` (criar e exportar), `mod_table.gd` (listas, planilhas e nomes de arquivo), telas `mods_screen.gd` e `mod_editor_screen.gd`.
 
 ```sh
 python3 tools/mod_pack.py mods/oficial   # fecha o pacote e atualiza mods/catalogo.json
 export XDG_DATA_HOME="$(mktemp -d)"
 godot --headless --script res://tools/mod_packs_test.gd
+XDG_DATA_HOME="$(mktemp -d)" godot --headless --script res://tools/mod_builder_test.gd
 ```
 
 O jogo lê `mods/catalogo.json` pela branch `main`. Ao publicar uma mudança, aumente `revisao`: o tamanho e o SHA-256 do catálogo precisam bater com o arquivo. O pacote oficial leva só material próprio. Nome, foto ou marca de gente e empresas reais exigem autorização de quem tem os direitos.

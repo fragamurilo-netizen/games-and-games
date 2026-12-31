@@ -2,6 +2,10 @@
 
 Atualizada em 30/12/2026 (Brasília). Leia este arquivo primeiro. O histórico por versão está no [HANDOFF.md](HANDOFF.md), os rostos novos em [ROSTOS_4_22_0.md](ROSTOS_4_22_0.md) e as regras em [../AGENTS.md](../AGENTS.md).
 
+## Frente dos mods (31/12/2026)
+
+Versão **4.45.0, código 308**, ramo `claude/project-thread-tdqe1y`, rodada 274 do [HANDOFF.md](HANDOFF.md). O jogador cria pacotes dentro do jogo e instala zip, planilha e fotos soltas. Como funciona: [MODS.md](MODS.md). Próximo passo desta frente: testar o seletor de arquivos num Android e, quando a página do mod.io for aprovada, avaliar a busca de pacotes de lá dentro do jogo (pede chave de API).
+
 ## Frente do perfil: biografia e linha do tempo (31/12/2026)
 
 Versão **4.44.0, código 307**, ramo `claude/project-thread-fff65c`, rodada 273 do [HANDOFF.md](HANDOFF.md). O perfil ganhou as abas Biografia e Linha do tempo e a Ficha foi dividida em blocos. Como funciona, regras e limites: [BIOGRAFIA.md](BIOGRAFIA.md).
