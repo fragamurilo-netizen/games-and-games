@@ -164,5 +164,3 @@ mostra, braço por braço, junta, esticada, palma até a pele e o que cada volta
 - As posturas do chão são chamadas por número em alguns lugares (`_change`, `ride` em `_solve`, provas): acrescentar
   sempre no fim da lista.
 - Nas costas (`ride` e `mata_leao`) os braços têm encaixe próprio; girar o cotovelo ali solta a pegada.
-- `tools/boxe_cinturoes_runner.gd.uid` e `tools/boxing_belts_probe.gd.uid` aparecem ao importar: são de arquivos que já
-  estavam na `main`, fora desta frente.
