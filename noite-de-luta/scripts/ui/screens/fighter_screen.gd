@@ -853,11 +853,13 @@ func _fight_card(f: Fighter) -> Control:
 	if tendency != "":
 		card.add_child(UIKit.label(tendency, "Small", true))
 	card.add_child(_fact("Arte de base", Styles.describe(f)))
-	# 4.33: o que é só dele. Em pé, na agarrada e, com os detalhes abertos, a frase e as combinações.
+	# 4.35: o que é só dele. Em pé, na agarrada e, com os detalhes abertos, a frase e as combinações.
 	card.add_child(_fact("Em pé", OwnStyle.stand_name(f)))
-	var mat := OwnStyle.mat_name(f)
-	if mat != "":
-		card.add_child(_fact("Na agarrada", mat))
+	var mat_parts: Array = []
+	for part: String in OwnStyle.mat_name(f).split(" · ", false):
+		mat_parts.append(I18n.t(part))
+	if not mat_parts.is_empty():
+		card.add_child(_fact("Na agarrada", " · ".join(PackedStringArray(mat_parts))))
 	var sig := _signature_strikes(f)
 	if not sig.is_empty():
 		var cap := UIKit.label("Golpes marcantes", "Caps")
@@ -867,7 +869,11 @@ func _fight_card(f: Fighter) -> Control:
 			chips.add_child(UIKit.pill(name, UIColors.TEXT, 16))
 		card.add_child(chips)
 	if _attrs_open:
-		card.add_child(UIKit.label(I18n.t(OwnStyle.stand_line(f)), "Small", true))
+		# A frase escrita à mão só existe em português: nos outros idiomas vale a do jeito de lutar.
+		var line := OwnStyle.stand_line(f)
+		if not I18n.is_pt() and I18n.t(line) == line:
+			line = OwnStyle.stand_line(f, true)
+		card.add_child(UIKit.label(I18n.t(line), "Small", true))
 		for combo: Dictionary in (OwnStyle.card(f)["combos"] as Array).filter(func(c: Dictionary) -> bool: return (c["s"] as Array).size() > 1).slice(0, 2):
 			var series := String(combo["name"])
 			card.add_child(UIKit.kv(I18n.t("Combinação"), series.substr(0, 1).to_upper() + series.substr(1)))

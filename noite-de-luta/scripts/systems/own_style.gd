@@ -34,7 +34,7 @@ const ENTRY_W := 2.4
 ## Jeitos em pé. arms: de onde saem as armas; combos: [golpes, depois]; less: o que ele quase não usa;
 ## guard: o que muda na guarda da escola (inclinação e perfil em graus, mãos em alturas de cabeça).
 const STAND := {
-	"jab_longo": {"name": "Jab e distância", "line": "Mede com o jab, anda de lado e só solta a mão de trás quando a distância é dele.",
+	"jab_longo": {"name": "Jab e distância", "line": "Mede com o jab, anda de lado e só solta a mão de trás quando acerta a distância.",
 		"arms": ["jab_passo", "jab_angulo", "direto_recuo", "direto_passo", "jab_encontro", "chute_frontal_passo", "jab_plexo"],
 		"combos": [[["jab", "jab", "direto"], ""], [["jab@body", "direto"], ""], [["jab_passo", "direto_recuo"], ""]],
 		"less": {"overhand": 0.7, "gancho_tras": 0.75}, "t": {"counter": 0.1},
@@ -316,9 +316,10 @@ static func stand_name(f: Fighter) -> String:
 	return String((STAND.get(String(card(f)["pe"]), {}) as Dictionary).get("name", ""))
 
 
-static func stand_line(f: Fighter) -> String:
+## `general` pula a frase escrita à mão e devolve a do jeito de lutar, que tem tradução.
+static func stand_line(f: Fighter, general: bool = false) -> String:
 	var c := card(f)
-	if String(c.get("linha", "")) != "":
+	if not general and String(c.get("linha", "")) != "":
 		return String(c["linha"])
 	return String((STAND.get(String(c["pe"]), {}) as Dictionary).get("line", ""))
 
