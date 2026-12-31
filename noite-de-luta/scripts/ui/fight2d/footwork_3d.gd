@@ -60,6 +60,16 @@ var _phase := 0.0
 var _beat := 0
 var _duration := 0.0
 var _landing := Vector3.ZERO
+## Tempo desde o último pouso do passo puxado.
+var _idle := 9.0
+## Passo puxado na guarda. Quanto o pé pode ficar fora da base antes de sair (parado, depressa), em pernas;
+## quanto dura o voo (devagar, depressa), em segundos: gente leva de 0,25 a 0,4 s num passo de luta;
+## a pausa depois do pouso; o desvio que fura a pausa; e até onde o pé pousa à frente do corpo que anda.
+const STEP_OPEN := [0.20, 0.24]
+const STEP_TIME := [0.36, 0.26]
+const STEP_REST := 0.14
+const STEP_URGENT := 0.36
+const STEP_AHEAD := 0.50
 ## Quanto cada pé está no meio de um passo (0 na lona, 1 no alto): o calcanhar sai primeiro e a ponta vai atrás.
 var lift := [0.0, 0.0]
 ## Altura do passo de quem se desloca na guarda, em pernas: a parte fixa, o quanto cresce com o comprimento do passo,
@@ -286,7 +296,14 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 		var speed := velocity.length()
 		# A mudança de peso cabe entre os apoios. Só abrir nova passada
 		# quando a base não comporta a projeção do próximo deslocamento.
-		var best := lerpf(0.152, 0.106, smoothstep(0.2, 1.2, speed))
+		# O corpo balança em cima dos pés antes de pedir passo, e mais ainda quando anda depressa: aí o passo é
+		# mais largo, não mais frequente. Com 0,152 a 0,106 perna saíam de 3 a 4 passinhos por segundo na guarda,
+		# com o pé um décimo de segundo no ar: de longe, pernas tremendo.
+		var best := lerpf(float(STEP_OPEN[0]), float(STEP_OPEN[1]), smoothstep(0.2, 1.2, speed))
+		# Depois de pousar, o pé assenta antes de outro sair. Só o passo urgente fura a pausa.
+		_idle += dt
+		if _idle < STEP_REST:
+			best = maxf(best, STEP_URGENT)
 		for i in 2:
 			var toe: Vector3 = toes[i]
 			toe.y = move_toward(toe.y, 0.0, legs * dt * 1.65)
@@ -309,9 +326,7 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 			_swing = -1
 			return Vector3.ZERO
 		var closing := _swing == _gather
-		_duration = lerpf(0.253, 0.146, smoothstep(0.12, 1.35, speed)) / clampf(tempo, 0.86, 1.16)
-		if closing:
-			_duration *= 0.88
+		_duration = lerpf(float(STEP_TIME[0]), float(STEP_TIME[1]), smoothstep(0.12, 1.35, speed)) / clampf(tempo, 0.92, 1.08)
 		# Ninguém pisa em compasso: na gravação o passo curto e o longo se alternam sem ordem.
 		_beat += 1
 		_duration *= 1.0 + 0.20 * sin(float(_beat) * 2.399)
@@ -326,7 +341,7 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 	# O último terço do voo já tem destino. O pé que recolhe nunca
 	# ultrapassa o de apoio, mesmo quando há uma freada ou um pivô.
 	if _phase < 0.64:
-		var advance := (velocity * (_duration * (1.0 - _phase) + 0.055)).limit_length(0.28)
+		var advance := (velocity * (_duration * (1.0 - _phase) + 0.055)).limit_length(STEP_AHEAD)
 		var goal := root + spin * (_stance[i] + advance) * legs
 		var width := inv * (goal - pivot) / legs
 		var sign_x := 1.0 if i == 1 else -1.0
@@ -346,6 +361,7 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 		_swing = -1
 		_held[i] = true
 		lift[i] = 0.0
+		_idle = 0.0
 	# O quadril baixa e fica sobre a perna carregada durante o voo.
 	var load := (inv * (pivot - root) / legs).limit_length(0.42)
 	load.y = -0.12

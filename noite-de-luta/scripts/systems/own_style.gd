@@ -264,6 +264,30 @@ static func blend(f: Fighter, p: Dictionary) -> void:
 
 ## Guarda da luta 3D para `Rig2D.capture_style`. Vazio: vale a da escola.
 static func guard(f: Fighter, family: String) -> Dictionary:
+	var g := _guard(f, family)
+	if g.is_empty():
+		return g
+	g = g.duplicate()
+	g["speed"] = pace(float(g.get("speed", 1.0)))
+	return g
+
+
+## Quanto do ritmo próprio vale e entre que limites: acima de 1,15 a passada gravada vira tremedeira nas pernas.
+const PACE_K := 0.5
+const PACE_MIN := 0.86
+const PACE_MAX := 1.14
+
+
+## Ritmo da guarda. Ele toca a passada gravada (gente de verdade andando na guarda) mais depressa ou mais devagar.
+## Só para sondas: `NDL_RITMO_GUARDA=x` força o ritmo de todo mundo.
+static func pace(speed: float) -> float:
+	var forced := OS.get_environment("NDL_RITMO_GUARDA")
+	if forced != "":
+		return float(forced)
+	return clampf(1.0 + (speed - 1.0) * PACE_K, PACE_MIN, PACE_MAX)
+
+
+static func _guard(f: Fighter, family: String) -> Dictionary:
 	if off or no_guard:
 		return {}
 	if _capture == null:

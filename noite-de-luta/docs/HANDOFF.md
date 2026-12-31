@@ -6,6 +6,17 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 271 de 31/12/2026 — CagePulse MMA 4.42.0 (versionCode 305) — Pernas sem tremedeira na guarda
+
+Pedido do dono, depois de ver os vídeos dos estilos: "Movimento mais natural, pernas mais naturais. sem tremedeiras". Detalhe em [LUTA_3D.md](LUTA_3D.md), "Passo da guarda", e em [ESTILO_PROPRIO.md](ESTILO_PROPRIO.md), "Limites".
+
+- **Causa medida.** `tools/pernas_tremor_probe.gd` (nova) conta passos, tempo do pé no ar, vai e volta de joelho e tornozelo e pé apoiado que escorrega. Na guarda cada atleta dava de 2,7 a 3,9 passinhos por segundo, com o pé um décimo de segundo no ar. Saía igual com `CAGEPULSE_SEM_FIRMAR=1` e sem a guarda própria: vinha do gatilho do passo em `Footwork._shuffle`, e o ritmo da guarda de alguns atletas (até 1,35) piorava.
+- **Passo** (`footwork_3d.gd`): o pé só sai com 0,20 a 0,24 perna fora da base (era 0,152 a 0,106), o voo dura de 0,26 a 0,36 s (era 0,146 a 0,253), o pé assenta 0,14 s antes de outro sair e pousa até meia perna à frente de quem anda. O desenho do passo (altura, calcanhar) é o da 4.31.
+- **Ritmo da guarda** (`OwnStyle.pace`): de 0,72 a 1,35 para 0,86 a 1,14.
+- **Medidas** em quatro lutas (três pares do elenco e um gerado): passos por segundo de 2,7 a 3,9 para 1,7 a 2,5; pé no ar de 0,10 a 0,14 s para 0,18 a 0,22 s; passos de até 7 quadros de 36% a 76% para 5% a 30%; pé apoiado escorregando de 8% a 12% para 6% a 8% dos quadros.
+- Prova nova na Action: `pernas-tremor` (`--teto=2.6`).
+- **Ficou:** os passinhos da finta e do balanço (pernas no desenho do palco) e um vai e volta de até 2 cm no joelho no pouso. Ninguém jogou; sem teste em aparelho.
+
 ## Rodada 270 de 31/12/2026 — CagePulse MMA 4.41.0 (versionCode 304) — Noite de boxe, chegada ao ringue, quatro cinturões e torneio
 
 Pedido do dono: "melhorar muito [...] entradas no ring, apresentação, e também deixar o modo box extremamente mais completo", estudando antes de implementar, para a versão pessoal e a da loja. Primeira leva da frente do boxe e das entradas, sobre a 4.40.0 (a luta, os estilos e as sombras do celular entraram antes). Como funciona: [NOITE_DE_BOXE.md](NOITE_DE_BOXE.md).
