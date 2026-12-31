@@ -453,7 +453,9 @@ func _begin(brain: FightStage2D, state: Dictionary) -> void:
 	_salt = brain._act_n
 	# Quem está de lado fica quase sempre do outro lado do corpo, com o rosto para a câmera.
 	_flip = (cos(_yaw) < 0.0) != (brain._hash01(_salt, 5) < 0.2)
-	_pick = _choose(brain, 0)
+	# Toda queda termina com o peso em cima: a primeira postura de cada posição é a de peito com peito. As outras vêm
+	# depois, quando quem está por cima já se ajeitou.
+	_pick = _choose(brain, 0) if pinned >= 0 or _walled or _hold_name != "" else 0
 	_u = 1.0
 	_hold = 0.9
 	_now = [null, null]
@@ -870,9 +872,10 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 		for i in 2:
 			bodies[i] = (_from[i] as Stance).toward(aim[i], _u, _build[i].u)
 		if _rolling:
-			_roll_through(bodies, _u)
-		_go_round(bodies, aim)
-		_limbs_round(bodies, aim)
+			_roll_through(bodies, aim, _u)
+		else:
+			_go_round(bodies, aim)
+			_limbs_round(bodies, aim)
 	if _key == "" and _g != "costas":
 		_rest_head(bodies)
 		if action != "":
@@ -1556,44 +1559,94 @@ func _barrel(i: int, b: Stance) -> Transform3D:
 	return Transform3D(_frame(Basis(b.che).x, trunk[NECK] - trunk[HIP]), trunk[HIP])
 
 
-## Raspagem. Em vez de cruzar as duas bacias na mesma reta, quem
-## estava embaixo faz ponte e gira sobre a escápula. O parceiro tomba
-## para o lado oposto. Só depois entram a palma e o joelho de apoio.
-func _roll_through(bodies: Array, phase: float) -> void:
-	var turn := smoothstep(0.0, 1.0, phase)
-	var arc := sin(PI * turn)
-	if arc <= 0.0:
-		return
+## Raspagem. Os dois rolam juntos, presos um no outro, em volta da linha da cabeça ao quadril: o de baixo sai das costas
+## para o lado, passa por cima e o outro cai de lado e depois de costas. A postura de saída roda para a frente e a de
+## chegada roda para trás, e o corpo passa de uma para a outra no meio do giro, quando as duas estão de lado. Quem decide a
+## altura é a lona: o ponto mais baixo dos dois troncos encosta nela o giro todo, então ninguém voa.
+func _roll_through(bodies: Array, aim: Array, phase: float) -> void:
 	var under := 1 - _top
-	var rising: Stance = bodies[_top]
-	var falling: Stance = bodies[under]
-	var u := 0.5 * (_build[_top].u + _build[under].u)
-	var lateral := Basis(Vector3.UP,_yaw).z * _mirror()
-	var line := rising.hip - falling.hip
-	# Manter o sentido de giro com a câmera e o lado da guarda.
-	var initial: Vector3 = _from[_top].hip - _from[under].hip
-	if initial.dot(lateral) < -0.04*u:
+	var start: Array = [_from[0], _from[1]]
+	var line := Basis((_from[_top] as Stance).pel).y.slide(Vector3.UP)
+	if line.length_squared() < 0.04:
+		line = Basis(Vector3.UP, _yaw).x
+	line = line.normalized()
+	# O lado do giro é o da guarda, que não muda com a câmera.
+	var lateral := Basis(Vector3.UP, _yaw).z * _mirror()
+	var gap: Vector3 = _from[_top].hip - _from[under].hip
+	if gap.dot(lateral) < -0.04 * _build[_top].u:
 		lateral = -lateral
-	var want := 1.30 * u * arc
-	var correction := maxf(0.0, want - line.dot(lateral)) * smoothstep(0.0,0.18,arc)
-	var bridge := smoothstep(0.0,0.29,phase)*(1.0-smoothstep(0.32,0.78,phase))
-	var brace := smoothstep(0.41,0.67,phase)*(1.0-smoothstep(0.71,1.0,phase))
-	var rise := lateral*correction*0.42 + Vector3.UP*u*0.20*bridge
-	var fall := -lateral*correction*0.58 + Vector3.UP*u*0.12*bridge
-	rising.hip += rise
-	falling.hip += fall
+	var way := signf(line.dot(Vector3.UP.cross(lateral)))
+	var angle := PI * (0.1 * smoothstep(0.0, 0.3, phase) + 0.9 * smoothstep(0.1, 0.82, phase))
+	var w := smoothstep(0.24, 0.92, phase)
+	var arc := smoothstep(0.0, 0.16, phase) * (1.0 - smoothstep(0.78, 1.0, phase))
+	# Quem estava ereto primeiro perde a postura: o peito desce em cima do outro, e só então os dois viram. Girar com o
+	# tronco em pé punha a cabeça para baixo e o quadril no ar.
+	var fold: Stance = start[under]
+	var spine := Basis(fold.che).y
+	var flat := (spine.slide(Vector3.UP).normalized() + line).normalized()
+	flat = (flat + Vector3.UP * 0.22).normalized()
+	if spine.y > flat.y:
+		var tip := Quaternion.IDENTITY.slerp(Quaternion(spine, flat), smoothstep(0.0, 0.34, phase))
+		var pivot := fold.hip
+		fold = fold.mixed(fold, 1.0)
+		fold.pel = Quaternion.IDENTITY.slerp(tip, 0.7) * fold.pel
+		fold.che = tip * fold.che
+		fold.head = tip * fold.head
+		for s in 2:
+			fold.hand[s] = tip * (fold.hand[s] - pivot) + pivot
+		start[under] = fold
+	var one := _middle([_from[0], _from[1]]).lerp(_middle(start), smoothstep(0.0, 0.34, phase))
+	var two := _middle(aim)
+	var at := one.lerp(two, smoothstep(0.08, 0.86, phase))
+	var ahead := Quaternion(line, angle * way)
+	var back := Quaternion(line, (angle - PI) * way)
+	for i in 2:
+		var a := _turned(start[i], ahead, one, at)
+		bodies[i] = a.mixed(_turned(aim[i], back, two, at), w)
+	# O tronco pousa na lona: sobe quando entraria nela, desce quando sobraria ar embaixo.
+	var low := INF
+	for i in 2:
+		var b: Stance = bodies[i]
+		var u := _build[i].u
+		var pts := _trunk(i, b)
+		var wide := Basis(b.pel).z * 0.3 * u
+		for n: Array in [[pts[HIP] + wide, 0.32], [pts[HIP] - wide, 0.32], [pts[SH], 0.26], [pts[SH + 1], 0.26], [pts[HEAD], 0.36]]:
+			low = minf(low, (n[0] as Vector3).y - float(n[1]) * u)
+	var drop := -low if low < 0.0 else -low * arc
+	for i in 2:
+		var b: Stance = bodies[i]
+		var u := _build[i].u
+		b.hip.y += drop
+		b.kneel[0] *= 1.0 - arc
+		b.kneel[1] *= 1.0 - arc
+		for s in 2:
+			b.hand[s].y = maxf(b.hand[s].y + drop, 0.12 * u)
+			b.foot[s].y = maxf(b.foot[s].y + drop, 0.2 * u)
+	# No fim quem subiu abre a mão e o joelho para não passar direto.
+	_post(_top, bodies[_top], 0 if lateral.dot(Basis(bodies[_top].che).z) > 0.0 else 1, smoothstep(0.55, 0.72, phase) * (1.0 - smoothstep(0.8, 1.0, phase)))
+
+
+## O meio dos dois troncos.
+func _middle(pair: Array) -> Vector3:
+	var a := _trunk(0, pair[0])
+	var b := _trunk(1, pair[1])
+	return (a[HIP] + a[NECK] + b[HIP] + b[NECK]) * 0.25
+
+
+## O corpo inteiro girado em volta de `from` e levado para `to`.
+func _turned(b: Stance, by: Quaternion, from: Vector3, to: Vector3) -> Stance:
+	var out := b.mixed(b, 1.0)
+	out.hip = by * (b.hip - from) + to
+	out.pel = by * b.pel
+	out.che = by * b.che
+	out.head = by * b.head
 	for s in 2:
-		# O pé de impulso fica na lona até o alto da ponte. O outro
-		# persegue a bacia e abre espaço para o joelho pelo lado de fora.
-		var base := (s == 0) == (lateral.dot(Basis(_from[_top].pel).z) > 0.0)
-		rising.foot[s] += rise * (0.15 if base else 0.75)
-		rising.knee[s] += lateral * arc * (0.34 if base else 0.18)
-		falling.foot[s] += fall*0.72 + Vector3.UP*u*arc*(0.36 if base else 0.15)
-		falling.kneel[s] *= 1.0 - arc
-		falling.hand[s] += fall * 0.44
-		rising.hand[s] += rise * 0.36
-		if base:
-			_post(_top,rising,s,brace)
+		out.hand[s] = by * (b.hand[s] - from) + to
+		out.foot[s] = by * (b.foot[s] - from) + to
+		out.elbow[s] = by * b.elbow[s]
+		out.knee[s] = by * b.knee[s]
+		out.toe[s] = by * b.toe[s]
+	return out
 
 
 func _exchange(bodies: Array, action: String, work: Vector4) -> void:
