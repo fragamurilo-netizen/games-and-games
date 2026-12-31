@@ -80,6 +80,12 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 4.34.0 (código 297)
+
+Rodada 263 do HANDOFF. O `tools/todas_telas_runner.gd` mede texto corrido e alvos de toque de cada tela
+(`texto.txt` e `toque.txt`). Negócios ganhou o resumo no alto e o botão Replay de Resultados subiu para 44 px. Antes
+de propor mudança de interface, rode a medição: 76 das 92 telas medidas não têm parágrafo longo e 88 não têm botão pequeno.
+
 ## O que entrou na 4.30.0 (código 293)
 
 Rodada 259 do HANDOFF, segunda leva da interface. Metas da Temporada com anel e selos (`SeasonKit._goal_card`),

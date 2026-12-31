@@ -6,6 +6,17 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 263 de 31/12/2026 — CagePulse MMA 4.34.0 (versionCode 297) — Medição das telas, resumo em Negócios e botão Replay
+
+Terceira leva da frente de interface, sobre a 4.30.0. Os números 4.31.0 a 4.33.0 são da luta, dos gráficos e dos estilos.
+
+- **Medição** (`tools/todas_telas_runner.gd`). Cada tela aberta passa por `_text_load` (parágrafos com mais de duas linhas) e `_touch_load` (botões com menos de 44 px); saem `texto.txt` e `toque.txt` ao lado das fotos. Números e conclusão em [INTERFACE_TELAS.md](INTERFACE_TELAS.md): 76 das 92 telas medidas sem parágrafo longo, 88 sem botão pequeno.
+- **Negócios** (`business_screen._summary`). Cartão no alto com mensalidades, negócios paralelos e o total por semana; antes era preciso somar os cartões.
+- **Resultados.** Botão "Replay" com 44 px de altura (tinha 42).
+- **Pasta de usuário separada.** O teste `interface-426` passa a rodar com `XDG_DATA_HOME` próprio na verificação, e o cabeçalho do `todas_telas_runner` pede o mesmo: as telas gravam ajustes em `user://settings.cfg`, e as sondas de luta que rodavam depois na mesma pasta liam esses ajustes (aviso da frente da luta).
+- **O que a medição mostrou que já existia:** troca de aba com o dedo, aba presa no alto, rolagem guardada. Não refazer.
+- **Não testado:** celular de verdade, APK e versão de Windows exportada.
+
 ## Rodada 260 de 31/12/2026 — CagePulse MMA 4.31.0 (versionCode 294) — Pose inteira na luta 3D e passo que sai da lona
 
 Pedido do dono: "Corrija bugs de teleportes, pés contrários e quebras de quadril. Melhore o foot planting", estudando antes de implementar, para a versão pessoal e a da loja. Como funciona, medidas e o que ficou: [LUTA_3D.md](LUTA_3D.md), seção "A pose fica inteira".

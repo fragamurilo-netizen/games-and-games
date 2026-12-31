@@ -124,15 +124,32 @@ Colunas: **4.26.0** e **4.30.0** dizem o que mudou em cada versão. Linha sem na
 | Temporada | `atl_season` |  | Idem |
 | Opções (carreira) | `atl_settings` | Cinco abas no celular |  |
 
+## Medição das telas (4.34.0)
+
+O `todas_telas_runner` passou a medir cada tela que abre e grava dois arquivos ao lado das fotos:
+
+- `texto.txt`: parágrafos com mais de duas linhas e quantas letras eles somam, na tela inteira.
+- `toque.txt`: botões visíveis com menos de 44 px de altura ou de largura, com a barra do topo e a navegação.
+
+Resultado em 31/12/2026, no celular (390×844):
+
+- **Texto.** 76 das 92 telas medidas não têm nenhum parágrafo com mais de duas linhas (o Replay saiu da lista: só abre com uma luta gravada). Das 16 que têm, só Créditos passa de 700 letras (é o texto de licença). As seguintes: Início do presidente (aviso do tutorial), Caixa de entrada (mensagens, já cortadas em três linhas), Mundo da academia, Contrato de TV, Sede e ingressos e Projetos.
+- **Toque.** 64 botões abaixo de 44 px em 4 telas, todos com 42 px ou em cabeçalho de tabela: "Replay" em Resultados (corrigido na 4.34.0), as linhas da tabela de TV dos Rankings (a altura acompanha a largura da arte) e cinco cabeçalhos de coluna no Editor da carreira. Nas outras 88 telas, nenhum.
+- **Navegação.** Trocar de aba arrastando o dedo, aba que fica presa no alto ao rolar, voltar pelo gesto do sistema e a posição da rolagem guardada já existiam em `BaseScreen` e valem para as 17 telas com abas.
+
+Na 4.34.0 mudaram: **Negócios** (resumo no alto com mensalidades, negócios paralelos e total por semana) e **Resultados** (botão Replay com 44 px).
+
+Conclusão do passe: as telas que não mudaram foram fotografadas e medidas, e não têm defeito de texto, toque ou encaixe para corrigir. Mudar o desenho delas seria trocar a identidade visual do jogo (regras em `AGENTS.md`), e isso é decisão do dono.
+
 ## Resumo
 
-- 10 telas mudaram na 4.26.0 e 20 na 4.30.0. Em todas valem a abertura nova, o aviso de espera, a cortina antes da luta 3D e o botão travado que explica o motivo.
-- 64 telas foram revistas nas fotos e não mudaram.
+- 10 telas mudaram na 4.26.0, 20 na 4.30.0 e 2 na 4.34.0 (Negócios e Resultados). Em todas valem a abertura nova, o aviso de espera, a cortina antes da luta 3D e o botão travado que explica o motivo.
+- 62 telas foram fotografadas e medidas e não mudaram.
 
 ## O que falta, em ordem
 
 1. **Início** (empresário, presidente e atleta): é a tela mais usada e está boa; falta só medir os alvos de toque do topo, que seguem pequenos.
 2. **Plano de luta, Evento, Noite do evento**: dependem do que a frente da luta entregar na 4.27.0. Rever depois dela.
-3. **Negócios, Projetos, História e o resto do Contrato de TV**: ainda têm muito texto corrido. Mesmo tratamento da Proposta: número grande e selo no lugar de frase.
+3. **Projetos, História e o resto do Contrato de TV**: têm dois ou três parágrafos cada (medição acima). Só vale mexer junto de uma mudança de conteúdo.
 4. **Resultados e Buscar talentos no PC**: lista em uma coluna só. Em Resultados o título do evento precisa ocupar a linha inteira; em Buscar talentos a largura é a da coluna da lista, não a da tela.
 5. Sem medir: celular de verdade, APK e versão de Windows exportada.
