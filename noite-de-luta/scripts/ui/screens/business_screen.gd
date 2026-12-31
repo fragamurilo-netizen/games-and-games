@@ -167,9 +167,12 @@ func _classes(w: GameWorld, t: Team) -> Control:
 			v.add_child(UIKit.colored("Abre por %s · %s%s/sem" % [Fmt.money(float(c["setup"])), "+" if netv >= 0.0 else "−", Fmt.money(absf(netv))], UIColors.MUTED, "Small"))
 		h.add_child(v)
 		if open:
+			# Fechar não devolve o que a abertura custou: pede confirmação (um segundo toque no
+			# mesmo lugar, logo depois de abrir, fechava a turma recém-paga).
 			h.add_child(UIKit.button("Fechar", "GhostButton", func():
-				Business.close_class(w, key)
-				_done("")))
+				UIManager.confirm(I18n.t("Fechar a turma de %s?") % I18n.t(String(c["name"])), I18n.t("O valor pago para abrir não volta."), I18n.t("Fechar turma"), func():
+					Business.close_class(w, key)
+					_done(""), true)))
 		else:
 			h.add_child(UIKit.button(I18n.tc("turma", "Abrir"), "InkButton", func(): _done(Business.open_class(w, key), "Turma aberta.")))
 		card.add_child(h)
@@ -184,7 +187,11 @@ func _store(w: GameWorld) -> Control:
 	if l + 1 < Business.STORE.size():
 		var nxt := String((Business.STORE[l + 1] as Array)[0])
 		card.add_child(UIKit.label("%s: cerca de +%s/sem" % [nxt, Fmt.money(Business.store_income(w, l + 1))], "Small"))
-		card.add_child(UIKit.button("Abrir por %s" % Fmt.money(Business.store_next_cost(w)), "InkButton", func(): _done(Business.upgrade_store(w), "Loja aberta.")))
+		var cost := Fmt.money(Business.store_next_cost(w))
+		# Cada nível custa mais que o anterior e o botão volta no mesmo lugar: a compra confirma.
+		card.add_child(UIKit.button("Abrir por %s" % cost, "InkButton", func():
+			UIManager.confirm("%s?" % nxt, I18n.t("Custa %s agora e rende cerca de +%s por semana.") % [cost, Fmt.money(Business.store_income(w, l + 1))], I18n.t("Abrir"), func():
+				_done(Business.upgrade_store(w), "Loja aberta."))))
 	return UIKit.card_panel(card)
 
 

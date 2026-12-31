@@ -191,7 +191,7 @@ func _market() -> void:
 	await _frames(8)
 	await _shot("mercado")
 	var page := UIManager.current()
-	await _tap("Categoria: Todas as categorias")
+	await _tap("Categoria: Categorias")
 	await _shot("mercado_folha")
 	await _tap(Matchmaker.division_short("M61"))
 	_check(page.get("_div") == "M61", "Filtro de categoria")

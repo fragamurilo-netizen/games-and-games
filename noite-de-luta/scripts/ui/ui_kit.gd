@@ -90,7 +90,7 @@ static func button(text: String, variation: String = "", cb: Callable = Callable
 		b.pressed.connect(func():
 			Sfx.click()
 			cb.call())
-	b.custom_minimum_size.y = (76 if variation == "PrimaryButton" else (UITokens.H_BUTTON if variation == "InkButton" else 68)) if variation != "ChipButton" else 52
+	b.custom_minimum_size.y = (76 if variation == "PrimaryButton" else (UITokens.H_BUTTON if variation == "InkButton" else 68)) if variation != "ChipButton" else UITokens.H_CHIP_MIN
 	b.focus_mode = Control.FOCUS_ALL
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	press_fx(b)
@@ -122,7 +122,7 @@ static func chip(text: String, pressed: bool, group: ButtonGroup, cb: Callable) 
 	b.toggle_mode = true
 	b.button_group = group
 	b.button_pressed = pressed
-	b.custom_minimum_size.y = 52
+	b.custom_minimum_size.y = UITokens.H_CHIP_MIN
 	b.focus_mode = Control.FOCUS_ALL
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	press_fx(b, null, 0.94)

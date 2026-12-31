@@ -605,7 +605,7 @@ func restyle() -> void:
 		goto(a if a in tabs() else "hub")
 	else:
 		goto("menu")
-	push("settings")
+	push("settings", {"tab": "tela"})
 
 
 func _apply_chrome(screen: BaseScreen) -> void:
