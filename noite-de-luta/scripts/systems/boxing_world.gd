@@ -35,6 +35,15 @@ const CAMP := {"manoplas":["maos", "qi"], "pernas":["movimentacao", "cardio"], "
 const GYMS := {"manoplas":"Manoplas", "pernas":"Passos", "sparring":"Sparring", "forca":"Força"}
 const VENUES := ["São Paulo", "Las Vegas", "Londres", "Cidade do México", "Tóquio", "Manchester", "Nova York", "Buenos Aires", "San Juan", "Montréal", "Los Angeles", "Dublin"]
 const MARKETS := ["USA","MEX","GBR","JPN","UKR","ARG","BRA","FRA","CUB","AUS","CAN","PHI","ESP","ITA","GER","KAZ","THA","NGA"]
+## As quatro entidades que sancionam cinturões (todas inventadas). O cinturão 0 é o do topo do ranking: quem é
+## campeão mundial da categoria é sempre o dono dele. Os outros três andam de mão em mão nas lutas.
+const BODIES := [["UGR", "União Global do Ringue", "E9B949"], ["LAB", "Liga Atlântica", "D94A3D"],
+	["FCB", "Federação Continental", "3F8FE0"], ["APB", "Aliança do Pacífico", "3FB68B"]]
+## Como os cinturões começam em cada categoria (posição no ranking de quem tem cada um).
+## Cada entidade tem o desafiante dela. Campeão com mais de um cinturão que faz este número de lutas sem enfrentar
+## o desafiante de uma entidade perde o cinturão dela: é assim que os cinturões voltam a se espalhar.
+const STRIP_AFTER := 4
+const BELT_STARTS := [[0, 0, 1, 2], [0, 1, 1, 2], [0, 0, 0, 1], [0, 1, 2, 3], [0, 0, 1, 1], [0, 0, 0, 0]]
 const FOCUS := {"pressao":["potencia","cardio"],"distancia":["maos","movimentacao"],"contra":["qi","defesa"],"corpo":["forca","potencia"],"equilibrado":["velocidade","maos"]}
 var gym := Gym.new()
 var w := GameWorld.new()
@@ -42,6 +51,10 @@ var player := 0
 var balance := 0
 var cycle := 0
 var crowns := []
+## Dono de cada um dos quatro cinturões, por categoria.
+var belts := []
+## Lutas do dono desde que ganhou o cinturão ou enfrentou o desafiante da entidade (só conta para quem tem mais de um).
+var belt_runs := []
 var legacy := []
 var reigns := []
 var history := []
@@ -59,6 +72,8 @@ func generate(seed_value: int, worldwide := false) -> void:
 	w.seed = seed_value
 	w.rng.seed = seed_value
 	crowns = []
+	belts = []
+	belt_runs = []
 	legacy = []
 	history = []
 	reigns = []
@@ -94,6 +109,74 @@ func _add_divisions(count: int) -> void:
 		ladder.append(ids)
 		history.append([])
 		crowns.append(ids[0])
+		belts.append(_belt_start(d, ids))
+		belt_runs.append([0, 0, 0, 0])
+
+
+## Distribuição inicial dos cinturões da categoria `d`. Não consome o sorteio do mundo: as carreiras antigas, que
+## não tinham cinturões por entidade, recebem a mesma distribuição ao abrir.
+func _belt_start(d: int, ids: Array) -> Array:
+	var plan: Array = BELT_STARTS[(d * 7 + absi(w.seed) % 97) % BELT_STARTS.size()]
+	var out := []
+	for k in BODIES.size():
+		out.append(int(ids[int(plan[k])]))
+	return out
+
+
+## O desafiante da entidade `k` na categoria: entre os que não têm cinturão, o primeiro do ranking para a LAB, o
+## segundo para a FCB e o terceiro para a APB. O da UGR é o desafiante oficial do campeão mundial.
+func belt_challenger(d: int, k: int) -> int:
+	if k <= 0:
+		return int(reigns[d].challenger)
+	var free := []
+	for id: int in ladder[d]:
+		if not (belts[d] as Array).has(id):
+			free.append(id)
+	return int(free[(k - 1) % free.size()]) if not free.is_empty() else 0
+
+
+## Lutas que restam ao dono antes de a entidade `k` tirar o cinturão (-1 quando não há prazo: um cinturão só).
+func belt_deadline(d: int, k: int) -> int:
+	if k <= 0 or belts_of(int(belts[d][k])).size() < 2:
+		return -1
+	return maxi(0, STRIP_AFTER - int(belt_runs[d][k]))
+
+
+## Cinturões (índices de BODIES) que o atleta tem hoje.
+func belts_of(id: int) -> Array:
+	var out := []
+	if id == 0 or not w.fighters.has(id):
+		return out
+	var d := div_of(id)
+	if d < belts.size():
+		for k in BODIES.size():
+			if int(belts[d][k]) == id:
+				out.append(k)
+	return out
+
+
+## Em jogo numa luta entre `a` e `b`: tudo o que os dois têm. Quem tem cinturão põe em jogo toda vez que luta.
+func belts_at_stake(a: int, b: int) -> Array:
+	var out := belts_of(a)
+	for k: int in belts_of(b):
+		if not out.has(k):
+			out.append(k)
+	out.sort()
+	return out
+
+
+## "indiscutivel" (os quatro), "unificado" (dois ou três), "campeao" (um) ou "".
+func belt_rank(id: int) -> String:
+	var n := belts_of(id).size()
+	return "indiscutivel" if n == BODIES.size() else ("unificado" if n >= 2 else ("campeao" if n == 1 else ""))
+
+
+## Siglas dos cinturões, na ordem das entidades: "UGR + FCB".
+static func belt_names(list: Array) -> String:
+	var names := PackedStringArray()
+	for k: int in list:
+		names.append(String(BODIES[k][0]))
+	return " + ".join(names)
 
 
 func _boxer(d: int, position: int, age: int) -> Fighter:
@@ -232,6 +315,19 @@ func rivals(boxer: int) -> Array:
 		else:
 			out.append(id)
 	out.append_array(later)
+	# Quem tem cinturão de outra entidade e está no Top 8 pode ser desafiado por quem também está: é o caminho da
+	# unificação para o campeão e uma segunda porta para o título para os demais.
+	var mine := belts_of(boxer)
+	if mine.size() >= 2:
+		for k: int in mine:
+			var due := belt_challenger(d, k) if k > 0 else 0
+			if due != 0 and due not in [boxer, challenger] and not out.has(due):
+				out.append(due)
+	if rank <= 7:
+		for k in range(1, BODIES.size()):
+			var holder := int(belts[d][k])
+			if holder not in [boxer, last, challenger] and not out.has(holder) and rank_of(holder) <= 7 and rank_of(holder) > 0:
+				out.append(holder)
 	return out
 
 
@@ -242,11 +338,17 @@ func quote(a: int, b: int, contract := "garantia", camp := "normal") -> Dictiona
 	var stage := _stage(a,b)
 	var title := stage in ["title","mandatory"]
 	var high := mini(rank_of(a), rank_of(b))
-	var n := int(DIVISIONS[d][3]) if title else (10 if high <= 3 else (8 if high < 8 else (6 if cycle > 0 else 4)))
+	var stake := belts_at_stake(a, b)
+	var n := int(DIVISIONS[d][3]) if title or not stake.is_empty() else (10 if high <= 3 else (8 if high < 8 else (6 if cycle > 0 else 4)))
 	var red := w.fighter(a)
 	var blue := w.fighter(b)
 	var leverage := clampf((red.popularity + blue.popularity) * 0.004 + 0.035 * clampi(red.streak,-3,4), -0.08, 0.86)
 	var base := 1300 + roundi(220000 * pow((LIMIT - high) / float(LIMIT), 4.5)) + (370000 if title else 0)
+	# Cinturão de entidade em jogo fora da disputa mundial também enche a casa; unificação paga mais.
+	if not title:
+		base += 120000 * stake.size()
+	elif not belts_of(a).is_empty() and not belts_of(b).is_empty():
+		base += 90000 * (stake.size() - 1)
 	base = roundi(base * (0.92 + leverage + (0.16 if stage in ["mandatory","eliminator"] else 0.0)))
 	var purse := roundi(base * (0.73 if contract == "vitoria" else (1.12 if contract == "tv" else 1.0)))
 	var win_bonus := roundi(base * 0.62) if contract == "vitoria" else 0
@@ -264,7 +366,8 @@ func quote(a: int, b: int, contract := "garantia", camp := "normal") -> Dictiona
 	return {"a":a,"b":b,"div":d,"rounds":n,"title":title,"week":date,"gross":purse,
 		"venue":VENUES[(a + b + cycle + w.seed) % VENUES.size()],"corner":true,"pro":true,"stage":stage,
 		"contract":contract,"camp":camp,"weeks":weeks,"cost":cost,"gym_cost":gym_cost,"win_bonus":win_bonus,
-		"rest":start - w.week,"ranks":[rank_of(a),rank_of(b)]}
+		"rest":start - w.week,"ranks":[rank_of(a),rank_of(b)],"belts":stake,
+		"unify":not belts_of(a).is_empty() and not belts_of(b).is_empty()}
 
 
 func carried_load() -> int:
@@ -373,6 +476,9 @@ func _update(row: Dictionary, result: Dictionary) -> void:
 	var ids := [int(row.a), int(row.b)]
 	var win := int(result.winner)
 	var ko: bool = result.method in ["KO","TKO"]
+	var due := [0]
+	for k in range(1, BODIES.size()):
+		due.append(belt_challenger(d, k))
 	var gap := w.fighter(ids[0]).rating - w.fighter(ids[1]).rating
 	var change := (0.5 if win < 0 else float(win == 0)) - 1.0 / (1.0 + pow(10.0, -gap / 400.0))
 	for i in 2:
@@ -419,6 +525,39 @@ func _update(row: Dictionary, result: Dictionary) -> void:
 			var position := maxi(list.find(loser),list.find(winner) - up)
 			list.erase(winner)
 			list.insert(position,winner)
+	# Cinturões de entidade: quem perde entrega os dele. O 0 acompanha o campeão mundial.
+	row.took = []
+	if win >= 0:
+		var winner := int(ids[win])
+		var loser := int(ids[1-win])
+		for k: int in row.get("belts", []):
+			if int(belts[d][k]) == loser:
+				belts[d][k] = winner
+				row.took.append(k)
+		belts[d][0] = int(crowns[d])
+		if not row.took.is_empty() and winner != int(crowns[d]) and list.find(winner) > 1:
+			# Campeão de entidade fica logo abaixo do campeão mundial.
+			list.erase(winner)
+			list.insert(1, winner)
+	for k: int in row.took:
+		belt_runs[d][k] = 0
+	# O prazo das entidades: enfrentar o desafiante dela zera a conta; qualquer outra luta gasta uma.
+	row.stripped = []
+	for side in 2:
+		var held := belts_of(ids[side])
+		if held.size() < 2:
+			continue
+		for k: int in held:
+			if k == 0 or row.took.has(k):
+				continue
+			belt_runs[d][k] = 0 if int(ids[1-side]) == int(due[k]) else int(belt_runs[d][k]) + 1
+			if int(belt_runs[d][k]) >= STRIP_AFTER:
+				var heir := belt_challenger(d, k)
+				if heir != 0:
+					belts[d][k] = heir
+					belt_runs[d][k] = 0
+					row.stripped.append(k)
+	row.held = [belts_of(ids[0]), belts_of(ids[1])]
 	# A vaga na disputa é protegida até a defesa, inclusive na troca de campeão.
 	var challenger := int(reigns[d].challenger)
 	if challenger != 0:
@@ -435,6 +574,12 @@ func _remember(row: Dictionary) -> void:
 		"week":row.week,"stage":row.get("stage","title" if row.title else "ranked"),
 		"winner":result.winner,"method":result.method,"round":result.round,"venue":row.venue,
 		"net":row.get("net",row.get("commission",0)),"after":row.get("after",[])}
+	if not (row.get("belts", []) as Array).is_empty():
+		item.belts = (row.belts as Array).duplicate()
+		item.took = (row.get("took", []) as Array).duplicate()
+		item.unify = bool(row.get("unify", false))
+		if not (row.get("stripped", []) as Array).is_empty():
+			item.stripped = (row.stripped as Array).duplicate()
 	item.metrics = Record.digest(result)
 	var nights: Array = history[row.div]
 	nights.push_front(item)
@@ -562,7 +707,7 @@ func _develop() -> void:
 		var list: Array = ladder[d]
 		for ix in range(1, list.size()):
 			var f := w.fighter(list[ix])
-			if gym.holds(f.id):
+			if gym.holds(f.id) or not belts_of(f.id).is_empty():
 				continue
 			var age := w.age_of(f)
 			if age > 39 and ix >= 8 and w.rng.randf() < 0.38:
@@ -581,7 +726,7 @@ func _snapshot() -> Dictionary:
 	for f: Fighter in w.fighters.values():
 		list.append(f.to_dict())
 	return {"boxe":1,"gym":gym.snapshot(),"legacy":legacy,"seed":w.seed,"rng":w.rng.state,"week":w.week,"next":w.next_id,
-		"roster":list,"player":player,"balance":balance,"cycle":cycle,"crowns":crowns,
+		"roster":list,"player":player,"balance":balance,"cycle":cycle,"crowns":crowns,"belts":belts,"belt_runs":belt_runs,
 		"reigns":reigns,"history":history,"ladder":ladder,"pending":pending,"journal":journal,"archive":archive}
 
 
@@ -629,6 +774,24 @@ static func _bout_valid(b: Variant) -> bool:
 	for key in ["cost","win_bonus","bonus","net","weeks","rest"]:
 		if b.has(key) and (not b[key] is int or b[key] < 0):
 			return false
+	for key in ["belts","took","stripped"]:
+		if b.has(key):
+			if not b[key] is Array or b[key].size() > BODIES.size():
+				return false
+			for k in b[key]:
+				if not k is int or k < 0 or k >= BODIES.size():
+					return false
+	if b.has("unify") and not b.unify is bool:
+		return false
+	if b.has("held"):
+		if not b.held is Array or b.held.size() != 2:
+			return false
+		for side in b.held:
+			if not side is Array or side.size() > BODIES.size():
+				return false
+			for k in side:
+				if not k is int or k < 0 or k >= BODIES.size():
+					return false
 	var modern := bool(b.get("corner",false))
 	if not b.get("pro",false) is bool or (b.get("pro",false) and not modern):
 		return false
@@ -683,6 +846,8 @@ static func _decode(bytes: PackedByteArray) -> Dictionary:
 	if d.has("reigns") or d.has("history"):
 		if not _history_valid(d):
 			return {}
+	if d.has("belts") and not _belts_valid(d, ids):
+		return {}
 	if not d.pending.is_empty():
 		var p: Dictionary = d.pending
 		if not _bout_valid(p) or p.a != d.player or ids.get(p.b,-1) != p.div or ids[p.a] != p.div:
@@ -697,6 +862,29 @@ static func _decode(bytes: PackedByteArray) -> Dictionary:
 	if not Record.valid(d) or not Gym.valid(d,ids,CAMP):
 		return {}
 	return d
+
+
+## Quatro donos por categoria, todos do ranking dela, e o cinturão 0 com o campeão mundial.
+static func _belts_valid(data: Dictionary, ids: Dictionary) -> bool:
+	if not data.belts is Array or data.belts.size() != data.ladder.size():
+		return false
+	for d in data.ladder.size():
+		var row: Variant = data.belts[d]
+		if not row is Array or row.size() != BODIES.size() or row[0] != data.crowns[d]:
+			return false
+		for id in row:
+			if not id is int or ids.get(id, -1) != d:
+				return false
+	if data.has("belt_runs"):
+		if not data.belt_runs is Array or data.belt_runs.size() != data.ladder.size():
+			return false
+		for runs in data.belt_runs:
+			if not runs is Array or runs.size() != BODIES.size():
+				return false
+			for n in runs:
+				if not n is int or n < 0 or n > STRIP_AFTER:
+					return false
+	return true
 
 
 static func _history_valid(data: Dictionary) -> bool:
@@ -806,6 +994,16 @@ func restore(path: String = PATH, backup: bool = true) -> bool:
 	ladder = d.ladder
 	crowns = d.crowns
 	legacy = d.get("legacy",[])
+	# Carreira de antes dos cinturões por entidade: recebe a distribuição inicial sobre o ranking de hoje.
+	belts = d.get("belts", [])
+	if belts.is_empty():
+		for i in ladder.size():
+			belts.append(_belt_start(i, ladder[i]))
+	belt_runs = d.get("belt_runs", [])
+	if belt_runs.size() != ladder.size():
+		belt_runs = []
+		for i in ladder.size():
+			belt_runs.append([0, 0, 0, 0])
 	journal = d.journal
 	archive = d.archive
 	pending = d.pending

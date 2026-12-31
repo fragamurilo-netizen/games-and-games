@@ -2,6 +2,10 @@
 
 Atualizada em 30/12/2026 (Brasília). Leia este arquivo primeiro. O histórico por versão está no [HANDOFF.md](HANDOFF.md), os rostos novos em [ROSTOS_4_22_0.md](ROSTOS_4_22_0.md) e as regras em [../AGENTS.md](../AGENTS.md).
 
+## Frente do boxe, das entradas e da apresentação (31/12/2026)
+
+Versão **4.41.0, código 304**, ramo `claude/cagepulse-noite-de-boxe`, rodada 270 do [HANDOFF.md](HANDOFF.md). A entrada de qualquer luta 3D termina dentro do ringue ou do octógono, e a luta de boxe ganhou entrada, locutor, anúncio do vencedor, cinturão e entrevista. Como funciona e o que não foi testado: [NOITE_DE_BOXE.md](NOITE_DE_BOXE.md). Na mesma versão, o boxe ganhou quatro cinturões por categoria, unificação, prazo das entidades, exibição valendo cinturão e torneio (ver [BOXE.md](BOXE.md)). Próximo passo desta frente: perguntar ao dono se ele quer o boxe jogado no controle; mudar de categoria e exibição entre categorias também ficaram de fora.
+
 ## Frente de gráficos: imagem avançada da luta no PC (31/12/2026)
 
 Versão **4.35.0, código 298**, ramo `claude/cagepulse-graficos-pc`, rodada 264 do [HANDOFF.md](HANDOFF.md). A exportação do PC abre no Forward+ e a luta 3D ganha refletores com sombra, contato e pele; o celular não muda. Como funciona, armadilhas e o que falta medir numa placa de verdade: [IMAGEM_PC.md](IMAGEM_PC.md). Segunda leva, **4.39.0, código 302**, ramo `claude/cagepulse-graficos-celular`, rodada 268: sombras dos lutadores na lona no celular, com chave em Opções. Próximo passo desta frente: medir quadros por segundo no PC e num celular do dono e, se ele pedir, a malha dos corpos (mãos, pés e rosto seguem os da 3.98.0).

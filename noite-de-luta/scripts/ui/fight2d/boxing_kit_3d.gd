@@ -17,8 +17,8 @@ var weights := PackedFloat32Array()
 func fit(body: Human3D, r: Rig2D) -> ShaderMaterial:
 	for side in 2:
 		_boot(body, side)
-		if r.outfit != "walk":
-			_glove(body, side, clampf(r.hand_size, 0.95, 1.13))
+		# Desde a 4.40 o pugilista também entra de luva calçada.
+		_glove(body, side, clampf(r.hand_size, 0.95, 1.13))
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = points

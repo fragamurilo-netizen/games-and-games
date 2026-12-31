@@ -120,13 +120,15 @@ func _ready() -> void:
 		stage._start({"r": 1, "t": 0.0, "type": "round", "side": -1, "n": 1, "pos": "solto", "g": "", "top": -1, "cage": false, "dist": 1})
 		# Caminhada: o meio da de cada um (o vermelho por último).
 		if stage._wk != null:
-			for at: float in [Walkout.WALK_S * 0.6, Walkout.WALK_S * 1.6]:
+			# No 3D cada fatia leva também a chegada ao ringue: o meio do corredor de cada um fica na fatia dele.
+			for slot in 2:
+				var at: float = slot * stage._wk.seg_s + Walkout.WALK_S * 0.6
 				while stage._wk != null and float(stage._act.get("walk", 0.0)) > 0.0 and stage._wk.t < at:
 					stage._process(1.0 / 30.0)
 				for _w in 20:
 					await frames(2)
 					stage._process(0.0)
-				await shot("caminhada_%d" % roundi(at))
+				await shot("caminhada_%d" % roundi(Walkout.WALK_S * (0.6 + slot)))
 		stage._act.erase("walk")
 		stage._wk = null
 		stage._act["pre"] = 0.0
