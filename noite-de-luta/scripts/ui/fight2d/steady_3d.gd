@@ -619,8 +619,17 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 				var pole := elbow.slide(sh.direction_to(wr))
 				if pole.length() > .06*u:
 					aim = Biomech.elbow(chest_s.transposed(),sh,wr,pole.normalized(),upper,fore,outward,had_pole,minf(.17*u,raw[EL+s].y))
+		# A mão que equilibra o giro e a que estende o golpe podem
+		# ultrapassar o alcance ao misturar a guarda com a captura.
+		# A escápula acompanha a mão antes de resolver o cotovelo.
+		var armed := free and motion != null and motion.part in ["a","l"]
+		if armed:
+			var reach := out[WR+s]-out[SH+s]
+			var extra := clampf(reach.length()-(upper+fore)*.998,0.,.105*u)
+			out[SH+s] += reach.normalized()*extra
+		var flex := lerpf(ARM_STRETCH, REACH, smoothstep(0.12, 1.0, touch)) if striking and motion.part == "a" else ARM_STRETCH
 		var arm := _limb(raw[SH + s], raw[EL + s], raw[WR + s], out[SH + s], out[WR + s], upper, fore,
-			lerpf(ARM_STRETCH, REACH, smoothstep(0.12, 1.0, touch)) if striking and motion.part == "a" else ARM_STRETCH, had_pole, Vector3.ZERO, dt, u, true, aim)
+			0. if armed else flex, had_pole, Vector3.ZERO, dt, u, true, aim)
 		out[EL + s] = arm[0]
 		out[WR + s] = arm[1]
 		if free:
@@ -771,6 +780,9 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 	if absf(angle) < 0.002:
 		angle = 0.0
 		spin = 0.0
+	if not fresh and motion != null and motion.part == "" and motion.leg_phase.y > 0. and f.has("shown"):
+		_spin_base(rig,motion,f.shown,out,angle,dt,u)
+		_spin_return(rig,motion,f.shown,out,angle,dt,u)
 	f.steady = {"tick": tick, "raw": raw, "pace": pace, "off": off, "qp": qp_keep, "hips": hips, "qc": qc_s, "poles": poles, "feet": feet, "heels": heels, "dir": rig.dir, "spin": spin, "spin_t": spin_t, "pins": pins, "soles": kept_soles, "flips": flips, "lean": lean, "pulls": pulls}
 	if inside_kick:
 		f.steady.inside_kick = true
@@ -821,6 +833,91 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 	f.shown = out
 	_apply(f, body, back, raw, out, qp_s, qc_s)
 	return true
+
+
+## A meia-volta final roda a pose em torno da bacia. O antepé de base
+## deve continuar no espaço da lona enquanto o calcanhar dá a volta.
+## Resolver no espaço anterior à meia-volta mantém a correção na fita.
+static func _spin_base(rig: Rig2D, motion: Motion, previous: PackedVector3Array, out: PackedVector3Array,
+		angle: float, dt: float, u: float) -> void:
+	var s := 1 if rig.southpaw else 0
+	var phase := motion.leg_phase.x
+	var at := motion.leg_phase.y
+	var weight := smoothstep(0.,.106,phase)*(1.-smoothstep(.68,.998,phase))
+	if weight < .001 or previous.size() < LooseBody.COUNT or out[HIP].y < 2.15*u:
+		return
+	var hip := out[HP+s]
+	var foot := out[TO+s]-out[AN+s]
+	var length := foot.length()
+	var before := previous[TO+s]-previous[AN+s]
+	if length < .25*u or before.length() < .25*u:
+		return
+	# A troca de lado do desenho no meio do giro não pode inverter o pé.
+	# Distribuir as duas meias-voltas em torno do golpe, sem inverter o
+	# sentido quando a ponta cruza o eixo da câmera.
+	var dir := -rig.dir if phase>FightStage2D.SPIN_TURN.x and phase<FightStage2D.SPIN_TURN.y else rig.dir
+	var turn := PI*(smoothstep(-.03,at,phase)+smoothstep(at,1.05,phase))
+	var facing := Vector3.RIGHT*dir
+	var forward := facing.rotated(Vector3.UP,turn*(1. if rig.southpaw else -1.))
+	var sole := foot.rotated(Vector3.UP,angle).normalized()
+	var plane := sole.slide(Vector3.UP).normalized()
+	if plane.is_zero_approx():
+		plane = forward
+	var target := plane.rotated(Vector3.UP,plane.signed_angle_to(forward,Vector3.UP)*weight)
+	var held := before.slide(Vector3.UP).normalized()
+	if not held.is_zero_approx():
+		var cap := deg_to_rad(760.)*dt
+		target = held.rotated(Vector3.UP,clampf(held.signed_angle_to(target,Vector3.UP),-cap,cap))
+	var tilt := lerpf(asin(clampf(-sole.y,-1.,1.)),deg_to_rad(24.),weight)
+	var axis := (target*cos(tilt)+Vector3.DOWN*sin(tilt)).rotated(Vector3.UP,-angle)
+	var ball := previous[TO+s]
+	ball.y = 0.
+	var mark := out[HIP]+(ball-out[HIP]).rotated(Vector3.UP,-angle)
+	var goal := out[TO+s].lerp(mark,weight)-axis*length
+	var old := (previous[KN+s]-previous[HP+s].lerp(previous[AN+s],.5)).rotated(Vector3.UP,-angle)
+	var reach := hip.distance_to(goal)
+	var span := (rig.thigh_length+rig.shin_length)*u
+	var scale := clampf(reach*1.003/span,1.,1.+STRETCH)
+	var knee := out[KN+s]-hip.lerp(out[AN+s],.5)
+	var pole := knee.lerp(axis.slide(Vector3.UP)*u,.82*weight)
+	pole = old.lerp(pole,.45)
+	var leg := Motion.solve(hip,out[KN+s],goal,pole,rig.thigh_length*u*scale,rig.shin_length*u*scale,.12,1.)
+	out[KN+s] = leg[0]
+	out[AN+s] = leg[1]
+	out[TO+s] = out[AN+s]+axis*length
+
+
+## Na segunda troca de lado o desenho espelha a perna no ar. Seguir
+## a última trajetória exibida no espaço da jaula, voltando ao espaço
+## da pose só para gravar a correção junto à meia-volta na fita.
+static func _spin_return(rig: Rig2D, motion: Motion, previous: PackedVector3Array, out: PackedVector3Array,
+		angle: float, dt: float, u: float) -> void:
+	var phase := motion.leg_phase.x
+	if phase < FightStage2D.SPIN_TURN.y or previous.size() < LooseBody.COUNT or out[HIP].y < 2.15*u:
+		return
+	var s := 0 if rig.southpaw else 1
+	var hip := out[HP+s]
+	var ankle := out[AN+s]
+	var toe := out[TO+s]
+	var length := ankle.distance_to(toe)
+	var before := out[HIP]+(previous[AN+s]-previous[HIP]).rotated(Vector3.UP,-angle)
+	var cap := 30.*u*dt
+	var goal := before+(ankle-before).limit_length(cap)
+	var old := previous[AN+s].direction_to(previous[TO+s]).rotated(Vector3.UP,-angle)
+	var way := ankle.direction_to(toe)
+	var turn := old.angle_to(way)
+	if turn > 17.*dt:
+		way = old.slerp(way,17.*dt/turn).normalized()
+	if goal.is_equal_approx(ankle) and way.is_equal_approx(ankle.direction_to(toe)):
+		return
+	var prior := (previous[KN+s]-previous[HP+s].lerp(previous[AN+s],.5)).rotated(Vector3.UP,-angle)
+	var pole := out[KN+s]-hip.lerp(ankle,.5)
+	pole = prior.lerp(pole,clampf(dt*21.,.15,.83))
+	goal.y = maxf(goal.y,maxf(0.,-way.y*length))
+	var leg := Motion.solve(hip,out[KN+s],goal,pole,rig.thigh_length*u,rig.shin_length*u,.29,1.)
+	out[KN+s] = leg[0]
+	out[AN+s] = leg[1]
+	out[TO+s] = out[AN+s]+way*length
 
 
 ## O mesmo limite, só do tornozelo: `front` é a frente da canela já sem a parte ao longo dela.
@@ -913,6 +1010,11 @@ static func _ground(_f: Dictionary, st: Dictionary, fresh: bool, raw: PackedVect
 			(pins[s] as Biomech.Foot).start(goals[s], down[s])
 		var hip := out[HIP] + turned * (pelvis.inverse() * (raw[HP + s] - raw[HIP]))
 		tight[s] = hip.distance_to((pins[s] as Biomech.Foot).at - soles[s]) > legs * 1.05
+	# Só recompor a base quando a canela que bateu começar a descer.
+	# A perna de apoio não pode iniciar um passo com a outra no alto.
+	if motion != null and motion.part == "l" and motion.technique not in FightStage2D.SPINS and motion.technique != "chute_frontal_salto":
+		var phase := motion.leg_phase
+		firm = firm or (phase.x >= phase.y*.75 and phase.x < lerpf(phase.y,1.,.61))
 	if began:
 		return pins
 	var pull: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
@@ -1094,8 +1196,8 @@ static func _limb(root0: Vector3, mid0: Vector3, tip0: Vector3, root: Vector3, t
 	var la := root0.distance_to(mid0)
 	var lb := mid0.distance_to(tip0)
 	# A folga do golpe é para alcançar: encolher, nem quem bate encolhe.
-	var ta := clampf(la, a * (1.0 - STRETCH), a * (1.0 + slack))
-	var tb := clampf(lb, b * (1.0 - STRETCH), b * (1.0 + slack))
+	var ta := a if slack == 0. else clampf(la, a * (1.0 - STRETCH), a * (1.0 + slack))
+	var tb := b if slack == 0. else clampf(lb, b * (1.0 - STRETCH), b * (1.0 + slack))
 	# Com os ossos acertados o membro pode ficar curto para o alvo: antes de tirar a mão ou o pé do lugar, cada
 	# osso cresce até onde pode, primeiro o que estava mais encolhido.
 	var short := root.distance_to(tip) * 1.002 - (ta + tb)

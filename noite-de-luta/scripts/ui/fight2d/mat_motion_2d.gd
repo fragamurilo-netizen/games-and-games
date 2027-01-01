@@ -482,6 +482,12 @@ static func contact(rigs: Array, drawings: Array, cue: Dictionary) -> void:
 		var r: Rig2D = rigs[i]
 		if not r.boxing and not drawings[i].is_empty() and (cue.hit or cue.get("defense","") in ["block","cover","shell"]):
 			_fold_high(r,drawings[i],cue)
+	if String(cue.code).ends_with("l") and cue.get("side",-1) in [0,1]:
+		var n := int(cue.side)
+		var actor: Rig2D = rigs[n]
+		var drawing: Dictionary = drawings[n]
+		if not drawing.is_empty() and not actor.boxing and not actor.ko:
+			ShinContact.planar_flight(actor,drawing,cue)
 	# Uma esquiva pode cruzar a projeção em câmera lateral mesmo
 	# passando por outro plano. Não pintar contato nesse caso.
 	if not cue.hit:

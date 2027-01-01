@@ -3288,13 +3288,15 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	var quality := _contact_quality(att, acc, roll, String(sp["skill"]) == "chutes")
 	if _pilot != null and pos == "solto":
 		quality = minf(quality, _pilot._striking.quality_limit(self, att, kind, zone))
-	if _pilot != null and pos == "solto" and sp.skill == "chutes" and dist == 2:
+	# O modo Jogo já mediu a trajetória em metros em quality_limit.
+	var manual_kick: bool = _pilot != null and pos == "solto" and sp.skill == "chutes"
+	if manual_kick and not play_rules and dist == 2:
 		# Sem espaço para desdobrar a perna, falta velocidade na ponta.
 		var reach := smoothstep(1.57, 2.0, direct_range)
 		quality *= 1.0 - reach * (0.08 if POOL[2].has(kind) else 0.27)
 	if pos == "clinch" and tie_owner != att:
 		quality *= 0.83
-	elif pos == "solto" and not POOL[dist if zone_dist < 0 else zone_dist].has(kind):
+	elif pos == "solto" and not (manual_kick and play_rules) and not POOL[dist if zone_dist < 0 else zone_dist].has(kind):
 		quality *= 0.88
 	dmg *= _transfer(att, kind, counter)
 	if _pilot != null and pos == "solto":

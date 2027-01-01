@@ -20,6 +20,37 @@ const SPECIAL := {
 	"chute_brasileiro": {"base":"chute_alto", "label":"Chute brasileiro", "cost":.0075, "acc":.25, "pow":1.39,
 		"reach":-.042, "duration":1.03, "lock":.46, "tempo":1.19},
 }
+## Chutes no modo Jogo. Em metros entre eixos, room é o espaço para
+## desdobrar a perna, reach é o alcance e width a saída lateral que
+## tira o alvo da trajetória. Cycle mede o retorno em segundos. Brake
+## é o esforço para frear o gesto sem encontrar resistência.
+const SHORT := {"room":.57, "reach":1.04, "width":.38, "cycle":.64, "brake":.09}
+const LOW := {"room":.74, "reach":1.27, "width":.40, "cycle":.78, "brake":.16}
+const BODY_KICK := {"room":.80, "reach":1.24, "width":.43, "cycle":.86, "brake":.20}
+const HIGH := {"room":.86, "reach":1.19, "width":.36, "cycle":.95, "brake":.24}
+const PUSH := {"room":.87, "reach":1.31, "width":.22, "cycle":.81, "brake":.11}
+const SIDE := {"room":.91, "reach":1.35, "width":.24, "cycle":.89, "brake":.16}
+const SPIN := {"room":.94, "reach":1.25, "width":.38, "cycle":1.04, "brake":.31}
+const JUMP := {"room":.96, "reach":1.22, "width":.25, "cycle":1.10, "brake":.33}
+
+
+static func _kick(kind: String, zone: String) -> Dictionary:
+	match kind:
+		"chute_curto":
+			return SHORT
+		"chute_voador", "chute_frontal_salto":
+			return JUMP
+		"chute_giratorio", "chute_rodado", "chute_meia_lua":
+			return SPIN
+		"chute_obliquo", "chute_escora", "chute_joelho_falso", "chute_pontape":
+			return PUSH
+	if kind.begins_with("chute_frontal"):
+		return PUSH
+	if kind.begins_with("chute_lateral"):
+		return SIDE
+	return LOW if zone == "legs" else (HIGH if zone == "head" else BODY_KICK)
+
+
 ## Válido apenas enquanto o motor resolve o golpe, inclusive na gravação
 ## de uma defesa ou de um nocaute. Não acompanha a próxima ação da fila.
 var variant := ""
@@ -60,8 +91,14 @@ func _margin(e: FightEngine, i: int, command: String, zone: String) -> float:
 	var skill := String(e.STRIKES[kind].skill)
 	var extension: float
 	if skill == "chutes":
-		extension = 1.29 + build - 0.13 * (1.0 - support)
-		extension += 0.05 if zone == "legs" else (-0.06 if zone == "head" else 0.0)
+		if e.play_rules:
+			extension = float(_kick(kind, zone).reach) + build - 0.13 * (1.0 - support)
+			# Elevar a ponta para um rosto mais alto encurta a projeção horizontal.
+			if zone == "head":
+				extension -= clampf((float(e.f[1-i].height_cm) - 164.) * .0024, -.02, .10)
+		else:
+			extension = 1.29 + build - 0.13 * (1.0 - support)
+			extension += 0.05 if zone == "legs" else (-0.06 if zone == "head" else 0.0)
 	elif skill == "clinch":
 		extension = 0.81 if kind.begins_with("cotovel") else 0.94
 		if kind == "joelhada_longa":
@@ -170,8 +207,12 @@ func adjust(e: FightEngine, i: int, kind: String, zone: String) -> float:
 			# repetições próximas permitem esperar a segunda mão.
 			var exposed := 0.067 if _next[i][kind].covered else 0.027
 			gain += exposed * e._support(i) - 0.185 * _read(e, i, pair)
-	# No limite da extensão há menos tempo e área de contato.
-	gain -= 0.10 * (1.0 - smoothstep(0.0, 0.09, _margin(e, i, kind, zone)))
+	# Na curta não há espaço para ganhar velocidade. Na longa o
+	# golpe roça o alvo. Usar o pior limite sem somar penalidades.
+	if e.play_rules and e.STRIKES[kind].skill == "chutes":
+		gain -= .23 * (1. - _kick_fit(e, i, kind, zone))
+	else:
+		gain -= 0.10 * (1.0 - smoothstep(0.0, 0.09, _margin(e, i, kind, zone)))
 	# Na curta o bolo alcança por baixo. O brasileiro aproveita
 	# a expectativa de outro chute baixo.
 	match variant:
@@ -180,8 +221,6 @@ func adjust(e: FightEngine, i: int, kind: String, zone: String) -> float:
 		"chute_brasileiro":
 			var bait := _low_read if i == e.control_side else _checked
 			gain += .12 * clampf(bait, 0., 1.) * e._support(i)
-		"chute_travao":
-			gain -= .14 * smoothstep(1.24, 1.86, e.direct_range)
 	if i == e.control_side:
 		if zone == "legs":
 			gain -= 0.115 * maxf(0.0,_low_read-0.70) * e._savvy(1-i)
@@ -330,7 +369,9 @@ func answer(e: FightEngine, i: int, roll: float) -> String:
 
 
 ## Tempo em que a cadeia pé-quadril-ombro já comprometeu a direção.
-func commit_time(kind: String) -> float:
+func commit_time(kind: String, play := false) -> float:
+	if play and kind.begins_with("chute"):
+		return .12 + .80 * float(_kick(kind, FightEngine.STRIKES[kind].zone).brake)
 	if kind.begins_with("jab"):
 		return 0.13
 	if kind.begins_with("direto"):
@@ -339,10 +380,12 @@ func commit_time(kind: String) -> float:
 
 
 func _deviation(e: FightEngine, i: int, kind: String) -> float:
-	if not (kind.begins_with("jab") or kind.begins_with("direto")):
-		return 0.0
 	var step := e._pilot._step
 	var offset := step.off_axis(i) * step.metres(e.direct_range)
+	if e.play_rules and kind.begins_with("chute"):
+		return offset / float(_kick(kind, e.STRIKES[kind].zone).width)
+	if not (kind.begins_with("jab") or kind.begins_with("direto")):
+		return 0.0
 	return offset / (0.20 if kind.contains("passo") else 0.145)
 
 
@@ -350,10 +393,22 @@ func passed(e: FightEngine, i: int, kind: String) -> bool:
 	return e.pos == "solto" and _deviation(e, i, kind) > 1.0
 
 
+## A faixa útil acompanha a altura do atacante e o caminho da perna.
+## Um giro ainda pode varrer o alvo que já escapou da linha de um frontal.
+func _kick_fit(e: FightEngine, i: int, kind: String, zone: String) -> float:
+	var room := float(_kick(kind, zone).room) * clampf(float(e.f[i].height_cm) / 178., .91, 1.10)
+	var space := smoothstep(room - .27, room, e._pilot._step.metres(e.direct_range))
+	var reach := smoothstep(0., .15, _margin(e, i, kind, zone))
+	var line := 1. - smoothstep(.57, 1., _deviation(e, i, kind))
+	return minf(space, minf(reach, line))
+
+
 ## A última parte da extensão só roça o alvo. A mesma qualidade limita
 ## o impulso, o dano, a reação facial e o registro de acerto na reprise.
 ## Uma saída quase completa da reta deixa apenas a lateral da luva.
 func quality_limit(e: FightEngine, i: int, kind: String, zone: String) -> float:
+	if e.play_rules and e.STRIKES[kind].skill == "chutes":
+		return .18 + .82 * _kick_fit(e, i, kind, zone)
 	var reach := smoothstep(0.0, 0.12, _margin(e, i, kind, zone))
 	var line := 1.0 - smoothstep(0.68, 1.0, _deviation(e, i, kind))
 	return 0.18 + 0.82 * minf(reach, line)
@@ -363,6 +418,8 @@ func angle_bonus(e: FightEngine, i: int, kind: String) -> float:
 	var step := e._pilot._step
 	var curve := kind.begins_with("gancho") or kind.begins_with("cruzado")
 	var edge := step.cut[i]
+	if e.play_rules and kind.begins_with("chute"):
+		return .04 * edge
 	if curve:
 		return 0.14 * edge + 0.035 * minf(1.0, absf(step.drift[1 - i]))
 	return 0.04 * edge - 0.23 * minf(0.65, step.off_axis(i))
@@ -402,9 +459,40 @@ func transfer(e: FightEngine, i: int, kind: String, zone := "") -> float:
 	return power
 
 
+## O piloto conserva a duração das técnicas especiais. O passo e a
+## troca pedem mais um apoio, a perna da frente volta por caminho curto.
+func kick_cycle(kind: String) -> float:
+	var cycle := float(_kick(kind, FightEngine.STRIKES[kind].zone).cycle)
+	if kind.contains("passo") or kind.contains("troca"):
+		return cycle + .063
+	return cycle - (.045 if kind in PadMoves.FRONT else 0.)
+
+
+## A colisão do motor já registra o recuo e o dano da canela. Aqui
+## só se cobra o trabalho de recolher a perna ou de freá-la no vazio.
+func _land_foot(e: FightEngine, i: int, kind: String, hit: bool) -> float:
+	var brake := float(_kick(kind, target[i]).brake)
+	var base := e._support(i)
+	var delay := brake * (1. - base)
+	if hit:
+		return delay
+	if e._impact_kind == "block":
+		var recoil := e._contact.y
+		e._spend(i, .002 * brake * (1. + recoil))
+		return delay + .16 * recoil + (.15 if e._last_defense == "check" else .04)
+	# O motor já debitou o custo geral de errar. A frenagem depende
+	# da inércia da perna, sobretudo se o pivô já perdeu o apoio.
+	var effort := brake * (1.35 - .35 * base)
+	e._unstable[i] = minf(1., float(e._unstable[i]) + effort)
+	e._spend(i, effort * .008)
+	return delay + effort * 1.36
+
+
 func recover(e: FightEngine, i: int, kind: String, hit: bool) -> float:
 	var load := 1.0 - smoothstep(0.12, 0.46, float(e.s[i].st))
 	var delay := 0.16 * load + 0.08 * float(e.s[i].winded)
+	if e.play_rules and e.STRIKES[kind].skill == "chutes":
+		return delay + _land_foot(e, i, kind, hit)
 	if hit or e._last_defense not in ["slip", "roll", "lean", "back", "legback"]:
 		return delay
 	var heavy := kind.begins_with("chute") or kind in e.SPINNING

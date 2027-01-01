@@ -72,28 +72,8 @@ static func limb(r: Rig2D, kick: Dictionary, pair: Dictionary, ld: String, hip: 
 		# Esticada, a perna não diz para que lado dobra: quem diz é o peito do pé.
 		front = instep.slide(hip.direction_to(ankle)) * 0.35 * u
 	else:
-		# O pé de apoio gira na bola do pé, que não sai do lugar.
-		toe = drawn[2]
-		var foot := _pivot(toe - (drawn[1] as Vector3), kick.sole, w) * FOOT * u
-		# O calcanhar sai da lona antes da extensão. O pivô do frontal
-		# permanece curto e o circular alto libera a rotação da bacia.
-		# A carga se desfaz após a canela, seguindo o peso da captura.
-		var turn := 0.59 if frontal else (1.73 if low else (2.15 if high else 1.94))
-		var rise := 0.24 if frontal else (0.29 if low else 0.39)
-		var loaded := motion.balance
-		if motion.coming:
-			loaded += motion.chamber * 0.31 + 0.19*motion.round_arc
-		else:
-			loaded += motion.return_arc * (0.12 if low else 0.26)
-		var base := Vector3(r.dir*cos(turn),-rise,side*sin(turn)).normalized()
-		foot = _pivot(foot,base,clampf(loaded,0.0,1.0)*w*0.82) * FOOT * u
-		knee = (drawn[0] as Vector3).lerp(hip + (kick.brace_thigh as Vector3) * a, w)
-		ankle = toe - foot
-		var pole := knee - (hip + ankle)*0.5
-		# A patela acompanha os dedos, sobretudo quando o apoio flexiona.
-		pole += foot.slide(Vector3.UP) * (0.29 * loaded * w)
-		var held := Motion.solve(hip, knee, ankle, pole, a, b, 0.05, 1.0)
-		return [held[0], held[1], toe + (held[1] as Vector3) - ankle]
+		return support(r,kick,motion,ld,hip,drawn,u)
+
 	knee = (drawn[0] as Vector3).lerp(knee, w)
 	ankle = (drawn[1] as Vector3).lerp(ankle, w)
 	toe = (drawn[2] as Vector3).lerp(toe, w)
@@ -105,15 +85,80 @@ static func limb(r: Rig2D, kick: Dictionary, pair: Dictionary, ld: String, hip: 
 	return [bent[0], bent[1], toe + (bent[1] as Vector3) - ankle, front * w]
 
 
-## O pé entre duas direções, sempre girando na lona: por dentro os dois sentidos opostos se anulariam.
-static func _pivot(from: Vector3, to: Vector3, w: float) -> Vector3:
-	var a := from.normalized()
-	var b := to.normalized()
-	var start := atan2(-a.z, a.x)
-	var turn := wrapf(atan2(-b.z, b.x) - start, -PI, PI)
-	var tilt := lerpf(asin(clampf(a.y, -1.0, 1.0)), asin(clampf(b.y, -1.0, 1.0)), w)
-	var yaw := start + turn * w
-	return Vector3(cos(yaw) * cos(tilt), sin(tilt), -sin(yaw) * cos(tilt))
+## Apoio de um chute em pé. Os dedos ficam na marca da passada. O
+## calcanhar sobe primeiro, gira com o joelho e só pousa depois de
+## recolher a canela. A fase gravada dá o mesmo arco na reprise.
+static func support(r: Rig2D, kick: Dictionary, motion: Motion, ld: String, hip: Vector3, drawn: Array, u: float) -> Array:
+	var k := motion.technique
+	if k in FightStage2D.SPINS or k == "chute_frontal_salto":
+		return drawn
+	var p := motion.leg_phase.x
+	var at := motion.leg_phase.y
+	if at <= 0.0 or p <= 0.0:
+		return drawn
+	var side := 1.0 if ld == "nl" else -1.0
+	var ball: Vector3 = drawn[2]
+	var heel: Vector3 = drawn[1]
+	var knee: Vector3 = drawn[0]
+	var phase := p / at
+	var out := (p-at) / maxf(0.01,1.-at)
+	var line := FightStage2D._straight_kick(k)
+	var low := motion.zone in ["leg","legs"]
+	var high := motion.zone == "head"
+	var lateral := k.begins_with("chute_lateral")
+	var feint := k.begins_with("chute_pergunta") or motion.variant == "chute_brasileiro"
+	# Ângulo em relação ao adversário. No oblíquo a sola empurra na
+	# linha do centro. No lateral, é o calcanhar que encara o alvo.
+	var turn := 98.0 if low else (123.0 if high else 111.0)
+	var pitch := 15.0 if low else (23.0 if high else 20.0)
+	if line:
+		turn = 28.0 if low else (39.0 if high else 34.0)
+		pitch = 10.0 if low else 14.0
+	elif lateral:
+		turn = 120.0 if low else 129.0
+		pitch = 14.0
+	elif k == "chute_machado":
+		turn = 65.0
+		pitch = 10.0
+	elif k in ["chute_interno","chute_baixo_dentro","chute_panturrilha_interno"]:
+		turn = 62.0
+	elif k.begins_with("chute_panturrilha"):
+		turn = 82.0
+	# O bloqueio interrompe o giro. Sem resistência a inércia abre
+	# um pouco mais o quadril antes da recuperação.
+	var caught := motion.blocked or motion.landed
+	var start := 0.04 if motion.blocked else (0.09 if caught else 0.17)
+	var finish := 0.78 if low else 0.90
+	var open := smoothstep(0.08,0.94,phase)
+	if feint:
+		open = 0.31*smoothstep(0.08,0.55,phase) + 0.69*smoothstep(0.42,0.99,phase)
+	var yaw := open * (1.-smoothstep(start,finish,out))
+	var rise := smoothstep(0.015,0.73,phase)*(1.-smoothstep(start+.05,finish+.07,out))
+	if not caught:
+		turn += (3. if line else 13.) * smoothstep(0.,.16,out)
+	var active := smoothstep(0.01,0.25,phase)*(1.-smoothstep(0.64,0.98,out))
+	if active <= 0.:
+		return drawn
+	# Girar no plano da lona. Interpolar vetores opostos encurtaria o pé.
+	var sole := heel.direction_to(ball)
+	var from := atan2(sole.z*side,sole.x*r.dir)
+	var heading := lerp_angle(from,deg_to_rad(turn),yaw)
+	var flat := Vector3(r.dir*cos(heading),0.,side*sin(heading))
+	var tilt := lerpf(asin(clampf(-sole.y,-1.,1.)),deg_to_rad(pitch),rise)
+	var axis := flat*cos(tilt)+Vector3.DOWN*sin(tilt)
+	# Se o atleta ainda estiver dando o passo, esperar a planta ficar
+	# perto do piso antes de carregar o peso na base dos dedos.
+	var a := r.thigh_length*u
+	var b := r.shin_length*u
+	var anchor := active*(1.-smoothstep(.03,.52,float(r._free_w[ld])))
+	ball.y *= 1.-anchor*(1.-smoothstep(.03,.34,ball.y/u))
+	heel = ball - axis*FOOT*u
+	if not kick.is_empty():
+		knee = knee.lerp(hip + Vector3(kick.brace_thigh)*a,float(kick.w))
+	var pole := (knee-hip.lerp(heel,.5))/u
+	pole = pole.lerp(flat*maxf(.55,pole.length()),.62*yaw)
+	var held := Motion.solve(hip,knee,heel,pole,a,b,.05,1.)
+	return [held[0],heel,ball]
 
 
 ## Quanto a perna gravada precisa virar para ir ao alvo desta luta. Com o pé no chão, nada.

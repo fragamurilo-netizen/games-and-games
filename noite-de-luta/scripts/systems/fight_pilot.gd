@@ -880,7 +880,7 @@ func _move(e: FightEngine, dt: float) -> void:
 		if e.cage and absf(e.space) <= 0.83:
 			e._count_exchange(ai, "escapes")
 	# Movimento transversal no último apoio alonga o caminho da ponta da luva.
-	var locked := ai if e.STRIKES.has(_preparing) and _winds <= _striking.commit_time(_preparing) else -1
+	var locked := ai if e.STRIKES.has(_preparing) and _winds <= _striking.commit_time(_preparing, e.play_rules) else -1
 	_step.advance_floor(e, dt, across, _step.metres(distance), locked)
 	e.cage = not e.ring and absf(e.space) > 0.83
 	e.angle_edge = clampf(move_toward(e.angle_edge, 0.0, dt * 0.54) + e._edge(side, 1.06 * (crossed - turned)), -1.0, 1.0)
@@ -933,6 +933,8 @@ func _prepare(e: FightEngine, i: int) -> void:
 		threat = I18n.t("Mão alta")
 	elif e.STRIKES[a].skill == "chutes":
 		threat = I18n.t("Arma embaixo" if e.STRIKES[a].zone == "legs" else "Prepara o chute")
+		if e.play_rules:
+			_winds = .46 * _striking.kick_cycle(a) + .08
 	elif e.STRIKES[a].skill == "clinch":
 		threat = I18n.t("Levanta o joelho") if a.begins_with("joelhada") else I18n.t("Golpe curto")
 	else:
@@ -1102,6 +1104,7 @@ func _act(e: FightEngine, i: int, command: String) -> void:
 		_rival.just_feinted = a in ["finta", "finta_queda"]
 		_rival.drew_sprawl = a == "finta_queda" and guard == "sprawl"
 	var standing_shot := old_pos == "solto" and e.STRIKES.has(a)
+	var leg_action: bool = e.play_rules and standing_shot and e.STRIKES[a].skill == "chutes"
 	var chained := standing_shot and _striking.follow(e, i, command) > 0.0
 	var landed := false
 	if not standing_shot:
@@ -1246,6 +1249,9 @@ func _act(e: FightEngine, i: int, command: String) -> void:
 		var kick: bool = e.STRIKES[a].skill == "chutes" or a == "joelhada_voadora"
 		duration = 0.87 if kick else (0.44 if a.begins_with("jab") else 0.58)
 		lock = 0.39 if kick else 0.27
+		if leg_action:
+			duration = _striking.kick_cycle(a)
+			lock = .18 + .24 * duration
 		if Striking.SPECIAL.has(command):
 			duration = Striking.SPECIAL[command].duration
 			lock = Striking.SPECIAL[command].lock
@@ -1287,7 +1293,7 @@ func _act(e: FightEngine, i: int, command: String) -> void:
 			_striking.observe(e, i, a, hit)
 			if i == side:
 				_rival.observe_strike(a, e.t)
-			if e.pos == "solto" and not hit:
+			if e.pos == "solto" and not hit and not leg_action:
 				# O giro que passou no vazio pede um passo a mais. Um chute
 				# parado na canela exige primeiro recolher a perna.
 				if e._last_defense == "check":
@@ -1367,7 +1373,8 @@ func _act(e: FightEngine, i: int, command: String) -> void:
 				else:
 					_winds = maxf(_winds, 0.42 * e._contact.z)
 		else:
-			_counter[opponent] = 1.05 if e._last_defense in ["slip", "roll", "parry"] else 0.76
+			if not leg_action or e.pos != "solto":
+				_counter[opponent] = 1.05 if e._last_defense in ["slip", "roll", "parry"] else 0.76
 			if i == side and _preparing.is_empty():
 				_decide[opponent] = minf(float(_decide[opponent]), 0.54 - e._tr(opponent, "counter") * 0.34)
 		_link[i] = 1.38
@@ -1396,6 +1403,10 @@ func _act(e: FightEngine, i: int, command: String) -> void:
 		elif e.pos in ["clinch", "chao"] and _grapple.owner == i and e.t < _grapple.until:
 			_decide[i] = duration + 0.09
 	if standing_shot and e.pos == "solto":
+		if leg_action and not landed:
+			# Contra-ataque até o pé voltar ao chão. O bloqueio no osso
+			# também deixa uma brecha durante a troca de apoio.
+			_counter[opponent] = maxf(lock, duration - .10)
 		_striking.connect_strike(e, i, a, landed, duration, _striking.target[i])
 	_cool[i] = duration
 	_shared = lock
@@ -1581,11 +1592,12 @@ func accuracy(e: FightEngine, i: int, kind: String, zone: String) -> float:
 	if e.pos == "solto":
 		delta += _striking.adjust(e, i, kind, zone)
 		delta += _striking.angle_bonus(e, i, kind)
-		if not e.POOL[e.dist].has(kind):
+		var measured_kick: bool = e.play_rules and e.STRIKES[kind].skill == "chutes"
+		if not measured_kick and not e.POOL[e.dist].has(kind):
 			delta -= 0.16
 		if e.dist == 0 and e.STRIKES[kind].skill == "maos":
 			delta -= 0.09 * (1.0 - distance)
-		if e.dist == 2 and kind.begins_with("chute"):
+		if not measured_kick and e.dist == 2 and kind.begins_with("chute"):
 			delta -= 0.10
 	elif e.pos == "clinch":
 		delta += _grapple.short_accuracy(e, i, kind)

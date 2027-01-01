@@ -4849,6 +4849,10 @@ func _exit_side() -> float:
 	var wr: Rig2D = rigs[_winner]
 	var lr: Rig2D = rigs[1 - _winner]
 	if _method == "KO" and _follow > 0 and lr.ko:
+		# Depois que o árbitro solta o vencedor, o atendimento pode virar o tronco
+		# de quem caiu sem inverter o caminho de quem já se afastou.
+		if _end_t >= _stop_time() + 0.78 and absf(wr.px - lr.px) > 0.7:
+			return signf(wr.px - lr.px)
 		var j := lr.joints(0.0, 0.0, 1.0)
 		var line := (j["head"] as Vector2).x - (j["hip"] as Vector2).x
 		if laid_head.is_finite():

@@ -1551,10 +1551,10 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		for key: String in ["hip","waist","neck","sh","head","na_sh","fa_sh","na_el","fa_el","na_wr","fa_wr"]:
 			j[key].x += shift
 		f.frame_hip = hip
-	if motion != null and motion.straight_kick and not (cap.get("kick", {}) as Dictionary).is_empty():
+	if motion != null and motion.part == "l" and not (cap.get("kick", {}) as Dictionary).is_empty():
 		var leg_side := 1.0 if (motion.strike_side == "n") == (r.dir > 0.0) else -1.0
 		var socket := hip + bp.z * leg_side * body.hw * minf(lz, 1.25)
-		var advance := Kick.thrust(r, pair, socket)
+		var advance := Kick.thrust(r, pair, socket) if motion.straight_kick else Motion.KickDynamics.low_step(r, pair, socket)
 		# A perna de apoio conserva o pivô. A bacia vai à frente e o
 		# peito fica atrás para contrabalançar a extensão do chute.
 		if not is_zero_approx(advance):
@@ -2033,11 +2033,14 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 				stride = Kick.limb(r, shot, pair, ld, h0, stride if ld == shot.leg else planted, Uh)
 				if shot.straight and ld == shot.leg:
 					Kick.sole(r, shot, pair, h0, stride, motion, Uh)
+			elif motion.part == "l" and motion.pivot_side == ld.left(1) and motion.technique.begins_with("chute_"):
+				stride = Kick.support(r, shot, motion, ld, h0, stride, Uh)
 			if motion.variant != "" and motion.part == "l" and motion.strike_side == ld.left(1):
 				Motion.Variation.chamber(motion.variant, motion.leg_phase.x, motion.leg_phase.y, motion.landed or motion.blocked,
 					r.dir, 1. if near else -1., h0, stride, Uh)
 			if pair.has("aim"):
 				ShinContact.spatial(r,pair,ld.left(1),h0,stride)
+			ShinContact.flight(r,motion,ld.left(1),h0,stride)
 			if float(pair.get("closure",0.0)) > 0.001:
 				Contact.guard(r,pair,near,h0,stride)
 			if pair.get("penetration", false):

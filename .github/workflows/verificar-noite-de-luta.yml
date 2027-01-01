@@ -62,6 +62,7 @@ jobs:
           bash tools/ci_run.sh brechas res://tools/direct_openings_probe.gd
           bash tools/ci_run.sh trocacao res://tools/direct_striking_probe.gd
           bash tools/ci_run.sh tecnicas-jogo res://tools/tecnicas_jogo_probe.gd
+          bash tools/ci_run.sh chutes-jogo res://tools/chutes_jogo_probe.gd
           bash tools/ci_run.sh pendulo res://tools/boxe_pendulo_probe.gd
           bash tools/ci_run.sh luta-agarrada res://tools/direct_grapple_probe.gd
           bash tools/ci_run.sh disputa-clinch res://tools/clinch_jogado_probe.gd
@@ -318,6 +319,9 @@ jobs:
           bash tools/ci_run.sh direcao-impacto res://tools/impact_direction_probe.gd
           bash tools/ci_run.sh cadeia-soco res://tools/punch_chain_probe.gd
           bash tools/ci_run.sh movimento-chute res://tools/kick_motion_3d_probe.gd
+          bash tools/ci_run.sh cadeia-chutes res://tools/cadeia_chutes_probe.gd
+          bash tools/ci_run.sh pivo-chutes res://tools/pivo_chutes_probe.gd
+          bash tools/ci_run.sh contato-chutes res://tools/contato_chutes_probe.gd
           bash tools/ci_run.sh disputa-clinch res://tools/clinch_motion_probe.gd
           bash tools/ci_run.sh impacto-calcao res://tools/shorts_impact_3d_probe.gd
           bash tools/ci_run.sh ajuste-calcao res://tools/kit_fit_3d_probe.gd
