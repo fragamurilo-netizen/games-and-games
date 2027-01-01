@@ -170,15 +170,17 @@ perna são `_fall_script` 5 e 6, no palco. O corpo caído fica onde a física o 
 perna para no ar. A coxa solta roda no quadril (`HIP_ROLL`), senão a canela de quem caiu de bruços fica em pé.
 
 **Tronco que voltava.** Correção de junta vira velocidade: sentar nos calcanhares fazia o corpo quicar e girar em torno da
-bacia. `_no_rise` tira a subida do tronco, `_one_way` segura a volta, e o empurrão do tombo segue o lado em que ele já está
+bacia. `_no_rise` tira a subida do tronco, `_one_way` segura a volta e a subida que a junta cria, `DRAG` limita o pé solto, e o empurrão do tombo segue o lado em que ele já está
 indo. `nocaute-queda` mede `giro` (até 55°) e `volta` (até 0,6 U); `-- --traco` imprime a queda passo a passo.
 
 **Golpe no alvo que se ajeitou.** `_balance` desloca cada corpo depois de o golpe já ter sido encaixado. Quem bate recebe o
-deslocamento do rival (`foe_shift`) no tronco, na luva e no pé; agarrado, o ajeito sai em `GRIP_S`.
+deslocamento do rival (`foe_shift`) no tronco, na luva e no pé; agarrado, o ajeito sai em `GRIP_S` e a mão fica onde a pegada a pôs.
 
 ## Falta
 
-0. Em 2 de 68 quedas medidas (`desaba`, sementes 15 e 23), o tronco ainda sobe mais de 0,6 U antes de assentar.
+0. `nocaute-queda` ainda falha às vezes: 3 falhas em 144 quedas. `costas` 3 sobe até 0,80 U já na lona (teto 0,6) e `cara` 4
+   inclina para trás e cai para a frente, giro de até 97° (teto 55). O resultado varia entre rodadas iguais, e isolada a queda passa.
+   A 4.50.0 (PR 382) corrige a mesma queda de outro jeito; ao juntar, escolher uma das duas em `loose_body_3d.gd`.
 1. Medir num celular de verdade. O clinch é o trecho mais pesado: `Solid.part` e `Apart.solve` rodam os dois.
 2. Saindo de uma chave de perna (`_break_off` no `mat_3d.gd`), quem está por cima recua antes de voltar à posição. Passa
    no limite da prova `pernas-no-chao`, mas continua sendo a saída mais apertada do chão.

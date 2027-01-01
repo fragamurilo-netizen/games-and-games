@@ -16,6 +16,7 @@ const HZ := 120.0
 const STEP := 1.0 / HZ
 const GRAVITY := 45.6 ## U/s², com 1 U = 21,5 cm
 const PASSES := 5
+const DRAG := 5.5 ## arrasto mais rápido do pé solto durante a queda, em U/s
 const HIP_ROLL := 1.10 ## o quanto a coxa solta roda no quadril, em radianos
 ## Altura do ponto quando a parte encosta na lona, em U.
 const RADIUS: Array[float] = [0.40, 0.36, 0.42, 0.27, 0.27, 0.17, 0.17, 0.15, 0.15, 0.40, 0.40, 0.23, 0.23, 0.14, 0.14, 0.07, 0.07]
@@ -264,7 +265,7 @@ func _tick_out(goal: PackedVector3Array) -> void:
 		var way := (_tip * 0.5 * _u * (1.0 - smoothstep(0.2, 0.5, lean.length() / _spine)) + lean).normalized()
 		# Só enquanto o tronco está em pé sobre os joelhos; inclinado, o peso faz o resto.
 		var upright := 1.0 - smoothstep(0.70, 0.95, lean.length() / _spine)
-		var topple := way * ((40.0 if _kind == 2 else 24.0) * upright * smoothstep(0.0, 0.12, age - (_knelt if _knelt >= 0.0 else _down)) * _u * STEP)
+		var topple := way * ((40.0 if _kind in [1, 2] else 24.0) * upright * smoothstep(0.0, 0.12, age - (_knelt if _knelt >= 0.0 else _down)) * _u * STEP)
 		var moved := 0.0
 		for k: int in [NECK, HEAD, SH, SH + 1]:
 			_energy += maxf(0.0, topple.dot(v[k] + topple * 0.5)) / _give[k]
@@ -330,6 +331,12 @@ func _tick_out(goal: PackedVector3Array) -> void:
 			points[k].y = minf(points[k].y, _was[k].y + (5.0 if _down < 0.0 else lerpf(2.0, 0.2, smoothstep(0.15, 0.4, age - _down))) * _u * STEP)
 	if _kind != 3 and age > 0.2:
 		_one_way()
+		if _down < 0.0:
+			# A perna mole é arrastada pelo corpo, e não chutada por ele.
+			for k: int in range(AN, COUNT):
+				var step := points[k] - _was[k]
+				var flat := Vector3(step.x, 0.0, step.z)
+				points[k] -= flat - flat.limit_length(DRAG * _u * STEP)
 	if _down >= 0.0 and age - _down > 0.5 and chest.y.y < 0.35:
 		# Junta que estava travada e cede de uma vez não chicoteia a perna de quem já está deitado: o membro escorrega.
 		var most := lerpf(lerpf(18.0, 3.0, smoothstep(0.5, 1.1, age - _down)), 0.5, smoothstep(1.2, 1.9, age - _down)) * _u * STEP
@@ -365,12 +372,22 @@ func _no_rise(v: PackedVector3Array) -> void:
 func _one_way() -> void:
 	var lean := points[NECK] - points[HIP]
 	lean.y = 0.0
+	# A junta que cede também não ergue o peito: o que ela corrigir para cima sai pela bacia e pelas pernas.
+	var rise := 0.0
+	var mass := 0.0
+	for k: int in [NECK, HEAD, SH, SH + 1]:
+		mass += 1.0 / _give[k]
+		rise += (points[k].y - _was[k].y) / _give[k]
+	var lift := rise / mass - 0.4 * _u * STEP
+	if lift > 0.0:
+		for k: int in range(NECK, HP):
+			points[k].y = maxf(points[k].y - lift, RADIUS[k] * _u)
 	var far := smoothstep(0.30, 0.55, lean.length() / _spine)
 	if far <= 0.0:
 		return
 	var around := lean.normalized().cross(Vector3.UP)
 	var slip := ((points[NECK] - _was[NECK]) - (points[HIP] - _was[HIP])).dot(around)
-	var most := 1.8 * _u * STEP
+	var most := 1.3 * _u * STEP
 	var over := (slip - clampf(slip, -most, most)) * far
 	if over != 0.0:
 		for k: int in range(NECK, HP):

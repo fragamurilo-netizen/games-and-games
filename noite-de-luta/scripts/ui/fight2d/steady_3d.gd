@@ -76,7 +76,7 @@ const PLANTED := 0.24
 const PEEL := 34.0
 const BALANCE := 0.75
 const BALANCE_S := 0.75
-const BALANCE_HIT := 0.26
+const BALANCE_HIT := 0.20
 const GRIP_S := 0.20
 ## Inércia do peito na guarda, em segundos.
 const CHEST_S := 0.045
@@ -426,6 +426,7 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 			var side := "n" if rig.dir * (1.0 if s == 0 else -1.0) > 0.0 else "f"
 			var mine := motion != null and motion.strike_side == side
 			var kick := mine and motion.part in ["l", "k"]
+			# Agarrado, a mão fica onde a pegada a pôs: o ajeito do próprio corpo a levaria para dentro do outro.
 			out[WR + s] += shift.lerp(foe, touch if mine and not kick else 0.0)
 			if kick:
 				out[AN + s] += foe * touch
