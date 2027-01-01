@@ -454,7 +454,12 @@ void fragment() {
 	// Preservar o plano largo da musculatura quando os sulcos menores
 	// desaparecem na filtragem da câmera de luta.
 	float wide = smoothstep(.022,.078,px) * (1. - smoothstep(.16,.35,px));
-	float carve = mix(.34, 2.10 + .39*wide, amount) * (1. - .74 * padding);
+	float carve = mix(.34, 2.10 + .48*wide, amount) * (1. - .74 * padding);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// O espalhamento subcutâneo suaviza o relevo largo em Forward+.
+	// Devolver o volume no músculo sem realçar as frequências dos poros.
+	carve *= 1. + .31*wide * (1. - padding);
+#endif
 	vec2 bump = (rel.rg - .50196) * RELIEF * mix(.70, carve, body_mask);
 	float torso = (1. - COLOR.r) * (1. - COLOR.g) * smoothstep(.31,.99,tp.x);
 	float core = torso * spot(vec2(tp.z,tp.y - 2.59), vec2(1.32,1.03));
@@ -1141,7 +1146,27 @@ void fragment() {
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 	// No PC a luz entra na pele e sai ao lado: a borda da sombra fica quente e macia, sem cara de massa.
 	// A boca por dentro e a pele coberta de sangue não espalham.
-	SSS_STRENGTH = .16 * (1. - mouth_in);
+	// Na cartilagem o vermelho atravessa mais. Nas regiões cobertas o
+	// espalhamento não deve lavar o cabelo, ferimentos ou pigmentos.
+	float thin_skin = clamp(.35*face + ear,0.,1.);
+	SSS_STRENGTH = mix(.10,.24,thin_skin) * (1. - mouth_in) * gore;
+	if (fine_skin && !shoes) {
+		// Reflexo dos módulos brancos da treliça na película oleosa.
+		// O brilho se move com o olhar da câmera e segue a normal da
+		// pele. A abertura angular compensa a distância, sem pontos
+		// subpixel. Não precisa de uma textura de reflexão por atleta.
+		vec3 rv = mat3(INV_VIEW_MATRIX) * reflect(-VIEW,n);
+		vec2 sector = abs(rv.xz);
+		float axial = min(sector.x,sector.y);
+		float diagonal = .7071*abs(sector.x-sector.y);
+		float width = .068 + .082*rough + .38*min(.17,px);
+		float panel = 1. - smoothstep(width*.21,width,min(axial,diagonal));
+		float softbox = 1. - smoothstep(width*.18,width*1.22,abs(rv.y - .808));
+		float lit_film = (.004 + .026*oil_map + .10*moisture) * gore;
+		float fresnel = 1. - clamp(dot(VIEW,n),0.,1.);
+		float shine = lit_film * softbox * (.31 + .69*panel) * (.72 + fresnel*fresnel);
+		EMISSION = vec3(.82,.93,1.) * shine * visibility * (1.-covered_sky);
+	}
 #endif
 	COR_SAIDA
 }
@@ -1154,6 +1179,10 @@ void light() {
 	// Aproxima o painel largo da arena. A curva quadrática só no
 	// terminador evita a linha dura que atravessava o nariz e os bíceps.
 	vec3 wrap = vec3(.272,.252,.238) * gore + vec3(.047);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// No PC a difusão no interior da pele já tem uma passagem própria.
+	wrap *= .78;
+#endif
 	vec3 transport = mix(vec3(ndl),vec3(deep),vec3(.68,.63,.59) * gore);
 	vec3 transition = clamp((transport + wrap) / (2. * wrap), 0., 1.);
 	vec3 soft = wrap * transition * transition + max(vec3(0.), transport - wrap);
@@ -1192,7 +1221,10 @@ void light() {
 		// A oclusão entre os atletas também modula esse reflexo.
 		float edge = pow(1. - min(nv,1.), 2.28);
 		float away = 1. - smoothstep(-.58,.34,dot(VIEW,LIGHT));
-		float rim = edge * away * (.069 + .043 * oil_map + .078 * moisture) * gore;
+		float rim = edge * away * (.079 + .053 * oil_map + .095 * moisture) * gore;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		rim *= 1.32;
+#endif
 		// Comprime picos isolados no reflexo em vez de estourar um
 		// canal inteiro. Gotas preservam o reflexo mais intenso.
 		vec3 shine = spec * f0 * nl;

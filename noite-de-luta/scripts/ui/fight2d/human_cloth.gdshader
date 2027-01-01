@@ -1092,7 +1092,9 @@ void fragment() {
 		// luz e os brancos mantêm a trama sob os refletores da arena.
 		col = mix(col,vec3(luma),.087);
 		col = col*(.905-.18*luma) + vec3(.023,.024,.029)*(1. - luma);
-		col = col * (.977 + .64*crease_light - .23*stitch) + .055*stitch;
+		// A crista da prega retém a cor do uniforme. O fio da costura
+		// abre uma linha curta de luz sem lavar o tecido em volta.
+		col = col * (.977 + .79*crease_light - .24*stitch) + .063*stitch;
 		// Microfibra, cetim e jacquard são panos lisos: a crista da prega acende e escorre com o movimento.
 		gloss = smoothstep(.12, .60, textile.y) * (1. - .8 * band_light);
 		rough = clamp(rough + .085 - .30 * gloss + (.5-weave)*.1, mix(.72, .44, gloss), .95);
@@ -1200,17 +1202,19 @@ void light() {
 		float wrap = max(.0,(dot(NORMAL,LIGHT) + .135)/1.135);
 		float view = clamp(dot(NORMAL,VIEW),0.,1.);
 		float grazing = 1. - view;
-		float nap = .0027 + .006 * fabric.y + (.008 + .021 * (1. - ROUGHNESS)) * grazing*grazing*grazing;
+		// O tecido fosco espalha o reflexo nos fios. O cetim concentra
+		// a luz atravessando a dobra, em vez de acender o painel todo.
+		float nap = .0021 + .005 * fabric.y + (.010 + .025 * (1. - ROUGHNESS)) * grazing*grazing*grazing;
 		vec3 half_dir = normalize(VIEW + LIGHT);
 		float across = dot(cross(NORMAL,warp),half_dir);
 		float nh = max(.0,dot(NORMAL,half_dir));
-		float sheen = exp2(-18.*across*across) * pow(nh,12.) * (.007 + .051*textile.y);
+		float sheen = exp2(-24.*across*across) * pow(nh,13.) * (.005 + .045*textile.y);
 		nap += sheen;
 		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * wrap * (1. - .062*nl) / PI;
 		if (satin > .0 && nl > .0) {
 			// Reflexo largo, quase da cor da luz, que acompanha o fio e abre na lateral da prega.
 			float along = dot(warp, half_dir);
-			float silk = .021 * pow(nh, 9.) + .066 * exp2(-7. * along * along - 26. * across * across) * pow(nh, 4.);
+			float silk = .013 * pow(nh, 9.) + .098 * exp2(-6. * along * along - 37. * across * across) * pow(nh, 4.);
 			nap += satin * (silk + .013 * pow(grazing, 2.4)) * (.45 + .55 * weave_dark);
 		}
 		SPECULAR_LIGHT += visibility * nap * wrap * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT;

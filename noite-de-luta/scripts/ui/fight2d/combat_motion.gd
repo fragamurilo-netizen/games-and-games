@@ -28,6 +28,9 @@ var blocked := false
 var windup := 0.0
 var drive := 0.0
 var contact := 0.0
+## Janela comum aos dois corpos para soltar a inércia da guarda antes do
+## encontro. Vale também para aparadas, desvios e golpes no vazio.
+var exchange := 0.0
 ## O golpe ainda está indo: a mão não chegou ao alvo.
 var coming := false
 ## Quanto do caminho até o alvo já foi feito, da saída da guarda até a volta.
@@ -257,8 +260,22 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 		block = upright * protect.x
 		cover = block
 		zone = "head"
-		slip = turn * u * 0.37 * protect.y * upright
-		pelvis_turn = -0.15 * protect.y * upright
+		var lane := clampf(float(cue.get("slip_side", 0.0)), -1.0, 1.0)
+		var lean := (lane if not is_zero_approx(lane) else turn) * protect.y * upright
+		slip = u * 0.37 * lean
+		pelvis_turn = -0.15 * turn * lean
+		var low := clampf(float(cue.get("low_guard", 0.0)), 0.0, 1.0) * upright
+		if low > 0.0 and kind != "golpe":
+			# O antebraço da frente desce primeiro. A outra mão continua
+			# perto do queixo enquanto o cotovelo fecha a lateral do tronco.
+			ribs_arm = r.lead()
+			ribs = low
+			block = maxf(block, low)
+			zone = "body"
+			cover = block
+			shoulder_turn += 0.10 * low * (1.0 if ribs_arm == "n" else -1.0)
+			catch_front = Vector4(0.56, 0.74, 0.48, low * 0.89)
+			catch_rear = Vector4(0.35, 0.37, 0.46, low * 0.76)
 		sprawl = upright * float(cue.get("sprawl", 0.0))
 		slip -= turn * u * 0.09 * sprawl
 		pelvis_turn -= 0.13 * sprawl
@@ -268,6 +285,7 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 		var code := String(cue.code)
 		var at := float(cue.at)
 		var dt := p - at
+		exchange = smoothstep(-at * 0.86, -at * 0.26, dt) * (1.0 - smoothstep(0.055, 0.22, dt))
 		var impact := _pulse(dt, -0.17, 0.0, 0.15)
 		var quality := clampf(float(cue.quality), 0.0, 1.0)
 		var power := lerpf(0.72, 1.0, quality) * on_feet

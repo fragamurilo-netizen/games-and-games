@@ -1424,6 +1424,11 @@ var _act: Dictionary = {}
 ## entram progressivamente. A mesma pose alimenta o desenho, a captura e a fita.
 var _direct: Dictionary = {}
 var _direct_guard := Vector2.ZERO
+var _low_guard := 0.0
+var _slip_side := 0.0
+var _cover_phase := Vector3.ZERO
+var _follow_floor := false
+var _pair_depth := Vector2.ZERO
 var _direct_tell := Vector3.ZERO
 # Intensidade no corpo, por ordem de apoio: sprawl, pressão e enquadramento.
 var _direct_brace := Vector3.ZERO
@@ -1817,6 +1822,11 @@ func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8
 	_hl_pending = {}
 	replay = {}
 	_direct = {}
+	_low_guard = 0.0
+	_slip_side = 0.0
+	_cover_phase = Vector3.ZERO
+	_pair_depth = Vector2.ZERO
+	_follow_floor = false
 	_archive_stances = []
 	_direct_guard = Vector2.ZERO
 	_direct_tell = Vector3.ZERO
@@ -2185,6 +2195,9 @@ func set_direct_state(state: Dictionary) -> void:
 		return
 	var side := int(state.get("side", -1))
 	if side != direct_side():
+		_cover_phase = Vector3.ZERO
+		_low_guard = 0.0
+		_slip_side = 0.0
 		_direct_guard = Vector2.ZERO
 		_direct_tell = Vector3.ZERO
 		_direct_brace = Vector3.ZERO
@@ -2231,8 +2244,20 @@ func _follow_direct(dt: float, measuring: bool) -> void:
 	var cover: bool = (st.pos == "chao" and _direct.pos == "chao" and direct_side() != st.top
 			and _act.is_empty() and _queue.is_empty() and _live_cam())
 	var guard := String(_direct.guard) if measuring or cover else ""
-	var goal := Vector2(float(guard == "guarda"), float(guard == "esquiva"))
-	_direct_guard = _direct_guard.move_toward(goal, dt * 10.0) if measuring or cover else Vector2.ZERO
+	# A passagem da têmpora às costelas conserva a cobertura enquanto
+	# o cotovelo desce. Na esquiva, guarde o sentido do primeiro apoio.
+	if guard == "esquiva" and is_zero_approx(_slip_side):
+		var direction: Vector2 = _direct.get("velocity_a" if direct_side() == 0 else "velocity_b", Vector2.ZERO)
+		var plane: Vector2 = _direct.get("floor_turn", Vector2.ZERO)
+		var across := direction.rotated(-plane.x).y
+		if absf(across) > 0.10:
+			_slip_side = signf(across)
+	var goal := Vector3(float(guard == "guarda"), float(guard == "esquiva"), float(guard == "guarda_baixa" and measuring))
+	_cover_phase = _cover_phase.move_toward(goal, dt * 10.0) if measuring or cover else Vector3.ZERO
+	_direct_guard = Vector2(smoothstep(0.0, 1.0, _cover_phase.x), smoothstep(0.0, 1.0, _cover_phase.y))
+	_low_guard = smoothstep(0.0, 1.0, _cover_phase.z)
+	if is_zero_approx(_direct_guard.y):
+		_slip_side = 0.0
 	# O gesto do adversário anuncia a ação que o motor já armou.
 	# Mão, chute e entrada de queda têm tempos de leitura distintos.
 	_direct_tell = Vector3.ZERO
@@ -2276,6 +2301,10 @@ func _direct_pose(r: Rig2D, p: Dictionary) -> void:
 		var cover := {"La_s": 76.0, "La_e": 137.0, "Ra_s": 68.0, "Ra_e": 137.0}
 		_mix(p, _resolve(r, r.dir, cover), _direct_guard.x)
 		_add(p, {"x": -0.12, "head": 8.0, "torso": 3.0, "crouch": 0.09}, _direct_guard.x)
+	if _low_guard > 0.0:
+		var ribs := {"La_s": 32.0, "La_e": 116.0, "Ra_s": 25.0, "Ra_e": 123.0}
+		_mix(p, _resolve(r, r.dir, ribs), _low_guard)
+		_add(p, {"x": -0.15, "head": 5.0, "torso": 7.0, "crouch": 0.20}, _low_guard)
 	if _direct_guard.y > 0.0:
 		var slip := {"x": -0.32, "crouch": 0.29, "torso": -8.0, "head": 8.0,
 			"tw": -18.0, "Rl_k": 19.0, "Ll_k": 10.0, "Ra_s": 7.0}
@@ -4088,6 +4117,8 @@ func motion_cue() -> Dictionary:
 		if direct_side() >= 0:
 			cue.player = direct_side()
 			cue.protect = _direct_guard
+			cue.low_guard = _low_guard
+			cue.slip_side = _slip_side
 			cue.sprawl = _direct_brace.x
 			cue.tell = _direct_tell
 	if cue.type == "golpe" and cue.zone == "body" and actor in [0, 1] and defense in ["cover", "block"]:
@@ -4307,6 +4338,9 @@ func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: 
 		if _motion_replay.has("protect") and following.get("player", -1) == _motion_replay.player:
 			_motion_replay.protect = Vector2(_motion_replay.protect).lerp(following.protect, f)
 			_motion_replay.tell = Vector3(_motion_replay.tell).lerp(following.tell, f)
+			for key: String in ["low_guard", "slip_side"]:
+				if _motion_replay.has(key) and following.has(key):
+					_motion_replay[key] = lerpf(_motion_replay[key], following[key], f)
 		if _motion_replay.has("check_lift") and following.has("check_lift") and _motion_replay.check_side == following.check_side:
 			_motion_replay.check_lift = lerpf(_motion_replay.check_lift, following.check_lift, f)
 		if _motion_replay.has("ground_cover") and following.has("ground_cover"):
@@ -4319,6 +4353,8 @@ func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: 
 			# preparação com o quadro em que a luva finalmente chega.
 			if _motion_replay.has("watch") and following.has("watch") and following.p < following.at:
 				_motion_replay.watch = Vector4(_motion_replay.watch).lerp(following.watch, f)
+	if mirror and _motion_replay.has("slip_side"):
+		_motion_replay.slip_side = -float(_motion_replay.slip_side)
 	_restore_damage(fr)
 	capture_tape = fr.get("capture", [])
 	if f > 0.001 and capture_tape.size() == 2 and (nxt.get("capture", []) as Array).size() == 2:
@@ -5172,6 +5208,9 @@ func _track_space(dt: float) -> float:
 	var live := _live_cam() and not _walk_on() and not _loc_on()
 	var upright: bool = live and st.pos == "solto"
 	var travel := float(st.get("lane", sin(_time * 0.84) * 0.62)) if upright else 0.0
+	if _follow_floor:
+		var plane: Vector2 = _direct.floor_turn
+		travel = clampf(angle_difference(mat_turn.x, -plane.x) / 0.42, -1.0, 1.0)
 	# A mão que mede distância pode ficar à frente enquanto a base já
 	# sai da linha. O motor indica quem avança e quem tem a saída livre.
 	var presser := clampi(int(st.get("mover", 0)), 0, 1)
@@ -5352,12 +5391,37 @@ func _animate(dt: float) -> void:
 	if direct_side() < 0:
 		_advance_roam(dt, standing)
 	_center_mix = 1.0 - exp(-(9.0 if direct_side() >= 0 else 1.21) * dt)
+	if measuring and direct_side() >= 0:
+		_center_mix = 1.0 - exp(-17.0 * dt)
 	_range_beat = Vector2.ZERO if direct_side() >= 0 else _measure_range()
 	_advance_dart(dt, measuring)
 	if _drives_clinch():
 		_center_mix = 1.0 - exp(-5.0 * dt)
+	var old_turn := mat_turn
+	_follow_floor = standing and spatial_view and not ring and not boxing and not mat_busy and not AppSettings.reduce_motion \
+		and direct_side() >= 0 and _direct.has("floor_turn") and _direct.pos == "solto"
 	_advance_circle(dt, standing)
 	var orbit := _track_space(dt)
+	var ground := Transform2D.IDENTITY
+	if _follow_floor:
+		# A segunda rotação é só a parte que o enquadramento ainda não
+		# acompanhou. A linha projetada e o piso recompõem o eixo do motor.
+		var plane: Vector2 = _direct.floor_turn
+		var lag := clampf(angle_difference(mat_turn.x, -plane.x), -0.42, 0.42)
+		var freedom := 1.0 - smoothstep(0.0, 0.80, _eng)
+		var reach := clampf(_direct.range, 0.0, 2.0)
+		var span := lerpf(_idle_gap(floori(reach)), _idle_gap(ceili(reach)), reach - floorf(reach))
+		orbit = sin(lag) * 0.5 * span * freedom
+		var side := clampf(plane.y * ARENA / 3.55, -CIRCLE_SIDE, CIRCLE_SIDE)
+		var shift := clampf(cos(lag) * side - mat_turn.y - sin(lag) * _cx, -1.12, 1.12)
+		_pair_depth = _glide_base(_pair_depth, shift * freedom, 4.0, dt)
+		var angle := angle_difference(old_turn.x, mat_turn.x)
+		ground = Transform2D(angle, Vector2(0.0, old_turn.y).rotated(angle) - Vector2(0.0, mat_turn.y))
+	elif _pair_depth != Vector2.ZERO:
+		# Ao agarrar, preserve o meio da dupla enquanto o clinch fecha.
+		_pair_depth = _glide_base(_pair_depth, 0.0, 4.0, dt) if spatial_view and _live_cam() else Vector2.ZERO
+		if _pair_depth.length_squared() < 0.000001:
+			_pair_depth = Vector2.ZERO
 	if spatial_view and not boxing:
 		orbit = _glide(orbit + _tie_turn, dt)
 	var exiting := measuring and not boxing and not AppSettings.reduce_motion and direct_side()<0 and (_duel.measure or _duel.exit_lane!=0.0)
@@ -5365,6 +5429,7 @@ func _animate(dt: float) -> void:
 	for r: Rig2D in rigs:
 		r.walk_ahead = stepping or String(st.pos) == "clinch"
 		r.full_step = spatial_view and standing and not boxing
+		r.floor_motion = _follow_floor and stepping
 		r.unweight = standing and not boxing and _act.get("type") == "golpe"
 	var tg := _targets()
 	var poses: Array = tg[0]
@@ -5406,20 +5471,35 @@ func _animate(dt: float) -> void:
 		pxs[1] -= inset
 	if String(s_now.pos) == "clinch" and not floor_on:
 		_close_in(pxs)
+	if measuring and stepping and direct_side() >= 0 and not boxing:
+		# Na perseguição a dupla pode andar mais depressa do que o
+		# apoio disponível. Reserve a passada necessária para abrir
+		# ou fechar a distância antes de deslocar os dois juntos.
+		var current := 0.5 * (float(rigs[0].px) + float(rigs[1].px))
+		var pressure := 0.5 * (float(pxs[0]) + float(pxs[1])) - current
+		var clearance := float(pxs[1]) - float(pxs[0]) - footwork_line().x
+		var budget := maxf(0.0, 4.2 - 5.5 * absf(clearance)) / 11.0
+		var shift := clampf(pressure, -budget, budget) - pressure
+		pxs[0] += shift
+		pxs[1] += shift
 	for i in 2:
 		var r: Rig2D = rigs[i]
 		var tg_pose: Dictionary = (poses[i] as Dictionary).duplicate()
 		# Quem abre o ângulo atravessa mais lona. A translação comum
 		# conserva a separação entre os dois e zera no choque.
-		var pivot_center := 0.31 * _escape_side * orbit
+		var pivot_center := _pair_depth.x if _follow_floor or _pair_depth != Vector2.ZERO else 0.31 * _escape_side * orbit
 		tg_pose["orbit"] = (orbit if i == 0 else -orbit) + pivot_center
 		# Só a esquiva confirmada no motor sai do eixo de contato.
 		# A câmera de replay recebe esta mesma profundidade no quadro.
 		if standing and _duel.evasion != 0.0 and _act.get("type") == "golpe" and i != int(_act.side) and not AppSettings.reduce_motion:
 			tg_pose["orbit"] += _duel.lateral(float(_act.p), _contact_time(String(_act.b.get("k", ""))))
-		var lateral := (float(tg_pose.orbit) - float(r.pose.get("orbit", 0.0))) / maxf(dt, 0.001)
+		var old_depth := float(r.pose.get("orbit", 0.0))
+		if _follow_floor and stepping and old_turn != mat_turn:
+			r.follow_floor(ground)
+			old_depth = (ground * Vector2(r.px, old_depth)).y
+		var lateral := (float(tg_pose.orbit) - old_depth) / maxf(dt, 0.001)
 		_side_speed[i] = lerpf(float(_side_speed[i]), clampf(lateral, -4.2, 4.2) if stepping else 0.0, 1.0 - exp(-20.0 * dt))
-		if absf(orbit) > 0.001:
+		if absf(orbit) > 0.001 or (_follow_floor and stepping and absf(float(_side_speed[i])) > 0.05):
 			# A linha do peito gira junto à direção do adversário.
 			var line := atan2(2.0 * orbit, maxf(1.4, absf(float(pxs[1]) - float(pxs[0]))))
 			var lead_sign := 1.0 if r.lead() == "n" else -1.0
@@ -5742,7 +5822,10 @@ func _advance_base(i: int, r: Rig2D, target: float, dt: float) -> float:
 	# O calcanhar precisa de espaço para terminar a passada antes do
 	# limite da lona. A frenagem também vale se o alvo mudar de lado.
 	var limit := sqrt(2.0 * brake * absf(gap))
-	var goal := clampf(gap * 5.7, -minf(cap, limit), minf(cap, limit))
+	# No controle, o próprio motor já acelera e freia a meta. A base
+	# pode alcançá-la mais cedo, respeitando os mesmos limites do apoio.
+	var follow := 11.0 if direct_side() >= 0 and st.pos == "solto" else 5.7
+	var goal := clampf(gap * follow, -minf(cap, limit), minf(cap, limit))
 	var accel := brake if stopping or absf(goal) < absf(velocity) else 23.0 * power * pace.x * _response.cadence[i]
 	var next := move_toward(velocity, goal, dt * accel)
 	var force := clampf((next - velocity) * r.dir / (dt * 27.0), -1.0, 1.0)
@@ -8270,6 +8353,13 @@ func _base(s: Dictionary) -> Array:
 	var target_cx := sin(_time * 0.17) * 3.0 + (float(r0.manner["press"]) - float(r1.manner["press"])) * 3.2
 	if s.has("space"):
 		target_cx = float(s["space"]) * (bounds - 4.5)
+		if _follow_floor and _direct.has("floor_a"):
+			# Meia quadra em metros, sem acelerar o passo em arenas
+			# maiores. Na periferia transferir a pressão ao painel real.
+			var axis := Vector2.from_angle(_direct.floor_turn.x)
+			var mid: Vector2 = (_direct.floor_a + _direct.floor_b) * 0.5
+			var natural := mid.dot(axis) * ARENA / 3.55
+			target_cx = lerpf(natural, target_cx, smoothstep(0.26, 0.80, absf(float(s.space))))
 		# Perto do meio o motor quase não mexe na dupla. O passeio do palco
 		# leva os dois pelo octógono e some quando o motor já está na grade.
 		target_cx += _roam * (1.0 - smoothstep(0.30, 0.70, absf(float(s["space"]))))
@@ -8398,13 +8488,20 @@ func _advance_circle(dt: float, standing: bool) -> void:
 	# No controle o motor já conhece o plano da luta. A câmera acompanha
 	# o eixo entre atletas sem acrescentar uma segunda órbita aleatória.
 	if direct_side() >= 0 and _direct.has("floor_turn"):
-		if not standing or mat_busy or _direct.pos != "solto" or AppSettings.reduce_motion:
+		if not _follow_floor:
+			_circle_v = Vector2.ZERO
 			return
+		# As amostras chegam a 30 Hz. Entre elas a câmera continua em
+		# movimento, inclusive ao cruzar +PI/-PI ou ao soltar o controle.
 		var plane: Vector2 = _direct.floor_turn
 		var previous := mat_turn
-		var swing_step := clampf(angle_difference(previous.x, -plane.x), -1.65 * dt, 1.65 * dt)
+		var error := angle_difference(-plane.x, previous.x)
+		var yaw := _damped(error, _circle_v.x, 14.0, 1.0, dt)
 		var sidestep := clampf(plane.y * ARENA / 3.55, -CIRCLE_SIDE, CIRCLE_SIDE)
-		mat_turn = Vector2(wrapf(previous.x + swing_step, -PI, PI), move_toward(previous.y, sidestep, 4.2 * dt))
+		var along := _damped(previous.y - sidestep, _circle_v.y, 14.0, 1.0, dt)
+		_circle_v = Vector2(clampf(yaw.y, -2.25, 2.25), clampf(along.y, -5.0, 5.0))
+		var swing_step := clampf(yaw.x - error, -2.25 * dt, 2.25 * dt)
+		mat_turn = Vector2(wrapf(previous.x + swing_step, -PI, PI), move_toward(previous.y, sidestep + along.x, 5.0 * dt))
 		if mat_turn != previous:
 			_stains_follow(previous, mat_turn)
 		return
@@ -8628,11 +8725,22 @@ func _glide(target: float, dt: float) -> float:
 	if not _live_cam() or _walk_on() or _loc_on() or _between or _corner_on() or AppSettings.reduce_motion:
 		_axis = Vector2(target, 0.0)
 		return target
+	if _follow_floor:
+		_axis = _glide_base(_axis, target, 5.2, dt)
+		return _axis.x
 	var next := _damped(_axis.x - target, _axis.y, 8.5, 1.0, dt)
 	var pull := clampf(next.y - _axis.y, -34.0 * dt, 34.0 * dt)
 	var speed := clampf(_axis.y + pull, -4.6, 4.6)
 	_axis = Vector2(_axis.x + 0.5 * (_axis.y + speed) * dt, speed)
 	return _axis.x
+
+
+## O giro da câmera e a translação do quadril repartem o mesmo passo.
+## Uma mola rápida absorve o intervalo entre amostras do direcional.
+static func _glide_base(old: Vector2, target: float, limit: float, dt: float) -> Vector2:
+	var next := _damped(old.x - target, old.y, 32.0, 1.0, dt)
+	var result := move_toward(old.x, target + next.x, limit * dt)
+	return Vector2(result, clampf(next.y, -limit, limit))
 
 
 ## Com a velocidade de agora os dois chegam à distância do golpe até o contato?

@@ -131,12 +131,19 @@ void fragment() {
 	vec3 g = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
 	NORMAL = normalize(max(abs(det), 1e-9) * n - g);
 	// O conjunto principal de refletores cobre o centro do combate.
-	// A lona perde luz ao se aproximar da grade.
-	float pool = smoothstep(3.5,19.,length(p));
-	ALBEDO = col * mix(vec3(1.02), vec3(.47,.485,.52),pool);
+	// A lona perde luz ao se aproximar da grade. A refletância
+	// depende do desgaste da trama e dos refletores laterais.
+	float pool = smoothstep(3.5,ap*.91,length(p));
+	float mat_edge = smoothstep(.34,.87,length(p)/ap);
+	col *= mix(vec3(.99,1.,1.016),vec3(.85,.927,1.03),mat_edge);
+	ALBEDO = col * mix(vec3(1.02), vec3(.49,.52,.56),pool);
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 	// No PC os refletores somam luz de verdade: a lona clara estourava antes de a pele ficar exposta.
-	ALBEDO *= .92;
+	ALBEDO *= .945;
+	// A lona comprimida perto do centro reflete a treliça em ângulo
+	// rasante. Não encobrir logotipos com o reflexo.
+	float burnish = worn * smoothstep(.09,.88,sheen) * (1. - scuff);
+	ALBEDO += vec3(.019,.022,.024)*burnish;
 #endif
 	ROUGHNESS = .814 - .11 * wide + .063 * worn - .065 * grip;
 	SPECULAR = .31 + .09 * (1. - worn);

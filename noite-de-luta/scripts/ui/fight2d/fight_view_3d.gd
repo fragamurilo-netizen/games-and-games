@@ -53,17 +53,17 @@ var _fill: Array[DirectionalLight3D] = []
 ## Luz da luta: a treliça acende a jaula de cima e o prédio fica no escuro, como na transmissão. O
 ## refletor principal desenha o músculo pela sombra; o contraluz é neutro e fraco, e os de
 ## preenchimento só abrem o rosto de quem olha para longe. Com enchimento alto o corpo fica chapado.
-const FILL := 0.155
+const FILL := 0.173
 const KEY := 1.44
-const RIM := 0.62
+const RIM := 0.72
 const AMBIENT := 0.19
 ## Refletores laterais da treliça, durante a luta e na entrada, quando só a jaula fica acesa.
 const LAMPS := 0.62
 const LAMPS_WALK := 1.2
 ## Quanto da luz geral chega às arquibancadas e aos camarotes durante a luta.
-const HOUSE := 0.34
+const HOUSE := 0.43
 ## Com a luta rolando a arquibancada fica no escuro e só a jaula aparece acesa, como na transmissão.
-const HOUSE_SPILL := 0.52
+const HOUSE_SPILL := 0.58
 var _dimmed := -1
 ## Imagem avançada do PC (Forward+): ganhos de luz e refletores com sombra. No GL os ganhos valem 1.
 var _adv := ArenaRender.advanced()
@@ -451,12 +451,31 @@ func _light_rig(rng: RandomNumberGenerator) -> void:
 		radial = Vector3(point.x, 0, point.z).normalized()
 		tangent = Vector3(radial.z, 0, -radial.x)
 		var color := _house.light if k%3!=1 else _org.lerp(Color.WHITE,0.14)
-		panels.append([point,Color("#0A101C"),angle])
+		# A planta é retangular, então o ponto real da fileira dá a
+		# direção da lente. O ângulo paramétrico só serve para a posição.
+		var inward := atan2(radial.x, radial.z)
+		panels.append([point,Color("#0A101C"),inward])
 		for n in 5:
 			for row in 2:
 				var lens := point + tangent*(n-2)*0.62 + Vector3.UP*(row-0.5)*0.58 - radial*0.65
-				bulbs.append([lens,color.lightened(0.36),angle])
-		lenses.append([point-radial*0.8,color,angle])
+				bulbs.append([lens,color.lightened(0.36),inward])
+		lenses.append([point-radial*0.8,color,inward])
+	if AppSettings.cinema and _quality.level >= FightQuality.HIGH and not _quality.mobile:
+		# Pares de refletores no corredor intermediário. Reutilizam os
+		# três lotes da galeria, sem criar luzes ou mapas de sombra.
+		var rail := _bowl.aisle_rail()
+		var groups := 32 if _house.low_roof() else 48
+		for k in groups:
+			var a := TAU * (k + .5) / groups
+			var position_lamp := _bowl.ring_point(a, rail.x - .4, rail.y + 1.50)
+			var axis := Vector3(position_lamp.x, 0., position_lamp.z).normalized()
+			var side := Vector3(axis.z, 0., -axis.x)
+			var face := atan2(axis.x, axis.z)
+			var lens_color := Color("#BEDBFF") if k % 4 else Color("#FFE4BD")
+			panels.append([position_lamp, Color("#101420"), face])
+			for j: float in [-1., 1.]:
+				bulbs.append([position_lamp + side*j*.33 - axis*.72, lens_color * .87, face])
+			lenses.append([position_lamp - axis*.89, lens_color * .72, face])
 	_cluster(_venue,shell,glow,panels)
 	_cluster(_venue,lamp,glow,bulbs)
 	if not AppSettings.cinema or _quality.level < FightQuality.HIGH:
@@ -576,7 +595,7 @@ func _build_world() -> void:
 		env.fog_depth_curve = 1.64
 		env.fog_density = 0.30
 		env.fog_sky_affect = 0.12
-		env.fog_light_color = Color("#0A0C11").lerp(_house.seats.darkened(0.7), 0.3)
+		env.fog_light_color = Color("#142A47").lerp(_house.seats.darkened(0.7), 0.22)
 	ArenaRender.environment(env, _quality.level, AppSettings.cinema)
 	var we := WorldEnvironment.new()
 	we.environment = env
@@ -588,7 +607,7 @@ func _build_world() -> void:
 	var rim := DirectionalLight3D.new()
 	rim.rotation_degrees = Vector3(-32, -155, 0)
 	rim.light_energy = RIM * _g_rim
-	rim.light_color = Color("#F1F4FF")
+	rim.light_color = Color("#CCE1FF")
 	rim.light_cull_mask = 2
 	rim.shadow_enabled = false
 	_rim = rim
@@ -600,7 +619,7 @@ func _build_world() -> void:
 		var fill := DirectionalLight3D.new()
 		fill.rotation_degrees = Vector3(-24, yaw, 0)
 		fill.light_energy = FILL * _g_fill
-		fill.light_color = Color("#F6F7FF")
+		fill.light_color = Color("#FFF4EB") if yaw < 0.0 else Color("#DAE9FF")
 		fill.light_specular = 0.38 * (ArenaRender.FILL_SHINE if _adv else 1.0)
 		fill.light_cull_mask = 2
 		fill.shadow_enabled = false
@@ -609,7 +628,7 @@ func _build_world() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = CanvasShadows.KEY_ANGLES
 	sun.light_energy = KEY * _g_key
-	sun.light_color = Color("#FFF8EE")
+	sun.light_color = Color("#FFF6E9")
 	sun.light_angular_distance = 2.6
 	sun.shadow_enabled = _quality.level >= FightQuality.BALANCED
 	# Nos aparelhos mais simples ficam as sombras de contato dos pés,
@@ -3620,6 +3639,11 @@ func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
 		floor_y = minf(floor_y, minf(f.nl_foot.y, f.fl_foot.y))
 	floor_y += _crop * 0.24 * (crown - floor_y)
 	aim.y = (crown + floor_y) * 0.5
+	# No PC a tarja de tempo está no centro inferior. Reservar o espaço
+	# até durante a troca de dispositivo para não pulsar a cada toque.
+	var lower_third := AppSettings.desktop_build and brain.direct_side() >= 0 and aspect >= 1.32 and not still
+	if lower_third:
+		aim.y -= (crown - floor_y) * .037
 	if brain._score_visible() and not brain.theater:
 		aim.y -= (crown - floor_y) * 0.028
 	if not still:
@@ -3645,6 +3669,8 @@ func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
 		fill = lerpf(lerpf(fill, 0.34, _opening), 0.94, travel)
 	else:
 		fill = minf(0.965, fill + 0.022 * travel)
+	if lower_third:
+		fill = minf(fill, .863)
 	var tv := tan(deg_to_rad(_cam.fov * 0.5))
 	var distance := 0.0
 	for f: Dictionary in _figs:

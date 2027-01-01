@@ -59,7 +59,7 @@ static func environment(level: int, gallery: Color, canvas: Color) -> Environmen
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("#030304")
-	env.sky = sky(gallery, canvas, false, level == Quality.ULTRA)
+	env.sky = sky(gallery, canvas, false, level == Quality.ULTRA or (ArenaRender.full() and level >= Quality.HIGH))
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = 0.40
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY

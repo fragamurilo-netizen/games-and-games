@@ -158,7 +158,8 @@ func _crowd_material() -> ShaderMaterial:
 	m.shader = preload("res://scripts/ui/fight2d/bowl_3d.gdshader")
 	m.set_shader_parameter("people", preload("res://assets/corpo3d/torcida.png"))
 	m.set_shader_parameter("still", float(AppSettings.reduce_motion))
-	m.set_shader_parameter("light", Color("#A7ADBA").lerp(house.light, 0.28))
+	m.set_shader_parameter("light", Color("#92BDFF").lerp(house.light, 0.24))
+	m.set_shader_parameter("wash", (1.0 if view._quality.level >= 2 else .69) if AppSettings.cinema else 0.0)
 	m.set_shader_parameter("pairs", 0.0 if view._quality.level == 0 else 1.0)
 	return m
 
@@ -288,6 +289,12 @@ func _wall(b: SurfaceTool, d: float, low: float, high: float, steps: int, tint: 
 			b.add_vertex(p[q])
 
 
+## A testeira e os canhões de luz ficam fixos no mesmo corredor.
+func aisle_rail() -> Vector2:
+	var aisle := clampi(roundi(lower * .35), 4, 9)
+	return Vector2((aisle - 3) * ROW_D + .5, deck_y(0, aisle) + 2.36)
+
+
 ## Anel de camarotes com a arquitetura de cada sede e as faixas de LED que correm em volta.
 func _suites() -> void:
 	var steps := 72
@@ -306,6 +313,12 @@ func _suites() -> void:
 	var bands := [[d - 3.0, y + 2.75, 2.65]]
 	if upper > 0:
 		bands.append([d - 7.2, y + 13.8, 3.35])
+	# Testeira do corredor entre as cadeiras inferiores e a galeria.
+	# Segue a planta de cada sede. Fica atrás da primeira fila e da grade,
+	# inclusive quando a câmera contorna o octógono. Um único lote.
+	if AppSettings.cinema and view._quality.level >= 1:
+		var balcony := aisle_rail()
+		bands.append([balcony.x, balcony.y, 1.26])
 	for item: Array in bands:
 		var b := SurfaceTool.new()
 		b.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -323,11 +336,14 @@ func _suites() -> void:
 			s = s1
 		var led := ArenaSet.led_material(Vector2(length * 1.6, float(item[2]) * 1.6), 0.85, view._org)
 		led.set_shader_parameter("base", 0.34)
-		led.set_shader_parameter("balcony", 1.0 if item == bands[0] else 2.0)
+		var aisle_board := float(item[2]) < 2.0
+		led.set_shader_parameter("balcony", 3.0 if aisle_board else (1.0 if item == bands[0] else 2.0))
 		led.set_shader_parameter("accent", house.light)
 		led.set_shader_parameter("still", float(AppSettings.reduce_motion))
 		mats.append(led)
 		_put(b.commit(), led)
+		if aisle_board:
+			continue
 		# Nome da liga e patrocinadores andando pela faixa.
 		var signs := 10 if house.low_roof() else 16
 		for n in signs:

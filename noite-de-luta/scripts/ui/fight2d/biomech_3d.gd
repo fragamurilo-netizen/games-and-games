@@ -218,6 +218,7 @@ class Foot extends RefCounted:
 	var at := Vector3.ZERO
 	var off := Vector3.ZERO
 	var from := Vector3.ZERO
+	var landing := Vector3.ZERO
 	var t := 0.0
 	var span := 0.2
 	## O quanto o calcanhar sai da lona a mais neste quadro, de 0 a 1.
@@ -240,6 +241,9 @@ class Foot extends RefCounted:
 			return
 		at = FightStage2D.on_mat(at, before, after)
 		from = FightStage2D.on_mat(from, before, after)
+		was = FightStage2D.on_mat(was, before, after)
+		if mode == STEP:
+			landing = FightStage2D.on_mat(landing, before, after)
 
 	## O que falta para o pé chegar aonde a pose o quer, no plano da lona.
 	func owed(raw: Vector3) -> float:
@@ -269,14 +273,20 @@ class Foot extends RefCounted:
 			return at
 		if mode == STEP:
 			if t == 0.0:
-				var gap := owed(raw + (pace * LEAD).limit_length(LEAD_MAX * u))
+				landing = raw + (pace * LEAD).limit_length(LEAD_MAX * u)
+				var gap := owed(landing)
 				span = lerpf(float(STEP_S[0]), float(STEP_S[1]), clampf(gap / (STEP_LONG * u), 0.0, 1.0))
-			t = minf(1.0, t + dt / span)
+			# O destino ainda acompanha a passada no ar. Já perto da
+			# lona, frear a ponta e aceitar o pouso evita o último tranco
+			# quando o quadril muda de sentido ou engata outro golpe.
 			var goal := raw + (pace * LEAD).limit_length(LEAD_MAX * u) * (1.0 - 0.5 * t)
-			var long := Vector2(goal.x - from.x, goal.z - from.z).length() / u
-			var w := smoothstep(0.0, 1.0, t)
-			at = from.lerp(goal, w)
-			at.y = raw.y + u * minf(float(RISE[0]) + float(RISE[1]) * long, float(RISE[2])) * pow(sin(PI * t), 1.2)
+			var free := 1.0 - smoothstep(0.62, 0.92, t)
+			landing = landing.lerp(goal, free * (1.0 - exp(-dt / 0.038)))
+			t = minf(1.0, t + dt / span)
+			var long := Vector2(landing.x - from.x, landing.z - from.z).length() / u
+			var w := t * t * t * (10.0 + t * (6.0 * t - 15.0))
+			at = from.lerp(landing, w)
+			at.y = raw.y + u * minf(float(RISE[0]) + float(RISE[1]) * long, float(RISE[2])) * pow(maxf(0.0, sin(PI * t)), 1.2)
 			# O calcanhar sai primeiro e pousa por último.
 			peel = sin(PI * clampf(t * 1.2, 0.0, 1.0)) * clampf(long * 0.8, 0.25, 1.0)
 			if t >= 1.0:

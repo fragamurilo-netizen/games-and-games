@@ -327,6 +327,8 @@ var feet_up := {"nl": 0.0, "fl": 0.0}
 var feet_depth := {"nl": 0.0, "fl": 0.0}
 var _base_depth := 0.0
 var _depth_speed := 0.0
+## Em deslocamento manual o piso traz os apoios para a nova câmera.
+var floor_motion := false
 var free := {"nl": false, "fl": false}
 ## Perna presa numa pegada (gancho, guarda fechada): fica onde a pegada pôs, sem procurar a lona.
 var hold := {"nl": 0.0, "fl": 0.0}
@@ -1572,6 +1574,35 @@ func swap_view_support() -> void:
 	tread = marks
 
 
+## O enquadramento pode girar entre dois passos. O calcanhar, a saída
+## do pé que está no ar e a sua marca de pouso pertencem à mesma lona.
+func follow_floor(change: Transform2D) -> void:
+	if not plant or not _fbase_ok:
+		return
+	var root := change * Vector2(_fbase, _base_depth)
+	_fbase = root.x
+	_base_depth = root.y
+	var pace := change.basis_xform(Vector2(_foot_speed, _depth_speed))
+	_foot_speed = pace.x
+	_depth_speed = pace.y
+	for sd: String in ["nl", "fl"]:
+		var mark := change * Vector2(feet[sd], feet_depth[sd])
+		feet[sd] = mark.x
+		feet_depth[sd] = mark.y
+		var swing_state: Dictionary = _fstep[sd]
+		if swing_state.is_empty():
+			continue
+		var start := change * Vector2(swing_state.from, swing_state.z0)
+		var finish := change * Vector2(swing_state.to, swing_state.z1)
+		if swing_state.has("edge"):
+			swing_state.edge = (change * Vector2(swing_state.to, swing_state.edge)).y
+		swing_state.bounds += Vector2.ONE * (finish.x - float(swing_state.to))
+		swing_state.from = start.x
+		swing_state.z0 = start.y
+		swing_state.to = finish.x
+		swing_state.z1 = finish.y
+
+
 ## Põe os dois pés onde a pose manda, sem passo (entrada em cena, virada, replay).
 func reset_feet() -> void:
 	_gather_foot = ""
@@ -1669,6 +1700,14 @@ func _swing_foot(sd: String, dt: float, home: float, must_land: bool) -> float:
 	var phase := smoothstep(0.0, 1.0, t)
 	feet[sd] = float(step.from) + stride * phase
 	feet_depth[sd] = lerpf(float(step.z0), float(step.z1), phase)
+	if floor_motion and step.has("edge"):
+		# Limitar só a perna que está viajando. Recolher cedo demais
+		# cruza os pés, tarde demais abre as pernas na inversão.
+		var anchor := float(feet_depth["fl" if sd == "nl" else "nl"])
+		var sign_z := 1.0 if sd == "nl" else -1.0
+		var width := (float(feet_depth[sd]) - anchor) * sign_z
+		var span := clampf(width, 0.53 * height_k, 2.74 * height_k)
+		feet_depth[sd] = anchor + sign_z * lerpf(width, span, smoothstep(0.0, 0.46, t))
 	feet_up[sd] = float(step.h) * arc * arc
 	var direction := clampf(stride * dir * 2.0, -1.0, 1.0)
 	foot_pitch[sd] = 0.13 * direction * sin(TAU * t) * arc
@@ -1702,7 +1741,8 @@ func step_feet(dt: float) -> void:
 	var vel := clampf((base - _fbase) / dt, -14.0, 14.0)
 	_fbase = base
 	var depth := float(pose.get("orbit", 0.0))
-	var lateral := clampf((depth - _base_depth) / dt, -3.0, 3.0)
+	var side_limit := 6.8 if floor_motion else 3.0
+	var lateral := clampf((depth - _base_depth) / dt, -side_limit, side_limit)
 	_base_depth = depth
 	_depth_speed = lerpf(_depth_speed, lateral, 1.0 - exp(-18.0 * dt))
 	_foot_speed = lerpf(_foot_speed, vel, 1.0 - exp(-26.0 * dt))
@@ -1821,6 +1861,10 @@ func step_feet(dt: float) -> void:
 	var collect := shuffle and walk_ahead and pick == _gather_foot
 	if collect:
 		dur *= 0.91
+	if floor_motion:
+		# Passos curtos e alternados na órbita fechada. Não acelerar
+		# o arco de uma perna que já havia saído do chão.
+		dur = maxf(0.17, dur * lerpf(1.0, 0.84, smoothstep(1.4, 5.2, absf(_depth_speed))))
 	var bounds := Vector2(-INF, INF)
 	if shuffle:
 		var other := float(feet[rear_foot if pick == lead_foot else lead_foot])
@@ -1836,6 +1880,9 @@ func step_feet(dt: float) -> void:
 	if shuffle and walk_ahead:
 		edge = float(feet_depth["fl" if pick == "nl" else "nl"]) + stance_z(pick)
 		z1 = maxf(z1,edge) if pick == "nl" else minf(z1,edge)
+		if floor_motion:
+			var outer := edge + 2.10 * signf(stance_z(pick)) * height_k
+			z1 = clampf(z1, minf(edge, outer), maxf(edge, outer))
 	var distance := Vector2(dest - float(feet[pick]), z1 - z0).length()
 	if distance < 0.08 * height_k:
 		return

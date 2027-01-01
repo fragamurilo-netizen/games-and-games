@@ -98,6 +98,27 @@ void fragment() {
 			shade = .56*(shade+soft);
 		}
 		scene *= 1. - vec3(.067,.076,.081) * min(3.6,shade);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		// Contraste local antes de reduzir a imagem do PC. A escala
+		// acompanha a lente e a distância. Rejeitar mudanças de plano
+		// protege o recorte da luva e o contorno fino dos dedos.
+		vec3 luma = vec3(.2126,.7152,.0722);
+		float mid = dot(center,luma);
+		if (mid > .019 && mid < 1.3 && abs(focus-z) < 7.) {
+			vec2 offset = vec2(clamp(.034*film*VIEWPORT_SIZE.y/z,1.7,4.2),0.) / VIEWPORT_SIZE;
+			float high = 0.;
+			for (int j=0; j<4; j++) {
+				vec2 q = SCREEN_UV+offset;
+				float ok = 1. - smoothstep(.16,.65,abs(distance_at(q,inv_z)-z));
+				high += ok * (mid - dot(textureLod(stage,q,0.).rgb,luma));
+				offset = vec2(-offset.y,offset.x) * VIEWPORT_SIZE.yx / VIEWPORT_SIZE;
+			}
+			// Ganho comum aos canais, limitado nas grandes diferenças
+			// de luminosidade. Nunca clarear o recorte contra o fundo.
+			float detail = high * .25 / (.068 + mid);
+			scene *= 1. + clamp(.43*detail,-.085,.095) * (1.-smoothstep(.25,.65,abs(detail)));
+		}
+#endif
 		// A profundidade restringe a exposição ao braço ou perna em movimento.
 		// Na guarda de quem recebe e no fundo da arena a lente fica limpa.
 		if (dot(shutter,shutter) > 1e-8 && abs(z + point_view.z) < 3.) {

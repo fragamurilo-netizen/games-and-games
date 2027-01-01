@@ -65,6 +65,11 @@ void vertex() {
 	tint *= vec3(1.) + lamp * (.26 + .49 * wave + .17 * pool);
 	ambient = mix(vec3(.030,.034,.044), vec3(.046,.056,.080), fall) * house;
 	ambient += lamp * (.016 + .019*wave) * house;
+	// Banho de luz da galeria nas filas de baixo. A luz dos refletores
+	// não apaga a frente dos rostos iluminada pelo rebote da lona.
+	vec3 wash = mix(vec3(.16,.44,.95),vec3(.83,.37,.18),smoothstep(.64,.98,sector));
+	ambient += wash * house * (.066 + .132*fall + .045*wave);
+	tint += COLOR.rgb * wash * (.15 + .27*pool) * house;
 	blur = 1. + (.43 + 1.65 * tele) * smoothstep(22.,57.,distance(seat, CAMERA_POSITION_WORLD));
 	if (star.w > 0.) tint += COLOR.rgb * star_tint * exp(-pow(distance(seat.xz, star.xz) / star.w, 2.));
 	lit = up;

@@ -9,6 +9,9 @@ const FIGHT_SPEEDS: Array[float] = [1.0, 14.0, 40.0]
 const FIGHT_MOTION: Array[float] = [0.82, 1.4, 2.4]
 const FIGHT_SPEED_NAMES: Array[String] = ["Normal", "Rápida", "Muito rápida"]
 
+## Disponível antes dos autoloads, inclusive nas sondas de controle e câmera.
+static var desktop_build := OS.has_feature("cage_pc") or (OS.has_feature("editor") and "--pc" in OS.get_cmdline_user_args())
+
 static var sound: bool = true
 static var vibration: bool = true
 static var sfx_volume: int = 90

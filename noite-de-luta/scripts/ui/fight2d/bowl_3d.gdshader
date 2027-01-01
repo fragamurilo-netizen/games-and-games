@@ -12,6 +12,7 @@ uniform float gap = 0.;
 uniform float house = 1.;
 uniform vec3 light : source_color, color_conversion_disabled = vec3(.6, .72, 1.);
 uniform float soft = 1.;
+uniform float wash = 0.; // luz ambiente do evento
 uniform float pairs = 1.;
 const vec2 SHEET = vec2(24., 5.);
 uniform float boo = 0.; // quanto do público vaia agora
@@ -21,6 +22,7 @@ varying flat float row;
 varying flat float far;
 varying float sector;
 varying float pool;
+varying vec3 bounce;
 varying float haze;
 varying flat float tele;
 
@@ -41,6 +43,13 @@ void vertex() {
 	// Aberturas no banho de luz onde os refletores alcançam as fileiras.
 	float a = atan(at.z,at.x);
 	pool = .51 + .30 * cos(a * 9. - at.y * .033) + .19 * sin(a * 14. + .78);
+	// Fachos cruzados dos canhões no teto. O ângulo é o da cadeira,
+	// nunca o da tela. A conta é por vértice da fila, inclusive no GL.
+	float flank = .5 + .5*sin(a * 6. + at.y * .053);
+	float gap_light = smoothstep(.31,.95,cos(a * 11. - at.y * .10));
+	float cheer = (.14 + .23 * (1.-still)) * reaction.y;
+	bounce = mix(vec3(.13,.43,1.),vec3(1.,.42,.16),smoothstep(.86,.99,flank));
+	bounce *= wash * (.15 + .50*gap_light + .32*pool + cheer) * (1. - .48*far);
 }
 
 // Camisa cinza, preta ou branca ganha outra cor por pessoa. Pele e roupa já colorida ficam como estão.
@@ -104,6 +113,10 @@ void fragment() {
 	col = mix(air + vec3(.044,.048,.056), col + air * .82, .48 + .52 * edge);
 	col += (.019 + .064 * pool * pool) * vec3(.72,.82,1.);
 	col *= house * (1. - .19 * tele);
+	// Fio de luz nas cabeças. Escurecer entre as fileiras para evitar
+	// que as pessoas do fundo formem uma mancha plana.
+	float silhouette = (1. - smoothstep(.34,.94,c.a)) * smoothstep(.41,.76,UV.y);
+	col += bounce * (vec3(.102 + .08*silhouette) + pigment * .38);
 	// A jaula acesa é a maior fonte da casa: o lado virado para ela aparece, e cai com a distância.
 	float gone = max(0., length(at.xz) - 30.) / 46.;
 	float chest = smoothstep(.12, .62, UV.y);

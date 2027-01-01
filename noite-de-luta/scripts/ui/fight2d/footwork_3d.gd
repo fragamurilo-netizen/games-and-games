@@ -383,8 +383,10 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 		goal = pivot + spin * width * legs
 		_landing = goal if _phase == 0.0 else _landing.move_toward(goal, legs * dt * 1.7)
 	_phase = minf(1.0, _phase + dt / _duration)
-	var arc := sin(PI * _phase)
+	var arc := maxf(0.0, sin(PI * _phase))
 	var rise := clampf(float(STEP_RISE[0]) + float(STEP_RISE[1]) * from.distance_to(_landing) / legs, float(STEP_RISE[2]), float(STEP_RISE[3]))
+	# A freada fina do pé é aplicada uma só vez, na malha (Biomech.Foot).
+	# A curva da captura continua levando a velocidade para a queda.
 	var toe := from.lerp(_landing, smoothstep(0.0, 1.0, _phase))
 	# O pé sai da lona de uma vez e pousa de uma vez: com a curva achatada nas pontas ele passava metade do passo rente a ela.
 	toe.y += legs * rise * pow(arc, 1.3) * (STEP_GATHER if _gather < 0 else 1.0)

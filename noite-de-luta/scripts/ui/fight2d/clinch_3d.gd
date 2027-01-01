@@ -357,6 +357,13 @@ func _wrestle(brain: FightStage2D, act: Dictionary, type: String, p: float, t: f
 	if _u < 1.0 and _from[0] != null:
 		for i in 2:
 			bodies[i] = (_from[i] as Stance).toward(aim[i], _u, _build[i].u)
+		if _name == "colar" and brain._grip == "grade" and not brain.ring and bool(brain.st.get("cage", false)):
+			# Na ida à grade, a mão que sobe à nuca contorna a frente
+			# do ombro antes de fechar o colar. As duas pegadas ficam iguais.
+			var hand := 1 if _flip else 0
+			var lead: Stance = bodies[_top]
+			var arc := sin(PI * _u)
+			lead.hand[hand] -= Basis(Vector3.UP, _yaw).x * (0.28 * _build[_top].u * arc * arc)
 	_now = [bodies[0], bodies[1]]
 	_hugs(sheet, bodies, dt)
 	if not blow.is_empty():

@@ -41,6 +41,8 @@ jobs:
         run: |
           bash tools/ci_run.sh controle res://tools/direct_engine_test.gd
           bash tools/ci_run.sh angulos-luta res://tools/angulos_luta_probe.gd
+          bash tools/ci_run.sh passos-palco res://tools/passos_palco_probe.gd
+          bash tools/ci_run.sh fluidez-3d res://tools/fluidez_3d_probe.gd
           bash tools/ci_run.sh solo-grade res://tools/solo_grade_probe.gd
           bash tools/ci_run.sh cabeca-braco res://tools/cabeca_braco_probe.gd
           bash tools/ci_run.sh gancho-corpo res://tools/corpos_probe.gd -- --so=golpes --golpe=gancho:body

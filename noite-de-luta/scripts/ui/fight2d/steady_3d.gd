@@ -79,6 +79,12 @@ const BALANCE_S := 0.75
 const BALANCE_HIT := 0.26
 ## Inércia do peito na guarda, em segundos.
 const CHEST_S := 0.045
+## Ao girar, a cintura começa antes do tórax. O punho e o cotovelo
+## terminam a volta em tempos próprios, medidos em segundos.
+const HIP_S := 0.033
+const GUARD_S := 0.050
+const ELBOW_S := 0.042
+const LOAD_S := 0.065
 ## Altura em que o joelho e o cotovelo descansam na lona, em cabeças.
 const REST := 0.27
 ## O pé pode virar até aqui em relação à frente da canela e, em pé, à frente da bacia (graus).
@@ -369,8 +375,18 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 		else:
 			turned = true
 	var upright := out[HIP].y > 2.2 * u and out[HIP].direction_to(out[NECK]).y > 0.55
-	if Biomech.on and not turned and upright and not held and (motion == null or maxf(motion.windup, maxf(motion.travel, maxf(motion.contact, motion.recoil))) < 0.02):
-		# O tronco tem inércia: na guarda ele não acompanha cada tranco da gravação.
+	var free := Biomech.on and upright and not held and not rig.ko and rig.plant and not turned and not swapped and spin == 0.0 and not bool(f.get("locked", false))
+	var calm := 0.0
+	if free:
+		calm = 1.0 - smoothstep(0.0, 0.35, float(rig.wince))
+		if motion != null:
+			calm *= 1.0 - maxf(motion.exchange, maxf(motion.through, motion.sprawl))
+		# Soltar o giro aos poucos antes do golpe evita o estalo no
+		# primeiro quadro de preparação. O pivô chega livre ao contato.
+		var release := 1.0 if motion == null else 1.0 - smoothstep(0.0, 0.64, maxf(motion.windup, motion.travel))
+		qp_s = qp_s.slerp(st.qp, calm * release * exp(-dt / HIP_S))
+		qc_s = qc_s.slerp(st.qc, calm * release * exp(-dt / CHEST_S))
+	elif Biomech.on and not turned and upright and not held and (motion == null or maxf(motion.windup, maxf(motion.travel, maxf(motion.contact, motion.recoil))) < 0.02):
 		qc_s = (st.qc as Quaternion).slerp(qc_s, 1.0 - exp(-dt / CHEST_S))
 	if upright:
 		# A coluna torce até certo ponto: o que passa, a bacia acompanha e o peito devolve.
@@ -416,11 +432,30 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 	var kept_soles := soles.duplicate()
 	var pins: Array = []
 	var lean: Vector3 = st.get("lean", Vector3.ZERO) if not fresh else Vector3.ZERO
+	var load := Vector3.ZERO
+	var carried := Vector3.ZERO
+	var speed := Vector3.ZERO
 	if Biomech.on:
 		pins = _ground(f, st, fresh or turned or swapped, raw, out, soles, qp_s, pelvis, to_world, rig, motion, u, dt)
 		var dizzy := maxf(float(rig.wince), 1.0 if rig.ko else 0.0)
 		lean = _balance(lean, raw, out, pins, upright and not held, 1.0 - dizzy, motion, u, dt)
 		var shift := lean * (1.0 - sent)
+		if free:
+			load = _support(st.get("load", Vector3.ZERO), pins, out, dt, u)
+			shift += load * calm * (1.0 - sent)
+			# Na troca de apoio, a flexão das pernas amortece a mudança de
+			# velocidade. A carga conserva parte do impulso da passada,
+			# com um atraso máximo de pouco mais de 2 cm.
+			carried = out[HIP] + shift
+			if st.has("carried"):
+				var last: Vector3 = st.carried
+				var wanted := (carried - last) / dt
+				var momentum: Vector3 = st.speed
+				var spring := (momentum * 0.28 - wanted) * dt * exp(-dt / 0.038)
+				spring = spring.limit_length(0.105 * u) * calm * (1.0 - sent)
+				carried += spring
+				shift += spring
+				speed = (carried - last) / dt
 		out[HIP] += shift
 		out[NECK] += shift
 		out[HEAD] += shift
@@ -469,6 +504,8 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 	var heels: Array[float] = [0.0, 0.0]
 	var had_heels: Array = st.get("heels", [0.0, 0.0]) if not fresh else []
 	var pulls: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+	var hands: Array[Vector3] = []
+	var before_hands: Array = st.get("hands", []) if free else []
 	for s in 2:
 		var side := "n" if rig.dir * (1.0 if s == 0 else -1.0) > 0.0 else "f"
 		var striking := hitting and motion.strike_side == side
@@ -479,6 +516,16 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 		var upper := rig.upper_arm * rig.reach_k * u
 		var fore := rig.forearm * rig.reach_k * u
 		var had_pole: Vector3 = had_poles[s] if had_poles.size() == 4 and not turned else Vector3.ZERO
+		# Inércia em relação à nuca. Uma passada transporta a guarda
+		# inteira, mas a luva não salta ao trocar a captura pelo gesto.
+		var guard := calm
+		if motion != null:
+			guard *= 1.0 - maxf(motion.block, motion.check_lift)
+			if motion.strike_side == side:
+				guard *= 1.0 - smoothstep(0.08, 0.68, motion.travel)
+		if guard > 0.0 and before_hands.size() == 2:
+			var behind := out[NECK] + Vector3(before_hands[s]) - out[WR + s]
+			out[WR + s] += behind.limit_length(0.65 * u) * guard * exp(-dt / GUARD_S)
 		var aim := Vector3.ZERO
 		if Biomech.on and not bool(f.get("locked", false)):
 			# O ombro e o cotovelo só vão até onde a junta deixa. A mão fica no alvo.
@@ -497,16 +544,23 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 				out[WR + s] += pulls[s]
 				line = out[SH + s].direction_to(out[WR + s])
 				way = drawn.slide(line).normalized()
+				var unfiltered := way
+				if guard > 0.0 and had_pole != Vector3.ZERO:
+					var prior := had_pole.slide(line)
+					if prior.length() > 0.15 and prior.normalized().dot(way) > -0.85:
+						way = way.slerp(prior.normalized(), guard * exp(-dt / ELBOW_S)).normalized()
 				aim = Biomech.elbow(inv, out[SH + s], out[WR + s], way, upper, fore, out_side, had_pole, mat)
 				if aim != way and motion != null and motion.strike_side == side:
 					# O caminho do golpe já foi resolvido até o alvo: mexer no cotovelo aqui tiraria o punho dele.
 					aim = way.slerp(aim, 1.0 - sent) if way.dot(aim) > -0.98 else (way if sent > 0.5 else aim)
-				if aim.is_equal_approx(way):
+				if aim.is_equal_approx(unfiltered):
 					aim = Vector3.ZERO
 		var arm := _limb(raw[SH + s], raw[EL + s], raw[WR + s], out[SH + s], out[WR + s], upper, fore,
 			lerpf(ARM_STRETCH, REACH, smoothstep(0.12, 1.0, touch)) if striking and motion.part == "a" else ARM_STRETCH, had_pole, Vector3.ZERO, dt, u, true, aim)
 		out[EL + s] = arm[0]
 		out[WR + s] = arm[1]
+		if free:
+			hands.append(out[WR + s] - out[NECK])
 		poles[s] = arm[2]
 		# --- Perna.
 		var foot := soles[s]
@@ -619,6 +673,11 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 		angle = 0.0
 		spin = 0.0
 	f.steady = {"tick": tick, "raw": raw, "pace": pace, "off": off, "qp": qp_keep, "hips": hips, "qc": qc_s, "poles": poles, "feet": feet, "heels": heels, "dir": rig.dir, "spin": spin, "spin_t": spin_t, "pins": pins, "soles": kept_soles, "flips": flips, "lean": lean, "pulls": pulls}
+	f.steady.hands = hands
+	f.steady.load = load
+	if free:
+		f.steady.carried = carried
+		f.steady.speed = speed
 	var moved := angle != 0.0 or qp_s.angle_to(qp) > 0.002 or qc_s.angle_to(qc) > 0.002
 	if not moved:
 		for n in LooseBody.COUNT:
@@ -803,6 +862,22 @@ static func _narrow(goals: Array[Vector3], pins: Array, down: Array[bool], tight
 const BASE_MOST := [0.80, 0.94]
 const BASE_SLACK := 0.06
 const PULL_S := 0.07
+
+
+## Quando uma perna sai da lona, o quadril viaja na direção do apoio
+## restante. Flexionar o joelho carregado evita suspender o corpo inteiro.
+static func _support(was: Vector3, pins: Array, out: PackedVector3Array, dt: float, u: float) -> Vector3:
+	var aim := Vector3.ZERO
+	for s in 2:
+		var foot: Biomech.Foot = pins[s]
+		var other: Biomech.Foot = pins[1 - s]
+		if foot.mode != Biomech.Foot.HELD or other.mode == Biomech.Foot.HELD:
+			continue
+		var rise := smoothstep(0.01, 0.23, other.at.y / u)
+		var support := foot.at.lerp(out[AN + s], 0.55)
+		var over := (support - out[HIP]).slide(Vector3.UP).limit_length(1.6 * u)
+		aim = (over * 0.083 + Vector3.DOWN * 0.052 * u) * rise
+	return was.lerp(aim, 1.0 - exp(-dt / LOAD_S))
 
 
 ## Quanto a bacia anda para o peso cair entre os pés. Entra e sai devagar: é o corpo se ajeitando, não um puxão.
