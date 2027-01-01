@@ -116,6 +116,8 @@ func refresh() -> void:
 		refresh())
 	quick.add_child(more)
 	quick.add_child(ScaleKit.entry(w,b,refresh))
+	if SemanaKit.tem(w, b):
+		quick.add_child(SemanaKit.entry(w, b, refresh))
 	c.add_child(UIKit.card_panel(quick))
 	c.add_child(ReadKit.duel(w, me, opp, b))
 	_foot(w, b)

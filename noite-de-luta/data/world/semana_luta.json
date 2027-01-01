@@ -1,0 +1,358 @@
+{
+	"_doc": "Semana da luta (SemanaLuta): o nome de cada opção e as frases do que o atleta fez. {a} é quem age, {b} é o adversário, {o|a} concorda com quem age e [o|a] com o adversário.",
+	"passos": {
+		"anuncio": "Anúncio da luta",
+		"redes": "Redes sociais",
+		"bastidores": "Bastidores",
+		"treino_aberto": "Treino aberto",
+		"coletiva": "Coletiva",
+		"pesagem": "Pesagem",
+		"encarada": "Encarada"
+	},
+	"anuncio": {
+		"agradecer": {
+			"n": "Agradecer a chance",
+			"t": [
+				"{a} agradece a chance e diz que {b} é a luta certa na hora certa.",
+				"“Luta assinada. Obrigad{o|a} a quem fez acontecer.” {a} volta para o treino no mesmo dia.",
+				"{a} divulga a luta com respeito: “{b} merece o meu melhor.”",
+				"{a} posta uma foto antiga da primeira academia e escreve: olha onde a gente chegou.",
+				"{a} agradece a equipe antes de falar da luta.",
+				"{a} diz que pediu {b} porque quer saber onde está.",
+				"{a} divulga a luta com uma foto da família e pouca conversa."
+			]
+		},
+		"cartaz": {
+			"n": "Vender o cartaz",
+			"t": [
+				"{a} posta o cartaz e manda a torcida guardar a data.",
+				"O cartaz de {a} contra {b} sai, e a seção de comentários já escolheu um lado.",
+				"{a} sorteia dois ingressos entre quem compartilhar o cartaz.",
+				"{a} troca a foto de perfil pelo cartaz e marca a cidade inteira.",
+				"{a} espalha o cartaz pelos muros do bairro e filma tudo.",
+				"{a} promete camisa autografada para quem acertar o round.",
+				"{a} abre uma lista de torcedores para viajar junto.",
+				"{a} lê o cartaz em voz alta, como locutor, e a torcida pede bis."
+			]
+		},
+		"provocar": {
+			"n": "Cutucar o rival",
+			"t": [
+				"{a} posta o cartaz com o rosto de {b} riscado de caneta.",
+				"“Assinei antes de lerem o nome inteiro.” {a} abre a luta cutucando {b}.",
+				"{a} pergunta nas redes se alguém conhece {b}.",
+				"“Me ofereceram {b} e eu conferi se era pegadinha.” A frase de {a} corre o dia todo.",
+				"{a} assina o contrato ao vivo e pergunta se {b} também vai ler as letras miúdas.",
+				"{a} posta o próprio cinturão de treino e escreve: {b}, tira foto agora.",
+				"“Podia ser amanhã.” {a} reclama da data e diz que {b} vai querer adiar.",
+				"{a} publica uma contagem regressiva com a foto de {b} dormindo no avião."
+			]
+		},
+		"silencio": {
+			"n": "Não falar nada",
+			"t": [
+				"A luta sai no site e {a} não posta nada. O técnico confirma que o camp já começou.",
+				"{a} assina, fecha o celular e vai treinar.",
+				"Pergunta sobre {b}? {a} responde com um joinha e entra na academia."
+			]
+		}
+	},
+	"redes": {
+		"treino": {
+			"n": "Mostrar o treino",
+			"t": [
+				"{a} publica dois minutos de saco de pancada, sem legenda.",
+				"{a} mostra o sparring da semana e borra o rosto do parceiro.",
+				"Vídeo de {a} na grade às seis da manhã passa de mão em mão.",
+				"{a} posta a planilha do camp com metade das linhas tapada.",
+				"{a} mostra o cronômetro: cinco rounds, um minuto de descanso.",
+				"{a} posta a mão enfaixada e uma palavra: hoje.",
+				"{a} publica o treino de queda e a academia inteira curte.",
+				"O treinador de {a} posta um vídeo por engano e apaga. Tarde demais."
+			]
+		},
+		"fas": {
+			"n": "Responder a torcida",
+			"t": [
+				"{a} passa uma hora respondendo perguntas da torcida.",
+				"{a} põe a música de entrada em votação.",
+				"{a} grava um recado para uma turma de crianças que treina na cidade da luta.",
+				"{a} reconhece um fã nos comentários e manda uma luva autografada.",
+				"{a} lê as mensagens da torcida e chora com uma delas.",
+				"{a} faz uma transmissão do carro e fica quarenta minutos conversando.",
+				"{a} responde em três línguas.",
+				"{a} manda vídeo para uma escola que pintou um mural com o rosto del{e|a}."
+			]
+		},
+		"humor": {
+			"n": "Fazer graça",
+			"t": [
+				"{a} dubla uma entrevista de {b} e o vídeo se espalha.",
+				"{a} aparece de peruca igual ao cabelo de {b}.",
+				"{a} manda entregar um bolo na academia de {b}.",
+				"{a} lê em voz alta os comentários dos fãs de {b}, com voz de novela.",
+				"{a} faz a lista de compras para a academia de {b}: gelo, gelo e mais gelo.",
+				"{a} publica um horóscopo para {b}.",
+				"{a} posta uma entrevista com o próprio cachorro sobre {b}.",
+				"{a} entra numa transmissão de {b} com nome falso e é descobert{o|a}."
+			]
+		},
+		"provocar": {
+			"n": "Provocar",
+			"t": [
+				"“{b} treina para não apanhar. Eu treino para bater.” A frase de {a} vira manchete.",
+				"{a} posta um vídeo dos piores momentos de {b} e escreve: estudei.",
+				"{a} marca {b} e pergunta se o contrato já chegou.",
+				"“Duas semanas. Aproveita.” {a} manda o recado e marca {b}.",
+				"{a} responde a um fã: “{b}? Já marquei a volta do voo para o mesmo dia.”",
+				"{a} publica a agenda da semana: segunda treino, terça treino, sábado {b}.",
+				"{a} desafia {b} a apostar o bônus da noite.",
+				"{a} posta um print de conversa antiga com {b} e a internet toma partido.",
+				"{a} comenta em todas as fotos de {b}.",
+				"{a} diz que {b} trocou de sparring porque o antigo batia forte demais."
+			]
+		},
+		"silencio": {
+			"n": "Sumir das redes",
+			"t": [
+				"{a} não aparece nas redes esta semana.",
+				"O perfil de {a} fica parado. Na academia, dizem que é bom sinal.",
+				"{a} entrega o celular ao técnico até a luta."
+			]
+		}
+	},
+	"bastidores": {
+		"trabalho": {
+			"n": "Mostrar o trabalho",
+			"t": [
+				"As câmeras acompanham {a} em três treinos no mesmo dia. Sem música, só barulho de luva.",
+				"{a} deixa filmar a revisão de vídeo e para a imagem cada vez que {b} baixa a mão.",
+				"A equipe de filmagem sai cansada de tanto correr atrás de {a}."
+			]
+		},
+		"casa": {
+			"n": "Abrir a casa",
+			"t": [
+				"{a} abre a casa para as câmeras e a família rouba a cena.",
+				"{a} leva as câmeras à primeira academia onde treinou.",
+				"{a} cozinha para a equipe de filmagem e conta como foi a pior derrota.",
+				"{a} mostra o quarto onde dormia quando ainda pagava a mensalidade com faxina.",
+				"A mãe de {a} diz para a câmera que não assiste às lutas.",
+				"{a} mostra a coleção de luvas e conta a história de cada uma."
+			]
+		},
+		"cena": {
+			"n": "Criar uma cena",
+			"t": [
+				"{a} arrebenta um saco de pancada diante das câmeras. Ninguém sabe se foi ensaiado.",
+				"{a} treina com um boneco de {b} e o vídeo roda o mundo da luta.",
+				"{a} espalha fotos de {b} pelo tatame e pede para a câmera chegar perto.",
+				"{a} manda fazer um alvo com a cara de {b} e treina chute em cima dele.",
+				"{a} entra no treino com máscara de monstro. O vídeo passa de um milhão.",
+				"{a} para o sparring, olha para a câmera e fala só com {b}."
+			]
+		},
+		"fechar": {
+			"n": "Fechar a porta",
+			"t": [
+				"{a} fecha a porta da academia para as câmeras.",
+				"A equipe de {a} avisa: sem filmagem até a pesagem.",
+				"{a} dá dez minutos para as câmeras e volta ao treino."
+			]
+		}
+	},
+	"treino_aberto": {
+		"show": {
+			"n": "Dar show",
+			"t": [
+				"{a} solta joelhada voadora e chute giratório no treino aberto. A praça enche.",
+				"{a} termina o treino aberto com um mortal e pede barulho.",
+				"{a} acelera na manopla até o treinador pedir para parar.",
+				"{a} quebra a manopla do treinador e a torcida guarda o pedaço.",
+				"{a} faz sombra em cima do banco da praça.",
+				"{a} derruba o parceiro três vezes seguidas e pede mais um."
+			]
+		},
+		"torcida": {
+			"n": "Chamar a torcida",
+			"t": [
+				"{a} chama um menino da plateia para segurar a manopla.",
+				"{a} troca a manopla por fotos e só sai quando acaba a fila.",
+				"{a} puxa o coro com a torcida e treina no ritmo do grito.",
+				"{a} deixa um senhor de oitenta anos segurar o saco de pancada.",
+				"{a} ensina um golpe para a plateia e todo mundo repete.",
+				"{a} joga as luvas do treino para a torcida."
+			]
+		},
+		"serio": {
+			"n": "Treinar sério",
+			"t": [
+				"{a} faz seis minutos de manopla, agradece e vai embora.",
+				"Treino curto de {a}: respiração em ordem e poucas palavras.",
+				"{a} repete a mesma combinação trinta vezes e sai sem dar entrevista."
+			]
+		},
+		"esconder": {
+			"n": "Esconder o plano",
+			"t": [
+				"{a} só pula corda no treino aberto. O técnico diz que o resto é segredo.",
+				"{a} treina com a base trocada o tempo todo. A equipe de {b} anota tudo.",
+				"{a} faz dez minutos de chute, e quem acompanha o camp garante que o plano é outro."
+			]
+		}
+	},
+	"coletiva": {
+		"respeito": {
+			"n": "Respeitar",
+			"t": [
+				"Na coletiva, {a} fala bem de {b} e encerra com um aperto de mão.",
+				"{a} responde tudo com calma e só levanta a voz para agradecer a equipe.",
+				"“Não tenho inimigo aqui.” {a} sai da coletiva do jeito que entrou.",
+				"{a} elogia o último adversário de {b} e diz que aprendeu vendo a luta.",
+				"{a} responde a uma provocação da plateia com um sorriso e muda de assunto.",
+				"{a} diz que a conversa boa é a que começa quando a porta fecha."
+			]
+		},
+		"provocar": {
+			"n": "Provocar",
+			"t": [
+				"{a} interrompe {b} três vezes na coletiva e a plateia pede mais.",
+				"“{b} treinou para quinze minutos. Não vai precisar de cinco.” {a} fala e a plateia vem junto.",
+				"{a} vira a placa com o nome de {b} para baixo e ri.",
+				"{a} levanta, vai até a cadeira de {b} e senta nela.",
+				"“{b} veio pelo dinheiro. Eu vim pelo resto.” {a} arranca aplauso.",
+				"{a} responde às perguntas feitas para {b}.",
+				"{a} leva um despertador para {b} e coloca para tocar."
+			]
+		},
+		"prometer": {
+			"n": "Prometer o fim",
+			"t": [
+				"{a} promete acabar antes da decisão e escreve o round num papel.",
+				"“Não vai para os juízes.” {a} repete a frase até virar manchete.",
+				"{a} avisa a comissão na coletiva: pode guardar as papeletas.",
+				"“Primeiro round.” {a} não muda a resposta nem quando o assunto é outro.",
+				"{a} diz que já reservou o restaurante para cedo.",
+				"{a} promete bônus da noite e convida a plateia a cobrar."
+			]
+		}
+	},
+	"pesagem": {
+		"serio": {
+			"n": "Bater o peso e sair",
+			"t": [
+				"{a} sobe, bate o peso e desce.",
+				"{a} fecha os olhos na balança, ouve o número e respira.",
+				"{a} bate o peso, bebe água e não olha para os lados."
+			]
+		},
+		"torcida": {
+			"n": "Levantar a torcida",
+			"t": [
+				"{a} abre os braços na balança e a arena responde.",
+				"{a} beija a bandeira em cima da balança.",
+				"{a} pede barulho com as mãos e recebe."
+			]
+		},
+		"festa": {
+			"n": "Fazer festa",
+			"t": [
+				"{a} dança em cima da balança.",
+				"{a} sobe de óculos escuros e faz a plateia rir.",
+				"{a} come uma barra de chocolate antes mesmo de descer da balança.",
+				"{a} sobe na balança com a máscara de um lutador de luta livre.",
+				"{a} pede música e faz a balança tremer.",
+				"{a} entra na pesagem de roupão e sai sem ele."
+			]
+		},
+		"apontar": {
+			"n": "Chamar o rival",
+			"t": [
+				"{a} desce da balança apontando para {b}.",
+				"{a} procura {b} antes mesmo de ouvir o peso.",
+				"{a} mostra três dedos para {b}: é o round.",
+				"{a} sobe na balança de costas para a plateia e de frente para {b}.",
+				"{a} faz sinal de relógio para {b} em cima da balança.",
+				"{a} desce e para a um passo de {b}. O segurança já esperava."
+			]
+		}
+	},
+	"encarada": {
+		"frio": {
+			"n": "Encarar em silêncio",
+			"t": [
+				"{a} não pisca. São dez segundos de silêncio.",
+				"{a} olha nos olhos de {b} e não diz nada.",
+				"{a} para a um palmo de {b} e espera. Quem desvia primeiro é assunto até sábado.",
+				"Ninguém fala. {a} estala os dedos e vai embora.",
+				"{a} encara {b} com as mãos para trás.",
+				"{a} respira fundo, olha {b} e sai sem virar o rosto."
+			]
+		},
+		"cumprimentar": {
+			"n": "Cumprimentar",
+			"t": [
+				"{a} estende a mão e {b} aceita.",
+				"{a} e {b} se cumprimentam e a arena aplaude.",
+				"{a} diz boa sorte a {b} e fala sério.",
+				"{a} abraça {b} e a foto vira a capa da noite.",
+				"{a} e {b} trocam duas palavras e um aperto de mão firme.",
+				"{a} tira o boné para cumprimentar {b}."
+			]
+		},
+		"recusa": {
+			"n": "Mão no ar",
+			"t": [
+				"{a} estende a mão. {b} deixa no ar.",
+				"{a} oferece o cumprimento e {b} vira as costas.",
+				"{a} tenta o aperto de mão e {b} responde com um sorriso torto."
+			]
+		},
+		"falar": {
+			"n": "Falar na cara",
+			"t": [
+				"{a} fala sem parar a um palmo do rosto de {b}.",
+				"{a} conta nos dedos os rounds que {b} vai durar.",
+				"{a} pergunta se {b} dormiu bem. A resposta não dá para publicar.",
+				"{a} cochicha alguma coisa e {b} balança a cabeça.",
+				"{a} repete a mesma frase três vezes no ouvido de {b}.",
+				"{a} aponta para o cinturão da organização e depois para o próprio peito.",
+				"{a} discute com {b}, com o técnico de {b} e com o irmão de {b}."
+			]
+		},
+		"sorrir": {
+			"n": "Sorrir",
+			"t": [
+				"{a} sorri o tempo todo. {b} não acha graça.",
+				"{a} manda um beijo para {b} na encarada.",
+				"{a} boceja na encarada e a plateia cai na risada.",
+				"{a} tira os óculos escuros, olha {b} de cima a baixo e ri.",
+				"{a} oferece um chiclete a {b}.",
+				"{a} pisca para {b} e sai acenando para a torcida."
+			]
+		},
+		"testa": {
+			"n": "Colar a testa",
+			"t": [
+				"{a} cola a testa na de {b} e o segurança entra no meio.",
+				"{a} avança um passo a mais e as testas se encontram.",
+				"{a} encosta a testa em {b} e ninguém recua.",
+				"{a} e {b} colam as testas e o dirigente precisa usar os dois braços.",
+				"{a} invade o espaço de {b} e a arena levanta.",
+				"Nariz com nariz. {a} só sai quando o segurança puxa."
+			]
+		},
+		"briga": {
+			"n": "Confusão",
+			"t": [
+				"Confusão na encarada! {a} empurra {b} e as duas equipes sobem no palco.",
+				"{a} dá um tapa na mão de {b} e a encarada vira empurra-empurra.",
+				"{a} joga o boné em {b} e os seguranças levam dois minutos para separar.",
+				"{a} segura o pulso de {b} e o palco vira um empurra-empurra de vinte pessoas.",
+				"{a} chuta a garrafa de água de {b} e as equipes se encontram no meio.",
+				"{a} dá um tranco no peito de {b}. A comissão avisa que vai multar.",
+				"{a} e {b} precisam ser levados por portas diferentes."
+			]
+		}
+	}
+}

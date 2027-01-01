@@ -43,6 +43,7 @@ jobs:
           bash tools/ci_run.sh resposta-jogo res://tools/resposta_jogo_probe.gd
           bash tools/ci_run.sh rival-adaptacao res://tools/rival_adaptacao_probe.gd
           bash tools/ci_run.sh contato-real res://tools/contato_real_probe.gd
+          bash tools/ci_run.sh golpe-no-ar res://tools/golpe_no_ar_probe.gd
           bash tools/ci_run.sh grappling-real res://tools/grappling_real_probe.gd
           bash tools/ci_run.sh angulos-luta res://tools/angulos_luta_probe.gd
           bash tools/ci_run.sh passos-palco res://tools/passos_palco_probe.gd
