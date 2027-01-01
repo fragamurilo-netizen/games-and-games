@@ -985,11 +985,33 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 	_solid.choke = Vector2i(_top, 0 if _mirror() > 0.0 else 1) if _key == "mata_leao" else Vector2i(-1, -1)
 	_solid.grab = 1 - _top if ride or _key == "mata_leao" else -1
 	_solid.part(shown, PackedFloat32Array([_build[0].u, _build[1].u]), gaze, spine, [(bodies[0] as Stance).kneel, (bodies[1] as Stance).kneel], dt, Vector2i(_quick.x, _quick.y % 2))
+	if not _lift.is_empty() and type == "queda":
+		_brace_landing(bodies[_top], p)
 	if ride or _key == "mata_leao":
 		_hold_hooks(smoothstep(0.74, 1.0, _u))
 	_shoulders(dt)
 	if not brain.ring:
 		_fit_panels(brain.bounds+0.50,24 if brain._circle else brain.cage_sides)
+
+
+## A separação dos quadris pode tirar da lona os dois joelhos de
+## quem concluiu a queda. Repor o apoio após o choque, preservando os
+## comprimentos da coxa, canela e pé e a abertura lateral do encaixe.
+func _brace_landing(pose: Stance, p: float) -> void:
+	var load := smoothstep(0.60, 0.695, p) * (1.0 - smoothstep(0.77, 0.955, p))
+	if load <= 0.0:
+		return
+	var pts: PackedVector3Array = shown[_top]
+	var m := _build[_top]
+	for s in 2:
+		var contact := load * pose.kneel[s]
+		var knee := pts[KN+s]
+		if contact < 0.01 or knee.y <= m.kneecap:
+			continue
+		var at := lerpf(knee.y, m.kneecap, contact)
+		pts[KN+s] = _on_mat(pts[HP+s], knee, m.leg[0], at)
+		pts[AN+s] = _on_mat(pts[KN+s], pts[AN+s], m.leg[1], pts[AN+s].y)
+		pts[TO+s] = _on_mat(pts[AN+s], pts[TO+s], 0.55 * m.u, pts[TO+s].y)
 
 
 ## Quanto cada cotovelo já girou em volta da linha do ombro ao punho para a junta caber, em radianos.

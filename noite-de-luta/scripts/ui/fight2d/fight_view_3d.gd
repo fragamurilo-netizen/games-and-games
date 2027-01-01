@@ -1239,6 +1239,7 @@ const Mat := preload("res://scripts/ui/fight2d/mat_3d.gd")
 const WRIST_CURL := 0.95
 const Clinch := preload("res://scripts/ui/fight2d/clinch_3d.gd")
 const Kick := preload("res://scripts/ui/fight2d/kick_layer_3d.gd")
+const VictoryCast := preload("res://scripts/ui/fight2d/victory_cast_3d.gd")
 const Steady := preload("res://scripts/ui/fight2d/steady_3d.gd")
 var _inertia := HitInertia.new()
 ## Quanto do tranco do tronco (`HitInertia.trunk.z`) vira inclinação do corpo inteiro em torno do quadril.
@@ -1306,7 +1307,7 @@ func _contact_light(paired: bool) -> void:
 		var fig: Dictionary = _figs[i]
 		var body: Human3D = fig.body
 		var walls := _wall_normals(shapes[8*i+1]) if ready else Vector4.ZERO
-		for mat: ShaderMaterial in [fig.surface, body.cloth_mat]:
+		for mat: ShaderMaterial in [fig.surface, body.cloth_mat, null if brain.boxing else body.glove_mat]:
 			if mat == null:
 				continue
 			mat.set_shader_parameter("contact_light", ready)
@@ -1616,6 +1617,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		# A omoplata sobe e avança junto com a guarda.
 		var socket := _v(j[sd + "_sh"],s0.z)
 		s0 = s0.lerp(socket,0.39 * (1.0 - held))
+		if motion != null and not pair.get("grapple",false):
+			s0 = StrikeContact.shoulder_slide(r,motion,sd.left(1),s0,head)
 		if not walk.is_empty():
 			socket += walk.shift
 			s0 = neck + bc * body.shoulder_offset(s, Uh)
@@ -3088,6 +3091,7 @@ func _stage_cast() -> void:
 	var mounted := live and _figs.size() == 2 and brain.on_top_of_out()
 	if (paired or mounted) and apart and not staged:
 		_part_bodies(mounted)
+	VictoryCast.play(self)
 	_frame_supports()
 	_contact_light(paired)
 	if not live:
@@ -3132,6 +3136,9 @@ func _stage_cast() -> void:
 		_subjects = [_figs[0], _ref_fig, _figs[1]]
 	if brain._ann >= 3.33 and brain._ann < 6.3 and brain._winner in [0,1] and brain._ended:
 		_scene = "vitoria"
+		_subjects = [_figs[brain._winner]]
+	if VictoryCast.active(brain):
+		_scene = "assinatura"
 		_subjects = [_figs[brain._winner]]
 	if live and brain._ref_rushes() and brain._method != "FIN" and not AppSettings.reduce_motion:
 		# A parada cabe inteira no quadro, com o árbitro. Depois a transmissão corta para quem venceu.
@@ -3240,6 +3247,7 @@ func _steady_bodies(corner: bool) -> void:
 	for i in _figs.size():
 		var f: Dictionary = _figs[i]
 		f.locked = locked
+		f.tie_feet = _tie.weight > 0.97 and _tie._shot.is_empty()
 		if bool(f.walking) or bool(f.get("staged", false)) or not (f.root as Node3D).visible:
 			f.erase("steady")
 			f.erase("shown")
@@ -4008,6 +4016,11 @@ func _direct(delta: float) -> void:
 		_opening = 0.0 if AppSettings.reduce_motion or brain.direct_side() >= 0 else 1.0
 	_last_scene = _scene
 	_snap = false
+	if _scene == "assinatura":
+		_shot_age = 0. if cut else _shot_age+delta
+		_live_distance = 0.
+		VictoryCast.lens(self,delta,cut)
+		return
 	if _scene == "entrada":
 		var star: Dictionary = _subjects[0]
 		var flag: WalkoutFlag = _flags.get(_walk_last)

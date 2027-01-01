@@ -15,6 +15,15 @@ float contact_visibility(vec3 pos, vec3 n) {
 		int k = j % 4;
 		int i = hands_only ? (j / 4) * 8 + (k < 2 ? k : (k == 2 ? 3 : 6)) : j;
 		vec3 delta = blockers[i].xyz - pos;
+		// Uma cápsula do cotovelo ao punho fecha o vão de luz que
+		// aparecia ao prensar o pescoço ou cobrir o rosto. O centro
+		// da luva já leva a distância extra dos nós dos dedos.
+		int limb = i % 8;
+		if (!hands_only && (limb == 2 || limb == 5)) {
+			vec3 axis = blockers[i+1].xyz - blockers[i].xyz;
+			float slide = -dot(delta,axis) / max(dot(axis,axis),.0001);
+			delta += axis * clamp(slide,-.48,.55);
+		}
 		float inv_dist = inversesqrt(max(dot(delta,delta),.0001));
 		float extent = min(1., blockers[i].w * inv_dist);
 		// A luva acima da bochecha intercepta mais luz da treliça

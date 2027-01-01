@@ -66,9 +66,16 @@ func short_of_target(e: FightEngine, att: int, kind: String, zone := "") -> bool
 const CHECK := 0.34
 const RESET := 1.12
 const CHAIN := 0.52
+## A mão que saiu da guarda só volta depois do quadril. A outra
+## consegue mudar a altura sem esperar o recolhimento completo.
+const HEAD := ["direto", "gancho", "gancho_tras", "uppercut", "uppercut_frente", "jab", "overhand"]
+const BODY := ["direto_corpo", "jab_corpo_passo", "gancho_costela", "gancho_figado", "cruzado_corpo"]
+const LEVEL_TIME := 0.38
 var _history := [[], []]
 var _next := [{}, {}]
 var _until := [0.0, 0.0]
+var target := ["", ""]
+var _patterns := [{}, {}]
 var _low_read := 0.0
 var _checked := 0.0
 var _parried := 0.0
@@ -105,6 +112,12 @@ func break_series(side: int) -> void:
 ## Só o que foi executado entra na memória do rival. Uma defesa de canela
 ## abre espaço para variar em cima. O aparo de reta convida ao golpe curvo.
 func observe(e: FightEngine, i: int, kind: String, hit: bool) -> void:
+	var pair := _pair(e, i, kind)
+	if not pair.is_empty() and target[i] == e.STRIKES[kind].zone:
+		# Só grava a sequência executada. Mostrar a dica ou deixar
+		# um golpe na fila não entrega informação ao defensor.
+		var seen := _frequency(e, i, pair)
+		_patterns[i][pair] = Vector2(minf(3., seen + 1.), e.t)
 	if i == e.control_side:
 		_low_read = minf(2.4, _low_read + 0.81) if e.STRIKES[kind].zone == "legs" else _low_read * 0.45
 	elif e.direct_guard == "checar":
@@ -117,6 +130,13 @@ func observe(e: FightEngine, i: int, kind: String, hit: bool) -> void:
 
 func adjust(e: FightEngine, i: int, kind: String, zone: String) -> float:
 	var gain := 0.056 * e._support(i) if follow(e, i, kind) > 0.0 else 0.0
+	if zone == e.STRIKES[kind].zone:
+		var pair := _pair(e, i, kind)
+		if not pair.is_empty():
+			# O cotovelo alto libera a costela e vice-versa. Duas
+			# repetições próximas permitem esperar a segunda mão.
+			var exposed := 0.067 if _next[i][kind].covered else 0.027
+			gain += exposed * e._support(i) - 0.185 * _read(e, i, pair)
 	# No limite da extensão há menos tempo e área de contato.
 	gain -= 0.10 * (1.0 - smoothstep(0.0, 0.09, _margin(e, i, kind, zone)))
 	if i == e.control_side:
@@ -137,7 +157,7 @@ func reads_low(e: FightEngine, d: int) -> float:
 
 ## Exige que a série tenha chegado ao alvo ou à cobertura. A mão aparada,
 ## a canela checada ou o soco no vazio cortam a transferência para a próxima.
-func connect_strike(e: FightEngine, i: int, kind: String, hit: bool, recovery: float) -> void:
+func connect_strike(e: FightEngine, i: int, kind: String, hit: bool, recovery: float, zone := "") -> void:
 	if not hit and e._last_defense not in ["block", "cover"]:
 		break_series(i)
 		return
@@ -169,6 +189,45 @@ func connect_strike(e: FightEngine, i: int, kind: String, hit: bool, recovery: f
 			if not next.has(k) or priority > float(next[k].priority):
 				next[k] = {"priority":priority, "mask":int(combo.range_mask)}
 			break
+	if e.STRIKES[kind].skill != "maos" or history.size() > 2:
+		return
+	if zone.is_empty():
+		zone = e.STRIKES[kind].zone
+	var lead := kind in PadMoves.FRONT
+	for reply: String in (BODY if zone == "head" else HEAD):
+		if lead == (reply in PadMoves.FRONT):
+			continue
+		if not next.has(reply):
+			# Na média e na curta, a própria extensão decide se chega.
+			next[reply] = {"priority":0.62, "mask":6, "level_only":true}
+		next[reply].pair = kind + "/" + reply
+		next[reply].covered = not hit
+
+
+func _pair(e: FightEngine, i: int, kind: String) -> String:
+	if e.pos != "solto" or e.dist == 0 or _until[i] - e.t <= CHAIN - LEVEL_TIME:
+		return ""
+	if not _next[i].has(kind) or not e.POOL[e.dist].has(kind) or e.s[i].st < 0.23 or e.s[i].rock > 0.20:
+		return ""
+	return _next[i][kind].get("pair", "")
+
+
+func _frequency(e: FightEngine, i: int, pair: String) -> float:
+	var memory: Vector2 = _patterns[i].get(pair, Vector2.ZERO)
+	return memory.x * (1.0 - smoothstep(3.0, 10.0, e.t - memory.y))
+
+
+func _read(e: FightEngine, i: int, pair: String) -> float:
+	return smoothstep(1.0, 2.2, _frequency(e, i, pair)) * e._savvy(1 - i) * e._support(1 - i)
+
+
+func changing_level(e: FightEngine, i: int, kind: String) -> bool:
+	return not _pair(e, i, kind).is_empty()
+
+
+func anticipated(e: FightEngine, i: int, kind: String) -> bool:
+	var pair := _pair(e, i, kind)
+	return not pair.is_empty() and _read(e, i, pair) >= 0.40
 
 
 func follow(e: FightEngine, i: int, kind: String) -> float:
@@ -176,9 +235,31 @@ func follow(e: FightEngine, i: int, kind: String) -> float:
 		return 0.0
 	if e.s[i].st < 0.19 or e.s[i].rock > 0.20 or not e.POOL[e.dist].has(kind):
 		return 0.0
-	if not (int(_next[i][kind].mask) & (1 << e.dist)) or short_of_target(e, i, kind):
+	if short_of_target(e, i, kind):
 		return 0.0
+	if anticipated(e, i, kind):
+		return 0.0
+	# Um golpe que também existe numa sequência da escola pode caber
+	# na troca de altura mesmo fora da distância treinada naquela série.
+	if _next[i][kind].get("level_only", false) or not (int(_next[i][kind].mask) & (1 << e.dist)):
+		if not changing_level(e, i, kind):
+			return 0.0
+		return minf(1.0, (_until[i] - e.t - CHAIN + LEVEL_TIME) / LEVEL_TIME)
 	return minf(1.0, (_until[i] - e.t) / CHAIN)
+
+
+## O jab de encontro tem de sair depois que o ombro abre e antes
+## da extensão final. Sem espaço para esticar o braço não há corte.
+func can_stop(e: FightEngine, i: int, kind: String, incoming: String, left: float) -> bool:
+	if i != e.control_side or e.pos != "solto" or kind not in ["jab", "jab_encontro"]:
+		return false
+	if not e.STRIKES.has(incoming) or e.STRIKES[incoming].zone != "head" or not e.Pilot.Footwork.arc(incoming):
+		return false
+	if e.direct_range < 0.49 or e.direct_range > 1.56 or e.s[i].st < 0.25 or e.s[i].rock > 0.16:
+		return false
+	if e._support(i) < 0.70 or passed(e, i, kind) or short_of_target(e, i, kind):
+		return false
+	return left >= 0.11 and left <= 0.29
 
 
 func answer(e: FightEngine, i: int, roll: float) -> String:

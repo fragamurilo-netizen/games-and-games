@@ -6,7 +6,7 @@ extends RefCounted
 const FRACTIONS := ["bt", "ms", "tr", "wt", "bu", "hp", "ws", "cauliflower", "chest_hair", "gris"]
 const SIGNED := ["fm", "deviation", "sc", "sl", "portrait_turn", "portrait_roll", "portrait_pitch"]
 ## Ordem persistida no visual. O zero preserva o gesto da personalidade.
-const VICTORIES := ["Automática", "Subir na grade", "Ajoelhar", "Ao céu", "Salto", "Rugido", "No peito", "Ouvir a torcida"]
+const VICTORIES := ["Automática", "Subir na grade", "Ajoelhar", "Ao céu", "Salto", "Rugido", "No peito", "Ouvir a torcida", "Mortal para trás", "Chamar a torcida", "Agradecer ao córner"]
 const OPTIONS := {
 	"victory": VICTORIES,
 	"sh_panel":Wardrobe.PANELLING, "sh_edge":Wardrobe.PIPING, "sh_patch":Wardrobe.PATCH,

@@ -790,7 +790,7 @@ func direct_control_edge() -> float:
 func direct_state() -> Dictionary:
 	if _pilot == null:
 		return {}
-	return {"preparing": _pilot._preparing, "winds": _pilot._winds,
+	return {"preparing": _pilot._preparing, "winds": _pilot._winds, "weave": _pilot._step.weave(self),
 		"floor_turn": _pilot._step.floor_turn, "floor_a": _pilot._step.athlete[0], "floor_b": _pilot._step.athlete[1],
 		"velocity_a": _pilot._step.floor_speed[0], "velocity_b": _pilot._step.floor_speed[1],
 		"facing": _pilot._step.facing, "fence_gap": _pilot._step.fence_gap, "cut": _pilot._step.cut,
@@ -2945,6 +2945,8 @@ func _defense_for(d: int, kind: String, zone: String, roll: float) -> String:
 		if direct_guard == "esquiva" and zone == "head":
 			if _pilot._step.path == Pilot.Footwork.PULL:
 				return "lean"
+			if _pilot._step.path == Pilot.Footwork.WEAVE and Pilot.Footwork.arc(kind):
+				return "roll"
 			return "roll" if kind.begins_with("gancho") else "slip"
 	var early := _commitment if zone == _anticipated else 0.0
 	var mobility := clampf(0.5 + (_at(d, "movimentacao") - _at(d, "defesa")) / 75.0 - float(s[d]["effort"]) * 0.24, 0.1, 0.95)
@@ -3102,6 +3104,10 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 		zone = "head"
 	if zone_force != "":
 		zone = zone_force
+	# A IA pode mirar o corpo com um golpe que normalmente sai no rosto.
+	# A troca de nível deve partir do alvo real do primeiro contato.
+	if _pilot != null and pos == "solto":
+		_pilot._striking.target[att] = zone
 	# Leitura do defensor: o mesmo golpe, de novo e de novo, fica mais fácil de ver chegar.
 	var read: Dictionary = s[d]["seen"]
 	var seen_n := int(read.get(kind, 0))
@@ -3750,7 +3756,7 @@ func _takedown(i: int, from_clinch: bool, depth: int = 0, linked := false, force
 	if from_clinch:
 		p += tie_edge * (0.075 if i == tie_owner else -0.075)
 		if _pilot != null and depth == 0:
-			p += 0.12 * _pilot._grapple.bonus(self, i, "queda")
+			p += 0.12 * _pilot._grapple.bonus(self, i, forced if forced in ["trip", "corpo"] else "queda")
 			if _pilot._grapple.ready(self, o, "esgrima"):
 				p -= 0.12 * _support(o)
 		p += (0.11 if i == tie_owner else 0.015) + (_at(i, "clinch") - _at(o, "clinch")) / 300.0 + 0.05 * _tr(i, "throws")
@@ -4046,13 +4052,17 @@ func _enter_clinch(i: int) -> void:
 
 
 func _grip(i: int) -> String:
+	if _pilot != null and pos == "clinch" and _pilot._grapple.ready(self, _pilot._grapple.owner, "nuca"):
+		return "nuca"
 	if cage:
 		return "grade"
 	if tie_edge < -0.28:
 		return "braco"
 	if tie_edge > 0.36 and _skill(i, "emenda") > _at(i, "clinch"):
 		return "cintura"
-	if _tr(i, "plum") >= 0.6:
+	# No controle direto a especialidade ajuda a disputar a nuca.
+	# A pegada só aparece no palco depois de conquistada.
+	if _pilot == null and _tr(i, "plum") >= 0.6:
 		return "nuca"
 	if _tr(i, "throws") >= 0.5 or _tr(i, "ride") >= 0.5:
 		return "cintura"
@@ -4061,7 +4071,7 @@ func _grip(i: int) -> String:
 
 ## Soltar os braços não basta para voltar ao centro. Quem gira na grade
 ## precisa de apoio. Quem apenas empurra volta a trocar ali mesmo.
-func _break_tie(i: int, grip: String, margin: float) -> void:
+func _break_tie(i: int, grip: String, margin: float, turn := 0.0) -> void:
 	var pinned := cage and i != tie_owner
 	var pivot := pinned and margin > 0.38 and float(s[i].legs) < 0.65 and float(s[i].st) > 0.26
 	if pinned:
@@ -4074,6 +4084,8 @@ func _break_tie(i: int, grip: String, margin: float) -> void:
 		cage = false
 		space *= 0.56
 		lane = (0.56 if f[i].southpaw else -0.56) * (1.0 if i == 0 else -1.0)
+		if absf(turn) > 0.24:
+			lane = _edge(i, 0.56 * signf(turn))
 		angle_edge = 0.31 if i == 0 else -0.31
 	elif cage:
 		if adjustments.is_empty():
@@ -4085,7 +4097,10 @@ func _break_tie(i: int, grip: String, margin: float) -> void:
 			space = move_toward(space, 0.0, step * _support(i))
 			cage = absf(space) > 0.83
 	_spend(i, 0.008 if pivot else 0.004)
-	_beat("solta", i, {"exit": route, "grip": grip})
+	var release := {"exit": route, "grip": grip}
+	if absf(turn) > 0.24 and pivot:
+		release["tie_turn"] = turn
+	_beat("solta", i, release)
 	if narrate:
 		var desc := "{a} gira e sai da grade." if pivot else ("{a} desfaz a pegada, ainda perto da grade." if cage else "{a} abre espaço e sai do clinch.")
 		_log(i, "info", _say([desc], i))
@@ -4128,7 +4143,7 @@ func _clinch_contest() -> float:
 	return clampf(contest, 0.06, 0.65)
 
 
-func _switch_clinch(dom: int) -> void:
+func _switch_clinch(dom: int, inside := false, turn := 0.0) -> void:
 	tie_owner = dom
 	tie_edge = -0.35 * tie_edge
 	_body_contact(dom, 1.13)
@@ -4137,7 +4152,13 @@ func _switch_clinch(dom: int) -> void:
 		# A inversão troca as costas de lado. O giro tira a pressão
 		# máxima até o novo controlador conseguir firmar os pés.
 		space = -space if adjustments.is_empty() else _edge(dom, 0.84 + 0.35 * maxf(0.0, absf(space) - 0.84))
-	_beat("clinch", dom, {"switch": true})
+	var move := {"switch": true}
+	if inside:
+		move["inside"] = true
+	if absf(turn) > 0.24:
+		move["tie_turn"] = turn
+		lane = clampf(lane + _edge(dom, 0.34 * turn), -1.0, 1.0)
+	_beat("clinch", dom, move)
 	if narrate:
 		_log(dom, "info", "%s inverte na grade." % f[dom].short_name() if cage else "%s ganha a disputa de braços no clinch." % f[dom].short_name())
 
@@ -5404,6 +5425,11 @@ func _beat(type: String, side: int, data: Dictionary = {}) -> void:
 		if not data.has("grip"):
 			data["grip"] = _grip(tie_owner)
 		data["plum"] = data["grip"] == "nuca"
+		if data.plum and _pilot != null and _pilot._grapple.ready(self, _pilot._grapple.owner, "nuca"):
+			data["plum_side"] = _pilot._grapple.owner
+		if _pilot != null and type == "golpe":
+			if _pilot._grapple.ready(self, side, "esgrima") or _pilot._grapple.ready(self, side, "testa"):
+				data["inside"] = true
 	if pos == "chao":
 		var held := Holds.current(self)
 		if held != "":

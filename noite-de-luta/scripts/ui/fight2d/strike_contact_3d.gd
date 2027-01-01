@@ -285,6 +285,25 @@ static func punch(r: Rig2D, pair: Dictionary, side: String, chain: Array) -> voi
 		chain[2] = whole[1]
 
 
+## Deslizamento da escápula sobre as costelas, antes da solução
+## de braço. O ombro de ataque protege o queixo enquanto o punho
+## sai, o do lado oposto fecha o cotovelo contra as costelas.
+static func shoulder_slide(r: Rig2D, m: Motion, side: String, socket: Vector3, head: Vector3) -> Vector3:
+	if m.part != "a" or m.upright < 0.1 or m.punch_guard <= 0.0 or r.boxing:
+		return socket
+	var u := m.u
+	var send := float(m.strike_side == side)
+	var roll := m.punch_guard * (1.0 - m._blend) * m.upright
+	var aim := smoothstep(0.17,0.88,m.travel)
+	var high := clampf((head.y-socket.y)/u - 0.264,0.0,0.35)
+	var shrug := 0.149 if not m.hook else 0.115
+	# No upper o ombro afunda ao carregar e sobe junto com a mão.
+	var rise := (minf(high,shrug) * aim - (0.099 if m.rising else 0.035)*m.setup_arc) if send > 0.0 else 0.048*aim
+	var glide := (0.078*aim-0.041*m.setup_arc) if send > 0.0 else -0.051*aim
+	var fold := -0.040*aim*(1.0 if side=="n" else -1.0)
+	return socket + Vector3(r.dir*glide,rise,fold)*u*roll*(1.0-0.24*r.winded)
+
+
 ## Repor o comprimento real dos dois ossos após a mistura da captura
 ## com a guarda. A mão que não golpeia protege a face no arranque e
 ## relaxa junto com o ombro, sem interferir em bloqueios e aparadas.
@@ -308,6 +327,11 @@ static func fit_guard(r: Rig2D, m: Motion, side: String, root: Vector3, elbow: V
 		wrist = wrist.lerp(target,amount)
 		var tuck := Vector3.DOWN+flank*0.26 if front else Vector3.DOWN*1.19+flank*0.133-Vector3.RIGHT*r.dir*0.331
 		pole = pole.lerp(tuck,amount)
+	if m.weave_guard > 0.0:
+		var flank := Vector3.BACK if side=="n" else Vector3.FORWARD
+		var shell := head + u*(Vector3(r.dir*(0.506 if side==r.lead() else 0.309),-0.345,0.0)+flank*0.516)
+		wrist = wrist.lerp(shell,m.weave_guard*0.93)
+		pole = pole.lerp(Vector3.DOWN+flank*0.203,m.weave_guard*0.77)
 	var gate := m.brace if side != m.strike_side and m.block <= 0.0 else 0.0
 	if m._blend > 0.0:
 		var prior: Motion = m._prior
@@ -318,7 +342,11 @@ static func fit_guard(r: Rig2D, m: Motion, side: String, root: Vector3, elbow: V
 		var front := Vector3.RIGHT * r.dir
 		gate = minf(gate,1.0)
 		var cheek := head + u * (front * (0.57 if side == r.lead() else 0.36) + flank * 0.51 - Vector3.UP * (0.34 + 0.11 * r.winded))
-		wrist += (cheek - wrist).limit_length(0.49 * u) * gate
+		# Contra a mão aberta da guarda comprida o lado livre sai de
+		# mais longe. Recolher cedo antes de descobrir a têmpora.
+		var fold := m.punch_guard*(1.0-m._blend) if not r.boxing else 0.0
+		var room := 0.49 + 0.47*fold
+		wrist += (cheek - wrist).limit_length(room * u) * gate
 		pole = pole.lerp(Vector3.DOWN + flank * 0.23 - front * 0.21, 0.42 * gate)
 	if m.post>0.001 and side==r.lead() and m.part=="l":
 		var flank := Vector3.BACK if side=="n" else Vector3.FORWARD

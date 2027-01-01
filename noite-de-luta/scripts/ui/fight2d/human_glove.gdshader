@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 #include "cor_saida.gdshaderinc"
+#include "contact_light.gdshaderinc"
 // Luva de MMA: forro colado na mão, tira de velcro na cor do córner e almofadas de couro.
 // COLOR.a: 0 no forro, 1 na almofada. No forro, R marca o dorso, G o punho e B a palma. Na almofada,
 // R cai dentro das costuras e UV corre do indicador ao mínimo e do punho à ponta dos dedos.
@@ -24,6 +25,7 @@ void vertex() {
 		float cuff = smoothstep(-.07, .15, strap) * (1. - smoothstep(.31,.54,strap));
 		VERTEX += NORMAL * dm * (.020 * cuff - .018 * (1. - smoothstep(.0,.09,strap)));
 	}
+	visibility = contact_visibility((MODEL_MATRIX * vec4(VERTEX,1.)).xyz, normalize(MODEL_NORMAL_MATRIX * NORMAL));
 }
 
 float gh(vec3 p) { p = fract(p * .1031); p += dot(p, p.yzx + 33.3); return fract((p.x + p.y) * p.z); }
@@ -165,13 +167,22 @@ void fragment() {
 	float det = dot(a, dx);
 	vec3 gradient = dm * sign(det) * (dFdx(relief) * a + dFdy(relief) * b) / max(abs(det), 1e-9);
 	NORMAL = normalize(n - gradient * inversesqrt(1. + 16. * dot(gradient, gradient)));
-	ALBEDO = col * shut;
+	ALBEDO = col * shut * visibility;
 	AO = shut;
 	AO_LIGHT_AFFECT = .6;
 	// Evita pontos intermitentes no reflexo de um soco filmado de longe.
 	vec3 change = fwidth(n);
 	float r = mix(rough, .20, wet * .9);
 	ROUGHNESS = sqrt(min(1., r*r + min(.13, .29 * dot(change, change))));
-	SPECULAR = mix(spec, .56, wet) * shut;
+	SPECULAR = mix(spec, .56, wet) * shut * visibility;
+	// Reflexo largo dos painéis da arena no couro curvo. O tecido do
+	// punho não brilha e a luva entre dois corpos perde o recorte.
+	if (contact_light && COLOR.a > .5 && FRONT_FACING) {
+		vec3 rv = mat3(INV_VIEW_MATRIX) * reflect(-VIEW,NORMAL);
+		float rail = 1. - smoothstep(.022,.18,abs(rv.y-.79));
+		float edge = 1. - clamp(dot(NORMAL,VIEW),0.,1.);
+		float gloss = (.019 + .039 * sweat + .035 * wet) * (.46 + edge*edge);
+		EMISSION = vec3(.79,.87,1.) * gloss * rail * shut * visibility * visibility;
+	}
 	COR_SAIDA
 }

@@ -6,6 +6,13 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 285 de 01/01/2027 — CagePulse MMA 4.56.0 (versionCode 319) — Pêndulo, clinch e comemorações
+
+- [Comandos e provas](LUTA_456.md). No controle direto, o jab pode cortar o ataque, o pêndulo favorece a resposta por dentro e o rival reconhece séries repetidas. No clinch entram a disputa da nuca, a esgrima de braço, o giro apoiado, a joelhada com puxada e o calço no tempo do bloqueio.
+- Ombro e guarda acompanham o golpe. A disputa de cintura tem passos alternados, correção dos apoios na descida e sombras entre os antebraços, o rosto e o couro das luvas.
+- A criação em A Chamada e o editor permitem escolher a assinatura. O resultado e o cinema deixam rever as dez comemorações. Os índices antigos de `look.victory` continuam válidos. O pedido da noite só existe no palco. A entrevista espera o fim do gesto.
+- A automação ganhou `boxe_pendulo_probe`, `clinch_jogado_probe`, `peso_clinch_probe` e `vitoria_acrobatica_probe`. Os testes de campanha também verificam a preferência e a entrega única do resultado.
+
 ## Rodada 284 de 01/01/2027 — CagePulse MMA 4.55.0 (versionCode 318) — A Chamada
 
 Base em `0e30796`, a 4.54.0. O [guia da campanha](CAMPANHA_455.md) descreve as escolhas, a retomada e as provas.

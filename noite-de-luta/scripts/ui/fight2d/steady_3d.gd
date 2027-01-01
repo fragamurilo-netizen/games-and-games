@@ -438,6 +438,14 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 	var poised := 0.0
 	var shoulder := Vector2.ZERO
 	if Biomech.on:
+		# Na entrada do pêndulo o peso muda de perna sem fase aérea.
+		# A passada do último quadro livre pode ter levantado também
+		# o pé que recebe o peso. Conservar a diferença de altura.
+		if free and motion != null and motion.weave_guard > 0.001:
+			var air := minf(out[AN].y + soles[0].y, out[AN+1].y + soles[1].y)
+			if air > 0.0:
+				for s in 2:
+					out[AN+s].y -= minf(air, maxf(0.0, out[AN+s].y - 0.025 * u))
 		pins = _ground(f, st, fresh or turned or swapped, raw, out, soles, qp_s, pelvis, to_world, rig, motion, u, dt)
 		var dizzy := maxf(float(rig.wince), 1.0 if rig.ko else 0.0)
 		lean = _balance(lean, raw, out, pins, upright and not held, 1.0 - dizzy, motion, u, dt)
@@ -822,9 +830,12 @@ static func _laid(way: Vector3, front: Vector3, thigh: Vector3, shin: Vector3, l
 static func _ground(_f: Dictionary, st: Dictionary, fresh: bool, raw: PackedVector3Array, out: PackedVector3Array, soles: Array[Vector3], qp: Quaternion,
 		pelvis: Basis, to_world: Transform3D, rig: Rig2D, motion: Motion, u: float, dt: float) -> Array:
 	var pins: Array = st.get("pins", [])
+	# O passo do clinch já alterna o apoio dos dois pés no espaço da arena.
+	# Aplicar depois a passada livre soltava os dois calcanhares ao mesmo tempo.
 	var began := fresh or pins.size() != 2
 	if began:
 		pins = [Biomech.Foot.new(), Biomech.Foot.new()]
+	began = began or bool(_f.get("tie_feet", false))
 	var up := out[HIP].y > 1.55 * u and out[HIP].direction_to(out[NECK]).y > -0.15
 	var goals: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 	var down: Array[bool] = [false, false]

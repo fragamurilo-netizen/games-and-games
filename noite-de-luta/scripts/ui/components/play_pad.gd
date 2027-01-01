@@ -17,7 +17,7 @@ const PADS := {JOY_BUTTON_X: "oeste", JOY_BUTTON_Y: "norte", JOY_BUTTON_A: "sul"
 const KEYS := {KEY_U: "oeste", KEY_I: "norte", KEY_J: "sul", KEY_K: "leste", KEY_Q: "l1", KEY_E: "l2", KEY_SHIFT: "r1", KEY_C: "r2",
 	KEY_X: "l3", KEY_F: "r3", KEY_T: "dpad", KEY_SPACE: "start", KEY_P: "start", KEY_V: "select"}
 const KEY_NAMES := {"oeste": "U", "norte": "I", "sul": "J", "leste": "K", "l1": "Q", "l2": "E", "r1": "Shift", "r2": "C", "l3": "X", "r3": "F",
-	"le_frente": "D", "le_gira": "WASD", "ld_frente": "→", "ld_cima": "↑", "ld_baixo": "↓", "ld_tras": "←", "ld_gira": "↑→↓←"}
+	"le_frente": "D", "le_tras": "A", "le_gira": "WASD", "ld_frente": "→", "ld_cima": "↑", "ld_baixo": "↓", "ld_tras": "←", "ld_gira": "↑→↓←"}
 const MOVE_KEYS := [KEY_W, KEY_A, KEY_S, KEY_D]
 const GRAB_KEYS := [KEY_UP, KEY_LEFT, KEY_DOWN, KEY_RIGHT]
 const LIMBS := {"oeste": PadMoves.HAND_LEFT, "norte": PadMoves.HAND_RIGHT, "sul": PadMoves.LEG_LEFT, "leste": PadMoves.LEG_RIGHT}
@@ -241,6 +241,12 @@ func _right_gesture(kind: String, what: String) -> void:
 	if _waiting or _dueling() or _e == null or what == "tras":
 		return
 	var pro := AppSettings.pad_level == "pro" and _e.pos != "solto"
+	if pro and _e.pos == "clinch" and what == "frente" and (_held("l1") or _held("l2")):
+		# O mesmo início pode virar um quarto de volta. Confirmar a queda
+		# no retorno seco evita derrubar antes da disputa de braço.
+		if kind == "toque":
+			_send(PadMoves.grapple(_e, what, _held("l1"), _held("l2")))
+		return
 	if kind == "empurra":
 		if _e.pos == "solto" and what == "frente" and _held("r1") and _held("r2"):
 			_send("finta_queda")
@@ -591,7 +597,7 @@ func _hint_list() -> Array:
 		out.append(["l1," + turn, special])
 	for what: String in ["cima", "baixo"]:
 		var shift := PadMoves.grapple(e, what, false, true)
-		if shift.begins_with(FightEngine.Holds.ORDER):
+		if shift.begins_with(FightEngine.Holds.ORDER) or shift == "nuca":
 			out.append(["l2," + ("ld_gira" if pro else "ld_" + what), shift])
 	var click := PadMoves.right_click(e)
 	if not click.is_empty():
@@ -609,16 +615,55 @@ func _read_links() -> void:
 		return
 	if _e.direct_ready() > FightEngine.Pilot.REPLY_BUFFER or not _e.direct_buffered().is_empty():
 		return
-	if _e.pos == "solto":
-		if _held("r1") and _held("r2"):
+	if _e.pos in ["solto", "clinch"]:
+		if _e.pos == "solto" and _held("r1") and _held("r2"):
 			return
+		if _e.pos == "clinch":
+			var pro := AppSettings.pad_level == "pro"
+			if _touching():
+				# No toque, acenda primeiro o modificador. Com ele pressionado
+				# o arco passa ao membro ou ao analógico que completa a ação.
+				if not _held("l1") and not _held("l2"):
+					_mark_link("l2", "esgrima")
+					_mark_link("l1", "trip")
+					_mark_link("l1", "joelhada_puxada")
+					if not _links.has("l2"):
+						_mark_link("l2", "gancho_costela")
+					if not _links.has("l1"):
+						_mark_link("l1", "soco_curto")
+				_mark_link("ld_baixo", PadMoves.grapple(_e, "baixo", _held("l1"), _held("l2")))
+				_mark_link("ld_cima", PadMoves.grapple(_e, "cima", _held("l1"), _held("l2")))
+			else:
+				if _e.tie_owner != _player and absf(_stick(0).y) > 0.24:
+					_mark_link("ld_frente", "dominar")
+				# A mão que entra por dentro pede uma resposta diferente da joelhada presa.
+				_mark_link("l2," + ("ld_gira" if pro else "ld_baixo"), "esgrima")
+				_mark_link("l1," + ("ld_gira" if pro else "ld_cima"), "trip")
+				_mark_link("l2,oeste", "gancho_costela")
+				_mark_link("l1,oeste", "soco_curto")
+				_mark_link("l1,sul", "joelhada_puxada")
+			_mark_link("l3", "soltar")
 		var way := _oriented(_stick(0))
 		for key: String in LIMBS:
 			_mark_link(key, PadMoves.button(_e, LIMBS[key], way, _held("l1"), _held("l2"), _stepping > 0.0))
+		if _e.pos == "solto" and _e.direct_opening_kind() == "weave":
+			_weave_hint(way)
 	elif _e.pos == "chao":
 		_mark_link("l3", PadMoves.left_click(_e))
 		if AppSettings.pad_level != "pro":
 			_mark_link("ld_baixo", PadMoves.grapple(_e, "baixo", _held("l1"), _held("l2")))
+
+
+## Após o pêndulo as mãos sem modificador podem não ter resposta.
+## Indicar o gatilho no toque acende a mão certa assim que ele baixar.
+func _weave_hint(way: Vector2) -> void:
+	if _held("l1") or _held("l2") or (not _guide.is_empty() and _links[_guide].reply):
+		return
+	var rear := "norte" if _e.direct_stance() == 0 else "oeste"
+	if not _touching() and _stepping <= 0.0:
+		var back := "le_tras," if _player == 0 else "le_frente,"
+		_mark_link(back + rear, PadMoves.button(_e, LIMBS[rear], Vector2.LEFT, false, false, false))
+	_mark_link("l2" if _touching() else "l2," + rear, PadMoves.button(_e, LIMBS[rear], way, false, true, false))
 
 
 func _mark_link(key: String, action: String) -> void:
@@ -653,6 +698,11 @@ func _name_buttons() -> void:
 	var click := PadMoves.right_click(_e)
 	_captions.r3 = title_of(_e, click) if not click.is_empty() else ""
 	_captions.ld = I18n.t("Agarrar") if _e.pos == "solto" else I18n.t("Transição")
+	if _e.pos == "clinch":
+		if _held("l1"):
+			_captions.ld = I18n.t("↑ Calço  ↓ Cintura")
+		elif _held("l2"):
+			_captions.ld = I18n.t("↑ Nuca  ↓ Braço")
 
 
 # --- Lugar e desenho -----------------------------------------------------------------------
@@ -886,7 +936,9 @@ func _draw_touch(u: float) -> void:
 		var at: Vector2 = spot.at
 		var r: float = spot.r
 		var hot := _down.has(key) or _flash.has(key)
-		var mark := "ld_baixo" if key == "ld" else key
+		var mark := key
+		if key == "ld":
+			mark = "ld_cima" if _links.has("ld_cima") else "ld_baixo"
 		if _links.has(mark):
 			var link: Dictionary = _links[mark]
 			var start := PI * 0.5 if key == "ld" else -PI * 0.5

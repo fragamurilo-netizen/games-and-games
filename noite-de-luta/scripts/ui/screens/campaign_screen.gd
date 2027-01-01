@@ -30,6 +30,7 @@ var _base := "boxe"
 var _nation := "BRA"
 var _custom := []
 var _newcomer: Fighter
+var _victory := 0
 var _wide := false
 var _short := false
 var _gutter := 30
@@ -55,6 +56,7 @@ func setup(p: Dictionary) -> void:
 	_run = Run.restore()
 	_saving_problem = _run == null and FileAccess.file_exists(Run.FILE)
 	_newcomer = Run.prospect(_pick_seed, _division, _base, _nation)
+	_newcomer.look["victory"] = _victory
 
 
 func on_show() -> void:
@@ -386,6 +388,7 @@ static func _weight(code: String) -> String:
 
 func _regenerate() -> void:
 	_newcomer = Run.prospect(_pick_seed, _division, _base, _nation)
+	_newcomer.look["victory"] = _victory
 	if not _custom.is_empty():
 		_newcomer.first = _custom[0]
 		_newcomer.last = _custom[1]
@@ -428,16 +431,24 @@ func _select(field: String, title: String, keys: Array) -> void:
 	form.add_child(K.tag(title))
 	form.add_child(K.action(I18n.t("Cancelar"), UIManager.close_modal, false, 48, true))
 	var grid := GridContainer.new()
-	grid.columns = 1 if field == "_division" else 2
+	grid.columns = 1 if field in ["_division","_victory"] else 2
 	grid.add_theme_constant_override(&"h_separation", 8)
 	grid.add_theme_constant_override(&"v_separation", 8)
 	form.add_child(grid)
 	for key: String in keys:
-		var label := _weight(key) if field == "_division" else (DataDB.nation_name(key) if field == "_nation" else _style(key))
+		var label: String
+		var value: Variant = key
+		match field:
+			"_division": label = _weight(key)
+			"_nation": label = DataDB.nation_name(key)
+			"_victory":
+				label = I18n.t(key)
+				value = RosterLook.VICTORIES.find(key)
+			_: label = _style(key)
 		var b := K.action(label, func():
-			set(field,key)
+			set(field,value)
 			UIManager.close_modal()
-			_regenerate(), key == get(field), 54, true)
+			_regenerate(), value == get(field), 54, true)
 		b.clip_text = true
 		grid.add_child(b)
 	UIManager.show_modal(form)
@@ -462,7 +473,7 @@ func _create() -> void:
 	_sheet.add_child(row)
 	var f := _newcomer
 	var portrait := _figure(f)
-	portrait.custom_minimum_size.y = 276 if _wide else 250
+	portrait.custom_minimum_size.y = 276 if _wide else 178
 	row.add_child(portrait)
 	var form := UIKit.vbox(9 if _short else 13)
 	form.size_flags_horizontal = K.WIDE
@@ -472,6 +483,9 @@ func _create() -> void:
 	form.add_child(_edit_row(I18n.t("País"),DataDB.nation_name(f.nation),_select.bind("_nation",I18n.t("País"),DataDB.fight_nations().keys())))
 	form.add_child(_edit_row(I18n.t("Categoria"),_weight(f.division),_select.bind("_division",I18n.t("Categoria"),DIVS)))
 	form.add_child(_edit_row(I18n.t("Base"),_style(f.base),_select.bind("_base",I18n.t("Base"),BASES)))
+	var victory := _edit_row(I18n.t("Comemoração"),I18n.t(RosterLook.VICTORIES[_victory]),_select.bind("_victory",I18n.t("Comemoração"),RosterLook.VICTORIES))
+	victory.name = "Victory"
+	form.add_child(victory)
 	var stats := UIKit.hbox(14)
 	for key: String in ["maos","queda","finalizacao","cardio"]:
 		stats.add_child(K.score(I18n.t(Fighter.ATTR_NAMES[key]),str(roundi(f.attrs[key])),K.PAPER,24))

@@ -61,7 +61,9 @@ jobs:
           bash tools/ci_run.sh perfis-graficos res://tools/platform_quality_test.gd
           bash tools/ci_run.sh brechas res://tools/direct_openings_probe.gd
           bash tools/ci_run.sh trocacao res://tools/direct_striking_probe.gd
+          bash tools/ci_run.sh pendulo res://tools/boxe_pendulo_probe.gd
           bash tools/ci_run.sh luta-agarrada res://tools/direct_grapple_probe.gd
+          bash tools/ci_run.sh disputa-clinch res://tools/clinch_jogado_probe.gd
           bash tools/ci_run.sh tatica-direta res://tools/direct_tactics_test.gd
           bash tools/ci_run.sh carreira-direta res://tools/direct_career_test.gd
       - name: Faltas, lesões, fôlego e córner
@@ -248,6 +250,7 @@ jobs:
           bash tools/ci_run.sh tela-cheia-3d res://tools/design_shots.gd -- --runner=tela_cheia_runner --view=octagon3d
           bash tools/ci_run.sh temporada res://tools/design_shots.gd -- --runner=modes_shots_runner
           bash tools/ci_run.sh vitoria res://tools/victory_probe.gd
+          bash tools/ci_run.sh acrobacia res://tools/vitoria_acrobatica_probe.gd
           bash tools/ci_run.sh chave res://tools/design_shots.gd -- --runner=specials_shots_runner
           bash tools/ci_run.sh acervo res://tools/reel_probe.gd
           bash tools/ci_run.sh canais res://tools/design_shots.gd -- --runner=reel_shots_runner --quick --tv-test
@@ -375,6 +378,7 @@ jobs:
           XDG_DATA_HOME="$RUNNER_TEMP/colecoes" bash tools/ci_run.sh colecoes res://tools/athlete_collections_test.gd
           XDG_DATA_HOME="$RUNNER_TEMP/colecoes-ui" bash tools/ci_run.sh colecoes-ui res://tools/design_shots.gd -- --runner=athlete_collections_runner
           bash tools/ci_run.sh palco-direto res://tools/direct_stage_probe.gd
+          bash tools/ci_run.sh apoio-clinch res://tools/peso_clinch_probe.gd
           bash tools/ci_run.sh controle-gamepad res://tools/direct_gamepad_test.gd
           bash tools/ci_run.sh cabine res://tools/design_shots.gd -- --runner=live_commentary_runner
           bash tools/ci_run.sh criar-atleta res://tools/design_shots.gd -- --runner=scout_runner

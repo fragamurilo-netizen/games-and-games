@@ -6,7 +6,10 @@ const Run := preload("res://scripts/systems/campaign_run.gd")
 
 
 func _press(who: Node, key: String) -> void:
-	var button := who.find_child(key, true, false) as Button
+	var slot := who.find_child(key, true, false)
+	var button := slot as Button
+	if slot is PanelContainer:
+		button = slot.find_children("*","Button",true,false)[0] as Button
 	_check(button != null and button.is_visible_in_tree(), "Ação visível: " + key)
 	if button != null:
 		button.pressed.emit()
@@ -45,6 +48,9 @@ func _run() -> void:
 	await _press(c, "PCDefault")
 	_check(c._page == "create", "Escolha de personagem")
 	await _shot("02-atleta")
+	await _press(c,"Victory")
+	await _tap(I18n.t("Chamar a torcida"))
+	_check(c._victory == 9, "Preferência de comemoração")
 	if "--feminino" in args:
 		c._division = "F57"
 		c._base = "judo"
@@ -54,6 +60,7 @@ func _run() -> void:
 	c._auto = false
 	await _press(c,"PCDefault")
 	_check(c._run != null and c._run.state.phase == "opening", "Abertura salva")
+	_check(c._run.hero().look.get("victory") == 9, "Comemoração mantida na campanha")
 	await _shot("03-abertura")
 	await _press(c,"PCDefault")
 	_check(c._film._line == 1, "Próxima fala")
@@ -133,6 +140,11 @@ func _run() -> void:
 		_check(checkpoint != null and checkpoint.state.phase == "after", "Resultado salvo antes da reprise final")
 		deliveries.append(fight._state)
 	await _finish(fight)
+	if int(fight._b.result.get("winner_id",-1)) >= 0:
+		_check(fight._can_celebrate(), "Anúncio com vencedor")
+		await _tap(I18n.t("Comemorar"))
+		await _tap(I18n.t("Mortal para trás"))
+		_check(fight._stage._asked_victory == 8, "Mortal escolhido no resultado")
 	fight.params.campaign_result = report
 	_check(deliveries == ["round"], "Resultado entregue uma vez, antes da reprise e da tela final")
 	print("Entrega do resultado ", deliveries)

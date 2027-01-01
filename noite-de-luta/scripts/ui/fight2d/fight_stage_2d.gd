@@ -33,6 +33,7 @@ const DuelSpace := preload("res://scripts/ui/fight2d/duel_space.gd")
 const RangeResponse := preload("res://scripts/ui/fight2d/range_response.gd")
 const Acting := preload("res://scripts/ui/fight2d/fight_acting.gd")
 const CageAid := preload("res://scripts/ui/fight2d/cage_aid.gd")
+const Victory := preload("res://scripts/ui/fight2d/victory_motion.gd")
 const CageJoy := preload("res://scripts/ui/fight2d/cage_joy.gd")
 const GloveTouch := preload("res://scripts/ui/fight2d/glove_touch.gd")
 const ARENA := 15.0 ## meia largura do octógono, em U
@@ -2252,7 +2253,10 @@ func _follow_direct(dt: float, measuring: bool) -> void:
 		var across := direction.rotated(-plane.x).y
 		if absf(across) > 0.10:
 			_slip_side = signf(across)
-	var goal := Vector3(float(guard == "guarda"), float(guard == "esquiva"), float(guard == "guarda_baixa" and measuring))
+	# No pêndulo a fase inteira vem do motor. Não deixar também a
+	# esquiva reta recuando o tronco quando a cabeça já saiu por baixo.
+	var pendulum := float(_direct.get("weave", 0.0)) > 0.0
+	var goal := Vector3(float(guard == "guarda"), float(guard == "esquiva" and not pendulum), float(guard == "guarda_baixa" and measuring))
 	_cover_phase = _cover_phase.move_toward(goal, dt * 10.0) if measuring or cover else Vector3.ZERO
 	_direct_guard = Vector2(smoothstep(0.0, 1.0, _cover_phase.x), smoothstep(0.0, 1.0, _cover_phase.y))
 	_low_guard = smoothstep(0.0, 1.0, _cover_phase.z)
@@ -2305,7 +2309,15 @@ func _direct_pose(r: Rig2D, p: Dictionary) -> void:
 		var ribs := {"La_s": 32.0, "La_e": 116.0, "Ra_s": 25.0, "Ra_e": 123.0}
 		_mix(p, _resolve(r, r.dir, ribs), _low_guard)
 		_add(p, {"x": -0.15, "head": 5.0, "torso": 7.0, "crouch": 0.20}, _low_guard)
-	if _direct_guard.y > 0.0:
+	var arc := clampf(float(_direct.get("weave", 0.0)), 0.0, 1.0)
+	if arc > 0.0 and not AppSettings.reduce_motion:
+		var down := smoothstep(0.0,0.35,arc)*(1.0-smoothstep(0.735,1.0,arc))
+		var cross := smoothstep(0.23,0.74,arc)
+		# O peso muda de perna enquanto o queixo fica guardado.
+		# O trajeto do tronco é comum ao desenho e ao modelo 3D.
+		_add(p, _resolve(r,r.dir, {"Ll_k":lerpf(11.,29.,cross), "Rl_k":lerpf(32.,12.,cross), "head":-8., "tw":lerpf(-11.,14.,cross)}),down)
+		_mix(p,_resolve(r,r.dir, {"La_s":62.0, "Ra_s":53.0, "La_e":133.0, "Ra_e":136.0}),down)
+	elif _direct_guard.y > 0.0:
 		var slip := {"x": -0.32, "crouch": 0.29, "torso": -8.0, "head": 8.0,
 			"tw": -18.0, "Rl_k": 19.0, "Ll_k": 10.0, "Ra_s": 7.0}
 		_add(p, _resolve(r, r.dir, slip), _direct_guard.y)
@@ -2689,7 +2701,7 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 	for i in 2:
 		_forearms[i] = clampf(float(load_pair[i]), 0.0, 1.0) if load_pair.size() == 2 else 0.0
 	if _tie_owner >= 0:
-		_plum = _tie_owner if _grip == "nuca" else -1
+		_plum = int(b.get("plum_side", _tie_owner)) if _grip == "nuca" else -1
 	match type:
 		"round":
 			for r: Rig2D in rigs:
@@ -2734,7 +2746,7 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 		"medico":
 			_medical_side = side
 		"clinch":
-			_plum = side if bool(b.get("plum", false)) else -1
+			_plum = int(b.get("plum_side", side)) if bool(b.get("plum", false)) else -1
 		"solta":
 			_plum = -1
 		"fim":
@@ -4124,6 +4136,8 @@ func motion_cue() -> Dictionary:
 			cue.protect = _direct_guard
 			cue.low_guard = _low_guard
 			cue.slip_side = _slip_side
+			if not AppSettings.reduce_motion and float(_direct.get("weave",0.0)) > 0.0:
+				cue.weave = clampf(float(_direct.weave),0.0,1.0)
 			cue.sprawl = _direct_brace.x
 			cue.tell = _direct_tell
 	if cue.type == "golpe" and cue.zone == "body" and actor in [0, 1] and defense in ["cover", "block"]:
@@ -9528,12 +9542,33 @@ func interview_say(side: int, text: String) -> void:
 ## transmissão para a comemoração ter o mesmo ritmo em qualquer velocidade.
 const GESTURE_AT := 4.68
 const VICTORY_STYLE := {
-	"show": [1, 1, 4, 7],
-	"guerra": [1, 5, 5, 6],
-	"humilde": [2, 2, 3, 6],
-	"frio": [2, 3, 6, 7],
-	"": [1, 2, 3, 4, 5, 6, 7],
+	"show": [1, 8, 8, 9, 4, 7],
+	"guerra": [1, 5, 9, 6, 8],
+	"humilde": [2, 10, 3, 6],
+	"frio": [2, 3, 6, 7, 10],
+	"": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
 }
+
+
+## O pedido vale só para este evento. Também serve para rever o gesto
+## depois que o placar já revelou quem venceu, sem repetir o pagamento.
+var _asked_victory := 0
+
+
+func request_victory(id: int) -> bool:
+	if boxing or AppSettings.reduce_motion or id <= 0 or id >= RosterLook.VICTORIES.size() or (id == 1 and ring):
+		return false
+	if _ended and _winner < 0:
+		return false
+	_asked_victory = id
+	if _ann >= 0.0 and _winner in [0,1]:
+		if _ann >= GESTURE_AT:
+			_iv = null
+			_ann = GESTURE_AT - .28
+			_ann_c = clampf((float(_ann_from[0]) + float(_ann_from[1])) * .5, -bounds + 4., bounds - 4.)
+			(rigs[_winner] as Rig2D).reset_feet()
+		_pick_victory()
+	return true
 
 
 func _pick_victory() -> void:
@@ -9547,7 +9582,18 @@ func _pick_victory() -> void:
 	var options: Array = VICTORY_STYLE.get(String(wr.manner.get("cele", "")), VICTORY_STYLE[""])
 	_signature = int(f.look.get("victory", 0))
 	if _signature <= 0 or _signature >= RosterLook.VICTORIES.size():
-		_signature = int(RealStyle.of(f).get("vitoria", options[posmod(seed_v, options.size())]))
+		var style := RealStyle.of(f)
+		var night := hash([seed_v, _method, result_info.get("round",0), int(result_info.get("secs",0)), _ann_belt])
+		_signature = int(style.get("vitoria", options[posmod(night, options.size())]))
+		if not style.has("vitoria") and not boxing:
+			if _strain[_winner] > .81 or _method == "medical":
+				_signature = Victory.THANKS
+			elif _ann_belt and _signature in [4,7]:
+				_signature = Victory.CROWD
+	if _asked_victory > 0:
+		_signature = _asked_victory
+	if boxing and _signature >= Victory.FLIP:
+		_signature = 6
 	if _signature == 1 and ring:
 		_signature = 7
 	_cele_side = signf(float(_ann_from[_winner]) - float(_ann_from[1 - _winner]))
@@ -9556,7 +9602,11 @@ func _pick_victory() -> void:
 	_cele_origin = _ann_c + (LineUp.GAP if spatial_view and announcer != null and not boxing else 1.9) * _cele_side
 	_cele_rhythm = lerpf(0.96, 1.09, float(posmod(seed_v / 11, 113)) / 112.0) + 0.05 * float(_strain[_winner])
 	_climb_start = 0.40 + absf(_cele_side * (OCT_R - 1.38) - _cele_origin) / 6.15
-	_victory_end = GESTURE_AT + (_climb_start + 3.62 if _signature == 1 else 2.62) * _cele_rhythm
+	# A duração da fase aérea depende da gravidade, não do cansaço.
+	if _signature == Victory.FLIP:
+		_cele_rhythm = 1.
+	var duration := Victory.DURATION if _signature >= Victory.FLIP else 2.62
+	_victory_end = GESTURE_AT + (_climb_start + 3.62 if _signature == 1 else duration) * _cele_rhythm
 
 
 func _signature_t() -> float:
@@ -9575,9 +9625,13 @@ func _victory_sound(before: float) -> void:
 	var t := _signature_t()
 	var old := (before - GESTURE_AT) / _cele_rhythm
 	var peak := _climb_start + 0.99 if _signature == 1 else 0.96
+	if _signature == Victory.FLIP:
+		peak = Victory.LAND
+		if old < Victory.LAND and t >= Victory.LAND:
+			_sound("passo", -5.0, "passo", .1, .02)
 	if old < peak and t >= peak:
 		_hype = 1.0
-		_crowd_react("grito" if _signature in [1, 4, 5, 7] else "uuuh", -7.5 if _ann_belt else -9.0)
+		_crowd_react("grito" if _signature in [1, 4, 5, 7, 8, 9] else "uuuh", -7.5 if _ann_belt else -9.0)
 	if _signature == 1:
 		if old < _climb_start + 0.41 and t >= _climb_start + 0.41:
 			_sound("grade", -11.0, "grade", 0.3, 0.03)
@@ -9610,7 +9664,25 @@ func _victory_gesture(poses: Array, pxs: Array, dirs: Array) -> void:
 	var finish := smoothstep(2.01, 2.62, t)
 	p["rib"] = 0.66 * beat
 	p["tw"] = 79.0 if r.lead() == "n" else -15.0
+	if _signature >= Victory.FLIP:
+		finish = smoothstep(2.84, Victory.DURATION, t)
 	match _signature:
+		Victory.FLIP:
+			var a := Victory.flip(t)
+			p.merge({"torso":a.torso,"head":a.chin,"na_s":a.arm,"na_e":a.curl,
+				"fa_s":a.arm-7.,"fa_e":a.curl+6.,"nl_h":a.leg,"fl_h":a.leg-3.,
+				"nl_k":a.knee,"fl_k":a.knee,"tw":27.},true)
+		Victory.CROWD:
+			var pump := sin(PI*smoothstep(.42,1.43,t)) + sin(PI*smoothstep(1.44,2.68,t))
+			p.merge({"torso":10.-19.*pump,"head":-19.*pump,"na_s":42.+97.*pump,
+				"fa_s":29.+109.*pump,"na_e":53.-41.*pump,"fa_e":61.-48.*pump,
+				"nl_h":23.,"fl_h":-18.,"tw":29.+22.*sin(3.*t),"crouch":.34*(1.-pump)},true)
+		Victory.THANKS:
+			var nod := sin(PI*smoothstep(.4,1.85,t))
+			var salute := smoothstep(1.46,2.48,t)
+			p.merge({"torso":14.+23.*nod-19.*salute,"head":8.+14.*nod-29.*salute,
+				"na_s":38.+105.*salute,"na_e":136.-128.*salute,"fa_s":-8.+19.*nod,
+				"fa_e":27.+28.*nod,"tw":34.+13.*nod,"nl_h":14.,"nl_k":19.,"fl_k":11.},true)
 		1:
 			_fence_pose(p, pxs, dirs, t)
 			finish = smoothstep(_climb_start + 3.01, _climb_start + 3.58, t)
@@ -9658,6 +9730,28 @@ func _victory_gesture(poses: Array, pxs: Array, dirs: Array) -> void:
 func _victory_support() -> void:
 	var r: Rig2D = rigs[_winner]
 	var t := _signature_t()
+	if _signature == Victory.FLIP and t < Victory.DURATION:
+		var jump := Victory.somersault(r,t,.43*r.height_k,Vector3(.0,-.12,.85)*r.height_k)
+		var a: Dictionary = jump.angles
+		var part: float = jump.mix
+		if part > 0.:
+			r.plant = false
+			r.pose["rot"] = rad_to_deg(a.turn) if t < Victory.LAND else 0.
+			r.pose["sole_load"] = 0. if t > Victory.JUMP and t < Victory.LAND else 1.
+			var targets := {"nl_h":a.leg,"fl_h":a.leg-3.,"nl_k":a.knee,"fl_k":a.knee,
+				"na_s":a.arm,"fa_s":a.arm-6.,"na_e":a.curl,"fa_e":a.curl+5.,"torso":a.torso,"head":a.chin,"crouch":0.}
+			for key: String in targets:
+				r.pose[key] = lerpf(float(r.pose.get(key,0.)),targets[key],part)
+			var at: Vector3 = jump.points[0]
+			var j := r.joints(0.,0.,1.)
+			r.pose.x = lerpf(float(r.pose.get("x",0.)),at.x,part)
+			r.pose.y = float(r.pose.get("y",0.))+(at.y+float(j.hip.y))*part
+			r.talk = maxf(r.talk,.83*float(a.cheer)*part)
+		return
+	if _signature == Victory.CROWD:
+		r.talk = maxf(r.talk,Victory._pulse(t,.61,1.,2.34,2.79))
+	if _signature == Victory.THANKS:
+		r.smirk = maxf(r.smirk,.78*Victory._pulse(t,1.07,1.76,2.92,3.41))
 	if _signature == 2:
 		var knee := smoothstep(0.19, 0.68, t) * (1.0 - smoothstep(2.08, 2.65, t))
 		r.pose["sole_load"] = 1.0 - knee

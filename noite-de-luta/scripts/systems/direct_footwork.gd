@@ -2,6 +2,7 @@ extends RefCounted
 ## Esquiva com passo. A direção é a do toque, mesmo se a intenção aguardar
 ## a recuperação do corpo. Os dois cantos usam frente positiva no direcional.
 const PULL := Vector2.LEFT
+const WEAVE := Vector2.RIGHT
 const STEP_TIME := 0.34
 var path := Vector2.ZERO
 var _start := -1.0
@@ -14,10 +15,16 @@ var _last := -100.0
 static func route(axis: Vector2) -> Vector2:
 	if absf(axis.y) >= 0.55 and absf(axis.y) >= absf(axis.x):
 		return Vector2(0.0, signf(axis.y))
+	if axis.x >= 0.55:
+		return WEAVE
 	return PULL if axis.x <= -0.55 else Vector2.ZERO
 
 
 static func clearance(e: FightEngine, path_goal: Vector2) -> float:
+	# O mergulho continua possível no bolso. O limite de distância
+	# impede o pé de avançar mais quando os dois já estão colados.
+	if path_goal == WEAVE:
+		return 1.0
 	if path_goal == PULL:
 		return smoothstep(0.03, 0.33, 1.0 + e._edge(e.control_side, e.space))
 	# A faixa usada pelas mensagens e estatísticas satura ao circular. No
@@ -45,6 +52,9 @@ func begin(e: FightEngine, axis: Vector2) -> String:
 		return "Sem espaço para o passo"
 	_plant = room * e._support(i) * clampf(0.6 + e._at(i,"movimentacao") / 190.,0.65,1.08)
 	_plant *= 0.58 + 0.42 * smoothstep(0.05,0.42,float(e.s[i].st))
+	if path == WEAVE:
+		e._spend(i, 0.0042)
+		return "Pêndulo"
 	e._spend(i,0.0026)
 	return "Recuo curto" if path == PULL else "Saída lateral"
 
@@ -55,7 +65,24 @@ func velocity(e: FightEngine) -> Vector2:
 	if path == Vector2.ZERO:
 		return Vector2.ZERO
 	var u := clampf((e.t - _start) / STEP_TIME,0.,1.)
-	return path * (1.52 * _plant * 4.0 * u * (1.0 - u))
+	var pace := 0.96 if path == WEAVE else 1.52
+	return path * (pace * _plant * 4.0 * u * (1.0 - u))
+
+
+## Fração do gesto para o palco. Zero é repouso, inclusive ao trocar
+## de posição. A trajetória e a defesa usam o tempo do motor.
+func weave(e: FightEngine) -> float:
+	if path != WEAVE or e.direct_guard != "esquiva" or e.pos != "solto":
+		return 0.0
+	return clampf((e.t - _start) / STEP_TIME, 0.001, 1.0)
+
+
+static func arc(kind: String) -> bool:
+	return kind.begins_with("gancho") or kind.begins_with("cruzado") or kind.begins_with("overhand")
+
+
+static func rising(kind: String) -> bool:
+	return kind.begins_with("uppercut") or kind.begins_with("joelhada") or kind in ["cotovelada_ascendente", "cotovelada_subida"]
 
 
 func _timing(e: FightEngine) -> float:
@@ -70,6 +97,16 @@ static func straight(kind: String) -> bool:
 ## Entrar em arco acompanha a saída para o mesmo lado. A queda de
 ## precisão é maior numa reta e no meio do passo. As pernas ficam expostas.
 func accuracy(e: FightEngine, kind: String, zone: String) -> float:
+	if path == WEAVE:
+		var depth := _timing(e) * _plant
+		if rising(kind) and zone != "legs":
+			return 0.03 + 0.23 * depth
+		if zone == "head":
+			# Só o arco alto passa por cima. A mão reta pode
+			# acompanhar a mudança de nível e a guarda se abre.
+			var evade := 0.50 if arc(kind) else 0.17
+			return -evade * depth + 0.11 * familiarity(e, path)
+		return 0.10 if zone == "legs" else 0.075
 	if zone!="head":
 		return 0.105 if zone=="legs" else 0.07
 	var i := e.control_side
@@ -114,6 +151,12 @@ func pursuit(e: FightEngine, i: int, roll: float) -> String:
 	var read := familiarity(e,_seen)
 	if roll >= read * (0.4 + 0.15 * e._tr(i,"cage")) * e._support(i):
 		return ""
+	if _seen == WEAVE:
+		if e.dist == 0:
+			return "jab_corpo_passo"
+		if e.dist == 2 and e._tr(i, "plum") > 0.45:
+			return "joelhada"
+		return "uppercut"
 	if e.dist > 0 and e.plans[i].jogo > 0 and e._tr(i,"chain")>0.4:
 		return "queda"
 	if e.dist == 2 and e._tr(i,"plum")>0.45:
@@ -129,6 +172,8 @@ func pursuit(e: FightEngine, i: int, roll: float) -> String:
 func opening(e: FightEngine, kind: String) -> String:
 	if path == Vector2.ZERO or _timing(e)*_plant<0.37:
 		return ""
+	if path == WEAVE:
+		return "weave" if arc(kind) and e._last_defense == "roll" and e.dist > 0 else ""
 	if e.STRIKES[kind].skill!="maos" or not straight(kind):
 		return ""
 	if path == PULL:

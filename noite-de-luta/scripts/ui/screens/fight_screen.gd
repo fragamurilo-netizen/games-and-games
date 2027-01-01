@@ -549,7 +549,34 @@ func _theater_buttons() -> void:
 		_theater.cue.add_child(_next_button)
 		_tick_next(0.0)
 	elif _state == "done":
+		if _can_celebrate():
+			_theater.cue.add_child(UIKit.button(I18n.t("Comemorar"), "InkButton", _celebrations))
 		_theater.cue.add_child(UIKit.button("Ver resultado", "PrimaryButton", _leave_cinema))
+
+
+func _can_celebrate() -> bool:
+	return _state == "done" and is_instance_valid(_stage) and not _stage.boxing \
+		and not AppSettings.reduce_motion and int(_b.result.get("winner_id",-1)) >= 0 and not PostReport.voided(_b)
+
+
+func _celebrations() -> void:
+	if not _can_celebrate():
+		return
+	var v := UIKit.vbox(UITokens.S2)
+	v.custom_minimum_size.x = minf(580., UILayout.viewport.x - 112.)
+	v.add_child(UIKit.label(I18n.t("Comemoração"), "H2"))
+	for id: int in [8,1,9,10,5,2,3,4,6,7]:
+		if id == 1 and _stage.ring:
+			continue
+		v.add_child(UIKit.button(I18n.t(RosterLook.VICTORIES[id]), "InkButton", _choose_victory.bind(id)))
+	v.add_child(UIKit.button(I18n.t("Voltar"), "GhostButton", UIManager.close_modal))
+	UIManager.show_modal(v)
+
+
+func _choose_victory(id: int) -> void:
+	UIManager.close_modal()
+	if _can_celebrate() and _stage.request_victory(id) and _stage._ann < 0.:
+		UIManager.toast(I18n.t("A comemoração vem depois do anúncio."))
 
 
 func _theater_action(command: String) -> void:
@@ -2786,9 +2813,15 @@ func _show_result(fresh: bool = false) -> void:
 			else:
 				UIManager.goto("hub"))
 		continua.custom_minimum_size.y = maxf(continua.custom_minimum_size.y, 84.0)
+		var buttons: Array[Button] = []
 		if series and not clinched:
+			buttons.append(UIKit.button(I18n.t("Revanche"), "GhostButton", _rematch.bind(score)))
+		if fresh and _can_celebrate():
+			buttons.append(UIKit.button(I18n.t("Comemorar"), "InkButton", _celebrations))
+		if not buttons.is_empty():
 			var actions := UIKit.hbox(UITokens.S2)
-			for b: Button in [UIKit.button(I18n.t("Revanche"), "GhostButton", _rematch.bind(score)), continua]:
+			buttons.append(continua)
+			for b: Button in buttons:
 				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				UIKit.shrink_button(b)
 				actions.add_child(b)

@@ -48,6 +48,7 @@ var extend := 0.0
 var guide := 0.0
 var recover := 0.0
 var evade_cover := 0.0
+var weave_guard := 0.0
 var evade_front := Vector3.ZERO
 var evade_rear := Vector3.ZERO
 var shrug := 0.0
@@ -299,6 +300,33 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 		var lean := (lane if not is_zero_approx(lane) else turn) * protect.y * upright
 		slip = u * 0.37 * lean
 		pelvis_turn = -0.15 * turn * lean
+		if cue.has("weave") and kind != "golpe":
+			# O pêndulo dura 340 ms. A bacia carrega o apoio de trás,
+			# os joelhos cedem, o peito cruza por baixo da luva e a
+			# cabeça reaparece por fora, já sobre o pé da frente.
+			var arc := float(cue.weave)
+			var enter := _pulse(arc,0.0,0.239,0.56)*upright
+			var leave := _pulse(arc,0.385,0.743,1.0)*upright
+			var low_arc := _pulse(arc,0.014,0.491,1.0)*upright
+			var drive_in := _pulse(arc,0.132,0.662,1.0)*upright
+			var side_arc := enter - leave
+			transfer_side = turn * side_arc
+			hip = Vector2(0.199*drive_in - 0.095*enter, 0.654*low_arc)
+			chest = hip + Vector2(0.233*low_arc+0.096*leave,0.093*low_arc)
+			chin = Vector2(-0.097*low_arc,0.068*low_arc)
+			shift = u*turn*(0.126*enter-0.174*leave)
+			slip = turn*u*(0.494*enter-0.589*leave)
+			hip_turn = -0.178*side_arc
+			shoulder_turn = 0.264*side_arc
+			turn_head = -0.127*side_arc
+			weave_guard = smoothstep(0.0,0.216,arc)*(1.0-smoothstep(0.784,1.0,arc))*upright
+			evade_cover = weave_guard
+			evade_front = Vector3(0.478,0.172,0.443)
+			evade_rear = Vector3(0.339,0.128,0.493)
+			cover = weave_guard
+			shrug = 0.154*weave_guard
+			grip = 0.62*weave_guard
+			release_air = 0.28*leave
 		var low := clampf(float(cue.get("low_guard", 0.0)), 0.0, 1.0) * upright
 		if low > 0.0 and kind != "golpe":
 			# O antebraço da frente desce primeiro. A outra mão continua
@@ -1014,6 +1042,7 @@ func ready(r: Rig2D, other: Rig2D, i: int, cue: Dictionary, j: Dictionary = {}) 
 	if r.boxing or upright <= 0.001 or not r.grounded() or not cue.has("rhythm"):
 		return
 	survey = GuardRead.range_hand(r,other,cue,i)
+	survey.x *= 1.0-weave_guard
 	var style := GuardRead.stance(r)
 	var beat := GuardRead.phase(r,i,cue,0.0)
 	var read := GuardRead.read(r,other,cue,i,beat)

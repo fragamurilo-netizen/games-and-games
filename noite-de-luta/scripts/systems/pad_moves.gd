@@ -94,6 +94,8 @@ static func button(e: FightEngine, id: int, way: Vector2, technique: bool, low: 
 				return "joelhada_coxa" if low else ("joelhada_puxada" if hard or technique else "joelhada")
 			if low:
 				return "gancho_costela"
+			if technique:
+				return "soco_curto"
 			if hard:
 				return "uppercut_curto"
 			return "cotovelada" if e.rules.get("elbows", true) else "soco_curto"
@@ -122,6 +124,8 @@ static func grapple(e: FightEngine, what: String, technique: bool, low: bool) ->
 				return "queda" if low or owner else "dominar"
 			if technique:
 				return "corpo" if what in ["baixo", "maior"] else "trip"
+			if low:
+				return "nuca" if what in ["cima", "menor"] else "esgrima"
 			if what in ["cima", "menor"]:
 				return "dominar" if owner else "esgrima"
 			return "queda" if owner else "dominar"

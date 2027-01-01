@@ -36,6 +36,8 @@ func _initialize() -> void:
 			stage._pick_victory()
 			check(stage._signature == k, RosterLook.VICTORIES[k])
 			var t := stage._climb_start + 1.72 if k == 1 else 0.9
+			if k == stage.Victory.FLIP:
+				t = stage.Victory.JUMP + stage.Victory.AIR * .5
 			stage._ann = FightStage2D.GESTURE_AT + t * stage._cele_rhythm
 			check(stage._victory_end > stage._ann, "tempo para a entrevista")
 			var poses := stage._end_pose(stage.st)
@@ -54,7 +56,11 @@ func _initialize() -> void:
 				check(absf(j.fl_kn.y) < 0.39 and absf(j.nl_an.y) < 0.26, "joelho na lona")
 			if k == 4:
 				check(r.pose.y > 0.8, "salto")
-		check(gestures.size() == 7, "sete gestos distintos")
+			if k == stage.Victory.FLIP:
+				check(j.head.y > j.hip.y + 1.5 and j.head.y < -1., "mortal invertido na vista lateral")
+				check(j.nl_an.y < j.hip.y and j.fl_an.y < j.hip.y, "pés acima do quadril")
+				check(is_zero_approx(float(r.pose.sole_load)), "sem apoio no ar")
+		check(gestures.size() == RosterLook.VICTORIES.size() - 1, "gestos distintos")
 		f.look["victory"] = 1
 		stage.ring = true
 		stage._pick_victory()
