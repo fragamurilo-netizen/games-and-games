@@ -706,6 +706,8 @@ static func _ground(_f: Dictionary, st: Dictionary, fresh: bool, raw: PackedVect
 		tight[s] = hip.distance_to((pins[s] as Biomech.Foot).at - soles[s]) > legs * 1.05
 	if began:
 		return pins
+	if down[0] and down[1]:
+		_narrow(goals, pins, tight, out[HIP], legs, busy, firm)
 	var spots := Biomech.feet(pins, goals, down, tight, busy, firm, dt, u)
 	for s in 2:
 		var pin: Biomech.Foot = pins[s]
@@ -719,6 +721,33 @@ static func _ground(_f: Dictionary, st: Dictionary, fresh: bool, raw: PackedVect
 					soles[s] = (flat.normalized() * cos(most) + Vector3.DOWN * sin(most)) * sole.length()
 		out[AN + s] = spots[s] - soles[s]
 	return pins
+
+
+## Base de gente: o passo que a pose pede mais aberto que isto pousa mais perto da bacia, e a base que ficou aberta demais
+## (o rival que recuou, o soco que foi longe) se recompõe com o pé que está mais longe do peso, quase sempre o de trás.
+static func _narrow(goals: Array[Vector3], pins: Array, tight: Array[bool], hip: Vector3, legs: float, busy: bool, firm: bool) -> void:
+	var most := legs * float(BASE_MOST[1 if busy else 0])
+	var gap := (goals[1] - goals[0]) * Vector3(1, 0, 1)
+	var wide := gap.length()
+	var under := hip * Vector3(1, 0, 1)
+	if wide > most:
+		var far := [(goals[0] * Vector3(1, 0, 1)).distance_to(under), (goals[1] * Vector3(1, 0, 1)).distance_to(under)]
+		# Cada pé cede na medida do quanto está longe do peso.
+		var share := clampf((float(far[0]) - float(far[1])) / (wide * 0.5) * 0.5 + 0.5, 0.0, 1.0)
+		var line := gap / wide
+		goals[0] += line * (wide - most) * share
+		goals[1] -= line * (wide - most) * (1.0 - share)
+	if firm:
+		return
+	var one: Biomech.Foot = pins[0]
+	var two: Biomech.Foot = pins[1]
+	if one.mode == Biomech.Foot.HELD and two.mode == Biomech.Foot.HELD and (two.at - one.at).slide(Vector3.UP).length() > most + legs * BASE_SLACK:
+		tight[0 if one.at.slide(Vector3.UP).distance_to(under) > two.at.slide(Vector3.UP).distance_to(under) else 1] = true
+
+
+## Abertura da base de tornozelo a tornozelo, em pernas: na guarda e no golpe. A folga antes de um passo só para fechá-la.
+const BASE_MOST := [0.80, 0.94]
+const BASE_SLACK := 0.06
 
 
 ## Quanto a bacia anda para o peso cair entre os pés. Entra e sai devagar: é o corpo se ajeitando, não um puxão.

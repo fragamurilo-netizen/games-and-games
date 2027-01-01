@@ -275,7 +275,11 @@ func _fight(ba: String, bb: String, seed_v: int, secs: float, da: String, db: St
 					was[i] = ctx
 					continue
 				_measure(st, view, i, ctx, _refine(st, view, i, ctx, p), p, q, hist[i], real)
-				(hist[i] as Array).append(p)
+				# Os dois últimos pontos são as pontas dos pés na lona de verdade: o octógono gira embaixo da dupla.
+				var kept := p.duplicate()
+				for s in 2:
+					kept.append(view.on_canvas(p[TO + s]))
+				(hist[i] as Array).append(kept)
 				if (hist[i] as Array).size() > 3:
 					(hist[i] as Array).pop_front()
 				was[i] = ctx
@@ -397,7 +401,7 @@ func _measure(st: FightStage2D, view: FightView3D, i: int, ctx: String, tag: Str
 				_bad(tag, "solavanco", acc / 14.0, real, i, "%s %.0f g (%s p%.2f)" % [n[0], acc, act, float(st._act.get("p", 0.0))])
 		for s in 2:
 			if p[TO + s].y < 0.06 * u and b[TO + s].y < 0.06 * u and up:
-				var v := ((p[TO + s] - b[TO + s]) * Vector3(1, 0, 1)).length() * 0.215 / DT
+				var v := ((view.on_canvas(p[TO + s]) - b[b.size() - 2 + s]) * Vector3(1, 0, 1)).length() * 0.215 / DT
 				_add(tag, "desliza", v)
 				_add(tag, "desliza_q", 100.0 if v > 0.25 else 0.0)
 	if _csv != null:

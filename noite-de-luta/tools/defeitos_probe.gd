@@ -39,6 +39,8 @@ var _count := {}
 var _frames := {}
 var _events: Array = []
 var _slide := {}
+## Os tornozelos na lona de verdade no quadro anterior: o octógono gira embaixo da dupla.
+var _planted: Array = [PackedVector3Array([Vector3.ZERO, Vector3.ZERO]), PackedVector3Array([Vector3.ZERO, Vector3.ZERO])]
 var _csv: FileAccess = null
 var _total := 0.0
 var _diary := false
@@ -310,7 +312,7 @@ func _fight(ba: String, bb: String, seed_v: int, rounds: int, secs: float, div: 
 						if foot.normalized().dot(ahead) < -0.42:
 							_note("pe_bacia", ctx, -foot.normalized().dot(ahead), seed_v, e, clock, real, i, "pé %d apoiado aponta para trás da bacia (%s)" % [s, _lance(st)])
 						if ctx in ["em_pe", "golpe"] and old.size() == 17 and int(cut[i]) < 0 and old[AN + s].y < 0.45 * u:
-							var v := ((p[AN + s] - old[AN + s]) * Vector3(1, 0, 1)).length() / u / DT
+							var v := ((view.on_canvas(p[AN + s]) - (_planted[i] as PackedVector3Array)[s]) * Vector3(1, 0, 1)).length() / u / DT
 							# Só o pé que não sai do chão conta: quem dá o passo arrasta de propósito.
 							if absf(p[AN + s].y - old[AN + s].y) < 0.004 * u and p[AN + s].y < 0.30 * u:
 								if not _slide.has("v"):

@@ -231,6 +231,13 @@ class Foot extends RefCounted:
 		off = Vector3.ZERO
 		peel = 0.0
 
+	## A lona girou embaixo da dupla: o pé preso continua no mesmo ponto dela.
+	func follow_mat(before: Vector2, after: Vector2) -> void:
+		if mode == FREE:
+			return
+		at = FightStage2D.on_mat(at, before, after)
+		from = FightStage2D.on_mat(from, before, after)
+
 	## O que falta para o pé chegar aonde a pose o quer, no plano da lona.
 	func owed(raw: Vector3) -> float:
 		return Vector2(raw.x - at.x, raw.z - at.z).length()

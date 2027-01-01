@@ -1255,7 +1255,9 @@ func _wall_normals(chest: Vector4) -> Vector4:
 	if _wire_mat == null:
 		return Vector4.ZERO
 	var step := TAU / (24 if brain._circle else brain.cage_sides)
-	var a := floorf(atan2(chest.x,chest.z) / step) * step
+	var turn := _mat_was.x
+	var spot := on_canvas(Vector3(chest.x, 0, chest.z))
+	var a := floorf(atan2(spot.x, spot.z) / step) * step - turn
 	return Vector4(sin(a),cos(a),sin(a+step),cos(a+step))
 
 
@@ -2932,6 +2934,8 @@ func _stage_cast() -> void:
 				# linha deles, o corpo dele atravessava os braços de quem se encarava.
 				back = 4.3
 				loose = true
+			if _mat_was.y < 0.0 and back > 4.0:
+				back = minf(back, brain.bounds - 1.6 + _mat_was.y)
 			_ref_back = back if _snap or _ref_back <= 0.0 else move_toward(_ref_back, back, _dt * (4.6 if loose else 9.0))
 			var apart := 1.0 if (brain.ref_hands_apart() or brain._intro_p() >= 0.44) and check < 0 and not down else 0.0
 			_ref_apart = apart if _snap else move_toward(_ref_apart, apart, _dt * 4.0)
@@ -3486,7 +3490,8 @@ const FRAME_RADII := {"frame_head": 0.66, "frame_hip": 0.74, "na_glove": 0.43,
 ## Fora da primeira fila a câmera sobe com a arquibancada, por cima de quem está de pé.
 func _above_crowd(at: Vector3) -> Vector3:
 	# O piso fica 1,20 m abaixo da lona: a câmera só precisa passar por cima de quem está em pé.
-	var beyond := Vector2(at.x, at.z).length() - (_bowl.apothem + _bowl.walkway + 5.0)
+	var spot := on_canvas(at)
+	var beyond := Vector2(spot.x, spot.z).length() - (_bowl.apothem + _bowl.walkway + 5.0)
 	if beyond > 0.0:
 		at.y = maxf(at.y, lerpf(at.y, 4.4, smoothstep(0.0, 4.0, beyond)))
 	return at
@@ -4103,6 +4108,7 @@ func _process(delta: float) -> void:
 	# Lente longa e plano fechado tiram a torcida de foco; no plano aberto ela volta a ficar nítida.
 	var reach := _cam_pos.distance_to(_cam_look)
 	_bowl.tick(_t, brain.audience_cue(), 1.0 + 3.4 * smoothstep(34.0, 14.0, reach) if AppSettings.cinema else 1.0)
+	_turn_venue()
 	_stage_cast()
 	for board in _screens:
 		board.update_feed(brain.bug, _scene == "luta" and not brain._ended, brain.in_replay())
@@ -4120,6 +4126,46 @@ func _process(delta: float) -> void:
 		if _scope.visible:
 			_scope.frame(delta)
 	_hud.queue_redraw()
+
+
+## O octógono gira embaixo da dupla (`FightStage2D.mat_turn`): arena, lona e grade num nó só. O que está pisado vai junto.
+var _mat_was := Vector2.ZERO
+var _mat_cuts := 0
+## Quanto a câmera ainda deve ao giro da dupla, em radianos.
+var _mat_lag := 0.0
+
+
+func _turn_venue() -> void:
+	if brain._ended and brain.mat_turn != Vector2.ZERO and (brain.in_replay() or brain._end_t > 2.2 and _shot_age <= 0.0):
+		# Luta encerrada: no primeiro corte a cena volta ao eixo do portão, dos cantos e dos painéis onde se comemora.
+		brain.mat_home()
+	var now := brain.venue_turn()
+	if now == _mat_was:
+		return
+	var was := _mat_was
+	_mat_was = now
+	_venue.transform = Transform3D(Basis(Vector3.UP, -now.x), Vector3(0, 0, -now.y))
+	var cut := _mat_cuts != brain.mat_cuts
+	_mat_cuts = brain.mat_cuts
+	if brain.in_replay() or cut or absf(angle_difference(was.x, now.x)) > 0.2:
+		return
+	_mat_lag += angle_difference(was.x, now.x)
+	_capture.follow_mat(was, now)
+	for f: Dictionary in _figs:
+		for pin: Variant in (f.get("steady", {}) as Dictionary).get("pins", []):
+			pin.follow_mat(was, now)
+	if _ref_steps._set:
+		_ref_steps._body = FightStage2D.on_mat(_ref_steps._body, was, now)
+		for n in 2:
+			_ref_steps.spot[n] = FightStage2D.on_mat(_ref_steps.spot[n], was, now)
+			_ref_steps._from[n] = FightStage2D.on_mat(_ref_steps._from[n], was, now)
+			_ref_steps.yaw[n] = float(_ref_steps.yaw[n]) + angle_difference(now.x, was.x)
+			_ref_steps._yaw_from[n] = float(_ref_steps._yaw_from[n]) + angle_difference(now.x, was.x)
+
+
+## Um ponto da cena no octógono de verdade.
+func on_canvas(at: Vector3) -> Vector3:
+	return _venue.transform.affine_inverse() * at
 
 
 ## Vaia: na punição do árbitro e quando os dois passam tempo demais sem golpe nem queda. É só imagem.
@@ -4223,9 +4269,13 @@ func _aim(delta: float) -> void:
 		shake = Vector3(kick*.43, -.091*brain._punch, .037*absf(kick))
 		shake += Vector3(sin(_t*33.),cos(_t*27.),0.) * brain._shake * .072
 	var sway := _hand_sway()
-	_cam.look_at_from_position(_cam_pos + shake + sway, _cam_look + shake * 0.5 + sway * 2.0)
-	var cflat := Vector3(_cam_pos.x, 0, _cam_pos.z)
-	var lflat := Vector3(_cam_look.x, 0, _cam_look.z)
+	# O operador não gira colado na dupla: o giro aparece primeiro neles, e a câmera vai atrás.
+	var most := 0.0 if AppSettings.reduce_motion or brain.in_replay() or _scene != "luta" or brain._ended else (0.16 if brain.direct_side() >= 0 else 0.30)
+	_mat_lag = 0.0 if _shot_age <= 0.0 else clampf(_mat_lag * exp(-1.1 * delta), -most, most)
+	var eye := _cam_look + (_cam_pos - _cam_look).rotated(Vector3.UP, -_mat_lag)
+	_cam.look_at_from_position(eye + shake + sway, _cam_look + shake * 0.5 + sway * 2.0)
+	var cflat := on_canvas(Vector3(eye.x, 0, eye.z))
+	var lflat := on_canvas(Vector3(_cam_look.x, 0, _cam_look.z))
 	var outside := cflat.length() > _oct * 0.8
 	# Quem está encostado na tela é filmado através dela. Sem o arame, o corpo parecia apoiado no ar.
 	var pressed := not brain.ring and brain.replay.is_empty() and bool(brain.st.get("cage", false)) and String(brain.st.get("pos", "")) in ["clinch", "chao"] and not brain._ended

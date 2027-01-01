@@ -159,7 +159,7 @@ func _run(ba: String, bb: String, seed_v: int, secs: float, csv: FileAccess) -> 
 			var now := {
 				"yaw": rad_to_deg(atan2(-bp.x.z, bp.x.x)), "roll": rad_to_deg(asin(clampf(bp.z.y, -1.0, 1.0))),
 				"pitch": rad_to_deg(asin(clampf(bp.x.y, -1.0, 1.0))), "chest": rad_to_deg(atan2(-bc.x.z, bc.x.x)),
-				"rel": Vector2(hip.x - feet.x, hip.z - feet.z), "y": hip.y, "spine": (at * p[1] - hip).normalized()}
+				"rel": _flat(view.on_canvas(hip) - view.on_canvas(feet)), "y": hip.y, "spine": (at * p[1] - hip).normalized()}
 			# Empino: quanto o alto da bacia pende para a frente do atleta (o glúteo vai para trás).
 			var ahead := Vector3(bp.x.x, 0.0, bp.x.z).normalized()
 			var tilt := rad_to_deg(atan2(bp.y.dot(ahead), bp.y.y))
@@ -202,3 +202,8 @@ func _run(ba: String, bb: String, seed_v: int, secs: float, csv: FileAccess) -> 
 	st.queue_free()
 	await process_frame
 	return out
+
+
+## No chão da arena: o octógono gira embaixo da dupla, e o giro não é o quadril escorregando sobre os pés.
+static func _flat(v: Vector3) -> Vector2:
+	return Vector2(v.x, v.z)

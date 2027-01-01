@@ -1431,6 +1431,20 @@ const GROUND_COVER := {"na_s": 118.0, "na_e": 124.0, "fa_s": 108.0, "fa_e": 132.
 var _cx := 0.0
 var _cam := 0.0
 var _azimuth := 0.0
+## Onde a linha da luta está no octógono (só na vista 3D): `x` é o giro em volta do eixo vertical, em radianos, e `y` o
+## quanto ela saiu do meio para o lado, em U. O palco continua desenhando os dois numa linha; quem gira embaixo deles é a
+## lona, e os pés presos nela pedem passo. Com isto a dupla circula e ocupa o octógono em vez de ir e voltar num trilho.
+var mat_turn := Vector2.ZERO
+var _mat_tape := Vector2.INF
+var mat_cuts := 0
+var _circle_v := Vector2.ZERO
+var _circle_goal := Vector2.ZERO
+var _circle_left := 0.0
+var _circle_n := 0
+var _circle_pivot := 0.5
+## Rapidez do giro, do passeio lento à volta de quem foge da pressão, em rad/s, e o limite de saída para o lado, em U.
+const CIRCLE := Vector2(0.16, 0.60)
+const CIRCLE_SIDE := 3.6
 var _yaw_s := 0.0
 var _yaw_c := 1.0
 var _arc_depth := 0.0
@@ -1819,6 +1833,8 @@ func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8
 	_lens_height = EYE_H
 	_lens_focus = 0.0
 	_azimuth = 0.0
+	mat_turn = Vector2.ZERO
+	_circle_v = Vector2.ZERO
 	_reset_stride()
 	_eng = 0.0
 	_eng_hold = 0.0
@@ -2662,6 +2678,7 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 			_fall = {}
 			_replayed = false
 			_cx = 0.0
+			mat_home()
 			_roam = 0.0
 			_roam_v = 0.0
 			_roam_goal = 0.0
@@ -2672,6 +2689,7 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 				(rigs[i] as Rig2D).dir = 1.0 if i == 0 else -1.0
 		"fim_round":
 			_between = true
+			mat_home()
 			_bt = 0.0
 			_rs_eng = b.get("rs", [])
 			_stab = {}
@@ -4112,7 +4130,7 @@ func motion_cue() -> Dictionary:
 
 ## Um quadro do palco: poses, posições, pés, brilhos, danos, manchas e efeitos.
 func _frame(dt: float) -> Dictionary:
-	var fr := {"hands": [], "azimuth": _azimuth, "dt": dt, "at": _rec_clock, "p": [], "x": [], "d": [], "f": [], "ft": [], "fx": _fx.duplicate(true), "tr": _trail.duplicate(true), "damage": [], "stains": stains.duplicate(true)}
+	var fr := {"hands": [], "azimuth": _azimuth, "mat": mat_turn, "dt": dt, "at": _rec_clock, "p": [], "x": [], "d": [], "f": [], "ft": [], "fx": _fx.duplicate(true), "tr": _trail.duplicate(true), "damage": [], "stains": stains.duplicate(true)}
 	fr["fans"] = Vector2(_rt, _fan_energy)
 	fr["official"] = _ref_alert
 	fr["net"] = [_net_left, _net_right, _net_y]
@@ -4322,8 +4340,13 @@ func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: 
 	_azimuth = float(fr.get("azimuth", 0.0))
 	if blend:
 		_azimuth = lerpf(_azimuth, float(nxt.get("azimuth", _azimuth)), f)
+	_mat_tape = fr.get("mat", Vector2.ZERO)
+	if blend:
+		var then: Vector2 = nxt.get("mat", _mat_tape)
+		_mat_tape = Vector2(lerp_angle(_mat_tape.x, then.x, f), lerpf(_mat_tape.y, then.y, f))
 	if mirror:
 		_azimuth = -_azimuth
+		_mat_tape.x = -_mat_tape.x
 	for i in 3:
 		var r: Rig2D = all[i]
 		r.pose = (fr["p"][i] as Dictionary).duplicate()
@@ -5325,6 +5348,7 @@ func _animate(dt: float) -> void:
 	_advance_dart(dt, measuring)
 	if _drives_clinch():
 		_center_mix = 1.0 - exp(-5.0 * dt)
+	_advance_circle(dt, standing)
 	var orbit := _track_space(dt)
 	if spatial_view and not boxing:
 		orbit = _glide(orbit + _tie_turn, dt)
@@ -8333,6 +8357,90 @@ func _advance_roam(dt: float, standing: bool) -> void:
 	var want := clampf((_roam_goal - _roam) * 2.4, -top, top)
 	_roam_v = lerpf(_roam_v, want, 1.0 - exp(-3.2 * dt))
 	_roam = clampf(_roam + _roam_v * dt, -reach, reach)
+
+
+## Giro e saída lateral da linha da luta neste quadro, ao vivo ou na fita.
+func venue_turn() -> Vector2:
+	return _mat_tape if in_replay() and _mat_tape.is_finite() else mat_turn
+
+
+## Um ponto da lona, visto da linha da luta, depois que ela passou de `from` para `to`. `x` e `y` são o plano do piso.
+static func on_mat(at: Vector3, from: Vector2, to: Vector2) -> Vector3:
+	var out := (at + Vector3(0, 0, from.y)).rotated(Vector3.UP, from.x - to.x)
+	out.z -= to.y
+	return out
+
+
+## Volta ao eixo da transmissão num corte: a dupla fica onde está e o octógono é que troca de lado.
+func mat_home() -> void:
+	mat_cuts += 1
+	mat_turn = Vector2.ZERO
+	_circle_v = Vector2.ZERO
+	_circle_goal = Vector2.ZERO
+	_circle_left = 0.0
+
+
+## Quem circula e para que lado. Cada trecho dura de 1,2 a 3,4 s: um dos dois contorna o outro, que fica no meio e gira no
+## lugar; às vezes param, às vezes o que corta o caminho inverte a volta. Perto da grade a linha se alinha com o painel,
+## porque é contra ele que o palco encosta as costas. Sem sorteio do palco: a fita e a luta ficam iguais.
+func _advance_circle(dt: float, standing: bool) -> void:
+	if not spatial_view or ring or boxing or _ended or _between or dt <= 0.0 or not _live_cam():
+		_circle_v = Vector2.ZERO
+		return
+	var open := standing and not AppSettings.reduce_motion and String(_act.get("type", "")) in ["", "move", "estudo", "pausa", "golpe", "finta"]
+	var free := (1.0 - smoothstep(0.05, 0.75, _eng)) * (1.0 - smoothstep(0.15, 0.5, maxf(float(rock[0]), float(rock[1]))))
+	var wall := 1.0 if bool(st.cage) else smoothstep(0.50, 0.80, absf(float(st.get("space", 0.0))))
+	_circle_left -= dt * lerpf(0.25, 1.0, free)
+	if _circle_left <= 0.0:
+		_circle_n += 1
+		var mover := clampi(int(st.get("mover", 0)), 0, 1)
+		var move := String(st.get("move", "circular"))
+		# Quem recua sai pelo lado; quem corta o caminho anda menos e no meio.
+		var who := 1 - mover if _hash01(_circle_n, 211) < 0.72 else mover
+		var still := _hash01(_circle_n, 223) < (0.08 if move == "circular" else 0.20)
+		var way := signf(_circle_goal.x) if _circle_goal.x != 0.0 else (1.0 if _hash01(_circle_n, 227) < 0.5 else -1.0)
+		if _hash01(_circle_n, 229) < (0.55 if move == "cortar" else 0.30):
+			way = -way
+		var size := _hash01(_circle_n, 233)
+		var legs := clampf(float(_duel.mobility[who]), 0.4, 1.05) * (1.0 - 0.45 * float(_strain[who]))
+		_circle_goal = Vector2(0.0 if still else way * lerpf(CIRCLE.x, CIRCLE.y, size) * legs * (rigs[who] as Rig2D).style_motion.gait.w, lerpf(-1.1, 1.1, _hash01(_circle_n, 239)))
+		_circle_pivot = float((rigs[1 - who] as Rig2D).px)
+		_circle_left = lerpf(1.2, 3.4, _hash01(_circle_n, 241))
+	var goal := _circle_goal * free * (1.0 - 0.9 * wall) if open else Vector2.ZERO
+	# Encostado: o painel de trás fica de frente para quem empurra, e a dupla no meio dele.
+	var panels := 24.0 if _circle else float(cage_sides)
+	var off := wrapf(mat_turn.x, -PI / panels, PI / panels)
+	if wall > 0.0 and String(st.pos) != "chao":
+		goal.x += clampf(-off * 3.0, -0.75, 0.75) * wall
+		goal.y += clampf(-mat_turn.y * 1.2, -1.6, 1.6) * wall
+	if absf(mat_turn.y) > CIRCLE_SIDE * 0.6 and signf(goal.y) == signf(mat_turn.y):
+		goal.y = -goal.y
+	_circle_v = _circle_v.lerp(goal, 1.0 - exp(-(3.4 if open else 9.0) * dt))
+	if _circle_v.length_squared() < 0.000004:
+		return
+	var was := mat_turn
+	var swing := _circle_v.x * dt
+	mat_turn = Vector2(wrapf(was.x + swing, -PI, PI), clampf(was.y + _circle_pivot * sin(swing) + _circle_v.y * dt, -CIRCLE_SIDE, CIRCLE_SIDE))
+	_stains_follow(was, mat_turn)
+
+
+## O sangue na lona fica onde caiu.
+func _stains_follow(from: Vector2, to: Vector2) -> void:
+	var turn := from.x - to.x
+	for m: Dictionary in stains:
+		var at := on_mat(Vector3(float(m.x), 0.0, -float(m.get("depth", 0.0))), from, to)
+		m.x = at.x
+		m.depth = -at.z
+		for key: String in ["sole", "pull"]:
+			if m.has(key):
+				m[key] = (m[key] as Vector2).rotated(turn)
+		var flow := Vector2(float(m.get("speed", 0.0)), float(m.get("cross", 0.0))).rotated(turn)
+		m.speed = flow.x
+		m.cross = flow.y
+	for k in _canvas_pads.size():
+		if _canvas_pads[k].is_finite():
+			var pad := on_mat(Vector3(_canvas_pads[k].x, 0.0, -_canvas_pads[k].y), from, to)
+			_canvas_pads[k] = Vector2(pad.x, -pad.z)
 
 
 ## Agarrados no meio do octógono, os dois brigam por espaço andando: quem controla empurra em arrancos no mesmo

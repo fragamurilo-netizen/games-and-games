@@ -65,7 +65,7 @@ var _idle := 9.0
 ## Passo puxado na guarda. Quanto o pé pode ficar fora da base antes de sair (parado, depressa), em pernas;
 ## quanto dura o voo (devagar, depressa), em segundos: gente leva de 0,25 a 0,4 s num passo de luta;
 ## a pausa depois do pouso; o desvio que fura a pausa; e até onde o pé pousa à frente do corpo que anda.
-const STEP_OPEN := [0.20, 0.24]
+const STEP_OPEN := [0.25, 0.36]
 const STEP_TIME := [0.36, 0.26]
 const STEP_REST := 0.14
 const STEP_URGENT := 0.36
@@ -197,6 +197,20 @@ func adopt(rear: Vector3, front: Vector3, high: float) -> void:
 
 func live() -> bool:
 	return _live
+
+
+## A linha da luta girou no octógono: o que está na lona continua no mesmo ponto dela, e o corpo ganha a velocidade do giro.
+func follow_mat(from: Vector2, to: Vector2) -> void:
+	if not _live:
+		return
+	if _root.is_finite():
+		_root = FightStage2D.on_mat(_root, from, to)
+	_landing = FightStage2D.on_mat(_landing, from, to)
+	for i in 2:
+		toes[i] = FightStage2D.on_mat(toes[i], from, to)
+		_left[i] = FightStage2D.on_mat(_left[i], from, to)
+		if (_want[i] as Vector3).is_finite():
+			_want[i] = FightStage2D.on_mat(_want[i], from, to)
 
 
 static func _frame_of(name: String, pick: int) -> Dictionary:
@@ -360,7 +374,7 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 	# O último terço do voo já tem destino. O pé que recolhe nunca
 	# ultrapassa o de apoio, mesmo quando há uma freada ou um pivô.
 	if _phase < 0.64:
-		var advance := (velocity * (_duration * (1.0 - _phase) + 0.055)).limit_length(STEP_AHEAD)
+		var advance := (velocity * (_duration * (1.0 - _phase) + 0.13)).limit_length(STEP_AHEAD)
 		var goal := root + spin * (_stance[i] + advance) * legs
 		var width := inv * (goal - pivot) / legs
 		var sign_x := 1.0 if i == 1 else -1.0
@@ -384,7 +398,7 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 	# O quadril baixa e fica sobre a perna carregada durante o voo.
 	var load := (inv * (pivot - root) / legs).limit_length(0.42)
 	load.y = -0.12
-	return load * (0.105 * arc * arc)
+	return load * (0.088 * arc * arc)
 
 
 ## Segundos até o pé i pousar na gravação.

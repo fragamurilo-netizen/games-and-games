@@ -702,6 +702,12 @@ static func _seed(i: int, cue: Dictionary) -> int:
 
 
 ## As pernas deste quadro, casadas com o caminho que a luta pede, e a bacia que vem com elas.
+## A lona andou embaixo deles: o pé preso vai com ela.
+func follow_mat(from: Vector2, to: Vector2) -> void:
+	for walk in _walk:
+		walk.follow_mat(from, to)
+
+
 func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dictionary, goal: float, dt: float, turn: float, style: Dictionary, back := -1.0) -> void:
 	_turn[i] = turn
 	var walk := _walk[i]
@@ -803,7 +809,7 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 		var weight := float(_load[i])
 		var axis := spin.transposed() * (feet[5]-feet[2]) / legs
 		axis.y = 0.0
-		var travel := axis.limit_length(0.77) * weight * 0.050
+		var travel := axis.limit_length(0.77) * weight * 0.042
 		travel.y = -absf(weight)*0.014
 		feet[0] += travel
 		feet[0] += _rhythm(i, r, float(style.speed), dt) * firm * (1.0 - float(_busy[i]))
