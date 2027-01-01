@@ -407,9 +407,10 @@ func head_fields(m: ShaderMaterial) -> void:
 	if scan.has("pelo") and (not r.fem or bool(hs.get("buzz", false))):
 		m.set_shader_parameter("fur_map", scan.pelo)
 		m.set_shader_parameter("furred", 1.0)
-		if portrait.has("franja") and not r.bald:
+		var measured: Dictionary = portrait if portrait.has("franja") else scan
+		if measured.has("franja") and not r.bald:
 			# O corte da ficha encosta na linha da testa lida na foto: a quina da têmpora sai contínua.
-			var line := HumanPortrait.brow_line(portrait)
+			var line := HumanPortrait.brow_line(measured)
 			var a: Vector4 = m.get_shader_parameter("hair_a")
 			var d: Vector4 = m.get_shader_parameter("hair_d")
 			m.set_shader_parameter("hair_d", Vector4(line.x + a.z * 0.10, (line.y - line.x - 0.06) / 0.26, d.z, d.w))

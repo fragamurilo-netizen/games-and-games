@@ -1,7 +1,7 @@
 extends SceneTree
 ## Cabeças de vários atletas gerados sob a luz da luta 3D, em três ângulos, para conferir cabelo, barba,
 ## sobrancelha e pele no mesmo enquadramento antes e depois de uma mudança. Uma coluna por atleta.
-## xvfb-run -a -s "-screen 0 2000x2000x24" godot --audio-driver Dummy --path . --resolution 360x360 --script res://tools/cabelo_3d_sheet.gd -- --out=/tmp/cabelos.png [--n=6] [--semente=7] [--div=M77] [--qualidade=3] [--cams=frente,lado,nuca] [--suor=0.35] [--longe] [--retrato] [--reto] [--zoom=1 --abaixo=0.1]
+## xvfb-run -a -s "-screen 0 2000x2000x24" godot --audio-driver Dummy --path . --resolution 360x360 --script res://tools/cabelo_3d_sheet.gd -- --out=/tmp/cabelos.png [--n=6] [--semente=7] [--div=M77] [--qualidade=3] [--cams=frente,lado,nuca] [--suor=0.35] [--reais=a,b] [--longe] [--retrato] [--reto] [--zoom=1 --abaixo=0.1]
 const Studio := preload("res://scripts/ui/fight2d/athlete_studio_3d.gd")
 const LANDS := ["BRA", "USA", "IRL", "NGA", "JPN", "RUS", "MEX", "SWE", "FRA", "KOR"]
 
@@ -48,12 +48,24 @@ func _initialize() -> void:
 	var w := GameWorld.new()
 	w.rng.seed = int(_arg("semente", "7"))
 	var people: Array[Fighter] = []
-	for i in count:
-		people.append(FighterGenerator.make(w, div, 78.0, 0, false, LANDS[i % LANDS.size()]))
+	var real := _arg("reais", "").split(",", false)
+	if real.is_empty():
+		for i in count:
+			people.append(FighterGenerator.make(w, div, 78.0, 0, false, LANDS[i % LANDS.size()]))
+	else:
+		# Atletas do elenco real pelo apelido da ficha: `--reais=islam-makhachev,ilia-topuria`.
+		RealWorld.pending = true
+		w = WorldGenerator.generate(2027)
+		for slug in real:
+			for f: Fighter in w.fighters.values():
+				if RealPhotos.eligible(f, w) and RealPhotos.slug(f.first, f.last) == slug:
+					people.append(f)
+					break
+		count = people.size()
 	var since := Time.get_ticks_msec()
 	for f in people:
 		HumanPortrait.ensure(f, w)
-	while Time.get_ticks_msec() - since < 60000:
+	while Time.get_ticks_msec() - since < (60000 if real.is_empty() else 2500):
 		await process_frame
 		if people.all(func(f: Fighter) -> bool: return not HumanPortrait.pack(HumanPortrait.key_of(f, w)).is_empty()):
 			break

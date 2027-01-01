@@ -493,7 +493,7 @@ void fragment() {
 	float tint = skin_phase - .5;
 	base *= 1. + vec3(.103,.049,.034) * blot + vec3(.013,-.018,-.029) * exposed;
 	base *= 1. + tips * vec3(.028,.049,.060) + vec3(.036,.003,-.054) * tint * (1. - scanned);
-	float rosy = face * (spot(vec2(abs(tp.z) - .46, tp.y - 7.0), vec2(.26, .2)) * .55 + spot(vec2(tp.z, tp.y - 7.0), vec2(.16, .13)) * .5) + ear * .25;
+	float rosy = face * (spot(vec2(abs(tp.z) - .46, tp.y - 7.0), vec2(.26, .2)) * .55 + spot(vec2(tp.z, tp.y - 7.0), vec2(.16, .13)) * .5) + ear * .13;
 	base *= mix(vec3(1.), vec3(1.02, .955, .945), rosy * light_skin);
 	// Fora do close, os poros saem antes de amostrar os ruídos de
 	// frequência alta. O poro mais largo ainda quebra a tinta da tatuagem.
@@ -523,7 +523,7 @@ void fragment() {
 	float sunspots = sun * (1. + 1.6 * flesh.z) + (.14 + .64*exposed) * (1. - face) * smoothstep(24.,47.,body_look.w) + 2.2 * flesh.z * tanned;
 	base *= 1. - min(vec3(.081,.14,.152) * sunspots * freckle * (.45 + .55 * light_skin), vec3(.42));
 	// A pele das orelhas e das maçãs mantém um leve calor à contraluz.
-	base *= 1. + vec3(.010,-.012,-.014) * (rosy + ear) * (.6 + blot*.6);
+	base *= 1. + vec3(.010,-.012,-.014) * (rosy + .5 * ear) * (.6 + blot*.6);
 	float mole = hh(floor(tp * 5.) + skin_phase * 91.);
 	vec3 mc = (fract(tp * 5.) - .5 - .3 * vec3(fract(mole * 71.), fract(mole * 37.), 0.));
 	base *= 1. - .38 * step(.975, mole) * (1. - smoothstep(.03, .10, length(mc))) * light_skin;
@@ -543,6 +543,7 @@ void fragment() {
 	vec2 fuv = face_uv(tp);
 	vec2 fuv_x = dFdx(fuv);
 	vec2 fuv_y = dFdy(fuv);
+	float beard = beard_cover(tp, ear);
 	if (scanned > .0 && tp.y > 5.9 && tp.x > .3) {
 		vec4 map = textureGrad(face_map, fuv, fuv_x, fuv_y);
 		scan = map.a * scanned * step(.5, tp.x);
@@ -575,6 +576,11 @@ void fragment() {
 		// O contraluz do estúdio deixa a maçã e a têmpora cinza na pele negra e morena. A claridade fica, a cor é a do atleta.
 		float map_l = dot(map.rgb, vec3(.3, .6, .1));
 		vec3 own = tone.rgb * map_l / max(lum, .01);
+		// O rosto fotografado sob luz fria não pode ficar mais pálido que o pescoço: um terço do matiz é o do corpo.
+		map.rgb = mix(map.rgb, own, .36 * smoothstep(.45, .80, map_l / max(lum, .01)) * (1. - mouth));
+		// Lábio na pele escura: a foto com flash o devolvia alaranjado e mais claro que o rosto.
+		float lip_dark = mouth * smoothstep(.58, .34, lum);
+		map.rgb = mix(map.rgb, tone.rgb * vec3(1.04, .80, .80) * min(map_l / max(lum, .01), .96), .72 * lip_dark);
 		float ashy = smoothstep(.01, .15, (own.r - own.b) / max(own.r, .01) - (map.r - map.b) / max(map.r, .01)) * (1. - mouth);
 		float lit_skin = smoothstep(.38, .60, map_l / max(lum, .01));
 		map.rgb = mix(map.rgb, own, .9 * ashy * lit_skin);
@@ -583,6 +589,10 @@ void fragment() {
 		// A foto traz a sombra da luz do estúdio na órbita. A cor fica, a sombra é a da arena.
 		float socket_k = spot(vec2(abs(tp.z) - .31, tp.y - 7.25), vec2(.30, .17)) * smoothstep(7.43, 7.35, tp.y);
 		map.rgb *= mix(1., clamp(lum * .66 / max(dot(map.rgb, vec3(.3, .6, .1)), .004), 1., 2.), clamp(socket_k * 1.5, 0., 1.));
+		// A bochecha magra vinha com a sombra lateral do estúdio pintada, uma mancha escura que não mudava com a
+		// luz da arena. O volume já faz essa sombra: aqui ela volta para perto do tom da pele.
+		float hollow = spot(vec2(abs(tp.z) - .56, tp.y - 6.72), vec2(.30, .42)) * (1. - smoothstep(.04, .30, beard)) * (1. - mouth);
+		map.rgb *= mix(1., clamp(lum * .80 / max(dot(map.rgb, vec3(.3, .6, .1)), .004), 1., 2.4), clamp(hollow * 1.7, 0., .85));
 		// O mapa traz a mancha; o fio da sobrancelha e da barba curta nasce aqui, na nitidez da tela.
 		float ink_k = smoothstep(.30, .75, 1. - dot(map.rgb, vec3(.3, .6, .1)) / max(lum, .01));
 		float brow_z = smoothstep(7.34, 7.42, tp.y) * smoothstep(7.78, 7.66, tp.y);
@@ -602,7 +612,11 @@ void fragment() {
 			map.rgb = mix(map.rgb, brow_skin, blur * smoothstep(.0, .25, photo_hair));
 			rooted_c = mix(rooted_c, mix(brow_skin, root_c, grown), blur);
 		}
-		map.rgb = mix(map.rgb, rooted_c, smoothstep(.12, .45, fur.g) * mix(smoothstep(.20, .65, dark), 1., smoothstep(.75, .97, fur.g)) * step(.001, photo_hair));
+		// Passada a linha da testa o couro já está coberto. No corte de máquina a foto mostra a pele entre
+		// os fios, e sem este piso a frente da cabeça saía com buracos.
+		float inside = photo_hair > .0 ? smoothstep(.03, .13, hair_edge(tp)) * smoothstep(.10, .35, fur.g) : 0.;
+		rooted_c = mix(rooted_c, root_c * (.72 + .45 * hn(tp * vec3(70., 30., 90.))), .75 * inside);
+		map.rgb = mix(map.rgb, rooted_c, max(inside, smoothstep(.12, .45, fur.g) * mix(smoothstep(.20, .65, dark), 1., smoothstep(.75, .97, fur.g))) * step(.001, photo_hair));
 		scan = max(scan, photo_hair);
 		base = mix(base, map.rgb, scan);
 	}
@@ -857,7 +871,6 @@ void fragment() {
 
 	// Cabelo raspado, raiz do cabelo, barba por fazer e pelo do corpo.
 	float hair = hair_cover(tp, ear);
-	float beard = beard_cover(tp, ear);
 	float grit = hn(tp * vec3(150., 110., 150.));
 	// A raiz tem décimos de milímetro: assim que ela fica menor que o pixel vira tom, senão a cabeça raspada sai pontilhada.
 	float dots = 1. - smoothstep(.004, .012, px);
@@ -886,6 +899,8 @@ void fragment() {
 	// De perto some fio por fio onde o cabelo rareia; de longe a mesma densidade vira um degradê.
 	float stroke = mix(grit, scalp.a, smoothstep(.05, .16, hair_a.y));
 	float rooted = mix(hair, smoothstep(stroke - .22, stroke + .22, hair * 1.10), .55 * mix(dots, near, smoothstep(.05, .16, hair_a.y)));
+	// Dentro do cabelo cheio o que se vê entre duas mechas é raiz na sombra, nunca a testa clara.
+	rooted = max(rooted, .94 * smoothstep(.42, .70, hair) * (1. - step(.5, hair_c.y)));
 	// As camadas de fio se fazem sombra e aparecem mais escuras: a raiz pintada acompanha, senão o degradê vira um corte.
 	base = mix(base, hair_root * (.40 + .46 * scalp.r), clamp(rooted * mix(.74, .95, smoothstep(.02, .10, hair_a.x)), 0., 1.) * (1. - photo_hair));
 	// A raiz continua sobre a testa até o primeiro fio. Nessa faixa,
@@ -1423,7 +1438,7 @@ void fragment() {
 	}
 	// Transmissão no pavilhão da orelha e na asa do nariz.
 	// Evitar tingir o restante do crânio ou o cabelo a contraluz.
-	translucency = (ear + .24 * face * spot(vec2(tp.y-6.95,tp.z),vec2(.14,.165)))
+	translucency = (.56 * ear + .24 * face * spot(vec2(tp.y-6.95,tp.z),vec2(.14,.165)))
 		* (1. - covered_sky) * gore * (.65 + .35*light_skin);
 	// O sangue sob a pele espalha mais vermelho que azul. Cavidades,
 	// cabelo e tecido escuro recebem menos dessa luz de retorno.
