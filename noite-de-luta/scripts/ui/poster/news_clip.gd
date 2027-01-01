@@ -19,6 +19,22 @@ static func of_words(w: GameWorld, f: Fighter, headline: String, lead: String, g
 	return c
 
 
+## Bilhete: o recado inteiro em papel, com quem manda no pé. Não se aperta.
+static func letter(title: String, text: String, from: String) -> NewsClip:
+	var c := NewsClip.new()
+	c._build(null, title, text, null, Callable())
+	var texts := c.find_child("Words", true, false) as VBoxContainer
+	(texts.get_child(0) as Label).max_lines_visible = -1
+	(texts.get_child(1) as Label).max_lines_visible = -1
+	(texts.get_child(1) as Label).theme_type_variation = &"Body"
+	texts.add_theme_constant_override(&"separation", 14)
+	var sign_ := UIKit.label(from, "Section")
+	sign_.add_theme_color_override(&"font_color", FightPoster.INK)
+	sign_.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	texts.add_child(sign_)
+	return c
+
+
 func _init() -> void:
 	_paper = ShaderMaterial.new()
 	_paper.shader = FightPoster.SHEET
@@ -39,6 +55,7 @@ func _build(w: GameWorld, headline: String, lead: String, who: Fighter, go: Call
 	add_child(sheet)
 	var h := UIKit.hbox(8)
 	var texts := UIKit.vbox(4)
+	texts.name = "Words"
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	texts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var head := UIKit.label(headline, "", true)
@@ -55,7 +72,7 @@ func _build(w: GameWorld, headline: String, lead: String, who: Fighter, go: Call
 		body.max_lines_visible = 3
 		body.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
 		texts.add_child(body)
-	var column := UIKit.margin(texts, 22, 16, 0, 18)
+	var column := UIKit.margin(texts, 22, 16, 0 if who != null else 20, 18)
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(column)
 	if who != null:
@@ -71,6 +88,8 @@ func _build(w: GameWorld, headline: String, lead: String, who: Fighter, go: Call
 	UIKit._ignore_mouse(h)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(h)
+	if not go.is_valid():
+		return
 	var tap := Button.new()
 	tap.theme_type_variation = "RowOverlay"
 	tap.name = "Tap"

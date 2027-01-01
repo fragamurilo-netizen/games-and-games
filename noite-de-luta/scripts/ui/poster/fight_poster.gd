@@ -65,6 +65,17 @@ static func of_offer(w: GameWorld, offer: Dictionary, compact := false) -> Fight
 	return p._print(w, w.event(int(offer.event)), compact)
 
 
+## Dois atletas sem um card por trás: a luta do ano, a rivalidade, o sonho de uma revanche.
+static func of_pair(w: GameWorld, fa: Fighter, fb: Fighter, name_: String, low: String, look_ := {}, compact := false) -> FightPoster:
+	var p := FightPoster.new()
+	p.a = fa
+	p.b = fb
+	p.foot = low
+	p.title = name_
+	p.look = look_
+	return p._print(w, null, compact)
+
+
 static func _foot(belt: bool, interim: bool, division: String) -> String:
 	var prize := I18n.t("Cinturão") if belt else (I18n.t("Cinturão interino") if interim else "")
 	return " · ".join([prize, Matchmaker.division_short(division)].filter(func(x: String) -> bool: return x != ""))

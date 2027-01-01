@@ -1,8 +1,7 @@
 class_name SeasonKit
 extends RefCounted
-## Peças da temporada: o termômetro (apoio da cidade ou confiança dos sócios), a linha de uma
-## meta, o cartão do Início, a linha de uma conquista, as comemorações e os avisos dos sócios.
-## As regras estão em Season e Achievements.
+## Peças da temporada: o termômetro (apoio da cidade ou confiança dos sócios), uma meta, uma conquista, as
+## comemorações e os avisos dos sócios. As regras estão em Season e Achievements.
 
 const BRONZE := Color("#C08552")
 const SILVER := Color("#B9C0C8")
@@ -31,38 +30,21 @@ static func weeks_left(w: GameWorld) -> int:
 
 # --- Termômetro --------------------------------------------------------------------------
 
-## Nome, número, faixa em que está, tendência e a barra. `big`: versão da tela da temporada.
-static func meter(w: GameWorld, big: bool = false, intro: bool = false) -> Control:
-	var v := Season.value_of(w)
-	var tone := SupportBar.tone(v)
-	var box := UIKit.vbox(4)
-	var head := UIKit.hbox(8)
-	var nm := UIKit.label(Season.meter_name(w), "Caps")
-	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(nm)
+## A tendência das últimas quatro semanas: [texto, cor].
+static func trend_word(w: GameWorld) -> Array:
 	var tr := Season.trend(w)
-	if absf(tr) >= 1.0:
-		head.add_child(UIKit.colored("%s%d em 4 semanas" % ["+" if tr > 0.0 else "−", int(round(absf(tr)))], UIColors.GREEN if tr > 0.0 else UIColors.RED, "Caps"))
-	box.add_child(head)
-	var row := UIKit.hbox(UITokens.S2)
-	var num := UIKit.label(str(int(round(v))), "Title" if big else "Stat")
-	num.add_theme_color_override(&"font_color", UIColors.ink(tone))
-	num.custom_minimum_size.x = 76 if big else 56
-	num.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	if intro:
-		var log: Array = w.support.get("log", [])
-		var prev := float(log[log.size() - 2]) if log.size() >= 2 else v
-		Anim.count(num, prev, v, func(x: float) -> String: return str(int(round(x))))
-	row.add_child(num)
-	var rv := UIKit.vbox(2)
-	rv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var lv := UIKit.label(Season.level_name(w, v), "H3" if big else "Small")
-	lv.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	rv.add_child(lv)
+	if absf(tr) < 1.0:
+		return ["", UIColors.MUTED]
+	return [I18n.t("%s%d em 4 semanas") % ["+" if tr > 0.0 else "−", roundi(absf(tr))], UIColors.GREEN if tr > 0.0 else UIColors.RED]
+
+
+## Nome, faixa em que está, número, tendência e a barra.
+static func meter(w: GameWorld, intro: bool = false) -> Control:
+	var v := Season.value_of(w)
+	var box := UIKit.vbox(6)
+	var level := Season.level_name(w, v)
+	box.add_child(UIKit.kv(Season.meter_name(w), "%d · %s" % [roundi(v), level]))
 	var bar := SupportBar.new()
-	bar.marker = big
-	bar.bar_h = 12.0 if big else 8.0
 	var ult: Dictionary = w.support.get("ult", {})
 	if not ult.is_empty():
 		bar.need = float(ult["need"])
@@ -70,278 +52,98 @@ static func meter(w: GameWorld, big: bool = false, intro: bool = false) -> Contr
 		Anim.grow(bar, "value", v, 0.6, 0.1)
 	else:
 		bar.value = v
-	rv.add_child(bar)
-	row.add_child(rv)
-	box.add_child(row)
+	box.add_child(bar)
+	var tr := trend_word(w)
+	if String(tr[0]) != "":
+		box.add_child(UIKit.colored(tr[0], tr[1], "Small"))
 	return box
 
 
 # --- Metas -------------------------------------------------------------------------------
 
-## Marca da meta: argola enquanto aberta, disco verde com o visto quando cumprida.
-class GoalMark extends Control:
-	var ok := false
-	var soft := false
-
-	func _init() -> void:
-		custom_minimum_size = Vector2(28, 28)
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-
-	func _draw() -> void:
-		var c := size * 0.5
-		var r := minf(size.x, size.y) * 0.5 - 2.0
-		if ok:
-			var col := UIColors.GREEN
-			if soft:
-				col = Color(UIColors.GREEN, 0.45)
-			draw_circle(c, r, col)
-			var k := r * 0.5
-			draw_polyline(PackedVector2Array([c + Vector2(-k, 0.0), c + Vector2(-k * 0.25, k * 0.7), c + Vector2(k, -k * 0.7)]), UIColors.BG, 3.0, true)
-		else:
-			draw_arc(c, r, 0.0, TAU, 28, UIColors.DIM, 2.5, true)
-
-
-## Linha de uma meta: marca, título, andamento em texto e barra. `detailed` acrescenta a
-## explicação e a recompensa.
-## Anel da meta na tela da Temporada: enche com o andamento e vira o visto quando a meta fecha.
-class GoalRing extends Control:
-	var ok := false
-	var soft := false
-	var frac := 0.0:
-		set(v):
-			frac = v
-			queue_redraw()
-
-	func _init() -> void:
-		custom_minimum_size = Vector2(56, 56)
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-
-	func _draw() -> void:
-		var c := size * 0.5
-		var r := minf(size.x, size.y) * 0.5 - 4.0
-		draw_arc(c, r, 0.0, TAU, 48, UIColors.LINE, 5.0, true)
-		var col := UIColors.GREEN if ok else UIColors.GOLD
-		if soft:
-			col = Color(UIColors.GREEN, 0.6)
-		var part := clampf(frac, 0.0, 1.0)
-		if part > 0.004:
-			draw_arc(c, r, -PI * 0.5, -PI * 0.5 + TAU * part, 48, col, 5.0, true)
-		if ok:
-			var k := r * 0.42
-			draw_polyline(PackedVector2Array([c + Vector2(-k, 0.0), c + Vector2(-k * 0.25, k * 0.7), c + Vector2(k, -k * 0.7)]), col, 3.5, true)
-		else:
-			var font := get_theme_default_font()
-			var text := "%d%%" % int(round(part * 100.0))
-			var px := 15
-			var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-			draw_string(font, c + Vector2(-w * 0.5, px * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, UIColors.MUTED)
-
-
-## Meta na tela da Temporada (4.30): o anel diz quanto falta, o número grande diz onde está e o
-## prêmio vem em selos. A explicação fica em uma linha; o toque abre o texto inteiro.
-static func _goal_card(w: GameWorld, g: Dictionary, p: Dictionary, intro: bool) -> Control:
+## Uma meta: o que fazer, onde está, a barra e o prêmio. Cumprida, o número sai em verde.
+static func goal_row(w: GameWorld, g: Dictionary, detailed: bool = false, intro: bool = false) -> Control:
+	var p := Season.progress(w, g)
 	var ok := bool(p["ok"])
-	var final := bool(p["final"])
-	var h := UIKit.hbox(UITokens.S2)
-	var ring := GoalRing.new()
-	ring.ok = ok
-	ring.soft = ok and not final
-	if intro:
-		Anim.grow(ring, "frac", float(p["frac"]), 0.6, 0.15)
-	else:
-		ring.frac = float(p["frac"])
-	h.add_child(ring)
 	var v := UIKit.vbox(6)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var top := UIKit.hbox(8)
+	var top := UIKit.hbox(UITokens.S2)
 	var t := UIKit.label(String(g["t"]), "H3", true)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(t)
-	var text := String(p["text"])
-	# Andamento curto ("2 de 4") vira o número grande; o comprido (dinheiro) fica em uma linha.
-	var big := text.length() <= 10
-	var st := UIKit.label(text, "H2" if big else "Small")
+	var now := String(p["text"])
+	# Andamento curto ("2 de 4") vira o número grande; o comprido (dinheiro) desce uma linha.
+	var big := now.length() <= 10
+	var st := UIKit.label(now, "Stat" if big else "Small")
+	st.add_theme_font_size_override(&"font_size", 30 if big else 20)
 	if ok:
-		st.add_theme_color_override(&"font_color", UIColors.GREEN)
-	v.add_child(top)
+		st.add_theme_color_override(&"font_color", UIColors.ink(UIColors.GREEN))
 	if big:
-		st.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		top.add_child(st)
-	else:
-		v.add_child(st)
-	var chips := UIKit.flow(6)
-	if final:
-		chips.add_child(UIKit.pill("Cumprida %s" % w.weeks_from_now(int(g["done"])), UIColors.GREEN, 17))
-	elif bool(p["hold"]):
-		chips.add_child(UIKit.pill("Fecha no fim do ano", UIColors.MUTED, 17))
-	for part: String in Season.reward_text(w, g).split(", "):
-		chips.add_child(UIKit.pill(part, UIColors.GREEN if final else UIColors.MUTED, 17))
-	v.add_child(chips)
-	var x := UIKit.label(String(g["x"]), "Small", true)
-	x.max_lines_visible = 1
-	x.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	v.add_child(x)
-	h.add_child(v)
-	return UIKit.tap_row(h, func(): x.max_lines_visible = -1 if x.max_lines_visible == 1 else 1, "RowPanel")
-
-
-static func goal_row(w: GameWorld, g: Dictionary, detailed: bool = false, intro: bool = false) -> Control:
-	var p := Season.progress(w, g)
-	if detailed:
-		return _goal_card(w, g, p, intro)
-	var ok := bool(p["ok"])
-	var final := bool(p["final"])
-	var h := UIKit.hbox(UITokens.S2)
-	var mark := GoalMark.new()
-	mark.ok = ok
-	mark.soft = ok and not final
-	h.add_child(mark)
-	var v := UIKit.vbox(4)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var top := UIKit.hbox(8)
-	var t := UIKit.label(String(g["t"]))
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	top.add_child(t)
-	# Andamento curto: texto comprido (dinheiro) vira porcentagem.
-	var short := String(p["text"])
-	if short.length() > 16:
-		short = "%d%%" % int(round(float(p["frac"]) * 100.0))
-	var st := UIKit.label("Cumprida" if final else short, "Caps")
-	if ok:
-		st.add_theme_color_override(&"font_color", UIColors.GREEN)
-	st.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(st)
 	v.add_child(top)
-	var bar := UIKit.bar(0.0, 1.0, UIColors.GREEN if ok else UIColors.GOLD, 6)
+	if not big:
+		v.add_child(st)
+	var bar := UIKit.meter(0.0 if intro else float(p["frac"]) * 100.0, 8)
 	if intro:
-		Anim.grow(bar, "value", float(p["frac"]), 0.6, 0.15)
-	else:
-		bar.value = float(p["frac"])
+		Anim.grow(bar, "value", float(p["frac"]) * 100.0, 0.6, 0.15)
 	v.add_child(bar)
-	h.add_child(v)
-	return h
-
-
-## Cartão da temporada no Início: termômetro, as três metas e o título de gestor. Toque abre a
-## tela da temporada.
-static func hub_card(w: GameWorld, intro: bool = false) -> Control:
-	if w.goals.is_empty() or w.support.is_empty():
-		return null
-	var card := UIKit.card("Card", UITokens.S2)
-	var head := UIKit.hbox(8)
-	var el := UIKit.eyebrow("Temporada de %d" % int(w.goals.get("year", w.year())))
-	el.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(el)
-	head.add_child(UIKit.label("Faltam %s" % Fmt.plural(weeks_left(w), "semana", "semanas"), "Caps"))
-	card.add_child(head)
-	card.add_child(meter(w, false, intro))
-	for g: Dictionary in Season.items(w):
-		card.add_child(goal_row(w, g, false, intro))
-	var rk := Achievements.rank(w)
-	var foot := UIKit.hbox(8)
-	foot.add_child(UIKit.icon_rect("medal", 20, UIColors.GOLD))
-	var fl := UIKit.label("%s · %d de %d conquistas · %d pontos" % [String(rk["name"]), Achievements.count(w), Achievements.list(w).size(), Achievements.points(w)], "Caps")
-	fl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	fl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	foot.add_child(fl)
-	card.add_child(foot)
-	var p := UIKit.card_panel(card)
-	var tap := Button.new()
-	tap.theme_type_variation = "RowOverlay"
-	tap.pressed.connect(func():
-		Sfx.click()
-		UIManager.push("season"))
-	UIKit.attach_row_overlay(p, tap)
-	return p
+	if detailed:
+		var prize := Season.reward_text(w, g).replace(", ", " · ")
+		if bool(p["final"]):
+			prize = I18n.t("Cumprida %s") % w.weeks_from_now(int(g["done"]))
+		elif bool(p["hold"]):
+			prize = I18n.t("Fecha no fim do ano") + " · " + prize
+		v.add_child(UIKit.label(prize, "Small", true))
+	return v
 
 
 # --- Conquistas --------------------------------------------------------------------------
 
-## Linha de uma conquista: medalha na cor do nível, título, texto e o andamento (ou a data).
+## Uma conquista: o nome, o que pede e, na ponta, quanto falta ou quando saiu.
 static func feat_row(w: GameWorld, d: Array, intro: bool = false) -> Control:
 	var p := Achievements.progress(w, d)
 	var done := bool(p["done"])
 	var hidden := bool(d[8]) and not done
 	var tier := int(d[3])
-	var h := UIKit.hbox(UITokens.S2)
-	var tile := PanelContainer.new()
-	tile.theme_type_variation = "IconTile"
-	tile.custom_minimum_size = Vector2(52, 52)
-	tile.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	var ic := UIKit.icon_rect("medal" if not hidden else "info", 28, tier_color(tier) if done else UIColors.DIM)
-	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	tile.add_child(ic)
-	h.add_child(tile)
-	var v := UIKit.vbox(2)
+	var v := UIKit.vbox(4)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var top := UIKit.hbox(8)
+	var top := UIKit.hbox(UITokens.S2)
 	var t := UIKit.label("Conquista escondida" if hidden else String(d[4]), "H3")
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	if not done:
 		t.add_theme_color_override(&"font_color", UIColors.MUTED)
 	top.add_child(t)
-	var tl := UIKit.label("%s · %d" % [String(Achievements.TIER_NAMES[tier]), int(Achievements.TIER_POINTS[tier])], "Caps")
+	var tl := UIKit.label(String(Achievements.TIER_NAMES[tier]), "Caps")
+	tl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tl.add_theme_color_override(&"font_color", UIColors.ink(tier_color(tier)) if done else UIColors.DIM)
 	top.add_child(tl)
 	v.add_child(top)
 	v.add_child(UIKit.label("Aparece quando você chegar lá." if hidden else String(d[5]), "Small", true))
 	if done:
 		var wk := int(p["week"])
-		v.add_child(UIKit.colored("Conquistada em %s" % GameWorld.week_text(wk) if wk > 0 else "Conquistada no começo da carreira", UIColors.GREEN, "Caps"))
+		v.add_child(UIKit.label(GameWorld.week_text(wk) if wk > 0 else "No começo da carreira", "Caps"))
 	elif not hidden and float(d[7]) > 1.0:
-		var row := UIKit.hbox(8)
-		var bar := UIKit.bar(0.0, 1.0, UIColors.GOLD, 6)
+		var row := UIKit.hbox(UITokens.S2)
+		var bar := UIKit.meter(0.0 if intro else float(p["frac"]) * 100.0, 6)
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if intro:
-			Anim.grow(bar, "value", float(p["frac"]), 0.5, 0.1)
-		else:
-			bar.value = float(p["frac"])
+			Anim.grow(bar, "value", float(p["frac"]) * 100.0, 0.5, 0.1)
 		row.add_child(bar)
-		row.add_child(UIKit.label("%s de %s" % [Achievements.value_text(d, float(p["val"])), Achievements.value_text(d, float(p["n"]))], "Caps"))
+		row.add_child(UIKit.label(I18n.t("%s de %s") % [Achievements.value_text(d, float(p["val"])), Achievements.value_text(d, float(p["n"]))], "Caps"))
 		v.add_child(row)
-	h.add_child(v)
-	return h
+	return v
 
 
-## Título de gestor: nome, pontos e a barra até o próximo título.
-static func rank_card(w: GameWorld, intro: bool = false) -> Control:
+## Título de gestor em papel: o nome, os pontos e o que falta para o próximo.
+static func rank_paper(w: GameWorld) -> Control:
 	var rk := Achievements.rank(w)
 	var pts := Achievements.points(w)
-	var card := UIKit.card("CardHighlight", UITokens.S1)
-	var h := UIKit.hbox(UITokens.S2)
-	h.add_child(UIKit.icon_rect("trophy", 40, UIColors.GOLD))
-	var v := UIKit.vbox(0)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_child(UIKit.label("Título de gestor", "Caps"))
-	v.add_child(UIKit.label(String(rk["name"]), "Section"))
-	h.add_child(v)
-	var pv := UIKit.vbox(0)
-	var pl := UIKit.label(str(pts), "Stat")
-	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	pv.add_child(pl)
-	var pc := UIKit.label("pontos", "Caps")
-	pc.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	pv.add_child(pc)
-	h.add_child(pv)
-	card.add_child(h)
+	var next := I18n.t("O título mais alto")
 	if int(rk["next"]) > 0:
-		var bar := UIKit.bar(0.0, 1.0, UIColors.GOLD, 8)
-		var fr := float(pts - int(rk["at"])) / maxf(1.0, float(int(rk["next"]) - int(rk["at"])))
-		if intro:
-			Anim.grow(bar, "value", fr, 0.6, 0.1)
-		else:
-			bar.value = fr
-		card.add_child(bar)
-		card.add_child(UIKit.label("Faltam %d pontos para %s. %d de %d conquistas." % [int(rk["next"]) - pts, String(rk["next_name"]), Achievements.count(w), Achievements.list(w).size()], "Small", true))
-	else:
-		card.add_child(UIKit.label("O título mais alto. %d de %d conquistas." % [Achievements.count(w), Achievements.list(w).size()], "Small", true))
-	return UIKit.card_panel(card)
+		next = I18n.t("Faltam %d para %s") % [int(rk["next"]) - pts, String(rk["next_name"])]
+	return PaperStrip.make(String(rk["name"]), [I18n.t("Título de gestor"), Fmt.plural(pts, "ponto", "pontos")], [I18n.t("%d de %d conquistas") % [Achievements.count(w), Achievements.list(w).size()], "", next])
 
 
 # --- Comemorações e avisos ---------------------------------------------------------------

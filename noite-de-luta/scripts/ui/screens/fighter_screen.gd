@@ -23,7 +23,6 @@ const Watch := preload("res://scripts/systems/form_watch.gd")
 const CAREER := [["carreira", "Lutas"], ["linha", "Linha do tempo"], ["biografia", "Biografia"]]
 ## O cartaz e o resto, com a tela deitada.
 const LOOK := 0.6
-const SPLIT := 36
 
 var _tab := "ficha"
 var _f: Fighter
@@ -33,8 +32,6 @@ var _all_fights := false
 var _bio_open := {}
 ## A linha do tempo: o filtro e a ordem.
 var _line := {"filter": "destaques", "old": false}
-## A coluna do cartaz, com a tela deitada: fica parada enquanto o resto rola.
-var _look: Control
 ## O que a primeira abertura ainda deve: levar as abas para o alto ou abrir a folha do contrato.
 var _arriving := ""
 
@@ -42,7 +39,6 @@ var _arriving := ""
 func _init() -> void:
 	super()
 	strip_leads = true
-	scroll().get_v_scroll_bar().value_changed.connect(func(_v: float): _hold_poster())
 
 
 func setup(p: Dictionary) -> void:
@@ -60,17 +56,11 @@ func on_show() -> void:
 	_arriving = ""
 	if what == "contrato":
 		_open_contract.call_deferred()
-	elif what not in ["", "ficha"] and _look == null:
+	elif what not in ["", "ficha"] and look == null:
 		for i in 2:
 			await get_tree().process_frame
 		if is_inside_tree():
 			lead_to_sections(false)
-
-
-## A largura em que o conteúdo das abas é montado.
-func content_width() -> float:
-	var full := super()
-	return (full - SPLIT) / (1.0 + LOOK) if HubKit.wide() else full
 
 
 func refresh() -> void:
@@ -79,7 +69,8 @@ func refresh() -> void:
 	var f := _f
 	screen_title = f.short_name()
 	screen_subtitle = Matchmaker.division_short(f.division) + " · " + w.rank_text(f)
-	var c := _frame(w, f, reset())
+	reset()
+	var c := _frame(w, f)
 	UIManager.refresh_chrome()
 	var tabs := [["ficha", "Ficha"]]
 	if w.is_user_fighter(f):
@@ -133,43 +124,12 @@ func _jump(node: Control) -> void:
 # --- O alto da página ------------------------------------------------------------------------
 
 ## Em pé, o cartaz vem antes de tudo. Deitado e no computador, ele ganha a coluna da esquerda.
-func _frame(w: GameWorld, f: Fighter, c: VBoxContainer) -> VBoxContainer:
+func _frame(w: GameWorld, f: Fighter) -> VBoxContainer:
 	var head := UIKit.vbox(UITokens.S2)
 	head.name = "AthleteProfileHeader"
 	head.add_child(_poster(w, f))
 	head.add_child(_tapes(w, f))
-	_look = null
-	if not HubKit.wide():
-		c.add_child(head)
-		return c
-	var row := UIKit.hbox(SPLIT)
-	_look = Control.new()
-	_look.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_look.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_look.size_flags_stretch_ratio = LOOK
-	_look.custom_minimum_size.y = head.get_combined_minimum_size().y
-	_look.add_child(head)
-	head.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	row.add_child(_look)
-	var page := UIKit.vbox(UITokens.S4)
-	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(page)
-	c.add_child(row)
-	_hold_poster.call_deferred()
-	return page
-
-
-func _hold_poster() -> void:
-	if not is_instance_valid(_look) or _look.get_child_count() == 0:
-		return
-	var head := _look.get_child(0) as Control
-	var top := _look.global_position.y - _margin_node.global_position.y
-	head.position.y = clampf(scroll().scroll_vertical + UITokens.S2 - top, 0.0, maxf(0.0, _look.size.y - head.size.y))
-
-
-## Deitado, o cartaz não sai da tela.
-func title_on_page() -> bool:
-	return _look != null or super()
+	return beside(head, LOOK)
 
 
 func _poster(w: GameWorld, f: Fighter) -> Control:

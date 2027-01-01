@@ -77,3 +77,17 @@ func write(words: String, box: Rect2, px: int, weight: float, tint: Color, side 
 		x += box.size.x - w
 	draw_string(font, Vector2(roundf(x), roundf(box.get_center().y + px * PosterLabel.CAP * 0.5)), words, HORIZONTAL_ALIGNMENT_LEFT, -1, px, tint)
 	return w
+
+
+## Corta a frase na palavra que ainda cabe, já com a letra apertada que `write` pode usar.
+static func clip(words: String, px: int, weight: float, widest: float, room: float) -> String:
+	var font := Fonts.cut(weight, maxf(66.0, widest * 0.76))
+	if font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= room:
+		return words
+	var parts := words.split(" ")
+	while parts.size() > 1:
+		parts.resize(parts.size() - 1)
+		var less := " ".join(parts).trim_suffix(",").trim_suffix(" ·") + "…"
+		if font.get_string_size(less, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= room:
+			return less
+	return words

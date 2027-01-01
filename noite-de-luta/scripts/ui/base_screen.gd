@@ -18,6 +18,10 @@ var show_money: bool = true
 var big_title: Control
 ## Trocar de seção leva as abas para o alto (o cartaz sai da frente do assunto). A primeira seção fica onde está.
 var strip_leads := false
+## A coluna da peça grande, com a tela deitada (ver `beside`).
+var look: LookColumn
+var _look_share := 0.0
+const SPLIT := 36
 
 ## Entrada animada dos cartões: vale na primeira vez que a tela aparece e sempre que alguém
 ## religar (o Início, depois de avançar a semana). `play_intro` consome.
@@ -91,6 +95,8 @@ func _init() -> void:
 	_footer_room = fr
 	_footer_box = fb
 	sc.get_v_scroll_bar().value_changed.connect(func(_v: float):
+		if is_instance_valid(look):
+			look.settle()
 		_sync_pinned()
 		if is_instance_valid(big_title):
 			UIManager.hush_title(self))
@@ -139,7 +145,31 @@ func _fit_footer() -> void:
 ## Largura útil do conteúdo (para decidir quantas colunas cabem).
 func content_width() -> float:
 	var host := UILayout.viewport.x - (UILayout.RAIL_W if UILayout.is_wide() else 0.0)
-	return minf(host, _max_width()) - UITokens.GUTTER * 2
+	var full := minf(host, _max_width()) - UITokens.GUTTER * 2
+	return (full - SPLIT) / (1.0 + _look_share) if _look_share > 0.0 else full
+
+
+## A peça grande e a página. Em pé, `head` abre o conteúdo e a página é o próprio conteúdo. Com a tela deitada e no
+## computador ele ganha a coluna da esquerda, parado, e a página corre ao lado. `share` é a largura dele para 1 da página.
+func beside(head: Control, share := 0.6) -> VBoxContainer:
+	var c := content()
+	if not UILayout.side_by_side():
+		if head != null:
+			c.add_child(head)
+		return c
+	_look_share = share
+	var row := UIKit.hbox(SPLIT)
+	look = LookColumn.new()
+	look.size_flags_stretch_ratio = share
+	row.add_child(look)
+	if head != null:
+		look.put(head)
+	var page := UIKit.vbox(c.get_theme_constant(&"separation"))
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(page)
+	c.add_child(row)
+	look.hold(_scroll_node, _margin_node)
+	return page
 
 
 func setup(p: Dictionary) -> void:
@@ -193,6 +223,8 @@ func reset() -> VBoxContainer:
 	UIKit.clear(c)
 	_section_strip = null
 	big_title = null
+	look = null
+	_look_share = 0.0
 	_drop_pinned.call_deferred()
 	if _footer_box != null:
 		UIKit.clear(_footer_box)
@@ -316,6 +348,9 @@ func lead_to_sections(slide: bool) -> void:
 func title_on_page() -> bool:
 	if not is_instance_valid(big_title) or not big_title.is_inside_tree():
 		return false
+	# Na coluna parada, ele não sai da tela.
+	if is_instance_valid(look) and look.is_ancestor_of(big_title):
+		return true
 	# Pela rolagem, e não pela posição na tela: o sinal da barra chega antes de o conteúdo andar.
 	var foot := big_title.global_position.y - _margin_node.global_position.y + big_title.size.y
 	return _scroll_node.scroll_vertical <= 0 or foot > _scroll_node.scroll_vertical + 40.0

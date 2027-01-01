@@ -477,15 +477,10 @@ static func bar(value: float, max_value: float, color: Color, h: int = 10) -> Pr
 
 
 ## Uma nota de 0 a 100, impressa: o trilho cinza e a parte cheia na cor do texto.
-static func meter(v: float, h: int = 10) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(40, h)
-	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	c.draw.connect(func():
-		c.draw_rect(Rect2(Vector2.ZERO, c.size), UIColors.LINE)
-		c.draw_rect(Rect2(0, 0, roundf(c.size.x * clampf(v / 100.0, 0.0, 1.0)), c.size.y), UIColors.TEXT))
+static func meter(v: float, h: int = 10) -> MeterBar:
+	var c := MeterBar.new()
+	c.custom_minimum_size.y = h
+	c.value = v
 	return c
 
 

@@ -58,7 +58,7 @@ func refresh() -> void:
 	lines.append(ProgrammeLine.make("CagePulse TV", "", UIManager.push.bind("highlights")))
 	parts.append([HubKit.ACT, HubKit.index(lines)])
 	var extra := UIKit.vbox(UITokens.S1)
-	OrgKit.awards_banner(w, extra)
+	OrgKit.awards_line(w, extra)
 	OrgKit.followed_section(w, extra)
 	if extra.get_child_count() > 0:
 		parts.append([HubKit.LOOK, extra])

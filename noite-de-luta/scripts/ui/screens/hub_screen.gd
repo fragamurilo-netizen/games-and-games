@@ -54,7 +54,8 @@ func refresh() -> void:
 	var net := Career.weekly_net(w)
 	var lines := HubKit.common(w, refresh)
 	lines.append_array([
-		ProgrammeLine.make(I18n.t("Contas da semana"), ("+" if net > 0.0 else "") + Fmt.money(net), UIManager.push.bind("hub_world"), UIColors.GREEN if net > 0.0 else (UIColors.RED if net < 0.0 else Color(0, 0, 0, 0))),
+		ProgrammeLine.make(I18n.t("Agenda"), "", UIManager.push.bind("hub_world")),
+		ProgrammeLine.make(I18n.t("Contas da semana"), ("+" if net > 0.0 else "") + Fmt.money(net), UIManager.push.bind("gym", {"tab": "fin"}), UIColors.GREEN if net > 0.0 else (UIColors.RED if net < 0.0 else Color(0, 0, 0, 0))),
 		ProgrammeLine.make(I18n.t("Circuito mundial"), I18n.t("Agenciar lutas"), UIManager.push.bind("circuito")),
 		ProgrammeLine.make("CagePulse TV", "", UIManager.push.bind("highlights"))])
 	parts.append([HubKit.ACT, HubKit.index(lines)])

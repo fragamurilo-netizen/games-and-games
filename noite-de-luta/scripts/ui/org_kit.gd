@@ -264,61 +264,44 @@ static func followed_section(w: GameWorld, c: VBoxContainer) -> void:
 	var pins := Archive.saved(w)
 	if ids.is_empty() and pins.is_empty():
 		return
-	c.add_child(UIKit.section_header("Quem você acompanha"))
-	for row: Dictionary in pins.values():
-		c.add_child(UIKit.menu_row("star", row.name, I18n.t("Histórico de lutas"), ArchiveRoutes.show.bind(row)))
+	var v := UIKit.vbox(0)
+	v.add_child(UIKit.section_header("Quem você acompanha"))
 	for id: int in ids:
 		var f := w.fighter(id)
 		var line := ""
 		var col := Color(0, 0, 0, 0)
 		var b := w.bout(f.bout_id)
 		if f.retired:
-			line = "Aposentado · " + f.record_text()
+			line = I18n.t("Aposentada") if f.is_female() else I18n.t("Aposentado")
 		elif b != null and b.status == "marcada":
-			var ev := w.event(b.event_id)
-			line = "contra %s · %s, %s" % [w.fighter(b.other(f.id)).short_name(), ev.name if ev != null else "", w.weeks_from_now(b.week)]
-			col = UIColors.ACCENT
+			line = I18n.t("Contra %s, %s") % [w.fighter(b.other(f.id)).short_name(), w.weeks_from_now(b.week)]
+			col = UIColors.TEXT
 		elif not f.history.is_empty():
 			var h: Dictionary = f.history.back()
 			var res := String(h.get("res", ""))
-			line = "%s contra %s (%s) · %s" % [{"V": "Venceu", "D": "Perdeu", "E": "Empatou"}.get(res, res), String(h.get("opp_name", "")), String(h.get("detail", "")), w.weeks_from_now(int(h.get("week", w.week)))]
+			line = "%s %s, %s" % [{"V": I18n.t("Venceu"), "D": I18n.t("Perdeu de"), "E": I18n.t("Empatou com")}.get(res, res), String(h.get("opp_name", "")), w.weeks_from_now(int(h.get("week", w.week)))]
 			col = UIColors.GREEN if res == "V" else (UIColors.RED if res == "D" else Color(0, 0, 0, 0))
-		else:
-			line = "Sem luta marcada · " + f.record_text()
-		c.add_child(FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": id}), line, col))
+		v.add_child(FightKit.fighter_row(w, f, UIManager.push.bind("fighter", {"id": id}), line, col))
+	for row: Dictionary in pins.values():
+		v.add_child(ProgrammeLine.say(String(row.name), I18n.t("Histórico"), ArchiveRoutes.show.bind(row)))
+	c.add_child(v)
 
 
-## Nas primeiras semanas do ano: os prêmios do ano que passou, com o vencedor principal.
-static func awards_banner(w: GameWorld, c: VBoxContainer) -> void:
+## Nas primeiras semanas do ano: a linha que leva aos prêmios do ano que passou.
+static func awards_line(w: GameWorld, c: VBoxContainer) -> void:
 	if w.awards.is_empty():
 		return
 	var a: Dictionary = w.awards.back()
 	var y := int(a["year"])
 	if y != w.year() - 1 or w.week - _first_week_of(y + 1) > 5:
 		return
-	var card := UIKit.card("CardHighlight", UITokens.S2)
-	var head := UIKit.hbox(8)
-	head.add_child(UIKit.icon_rect("trophy", 26, UIColors.GOLD))
-	var t := UIKit.colored("Prêmios de %d" % y, UIColors.GOLD, "Section")
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(t)
-	card.add_child(head)
-	var shown := 0
+	var best := ""
 	for it: Dictionary in a["items"]:
-		if it.has("a") or shown >= 2:
-			continue
 		var f := w.fighter(int(it.get("id", -1)))
-		if f == null:
-			continue
-		var fid := f.id
-		card.add_child(FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": fid}), String(it["title"]), UIColors.GOLD))
-		shown += 1
-	var hof: Array = w.hall.filter(func(h: Dictionary) -> bool: return int(h["year"]) == y)
-	if not hof.is_empty():
-		card.add_child(UIKit.label("Hall da Fama: " + ", ".join(hof.map(func(h: Dictionary) -> String: return String(h["name"]))), "Small", true))
-	var go := UIKit.button("Ver todos os prêmios", "GhostButton", func(): UIManager.push("legacy"))
-	card.add_child(go)
-	c.add_child(UIKit.card_panel(card))
+		if f != null:
+			best = f.short_name()
+			break
+	c.add_child(ProgrammeLine.make(I18n.t("Prêmios de %d") % y, best, UIManager.push.bind("gala", {"year": y, "review": true})))
 
 
 ## Logo oficial da casa no cartão da noite, pequeno, sem moldura. Sem arquivo, o cartão segue só com a cor.

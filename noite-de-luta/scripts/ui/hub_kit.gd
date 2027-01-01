@@ -11,13 +11,8 @@ const Secretary := preload("res://scripts/systems/assistant_desk.gd")
 
 enum { LOOK, ACT }
 
-## O que o toque faz em cada pendência, na ponta da linha.
-const VERB := {"offer": "Responder", "offer_set": "Comparar", "talk": "Conversar", "renew": "Renovar", "incident": "Decidir", "decision": "Decidir",
-	"swap": "Decidir", "rival": "Responder", "reality": "Escolher", "camp": "Montar", "book_div": "Marcar", "org_event": "Montar", "night": "Abrir"}
-
-
 static func wide() -> bool:
-	return UILayout.viewport.x >= 1000.0 and UILayout.viewport.x > UILayout.viewport.y * 1.15
+	return UILayout.side_by_side()
 
 
 ## `parts` = [[LOOK ou ACT, nó], ...] na ordem do celular em pé.
@@ -123,7 +118,7 @@ static func pending(w: GameWorld, refresh: Callable, limit: int, skip: Array = [
 	v.add_child(UIKit.section_header(I18n.t("Para resolver"), I18n.t("Todas (%d)") % all.size() if all.size() > limit else I18n.t("Caixa de entrada"), UIManager.push.bind("inbox")))
 	var tickets := 0
 	for m: Dictionary in list.slice(0, limit):
-		var t := _ticket(w, m, refresh) if String(m["act"]) == "offer" and tickets < 2 else null
+		var t := InboxKit.ticket(w, m, refresh) if String(m["act"]) == "offer" and tickets < 2 else null
 		if t != null:
 			tickets += 1
 			if v.get_child_count() > 1:
@@ -131,25 +126,7 @@ static func pending(w: GameWorld, refresh: Callable, limit: int, skip: Array = [
 			v.add_child(t)
 			v.add_child(UIKit.gap(10))
 			continue
-		v.add_child(ProgrammeLine.say(I18n.t(String(m["t"])), I18n.t(String(VERB.get(String(m["act"]), "Ver"))), InboxKit.run.bind(w, m, refresh)))
-	return v
-
-
-static func _ticket(w: GameWorld, m: Dictionary, refresh: Callable) -> Control:
-	var offer := InboxKit._offer(w, InboxKit._arg_id(m))
-	if offer.is_empty():
-		return null
-	var paper := FightTicket.of_offer(w, offer)
-	if paper == null:
-		return null
-	paper.open(InboxKit.run.bind(w, m, refresh))
-	var v := UIKit.vbox(6)
-	v.add_child(paper)
-	var answers := []
-	for spec: Dictionary in InboxKit.buttons(w, m, refresh):
-		if spec.text != "Detalhes":
-			answers.append([spec.text, InboxKit.card_style(spec.style), spec.cb])
-	v.add_child(tapes(answers))
+		v.add_child(ProgrammeLine.say(I18n.t(String(m["t"])), InboxKit.verb(m), InboxKit.run.bind(w, m, refresh)))
 	return v
 
 
@@ -162,6 +139,16 @@ static func team(w: GameWorld, people: Array, title: String, action: String, go:
 	var strip := _strip(v)
 	for f: Fighter in people:
 		strip.add_child(_face(w, f))
+	return v
+
+
+## Atletas quaisquer na mesma faixa: a categoria e o cartel.
+static func people(w: GameWorld, list: Array, title: String) -> Control:
+	var v := UIKit.vbox(4)
+	v.add_child(UIKit.section_header(title))
+	var strip := _strip(v)
+	for f: Fighter in list:
+		strip.add_child(face(w, f, f.short_name(), "%s · %s" % [Matchmaker.division_short(f.division), f.record_text()], UIColors.MUTED, UIManager.push.bind("fighter", {"id": f.id})))
 	return v
 
 

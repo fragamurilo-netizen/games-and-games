@@ -16,8 +16,8 @@ var over := ["", ""]
 var foot := ["", "", ""]
 var flag := ""
 var torn := Vector4(0, 7, 0, 9)
-## Marca da casa no lugar da marca da liga (a equipe).
-var emblem: Control
+## Cartaz pequeno de parede: só o que se ganhou, o sobrenome e uma linha no pé, em letra maior.
+var brief := false
 
 var _sheet: Control
 var _back: Control
@@ -61,6 +61,26 @@ static func of_team(w: GameWorld, club: Team, crew: Array) -> AthletePoster:
 	p.high = [club.city, ""]
 	var booked := crew.filter(func(f: Fighter) -> bool: return f.bout_id >= 0).size()
 	p.foot = [Fmt.plural(crew.size(), "atleta", "atletas"), "", I18n.t("%d com luta") % booked if booked > 0 else ""]
+	p._make()
+	return p
+
+
+## Quem ganhou alguma coisa: o prêmio no alto, o nome e o porquê. `short` é o cartaz pequeno, de parede.
+static func of_prize(w: GameWorld, f: Fighter, prize: String, why: String, short := false) -> AthletePoster:
+	var p := AthletePoster.new()
+	p.world = w
+	p.people = [f]
+	p.look = OrgLook.of(Art.ident_of(w, f))
+	p.brief = short
+	var last := f.first if f.family_first else f.last
+	p.headline = last if last.strip_edges() != "" else f.first
+	p.high = [prize, ""]
+	if short:
+		p.torn = Vector4(0, 3, 0, 4)
+		p.foot = [why, "", ""]
+	else:
+		p.over = [f.last if f.family_first else f.first, "“%s”" % f.nickname if f.nickname != "" else ""]
+		p.foot = [why, "", f.record_text()]
 	p._make()
 	return p
 
@@ -154,7 +174,7 @@ func _worn(amount: float) -> ColorRect:
 func _place() -> void:
 	if _type == null or size.x < 8.0 or size.y < 8.0:
 		return
-	_unit = clampf(size.x / 556.0, 0.5, 1.35)
+	_unit = clampf(size.x / (400.0 if brief else 556.0), 0.5, 1.35)
 	var u := _unit
 	var low := (166.0 if over[0] != "" or over[1] != "" else 138.0) * u
 	_fold = roundf(size.y - low)
@@ -202,16 +222,19 @@ func _draw_type() -> void:
 	var u := _unit
 	var pad := 20.0 * u
 	var room := size.x - pad * 2.0
-	_line(Rect2(pad, 16.0 * u, room * 0.34, 30.0 * u), high[0], 32.0, on, 92.0)
+	# Sozinha, a linha do alto pode atravessar a folha.
+	var left := room * (1.0 if high[1] == "" else 0.34)
+	_line(Rect2(pad, 16.0 * u, left, 30.0 * u), high[0], 32.0, on, 92.0)
 	_line(Rect2(size.x - pad - room * 0.34, 16.0 * u, room * 0.34, 30.0 * u), high[1], 32.0, on, 92.0, HORIZONTAL_ALIGNMENT_RIGHT)
 	var y := _fold + 10.0 * u
 	if over[0] != "" or over[1] != "":
 		_line(Rect2(pad, y, room * 0.46, 26.0 * u), over[0], 29.0, FightPoster.INK, 92.0)
 		_line(Rect2(pad + room * 0.5, y, room * 0.5, 26.0 * u), over[1], 26.0, second, 84.0, HORIZONTAL_ALIGNMENT_RIGHT)
 		y += 28.0 * u
-	_line(Rect2(pad, y, room, 78.0 * u), headline, 102.0, FightPoster.INK, 118.0)
+	var accent := PaperStrip._accented(headline)
+	_line(Rect2(pad, y + (7.0 * u if accent else 0.0), room, 78.0 * u), headline, 90.0 if accent else 102.0, FightPoster.INK, 118.0)
 	y += 82.0 * u
-	var each := room * 0.36
+	var each := room * (0.36 if foot[1] != "" else (0.62 if foot[2] != "" else 1.0))
 	_line(Rect2(pad, y, each, 26.0 * u), foot[0], 27.0, FightPoster.INK, 78.0)
 	_line(Rect2(pad + room * 0.36, y, room * 0.16, 26.0 * u), foot[1], 27.0, second, 74.0, HORIZONTAL_ALIGNMENT_CENTER)
 	_line(Rect2(size.x - pad - room * 0.46, y, room * 0.46, 26.0 * u), foot[2], 27.0, FightPoster.INK, 74.0, HORIZONTAL_ALIGNMENT_RIGHT)

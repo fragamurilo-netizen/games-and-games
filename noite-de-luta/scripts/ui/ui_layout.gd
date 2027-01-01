@@ -30,6 +30,11 @@ static func is_landscape() -> bool:
 	return viewport.x > viewport.y
 
 
+## Duas colunas: o que se olha à esquerda, o que se resolve à direita (celular deitado, tablet deitado e computador).
+static func side_by_side() -> bool:
+	return viewport.x >= 1000.0 and viewport.x > viewport.y * 1.15
+
+
 ## Tela baixa (celular deitado): cartões altos precisam dividir o conteúdo em colunas.
 static func is_short() -> bool:
 	return viewport.y < 900.0
