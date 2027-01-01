@@ -15,6 +15,7 @@ Pedidos do dono: "melhore de forma substancial o movimento de pés, resolva de u
 - **Nocaute:** quem apaga perde a força das duas pernas no golpe e cai em cerca de um segundo, de costas, de cara, desabando ou duro, às vezes com o braço de esgrima. Golpe no fígado e na perna derrubam de outro jeito, com ele consciente.
 - **Depois da queda:** quem venceu bate na cabeça onde ela parou, e o árbitro fica atrás dos corpos.
 - **Provas novas na verificação:** `nocaute-queda`, `nocaute-corpo` e `roda-octogono`.
+- **Depois do PR 381:** o tronco de quem apaga não sobe de volta nem gira em torno da bacia, e o golpe acerta o rival onde ele está na tela.
 - **Não mudou a simulação:** resultado de luta e save são os mesmos.
 - **Não testado:** celular de verdade.
 

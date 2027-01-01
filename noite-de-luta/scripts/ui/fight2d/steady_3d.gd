@@ -77,6 +77,7 @@ const PEEL := 34.0
 const BALANCE := 0.75
 const BALANCE_S := 0.75
 const BALANCE_HIT := 0.26
+const GRIP_S := 0.20
 ## Inércia do peito na guarda, em segundos.
 const CHEST_S := 0.045
 ## Altura em que o joelho e o cotovelo descansam na lona, em cabeças.
@@ -409,18 +410,25 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 			soles[s] = _sole(had_soles[s], soles[s], deg_to_rad(SOLE_TURN) * dt, u)
 	var kept_soles := soles.duplicate()
 	var pins: Array = []
+	var shift := Vector3.ZERO
 	var lean: Vector3 = st.get("lean", Vector3.ZERO) if not fresh else Vector3.ZERO
 	if Biomech.on:
 		pins = _ground(f, st, fresh or turned or swapped, raw, out, soles, qp_s, pelvis, to_world, rig, motion, u, dt)
 		var dizzy := maxf(float(rig.wince), 1.0 if rig.ko else 0.0)
 		lean = _balance(lean, raw, out, pins, upright and not held, 1.0 - dizzy, motion, u, dt)
-		var shift := lean * (1.0 - sent)
+		# O corpo do rival também se ajeitou sobre os pés: quem bate vai com o tronco, a luva e o pé aonde ele está na tela.
+		var foe: Vector3 = f.get("foe_shift", Vector3.ZERO)
+		shift = lean.lerp(foe, sent)
 		out[HIP] += shift
 		out[NECK] += shift
 		out[HEAD] += shift
 		for s in 2:
 			var side := "n" if rig.dir * (1.0 if s == 0 else -1.0) > 0.0 else "f"
-			out[WR + s] += shift * (1.0 - (touch if motion != null and motion.strike_side == side else 0.0))
+			var mine := motion != null and motion.strike_side == side
+			var kick := mine and motion.part in ["l", "k"]
+			out[WR + s] += shift.lerp(foe, touch if mine and not kick else 0.0)
+			if kick:
+				out[AN + s] += foe * touch
 	if upright:
 		# Perna de apoio que não alcança o pé: antes de o pé sair de onde pisou, o calcanhar sobe e a bacia chega
 		# mais perto dele. O soco que nasce do chão puxava a canela como elástico.
@@ -612,7 +620,7 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 	if absf(angle) < 0.002:
 		angle = 0.0
 		spin = 0.0
-	f.steady = {"tick": tick, "raw": raw, "pace": pace, "off": off, "qp": qp_keep, "hips": hips, "qc": qc_s, "poles": poles, "feet": feet, "heels": heels, "dir": rig.dir, "spin": spin, "spin_t": spin_t, "pins": pins, "soles": kept_soles, "flips": flips, "lean": lean, "pulls": pulls}
+	f.steady = {"tick": tick, "raw": raw, "pace": pace, "off": off, "qp": qp_keep, "hips": hips, "qc": qc_s, "poles": poles, "feet": feet, "heels": heels, "dir": rig.dir, "spin": spin, "spin_t": spin_t, "pins": pins, "soles": kept_soles, "flips": flips, "lean": lean, "shift": shift, "pulls": pulls}
 	var moved := angle != 0.0 or qp_s.angle_to(qp) > 0.002 or qc_s.angle_to(qc) > 0.002
 	if not moved:
 		for n in LooseBody.COUNT:
@@ -809,6 +817,9 @@ static func _balance(was: Vector3, raw: PackedVector3Array, out: PackedVector3Ar
 			goal = Biomech.balance(center, a, b, lerpf(0.52, 0.95, hit), 0.38 * u) * sober
 	# Na guarda o corpo se ajeita devagar; no golpe o peso vai junto com ele.
 	var effort := 0.0 if motion == null else clampf(maxf(motion.windup, maxf(motion.travel, maxf(motion.contact, motion.recoil))) * 1.6, 0.0, 1.0)
+	if not alone:
+		# Agarrado, o corpo é o da pegada: o ajeito de antes sai logo, senão a luva do outro entraria no quadril dele.
+		return was.lerp(goal, 1.0 - exp(-dt / GRIP_S))
 	return was.lerp(goal.limit_length(BALANCE * u), 1.0 - exp(-dt / lerpf(BALANCE_S, BALANCE_HIT, effort)))
 
 

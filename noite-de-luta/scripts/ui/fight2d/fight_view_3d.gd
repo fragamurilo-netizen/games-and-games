@@ -3176,6 +3176,7 @@ func _steady_bodies(corner: bool) -> void:
 	for i in _figs.size():
 		var f: Dictionary = _figs[i]
 		f.locked = locked
+		f.foe_shift = (_figs[1 - i].get("steady", {}) as Dictionary).get("shift", Vector3.ZERO) if _figs.size() == 2 and not cut else Vector3.ZERO
 		if bool(f.walking) or bool(f.get("staged", false)) or not (f.root as Node3D).visible:
 			f.erase("steady")
 			f.erase("shown")
