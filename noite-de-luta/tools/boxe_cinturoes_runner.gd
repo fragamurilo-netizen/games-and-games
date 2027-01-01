@@ -23,7 +23,7 @@ func _shot(title: String, page: BaseScreen) -> void:
 		await get_tree().process_frame
 	if not headless:
 		for frame in 1300:
-			if Portraits.pending() == 0:
+			if Portraits.pending() == 0 and not BeltStudio.busy():
 				break
 			await get_tree().process_frame
 		for frame in 4:

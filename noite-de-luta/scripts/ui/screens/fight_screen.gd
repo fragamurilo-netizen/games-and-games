@@ -1087,6 +1087,8 @@ func _prepare_stage(w: GameWorld) -> void:
 		_stage.bout_info = {"event": RealOrgs.title_of(w, ev0, false), "city": ev0.city, "venue": Promotions.venue(w, ev0), "ppv": ev0.ppv,
 			"slot": Card.slot_name(Card.slot(w, ev0, _b)), "div": Matchmaker.division_name(_b.division),
 			"rounds": _b.rounds, "title": _b.title or _b.interim or _b.belt != "" or _b.lg in ["zen:t", "vfl:f"]}
+	if _b.bmf and not _b.title:
+		_stage.belts = [{"look": OrgLook.top(w), "kind": "duro", "holder": _champ_before}]
 
 
 
@@ -2971,6 +2973,9 @@ static func _holder(w: GameWorld, bout: Bout) -> int:
 		return int(league.get("champ", {}).get(bout.division, -1))
 	if bout.belt != "":
 		return int(w.cont_belts.get(Promotions.cont_key(bout.belt, bout.division), -1))
+	if bout.bmf and not bout.title:
+		var tough := Bmf.holder(w)
+		return tough.id if tough != null else -1
 	return int(w.champions.get(bout.division, -1)) if bout.title else -1
 
 
