@@ -182,6 +182,7 @@ static func weigh_in(w: GameWorld, b: Bout) -> Dictionary:
 	b.weigh = res
 	if not w.is_president() and b.status == "marcada" and b.week == w.week:
 		WeightPlan.belt_on_scale(w, b)
+	SemanaLuta.balanca(w, b, res)
 	return res
 
 
@@ -219,8 +220,11 @@ static func fight_mods(w: GameWorld, b: Bout) -> Array:
 	var wi := weigh_in(w, b)
 	var mods: Array = []
 	var pm := Press.fight_mods(w, b)
+	var promo := SemanaLuta.mods(w, b)
 	for i in 2:
 		var m: Dictionary = ((wi.get("mods", [{}, {}]) as Array)[i] as Dictionary).duplicate()
+		for k: String in promo[i]:
+			m[k] = float(m.get(k, 0.0)) + float(promo[i][k])
 		for k: String in pm[i]:
 			m[k] = float(m.get(k, 0.0)) + float(pm[i][k])
 		var interview := ScaleDesk.fight_adjustment(b, b.a if i == 0 else b.b)
@@ -861,6 +865,9 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 	# Plano de carreira de cada lutador da equipe: cumpriu, venceu ou segue (CareerPlan).
 	CareerPlan.week(w)
 	t = _lap("cenário", t)
+	# Anúncio, redes, bastidores, treino aberto e coletiva das lutas marcadas: cada atleta do seu jeito.
+	SemanaLuta.week(w)
+	t = _lap("semana da luta", t)
 	# O que os atletas postaram na semana (Social).
 	Social.week(w)
 	t = _lap("redes sociais", t)

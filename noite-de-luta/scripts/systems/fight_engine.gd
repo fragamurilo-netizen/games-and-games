@@ -578,7 +578,7 @@ var _form := [0.0, 0.0]
 var _swing := [0.0, 0.0]
 ## O elenco de verdade traz a mão e as marcas medidas nas lutas dele, mais fortes que as sorteadas. Com a mesma conta ele
 ## ia à decisão em uma luta de cada quatro, e no UFC é quase metade. Golpe por peso e tentativa de finalização da dupla.
-const REAL_HIT := {"M57": 0.94, "M61": 0.92, "M66": 0.88, "M70": 0.90, "M77": 0.85, "M84": 0.89, "M93": 0.87, "M120": 0.85, "F52": 0.98, "F57": 0.95, "F61": 0.92, "F66": 0.92}
+const REAL_HIT := {"M57": 0.89, "M61": 0.87, "M66": 0.84, "M70": 0.85, "M77": 0.81, "M84": 0.85, "M93": 0.83, "M120": 0.81, "F52": 0.94, "F57": 0.91, "F61": 0.88, "F66": 0.88}
 const REAL_SUB := 0.60
 var _hit_sim := 1.0
 var _mass_recovery := 0.0
@@ -588,7 +588,7 @@ var _mass_recovery := 0.0
 ## tools/sim_realism_probe.gd.
 const KO_TUNE := {"M93": 1.03, "F57": 0.93, "F61": 0.96, "F66": 0.93}
 ## O que a luta simulada muda por cima disso, peso a peso.
-const KO_SIM := {"M57": 1.04, "M61": 1.05, "M66": 1.02, "M84": 0.97, "M93": 0.96, "M120": 0.97, "F52": 0.99, "F57": 1.02, "F61": 1.01, "F66": 1.03}
+const KO_SIM := {"M57": 1.07, "M61": 1.08, "M66": 1.05, "M70": 1.03, "M77": 1.03, "M84": 1.00, "M93": 0.99, "M120": 1.00, "F52": 1.09, "F57": 1.12, "F61": 1.11, "F66": 1.13}
 ## Volume de quedas pela massa da dupla: no UFC o peso-mosca tenta 7,5 quedas por luta e o pesado
 ## 3,7 (cada mergulho custa mais caro em quem carrega 110 kg). Sem isso o pesado tentava tanto
 ## quanto o mosca e todo mundo tentava o dobro do MMA de verdade.
@@ -1046,9 +1046,9 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 		_work[i] = STYLE_WORK[kind]
 		_shots[i] = float(STYLE_SHOTS[kind])
 		_slip[i] = float(STYLE_SLIP.get(kind, 1.0))
+		_habit[i] = Conduta.factors(f[i], prof[i])
 		_own[i] = float(prof[i].get("own", 1.0 + 0.14 * _tr(i, "volume")))
 		_pace[i] = float(prof[i].get("pace", 1.0))
-		_habit[i] = Conduta.factors(f[i], prof[i])
 		_denied[i] = Vector3.ZERO
 		_counter_risk[i] = 0.0
 		_stuffed[i] = 0.0

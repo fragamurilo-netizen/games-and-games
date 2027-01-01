@@ -47,6 +47,8 @@ var home_reel := false
 ## Coletiva e entrevista do lutador do jogador (ver Press): {k, fid, ol, q, r, brawl, kind, fine,
 ## paid, t, tq, tr}.
 var press: Dictionary = {}
+## A promoção da luta, do anúncio à encarada (ver SemanaLuta).
+var promo: Dictionary = {}
 
 
 func other(fid: int) -> int:
@@ -140,6 +142,8 @@ func to_dict() -> Dictionary:
 		d["bill"] = billing
 	if not press.is_empty():
 		d["press"] = press
+	if not promo.is_empty():
+		d["promo"] = promo
 	if belt != "":
 		d["belt"] = belt
 	if belt_interim:
@@ -177,6 +181,7 @@ static func from_dict(d: Dictionary) -> Bout:
 	x.bmf = bool(d.get("bmf", false))
 	x.billing = int(d.get("bill", 0))
 	x.press = d.get("press", {})
+	x.promo = d.get("promo", {})
 	x.belt = String(d.get("belt", ""))
 	x.belt_interim = bool(d.get("bint", false))
 	x.lg = String(d.get("lg", ""))

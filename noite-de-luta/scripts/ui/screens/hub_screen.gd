@@ -173,6 +173,12 @@ func _fight_night_body(w: GameWorld, b: Bout, card: VBoxContainer) -> void:
 	if press != null:
 		card.add_child(UIKit.gap(4))
 		card.add_child(press)
+	# O que os dois fizeram até aqui e o tom que a equipe pede (SemanaLuta).
+	var promo := SemanaKit.block(w, b, refresh, 3)
+	if promo != null:
+		card.add_child(UIKit.gap(4))
+		card.add_child(UIKit.kicker(I18n.t("Semana da luta"), UIColors.GOLD))
+		card.add_child(promo)
 
 
 ## Sem luta nesta semana: a próxima da equipe, com a contagem e o camp.
