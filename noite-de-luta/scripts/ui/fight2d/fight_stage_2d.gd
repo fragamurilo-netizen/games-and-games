@@ -4088,6 +4088,11 @@ func motion_cue() -> Dictionary:
 		cue.acts = [_acting.cue(0), _acting.cue(1)]
 	if not _dart.is_empty() and cue.type in ["", "move", "estudo", "pausa"]:
 		cue.dart = [_dart.side, float(_dart.t) / DART_S, _dart.out, _dart.low, _dart.roll]
+	if cue.type == "golpe" and st.pos == "solto" and code != "" and actor in [0, 1] and rigs.size() == 2:
+		# Lado do alvo no referencial do próprio corpo. O contracampo troca
+		# a mão próxima pela distante e conserva a mesma têmpora atingida.
+		var arm: String = rigs[actor].lead() if code.begins_with("L") else rigs[actor].rear()
+		cue.flank = _act.get("flank", rigs[1-actor].dir * (1.0 if arm == "n" else -1.0))
 	if _act.has("arrival"):
 		cue["arrival"] = _act.arrival
 	if cue.type=="golpe" and not _queue.is_empty() and _queue[0].type=="golpe":
@@ -13464,7 +13469,16 @@ func _impact() -> void:
 	rd.flash = clampf(dmg * 0.082, 0.0, 0.14)
 	# Careta: no rosto fecha o olho na hora; no corpo e na perna, a dor chega um pouco menor. Quem
 	# sorri quando apanha (o jeito dele na ficha) fecha o olho e logo abre um sorriso de canto.
-	rd.wince = maxf(rd.wince, clampf((0.14 + response * 0.73) * (1.0 if z == "head" else 0.71), 0.0, 1.0))
+	var pain := (0.14 + response * 0.73) * (1.0 if z == "head" else 0.71)
+	if type == "golpe" and st.pos == "solto":
+		# A tensão que fica depois do reflexo não fecha os olhos por
+		# inteiro num raspão, nem toma a mira em todo chute na coxa.
+		var kind := String(b.get("impact_kind", ""))
+		pain *= 0.58 if kind == "glance" else (0.81 if kind == "damped" else 1.0)
+		pain *= 1.0 if z == "head" else (0.69 if z == "body" else 0.48)
+		if b.has("impulse"):
+			pain *= smoothstep(0.0,0.25,float(b.impulse))
+	rd.wince = maxf(rd.wince, clampf(pain, 0.0, 1.0))
 	if bool(rd.manner.get("smile_hit", false)) and dmg < 1.0:
 		rd.wince = minf(rd.wince, 0.55)
 		rd.smirk = 1.5
@@ -13553,6 +13567,7 @@ func _impact() -> void:
 		var arc := clampf((absf(axis.y) - .21) / .66,0.,1.)
 		if _straight_kick(tool) or tool.begins_with("chute_lateral"):
 			arc = 0.
+		_act["flank"] = flank
 		_act["arrival"] = Vector3(rise,local.y,rd.support_factor())
 		_fx.append({"t": 0.0, "kind": "hit", "x": fx, "y": fy, "pw": transferred, "z": surface,
 			"v": away, "seed": hit_seed, "side": d, "local": local, "slope": motion.y,

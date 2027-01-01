@@ -263,7 +263,7 @@ static func _sample(r: Rig2D, opponent: Rig2D, lens: Vector3, i: int, cue: Dicti
 	if action == "golpe":
 		space *= 1.0-smoothstep(0.025,0.43,drive)
 	gesture.sample(r,opponent,cue,i,phase,read,space)
-	j["expression_2d"] = gesture.expression
+	j["expression_2d"] = m.face if opponent_is_attacking else gesture.expression
 	var level := survey * (1.0-near) if grappler else 0.0
 	var breath := sin(clock * 2.77 + float(r.manner.phase)) * (0.021 + 0.043*tire)
 	var lift := style.x + style.w * (rhythm - 0.5) * (1.0 - 0.63*tire) + 0.145*level
