@@ -114,6 +114,8 @@ func _load() -> void:
 	refresh()
 	for i in _sides():
 		_fill(i, _wanted[i])
+	if params.get("duelo77", false):
+		_boxing_wrestling()
 	_wheels[0].grab_focus.call_deferred()
 
 
@@ -682,6 +684,7 @@ func _build() -> void:
 	_root.add_child(_floor)
 	for i in _sides():
 		var figure := Figure.new(i)
+		figure.faceoff = UIManager.main.desktop != null and not _solo
 		_figures.append(figure)
 		_floor.add_child(figure)
 	var veil := Control.new()
@@ -691,7 +694,7 @@ func _build() -> void:
 	_root.add_child(veil)
 	_vs = Kit.line("VS", 60)
 	_vs.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_vs.add_theme_font_override(&"font", Fonts.display())
+	_vs.add_theme_font_override(&"font", Kit.headline() if UIManager.main.desktop != null else Fonts.display())
 	_vs.add_theme_color_override(&"font_color", Color("#D6DAE2"))
 	_vs.add_theme_color_override(&"font_outline_color", Color("#3C414C"))
 	_vs.add_theme_constant_override(&"outline_size", 10)
@@ -758,7 +761,7 @@ func _build_side(i: int) -> void:
 	_plates.append(plate)
 	_root.add_child(plate)
 	var name_tag := Kit.line("", 34)
-	name_tag.add_theme_font_override(&"font", Fonts.condensed(760))
+	name_tag.add_theme_font_override(&"font", Kit.headline() if UIManager.main.desktop != null else Fonts.condensed(760))
 	var line := Kit.line("", 19, Color("#F1F2F6"), false)
 	var flag := UIKit.flag("BRA", 36)
 	for c: Control in [name_tag, line, flag]:
@@ -1057,7 +1060,11 @@ func _layout_stage(tall: bool, pad: float) -> void:
 		_put(_plates[i], plate)
 		var fw := maxf(right - left, 60.0)
 		var fh := (st.size.y - plate_h * 0.35) * (1.0 if tall else 1.12)
-		_put(_figures[i], Rect2(left, 2.0, fw, fh))
+		var fy := 2.0
+		if not tall and _figures[i].faceoff:
+			fh = clampf(fw * 2.05, fh, st.size.y * 1.54)
+			fy -= fh * .05
+		_put(_figures[i], Rect2(left, fy, fw, fh))
 		var flag_w := 40.0
 		var lean := plate_h * 0.17
 		var inner := plate.size.x - 2.0 * lean - 26.0

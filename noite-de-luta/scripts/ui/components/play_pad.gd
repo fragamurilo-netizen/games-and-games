@@ -709,7 +709,10 @@ func _draw() -> void:
 		return
 	if tray_height() > 0.0:
 		draw_rect(Rect2(0, size.y - tray_height(), size.x, tray_height()), INK)
-	_draw_seal(u, wide)
+	if _broadcast():
+		_draw_broadcast(u)
+	else:
+		_draw_seal(u, wide)
 	if _e != null and not _e.direct_command.is_empty() and not _waiting and not _dueling():
 		var top := _touching() or not wide
 		var label := title_of(_e, _e.direct_command).to_upper()
@@ -730,6 +733,8 @@ func _draw() -> void:
 		_draw_hints(u)
 	if not _notice.is_empty() and not _ring.visible:
 		var y := size.y - tray_height() - (54 if tray_height() > 0.0 else 116) * u
+		if _broadcast() and AppSettings.pad_hints and _hint_left > 0.0:
+			y -= 52 * u
 		_text(Fonts.ui(880, 74), _notice.to_upper(), Vector2(size.x * 0.5, y), roundi(26 * u), _notice_color, true)
 
 
@@ -745,6 +750,44 @@ func _draw_replay(u: float) -> void:
 		PadIcons.paint(self, "sul", Vector2(x - 26 * u, y), 34 * u)
 	elif not _touching():
 		_text(font, KEY_NAMES.sul, Vector2(x - 24 * u, y), n, GOLD, true)
+
+
+## Com o teclado ou o controle, a faixa estreita deixa livre o canto dos
+## comandos. No toque e nas telas estreitas, mantém o relógio junto do polegar.
+func _broadcast() -> bool:
+	return not _touching() and size.x >= 1.32 * size.y and AppSettings.desktop_build
+
+
+func _draw_broadcast(u: float) -> void:
+	var center := Vector2(size.x * .5, size.y - 37.0 * u)
+	var font := Fonts.condensed(700)
+	var panel := Rect2(center - Vector2(268, 25) * u, Vector2(536, 50) * u)
+	draw_rect(panel, Color("#090B0FF2"))
+	for i in 2:
+		var tint := RED if i == 0 else BLUE
+		var dir := -1.0 if i == 0 else 1.0
+		var middle := center + Vector2(161 * dir, -5) * u
+		var edge := center.x + dir * 264.0 * u
+		draw_rect(Rect2(edge - 4 * u, panel.position.y, 8 * u, panel.size.y), tint)
+		var px := roundi(22 * u)
+		while px > 10 and font.get_string_size(_names[i], 0, -1, px).x > 172 * u:
+			px -= 1
+		_text(font, _names[i], middle, px, Color.WHITE if _player == i else Color("#C4CAD5"))
+		# As duas reservas esvaziam em direção ao relógio. O tom dourado
+		# avisa quando um novo ataque já compromete o fôlego do atleta.
+		var gas := clampf(_gas[i], 0.0, 1.0)
+		var burst := 1.0 - clampf(float(_e.s[i].effort), 0.0, 1.0) if _e != null else 1.0
+		for k in 2:
+			var value := gas if k == 0 else burst
+			var r := Rect2(middle.x - 94*u, center.y + (11 + 7*k)*u, 188*u, (5 if k == 0 else 2)*u)
+			draw_rect(r, Color("#353A42"))
+			if i == 0:
+				r.position.x += r.size.x * (1.0 - value)
+			r.size.x *= value
+			draw_rect(r, GOLD if value < .30 else (tint if k == 0 else OPEN))
+	draw_rect(Rect2(center - Vector2(54, 25)*u, Vector2(108, 50)*u), Color("#E5E7EB"))
+	_text(font, _clock, center + Vector2(0, -7)*u, roundi(25*u), INK)
+	_text(Fonts.condensed(650, 1), I18n.t("ROUND %d") % _round, center + Vector2(0, 14)*u, roundi(12*u), INK)
 
 
 ## Selo do relógio, no canto, como numa transmissão: octógono, tempo e round. Ao lado, o fôlego.
@@ -848,7 +891,7 @@ func _draw_hints(u: float) -> void:
 		parts.append([keys, text, mark, icon, wide])
 		total += icon + wide + 34 * u
 	var x := maxf(12 * u, (size.x - total) * 0.5)
-	var y := size.y - 50 * u
+	var y := size.y - (100 if _broadcast() else 50) * u
 	var fade := clampf(_hint_left / 0.6, 0.0, 1.0)
 	draw_rect(Rect2(x - 14 * u, y - h * 0.8, total, h * 1.6), Color(INK, 0.62 * fade))
 	for part: Array in parts:

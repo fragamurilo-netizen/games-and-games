@@ -155,7 +155,8 @@ static func shortcut(key: String, text: String, cb: Callable) -> Button:
 	var b := text_button(text, cb, "", 19)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	var box := surface(Color.TRANSPARENT)
-	box.content_margin_left = 63
+	var width := 62 if key.length() > 3 else 46
+	box.content_margin_left = width + 17
 	box.content_margin_right = 10
 	b.add_theme_stylebox_override(&"normal", box)
 	var hover := box.duplicate() as StyleBoxFlat
@@ -163,9 +164,9 @@ static func shortcut(key: String, text: String, cb: Callable) -> Button:
 	b.add_theme_stylebox_override(&"hover", hover)
 	b.add_theme_stylebox_override(&"pressed", hover)
 	b.draw.connect(func():
-		var box_rect := Rect2(7, (b.size.y - 27) * 0.5, 46, 27)
+		var box_rect := Rect2(7, (b.size.y - 27) * 0.5, width, 27)
 		b.draw_rect(box_rect, MUTED, false, 2.0)
-		b.draw_string(face(false), box_rect.position + Vector2(0, 19), key, HORIZONTAL_ALIGNMENT_CENTER, 46, 17, WHITE))
+		b.draw_string(face(false), box_rect.position + Vector2(0, 19), key, HORIZONTAL_ALIGNMENT_CENTER, width, 17, WHITE))
 	return b
 
 
@@ -228,6 +229,9 @@ static func controls() -> void:
 		["ESC  /  MOUSE 4", I18n.t("Voltar")],
 		["TAB  /  SHIFT + TAB", I18n.t("Mudar o foco")],
 		["ENTER", I18n.t("Selecionar")],
+		["Q  /  E", I18n.t("Capa anterior") + "   ·   " + I18n.t("Próxima capa")],
+		["X", I18n.t("Demonstração") + "   ·   " + I18n.t("Lessa × Brook")],
+		["Y", "%s × %s   ·   77 kg" % [I18n.t("Boxe"), I18n.t("Wrestling")]],
 		["PG UP  /  PG DN", I18n.t("Rolar a página")],
 		["HOME  /  END", I18n.t("Início ou fim da lista")],
 		["F2", I18n.t("Opções")]]))
@@ -241,8 +245,14 @@ static func controls() -> void:
 		[I18n.t("ESQ.  /  DIR."), I18n.t("Navegar no replay")]]))
 	body.add_child(grid)
 	body.add_child(line(I18n.t("CONTROLE DIRETO"), 24, UIColors.TEXT))
-	body.add_child(line(I18n.t("WASD   Mover     Q   Guarda     E   Esquiva     T   Sprawl     R   Base"), 20, UIColors.TEXT, false))
-	body.add_child(line(I18n.t("Y U I O   /   H J K L   Ações     F   Mais e escola     V   Câmera"), 20, UIColors.TEXT, false))
+	if AppSettings.fight_controls == "jogo":
+		var actions := "WASD   %s     U / I   %s     J / K   %s     Q   %s     E   %s" % [I18n.t("Movimento"), I18n.t("Mãos"), I18n.t("Chutes"), I18n.t("Técnica"), I18n.t("Baixo")]
+		var defense := "Shift   %s     C   %s     Shift + WASD   %s     V   %s" % [I18n.t("Bloqueio alto"), I18n.t("Bloqueio baixo"), I18n.t("Esquiva"), I18n.t("Câmera")]
+		body.add_child(fitted(actions, 20, UIColors.TEXT, false))
+		body.add_child(fitted(defense, 20, UIColors.TEXT, false))
+	else:
+		body.add_child(line(I18n.t("WASD   Mover     Q   Guarda     E   Esquiva     T   Sprawl     R   Base"), 20, UIColors.TEXT, false))
+		body.add_child(line(I18n.t("Y U I O   /   H J K L   Ações     F   Mais e escola     V   Câmera"), 20, UIColors.TEXT, false))
 	var close := UIKit.hbox(10)
 	close.add_child(button(I18n.t("Fechar"), UIManager.close_modal, "", true))
 	close.add_child(button(I18n.t("Controle USB ou Bluetooth"),preload("res://scripts/ui/controller_nav.gd").guide))
@@ -294,3 +304,86 @@ static func game_theme(source: Theme) -> Theme:
 	for item: StringName in [&"PrimaryButton", &"InkButton", &"Title", &"Section", &"Screen", &"SegmentButton"]:
 		t.set_font(&"font", item, face())
 	return t
+
+
+## A inclinação é local à edição de PC. Nunca altera a fonte dos placares.
+static func headline() -> Font:
+	if not _faces.has("console"):
+		var title := Fonts.display().duplicate() as FontVariation
+		title.variation_transform = Transform2D(Vector2(1,.12), Vector2.DOWN, Vector2.ZERO)
+		_faces["console"] = title
+	return _faces["console"]
+
+
+static func bare(b: Button) -> void:
+	var empty := StyleBoxEmpty.new()
+	for state in ["normal", "pressed", "hover", "focus", "disabled"]:
+		b.add_theme_stylebox_override(state, empty)
+
+
+## Realce com uma ponta inclinada e um só símbolo de confirmação.
+static func ribbon(b: Control, down: bool, focused: bool) -> void:
+	var w := b.size.x
+	var h := b.size.y
+	if minf(w, h) <= 4.:
+		return
+	var end := w - h * .23
+	var red := Color("#AB0C21") if down else ACTIVE
+	b.draw_colored_polygon(PackedVector2Array([Vector2(0,1),Vector2(w,1),Vector2(end,h-1),Vector2(0,h-1)]),red)
+	if focused:
+		b.draw_rect(Rect2(0,1,5,h-2),WHITE)
+	var x := end - 26.
+	var d := minf(10., h * .13)
+	b.draw_polyline(PackedVector2Array([Vector2(x, h*.5-d), Vector2(x+d, h*.5), Vector2(x,h*.5+d)]), WHITE, 3, true)
+
+
+static func banner(text: String, px: int, color := WHITE) -> Label:
+	var label := fitted(text.to_upper(), px, color)
+	label.add_theme_font_override(&"font", headline())
+	return label
+
+
+## Os atalhos de carreira têm o mesmo desenho de foco da lista de modos.
+static func career_choice(title: String, sub: String, art: String, action: Callable) -> Button:
+	var b := button("", action)
+	b.accessibility_name = title
+	b.tooltip_text = sub
+	b.size_flags_horizontal = WIDE
+	b.clip_contents = true
+	bare(b)
+	var stage := Control.new()
+	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(stage)
+	stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	stage.offset_bottom = -55
+	Art.photo(stage, art, Color.WHITE, Vector2(.5, .38))
+	var bar := Control.new()
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(bar)
+	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bar.offset_top = -130
+	bar.offset_bottom = -55
+	var name_plate := banner(title, 43)
+	bar.add_child(name_plate)
+	name_plate.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	name_plate.offset_left = 25
+	name_plate.offset_right = -72
+	var copy := fitted(sub, 20, Color("#E1E4E8"), false)
+	b.add_child(copy)
+	copy.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	copy.offset_left = 19
+	copy.offset_top = -55
+	copy.offset_right = -14
+	bar.draw.connect(func():
+		if b.has_focus() or b.is_hovered():
+			ribbon(bar, b.button_pressed, b.has_focus())
+		else:
+			bar.draw_rect(Rect2(Vector2.ZERO,bar.size),Color("#090A0DE6")))
+	var refresh := func():
+		var lit := b.has_focus() or b.is_hovered()
+		stage.modulate = Color.WHITE if lit else Color(.77,.77,.79)
+		bar.queue_redraw()
+	for sig in [b.mouse_entered, b.mouse_exited, b.focus_entered, b.focus_exited, b.button_down, b.button_up]:
+		sig.connect(refresh)
+	refresh.call()
+	return b

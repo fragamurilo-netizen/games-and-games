@@ -25,7 +25,7 @@ func refresh() -> void:
 		c.add_child(head)
 		_setup_details(c)
 		return
-	head.add_child(Kit.fitted(I18n.t("ESCOLHA SEU PAPEL") if _mode == "livre" else I18n.t("CENÁRIOS"), 50))
+	head.add_child(Kit.banner(I18n.t("ESCOLHA SEU PAPEL") if _mode == "livre" else I18n.t("CENÁRIOS"), 50))
 	for pair: Array in [["livre", I18n.t("Carreira livre")], ["cenario", I18n.t("Cenários")]]:
 		var key := String(pair[0])
 		head.add_child(Kit.button(pair[1], func():
@@ -43,6 +43,12 @@ func refresh() -> void:
 	choices.add_child(_choice("presidente", I18n.t("PRESIDENTE"), I18n.t("Monte os cards, escolha os desafiantes e negocie os contratos."), MenuArt.ARENA))
 	choices.add_child(_choice("atleta", I18n.t("ATLETA"), I18n.t("Escolha um atleta, prepare seu camp e lute pelo cinturão."), MenuArt.PLAYER))
 	c.add_child(choices)
+	for i in choices.get_child_count():
+		var card: Button = choices.get_child(i)
+		if i > 0:
+			card.focus_neighbor_left = card.get_path_to(choices.get_child(i - 1))
+		if i + 1 < choices.get_child_count():
+			card.focus_neighbor_right = card.get_path_to(choices.get_child(i + 1))
 	var bottom := UIKit.hbox(20)
 	var options := UIKit.vbox(7)
 	options.size_flags_horizontal = Kit.WIDE
@@ -66,7 +72,7 @@ func refresh() -> void:
 		detail.add_child(Kit.line(I18n.t("UNIVERSO ALTERNATIVO"), 20))
 		detail.add_child(UIKit.label(I18n.t("VANTA, SCL e KAI lideram o circuito mundial."), "Small", true))
 	bottom.add_child(detail)
-	c.add_child(Kit.panel(bottom, Kit.PANEL, 20))
+	c.add_child(Kit.panel(bottom, Kit.PANEL, 16))
 	if _real:
 		var caption := I18n.t("UFC, PFL, ONE e as demais organizações.")
 		if _download_photos:
@@ -79,7 +85,7 @@ func refresh() -> void:
 
 
 func _choice(role: String, title: String, sub: String, art: String) -> Button:
-	var b := Kit.tile(title, sub, art, func():
+	var b := Kit.career_choice(title, sub, art, func():
 		if role != _role:
 			_change_role(role)
 		if role == "atleta":

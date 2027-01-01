@@ -26,12 +26,12 @@ func refresh() -> void:
 	var drawer := UIKit.vbox(4)
 	drawer.custom_minimum_size.x = 370
 	var title := UIKit.hbox(12)
-	title.add_child(Kit.line(I18n.t("CONFIGURAÇÕES"), 31))
+	title.add_child(Kit.banner(I18n.t("CONFIGURAÇÕES"), 31))
 	drawer.add_child(title)
 	drawer.add_child(UIKit.gap(11))
 	var right := UIKit.vbox(12)
 	right.size_flags_horizontal = Kit.WIDE
-	_heading = Kit.fitted("", 44, UIColors.TEXT)
+	_heading = Kit.banner("", 44, UIColors.TEXT)
 	right.add_child(_heading)
 	for item: Node in controls:
 		c.remove_child(item)
@@ -51,7 +51,21 @@ func refresh() -> void:
 
 func _section(drawer: VBoxContainer, right: VBoxContainer, title: String) -> void:
 	var idx := _pages.size()
-	var b := Kit.button(title, _select.bind(idx, true), "", false, 22)
+	var b := Kit.button("", _select.bind(idx, true))
+	b.accessibility_name = title
+	Kit.bare(b)
+	var copy := Kit.fitted(title.to_upper(), 23)
+	b.add_child(copy)
+	copy.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	copy.offset_left = 18
+	copy.offset_right = -50
+	b.draw.connect(func():
+		if idx == _selected:
+			Kit.ribbon(b, b.button_pressed, b.has_focus())
+		else:
+			b.draw_rect(Rect2(Vector2.ZERO,b.size), Kit.PANEL.lightened(.1) if b.is_hovered() else Kit.PANEL)
+			if b.has_focus():
+				b.draw_rect(Rect2(Vector2.ZERO,b.size).grow(-1),Kit.WHITE,false,2))
 	b.custom_minimum_size.y = 49
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.clip_text = true
@@ -64,12 +78,10 @@ func _section(drawer: VBoxContainer, right: VBoxContainer, title: String) -> voi
 
 func _select(idx: int, focus: bool) -> void:
 	_selected = idx
-	_heading.text = _sections[idx].text
+	_heading.text = _sections[idx].accessibility_name.to_upper()
 	for i in _pages.size():
 		_pages[i].visible = i == idx
-		var style := Kit.surface(Kit.ACTIVE if i == idx else Kit.PANEL)
-		style.content_margin_left = 16
-		_sections[i].add_theme_stylebox_override(&"normal", style)
+		_sections[i].queue_redraw()
 	if focus:
 		_sections[idx].grab_focus()
 	if not focus:

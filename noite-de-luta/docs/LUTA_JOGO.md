@@ -2,6 +2,12 @@
 
 Referência de mecânica: UFC Undisputed 3. Arte, nomes e telas são próprios. Só vale para quem controla o atleta: a luta da CPU e o mundo da carreira continuam iguais (`world_fingerprint` dá o mesmo valor).
 
+## No PC
+
+Na tela inicial, use as setas ou o direcional. Enter ou A abre o modo selecionado. Em Luta rápida, Y abre o duelo de 77 kg. X mostra a demonstração Lessa × Brook. Para trocar de capa, use Q e E ou LB e RB. F1 abre os controles e F2 abre as opções.
+
+Na seleção, confirme o primeiro atleta com A e o foco passa para o segundo. Em luta com teclado ou controle, as barras coloridas da faixa central indicam o fôlego. O filete mais fino mostra quanto resta para outra explosão. O tom dourado avisa que essa reserva está baixa.
+
 ## Experimente a luta de 77 kg
 
 Na **Luta rápida**, abra **Mais → Boxe × Wrestling · 77 kg**. O boxeador tem 1,87 m e 1,95 m de envergadura. O wrestler tem 1,74 m e 1,78 m de envergadura. Escolha um canto, confirme os dois atletas e lute no modo **Jogo**. A seleção conserva as regras da sua competição. Para testar o apoio na grade, escolha uma arena com jaula.
