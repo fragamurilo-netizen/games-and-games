@@ -151,7 +151,8 @@ medidas, em nenhuma situação (pior: 41°). O teto `curupira` entrou na prova.
 ## Falta
 
 1. Medir num celular de verdade. O clinch é o trecho mais pesado: `Solid.part` e `Apart.solve` rodam os dois.
-2. Saindo de uma chave de perna, a coxa de um ainda cruza a do outro por instantes (como na 4.46.0).
+2. Saindo de uma chave de perna (`_break_off` no `mat_3d.gd`), quem está por cima recua antes de voltar à posição. Passa
+   no limite da prova `pernas-no-chao`, mas continua sendo a saída mais apertada do chão.
 3. Pés deslizam em 14 a 18% dos quadros de chute e combinação (eram 28 a 44% na 4.43.0).
 4. Clinch: `cabeca_braco` ainda tem braços muito esticados.
 
