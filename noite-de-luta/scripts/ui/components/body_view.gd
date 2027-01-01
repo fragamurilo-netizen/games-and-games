@@ -50,6 +50,7 @@ var belt_logo: Texture2D = null
 var belt_gem := Color("#C8102E")
 ## O cinturão que o atleta tem (BeltDesigns.held); vazio mostra o da liga do topo.
 var _held := {}
+var _belt_photo: Texture2D
 
 ## Verdadeiro (o padrão: editor de visual e folhas de teste): a cabeça é refeita na hora a cada
 ## mudança. Falso (a ficha do lutador, por `FightKit.body`): a cabeça é montada em outra thread e
@@ -595,6 +596,7 @@ func _waist_belt(cx: float, y: float, hw: float, U: float) -> void:
 		var want := {"shot": "cintura_meio", "px": 640, "kind": _held.get("kind", ""), "info": _held.get("info", {})}
 		var photo := BeltStudio.photo(_held.get("look", OrgLook.top(Autoloads.world())), want)
 		if photo != null:
+			_belt_photo = photo
 			draw_texture_rect(photo, Rect2(cx - wide * 0.5, y - wide * 0.4, wide, wide * 0.8), false)
 		else:
 			BeltStudio.wait(self)

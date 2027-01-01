@@ -59,7 +59,7 @@ func _run() -> void:
 		# Espera o estúdio fotografar todos.
 		for i in 900:
 			await get_tree().process_frame
-			if i > 4 and BeltStudio._queue.is_empty() and BeltStudio._me != null and BeltStudio._me._job.is_empty():
+			if i > 4 and not BeltStudio.busy():
 				break
 			s.queue_redraw()
 		for i in 3:

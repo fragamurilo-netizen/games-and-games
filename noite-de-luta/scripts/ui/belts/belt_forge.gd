@@ -104,6 +104,12 @@ static func keep(raw: Dictionary) -> Dictionary:
 	return _designs[key]
 
 
+## Solta os desenhos guardados. Um cinturão em cena segura o seu.
+static func rest() -> void:
+	_designs.clear()
+	_order.clear()
+
+
 ## Ambientes de reflexo ("estudio" e "arena"), couro e riscos.
 static func common(id: String) -> Texture2D:
 	if _common.is_empty():

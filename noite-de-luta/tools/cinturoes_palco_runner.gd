@@ -4,12 +4,14 @@ extends Node
 ##   --script res://tools/design_shots.gd -- --runner=cinturoes_palco_runner --out=DIR [--loja] [--t=.2,1.2,3]
 ##   [--vitrine [--org=UFC,PFL] [--giro=0,40,90,180] [--perto] [--vago]]
 ##   [--tela [--div=M70] [--vago] [--pc]]: a tela Cinturões do jogo, com os gestos de dedo conferidos
+##   [--ficha [--div=M70] [--pc]]: a ficha do campeão, a competição e a ficha de luta, com o cinturão em cada uma
 const Stage := preload("res://scripts/ui/components/campaign_stage.gd")
 var out_dir := "user://cinturao"
 
 
 func _ready() -> void:
-	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	if not "--pc" in OS.get_cmdline_user_args():
+		get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	AppSettings.reduce_motion = false
 	AppSettings.fight_quality = 2 if "--alta" in OS.get_cmdline_user_args() else 1
 	var mirror := "--loja" in OS.get_cmdline_user_args()
@@ -21,7 +23,7 @@ func _ready() -> void:
 	if "--vitrine" in OS.get_cmdline_user_args():
 		await _case(mirror)
 		return
-	if "--tela" in OS.get_cmdline_user_args():
+	if "--tela" in OS.get_cmdline_user_args() or "--ficha" in OS.get_cmdline_user_args():
 		await _screen(mirror)
 		return
 	var w := GameWorld.new()
@@ -116,6 +118,9 @@ func _screen(mirror: bool) -> void:
 	RealWorld.sync(w)
 	if "--vago" in OS.get_cmdline_user_args():
 		w.champions.erase(div)
+	if "--ficha" in OS.get_cmdline_user_args():
+		await _pages(w, div, "_loja" if mirror else "")
+		return
 	UIManager.goto("titles", {"division": div})
 	await _frames(10)
 	var s: BeltStage = null
@@ -151,6 +156,50 @@ func _screen(mirror: bool) -> void:
 	await _save("tela_perto" + tail)
 	print("Vitrine: %d falhas" % bad)
 	get_tree().quit(1 if bad > 0 else 0)
+
+
+func _settled() -> void:
+	await _frames(10)
+	for n in 1500:
+		await get_tree().process_frame
+		if Portraits.pending() == 0 and not BeltStudio.busy():
+			break
+	await _frames(20)
+
+
+func _pages(w: GameWorld, div: String, tail: String) -> void:
+	var f := w.fighter(int(w.champions.get(div, -1)))
+	print("campeão: ", f.display_name())
+	UIManager.goto("fighter", {"id": f.id})
+	await _settled()
+	await _save("ficha" + tail)
+	for page: Array in [["fighter_stats", "numeros"], ["talentos", "talento"]]:
+		UIManager.goto(page[0], {"id": f.id})
+		await _settled()
+		await _save(page[1] + tail)
+	var body := FightKit.body(w, f, 560)
+	var shade := ColorRect.new()
+	shade.color = Color("#1B1E24")
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	UIManager.main.add_child(shade)
+	shade.add_child(body)
+	body.position = Vector2(20, 20)
+	body.size = body.custom_minimum_size
+	var band: PanelContainer = preload("res://scripts/ui/title_art_kit.gd").band("won", "Novo campeão", f.display_name())
+	shade.add_child(band)
+	band.position = Vector2(12, 620)
+	band.size = Vector2(380, 90)
+	await _settled()
+	await _save("corpo" + tail)
+	var panel: Control = preload("res://scripts/ui/components/athlete_panel.gd").identity(w, f)
+	for node: Node in shade.get_children():
+		node.queue_free()
+	shade.add_child(panel)
+	panel.position = Vector2(12, 40)
+	panel.size = Vector2(shade.size.x - 24, panel.custom_minimum_size.y)
+	await _settled()
+	await _save("painel" + tail)
+	get_tree().quit()
 
 
 func _check(ok: bool, what: String) -> int:

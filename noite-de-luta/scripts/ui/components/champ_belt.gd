@@ -35,6 +35,7 @@ var look: Dictionary = {}:
 		queue_redraw()
 var kind := ""
 var _shown := false
+var _photo: Texture2D
 
 
 func _init() -> void:
@@ -84,6 +85,7 @@ func _draw_photo(s: float) -> void:
 	if photo == null:
 		BeltStudio.wait(self)
 		return
+	_photo = photo
 	if not _shown:
 		_shown = true
 		self_modulate.a = 0.0

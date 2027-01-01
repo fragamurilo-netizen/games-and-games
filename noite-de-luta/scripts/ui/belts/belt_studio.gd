@@ -4,17 +4,20 @@ extends Node
 ## ou nada; enquanto não sai, desenha o que tiver e se registra em `wait` para ser avisado. Cada foto é tirada uma
 ## vez: o arquivo é lido fora da linha principal, a cena vive dois quadros e a imagem fica guardada.
 ##
-## Jeitos: "frente" (o cinturão aberto, 1 x 0,36), "placa" (só a peça do meio, 1 x 0,9), "ombro" e "ombro_dir" (em
-## pé, da dobra do ombro até o pé da placa, 1 x 1,25), "pendurado" (em pé e inteiro, 1 x 2,6) e "cintura" e
-## "cintura_esq" (fechado, visto de lado, com a placa virada para a direita ou a esquerda de quem olha) e
-## "cintura_meio" (fechado, de frente), os três 1 x 0,8.
+## Jeitos: "frente" (o cinturão aberto, 1 x 0,36), "placa" (só a peça do meio, 1 x 0,9), "capa" (de perto e de lado,
+## com o couro perdendo o foco, 1 x 0,56), "ombro" e "ombro_dir" (em pé, da dobra do ombro até o pé da placa,
+## 1 x 1,25), "pendurado" (em pé e inteiro, 1 x 2,6) e "cintura" e "cintura_esq" (fechado, visto de lado, com a placa
+## virada para a direita ou a esquerda de quem olha) e "cintura_meio" (fechado, de frente), os três 1 x 0,8.
 
 signal developed(key: String)
 
-const KEEP := 40
+## Memória para fotos guardadas (bytes): no celular e no computador.
+const BUDGET := [24_000_000, 96_000_000]
+## Segundos sem pedido até soltar os desenhos 3D da memória.
+const REST := 3.0
 ## Largura da foto para cada largura pedida: poucas medidas, para a mesma foto servir a muita gente.
 const SIZES := [320, 640, 1100, 1800]
-const ASPECT := {"frente": .36, "placa": .90, "ombro": 1.25, "ombro_dir": 1.25, "pendurado": 2.6, "cintura": .8, "cintura_esq": .8, "cintura_meio": .8}
+const ASPECT := {"frente": .36, "placa": .90, "capa": .56, "ombro": 1.25, "ombro_dir": 1.25, "pendurado": 2.6, "cintura": .8, "cintura_esq": .8, "cintura_meio": .8}
 ## Volta da cintura (mm) nos jeitos "cintura": o giro da placa, a largura que a foto cobre (m) e o passo para o lado.
 const WAIST := 840.0
 const WAIST_SHOTS := {"cintura": [.68, .345, .012], "cintura_esq": [-.68, .345, -.012], "cintura_meio": [0.0, .38, 0.0]}
@@ -24,6 +27,10 @@ const WAIST_SPAN := .863
 static var _me: BeltStudio
 static var _photos := {}
 static var _order: Array[String] = []
+static var _bytes := 0
+## Fotos que já saíram da memória do estúdio mas ainda estão com alguém (key -> WeakRef). Quem desenha guarda a sua:
+## sem isto, uma tela com mais cinturões do que a memória aguenta pediria as mesmas fotos para sempre.
+static var _lent := {}
 static var _queue: Array[Dictionary] = []
 static var _failed := {}
 
@@ -31,8 +38,11 @@ var _job := {}
 var _task := -1
 var _raw := {}
 var _vp: SubViewport
+## Quadro em que a foto recebe o acabamento (só a "capa"); nos outros jeitos é o próprio `_vp`.
+var _out: SubViewport
 var _step := 0
 var _waited := 0
+var _idle := 0.0
 var _belt: Belt3D
 
 
@@ -50,6 +60,11 @@ static func photo(look: Dictionary, want: Dictionary = {}) -> Texture2D:
 		_order.erase(key)
 		_order.append(key)
 		return _photos[key]
+	var lent: WeakRef = _lent.get(key)
+	if lent != null:
+		if lent.get_ref() != null:
+			return lent.get_ref()
+		_lent.erase(key)
 	if _failed.has(key):
 		return null
 	for q: Dictionary in _queue:
@@ -60,6 +75,16 @@ static func photo(look: Dictionary, want: Dictionary = {}) -> Texture2D:
 	_queue.append({"key": key, "look": look, "want": want})
 	_open()
 	return null
+
+
+## A foto pedida ainda vai sair (falso quando não há estúdio ou quando ela falhou).
+static func coming(look: Dictionary, want: Dictionary = {}) -> bool:
+	return available() and not look.is_empty() and not _failed.has(key_of(look, want))
+
+
+## Ainda há foto na fila ou no estúdio.
+static func busy() -> bool:
+	return not _queue.is_empty() or (_me != null and is_instance_valid(_me) and not _me._job.is_empty())
 
 
 static func key_of(look: Dictionary, want: Dictionary) -> String:
@@ -86,6 +111,8 @@ static func wait(who: CanvasItem, then := Callable()) -> void:
 static func forget() -> void:
 	_photos.clear()
 	_order.clear()
+	_bytes = 0
+	_lent.clear()
 	_failed.clear()
 
 
@@ -99,11 +126,16 @@ static func _open() -> void:
 	(Engine.get_main_loop() as SceneTree).root.add_child.call_deferred(_me)
 
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
 	if _job.is_empty():
 		if _queue.is_empty():
-			set_process(false)
+			# As fotos ficam; os desenhos, que pesam mais, saem quando ninguém pede.
+			_idle += dt
+			if _idle > REST:
+				BeltForge.rest()
+				set_process(false)
 			return
+		_idle = 0.0
 		_start(_queue.pop_front())
 		return
 	if _task >= 0:
@@ -119,7 +151,7 @@ func _process(_dt: float) -> void:
 	_waited += 1
 	if _belt.ink.texture != null or _waited > 40:
 		_step += 1
-	if _step >= 3:
+	if _step >= (3 if _out == _vp else 5):
 		_develop()
 
 
@@ -162,6 +194,10 @@ func _build() -> void:
 	_vp.gui_disable_input = true
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(_vp)
+	_out = _vp
+	if shot == "capa":
+		_out = _finish(_vp)
+		add_child(_out)
 	var cam := Camera3D.new()
 	cam.keep_aspect = Camera3D.KEEP_WIDTH
 	_vp.add_child(cam)
@@ -170,6 +206,22 @@ func _build() -> void:
 	b.mat.set_shader_parameter("luz", Vector3.ONE * 1.28)
 	b.engrave(_job.look, BeltDesigns.inscription(want.get("info", {}), style), 1536 if w > 640 else 1024)
 	aim(b, cam, shot)
+
+
+static func _finish(from: SubViewport) -> SubViewport:
+	var out := SubViewport.new()
+	out.size = from.size
+	out.transparent_bg = true
+	out.gui_disable_input = true
+	out.disable_3d = true
+	out.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var pic := TextureRect.new()
+	pic.texture = from.get_texture()
+	pic.size = from.size
+	pic.material = ShaderMaterial.new()
+	pic.material.shader = load("res://scripts/ui/belts/belt_cover.gdshader")
+	out.add_child(pic)
+	return out
 
 
 ## Câmera e pose de cada jeito de fotografar.
@@ -187,6 +239,14 @@ static func aim(b: Belt3D, cam: Camera3D, shot: String) -> void:
 			b.pose(b.hanging(shot == "ombro_dir"))
 			cam.position = Vector3(0, .004, .150 / tan(deg_to_rad(3.5)))
 			cam.look_at(Vector3(0, .004, 0))
+		"capa":
+			cam.fov = 26.0
+			b.pose(b.showcase(900.0))
+			b.rotation.z = -.20
+			var to := Vector3(.118, -.016, -.015)
+			cam.position = to + Vector3(.40, .10, .90).normalized() * (.225 / tan(deg_to_rad(13.0)))
+			cam.look_at(to)
+			b.environment("arena")
 		"pendurado":
 			cam.fov = 7.0
 			b.pose(b.hanging())
@@ -220,7 +280,7 @@ static func vacant(style: Dictionary) -> Dictionary:
 
 
 func _develop() -> void:
-	var img := _vp.get_texture().get_image()
+	var img := _out.get_texture().get_image()
 	if img == null or img.is_empty():
 		_done(null)
 		return
@@ -233,16 +293,27 @@ func _done(tex: Texture2D) -> void:
 	if tex != null:
 		_photos[key] = tex
 		_order.append(key)
-		while _order.size() > KEEP:
-			_photos.erase(_order.pop_front())
+		_bytes += _weight(tex)
+		while _bytes > int(BUDGET[1 if PcAssets.on() else 0]) and _order.size() > 1:
+			var old: String = _order.pop_front()
+			_bytes -= _weight(_photos[old])
+			_lent[old] = weakref(_photos[old])
+			_photos.erase(old)
 	else:
 		_failed[key] = true
 	if _vp != null:
+		if _out != _vp:
+			_out.queue_free()
 		_vp.queue_free()
 		_vp = null
+		_out = null
 		_belt = null
 	_job = {}
 	developed.emit(key)
+
+
+static func _weight(tex: Texture2D) -> int:
+	return tex.get_width() * tex.get_height() * 16 / 3
 
 
 func _exit_tree() -> void:

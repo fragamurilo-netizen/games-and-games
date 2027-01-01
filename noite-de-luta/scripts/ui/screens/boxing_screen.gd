@@ -516,8 +516,8 @@ func _belt_strip(c: VBoxContainer, d: int) -> void:
 		var holder := league.w.fighter(int(league.belts[d][k]))
 		var cell := UIKit.vbox(1)
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var art := BeltArt.make(BeltDesigns.boxing(k),150.0,false,"boxe%d" % k)
-		art.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		var art := BeltArt.make(BeltDesigns.boxing(k),96.0,false,"boxe%d" % k)
+		art.custom_minimum_size.y = 50.0
 		cell.add_child(art)
 		cell.add_child(UIKit.pill(String(League.BODIES[k][0]),Color(String(League.BODIES[k][2])),15))
 		var who := _text(holder.last,"Small",GOLD if holder.id == league.player else Color.WHITE)

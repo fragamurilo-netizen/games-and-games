@@ -266,7 +266,7 @@ func _profile_hero(w: GameWorld, f: Fighter) -> Control:
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(background)
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	ArenaArt.mount(background, scene)
+	ArenaArt.mount(background, scene, 1.0, -1.0, f)
 	ArenaArt.shade(background, 0.48, 0.02)
 	var legend := LegendArt.Status.of(w, f)
 	stage.set_meta(&"legend_art", legend)
