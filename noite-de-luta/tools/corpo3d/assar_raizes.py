@@ -4,9 +4,9 @@
   python3 tools/corpo3d/assar_raizes.py /tmp/fios/molde.bin data/corpo3d/fios.bin
 
 As raízes saem em ordem progressiva: qualquer começo da lista já cobre a cabeça por igual, então o jogo desenha
-menos fios de longe (ou no celular) só cortando o fim. Cada raiz guarda a face, a posição nela e o caminho até a
-raiz-mãe da sua mecha. Precisa de numpy e scipy. Formato: 'FIOS', versão, e por grupo (cabelo, barba, sobrancelha)
-a contagem; depois, por raiz, 3 u16 (vértices), 2 u16 (baricêntricas), 3 i16 (caminho até a mãe, dm/8000).
+menos fios de longe (ou no celular) só cortando o fim. Precisa de numpy e scipy. Formato: 'FIOS', versão, três
+contagens (cabelo, barba, sobrancelha) e, por raiz, 8 floats, já no desenho da textura que o shader lê: os três
+vértices da face, as duas baricêntricas em 12 bits cada, o caminho até a raiz-mãe da mecha (dm) e o número da mãe.
 """
 import struct
 import sys
@@ -95,11 +95,12 @@ def main():
         chance /= chance.sum(axis=1, keepdims=True)
         which = (rng.random(len(at))[:, None] > np.cumsum(chance, axis=1)).sum(axis=1).clip(0, 2)
         mother = near[np.arange(len(at)), which]
-        way = (at[mother] - at) * 8000
-        rec = np.zeros(count, dtype=np.dtype([("i", "<u2", 3), ("b", "<u2", 2), ("w", "<i2", 3)]))
-        rec["i"] = tri[face]
-        rec["b"] = np.stack([u, v], axis=1) * 65535
-        rec["w"] = np.clip(way, -32767, 32767)
+        way = at[mother] - at
+        rec = np.zeros((count, 8), "<f4")
+        rec[:, :3] = tri[face]
+        rec[:, 3] = np.floor(u * 4095) * 4096 + np.floor(v * 4095)
+        rec[:, 4:7] = way
+        rec[:, 7] = mother
         gap, _ = cKDTree(at).query(at, k=2)
         print(name, count, "faces", int(ok.sum()), "vão entre raízes %.2f mm" % (gap[:, 1].mean() * 100),
               "mecha de %.1f mm" % (np.linalg.norm(at[mother] - at, axis=1).mean() * 100))

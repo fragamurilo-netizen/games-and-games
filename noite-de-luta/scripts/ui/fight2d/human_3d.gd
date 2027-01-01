@@ -70,6 +70,7 @@ var _flinch := Vector2.ZERO
 var cloth_mat: ShaderMaterial
 var glove_mat: ShaderMaterial
 var hair_mats: Array[ShaderMaterial] = []
+var strands: HumanStrands
 var cloth_mesh: MeshInstance3D
 var _skin_res: Skin
 var _limb := {}
@@ -846,6 +847,7 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 		var hmat := dress.hair(beard)
 		hair_mats.append(hmat)
 		_instance(hm, hmat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	strands = HumanStrands.make(self, dress, d, scalp)
 	if not staff and r.outfit != "walk" and not r.boxing:
 		var arr := dress.mitts(_surface(d, "body", p, ns), d)
 		var gm := ArrayMesh.new()
@@ -938,6 +940,10 @@ func at(bone: int, point: Vector3) -> Vector3:
 	return _world[bone] * (_inv[bone] * point)
 
 
+func head_at() -> Vector3:
+	return (_world[B_HEAD] as Transform3D).origin
+
+
 ## Leva um ponto da malha em repouso para a pose atual de um osso (peças rígidas presas nele).
 func block(bone: int) -> Transform3D:
 	return _world[bone] * _inv[bone]
@@ -1014,6 +1020,8 @@ func settle(waist: Vector3, aim: Vector3) -> void:
 	var cervical := Cervical.settle(qc,qh,at(B_CHEST,pivot),at(B_HEAD,pivot),link)
 	_world[B_NECK] = cervical
 	_bone(B_NECK,cervical.origin,cervical.basis)
+	if strands != null:
+		strands.seat(block(B_HEAD), block(B_NECK))
 	var looking := (qc.inverse() * qh) * Vector3.RIGHT
 	surface.set_shader_parameter("neck_pose",Vector2(looking.z,-looking.y))
 	var bend := Vector4.ZERO
@@ -1301,6 +1309,8 @@ func mood(blink: float, open: float, grit: float, frown: float, slit: float, smi
 	v[4] = slit * (1. - .86 * smoothstep(.49, .98, minf(lids.x, lids.y)))
 	surface.set_shader_parameter("lids", lids)
 	eye_mat.set_shader_parameter("lids", lids)
+	if strands != null:
+		strands.face(v)
 	for i in v.size():
 		var lid := i == 0 or i == 6
 		head_mesh.set_blend_shape_value(i, clampf(float(v[i]) - (follow * (1.0 - float(v[i])) if lid else 0.0), -0.45 if lid else 0.0, 1.0))
@@ -1318,6 +1328,8 @@ func hair_move(fw: Vector3, up: Vector3, r: Rig2D) -> void:
 		m.set_shader_parameter("damp_k", clampf(r.sheen, 0.0, 1.0) * 0.8)
 		var beard: bool = m.get_shader_parameter("beard") == true
 		m.set_shader_parameter("sway", fw * chin * 1.5 if beard else (fw * bend * 0.8 + up * lift * 0.6) * float(not r.hair_shape.get("buzz", false)))
+	if strands != null:
+		strands.drift(clampf(r.sheen, 0.0, 1.0) * 0.8, Vector3(bend * 0.8, lift * 0.6, 0.0), Vector3(chin * 1.5, 0.0, 0.0))
 
 
 # --- Marcas da luta ------------------------------------------------------------------------------

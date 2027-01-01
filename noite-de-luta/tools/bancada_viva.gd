@@ -208,6 +208,7 @@ func _cap(out: String, who: String, cams: PackedStringArray, size: Vector2i) -> 
 				cam.look_at_from_position(hands + ahead * 6.0 + Vector3(0, 2.2, 8.0), hands)
 		if view._lens != null:
 			view._lens.set_shader_parameter(&"focus_point", hip if name in ["inteiro", "tv"] else head)
+		view.comb_distance()
 		for i in 3:
 			await process_frame
 		var img := root.get_texture().get_image()

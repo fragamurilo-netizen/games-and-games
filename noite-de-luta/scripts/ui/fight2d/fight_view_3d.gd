@@ -4437,6 +4437,7 @@ func _process(delta: float) -> void:
 	for board in _screens:
 		board.update_feed(brain.bug, _scene == "luta" and not brain._ended, brain.in_replay())
 	_aim(delta)
+	comb_distance()
 	_jumbo.frame(_cam_pos, _scene == "entrada")
 	_effects.frame(brain._fx,brain.stains)
 	if LabTuning.on:
@@ -4450,6 +4451,16 @@ func _process(delta: float) -> void:
 		if _scope.visible:
 			_scope.frame(delta)
 	_hud.queue_redraw()
+
+
+## Cabelo e barba com fios de verdade: de longe desenha-se só uma parte deles, mais grossos.
+func comb_distance() -> void:
+	var zoom := float(_vp.size.y) * 0.5 / tan(deg_to_rad(_cam.fov * 0.5))
+	for f: Dictionary in _figs:
+		var body := f.body as Human3D
+		if body != null and body.strands != null:
+			var away := maxf(1.0, _cam.global_position.distance_to(body.skel.global_transform * body.head_at()))
+			body.strands.reach(2.4 * body.unit * zoom / away)
 
 
 ## O octógono gira embaixo da dupla (`FightStage2D.mat_turn`): arena, lona e grade num nó só. O que está pisado vai junto.
