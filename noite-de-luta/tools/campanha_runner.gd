@@ -48,6 +48,40 @@ func _run() -> void:
 	await _press(c, "PCDefault")
 	_check(c._page == "create", "Escolha de personagem")
 	await _shot("02-atleta")
+	var identity := [c._newcomer.face_seed, c._newcomer.height_cm, c._newcomer.reach_cm, c._newcomer.attrs.duplicate()]
+	await _press(c,"Physique")
+	var studio := UIManager.top_modal()
+	await _press(studio,"PreviousPhysique")
+	await _tap(I18n.t("Cancelar"))
+	_check(c._physique==0, "Cancelar mantém o físico")
+	await _press(c,"Physique")
+	studio = UIManager.top_modal()
+	for i in 3:
+		await _press(studio,"NextPhysique")
+	await get_tree().create_timer(.20).timeout
+	await _frames(5)
+	await _shot("02a-fisico")
+	if "--so-fisico" in args:
+		var view := studio.find_child("PhysiqueStudio", true, false) as Control
+		var accept := studio.find_child("ConfirmPhysique", true, false) as Button
+		var clip := view.get_parent() as ScrollContainer
+		_check(clip.get_global_rect().grow(1.0).encloses(accept.get_global_rect()),"Confirmar físico sem rolar")
+		if view.get("_model") != null:
+			var drag := InputEventScreenDrag.new()
+			drag.relative = Vector2(60,0)
+			var before: float = view.get("_model").azimuth
+			view.call("_drag",drag)
+			_check(not is_equal_approx(before,view.get("_model").azimuth),"Giro por toque")
+			view.call("_view","tronco")
+			await _frames(4)
+			await _shot("02b-tronco")
+
+	await _press(studio,"ConfirmPhysique")
+	_check(c._physique==3 and c._newcomer.look.get("physique")==3,"Escolha de ombros largos")
+	_check(identity == [c._newcomer.face_seed, c._newcomer.height_cm, c._newcomer.reach_cm, c._newcomer.attrs], "Físico preserva identidade, medidas e atributos")
+	if "--so-fisico" in args:
+		await _close()
+		return
 	await _press(c,"Victory")
 	await _tap(I18n.t("Chamar a torcida"))
 	_check(c._victory == 9, "Preferência de comemoração")
@@ -60,6 +94,7 @@ func _run() -> void:
 	c._auto = false
 	await _press(c,"PCDefault")
 	_check(c._run != null and c._run.state.phase == "opening", "Abertura salva")
+	_check(c._run.hero().look.get("physique") == 3, "Físico mantido na campanha")
 	_check(c._run.hero().look.get("victory") == 9, "Comemoração mantida na campanha")
 	await _shot("03-abertura")
 	await _press(c,"PCDefault")
@@ -140,6 +175,9 @@ func _run() -> void:
 		_check(checkpoint != null and checkpoint.state.phase == "after", "Resultado salvo antes da reprise final")
 		deliveries.append(fight._state)
 	await _finish(fight)
+	# Em uma decisão, o rodapé mostra os cartões antes de oferecer a comemoração.
+	if not fight._reveal_nodes.is_empty():
+		await _tap(I18n.t("Ver o resultado"))
 	if int(fight._b.result.get("winner_id",-1)) >= 0:
 		_check(fight._can_celebrate(), "Anúncio com vencedor")
 		await _tap(I18n.t("Comemorar"))
@@ -149,6 +187,7 @@ func _run() -> void:
 	_check(deliveries == ["round"], "Resultado entregue uma vez, antes da reprise e da tela final")
 	print("Entrega do resultado ", deliveries)
 	var saved: Run = Run.restore()
+	_check(saved != null and saved.hero().look.get("physique")==3, "Físico permanece no save após a luta")
 	_check(saved != null and saved.state.log.size()==1 and saved.state.phase=="after", "Fechar na tela de resultado mantém bolsa e cartel")
 	UIManager.back()
 	await _frames()

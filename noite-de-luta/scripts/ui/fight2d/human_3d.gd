@@ -131,6 +131,7 @@ func _make(r: Rig2D, parent: Node) -> void:
 			shown["fio"] = (crown.contorno as Image).get_data().to_float32_array()
 			crown.contorno = ImageTexture.create_from_image(crown.contorno)
 			HumanPortrait.fit_crown(d, p, float(crown.alto) - span.z)
+	preload("res://scripts/ui/fight2d/face_relief.gd").sculpt(r, d, p)
 	if r.outfit in ["", "walk"]:
 		HumanShape.sculpt(r, d, p)
 		HumanFrame.fit(r, d, p, j)

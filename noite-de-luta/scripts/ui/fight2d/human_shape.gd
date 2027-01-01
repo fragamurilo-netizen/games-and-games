@@ -194,7 +194,11 @@ static func sculpt(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	# definição são distintas, inclusive em quem tem os braços pesados.
 	var tone := (0.34 + 0.74 * float(porte.cut)) * (1.0 - 0.60 * pad)
 	var trap := clampf(float(r.face.get("trap", 0.35)), 0.0, 1.0)
+	var natural := a.has("form")
+	var definition := float(porte.core) * (1. - pad)
 	var effect := {
+		"oblique": definition * clampf(.84 + 1.6*(float(a.get("waist",1.))-1.),.55,1.) if natural else .0,
+		"posterior": tone * clampf(.48 + 2.9*(float(a.get("hamstrings",1.))-1.),.0,1.) if natural else .0,
 		"dorsal": back * (1.0 - .45 * pad),
 		"quadriceps": legs * (1.0 - .50 * pad),
 		"tips": 0.72,
@@ -338,7 +342,7 @@ static func _build_fields(d: HumanData) -> Dictionary:
 	for draw_id: int in d.tris.body:
 		skin[d.rpos[draw_id]] = 1
 	for name: String in ["tips", "slope", "waist", "upper", "lower", "soft_chest", "plate",
-			"dorsal", "quadriceps", "girdle", "spine", "arm", "shin"]:
+			"dorsal", "quadriceps", "girdle", "spine", "arm", "shin", "oblique", "posterior"]:
 		fields[name] = [PackedInt32Array(), PackedVector3Array()]
 	var sh := d.joints[d.joint_id["l-shoulder"]]
 	var el := d.joints[d.joint_id["l-elbow"]]
@@ -390,6 +394,14 @@ static func _build_fields(d: HumanData) -> Dictionary:
 					0., side * (.083 * vastus - .049 * medialis * front))
 			quad.x += .026 * (1.0 - front) * _bell(y + 1.74, .89)
 			_add(fields, "quadriceps", i, quad)
+			# Os dois ventres posteriores se separam em direção ao joelho.
+			# O espaço central vira uma depressão rasa atrás da patela.
+			var back := 1. - smoothstep(-.53,-.08,off.x)
+			var width := .21 + .06 * (-y - 1.86)
+			var pair := _bell(off.z-width,.245) + .81*_bell(off.z+width,.26)
+			var valley := _bell(off.z,.184) * _bell(y+2.62,.73)
+			var flexor := .062*pair*_bell(y+1.88,1.01) - .029*valley
+			_add(fields,"posterior",i,Vector3(-flexor*back,0.,side*.028*off.z*pair*back*_bell(y+2.,.87)))
 		if skin[i] == 1:
 			if y > 2.0 and z > 1.25:
 				_arm_flex(i, q, sh, upper, el, wr - el)
@@ -398,6 +410,12 @@ static func _build_fields(d: HumanData) -> Dictionary:
 			elif y > 2.25 and y < 5.65 and z < 1.74:
 				_torso_flex(i, q)
 		if y > 0.0 and y < 5.0 and z < 1.85:
+			# O oblíquo externo desce da costela para dentro do quadril.
+			# A crista encontra a bainha do reto sem vincar o umbigo.
+			var ridge := z - .90 - .20*(y-1.9)
+			var relief := _bell(y-2.04,1.) * (.071*_bell(ridge,.26) - .042*_bell(ridge+.32,.16))
+			var flank := smoothstep(.22,.72,x)*smoothstep(.29,.59,z)
+			_add(fields,"oblique",i,Vector3(.77,0.,side*.64)*relief*flank)
 			# A prega da cintura pode subir ou descer sem trocar a altura do atleta.
 			var center := _bell(y - 1.76, 0.512) - _bell(y - 2.76, 0.534)
 			_add(fields, "waist", i, Vector3(0.046 * center * smoothstep(0.68, 1.22, x), 0.0, side * center * 0.107 * smoothstep(0.63, 1.19, z)))

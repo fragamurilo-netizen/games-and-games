@@ -248,7 +248,7 @@ static func turned(take: PackedVector3Array) -> PackedVector3Array:
 
 
 ## `held`: os dois se seguram (clinch, queda, chão): o peso de um está no outro e o equilíbrio não é só dele.
-static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false, turn_phase := 0.0) -> bool:
+static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false, turn_phase := 0.0, support := Vector2.INF) -> bool:
 	var body: Human3D = f.body
 	var rig: Rig2D = f.rig
 	f.erase("steadied")
@@ -695,6 +695,20 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 					out[TO + s] = out[AN + s] + way * length
 					out[TO + s].y = maxf(out[TO + s].y, 0.0)
 			feet[s] = out[AN + s].direction_to(out[TO + s])
+		# Repor o contato depois de erguer o calcanhar. A canela pode
+		# deslizar ao longo da lona, sem encurtar a perna nem afundar o pé.
+		if support[s] < .46 * u and support[s] < out[KN+s].y:
+			const Mat := preload("res://scripts/ui/fight2d/mat_3d.gd")
+			var pressure := 1.0 - smoothstep(.26,.46,support[s] / u)
+			var joint := out[KN+s]
+			var heel := out[AN+s]
+			var down := minf(.135*u, joint.y-support[s]) * pressure
+			var knee := Mat._on_mat(hip,joint,hip.distance_to(joint),joint.y-down)
+			var foot_at := Mat._on_mat(knee,heel,joint.distance_to(heel),heel.y)
+			out[KN+s] = knee
+			out[AN+s] = foot_at
+			out[TO+s] += foot_at - heel
+			poles[2+s] = (knee-hip).slide(hip.direction_to(foot_at)).normalized()
 		if had_feet.size() == 2 and not turned and not swapped and length > 0.0001 and out[HIP].y > 1.3 * u:
 			# As regras acima escolhem um lado do pé; quando elas mudam de ideia, a ponta sai da lona e dá a volta.
 			var kept: Vector3 = (had_feet[s] as Vector3) * u

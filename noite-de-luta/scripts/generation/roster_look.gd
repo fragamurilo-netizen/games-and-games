@@ -9,6 +9,7 @@ const SIGNED := ["fm", "deviation", "sc", "sl", "portrait_turn", "portrait_roll"
 const VICTORIES := ["Automática", "Subir na grade", "Ajoelhar", "Ao céu", "Salto", "Rugido", "No peito", "Ouvir a torcida", "Mortal para trás", "Chamar a torcida", "Agradecer ao córner"]
 const OPTIONS := {
 	"victory": VICTORIES,
+	"physique": AthleteAnatomy.PHYSIQUES,
 	"sh_panel":Wardrobe.PANELLING, "sh_edge":Wardrobe.PIPING, "sh_patch":Wardrobe.PATCH,
 	"sh_boot":Wardrobe.SHORTS_COLORS, "sh_glove":Wardrobe.SHORTS_COLORS,
 	"hair_taper": FaceGen.HAIR_TAPER, "hair_tint": FaceGen.HAIR_TINT,

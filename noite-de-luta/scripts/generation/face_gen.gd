@@ -2527,6 +2527,9 @@ static func features_finish(f: Dictionary, seed_value: int, age: int, look: Dict
 		f.beard_col = (f.beard_col as Color).lerp(Color("#954522"), float(recipe.warm))
 	if salt > 0.0 and not look.has("stubble_tone"):
 		f.beard_col = (f.beard_col as Color).lerp(Color("#B9B5AC"), 0.58 * salt)
+	# Preservar no modelo 3D as medidas da foto ou da ficha manual.
+	if look.has("tm") or look.has("molde") or fx is Dictionary or fxf is Dictionary or geo is Dictionary or look.has("m3d"):
+		f["measured_face"] = true
 	if look.has("tm") or look.has("molde"):
 		# Quem foi medido na foto não ganha pinta nem monocelha de sorteio.
 		f["mole"] = false

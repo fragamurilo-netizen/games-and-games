@@ -6,6 +6,13 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 286 de 01/01/2027 — CagePulse MMA 4.57.0 (versionCode 320) — Corpos e rostos
+
+- [Físicos e medidas](FISICOS_457.md). A criação em A Chamada e a seção Corpo do editor ganharam seis físicos e o modo Automático. O estúdio deixa girar o atleta, observar o tronco, trocar de opção e cancelar. A escolha acompanha o save em `look.physique`.
+- A distribuição de massa varia com a semente visual. Corpos medidos e ajustes manuais têm prioridade. A pele responde ao esforço, os rostos fictícios têm planos distintos e a luz acompanha a câmera. `Portraits.VERSION` subiu a 117.
+- A luva contorna a coxa na defesa de queda. Na aterrissagem, a correção do calcanhar preserva o joelho de apoio e o comprimento dos ossos. A prova da grade cobre as quedas dos dois lados em 684 quadros.
+- A automação ganhou provas de variedade corporal e de relevo do rosto. A campanha verifica o cancelamento, a confirmação e a conservação do físico depois da luta. O ensaio curto com `--so-fisico` mede a visibilidade da confirmação e exercita o giro da prévia 3D.
+
 ## Rodada 285 de 01/01/2027 — CagePulse MMA 4.56.0 (versionCode 319) — Pêndulo, clinch e comemorações
 
 - [Comandos e provas](LUTA_456.md). No controle direto, o jab pode cortar o ataque, o pêndulo favorece a resposta por dentro e o rival reconhece séries repetidas. No clinch entram a disputa da nuca, a esgrima de braço, o giro apoiado, a joelhada com puxada e o calço no tempo do bloqueio.

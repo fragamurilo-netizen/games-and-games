@@ -31,6 +31,7 @@ var _nation := "BRA"
 var _custom := []
 var _newcomer: Fighter
 var _victory := 0
+var _physique := 0
 var _wide := false
 var _short := false
 var _gutter := 30
@@ -57,6 +58,7 @@ func setup(p: Dictionary) -> void:
 	_saving_problem = _run == null and FileAccess.file_exists(Run.FILE)
 	_newcomer = Run.prospect(_pick_seed, _division, _base, _nation)
 	_newcomer.look["victory"] = _victory
+	_newcomer.look["physique"] = _physique
 
 
 func on_show() -> void:
@@ -389,6 +391,7 @@ static func _weight(code: String) -> String:
 func _regenerate() -> void:
 	_newcomer = Run.prospect(_pick_seed, _division, _base, _nation)
 	_newcomer.look["victory"] = _victory
+	_newcomer.look["physique"] = _physique
 	if not _custom.is_empty():
 		_newcomer.first = _custom[0]
 		_newcomer.last = _custom[1]
@@ -465,6 +468,15 @@ func _edit_row(label: String, value: String, cb: Callable) -> Control:
 	return K.option(UIKit.margin(row,18,6,18,8), value, cb)
 
 
+func _body_studio() -> void:
+	preload("res://scripts/ui/components/physique_studio.gd").new().open(_portraits, _newcomer, _set_body)
+
+
+func _set_body(index: int) -> void:
+	_physique = index
+	_regenerate()
+
+
 func _create() -> void:
 	_background("academia", .64)
 	var panel := _top(I18n.t("A Chamada"),I18n.t("Crie seu atleta"),_show_page.bind("cover"))
@@ -482,7 +494,14 @@ func _create() -> void:
 	form.add_child(_edit_row(I18n.t("Nome"),f.display_name(),_name_sheet))
 	form.add_child(_edit_row(I18n.t("País"),DataDB.nation_name(f.nation),_select.bind("_nation",I18n.t("País"),DataDB.fight_nations().keys())))
 	form.add_child(_edit_row(I18n.t("Categoria"),_weight(f.division),_select.bind("_division",I18n.t("Categoria"),DIVS)))
-	form.add_child(_edit_row(I18n.t("Base"),_style(f.base),_select.bind("_base",I18n.t("Base"),BASES)))
+	var choices := UIKit.hbox(10)
+	var base := _edit_row(I18n.t("Base"),_style(f.base),_select.bind("_base",I18n.t("Base"),BASES))
+	var build := _edit_row(I18n.t("Físico"),I18n.t(AthleteAnatomy.PHYSIQUES[_physique]),_body_studio)
+	build.name = "Physique"
+	base.size_flags_stretch_ratio = .9
+	choices.add_child(base)
+	choices.add_child(build)
+	form.add_child(choices)
 	var victory := _edit_row(I18n.t("Comemoração"),I18n.t(RosterLook.VICTORIES[_victory]),_select.bind("_victory",I18n.t("Comemoração"),RosterLook.VICTORIES))
 	victory.name = "Victory"
 	form.add_child(victory)

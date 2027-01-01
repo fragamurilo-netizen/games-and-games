@@ -286,6 +286,7 @@ jobs:
           bash tools/ci_run.sh ferimentos res://tools/damage_probe.gd
           bash tools/ci_run.sh fluidos res://tools/liquid_probe.gd
           bash tools/ci_run.sh anatomia-3d res://tools/anatomy_3d_probe.gd
+          bash tools/ci_run.sh corpos-diversos res://tools/corpos_diversos_probe.gd
           bash tools/ci_run.sh volume-em-movimento res://tools/muscle_light_probe.gd
           bash tools/ci_run.sh luz-da-arena res://tools/arena_depth_probe.gd
           bash tools/ci_run.sh otica-da-arena res://tools/arena_optics_probe.gd
@@ -319,6 +320,7 @@ jobs:
           bash tools/ci_run.sh transferencia-boxe res://tools/kinetic_chain_probe.gd -- --boxing --south
           bash tools/ci_run.sh fisico-individual res://tools/physique_3d_probe.gd
           bash tools/ci_run.sh identidade-facial res://tools/face_identity_3d_probe.gd
+          bash tools/ci_run.sh rostos-diversos res://tools/rostos_diversos_probe.gd
           bash tools/ci_run.sh uniforme-boxe-3d res://tools/boxing_kit_3d_probe.gd
           bash tools/ci_run.sh pele-3d res://tools/skin_sheet.gd
   transmissao-corpo:
@@ -379,6 +381,7 @@ jobs:
           XDG_DATA_HOME="$RUNNER_TEMP/colecoes-ui" bash tools/ci_run.sh colecoes-ui res://tools/design_shots.gd -- --runner=athlete_collections_runner
           bash tools/ci_run.sh palco-direto res://tools/direct_stage_probe.gd
           bash tools/ci_run.sh apoio-clinch res://tools/peso_clinch_probe.gd
+          bash tools/ci_run.sh queda-na-grade res://tools/wall_grapple_probe.gd
           bash tools/ci_run.sh controle-gamepad res://tools/direct_gamepad_test.gd
           bash tools/ci_run.sh cabine res://tools/design_shots.gd -- --runner=live_commentary_runner
           bash tools/ci_run.sh criar-atleta res://tools/design_shots.gd -- --runner=scout_runner

@@ -491,8 +491,11 @@ static func hair_tone(c: Color) -> Color:
 func eyes() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = EYE
-	m.set_shader_parameter("iris_l", r.eye_col)
-	m.set_shader_parameter("iris_r", r._other_iris if r._other_iris_side != 0.0 else r.eye_col)
+	m.set_shader_parameter("iris_l", r._other_iris if r._other_iris_side > 0.0 else r.eye_col)
+	m.set_shader_parameter("iris_r", r._other_iris if r._other_iris_side < 0.0 else r.eye_col)
+	var pattern := int(r.face.get("cranial_seed", 0))
+	var size := clampf(float(r.face.get("iris_scale", 1.0)), .91, 1.09)
+	m.set_shader_parameter("stroma", Vector3(size,float(pattern & 1023)/1023.,float((pattern >> 10) & 1023)/1023.))
 	return m
 
 

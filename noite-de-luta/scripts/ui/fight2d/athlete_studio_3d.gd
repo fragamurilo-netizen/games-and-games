@@ -204,3 +204,41 @@ static func key_light(light: DirectionalLight3D, level: int, distance: float) ->
 	light.shadow_bias = .026
 	light.shadow_opacity = .44
 	light.shadow_blur = 1.55
+
+
+## A câmera carrega os painéis do estúdio ao girar. A luz de recorte
+## contorna o ombro distante e a segunda fonte mantém luz nos olhos.
+## Guarda e seleção de lutadores mantêm as cores próprias de cada canto.
+static func lighting(view: SubViewport, cam: Camera3D) -> Node3D:
+	const Quality := preload("res://scripts/ui/fight2d/fight_quality.gd")
+	var level := Quality.current()
+	view.msaa_3d = Quality.MSAA[maxi(level, Quality.BALANCED)]
+	var env := ArenaLight.environment(level, Color("#8FB4E8"), Color("#C8CCD2"))
+	env.background_color = Color("#1B202A")
+	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.02
+	env.ambient_light_energy = .23
+	env.tonemap_exposure = 1.13
+	ArenaRender.environment(env,level,false)
+	env.glow_enabled = false
+	if env.ssao_enabled:
+		# Alcance curto para o queixo e as axilas. Na prévia não há
+		# chão nem o segundo lutador a projetar sombras no primeiro.
+		env.ssao_radius = .64
+		env.ssao_intensity = 1.42
+		env.ssil_enabled = false
+	cam.environment = env
+	var lamps := Node3D.new()
+	view.add_child(lamps)
+	for panel: Array in [[Vector3(2.55,3.18,2.9),"FFF1E7",1.59,.95],
+			[Vector3(3.6,.18,-2.8),"CFDFFF",.37,.19],
+			[Vector3(-2.85,1.05,-2.5),"A8CEFF",1.44,1.16]]:
+		var light := DirectionalLight3D.new()
+		lamps.add_child(light)
+		light.light_energy = panel[2]
+		light.light_color = Color(panel[1])
+		light.light_specular = panel[3]
+		light.look_at_from_position(panel[0],Vector3.ZERO)
+		if lamps.get_child_count() == 1:
+			key_light(light,level,54.)
+	return lamps

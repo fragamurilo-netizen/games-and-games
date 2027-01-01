@@ -346,6 +346,100 @@ vec3 ink_uv(vec3 p, float arm, float leg) {
 	return vec3(ang / TAU, mix(.01, .40, (row + .47) / 3.47), step(p.y, 6.55));
 }
 
+// Planos de transição sobre a anatomia do próprio atleta. Altura em
+// decímetros no molde aberto. A derivada no espaço da câmera acompanha
+// as torções sem costuras, inclusive ao trocar o nível de detalhe.
+float landmarks(vec3 p, vec2 mask, float lean, float reach, float close_k) {
+	float z = abs(p.z);
+	float y = p.y;
+	float asym = (skin_phase - .5)*sign(p.z);
+	vec4 effort = p.z > 0. ? muscle_l : muscle_r;
+	float h = 0.;
+	if (mask.x > .001) {
+		// A inserção em V do deltoide recua quando o ombro roda.
+		// A borda do bíceps encurta com o cotovelo, sem engrossar o osso.
+		vec3 d = vec3(p.x-.146,y-5.244,z-1.677);
+		float t = dot(d.yz,vec2(-.7698,.6383));
+		float s = dot(d.yz,vec2(.6383,.7698));
+		float cap = t-.82 + .76*abs(d.x-.08) + .102*reach;
+		float end = spot(vec2(cap,d.x),vec2(.122,.51));
+		float head = spot(vec2(t-.37,d.x-.145),vec2(.47,.45));
+		float side = d.x-.058-.14*(t-1.)-.11*asym;
+		float split = spot(vec2(t-1.38+.20*effort.x,side),vec2(.55,.132));
+		float belly = spot(vec2(t-1.285+.155*effort.x,side-.33), vec2(.503,.245));
+		float loaded = .043*head-.023*end+(.044+.027*effort.x)*belly
+			- (.025+.019*max(effort.x,effort.y))*split;
+		// O braquiorradial nasce acima do cotovelo e converge para o punho.
+		vec3 elbow = vec3(p.x-.132,y-3.493,z-3.129);
+		float along = dot(elbow,vec3(.717,-.46,.522));
+		float edge = dot(elbow,vec3(.372,.888,.27))+.146*along;
+		float radial = spot(vec2(along-.614,edge-.173),vec2(.629,.178));
+		float tendon = spot(vec2(along-.98,edge+.048),vec2(.72,.092));
+		float grip = p.z > 0. ? distal_load.x : distal_load.y;
+		float outer = smoothstep(-.08,.265,dot(elbow,vec3(-.589,0.,.809)));
+		h += mask.x * regional.z * ((.036*radial-.019*tendon)*outer*(.54+.54*grip)
+			+ loaded*smoothstep(-.05,.35,s)*smoothstep(-.37,-.05,t));
+	}
+	if (mask.y > .001 && y < -.73) {
+		// Os vastos convergem para o tendão acima da patela. O sulco
+		// longitudinal termina antes do joelho e reaparece na tíbia.
+		float shin = max(0.,-y-3.694);
+		float u = z-1.581+.115*(y+3.694)-.049*shin;
+		float v = p.x-.32+.047*(y+3.694)+.135*shin;
+		float knee = y+3.65;
+		float channel = u-.094-.179*knee-.07*asym;
+		float quad = spot(vec2(channel+.194,knee-1.288),vec2(.27,.726));
+		float ridge = spot(vec2(channel-.161,knee-1.009),vec2(.112,.636));
+		float patella = spot(vec2(u,knee),vec2(.256,.282));
+		float hollow = spot(vec2(abs(u)-.302,knee+.085),vec2(.108,.339));
+		float tibia = spot(vec2(u+.037,knee+1.52),vec2(.126,1.07));
+		float shin_edge = spot(vec2(u-.082,knee+1.658),vec2(.076,.904));
+		float leg = (.041*quad-.028*ridge)*(.75+.46*effort.z)
+			+ .035*patella-.023*hollow+.034*tibia-.014*shin_edge;
+		h += mask.y * regional.w * leg*smoothstep(-.032,.33,v);
+	}
+	float trunk = max(0.,1.-mask.x-mask.y);
+	float soft_fold = 0.;
+	if (trunk > .001 && coat <= 0. && y > 1.04 && y < 5.72) {
+		float front = smoothstep(.23,.91,p.x);
+		float brace = p.z > 0. ? core_load.x : core_load.y;
+		float center = p.z - .032*sin(2.43*y + skin_phase*5.);
+		float row = y-.097*p.z-.116*skin_phase-.071*asym+.079*brace;
+		float inset = z-.31-.08*asym;
+		float line = spot(vec2(center,y-2.58),vec2(.063,.931));
+		float seam = spot(vec2(z-.645-.10*(y-2.51),y-2.66),vec2(.112,.841));
+		float rectus = spot(vec2(row-2.34-.08*inset,inset),vec2(.092,.345))
+			+ spot(vec2(row-2.98+.19*inset,inset),vec2(.089,.337));
+		float abs_wall = spot(vec2(inset,row-2.63),vec2(.333,.825));
+		float brace_k = regional.x*(.89+.38*brace);
+		h += trunk*front*brace_k*(.032*abs_wall-.027*line-.023*seam-.020*rectus);
+		// A borda inferior do peitoral sobe junto com o braço. A linha
+		// medial termina na abertura das costelas e não passa sob o top.
+		float edge = y-3.71-.191*z*z-.165*reach-.09*asym;
+		float shelf = spot(vec2(edge,z-.693),vec2(.132,.623));
+		float pec = spot(vec2(edge-.26,z-.759),vec2(.348,.594));
+		float sternum = spot(vec2(p.z,y-4.206),vec2(.098,.667));
+		h += trunk*front*(1.-bust_cover)*(.038*pec-.026*shelf-.020*sternum);
+		// A escápula desliza sobre o grande dorsal na extensão do soco.
+		float side = z-1.07-.285*(y-3.61);
+		float lat = spot(vec2(side,y-3.45),vec2(.416,1.12));
+		float spine = spot(vec2(z,y-3.4),vec2(.126,1.45));
+		float back = 1.-smoothstep(-.47,.03,p.x);
+		float blade = y-4.56-.44*(z-.94)-.23*reach;
+		float pull = spot(vec2(blade,z-.915-.236*reach),vec2(.256,.602));
+		float fold = spot(vec2(blade+.345,z-.911-.214*reach),vec2(.172,.445));
+		h += trunk*back*regional.y*((.054+.030*reach)*lat-.031*spine+.051*pull-.028*fold);
+		// A contração comprime a dobra do flanco. A gordura suaviza o
+		// músculo, mas ganha volume na base da caixa torácica.
+		float fold_y = y-2.34-.41*(z-1.15)+.16*brace;
+		float soft = max(0.,sign(p.z)*rib_motion.y);
+		float skin_fold = .049*spot(vec2(fold_y-.232,z-1.127),vec2(.245,.598))
+			-.039*spot(vec2(fold_y,z-1.127),vec2(.117,.60));
+		soft_fold = trunk*padding*(.24+.62*soft+.35*brace)*skin_fold;
+	}
+	return (h*lean + soft_fold)*close_k;
+}
+
 void fragment() {
 	// Pele que o calção sempre cobre: sem ela, o quadril dobrado não atravessa o pano.
 	if (trunks.x > trunks.y && COLOR.r < .5 && tp.y < trunks.x - .03 && tp.y > trunks.y + .5) discard;
@@ -365,7 +459,7 @@ void fragment() {
 	// Lesões são compostas depois e continuam seguindo o histórico da luta.
 	float lower = COLOR.g * (1. - smoothstep(-3.21, -2.14, tp.y));
 	float local_l = dot(det, vec3(.28,.57,.15));
-	det = mix(det, vec3(1. + .74 * (local_l - 1.)), lower);
+	det = mix(det, vec3(1. + .54 * (local_l - 1.)), lower);
 	float det_l = dot(det, vec3(.33));
 	float socket = face * spot(vec2(abs(tp.z) - .31, tp.y - 7.27), vec2(.34, .27));
 	det = mix(det, vec3(det_l) * vec3(1.03, .99, .97), face * .78);
@@ -392,23 +486,29 @@ void fragment() {
 	base *= 1. + tips * vec3(.028,.049,.060) + vec3(.036,.003,-.054) * tint * (1. - scanned);
 	float rosy = face * (spot(vec2(abs(tp.z) - .46, tp.y - 7.0), vec2(.26, .2)) * .55 + spot(vec2(tp.z, tp.y - 7.0), vec2(.16, .13)) * .5) + ear * .25;
 	base *= mix(vec3(1.), vec3(1.02, .955, .945), rosy * light_skin);
-	// Poros e pequenas pintas
-	float pore = hn(tp * 46. + skin_phase*51.) * .58 + hn(tp * 93.) * .42 - .5;
-	// O mapa fino varia com a região e a semente do atleta. Um poro
-	// menor que o pixel perde contraste para não piscar na transmissão.
+	// Fora do close, os poros saem antes de amostrar os ruídos de
+	// frequência alta. O poro mais largo ainda quebra a tinta da tatuagem.
+	float pore = 0.;
+	float fibers = 0.;
+	float freckle = 0.;
 	float fine_k = near * (1. - smoothstep(.004, .022, px));
-	float fibers = (pore * .64 + .36 * (hn(tp * vec3(61.,99.,77.) + skin_phase * 140.) - .5));
+	if (near > 0.) {
+		pore = hn(tp * 46. + skin_phase*51.) * .58 + hn(tp * 93.) * .42 - .5;
+		if (fine_k > 0.) {
+			fibers = pore * .64 + .36 * (hn(tp * vec3(61.,99.,77.) + skin_phase * 140.) - .5);
+			freckle = smoothstep(.66,.88,hn(tp*mix(36., 52., flesh.z) + skin_phase*130.) + .16*(hn(tp*7. + skin_phase*19.)-.5)) * fine_k;
+		}
+	}
 	// Manchas discretas de pigmentação continuam visíveis entre o poro
 	// e a escala do músculo. Sobre um scan preservamos o tom da foto.
-	float pigment = hn(tp * vec3(12., 9., 12.) + skin_phase * 79.) - .5;
 	float grain = 1. - smoothstep(.025, .112, px);
+	float pigment = grain > 0. ? hn(tp * vec3(12., 9., 12.) + skin_phase * 79.) - .5 : 0.;
 	// A melanina absorve mais o azul. A variação fina não altera
 	// o tom médio, inclusive quando a câmera afasta e some o grão.
 	float melanin = (pigment * grain + .57 * blot) * (1. - .8 * face * scanned);
 	base *= 1. + vec3(.037,.068,.086) * melanin;
 	base *= 1. + (.106 * fibers * fine_k + .052 * pigment * grain) * (1. - .65 * scanned * face);
 	float sun = face * (1. - socket) * (1. - .79 * smoothstep(7.36,7.88,tp.y));
-	float freckle = smoothstep(.66,.88,hn(tp*mix(36., 52., flesh.z) + skin_phase*130.) + .16*(hn(tp*7. + skin_phase*19.)-.5)) * fine_k;
 	// Ombro, alto das costas e antebraço pegam sol: é onde o sardento tem mais.
 	float tanned = clamp(smoothstep(4.0, 5.2, tp.y) * mix(1., .55, smoothstep(.2, .9, tp.x)) + .8 * COLOR.r, 0., 1.) * (1. - face);
 	float sunspots = sun * (1. + 1.6 * flesh.z) + (.14 + .64*exposed) * (1. - face) * smoothstep(24.,47.,body_look.w) + 2.2 * flesh.z * tanned;
@@ -534,6 +634,28 @@ void fragment() {
 	// evita realçar também o preenchimento fora das ilhas de UV.
 	float vessel_zone = max(COLOR.r * smoothstep(2.48,3.15,abs(tp.z)), .36*foot_end);
 	float vein = rel.a * body_look.y * vessel_zone * (1. - smoothstep(.035,.11,px));
+	float cephalic = 0.;
+	if (fine_skin && body_look.y > .001 && COLOR.r > .001 && px < .096) {
+		// A veia cefálica acompanha a borda externa do bíceps, entra
+		// no sulco deltopeitoral e muda de altura conforme o esforço.
+		// A largura cresce com o pixel enquanto a área visível diminui.
+		vec3 arm = vec3(tp.x-.146,tp.y-5.244,abs(tp.z)-1.677);
+		float lengthwise = dot(arm.yz,vec2(-.7698,.6383));
+		float outside = dot(arm.yz,vec2(.6383,.7698));
+		float phase = skin_phase * 17. + 1.7*sign(tp.z);
+		float path = outside-.197+.062*(lengthwise-1.2)
+			+.065*sin(3.96*lengthwise+phase)+.024*sin(12.2*lengthwise+phase);
+		float width = .032 + .48*px;
+		float track = spot(vec2(path,lengthwise-1.16),vec2(width,.83));
+		float branch = spot(vec2(path+.32*(lengthwise-1.31),lengthwise-1.645),vec2(.64*width,.221));
+		vec2 strain = tp.z > .0 ? muscle_l.xy : muscle_r.xy;
+		float pressure = max(strain.x,strain.y);
+		float zone = smoothstep(.08,.349,arm.x)*smoothstep(.077,.51,lengthwise)
+			*(1.-smoothstep(1.98,2.22,lengthwise));
+		cephalic = COLOR.r * body_look.y * zone * (.032/width) * max(track,.72*branch)
+			* (.64 + .58*pressure) * (1.-smoothstep(.041,.096,px));
+		vein = max(vein,cephalic);
+	}
 	vec3 dpx = dFdx(VERTEX);
 	vec3 dpy = dFdy(VERTEX);
 	vec2 dux = dFdx(UV);
@@ -567,26 +689,10 @@ void fragment() {
 		height += displacement * (1. - .45*padding) * mask;
 	}
 	height *= 1. - .49 * flatten;
-	if (fine_skin && !shoes && body_mask > .0) {
-		// O tendão central do abdome e o relevo do dorso sobrevivem
-		// ao mipmap do atlas. As interseções tendíneas são oblíquas e
-		// assimétricas e mudam de nível de um atleta para outro.
-		float cut = (.25 + .75 * amount) * (1. - padding) * (1. - padding);
-		float z = abs(tp.z);
-		float center = tp.z - .018*sin(3.1*tp.y + skin_phase*5.);
-		float row = tp.y - .096*tp.z - .1*skin_phase;
-		float waist = spot(vec2(center,tp.y-2.53),vec2(.79,1.09));
-		float line = spot(vec2(center,tp.y-2.61),vec2(.052,.946));
-		float seam = spot(vec2(z-.635-.079*(tp.y-2.5),tp.y-2.52),vec2(.12,.83));
-		float rectus = spot(vec2(row-2.37,z-.30), vec2(.080,.33))
-			+ spot(vec2(row-2.98+.12*z,z-.30), vec2(.078,.335));
-		height += cut * torso * regional.x * (.011 * waist - .020*line - .020*seam - .016*rectus);
-		// O grande dorsal liga a axila à cintura.
-		float side = z - 1.07 - .285*(tp.y-3.61);
-		float lat = spot(vec2(side,tp.y-3.45),vec2(.416,1.12));
-		float spine = spot(vec2(z,tp.y-3.4),vec2(.124,1.45));
-		float back = (1. - smoothstep(-.62,-.09,tp.x)) * (1. - COLOR.r);
-		height += cut * back * regional.y * ((.052 + .028*scapular_reach)*lat - .028*spine);
+	if (fine_skin && !shoes && body_mask > .0 && px < .29) {
+		float lean = (.16+.84*amount)*(1.-padding)*(1.-.52*padding);
+		float resolved = (1.-smoothstep(.117,.29,px))*(1.33+.34*wide);
+		height += landmarks(tp,COLOR.rg,lean,scapular_reach,resolved) + .017*cephalic;
 	}
 	vec2 cervical = neck_planes(tp);
 	// O horizonte da pele é medido na malha do próprio atleta.
@@ -646,6 +752,11 @@ void fragment() {
 	// O sulco entre os músculos fecha mais em quem é definido: é ele que desenha o corpo visto de longe.
 	float groove = (1. - pow(ao, 1. + 1.10 * amount * body_mask)) * mix(1., mix(.45, 1., amount) * (1. - .55 * padding), body_mask);
 	groove = max(groove, .62 * smoothstep(.03, .42, tucked) * mix(.35, 1., amount));
+	// Na borda de uma inserção, o horizonte da pele fecha primeiro
+	// embaixo. Separar o plano que avança da cavidade, sem desenhar
+	// uma sombra fixa quando o braço gira ou o joelho recolhe.
+	float fold_shadow = smoothstep(.004,.046,-height)*body_mask*(1.-.61*padding);
+	groove = max(groove,.54*fold_shadow);
 	ao = 1. - groove;
 	base *= mix(vec3(1.), mix(vec3(.80, .745, .72), vec3(1.), ao), .85);
 	base *= 1. - vein * vec3(.106, .051, .029) * mix(.57, 1., light_skin);
@@ -658,20 +769,24 @@ void fragment() {
 	float sole = lower * (1. - smoothstep(-8.16,-7.97,tp.y));
 	base = mix(base, sqrt(max(base,vec3(0.))) * vec3(.98,.87,.82), .29 * sole);
 	// Esforço: com o suor e o cansaço o sangue sobe para o rosto, o pescoço, os ombros e o alto do peito.
-	float heat = clamp(.55 * wet.x + .6 * expression.w, 0., 1.);
+	// A ficha controla quanto o atleta cora. A atividade dos músculos
+	// persiste na reprise mesmo com o gesto de ataque já fora do ar.
+	float heat = clamp((.55 * wet.x + .6 * expression.w) * (.51+.68*complexion.y), 0., 1.);
 	float flush_zone = smoothstep(4.2, 5.6, tp.y) * (1. - .5 * smoothstep(7.5, 8.2, tp.y)) * (1. - COLOR.g) * mix(1., .55, COLOR.r);
 	// Rubor localizado sobre o esterno e nos músculos em esforço.
 	// A coloração se desfaz junto com o esforço, antes de sobrepor lesões.
 	vec2 working = tp.z > .0 ? contraction.xz : contraction.yw;
-	float pump = dot(COLOR.rg,working) + pec * (tp.z > .0 ? press.x : press.y);
-	float perfusion = (.36*pec + .21*shoulder_blade + .49*flush_zone + .37*pump)
+	vec4 active_load = tp.z > 0. ? muscle_l : muscle_r;
+	vec2 active_group = vec2(max(active_load.x,active_load.y),max(active_load.z,active_load.w));
+	float pump = dot(COLOR.rg,mix(working,active_group,.72)) + pec*scapular_reach;
+	float perfusion = (.32*pec + .28*shoulder_blade + .48*flush_zone + .64*pump)
 		* (.37 + .63*heat) * (.64 + .49*blot + .32*pigment*grain);
 	base *= 1. + vec3(.060,-.030,-.036) * perfusion * (1. - scanned*face) * (1. - .55 * face);
 	base *= mix(vec3(1.), vec3(1.05, .92, .90), heat * flush_zone * (.20 + .60 * light_skin) * (.6 + .5 * blot) * (1. - .45 * face));
 	// Pele clara não é de cera: o sangue aparece em manchas largas no peito, no pescoço, nos ombros e nas juntas.
 	// A mão e o pé têm mais sangue que o braço; a barriga e o lado de dentro do braço não veem sol e são mais claros.
 	{
-		float mottle = hn(tp * vec3(4.6, 3.7, 4.6) + skin_phase * 33.) * .64 + hn(tp * vec3(12., 10., 12.) + skin_phase * 71.) * .36 - .5;
+		float mottle = (hn(tp * vec3(4.6, 3.7, 4.6) + skin_phase * 33.) - .5) * .64 + pigment * grain * .36;
 		float shins = lower * smoothstep(.05, .5, tp.x);
 		float ruddy = .10 + .34 * flush_zone + .58 * worn + .62 * tips + .12 * shins + .85 * mottle * (.35 + .65 * max(flush_zone, tips));
 		base *= mix(vec3(1.), vec3(1.0, .845, .800), light_skin * clamp(ruddy, 0., .85) * (1. - .75 * scan));
@@ -1214,7 +1329,7 @@ void fragment() {
 	rough += (.022 + .131 * (1. - complexion.x)) * face * (1. - scan);
 	// Oleosidade aos pedaços: testa, nariz, ombro e peito brilham; antebraço, canela e a pele gasta ficam foscos.
 	float oil = .82 * spot(vec2(tp.z, tp.y - 7.62), vec2(.42, .26)) * face + .7 * smoothstep(4.4, 5.3, tp.y) * (1. - face) * (1. - COLOR.g);
-	rough += .09 * (hn(tp * 3.3 + 2.) - .5) + .05 * (hn(tp * 13.) - .5) - .06 * oil + .12 * worn;
+	rough += .09 * (hn(tp * 3.3 + 2.) - .5) + .056 * pigment * grain - .06 * oil + .12 * worn;
 	float crest = face * (spot(vec2(tp.z, tp.y - 7.14),vec2(.139,.29))
 		+ .62*spot(vec2(abs(tp.z)-.52,tp.y-7.04),vec2(.202,.157)));
 	// O filme se rompe em áreas de maior atrito, sem variar com a câmera.
@@ -1232,7 +1347,8 @@ void fragment() {
 	// O filme de sebo se acumula em ilhas. Os relevos próximos
 	// quebram a imagem refletida mesmo antes da primeira gota.
 	float sebum = clamp(.50 + 1.45*film_edge_noise + .88*melanin,0.,1.);
-	oil_map *= mix(.60,1.15,sebum);
+	float natural_oil = clamp(complexion.x,.55,1.26);
+	oil_map = clamp(oil_map*mix(.59,1.17,sebum)*natural_oil,0.,1.);
 	rough += (.5-sebum) * (.092+.048*skin_scale) - gloss*(.022 + .026*blot);
 	rough -= .08 * max(height,0.);
 	rough = clamp(rough + .069 * fibers * fine_k - .061 * crest - .09 * mouth, .37, .8);
@@ -1246,6 +1362,13 @@ void fragment() {
 	rough = mix(rough, .35, sheen * .90);
 	rough += .073*pressed + .09*cavity;
 	rough -= .088 * film_edge_noise * damp_k;
+	// As concavidades recebem o suor que desce, mas não devolvem
+	// o refletor como os planos altos. A película estica ao contrair.
+	float high_plane = smoothstep(-.13,.46,dot(n,sky));
+	float coated = body_mask*(1.-worn)*(1.-groove);
+	rough += coated*(.092*(1.-natural_oil)-.038*high_plane*(.39+.61*pump));
+	rough += body_mask * sheen * (.072-.072*sebum);
+	covered_sky = max(covered_sky, .48*groove*body_mask);
 	float liquid = max(bead, max(blood * wet_blood, .52 * lid_ridge * damp_k));
 	rough = mix(rough, .25, liquid);
 	moisture = max(sheen,liquid) * (1. - max(hair,beard)*.85);
@@ -1293,6 +1416,7 @@ void fragment() {
 	// espalhamento não deve lavar o cabelo, ferimentos ou pigmentos.
 	float thin_skin = clamp(.35*face + ear,0.,1.);
 	SSS_STRENGTH = mix(.10,.24,thin_skin) * (1. - mouth_in) * gore;
+#endif
 	if (fine_skin && !shoes) {
 		// Reflexo dos módulos brancos da treliça na película oleosa.
 		// O brilho se move com o olhar da câmera e segue a normal da
@@ -1305,12 +1429,23 @@ void fragment() {
 		float width = .068 + .082*rough + .38*min(.17,px);
 		float panel = 1. - smoothstep(width*.21,width,min(axial,diagonal));
 		float softbox = 1. - smoothstep(width*.18,width*1.22,abs(rv.y - .808));
-		float lit_film = (.004 + .026*oil_map + .10*moisture) * gore;
+		float lit_film = (.004 + .035*oil_map + .086*moisture) * gore;
 		float fresnel = 1. - clamp(dot(VIEW,n),0.,1.);
 		float shine = lit_film * softbox * (.31 + .69*panel) * (.72 + fresnel*fresnel);
-		EMISSION = vec3(.82,.93,1.) * shine * visibility * (1.-covered_sky);
-	}
+		// Reflexo largo do anel baixo da arquibancada, interrompido pelos
+		// corredores. Só o ângulo rasante o revela no contorno do músculo.
+		float stands = 1.-smoothstep(.032,.254,abs(rv.y-.23));
+		shine += (.009+.051*oil_map+.091*moisture) * stands * fresnel*fresnel
+			* (.47+.53*panel) * gore * coated;
+		shine *= visibility * (1.-covered_sky);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+		// No GL a emissão entra em sRGB. Aproximar a curva inversa no
+		// intervalo escuro e conter o painel para preservar a exposição.
+		EMISSION = vec3(.83,.92,1.) * (sqrt(max(0.,shine+.0016))-.04)*.85;
+#else
+		EMISSION = vec3(.82,.93,1.) * shine;
 #endif
+	}
 	COR_SAIDA
 }
 
@@ -1350,12 +1485,12 @@ void light() {
 		float fr = pow(1. - vh, 5.);
 		// O lóbulo largo segue a superfície seca. A luz mais estreita
 		// está no filme de água e diminui conforme seca o suor.
-		float f0 = mix(.025 + .008 * oil_map,.030,moisture);
+		float f0 = mix(.023 + .010 * oil_map,.031,moisture);
 		f0 += (1. - f0) * .51 * fr;
 		vec3 spec = vec3(0.);
 		// Dois lóbulos: o brilho largo da pele e o fino da oleosidade e do suor.
 		for (int i = 0; i < 2; i++) {
-			float r = i == 0 ? max(.50, ROUGHNESS * 1.11) : max(.236, ROUGHNESS * .686);
+			float r = i == 0 ? max(.51, ROUGHNESS * 1.16) : max(.236, ROUGHNESS * .686);
 			float a = r * r;
 			float a2 = a * a;
 			float d = nh * nh * (a2 - 1.) + 1.;
@@ -1375,7 +1510,7 @@ void light() {
 		// Comprime picos isolados no reflexo em vez de estourar um
 		// canal inteiro. Gotas preservam o reflexo mais intenso.
 		vec3 shine = spec * f0 * nl;
-		shine /= 1. + shine * mix(5.9, 2.35, moisture);
+		shine /= 1. + shine * mix(6.7, 4.57, moisture);
 		SPECULAR_LIGHT += visibility * (1. - covered_sky) * (shine + rim * sqrt(nl)) * ATTENUATION * LIGHT_COLOR * SPECULAR_AMOUNT;
 	}
 }

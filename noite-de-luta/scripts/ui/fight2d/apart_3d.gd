@@ -359,11 +359,21 @@ static func _grip(me: Fighter3, foe: Fighter3) -> void:
 		var gap := wrist.z - hip.z
 		if absf(gap) >= pad or absf(gap) < 0.15 * me.u:
 			continue
-		var near := 1.0 - smoothstep(0.95, 1.42, wrist.distance_to(hip) / foe.u)
-		var carry := minf(0.17 * me.u, pad - absf(gap)) * near * float(me.f.wrap_hip)
+		# Medir o alcance no plano da entrada. A distância em profundidade
+		# já entra na folga e não deve afastar o punho do alvo uma segunda vez.
+		var along := Vector2(wrist.x - hip.x, wrist.y - hip.y).length()
+		var near := 1.0 - smoothstep(0.95, 1.42, along / foe.u)
+		var carry := minf(me.vol.palm, pad - absf(gap)) * near * float(me.f.wrap_hip)
 		if carry < 0.001:
 			continue
 		var target := wrist + Vector3.BACK * signf(gap) * carry
+		# Com o braço já estendido, ceder no avanço para ainda conseguir
+		# contornar a coxa sem que a IK puxe a mão de volta para dentro.
+		var reach := 0.998 * (me.lengths[i] + me.lengths[i + 1])
+		var depth := target.z - me.at[i].z
+		var room := sqrt(maxf(0.0, reach * reach - depth * depth))
+		var plane := (target - me.at[i]).slide(Vector3.BACK).limit_length(room)
+		target = me.at[i] + plane + Vector3.BACK * depth
 		var joint := Motion.solve(me.at[i], me.at[i + 1], target, me.at[i + 1] - me.at[i].lerp(wrist, 0.5),
 			me.lengths[i], me.lengths[i + 1], 0.16, 1.0)
 		me.at[i + 1] = joint[0]

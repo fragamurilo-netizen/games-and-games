@@ -10,6 +10,7 @@ var _stamp := 0
 var _lamps: Node3D
 var azimuth := 0.0
 var close_up := false
+var upper_body := false
 
 
 func setup(w: GameWorld, actor: Fighter, changes: Dictionary, height: float, angle: float, close: bool) -> void:
@@ -21,40 +22,14 @@ func setup(w: GameWorld, actor: Fighter, changes: Dictionary, height: float, ang
 	_viewport.own_world_3d = true
 	_viewport.size = Vector2i.ONE * maxi(160, int(height))
 	_viewport.handle_input_locally = false
-	_viewport.msaa_3d = Viewport.MSAA_2X
 	add_child(_viewport)
-	var env := ArenaLight.environment(2, Color("#8FB4E8"), Color("#C8CCD2"))
-	env.background_color = Color("#252B38")
-	env.adjustment_contrast = 1.035
-	env.adjustment_saturation = 1.01
-	env.ambient_light_energy = 0.38
-	env.tonemap_exposure = 1.27
-	env.glow_enabled = false
 	_cam = Camera3D.new()
-	_cam.environment = env
 	_viewport.add_child(_cam)
-	_lighting()
+	_lamps = Studio.lighting(_viewport,_cam)
 	azimuth = angle
 	close_up = close
 	resized.connect(_frame, CONNECT_DEFERRED)
 	show_actor(w, actor, changes)
-
-
-func _lighting() -> void:
-	# A principal contorna o nariz e o peitoral. A luz frontal secundária
-	# abre as órbitas. O recorte oposto separa a nuca e o tecido escuro.
-	_lamps = Node3D.new()
-	_viewport.add_child(_lamps)
-	for panel in [[Vector3(2.4,2.55,2.24),"FFF1E5",1.47],
-			[Vector3(2.7,0.48,-2.36),"D7E5FF",0.49],
-			[Vector3(-2.4,1.4,-1.6),"B7D6FF",1.28]]:
-		var light := DirectionalLight3D.new()
-		_lamps.add_child(light)
-		light.light_energy = panel[2]
-		light.light_color = Color(panel[1])
-		light.look_at_from_position(panel[0],Vector3.ZERO)
-		if _lamps.get_child_count() == 1:
-			Studio.key_light(light,preload("res://scripts/ui/fight2d/fight_quality.gd").current(),54.)
 
 
 func show_actor(w: GameWorld, actor: Fighter, changes: Dictionary = {}) -> void:
@@ -95,5 +70,5 @@ func _frame() -> void:
 	if is_instance_valid(_model) and is_inside_tree() and is_visible_in_tree():
 		if is_instance_valid(_lamps):
 			_lamps.rotation.y = -azimuth
-		Studio.frame(_cam, _model, azimuth, close_up)
+		Studio.frame(_cam, _model, azimuth, close_up, upper_body)
 		_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE

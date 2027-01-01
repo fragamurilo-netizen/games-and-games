@@ -82,6 +82,12 @@ static func goal(r: Rig2D) -> Dictionary:
 		var scale := sqrt(lean_mass / (48.0 if fem else 69.0) * (165.0 if fem else 178.0) / cm)
 		var biceps := (26.8 if fem else 34.3) * scale
 		var forearm := (23.6 if fem else 28.5) * scale
+		# A referência de massa também acompanha o braço do atleta. Uma
+		# referência fixa anulava a variação na metade mais leve do elenco.
+		if a.has("form"):
+			var upper := clampf(float(a.upper)-1.,-.14,.14)
+			biceps *= 1. + .45 * upper
+			forearm *= 1. + .20 * upper + .17 * (float(a.forearms)-1.)
 		if not r.body_edits.has("upper"):
 			o.arm += clampf((biceps - float(o.arm)) * .82, 0., 2.5)
 		if not r.body_edits.has("forearms"):
@@ -452,6 +458,34 @@ static func _floor(d: HumanData, p: PackedVector3Array) -> float:
 	return low
 
 
+## Seções intermediárias da musculatura. Variam o ventre, a inserção e a
+## transição para o tendão ao longo do mesmo osso. O ajuste em quatro passos
+## mede o contorno já com estas curvas e preserva as medidas de cada faixa.
+static func _contour(a: Dictionary, k: Dictionary, elbow: float, knee: float) -> Array:
+	var cap := float(k.cap) * (1. + .29 * (float(a.delts)-1.))
+	var brachial := .55 - .65 * float(a.bicep_peak)
+	var upper := float(k.arm) * (1. + .17 * (float(a.biceps)-1.))
+	var fore := float(k.forearm)
+	var wrist := .27 * (float(a.wrists)-1.)
+	var ankle := .27 * (float(a.ankles)-1.)
+	var posterior := .14 * (float(a.hamstrings)-1.)
+	var quad := .22 * (float(a.quads)-1.)
+	var soleus := .34 - .82 * float(a.calf_height)
+	var thigh := float(k.thigh)
+	var calf := float(k.calf)
+	return [
+		_table([[-.10,k.cap],[.15,cap],[.34,lerpf(cap,upper,.53)],[brachial,upper],
+			[.76,lerpf(elbow,upper,.67)*(1.+.13*(float(a.triceps)-1.))],[1.,elbow]],-.25,1.15),
+		_table([[.0,elbow],[.26,fore],[.49,lerpf(1.,fore,.87)],
+			[.76,lerpf(1.,fore,.48)+wrist],[.95,lerpf(1.,fore,.30)+.48*wrist]],-.25,1.15),
+		_table([[-.05,lerpf(k.hips,thigh,.60)],[.20,thigh*(1.+posterior)],[.38,thigh],
+			[.63,lerpf(knee,thigh,.79)*(1.+quad)],[.84,lerpf(knee,thigh,.32)],[.98,knee]],-.25,1.15),
+		_table([[.0,knee],[.16,lerpf(knee,calf,.72)],[soleus,calf],
+			[.64,lerpf(1.,calf,.67+.76*float(a.calf_height))],
+			[.82,lerpf(1.,calf,.37)+ankle],[.95,lerpf(1.,calf,.25)+.41*ankle]],-.25,1.15),
+	]
+
+
 static func _build(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array, k: Dictionary, per: float, low: float) -> Build:
 	var b := Build.new()
 	b.j = j
@@ -491,6 +525,10 @@ static func _build(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVecto
 		b.now.append(now)
 	var elbow := 1.0 + (float(k.arm) - 1.0) * 0.32
 	var knee := 1.0 + (float(k.thigh) - 1.0) * 0.34
+	var anatomy: Dictionary = r.face.get("anatomy", {})
+	if anatomy.has("form"):
+		b.girth = _contour(anatomy,k,elbow,knee)
+		return b
 	b.girth = [
 		_table([[-0.10, k.cap], [0.20, k.cap], [0.52, k.arm], [0.86, lerpf(elbow, k.arm, 0.25)], [1.0, elbow]], -0.25, 1.15),
 		_table([[0.0, elbow], [0.27, k.forearm], [0.60, lerpf(1.0, k.forearm, 0.72)], [0.95, lerpf(1.0, k.forearm, 0.30)]], -0.25, 1.15),

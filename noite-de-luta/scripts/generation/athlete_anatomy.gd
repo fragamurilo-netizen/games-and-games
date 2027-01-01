@@ -6,6 +6,79 @@ const REFERENCE_HEADS := 7.25
 ## Alcance da perna dividido pela altura: média dos 633 atletas com a medida oficial (perfis_ufc.json).
 const LEG_MEAN := 0.5765
 
+## Índices gravados em look.physique. As proporções são relativas às de um
+## atleta do mesmo sexo, massa, altura e envergadura. A base original fornece
+## os traços pessoais e continua visível entre dois atletas do mesmo tipo.
+const PHYSIQUES := ["Automático", "Longilíneo", "Compacto", "Ombros largos", "Pernas fortes", "Tronco espesso", "Definido"]
+const PHYSIQUE_TRAITS := [
+	{},
+	{"torso":.88,"neck":1.23,"shoulders":.87,"neck_width":.83,"ribs":.905,"chest":1.08,
+	 "upper":.90,"forearms":.88,"calf_height":.083,"calves":.88,"waist":.915,"hips":.98,
+	 "slope":.075,"lats":.89,"bicep_peak":-.08,"cuts":.28,"waist_height":.094},
+	{"torso":1.09,"neck":.78,"shoulders":1.07,"neck_width":1.17,"ribs":.93,"chest":1.09,
+	 "upper":1.16,"forearms":1.17,"waist":1.07,"abdomen":.97,"lower":1.04,"hips":.94,
+	 "delts":1.13,"slope":-.089,"bicep_peak":.078,"calves":1.14,"waist_height":-.084},
+	{"torso":1.04,"neck_width":1.09,"shoulders":1.16,"ribs":1.125,"chest":1.08,
+	 "waist":.875,"abdomen":.91,"hips":.94,"upper":1.13,"forearms":1.05,"lower":.94,
+	 "lats":1.18,"pecs":1.15,"delts":1.17,"biceps":1.15,"slope":-.08,"cuts":.39},
+	{"torso":.945,"neck":1.04,"shoulders":.94,"ribs":.89,"chest":.92,"hips":1.15,
+	 "upper":.93,"forearms":.96,"lower":1.20,"calves":1.18,"quads":1.18,"hamstrings":1.17,
+	 "calf_height":-.087,"waist_height":.083,"waist":.98,"abdomen":.9,"delts":.88},
+	{"torso":1.11,"neck":.89,"shoulders":.98,"neck_width":1.125,"ribs":1.09,"chest":1.085,
+	 "waist":1.145,"abdomen":1.18,"hips":1.06,"upper":.98,"forearms":1.01,"lower":.94,
+	 "pecs":.94,"cuts":-.86,"veins":-.68,"waist_height":-.116,"calves":.96,"slope":.047},
+	{"torso":.98,"neck":1.14,"shoulders":1.035,"neck_width":.97,"ribs":1.02,"chest":.93,
+	 "waist":.865,"abdomen":.84,"hips":.975,"upper":1.065,"forearms":1.095,"lower":1.075,
+	 "cuts":.91,"veins":.79,"delts":1.11,"lats":1.07,"quads":1.15,"bicep_peak":.072,"biceps":1.18}
+]
+
+
+static func custom_build(look: Dictionary) -> bool:
+	var measures: Variant = look.get("mc")
+	return (measures is Array and measures.size() == MEASURED.size()) \
+		or (look.has("an_torso") and look.has("an_forearms") and look.has("an_calf_height") and look.has("an_waist"))
+
+
+## Executado só na cópia montada para a cena. As edições individuais têm
+## precedência sobre o conjunto e o corpo medido não recebe um segundo molde.
+static func apply_physique(face: Dictionary, look: Dictionary) -> void:
+	var a: Dictionary = face.get("anatomy", {})
+	if a.is_empty() or a.has("medida") or face.has("real_key"):
+		return
+	if custom_build(look):
+		return
+	var index := int(look.get("physique", 0))
+	var explicit := index > 0 and index < PHYSIQUES.size()
+	var seed_id := int(face.get("texture_seed", face.get("ink_seed", 0)))
+	var grain := hash([seed_id, "proporções"])
+	var blend := .84
+	if not explicit:
+		index = 1 + posmod(grain, PHYSIQUES.size() - 1)
+		blend = .405 + .32 * float((grain >> 12) & 255) / 255.
+	var traits: Dictionary = PHYSIQUE_TRAITS[index]
+	for key: String in traits:
+		if look.has("an_" + key) or (key == "chest" and look.has("an_upper")):
+			continue
+		var from := float(a[key])
+		var target := float(traits[key])
+		# Variações locais não deslocam as inserções das extremidades,
+		# a ponta da mão nem a posição dos pés no chão.
+		var weight := blend * (.89 + .22 * float(hash([seed_id, key, "porte"]) & 255) / 255.)
+		# No automático, reter parte da largura que vem da escola e da
+		# ossatura. Assim dois torsos do mesmo tipo não convergem ao centro.
+		if not explicit and key in ["ribs","shoulders","upper","lower","forearms","hips"]:
+			target += .35 * (from - 1.)
+		a[key] = lerpf(from, target, weight)
+	a.leg_length = 1. - (float(a.torso) - 1.) * 2.55 / 3.7
+	# Identifica os membros que admitem curvas individuais até o tendão.
+	a["form"] = true
+	if explicit:
+		if index == 5 and not look.has("an_abdomen"):
+			face.body_fat = lerpf(float(face.get("body_fat",.16)), .285 if face.get("fem",false) else .265, .65)
+		elif index == 6 and not look.has("an_cuts"):
+			face.body_fat = lerpf(float(face.get("body_fat",.16)), .14 if face.get("fem",false) else .08, .73)
+
+
 # Larguras e volumes independentes, antes da escala de massa. Cada indivíduo mistura bases.
 # 1.75: medidas de atleta do UFC (fotos oficiais de corpo inteiro por categoria e as médias de
 # altura, peso e envergadura de cada uma). Peito de frente (com o dorsal) de 0,70 cabeça de meia

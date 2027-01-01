@@ -3264,7 +3264,13 @@ func _steady_bodies(corner: bool) -> void:
 				# Só a entrada. A volta à base segue o ritmo normal.
 				if float(cue.p) <= float(cue.at):
 					turn_phase = inverse_lerp(FightStage2D.SPIN_TURN.x, float(cue.at), float(cue.p))
-			Steady.settle(f, _dt, _tick, cut, held, turn_phase)
+			# No fim da queda, a ponta do pé pode erguer o joelho que
+			# já recebeu o peso do tronco. Conservar os apoios do chão.
+			var support := Vector2.INF
+			if _floor.live and i == _floor._top and not _floor._lift.is_empty() and cue.get("type") == "queda":
+				var landed: PackedVector3Array = _floor.shown[i]
+				support = Vector2(landed[Mat.KN].y, landed[Mat.KN+1].y)
+			Steady.settle(f, _dt, _tick, cut, held, turn_phase, support)
 	if not brain.in_replay():
 		brain.mat_busy = _rising[0] != null or _rising[1] != null or _loose[0] != null or _loose[1] != null
 		brain.laid_head = Vector3.INF
