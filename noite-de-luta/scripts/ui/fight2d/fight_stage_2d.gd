@@ -7529,7 +7529,7 @@ func _after_shot() -> int:
 		return -1
 	if not aid.on:
 		return _winner
-	return _winner if t < 3.9 else (1 - _winner if t < 6.0 else _winner)
+	return _winner if t < 5.5 else (1 - _winner if t < 7.5 else _winner)
 
 
 ## Enquadra quem está em cena: o centro segue a dupla, o zoom fecha até onde o plano deixa e os
@@ -10041,9 +10041,9 @@ func _celebration_time() -> float:
 
 
 ## Segundos ao vivo depois da separação, antes do replay.
-const LIVE_AFTER := 3.8
+const LIVE_AFTER := 5.4
 ## Com o médico dentro, a imagem espera ele chegar e o atleta responder.
-const LIVE_AID := 6.2
+const LIVE_AID := 7.8
 ## Segundos entre a separação e a chegada na grade de quem sai correndo para comemorar.
 const RUN_OFF := 1.75
 
@@ -10098,10 +10098,11 @@ func _celebrate(s: Dictionary) -> Array:
 	var dl := 1.0 if l == 0 else -1.0
 	var wr: Rig2D = rigs[w]
 	var cele := String(wr.manner.get("cele", ""))
+	# A festa é sempre a do atleta, mesmo depois de sair andando.
+	_joys = joy.plan(cele, _hash01(_act_n, 71))
 	# Nocaute limpo: quem venceu nem olha, já sai andando (o "walk-off").
 	if _walk and _method == "KO":
 		cele = "frio"
-	_joys = joy.plan(cele, _hash01(_act_n, 71))
 	var away := 4.5
 	# Golpes depois do apagão: quem venceu cai em cima e bate até o árbitro chegar.
 	var pounce := _method == "KO" and _follow > 0 and _end_t < _follow_end() and _end_t >= _pounce_at() - 0.15

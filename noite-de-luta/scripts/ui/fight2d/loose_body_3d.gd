@@ -194,7 +194,7 @@ func _go_out(shown: PackedVector3Array, before: PackedVector3Array, speed: float
 		_stiff[2 + s] = Vector3(0.78, 0.52, -0.10 * out).normalized()
 	if _kind == 3 or luck.x < 0.30:
 		_fence = 0 if (spin if absf(spin) > 0.08 else luck.y - 0.5) > 0.0 else 1
-		_fence_s = lerpf(2.2, 5.5, luck.y) if _kind == 3 else lerpf(1.3, 2.6, luck.y)
+		_fence_s = lerpf(1.2, 2.6, luck.y) if _kind == 3 else lerpf(0.7, 1.5, luck.y)
 		var out := 1.0 if _fence == 0 else -1.0
 		_stiff[_fence] = Vector3(0.93, -0.12, 0.30 * out).normalized()
 		_stiff[2 + _fence] = Vector3(0.95, 0.24, 0.02 * out).normalized()
