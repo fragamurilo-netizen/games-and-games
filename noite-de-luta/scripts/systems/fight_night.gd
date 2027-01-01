@@ -17,6 +17,8 @@ const DIVS := ["M70", "F57", "M77", "M93", "F61", "M66", "M84"]
 ##   "regras"  o que muda no regulamento daquela noite
 ##   "kg"      peso de cada um na noite, para luta sem categoria
 const START := &"inicio"
+## Como cada um saiu da luta, depois de `settle`.
+const BODIES := &"corpos"
 ## Do fim de uma luta para outra: o que fica no corpo.
 const WEAR := ["head", "body", "legs", "calf", "cut", "swell"]
 ## Vantagem de quem fez a história nos rounds já disputados. Sai antes de o jogador assumir.
@@ -253,6 +255,8 @@ static func settle(w: GameWorld, b: Bout, e: FightEngine, res: Dictionary) -> vo
 	var winner := int(res.get("winner", -1))
 	b.result["winner_id"] = e.f[winner].id if winner >= 0 else -1
 	b.reel = e.reel.pack()
+	# Quem vai lutar de novo leva daqui o que ficou no corpo. Não entra no arquivo da noite.
+	w.set_meta(BODIES, [body_of(e, 0), body_of(e, 1)])
 	load("res://scripts/systems/exhibition_show.gd").crown(w, b)
 	Archive.capture(w, b, e)
 	w.event(b.event_id).done = w.bouts.values().all(func(matchup: Bout): return matchup.status == "feita")

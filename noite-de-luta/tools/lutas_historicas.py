@@ -50,7 +50,8 @@ ANTES = {"AO Arena": ("2020-09", "Manchester Arena"), "Ball Arena": ("2020-10", 
 # Casas pequenas sem público na lista.
 PEQUENAS = ("Cox Pavilion", "Casino Magic Bay St. Louis", "Ginásio da Portuguesa")
 # Escola e nota de quem não tem ficha no jogo: estimativa editorial, como nas lendas.
-GENTE = {"Ali Bagautinov": ("sambo", "", 80), "Chris Cariaso": ("muay_thai", "", 77), "Joe Soto": ("bjj", "boxe", 76),
+GENTE = {"Colby Covington": ("wrestling", "", 90), "Gilbert Burns": ("bjj", "muay_thai", 88), "Cláudia Gadelha": ("bjj", "", 86),
+         "Antônio Silva": ("bjj", "karate", 82), "Ali Bagautinov": ("sambo", "", 80), "Chris Cariaso": ("muay_thai", "", 77), "Joe Soto": ("bjj", "boxe", 76),
          "Mike Brown": ("wrestling", "nogi", 86), "Mark Hominick": ("kickboxing", "boxe", 80), "Jung Chan-sung": ("kickboxing", "bjj", 85),
          "Caol Uno": ("shootfighting", "wrestling", 80), "Dennis Hallman": ("nogi", "wrestling", 78), "Hermes França": ("bjj", "", 80),
          "Gilbert Melendez": ("wrestling", "boxe", 87), "Al Iaquinta": ("wrestling", "boxe", 82), "Mikey Burnett": ("boxe", "wrestling", 74),
@@ -265,7 +266,7 @@ def pages(folder):
 
 
 def record_table(text):
-    """As lutas da tabela de cartel, da primeira para a última: [dia, resultado, adversário, método, cartel depois]."""
+    """As lutas da tabela de cartel, da primeira para a última: [dia, resultado, adversário, método, cartel depois, round, tempo]."""
     start = text.find("{{MMA record start")
     if start < 0:
         return []
@@ -287,7 +288,10 @@ def record_table(text):
         low = method.lower()
         kind = "TKO" if low.startswith(("ko", "tko")) else "FIN" if "submission" in low else "DEC"
         at = next((i for i, w in enumerate(words) if re.match(r"^\d+\s*[–-]\s*\d+", w)), 0)
-        out.append([when(raw), result, words[at + 1] if at + 1 < len(words) else "", kind, [int(x or 0) for x in total.groups()]])
+        clock = next((i for i, w in enumerate(words) if re.match(r"^\d{1,2}:\d\d$", w)), 0)
+        lap = int(words[clock - 1]) if clock and words[clock - 1].isdigit() else 0
+        out.append([when(raw), result, words[at + 1] if at + 1 < len(words) else "", kind, [int(x or 0) for x in total.groups()], lap,
+                    words[clock] if clock else ""])
     out = out[::-1]
     # As exibições da casa do TUF vêm antes, com um cartel só delas: a carreira começa na última estreia.
     first = max((i for i, r in enumerate(out) if sum(r[4]) == 1), default=0)
@@ -344,7 +348,7 @@ class Book:
             out = out or (self._career(key) if key else [])
         if not out:
             title = SEM_CARREIRA.get(self.name(ref), self.name(ref))
-            out = [[r[0], r[1], r[2], r[3], "", 0, "", r[4]] for r in record_table(self.site.get(title, ""))]
+            out = [[r[0], r[1], r[2], r[3], "", r[5], r[6], r[4]] for r in record_table(self.site.get(title, ""))]
         self.cache[ref] = out
         return out
 
@@ -465,6 +469,9 @@ def main():
             for key, short in (("height_cm", "alt"), ("reach_cm", "env")):
                 if person is not None and sheet.get(key):
                     person[short] = round(sheet[key])
+            # No peso-pesado o peso da noite vai de 95 a 120 kg: vale o medido.
+            if person is not None and fight["div"] == "M120" and 96 <= (sheet.get("weight_kg") or 0) <= 121:
+                person["kg"] = round(sheet["weight_kg"])
         for side in "ab":
             name = book.name(fight[side])
             if name in GENTE and fight[side] not in people:
@@ -479,6 +486,8 @@ def main():
                 for key, short in (("height_cm", "alt"), ("reach_cm", "env")):
                     if facts.get(key):
                         person[short] = round(facts[key])
+                if fight["div"] == "M120" and 96 <= (facts.get("weight_kg") or 0) <= 121:
+                    person["kg"] = round(facts["weight_kg"])
                 if facts.get("stance") in ("Southpaw", "Switch"):
                     person["guarda"] = facts["stance"].lower()
                 people[fight[side]] = person

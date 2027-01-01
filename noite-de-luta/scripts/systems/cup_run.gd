@@ -2,6 +2,8 @@ extends RefCounted
 ## Modo Competição: um torneio inteiro fora da carreira.
 ##   "gp"         Grand Prix eliminatório de 4, 8 ou 16 atletas
 ##   "temporada"  seis atletas, todos contra todos, com bônus por definir a luta e final
+## O Grand Prix também cabe numa noite só: o corpo vai de uma luta para a outra, e quem sai moído
+## demais dá lugar a um reserva, como nos torneios dos anos 90.
 ## O estado é um dicionário simples, gravado a cada luta.
 
 const Roster := preload("res://scripts/systems/exhibition_roster.gd")
@@ -13,6 +15,11 @@ const FILE := "user://competicao_%s.sav"
 const HISTORY := "user://competicoes_%s.sav"
 const SIZES := [4, 8, 16]
 const LEAGUE_SIZE := 6
+## Numa noite só: quanto do corpo volta entre uma luta e outra, e a partir de que desgaste o médico
+## não libera. Perto de um vencedor em cada seis para por aí.
+const BREAK := 0.22
+const UNFIT := 0.60
+const RESERVES := 2
 ## Todas as organizações juntas.
 const WORLD := "mundo"
 
@@ -47,7 +54,13 @@ static func field(org: String, division: String, count: int, mine: Fighter) -> A
 	return out
 
 
-static func create(format: String, field_of: Array, mine: Fighter, show: Dictionary, run_seed: int):
+## Quem espera no vestiário: os próximos do peso que ficaram fora da chave.
+static func reserves(org: String, division: String, field_of: Array) -> Array:
+	var taken := field_of.map(func(f: Fighter) -> String: return f.display_name())
+	return field(org, division, field_of.size() + RESERVES + 1, null).filter(func(f: Fighter) -> bool: return f.display_name() not in taken).slice(0, RESERVES)
+
+
+static func create(format: String, field_of: Array, mine: Fighter, show: Dictionary, run_seed: int, one_night := false, waiting := []):
 	var run = new()
 	var cards := []
 	var me := -1
@@ -58,6 +71,8 @@ static func create(format: String, field_of: Array, mine: Fighter, show: Diction
 			me = i
 	run.state = {"v": 1, "format": format, "seed": run_seed, "show": show.duplicate(), "me": me, "cards": cards,
 		"division": (field_of[0] as Fighter).division, "stages": []}
+	if one_night and format == "gp":
+		run.state.merge({"night": true, "bodies": {}, "swaps": [], "reserves": waiting.map(func(f: Fighter) -> Dictionary: return f.to_dict().duplicate(true))})
 	if format == "gp":
 		run.state.stages.append(run._first_round())
 	else:
@@ -69,9 +84,10 @@ static func restore():
 	var data := Store.read(file())
 	if data.get("v") != 1 or not data.get("cards") is Array or not data.get("stages") is Array or not Show.valid(data.get("show")):
 		return null
+	var people: int = data.cards.size() + (data.get("reserves", []) as Array).size()
 	for stage: Array in data.stages:
 		for m: Dictionary in stage:
-			if int(m.a) not in range(data.cards.size()) or int(m.b) not in range(data.cards.size()):
+			if int(m.a) not in range(people) or int(m.b) not in range(people):
 				return null
 	var run = new()
 	run.state = data
@@ -118,10 +134,26 @@ func _round_robin() -> Array:
 	return stages
 
 
+## Os reservas vêm depois dos inscritos na numeração.
 func fighter(i: int) -> Fighter:
 	if not _cards.has(i):
-		_cards[i] = Fighter.from_dict(state.cards[i])
+		var n: int = state.cards.size()
+		_cards[i] = Fighter.from_dict(state.cards[i] if i < n else state.reserves[i - n])
 	return _cards[i]
+
+
+func one_night() -> bool:
+	return bool(state.get("night", false))
+
+
+## O que o atleta traz no corpo para a próxima luta da noite.
+func body(i: int) -> Dictionary:
+	return (state.get("bodies", {}) as Dictionary).get(i, {})
+
+
+## Quem o médico tirou antes desta fase, e quem entrou: [[fora, dentro], ...].
+func swaps(at: int) -> Array:
+	return (state.get("swaps", []) as Array).filter(func(row: Array) -> bool: return int(row[2]) == at)
 
 
 ## A fase aberta: a primeira com luta por fazer.
@@ -186,7 +218,7 @@ func card_for(m: Dictionary) -> GameWorld:
 	var show: Dictionary = state.show.duplicate()
 	var final := is_final(m)
 	show["belt"] = final
-	if final:
+	if final and not one_night():
 		show["rounds"] = 5
 	var w := Show.create(show, 1, hash([state.seed, state.stages.size(), stage(), m.a, m.b]))
 	var red: int = m.a if state.me != m.b else m.b
@@ -194,6 +226,8 @@ func card_for(m: Dictionary) -> GameWorld:
 	var pair: Array[Fighter] = [fighter(red), fighter(blue)]
 	Show.book(w, w.bouts.values()[0], pair, show)
 	w.set_meta(&"canto", red)
+	if one_night():
+		w.set_meta(Night.START, {"corpo": [body(red), body(blue)]})
 	return w
 
 
@@ -217,7 +251,24 @@ func record(m: Dictionary, w: GameWorld) -> void:
 		# Mata-mata não termina empatado: vale quem acertou mais golpes significativos.
 		var stats: Array = b.result.stats
 		m["w"] = red if float(stats[0].get("sig_land", 0)) >= float(stats[1].get("sig_land", 0)) else blue
+	if one_night():
+		state.bodies[int(m.w)] = (w.get_meta(Night.BODIES, [{}, {}]) as Array)[0 if int(m.w) == red else 1]
 	_advance()
+
+
+## Os vencedores da fase, com o intervalo da noite já descansado e os reservas no lugar de quem parou.
+func _through(last: Array) -> Array:
+	var out := []
+	for m: Dictionary in last:
+		var i := int(m.w)
+		if one_night():
+			state.bodies[i] = Night.rested(body(i), BREAK)
+			var next: int = state.cards.size() + state.swaps.size()
+			if i != int(state.me) and next < state.cards.size() + state.reserves.size() and Night.wear_of(body(i)) > UNFIT:
+				state.swaps.append([i, next, state.stages.size()])
+				i = next
+		out.append(i)
+	return out
 
 
 func _advance() -> void:
@@ -225,7 +276,7 @@ func _advance() -> void:
 	if state.stages.size() >= stage_total() or last.any(func(m: Dictionary) -> bool: return not m.has("w")):
 		return
 	if state.format == "gp":
-		state.stages.append(_pairs(last.map(func(m: Dictionary) -> int: return int(m.w))))
+		state.stages.append(_pairs(_through(last)))
 	else:
 		var top := table()
 		state.stages.append([{"a": int(top[0].i), "b": int(top[1].i)}])
@@ -291,7 +342,7 @@ func celebrate() -> bool:
 	var rows := history()
 	var won := champion()
 	rows.push_front({"name": fighter(won).display_name(), "nation": fighter(won).nation, "division": state.division, "format": state.format,
-		"size": state.cards.size(), "comp": Show.comp_name(state.show.comp), "mine": won == state.me, "at": int(Time.get_unix_time_from_system())})
+		"night": one_night(), "size": state.cards.size(), "comp": Show.comp_name(state.show.comp), "mine": won == state.me, "at": int(Time.get_unix_time_from_system())})
 	Store.write(file(HISTORY), {"rows": rows.slice(0, 40)})
 	save()
 	return true
