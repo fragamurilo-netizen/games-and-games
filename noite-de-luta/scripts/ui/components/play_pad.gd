@@ -17,10 +17,16 @@ const PADS := {JOY_BUTTON_X: "oeste", JOY_BUTTON_Y: "norte", JOY_BUTTON_A: "sul"
 const KEYS := {KEY_U: "oeste", KEY_I: "norte", KEY_J: "sul", KEY_K: "leste", KEY_Q: "l1", KEY_E: "l2", KEY_SHIFT: "r1", KEY_C: "r2",
 	KEY_X: "l3", KEY_F: "r3", KEY_T: "dpad", KEY_SPACE: "start", KEY_P: "start", KEY_V: "select"}
 const KEY_NAMES := {"oeste": "U", "norte": "I", "sul": "J", "leste": "K", "l1": "Q", "l2": "E", "r1": "Shift", "r2": "C", "l3": "X", "r3": "F",
-	"le_frente": "D", "le_tras": "A", "le_gira": "WASD", "ld_frente": "→", "ld_cima": "↑", "ld_baixo": "↓", "ld_tras": "←", "ld_gira": "↑→↓←"}
+	"le_frente": "D", "le_tras": "A", "le_gira": "WASD", "ld_frente": "→", "ld_cima": "↑", "ld_baixo": "↓", "ld_tras": "←", "ld_gira": "↑→↓←",
+	"ld_no": "↑", "ld_ne": "↑", "ld_so": "↓", "ld_se": "↓"}
 const MOVE_KEYS := [KEY_W, KEY_A, KEY_S, KEY_D]
 const GRAB_KEYS := [KEY_UP, KEY_LEFT, KEY_DOWN, KEY_RIGHT]
 const LIMBS := {"oeste": PadMoves.HAND_LEFT, "norte": PadMoves.HAND_RIGHT, "sul": PadMoves.LEG_LEFT, "leste": PadMoves.LEG_RIGHT}
+## Soco no analógico direito: a mão, a linha e a peça que a dica mostra.
+const FLICKS := [[PadMoves.HAND_LEFT, "reto", "ld_no"], [PadMoves.HAND_RIGHT, "reto", "ld_ne"], [PadMoves.HAND_LEFT, "arco", "ld_tras"],
+	[PadMoves.HAND_RIGHT, "arco", "ld_frente"], [PadMoves.HAND_LEFT, "sobe", "ld_so"], [PadMoves.HAND_RIGHT, "sobe", "ld_se"]]
+## Segundos em que o soco seguinte ainda é da mesma série e troca de mão sozinho.
+const SERIES := 1.15
 const DEAD := 0.18
 const STEP_ON := 0.40
 const RED := Color("#ef3648")
@@ -41,6 +47,10 @@ var _left := PadGestures.new()
 var _right := PadGestures.new()
 var _queued := ""
 var _lean := Vector2.ZERO
+## Girou o analógico com a guarda alta: a cabeça segue o polegar até ele soltar.
+var _rolling := false
+var _hand := -1
+var _hand_time := 0.0
 var _stepping := 0.0
 var _spun := 0.0
 var _waiting := false
@@ -68,6 +78,9 @@ var _guide := ""
 var _spots := {}
 var _touches := {}
 var _origin := [Vector2.ZERO, Vector2.ZERO]
+## O traço em curso no vidro: até onde o dedo foi e em que rumo.
+var _far := Vector2.ZERO
+var _course := Vector2.ZERO
 var _ring: Ring
 var _rumble := 0.0
 var _flash := {}
@@ -121,6 +134,8 @@ func clear_input() -> void:
 	_right.clear()
 	_queued = ""
 	_lean = Vector2.ZERO
+	_rolling = false
+	_hand = -1
 	_stepping = 0.0
 	_spun = 0.0
 	_touches.clear()
@@ -138,6 +153,18 @@ func _oriented(v: Vector2) -> Vector2:
 	return Vector2(-v.x if _player == 1 else v.x, v.y)
 
 
+## O pé segue a tela. O motor conta a frente e o lado a partir do corpo, então quem está virado para
+## a esquerda inverte os dois eixos. Inverter só a frente levava o canto azul para cima quando o
+## polegar apontava para baixo.
+func _ground(v: Vector2) -> Vector2:
+	return -v if _player == 1 else v
+
+
+## Em pé, com a preferência de boxe, o analógico direito soca e os botões das mãos agarram.
+func boxing() -> bool:
+	return AppSettings.pad_right == "socar" and _e != null and _e.pos == "solto" and not _dueling()
+
+
 func _stick(i: int) -> Vector2:
 	var v: Vector2 = _sticks[i]
 	if v.length() <= DEAD:
@@ -148,13 +175,21 @@ func _stick(i: int) -> Vector2:
 func direction() -> Vector2:
 	if _queued in ["esquiva", "passo"]:
 		return _lean
-	if _e != null and _e.direct_duel != null:
+	if _e != null and _e.direct_duel != null or lean() != Vector2.ZERO:
 		return Vector2.ZERO
 	# A borda do analógico aciona a esquiva. Segurar o direcional depois
 	# permite andar protegido, com o custo e o limite de velocidade da guarda.
 	if _held("r1") and _e != null and _e.pos == "solto" and _e.direct_guard == "esquiva":
 		return Vector2.ZERO
-	return _oriented(_stick(0)).limit_length()
+	return _ground(_stick(0)).limit_length()
+
+
+## Cabeça solta: com R1 e R2 juntos, ou girando o analógico com a guarda alta, o tronco segue o
+## polegar e os pés ficam plantados.
+func lean() -> Vector2:
+	if _waiting or _dueling() or _e == null or _e.pos != "solto" or not _held("r1") or not (_held("r2") or _rolling):
+		return Vector2.ZERO
+	return _ground(_stick(0))
 
 
 ## Nocaute do jogador: até o árbitro chegar, qualquer botão de golpe leva o atleta para cima.
@@ -180,6 +215,8 @@ func aim() -> Vector2:
 
 
 func anchored() -> bool:
+	if boxing():
+		return _held("l2") and _held("r2")
 	return not _dueling() and _oriented(_stick(1)).x < -0.55 and absf(_stick(1).y) < 0.60
 
 
@@ -203,6 +240,7 @@ func _process(dt: float) -> void:
 	if not is_visible_in_tree():
 		return
 	_stepping = maxf(0.0, _stepping - dt)
+	_hand_time = maxf(0.0, _hand_time - dt)
 	for key: String in _flash.keys():
 		_flash[key] = float(_flash[key]) - dt
 		if _flash[key] <= 0.0:
@@ -211,10 +249,17 @@ func _process(dt: float) -> void:
 
 
 func _read(dt: float) -> void:
-	for gesture in _left.feed(_oriented(_stick(0)), dt):
+	for gesture in _left.feed(_ground(_stick(0)), dt):
 		_left_gesture(gesture.get_slice(":", 0), gesture.get_slice(":", 1))
+	if not _left.engaged or not _held("r1"):
+		_rolling = false
+	elif _e != null and _e.pos == "solto" and _e.direct_guard == "esquiva" and WAYS[PadGestures.name_of(_left.axis)] != _lean:
+		_rolling = true
 	for gesture in _right.feed(_oriented(_stick(1)), dt):
-		_right_gesture(gesture.get_slice(":", 0), gesture.get_slice(":", 1))
+		if not boxing():
+			_right_gesture(gesture.get_slice(":", 0), gesture.get_slice(":", 1))
+		elif gesture.begins_with("empurra"):
+			_flick(_stick(1))
 	_left.spin()
 	_spun += _right.spin()
 
@@ -256,6 +301,26 @@ func _right_gesture(kind: String, what: String) -> void:
 			_send(PadMoves.grapple(_e, what, _held("l1"), _held("l2")))
 	elif kind == "quarto" and pro:
 		_send(PadMoves.grapple(_e, what, _held("l1"), _held("l2")))
+
+
+func _flick(v: Vector2) -> void:
+	if _waiting:
+		return
+	if _held("r1") and _held("r2"):
+		_send("finta")
+		return
+	var cut := PadMoves.cut(v, _e.direct_stance(), _hand if _hand_time > 0.0 else -1)
+	_hand = cut.hand
+	_hand_time = SERIES
+	_send(PadMoves.punch(_e, cut.hand, cut.line, _ground(_stick(0)), _held("l1"), _held("l2"), _stepping > 0.0))
+
+
+## O comando de um dos quatro botões com o que está apertado agora.
+func _limb(key: String) -> String:
+	var way := _ground(_stick(0))
+	if boxing():
+		return PadMoves.grip_button(_e, LIMBS[key], way, _held("l1"), _held("l2"), _stepping > 0.0, _held("r1"), _held("r2"))
+	return PadMoves.button(_e, LIMBS[key], way, _held("l1"), _held("l2"), _stepping > 0.0)
 
 
 func _send(action: String) -> void:
@@ -309,9 +374,9 @@ func _press(key: String) -> void:
 				_send("provocar")
 		"oeste", "norte", "sul", "leste":
 			if _e.pos == "solto" and _held("r1") and _held("r2"):
-				_send("finta")
+				_send("finta_queda" if boxing() and key == "norte" else "finta")
 				return
-			_send(PadMoves.button(_e, LIMBS[key], _oriented(_stick(0)), _held("l1"), _held("l2"), _stepping > 0.0))
+			_send(_limb(key))
 
 
 func _release(key: String) -> void:
@@ -473,7 +538,8 @@ func _touch(id: int, at: Vector2, pressed: bool) -> void:
 	_touches[id] = best
 	if best in ["le", "ld"]:
 		var i := 0 if best == "le" else 1
-		_origin[i] = _spots[best].at
+		# O soco é um traço: vale de onde o dedo encostou, não do centro do desenho.
+		_origin[i] = at if best == "ld" and boxing() else _spots[best].at
 		_drag(id, at)
 	else:
 		_press(best)
@@ -498,8 +564,33 @@ func _drag(id: int, at: Vector2) -> void:
 	if role not in ["le", "ld"]:
 		return
 	var i := 0 if role == "le" else 1
-	var v: Vector2 = (at - _origin[i]) / (float(_spots[role].r) * 0.80)
-	_sticks[i] = v.limit_length()
+	var reach := float(_spots[role].r) * 0.80
+	if i == 1 and boxing():
+		_swipe(at, reach * 0.52)
+		return
+	_sticks[i] = (at - _origin[i]).limit_length(reach) / reach
+
+
+## Traços emendados sem levantar o dedo. Virar de lado começa outro soco no ponto da virada. Voltar
+## pelo mesmo caminho é só recolher a mão, e o soco oposto sai depois de cruzar o começo do traço.
+func _swipe(at: Vector2, reach: float) -> void:
+	var v: Vector2 = at - _origin[1]
+	if _right.engaged:
+		var gone: Vector2 = at - _far
+		var turn := absf(_course.angle_to(gone))
+		if turn < 0.55:
+			_far = at
+		elif turn < 2.3:
+			if gone.length() < reach * 0.34:
+				return
+			_origin[1] = _far
+			_sticks[1] = Vector2.ZERO
+			_read(0.0)
+			v = gone
+	if not _right.engaged:
+		_far = at
+		_course = v.normalized()
+	_sticks[1] = v.limit_length(reach) / reach
 
 
 # --- Retrato da luta -----------------------------------------------------------------------
@@ -518,7 +609,7 @@ func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float,
 	for i in 2:
 		_gas[i] = float(e.s[i].st)
 	var context := "%s/%s%s/%d/%d/%s" % [e.pos, e.gpos, FightEngine.Holds.current(e), e.top, e.tie_owner, _dueling()]
-	context += "/%d/%d" % [AppSettings.pad_size, AppSettings.pad_position]
+	context += "/%d/%d/%s" % [AppSettings.pad_size, AppSettings.pad_position, AppSettings.pad_right]
 	if context != _context:
 		_queued = ""
 		_stepping = 0.0
@@ -571,6 +662,7 @@ static func title_of(e: FightEngine, action: String) -> String:
 	match action:
 		"montar": return I18n.t("Montar")
 		"agarrar": return I18n.t("Agarrar golpe")
+		"empurrar": return I18n.t("Empurrar")
 		"arrancada": return I18n.t("Avançar")
 		"provocar": return I18n.t("Provocar")
 		"soltar": return I18n.t("Soltar")
@@ -643,10 +735,16 @@ func _read_links() -> void:
 				_mark_link("l1,oeste", "soco_curto")
 				_mark_link("l1,sul", "joelhada_puxada")
 			_mark_link("l3", "soltar")
-		var way := _oriented(_stick(0))
+		var way := _ground(_stick(0))
 		for key: String in LIMBS:
-			_mark_link(key, PadMoves.button(_e, LIMBS[key], way, _held("l1"), _held("l2"), _stepping > 0.0))
-		if _e.pos == "solto" and _e.direct_opening_kind() == "weave":
+			_mark_link(key, _limb(key))
+		if boxing():
+			for cut: Array in FLICKS:
+				_mark_link(cut[2], PadMoves.punch(_e, cut[0], cut[1], way, _held("l1"), _held("l2"), _stepping > 0.0))
+			if not _held("l1") and not _held("l2") and (_guide.is_empty() or not _links[_guide].reply):
+				for cut: Array in FLICKS:
+					_mark_link("l2" if _touching() else "l2," + cut[2], PadMoves.punch(_e, cut[0], cut[1], way, false, true, false))
+		elif _e.pos == "solto" and _e.direct_opening_kind() == "weave":
 			_weave_hint(way)
 	elif _e.pos == "chao":
 		_mark_link("l3", PadMoves.left_click(_e))
@@ -689,7 +787,7 @@ func _name_buttons() -> void:
 		return
 	var feint := _e.pos == "solto" and _held("r1") and _held("r2")
 	for key: String in LIMBS:
-		_captions[key] = I18n.t("Finta") if feint else title_of(_e, PadMoves.button(_e, LIMBS[key], _oriented(_stick(0)), _held("l1"), _held("l2"), _stepping > 0.0))
+		_captions[key] = I18n.t("Finta") if feint else title_of(_e, _limb(key))
 	_captions.l1 = I18n.t("Técnica")
 	_captions.l2 = I18n.t("Baixo")
 	_captions.r1 = I18n.t("Bloqueio alto")
@@ -697,7 +795,7 @@ func _name_buttons() -> void:
 	_captions.l3 = title_of(_e, PadMoves.left_click(_e))
 	var click := PadMoves.right_click(_e)
 	_captions.r3 = title_of(_e, click) if not click.is_empty() else ""
-	_captions.ld = I18n.t("Agarrar") if _e.pos == "solto" else I18n.t("Transição")
+	_captions.ld = (I18n.t("Socar") if boxing() else I18n.t("Agarrar")) if _e.pos == "solto" else I18n.t("Transição")
 	if _e.pos == "clinch":
 		if _held("l1"):
 			_captions.ld = I18n.t("↑ Calço  ↓ Cintura")
@@ -767,6 +865,17 @@ func _layout() -> void:
 		for key: String in ["oeste", "norte", "sul", "leste"]:
 			var v: Vector2 = {"oeste": Vector2.LEFT, "norte": Vector2.UP, "sul": Vector2.DOWN, "leste": Vector2.RIGHT}[key]
 			_spots[key] = {"at": diamond + v * gap, "r": 58 * u}
+		if boxing():
+			# O polegar direito risca o soco num alvo grande. Os quatro botões ficam ao redor dele.
+			var target := diamond + (Vector2(0, -14) if wide else Vector2(18, 6)) * u
+			var big := (124 if wide else 108) * u
+			var small := (44 if wide else 40) * u
+			_spots.ld = {"at": target, "r": big}
+			for k in 4:
+				var around := deg_to_rad([50.0, 17.0, -17.0, -50.0][k])
+				_spots[["norte", "oeste", "sul", "leste"][k]] = {"at": target - Vector2(cos(around), sin(around)) * (big + small + 9 * u), "r": small}
+			if wide:
+				_spots.r3 = {"at": Vector2(w - 456 * u, h - 110 * u), "r": 44 * u}
 		if _dueling():
 			# Na disputa só existem os dois analógicos e o que se pode fazer com a chave.
 			var stick: Dictionary = _spots.le

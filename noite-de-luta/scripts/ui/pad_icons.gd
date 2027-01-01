@@ -129,7 +129,8 @@ static func paint(on: CanvasItem, key: String, at: Vector2, h: float, fam: int =
 			on.draw_arc(at, r * 1.05, -2.4, 0.9, 24, Color("#ffd274", dim), maxf(2.0, h * 0.08), true)
 			_tip(on, at + Vector2.from_angle(0.9) * r * 1.05, Vector2.from_angle(0.9 + PI * 0.5), h * 0.15, Color("#ffd274", dim))
 		elif not way.is_empty():
-			var v: Vector2 = {"frente": Vector2.RIGHT, "tras": Vector2.LEFT, "cima": Vector2.UP, "baixo": Vector2.DOWN}.get(way, Vector2.RIGHT)
+			var v: Vector2 = {"frente": Vector2.RIGHT, "tras": Vector2.LEFT, "cima": Vector2.UP, "baixo": Vector2.DOWN,
+				"no": Vector2(-0.707, -0.707), "ne": Vector2(0.707, -0.707), "so": Vector2(-0.707, 0.707), "se": Vector2(0.707, 0.707)}.get(way, Vector2.RIGHT)
 			_tip(on, at + v * r * 1.02, v, h * 0.18, Color("#ffd274", dim))
 
 

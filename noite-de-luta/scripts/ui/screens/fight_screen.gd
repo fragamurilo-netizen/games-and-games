@@ -1608,6 +1608,7 @@ func _direct_frame(delta: float) -> void:
 	if _e.round_live:
 		_e.direct_aim(_pad.aim())
 		_e.direct_hold(_pad.anchored())
+		_e.direct_lean(_pad.lean())
 		_e.direct_spin(_pad.spin())
 		_e.direct_step(minf(delta, 0.2), axis, action)
 	_clock = _e.t
@@ -1912,6 +1913,9 @@ func _process(delta: float) -> void:
 	if _pad != null:
 		if not held and not UIManager.has_modal():
 			_direct_frame(delta)
+		elif held and _stage != null:
+			# Os dois já saem do canto para o ponto em que o motor os espera.
+			_stage.set_direct_state(_e.direct_state())
 	else:
 		if not held:
 			var pace: float = AppSettings.FIGHT_SPEEDS[clampi(_speed, 0, AppSettings.FIGHT_SPEEDS.size() - 1)]
