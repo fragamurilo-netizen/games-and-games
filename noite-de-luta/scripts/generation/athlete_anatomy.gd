@@ -46,6 +46,13 @@ const OLD := {
 		"arm": [-1.6227, -1.303, 0.705], "thigh": [-0.9242, -0.700, 0.471], "calf": [-1.4190, -0.666, 0.524], "neck": [-1.4479, -1.020, 0.539]},
 }
 
+## A foto de corpo inteiro mede de frente e por cima do calção, da luva e da fita. Quanto disso é corpo:
+## comparado com as circunferências de adultos do mesmo peso e altura (ANSUR II, 4.16.0).
+const BARE := {
+	"m": {"arm": 0.90, "thigh": 0.87, "calf": 0.94, "waist": 0.93, "hips": 0.89, "chest": 0.97},
+	"f": {"arm": 0.91, "thigh": 0.90, "calf": 0.94, "waist": 0.97, "hips": 0.96, "chest": 0.99},
+}
+
 ## Ordem das medidas da foto em `mc` (milésimos de logaritmo sobre NEW).
 const MEASURED := ["shoulder", "chest", "waist", "hips", "arm", "thigh", "calf", "neck", "forearm", "leg"]
 
@@ -61,7 +68,7 @@ static func _real_width(face: Dictionary, key: String, height_cm: float, drawn: 
 	var row: Array = face.get("anatomy", {}).get("medida", [])
 	var real := _curve(NEW, face, key, height_cm)
 	if row.size() == MEASURED.size():
-		return exp(real + float(row[MEASURED.find(key)]) * 0.001)
+		return exp(real + float(row[MEASURED.find(key)]) * 0.001) * float(BARE["f" if bool(face.get("fem", false)) else "m"].get(key, 1.0))
 	return drawn * exp(real - _curve(OLD, face, key, height_cm))
 
 
@@ -238,7 +245,7 @@ static func measure(face: Dictionary, height_cm: float, reach_cm: float) -> Dict
 	var hip := crotch - (0.16 if a.has("medida") else 0.069)
 	var ankle := heads-0.20
 	var leg := ankle-hip
-	var thigh := leg*clampf(0.51+a.leg_split*0.12,0.48,0.54)
+	var thigh := leg*clampf(0.503+a.leg_split*0.08,0.485,0.522)
 	# Limitar a razão entre envergadura e estatura protege contra cadastros
 	# inválidos. Limitar cada braço em separado encurtava o alcance de
 	# atletas longilíneos, especialmente com ombros estreitos.
@@ -246,9 +253,10 @@ static func measure(face: Dictionary, height_cm: float, reach_cm: float) -> Dict
 	var reach := heads * clampf(ratio, 0.85, 1.20)
 	# Reservar a mão até as juntas da luva. Com apenas 0,30, parte
 	# da mão entrava no antebraço e reaparecia na ponta do soco.
-	var hand := 0.44 * clampf(float(a.get("hands",1.0)),0.93,1.12)
+	# Do punho às juntas são 0,55 cabeça: com 0,44 o antebraço ficava 3 cm comprido demais. Acima disso um gancho entra na superfície a 30 Hz (`contato-3d-30`).
+	var hand := 0.55 * clampf(float(a.get("hands",1.0)),0.93,1.12)
 	var arm := (reach - socket_span) * 0.5 - hand
-	var upper_arm := arm*clampf(0.538+a.arm_split*0.09,0.51,0.56)
+	var upper_arm := arm*clampf(0.553+a.arm_split*0.07,0.535,0.572)
 	return {"heads":heads,"neck":neck,"shoulder_y":shoulder_y,"shoulder_span":shoulder_span,
 		"socket_span":socket_span,"arm_radius":arm_radius,"crotch":crotch,"hip":hip,
 		"waist":hip-0.78-float(a.get("waist_height", 0.0)),"chest":shoulder_y+0.56,"ankle":ankle,"knee":hip+thigh,

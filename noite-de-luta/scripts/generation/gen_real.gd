@@ -93,9 +93,56 @@ static func size_mult(sz: float, wt: float) -> float:
 	return exp(sz * 1.7 * (wt - 0.45))
 
 
+## Lutas profissionais que alguém dessa idade já tem nos circuitos. Conferido em cards do LFA, no
+## Contender Series e em listas de promessas (2023 a 2026): aos 22 ou 23 anos, 3 a 10 lutas; aos
+## 25, de 8 a 10; aos 28, quase sempre 8 ou mais. Quem chega de outro esporte estreia depois.
+static func road(age: int, kind: String, fem: bool) -> int:
+	var late := kind in ["selecao", "universitario", "estadio", "faixa_preta", "tardio"]
+	var n := (age - 21) * 0.95 if late else (age - 20) * 1.15
+	return clampi(roundi(n * (0.78 if fem else 1.0)), 1, 9 if late else 12)
+
+
+## Um cartel que ainda deixa alguém em atividade. Com 0-4 aos 30 ou 1-4 aos 28 ninguém é mais
+## chamado, e quem está no nível de assinar contrato venceu mais do que perdeu.
+static func credible(rec: Dictionary, floor_n: int, level: float, age: int) -> bool:
+	var w := int(rec.w)
+	var l := int(rec.l)
+	if w + l < floor_n:
+		return false
+	if age >= 23 and l >= w + 2 and w + l < 12:
+		return false
+	var share := float(w) / maxf(1.0, w + l)
+	return share >= (0.60 if level >= 58.0 else (0.50 if level >= 51.0 else 0.38)) or w + l <= 2
+
+
+## Atleta gerado: a mesma carreira, sorteada de novo enquanto a idade e o número de lutas não
+## combinarem. Um em cada doze vindos da seleção ou da faculdade ainda é exceção de verdade: o
+## campeão de outro esporte que estreou tarde, invicto e com poucas lutas (Richie Lewis, 4-0 aos 28).
+static func career(f: Fighter, rng: RandomNumberGenerator, level: float, age: int, path: String, generated: bool = false, capacity: int = 46) -> Dictionary:
+	if not generated:
+		return _career(f, rng, level, age, path, false, capacity)
+	var kind := path.split(":")[0] if path != "" else "academia"
+	var floor_n := mini(road(age, kind, f.is_female()), capacity)
+	var star := kind in ["selecao", "universitario"] and age >= 25 and level >= 60.0 and rng.randf() < 0.08
+	if star:
+		floor_n = 3
+	var best := {}
+	var top := -INF
+	for attempt in 9:
+		var c := _career(f, rng, level, age, path, true, capacity, 0 if star else floor_n)
+		var rec: Dictionary = c.record
+		if credible(rec, floor_n, level, age) and (not star or int(rec.l) == 0 or int(rec.w) >= 7):
+			return c
+		var score := float(mini(int(rec.w) + int(rec.l), floor_n)) + 6.0 * (int(rec.w) - int(rec.l)) / maxf(1.0, int(rec.w) + int(rec.l))
+		if score > top:
+			top = score
+			best = c
+	return best
+
+
 ## O cartel, luta a luta. Devolve {record, streak, debut, last5} e deixa o resto com quem chamou.
 ## `level`: o nível de hoje; `path`: o caminho até o MMA (de onde vem a idade da estreia).
-static func career(f: Fighter, rng: RandomNumberGenerator, level: float, age: int, path: String, generated: bool = false, capacity: int = 46) -> Dictionary:
+static func _career(f: Fighter, rng: RandomNumberGenerator, level: float, age: int, path: String, generated: bool, capacity: int, floor_n: int = 0) -> Dictionary:
 	var fem := f.is_female()
 	var kind := path.split(":")[0] if path != "" else "academia"
 	var dd: Array = DEBUT.get(kind, DEBUT["academia"])
@@ -108,6 +155,8 @@ static func career(f: Fighter, rng: RandomNumberGenerator, level: float, age: in
 		# A experiência vem de outras modalidades. Não inventar anos de MMA
 		# antes da fase universitária, da faixa ou da mudança de esporte.
 		floor_age = float({"tardio": 23, "universitario": 22, "faixa_preta": 21, "selecao": 20, "estadio": 20}.get(kind, 18))
+		# Tempo de estrada para o número de lutas da idade, com duas ou três por ano.
+		debut = minf(debut, float(age) - floor_n / (2.5 * (0.82 if fem else 1.0)))
 	debut = clampf(debut, floor_age, maxf(floor_age, float(age) - 0.3))
 	var years := maxf(0.3, float(age) - debut + rng.randf())
 	# O auge: a idade em que ele foi (ou vai ser) o melhor que pode. Passou dela, o nível de hoje

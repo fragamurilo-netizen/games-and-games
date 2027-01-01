@@ -100,7 +100,7 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 	f.nation = nation if nation != "" else pick_nation(rng, fem, level if not amateur else 0.0, float(d.get("wt", 0.5)))
 	var origin := NameGenerator.pick_origin(rng, f.nation, fem, elite_t(level) if not amateur else 0.0)
 	f.eth = int(origin["eth"])
-	var placeholder := RealWorld.is_real(w) and w.week == 0 and not (amateur and Promotions.expanded(w))
+	var placeholder := RealWorld.is_real(w) and w.week == 0 and not (amateur and Promotions.expanded(w)) and not w.has_meta(&"casas")
 	var generated := Profile.DIVISIONS.has(div) and not RealWorld.pending and not placeholder
 	var nm := NameGenerator.generate(rng, String(origin["c"]), _used(w), fem, _div_last(w, div), f.nation if generated else "")
 	f.first = String(nm["first"])

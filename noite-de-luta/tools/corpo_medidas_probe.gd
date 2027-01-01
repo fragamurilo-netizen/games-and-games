@@ -32,7 +32,7 @@ func _initialize() -> void:
 		var hi := -INF
 		for q in d.tris["body"]: lo = minf(lo, p[d.rpos[q]].y)
 		for q in d.tris["head"]: hi = maxf(hi, p[d.rpos[q]].y)
-		var kg := HumanFit.kilos(d, p, float(r.face.body_fat))
+		var kg := HumanFit.kilos(d, p, float(r.face.body_fat), float(f.height_cm))
 		var real := float(r.face.weight_kg)
 		var e := kg / real - 1.0
 		err += absf(e); worst = maxf(worst, absf(e)); herr += absf((hi - lo) * HumanFit.CM - f.height_cm)

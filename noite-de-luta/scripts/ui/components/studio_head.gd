@@ -6,7 +6,7 @@ const Bank := preload("res://scripts/generation/face_bank.gd")
 const Bodies := preload("res://scripts/generation/body_bank.gd")
 const SHADER := preload("res://assets/portrait/studio/rosto.gdshader")
 
-var framing := Vector2(0.827, 0.049)
+var framing := Bodies.FRAMING
 var params: Dictionary
 var pages: Dictionary
 var _points := PackedVector2Array()
@@ -67,6 +67,8 @@ func build(px: int) -> void:
 	# Projeção lateral depois da rotação e da expressão. O contorno
 	# não herda os pequenos degraus do recorte dos doadores.
 	m.set_shader_parameter(&"project", Vector3(px * framing.x, px * 0.5, px * framing.y))
+	m.set_shader_parameter(&"chin_at", params.chin)
+	m.set_shader_parameter(&"neck_half", Bodies.neck_half(params))
 	m.set_shader_parameter(&"left_line", _outline(shape[132], shape[172]))
 	m.set_shader_parameter(&"right_line", _outline(shape[361], shape[397]))
 	m.set_shader_parameter(&"low_line", _outline(shape[149], shape[378]))

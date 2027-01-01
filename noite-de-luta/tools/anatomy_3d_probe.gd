@@ -78,7 +78,7 @@ func _initialize() -> void:
 			if count == 0:
 				_weights(b)
 			_bend(b, r)
-			var kg := HumanFit.kilos(d, b.shape_pos, float(r.face.body_fat))
+			var kg := HumanFit.kilos(d, b.shape_pos, float(r.face.body_fat), float(athlete.height_cm))
 			var delta := absf(kg / float(r.face.weight_kg) - 1.0)
 			mass += delta
 			worst = maxf(worst, delta)

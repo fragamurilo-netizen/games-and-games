@@ -57,10 +57,12 @@ func _initialize() -> void:
 	new_face.bout_id = 123
 	_check(Promotions.recruit_block(w, new_face) != "", "revalidar ao assinar")
 	new_face.bout_id = -1
+	# Quem já lutou no UFC entra no registro como volta.
+	var arrival := "volta" if new_face.promo.has("ex") or RealBouts.ufc_passage(w, new_face) else "entrada"
 	Promotions.recruit(w, new_face)
 	_check(Promotions.on_roster(w, new_face) and not Promotions.movements(w).is_empty(), "contratação")
 	Promotions.recruit(w, new_face)
-	_check(Promotions.movements(w).size() == 1 and Promotions.movements(w).front().kind == "entrada", "contrato único")
+	_check(Promotions.movements(w).size() == 1 and Promotions.movements(w).front().kind == arrival, "contrato único")
 	new_face.bout_id = 234
 	_check(Promotions.dismiss_block(w, new_face) != "", "luta agendada protege o contrato")
 	new_face.bout_id = -1

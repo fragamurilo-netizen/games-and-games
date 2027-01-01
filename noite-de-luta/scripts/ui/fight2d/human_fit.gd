@@ -18,7 +18,7 @@ const KNOBS := {
 	"lowerleg-scale-horiz": 1.2, "lowerleg-scale-depth": 1.2, "neck-circ": 1.33,
 }
 ## Peso de cada medida no ajuste. O quilo da balança manda mais.
-const PULL := [1.0, 1.0, 1.0, 0.7, 1.0, 1.0, 0.9, 0.5, 1.0, 4.5]
+const PULL := [1.4, 1.0, 1.2, 1.4, 2.2, 2.2, 1.8, 0.5, 1.6, 4.5]
 
 static var _bands := {}
 static var _slopes := {}
@@ -42,8 +42,9 @@ static func density(fat: float) -> float:
 	return 4.95 / (clampf(fat, 0.03, 0.55) + 4.5)
 
 
-static func kilos(d: HumanData, p: PackedVector3Array, fat: float) -> float:
-	return volume(d, p) * pow(CM, 3) / 1000.0 * density(fat)
+## `stature` em centímetros dá a escala pelo corpo inteiro, em qualquer unidade de `p`.
+static func kilos(d: HumanData, p: PackedVector3Array, fat: float, stature: float) -> float:
+	return volume(d, p) * pow(stature / _tall(d, p), 3) / 1000.0 * density(fat)
 
 
 ## Vértices de cada faixa medida, achados uma vez na malha neutra.
@@ -129,14 +130,26 @@ static func _floor(d: HumanData, p: PackedVector3Array) -> float:
 	return low
 
 
+## Da sola ao alto da cabeça, em decímetros do molde.
+static func _tall(d: HumanData, p: PackedVector3Array) -> float:
+	var top := -INF
+	for i in range(0, d.tris["head"].size(), 5):
+		top = maxf(top, p[d.rpos[d.tris["head"][i]]].y)
+	return top - _floor(d, p)
+
+
 ## Todas as medidas de um corpo no molde, com o quilo no fim (relativo ao da ficha).
 static func _read(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array) -> PackedFloat32Array:
 	var k := _scale(r, d, p, j)
 	var out := widths(d, p, j, 1.0 / k)
 	# A câmera normaliza a altura na pesagem. Usá-la aqui mudava o
 	# volume físico e contaminava a solução em cache para a luta.
-	var stature := r.stature_scale if r.stature_scale > 0.0 else r.height_k
-	var kg := volume(d, p) * pow(k * stature * CM, 3) / 1000.0 * density(float(r.face.get("body_fat", 0.16)))
+	# O centímetro sai do corpo inteiro, da sola ao alto da cabeça. Com a constante antiga o boneco
+	# ficava 3% mais baixo que a ficha e o ajuste punha 10% de volume a mais para fechar o peso.
+	var stature := (r.stature_scale if r.stature_scale > 0.0 else r.height_k) * 178.0
+	if r.face.has("stature_cm"):
+		stature = float(r.face.stature_cm)
+	var kg := volume(d, p) * pow(stature / _tall(d, p), 3) / 1000.0 * density(float(r.face.get("body_fat", 0.16)))
 	out.append(kg / maxf(30.0, float(r.face.get("weight_kg", 77.0))))
 	return out
 

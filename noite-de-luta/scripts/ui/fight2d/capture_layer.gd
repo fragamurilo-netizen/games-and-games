@@ -130,10 +130,13 @@ var _sway := [Vector3.ZERO, Vector3.ZERO]
 var _home: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 var _near: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 var _busy := [0.0, 0.0]
+## Quanto do peso já passou para uma das pernas (-1 a 1) e o tempo que essa passagem leva, em segundos.
+var _weight := [0.0, 0.0]
+const WEIGHT_TIME := 0.38
 ## Quanto do balanço gravado da bacia fica na guarda: giro e tombo, lugar sobre os pés e sobe-e-desce. Quem foi
 ## gravado treinava boxe sozinho, quicando; quem luta MMA guarda a bacia e só a solta no golpe.
 const SETTLE_TURN := 0.30
-const SETTLE_SLIDE := 0.32
+const SETTLE_SLIDE := 0.19
 const SETTLE_BOB := 0.40
 ## O peito e o prumo da guarda gravada ficam com esta parte do balanço; as mãos seguem inteiras.
 const SETTLE_CHEST := 0.34
@@ -409,7 +412,13 @@ static func between(a: Array, b: Array, f: float) -> Array:
 			swing[n] = swing[n].lerp(after[n], f)
 	elif f > 0.5:
 		swing = after
-	return [pose, (a[1] as Vector3).lerp(b[1], f), (a[2] as Vector3).lerp(b[2], f), lerpf(a[3], b[3], f), loose, swing]
+	var spine: Array = a[6] if a.size() > 6 else []
+	var next_spine: Array = b[6] if b.size() > 6 else []
+	if spine.size() == 2 and next_spine.size() == 2:
+		spine = [(spine[0] as Quaternion).slerp(next_spine[0], f), (spine[1] as Quaternion).slerp(next_spine[1], f)]
+	elif f > 0.5:
+		spine = next_spine
+	return [pose, (a[1] as Vector3).lerp(b[1], f), (a[2] as Vector3).lerp(b[2], f), lerpf(a[3], b[3], f), loose, swing, spine]
 
 
 ## A mesma gravação vista do outro lado do octógono: o que pende para um lado gira com a câmera.
@@ -433,7 +442,8 @@ static func turned(take: Array) -> Array:
 	var swing: PackedVector3Array = (take[5] as PackedVector3Array).duplicate() if take.size() > 5 else PackedVector3Array()
 	for n in swing.size():
 		swing[n] *= Vector3(-1, 1, -1)
-	return [pose, (take[1] as Vector3) * Vector3(1, -1, 1), (take[2] as Vector3) * Vector3(1, -1, 1), -float(take[3]), loose, swing]
+	var spine: Array = (take[6] as Array).map(func(q: Quaternion) -> Quaternion: return Quaternion(-q.x, q.y, -q.z, q.w)) if take.size() > 6 else []
+	return [pose, (take[1] as Vector3) * Vector3(1, -1, 1), (take[2] as Vector3) * Vector3(1, -1, 1), -float(take[3]), loose, swing, spine]
 
 
 ## A pose da reprise: a que foi ao ar, sem refazer a conta.
@@ -618,22 +628,23 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 	var firm := float(_firm[i])
 	var seat := _settle(i, got.hip, got.pelvis_f, got.pelvis_u, dt, not blow.is_empty() or back >= 0.0, float(style.speed))
 	feet[0] = seat[0] + _reel_seat(i, float(r.manner.phase)) + GuardPlay.seat(_gesture[i])
+	# O peso passa para a sola que ficou na lona. A transferência é um movimento do corpo, não do pé:
+	# ligada direto à altura da sola, a bacia saltava de um lado ao outro a cada passo.
+	var load := 0.0
 	if not r.boxing and not leaving and blow.is_empty() and back < 0.0:
-		# A passada gravada pode estar noutro apoio que o desenho.
-		# Deslocar a bacia para a sola que ficou na lona e compensar
-		# o giro do ombro durante a travessia, em escala de perna.
-		var rear_up := smoothstep(0.003,0.041,feet[2].y/legs)
-		var lead_up := smoothstep(0.003,0.041,feet[5].y/legs)
-		var weight := (rear_up-lead_up)*firm*(1.0-float(_busy[i]))
-		var axis := spin.transposed() * (feet[5]-feet[2]) / legs
+		load = smoothstep(0.003, 0.041, feet[2].y / legs) - smoothstep(0.003, 0.041, feet[5].y / legs)
+	_weight[i] = lerpf(float(_weight[i]), load * firm * (1.0 - float(_busy[i])), 1.0 - exp(-dt / WEIGHT_TIME))
+	var weight := float(_weight[i])
+	if absf(weight) > 0.0001:
+		var axis := spin.transposed() * (feet[5] - feet[2]) / legs
 		axis.y = 0.0
-		var travel := axis.limit_length(0.77) * weight * 0.055
-		travel.y = -absf(weight)*0.014
+		var travel := axis.limit_length(0.77) * weight * 0.045
+		travel.y = -absf(weight) * 0.014
 		feet[0] += travel
-		seat[1] = Vector3(seat[1]).rotated(Vector3.UP,-0.087*weight)
-		seat[2] = Vector3(seat[2]).rotated(Vector3.RIGHT,0.043*weight)
-		pose[CHEST_F] = pose[CHEST_F].rotated(Vector3.UP,0.069*weight)
-		pose[NECK] = (pose[NECK]-travel*0.47).normalized()
+		seat[1] = Vector3(seat[1]).rotated(Vector3.UP, -0.087 * weight)
+		seat[2] = Vector3(seat[2]).rotated(Vector3.RIGHT, 0.043 * weight)
+		pose[CHEST_F] = pose[CHEST_F].rotated(Vector3.UP, 0.069 * weight)
+		pose[NECK] = (pose[NECK] - travel * 0.47).normalized()
 	_feet[i] = feet
 	pose[HIP_F] = _toward(pose[HIP_F], seat[1], firm)
 	pose[HIP_U] = _toward(pose[HIP_U], seat[2], firm)
@@ -677,7 +688,7 @@ func _settle(i: int, hip: Vector3, front: Vector3, up: Vector3, dt: float, strik
 		_near[i][n] = _near[i][n].lerp(raw[n], fast)
 		var off := _near[i][n] - _home[i][n]
 		if n == 0:
-			var keep := lerpf(lerpf(SETTLE_SLIDE, 0.45, loose), 1.0, busy)
+			var keep := lerpf(lerpf(SETTLE_SLIDE, 0.30, loose), 1.0, busy)
 			var bob := lerpf(lerpf(SETTLE_BOB, 0.70, loose), 1.0, busy)
 			var at := _home[i][n] + Vector3(off.x * keep, off.y * bob, off.z * keep)
 			# Quem afunda de propósito (wrestler, entrada de queda) chega pelo `crouch` do lance, não por aqui.

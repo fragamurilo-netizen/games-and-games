@@ -57,7 +57,7 @@ func _camera(w: GameWorld, div: String) -> void:
 	var preview := Human3D.make(r,holder)
 	r.height_k = height
 	var live := Human3D.make(r,holder)
-	var kg := HumanFit.kilos(d,live.shape_pos,r.face.body_fat)
+	var kg := HumanFit.kilos(d,live.shape_pos,r.face.body_fat,float(f.height_cm))
 	_check(absf(kg/r.face.weight_kg-1.) < .08, "Volume após abrir a prévia " + div)
 	var deviation := 0.
 	for id: int in d.tris.body:

@@ -1,5 +1,26 @@
 # CagePulse MMA — nota de passagem
 
+**Esta branch parou na 4.16.0 e o jogo seguiu até a 4.62.0 (PR #385).** Quadril, corpos e tatuagens: [HANDOFF_QUADRIL_TATUAGENS.md](HANDOFF_QUADRIL_TATUAGENS.md).
+
+## Rodada 242 de 28/12/2026 — CagePulse MMA 4.16.0 (versionCode 275) — Cabeça 3D feita a partir do retrato
+
+[Onde conferir, funcionamento, testes e limites](ROSTOS_4_16_0.md). Base `9428f98e` da 4.15.0.
+
+- A foto baixada do atleta real, ou o retrato realista do gerado, dá ao boneco 3D a pele, a barba, o cabelo, a cor dos olhos, a expressão de repouso e a largura do pescoço. `human_portrait.gd` lê em segundo plano e guarda em `user://escaneados`.
+- Cabelo comprido refeito em `HumanLocks._curtain`: risca, franja, queda, volume e cor da foto. Mullet sai só da nuca, e a foto não troca o corte dele.
+- Ficha 3D, editor, pesagem e encarada se refazem quando a leitura termina. A luta usa a que estiver pronta. Atleta editado pelo jogador não muda.
+- Proporções do corpo corrigidas na régua comum (`AthleteAnatomy.BARE`, `HumanFit._tall`): menos volume, membros e quadril mais finos nos reais, antebraço mais curto.
+- Sem teste em aparelho Android físico. O estado para continuar está em [HANDOFF_ROSTO_CORPO_3D.md](HANDOFF_ROSTO_CORPO_3D.md).
+
+## Rodada 241 de 28/12/2026 — CagePulse MMA 4.15.0 (versionCode 274) — Retratos de estúdio e cartéis de circuito
+
+[Medidas, regras, testes e limites](RETRATOS_4_15_0.md). Base `b1a639c7` da 4.14.0.
+
+- Retratos gerados com corte, pose, luz frontal e fundo medidos nas fotos oficiais do UFC. Pescoço, queixo e trapézio refeitos com a mesma luz na cabeça e no corpo. Cache 113.
+- Atletas gerados fora do UFC, sem contrato e promessas têm número de lutas compatível com a idade e o caminho. `circuit_records.gd` acerta uma vez os saves antigos, só com lutas anteriores às registradas.
+- **A Casa da Luta** tenta abrir em todo o mês de fevereiro e aceita prospecto com até quatro semanas de descanso. Duas falhas de `reality_test` na segunda temporada seguem abertas, como na 4.14.0.
+- `cartel_circuito_test` entrou na Action e a impressão de 26 semanas foi atualizada. Sem teste em aparelho Android físico.
+
 ## Rodada 240 de 28/12/2026 — CagePulse MMA 4.14.0 (versionCode 273) — Pescoço, contato e dano progressivo
 
 [Como conferir, testes e limites](ANATOMIA_4_14_0.md). Base `27aedbb1` da 4.13.0.

@@ -51,7 +51,7 @@ func _body(r: Rig2D, muscle: float, fat: float) -> float:
 	var body := Human3D.make(r, root3)
 	var waist: int = HumanFit.KEYS.find("waist")
 	var widths := HumanFit.widths(_d, body.shape_pos, body.shape_joints, r.height_k)
-	var kg := HumanFit.kilos(_d, body.shape_pos, fat)
+	var kg := HumanFit.kilos(_d, body.shape_pos, fat, float(r.face.stature_cm))
 	_check(absf(kg / float(r.face.weight_kg) - 1.0) < 0.085, "Massa fora da ficha")
 	_check(body.cloth_mesh.mesh.get_surface_count() > 0, "Roupa de luta ausente")
 	root3.free()

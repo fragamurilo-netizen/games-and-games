@@ -20,6 +20,12 @@ uniform bool rigid = false; // coque: acompanha a cabeça sem curvar
 uniform float curly = 0.;
 uniform float damp_k = 0.;
 uniform vec3 tint : source_color = vec3(.1, .07, .05);
+uniform sampler2D hair_photo : source_color, filter_linear_mipmap, repeat_disable; // cor do cabelo no retrato
+uniform float dyed = 0.;
+uniform vec3 hair_mean : source_color = vec3(.1);
+uniform vec3 photo_gain = vec3(1.);
+uniform vec4 photo_at; // centro do crânio em volta do osso e a escala do molde
+varying vec3 rooted;
 varying float kind;
 varying float seed;
 varying vec3 strand;
@@ -40,6 +46,7 @@ vec3 clear_ball(vec3 p, vec4 sphere, float weight) {
 
 void vertex() {
 	kind = UV2.x;
+	rooted = (VERTEX - photo_at.xyz) / max(photo_at.w, .01) + vec3(.42, 7.50, 0.);
 	seed = UV2.y;
 	strand = normalize(vec3(-VERTEX.z, .36, VERTEX.x));
 	if (!rigid) {
@@ -109,12 +116,19 @@ void fragment() {
 		float depth = mix(.65,1.12,shade);
 		luster = (.35 + .48 * lock + .39 * fine) * depth;
 		float stripe = smoothstep(.58, .94, .48 * seed + .52 * lock) * streak.a;
-		vec3 pigment = mix(tint, streak.rgb, stripe * .172 * smoothstep(.08, .48, UV.y));
+		vec3 own_tint = tint;
+		if (dyed > .5) {
+			vec2 uv = vec2(.5 - rooted.z / 3.8, (9.75 - rooted.y) / 4.45);
+			own_tint = textureLod(hair_photo, uv, mix(4.2, 1.4, smoothstep(.2, 1., rooted.x))).rgb;
+			// A luz do estúdio clareia as pontas: fora da frente vale mais a cor média do cabelo.
+			own_tint = mix(own_tint, hair_mean, mix(.65, .25, smoothstep(.2, 1., rooted.x))) * photo_gain;
+		}
+		vec3 pigment = mix(own_tint, streak.rgb, stripe * .172 * smoothstep(.08, .48, UV.y));
 		c = pigment * (.46 + .66 * lock + .54 * fine) * depth;
 		c = mix(c, tips.rgb * (.73 + .45 * lock), tips.a * smoothstep(.52, .95, UV.y));
 		if (detail) {
 			float sheen = smoothstep(.57, .9, fine) * near_k;
-			c += sheen * (vec3(.022,.018,.015) + tint * .19);
+			c += sheen * (vec3(.022,.018,.015) + own_tint * .19);
 			luster += .29 * sheen;
 		}
 		ROUGHNESS = mix(.62, .34, damp_k);
