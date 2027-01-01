@@ -10,7 +10,7 @@
 
 - [Comandos e resultados](CHUTES_460.md). O modo Jogo mede alcance, apoio, ângulo e tempo para recuperar a base nos 52 chutes. A simulação de 26 semanas manteve a impressão de referência.
 - A perna usa trajetórias de preparação e retorno diferentes no circular, no frontal e no lateral. O antepé acompanha o giro e as mãos protegem o rosto e equilibram a rotação. A escápula acompanha o alcance sem alongar o braço. Ao sair após a parada do árbitro, o vencedor conserva o sentido da separação.
-- Entraram quatro provas na automação. O maior giro do apoio em um quadro a 60 Hz caiu de 157,3° para 12,7° no giratório. A sobreposição máxima nos 28 lances de contato ainda chega a 4,6 cm no chute baixo.
+- Entraram quatro provas na automação. No giratório, medir a distância ao tronco evita confundir um toque na luva com o impacto do calcanhar no corpo. O maior giro do apoio em um quadro a 60 Hz caiu de 157,3° para 12,7° no giratório. A sobreposição máxima nos 28 lances de contato ainda chega a 4,6 cm no chute baixo.
 - O CI da 4.59 apontou sobreposição ao entrar no controle lateral antes da kimura. Nas duas versões o caso M77 passou localmente com 6,2 cm. Conferir a execução remota sem mudar o limite de 10 cm.
 
 ## Rodada 288 de 01/01/2027 — CagePulse MMA 4.59.0 (versionCode 322) — Golpes, octógono e cor

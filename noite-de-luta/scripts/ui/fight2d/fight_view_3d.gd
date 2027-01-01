@@ -3303,7 +3303,15 @@ func _steady_bodies(corner: bool) -> void:
 				Steady.settle(f, _dt, _tick, true, held)
 		else:
 			var turn_phase := 0.0
+			var heel_target := Vector3.INF
 			if cue.get("k") == "chute_giratorio" and cue.get("side") == i and cue.get("zone") == "body" and cue.get("hit"):
+				if absf(float(cue.p)-float(cue.at)) < .24:
+					var other: Dictionary = _figs[1-i]
+					var frame := Steady.points(other)
+					if frame.size() >= LooseBody.COUNT:
+						var belly := frame[Steady.HIP].lerp(frame[Steady.NECK],.43)
+						var near := belly.direction_to(f.frame_hip).slide(Vector3.UP).normalized()
+						heel_target = belly + near*(.46*float(other.joints.U)+.12*float(f.joints.U))
 				# Só a entrada. A volta à base segue o ritmo normal.
 				if float(cue.p) <= float(cue.at):
 					turn_phase = inverse_lerp(FightStage2D.SPIN_TURN.x, float(cue.at), float(cue.p))
@@ -3313,7 +3321,7 @@ func _steady_bodies(corner: bool) -> void:
 			if _floor.live and i == _floor._top and not _floor._lift.is_empty() and cue.get("type") == "queda":
 				var landed: PackedVector3Array = _floor.shown[i]
 				support = Vector2(landed[Mat.KN].y, landed[Mat.KN+1].y)
-			Steady.settle(f, _dt, _tick, cut, held, turn_phase, support)
+			Steady.settle(f, _dt, _tick, cut, held, turn_phase, support, heel_target)
 	if not brain.in_replay():
 		brain.mat_busy = _rising[0] != null or _rising[1] != null or _loose[0] != null or _loose[1] != null
 		brain.laid_head = Vector3.INF

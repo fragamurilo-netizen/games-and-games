@@ -60,6 +60,7 @@ func _series(div: String, i: int, hz: int) -> void:
 		var last := Vector3.ZERO
 		var jerk := 0.
 		var t := 0.
+		var torso := INF
 		var skin := INF
 		var worst := 0.
 		var mark := ""
@@ -109,6 +110,8 @@ func _series(div: String, i: int, hz: int) -> void:
 			if absf(p) < .036:
 				for h in 2:
 					skins[h].pose(arena._figs[h].root.transform)
+				if k == "chute_giratorio":
+					torso = minf(torso,skins[i].gap(skins[1-i],["pe"],["peito","ventre"]))
 				skin = minf(skin,skins[i].gap(skins[1-i],["canela","pe"]))
 				for h in 2:
 					for hit: Array in skins[h].into(skins[1-h]):
@@ -119,11 +122,13 @@ func _series(div: String, i: int, hz: int) -> void:
 				strikes += 1
 				_check(cue.hit == defense.is_empty() and cue.defense == defense,label+" · resultado inesperado")
 				var foot := rad_to_deg(shin.angle_to(axis))
-				var sole := k in ["chute_frontal","chute_frontal_rosto","chute_obliquo","chute_lateral","chute_machado"]
+				var sole := k in ["chute_frontal","chute_frontal_rosto","chute_obliquo","chute_lateral","chute_machado","chute_giratorio"]
 				if sole:
 					_check(flat_angle > 65. and flat_angle < 108. and foot > 35. and foot < 123.,label+" · sola fora do eixo")
 				else:
 					_check(flat_angle > 14. and flat_angle < 45. and foot > 10. and foot < 71.,label+" · peito do pé fora do eixo")
+				if k == "chute_giratorio":
+					_check(rad_to_deg(thigh.angle_to(shin)) < 40. and axis.y < -.5,label+" · faltou estender o calcanhar")
 				_check(rad_to_deg(thigh.angle_to(shin)) > 4.,label+" · joelho travado")
 				mark = "dobra %.1f° 3D %.1f° 2D %.1f°" % [rad_to_deg(thigh.angle_to(shin)),rad_to_deg(shin.angle_to(axis)),flat_angle]
 		_check(strikes == 1,label+" · quadro de contato ausente ou repetido")
@@ -133,6 +138,8 @@ func _series(div: String, i: int, hz: int) -> void:
 			_check(skin < 4.,label+" · longe da superfície")
 		_check(worst < 5.,label+" · penetração "+where)
 		if k == "chute_giratorio":
+			print("Pé até o tronco %.1f cm" % torso)
+			_check(torso < 4.,label+" · calcanhar fora do tronco")
 			_check(jerk/r.height_k < 100.*dt,label+" · salto da perna na meia-volta")
 		print("%s %s · %s · pele %.1f cm · dentro %.1f cm %s · passada %.2f U no t %.2f" % [div,name,mark,skin,worst,where,jerk/r.height_k,t])
 	arena.free()

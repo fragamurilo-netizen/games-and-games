@@ -42,4 +42,6 @@ godot --headless --path . --script res://tools/contato_chutes_probe.gd
 | Apoio | 16 contatos. O maior giro do pé de apoio entre quadros no giratório caiu de 157,3° para 12,7° a 60 Hz e de 169,3° para 25,3° a 30 Hz. |
 | Superfície e joelho | 14 lances com M77 a 60 Hz e os mesmos 14 com F57 a 30 Hz. No oblíquo a folga mínima caiu de 2,1 para 0,8 cm e de 5,5 para 1,9 cm, respectivamente. |
 
+No giratório que acerta o corpo, a prova agora mede a distância até peito e abdômen, excluindo as luvas. Também verifica a direção da sola e a dobra do joelho. Nos dois lances, o joelho passou de 54,6° e 61,9° para 24,4° e 19,5° de flexão. A menor distância do pé ao tronco ficou em 2,1 e 0 cm.
+
 As distâncias são estimativas das superfícies dos modelos em torno do contato. A maior sobreposição observada nesses 28 lances caiu de 6,8 para 4,6 cm. Ainda aparece no circular baixo. Os testes automatizados no Linux não medem a fluidez no celular ou no PC do jogador.

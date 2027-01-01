@@ -502,6 +502,17 @@ static func contact(rigs: Array, drawings: Array, cue: Dictionary) -> void:
 	var dt := float(cue.p)-float(cue.at)
 	if r.boxing or size<15.0 or dt < -0.218 or dt > 0.193 or cue.zone not in ["head","body"]:
 		return
+	if cue.k == "chute_giratorio" and cue.zone == "body":
+		var limb := r.rear()+"l"
+		var ankle: Vector2 = a[limb+"_an"]
+		var foot: Vector2 = a[limb+"_toe"]-ankle
+		var shin := (a[limb+"_kn"] as Vector2).direction_to(ankle)
+		var down := shin.orthogonal()
+		if down.y < 0.:
+			down = -down
+		var heel := (down-.15*shin).normalized()*foot.length()
+		var push := smoothstep(-.2,0.,dt)*(1.-smoothstep(.015,.19,dt))
+		a[limb+"_toe"] = ankle+foot.slerp(heel,push)
 	var code := String(cue.code)
 	var side := r.lead() if code.begins_with("L") else r.rear()
 	var point: Vector2

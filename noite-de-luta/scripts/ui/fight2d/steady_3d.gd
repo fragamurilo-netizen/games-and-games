@@ -248,7 +248,7 @@ static func turned(take: PackedVector3Array) -> PackedVector3Array:
 
 
 ## `held`: os dois se seguram (clinch, queda, chão): o peso de um está no outro e o equilíbrio não é só dele.
-static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false, turn_phase := 0.0, support := Vector2.INF) -> bool:
+static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false, turn_phase := 0.0, support := Vector2.INF, heel_target := Vector3.INF) -> bool:
 	var body: Human3D = f.body
 	var rig: Rig2D = f.rig
 	f.erase("steadied")
@@ -781,6 +781,8 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 		angle = 0.0
 		spin = 0.0
 	if not fresh and motion != null and motion.part == "" and motion.leg_phase.y > 0. and f.has("shown"):
+		if heel_target.is_finite():
+			_back_kick(rig,motion,out,angle,u,heel_target)
 		_spin_base(rig,motion,f.shown,out,angle,dt,u)
 		_spin_return(rig,motion,f.shown,out,angle,dt,u)
 	f.steady = {"tick": tick, "raw": raw, "pace": pace, "off": off, "qp": qp_keep, "hips": hips, "qc": qc_s, "poles": poles, "feet": feet, "heels": heels, "dir": rig.dir, "spin": spin, "spin_t": spin_t, "pins": pins, "soles": kept_soles, "flips": flips, "lean": lean, "pulls": pulls}
@@ -885,6 +887,43 @@ static func _spin_base(rig: Rig2D, motion: Motion, previous: PackedVector3Array,
 	out[KN+s] = leg[0]
 	out[AN+s] = leg[1]
 	out[TO+s] = out[AN+s]+axis*length
+
+
+## O chute de costas estende o calcanhar sob a guarda. O joelho
+## aponta para a lona, e os dedos descem em vez de liderar o golpe.
+static func _back_kick(rig: Rig2D, motion: Motion, out: PackedVector3Array,
+		angle: float, u: float, target: Vector3) -> void:
+	var t := motion.leg_phase.x-motion.leg_phase.y
+	var weight := smoothstep(-.21,-.005,t)*(1.-smoothstep(.015,.225,t))
+	if weight < .001:
+		return
+	var s := 0 if rig.southpaw else 1
+	var hip := out[HP+s]
+	var ankle := out[AN+s]
+	var foot := out[TO+s]-ankle
+	var aim := out[HIP]+(target-out[HIP]).rotated(Vector3.UP,-angle)
+	var span := (rig.thigh_length+rig.shin_length)*u
+	# Projetar a bacia sobre a base o que faltar para a extensão.
+	# O pé plantado será resolvido em seguida no espaço da lona.
+	var delta := aim-hip
+	var along := sqrt(maxf(0.,pow(.987*span,2)-delta.y*delta.y))
+	var flat := delta.slide(Vector3.UP)
+	var advance := clampf(flat.length()-along,0.,.67*u)*weight
+	var shift := (flat.normalized()*advance).rotated(Vector3.UP,angle)
+	for j in LooseBody.COUNT:
+		out[j] += shift
+	aim = out[HIP]+(target-out[HIP]).rotated(Vector3.UP,-angle)
+	hip = out[HP+s]
+	ankle = out[AN+s]
+	var axis := hip.direction_to(aim)
+	var goal := hip+axis*minf(.987*span,hip.distance_to(aim))
+	var pole := (out[KN+s]-hip.lerp(ankle,.5)).lerp(Vector3.DOWN*u,weight)
+	var leg := Motion.solve(hip,out[KN+s],ankle.lerp(goal,weight),pole,rig.thigh_length*u,rig.shin_length*u,.12,1.)
+	var down := (Vector3.DOWN.slide(axis)-.12*axis).normalized()
+	var way := foot.normalized().slerp(down,weight)
+	out[KN+s] = leg[0]
+	out[AN+s] = leg[1]
+	out[TO+s] = out[AN+s]+way*foot.length()
 
 
 ## Na segunda troca de lado o desenho espelha a perna no ar. Seguir
