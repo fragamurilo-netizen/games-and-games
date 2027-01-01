@@ -1536,14 +1536,18 @@ func _direct_frame(delta: float) -> void:
 	if _stage.direct_stopped():
 		_pad.clear_input()
 		return
-	if _stage.finishing() and String(_pad.take_action()) == "segue":
+	# A direção de uma esquiva depende do gesto ainda pendente no controle.
+	var axis: Vector2 = _pad.direction()
+	var action: String = _pad.take_action()
+	if _stage.finishing() and action == "segue":
 		_stage.pounce()
+		action = ""
 	# O motor acumula o passo fixo. Não compense uma suspensão do aparelho.
 	if _e.round_live:
 		_e.direct_aim(_pad.aim())
 		_e.direct_hold(_pad.anchored())
 		_e.direct_spin(_pad.spin())
-		_e.direct_step(minf(delta, 0.2), _pad.direction(), _pad.take_action())
+		_e.direct_step(minf(delta, 0.2), axis, action)
 	_clock = _e.t
 	_stage.set_direct_state(_e.direct_state())
 	for i in 2:

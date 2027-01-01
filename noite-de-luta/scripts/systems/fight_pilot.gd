@@ -6,6 +6,10 @@ extends RefCounted
 const STEP := 1.0 / 30.0
 const Holds := preload("res://scripts/systems/ground_holds.gd")
 const BUFFER := 0.22
+# Uma única resposta decidida durante o retorno da defesa ou da primeira
+# mão. A brecha permite pedir a ação cedo, sem apressar o contato.
+const REPLY_BUFFER := 0.42
+const LINK_BUFFER := 0.32
 const Rival := preload("res://scripts/systems/direct_rival.gd")
 const OPEN_TIME := 0.60
 const BRACES := ["sprawl", "pesar", "enquadrar"]
@@ -74,6 +78,7 @@ var _guard_kind := "guarda"
 var _axis := Vector2.ZERO
 var _velocity := Vector2.ZERO
 var _guard_held := false
+var _guard_edge := false
 var _slip := 0.0
 var brace_left := 0.0
 var rebase := [0.0, 0.0]
@@ -131,6 +136,7 @@ func switch_to(player: int) -> void:
 	_cancel()
 	_queued = ""
 	_guard_held = false
+	_guard_edge = false
 	guard = ""
 	_slip = 0.0
 	brace_left = 0.0
@@ -338,25 +344,54 @@ func release_controls() -> void:
 	_queued = ""
 	_buffer_time = 0.0
 	_guard_held = false
+	_guard_edge = false
 	_axis = Vector2.ZERO
 	_queued_axis = Vector2.ZERO
 	accepted = ""
 	_signal_time = 0.0
 
 
-func input(axis: Vector2, action: String, locked: bool) -> void:
+## Só um novo aperto interrompe o golpe em espera. Manter a guarda
+## enquanto se pede um contra-ataque não revoga o pedido a cada quadro.
+func cover_down(e: FightEngine) -> void:
+	if e.pos != "solto" or not e.STRIKES.has(_queued):
+		return
+	_queued = ""
+	_buffer_time = 0.0
+	accepted = ""
+	_signal_time = 0.0
+
+
+func _window(e: FightEngine, action: String) -> float:
+	if e == null:
+		return BUFFER
+	if e.pos == "chao" and _grapple.ready(e, side, "resposta") and opening(e, action) > 0.0:
+		return REPLY_BUFFER
+	if e.pos != "solto" or not e.STRIKES.has(action):
+		return BUFFER
+	if _opening in ["contra", "pivot", "pull"] and opening(e, action) > 0.0:
+		return REPLY_BUFFER
+	if _striking.follow(e, side, action) > 0.0:
+		return LINK_BUFFER
+	return BUFFER
+
+
+func input(axis: Vector2, action: String, locked: bool, e: FightEngine = null) -> void:
 	_axis = axis.limit_length() if axis.is_finite() else Vector2.ZERO
 	_guard_held = action in GUARDS
 	if _guard_held:
 		_guard_kind = action
+		# Não perder a borda se a tela entregar soltar antes do passo de 30 Hz.
+		_guard_edge = true
 	if action.is_empty() or _guard_held:
 		return
 	# Um único toque no fim do gesto entra na sequência. Ações incompatíveis
 	# com a nova posição são descartadas, nunca convertidas em outro golpe.
-	if locked or ready_in() <= BUFFER:
+	var window := _window(e, action)
+	if locked or ready_in() <= window:
 		_queued = action
 		_queued_axis = _axis
-		_buffer_time = BUFFER
+		_buffer_time = window
 		accepted = action
 		_signal_time = 0.16
 	else:
@@ -389,8 +424,10 @@ func tick(e: FightEngine, dt: float) -> void:
 	feedback_time = maxf(0.0, feedback_time - dt)
 	if feedback_time == 0.0:
 		feedback = ""
+	var covered := _guard_held or _guard_edge
+	_guard_edge = false
 	if brace_left <= 0.0:
-		guard = "esquiva" if _slip > 0.0 else (_guard_kind if _guard_held and (e._submission != null or _cool[side] < 0.18) else "")
+		guard = "esquiva" if _slip > 0.0 else (_guard_kind if covered and (e._submission != null or _cool[side] < 0.18) else "")
 	_striking.advance(dt, e.pos == "solto" and guard == "guarda")
 	if _striking.raised > 0.0 and e.pos == "solto":
 		guard = "checar"
@@ -468,6 +505,11 @@ func tick(e: FightEngine, dt: float) -> void:
 		return
 	# Até o passo do contato pode-se baixar a base. A defesa não segura
 	# o relógio nem adia o ataque que já estava a caminho.
+	# Resolver a decisão defensiva antes do contato do mesmo passo. A saída
+	# da linha continua dependendo da trajetória que o pé conseguiu fazer.
+	if _queued == "esquiva" and ready_in() <= 0.0 and e.pos == "solto":
+		_queued = ""
+		_act(e, side, "esquiva")
 	if _queued == "checar" and ready_in() <= 0.0 and e.pos == "solto":
 		_queued = ""
 		if _striking.check_lock <= 0.0:
@@ -493,21 +535,43 @@ func tick(e: FightEngine, dt: float) -> void:
 		_cancel()
 		if _catch <= 0.0 or not _seize(e, decision):
 			_act(e, opponent, decision)
-	if not _queued.is_empty() and ready_in() > 0.0:
+	if _queued.is_empty() or e.finished:
+		return
+	if ready_in() > 0.0 and not _link_ready(e):
 		_buffer_time -= dt
 		if _buffer_time <= 0.0:
 			_queued = ""
+			accepted = ""
 			_note(I18n.t("Recupere a base"))
-	if not _queued.is_empty() and ready_in() <= 0.0 and not e.finished:
-		var command := _queued
-		_queued = ""
-		var special := e.pos == "solto" and command in ["esquiva", "trocar_base"]
-		if e.play_rules:
-			special = special or _play_allows(e, command)
-		if special or actions(e, false).has(command) or actions(e, true).has(command) or school_actions(e).has(command):
-			_act(e, side, command)
-		else:
-			_note(I18n.t("Posição mudou"))
+		return
+	var command := _queued
+	_queued = ""
+	var special := e.pos == "solto" and command in ["esquiva", "trocar_base"]
+	if e.play_rules:
+		special = special or _play_allows(e, command)
+	if special or actions(e, false).has(command) or actions(e, true).has(command) or school_actions(e).has(command):
+		accepted = command
+		_signal_time = 0.16
+		_act(e, side, command)
+	else:
+		accepted = ""
+		_note(I18n.t("Posição mudou"))
+
+
+## A outra mão pode partir no fim do recolhimento, sem encurtar o tempo
+## de contato dos dois atletas nem apagar o custo de um comando inválido.
+func _link_ready(e: FightEngine) -> bool:
+	if _shared > 0.0 or _cool[side] > 0.10 or _combo[side] >= 2:
+		return false
+	var last: String = _last[side]
+	if not e.STRIKES.has(last) or not e.STRIKES.has(_queued):
+		return false
+	if e.STRIKES[last].skill != "maos" or e.STRIKES[_queued].skill != "maos":
+		return false
+	if (last in PadMoves.FRONT) == (_queued in PadMoves.FRONT) or _striking.follow(e, side, _queued) <= 0.0:
+		return false
+	var timing := e._support(side) * (1.0 - float(e.s[side].effort))
+	return _cool[side] <= 0.10 * clampf(timing, 0.0, 1.0)
 
 
 ## Com o golpe por lado do corpo, o que limita o repertório é a distância, não a página.
@@ -1076,7 +1140,7 @@ func _act(e: FightEngine, i: int, a: String) -> void:
 					_counter[opponent] = 1.0
 					_decide[opponent] = minf(_decide[opponent], 0.56 - 0.30 * e._savvy(opponent))
 		else:
-			_rival.observe(guard)
+			_rival.observe(guard, e.t)
 		_link[i] = 1.2
 		_last[i] = ""
 		_combo[i] = 0
@@ -1147,7 +1211,7 @@ func _act(e: FightEngine, i: int, a: String) -> void:
 		else:
 			var zone := String(e.STRIKES[a].zone) if i == side else ""
 			if i != side:
-				_rival.observe(guard)
+				_rival.observe(guard, e.t)
 			# A reprise recebe o mesmo gesto e o mesmo instante da resposta.
 			var interrupt := i == side and _opening in ["pull","pivot"] and opening(e,a)>0.0
 			if interrupt:
@@ -1159,6 +1223,8 @@ func _act(e: FightEngine, i: int, a: String) -> void:
 				_step.observe(e)
 			landed = hit
 			_striking.observe(e, i, a, hit)
+			if i == side:
+				_rival.observe_strike(a, e.t)
 			if e.pos == "solto" and not hit:
 				# O giro que passou no vazio pede um passo a mais. Um chute
 				# parado na canela exige primeiro recolher a perna.
@@ -1272,6 +1338,7 @@ func reset_position(e: FightEngine) -> void:
 		_queued = ""
 		_note(I18n.t("Posição mudou"))
 	_slip = 0.0
+	_guard_edge = false
 	_velocity = Vector2.ZERO
 	_chase_speed = 0.0
 	_burst = 0.0

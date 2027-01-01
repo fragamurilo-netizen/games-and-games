@@ -92,6 +92,7 @@ var _protect := -1
 var _keys := {}
 var _axis := Vector2.ZERO
 var _queued := ""
+var _engine: FightEngine
 var _flash := ""
 var _light := 0.0
 var _device := Device.TOUCH
@@ -117,6 +118,7 @@ func _init() -> void:
 
 
 func setup(e: FightEngine, spatial: bool) -> void:
+	_engine = e
 	_player = e.control_side
 	_sides = [e.f[0].short_name().to_upper(), e.f[1].short_name().to_upper()]
 	if not uses_gamepad():
@@ -129,6 +131,8 @@ func setup(e: FightEngine, spatial: bool) -> void:
 
 
 func clear_input() -> void:
+	if _engine != null:
+		_engine.direct_release()
 	_axis = Vector2.ZERO
 	_keys.clear()
 	_clear_joy()
@@ -264,8 +268,10 @@ func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float,
 			_position = place_of(e) + "  ·  " + I18n.t("Por cima" if e.top == _player else "Por baixo")
 	if e.cage:
 		_position += "  ·  " + I18n.t("Grade")
-	if _recovery <= FightEngine.Pilot.BUFFER:
+	if _recovery <= FightEngine.Pilot.REPLY_BUFFER and e.direct_buffered().is_empty():
 		for key: String in _actions:
+			if not e.direct_can_buffer(key):
+				continue
 			var window := e.direct_opening(key)
 			if window > 0.0:
 				_openings[key] = window
@@ -383,6 +389,10 @@ func _press(key: String, finger: int) -> void:
 		_layout()
 		return
 	if key == "guarda":
+		if _engine != null:
+			_engine.direct_cover_down()
+			if _queued.is_empty() or _engine.STRIKES.has(_queued):
+				_queued = key
 		if finger != -1:
 			_protect = finger
 	else:

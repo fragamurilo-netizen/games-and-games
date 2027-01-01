@@ -18,20 +18,49 @@ func timed(e: FightEngine, d: int, kind: String, zone: String) -> String:
 	return ""
 
 
-## A faixa 0 inclui a zona em que só se alcança o rival com um passo.
-## Um direto sem passo contra alguém que saiu do bolso não encontra a guarda.
-func short_of_target(e: FightEngine, att: int, kind: String) -> bool:
-	if e.pos != "solto" or e.dist != 0 or e.STRIKES[kind].skill != "maos":
+## Folga em metros entre o fim útil do golpe e o alvo. A distância do
+## piso é entre troncos e a extensão inclui o avanço do ombro e o alvo.
+## A reta aproveita toda a envergadura. No arco, o cotovelo dobrado deixa
+## menos braço disponível. As referências são as do espaço de jogo.
+func _margin(e: FightEngine, i: int, kind: String, zone: String) -> float:
+	var gap := e._pilot._step.metres(e.direct_range)
+	var support := e._support(i)
+	var build := clampf((float(e.f[i].height_cm) - 178.0) * 0.003, -0.08, 0.08)
+	var advance := kind.contains("passo") or kind.contains("salto") or kind in ["superman", "gancho_gazela", "joelhada_voadora", "chute_voador"]
+	var extra := 0.18 * support if advance else 0.0
+	var skill := String(e.STRIKES[kind].skill)
+	var extension: float
+	if skill == "chutes":
+		extension = 1.29 + build - 0.13 * (1.0 - support)
+		extension += 0.05 if zone == "legs" else (-0.06 if zone == "head" else 0.0)
+	elif skill == "clinch":
+		extension = 0.81 if kind.begins_with("cotovel") else 0.94
+		if kind == "joelhada_longa":
+			extension = 1.15
+		elif kind == "cotovelada_giratoria":
+			extension += 0.08
+		extension += 0.65 * build - 0.09 * (1.0 - support)
+	else:
+		var span := clampf((float(e.f[i].reach_cm) - 181.0) * 0.00204, -0.041, 0.041)
+		var reach := span + 0.034 * e._edge(i, e._span_edge)
+		if kind.begins_with("jab") or kind.begins_with("direto"):
+			# A reta sem passo já tem uma régua no extremo da faixa longa.
+			var limit := 0.13 if e.POOL[0].has(kind) else 0.27
+			extension = e._pilot._step.metres(limit - (0.07 if kind.begins_with("jab") else 0.0))
+		elif kind.begins_with("uppercut") or kind == "soco_curto":
+			extension = 0.96
+		elif kind.begins_with("gancho") and kind != "gancho_longo":
+			extension = 1.01
+		else:
+			extension = 1.15 if e.POOL[0].has(kind) else 1.08
+		extension += reach - 0.078 * (1.0 - support)
+	return extension + extra - gap
+
+
+func short_of_target(e: FightEngine, att: int, kind: String, zone := "") -> bool:
+	if e.pos != "solto":
 		return false
-	var reach := e._edge(att,e._span_edge)
-	var limit := 0.27 if not e.POOL[0].has(kind) else 0.13
-	if kind.contains("passo") or kind in ["superman", "gancho_gazela"]:
-		return false
-	if kind.begins_with("jab"):
-		limit -= 0.07
-	var span := clampf((float(e.f[att].reach_cm) - 181.0) * 0.006, -0.12, 0.12)
-	var reach_loss := 0.23 * (1.0 - e._support(att))
-	return e.direct_range < limit - 0.10 * reach - span + reach_loss
+	return _margin(e, att, kind, zone if zone != "" else e.STRIKES[kind].zone) < 0.0
 
 
 const CHECK := 0.34
@@ -88,6 +117,8 @@ func observe(e: FightEngine, i: int, kind: String, hit: bool) -> void:
 
 func adjust(e: FightEngine, i: int, kind: String, zone: String) -> float:
 	var gain := 0.056 * e._support(i) if follow(e, i, kind) > 0.0 else 0.0
+	# No limite da extensão há menos tempo e área de contato.
+	gain -= 0.10 * (1.0 - smoothstep(0.0, 0.09, _margin(e, i, kind, zone)))
 	if i == e.control_side:
 		if zone == "legs":
 			gain -= 0.115 * maxf(0.0,_low_read-0.70) * e._savvy(1-i)
@@ -182,12 +213,25 @@ func commit_time(kind: String) -> float:
 	return 0.29 if kind.begins_with("chute") else 0.24
 
 
-func passed(e: FightEngine, i: int, kind: String) -> bool:
-	if e.pos != "solto" or not (kind.begins_with("jab") or kind.begins_with("direto")):
-		return false
+func _deviation(e: FightEngine, i: int, kind: String) -> float:
+	if not (kind.begins_with("jab") or kind.begins_with("direto")):
+		return 0.0
 	var step := e._pilot._step
 	var offset := step.off_axis(i) * step.metres(e.direct_range)
-	return offset > (0.20 if kind.contains("passo") else 0.145)
+	return offset / (0.20 if kind.contains("passo") else 0.145)
+
+
+func passed(e: FightEngine, i: int, kind: String) -> bool:
+	return e.pos == "solto" and _deviation(e, i, kind) > 1.0
+
+
+## A última parte da extensão só roça o alvo. A mesma qualidade limita
+## o impulso, o dano, a reação facial e o registro de acerto na reprise.
+## Uma saída quase completa da reta deixa apenas a lateral da luva.
+func quality_limit(e: FightEngine, i: int, kind: String, zone: String) -> float:
+	var reach := smoothstep(0.0, 0.12, _margin(e, i, kind, zone))
+	var line := 1.0 - smoothstep(0.68, 1.0, _deviation(e, i, kind))
+	return 0.18 + 0.82 * minf(reach, line)
 
 
 func angle_bonus(e: FightEngine, i: int, kind: String) -> float:
@@ -201,14 +245,36 @@ func angle_bonus(e: FightEngine, i: int, kind: String) -> float:
 
 ## Potência transferida após a troca de apoio. Os dois cantos utilizam
 ## a mesma escala para punir um giro no vazio e premiar a base recomposta.
-func transfer(e: FightEngine, i: int, kind: String) -> float:
+func transfer(e: FightEngine, i: int, kind: String, zone := "") -> float:
 	var step := e._pilot._step
 	var unstable := 1.0 - e._support(i)
 	var moving := minf(absf(step.drift[i]), 1.0)
 	var planted := 1.0 - moving * (1.0 - step.cut[i])
 	var weight := 0.40 if kind.begins_with("jab") else 1.0
 	var loss := weight * (0.28 * unstable + 0.14 * (1.0 - planted))
-	return 1.0 - loss - 0.10 * (1.0 - smoothstep(0.10, 0.54, float(e.s[i].st)))
+	var power := 1.0 - loss - 0.10 * (1.0 - smoothstep(0.10, 0.54, float(e.s[i].st)))
+	if zone == "":
+		zone = e.STRIKES[kind].zone
+	# Se o defensor entrou antes de o braço estender, a mão perde
+	# velocidade. No bolso vale a mão curta.
+	if kind.begins_with("direto") or kind.begins_with("jab"):
+		power *= 1.0 - 0.25 * smoothstep(1.44, 2.0, e.direct_range)
+	# Só a aproximação medida no chão entra na velocidade de encontro.
+	# Duas passadas iguais e um giro lateral não somam potência.
+	if step._ready:
+		var relative: Vector2 = step.floor_speed[i] - step.floor_speed[1 - i]
+		var axis: Vector2 = step.athlete[i].direction_to(step.athlete[1 - i])
+		var closing := clampf(relative.dot(axis), -1.0, 1.0)
+		power *= 1.0 + 0.14 * closing
+	# Mesmo uma mão que entra pela guarda pode perder parte da força
+	# no antebraço. A proteção cai conforme a defesa acumula esforço.
+	var d := 1 - i
+	if d == e.control_side:
+		var high := zone == "head" and e.direct_guard == "guarda"
+		var low := zone == "body" and e.direct_guard == "guarda_baixa"
+		if high or low:
+			power *= 1.0 - 0.18 * e._support(d) * (1.0 - float(e.s[d].guard_load))
+	return power
 
 
 func recover(e: FightEngine, i: int, kind: String, hit: bool) -> float:

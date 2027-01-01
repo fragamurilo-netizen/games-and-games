@@ -5,6 +5,9 @@ const STRIKES := ["bater", "soco", "martelo", "cotovelada", "joelhada"]
 const EXITS := ["raspar", "levantar", "repor"]
 const TRIPS := ["queda", "trip", "corpo"]
 const WINDOW := 1.9
+## Tempo para trabalhar o quadril depois da pancada. O motor já reserva
+## 0,34 s aos dois para concluir o contato antes de aceitar a saída.
+const RECOVERY := 1.46
 
 var owner := -1
 var setup := ""
@@ -21,18 +24,18 @@ func reset() -> void:
 
 
 func ready(e: FightEngine, i: int, kind: String) -> bool:
-	return e.t < until and owner == i and setup == kind
+	return e.t < until and owner == i and setup == kind and (kind != "grade" or wall(e))
 
 
 func give(e: FightEngine, i: int, kind: String) -> void:
 	owner = i
 	setup = kind
-	until = e.t + WINDOW
+	until = e.t + (RECOVERY if kind == "resposta" else WINDOW)
 
 
 ## A barra de resposta e a conta do motor consultam a mesma posição.
 func opening(e: FightEngine, i: int, action: String) -> float:
-	if e.t >= until or e._submission != null:
+	if e.t >= until or e._submission != null or (setup == "grade" and not wall(e)):
 		return 0.0
 	var own := i == owner
 	var allowed := false
@@ -43,6 +46,11 @@ func opening(e: FightEngine, i: int, action: String) -> float:
 			"postura": allowed = action in STRIKES if own else action in EXITS or action in ["ponte", "prender"]
 			"prender": allowed = (action in EXITS or action == "finalizar") if own else action in ["dominar", "passar"]
 			"ponte": allowed = own and action in EXITS
+			"resposta":
+				if own:
+					allowed = action == "repor" or (e.gpos in ["guarda", "meia"] and action in ["raspar", "levantar"])
+				else:
+					allowed = action == "dominar"
 			"grade": allowed = action in ["levantar", "repor"] if own else action in ["dominar", "passar"]
 			"pressao": allowed = own and action in ["passar", "pegar_costas", "finalizar", "postura"]
 	return clampf((until - e.t) / 1.1, 0.0, 1.0) if allowed else 0.0
@@ -58,12 +66,25 @@ func bonus(e: FightEngine, i: int, action: String) -> float:
 		if ready(e, 1 - i, "pressao") and action in EXITS:
 			return -0.52 * e._support(1 - i)
 		if ready(e, i, "grade") and action == "levantar":
-			return 1.45 * leg_drive(e, i) if wall(e) else 0.0
+			return 1.45 * leg_drive(e, i) * _leverage(e, i)
 	if opening(e, i, action) <= 0.0:
 		return 0.0
 	if e.pos == "clinch" and setup == "testa" and owner == i:
-		return 0.78 * leg_drive(e, i)
+		return 0.78 * leg_drive(e, i) * _leverage(e, i)
+	if e.control_side >= 0:
+		if setup == "resposta":
+			var force := 1.0 if action == "repor" else 0.84
+			return force * leg_drive(e, i) * opening(e, i, action)
+		if setup == "ponte":
+			return leg_drive(e, i) * _leverage(e, i)
+		return e._support(i) * _leverage(e, i)
 	return e._support(i) * (1.0 - 0.56 * habit(e, i))
+
+
+## Ao fim do gesto, o adversário recupera o apoio. Antes disso
+## há tempo para completar o segundo comando sem vantagem de FPS.
+func _leverage(e: FightEngine, i: int) -> float:
+	return smoothstep(0.0, 0.72, until - e.t) * (1.0 - 0.56 * habit(e, i))
 
 
 ## Desgaste do round, pernas atingidas e base atual. O mesmo impulso
@@ -79,9 +100,11 @@ func wall(e: FightEngine) -> bool:
 ## A ponte abre o quadril. Perto da grade o atleta pode sentar e
 ## firmar as costas. Precisa de outra ação para levantar ou repor.
 func bridge(e: FightEngine, i: int) -> void:
-	var drive := leg_drive(e, i)
 	var reach := e._edge(e.top, e.space)
 	_load(e, i, "ponte")
+	var drive := leg_drive(e, i) * (1.0 - 0.42 * habit(e, i))
+	if ready(e, 1 - i, "pressao"):
+		drive *= 1.0 - 0.46 * e._support(1 - i)
 	if e.gpos in ["guarda", "meia"] and not e.ring and reach > 0.50:
 		var push := drive * (0.26 + 0.18 * e._hip_space) * (1.0 - 0.55 * maxf(0.0, e.pin_edge))
 		e.space = e._edge(e.top, minf(1.0, reach + push))
@@ -117,7 +140,24 @@ func follow_strike(e: FightEngine, i: int, opened: bool) -> void:
 	reset()
 	if not opened or e.finished or e.pos != "chao" or i != e.top:
 		return
-	e._hip_space = minf(1.0, e._hip_space + 0.15 * e._support(1 - i))
+	var defender := 1 - i
+	e._hip_space = minf(1.0, e._hip_space + 0.15 * e._support(defender))
+	# O braço de cima vai buscar a lona quando o golpe armado é
+	# defendido. A saída exige um novo comando, sem inversão gratuita.
+	if e.control_side < 0 or e._impact_kind not in ["block", "miss"] or e._submission != null:
+		return
+	if e.control_side == defender and e.direct_guard != "guarda":
+		return
+	if float(e.s[defender].fade) > 0.0 or float(e.s[defender].rock) > 0.42:
+		return
+	give(e, defender, "resposta")
+	if e.control_side == defender:
+		e._pilot._note(I18n.t("Espaço para sair"))
+		e._pilot.feedback_time = RECOVERY
+	else:
+		# A máquina decide depois do contato, sem mudar um plano
+		# já anunciado e sem pular o tempo de recuperação do braço.
+		e._pilot._decide[defender] = minf(float(e._pilot._decide[defender]), 0.43)
 
 
 func habit(e: FightEngine, i: int) -> float:
@@ -169,6 +209,9 @@ func posture(e: FightEngine, i: int, kind: String) -> bool:
 	var chance := 0.83 + (edge if above else -edge) - 0.22 * habit(e, i)
 	if above and ready(e, 1 - i, "prender"):
 		chance -= 0.32
+	if e.control_side >= 0:
+		# Usar o braço livre na abertura sinalizada pela interface.
+		chance += 0.10 * bonus(e, i, kind)
 	var won := e.rng.randf() < clampf(chance * e._support(i), 0.12, 0.95)
 	if won:
 		give(e, i, kind)
@@ -206,6 +249,8 @@ func choice(e: FightEngine, i: int, roll: float, grip: float) -> String:
 		if fresh and room > 2.2 and roll < need and habit(e, i) < 0.50:
 			return "esgrima"
 	elif i == e.top:
+		if ready(e, o, "resposta") and roll < read and not e.ground_warned:
+			return "dominar"
 		if ready(e, o, "grade") and roll < read:
 			return "dominar" if roll < read * 0.6 else "passar"
 		if ready(e, i, "postura"):
@@ -222,6 +267,12 @@ func choice(e: FightEngine, i: int, roll: float, grip: float) -> String:
 			if roll > 0.84 - 0.22 * e._tr(i, "gnp"):
 				return "postura"
 	else:
+		if ready(e, i, "resposta"):
+			if roll >= read:
+				return ""
+			if e.gpos not in ["guarda", "meia"]:
+				return "repor"
+			return "levantar" if wall(e) or p.por_baixo == 0 else "raspar"
 		if ready(e, i, "grade"):
 			return "levantar"
 		if FightEngine.Holds.current(e) == "em_pe":

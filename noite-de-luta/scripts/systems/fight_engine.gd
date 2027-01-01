@@ -747,6 +747,20 @@ func direct_release() -> void:
 		_pilot.release_controls()
 
 
+## Apertar a cobertura cancela só um golpe que ainda não saiu.
+func direct_cover_down() -> void:
+	if _pilot != null and round_live:
+		_pilot.cover_down(self)
+
+
+func direct_can_buffer(kind: String) -> bool:
+	return _pilot != null and round_live and direct_ready() <= _pilot._window(self, kind)
+
+
+func direct_buffered() -> String:
+	return _pilot._queued if _pilot != null else ""
+
+
 func direct_stance() -> int:
 	return _stance(control_side) if _pilot != null else -1
 
@@ -857,7 +871,7 @@ func direct_school_label(kind: String) -> String:
 func direct_step(dt: float, axis: Vector2, action: String = "") -> bool:
 	if not round_live or _pilot == null or not is_finite(dt) or dt < 0.0:
 		return round_live
-	_pilot.input(axis, action, _submission != null)
+	_pilot.input(axis, action, _submission != null, self)
 	_pilot.accumulator += dt
 	while round_live and (_pilot.accumulator + 0.00000001 >= Pilot.STEP or finished):
 		_pilot.accumulator -= Pilot.STEP
@@ -2852,11 +2866,13 @@ func _transfer(att: int, kind: String, counter: bool) -> float:
 	var support := 1.0 - 0.045 * clampf(float(s[att].legs) + 0.6 * float(s[att].shock), 0.0, 1.0)
 	if pos != "solto":
 		return mass * support
-	var advance := movement == "cortar" and mover != att
+	# No controle direto, a aproximação já é medida pela velocidade
+	# relativa dos corpos no piso. Só a simulação precisa estimá-la.
+	var advance := _pilot == null and movement == "cortar" and mover != att
 	var closing := 1.0
 	if advance:
 		closing += 0.075 if kind in ["jab_encontro", "direto_cruzado", "joelhada_longa"] else 0.026
-	elif movement == "recuar" and mover == att and not cage:
+	elif _pilot == null and movement == "recuar" and mover == att and not cage:
 		closing -= 0.055
 	if counter and kind in ["jab_encontro", "direto_cruzado"]:
 		closing += 0.038
@@ -3162,7 +3178,7 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	# O mesmo alcance rege acerto, estatística, desgaste e animação.
 	# Sair da distância vale antes de qualquer resposta com contato.
 	var passed := _pilot != null and _pilot._striking.passed(self, att, kind)
-	var missed_range := _pilot != null and _pilot._striking.short_of_target(self, att, kind)
+	var missed_range := _pilot != null and _pilot._striking.short_of_target(self, att, kind, zone)
 	if _pilot == null and pos == "solto":
 		_window_m = _strike_window(att, kind, skill, zone, dist if zone_dist < 0 else zone_dist, idx, counter)
 		missed_range = _window_m.x < _window_m.y
@@ -3261,6 +3277,8 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	# Um acerto no limite da guarda entra de raspão. A margem usa o próprio
 	# sorteio do golpe, com a precisão, a defesa e a leitura já aplicadas.
 	var quality := _contact_quality(att, acc, roll, String(sp["skill"]) == "chutes")
+	if _pilot != null and pos == "solto":
+		quality = minf(quality, _pilot._striking.quality_limit(self, att, kind, zone))
 	if _pilot != null and pos == "solto" and sp.skill == "chutes" and dist == 2:
 		# Sem espaço para desdobrar a perna, falta velocidade na ponta.
 		var reach := smoothstep(1.57, 2.0, direct_range)
@@ -3271,7 +3289,7 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 		quality *= 0.88
 	dmg *= _transfer(att, kind, counter)
 	if _pilot != null and pos == "solto":
-		dmg *= _pilot._striking.transfer(self, att, kind)
+		dmg *= _pilot._striking.transfer(self, att, kind, zone)
 	dmg *= 1.0 - 0.14 * float(s[att]["effort"])
 	# Mão pesada do nocauteador. O volume troca força por quantidade.
 	dmg *= 1.0 + 0.12 * _tr(att, "power") - 0.06 * _tr(att, "volume")

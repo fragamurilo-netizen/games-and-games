@@ -63,6 +63,8 @@ var _context := ""
 var _hint_left := 0.0
 var _hints: Array = []
 var _captions := {}
+var _links := {}
+var _guide := ""
 var _spots := {}
 var _touches := {}
 var _origin := [Vector2.ZERO, Vector2.ZERO]
@@ -109,6 +111,8 @@ func _light_up() -> void:
 
 
 func clear_input() -> void:
+	_links.clear()
+	_guide = ""
 	if _e != null:
 		_e.direct_release()
 	_down.clear()
@@ -285,6 +289,10 @@ func _press(key: String) -> void:
 			_send("soltar")
 		return
 	match key:
+		"r1", "r2":
+			_e.direct_cover_down()
+			if _queued.is_empty() or _e.STRIKES.has(_queued) or _queued in ["guarda", "guarda_baixa"]:
+				_queued = "guarda" if _held("r1") else "guarda_baixa"
 		"l3":
 			_send(PadMoves.left_click(_e))
 			if _queued == "arrancada":
@@ -530,6 +538,7 @@ func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float,
 		_notice_color = OPEN if not e.direct_opening_kind().is_empty() else Color.WHITE
 	if _device == Device.TOUCH:
 		_name_buttons()
+	_read_links()
 	if _dueling() and uses_gamepad() and AppSettings.vibration and _joy >= 0:
 		# A pegada apertando treme na mão, mais forte quanto mais coberta.
 		_rumble -= dt
@@ -589,6 +598,40 @@ func _hint_list() -> Array:
 		out.append(["r3", click])
 	out.append(["l3", PadMoves.left_click(e)])
 	return out
+
+
+## As pistas usam o mesmo mapeamento do botão naquele instante, inclusive
+## base canhota e modificadores. O relógio vem da brecha real no motor.
+func _read_links() -> void:
+	_links.clear()
+	_guide = ""
+	if not AppSettings.pad_hints or _waiting or replaying or finishing or _dueling() or not _e.round_live:
+		return
+	if _e.direct_ready() > FightEngine.Pilot.REPLY_BUFFER or not _e.direct_buffered().is_empty():
+		return
+	if _e.pos == "solto":
+		if _held("r1") and _held("r2"):
+			return
+		var way := _oriented(_stick(0))
+		for key: String in LIMBS:
+			_mark_link(key, PadMoves.button(_e, LIMBS[key], way, _held("l1"), _held("l2"), _stepping > 0.0))
+	elif _e.pos == "chao":
+		_mark_link("l3", PadMoves.left_click(_e))
+		if AppSettings.pad_level != "pro":
+			_mark_link("ld_baixo", PadMoves.grapple(_e, "baixo", _held("l1"), _held("l2")))
+
+
+func _mark_link(key: String, action: String) -> void:
+	var left := _e.direct_opening(action)
+	var reply := left > 0.0
+	if not reply:
+		left = _e.direct_chain(action)
+	if left <= 0.0 or not _e.direct_can_buffer(action):
+		return
+	_links[key] = {"action": action, "left": left, "reply": reply}
+	# Uma só indicação no teclado e no controle. Priorize a resposta à defesa.
+	if _guide.is_empty() or (reply and not _links[_guide].reply) or (reply == _links[_guide].reply and action == "direto"):
+		_guide = key
 
 
 func _name_buttons() -> void:
@@ -717,7 +760,8 @@ func _draw() -> void:
 		var top := _touching() or not wide
 		var label := title_of(_e, _e.direct_command).to_upper()
 		var at_cmd := Vector2(160 * u, 128 * u if top else size.y - 148 * u)
-		_text(Fonts.ui(860, 74), label, at_cmd, maxi(12, roundi(19 * u)), OPEN, true)
+		var color := GOLD if not _e.direct_buffered().is_empty() else OPEN
+		_text(Fonts.ui(860, 74), label, at_cmd, maxi(12, roundi(19 * u)), color, true)
 	for key: String in ["start", "select"]:
 		var spot: Dictionary = _spots[key]
 		draw_circle(spot.at, spot.r, Color(INK, 0.55), true, -1.0, true)
@@ -729,11 +773,13 @@ func _draw() -> void:
 			_text(Fonts.ui(860, 74), "2D" if _view3d else "3D", spot.at, roundi(spot.r * 0.86), Color.WHITE)
 	if _touching():
 		_draw_touch(u)
+	elif not _guide.is_empty():
+		_draw_hints(u, [[_guide, _links[_guide].action]])
 	elif AppSettings.pad_hints and not _hints.is_empty() and _hint_left > 0.0 and not _waiting:
-		_draw_hints(u)
+		_draw_hints(u, _hints)
 	if not _notice.is_empty() and not _ring.visible:
 		var y := size.y - tray_height() - (54 if tray_height() > 0.0 else 116) * u
-		if _broadcast() and AppSettings.pad_hints and _hint_left > 0.0:
+		if _broadcast() and AppSettings.pad_hints and (_hint_left > 0.0 or not _guide.is_empty()):
 			y -= 52 * u
 		_text(Fonts.ui(880, 74), _notice.to_upper(), Vector2(size.x * 0.5, y), roundi(26 * u), _notice_color, true)
 
@@ -840,6 +886,11 @@ func _draw_touch(u: float) -> void:
 		var at: Vector2 = spot.at
 		var r: float = spot.r
 		var hot := _down.has(key) or _flash.has(key)
+		var mark := "ld_baixo" if key == "ld" else key
+		if _links.has(mark):
+			var link: Dictionary = _links[mark]
+			var start := PI * 0.5 if key == "ld" else -PI * 0.5
+			draw_arc(at, r + 4*u, start, start + TAU * link.left, 44, OPEN if link.reply else GOLD, 3.5*u, true)
 		if key in ["le", "ld"]:
 			var i := 0 if key == "le" else 1
 			draw_circle(at, r, Color(Color("#1d232d"), solid * dim), true, -1.0, true)
@@ -876,13 +927,13 @@ func _wrapped(text: String, at: Vector2, r: float, u: float, color: Color) -> vo
 		_text(font, lines[k], at + Vector2(0, (k - (lines.size() - 1) * 0.5) * n * 1.02), n, color)
 
 
-func _draw_hints(u: float) -> void:
+func _draw_hints(u: float, hints: Array) -> void:
 	var font := Fonts.ui(820, 74)
 	var n := roundi(21 * u)
 	var h := 32.0 * u
 	var total := 0.0
 	var parts: Array = []
-	for hint: Array in _hints:
+	for hint: Array in hints:
 		var text := title_of(_e, hint[1])
 		var keys: PackedStringArray = String(hint[0]).split(",")
 		var mark := " + ".join(Array(keys).map(func(k: String) -> String: return KEY_NAMES.get(k, "")))
@@ -890,10 +941,14 @@ func _draw_hints(u: float) -> void:
 		var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, n).x
 		parts.append([keys, text, mark, icon, wide])
 		total += icon + wide + 34 * u
-	var x := maxf(12 * u, (size.x - total) * 0.5)
+	var x := maxf(14 * u, (size.x - total) * 0.5 + 14 * u)
 	var y := size.y - (100 if _broadcast() else 50) * u
-	var fade := clampf(_hint_left / 0.6, 0.0, 1.0)
-	draw_rect(Rect2(x - 14 * u, y - h * 0.8, total, h * 1.6), Color(INK, 0.62 * fade))
+	var fade := clampf(_hint_left / 0.6, 0.0, 1.0) if _guide.is_empty() else 1.0
+	var strip := Rect2(x - 14 * u, y - h * 0.8, total, h * 1.6)
+	draw_rect(strip, Color(INK, (0.62 if _guide.is_empty() else 0.88) * fade))
+	if not _guide.is_empty():
+		var link: Dictionary = _links[_guide]
+		draw_rect(Rect2(strip.position.x, strip.end.y - 4*u, total * link.left, 4*u), OPEN if link.reply else GOLD)
 	for part: Array in parts:
 		if uses_gamepad():
 			var at := x
