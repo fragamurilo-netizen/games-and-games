@@ -9,9 +9,9 @@ static var _tex: Dictionary = {}
 
 
 ## Decodifica as artes uma vez, depois do primeiro quadro, para o confronto
-## e o perfil não fazerem isso no toque.
+## e o perfil não fazerem isso no toque. As fotos dos cinturões ficam de fora: quem desenha agora é o BeltStudio.
 static func warm() -> void:
-	for name: String in ["ouro.png", "vermelho.png", "noite.png", "cinturao.png", "cinturao_ombro.png", "versus.png"]:
+	for name: String in ["ouro.png", "vermelho.png", "noite.png", "versus.png"]:
 		_load(name)
 
 
