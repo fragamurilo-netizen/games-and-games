@@ -228,7 +228,11 @@ func _build_detail() -> void:
 		head.move_child(where, head.get_child_count() - 2)
 	else:
 		c.add_child(where)
-	c.add_child(FightKit.faceoff(world, pair[0], pair[1], _face_px(), true, false, _row.belt, true))
+	# Na tela larga o resultado inteiro cabe sem rolar: os rostos cedem altura, e no celular deitado
+	# dão lugar à comparação, que já traz os nomes.
+	var short_result := _wide() and not _result.is_empty()
+	if not (short_result and UILayout.viewport.y <= 640.0):
+		c.add_child(FightKit.faceoff(world, pair[0], pair[1], roundi(_face_px() * (0.74 if short_result else 1.0)), true, false, _row.belt, true))
 	if not _result.is_empty():
 		_outcome(c)
 		return
@@ -287,11 +291,13 @@ func _enter() -> void:
 
 func _outcome(c: VBoxContainer) -> void:
 	var res: Dictionary = _result.res
+	var stamp: Label = null
 	if int(_result.fresh) & 8 or Historic.exact(_row, _side, res):
-		var stamp := Kit.fitted(I18n.t("Igual à história").to_upper(), 52, GOLD)
+		stamp = Kit.fitted(I18n.t("Igual à história").to_upper(), 34 if _wide() else 52, GOLD)
 		stamp.add_theme_font_override(&"font", Fonts.display())
-		stamp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		c.add_child(stamp)
+		if not _wide():
+			stamp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			c.add_child(stamp)
 	var two := UIKit.hbox(UITokens.S3)
 	var winner := int(res.get("winner", -1))
 	var refs := [_row.a, _row.b] if _side == 0 else [_row.b, _row.a]
@@ -309,14 +315,29 @@ func _outcome(c: VBoxContainer) -> void:
 		v.add_child(UIKit.label(card[2], "Small", true))
 		v.add_child(UIKit.label(card[3], "Meta"))
 		two.add_child(v)
-	c.add_child(UIKit.card_panel(_boxed(two)))
-	_goal_rows(c, Historic.marks(_row, _side), int(_result.fresh))
+	var card_of := UIKit.card_panel(_boxed(two))
+	if _wide():
+		var row := UIKit.hbox(UITokens.S4)
+		var aims := UIKit.vbox(0)
+		aims.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		aims.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		aims.size_flags_stretch_ratio = 0.72
+		card_of.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(card_of)
+		row.add_child(aims)
+		c.add_child(row)
+		if stamp != null:
+			aims.add_child(stamp)
+		_goal_rows(aims, Historic.marks(_row, _side), int(_result.fresh))
+	else:
+		c.add_child(card_of)
+		_goal_rows(c, Historic.marks(_row, _side), int(_result.fresh))
 	var echo := Historic.consequence(_row, _side, res)
 	if echo != "":
 		c.add_child(_plain(echo, "Body"))
-	if _row.belt and not _row.open and winner == 0 and _result.has("w"):
-		c.add_child(UIKit.button(I18n.t("Defender este cinturão"), "GhostButton", _keep_going))
 	var pair := UIKit.hbox(UITokens.S2)
+	if _row.belt and not _row.open and winner == 0 and _result.has("w"):
+		(pair if _wide() else c).add_child(UIKit.button(I18n.t("Defender este cinturão"), "GhostButton", _keep_going))
 	pair.add_child(UIKit.button(I18n.t("Lutar de novo"), "GhostButton", _enter))
 	pair.add_child(UIKit.button(I18n.t("Trocar de lado"), "GhostButton", func():
 		_side = 1 - _side
