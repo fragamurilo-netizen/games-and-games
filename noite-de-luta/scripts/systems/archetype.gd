@@ -45,16 +45,41 @@ const INFO := {
 const MARKS := {
 	"pressao": {"volume": 1.0, "cage": 0.3},
 	"contragolpe": {"counter": 0.7, "head_movement": 0.3},
-	"nocauteador": {"power": 1.0},
+	"nocauteador": {"power": 0.7},
 	"distancia": {"blitz": 0.5},
 	"sprawl": {"sprawl": 1.0},
 	"wrestleboxe": {"chain": 0.3, "dirty": 0.3},
-	"grade": {"cage": 0.6, "dirty": 0.4},
+	"grade": {"cage": 0.35, "dirty": 0.4},
 	"pressao_chao": {"ride": 0.5, "gnp": 0.4, "chain": 0.3},
 	"controle": {"ride": 0.8},
 	"finalizador": {"guard": 0.4, "back": 0.4},
 	"brigador": {"tough": 0.4, "volume": 0.4, "power": 0.3},
 	"completo": {},
+}
+
+
+## Quantos de cada tipo existem em cada peso, medido no UFC (docs/COMPORTAMENTO_REAL.md): o nocauteador é coisa de
+## pesado, o finalizador de peso leve, a pressão das mulheres, e muita gente é completa. Sem isto sobrava
+## contra-atacador e chutador de distância. Pontos somados em leves, médios, pesados e mulheres.
+const PULL := {
+	"pressao": Vector4(0.7, 3.9, 4.0, 2.4),
+	"contragolpe": Vector4(-4.0, -3.4, -3.8, -7.3),
+	"nocauteador": Vector4(0.9, -1.8, -8.8, -4.7),
+	"distancia": Vector4(-7.1, -4.0, -6.6, -4.4),
+	"sprawl": Vector4(1.5, 2.5, -0.9, 4.4),
+	"wrestleboxe": Vector4(9.7, 7.1, 6.2, 6.5),
+	"grade": Vector4(-6.8, -4.7, -0.1, 2.1),
+	"pressao_chao": Vector4(-0.8, 1.0, 3.6, 2.1),
+	"controle": Vector4(1.2, 1.3, 2.3, 1.6),
+	"finalizador": Vector4(-2.5, -6.2, -3.3, -12.5),
+	"brigador": Vector4(-6.1, -7.3, -6.5, -3.0),
+	"completo": Vector4(13.2, 11.6, 13.8, 12.9),
+}
+## O que o nível sozinho soma em cada tipo, por ponto de média dos atributos. Queixo e coração são de nascença: no
+## novato parecem enormes ao lado da técnica, e quase todo atleta fraco virava brigador.
+const LEVEL_SLOPE := {
+	"pressao": -0.08, "contragolpe": 0.14, "nocauteador": -0.33, "distancia": 0.18, "sprawl": 0.04, "wrestleboxe": 0.13,
+	"grade": 0.19, "pressao_chao": 0.14, "controle": 0.17, "finalizador": 0.16, "brigador": -0.94, "completo": 0.07,
 }
 
 
@@ -111,13 +136,28 @@ static func of(f: Fighter) -> String:
 	if real != "" and INFO.has(real):
 		return real
 	var sc := scores(f)
+	var above := -58.0
+	for k: String in Fighter.ATTRS:
+		above += f.a(k) / float(Fighter.ATTRS.size())
 	var best := "completo"
 	var bv := -INF
 	for id: String in IDS:
-		if float(sc[id]) > bv:
-			bv = float(sc[id])
+		var v := float(sc[id]) + _pull(id, f.division) - float(LEVEL_SLOPE[id]) * above
+		if v > bv:
+			bv = v
 			best = id
 	return best
+
+
+## Entre um peso e outro a conta anda aos poucos: quem sobe de categoria não troca de jeito de lutar por isso.
+static func _pull(id: String, division: String) -> float:
+	var p: Vector4 = PULL[id]
+	if division.begins_with("F"):
+		return p.w
+	var kg := float(division.substr(1))
+	if kg <= 73.5:
+		return lerpf(p.x, p.y, clampf((kg - 61.0) / 12.5, 0.0, 1.0))
+	return lerpf(p.y, p.z, clampf((kg - 73.5) / 24.5, 0.0, 1.0))
 
 
 ## Repertório da escola com as marcas do estilo de jogo somadas (cópia: o perfil da escola fica
@@ -147,6 +187,11 @@ static func plan(p: Dictionary, me: Fighter, opp: Fighter) -> void:
 		"contragolpe":
 			p["contra"] = 1
 			p["postura"] = mini(int(p["postura"]), 1)
+			p["ritmo"] = mini(int(p["ritmo"]), 1)
+			p["combinacoes"] = mini(int(p["combinacoes"]), 1)
+			# No UFC ele também derruba: a queda é a resposta a quem entra demais.
+			if td_edge > -12.0:
+				p["jogo"] = maxi(int(p["jogo"]), 1)
 		"nocauteador":
 			if int(p["alvo"]) == 0:
 				p["alvo"] = 1
@@ -158,6 +203,7 @@ static func plan(p: Dictionary, me: Fighter, opp: Fighter) -> void:
 		"wrestleboxe":
 			if td_edge > -8.0:
 				p["jogo"] = maxi(int(p["jogo"]), 1)
+			p["por_cima"] = 0
 		"grade":
 			if int(p["jogo"]) != 0 or me.a("clinch") >= opp.a("clinch"):
 				p["distancia"] = 2
@@ -171,6 +217,8 @@ static func plan(p: Dictionary, me: Fighter, opp: Fighter) -> void:
 			p["por_cima"] = 2
 		"finalizador":
 			p["por_cima"] = 1
+			# É agarrador: busca a queda em vez de esperar de costas.
+			p["jogo"] = 2 if td_edge > -14.0 else maxi(int(p["jogo"]), 1)
 			if me.a("por_baixo") >= opp.a("por_cima") - 4.0:
 				p["por_baixo"] = 2
 		"brigador":

@@ -105,6 +105,7 @@ func _fight(w: GameWorld, d: Dictionary, rounds: int, half: Dictionary) -> void:
 			add(g, "n")
 			add(g, "secs", secs)
 			add(g, "m_" + m)
+			add(g, "kd_" + m, float(e.s[side].total.kd))
 			for k: String in SUMS:
 				add(g, k, float(e.s[side].total[k]))
 				add(g, "o_" + k, float(e.s[1 - side].total[k]))
