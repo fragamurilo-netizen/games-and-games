@@ -1,0 +1,163 @@
+extends SceneTree
+## Filma um pedaço da noite de luta sem desenhar o que não vai para o arquivo: o fim da luta (comemoração, replay,
+## anúncio, cinturão, entrevista) e o intervalo. É a ferramenta de olhar as cenas de `tv_scenes_3d.gd`.
+## xvfb-run -a -s "-screen 0 1400x1000x24" godot --audio-driver Dummy --path . --script res://tools/cenas_filme.gd -- --dir=/tmp/f --caso=ko_costas
+##   [--de=0 --ate=12 --cada=0.25] [--parte=0/3] [--w=640 --h=360] [--q=2] [--semente=5] [--fem] [--jeito=show] [--vitoria=8]
+##   [--cinturao] [--tv] [--div=M77] [--forward: abra com --rendering-method forward_plus]
+## Casos: ko_costas ko_cara ko_desaba ko_apaga ko_corpo ko_perna ko_em_pe ko_segue ko_saida fin decisao empate intervalo
+## `--parte=i/n` divide os quadros entre n processos: rode todos ao mesmo tempo na mesma pasta.
+
+var _next := 0
+
+
+func _arg(k: String, d: String) -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--%s=" % k):
+			return a.substr(k.length() + 3)
+	return d
+
+
+func _has(k: String) -> bool:
+	return ("--" + k) in OS.get_cmdline_user_args()
+
+
+static func _b(type: String, side: int, pos: String, data: Dictionary = {}) -> Dictionary:
+	var parts := pos.split(":")
+	var b := {"r": 1, "t": 12.3, "type": type, "side": side, "pos": parts[0], "g": parts[1] if parts.size() > 1 else "",
+		"top": int(parts[2]) if parts.size() > 2 else -1, "cage": false, "dist": 1}
+	b.merge(data, true)
+	return b
+
+
+static func beats(caso: String) -> Array:
+	var style := caso.trim_prefix("ko_")
+	match caso:
+		"fin":
+			return [_b("queda", 0, "chao:guarda:0", {"k": "dupla", "ok": true}), {"wait": 1.2},
+				_b("fin", 0, "chao:montada:0", {"sub": "armlock", "lock": true}),
+				_b("fim", 0, "chao:montada:0", {"m": "FIN", "sub": "armlock"})]
+		"decisao", "empate", "intervalo":
+			return [_b("golpe", 0, "solto", {"k": "jab", "z": "head", "hit": true, "dmg": 0.4}), _b("golpe", 1, "solto", {"k": "direto", "z": "head", "hit": true, "dmg": 0.5})]
+	var more := {}
+	if style == "segue":
+		style = "costas"
+		more = {"follow": 3, "shock": 1.2}
+	elif style == "saida":
+		style = "apaga"
+		more = {"walk": true, "shock": 2.0}
+	var k: String = {"costas": "direto", "cara": "gancho", "desaba": "uppercut", "apaga": "chute_alto", "corpo": "chute_corpo", "perna": "chute_baixo", "em_pe": "gancho"}.get(style, "direto")
+	var z := "body" if style == "corpo" else ("leg" if style == "perna" else "head")
+	return [_b("golpe", 0, "solto", {"k": "jab", "z": "head", "hit": true, "dmg": 0.4}),
+		_b("golpe", 0, "solto", {"k": k, "z": z, "hit": true, "dmg": 2.0, "dist": 2, "rock": [0.0, 0.8]}),
+		_b("fim", 0, "solto", {"m": "TKO" if style == "em_pe" else "KO", "ko": style}.merged(more))]
+
+
+func _initialize() -> void:
+	OS.low_processor_usage_mode = false
+	var W := int(_arg("w", "640"))
+	var H := int(_arg("h", "360"))
+	var dir := _arg("dir", "/tmp/cena")
+	var caso := _arg("caso", "ko_costas")
+	var from := float(_arg("de", "0"))
+	var to := float(_arg("ate", "12"))
+	var every := float(_arg("cada", "0.25"))
+	var part := _arg("parte", "0/1").split("/")
+	DirAccess.make_dir_recursive_absolute(dir)
+	AppSettings.fight_quality = int(_arg("q", "2"))
+	AppSettings.cinema = true
+	AppSettings.tv_full = false
+	seed(int(_arg("semente", "5")))
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	await process_frame
+	var w := GameWorld.new()
+	w.rng.seed = int(_arg("semente", "5"))
+	var fem := _has("fem")
+	var div := _arg("div", "F57" if fem else "M77")
+	var fa := FighterGenerator.make(w, div, 74.0, 0, false, "BRA")
+	var fb := FighterGenerator.make(w, div, 72.0, 0, false, "USA")
+	if _arg("vitoria", "") != "":
+		fa.look["victory"] = int(_arg("vitoria", "0"))
+	fa.record.merge({"w": 14, "l": 2, "d": 0, "ko_w": 8, "sub_w": 3, "dec_w": 3}, true)
+	var st := FightStage2D.new()
+	st.setup(w, fa, fb)
+	st.production = 2
+	st.bout_info = {"event": "CagePulse 1", "div": "Meio-médio", "slot": "Luta principal", "rounds": 3, "title": _has("cinturao")}
+	st.set_scorebug({"a": fa.last, "b": fb.last, "ta": "", "tb": "", "title": "", "rounds": 3})
+	st.size = Vector2(W, H)
+	st.time_scale = AppSettings.FIGHT_MOTION[0]
+	if _arg("jeito", "x") != "x":
+		for r: Rig2D in st.rigs:
+			r.manner["cele"] = _arg("jeito", "")
+	# Direto para a luta: a apresentação tem o seu próprio filme (`noite_filme.gd`).
+	st.intro = false
+	st.walkout = false
+	var host := Control.new()
+	root.add_child(host)
+	var view := FightView3D.new()
+	view.setup(st, st._org, st.logo)
+	view.size = Vector2(W, H)
+	host.add_child(view)
+	await process_frame
+	st.set_process(false)
+	view.set_process(false)
+	view._hud.visible = _has("tv")
+	RenderingServer.render_loop_enabled = false
+	var list := beats(caso)
+	st.add_beat(_b("round", -1, "solto"))
+	var clock := -1.0
+	var ended := false
+	var wait := 1.0
+	var dt := 1.0 / 60.0
+	var shots := 0
+	var guard := 0
+	while guard < 60 * 90:
+		guard += 1
+		st._process(dt)
+		view._process(dt)
+		if wait > 0.0:
+			wait -= dt
+		elif not list.is_empty() and st._act.is_empty() and st._queue.is_empty():
+			var b: Dictionary = list.pop_front()
+			if b.has("wait"):
+				wait = b.wait
+			else:
+				st.add_beat(b)
+		if not ended and list.is_empty() and st._act.is_empty() and st._queue.is_empty() and caso in ["decisao", "empate", "intervalo"]:
+			ended = true
+			if caso == "intervalo":
+				st.end_round() if st.has_method("end_round") else st.add_beat(_b("gongo", -1, "solto"))
+			else:
+				st.result_info = {"side": 0, "name": fa.last, "method": "DEC", "cards": [["Sal Prado", 29, 28], ["Ana Couto", 28, 29], ["Ivo Reis", 30, 27]]}
+				st.decision(0 if caso == "decisao" else -1)
+				st.announce(_has("cinturao"), "E O NOVO CAMPEÃO!" if _has("cinturao") else "")
+			clock = 0.0
+		elif not ended and st._ended:
+			ended = true
+			clock = 0.0
+			st.result_info = {"side": 0, "name": fa.last, "method": st._method, "round": 1, "secs": 73}
+			st.announce(_has("cinturao"), "E O NOVO CAMPEÃO!" if _has("cinturao") else "")
+		if _has("diario") and guard % 15 == 0 and clock >= 0.0:
+			print("%5.2f ato=%s %.2f cena=%s fita=%d/%s visivel=%s ann=%.2f replay=%d" % [clock, st._act.get("type", "-"), float(st._act.get("p", 0.0)), view._scene, st._hist.size(), st._replayed, st.is_visible_in_tree(), st._ann, st.replay.size()])
+		if clock < 0.0:
+			continue
+		if _has("diario"):
+			clock += dt
+			if clock > to:
+				break
+			continue
+		if clock >= from + _next * every - 0.0001:
+			if _next % int(part[1]) == int(part[0]):
+				RenderingServer.render_loop_enabled = true
+				await process_frame
+				await RenderingServer.frame_post_draw
+				await RenderingServer.frame_post_draw
+				view._vp.get_texture().get_image().save_png("%s/%04d_%05.2f_%s.png" % [dir, _next, clock, view._scene]) if not _has("tv") \
+					else root.get_texture().get_image().get_region(Rect2i(0, 0, W, H)).save_png("%s/%04d_%05.2f_%s.png" % [dir, _next, clock, view._scene])
+				RenderingServer.render_loop_enabled = false
+				shots += 1
+			_next += 1
+			if from + _next * every > to:
+				break
+		clock += dt
+	print("quadros ", shots)
+	quit()

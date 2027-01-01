@@ -1258,6 +1258,7 @@ const WRIST_CURL := 0.95
 const Clinch := preload("res://scripts/ui/fight2d/clinch_3d.gd")
 const Kick := preload("res://scripts/ui/fight2d/kick_layer_3d.gd")
 const VictoryCast := preload("res://scripts/ui/fight2d/victory_cast_3d.gd")
+const TvScenes := preload("res://scripts/ui/fight2d/tv_scenes_3d.gd")
 const Steady := preload("res://scripts/ui/fight2d/steady_3d.gd")
 var _inertia := HitInertia.new()
 ## Quanto do tranco do tronco (`HitInertia.trunk.z`) vira inclinação do corpo inteiro em torno do quadril.
@@ -3139,6 +3140,7 @@ func _stage_cast() -> void:
 	if (paired or mounted) and apart and not staged:
 		_part_bodies(mounted)
 	VictoryCast.play(self)
+	_tv.stage()
 	_frame_supports()
 	_contact_light(paired)
 	if not live:
@@ -3246,8 +3248,11 @@ func _stage_cast() -> void:
 		brain._pose_doctor()
 		_scene = "medico"
 		_subjects = [_figs[brain._medical_side], _guest(brain.doctor, -0.6)]
+	_tv.cast()
 
 
+## Cenas com gente gravada: comemoração, córner, cerimônia.
+var _tv := TvScenes.new(self)
 ## Desligado só pelas provas que comparam o antes e o depois.
 var apart := true
 var _landed := 0.0
@@ -4084,6 +4089,9 @@ func _direct(delta: float) -> void:
 		_opening = 0.0 if AppSettings.reduce_motion or brain.direct_side() >= 0 else 1.0
 	_last_scene = _scene
 	_snap = false
+	if _scene == "cena":
+		_tv.lens(delta, cut)
+		return
 	if _scene == "assinatura":
 		_shot_age = 0. if cut else _shot_age+delta
 		_live_distance = 0.
