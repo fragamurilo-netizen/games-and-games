@@ -8,7 +8,6 @@ const Placa := preload("res://scripts/ui/fight2d/tv_card_3d.gd")
 
 const TIRED := [0.10, 0.42, 0.0, 0.35, 0.25, 0.0]
 const HURTS := [0.55, 0.20, 0.30, 0.65, 0.50, 0.0]
-const URGE := [0.0, 0.30, 0.10, 0.45, 0.10, 0.0]
 const CAREFUL := [0.05, 0.05, 0.0, 0.40, 0.30, 0.0]
 ## Segundos do exame: a lanterna, o dedo, o veredito.
 const LAMP := 2.3

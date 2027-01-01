@@ -96,9 +96,12 @@ func _ceremony(dir: String, st: FightStage2D, view: FightView3D, from: float, to
 	var n := a
 	while n < b:
 		st._process(dt)
-		view._process(dt)
+		# A vista só precisa do último segundo antes do trecho: o resto é contagem do palco.
+		if clock >= from + a * every - 1.0:
+			view._process(dt)
 		if _has("diario") and roundi(clock * 60.0) % 15 == 0:
-			print("%5.2f loc=%.2f p=%.3f cena=%s on=%s %s" % [clock, st._loc_t, st._intro_p(), view._scene, view._tv.on, _caption(st)])
+			print("%5.2f loc=%.2f p=%.3f cena=%s on=%s plano=%s clima=%s luva=%d/%d %s" % [clock, st._loc_t, st._intro_p(), view._scene, view._tv.on,
+				view._tv.opening._shot, view._tv.opening._stare, st._greet.mode, st._greet.rusher, _caption(st)])
 		if clock >= from + n * every - 0.0001:
 			if not _has("diario"):
 				await _keep(dir, view, n, clock, "%s_p%.2f" % [view._scene, st._intro_p()])
@@ -184,6 +187,11 @@ func _initialize() -> void:
 	if caso == "canto":
 		await _ring_corner(dir, Vector2(W, H), w, fa, fb, from, to, every)
 		return
+	if _arg("rito", "") != "":
+		fa.look["ritual"] = _arg("rito", "").get_slice(",", 0)
+		fb.look["ritual"] = _arg("rito", "").get_slice(",", 1)
+	if _has("cinturao") and caso == "cerimonia":
+		w.champions[div] = fa.id
 	if _arg("ent", "") != "":
 		fa.look["entrance"] = _arg("ent", "").get_slice(",", 0)
 		fb.look["entrance"] = _arg("ent", "").get_slice(",", 1)
@@ -193,9 +201,10 @@ func _initialize() -> void:
 	else:
 		st.setup(w, fa, fb)
 	st.production = 2
-	st.bout_info = {"event": "CagePulse 1", "div": "Meio-médio", "slot": "Luta principal", "rounds": 3, "title": _has("cinturao")}
+	st.bout_info = {"event": "CagePulse 1", "div": "Meio-médio", "slot": _arg("vaga", "Luta principal"), "rounds": 3, "title": _has("cinturao")}
 	st.set_scorebug({"a": fa.last, "b": fb.last, "ta": "", "tb": "", "title": "", "rounds": 3})
 	st.size = Vector2(W, H)
+	st.heated = _has("rixa")
 	st.time_scale = AppSettings.FIGHT_MOTION[0]
 	if _arg("jeito", "x") != "x":
 		for r: Rig2D in st.rigs:

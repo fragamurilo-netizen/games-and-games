@@ -2911,7 +2911,7 @@ const MEET := [FightStage2D.MEET_FROM, FightStage2D.MEET_TO]
 ## pisa, e espera parado diante do outro. Vazio quando a pose é a do palco: na revista, no ritual e da luva em diante.
 func _present(i: int) -> Dictionary:
 	var p := brain._intro_p()
-	if p < 0.0 or p > 0.70 or brain._loc_on() or brain._walk_on() or AppSettings.reduce_motion or not Cena3D.ready():
+	if p < 0.0 or p > 0.70 or brain._loc_on() and not brain.tv_opens() or brain._walk_on() or AppSettings.reduce_motion or not Cena3D.ready():
 		return {}
 	var r: Rig2D = _figs[i].rig
 	var u := float(r.joints(0.0, 0.0, 1.0).U)
@@ -2925,6 +2925,9 @@ func _present(i: int) -> Dictionary:
 	var solemn: bool = String((brain._info[i] as Dictionary).get("ritual", "")) in SOLEMN
 	# Quanto a pose é a do palco agora.
 	var drawn := smoothstep(0.14, 0.24, ep) * (1.0 - (smoothstep(0.93, 1.0, ep) if solemn else smoothstep(0.50, 0.62, ep)))
+	if brain.tv_opens():
+		# Com os cortes de TV a revista já foi na entrada e o gesto do canto é de `tv_intro_3d.gd`.
+		drawn = 0.0
 	if p < MEET[0]:
 		if drawn >= 1.0:
 			return {}
@@ -3093,7 +3096,7 @@ func _stage_cast() -> void:
 	for slot in _figs.size():
 		var i := 1-slot if first == 1 else slot
 		var fig: Dictionary = _figs[i]
-		fig.root.visible = not brain._loc_on()
+		fig.root.visible = not brain._loc_on() or brain.tv_opens()
 		var show := _present(i) if live else {}
 		fig.staged = not show.is_empty()
 		staged = staged or fig.staged
@@ -3403,13 +3406,13 @@ func _seat(i: int) -> void:
 	_seats[i].visible = true
 
 
-func _round_sign(fig: Dictionary) -> void:
+func _round_sign(fig: Dictionary, n := 0) -> void:
 	if _board == null:
 		_board = CeremonyProps.new()
 		_vp.add_child(_board)
 		_board.prepare(_org)
 	_board.visible = true
-	_board.hold(fig, brain._girl_n, brain.round_total())
+	_board.hold(fig, n if n > 0 else brain._girl_n, brain.round_total())
 
 
 # --- Direção de TV ---------------------------------------------------------------------------

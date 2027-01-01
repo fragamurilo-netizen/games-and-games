@@ -512,7 +512,9 @@ static func _intro(stage: FightStage2D, ci: CanvasItem, w: float, h: float, lift
 		var a0 := 0.02 if FightStage2D._slot(i) == 0 else 0.24
 		lower(ci, w, h, _window(p, a0, a0 + 0.17, 0.02), corner(i), String((stage._info[i] as Dictionary).name).to_upper(), person(stage, i), i == 1, lift, _rank(stage, i))
 	if not stage.boxing:
-		lower(ci, w, h, _window(p, 0.72, 0.84, 0.02), GOLD, stage.program.referee.to_upper(), I18n.t("Árbitro"), false, lift)
+		# O nome dele entra quando ele está sozinho no quadro; sem esse plano, na encarada.
+		var at := Vector2(0.445, 0.496) if stage.tv_opens() and bool(stage._act.full) else Vector2(0.72, 0.84)
+		lower(ci, w, h, _window(p, at.x, at.y, 0.008 if stage.tv_opens() else 0.02), GOLD, stage.program.referee.to_upper(), I18n.t("Árbitro"), false, lift)
 
 
 static func _corner(stage: FightStage2D, ci: CanvasItem, w: float, h: float, lift: float) -> void:
@@ -566,7 +568,8 @@ static func _over(stage: FightStage2D, ci: CanvasItem, w: float, h: float, lift:
 
 ## Locutor sem gravação, técnico no córner e entrevista. Avisos de lance e a caminhada ficam com a narração.
 static func _speech(stage: FightStage2D, ci: CanvasItem, w: float, h: float, lift: float) -> void:
-	if stage._caption_t <= 0.0 or stage._walk_on():
+	# Caminhada e apresentação: quem fala é a voz, e o nome já está na placa.
+	if stage._caption_t <= 0.0 or stage._walk_on() or stage.tv_opens() and AppSettings.booth != 2:
 		return
 	var said := speech(stage._caption)
 	var k := clampf(stage._caption_t * 3.0, 0.0, 1.0) * (1.0 if AppSettings.reduce_motion else smoothstep(0.0, 0.14, stage._cap_age))

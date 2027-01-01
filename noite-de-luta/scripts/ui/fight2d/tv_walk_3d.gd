@@ -32,11 +32,6 @@ const LAPS := {
 	"escuta": ["chega_correndo", 0.3, "festa_plateia", 0.0], "saudacao": ["chega_trote", 0.1, "aceno", 0.3],
 	"bandeira": ["chega_correndo", 0.3, "festa_bracos", 4.6], "equipe": ["chega_trote", 0.1, "aceno", 0.3],
 }
-## Rostos: [olho fechado, boca aberta, dente, testa, olho apertado, sorriso].
-const FOCUS := [0.06, 0.04, 0.10, 0.42, 0.28, 0.0]
-const GLAD := [0.10, 0.30, 0.0, 0.05, 0.25, 0.75]
-const URGE := [0.0, 0.30, 0.10, 0.45, 0.10, 0.0]
-const WORK := [0.05, 0.05, 0.0, 0.40, 0.30, 0.0]
 
 var _who := -1
 var _data := {}
@@ -272,14 +267,6 @@ func _ready(fig: Dictionary) -> Dictionary:
 	return fig
 
 
-## A pose que o corpo acabou de receber, no mundo.
-func _seen(fig: Dictionary) -> Look:
-	var p := Steady.points(fig)
-	var c := P.chest_of(p)
-	var face: Vector3 = fig.get("frame_face", c.x)
-	return Look.new(p, face, c.y, Vector2(0.4, 0.4))
-
-
 func _put_on(fig: Dictionary, look: Look) -> void:
 	var was := floor_y
 	floor_y = 0.0
@@ -287,22 +274,6 @@ func _put_on(fig: Dictionary, look: Look) -> void:
 	floor_y = was
 	if fig.has("pool"):
 		fig.pool.visible = false
-
-
-func _mood(base: Array, open := -1.0, blink := 0.0) -> PackedFloat32Array:
-	var m := PackedFloat32Array(base)
-	if open >= 0.0:
-		m[1] = open
-	m[0] = maxf(m[0], blink)
-	return m
-
-
-func _blink(seed_t: float) -> float:
-	return 1.0 if fmod(clock + seed_t, 3.1) < 0.13 else 0.0
-
-
-func _talk(seed_t := 0.0) -> float:
-	return 0.10 + 0.50 * absf(sin(clock * 8.1 + seed_t)) * (0.55 + 0.45 * sin(clock * 2.3 + seed_t))
 
 
 # --- Cenas ----------------------------------------------------------------------------------
@@ -328,25 +299,19 @@ func _play_face(hero: Dictionary) -> void:
 	look.eyes = Vector3(1.0, -0.42 * low + 0.02, 0.10 * _side * low).normalized()
 	look.crown = (Vector3.UP + Vector3.RIGHT * 0.42 * low).normalized()
 	look.p[P.HEAD] = look.p[P.NECK] + (look.p[P.HEAD] - look.p[P.NECK]).length() * (Vector3.UP + Vector3.RIGHT * (0.12 + 0.22 * low)).normalized()
-	look.mood = _mood(FOCUS, 0.04, 1.0 - awake)
+	look.mood = face_of(FOCUS, 0.04, 1.0 - awake)
 	wear(hero, look)
 	var coach := _mate("coach")
 	if not coach.is_empty():
 		_hands_on(coach, look, r, at + Vector3(-2.35, 0, -0.62 * _side) * u, 1.9)
 	var aide := _mate("aide")
 	if not aide.is_empty():
-		wear(aide, _stand(aide, at + Vector3(-5.6, 0, 2.3 * _side) * u, at, "fala_outro", 1.0))
-	_rig(_head(hero), 0.55 * _side, 5.2, 6.4, 2.2)
+		wear(aide, stand(aide, at + Vector3(-5.6, 0, 2.3 * _side) * u, at, "fala_outro", 1.0))
+	_rig(head_of(hero), 0.55 * _side, 5.2, 6.4, 2.2)
 	_house(0.0)
 
 
 ## Alguém de pé olhando para `to`.
-func _stand(fig: Dictionary, at: Vector3, to: Vector3, clip: String, phase: float, hands := 0.2) -> Look:
-	var look := idle(fig, at, rad_to_deg(Actor.yaw_of((to - at) * FLAT)), clip, clock + phase * 3.0, 0.7, hands, false)
-	look.mood = _mood([0.0, 0.05, 0.0, 0.15, 0.1, 0.0], -1.0, _blink(phase))
-	return look
-
-
 ## Atrás do atleta, com as duas mãos no trapézio dele, falando no ouvido.
 func _hands_on(fig: Dictionary, star: Look, sr: Rig2D, at: Vector3, near: float) -> void:
 	var r: Rig2D = fig.rig
@@ -360,7 +325,7 @@ func _hands_on(fig: Dictionary, star: Look, sr: Rig2D, at: Vector3, near: float)
 		Actor.reach(look.p, r, s, hold, c.z * z * 0.7 - Vector3.UP)
 	look.palms = Vector2(0.55, 0.55)
 	watch(look, star.p[P.HEAD], 0.8)
-	look.mood = _mood(URGE, _talk())
+	look.mood = face_of(URGE, chatter())
 	wear(fig, look)
 
 
@@ -373,11 +338,11 @@ func _play_street(hero: Dictionary) -> void:
 		v._walk_pose(fig, g, clock, "equipe")
 		if g.get("role", "") == "coach":
 			coach = fig
-	var star := _seen(hero)
+	var star := seen(hero)
 	var head := star.p[P.HEAD]
 	if not coach.is_empty() and _now in ["bastidor", "frente"]:
 		# A mão do técnico nas costas dele, e a boca perto do ouvido.
-		var look := _seen(coach)
+		var look := seen(coach)
 		var s := 1 if _side < 0.0 else 0
 		var w := 1.0 if _now == "bastidor" else 0.0
 		if w > 0.0:
@@ -386,7 +351,7 @@ func _play_street(hero: Dictionary) -> void:
 			Actor.reach(look.p, coach.rig, s, look.p[P.WR + s].lerp(hold, w), Vector3(0, -0.8, 0.5 * (1.0 if s == 0 else -1.0)))
 			watch(look, head, 0.6)
 			look.palms = Vector2(0.8, 0.35) if s == 0 else Vector2(0.35, 0.8)
-			look.mood = _mood(URGE, _talk())
+			look.mood = face_of(URGE, chatter())
 			_put_on(coach, look)
 	if _now == "frente":
 		_slap(hero, star)
@@ -425,7 +390,7 @@ func _devout(hero: Dictionary, star: Look) -> void:
 	var low := (c.x - Vector3.UP * lerpf(0.42, -0.55, up)).normalized()
 	star.eyes = turn(star.eyes, low, 0.9)
 	star.crown = turn(star.crown, (Vector3.UP + c.x * lerpf(0.4, -0.5, up)).normalized(), 0.9)
-	star.mood = _mood(FOCUS, 0.05 + 0.10 * absf(sin(clock * 6.0)), 0.75 * (1.0 - up))
+	star.mood = face_of(FOCUS, 0.05 + 0.10 * absf(sin(clock * 6.0)), 0.75 * (1.0 - up))
 	_put_on(hero, star)
 
 
@@ -444,7 +409,7 @@ func _slap(hero: Dictionary, star: Look) -> void:
 	Actor.reach(star.p, r, s, star.p[P.WR + s].lerp(goal, w), Vector3(-0.3, -1.0, z * 0.3))
 	star.palms = Vector2(0.95, 0.35) if s == 0 else Vector2(0.35, 0.95)
 	watch(star, goal + Vector3.RIGHT * 3.0, 0.55 * w)
-	star.mood = _mood(GLAD)
+	star.mood = face_of(GLAD)
 	_put_on(hero, star)
 
 
@@ -459,7 +424,7 @@ func _play_hug(hero: Dictionary) -> void:
 	var ahead := Vector3(0, 0, _side)
 	var r: Rig2D = hero.rig
 	if mate.is_empty():
-		wear(hero, _stand(hero, mid, mid + Vector3.RIGHT, "fala_calma", 0.0))
+		wear(hero, stand(hero, mid, mid + Vector3.RIGHT, "fala_calma", 0.0))
 	else:
 		var looks := _hug(hero, mate, mid, ahead, _t)
 		var w := smoothstep(1.25, 1.75, _t)
@@ -467,16 +432,16 @@ func _play_hug(hero: Dictionary) -> void:
 			var near := _face_to_face(hero, mate, mid, ahead)
 			for i in 2:
 				looks[i] = mix(looks[i], near[i], w)
-		(looks[0] as Look).mood = _mood(FOCUS, 0.05, maxf(_blink(0.4), 1.0 - smoothstep(1.05, 1.35, _t)))
-		(looks[1] as Look).mood = _mood(URGE, _talk())
+		(looks[0] as Look).mood = face_of(FOCUS, 0.05, maxf(wink(0.4), 1.0 - smoothstep(1.05, 1.35, _t)))
+		(looks[1] as Look).mood = face_of(URGE, chatter())
 		wear(hero, looks[0])
 		wear(mate, looks[1])
 	var aide := _mate("aide")
 	if not aide.is_empty() and aide != mate:
-		wear(aide, _stand(aide, mid + Vector3(-4.4, 0, 2.6 * _side), mid, "fala_solta", 1.0, 0.5))
+		wear(aide, stand(aide, mid + Vector3(-4.4, 0, 2.6 * _side), mid, "fala_solta", 1.0, 0.5))
 	var guard := _mate("security")
 	if not guard.is_empty():
-		wear(guard, _stand(guard, mid + Vector3(-5.6, 0, -4.0 * _side), mid + Vector3(-9.0, 0, -14.0 * _side), "fala_calma", 2.0))
+		wear(guard, stand(guard, mid + Vector3(-5.6, 0, -4.0 * _side), mid + Vector3(-9.0, 0, -14.0 * _side), "fala_calma", 2.0))
 	_rig(mid + Vector3.UP * (floor_y + 6.6 * r.height_k), 0.5 * _side, 7.0, 6.4, 3.4)
 	_house(0.16)
 
@@ -550,7 +515,7 @@ func _play_cutman(hero: Dictionary) -> void:
 	look.eyes = Vector3(1.0, 0.10, 0.0).normalized()
 	look.crown = (Vector3.UP - Vector3.RIGHT * 0.10).normalized()
 	look.palms = Vector2(0.3, 0.3)
-	look.mood = _mood(FOCUS, 0.03, maxf(_blink(0.0), 0.35))
+	look.mood = face_of(FOCUS, 0.03, maxf(wink(0.0), 0.35))
 	wear(hero, look)
 	var cuts: Rig2D = v._tv.cutman(_who)
 	if cuts != null:
@@ -576,11 +541,11 @@ func _play_cutman(hero: Dictionary) -> void:
 		Actor.reach(who.p, cuts, o, nape, -c.z * z * 0.8 - Vector3.UP * 0.6)
 		who.palms = Vector2(0.55, 0.7) if s == 0 else Vector2(0.7, 0.55)
 		watch(who, point, 1.0)
-		who.mood = _mood(WORK, -1.0, _blink(1.3))
+		who.mood = face_of(WORK, -1.0, wink(1.3))
 		wear(fig, who)
 		v._subjects.append(fig)
 	_crowd_around(mid)
-	_rig(_head(hero), -0.50 * _side, 7.4, 6.2, 3.2)
+	_rig(head_of(hero), -0.50 * _side, 7.4, 6.2, 3.2)
 	_house(0.16)
 
 
@@ -588,12 +553,12 @@ func _play_cutman(hero: Dictionary) -> void:
 func _crowd_around(mid: Vector3) -> void:
 	var coach := _mate("coach")
 	if not coach.is_empty():
-		var look := _stand(coach, mid + Vector3(-3.0, 0, -2.3 * _side), mid, "fala_outro", 0.4, 0.55)
-		look.mood = _mood(URGE, _talk(1.0))
+		var look := stand(coach, mid + Vector3(-3.0, 0, -2.3 * _side), mid, "fala_outro", 0.4, 0.55)
+		look.mood = face_of(URGE, chatter(1.0))
 		wear(coach, look)
 	var aide := _mate("aide")
 	if not aide.is_empty():
-		wear(aide, _stand(aide, mid + Vector3(-4.6, 0, 1.5 * _side), mid, "fala_solta", 1.0, 0.3))
+		wear(aide, stand(aide, mid + Vector3(-4.6, 0, 1.5 * _side), mid, "fala_solta", 1.0, 0.3))
 
 
 ## Braços à frente: o fiscal aperta as luvas, vira os punhos e libera com um tapa no ombro.
@@ -632,14 +597,14 @@ func _play_gloves(hero: Dictionary) -> void:
 	who.palms = Vector2(0.45, 0.45)
 	var hands := (look.p[P.WR] + look.p[P.WR + 1]) * 0.5
 	watch(who, hands.lerp(look.p[P.HEAD], done), 1.0)
-	who.mood = _mood(WORK, 0.35 * done * absf(sin(_t * 9.0)), _blink(0.7))
+	who.mood = face_of(WORK, 0.35 * done * absf(sin(_t * 9.0)), wink(0.7))
 	watch(look, who.p[P.HEAD].lerp(mid + Vector3(30.0, 9.0, 0), done), 0.7)
-	look.mood = _mood(FOCUS, 0.04, _blink(2.0))
+	look.mood = face_of(FOCUS, 0.04, wink(2.0))
 	wear(hero, look)
 	wear(fig, who)
 	v._subjects.append(fig)
 	_crowd_around(mid)
-	_rig(_head(hero), 0.75 * _side, 7.2, 6.0, 3.6)
+	_rig(head_of(hero), 0.75 * _side, 7.2, 6.0, 3.6)
 	_house(0.18)
 
 
@@ -651,14 +616,14 @@ func _rival_waits() -> bool:
 func _play_away(hero: Dictionary) -> void:
 	if not _rival_waits():
 		_climb()
-		_rig(_head(hero), 0.5 * _side, 9.0, 5.0, 4.0)
+		_rig(head_of(hero), 0.5 * _side, 9.0, 5.0, 4.0)
 		_house(0.62)
 		return
 	hero.root.visible = false
 	var other: Dictionary = v._figs[1 - _who]
 	_corner_warm(other, 1 - _who, _t + 1.3, 0.35 * _side)
 	v._subjects = [other]
-	_rig(_head(other), Actor.yaw_of(v._tv.corner.corner(1 - _who).ahead) + 0.5 * _side, 5.5, 5.5, 3.2)
+	_rig(head_of(other), Actor.yaw_of(v._tv.corner.corner(1 - _who).ahead) + 0.5 * _side, 5.5, 5.5, 3.2)
 	_house(0.72)
 
 
@@ -674,7 +639,7 @@ func _corner_warm(fig: Dictionary, i: int, t: float, turn_by := 0.0) -> Look:
 	var list: Array[Take] = [k]
 	var look := pose(r, fig.body, list, fmod(t, maxf(0.5, k.span)))
 	look.palms = Vector2(0.12, 0.12)
-	look.mood = _mood(FOCUS, 0.16 + 0.12 * sin(t * 5.0), _blink(i * 1.1))
+	look.mood = face_of(FOCUS, 0.16 + 0.12 * sin(t * 5.0), wink(i * 1.1))
 	wear(fig, look)
 	return look
 
@@ -689,7 +654,7 @@ func _play_stairs(hero: Dictionary) -> void:
 	_climb()
 	if not v.brain.ring:
 		v._entry.gap(1.0)
-	_rig(_head(hero), 0.55 * _side, 7.5, 7.0, 3.6)
+	_rig(head_of(hero), 0.55 * _side, 7.5, 7.0, 3.6)
 	_house(lerpf(0.42, 0.78, smoothstep(0.0, 3.4, _t)))
 
 
@@ -735,42 +700,19 @@ func _play_lap(hero: Dictionary) -> void:
 	var t := clock - starts("volta")
 	var look: Look
 	if _now == "gesto" and String((LAPS.get(String(_data.ent), LAPS.equipe) as Array)[2]) == "reza":
-		look = _pray(hero)
+		look = pray(r, hero.body, Vector3(-3.2, 0, 2.4 * _side), 0.25 * _side, _t)
 	elif _lap.is_empty():
-		look = _stand(hero, Vector3(-4, 0, 0), Vector3.ZERO, "fala_calma", 0.0)
+		look = stand(hero, Vector3(-4, 0, 0), Vector3.ZERO, "fala_calma", 0.0)
 	else:
 		look = pose(r, hero.body, _lap, t)
 		var glad := String(_data.ent) in ["festa", "saudacao", "escuta", "bandeira", "equipe"]
 		var clip := _lap[index(_lap, t)].clip
 		look.palms = Vector2(0.7, 0.7) if clip in ["aceno", "festa_plateia", "festa_danca"] else Vector2(0.15, 0.15)
-		look.mood = _mood(GLAD if glad else FOCUS, 0.25 + 0.2 * sin(t * 4.0) if _now == "gesto" else 0.12, _blink(0.5))
+		look.mood = face_of(GLAD if glad else FOCUS, 0.25 + 0.2 * sin(t * 4.0) if _now == "gesto" else 0.12, wink(0.5))
 	wear(hero, look)
 	var front := Actor.yaw_of(P.chest_of(look.p).x * FLAT)
-	_rig(_head(hero), front + 0.55 * _side, 5.0, 6.0, 3.2)
+	_rig(head_of(hero), front + 0.55 * _side, 5.0, 6.0, 3.2)
 	_house(0.80)
-
-
-## Um joelho na lona, a testa nas mãos juntas; depois os olhos e o dedo para cima.
-func _pray(hero: Dictionary) -> Look:
-	var r: Rig2D = hero.rig
-	var u := r.height_k
-	var look := knelt(r, hero.body, Vector3(-3.2, 0, 2.4 * _side), 0.25 * _side, _t, 0.26 * (1.0 - smoothstep(1.7, 2.2, _t)))
-	var c := P.chest_of(look.p)
-	var up := smoothstep(1.75, 2.25, _t)
-	var joined := look.p[P.NECK] + (c.x * 0.92 + c.y * 0.18) * u
-	for s in 2:
-		var z := 1.0 if s == 0 else -1.0
-		var goal := joined + c.z * z * 0.10 * u
-		if s == 0:
-			goal = goal.lerp(look.p[P.SH] + (Vector3.UP * 2.6 + c.x * 0.5) * u, up)
-		else:
-			goal = goal.lerp(look.p[P.NECK] + (c.x * 0.55 - c.y * 0.75) * u, up)
-		Actor.reach(look.p, r, s, goal, c.z * z * 0.9 - Vector3.UP * 0.6)
-	look.eyes = turn((c.x - Vector3.UP * 0.55).normalized(), (c.x + Vector3.UP * 0.95).normalized(), up)
-	look.crown = (Vector3.UP + c.x * lerpf(0.5, -0.8, up)).normalized()
-	look.palms = Vector2(0.35, 0.5)
-	look.mood = _mood(FOCUS, 0.05, 1.0 - up)
-	return look
 
 
 ## Quem já está lá dentro: o árbitro de mãos à frente perto da grade e o rival no canto dele.
@@ -778,7 +720,7 @@ func _inside() -> void:
 	if not v._ref_fig.is_empty():
 		_ready(v._ref_fig)
 		var at := _ref_spot()
-		wear(v._ref_fig, _stand(v._ref_fig, at, v._figs[_who].frame_hip if (v._figs[_who] as Dictionary).has("frame_hip") else Vector3.ZERO, "fala_calma", 1.5))
+		wear(v._ref_fig, stand(v._ref_fig, at, v._figs[_who].frame_hip if (v._figs[_who] as Dictionary).has("frame_hip") else Vector3.ZERO, "fala_calma", 1.5))
 	if _rival_waits():
 		_corner_warm(v._figs[1 - _who], 1 - _who, clock * 0.9)
 
@@ -799,24 +741,19 @@ func _play_post(hero: Dictionary) -> void:
 		var r: Rig2D = fig.rig
 		var flank := (1.0 if i == 0 else -1.0) * _side
 		var at := rim - ahead * 1.25 * r.height_k + right * flank * (1.75 if i == 0 else 2.5) * r.height_k
-		var look := _stand(fig, at, c.seat, "fala_solta" if i == 0 else "fala_outro", i * 1.7, 0.5)
+		var look := stand(fig, at, c.seat, "fala_solta" if i == 0 else "fala_outro", i * 1.7, 0.5)
 		# Uma mão na grade (ou na corda), a outra falando.
 		var s := 0 if flank < 0.0 else 1
 		var z := 1.0 if s == 0 else -1.0
 		Actor.reach(look.p, r, s, at + ahead * 0.98 * r.height_k + right * flank * -0.2 + Vector3.UP * 5.9 * r.height_k, P.chest_of(look.p).z * z - Vector3.UP * 0.6)
-		watch(look, _head(hero), 0.9)
-		look.mood = _mood(URGE, _talk(i * 2.0))
+		watch(look, head_of(hero), 0.9)
+		look.mood = face_of(URGE, chatter(i * 2.0))
 		wear(fig, look)
-	_rig(_head(hero), float(c.yaw) + 0.5 * _side, 5.0, 6.2, 3.2)
+	_rig(head_of(hero), float(c.yaw) + 0.5 * _side, 5.0, 6.2, 3.2)
 	_house(0.80)
 
 
 # --- Luz ------------------------------------------------------------------------------------
-
-func _head(fig: Dictionary) -> Vector3:
-	var p := Steady.points(fig)
-	return p[P.HEAD] if p.size() == P.COUNT else Vector3.ZERO
-
 
 ## Três luzes em volta de quem está em cena: a principal de `yaw` (de onde a câmera olha, um pouco para o lado), o recorte
 ## por trás e o preenchimento fraco do lado oposto. São as luzes do corredor, levadas para onde a cena está.
@@ -899,14 +836,14 @@ func lens(dt: float, cut: bool) -> void:
 			var half := 1.9 if not narrow else 1.45
 			var list := PackedVector3Array([head + Vector3.UP * 0.7 * u, q + Vector3.UP * 4.3 * u, q + Vector3(0, 5.6, half) * u, q + Vector3(0, 5.6, -half) * u])
 			var aim := q + Vector3.UP * 5.85 * u
-			_frame(list, aim, eye(_yaw, 0.02), 0.15 * u, 23.0, 11.6)
+			frame_in(list, aim, eye(_yaw, 0.02), 0.15 * u, 23.0, 11.6)
 			shoot(list, aim, eye(_yaw, 0.02), 0.15 * u, 4.0, dt, cut, 7.5)
 		"cutman":
 			_yaw = (-0.26 + 0.05 * _t) * _side
 			var far := 2.35 if not narrow else 1.5
 			var list := PackedVector3Array([head + Vector3.UP * 0.70 * u, _top(1, head) + Vector3.UP * 0.5 * u, p[P.NECK] - Vector3.UP * 0.55 * u, head + Vector3(0.6, 0, far * _side) * u, head - Vector3(0, 0, 0.9 * _side) * u])
 			var aim := head + Vector3(0, -0.10, (far - 0.9) * 0.5 * _side) * u
-			_frame(list, aim, eye(_yaw, -0.02), 0.1 * u, 21.0, 11.4)
+			frame_in(list, aim, eye(_yaw, -0.02), 0.1 * u, 21.0, 11.4)
 			shoot(list, aim, eye(_yaw, -0.02), 0.1 * u, 5.0, dt, cut, 7.0)
 		"luvas":
 			# De lado, com os dois de perfil e as luvas no meio do quadro. Perto, porque logo atrás começa a fila do público.
@@ -915,7 +852,7 @@ func lens(dt: float, cut: bool) -> void:
 			var left := 2.4 if not narrow else 2.0
 			var list := PackedVector3Array([Vector3(head.x, top, head.z), mid + Vector3.UP * 3.9 * u, mid + Vector3(1.7 + left * 0.85, 5.4, 0) * u, mid + Vector3(1.7 - left, 5.4, 0) * u])
 			var aim := Vector3(mid.x + 1.7 * u, (top + base + 3.9 * u) * 0.5, mid.z)
-			_frame(list, aim, eye(_yaw, 0.01), 0.1 * u, 37.0, 8.6)
+			frame_in(list, aim, eye(_yaw, 0.01), 0.1 * u, 37.0, 8.6)
 			shoot(list, aim, eye(_yaw, 0.01), 0.1 * u, 4.0, dt, cut, 6.4)
 		"fora":
 			if _rival_waits():
@@ -961,19 +898,9 @@ func lens(dt: float, cut: bool) -> void:
 			shoot(list, mid + Vector3.UP * 5.4 * u, eye(_yaw, 0.02), 0.7 * u, 4.6, dt, cut, 10.0)
 
 
-## Lente `fov`, mas a câmera não passa de `most` de distância: na tela em pé quem abre é a lente, e não o recuo para dentro
-## da escada ou da plateia.
-func _frame(list: PackedVector3Array, look: Vector3, from: Vector3, margin: float, fov: float, most: float) -> void:
-	v._cam.fov = fov
-	for i in 20:
-		if fit(list, look, from, margin) <= most or v._cam.fov > 84.0:
-			return
-		v._cam.fov *= 1.06
-
-
 ## A cabeça de outra pessoa do plano, para a lente não cortar quem é mais alto.
 func _top(i: int, other: Vector3) -> Vector3:
-	return _head(v._subjects[i]) if v._subjects.size() > i else other
+	return head_of(v._subjects[i]) if v._subjects.size() > i else other
 
 
 ## De dentro da jaula, pelo portão aberto: ele aparece embaixo, sobe de frente para a lente e a câmera recua até ele pisar

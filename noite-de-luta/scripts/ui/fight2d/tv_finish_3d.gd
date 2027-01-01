@@ -64,11 +64,6 @@ var _chase := 0.0
 var _name := ""
 var _climbs := false
 
-## Rostos da festa: [olho fechado, boca aberta, dente, testa, olho apertado, sorriso].
-const ROAR := [0.25, 0.95, 0.15, 0.55, 0.45, 0.25]
-const LAUGH := [0.30, 0.55, 0.0, 0.0, 0.35, 0.95]
-const MOVED := [0.96, 0.10, 0.0, 0.30, 0.55, 0.45]
-const COLD := [0.10, 0.0, 0.30, 0.45, 0.35, 0.0]
 
 
 ## Depois do resultado lido: a festa de quem ganhou nos cartões, ou a que o jogador pediu para rever.

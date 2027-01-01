@@ -10,6 +10,7 @@ const After := preload("res://scripts/ui/fight2d/tv_after_3d.gd")
 const Talk := preload("res://scripts/ui/fight2d/tv_talk_3d.gd")
 const Bench := preload("res://scripts/ui/fight2d/tv_corner_3d.gd")
 const Way := preload("res://scripts/ui/fight2d/tv_walk_3d.gd")
+const Opening := preload("res://scripts/ui/fight2d/tv_intro_3d.gd")
 
 var v: FightView3D
 ## A cena no ar ("" = nenhuma).
@@ -19,6 +20,7 @@ var after: After
 var talk: Talk
 var corner: Bench
 var walk: Way
+var opening: Opening
 var _extras := [null, null]
 var _cuts: Rig2D
 
@@ -30,6 +32,7 @@ func _init(view: FightView3D) -> void:
 	talk = Talk.new(view)
 	corner = Bench.new(view)
 	walk = Way.new(view)
+	opening = Opening.new(view)
 
 
 ## A entrada com cortes de TV está no ar: dos bastidores ao canto dele.
@@ -54,6 +57,8 @@ func _wanted() -> String:
 		return "canto"
 	if not st.tv_cuts():
 		return ""
+	if st.tv_opens():
+		return "abertura"
 	if st.replay.is_empty() and (st._corner_on() and (st._girl_cam or st._bt >= FightView3D.ARENA_S or st._medical_side >= 0) \
 			or st._medical_side >= 0 and st._method == "medical" and st._ann <= 0.2):
 		return "canto"
@@ -76,7 +81,7 @@ func _wanted() -> String:
 
 ## Quem está na passarela, por fora da grade, aparece com o arame atrás: o lado de cá não some da frente da lente.
 func keeps_fence() -> bool:
-	return on == "canto" and corner.on_card() and not v.brain.ring
+	return not v.brain.ring and (on == "canto" and corner.on_card() or on == "abertura" and opening.keeps_fence())
 
 
 ## Depois da pose da luta e antes das sombras.
@@ -94,6 +99,8 @@ func stage() -> void:
 				talk.begin()
 			"canto":
 				corner.begin()
+			"abertura":
+				opening.begin()
 	match on:
 		"festa", "festa_final":
 			finish.play()
@@ -103,6 +110,8 @@ func stage() -> void:
 			talk.play()
 		"canto":
 			corner.play()
+		"abertura":
+			opening.play()
 
 
 ## A cena e quem aparece nela, depois dos convidados do palco.
@@ -116,6 +125,8 @@ func cast() -> void:
 			talk.cast()
 		"canto":
 			corner.cast()
+		"abertura":
+			opening.cast()
 		"espera":
 			v._scene = "luta"
 			v._subjects = [v._figs[0], v._figs[1]]
@@ -136,6 +147,8 @@ func lens(dt: float, cut: bool) -> void:
 			talk.lens(dt, cut)
 		"canto":
 			corner.lens(dt, cut)
+		"abertura":
+			opening.lens(dt, cut)
 
 
 ## Gente do córner que só aparece nas cenas, com a camisa do técnico daquele lado.

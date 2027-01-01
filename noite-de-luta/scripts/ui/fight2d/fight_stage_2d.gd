@@ -37,6 +37,7 @@ const CageAid := preload("res://scripts/ui/fight2d/cage_aid.gd")
 const Victory := preload("res://scripts/ui/fight2d/victory_motion.gd")
 const CageJoy := preload("res://scripts/ui/fight2d/cage_joy.gd")
 const GloveTouch := preload("res://scripts/ui/fight2d/glove_touch.gd")
+const Opening := preload("res://scripts/ui/fight2d/tv_opening.gd")
 const ARENA := 15.0 ## meia largura do octógono, em U
 ## Meia largura útil da luta em andamento. O 3D usa o tamanho real da jaula do local.
 var bounds := ARENA
@@ -2014,15 +2015,21 @@ func style_name(i: int) -> String:
 func _present_round(n: int) -> void:
 	_girl_n = n
 	program.next_round(n)
-	var gr := RandomNumberGenerator.new()
-	var event_seed := str(_ev.id) if _ev != null else str([_fgt[0].id, _fgt[1].id])
-	gr.seed = hash([event_seed, _org_key, "placa", posmod(n - 2, 4)])
-	girl = Rig2D.ring_girl(gr)
-	girl.plant = true
+	girl = card_girl(n)
 	girl.px = -(bounds + 9.0)
 	girl.reset_feet()
 	_girl_live = false
 	_tint_girl()
+
+
+## Quem leva a placa do round `n` nesta noite.
+func card_girl(n: int) -> Rig2D:
+	var gr := RandomNumberGenerator.new()
+	var event_seed := str(_ev.id) if _ev != null else str([_fgt[0].id, _fgt[1].id])
+	gr.seed = hash([event_seed, _org_key, "placa", posmod(n - 2, 4)])
+	var g := Rig2D.ring_girl(gr)
+	g.plant = true
+	return g
 
 
 ## Produção visual acompanha a organização; nenhuma escolha consome RNG da carreira.
@@ -2186,12 +2193,15 @@ func _dress_coach(c: Rig2D, w: GameWorld, f: Fighter, i: int) -> void:
 
 ## Roupa da ring girl na cor da casa, com o detalhe claro (ou escuro, se a casa for clara).
 func _tint_girl() -> void:
-	if girl == null:
-		return
+	if girl != null:
+		tint_card_girl(girl, _girl_n)
+
+
+func tint_card_girl(g: Rig2D, n: int) -> void:
 	# Uniforme da casa: grafite ou a cor do evento, com vivo claro e cinto branco.
-	girl.shorts = [Color("#1D1F25"), _org.darkened(0.12), Color("#1D1F25"), Color("#E2DED3")][posmod(_girl_n - 2, 4)]
-	girl.shirt = girl.shorts
-	girl.trim = Color("#DADCE0") if girl.shorts.get_luminance() < 0.55 else _org
+	g.shorts = [Color("#1D1F25"), _org.darkened(0.12), Color("#1D1F25"), Color("#E2DED3")][posmod(n - 2, 4)]
+	g.shirt = g.shorts
+	g.trim = Color("#DADCE0") if g.shorts.get_luminance() < 0.55 else _org
 
 
 static func production_for(w: GameWorld, ev: FightEvent) -> int:
@@ -2541,7 +2551,8 @@ func _walk_end() -> void:
 
 func _loc_tick(d: float) -> void:
 	_loc_t += d
-	if _loc_said == 0 and _loc_t > 0.05:
+	var cut := _act.has("tv")
+	if _loc_said == 0 and _loc_t > (Opening.FIRST_LINE if cut else 0.05):
 		_loc_said = 1
 		var title := String(bug.get("title", ""))
 		var rounds := int(bout_info.get("rounds", bug.get("rounds",3)))
@@ -2550,7 +2561,7 @@ func _loc_tick(d: float) -> void:
 		var call := "Pelo cinturão!" if championship else I18n.t("%d rounds!") % rounds
 		var city := String(bout_info.get("city", ""))
 		_say("“%s%s”" % [city + ", " if not city.is_empty() else "", call], 1.5)
-	elif _loc_said == 1 and _loc_t > 1.63:
+	elif _loc_said == 1 and _loc_t > (Opening.SHOUT if cut else 1.63):
 		_loc_said = 2
 		ring_voice.speak(self, RingVoice.CALLS[program.mood])
 		_say(["“É NOITE DE LUTA!”", "“QUERO OUVIR VOCÊS!”", "“FAÇAM BARULHO!”"][program.mood], 2.0)
@@ -3003,11 +3014,16 @@ func _start(b: Dictionary) -> void:
 				_act["intro"] = true
 				# Antes de tudo, o locutor no meio do octógono (fora dos eventos de academia).
 				_act["pre"] = LOC_S if production >= 1 else 0.0
+				if tv_cuts():
+					# Na transmissão com cortes vale o relógio dela: a ficha dos dois abre e cada trecho tem os seus segundos.
+					_act["tv"] = true
+					_act["full"] = bool(bout_info.get("title", false)) or String(bout_info.get("slot", "")) in ["", "Luta principal", "Co-principal"]
+					_act["pre"] = Opening.CARD + Opening.HOST
 				# E antes do locutor, a caminhada de cada um pelo corredor (1.73).
 				if walkout and production >= 1 and _fgt.size() == 2 and time_scale < 1.5:
 					_wk = Walkout.new(self)
 					_act["walk"] = _wk.total
-				_loc_t = 0.0
+				_loc_t = -Opening.CARD if _act.has("tv") else 0.0
 				_loc_said = 0
 				_intro_said = 0
 				for i in 2:
@@ -3269,7 +3285,10 @@ func _process(delta: float) -> void:
 			_act["pre"] = maxf(0.0, float(_act["pre"]) - dt * speed)
 			_loc_tick(dt * speed)
 			adv = 0.0
-		if bool(_act.get("intro", false)) and float(_act["p"]) > 0.56 and float(_act["p"]) < 0.8:
+		if _act.has("tv"):
+			if adv > 0.0:
+				adv = Opening.advance(float(_act.p), dt * speed, bool(_act.full)) - float(_act.p)
+		elif bool(_act.get("intro", false)) and float(_act["p"]) > 0.56 and float(_act["p"]) < 0.8:
 			# A encarada segura mais, com a tela de confronto no ar.
 			adv *= 0.4
 		elif float(_act.get("step_in", 0.0)) > 0.0:
@@ -10162,6 +10181,11 @@ func tv_cuts() -> bool:
 	return spatial_view and production >= 1 and AppSettings.cinema and not AppSettings.reduce_motion and time_scale < 2.0
 
 
+## A abertura (ficha, locutor, cantos, encarada e o sinal) está no ar com as cenas de TV.
+func tv_opens() -> bool:
+	return _act.has("tv") and not _walk_on() and tv_cuts()
+
+
 func _live_after() -> float:
 	if tv_scenes():
 		return LIVE_TV
@@ -15600,7 +15624,7 @@ func _tick_versus(delta: float) -> void:
 		home.add_child(_versus)
 	elif _versus.get_parent() != home:
 		_versus.reparent(home, false)
-	_versus.tick(delta, _tape_k() if replay.is_empty() and not _walk_on() and not _loc_on() else 0.0)
+	_versus.tick(delta, _tape_k() if replay.is_empty() and not _walk_on() and (not _loc_on() or tv_opens()) else 0.0)
 
 
 ## Em 3D, o corte dos cantos para o centro acontece por baixo da ficha.
@@ -15609,6 +15633,9 @@ func _tape_k() -> float:
 	var p := _intro_p()
 	if p < 0.0:
 		return 0.0
+	if tv_opens():
+		# A ficha vem antes de tudo: a encarada fica inteira para a câmera.
+		return smoothstep(-Opening.CARD, -Opening.CARD + 0.30, _loc_t) * (1.0 - smoothstep(-0.34, -0.04, _loc_t)) if _loc_on() else 0.0
 	if spatial_view:
 		return smoothstep(0.424, 0.447, p) * (1.0 - smoothstep(0.637, 0.66, p))
 	return smoothstep(0.585, 0.615, p) * (1.0 - smoothstep(0.775, 0.795, p))

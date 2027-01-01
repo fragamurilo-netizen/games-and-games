@@ -47,21 +47,31 @@ func _lens_side() -> float:
 	return 1.0 if v.brain._girl_n % 4 < 2 else -1.0
 
 
+## Fora do intervalo (a placa do round 1) quem chama diz há quanto tempo ela está no quadro, quem é e o número.
+var since := -1.0
+var who: Rig2D
+var number := 0
+
+
 ## Segundos desde que ela entrou no quadro.
 func age() -> float:
-	return v.brain._bt - 0.8
+	return since if since >= 0.0 else v.brain._bt - 0.8
+
+
+func _girl() -> Rig2D:
+	return who if since >= 0.0 else v.brain.girl
 
 
 func cast() -> void:
 	var st := v.brain
-	if st.girl == null or not st._girl_live:
+	if _girl() == null or since < 0.0 and not st._girl_live:
 		return
-	var fig: Dictionary = v._guest(st.girl, 2.1)
+	var fig: Dictionary = v._guest(_girl(), 2.1)
 	var r: Rig2D = fig.rig
 	var u := r.height_k
 	var t := maxf(0.0, age())
 	var speed := Tape.stride(CLIP) * Gait.legs(r, u) / maxf(0.1, Tape.length(CLIP))
-	var side := -st._girl_side()
+	var side := -st._girl_side() if since < 0.0 else 1.0
 	var run := (t - 3.1) * speed
 	var here := _path(run * side)
 	_ahead = here[1] * side
@@ -109,12 +119,12 @@ func cast() -> void:
 	wear(fig, look)
 	_head = look.p[P.HEAD]
 	_sign(fig, mid, Basis(right, up, face), u)
-	if st._girl_cam:
+	if st._girl_cam or since >= 0.0:
 		v._subjects = [fig]
 
 
 func _sign(fig: Dictionary, mid: Vector3, turn_to: Basis, u: float) -> void:
-	v._round_sign(fig)
+	v._round_sign(fig, number if since >= 0.0 else 0)
 	v._board.transform = Transform3D(turn_to.scaled(Vector3.ONE * u), mid)
 	v._board._frame.scale.x = 1.0
 
@@ -127,7 +137,7 @@ static func _twist(p: PackedVector3Array, angle: float) -> void:
 
 
 func lens(dt: float, cut: bool) -> void:
-	var u: float = v.brain.girl.height_k
+	var u: float = _girl().height_k
 	var t := age()
 	var near := t >= CLOSER
 	var crossed := cut or near != (t - dt >= CLOSER)

@@ -9,6 +9,15 @@ const Steady := preload("res://scripts/ui/fight2d/steady_3d.gd")
 const Gait := preload("res://scripts/ui/fight2d/gait_3d.gd")
 const P := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
 const FLAT := Vector3(1, 0, 1)
+## Rostos: [olho fechado, boca aberta, dente, testa, olho apertado, sorriso].
+const FOCUS := [0.06, 0.04, 0.10, 0.42, 0.28, 0.0]
+const GLAD := [0.10, 0.30, 0.0, 0.05, 0.25, 0.75]
+const URGE := [0.0, 0.30, 0.10, 0.45, 0.10, 0.0]
+const WORK := [0.05, 0.05, 0.0, 0.40, 0.30, 0.0]
+const ROAR := [0.25, 0.95, 0.15, 0.55, 0.45, 0.25]
+const LAUGH := [0.30, 0.55, 0.0, 0.0, 0.35, 0.95]
+const MOVED := [0.96, 0.10, 0.0, 0.30, 0.55, 0.45]
+const COLD := [0.10, 0.0, 0.30, 0.45, 0.35, 0.0]
 
 
 ## Uma tomada no tempo da cena.
@@ -376,6 +385,174 @@ static func on_face(look: Look, r: Rig2D, at: Vector2) -> Vector3:
 	return look.p[P.HEAD] + (look.eyes * (0.60 - 0.22 * at.x * at.x - 0.05 * absf(at.y)) - right * at.x * 0.34 + look.crown * (0.38 * at.y - 0.04)) * u
 
 
+# --- Rituais --------------------------------------------------------------------------------
+
+## Um joelho na lona, a testa nas mãos juntas; depois os olhos e o dedo para cima.
+func pray(r: Rig2D, body: Human3D, at: Vector3, yaw: float, t: float) -> Look:
+	var u := r.height_k
+	var look := knelt(r, body, at, yaw, t, 0.26 * (1.0 - smoothstep(1.7, 2.2, t)))
+	var c := P.chest_of(look.p)
+	var up := smoothstep(1.75, 2.25, t)
+	var joined := look.p[P.NECK] + (c.x * 0.92 + c.y * 0.18) * u
+	for s in 2:
+		var z := 1.0 if s == 0 else -1.0
+		var goal := joined + c.z * z * 0.10 * u
+		if s == 0:
+			goal = goal.lerp(look.p[P.SH] + (Vector3.UP * 2.6 + c.x * 0.5) * u, up)
+		else:
+			goal = goal.lerp(look.p[P.NECK] + (c.x * 0.55 - c.y * 0.75) * u, up)
+		Actor.reach(look.p, r, s, goal, c.z * z * 0.9 - Vector3.UP * 0.6)
+	look.eyes = turn((c.x - Vector3.UP * 0.55).normalized(), (c.x + Vector3.UP * 0.95).normalized(), up)
+	look.crown = (Vector3.UP + c.x * lerpf(0.5, -0.8, up)).normalized()
+	look.palms = Vector2(0.35, 0.5)
+	look.mood = face_of(FOCUS, 0.05, 1.0 - up)
+	return look
+
+
+## Os gestos de pé que o atleta tem na ficha, por cima de um corpo que só respira. `t` conta do começo do gesto.
+func rite(look: Look, r: Rig2D, kind: String, t: float) -> void:
+	var u := r.height_k
+	var c := P.chest_of(look.p)
+	var ahead := c.x.slide(Vector3.UP).normalized()
+	var across := ahead.cross(Vector3.UP)
+	match kind:
+		"sinal_da_cruz":
+			# Testa, peito, ombro esquerdo, ombro direito, o beijo na luva e a mão para cima.
+			var head := look.p[P.HEAD]
+			var stops := [[0.0, look.p[P.WR]], [0.40, head + (c.x * 0.95 + c.z * 0.55 + Vector3.UP * 0.12) * u],
+				[0.68, look.p[P.NECK] + (c.x * 1.02 - c.y * 0.95 + c.z * 0.38) * u], [0.96, look.p[P.SH + 1] + (c.x * 0.86 + c.z * 0.62 - c.y * 0.02) * u],
+				[1.24, look.p[P.SH] + (c.x * 1.00 + c.z * 0.30 - c.y * 0.25) * u], [1.52, head + (c.x * 0.98 + c.z * 0.30 - Vector3.UP * 0.48) * u],
+				[1.66, head + (c.x * 0.98 + c.z * 0.30 - Vector3.UP * 0.48) * u], [2.05, look.p[P.SH] + (Vector3.UP * 2.30 + c.x * 0.55) * u]]
+			Actor.reach(look.p, r, 0, _along(stops, t), c.z * 0.9 - Vector3.UP * 0.6)
+			Actor.reach(look.p, r, 1, look.p[P.NECK] + (c.x * 0.85 - c.y * 1.55 - c.z * 0.55) * u, -c.z * 0.9 - Vector3.UP * 0.5)
+			var high := smoothstep(1.66, 2.05, t)
+			look.eyes = turn((ahead - Vector3.UP * 0.55).normalized(), (ahead + Vector3.UP * 0.80).normalized(), high)
+			look.crown = (Vector3.UP + ahead * lerpf(0.5, -0.7, high)).normalized()
+			look.palms = Vector2(lerpf(0.30, 0.05, high), 0.10)
+			look.mood = face_of(FOCUS, 0.04, 1.0 - high)
+		"aponta_ceu":
+			var up := smoothstep(0.05, 0.55, t)
+			for s in 2:
+				var z := 1.0 if s == 0 else -1.0
+				var goal := look.p[P.SH + s] + (Vector3.UP * (2.36 + 0.05 * sin(t * 4.0 + s)) + c.x * 0.42 + c.z * z * 0.30) * u
+				Actor.reach(look.p, r, s, look.p[P.WR + s].lerp(goal, up), c.z * z * 0.9 + c.x * 0.2)
+			look.eyes = turn(look.eyes, (ahead + Vector3.UP * 0.95).normalized(), up)
+			look.crown = turn(look.crown, (Vector3.UP - ahead * 0.85).normalized(), up)
+			look.palms = Vector2(0.05, 0.05)
+			look.mood = face_of([0.55, 0.12, 0.0, 0.20, 0.35, 0.35], 0.12)
+		"reverencia", "wai_kru":
+			var bow := smoothstep(0.35, 0.95, t) * (1.0 - smoothstep(1.45, 2.05, t))
+			lean(look.p, across, -bow * (0.82 if kind == "reverencia" else 0.52))
+			c = P.chest_of(look.p)
+			for s in 2:
+				var z := 1.0 if s == 0 else -1.0
+				if kind == "reverencia":
+					# Mãos coladas na coxa, costas retas.
+					Actor.reach(look.p, r, s, look.p[P.HP + s].lerp(look.p[P.KN + s], 0.62) + (ahead * 0.52 + across * z * 0.20) * u, across * z * 0.9 - ahead * 0.6)
+				else:
+					# Palmas juntas na altura da testa.
+					Actor.reach(look.p, r, s, look.p[P.HEAD] + (c.x * 0.92 - c.y * (0.72 - 0.25 * bow) + c.z * z * 0.26) * u, c.z * z * 0.9 - Vector3.UP * 0.8)
+			look.eyes = turn((ahead - Vector3.UP * 0.15).normalized(), (c.x - Vector3.UP * 0.1).normalized(), bow)
+			look.crown = c.y
+			look.palms = Vector2(0.85, 0.85)
+			look.mood = face_of(FOCUS, 0.03, bow)
+		"tapa":
+			# Bate no peito com o punho, três vezes, e abre os braços.
+			var beat := absf(sin(PI * clampf(t / 0.42, 0.0, 3.0)))
+			var opened := smoothstep(1.35, 1.75, t)
+			var hit := look.p[P.NECK] + (c.x * (0.78 + 0.85 * beat) - c.y * 0.62 + c.z * (0.55 + 0.35 * beat)) * u
+			for s in 2:
+				var z := 1.0 if s == 0 else -1.0
+				var wide := look.p[P.SH + s] + (c.z * z * 1.45 - Vector3.UP * 0.95 + c.x * 0.70) * u
+				var goal := hit if s == 0 else look.p[P.SH + 1] + (-c.z * 0.75 - Vector3.UP * 1.45 + c.x * 0.45) * u
+				Actor.reach(look.p, r, s, goal.lerp(wide, opened), c.z * z - Vector3.UP * 0.4)
+			look.crown = (Vector3.UP - ahead * 0.30 * opened).normalized()
+			look.palms = Vector2(0.0, 0.0)
+			look.mood = face_of(ROAR, 0.30 + 0.65 * maxf(opened, beat * 0.4))
+		"grito":
+			# Os músculos todos de uma vez, o corpo curvado e o grito para a casa.
+			var w := smoothstep(0.05, 0.40, t)
+			squat(look, r, 0.30 * w * u, 0.05 * u)
+			lean(look.p, across, -0.24 * w)
+			c = P.chest_of(look.p)
+			var shake := 0.035 * sin(t * 31.0) * w
+			for s in 2:
+				var z := 1.0 if s == 0 else -1.0
+				var goal := look.p[P.NECK] + (c.x * (1.05 + shake) - c.y * (1.25 + shake) + c.z * z * 0.52) * u
+				Actor.reach(look.p, r, s, look.p[P.WR + s].lerp(goal, w), c.z * z * 1.0 + c.y * 0.35)
+			look.eyes = (ahead + Vector3.UP * 0.12).normalized()
+			look.crown = (Vector3.UP + ahead * 0.05).normalized()
+			look.palms = Vector2(0.0, 0.0)
+			look.mood = face_of(ROAR, 0.35 + 0.65 * w)
+		"pulos":
+			# Dois pulos com o joelho no peito, a dobra antes de cada um.
+			var beat := fposmod(t, 0.92)
+			var air := clampf((beat - 0.30) / 0.52, 0.0, 1.0) if t < 1.84 else 0.0
+			var high := 4.0 * air * (1.0 - air)
+			var load := smoothstep(0.0, 0.26, beat) * (1.0 - smoothstep(0.28, 0.36, beat)) if t < 1.84 else 0.0
+			squat(look, r, 0.62 * load * u, 0.10 * load * u)
+			if high > 0.0:
+				move(look.p, Vector3.UP * 1.15 * high * u)
+				for s in 2:
+					Actor.step(look.p, r, s, look.p[P.AN + s] + (Vector3.UP * 1.25 + ahead * 0.35) * high * u, ahead)
+					look.p[P.TO + s] = look.p[P.AN + s] + (ahead - Vector3.UP * 0.7 * high).normalized() * 0.55 * u
+			c = P.chest_of(look.p)
+			for s in 2:
+				var z := 1.0 if s == 0 else -1.0
+				Actor.reach(look.p, r, s, look.p[P.NECK] + (c.x * 1.15 - c.y * (0.95 - 0.45 * high) + c.z * z * 0.55) * u, c.z * z * 0.8 - Vector3.UP)
+			look.palms = Vector2(0.0, 0.0)
+			look.mood = face_of(FOCUS, 0.20 + 0.3 * high)
+
+
+## Um ponto que passa por uma lista de paradas: [[instante, lugar], ...].
+static func _along(stops: Array, t: float) -> Vector3:
+	for i in range(1, stops.size()):
+		if t < float(stops[i][0]):
+			var a := float(stops[i - 1][0])
+			return (stops[i - 1][1] as Vector3).lerp(stops[i][1], smoothstep(a, float(stops[i][0]), t))
+	return stops[-1][1]
+
+
+# --- Rosto e gente parada -------------------------------------------------------------------
+
+## Um rosto da lista, com a boca e a piscada deste instante.
+func face_of(base: Array, open := -1.0, blink := 0.0) -> PackedFloat32Array:
+	var m := PackedFloat32Array(base)
+	if open >= 0.0:
+		m[1] = open
+	m[0] = maxf(m[0], blink)
+	return m
+
+
+func wink(seed_t: float) -> float:
+	return 1.0 if fmod(clock + seed_t, 3.1) < 0.13 else 0.0
+
+
+## A boca de quem fala sem gravação.
+func chatter(seed_t := 0.0) -> float:
+	return 0.10 + 0.50 * absf(sin(clock * 8.1 + seed_t)) * (0.55 + 0.45 * sin(clock * 2.3 + seed_t))
+
+
+## Alguém de pé em `at`, virado para `to`, com a conversa de `clip` nas mãos.
+func stand(fig: Dictionary, at: Vector3, to: Vector3, clip: String, phase: float, hands := 0.2) -> Look:
+	var look := idle(fig, at, rad_to_deg(Actor.yaw_of((to - at) * FLAT)), clip, clock + phase * 3.0, 0.7, hands, false)
+	look.mood = face_of([0.0, 0.05, 0.0, 0.15, 0.1, 0.0], -1.0, wink(phase))
+	return look
+
+
+## A pose que o corpo acabou de receber, no mundo.
+func seen(fig: Dictionary) -> Look:
+	var p := Steady.points(fig)
+	var c := P.chest_of(p)
+	var face: Vector3 = fig.get("frame_face", c.x)
+	return Look.new(p, face, c.y, Vector2(0.4, 0.4))
+
+
+func head_of(fig: Dictionary) -> Vector3:
+	var p := Steady.points(fig)
+	return p[P.HEAD] if p.size() == P.COUNT else Vector3.ZERO
+
+
 # --- Objetos --------------------------------------------------------------------------------
 
 var _things := {}
@@ -446,8 +623,8 @@ func put_mic(fig: Dictionary, look: Look, s: int, to := Vector3.INF) -> void:
 
 
 ## O locutor em cena: o corpo é o de quem fala em público, uma mão no microfone, a outra com a papeleta. `heat` abre o
-## gesto e joga a cabeça para trás na hora do nome.
-func announce(fig: Dictionary, at: Vector3, yaw: float, t: float, clip := "fala_calma", heat := 0.0) -> Look:
+## gesto e joga a cabeça para trás na hora do nome. `jaw`: a boca da fala gravada, quando há uma.
+func announce(fig: Dictionary, at: Vector3, yaw: float, t: float, clip := "fala_calma", heat := 0.0, jaw := -1.0) -> Look:
 	var r: Rig2D = fig.rig
 	var u := r.height_k
 	var k := Take.new(clip, 0.0, 0.0, Tape.length(clip))
@@ -469,7 +646,10 @@ func announce(fig: Dictionary, at: Vector3, yaw: float, t: float, clip := "fala_
 	Actor.reach(look.p, r, o, note.lerp(wide, heat), c.z * z * 0.7 - Vector3.UP)
 	look.palms = Vector2(0.32, 0.10) if mic == 1 else Vector2(0.10, 0.32)
 	var open := absf(sin(t * 8.3)) * (0.55 + 0.45 * sin(t * 2.1 + 0.4))
-	look.mood = PackedFloat32Array([0.0, clampf(0.10 + 0.62 * open + 0.3 * heat, 0.0, 1.0), 0.0, 0.10 + 0.2 * heat, 0.0, 0.18])
+	if jaw >= 0.0:
+		open = jaw
+		heat *= smoothstep(0.0, 0.25, jaw)
+	look.mood = PackedFloat32Array([0.0, clampf(0.10 * float(jaw < 0.0) + 0.62 * open + 0.3 * heat, 0.0, 1.0), 0.0, 0.10 + 0.2 * heat, 0.0, 0.18])
 	wear(fig, look)
 	put_mic(fig, look, mic)
 	return look
@@ -492,6 +672,25 @@ func fit(list: PackedVector3Array, look: Vector3, eye: Vector3, margin: float) -
 		var e := q - look
 		far = maxf(far, e.dot(eye) + maxf((absf(e.dot(right)) + margin) / (tv * wide), (absf(e.dot(up)) + margin) / tv))
 	return far
+
+
+## Lente `fov`, mas a câmera não passa de `most` de distância: na tela em pé quem abre é a lente, e não o recuo para dentro
+## da escada, da grade ou da plateia.
+func frame_in(list: PackedVector3Array, look: Vector3, from: Vector3, margin: float, fov: float, most: float) -> void:
+	v._cam.fov = fov
+	for i in 20:
+		if fit(list, look, from, margin) <= most or v._cam.fov > 84.0:
+			return
+		v._cam.fov *= 1.06
+
+
+## Traz a cabeça de volta para cima dos pés: o tronco inclina para o lado até ela cair em `to` ao longo de `across`.
+## É como uma pessoa se segura parada, e o enquadramento conta com isso.
+static func settle_head(p: PackedVector3Array, across: Vector3, to: float, most := 0.16) -> void:
+	var tall := maxf(0.5, p[P.HEAD].y - p[P.HIP].y)
+	var off := p[P.HEAD].dot(across) - to
+	# Em volta do eixo que sai do peito: positivo leva a cabeça para o lado contrário de `across`.
+	lean(p, across.cross(Vector3.UP), clampf(off / tall, -most, most))
 
 
 ## De onde se olha: `yaw` na mesma conta dos corpos (0 = a câmera está para o lado +X), `pitch` positivo olha de cima.
