@@ -281,6 +281,15 @@ func _tick_out(goal: PackedVector3Array) -> void:
 			way = way.lerp(off_base.normalized(), smoothstep(0.75, 1.0, age)).normalized()
 		# Só enquanto o tronco está em pé sobre os joelhos; inclinado, o peso faz o resto.
 		var upright := 1.0 - smoothstep(0.25, 0.60, lean.length() / _spine) * (1.0 - smoothstep(0.65, 0.95, age))
+		# Ajoelhado sem apoio de tronco, a linha de gravidade sai da
+		# base dos joelhos. Acelerar a inclinação, sem empurrar o pé.
+		if _kind == 2 and _knelt >= 0.0 and _down < 0.0:
+			# Um joelho que já estava baixo ao receber o golpe trava
+			# antes de a bacia ganhar velocidade. Se o corpo já vinha
+			# caindo, a inércia da própria queda basta para o giro.
+			var support := 1.0 - smoothstep(0.12, 0.32, _knelt)
+			var folding := smoothstep(0.37, 0.55, age - _knelt)
+			upright += support * folding * smoothstep(0.15, 0.60, chest.y.y)
 		var topple := way * ((40.0 if _kind == 2 else 24.0) * upright * smoothstep(0.0, 0.12, age - (_knelt if _knelt >= 0.0 else _down)) * _u * STEP)
 		var moved := 0.0
 		for k: int in [NECK, HEAD, SH, SH + 1]:
