@@ -2666,16 +2666,19 @@ func _walk_pose(fig: Dictionary, gait: Dictionary, lt: float, entry: String) -> 
 	var keep := [r.pose, r.dir, r.px, r.plant]
 	var ph := Walkout._phase(gait,lt)
 	var team: Dictionary = brain._wk.cast[brain._wk.who()]
-	r.pose = Walkout.pose_at(ph, gait.sty, entry, lt)
+	# Na entrada com cortes os gestos do corredor começam quando a torcida o vê.
+	var tv: bool = _tv.walks()
+	var act := _tv.walk.act_t(lt) if tv else lt
+	r.pose = Walkout.pose_at(ph, gait.sty, entry, act)
 	# O que a entrada faz com os braços além do balanço do passo.
 	var s := sin(ph)
 	var arm := float(gait.sty.arm)
 	var plain := {"na_s": 4.0 - arm * s, "fa_s": 4.0 + arm * s}
 	if gait.has("role"):
-		brain._wk._team_pose(r.pose, gait.role, lt, team.pole)
+		brain._wk._team_pose(r.pose, gait.role, act, team.pole)
 	r.dir = 1.0
 	r.plant = false
-	var spot: Array = CREW.get(gait.get("role", ""), [0.0, 0.0])
+	var spot: Array = _tv.walk.formation(gait.get("role", "")) if tv else CREW.get(gait.get("role", ""), [0.0, 0.0])
 	var x := _aisle.track(lt, _pace(team), team.ent) + float(spot[0])
 	var z := float(spot[1])
 	# O corpo é montado em volta da origem e a raiz leva a figura pelo corredor.
@@ -2696,22 +2699,22 @@ func _walk_pose(fig: Dictionary, gait: Dictionary, lt: float, entry: String) -> 
 			acts.fa = 1.0
 		var glance := 0.16 * sin(lt * 0.83 + float(r.manner.phase)) if not gait.has("role") else 0.24 * sin(lt * 0.61 + float(r.manner.phase) * 2.0)
 		if not gait.has("role"):
-			var coach := Walkout._gesture(lt, 4.76, 5.30, 5.71, 6.32)
+			var coach := Walkout._gesture(act, 4.76, 5.30, 5.71, 6.32)
 			glance = lerpf(glance, .67, coach)
 			if entry in ["escuta", "festa", "saudacao"]:
-				glance = lerpf(glance, -0.48, Walkout._gesture(lt, 0.58, 1.22, 2.43, 3.19))
-			r.pose.head += 7.0 * Walkout._gesture(lt, 5.48, 5.71, 5.78, 6.09) if not AppSettings.reduce_motion else 0.0
+				glance = lerpf(glance, -0.48, Walkout._gesture(act, 0.58, 1.22, 2.43, 3.19))
+			r.pose.head += 7.0 * Walkout._gesture(act, 5.48, 5.71, 5.78, 6.09) if not AppSettings.reduce_motion else 0.0
 		if AppSettings.reduce_motion:
 			glance = 0.0
 		pair = {"walk": Gait.solve(r, u, String(gait.get("role", entry)), _pace(team) * Walkout.stride_time(lt), 0.0, z, still, glance, lt), "acts": acts}
 		if not gait.has("role"):
-			Gait.perform(pair.walk, r, entry, lt, u, gait.sty)
+			Gait.perform(pair.walk, r, entry, act, u, gait.sty)
 			if entry == "oracao":
 				acts.na = 1.0
 				acts.fa = 1.0
-	fig.root.position = Vector3(x, _aisle.ground, 0)
+	fig.root.position = _tv.walk.ground_at(x) if tv else Vector3(x, _aisle.ground, 0)
 	var own := entry == "bandeira"
-	var has_flag: bool = (own or (gait.get("role","") == "aide" and team.pole)) and team.f.nation != ""
+	var has_flag: bool = (own or (gait.get("role","") == "aide" and team.pole)) and team.f.nation != "" and not (tv and _tv.walk.indoors())
 	if has_flag:
 		pair["flag"] = true
 	_pose_fighter(fig, z, pair)
@@ -3078,6 +3081,9 @@ func _stage_cast() -> void:
 		var data: Dictionary = brain._wk.cast[who]
 		var lt := brain._wk.local_t()
 		_runway(data, who, minf(lt, Walkout.WALK_S))
+		if _tv.walks():
+			_tv.walk.stage(data, who, lt)
+			return
 		if brain._wk.arrive_t() >= 0.0:
 			# Fim do corredor: ele sobe a escada, entra no ringue, saúda a casa e vai para o canto.
 			if _entry == null:
@@ -4119,7 +4125,7 @@ func _direct(delta: float) -> void:
 		_opening = 0.0 if AppSettings.reduce_motion or brain.direct_side() >= 0 else 1.0
 	_last_scene = _scene
 	_snap = false
-	if _scene == "cena":
+	if _scene == "cena" or _tv.walks():
 		_tv.lens(delta, cut)
 		return
 	if _scene == "assinatura":

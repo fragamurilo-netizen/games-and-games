@@ -452,6 +452,8 @@ func dress(who: int, data: Dictionary) -> void:
 
 ## Onde está o quadril de quem entra, sem o balanço do passo.
 func track(lt: float, pace: float, _entry: String = "") -> float:
+	if view._tv.walks():
+		return view._tv.walk.track(lt, pace)
 	var n := 0
 	for k in CUTS.size():
 		if lt >= float(CUTS[k]) and not AppSettings.reduce_motion:
@@ -464,7 +466,9 @@ func frame(lt: float, pace: float, beat: float, cue: Vector2, champion: bool, en
 	_x = track(lt, pace, entry)
 	_jog = false
 	var still := AppSettings.reduce_motion
-	var clock := 0.0 if still else lt
+	# Fogo e vapor esperam a boca do túnel aparecer.
+	lt -= maxf(0.0, view.brain._wk.reveal_at() - 0.35)
+	var clock := 0.0 if still else maxf(0.0, lt)
 	if still:
 		beat = 0.0
 	if lt > 2.5 and _screen.render_target_update_mode == SubViewport.UPDATE_ALWAYS:

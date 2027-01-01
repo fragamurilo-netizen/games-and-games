@@ -52,6 +52,11 @@ class Look extends RefCounted:
 var v: FightView3D
 ## O relógio da cena, em segundos.
 var clock := 0.0
+## Altura do piso da cena. A conta toda é feita com o chão em zero; só a hora de vestir o corpo desce para o piso da arena
+## ou para os bastidores.
+var floor_y := 0.0
+## A câmera desta cena anda fora da jaula e não precisa passar por cima da plateia.
+var roams := false
 var _yaw := 0.0
 
 
@@ -135,7 +140,14 @@ static func turn(a: Vector3, b: Vector3, w: float) -> Vector3:
 
 
 func wear(fig: Dictionary, look: Look) -> void:
-	Actor.wear(v, fig, look.p, look.eyes, look.crown, look.palms)
+	var p := look.p
+	if floor_y != 0.0:
+		p = p.duplicate()
+		move(p, Vector3.UP * floor_y)
+	Actor.wear(v, fig, p, look.eyes, look.crown, look.palms)
+	if fig.has("pool"):
+		# A sombra desenhada é da lona: fora dela não há onde cair.
+		fig.pool.visible = floor_y == 0.0
 	if look.mood.size() == 6:
 		var m := look.mood
 		(fig.body as Human3D).mood(m[0], m[1], m[2], m[3], m[4], m[5])
@@ -495,12 +507,13 @@ static func sway(t: float) -> Vector3:
 ## Leva a câmera: `list` cabe na lente em volta de `look`, de onde `from` diz. `follow`: o quanto ela acompanha por segundo.
 func shoot(list: PackedVector3Array, look: Vector3, from: Vector3, margin: float, follow: float, dt: float, cut: bool, near := 8.0, hand := 1.0) -> void:
 	var spot := look + from * maxf(near, fit(list, look, from, margin)) + sway(v._t) * hand
-	spot.y = maxf(spot.y, 0.7)
+	spot.y = maxf(spot.y, floor_y + 0.7)
 	place(spot, look, follow, dt, cut)
 
 
 func place(spot: Vector3, look: Vector3, follow: float, dt: float, cut: bool) -> void:
-	spot = v._above_crowd(spot)
+	if not roams:
+		spot = v._above_crowd(spot)
 	var k := 1.0 if cut else 1.0 - exp(-follow * dt)
 	v._cam_pos = v._cam_pos.lerp(spot, k)
 	v._cam_look = v._cam_look.lerp(look, k)

@@ -111,6 +111,9 @@ static func wear(v, fig: Dictionary, p: PackedVector3Array, eyes: Vector3, crown
 		v._pose_belt(fig, p[P.HIP] + chest.y * 0.52 * u, chest.x, chest.y, u)
 	if fig.get("hat") != null:
 		Hat.pose(fig.hat, body)
+	if fig.get("medic") != null:
+		# Óculos e credencial do médico seguem o corpo solto.
+		fig.medic.pose(body, v._dt)
 	if fig.has("badge"):
 		# O distintivo é uma placa presa à pose do palco: solta, ela ficava no ar.
 		fig.badge.visible = false

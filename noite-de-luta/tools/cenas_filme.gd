@@ -4,7 +4,9 @@ extends SceneTree
 ## xvfb-run -a -s "-screen 0 1400x1000x24" godot --audio-driver Dummy --path . --script res://tools/cenas_filme.gd -- --dir=/tmp/f --caso=ko_costas
 ##   [--de=0 --ate=12 --cada=0.25] [--parte=0/3] [--w=640 --h=360] [--q=2] [--semente=5] [--fem] [--jeito=show] [--vitoria=8]
 ##   [--cinturao] [--tv] [--div=M77] [--forward: abra com --rendering-method forward_plus]
-## Casos: ko_costas ko_cara ko_desaba ko_apaga ko_corpo ko_perna ko_em_pe ko_segue ko_saida fin decisao empate intervalo
+## Casos: ko_costas ko_cara ko_desaba ko_apaga ko_corpo ko_perna ko_em_pe ko_segue ko_saida fin decisao empate intervalo canto
+## medica entrada. Na `entrada` o tempo é o da caminhada inteira (o azul primeiro) e `--ent=festa,capuz` diz como entram o
+## vermelho e o azul.
 ## `--parte=i/n` divide os quadros entre n processos: rode todos ao mesmo tempo na mesma pasta.
 
 var _next := 0
@@ -50,6 +52,45 @@ func _ring_corner(dir: String, frame: Vector2, w: GameWorld, fa: Fighter, fb: Fi
 			RenderingServer.render_loop_enabled = false
 			_next += 1
 	quit()
+
+
+## A caminhada, a escada, a volta e o canto. Cada processo filma um trecho seguido, a partir de um segundo antes dele.
+func _walk(dir: String, st: FightStage2D, view: FightView3D, from: float, to: float, every: float, part: PackedStringArray) -> void:
+	st.add_beat(_b("round", -1, "solto", {"n": 1}))
+	var all := int((to - from) / every) + 1
+	var a := all * int(part[0]) / int(part[1])
+	var b := all * (int(part[0]) + 1) / int(part[1])
+	var dt := 1.0 / 60.0
+	for warm in 4000:
+		st._process(dt)
+		view._process(dt)
+		if st._wk != null:
+			break
+	st._wk.t = maxf(0.0, from + a * every - 1.0)
+	var n := a
+	while n < b and st._wk != null:
+		st._process(dt)
+		view._process(dt)
+		if st._wk == null:
+			break
+		if _has("diario"):
+			print("%5.2f %s" % [st._wk.t, view._tv.walk._now])
+		if st._wk.t >= from + n * every - 0.0001:
+			if not _has("diario"):
+				await _keep(dir, view, n, st._wk.t, view._tv.walk._now if view._tv.walks() else view._scene)
+			n += 1
+	print("quadros ", n - a)
+	quit()
+
+
+func _keep(dir: String, view: FightView3D, n: int, t: float, word: String) -> void:
+	RenderingServer.render_loop_enabled = true
+	await process_frame
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var img := root.get_texture().get_image().get_region(Rect2i(Vector2i.ZERO, Vector2i(view.size))) if _has("tv") else view._vp.get_texture().get_image()
+	img.save_png("%s/%04d_%05.2f_%s.png" % [dir, n, t, word])
+	RenderingServer.render_loop_enabled = false
 
 
 static func _b(type: String, side: int, pos: String, data: Dictionary = {}) -> Dictionary:
@@ -114,6 +155,9 @@ func _initialize() -> void:
 	if caso == "canto":
 		await _ring_corner(dir, Vector2(W, H), w, fa, fb, from, to, every)
 		return
+	if _arg("ent", "") != "":
+		fa.look["entrance"] = _arg("ent", "").get_slice(",", 0)
+		fb.look["entrance"] = _arg("ent", "").get_slice(",", 1)
 	var st := FightStage2D.new()
 	if _has("boxe"):
 		st.setup_boxing(w, fa, fb)
@@ -128,8 +172,8 @@ func _initialize() -> void:
 		for r: Rig2D in st.rigs:
 			r.manner["cele"] = _arg("jeito", "")
 	# Direto para a luta: a apresentação tem o seu próprio filme (`noite_filme.gd`).
-	st.intro = false
-	st.walkout = false
+	st.intro = caso == "entrada"
+	st.walkout = st.intro
 	var host := Control.new()
 	root.add_child(host)
 	var view := FightView3D.new()
@@ -141,6 +185,9 @@ func _initialize() -> void:
 	view.set_process(false)
 	view._hud.visible = _has("tv")
 	RenderingServer.render_loop_enabled = false
+	if caso == "entrada":
+		await _walk(dir, st, view, from, to, every, part)
+		return
 	var list := beats(caso)
 	st.add_beat(_b("round", -1, "solto"))
 	var clock := -1.0

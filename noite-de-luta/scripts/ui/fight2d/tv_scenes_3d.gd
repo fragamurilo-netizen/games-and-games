@@ -9,6 +9,7 @@ const Finish := preload("res://scripts/ui/fight2d/tv_finish_3d.gd")
 const After := preload("res://scripts/ui/fight2d/tv_after_3d.gd")
 const Talk := preload("res://scripts/ui/fight2d/tv_talk_3d.gd")
 const Bench := preload("res://scripts/ui/fight2d/tv_corner_3d.gd")
+const Way := preload("res://scripts/ui/fight2d/tv_walk_3d.gd")
 
 var v: FightView3D
 ## A cena no ar ("" = nenhuma).
@@ -17,6 +18,7 @@ var finish: Finish
 var after: After
 var talk: Talk
 var corner: Bench
+var walk: Way
 var _extras := [null, null]
 var _cuts: Rig2D
 
@@ -27,6 +29,12 @@ func _init(view: FightView3D) -> void:
 	after = After.new(view)
 	talk = Talk.new(view)
 	corner = Bench.new(view)
+	walk = Way.new(view)
+
+
+## A entrada com cortes de TV está no ar: dos bastidores ao canto dele.
+func walks() -> bool:
+	return v.brain._walk_on() and v.brain._wk.on_tv() and v._figs.size() == 2
 
 
 ## Quem está de pé, fora do chão e sem o corpo solto da queda.
@@ -73,6 +81,7 @@ func keeps_fence() -> bool:
 
 ## Depois da pose da luta e antes das sombras.
 func stage() -> void:
+	walk.leave()
 	var want := _wanted()
 	if want != on:
 		on = want
@@ -115,6 +124,9 @@ func cast() -> void:
 
 
 func lens(dt: float, cut: bool) -> void:
+	if walks():
+		walk.lens(dt, cut)
+		return
 	match on:
 		"festa", "festa_final":
 			finish.lens(dt, cut)
@@ -149,6 +161,8 @@ func cutman(_side: int) -> Rig2D:
 		casting.seed = hash([v.brain.logo, "cutman"])
 		var r := Rig2D.referee(casting, false)
 		r.dress_staff("medico")
+		# Mesma roupa de trabalho e luva, sem a cruz nem a credencial do médico.
+		r.duty = "cutman"
 		r.shirt = Color("#17191E")
 		r.trim = v._org
 		r.shorts = Color("#1E2027")
