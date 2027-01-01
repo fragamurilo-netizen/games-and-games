@@ -6410,7 +6410,7 @@ func _knee_guide(it: Dictionary, jd: Dictionary, target: Vector2, hip: Vector2) 
 	var lateral := k in ["joelhada_lateral", "joelhada_curva"]
 	var body: bool = it.gr[3] == "belly"
 	if body:
-		var height := 0.48 if k in ["joelhada_puxada", "joelhada_entrada"] else (0.32 if lateral else 0.38)
+		var height := 0.48 if k in ["joelhada_puxada", "joelhada_entrada"] else (0.32 if lateral else (0.46 if k == "joelhada_curta" else 0.38))
 		target = Vector2(jd.hip).lerp(jd.neck, height) + out * (0.54 * float(jd.U))
 	elif k.begins_with("joelhada_coxa") and bool(_act.b.get("hit", false)):
 		var lead := (it.who.D as Rig2D).lead() + "l_kn"

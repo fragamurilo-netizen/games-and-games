@@ -879,6 +879,8 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 		else:
 			_go_round(bodies, aim)
 			_limbs_round(bodies, aim)
+			if _from_leg:
+				_break_off(bodies)
 	if _key == "" and _g != "costas":
 		_rest_head(bodies)
 		if action != "":
@@ -1022,7 +1024,7 @@ func _shoulders(dt: float) -> void:
 					if cost < best:
 						best = cost
 						goal = angle
-			_elbows[i][s] = move_toward(float(_elbows[i][s]), goal, ELBOW_V * dt)
+			_elbows[i][s] = move_toward(float(_elbows[i][s]), goal, ELBOW_V * (2.0 if not _lift.is_empty() else 1.0) * dt)
 			if absf(float(_elbows[i][s])) > 0.002 and high > 0.02 * u:
 				p[EL + s] = p[EL + s] - way + way.rotated(line, _elbows[i][s])
 				way = way.rotated(line, _elbows[i][s])
@@ -1509,6 +1511,30 @@ func _go_round(bodies: Array, aim: Array) -> void:
 			b.foot[s] += by * Vector3(0.6, 0.25, 0.6)
 			b.hand[s] += by * Vector3(0.6, 0.35, 0.6)
 		bodies[i] = b
+
+
+## Largando uma chave de perna, quem está por cima recua antes de voltar para a posição e quem está por baixo tira os pés do
+## caminho. Sem esse espaço as pernas, que na chave estão do lado de fora uma da outra, trocavam de lado por dentro da coxa.
+const BACK_OFF := 1.7
+const FEET_UP := 0.7
+
+
+func _break_off(bodies: Array) -> void:
+	var arc := sin(PI * smoothstep(0.0, 1.0, _u))
+	var low := 1 - _top
+	var top: Stance = (bodies[_top] as Stance).mixed(bodies[_top], 1.0)
+	var bot: Stance = (bodies[low] as Stance).mixed(bodies[low], 1.0)
+	var away := (top.hip - bot.hip).slide(Vector3.UP)
+	if arc <= 0.001 or away.length() < 0.05:
+		return
+	var by := away.normalized() * BACK_OFF * _build[_top].u * arc
+	top.hip += by
+	for s in 2:
+		top.foot[s] += by
+		top.hand[s] += by * 0.7
+		bot.foot[s] += Vector3.UP * FEET_UP * _build[low].u * arc
+	bodies[_top] = top
+	bodies[low] = bot
 
 
 ## Trocando de postura, a mão ou o pé que passa de um lado para o outro do tronco do rival dá a volta por fora dele. Em linha

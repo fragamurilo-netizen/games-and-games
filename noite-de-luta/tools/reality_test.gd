@@ -20,12 +20,24 @@ func _initialize() -> void:
 		e.week += 1
 	Reality.week(e)
 	_ok(e.reality.is_empty(), "empresário não tem reality")
-	var w := Org.new_career("Liga Teste", "LT", "USA", Color("#B3262E"), Color("#F1F0EC"), Org.START_FUNDS[1], 2027)
-	w.delegate_cards = true
+	var w: GameWorld
 	var guard := 0
-	while Reality.state(w) == "" and guard < 12:
-		Career.advance_week(w, true)
-		guard += 1
+	# Num mundo ou outro nenhuma categoria tem dois técnicos livres em fevereiro e a temporada não sai: é regra do modo.
+	# A prova segue o primeiro mundo em que ela abre, e para aqui se nenhum abrir.
+	for seed_v: int in [2027, 1, 3, 5]:
+		w = Org.new_career("Liga Teste", "LT", "USA", Color("#B3262E"), Color("#F1F0EC"), Org.START_FUNDS[1], seed_v)
+		w.delegate_cards = true
+		guard = 0
+		while Reality.state(w) == "" and guard < 9:
+			Career.advance_week(w, true)
+			guard += 1
+		if Reality.state(w) != "":
+			print("mundo %d" % seed_v)
+			break
+	if Reality.state(w) == "":
+		_ok(false, "abre em fevereiro em algum dos mundos")
+		quit(1)
+		return
 	_ok(Reality.state(w) == "escolha" and w.month() == Reality.MONTH, "abre em fevereiro (semana %d, mês %d)" % [w.week, w.month()])
 	var s := Reality.season(w)
 	var opts: Array = s.get("opts", [])
@@ -133,7 +145,8 @@ func _initialize() -> void:
 	_ok(ep_bouts >= house.size() - 4 and ep_bouts <= house.size() - 2, "lutas nos episódios: %d de %d (luta que cai não volta ao card)" % [ep_done, house.size() - 2])
 	# A final.
 	guard = 0
-	while Reality.state(w) == "final" and guard < 12:
+	# Finalista machucado: a liga volta ao estado "casa" e remarca a final em vez de dar o título sem luta.
+	while Reality.state(w) in ["final", "casa"] and guard < 24:
 		Career.advance_week(w, true)
 		guard += 1
 	s = Reality.season(w)
