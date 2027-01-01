@@ -8,8 +8,11 @@
 #   tools/bancada_viva.sh manda "ver 4 1 beard_c,flesh"          # mostra parâmetros da pele do atleta (0 vermelho, 1 azul)
 #   tools/bancada_viva.sh manda "set skin_phase 0.5"             # muda um parâmetro em todos
 #   tools/bancada_viva.sh manda "tempo 4 tv,cara_b"             # tempo de desenho, para comparar duas versões
+#   tools/bancada_viva.sh manda "shader human_hair.gdshader"     # relê os arquivos dados, da pasta fight2d
+#   tools/bancada_viva.sh manda "roda /tmp/luz.gd"              # roda um trecho: static func run(views, tree)
 #   tools/bancada_viva.sh desce
 #
+# Renderizador do PC: RENDER=forward_plus tools/bancada_viva.sh sobe ... (precisa de Vulkan; serve o lavapipe).
 # No sobe: --qualidade=0..3 (padrão 3, ultra), --boxe=1 monta com luva e calção de boxe.
 # Câmeras (com _a ou _b no fim): cara, frente, perfil, nuca, busto, ombro, dorso, peito, perna, mao. Sem sufixo: tv, inteiro.
 # Mudança em GDScript pede descer e subir. Mudança em human_portrait.gd pede também VERSION novo ou apagar a pasta dados.
@@ -20,7 +23,7 @@ case "${1:-}" in
 	sobe)
 		lado="$2"; shift 2; rm -f "$dir"/ordem.* "$dir/saida.txt"
 		export XDG_DATA_HOME="$dir/dados" XDG_CACHE_HOME="$dir/dados/cache" XDG_CONFIG_HOME="$dir/dados/config" GALLIVM_DEBUG=nopt
-		nohup xvfb-run -a -s "-screen 0 2000x2000x24" "$godot" --audio-driver Dummy --path . --resolution "${lado}x${lado}" \
+		nohup xvfb-run -a -s "-screen 0 2000x2000x24" "$godot" ${RENDER:+--rendering-method $RENDER} --audio-driver Dummy --path . --resolution "${lado}x${lado}" \
 			--script res://tools/bancada_viva.gd -- --pasta="$dir" --lado="$lado" "$@" > "$dir/saida.txt" 2>&1 &
 		for _ in $(seq 1 240); do grep -q "^VIVO" "$dir/saida.txt" 2>/dev/null && break; sleep 1; done
 		grep "^pronta\|^VIVO\|SCRIPT ERROR\|SHADER ERROR" "$dir/saida.txt" ;;

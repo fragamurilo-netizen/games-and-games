@@ -8,6 +8,7 @@ uniform float panels = 8.;
 uniform float detail = 1.;
 uniform float wear = .5;
 uniform float edge_span = 0.;
+uniform float lona = .80;
 uniform bool padded_edge = false;
 uniform bool pressed = false;
 uniform vec4 pressure_map[8];
@@ -227,8 +228,8 @@ void fragment() {
 	col *= mix(vec3(.985,.990,1.),vec3(.86,.875,.905),mat_edge);
 	ALBEDO = col * mix(vec3(1.02), vec3(.455,.465,.485),pool);
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
-	// No PC os refletores somam luz de verdade: a lona clara estourava antes de a pele ficar exposta.
-	ALBEDO *= .945;
+	// No PC os refletores e as caixas de luz somam luz de verdade: a lona clara estourava antes de a pele ficar exposta.
+	ALBEDO *= lona;
 	// A lona comprimida perto do centro reflete a treliça em ângulo
 	// rasante. Não encobrir logotipos com o reflexo.
 	float burnish = worn * smoothstep(.09,.88,sheen) * (1. - scuff);
@@ -236,5 +237,9 @@ void fragment() {
 #endif
 	ROUGHNESS = clamp(.814 - .11 * wide + .063 * worn - .065 * grip - 2.3*dent - 5.4*damp, .36, .94);
 	SPECULAR = .31 + .09 * (1. - worn) + 2.6*damp;
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	// O reflexo das caixas de luz compridas lavava a tinta dos patrocinadores.
+	SPECULAR *= .42;
+#endif
 	COR_SAIDA
 }

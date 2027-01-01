@@ -1451,12 +1451,15 @@ void fragment() {
 	AO = mix(1., ao, .85);
 	AO_LIGHT_AFFECT = .5;
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
-	// No PC a luz entra na pele e sai ao lado: a borda da sombra fica quente e macia, sem cara de massa.
-	// A boca por dentro e a pele coberta de sangue não espalham.
-	// Na cartilagem o vermelho atravessa mais. Nas regiões cobertas o
-	// espalhamento não deve lavar o cabelo, ferimentos ou pigmentos.
-	float thin_skin = clamp(.35*face + ear,0.,1.);
-	SSS_STRENGTH = mix(.10,.24,thin_skin) * (1. - mouth_in) * gore;
+	// As caixas de luz compridas são sombreadas pelo motor, fora da light() daqui: é SPECULAR que diz quanto
+	// do desenho delas a pele devolve. Seca, um véu largo no ombro; molhada, a faixa da lâmpada inteira.
+	// SSS_STRENGTH fica de fora de propósito: com ele, o MSAA e a lente (textura da tela) juntos, o motor
+	// perde TODO o brilho da cena. O espalhamento da pele é o da light().
+	SPECULAR = (.27 + .17*oil_map + .36*moisture) * (1. - .9*mouth_in) * (1. - .8*max(hair,beard)) * (1. - .55*covered_sky);
+	// No contorno a reflexão chega perto de um: sem isto o corpo inteiro ganhava um fio branco em volta.
+	SPECULAR *= mix(1., .40, pow(1. - clamp(dot(n, VIEW), 0., 1.), 2.5));
+	// A luz branca de cima tira cor da pele; o espalhamento por dentro punha laranja demais na sombra.
+	ALBEDO = mix(vec3(dot(ALBEDO, vec3(.299,.587,.114))), ALBEDO, .90);
 #endif
 	if (fine_skin && !shoes) {
 		// Reflexo dos módulos brancos da treliça na película oleosa.
@@ -1506,10 +1509,6 @@ void light() {
 	// Aproxima o painel largo da arena. A curva quadrática só no
 	// terminador evita a linha dura que atravessava o nariz e os bíceps.
 	vec3 wrap = vec3(.205,.196,.186) * gore + vec3(.131,.067,.042) * scatter + vec3(.042);
-#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
-	// No PC a difusão no interior da pele já tem uma passagem própria.
-	wrap *= .78;
-#endif
 	vec3 transport = mix(vec3(ndl),vec3(deep),vec3(.68,.63,.59) * gore);
 	vec3 transition = clamp((transport + wrap) / (2. * wrap), 0., 1.);
 	vec3 soft = wrap * transition * transition + max(vec3(0.), transport - wrap);
@@ -1560,7 +1559,7 @@ void light() {
 		float away = 1. - smoothstep(-.58,.34,dot(VIEW,LIGHT));
 		float rim = edge * away * (.062 + .046 * oil_map + .088 * moisture) * gore;
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
-		rim *= 1.32;
+		rim *= .55;
 #endif
 		// Comprime picos isolados no reflexo em vez de estourar um
 		// canal inteiro. Gotas preservam o reflexo mais intenso.
