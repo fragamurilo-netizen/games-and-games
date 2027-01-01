@@ -217,11 +217,15 @@ func face(v: Array) -> void:
 			materials[i].set_shader_parameter("mood", Vector3(v[3], v[4], 0.0))
 
 
-## Suor e inércia, no quadro da cabeça.
-func drift(damp: float, crown: Vector3, chin: Vector3) -> void:
+## Suor e inércia (HairMotion).
+func drift(damp: float, hair: HairMotion, chin: HairMotion) -> void:
 	for i in nodes.size():
-		materials[i].set_shader_parameter("damp_k", damp)
-		materials[i].set_shader_parameter("sway", crown if _kinds[i] == Kind.HAIR else chin)
+		var m := materials[i]
+		m.set_shader_parameter("damp_k", damp)
+		var motion := hair if _kinds[i] == Kind.HAIR else (chin if _kinds[i] == Kind.BEARD else null)
+		if motion != null:
+			m.set_shader_parameter("lag_mid", motion.mid)
+			m.set_shader_parameter("lag_tip", motion.tip)
 
 
 ## Parte da lista que vale a pena desenhar nesta distância. `tall` é a altura da cabeça na imagem, em pontos.

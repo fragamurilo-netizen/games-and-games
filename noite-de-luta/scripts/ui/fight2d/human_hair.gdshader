@@ -79,6 +79,7 @@ void vertex() {
 	}
 	// Na beira ele quase some: a linha da testa é dos fios, não da borda da camada.
 	if (under > .5) len *= (1. - .34 * smoothstep(.02, .10, len)) * (beard ? 1. : mix(.35, 1., smoothstep(.03, .34, hair_edge(tp))));
+	if (under > .5) lie *= .55;
 	// Sobe na raiz e deita na ponta.
 	vec3 bend = rise * layer * (beard ? 1. : 1.18 - .18 * layer) + lie * layer * layer + sway * layer * layer * long_k;
 	if (fly > .5) {
