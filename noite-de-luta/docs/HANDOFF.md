@@ -6,6 +6,14 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 278 de 01/01/2027 — CagePulse MMA 4.49.0 (versionCode 312) — Combate em 3D
+
+Base na main em `b7c009f`, com os 45 commits da 4.48.0 do PR #381. Sem troca de formato de save.
+
+- **Nocaute.** O primeiro apoio do ombro freia a rotação e o rebote. A bacia pode terminar de descer. A estabilização da malha respeita o repouso do corpo solto.
+- **Medição nova.** Rode `tools/nocaute_queda_probe.gd -- --sementes=8` a 60 Hz. Costas, cara, desaba e apaga, sementes de 0 a 7. A partir do primeiro ombro abaixo de 0,42 U ou nuca abaixo de 0,46 U (ajustados à estatura), até antes de 2,9 s, mede a maior diferença angular em três eixos entre o peito exibido e sua orientação no contato. A subida é a maior elevação do ponto médio bacia–nuca sobre o seu mínimo anterior, a 21,5 cm/U. O médico pode virar o corpo depois do intervalo. Em 32 quedas com a mesma sonda, os máximos passaram de 178,25° e 11,99 cm para 46,54° e 2,59 cm. O teste usado na sessão interrompida não foi encontrado. Seus números não são diretamente comparáveis. A verificação exige contato em todos os casos, giro abaixo de 60° e subida abaixo de 9 cm, além dos limites anteriores.
+- **Contato.** Depois de separar as duas malhas, uma última solução de cotovelo ou joelho respeita o alcance do membro no contato. A pegada na entrada de queda acompanha o quadril. A fita guarda as correções finais para a reprise.
+
 ## Rodada 277 de 01/01/2027 — CagePulse MMA 4.48.0 (versionCode 311) — Pés, octógono e nocaute como na vida real
 
 Pedidos do dono: "melhore de forma substancial o movimento de pés, resolva de uma vez por todas a questão dos pés e da movimentação em octogono" e "Animação e nocautes mais realistas veja como são na vida real". Como funciona e armadilhas: [COMBATE_REALISTA.md](COMBATE_REALISTA.md).

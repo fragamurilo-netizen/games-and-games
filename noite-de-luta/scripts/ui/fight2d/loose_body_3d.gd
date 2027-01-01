@@ -66,6 +66,12 @@ var _knelt := -1.0
 var _tip := Vector3.ZERO
 ## Energia do passo anterior (altura mais velocidade).
 var _energy := INF
+## O atrito de um ombro apoiado resiste ao rolamento. A bacia ainda
+## pode descer em torno desse apoio quando as pernas chegam por último.
+var _support_at := -1.0
+var _low_core := INF
+var _rest_side := Vector3.ZERO
+const CORE := [HIP, NECK, SH, SH + 1, HP, HP + 1]
 
 
 ## `shown` e `before`: os pontos na tela nos dois últimos quadros, com `gap` segundos entre eles.
@@ -219,6 +225,9 @@ func _hold(n: int) -> float:
 func _tick_out(goal: PackedVector3Array) -> void:
 	age += STEP
 	var chest := chest_of(points)
+	if _support_at < 0.0 and age > 0.10 and (minf(points[SH].y, points[SH + 1].y) < 0.42 * _u or points[NECK].y < 0.46 * _u):
+		_support_at = age
+		_rest_side = chest.z
 	var pelvis := pelvis_of(points)
 	var v := PackedVector3Array()
 	v.resize(COUNT)
@@ -284,7 +293,7 @@ func _tick_out(goal: PackedVector3Array) -> void:
 		var high := smoothstep(0.75, 1.5, points[HIP].y / _u) * smoothstep(0.0, 0.12, age - _down) * (1.0 - smoothstep(0.7, 1.3, age - _down))
 		var flank := Vector3(pelvis.z.x, 0.0, pelvis.z.z).normalized() * (1.0 if _tip.dot(pelvis.z) >= 0.0 else -1.0)
 		for k: int in [HIP, HP, HP + 1]:
-			var slip := (flank * 30.0 + Vector3.DOWN * 34.0) * high * _u * STEP
+			var slip := (flank * (30.0 if _support_at < 0.0 else 5.0) + Vector3.DOWN * 34.0) * high * _u * STEP
 			_energy += maxf(0.0, slip.dot(v[k] + slip)) / _give[k]
 			v[k] += slip
 	if _down >= 0.0:
@@ -312,6 +321,15 @@ func _tick_out(goal: PackedVector3Array) -> void:
 				for k: int in [AN + s, TO + s]:
 					_energy += maxf(0.0, fold.dot(v[k] + fold)) / _give[k]
 					v[k] += fold
+	if _support_at >= 0.0:
+		# Absorve a velocidade lateral e o ressalto, sem frear a queda
+		# vertical da parte que continua no ar. O passo é fixo a 120 Hz.
+		var friction := exp(-18.0 * STEP)
+		for k: int in CORE:
+			v[k].x *= friction
+			v[k].z *= friction
+			if v[k].y > 0.0:
+				v[k].y *= exp(-42.0 * STEP)
 	# Puxão de leve para o lugar onde o palco desenhou a queda: o médico, o árbitro e quem bateu se guiam por ele.
 	var off := (goal[HIP] + goal[NECK] - points[HIP] - points[NECK]) * 0.5
 	var drag := Vector3(off.x, 0.0, off.z).limit_length(1.6 * _u) * ((2.0 if _kind == 1 else 7.0) * smoothstep(0.1, 0.4, age) * (1.0 if _down < 0.0 else 1.0 - smoothstep(0.1, 0.5, age - _down)) * STEP)
@@ -328,6 +346,21 @@ func _tick_out(goal: PackedVector3Array) -> void:
 		if _down < 0.0:
 			_no_spin(points, loose)
 		_canvas(n == PASSES - 1)
+	if _support_at >= 0.0:
+		var mid_y := (points[HIP].y + points[NECK].y) * 0.5
+		_low_core = minf(_low_core, mid_y)
+		# O peso do tronco comprime o tecido. Uma canela presa pode
+		# afastar a bacia, mas não erguer o corpo todo de novo.
+		var excess := maxf(0.0, mid_y - _low_core - 0.11 * _u)
+		if excess > 0.0:
+			for k: int in CORE:
+				points[k].y = maxf(RADIUS[k] * _u, points[k].y - excess)
+		# A própria projeção das juntas pode recriar impulso depois do contato.
+		# Dissipar a parcela ascendente antes de o Verlet reaproveitá-la.
+		for k: int in CORE:
+			var rise := points[k].y - _was[k].y
+			if rise > 0.0:
+				_was[k].y += rise * 0.85
 	if _kind != 3 and _knelt >= 0.0 and age - _knelt > 0.10 or _down >= 0.0 and age - _down > 0.08:
 		for k: int in range(KN, COUNT):
 			points[k].y = minf(points[k].y, _was[k].y + (5.0 if _down < 0.0 else 2.0) * _u * STEP)
@@ -568,6 +601,17 @@ func _trunk() -> void:
 	if over != 0.0:
 		chest = Basis(chest.y, -over * 0.5) * chest
 		pelvis = Basis(pelvis.y, over * 0.5) * pelvis
+	if _support_at >= 0.0:
+		# A coluna pode baixar até a lona. Só limitamos a rotação em
+		# torno dela, transportando o eixo dos ombros até a nova inclinação.
+		var normal := _rest_side.slide(chest.y)
+		if normal.length_squared() > 0.1:
+			var turn := normal.signed_angle_to(chest.z, chest.y)
+			var slip := turn - clampf(turn, -0.30, 0.30)
+			if absf(slip) > 0.0001:
+				var correct := Basis(chest.y, -slip)
+				chest = correct * chest
+				pelvis = correct * pelvis
 	var center := (points[NECK] * 2.0 + points[SH] + points[SH + 1]) * 0.25
 	var middle := (_chest[0] + _chest[1]) * 0.25
 	points[NECK] = center - chest * middle

@@ -341,6 +341,12 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 	# Quem bate chega ao alvo com o corpo inteiro: o atraso da bacia e do peito se desfaz durante a extensão, e não só na
 	# mão, senão o braço teria de esticar para compensar.
 	var sent := maxf(touch, smoothstep(0.35, 0.95, motion.travel)) if motion != null else 0.0
+	# O corpo solto já integra inércia, peso e batida em passos de 1/120 s.
+	# Frear a bacia outra vez aqui fazia a pose ultrapassar a lona e voltar.
+	if rig.ko:
+		var limp := smoothstep(0.25, 0.90, float(rig.pose.get("fall_mix", 0.0)))
+		off[0] *= 1.0 - limp
+		off[1] *= 1.0 - limp
 	var out := raw.duplicate()
 	for k in KEYS.size():
 		out[KEYS[k]] = raw[KEYS[k]] + off[k] * (1.0 - (sent if k < 2 else touch))

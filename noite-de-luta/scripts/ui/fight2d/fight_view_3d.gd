@@ -1292,6 +1292,7 @@ func _contact_light(paired: bool) -> void:
 
 
 func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> void:
+	f.wrap_hip = float(pair.get("shoot", 0.0)) if not pair.has("pick_knee") else 0.0
 	var r: Rig2D = f["rig"]
 	# A camisa e as mangas usam os ossos da própria malha na entrada.
 	if bool(f.walking) != (r.outfit == "walk"):

@@ -22,6 +22,8 @@ const KNEE_OVER := 0.06
 const FLOOR := [0.0, 0.20, 0.15, 0.0, 0.20, 0.15, 0.0, 0.28, 0.36, 0.12, 0.0, 0.28, 0.36, 0.12]
 
 const LooseBody := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
+const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
+const Strike := preload("res://scripts/ui/fight2d/strike_contact_3d.gd")
 const Biomech := preload("res://scripts/ui/fight2d/biomech_3d.gd")
 const Steady := preload("res://scripts/ui/fight2d/steady_3d.gd")
 ## A junta do corpo solto que corresponde a cada junta daqui.
@@ -317,10 +319,111 @@ static func solve(figs: Array, amount: float, trunk: bool, dt: float, tick: int,
 		_keep_inside(pair, fence)
 	for i in 2:
 		_ease(pair[i], amount, trunk, dt, tick)
+	for i in 2:
+		if works and not trunk:
+			_surface(pair[i], pair[1 - i])
+		elif works and float(pair[i].f.get("wrap_hip", 0.0)) > 0.0:
+			_grip(pair[i], pair[1 - i])
 		if pair[i].moved:
 			_apply(pair[i])
 			touches += 1
 	return touches
+
+
+## Em uma entrada defendida, a bacia sai da linha depois que a mão já
+## buscou a perna. Envolver a coxa por fora da bacia na posição final.
+static func _grip(me: Fighter3, foe: Fighter3) -> void:
+	var hip := foe.to_world * (foe.body._world[Body3D.B_PELVIS] as Transform3D).origin + foe.shift
+	var pad := 0.43 * foe.u + 0.40 * me.u
+	for i: int in [0, 3]:
+		var wrist := me.at[i + 2]
+		var gap := wrist.z - hip.z
+		if absf(gap) >= pad or absf(gap) < 0.15 * me.u:
+			continue
+		var near := 1.0 - smoothstep(0.95, 1.42, wrist.distance_to(hip) / foe.u)
+		var carry := minf(0.17 * me.u, pad - absf(gap)) * near * float(me.f.wrap_hip)
+		if carry < 0.001:
+			continue
+		var target := wrist + Vector3.BACK * signf(gap) * carry
+		var joint := Motion.solve(me.at[i], me.at[i + 1], target, me.at[i + 1] - me.at[i].lerp(wrist, 0.5),
+			me.lengths[i], me.lengths[i + 1], 0.16, 1.0)
+		me.at[i + 1] = joint[0]
+		me.at[i + 2] = joint[1]
+		_record(me, i, 2)
+
+
+static func _record(me: Fighter3, i: int, count: int) -> void:
+	me.moved = true
+	var kept: PackedVector3Array = me.f.get("parted", PackedVector3Array())
+	if kept.is_empty():
+		kept.resize(me.at.size() + 1)
+	for k in range(i + 1, i + 1 + count):
+		kept[k + 1] = me.at[k] - me.was[k]
+	me.f.parted = kept
+
+
+## A inércia da guarda e a separação dos corpos mudam o alvo depois
+## da primeira solução do golpe. Fechar somente a folga de contato,
+## na normal da superfície que foi para a tela, e registrar na fita.
+static func _surface(me: Fighter3, foe: Fighter3) -> void:
+	var m: Motion = me.f.get("motion")
+	if m == null or m.contact < 0.42 or not (m.landed or m.blocked):
+		return
+	var r: Rig2D = me.body.rig
+	var kick := m.part == "l" and m.straight_kick and m.zone == "head" and m.landed
+	if not kick and (m.part != "a" or m.zone not in ["head", "body"] or m.technique in ["jab_ombro", "jab_peito"]):
+		return
+	var side := 0 if (m.strike_side == "n") == (r.dir > 0.0) else 1
+	var i := 6 + side * 4 if kick else side * 3
+	var a := me.at[i]
+	var b := me.at[i + 1]
+	var c := me.at[i + 2]
+	var pad := 0.0 if kick else Strike._padding(r, m.strike_side, me.u)
+	var tip := c.lerp(me.at[i + 3], 0.72) if kick else c + b.direction_to(c) * pad
+	var head := foe.to_world * (foe.body._world[Body3D.B_HEAD] as Transform3D).origin + foe.shift
+	var target := head
+	var radius := 0.422 * foe.u
+	if kick:
+		radius += 0.091 * me.u
+	elif m.blocked:
+		var guard: Rig2D = foe.body.rig
+		var j := 0 if (guard.lead() == "n") == (guard.dir > 0.0) else 3
+		var elbow := foe.at[j + 1]
+		var wrist := foe.at[j + 2]
+		var palm := wrist + elbow.direction_to(wrist) * (0.393 if r.boxing else 0.323) * foe.u
+		target = Geometry3D.get_closest_point_to_segment(tip, elbow, palm)
+		radius = (0.256 if m.zone == "head" else 0.217) * foe.u
+		if r.boxing:
+			radius += 0.045 * foe.u * (1.0 - smoothstep(0.0, 0.51, target.distance_to(palm) / foe.u))
+	elif m.zone == "body":
+		var neck := (foe.body._world[Body3D.B_CHEST] as Transform3D).origin
+		var hip := (foe.body._world[Body3D.B_PELVIS] as Transform3D).origin
+		target = foe.to_world * neck.lerp(hip, 0.45) + foe.shift
+		radius = 0.536 * foe.u
+	var gap := tip.distance_to(target) - radius
+	# Fora de alcance, não atrair o adversário nem inventar uma extensão.
+	if absf(gap) <= 0.016 * foe.u or absf(gap) > 0.31 * foe.u:
+		return
+	var load := smoothstep(0.42, 1.0, m.contact)
+	var delta := tip.direction_to(target) * clampf(gap, -0.14 * me.u, 0.16 * me.u) * load
+	var aim := (c if kick else tip) + delta
+	var joint := Motion.solve(a, b, aim, b - a.lerp(c, 0.5), me.lengths[i], me.lengths[i + 1] + pad, 0.16, 1.0)
+	var hinge: Vector3 = joint[0]
+	var end := hinge + hinge.direction_to(joint[1]) * me.lengths[i + 1]
+	# Se a junta já estava no limite, a correção não deve deslocar a
+	# luva para mais longe. No chute, a ponta gira em torno do tornozelo.
+	var foot := Vector3.ZERO
+	var landed: Vector3 = joint[1]
+	if kick:
+		foot = end + end.direction_to(tip + delta) * me.lengths[i + 2]
+		landed = end.lerp(foot, 0.72)
+	if absf(landed.distance_to(target) - radius) >= absf(gap) or b.distance_to(hinge) > 0.28 * me.u:
+		return
+	me.at[i + 1] = hinge
+	me.at[i + 2] = end
+	if kick:
+		me.at[i + 3] = foot
+	_record(me, i, 3 if kick else 2)
 
 
 ## Separar os dois encostados na grade não empurra ninguém pela tela: o que passaria volta com os dois juntos.
