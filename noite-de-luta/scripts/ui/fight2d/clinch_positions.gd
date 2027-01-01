@@ -78,7 +78,9 @@ static func sheet(name: String, t: Vector2, b: Vector2) -> Dictionary:
 			B.head = Vector3(-0.44, 0.82, 0.40)
 			B.look = Vector3(-0.8, -0.55, 0.1)
 			T.arm = [[["F.che", Vector3(-0.40, 0.22, 0.16)], Vector3(0.1, 0.0, 1), 0.40], [["F.el0", Vector3(0.10, 0.04, -0.20)], Vector3(-0.3, -0.8, -0.6), 0.25]]
-			B.arm = [[["F.pel", Vector3(0.10, 0.80, -0.68)], Vector3(0.3, -0.7, -0.8), 0.6], [["F.pel", Vector3(-0.42, 1.25, 0.60)], Vector3(0.1, -0.4, 1), 0.6]]
+			# A mão presa faz quadro no alto do quadril, sem perder a
+			# dobra do cotovelo. A outra fecha o abraço na lombar.
+			B.arm = [[["F.pel", Vector3(0.26, 1.03, -0.66)], Vector3(0.3, -0.7, -0.8), 0.6], [["F.pel", Vector3(-0.42, 1.25, 0.60)], Vector3(0.1, -0.4, 1), 0.6]]
 			T.leg = _feet(T, 1.0, 0.62, 0.82, 0.44, 0, 0.2, 0.34)
 			B.leg = _feet(B, -1.0, 0.36, 0.94, 0.56, 0)
 		"nuca":

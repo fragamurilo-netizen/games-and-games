@@ -94,9 +94,33 @@ func _fibers(r: Rig2D, level: int) -> void:
 	var locks := HumanLocks.make(r, holder)
 	var mat := locks.loose.material_override as ShaderMaterial
 	_check(mat.get_shader_parameter("detail") == (level >= Quality.HIGH), "Detalhe do cabelo preso")
+	_back(locks, r, mat)
 	lock_vertices.append(locks.loose.mesh.surface_get_array_len(0))
 	r.hair_shape = original
 	holder.free()
+
+
+# Guarda inclinada de uma luta F57. Antes o centro da trança atravessava
+# o centro das esferas de colisão e os dois lados saíam pelo peito.
+func _back(locks: HumanLocks, r: Rig2D, mat: ShaderMaterial) -> void:
+	var neck := Vector3(-1.729, 4.879, -.149)
+	var hip := Vector3(-2.037, 3.755, -.25)
+	var head := Vector3(-1.240, 5.233, -.094)
+	var fw := Vector3(.931, -.363, .045).normalized()
+	var up := Vector3(.363, .932, .017).slide(fw).normalized()
+	var original := Vector4.ZERO
+	for angle: float in [0., .79, -1.46, 2.07, 0.]:
+		var basis := Basis(Vector3.BACK, angle)
+		locks.pose(r, basis*head, basis*fw, basis*up, 1.016, basis*neck, basis*hip)
+		var plane: Vector4 = mat.get_shader_parameter("back_plane")
+		var back := Vector3(plane.x,plane.y,plane.z)
+		var pin := locks.loose.transform.origin
+		_check(is_equal_approx(back.length(),1.) and back.dot(basis*fw) < -.65, "Trança projetada para a frente")
+		_check(absf(back.dot(basis*(neck-hip))) < .0001, "Plano inclinado sobre o torso")
+		_check(is_equal_approx(plane.w,back.dot(pin-basis*neck)), "A presilha saiu da nuca")
+		if angle == 0.:
+			_check(original == Vector4.ZERO or original == plane, "A reprise mudou o contato da trança")
+			original = plane
 
 
 func _initialize() -> void:

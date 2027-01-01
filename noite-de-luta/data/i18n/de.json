@@ -5862,5 +5862,18 @@
 	"DE": "AUS",
 	"EQUIPE": "TEAM",
 	"%d ROUNDS DE 5 MINUTOS": "%d RUNDEN À 5 MINUTEN",
-	"%d ROUNDS DE 3 MINUTOS": "%d RUNDEN À 3 MINUTEN"
+	"%d ROUNDS DE 3 MINUTOS": "%d RUNDEN À 3 MINUTEN",
+	"Botões de toque": "Touch-Tasten",
+	"Altura dos controles": "Höhe der Steuerung",
+	"Acima": "Höher",
+	"Abaixo": "Tiefer",
+	"Arraste do bloqueio ao golpe para responder com o mesmo polegar.": "Ziehe den Daumen vom Block zur Angriffstaste, um zu kontern.",
+	"Inversão na grade": "Positionswechsel am Käfig",
+	"Cabeça por dentro": "Kopf innen",
+	"Sobe pela grade": "Steht am Käfig auf",
+	"Apoio na grade": "Am Käfig abgestützt",
+	"Gira o quadril": "Dreht die Hüfte",
+	"Apoia a mão": "Stützt eine Hand auf",
+	"Avança o joelho": "Schiebt das Knie vor",
+	"Controle do clinch": "Clinch-Kontrolle"
 }

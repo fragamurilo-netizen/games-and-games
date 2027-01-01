@@ -25,6 +25,10 @@ var _attached := false
 var _pocket := Vector2.ZERO
 var _flap := Vector2.ZERO
 var _flap_rate := Vector2.ZERO
+# Quanto da deformação já chegou à costura na cintura. As duas
+# pernas compartilham o cós, mas puxam em tempos diferentes.
+var _waist := Vector2.ZERO
+var _waist_v := Vector2.ZERO
 
 
 func _init() -> void:
@@ -47,6 +51,8 @@ func reset(p: Dictionary) -> void:
 	_pocket = Vector2.ZERO
 	_flap = Vector2.ZERO
 	_flap_rate = Vector2.ZERO
+	_waist = Vector2.ZERO
+	_waist_v = Vector2.ZERO
 
 
 func impact(force: float, zone: String) -> void:
@@ -71,7 +77,7 @@ static func _project(q: Vector2, root: Vector2, rest: float, stretch: float, gap
 ## Fenda, abas e coxa têm velocidades diferentes no mesmo giro. Calculamos
 ## o arrasto no referencial de cada tira e propagamos a tensão até a costura.
 func _strip(i: int, dt: float, length: float, gap: float, mobility: float, stretch: float, speed: float,
-		damping: float, drive: Vector2, air: Vector2, drag: float, pressure: float, grip: float, skew: float) -> void:
+		damping: float, drive: Vector2, air: Vector2, drag: float, pressure: float, grip: float, skew: float, surface: float, pinch: float) -> void:
 	var count := clampi(ceili(dt * 120.0), 1, 30)
 	var h := dt / count
 	var mid := _q[i]
@@ -85,8 +91,12 @@ func _strip(i: int, dt: float, length: float, gap: float, mobility: float, stret
 	var spring := speed * speed
 	var drag_mid := 1.0 / (1.0 + h * speed * (1.86 * damping + grip))
 	var drag_end := 1.0 / (1.0 + h * speed * (1.62 * damping + 1.8 * grip))
+	# Atrito seco na lona. A tira em contato acompanha a superfície
+	# enquanto a força tangencial couber na carga normal disponível.
+	var traction := h * 39.0 * grip
 	var rest := length * 0.45
-	var cap := mobility * 0.118 * (1.0 - grip * 0.72)
+	var cap := lerpf(mobility * 0.118, -gap * 0.92, pinch)
+	var mid_cap := maxf(-0.39 * gap, cap * 0.68)
 	for step in count:
 		var wind := air + w
 		# O ar entra pela abertura da perna. A borda a favor do vento
@@ -95,14 +105,22 @@ func _strip(i: int, dt: float, length: float, gap: float, mobility: float, stret
 		var pull := (end - mid * 1.47) * (spring * 0.48)
 		v = (v + h * (0.48 * drive + 0.29 * force + pull - mid * spring * 1.58)) * drag_mid
 		w = (w + h * (drive + force - pull - end * spring)) * drag_end
-		var next := _project(mid + v * h, Vector2.ZERO, rest, stretch, gap * 0.47, cap * 0.68)
+		if traction > 0.0:
+			w.y = move_toward(w.y, surface, traction)
+			v.y = move_toward(v.y, surface, 0.37 * traction)
+		var next := _project(mid + v * h, Vector2.ZERO, rest, stretch, gap * 0.47, mid_cap)
 		var tip := _project(end + w * h, next, rest, stretch, gap, cap)
 		# Ao fechar a perna ou tocar a lona, amortecer o deslizamento
 		# tangencial. A velocidade corrigida não acumula energia no limite.
 		tip.y = clampf(tip.y, -0.149 * mobility, 0.085 * mobility)
 		tip.y = clampf(tip.y, skew - 0.107, skew + 0.107)
+		# Se a lona fechou o vão, dissipar a velocidade da correção.
+		# A tira não deve disparar em direção à coxa no quadro seguinte.
 		v = (next - mid) / h
 		w = (tip - end) / h
+		if pinch > 0.0:
+			v.x = lerpf(v.x, 0., pinch * 0.54)
+			w.x = lerpf(w.x, 0., pinch)
 		mid = next
 		end = tip
 	_q[i] = mid
@@ -166,8 +184,36 @@ func _flutter(side: int, dt: float, wind: Vector2, freedom: float, seal: float, 
 	_flap_rate[side] = rate
 
 
+## Projeção da barra sobre a lona. A normal de cada tira separa
+## o painel preso embaixo da perna do painel livre na parte de cima.
+## Com o quadril apoiado, o joelho erguido ainda libera a própria barra.
+static func support(height: float, radius: float, gap: float, normal_y: float) -> float:
+	if normal_y >= 0.0:
+		return 0.0
+	var clearance := height + normal_y * (radius + gap)
+	return (1.0 - smoothstep(-0.038, 0.091, clearance)) * smoothstep(0.0, 0.42, -normal_y)
+
+
+## O pano torcido puxa a costura, primeiro de um lado e depois do
+## outro. O cós oferece resistência ao cisalhamento entre as tiras.
+func _waist_step(dt: float, speed: float, mass: float, wet: float) -> void:
+	var draw := Vector2(_q[0].y + _q[2].y, _q[4].y + _q[6].y) * 0.51
+	draw += Vector2(_q[1].y + _q[3].y, _q[5].y + _q[7].y) * 0.24
+	var rate := clampf(speed * 1.58, 22., 42.)
+	var count := clampi(ceili(dt * 120.0), 1, 30)
+	var h := dt / count
+	var damp := 1.0 / (1.0 + h * rate * (1.09 + 0.34 * wet))
+	var stiffness := rate * rate * h
+	var shear := 0.38 / mass
+	for tick in count:
+		var pull := (draw - _waist) + shear * (Vector2(_waist.y, _waist.x) - _waist)
+		_waist_v = damp * (_waist_v + pull * stiffness)
+		_waist += _waist_v * h
+
+
 func step(dt: float, p: Dictionary, mount: PackedFloat32Array, move: Vector2, accel: Vector2, turns: Vector2,
-		twist: float, seated: float, mobility: float, shape: Vector4, fabric: Vector4, weave: Vector4, top: bool, tension: Vector4, wet: float = 0.0) -> void:
+		twist: float, seated: float, mobility: float, shape: Vector4, fabric: Vector4, weave: Vector4,
+		top: bool, tension: Vector4, wet: float, hip_height: float, radius: float) -> Vector2:
 	# Chegada do corpo no chão. Uma vez apoiado, a carga fica estática.
 	var landing := maxf(0.0, seated - _touch)
 	_touch = seated
@@ -205,18 +251,31 @@ func step(dt: float, p: Dictionary, mount: PackedFloat32Array, move: Vector2, ac
 		var first := side * 4
 		var slip := 0.5 * (_q[first + 1].y + _q[first + 3].y)
 		var contact := 0.0
+		var height := hip_height + (shape.x + slip) * radial.y
+		# O pano cortado em viés cede nas duas diagonais. Uma fenda
+		# funda reduz o acoplamento, pois há menos costura unindo as abas.
+		var bias := _q[first + 1].y - _q[first + 3].y
+		var bias_speed := _v[first + 1].y - _v[first + 3].y
+		var seam := (0.28 * speed * speed * bias + 0.16 * speed * bias_speed) * seal
 		for edge in 2:
 			var sign_edge := 1.0 if edge == 0 else -1.0
-			var grip := seated * fabric.w * (1.0 - smoothstep(-0.21, 0.32, cross.y * sign_edge + radial.y))
-			contact = maxf(contact, grip)
+			var normal_y := cross.y * sign_edge
+			var pinch := support(height, radius, gap, normal_y)
+			var grip := pinch * minf(1.0, fabric.w * (1.0 + 0.21 * wet))
+			var surface := 0.0
+			if grip > 0.0:
+				var slip_speed := move.x + omega * (shape.x * cross.x - (radius + gap) * radial.x * sign_edge)
+				surface = -radial.x * slip_speed
+			contact = maxf(contact, pinch)
 			var drive := Vector2(sign_edge * 0.49 * load_x, 0.43 * load_y + sign_edge * (omega * 1.66 + turn * 5.1))
 			var wrap := _draw_in[side] * (1.0 + 0.31 * sign_edge)
 			drive.y += 8.6 * release - speed * speed * wrap
 			drive.x += speed * speed * (0.45 * wrap - 0.011 * maxf(0.0, release))
 			drive *= freedom * (1.0 - grip)
+			drive.y -= seam * sign_edge
 			var airflow := Vector2(sign_edge * wind.x, wind.y + sign_edge * omega * 0.36)
 			_strip(first + edge * 2, dt, shape.x, gap, freedom, stretch, speed, fabric.z + 0.14 * wet,
-				drive, airflow, drag, pressure, grip, slip)
+				drive, airflow, drag, pressure, grip, slip, surface, pinch)
 		_flutter(side, dt, wind, freedom, seal, speed, fabric, weave, contact, wet)
 		# Prega tensionada entre as duas tiras. Só os deslocamentos
 		# efetivamente necessários ao desenho seguem para o replay.
@@ -227,6 +286,7 @@ func step(dt: float, p: Dictionary, mount: PackedFloat32Array, move: Vector2, ac
 		p[KEYS[side+8]] = _q[first + 3].y
 		p[KEYS[side+10]] = _pocket[side]
 		p[KEYS[side+12]] = _flap[side]
+	_waist_step(dt, speed, mass, wet)
 	if top:
 		_top_step(dt, p, accel.y, twist, fabric, tension)
 	else:
@@ -235,3 +295,4 @@ func step(dt: float, p: Dictionary, mount: PackedFloat32Array, move: Vector2, ac
 	_prev_turn = turns
 	_load = 0.0
 	_mat = 0.0
+	return _waist

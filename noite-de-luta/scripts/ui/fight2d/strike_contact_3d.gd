@@ -62,9 +62,17 @@ static func _point(m: Motion, surface: Dictionary, shoulder: Vector3, tip: Vecto
 	var center: Vector3 = surface.head if high else surface.body
 	var outward := center.direction_to(shoulder)
 	if m.hook:
-		outward += flank * 0.705
+		if not high and m.technique.begins_with("gancho"):
+			# O gancho de corpo sobe por baixo das costelas. O ombro
+			# está acima do alvo e não é a direção de onde vem a luva.
+			var axis := center.direction_to(surface.chest)
+			outward = (outward + flank * 0.89).slide(axis) - axis * 0.40
+		else:
+			outward += flank * 0.705
 	elif m.rising:
 		outward += Vector3.DOWN * 0.726
+		if m.variant == "soco_bolo":
+			outward += flank*.43
 	elif m.hammer:
 		outward += Vector3.UP * 0.357 + flank * 0.18
 	elif high:
@@ -279,6 +287,25 @@ static func punch(r: Rig2D, pair: Dictionary, side: String, chain: Array) -> voi
 		chain[2] = whole[1]
 
 
+## Deslizamento da escápula sobre as costelas, antes da solução
+## de braço. O ombro de ataque protege o queixo enquanto o punho
+## sai, o do lado oposto fecha o cotovelo contra as costelas.
+static func shoulder_slide(r: Rig2D, m: Motion, side: String, socket: Vector3, head: Vector3) -> Vector3:
+	if m.part != "a" or m.upright < 0.1 or m.punch_guard <= 0.0 or r.boxing:
+		return socket
+	var u := m.u
+	var send := float(m.strike_side == side)
+	var roll := m.punch_guard * (1.0 - m._blend) * m.upright
+	var aim := smoothstep(0.17,0.88,m.travel)
+	var high := clampf((head.y-socket.y)/u - 0.264,0.0,0.35)
+	var shrug := 0.149 if not m.hook else 0.115
+	# No upper o ombro afunda ao carregar e sobe junto com a mão.
+	var rise := (minf(high,shrug) * aim - (0.099 if m.rising else 0.035)*m.setup_arc) if send > 0.0 else 0.048*aim
+	var glide := (0.078*aim-0.041*m.setup_arc) if send > 0.0 else -0.051*aim
+	var fold := -0.040*aim*(1.0 if side=="n" else -1.0)
+	return socket + Vector3(r.dir*glide,rise,fold)*u*roll*(1.0-0.24*r.winded)
+
+
 ## Repor o comprimento real dos dois ossos após a mistura da captura
 ## com a guarda. A mão que não golpeia protege a face no arranque e
 ## relaxa junto com o ombro, sem interferir em bloqueios e aparadas.
@@ -302,6 +329,11 @@ static func fit_guard(r: Rig2D, m: Motion, side: String, root: Vector3, elbow: V
 		wrist = wrist.lerp(target,amount)
 		var tuck := Vector3.DOWN+flank*0.26 if front else Vector3.DOWN*1.19+flank*0.133-Vector3.RIGHT*r.dir*0.331
 		pole = pole.lerp(tuck,amount)
+	if m.weave_guard > 0.0:
+		var flank := Vector3.BACK if side=="n" else Vector3.FORWARD
+		var shell := head + u*(Vector3(r.dir*(0.506 if side==r.lead() else 0.309),-0.345,0.0)+flank*0.516)
+		wrist = wrist.lerp(shell,m.weave_guard*0.93)
+		pole = pole.lerp(Vector3.DOWN+flank*0.203,m.weave_guard*0.77)
 	var gate := m.brace if side != m.strike_side and m.block <= 0.0 else 0.0
 	if m._blend > 0.0:
 		var prior: Motion = m._prior
@@ -312,7 +344,11 @@ static func fit_guard(r: Rig2D, m: Motion, side: String, root: Vector3, elbow: V
 		var front := Vector3.RIGHT * r.dir
 		gate = minf(gate,1.0)
 		var cheek := head + u * (front * (0.57 if side == r.lead() else 0.36) + flank * 0.51 - Vector3.UP * (0.34 + 0.11 * r.winded))
-		wrist += (cheek - wrist).limit_length(0.49 * u) * gate
+		# Contra a mão aberta da guarda comprida o lado livre sai de
+		# mais longe. Recolher cedo antes de descobrir a têmpora.
+		var fold := m.punch_guard*(1.0-m._blend) if not r.boxing else 0.0
+		var room := 0.49 + 0.47*fold
+		wrist += (cheek - wrist).limit_length(room * u) * gate
 		pole = pole.lerp(Vector3.DOWN + flank * 0.23 - front * 0.21, 0.42 * gate)
 	if m.post>0.001 and side==r.lead() and m.part=="l":
 		var flank := Vector3.BACK if side=="n" else Vector3.FORWARD
@@ -330,7 +366,7 @@ static func path(r: Rig2D, pair: Dictionary, side: String, arm: Array, head: Vec
 	if side != m.strike_side or r.boxing or pair.grapple:
 		return
 	var w := maxf(m.balance,maxf(m.setup_arc,m.to_guard))*(1.0-m._blend)*(1.0-m.through)
-	if w < 0.001:
+	if w < 0.001 and m.wind_line.w == 0.0:
 		return
 	var root: Vector3 = arm[0]
 	var elbow: Vector3 = arm[1]
@@ -377,6 +413,13 @@ static func path(r: Rig2D, pair: Dictionary, side: String, arm: Array, head: Vec
 		return
 	var goal := wrist.lerp(target,w)
 	var hinge := pole.lerp(bend,w)
+	if m.wind_line.w > 0.:
+		# Preservar o arco também quando o trecho de captura substitui o braço.
+		var line := m.wind_line
+		var weight := line.w*(1.0-m._blend)*(1.0-m.through)
+		var guide := head + (front*line.x + Vector3.UP*line.y + flank*line.z)*u
+		goal = goal.lerp(guide,weight)
+		hinge = hinge.lerp(Vector3.DOWN + flank*(.89 if m.rising else .46),weight)
 	var lock := Motion.solve(root,elbow,goal,hinge,r.upper_arm*r.reach_k*u,r.forearm*r.reach_k*u,0.16,1.0)
 	arm[1] = lock[0]
 	arm[2] = lock[1]

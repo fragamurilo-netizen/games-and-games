@@ -91,10 +91,22 @@ static func solve(r: Rig2D, u: float, entry: String, moved: float, x: float, z: 
 			plant = still
 		var flank := 1.0 if near else -1.0
 		var at := centre + Vector3(r.dir * ank.x * leg, sole + maxf(0.0, ank.y - 0.052) * leg, r.dir * ank.z * leg + flank * 0.10 * u)
-		var stop := Vector3(x + r.dir * (remaining + u * (0.26 if right else -0.22)), sole, z + flank * 0.52 * u)
+		# O atleta trava na própria base. Quem acompanha para de frente.
+		var fighter := entry != "equipe" and Walkout.STYLES.has(entry)
+		var forward := near == (r.lead() == "n") if fighter else right
+		var offset := (0.44 if forward else -0.37) if fighter else (0.26 if forward else -0.22)
+		var stop := Vector3(x + r.dir * (remaining + u * offset), sole, z + flank * 0.52 * u)
+		var point := swing(foot, r.dir)
+		if landing > 0.0 and landing < 1.0 and still > 0.0 and right != right_first:
+			# Ao congelar a fase da passada, o calcanhar de apoio pode estar
+			# alto. Assentá-lo antes de esse pé completar o segundo passo.
+			var load := smoothstep(0.0, 0.15, landing)
+			at.y = lerpf(at.y, sole, load)
+			point = point.lerp(Vector3(r.dir, -0.18, flank * 0.12), load)
 		at = at.lerp(stop, plant)
 		at.y += u * 0.16 * sin(PI * plant)
-		var point := swing(foot, r.dir).lerp(Vector3(r.dir * 0.94, -0.18, flank * 0.24), plant).normalized()
+		var toe_out := 0.37 if fighter and not forward else 0.16
+		point = point.lerp(Vector3(r.dir * 0.94, -0.18, flank * toe_out), plant).normalized()
 		var toe := at + point * 0.55 * u
 		toe.y = maxf(toe.y, 0.02 * u)
 		var name := "nl" if near else "fl"
@@ -132,3 +144,122 @@ static func solve(r: Rig2D, u: float, entry: String, moved: float, x: float, z: 
 		out.hip = (out.hip as Vector3) + Vector3(clampf(drift.x, -0.25 * u, 0.25 * u) * still, 0, clampf(drift.z, -0.30 * u, 0.30 * u) * still)
 	return out
 
+
+
+## No corredor a câmera olha a frente do corpo. Elevar as mãos no plano
+## dos ombros deixa a dobra do cotovelo e o comprimento dos ossos na IK.
+## O arco à frente evita que o punho atravesse a camisa ao subir.
+static func _arm(p: Dictionary, key: String, w: float, upper: Vector3, fore: Vector3) -> void:
+	if w <= 0.0:
+		return
+	var outward := 1.0 if key == "na" else -1.0
+	var arm: Array = p[key]
+	upper.z *= outward
+	fore.z *= outward
+	arm[0] = _sweep(arm[0], upper.normalized(), w, outward)
+	arm[1] = _sweep(arm[1], fore.normalized(), w, outward)
+
+
+## Arco esférico passando à frente do corpo. A mão junto à orelha pode
+## estar quase oposta à passada livre, quando uma mistura linear dá um salto.
+static func _sweep(free: Vector3, target: Vector3, w: float, side: float) -> Vector3:
+	if w >= 1.0:
+		return target
+	var via := (free + target + Vector3(1.05, 0.0, side * 0.36)).normalized()
+	return free.slerp(via, w).slerp(via.slerp(target, w), w).normalized()
+
+
+## A mão que não ataca protege o rosto. Na reta o punho sai depois
+## do ombro e ambos voltam antes de o outro braço abrir.
+static func _guard(p: Dictionary, key: String, w: float, jab: float, front: bool) -> void:
+	var up := Vector3(0.65 if front else 0.50, -0.81, 0.06)
+	var fore := Vector3(0.28 if front else 0.23, 1.0, -0.27)
+	_arm(p, key, w, up.lerp(Vector3(1.0, -0.10, -0.13), jab), fore.lerp(Vector3(1.0, 0.17, -0.18), jab))
+
+
+## Direção da caminhada no corredor (+X). A base, a escolha das mãos e o
+## instante do gesto vêm do próprio atleta. Sem integração no tempo, para
+## o corte da câmera e o avanço da apresentação conservarem a mesma pose.
+static func perform(p: Dictionary, r: Rig2D, entry: String, t: float, u: float, sty: Dictionary) -> void:
+	if AppSettings.reduce_motion:
+		return
+	var lead := r.lead() + "a"
+	var rear := r.rear() + "a"
+	var hand := 1.0 if lead == "na" else -1.0
+	var beat := clampf(float(sty.get("beat", 0.5)), 0.38, 0.70)
+	var listen := Walkout._gesture(t, 4.88, 5.36, 5.78, 6.34)
+	var nod := Walkout._gesture(t, 5.48, 5.71, 5.78, 6.09)
+	var settle := smoothstep(8.50, 9.42, t)
+	var close := smoothstep(8.42, 9.26, t)
+	var yaw := 0.20 * listen + 0.15 * hand * settle
+	var drop := 0.065 * settle
+	var weave := 0.0
+	var pitch := 0.05 * listen + 0.055 * settle
+	var breath := 0.12 * (0.5 + 0.5 * sin(t * 3.1 + float(r.manner.phase)))
+	var guard := 0.0
+	var jab := 0.0
+	var cross := 0.0
+	match entry:
+		"agitado":
+			# Sombra em duas passagens. Ele ouve o técnico entre as séries.
+			var at := t - (5.33 if t > 5.0 else 0.0)
+			guard = Walkout._gesture(at, 0.32, 1.06, 2.42, 3.17)
+			jab = Walkout._gesture(at, 1.22, 1.43, 1.49, 1.74)
+			cross = Walkout._gesture(at, 1.67, 1.92, 1.98, 2.28)
+			yaw += hand * (0.13 * guard + 0.18 * jab - 0.44 * cross)
+			pitch += 0.07 * guard + 0.10 * cross
+			breath += 0.48 * (jab + cross)
+		"esquiva":
+			guard = Walkout._gesture(t, 0.42, 1.04, 3.75, 4.56)
+			weave = guard * sin((t - 1.16) * PI / (1.52 * beat))
+			yaw += 0.24 * weave
+			drop += 0.23 * weave * weave
+			pitch += 0.09 * guard + 0.12 * weave * weave
+		"punhos":
+			var ready := Walkout._gesture(t, 0.5, 1.13, 3.86, 4.55)
+			var tap := Walkout._gesture(fposmod(t - 1.10, 2.0 * beat) / beat, 0.10, 0.51, 0.56, 1.05)
+			for key: String in ["na", "fa"]:
+				_arm(p, key, ready, Vector3(0.71, -0.87, 0.09), Vector3(0.30, 0.88, -0.26 - 0.42 * tap))
+			close = maxf(close, ready)
+			pitch += 0.08 * ready * tap
+		"escuta", "capuz":
+			var listen_up := entry == "escuta"
+			var palm := Walkout._gesture(t, 0.62, 1.27, 2.78, 3.24) if listen_up else Walkout._gesture(t, 2.55, 3.13, 3.86, 4.68)
+			_arm(p, "na", palm, Vector3(0.60, -0.37, 0.66), Vector3(-0.53, 0.97, -0.77))
+			yaw -= 0.17 * palm
+			if listen_up:
+				_arm(p, "fa", Walkout._gesture(t, 2.71, 3.32, 3.91, 4.64), Vector3(0.24, 0.86, 0.55), Vector3(0.19, 0.91, 0.06))
+		"festa", "saudacao":
+			var wave := Walkout._gesture(t, 0.60, 1.40, 2.31, 3.19)
+			_arm(p, "na", wave, Vector3(0.24, 0.70, 0.60), Vector3(0.10, 1.0, 0.28 * sin(t * PI / beat)))
+			if entry == "festa":
+				_arm(p, "fa", Walkout._gesture(t, 1.68, 2.37, 3.82, 4.64), Vector3(0.10, 0.72, 0.64), Vector3(0.10, 1.0, -0.12))
+			else:
+				_arm(p, "fa", Walkout._gesture(t, 2.63, 3.15, 3.82, 4.34), Vector3(0.42, -0.95, 0.05), Vector3(0.30, 0.66, -0.80))
+			yaw -= 0.21 * wave
+		"ombros":
+			var roll := Walkout._gesture(t, 0.52, 1.04, 3.56, 4.45) * sin(PI * t / beat)
+			yaw += 0.22 * roll
+			weave = 0.32 * roll
+		"respira", "concentrado", "intimidador":
+			var inhale := Walkout._gesture(t, 0.76, 2.20, 2.73, 4.12)
+			pitch -= (0.095 if entry == "respira" else 0.056) * inhale
+			breath += 0.46 * Walkout._gesture(t, 2.62, 3.32, 3.68, 4.42)
+			for key: String in ["na", "fa"]:
+				_arm(p, key, inhale, Vector3(-0.12, -0.94, 0.42 if entry == "intimidador" else 0.21), Vector3(0.30, -0.94, 0.09))
+	if entry not in ["bandeira", "oracao"]:
+		_guard(p, lead, maxf(guard, settle), jab, true)
+		_guard(p, rear, maxf(guard, smoothstep(8.73, 9.56, t)), cross, false)
+		if sty.get("ritual", "") == "aponta_ceu":
+			_arm(p, "na", smoothstep(9.02, 9.75, t), Vector3(0.09, 0.96, 0.32), Vector3(0.04, 1.0, -0.13))
+		p.fist = maxf(guard, close)
+	# O quadril absorve o peso sem mover os alvos dos pés. A cabeça
+	# acompanha a mudança de linha e confirma a orientação do técnico.
+	var lean := Basis(Vector3.RIGHT, 0.135 * weave) * Basis(Vector3.FORWARD, pitch)
+	p.hip.y -= u * drop
+	p.spine = lean * p.spine
+	p.chest = Basis(Vector3.UP, yaw) * lean * p.chest
+	p.pelvis = Basis(Vector3.UP, yaw * 0.33) * p.pelvis
+	p.crown = Basis(Vector3.FORWARD, nod * 0.095) * p.crown
+	p.look = (p.look as Vector3).slerp(Vector3.RIGHT, settle * 0.90).normalized()
+	p.exhale = breath

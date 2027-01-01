@@ -3,6 +3,7 @@ extends SceneTree
 ## a localização do impulso e a avaliação sem memória temporal.
 const Build := preload("res://scripts/ui/fight2d/athlete_build.gd")
 const Tissue := preload("res://scripts/ui/fight2d/tissue_response.gd")
+const Studio := preload("res://scripts/ui/fight2d/athlete_studio_3d.gd")
 const TYPES := ["seco","atletico","forte","pesado","longilineo","compacto"]
 var checks := 0
 var errors := 0
@@ -44,6 +45,53 @@ func _types(r: Rig2D) -> void:
 	r.face = keep
 
 
+func _contour(r: Rig2D, d: HumanData) -> void:
+	var keep := r.face
+	r.face = keep.duplicate(true)
+	r.face.anatomy = r.face.get("anatomy", {})
+	var thin := d.pos.duplicate()
+	var broad := d.pos.duplicate()
+	r.face.anatomy.lats = .83
+	r.face.anatomy.quads = .83
+	HumanShape.sculpt(r,d,thin)
+	r.face.anatomy.lats = 1.17
+	r.face.anatomy.quads = 1.17
+	HumanShape.sculpt(r,d,broad)
+	r.face = keep
+	var back := 0.
+	var leg := 0.
+	var head := 0.
+	for i in d.pos.size():
+		var delta := thin[i].distance_to(broad[i])
+		if d.pos[i].y > 6.4:
+			head = maxf(head, delta)
+		elif d.pos[i].y > 2.:
+			back = maxf(back, delta)
+		elif d.pos[i].y < -.2:
+			leg = maxf(leg, delta)
+	_check(back > .005 and back < .22, "Dorsal sem resposta ou deformado " + r.division_id)
+	_check(leg > .005 and leg < .22, "Coxa sem resposta ou deformada " + r.division_id)
+	_check(head == 0., "Porte alterou a identidade do rosto")
+
+
+func _reaction(body: Human3D, r: Rig2D) -> void:
+	Studio._stand(body, r)
+	var middle := body.at(Human3D.B_HEAD, (body.rest_pos[Human3D.B_EYE] as Vector3).lerp(body.rest_pos[Human3D.B_EYE+1], .5))
+	body.settle(Vector3.INF, middle)
+	var left := body.skel.get_bone_pose_rotation(Human3D.B_EYE)
+	var right := body.skel.get_bone_pose_rotation(Human3D.B_EYE+1)
+	_check(left.angle_to(right) < .35, "Olhos cruzados de perto")
+	body.mood(1.,.0,.0,.0,.0,.0)
+	_check(body.eye_mat.get_shader_parameter("lids") == Vector2.ONE, "Piscar não chegou ao globo ocular")
+	var old := r.sheen
+	for wet: float in [0.,.75,0.]:
+		r.sheen = wet
+		body.damage([],0)
+		_check(body.cloth_mat.get_shader_parameter("sweat") == wet, "Umidade da roupa")
+		_check(body.glove_mat.get_shader_parameter("sweat") == wet, "Umidade da luva")
+	r.sheen = old
+
+
 func _camera(w: GameWorld, div: String) -> void:
 	var f := FighterGenerator.make(w,div,72.,29,false,"BRA")
 	var saved := f.to_dict().duplicate(true)
@@ -58,6 +106,9 @@ func _camera(w: GameWorld, div: String) -> void:
 	var preview := Human3D.make(r,holder)
 	r.height_k = height
 	var live := Human3D.make(r,holder)
+	if div in ["M77","F57"]:
+		_contour(r,d)
+		_reaction(live,r)
 	var kg := HumanFrame.kilos(r,d,live.shape_pos,live.H)
 	_check(absf(kg/r.face.weight_kg-1.) < .08, "Volume após abrir a prévia " + div)
 	var deviation := 0.

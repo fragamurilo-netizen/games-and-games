@@ -4,7 +4,7 @@ extends VBoxContainer
 const Recording := preload("res://scripts/systems/bout_recording.gd")
 const Patterns := preload("res://scripts/systems/tape_patterns.gd")
 const Defense := preload("res://scripts/systems/defense_read.gd")
-const RESULTS := {"back":"Recuo", "lean":"Pêndulo", "roll":"Esquiva em U", "slip":"Esquiva", "block":"Bloqueio", "cover":"Guarda fechada",
+const RESULTS := {"back":"Recuo", "lean":"Recuo de tronco", "roll":"Pêndulo", "slip":"Esquiva", "block":"Bloqueio", "cover":"Guarda fechada",
 	"parry":"Desvio", "legback":"Recuo", "check":"Defesa de canela", "range":"Fora de alcance",
 	"head":"Cabeça", "body":"Tronco", "legs":"Pernas", "solto":"Em pé", "chao":"Chão"}
 var _beats: Array
@@ -66,6 +66,9 @@ class TargetChart:
 
 
 static func action(beat: Dictionary) -> String:
+	var technique := String(beat.get("tecnica", ""))
+	if FightEngine.Pilot.Striking.SPECIAL.has(technique):
+		return FightEngine.Pilot.Striking.SPECIAL[technique].label
 	var key := String(beat.get("k", beat.get("gk", beat.get("td", beat.get("sub", beat.type)))))
 	return String(FightEngine.STRIKE_NAMES.get(key, key)).trim_prefix("um ").trim_prefix("uma ").replace("_", " ").capitalize()
 

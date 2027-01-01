@@ -10,6 +10,10 @@ func _shot(slug: String) -> void:
 
 
 func _run() -> void:
+	# Sem tela só conferimos as chaves. Não inicie retratos que dependem
+	# de frame_post_draw e podem ainda estar em execução ao sair.
+	if DisplayServer.get_name() == "headless":
+		Portraits.process_mode = Node.PROCESS_MODE_DISABLED
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child(main)
 	await _frames(8)

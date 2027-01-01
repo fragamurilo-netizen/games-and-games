@@ -5825,5 +5825,18 @@
 	"DE": "ОТКУДА",
 	"EQUIPE": "КОМАНДА",
 	"%d ROUNDS DE 5 MINUTOS": "%d РАУНДОВ ПО 5 МИНУТ",
-	"%d ROUNDS DE 3 MINUTOS": "%d РАУНДОВ ПО 3 МИНУТЫ"
+	"%d ROUNDS DE 3 MINUTOS": "%d РАУНДОВ ПО 3 МИНУТЫ",
+	"Botões de toque": "Сенсорные кнопки",
+	"Altura dos controles": "Высота кнопок",
+	"Acima": "Выше",
+	"Abaixo": "Ниже",
+	"Arraste do bloqueio ao golpe para responder com o mesmo polegar.": "Для контратаки проведите большим пальцем от блока к кнопке удара.",
+	"Inversão na grade": "Разворот у сетки",
+	"Cabeça por dentro": "Голова изнутри",
+	"Sobe pela grade": "Встаёт у сетки",
+	"Apoio na grade": "Опора на сетку",
+	"Gira o quadril": "Разворачивает таз",
+	"Apoia a mão": "Опирается на руку",
+	"Avança o joelho": "Продвигает колено",
+	"Controle do clinch": "Контроль в клинче"
 }

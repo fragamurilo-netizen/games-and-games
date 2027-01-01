@@ -101,7 +101,11 @@ func _build(screen: BaseScreen, career: bool, back: bool, compact: bool) -> void
 
 
 func _add_title(row: HBoxContainer, screen: BaseScreen) -> void:
-	_title = Kit.fitted(I18n.t(screen.screen_title).to_upper(), 28)
+	_title = Kit.banner(I18n.t(screen.screen_title), 28)
 	_sub = Kit.fitted(I18n.t(screen.screen_subtitle), 20, Kit.MUTED, false)
+	var marker := Kit.strip(Kit.RED, 4, 26)
+	marker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(marker)
+	row.add_child(UIKit.gap(6))
 	row.add_child(_title)
 	row.add_child(_sub)

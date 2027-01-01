@@ -85,7 +85,11 @@ static func _adjust(r: Rig2D, u: float, foe_u: float, hip: Vector3, leg: Array, 
 			outward = across
 			if zone == "body" and defense == "":
 				# O tronco é mais largo do que fundo.
-				gap += 0.20 * foe_u
+				gap += 0.31 * foe_u
+			elif zone in ["leg","legs"] and defense == "":
+				# Com o peito do pé alinhado, deixar a ponta passar
+				# ao lado do músculo e o terço distal tocar a coxa.
+				gap += .093 * foe_u
 	# Enquanto a canela está perto da superfície a correção que
 	# impede o atravessamento sobrevive à liberação do alvo. A perna
 	# que já se afastou nunca volta a ser puxada para o corpo.
@@ -123,14 +127,48 @@ static func _adjust(r: Rig2D, u: float, foe_u: float, hip: Vector3, leg: Array, 
 	leg[2] = toe.lerp(foot + instep.normalized()*0.55*u,transition)
 
 
+## O travão encosta o calcanhar acima do joelho. Quando há defesa,
+## a canela erguida intercepta a sola. O joelho de ataque se mantém
+## destravado mesmo com a perna quase no limite de extensão.
+static func _heel(r: Rig2D, u: float, foe_u: float, hip: Vector3, leg: Array,
+		surface: Dictionary, checked: bool, weight: float) -> void:
+	if weight < .001:
+		return
+	var knee: Vector3 = leg[0]
+	var ankle: Vector3 = leg[1]
+	var toe: Vector3 = leg[2]
+	var joint: Vector3 = surface.knee
+	var end: Vector3 = surface.ankle if checked else surface.hip
+	var center := joint.lerp(end, .37 if checked else .34)
+	var axis := joint.direction_to(end)
+	var normal := center.direction_to(hip).slide(axis)
+	if normal.length_squared() < .01:
+		normal = Vector3.LEFT*r.dir
+	var up := Vector3.DOWN if surface.has("flat") else Vector3.UP
+	var instep := (up + Vector3.RIGHT*r.dir*.18).normalized()
+	var goal := center + normal.normalized()*((.17 if checked else .185)*foe_u + .101*u) - instep*.075*u
+	var target := ankle + (goal-ankle).limit_length(1.94*u)*weight
+	var pole := (knee-hip).slide(hip.direction_to(ankle))/u
+	var guide := up + Vector3.RIGHT*r.dir*.42
+	var solved := Motion.solve(hip,knee,target,pole.lerp(guide,weight*.73),r.thigh_length*u,r.shin_length*u,.32,1.)
+	leg[0] = solved[0]
+	leg[1] = solved[1]
+	leg[2] = leg[1] + ankle.direction_to(toe).slerp(instep,weight)*.55*u
+
+
 static func spatial(r: Rig2D, pair: Dictionary, side: String, hip: Vector3, leg: Array) -> void:
 	var motion: Motion = pair.motion
-	if motion.part not in ["k","l"] or side != motion.strike_side or not _uses_shin(motion.technique) or r.boxing:
+	if motion.part not in ["k","l"] or side != motion.strike_side or r.boxing:
 		return
 	var surface: Dictionary = pair.aim
 	if not surface.has("knee"):
 		return
 	var weight := smoothstep(0.0,0.92,motion.contact)
+	if motion.technique == "chute_obliquo":
+		_heel(r,motion.u,pair.foe_u,hip,leg,surface,motion.blocked,weight)
+		return
+	if not _uses_shin(motion.technique):
+		return
 	_adjust(r,motion.u,pair.foe_u,hip,leg,surface,motion.zone,motion.defense if motion.blocked else "",motion.part=="k",weight,motion.travel,1.0 if side == "n" else -1.0)
 
 
@@ -140,7 +178,7 @@ static func _flat(p: Vector2) -> Vector3:
 
 static func planar(r: Rig2D, enemy: Rig2D, j: Dictionary, foe: Dictionary, cue: Dictionary, weight: float) -> void:
 	var key := String(cue.k)
-	if not _uses_shin(key):
+	if not _uses_shin(key) and key != "chute_obliquo":
 		return
 	var lead := enemy.lead()
 	var other := lead+"l"
@@ -150,7 +188,102 @@ static func planar(r: Rig2D, enemy: Rig2D, j: Dictionary, foe: Dictionary, cue: 
 	var surface := {"flat":true,"head":_flat(foe.head),"body":_flat(Vector2(foe.neck).lerp(foe.hip,0.45)),
 		"hip":_flat(foe.hip),"knee":_flat(foe[other+"_kn"]),"ankle":_flat(foe[other+"_an"]),
 		"elbow":_flat(foe[arm+"_el"]),"wrist":_flat(foe[arm+"_wr"])}
-	_adjust(r,j.U,foe.U,_flat(j.hip),leg,surface,cue.zone,cue.defense if not cue.hit else "",String(cue.code).ends_with("k"),weight)
+	if key == "chute_obliquo":
+		_heel(r,j.U,foe.U,_flat(j.hip),leg,surface,not cue.hit,weight)
+	else:
+		_adjust(r,j.U,foe.U,_flat(j.hip),leg,surface,cue.zone,cue.defense if not cue.hit else "",String(cue.code).ends_with("k"),weight)
 	for k in 3:
 		var label: String = ["_kn","_an","_toe"][k]
 		j[active+label] = Vector2(leg[k].x,leg[k].y)
+
+
+## O tornozelo gira com a tíbia, inclusive quando o círculo passa
+## no vazio. As soluções de contato anteriores só conhecem o alvo.
+static func flight(r: Rig2D, m: Motion, side: String, hip: Vector3, leg: Array) -> void:
+	if m.part != "l" or m.strike_side != side or r.boxing or m.leg_phase.y <= 0.:
+		return
+	_fold(r,m.technique,m.leg_phase.x,m.leg_phase.y,m.blocked,m.landed,hip,leg,m.u,false,1. if side=="n" else -1.)
+
+
+static func _fold(r: Rig2D, key: String, p: float, at: float, blocked: bool, landed: bool,
+		hip: Vector3, leg: Array, u: float, flat: bool, flank := 0.) -> void:
+	if key in FightEngine.SPINNING or at <= 0. or at >= 1.:
+		return
+	var wind := p/at
+	var release := (p-at)/(1.-at)
+	var active := smoothstep(.22,.64,wind)*(1.-smoothstep(.38,.71,release))
+	if active < .0001:
+		return
+	# Quando passa no vazio o quadril deixa a perna cruzar a linha
+	# do rival. A volta se completa sem prender os dedos no rosto.
+	if not flat and not landed and not blocked and key.begins_with("chute_alto"):
+		var swing := smoothstep(.59,.96,wind)*(1.-smoothstep(.18,.68,release))
+		var yaw := .30*r.dir*flank*swing
+		for n in 3:
+			leg[n] = hip + (Vector3(leg[n])-hip).rotated(Vector3.UP,yaw)
+	var knee: Vector3 = leg[0]
+	var ankle: Vector3 = leg[1]
+	var toe: Vector3 = leg[2]
+	var shin := knee.direction_to(ankle)
+	var thigh := hip.direction_to(knee)
+	var forward := Vector3.RIGHT*r.dir
+	var up := Vector3.DOWN if flat else Vector3.UP
+	var lateral := key.begins_with("chute_lateral")
+	var linear := FightStage2D._straight_kick(key) or lateral
+	# Na defesa, o pé já recolhe enquanto o joelho ainda está
+	# apontado para o alvo. No ar a extensão acompanha o giro.
+	var low := key.begins_with("chute_baixo") or key.begins_with("chute_panturrilha")
+	var axe := key == "chute_machado"
+	var snap := r.family() in ["karate","tkd","savate"] or key.ends_with("chicote")
+	var set_up := smoothstep(.18,.52,wind)*(1.-smoothstep(.56,.91,wind))
+	var withdraw := smoothstep(.00 if blocked else (.055 if landed else .18),.23 if blocked else .38,release)
+	withdraw *= 1.-smoothstep(.38,.77,release)
+	var recoil := (.41 if blocked else (.19 if landed else .06)) * withdraw
+	var load := set_up * (.055 if low else (.179 if snap or linear else .094))
+	if not axe and recoil+load > .0001:
+		var direction := -up - forward*(.36 if linear else .17)
+		var fold := shin.slerp(direction.normalized(),recoil+load).normalized()
+		var flex := thigh.angle_to(fold)
+		if flex > deg_to_rad(131.):
+			fold = fold.slerp(thigh,1.-deg_to_rad(131.)/flex)
+		leg[1] = knee + fold*knee.distance_to(ankle)
+		toe += Vector3(leg[1])-ankle
+		ankle = leg[1]
+		shin = fold
+	# O joelho define para onde os dedos podem virar. Quando ele
+	# estica, a projeção da vertical mantém o sentido da dobra.
+	var pole := thigh.slide(shin)
+	var upright := up*shin.dot(forward)-forward*shin.dot(up)
+	if flat:
+		pole = upright
+	else:
+		pole += upright * (.41 if linear else .16)
+	if pole.length_squared() < .00001:
+		return
+	pole = pole.normalized()
+	# Ângulo entre canela e dedos. No lateral o calcanhar sai
+	# primeiro. O circular fecha o peito do pé no fim do arco.
+	var angle := .39 if snap else (.345 if low else .45)
+	if linear:
+		angle = 1.61 if lateral else (1.48 if key=="chute_obliquo" else 1.42)
+	elif axe:
+		angle = .87 + .59*smoothstep(.79,1.,wind)
+	else:
+		angle += .33 * set_up + .36 * withdraw
+	var instep := shin*cos(angle) + pole*sin(angle)
+	if key.begins_with("chute_corpo"):
+		instep += Vector3.BACK*flank*.59*active
+	var old := ankle.direction_to(toe)
+	if key.begins_with("chute_frontal") and not flat and landed:
+		# O alvo do frontal já foi resolvido na bola do pé.
+		active *= 1.-smoothstep(.76,.98,wind)*(1.-smoothstep(.04,.33,release))
+	leg[2] = ankle + old.slerp(instep.normalized(),active).normalized()*.55*u
+
+
+static func planar_flight(r: Rig2D, j: Dictionary, cue: Dictionary) -> void:
+	var side := (r.lead() if String(cue.code).begins_with("L") else r.rear())+"l"
+	var leg := [_flat(j[side+"_kn"]),_flat(j[side+"_an"]),_flat(j[side+"_toe"])]
+	var blocked: bool = not bool(cue.hit) and cue.get("defense","") in ["block","cover","guard","parry","check","shell"]
+	_fold(r,cue.k,cue.p,cue.at,blocked,cue.hit,_flat(j.hip),leg,j.U,true)
+	for n in 3:
+		j[side+["_kn","_an","_toe"][n]] = Vector2(leg[n].x,leg[n].y)

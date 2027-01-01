@@ -266,9 +266,11 @@ func _weigh_in() -> bool:
 func _draw() -> void:
 	if size.y < 40.0:
 		return
-	var k := hash([face_seed, eth, age, look])
+	var k := hash([face_seed, eth, age, look, _generated])
 	if k != _key or _f.is_empty():
 		_f = FaceGen.features(face_seed, eth, age, look)
+		if _generated:
+			AthleteAnatomy.apply_physique(_f, look)
 		_key = k
 	_skin = PortraitView.exposed_skin(_f["skin"])
 	var body_tag := String(look.get("scanb", ""))

@@ -4,7 +4,7 @@ const Kit := preload("res://scripts/ui/pc/pc_kit.gd")
 const COVER := "res://assets/ui/menu/disputa.png"
 const STRIPS := "res://assets/ui/menu/modalidades.png"
 ## Capas de modo fora da prancha de modalidades: arquivo e faixa (−1 = imagem inteira).
-const EXTRA := {4: ["res://assets/ui/menu/arena.png", -1], 5: ["res://assets/ui/profile/octogono.png", 1], 6: ["res://assets/ui/menu/academia.png", -1]}
+const EXTRA := {7: ["res://assets/ui/menu/bastidores.png", 1], 4: ["res://assets/ui/menu/arena.png", -1], 5: ["res://assets/ui/profile/octogono.png", 1], 6: ["res://assets/ui/menu/academia.png", -1]}
 
 
 static func texture(idx: int) -> Texture2D:

@@ -54,6 +54,18 @@ void fragment() {
 		float rail = 1. - smoothstep(.011,.036,abs(y - .943));
 		c += vec3(.012,.013,.016) * glass * (.6 + .4 * cos(UV.x * 12.566));
 		c += vec3(.030,.031,.034) * rail;
+		// As luminárias estão na borda da galeria. Cada seção deixa
+		// livre o acesso à escada. A queda de luz acompanha o vidro.
+		float section = fract(UV.x);
+		float run = smoothstep(.061,.081,gate) * (1. - smoothstep(.475,.492,gate));
+		float strip = 1. - smoothstep(.055,.089,abs(y-.735));
+		float join = 1. - smoothstep(.425,.49,abs(fract(12.*section)-.5));
+		float segment = smoothstep(.085,.13,gate) * (1.-smoothstep(.392,.444,gate));
+		vec3 led = mix(vec3(.24,.40,.59),vec3(.12,.19,.31),segment);
+		led *= .25+.75*veil;
+		c += run * led * (strip * (.48+.41*join) + .115*glass);
+		float beacon = 1. - smoothstep(.011,.026,abs(gate-.054));
+		c += vec3(.66,.48,.26) * beacon * (1.-smoothstep(.02,.116,abs(y-.83)));
 		c += vec3(.088,.080,.062) * (1. - smoothstep(.038,.072,gate))
 			* (1. - smoothstep(.025,.08,abs(y - .53)));
 	} else if (UV.y > .001) {

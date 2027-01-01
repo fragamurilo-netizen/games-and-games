@@ -1007,6 +1007,14 @@ func _tab_makeup(c: VBoxContainer) -> void:
 		c.add_child(UIKit.label("Sem maquiagem a sombra não aparece e o batom fica só como um tom nos lábios.", "Small", true))
 
 
+func _body_studio() -> void:
+	preload("res://scripts/ui/components/physique_studio.gd").new().open(world(),_f,_set_body)
+
+
+func _set_body(index: int) -> void:
+	_put("physique",index)
+
+
 func _tab_body(c: VBoxContainer, fem: bool) -> void:
 	if _body_area == "porte":
 		_modeling(c,true)
@@ -1044,6 +1052,13 @@ func _tab_body(c: VBoxContainer, fem: bool) -> void:
 	if _body_area == "tronco":
 		_axes(c, [["Largura do pescoço", "neck_width"], ["Comprimento do pescoço", "neck"], ["Peitorais", "pecs"], ["Dorsais", "lats"], ["Largura da cintura", "waist"], ["Altura da cintura", "waist_height"], ["Caixa torácica", "ribs"], ["Comprimento do tronco", "torso"], ["Estrutura do quadril", "hips"], ["Distribuição abdominal", "abdomen"]])
 		return
+	# Um corpo medido ou uma base completa já tem seus eixos escolhidos.
+	if not AthleteAnatomy.custom_build(_f.look) and RealPhotos.likeness_key(_f,world()).is_empty() and not _f.vida.get("real",false):
+		var builds := AthleteAnatomy.PHYSIQUES
+		var idx := clampi(int(_f.look.get("physique",0)),0,builds.size()-1)
+		var pick := UIKit.button(I18n.t("Físico") + "   ·   " + I18n.t(builds[idx]),"InkButton",_body_studio)
+		pick.name = "Physique"
+		c.add_child(pick)
 	var current := _current_frame()
 	c.add_child(UIKit.segment([["novos", I18n.t("Novos")], ["anteriores", I18n.t("Clássicos")], ["todos", I18n.t("Todos")]], _build_tab, func(k: String):
 		_build_tab = k

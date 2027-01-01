@@ -1,10 +1,9 @@
 extends SceneTree
-## godot --headless --path . --script res://tools/corpos_probe.gd -- [--so=golpes|clinch|quedas|chao] [--golpe=chute_corpo] [--ver] [--dupla=0]
+## godot --headless --path . --script res://tools/corpos_probe.gd -- [--so=golpes|clinch|quedas|chao] [--golpe=chute_corpo] [--hz=30 para golpes] [--ver] [--dupla=0]
 ## Nenhum corpo atravessa o outro: mede, na pele que está na tela, quanto um atleta entra no outro em pé, no clinch, na
 ## queda e no chão. A pele cede um pouco no contato de verdade, então cada par de partes tem uma folga em centímetros.
 const Corpos := preload("res://tools/corpos.gd")
 const Solid := preload("res://scripts/ui/fight2d/solid_bodies_3d.gd")
-const DT := 1.0 / 60.0
 const GOLPES := ["jab:head", "direto:head", "direto:body", "gancho:head", "gancho:body", "uppercut:head", "overhand:head", "cotovelada:head",
 	"joelhada:body", "chute_frontal:body", "chute_frontal:head", "chute_lateral:body", "chute_corpo:body", "chute_alto:head", "chute_baixo:leg", "chute_panturrilha:leg", "chute_giratorio:body"]
 const PEGADAS := ["cintura", "nuca", "grade"]
@@ -68,6 +67,8 @@ func _run() -> void:
 
 
 func _pair(n: int, list: Array, type: String) -> void:
+	var hz := 30 if type == "golpe" and _arg("hz", "60") == "30" else 60
+	var dt := 1.0 / hz
 	var spec: Array = DUPLAS[n]
 	var w := GameWorld.new()
 	w.rng.seed = 41 + n
@@ -93,12 +94,12 @@ func _pair(n: int, list: Array, type: String) -> void:
 		st.set_process(false)
 		view.set_process(false)
 		await process_frame
-		for i in 60:
-			st._process(DT)
-			view._process(DT)
+		for i in hz:
+			st._process(dt)
+			view._process(dt)
 		var skins := [Corpos.new(view._figs[0].body, a.height_cm), Corpos.new(view._figs[1].body, b.height_cm)]
 		var beat := {"r": 1, "t": 5.0, "side": 0, "dist": 1, "cage": false, "g": "", "top": -1, "pos": "solto"}
-		var ticks := 90
+		var ticks := int(hz * 1.5)
 		match type:
 			"golpe":
 				beat.merge({"type": "golpe", "k": item.get_slice(":", 0), "z": item.get_slice(":", 1), "hit": true, "def": "", "quality": 0.85, "dmg": 0.45, "impulse": 0.7, "cadence": 100}, true)
@@ -121,8 +122,8 @@ func _pair(n: int, list: Array, type: String) -> void:
 		var shake := [0.0, "", 0]
 		var touch := [INF, INF]
 		for tick in ticks:
-			st._process(DT)
-			view._process(DT)
+			st._process(dt)
+			view._process(dt)
 			if type == "chao" and tick == 150:
 				st.add_beat({"r": 1, "t": 6.0, "type": "fin", "side": 0 if item.get_slice(":", 1) == "t" else 1, "pos": "chao", "g": item.get_slice(":", 2), "top": 0, "cage": false, "dist": 1, "sub": item.get_slice(":", 0), "lock": true})
 			for i in 2:
@@ -147,7 +148,7 @@ func _pair(n: int, list: Array, type: String) -> void:
 					skins[i].pose((view._figs[i].root as Node3D).transform)
 				touch[0] = minf(touch[0], skins[0].gap(skins[1], ["canela"]))
 				touch[1] = minf(touch[1], skins[0].gap(skins[1], ["pe"]))
-			if tick % 2 or type == "chao" and (tick < 130 or tick % 6):
+			if (hz == 60 and tick % 2) or type == "chao" and (tick < 130 or tick % 6):
 				continue
 			# Depois que os dois estão na lona a pose é do chão, que tem a própria prova.
 			if type == "queda" and (st._act.is_empty() or String(st._act.get("type", "")) != "queda"):
@@ -181,6 +182,12 @@ func _pair(n: int, list: Array, type: String) -> void:
 			var names := pairs.keys()
 			names.sort_custom(func(x: String, y: String) -> bool: return pairs[x][0] > pairs[y][0])
 			print("%s %s: %s" % [spec[0], item, ", ".join(names.slice(0, 9).map(func(x: String) -> String: return "%s %.1f (q%d p%.2f)" % [x, pairs[x][0], pairs[x][1], pairs[x][2]]))])
+		# Um chute que termina no ar também pode passar no limite de
+		# sobreposição. Conferir o calcanhar na janela nominal. A 30 Hz a
+		# amostragem é mais esparsa e a folga é de até 4,5 cm.
+		if view.apart and item == "chute_giratorio:body" and float(touch[1]) > (4.5 if hz == 30 else FOLGA):
+			printerr("%s giratório sem contato do pé na janela (%.2f cm)" % [spec[0], touch[1]])
+			bad = true
 		worst["%s %s %s" % [spec[0], type, item]] = [top, what, bad, shake, touch]
 		fails += int(bad)
 		view.queue_free()

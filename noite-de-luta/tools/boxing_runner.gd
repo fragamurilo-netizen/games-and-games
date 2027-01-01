@@ -49,6 +49,8 @@ func _ready() -> void:
 	home.group = 6
 	home.refresh()
 	await _shot("02-exibicao",home,true)
+	if headless:
+		_check(Portraits._jobs.is_empty(), "Fila de retratos desativada durante a exibição")
 	home.group = 2
 	home._navigate("choose")
 	home._start(home.league.ladder[2][10])

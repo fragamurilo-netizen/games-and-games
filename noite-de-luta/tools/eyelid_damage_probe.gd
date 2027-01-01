@@ -59,6 +59,13 @@ func _athlete(div: String) -> void:
 	var rng_before := world.rng.state
 	var holder := Node3D.new()
 	var b := Human3D.make(r, holder)
+	b.calm = Vector3(0., 0., .3)
+	b.mood(0., 0., 0., 0., 0., 0.)
+	var faint := b.head_mesh.get_blend_shape_value(5)
+	b.mood(0., 0., 0., .66, .22, 0.)
+	_check(faint > 0. and is_zero_approx(b.head_mesh.get_blend_shape_value(5)), "sorriso residual em guarda")
+	b.mood(0., 0., 0., .66, .22, .78)
+	_check(is_equal_approx(b.head_mesh.get_blend_shape_value(5), .78), "provocação explícita em guarda")
 	b.calm = Vector3.ZERO
 	if div == "F57":
 		_sculpt(b, "head")

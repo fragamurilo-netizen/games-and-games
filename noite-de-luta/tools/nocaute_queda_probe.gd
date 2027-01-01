@@ -16,10 +16,12 @@ var film := ""
 var every := 6
 var count := 16
 var cam_yaw := 0.0
-
-
 var slack: Array = [] ## quedas de cabeça fora da faixa comum
 var heads := 0
+var turns := 0.0
+var rises := 0.0
+var sampled := 0
+const CM_PER_UNIT := 21.5
 
 
 ## Nos 153 nocautes do estudo (docs/COMBATE_REALISTA.md), 87,6% caíram em queda livre. A faixa comum vale para pelo menos
@@ -64,11 +66,22 @@ func _initialize() -> void:
 			all.append(got)
 			print("%-7s s%d | cai 0,1 s %.2f bacia %.2f | joelho %.2f bacia %.2f cabeça %.2f ombro %.2f | vbacia %.1f vcabeça %.1f | passo %.2f pé andou %.2f | perna no ar %.2f | braço no ar %.2f s | deitado %s tronco %.0f° | joelhos %.0f/%.0f° | afasta %.2f | parou %.2f | perna do rival a %.2f" % [
 				style, first + k, got.sink, got.low, got.knee, got.hip, got.head, got.sh, got.v_hip, got.v_head, got.pace, got.step, got.kick, got.fence, got.face, got.trunk, got.kn0, got.kn1, got.spread, got.still, got.inside])
+			if style not in ["perna", "corpo"]:
+				if got.has("touch_basis"):
+					sampled += 1
+					turns = maxf(turns, got.turn)
+					rises = maxf(rises, got.rise_cm)
+					print("Assentamento %s s%d | giro %.2f° | subida %.2f cm" % [style, first + k, got.turn, got.rise_cm])
 			_judge(style, first + k, got)
 	for line: String in slack:
 		print("fora da faixa: ", line)
 	if heads >= 8:
 		_ok(slack.size() <= heads * (1.0 - COMMON) + 0.5, "%d de %d quedas de cabeça fora da faixa comum (o vídeo dá até %.0f%%)" % [slack.size(), heads, 100.0 * (1.0 - COMMON)])
+	if heads > 0:
+		_ok(sampled == heads, "sem leitura do primeiro contato em %d quedas" % (heads - sampled))
+		_ok(turns < 60.0, "rotação excessiva do tronco depois de tocar a lona (%.2f°)" % turns)
+		_ok(rises < 9.0, "tronco voltou a subir %.2f cm depois de cair" % rises)
+		print("Pós-impacto | amostras %d/%d | giro máximo %.2f° | subida máxima %.2f cm" % [sampled, heads, turns, rises])
 	print("Queda do nocaute | %d casos | falhas %d" % [all.size(), bad])
 	quit(1 if bad else 0)
 
@@ -104,6 +117,7 @@ func _judge(style: String, n: int, g: Dictionary) -> void:
 
 
 func _case(style: String, n: int) -> Dictionary:
+	seed(60 + n)
 	var w := GameWorld.new()
 	w.rng.seed = 60 + n
 	var div: String = ["M77", "M93", "M61", "M120", "F57"][n % 5]
@@ -120,9 +134,10 @@ func _case(style: String, n: int) -> Dictionary:
 	view.setup(st)
 	view.size = Vector2(root.size)
 	root.add_child(view)
-	await process_frame
+	# Nenhum passo de duração variável antes do aquecimento manual.
 	st.set_process(false)
 	view.set_process(false)
+	await process_frame
 	RenderingServer.render_loop_enabled = false
 	for f in 50 + 7 * n:
 		st._process(DT)
@@ -235,6 +250,20 @@ func _measure(out: Dictionary, p: PackedVector3Array, was: PackedVector3Array, s
 				break
 	# Dos 2,9 s em diante o médico já pode estar virando o atleta.
 	if body != null and t < 2.9 and body.age > 0.0:
+		# Pose exibida, antes da intervenção médica. Começa quando o ombro ou a nuca
+		# chega à lona. Compara a orientação do peito em 3 eixos com a do contato.
+		var shoulder := minf(p[Loose.SH].y, p[Loose.SH + 1].y)
+		var height := 0.5 * (p[Loose.HIP].y + p[Loose.NECK].y) * CM_PER_UNIT
+		if not out.has("touch_basis") and (shoulder < 0.42 * u or p[Loose.NECK].y < 0.46 * u):
+			out.touch_basis = Loose.chest_of(p).get_rotation_quaternion()
+			out.lowest = height
+			out.turn = 0.0
+			out.rise_cm = 0.0
+		if out.has("touch_basis"):
+			var start_q: Quaternion = out.touch_basis
+			out.turn = maxf(out.turn, rad_to_deg(start_q.angle_to(Loose.chest_of(p).get_rotation_quaternion())))
+			out.lowest = minf(out.lowest, height)
+			out.rise_cm = maxf(out.rise_cm, height - out.lowest)
 		for k in Loose.COUNT:
 			# A mão que relaxa da pose de esgrima e a canela que termina de tombar são o corpo apagado: conta o resto.
 			if k >= Loose.EL and k < Loose.HP or k >= Loose.AN:

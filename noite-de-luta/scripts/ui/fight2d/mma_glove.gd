@@ -42,6 +42,41 @@ static func _foam(u: float, v: float) -> Vector2:
 	return Vector2(t * (1.0 - seam) * (1.0 - fold), maxf(seam, fold * 2.2))
 
 
+## O quadro da transmissão já grava a carga, o grau de abertura e a
+## pegada de cada mão. A mesma curva serve no avanço e na reprise
+## invertida, inclusive se o jogador saltar para o meio do impacto.
+static func response(r: Rig2D) -> Vector4:
+	var left := r.hand_near if r.dir > 0.0 else r.hand_far
+	var right := r.hand_far if r.dir > 0.0 else r.hand_near
+	return Vector4(_pressure(left), _pressure(right), _closed(left), _closed(right))
+
+
+static func _closed(state: Vector3) -> float:
+	return 1.0 - clampf(maxf(state.x, .65 * state.y) * (1.0 - state.z), 0., 1.)
+
+
+static func _pressure(state: Vector3) -> float:
+	# Espuma progressiva. Com pouca carga cede fácil, depois endurece.
+	# No apoio de palma o forro absorve quase todo o peso.
+	var force := clampf(state.z, 0., 1.)
+	return (force * 1.58 / (1. + .58 * force)) * lerpf(.10, 1., _closed(state))
+
+
+## Deslocamento em cm para a carga máxima. A espuma sobre o indicador
+## e o médio recebe mais peso. A borda livre se expande junto à dobra,
+## enquanto a linha de costura e o dorso do punho permanecem imóveis.
+static func _deflection(u: float, row: float, foam: Vector2) -> float:
+	var strip := smoothstep(-.57, .0, u) * (1. - smoothstep(2.75, 3.57, u))
+	var load := strip * (1. - .43 * smoothstep(1.15, 3.25, u))
+	var contact := smoothstep(1.18, 1.88, row) * (1. - smoothstep(2.14, 2.91, row))
+	var edge := _bump(row - .86, .23) + .82 * _bump(row - 2.79, .135)
+	# Nos canais entre os dedos a normal aponta para o gomo vizinho.
+	# Limitar a flexão ali evita virar um gomo por dentro do outro.
+	var gap := absf(fposmod(u, 1.) - .5) if u > 0. and u < 3. else .5
+	var seam := lerpf(1., smoothstep(.05,.40,gap), smoothstep(1.,1.55,row))
+	return foam.x * load * seam * (.074 * edge - .31 * contact)
+
+
 static func _spline(a: Array[Vector3], u: float) -> Vector3:
 	var f := clampf(u, 0.0, 3.0)
 	var i := mini(int(f), 2)
@@ -80,6 +115,7 @@ static func pads(body: Human3D, arr: Array) -> void:
 		var first := v.size()
 		var spots := PackedVector3Array()
 		var face := PackedVector3Array()
+		var dent := PackedFloat32Array()
 		for row: float in ALONG:
 			for u: float in ACROSS:
 				var a := _spline(root, u)
@@ -107,7 +143,8 @@ static func pads(body: Human3D, arr: Array) -> void:
 				var foam := _foam(u, row)
 				spots.append(p + out * (foam.x * k))
 				face.append(out)
-				c.append(Color(1.0 - clampf(foam.y, 0.0, 1.0), 0.0, 0.0, 1.0))
+				dent.append(_deflection(u, row, foam) * k / body.unit)
+				c.append(Color(1.0 - clampf(foam.y, 0.0, 1.0), float(s), 0.0, 1.0))
 				uv.append(Vector2((u + SIDE) / (3.0 + 2.0 * SIDE), row / 3.0))
 		for row in ALONG.size():
 			for col in cols:
@@ -135,7 +172,9 @@ static func pads(body: Human3D, arr: Array) -> void:
 				v.append(mix.affine_inverse() * (home * spots[i]))
 				n.append((mix.basis.transposed() * (home.basis * normal)).normalized())
 				var q := spots[i] / body.unit
-				cc.append_array([q.z, q.y, q.x, 0.12])
+				# W livre nas almofadas. Guardar a folga em decímetros no
+				# próprio ponto evita remontar a malha durante a luta.
+				cc.append_array([q.z, q.y, q.x, dent[i]])
 				var base := Human3D.B_FING + s * 15
 				bones.append_array(PackedInt32Array([hand, base + f * 3 + 3, base + f * 3 + 6, 0]))
 				weights.append_array(PackedFloat32Array([share[0], share[1], share[2], 0.0]))

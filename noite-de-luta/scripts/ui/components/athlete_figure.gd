@@ -14,6 +14,9 @@ const SIZES := [Vector2i(310, 500), Vector2i(446, 720), Vector2i(595, 960), Vect
 static var _cache := {}
 static var _busy := false
 
+## Na seleção horizontal de PC a câmera sobe até a face e o lutador
+## confirmado vira de perfil. A régua de altura segue comum aos dois.
+var faceoff := false
 var side := 0
 var _w: GameWorld
 var _f: Fighter
@@ -61,6 +64,8 @@ func show_athlete(w: GameWorld, f: Fighter, guard := false) -> void:
 		queue_redraw()
 		return
 	var key := "%d|%d|%s|%d|%d|%d" % [w.get_instance_id(), f.id, f.last, hash(f.look), side, int(guard)]
+	if faceoff:
+		key += "|pc%d" % Quality.current()
 	if key == _key:
 		return
 	_key = key
@@ -141,41 +146,57 @@ func _draw() -> void:
 	draw_texture_rect(_tex, Rect2((size.x - w) * 0.5, size.y - h, w, h), false)
 
 
+# O retrato pode terminar depois da troca de tela. A função estática
+# invalida o cache mesmo quando o controle original já saiu da árvore.
+static func _face_ready(ref: WeakRef, key: String) -> void:
+	_cache.erase(key)
+	var figure = ref.get_ref()
+	if figure != null and figure._key == key and figure.is_inside_tree():
+		figure._wait = 0.0
+		figure.set_process(true)
+
+
 func _render(key: String) -> void:
 	_busy = true
 	var w := _w
 	var f := _f
 	var guard := _guard
 	# O rosto lido da foto chega depois, em segundo plano. Quando chega, o corpo é refeito.
-	HumanPortrait.ensure(f, w, func():
-		_cache.erase(key)
-		if is_instance_valid(self) and _key == key and is_inside_tree():
-			_wait = 0.0
-			set_process(true))
+	HumanPortrait.ensure(f, w, _face_ready.bind(weakref(self), key))
 	var level := Quality.current()
 	var vp := SubViewport.new()
 	vp.own_world_3d = true
-	vp.size = SIZES[level]
+	# Uma imagem por escolha, com mais amostras que o visor em baixa.
+	# O palco ao vivo continua no nível pedido pelo jogador.
+	vp.size = SIZES[mini(level + int(faceoff), Quality.ULTRA)]
 	vp.handle_input_locally = false
 	vp.transparent_bg = true
 	vp.msaa_3d = Quality.MSAA[maxi(level, 1)]
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(vp)
-	var actor := Studio.build(w, f, vp, side if guard else -1)
+	var actor := Studio.build(w, f, vp, side if guard or faceoff else -1)
 	var cam := Camera3D.new()
 	vp.add_child(cam)
 	var d := 1.0 if side == 0 else -1.0
 	# Na pesagem os dois olham para a frente, um pouco para dentro. Na guarda, para o rival.
-	Studio.frame(cam, actor, d * (0.62 if guard else 0.24))
+	var turn := 0.62 if guard else 0.24
+	if faceoff:
+		turn = 0.96 if guard else 0.67
+	Studio.frame(cam, actor, d * turn)
 	var env := ArenaLight.environment(level, Color("#8FB4E8"), Color("#C8CCD2"))
-	env.ambient_light_energy = 0.23
+	env.ambient_light_energy = 0.16 if faceoff else 0.23
 	env.tonemap_exposure = 1.08
 	env.glow_enabled = false
 	cam.environment = env
-	Studio.key_light(_light(vp, Vector3(3.2, 3.4, 0.9 * d), Color("#FFF3E8"), 1.5), level, cam.position.length())
-	_light(vp, Vector3(2.0, 0.6, -2.6 * d), Color("#D1E7FF"), 0.42)
-	_light(vp, Vector3(-3.0, 1.7, 2.2 * d), Color("#FF6C5E") if side == 0 else Color("#61A4FF"), 2.0)
-	_light(vp, Vector3(-3.0, 1.9, -2.2 * d), Color("#FFFFFF"), 0.9)
+	# A luz do canto vem de trás do ombro. O rosto e a parte de
+	# dentro dos braços recebem branco, mesmo na guarda confirmada.
+	var key_dir := Vector3(3.6, 2.9, -0.38 * d)
+	Studio.key_light(_light(vp, key_dir, Color("#FFF3E8"), 1.68), level, cam.position.length())
+	var fill := _light(vp, Vector3(0.3, 0.8, 3.0 * d), Color("#DBEAFF"), 0.49)
+	fill.light_specular = 0.28
+	var corner := Color("#FF795F") if side == 0 else Color("#70ADFF")
+	_light(vp, Vector3(-3.4, 1.2, -0.58 * d), corner, 1.78 if faceoff else 1.54)
+	_light(vp, Vector3(-1.5, 2.7, -3.1 * d), Color("#F1F5FF"), 1.12)
 	await RenderingServer.frame_post_draw
 	_busy = false
 	if not is_instance_valid(self) or not is_instance_valid(vp):

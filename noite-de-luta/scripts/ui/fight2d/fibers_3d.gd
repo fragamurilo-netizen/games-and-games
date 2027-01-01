@@ -42,6 +42,13 @@ static func update(mesh: MeshInstance3D, r: Rig2D, hr: float, head: Vector3, fw:
 	mat.set_shader_parameter("collar",Vector4(neck.x,neck.y,neck.z,0.337*hr))
 	var shoulder := neck.lerp(waist,0.24)
 	mat.set_shader_parameter("trap",Vector4(shoulder.x,shoulder.y,shoulder.z,0.516*hr))
+	if tail:
+		# A trança sai sempre pela nuca. A curva das costas é calculada
+		# no referencial do tronco para continuar valendo na queda.
+		var rear := basis.z.cross(neck - waist).normalized()
+		if rear.is_zero_approx():
+			rear = -fw
+		mat.set_shader_parameter("back_plane",Vector4(rear.x,rear.y,rear.z,(pin-neck).dot(rear)))
 
 
 static func knot(mesh: MeshInstance3D, r: Rig2D, head: Vector3, fw: Vector3, up: Vector3, hr: float,

@@ -191,6 +191,12 @@ static func pose(r: Rig2D, opponent: Rig2D, lens: Vector3, i: int, cue: Dictiona
 	if cue.get("type")=="golpe" and int(cue.side)==i and cue.pos=="solto" and not r.boxing and not r.ko:
 		if String(cue.code).ends_with("l") and cue.k in ["chute_alto","chute_corpo","chute_baixo","chute_costela","chute_medio_saida","chute_alto_frente","chute_baixo_frente"]:
 			_roundhouse(r,frame,cue)
+		if cue.has("tecnica") and String(cue.code).ends_with("l"):
+			var active := (r.lead() if String(cue.code).begins_with("L") else r.rear())+"l"
+			var leg := [ShinContact._flat(frame[active+"_kn"]),ShinContact._flat(frame[active+"_an"]),ShinContact._flat(frame[active+"_toe"])]
+			CombatMotion.Variation.chamber(cue.tecnica, cue.p, cue.at, cue.hit or cue.defense=="check", r.dir, 0., ShinContact._flat(frame.hip),leg,frame.U)
+			for n in 3:
+				frame[active+["_kn","_an","_toe"][n]] = Vector2(leg[n].x,leg[n].y)
 	return frame
 
 
@@ -263,7 +269,7 @@ static func _sample(r: Rig2D, opponent: Rig2D, lens: Vector3, i: int, cue: Dicti
 	if action == "golpe":
 		space *= 1.0-smoothstep(0.025,0.43,drive)
 	gesture.sample(r,opponent,cue,i,phase,read,space)
-	j["expression_2d"] = gesture.expression
+	j["expression_2d"] = m.face if opponent_is_attacking else gesture.expression
 	var level := survey * (1.0-near) if grappler else 0.0
 	var breath := sin(clock * 2.77 + float(r.manner.phase)) * (0.021 + 0.043*tire)
 	var lift := style.x + style.w * (rhythm - 0.5) * (1.0 - 0.63*tire) + 0.145*level
@@ -272,6 +278,23 @@ static func _sample(r: Rig2D, opponent: Rig2D, lens: Vector3, i: int, cue: Dicti
 	var rear := r.rear()
 	var front_leg := lead + "l"
 	var back_leg := rear + "l"
+	if m.check_lift > 0.0 and opponent_is_attacking and p > at and r.plant:
+		# Ao baixar a canela do bloqueio, trazer o antepé para cima da
+		# marca da passada antes do pouso. A parte final da descida é
+		# vertical. Preservar o arco livre e o contato no alto da defesa.
+		var toes: Vector2 = j[front_leg+"_toe"]
+		var align := 1.0 - smoothstep(0.52,1.43,(lens.y-toes.y)/u)
+		if align > 0.0:
+			var anchor := lens.x + float(r.feet[front_leg])*lens.z + 0.55*r.dir*u
+			var ankle: Vector2 = j[front_leg+"_an"]
+			var knee: Vector2 = j[front_leg+"_kn"]
+			var sole := ankle.direction_to(toes)*0.55*u
+			# Misturar a cadeia inteira para o joelho acompanhar a
+			# transferência da defesa para a base sem mudar de lado.
+			r._support_leg(j,front_leg,Vector2(anchor,toes.y)-sole,u)
+			j[front_leg+"_toe"] = toes.lerp(j[front_leg+"_an"]+sole,align)
+			j[front_leg+"_kn"] = knee.lerp(j[front_leg+"_kn"],align)
+			j[front_leg+"_an"] = ankle.lerp(j[front_leg+"_an"],align)
 	# As duas pernas limitam a altura máxima do quadril. A bacia cede
 	# quando a parte anterior da sola pousa depois do passo.
 	var hip: Vector2 = j.hip
@@ -459,6 +482,12 @@ static func contact(rigs: Array, drawings: Array, cue: Dictionary) -> void:
 		var r: Rig2D = rigs[i]
 		if not r.boxing and not drawings[i].is_empty() and (cue.hit or cue.get("defense","") in ["block","cover","shell"]):
 			_fold_high(r,drawings[i],cue)
+	if String(cue.code).ends_with("l") and cue.get("side",-1) in [0,1]:
+		var n := int(cue.side)
+		var actor: Rig2D = rigs[n]
+		var drawing: Dictionary = drawings[n]
+		if not drawing.is_empty() and not actor.boxing and not actor.ko:
+			ShinContact.planar_flight(actor,drawing,cue)
 	# Uma esquiva pode cruzar a projeção em câmera lateral mesmo
 	# passando por outro plano. Não pintar contato nesse caso.
 	if not cue.hit:
@@ -473,6 +502,17 @@ static func contact(rigs: Array, drawings: Array, cue: Dictionary) -> void:
 	var dt := float(cue.p)-float(cue.at)
 	if r.boxing or size<15.0 or dt < -0.218 or dt > 0.193 or cue.zone not in ["head","body"]:
 		return
+	if cue.k == "chute_giratorio" and cue.zone == "body":
+		var limb := r.rear()+"l"
+		var ankle: Vector2 = a[limb+"_an"]
+		var foot: Vector2 = a[limb+"_toe"]-ankle
+		var shin := (a[limb+"_kn"] as Vector2).direction_to(ankle)
+		var down := shin.orthogonal()
+		if down.y < 0.:
+			down = -down
+		var heel := (down-.15*shin).normalized()*foot.length()
+		var push := smoothstep(-.2,0.,dt)*(1.-smoothstep(.015,.19,dt))
+		a[limb+"_toe"] = ankle+foot.slerp(heel,push)
 	var code := String(cue.code)
 	var side := r.lead() if code.begins_with("L") else r.rear()
 	var point: Vector2

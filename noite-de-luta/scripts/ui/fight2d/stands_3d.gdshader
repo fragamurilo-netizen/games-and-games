@@ -36,7 +36,9 @@ vec3 wardrobe(vec3 c, float pick, float on) {
 void vertex() {
 	float phase = INSTANCE_CUSTOM.x * 6.283185;
 	float limit = .07 + INSTANCE_CUSTOM.y * .64 + INSTANCE_CUSTOM.w * .10;
-	float up = step(limit + .12, reaction.y);
+	// A reação começa no tronco antes de se erguerem os braços.
+	float rise = smoothstep(limit+.035,limit+.191,reaction.y);
+	float up = step(.58,rise);
 	float t = reaction.x * (1. - still);
 	float beat = sin(t * (4.3 + 3.8 * INSTANCE_CUSTOM.z) + phase);
 	float sway = sin(t * 1.1 + phase);
@@ -47,7 +49,8 @@ void vertex() {
 	cell = vec2(floor(INSTANCE_CUSTOM.x * 23.999), row);
 	VERTEX.x *= .92 + .16 * INSTANCE_CUSTOM.z;
 	VERTEX.x += (sway * .05 + beat * .05 * up) * (VERTEX.y + .5) * (1. - still);
-	VERTEX.y += up * max(0., beat) * .22 * (1. - still) + .03 * sway * (1. - still);
+	VERTEX.y += (rise * max(0., beat) * .17 + .03 * sway) * (1. - still);
+	VERTEX.y += (rise - up) * .54 * (1. - still);
 	if (fract(INSTANCE_CUSTOM.y * 13.7) > .5) VERTEX.x *= -1.;
 	vec3 seat = MODEL_MATRIX[3].xyz;
 	float distance_to_cage = length(seat.xz);
@@ -65,12 +68,25 @@ void vertex() {
 	tint *= vec3(1.) + lamp * (.26 + .49 * wave + .17 * pool);
 	ambient = mix(vec3(.030,.034,.044), vec3(.046,.056,.080), fall) * house;
 	ambient += lamp * (.016 + .019*wave) * house;
-	blur = 1. + (.43 + 1.65 * tele) * smoothstep(22.,57.,distance(seat, CAMERA_POSITION_WORLD));
+	// Banho de luz da galeria nas filas de baixo. A luz dos refletores
+	// não apaga a frente dos rostos iluminada pelo rebote da lona.
+	vec3 wash = mix(vec3(.16,.44,.95),vec3(.83,.37,.18),smoothstep(.64,.98,sector));
+	ambient += wash * house * (.066 + .132*fall + .045*wave);
+	tint += COLOR.rgb * wash * (.15 + .27*pool) * house;
+	// As primeiras fileiras ficam abaixo do facho. Manter a
+	// reação do público sem deixar as camisetas competir com a pele.
+	float crowd = 1. - turn;
+	float spilloff = mix(.62, .77, fall) + .087*wave;
+	tint *= mix(1.,spilloff,crowd);
+	ambient = mix(ambient,ambient * vec3(.73,.83,.98) + vec3(.008,.014,.024),crowd);
+	float depth = distance(seat,CAMERA_POSITION_WORLD);
+	blur = 1. + (.68 + 2.14 * tele) * smoothstep(16.,49.,depth);
+	blur += crowd * (.44+.62*tele) * smoothstep(14.,33.,depth);
 	if (star.w > 0.) tint += COLOR.rgb * star_tint * exp(-pow(distance(seat.xz, star.xz) / star.w, 2.));
 	lit = up;
 	// Queda com o quadrado da distância até a beira da plataforma.
 	float away = max(0., distance_to_cage - 24.) / 27.;
-	cage = spill / (1. + away * away);
+	cage = spill * (1. - .49 * crowd) / (1. + away * away);
 	if (gap > 0. && seat.x < -17. && abs(seat.z) < gap) VERTEX = vec3(0., -400., 0.);
 	if (turn > .5) {
 		vec3 to = CAMERA_POSITION_WORLD - seat;
@@ -86,7 +102,7 @@ void fragment() {
 	if (c.a < .33) discard;
 	c.rgb = wardrobe(c.rgb, wear, 1.);
 	float lum = dot(c.rgb, vec3(.24,.66,.10));
-	vec3 pigment = mix(c.rgb, vec3(lum), .21);
+	vec3 pigment = mix(c.rgb, vec3(lum), mix(.35,.22,turn));
 	vec3 body = pigment * tint * (1. + .12 * lit);
 	// A lona acesa ilumina peito e rosto de quem está perto. As pernas ficam na sombra da fila da frente.
 	float chest = smoothstep(.90, .38, UV.y);

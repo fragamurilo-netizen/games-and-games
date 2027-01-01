@@ -12,6 +12,11 @@ const PAGES := [
 		["le_frente,oeste", "Golpe forte. Para trás sai o golpe de baixo para cima"],
 		["l1,norte", "Golpe técnico: chute alto, cotovelo, giratório e o da escola do atleta"],
 		["l2,sul", "Golpe baixo: soco no corpo ou chute na perna"],
+		["l1,le_tras", "Recue e segure Técnica. No toque, deslize de Técnica até o membro. Na base canhota, inverta os lados."],
+		["l1,le_tras,oeste", "Jab chicote com a mão da frente. Volta rápido para a guarda."],
+		["l1,le_tras,norte", "Soco bolo com a mão de trás. Entre por baixo na curta distância."],
+		["l1,le_tras,sul", "Chute de contenção com a perna da frente. Use a sola na coxa para frear o avanço."],
+		["l1,le_tras,leste", "Chute brasileiro com a perna de trás. Ameace embaixo e vire o quadril para atingir o rosto."],
 		["le_frente", "Toque seco: passo. Segure para andar"],
 		["l3", "Avançar de uma vez. Golpeie no caminho"],
 		["r3", "Trocar de base"],
@@ -19,7 +24,10 @@ const PAGES := [
 	["Defesa", [
 		["r1", "Bloqueio alto. No tempo certo, apara o soco"],
 		["r2", "Bloqueio baixo: protege corpo e pernas, deixa a cabeça"],
-		["r1,le_frente", "Esquiva para o lado do analógico"],
+		["r1,le_frente", "Pêndulo por baixo do gancho. Cuidado com uppercuts e joelhos."],
+		["le_tras,norte", "Na saída do pêndulo, responda com uppercut"],
+		["l2,oeste", "Alterne com o soco no corpo para quebrar a leitura do rival"],
+		["oeste|norte", "Use o jab quando o rival abre o ombro para cortar o golpe largo"],
 		["r1,r2,oeste", "Finta de golpe"],
 		["r1,r2,ld_frente", "Finta de queda"],
 		["ld_tras", "Segure para trancar queda, clinch e transição"],
@@ -29,10 +37,17 @@ const PAGES := [
 		["ld_frente", "Clinch"],
 		["l2,ld_frente", "Queda"],
 		["ld_gira", "Defendeu a queda? Gire e insista"],
-		["oeste|norte", "No clinch: cotovelos e socos curtos"],
+		["oeste|norte", "Cotovelos na curta distância"],
+		["l1,norte", "Soco curto por dentro da guarda"],
+		["l2,ld_cima", "Prenda a nuca para preparar a joelhada. No Pro, use o quarto de volta menor."],
+		["l2,ld_baixo", "Passe o braço por dentro para soltar a nuca ou preparar o giro"],
+		["", "Depois de ganhar o braço, mantenha o analógico esquerdo para cima ou para baixo por meio segundo. Domine ou solte para girar."],
+		["r2", "Bloqueie no instante da joelhada para abrir o calço"],
 		["sul|leste", "No clinch: joelhadas. Com L2, na coxa"],
 		["ld_cima|ld_baixo", "Ganhar o braço ou dominar. Com controle, derruba"],
-		["l1,ld_cima", "Calço ou cinturada"],
+		["l1,sul", "Joelhada com puxada"],
+		["l1,ld_cima", "Calço"],
+		["l1,ld_baixo", "Cinturada"],
 		["l3", "Soltar"]]],
 	["Chão", [
 		["ld_cima", "Transição menor: passa uma posição"],
@@ -122,6 +137,15 @@ static func options(changed: Callable = Callable()) -> VBoxContainer:
 	v.add_child(UIKit.segment([["amador", I18n.t("Amador: empurrar")], ["pro", I18n.t("Pro: quarto de volta")]], AppSettings.pad_level, func(k: String):
 		AppSettings.pad_level = k
 		save.call()))
+	v.add_child(UIKit.label(I18n.t("Botões de toque"), "Muted"))
+	v.add_child(UIKit.segment([["0", "85%"], ["1", "100%"], ["2", "105%"]], str(AppSettings.pad_size), func(k: String):
+		AppSettings.pad_size = int(k)
+		save.call()))
+	v.add_child(UIKit.label(I18n.t("Altura dos controles"), "Muted"))
+	v.add_child(UIKit.segment([["0", I18n.t("Acima")], ["1", I18n.t("Padrão")], ["2", I18n.t("Abaixo")]], str(AppSettings.pad_position), func(k: String):
+		AppSettings.pad_position = int(k)
+		save.call()))
+	v.add_child(UIKit.label(I18n.t("Arraste do bloqueio ao golpe para responder com o mesmo polegar."), "Small", true))
 	return v
 
 

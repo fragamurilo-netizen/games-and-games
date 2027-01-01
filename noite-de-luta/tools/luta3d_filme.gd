@@ -1,6 +1,6 @@
 extends SceneTree
 ## Filma a luta de verdade do motor na vista 3D, quadro a quadro, para comparar antes e depois de uma mudança.
-## xvfb-run -a -s "-screen 0 1400x1000x24" godot --audio-driver Dummy --path . --resolution 720x480 --script res://tools/luta3d_filme.gd -- --dir=/tmp/filme [--de=4] [--ate=16] [--par=boxe,muay_thai] [--semente=11] [--cam=tv|perto|frente|busto|inteiro] [--cada=2] [--div=M77] [--diario]
+## xvfb-run -a -s "-screen 0 1400x1000x24" godot --audio-driver Dummy --path . --resolution 720x480 --script res://tools/luta3d_filme.gd -- --dir=/tmp/filme [--de=4] [--ate=16] [--par=boxe,muay_thai] [--semente=11] [--cam=tv|perto|frente|busto|inteiro] [--cada=2] [--div=M77] [--qualidade=2] [--diario]
 ## Depois: ffmpeg -framerate 30 -i /tmp/filme/%04d.png -pix_fmt yuv420p filme.mp4
 ## `--cam=perto` filma de lado na altura do quadril; `--cam=frente` olha por trás de um atleta, para ver a bacia de frente.
 
@@ -34,7 +34,7 @@ func _initialize() -> void:
 		elif a.begins_with("--cam="):
 			cam = a.get_slice("=", 1)
 		elif a.begins_with("--cada="):
-			every = int(a.get_slice("=", 1))
+			every = maxi(1,int(a.get_slice("=", 1)))
 		elif a.begins_with("--div="):
 			div = a.get_slice("=", 1)
 		elif a == "--diario":
@@ -64,6 +64,8 @@ func _initialize() -> void:
 	view.setup(st)
 	view.size = Vector2(W, H)
 	root.add_child(view)
+	# Só depois de _ready o Godot termina de habilitar _process nos
+	# dois nós. Daqui em diante, somente o relógio do filme avança.
 	await process_frame
 	st.set_process(false)
 	view.set_process(false)
@@ -76,7 +78,7 @@ func _initialize() -> void:
 	var warm := false
 	e.begin_round()
 	var tail := 0.0
-	while real < to:
+	while tick < ceili(to * 60.0):
 		# O filme atravessa o fim do round, o intervalo e a reprise, como a tela da luta.
 		if not e.round_live and bi >= e.beats.size() and (clock >= FightEngine.ROUND_S or e.finished):
 			tail += dt
@@ -110,7 +112,7 @@ func _initialize() -> void:
 			var beat: Dictionary = act.get("b", {})
 			print("%6.2f %s/%s %.2f pos=%s plano=%s idade=%.1f gap=%.2f" % [real, act.get("type", "-"), beat.get("k", ""), float(act.get("p", 0.0)), st.st.pos, view._shot, view._shot_age,
 				absf((st.rigs[1] as Rig2D).px - (st.rigs[0] as Rig2D).px)])
-		if real < from or tick % every != 0:
+		if tick < ceili(from * 60.0) or tick % every != 0:
 			continue
 		if cam != "tv":
 			var a: Vector3 = view._figs[0].frame_hip
@@ -133,8 +135,14 @@ func _initialize() -> void:
 				var back := (a - b).normalized()
 				view._cam.fov = 36.0
 				view._cam.look_at_from_position(a + back * 11.0 + Vector3(0, 1.6, 0), b + Vector3(0, 0.6, 0))
-		# Um desenho só por foto.
-		await process_frame
+		# Esperar o quadro renderizado, sem deixar o relógio de parede
+		# avançar o movimento entre a pose calculada e a foto.
+		var elapsed := view._t
+		await RenderingServer.frame_post_draw
+		if view._t != elapsed or st.is_processing():
+			push_error("Relógio da cena avançou durante a captura")
+			quit(1)
+			return
 		if not warm:
 			# A primeira leitura da tela depois de andar a luta sem desenhar sai preta: o filme começa na seguinte.
 			warm = true

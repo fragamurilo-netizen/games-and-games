@@ -11,6 +11,7 @@ uniform vec4 end_dir : source_color, color_conversion_disabled = vec4(0.);
 uniform vec4 skull : source_color, color_conversion_disabled = vec4(0.);
 uniform vec4 collar : source_color, color_conversion_disabled = vec4(0.);
 uniform vec4 trap : source_color, color_conversion_disabled = vec4(0.);
+uniform vec4 back_plane : source_color, color_conversion_disabled = vec4(0.); // direção das costas e distância da presilha
 uniform float scale_ref = 1.0;
 uniform mat4 own; // encaixe da mecha no espaço da luta (independe da escala do estúdio)
 uniform bool detail = true;
@@ -52,6 +53,7 @@ void vertex() {
 	seed = UV2.y;
 	strand = normalize(vec3(-VERTEX.z, .36, VERTEX.x));
 	if (!rigid) {
+		float offset = VERTEX.x;
 		float f = clamp((fiber_info.x-VERTEX.y)/fiber_info.y,0.,1.);
 		float u = f*3.;
 		float a = max(0.,u-.5);
@@ -76,9 +78,26 @@ void vertex() {
 		strand = normalize(rest + (tangent + vec3(0.,1.,0.)) * abs(rest.y));
 		NORMAL = normalize(NORMAL - vec3(0.,dot(NORMAL.xz,tangent.xz),0.)*.79);
 		vec3 pos = (own*vec4(VERTEX,1.)).xyz;
-		vec3 clear = clear_ball(pos,skull,smoothstep(.0,.35,f));
-		clear = clear_ball(clear,collar,smoothstep(.02,.13,f));
-		clear = clear_ball(clear,trap,smoothstep(.07,.26,f));
+		vec3 clear;
+		if (fiber_info.x < .0) {
+			// Tranças e rabos presos passam pelo dorso. Projetar cada lado
+			// da trança em esferas independentes podia abrir um leque
+			// através do pescoço quando a mecha cruzava o centro da esfera.
+			vec3 axis = collar.xyz - trap.xyz;
+			float height = dot(pos - collar.xyz,axis) / max(.001,length(axis)*scale_ref);
+			float slope = smoothstep(-.24,.51,.14 - height);
+			float radius = mix(collar.w,trap.w,slope);
+			float rear = mix(back_plane.w,radius,smoothstep(.0,.59,f));
+			float depth = dot(pos - collar.xyz,back_plane.xyz);
+			// O volume da fita sobrevive ao contato, inclusive na parte
+			// da curva em que o centro encosta no trapézio.
+			rear -= .72 * offset * scale_ref * smoothstep(.0,.20,f);
+			clear = pos + back_plane.xyz * max(0.,rear - depth) * smoothstep(.0,.21,f);
+		} else {
+			clear = clear_ball(pos,skull,smoothstep(.0,.35,f));
+			clear = clear_ball(clear,collar,smoothstep(.02,.13,f));
+			clear = clear_ball(clear,trap,smoothstep(.07,.26,f));
+		}
 		// A lona intercepta as pontas mesmo com o crânio virado de lado.
 		clear.y = max(clear.y,.012);
 		VERTEX += transpose(mat3(own))*(clear-pos)/max(.001,scale_ref*scale_ref);

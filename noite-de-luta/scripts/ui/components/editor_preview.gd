@@ -7,6 +7,7 @@ const CHOICES := ["Frente", "Perfil", "Costas", "Rosto"]
 const ANGLES := [0.22, PI * 0.5, PI, 0.0]
 var _viewport: SubViewport
 var _image: TextureRect
+var _lamps: Node3D
 var _lens: Camera3D
 var _model: Node3D
 var _bar: HBoxContainer
@@ -64,21 +65,10 @@ func _prepare() -> void:
 	_viewport.own_world_3d = true
 	_viewport.transparent_bg = true
 	_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	_viewport.msaa_3d = Viewport.MSAA_2X
 	add_child(_viewport)
-	var ambient := WorldEnvironment.new()
-	# A mesma luz da arena, com um rebote mais claro para ler o rosto na ficha.
-	var env := ArenaLight.environment(2, Color("#8FB4E8"), Color("#C8CCD2"))
-	env.ambient_light_energy = 0.55
-	env.tonemap_exposure = 1.45
-	env.glow_enabled = false
-	ambient.environment = env
-	_viewport.add_child(ambient)
-	_light(Vector3(-42, 116, 0), Color("#FFE6CE"), 1.02)
-	_light(Vector3(-18, -60, 0), Color("#BDD9FF"), 0.74)
-	_light(Vector3(-6, 168, 0), Color("#FCEBE2"), 0.43)
 	_lens = Camera3D.new()
 	_viewport.add_child(_lens)
+	_lamps = Model.lighting(_viewport,_lens)
 	_image = TextureRect.new()
 	_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -100,14 +90,6 @@ func _prepare() -> void:
 		b.add_theme_color_override(&"font_color", Color.WHITE)
 		_bar.add_child(b)
 	add_child(_bar)
-
-
-func _light(angles: Vector3, color: Color, strength: float) -> void:
-	var source := DirectionalLight3D.new()
-	source.rotation_degrees = angles
-	source.light_color = color
-	source.light_energy = strength
-	_viewport.add_child(source)
 
 
 func advance() -> void:
@@ -150,6 +132,7 @@ func _arrange() -> void:
 func _render() -> void:
 	if not is_instance_valid(_model) or not is_inside_tree():
 		return
+	_lamps.rotation.y = -float(ANGLES[_selected])
 	Model.frame(_lens, _model, ANGLES[_selected], _selected == 3)
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	for i in _bar.get_child_count():

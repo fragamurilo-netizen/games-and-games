@@ -581,7 +581,13 @@ func _change(brain: FightStage2D, state: Dictionary, type: String, act: Dictiona
 		var action := String(b.get("attempt",""))
 		var pick := _choose(brain, -1)
 		if pinned < 0:
-			if action == "troca":
+			if action == "sobe" and b.get("wall", false) and _walled:
+				# Para chegar à tela, primeiro senta a bacia e põe uma mão na lona.
+				for n in (Positions.V[_g] as Array).size():
+					if bool((Positions.V[_g][n] as Dictionary).get("wall", false)):
+						pick = n
+						break
+			elif action == "troca":
 				# O motor mudou de variação: o corpo vai para a postura dela, sem pressa de golpe.
 				pick = _choose(brain, 0) if _hold_name == "" else int(HOLD_AT[_g][_hold_name][0])
 			elif (action == "postura" and b.get("ok",true)) or (action == "prender" and not b.get("partial",false)):
@@ -864,6 +870,24 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 		work = _contest(nudge, action, p, b)
 		if action == "postura" and not b.get("ok", true):
 			action = "prender"
+	elif _key == "" and type == "" and brain.direct_side() >= 0 and not brain.in_replay() and brain._queue.is_empty():
+		var state := brain._direct
+		if state.get("pos") == "chao" and int(state.get("top", -1)) == _top and state.get("gpos") == _g:
+			# A intenção vem do relógio do motor antes do sorteio. Só
+			# carregar o apoio, sem entregar o resultado nem virar o par.
+			var prep := String(state.get("preparing", ""))
+			match prep:
+				"levantar": action = "sobe" if brain.direct_side() == _top else "postura"
+				"prender", "postura", "ponte": action = prep
+				"raspar", "muda_tartaruga", "muda_borboleta": action = "ponte"
+				"repor", "muda_aberta": action = "repoe"
+				"passar", "pegar_costas", "montar", "muda_joelho", "muda_alta", "muda_norte_sul": action = "passa"
+				"dominar", "muda_base", "muda_ganchos", "muda_brucos": action = "trava"
+				"finalizar": action = "prender" if brain.direct_side() == _top else "trava"
+				"bater", "soco", "martelo", "cotovelada", "muda_em_pe": action = "postura"
+			if action != "":
+				var take := 1.0 - smoothstep(0.02, 0.56, float(state.get("winds", 0.0)))
+				work = _contest(nudge, action, 0.32 * take, {})
 	var aim := _place(sheet, nudge)
 	if _key == "mata_leao":
 		# As pernas do defensor se mexem antes da colocação dos ganchos.
@@ -961,9 +985,33 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 	_solid.choke = Vector2i(_top, 0 if _mirror() > 0.0 else 1) if _key == "mata_leao" else Vector2i(-1, -1)
 	_solid.grab = 1 - _top if ride or _key == "mata_leao" else -1
 	_solid.part(shown, PackedFloat32Array([_build[0].u, _build[1].u]), gaze, spine, [(bodies[0] as Stance).kneel, (bodies[1] as Stance).kneel], dt, Vector2i(_quick.x, _quick.y % 2))
+	if not _lift.is_empty() and type == "queda":
+		_brace_landing(bodies[_top], p)
+	if ride or _key == "mata_leao":
+		_hold_hooks(smoothstep(0.74, 1.0, _u))
 	_shoulders(dt)
 	if not brain.ring:
 		_fit_panels(brain.bounds+0.50,24 if brain._circle else brain.cage_sides)
+
+
+## A separação dos quadris pode tirar da lona os dois joelhos de
+## quem concluiu a queda. Repor o apoio após o choque, preservando os
+## comprimentos da coxa, canela e pé e a abertura lateral do encaixe.
+func _brace_landing(pose: Stance, p: float) -> void:
+	var load := smoothstep(0.60, 0.695, p) * (1.0 - smoothstep(0.77, 0.955, p))
+	if load <= 0.0:
+		return
+	var pts: PackedVector3Array = shown[_top]
+	var m := _build[_top]
+	for s in 2:
+		var contact := load * pose.kneel[s]
+		var knee := pts[KN+s]
+		if contact < 0.01 or knee.y <= m.kneecap:
+			continue
+		var at := lerpf(knee.y, m.kneecap, contact)
+		pts[KN+s] = _on_mat(pts[HP+s], knee, m.leg[0], at)
+		pts[AN+s] = _on_mat(pts[KN+s], pts[AN+s], m.leg[1], pts[AN+s].y)
+		pts[TO+s] = _on_mat(pts[AN+s], pts[TO+s], 0.55 * m.u, pts[TO+s].y)
 
 
 ## Quanto cada cotovelo já girou em volta da linha do ombro ao punho para a junta caber, em radianos.
@@ -1024,7 +1072,16 @@ func _shoulders(dt: float) -> void:
 					if cost < best:
 						best = cost
 						goal = angle
-			_elbows[i][s] = move_toward(float(_elbows[i][s]), goal, ELBOW_V * (2.0 if not _lift.is_empty() else 1.0) * dt)
+			# Uma volta boa no destino pode torcer o ombro durante a troca.
+			# Avaliar também o próximo passo do cotovelo, mantendo a pegada
+			# e a velocidade de retorno quando é melhor soltar a correção.
+			var step := ELBOW_V * (2.0 if not _lift.is_empty() else 1.0) * dt
+			var angle_now := move_toward(float(_elbows[i][s]), goal, step)
+			if goal != 0.0 and not is_equal_approx(angle_now, goal):
+				var trial := p[EL + s] - way + way.rotated(line, angle_now)
+				if Biomech.strain(inv, p[SH + s], trial, p[WR + s], side) > over + 0.04:
+					angle_now = move_toward(float(_elbows[i][s]), 0.0, step)
+			_elbows[i][s] = angle_now
 			if absf(float(_elbows[i][s])) > 0.002 and high > 0.02 * u:
 				p[EL + s] = p[EL + s] - way + way.rotated(line, _elbows[i][s])
 				way = way.rotated(line, _elbows[i][s])
@@ -1381,6 +1438,44 @@ func _hooks(top: Stance, bot: Stance, pt: PackedVector3Array, pb: PackedVector3A
 	top.foot[low] = shin+(across*HOOK_B.y-face*HOOK_B.z)*u
 	top.knee[low] = spine*HOOK_L.x+across*HOOK_L.y+face*HOOK_L.z
 	top.toe[low] = face*0.8-spine*0.4-across*0.3
+
+
+## A separação dos corpos pode abrir a pegada que foi pedida em _hooks.
+## O gancho de baixo acompanha a canela do rival. O de cima cede quando
+## comprime demais a coxa. Corrigir pelas duas articulações da perna,
+## respeitando o comprimento dos ossos e a altura da lona.
+func _hold_hooks(weight: float) -> void:
+	if weight <= 0.0:
+		return
+	var top: PackedVector3Array = shown[_top]
+	var bot: PackedVector3Array = shown[1 - _top]
+	var scale := _build[_top].u
+	var u := 0.5 * (_build[0].u + _build[1].u)
+	var high := 0 if _mirror() > 0.0 else 1
+	for s in 2:
+		var target := (HP if s == high else KN) + s
+		for n in 3:
+			var knee := top[KN + s]
+			var ankle := top[AN + s]
+			var near := Geometry3D.get_closest_points_between_segments(knee, ankle, bot[target], bot[target + 2])
+			var gap := near[0].distance_to(near[1])
+			var load := minf(0.0, gap - 0.48 * u) if s == high else maxf(0.0, gap - 0.50 * u)
+			if absf(load) < 0.001 * u or gap > 1.05 * u:
+				break
+			var push := near[0].direction_to(near[1]) * load * weight
+			var thigh := knee - top[HP + s]
+			var shin := ankle - knee
+			var t := Solid._along(near[0], knee, ankle)
+			var step := push.slide(thigh.normalized())
+			var turn := push.slide(shin.normalized()) * t
+			var gain := minf(1.0, 0.90 * push.length_squared() / maxf(0.000001, push.dot(step + t * turn)))
+			var bent := (thigh + step * gain).normalized() * thigh.length()
+			var tail := (shin + turn * gain).normalized() * shin.length()
+			var toe := top[TO + s]
+			top[KN + s] = Solid._above(top[HP + s], top[HP + s] + bent, minf(knee.y, LooseBody.RADIUS[KN] * scale))
+			top[AN + s] = Solid._above(top[KN + s], top[KN + s] + tail, minf(ankle.y, LooseBody.RADIUS[AN] * scale))
+			top[TO + s] = Solid._above(top[AN + s], top[AN + s] + (toe - ankle), minf(toe.y, LooseBody.RADIUS[TO] * scale))
+	shown[_top] = top
 
 
 ## Um mesmo impulso liga os corpos. O quadril começa, o ombro

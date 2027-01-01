@@ -30,10 +30,27 @@ var _body := Vector3.ZERO
 var _face := 0.0
 var _vel := Vector3.ZERO
 var _set := false
+## Rumo dos olhos. O pescoço termina a volta antes da linha dos ombros.
+var sight := Vector3.ZERO
 ## Quanto o caminho vira os pés em relação ao peito, em radianos.
 var course := 0.0
 ## Para onde a bacia aponta: o meio dos dois pés. É no eixo dela que uma perna cruzaria a outra.
 var pelvis := 0.0
+
+
+## Em uma inversão de direção a interpolação linear de vetores opostos
+## pode travar. Gira pelo arco menor, com limite de velocidade angular.
+static func follow(from: Vector3, to: Vector3, dt: float, rate: float, limit: float) -> Vector3:
+	if from == Vector3.ZERO:
+		return to
+	var arc := atan2(from.cross(to).y, from.dot(to))
+	return from.rotated(Vector3.UP, clampf(arc * (1.0 - exp(-dt * rate)), -limit * dt, limit * dt)).normalized()
+
+
+## O eixo lateral e a profundidade compartilham a mesma passada.
+## A última posição já acompanhou a rotação da lona.
+func arrive(to: Vector3, pace: float, dt: float) -> Vector3:
+	return _body.move_toward(to, pace * dt) if _set else to
 
 
 func reset() -> void:

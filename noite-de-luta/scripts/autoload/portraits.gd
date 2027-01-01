@@ -15,7 +15,7 @@ extends Node
 ## resolução) ou o desenho da versão anterior, e trocava pelo certo quando ficava pronto.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 116
+const VERSION := 119
 const SILHOUETTE := preload("res://assets/portrait/silhueta.svg")
 const SILHOUETTE_KEY := -2
 const Studio := preload("res://scripts/generation/studio_portrait.gd")
@@ -286,7 +286,9 @@ func want(spec: Dictionary, px: int, who: Object = null) -> int:
 	if bucket == 3 and not spec.get("procedural", false):
 		bucket = 2
 	var key := key_of(spec, bucket)
-	if key == SILHOUETTE_KEY or _mem.has(key):
+	# O processo desativado não recolhe resultados nem libera as páginas.
+	# Preservar a chave, sem iniciar trabalho que ninguém vai consumir.
+	if key == SILHOUETTE_KEY or _mem.has(key) or process_mode == Node.PROCESS_MODE_DISABLED:
 		return key
 	if who != null:
 		if not _waiters.has(key):

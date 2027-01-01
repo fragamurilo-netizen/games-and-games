@@ -19,17 +19,17 @@ const FILL_SHINE := 2.6
 ## Luz só de reflexo, na direção do painel e só para gente: devolve o brilho do suor que define o
 ## músculo. Energia baixa para quase não somar luz, reflexo alto. Nas marcas da lona ela não bate.
 const SHINE_ENERGY := 0.10
-const SHINE := 16.0
-const RIM := 1.7
+const SHINE := 20.5
+const RIM := 1.53
 const FILL := 0.95
-const AMBIENT := 4.0
+const AMBIENT := 2.84
 const LAMPS := 1.0
 ## Refletores da treliça: quantos por nível (Alto e Ultra), energia de cada um e a altura em U.
 const SPOTS := [0, 0, 3, 4]
 const SPOT_ENERGY := 6.5
 const SPOT_WALK := 1.0
-const WEIGHTS_4: Array[float] = [2.2, 0.7, 0.4, 0.7]
-const WEIGHTS_3: Array[float] = [1.9, 0.55, 0.55]
+const WEIGHTS_4: Array[float] = [2.33, 0.59, 0.53, 0.55]
+const WEIGHTS_3: Array[float] = [2.02, 0.54, 0.44]
 
 static var _method := ""
 
@@ -102,7 +102,7 @@ static func environment(env: Environment, level: int, cinema: bool) -> void:
 	# sombra entra depois do tom): a pintura da lona e o músculo perdiam recorte. O contraste devolve.
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.12
-	env.adjustment_saturation = 1.12
+	env.adjustment_saturation = 1.045
 	if cinema and level >= Quality.BALANCED:
 		env.glow_enabled = true
 		env.glow_intensity = 0.4
@@ -113,18 +113,20 @@ static func environment(env: Environment, level: int, cinema: bool) -> void:
 		return
 	# Oclusão de contato: axila, virilha, queixo, pé na lona e os dois corpos colados.
 	env.ssao_enabled = true
-	env.ssao_radius = 2.4
-	env.ssao_intensity = 2.3
+	# A escala ao redor do rosto é bem menor que a distância entre
+	# os dois corpos. Evitar o halo escuro que atravessava o nariz.
+	env.ssao_radius = 1.62
+	env.ssao_intensity = 2.04
 	env.ssao_power = 1.5
-	env.ssao_detail = 0.6
+	env.ssao_detail = 0.60
 	env.ssao_horizon = 0.06
-	env.ssao_sharpness = 0.98
+	env.ssao_sharpness = 0.87
 	env.ssao_light_affect = 0.30
 	if level >= Quality.HIGH:
 		# A lona clara devolve luz para a perna e o calção; o calção devolve cor para a coxa.
 		env.ssil_enabled = true
 		env.ssil_radius = 7.0
-		env.ssil_intensity = 0.9
+		env.ssil_intensity = 0.74
 		env.ssil_sharpness = 0.98
 		env.ssil_normal_rejection = 1.0
 
@@ -158,21 +160,25 @@ func build(parent: Node, level: int, ring: float, rig_y: float, tint: Color, key
 		sp.light_energy = SPOT_ENERGY * 6.0 / count * share
 		sp.set_meta(&"share", share)
 		# Lâmpadas de descarga da treliça: quase brancas, uma em cada três puxada para a cor da casa.
-		sp.light_color = Color("#FFF6EA") if k % 3 != 1 else Color("#F2F6FF").lerp(tint, 0.06)
+		# O painel frontal é quente. A luz cruzada recupera o detalhe do
+		# lado oposto com temperatura mais alta, como a galeria ao fundo.
+		sp.light_color = Color("#FFF6EB") if k == 0 else Color("#CEE4FF").lerp(tint, 0.07)
 		# Os refletores quase não fazem brilho: com a câmera baixa, os do lado oposto viravam um véu
 		# branco sobre as marcas pintadas na lona. O brilho da pele vem das luzes só de gente.
 		sp.light_specular = 0.2
-		sp.light_size = 0.22
+		# Painel com cerca de 12 cm de raio. A sombra ainda se fecha
+		# perto do pé e se abre quando o corpo se afasta da lona.
+		sp.light_size = 0.56
 		sp.shadow_enabled = true
 		# Só gente (camada 2) faz sombra nestes refletores. A treliça, os telões e as vigas ficam entre a
 		# lâmpada e a jaula e poriam a lona inteira na sombra.
 		sp.shadow_caster_mask = 2
-		# O desvio pela normal é multiplicado pelo tamanho do ponto do mapa de sombra, que aqui é grande
-		# (lâmpada longe e fora do quadro): com 1,0 a sombra só nascia a meio corpo do chão.
-		sp.shadow_bias = 0.03
-		sp.shadow_normal_bias = 0.12
-		sp.shadow_opacity = 0.94
-		sp.shadow_blur = 1.0
+		# Em ângulo rasante a sombra da própria canela cortava a perna
+		# em faixas. O desvio acompanha a normal, sem separar o pé do chão.
+		sp.shadow_bias = 0.045
+		sp.shadow_normal_bias = 0.36
+		sp.shadow_opacity = 0.86
+		sp.shadow_blur = 1.18
 		# A cena é montada antes de entrar na árvore: a posição vai direto na transformação local.
 		var from := Vector3(sin(a) * ring, rig_y, cos(a) * ring)
 		sp.transform = Transform3D(Basis.looking_at(Vector3(-sin(a) * 2.0, 3.0, -cos(a) * 2.0) - from, Vector3.UP), from)

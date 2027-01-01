@@ -93,7 +93,22 @@ func _motion() -> void:
 			_check(camera.displacement.is_zero_approx(),"Sem tempo decorrido")
 
 
+func _focus() -> void:
+	var center := Vector3(2.0,4.0,-3.0)
+	var forward := Vector3.FORWARD
+	var a := {"rig":{"height_k":1.0}, "frame_head":center, "frame_hip":center}
+	var b := {"rig":{"height_k":1.15}, "frame_head":center+forward*2.0, "na_glove":center+forward*3.0}
+	for yaw in [-.75,0.,.8]:
+		var axis := forward.rotated(Vector3.UP,yaw)
+		var reach := FightView3D.focus_room([a,b],center,axis)
+		_check(is_equal_approx(reach,3.0*cos(yaw)+.43*1.15),"Proteger a luva no plano de fundo")
+		_check(is_equal_approx(reach,FightView3D.focus_room([b,a],center,axis)),"Inverter os cantos")
+		_check(is_equal_approx(FightView3D.focus_room([a,b],center,-axis),.74),"Foco no contracampo")
+	_check(is_zero_approx(FightView3D.focus_room([],center,forward)),"Sem atleta no quadro")
+
+
 func _initialize() -> void:
+	_focus()
 	_light()
 	_motion()
 	print("Ótica e sombra de arena · %d verificações · %d falhas" % [checks,failures])

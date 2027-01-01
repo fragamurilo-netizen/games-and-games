@@ -50,6 +50,10 @@ var _mist: ShaderMaterial
 var _jet_nodes: Array[MeshInstance3D] = []
 var _beams: Array[MeshInstance3D] = []
 var _beam_mat: ShaderMaterial
+var _edges: Array[MeshInstance3D] = []
+var _edge_mat: ShaderMaterial
+var _volume := false
+var _stairs: ShaderMaterial
 var _words: Array[Label3D] = []
 var _cut := -1
 var _jog := false
@@ -134,11 +138,13 @@ func _caption(px: int, at: Vector2, ink: Color) -> Label:
 
 func _build_lane() -> void:
 	var from := portal - 15.0
-	var length := arrive - 1.0 - from
+	# O corredor chega ao espelho do primeiro degrau, inclusive no ringue.
+	var site := RingEntry.site(view._bowl.apothem, view._bowl.walkway, ground)
+	var length := -float(site.foot) + .56 - from
 	var mid := from + length * 0.5
 	_track.shader = preload("res://scripts/ui/fight2d/entrance_deck.gdshader")
 	_track.set_shader_parameter("follow_spot", level >= FightQuality.HIGH)
-	_put(ArenaSet._box(length, 0.12, LANE * 2.0), _track, Vector3(mid, -0.06, 0))
+	_put(ArenaSet._box(length, 0.12, LANE * 2.0), _track, Vector3(mid, -0.042, 0))
 	_strips = view._lit(Color.WHITE)
 	var hall := arrive - 1.0 - portal
 	var center := portal + hall * 0.5
@@ -243,7 +249,11 @@ func _build_people() -> void:
 	_fans.set_shader_parameter("people", preload("res://assets/corpo3d/torcida.png"))
 	_fans.set_shader_parameter("still", float(AppSettings.reduce_motion))
 	_fans.set_shader_parameter("turn", 1.0)
-	_fans.set_shader_parameter("house", 1.0)
+	# O primeiro plano pertence à equipe. A plateia recebe a luz
+	# rebatida pelo corredor e pela jaula, com o rosto mais escuro.
+	_fans.set_shader_parameter("house", .55)
+	_fans.set_shader_parameter("spill", .43)
+	_fans.set_shader_parameter("fine", float(level >= FightQuality.HIGH))
 	var r := RandomNumberGenerator.new()
 	r.seed = 902
 	var rows := [2, 3, 4, 5][clampi(level, 0, 3)] as int
@@ -306,6 +316,10 @@ func _fountains() -> void:
 	_fire.visible = false
 
 
+func _lens(k: int) -> Vector3:
+	return Vector3(lerpf(portal, arrive, [.10,.49,.87][k / 2]), 17.6, -9.4 if k % 2 == 0 else 9.4)
+
+
 func _build_lights() -> void:
 	_spot = SpotLight3D.new()
 	_spot.spot_range = 34.0
@@ -348,6 +362,13 @@ func _build_lights() -> void:
 			var at := Vector3(portal+0.44, 12.61, sd*(1.1+k*2.45))
 			bulbs.append([at, Color("#FFE8C9"),0.0])
 			cores.append([at, Color.WHITE,0.0])
+	var banks := []
+	for k in 6:
+		var bulb := _lens(k)
+		banks.append([bulb + Vector3.UP * .37, Color("#171C26"), 0.])
+		bulbs.append([bulb, Color("#D3E8FF"), 0.])
+		cores.append([bulb, Color.WHITE, 0.])
+	view._cluster(self, ArenaSet._box(1.32,.6,.9), view._lit(Color.WHITE), banks)
 	var mesh := QuadMesh.new()
 	mesh.size = Vector2(6.4,6.4)
 	view._cluster(self,mesh,_flare,bulbs)
@@ -356,17 +377,30 @@ func _build_lights() -> void:
 	var lamp := QuadMesh.new()
 	lamp.size = Vector2(0.24,0.24)
 	view._cluster(self,lamp,bright,cores)
-	_beam_mat = ArenaSet.beam_material(Color.WHITE)
-	_beam_mat.set_shader_parameter("power", 0.33)
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.12
-	cone.bottom_radius = 2.4
-	cone.height = 26.0
-	cone.radial_segments = 14
-	cone.cap_top = false
-	cone.cap_bottom = false
+	_volume = level >= FightQuality.HIGH and AppSettings.cinema
+	var spread := Vector2(.28, 3.65)
+	_beam_mat = ArenaSet.beam_material(Color.WHITE, spread, _volume)
+	var cone := ArenaSet.beam_mesh(spread, _volume)
 	for k in 6:
 		_beams.append(_put(cone, _beam_mat, Vector3.ZERO))
+	if _volume:
+		# Um par de lentes no portal, apontadas para a esquerda e
+		# a direita do atleta. O centro fica livre para a silhueta.
+		var rim := Vector2(.20, 2.26)
+		_edge_mat = ArenaSet.beam_material(Color("#DAEEFF"), rim, true)
+		var edge := ArenaSet.beam_mesh(rim, true)
+		for k in 2:
+			_edges.append(_put(edge, _edge_mat, Vector3.ZERO))
+		# Duas lentes frias da treliça sobre o acesso, para ler a
+		# escada no contraplano mesmo antes da subida do atleta.
+		var fan := Vector2(.54, 5.6)
+		_stairs = ArenaSet.beam_material(Color("#ABD8FF"), fan, true)
+		var shafts := ArenaSet.beam_mesh(fan, true)
+		for sd: float in [-1., 1.]:
+			var half := view._bowl.rig_half
+			var from := Vector3(-half, view._bowl.rig_y - ground - .6, sd * half * 5. / 7.)
+			var mark := Vector3(arrive + 9., -.7, -sd * 3.)
+			_put(shafts, _stairs, Vector3.ZERO).transform = ArenaSet.aim_beam(from, mark)
 
 
 ## Troca de atleta: cores do canto, telão e letreiros.
@@ -413,7 +447,7 @@ func dress(who: int, data: Dictionary) -> void:
 		elif _jets != null:
 			_jets.set_shader_parameter("tint", Color(0.92, 0.95, 1.0))
 	if _beam_mat != null:
-		_beam_mat.set_shader_parameter("tint", color.lerp(Color.WHITE, 0.35))
+		_beam_mat.set_shader_parameter("tint", color.lerp(Color.WHITE, .39))
 
 
 ## Onde está o quadril de quem entra, sem o balanço do passo.
@@ -452,15 +486,18 @@ func frame(lt: float, pace: float, beat: float, cue: Vector2, champion: bool, en
 	var chest := Vector3(_x, 4.4, 0)
 	var lamp := Vector3(_x + 11.0, 19.0, 5.0)
 	_spot.transform = Transform3D(Basis.looking_at(chest - lamp), lamp)
-	_spot.light_energy = 9.0
+	# Revelar o rosto ao sair da contraluz e manter a leitura da
+	# camiseta, sem deixar o disparo da pirotecnia virar um estrobo.
+	var reveal := 1.0 if still else smoothstep(.18, 1.53, lt)
+	_spot.light_energy = lerpf(5.4, 9.6, reveal)
 	_back.position = Vector3(_x - 4.0, 7.4, -1.6)
-	_back.light_energy = 4.6 + 1.3 * beat
+	_back.light_energy = lerpf(7.8, 5.1, reveal) + .64 * beat
 	# A luz que vai em cima da câmera, na altura do rosto: abre a órbita e tira a sombra do queixo.
 	_fill.position = Vector3(_x + 6.2, 8.4, 2.7)
-	_fill.light_energy = 5.5
+	_fill.light_energy = lerpf(2.2, 5.15, reveal)
 	_fans.set_shader_parameter("reaction", Vector2(cue.x, maxf(cue.y, 0.78)))
 	_fans.set_shader_parameter("star", Vector4(_x, 0, 0, 9.5))
-	_fans.set_shader_parameter("star_tint", color.lerp(Color.WHITE, 0.62) * (0.62 + 0.22 * beat))
+	_fans.set_shader_parameter("star_tint", color.lerp(Color.WHITE, 0.65) * (0.43 + 0.09 * beat))
 	if _mist != null:
 		_mist.set_shader_parameter("clock", clock)
 	if _vapor != null:
@@ -477,14 +514,37 @@ func frame(lt: float, pace: float, beat: float, cue: Vector2, champion: bool, en
 		_jets.set_shader_parameter("force", maxf(0.01, burst * 0.66))
 		for j in _jet_nodes:
 			j.visible = burst > 0.02
+	_sweep(clock, beat, champion)
+
+
+func _sweep(clock: float, beat: float, champion: bool) -> void:
+	if _beam_mat == null:
+		return
+	var still := AppSettings.reduce_motion
+	var lift := smoothstep(.22, 1.68, clock)
+	var wave := .0 if still else sin(clock * .84)
+	_beam_mat.set_shader_parameter(&"power", (.88 + .077*beat) if _volume else .31)
+	if _volume:
+		_beam_mat.set_shader_parameter(&"clock", clock)
+		_edge_mat.set_shader_parameter(&"clock", clock)
+		_stairs.set_shader_parameter(&"clock", clock)
+		_stairs.set_shader_parameter(&"power", 1.22 if still else lerpf(.24, 1.46, smoothstep(4.6, 7.4, clock)))
+		_edge_mat.set_shader_parameter(&"power", lerpf(.67, .38, lift) + .036 * beat)
+		_edge_mat.set_shader_parameter(&"tint", Color("#FFE3AC") if champion else Color("#D4E9FF"))
+		for k in 2:
+			var sign_z := 1.0 if k == 0 else -1.0
+			var lens := Vector3(portal + .44, 12.61, sign_z * 6.)
+			var mark := Vector3(portal + 8.8 + 2.4 * wave, .05, sign_z * (2.7 + 1.6 * lift))
+			_edges[k].transform = ArenaSet.aim_beam(lens, mark)
+	# Três pares ao longo da extensão real do corredor. A varredura
+	# cruza a pista atrás da equipe e desacelera onde inverte a direção.
 	for k in _beams.size():
 		var sd := -1.0 if k % 2 == 0 else 1.0
-		var top := Vector3(portal + 6.0 + k * 3.4, 19.0, sd * 9.0)
-		var swing := 0.0 if still else sin(lt * 1.3 + k * 1.1)
-		var aim := Vector3(top.x + 7.0 * swing, 0, -sd * (3.0 + 5.0 * swing))
-		var d := (top - aim).normalized()
-		var x := d.cross(Vector3.FORWARD).normalized()
-		_beams[k].transform = Transform3D(Basis(x, d, x.cross(d).normalized()), top - d * 13.0)
+		var pair := k / 2
+		var top := _lens(k)
+		var swing := 0.0 if still else sin(clock * .85 - pair * 1.14 + sd * .43)
+		var aim := Vector3(top.x + 5.2 * swing, .04, -sd * (2.15 + 2.2 * wave))
+		_beams[k].transform = ArenaSet.aim_beam(top, aim)
 
 
 ## Plano do instante: [posição, alvo, lente, corte]. Planos como na transmissão: a boca do túnel com
@@ -510,21 +570,39 @@ func _plan(lt: float, h: float, aspect: float, wide_flag: bool) -> Array:
 	var fresh := n != _cut
 	_cut = n
 	var age := lt - float(CUTS[n])
-	# Câmera no ombro: respiração lenta e o passo de quem carrega.
-	var sway := Vector3(sin(lt * 1.7) * 0.06, sin(lt * 5.9) * 0.05 + sin(lt * 2.3) * 0.05, sin(lt * 2.9 + 1.0) * 0.09)
+	# O eixo acompanha o trilho no chão. O operador e o atleta têm
+	# passadas distintas, sem somar a oscilação dos dois no ponto de mira.
+	var sway := Vector3(sin(lt * 1.7) * .044, sin(lt * 5.9) * .032 + sin(lt * 2.3) * .038, sin(lt * 2.9 + 1.0) * .052)
+	var end := float(CUTS[n + 1]) if n + 1 < CUTS.size() else Walkout.WALK_S
+	var glide := smoothstep(0.0, end - float(CUTS[n]), age)
 	match n:
 		0:
-			return [Vector3(portal + 34.0 - age * 3.2, 13.5 - age * 2.2, 2.4) + sway, Vector3(portal, 6.6 - age * 0.5, 0), 48.0, fresh]
+			# Telão e porta no mesmo plano. A grua desce até o momento
+			# em que a comitiva passa pelas válvulas de vapor.
+			var eye := Vector3(portal + lerpf(35., 27.4, glide), lerpf(14.1, 8.8, glide), lerpf(5.8, .7, glide))
+			return [eye, Vector3(lerpf(portal, _x, .36), lerpf(7.0, 5.94, glide), 0), 46.0, fresh]
 		1:
 			if _jog:
-				# Deixa as duas solas acima da faixa de identificação.
 				var back_run := h * (2.22 - 0.065 * age)
 				return [Vector3(_x + back_run, h * 0.67, 4.1 - age * 0.25) + sway, Vector3(_x, h * 0.446, 0.0), 50.0, fresh]
-			var back := lerpf(11.2, 8.8, smoothstep(0.0, 2.2, age)) * narrow
-			return [Vector3(_x + back, h * 0.69, -0.72 + 0.71*age) + sway, Vector3(_x, h * (0.685 if not wide_flag else 0.74), 0.1), 36.0, fresh]
+			# A lente abre espaço para as mãos altas antes de o atleta
+			# saudar. O rosto e a bandeira ficam abaixo da faixa da fala.
+			var wave := smoothstep(2.96, 3.69, lt)
+			var back := lerpf(11.0, 10.2, glide) * narrow
+			var target := h * lerpf(.727, .885 if wide_flag else .857, wave)
+			return [Vector3(_x + back, h * lerpf(.57, .71, glide), lerpf(-1.14, 1.95, glide)) + sway, Vector3(_x, target, .10), 37.0, fresh]
 		2:
-			return [Vector3(_x + 15.0 - age * 4.8, 18.3 - age * 1.7, 17.2 - age * 0.78) + sway, Vector3(_x - 0.45, h * 0.56, 0.0), 33.0 * narrow, fresh]
+			# Atravessa o corredor a partir do mesmo lado do gesto,
+			# revelando a reação da equipe e a fila do outro lado.
+			var eye := Vector3(_x + lerpf(14.8, 4.6, glide), lerpf(17.4, 12.7, glide), 16.3)
+			return [eye + sway, Vector3(_x - 1.25, h * .55, 0.0), 33.0 * narrow, fresh]
 		3:
-			return [Vector3(_x - 9.6 + age * 1.06, h * 1.09, 0.72 + age * 0.55) + sway, Vector3(_x + 2.0, h * 0.69, -0.45), 50.0, fresh]
-	var near := lerpf(8.4, 6.6, smoothstep(0.0, 2.0, age)) * narrow
-	return [Vector3(_x + near * 0.84, h * 0.94, near * (0.18 - age * 0.21)) + sway * 0.6, Vector3(_x, h * (0.846 if not wide_flag else 0.892), 0), 34.0, fresh]
+			# Sobre o ombro, a escada dá lugar à jaula. Manter distância
+			# lateral do técnico evita que ele cubra o rosto do lutador.
+			var eye := Vector3(_x - 10.2 + 1.35*glide, h * lerpf(1.02, 1.46, glide), lerpf(1.0, 3.05, glide))
+			return [eye + sway, Vector3(_x + 2.55, h * lerpf(.79, .88, glide), -.50), 49.0, fresh]
+	# Tele no rosto quando a passada perde velocidade. O ângulo acompanha o
+	# olhar final, mesmo com a câmera mais longe em uma tela vertical.
+	var near := lerpf(10.0, 8.0, glide) * narrow
+	var eye := Vector3(_x + near*.84, h*.98, near*(.18 - age*.21))
+	return [eye + sway*.38, Vector3(_x, h * (.894 if wide_flag else .872), 0), 27.0, fresh]

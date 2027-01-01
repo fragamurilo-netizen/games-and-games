@@ -21,7 +21,7 @@ const Footwork := preload("res://scripts/systems/direct_footwork.gd")
 const DEAD_ZONE := 0.2
 const CHAIN := Color("#55caf8")
 const TEXT := {
-	"checar":"Checar", "esgrima":"Esgrima", "postura":"Postura", "prender":"Amarrar",
+	"checar":"Checar", "esgrima":"Esgrima", "nuca":"Nuca", "postura":"Postura", "prender":"Amarrar",
 	"jab":"Jab", "direto":"Direto", "gancho":"Gancho", "chute_baixo":"Chute baixo",
 	"chute_alto":"Chute alto", "clinch":"Clinch", "queda":"Queda", "finta":"Finta",
 	"jab_corpo_passo":"Jab no corpo", "direto_corpo":"Direto baixo", "uppercut":"Upper",
@@ -64,6 +64,7 @@ var _check_wait := 0.0
 var _low_threat := false
 var _step_route := Vector2.ZERO
 var _step_hint := ""
+var _next_reply := 0.0
 var _step_risk := false
 var _level := false
 var _step_reward := ""
@@ -92,6 +93,7 @@ var _protect := -1
 var _keys := {}
 var _axis := Vector2.ZERO
 var _queued := ""
+var _engine: FightEngine
 var _flash := ""
 var _light := 0.0
 var _device := Device.TOUCH
@@ -117,6 +119,7 @@ func _init() -> void:
 
 
 func setup(e: FightEngine, spatial: bool) -> void:
+	_engine = e
 	_player = e.control_side
 	_sides = [e.f[0].short_name().to_upper(), e.f[1].short_name().to_upper()]
 	if not uses_gamepad():
@@ -129,6 +132,8 @@ func setup(e: FightEngine, spatial: bool) -> void:
 
 
 func clear_input() -> void:
+	if _engine != null:
+		_engine.direct_release()
 	_axis = Vector2.ZERO
 	_keys.clear()
 	_clear_joy()
@@ -178,13 +183,21 @@ var finishing := false
 func take_action() -> String:
 	var action := _queued
 	_queued = ""
-	if action.is_empty() and _blocking():
+	if action == "guarda" or (action.is_empty() and _blocking()):
+		if _engine != null and _engine.pos == "clinch" and direction().y > 0.50:
+			return "guarda_baixa"
 		return "guarda"
 	return action
 
 
 func _blocking() -> bool:
 	return not _locking and (_keys.has(KEY_Q) or _protect != -1 or _buttons.has(JOY_BUTTON_RIGHT_SHOULDER))
+
+
+func _step_label() -> String:
+	if _step_route == Footwork.WEAVE:
+		return I18n.t("Pêndulo")
+	return I18n.t("Recuo" if _step_route == Footwork.PULL else "Pivô")
 
 
 func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float, stopped: bool = false) -> void:
@@ -194,6 +207,7 @@ func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float,
 	_ring.offset_bottom = -tray_height()
 	_ring.sync(e, dt)
 	_openings.clear()
+	_next_reply = 0.0
 	_chains.clear()
 	if waiting or stopped:
 		_waiting = true
@@ -250,7 +264,7 @@ func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float,
 			_level = axis.x >= 0.55 or e.dist==2 or e.plans[_player].alvo==2
 			_step_route = Footwork.route(axis)
 			if _step_route!=Vector2.ZERO:
-				_step_hint = I18n.t("Recuo" if _step_route==Footwork.PULL else "Pivô")
+				_step_hint = _step_label()
 				if Footwork.clearance(e,_step_route)<0.15:
 					_step_hint = I18n.t("Sem espaço")
 					_step_risk = true
@@ -264,8 +278,10 @@ func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float,
 			_position = place_of(e) + "  ·  " + I18n.t("Por cima" if e.top == _player else "Por baixo")
 	if e.cage:
 		_position += "  ·  " + I18n.t("Grade")
-	if _recovery <= FightEngine.Pilot.BUFFER:
+	if _recovery <= FightEngine.Pilot.REPLY_BUFFER and e.direct_buffered().is_empty():
 		for key: String in _actions:
+			if not e.direct_can_buffer(key):
+				continue
 			var window := e.direct_opening(key)
 			if window > 0.0:
 				_openings[key] = window
@@ -273,11 +289,19 @@ func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float,
 				var chain := e.direct_chain(key)
 				if chain > 0.0:
 					_chains[key] = chain
-	if _standing and not _openings.is_empty():
+		# A primeira página não tem uppercut nem soco baixo. Mostrar a
+		# página de resposta sem trocar os botões sob o dedo do jogador.
+		if _standing and _page == 0 and e.direct_opening_kind() == "weave":
+			for key: String in _extra:
+				if e.direct_can_buffer(key):
+					_next_reply = maxf(_next_reply, e.direct_opening(key))
+	if _standing and (not _openings.is_empty() or _next_reply > 0.0):
 		if e.direct_opening_kind() == "pull":
 			_step_reward = I18n.t("Resposta")
 		elif e.direct_opening_kind() == "pivot":
 			_step_reward = I18n.t("Ângulo")
+		elif e.direct_opening_kind() == "weave":
+			_step_reward = I18n.t("Pêndulo")
 	_threat = not e.direct_threat.is_empty()
 	if e.direct_attacker >= 0:
 		_threat = true
@@ -383,6 +407,10 @@ func _press(key: String, finger: int) -> void:
 		_layout()
 		return
 	if key == "guarda":
+		if _engine != null:
+			_engine.direct_cover_down()
+			if _queued.is_empty() or _engine.STRIKES.has(_queued):
+				_queued = key
 		if finger != -1:
 			_protect = finger
 	else:
@@ -645,7 +673,7 @@ func _draw() -> void:
 		draw_rect(rect, (RED if _player == 0 else BLUE).darkened(0.24) if hot else base)
 		var caption := I18n.t(TEXT.get(key, key))
 		if key == "esquiva" and _step_route!=Vector2.ZERO:
-			caption = I18n.t("Recuo" if _step_route==Footwork.PULL else "Pivô")
+			caption = _step_label()
 		elif key=="finta" and _level:
 			caption = I18n.t("Finta baixa")
 		elif key == "view":
@@ -657,7 +685,8 @@ func _draw() -> void:
 		if move and key == _signature:
 			draw_colored_polygon(PackedVector2Array([rect.position, rect.position + Vector2(15, 0), rect.position + Vector2(0, 15)]), GOLD)
 		var isolating := key == "finalizar" and _grip < 1.0
-		var faded := _waiting or isolating or (key == "checar" and _check_wait > 0.0 and not hot) or (brace and _defense_wait > 0.0 and not hot) or (move and _recovery > 0.22 and not hot)
+		var recovering := move and _recovery > 0.22 and not hot and not _openings.has(key) and not _chains.has(key)
+		var faded := _waiting or isolating or (key == "checar" and _check_wait > 0.0 and not hot) or (brace and _defense_wait > 0.0 and not hot) or recovering
 		var label := rect.grow(-3)
 		if uses_gamepad():
 			var i := _actions.find(key)
@@ -689,9 +718,10 @@ func _draw() -> void:
 				draw_rect(rect.grow(-1.5), GOLD, false, 3)
 			else:
 				draw_rect(Rect2(rect.position.x, rect.end.y - 4, rect.size.x, 4), GOLD)
-		elif move and _openings.has(key):
+		elif (move and _openings.has(key)) or (key == "more" and _next_reply > 0.0):
+			var window := _next_reply if key == "more" else float(_openings[key])
 			draw_rect(rect.grow(-1.5), OPEN, false, 3)
-			draw_rect(Rect2(rect.position.x, rect.end.y - 6, rect.size.x * _openings[key], 6), OPEN)
+			draw_rect(Rect2(rect.position.x, rect.end.y - 6, rect.size.x * window, 6), OPEN)
 		elif move and _chains.has(key):
 			draw_rect(rect.grow(-1.0), CHAIN, false, 2)
 			draw_rect(Rect2(rect.position.x, rect.end.y - 5, rect.size.x * _chains[key], 5), CHAIN)

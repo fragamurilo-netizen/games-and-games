@@ -26,6 +26,11 @@ const STRIKES := {
 		"tecnico": ["chute_alto", "joelhada_curva"], "tecnico_frente": ["chute_giratorio", "joelhada_curva"],
 		"baixo": ["chute_baixo", "joelhada_coxa"], "baixo_frente": ["chute_panturrilha", "joelhada_coxa"], "passo": ["joelhada_voadora", "chute_alto_passo", "joelhada"]},
 }
+## L1 e recuo usam o membro escolhido nos dois cantos. Sem o
+## modificador, o recuo continua dando acesso às mãos ascendentes.
+const RETREAT := {"mao_frente":"jab_chicote", "mao_tras":"soco_bolo",
+	"perna_frente":"chute_travao", "perna_tras":"chute_brasileiro"}
+
 ## Golpes do lado da frente. O resto sai do lado de trás.
 const FRONT := ["jab", "jab_corpo_passo", "jab_finta", "jab_vertical", "jab_ombro", "jab_peito", "jab_angulo", "jab_recuo", "jab_encontro", "jab_plexo", "jab_passo", "jab_ascendente",
 	"gancho_gazela", "uppercut_circular", "direto_troca", "gancho_pivo", "uppercut_curto", "cruzado_finta", "gancho_retorno", "uppercut_costela", "cruzado_salto", "gancho_longo", "overhand_frente",
@@ -62,6 +67,8 @@ static func intent(way: Vector2, technique: bool, low: bool, stepping: bool) -> 
 
 static func strike(e: FightEngine, button: int, way: Vector2, technique: bool, low: bool, stepping: bool) -> String:
 	var part := limb(button, e.direct_stance())
+	if technique and not low and way.x <= -PUSH and absf(way.x) >= absf(way.y):
+		return RETREAT[part]
 	var kind := intent(way, technique, low, stepping)
 	var elbows := bool(e.rules.get("elbows", true))
 	if kind == "tecnico_frente":
@@ -94,16 +101,19 @@ static func button(e: FightEngine, id: int, way: Vector2, technique: bool, low: 
 				return "joelhada_coxa" if low else ("joelhada_puxada" if hard or technique else "joelhada")
 			if low:
 				return "gancho_costela"
+			if technique:
+				return "soco_curto"
 			if hard:
 				return "uppercut_curto"
 			return "cotovelada" if e.rules.get("elbows", true) else "soco_curto"
 	if e.control_side == e.top:
+		var available := e.direct_actions(true)
 		if leg:
-			return "joelhada" if e.gpos in ["lateral", "meia"] else "martelo"
-		if technique and e.rules.get("elbows", true):
+			return "joelhada" if "joelhada" in available else ("martelo" if "martelo" in available else "soco")
+		if technique and "cotovelada" in available:
 			return "cotovelada"
-		return "martelo" if hard else "soco"
-	return "prender" if not leg and e.gpos in ["guarda", "meia"] else "enquadrar"
+		return "martelo" if hard and "martelo" in available else "soco"
+	return "prender" if not leg and "prender" in e.direct_actions() else "enquadrar"
 
 
 ## Analógico direito. `what` é o gesto já reconhecido: frente, cima, baixo, menor ou maior.
@@ -121,6 +131,8 @@ static func grapple(e: FightEngine, what: String, technique: bool, low: bool) ->
 				return "queda" if low or owner else "dominar"
 			if technique:
 				return "corpo" if what in ["baixo", "maior"] else "trip"
+			if low:
+				return "nuca" if what in ["cima", "menor"] else "esgrima"
 			if what in ["cima", "menor"]:
 				return "dominar" if owner else "esgrima"
 			return "queda" if owner else "dominar"
@@ -138,6 +150,8 @@ static func grapple(e: FightEngine, what: String, technique: bool, low: bool) ->
 		if e.gpos == "montada":
 			return "pegar_costas"
 		return "passar" if minor else "montar"
+	if technique and e.gpos in ["guarda", "meia"]:
+		return "ponte"
 	if e.gpos == "guarda":
 		return "raspar"
 	if e.gpos == "meia":
@@ -150,7 +164,7 @@ static func posture(e: FightEngine, way: Vector2) -> String:
 	if e.pos == "chao":
 		if e.control_side == e.top:
 			return "postura" if way.x > 0.0 and e.gpos != "costas" else "dominar"
-		return "prender" if way.x > 0.0 and e.gpos in ["guarda", "meia"] else ""
+		return "prender" if way.x > 0.0 and "prender" in e.direct_actions() else ""
 	return ""
 
 

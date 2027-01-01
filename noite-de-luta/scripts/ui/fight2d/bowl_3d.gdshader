@@ -12,6 +12,7 @@ uniform float gap = 0.;
 uniform float house = 1.;
 uniform vec3 light : source_color, color_conversion_disabled = vec3(.6, .72, 1.);
 uniform float soft = 1.;
+uniform float wash = 0.; // luz ambiente do evento
 uniform float pairs = 1.;
 const vec2 SHEET = vec2(24., 5.);
 uniform float boo = 0.; // quanto do público vaia agora
@@ -21,6 +22,7 @@ varying flat float row;
 varying flat float far;
 varying float sector;
 varying float pool;
+varying vec3 bounce;
 varying float haze;
 varying flat float tele;
 
@@ -41,6 +43,13 @@ void vertex() {
 	// Aberturas no banho de luz onde os refletores alcançam as fileiras.
 	float a = atan(at.z,at.x);
 	pool = .51 + .30 * cos(a * 9. - at.y * .033) + .19 * sin(a * 14. + .78);
+	// Fachos cruzados dos canhões no teto. O ângulo é o da cadeira,
+	// nunca o da tela. A conta é por vértice da fila, inclusive no GL.
+	float flank = .5 + .5*sin(a * 6. + at.y * .053);
+	float gap_light = smoothstep(.31,.95,cos(a * 11. - at.y * .10));
+	float cheer = (.14 + .23 * (1.-still)) * reaction.y;
+	bounce = mix(vec3(.13,.43,1.),vec3(1.,.42,.16),smoothstep(.86,.99,flank));
+	bounce *= wash * (.15 + .50*gap_light + .32*pool + cheer) * (1. - .48*far);
 }
 
 // Camisa cinza, preta ou branca ganha outra cor por pessoa. Pele e roupa já colorida ficam como estão.
@@ -57,14 +66,16 @@ vec4 person(float id, float local, float v, vec2 dx, vec2 dy, out float who) {
 	float mood = hash(id * 2.71 + row * 13.7);
 	float pace = hash(id * .77 + row * 31.1);
 	if (mood > .967) return vec4(0.);
-	float up = step(.20 + mood * .62 + far * .08, reaction.y);
+	float start = .13 + mood * .62 + far * .08;
+	float rise = smoothstep(start, start+.15, reaction.y);
+	float up = step(.55,rise);
 	float beat = sin(reaction.x * (4.3 + 3.8 * pace) + who * 6.283) * (1. - still);
 	float pose = up > .5 ? (pace < .62 ? 2. : 3.) : (mood < .55 ? 0. : 1.);
 	if (boo > .01 && hash(id * 4.1 + row * 3.3) < boo) pose = 4.;
-	float lean = .15 * (pace - .5) + .06 * beat * up;
+	float lean = .15 * (pace - .5) + .06 * beat * rise;
 	float u = (local + lean * v) / (2.17 + .40 * mood) + .5;
 	if (hash(id + row) > .5) u = 1. - u;
-	float y = 1. - v * (.889 + .202 * pace) + max(0., beat) * .05 * up;
+	float y = 1. - v * (.889 + .202 * pace) + max(0., beat) * .044 * rise + (rise-up)*.052*(1.-still);
 	if (u < .02 || u > .98 || y < .012 || y > .988) return vec4(0.);
 	vec2 cell = vec2(floor(who * 23.999), pose);
 	return textureGrad(people, (cell + vec2(u, y)) / SHEET, dx, dy);
@@ -104,6 +115,10 @@ void fragment() {
 	col = mix(air + vec3(.044,.048,.056), col + air * .82, .48 + .52 * edge);
 	col += (.019 + .064 * pool * pool) * vec3(.72,.82,1.);
 	col *= house * (1. - .19 * tele);
+	// Fio de luz nas cabeças. Escurecer entre as fileiras para evitar
+	// que as pessoas do fundo formem uma mancha plana.
+	float silhouette = (1. - smoothstep(.34,.94,c.a)) * smoothstep(.41,.76,UV.y);
+	col += bounce * (vec3(.102 + .08*silhouette) + pigment * .38);
 	// A jaula acesa é a maior fonte da casa: o lado virado para ela aparece, e cai com a distância.
 	float gone = max(0., length(at.xz) - 30.) / 46.;
 	float chest = smoothstep(.12, .62, UV.y);
@@ -111,12 +126,15 @@ void fragment() {
 	// Luz fria da treliça de trás rebatendo em ombros e cabelos.
 	col += pigment * light * cage * .085 * chest * (.35 + pool);
 	// O celular ilumina o rosto por um instante. Cada tela tem seu próprio ciclo.
-	float phone = step(.944 - .06 * reaction.y, hash(seat * 5.1 + row * 3.7));
+	float phone = step(.939 - .06 * reaction.y, hash(seat * 5.1 + row * 3.7));
 	if (phone > .5) {
 		float phase = who * 6.283 + reaction.x * (1. - still) * (.41 + shirt);
 		float pulse = .27 + .73 * smoothstep(.34,.94,sin(phase));
 		vec2 q = vec2(UV.x - seat - .51, (UV.y - .52 - who * .086) * 2.7);
-		col += vec3(.51,.74,1.) * pulse * (.055 + .95 * exp(-dot(q,q) * 67.)) * (.93 - .4 * far);
+		// O brilho da tela é localizado. A bochecha recebe uma
+		// fração, sem acender a camisa toda de azul.
+		float cold = exp(-dot(q,q) * 38.);
+		col += vec3(.64,.81,1.) * pulse * (.038 + 1.22*cold*cold + .29*cold) * (.93 - .4 * far);
 	}
 	if (reaction.y > .45 && still < .5) {
 		float tick = reaction.x * 5. + hash(seat * 1.9 + row) * 7.;

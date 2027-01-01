@@ -114,6 +114,8 @@ func _load() -> void:
 	refresh()
 	for i in _sides():
 		_fill(i, _wanted[i])
+	if params.get("duelo77", false):
+		_boxing_wrestling()
 	_wheels[0].grab_focus.call_deferred()
 
 
@@ -492,6 +494,35 @@ func _use_model(i: int, p: Dictionary) -> bool:
 	return true
 
 
+## Atalho da exibição. Um mundo privado mantém a dupla reproduzível e
+## deixa intactos o elenco, a carreira e o sorteio do próximo confronto.
+func _boxing_wrestling() -> void:
+	if not _loaded or not _is_quick() or _solo:
+		return
+	var seed_world := GameWorld.new()
+	seed_world.rng.seed = 18
+	var pair := [
+		FighterGenerator.make(seed_world, "M77", 74.0, 25, false, "BRA", "boxe"),
+		FighterGenerator.make(seed_world, "M77", 74.0, 25, false, "USA", "wrestling")
+	]
+	_change_weight("M77")
+	for i in 2:
+		var f: Fighter = pair[i]
+		Edit._apply_athlete(seed_world, f, {"height_cm": 187 if i == 0 else 174, "reach_cm": 195 if i == 0 else 178})
+		f.look.body_h = f.height_cm
+		_seat(i, f)
+		_ready_side[i] = false
+		_fill(i)
+		_wheels[i].go(0)
+		_take(i, 0)
+	if _control not in ["0", "1"]:
+		_control = "0"
+	if not AppSettings.no_rigs:
+		_view = "octagon3d"
+	_wheels[0].grab_focus.call_deferred()
+	refresh()
+
+
 func _open_more() -> void:
 	if not _loaded:
 		return
@@ -510,6 +541,9 @@ func _open_more() -> void:
 		act.call("Canto vermelho", "user", _sheet.bind(0))
 		act.call("Canto azul", "user", _sheet.bind(1))
 	if _is_quick():
+		if not _solo:
+			var match_name := "%s × %s · 77 kg" % [I18n.t("Boxe"), I18n.t("Wrestling")]
+			act.call(match_name, "glove", _boxing_wrestling)
 		var profile: Dictionary = Promotions.ELBOW_PROFILES.get(_elbows, {})
 		v.add_child(UIKit.setting(I18n.t("Cotoveladas"), PickSheet.button(String(profile.get("name", "Regra da competição")), _open_elbows, _elbows != "", "Cotoveladas")))
 		act.call("Duelo de estilos", "glove", UIManager.push.bind("free_fight"))
@@ -650,6 +684,7 @@ func _build() -> void:
 	_root.add_child(_floor)
 	for i in _sides():
 		var figure := Figure.new(i)
+		figure.faceoff = UIManager.main.desktop != null and not _solo
 		_figures.append(figure)
 		_floor.add_child(figure)
 	var veil := Control.new()
@@ -659,7 +694,7 @@ func _build() -> void:
 	_root.add_child(veil)
 	_vs = Kit.line("VS", 60)
 	_vs.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_vs.add_theme_font_override(&"font", Fonts.display())
+	_vs.add_theme_font_override(&"font", Kit.headline() if UIManager.main.desktop != null else Fonts.display())
 	_vs.add_theme_color_override(&"font_color", Color("#D6DAE2"))
 	_vs.add_theme_color_override(&"font_outline_color", Color("#3C414C"))
 	_vs.add_theme_constant_override(&"outline_size", 10)
@@ -726,7 +761,7 @@ func _build_side(i: int) -> void:
 	_plates.append(plate)
 	_root.add_child(plate)
 	var name_tag := Kit.line("", 34)
-	name_tag.add_theme_font_override(&"font", Fonts.condensed(760))
+	name_tag.add_theme_font_override(&"font", Kit.headline() if UIManager.main.desktop != null else Fonts.condensed(760))
 	var line := Kit.line("", 19, Color("#F1F2F6"), false)
 	var flag := UIKit.flag("BRA", 36)
 	for c: Control in [name_tag, line, flag]:
@@ -1025,7 +1060,11 @@ func _layout_stage(tall: bool, pad: float) -> void:
 		_put(_plates[i], plate)
 		var fw := maxf(right - left, 60.0)
 		var fh := (st.size.y - plate_h * 0.35) * (1.0 if tall else 1.12)
-		_put(_figures[i], Rect2(left, 2.0, fw, fh))
+		var fy := 2.0
+		if not tall and _figures[i].faceoff:
+			fh = clampf(fw * 2.05, fh, st.size.y * 1.54)
+			fy -= fh * .05
+		_put(_figures[i], Rect2(left, fy, fw, fh))
 		var flag_w := 40.0
 		var lean := plate_h * 0.17
 		var inner := plate.size.x - 2.0 * lean - 26.0

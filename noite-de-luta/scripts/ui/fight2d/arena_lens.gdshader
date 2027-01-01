@@ -8,6 +8,7 @@ uniform sampler2D stage : hint_screen_texture, repeat_disable, filter_linear;
 uniform sampler2D depth : hint_depth_texture, repeat_disable, filter_nearest;
 uniform vec3 focus_point : source_color, color_conversion_disabled = vec3(0., 4., 0.);
 uniform float aperture = 1.;
+uniform float focus_room = 0.;
 uniform bool fine_lens = false;
 varying flat float focus;
 // Um segmento da pose final, sem cópia do quadro anterior. A exposição
@@ -52,26 +53,30 @@ void fragment() {
 	float z = distance_at(SCREEN_UV,inv_z);
 	float film = PROJECTION_MATRIX[1][1];
 	float tele = smoothstep(3.,9.,film);
-	float blur = smoothstep(4.2,23.,z-focus) * (1. - clamp(focus/z,.0,1.));
+	// A longa distância, a tela e as primeiras fileiras estavam
+	// quase no foco do rosto. A abertura só aumenta atrás do atleta.
+	// Proteger também os punhos e os apoios já projetados. O ponto
+	// de corte em U muda com a dupla, a abertura com a distância focal.
+	float reach = max(focus_room,mix(2.55,1.62,tele));
+	float separation = z - focus - reach;
+	float blur = smoothstep(.22,mix(13.5,8.,tele),separation)
+		* (1. - clamp(focus/z,.0,1.));
 	vec3 center = textureLod(stage,SCREEN_UV,0.).rgb;
 	vec3 scene = center;
 	if (blur > .025) {
-		vec2 circle = (blur * aperture * mix(.005,.013,tele)) * vec2(VIEWPORT_SIZE.y/VIEWPORT_SIZE.x,1.);
+		vec2 circle = (blur * aperture * mix(.009,.017,tele)) * vec2(VIEWPORT_SIZE.y/VIEWPORT_SIZE.x,1.);
 		// Amostragem do diafragma com o plano em foco protegido pelo
 		// próprio mapa de profundidade. Conservar as luzes pequenas da torcida.
 		vec2 axis = vec2(.951057,.309017);
-		mat2 turn = mat2(vec2(.707107,.707107),vec2(-.707107,.707107));
-		// No Ultra, distribuir 16 amostras em área uniforme pelo ângulo
-		// áureo para evitar réplicas octogonais das luzes nas arquibancadas.
-		if (fine_lens) {
-			turn = mat2(vec2(-.737369,.675490),vec2(-.675490,-.737369));
-		}
+		// Distribuição por área também no Alto. A coroa de oito pontos
+		// fazia o flash das arquibancadas aparecer várias vezes.
+		mat2 turn = mat2(vec2(-.737369,.675490),vec2(-.675490,-.737369));
 		float total = 1.;
 		for (int i=0;i<16;i++) {
 			if (!fine_lens && i>=8) { break; }
-			float radius = fine_lens ? sqrt((float(i)+.5)/16.) : ((i%2 == 0) ? .51 : .94);
+			float radius = sqrt((float(i)+.5)/(fine_lens ? 16. : 8.));
 			vec2 q = SCREEN_UV + circle * axis * radius;
-			float valid = smoothstep(3.8,9.,distance_at(q,inv_z)-focus);
+			float valid = smoothstep(0.,3.5,distance_at(q,inv_z)-focus-reach);
 			vec3 c = textureLod(stage,q,0.).rgb;
 			float wt = valid * (1. + 2.4 * smoothstep(.38,.89,max(max(c.r,c.g),c.b)));
 			scene += c * wt;
@@ -79,8 +84,20 @@ void fragment() {
 			axis = turn * axis;
 		}
 		scene /= total;
+		// Proteger a luz dos painéis e baixar a luminância da
+		// arquibancada no contracampo sem mudar o tom da pele.
+		float lamps = smoothstep(.36,.88,max(max(scene.r,scene.g),scene.b));
+		// A parte escura das arquibancadas recebe a luz dispersa da
+		// treliça. Em vez de apagar o fundo, reduzir a variação local
+		// entre camisetas claras e áreas escuras sem tocar na dupla.
+		float air = smoothstep(.028,.72,blur) * aperture * (1. - lamps);
+		vec3 mist = vec3(.031,.048,.063);
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+		mist *= vec3(.12,.14,.16);
+#endif
+		scene = mix(scene,scene * vec3(.41,.48,.55) + mist, air);
 	} else {
-		float r = max(.085, 3.3 * z / (film*VIEWPORT_SIZE.y));
+		float r = max(.077, 3.3 * z / (film*VIEWPORT_SIZE.y));
 		vec2 uv_r = .5 * film * r / z * vec2(VIEWPORT_SIZE.y/VIEWPORT_SIZE.x,1.);
 		float shade = horizon(SCREEN_UV,vec2(uv_r.x,0.),inv_z,z,r)
 			+ horizon(SCREEN_UV,vec2(0.,uv_r.y),inv_z,z,r)
@@ -97,7 +114,28 @@ void fragment() {
 				+ horizon(SCREEN_UV,uv_r*(a-b)*1.37,inv_z,z,1.94*r);
 			shade = .56*(shade+soft);
 		}
-		scene *= 1. - vec3(.067,.076,.081) * min(3.6,shade);
+		scene *= 1. - vec3(.073,.085,.093) * min(3.6,shade);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		// Contraste local antes de reduzir a imagem do PC. A escala
+		// acompanha a lente e a distância. Rejeitar mudanças de plano
+		// protege o recorte da luva e o contorno fino dos dedos.
+		vec3 luma = vec3(.2126,.7152,.0722);
+		float mid = dot(center,luma);
+		if (mid > .019 && mid < 1.3 && abs(focus-z) < 7.) {
+			vec2 offset = vec2(clamp(.034*film*VIEWPORT_SIZE.y/z,1.7,4.2),0.) / VIEWPORT_SIZE;
+			float high = 0.;
+			for (int j=0; j<4; j++) {
+				vec2 q = SCREEN_UV+offset;
+				float ok = 1. - smoothstep(.16,.65,abs(distance_at(q,inv_z)-z));
+				high += ok * (mid - dot(textureLod(stage,q,0.).rgb,luma));
+				offset = vec2(-offset.y,offset.x) * VIEWPORT_SIZE.yx / VIEWPORT_SIZE;
+			}
+			// Ganho comum aos canais, limitado nas grandes diferenças
+			// de luminosidade. Nunca clarear o recorte contra o fundo.
+			float detail = high * .25 / (.068 + mid);
+			scene *= 1. + clamp(.43*detail,-.085,.095) * (1.-smoothstep(.25,.65,abs(detail)));
+		}
+#endif
 		// A profundidade restringe a exposição ao braço ou perna em movimento.
 		// Na guarda de quem recebe e no fundo da arena a lente fica limpa.
 		if (dot(shutter,shutter) > 1e-8 && abs(z + point_view.z) < 3.) {

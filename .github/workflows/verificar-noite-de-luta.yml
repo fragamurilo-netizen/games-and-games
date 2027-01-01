@@ -40,6 +40,18 @@ jobs:
       - name: Controle direto, tática e resultado da carreira
         run: |
           bash tools/ci_run.sh controle res://tools/direct_engine_test.gd
+          bash tools/ci_run.sh resposta-jogo res://tools/resposta_jogo_probe.gd
+          bash tools/ci_run.sh rival-adaptacao res://tools/rival_adaptacao_probe.gd
+          bash tools/ci_run.sh contato-real res://tools/contato_real_probe.gd
+          bash tools/ci_run.sh grappling-real res://tools/grappling_real_probe.gd
+          bash tools/ci_run.sh angulos-luta res://tools/angulos_luta_probe.gd
+          bash tools/ci_run.sh passos-palco res://tools/passos_palco_probe.gd
+          bash tools/ci_run.sh fluidez-3d res://tools/fluidez_3d_probe.gd
+          bash tools/ci_run.sh solo-grade res://tools/solo_grade_probe.gd
+          bash tools/ci_run.sh cabeca-braco res://tools/cabeca_braco_probe.gd
+          bash tools/ci_run.sh gancho-corpo res://tools/corpos_probe.gd -- --so=golpes --golpe=gancho:body
+          bash tools/ci_run.sh giro-corpo res://tools/corpos_probe.gd -- --so=golpes --golpe=chute_giratorio:body
+          bash tools/ci_run.sh giro-corpo-30 res://tools/corpos_probe.gd -- --so=golpes --golpe=chute_giratorio:body --hz=30
           bash tools/ci_run.sh defesa res://tools/grapple_control_test.gd
           bash tools/ci_run.sh anel-finalizacao res://tools/sub_duel_probe.gd
           bash tools/ci_run.sh pernas-no-chao res://tools/ground_legs_probe.gd -- --rapido
@@ -49,7 +61,11 @@ jobs:
           bash tools/ci_run.sh perfis-graficos res://tools/platform_quality_test.gd
           bash tools/ci_run.sh brechas res://tools/direct_openings_probe.gd
           bash tools/ci_run.sh trocacao res://tools/direct_striking_probe.gd
+          bash tools/ci_run.sh tecnicas-jogo res://tools/tecnicas_jogo_probe.gd
+          bash tools/ci_run.sh chutes-jogo res://tools/chutes_jogo_probe.gd
+          bash tools/ci_run.sh pendulo res://tools/boxe_pendulo_probe.gd
           bash tools/ci_run.sh luta-agarrada res://tools/direct_grapple_probe.gd
+          bash tools/ci_run.sh disputa-clinch res://tools/clinch_jogado_probe.gd
           bash tools/ci_run.sh tatica-direta res://tools/direct_tactics_test.gd
           bash tools/ci_run.sh carreira-direta res://tools/direct_career_test.gd
       - name: Faltas, lesões, fôlego e córner
@@ -236,6 +252,7 @@ jobs:
           bash tools/ci_run.sh tela-cheia-3d res://tools/design_shots.gd -- --runner=tela_cheia_runner --view=octagon3d
           bash tools/ci_run.sh temporada res://tools/design_shots.gd -- --runner=modes_shots_runner
           bash tools/ci_run.sh vitoria res://tools/victory_probe.gd
+          bash tools/ci_run.sh acrobacia res://tools/vitoria_acrobatica_probe.gd
           bash tools/ci_run.sh chave res://tools/design_shots.gd -- --runner=specials_shots_runner
           bash tools/ci_run.sh acervo res://tools/reel_probe.gd
           bash tools/ci_run.sh canais res://tools/design_shots.gd -- --runner=reel_shots_runner --quick --tv-test
@@ -249,6 +266,7 @@ jobs:
           bash tools/ci_run.sh golpes res://tools/strike_motion_probe.gd
           bash tools/ci_run.sh calcoes res://tools/shorts_probe.gd
           bash tools/ci_run.sh tecido-movimento res://tools/cloth_motion_probe.gd
+          bash tools/ci_run.sh tecido-dinamico res://tools/tecido_dinamico_probe.gd
           python3 tools/medidas_reais.py
       - name: Apoios, músculos e transferência de impacto
         run: |
@@ -257,10 +275,14 @@ jobs:
           bash tools/ci_run.sh musculatura res://tools/muscle_probe.gd
           bash tools/ci_run.sh alcance res://tools/strike_reach_probe.gd
           bash tools/ci_run.sh luvas res://tools/glove_probe.gd
+          bash tools/ci_run.sh couro-impacto res://tools/couro_impacto_probe.gd
           bash tools/ci_run.sh colisao res://tools/collision_probe.gd
           bash tools/ci_run.sh impacto res://tools/impact_probe.gd
           bash tools/ci_run.sh reacao res://tools/hit_reaction_probe.gd
           bash tools/ci_run.sh leitura-guarda res://tools/guard_reaction_probe.gd
+          bash tools/ci_run.sh guarda-natural res://tools/guarda_natural_probe.gd
+          bash tools/ci_run.sh transicao-guarda res://tools/guard_flow_probe.gd
+          bash tools/ci_run.sh reacao-direcional res://tools/reacao_direcional_probe.gd
       - name: Articulações, quedas, octógono e ferimentos
         run: |
           bash tools/ci_run.sh juntas res://tools/limb_probe.gd
@@ -269,8 +291,11 @@ jobs:
           bash tools/ci_run.sh ferimentos res://tools/damage_probe.gd
           bash tools/ci_run.sh fluidos res://tools/liquid_probe.gd
           bash tools/ci_run.sh anatomia-3d res://tools/anatomy_3d_probe.gd
+          bash tools/ci_run.sh corpos-diversos res://tools/corpos_diversos_probe.gd
           bash tools/ci_run.sh volume-em-movimento res://tools/muscle_light_probe.gd
           bash tools/ci_run.sh luz-da-arena res://tools/arena_depth_probe.gd
+          bash tools/ci_run.sh otica-da-arena res://tools/arena_optics_probe.gd
+          bash tools/ci_run.sh cor-transmissao res://tools/cor_transmissao_probe.gd
           bash tools/ci_run.sh luz-da-luta res://tools/fight_light_probe.gd -- --ultra
           bash tools/ci_run.sh contato-3d res://tools/strike_contact_3d_probe.gd
           bash tools/ci_run.sh contato-3d-30 res://tools/strike_contact_3d_probe.gd -- --hz=30
@@ -281,6 +306,9 @@ jobs:
           bash tools/ci_run.sh captura-video res://tools/video_motion_probe.gd
           bash tools/ci_run.sh pesagem-frontal res://tools/lineup_pose_probe.gd
           bash tools/ci_run.sh encarada-3d res://tools/faceoff_pose_probe.gd
+          bash tools/ci_run.sh apresentacao-3d res://tools/apresentacao_3d_probe.gd
+          bash tools/ci_run.sh torax-3d res://tools/torax_3d_probe.gd
+          bash tools/ci_run.sh reflexo-facial res://tools/reflexo_facial_probe.gd
           bash tools/ci_run.sh costas-3d res://tools/back_control_3d_probe.gd
           bash tools/ci_run.sh proporcoes-foto res://tools/photo_calibration_probe.gd
           bash tools/ci_run.sh medidas-automaticas res://tools/body_capture_probe.gd
@@ -291,6 +319,9 @@ jobs:
           bash tools/ci_run.sh direcao-impacto res://tools/impact_direction_probe.gd
           bash tools/ci_run.sh cadeia-soco res://tools/punch_chain_probe.gd
           bash tools/ci_run.sh movimento-chute res://tools/kick_motion_3d_probe.gd
+          bash tools/ci_run.sh cadeia-chutes res://tools/cadeia_chutes_probe.gd
+          bash tools/ci_run.sh pivo-chutes res://tools/pivo_chutes_probe.gd
+          bash tools/ci_run.sh contato-chutes res://tools/contato_chutes_probe.gd
           bash tools/ci_run.sh disputa-clinch res://tools/clinch_motion_probe.gd
           bash tools/ci_run.sh impacto-calcao res://tools/shorts_impact_3d_probe.gd
           bash tools/ci_run.sh ajuste-calcao res://tools/kit_fit_3d_probe.gd
@@ -298,6 +329,7 @@ jobs:
           bash tools/ci_run.sh transferencia-boxe res://tools/kinetic_chain_probe.gd -- --boxing --south
           bash tools/ci_run.sh fisico-individual res://tools/physique_3d_probe.gd
           bash tools/ci_run.sh identidade-facial res://tools/face_identity_3d_probe.gd
+          bash tools/ci_run.sh rostos-diversos res://tools/rostos_diversos_probe.gd
           bash tools/ci_run.sh uniforme-boxe-3d res://tools/boxing_kit_3d_probe.gd
           bash tools/ci_run.sh pele-3d res://tools/skin_sheet.gd
   transmissao-corpo:
@@ -345,6 +377,10 @@ jobs:
           bash tools/ci_run.sh entradas res://tools/ringside_probe.gd
           bash tools/ci_run.sh arbitro-passos res://tools/arbitro_passos_probe.gd
           bash tools/ci_run.sh entrada-passos res://tools/entrada_passos_probe.gd
+          bash tools/ci_run.sh presenca-entrada res://tools/presenca_entrada_probe.gd
+          bash tools/ci_run.sh direcao-cenas res://tools/direcao_cenas_probe.gd
+          bash tools/ci_run.sh arbitragem-tv res://tools/arbitragem_tv_probe.gd
+          bash tools/ci_run.sh luz-palco res://tools/luz_palco_probe.gd
           bash tools/ci_run.sh parada-e-grade res://tools/parada_probe.gd
       - name: Editor de carreira, finanças, comissão e marcas
         run: |
@@ -353,6 +389,11 @@ jobs:
           XDG_DATA_HOME="$RUNNER_TEMP/colecoes" bash tools/ci_run.sh colecoes res://tools/athlete_collections_test.gd
           XDG_DATA_HOME="$RUNNER_TEMP/colecoes-ui" bash tools/ci_run.sh colecoes-ui res://tools/design_shots.gd -- --runner=athlete_collections_runner
           bash tools/ci_run.sh palco-direto res://tools/direct_stage_probe.gd
+          bash tools/ci_run.sh gestos-mma res://tools/gestos_mma_probe.gd
+          bash tools/ci_run.sh apoio-clinch res://tools/peso_clinch_probe.gd
+          bash tools/ci_run.sh queda-na-grade res://tools/wall_grapple_probe.gd
+          bash tools/ci_run.sh pressao-arena res://tools/pressao_arena_probe.gd
+          bash tools/ci_run.sh acabamento-jaula res://tools/acabamento_jaula_probe.gd
           bash tools/ci_run.sh controle-gamepad res://tools/direct_gamepad_test.gd
           bash tools/ci_run.sh cabine res://tools/design_shots.gd -- --runner=live_commentary_runner
           bash tools/ci_run.sh criar-atleta res://tools/design_shots.gd -- --runner=scout_runner
@@ -387,6 +428,8 @@ jobs:
           XDG_DATA_HOME="$RUNNER_TEMP/exibicao" bash tools/ci_run.sh exibicao res://tools/design_shots.gd -- --runner=quick_fight_runner
           XDG_DATA_HOME="$RUNNER_TEMP/noite" bash tools/ci_run.sh noite res://tools/design_shots.gd -- --runner=fight_night_runner
           XDG_DATA_HOME="$RUNNER_TEMP/luta-rapida" bash tools/ci_run.sh luta-rapida res://tools/design_shots.gd -- --runner=luta_rapida_runner
+          XDG_DATA_HOME="$RUNNER_TEMP/campanha-motor" bash tools/ci_run.sh campanha-motor res://tools/campanha_probe.gd
+          XDG_DATA_HOME="$RUNNER_TEMP/campanha-tela" bash tools/ci_run.sh campanha-tela res://tools/design_shots.gd -- --runner=campanha_runner
           XDG_DATA_HOME="$RUNNER_TEMP/modos" bash tools/ci_run.sh modos res://tools/design_shots.gd -- --runner=modos_runner
           XDG_DATA_HOME="$RUNNER_TEMP/modos-ficticio" bash tools/ci_run.sh modos-ficticio res://tools/design_shots.gd -- --runner=modos_runner --ficticio
           XDG_DATA_HOME="$RUNNER_TEMP/corner-atleta" bash tools/ci_run.sh atleta-abertura res://tools/design_shots.gd -- --runner=athlete_corner_runner
@@ -499,7 +542,7 @@ jobs:
           bash tools/ci_run.sh posturas res://tools/posturas_probe.gd
           bash tools/ci_run.sh posicoes-chao res://tools/posicoes_chao_probe.gd
           bash tools/ci_run.sh nocaute-disputado res://tools/nocaute_disputado_probe.gd
-          bash tools/ci_run.sh nocaute-queda res://tools/nocaute_queda_probe.gd -- --sementes=6
+          bash tools/ci_run.sh nocaute-queda res://tools/nocaute_queda_probe.gd -- --sementes=8
           bash tools/ci_run.sh nocaute-corpo res://tools/nocaute_queda_probe.gd -- --estilos=corpo,perna --sementes=5
           bash tools/ci_run.sh roda-octogono res://tools/roda_octogono_probe.gd -- --secs=60
       - name: Custo de cada quadro (só relatório)

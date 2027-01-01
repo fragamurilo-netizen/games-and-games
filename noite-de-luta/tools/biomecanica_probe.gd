@@ -242,9 +242,10 @@ func _fight(ba: String, bb: String, seed_v: int, secs: float, da: String, db: St
 	view.setup(st)
 	view.size = Vector2(480, 320)
 	root.add_child(view)
-	await process_frame
+	# Desde a primeira pose, apenas o relógio da prova avança os corpos.
 	st.set_process(false)
 	view.set_process(false)
+	await process_frame
 	var real := 0.0
 	var bi := 0
 	var hist: Array = [[], []]

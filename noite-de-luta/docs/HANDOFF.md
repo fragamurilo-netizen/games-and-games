@@ -6,6 +6,122 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 289 de 01/01/2027 — CagePulse MMA 4.60.0 (versionCode 323) — Chutes
+
+- [Comandos e resultados](CHUTES_460.md). O modo Jogo mede alcance, apoio, ângulo e tempo para recuperar a base nos 52 chutes. A simulação de 26 semanas manteve a impressão de referência.
+- A perna usa trajetórias de preparação e retorno diferentes no circular, no frontal e no lateral. O antepé acompanha o giro e as mãos protegem o rosto e equilibram a rotação. A escápula acompanha o alcance sem alongar o braço. Ao sair após a parada do árbitro, o vencedor conserva o sentido da separação.
+- Entraram quatro provas na automação. No giratório, medir a distância ao tronco evita confundir um toque na luva com o impacto do calcanhar no corpo. O maior giro do apoio em um quadro a 60 Hz caiu de 157,3° para 12,7° no giratório. A sobreposição máxima nos 28 lances de contato ainda chega a 4,6 cm no chute baixo.
+- O CI da 4.59 apontou sobreposição ao entrar no controle lateral antes da kimura. Nas duas versões o caso M77 passou localmente com 6,2 cm. Conferir a execução remota sem mudar o limite de 10 cm.
+
+## Rodada 288 de 01/01/2027 — CagePulse MMA 4.59.0 (versionCode 322) — Golpes, octógono e cor
+
+- [Comandos e provas](GOLPES_459.md). Recuo + Técnica + membro no modo Jogo de MMA aciona jab chicote, soco bolo, chute de contenção e chute brasileiro. O rival também usa as variações. A fita registra o campo opcional `tecnica` para as trajetórias em 2D e 3D. A impressão de 26 semanas da simulação continuou igual.
+- A imagem 3D ganhou uma tabela de cor 33³, transição entre entrada, câmera alta e reprise e ajustes de luz, suor e relevo muscular. `Portraits.VERSION` subiu a 119. Lona, postes, ferragens e elos acompanham os diferentes tamanhos de jaula.
+- No controle lateral, mudou a direção do cotovelo de quem está por baixo, mantendo a pegada. O excesso de rotação na troca 2 → 3 caiu de 1,47 para 0,41 rad. O teste de especiais sem janela agora evita gerar retratos durante a inspeção das chaves.
+- A automação ganhou provas dos comandos, das trajetórias, do acabamento da arena e da cor. Os testes locais de 29 posturas e 31 casos de contato M77 passaram. A sobreposição de 11,2 cm na entrada da lateral vista no CI da 4.58 não se repetiu localmente com nenhuma das duas versões. Conferir de novo na automação.
+
+## Rodada 287 de 01/01/2027 — CagePulse MMA 4.58.0 (versionCode 321) — Tecidos, luvas e apoios
+
+- [Materiais e provas](TECIDOS_458.md). As barras reagem ao ar, à coxa e à lona. O cós distribui a tensão entre as pernas. A trama, o pesponto e o brilho úmido variam por material. `Portraits.VERSION` subiu a 118.
+- A espuma da luva de MMA comprime separadamente em cada mão. A grade flexiona entre os postes e a lona mostra o peso nas áreas de apoio. Os efeitos de contato usam as poses finais e respeitam a redução de movimento.
+- A guarda recupera o apoio na descida do bloqueio. O clinch conserva as marcas na lona ao girar a dupla. A joelhada curta em 2D e o giro do quadril no chute ao corpo em 3D acompanham o alcance.
+- Nas quedas de costas, o joelho absorve parte do impacto e as pernas soltas perdem velocidade. A prova de nocaute passou com 32 casos de cabeça e 10 de corpo e perna.
+- A automação ganhou provas de tecido, luvas, pressão da arena e transição de guarda em 2D e 3D.
+
+## Rodada 286 de 01/01/2027 — CagePulse MMA 4.57.0 (versionCode 320) — Corpos e rostos
+
+- [Físicos e medidas](FISICOS_457.md). A criação em A Chamada e a seção Corpo do editor ganharam seis físicos e o modo Automático. O estúdio deixa girar o atleta, observar o tronco, trocar de opção e cancelar. A escolha acompanha o save em `look.physique`.
+- A distribuição de massa varia com a semente visual. Corpos medidos e ajustes manuais têm prioridade. A pele responde ao esforço, os rostos fictícios têm planos distintos e a luz acompanha a câmera. `Portraits.VERSION` subiu a 117.
+- A luva contorna a coxa na defesa de queda. Na aterrissagem, a correção do calcanhar preserva o joelho de apoio e o comprimento dos ossos. A prova da grade cobre as quedas dos dois lados em 684 quadros.
+- A automação ganhou provas de variedade corporal e de relevo do rosto. A campanha verifica o cancelamento, a confirmação e a conservação do físico depois da luta. O ensaio curto com `--so-fisico` mede a visibilidade da confirmação e exercita o giro da prévia 3D.
+
+## Rodada 285 de 01/01/2027 — CagePulse MMA 4.56.0 (versionCode 319) — Pêndulo, clinch e comemorações
+
+- [Comandos e provas](LUTA_456.md). No controle direto, o jab pode cortar o ataque, o pêndulo favorece a resposta por dentro e o rival reconhece séries repetidas. No clinch entram a disputa da nuca, a esgrima de braço, o giro apoiado, a joelhada com puxada e o calço no tempo do bloqueio.
+- Ombro e guarda acompanham o golpe. A disputa de cintura tem passos alternados, correção dos apoios na descida e sombras entre os antebraços, o rosto e o couro das luvas.
+- A criação em A Chamada e o editor permitem escolher a assinatura. O resultado e o cinema deixam rever as dez comemorações. Os índices antigos de `look.victory` continuam válidos. O pedido da noite só existe no palco. A entrevista espera o fim do gesto.
+- A automação ganhou `boxe_pendulo_probe`, `clinch_jogado_probe`, `peso_clinch_probe` e `vitoria_acrobatica_probe`. Os testes de campanha também verificam a preferência e a entrega única do resultado.
+
+## Rodada 284 de 01/01/2027 — CagePulse MMA 4.55.0 (versionCode 318) — A Chamada
+
+Base em `0e30796`, a 4.54.0. O [guia da campanha](CAMPANHA_455.md) descreve as escolhas, a retomada e as provas.
+
+- Campanha aparece no menu de celular e PC. Há oito capítulos, dois finais, seis cenários 3D e cenas com respostas na coletiva ou na balança.
+- O atleta carrega o treino, o desgaste e o cartel. A escolha de proposta controla a semana, a arena, a bolsa e o confronto. O circuito regional e a seletiva têm produção menor.
+- A entrada espera o sino para passar o controle ao jogador. O resultado atualiza a campanha antes da reprise, em arquivo separado das carreiras e com cópia recuperável.
+- A fila de retratos invalida a imagem mesmo quando o menu já fechou. A automação inclui provas do motor e da tela da campanha com perfis isolados.
+
+## Rodada 283 de 01/01/2027 — CagePulse MMA 4.54.0 (versionCode 317) — Entrada, câmera, árbitro e luz
+
+Base em `7a03df6`, a 4.53.0. O [guia da transmissão](TRANSMISSAO_454.md) descreve os perfis, as capturas e as medições antes e depois.
+
+- A caminhada ganhou gestos próprios, sombra, esquiva e desaceleração na base do atleta. Os planos do corredor passam pela equipe e revelam a escada. A ficha sai antes da encarada e a câmera abre para o toque de luvas. A vitória considera a mão erguida.
+- O árbitro alterna o olhar, articula a boca e sinaliza a interrupção depois de separar os atletas. A corrida respeita o limite também em profundidade. A apresentadora acompanha a passada com os ombros.
+- O novo refletor segue os participantes das cenas. Em Alto e Ultra com cinema, o facho leva em conta a profundidade da cena em OpenGL e Vulkan. A iluminação de combate volta ao pular a cerimônia.
+- A verificação automática inclui presença na entrada, direção de cenas, arbitragem e luz de palco. A medição de pixels exige tela. A simulação e o formato dos saves permanecem iguais.
+
+## Rodada 282 de 01/01/2027 — CagePulse MMA 4.53.0 (versionCode 316) — Comandos, contato e resposta no chão
+
+Base em `5ded902`, a 4.52.0. O [guia de jogabilidade](JOGABILIDADE_453.md) traz comandos, condições e resultados pareados. A reforma vale no controle direto. O formato das carreiras permanece igual.
+
+- A guarda registra um toque entre dois passos do motor. Um novo aperto cancela a pancada que ainda espera. Aparo, esquiva e sequência treinada admitem pedir a próxima mão durante o retorno. A pista verde ou dourada respeita a base do atleta, o alcance, o comando e a opção de dicas.
+- Cotovelo, joelho, gancho e uppercut dependem da distância entre os corpos. A extensão, a saída lateral, a velocidade de aproximação e o desgaste da guarda determinam quanto do golpe entra. No ensaio com dois atletas de 178 cm, os acertos desses golpes a 1,06 m passaram de 86 para zero em 256 tentativas. A 60 cm ficaram em 108.
+- O rival guarda por alguns segundos as defesas mostradas e as famílias de golpes que já saíram. Muda o alvo e a saída conforme a leitura, a escola e o apoio. Variar a linha ou esperar quebra a repetição.
+- Defender o martelo de quem levantou o tronco abre uma tentativa de saída. A pressão, a grade e o fôlego afetam a ponte. Na troca de chave o arco percorre a distância entre as pegadas. Quatro novas provas na integração cobrem os comandos, o contato, o rival e o chão. Nos ensaios, 58 dos 58 diretos pedidos após o aparo saíram e as raspagens após 90 defesas passaram de 30 para 46.
+
+## Rodada 281 de 01/01/2027 — CagePulse MMA 4.52.0 (versionCode 315) — Guarda, impacto e luz da arena
+
+Base em `3a1c166`, a 4.51.0. Mantidos o motor de resultados e o formato das carreiras. O [estudo do movimento](MOVIMENTO_452.md) reúne as amostras, os limites e os comandos de reprodução.
+
+- A carga dos pés orienta o ombro da frente. Coluna, nuca e luvas amortecem as trocas de postura. Peito e costelas seguem a mesma inspiração.
+- A têmpora atingida determina o giro e a primeira luva de proteção. Mandíbula, pálpebras, bochechas e expiração distinguem toque, raspão, bloqueio e golpe limpo. A reprise conserva o lado.
+- A defesa do chute no corpo recupera o cotovelo do quadro anterior. A meia-volta acompanha o calcanhar no giratório. No controle das costas, a separação das malhas preserva o encaixe das pernas.
+- A transmissão em tela larga usa uma lente mais longa. O foco acompanha cabeça, luvas e pés. Luz da treliça, trama da lona, tribunas, cabelo e suor receberam ajustes. A ferramenta de filmagem confere o relógio após cada quadro.
+
+## Rodada 280 de 01/01/2027 — CagePulse MMA 4.51.0 (versionCode 314) — Corpos, materiais e apresentação
+
+Base em `4350611`, a 4.50.0. Sem mudança de formato dos saves. O [estudo dos atletas](ATLETAS_451.md) traz os enquadramentos, a comparação e os comandos para repetir as provas.
+
+- **Corpo.** O peitoral agora encontra o esterno e o braço sem dobrar a malha sobre ela mesma na amostra. Em 16 atletas de oito categorias, repouso, guarda e extensão, 731 dobras acima de 90° caíram para zero. O perfil do atleta controla também a transição do pescoço ao ombro, o dorso, o tríceps e o contorno da perna.
+- **Pele.** A sombra debaixo da escápula se desfaz ao levar o braço à frente. A textura de pigmento, a rugosidade, o brilho do suor, a luz nas orelhas e as linhas do abdome acompanham a pose. Em close, o olho reflete a luz através da abertura da pálpebra. A expressão do retrato cede ao gesto de luta. A trança acompanha o plano das costas.
+- **Equipamento.** Os tecidos têm tramas e reflexos distintos. As luvas variam o acabamento entre couro, reforço, velcro, gaze e fita. A prova isolada de material manteve a contagem de chamadas de desenho e de primitivas em dez quadros M77 e dez F57.
+- **Cenas.** Na seleção, a guarda libera os olhos e a cor de cada canto fica no contorno. Na apresentação, a lente longa se aproxima quando o locutor chama o atleta. A placa com o cartel entra e sai junto com o nome. No PC avançado, a lente preserva o atleta em foco e reduz a luz das arquibancadas.
+- **Movimento.** Corrigidas as falhas de `striking_arc_probe` e `quadril_probe` da 4.50. A trajetória de volta do reto solta a luva antes da guarda, e a inércia adicional da passada fica na vertical. Mantidos os limites de contato, fluidez e postura.
+- **Limites.** Na sequência de 32 quedas, a rotação máxima após o primeiro apoio foi de 37,65° e o rebote de 2,53 cm. Em desaba 1 a cabeça tocou a lona em 1,40 s e a perna se afastou 5,05 U. A amostra passou com essa exceção. Validado em Linux com renderização por software. Os testes em hardware Android e Windows seguem em aberto. O APK para testes atualiza a instalação separada da 4.50.
+
+## Rodada 279 de 01/01/2027 — CagePulse MMA 4.50.0 (versionCode 313) — Movimento, arena e edição de PC
+
+A 4.48.0 já está na main em `b7c009f`. A 4.49.0 está preservada em `ff83f0a`. Mudanças desta rodada sobre a 4.49.0, sem alterar o formato dos saves ou a simulação de carreira.
+
+- **PC.** Modo em foco ocupa a faixa vermelha. O direcional, as setas e o mouse trocam o cartaz e a ação. Enter ou A abre a seleção. Em Luta rápida, Y abre Boxe × Wrestling com a dupla M77 montada. X abre a demonstração. Q e E ou os botões de ombro percorrem as capas. A escolha de carreira, o cabeçalho e as opções usam a mesma sinalização. A foto da seleção usa a malha do atleta em guarda, com resolução extra até o limite do perfil máximo. Ao confirmar, o atleta vira para o rival. A tarja de luta com teclado ou controle mostra os dois fôlegos, a reserva de explosão, o tempo e o round. A câmera em pé reserva a base do quadro para ela. O toque conserva o relógio no canto.
+- **Passos.** O palco deixava a lona e os quadris somarem parte do mesmo giro. Agora o corpo muda de sentido antes de a câmera completar o movimento. A prova `passos_palco_probe` compara os dois cantos a 30 e 60 Hz. O erro quadrático médio de orientação do eixo entre os quadris caiu de 27,63–28,44° para 0,66–1,11°. O pico de aceleração angular da lona a 60 Hz foi de 99 para 4,96–5,40 rad/s². A saída nos primeiros 200 ms encurtou de 0,49–0,54 para 0,33–0,42 U. Os 1.980 registros de distância do motor coincidiram. A guarda baixa cobre as costelas e a esquiva guarda a direção escolhida. A reprise interpola os novos sinais quando eles existem.
+- **Fluidez.** Em `fluidez_3d_probe`, dez golpes por frequência, os tempos de contato passaram a 30 e 60 Hz. A 60 Hz a aceleração dos punhos em guarda, relativa ao tronco, caiu de 0,778 para 0,407 g na média e de 41,75 para 12,15 g no pico. O percentil 90 no recolhimento passou de 11,65 para 8,80 g. A velocidade máxima da mão passou de 8,86 para 8,22 m/s. O pico isolado de aceleração da bacia subiu de 11,38 para 12,25 g. A 30 Hz o percentil 90 da guarda caiu de 1,57 para 0,94 g. Para comparar a base com as sondas desta rodada, use `-- --medir` em fluidez e `-- --referencia` em passos.
+- **Clinch.** A CI do commit anterior revelou que o antebraço atravessava o braço rival ao subir para o colar na grade. A mão agora descreve um arco entre os mesmos apoios. Em `corpos_probe -- --so=clinch --golpe=grade`, o pior ponto do M77 passou de 6,54 para 4,9 cm. F57, M57 e M120 também passaram, com máximo de 5,8 cm nas quatro duplas e teto inalterado de 6,5 cm. Em uma verificação adicional dos quadros de 155 a 209 do M77, incluindo os ímpares que a sonda regular pula, o pico foi de 6,11 cm no quadro 187.
+- **Quedas.** Durante o desenvolvimento a freada duplicada do pé interrompia a queda do M120 desaba 3. A versão final aplica a freada fina só na malha. O ombro toca a 0,78 s e a cabeça a 0,80 s. Nos 32 casos medidos pelo protocolo da rodada 278, os máximos foram de 34,74° e 2,49 cm, contra 33,31° e 2,39 cm na 4.49.0. As duas séries passaram sem alterar os limites. Ainda há um caso fora da faixa comum, desaba 1 com afastamento da perna de 6,27 U.
+- **Imagem.** A arquibancada recebe luz por setor. A pele, a lona e o cetim respondem de forma distinta aos refletores. No PC avançado a luz da galeria e o contraste por profundidade separam a dupla do público. Isolando os gráficos com o mesmo golpe e câmera da 4.49.0, o perfil Desempenho manteve 97 chamadas de desenho, o Equilibrado passou de 143 a 144 e o Alto em Forward+ de 205 a 206. Captura no Godot 4.7.2 em Linux com llvmpipe. Os números não medem FPS de placa dedicada ou de aparelho Android.
+- **Testes.** `godot --headless --path . --script res://tools/fluidez_3d_probe.gd` e `godot --headless --path . --script res://tools/passos_palco_probe.gd`. Para a tela, use dados isolados e `godot --path . --resolution 1280x720 --script res://tools/console_pc_probe.gd -- --pc --out=/tmp/telas`. A sonda percorreu seis modos em uma instalação limpa, trocou capas, confirmou o canto vermelho e recuperou o foco ao voltar, em 36 verificações. `pc_test.gd` passou também. O Godot ainda emite avisos de objetos pendentes na saída de testes da interface. O controle foi simulado por eventos.
+- **Distribuição.** A versão de teste Android mantém o identificador separado usado na 4.49.0 e chave de depuração local. As exportações públicas dependem da assinatura oficial. Não foram feitas publicação ou instalação em aparelho físico.
+
+## Rodada 278 de 01/01/2027 — CagePulse MMA 4.49.0 (versionCode 312) — Combate em 3D
+
+Base na main em `b7c009f`, com os 45 commits da 4.48.0 do PR #381. Sem troca de formato de save.
+
+- **Nocaute.** O primeiro apoio do ombro freia a rotação e o rebote. A bacia pode terminar de descer. A estabilização da malha respeita o repouso do corpo solto.
+- **Medição nova.** Rode `tools/nocaute_queda_probe.gd -- --sementes=8` a 60 Hz. Costas, cara, desaba e apaga, sementes de 0 a 7. A partir do primeiro ombro abaixo de 0,42 U ou nuca abaixo de 0,46 U (ajustados à estatura), até antes de 2,9 s, mede a maior diferença angular em três eixos entre o peito exibido e sua orientação no contato. A subida é a maior elevação do ponto médio bacia–nuca sobre o seu mínimo anterior, a 21,5 cm/U. O médico pode virar o corpo depois do intervalo. Depois de fixar a semente global e impedir um passo automático antes do aquecimento, em 32 quedas com a mesma sonda os máximos passaram de 93,22° e 7,53 cm para 33,31° e 2,39 cm. Na base, use a sonda deste PR. Descarte a primeira coleta com o passo de duração variável. O teste usado na sessão interrompida não foi encontrado. Seus números não são diretamente comparáveis. A verificação exige contato em todos os casos, giro abaixo de 60° e subida abaixo de 9 cm, além dos limites anteriores.
+- **Contato.** Depois de separar as duas malhas, uma última solução de cotovelo ou joelho respeita o alcance do membro no contato. A pegada na entrada de queda acompanha o quadril. A fita guarda as correções finais para a reprise.
+- **Atletas.** O volume de dorsal, trapézio e coxa acompanha a postura. A correção de massa preserva as medidas editadas e o comprimento dos ossos. Olhos e pálpebras acompanham o adversário de perto. Pele, luvas e tecido respondem ao suor de modos distintos. A sonda `body_profiles_probe` passou em 248 verificações.
+- **Câmera.** A lente do modo Jogo abre nas arrancadas e sobe no clinch sem trocar os cantos. O enquadramento e as sombras usam a última correção da malha. Cabeça, luvas e joelhos têm contato difuso com a lona. A versão PC atenua a mancha onde já há oclusão.
+- **Gancho ao corpo.** A trajetória encontra as costelas antes de atravessar o peito. No ensaio F57 em `corpos_probe`, a maior interpenetração caiu de 5,8 para 3,5 cm. Os quatro biotipos passaram no lance com o limite anterior.
+- **Controle.** `direct_footwork` mantém posição dos dois atletas, velocidade, direção, espaço e distância aos painéis. O ângulo da saída pode tirar o alvo da reta. O corte lateral pode fechar a saída. A base, a massa e o cansaço mudam o arranque, o dano e a recuperação. O direcional e a defesa funcionam ao mesmo tempo, com arraste da guarda ao ataque. Há três tamanhos e três alturas de toque.
+- **Disputa de posição.** Braço por dentro, pressão da testa e apoio das pernas afetam o clinch. Postura, regras de cotovelo e espaço de quadril afetam os golpes e saídas no solo. Em 128 pares, o apoio na grade permitiu levantar 29 vezes contra 16 sem ele. Na pegada cabeça e braço, a maior extensão relativa caiu de 92,6% para 86,1%. A distância média das quatro palmas à pele aumentou de 0,99 para 1,10 cm.
+- **Acesso.** Luta rápida → Mais → Boxe × Wrestling · 77 kg. A dupla fictícia usa o gerador do jogo e medidas de exibição. Veja [os comandos](LUTA_JOGO.md). A prova `angulos_luta_probe` usa os atributos sorteados da dupla, sem as medidas especiais da exibição.
+- **Troca na grade.** Ao passar da defesa no clinch para o ataque de uma perna, a ficha passa a ser orientada pelo outro atleta. A troca do eixo agora preserva os lados e solta a pressão do painel antigo. No quadro 286 do ensaio a 12 fps, a menor altura entre pontas dos pés e joelhos de quem entra passou de 1,34 U para 0,00 U. A sonda de cabeça e braço também verifica a troca de eixo.
+- **Chutes.** A saída do pé que chuta depende da fase do golpe e da altura da sola. Numa amostra de 14 chutes M77, os pés em contato acima de 0,25 m/s passaram de 34/575 para 5/559. O giratório não teve amostras válidas. A sonda de chutes passou nos 12 contatos a 30 Hz e a 60 Hz.
+- **Comandos e vídeo.** `angulos_luta_probe` passou em 716 verificações, com aceite visível no primeiro quadro e evento do golpe após 1 quadro a 30 Hz ou 2 a 60 Hz. Para reproduzir o direto a 60 Hz, execute `godot --fixed-fps 60 --resolution 480x270 --audio-driver Dummy --path . --script res://tools/angulos_luta_filme.gd -- --dir=/tmp/direto --detalhe`. O motor decide aos 233 ms do roteiro e a maior aproximação vem aos 417 ms no golpe limpo e aos 433 ms na guarda. O som e a vibração são comandados pela apresentação do contato. Esses tempos não medem latência física de toque, tela ou som.
+- **Verificação.** Sem falha nas provas de contato MMA e boxe a 30 e 60 Hz, palco 2D/3D, modo Jogo, Luta rápida, defesa, chaves, reprises, varredura dos pés e 414 combinações de competição. Em 26 semanas, 617 lutas e impressão `5bd44af1a12b0669`, igual à referência. Também passaram 52 semanas nos dois papéis e 1.200 lutas simuladas. Os portões de dez anos excederam o tempo reservado localmente. Observe os trabalhos da Action. Houve avisos de objetos pendentes no encerramento de ferramentas com interface.
+- **Desabamento.** Quando o primeiro joelho apoia antes de a bacia ganhar velocidade, o tronco começa a se inclinar com a perda de sustentação. Na semente 2, a cabeça toca a lona em 1,18 s, antes eram 1,33 s. Também passaram os 15 testes de leitura de saves antigos.
+- **Limites.** A bateria de 32 nocautes passou com três exceções à faixa comum. A cabeça demorou a chegar à lona em costas 5 e uma perna se afastou demais em cara 2 e desaba 1. A série isolada de oito desabamentos (`--estilos=desaba --sementes=8`) passou com essa última exceção de 6,76 U. Não houve alteração da tolerância. Validar em celular físico e em PC com GPU dedicada. O pacote de teste Android usa outro identificador para não substituir o aplicativo instalado. Não publicar com a chave de depuração.
+
 ## Rodada 277 de 01/01/2027 — CagePulse MMA 4.48.0 (versionCode 311) — Pés, octógono e nocaute como na vida real
 
 Pedidos do dono: "melhore de forma substancial o movimento de pés, resolva de uma vez por todas a questão dos pés e da movimentação em octogono" e "Animação e nocautes mais realistas veja como são na vida real". Como funciona e armadilhas: [COMBATE_REALISTA.md](COMBATE_REALISTA.md).

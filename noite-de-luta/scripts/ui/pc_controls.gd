@@ -24,7 +24,7 @@ var _delay: Timer
 
 
 static func enabled() -> bool:
-	return OS.has_feature("cage_pc") or (OS.has_feature("editor") and "--pc" in OS.get_cmdline_user_args())
+	return AppSettings.desktop_build
 
 
 func _ready() -> void:

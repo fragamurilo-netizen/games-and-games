@@ -2,6 +2,21 @@
 
 Referência de mecânica: UFC Undisputed 3. Arte, nomes e telas são próprios. Só vale para quem controla o atleta: a luta da CPU e o mundo da carreira continuam iguais (`world_fingerprint` dá o mesmo valor).
 
+## No PC
+
+Na tela inicial, use as setas ou o direcional. Enter ou A abre o modo selecionado. Em Luta rápida, Y abre o duelo de 77 kg. X mostra a demonstração Lessa × Brook. Para trocar de capa, use Q e E ou LB e RB. F1 abre os controles e F2 abre as opções.
+
+Na seleção, confirme o primeiro atleta com A e o foco passa para o segundo. Em luta com teclado ou controle, as barras coloridas da faixa central indicam o fôlego. O filete mais fino mostra quanto resta para outra explosão. O tom dourado avisa que essa reserva está baixa.
+
+## Experimente a luta de 77 kg
+
+Na **Luta rápida**, abra **Mais → Boxe × Wrestling · 77 kg**. O boxeador tem 1,87 m e 1,95 m de envergadura. O wrestler tem 1,74 m e 1,78 m de envergadura. Escolha um canto, confirme os dois atletas e lute no modo **Jogo**. A seleção conserva as regras da sua competição. Para testar o apoio na grade, escolha uma arena com jaula.
+
+- De vermelho, use o jab para medir. Se o rival sair por fora do direto, avance na diagonal para fechar a saída. O gancho cobre a rota lateral. Socar no vazio atrasa a volta da mão.
+- De azul, esquive para fora da linha ou mantenha a guarda alta. Espere o adversário perder a base para entrar nas pernas. No clinch, dispute o braço antes de tentar virar.
+- Por baixo, em guarda ou meia-guarda, faça a ponte perto da grade. Quando aparecer **Apoio na grade**, tente levantar ou repor a guarda. A abertura dura pouco. Por cima, colar o peito dificulta a saída. Erguer o tronco dá força ao golpe e abre espaço para a fuga.
+- No celular, mova com o polegar esquerdo e deslize o direito do bloqueio até o golpe. Nas opções de controle, ajuste o tamanho e a altura dos botões. A faixa fina debaixo da resistência mostra o fôlego para a próxima explosão.
+
 ## Comandos
 
 Em **Pausa > Comandos da luta** dá para voltar ao **Painel de ações**. **Ver comandos** abre o guia, com o desenho dos botões do controle ligado (PlayStation, Xbox, Nintendo) ou as teclas.

@@ -15,6 +15,7 @@ const FALL := 0.076
 ## Sem aperto nenhum nesta altura, a janela da troca de golpe se abre.
 const SWITCH_AT := 0.36
 const SWITCH_WINDOW := 1.15
+const REGRIP := 0.72
 
 var attacker := 0
 var meter := START
@@ -40,6 +41,8 @@ var _plan := [Vector2.ZERO, Vector2.ZERO]
 var _think := [0.0, 0.0]
 var _side_pick := [1.0, 1.0]
 var _switch_done := false
+var _settle := 0.0
+var _line := -1.0
 
 
 ## `edge` junta técnica, posição, fôlego e abalo, de -1 (o defensor manda) a 1.
@@ -71,6 +74,7 @@ static func overlap(a: float, wide_a: float, b: float, wide_b: float) -> float:
 ## `aim` traz os analógicos em direção de tela. Vector2.INF deixa a barra com a máquina.
 func step(dt: float, aim: Array, r: RandomNumberGenerator) -> void:
 	age += dt
+	_settle = maxf(0.0, _settle - dt)
 	switch_left = maxf(0.0, switch_left - dt)
 	# A pegada cansa. No começo quase não se percebe, no fim sobra um pedaço da barra.
 	var tired := smoothstep(1.0, LIMIT, age)
@@ -89,10 +93,12 @@ func step(dt: float, aim: Array, r: RandomNumberGenerator) -> void:
 	if cover > 0.02:
 		pressed += dt * cover
 	# Encostar já segura a queda. Só cobrir bem é que aperta.
-	meter += dt * (RISE * cover * cover - FALL * (1.0 - cover) * (1.0 + 0.75 * tired))
+	# No começo da troca ainda falta firmar o punho para apertar.
+	var grip := smoothstep(0.0, 0.40, REGRIP - _settle)
+	meter += dt * (grip * RISE * cover * cover - FALL * (1.0 - cover) * (1.0 + 0.75 * tired))
 	meter = clampf(meter, 0.0, 1.0)
 	best = maxf(best, meter)
-	if may_switch and not _switch_done and age > 1.6 and cover < 0.15 and meter < SWITCH_AT:
+	if may_switch and not _switch_done and _settle <= 0.0 and age > 1.6 and cover < 0.15 and meter < SWITCH_AT:
 		_switch_done = true
 		switch_left = SWITCH_WINDOW
 
@@ -116,24 +122,40 @@ func can_switch() -> bool:
 
 ## Trocar de chave no meio do caminho renova a pegada, menos do que da primeira vez.
 func change_hold() -> void:
+	if not can_switch() or switches >= 2:
+		return
 	switches += 1
 	switch_left = 0.0
+	# Trocar a pegada exige recolher os braços. A defesa continua
+	# andando e o atacante não pode encadear duas chaves no mesmo gesto.
+	_settle = REGRIP
+	vel[0] *= 0.45
+	spent[0] = minf(1.0, float(spent[0]) + 0.09)
 	age = minf(age, 6.0)
 	_full *= 0.94
 	meter = maxf(meter, 0.36)
-	at[0] = fposmod(lerpf(0.0, gap(at[0], at[1]), 0.55) + float(at[0]), 1.0)
+	# Memorizar a linha que se abriu, sem saltar de uma barra até a
+	# outra. Se a defesa inverter a direção, a chave pode ficar no vazio.
+	_line = fposmod(float(at[0]) + 0.55 * gap(at[0], at[1]), 1.0)
+	span[0] = _full * lerpf(1.0, 0.40, smoothstep(1.0, LIMIT, age))
+	cover = overlap(at[0], span[0], at[1], span[1])
 	_switch_done = switches >= 2
 
 
 func _steer(i: int, aim: Vector2, dt: float) -> void:
 	var want := 0.0
 	if aim.length() > 0.24:
+		if i == 0:
+			_line = -1.0
 		var goal := fposmod(aim.angle() / TAU, 1.0)
 		var way := gap(at[i], goal)
 		# Perto do lado oposto os dois caminhos empatam. Vale continuar girando.
 		if absf(way) > 0.38 and signf(way) != signf(float(vel[i])) and absf(float(vel[i])) > 0.08:
 			way = signf(float(vel[i])) * (1.0 - absf(way))
 		want = clampf(way * 9.0, -1.0, 1.0) * minf(1.0, aim.length() * 1.1)
+	elif i == 0 and _settle > 0.0 and _line >= 0.0:
+		# A troca acompanha o arco até o jogador escolher outra direção.
+		want = clampf(gap(at[0], _line) * 9.0, -1.0, 1.0) * smoothstep(0.0, 0.15, _settle)
 	var top := float(pace[i]) * (1.0 - 0.30 * float(spent[i]))
 	vel[i] = move_toward(float(vel[i]), want * top, dt * (3.4 + 1.6 * float(_wits[i])))
 	at[i] = fposmod(float(at[i]) + float(vel[i]) * dt, 1.0)

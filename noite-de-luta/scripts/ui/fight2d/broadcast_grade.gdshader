@@ -1,14 +1,28 @@
 shader_type canvas_item;
 // A textura aqui contém só a arena. O placar é composto depois em
 // resolução nativa. Os cinco pontos servem para a borda e para o detalhe.
-uniform float vignette = .20;
+uniform float vignette = .154;
+uniform sampler2D palette : filter_linear, repeat_disable;
+uniform float steps = 33.;
+uniform vec3 shot = vec3(0.);
 uniform float sharp = .30;
 uniform float grade = 1.;
 // 0: imagem limpa de jogo. 1: câmera de TV, com lente, sensor e cantos mais escuros.
 uniform float air = 1.;
 
 float luma(vec3 c) {
-	return dot(c,vec3(.25,.66,.09));
+	return dot(c,vec3(.2126,.7152,.0722));
+}
+
+// Trilinear em duas leituras bilineares. Centros de texel nos extremos
+// de cada fatia impedem que a filtragem salte para outra cor.
+vec3 film_color(vec3 c) {
+	vec3 cell = clamp(c,0.,1.) * (steps - 1.);
+	float z = min(steps - 2.,floor(cell.b));
+	vec2 uv = (cell.rg + vec2(z*steps+.5,.5)) / vec2(steps*steps,steps);
+	vec3 left = texture(palette,uv).rgb;
+	vec3 right = texture(palette,uv+vec2(1./steps,0.)).rgb;
+	return mix(left,right,cell.b-z);
 }
 
 void fragment() {
@@ -32,18 +46,17 @@ void fragment() {
 	float weight = mix(sharp*1.15, -.12,edge);
 	weight = min(weight,.34-.62*alias);
 	vec3 c = clamp(raw+clamp((raw-mean)*weight,vec3(-.048),vec3(.048)),0.,1.);
-	// Curva de luminância comum aos canais para manter o tom de pele.
-	// A parte alta curva gradualmente nos reflexos de pele, couro e cetim.
+	// Ajuste por plano antes do acabamento da transmissão. O centro
+	// do ringue já recebe mais luz quando a câmera sobe.
 	float v = luma(c);
-	float contrast = (v-.48)*v*(1.-v)*.32;
-	vec3 toned = c + vec3(contrast);
-	toned *= mix(vec3(.985,.995,1.022),vec3(1.012,1.003,.990),smoothstep(.065,.53,v));
-	toned -= smoothstep(vec3(.765),vec3(1.),toned)*.044;
-	toned = mix(vec3(luma(toned)),toned,.956);
-	// A imagem limpa guarda metade da cor de transmissão.
-	c = mix(c,toned,grade*mix(.5,1.,air));
-	// O sensor de TV não chega ao preto total nem corta a luz alta de uma vez.
-	c = mix(c, c*.972 + vec3(.0125,.013,.0155), air);
+	float dark = 1. - smoothstep(.09,.56,v);
+	vec3 toned = film_color(c);
+	float lift = shot.x * .26 * dark * v;
+	lift += shot.y * (.40-v) * v * (1.-v) * .14;
+	lift += shot.z * (v-.36) * v * (1.-v) * .25;
+	toned += vec3(lift);
+	// O modo limpo prioriza o gesto e preserva o branco de referência.
+	c = mix(c,toned,grade*mix(.52,1.,air));
 	vec2 q = (UV - .5) * vec2(1.,.9);
 	float falloff = smoothstep(.31,.745,length(q));
 	COLOR = vec4(max(c,vec3(.0)) * (1. - vignette * mix(.35,1.,air) * falloff),1.);

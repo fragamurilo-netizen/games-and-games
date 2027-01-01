@@ -826,7 +826,12 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 	var agile := 1.0 if r.boxing or leaving else maxf(float(_busy[i]), 1.0 - firm)
 	if _berth[i].is_finite() and agile < 1.0:
 		var pull := 1.0 - exp(-dt / maxf(0.0001, SETTLE_BRAKE * (1.0 - agile)))
-		var smooth: Vector3 = _berth[i].lerp(feet[0], pull)
+		# Sem avanço a perna de apoio recebe o peso antes de a bacia
+		# acompanhar a troca de lado. Ao acelerar, soltar só esse atraso.
+		var planted := 1.0 - smoothstep(0.08, 0.63, walk._speed.length())
+		var wait := SETTLE_BRAKE * (1.0 - agile) * (1.0 + 0.53 * planted * (1.0 - agile))
+		var smooth: Vector3 = _berth[i].lerp(feet[0], 1.0 - exp(-dt / maxf(0.0001, wait)))
+		smooth.y = lerpf(_berth[i].y, feet[0].y, pull)
 		feet[0] = smooth
 	_berth[i] = feet[0]
 	_feet[i] = feet
@@ -906,12 +911,17 @@ func _rhythm(i: int, r: Rig2D, tempo: float, dt: float) -> Vector3:
 	# Ninguém quica como metrônomo: a força do balanço vem e vai em trechos de alguns segundos.
 	var mood := 0.62 + 0.24 * sin(t * 0.113 + own * 5.0) + 0.14 * sin(t * 0.271 + own * 3.0)
 	var heavy := 0.55 if r.family() in ["wrestler", "greco", "sumo"] else 1.0
-	var dip := (0.5 - 0.5 * cos(t)) * RHYTHM_DIP * mood * fresh * heavy
+	# Quando um pé já está no ar, a transferência calculada pelo
+	# apoio leva a bacia. O pulso independente continua no tronco,
+	# sem somar uma segunda passada à que o atleta já está dando.
+	var loaded := smoothstep(0.02, 0.72, absf(float(_load[i])))
+	var dip := (0.5 - 0.5 * cos(t)) * RHYTHM_DIP * mood * fresh * heavy * (1.0 - 0.34 * loaded)
 	var shift := sin(t * 0.5 + own) * 0.6 + sin(t * 0.193 + own * 2.0) * 0.4
 	var side := sin(t * 0.37 + own * 4.0) * 0.6 + sin(t * 0.151 + own) * 0.4
 	_lean[i] = Vector2(shift * 0.035, side * RHYTHM_LEAN) * mood * (0.6 + 0.4 * fresh)
 	_give[i] = move_toward(float(_give[i]), dip * (1.0 - float(_busy[i])), dt * 0.9)
-	return Vector3(shift * 0.030 - CENTER, 0.0, side * 0.022)
+	var balance := lerpf(0.44, 0.94, mood) * fresh * (1.0 - 0.47 * loaded)
+	return Vector3(shift * 0.030 * balance - CENTER, 0.0, side * 0.022 * balance)
 
 
 ## O tronco da guarda gravada, assentado: o peito e o prumo balançam menos que os de quem treinava sozinho.

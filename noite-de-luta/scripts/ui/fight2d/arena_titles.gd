@@ -20,13 +20,13 @@ static func _band(ci: CanvasItem, box: Rect2, a: Color, b: Color) -> void:
 
 
 static func _name(ci: CanvasItem, dim: Vector2, k: float, accent: Color, kicker: String, name: String,
-		info: String, foot: String, painter: FlagView = null, country := "", record := "") -> void:
+		info: String, foot: String, painter: FlagView = null, country := "", record := "", foot_alpha := 1.0) -> void:
 	if k < 0.01:
 		return
 	var landscape := dim.x > dim.y * 1.15
-	var w := minf(dim.x * (0.48 if landscape else 0.92), minf(dim.y * 1.06, 680.0))
+	var w := minf(dim.x * (0.404 if landscape else 0.92), minf(dim.y * 1.06, 680.0))
 	w = maxf(w, minf(dim.x * 0.92, 244.0))
-	var row := minf(w * 0.077, dim.y * 0.048)
+	var row := minf(w * 0.077, dim.y * (0.040 if landscape else 0.048))
 	var pad := row * 0.52
 	var left := dim.x * 0.04
 	var base := dim.y * 0.952 + (1.0-k) * row * 1.35
@@ -57,7 +57,7 @@ static func _name(ci: CanvasItem, dim: Vector2, k: float, accent: Color, kicker:
 		_line(ci,tag,info,row*0.62,gold,UfcTv.mid())
 		area = Ink.part(area,0,0.284,1,0.694)
 	_line(ci,area,name,row*(1.46 if split else 1.64),white,UfcTv.heavy())
-	_line(ci,note.grow_individual(-pad,0,-pad,0),foot,row*0.75,Color(0.025,0.04,0.07,k),UfcTv.mid())
+	_line(ci,note.grow_individual(-pad,0,-pad,0),foot,row*0.75,Color(0.025,0.04,0.07,k * foot_alpha),UfcTv.mid())
 	ci.draw_rect(Rect2(box.position, Vector2(maxf(2.0,row*0.116),box.size.y)),Color(accent,k))
 
 
@@ -84,8 +84,9 @@ static func corridor(stage: FightStage2D, dim: Vector2) -> void:
 		foot = "%s    /    %d cm    /    %s  %d cm" % [stage.style_name(i), f.height_cm, I18n.t("Envergadura"), f.reach_cm]
 	if t >= 6.5:
 		foot = String(data.profile)
+	var fade := 1.0 if AppSettings.reduce_motion else smoothstep(0.0, .14, minf(absf(t-3.33), absf(t-6.5)))
 	_name(stage._ci, dim, k, RED if i == 0 else BLUE, top, String(stage._info[i].name).to_upper(),
-		tag, foot, stage._flagp, stage._nat(i), f.record_text())
+		tag, foot, stage._flagp, stage._nat(i), f.record_text(), fade)
 
 
 static func host(stage: FightStage2D, dim: Vector2) -> void:

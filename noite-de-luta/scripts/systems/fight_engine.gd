@@ -487,7 +487,7 @@ var _prev_hits := [0, 0]
 var events: Array = []
 ## Lances para a luta animada (2D/3D): um por ação, com o estado da luta. Só com `narrate`.
 ## {r, t, type, side, pos, g (posição no chão), top, cage, dist, ...dados do lance}
-## Tipos: round, estudo, golpe {k, z, hit, dmg, ctr}, balanca, kd, clinch {plum}, solta, queda {td, ok},
+## Tipos: round, estudo, golpe {k, z, hit, dmg, ctr, tecnica?}, balanca, kd, clinch {plum}, solta, queda {td, ok},
 ## puxa_guarda, segura_chute {ok}, pega_pescoco {sub}, gnp {hit, dmg}, passa, levanta, mat_return,
 ## raspa, repoe, fin {sub, lock}, escapa {sub}, fim {m}, fim_round. Não gasta sorteio: o resultado
 ## é o mesmo com ou sem animação.
@@ -716,6 +716,8 @@ var direct_feedback: String:
 	get: return _pilot.feedback if _pilot != null else ""
 var direct_feedback_time: float:
 	get: return _pilot.feedback_time if _pilot != null else 0.0
+var direct_command: String:
+	get: return _pilot.accepted if _pilot != null else ""
 var direct_threat: String:
 	get: return _pilot.threat if _pilot != null else ""
 
@@ -738,6 +740,25 @@ func set_control(side: int) -> void:
 		_pilot = Pilot.new(side, dist)
 	else:
 		_pilot.switch_to(side)
+
+
+func direct_release() -> void:
+	if _pilot != null:
+		_pilot.release_controls()
+
+
+## Apertar a cobertura cancela só um golpe que ainda não saiu.
+func direct_cover_down() -> void:
+	if _pilot != null and round_live:
+		_pilot.cover_down(self)
+
+
+func direct_can_buffer(kind: String) -> bool:
+	return _pilot != null and round_live and direct_ready() <= _pilot._window(self, kind)
+
+
+func direct_buffered() -> String:
+	return _pilot._queued if _pilot != null else ""
 
 
 func direct_stance() -> int:
@@ -769,7 +790,10 @@ func direct_control_edge() -> float:
 func direct_state() -> Dictionary:
 	if _pilot == null:
 		return {}
-	return {"preparing": _pilot._preparing, "winds": _pilot._winds,
+	return {"preparing": _pilot._preparing, "winds": _pilot._winds, "weave": _pilot._step.weave(self),
+		"floor_turn": _pilot._step.floor_turn, "floor_a": _pilot._step.athlete[0], "floor_b": _pilot._step.athlete[1],
+		"velocity_a": _pilot._step.floor_speed[0], "velocity_b": _pilot._step.floor_speed[1],
+		"facing": _pilot._step.facing, "fence_gap": _pilot._step.fence_gap, "cut": _pilot._step.cut,
 		"entry": _pilot._preparing in ["queda", "trip", "corpo", "clinch", "finta_queda"], "brace": _pilot.brace_left,
 		"pressure": direct_control_edge(), "top": top, "tie_owner": tie_owner,
 		"side": control_side, "pos": pos, "gpos": gpos, "dist": dist, "space": space,
@@ -847,7 +871,7 @@ func direct_school_label(kind: String) -> String:
 func direct_step(dt: float, axis: Vector2, action: String = "") -> bool:
 	if not round_live or _pilot == null or not is_finite(dt) or dt < 0.0:
 		return round_live
-	_pilot.input(axis, action, _submission != null)
+	_pilot.input(axis, action, _submission != null, self)
 	_pilot.accumulator += dt
 	while round_live and (_pilot.accumulator + 0.00000001 >= Pilot.STEP or finished):
 		_pilot.accumulator -= Pilot.STEP
@@ -2842,11 +2866,13 @@ func _transfer(att: int, kind: String, counter: bool) -> float:
 	var support := 1.0 - 0.045 * clampf(float(s[att].legs) + 0.6 * float(s[att].shock), 0.0, 1.0)
 	if pos != "solto":
 		return mass * support
-	var advance := movement == "cortar" and mover != att
+	# No controle direto, a aproximação já é medida pela velocidade
+	# relativa dos corpos no piso. Só a simulação precisa estimá-la.
+	var advance := _pilot == null and movement == "cortar" and mover != att
 	var closing := 1.0
 	if advance:
 		closing += 0.075 if kind in ["jab_encontro", "direto_cruzado", "joelhada_longa"] else 0.026
-	elif movement == "recuar" and mover == att and not cage:
+	elif _pilot == null and movement == "recuar" and mover == att and not cage:
 		closing -= 0.055
 	if counter and kind in ["jab_encontro", "direto_cruzado"]:
 		closing += 0.038
@@ -2919,6 +2945,8 @@ func _defense_for(d: int, kind: String, zone: String, roll: float) -> String:
 		if direct_guard == "esquiva" and zone == "head":
 			if _pilot._step.path == Pilot.Footwork.PULL:
 				return "lean"
+			if _pilot._step.path == Pilot.Footwork.WEAVE and Pilot.Footwork.arc(kind):
+				return "roll"
 			return "roll" if kind.begins_with("gancho") else "slip"
 	var early := _commitment if zone == _anticipated else 0.0
 	var mobility := clampf(0.5 + (_at(d, "movimentacao") - _at(d, "defesa")) / 75.0 - float(s[d]["effort"]) * 0.24, 0.1, 0.95)
@@ -3062,6 +3090,9 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	_last_strike = kind
 	_last_defense = ""
 	var sp: Dictionary = STRIKES[kind]
+	if _pilot != null and not _pilot._striking.variant.is_empty():
+		var spec: Dictionary = Pilot.Striking.SPECIAL[_pilot._striking.variant]
+		sp = {"skill":sp.skill, "zone":sp.zone, "pow":spec.pow, "cost":spec.cost, "acc":spec.acc}
 	var zone: String = sp["zone"]
 	if kind in ["gancho", "direto", "gancho_tras"] and int(plans[att]["alvo"]) == 2 and rng.randf() < 0.45:
 		zone = "body"
@@ -3076,6 +3107,10 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 		zone = "head"
 	if zone_force != "":
 		zone = zone_force
+	# A IA pode mirar o corpo com um golpe que normalmente sai no rosto.
+	# A troca de nível deve partir do alvo real do primeiro contato.
+	if _pilot != null and pos == "solto":
+		_pilot._striking.target[att] = zone
 	# Leitura do defensor: o mesmo golpe, de novo e de novo, fica mais fácil de ver chegar.
 	var read: Dictionary = s[d]["seen"]
 	var seen_n := int(read.get(kind, 0))
@@ -3151,11 +3186,12 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	acc = clampf(acc, 0.05, 0.9)
 	# O mesmo alcance rege acerto, estatística, desgaste e animação.
 	# Sair da distância vale antes de qualquer resposta com contato.
-	var missed_range := _pilot != null and _pilot._striking.short_of_target(self, att, kind)
+	var passed := _pilot != null and _pilot._striking.passed(self, att, kind)
+	var missed_range := _pilot != null and _pilot._striking.short_of_target(self, att, kind, zone)
 	if _pilot == null and pos == "solto":
 		_window_m = _strike_window(att, kind, skill, zone, dist if zone_dist < 0 else zone_dist, idx, counter)
 		missed_range = _window_m.x < _window_m.y
-	if missed_range:
+	if missed_range or passed:
 		acc = 0.0
 	var roll := rng.randf()
 	if not adjustments.is_empty() and pos == "solto":
@@ -3172,6 +3208,8 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 		# A defesa da escola (vale com e sem animação: a canela que apara machuca quem chutou e a
 		# esquiva do boxeador abre o contragolpe).
 		var defense := "back" if missed_range else _defense_for(d, kind, zone, (roll - acc) / (1.0 - acc))
+		if passed and not missed_range:
+			defense = "slip"
 		_last_defense = defense
 		if not adjustments.is_empty() and pos == "solto":
 			adjustments[d].defend(defense)
@@ -3248,15 +3286,21 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	# Um acerto no limite da guarda entra de raspão. A margem usa o próprio
 	# sorteio do golpe, com a precisão, a defesa e a leitura já aplicadas.
 	var quality := _contact_quality(att, acc, roll, String(sp["skill"]) == "chutes")
-	if _pilot != null and pos == "solto" and sp.skill == "chutes" and dist == 2:
+	if _pilot != null and pos == "solto":
+		quality = minf(quality, _pilot._striking.quality_limit(self, att, kind, zone))
+	# O modo Jogo já mediu a trajetória em metros em quality_limit.
+	var manual_kick: bool = _pilot != null and pos == "solto" and sp.skill == "chutes"
+	if manual_kick and not play_rules and dist == 2:
 		# Sem espaço para desdobrar a perna, falta velocidade na ponta.
 		var reach := smoothstep(1.57, 2.0, direct_range)
 		quality *= 1.0 - reach * (0.08 if POOL[2].has(kind) else 0.27)
 	if pos == "clinch" and tie_owner != att:
 		quality *= 0.83
-	elif pos == "solto" and not POOL[dist if zone_dist < 0 else zone_dist].has(kind):
+	elif pos == "solto" and not (manual_kick and play_rules) and not POOL[dist if zone_dist < 0 else zone_dist].has(kind):
 		quality *= 0.88
 	dmg *= _transfer(att, kind, counter)
+	if _pilot != null and pos == "solto":
+		dmg *= _pilot._striking.transfer(self, att, kind, zone)
 	dmg *= 1.0 - 0.14 * float(s[att]["effort"])
 	# Mão pesada do nocauteador. O volume troca força por quantidade.
 	dmg *= 1.0 + 0.12 * _tr(att, "power") - 0.06 * _tr(att, "volume")
@@ -3717,7 +3761,7 @@ func _takedown(i: int, from_clinch: bool, depth: int = 0, linked := false, force
 	if from_clinch:
 		p += tie_edge * (0.075 if i == tie_owner else -0.075)
 		if _pilot != null and depth == 0:
-			p += 0.12 * _pilot._grapple.bonus(self, i, "queda")
+			p += 0.12 * _pilot._grapple.bonus(self, i, forced if forced in ["trip", "corpo"] else "queda")
 			if _pilot._grapple.ready(self, o, "esgrima"):
 				p -= 0.12 * _support(o)
 		p += (0.11 if i == tie_owner else 0.015) + (_at(i, "clinch") - _at(o, "clinch")) / 300.0 + 0.05 * _tr(i, "throws")
@@ -4013,13 +4057,17 @@ func _enter_clinch(i: int) -> void:
 
 
 func _grip(i: int) -> String:
+	if _pilot != null and pos == "clinch" and _pilot._grapple.ready(self, _pilot._grapple.owner, "nuca"):
+		return "nuca"
 	if cage:
 		return "grade"
 	if tie_edge < -0.28:
 		return "braco"
 	if tie_edge > 0.36 and _skill(i, "emenda") > _at(i, "clinch"):
 		return "cintura"
-	if _tr(i, "plum") >= 0.6:
+	# No controle direto a especialidade ajuda a disputar a nuca.
+	# A pegada só aparece no palco depois de conquistada.
+	if _pilot == null and _tr(i, "plum") >= 0.6:
 		return "nuca"
 	if _tr(i, "throws") >= 0.5 or _tr(i, "ride") >= 0.5:
 		return "cintura"
@@ -4028,7 +4076,7 @@ func _grip(i: int) -> String:
 
 ## Soltar os braços não basta para voltar ao centro. Quem gira na grade
 ## precisa de apoio. Quem apenas empurra volta a trocar ali mesmo.
-func _break_tie(i: int, grip: String, margin: float) -> void:
+func _break_tie(i: int, grip: String, margin: float, turn := 0.0) -> void:
 	var pinned := cage and i != tie_owner
 	var pivot := pinned and margin > 0.38 and float(s[i].legs) < 0.65 and float(s[i].st) > 0.26
 	if pinned:
@@ -4041,6 +4089,8 @@ func _break_tie(i: int, grip: String, margin: float) -> void:
 		cage = false
 		space *= 0.56
 		lane = (0.56 if f[i].southpaw else -0.56) * (1.0 if i == 0 else -1.0)
+		if absf(turn) > 0.24:
+			lane = _edge(i, 0.56 * signf(turn))
 		angle_edge = 0.31 if i == 0 else -0.31
 	elif cage:
 		if adjustments.is_empty():
@@ -4052,7 +4102,10 @@ func _break_tie(i: int, grip: String, margin: float) -> void:
 			space = move_toward(space, 0.0, step * _support(i))
 			cage = absf(space) > 0.83
 	_spend(i, 0.008 if pivot else 0.004)
-	_beat("solta", i, {"exit": route, "grip": grip})
+	var release := {"exit": route, "grip": grip}
+	if absf(turn) > 0.24 and pivot:
+		release["tie_turn"] = turn
+	_beat("solta", i, release)
 	if narrate:
 		var desc := "{a} gira e sai da grade." if pivot else ("{a} desfaz a pegada, ainda perto da grade." if cage else "{a} abre espaço e sai do clinch.")
 		_log(i, "info", _say([desc], i))
@@ -4095,7 +4148,7 @@ func _clinch_contest() -> float:
 	return clampf(contest, 0.06, 0.65)
 
 
-func _switch_clinch(dom: int) -> void:
+func _switch_clinch(dom: int, inside := false, turn := 0.0) -> void:
 	tie_owner = dom
 	tie_edge = -0.35 * tie_edge
 	_body_contact(dom, 1.13)
@@ -4104,7 +4157,13 @@ func _switch_clinch(dom: int) -> void:
 		# A inversão troca as costas de lado. O giro tira a pressão
 		# máxima até o novo controlador conseguir firmar os pés.
 		space = -space if adjustments.is_empty() else _edge(dom, 0.84 + 0.35 * maxf(0.0, absf(space) - 0.84))
-	_beat("clinch", dom, {"switch": true})
+	var move := {"switch": true}
+	if inside:
+		move["inside"] = true
+	if absf(turn) > 0.24:
+		move["tie_turn"] = turn
+		lane = clampf(lane + _edge(dom, 0.34 * turn), -1.0, 1.0)
+	_beat("clinch", dom, move)
 	if narrate:
 		_log(dom, "info", "%s inverte na grade." % f[dom].short_name() if cage else "%s ganha a disputa de braços no clinch." % f[dom].short_name())
 
@@ -5353,6 +5412,10 @@ func _beat(type: String, side: int, data: Dictionary = {}) -> void:
 			tempo += clampf((float(night_mass[side]) - 77.0) * 0.0013, -0.044, 0.069)
 			if APPROACH.has(action):
 				tempo *= APPROACH[action].z
+			if _pilot != null and type == "golpe" and not _pilot._striking.variant.is_empty():
+				var variant := _pilot._striking.variant
+				data["tecnica"] = variant
+				tempo *= float(Pilot.Striking.SPECIAL[variant].tempo)
 			data["cadence"] = clampi(roundi(100.0 * tempo), 88, 137)
 	if type in ["golpe", "gnp"] and bool(data.get("hit", false)) and data.get("z", "head") == "head":
 		data["contact_site"] = FightDamage.location(String(data.get("k", data.get("gk", ""))), _heads(side))
@@ -5371,6 +5434,11 @@ func _beat(type: String, side: int, data: Dictionary = {}) -> void:
 		if not data.has("grip"):
 			data["grip"] = _grip(tie_owner)
 		data["plum"] = data["grip"] == "nuca"
+		if data.plum and _pilot != null and _pilot._grapple.ready(self, _pilot._grapple.owner, "nuca"):
+			data["plum_side"] = _pilot._grapple.owner
+		if _pilot != null and type == "golpe":
+			if _pilot._grapple.ready(self, side, "esgrima") or _pilot._grapple.ready(self, side, "testa"):
+				data["inside"] = true
 	if pos == "chao":
 		var held := Holds.current(self)
 		if held != "":
@@ -5566,6 +5634,8 @@ func _strike_name(kind: String, with_article: bool = false, att: int = -1) -> St
 
 
 func _custom_name(att: int, kind: String) -> String:
+	if _pilot != null and not _pilot._striking.variant.is_empty():
+		return I18n.t(Pilot.Striking.SPECIAL[_pilot._striking.variant].label).to_lower()
 	if att < 0 or att > 1 or prof.size() < 2 or (prof[att] as Dictionary).is_empty():
 		return ""
 	return String((prof[att]["names"] as Dictionary).get(kind, ""))
@@ -5578,7 +5648,7 @@ func _hit_text(att: int, kind: String, zone: String, _dmg: float, counter: bool 
 	var b := f[1 - att].short_name()
 	var t2 := ""
 	var custom := _custom_name(att, kind)
-	if custom != "" and commentary_rng.randf() < 0.6:
+	if custom != "" and ((_pilot != null and not _pilot._striking.variant.is_empty()) or commentary_rng.randf() < 0.6):
 		var where: String = {"head": "na cabeça de", "body": "no corpo de", "legs": "na perna de"}.get(zone, "em")
 		t2 = "%s acerta %s %s %s." % [a, _strike_name(kind, true, att), where, b]
 		return ("No contragolpe: " + t2) if counter else t2

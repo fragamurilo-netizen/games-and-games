@@ -1457,7 +1457,13 @@ static func key_of(f: Fighter, w: GameWorld) -> String:
 		return ""
 	if RealPhotos.eligible(f, w):
 		return RealPhotos.slug(f.first, f.last)
-	return "g%d-%x" % [f.id, hash([f.face_seed, f.eth, f.look, f.look0])]
+	# O estúdio troca o porte em sequência. Reaproveitar somente o mapa
+	# da cabeça. A malha e o enquadramento continuam usando o visual todo.
+	var face_look := f.look
+	if face_look.has("physique"):
+		face_look = face_look.duplicate()
+		face_look.erase("physique")
+	return "g%d-%x" % [f.id, hash([f.face_seed, f.eth, face_look, f.look0])]
 
 
 ## O corte e a barba do boneco acompanham o retrato quando a ficha diz outra coisa: a foto baixada

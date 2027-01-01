@@ -200,12 +200,14 @@ func into(foe: RefCounted) -> Array:
 
 
 ## Menor distância em cm entre a pele das partes `kinds` deste atleta e o corpo do outro. Zero: encostou.
-func gap(foe: RefCounted, kinds: Array) -> float:
+func gap(foe: RefCounted, kinds: Array, targets: Array = []) -> float:
 	var least := INF
 	for mine in parts:
 		if mine.kind not in kinds:
 			continue
 		for his: Dictionary in foe.parts:
+			if not targets.is_empty() and his.kind not in targets:
+				continue
 			var rest: Transform3D = his.rest
 			if (mine.center as Vector3).distance_to(his.center) > float(mine.reach) + float(his.reach) + 1.0:
 				continue
