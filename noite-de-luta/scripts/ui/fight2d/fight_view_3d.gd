@@ -975,9 +975,7 @@ func _shadow() -> Sprite3D:
 	shadow.rotation.x = -PI * 0.5
 	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	shadow.render_priority = 2
-	if _pc != null:
-		# A oclusão de tela já escurece o contato; a mancha fica só como reforço.
-		shadow.modulate = Color(1, 1, 1, 0.45)
+	shadow.visible = false
 	_building.add_child(shadow)
 	return shadow
 
@@ -986,7 +984,8 @@ func _contact(node: Sprite3D, pos: Vector3, scale_x: float, scale_z: float, dens
 	node.visible = density > 0.01
 	if node.visible:
 		node.position = Vector3(pos.x,0.048,pos.z)
-		node.modulate.a = density
+		# A oclusão do PC já reforça o contato. Aplicar a atenuação ao atualizar o alfa.
+		node.modulate.a = density * (0.45 if _pc != null else 1.0)
 		node.scale = Vector3(scale_x,scale_z,1.0)
 
 
@@ -1008,6 +1007,10 @@ func _build_fighter(r: Rig2D) -> Dictionary:
 	f.shadow = _shadow()
 	f.nl_contact = _shadow()
 	f.fl_contact = _shadow()
+	f.support = []
+	if not is_ref and not f.walking:
+		for point in SUPPORT_POINTS:
+			f.support.append(_shadow())
 	# No PC com imagem avançada cada refletor da treliça faz a sombra de verdade: as projeções
 	# desenhadas na lona dobrariam a sombra.
 	# Com as sombras da lona ligadas (Opções), o nível Desempenho também ganha a sombra do corpo e os
@@ -2049,14 +2052,9 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		# acompanha a ponta do pé e gira com a mudança de base.
 		if not is_ref:
 			f[ld + "_foot"] = toe.lerp(an, 0.38)
-		var heel_load := 1.0-smoothstep(0.045,0.38,an.y/Uh)
-		var toe_load := 1.0-smoothstep(0.018,0.28,toe.y/Uh)
-		var pad := an.lerp(toe,0.44+0.45*(toe_load-heel_load))
-		var grounded := 1.0-smoothstep(0.042,0.58,minf(an.y,toe.y)/Uh)
-		var footprint: Sprite3D = f[ld+"_contact"]
-		var width := 0.94 + 0.73*minf(heel_load,toe_load)+0.48*(1.0-grounded)
-		_contact(footprint,pad,width*Uh,(0.63+0.32*(1.0-grounded))*Uh,0.795*grounded)
-		footprint.rotation = Vector3(-PI*0.5,atan2(-toe_dir.z,toe_dir.x),0.0)
+		# Os lutadores em ação recebem a sombra só depois da correção dos apoios.
+		if is_ref or f.walking or f.get("staged", false) or not f.has("staged"):
+			_sole_shadow(f[ld + "_contact"], an, toe, Uh)
 		var lhint := (kn - (h0 + an) * 0.5) * 4.0 + fw * 0.2
 		if not is_ref and not f.walking:
 			var axis := Rig2D.DrapeMotion.leg_axis(r.pose,ld,h0,kn)
@@ -2559,11 +2557,6 @@ func _lay(f: Dictionary, r: Rig2D, loose: Dictionary, u: float) -> void:
 		body.pose_foot(s, an, toe)
 		axes[s] = Rig2D.DrapeMotion.leg_axis(r.pose, ld, h0, kn)
 		f[ld + "_foot"] = toe.lerp(an, 0.38)
-		var grounded := 1.0 - smoothstep(0.042, 0.58, minf(an.y, toe.y) / u)
-		var toe_dir := (toe - an).normalized()
-		var print_at: Sprite3D = f[ld + "_contact"]
-		_contact(print_at, an.lerp(toe, 0.5), (0.94 + 0.48 * (1.0 - grounded)) * u, 0.7 * u, 0.6 * grounded)
-		print_at.rotation = Vector3(-PI * 0.5, atan2(-toe_dir.z, toe_dir.x), 0.0)
 	Rig2D.DrapeMotion.bind_panels(body.cloth_mat, r, u, axes[0], axes[1], chest.y)
 
 
@@ -3026,6 +3019,7 @@ func _stage_cast() -> void:
 	var mounted := live and _figs.size() == 2 and brain.on_top_of_out()
 	if (paired or mounted) and apart and not staged:
 		_part_bodies(mounted)
+	_frame_supports()
 	_contact_light(paired)
 	if not live:
 		return
@@ -3189,14 +3183,6 @@ func _steady_bodies(corner: bool) -> void:
 				Steady.settle(f, _dt, _tick, true, held)
 		else:
 			Steady.settle(f, _dt, _tick, cut, held)
-		var spots: PackedVector3Array = Steady.points(f)
-		if spots.size() == LooseBody.COUNT:
-			# A mancha de contato fica embaixo do pé que foi para a tela, e não do pé que a pose pedia.
-			var back := (f.root as Node3D).transform.affine_inverse()
-			for s in 2:
-				var mark: Sprite3D = f[("n" if f.rig.dir * (1.0 if s == 0 else -1.0) > 0.0 else "f") + "l_contact"]
-				var under := back * spots[LooseBody.AN + s].lerp(spots[LooseBody.TO + s], 0.5)
-				mark.position = Vector3(under.x, mark.position.y, under.z)
 	if not brain.in_replay():
 		brain.mat_busy = _rising[0] != null or _rising[1] != null or _loose[0] != null or _loose[1] != null
 		brain.laid_head = Vector3.INF
@@ -3205,6 +3191,47 @@ func _steady_bodies(corner: bool) -> void:
 			if out.size() == LooseBody.COUNT:
 				brain.laid_head = out[LooseBody.HEAD]
 				brain.laid_hip = out[LooseBody.HIP]
+
+
+## A sombra e o limite da lente seguem o último ajuste do punho e do pé.
+## Os pontos da malha e as manchas usam o mesmo espaço local. A fita já
+## devolve a pose corrigida, inclusive quando os dois corpos se separam.
+const SUPPORT_POINTS := [LooseBody.HEAD, LooseBody.KN, LooseBody.KN + 1, LooseBody.WR, LooseBody.WR + 1]
+
+
+func _sole_shadow(footprint: Sprite3D, an: Vector3, toe: Vector3, u: float) -> void:
+	var grounded := 1.0 - smoothstep(0.042, 0.58, minf(an.y, toe.y) / u)
+	var heel := 1.0 - smoothstep(0.045, 0.38, an.y / u)
+	var tip := 1.0 - smoothstep(0.018, 0.28, toe.y / u)
+	var width := 0.94 + 0.73 * minf(heel, tip) + 0.48 * (1.0 - grounded)
+	_contact(footprint, an.lerp(toe, 0.44 + 0.45 * (tip - heel)), width * u, (0.63 + 0.32 * (1.0 - grounded)) * u, 0.795 * grounded)
+	footprint.rotation = Vector3(-PI * 0.5, atan2(an.z - toe.z, toe.x - an.x), 0.0)
+
+
+func _frame_supports() -> void:
+	for f: Dictionary in _figs:
+		var anchors: Array = f.support
+		var tape: Array = f.get("spots", [])
+		if f.walking or f.staged or not f.root.visible or tape.size() != 3 or int(tape[2]) != _tick:
+			for node: Sprite3D in anchors:
+				node.visible = false
+			continue
+		var p: PackedVector3Array = tape[0]
+		var u := float(f.rig.height_k)
+		for s in 2:
+			var side := "n" if f.rig.dir * (1.0 if s == 0 else -1.0) > 0.0 else "f"
+			var an := p[LooseBody.AN + s]
+			var toe := p[LooseBody.TO + s]
+			var wrist := p[LooseBody.WR + s]
+			f[side + "l_foot"] = toe.lerp(an, 0.38)
+			f[side + "a_glove"] = wrist + p[LooseBody.EL + s].direction_to(wrist) * 0.22 * u
+			_sole_shadow(f[side + "l_contact"], an, toe, u)
+		for k in anchors.size():
+			var joint: int = SUPPORT_POINTS[k]
+			var at := p[joint]
+			var air := maxf(0.0, at.y / u - LooseBody.RADIUS[joint])
+			var spread := (1.58 if joint == LooseBody.HEAD else 1.02) + air
+			_contact(anchors[k], at, spread * u, spread * u, 0.53 * (1.0 - smoothstep(0.0, 0.46, air)))
 
 
 var _steady_stamp: Array = []
@@ -3563,6 +3590,11 @@ func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
 		# Na curta distância a câmera desce com a dupla. A lente
 		# continua cobrindo as quatro luvas e todos os apoios.
 		pitch = deg_to_rad(lerpf(7.2, 11.8, smoothstep(3.2, 9.4, _apart())))
+		# Ver a cabeça e a mão que disputa o braço sem inverter o eixo de comando.
+		# A abertura começa durante a entrada, antes de um dos joelhos descer.
+		var tie := smoothstep(0.0, 1.0, _tight)
+		pitch = lerpf(pitch, deg_to_rad(16.5), tie)
+		yaw = lerpf(yaw, clampf(_pair_yaw, -0.34, 0.34), tie)
 	else:
 		yaw += signf(_live_side) * 0.09 * travel + 0.05 * sin(_t * 0.21)
 		yaw += clampf(brain._pan_lead * 0.062, -0.06, 0.06)
@@ -3607,7 +3639,8 @@ func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
 	if still or safe:
 		fill = minf(fill, 0.84)
 	elif brain.direct_side() >= 0:
-		fill = 0.91
+		# Reserva para a passada de entrada ou para o recuo, sem fechar a lente no jab.
+		fill = 0.91 - 0.045 * smoothstep(0.12, 0.51, _lead.length()) - 0.025 * _tight
 	elif _shot == "grua":
 		fill = lerpf(lerpf(fill, 0.34, _opening), 0.94, travel)
 	else:

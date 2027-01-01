@@ -10,6 +10,7 @@ uniform vec4 leather : source_color, color_conversion_disabled = vec4(.02, .02, 
 uniform vec4 strap_c : source_color, color_conversion_disabled = vec4(.6, .05, .08, 1.);
 uniform vec4 mark_c : source_color, color_conversion_disabled = vec4(.85, .85, .82, 1.);
 uniform float transfer = 0.;
+uniform float sweat = 0.;
 uniform float dm = .44;
 varying vec3 tp;
 varying float strap;
@@ -61,8 +62,14 @@ void fragment() {
 		float mask = 1. - smoothstep(-.002, max(.006, fwidth(ink)), ink);
 		col = mix(col, mark_c.rgb * (.74 + .14 * grain), .94 * mask);
 		rough += .16 * mask;
-		// O couro gasto no alto dos gomos fica um pouco mais liso.
-		rough -= .05 * smoothstep(.45, .8, UV.y) * COLOR.r;
+		// A pele do couro enruga na dobra entre o dorso e a almofada.
+		// A aresta da costura conserva o contorno também em plano aberto.
+		float crease = 1. - smoothstep(.004,.032 + aa.y,hinge);
+		float polished = smoothstep(.45, .8, UV.y) * COLOR.r;
+		float leather_edge = smoothstep(.42,.89,COLOR.r) * (1.-smoothstep(.89,1.,COLOR.r));
+		col *= (1. - .31*crease) * (1. + .19*leather_edge);
+		rough += .05 * crease - .09 * polished;
+		spec += .047 * polished;
 	} else {
 		if (UV.x > 0.) discard;
 		// Bainha dobrada em volta de cada dedo, com um pesponto logo atrás dela.
@@ -99,6 +106,12 @@ void fragment() {
 			rough = mix(rough, .74, wrist);
 		}
 	}
+	// A tira de tecido escurece. O couro recebe uma película refletiva,
+	// primeiro nos nós e depois por todo o dorso. Só o sangue muda a cor.
+	float film_sweat = sweat * (.41 + .59*COLOR.a) * (1. - wrist) * shut;
+	rough = mix(rough,.298,film_sweat);
+	spec += .071*film_sweat;
+	col *= 1. - .17*wrist*sweat;
 	float wet = 0.;
 	if (transfer > 0.) {
 		// O sangue pega primeiro no alto dos gomos, escorre para as costuras e respinga no resto da luva.
@@ -127,7 +140,10 @@ void fragment() {
 	ALBEDO = col * shut;
 	AO = shut;
 	AO_LIGHT_AFFECT = .6;
-	ROUGHNESS = mix(rough, .20, wet * .9);
+	// Evita pontos intermitentes no reflexo de um soco filmado de longe.
+	vec3 change = fwidth(n);
+	float r = mix(rough, .20, wet * .9);
+	ROUGHNESS = sqrt(min(1., r*r + min(.13, .29 * dot(change, change))));
 	SPECULAR = mix(spec, .56, wet) * shut;
 	COR_SAIDA
 }

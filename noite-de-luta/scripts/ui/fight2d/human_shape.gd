@@ -182,8 +182,16 @@ static func _ready_fields(d: HumanData) -> void:
 static func sculpt(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	_ready_fields(d)
 	var a: Dictionary = r.face.get("anatomy", {})
-	var pad := padding(r)
+	var porte := Build.profile(r)
+	var pad := float(porte.pad)
+	# A régua de HumanFrame acerta as medidas depois da escultura. Aqui
+	# distribuímos o volume em volta do osso, sem mover as articulações.
+	var bulk := float(porte.compacto) - float(porte.longilineo)
+	var back := clampf(2.4 * (float(porte.back) - .94) + .63 * bulk + .32 * float(porte.forte), -.8, 1.)
+	var legs := clampf(2.8 * (float(porte.legs) - .91) + .63 * bulk + .32 * float(porte.lean_mass), -.8, 1.)
 	var effect := {
+		"dorsal": back * (1.0 - .45 * pad),
+		"quadriceps": legs * (1.0 - .50 * pad),
 		"tips": 0.72,
 		"slope": clampf(float(a.get("slope", 0.0)) / 0.12, -1.0, 1.0),
 		"waist": clampf(float(a.get("waist_height", 0.0)) / 0.12, -1.0, 1.0),
@@ -315,7 +323,7 @@ static func _build_fields(d: HumanData) -> Dictionary:
 	skin.resize(d.pos.size())
 	for draw_id: int in d.tris.body:
 		skin[d.rpos[draw_id]] = 1
-	for name: String in ["tips", "slope", "waist", "upper", "lower", "soft_chest", "plate"]:
+	for name: String in ["tips", "slope", "waist", "upper", "lower", "soft_chest", "plate", "dorsal", "quadriceps"]:
 		fields[name] = [PackedInt32Array(), PackedVector3Array()]
 	var sh := d.joints[d.joint_id["l-shoulder"]]
 	var el := d.joints[d.joint_id["l-elbow"]]
@@ -343,6 +351,28 @@ static func _build_fields(d: HumanData) -> Dictionary:
 		var x := q.x
 		var y := q.y
 		var z := q.z
+		# A asa do dorsal afina na cintura e se alarga na axila. Mais
+		# volume junto à escápula num tronco compacto e menos na lombar.
+		# O mesmo deslocamento vale para o tecido do top e da camiseta.
+		if y > 1.2 and y < 6.3 and z < 2.42 and x < .67:
+			var lat := _bell(z - 1.384 - .22 * (y - 3.8), .46) * _bell(y - 3.77, 1.02)
+			var cap := _bell(z - 1.895, .31) * _bell(y - 5.11, .48)
+			var trap := _bell(z - .92, .44) * _bell(y - 5.61 + .35 * (z - .92), .33)
+			var lumbar := _bell(z - .64, .42) * _bell(y - 2.82, .82)
+			var contour := Vector3(.038 * lumbar - .054 * lat - .046 * cap, .078 * trap + .048 * cap,
+					side * (.092 * lat + .049 * cap + .026 * trap))
+			_add(fields, "dorsal", i, contour * (1.0 - smoothstep(-.24, .58, x)))
+		elif y < -.12 and y > -3.68:
+			# Vasto lateral e gota interna acima da patela. A face posterior
+			# cede uma parte do ganho. A malha do calção segue a da coxa.
+			var off := q - hip.lerp(knee, clampf((hip.y - y) / (hip.y - knee.y), 0., 1.))
+			var vastus := _bell(y + 1.93, .88) * _bell(off.z - .56, .36)
+			var medialis := _bell(y + 2.96, .46) * _bell(off.z + .283, .28)
+			var front := smoothstep(-.36, .34, off.x)
+			var quad := Vector3((.056 * medialis + .031 * vastus) * front,
+					0., side * (.083 * vastus - .049 * medialis * front))
+			quad.x += .026 * (1.0 - front) * _bell(y + 1.74, .89)
+			_add(fields, "quadriceps", i, quad)
 		if skin[i] == 1:
 			if y > 2.0 and z > 1.25:
 				_arm_flex(i, q, sh, upper, el, wr - el)

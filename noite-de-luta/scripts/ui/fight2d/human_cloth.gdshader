@@ -43,6 +43,7 @@ uniform float band_width = .072;
 uniform vec4 soak : source_color, color_conversion_disabled = vec4(0.); // sangue que desceu do cós, respingos, peito e semente do atleta
 uniform sampler2D body_blood : hint_default_white, filter_linear_mipmap, repeat_enable; // o mesmo mapa da pele do tronco
 uniform float blood_side = 1.;
+uniform float sweat = 0.;
 // Dobras medidas numa simulação de tecido. RG = inclinação em pé, BA = com o quadril dobrado.
 uniform sampler2D folds_map : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;
 // R e G = altura do pano nas mesmas duas poses, B e A = quanta luz chega ao fundo da dobra.
@@ -1095,6 +1096,25 @@ void fragment() {
 		// Microfibra, cetim e jacquard são panos lisos: a crista da prega acende e escorre com o movimento.
 		gloss = smoothstep(.12, .60, textile.y) * (1. - .8 * band_light);
 		rough = clamp(rough + .085 - .30 * gloss + (.5-weave)*.1, mix(.72, .44, gloss), .95);
+		// A malha bebe o suor começando pelo elástico. A mesma coordenada
+		// de repouso percorre os lados da coxa e o quadril, sem degrau
+		// quando a faixa da cintura se dobra para defender uma queda.
+		if (sweat > .04 && part <= 1) {
+			float textile_noise = cn(UV * vec2(3.1, 2.2) + soak.w);
+			float back = 1. - smoothstep(-.78, .58, UV.x);
+			float height = abs(t - cut.w);
+			float depth = sweat * (.12 + .14 * back + .13 * textile_noise);
+			float damp = smoothstep(.04,.70,sweat) * (1. - smoothstep(depth*.38,depth+.052,height));
+			if (part == 0 && t < cut.w && upper.x > .5) {
+				// Tecido do top sob a axila e na linha do elástico.
+				float underarm = smoothstep(.64,1.46,abs(UV.y)) * smoothstep(.25,.53,-t);
+				float band = 1. - smoothstep(.02,.19,abs(t+.49));
+				damp = max(damp, max(underarm,band) * sweat * (.56+.44*textile_noise));
+			}
+			col *= 1. - min(.92,damp) * vec3(.29,.26,.23);
+			rough = mix(rough,.47,damp*.61);
+			gloss = mix(gloss,1.,damp*.42);
+		}
 	}
 	// No pano claro a costura é um fio de sombra, não um risco preto.
 	col *= 1. - mix(.35, .16, smoothstep(.25, .7, dot(col, vec3(.33)))) * seam;

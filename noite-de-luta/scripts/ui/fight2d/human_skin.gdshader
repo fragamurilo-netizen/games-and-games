@@ -47,6 +47,7 @@ uniform vec4 flesh : source_color, color_conversion_disabled = vec4(0.); // somb
 uniform vec4 lip_look : source_color, color_conversion_disabled = vec4(1., 1., 1., 0.); // batom ou lábio da ficha e a força
 
 uniform vec2 press; // avanço do úmero, por lado
+uniform vec2 shoulder_load = vec2(0.); // elevação de cada braço na caixa torácica
 uniform vec4 contraction : source_color, color_conversion_disabled = vec4(0.); // flexão dos cotovelos (xy) e joelhos (zw)
 uniform vec3 face_dir : source_color, color_conversion_disabled = vec3(0.); // para onde o rosto aponta, no espaço da malha
 uniform vec2 lids = vec2(0.); // quanto cada olho está fechado: direito e esquerdo
@@ -133,6 +134,24 @@ vec2 neck_planes(vec3 p) {
 
 #include "muscle_load.gdshaderinc"
 
+// Na guarda o trapézio sustenta a escápula. Estendendo o golpe, o
+// serrátil a traz para a lateral e a tensão deixa o meio das costas.
+// A derivada de displacement também alimenta a normal do fragmento.
+float girdle(vec3 p, float raised, float reach) {
+	float z = abs(p.z);
+	float back = 1. - smoothstep(-.41,.41,p.x);
+	float height = p.y - 5.56 + .39 * (z - 1.09);
+	float trap = spot(vec2(z-1.03,height),vec2(.54,.30));
+	float hollow = spot(vec2(z-.83,height+.38),vec2(.37,.23));
+	float anchor = z - .75 - .18 * (p.y - 4.67);
+	float ridge = spot(vec2(anchor - .32*reach,p.y-4.73-.13*raised),vec2(.36,.63));
+	float ribs = spot(vec2(z-1.405,p.y-3.68),vec2(.30,.68));
+	float serratus = ribs * (.6 + .4*cos(18. * (p.y + .42*p.x)));
+	float cut = smoothstep(.18,.60,z) * (1. - smoothstep(1.59,1.96,z));
+	return cut * (.073*raised*trap - .037*raised*hollow + .058*reach*serratus
+		+ .069*back*ridge*(raised - .63*reach));
+}
+
 // Altura do inchaço, em decímetros. Pálpebra que fecha, galo na sobrancelha, maçã alta, ponte do
 // nariz larga e lábio grosso. A mesma conta levanta a malha e inclina a luz no pixel.
 float swell_at(vec3 p) {
@@ -173,6 +192,11 @@ void vertex() {
 	float recruited = CUSTOM0.w * load;
 	if (fine_skin && tp.y > -6.88 && tp.y < 5.84) {
 		recruited += muscle_load(tp,COLOR.rg,flex);
+	}
+	if (fine_skin && coat == 0. && tp.y > 2.33 && tp.y < 6.10 && abs(tp.z) < 1.96) {
+		float raised = tp.z > 0. ? shoulder_load.x : shoulder_load.y;
+		float exposed = (1. - COLOR.r) * (1. - bust_cover * (1. - smoothstep(4.86,5.32,tp.y))) * (1. - smoothstep(5.76,6.10,tp.y));
+		recruited += exposed * girdle(tp, raised, reach);
 	}
 	displacement = recruited * (.36 + .64 * body_look.x) * (1. - .72 * padding) * drive;
 	VERTEX += NORMAL * dm * displacement;
@@ -427,7 +451,10 @@ void fragment() {
 	float amount = clamp(local_cut * body_look.x,0.,1.);
 	// O mapa guarda a inclinação da escultura (docs/CORPO_ESTUDIO.md). Com pouca definição ela aparece
 	// abaixo do tamanho real; no atleta seco passa dele. A gordura cobre o corte, não o volume da malha.
-	float carve = mix(.34, 2.10, amount) * (1. - .74 * padding);
+	// Preservar o plano largo da musculatura quando os sulcos menores
+	// desaparecem na filtragem da câmera de luta.
+	float wide = smoothstep(.022,.078,px) * (1. - smoothstep(.16,.35,px));
+	float carve = mix(.34, 2.10 + .39*wide, amount) * (1. - .74 * padding);
 	vec2 bump = (rel.rg - .50196) * RELIEF * mix(.70, carve, body_mask);
 	float torso = (1. - COLOR.r) * (1. - COLOR.g) * smoothstep(.31,.99,tp.x);
 	float core = torso * spot(vec2(tp.z,tp.y - 2.59), vec2(1.32,1.03));
@@ -568,6 +595,11 @@ void fragment() {
 	// O ponto de branco do estúdio deixa pouca margem no ombro ao
 	// receber a luz lateral. Preservar o cromatismo sob o refletor.
 	base *= 1. - .071 * light_skin * (1. - .89 * scan);
+	// Com pouco pigmento, a luz direta no deltoide e nas costas
+	// apagava a diferença entre a pele e o reflexo do suor. Conter
+	// só o topo da faixa e manter a transição do maxilar ao pescoço.
+	float pale_high = smoothstep(.51,.78,lum) * (1.-.40*scan);
+	base *= 1. - pale_high * vec3(.067,.102,.124);
 
 	// Tatuagem: o pigmento fica sob a pele, um pouco azulado e nunca preto puro.
 	if (inked) {
@@ -989,9 +1021,14 @@ void fragment() {
 
 	// --- Suor ---
 	float zone = .55 + .45 * smoothstep(-2., 4., tp.y) + .3 * spot(vec2(tp.z, tp.y - 7.75), vec2(.6, .2));
+	// Em plano aberto o brilho se concentra nas partes mais altas
+	// do músculo, mesmo quando a lente já não distingue uma gota.
+	float dry_patches = clamp(.6 + .69*blot - .46*cavity, 0., 1.);
+	zone += (.34*pec + .40*shoulder_blade + .24*COLOR.r) * dry_patches;
 	float damp_k = clamp(wet.x * zone, 0., 1.) * (1. - max(hair, beard) * .78);
 	// Passagem larga entre a pele seca e a molhada: com o corte curto o suor virava mancha recortada.
 	float film = damp_k * smoothstep(.10, 1.05, hn(tp * vec3(3., 1.6, 3.) + skin_phase * 41.) + damp_k * .55);
+	film = mix(film, max(film, damp_k * dry_patches), wide);
 	float bead = 0.;
 	if (fine_skin && near > .01 && damp_k > .05) {
 		vec3 c = tp * vec3(18., 14., 18.);
@@ -1064,7 +1101,7 @@ void fragment() {
 	// O suor chega primeiro à testa e ao peito e só depois se
 	// espalha pelo tronco. Pausa e reprise usam a umidade da ficha do lance.
 	float sheen = clamp(film * (.79 + .28*gloss + .23*oil) * (1. - .61*worn),0.,1.);
-	rough = mix(rough, .386, sheen * .90);
+	rough = mix(rough, .35, sheen * .90);
 	rough += .073*pressed + .09*cavity;
 	rough -= .088 * film_edge_noise * damp_k;
 	float liquid = max(bead, max(blood * wet_blood, .52 * lid_ridge * damp_k));
@@ -1155,7 +1192,7 @@ void light() {
 		// A oclusão entre os atletas também modula esse reflexo.
 		float edge = pow(1. - min(nv,1.), 2.28);
 		float away = 1. - smoothstep(-.58,.34,dot(VIEW,LIGHT));
-		float rim = edge * away * (.053 + .038 * oil_map + .057 * moisture) * gore;
+		float rim = edge * away * (.069 + .043 * oil_map + .078 * moisture) * gore;
 		// Comprime picos isolados no reflexo em vez de estourar um
 		// canal inteiro. Gotas preservam o reflexo mais intenso.
 		vec3 shine = spec * f0 * nl;

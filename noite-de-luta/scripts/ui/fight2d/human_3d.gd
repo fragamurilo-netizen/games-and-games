@@ -1011,6 +1011,15 @@ func settle(waist: Vector3, aim: Vector3) -> void:
 	var shortening := smoothstep(.005,.17,braced + .24*maxf(0.,chest.y.dot(pelvis.x)))
 	var stamina := 0. if rig.ko else 1. - .31*clampf(rig.winded,0.,1.)
 	var distal := Vector4.ZERO
+	var shoulder_load := Vector2.ZERO
+	# O alvo pode passar por dentro da cabeça no clinch, na transição
+	# para o chão ou na reprise. Resolver os dois olhos a partir do mesmo
+	# eixo e limitar a convergência à de um foco a cerca de 30 cm.
+	var ocular := th.basis.orthonormalized().transposed()
+	var eyes_mid := at(B_HEAD, (rest_pos[B_EYE] as Vector3).lerp(rest_pos[B_EYE + 1], .5))
+	var focus := ocular * (aim - eyes_mid)
+	focus.x = maxf(focus.x, 3.0 * unit)
+	_sight = clampf(atan2(focus.y, Vector2(focus.x, focus.z).length()), -.28, .28)
 	for s in 2:
 		_settle_arm(s, qc)
 		_settle_foot(s)
@@ -1020,6 +1029,7 @@ func settle(waist: Vector3, aim: Vector3) -> void:
 		# sem mudar a trajetória da mão, o tronco nem os pontos de contato.
 		var humerus := chest.transposed() * (_world[arm] as Transform3D).basis.y.normalized()
 		press[s] = smoothstep(0.02, 0.98, humerus.x) * (0.69 + 0.31 * smoothstep(-0.87, 0.05, humerus.y))
+		shoulder_load[s] = stamina * smoothstep(-.93, .26, humerus.y) * (.72 + .28 * press[s])
 		bend[s] = _bend(arm)
 		bend[s + 2] = _bend(leg)
 		# Avaliar após a correção da planta e da mão. Uma perna
@@ -1044,11 +1054,10 @@ func settle(waist: Vector3, aim: Vector3) -> void:
 		_hinge(B_ROTATION + s, arm + 1, B_FTW + s)
 		var eb: int = B_EYE + s
 		var eye: Vector3 = th * (_inv[B_HEAD] * rest_pos[eb])
-		var look: Vector3 = th.basis.orthonormalized().inverse() * (aim - eye)
-		var yaw := clampf(atan2(-look.z, maxf(0.01, look.x)), -0.42, 0.42)
-		var pitch := clampf(atan2(look.y, maxf(0.01, Vector2(look.x, look.z).length())), -0.28, 0.28)
-		skel.set_bone_pose_rotation(eb, Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.BACK, pitch))
-		_sight = pitch
+		var look := focus - ocular * (eye - eyes_mid)
+		var yaw := clampf(atan2(-look.z, look.x), -.42, .42)
+		skel.set_bone_pose_rotation(eb, Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.BACK, _sight))
+	surface.set_shader_parameter("shoulder_load", shoulder_load)
 	surface.set_shader_parameter("contraction", bend)
 	surface.set_shader_parameter("press", press)
 	surface.set_shader_parameter("distal_load",distal)
@@ -1239,7 +1248,9 @@ func mood(blink: float, open: float, grit: float, frown: float, slit: float, smi
 	# A pálpebra de cima anda junto com o globo. Sem isso, de queixo baixo e olhando para cima, a íris sumia
 	# atrás dela e só sobrava o branco.
 	var follow := _sight * 1.43
-	surface.set_shader_parameter("lids", Vector2(float(v[0]), float(v[6])))
+	var lids := Vector2(float(v[0]), float(v[6]))
+	surface.set_shader_parameter("lids", lids)
+	eye_mat.set_shader_parameter("lids", lids)
 	for i in v.size():
 		var lid := i == 0 or i == 6
 		head_mesh.set_blend_shape_value(i, clampf(float(v[i]) - (follow * (1.0 - float(v[i])) if lid else 0.0), -0.45 if lid else 0.0, 1.0))
@@ -1264,6 +1275,11 @@ func hair_move(fw: Vector3, up: Vector3, r: Rig2D) -> void:
 ## Leva para a pele o estado do quadro: marcas, cortes, sangue, suor e a compressão do último golpe.
 func damage(events: Array, index: int) -> void:
 	Effects.skin(surface, rig)
+	var sweat := clampf(rig.sheen, 0., 1.)
+	if glove_mat != null and not rig.boxing:
+		glove_mat.set_shader_parameter("sweat", sweat)
+	if cloth_mat != null:
+		cloth_mat.set_shader_parameter("sweat", sweat)
 	eye_mat.set_shader_parameter("state", Vector4(rig.winded, Effects.edema(rig), rig.flash * AppSettings.damage_scale(), Effects.sides(rig).x))
 	var press_at := _press_point(events, index)
 	surface.set_shader_parameter("pressure_at", press_at)

@@ -73,6 +73,19 @@ static func goal(r: Rig2D) -> Dictionary:
 	var trim := sqrt(clampf((980.0 * kg / HumanFit.density(fat) - solid) / flesh, 0.90, 1.10))
 	for key: String in o:
 		o[key] = float(o[key]) * lerpf(1.0, trim, {"shoulder": 0.35, "chest": 0.6, "neck": 0.5}.get(key, 1.0))
+	# Um braço comprido já afina na conta pelo peso e pela altura. Quando
+	# a ficha também afina os dois segmentos, a mão passa a parecer maior
+	# que o antebraço. Usar a massa magra como segunda medida em atletas
+	# gerados depois do ajuste de volume. Respeitar fotos e edições.
+	if not a.has("medida") and not f.has("real_key"):
+		var lean_mass := kg * (1.0 - fat)
+		var scale := sqrt(lean_mass / (48.0 if fem else 69.0) * (165.0 if fem else 178.0) / cm)
+		var biceps := (26.8 if fem else 34.3) * scale
+		var forearm := (23.6 if fem else 28.5) * scale
+		if not r.body_edits.has("upper"):
+			o.arm += clampf((biceps - float(o.arm)) * .82, 0., 2.5)
+		if not r.body_edits.has("forearms"):
+			o.forearm += clampf((forearm - float(o.forearm)) * .76, 0., 1.65)
 	return o
 
 

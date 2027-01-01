@@ -6,6 +6,7 @@ uniform vec4 iris_l : source_color, color_conversion_disabled = vec4(.22, .12, .
 uniform vec4 iris_r : source_color, color_conversion_disabled = vec4(.22, .12, .06, 1.);
 uniform vec4 state : source_color, color_conversion_disabled = vec4(0.); // cansaço, inchaço, clarão, lado machucado
 varying vec3 tp;
+uniform vec2 lids = vec2(0.);
 
 void vertex() {
 	tp = CUSTOM0.xyz;
@@ -30,6 +31,7 @@ void fragment() {
 	vec3 white = vec3(.64, .60, .575) * (1. - .22 * smoothstep(.57, 1., r));
 	white *= 1. - corner * vec3(.20, .30, .29);
 	float vessel = pow(abs(sin(a * 9. + 5. * sin(r * 7. + a * 3.))), 22.) * smoothstep(.55, 1.1, r);
+	vessel *= 1. - smoothstep(.003, .021, length(fwidth(d.yz)));
 	white = mix(white, vec3(.52, .17, .13), clamp(vessel * .5 + .28 * smoothstep(.7, 1.15, r), 0., 1.) * (.46 + .42 * state.x + .71 * hurt));
 	vec3 pigment = s > 0. ? iris_l.rgb : iris_r.rgb;
 	// Filamentos radiais e anel límbico. A média substitui os raios
@@ -48,7 +50,9 @@ void fragment() {
 	float aa = clamp(pixel * 3.4, .017, .116);
 	vec3 c = mix(iris, white, smoothstep(.402 - aa, .402 + aa, r));
 	c = mix(vec3(.003, .004, .007), c, smoothstep(.158 - aa, .158 + aa, r + .016 * state.z));
-	float lid_shadow = smoothstep(-.015, .079, d.y + d.z*d.z*1.17);
+	// Sombra da pálpebra acompanha a piscada e o lado ferido.
+	float closed = clamp(s > 0. ? lids.x : lids.y, 0., 1.);
+	float lid_shadow = smoothstep(-.015, .079, d.y + d.z*d.z*1.17 + .074 * closed);
 	// O carúnculo aparece só no canto medial. A película lacrimal
 	// segue a curva da pálpebra inferior, afinando nos cantos.
 	float canthus = smoothstep(.092,.143,-d.z*s);
@@ -71,7 +75,7 @@ void fragment() {
 	float fill = 1. - smoothstep(.02, .073, length(axis.xy - vec2(.28, .29)));
 	// A pálpebra edemaciada intercepta o painel antes de cobrir
 	// totalmente a íris. Não deixar um risco luminoso no olho fechado.
-	float shade = smoothstep(.63,.983,hurt);
+	float shade = max(smoothstep(.63,.983,hurt), smoothstep(.43,.98,closed));
 	vec3 wet = vec3(.89,.95,1.) * ((.45 * key + .18 * fill) * max(axis.z, .0) + 1.15 * panel) * (1. - .72*lid_shadow)
 		+ .18 * c * (1. - corner) + vec3(.073,.082,.09)*film;
 	// A arcada tapa o refletor de cima. A esclera devolve o que entra pelos lados, e o olhar continua legível.

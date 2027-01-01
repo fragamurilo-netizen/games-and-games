@@ -62,7 +62,13 @@ static func _point(m: Motion, surface: Dictionary, shoulder: Vector3, tip: Vecto
 	var center: Vector3 = surface.head if high else surface.body
 	var outward := center.direction_to(shoulder)
 	if m.hook:
-		outward += flank * 0.705
+		if not high and m.technique.begins_with("gancho"):
+			# O gancho de corpo sobe por baixo das costelas. O ombro
+			# está acima do alvo e não é a direção de onde vem a luva.
+			var axis := center.direction_to(surface.chest)
+			outward = (outward + flank * 0.89).slide(axis) - axis * 0.40
+		else:
+			outward += flank * 0.705
 	elif m.rising:
 		outward += Vector3.DOWN * 0.726
 	elif m.hammer:
