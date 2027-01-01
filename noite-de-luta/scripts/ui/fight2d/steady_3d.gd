@@ -81,9 +81,9 @@ const BALANCE_HIT := 0.26
 const CHEST_S := 0.045
 ## Ao girar, a cintura começa antes do tórax. O punho e o cotovelo
 ## terminam a volta em tempos próprios, medidos em segundos.
-const HIP_S := 0.033
-const GUARD_S := 0.050
-const ELBOW_S := 0.042
+const HIP_S := 0.024
+const GUARD_S := 0.022
+const ELBOW_S := 0.024
 const LOAD_S := 0.095
 ## Altura em que o joelho e o cotovelo descansam na lona, em cabeças.
 const REST := 0.27
@@ -1120,8 +1120,8 @@ static func _carry_guard(st: Dictionary, out: PackedVector3Array, dt: float, u: 
 		return Vector3.ZERO
 	var trunk := out[NECK] - out[HIP]
 	var nape := out[HEAD] - out[NECK]
-	var aim := trunk + (Vector3(st.trunk) - trunk).limit_length(0.24 * u) * weight * exp(-dt / 0.055)
-	var look := nape + (Vector3(st.nape) - nape).limit_length(0.10 * u) * weight * exp(-dt / 0.036)
+	var aim := trunk + (Vector3(st.trunk) - trunk).limit_length(0.24 * u) * weight * exp(-dt / 0.034)
+	var look := nape + (Vector3(st.nape) - nape).limit_length(0.10 * u) * weight * exp(-dt / 0.026)
 	var shift := aim.normalized() * trunk.length() - trunk
 	out[NECK] += shift
 	out[HEAD] = out[NECK] + look.normalized() * nape.length()

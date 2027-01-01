@@ -920,7 +920,7 @@ func _rhythm(i: int, r: Rig2D, tempo: float, dt: float) -> Vector3:
 	var side := sin(t * 0.37 + own * 4.0) * 0.6 + sin(t * 0.151 + own) * 0.4
 	_lean[i] = Vector2(shift * 0.035, side * RHYTHM_LEAN) * mood * (0.6 + 0.4 * fresh)
 	_give[i] = move_toward(float(_give[i]), dip * (1.0 - float(_busy[i])), dt * 0.9)
-	var balance := lerpf(0.44, 0.94, mood) * fresh * (1.0 - 0.47 * loaded)
+	var balance := lerpf(0.86, 1.30, mood) * lerpf(0.55, 1.0, fresh) * (1.0 - 0.30 * loaded)
 	return Vector3(shift * 0.030 * balance - CENTER, 0.0, side * 0.022 * balance)
 
 

@@ -7932,14 +7932,18 @@ func _inside_arm(i: int) -> Vector3:
 	if _plum >= 0 or kind not in ["", "pausa", "move", "estudo", "clinch"]:
 		return Vector3.ZERO
 	var phase := fposmod(_time * 0.55 + float(i) * 0.5 + 0.14, 1.0)
-	var scale := 0.68 + 0.24 * _hash01(floori(_time * 0.55 + i * 0.5 + 0.14), 67 + i)
+	var turn := floori(_time * 0.55 + i * 0.5 + 0.14)
+	var scale := 0.68 + 0.24 * _hash01(turn, 67 + i)
 	var fatigue := clampf(float(_forearms[i]) + 0.54 * (1.0 - float(stamina[i])), 0.0, 1.0)
-	var u := phase / (0.41 + 0.062 * fatigue)
+	var u := phase / (0.60 + 0.08 * fatigue)
 	if kind == "clinch":
 		if _act.b.get("grip", "") != "esgrima" or int(_act.side) != i:
 			return Vector3.ZERO
 		u = float(_act.p)
 		scale = 1.0 if _act.b.get("ok", true) else 0.72
+	elif _hash01(turn, 131 + i) > 0.46:
+		# Entre uma disputa e outra a mão fica na pegada: trabalhar os dois braços sem parar virava natação.
+		return Vector3.ZERO
 	var dip := smoothstep(0.0, 0.19, u) * (1.0 - smoothstep(0.22, 0.5, u))
 	var thread := smoothstep(0.18, 0.47, u) * (1.0 - smoothstep(0.51, 0.74, u))
 	var draw := smoothstep(0.41, 0.69, u) * (1.0 - smoothstep(0.74, 1.0, u))

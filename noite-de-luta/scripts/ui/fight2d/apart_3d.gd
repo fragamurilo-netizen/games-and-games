@@ -24,6 +24,7 @@ const FLOOR := [0.0, 0.20, 0.15, 0.0, 0.20, 0.15, 0.0, 0.28, 0.36, 0.12, 0.0, 0.
 const LooseBody := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
 const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 const Strike := preload("res://scripts/ui/fight2d/strike_contact_3d.gd")
+const Flow := preload("res://scripts/ui/fight2d/limb_flow_3d.gd")
 const Biomech := preload("res://scripts/ui/fight2d/biomech_3d.gd")
 const Steady := preload("res://scripts/ui/fight2d/steady_3d.gd")
 ## A junta do corpo solto que corresponde a cada junta daqui.
@@ -342,6 +343,8 @@ static func solve(figs: Array, amount: float, trunk: bool, dt: float, tick: int,
 			_surface(pair[i], pair[1 - i])
 		elif works and float(pair[i].f.get("wrap_hip", 0.0)) > 0.0:
 			_grip(pair[i], pair[1 - i])
+		if works:
+			_flow(pair[i], trunk, dt, tick)
 		if pair[i].moved:
 			_apply(pair[i])
 			pair[i].f.parted_tick = tick
@@ -379,6 +382,16 @@ static func _grip(me: Fighter3, foe: Fighter3) -> void:
 		me.at[i + 1] = joint[0]
 		me.at[i + 2] = joint[1]
 		_record(me, i, 2)
+
+
+## Mão, cotovelo e pé não mudam de velocidade num estalo. A correção vai na fita junto com as outras.
+static func _flow(me: Fighter3, legs: bool, dt: float, tick: int) -> void:
+	if not me.f.has("flow"):
+		me.f.flow = {}
+	var bits := Flow.step(me.f.flow, me.at, me.lengths, me.u, dt, tick, me.f.get("motion"), me.body.rig.dir, legs)
+	for part in 4:
+		if bits & (1 << part):
+			_record(me, part * 3 if part < 2 else 6 + (part - 2) * 4, 2 if part < 2 else 3)
 
 
 static func _record(me: Fighter3, i: int, count: int) -> void:
