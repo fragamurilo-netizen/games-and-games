@@ -10,6 +10,7 @@ enum Device { TOUCH, KEYBOARD, GAMEPAD }
 
 const ActionPanel := preload("res://scripts/ui/components/fight_pad.gd")
 const Ring := preload("res://scripts/ui/components/sub_ring.gd")
+const Essential := preload("res://scripts/ui/fight2d/essential_tv.gd")
 const PADS := {JOY_BUTTON_X: "oeste", JOY_BUTTON_Y: "norte", JOY_BUTTON_A: "sul", JOY_BUTTON_B: "leste",
 	JOY_BUTTON_LEFT_SHOULDER: "l1", JOY_BUTTON_RIGHT_SHOULDER: "r1", JOY_BUTTON_LEFT_STICK: "l3", JOY_BUTTON_RIGHT_STICK: "r3",
 	JOY_BUTTON_DPAD_UP: "dpad", JOY_BUTTON_DPAD_DOWN: "dpad", JOY_BUTTON_DPAD_LEFT: "dpad", JOY_BUTTON_DPAD_RIGHT: "dpad",
@@ -63,6 +64,8 @@ var replaying := false:
 			clear_input()
 			queue_redraw()
 var _view3d := false
+## Luta de cinturão: o placar leva o filete dourado.
+var belt_fight := false
 var _clock := ""
 var _round := 1
 var _names := ["", ""]
@@ -817,6 +820,8 @@ func header_height() -> float:
 ## Reserve espaço abaixo do relógio e do último comando aceito.
 func caption_top() -> float:
 	var wide := size.x > size.y
+	if not AppSettings.tv_full:
+		return 10.0 if _strip_low() else Essential.head(size.x, size.y)
 	return 148.0 * (size.y if wide else size.x) / 720.0 if _touching() or not wide else 10.0
 
 
@@ -911,7 +916,9 @@ func _draw() -> void:
 		return
 	if tray_height() > 0.0:
 		draw_rect(Rect2(0, size.y - tray_height(), size.x, tray_height()), INK)
-	if _broadcast():
+	if not AppSettings.tv_full:
+		_draw_strip()
+	elif _broadcast():
 		_draw_broadcast(u)
 	else:
 		_draw_seal(u, wide)
@@ -938,7 +945,7 @@ func _draw() -> void:
 		_draw_hints(u, _hints)
 	if not _notice.is_empty() and not _ring.visible:
 		var y := size.y - tray_height() - (54 if tray_height() > 0.0 else 116) * u
-		if _broadcast() and AppSettings.pad_hints and (_hint_left > 0.0 or not _guide.is_empty()):
+		if _strip_low() and AppSettings.pad_hints and (_hint_left > 0.0 or not _guide.is_empty()):
 			y -= 52 * u
 		_text(Fonts.ui(880, 74), _notice.to_upper(), Vector2(size.x * 0.5, y), roundi(26 * u), _notice_color, true)
 
@@ -961,6 +968,22 @@ func _draw_replay(u: float) -> void:
 ## comandos. No toque e nas telas estreitas, mantém o relógio junto do polegar.
 func _broadcast() -> bool:
 	return not _touching() and size.x >= 1.32 * size.y and AppSettings.desktop_build
+
+
+## O placar está no pé da tela e os avisos sobem para não cair em cima dele.
+func _strip_low() -> bool:
+	return _broadcast() if AppSettings.tv_full else not _touching() and size.x > size.y
+
+
+## O mesmo placar de quem assiste, com o fôlego de cada um. No toque ele fica no alto: o pé da tela é dos dedos.
+func _draw_strip() -> void:
+	if not AppSettings.theater_score or _e == null or _e.finished:
+		return
+	var burst := [1.0, 1.0]
+	for i in 2:
+		burst[i] = 1.0 - clampf(float(_e.s[i].effort), 0.0, 1.0)
+	Essential.score(self, size.x, size.y, {"a": _names[0], "b": _names[1], "r": _round, "clock": _clock, "title": belt_fight,
+		"accent": Essential.corner(_player), "gas": _gas, "burst": burst, "mine": _player}, 1.0, not _strip_low())
 
 
 func _draw_broadcast(u: float) -> void:
@@ -1107,7 +1130,7 @@ func _draw_hints(u: float, hints: Array) -> void:
 		parts.append([keys, text, mark, icon, wide])
 		total += icon + wide + 34 * u
 	var x := maxf(14 * u, (size.x - total) * 0.5 + 14 * u)
-	var y := size.y - (100 if _broadcast() else 50) * u
+	var y := size.y - (104 if _strip_low() else 50) * u
 	var fade := clampf(_hint_left / 0.6, 0.0, 1.0) if _guide.is_empty() else 1.0
 	var strip := Rect2(x - 14 * u, y - h * 0.8, total, h * 1.6)
 	draw_rect(strip, Color(INK, (0.62 if _guide.is_empty() else 0.88) * fade))

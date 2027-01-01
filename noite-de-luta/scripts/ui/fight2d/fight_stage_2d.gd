@@ -1662,6 +1662,9 @@ var _step := [0.0, 0.0]
 var _vel := [0.0, 0.0]
 var _cap_age := 0.0
 var _cap_big := false
+var _cap_rule := false
+## Segundos desde que o placar entrou no ar, para ele chegar e não piscar.
+var score_age := 0.0
 ## Relógio de tela (não para na pausa de impacto) e o dos flashes da torcida.
 var _rt := 0.0
 ## Apresentação do round 1 com as placas de nome (a tela desliga na vista 3D e no modo texto).
@@ -1727,6 +1730,7 @@ const LOC_S := 3.78
 const TitlesTV := preload("res://scripts/ui/fight2d/arena_titles.gd")
 const RingVoice := preload("res://scripts/ui/fight2d/ring_voice.gd")
 const BoothGfx := preload("res://scripts/ui/fight2d/booth_graphics.gd")
+const EssentialTV := preload("res://scripts/ui/fight2d/essential_tv.gd")
 var ring_voice := RingVoice.new()
 var _loc_t := 0.0
 var _loc_said := 0
@@ -2480,6 +2484,8 @@ func skip() -> void:
 		_wk = null
 	_act = {}
 	_away = 0.0
+	if _ended:
+		_after = AFTER_S
 	replay = {}
 	_replayed = true
 	_focus = -1
@@ -2713,6 +2719,13 @@ func _say(text: String, t: float, big: bool = false) -> void:
 	_caption_t = t
 	_cap_age = 0.0
 	_cap_big = big
+	_cap_rule = false
+
+
+## Decisão de quem manda na luta (árbitro, médico): a transmissão enxuta também mostra.
+func _say_rule(text: String, t: float, big: bool = false) -> void:
+	_say(text, t, big)
+	_cap_rule = true
 
 
 # --- Fila e estado -------------------------------------------------------------------------
@@ -3109,9 +3122,9 @@ func _start(b: Dictionary) -> void:
 		"medico":
 			_medical_side = int(b["side"])
 			if bool(b.get("eye", false)):
-				_say("O olho fechou. O médico interrompe a luta." if b.get("stop", false) else "O médico examina o olho inchado e libera.", 2.0)
+				_say_rule("O olho fechou. O médico interrompe a luta." if b.get("stop", false) else "O médico examina o olho inchado e libera.", 2.0)
 			else:
-				_say("O médico interrompe a luta." if b.get("stop", false) else "O médico libera a volta.", 2.0)
+				_say_rule("O médico interrompe a luta." if b.get("stop", false) else "O médico libera a volta.", 2.0)
 		"falta":
 			_say_foul(b)
 			if _foul_stops(b):
@@ -3124,7 +3137,7 @@ func _start(b: Dictionary) -> void:
 			_say("O árbitro pede ação no chão.", 1.3)
 		"levanta":
 			if b.get("referee", false):
-				_say("Sem ação no chão, o árbitro manda os dois levantarem.", 1.8)
+				_say_rule("Sem ação no chão, o árbitro manda os dois levantarem.", 1.8)
 		"kd":
 			# O knockdown conserva a reação defensiva. Os olhos e a
 			# postura não devem permanecer apagados até a volta à guarda.
@@ -3186,12 +3199,14 @@ func _start(b: Dictionary) -> void:
 						_act["dur"] = float(_act["dur"]) + _pounce_at()
 				if not boxing:
 					# A transmissão fica ao vivo até o árbitro separar e quem venceu sair comemorando.
-					_act["dur"] = maxf(float(_act["dur"]), _stop_time() + (LIVE_AID if CageAid.called(_method, _ko_kind, _fin_how) else LIVE_AFTER))
+					_act["dur"] = maxf(float(_act["dur"]), _stop_time() + _live_after())
 				if not boxing or not _fall.is_empty():
 					# A queda ao vivo anda quase no tempo real (a câmera lenta fica para o replay): só o
 					# instante do golpe desacelera.
 					_slowmo = FALL_HOLD if spatial_view and not boxing else 0.35
 			elif _method == "FIN":
+				if tv_scenes():
+					_act["dur"] = maxf(float(_act["dur"]), 1.6 + LIVE_TV)
 				_crowd_react("explode", -3.0)
 				if _fin_how in ["", "tap"]:
 					_sound_later(0.14, "bate", -9.0, "bate")
@@ -3212,7 +3227,7 @@ func _start(b: Dictionary) -> void:
 			_hype = maxf(_hype, 0.75 + 0.1 * float(b.get("n", 1)))
 		"solta":
 			if bool(b.get("referee", false)):
-				_say("Pouca ação no clinch, o árbitro separa os dois.", 1.8)
+				_say_rule("Pouca ação no clinch, o árbitro separa os dois.", 1.8)
 		"clinch":
 			if bool(b.get("switch", false)):
 				_say("INVERSÃO NA GRADE" if _grip == "grade" else "TROCOU A PEGADA", 0.8)
@@ -3235,7 +3250,7 @@ func _begin_sub(b: Dictionary) -> void:
 
 func _caption_for(b: Dictionary) -> void:
 	if b.get("medical", false):
-		_say("O médico interrompe a luta." if _medical_side >= 0 else "FIM DE LUTA", 99.0)
+		_say_rule("O médico interrompe a luta." if _medical_side >= 0 else "FIM DE LUTA", 99.0)
 		return
 	var m := String(b.get("m", ""))
 	if m == "FIN" and String(b.get("how", "")) == "sleep":
@@ -3262,6 +3277,7 @@ func _process(delta: float) -> void:
 	var dt := delta * (0.35 if _slowmo > 0.0 and not manual else 1.0)
 	_slowmo -= delta
 	_cap_age += delta
+	score_age = score_age + delta if _score_visible() else 0.0
 	_rt += delta
 	_tick_versus(delta)
 	if not _stab.is_empty():
@@ -4190,6 +4206,9 @@ func _near_contact() -> bool:
 
 func _record(dt: float) -> void:
 	_rec_clock += dt
+	if spatial_view and _ended and (_method in ["KO", "TKO"] and _end_t > maxf(3.4, _stop_time() + 1.2) or _method == "FIN" and _end_t > 2.3):
+		# A reprise mostra o golpe, a queda e a parada. A festa que vem depois não empurra o começo do lance para fora da fita.
+		return
 	var fr := _frame(dt)
 	_hist.append(fr)
 	if spatial_view:
@@ -4970,7 +4989,7 @@ func pounce() -> bool:
 	var b: Dictionary = _act.get("b", {})
 	b["follow"] = _follow
 	b["walk"] = false
-	_act["dur"] = maxf(float(_act["dur"]), _stop_time() + (LIVE_AID if CageAid.called(_method, _ko_kind, _fin_how) else LIVE_AFTER))
+	_act["dur"] = maxf(float(_act["dur"]), _stop_time() + _live_after())
 	return true
 
 
@@ -9540,7 +9559,7 @@ func _say_foul(b: Dictionary) -> void:
 	var call: String = {"olho": "DEDO NO OLHO", "baixa": "GOLPE BAIXO", "grade": "SEGUROU A GRADE", "nuca": "GOLPE NA NUCA",
 		"ilegal": "JOELHADA ILEGAL", "cabeca": "CHOQUE DE CABEÇAS"}.get(String(b.get("k", "")), "FALTA")
 	var taken := int(b.get("pts", 0))
-	_say(call if taken == 0 else "%s  −%d" % [I18n.t(call), taken], 2.6 if _foul_stops(b) else 1.6, taken > 0)
+	_say_rule(call if taken == 0 else "%s  −%d" % [I18n.t(call), taken], 2.6 if _foul_stops(b) else 1.6, taken > 0)
 
 
 static func _runs_on(b: Dictionary) -> bool:
@@ -9694,11 +9713,32 @@ func _put_tee(i: int) -> void:
 var lined := false
 
 
+## Entre a última reprise e o anúncio, na vista 3D com cortes de TV (`tv_after_3d.gd`): os dois se cumprimentam e o
+## locutor abre a papeleta. Segundos do cumprimento e da cena toda.
+const AFTER_RESPECT := 3.5
+const AFTER_S := 6.0
+var _after := 0.0
+
+
+func after_on() -> bool:
+	return _ended and _ann_on and _ann < 0.0 and _after > 0.0 and _after < AFTER_S and replay.is_empty() and _act.is_empty()
+
+
 func _tick_announce(dt: float) -> void:
 	if not _ann_on or not replay.is_empty() or _end_t < 3.4 or _act.has("count"):
 		return
 	if _ann < 0.0 and aid.on and aid.rise < 0.45 and _end_t < _stop_time() + 9.0:
 		# Ninguém é anunciado enquanto o outro ainda está sendo atendido.
+		return
+	if _ann < 0.0 and _after < AFTER_S and (_winner >= 0 or _method == "EMP") and _method != "medical" and tv_scenes():
+		var was := _after
+		_after = minf(AFTER_S, _after + dt)
+		if was <= 0.0:
+			_crowd_react("aplauso", -10.0)
+		if was < AFTER_RESPECT and _after >= AFTER_RESPECT and not boxing:
+			for i in 2:
+				if _method in ["DEC", "EMP"] or i == _winner:
+					_put_tee(i)
 		return
 	if _winner < 0:
 		if _method == "EMP":
@@ -9728,6 +9768,11 @@ func _tick_announce(dt: float) -> void:
 			# O resultado sai do meio do octógono, sobre a marca do evento, onde quer que a luta tenha parado.
 			_ann_c = 0.0
 			mat_home()
+			# O corte já encontra cada um no seu lugar: ninguém desliza da grade até a fila.
+			var first := 0 if float(_ann_from[0]) <= float(_ann_from[1]) else 1
+			for i in 2:
+				(rigs[i] as Rig2D).px = _ann_c + LineUp.GAP * (-1.0 if i == first else 1.0)
+				_ann_from[i] = (rigs[i] as Rig2D).px
 			ref.px = _ann_c
 			ref.pose = _relaxed(ref)
 			ref.reset_feet()
@@ -9758,6 +9803,17 @@ func _tick_announce(dt: float) -> void:
 		_iv_cut = true
 	if _iv != null:
 		_iv.tick(dt)
+
+
+## A TV já mostrou tudo o que vem depois da luta. Daqui em diante a tela pode oferecer o resultado.
+func show_over() -> bool:
+	if not _ended or not _ann_on or not replay.is_empty():
+		return false
+	if _winner < 0:
+		return _method != "EMP" or _ann > 6.0
+	if _iv_ok():
+		return _iv != null and _iv.over()
+	return _ann > maxf(CageInterview.T0, _victory_end)
 
 
 ## A entrevista acontece onde há transmissão (produção 1 ou mais) e alguém venceu.
@@ -9807,10 +9863,26 @@ func request_victory(id: int) -> bool:
 	return true
 
 
+## Com cortes de TV a festa depois do resultado é de gente gravada (`tv_finish_3d.gd`): segundos dela, 0 quando já passou.
+const PARTY_S := 8.4
+var _party := 0.0
+
+
+func party_on() -> bool:
+	return _party > 0.0 and _ann >= GESTURE_AT and _ann < GESTURE_AT + _party and _iv == null and replay.is_empty()
+
+
 func _pick_victory() -> void:
 	_signature = 0
 	_victory_end = 0.0
+	_party = 0.0
 	if _winner < 0 or AppSettings.reduce_motion or _fgt.size() != 2:
+		return
+	if tv_scenes():
+		# No nocaute e na finalização a comemoração veio logo depois da parada. Nos cartões ela vem agora.
+		if _method == "DEC" or _asked_victory > 0:
+			_party = PARTY_S
+			_victory_end = GESTURE_AT + _party
 		return
 	var f: Fighter = _fgt[_winner]
 	var wr: Rig2D = rigs[_winner]
@@ -10185,8 +10257,27 @@ func _celebration_time() -> float:
 const LIVE_AFTER := 5.4
 ## Com o médico dentro, a imagem espera ele chegar e o atleta responder.
 const LIVE_AID := 7.8
+## Com as cenas gravadas (`tv_scenes_3d.gd`) a festa é uma sequência de planos: corrida, grito, abraço da equipe, socorro
+## e a grade. O replay espera por ela.
+const LIVE_TV := 12.6
 ## Segundos entre a separação e a chegada na grade de quem sai correndo para comemorar.
 const RUN_OFF := 1.75
+
+
+## A transmissão em 3D passa as cenas com gente gravada. Fora dela valem as poses do palco.
+func tv_scenes() -> bool:
+	return tv_cuts() and not boxing
+
+
+## O mesmo para o córner e o médico, que valem também no boxe.
+func tv_cuts() -> bool:
+	return spatial_view and production >= 1 and AppSettings.cinema and not AppSettings.reduce_motion and time_scale < 2.0
+
+
+func _live_after() -> float:
+	if tv_scenes():
+		return LIVE_TV
+	return LIVE_AID if CageAid.called(_method, _ko_kind, _fin_how) else LIVE_AFTER
 
 
 ## Quando a corrida (ou a saída andando) acaba e o primeiro ato começa.
@@ -14978,7 +15069,8 @@ func draw_broadcast(target: CanvasItem, frame: Vector2, interval := -1.0) -> voi
 	_ci = target
 	_U = minf(frame.y / 9.6, frame.x / 12.5)
 	_draw_graphics(frame.x, frame.y, interval)
-	BoothGfx.draw(self, _ci, frame.x, frame.y)
+	if AppSettings.tv_full:
+		BoothGfx.draw(self, _ci, frame.x, frame.y)
 	_U = unit
 	_ci = previous
 
@@ -14986,6 +15078,9 @@ func draw_broadcast(target: CanvasItem, frame: Vector2, interval := -1.0) -> voi
 func _draw_graphics(w: float, h: float, _interval: float) -> void:
 	if _wipe > 0.0:
 		_draw_wipe(w, h)
+		return
+	if not AppSettings.tv_full:
+		EssentialTV.draw(self, _ci, w, h)
 		return
 	if on_tape():
 		if not theater:
@@ -15144,18 +15239,23 @@ var theater := false
 var theater_score := true
 ## Bordas reservadas pelo sistema (esquerda, topo): o placar fica para dentro delas.
 var theater_inset := Vector2.ZERO
+## Altura já ocupada no pé da tela (barra de gestos, gritos do córner). Os gráficos sobem por cima dela.
+var theater_foot := 0.0
+## Fôlego no placar: é de quem luta ou dirige o córner. Quem só assiste lê o cansaço no corpo.
+var theater_gas := true
 
 
-func set_theater(on: bool, score: bool = true, inset: Vector2 = Vector2.ZERO) -> void:
+func set_theater(on: bool, score: bool = true, inset: Vector2 = Vector2.ZERO, foot: float = 0.0) -> void:
 	theater = on
 	theater_score = score
 	theater_inset = inset
+	theater_foot = foot
 	queue_redraw()
 
 
-## O placar largo ocupa o rodapé e a câmera abre espaço para ele. Na tela cheia não há rodapé.
+## O placar largo ocupa o rodapé e a câmera abre espaço para ele. O enxuto cabe numa linha e não pede nada.
 func _low_bug() -> bool:
-	return not bug.is_empty() and not theater
+	return not bug.is_empty() and not theater and AppSettings.tv_full
 
 
 ## Nomes, relógio e fôlego em duas linhas, no alto à esquerda.
@@ -15510,7 +15610,7 @@ func _draw_result_gfx(w: float, h: float) -> void:
 	if _ann_belt and String(rd.get("caption", "")) == "":
 		rd["caption"] = _ann_caption
 	# Liberar o quadro antes do primeiro passo ou de o joelho tocar a lona.
-	var result_out := 1.0 - (smoothstep(GESTURE_AT, GESTURE_AT + 0.42, _ann) if _signature > 0 else smoothstep(6.6, 6.9, _ann))
+	var result_out := 1.0 - (smoothstep(GESTURE_AT, GESTURE_AT + 0.42, _ann) if _signature > 0 or _party > 0.0 else smoothstep(6.6, 6.9, _ann))
 	if _ufc():
 		# 1.64.0: cartões oficiais lidos um por vez, o resultado oficial com bandeira e ranking e,
 		# depois, a placa da entrevista no octógono.

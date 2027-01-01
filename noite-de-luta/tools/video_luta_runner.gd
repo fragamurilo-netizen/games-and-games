@@ -128,6 +128,7 @@ func _ready() -> void:
 	AppSettings.fight_view = _arg("vista", "octagon3d")
 	AppSettings.fight_quality = int(_arg("qualidade", "2"))
 	AppSettings.fight_theater = "--cheia" in OS.get_cmdline_user_args()
+	AppSettings.fight_panels = not AppSettings.fight_theater
 	AppSettings.fight_speed = 0
 	for r: String in _arg("janelas", "").split(",", false):
 		_win.append([int(r.get_slice("-", 0)), int(r.get_slice("-", 1))])

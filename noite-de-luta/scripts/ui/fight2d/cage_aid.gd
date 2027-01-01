@@ -84,7 +84,8 @@ func tick(st: FightStage2D, dt: float) -> void:
 	kneel = move_toward(kneel, 1.0 if _there > 0.05 and st._ann < 1.35 else 0.0, dt * 2.6)
 	var asleep := 1.0 - smoothstep(1.2, 2.2, _there - CHECK)
 	wake = maxf(wake, 1.0 - asleep) if _there > CHECK else wake
-	rise = maxf(rise, smoothstep(3.4, 5.0, _there - CHECK))
+	# Na transmissão em 3D ele continua deitado, conversando com o médico, até a festa do outro acabar.
+	rise = maxf(rise, smoothstep(3.4, 5.0, _there - CHECK - (6.5 if st.tv_scenes() else 0.0)))
 	var face := -_side if leaving <= 0.0 else signf(spot - doc.px + 0.001 * _side)
 	if not is_equal_approx(face, doc.dir):
 		doc.dir = face

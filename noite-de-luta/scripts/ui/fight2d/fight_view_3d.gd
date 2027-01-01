@@ -1258,6 +1258,7 @@ const WRIST_CURL := 0.95
 const Clinch := preload("res://scripts/ui/fight2d/clinch_3d.gd")
 const Kick := preload("res://scripts/ui/fight2d/kick_layer_3d.gd")
 const VictoryCast := preload("res://scripts/ui/fight2d/victory_cast_3d.gd")
+const TvScenes := preload("res://scripts/ui/fight2d/tv_scenes_3d.gd")
 const Steady := preload("res://scripts/ui/fight2d/steady_3d.gd")
 var _inertia := HitInertia.new()
 ## Quanto do tranco do tronco (`HitInertia.trunk.z`) vira inclinação do corpo inteiro em torno do quadril.
@@ -2176,6 +2177,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	var chest_c := neck - up * Uh * 0.6
 	if is_ref:
 		_ell(f["badge"], chest_c + up * Uh * 0.1 + fw * depth * 0.5 + side * sw * 0.5, fw, up, side, Vector3(0.05, Uh * 0.28, Uh * 0.36))
+		f.badge.visible = r.duty == "medico"
 	if f.has("strap"):
 		var belt := r.belt > 0.05
 		f.strap.visible = belt
@@ -3139,6 +3141,7 @@ func _stage_cast() -> void:
 	if (paired or mounted) and apart and not staged:
 		_part_bodies(mounted)
 	VictoryCast.play(self)
+	_tv.stage()
 	_frame_supports()
 	_contact_light(paired)
 	if not live:
@@ -3246,6 +3249,37 @@ func _stage_cast() -> void:
 		brain._pose_doctor()
 		_scene = "medico"
 		_subjects = [_figs[brain._medical_side], _guest(brain.doctor, -0.6)]
+	_tv.cast()
+
+
+## Cenas com gente gravada: comemoração, córner, cerimônia.
+var _tv := TvScenes.new(self)
+
+
+## Tratar o atleta no córner (`tv_corner_3d.gd`). `corner_open` põe a câmera no canto do lado pedido, mesmo fora do
+## intervalo da luta; com `near`, pelos olhos do cutman, colada no rosto. Ferramentas: "ferro" (gelado), "cotonete",
+## "vaselina", "gelo", "agua" (sempre na boca) e "toalha". O ponto do rosto vai de -1 (direita do atleta, queixo) a 1 (esquerda dele, testa);
+## `force` encosta a ferramenta.
+func corner_open(side: int, near := true) -> void:
+	_tv.corner.open(side, near)
+
+
+func corner_tool(what: String) -> void:
+	_tv.corner.tool = what
+
+
+func corner_aim(at: Vector2, force: float) -> void:
+	_tv.corner.aim = at.clamp(-Vector2.ONE, Vector2.ONE)
+	_tv.corner.press = clampf(force, 0.0, 1.0)
+
+
+## O ponto do rosto debaixo do dedo ou do mouse, na posição `at` desta vista.
+func corner_face_at(at: Vector2) -> Vector2:
+	return _tv.corner.face_at(at / size.max(Vector2.ONE))
+
+
+func corner_close() -> void:
+	_tv.corner.close()
 
 
 ## Desligado só pelas provas que comparam o antes e o depois.
@@ -3397,6 +3431,7 @@ func _seat(i: int) -> void:
 			var base := Vector3(cos(PI * k / 2.0), 0.0, sin(PI * k / 2.0))
 			_seg(_part(_taper(1.0), _mat(Color.SILVER)), base * 0.59, base * 0.4 + Vector3.UP * 1.56, 0.08)
 		_building = null
+	_seats[i].transform = Transform3D(Basis.IDENTITY, Vector3((-1.0 if i == 0 else 1.0) * (brain.bounds - 2.4), 0, 0))
 	_seats[i].visible = true
 
 
@@ -3781,7 +3816,7 @@ func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
 	var lower_third := AppSettings.desktop_build and brain.direct_side() >= 0 and aspect >= 1.32 and not still
 	if lower_third:
 		aim.y -= (crown - floor_y) * .037
-	if brain._score_visible() and not brain.theater:
+	if brain._score_visible() and brain._low_bug():
 		aim.y -= (crown - floor_y) * 0.028
 	if not still:
 		aim.x += brain._pan_lead * 0.69
@@ -4084,6 +4119,9 @@ func _direct(delta: float) -> void:
 		_opening = 0.0 if AppSettings.reduce_motion or brain.direct_side() >= 0 else 1.0
 	_last_scene = _scene
 	_snap = false
+	if _scene == "cena":
+		_tv.lens(delta, cut)
+		return
 	if _scene == "assinatura":
 		_shot_age = 0. if cut else _shot_age+delta
 		_live_distance = 0.
@@ -4388,7 +4426,7 @@ func _direct(delta: float) -> void:
 					dist = maxf(dist, _safe_distance(fist - c, .55 * float(champ.rig.height_k), dirv, right, tv, aspect))
 	elif _scene == "round":
 		dist *= 1.0 + 0.11 * (1.0-smoothstep(0.2,1.58,_shot_age))
-	elif brain._score_visible() and not brain.theater:
+	elif brain._score_visible() and brain._low_bug():
 		# A dupla fica acima do relógio, mesmo no chão.
 		c.y -= minf(0.54,box.size.y * 0.041)
 		dist *= 1.025
@@ -4629,7 +4667,7 @@ func _aim(delta: float) -> void:
 		_pull_focus(delta)
 	var cflat := on_canvas(Vector3(eye.x, 0, eye.z))
 	var lflat := on_canvas(Vector3(_cam_look.x, 0, _cam_look.z))
-	var outside := cflat.length() > _oct * 0.8
+	var outside := cflat.length() > _oct * 0.8 and not _tv.keeps_fence()
 	# Quem está encostado na tela é filmado através dela. Sem o arame, o corpo parecia apoiado no ar.
 	var pressed := not brain.ring and brain.replay.is_empty() and bool(brain.st.get("cage", false)) and String(brain.st.get("pos", "")) in ["clinch", "chao"] and not brain._ended
 	for fs: Array in _fence:
