@@ -256,18 +256,23 @@ func record(m: Dictionary, w: GameWorld) -> void:
 	_advance()
 
 
-## Os vencedores da fase, com o intervalo da noite já descansado e os reservas no lugar de quem parou.
+## Os vencedores da fase, com o intervalo da noite já descansado. Por fase, no máximo o mais moído
+## dá lugar a um reserva. O jogador sempre decide voltar.
 func _through(last: Array) -> Array:
-	var out := []
-	for m: Dictionary in last:
-		var i := int(m.w)
-		if one_night():
-			state.bodies[i] = Night.rested(body(i), BREAK)
-			var next: int = state.cards.size() + state.swaps.size()
-			if i != int(state.me) and next < state.cards.size() + state.reserves.size() and Night.wear_of(body(i)) > UNFIT:
-				state.swaps.append([i, next, state.stages.size()])
-				i = next
-		out.append(i)
+	var out := last.map(func(m: Dictionary) -> int: return int(m.w))
+	if not one_night():
+		return out
+	var worst := -1
+	var worn := UNFIT
+	for i: int in out:
+		state.bodies[i] = Night.rested(body(i), BREAK)
+		if i != int(state.me) and Night.wear_of(body(i)) > worn:
+			worn = Night.wear_of(body(i))
+			worst = i
+	var next: int = state.cards.size() + state.swaps.size()
+	if worst >= 0 and next < state.cards.size() + state.reserves.size():
+		state.swaps.append([worst, next, state.stages.size()])
+		out[out.find(worst)] = next
 	return out
 
 

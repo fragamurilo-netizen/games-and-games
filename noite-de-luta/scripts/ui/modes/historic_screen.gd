@@ -150,14 +150,17 @@ func _fill(parent: VBoxContainer) -> void:
 		return
 	parent.add_theme_constant_override(&"separation", 4 if _wide() else UITokens.S1)
 	var height := 76.0 if _wide() else 86.0
-	UIKit.fill_rows(parent, _rows.size(), func(i: int) -> Control:
-		var row: Dictionary = _rows[i]
+	# A lista chega aos poucos: trocar o filtro no meio não pode misturar as duas.
+	var rows := _rows
+	var buttons := _buttons
+	UIKit.fill_rows(parent, rows.size(), func(i: int) -> Control:
+		var row: Dictionary = rows[i]
 		var title := "%s × %s" % [Historic.short_name(row.a), Historic.short_name(row.b)]
 		var b := Art.row(str(int(row.year)), title, _caption(row), [Historic.marks(row, 0), Historic.marks(row, 1)], _wide() and row.key == _row.get("key", ""), height)
 		b.pressed.connect(_choose.bind(row))
 		if _wide():
 			b.focus_entered.connect(_preview.bind(row))
-		_buttons[row.key] = b
+		buttons[row.key] = b
 		return b)
 
 
@@ -220,6 +223,7 @@ func _build_detail() -> void:
 		for n in head.get_children():
 			if n is Label:
 				n.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+				n.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 		head.add_child(where)
 		head.move_child(where, head.get_child_count() - 2)
 	else:
@@ -241,6 +245,7 @@ func _build_detail() -> void:
 			half.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.add_child(half)
 		c.add_child(row)
+		rules.size_flags_stretch_ratio = 1.6
 		rules.add_child(UIKit.setting(I18n.t("Lutador"), who))
 	else:
 		c.add_child(who)

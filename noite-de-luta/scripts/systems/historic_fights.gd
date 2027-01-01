@@ -71,7 +71,7 @@ static func _row(i: int, night: Dictionary, fight: Dictionary, reign: Dictionary
 		"belt": belt, "interim": fight.has("int"), "vacant": fight.has("v"), "tour": fight.has("tor"), "behind": night.has("atras"),
 		"feud": night.has("rixa"), "great": night.has("txt"), "reign": reign, "numbered": RegEx.create_from_string("^UFC \\d").search(String(night.ev)) != null,
 		"event": RealBouts.shown_event(night.ev) if MirrorWorld.active() else String(night.ev).get_slice(": ", 0),
-		"venue": "" if MirrorWorld.active() else String(night.loc), "city": String(night.cid), "nation": String(night.pais), "size": String(night.porte),
+		"venue": "" if MirrorWorld.active() else String(night.get("loc", "")), "city": String(night.cid), "nation": String(night.pais), "size": String(night.porte),
 		"kg": night.get("kg", []), "ra": night.get("a", []), "rb": night.get("b", [])}
 	if row.open:
 		row.div = "M120"
@@ -138,7 +138,7 @@ static func short_name(ref: String) -> String:
 	if words.size() < 2:
 		return shown
 	var tail := words[-1]
-	if words.size() > 2 and (tail.trim_suffix(".") in ["Jr", "Junior", "Neto", "Filho"] or words[-2] in ["du", "dos", "da", "de", "St.", "Della", "Van"]):
+	if words.size() > 2 and (tail == "Jr." or words[-2] in ["du", "dos", "da", "de", "St.", "Della", "Van"]):
 		tail = words[-2] + " " + tail
 	return tail
 

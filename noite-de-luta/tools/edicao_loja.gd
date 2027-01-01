@@ -481,7 +481,8 @@ func _data() -> void:
 	_save(WORLD + "cinturoes_ligas.json", _walk(d))
 
 	_history()
-	var dedicated := ["atletas_refino", "espelho", "historia_real", "carreiras", "lutas_ligas", "lutas_ufc", "arquivo_mma", "scout", "academias_reais", "competicoes_reais",
+	_nights()
+	var dedicated := ["atletas_refino", "espelho", "historia_real", "lutas_historicas", "carreiras", "lutas_ligas", "lutas_ufc", "arquivo_mma", "scout", "academias_reais", "competicoes_reais",
 		"ufc_ativos", "ufc_rankings", "perfis_ufc", "perfis_ligas", "cinturoes_ligas", "mundo_real", "elenco_regional", "promessas"]
 	d = _read(WORLD + "atletas_refino.json")
 	_drop_teams(d)
@@ -558,6 +559,20 @@ func _history() -> void:
 			hero[0] = MirrorWorld.rival(hero[0])
 	d.erase("_doc")
 	_save(WORLD + "historia_real.json", _recode(d))
+
+
+## As noites das lutas históricas: o evento troca de nome, a casa sai e a ficha segue o personagem.
+func _nights() -> void:
+	var d: Dictionary = _read(WORLD + "lutas_historicas.json")
+	d.erase("_doc")
+	for night: Dictionary in d.lutas:
+		night.ev = _event(night.ev)
+		night.erase("loc")
+	var people := {}
+	for key: String in d.gente:
+		people[_pair(key) if key.begins_with("N:") else key] = d.gente[key]
+	d.gente = people
+	_save(WORLD + "lutas_historicas.json", _recode(d))
 
 
 ## As chaves ("royce") também lembram a pessoa: cada uma vira o sobrenome do personagem.

@@ -1,6 +1,6 @@
 extends "res://tools/modos_runner.gd"
 ## Lutas históricas e Reinado, da lista ao resultado, em diretório de dados isolado.
-## bash tools/ci_run.sh historicos res://tools/design_shots.gd -- --runner=modos_historicos_runner [--ficticio] [--so=historicas|reinado]
+## bash tools/ci_run.sh historicos res://tools/design_shots.gd -- --runner=modos_historicos_runner [--ficticio] [--so=historicas|historica_luta|reinado|reinado_historia|noite]
 ## Com tela, grava as fotos em --out. Com --fotos, desenha só as fotos e não joga.
 const Historic := preload("res://scripts/systems/historic_fights.gd")
 const Reign := preload("res://scripts/systems/reign_run.gd")
@@ -33,6 +33,8 @@ func _run() -> void:
 		await _historic_fight()
 	if only in ["", "reinado"]:
 		await _reign()
+	if only in ["", "reinado_historia"]:
+		await _reign_from_history()
 	if only in ["", "noite"]:
 		await _one_night()
 	RenderingServer.render_loop_enabled = true
@@ -110,15 +112,11 @@ func _historic_fight() -> void:
 	h._view = "octagon3d" if "--luta3d" in OS.get_cmdline_user_args() or AppSettings.only_3d() else "2d"
 	h._again()
 	await _frames(4)
-	print("entra ", Time.get_ticks_msec())
 	h._enter()
 	var fight := await _fight_now()
-	print("luta aberta ", Time.get_ticks_msec())
 	_check(fight != null and fight._e.round_no >= 4 and fight._e.cards.size() == 3, "A luta abre no quinto round, com os cartões dos quatro primeiros")
 	await _inside(100, "h5-dentro")
-	print("foto de dentro ", Time.get_ticks_msec())
 	await _finish(fight)
-	print("fim ", Time.get_ticks_msec())
 	UIManager.back()
 	await _frames(8)
 	h = UIManager.current()
@@ -167,6 +165,11 @@ func _reign() -> void:
 	await _frames(6)
 	_check(r._run.state.over == "perdeu" and Reign.hall().size() == 1, "A derrota encerra e guarda o reinado")
 	await _photo("r4-fim")
+
+
+func _reign_from_history() -> void:
+	await Roster.ensure(get_tree())
+	RealWorld.sync(Roster.world())
 	Reign.forget()
 	var row: Dictionary = Historic.rows().filter(func(x: Dictionary) -> bool: return x.date == "2022-08-20" and x.belt)[0]
 	var w := Historic.night(row, 1, false, 3)
@@ -178,7 +181,7 @@ func _reign() -> void:
 	UIManager.goto("menu")
 	await _frames(4)
 	UIManager.push("reign", {"run": Reign.from_history(row, 1, w, 9)})
-	r = UIManager.current()
+	var r: Variant = UIManager.current()
 	await _loaded(r)
 	_check(r._run.state.offers.size() == 3 and r._run.state.offers[0].has("row"), "Depois da história vêm os desafiantes que vieram de verdade")
 	await _photo("r5-da-historia")
