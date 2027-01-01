@@ -1048,7 +1048,16 @@ func _shoulders(dt: float) -> void:
 					if cost < best:
 						best = cost
 						goal = angle
-			_elbows[i][s] = move_toward(float(_elbows[i][s]), goal, ELBOW_V * (2.0 if not _lift.is_empty() else 1.0) * dt)
+			# Uma volta boa no destino pode torcer o ombro durante a troca.
+			# Avaliar também o próximo passo do cotovelo, mantendo a pegada
+			# e a velocidade de retorno quando é melhor soltar a correção.
+			var step := ELBOW_V * (2.0 if not _lift.is_empty() else 1.0) * dt
+			var angle_now := move_toward(float(_elbows[i][s]), goal, step)
+			if goal != 0.0 and not is_equal_approx(angle_now, goal):
+				var trial := p[EL + s] - way + way.rotated(line, angle_now)
+				if Biomech.strain(inv, p[SH + s], trial, p[WR + s], side) > over + 0.04:
+					angle_now = move_toward(float(_elbows[i][s]), 0.0, step)
+			_elbows[i][s] = angle_now
 			if absf(float(_elbows[i][s])) > 0.002 and high > 0.02 * u:
 				p[EL + s] = p[EL + s] - way + way.rotated(line, _elbows[i][s])
 				way = way.rotated(line, _elbows[i][s])

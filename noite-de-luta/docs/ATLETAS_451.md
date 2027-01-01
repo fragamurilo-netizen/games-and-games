@@ -26,6 +26,8 @@ Para repetir a apresentação vertical, use `--resolution 390x630` e passe `--di
 
 **Câmera.** A luz da seleção preserva os tons de pele de ambos os cantos. A apresentação volta da revista para o nome do atleta com uma lente de 20° e acompanha a posição final da cabeça. O deslocamento no sentido do olhar é menor na tela vertical. O placar com nome e cartel desaparece em conjunto. No controle direto a luta continua com o enquadramento próprio do modo Jogo.
 
+**Apoios no chão.** O volume dos braços mudou o espaço disponível para trocar a pegada. Na guarda e na montada, uma orientação boa no destino podia forçar o ombro no meio do percurso. O jogo agora testa o giro do quadro seguinte antes de aplicá-lo. Se a torção aumentar demais, o cotovelo volta gradualmente ao arco natural, com o punho preso. No teste M77, o excesso máximo de rotação na transição 3→4 da guarda caiu de 1,76 para 0,24 rad, e na transição 2→3 da montada, de 1,75 para 1,57 rad. Os limites da prova são os mesmos.
+
 ## Medições locais
 
 | Amostra | 4.50.0 | 4.51.0 |
@@ -40,7 +42,7 @@ Para repetir a apresentação vertical, use `--resolution 390x630` e passe `--di
 A prova do tórax avalia 695 arestas por pose em 16 atletas masculinos, em repouso, guarda e extensão. Usa a malha deformada pelos ossos antes de aplicar o material. Para medir a referência, execute o arquivo da 4.51 por caminho absoluto com `--path` apontando para a cópia importada da versão anterior. A prova de apresentação verifica a projeção da cabeça nos dois cantos e nas duas proporções de tela. As provas de geometria, enquadramento e movimento também rodam sem tela.
 
 ```sh
-for prova in torax_3d_probe corpo_medidas_probe apresentacao_3d_probe faceoff_pose_probe groom_3d_probe eyelid_damage_probe striking_arc_probe quadril_probe fluidez_3d_probe
+for prova in torax_3d_probe corpo_medidas_probe apresentacao_3d_probe faceoff_pose_probe groom_3d_probe eyelid_damage_probe striking_arc_probe quadril_probe fluidez_3d_probe posturas_probe
 do
     godot --headless --path . --script "res://tools/$prova.gd" || exit 1
 done
