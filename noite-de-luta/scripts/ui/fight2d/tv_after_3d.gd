@@ -115,6 +115,9 @@ func cast() -> void:
 	var st := v.brain
 	v._scene = "cena"
 	var ref: Dictionary = v._ref_fig
+	if v._cast.has(st.doctor):
+		# O médico já saiu: quem caiu está de pé.
+		v._cast[st.doctor].root.visible = false
 	if shot() == "respeito":
 		v._subjects = [v._figs[0], v._figs[1]]
 		if not ref.is_empty():

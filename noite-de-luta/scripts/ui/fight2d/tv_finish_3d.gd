@@ -62,6 +62,7 @@ var _side := 1.0
 var _perch := {}
 var _chase := 0.0
 var _name := ""
+var _climbs := false
 
 ## Rostos da festa: [olho fechado, boca aberta, dente, testa, olho apertado, sorriso].
 const ROAR := [0.25, 0.95, 0.15, 0.55, 0.45, 0.25]
@@ -102,6 +103,13 @@ func _shot_index() -> int:
 ## A comemoração da noite: a escolhida na ficha, ou uma do jeito do atleta, sempre a mesma para a mesma luta.
 func _pick(f: Fighter, r: Rig2D) -> String:
 	var st := v.brain
+	_climbs = false
+	if st._asked_victory <= 0:
+		# A noite do atleta pode dizer a festa dele; "grade" é subir na cerca no fim de tudo.
+		var own := String(Signature.night(f).get("festa", ""))
+		_climbs = own == "grade"
+		if FESTAS.has(own):
+			return own
 	var asked := st._asked_victory if st._asked_victory > 0 else int(f.look.get("victory", 0))
 	if POR_PEDIDO.has(asked):
 		return POR_PEDIDO[asked]
@@ -200,7 +208,7 @@ func _plan() -> void:
 	if st.aid.on and not late:
 		_shots.append([t, "socorro"])
 		t += AID_S
-	_shots.append([t, "turma" if st.ring or not _springy() or late and st._asked_victory != 1 else "grade"])
+	_shots.append([t, "turma" if st.ring or not _springy() or late and st._asked_victory != 1 and not _climbs else "grade"])
 	_perch = _plan_perch(r, name) if _shots[-1][1] == "grade" else _plan_group(r)
 
 
@@ -657,19 +665,6 @@ func _awake(fig: Dictionary, h: PackedVector3Array, w: float, t: float) -> Packe
 	look.mood = PackedFloat32Array([0.35 + 0.3 * absf(sin(t * 1.1)), 0.30, 0.0, 0.45, 0.4, 0.0])
 	wear(fig, look)
 	return p
-
-
-## Um joelho na lona e o tronco debruçado para a frente: gente gravada consolando quem está sentado.
-func knelt(r: Rig2D, body: Human3D, at: Vector3, yaw: float, t: float, bow: float) -> Look:
-	var k := Take.new("banco_ajoelhado", 0.0, 2.05, 3.35)
-	lay(k, r, at, yaw, true)
-	# A ida e a volta do mesmo trecho: ninguém fica parado como estátua.
-	var beat := absf(fposmod(t * 0.33, 2.0) - 1.0) * k.span
-	var list: Array[Take] = [k]
-	var look := pose(r, body, list, beat)
-	var ahead := Vector3(cos(yaw), 0, sin(yaw))
-	lean(look.p, ahead.cross(Vector3.UP), -bow)
-	return look
 
 
 ## A casa reage ao que se vê: o salto, a chegada do técnico, o atleta no alto, a grade.

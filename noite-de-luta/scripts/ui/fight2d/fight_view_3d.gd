@@ -2177,6 +2177,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	var chest_c := neck - up * Uh * 0.6
 	if is_ref:
 		_ell(f["badge"], chest_c + up * Uh * 0.1 + fw * depth * 0.5 + side * sw * 0.5, fw, up, side, Vector3(0.05, Uh * 0.28, Uh * 0.36))
+		f.badge.visible = r.duty == "medico"
 	if f.has("strap"):
 		var belt := r.belt > 0.05
 		f.strap.visible = belt
@@ -3253,6 +3254,34 @@ func _stage_cast() -> void:
 
 ## Cenas com gente gravada: comemoração, córner, cerimônia.
 var _tv := TvScenes.new(self)
+
+
+## Tratar o atleta no córner (`tv_corner_3d.gd`). `corner_open` põe a câmera no canto do lado pedido, mesmo fora do
+## intervalo da luta; com `near`, pelos olhos do cutman, colada no rosto. Ferramentas: "ferro" (gelado), "cotonete",
+## "vaselina", "gelo", "agua" (sempre na boca) e "toalha". O ponto do rosto vai de -1 (direita do atleta, queixo) a 1 (esquerda dele, testa);
+## `force` encosta a ferramenta.
+func corner_open(side: int, near := true) -> void:
+	_tv.corner.open(side, near)
+
+
+func corner_tool(what: String) -> void:
+	_tv.corner.tool = what
+
+
+func corner_aim(at: Vector2, force: float) -> void:
+	_tv.corner.aim = at.clamp(-Vector2.ONE, Vector2.ONE)
+	_tv.corner.press = clampf(force, 0.0, 1.0)
+
+
+## O ponto do rosto debaixo do dedo ou do mouse, na posição `at` desta vista.
+func corner_face_at(at: Vector2) -> Vector2:
+	return _tv.corner.face_at(at / size.max(Vector2.ONE))
+
+
+func corner_close() -> void:
+	_tv.corner.close()
+
+
 ## Desligado só pelas provas que comparam o antes e o depois.
 var apart := true
 var _landed := 0.0
@@ -3402,6 +3431,7 @@ func _seat(i: int) -> void:
 			var base := Vector3(cos(PI * k / 2.0), 0.0, sin(PI * k / 2.0))
 			_seg(_part(_taper(1.0), _mat(Color.SILVER)), base * 0.59, base * 0.4 + Vector3.UP * 1.56, 0.08)
 		_building = null
+	_seats[i].transform = Transform3D(Basis.IDENTITY, Vector3((-1.0 if i == 0 else 1.0) * (brain.bounds - 2.4), 0, 0))
 	_seats[i].visible = true
 
 
@@ -4637,7 +4667,7 @@ func _aim(delta: float) -> void:
 		_pull_focus(delta)
 	var cflat := on_canvas(Vector3(eye.x, 0, eye.z))
 	var lflat := on_canvas(Vector3(_cam_look.x, 0, _cam_look.z))
-	var outside := cflat.length() > _oct * 0.8
+	var outside := cflat.length() > _oct * 0.8 and not _tv.keeps_fence()
 	# Quem está encostado na tela é filmado através dela. Sem o arame, o corpo parecia apoiado no ar.
 	var pressed := not brain.ring and brain.replay.is_empty() and bool(brain.st.get("cage", false)) and String(brain.st.get("pos", "")) in ["clinch", "chao"] and not brain._ended
 	for fs: Array in _fence:

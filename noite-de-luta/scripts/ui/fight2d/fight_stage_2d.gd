@@ -10125,7 +10125,12 @@ const RUN_OFF := 1.75
 
 ## A transmissão em 3D passa as cenas com gente gravada. Fora dela valem as poses do palco.
 func tv_scenes() -> bool:
-	return spatial_view and not boxing and production >= 1 and AppSettings.cinema and not AppSettings.reduce_motion and time_scale < 2.0
+	return tv_cuts() and not boxing
+
+
+## O mesmo para o córner e o médico, que valem também no boxe.
+func tv_cuts() -> bool:
+	return spatial_view and production >= 1 and AppSettings.cinema and not AppSettings.reduce_motion and time_scale < 2.0
 
 
 func _live_after() -> float:

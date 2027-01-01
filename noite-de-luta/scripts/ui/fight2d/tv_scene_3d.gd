@@ -313,6 +313,84 @@ func idle(fig: Dictionary, at: Vector3, yaw: float, clip: String, t: float, rate
 	return look
 
 
+## Um joelho na lona e o tronco debruçado para a frente: gente gravada consolando quem está sentado.
+func knelt(r: Rig2D, body: Human3D, at: Vector3, yaw: float, t: float, bow: float) -> Look:
+	var k := Take.new("banco_ajoelhado", 0.0, 2.05, 3.35)
+	lay(k, r, at, yaw, true)
+	# A ida e a volta do mesmo trecho: ninguém fica parado como estátua.
+	var beat := absf(fposmod(t * 0.33, 2.0) - 1.0) * k.span
+	var list: Array[Take] = [k]
+	var look := pose(r, body, list, beat)
+	var ahead := Vector3(cos(yaw), 0, sin(yaw))
+	lean(look.p, ahead.cross(Vector3.UP), -bow)
+	return look
+
+
+## Os braços de outra gravação no corpo que já está na pose: quem está ajoelhado ou sentado fala com as mãos.
+static func borrow_arms(look: Look, r: Rig2D, clip: String, t: float, w: float, flip := false) -> void:
+	if w <= 0.0:
+		return
+	var f := Tape.read(clip, fmod(maxf(0.0, t), Tape.length(clip)))
+	if flip:
+		f = Tape.mirror(f)
+	if f.size() != Tape.COUNT:
+		return
+	var to := P.chest_of(look.p) * Capture.frame(f[Capture.CHEST_F], f[Capture.CHEST_U]).transposed()
+	var u := r.height_k
+	for s in 2:
+		var up := (to * f[Capture.R_UP if s == 0 else Capture.L_UP]).normalized()
+		var fore := (to * f[Capture.R_FORE if s == 0 else Capture.L_FORE]).normalized()
+		var el := look.p[P.SH + s] + (look.p[P.EL + s] - look.p[P.SH + s]).normalized().slerp(up, w) * r.upper_arm * u
+		var old := (look.p[P.WR + s] - look.p[P.EL + s]).normalized()
+		look.p[P.EL + s] = el
+		look.p[P.WR + s] = el + old.slerp(fore, w) * r.forearm * u
+
+
+## Dobra os joelhos com os pés no lugar: o corpo desce `drop` e recua `back`.
+static func squat(look: Look, r: Rig2D, drop: float, back := 0.0) -> void:
+	var c := P.chest_of(look.p)
+	var ahead := c.x.slide(Vector3.UP).normalized()
+	var by := Vector3.DOWN * drop - ahead * back
+	for n: int in [P.HIP, P.NECK, P.HEAD, P.SH, P.SH + 1, P.EL, P.EL + 1, P.WR, P.WR + 1, P.HP, P.HP + 1]:
+		look.p[n] += by
+	for s in 2:
+		Actor.step(look.p, r, s, look.p[P.AN + s], ahead + c.z * (0.25 if s == 0 else -0.25))
+
+
+## Um ponto do rosto: `at.x` de -1 (direita da pessoa) a 1 (esquerda dela), `at.y` de -1 (queixo) a 1 (testa).
+static func on_face(look: Look, r: Rig2D, at: Vector2) -> Vector3:
+	var u := r.height_k
+	var right := look.eyes.cross(look.crown).normalized()
+	return look.p[P.HEAD] + (look.eyes * (0.60 - 0.22 * at.x * at.x - 0.05 * absf(at.y)) - right * at.x * 0.34 + look.crown * (0.38 * at.y - 0.04)) * u
+
+
+# --- Objetos --------------------------------------------------------------------------------
+
+var _things := {}
+
+
+## Uma peça pequena que aparece na mão de alguém. `build` monta uma vez; quem não é pedida no quadro fica escondida.
+func thing(name: String, build: Callable) -> Node3D:
+	if not _things.has(name):
+		var n := Node3D.new()
+		v._vp.add_child(n)
+		build.call(n)
+		_things[name] = n
+	_things[name].visible = true
+	return _things[name]
+
+
+func put_away() -> void:
+	for n: Node3D in _things.values():
+		n.visible = false
+
+
+## A mão fechada em volta de alguma coisa: centro da palma e eixo do antebraço.
+static func grip(look: Look, r: Rig2D, s: int) -> Array[Vector3]:
+	var along := (look.p[P.WR + s] - look.p[P.EL + s]).normalized()
+	return [look.p[P.WR + s] + along * 0.21 * r.height_k, along]
+
+
 # --- Microfone ------------------------------------------------------------------------------
 
 ## Leva o microfone da mão `s` à boca (`w` 1) ou segura na altura do peito (`w` 0).
@@ -445,5 +523,5 @@ func _clear_lens() -> void:
 			continue
 		var hip: Vector3 = (fig.root as Node3D).transform * fig.body._world[Body3D.B_PELVIS].origin
 		var way_to := (hip - at) * FLAT
-		if way_to.length() < room and way_to.normalized().dot((ahead * FLAT).normalized()) > 0.1:
+		if way_to.length() < 2.6 or way_to.length() < room and way_to.normalized().dot((ahead * FLAT).normalized()) > 0.1:
 			fig.root.visible = false

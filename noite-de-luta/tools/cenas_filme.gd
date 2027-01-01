@@ -21,6 +21,37 @@ func _has(k: String) -> bool:
 	return ("--" + k) in OS.get_cmdline_user_args()
 
 
+## O canto do boxe na tela do intervalo, sem luta aberta (`corner_ring.gd`): `--trata=ferro` fecha no rosto.
+func _ring_corner(dir: String, frame: Vector2, w: GameWorld, fa: Fighter, fb: Fighter, from: float, to: float, every: float) -> void:
+	var host: Control = preload("res://scripts/ui/fight2d/corner_ring.gd").new()
+	host.size = frame
+	root.add_child(host)
+	host.setup(w, fa, fb, "title", 3)
+	host.hurt(0, {"cut": 0.7, "swelling": 0.5, "bruise": 0.5}, 0.8)
+	await process_frame
+	host.stage.set_process(false)
+	host.view.set_process(false)
+	RenderingServer.render_loop_enabled = false
+	var clock := 0.0
+	while clock < to:
+		if clock > 1.5 and _arg("trata", "") != "" and host.view._tv.corner.treat < 0:
+			host.view.corner_open(0)
+			host.view.corner_tool(_arg("trata", "ferro"))
+			host.view.corner_aim(Vector2(0.5, 0.35), 1.0)
+		host.stage._process(1.0 / 60.0)
+		host.view._process(1.0 / 60.0)
+		clock += 1.0 / 60.0
+		if clock >= from + _next * every:
+			RenderingServer.render_loop_enabled = true
+			await process_frame
+			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png("%s/%04d_%05.2f_%s.png" % [dir, _next, clock, host.view._scene])
+			RenderingServer.render_loop_enabled = false
+			_next += 1
+	quit()
+
+
 static func _b(type: String, side: int, pos: String, data: Dictionary = {}) -> Dictionary:
 	var parts := pos.split(":")
 	var b := {"r": 1, "t": 12.3, "type": type, "side": side, "pos": parts[0], "g": parts[1] if parts.size() > 1 else "",
@@ -32,6 +63,8 @@ static func _b(type: String, side: int, pos: String, data: Dictionary = {}) -> D
 static func beats(caso: String) -> Array:
 	var style := caso.trim_prefix("ko_")
 	match caso:
+		"medica":
+			return [{"wait": 0.5}, _b("medico", 1, "solto", {"stop": true, "live": true}), _b("fim", 0, "solto", {"m": "TKO", "medical": true})]
 		"fin":
 			return [_b("queda", 0, "chao:guarda:0", {"k": "dupla", "ok": true}), {"wait": 1.2},
 				_b("fin", 0, "chao:montada:0", {"sub": "armlock", "lock": true}),
@@ -78,8 +111,14 @@ func _initialize() -> void:
 	if _arg("vitoria", "") != "":
 		fa.look["victory"] = int(_arg("vitoria", "0"))
 	fa.record.merge({"w": 14, "l": 2, "d": 0, "ko_w": 8, "sub_w": 3, "dec_w": 3}, true)
+	if caso == "canto":
+		await _ring_corner(dir, Vector2(W, H), w, fa, fb, from, to, every)
+		return
 	var st := FightStage2D.new()
-	st.setup(w, fa, fb)
+	if _has("boxe"):
+		st.setup_boxing(w, fa, fb)
+	else:
+		st.setup(w, fa, fb)
 	st.production = 2
 	st.bout_info = {"event": "CagePulse 1", "div": "Meio-médio", "slot": "Luta principal", "rounds": 3, "title": _has("cinturao")}
 	st.set_scorebug({"a": fa.last, "b": fb.last, "ta": "", "tb": "", "title": "", "rounds": 3})
@@ -112,6 +151,12 @@ func _initialize() -> void:
 	var guard := 0
 	while guard < 60 * 90:
 		guard += 1
+		if _arg("trata", "") != "":
+			# A mão do jogador passeando pelo rosto, como no controle.
+			if view._tv.corner.treat < 0:
+				view.corner_open(0)
+				view.corner_tool(_arg("trata", "ferro"))
+			view.corner_aim(Vector2(sin(guard * 0.021) * 0.7, cos(guard * 0.013) * 0.7), 0.5 + 0.5 * sin(guard * 0.05))
 		st._process(dt)
 		view._process(dt)
 		if wait > 0.0:
@@ -125,7 +170,18 @@ func _initialize() -> void:
 		if not ended and list.is_empty() and st._act.is_empty() and st._queue.is_empty() and caso in ["decisao", "empate", "intervalo"]:
 			ended = true
 			if caso == "intervalo":
-				st.end_round() if st.has_method("end_round") else st.add_beat(_b("gongo", -1, "solto"))
+				# `--corte` e `--inchaco` machucam o rosto do vermelho; `--medico=ok|para|olho` chama o médico para ele.
+				if _has("corte"):
+					st.rigs[0].cut = 0.8
+				if _has("inchaco"):
+					st.rigs[0].swelling = 0.8
+				st._strain = [0.8, 0.5]
+				st.add_beat(_b("fim_round", -1, "solto", {"n": 1, "rs": []}))
+				var call := _arg("medico", "")
+				if call != "":
+					st.add_beat(_b("medico", 0, "solto", {"stop": call == "para", "eye": call == "olho"}))
+					if call == "para":
+						st.add_beat(_b("fim", 1, "solto", {"m": "TKO", "medical": true}))
 			else:
 				st.result_info = {"side": 0, "name": fa.last, "method": "DEC", "cards": [["Sal Prado", 29, 28], ["Ana Couto", 28, 29], ["Ivo Reis", 30, 27]]}
 				st.decision(0 if caso == "decisao" else -1)
