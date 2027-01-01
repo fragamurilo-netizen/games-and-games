@@ -714,6 +714,8 @@ var _trait: Array = [{}, {}]
 var _pace: Array = [1.0, 1.0]
 ## Na luta simulada: quanto ele bate acima ou abaixo da média do tipo dele.
 var _own: Array = [1.0, 1.0]
+## O jeito de cada um contra a média do tipo (Conduta.factors). Só a luta simulada usa; o rival da jogada lê Conduta por si.
+var _habit: Array = [{}, {}]
 var _sk: Array = [{}, {}]
 ## Golpe da casa de cada lado (ver Signature): sai mais e acerta um pouco mais.
 var sigs: Array = ["", ""]
@@ -1046,6 +1048,7 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 		_slip[i] = float(STYLE_SLIP.get(kind, 1.0))
 		_own[i] = float(prof[i].get("own", 1.0 + 0.14 * _tr(i, "volume")))
 		_pace[i] = float(prof[i].get("pace", 1.0))
+		_habit[i] = Conduta.factors(f[i], prof[i])
 		_denied[i] = Vector3.ZERO
 		_counter_risk[i] = 0.0
 		_stuffed[i] = 0.0
@@ -1093,7 +1096,7 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	_tempo = 1.50 if women else 1.47
 	var known := 0.5 * (float(RealRep.measured(fa)) + float(RealRep.measured(fb)))
 	_hit_sim = float(KO_SIM.get(fa.division, 1.0)) * lerpf(1.0, float(REAL_HIT.get(fa.division, 0.95)), known)
-	_sub_volume = SUB_VOLUME * (1.25 if women else 1.0) * lerpf(1.0, REAL_SUB, known)
+	_sub_volume = SUB_VOLUME * (1.25 if women else 1.0) * lerpf(1.0, REAL_SUB * (0.84 if women else 1.0), known)
 	_tie_volume = TIE_VOLUME * (1.25 if women else 1.0)
 	_tank_sim = TANK * TANK_FIVE if rounds > 3 else TANK
 	_shot_sim = SHOT_SIM * (0.74 if women else 1.0)
@@ -1626,6 +1629,8 @@ func _rate(i: int) -> float:
 		var following := (0.106 + 0.086 * _tr(i, "volume")) * float(s[i].st)
 		r *= read.rate + read.opening * following * (1.0 - read.breather)
 	r *= float((ROUND_PACE if _pilot == null else ROUND_PACE_PLAYED)[clampi(round_no - 1, 0, 4)])
+	if _pilot == null and round_no != 2:
+		r *= float(_habit[i]["inicio" if round_no == 1 else "fim"])
 	# Do segundo round em diante o fôlego curto aparece. Quem tem cardio de cinco rounds
 	# segura o ritmo; quem não tem, solta menos a cada round (teto de 22%).
 	if round_no >= 2:
@@ -1681,11 +1686,13 @@ func _read_clock() -> void:
 
 
 ## Quem está na frente derruba e segura, quem está atrás se expõe menos: no UFC, com 2 a 0 no terceiro round, um tenta
-## duas quedas e o outro nem uma.
+## duas quedas e o outro nem uma. O tamanho disso e o quanto ele tenta derrubar são de cada atleta (Conduta).
 func _score_shot(i: int) -> float:
 	if _pilot != null:
 		return 1.0
-	return _shot_sim * (1.0 if round_no < 2 else 1.0 - 0.28 * clampi(int(corner_balance[i]), -2, 1))
+	var mine: Dictionary = _habit[i]
+	var gap := 0 if round_no < 2 else clampi(int(corner_balance[i]), -2, 1)
+	return _shot_sim * float(mine["queda"]) * (1.0 + (-0.8 * gap * float(mine["na_frente"]) if gap < 0 else 0.85 * gap * float(mine["atras"])))
 
 
 ## No último round a leitura do intervalo perde peso à medida que o
@@ -1880,7 +1887,7 @@ func _shot_bias(i: int) -> float:
 ## O especialista em finalização caça mais do que a média; quem não sabe pegar quase não tenta.
 func _sub_bias(i: int) -> float:
 	var base := lerpf(0.7, 1.7, smoothstep(45.0, 85.0, _at(i, "finalizacao")))
-	return base * sub_factor * (1.0 + 0.56 * maxf(0.0, _late_risk[i]))
+	return base * sub_factor * (1.0 + 0.56 * maxf(0.0, _late_risk[i])) * (float(_habit[i]["fin"]) if _pilot == null else 1.0)
 
 
 ## Pressionar requer encurtar com os dois pés. Velocidade para soltar
@@ -1903,7 +1910,7 @@ func _tie_chance(i: int) -> float:
 	var pinned := smoothstep(0.45, 0.88, _edge(i, space)) if not ring else 0.0
 	chance += 0.14 * (read.tie - 0.58) + 0.11 * read.prepare + 0.09 * pinned
 	chance += 0.09 * _edge(i, angle_edge) - 0.08 * float(_grip_load[i])
-	return clampf(chance * _cal(_tie_volume, 1.0) * _support(i), _cal(0.03, 0.035), _cal(0.5, 0.57))
+	return clampf(chance * _cal(_tie_volume * float(_habit[i]["clinch"]), 1.0) * _support(i), _cal(0.03, 0.035), _cal(0.5, 0.57))
 
 
 func _tick_standing(dt: float) -> void:
@@ -2491,7 +2498,7 @@ func _switch_level(i: int, trained: bool) -> bool:
 		var drive := 0.15 + 0.10 * chain + 0.16 * adjustments[i].prepare
 		if read.chained:
 			drive += 0.16
-		chance = drive * gap * _shot_scale * _cal(_shot_sim, 1.0)
+		chance = drive * gap * _shot_scale * _cal(_shot_sim * float(_habit[i]["queda"]), 1.0)
 	chance *= (0.60 if game == 1 else 1.0) * _shot_window(i, true) * LINK_VOLUME
 	chance *= 1.0 - 0.40 * read.strain
 	# Só procurar a perna se a guarda realmente ficou presa nesta troca.

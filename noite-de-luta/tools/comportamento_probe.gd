@@ -178,11 +178,11 @@ func _situations(w: GameWorld, e: FightEngine, pair: Array[Fighter], res: Dictio
 			if not real.is_empty():
 				groups.append("atleta:%s" % pair[side].display_name())
 			if not real.is_empty():
-				add("atleta:%s" % pair[side].display_name(), "r", float(RealRep.of(pair[side]).get("r", 0.0)))
+				_athlete(pair[side], me, r, rounds)
 			for g: String in groups:
 				add(g, "n")
 				add(g, "min", (float(res.time) if r == last - 1 else 300.0) / 60.0)
-				for k: String in ["sig_att", "sig_land", "td_att", "td", "ctrl", "kd"]:
+				for k: String in ["sig_att", "sig_land", "td_att", "td", "ctrl", "kd", "sub_att", "legs", "body"]:
 					add(g, k, float(me[k]))
 				if r == last - 1 and m == "KO":
 					add(g, "ganha_ko" if won == side else "leva_ko")
@@ -202,3 +202,15 @@ static func _family(id: String) -> String:
 		"finalizador":
 			return "finalizador"
 	return "misto"
+
+
+## O hábito medido no UFC ao lado do que ele fez no jogo, para `tools/comportamento.py --atletas` comparar um a um.
+func _athlete(who: Fighter, me: Dictionary, r: int, _rounds: int) -> void:
+	var g := "atleta:" + who.display_name()
+	var c := Conduta.luta(who)
+	for k: String in ["volume", "quedas", "fin", "controle", "perna", "corpo", "inicio", "fim"]:
+		add(g, "u_" + k, float(c[k]))
+	add(g, "u_n", float(c["n"]))
+	if r == 0 or r >= 2:
+		add(g, "r1_att" if r == 0 else "r3_att", float(me.sig_att))
+		add(g, "r1_n" if r == 0 else "r3_n")

@@ -8,7 +8,8 @@ extends RefCounted
 ## Fica salvo no lutador (`vida.rep`), então o motor lê sem abrir arquivo durante a semana
 ## (as lutas correm em paralelo). Chaves: t marcas, g golpes de escola, s finalizações, j estilo
 ## de jogo, mv [cadência, quique, pressão, pêndulo], sig golpe da casa, gol golpes marcantes,
-## z cabeça/corpo/perna, p distância/clinch/chão, r golpes tentados por minuto, n lutas.
+## z cabeça/corpo/perna, p distância/clinch/chão, r golpes tentados por minuto, n lutas, k os hábitos round a round
+## (tools/conduta_real.py, lidos por Conduta).
 
 const PATH := "res://data/world/repertorio_real.json"
 
@@ -95,6 +96,11 @@ static func _grit(f: Fighter, rep: Dictionary) -> void:
 ## Saves de antes da 3.12: quem tem ficha do UFCStats recebe o repertório (sem mexer em atributos).
 static func migrate(w: GameWorld) -> void:
 	for f: Fighter in w.fighters.values():
+		if f.vida.has("ufcstats") and measured(f) and not of(f).has("k"):
+			# Os hábitos round a round (Conduta) chegaram depois do repertório.
+			var fresh: Dictionary = _doc().get(String(f.vida["ufcstats"]), {})
+			if fresh.has("k"):
+				of(f)["k"] = (fresh["k"] as Dictionary).duplicate()
 		if f.vida.has("ufcstats") and not f.vida.has("rep"):
 			var sig_before := f.sig
 			apply(f, {}, false)
