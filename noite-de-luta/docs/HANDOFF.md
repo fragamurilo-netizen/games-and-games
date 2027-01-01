@@ -6,6 +6,15 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 281 de 01/01/2027 — CagePulse MMA 4.52.0 (versionCode 315) — Guarda, impacto e luz da arena
+
+Base em `3a1c166`, a 4.51.0. Mantidos o motor de resultados e o formato das carreiras. O [estudo do movimento](MOVIMENTO_452.md) reúne as amostras, os limites e os comandos de reprodução.
+
+- A carga dos pés orienta o ombro da frente. Coluna, nuca e luvas amortecem as trocas de postura. Peito e costelas seguem a mesma inspiração.
+- A têmpora atingida determina o giro e a primeira luva de proteção. Mandíbula, pálpebras, bochechas e expiração distinguem toque, raspão, bloqueio e golpe limpo. A reprise conserva o lado.
+- A defesa do chute no corpo recupera o cotovelo do quadro anterior. A meia-volta acompanha o calcanhar no giratório. No controle das costas, a separação das malhas preserva o encaixe das pernas.
+- A transmissão em tela larga usa uma lente mais longa. O foco acompanha cabeça, luvas e pés. Luz da treliça, trama da lona, tribunas, cabelo e suor receberam ajustes. A ferramenta de filmagem confere o relógio após cada quadro.
+
 ## Rodada 280 de 01/01/2027 — CagePulse MMA 4.51.0 (versionCode 314) — Corpos, materiais e apresentação
 
 Base em `4350611`, a 4.50.0. Sem mudança de formato dos saves. O [estudo dos atletas](ATLETAS_451.md) traz os enquadramentos, a comparação e os comandos para repetir as provas.

@@ -46,6 +46,8 @@ jobs:
           bash tools/ci_run.sh solo-grade res://tools/solo_grade_probe.gd
           bash tools/ci_run.sh cabeca-braco res://tools/cabeca_braco_probe.gd
           bash tools/ci_run.sh gancho-corpo res://tools/corpos_probe.gd -- --so=golpes --golpe=gancho:body
+          bash tools/ci_run.sh giro-corpo res://tools/corpos_probe.gd -- --so=golpes --golpe=chute_giratorio:body
+          bash tools/ci_run.sh giro-corpo-30 res://tools/corpos_probe.gd -- --so=golpes --golpe=chute_giratorio:body --hz=30
           bash tools/ci_run.sh defesa res://tools/grapple_control_test.gd
           bash tools/ci_run.sh anel-finalizacao res://tools/sub_duel_probe.gd
           bash tools/ci_run.sh pernas-no-chao res://tools/ground_legs_probe.gd -- --rapido
@@ -267,6 +269,8 @@ jobs:
           bash tools/ci_run.sh impacto res://tools/impact_probe.gd
           bash tools/ci_run.sh reacao res://tools/hit_reaction_probe.gd
           bash tools/ci_run.sh leitura-guarda res://tools/guard_reaction_probe.gd
+          bash tools/ci_run.sh guarda-natural res://tools/guarda_natural_probe.gd
+          bash tools/ci_run.sh reacao-direcional res://tools/reacao_direcional_probe.gd
       - name: Articulações, quedas, octógono e ferimentos
         run: |
           bash tools/ci_run.sh juntas res://tools/limb_probe.gd
@@ -277,6 +281,7 @@ jobs:
           bash tools/ci_run.sh anatomia-3d res://tools/anatomy_3d_probe.gd
           bash tools/ci_run.sh volume-em-movimento res://tools/muscle_light_probe.gd
           bash tools/ci_run.sh luz-da-arena res://tools/arena_depth_probe.gd
+          bash tools/ci_run.sh otica-da-arena res://tools/arena_optics_probe.gd
           bash tools/ci_run.sh luz-da-luta res://tools/fight_light_probe.gd -- --ultra
           bash tools/ci_run.sh contato-3d res://tools/strike_contact_3d_probe.gd
           bash tools/ci_run.sh contato-3d-30 res://tools/strike_contact_3d_probe.gd -- --hz=30
@@ -289,6 +294,7 @@ jobs:
           bash tools/ci_run.sh encarada-3d res://tools/faceoff_pose_probe.gd
           bash tools/ci_run.sh apresentacao-3d res://tools/apresentacao_3d_probe.gd
           bash tools/ci_run.sh torax-3d res://tools/torax_3d_probe.gd
+          bash tools/ci_run.sh reflexo-facial res://tools/reflexo_facial_probe.gd
           bash tools/ci_run.sh costas-3d res://tools/back_control_3d_probe.gd
           bash tools/ci_run.sh proporcoes-foto res://tools/photo_calibration_probe.gd
           bash tools/ci_run.sh medidas-automaticas res://tools/body_capture_probe.gd
