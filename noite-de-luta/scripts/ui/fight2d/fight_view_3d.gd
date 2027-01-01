@@ -3058,6 +3058,10 @@ func _stage_cast() -> void:
 			_ref_cross = brain.ref_cross() if live else Vector2.ZERO
 			var running := rush and brain._cross_t < FightStage2D.CROSS_END - 0.14
 			var stepping := check < 0 and (not down and (not brain._ended or brain.in_replay()) or _ref_cross.x > 0.0 or yields or running)
+			if LineUp.facing(brain, brain.ref) > 0.0:
+				# Na fila do anúncio o palco já o pôs no meio. Os pés soltos da corrida da parada puxavam as pernas dele de longe.
+				stepping = false
+				_ref_foot = 0.0
 			_ref_foot = (1.0 if stepping else 0.0) if _snap else move_toward(_ref_foot, 1.0 if stepping else 0.0, _dt * 5.0)
 			if _snap or _ref_foot <= 0.0:
 				_ref_steps.reset()

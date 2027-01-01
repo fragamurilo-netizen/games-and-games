@@ -34,10 +34,10 @@ static func _cap(r: Rig2D, body: Human3D, parent: Node3D) -> MeshInstance3D:
 	var u := body.unit
 	var c: Vector3 = at.c
 	var hair := 0.0 if r.bald else clampf(float(r.hair_shape.get("side", 0.05)), 0.0, 0.16)
-	var rx: float = at.half.x + (0.075 + hair) * u
-	var rz: float = at.half.z + (0.075 + hair) * u
+	var rx: float = at.half.x + (0.135 + hair) * u
+	var rz: float = at.half.z + (0.155 + hair) * u
 	var base: float = at.brow + 0.10 * u
-	var top: float = at.top + 0.17 * u
+	var top: float = at.top + 0.24 * u
 	var back := r.headwear == "bone_tras"
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -45,11 +45,12 @@ static func _cap(r: Rig2D, body: Human3D, parent: Node3D) -> MeshInstance3D:
 	for k in ROWS + 1:
 		var h := float(k) / ROWS
 		# Sobe quase reto até a metade e fecha redondo.
-		var wide := pow(maxf(0.0, 1.0 - pow(h, 2.7)), 0.46)
+		var wide := pow(maxf(0.0, 1.0 - pow(h, 3.1)), 0.48)
 		for i in SIDES + 1:
 			var a := TAU * i / SIDES
 			var gore := 1.0 - 0.012 * pow(absf(cos(a * 3.0)), 18.0)
-			var tilt := (0.06 - 0.12 * (0.5 - 0.5 * cos(a))) * (1.0 - h) * u
+			# Na testa a borda fica acima da sobrancelha; na orelha e na nuca ela desce, senão o boné parece pousado no alto da cabeça.
+			var tilt := (0.05 - 0.52 * pow(0.5 - 0.5 * cos(a), 1.25)) * (1.0 - h) * u
 			var shade := r.tee_cap.darkened(0.20 if k == 0 else 0.0)
 			if absf(cos(a * 3.0)) > 0.995 and k > 0:
 				shade = shade.darkened(0.16)
@@ -73,7 +74,7 @@ static func _cap(r: Rig2D, body: Human3D, parent: Node3D) -> MeshInstance3D:
 				var s := float(i) / ACROSS * 2.0 - 1.0
 				var a := s * 1.12
 				var root := Vector3(cos(a) * rx * 0.985, 0.0, sin(a) * rz * 0.985)
-				var length := 0.86 * u * pow(maxf(0.0, 1.0 - pow(absf(s), 2.6)), 0.5)
+				var length := 0.94 * u * pow(maxf(0.0, 1.0 - pow(absf(s), 2.6)), 0.5)
 				var y := base + (0.06 - 0.02 * face) * u - 0.06 * u * reach - (0.17 * s * s) * u * (0.35 + 0.65 * reach)
 				var x := (cos(a) * rx + length * reach)
 				st.set_color((r.tee_cap_brim if face == 0 else r.tee_cap_brim.darkened(0.35)).darkened(0.12 if j == OUT else 0.0))
@@ -103,7 +104,7 @@ static func _cap(r: Rig2D, body: Human3D, parent: Node3D) -> MeshInstance3D:
 		# A marca bordada na frente.
 		var logo := MeshInstance3D.new()
 		var plate := QuadMesh.new()
-		plate.size = Vector2(0.50, 0.42) * u
+		plate.size = Vector2(0.44, 0.37) * u
 		logo.mesh = plate
 		logo.layers = 2
 		var ink := StandardMaterial3D.new()
@@ -116,7 +117,7 @@ static func _cap(r: Rig2D, body: Human3D, parent: Node3D) -> MeshInstance3D:
 		ink.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		ink.roughness = 0.8
 		logo.material_override = ink
-		logo.transform = Transform3D(Basis(Vector3(0, 0, -1), Vector3(-0.22, 1, 0).normalized(), Vector3(1, 0.22, 0).normalized()), Vector3(c.x + rx * 1.0 + 0.012 * u, base + 0.42 * u, c.z))
+		logo.transform = Transform3D(Basis(Vector3(0, 0, -1), Vector3(-0.22, 1, 0).normalized(), Vector3(1, 0.22, 0).normalized()), Vector3(c.x + rx * 0.99, base + 0.42 * u, c.z))
 		mi.add_child(logo)
 	return mi
 

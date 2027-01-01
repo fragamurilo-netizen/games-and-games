@@ -63,7 +63,6 @@ uniform vec4 band_ink : source_color, color_conversion_disabled = vec4(.95, .95,
 uniform int brand_slots = 0; // 1 lateral dos dois lados, 2 coxa, 4 quadril, 8 traseira, 16 cós
 uniform bool only_top = false; // camiseta vestida por cima do calção: esta malha não desenha a parte de baixo
 uniform sampler2D chest_map : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;
-uniform float chest_side = -1.; // sentido da leitura: a camisa de entrada nasce do lado contrário ao da camiseta
 uniform float chest_on = 0.; // estampa da frente da camiseta
 uniform vec4 chest_ink : source_color, color_conversion_disabled = vec4(1.);
 uniform float belted = 0.; // cinto de couro com fivela no lugar do elástico
@@ -74,6 +73,7 @@ varying vec3 rest;
 varying vec2 around;
 varying float arm;
 varying float rest_side;
+varying float flanco; // de que lado do peito, com sinal, no molde: VERTEX já chega girado pela pose e espelhava a estampa
 varying vec3 warp;
 varying float weave_dark; // pano claro já devolve quase tudo: o brilho entra menos nele
 varying float satin;
@@ -345,6 +345,7 @@ void vertex() {
 	around = vec2(cos(cc.z), sin(cc.z));
 	rest = VERTEX;
 	rest_side = COLOR.a * 2.;
+	flanco = rest_side * sign(cc.w);
 	float push = .035;
 	if (cc.x > 2.5) {
 		push = .014 + .008 * (1. - smoothstep(.0,.041,abs(cc.y - liner_end + .025)));
@@ -650,7 +651,7 @@ void fragment() {
 			if (upper.x < 1.5) {
 				// Top de luta: faixa no peito e alças largas até o ombro.
 				bool sport = (fight_kit && !boxing_kit) || promo;
-				float z = sport ? rest_side : abs(rest.z) / dm;
+				float z = rest_side;
 				float rim = 0.;
 				float neckline = .74 + .06 * smoothstep(.2, .7, z);
 				float drape_out = .224 * smoothstep(.74,.984,y);
@@ -706,7 +707,7 @@ void fragment() {
 					col = mix(top_c.rgb, trim_c.rgb, 1. - smoothstep(.008, .010 + aa, abs(y - .492)));
 					col = mix(col, trim_c.rgb, 1. - smoothstep(.006, .008 + aa, abs(wave - .552)));
 					col *= 1. - .30 * step(y, .552) * step(.500, y) * step(wave, .546);
-					vec2 mark = vec2((.62 + rest.z / dm) / .34, (y - .690) / .034);
+					vec2 mark = vec2((.62 + flanco) / .34, (y - .690) / .034);
 					if (around.x > 0. && max(abs(mark.x), abs(mark.y)) < 1.) {
 						vec4 ink = texture(emblem, vec2(.5 + .5 * mark.x * .92, .160 - .130 * mark.y));
 						col = mix(col, trim_c.rgb, ink.a);
@@ -765,7 +766,7 @@ void fragment() {
 				if (upper.z > .175 && upper.w < .5) rough = .88;
 				if (chest_on > .5 && around.x > 0.) {
 					// Serigrafia: acompanha a dobra e deixa um pouco da trama aparecer.
-					vec2 at = vec2(chest_side * rest.z / dm / 1.34, (y - .600) / .248);
+					vec2 at = vec2(flanco / 1.34, (y - .600) / .248);
 					if (max(abs(at.x), abs(at.y)) < 1.) {
 						float k = texture(chest_map, vec2(.5 - .5 * at.x, .5 - .5 * at.y)).r;
 						col = mix(col, chest_ink.rgb, k * .92);
@@ -773,7 +774,7 @@ void fragment() {
 					}
 				}
 				if (lettered) {
-					float across = rest.z / dm;
+					float across = flanco;
 					bool back = around.x < 0.;
 					vec2 bp = back ? vec2(across / 1.85, (y - .690) / .155) : chest_on > .5 ? vec2(2.) : vec2((-.72 - across) / .46, (y - .72) / .035);
 					if (abs(bp.x) < 1. && abs(bp.y) < 1.) {
@@ -799,7 +800,7 @@ void fragment() {
 						}
 					}
 					// Escudo bordado no peito.
-					vec2 mark = vec2((.74 + rest.z / dm) / .20, (y - .672) / .040);
+					vec2 mark = vec2((.74 + flanco) / .20, (y - .672) / .040);
 					if (around.x > 0. && max(abs(mark.x), abs(mark.y)) < 1.) {
 						vec4 ink = texture(emblem, vec2(.5 + .25 * mark.x, .641 - .304 * mark.y));
 						col = mix(col, ink.rgb, ink.a);
@@ -839,13 +840,13 @@ void fragment() {
 				if (t < cut.w + width + .02) col = mix(col, main_c.rgb * 1.15, keep);
 			}
 			float tension = fight_kit ? 1. - smoothstep(.009, .033, fwidth(ang_z)) : 1.;
-			float side = fight_kit ? sign(cc.w) : sign(rest.z);
+			float side = fight_kit ? sign(cc.w) : sign(flanco);
 			h = band * sin(ang_z * 90.) * .068 * tension * (1. - belted) + (1. - band) * folds(t, ang_z, side) * .56 * (1. - smoothstep(-.12, -.01, t)) * float(!join);
 			// A costura imobiliza a dobra no centro. A fase do outro
 			// painel não pode saltar de um lado para o outro ao girar.
 			if (fight_kit) h *= smoothstep(.0,.20,rest_side);
 			if (!join && t > cut.w + width + .008) {
-				float center = fight_kit ? rest_side : abs(rest.z) / dm;
+				float center = rest_side;
 				seam = max(seam, .48 * (1. - smoothstep(.004,.017 + aa,center)));
 			}
 			if (fight_kit && !join) {
@@ -994,7 +995,7 @@ void fragment() {
 		float down = t - cut.w - band_width;
 		// Braguilha em curva e bolso faca, só na parte do quadril.
 		if (part == 0 && around.x > 0.) {
-			float curve = rest.z / dm - .12 * smoothstep(.26, .14, down);
+			float curve = flanco - .12 * smoothstep(.26, .14, down);
 			seam = max(seam, .9 * (1. - smoothstep(.0, .012 + fwidth(curve), abs(curve))) * smoothstep(.27, .24, down));
 		}
 		if (part == 0) {

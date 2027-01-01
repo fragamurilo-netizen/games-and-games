@@ -1879,8 +1879,9 @@ func _process(delta: float) -> void:
 	var held := _stage != null and _stage_holder.visible and _stage.holding() and _clock < 9000.0
 	if not held and _after_walk >= 0:
 		_set_control(_after_walk)
-	if held != _held:
-		_held = held
+	var opening := held and not _stage.coming_out()
+	if opening != _held:
+		_held = opening
 		if _pad == null:
 			_controls()
 	var previous := _clock

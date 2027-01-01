@@ -1006,7 +1006,6 @@ func cloth() -> ShaderMaterial:
 		m.set_shader_parameter("badge", KitLabel.texture(r.walk_name if r.walk_name != "" else r.kit_label, r.kit_nation, KitLabel.ink(r.shirt)))
 		m.set_shader_parameter("lettered", true)
 	if r.outfit == "walk" and r.tee_print != null:
-		m.set_shader_parameter("chest_side", 1.0)
 		m.set_shader_parameter("chest_map", r.tee_print)
 		m.set_shader_parameter("chest_on", 1.0)
 		m.set_shader_parameter("chest_ink", Color("#23252B") if r.shirt.get_luminance() > 0.45 else Color("#EDEBE4"))

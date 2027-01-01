@@ -72,16 +72,16 @@ func pose(st: FightStage2D, p: float, poses: Array, pxs: Array) -> void:
 			st._mix(poses[i], st._resolve(r, r.dir, lift), k)
 		if mode == TOUCH:
 			# Só recuam depois do toque.
-			pxs[i] = lerpf(float(pxs[i]), out * SPACE, smoothstep(0.775, 0.80, p) * (1.0 - smoothstep(0.835, 0.885, p)))
+			pxs[i] = lerpf(float(pxs[i]), out * SPACE, smoothstep(0.775, 0.80, p) * (1.0 - smoothstep(0.835, 0.95 if st.spatial_view and not st.boxing else 0.885, p)))
 		elif mode == RUSH:
 			if i == rusher:
 				# Queixo no peito, mãos altas e passada larga no instante em que o árbitro abaixa o braço.
 				st._mix(poses[i], {"torso": 21.0, "head": 12.0, "crouch": 0.26}, smoothstep(0.935, 0.985, p))
-				pxs[i] = lerpf(float(pxs[i]), out * 1.25, smoothstep(0.93, 1.0, p))
+				pxs[i] = lerpf(float(pxs[i]), float(pxs[i]) - out * 1.5, smoothstep(0.93, 1.0, p))
 			else:
 				var back := smoothstep(0.95, 0.99, p)
 				st._mix(poses[i], {"torso": -5.0, "head": 8.0, "crouch": 0.17}, back)
-				pxs[i] = lerpf(float(pxs[i]), out * 3.55, back)
+				pxs[i] = lerpf(float(pxs[i]), float(pxs[i]) + out * 0.8, back)
 	if not _told and p >= AT:
 		_told = true
 		st.event_shown.emit({"type": "luvas", "side": rusher, "ok": mode == TOUCH})
