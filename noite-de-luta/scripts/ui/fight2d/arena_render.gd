@@ -244,6 +244,16 @@ func build(parent: Node, level: int, ring: float, rig_y: float, tint: Color, key
 		_spots.append(sp)
 
 
+## Baixa as luzes de sombra numa deixa de palco, a partir da luz da luta. `dim(false)` devolve.
+func gain(k: float) -> void:
+	if _shine != null:
+		_shine.light_energy = SHINE_ENERGY * k
+	for sp in _spots:
+		sp.light_energy = SPOT_ENERGY * 6.0 / maxf(1.0, _spots.size()) * float(sp.get_meta(&"share", 1.0)) * k
+	for box in _boxes:
+		box.light_energy = float(box.get_meta(&"power")) * k
+
+
 ## Na entrada só o corredor fica aceso; a treliça baixa junto com o resto.
 func dim(on: bool) -> void:
 	if _shine != null:

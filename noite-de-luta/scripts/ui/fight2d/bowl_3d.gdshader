@@ -17,6 +17,10 @@ uniform float pairs = 1.;
 const vec2 SHEET = vec2(24., 5.);
 uniform float boo = 0.; // quanto do público vaia agora
 uniform float cage = 1.; // luz da jaula que alcança a arquibancada
+// Fachos da treliça passando pela plateia (`cue_lights.gd`): lugar e raio, cor e força.
+uniform float sweep_on = 0.;
+uniform vec4 sweep[4];
+uniform vec4 sweep_ink[4];
 varying vec3 at;
 varying flat float row;
 varying flat float far;
@@ -50,6 +54,12 @@ void vertex() {
 	float cheer = (.14 + .23 * (1.-still)) * reaction.y;
 	bounce = mix(vec3(.62,.74,1.),vec3(1.,.80,.58),smoothstep(.86,.99,flank));
 	bounce *= .52 * wash * (.15 + .50*gap_light + .32*pool + cheer) * (1. - .48*far);
+	if (sweep_on > 0.) {
+		for (int i = 0; i < 4; i++) {
+			vec3 gap_to = (at - sweep[i].xyz) / max(sweep[i].w, .1);
+			bounce += sweep_ink[i].rgb * 1.9 * exp(-dot(gap_to, gap_to) * 1.6);
+		}
+	}
 }
 
 // Camisa cinza, preta ou branca ganha outra cor por pessoa. Pele e roupa já colorida ficam como estão.

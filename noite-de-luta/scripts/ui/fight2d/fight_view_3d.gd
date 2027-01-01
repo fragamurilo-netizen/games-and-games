@@ -113,6 +113,8 @@ var _board: CeremonyProps
 var _last_scene := ""
 var _scene := ""
 var _show_lights := preload("res://scripts/ui/fight2d/show_lights.gd").new()
+## Projetores da arena e as deixas de luz de quem dirige cenas próprias (`cue_lights.gd`).
+var cues := CueLights.new(self)
 var _snap := true
 
 
@@ -4407,6 +4409,7 @@ func _process(delta: float) -> void:
 	_turn_venue()
 	_stage_cast()
 	_show_lights.step(self, delta)
+	cues.step(delta)
 	for board in _screens:
 		board.update_feed(brain.bug, _scene == "luta" and not brain._ended, brain.in_replay())
 	_aim(delta)
