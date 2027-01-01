@@ -300,15 +300,18 @@ func shot(at: float, who: int, h: float, aspect: float) -> Array:
 	var fresh := n != _cut
 	_cut = n
 	var sway := Vector3(sin(at * 1.7) * 0.05, sin(at * 5.9) * 0.03 + sin(at * 2.3) * 0.04, sin(at * 2.9 + 1.0) * 0.06)
+	if AppSettings.reduce_motion:
+		sway = Vector3.ZERO
 	var ground := float(site.ground)
 	match n:
 		-1:
 			# De frente e de lado, o corpo inteiro: ele aquecendo com a equipe em volta e o corredor aceso atrás.
 			var k := clampf(at / RingEntry.WARM, 0.0, 1.0)
-			var az := lerpf(0.62, 0.30, smoothstep(0.0, 1.0, k))
-			var reach := lerpf(14.5, 12.6, k) * narrow
-			var pos := Vector3(_star.x + cos(az) * reach, ground + lerpf(3.4, 4.6, k), sin(az) * reach)
-			return [pos + sway, Vector3(_star.x, ground + h * 0.52, 0), 38.0, fresh]
+			var glide := smoothstep(.04, .96, k)
+			var az := lerpf(.62, .19, glide)
+			var reach := lerpf(16.15, 12.6, glide) * narrow
+			var pos := Vector3(_star.x + cos(az) * reach, ground + lerpf(3.4, 5.6, glide), sin(az) * reach)
+			return [pos + sway, Vector3(_star.x, ground + h * lerpf(.52, .66, glide), 0), 37.0, fresh]
 		0:
 			# Atrás e ao lado, por cima da mureta: o corpo inteiro e os degraus, com o ringue aceso ao fundo. Ele fica à
 			# direita do quadro, livre do painel das últimas lutas. Colada nas costas, a câmera só mostrava os ombros.
@@ -326,9 +329,10 @@ func shot(at: float, who: int, h: float, aspect: float) -> Array:
 			# A volta: começa de frente para ele, de baixo, e abre para o lado com a casa ao fundo.
 			var k := clampf((at - float(m[2]) - 0.25) / (float(m[4]) - float(m[2]) - 0.25), 0.0, 1.0)
 			var az := lerpf(1.22, 0.08, smoothstep(0.0, 1.0, k))
-			var reach := lerpf(18.0, 14.5, smoothstep(0.0, 1.0, k)) * narrow
-			var pos := Vector3(_star.x + sin(az) * reach, lerpf(2.6, 3.8, k), cos(az) * reach)
-			return [pos + sway, Vector3(_star.x, h * 0.74, 0), 38.0, fresh]
+			var salute := smoothstep(float(m[3]) - .38, float(m[3]) + .92, at)
+			var reach := lerpf(18.0, 13.7, smoothstep(0.0, 1.0, k)) * narrow
+			var pos := Vector3(_star.x + sin(az) * reach, lerpf(2.6, 4.35, salute), cos(az) * reach)
+			return [pos + sway, Vector3(_star.x, h * lerpf(.62, .83, salute), 0), 38.0, fresh]
 	# A grua: o ringue inteiro, ele indo para o canto e o outro esperando.
 	var k := clampf((at - float(m[4])) / RingEntry.CORNER, 0.0, 1.0)
 	var end_x := -RingEntry.CORNER_X if who == 0 else RingEntry.CORNER_X

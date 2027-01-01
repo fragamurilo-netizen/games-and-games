@@ -363,6 +363,10 @@ jobs:
           bash tools/ci_run.sh entradas res://tools/ringside_probe.gd
           bash tools/ci_run.sh arbitro-passos res://tools/arbitro_passos_probe.gd
           bash tools/ci_run.sh entrada-passos res://tools/entrada_passos_probe.gd
+          bash tools/ci_run.sh presenca-entrada res://tools/presenca_entrada_probe.gd
+          bash tools/ci_run.sh direcao-cenas res://tools/direcao_cenas_probe.gd
+          bash tools/ci_run.sh arbitragem-tv res://tools/arbitragem_tv_probe.gd
+          bash tools/ci_run.sh luz-palco res://tools/luz_palco_probe.gd
           bash tools/ci_run.sh parada-e-grade res://tools/parada_probe.gd
       - name: Editor de carreira, finanças, comissão e marcas
         run: |

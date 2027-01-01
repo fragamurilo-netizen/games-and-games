@@ -6,6 +6,15 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 283 de 01/01/2027 — CagePulse MMA 4.54.0 (versionCode 317) — Entrada, câmera, árbitro e luz
+
+Base em `7a03df6`, a 4.53.0. O [guia da transmissão](TRANSMISSAO_454.md) descreve os perfis, as capturas e as medições antes e depois.
+
+- A caminhada ganhou gestos próprios, sombra, esquiva e desaceleração na base do atleta. Os planos do corredor passam pela equipe e revelam a escada. A ficha sai antes da encarada e a câmera abre para o toque de luvas. A vitória considera a mão erguida.
+- O árbitro alterna o olhar, articula a boca e sinaliza a interrupção depois de separar os atletas. A corrida respeita o limite também em profundidade. A apresentadora acompanha a passada com os ombros.
+- O novo refletor segue os participantes das cenas. Em Alto e Ultra com cinema, o facho leva em conta a profundidade da cena em OpenGL e Vulkan. A iluminação de combate volta ao pular a cerimônia.
+- A verificação automática inclui presença na entrada, direção de cenas, arbitragem e luz de palco. A medição de pixels exige tela. A simulação e o formato dos saves permanecem iguais.
+
 ## Rodada 282 de 01/01/2027 — CagePulse MMA 4.53.0 (versionCode 316) — Comandos, contato e resposta no chão
 
 Base em `5ded902`, a 4.52.0. O [guia de jogabilidade](JOGABILIDADE_453.md) traz comandos, condições e resultados pareados. A reforma vale no controle direto. O formato das carreiras permanece igual.

@@ -377,15 +377,11 @@ func _grid() -> void:
 	var lamp := StandardMaterial3D.new()
 	lamp.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	lamp.albedo_color = Color(1.0, 0.98, 0.92)
-	beam = ArenaSet.beam_material(Color("#FFF1DA"))
-	beam.set_shader_parameter("power", 0.11)
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.5
-	cone.bottom_radius = 6.5
-	cone.height = y - 1.0
-	cone.radial_segments = 16
-	cone.cap_top = false
-	cone.cap_bottom = false
+	var volume := view._quality.level >= 2 and AppSettings.cinema
+	var spread := Vector2(.49, 6.5)
+	beam = ArenaSet.beam_material(Color("#FFF1DA"), spread, volume)
+	beam.set_shader_parameter(&"power", .055 if volume else .11)
+	var cone := ArenaSet.beam_mesh(spread, volume)
 	var bulbs := []
 	for k in 32:
 		var side := k / 8
@@ -399,9 +395,7 @@ func _grid() -> void:
 			ray.mesh = cone
 			ray.material_override = beam
 			ray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var d := (at - target).normalized()
-			var x := d.cross(Vector3.FORWARD).normalized()
-			ray.transform = Transform3D(Basis(x, d, x.cross(d).normalized()), (at + target) * 0.5)
+			ray.transform = ArenaSet.aim_beam(at, target)
 			view._venue.add_child(ray)
 	# Painéis largos virados para a jaula, dentro da carcaça preta, como os da transmissão.
 	var cans := []

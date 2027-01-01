@@ -128,8 +128,36 @@ static func canvas_material(level: int) -> ShaderMaterial:
 	return m
 
 
-static func beam_material(tint: Color) -> ShaderMaterial:
+## Alto e Ultra integram a luz até o primeiro sólido. O Equilibrado
+## preserva o facho leve de borda suave, sem copiar a profundidade.
+static func beam_material(tint: Color, radii: Vector2, volume: bool) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = preload("res://scripts/ui/fight2d/beam_3d.gdshader")
-	m.set_shader_parameter("tint", tint)
+	if volume:
+		m.shader = preload("res://scripts/ui/fight2d/shaft_volume.gdshader")
+		m.set_shader_parameter(&"radii", radii)
+		# Depois do foco, antes do alambrado, vapor e clarões da plateia.
+		m.render_priority = -116
+	else:
+		m.shader = preload("res://scripts/ui/fight2d/beam_3d.gdshader")
+	m.set_shader_parameter(&"tint", tint)
 	return m
+
+
+static func beam_mesh(radii: Vector2, volume: bool) -> CylinderMesh:
+	var cone := CylinderMesh.new()
+	cone.top_radius = radii.x
+	cone.bottom_radius = radii.y
+	cone.height = 1.0
+	cone.radial_segments = 22 if volume else 14
+	cone.cap_top = volume
+	cone.cap_bottom = volume
+	cone.rings = 0
+	return cone
+
+
+## Y mede a distância real da lente ao alvo. Um facho inclinado fica
+## mais comprido sem alterar a seção circular nas duas extremidades.
+static func aim_beam(source: Vector3, target: Vector3) -> Transform3D:
+	var up := source - target
+	var x := up.cross(Vector3.FORWARD).normalized()
+	return Transform3D(Basis(x, up, x.cross(up).normalized()), (source + target) * .5)

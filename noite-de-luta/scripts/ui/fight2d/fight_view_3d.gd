@@ -109,6 +109,7 @@ var _jumbo: Jumbotron3D
 var _board: CeremonyProps
 var _last_scene := ""
 var _scene := ""
+var _show_lights := preload("res://scripts/ui/fight2d/show_lights.gd").new()
 var _snap := true
 
 
@@ -1798,6 +1799,9 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 				# As duas palmas no peito e no ombro de quem ainda quer bater.
 				var won: Dictionary = _figs[brain._winner]
 				var base_n: Vector3 = (won.root as Node3D).transform * ((won.body as Human3D)._world[Body3D.B_CHEST] as Transform3D).origin
+				# O árbitro chega girado. O alvo dos dois braços precisa
+				# passar do eixo da luta para o eixo local dos ombros.
+				base_n = (f.root as Node3D).transform.affine_inverse() * base_n
 				var from := (hip - base_n) * Vector3(1, 0, 1)
 				if from.length() > 0.2 * Uh:
 					from = from.normalized()
@@ -1916,6 +1920,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 				open = 0.12 if sd == "fa" else 0.32
 		if held_open >= 0.0:
 			open = held_open
+		if walk.has("fist"):
+			open = lerpf(open, 0.03, float(walk.fist))
 		if r.pose.has("chest_tap"):
 			open = lerpf(open, 0.0, Vector2(r.pose.chest_tap).x)
 		if r.outfit == "ring":
@@ -2162,6 +2168,9 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	var hfr := _frame(nape,r.dir)
 	var hu: Vector3 = hfr[1]
 	var turn := clampf(phi * 0.13,-0.13,0.13) * (1.0 - held)
+	if is_ref and _ref_on and fronted <= 0.0 and _ref_loose > 0.0:
+		var local := (f.root as Node3D).basis.inverse() * _ref_steps.sight
+		turn += clampf(atan2(-r.dir * local.z, r.dir * local.x), -0.59, 0.59) * smoothstep(0.0, 1.0, _ref_loose)
 	if motion != null:
 		turn += motion.turn_head
 	if resting:
@@ -2233,7 +2242,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		opening *= lerpf(.37+.11*habit,1.,smoothstep(.14,.82,need))
 		blink *= 1. - .42*(1. - smoothstep(.12,.68,blink))
 	if not walk.is_empty():
-		opening *= 0.35
+		opening = maxf(opening * 0.35, float(walk.get("exhale", 0.0)))
 		grit = 0.0
 		strain *= 0.4
 		resolve = 0.16
@@ -2637,15 +2646,17 @@ func _walk_pose(fig: Dictionary, gait: Dictionary, lt: float, entry: String) -> 
 		if not gait.has("role"):
 			var coach := Walkout._gesture(lt, 4.76, 5.30, 5.71, 6.32)
 			glance = lerpf(glance, .67, coach)
-			if entry not in ["oracao","bandeira","capuz","concentrado"]:
-				var lens := atan2(.18 - (lt - 8.45) * .21, .84)
-				glance = lerpf(glance, -lens, smoothstep(8.42, 9.23, lt))
+			if entry in ["escuta", "festa", "saudacao"]:
+				glance = lerpf(glance, -0.48, Walkout._gesture(lt, 0.58, 1.22, 2.43, 3.19))
+			r.pose.head += 7.0 * Walkout._gesture(lt, 5.48, 5.71, 5.78, 6.09) if not AppSettings.reduce_motion else 0.0
 		if AppSettings.reduce_motion:
 			glance = 0.0
 		pair = {"walk": Gait.solve(r, u, String(gait.get("role", entry)), _pace(team) * Walkout.stride_time(lt), 0.0, z, still, glance, lt), "acts": acts}
-		if not gait.has("role") and entry not in ["oracao", "bandeira", "capuz", "concentrado"]:
-			# Uma vez no caminho ele fala com a arquibancada, do jeito dele.
-			RingEntry._arms(pair.walk, r, entry, Walkout._gesture(lt, 3.1, 3.8, 5.0, 5.8) * (0.0 if AppSettings.reduce_motion else 1.0), lt, r.boxing)
+		if not gait.has("role"):
+			Gait.perform(pair.walk, r, entry, lt, u, gait.sty)
+			if entry == "oracao":
+				acts.na = 1.0
+				acts.fa = 1.0
 	fig.root.position = Vector3(x, _aisle.ground, 0)
 	var own := entry == "bandeira"
 	var has_flag: bool = (own or (gait.get("role","") == "aide" and team.pole)) and team.f.nation != ""
@@ -2831,6 +2842,7 @@ func _ref_watch(loose: bool) -> void:
 	if _ref_loose <= 0.001:
 		f.root.transform = Transform3D.IDENTITY
 		_ref_aim = Vector3.ZERO
+		_ref_steps.sight = Vector3.ZERO
 		return
 	var at: Vector3 = f.ground
 	# A posição vem do palco: no primeiro quadro os atletas ainda não foram montados.
@@ -2840,20 +2852,34 @@ func _ref_watch(loose: bool) -> void:
 	var target := mid
 	target.x = lerpf(mid.x,brain._ref_alert.y,brain._ref_alert.x*.84)
 	var intro := brain._intro_p()
-	if intro >= 0.56 and intro < 0.86:
-		# Instruções: fala com o azul e depois com o vermelho, virando o corpo de um para o outro.
-		target.x = lerpf(mid.x, float(brain.rigs[1 if intro < 0.70 else 0].px), 0.8)
+	if intro >= 0.54 and intro < 0.86:
+		# A cabeça aponta para cada canto antes da ênfase de cada instrução.
+		var switch := smoothstep(0.677, 0.711, intro)
+		var look := lerpf(float(brain.rigs[1].px), float(brain.rigs[0].px), switch)
+		var listen := smoothstep(0.54, 0.57, intro) * (1.0 - smoothstep(0.81, 0.86, intro))
+		target.x = lerpf(mid.x, look, listen)
 	var to := target - (at + slide)
 	if brain._ended and brain.replay.is_empty():
-		# Na parada ele fica onde o palco o pôs e dá o sinal de frente para quem bateu e para a mesa.
-		slide = Vector3.ZERO
-		var foe := Vector3(signf(float(brain.rigs[brain._winner].px) - at.x) if brain._winner in [0, 1] else 0.0, 0.0, 0.0)
+		# Chega de frente para a dupla e vira para a mesa só depois de
+		# separar. O apoio não salta para o eixo lateral no primeiro quadro.
+		var approach := smoothstep(0.0, 0.55, brain._end_t - brain._ref_leaves())
+		slide *= 1.0 - approach
+		if brain._ref_rushes() and not brain.boxing and _ref_foot > 0.0:
+			slide = _ref_steps.arrive(at + slide, FightStage2D.REF_SPRINT, _dt) - at
+		var foe := mid
+		if brain._winner in [0, 1]:
+			foe.x = brain.rigs[brain._winner].px
 		var lens := (_cam.global_position - at) * Vector3(1, 0, 1)
-		to = foe * 0.45 + (lens.normalized() if lens.length() > 0.5 else Vector3.BACK)
-	if to.length() < 0.5:
+		var table := lens.normalized() if lens.length() > 0.5 else Vector3.BACK
+		var near := mid.lerp(foe, approach) - (at + slide)
+		var face_table := smoothstep(-0.27, 0.26, brain._cross_t)
+		to = near.normalized().lerp(table + near.normalized() * 0.32, face_table)
+	if to.length() < 0.01:
 		to = Vector3(float(f.rig.dir), 0.0, 0.0)
 	to = to.normalized()
-	_ref_aim = to if _snap or _ref_aim == Vector3.ZERO else _ref_aim.lerp(to, 1.0 - exp(-3.2 * _dt)).normalized()
+	var first := _snap or _ref_aim == Vector3.ZERO
+	_ref_steps.sight = to if first else RefSteps.follow(_ref_steps.sight, to, _dt, 15.0, 5.8)
+	_ref_aim = to if first else RefSteps.follow(_ref_aim, to, _dt, 4.6, 3.8)
 	var dir := float(f.rig.dir)
 	var turn := atan2(-dir * _ref_aim.z, dir * _ref_aim.x) * k
 	var spin := Basis(Vector3.UP, turn)
@@ -2900,6 +2926,10 @@ func _present(i: int) -> Dictionary:
 		out = Cena3D.step(warm, way, k / 0.16, u)
 		# De olho no outro desde o primeiro passo.
 		out.look = Cena3D._turn(out.look, Vector3(r.dir, -0.04, 0), 0.75 * smoothstep(0.1, 0.5, k))
+		# Ao firmar a base, o último apoio da marcha cede à pose da
+		# encarada, inclusive a diferença de altura entre os dois rigs.
+		if p > .654:
+			out = Cena3D.step(out, Cena3D.from_rig(r, 0.0), (p - .654) / .046, u)
 	return {"walk": out, "acts": {"na": 0.0, "fa": 0.0}}
 
 
@@ -2924,7 +2954,7 @@ func _stage_cast() -> void:
 	if not _ref_fig.is_empty():
 		_ref_fig.root.visible = not walk and not brain._loc_on() and not corner
 		if _ref_fig.root.visible:
-			# O árbitro circula a uns dois metros e meio da dupla e fecha a distância no chão e na parada.
+			# O árbitro circula a uns dois metros da dupla e fecha a distância no chão e na parada.
 			var back := 1.25
 			var down := bool(_figs[0].rig.ko) or bool(_figs[1].rig.ko)
 			var loose := false
@@ -2936,6 +2966,10 @@ func _stage_cast() -> void:
 					var press := brain._ref_alert.x
 					var center := .5*(float(brain.rigs[0].px)+float(brain.rigs[1].px))
 					var cross := 1.-smoothstep(1.2,4.,absf(brain.ref.px-center))
+					if not brain.boxing and back > 9.0:
+						# A dois metros da troca ele vê a abertura e ainda
+						# alcança os ombros ao interromper uma sequência.
+						back = 9.3
 					back -= press*(1.92 if back<8. else 3.2)*(1.-.42*cross)
 			var yields := live and brain._ended and brain.aid.on
 			if yields:
@@ -2959,17 +2993,26 @@ func _stage_cast() -> void:
 				loose = true
 			if _mat_was.y < 0.0 and back > 4.0:
 				back = minf(back, brain.bounds - 1.6 + _mat_was.y)
-			_ref_back = back if _snap or _ref_back <= 0.0 else move_toward(_ref_back, back, _dt * (4.6 if loose else 9.0))
+			var rush := brain._ref_rushes() and not brain.boxing and not yields
+			var pace := 4.6 if loose else 9.0
+			if rush:
+				# A arrancada em profundidade responde ao mesmo sinal que
+				# a lateral, com aceleração e frenagem nos últimos apoios.
+				var opened := brain._end_t - brain._ref_leaves()
+				pace = FightStage2D.REF_SPRINT * smoothstep(0.0, 0.15, opened)
+				pace = minf(pace, sqrt(2.0 * 68.0 * absf(_ref_back - back)))
+			_ref_back = back if _snap or _ref_back <= 0.0 else move_toward(_ref_back, back, _dt * pace)
 			var apart := 1.0 if (brain.ref_hands_apart() or brain._intro_p() >= 0.44) and check < 0 and not down else 0.0
 			_ref_apart = apart if _snap else move_toward(_ref_apart, apart, _dt * 4.0)
 			# Na parada, no anúncio e na revista quem manda nos pés é o palco.
 			_ref_cross = brain.ref_cross() if live else Vector2.ZERO
-			var stepping := check < 0 and (not down and (not brain._ended or brain.in_replay()) or _ref_cross.x > 0.0 or yields)
+			var running := rush and brain._cross_t < FightStage2D.CROSS_END - 0.14
+			var stepping := check < 0 and (not down and (not brain._ended or brain.in_replay()) or _ref_cross.x > 0.0 or yields or running)
 			_ref_foot = (1.0 if stepping else 0.0) if _snap else move_toward(_ref_foot, 1.0 if stepping else 0.0, _dt * 5.0)
 			if _snap or _ref_foot <= 0.0:
 				_ref_steps.reset()
 			_ref_on = true
-			_ref_turned = loose or _ref_cross.x > 0.0
+			_ref_turned = loose or _ref_cross.x > 0.0 or running
 			_pose_fighter(_ref_fig, -_ref_back)
 			_ref_on = false
 	if walk:
@@ -3080,7 +3123,7 @@ func _stage_cast() -> void:
 		if check == active and not _ref_fig.is_empty():
 			_scene = "revista"
 			_subjects.append(_ref_fig)
-	elif intro >= 0.54 and not _ref_fig.is_empty():
+	elif intro >= FightStage2D.MEET_FROM and not _ref_fig.is_empty():
 		_scene = "instrucoes"
 		_subjects = [_figs[0], _ref_fig, _figs[1]]
 	if brain._ann >= 3.33 and brain._ann < 6.3 and brain._winner in [0,1] and brain._ended:
@@ -3334,6 +3377,7 @@ var _shot_left := 6.0
 var _shot_n := 0
 var _last_kd := false
 var _shot_age := 0.0
+var _stare_cut := false
 var _last_ground := false
 ## Há quanto tempo a dupla parou na lona, e quanto a câmera de lado espera antes de dar lugar à de cima.
 var _down_for := 0.0
@@ -3908,6 +3952,49 @@ func archive_camera(index: int) -> void:
 		_aim(0.)
 
 
+## Distância mínima até o ponto filmado, levando em conta o raio do
+## rosto ou da luva, a profundidade e a reserva para as bordas da tela.
+static func _safe_distance(point: Vector3, radius: float, axis: Vector3, right: Vector3, tv: float, aspect: float) -> float:
+	var height := absf(point.dot(axis.cross(right))) + radius
+	var width := (absf(point.dot(right)) + radius) / aspect
+	return point.dot(axis) + maxf(height, width) / (tv * .89)
+
+
+## A primeira câmera recebe os dois dos cantos. Quando as passadas
+## terminam, uma tele baixa fica na linha dos olhares. O toque de luvas
+## e a separação voltam para o plano de três. Nunca inverter o eixo.
+func _instructions(delta: float, cut: bool, aspect: float) -> void:
+	var p := brain._intro_p()
+	var still := AppSettings.reduce_motion
+	var t := 0.0 if still else smoothstep(.635, .813, p)
+	var approaching := 1.0 - smoothstep(.44, .655, p)
+	var a: Vector3 = _figs[0].frame_head
+	var b: Vector3 = _figs[1].frame_head
+	var h := maxf(float(_figs[0].rig.height_k), float(_figs[1].rig.height_k))
+	var yaw := lerpf(-.11, .09, t) if _stare_cut else (.0 if still else .145 * approaching)
+	var pitch := -.049 if _stare_cut else (.04 if still else lerpf(.03, .185, approaching))
+	var forward := Vector3(sin(yaw)*cos(pitch), sin(pitch), cos(yaw)*cos(pitch))
+	var right := Vector3(cos(yaw), 0, -sin(yaw))
+	var framing := 9.45 + 1.4 * approaching
+	var aim := (a + b) * .5
+	if _stare_cut:
+		framing = lerpf(4.26, 3.58, t)
+		aim.y = maxf(a.y, b.y) - framing * h * .144
+	else:
+		aim.y = lerpf(maxf(a.y,b.y) * .65, 4.18 * h, approaching)
+	_cam.fov = 18.0 if _stare_cut else 29.0
+	var tv := tan(deg_to_rad(_cam.fov * .5))
+	var dist := framing * h / (2.0 * tv)
+	# A margem de aproximação absorve a volta para a base no fim do gesto.
+	for face: Vector3 in [a,b]:
+		dist = maxf(dist, _safe_distance(face - aim, (.78 if _stare_cut else 1.26) * h, forward, right, tv, aspect))
+	var k := 1.0 if cut else 1.0 - exp(-delta * 8.2)
+	var target := _above_crowd(aim + forward * dist)
+	_cam_pos = _cam_pos.lerp(target, k)
+	_cam_look = _cam_look.lerp(aim, k)
+	_live_distance = 0.0
+
+
 func _direct(delta: float) -> void:
 	var cut := _snap or _scene != _last_scene
 	if _scene == "luta" and _last_scene != "luta" and not brain._ended and not brain.in_replay():
@@ -3922,6 +4009,7 @@ func _direct(delta: float) -> void:
 		var flag: WalkoutFlag = _flags.get(_walk_last)
 		var own_flag := flag != null and flag.visible and String(brain._wk.cast[_walk_last].ent) == "bandeira"
 		var plan := _aisle.shot(brain._wk.local_t(), 0.45 - float((star.joints.head as Vector2).y), _vp.size.x / maxf(1.0, _vp.size.y), own_flag)
+		_shot_age = 0.0 if cut or plan[3] else _shot_age + delta
 		var ease := 1.0 if cut or plan[3] else 1.0 - exp(-14.0 * delta)
 		_cam_pos = _cam_pos.lerp(plan[0], ease)
 		_cam_look = _cam_look.lerp(plan[1], ease)
@@ -3931,6 +4019,7 @@ func _direct(delta: float) -> void:
 	if _scene == "chegada":
 		var hero: Dictionary = _subjects[0]
 		var view_plan := _entry.shot(brain._wk.arrive_t(), _walk_last, 0.45 - float((hero.joints.head as Vector2).y), _vp.size.x / maxf(1.0, _vp.size.y))
+		_shot_age = 0.0 if cut or view_plan[3] else _shot_age + delta
 		var glide := 1.0 if cut or view_plan[3] else 1.0 - exp(-9.0 * delta)
 		_cam_pos = _cam_pos.lerp(view_plan[0], glide)
 		_cam_look = _cam_look.lerp(view_plan[1], glide)
@@ -4013,7 +4102,14 @@ func _direct(delta: float) -> void:
 		cut = true
 		if want != "grua":
 			_opening = 0.0
+	var stare := _scene == "instrucoes" and not AppSettings.reduce_motion and brain._intro_p() >= .635 and brain._intro_p() < .813
+	if _stare_cut != stare:
+		cut = true
+		_stare_cut = stare
 	_shot_age = 0.0 if cut else _shot_age + delta
+	if _scene == "instrucoes":
+		_instructions(delta, cut, maxf(.36, float(_vp.size.x) / maxf(1.0, _vp.size.y)))
+		return
 	if rep and _archive_camera == 0 and _scene == "luta":
 		var shape := maxf(0.5, float(_vp.size.x) / maxf(1.0, float(_vp.size.y)))
 		var official: Variant = _ref_fig.ground if not _ref_fig.is_empty() and _ref_fig.root.visible and _ref_fig.has("ground") else null
@@ -4073,9 +4169,12 @@ func _direct(delta: float) -> void:
 		elif _scene == "vitoria":
 			# Filmar do lado do campeão evita que o ombro do adversário
 			# esconda a entrega do cinturão e deixa a luva no quadro.
-			yaw = -r.dir * (0.34 - 0.19*movement)
-			# Guardar tanto a luva quanto a placa do cinturão acima do resultado.
-			framed_height = (8.86-0.31*movement if brain._ann_belt else 8.16-0.94*movement) * r.height_k
+			# Já na fila o nó pai gira o atleta de frente. Seguir a cabeça
+			# local aqui deixaria o olhar do lado errado da lente.
+			hp = star.root.transform * Vector3(star.frame_head)
+			var release := 0.0 if AppSettings.reduce_motion else smoothstep(4.17, 5.95, brain._ann)
+			yaw = r.dir * lerpf(-.27, .13, release)
+			framed_height = (8.62 - .69*release if brain._ann_belt else 7.72 - 2.18*release) * r.height_k
 		elif _scene == "festa":
 			# Da beira da grade, na frente dele: corpo inteiro na corrida, fechando quando ele para.
 			yaw = r.dir * (1.12 - 0.16 * movement)
@@ -4098,6 +4197,10 @@ func _direct(delta: float) -> void:
 		if _scene == "vitoria" and brain._ann_belt:
 			headroom = 0.152
 		c = hp + Vector3(0.12*r.dir,-framed_height*headroom,0.0)
+		if _scene == "vitoria":
+			var inner := Vector3(cos(yaw), 0, -sin(yaw)) * r.dir
+			c += inner * (1.0 - smoothstep(4.3, 5.1, brain._ann)) * .42
+			pitch = -.065
 		if corner_intro:
 			# Espaço no sentido do olhar, reservado em coordenadas
 			# da tela. A coluna do canto não corta a orelha de perfil.
@@ -4120,11 +4223,11 @@ func _direct(delta: float) -> void:
 		pitch = 0.0
 		framed_height = 4.7 * float(star.rig.height_k)
 		c = _v(star.joints.head, float(star.depth)) - Vector3.UP * framed_height * 0.235
-	elif _scene in ["revista", "instrucoes"]:
-		yaw = -0.24 * brain.ref.dir if _scene == "instrucoes" and not AppSettings.reduce_motion else 0.0
-		pitch = 0.024
-		framed_height = maxf(8.84 if _scene == "instrucoes" else 6.9, box.size.x * 1.2 / maxf(0.6,_vp.size.x/float(_vp.size.y)))
-		c.y = box.end.y - framed_height * (0.47 if _scene == "instrucoes" else 0.39)
+	elif _scene == "revista":
+		yaw = 0.0
+		pitch = .024
+		framed_height = maxf(6.9, box.size.x * 1.2 / maxf(.4, _vp.size.x/float(_vp.size.y)))
+		c.y = box.end.y - framed_height * .39
 	elif _scene == "leitura":
 		yaw = signf(brain._ann_c + 0.01) * 0.12
 		pitch = 0.015
@@ -4160,7 +4263,7 @@ func _direct(delta: float) -> void:
 	if _live_distance > 0.0:
 		var ratio := tan(deg_to_rad(_cam.fov * 0.5)) / tan(deg_to_rad(16.0))
 		_cam_pos = _cam_look.lerp(_cam_pos, ratio)
-	_cam.fov = 20.0 if corner_intro else 32.0
+	_cam.fov = 20.0 if corner_intro else (23.0 if _scene == "vitoria" else 32.0)
 	_live_distance = 0.0
 	var tv := tan(deg_to_rad(_cam.fov * 0.5))
 	var dirv := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
@@ -4181,6 +4284,12 @@ func _direct(delta: float) -> void:
 		dist = maxf(dist, edge.dot(dirv) + span * 1.06 / tv)
 	if framed_height > 0.0:
 		dist = framed_height / (2.0*tv)
+		if _scene == "vitoria":
+			var champ: Dictionary = _subjects[0]
+			for key: String in ["na_glove", "fa_glove"]:
+				var fist: Vector3 = champ.root.transform * Vector3(champ[key])
+				if fist.y > c.y:
+					dist = maxf(dist, _safe_distance(fist - c, .55 * float(champ.rig.height_k), dirv, right, tv, aspect))
 	elif _scene == "round":
 		dist *= 1.0 + 0.11 * (1.0-smoothstep(0.2,1.58,_shot_age))
 	elif brain._score_visible() and not brain.theater:
@@ -4221,6 +4330,7 @@ func _process(delta: float) -> void:
 	_bowl.tick(_t, brain.audience_cue(), 1.0 + 3.4 * smoothstep(34.0, 14.0, reach) if AppSettings.cinema else 1.0)
 	_turn_venue()
 	_stage_cast()
+	_show_lights.step(self, delta)
 	for board in _screens:
 		board.update_feed(brain.bug, _scene == "luta" and not brain._ended, brain.in_replay())
 	_aim(delta)
