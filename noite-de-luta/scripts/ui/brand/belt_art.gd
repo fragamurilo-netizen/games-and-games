@@ -7,25 +7,47 @@ extends Control
 
 var look: Dictionary = {}
 var vacant := false
+## "duro" ou "boxe0" a "boxe3" (ver BeltDesigns.of).
+var kind := ""
+## Só a placa do meio, sem o couro.
+var only_plate := false
+var _photo: Texture2D
 
 
-static func make(p_look: Dictionary, width: float = 150.0, p_vacant: bool = false) -> BeltArt:
+static func make(p_look: Dictionary, width: float = 150.0, p_vacant: bool = false, p_kind := "") -> BeltArt:
 	var b := BeltArt.new()
 	b.look = p_look
 	b.vacant = p_vacant
+	b.kind = p_kind
 	b.custom_minimum_size = Vector2(width, width * 0.36)
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return b
+
+
+static func plate(p_look: Dictionary, width: float, p_kind := "") -> BeltArt:
+	var b := make(p_look, width, false, p_kind)
+	b.only_plate = true
+	b.custom_minimum_size = Vector2(width, width * .9)
 	return b
 
 
 func _draw() -> void:
 	if look.is_empty():
 		return
-	draw_belt(self, Rect2(Vector2.ZERO, size), look, vacant)
+	if only_plate and BeltStudio.available():
+		var w := minf(size.x, size.y / .9)
+		var photo := BeltStudio.photo(look, {"shot": "placa", "px": roundi(w * dense(self)), "kind": kind, "vacant": vacant})
+		if photo == null:
+			BeltStudio.wait(self)
+		else:
+			_photo = photo
+			draw_texture_rect(photo, Rect2((size - Vector2(w, w * .9)) * .5, Vector2(w, w * .9)), false)
+		return
+	draw_belt(self, Rect2(Vector2.ZERO, size), look, vacant, kind)
 
 
 ## O cinturão dentro de `r` (a largura manda; a altura usa 0,36 da largura).
-static func draw_belt(ci: CanvasItem, r: Rect2, lk: Dictionary, vacant: bool = false) -> void:
+static func draw_belt(ci: CanvasItem, r: Rect2, lk: Dictionary, vacant: bool = false, kind := "") -> void:
 	var bt: Dictionary = lk.get("belt", {})
 	var strap: Color = bt.get("strap", Color("#141416"))
 	var metal: Color = bt.get("metal", Color("#D4B15A"))
@@ -38,6 +60,17 @@ static func draw_belt(ci: CanvasItem, r: Rect2, lk: Dictionary, vacant: bool = f
 	var h := w * 0.36
 	var c := r.get_center()
 	var sh := h * 0.42
+	var want := {"px": roundi(w * dense(ci)), "vacant": vacant, "kind": kind}
+	var photo := BeltStudio.photo(lk, want)
+	if photo != null:
+		if ci is BeltArt:
+			ci._photo = photo
+		ci.draw_texture_rect(photo, Rect2(c - Vector2(w, h) * 0.5, Vector2(w, h)), false)
+		return
+	if BeltStudio.coming(lk, want):
+		_rest(ci, c, w, strap)
+		BeltStudio.wait(ci)
+		return
 	# Couro: faixa com as pontas arredondadas pelo lado, a costura e um brilho em cima.
 	var sr := Rect2(c.x - w * 0.5, c.y - sh * 0.5, w, sh)
 	ci.draw_rect(Rect2(sr.position + Vector2(0, sh * 0.12), sr.size), Color(0, 0, 0, 0.25))
@@ -102,6 +135,27 @@ static func draw_belt(ci: CanvasItem, r: Rect2, lk: Dictionary, vacant: bool = f
 	for i in 8:
 		var center := ChampBelt._along(inner, (float(i) + 0.5) / 8.0)
 		ChampBelt.jewel(ci, center.lerp(c, 0.08), pr2 * 0.058, gem, metal)
+
+
+## O vulto do couro enquanto a foto não sai: a correia que afina nas pontas e a folha da placa.
+static func _rest(ci: CanvasItem, c: Vector2, w: float, strap: Color) -> void:
+	var up := PackedVector2Array()
+	for i in 41:
+		var t := float(i) / 40.0 * 2.0 - 1.0
+		var lobe := maxf(0.0, 1.0 - pow(t / .32, 2.0))
+		up.append(Vector2(t * .47, -lerpf(.062, .165, sqrt(lobe))) * w)
+	var shape := PackedVector2Array()
+	for p: Vector2 in up:
+		shape.append(c + p)
+	for i in up.size():
+		var p := up[up.size() - 1 - i]
+		shape.append(c + Vector2(p.x, -p.y))
+	ci.draw_colored_polygon(shape, Color(strap.lightened(.08), .55))
+
+
+## Quantos pontos da tela valem uma unidade de desenho.
+static func dense(ci: CanvasItem) -> float:
+	return maxf(1.0, ci.get_global_transform_with_canvas().get_scale().x * (ci.get_viewport().get_screen_transform().get_scale().x if ci.is_inside_tree() else 1.0))
 
 
 static func _shift(pts: PackedVector2Array, d: Vector2) -> PackedVector2Array:
