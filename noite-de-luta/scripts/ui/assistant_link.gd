@@ -22,5 +22,4 @@ static func make(w: GameWorld) -> Control:
 	names.add_child(UIKit.fit_font(UIKit.label(I18n.t("Assistente · %s") % s.name, "H3"), 19))
 	names.add_child(UIKit.label(detail, "Small"))
 	h.add_child(names)
-	h.add_child(UIKit.icon_rect("forward", 20, UIColors.DIM))
 	return UIKit.menu_group([UIKit.tap_row(h, func(): UIManager.push("assistant"))])

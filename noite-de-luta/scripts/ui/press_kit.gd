@@ -98,9 +98,6 @@ static func option(o: Dictionary, cb: Callable) -> PanelContainer:
 		var note := I18n.t("Combina com o atleta. A moral sobe.") if fit > 0 else I18n.t("Foge do perfil. A moral cai.")
 		v.add_child(UIKit.colored(note, UIColors.GREEN if fit > 0 else UIColors.ORANGE, "Small", true))
 	h.add_child(v)
-	var arrow := UIKit.icon_rect("forward", 24, UIColors.DIM)
-	arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(arrow)
 	var row := UIKit.tap_row(h, cb)
 	# Cartão com contorno fino: parece botão, não texto solto.
 	var sb := StyleBoxFlat.new()

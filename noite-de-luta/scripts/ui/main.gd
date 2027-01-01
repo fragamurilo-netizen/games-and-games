@@ -18,7 +18,7 @@ var _safe := Rect2()
 var _keyboard_up := false
 var _shadow: TextureRect
 var _fade: TextureRect
-var _night: TextureRect
+var _night: ColorRect
 ## Faixas pretas nas bordas que o sistema reserva (recorte da câmera, barras), coladas na barra
 ## de cima e na navegação, que são pretas nos menus desde a 1.67.
 var _insets: Control
@@ -103,31 +103,11 @@ func _ready() -> void:
 	BootClock.after_first_frame(self)
 
 
-## A noite atrás das telas: o clarão do refletor no alto e um resto de vermelho e de azul nos
-## cantos (os dois corners). Uma imagem pequena esticada, um quadrilátero só.
+## O fundo das telas escuras: preto de vinil, liso. 4.63: o clarão do refletor e os dois brilhos de canto saíram.
 func _add_night() -> void:
-	var w := 48
-	var h := 96
-	var img := Image.create(w, h, false, Image.FORMAT_RGB8)
-	var bg := UIColors.D_BG
-	for y in h:
-		for x in w:
-			var u := float(x) / float(w - 1)
-			var v := float(y) / float(h - 1)
-			var top := maxf(0.0, 1.0 - Vector2((u - 0.5) * 1.5, v * 2.4).length())
-			var red := maxf(0.0, 1.0 - Vector2(u * 1.7, v * 3.4).length())
-			var blue := maxf(0.0, 1.0 - Vector2((1.0 - u) * 1.7, v * 3.4).length())
-			var c := bg
-			c = c.lerp(Color("#2A2724"), top * top * 0.5)
-			c = c.lerp(UIColors.CORNER_RED, red * red * 0.1)
-			c = c.lerp(UIColors.CORNER_BLUE, blue * blue * 0.1)
-			img.set_pixel(x, y, c)
-	var r := TextureRect.new()
+	var r := ColorRect.new()
 	r.name = "Night"
-	r.texture = ImageTexture.create_from_image(img)
-	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	r.stretch_mode = TextureRect.STRETCH_SCALE
-	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	r.color = UIColors.D_BG
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(r)

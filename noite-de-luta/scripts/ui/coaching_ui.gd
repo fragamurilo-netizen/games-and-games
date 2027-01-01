@@ -47,7 +47,6 @@ static func _person(head: Control, title: String, subtitle: String, right: Strin
 		end.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(end)
 	if cb.is_valid():
-		row.add_child(UIKit.icon_rect("forward", 18, UIColors.DIM))
 		return UIKit.tap_row(row, cb)
 	return row
 

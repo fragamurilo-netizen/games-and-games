@@ -53,7 +53,6 @@ static func _choice(icon: String, title: String, detail: String, cb: Callable, a
 	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(caption)
 	row.add_child(UIKit.label(detail, "Value"))
-	row.add_child(UIKit.icon_rect("forward", 20, UIColors.MUTED))
 	var panel := UIKit.tap_row(row, _next.bind(cb), "CardFlat")
 	panel.custom_minimum_size.y = 85
 	var tap := panel.find_child("Tap", true, false) as Button

@@ -141,10 +141,6 @@ static func agenda(w: GameWorld, items: Array, limit: int = 6) -> Control:
 		tv.add_child(xl)
 		h.add_child(tv)
 		var cb: Callable = it.get("cb", Callable())
-		if cb.is_valid():
-			var ic := UIKit.icon_rect("forward", 20, UIColors.DIM)
-			ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			h.add_child(ic)
 		var row := UIKit.tap_row(h, cb)
 		row.custom_minimum_size.y = UITokens.H_ROW - 8
 		rows.append(row)
@@ -562,9 +558,6 @@ static func world_row(w: GameWorld, cb: Callable) -> PanelContainer:
 	sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(sub)
 	h.add_child(v)
-	var go := UIKit.icon_rect("forward", 20, UIColors.DIM)
-	go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(go)
 	return UIKit.tap_row(h, cb, "Card")
 
 

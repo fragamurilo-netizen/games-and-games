@@ -110,7 +110,6 @@ static func decisions(w: GameWorld, refresh: Callable, limit: int, skip: Array =
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(label)
 	head.add_child(UIKit.colored(I18n.t("Caixa de entrada"), UIColors.ACCENT, "H3"))
-	head.add_child(UIKit.icon_rect("forward", 20, UIColors.ACCENT))
 	v.add_child(_link(head, func(): UIManager.push("inbox"), I18n.t("Caixa de entrada"), title))
 	for m: Dictionary in pending.slice(0, limit):
 		var offer := _offer(w, m, refresh) if m.act == "offer" else null

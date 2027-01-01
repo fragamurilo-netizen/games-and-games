@@ -64,7 +64,6 @@ static func list(w: GameWorld, c: VBoxContainer) -> void:
 		var tag := UIKit.colored(status, color, "Small")
 		tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(tag)
-		h.add_child(UIKit.icon_rect("forward", 19, UIColors.DIM))
 		rows.append([order, UIKit.tap_row(h, UIManager.push.bind("org", {"div":div}))])
 	c.add_child(UIKit.ink_card(func(card: VBoxContainer):
 		var stats := UIKit.hbox(4)

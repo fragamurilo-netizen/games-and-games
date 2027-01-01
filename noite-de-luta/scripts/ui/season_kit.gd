@@ -236,7 +236,6 @@ static func hub_card(w: GameWorld, intro: bool = false) -> Control:
 	el.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(el)
 	head.add_child(UIKit.label("Faltam %s" % Fmt.plural(weeks_left(w), "semana", "semanas"), "Caps"))
-	head.add_child(UIKit.icon_rect("forward", 18, UIColors.DIM))
 	card.add_child(head)
 	card.add_child(meter(w, false, intro))
 	for g: Dictionary in Season.items(w):
