@@ -14,6 +14,8 @@ extends Node
 ## Barramentos: SFX e Torcida seguem o volume de efeitos; Musica segue o volume da música. Um
 ## limitador no Master segura o pico quando muita coisa toca junta.
 
+## O estalo de pele fica para o golpe que entra cheio. Jab e golpe leve soam abafados, na luva.
+const SNAP_AT := 0.58
 const DIRS := ["res://assets/audio/luta/", "res://assets/audio/efeitos/"]
 const MUSIC_DIR := "res://assets/audio/musica/"
 ## Nomes antigos que agora tocam o som novo.
@@ -363,16 +365,16 @@ func play(sound: String, volume_db: float = 0.0, pitch_var: float = 0.0, beat: D
 				_surge = maxf(_surge, smoothstep(0.35, 0.97, _combination) * 0.43)
 				_sense_finish()
 			mat = sound == "gnp" or beat.get("pos", "") == "chao"
-			if beat.get("impact_kind", "clean" if q > 0.74 else "damped") == "clean":
+			if beat.get("impact_kind", "clean" if q > 0.74 else "damped") == "clean" and sound != "golpe_jab" and strike > SNAP_AT:
 				# Uma batida limpa tem uma frente curta de pele. A área
 				# maior de contato de canela e pé amplia o estalo.
 				detail = "contato_pele"
-				detail_db += -8.4 + 3.3 * q + 1.8 * strike + (1.9 if sound.begins_with("chute") else 0.0)
+				detail_db += -14.0 + 3.3 * q + 7.4 * smoothstep(SNAP_AT, 0.95, strike) + (1.9 if sound.begins_with("chute") else 0.0)
 				if sound in ["golpe_corpo", "joelhada"]:
 					detail_db -= 3.7
 			elif sound in ["golpe_jab", "golpe_forte", "golpe_corpo", "gnp"]:
 				detail = "contato_couro"
-				detail_db += -8.1 + 2.8 * recoil
+				detail_db += -9.6 + 2.8 * recoil + 1.5 * strike
 			else:
 				detail = "resvala"
 				detail_db += -3.6 - 4.4 * q

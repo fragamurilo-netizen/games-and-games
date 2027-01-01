@@ -46,6 +46,8 @@ jobs:
           bash tools/ci_run.sh grappling-real res://tools/grappling_real_probe.gd
           bash tools/ci_run.sh angulos-luta res://tools/angulos_luta_probe.gd
           bash tools/ci_run.sh passos-palco res://tools/passos_palco_probe.gd
+          bash tools/ci_run.sh dano-ritmo res://tools/dano_ritmo_probe.gd -- --n=300 --semente=8 --teto
+          bash tools/ci_run.sh abuso-jogo res://tools/abuso_jogo_probe.gd -- --n=16 --teto
           bash tools/ci_run.sh andar-frente res://tools/andar_probe.gd -- --modo=frente --s=10 --teto
           bash tools/ci_run.sh andar-tras res://tools/andar_probe.gd -- --modo=tras --s=10 --teto
           bash tools/ci_run.sh andar-cima res://tools/andar_probe.gd -- --modo=cima --s=10 --teto

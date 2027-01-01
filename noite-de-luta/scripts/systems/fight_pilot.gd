@@ -1589,6 +1589,14 @@ func _mat(e: FightEngine, i: int, a: String) -> void:
 		_note(I18n.t("Transição defendida"))
 
 
+## O golpe no corpo encerra o mergulho: o tronco volta e com ele acaba o que o adversário ganhava por pegar a cabeça baixa.
+func straighten() -> void:
+	if guard == "esquiva" and _step.path == Footwork.WEAVE:
+		guard = ""
+		_slip = 0.0
+		_step.path = Vector2.ZERO
+
+
 func feint_read(e: FightEngine) -> float:
 	return 0.39 * _rival.fakes * e._savvy(1 - side)
 
