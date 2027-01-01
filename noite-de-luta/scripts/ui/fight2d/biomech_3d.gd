@@ -223,12 +223,15 @@ class Foot extends RefCounted:
 	## O quanto o calcanhar sai da lona a mais neste quadro, de 0 a 1.
 	var peel := 0.0
 	var was := Vector3.ZERO
+	## Quanto a base aberta demais traz este pé para perto da bacia (`steady_3d.gd`).
+	var pull := Vector3.ZERO
 
 	func start(raw: Vector3, down: bool) -> void:
 		mode = HELD if down else FREE
 		at = raw
 		was = raw
 		off = Vector3.ZERO
+		pull = Vector3.ZERO
 		peel = 0.0
 
 	## A lona girou embaixo da dupla: o pé preso continua no mesmo ponto dela.

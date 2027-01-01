@@ -1437,14 +1437,18 @@ var _azimuth := 0.0
 var mat_turn := Vector2.ZERO
 var _mat_tape := Vector2.INF
 var mat_cuts := 0
+## O que a vista 3D sabe e o palco não: onde parou a cabeça de quem apagou, e se alguém ainda está se levantando da lona.
+var laid_head := Vector3.INF
+var laid_hip := Vector3.INF
+var mat_busy := false
 var _circle_v := Vector2.ZERO
 var _circle_goal := Vector2.ZERO
 var _circle_left := 0.0
 var _circle_n := 0
 var _circle_pivot := 0.5
 ## Rapidez do giro, do passeio lento à volta de quem foge da pressão, em rad/s, e o limite de saída para o lado, em U.
-const CIRCLE := Vector2(0.16, 0.60)
-const CIRCLE_SIDE := 3.6
+const CIRCLE := Vector2(0.14, 0.48)
+const CIRCLE_SIDE := 4.6
 var _yaw_s := 0.0
 var _yaw_c := 1.0
 var _arc_depth := 0.0
@@ -4770,6 +4774,8 @@ func _exit_side() -> float:
 	if _method == "KO" and _follow > 0 and lr.ko:
 		var j := lr.joints(0.0, 0.0, 1.0)
 		var line := (j["head"] as Vector2).x - (j["hip"] as Vector2).x
+		if laid_head.is_finite():
+			line = laid_head.x - laid_hip.x
 		if absf(line) > 0.7:
 			return -signf(line)
 	return signf(wr.px - lr.px + 0.001)
@@ -4781,6 +4787,8 @@ func _ref_stops(dt: float) -> Dictionary:
 	var stop := _stop_time()
 	var lj := lr.joints(0.0, 0.0, 1.0)
 	var chest := ((lj["neck"] as Vector2).x + (lj["hip"] as Vector2).x) * 0.5
+	if spatial_view and laid_head.is_finite():
+		chest = lerpf(laid_head.x, laid_hip.x, 0.55)
 	var toward := _exit_side()
 	var standing := _method == "TKO" and _ko_kind == 4
 	var run := clampf(absf(_ref_speed) / REF_SPRINT, 0.0, 1.0)
@@ -8387,7 +8395,7 @@ func _advance_circle(dt: float, standing: bool) -> void:
 	if not spatial_view or ring or boxing or _ended or _between or dt <= 0.0 or not _live_cam():
 		_circle_v = Vector2.ZERO
 		return
-	var open := standing and not AppSettings.reduce_motion and String(_act.get("type", "")) in ["", "move", "estudo", "pausa", "golpe", "finta"]
+	var open := standing and not mat_busy and not AppSettings.reduce_motion and String(_act.get("type", "")) in ["", "move", "estudo", "pausa", "golpe", "finta"]
 	var free := (1.0 - smoothstep(0.05, 0.75, _eng)) * (1.0 - smoothstep(0.15, 0.5, maxf(float(rock[0]), float(rock[1]))))
 	var wall := 1.0 if bool(st.cage) else smoothstep(0.50, 0.80, absf(float(st.get("space", 0.0))))
 	_circle_left -= dt * lerpf(0.25, 1.0, free)
@@ -8403,7 +8411,7 @@ func _advance_circle(dt: float, standing: bool) -> void:
 			way = -way
 		var size := _hash01(_circle_n, 233)
 		var legs := clampf(float(_duel.mobility[who]), 0.4, 1.05) * (1.0 - 0.45 * float(_strain[who]))
-		_circle_goal = Vector2(0.0 if still else way * lerpf(CIRCLE.x, CIRCLE.y, size) * legs * (rigs[who] as Rig2D).style_motion.gait.w, lerpf(-1.1, 1.1, _hash01(_circle_n, 239)))
+		_circle_goal = Vector2(0.0 if still else way * lerpf(CIRCLE.x, CIRCLE.y, size) * legs * (rigs[who] as Rig2D).style_motion.gait.w, lerpf(-0.9, 0.9, _hash01(_circle_n, 239)))
 		_circle_pivot = float((rigs[1 - who] as Rig2D).px)
 		_circle_left = lerpf(1.2, 3.4, _hash01(_circle_n, 241))
 	var goal := _circle_goal * free * (1.0 - 0.9 * wall) if open else Vector2.ZERO
@@ -8415,6 +8423,9 @@ func _advance_circle(dt: float, standing: bool) -> void:
 		goal.y += clampf(-mat_turn.y * 1.2, -1.6, 1.6) * wall
 	if absf(mat_turn.y) > CIRCLE_SIDE * 0.6 and signf(goal.y) == signf(mat_turn.y):
 		goal.y = -goal.y
+	if mat_busy or String(_act.get("type", "")) in ["levanta", "kd"]:
+		# Alguém na lona ou se levantando dela: o chão não gira embaixo de quem está deitado nele.
+		goal = Vector2.ZERO
 	_circle_v = _circle_v.lerp(goal, 1.0 - exp(-(3.4 if open else 9.0) * dt))
 	if _circle_v.length_squared() < 0.000004:
 		return
@@ -9871,6 +9882,10 @@ func _celebrate(s: Dictionary) -> Array:
 	if pounce:
 		# Debruçado sobre a cabeça de quem caiu, de frente para ela (o martelo desce no rosto).
 		var hx := float(((rigs[l] as Rig2D).joints(0.0, 0.0, 1.0)["head"] as Vector2).x)
+		if spatial_view and laid_head.is_finite():
+			# Na vista 3D o corpo cai sozinho: a cabeça está onde a queda a deixou, e não onde o desenho a poria.
+			hx = laid_head.x
+			(poses[w] as Dictionary)["zz"] = laid_head.z
 		var hs := signf((rigs[w] as Rig2D).px - hx + 0.001)
 		pxs[w] = hx + hs * 2.2
 		dirs[w] = -hs

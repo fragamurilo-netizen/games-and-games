@@ -494,11 +494,14 @@ jobs:
         env:
           CI_TIMEOUT: "1500"
         run: bash tools/ci_run.sh biomecanica res://tools/biomecanica_probe.gd -- --secs=55 --lutas=jiu_jitsu:kickboxing:54,judo:karate:48,jiu_jitsu:kickboxing:59,boxe:muay_thai:11,judo:boxe:32:M66:M120,wrestling:boxe:29
-      - name: Posturas do chão e nocaute disputado
+      - name: Posturas do chão, nocaute e andada no octógono
         run: |
           bash tools/ci_run.sh posturas res://tools/posturas_probe.gd
           bash tools/ci_run.sh posicoes-chao res://tools/posicoes_chao_probe.gd
           bash tools/ci_run.sh nocaute-disputado res://tools/nocaute_disputado_probe.gd
+          bash tools/ci_run.sh nocaute-queda res://tools/nocaute_queda_probe.gd -- --sementes=6
+          bash tools/ci_run.sh nocaute-corpo res://tools/nocaute_queda_probe.gd -- --estilos=corpo,perna --sementes=5
+          bash tools/ci_run.sh roda-octogono res://tools/roda_octogono_probe.gd -- --secs=60
       - name: Custo de cada quadro (só relatório)
         run: |
           bash tools/ci_run.sh custo-luta res://tools/luta_custo_probe.gd || true

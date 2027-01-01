@@ -2926,6 +2926,13 @@ func _stage_cast() -> void:
 				# O médico assume quem caiu: o árbitro dá dois passos para trás e deixa o lugar livre.
 				back = 4.8
 				loose = true
+			elif live and brain._ended and down:
+				# Atrás dos corpos, e não em pé em cima deles: quem apagou caiu onde caiu, e quem venceu pode estar por cima.
+				for f: Dictionary in _figs:
+					var laid: PackedVector3Array = f.get("shown", PackedVector3Array())
+					if laid.size() == LooseBody.COUNT and (bool(f.rig.ko) or brain.on_top_of_out()):
+						for n: int in [LooseBody.HEAD, LooseBody.NECK, LooseBody.HIP, LooseBody.KN, LooseBody.KN + 1]:
+							back = clampf(-laid[n].z + 1.15, back, 4.4)
 			if check >= 0:
 				back = 0.15
 				loose = false
@@ -3181,6 +3188,22 @@ func _steady_bodies(corner: bool) -> void:
 				Steady.settle(f, _dt, _tick, true, held)
 		else:
 			Steady.settle(f, _dt, _tick, cut, held)
+		var spots: PackedVector3Array = Steady.points(f)
+		if spots.size() == LooseBody.COUNT:
+			# A mancha de contato fica embaixo do pé que foi para a tela, e não do pé que a pose pedia.
+			var back := (f.root as Node3D).transform.affine_inverse()
+			for s in 2:
+				var mark: Sprite3D = f[("n" if f.rig.dir * (1.0 if s == 0 else -1.0) > 0.0 else "f") + "l_contact"]
+				var under := back * spots[LooseBody.AN + s].lerp(spots[LooseBody.TO + s], 0.5)
+				mark.position = Vector3(under.x, mark.position.y, under.z)
+	if not brain.in_replay():
+		brain.mat_busy = _rising[0] != null or _rising[1] != null or _loose[0] != null or _loose[1] != null
+		brain.laid_head = Vector3.INF
+		if brain._ended and brain._winner in [0, 1] and _loose[1 - brain._winner] != null:
+			var out: PackedVector3Array = Steady.points(_figs[1 - brain._winner])
+			if out.size() == LooseBody.COUNT:
+				brain.laid_head = out[LooseBody.HEAD]
+				brain.laid_hip = out[LooseBody.HIP]
 
 
 var _steady_stamp: Array = []

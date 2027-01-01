@@ -18,6 +18,15 @@ var count := 16
 var cam_yaw := 0.0
 
 
+var slack: Array = [] ## quedas de cabeça fora da faixa comum
+var heads := 0
+
+
+## Nos 153 nocautes do estudo (docs/COMBATE_REALISTA.md), 87,6% caíram em queda livre. A faixa comum vale para pelo menos
+## essa parte das quedas; o resto pode demorar mais, mas nenhuma passa dos limites de `_judge`.
+const COMMON := 0.876
+
+
 func _ok(cond: bool, text: String) -> void:
 	if not cond:
 		print("FALHA ", text)
@@ -53,9 +62,13 @@ func _initialize() -> void:
 		for k in seeds:
 			var got: Dictionary = await _case(style, first + k)
 			all.append(got)
-			print("%-7s s%d | cai 0,1 s %.2f | joelho %.2f bacia %.2f cabeça %.2f ombro %.2f | vbacia %.1f vcabeça %.1f | pé andou %.2f | braço no ar %.2f s | deitado %s tronco %.0f° | joelhos %.0f/%.0f° | afasta %.2f | parou %.2f | perna do rival a %.2f" % [
-				style, first + k, got.sink, got.knee, got.hip, got.head, got.sh, got.v_hip, got.v_head, got.step, got.fence, got.face, got.trunk, got.kn0, got.kn1, got.spread, got.still, got.inside])
+			print("%-7s s%d | cai 0,1 s %.2f bacia %.2f | joelho %.2f bacia %.2f cabeça %.2f ombro %.2f | vbacia %.1f vcabeça %.1f | passo %.2f pé andou %.2f | perna no ar %.2f | braço no ar %.2f s | deitado %s tronco %.0f° | joelhos %.0f/%.0f° | afasta %.2f | parou %.2f | perna do rival a %.2f" % [
+				style, first + k, got.sink, got.low, got.knee, got.hip, got.head, got.sh, got.v_hip, got.v_head, got.pace, got.step, got.kick, got.fence, got.face, got.trunk, got.kn0, got.kn1, got.spread, got.still, got.inside])
 			_judge(style, first + k, got)
+	for line: String in slack:
+		print("fora da faixa: ", line)
+	if heads >= 8:
+		_ok(slack.size() <= heads * (1.0 - COMMON) + 0.5, "%d de %d quedas de cabeça fora da faixa comum (o vídeo dá até %.0f%%)" % [slack.size(), heads, 100.0 * (1.0 - COMMON)])
 	print("Queda do nocaute | %d casos | falhas %d" % [all.size(), bad])
 	quit(1 if bad else 0)
 
@@ -70,10 +83,24 @@ func _judge(style: String, n: int, g: Dictionary) -> void:
 	if style == "perna":
 		_ok(g.hip > 0.25 and g.hip < 1.0, who + "a perna que cede põe a bacia na lona às %.2f s (0,25 a 1,0)" % g.hip)
 		return
-	_ok(g.sink > 0.0, who + "a cabeça não está descendo 0,1 s depois do golpe (%.2f U)" % g.sink)
-	_ok(g.head > 0.3 and g.head < 1.2, who + "a cabeça chega à lona às %.2f s (0,3 a 1,2)" % g.head)
-	_ok(g.step < 3.4, who + "o pé andou %.2f U durante a queda (até 3,4)" % g.step)
+	# O soco levanta o queixo de quem estava encolhido (até meia cabeça), mas a bacia não sobe: a perna já não empurra.
+	_ok(g.low > -0.15 and g.sink > -0.5, who + "o corpo sobe 0,1 s depois do golpe (bacia %.2f U, cabeça %.2f U)" % [-g.low, -g.sink])
+	_ok(g.head > 0.3 and g.head < 2.2, who + "a cabeça chega à lona às %.2f s (0,3 a 2,2)" % g.head)
+	_ok(g.step < 8.0, who + "a perna foi jogada a %.2f U durante a queda (até 8)" % g.step)
+	_ok(g.kick < 3.2, who + "a perna subiu sozinha a %.2f U com ele já deitado (até 3,2)" % g.kick)
 	_ok(g.still < 3.1 or g.fence > 0.5, who + "o corpo ainda se mexe aos %.2f s" % g.still)
+	heads += 1
+	var why := []
+	if g.head > 1.2:
+		why.append("cabeça na lona às %.2f s" % g.head)
+	if g.pace > 3.4:
+		why.append("passo de %.2f U antes do baque" % g.pace)
+	if g.step > 5.0:
+		why.append("perna jogada a %.2f U" % g.step)
+	if g.kick > 2.4:
+		why.append("perna a %.2f U depois de deitado" % g.kick)
+	if not why.is_empty():
+		slack.append(who + ", ".join(why))
 
 
 func _case(style: String, n: int) -> Dictionary:
@@ -104,7 +131,7 @@ func _case(style: String, n: int) -> Dictionary:
 	var base := {"r": 1, "t": 12.3, "pos": "solto", "g": "", "top": -1, "cage": false, "dist": 1}
 	st.add_beat({"type": "golpe", "side": 0, "k": BLOW[style], "z": z, "hit": true, "dmg": 2.0, "dist": 2, "rock": [0.0, 0.8], "shock": 1.1 + 0.3 * (n % 3)}.merged(base))
 	st.add_beat({"type": "fim", "side": 0, "m": "KO", "ko": style, "shock": 1.1 + 0.3 * (n % 3)}.merged(base))
-	var out := {"sink": 0.0, "knee": -1.0, "hip": -1.0, "head": -1.0, "sh": -1.0, "v_hip": 0.0, "v_head": 0.0, "step": 0.0, "fence": 0.0, "face": "-", "trunk": 0.0, "kn0": 0.0, "kn1": 0.0, "spread": 0.0, "still": -1.0, "inside": 9.0}
+	var out := {"sink": 0.0, "pace": 0.0, "kick": 0.0, "low": 0.0, "knee": -1.0, "hip": -1.0, "head": -1.0, "sh": -1.0, "v_hip": 0.0, "v_head": 0.0, "step": 0.0, "fence": 0.0, "face": "-", "trunk": 0.0, "kn0": 0.0, "kn1": 0.0, "spread": 0.0, "still": -1.0, "inside": 9.0}
 	var i := 1
 	var u := 1.0
 	var t := -1.0
@@ -179,9 +206,14 @@ func _case(style: String, n: int) -> Dictionary:
 func _measure(out: Dictionary, p: PackedVector3Array, was: PackedVector3Array, start: PackedVector3Array, t: float, u: float) -> void:
 	if t <= 0.105:
 		out.sink = (start[Loose.HEAD].y - p[Loose.HEAD].y) / u
+		out.low = (start[Loose.HIP].y - p[Loose.HIP].y) / u
 	var low := minf(p[Loose.KN].y, p[Loose.KN + 1].y)
 	if out.knee < 0.0 and low < 0.34 * u:
 		out.knee = t
+	if out.knee < 0.0 and out.hip < 0.0 and out.head < 0.0:
+		# Passo é o pé que anda com o corpo ainda no ar; depois do primeiro baque a perna só é arrastada.
+		for s in 2:
+			out.pace = maxf(out.pace, Vector2(p[Loose.AN + s].x - start[Loose.AN + s].x, p[Loose.AN + s].z - start[Loose.AN + s].z).length() / u)
 	if out.hip < 0.0:
 		out.v_hip = maxf(out.v_hip, (was[Loose.HIP].y - p[Loose.HIP].y) / DT / u)
 		for s in 2:
@@ -192,7 +224,7 @@ func _measure(out: Dictionary, p: PackedVector3Array, was: PackedVector3Array, s
 		out.sh = t
 	if out.head < 0.0:
 		out.v_head = maxf(out.v_head, (was[Loose.HEAD].y - p[Loose.HEAD].y) / DT / u)
-		if p[Loose.HEAD].y < 0.60 * u:
+		if p[Loose.HEAD].y < 0.85 * u: # na lona ou no próprio braço
 			out.head = t
 	# Braço de esgrima: a mão parada longe da lona com o corpo já deitado.
 	if out.head >= 0.0:
@@ -201,10 +233,20 @@ func _measure(out: Dictionary, p: PackedVector3Array, was: PackedVector3Array, s
 				out.fence += DT
 				break
 	var fast := 0.0
+	if out.head >= 0.0 and t > out.head + 0.25:
+		out.kick = maxf(out.kick, maxf(p[Loose.AN].y, p[Loose.AN + 1].y) / u)
 	for k in Loose.COUNT:
+		# A mão que relaxa da pose de esgrima e a canela que termina de tombar são o corpo apagado: conta o resto.
+		if k >= Loose.EL and k < Loose.HP or k >= Loose.AN:
+			continue
 		fast = maxf(fast, p[k].distance_to(was[k]) / DT / u)
 	if fast > 0.6:
 		out.still = t
+		if t > 2.6 and "--quem" in OS.get_cmdline_user_args() and int(t * 60.0) % 6 == 0:
+			for k in Loose.COUNT:
+				if p[k].distance_to(was[k]) / DT / u > 0.6:
+					printraw(" %.2f:%d=%.1f" % [t, k, p[k].distance_to(was[k]) / DT / u])
+			print("")
 
 
 func _aim(view: FightView3D) -> void:

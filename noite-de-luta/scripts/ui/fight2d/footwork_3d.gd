@@ -65,9 +65,9 @@ var _idle := 9.0
 ## Passo puxado na guarda. Quanto o pé pode ficar fora da base antes de sair (parado, depressa), em pernas;
 ## quanto dura o voo (devagar, depressa), em segundos: gente leva de 0,25 a 0,4 s num passo de luta;
 ## a pausa depois do pouso; o desvio que fura a pausa; e até onde o pé pousa à frente do corpo que anda.
-const STEP_OPEN := [0.25, 0.36]
+const STEP_OPEN := [0.29, 0.40]
 const STEP_TIME := [0.36, 0.26]
-const STEP_REST := 0.14
+const STEP_REST := 0.21
 const STEP_URGENT := 0.36
 const STEP_AHEAD := 0.50
 ## Quanto a base pode abrir no meio de um deslocamento, em vezes a base do atleta.
@@ -398,7 +398,7 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 	# O quadril baixa e fica sobre a perna carregada durante o voo.
 	var load := (inv * (pivot - root) / legs).limit_length(0.42)
 	load.y = -0.12
-	return load * (0.088 * arc * arc)
+	return load * (0.078 * arc * arc)
 
 
 ## Segundos até o pé i pousar na gravação.

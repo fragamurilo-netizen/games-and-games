@@ -75,7 +75,7 @@ const PLANTED := 0.24
 ## quantos segundos.
 const PEEL := 34.0
 const BALANCE := 0.75
-const BALANCE_S := 0.80
+const BALANCE_S := 0.75
 ## Inércia do peito na guarda, em segundos.
 const CHEST_S := 0.045
 ## Altura em que o joelho e o cotovelo descansam na lona, em cabeças.
@@ -94,6 +94,12 @@ const LEG_EASE := 14.0
 ## Quanto o pé passa da linha da canela para o lado da panturrilha (seno do ângulo).
 const PLANTAR := 0.30
 const HIP_TWIST := 76.0
+## Quanto a ponta do pé vira por segundo em torno do tornozelo, em graus.
+const SOLE_TURN := 1100.0
+## Troca de lado: quantos graus num quadro, e por quanto tempo o pé fica dando a volta.
+const SOLE_FLIP := 60.0
+const SOLE_S := 0.20
+const SOLE_UP := 0.16
 
 ## Ligado por padrão. As provas que comparam o antes e o depois desligam.
 static var on := OS.get_environment("CAGEPULSE_SEM_FIRMAR") == ""
@@ -387,6 +393,20 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 	var pelvis := to_world.basis * Basis(qp)
 	var chest := to_world.basis * Basis(qc)
 	var soles: Array[Vector3] = [raw[TO] - raw[AN], raw[TO + 1] - raw[AN + 1]]
+	var had_soles: Array = st.get("soles", []) if not (fresh or turned or swapped) else []
+	var flips: Array[float] = [0.0, 0.0]
+	if had_soles.size() == 2:
+		for s in 2:
+			flips[s] = maxf(0.0, float(st.flips[s]) - dt)
+			if flips[s] <= 0.0 and _sole(had_soles[s], soles[s], deg_to_rad(SOLE_FLIP), u).is_equal_approx(soles[s]):
+				continue
+			if flips[s] <= 0.0:
+				# A pose trocou a ponta do pé de lado (quem sai do joelho para o pé): ele sai da lona e dá a volta no ar.
+				flips[s] = SOLE_S
+				if (st.get("pins", []) as Array).size() == 2 and (st.pins[s] as Biomech.Foot).mode == Biomech.Foot.HELD:
+					(st.pins[s] as Biomech.Foot).lift()
+			soles[s] = _sole(had_soles[s], soles[s], deg_to_rad(SOLE_TURN) * dt, u)
+	var kept_soles := soles.duplicate()
 	var pins: Array = []
 	var lean: Vector3 = st.get("lean", Vector3.ZERO) if not fresh else Vector3.ZERO
 	if Biomech.on:
@@ -575,11 +595,23 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 					out[TO + s] = out[AN + s] + way * length
 					out[TO + s].y = maxf(out[TO + s].y, 0.0)
 			feet[s] = out[AN + s].direction_to(out[TO + s])
+		if had_feet.size() == 2 and not turned and not swapped and length > 0.0001:
+			# As regras acima escolhem um lado do pé; quando elas mudam de ideia, a ponta sai da lona e dá a volta.
+			var kept: Vector3 = (had_feet[s] as Vector3) * u
+			if flips[s] <= 0.0 and not _sole(kept, feet[s] * u, deg_to_rad(SOLE_FLIP), u).is_equal_approx(feet[s] * u):
+				flips[s] = SOLE_S
+			if flips[s] > 0.0:
+				var last := _sole(kept, feet[s] * u, deg_to_rad(SOLE_TURN) * dt, u) / u
+				var high := maxf(out[AN + s].y + last.y * length, SOLE_UP * u * sin(PI * flips[s] / SOLE_S))
+				var rise := clampf((high - out[AN + s].y) / length, -0.95, 0.95)
+				var level := Vector3(last.x, 0.0, last.z).normalized()
+				feet[s] = level * sqrt(1.0 - rise * rise) + Vector3.UP * rise
+				out[TO + s] = out[AN + s] + feet[s] * length
 	var angle := spin * (1.0 - smoothstep(0.0, 1.0, spin_t / TURN_S)) if spin != 0.0 else 0.0
 	if absf(angle) < 0.002:
 		angle = 0.0
 		spin = 0.0
-	f.steady = {"tick": tick, "raw": raw, "pace": pace, "off": off, "qp": qp_keep, "hips": hips, "qc": qc_s, "poles": poles, "feet": feet, "heels": heels, "dir": rig.dir, "spin": spin, "spin_t": spin_t, "pins": pins, "lean": lean, "pulls": pulls}
+	f.steady = {"tick": tick, "raw": raw, "pace": pace, "off": off, "qp": qp_keep, "hips": hips, "qc": qc_s, "poles": poles, "feet": feet, "heels": heels, "dir": rig.dir, "spin": spin, "spin_t": spin_t, "pins": pins, "soles": kept_soles, "flips": flips, "lean": lean, "pulls": pulls}
 	var moved := angle != 0.0 or qp_s.angle_to(qp) > 0.002 or qc_s.angle_to(qc) > 0.002
 	if not moved:
 		for n in LooseBody.COUNT:
@@ -706,8 +738,14 @@ static func _ground(_f: Dictionary, st: Dictionary, fresh: bool, raw: PackedVect
 		tight[s] = hip.distance_to((pins[s] as Biomech.Foot).at - soles[s]) > legs * 1.05
 	if began:
 		return pins
-	if down[0] and down[1]:
-		_narrow(goals, pins, tight, out[HIP], legs, busy, firm)
+	var pull: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+	if up and (down[0] or down[1]) and (motion == null or motion.part not in ["l", "k"]):
+		pull = _narrow(goals, pins, down, tight, out[HIP], legs, busy, firm)
+	for s in 2:
+		# Qual pé cede muda de um quadro para o outro, quando um deles toca ou deixa a lona: a correção entra e sai aos poucos.
+		var pin: Biomech.Foot = pins[s]
+		pin.pull = pin.pull.lerp(pull[s], 1.0 - exp(-dt / PULL_S))
+		goals[s] += pin.pull
 	var spots := Biomech.feet(pins, goals, down, tight, busy, firm, dt, u)
 	for s in 2:
 		var pin: Biomech.Foot = pins[s]
@@ -725,7 +763,8 @@ static func _ground(_f: Dictionary, st: Dictionary, fresh: bool, raw: PackedVect
 
 ## Base de gente: o passo que a pose pede mais aberto que isto pousa mais perto da bacia, e a base que ficou aberta demais
 ## (o rival que recuou, o soco que foi longe) se recompõe com o pé que está mais longe do peso, quase sempre o de trás.
-static func _narrow(goals: Array[Vector3], pins: Array, tight: Array[bool], hip: Vector3, legs: float, busy: bool, firm: bool) -> void:
+static func _narrow(goals: Array[Vector3], pins: Array, down: Array[bool], tight: Array[bool], hip: Vector3, legs: float, busy: bool, firm: bool) -> Array[Vector3]:
+	var pull: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 	var most := legs * float(BASE_MOST[1 if busy else 0])
 	var gap := (goals[1] - goals[0]) * Vector3(1, 0, 1)
 	var wide := gap.length()
@@ -734,20 +773,25 @@ static func _narrow(goals: Array[Vector3], pins: Array, tight: Array[bool], hip:
 		var far := [(goals[0] * Vector3(1, 0, 1)).distance_to(under), (goals[1] * Vector3(1, 0, 1)).distance_to(under)]
 		# Cada pé cede na medida do quanto está longe do peso.
 		var share := clampf((float(far[0]) - float(far[1])) / (wide * 0.5) * 0.5 + 0.5, 0.0, 1.0)
+		if down[0] != down[1]:
+			# O pé no ar é que volta para baixo do corpo: pendurado lá atrás ele não sustenta ninguém.
+			share = 0.0 if down[0] else 1.0
 		var line := gap / wide
-		goals[0] += line * (wide - most) * share
-		goals[1] -= line * (wide - most) * (1.0 - share)
+		pull[0] = line * (wide - most) * share
+		pull[1] = -line * (wide - most) * (1.0 - share)
 	if firm:
-		return
+		return pull
 	var one: Biomech.Foot = pins[0]
 	var two: Biomech.Foot = pins[1]
 	if one.mode == Biomech.Foot.HELD and two.mode == Biomech.Foot.HELD and (two.at - one.at).slide(Vector3.UP).length() > most + legs * BASE_SLACK:
 		tight[0 if one.at.slide(Vector3.UP).distance_to(under) > two.at.slide(Vector3.UP).distance_to(under) else 1] = true
+	return pull
 
 
 ## Abertura da base de tornozelo a tornozelo, em pernas: na guarda e no golpe. A folga antes de um passo só para fechá-la.
 const BASE_MOST := [0.80, 0.94]
 const BASE_SLACK := 0.06
+const PULL_S := 0.07
 
 
 ## Quanto a bacia anda para o peso cair entre os pés. Entra e sai devagar: é o corpo se ajeitando, não um puxão.
@@ -761,8 +805,20 @@ static func _balance(was: Vector3, raw: PackedVector3Array, out: PackedVector3Ar
 			var hit := 0.0 if motion == null else clampf(maxf(motion.drive, motion.contact), 0.0, 1.0)
 			var a := one.at.lerp(out[AN], 0.5)
 			var b := two.at.lerp(out[AN + 1], 0.5)
-			goal = Biomech.balance(center, a, b, lerpf(0.52, 0.95, hit), 0.50 * u) * sober
+			goal = Biomech.balance(center, a, b, lerpf(0.52, 0.95, hit), 0.38 * u) * sober
 	return was.lerp(goal.limit_length(BALANCE * u), 1.0 - exp(-dt / BALANCE_S))
+
+
+## O pé não troca de lado num quadro: quem sai do joelho para o pé vira a ponta para a frente passando pelo lado.
+static func _sole(was: Vector3, now: Vector3, most: float, u: float) -> Vector3:
+	var a := Vector3(was.x, 0.0, was.z)
+	var b := Vector3(now.x, 0.0, now.z)
+	if a.length() < 0.25 * u or b.length() < 0.25 * u:
+		return now
+	var gap := a.signed_angle_to(b, Vector3.UP)
+	if absf(gap) <= most:
+		return now
+	return now.rotated(Vector3.UP, signf(gap) * most - gap)
 
 
 ## O que o passo guardou do quadro anterior, girado em torno da bacia: é a mesma pose vista depois da meia-volta.
