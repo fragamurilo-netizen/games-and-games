@@ -45,8 +45,8 @@ const LIFT_S := 0.55
 const HOLD := 2.05
 const HUG_S := 3.9
 const AID_S := 2.5
-## Acima deste peso ninguém sai do chão.
-const HEAVY := 1.16
+## Acima deste peso, em kg, ninguém sai do chão nem sobe na grade.
+const HEAVY := 99.0
 
 var _hero := -1
 var _takes: Array[Take] = []
@@ -70,9 +70,16 @@ const MOVED := [0.96, 0.10, 0.0, 0.30, 0.55, 0.45]
 const COLD := [0.10, 0.0, 0.30, 0.45, 0.35, 0.0]
 
 
-func begin(hero: int) -> void:
+## Depois do resultado lido: a festa de quem ganhou nos cartões, ou a que o jogador pediu para rever.
+var late := false
+## Instante em que a comemoração propriamente dita começa.
+var _deed := 0.0
+
+
+func begin(hero: int, after := false) -> void:
 	_hero = hero
-	_from = v.brain._celebration_time()
+	late = after
+	_from = 0.0 if late else v.brain._celebration_time()
 	_last = -1
 	_told = 0
 	_plan()
@@ -145,6 +152,9 @@ func _plan() -> void:
 		# Festa no lugar: o plano aberto não espera por ela, a câmera já corta para o rosto.
 		list[0][2] = minf(float(list[0][2]), float(list[0][1]) + 1.6)
 	var around := bodies(_hero)
+	if late:
+		# O corte o encontra perto da grade, virado para o meio: quem perdeu e o árbitro ficaram atrás da câmera.
+		list = [list[-1]]
 	var best := INF
 	var turn := facing
 	var flip := false
@@ -164,6 +174,7 @@ func _plan() -> void:
 				turn = yaw
 				flip = side
 	_takes = _chain(r, list, at, turn, flip, around)
+	_deed = _takes[-1].at if not _takes.is_empty() else 0.0
 	_side = -1.0 if flip else 1.0
 	_team = {}
 	_coach = []
@@ -173,9 +184,11 @@ func _plan() -> void:
 	if _takes.is_empty():
 		return
 	var face := _takes[-1].at
+	if late:
+		_shots.clear()
 	# Na finalização ele ainda se levantou: o X já passou e o corte vem logo.
 	var ran := steps(r, _takes[0])
-	if ran[-1].length() > 4.0:
+	if not late and ran[-1].length() > 4.0:
 		_shots.append([minf(WIDE if st._method != "FIN" else 0.3, face - 0.9), "corrida"])
 		_chase = _angle(Actor.yaw_of(_takes[0].where.basis * way(_takes[0])), [0.5 * _side, -0.5 * _side, 0.95 * _side, -0.95 * _side, 0.0], foot(_takes[0], r, face * 0.6), 17.0, around)
 	_shots.append([face, "frente"])
@@ -184,11 +197,16 @@ func _plan() -> void:
 	if not _team.is_empty():
 		t = float(_team.meet) + HUG_S
 		_shots.append([float(_team.meet) - 0.42, "abraco"])
-	if st.aid.on:
+	if st.aid.on and not late:
 		_shots.append([t, "socorro"])
 		t += AID_S
-	_shots.append([t, "turma" if st.ring or r.chest_k > HEAVY or String(r.manner.get("cele", "")) == "frio" else "grade"])
+	_shots.append([t, "turma" if st.ring or not _springy() or late and st._asked_victory != 1 else "grade"])
 	_perch = _plan_perch(r, name) if _shots[-1][1] == "grade" else _plan_group(r)
+
+
+## Leve e solto: sai do chão no colo do técnico e sobe na grade. Peso pesado e quem é de gelo ficam com os pés na lona.
+func _springy() -> bool:
+	return v.brain._fgt[_hero].natural_kg < HEAVY and String((v._figs[_hero].rig as Rig2D).manner.get("cele", "")) != "frio"
 
 
 ## O ângulo mais perto do primeiro da lista em que ninguém tapa a pessoa.
@@ -344,7 +362,7 @@ func _plan_group(r: Rig2D) -> Dictionary:
 # --- Corpos ---------------------------------------------------------------------------------
 
 func play() -> void:
-	clock = v.brain._celebration_time() - _from
+	clock = v.brain._ann - FightStage2D.GESTURE_AT if late else v.brain._celebration_time() - _from
 	if _takes.is_empty():
 		return
 	match shot():
@@ -363,14 +381,14 @@ func _play_run() -> void:
 	var t := clock
 	var raw := Steady.points(fig)
 	var look := pose(r, fig.body, _takes, t)
-	if t < CATCH and raw.size() == P.COUNT:
+	if t < CATCH and not late and raw.size() == P.COUNT:
 		var head := P.chest_of(raw)
 		look = mix(Look.new(raw, head.x, head.y), look, smoothstep(0.0, CATCH, t))
 	var open := 0.62 if _takes[index(_takes, t)].clip in ["festa_plateia", "festa_danca", "festa_chora"] else 0.22
 	look.palms = Vector2(open, open)
 	look.mood = _mood(r, t)
-	if _name == "muque" and t > _takes[1].at:
-		flex(look, r, smoothstep(0.12, 0.55, t - _takes[1].at) * (1.0 - smoothstep(float(_team.get("meet", 99.0)) - 0.45, float(_team.get("meet", 99.0)) - 0.05, t)), t)
+	if _name == "muque" and t > _deed:
+		flex(look, r, smoothstep(0.12, 0.55, t - _deed) * (1.0 - smoothstep(float(_team.get("meet", 99.0)) - 0.45, float(_team.get("meet", 99.0)) - 0.05, t)), t)
 	if not _team.is_empty() and t > float(_team.meet) - RUN_IN:
 		_play_team(look, r, fig.body, t)
 	wear(fig, look)
@@ -383,7 +401,7 @@ func _mood(r: Rig2D, t: float) -> PackedFloat32Array:
 		return PackedFloat32Array(COLD)
 	var wave := smoothstep(-0.25, 0.55, sin(t * 2.35 + 0.6))
 	var out := PackedFloat32Array(LAUGH if style == "humilde" else ROAR)
-	if _name == "chora" and t > _takes[1].at:
+	if _name == "chora" and t > _deed:
 		out = PackedFloat32Array(MOVED)
 	out[1] *= lerpf(0.30, 1.0, wave)
 	out[0] += 0.5 * wave * float(style != "humilde")
@@ -397,7 +415,7 @@ func _play_team(hero: Look, r: Rig2D, body: Human3D, t: float) -> void:
 	var u := c.height_k
 	var q := pose(c, guest.body, _coach, minf(t, float(_team.meet)))
 	var since := t - float(_team.meet)
-	var light := r.chest_k <= HEAVY and String(r.manner.get("cele", "")) != "frio"
+	var light := _springy()
 	var ahead := Vector3(cos(_team.face), 0, sin(_team.face))
 	var grip := smoothstep(-0.22, 0.16, since)
 	var up := smoothstep(0.20, 0.20 + LIFT_S, since) * (1.0 - smoothstep(HOLD, HOLD + 0.42, since)) if light else 0.0
@@ -671,7 +689,8 @@ func _tell(t: float) -> void:
 # --- Câmera ---------------------------------------------------------------------------------
 
 func cast() -> void:
-	medics()
+	if not late:
+		medics()
 	v._scene = "cena"
 	v._subjects = [v._figs[1 - _hero] if shot() in ["socorro", "aberta"] else v._figs[_hero]]
 

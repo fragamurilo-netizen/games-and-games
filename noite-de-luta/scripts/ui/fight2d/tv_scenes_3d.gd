@@ -6,17 +6,23 @@ const Tape := preload("res://scripts/ui/fight2d/tv_tape.gd")
 const Steady := preload("res://scripts/ui/fight2d/steady_3d.gd")
 const P := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
 const Finish := preload("res://scripts/ui/fight2d/tv_finish_3d.gd")
+const After := preload("res://scripts/ui/fight2d/tv_after_3d.gd")
+const Talk := preload("res://scripts/ui/fight2d/tv_talk_3d.gd")
 
 var v: FightView3D
 ## A cena no ar ("" = nenhuma).
 var on := ""
 var finish: Finish
+var after: After
+var talk: Talk
 var _extras := [null, null]
 
 
 func _init(view: FightView3D) -> void:
 	v = view
 	finish = Finish.new(view)
+	after = After.new(view)
+	talk = Talk.new(view)
 
 
 ## Quem está de pé, fora do chão e sem o corpo solto da queda.
@@ -32,6 +38,12 @@ func _wanted() -> String:
 	var st := v.brain
 	if not st.tv_scenes() or v._figs.size() != 2 or not Tape.ready():
 		return ""
+	if st.after_on():
+		return "depois"
+	if st.party_on():
+		return "festa_final"
+	if st._iv != null and st._iv.active() and st.replay.is_empty():
+		return "entrevista"
 	if st._ref_rushes() and not st._act.is_empty():
 		if on == "festa" or st._celebration_time() >= Finish.START and standing(st._winner):
 			return "festa"
@@ -46,17 +58,31 @@ func stage() -> void:
 	var want := _wanted()
 	if want != on:
 		on = want
-		if on == "festa":
-			finish.begin(v.brain._winner)
-	if on == "festa":
-		finish.play()
+		match on:
+			"festa", "festa_final":
+				finish.begin(v.brain._winner, on == "festa_final")
+			"depois":
+				after.begin()
+			"entrevista":
+				talk.begin()
+	match on:
+		"festa", "festa_final":
+			finish.play()
+		"depois":
+			after.play()
+		"entrevista":
+			talk.play()
 
 
 ## A cena e quem aparece nela, depois dos convidados do palco.
 func cast() -> void:
 	match on:
-		"festa":
+		"festa", "festa_final":
 			finish.cast()
+		"depois":
+			after.cast()
+		"entrevista":
+			talk.cast()
 		"espera":
 			v._scene = "luta"
 			v._subjects = [v._figs[0], v._figs[1]]
@@ -65,8 +91,13 @@ func cast() -> void:
 
 
 func lens(dt: float, cut: bool) -> void:
-	if on == "festa":
-		finish.lens(dt, cut)
+	match on:
+		"festa", "festa_final":
+			finish.lens(dt, cut)
+		"depois":
+			after.lens(dt, cut)
+		"entrevista":
+			talk.lens(dt, cut)
 
 
 ## Gente do córner que só aparece nas cenas, com a camisa do técnico daquele lado.

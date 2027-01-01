@@ -293,6 +293,98 @@ static func embrace(p: PackedVector3Array, r: Rig2D, q: PackedVector3Array, othe
 		Actor.reach(p, r, s, p[P.WR + s].lerp(goal, w), pole)
 
 
+# --- De pé ----------------------------------------------------------------------------------
+
+## Alguém de pé esperando: o corpo é gravado, os braços ficam soltos e `hands` deixa passar o gesto da conversa.
+func idle(fig: Dictionary, at: Vector3, yaw: float, clip: String, t: float, rate := 0.8, hands := 0.18, show := true) -> Look:
+	var r: Rig2D = fig.rig
+	var k := Take.new(clip, 0.0, 0.0, Tape.length(clip))
+	lay(k, r, at, deg_to_rad(yaw), true)
+	var list: Array[Take] = [k]
+	var look := pose(r, fig.body, list, fmod(maxf(0.0, t) * rate, k.span))
+	var c := P.chest_of(look.p)
+	for s in 2:
+		var z := 1.0 if s == 0 else -1.0
+		var rest := look.p[P.SH + s] + (c.z * z * 0.26 - Vector3.UP * 1.0 + c.x * 0.10).normalized() * (r.upper_arm + r.forearm) * 0.97 * r.height_k
+		Actor.reach(look.p, r, s, look.p[P.WR + s].lerp(rest, 1.0 - hands), c.z * z * 0.6 - c.x * 0.8)
+	look.palms = Vector2(0.4, 0.4)
+	if show:
+		wear(fig, look)
+	return look
+
+
+# --- Microfone ------------------------------------------------------------------------------
+
+## Leva o microfone da mão `s` à boca (`w` 1) ou segura na altura do peito (`w` 0).
+static func lift_mic(look: Look, r: Rig2D, s: int, w: float) -> void:
+	var u := r.height_k
+	var c := P.chest_of(look.p)
+	var z := 1.0 if s == 0 else -1.0
+	var chin := look.p[P.HEAD] + (look.eyes * 0.46 - look.crown * 0.30) * u
+	var high := chin + (look.eyes * 0.30 - Vector3.UP * 0.66 + c.z * z * 0.12) * u
+	var low := look.p[P.NECK] + (c.x * 1.02 - c.y * 1.25 + c.z * z * 0.30) * u
+	Actor.reach(look.p, r, s, low.lerp(high, w), c.z * z * 0.62 - Vector3.UP + c.x * 0.1)
+
+
+## O microfone na mão `s`, apontado para a boca de `to` (a própria, ou a de quem responde a uma pergunta).
+func put_mic(fig: Dictionary, look: Look, s: int, to := Vector3.INF) -> void:
+	if not fig.has("mic"):
+		return
+	var u: float = fig.rig.height_k
+	var hand := look.p[P.WR + s] + (look.p[P.WR + s] - look.p[P.EL + s]).normalized() * 0.20 * u
+	var mouth := to if to.is_finite() else look.p[P.HEAD] + (look.eyes * 0.46 - look.crown * 0.26) * u
+	var axis := (mouth - hand).normalized()
+	var tip := hand + axis * clampf(hand.distance_to(mouth) - 0.16 * u, 0.25 * u, 0.50 * u)
+	v._seg(fig.mic, hand - axis * 0.33 * u, tip, 0.133 * u)
+	fig.mic_flag.position = tip - axis * 0.16 * u
+	fig.mic_flag.scale = Vector3(0.25, 0.18, 0.25) * u
+	fig.foam.position = tip
+	fig.foam.scale = Vector3.ONE * 0.27 * u
+	if fig.has("card"):
+		# A papeleta na outra mão, de frente para a câmera.
+		var o := 1 - s
+		var c := P.chest_of(look.p)
+		var note := look.p[P.WR + o] + (look.p[P.WR + o] - look.p[P.EL + o]).normalized() * 0.20 * u
+		var up := (Vector3.UP + c.x * 0.45).normalized()
+		var away := (c.x - Vector3.UP * 0.45).normalized()
+		var edge := up.cross(away).normalized()
+		var paper := note + (up * 0.30 + away * 0.06) * u
+		v._ell(fig.card, paper, edge, up, away, Vector3(0.69, 0.485, 0.041) * u)
+		v._ell(fig.gold, paper + up * 0.17 * u, edge, up, away, Vector3(0.696, 0.03, 0.046) * u)
+		v._ell(fig.sheet, paper - away * 0.023 * u, edge, up, away, Vector3(0.636, 0.432, 0.006) * u)
+		fig.stamp.transform = Transform3D(Basis(edge, up, away).scaled(Vector3.ONE * u), paper + away * 0.037 * u)
+
+
+## O locutor em cena: o corpo é o de quem fala em público, uma mão no microfone, a outra com a papeleta. `heat` abre o
+## gesto e joga a cabeça para trás na hora do nome.
+func announce(fig: Dictionary, at: Vector3, yaw: float, t: float, clip := "fala_calma", heat := 0.0) -> Look:
+	var r: Rig2D = fig.rig
+	var u := r.height_k
+	var k := Take.new(clip, 0.0, 0.0, Tape.length(clip))
+	lay(k, r, at, deg_to_rad(yaw), true)
+	var list: Array[Take] = [k]
+	var look := pose(r, fig.body, list, fmod(maxf(0.0, t), k.span))
+	var c := P.chest_of(look.p)
+	var ahead := Vector3(cos(deg_to_rad(yaw)), 0, sin(deg_to_rad(yaw)))
+	# O olhar vai da papeleta para a casa.
+	var read := smoothstep(0.25, 0.75, sin(t * 1.55 + 0.9)) * (1.0 - heat)
+	look.eyes = turn(look.eyes, (ahead * 1.0 - Vector3.UP * lerpf(-0.10 - 0.25 * heat, 0.42, read) + c.z * 0.18 * sin(t * 0.8)).normalized(), 0.85)
+	look.crown = turn(look.crown, Vector3.UP, 0.6)
+	var mic := 1
+	lift_mic(look, r, mic, 1.0)
+	var o := 1 - mic
+	var z := 1.0 if o == 0 else -1.0
+	var note := look.p[P.NECK] + (c.x * 1.15 - c.y * (1.30 + 0.06 * sin(t * 2.2)) + c.z * z * 0.34) * u
+	var wide := look.p[P.SH + o] + (c.z * z * 1.25 + Vector3.UP * (0.55 + 0.10 * sin(t * 3.1)) + c.x * 0.95) * u
+	Actor.reach(look.p, r, o, note.lerp(wide, heat), c.z * z * 0.7 - Vector3.UP)
+	look.palms = Vector2(0.32, 0.10) if mic == 1 else Vector2(0.10, 0.32)
+	var open := absf(sin(t * 8.3)) * (0.55 + 0.45 * sin(t * 2.1 + 0.4))
+	look.mood = PackedFloat32Array([0.0, clampf(0.10 + 0.62 * open + 0.3 * heat, 0.0, 1.0), 0.0, 0.10 + 0.2 * heat, 0.0, 0.18])
+	wear(fig, look)
+	put_mic(fig, look, mic)
+	return look
+
+
 # --- Câmera ---------------------------------------------------------------------------------
 
 func aspect() -> float:
@@ -336,3 +428,22 @@ func place(spot: Vector3, look: Vector3, follow: float, dt: float, cut: bool) ->
 	v._cam_look = v._cam_look.lerp(look, k)
 	v._live_distance = 0.0
 	v._shot_age = 0.0 if cut else v._shot_age + dt
+	_clear_lens()
+
+
+## Ninguém fica colado na lente: quem está de passagem bem na frente da câmera some do quadro, como se ela
+## tivesse escolhido outro palmo de chão.
+func _clear_lens() -> void:
+	var at := v._cam_pos
+	var ahead := (v._cam_look - at).normalized()
+	var room := maxf(4.6, at.distance_to(v._cam_look) * 0.52)
+	var people: Array = v._cast.values()
+	people.append(v._ref_fig)
+	people.append_array(v._figs)
+	for fig: Dictionary in people:
+		if fig.is_empty() or not (fig.root as Node3D).visible or fig in v._subjects:
+			continue
+		var hip: Vector3 = (fig.root as Node3D).transform * fig.body._world[Body3D.B_PELVIS].origin
+		var way_to := (hip - at) * FLAT
+		if way_to.length() < room and way_to.normalized().dot((ahead * FLAT).normalized()) > 0.1:
+			fig.root.visible = false

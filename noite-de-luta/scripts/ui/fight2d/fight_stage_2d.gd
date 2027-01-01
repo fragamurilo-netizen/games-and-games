@@ -2384,6 +2384,8 @@ func skip() -> void:
 		_wk = null
 	_act = {}
 	_away = 0.0
+	if _ended:
+		_after = AFTER_S
 	replay = {}
 	_replayed = true
 	_focus = -1
@@ -9570,11 +9572,32 @@ func _put_tee(i: int) -> void:
 var lined := false
 
 
+## Entre a última reprise e o anúncio, na vista 3D com cortes de TV (`tv_after_3d.gd`): os dois se cumprimentam e o
+## locutor abre a papeleta. Segundos do cumprimento e da cena toda.
+const AFTER_RESPECT := 3.5
+const AFTER_S := 6.0
+var _after := 0.0
+
+
+func after_on() -> bool:
+	return _ended and _ann_on and _ann < 0.0 and _after > 0.0 and _after < AFTER_S and replay.is_empty() and _act.is_empty()
+
+
 func _tick_announce(dt: float) -> void:
 	if not _ann_on or not replay.is_empty() or _end_t < 3.4 or _act.has("count"):
 		return
 	if _ann < 0.0 and aid.on and aid.rise < 0.45 and _end_t < _stop_time() + 9.0:
 		# Ninguém é anunciado enquanto o outro ainda está sendo atendido.
+		return
+	if _ann < 0.0 and _after < AFTER_S and (_winner >= 0 or _method == "EMP") and _method != "medical" and tv_scenes():
+		var was := _after
+		_after = minf(AFTER_S, _after + dt)
+		if was <= 0.0:
+			_crowd_react("aplauso", -10.0)
+		if was < AFTER_RESPECT and _after >= AFTER_RESPECT and not boxing:
+			for i in 2:
+				if _method in ["DEC", "EMP"] or i == _winner:
+					_put_tee(i)
 		return
 	if _winner < 0:
 		if _method == "EMP":
@@ -9604,6 +9627,11 @@ func _tick_announce(dt: float) -> void:
 			# O resultado sai do meio do octógono, sobre a marca do evento, onde quer que a luta tenha parado.
 			_ann_c = 0.0
 			mat_home()
+			# O corte já encontra cada um no seu lugar: ninguém desliza da grade até a fila.
+			var first := 0 if float(_ann_from[0]) <= float(_ann_from[1]) else 1
+			for i in 2:
+				(rigs[i] as Rig2D).px = _ann_c + LineUp.GAP * (-1.0 if i == first else 1.0)
+				_ann_from[i] = (rigs[i] as Rig2D).px
 			ref.px = _ann_c
 			ref.pose = _relaxed(ref)
 			ref.reset_feet()
@@ -9694,10 +9722,26 @@ func request_victory(id: int) -> bool:
 	return true
 
 
+## Com cortes de TV a festa depois do resultado é de gente gravada (`tv_finish_3d.gd`): segundos dela, 0 quando já passou.
+const PARTY_S := 8.4
+var _party := 0.0
+
+
+func party_on() -> bool:
+	return _party > 0.0 and _ann >= GESTURE_AT and _ann < GESTURE_AT + _party and _iv == null and replay.is_empty()
+
+
 func _pick_victory() -> void:
 	_signature = 0
 	_victory_end = 0.0
+	_party = 0.0
 	if _winner < 0 or AppSettings.reduce_motion or _fgt.size() != 2:
+		return
+	if tv_scenes():
+		# No nocaute e na finalização a comemoração veio logo depois da parada. Nos cartões ela vem agora.
+		if _method == "DEC" or _asked_victory > 0:
+			_party = PARTY_S
+			_victory_end = GESTURE_AT + _party
 		return
 	var f: Fighter = _fgt[_winner]
 	var wr: Rig2D = rigs[_winner]
@@ -15420,7 +15464,7 @@ func _draw_result_gfx(w: float, h: float) -> void:
 	if _ann_belt and String(rd.get("caption", "")) == "":
 		rd["caption"] = _ann_caption
 	# Liberar o quadro antes do primeiro passo ou de o joelho tocar a lona.
-	var result_out := 1.0 - (smoothstep(GESTURE_AT, GESTURE_AT + 0.42, _ann) if _signature > 0 else smoothstep(6.6, 6.9, _ann))
+	var result_out := 1.0 - (smoothstep(GESTURE_AT, GESTURE_AT + 0.42, _ann) if _signature > 0 or _party > 0.0 else smoothstep(6.6, 6.9, _ann))
 	if _ufc():
 		# 1.64.0: cartões oficiais lidos um por vez, o resultado oficial com bandeira e ranking e,
 		# depois, a placa da entrevista no octógono.

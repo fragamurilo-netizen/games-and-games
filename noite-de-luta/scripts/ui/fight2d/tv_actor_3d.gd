@@ -7,6 +7,7 @@ const Tape := preload("res://scripts/ui/fight2d/tv_tape.gd")
 const Capture := preload("res://scripts/ui/fight2d/capture_layer.gd")
 const Gait := preload("res://scripts/ui/fight2d/gait_3d.gd")
 const M := preload("res://scripts/ui/fight2d/victory_motion.gd")
+const Hat := preload("res://scripts/ui/fight2d/walk_hat_3d.gd")
 
 
 ## Lugar e direção na lona: `yaw` 0 olha para +X, positivo gira para a câmera (+Z).
@@ -108,6 +109,8 @@ static func wear(v, fig: Dictionary, p: PackedVector3Array, eyes: Vector3, crown
 		fig.locks.pose(r, head, ahead, up, u, p[P.NECK], waist)
 	if fig.has("strap") and r.belt > 0.05:
 		v._pose_belt(fig, p[P.HIP] + chest.y * 0.52 * u, chest.x, chest.y, u)
+	if fig.get("hat") != null:
+		Hat.pose(fig.hat, body)
 
 
 ## Cabeça da gravação no mundo: [para onde olha, alto da cabeça].

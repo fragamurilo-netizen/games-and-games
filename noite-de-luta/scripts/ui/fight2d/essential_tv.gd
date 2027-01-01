@@ -503,7 +503,7 @@ static func _over(stage: FightStage2D, ci: CanvasItem, w: float, h: float, lift:
 	var title := I18n.t(String(info.get("caption", ""))).trim_suffix("!")
 	if title.is_empty() and side < 0:
 		title = I18n.t("EMPATE")
-	var until := minf(6.9, FightStage2D.GESTURE_AT + 0.42) if stage._signature > 0 else 6.9
+	var until := minf(6.9, FightStage2D.GESTURE_AT + 0.42) if stage._signature > 0 or stage._party > 0.0 else 6.9
 	lower(ci, w, h, _window(stage._ann, 2.75, until), GOLD if stage._ann_belt else (corner(side) if side >= 0 else SNOW),
 		String(info.get("name", "")).to_upper(), line, side == 1, lift, title)
 
