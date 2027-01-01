@@ -1309,8 +1309,8 @@ void fragment() {
 		vec3 o = fract(c) - vec3(.3 + .4 * fract(r * 17.), .3 + .4 * fract(r * 53.), .3 + .4 * fract(r * 91.));
 		// O nascimento da gota é gradual. Filtrar a calota quando a
 		// sua largura se aproxima da de um pixel evita cintilações.
-		float seed = smoothstep(.0, .17, r - 1. + .81*damp_k);
-		float radius = .104 + .088 * fract(r * 39.) + .021 * seed;
+		float seed = smoothstep(.0, .17, r - 1. + .90*damp_k);
+		float radius = .112 + .030 * smoothstep(.5, 1., wet.x) + .088 * fract(r * 39.) + .021 * seed;
 		float falloff = min(.12, 6.1 * px);
 		bead = seed * (1. - smoothstep(.027,radius + falloff,length(o))) * near;
 		// Fios de suor que escorrem da têmpora, do peito e das costas.
@@ -1378,7 +1378,9 @@ void fragment() {
 	// O suor chega primeiro à testa e ao peito e só depois se
 	// espalha pelo tronco. Pausa e reprise usam a umidade da ficha do lance.
 	float sheen = clamp(film * (.79 + .28*gloss + .23*oil) * (1. - .61*worn),0.,1.);
-	rough = mix(rough, .35, sheen * .90);
+	// Corpo encharcado: o filme fica contínuo e o refletor aparece inteiro no ombro, no peito e na testa.
+	float soaked = smoothstep(.45, 1., wet.x) * sheen;
+	rough = mix(rough, mix(.35, .255, soaked), sheen * .92);
 	rough += .073*pressed + .09*cavity;
 	rough -= .088 * film_edge_noise * damp_k;
 	// As concavidades recebem o suor que desce, mas não devolvem
@@ -1430,7 +1432,7 @@ void fragment() {
 	NORMAL = n;
 	ALBEDO = clamp(base * visibility * (1. - .052 * damp_k), vec3(.003), vec3(.92));
 	ROUGHNESS = rough;
-	SPECULAR = (.23 + .42 * moisture) * (1. - .9 * mouth_in);
+	SPECULAR = (.23 + (.42 + .16 * smoothstep(.45, 1., wet.x)) * moisture) * (1. - .9 * mouth_in);
 	AO = mix(1., ao, .85);
 	AO_LIGHT_AFFECT = .5;
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS

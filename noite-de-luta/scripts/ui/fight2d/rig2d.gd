@@ -212,7 +212,7 @@ var traces := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vect
 ## primeiro o brilho superficial e o corner seca o rosto entre rounds.
 func perspire(dt: float, exertion: float, corner: bool) -> void:
 	var effort_k := clampf(exertion, 0.0, 1.0)
-	var goal := 0.115 if corner else clampf(0.19 + 0.89 * effort_k, 0.0, 1.0)
+	var goal := 0.115 if corner else clampf(0.16 + 1.04 * effort_k, 0.0, 1.0)
 	var rate := 0.72 if corner else (0.39 if goal > sheen else 0.048)
 	sheen = lerpf(sheen, goal, 1.0 - exp(-rate * dt))
 	sweat_phase = fposmod(sweat_phase + dt * (0.083 + 0.32 * sheen), 1.0)

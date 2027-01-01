@@ -94,6 +94,12 @@ func _initialize() -> void:
 			while bi < e.beats.size() and float((e.beats[bi] as Dictionary)["t"]) <= clock:
 				st.add_beat(e.beats[bi])
 				bi += 1
+		if _opt.has("suor"):
+			for i in 2:
+				(st.rigs[i] as Rig2D).sheen = float(_opt.suor)
+				e.s[i].st = 1.0 - 0.9 * float(_opt.suor)
+				e.s[i].winded = float(_opt.suor)
+				st.stamina[i] = 1.0 - 0.9 * float(_opt.suor)
 		st._process(DT)
 		view._process(DT)
 		real += DT
@@ -252,8 +258,14 @@ func _shoot(view: FightView3D, n: int) -> void:
 		"dupla":
 			spot = (spot + (view._figs[1 - who].frame_hip as Vector3)) * 0.5
 	view._hud.visible = false
-	view._cam.fov = 27.0 if String(_opt.cam) != "dupla" else 30.0
-	view._cam.look_at_from_position(Vector3(spot.x, 4.5, spot.z) + off * 20.0, Vector3(spot.x, 4.0, spot.z))
+	if String(_opt.cam).begins_with("rosto"):
+		# rosto, rosto_lado, rosto_tres: do peito para cima.
+		var face: Vector3 = Steady.points(view._figs[who])[LooseBody.HEAD]
+		var turn: float = {"rosto": 0.25, "rosto_lado": 1.5, "rosto_tres": 0.8}[_opt.cam]
+		view._cam.fov = 20.0
+		view._cam.look_at_from_position(face + fw.rotated(Vector3.UP, turn) * 13.0 + Vector3.UP * 0.3, face + Vector3.DOWN * 0.45)
+	else:
+		_frame(view, who, spot, off)
 	RenderingServer.render_loop_enabled = true
 	var held := view._t
 	await RenderingServer.frame_post_draw
@@ -263,3 +275,8 @@ func _shoot(view: FightView3D, n: int) -> void:
 		push_error("o relógio andou durante a foto")
 	root.get_texture().get_image().save_png("%s/%04d.png" % [_opt.dir, n])
 	RenderingServer.render_loop_enabled = false
+
+
+func _frame(view: FightView3D, _who: int, spot: Vector3, off: Vector3) -> void:
+	view._cam.fov = 27.0 if String(_opt.cam) != "dupla" else 30.0
+	view._cam.look_at_from_position(Vector3(spot.x, 4.5, spot.z) + off * 20.0, Vector3(spot.x, 4.0, spot.z))

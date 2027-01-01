@@ -2236,7 +2236,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		# Queixo guardado e olhos no adversário por baixo da sobrancelha.
 		var sight: Vector3 = ((pair.head as Vector3) - head) * Vector3(1, 0, 1)
 		if sight.length_squared() > 0.01:
-			var tuck := clampf(-float((cap.pose as PackedVector3Array)[Capture.HEAD_F].y), 0.02, 0.42) * 0.56 + 0.118
+			var tuck := clampf(-float((cap.pose as PackedVector3Array)[Capture.HEAD_F].y), 0.02, 0.42) * 0.34 + 0.055
 			var gaze := sight.normalized()
 			gaze = (Basis(Vector3.UP, snap.x) * gaze - Vector3.UP * tuck).normalized()
 			var level := Capture.frame(gaze, hu.lerp(Vector3.UP, 0.35))
@@ -2276,7 +2276,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	var recoil := clampf(maxf(r.wince,acting.w),0.,1.)
 	var blink := 1.0 if r.ko else clampf(maxf(r.blink,recoil*.974)+strain*.136+r.winded*.071,0.,1.)
 	blink = maxf(blink,acting.w*0.96)
-	var opening := clampf(maxf(r.talk,r.gasp)+r.winded*0.26+r.effort*0.23,0.0,1.0)
+	var opening := clampf(maxf(r.talk,r.gasp)+r.winded*0.44+r.effort*0.23,0.0,1.0)
 	opening = clampf(maxf(opening,0.56*exhale+0.39*acting.z)*(1.0-0.37*acting.y),0.0,1.0)
 	if r.ko:
 		opening = maxf(opening, 0.35)

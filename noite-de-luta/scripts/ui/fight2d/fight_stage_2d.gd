@@ -5245,6 +5245,10 @@ func _animate_ref(dt: float) -> void:
 		SubScenes.apply_grab(who, ["T", "fa", "B", "fa_wr", 0.0, -0.2, 1.0], 1.0, weight, 0.21)
 
 
+## Quanto do fôlego some com o tanque no fim.
+const SPENT := 0.72
+
+
 ## Integra a cadência em vez de multiplicar o tempo total pela frequência nova.
 ## Assim um golpe no fim do round não teletransporta o corpo no ciclo da passada.
 func _advance_rhythm(dt: float) -> void:
@@ -5260,6 +5264,9 @@ func _advance_rhythm(dt: float) -> void:
 		# O fôlego e o apoio voltam aos poucos mesmo entre dois lances
 		# distantes, sem reiniciar a fase da respiração nem da passada.
 		r.winded *= exp(-dt / 9.0)
+		# Tanque vazio também é falta de ar: a boca abre, a guarda desce e o peito arfa no terceiro round mesmo sem golpe no corpo.
+		if not boxing:
+			r.winded = maxf(r.winded, SPENT * smoothstep(0.42, 0.90, tired))
 		r.sting *= exp(-dt / 15.0)
 		var cycle := float(_rhythm_phase[i]) * 0.66 + float(r.manner.phase)
 		var drift := lerpf(_hash01(floori(cycle), i), _hash01(floori(cycle) + 1, i), smoothstep(0.0, 1.0, fposmod(cycle, 1.0)))
