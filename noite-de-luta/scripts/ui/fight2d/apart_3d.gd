@@ -191,12 +191,15 @@ class Fighter3:
 	var moved := false
 	## Distância do centro até a tela, zero sem grade: junto dela o joelho não estica a perna.
 	var wall := 0.0
+	## A perna do chute gravado vem com o corpo atrás: diante de um braço, é ele que sai da frente ou fica prensado.
+	var ram := Vector2(-1, 0)
 
 	func _init(fig: Dictionary, volumes: Volumes) -> void:
 		f = fig
 		body = f.body
 		vol = volumes
 		u = float(f.joints.U)
+		ram = f.get("ram", Vector2(-1, 0))
 		to_world = (f.root as Node3D).transform
 		for s in 2:
 			var up: Array = body._limb[Body3D.side_bone(s, Body3D.P_UARM)]
@@ -782,10 +785,12 @@ static func _crossings(one: Fighter3, two: Fighter3, links: Array[Vector4i], tru
 		# Eixos quase cruzados não dizem o lado: cada um volta para o próprio corpo.
 		var dir := (line + apart * 0.22 * room).normalized()
 		var deep := room - gap
-		var wa0 := (1.0 - s) * one.give[a]
-		var wa1 := s * one.give[a + 1]
-		var wb0 := (1.0 - t) * two.give[b]
-		var wb1 := t * two.give[b + 1]
+		var ka := _yield_of(one, p, q)
+		var kb := _yield_of(two, q, p)
+		var wa0 := (1.0 - s) * one.give[a] * ka
+		var wa1 := s * one.give[a + 1] * ka
+		var wb0 := (1.0 - t) * two.give[b] * kb
+		var wb1 := t * two.give[b + 1] * kb
 		var total := (1.0 - s) * wa0 + s * wa1 + (1.0 - t) * wb0 + t * wb1
 		if total < 0.05:
 			continue
@@ -802,6 +807,11 @@ static func _crossings(one: Fighter3, two: Fighter3, links: Array[Vector4i], tru
 		one.moved = true
 		two.moved = true
 	return hits
+
+
+## Quanto o membro `limb` cede para o membro `other` do adversário.
+static func _yield_of(s: Fighter3, limb: int, other: int) -> float:
+	return lerpf(1.0, 0.16, s.ram.y) if other < 2 and s.ram.x >= 0.0 and limb == 2 + int(s.ram.x) else 1.0
 
 
 ## Raio da carne numa altura do osso.

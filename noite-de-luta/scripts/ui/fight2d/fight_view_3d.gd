@@ -2149,7 +2149,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		spots[LooseBody.KN + s] = kn
 		spots[LooseBody.AN + s] = an
 		spots[LooseBody.TO + s] = toe
-	var loose := {} if is_ref or f.walking or not walk.is_empty() else _let_go(f, r, spots, Uh, [lower[1], tf[1]])
+	var loose := {} if is_ref or f.walking or not walk.is_empty() else _let_go(f, r, spots, Uh, [lower[1], tf[1], bp.y, bc.y, breath])
 	if not loose.is_empty():
 		_lay(f, r, loose, Uh)
 		var spot: PackedVector3Array = loose.points
@@ -2396,10 +2396,14 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 	if brain.in_replay():
 		_loose[i] = null
 		_rising[i] = null
+		_blow.drop(i)
 		if brain.capture_tape.size() == 2 and (brain.capture_tape[i] as Array).size() > 4:
 			var take: PackedVector3Array = brain.capture_tape[i][4]
 			if take.size() > LooseBody.COUNT:
 				out = {"points": take.slice(0, LooseBody.COUNT), "roll": take[LooseBody.COUNT].x}
+				if take[LooseBody.COUNT].y > 0.0:
+					out.air = take[LooseBody.COUNT].y
+					out.w = 1.0 - take[LooseBody.COUNT].z
 				if take.size() > LooseBody.COUNT + 1:
 					out.gaze = take[LooseBody.COUNT + 1]
 				if take.size() > LooseBody.COUNT + 4:
@@ -2460,11 +2464,44 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 				out = _tied(f, i, goal, u, line)
 		elif out.is_empty() and tied:
 			out = _tied(f, i, goal, u, line)
+		elif out.is_empty() and not AppSettings.reduce_motion and paired_now():
+			var seen: Array = f.get("spots", [])
+			_blow.figs = _figs
+			out = _blow.over(i, brain, r, f.body, goal, seen[0] if seen.size() == 3 and int(seen[2]) == _tick - 1 else PackedVector3Array(), u, [line[2], line[3], line[4]], _figs[1 - i], _dt)
+			_hand_feet_back(i, r, f, u)
+		else:
+			_blow.drop(i)
+	if fall > 0.02:
+		_blow.drop(i)
 	_free[i] = out
+	f.real = float(out.get("w", 0.0))
+	f.ram = _blow.ram(i)
 	var shown: PackedVector3Array = out.points if not out.is_empty() else goal
 	var last: Array = f.get("spots", [])
 	f.spots = [shown, last[0] if last.size() == 3 and int(last[2]) == _tick - 1 else shown, _tick]
 	return out
+
+
+## Os dois atletas em cena, na luta.
+func paired_now() -> bool:
+	return _figs.size() == 2 and not brain._loc_on()
+
+
+## Depois de um golpe de corpo inteiro a passada continua dos pés que estão na tela, e não de onde o desenho os tinha.
+func _hand_feet_back(i: int, r: Rig2D, f: Dictionary, u: float) -> void:
+	var feet := _blow.feet_back(i)
+	if feet.is_empty():
+		return
+	var j: Dictionary = f.joints
+	var toes := {}
+	for s in 2:
+		toes["nl" if r.dir * (1.0 if s == 0 else -1.0) > 0.0 else "fl"] = feet[s]
+	_capture.stand_at(i, toes[r.rear() + "l"], toes[r.lead() + "l"], u)
+	for ld: String in toes:
+		var toe: Vector3 = toes[ld]
+		if toe.y < 0.05 * u:
+			var flat := (j[ld + "_toe"] as Vector2).x - (j[ld + "_an"] as Vector2).x
+			r.tread[ld] = Vector2(toe.x - flat, toe.z - float(r.pose.get("zz", 0.0)) - (0.12 if ld == "nl" else -0.12) * u)
 
 
 ## O clinch em volume (`clinch_3d.gd`), misturado com a pose da transmissão na entrada e na saída.
@@ -2583,8 +2620,9 @@ func _lay(f: Dictionary, r: Rig2D, loose: Dictionary, u: float) -> void:
 		chest = LooseBody._basis(loose.spine[1], p[LooseBody.SH] - p[LooseBody.SH + 1])
 	var hip := p[LooseBody.HIP]
 	var neck := p[LooseBody.NECK]
+	var air := float(loose.get("air", 1.0))
 	body.pose_block(Body3D.B_PELVIS, hip, pelvis)
-	body.pose_block(Body3D.B_CHEST, neck, chest)
+	body.pose_block(Body3D.B_CHEST, neck, chest, Vector3(air, 1.0, air))
 	var close := 1.0 - smoothstep(0.5, 3.7, hip.y)
 	_contact(f.shadow, hip.lerp(neck, 0.31), 4.66 + 1.2 * close, 2.54 + 0.29 * close, 0.36 + 0.23 * close)
 	var along := neck - hip
@@ -2634,6 +2672,9 @@ func _lay(f: Dictionary, r: Rig2D, loose: Dictionary, u: float) -> void:
 		var toe := p[LooseBody.TO + s]
 		var front := LooseBody._front(pelvis, (kn - h0).normalized())
 		var lhint := (kn - (h0 + an) * 0.5) * 2.5 + front * 0.9
+		if loose.has("w"):
+			# Entrando num golpe ou saindo dele, a coxa gira da pose em pé para esta sem estalar.
+			lhint = ((kn - (h0 + an) * 0.5) * 4.0 + chest.x * 0.2).lerp(lhint, float(loose.w))
 		body.pose_limb(Body3D.side_bone(s, Body3D.P_THIGH), h0, kn, lhint)
 		body.pose_limb(Body3D.side_bone(s, Body3D.P_SHIN), kn, an, lhint)
 		body.pose_foot(s, an, toe)
@@ -3121,6 +3162,8 @@ func _stage_cast() -> void:
 	elif live:
 		_tie.clear()
 	_mount = brain.pounce_blow() if live else Vector3.ZERO
+	if live:
+		_blow.tick(brain._time, _dt)
 	var contacts := _pair_targets() if paired else []
 	var first := StrikeContact.prepare(contacts)
 	var staged := false
@@ -3150,7 +3193,7 @@ func _stage_cast() -> void:
 		var free: Dictionary = _free[i]
 		if not free.is_empty():
 			spot = (free.points as PackedVector3Array).duplicate()
-			spot.append(Vector3(float(free.roll), 0, 0))
+			spot.append(Vector3(float(free.roll), float(free.get("air", 0.0)), 1.0 - float(free.w) if free.has("w") else 0.0))
 			if free.has("gaze"):
 				spot.append(free.gaze)
 			if free.has("spine"):
@@ -3444,6 +3487,9 @@ var _rest: Array = [[], []]
 var _free: Array = [{}, {}]
 var _floor := MatFlow.new()
 var _tie := Clinch.new()
+## Golpe de corpo inteiro gravado, em pé.
+const StrikeFlow := preload("res://scripts/ui/fight2d/strike_flow_3d.gd")
+var _blow := StrikeFlow.new()
 var _twirl: Array = [Vector2.ZERO, Vector2.ZERO]
 var _tick := 0
 var _shot := "aberto"
@@ -4471,6 +4517,7 @@ func _turn_venue() -> void:
 	_capture.follow_mat(was, now)
 	for feet in _tie._steps:
 		feet.follow_mat(was, now)
+	_blow.follow_mat(was, now)
 	for f: Dictionary in _figs:
 		for pin: Variant in (f.get("steady", {}) as Dictionary).get("pins", []):
 			pin.follow_mat(was, now)

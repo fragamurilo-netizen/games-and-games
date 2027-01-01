@@ -1021,6 +1021,12 @@ static func _plant(r: Rig2D, j: Dictionary, feet: PackedVector3Array, firm: floa
 		j[sd + "_toe"] = (j[sd + "_toe"] as Vector2).lerp(Vector2(toe.x, float(j.gy) - toe.y), firm)
 
 
+## Outra camada pisou com este atleta: a passada assume a partir destes pés (pontas de trás e da frente).
+func stand_at(i: int, rear: Vector3, front: Vector3, u: float) -> void:
+	if _walk[i].live():
+		_walk[i].adopt(rear, front, 0.45 * u)
+
+
 func clear() -> void:
 	for i in 2:
 		_out[i] = PackedVector3Array()
