@@ -18,6 +18,12 @@ varying float strap;
 void vertex() {
 	tp = CUSTOM0.xyz;
 	strap = CUSTOM0.w + .49;
+	// Bordas mais baixas que o centro da tira, mesmo no punho dobrado.
+	// Nenhum deslocamento nos nós dos dedos que fazem contato.
+	if (COLOR.a < .5) {
+		float cuff = smoothstep(-.07, .15, strap) * (1. - smoothstep(.31,.54,strap));
+		VERTEX += NORMAL * dm * (.020 * cuff - .018 * (1. - smoothstep(.0,.09,strap)));
+	}
 }
 
 float gh(vec3 p) { p = fract(p * .1031); p += dot(p, p.yzx + 33.3); return fract((p.x + p.y) * p.z); }
@@ -29,17 +35,24 @@ float gn(vec3 p) {
 
 // Pesponto: traços de linha a `at` da borda.
 float sewn(float d, float at, float run, float aa) {
-	return (1. - smoothstep(.006, .012 + aa, abs(d - at))) * smoothstep(.2, .6, sin(run));
+	float line = (1. - smoothstep(.002, .009 + aa, abs(d - at))) * min(1., .008 / max(.0001,aa));
+	// Ao se afastar, a linha vira um fio de mesma energia em vez de cintilar.
+	return line * (.65 + .35 * sin(run) * (1. - smoothstep(1.1, 3.1, fwidth(run))));
 }
 
 void fragment() {
 	if (strap < 0.) discard;
 	float px = length(fwidth(tp));
 	float near = 1. - smoothstep(.012, .05, px);
-	float grain = mix(.5, gn(tp * 34.) * .7 + gn(tp * 82.) * .3, near);
-	float relief = (grain - .5) * .0022;
-	vec3 col = leather.rgb * (.86 + .28 * grain);
-	float rough = .47 + .12 * (grain - .5);
+	// O couro tem pequenas ilhas achatadas e sulcos entre elas. Filtrar
+	// cada escala separadamente para preservar o grão no plano médio.
+	float hide = gn(tp * 17.) - .5;
+	float micro = (gn(tp * 58.) - .5) * (1. - smoothstep(.006,.018,px));
+	float grain = .5 + near * (.55 * hide + .45 * micro);
+	float pores = (1. - smoothstep(.0,.11,abs(hide + .31 * micro))) * near * COLOR.a;
+	float relief = (grain - .5) * .0038 - .0009 * pores;
+	vec3 col = leather.rgb * (.91 + .18 * grain - .08 * pores);
+	float rough = .43 + .14 * (grain - .5) + .048 * pores;
 	float spec = .42;
 	float shut = 1.; // luz que chega ao fundo da costura
 	float wrist = 0.;
@@ -51,24 +64,27 @@ void fragment() {
 		float line = min(side - .045, UV.y - .022);
 		float thread = sewn(line, .012, UV.y * 260. + UV.x * 210., .7 * max(aa.x, aa.y));
 		// Costura que separa o painel do dorso dos gomos.
-		float hinge = abs(UV.y - .368);
-		thread = max(thread, sewn(UV.y, .345, UV.x * 300., .7 * aa.y) * step(.05, side));
-		col += (leather.rgb * .5 + .045) * thread * (1. - smoothstep(.004, .02, max(aa.x, aa.y)));
-		relief += (.0018 * thread - .004 * (1. - smoothstep(.0, .012, hinge))) * near;
+		float hinge = min(abs(UV.y - .367),abs(UV.y - .767));
+		float join = sewn(hinge, .035, UV.x * 264., .62 * aa.y);
+		thread = max(thread, join * smoothstep(.05,.08,side));
+		float roll = 1. - smoothstep(.003,.024 + aa.y,abs(hinge - .024));
+		col += (leather.rgb * .35 + .062) * thread;
+		relief += (.0018 * thread + .0031 * roll - .004 * (1. - smoothstep(.0, .012, hinge))) * near;
 		// Marca da casa no dorso: dois ângulos claros impressos no couro.
 		vec2 q = vec2((UV.x - .5) * 2.05, (UV.y - .195) * 2.1);
 		float slash = abs(q.x);
 		float ink = max(slash - .20, abs(abs(q.y + slash * .52 - .045) - .052) - .024);
 		float mask = 1. - smoothstep(-.002, max(.006, fwidth(ink)), ink);
 		col = mix(col, mark_c.rgb * (.74 + .14 * grain), .94 * mask);
+		relief += .0017 * mask * near;
 		rough += .16 * mask;
 		// A pele do couro enruga na dobra entre o dorso e a almofada.
 		// A aresta da costura conserva o contorno também em plano aberto.
 		float crease = 1. - smoothstep(.004,.032 + aa.y,hinge);
 		float polished = smoothstep(.45, .8, UV.y) * COLOR.r;
 		float leather_edge = smoothstep(.42,.89,COLOR.r) * (1.-smoothstep(.89,1.,COLOR.r));
-		col *= (1. - .31*crease) * (1. + .19*leather_edge);
-		rough += .05 * crease - .09 * polished;
+		col *= (1. - .31*crease) * (1. + .19*leather_edge + .12*roll);
+		rough += .05 * crease - .052 * polished - .066 * roll;
 		spec += .047 * polished;
 	} else {
 		if (UV.x > 0.) discard;
@@ -78,9 +94,6 @@ void fragment() {
 		col *= 1. + .22 * hem;
 		col += (leather.rgb * .5 + .04) * sewn(-UV.x, .062, tp.x * 210. + tp.z * 260., .7 * fwidth(UV.x)) * near;
 		wrist = smoothstep(.45, .55, COLOR.g);
-		float rim = smoothstep(.0, .027, strap) * (1. - smoothstep(.45, .53, strap));
-		float seam = 1. - smoothstep(.006, .014 + .42 * px, min(abs(strap - .061), abs(strap - .397)));
-		vec3 tape = strap_c.rgb * (.50 + .42 * rim - .22 * seam * (1. - smoothstep(.034, .18, px)));
 		// Forro de tecido elástico: menos brilho que o couro.
 		rough = .66 + .1 * (grain - .5);
 		spec = .22;
@@ -94,16 +107,31 @@ void fragment() {
 			relief += .006 * welt;
 		}
 		if (wrist > .01) {
-			float weave = sin(strap * 243.) * (1. - smoothstep(.004, .013, fwidth(strap)));
-			// A ponta de velcro dá a volta pelo dorso e levanta na emenda.
+			// A gaze aparece sob a borda de couro. Duas voltas de fita do
+			// córner se cruzam sobre a aba do fecho, presas ao antebraço.
 			float az = atan(tp.x, tp.z * 2.8);
-			float end = abs(az - .47 + .21 * strap) - 1.13;
-			float flap = smoothstep(-.046, .036, end) * rim;
-			float cut = 1. - smoothstep(.013, .057 + .13 * px, abs(end));
-			tape *= 1. - .10 * flap - .42 * cut * rim + .04 * weave;
-			col = mix(col, tape, wrist);
-			relief += wrist * (.006 * flap - .003 * cut * rim + .0005 * weave);
-			rough = mix(rough, .74, wrist);
+			float aa = clamp(.56 * fwidth(strap), .002, .041);
+			float rolled = strap + .018 * sin(az + 1.3);
+			float edge = min(rolled - .090, .422 - rolled);
+			float band = smoothstep(-aa,aa,edge);
+			float gauze = 1. - smoothstep(.029 - aa,.029 + aa,strap);
+			float wrap = strap - .225 + .060 * sin(az - .7);
+			float lip = 1. - smoothstep(.002,.013 + aa,abs(wrap));
+			float seam = 1. - smoothstep(.001,.012 + aa,abs(wrap + .012));
+			float rim = sewn(edge, -.023, az * 71., aa);
+			float weave = cos(rolled * 286.) * (1. - smoothstep(.003, .010, aa));
+			float end = abs(az - .32 + .54 * strap) - 1.07;
+			float cut = 1. - smoothstep(.005, .033 + .19 * px, abs(end));
+			float join = smoothstep(-.046,.036,end);
+			vec3 tape = strap_c.rgb * (.84 + .064 * join + .11 * lip - .196 * seam
+				- .25 * cut + .045 * weave + .19 * (grain - .5));
+			vec3 cuff = mix(leather.rgb * .78 + .14 * rim, tape, band);
+			cuff = mix(cuff, vec3(.59,.56,.50) * (.83 + .32 * grain + .08 * weave), gauze);
+			col = mix(col, cuff, wrist);
+			relief += wrist * (.005 * band + .002 * rim - .007 * gauze
+				+ band * (.003 * lip - .002 * cut + .00031 * weave));
+			rough = mix(rough, .49 + .17 * band + .32 * gauze - .09 * lip, wrist);
+			spec = mix(spec, .35 + .054 * band, wrist);
 		}
 	}
 	// A tira de tecido escurece. O couro recebe uma película refletiva,

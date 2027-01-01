@@ -12,8 +12,15 @@ void fragment() {
 	float u = abs(UV.x - .70825);
 	float side = (u - .023) * 50.;
 	float edge = abs(side);
-	float v = top ? (.0624 - UV.y + .007*side*side) / .0096
-		: (UV.y - .024 + .006*side*side) / .0088;
+	// A base das faixas no UV do molde sobe mais no canto externo.
+	// A espessura também varia. Normalizar raiz e ponta separadamente
+	// evita fios interrompidos no meio da pálpebra ao fechar o olho.
+	float slope = side - .20;
+	float start = top ? .06232 + .0032*side + side*side*mix(.009,.013,step(.0,side))
+		: .02444 - .009 * slope*slope;
+	float tip = top ? .05293 + .0059*(side - .064)*(side - .064)
+		: .03294 - .0053*slope*slope;
+	float v = (UV.y - start) / (tip - start);
 	// Fios curtos no canto interno. Na ponta os vizinhos convergem em
 	// pequenos grupos. Nas vistas abertas só resta a sombra da raiz.
 	float x = side * (top ? 16. : 12.);
@@ -23,7 +30,7 @@ void fragment() {
 		* (1. - smoothstep(.66,1.02,side)) * (.78+.19*fullness);
 	float width = ((top ? .18 : .073) + .011 * fullness) * (1.-smoothstep(.0,.92,v));
 	float aa = fwidth(x);
-	float root = (top ? .127 : .016) * (1.-smoothstep(.41,.81,edge));
+	float root = (top ? .118 : .058) * (1.-smoothstep(.49,.85,edge));
 	float radial = abs(fract(phase)-.5);
 	if (v < -.06 || v > len || edge > .98 || (v > root && (radial > width || aa > (top ? .82 : .35)))) discard;
 	ALBEDO = tint.rgb * (.80 + .25 * v) + (top ? .021 : .093);

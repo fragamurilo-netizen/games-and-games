@@ -1229,9 +1229,13 @@ func mood(blink: float, open: float, grit: float, frown: float, slit: float, smi
 	var injured := lerpf(shut, 1.0, clampf(blink, 0., 1.))
 	# O jeito do rosto na foto aparece em repouso e some quando a luta pede outra expressão.
 	var rest := 1.0 - clampf(maxf(maxf(open, grit), maxf(blink, smile)), 0.0, 1.0)
+	# A inclinação do canto da boca já está na forma do retrato.
+	# A contração de guarda desfaz só o sorriso residual da foto.
+	# A provocação comandada pelo atleta continua com o peso original.
+	var focus := smoothstep(.04, .59, maxf(frown, slit))
 	slit = maxf(slit, calm.x * rest)
 	frown = maxf(frown, calm.y * rest)
-	smile = maxf(smile, calm.z * rest)
+	smile = maxf(smile, calm.z * rest * .52 * (1. - focus))
 	if rig.fem:
 		# O olho delas nasce mais aberto no molde: em repouso a pálpebra cobre o alto da íris, senão é olhar de susto.
 		var lid := 0.13 * (1.0 - clampf(maxf(maxf(open, grit), blink), 0.0, 1.0)) + 0.10 * smile

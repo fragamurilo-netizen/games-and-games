@@ -208,18 +208,23 @@ float cornrow(vec3 p) {
 // 0 fora, 1 cobertura cheia; já com o degradê das laterais.
 float hair_cover(vec3 p, float ear) {
 	if (hair_c.z <= .0) return 0.;
-	float soft = mix(mix(.13, .20, soft_line), .04, hair_c.w);
+	// A navalha recorta a testa. Na nuca e junto à orelha a mesma
+	// máquina deixa uma faixa progressivamente mais curta de raízes.
+	float short_side = (1. - smoothstep(.035,.088,hair_a.y)) * (1.-soft_line);
+	float temple = (1.-smoothstep(7.64,8.04,p.y)) * (1.-smoothstep(.86,1.24,p.x));
+	float taper = max(short_side*.66,step(.5,hair_b.x)) * temple;
+	float soft = mix(mix(.14, .22, soft_line), .053, hair_c.w) + .242 * taper;
 	float n = (hn(p * 9. + scalp_growth.z) - .5) * .09 * (1. - hair_c.w);
 	// Penugem irregular na implantação. Não atravessa a linha raspada.
 	if (hair_c.w < .5 && p.y > 7.48 && p.x > .62) {
 		n += .052 * (hn(vec3(p.x * 62., p.y * 8., (p.z + .19 * p.y * scalp_growth.y) * 75.)) - .5);
 	}
-	float k = smoothstep(-.015, soft, hair_edge(p) + n) * (1. - smoothstep(.45, .8, ear));
+	float k = smoothstep(-.031 - .094*taper, soft, hair_edge(p) + n) * (1. - smoothstep(.42, .76, ear));
 	if (hair_b.x > .5) {
 		// Degradê baixo, médio e alto: raspado junto da orelha, cheio perto do alto.
 		float from = hair_b.x > 2.5 ? 7.52 : (hair_b.x > 1.5 ? 7.34 : 7.10);
-		float fade = smoothstep(from - .52, from + .34, p.y + .16 * smoothstep(.2, -.5, p.x));
-		k *= mix(hair_b.x > 1.5 ? .10 : .22, 1., fade);
+		float fade = smoothstep(from - .42, from + .56, p.y + .16 * (1.-smoothstep(-.5,.2,p.x)));
+		k *= mix(hair_b.x > 1.5 ? .082 : .15, 1., fade);
 	}
 	k *= 1. - .6 * hair_d.z * smoothstep(8.05, 8.4, p.y) * smoothstep(1.1, .5, p.x);
 	if (hair_b.y > .5) k *= mix(.0, 1., 1. - smoothstep(.2, .3, abs(p.z)));
@@ -316,7 +321,9 @@ float beard_length(vec3 p) {
 	float front = smoothstep(.72, 1.35, p.x) * mix(1., .36, smoothstep(.20, .54, abs(p.z)));
 	float low = smoothstep(6.95, 6.32, p.y);
 	// Barba curta medida na foto já está pintada na pele: os fios só dão a borda e o volume.
-	return mix(.045, .06 + beard_b.w * 1.55, front * low) * mix(1., mix(.42, 1., smoothstep(.10, .30, beard_b.w)), furred) * smoothstep(.0, .5, beard_cover(p, 0.));
+	float density = beard_cover(p, 0.);
+	return mix(.045, .06 + beard_b.w * 1.55, front * low) * mix(1., mix(.42, 1., smoothstep(.10, .30, beard_b.w)), furred)
+		* smoothstep(.0, .68, density);
 }
 
 // As raízes junto ao nariz sobem quase na vertical. Depois do arco os fios
@@ -388,4 +395,44 @@ vec3 face_accents(vec3 p, vec2 eye, float lashes, float beard, float detail) {
 		color += (1. - beard) * (detail * (.13 * bow - .13 * philtrum) + vec3(.15, .19, .20) * lip - .15 * chin);
 	}
 	return color;
+}
+
+// Uma faixa de pele acompanha a abertura do olho. No retrato aberto
+// ela pode conter a sombra do estúdio e até uma borda da esclera.
+// Recuperar a pele ali preserva a sobrancelha, inclusive ao piscar.
+// O alfa é a altura da dobra no mesmo referencial das rugas.
+vec4 expression_folds(vec3 skin, vec3 tone, vec3 p, vec2 eye, vec4 action,
+		float lid, float beard, float scan, float detail, float grain) {
+	float tight = clamp(.56 * action.x + .8 * action.y + .32 * lid, 0., 1.);
+	float crease = 0.;
+	if (p.y > 7.04) {
+		float edge = eye.y - .018 * eye.x;
+		float span = feature(vec2(eye.x, edge), vec2(.208, .111));
+		float rim = feature(vec2(eye.x, edge), vec2(.139, .056));
+		float trough = edge + .102 - 1.28 * eye.x * eye.x;
+		float lower = feature(vec2(eye.x + .006,trough),vec2(.153,.018));
+		float pad = feature(vec2(eye.x + .006,trough - .028),vec2(.137,.026));
+		// O sulco desce da cauda da pálpebra sobre a maçã ao apertar
+		// os olhos. Dissolve-se no repouso, inclusive na reprise.
+		float outer = eye.x - .222;
+		float fold = feature(vec2(outer,edge + .017 + .42 * outer),vec2(.076,.012));
+		float root = feature(vec2(eye.x, edge - .051 + 1.32 * eye.x * eye.x),vec2(.136,.015));
+		skin = mix(skin, tone * vec3(.91,.85,.83), scan * (.45 * span + .45 * rim));
+		skin *= 1. + .19 * span + .14 * pad - .19 * root * (1.-lid)
+			- vec3(.056,.093,.091) * lower * (.83 + tight + action.w) - .17 * tight * fold;
+		crease = .48 * lower - .28 * pad + .62 * tight * fold;
+	} else {
+		// A comissura escurece ao cerrar os dentes. Os sulcos do
+		// vermelhão seguem a boca, com o brilho no lábio inferior.
+		float x = abs(p.z);
+		float lip = feature(vec2(x,p.y - 6.587 - .28*x*x),vec2(.192,.089));
+		float ridge = feature(vec2(x,p.y - 6.554 - .32*x*x),vec2(.145,.034));
+		float corner = feature(vec2(x - .219,p.y - 6.593),vec2(.055,.029));
+		float groove = hn(vec3(99.*p.z + 15.*p.z*(p.y-6.6), 13.*p.y, grain)) - .5;
+		float clean = 1. - beard;
+		skin *= 1. + clean * (lip * vec3(.071,-.025,-.012) + ridge * (.12 + .20 * detail * groove)
+			- corner * (.092 + .14 * tight));
+		crease = clean * (.31 * lip * groove + .51 * corner * tight);
+	}
+	return vec4(skin, crease);
 }

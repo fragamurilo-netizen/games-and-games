@@ -375,7 +375,10 @@ void vertex() {
 				// A alça assenta no trapézio. Reduzir o afastamento
 				// junto à nuca impede que a costura flutue no perfil.
 				float shoulder = smoothstep(.78,.91,-cc.y) * (1.-smoothstep(.03,.60,around.x));
-				push = .023 - .006 * smoothstep(.74,.92,-cc.y) - .010 * shoulder;
+				push = .027 - .006 * smoothstep(.74,.92,-cc.y) - .008 * shoulder;
+				// O elástico é dobrado, com um breve rebaixo na emenda.
+				float underband = 1. - smoothstep(.503,.532,-cc.y);
+				push += .013 * underband;
 			}
 			push += .051 * cup;
 		}
@@ -399,8 +402,9 @@ void vertex() {
 		belt += .012 * closure + .013 * (1. - smoothstep(.01,.048,abs(q - band_width)));
 		seat += cut.y * .136 * smoothstep(.1,.7,abs(around.y)) * (1. - smoothstep(.04,.26,cc.y));
 		if (!boxing_kit) {
-			// Encaixe da borda superior sobre a pele que já cedeu sob o cós.
-			belt -= .069 * (1. - smoothstep(-.009,.055,q));
+			// A lateral acompanha a depressão do quadril. A aba frontal
+			// conserva a espessura das duas camadas por cima da etiqueta.
+			belt -= (.069 - .039 * closure) * (1. - smoothstep(-.009,.055,q));
 		}
 		push = mix(push, mix(belt,seat,smoothstep(band_width,band_width+.103,q)),smoothstep(-.15,-.04,q));
 	}
@@ -429,6 +433,8 @@ void fragment() {
 	float stitch = 0.;
 	float crease_light = 0.;
 	float tension_h = 0.;
+	float mesh_panel = 0.;
+	float facing_tape = 0.;
 	vec2 yarn = vec2(ang_z * 1.36, t * 5.4);
 	vec2 sewn = vec2(ang_z, t);
 	if (part == 3) {
@@ -464,6 +470,9 @@ void fragment() {
 				if (out_a < slit) discard;
 			}
 			vec2 cloth = cloth_uv(ang_z, t, cc.w, hem);
+			// A linha do quadril fica fixa. Soltar o painel aos poucos
+			// evita uma quebra na derivada do mapa de dobras.
+			if (fight_kit) cloth = mix(vec2(ang_z,t),cloth,smoothstep(.5,.996,cc.x));
 			sewn = cloth;
 			if (art > 0) col = all_over(col, pattern_at(cloth.y, UV));
 			out_a = abs(cloth.x - 1.5708);
@@ -555,8 +564,14 @@ void fragment() {
 					float pull = smoothstep(-.07,.30,u) * (1. - smoothstep(.44,1.63,u));
 					crease_light = relief * pull * smoothstep(.032,.11,edge) * (.37+.58*loose) * (.74+.5*load);
 					yarn = vec2(cloth.x*.95, cloth.y*4.18);
-					float hem_line = lockstitch(edge - cuff - .007, cloth.x * 21., .0036);
+					// Bainha dobrada por dentro. Dois pespontos prendem a
+					// volta, com uma borda arredondada entre eles.
+					float rail = edge - cuff - .012;
+					float hem_line = lockstitch(abs(rail) - .008, cloth.x * 24., .0038);
+					float binding_h = 1. - smoothstep(.003,.019 + aa,abs(rail));
 					stitch = hem_line * smoothstep(.974,.999,cc.x);
+					facing_tape = 1. - smoothstep(cuff,cuff+.02,edge);
+					crease_light += .104 * binding_h - .163 * (1. - smoothstep(.0,.011+aa,edge));
 					// A costura dobra menos que o vão livre do painel.
 					float bound = smoothstep(.014,.090,edge) * smoothstep(.015,.118,abs(out_a-lateral));
 					float drag = (cc.w > 0. ? strip_a.w : strip_b.w);
@@ -573,6 +588,7 @@ void fragment() {
 					float falloff = smoothstep(-1.11,-.64,cloth.x)*(1. - smoothstep(.12,1.18,cloth.x));
 					float stress = (.19 + .81*loose) * (.68+.47*load) * falloff * bound;
 					tension_h = stress*(exp2(-1.61*a*a) + .68*exp2(-1.47*b*b) + .63*exp2(-1.59*c*c));
+					tension_h += .089 * binding_h - .068 * stitch;
 					crease_light -= stress*(.47*exp2(-2.42*(a-.95)*(a-.95)) + .31*exp2(-1.98*(b-.86)*(b-.86)) + .26*exp2(-2.25*(c-.82)*(c-.82)));
 					// A dobra do painel dianteiro segue a diagonal até a fenda.
 					float dart = cloth.x - 1.27 + .29 * fall;
@@ -620,6 +636,7 @@ void fragment() {
 				float drape_out = .224 * smoothstep(.74,.984,y);
 				float border = abs(z - .798 - drape_out) - .254;
 				float strap = 1. - smoothstep(-.025,.025,border);
+				float dart = z - 1.06 + .16*smoothstep(.57,.72,y);
 				if (sport) {
 					// Decote redondo e cava sob o braço. As distâncias e o
 					// pesponto permanecem no molde ao levantar os braços.
@@ -646,7 +663,6 @@ void fragment() {
 						lockstitch(y - .486, yarn.x * 23., .0033));
 					crease_light = -.12 * (1. - smoothstep(.0,.014,abs(rim+.009)));
 					// Costura da faixa de sustentação e painel lateral.
-					float dart = z - 1.06 + .16*smoothstep(.57,.72,y);
 					float side_panel = smoothstep(.065,.25,abs(around.y))*smoothstep(.50,.57,y);
 					stitch = max(stitch,lockstitch(dart, y*127., .011) * side_panel);
 					crease_light -= .14 * smoothstep(.0,.042,dart) * side_panel;
@@ -679,12 +695,26 @@ void fragment() {
 				}
 				if (fight_kit) {
 					float bra = min(abs(y - .518), abs(y - neckline + .02) * (1. + 18. * strap));
-					if (!boxing_kit) bra = min(abs(y - .518), abs(rim + .008));
+					if (!boxing_kit) {
+						// O painel sob o braço é de malha respirável. A alça
+						// e a faixa de compressão têm o próprio sentido de fio.
+						yarn.x = atan(abs(UV.y),UV.x-.10) * 1.46;
+						float panel_side = smoothstep(.53,.558,y) * (1.-smoothstep(.68,.765,y));
+						float joint = 1. - smoothstep(.006,.037+fwidth(dart),abs(dart));
+						mesh_panel = smoothstep(.01,.04,dart) * panel_side;
+						band_light = 1. - smoothstep(.504,.527,y);
+						facing_tape = max(band_light,1. - smoothstep(.013,.022,-rim));
+						float hem = 1. - smoothstep(.0,.011+aa,abs(y-.510));
+						tension_h += .062*facing_tape - .075*hem - .094*joint*panel_side;
+						col = mix(col,trim_c.rgb, .24*mesh_panel);
+						col *= 1. - .19 * joint * panel_side - .181 * hem;
+						bra = min(abs(y - .518), abs(rim + .008));
+					}
 					float piping_edge = 1. - smoothstep(.003, .007 + aa * .59, bra);
 					col = mix(col, binding ? piping.rgb : trim_c.rgb, .89 * piping_edge);
 					seam = max(seam, 1. - smoothstep(.0, .006 + aa, abs(y - .535)));
 				}
-				h = .25 * sin(ang_z * 9. + t * 30.);
+				h = (fight_kit && !boxing_kit ? .078 : .25) * sin(ang_z * 9. + t * 30.);
 			} else {
 				float gola = .86;
 				if (COLOR.b < gola) discard;
@@ -881,7 +911,6 @@ void fragment() {
 	}
 	// Uma só lateral liga o cós à bainha, mesmo na transição da
 	// malha do quadril para a da perna. O viés recua com a rotação.
-	float mesh_panel = 0.;
 	if (fight_kit && part <= 1 && t >= cut.w + band_width && UV.y*UV.y > .53) {
 		float drop = (t-cut.w-band_width)/(cut.x-cut.w-band_width);
 		float bend = smoothstep(.0,.82,drop);
@@ -999,7 +1028,10 @@ void fragment() {
 		real_fold = folds_on * float(part <= 1) * smoothstep(cut.w + band_width - .004, cut.w + band_width + .030, t);
 		// A costura do meio segura o pano: ali não há prega que atravesse de uma perna para a outra.
 		real_fold *= mix(smoothstep(.05, .34, abs(UV.y)), 1., smoothstep(.20, .32, t));
-		drop_slope = mix(tilt.xy, tilt.zw, bent) * real_fold * (1.45 + .30 * textile.y);
+		// A trama reforçada não cede como o cetim. A borda costurada
+		// segura a dobra mesmo quando a perna está levantada.
+		float give = (fight_kit && !boxing_kit) ? mix(1.40,1.03,smoothstep(.72,1.38,textile.x)) : 1.45;
+		drop_slope = mix(tilt.xy, tilt.zw, bent) * real_fold * (give + .30 * textile.y) * (1. - .67*facing_tape);
 		float reach = mix(depth.a, depth.b, bent);
 		col *= mix(1., .22 + .80 * reach, real_fold);
 		float quiet = 1. - .86 * real_fold;
@@ -1007,7 +1039,7 @@ void fragment() {
 		cr *= quiet;
 		pleats *= quiet;
 		grain *= quiet;
-		tension_h *= mix(1., .45, real_fold);
+		tension_h *= mix(1., .45 + .55*facing_tape, real_fold);
 		crease_light *= quiet;
 	}
 	// Trama e dobras: relevo por derivada, sem textura.
@@ -1024,9 +1056,16 @@ void fragment() {
 		// único tom fosco, evitando cintilação no movimento da câmera.
 		float density = max(fwidth(yarn.x),fwidth(yarn.y));
 		float coarse = 1. - smoothstep(.022,.065,density);
-		float fine = 1. - smoothstep(.007,.016,density);
+		float fine = 1. - smoothstep(.006,.014,density);
 		float twill = cos(dot(yarn,vec2(154.,114.))) * cos(yarn.y*78.);
-		weave = .5 + .35*(cn(yarn*33.)-.5)*coarse + .15*twill*fine;
+		// O fio se comprime nos elásticos. A sarja corre em diagonal,
+		// a malha do forro e do top conserva as colunas de laçadas.
+		if (technical && (part == 3 || cloth_type == 3 || cloth_type == 8 || t < cut.w)) {
+			twill = cos(yarn.x*181. + 1.2*cos(yarn.y*116.));
+		}
+		float rib = cos(yarn.x*103.) * (1. - smoothstep(.011,.027,density));
+		float spun = mix(.17,.34,float(cloth_type == 5));
+		weave = .5 + .45*(cn(yarn*33.)-.5)*coarse + spun*twill*fine + .23*band_light*rib;
 		// As faixas laterais ventiladas têm ilhoses alternados. Ripstop
 		// recebe reforços cruzados. Jacquard muda a direção da trama.
 		vec2 p = yarn * 14.;
@@ -1034,7 +1073,10 @@ void fragment() {
 		if (weight > .0) {
 			if (cloth_type == 2) {
 				vec2 grid = abs(fract(p)-.5);
-				weave += .34*weight*(1.-smoothstep(.04,.128,min(grid.x,grid.y)));
+				float line = min(grid.x,grid.y);
+				float cord = 1.-smoothstep(.04,.14,line);
+				float root = 1.-smoothstep(.11,.24,line);
+				weave += weight*(.52*cord - .19*root);
 			} else if (cloth_type == 7) {
 				float twine = abs(fract(p.x*.24)-.5) + p.y*.27;
 				weave += .23*weight*sin(TAU*twine);
@@ -1042,7 +1084,7 @@ void fragment() {
 			if (cloth_type == 6 || mesh_panel > .0) {
 				p.x += .5*mod(floor(p.y),2.);
 				float pit = 1.-smoothstep(.083,.28,length(fract(p)-.5));
-				weave -= weight*pit*(.37 + .58*mesh_panel);
+				weave -= weight * pit * (.41 + .72*mesh_panel) * (t < cut.w ? .72 : 1.);
 			}
 		}
 	} else {
@@ -1096,7 +1138,14 @@ void fragment() {
 		// abre uma linha curta de luz sem lavar o tecido em volta.
 		col = col * (.977 + .79*crease_light - .24*stitch) + .063*stitch;
 		// Microfibra, cetim e jacquard são panos lisos: a crista da prega acende e escorre com o movimento.
-		gloss = smoothstep(.12, .60, textile.y) * (1. - .8 * band_light);
+		// A urdidura comprida do cetim reflete em faixas. No ripstop,
+		// na malha de compressão e nas bordas, as fibras curtas
+		// interrompem o reflexo antes que o tecido pareça plástico.
+		float smooth_fiber = smoothstep(.28, .84, textile.y);
+		float tight = max(float(part == 3 || t < cut.w),1. - smoothstep(.024,.125,cut.y));
+		gloss = (.064 * textile.y + .94 * smooth_fiber) * (1. - .8 * band_light)
+			* (1. - .72 * tight) * (1. - .74 * mesh_panel) * (1. - .53 * facing_tape);
+		col *= 1. - .109 * mesh_panel + .096 * stitch;
 		rough = clamp(rough + .085 - .30 * gloss + (.5-weave)*.1, mix(.72, .44, gloss), .95);
 		// A malha bebe o suor começando pelo elástico. A mesma coordenada
 		// de repouso percorre os lados da coxa e o quadril, sem degrau
@@ -1208,7 +1257,7 @@ void light() {
 		vec3 half_dir = normalize(VIEW + LIGHT);
 		float across = dot(cross(NORMAL,warp),half_dir);
 		float nh = max(.0,dot(NORMAL,half_dir));
-		float sheen = exp2(-24.*across*across) * pow(nh,13.) * (.005 + .045*textile.y);
+		float sheen = exp2(-24.*across*across) * pow(nh,13.) * (.005 + (fight_kit ? .026 : .045)*textile.y);
 		nap += sheen;
 		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * wrap * (1. - .062*nl) / PI;
 		if (satin > .0 && nl > .0) {

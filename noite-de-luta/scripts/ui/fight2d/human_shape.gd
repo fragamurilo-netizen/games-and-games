@@ -154,6 +154,7 @@ static var _adjacent := PackedInt32Array()
 static var _factors := PackedFloat32Array()
 static var _padding := PackedFloat32Array()
 static var _blade := PackedFloat32Array()
+static var _rib := PackedFloat32Array()
 # Deslocamento assinado (dm) ao contrair. Usa o índice físico do molde,
 # inclusive para vértices que aparecem duas vezes nas costuras da textura.
 static var _flexion := PackedFloat32Array()
@@ -189,6 +190,10 @@ static func sculpt(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	var bulk := float(porte.compacto) - float(porte.longilineo)
 	var back := clampf(2.4 * (float(porte.back) - .94) + .63 * bulk + .32 * float(porte.forte), -.8, 1.)
 	var legs := clampf(2.8 * (float(porte.legs) - .91) + .63 * bulk + .32 * float(porte.lean_mass), -.8, 1.)
+	# A separação dos planos acompanha a cobertura da pele. Massa e
+	# definição são distintas, inclusive em quem tem os braços pesados.
+	var tone := (0.34 + 0.74 * float(porte.cut)) * (1.0 - 0.60 * pad)
+	var trap := clampf(float(r.face.get("trap", 0.35)), 0.0, 1.0)
 	var effect := {
 		"dorsal": back * (1.0 - .45 * pad),
 		"quadriceps": legs * (1.0 - .50 * pad),
@@ -201,6 +206,10 @@ static func sculpt(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 		# Peitoral de lutador é chapa, não bola: largo, baixo e de borda quase reta. A mistura de porte
 		# arredondava o polo de baixo. Quem é gordo conserva o volume.
 		"plate": 0.0 if r.fem else 1.0 - 0.75 * pad,
+		"girdle": tone * (0.66 + 0.53 * trap + 0.19 * float(porte.lean_mass)),
+		"spine": tone * float(porte.back),
+		"arm": tone * float(porte.arms),
+		"shin": tone * float(porte.legs),
 	}
 	for field: String in _fields:
 		var k := float(effect[field])
@@ -210,23 +219,27 @@ static func sculpt(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 		var delta: PackedVector3Array = _fields[field][1]
 		for i in ids.size():
 			p[ids[i]] += delta[i] * k
-	_ease_blade(p)
+	_ease_ribs(p, effect.plate)
 
 
-## O molde foi esculpido de braço aberto, com o infraespinhal contraído e um sulco fundo embaixo dele. De
-## braço à frente a escápula roda e a pele estica por cima: em guarda o sulco lia como cicatriz.
-static func _ease_blade(p: PackedVector3Array) -> void:
+## No dorso a escápula desliza sob a pele ao levantar o braço. Na frente,
+## a base do peitoral masculino deixa uma quina em V no encontro com as
+## costelas. Ali a passagem é mais leve para conservar a inserção.
+static func _ease_ribs(p: PackedVector3Array, plate: float) -> void:
 	for lap in 6:
 		var before := p.duplicate()
 		var start := 0
 		for i in _smooth_ids.size():
 			var n := _adjacent[start]
-			var k := _blade[i]
-			if k > 0.03:
+			var back := _blade[i]
+			var front := _rib[i] * plate
+			if maxf(front, back) > 0.03:
 				var mean := Vector3.ZERO
 				for j in n:
 					mean += before[_adjacent[start + 1 + j]]
-				p[_smooth_ids[i]] = before[_smooth_ids[i]].lerp(mean / n, 0.8 * k)
+				var id := _smooth_ids[i]
+				var shift := mean / n - before[id]
+				p[id] += shift * (0.8 * back + 0.33 * front)
 			start += n + 1
 
 
@@ -275,7 +288,8 @@ static func _build_rings(d: HumanData) -> void:
 		_smooth_ids.append(id)
 		_factors.append(k)
 		_padding.append(stomach)
-		_blade.append(blade)
+		_blade.append(blade + 0.32 * armpit)
+		_rib.append(pectoral)
 		_adjacent.append(rings[id].size())
 		for near: int in rings[id]:
 			_adjacent.append(near)
@@ -323,7 +337,8 @@ static func _build_fields(d: HumanData) -> Dictionary:
 	skin.resize(d.pos.size())
 	for draw_id: int in d.tris.body:
 		skin[d.rpos[draw_id]] = 1
-	for name: String in ["tips", "slope", "waist", "upper", "lower", "soft_chest", "plate", "dorsal", "quadriceps"]:
+	for name: String in ["tips", "slope", "waist", "upper", "lower", "soft_chest", "plate",
+			"dorsal", "quadriceps", "girdle", "spine", "arm", "shin"]:
 		fields[name] = [PackedInt32Array(), PackedVector3Array()]
 	var sh := d.joints[d.joint_id["l-shoulder"]]
 	var el := d.joints[d.joint_id["l-elbow"]]
@@ -351,6 +366,8 @@ static func _build_fields(d: HumanData) -> Dictionary:
 		var x := q.x
 		var y := q.y
 		var z := q.z
+		if y > 1.06 and y < 6.28 and z < 2.40:
+			_torso_planes(fields, i, q, side)
 		# A asa do dorsal afina na cintura e se alarga na axila. Mais
 		# volume junto à escápula num tronco compacto e menos na lombar.
 		# O mesmo deslocamento vale para o tecido do top e da camiseta.
@@ -388,11 +405,6 @@ static func _build_fields(d: HumanData) -> Dictionary:
 			var soft := smoothstep(0.48, 0.98, x) * _bell(z - 0.66, 0.92) * _bell(y - 4.11, 0.87)
 			_add(fields, "soft_chest", i, Vector3(0.081 * soft, -0.098 * soft, side * 0.044 * z * soft))
 			_add(fields, "slope", i, Vector3(0, -0.134 * _bell(z - 1.44, 0.66) * _bell(y - 5.46, 0.58), 0))
-			var dome := smoothstep(0.40, 0.95, x)
-			var pole := _bell(z - 0.80, 0.50) * _bell(y - 3.80, 0.42)
-			var tail := _bell(z - 1.28, 0.30) * _bell(y - 4.18, 0.38)
-			var inner := _bell(z - 0.40, 0.24) * _bell(y - 3.74, 0.30)
-			_add(fields, "plate", i, Vector3(dome * (0.060 * tail + 0.035 * inner - 0.170 * pole), 0, 0))
 		if y > 2.0 and z > 1.25:
 			var t := (q - sh).dot(upper) / upper.length_squared()
 			var v := q - sh - upper * t
@@ -400,13 +412,90 @@ static func _build_fields(d: HumanData) -> Dictionary:
 			var cuff := smoothstep(0.78, 0.55, v.length()) * smoothstep(1.7, 2.24, z)
 			var biceps := _bell(t - 0.43, 0.19) - _bell(t - 0.707, 0.181)
 			_add(fields, "upper", i, outward * biceps * 0.072 * cuff * smoothstep(-0.24, 0.27, v.x))
+			_arm_planes(fields, i, t, v, outward, z)
 		elif y < 0.10:
 			var u := (knee.y - y) / (knee.y - ankle.y)
 			var v := q - knee.lerp(ankle, u)
 			var shift := _bell(u - 0.233, 0.206) - _bell(u - 0.537, 0.179)
 			var axis := Vector3(v.x + 0.15, 0, side * (v.z - 0.09)).normalized()
 			_add(fields, "lower", i, axis * 0.101 * shift * smoothstep(0.286, -0.144, v.x))
+			if y < -2.36 and y > -6.91:
+				_shin_planes(fields, i, u, v, side)
 	return fields
+
+
+## Os feixes convergem no úmero por baixo do deltoide. Redistribuir
+## a borda do peitoral para a inserção e para o plano do esterno.
+## No molde, X avança, Y sobe e Z é a distância ao centro em dm.
+static func _torso_planes(fields: Dictionary, i: int, p: Vector3, side: float) -> void:
+	var z := p.z
+	var y := p.y
+	var front := smoothstep(0.33, 0.89, p.x)
+	if front > 0.0 and y > 2.6:
+		var pole := _bell(z - 0.67, 0.62) * _bell(y - 3.97, 0.61)
+		var tail := _bell(z - 1.22, 0.31) * _bell(y - 4.31, 0.42)
+		var lower := _bell(z - 0.56, 0.60) * _bell(y - 3.78, 0.28)
+		var sternum := _bell(z, 0.23) * _bell(y - 3.95, 0.73)
+		var depth := 0.068 * tail + 0.042 * sternum - 0.127 * pole + 0.052 * lower
+		_add(fields, "plate", i, Vector3(depth, 0.066 * lower, side * 0.024 * tail) * front)
+	if y > 4.0:
+		# A clavícula forma um S raso até o acrômio. O trapézio une a
+		# nuca à sua extremidade, ligeiramente atrás do plano do peito.
+		var line := y - 5.27 - 0.17 * z + 0.23 * maxf(0.0, z - 1.04)
+		var clavicle := _bell(z - 1.03, 0.63) * (_bell(line, 0.13) - 0.61 * _bell(line + 0.23, 0.16))
+		var groove := _bell(z - 1.30 + 0.39 * (y - 5.09), 0.16) * _bell(y - 5.04, 0.37)
+		var trap := _bell(z - 0.85, 0.48) * _bell(y - 5.65 + 0.53 * (z - 0.87), 0.30)
+		trap *= 1.0 - smoothstep(0.08, 0.61, p.x)
+		var depth := 0.048 * clavicle - 0.053 * groove
+		_add(fields, "girdle", i, Vector3(depth * front - 0.056 * trap, 0.095 * trap, side * 0.032 * trap))
+	if p.x < 0.22:
+		# As duas colunas lombares se abrem até a borda interna da
+		# escápula. O dorsal se sobrepõe a elas e afina no flanco.
+		var back := 1.0 - smoothstep(-0.25, 0.22, p.x)
+		var column := _bell(z - 0.26 - 0.054 * (y - 2.40), 0.20) * _bell(y - 2.70, 1.15)
+		var wing := _bell(z - 0.91 - 0.31 * (y - 3.80), 0.48) * _bell(y - 3.77, 0.86)
+		var blade := _bell(z - 0.90 - 0.24 * (y - 4.63), 0.38) * _bell(y - 4.71, 0.44)
+		var furrow := _bell(z - 0.50, 0.24) * _bell(y - 4.63, 0.71)
+		var depth := 0.059 * column + 0.083 * wing + 0.072 * blade - 0.038 * furrow
+		_add(fields, "spine", i, back * Vector3(-depth, 0.0, side * 0.029 * wing))
+
+
+## O deltoide afina sobre a face lateral do úmero. Atrás, a cabeça
+## longa do tríceps desce até o tendão junto ao cotovelo. Os relevos
+## alternam com rebaixos, sem aumentar toda a circunferência.
+static func _arm_planes(fields: Dictionary, i: int, t: float, v: Vector3, outward: Vector3, z: float) -> void:
+	if t < -0.26 or t > 1.13:
+		return
+	var outside := v.y * 0.638 + v.z * 0.770
+	var flank := smoothstep(0.01, 0.30, outside)
+	var cap := _bell(t - 0.13 - 0.10 * v.x, 0.16)
+	var tip := _bell(t - 0.35 + 0.18 * absf(v.x), 0.11)
+	var triceps := _bell(t - 0.52 + 0.12 * outside, 0.215) * smoothstep(0.08, -0.32, v.x)
+	var side_head := _bell(t - 0.61, 0.16) * _bell(v.x - 0.081, 0.17)
+	var tendon := _bell(t - 0.80, 0.15) * smoothstep(0.0, -0.26, v.x)
+	var offset := flank * (0.077 * cap - 0.042 * tip + 0.039 * side_head) + 0.075 * triceps - 0.038 * tendon
+	var mask := smoothstep(1.63, 2.10, z) * smoothstep(0.87, 0.58, v.length())
+	_add(fields, "arm", i, outward * (offset * mask))
+
+
+## Mesmo de perna estendida a patela forma um plano sobre a tíbia.
+## A cabeça medial da panturrilha chega mais baixo que a lateral.
+## Afinar das duas bordas para o Aquiles sem mexer no apoio do pé.
+static func _shin_planes(fields: Dictionary, i: int, u: float, v: Vector3, side: float) -> void:
+	var front := smoothstep(0.0, 0.35, v.x)
+	var patella := _bell(u + 0.010, 0.077) * _bell(v.z + 0.05, 0.25)
+	var ligament := _bell(u - 0.095, 0.062) * _bell(v.z + 0.05, 0.17)
+	var crest := _bell(u - 0.36, 0.22) * _bell(v.z + 0.031, 0.132)
+	var back := smoothstep(0.12, -0.49, v.x)
+	var inside := smoothstep(0.03, -0.29, v.z)
+	var outside := smoothstep(0.06, 0.39, v.z)
+	var medial := _bell(u - 0.42, 0.16) * inside
+	var lateral := _bell(u - 0.26, 0.15) * outside
+	var taper := _bell(u - 0.64, 0.145)
+	var depth := front * (0.060 * patella - 0.026 * ligament + 0.031 * crest)
+	depth -= back * (0.067 * medial + 0.053 * lateral - 0.043 * taper)
+	var width := 0.042 * lateral - 0.049 * medial + 0.038 * taper * (inside - outside)
+	_add(fields, "shin", i, Vector3(depth, 0.0, side * width))
 
 
 ## Quanto cada ponto da pele sobe ao contrair, relativo ao eixo do osso no molde. A barriga do bíceps sobe
