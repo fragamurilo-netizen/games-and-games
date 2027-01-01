@@ -16,6 +16,7 @@ uniform vec3 fwd : source_color, color_conversion_disabled = vec3(1., 0., 0.);
 uniform vec3 sway : source_color, color_conversion_disabled = vec3(0.);
 uniform float damp_k = 0.;
 uniform float comb = 0.; // quanto o fio deita: 0 arrepiado, 1 rente
+uniform float under = 0.; // 1: por cima há fios de verdade (human_strands.gdshader) e a camada é só o miolo
 varying vec3 tp;
 varying float layer;
 varying float len;
@@ -76,6 +77,8 @@ void vertex() {
 		float bangs = smoothstep(.30, .60, hair_a.z) * smoothstep(.75, 1.05, tp.x) * top;
 		lie = run * (mix(.55, 1.15, flat_k) * (1. - .55 * quiff) + 1.1 * bangs) + side * (.30 * tuft + .22 * small) * loose;
 	}
+	// Na beira ele quase some: a linha da testa é dos fios, não da borda da camada.
+	if (under > .5) len *= (1. - .34 * smoothstep(.02, .10, len)) * (beard ? 1. : mix(.35, 1., smoothstep(.03, .34, hair_edge(tp))));
 	// Sobe na raiz e deita na ponta.
 	vec3 bend = rise * layer * (beard ? 1. : 1.18 - .18 * layer) + lie * layer * layer + sway * layer * layer * long_k;
 	if (fly > .5) {
@@ -104,6 +107,7 @@ void vertex() {
 
 void fragment() {
 	float cover = beard ? beard_cover(tp, COLOR.b) : hair_cover(tp, COLOR.b);
+	if (under > .5) cover *= smoothstep(.18, .80, cover);
 	if (cover < .06 + fly * .57 || len < .0015 + fly * .06) discard;
 	vec3 pigment_c = tint.rgb;
 	if (dyed > .5 && photo_root < .5) {
@@ -197,6 +201,11 @@ void fragment() {
 	jitter = (s.r - .5) * close_k + .63 * ridge;
 	ROUGHNESS = mix(.62, .34, damp_k);
 	SPECULAR = .3;
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	// O motor sombreia a caixa de luz como se o cabelo fosse uma bola lisa: o preto virava cinza. O brilho
+	// do fio é o da light(), que corre ao longo dele.
+	SPECULAR = .06;
+#endif
 	AO = mix(mix(1., .62, body * (1. - rare)), 1., mix(s.g, layer, .5));
 	AO_LIGHT_AFFECT = .4;
 	COR_SAIDA

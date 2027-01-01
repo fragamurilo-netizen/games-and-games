@@ -1,0 +1,256 @@
+shader_type spatial;
+render_mode cull_disabled, depth_draw_opaque, skip_vertex_transform;
+#include "cor_saida.gdshaderinc"
+#include "human_head.gdshaderinc"
+// Fio por fio (human_strands.gd). VERTEX.x é o número do fio no bloco, y a altura (0 raiz, 1 ponta) e z o lado da fita.
+// A raiz está presa a uma face da cabeça; o corte, o degradê e a direção são os de human_head.gdshaderinc, os mesmos
+// da pele e das camadas. Aqui entram a mecha (os fios fecham na ponta), o cacho, o fio molhado e o brilho ao longo dele.
+uniform int kind = 0; // 0 cabelo, 1 barba, 2 sobrancelha
+uniform sampler2D roots : filter_nearest, repeat_disable;
+uniform sampler2D mould : filter_nearest, repeat_disable; // 0 posição e orelha, 1 boca aberta e pescoço, 2 dentes, 3 sorriso, 4 testa, 5 olho apertado
+uniform sampler2D form : filter_nearest, repeat_disable; // 0 posição deste atleta, 1 normal
+uniform int block = 67;
+uniform float girth = .0030; // grossura do fio, em dm
+uniform float dm = .44;
+uniform mat4 neck_turn = mat4(1.); // o osso do pescoço visto da cabeça
+uniform vec3 mood : source_color, color_conversion_disabled = vec3(0.);
+uniform vec3 sway : source_color, color_conversion_disabled = vec3(0.); // no quadro da cabeça
+uniform float damp_k = 0.;
+uniform float comb = 0.;
+uniform float gather = .5; // quanto a mecha fecha na ponta
+uniform vec4 root_tone : source_color, color_conversion_disabled = vec4(.5, .34, .24, 1.);
+uniform vec4 tint : source_color, color_conversion_disabled = vec4(.1, .07, .05, 1.);
+uniform vec4 tips : source_color, color_conversion_disabled = vec4(.1, .07, .05, 0.);
+uniform sampler2D hair_photo : filter_linear_mipmap, repeat_disable;
+uniform float dyed = 0.;
+uniform vec4 brow_style : source_color, color_conversion_disabled = vec4(.10, .018, .009, .016);
+uniform vec2 brow_trim = vec2(0.);
+uniform float brow_drop = 0.;
+uniform float brow_photo = 0.; // 1: a sobrancelha segue a da foto
+varying vec3 pigment;
+varying vec3 strand; // direção do fio na câmera
+varying vec3 across;
+varying float along;
+varying float edge;
+varying float deep;
+varying float grain;
+varying float wet_shine;
+
+#define AT(tex, i, row) texelFetch(tex, ivec2((i) & 63, ((i) >> 6) + (row) * block), 0)
+#define MIX3(tex, row) (AT(tex, f.x, row) * w.x + AT(tex, f.y, row) * w.y + AT(tex, f.z, row) * w.z)
+
+void vertex() {
+	int id = INSTANCE_ID * 1024 + int(VERTEX.x + .5);
+	along = VERTEX.y;
+	edge = VERTEX.z * 2.;
+	ivec2 cell = ivec2((id & 127) * 2, id >> 7);
+	vec4 ra = texelFetch(roots, cell, 0);
+	vec4 rb = texelFetch(roots, cell + ivec2(1, 0), 0);
+	ivec3 f = ivec3(ra.xyz + .5);
+	float low = mod(ra.w, 4096.);
+	vec3 w = vec3(0., (ra.w - low) / 4096., low) / 4095.;
+	w.x = 1. - w.y - w.z;
+	vec4 m = MIX3(mould, 0);
+	vec3 p = m.xyz;
+	float ear = m.w;
+	vec3 at = MIX3(form, 0).xyz;
+	vec3 nn = normalize(MIX3(form, 1).xyz);
+	// Cada fio tem a sua sorte; a da mecha é a do fio do meio dela.
+	float n = float(id);
+	vec3 luck = fract(n * vec3(.61803399, .75487767, .56984029) + vec3(.13, .57, .31));
+	vec2 lock = vec2(hh(vec3(rb.w, 3., 7.)), hh(vec3(rb.w, 11., 5.)));
+	vec3 rise;
+	vec3 lie = vec3(0.);
+	vec3 curl_a = vec3(0.);
+	float turns = 0.;
+	float radius = 0.;
+	float len;
+	float cover;
+	float hold = gather;
+	float fine = 1.;
+	vec3 pig = tint.rgb;
+	float tone_k = 1.;
+	if (kind == 1) {
+		vec4 open = MIX3(mould, 1);
+		at += dm * (open.xyz * mood.x + MIX3(mould, 2).xyz * mood.y + MIX3(mould, 3).xyz * mood.z);
+		at = mix(at, (neck_turn * vec4(at, 1.)).xyz, open.w);
+		cover = beard_cover(p, ear);
+		len = beard_length(p);
+		float mustache = smoothstep(6.64, 6.78, p.y) * smoothstep(1.10, 1.30, p.x);
+		float fall = (1. - mustache) * smoothstep(.12, .5, len);
+		float fork = beard_cut.w * (1. - smoothstep(.012, .159, abs(p.z)));
+		len *= 1. - (.39 + .37 * beard_growth.w) * fall * smoothstep(.23, .62, abs(p.z)) - .32 * fall * fork;
+		len *= mix(1., .80 + .30 * lock.x, fall);
+		len = mix(len, min(len, .105), mustache);
+		float turn = sign(p.z);
+		vec3 dir = normalize(nn * .71 + vec3(0., -mix(.48, 1.85, fall), 0.) + vec3(.097, 0., .71 * mustache * turn - .83 * p.z * fall));
+		dir.z += (beard_growth.x * .133 + .18 * fork * turn) * fall;
+		// Pelo da barba é grosso e torto: cada um sai um pouco para o seu lado.
+		dir += (luck - .5) * mix(.62, .40, fall) + vec3(0., 0., lock.y - .5) * .30;
+		rise = normalize(dir);
+		lie = vec3(.03, -.34, 0.) * fall + sway * fall;
+		len *= .62 + .62 * luck.y;
+		// Barba por fazer: toco de um a dois milímetros.
+		if (furred < .5) len *= mix(.42, 1., smoothstep(.0, .04, beard_b.w));
+		radius = mix(.010, .020, fall) * (.5 + beard_cut.z) * smoothstep(.06, .2, len);
+		turns = len * 3.2;
+		hold *= fall;
+		fine = 1.25;
+	} else if (kind == 2) {
+		at += dm * (MIX3(mould, 4).xyz * mood.x + MIX3(mould, 5).xyz * mood.y);
+		float u = (abs(p.z) - .335) / max(.08, brow_style.x * 2.17);
+		float turn = sign(p.z);
+		float tail = smoothstep(.21, 1.07, u);
+		float arch = brow_style.y * (1. - .67 * u * u) + brow_style.z * u;
+		float d = p.y - 7.48 - 2. * (brow_drop + arch) + .048 * tail;
+		float thick = max(.012, brow_style.w * 1.12) * (1. - .50 * tail - .13 * u);
+		float drawn = (1. - smoothstep(.5, 1.5, abs(d) / thick)) * smoothstep(-1.17, -.72, u) * (1. - smoothstep(.62, 1.10, u));
+		float shade = drawn;
+		if (brow_photo > .5) {
+			// O desenho é o da foto: nasce fio onde ela está mais escura que a testa.
+			float here = dot(textureLod(face_map, face_uv(p), 1.).rgb, vec3(.3, .6, .1));
+			shade = smoothstep(.20, .46, 1. - here / max(.05, photo_skin)) * smoothstep(7.36, 7.43, p.y) * smoothstep(.05, .11, abs(p.z))
+				* smoothstep(7.70, 7.63, p.y + .25 * max(0., abs(p.z) - .42)) * smoothstep(.68, .59, abs(p.z));
+			d = p.y - 7.50 - .05 * u;
+		}
+		float slit = (p.z > 0. ? brow_trim.x : brow_trim.y) * (1. - smoothstep(.025, .092, abs(u - .45 - 1.35 * d)));
+		cover = shade * (1. - slit);
+		// Junto do nariz o fio sobe; depois do arco ele deita para a têmpora, e a fileira de cima desce.
+		float lay = smoothstep(-1.05, .05, u);
+		vec3 dir = vec3(-.10 * lay, mix(1., .30, lay) - .62 * lay * smoothstep(-.2, .9, d / thick), turn * mix(.16, 1., lay));
+		dir = normalize(dir - nn * dot(dir, nn));
+		rise = normalize(dir + nn * .30 + (luck - .5) * .26);
+		lie = (dir - nn * .30) * .30;
+		len = .078 * (.66 + .5 * luck.y) * mix(.8, 1., lay) * smoothstep(.02, .4, cover);
+		hold = .12;
+		fine = .80;
+	} else {
+		float bent = MIX3(mould, 1).w;
+		at = mix(at, (neck_turn * vec4(at, 1.)).xyz, bent);
+		cover = hair_cover(p, ear);
+		len = hair_length(p);
+		float long_k = smoothstep(.07, .30, len);
+		vec3 way = strand_flow(p);
+		float top = smoothstep(7.7, 8.2, p.y);
+		float tuft = lock.x - .5;
+		float small = lock.y - .5;
+		float loose = long_k * (1. - tie.w) * (1. - step(.5, hair_c.y)) * (1. - hair_b.z);
+		len *= 1. + (.34 * tuft + .22 * small) * loose;
+		len *= mix(1.03, .70 + .46 * luck.y, mix(.5, 1., loose) * (1. - .8 * hair_b.z));
+		float flat_k = clamp(comb, 0., 1.) * (1. - hair_b.z);
+		float quiff = hair_a.w * smoothstep(.5, 1.3, p.x) * top;
+		if (hair_c.x > .5) {
+			way = normalize(way + vec3(0., small, tuft)) * .34;
+			// O cacho é da mecha: os fios dela giram juntos e só abrem na ponta.
+			radius = mix(.030, .058, lock.x) * smoothstep(.05, .22, len);
+			turns = clamp(len * mix(5.2, 3.4, lock.x), .5, 2.4);
+			curl_a = vec3(lock.y * 6.283 + luck.z * .9);
+			hold = .80;
+		} else {
+			radius = .012 * loose;
+			turns = .6 + .5 * luck.x;
+			curl_a = vec3(luck.z * 6.283);
+		}
+		// Na beira o fio é penugem: fino, curto e fora de ordem. É o que tira a cara de peruca.
+		float rim = 1. - smoothstep(.02, .30, hair_edge(p));
+		len *= 1. - .42 * rim * (1. - luck.y) * (1. - hair_c.w);
+		fine = mix(1., .62, rim);
+		vec3 scatter = (luck - .5) * mix(.20, .44, loose) * (1. - .6 * flat_k);
+		rise = normalize(mix(nn, vec3(0., 1., 0.), .55 * max(hair_b.z * top, quiff)) + scatter * .5) * mix(1., .90, flat_k);
+		float bangs = smoothstep(.30, .60, hair_a.z) * smoothstep(.75, 1.05, p.x) * top;
+		lie = way * (mix(.55, 1.15, flat_k) * (1. - .55 * quiff) + 1.1 * bangs) + vec3(0., 0., .30 * tuft + .22 * small) * loose + scatter * .55;
+		lie += sway * long_k;
+		// Com a raiz grudada pelo suor o cabelo baixa e as mechas fecham.
+		rise *= 1. - .30 * damp_k * long_k;
+		hold *= mix(.35, 1., long_k) * (1. - hair_b.z);
+		if (dyed > .5 && photo_root < .5) {
+			vec3 seen = (textureLod(hair_photo, vec2(.5 - p.z / 3.8, (9.75 - p.y) / 4.45), 5.).rgb + root_lift) * root_gain;
+			pig = mix(pig, seen * clamp(dot(tint.rgb, vec3(.3, .6, .1)) / max(dot(seen, vec3(.3, .6, .1)), .02), .3, 1.6), .30);
+		}
+		if (photo_root > .0) {
+			vec2 uv = face_uv(p);
+			vec3 fur = textureLod(fur_map, uv, 0.).rgb;
+			float seen_k = photo_reach(p, fur) * smoothstep(.35, .70, fur.g);
+			float own = dot(textureLod(face_map, uv, 0.).rgb, vec3(.3, .6, .1)) / max(.001, photo_lit);
+			tone_k = mix(1., clamp(own, .42, 1.40), .70 * seen_k);
+		}
+	}
+	// Molhado, o fio cola no vizinho.
+	hold = mix(hold, .93, damp_k * .8);
+	float body = smoothstep(.043, .185, len);
+	float born = step(luck.x * .97 + .02, smoothstep(.02, .74, cover)) * step(kind == 2 ? .012 : .016, len);
+
+	// A curva: sobe na raiz, deita na ponta, fecha na mecha e enrola.
+	vec3 e1 = normalize(cross(rise, vec3(.31, .17, .93)));
+	vec3 e2 = cross(normalize(rise), e1);
+	float s = along;
+	float s2 = s + .06;
+	float a1 = curl_a.x + 6.2832 * turns * s;
+	float a2 = curl_a.x + 6.2832 * turns * s2;
+	vec3 c1 = (rise * s * (kind == 1 ? 1. : 1.18 - .18 * s) + lie * s * s) * len + rb.xyz * hold * s * mix(1., s, .4)
+		+ (e1 * (cos(a1) - cos(curl_a.x)) + e2 * (sin(a1) - sin(curl_a.x))) * radius * smoothstep(0., .5, s);
+	vec3 c2 = (rise * s2 * (kind == 1 ? 1. : 1.18 - .18 * s2) + lie * s2 * s2) * len + rb.xyz * hold * s2 * mix(1., s2, .4)
+		+ (e1 * (cos(a2) - cos(curl_a.x)) + e2 * (sin(a2) - sin(curl_a.x))) * radius * smoothstep(0., .5, s2);
+	vec3 run = normalize(c2 - c1 + rise * 1e-5);
+	vec3 seat = (MODELVIEW_MATRIX * vec4(at + c1 * dm * born - nn * .004 * dm, 1.)).xyz;
+	strand = normalize(mat3(MODELVIEW_MATRIX) * run);
+	across = normalize(cross(strand, seat));
+	// Um ponto da imagem nesta distância: o fio nunca fica mais fino que isso, e quem some é a quantidade.
+	float dot_size = 2. * -seat.z / (VIEWPORT_SIZE.y * PROJECTION_MATRIX[1][1]);
+	float wide = max(girth * fine * dm, dot_size * .86) * mix(1., .34, s * s);
+	VERTEX = seat + across * VERTEX.z * wide * born;
+	NORMAL = normalize(mat3(MODELVIEW_MATRIX) * normalize(mix(nn, run, .18)));
+
+	float rare = 1. - smoothstep(.25, .85, cover);
+	// Na raiz chega pouca luz; a ponta e a mecha mais alta recebem tudo.
+	float shade_k = mix(.74 + .36 * s, (.44 + .66 * smoothstep(.02, .95, s)) * (.84 + .32 * lock.x), body);
+	deep = mix(shade_k, 1., .6 * rare);
+	if (kind == 2) deep = .84 + .2 * s;
+	grain = luck.z;
+	float lum = dot(pig, vec3(.3, .6, .1));
+	pig = mix(pig, vec3(lum), .26 * smoothstep(.115, .28, lum) * smoothstep(.016, .09, pig.g - pig.b));
+	tone_k *= 1. + .52 * (luck.y - .5) + .30 * (lock.y - .5) * body;
+	pig *= tone_k * mix(.90, 1.10, s * body + .5 * (1. - body));
+	if (kind < 2) pig = silver_tint(pig, silver_ratio(p, kind == 1), fract(luck.z * 7.31 + luck.x), .95);
+	pig = mix(pig, tips.rgb * (.8 + .4 * luck.y), tips.a * smoothstep(.3, .8, s));
+	float skin_k = (1. - smoothstep(.25, .95, cover)) * (1. - smoothstep(.06, .24, len));
+	pig = mix(pig, root_tone.rgb, (kind == 1 ? .34 : .40) * skin_k * (1. - .6 * s));
+	if (kind == 2 && brow_photo > .5) pig = mix(pig, textureLod(face_map, face_uv(p), 1.).rgb * root_gain * .86, .55);
+	// O pelo escuro guarda um resto de castanho: preto puro vira um buraco na barba.
+	if (kind == 1) pig += (1. - smoothstep(.056, .14, lum)) * vec3(.036, .025, .022) * (.5 + .7 * luck.y);
+	pigment = pig;
+	wet_shine = mix(.55, 1., s) * mix(.5, 1., body) * (.62 + .76 * luck.y);
+}
+
+void fragment() {
+	ALBEDO = pigment * deep * (1. - .35 * damp_k);
+	// A fita imita um fio redondo.
+	NORMAL = normalize(NORMAL + across * edge * .55);
+	ROUGHNESS = mix(.62, .36, damp_k);
+	SPECULAR = .3;
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	SPECULAR = .06;
+#endif
+	AO = mix(.66, 1., along);
+	AO_LIGHT_AFFECT = .35;
+	COR_SAIDA
+}
+
+void light() {
+	vec3 t = normalize(strand);
+	vec3 t1 = normalize(t + NORMAL * (.15 + .20 * (grain - .5)));
+	vec3 t2 = normalize(t - NORMAL * (.12 - .30 * (grain - .5)));
+	vec3 h = normalize(LIGHT + VIEW);
+	float a1 = dot(t1, h);
+	float a2 = dot(t2, h);
+	float tl = dot(t, LIGHT);
+	float wrap = kind == 1 ? clamp(dot(NORMAL, LIGHT) * .56 + .44, 0., 1.) : clamp(dot(NORMAL, LIGHT) * .70 + .30, 0., 1.);
+	DIFFUSE_LIGHT += wrap * mix(.72, 1.12, sqrt(max(0., 1. - tl * tl))) * .92 * ATTENUATION * LIGHT_COLOR / PI;
+	if (LIGHT_IS_DIRECTIONAL) {
+		DIFFUSE_LIGHT += vec3(.69, .79, .88) * (kind == 1 ? .20 : .047) * LIGHT_COLOR / PI;
+	}
+	float shine = pow(max(0., 1. - a1 * a1), mix(64., 130., damp_k));
+	float glow = pow(max(0., 1. - a2 * a2), mix(13., 24., damp_k));
+	float lit = smoothstep(-.10, .45, dot(NORMAL, LIGHT)) * wet_shine * (kind == 1 ? .55 : 1.) * (.8 + 1.3 * damp_k);
+	SPECULAR_LIGHT += ((ALBEDO * .14 + .0050) * shine + ALBEDO * .17 * glow) * lit * ATTENUATION * LIGHT_COLOR;
+}
