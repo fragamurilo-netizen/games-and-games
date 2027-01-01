@@ -840,11 +840,6 @@ static func segment(items: Array, selected: String, cb: Callable) -> PanelContai
 		var b := Button.new()
 		b.theme_type_variation = "SegmentButton"
 		b.text = I18n.t(String(it[1])).to_upper()
-		b.add_theme_font_override(&"font", Fonts.condensed(600))
-		b.add_theme_font_size_override(&"font_size", 22)
-		b.draw.connect(func():
-			if b.button_pressed and not b.has_meta(&"streak"):
-				b.draw_rect(Rect2(b.size.x * 0.35, b.size.y - 4, b.size.x * 0.3, 4), UIColors.L_RED))
 		b.toggle_mode = true
 		b.button_group = g
 		b.button_pressed = String(it[0]) == selected

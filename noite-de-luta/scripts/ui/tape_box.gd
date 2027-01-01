@@ -57,7 +57,7 @@ static func paint(ci: RID, rect: Rect2, tint: Color, teeth := 7.0, thin := 0.0, 
 	if r.size.x < 2.0 or r.size.y < 1.0:
 		return
 	var t := minf(teeth, minf(r.size.x * 0.2, r.size.y * 0.5))
-	var step := clampf(r.size.y / 11.0, 2.0, 6.5)
+	var step := clampf(r.size.y / 20.0, 1.5, 3.5)
 	var rows := maxi(2, ceili(r.size.y / step))
 	var left := PackedVector2Array()
 	var right := PackedVector2Array()
@@ -79,14 +79,16 @@ static func paint(ci: RID, rect: Rect2, tint: Color, teeth := 7.0, thin := 0.0, 
 	while y < r.end.y - 4.0:
 		lines.append(Vector2(a, y))
 		lines.append(Vector2(b, y))
-		y += 5.0
+		y += 6.0
 	var light := tint.get_luminance() > 0.5
-	RenderingServer.canvas_item_add_multiline(ci, lines, PackedColorArray([Color(0, 0, 0, 0.05) if light else Color(1, 1, 1, 0.055)]), 1.0)
+	RenderingServer.canvas_item_add_multiline(ci, lines, PackedColorArray([Color(0, 0, 0, 0.028) if light else Color(1, 1, 1, 0.045)]), 1.0)
 	RenderingServer.canvas_item_add_rect(ci, Rect2(a, r.end.y - 2.0, b - a, 2.0), Color(0, 0, 0, 0.16 if light else 0.22))
 
 
-## Recorte da ponta, entre 0 e 1. Sempre o mesmo para a mesma linha: a fita não treme ao redesenhar.
+## Recorte da ponta, entre 0 e 1: dentes miúdos sobre uma linha que entra e sai devagar, com um ou outro
+## fio mais comprido. Sempre o mesmo para a mesma linha: a fita não treme ao redesenhar.
 static func _tear(i: int, salt: int) -> float:
 	var v := sin(float(i * 37 + salt * 101)) * 43758.5453
-	var big := 0.5 + 0.5 * sin(float(i) * 0.9 + salt)
-	return 0.55 * (v - floorf(v)) + 0.45 * big
+	v -= floorf(v)
+	var slow := 0.5 + 0.5 * sin(float(i) * 0.47 + salt * 1.7)
+	return clampf(0.62 * slow + 0.30 * v + (0.0 if v < 0.86 else -0.5), 0.0, 1.0)

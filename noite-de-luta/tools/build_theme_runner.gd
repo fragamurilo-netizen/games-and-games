@@ -302,13 +302,24 @@ func _panel_var(th: Theme, name: String, box: StyleBox) -> void:
 	th.set_stylebox(&"panel", name, box)
 
 
+## Bloco de programa de luta: sem caixa. Um fio grosso em cima abre o bloco, e o conteúdo usa a largura
+## inteira da folha, alinhado com o título da tela.
+func _sheet() -> StyleBoxFlat:
+	var s := sb(Color(0, 0, 0, 0), 0, UIColors.TEXT, 0, 0, 0)
+	s.border_color = lv(UIColors.TEXT, UIColors.D_LINE)
+	s.border_width_top = 3
+	s.content_margin_top = 16
+	s.content_margin_bottom = 10
+	return s
+
+
 func _panels(th: Theme) -> void:
 	var clear := Color(0, 0, 0, 0)
 	var hair: Color = UIColors.LINE
 	th.set_stylebox(&"panel", "PanelContainer", StyleBoxEmpty.new())
 	th.set_stylebox(&"panel", "Panel", sb(UIColors.SURFACE, 0))
 	# A diferença de tom separa o papel dos painéis vizinhos.
-	_panel_var(th, "Card", sb(UIColors.SURFACE, 0, clear, 0, 20, 18))
+	_panel_var(th, "Card", _sheet())
 	_panel_var(th, "CardFlat", sb(UIColors.SURFACE_2, 0, UIColors.LINE, 1, 16, 12))
 	# O destaque usa a cor de fundo. As margens mantêm a posição dos controles.
 	_panel_var(th, "CardHighlight", sb(UIColors.SURFACE_2, 0, clear, 0, 20, 18))

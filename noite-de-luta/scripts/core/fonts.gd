@@ -32,6 +32,8 @@ static func _make(weight: float, width: float, tracking: int) -> FontVariation:
 	f.base_font = load(ARCHIVO)
 	f.variation_opentype = {"weight": clampf(weight, 100.0, 900.0), "width": clampf(width, NARROW, WIDE)}
 	f.spacing_glyph = tracking
+	# Estreita, a Archivo cola as palavras: o espaço ganha um respiro.
+	f.spacing_space = 5 if width < 66.0 else (3 if width < 80.0 else 1)
 	# Número de placar: todos com a mesma largura, para a coluna não dançar.
 	f.opentype_features = {"tnum": 1}
 	return add_fallbacks(f, weight, width)
