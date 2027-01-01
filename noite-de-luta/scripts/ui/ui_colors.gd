@@ -9,44 +9,45 @@ extends RefCounted
 ## cores da equipe do jogador aparecem no escudo e nos retratos da casa. Telas não escrevem cor
 ## solta.
 
-## Preto de transmissão, superfícies de grafite e filetes frios.
-const D_BG := Color("#0D0E11")
-const D_SURFACE := Color("#191B20")
-const D_SURFACE_2 := Color("#22252B")
-const D_SURFACE_3 := Color("#2D3139")
-const D_LINE := Color("#383D46")
-const D_TEXT := Color("#F7F8FA")
-const D_MUTED := Color("#BEC2CB")
-const D_DIM := Color("#A8AFBB")
-const D_GOLD := Color("#FFCF0D")
+## Preto de vinil (a cerca e as estacas do octógono), sem azul. Quase tudo na tela é preto, branco ou
+## vermelho: cor fica para o que muda de sentido (ganho, perda, corner, cinturão).
+const D_BG := Color("#0B0B0C")
+const D_SURFACE := Color("#161617")
+const D_SURFACE_2 := Color("#1F1F21")
+const D_SURFACE_3 := Color("#2D2D30")
+const D_LINE := Color("#3B3B3F")
+const D_TEXT := Color("#F7F5F1")
+const D_MUTED := Color("#C2BFB9")
+const D_DIM := Color("#9C9993")
+const D_GOLD := Color("#FFC928")
 const D_GOLD_DARK := Color("#C99B00")
-const D_GREEN := Color("#55CD97")
-const D_RED := Color("#FF747A")
-const D_BLUE := Color("#80B2FC")
-const D_ORANGE := Color("#F0B467")
-## Os textos pequenos sobre grafite pedem mais luz que o botão de ação.
-const D_ACCENT := Color("#FF656B")
+const D_GREEN := Color("#4CC38A")
+const D_RED := Color("#FF6A63")
+const D_BLUE := Color("#79ACF7")
+const D_ORANGE := Color("#F0AD4E")
+## Vermelho de texto sobre preto: mais aceso que o da fita, para ler em letra pequena.
+const D_ACCENT := Color("#FF4A3D")
 
-## Papel claro. O vermelho da ação principal mantém a letra branca.
-const L_BG := Color("#EFF0F2")
-const L_SURFACE := Color("#FFFFFF")
-const L_SURFACE_2 := Color("#F6F7F9")
-const L_SURFACE_3 := Color("#E4E6EA")
-const L_LINE := Color("#D4D8DF")
-const L_TEXT := Color("#141519")
-const L_MUTED := Color("#515660")
-const L_DIM := Color("#5A606B")
+## Papel de programa de luta: branco quente, tinta preta.
+const L_BG := Color("#ECEAE4")
+const L_SURFACE := Color("#FBFAF7")
+const L_SURFACE_2 := Color("#F3F1EB")
+const L_SURFACE_3 := Color("#DEDBD3")
+const L_LINE := Color("#CBC7BD")
+const L_TEXT := Color("#121110")
+const L_MUTED := Color("#4F4C47")
+const L_DIM := Color("#5E5A53")
 const L_RED := Color("#D20A0A")
-const L_RED_DARK := Color("#A2070F")
+const L_RED_DARK := Color("#9E060C")
 const L_GREEN := Color("#0B7047")
 const L_LOSS := Color("#B31727")
 const L_BLUE := Color("#1856A6")
 const L_ORANGE := Color("#934A00")
-const INK := Color("#101114")
-const INK_2 := Color("#202228")
+const INK := Color("#0B0B0C")
+const INK_2 := Color("#1C1C1E")
 const ON_INK := D_TEXT
 const ON_INK_MUTED := D_MUTED
-const INK_LINE := D_LINE
+const INK_LINE := Color("#2A2A2D")
 const INK_ACCENT := D_ACCENT
 const INK_GAIN := D_GREEN
 const INK_LOSS := D_RED

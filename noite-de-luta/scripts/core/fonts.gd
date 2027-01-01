@@ -1,74 +1,75 @@
 class_name Fonts
 extends RefCounted
-## Anton nas manchetes, Oswald nos títulos e placares, Barlow na leitura.
-## A marca usa Saira. As famílias compartilham as reservas de idioma.
+## Uma família só na interface: a Archivo, com a largura como recurso. Pesada e estreita nos nomes e
+## nos títulos, normal na leitura. É o princípio do cartaz de luta impresso em tipos de madeira:
+## nome comprido aperta, nome curto alarga, e os dois enchem a linha (`poster` e PosterLabel).
+## A marca usa a Saira; a transmissão da luta usa a Barlow direto dos arquivos.
 
+const ARCHIVO := "res://assets/fonts/Archivo-Jogo.ttf"
 const CYRILLIC := "res://assets/fonts/NotoSans-Cyrillic.ttf"
 const CHINESE := "res://assets/fonts/NotoSansSC-Jogo.ttf"
 const SAIRA := "res://assets/fonts/Saira-Variable.ttf"
-const BARLOW_DIR := "res://assets/fonts/"
+## A largura da Archivo, em % (62 é a extra condensada, 125 a expandida).
+const NARROW := 62.0
+const WIDE := 125.0
+## De quanto em quanto `poster` anda na largura: cada degrau é uma letra a mais na memória.
+const STEP := 3.0
 
-static var _files := {}
-static var _heads := {}
-
-
-## Fontes compartilhadas. A métrica vertical da Oswald inclui muito espaço
-## acima das maiúsculas. Ajustar o respiro mantém os acentos dentro da linha.
-static func condensed(weight: int = 600, tracking: int = 0) -> FontVariation:
-	var key := Vector2i(weight, tracking)
-	if not _heads.has(key):
-		var f := FontVariation.new()
-		f.base_font = load("res://assets/fonts/Oswald-Variable.ttf")
-		f.variation_opentype = {"weight": weight}
-		f.spacing_top = -3
-		f.spacing_bottom = -2
-		f.spacing_glyph = tracking
-		f.opentype_features = {"tnum": 1}
-		f.fallbacks = [ui(860 if weight >= 600 else 620, 74)]
-		_heads[key] = f
-	return _heads[key]
+static var _cuts := {}
 
 
-static func display() -> FontVariation:
-	if not _heads.has("display"):
-		var f := FontVariation.new()
-		f.base_font = load("res://assets/fonts/Anton-Regular.ttf")
-		f.fallbacks = [ui(900, 72)]
-		_heads["display"] = f
-	return _heads["display"]
+## A Archivo num peso (100 a 900) e numa largura (62 a 125). A mesma combinação devolve a mesma fonte:
+## quem precisar mudar algo nela usa `ui`, que devolve uma nova.
+static func cut(weight: float, width: float, tracking: int = 0) -> FontVariation:
+	var key := "%d|%d|%d" % [roundi(weight), roundi(width), tracking]
+	if not _cuts.has(key):
+		_cuts[key] = _make(weight, width, tracking)
+	return _cuts[key]
 
 
-## O arquivo da Barlow para um peso (100 a 900, na escala da Saira) e uma largura (% da Saira).
-## A Barlow desenha mais escura que a Saira no mesmo número: o título 820 da Saira é a
-## SemiBold condensada, o texto 430 é a Medium.
-static func ui_file(weight: float, width: float) -> String:
-	var fam := "Barlow" if width >= 96.0 else ("BarlowSemiCondensed" if width >= 80.0 else "BarlowCondensed")
-	var cut := "Medium"
-	if weight >= 900.0 and fam == "BarlowCondensed":
-		cut = "ExtraBold"
-	elif weight >= 850.0:
-		cut = "Bold"
-	elif weight >= 600.0:
-		cut = "SemiBold"
-	return BARLOW_DIR + fam + "-" + cut + ".ttf"
-
-
-## A letra da interface: Barlow no peso e na largura pedidos, com as reservas.
-static func ui(weight: float, width: float, spacing: int = 0) -> FontVariation:
-	var path := ui_file(weight, width)
-	if not _files.has(path):
-		_files[path] = load(path) if ResourceLoader.exists(path) else load(SAIRA)
+static func _make(weight: float, width: float, tracking: int) -> FontVariation:
 	var f := FontVariation.new()
-	f.base_font = _files[path]
-	f.spacing_glyph = spacing
-	var sai := FontVariation.new()
-	sai.base_font = load(SAIRA)
-	sai.variation_opentype = {"weight": weight, "width": clampf(width, 50.0, 125.0)}
-	add_fallbacks(f, weight, width)
-	var list: Array[Font] = [sai]
-	list.append_array(f.fallbacks)
-	f.fallbacks = list
-	return f
+	f.base_font = load(ARCHIVO)
+	f.variation_opentype = {"weight": clampf(weight, 100.0, 900.0), "width": clampf(width, NARROW, WIDE)}
+	f.spacing_glyph = tracking
+	# Número de placar: todos com a mesma largura, para a coluna não dançar.
+	f.opentype_features = {"tnum": 1}
+	return add_fallbacks(f, weight, width)
+
+
+## Títulos, botões e números: condensada. `weight` segue a escala antiga (500 a 760).
+static func condensed(weight: int = 600, tracking: int = 0) -> FontVariation:
+	return cut(clampf(weight + 190.0, 620.0, 900.0), 70.0, tracking)
+
+
+## Nome de atleta, modo de jogo e manchete: a mais pesada e estreita.
+static func display() -> FontVariation:
+	return cut(900.0, NARROW)
+
+
+## A letra de leitura no peso e na largura pedidos (escala das telas: 430 é o texto, 620 o destaque,
+## 860 o rótulo pesado; 100 é a largura normal e 74 a condensada).
+static func ui(weight: float, width: float, spacing: int = 0) -> FontVariation:
+	return _make(_weight(weight), width * 0.94, spacing)
+
+
+## Na mesma numeração a Archivo desenha mais escura que as letras anteriores acima de 600.
+static func _weight(w: float) -> float:
+	return w + 20.0 if w <= 620.0 else 640.0 + (w - 620.0) * 0.62
+
+
+## A largura que faz `text` ocupar `room` no tamanho `px`: nome comprido aperta, curto alarga até
+## `most`. Se nem a mais estreita couber, quem chama diminui o tamanho (ver PosterLabel).
+static func poster(text: String, px: int, room: float, most: float = WIDE) -> FontVariation:
+	var low := 0
+	var high := int((most - NARROW) / STEP)
+	while low < high:
+		var mid := (low + high + 1) >> 1
+		if cut(900.0, NARROW + mid * STEP).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= room:
+			low = mid
+		else:
+			high = mid - 1
+	return cut(900.0, NARROW + low * STEP)
 
 
 ## A Saira da marca, com peso e largura (o "CAGEPULSE", as siglas e os letreiros das ligas).
@@ -82,7 +83,7 @@ static func saira(weight: float, width: float, spacing: int = 0) -> FontVariatio
 	return add_fallbacks(f, weight, width)
 
 
-## Liga as reservas numa variação da Saira (`weight` 100 a 900, `width` em %).
+## Liga as reservas de idioma numa letra (`weight` 100 a 900, `width` em %).
 static func add_fallbacks(fv: FontVariation, weight: float, width: float) -> FontVariation:
 	var list: Array[Font] = []
 	if ResourceLoader.exists(CYRILLIC):
@@ -93,7 +94,7 @@ static func add_fallbacks(fv: FontVariation, weight: float, width: float) -> Fon
 	if ResourceLoader.exists(CHINESE):
 		var zh := FontVariation.new()
 		zh.base_font = load(CHINESE)
-		# O chinês desenha maior e mais escuro que a Saira no mesmo tamanho.
+		# O chinês desenha maior e mais escuro que a Archivo no mesmo tamanho.
 		zh.variation_opentype = {"weight": clampf(weight - 80.0, 300.0, 800.0)}
 		list.append(zh)
 	fv.fallbacks = list

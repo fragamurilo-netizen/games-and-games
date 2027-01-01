@@ -71,35 +71,36 @@ func _label_var(th: Theme, name: String, font: Font, size: int, color: Color) ->
 	th.set_font_size(&"font_size", name, size)
 	th.set_color(&"font_color", name, color)
 	# Título que quebra em duas linhas fica junto, como em cartaz.
-	if font == f_head and size >= 28:
-		th.set_constant(&"line_spacing", name, -roundi(size * 0.1))
+	if (font == f_head or font == Fonts.display()) and size >= 28:
+		th.set_constant(&"line_spacing", name, -roundi(size * 0.08))
 
 
-## Manchetes de cartaz em Anton. Oswald separa as seções do texto em Barlow.
+## Uma família só (Fonts): nome e modo na mais pesada e estreita, título condensado, texto normal.
+## Rótulo pequeno não grita: sem caixa alta, sem letra espaçada e sem cor.
 func _labels(th: Theme) -> void:
 	th.set_color(&"font_color", "Label", UIColors.TEXT)
 	th.set_font_size(&"font_size", "Label", UITokens.F_BODY)
 	_label_var(th, "Score", Fonts.display(), UITokens.F_SCORE, UIColors.TEXT)
 	_label_var(th, "Display", Fonts.display(), UITokens.F_SCORE, UIColors.TEXT)
-	_label_var(th, "Title", Fonts.display(), UITokens.F_ENTITY, UIColors.TEXT)
-	_label_var(th, "Screen", f_head, 32, UIColors.TEXT)
-	_label_var(th, "Section", f_head, 26, UIColors.TEXT)
-	_label_var(th, "H2", f_head, 26, UIColors.TEXT)
+	_label_var(th, "Title", Fonts.display(), 46, UIColors.TEXT)
+	_label_var(th, "Screen", Fonts.display(), 36, UIColors.TEXT)
+	_label_var(th, "Section", Fonts.condensed(650), 28, UIColors.TEXT)
+	_label_var(th, "H2", Fonts.condensed(650), 28, UIColors.TEXT)
 	_label_var(th, "H3", f_semi, UITokens.F_BODY, UIColors.TEXT)
 	_label_var(th, "Big", Fonts.display(), 58, UIColors.TEXT)
 	_label_var(th, "Huge", Fonts.display(), 92, UIColors.TEXT)
 	_label_var(th, "Muted", f_reg, UITokens.F_BODY_SMALL, UIColors.MUTED)
 	_label_var(th, "Small", f_reg, UITokens.F_BODY_SMALL, UIColors.MUTED)
 	_label_var(th, "Meta", f_reg, UITokens.F_META, UIColors.DIM)
-	_label_var(th, "Caps", f_cond, UITokens.F_CAPTION, UIColors.DIM)
-	_label_var(th, "Eyebrow", f_bold, 21, UIColors.MUTED)
-	_label_var(th, "Kicker", f_bold, 19, UIColors.ACCENT)
+	_label_var(th, "Caps", Fonts.ui(520, 92), UITokens.F_CAPTION, UIColors.DIM)
+	_label_var(th, "Eyebrow", f_semi, 21, UIColors.TEXT)
+	_label_var(th, "Kicker", Fonts.ui(560, 92), 20, UIColors.MUTED)
 	_label_var(th, "Accent", f_semi, UITokens.F_BODY, UIColors.ACCENT)
-	_label_var(th, "Stat", f_head, 36, UIColors.TEXT)
-	_label_var(th, "Value", Fonts.condensed(500), 24, UIColors.TEXT)
-	_label_var(th, "StatBig", f_head, UITokens.F_ENTITY, UIColors.TEXT)
+	_label_var(th, "Stat", Fonts.condensed(650), 38, UIColors.TEXT)
+	_label_var(th, "Value", Fonts.condensed(520), 24, UIColors.TEXT)
+	_label_var(th, "StatBig", Fonts.display(), 48, UIColors.TEXT)
 	_label_var(th, "Mono", f_reg, UITokens.F_BODY, UIColors.TEXT)
-	_label_var(th, "Logo", Fonts.display(), 76, UIColors.ACCENT)
+	_label_var(th, "Logo", Fonts.display(), 76, UIColors.TEXT)
 	_label_var(th, "Chip", f_bold, 18, UIColors.TEXT)
 
 
@@ -139,95 +140,76 @@ func _button_colors(th: Theme, name: String, fg: Color, pressed_fg: Color) -> vo
 	th.set_color(&"icon_disabled_color", name, UIColors.DIM)
 
 
+## Fita (TapeBox) no que se aperta: vermelha na ação da tela, branca (preta no papel) na ação de um
+## bloco. O resto dos botões é chapa lisa, sem contorno no escuro.
+func _tape(bg: Color, mx: int, my: int, down := false) -> TapeBox:
+	var t := TapeBox.make(bg, mx, my)
+	if down:
+		t.content_margin_top = my + 3
+		t.content_margin_bottom = my - 3
+	return t
+
+
 func _buttons(th: Theme) -> void:
 	var clear := Color(0, 0, 0, 0)
 	var c: int = 0
-	if UIColors.light:
-		# Claro: botão secundário de contorno preto, reto, como nos sites das ligas.
-		_button_states(th, "Button",
-			sb(UIColors.SURFACE, 0, UIColors.TEXT, 2, 20, 14),
-			sb(UIColors.SURFACE_2, 0, UIColors.TEXT, 2, 20, 14),
-			sb(UIColors.TEXT, 0, UIColors.TEXT, 2, 20, 14),
-			sb(UIColors.SURFACE_2, 0, UIColors.LINE, 2, 20, 14))
-		_button_colors(th, "Button", UIColors.TEXT, Color.WHITE)
-	else:
-		_button_states(th, "Button",
-			sb(UIColors.SURFACE_3, c, clear, 0, 20, 14),
-			sb(UIColors.D_LINE, c, clear, 0, 20, 14),
-			sb(Color("#464B55"), c, clear, 0, 20, 14),
-			sb(UIColors.SURFACE, c, clear, 0, 20, 14))
-		_button_colors(th, "Button", UIColors.TEXT, UIColors.TEXT)
+	var flat_states := func(name: String, mx: int, my: int) -> void:
+		if UIColors.light:
+			_button_states(th, name,
+				sb(UIColors.SURFACE_3, 0, clear, 0, mx, my), sb(Color("#D2CEC4"), 0, clear, 0, mx, my),
+				sb(UIColors.TEXT, 0, clear, 0, mx, my), sb(UIColors.SURFACE_2, 0, clear, 0, mx, my))
+			_button_colors(th, name, UIColors.TEXT, Color.WHITE)
+		else:
+			_button_states(th, name,
+				sb(UIColors.SURFACE_3, 0, clear, 0, mx, my), sb(UIColors.D_LINE, 0, clear, 0, mx, my),
+				sb(Color("#4A4A4F"), 0, clear, 0, mx, my), sb(UIColors.SURFACE, 0, clear, 0, mx, my))
+			_button_colors(th, name, UIColors.TEXT, UIColors.TEXT)
+	flat_states.call("Button", 20, 14)
 	th.set_font(&"font", "Button", f_cond)
 	th.set_font_size(&"font_size", "Button", UITokens.F_BODY)
 	th.set_constant(&"h_separation", "Button", 12)
-	th.set_constant(&"icon_max_width", "Button", 34)
-	# A pressão desloca o rótulo sem alterar a dimensão do botão.
+	th.set_constant(&"icon_max_width", "Button", 30)
+	# A ação da tela: a fita vermelha.
 	th.add_type("PrimaryButton")
 	th.set_type_variation("PrimaryButton", "Button")
-	var flat := func(bg: Color, down: bool) -> StyleBoxFlat:
-		var s := sb(bg, 0, clear, 0, 24, 16)
-		if down:
-			s.content_margin_top = 19
-			s.content_margin_bottom = 13
-		return s
-	_button_states(th, "PrimaryButton", flat.call(UIColors.L_RED, false), flat.call(Color("#E21B1B"), false),
-		flat.call(UIColors.L_RED_DARK, true), sb(UIColors.SURFACE_3, 0, clear, 0, 24, 16))
-	_button_colors(th, "PrimaryButton", UIColors.ON_GOLD, UIColors.ON_GOLD)
+	_button_states(th, "PrimaryButton", _tape(UIColors.L_RED, 26, 14), _tape(Color("#E8211B"), 26, 14),
+		_tape(UIColors.L_RED_DARK, 26, 14, true), _tape(UIColors.SURFACE_3, 26, 14))
+	_button_colors(th, "PrimaryButton", Color.WHITE, Color.WHITE)
 	th.set_color(&"font_disabled_color", "PrimaryButton", UIColors.DIM)
 	th.set_color(&"icon_disabled_color", "PrimaryButton", UIColors.DIM)
-	th.set_font(&"font", "PrimaryButton", Fonts.condensed(600, 1))
-	th.set_font_size(&"font_size", "PrimaryButton", 25)
-	# Ação dentro de um cartão (a pendência, o passo do guia): chapa preta reta de letra branca,
-	# como os botões dos cartões de evento dos sites de liga. O vermelho fica só no botão
-	# principal da tela (o do rodapé). Nas faixas pretas, a chapa clara inverte o contraste.
+	th.set_font(&"font", "PrimaryButton", Fonts.cut(880, 78))
+	th.set_font_size(&"font_size", "PrimaryButton", 28)
+	# A ação de um bloco (a pendência, o passo do guia): fita branca no escuro, preta no papel.
 	th.add_type("InkButton")
 	th.set_type_variation("InkButton", "Button")
-	var ink_flat := func(bg: Color, down: bool) -> StyleBoxFlat:
-		var s := sb(bg, 0, clear, 0, 22, 14)
-		if down:
-			s.content_margin_top = 17
-			s.content_margin_bottom = 11
-		return s
 	if UIColors.light:
-		_button_states(th, "InkButton", ink_flat.call(UIColors.INK, false), ink_flat.call(Color("#2E2E2E"), false),
-			ink_flat.call(Color("#000000"), true), sb(UIColors.SURFACE_3, 0, clear, 0, 22, 14))
+		_button_states(th, "InkButton", _tape(UIColors.INK, 24, 12), _tape(Color("#2E2E30"), 24, 12),
+			_tape(Color.BLACK, 24, 12, true), _tape(UIColors.SURFACE_3, 24, 12))
 		_button_colors(th, "InkButton", Color.WHITE, Color.WHITE)
 	else:
-		_button_states(th, "InkButton", ink_flat.call(UIColors.D_TEXT, false), ink_flat.call(UIColors.D_MUTED, false),
-			ink_flat.call(UIColors.D_DIM, true), sb(UIColors.SURFACE_3, 0, clear, 0, 22, 14))
+		_button_states(th, "InkButton", _tape(Color("#F1EEE8"), 24, 12), _tape(Color.WHITE, 24, 12),
+			_tape(Color("#BDB9B1"), 24, 12, true), _tape(UIColors.SURFACE_3, 24, 12))
 		_button_colors(th, "InkButton", UIColors.INK, UIColors.INK)
 	th.set_color(&"font_disabled_color", "InkButton", UIColors.DIM)
 	th.set_color(&"icon_disabled_color", "InkButton", UIColors.DIM)
-	th.set_font(&"font", "InkButton", Fonts.condensed(600, 1))
+	th.set_font(&"font", "InkButton", Fonts.cut(840, 78))
 	th.set_font_size(&"font_size", "InkButton", 23)
-	# Secundário explícito: igual ao padrão, um pouco mais justo.
+	# Secundário: chapa lisa.
 	th.add_type("GhostButton")
 	th.set_type_variation("GhostButton", "Button")
-	if UIColors.light:
-		_button_states(th, "GhostButton",
-			sb(UIColors.SURFACE, 0, UIColors.LINE, 2, 18, 12),
-			sb(UIColors.SURFACE_2, 0, UIColors.TEXT, 2, 18, 12),
-			sb(UIColors.TEXT, 0, UIColors.TEXT, 2, 18, 12),
-			sb(UIColors.SURFACE_2, 0, UIColors.LINE, 2, 18, 12))
-		_button_colors(th, "GhostButton", UIColors.TEXT, Color.WHITE)
-	else:
-		_button_states(th, "GhostButton",
-			sb(UIColors.SURFACE_3, c, clear, 0, 18, 12),
-			sb(UIColors.D_LINE, c, clear, 0, 18, 12),
-			sb(Color("#464B55"), c, clear, 0, 18, 12),
-			sb(UIColors.SURFACE, c, clear, 0, 18, 12))
-		_button_colors(th, "GhostButton", UIColors.TEXT, UIColors.TEXT)
+	flat_states.call("GhostButton", 18, 12)
 	th.set_font(&"font", "GhostButton", f_cond)
 	th.set_font_size(&"font_size", "GhostButton", UITokens.F_BODY)
-	# Texto (links "ver tudo" nos cabeçalhos de seção): amarelo, sem fundo.
+	# Texto ("Ver todos" nos cabeçalhos de seção): sem fundo e sem cor.
 	th.add_type("TextButton")
 	th.set_type_variation("TextButton", "Button")
 	var empty := StyleBoxEmpty.new()
 	var tint: Color = lv(Color(0, 0, 0, 1), Color(1, 1, 1, 1))
-	_button_states(th, "TextButton", sb(clear, 0, clear, 0, 8, 4), sb(Color(tint, 0.05), 0, clear, 0, 8, 4),
-		sb(Color(tint, 0.1), 0, clear, 0, 8, 4), sb(clear, 0, clear, 0, 8, 4))
-	_button_colors(th, "TextButton", UIColors.ACCENT, UIColors.TEXT)
-	th.set_font(&"font", "TextButton", f_cond)
+	_button_states(th, "TextButton", sb(clear, 0, clear, 0, 8, 4), sb(Color(tint, 0.07), 0, clear, 0, 8, 4),
+		sb(Color(tint, 0.14), 0, clear, 0, 8, 4), sb(clear, 0, clear, 0, 8, 4))
+	_button_colors(th, "TextButton", UIColors.MUTED, UIColors.TEXT)
+	th.set_color(&"font_hover_color", "TextButton", UIColors.TEXT)
+	th.set_font(&"font", "TextButton", f_semi)
 	th.set_font_size(&"font_size", "TextButton", UITokens.F_BODY_SMALL)
 	# Perigo
 	th.add_type("DangerButton")
@@ -239,43 +221,32 @@ func _buttons(th: Theme) -> void:
 		sb(UIColors.SURFACE, c, clear, 0, 18, 12))
 	_button_colors(th, "DangerButton", lv(UIColors.RED, Color("#FFB0B4")), Color.WHITE)
 	th.set_font(&"font", "DangerButton", f_semi)
-	# Chip (filtros, gritos do corner, seleções em grupo): etiqueta de cantos cortados; o
-	# escolhido vira chapa cheia (preta no claro, branca no escuro).
+	# Chip (filtros, gritos do corner, seleções em grupo): o escolhido vira fita.
 	th.add_type("ChipButton")
 	th.set_type_variation("ChipButton", "Button")
-	var cs: int = 0
+	var picked: Color = lv(UIColors.INK, Color("#F1EEE8"))
 	_button_states(th, "ChipButton",
-		sb(lv(UIColors.SURFACE, UIColors.SURFACE_2), cs, UIColors.LINE, 2, 16, 6),
-		sb(UIColors.SURFACE_3, cs, UIColors.LINE, 2, 16, 6),
-		sb(UIColors.TEXT, cs, clear, 0, 16, 6),
-		sb(UIColors.SURFACE, cs, lv(UIColors.LINE, UITokens.HAIRLINE), 2, 16, 6))
+		sb(lv(UIColors.SURFACE_3, UIColors.SURFACE_2), 0, clear, 0, 16, 6),
+		sb(lv(Color("#D2CEC4"), UIColors.SURFACE_3), 0, clear, 0, 16, 6),
+		TapeBox.make(picked, 16, 6, 4.0),
+		sb(UIColors.SURFACE, 0, clear, 0, 16, 6))
 	_button_colors(th, "ChipButton", UIColors.TEXT, lv(Color.WHITE, UIColors.INK))
 	th.set_font(&"font", "ChipButton", f_cond)
 	th.set_font_size(&"font_size", "ChipButton", 22)
-	# Abas (seções de uma tela): caixa alta pesada, barra vermelha embaixo da ativa.
+	# Abas (seções de uma tela): o nome aceso e um pedaço de fita vermelha embaixo.
 	th.add_type("TabButton")
 	th.set_type_variation("TabButton", "Button")
-	var tn := sb(clear, 0, clear, 0, 12, 10)
-	tn.border_color = UIColors.LINE
-	tn.border_width_bottom = 2
-	var th_ := sb(Color(tint, 0.03), 0, clear, 0, 12, 10)
-	th_.border_color = UIColors.LINE
-	th_.border_width_bottom = 2
-	var tp := sb(clear, 0, clear, 0, 12, 10)
-	tp.border_color = UIColors.L_RED
-	tp.border_width_bottom = 4
-	tp.content_margin_bottom = 8
-	_button_states(th, "TabButton", tn, th_, tp, tn)
+	_button_states(th, "TabButton", sb(clear, 0, clear, 0, 12, 10), sb(Color(tint, 0.05), 0, clear, 0, 12, 10),
+		TapeBox.mark(UIColors.L_RED, 7.0, 10.0, 12, 10), sb(clear, 0, clear, 0, 12, 10))
 	_button_colors(th, "TabButton", UIColors.DIM, UIColors.TEXT)
-	th.set_font(&"font", "TabButton", Fonts.condensed(500))
-	th.set_font_size(&"font_size", "TabButton", 23)
-	# Segmento (seletor compacto dentro da trilha "Segment"). 3.92: as opções dividem uma trilha só e
-	# a marcada é a chapa cheia, preta no claro e branca no escuro. O vermelho cheio fica para a
-	# ação principal da tela.
+	th.set_font(&"font", "TabButton", Fonts.condensed(600))
+	th.set_font_size(&"font_size", "TabButton", 24)
+	# Segmento (seletor compacto dentro da trilha "Segment"): a escolha é um pedaço de fita branca. O
+	# vermelho fica para a ação principal da tela.
 	th.add_type("SegmentButton")
 	th.set_type_variation("SegmentButton", "Button")
 	_button_states(th, "SegmentButton", sb(clear, 0, clear, 0, 8, 6), sb(Color(tint, 0.06), 0, clear, 0, 8, 6),
-		sb(UIColors.TEXT, 0, clear, 0, 8, 6), sb(clear, 0, clear, 0, 8, 6))
+		TapeBox.make(picked, 8, 6, 4.0), sb(clear, 0, clear, 0, 8, 6))
 	_button_colors(th, "SegmentButton", UIColors.MUTED, lv(Color.WHITE, UIColors.INK))
 	th.set_font(&"font", "SegmentButton", f_cond)
 	th.set_font_size(&"font_size", "SegmentButton", 22)
