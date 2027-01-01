@@ -6205,7 +6205,7 @@
 			"env": 172,
 			"rec": [
 				23,
-				6,
+				7,
 				0,
 				0
 			],
@@ -6216,7 +6216,7 @@
 			],
 			"kl": [
 				2,
-				1,
+				2,
 				3
 			],
 			"estreia": 2010,
@@ -17597,10 +17597,10 @@
 			"div": "M57",
 			"a": "van",
 			"b": "N:Tatsuro Taira|JPN",
-			"k": "dec",
+			"k": "ko",
 			"r": 5,
 			"c": 1,
-			"nota": "método não confirmado"
+			"det": "socos"
 		},
 		{
 			"d": [
@@ -17612,8 +17612,7 @@
 			"b": "pantoja",
 			"k": "dec",
 			"r": 5,
-			"c": 1,
-			"nota": "método não confirmado"
+			"c": 1
 		},
 		{
 			"d": [
@@ -17958,8 +17957,7 @@
 			"b": "merab",
 			"k": "dec",
 			"r": 5,
-			"c": 1,
-			"nota": "método não confirmado"
+			"c": 1
 		},
 		{
 			"d": [
@@ -18256,8 +18254,7 @@
 			"b": "N:Diego Lopes|BRA",
 			"k": "dec",
 			"r": 5,
-			"c": 1,
-			"nota": "método não confirmado"
+			"c": 1
 		},
 		{
 			"d": [
@@ -18267,10 +18264,10 @@
 			"div": "M66",
 			"a": "volk",
 			"b": "N:Movsar Evloev|RUS",
-			"k": "dec",
-			"r": 5,
+			"k": "ko",
+			"r": 2,
 			"c": 1,
-			"nota": "método não confirmado"
+			"det": "socos no chão"
 		},
 		{
 			"d": [
@@ -18736,9 +18733,9 @@
 			"a": "gaethje",
 			"b": "topuria",
 			"k": "ko",
-			"r": 3,
+			"r": 4,
 			"c": 1,
-			"nota": "Na Casa Branca, Topuria desistiu no corner. Round não confirmado."
+			"nota": "Na Casa Branca, Topuria desistiu no corner."
 		},
 		{
 			"d": [
@@ -19377,7 +19374,7 @@
 			"a": "bustamante",
 			"b": "menne",
 			"k": "ko",
-			"r": 1,
+			"r": 2,
 			"c": 1
 		},
 		{
@@ -19860,8 +19857,7 @@
 			"b": "chimaev",
 			"k": "dec",
 			"r": 5,
-			"c": 1,
-			"nota": "método não confirmado"
+			"c": 1
 		},
 		{
 			"d": [
@@ -20545,7 +20541,7 @@
 			"a": "ulberg",
 			"b": "prochazka",
 			"k": "ko",
-			"r": 2,
+			"r": 1,
 			"c": 1,
 			"v": 1,
 			"nota": "Substituiu Khalil Rountree e venceu por nocaute."
@@ -21157,8 +21153,7 @@
 			"b": "N:Josh Hokit|USA",
 			"k": "dec",
 			"r": 5,
-			"c": 1,
-			"nota": "método não confirmado"
+			"c": 1
 		},
 		{
 			"d": [
@@ -21405,11 +21400,10 @@
 			"div": "F52",
 			"a": "dern",
 			"b": "N:Virna Jandiroba|BRA",
-			"k": "sub",
-			"r": 1,
+			"k": "dec",
+			"r": 5,
 			"c": 1,
-			"v": 1,
-			"det": "chave de braço"
+			"v": 1
 		},
 		{
 			"d": [
@@ -21421,8 +21415,7 @@
 			"b": "N:Gillian Robertson|CAN",
 			"k": "dec",
 			"r": 5,
-			"c": 1,
-			"nota": "método não confirmado"
+			"c": 1
 		},
 		{
 			"d": [
@@ -21607,8 +21600,7 @@
 			"k": "dec",
 			"r": 5,
 			"c": 1,
-			"v": 1,
-			"nota": "método não confirmado"
+			"v": 1
 		},
 		{
 			"d": [
@@ -21874,10 +21866,10 @@
 			"div": "F61",
 			"a": "harrison",
 			"b": "nunes",
-			"k": "dec",
-			"r": 5,
+			"k": "sub",
+			"r": 4,
 			"c": 1,
-			"nota": "método não confirmado"
+			"det": "mata-leão"
 		},
 		{
 			"d": [
