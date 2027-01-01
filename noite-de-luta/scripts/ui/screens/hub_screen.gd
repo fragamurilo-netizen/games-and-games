@@ -1,19 +1,15 @@
 extends BaseScreen
-const Headlines := preload("res://scripts/ui/components/world_headlines.gd")
-const ProjectsPanel := preload("res://scripts/ui/screens/projects_screen.gd")
-const Desk := preload("res://scripts/ui/season_desk.gd")
-var _desk_open := false
-var _desk_goal := ""
-var _desk_event := -1
-const MenuArt := preload("res://scripts/ui/components/menu_art.gd")
-const MenuKit := preload("res://scripts/ui/career_menu.gd")
-const Secretary := preload("res://scripts/ui/assistant_link.gd")
-## Início da academia. Prioriza a luta da semana, mostra a equipe nas semanas sem
-## compromisso e mantém as decisões e o botão de fechar a semana no mesmo lugar.
+## Início do empresário. O cartaz da próxima luta da casa manda na tela; embaixo, o que espera decisão, a equipe e o
+## mundo. Avançar e lutar moram na tecla vermelha da barra: aqui ficam só as outras saídas da semana.
+
 
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = "Início"
+
+
+func _max_width() -> float:
+	return 1760.0
 
 
 func on_show() -> void:
@@ -32,98 +28,119 @@ func refresh() -> void:
 	screen_subtitle = GameWorld.week_short(w.week)
 	UIManager.refresh_chrome()
 	var c := reset()
-	c.add_child(Headlines.nav())
-	var t := w.user_team()
 	var mine := w.user_fighters()
-	c.add_theme_constant_override(&"separation", UITokens.S2)
-	_margin_node.add_theme_constant_override(&"margin_bottom", UITokens.S2)
-	# Primeiro o que a semana pede: a luta de hoje (ou a próxima), o passo do guia e o que espera
-	# decisão, com os botões no cartão. A casa em três números; o resto no Mundo.
-	var pending := Career.pending_user_bouts(w)
-	for b: Bout in pending:
-		c.add_child(_fight_night(w, b))
-	var hero := 0
-	if pending.is_empty():
-		var nxt := _next_fight(w, mine)
-		if nxt != null:
-			c.add_child(nxt)
-			hero = 1
-	var guide := TutorialKit.hub_card(w, refresh)
-	var market_step := guide != null and mine.is_empty() and String(Tutorial.current(w)[4]) == "area:market"
-	var has_bout := not pending.is_empty() or hero == 1
-	if not has_bout:
-		c.add_child(_lineup(w, t, mine, market_step))
-	if guide != null:
-		c.add_child(guide)
-	c.add_child(ProjectsPanel.shortcut(w))
-	c.add_child(Desk.shortcut(w, _toggle_desk, _desk_open))
-	if _desk_open:
-		var desk := Desk.new()
-		c.add_child(desk)
-		desk.setup(w, _refresh_desk, _desk_goal, _desk_event)
-	var covered := []
-	if not pending.is_empty():
-		covered.append("noite")
-	# O guia já traz o botão do Mercado. A mensagem completa continua na caixa.
-	if market_step:
+	var today := Career.pending_user_bouts(w)
+	var bout: Bout = today[0] if not today.is_empty() else _next(w, mine)
+	var ev := w.event(bout.event_id) if bout != null else null
+	var guide := HubKit.guide(w, refresh)
+	var parts: Array = []
+	if bout != null:
+		parts.append([HubKit.LOOK, _bill(w, bout, ev, not today.is_empty(), guide != null)])
+		for other: Bout in today.slice(1):
+			parts.append([HubKit.LOOK, HubKit.poster(w, other, w.event(other.event_id), UIManager.push.bind("fight_plan", {"bout": other.id}))])
+	else:
+		parts.append([HubKit.LOOK, _quiet(w, mine, guide != null)])
+	parts.append([HubKit.ACT, guide])
+	var covered := ["noite"] if not today.is_empty() else []
+	if mine.is_empty():
 		covered.append("vazio")
-	c.add_child(MenuKit.decisions(w, refresh, 1 if has_bout or guide != null else 2, covered))
-	if not Assistant.who(w).is_empty():
-		c.add_child(Secretary.make(w))
-	c.add_child(Headlines.new().setup(w))
-	c.add_child(_world_link(w, t, mine))
-	columnize(c, 0, 2, pending.size() + hero + 1)
+	parts.append([HubKit.ACT, HubKit.pending(w, refresh, 3 if guide != null and not HubKit.wide() else 5, covered)])
+	if mine.is_empty():
+		parts.append([HubKit.ACT, HubKit.team(w, _free(w), I18n.t("Amadores livres"), I18n.t("Mercado"), UIManager.switch_area.bind("market"))])
+	else:
+		parts.append([HubKit.ACT, HubKit.team(w, _by_need(w, mine), I18n.t("Equipe"), I18n.t("Ver todos"), UIManager.switch_area.bind("team"))])
+	parts.append([HubKit.LOOK, HubKit.wall(w, ev)])
+	parts.append([HubKit.LOOK, HubKit.clip(w)])
+	var net := Career.weekly_net(w)
+	var lines := HubKit.common(w, refresh)
+	lines.append_array([
+		ProgrammeLine.make(I18n.t("Contas da semana"), ("+" if net > 0.0 else "") + Fmt.money(net), UIManager.push.bind("hub_world"), UIColors.GREEN if net > 0.0 else (UIColors.RED if net < 0.0 else Color(0, 0, 0, 0))),
+		ProgrammeLine.make(I18n.t("Circuito mundial"), I18n.t("Agenciar lutas"), UIManager.push.bind("circuito")),
+		ProgrammeLine.make("CagePulse TV", "", UIManager.push.bind("highlights"))])
+	parts.append([HubKit.ACT, HubKit.index(lines)])
+	HubKit.arrange(c, parts)
 	SeasonKit.celebrate(w)
 	DashKit.scenario_end(w)
-	var foot := footer()
-	if pending.is_empty():
-		# Semana sem luta: fechar uma, ou adiantar até aparecer algo para decidir. (Com o guia dos
-		# primeiros passos na tela fica só o botão de uma semana.)
-		var adv := UIKit.button("Avançar semana", "PrimaryButton", func(): DashKit.close_week(self, false), "fast")
-		if guide != null:
-			foot.add_child(adv)
-		else:
-			var arow := UIKit.hbox(UITokens.S2)
-			var skip := UIKit.button("Adiantar", "GhostButton", func(): DashKit.close_week(self, true), "skip")
-			skip.custom_minimum_size.y = 76
-			skip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			skip.size_flags_stretch_ratio = 0.6
-			arow.add_child(skip)
-			adv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			arow.add_child(adv)
-			foot.add_child(arow)
-	elif Assistant.on(w, "lutas"):
-		# Córner com o assistente: a semana fecha e ele leva a luta; dá para ir assistir mesmo assim.
-		var b1: Bout = pending[0]
-		var row1 := UIKit.hbox(UITokens.S2)
-		var watch := UIKit.button("Ir para a luta", "GhostButton", func(): UIManager.push("fight_plan", {"bout": b1.id}))
-		watch.custom_minimum_size.y = 76
-		watch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		watch.size_flags_stretch_ratio = 0.8
-		row1.add_child(watch)
-		var adv1 := UIKit.button("Avançar semana", "PrimaryButton", func(): DashKit.close_week(self, false), "fast")
-		adv1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row1.add_child(adv1)
-		foot.add_child(row1)
-	else:
-		# Luta da casa nesta semana: assistir (com o plano) ou resolver na hora. Sem botão travado.
-		var b0: Bout = pending[0]
-		var row := UIKit.hbox(UITokens.S2)
-		var sim := UIKit.button("Simular", "GhostButton", func(): _simulate(b0))
-		sim.custom_minimum_size.y = 76
-		sim.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		sim.size_flags_stretch_ratio = 0.6
-		row.add_child(sim)
-		var go := UIKit.button("Ir para a luta", "PrimaryButton", func(): UIManager.push("fight_plan", {"bout": b0.id}))
-		go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(go)
-		foot.add_child(row)
 	# A equipe e os campeões ficam prontos em segundo plano: abrir Equipe e Rankings não espera.
 	Portraits.prewarm(w, mine)
-	var champs: Array = []
-	for div: String in w.champions:
-		champs.append(w.fighter(int(w.champions[div])))
-	Portraits.prewarm(w, champs)
+	Portraits.prewarm(w, w.champions.values().map(func(id: int) -> Fighter: return w.fighter(id)))
+
+
+## O cartaz e as saídas da semana que não são a da tecla vermelha.
+func _bill(w: GameWorld, b: Bout, ev: FightEvent, today: bool, guided: bool) -> Control:
+	var v := UIKit.vbox(10)
+	var who := w.fighter(b.a) if w.is_user_fighter(w.fighter(b.a)) else w.fighter(b.b)
+	var plan := UIManager.push.bind("fight_plan", {"bout": b.id})
+	var camp := UIManager.push.bind("fighter", {"id": who.id, "tab": "treino"})
+	v.add_child(HubKit.poster(w, b, ev, plan if today else camp))
+	if today:
+		var exits := []
+		if Press.presser_open(w, b) and not Press.done(b):
+			exits.append([I18n.t("Coletiva"), "InkButton", _presser.bind(b)])
+		if Assistant.on(w, "lutas"):
+			exits.append([I18n.t("Ver a luta"), "GhostButton", plan])
+		else:
+			exits.append([I18n.t("Simular"), "GhostButton", _simulate.bind(b)])
+		v.add_child(HubKit.tapes(exits))
+		return v
+	var left := b.week - w.week
+	var when := I18n.t("Em %s") % Fmt.plural(left, "semana", "semanas")
+	var pts := float(Camp.ensure(w, who).get("pts", 0.0)) if Camp.in_window(w, who) else 0.0
+	v.add_child(ProgrammeLine.make(when, I18n.t("Camp %d%%") % roundi(pts) if pts > 0.0 else "", camp))
+	var exits := [[I18n.t("Treino"), "InkButton", camp]]
+	if not guided:
+		exits.append([I18n.t("Adiantar"), "GhostButton", DashKit.close_week.bind(self, true)])
+	v.add_child(HubKit.tapes(exits))
+	return v
+
+
+func _quiet(w: GameWorld, mine: Array, guided: bool) -> Control:
+	var v := UIKit.vbox(10)
+	v.add_child(HubKit.idle(I18n.t("Monte a equipe") if mine.is_empty() else I18n.t("Sem luta marcada")))
+	var exits := [[I18n.t("Abrir mercado"), "InkButton", UIManager.switch_area.bind("market")] if mine.is_empty() else [I18n.t("Procurar luta"), "InkButton", UIManager.push.bind("circuito")]]
+	if not guided:
+		exits.append([I18n.t("Adiantar"), "GhostButton", DashKit.close_week.bind(self, true)])
+	v.add_child(HubKit.tapes(exits))
+	return v
+
+
+func _next(w: GameWorld, mine: Array) -> Bout:
+	var best: Bout = null
+	for f: Fighter in mine:
+		var b := Camp.bout_of(w, f)
+		if b != null and b.week > w.week and (best == null or b.week < best.week):
+			best = b
+	return best
+
+
+## Quem precisa de atenção primeiro: lesão, cansaço, luta perto.
+func _by_need(w: GameWorld, mine: Array) -> Array:
+	var list := mine.duplicate()
+	var weight := func(f: Fighter) -> float:
+		if not f.injury.is_empty() or f.suspension > 0:
+			return -200.0
+		var b := w.bout(f.bout_id)
+		return f.condition - (100.0 - minf(60.0, (b.week - w.week) * 6.0) if b != null and b.status == "marcada" else 0.0)
+	list.sort_custom(func(a: Fighter, b: Fighter) -> bool: return weight.call(a) < weight.call(b))
+	return list.slice(0, 10)
+
+
+## Os amadores livres de maior nível, para quem ainda não tem ninguém.
+func _free(w: GameWorld) -> Array:
+	var y := w.year()
+	var m := w.month()
+	var list: Array = w.fighters.values().filter(func(f: Fighter) -> bool: return f.team_id < 0 and not f.retired and f.stage(y, m) == "amador")
+	list.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.level() > b.level())
+	return list.slice(0, 6)
+
+
+## A coletiva da semana: o adversário fala e o seu atleta responde.
+func _presser(b: Bout) -> void:
+	var w := world()
+	var v := UIKit.vbox(UITokens.S2)
+	v.custom_minimum_size.x = 540
+	v.add_child(PressKit.presser_block(w, b, refresh, true))
+	UIManager.show_modal(v, true)
 
 
 ## Resolve a luta na hora, com o plano do técnico, e mostra o resultado.
@@ -142,174 +159,3 @@ func _simulate(b: Bout) -> void:
 	FightScreen.keep_log(b, e)
 	GameManager.save_now()
 	UIManager.push("fight", {"bout": b.id, "fresh": true})
-
-
-func _fight_night(w: GameWorld, b: Bout) -> Control:
-	var panel := UIKit.ink_card(func(card: VBoxContainer): _fight_night_body(w, b, card), UITokens.S1)
-	MenuArt.photo(panel, MenuArt.ARENA, Color(0.31, 0.31, 0.34))
-	return panel
-
-
-func _fight_night_body(w: GameWorld, b: Bout, card: VBoxContainer) -> void:
-	var ev := w.event(b.event_id)
-	var head := UIKit.hbox(8)
-	var k := UIKit.kicker(I18n.t("Noite de luta"), UIColors.ON_INK)
-	k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(k)
-	if b.title or b.interim:
-		head.add_child(UIKit.pill("Cinturão" if b.title else "Interino", UIColors.GOLD))
-	head.add_child(UIKit.live_tag(I18n.t("Hoje")))
-	card.add_child(head)
-	var t := UIKit.label(RealOrgs.title_of(w, ev, false), "Title")
-	t.uppercase = true
-	card.add_child(UIKit.fit_font(t, 28))
-	var place := "" if ev.city.is_empty() or t.text.contains(ev.city) else " · " + ev.city
-	var info := GameWorld.fight_date_text(b.week) + place + " · " + Matchmaker.division_short(b.division)
-	card.add_child(UIKit.fit_font(UIKit.label(info, "Small"), UITokens.F_CAPTION))
-	card.add_child(UIKit.gap(4))
-	card.add_child(MenuArt.duel(w, b, 168 if UILayout.is_short() else 204))
-	# A coletiva da semana da luta: o adversário fala, o seu lutador responde (Press).
-	var press := PressKit.presser_block(w, b, refresh)
-	if press != null:
-		card.add_child(UIKit.gap(4))
-		card.add_child(press)
-
-
-## Sem luta nesta semana: a próxima da equipe, com a contagem e o camp.
-func _next_fight(w: GameWorld, mine: Array) -> Control:
-	var best: Bout = null
-	var who: Fighter = null
-	for f: Fighter in mine:
-		var b := Camp.bout_of(w, f)
-		if b != null and b.week > w.week and (best == null or b.week < best.week):
-			best = b
-			who = f
-	if best == null:
-		return null
-	var ev := w.event(best.event_id)
-	var left := best.week - w.week
-	var p := UIKit.ink_card(func(card: VBoxContainer): _next_fight_body(w, best, who, ev, left, card), UITokens.S1)
-	MenuArt.photo(p, MenuArt.ARENA, Color(0.20, 0.24, 0.29))
-	var fid := who.id
-	var tap := Button.new()
-	tap.accessibility_name = I18n.t("Treino de %s") % who.display_name()
-	tap.theme_type_variation = "RowOverlay"
-	tap.pressed.connect(func():
-		Sfx.click()
-		UIManager.push("fighter", {"id": fid, "tab": "treino"}))
-	UIKit.attach_row_overlay(p, tap)
-	return p
-
-
-func _next_fight_body(w: GameWorld, best: Bout, who: Fighter, ev: FightEvent, left: int, card: VBoxContainer) -> void:
-	var head := UIKit.hbox(8)
-	var el := UIKit.kicker(I18n.t("Próxima luta"), UIColors.ON_INK)
-	el.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(el)
-	if best.title or best.interim:
-		head.add_child(UIKit.pill("Cinturão" if best.title else "Interino", UIColors.GOLD))
-	head.add_child(UIKit.kicker(I18n.t("Em %s") % Fmt.plural(left, "semana", "semanas"), UIColors.ON_INK))
-	card.add_child(head)
-	var title := RealOrgs.title_of(w, ev, false)
-	if ev != null:
-		var en := UIKit.label(title, "Title")
-		en.uppercase = true
-		card.add_child(UIKit.fit_font(en, 22))
-	var place := "" if ev == null or ev.city.is_empty() or title.contains(ev.city) else " · " + ev.city
-	var info := UIKit.fit_font(UIKit.colored(GameWorld.fight_date_text(best.week, false) + place + " · " + Matchmaker.division_short(best.division), UIColors.ON_INK, "Small"), UITokens.F_CAPTION)
-	info.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	card.add_child(info)
-	card.add_child(UIKit.gap(2))
-	card.add_child(MenuArt.duel(w, best, 154 if UILayout.is_short() else 194))
-	if Camp.in_window(w, who) or float(who.camp.get("pts", 0.0)) > 0.0:
-		var pts := float(Camp.ensure(w, who).get("pts", 0.0))
-		var row := UIKit.hbox(UITokens.S2)
-		row.add_child(UIKit.label("Camp", "Caps"))
-		var bar := UIKit.bar(0.0, 100.0, UIColors.ACCENT, 8)
-		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		Anim.grow(bar, "value", pts, 0.4, 0.05)
-		row.add_child(bar)
-		row.add_child(UIKit.label("%d%% · %s" % [int(round(pts)), Camp.label(pts).to_lower()], "Caps"))
-		card.add_child(row)
-	elif Camp.starts_in(w, who) > 0:
-		var cl := UIKit.label("O camp de %s começa em %s." % [who.short_name(), Fmt.plural(Camp.starts_in(w, who), "semana", "semanas")], "Small")
-		cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		card.add_child(cl)
-
-
-## No começo, até quatro dos amadores livres de maior nível, como na primeira aba
-## do Mercado. Depois, a condição de quem está na equipe, começando pelos lesionados.
-func _lineup(w: GameWorld, t: Team, mine: Array, market_step: bool) -> Control:
-	var free := mine.is_empty()
-	var group := Headlines.lineup(w,mine)
-	var width := content_width() / 2.0 - 60 if UILayout.columns_for(content_width()) > 1 else content_width() - 40
-	var panel := UIKit.ink_card(func(card: VBoxContainer):
-		var head := UIKit.hbox(UITokens.S2)
-		var badge := TeamBadge.new()
-		badge.team = t
-		badge.custom_minimum_size = Vector2(68, 68)
-		head.add_child(badge)
-		var labels := UIKit.vbox(0)
-		labels.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		labels.add_child(UIKit.fit_font(UIKit.label(t.name, "Screen"), UITokens.F_BODY))
-		var sub := I18n.t("Amadores livres") if free else I18n.t("Condição da equipe")
-		labels.add_child(UIKit.kicker(sub, UIColors.ON_INK_MUTED))
-		head.add_child(labels)
-		if market_step:
-			head.add_child(UIKit.flag(t.nation, 48))
-		else:
-			var open := UIKit.button(I18n.t("Mercado") if free else I18n.t("Equipe"), "GhostButton",
-				func(): UIManager.switch_area("market" if free else "team"))
-			open.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			head.add_child(open)
-		card.add_child(head)
-		if not group.is_empty():
-			card.add_child(MenuKit.faces(w, group, width, "free" if free else "team"))
-	, UITokens.S1)
-	MenuArt.photo(panel, MenuArt.GYM, Color(0.23, 0.23, 0.25))
-	return panel
-
-
-func _world_link(w: GameWorld, t: Team, mine: Array) -> Control:
-	var net := Career.weekly_net(w)
-	var rank := DashKit.best_rank(w, mine)
-	if rank == "sem":
-		rank = "—"
-	var v := UIKit.vbox(UITokens.S1)
-	var goal := Scenarios.line(w)
-	var items := [["globe", I18n.t("Resumo"), UIManager.push.bind("hub_world"), I18n.t("Temporada, agenda, Combate e notícias")]]
-	items.append(["belt", "Circuito mundial", UIManager.push.bind("circuito"), "Agenciar lutas e ver cards"])
-
-	if Assistant.who(w).is_empty():
-		items.push_front(["user", I18n.t("Assistente"), UIManager.push.bind("assistant"), I18n.t("Agenda e candidatos")])
-	var actions := MenuKit.grid(items, content_width())
-	v.add_child(actions)
-	var summary := UIKit.vbox(UITokens.S1)
-	if goal != "":
-		summary.add_child(UIKit.colored(goal, UIColors.GOLD if Scenarios.state(w) == "ok" else UIColors.ACCENT, "Small", true))
-	var numbers := UIKit.hbox(UITokens.S2)
-	for item: Array in [[Fmt.money(t.balance), I18n.t("Caixa"), UIColors.RED if t.balance < 0 else UIColors.TEXT],
-			[("+" if net > 0 else "") + Fmt.money(net), I18n.t("Fixo por semana"), UIColors.RED if net < 0 else UIColors.GREEN],
-			[rank, I18n.t("Melhor ranking"), UIColors.GOLD if rank == "Campeão" else UIColors.TEXT]]:
-		var stat := UIKit.vbox(0)
-		stat.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		stat.add_child(UIKit.fit_font(UIKit.colored(item[0], item[2], "Section"), UITokens.F_BODY_SMALL))
-		stat.add_child(UIKit.fit_font(UIKit.label(item[1], "Caps"), UITokens.F_CAPTION))
-		numbers.add_child(stat)
-	summary.add_child(numbers)
-	var stats := UIKit.tap_row(UIKit.margin(summary, 14, 6, 14, 6), func(): UIManager.push("hub_world"))
-	stats.find_child("Tap", true, false).accessibility_name = I18n.t("Resumo")
-	stats.custom_minimum_size.y = UITokens.H_BUTTON
-	v.add_child(stats)
-	return v
-
-func _toggle_desk() -> void:
-	_desk_open = not _desk_open
-	refresh()
-
-
-func _refresh_desk(goal: String, event_id: int) -> void:
-	_desk_goal = goal
-	_desk_event = event_id
-	refresh()

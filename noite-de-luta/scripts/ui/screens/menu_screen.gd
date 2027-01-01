@@ -83,9 +83,12 @@ func lines(save: Dictionary) -> Array[Dictionary]:
 	print_.call("assistir", "Assistir", UIManager.push.bind("menu", {"tv": true}))
 	if not save.is_empty() or Promotions.licensed():
 		print_.call("atletas", "Atletas", _search_athletes)
-	if Promotions.licensed():
-		print_.call("editor", "Editor", UIManager.push.bind("world_editor"))
-	print_.call("mods", "Mods", UIManager.push.bind("mods"))
+	if "workshop" in UIManager.SCREENS:
+		print_.call("oficina", "Oficina", UIManager.push.bind("workshop"))
+	else:
+		if Promotions.licensed():
+			print_.call("editor", "Editor", UIManager.push.bind("world_editor"))
+		print_.call("mods", "Mods", UIManager.push.bind("mods"))
 	print_.call("creditos", "Créditos", UIManager.push.bind("credits"))
 	return out
 
