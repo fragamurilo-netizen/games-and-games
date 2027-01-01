@@ -1,0 +1,150 @@
+# Como lutadores de verdade se comportam, por peso e por tipo
+
+Estudo de 01/01/2027, feito sobre a 4.62.0. Serve para o motor, a IA do rival, a animação e o mundo fora da luta
+usarem os mesmos números. Os dados vêm do [UFCStats](http://ufcstats.com/statistics/events/completed?page=all), lidos
+no [espelho de Greco1899](https://github.com/Greco1899/scrape_ufc_stats): 4.476 lutas de 2018 a 2026 no recorte por
+peso e 6.000 de 2014 a 2026 no recorte por tipo, com atletas de quatro lutas ou mais.
+
+## Medir o jogo na mesma régua
+
+```bash
+python3 tools/comportamento.py                 # 1.800 lutas em quatro processos, perto de um minuto
+python3 tools/comportamento.py --n=300         # o dobro, para diferença pequena
+python3 tools/comportamento.py --check         # sai com erro se algum peso passar da folga
+```
+
+`tools/comportamento_probe.gd` mede o motor e `tools/comportamento_real.json` guarda o UFC. A tabela mostra jogo e UFC
+lado a lado, com `*` no que passou da folga. Antes de mexer em `STYLE_TEMPO`, `ROUND_PACE`, `SIG_POSTURE`, no fôlego ou
+no nocaute, rode antes e depois.
+
+## Como o peso muda a luta
+
+| Peso | Min. por luta | Tentados / certos por min | Precisão | Cabeça / corpo / perna (certos) | Distância / clinch / chão (tentados) | Quedas tentadas / certas em 15 min | Controle | Fin. tentadas em 15 min | Knockdowns em 15 min | KO / fin. / decisão |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Mosca | 11,3 | 8,1 / 3,7 | 46% | 63 / 21 / 16 | 89 / 5 / 6 | 4,6 / 1,7 | 19% | 0,56 | 0,31 | 25 / 23 / 52 |
+| Galo | 11,7 | 8,7 / 4,0 | 45% | 62 / 21 / 17 | 89 / 6 / 6 | 4,7 / 1,6 | 18% | 0,41 | 0,31 | 28 / 17 / 55 |
+| Pena | 11,2 | 9,0 / 4,1 | 46% | 63 / 21 / 16 | 88 / 6 / 6 | 4,0 / 1,5 | 18% | 0,47 | 0,33 | 32 / 16 / 52 |
+| Leve | 10,4 | 8,8 / 4,2 | 47% | 63 / 22 / 15 | 87 / 6 / 7 | 4,1 / 1,5 | 19% | 0,41 | 0,35 | 37 / 18 / 45 |
+| Meio-médio | 11,2 | 8,3 / 3,9 | 47% | 63 / 20 / 17 | 87 / 7 / 6 | 3,6 / 1,3 | 18% | 0,33 | 0,34 | 35 / 16 / 48 |
+| Médio | 10,9 | 8,0 / 3,8 | 48% | 64 / 21 / 15 | 87 / 7 / 7 | 3,8 / 1,4 | 18% | 0,41 | 0,33 | 37 / 19 / 44 |
+| Meio-pesado | 9,4 | 7,8 / 3,9 | 50% | 61 / 20 / 18 | 84 / 8 / 8 | 3,3 / 1,1 | 17% | 0,30 | 0,47 | 49 / 16 / 35 |
+| Pesado | 9,7 | 7,7 / 3,9 | 50% | 64 / 20 / 16 | 85 / 8 / 8 | 2,8 / 1,1 | 18% | 0,22 | 0,34 | 47 / 13 / 41 |
+| Palha fem. | 12,5 | 8,9 / 4,1 | 45% | 61 / 23 / 16 | 86 / 8 / 6 | 3,8 / 1,4 | 21% | 0,40 | 0,12 | 16 / 19 / 65 |
+| Mosca fem. | 12,8 | 9,2 / 4,0 | 43% | 62 / 22 / 16 | 88 / 7 / 5 | 3,3 / 1,3 | 20% | 0,41 | 0,09 | 17 / 19 / 64 |
+| Galo fem. | 12,7 | 8,0 / 3,7 | 47% | 62 / 22 / 16 | 84 / 8 / 8 | 3,1 / 1,3 | 25% | 0,33 | 0,11 | 19 / 19 / 63 |
+
+O que isso diz para o jogo:
+
+1. **O leve solta mais e erra mais; o pesado solta menos e acerta mais.** A precisão sobe de 45% no galo para 50% no
+   pesado. Não é só menos golpe: o golpe do pesado é mais escolhido, e quem defende tem menos perna para sair.
+2. **Queda é coisa de categoria leve.** O mosca tenta 4,6 quedas em 15 minutos e o pesado 2,8.
+3. **O pesado e o meio-pesado passam mais tempo colados e no chão batendo**: 16% dos golpes saem no clinch ou no chão,
+   contra 11% no mosca e no galo.
+4. **O meio-pesado é a categoria do nocaute**: 31% das lutas acabam em nocaute já no primeiro round. No pesado, 18% dos
+   nocautes saem no primeiro minuto, o dobro das outras.
+5. **Mulher não é homem com menos força.** No mosca elas soltam mais golpes que eles (9,2 contra 8,1 por minuto),
+   controlam mais no chão (20 a 25% do tempo) e têm um terço dos knockdowns. Quase duas em cada três lutas vão aos juízes.
+6. **Chute na perna quase não muda com o peso** (15 a 18% dos certos). Quem muda é o tipo de lutador e o round.
+
+## O que muda de um round para o outro
+
+Lutas que foram aos juízes, por lado:
+
+| | R1 | R2 | R3 | R4 | R5 |
+| --- | --- | --- | --- | --- | --- |
+| Homens, três rounds: golpes tentados | 38,0 | 42,6 | 43,7 | | |
+| Homens, três rounds: perna entre os certos | 23% | 16% | 12% | | |
+| Homens, três rounds: quedas tentadas | 1,22 | 1,32 | 1,54 | | |
+| Mulheres, três rounds: golpes tentados | 43,5 | 44,5 | 49,2 | | |
+| Homens, cinco rounds: golpes tentados | 36,4 | 45,0 | 43,9 | 45,6 | 45,9 |
+| Homens, cinco rounds: perna entre os certos | 24% | 19% | 16% | 13% | 11% |
+| Homens, cinco rounds: quedas tentadas | 0,95 | 0,96 | 1,20 | 1,19 | 1,48 |
+
+- O primeiro round é de estudo: menos golpe e mais chute na perna. Depois a mão sobe para a cabeça.
+- **O ritmo não cai em luta de cinco rounds.** Quem chega ao quinto solta mais do que no primeiro.
+- Queda cresce até o fim: é a arma de quem quer fechar o round.
+- O fim da luta é cedo. Entre as lutas ainda vivas, os homens acabam com 28% no R1, 23% no R2 e 14% no R3.
+
+## Como cada tipo luta
+
+Os tipos são os do jogo (`Archetype`), dados pelas mesmas regras de `tools/repertorio_real.py`. Como as regras usam parte
+destes números, leia como retrato do tipo, não como prova de que o tipo existe.
+
+| Tipo | Atletas | Tentados / certos por min | Precisão | Cabeça / corpo / perna (certos) | Distância / clinch / chão (tentados) | Quedas tentadas / certas em 15 min | Controle | Fin. em 15 min | Knockdowns em 15 min | Vence por KO / fin. | Perde por KO |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Pressão | 167 | 12,0 / 5,3 | 44% | 63 / 21 / 16 | 91 / 6 / 4 | 1,9 / 0,6 | 10% | 0,23 | 0,39 | 21% / 5% | 14% |
+| Contra-atacador | 45 | 6,4 / 3,0 | 47% | 60 / 22 / 18 | 84 / 7 / 9 | 3,6 / 1,4 | 20% | 0,31 | 0,25 | 14% / 5% | 9% |
+| Nocauteador | 76 | 7,6 / 3,6 | 48% | 59 / 21 / 20 | 85 / 7 / 8 | 1,9 / 0,7 | 11% | 0,23 | 0,85 | 37% / 4% | 15% |
+| Chutador de distância | 26 | 8,8 / 4,3 | 49% | 45 / 29 / 25 | 90 / 6 / 3 | 2,7 / 0,8 | 13% | 0,35 | 0,20 | 11% / 7% | 15% |
+| Sprawl and brawl | 27 | 8,6 / 3,9 | 46% | 61 / 23 / 16 | 92 / 6 / 3 | 1,3 / 0,5 | 8% | 0,10 | 0,37 | 19% / 2% | 19% |
+| Wrestle-boxer | 50 | 9,3 / 4,2 | 45% | 65 / 19 / 15 | 82 / 9 / 9 | 6,0 / 2,0 | 22% | 0,31 | 0,24 | 17% / 5% | 18% |
+| Clinch e grade | 55 | 7,1 / 3,5 | 49% | 59 / 24 / 17 | 72 / 19 / 9 | 4,5 / 1,5 | 25% | 0,32 | 0,18 | 15% / 6% | 15% |
+| Pressão no chão | 102 | 6,7 / 3,2 | 48% | 68 / 19 / 12 | 73 / 9 / 17 | 8,7 / 3,4 | 40% | 0,47 | 0,18 | 14% / 15% | 14% |
+| Controle por cima | 57 | 7,1 / 3,2 | 45% | 64 / 20 / 17 | 83 / 7 / 10 | 7,0 / 2,8 | 36% | 0,47 | 0,14 | 9% / 13% | 10% |
+| Finalizador | 136 | 6,8 / 3,2 | 47% | 67 / 19 / 13 | 81 / 8 / 11 | 5,6 / 2,0 | 28% | 1,28 | 0,23 | 12% / 27% | 16% |
+| Brigador | 36 | 9,8 / 4,2 | 43% | 64 / 20 / 16 | 90 / 6 / 4 | 3,1 / 0,9 | 13% | 0,25 | 0,29 | 16% / 9% | 20% |
+| Completo | 572 | 7,9 / 3,6 | 46% | 63 / 21 / 16 | 86 / 7 / 7 | 3,2 / 1,1 | 17% | 0,34 | 0,28 | 16% / 7% | 15% |
+
+O jeito de cada um, em uma frase que a IA e a animação conseguem seguir:
+
+- **Pressão**: 12 golpes por minuto e toma 11. Quase não derruba. Vence andando para a frente, não trocando pouco.
+- **Contra-atacador**: metade do volume da pressão, a melhor defesa de todas (63% dos golpes evitados) e **queda no
+  bolso**: 3,6 tentativas em 15 minutos e 20% de controle. Não é estátua esperando o golpe.
+- **Nocauteador**: volume normal, o triplo de knockdowns, e **chuta perna** (20% dos certos) para plantar o alvo.
+- **Chutador de distância**: só 45% dos certos vão na cabeça. Corpo 29%, perna 25%.
+- **Sprawl and brawl**: 92% do que solta é à distância. Não procura queda nem finalização.
+- **Wrestle-boxer**: solta 9,3 por minuto **e** tenta 6 quedas. A mão vem antes da queda.
+- **Clinch e grade**: 19% do que solta é no clinch. Mesmo ele passa 72% do trabalho à distância.
+- **Pressão no chão**: 17% dos golpes saem no chão, 3,4 quedas certas e 40% do tempo por cima.
+- **Controle por cima**: as mesmas quedas, mas bate menos no chão. Em pé, trabalha tanto quanto os outros.
+- **Finalizador**: é agarrador, não quem espera de costas. Derruba 2 vezes em 15 minutos, controla 28% do tempo, bate no
+  chão (11%) e tenta finalizar 1,3 vez.
+- **Brigador**: toma 11 por minuto com a pior defesa (48%) e perde por nocaute 20% das vezes.
+
+### Quando os estilos se cruzam
+
+| Encontro | Golpes tentados por min | Quedas tentadas em 15 min | Controle | Vence |
+| --- | --- | --- | --- | --- |
+| Trocador contra trocador | 11,4 | 2,3 | 9% | 50% |
+| Trocador contra agarrador | 7,1 | 1,3 | 8%, e passa 37% controlado | 40% |
+| Agarrador contra trocador | 7,3 | 9,1 | 37% | 60% |
+| Agarrador contra agarrador | 6,7 | 6,2 | 24% para cada um | 50% |
+| Finalizador contra trocador | 8,0 | 6,8 | 26% | 49% |
+
+O mesmo trocador solta 11 por minuto contra outro trocador e 7 contra um agarrador. **A ameaça de queda é que esfria a
+mão dele.** Dois agarradores tentam menos quedas cada um (6 contra 9) e dividem o controle.
+
+## Quando a luta muda de dono
+
+Por round, usando golpes certos, knockdown, queda e controle para dizer quem levou cada um:
+
+- **Quem está ganhando por 2 a 0 no terceiro round derruba.** Tenta 2,0 quedas e controla 33% do round. Quem está perdendo
+  por 2 a 0 tenta 0,9, controla 10% e solta menos golpes (8,0 contra 9,0 por minuto), não mais.
+- **Quem derrubou volta a derrubar.** Depois de uma queda certa, tenta 2,4 no round seguinte e controla 35% dele. Quem
+  tentou e errou ainda insiste (1,6). Quem não tentou continua sem tentar (0,5).
+- **Sofrer um knockdown dobra o perigo no round seguinte**: 10,3% são nocauteados nele, contra 5,3%. Mesmo assim o volume
+  não cai. Quem derrubou com a mão no round anterior nocauteia 10,3% no seguinte e procura menos queda.
+- **Trabalho no corpo anda junto com o fim.** Quem levou mais de 14 golpes no corpo num round é nocauteado em 10% dos
+  rounds seguintes, contra 4% de quem levou nenhum ou um. É associação: quem bate muito no corpo também bate muito na cabeça.
+- **Idade tira mão e queixo.** Dos 27 aos 30 anos: 8,4 golpes por minuto e 5,8% de rounds em que é nocauteado. Depois dos
+  36: 7,6 e 9,3%.
+
+## Onde a 4.62.0 foge disso
+
+Medido em 3.600 lutas do motor, sem jogador (`tools/comportamento.py`, sementes 11 e 23).
+
+| O quê | Jogo | UFC | Onde olhar |
+| --- | --- | --- | --- |
+| Golpes tentados por lado no R5 (médio, 84 kg) | 15 | 48 | fôlego: no gongo do R5 sobra 28% do tanque e 4 em cada 10 estão vazios |
+| Golpes que saem no chão, homens | 2,5% | 6,6% | `SIG_POSTURE` 0,65: só a montada passa; guarda, meia, lateral e costas nunca contam |
+| Golpes que saem no clinch, pesado | 18% | 8% | o clinch cresce com a massa no jogo (8% no mosca) e quase não cresce na vida real |
+| Precisão, pesado | 43% | 50% | a precisão do motor não sobe com o peso |
+| Finalizações tentadas em 15 min, homens | 0,70 | 0,40 | tenta quase o dobro e acerta metade |
+| Meio-pesado: luta que acaba no R1 | 23% | 40% | a mão pesada demora a aparecer |
+| Pesado: fim no R3, entre as lutas vivas | 22% | 10% | e sobra para o fim o que devia acabar cedo |
+| Finalizador: controle | 8% | 28% | vira lutador de guarda: 0,9 queda em 15 min (real 2,0) e nenhum golpe no chão |
+| Contra-atacador: golpes por min | 9,6 | 6,4 | solta mais que o brigador; não usa queda nem chute na perna (9% contra 18%) |
+| Nocauteador: perna entre os certos | 8% | 20% | só mira a cabeça |
+| Controle por cima: golpes por min | 4,7 | 7,1 | em pé ele some |
+| Clinch e grade: golpes no clinch | 44% | 19% | mora no clinch |
+| Sprawl and brawl: quedas tentadas em 15 min | 0,5 | 1,3 | ninguém muda de nível fora do estilo |
