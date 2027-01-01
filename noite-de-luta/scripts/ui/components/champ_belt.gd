@@ -1,12 +1,11 @@
 class_name ChampBelt
 extends Control
-const UfcArt := preload("res://scripts/ui/brand/ufc_art.gd")
-## Cinturão de campeão por cima do ombro do retrato (1.24.0; placa no desenho do cinturão oficial
-## do UFC na 1.25.0): a placa central é um octógono largo com aro cromado de dentes, aro dourado
-## cravejado, fundo preto e a faixa dourada no meio com o logo gravado (UFC licenciado) ou uma
-## estrela (os outros). A tira de couro preto tem as pontas de seta gravadas e placas laterais
-## com pedras. Fica num nó filho do Portrait (o material do retrato não pega aqui).
-## `ChampBelt.draw_plate` desenha a placa em qualquer CanvasItem (tela de cinturões, troféus).
+## Cinturão de campeão por cima do ombro do retrato. Desde a 4.63 é a foto do cinturão 3D da casa (BeltStudio):
+## o couro dobra por cima do ombro e a placa desce pelo peito, cortada pela beira do quadro como nas fotos
+## oficiais. Fica num nó filho do Portrait (o material do retrato não pega aqui).
+##
+## Sem placa de vídeo (testes) vale o desenho antigo: `ChampBelt.draw_plate` e as peças dela também servem a quem
+## desenha joia, chanfro e costura em qualquer CanvasItem.
 ##
 ## `mirror`: espelha (o retrato do corner azul, virado para a esquerda).
 
@@ -29,6 +28,13 @@ var mirror := false:
 ## Corte fechado do retrato (Portrait.zoom); o desenho já é do quadro visível.
 var zoom := 1.0
 var profile := false
+## Pacote da casa (OrgLook) e o jeito dela (BeltDesigns.of): sem isto o cinturão é o da liga do topo.
+var look: Dictionary = {}:
+	set(v):
+		look = v
+		queue_redraw()
+var kind := ""
+var _shown := false
 
 
 func _init() -> void:
@@ -41,9 +47,8 @@ func _draw() -> void:
 	var s := minf(size.x, size.y)
 	if s < 20.0:
 		return
-	var plate := UfcArt.shoulder()
-	if plate != null and Promotions.licensed():
-		_draw_photo(plate, s)
+	if BeltStudio.available():
+		_draw_photo(s)
 		return
 	var o := (size - Vector2(s, s)) * 0.5
 	var base := Transform2D.IDENTITY
@@ -63,37 +68,42 @@ func _draw() -> void:
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
-## Foto do cinturão no ombro (3.36): a ponta da tira sobe por cima do ombro e some atrás dele, e
-## a placa grande descansa no peito, logo abaixo da clavícula, cortada pela beira de baixo do quadro
-## como nas fotos oficiais de campeão. Nunca passa na frente do rosto.
-func _draw_photo(plate: Texture2D, s: float) -> void:
-	var aspect := float(plate.get_width()) / maxf(1.0, float(plate.get_height()))
-	if profile:
-		# No cartaz vemos só a parte superior da placa. A correia fica
-		# atrás do ombro e a parte inferior acompanha o corte do busto.
-		var direction := -1.0 if mirror else 1.0
-		var anchor := size * 0.5 + Vector2(-0.344 * direction, 0.166) * s
-		draw_set_transform(anchor, -0.53 * direction, Vector2.ONE)
-		var width := s * 0.48
-		var region := Rect2(-width * 0.5, 0, width, width / aspect)
-		draw_texture_rect(plate, Rect2(region.position + Vector2(0, s * 0.013), region.size), false, Color(0, 0, 0, 0.48))
-		draw_texture_rect(plate, region, false, Color(0.92, 0.90, 0.88))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+## Onde a dobra do couro encosta no ombro (fração do lado, a partir do meio do quadro), a inclinação e a largura da
+## foto. Nunca passa na frente do rosto. A ficha e os cartazes mostram a placa maior.
+const ON_SHOULDER := {false: [Vector2(0.335, 0.165), 0.50, 0.49], true: [Vector2(0.342, 0.148), 0.53, 0.535]}
+
+
+func _draw_photo(s: float) -> void:
+	var at: Array = ON_SHOULDER[profile]
+	# Na ficha o cinturão fica à esquerda de quem olha; nos quadros pequenos, à direita. O espelho troca.
+	var right := profile == mirror
+	var side := 1.0 if right else -1.0
+	var wide := s * float(at[2])
+	var dense := maxf(1.0, get_global_transform_with_canvas().get_scale().x * get_viewport().get_screen_transform().get_scale().x)
+	var photo := BeltStudio.photo(look if not look.is_empty() else top_look(), {"shot": "ombro_dir" if right else "ombro", "px": roundi(wide * dense), "kind": kind})
+	if photo == null:
+		BeltStudio.wait(self)
 		return
-	var th := s * 0.84
-	var tw := th * aspect
-	var side := -1.0 if mirror else 1.0
-	# Centro da foto: o meio da tira, entre o alto do ombro e a placa no peito.
-	var ang := PI + side * deg_to_rad(34.0)
-	# A placa (no alto da foto, a 22% da altura) assenta no peito, perto da beira de baixo; o centro
-	# da foto fica 28% da altura acima dela, na direção da tira.
-	var plate_at := Vector2(size.x * 0.5 + side * s * 0.16, size.y - s * 0.19)
-	var center := plate_at + Vector2(0, -th * 0.28).rotated(side * deg_to_rad(34.0))
-	draw_set_transform(center, ang, Vector2.ONE)
-	# Sombra de contato no peito.
-	draw_texture_rect(plate, Rect2(Vector2(-tw, -th) * 0.5 + Vector2(-s * 0.012 * side, s * 0.016), Vector2(tw, th)), false, Color(0, 0, 0, 0.45))
-	draw_texture_rect(plate, Rect2(Vector2(-tw, -th) * 0.5, Vector2(tw, th)), false)
+	if not _shown:
+		_shown = true
+		self_modulate.a = 0.0
+		create_tween().tween_property(self, ^"self_modulate:a", 1.0, 0.18)
+	var tall := wide * float(photo.get_height()) / maxf(1.0, float(photo.get_width()))
+	var spot: Vector2 = size * 0.5 + Vector2(side * (at[0] as Vector2).x, (at[0] as Vector2).y) * s
+	draw_set_transform(spot, side * float(at[1]), Vector2.ONE)
+	var r := Rect2(-wide * 0.5, 0, wide, tall)
+	# Sombra de contato no peito: três passadas para a beira sair macia.
+	for i in 3:
+		var d := s * (0.006 + 0.006 * float(i))
+		draw_texture_rect(photo, Rect2(r.position + Vector2(-side * d * 0.5, d), r.size), false, Color(0, 0, 0, 0.26))
+	draw_texture_rect(photo, r, false)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## A casa do topo, quando quem chamou não disse de quem é o cinturão.
+static func top_look() -> Dictionary:
+	var w: GameWorld = Autoloads.world()
+	return OrgLook.top(w) if w != null else OrgLook.of(Promotions.ident_of_name(null, "UFC 1"))
 
 
 ## Tira de couro de `a` a `b` com meia largura `hw`: costura dourada nas beiras e as pontas de

@@ -1982,6 +1982,11 @@ func boxing_card(row: Dictionary, champion: int = 0, holders: Array = []) -> voi
 	var division := String(League.DIVISIONS[d][1]) if d >= 0 and d < League.DIVISIONS.size() else ""
 	# Vale cinturão a disputa mundial e também a luta de quem tem cinturão de entidade.
 	var title := bool(row.get("title", false)) or not (row.get("belts", []) as Array).is_empty()
+	belts = []
+	for k: int in row.get("belts", []):
+		belts.append({"look": BeltDesigns.boxing(k), "kind": "boxe%d" % k})
+	if belts.is_empty() and title:
+		belts.append({"look": BeltDesigns.boxing(0), "kind": "boxe0"})
 	bout_info = {"event": "CagePulse Boxe", "boxing": true, "venue": String(row.get("venue", "")), "city": String(row.get("venue", "")), "ppv": title,
 		"rounds": int(row.get("rounds", 4)), "title": title, "div": division}
 	for i in 2:
@@ -2041,6 +2046,25 @@ func set_event(w: GameWorld, ev: FightEvent) -> void:
 	# Mundo real: gaiola circular quando o regulamento da casa pede (3.13.0).
 	if bool(rules.get("circle", false)) and not ring:
 		_circle = true
+
+
+## Os cinturões em jogo, na ordem em que aparecem: [{look, kind, holder}] (ver BeltDesigns.of; `holder` é o id de quem já
+## era o dono). Vazio = só o da casa.
+var belts: Array = []
+
+
+## O cinturão que o atleta `side` leva ou recebe: a casa e o que vai gravado. Quem já é campeão tem a placa com o nome e
+## uma pedra trocada por defesa; o que troca de dono chega com a placa em branco.
+func belt_spec(side: int, which := 0) -> Dictionary:
+	var row: Dictionary = belts[which] if which < belts.size() else {}
+	var kind := String(row.get("kind", ""))
+	# O desafio do mais duro não é de categoria nenhuma.
+	var info := {"division": "" if kind == "duro" else String(bout_info.get("div", ""))}
+	if side >= 0 and side < _info.size():
+		var f: Fighter = _fgt[side]
+		if (int(row.holder) == f.id) if row.has("holder") else bool(_info[side].get("champ", false)):
+			info.merge({"name": f.last if not f.last.is_empty() else f.first, "nation": f.nation, "wins": f.title_defenses if kind != "duro" else 0})
+	return {"look": row.get("look", _look), "kind": kind, "info": info}
 
 
 ## Cor, sigla e logo oficial da casa (ver Promotions.identity). As ferramentas chamam direto.

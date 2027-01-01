@@ -22,9 +22,17 @@ static func portrait(w: GameWorld, f: Fighter, px: int, tone: Color = Color(0, 0
 
 static func champion_belt(v: Portrait, w: GameWorld, f: Fighter) -> void:
 	# Campeão aparece com o cinturão no ombro (em miniatura não cabe).
-	if w != null and f != null and w.rank_of(f) == 0:
+	if w == null or f == null:
+		return
+	if w.rank_of(f) != 0:
+		# O dono do desafio do mais duro da casa leva o cinturão dele.
+		if Bmf.holder(w) == f:
+			v.belt = true
+			v.set_belt_look(OrgLook.top(w), "duro")
+	else:
 		v.belt = true
-		# Campeão do UFC licenciado: o cinturão oficial, com o logo gravado na placa.
+		v.set_belt_look(OrgLook.top(w))
+		# Sem placa de vídeo o desenho simples leva a marca gravada.
 		if not w.is_president() and Promotions.licensed():
 			v.set_belt_logo(OrgMarks.ufc(true))
 		else:

@@ -1,0 +1,227 @@
+class_name BeltStudio
+extends Node
+## O estúdio que fotografa os cinturões 3D para os menus. Quem desenha pede a foto (`photo`) e recebe a textura
+## ou nada; enquanto não sai, desenha o que tiver e se registra em `wait` para ser avisado. Cada foto é tirada uma
+## vez: o arquivo é lido fora da linha principal, a cena vive dois quadros e a imagem fica guardada.
+##
+## Jeitos: "frente" (o cinturão aberto, 1 x 0,36), "placa" (só a peça do meio, 1 x 0,9), "ombro" e "ombro_dir" (em
+## pé, da dobra do ombro até o pé da placa, 1 x 1,25) e "pendurado" (em pé e inteiro, 1 x 2,6).
+
+signal developed(key: String)
+
+const KEEP := 40
+## Largura da foto para cada largura pedida: poucas medidas, para a mesma foto servir a muita gente.
+const SIZES := [320, 640, 1100, 1800]
+const ASPECT := {"frente": .36, "placa": .90, "ombro": 1.25, "ombro_dir": 1.25, "pendurado": 2.6}
+
+static var _me: BeltStudio
+static var _photos := {}
+static var _order: Array[String] = []
+static var _queue: Array[Dictionary] = []
+static var _failed := {}
+
+var _job := {}
+var _task := -1
+var _raw := {}
+var _vp: SubViewport
+var _step := 0
+
+
+## Sem placa de vídeo (testes, servidor) não há foto: quem pede fica com o desenho simples.
+static func available() -> bool:
+	return DisplayServer.get_name() != "headless" and BeltForge.has("jaula")
+
+
+## `want`: shot, px, kind (ver BeltDesigns.of), vacant e info (name, division, nation, wins, word).
+static func photo(look: Dictionary, want: Dictionary = {}) -> Texture2D:
+	if look.is_empty() or not available():
+		return null
+	var key := key_of(look, want)
+	if _photos.has(key):
+		_order.erase(key)
+		_order.append(key)
+		return _photos[key]
+	if _failed.has(key):
+		return null
+	for q: Dictionary in _queue:
+		if q.key == key:
+			return null
+	if _me != null and is_instance_valid(_me) and _me._job.get("key", "") == key:
+		return null
+	_queue.append({"key": key, "look": look, "want": want})
+	_open()
+	return null
+
+
+static func key_of(look: Dictionary, want: Dictionary) -> String:
+	var info: Dictionary = want.get("info", {})
+	return "%s|%s|%s|%s|%s|%d|%s|%s|%s" % [look.get("key", ""), look.get("name", ""), look.get("belt", {}), MirrorWorld.active(), want.get("shot", "frente"),
+		_size(int(want.get("px", 640))), want.get("kind", ""), want.get("vacant", false), info]
+
+
+static func _size(px: int) -> int:
+	for s: int in SIZES:
+		if px <= s:
+			return s
+	return SIZES.back()
+
+
+## Avisa `who` (redesenha) quando a foto pedida ficar pronta.
+static func wait(who: CanvasItem) -> void:
+	_open()
+	if _me != null and not _me.developed.is_connected(who.queue_redraw.unbind(1)):
+		_me.developed.connect(who.queue_redraw.unbind(1), CONNECT_ONE_SHOT)
+
+
+static func forget() -> void:
+	_photos.clear()
+	_order.clear()
+	_failed.clear()
+
+
+static func _open() -> void:
+	if _me != null and is_instance_valid(_me):
+		_me.set_process(true)
+		return
+	_me = BeltStudio.new()
+	_me.name = "BeltStudio"
+	_me.process_mode = Node.PROCESS_MODE_ALWAYS
+	(Engine.get_main_loop() as SceneTree).root.add_child.call_deferred(_me)
+
+
+func _process(_dt: float) -> void:
+	if _job.is_empty():
+		if _queue.is_empty():
+			set_process(false)
+			return
+		_start(_queue.pop_front())
+		return
+	if _task >= 0:
+		if not WorkerThreadPool.is_task_completed(_task):
+			return
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+		BeltForge.keep(_raw)
+		_raw = {}
+		_build()
+		return
+	_step += 1
+	if _step >= 3:
+		_develop()
+
+
+func _start(job: Dictionary) -> void:
+	_job = job
+	_step = 0
+	var style := BeltDesigns.of(job.look, String(job.want.get("kind", "")))
+	job.style = style
+	# Uma foto pequena não precisa do atlas inteiro.
+	job.small = _size(int(job.want.get("px", 640))) <= 320
+	if String(style.id).is_empty():
+		_done(null)
+	elif BeltForge.ready(style.id, job.small):
+		_build()
+	else:
+		_task = WorkerThreadPool.add_task(_read.bind(String(style.id), bool(job.small)), false, "cinturão")
+
+
+func _read(id: String, small: bool) -> void:
+	_raw = BeltForge.read(id, small)
+
+
+func _build() -> void:
+	var style: Dictionary = _job.style
+	var b := Belt3D.make(style.id, _job.small)
+	if b == null:
+		_done(null)
+		return
+	var want: Dictionary = _job.want
+	var shot := String(want.get("shot", "frente"))
+	var w := _size(int(want.get("px", 640)))
+	_vp = SubViewport.new()
+	_vp.size = Vector2i(w, roundi(w * float(ASPECT[shot])))
+	_vp.own_world_3d = true
+	_vp.transparent_bg = true
+	_vp.msaa_3d = Viewport.MSAA_4X
+	_vp.positional_shadow_atlas_size = 0
+	_vp.gui_disable_input = true
+	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(_vp)
+	var cam := Camera3D.new()
+	cam.keep_aspect = Camera3D.KEEP_WIDTH
+	_vp.add_child(cam)
+	_vp.add_child(b)
+	b.dress(vacant(style) if want.get("vacant", false) else style)
+	b.mat.set_shader_parameter("luz", Vector3.ONE * 1.28)
+	b.engrave(_job.look, BeltDesigns.inscription(want.get("info", {}), style), 1536 if w > 640 else 1024)
+	aim(b, cam, shot)
+
+
+## Câmera e pose de cada jeito de fotografar.
+static func aim(b: Belt3D, cam: Camera3D, shot: String) -> void:
+	match shot:
+		"placa":
+			cam.fov = 8.0
+			b.pose(b.showcase())
+			var mm: Array = b.meta.campos.placa
+			var span := maxf(float(mm[0]), float(mm[1]) / .90) * .001 * 1.03
+			cam.position = Vector3(0, .05, span * .5 / tan(deg_to_rad(4.0)) + .02)
+			cam.look_at(Vector3(0, 0, .02))
+		"ombro", "ombro_dir":
+			cam.fov = 7.0
+			b.pose(b.hanging(shot == "ombro_dir"))
+			cam.position = Vector3(0, .004, .150 / tan(deg_to_rad(3.5)))
+			cam.look_at(Vector3(0, .004, 0))
+		"pendurado":
+			cam.fov = 7.0
+			b.pose(b.hanging())
+			cam.position = Vector3(0, -.20, .17 / tan(deg_to_rad(3.5)))
+			cam.look_at(Vector3(0, -.20, 0))
+		_:
+			cam.fov = 17.0
+			b.pose(b.showcase())
+			cam.position = Vector3(0, .16, 2.55)
+			cam.look_at(Vector3(0, -.004, 0))
+
+
+## O cinturão sem dono: aço apagado e pedras sem cor.
+static func vacant(style: Dictionary) -> Dictionary:
+	var out := style.duplicate()
+	out.a = BeltDesigns.METALS.chumbo
+	out.b = BeltDesigns.METALS.negro
+	out.stone = Color("#3A3C42")
+	out.enamel = Color("#08080A")
+	return out
+
+
+func _develop() -> void:
+	var img := _vp.get_texture().get_image()
+	if img == null or img.is_empty():
+		_done(null)
+		return
+	img.generate_mipmaps()
+	_done(ImageTexture.create_from_image(img))
+
+
+func _done(tex: Texture2D) -> void:
+	var key := String(_job.key)
+	if tex != null:
+		_photos[key] = tex
+		_order.append(key)
+		while _order.size() > KEEP:
+			_photos.erase(_order.pop_front())
+	else:
+		_failed[key] = true
+	if _vp != null:
+		_vp.queue_free()
+		_vp = null
+	_job = {}
+	developed.emit(key)
+
+
+func _exit_tree() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+	if _me == self:
+		_me = null

@@ -194,7 +194,8 @@ func _hero(c: VBoxContainer, f: Fighter) -> void:
 	c.add_child(UIKit.ink_card(func(box: VBoxContainer):
 		var line := UIKit.hbox(16)
 		var portrait := _face(league.w, f, 192 if wide() else clampi(int(content_width() * 0.33),112,232))
-		portrait.belt = league.rank_of(f.id) == 0
+		if league.rank_of(f.id) == 0:
+			_wear(portrait, f.id)
 		line.add_child(portrait)
 		var info := UIKit.vbox(3)
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -479,7 +480,7 @@ func _race(c: VBoxContainer, d: int) -> void:
 	var target := league.player if league.player and league.div_of(league.player) == d else champ.id
 	var row := UIKit.hbox(14)
 	var face := _face(league.w,champ,100)
-	face.belt = true
+	_wear(face, champ.id)
 	row.add_child(face)
 	var panel := UIKit.vbox(1)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -495,6 +496,14 @@ func _race(c: VBoxContainer, d: int) -> void:
 	press.find_child("Tap",true,false).accessibility_name = "Histórico do cinturão"
 	c.add_child(press)
 	_belt_strip(c,d)
+
+
+## O cinturão no ombro: o da primeira entidade que o atleta tem (o campeão de torneio leva o da principal).
+func _wear(face: Portrait, id: int) -> void:
+	var held: Array = league.belts_of(id)
+	var k: int = held[0] if not held.is_empty() else 0
+	face.belt = true
+	face.set_belt_look(BeltDesigns.boxing(k), "boxe%d" % k)
 
 
 ## Os quatro cinturões da categoria, cada um com a sigla da entidade e o sobrenome de quem o tem.
@@ -1735,7 +1744,7 @@ func _cup_page(c: VBoxContainer) -> void:
 		c.add_child(UIKit.ink_card(func(box: VBoxContainer):
 			var line := UIKit.hbox(14)
 			var face := _face(league.w,f,112)
-			face.belt = true
+			_wear(face, f.id)
 			line.add_child(face)
 			var info := UIKit.vbox(2)
 			info.size_flags_horizontal = Control.SIZE_EXPAND_FILL

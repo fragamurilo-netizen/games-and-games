@@ -38,6 +38,11 @@ static func draw_belt(ci: CanvasItem, r: Rect2, lk: Dictionary, vacant: bool = f
 	var h := w * 0.36
 	var c := r.get_center()
 	var sh := h * 0.42
+	var photo := BeltStudio.photo(lk, {"px": roundi(w * _dense(ci)), "vacant": vacant})
+	if photo != null:
+		ci.draw_texture_rect(photo, Rect2(c - Vector2(w, h) * 0.5, Vector2(w, h)), false)
+		return
+	BeltStudio.wait(ci)
 	# Couro: faixa com as pontas arredondadas pelo lado, a costura e um brilho em cima.
 	var sr := Rect2(c.x - w * 0.5, c.y - sh * 0.5, w, sh)
 	ci.draw_rect(Rect2(sr.position + Vector2(0, sh * 0.12), sr.size), Color(0, 0, 0, 0.25))
@@ -102,6 +107,11 @@ static func draw_belt(ci: CanvasItem, r: Rect2, lk: Dictionary, vacant: bool = f
 	for i in 8:
 		var center := ChampBelt._along(inner, (float(i) + 0.5) / 8.0)
 		ChampBelt.jewel(ci, center.lerp(c, 0.08), pr2 * 0.058, gem, metal)
+
+
+## Quantos pontos da tela valem uma unidade de desenho.
+static func _dense(ci: CanvasItem) -> float:
+	return maxf(1.0, ci.get_global_transform_with_canvas().get_scale().x * (ci.get_viewport().get_screen_transform().get_scale().x if ci.is_inside_tree() else 1.0))
 
 
 static func _shift(pts: PackedVector2Array, d: Vector2) -> PackedVector2Array:
