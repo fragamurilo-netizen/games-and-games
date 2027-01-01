@@ -58,7 +58,7 @@ const H_CHIP := 66
 const H_CHIP_MIN := 60
 const H_TAB := 72
 const H_ROW := 84
-const H_NAV := 96
+const H_NAV := 78
 
 ## Divisor fino dentro de superfícies (mapeado no modo claro em UIColors.LIGHT_EXTRA).
 const HAIRLINE := UIColors.D_LINE

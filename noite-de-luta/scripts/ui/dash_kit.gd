@@ -406,9 +406,14 @@ static func close_week(screen: BaseScreen, many: bool = false) -> void:
 	free_year_notice(w)
 	if not is_instance_valid(screen) or UIManager.current() != screen:
 		return
-	screen.intro_pending = true
-	screen.refresh()
-	screen.play_intro()
+	if screen.screen_name != "hub":
+		# A semana virou de outra área (a tecla da barra): o que mudou está no Início.
+		UIManager.switch_area("hub")
+		screen = UIManager.current()
+	else:
+		screen.intro_pending = true
+		screen.refresh()
+		screen.play_intro()
 	screen.scroll_to_top()
 	SeasonKit.after_week(w, screen.refresh)
 	if many and not snap.is_empty():

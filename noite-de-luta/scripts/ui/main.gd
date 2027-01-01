@@ -407,6 +407,7 @@ func apply_chrome(screen: BaseScreen, can_go_back: bool) -> void:
 	place_toasts.call_deferred()
 	bottom_nav.set_role(GameManager.world.role if GameManager.has_career() else "empresario")
 	bottom_nav.select(UIManager.area)
+	bottom_nav.sync_key(GameManager.world if GameManager.has_career() else null, screen)
 	bottom_nav.queue_redraw()
 	if _insets != null:
 		_insets.queue_redraw()
