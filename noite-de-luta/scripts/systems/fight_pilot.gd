@@ -809,7 +809,7 @@ func _circle(e: FightEngine, i: int, dt: float) -> float:
 
 ## Passo de luta: frente e trás e, para o lado, o pé que cruza mais devagar do que avança.
 const WALK := 0.80
-const ACROSS := 0.45
+const ACROSS := 0.36
 const GROUND := 0.16
 
 

@@ -78,6 +78,8 @@ func _initialize() -> void:
 	var pair := _arg("par", "boxe:muay_thai").split(":")
 	var seed_v := int(_arg("semente", "11"))
 	var secs := float(_arg("secs", "100"))
+	# A régua é do corpo e não do resultado: as lutas da lista continuam as mesmas quando o dano do motor muda.
+	FightEngine.flat_chin = "--queixo" not in OS.get_cmdline_user_args()
 	Steady.on = "--sem" not in OS.get_cmdline_user_args()
 	if _arg("csv", "") != "":
 		_csv = FileAccess.open(_arg("csv", ""), FileAccess.WRITE)
