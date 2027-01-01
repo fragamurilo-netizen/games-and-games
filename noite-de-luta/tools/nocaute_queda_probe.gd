@@ -62,8 +62,8 @@ func _initialize() -> void:
 		for k in seeds:
 			var got: Dictionary = await _case(style, first + k)
 			all.append(got)
-			print("%-7s s%d | cai 0,1 s %.2f bacia %.2f | joelho %.2f bacia %.2f cabeça %.2f ombro %.2f | vbacia %.1f vcabeça %.1f | passo %.2f pé andou %.2f | perna no ar %.2f | braço no ar %.2f s | deitado %s tronco %.0f° | joelhos %.0f/%.0f° | afasta %.2f | parou %.2f | perna do rival a %.2f" % [
-				style, first + k, got.sink, got.low, got.knee, got.hip, got.head, got.sh, got.v_hip, got.v_head, got.pace, got.step, got.kick, got.fence, got.face, got.trunk, got.kn0, got.kn1, got.spread, got.still, got.inside])
+			print("%-7s s%d | cai 0,1 s %.2f bacia %.2f | joelho %.2f bacia %.2f cabeça %.2f ombro %.2f | vbacia %.1f vcabeça %.1f | passo %.2f pé andou %.2f | perna no ar %.2f | braço no ar %.2f s | deitado %s tronco %.0f° | joelhos %.0f/%.0f° | afasta %.2f | parou %.2f | perna do rival a %.2f | giro %.0f° volta %.2f meio %.2f" % [
+				style, first + k, got.sink, got.low, got.knee, got.hip, got.head, got.sh, got.v_hip, got.v_head, got.pace, got.step, got.kick, got.fence, got.face, got.trunk, got.kn0, got.kn1, got.spread, got.still, got.inside, got.swing, got.rise, got.sit])
 			_judge(style, first + k, got)
 	for line: String in slack:
 		print("fora da faixa: ", line)
@@ -89,6 +89,8 @@ func _judge(style: String, n: int, g: Dictionary) -> void:
 	_ok(g.step < 8.0, who + "a perna foi jogada a %.2f U durante a queda (até 8)" % g.step)
 	_ok(g.kick < 3.2, who + "a perna subiu sozinha a %.2f U com ele já deitado (até 3,2)" % g.kick)
 	_ok(g.still < 2.8 or g.fence > 0.5, who + "o corpo ainda se mexe aos %.2f s" % g.still)
+	_ok(g.swing < 55.0, who + "o tronco deu a volta de %.0f° em torno da bacia enquanto caía (até 55)" % g.swing)
+	_ok(g.rise < 0.6, who + "o tronco que já caía subiu %.2f U de volta (até 0,6)" % g.rise)
 	heads += 1
 	var why := []
 	if g.head > 1.2:
@@ -131,7 +133,7 @@ func _case(style: String, n: int) -> Dictionary:
 	var base := {"r": 1, "t": 12.3, "pos": "solto", "g": "", "top": -1, "cage": false, "dist": 1}
 	st.add_beat({"type": "golpe", "side": 0, "k": BLOW[style], "z": z, "hit": true, "dmg": 2.0, "dist": 2, "rock": [0.0, 0.8], "shock": 1.1 + 0.3 * (n % 3)}.merged(base))
 	st.add_beat({"type": "fim", "side": 0, "m": "KO", "ko": style, "shock": 1.1 + 0.3 * (n % 3)}.merged(base))
-	var out := {"sink": 0.0, "pace": 0.0, "kick": 0.0, "low": 0.0, "knee": -1.0, "hip": -1.0, "head": -1.0, "sh": -1.0, "v_hip": 0.0, "v_head": 0.0, "step": 0.0, "fence": 0.0, "face": "-", "trunk": 0.0, "kn0": 0.0, "kn1": 0.0, "spread": 0.0, "still": -1.0, "inside": 9.0}
+	var out := {"sink": 0.0, "pace": 0.0, "kick": 0.0, "low": 0.0, "knee": -1.0, "hip": -1.0, "head": -1.0, "sh": -1.0, "v_hip": 0.0, "v_head": 0.0, "step": 0.0, "fence": 0.0, "face": "-", "trunk": 0.0, "kn0": 0.0, "kn1": 0.0, "spread": 0.0, "still": -1.0, "inside": 9.0, "swing": 0.0, "rise": 0.0, "bottom": 9.0, "half": -1.0, "sit": 0.0, "aim": Vector2.ZERO}
 	var i := 1
 	var u := 1.0
 	var t := -1.0
@@ -227,6 +229,26 @@ func _measure(out: Dictionary, p: PackedVector3Array, was: PackedVector3Array, s
 		out.v_head = maxf(out.v_head, (was[Loose.HEAD].y - p[Loose.HEAD].y) / DT / u)
 		if p[Loose.HEAD].y < 0.85 * u: # na lona ou no próprio braço
 			out.head = t
+	if "--traco" in OS.get_cmdline_user_args() and t < 1.8 and int(t * 60.0) % 4 == 0:
+		var hip := p[Loose.HIP]
+		print("   %.2f bacia %.2f pescoço %.2f inclina (%.2f, %.2f) | joelhos %.2f %.2f tornozelos %.2f %.2f | parede %.1f joelhou %.2f chão %.2f" % [t, hip.y / u, p[Loose.NECK].y / u, (p[Loose.NECK].x - hip.x) / u, (p[Loose.NECK].z - hip.z) / u,
+			p[Loose.KN].y / u, p[Loose.KN + 1].y / u, p[Loose.AN].y / u, p[Loose.AN + 1].y / u, Vector2(hip.x, hip.z).length() - body._wall, body._knelt, body._down])
+	# Peso morto tomba para um lado só: o tronco que já ia caindo não sobe de novo nem dá a volta por cima da bacia.
+	var lean := Vector2(p[Loose.NECK].x - p[Loose.HIP].x, p[Loose.NECK].z - p[Loose.HIP].z) / u
+	var tall := (p[Loose.NECK].y - p[Loose.HIP].y) / u
+	if t > 0.2:
+		out.rise = maxf(out.rise, p[Loose.NECK].y / u - out.bottom)
+		out.bottom = minf(out.bottom, p[Loose.NECK].y / u)
+	if out.half < 0.0 and p[Loose.NECK].y < 2.9 * u:
+		out.half = t
+	if out.half >= 0.0 and out.bottom > 1.1:
+		out.sit = t - out.half
+	# A inclinação da guarda (até 0,2 s) ainda não é queda.
+	if t > 0.2 and lean.length() > 0.9 and tall > 0.35:
+		if out.aim != Vector2.ZERO:
+			out.swing = maxf(out.swing, rad_to_deg(absf((out.aim as Vector2).angle_to(lean))))
+		else:
+			out.aim = lean
 	# Braço de esgrima: a mão parada longe da lona com o corpo já deitado.
 	if out.head >= 0.0:
 		for s in 2:

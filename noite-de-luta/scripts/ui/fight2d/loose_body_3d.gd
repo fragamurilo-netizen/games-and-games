@@ -260,15 +260,10 @@ func _tick_out(goal: PackedVector3Array) -> void:
 		# Ninguém apagado fica ajoelhado: sem músculo na coluna, o tronco passa da bacia e tomba.
 		var lean := points[NECK] - points[HIP]
 		lean.y = 0.0
-		var way := (_tip * 0.5 * _u + lean).normalized()
-		if age > 0.75:
-			# Sentado sobre as pernas dobradas ele ainda ficaria em pé como um tripé: tomba para o lado que tem menos apoio.
-			var base := (points[KN] + points[KN + 1] + points[AN] + points[AN + 1]) * 0.25
-			var off_base := points[NECK] - base
-			off_base.y = 0.0
-			way = way.lerp(off_base.normalized(), smoothstep(0.75, 1.0, age)).normalized()
+		# O lado do tombo é um só: quem já inclinou segue para onde o peso está indo.
+		var way := (_tip * 0.5 * _u * (1.0 - smoothstep(0.2, 0.5, lean.length() / _spine)) + lean).normalized()
 		# Só enquanto o tronco está em pé sobre os joelhos; inclinado, o peso faz o resto.
-		var upright := 1.0 - smoothstep(0.25, 0.60, lean.length() / _spine) * (1.0 - smoothstep(0.65, 0.95, age))
+		var upright := 1.0 - smoothstep(0.70, 0.95, lean.length() / _spine)
 		var topple := way * ((40.0 if _kind == 2 else 24.0) * upright * smoothstep(0.0, 0.12, age - (_knelt if _knelt >= 0.0 else _down)) * _u * STEP)
 		var moved := 0.0
 		for k: int in [NECK, HEAD, SH, SH + 1]:
@@ -279,6 +274,8 @@ func _tick_out(goal: PackedVector3Array) -> void:
 		var seat := 1.0 / _give[HIP] + 1.0 / _give[HP] + 1.0 / _give[HP + 1]
 		for k: int in [HIP, HP, HP + 1]:
 			v[k] -= topple * (0.7 * moved / seat)
+	if age > 0.12:
+		_no_rise(v)
 	if _down >= 0.0:
 		# Nem de bacia no ar: a perna mole dobrada debaixo dele escapa para um lado e o quadril assenta.
 		var high := smoothstep(0.75, 1.5, points[HIP].y / _u) * smoothstep(0.0, 0.12, age - _down) * (1.0 - smoothstep(0.7, 1.3, age - _down))
@@ -330,7 +327,9 @@ func _tick_out(goal: PackedVector3Array) -> void:
 		_canvas(n == PASSES - 1)
 	if _kind != 3 and _knelt >= 0.0 and age - _knelt > 0.10 or _down >= 0.0 and age - _down > 0.08:
 		for k: int in range(KN, COUNT):
-			points[k].y = minf(points[k].y, _was[k].y + (5.0 if _down < 0.0 else 2.0) * _u * STEP)
+			points[k].y = minf(points[k].y, _was[k].y + (5.0 if _down < 0.0 else lerpf(2.0, 0.2, smoothstep(0.15, 0.4, age - _down))) * _u * STEP)
+	if _kind != 3 and age > 0.2:
+		_one_way()
 	if _down >= 0.0 and age - _down > 0.5 and chest.y.y < 0.35:
 		# Junta que estava travada e cede de uma vez não chicoteia a perna de quem já está deitado: o membro escorrega.
 		var most := lerpf(lerpf(18.0, 3.0, smoothstep(0.5, 1.1, age - _down)), 0.5, smoothstep(1.2, 1.9, age - _down)) * _u * STEP
@@ -345,6 +344,37 @@ func _tick_out(goal: PackedVector3Array) -> void:
 		fast = maxf(fast, points[k].distance_squared_to(_was[k]))
 	_still = _still + STEP if fast < pow(0.12 * _u * STEP, 2.0) else 0.0
 	resting = age > 1.6 and _still > 0.25 and age > _fence_s + 1.4 or age > 9.0
+
+
+## Sem músculo o corpo não quica nem se endireita: sentar no calcanhar ou esbarrar no fim de uma junta para a queda, e
+## não devolve o tronco para cima. Cada metade do tronco desce ou fica onde está; a bacia ainda passa por cima do joelho.
+func _no_rise(v: PackedVector3Array) -> void:
+	for part: Array in [[[NECK, HEAD, SH, SH + 1], 0.0], [[HIP, HP, HP + 1], 0.9]]:
+		var mass := 0.0
+		var up := 0.0
+		for k: int in part[0]:
+			mass += 1.0 / _give[k]
+			up += v[k].y / _give[k]
+		var over := up / mass - float(part[1]) * _u
+		if over > 0.0:
+			for k: int in part[0]:
+				v[k].y -= over
+
+
+## O tronco é metade do peso: depois de inclinado, a perna presa debaixo dele cede, e não o leva de volta em volta da bacia.
+func _one_way() -> void:
+	var lean := points[NECK] - points[HIP]
+	lean.y = 0.0
+	var far := smoothstep(0.30, 0.55, lean.length() / _spine)
+	if far <= 0.0:
+		return
+	var around := lean.normalized().cross(Vector3.UP)
+	var slip := ((points[NECK] - _was[NECK]) - (points[HIP] - _was[HIP])).dot(around)
+	var most := 1.8 * _u * STEP
+	var over := (slip - clampf(slip, -most, most)) * far
+	if over != 0.0:
+		for k: int in range(NECK, HP):
+			points[k] -= around * over
 
 
 ## Peso morto só perde energia: o que a correção de uma junta der a mais sai da velocidade. Sem isto a batida do tronco
@@ -620,7 +650,7 @@ func _limits() -> void:
 		var thigh := pelvis.transposed() * (points[KN + s] - hip)
 		var size_t := maxf(thigh.length(), 0.0001)
 		var dir := thigh / size_t
-		var held := Vector3(maxf(dir.x, -0.40), dir.y, clampf(dir.z * out, -0.30, 0.72) * out)
+		var held := Vector3(maxf(dir.x, -0.40 if _kind < 0 else -0.75), dir.y, clampf(dir.z * out, -0.30, 0.72) * out)
 		if dir.y > 0.45:
 			held.y = 0.45
 		if not held.is_equal_approx(dir):
