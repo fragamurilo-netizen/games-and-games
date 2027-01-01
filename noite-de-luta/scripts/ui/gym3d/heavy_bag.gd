@@ -4,6 +4,8 @@ const M := 4.08
 const SEGMENTS := 22
 ## Atrito da corrente e do ar, por segundo.
 const DRAG := 0.75
+## O saco volta um pouco antes do pêndulo real: dois segundos de espera matam o ritmo.
+const SNAP := 1.75
 
 static var _shapes := {}
 var length := 5.5
@@ -16,6 +18,9 @@ var _skin: StandardMaterial3D
 var _twist := 0.0
 var _spin := 0.0
 var _chain := 1.0
+## Alguém segura o saco por trás: 0 solto, 1 preso.
+var held := 0.0
+var _dust: CPUParticles3D
 
 
 func hang(parent: Node3D, at: Vector3, tall: float, tint: Color, band: Color, text: String) -> void:
@@ -142,16 +147,22 @@ func hit(dir: Vector2, power: float, at: float) -> void:
 	var arm := clampf((global_position.y - at) / (_chain + length), 0.35, 1.0)
 	pace += dir.normalized() * power * 0.62 * arm
 	dent = minf(1.0, dent + 0.6 * power)
+	_dent_at = Vector3(-dir.normalized().x, 0.0, -dir.normalized().y)
 	_spin += power * 0.5 * (1.0 if randf() > 0.5 else -1.0)
 
 
+## Solto, o saco cuida de si. No treino quem dá o passo é o treino (`set_process(false)`), para os dois andarem juntos.
 func _process(delta: float) -> void:
+	tick(delta)
+
+
+func tick(delta: float) -> void:
 	if swing.length_squared() + pace.length_squared() < 0.0000004 and dent < 0.002 and absf(_spin) < 0.001:
 		return
 	delta = minf(delta, 0.05)
-	var pull := 9.81 * M / (_chain + length * 0.5)
+	var pull := 9.81 * M / (_chain + length * 0.5) * (SNAP + 3.0 * held)
 	pace -= swing * pull * delta
-	pace *= exp(-DRAG * delta)
+	pace *= exp(-(DRAG + 9.0 * held) * delta)
 	swing = (swing + pace * delta).limit_length(0.62)
 	dent *= exp(-11.0 * delta)
 	_spin = (_spin - _twist * 2.0 * delta) * exp(-1.6 * delta)
@@ -161,3 +172,64 @@ func _process(delta: float) -> void:
 	_body.rotation.y = _twist
 	var give := 1.0 - 0.055 * dent
 	_body.scale = Vector3(give, 1.0 + 0.02 * dent, give)
+
+
+var _dent_at := Vector3.ZERO
+
+
+## Como o saco está em relação a quem bate: [quanto fugiu, com que velocidade foge], em metros e metros por segundo.
+## Velocidade negativa é o saco voltando.
+func drive(way: Vector2) -> Vector2:
+	var arm := (_chain + length * 0.5) / M
+	return Vector2(swing.dot(way), pace.dot(way)) * arm
+
+
+## Pó do couro no golpe seco.
+func puff(at: Vector3, away: Vector2, power: float) -> void:
+	if _dust == null:
+		_dust = CPUParticles3D.new()
+		_dust.emitting = false
+		_dust.one_shot = true
+		_dust.explosiveness = 0.95
+		_dust.amount = 14
+		_dust.lifetime = 0.7
+		_dust.local_coords = false
+		_dust.spread = 62.0
+		_dust.gravity = Vector3(0, -1.6, 0)
+		_dust.damping_min = 5.0
+		_dust.damping_max = 9.0
+		_dust.scale_amount_min = 0.5
+		_dust.scale_amount_max = 1.3
+		var grow := Curve.new()
+		grow.add_point(Vector2(0, 0.35))
+		grow.add_point(Vector2(1, 1.0))
+		_dust.scale_amount_curve = grow
+		var fade := Gradient.new()
+		fade.colors = PackedColorArray([Color(1, 1, 1, 0.34), Color(1, 1, 1, 0.16), Color(1, 1, 1, 0)])
+		fade.offsets = PackedFloat32Array([0.0, 0.4, 1.0])
+		_dust.color_ramp = fade
+		var quad := QuadMesh.new()
+		quad.size = Vector2.ONE * 0.24 * M * 0.5
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		mat.vertex_color_use_as_albedo = true
+		var soft := GradientTexture2D.new()
+		soft.width = 32
+		soft.height = 32
+		soft.fill = GradientTexture2D.FILL_RADIAL
+		soft.fill_from = Vector2(0.5, 0.5)
+		soft.fill_to = Vector2(1.0, 0.5)
+		soft.gradient = Gradient.new()
+		soft.gradient.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+		soft.gradient.offsets = PackedFloat32Array([0.0, 1.0])
+		mat.albedo_texture = soft
+		quad.material = mat
+		_dust.mesh = quad
+		add_child(_dust)
+	_dust.global_position = at
+	_dust.direction = Vector3(-away.x, 0.35, -away.y)
+	_dust.initial_velocity_min = 2.0 * power
+	_dust.initial_velocity_max = 5.5 * power
+	_dust.restart()

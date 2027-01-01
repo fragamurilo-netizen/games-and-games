@@ -10,6 +10,10 @@ var verdict := ""
 var parts: Array = []
 var gains: Array = [] ## [[nome, antes, depois], ...]
 var note := ""
+var points := -1 ## placar da sessão, nos aparelhos que têm recorde
+var board: Array = [] ## [[nome, marca, sou eu, posição], ...]
+var record := false
+var goals: Array = [] ## desafios da sessão: {"t", "won"}
 var touch := true
 var pad := false
 var _t := 0.0
@@ -67,7 +71,19 @@ func _draw() -> void:
 	var tall := size.y > size.x
 	var w := size.x - 40 * s if tall else minf(size.x * 0.44, 470 * s)
 	var rows := gains.size()
-	var h := (122 + 32 * parts.size() + 46 * rows + (30 if note != "" else 0) + 78) * s
+	var flat := false
+	var bars := 0 if points >= 0 else parts.size()
+	var h := 0.0
+	# Deitado sobra pouca altura: primeiro saem os desafios, depois as últimas linhas do quadro.
+	for step in 3:
+		flat = step > 0
+		if step == 2 and board.size() > 3:
+			board = _around(3)
+		h = (122 + 32 * bars + (46 if not flat else 34) * rows + (30 if note != "" else 0) + 78) * s
+		if points >= 0:
+			h += (58 + 25 * board.size() + (26 * goals.size() if not flat else 0) + 12) * s
+		if tall or points < 0 or h < size.y - 30 * s:
+			break
 	var slide := 1.0 - pow(1.0 - clampf(_t / 0.30, 0.0, 1.0), 3.0)
 	var x := 20 * s if tall else size.x - (w + 30 * s) * slide
 	var y := size.y - (h + 26 * s) * slide if tall else (size.y - h) * 0.5
@@ -78,7 +94,9 @@ func _draw() -> void:
 	var big := verdict.to_upper()
 	draw_string(_bold, Vector2(x + side, y + 80 * s), big, HORIZONTAL_ALIGNMENT_LEFT, -1, UfcTv.fit(_bold, big, roundi(43 * s), w - side * 2), Color.WHITE)
 	var at := y + 108 * s
-	for i in parts.size():
+	if points >= 0:
+		at = _scores(x + side, at - 6 * s, w - side * 2, s, flat)
+	for i in bars:
 		var p: Array = parts[i]
 		var grow := clampf((_t - 0.25 - 0.12 * i) / 0.5, 0.0, 1.0)
 		draw_string(_text, Vector2(x + side, at + 15 * s), String(p[0]), HORIZONTAL_ALIGNMENT_LEFT, w * 0.36, roundi(18 * s), Color(1, 1, 1, 0.86))
@@ -102,7 +120,7 @@ func _draw() -> void:
 		var part := fposmod(now, 1.0) if now < 99.99 else 1.0
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * old, bar.size.y)), Color(1, 1, 1, 0.55))
 		draw_rect(Rect2(bar.position + Vector2(bar.size.x * old, 0), Vector2(bar.size.x * maxf(0.0, part - old), bar.size.y)), Color("#3CCB7F"))
-		at += 46 * s
+		at += (46 if not flat else 34) * s
 	if note != "":
 		draw_string(_text, Vector2(x + side, at + 17 * s), note, HORIZONTAL_ALIGNMENT_LEFT, w - side * 2, roundi(18 * s), Color(1, 1, 1, 0.8))
 		at += 30 * s
@@ -110,3 +128,50 @@ func _draw() -> void:
 	draw_rect(_go, RED.darkened(0.2) if _down else RED)
 	var label := I18n.t("Continuar").to_upper()
 	draw_string(_bold, Vector2(_go.position.x, _go.get_center().y + 9 * s), label, HORIZONTAL_ALIGNMENT_CENTER, _go.size.x, roundi(25 * s), Color.WHITE)
+
+
+## As linhas do quadro em volta de quem joga.
+func _around(count: int) -> Array:
+	var mine := 0
+	for i in board.size():
+		if bool(board[i][2]):
+			mine = i
+	var from := clampi(mine - count / 2, 0, board.size() - count)
+	return board.slice(from, from + count)
+
+
+## Placar da sessão, desafios e o quadro da casa.
+func _scores(x: float, y: float, w: float, s: float, flat: bool) -> float:
+	var grow := 1.0 - pow(1.0 - clampf((_t - 0.15) / 0.7, 0.0, 1.0), 3.0)
+	var px := roundi(50 * s)
+	var text := Fmt.thousands(roundi(points * grow))
+	draw_string(_bold, Vector2(x, y + 42 * s), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color.WHITE)
+	if record and _t > 0.85:
+		var tw := _bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		var pop := 1.0 + 0.25 * maxf(0.0, 1.0 - (_t - 0.85) / 0.2)
+		var tag := Rect2(x + tw + 14 * s, y + 12 * s, 150 * s * pop, 31 * s * pop)
+		TapeBox.paint(get_canvas_item(), tag, RED, 5.0 * s)
+		PosterLabel.print_line(self, tag.grow(-6 * s), I18n.t("Sua melhor marca").to_upper(), roundi(21 * s), Color.WHITE, 100.0, HORIZONTAL_ALIGNMENT_CENTER)
+	y += 58 * s
+	if not flat:
+		for g: Dictionary in goals:
+			var won := bool(g.won)
+			var box := Rect2(x, y + 3 * s, 15 * s, 15 * s)
+			draw_rect(box, RED if won else Color(1, 1, 1, 0.14))
+			if won:
+				draw_polyline(PackedVector2Array([box.position + Vector2(3, 8) * s, box.position + Vector2(6.5, 11.5) * s, box.position + Vector2(12, 4) * s]), Color.WHITE, 2.2 * s, true)
+			draw_string(_text, Vector2(x + 24 * s, y + 16 * s), String(g.t), HORIZONTAL_ALIGNMENT_LEFT, w - 24 * s, roundi(17 * s), Color(1, 1, 1, 1.0 if won else 0.55))
+			y += 26 * s
+	y += 4 * s
+	for i in board.size():
+		var r: Array = board[i]
+		var show := clampf((_t - 0.55 - 0.09 * i) / 0.25, 0.0, 1.0)
+		var me := bool(r[2])
+		if me:
+			draw_rect(Rect2(x - 8 * s, y, w + 16 * s, 24 * s), Color(RED, 0.95 * show))
+		var tint := Color(1, 1, 1, (1.0 if me else 0.82) * show)
+		draw_string(_mid, Vector2(x, y + 18 * s), "%d" % int(r[3]), HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(17 * s), tint)
+		draw_string(_mid, Vector2(x + 30 * s, y + 18 * s), String(r[0]), HORIZONTAL_ALIGNMENT_LEFT, w * 0.62, roundi(17 * s), tint)
+		draw_string(_mid, Vector2(x, y + 18 * s), Fmt.thousands(int(r[1])), HORIZONTAL_ALIGNMENT_RIGHT, w, roundi(17 * s), tint)
+		y += 25 * s
+	return y + 8 * s

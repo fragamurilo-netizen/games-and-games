@@ -1,55 +1,55 @@
-extends "res://scripts/ui/gym3d/drill.gd"
+extends "res://scripts/ui/gym3d/drill_strike.gd"
 ## Manopla: o técnico mostra a mão e cobra resposta. Golpe certo na hora, e a cabeça fora da linha quando ele devolve.
-const Moves := preload("res://scripts/ui/gym3d/walk_moves.gd")
-const Leather := preload("res://scripts/ui/gym3d/place_set.gd")
-const M := 4.08
-const NAMES := {"jab": "Jab", "direto": "Direto", "gancho": "Gancho", "upper": "Upper", "chute": "Chute", "esquiva": "Esquiva"}
+## São os comandos da luta: a sequência que ele pede aparece em cima, com o botão de cada golpe.
+const REF := 15000.0
+const SERIES := [["jab", "direto"], ["jab", "jab", "direto"], ["jab", "direto", "gancho"], ["jab", "direto", "esquiva", "direto"], ["esquiva", "gancho", "direto"],
+	["jab", "upper", "gancho"], ["direto", "corpo", "gancho"], ["direto", "gancho", "esquiva", "chute"], ["jab", "direto", "chute"], ["jab", "esquiva", "esquiva", "direto", "gancho"],
+	["jab", "direto", "joelho"], ["jab", "corpo", "gancho", "chute"], ["esquiva", "direto", "gancho", "chute_alto"]]
 ## Onde a manopla espera cada golpe, a partir do pescoço do técnico: [mão dele, ponto, para onde a palma olha].
 const MARKS := {
 	"jab": [0, Vector3(1.60, 0.00, 0.50), Vector3(-1, 0, 0)],
 	"direto": [1, Vector3(1.62, -0.05, -0.42), Vector3(-1, 0, 0)],
 	"gancho": [0, Vector3(1.42, -0.02, 0.80), Vector3(-0.35, 0, -0.9)],
 	"upper": [1, Vector3(1.32, -0.62, -0.30), Vector3(-0.3, 0.95, 0)],
+	"corpo": [0, Vector3(1.18, -1.20, 0.72), Vector3(-0.35, 0, -0.9)],
 	"chute": [1, Vector3(1.15, -1.25, -0.95), Vector3(-0.5, 0, 0.85)],
+	"chute_alto": [1, Vector3(1.15, 0.05, -0.95), Vector3(-0.5, 0, 0.85)],
+	"joelho": [1, Vector3(1.05, -1.45, -0.15), Vector3(-0.75, -0.6, 0)],
 }
 
 var coach: RefCounted
 var cue := ""
 var cue_t := 0.0
 var cue_len := 1.0
-var gap := 0.5
+var wait := 0.7
 var cues := 0
 var hit := 0
-var dodged := 0
+var ducked := 0
 var swings := 0
 var quick := 0.0
-var _queue: Array[String] = []
-var _hits: Array = []
 var _pads: Array[MeshInstance3D] = []
+var _late := 0
 var _swing := -1.0
 var _slipped := false
 
 
 func _setup() -> void:
 	title = I18n.t("Manopla")
-	length = 28.0
+	length = 36.0
 	left = length
-	for key: String in ["jab", "direto", "gancho", "upper", "chute", "esquiva"]:
-		buttons.append([key, I18n.t(NAMES[key])])
+	pause = 9.0
+	tires = false
 	coach = ctx.coach
 	var spot: Vector2 = ctx.get("spot", hero.at)
 	var face: float = ctx.get("face", hero.yaw)
 	var way := Vector2.from_angle(face)
 	hero.place(spot - way * 0.58 * M, face)
 	coach.place(spot + way * 0.58 * M, face + PI)
-	hero.perform("guarda")
+	_way = way
 	coach.perform("manopla", {"marks": [null, null], "give": 0.0, "blind": true})
-	hero.gaze = Vector3.INF
+	_arm(true, true, true)
 	coach.gaze = Vector3.INF
-	var side := way.orthogonal()
-	var tall := size.y > size.x
-	var from := Vector3(spot.x, 1.66 * M, spot.y) - Vector3(way.x, 0, way.y) * (1.95 if tall else 1.6) * M + Vector3(side.x, 0, side.y) * 1.55 * M
-	view.frame_shot(from, Vector3(spot.x, 1.18 * M, spot.y) + Vector3(way.x, 0, way.y) * 0.1 * M, 47.0 if tall else 37.0, [coach])
+	_profile(coach.at, [coach], true, 0.96)
 	for s in 2:
 		var pad_mesh := MeshInstance3D.new()
 		var ball := SphereMesh.new()
@@ -84,29 +84,35 @@ func _setup() -> void:
 
 
 func _exit_tree() -> void:
+	super._exit_tree()
 	for p in _pads:
 		if is_instance_valid(p):
 			p.queue_free()
 
 
-func _southpaw() -> bool:
-	return hero.rig.lead() != "f"
+func _bank() -> Array:
+	return [
+		{"k": "chain", "n": 26, "t": I18n.t("26 sem errar")},
+		{"k": "calls", "n": 7, "t": I18n.t("7 sequências inteiras")},
+		{"k": "afiado", "n": 16, "t": I18n.t("16 respostas rápidas")},
+		{"k": "esquiva", "n": 5, "t": I18n.t("5 esquivas")},
+	]
 
 
 ## A mão do técnico que recebe este golpe. Contra canhoto o espelho troca os lados.
 func _hand(key: String) -> int:
 	var s := int((MARKS[key] as Array)[0])
-	return 1 - s if _southpaw() else s
+	return 1 - s if southpaw() else s
 
 
 func _mark(key: String) -> Vector3:
 	var v: Vector3 = (MARKS[key] as Array)[1]
-	return Vector3(v.x, v.y, -v.z) if _southpaw() else v
+	return Vector3(v.x, v.y, -v.z) if southpaw() else v
 
 
 func _palm(key: String) -> Vector3:
 	var v: Vector3 = (MARKS[key] as Array)[2]
-	return Vector3(v.x, v.y, -v.z) if _southpaw() else v
+	return Vector3(v.x, v.y, -v.z) if southpaw() else v
 
 
 ## As manoplas acompanham as mãos dele a cada quadro.
@@ -124,20 +130,17 @@ func _hold() -> void:
 
 
 func _next() -> void:
-	if _queue.is_empty():
-		var part := 1.0 - left / length
-		var bank := [["jab", "direto"], ["jab", "jab", "direto"], ["jab", "direto", "gancho"], ["jab", "direto", "esquiva", "direto"], ["esquiva", "gancho", "direto"], ["jab", "upper", "gancho"], ["direto", "gancho", "esquiva", "chute"], ["jab", "direto", "chute"], ["jab", "esquiva", "esquiva", "direto", "gancho"]]
-		var top := clampi(3 + int(part * 5.0) + roundi(2.0 * skill_k()), 3, bank.size())
-		for key: String in bank[rng.randi() % top]:
-			_queue.append(key)
-	cue = _queue.pop_front()
-	cue_len = lerpf(1.25, 0.74, 1.0 - left / length) * lerpf(0.94, 1.12, skill_k())
+	if combo.is_empty() or combo_i >= combo.size():
+		var top := clampi(3 + int((1.0 - left / length) * 9.0) + roundi(2.0 * skill_k()), 3, SERIES.size())
+		_order(SERIES[rng.randi() % top], 1.0)
+	cue = String(combo[combo_i])
+	cue_len = lerpf(1.30, 0.72, 1.0 - left / length) * lerpf(0.94, 1.12, skill_k())
 	cue_t = 0.0
 	cues += 1
+	hands.ask = cue if cues < 14 else ""
 	if cue == "esquiva":
 		swings += 1
 		_swing = 0.0
-		_slipped = false
 		coach.act_data.marks = [null, null]
 	else:
 		var marks: Array = [null, null]
@@ -145,87 +148,141 @@ func _next() -> void:
 		coach.act_data.marks = marks
 
 
-func _pressed(id: String) -> void:
-	if cue == "":
+func _want(move: String) -> void:
+	if not on or over:
 		return
-	if id != cue:
-		flash(I18n.t(NAMES[cue]) + "!", false)
-		if id != "esquiva":
-			_throw(id, true)
-		cue_t += cue_len * 0.25
+	touch = hands.touch
+	pad = hands.pad
+	if cue == "" or _clock < _free_at:
+		# Entre um pedido e outro o dedo pode se adiantar um pouco: o golpe fica guardado.
+		_queue = move
+		_queue_t = 0.22
 		return
-	quick += clampf(1.15 - cue_t / cue_len, 0.0, 1.0)
-	if id == "esquiva":
-		_slipped = true
-		dodged += 1
-		hero.perform("esquiva", {"side": -1.0 if _southpaw() else 1.0})
-		flash(I18n.t("Passou"), true)
-	else:
-		hit += 1
-		_throw(id, false)
-		if cue_t < cue_len * 0.32:
-			flash(I18n.t("Afiado"), true)
-	cue = ""
-	gap = 0.30 if not _queue.is_empty() else 0.62
-
-
-func _throw(id: String, off: bool) -> void:
-	var s := _hand(id)
-	var at: Vector3 = coach.hands[s]
-	hero.perform("golpe", {"k": id, "pick": rng.randi() % 3, "target": at})
+	_queue = ""
+	if not _kin(move, cue):
+		_wrong()
+		return
+	_answer()
+	var at: Vector3 = coach.hands[_hand(cue)]
+	hero.perform("golpe", {"k": move, "pick": rng.randi() % 4, "target": at})
 	hero._blend = maxf(hero._blend, 0.5)
-	_hits.append([Moves.seconds_to_hit(id), id, off])
+	_hits.append([Moves.seconds_to_hit(move), move])
+	_free_at = _clock + Moves.seconds_to_hit(move) * 0.7
+	hit += 1
+	_step()
+
+
+func _slip(side: float) -> void:
+	if not on or over or cue == "":
+		return
+	touch = hands.touch
+	pad = hands.pad
+	hero.perform("esquiva", {"side": side * hands.ahead if side != 0.0 else (-1.0 if southpaw() else 1.0)})
+	if cue != "esquiva":
+		_wrong()
+		return
+	_answer()
+	ducked += 1
+	_score_goal("esquiva", 1)
+	_step()
+
+
+## Resposta certa: quanto mais cedo, mais vale.
+func _answer() -> void:
+	var early := clampf(1.15 - cue_t / cue_len, 0.0, 1.0)
+	quick += early
+	var sharp := cue_t < cue_len * 0.36
+	_gain((34.0 + 46.0 * early) * mult())
+	_grow(2 if sharp else 1)
+	if sharp:
+		_score_goal("afiado", 1)
+		_pop(I18n.t("Afiado"), true, coach.hands[0])
+
+
+func _step() -> void:
+	combo_i += 1
+	cue = ""
+	if combo_i >= combo.size():
+		_gain(38.0 * combo.size() * mult())
+		_score_goal("calls", 1)
+		flash([I18n.t("Limpo"), I18n.t("Boa"), I18n.t("Isso!")][rng.randi() % 3], true)
+		AudioManager.play("notify_good", -11.0)
+		combo = []
+		wait = 0.55
+	else:
+		wait = 0.16
+
+
+func _wrong() -> void:
+	flash(I18n.t(Hands.NAMES[cue]) + "!", false)
+	AudioManager.play("resvala", -10.0, 0.1)
+	chain = 0
+	_late += 1
+	cue_t += cue_len * 0.25
+
+
+func _contact(move: String) -> void:
+	coach.act_data.give = 1.0
+	_smack(move, 0.45 + 0.35 * float((Moves.STRIKES[move] as Dictionary).power), false)
 
 
 func _run(delta: float) -> void:
-	_land(delta)
+	_strikes(delta)
 	hero.tired = lerpf(0.1, 0.85, 1.0 - left / length)
 	if cue == "":
-		gap -= delta
-		if gap <= 0.0 and left > 0.8:
+		wait -= delta
+		if wait <= 0.0 and left > 0.8:
 			_next()
-		return
-	cue_t += delta
-	if cue_t >= cue_len:
-		if cue == "esquiva":
-			flash(I18n.t("Tomou"), false)
-			AudioManager.play("contato_couro", -6.0, 0.06)
-			view.kick_camera(0.35)
-			AudioManager.vibrate(40)
-		else:
-			flash(I18n.t("Tarde"), false)
-		_queue.clear()
-		cue = ""
-		gap = 0.55
+	else:
+		cue_t += delta
+		combo_t = combo_len * clampf(1.0 - cue_t / cue_len, 0.0, 1.0)
+		if cue_t >= cue_len:
+			if cue == "esquiva":
+				flash(I18n.t("Tomou"), false)
+				AudioManager.play("contato_couro", -6.0, 0.06)
+				view.kick_camera(0.35)
+				AudioManager.vibrate(40)
+			else:
+				flash(I18n.t("Tarde"), false)
+			chain = 0
+			cue = ""
+			combo = []
+			wait = 0.6
+	_follow_hands(delta)
+	_tick_view(delta)
+
+
+## A fila guardada passa pelo pedido, não direto para o soco.
+func _strikes(delta: float) -> void:
+	_clock += delta
+	idle = 0.0
+	_land(delta)
+	if _queue != "":
+		_queue_t -= delta
+		if _queue_t <= 0.0:
+			_queue = ""
+		elif cue != "" and _clock >= _free_at:
+			_want(_queue)
 
 
 func _run_out(delta: float) -> void:
 	cue = ""
-	_land(delta)
+	hands.ask = ""
+	super._run_out(delta)
+	_follow_hands(delta)
 
 
-func _land(delta: float) -> void:
-	for h: Array in _hits.duplicate():
-		h[0] = float(h[0]) - delta
-		if float(h[0]) > 0.0:
-			continue
-		_hits.erase(h)
-		if bool(h[2]):
-			AudioManager.play("resvala", -12.0, 0.1)
-			continue
-		var id := String(h[1])
-		coach.act_data.give = 1.0
-		AudioManager.play("contato_couro" if id != "chute" else "chute_corpo", -5.0, 0.08)
-		AudioManager.play("golpe_jab" if id == "jab" else "golpe_forte", -11.0, 0.08)
-		AudioManager.vibrate(14)
-		view.kick_camera(0.13)
+func _tick_view(delta: float) -> void:
+	super._tick_view(delta)
+	_breathe(delta)
+
+
+func _follow_hands(delta: float) -> void:
 	coach.act_data.give = lerpf(float(coach.act_data.get("give", 0.0)), 0.0, 1.0 - exp(-delta * 11.0))
-	if hero.act in ["golpe", "esquiva"] and hero.act_t > (Moves.seconds_to_hit(String(hero.act_data.k)) + 0.38 if hero.act == "golpe" else 0.5):
-		hero.perform("guarda")
 	# A volta do técnico: a manopla sai de fora e passa na altura da cabeça.
 	if _swing >= 0.0:
 		_swing += delta / maxf(0.3, cue_len)
-		var s := 1 if _southpaw() else 0
+		var s := 1 if southpaw() else 0
 		var flank := 1.0 if s == 0 else -1.0
 		var w := smoothstep(0.45, 1.05, _swing)
 		var out := smoothstep(0.0, 0.4, _swing)
@@ -245,23 +302,20 @@ func step(delta: float) -> void:
 
 
 func _parts() -> Array:
-	return [[I18n.t("Precisão"), float(hit) / maxf(1.0, cues - swings), 0.42], [I18n.t("Reflexo"), quick / maxf(1.0, hit + dodged) * minf(1.0, (hit + dodged) / 12.0), 0.30], [I18n.t("Defesa"), float(dodged) / maxf(1.0, swings) if swings > 0 else 0.6, 0.28]]
+	return [[I18n.t("Precisão"), clampf(float(hit + ducked) / maxf(1.0, cues) - _late * 0.02, 0.0, 1.0), 0.42], [I18n.t("Reflexo"), quick / maxf(1.0, hit + ducked) * minf(1.0, (hit + ducked) / 16.0), 0.30], [I18n.t("Defesa"), float(ducked) / maxf(1.0, swings) if swings > 0 else 0.6, 0.28]]
 
 
-func _wanted(id: String) -> bool:
-	return cues < 6 and id == cue
+## Joga sozinho, para os testes.
+func bot(_at: float) -> void:
+	if cue == "" or _clock < _free_at:
+		return
+	if cue == "esquiva":
+		_slip(0.0)
+	else:
+		_want(cue)
 
 
 func _paint(s: float) -> void:
-	if cue == "":
-		return
-	var text := I18n.t(NAMES[cue]).to_upper()
-	var px := roundi(44 * s)
-	var w := _bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 44 * s
-	var r := Rect2((size.x - w) * 0.5, 92 * s, w, 66 * s)
-	var danger := cue == "esquiva"
-	draw_rect(r, RED if danger else Color(1, 1, 1, 0.96))
-	draw_string(_bold, Vector2(r.position.x, r.position.y + 49 * s), text, HORIZONTAL_ALIGNMENT_CENTER, w, px, Color.WHITE if danger else Color("#111111"))
-	var rest := clampf(1.0 - cue_t / cue_len, 0.0, 1.0)
-	draw_rect(Rect2(r.position.x, r.end.y + 4 * s, w, 5 * s), Color(0, 0, 0, 0.5))
-	draw_rect(Rect2(r.position.x, r.end.y + 4 * s, w * rest, 5 * s), Color.WHITE if danger else RED)
+	_board(s)
+	_call_row(s, size.y > size.x)
+	_floaters(s)

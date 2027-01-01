@@ -14,6 +14,8 @@ var lamps: Array[Dictionary] = []
 var solids: Array[Dictionary] = []
 ## Onde dá para fazer alguma coisa: {"id","name","at": Vector2,"face": rumo,"r": raio,"mark": Vector2 do aparelho}
 var spots: Array[Dictionary] = []
+## Grades e ringues em volta de um centro: x e z do meio e o raio.
+var fences: Array[Vector3] = []
 ## Tudo que escurece o piso e a parede perto: [centro, meia medida].
 var shades: Array[Array] = []
 ## Objetos com nó próprio (saco, corda, manopla): nome -> Node3D.
@@ -394,6 +396,14 @@ func clear_line(from: Vector3, to: Vector3) -> float:
 			continue
 		if lerpf(from.y, to.y, enter) < float(s.get("y", 9.0)) + 0.12:
 			free = enter
+	# Grade e cordas: de fora, não se filma através delas.
+	for g: Vector3 in fences:
+		var c := Vector2(g.x, g.y)
+		if a.distance_to(c) <= g.z or b.distance_to(a) < 0.01:
+			continue
+		var hit := Geometry2D.segment_intersects_circle(a, b, c, g.z)
+		if hit >= 0.0:
+			free = minf(free, hit)
 	return free
 
 

@@ -8,22 +8,39 @@ const ANKLES := [Capture.HIP, Capture.R_ANKLE, Capture.L_ANKLE]
 ## Base da guarda: onde pisam o pé da frente (esquerdo) e o de trás, em pernas.
 const LEAD := Vector3(0.33, 0.0, -0.13)
 const REAR := Vector3(-0.33, 0.0, 0.15)
-## Golpe do treino: trecho gravado, mão que bate (0 direita, 1 esquerda), altura e lado do alvo no saco, peso do impacto.
+## Golpe do treino: trecho gravado, mão que bate (0 direita, 1 esquerda, -1 perna), altura e lado do alvo no saco, peso
+## do impacto, quadros de preparo e segundos até o contato (os mesmos tempos da luta). `lift` é a altura do pé no
+## contato, em pernas; `flip` bate com a perna da frente, na troca de base; `bend` transforma o gesto em cotovelo ou joelho.
 const STRIKES := {
-	"jab": {"clip": "jab", "hand": 1, "y": 0.0, "z": -0.10, "power": 0.55, "lead_in": 13.0},
-	"direto": {"clip": "direto", "hand": 0, "y": -0.05, "z": 0.12, "power": 0.9, "lead_in": 15.0},
-	"gancho": {"clip": "gancho", "hand": 1, "y": 0.0, "z": -0.62, "power": 0.95, "lead_in": 15.0},
-	"gancho_tras": {"clip": "gancho_tras", "hand": 0, "y": 0.0, "z": 0.62, "power": 1.0, "lead_in": 15.0},
-	"upper": {"clip": "uppercut_tras", "hand": 0, "y": -0.72, "z": 0.10, "power": 0.9, "lead_in": 14.0},
-	"corpo": {"clip": "gancho_corpo", "hand": 1, "y": -1.55, "z": -0.55, "power": 0.95, "lead_in": 15.0},
-	"chute": {"clip": "circular", "hand": -1, "y": -1.5, "z": 0.3, "power": 1.5, "lead_in": 20.0},
-	"frontal": {"clip": "frontal", "hand": -1, "y": -1.6, "z": 0.0, "power": 1.3, "lead_in": 19.0},
+	"jab": {"clip": "jab", "hand": 1, "y": 0.0, "z": -0.10, "power": 0.55, "lead_in": 13.0, "t": 0.15},
+	"jab_corpo": {"clip": "jab_corpo", "hand": 1, "y": -1.35, "z": -0.10, "power": 0.55, "lead_in": 14.0, "t": 0.18},
+	"direto": {"clip": "direto", "hand": 0, "y": -0.05, "z": 0.12, "power": 0.9, "lead_in": 15.0, "t": 0.19},
+	"direto_corpo": {"clip": "direto_corpo", "hand": 0, "y": -1.40, "z": 0.12, "power": 0.85, "lead_in": 15.0, "t": 0.21},
+	"gancho": {"clip": "gancho", "hand": 1, "y": 0.0, "z": -0.62, "power": 0.95, "lead_in": 15.0, "t": 0.21},
+	"gancho_tras": {"clip": "gancho_tras", "hand": 0, "y": 0.0, "z": 0.62, "power": 1.0, "lead_in": 15.0, "t": 0.22},
+	"overhand": {"clip": "overhand", "hand": 0, "y": 0.10, "z": 0.34, "power": 1.15, "lead_in": 17.0, "t": 0.25},
+	"upper": {"clip": "uppercut_tras", "hand": 0, "y": -0.72, "z": 0.10, "power": 0.9, "lead_in": 14.0, "t": 0.21},
+	"upper_frente": {"clip": "uppercut", "hand": 1, "y": -0.70, "z": -0.12, "power": 0.8, "lead_in": 14.0, "t": 0.20},
+	"corpo": {"clip": "gancho_corpo", "hand": 1, "y": -1.55, "z": -0.55, "power": 0.95, "lead_in": 15.0, "t": 0.22},
+	"corpo_tras": {"clip": "gancho_corpo_tras", "hand": 0, "y": -1.55, "z": 0.55, "power": 1.0, "lead_in": 15.0, "t": 0.23},
+	"cotovelo": {"clip": "gancho_tras", "hand": 0, "y": 0.05, "z": 0.42, "power": 0.95, "lead_in": 15.0, "t": 0.22, "bend": "cotovelo"},
+	"cotovelo_frente": {"clip": "gancho", "hand": 1, "y": 0.05, "z": -0.42, "power": 0.85, "lead_in": 15.0, "t": 0.21, "bend": "cotovelo"},
+	"chute": {"clip": "circular", "hand": -1, "y": -1.5, "z": 0.3, "power": 1.5, "lead_in": 20.0, "t": 0.30, "lift": 1.24},
+	"chute_alto": {"clip": "circular", "hand": -1, "y": -0.2, "z": 0.3, "power": 1.5, "lead_in": 21.0, "t": 0.33, "lift": 1.62},
+	"chute_baixo": {"clip": "circular", "hand": -1, "y": -3.0, "z": 0.3, "power": 1.25, "lead_in": 18.0, "t": 0.25, "lift": 0.62},
+	"chute_frente": {"clip": "circular", "hand": -1, "y": -1.5, "z": 0.3, "power": 1.2, "lead_in": 20.0, "t": 0.30, "lift": 1.24, "flip": true},
+	"alto_frente": {"clip": "circular", "hand": -1, "y": -0.2, "z": 0.3, "power": 1.2, "lead_in": 21.0, "t": 0.33, "lift": 1.62, "flip": true},
+	"baixo_frente": {"clip": "circular", "hand": -1, "y": -3.0, "z": 0.3, "power": 1.0, "lead_in": 18.0, "t": 0.25, "lift": 0.62, "flip": true},
+	"frontal": {"clip": "frontal", "hand": -1, "y": -1.6, "z": 0.0, "power": 1.3, "lead_in": 19.0, "t": 0.28},
+	"frontal_frente": {"clip": "frontal", "hand": -1, "y": -1.6, "z": 0.0, "power": 1.1, "lead_in": 19.0, "t": 0.26, "flip": true},
+	"lateral": {"clip": "lateral", "hand": -1, "y": -1.3, "z": 0.0, "power": 1.3, "lead_in": 20.0, "t": 0.31, "flip": true},
+	"joelho": {"clip": "frontal", "hand": -1, "y": -1.5, "z": 0.1, "power": 1.2, "lead_in": 16.0, "t": 0.24, "bend": "joelho"},
 }
 const GUARDS := ["boxe_a", "boxe_c", "solto_b", "boxe_b"]
 
 
 static func seconds_to_hit(name: String) -> float:
-	return float((STRIKES[name] as Dictionary).lead_in) / 60.0
+	return float((STRIKES[name] as Dictionary).t)
 
 
 static func pose(w: RefCounted) -> Dictionary:
@@ -48,6 +65,10 @@ static func pose(w: RefCounted) -> Dictionary:
 			return _rope(r, u, w.clock)
 		"manopla":
 			return _pads(r, u, w.clock, d)
+		"segura":
+			return _hug(w, r, u, w.clock, d)
+		"pera":
+			return _roll(w, r, u, w.clock, d)
 		"agacha":
 			return _squat(r, u, float(d.get("k", 0.0)), float(d.get("effort", 0.0)))
 		"rosca":
@@ -230,18 +251,30 @@ static func _strike(w: RefCounted, r: Rig2D, u: float, k: String, t: float, d: D
 	var base := _guard_fields(r, w.clock)
 	var hit := float(c.hit)
 	var lead_in := float(s.lead_in)
-	var step := t * 60.0
-	var frame := hit - lead_in + step
-	var past := (step - lead_in) / 60.0
+	var wait := float(s.t)
+	var past := t - wait
+	# Até o contato a gravação corre no tempo do golpe; depois dele, no tempo do corpo.
+	var frame := hit - lead_in * (1.0 - t / wait) if past < 0.0 else hit + past * 60.0
 	var kick := int(s.hand) < 0
 	# A luva para no saco: a gravação é de golpe no ar, então depois do contato ela volta mais devagar.
 	if past > 0.0 and not kick:
 		frame = hit + past * 60.0 * 0.72
 	var out_at := 0.42 if kick else 0.20
-	var weight := smoothstep(0.0, lead_in * 0.55 / 60.0, t) * (1.0 - smoothstep(out_at * 0.35, out_at + 0.16, past))
+	var weight := smoothstep(0.0, wait * 0.55, t) * (1.0 - smoothstep(out_at * 0.35, out_at + 0.16, past))
 	var f := Capture.read(c, frame, false, 20)
 	var mixed: PackedVector3Array
 	if kick:
+		if s.has("lift"):
+			# A gravação é alta; o mesmo giro de quadril serve à coxa e à costela com o pé mais baixo.
+			var k_up := (float(s.lift) - 0.13) / 1.47
+			f[Capture.R_ANKLE].y = 0.13 + (f[Capture.R_ANKLE].y - 0.13) * k_up
+			f[Capture.R_THIGH].y *= lerpf(0.45, 1.0, clampf(k_up, 0.0, 1.0))
+		if String(s.get("bend", "")) == "joelho":
+			var fold := smoothstep(0.15, 0.9, t / wait) * (1.0 - smoothstep(0.04, 0.26, past))
+			var knee := f[Capture.HIP] + (f[Capture.R_THIGH] * Vector3(1.0, 1.0, 0.5) + Vector3(0.1, 0.35, 0.0)).normalized() * 0.5
+			f[Capture.R_ANKLE] = f[Capture.R_ANKLE].lerp(knee + Vector3(-0.20, -0.44, 0.02), fold)
+			f[Capture.R_THIGH] = f[Capture.R_THIGH].lerp((knee - f[Capture.HIP]).normalized(), fold)
+			f[Capture.R_FOOT] = f[Capture.R_FOOT].lerp(Vector3(0.25, -0.95, 0.0), fold)
 		# O pé de apoio é a âncora: o corpo passa por cima dele.
 		var drift := LEAD - Vector3(f[Capture.L_ANKLE].x, 0, f[Capture.L_ANKLE].z)
 		for n: int in [Capture.HIP, Capture.R_ANKLE, Capture.L_ANKLE]:
@@ -263,7 +296,21 @@ static func _strike(w: RefCounted, r: Rig2D, u: float, k: String, t: float, d: D
 	var out := _from_fields(mixed, r, u)
 	out.open = [0.0, 0.0]
 	out.strain = weight * 0.55
-	if d.has("target") and not kick:
+	var elbow := String(s.get("bend", "")) == "cotovelo"
+	if elbow:
+		# Cotovelo: o braço sobe como no gancho, a mão volta ao peito e o corpo entra junto.
+		out.hip = (out.hip as Vector3) + Vector3(0.42, 0.0, 0.0) * u * weight
+		var key := "na" if int(s.hand) == 0 else "fa"
+		var flank := 1.0 if int(s.hand) == 0 else -1.0
+		var bones: Array = out[key]
+		var upper := Capture._toward((bones[0] as Vector3).normalized(), Vector3(0.93, 0.18, 0.30 * flank).normalized(), weight)
+		out[key] = [upper, Capture._toward((bones[1] as Vector3).normalized(), Vector3(-0.50, 0.10, -0.86 * flank).normalized(), weight)]
+	if bool(s.get("flip", false)):
+		# Perna da frente: troca de base no ar, que é o corpo no espelho durante o golpe.
+		out = Cena3D.step(_from_fields(base, r, u), mirror(out), smoothstep(0.0, 1.0, weight), u) if weight < 0.995 else mirror(out)
+		out.strain = weight * 0.55
+		out.open = [0.0, 0.0]
+	if d.has("target") and not kick and not elbow:
 		# O alvo vem no mundo; o canhoto resolve no espelho.
 		var local: Vector3 = (w.root as Node3D).global_transform.affine_inverse() * (d.target as Vector3)
 		if r.lead() != "f":
@@ -335,6 +382,57 @@ static func _pads(r: Rig2D, u: float, clock: float, d: Dictionary) -> Dictionary
 	p.aims = aims
 	p.open = [0.8, 0.8]
 	p.dorsal = [Vector3.LEFT, Vector3.LEFT]
+	return p
+
+
+## Batendo pera: cotovelos altos, punhos girando em círculo curto na frente da boca. `beats` [direita, esquerda] conta
+## os compassos desde o último soco de cada mão; em zero o punho está no couro. `ball`: a pera no mundo.
+static func _roll(w: RefCounted, r: Rig2D, u: float, clock: float, d: Dictionary) -> Dictionary:
+	var leg := Gait.legs(r, u)
+	var feet := _stand_feet(r, u, 0.17, -0.10)
+	var bob := sin(clock * 5.2) * 0.025
+	var hip := Vector3(0.02 * u, 0.12 * u + leg * (0.962 + 0.006 * bob), bob * u)
+	var beats: Array = d.get("beats", [9.0, 9.0])
+	var lead := 0.0
+	for s in 2:
+		lead += (1.0 if s == 0 else -1.0) * exp(-4.0 * float(beats[s]))
+	var p := _base(r, u, hip, 0.07, feet, 0.16 * lead)
+	var neck := hip + (p.spine as Vector3) * r.torso_length * u
+	var mark := neck + Vector3(1.9, 0.55, 0.0) * u
+	if d.get("ball") is Vector3:
+		mark = (w.root as Node3D).global_transform.affine_inverse() * (d.ball as Vector3)
+	p.aims = []
+	for s in 2:
+		var flank := 1.0 if s == 0 else -1.0
+		var t := float(beats[s])
+		# Um soco leva quase um compasso e meio para voltar ao ponto: o punho desce, recua e sobe.
+		var turn := minf(t / 1.5, 1.0)
+		var a := TAU * turn
+		var ring := Vector3(-0.34 * (1.0 - cos(a)) * 0.5, -0.24 * sin(a), 0.0)
+		var wait := Vector3(-0.30 + 0.03 * sin(clock * 6.0 + s * PI), 0.02, 0.0)
+		var at := mark + (ring.lerp(wait, smoothstep(0.75, 1.0, turn)) + Vector3(-0.55, 0.0, 0.15 * flank)) * u
+		p.aims.append([at, 1.0, Vector3(-0.15, -0.35, 1.0 * flank)])
+	p.open = [0.0, 0.0]
+	p.look = (mark - (neck + Vector3.UP * 0.9 * u)).normalized()
+	return p
+
+
+## Segurando o saco por trás: ombro colado, braços em volta, uma perna lá atrás para aguentar.
+static func _hug(w: RefCounted, r: Rig2D, u: float, clock: float, d: Dictionary) -> Dictionary:
+	var leg := Gait.legs(r, u)
+	var give := 0.0
+	var mid := Vector3(1.6 * u, 0.0, 0.0)
+	if d.get("bag") is Node3D:
+		give = float(d.bag.dent)
+		mid = (w.root as Node3D).global_transform.affine_inverse() * (d.bag.middle() as Vector3)
+	var feet := [Vector3(-0.50 * leg, 0.12 * u, 0.20 * leg), Vector3(0.10 * leg, 0.12 * u, -0.16 * leg)]
+	var hip := Vector3((-0.10 - 0.10 * give) * u, 0.12 * u + leg * 0.915, 0.04 * sin(clock * 2.0) * u)
+	var p := _base(r, u, hip, 0.20 - 0.10 * give, feet)
+	var neck := hip + (p.spine as Vector3) * r.torso_length * u
+	p.aims = [[Vector3(mid.x + 0.20 * u, neck.y - 0.75 * u, mid.z + 0.86 * u), 1.0, Vector3(0.1, -0.5, 1.0)], [Vector3(mid.x + 0.20 * u, neck.y - 1.15 * u, mid.z - 0.86 * u), 1.0, Vector3(0.1, -0.5, -1.0)]]
+	p.open = [0.55, 0.55]
+	p.look = Vector3(1.0, 0.02, 0.42).normalized()
+	p.strain = 0.35 + 0.4 * give
 	return p
 
 

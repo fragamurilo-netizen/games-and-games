@@ -94,6 +94,8 @@ func _ready() -> void:
 			await _gym()
 		"fala":
 			await _faces()
+		"treino":
+			await _drill(arg("treino", "saco"))
 		"nada":
 			pass
 	print("fotos ", photos, " falhas ", failures)
@@ -130,6 +132,7 @@ func _gym() -> void:
 	var start := Time.get_ticks_msec()
 	UIManager.push("place")
 	var s := UIManager.current()
+	s._pad.touch = not "--pc" in OS.get_cmdline_user_args()
 	check(s.screen_name == "place" and s._view != null, "Academia aberta em %d ms" % (Time.get_ticks_msec() - start))
 	await run(0.5)
 	await shot("01-chegada")
@@ -207,6 +210,7 @@ func _gym() -> void:
 func _faces() -> void:
 	UIManager.push("place")
 	var s := UIManager.current()
+	s._pad.touch = not "--pc" in OS.get_cmdline_user_args()
 	await run(3.0)
 	for b: RefCounted in s._view.people.duplicate():
 		s._view.go_to(b.at / M, {"who": b, "name": b.label})
@@ -224,23 +228,47 @@ func _faces() -> void:
 		await run(0.5)
 
 
+## Um aparelho só, do começo à nota: `--cena=treino --treino=saco --fotos=3,12,30,38`.
+func _drill(id: String) -> void:
+	UIManager.push("place")
+	var s := UIManager.current()
+	s._pad.touch = not "--pc" in OS.get_cmdline_user_args()
+	await run(3.0)
+	var spot: Dictionary = s._spot(arg("lugar", String({"manopla": "tatame", "sprawl": "tatame"}.get(id, id))))
+	s._view.put_hero(s._view.hero, spot.at, ((spot.mark as Vector2) - (spot.at as Vector2)).angle())
+	s._try_drill(id, spot)
+	check(s._mode == "treino", "Treino aberto: " + id)
+	if s._mode != "treino":
+		return
+	await _play(s, id)
+	check(s._mode == "nota", "Nota do treino")
+	await run(2.2)
+	await shot(id + "-nota")
+	if s._result != null:
+		print("pontos ", s._result.points, "  quadro ", s._result.board, "  partes ", s._result.parts, "  ganhos ", s._result.gains)
+
+
 ## Joga o treino aberto do jeito mais simples que pontua, para percorrer a tela inteira.
 func _play(s: Control, label: String) -> void:
 	var d: Control = s._drill
 	var press := 0.0
 	var clock := 0.0
 	var taken := 0
-	while s._mode == "treino" and clock < 70.0:
+	var times: Array = Array(arg("fotos", "3,10").split(",")).map(func(t: String) -> float: return float(t))
+	while s._mode == "treino" and clock < 90.0:
 		clock += 0.034
 		press -= 0.034
 		if d.on and not d.over and d.has_method("bot"):
-			d.bot(clock)
+			# `--lento=0.3`: reação de gente, para acertar as marcas da casa por jogo de verdade.
+			if clock >= press:
+				d.bot(clock)
+				press = clock + float(arg("lento", "0")) * randf_range(0.4, 1.6)
 		elif d.on and not d.over and "combo" in d and press <= 0.0 and d.rest <= 0.0 and d.step_i < d.combo.size():
 			d._down(String(d.combo[d.step_i]))
 			press = 0.34
 		s._process(0.034)
 		s._view._process(0.034)
-		if taken < 2 and clock > 3.0 + taken * 7.0:
+		if taken < times.size() and clock > float(times[taken]):
 			taken += 1
 			await shot("%s-%d" % [label, taken])
 		if not is_instance_valid(d):

@@ -34,6 +34,10 @@ var _finger := {}
 var _flash := ""
 var _flash_t := 0.0
 var _flash_ok := true
+## Altura do aviso grande na tela deitada, de 0 a 1.
+var flash_at := 0.36
+## Em pé, a altura em linhas do desenho; negativo usa um quinto da tela.
+var flash_line := -1.0
 var _bold := Fonts.cut(900.0, 68.0)
 var _mid := Fonts.ui(700, 80)
 var _text := Fonts.ui(600, 88)
@@ -246,7 +250,7 @@ func _draw() -> void:
 		draw_string(_bold, Vector2(0, line), text.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, size.x, roundi(52 * s), Color.WHITE)
 	if _flash_t > 0.0:
 		var a := minf(1.0, _flash_t * 4.0)
-		var at := Vector2(0, (size.y * 0.20 if size.y > size.x else size.y * 0.36) - (0.55 - _flash_t) * 46 * s)
+		var at := Vector2(0, ((size.y * 0.20 if flash_line < 0.0 else flash_line * s) if size.y > size.x else size.y * flash_at) - (0.55 - _flash_t) * 46 * s)
 		draw_string(_bold, at + Vector2(0, 2 * s), _flash.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, size.x, roundi(36 * s), Color(0, 0, 0, 0.6 * a))
 		draw_string(_bold, at, _flash.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, size.x, roundi(36 * s), Color(1, 1, 1, a) if _flash_ok else Color(1.0, 0.42, 0.38, a))
 

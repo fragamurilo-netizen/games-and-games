@@ -1,180 +1,244 @@
-extends "res://scripts/ui/gym3d/drill.gd"
-## Saco de pancada: o técnico canta a combinação, o jogador solta golpe por golpe. Precisão é soltar o golpe certo; ritmo
-## é encaixar o próximo enquanto o corpo ainda está girando; volume é quantas combinações couberam no round.
-const Moves := preload("res://scripts/ui/gym3d/walk_moves.gd")
-const M := 4.08
-const NAMES := {"jab": "Jab", "direto": "Direto", "gancho": "Gancho", "upper": "Upper", "corpo": "No corpo", "chute": "Chute"}
-const SOUND := {"jab": "golpe_jab", "direto": "golpe_forte", "gancho": "golpe_forte", "upper": "golpe_forte", "corpo": "golpe_corpo", "chute": "chute_corpo"}
-## Da mais simples à mais longa.
+extends "res://scripts/ui/gym3d/drill_strike.gd"
+## Saco de pancada com os botões da luta. O saco é um pêndulo de verdade: o golpe forte o joga longe e bater nele na
+## volta estala. Emendar golpes diferentes sobe o embalo; parar derruba. O técnico pede combinações, cada sessão traz três
+## desafios e nos últimos dez segundos alguém segura o saco para o jogador despejar tudo.
+## Da mais simples à mais longa. Os nomes são golpes do treino; cada um sai do mesmo comando da luta.
 const CALLS := [
-	["jab", "direto"], ["jab", "jab", "direto"], ["direto", "gancho"], ["jab", "corpo"],
-	["jab", "direto", "gancho"], ["jab", "direto", "chute"], ["direto", "gancho", "direto"], ["jab", "upper", "gancho"],
-	["jab", "direto", "corpo", "gancho"], ["jab", "direto", "gancho", "chute"], ["direto", "corpo", "upper", "gancho"],
-	["jab", "jab", "direto", "gancho", "chute"], ["jab", "corpo", "gancho", "direto", "chute"]]
-## Intervalo entre dois golpes de quem emenda de verdade.
-const BEAT := Vector2(0.22, 0.52)
+	["jab", "direto"], ["jab", "jab", "direto"], ["jab", "direto", "gancho"], ["jab", "chute"], ["direto", "gancho", "direto"],
+	["jab", "direto", "corpo"], ["jab", "direto", "chute"], ["jab", "upper", "gancho"], ["jab_corpo", "overhand"], ["direto", "corpo", "gancho"],
+	["jab", "direto", "gancho", "chute_baixo"], ["jab", "direto", "corpo", "gancho"], ["gancho", "direto", "chute"], ["jab", "cotovelo", "joelho"],
+	["jab", "jab", "direto", "gancho", "chute"], ["direto_corpo", "gancho", "direto", "chute"], ["jab", "direto", "upper", "gancho", "chute_alto"], ["corpo", "gancho", "direto", "chute_baixo"]]
+## Pontos de uma sessão excelente de quem tem nível médio. Acerta a nota.
+const REF := 22000.0
 
 var bag: Node3D
-var combo: Array = []
-var step_i := 0
-var rest := 0.0
-var since := 9.0
-var right := 0
-var wrong := 0
-var flow := 0.0
-var flow_n := 0
-var combos := 0
-var _hits: Array = []
+var rush := false
+var crisp := 0
+var calls_done := 0
+var combo_gap := 1.2
+var helper: RefCounted
 var _last_call := -1
-var _wind := 0.0
+var _tally := 0
 
 
 func _setup() -> void:
 	title = I18n.t("Saco de pancada")
-	length = 26.0
+	length = 42.0
 	left = length
-	buttons = []
-	for key: String in ["jab", "direto", "gancho", "upper", "corpo", "chute"]:
-		buttons.append([key, I18n.t(NAMES[key])])
 	bag = ctx.gym.bags[0]
+	bag.held = 0.0
+	bag.set_process(false)
 	var c: Vector3 = bag.global_position
 	var away := Vector2(hero.at.x - c.x, hero.at.y - c.z).normalized()
-	hero.place(Vector2(c.x, c.z) + away * 0.86 * M, (-away).angle())
-	hero.perform("guarda")
-	hero.gaze = Vector3.INF
-	var side := away.orthogonal()
-	var tall := size.y > size.x
-	# Por cima do ombro, um pouco aberto: aparecem o saco, a luva e o rosto de lado.
-	var from := Vector3(hero.at.x, 1.72 * M, hero.at.y) + Vector3(away.x, 0, away.y) * (1.9 if tall else 1.55) * M + Vector3(side.x, 0, side.y) * 1.35 * M
-	view.frame_shot(from, Vector3(c.x, 1.16 * M, c.z) - Vector3(away.x, 0, away.y) * -0.35 * M, 46.0 if tall else 36.0, [])
-	_next()
+	hero.place(Vector2(c.x, c.z) + away * 0.84 * M, (-away).angle())
+	_way = -away
+	_arm()
+	_look(true)
 
 
-func _next() -> void:
-	var top := clampi(3 + int((length - left) / length * 7.0) + roundi(3.0 * skill_k()), 3, CALLS.size())
-	var pick := rng.randi() % top
-	if pick == _last_call:
-		pick = (pick + 1) % top
-	_last_call = pick
-	combo = CALLS[pick]
-	step_i = 0
-	since = 9.0
+func _look(cut := false) -> void:
+	var c := Vector2(bag.global_position.x, bag.global_position.z)
+	for other: Node3D in ctx.gym.bags:
+		other.visible = true
+	_profile(c, [helper] if helper != null else [], cut)
+	# O saco do lado não entra na frente da lente.
+	var eye := Vector2(_eye.x, _eye.z)
+	var line := c - eye
+	for other: Node3D in ctx.gym.bags:
+		if other != bag:
+			var o := Vector2(other.global_position.x, other.global_position.z) - eye
+			var deep := o.dot(line.normalized())
+			other.visible = deep < 0.0 or deep > line.length() + 0.55 * M or absf(o.cross(line.normalized())) > deep * (0.34 if size.y > size.x else 0.72) + 0.3 * M
+
+
+func _exit_tree() -> void:
+	super._exit_tree()
+	if is_instance_valid(bag):
+		bag.held = 0.0
+		bag.set_process(true)
+		for other: Node3D in ctx.gym.bags:
+			other.visible = true
+
+
+func _bank() -> Array:
+	return [
+		{"k": "volta", "n": 14, "t": I18n.t("14 golpes na volta do saco")},
+		{"k": "calls", "n": 5, "t": I18n.t("5 combinações do técnico")},
+		{"k": "chain", "n": 42, "t": I18n.t("Embalo de 42 golpes")},
+		{"k": "corpo", "n": 14, "t": I18n.t("14 golpes no corpo")},
+		{"k": "chutes", "n": 10, "t": I18n.t("10 chutes")},
+		{"k": "tipos", "n": 10, "t": I18n.t("10 golpes diferentes")},
+		{"k": "bomba", "n": 8, "t": I18n.t("8 bombas na volta")},
+	]
+
+
+func _toll() -> float:
+	return 0.016 if rush else 0.026
 
 
 func _target(name: String) -> Vector3:
 	var st: Dictionary = Moves.STRIKES[name]
-	var flip := 1.0 if hero.rig.lead() == "f" else -1.0
-	var y: float = hero.head.y - 0.62 + float(st.y)
-	return bag.skin_at(hero.root.global_position, y, -float(st.z) * 1.05 * flip)
-
-
-func _pressed(id: String) -> void:
-	if rest > 0.0 and step_i == 0 and combos > 0 and rest > 0.25:
-		rest = 0.0
-	var ok := step_i < combo.size() and String(combo[step_i]) == id
-	var quality := 0.75
-	if ok:
-		if step_i > 0:
-			quality = smoothstep(0.10, BEAT.x, since) * (1.0 - smoothstep(BEAT.y, 1.0, since))
-			flow += quality
-			flow_n += 1
-		right += 1
-	else:
-		wrong += 1
-		quality = 0.25
-	_throw(id, quality)
-	since = 0.0
-	if not ok:
-		flash(I18n.t("Era %s") % I18n.t(NAMES[combo[step_i]]).to_lower() if step_i < combo.size() else "", false)
-		step_i = 0
-		return
-	step_i += 1
-	if step_i >= combo.size():
-		combos += 1
-		var clean := flow / maxf(1.0, flow_n)
-		flash(I18n.t("Limpo") if clean > 0.8 else (I18n.t("Boa") if clean > 0.5 else I18n.t("Emenda mais")), clean > 0.5)
-		rest = 0.55
-		step_i = 99
-
-
-func _throw(id: String, quality: float) -> void:
-	hero.perform("golpe", {"k": id, "pick": rng.randi() % 3, "target": _target(id)})
-	hero._blend = maxf(hero._blend, 0.45)
-	_hits.append([Moves.seconds_to_hit(id), id, quality])
-	if rng.randf() < 0.5:
-		AudioManager.play("sopro_f" if hero.rig.face.get("fem", 0) else "sopro_m", -18.0, 0.08)
+	var flip := -1.0 if southpaw() else 1.0
+	return bag.skin_at(hero.root.global_position, hero.head.y - 0.62 + float(st.y), -float(st.z) * 1.05 * flip)
 
 
 func _run(delta: float) -> void:
-	since += delta
-	_land(delta)
-	if rest > 0.0:
-		rest -= delta
-		if rest <= 0.0:
-			_next()
-	elif step_i > 0 and step_i < combo.size() and since > 1.35:
-		# Parou no meio: a combinação recomeça.
-		step_i = 0
-		flash(I18n.t("Não para no meio"), false)
-	hero.tired = lerpf(0.1, 0.9, 1.0 - left / length)
+	_strikes(delta)
+	if chain > 0 and idle > pause and not rush:
+		_drop(I18n.t("Parou"))
+	if not rush and left <= 10.0:
+		_last_ten()
+	# O técnico pede a próxima.
+	if not rush:
+		if combo.is_empty():
+			combo_gap -= delta
+			if combo_gap <= 0.0:
+				_next_call()
+		else:
+			combo_t -= delta
+			if combo_t <= 0.0:
+				combo = []
+				combo_gap = 1.6
+	hands.ask = String(combo[combo_i]) if not combo.is_empty() and combo_i < combo.size() and calls_done < 3 else ""
+	_tick_view(delta)
 
 
-func _run_out(delta: float) -> void:
-	_land(delta)
+func _tick_view(delta: float) -> void:
+	super._tick_view(delta)
+	bag.held = move_toward(bag.held, 1.0 if helper != null and not over else 0.0, delta * 2.4)
+	bag.tick(delta)
+	_breathe(delta, 0.10 * smoothstep(10.0, 7.0, left) if on else 0.0)
 
 
-func _land(delta: float) -> void:
-	for h: Array in _hits.duplicate():
-		h[0] = float(h[0]) - delta
-		if float(h[0]) > 0.0:
-			continue
-		_hits.erase(h)
-		var id := String(h[1])
-		var st: Dictionary = Moves.STRIKES[id]
-		var power := float(st.power) * lerpf(0.55, 1.15, float(h[2])) * lerpf(0.85, 1.2, skill_k())
-		var c: Vector3 = bag.middle()
-		var way := Vector2(c.x - hero.at.x, c.z - hero.at.y).normalized()
-		var flip := 1.0 if hero.rig.lead() == "f" else -1.0
-		bag.hit(way.rotated(float(st.z) * 0.9 * flip), power, hero.head.y - 0.62 + float(st.y))
-		AudioManager.play(String(SOUND[id]), lerpf(-12.0, -4.0, clampf(power, 0.0, 1.2)), 0.07)
-		AudioManager.play("contato_couro", -16.0, 0.1)
-		AudioManager.vibrate(12 + int(power * 16.0))
-		view.kick_camera(0.16 * power)
-	if hero.act == "golpe" and hero.act_t > Moves.seconds_to_hit(String(hero.act_data.k)) + 0.40:
-		hero.perform("guarda")
+func stop() -> void:
+	super.stop()
+	if helper != null:
+		helper.perform("fala", {})
+
+
+func _next_call() -> void:
+	var span := clampi(4 + int((length - left) / length * 9.0) + roundi(3.0 * skill_k()), 4, CALLS.size())
+	var pick := rng.randi() % span
+	if pick == _last_call:
+		pick = (pick + 1) % span
+	_last_call = pick
+	_order(CALLS[pick], 3.6 + 0.55 * (CALLS[pick] as Array).size())
+
+
+## O golpe chegou: o que o saco está fazendo agora decide se estala, empurra ou passa no vazio.
+func _contact(move: String) -> void:
+	var st: Dictionary = Moves.STRIKES[move]
+	var kick := int(st.hand) < 0
+	var drive: Vector2 = bag.drive(_way)
+	var over_bag: Vector3 = bag.middle() + Vector3(0, 0.62 * M, 0)
+	idle = 0.0
+	if drive.x > (0.62 if kick else 0.36):
+		AudioManager.play("sopro_m", -10.0, 0.1)
+		_pop(I18n.t("No ar"), false, over_bag)
+		chain = chain / 2
+		return
+	landed += 1
+	_same = _same + 1 if move == _last else 0
+	_last = move
+	used[move] = int(used.get(move, 0)) + 1
+	var back := clampf((-drive.y - 0.14) / 0.9, 0.0, 1.0)
+	var fleeing := clampf((drive.y - 0.30) / 0.8, 0.0, 1.0)
+	var fresh := lerpf(0.58, 1.0, smoothstep(0.0, 0.3, gas))
+	var q := fresh if rush else (0.85 + 0.75 * back - 0.45 * fleeing) * fresh
+	var dull: float = [1.0, 0.85, 0.55, 0.3][mini(_same, 3)]
+	var power := float(st.power) * lerpf(0.86, 1.18, skill_k())
+	var sharp := back > 0.15 and not rush
+	_gain(62.0 * power * q * dull * mult() * (1.35 if rush else 1.0))
+	_grow(2 if sharp else (1 if _same < 3 else 0))
+	if sharp:
+		crisp += 1
+		_pop(I18n.t("Na volta"), true, over_bag)
+		_score_goal("volta", 1)
+		if float(st.power) >= 0.95:
+			_score_goal("bomba", 1)
+	elif _same >= 3:
+		_pop(I18n.t("Varie"), false, over_bag)
+	if move in BODY:
+		_score_goal("corpo", 1)
+	if move in KICKS:
+		_score_goal("chutes", 1)
+	_score_goal("tipos", used.size(), false)
+	if rush:
+		_tally += 1
+	# Impacto: som, couro, corrente e câmera.
+	var c: Vector3 = bag.middle()
+	var flip := -1.0 if southpaw() else 1.0
+	var dir := Vector2(c.x - hero.at.x, c.z - hero.at.y).normalized().rotated(float(st.z) * 0.9 * flip * (-1.0 if st.get("flip", false) else 1.0))
+	bag.hit(dir, power * q, hero.head.y - 0.62 + float(st.y))
+	_smack(move, clampf(power * q, 0.2, 1.6), sharp)
+	if sharp:
+		bag.puff(_target(move), dir, clampf(power * q, 0.6, 1.5))
+	if _follow(move):
+		calls_done += 1
+		_gain(130.0 * combo.size() * mult())
+		gas = minf(1.0, gas + 0.10)
+		flash([I18n.t("Limpo"), I18n.t("Boa"), I18n.t("Isso!")][rng.randi() % 3], true)
+		AudioManager.play("notify_good", -11.0)
+		_score_goal("calls", 1)
+		combo = []
+		combo_gap = 1.3
+
+
+## Os dez segundos finais: um colega abraça o saco e tudo vale mais.
+func _last_ten() -> void:
+	rush = true
+	combo = []
+	_queue = ""
+	hands.ask = ""
+	AudioManager.play("batida_10s", -6.0)
+	flash(I18n.t("Últimos dez! Solta tudo!"), true)
+	var pick: RefCounted = null
+	for m: RefCounted in ctx.get("mates", []):
+		if pick == null or (m.at as Vector2).distance_to(hero.at) < (pick.at as Vector2).distance_to(hero.at):
+			pick = m
+	if pick != null:
+		helper = pick
+		(ctx.borrow as Callable).call(pick)
+		var c := Vector2(bag.global_position.x, bag.global_position.z)
+		# Um passo para o lado da câmera: a cabeça dele aparece do lado do saco.
+		var flank := _way.orthogonal()
+		flank *= signf(flank.dot(Vector2(_eye.x, _eye.z) - c))
+		pick.place(c + _way * 0.37 * M + flank * 0.17 * M, (-_way).angle())
+		pick.perform("segura", {"bag": bag})
+
+
+## Joga sozinho, para os testes: combina golpes, espera o saco voltar e despeja no fim.
+func bot(_at: float) -> void:
+	if _clock < _free_at + 0.02 or _queue != "":
+		return
+	if rush:
+		_want(["jab", "direto", "gancho", "direto"][landed % 4])
+		return
+	var drive: Vector2 = bag.drive(_way)
+	if not combo.is_empty():
+		if combo_i == 0 and idle < 1.2 and drive.y > -0.1 and landed > 0:
+			return
+		_want(String(combo[combo_i]))
+	elif idle > 0.5 and (drive.y < -0.2 or idle > 1.2):
+		_want(["jab", "gancho", "direto", "chute", "corpo"][rng.randi() % 5])
 
 
 func _parts() -> Array:
-	var acc := float(right) / maxf(1.0, right + wrong)
-	return [[I18n.t("Precisão"), acc * acc, 0.36], [I18n.t("Ritmo"), flow / maxf(1.0, flow_n), 0.32], [I18n.t("Volume"), clampf(combos / 11.0, 0.0, 1.0), 0.32]]
-
-
-func _wanted(id: String) -> bool:
-	return combos < 2 and step_i < combo.size() and String(combo[step_i]) == id
+	var par := REF * lerpf(0.82, 1.15, skill_k())
+	return [[I18n.t("Volume"), clampf(points / par, 0.0, 1.0), 0.56], [I18n.t("Tempo do saco"), clampf(float(crisp) / maxf(1.0, landed - _tally) * 2.4, 0.0, 1.0), 0.24], [I18n.t("Variação"), clampf(used.size() / 9.0, 0.0, 1.0), 0.20]]
 
 
 func _paint(s: float) -> void:
-	if combo.is_empty():
-		return
 	var tall := size.y > size.x
-	var px := roundi((25 if tall else 27) * s)
-	var gap := 8.0 * s
-	var widths: Array[float] = []
-	var total := 0.0
-	for key: String in combo:
-		var w := _bold.get_string_size(I18n.t(NAMES[key]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 26 * s
-		widths.append(w)
-		total += w + gap
-	total -= gap
-	var squeeze := minf(1.0, (size.x - 30 * s) / total)
-	var x := (size.x - total * squeeze) * 0.5
-	var y := 92.0 * s
-	for i in combo.size():
-		var w := widths[i] * squeeze
-		var done := i < step_i
-		var now := i == step_i
-		var r := Rect2(x, y, w, 46 * s)
-		draw_rect(r, RED if now else (Color(1, 1, 1, 0.95) if done else INK))
-		var tint := Color("#111111") if done else Color(1, 1, 1, 1.0 if now else 0.72)
-		draw_string(_bold, Vector2(x, y + 33 * s), I18n.t(NAMES[combo[i]]).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, w, roundi(px * squeeze), tint)
-		x += w + gap * squeeze
+	_board(s)
+	_call_row(s, tall)
+	if rush:
+		var n := str(maxi(1, ceili(left)))
+		var big := roundi((120 if tall else 128) * s * (1.0 + 0.22 * (left - floorf(left))))
+		var w := _bold.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x
+		var base := (190 if tall else 130) * s
+		_print(n, Vector2(size.x - w - 28 * s, base + big * 0.30), big, Color(1, 1, 1, 0.94))
+		var count := Fmt.plural(_tally, "golpe", "golpes")
+		var fs := roundi(21 * s)
+		_print(count, Vector2(size.x - 28 * s - _mid.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, base + 74 * s), fs, Color.WHITE, _mid)
+	_floaters(s)

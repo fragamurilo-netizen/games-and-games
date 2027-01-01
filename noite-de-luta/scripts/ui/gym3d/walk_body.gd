@@ -278,5 +278,21 @@ func _lay(p: Dictionary) -> void:
 	_shade.scale = Vector3(4.4 + 2.4 * low, 1.0, 3.4 + 0.4 * low)
 
 
+var _mitts: MeshInstance3D
+
+
+## Luvas de treino por cima da roupa da academia. A malha sai da própria mão, uma vez só.
+func gloves(on: bool) -> void:
+	if _mitts == null and on:
+		var d := HumanData.get_one()
+		var dress := HumanDress.new(body, rig)
+		var skin := body._surface(d, "body", body.shape_pos, body._normals_of(d, body.shape_pos, ["body"]))
+		var m := ArrayMesh.new()
+		body._layer(m, dress.mitts(skin, d), [])
+		_mitts = body._instance(m, dress.glove())
+	if _mitts != null:
+		_mitts.visible = on
+
+
 func leave() -> void:
 	root.queue_free()

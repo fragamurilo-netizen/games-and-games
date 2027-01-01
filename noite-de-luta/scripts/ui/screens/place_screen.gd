@@ -16,6 +16,8 @@ const Turn := preload("res://scripts/ui/athlete_week.gd")
 const M := 4.08
 const DRILLS := {
 	"saco": "res://scripts/ui/gym3d/drill_bag.gd",
+	"pera": "res://scripts/ui/gym3d/drill_pear.gd",
+	"teto": "res://scripts/ui/gym3d/drill_cord.gd",
 	"manopla": "res://scripts/ui/gym3d/drill_mitts.gd",
 	"forca": "res://scripts/ui/gym3d/drill_lift.gd",
 	"corrida": "res://scripts/ui/gym3d/drill_run.gd",
@@ -23,7 +25,7 @@ const DRILLS := {
 	"video": "res://scripts/ui/gym3d/drill_tape.gd",
 }
 ## O que o atleta usa do próprio corpo em cada treino: define a dificuldade.
-const SKILL := {"saco": ["maos", "potencia"], "manopla": ["maos", "defesa"], "forca": ["forca"], "corrida": ["cardio"], "sprawl": ["def_queda", "velocidade"], "video": ["qi"]}
+const SKILL := {"saco": ["maos", "potencia"], "pera": ["maos", "velocidade"], "teto": ["maos", "defesa"], "manopla": ["maos", "defesa"], "forca": ["forca"], "corrida": ["cardio"], "sprawl": ["def_queda", "velocidade"], "video": ["qi"]}
 ## Hora do relógio da parede depois de cada sessão da semana.
 const HOURS := ["08:10", "10:45", "16:20", "19:05", "20:30"]
 
@@ -36,6 +38,7 @@ var _talk: Talk
 var _gym: Gym
 var _life: Life
 var _drill: Control
+var _word := "" ## recado para quando a cartela de chegada sair
 var _result: Result
 var _mode := "anda"
 var _queue: Array = []
@@ -131,6 +134,9 @@ func _build() -> void:
 	_numbers()
 	_cast()
 	_hud.announce(Day.gym_name(_w), GameWorld.week_text(_w.week))
+	var past := Day.overtaken(_w, _f)
+	if not past.is_empty():
+		_word = I18n.t("%s passou sua marca: %s, %s") % [(past.who as Fighter).short_name(), I18n.t(String(Day.STATIONS[past.id].name)), Fmt.thousands(int(past.mark))]
 
 
 func _spot(id: String) -> Dictionary:
@@ -206,6 +212,9 @@ func _process(delta: float) -> void:
 		if _queue_t <= 0.0:
 			_queue_t = 0.16
 			_enter(_queue.pop_front())
+	if _word != "" and _mode == "anda" and _hud._card <= 0.0:
+		_hud.say(_word, 5.5)
+		_word = ""
 	var walking := _mode == "anda"
 	_pad.active = walking and not UIManager.has_modal()
 	_view.busy = not walking
@@ -239,6 +248,10 @@ func _verb(spot: Dictionary) -> String:
 	match String(spot.id):
 		"saco":
 			return I18n.t("Bater saco")
+		"pera":
+			return I18n.t("Bater pera")
+		"teto":
+			return I18n.t("Treinar no teto-solo")
 		"sparring":
 			return I18n.t("Fazer sparring")
 		"tatame":
@@ -285,7 +298,7 @@ func _open(spot: Dictionary) -> void:
 		_talk_to(spot.who)
 		return
 	match String(spot.id):
-		"saco", "forca", "corrida", "video":
+		"saco", "pera", "teto", "forca", "corrida", "video":
 			_try_drill(String(spot.id), spot)
 		"tatame":
 			_menu(I18n.t("Tatame"), [["manopla", I18n.t("Manopla")], ["sprawl", I18n.t("Sprawl no apito")], ["chao", I18n.t("Rolar no chão")], ["queda", I18n.t("Trabalhar quedas")]], spot)
@@ -357,7 +370,12 @@ func _try_drill(id: String, spot: Dictionary) -> void:
 	var skill := 0.0
 	for key: String in SKILL[id]:
 		skill += _f.a(key)
-	d.ctx = {"gym": _gym, "coach": coach, "mates": mates, "w": _w, "f": _f, "opp": opp, "spot": (spot.at as Vector2) * M, "face": ((spot.mark as Vector2) - (spot.at as Vector2)).angle()}
+	d.ctx = {"gym": _gym, "coach": coach, "mates": mates, "w": _w, "f": _f, "opp": opp, "spot": (spot.at as Vector2) * M, "face": ((spot.mark as Vector2) - (spot.at as Vector2)).angle(),
+		"marks": Day.marks(_w, _f, id), "borrow": func(p: RefCounted) -> void:
+			if p not in used:
+				used.append(p)
+			_life.busy_with(p)
+			p.act_data["mute"] = true}
 	d.touch = _pad.touch
 	d.pad = _pad.stickpad
 	add_child(d)
@@ -371,6 +389,9 @@ func _drill_done(id: String, score: float, parts: Array, home: Array, used: Arra
 	var extra := {}
 	if id == "video":
 		extra["learned"] = _drill.get("learned")
+	if _drill.has_method("total"):
+		extra["points"] = int(_drill.total())
+	var won: Array = (_drill.get("goals") as Array) if _drill.get("goals") is Array else []
 	var got := Day.finish(_w, _f, id, score, extra)
 	_drill.queue_free()
 	_drill = null
@@ -384,7 +405,7 @@ func _drill_done(id: String, score: float, parts: Array, home: Array, used: Arra
 			_coach_home(p)
 		else:
 			_life.back_to_work(p)
-	_show_result(id, got, parts)
+	_show_result(id, got, parts, won)
 
 
 func _coach_home(b: RefCounted) -> void:
@@ -393,7 +414,7 @@ func _coach_home(b: RefCounted) -> void:
 	b.perform("cruza", {"home": b.yaw, "news": Words.news(_w, _f, "tecnico")})
 
 
-func _show_result(id: String, got: Dictionary, parts: Array) -> void:
+func _show_result(id: String, got: Dictionary, parts: Array, goals: Array = []) -> void:
 	_mode = "nota"
 	GameManager.save_now()
 	var r := Result.new()
@@ -401,11 +422,16 @@ func _show_result(id: String, got: Dictionary, parts: Array) -> void:
 	r.title = I18n.t(String(Day.STATIONS[id].name))
 	r.verdict = I18n.t(Day.verdict(float(got.score)))
 	r.parts = parts
+	r.goals = goals
+	if got.has("points"):
+		r.points = int(got.points)
+		r.board = Day.board(_w, _f, id)
+		r.record = bool(got.get("record", false))
 	for g: Array in got.gains:
 		r.gains.append([I18n.t(Fighter.ATTR_NAMES[g[0]]), g[1], g[2]])
 	if got.has("camp"):
 		r.note = I18n.t("Preparação para a luta +%s") % Fmt.dec(float(got.camp), 1)
-	elif bool(got.get("best", false)):
+	elif bool(got.get("best", false)) and not got.has("points"):
 		r.note = I18n.t("Sua melhor marca aqui")
 	r.touch = _pad.touch
 	r.pad = _pad.stickpad

@@ -3,6 +3,8 @@ extends RefCounted
 ## As cores e o logo são da casa; aparelhos, paredes e luz mudam com o porte. Tudo em metros.
 const Place := preload("res://scripts/ui/gym3d/place_set.gd")
 const Bag := preload("res://scripts/ui/gym3d/heavy_bag.gd")
+const Pear := preload("res://scripts/ui/gym3d/speed_bag.gd")
+const Ball := preload("res://scripts/ui/gym3d/cord_ball.gd")
 const STEEL := Color("#4A4F57")
 const BLACK := Color("#16171A")
 const CHROME := Color("#8D949C")
@@ -16,6 +18,8 @@ var info := {}
 var rng := RandomNumberGenerator.new()
 ## Sacos de pancada do lugar, na ordem em que foram pendurados.
 var bags: Array = []
+var pears: Array = []
+var balls: Array = []
 
 
 func build(place: Place, data: Dictionary) -> void:
@@ -128,6 +132,26 @@ func _bags(from: Vector3, step: Vector3, count: int, tall := 1.35) -> void:
 	s.spot("saco", "Saco de pancada", face, Vector2(from.x, from.z), 1.5)
 
 
+## Peras na parede: `from` no piso, encostado nela; `out` para dentro da sala.
+func _pears(from: Vector2, step: Vector2, count: int, out: Vector2) -> void:
+	for i in count:
+		var at := from + step * i
+		var pear := Pear.new()
+		pear.mount(s, Vector3(at.x, 0, at.y) * Place.M, Vector3(out.x, 0, out.y), [Color("#7A1F1B"), BLACK][i % 2])
+		pears.append(pear)
+	s.spot("pera", "Pera", from + out * 1.12, from + out * 0.46, 1.0)
+
+
+## Bola de teto-solo; `face` é de onde o atleta bate.
+func _cord(at: Vector2, face: Vector2) -> void:
+	var ball := Ball.new()
+	ball.hang(s, Vector3(at.x, 0, at.y), s.size.y - 0.06, _house(0.15), _accent())
+	balls.append(ball)
+	s.post(at, 0.16)
+	s.shades.append([Vector3(at.x, 0.02, at.y), Vector3(0.12, 0.04, 0.12)])
+	s.spot("teto", "Teto-solo", at + face * 0.85, at, 1.0)
+
+
 ## Grade de treino em oito lados, no piso ou no praticável.
 func _cage(c: Vector2, r: float, rise := 0.0, gate := 2) -> void:
 	var wire := ShaderMaterial.new()
@@ -136,6 +160,7 @@ func _cage(c: Vector2, r: float, rise := 0.0, gate := 2) -> void:
 	wire.set_shader_parameter("cinema", false)
 	wire.set_shader_parameter("focus", Vector3(c.x, 1.2, c.y) * Place.M)
 	var tall := 1.78
+	s.fences.append(Vector3(c.x, c.y, r))
 	var corners: Array[Vector2] = []
 	for i in 8:
 		corners.append(c + Vector2.from_angle(TAU * (i + 0.5) / 8.0) * r)
@@ -524,6 +549,8 @@ func _local() -> void:
 	_mats(Vector2(-2.9, -1.6), Vector2(4.6, 5.0), _house(0.30))
 	_wall_pads(Vector3(-4.7, 0.05, -4.44), Vector3(1.15, 0, 0), 4, _house(0.2), BLACK)
 	_bags(Vector3(1.2, 2.95, -3.1), Vector3(1.35, 0, 0), 2, 1.2)
+	_pears(Vector2(0.0, -4.46), Vector2.ZERO, 1, Vector2(0, 1))
+	_cord(Vector2(1.9, -0.75), Vector2(0, 1))
 	_rack(Vector2(4.0, 1.2), 0.0)
 	_bench(Vector2(2.5, 3.3), PI * 0.5)
 	_kettles(Vector3(1.0, 0.0, 4.15), Vector3(0.28, 0, 0), 4)
@@ -567,6 +594,8 @@ func _city() -> void:
 	s.tube(Vector3(-8.2, 4.35, 2.9), Vector3(8.2, 4.35, 2.9), 0.19, CHROME, Place.METAL)
 	_cage(Vector2(-4.9, -2.5), 2.95, 0.0, 1)
 	_bags(Vector3(1.5, 3.55, -4.4), Vector3(1.42, 0, 0), 4, 1.4)
+	_pears(Vector2(2.2, -6.21), Vector2(1.42, 0), 3, Vector2(0, 1))
+	_cord(Vector2(3.6, -1.7), Vector2(0, 1))
 	_mats(Vector2(-4.9, 3.6), Vector2(6.6, 4.6), _house(0.15))
 	_wall_pads(Vector3(-8.44, 0.05, 5.4), Vector3(0, 0, -1.25), 4, _house(0.1), BLACK)
 	_wall_pads(Vector3(-7.6, 0.05, 6.19), Vector3(1.25, 0, 0), 5, _house(0.1), BLACK)
@@ -593,7 +622,7 @@ func _city() -> void:
 	_seat(Vector2(-0.4, 1.0), 1.9, PI * 0.5)
 	_logo_wall(Vector3(-5.2, 2.55, 6.2), 0.62, PI, String(info.get("name", "Academia")))
 	_logo_wall(Vector3(8.44, 3.25, 1.6), 0.5, -PI * 0.5, String(info.get("name", "Academia")))
-	_posts([{"act": "dupla", "at": Vector2(-5.1, -2.7), "face": 0.3}, {"act": "dupla", "at": Vector2(-5.1, -2.7), "face": 0.3 + PI}, {"act": "saco", "bag": 2}, {"act": "corda", "at": Vector2(-0.5, -3.9), "face": 0.9},
+	_posts([{"act": "dupla", "at": Vector2(-5.1, -2.7), "face": 0.3}, {"act": "dupla", "at": Vector2(-5.1, -2.7), "face": 0.3 + PI}, {"act": "saco", "bag": 2}, {"act": "pera", "pear": 2}, {"act": "corda", "at": Vector2(-0.5, -3.9), "face": 0.9},
 		{"act": "senta", "at": Vector2(-0.4, 0.45), "face": 0.0}, {"act": "sombra", "at": Vector2(-6.4, 4.5), "face": -0.5}, {"act": "rosca", "at": Vector2(7.2, 3.0), "face": PI}])
 	s.spot("tatame", "Tatame", Vector2(-3.4, 1.9), Vector2(-4.9, 3.6), 1.7)
 	s.spot("saida", "Ir para casa", Vector2(1.55, 5.4), Vector2(1.55, 6.1), 0.9)
@@ -621,6 +650,10 @@ func _elite() -> void:
 	_cage(Vector2(-6.4, -3.1), 3.9, 0.0, 1)
 	_ring(Vector2(1.7, -4.4), 2.4)
 	_bags(Vector3(6.2, 4.4, -5.9), Vector3(1.3, 0, 0), 4, 1.5)
+	_pears(Vector2(5.6, -7.96), Vector2(1.3, 0), 3, Vector2(0, 1))
+	_cord(Vector2(6.4, -2.7), Vector2(0, 1))
+	_cord(Vector2(7.9, -2.7), Vector2(0, 1))
+	s.spots.pop_back()
 	_mats(Vector2(-6.6, 4.9), Vector2(8.6, 5.4), _house(0.05))
 	_wall_pads(Vector3(-11.44, 0.05, 7.1), Vector3(0, 0, -1.3), 5, _house(0.05), Color("#24262A"))
 	_wall_pads(Vector3(-10.4, 0.05, 7.94), Vector3(1.3, 0, 0), 6, _house(0.05), Color("#24262A"))
@@ -649,7 +682,7 @@ func _elite() -> void:
 	_seat(Vector2(3.4, 1.4), 2.2, 0.0)
 	_logo_wall(Vector3(-6.4, 3.4, 7.94), 0.85, PI, String(info.get("name", "Centro")))
 	_logo_wall(Vector3(11.44, 4.2, 1.8), 0.7, -PI * 0.5, String(info.get("name", "Centro")))
-	_posts([{"act": "dupla", "at": Vector2(-6.5, -3.2), "face": 0.3}, {"act": "dupla", "at": Vector2(-6.5, -3.2), "face": 0.3 + PI}, {"act": "saco", "bag": 2}, {"act": "sombra", "at": Vector2(1.7, -4.4), "face": 1.2, "y": 0.57},
+	_posts([{"act": "dupla", "at": Vector2(-6.5, -3.2), "face": 0.3}, {"act": "dupla", "at": Vector2(-6.5, -3.2), "face": 0.3 + PI}, {"act": "saco", "bag": 2}, {"act": "pera", "pear": 2}, {"act": "sombra", "at": Vector2(1.7, -4.4), "face": 1.2, "y": 0.57},
 		{"act": "corda", "at": Vector2(2.6, -0.4), "face": -2.2}, {"act": "senta", "at": Vector2(-1.2, 0.6), "face": 0.0}, {"act": "sombra", "at": Vector2(-8.6, 5.9), "face": -0.5}, {"act": "rosca", "at": Vector2(9.9, 5.6), "face": PI}])
 	s.spot("tatame", "Tatame", Vector2(-4.4, 2.9), Vector2(-6.6, 4.9), 1.9)
 	s.spot("saida", "Ir para casa", Vector2(0.9, 7.1), Vector2(0.9, 7.8), 0.9)

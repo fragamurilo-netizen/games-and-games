@@ -10,6 +10,8 @@ const LOG := 40
 ## `gain`: quanto cada habilidade leva da sessão. `cost`: condição gasta. `hard`: treino com contato.
 const STATIONS := {
 	"saco": {"name": "Saco de pancada", "gain": {"maos": 0.5, "potencia": 0.3, "cardio": 0.2}, "cost": 2.0, "hard": false},
+	"pera": {"name": "Pera", "gain": {"maos": 0.45, "velocidade": 0.55}, "cost": 1.0, "hard": false},
+	"teto": {"name": "Teto-solo", "gain": {"maos": 0.35, "defesa": 0.35, "velocidade": 0.3}, "cost": 1.5, "hard": false},
 	"manopla": {"name": "Manopla", "gain": {"maos": 0.4, "defesa": 0.35, "movimentacao": 0.25}, "cost": 2.0, "hard": false},
 	"chutes": {"name": "Aparador de chute", "gain": {"chutes": 0.65, "clinch": 0.15, "movimentacao": 0.2}, "cost": 3.0, "hard": false},
 	"corda": {"name": "Corda", "gain": {"movimentacao": 0.55, "cardio": 0.45}, "cost": 1.0, "hard": false},
@@ -116,6 +118,14 @@ static func finish(w: GameWorld, f: Fighter, id: String, score: float, extra := 
 		out.best = best.has(id)
 	best[id] = maxf(float(best.get(id, 0.0)), snappedf(score, 0.01))
 	s["best"] = best
+	if extra.has("points"):
+		out["points"] = int(extra.points)
+		var top: Dictionary = s.get("marks", {})
+		var mine := int((top.get(id, [0, 0]) as Array)[0])
+		if int(extra.points) > mine:
+			out["record"] = mine > 0
+			top[id] = [int(extra.points), w.week]
+			s["marks"] = top
 	var log: Array = s.get("log", [])
 	log.append([w.week, id, snappedf(score, 0.01)])
 	if log.size() > LOG:
@@ -128,6 +138,88 @@ static func finish(w: GameWorld, f: Fighter, id: String, score: float, extra := 
 		c["pts"] = minf(100.0, float(c.get("pts", 0.0)) + plus)
 		out["camp"] = plus
 	return out
+
+
+## Aparelhos com placar: a marca de referência de quem tem nível médio e as habilidades que fazem diferença ali.
+const BOARDS := {"saco": [17000.0, ["maos", "potencia", "cardio"]], "pera": [9000.0, ["maos", "velocidade"]], "teto": [12000.0, ["maos", "defesa", "velocidade"]], "manopla": [14000.0, ["maos", "defesa", "movimentacao"]], "sparring": [5000.0, ["maos", "defesa", "qi"]]}
+
+
+## Marca de um colega neste aparelho. Treina como todo mundo: de tempos em tempos ela sobe um pouco.
+static func _mate_mark(w: GameWorld, m: Fighter, id: String, week := -1) -> int:
+	var row: Array = BOARDS[id]
+	var skill := 0.0
+	for k: String in row[1]:
+		skill += m.a(k)
+	skill /= (row[1] as Array).size()
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([w.seed, m.id, id, "marca"])
+	var mark := float(row[0]) * lerpf(0.55, 1.30, clampf((skill - 35.0) / 55.0, 0.0, 1.0)) * r.randf_range(0.82, 1.14)
+	var rise := 1.0
+	for p in int((w.week if week < 0 else week) / 3) + 1:
+		if absi(hash([m.id, id, p])) % 100 < 16:
+			rise += 0.02
+	return int(mark * minf(rise, 1.3) / 10.0) * 10
+
+
+## Marcas de quem já passou por aqui e deixou o nome no quadro.
+static func _old_marks(w: GameWorld, id: String, count: int) -> Array:
+	var t := home(w)
+	if t == null:
+		return []
+	var out: Array = []
+	for i in count:
+		var r := RandomNumberGenerator.new()
+		r.seed = hash([w.seed, t.id, id, i, "quadro"])
+		var origin := NameGenerator.pick_origin(r, t.nation if t.nation != "" else "BRA")
+		var nm := NameGenerator.generate(r, String(origin["c"]), {}, false)
+		out.append([String(nm.last if String(nm.main) == "" else nm.main), int(float(BOARDS[id][0]) * (0.52 + 0.21 * i + r.randf_range(0.0, 0.14)) / 10.0) * 10, false])
+	return out
+
+
+## O quadro da casa: [[nome, marca, é o jogador], ...], da maior para a menor.
+static func board(w: GameWorld, f: Fighter, id: String, rows := 5) -> Array:
+	if not BOARDS.has(id):
+		return []
+	var out: Array = []
+	for m: Fighter in mates(w, f, 24):
+		out.append([m.short_name(), _mate_mark(w, m, id), false])
+	out.append_array(_old_marks(w, id, clampi(5 - out.size(), 1, 4)))
+	var mine := int(((state(w).get("marks", {}) as Dictionary).get(id, [0, 0]) as Array)[0])
+	if mine > 0:
+		out.append([f.short_name(), mine, true])
+	out.sort_custom(func(a: Array, b: Array) -> bool: return int(a[1]) > int(b[1]))
+	for i in out.size():
+		out[i].append(i + 1)
+	var top := out.slice(0, rows)
+	if mine > 0 and not top.any(func(r: Array) -> bool: return bool(r[2])):
+		for r: Array in out:
+			if bool(r[2]):
+				top[rows - 1] = r
+	return top
+
+
+## Quem passou a marca do jogador desde a última vez que ele olhou o quadro: {"who", "id", "mark"} ou vazio.
+static func overtaken(w: GameWorld, f: Fighter) -> Dictionary:
+	var s := state(w)
+	var since := int(s.get("looked", w.week))
+	s["looked"] = w.week
+	if since >= w.week:
+		return {}
+	var mine: Dictionary = s.get("marks", {})
+	for id: String in mine:
+		var best := int((mine[id] as Array)[0])
+		for m: Fighter in mates(w, f, 24):
+			var now := _mate_mark(w, m, id)
+			if now > best and _mate_mark(w, m, id, since) <= best:
+				return {"who": m, "id": id, "mark": now}
+	return {}
+
+
+static func marks(w: GameWorld, f: Fighter, id: String) -> Dictionary:
+	var mine := int(((state(w).get("marks", {}) as Dictionary).get(id, [0, 0]) as Array)[0])
+	var rows := board(w, f, id, 99)
+	rows.reverse()
+	return {"mine": mine, "rows": rows}
 
 
 ## Quanto a relação com o técnico rende no treino: de 0,9 a 1,12.

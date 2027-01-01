@@ -23,6 +23,10 @@ func seat(post: Dictionary) -> Array:
 		var bag: Node3D = gym.bags[mini(int(post.bag), gym.bags.size() - 1)]
 		var c: Vector3 = bag.global_position / M
 		return [Vector2(c.x, c.z + 0.88), -PI * 0.5]
+	if String(post.act) == "pera":
+		var pear: Node3D = gym.pears[mini(int(post.pear), gym.pears.size() - 1)]
+		var c: Vector3 = pear.rest_point() / M
+		return [Vector2(c.x, c.z) - (pear.away as Vector2) * 0.60, (pear.away as Vector2).angle()]
 	if String(post.act) == "dupla":
 		return [(post.at as Vector2) - Vector2.from_angle(float(post.face)) * 0.62, float(post.face)]
 	return [post.at, float(post.face)]
@@ -47,6 +51,9 @@ func resume(b: RefCounted) -> void:
 		match String(post.act):
 			"saco", "dupla":
 				b.perform("guarda", keep)
+			"pera":
+				keep["beats"] = [9.0, 9.0]
+				b.perform("pera", keep)
 			"sombra":
 				keep["clip"] = "sombra_a"
 				b.perform("sombra", keep)
@@ -76,6 +83,9 @@ func tick(delta: float) -> void:
 		if is_inf(float(row.t)):
 			continue
 		var kind := String(row.post.act)
+		if kind == "pera":
+			_pear(row, delta)
+			continue
 		if kind != "saco" and kind != "dupla":
 			continue
 		for h: Array in (row.hits as Array).duplicate():
@@ -127,3 +137,31 @@ func _land(b: RefCounted, row: Dictionary, h: Array) -> void:
 			if gap < 8.0:
 				AudioManager.play("resvala" if rng.randf() < 0.5 else "golpe_jab", quiet - 3.0, 0.12)
 			return
+
+
+## Colega na pera: séries de compasso firme, pausa curta para sacudir o braço.
+func _pear(row: Dictionary, delta: float) -> void:
+	var b: RefCounted = row.b
+	var pear: Node3D = gym.pears[mini(int(row.post.pear), gym.pears.size() - 1)]
+	pear.tick(delta)
+	pear.gap = 0.46
+	var beats: Array = b.act_data.get("beats", [9.0, 9.0])
+	for s in 2:
+		beats[s] = float(beats[s]) + delta / 0.46
+	b.act_data["beats"] = beats
+	b.act_data["ball"] = pear.rest_point()
+	row.t = float(row.t) - delta
+	if float(row.t) > 0.0:
+		return
+	if int(row.left) <= 0:
+		row.left = rng.randi_range(16, 34)
+		row.t = rng.randf_range(1.4, 3.2)
+		return
+	row.left = int(row.left) - 1
+	row.t = 0.46
+	var side := (int(row.left) / 2) % 2
+	beats[side] = 0.0
+	pear.punch(0.9, 1.0 if side == 0 else -1.0)
+	var gap := Vector2(b.at).distance_to(view.hero.at) / M
+	if gap < 7.0:
+		AudioManager.play("contato_couro", -22.0 - gap * 1.4, 0.05)
