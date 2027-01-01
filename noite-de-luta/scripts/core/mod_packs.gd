@@ -641,13 +641,33 @@ const NOT_PACK := "O arquivo não é um pacote do CagePulse ou veio incompleto."
 
 ## O que o último pacote instalado sem manifesto não encontrou no jogo, para mostrar ao jogador.
 static var leftovers: Array = []
+## O id do último pacote instalado.
+static var last := ""
+
+
+## Tem o manifesto de um pacote nosso? Serve para achar o arquivo certo entre outros.
+static func is_pack(path: String) -> bool:
+	if not _zip_ok(path):
+		return false
+	var zip := ZIPReader.new()
+	if zip.open(path) != OK:
+		return false
+	var found := false
+	for file: String in zip.get_files():
+		if file.get_file() == MANIFEST and not file.begins_with("__MACOSX"):
+			found = not _manifest(zip.read_file(file)).is_empty()
+			if found:
+				break
+	zip.close()
+	return found
 
 
 ## Instala um .cagemod ou um .zip comum. O manifesto pode estar dentro de uma pasta, e um zip sem
 ## manifesto vale se trouxer planilhas ou imagens com o nome dos atletas (`ModTable.loose`).
 ## Devolve o motivo quando não dá, ou "" quando deu certo. O pacote antigo só sai depois que o novo
-## está inteiro na pasta. `origin` é o endereço de onde veio, para procurar atualização depois.
-static func install(path: String, origin := "", title := "") -> String:
+## está inteiro na pasta. `origin` é o endereço de onde veio, para procurar atualização depois. `stamp`
+## troca a identidade do pacote (`id`, `edicao`): é como o mod.io guarda de qual mod e arquivo ele saiu.
+static func install(path: String, origin := "", title := "", stamp := {}) -> String:
 	leftovers = []
 	if path.begins_with("content://"):
 		# O seletor do Android devolve um endereço, não um arquivo: a leitura do zip pede uma cópia.
@@ -660,7 +680,7 @@ static func install(path: String, origin := "", title := "") -> String:
 		if f == null or not f.store_buffer(src.get_buffer(src.get_length())):
 			return "Não foi possível gravar. Confira o espaço livre."
 		f.close()
-		var fail := install(copy, origin, path.uri_decode().get_file())
+		var fail := install(copy, origin, path.uri_decode().get_file(), stamp)
 		DirAccess.remove_absolute(copy)
 		return fail
 	if not _zip_ok(path):
@@ -684,6 +704,7 @@ static func install(path: String, origin := "", title := "") -> String:
 	if m.is_empty():
 		zip.close()
 		return "O pacote não traz um manifesto válido."
+	m.merge(stamp, true)
 	var state := _state()
 	if m.id in state.meus:
 		zip.close()
@@ -724,6 +745,7 @@ static func install(path: String, origin := "", title := "") -> String:
 		state.origens[m.id] = origin
 	_save_state(state)
 	refresh()
+	last = m.id
 	return ""
 
 
@@ -832,8 +854,8 @@ static func installed(id: String) -> Dictionary:
 static func _download(tree: SceneTree, url: String, only: Array) -> String:
 	if not _allowed(url):
 		return "Use um link que comece com https://."
-	if url.begins_with("https://mod.io/"):
-		return "Essa é a página do mod.io. Baixe o arquivo por lá e use Abrir arquivo do aparelho."
+	if ModioHub.is_page(url):
+		return await ModioHub.by_link(tree, url)
 	var first := await _fetch(tree, url, MAX_FILE)
 	if first[1] != "":
 		return first[1]
@@ -892,19 +914,26 @@ static func _catalog(bytes: PackedByteArray, url: String) -> Array:
 	return out
 
 
-## Baixa em partes de 1 MB e guarda o que já veio: se a conexão cair, a próxima tentativa continua dali.
-static func _fetch(tree: SceneTree, url: String, limit: int, sha := "", before := 0) -> Array:
-	DirAccess.make_dir_recursive_absolute(ROOT)
-	var path := ROOT + "baixando_" + (url + sha).md5_text() + ".part"
+## Quem baixa, já na árvore. Quem pede solta com queue_free.
+static func client(tree: SceneTree, url: String, limit: int) -> HTTPRequest:
 	var http := HTTPRequest.new()
 	http.timeout = 30.0
 	http.max_redirects = 6
 	http.use_threads = true
-	http.body_size_limit = limit + 4096
+	http.body_size_limit = limit
 	var proxy := OS.get_environment("HTTPS_PROXY").trim_prefix("http://").trim_suffix("/")
 	if url.begins_with("https://") and proxy.count(":") == 1 and proxy.get_slice(":", 1).is_valid_int() and not "@" in proxy:
 		http.set_https_proxy(proxy.get_slice(":", 0), int(proxy.get_slice(":", 1)))
 	tree.root.add_child(http)
+	return http
+
+
+## Baixa em partes de 1 MB e guarda o que já veio: se a conexão cair, a próxima tentativa continua dali.
+## `key` é o nome do que está vindo quando o endereço muda a cada vez (link assinado).
+static func _fetch(tree: SceneTree, url: String, limit: int, sha := "", before := 0, key := "") -> Array:
+	DirAccess.make_dir_recursive_absolute(ROOT)
+	var path := ROOT + "baixando_" + (key if key != "" else url + sha).md5_text() + ".part"
+	var http := client(tree, url, limit + 4096)
 	var fail := ""
 	var tries := 0
 	while fail == "":

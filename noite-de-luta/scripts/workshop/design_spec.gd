@@ -1,0 +1,191 @@
+class_name DesignSpec
+extends RefCounted
+## A ficha de um tipo de criação da Oficina: cada campo diz o nome, o tipo e os limites. A mesma ficha limpa o
+## que vem de fora (arquivo, código, pacote), monta as linhas do editor e sorteia uma criação nova. Nada que
+## não esteja na ficha passa.
+##
+## Campo: {k, nome, tipo, ini, grupo, dica, ...}
+##   num    min, max, passo   número
+##   lista  ops [[valor, nome]]   uma opção
+##   varios ops [[valor, nome]]   várias opções; `menos` é o mínimo de ligadas
+##   cor    "#rrggbb"
+##   chave  verdadeiro ou falso
+##   texto  max (letras)
+
+const Names := preload("res://scripts/systems/career_edit.gd")
+
+
+static func num(k: String, title: String, low: float, high: float, start: float, group := "", hint := "", step := 0.0) -> Dictionary:
+	return {"k": k, "nome": title, "tipo": "num", "min": low, "max": high, "ini": start, "passo": step, "grupo": group, "dica": hint}
+
+
+static func pick(k: String, title: String, options: Array, start: Variant, group := "", hint := "") -> Dictionary:
+	return {"k": k, "nome": title, "tipo": "lista", "ops": options, "ini": start, "grupo": group, "dica": hint}
+
+
+static func some(k: String, title: String, options: Array, start: Array, least := 1, group := "", hint := "") -> Dictionary:
+	return {"k": k, "nome": title, "tipo": "varios", "ops": options, "ini": start, "menos": least, "grupo": group, "dica": hint}
+
+
+static func tint(k: String, title: String, start: String, group := "", hint := "") -> Dictionary:
+	return {"k": k, "nome": title, "tipo": "cor", "ini": start, "grupo": group, "dica": hint}
+
+
+static func flag(k: String, title: String, start: bool, group := "", hint := "") -> Dictionary:
+	return {"k": k, "nome": title, "tipo": "chave", "ini": start, "grupo": group, "dica": hint}
+
+
+static func words(k: String, title: String, limit: int, group := "", hint := "") -> Dictionary:
+	return {"k": k, "nome": title, "tipo": "texto", "max": limit, "ini": "", "grupo": group, "dica": hint}
+
+
+static func groups(fields: Array) -> Array[String]:
+	var out: Array[String] = []
+	for f: Dictionary in fields:
+		if String(f.grupo) not in out:
+			out.append(String(f.grupo))
+	return out
+
+
+static func field(fields: Array, k: String) -> Dictionary:
+	for f: Dictionary in fields:
+		if f.k == k:
+			return f
+	return {}
+
+
+## O valor de um campo dentro das regras, ou nulo quando não serve. O JSON devolve inteiro como decimal: a
+## lista compara o número, não o tipo.
+static func value(f: Dictionary, v: Variant) -> Variant:
+	match String(f.tipo):
+		"num":
+			if typeof(v) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(v)):
+				return null
+			var x := clampf(float(v), f.min, f.max)
+			return snappedf(x, f.passo if float(f.passo) > 0.0 else 0.001)
+		"lista":
+			for op: Array in f.ops:
+				if same(op[0], v):
+					return op[0]
+			return null
+		"varios":
+			if not v is Array:
+				return null
+			var on := []
+			for op: Array in f.ops:
+				if (v as Array).any(func(it: Variant) -> bool: return same(op[0], it)):
+					on.append(op[0])
+			return on if on.size() >= int(f.menos) else null
+		"cor":
+			return hex(v)
+		"chave":
+			return v if v is bool else null
+		"texto":
+			if not v is String:
+				return null
+			var s: String = (v as String).strip_edges()
+			return s if s.length() <= int(f.max) and Names._text_ok(s) else null
+	return null
+
+
+static func same(a: Variant, b: Variant) -> bool:
+	var numbers := [TYPE_INT, TYPE_FLOAT]
+	if typeof(a) in numbers and typeof(b) in numbers:
+		return is_equal_approx(float(a), float(b))
+	return typeof(a) == typeof(b) and a == b
+
+
+## "#rrggbb" ou nulo. Aceita com e sem cerquilha; a transparência cai.
+static func hex(v: Variant) -> Variant:
+	if not v is String or not Color.html_is_valid(v):
+		return null
+	return "#" + Color(String(v)).to_html(false)
+
+
+static func defaults(fields: Array) -> Dictionary:
+	var out := {}
+	for f: Dictionary in fields:
+		out[f.k] = (f.ini as Array).duplicate() if f.ini is Array else f.ini
+	return out
+
+
+## Só os campos da ficha que vieram com valor bom.
+static func clean(fields: Array, raw: Variant) -> Dictionary:
+	var out := {}
+	if not raw is Dictionary:
+		return out
+	for f: Dictionary in fields:
+		if (raw as Dictionary).has(f.k):
+			var v: Variant = value(f, raw[f.k])
+			if v != null:
+				out[f.k] = v
+	return out
+
+
+## A ficha inteira: o que veio, e o valor de partida no resto.
+static func full(fields: Array, raw: Variant) -> Dictionary:
+	return defaults(fields).merged(clean(fields, raw), true)
+
+
+## Só o que foi mudado: é o que se grava e o que vai no código de compartilhar.
+static func trim(fields: Array, raw: Variant) -> Dictionary:
+	var out := clean(fields, raw)
+	for f: Dictionary in fields:
+		if out.has(f.k) and (out[f.k] == f.ini if out[f.k] is Array else same(out[f.k], f.ini)):
+			out.erase(f.k)
+	return out
+
+
+## Uma criação nova ao acaso. O número cai mais perto do valor de partida que das pontas, para quase todo
+## sorteio prestar. `keep` são os campos que ficam como estão.
+static func random(fields: Array, rng: RandomNumberGenerator, now: Dictionary, keep: Array = []) -> Dictionary:
+	var out := now.duplicate(true)
+	for f: Dictionary in fields:
+		if f.k in keep or bool(f.get("fixo", false)):
+			continue
+		match String(f.tipo):
+			"num":
+				var side := rng.randf() < (float(f.max) - float(f.ini)) / maxf(0.0001, float(f.max) - float(f.min))
+				var reach := pow(rng.randf(), 2.0)
+				out[f.k] = value(f, lerpf(f.ini, f.max if side else f.min, reach))
+			"lista":
+				out[f.k] = f.ops[rng.randi() % (f.ops as Array).size()][0]
+			"varios":
+				var on: Array = (f.ops as Array).filter(func(_op: Array) -> bool: return rng.randf() < 0.55).map(func(op: Array) -> Variant: return op[0])
+				out[f.k] = on if on.size() >= int(f.menos) else f.ini
+			"cor":
+				out[f.k] = "#" + Color.from_hsv(rng.randf(), rng.randf_range(0.1, 0.9), rng.randf_range(0.15, 0.95)).to_html(false)
+			"chave":
+				out[f.k] = rng.randf() < 0.5
+	return out
+
+
+## Nome da opção que está valendo, já no idioma do jogo.
+static func shown(f: Dictionary, v: Variant) -> String:
+	match String(f.tipo):
+		"lista":
+			for op: Array in f.ops:
+				if same(op[0], v):
+					return I18n.t(String(op[1]))
+		"varios":
+			return "%d/%d" % [(v as Array).size(), (f.ops as Array).size()]
+		"chave":
+			return I18n.t("Ligado") if v else I18n.t("Desligado")
+		"texto", "cor":
+			return String(v)
+		"num":
+			return number(f, float(v))
+	return ""
+
+
+## Sem unidade para decorar: o meio da régua é o padrão do jogo, e o número diz quanto se andou dele.
+static func number(f: Dictionary, v: float) -> String:
+	if f.has("unidade"):
+		return ("%d%s" if is_equal_approx(v, roundf(v)) else "%.1f%s") % [v, f.unidade]
+	var k := 0.0
+	if v > float(f.ini):
+		k = (v - float(f.ini)) / maxf(0.0001, float(f.max) - float(f.ini))
+	elif v < float(f.ini):
+		k = (v - float(f.ini)) / maxf(0.0001, float(f.ini) - float(f.min))
+	var n := roundi(k * 100.0)
+	return "%+d" % n if n != 0 else "0"
