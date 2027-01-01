@@ -40,6 +40,10 @@ jobs:
       - name: Controle direto, tática e resultado da carreira
         run: |
           bash tools/ci_run.sh controle res://tools/direct_engine_test.gd
+          bash tools/ci_run.sh resposta-jogo res://tools/resposta_jogo_probe.gd
+          bash tools/ci_run.sh rival-adaptacao res://tools/rival_adaptacao_probe.gd
+          bash tools/ci_run.sh contato-real res://tools/contato_real_probe.gd
+          bash tools/ci_run.sh grappling-real res://tools/grappling_real_probe.gd
           bash tools/ci_run.sh angulos-luta res://tools/angulos_luta_probe.gd
           bash tools/ci_run.sh passos-palco res://tools/passos_palco_probe.gd
           bash tools/ci_run.sh fluidez-3d res://tools/fluidez_3d_probe.gd

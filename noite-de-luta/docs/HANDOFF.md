@@ -6,6 +6,15 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 282 de 01/01/2027 — CagePulse MMA 4.53.0 (versionCode 316) — Comandos, contato e resposta no chão
+
+Base em `5ded902`, a 4.52.0. O [guia de jogabilidade](JOGABILIDADE_453.md) traz comandos, condições e resultados pareados. A reforma vale no controle direto. O formato das carreiras permanece igual.
+
+- A guarda registra um toque entre dois passos do motor. Um novo aperto cancela a pancada que ainda espera. Aparo, esquiva e sequência treinada admitem pedir a próxima mão durante o retorno. A pista verde ou dourada respeita a base do atleta, o alcance, o comando e a opção de dicas.
+- Cotovelo, joelho, gancho e uppercut dependem da distância entre os corpos. A extensão, a saída lateral, a velocidade de aproximação e o desgaste da guarda determinam quanto do golpe entra. No ensaio com dois atletas de 178 cm, os acertos desses golpes a 1,06 m passaram de 86 para zero em 256 tentativas. A 60 cm ficaram em 108.
+- O rival guarda por alguns segundos as defesas mostradas e as famílias de golpes que já saíram. Muda o alvo e a saída conforme a leitura, a escola e o apoio. Variar a linha ou esperar quebra a repetição.
+- Defender o martelo de quem levantou o tronco abre uma tentativa de saída. A pressão, a grade e o fôlego afetam a ponte. Na troca de chave o arco percorre a distância entre as pegadas. Quatro novas provas na integração cobrem os comandos, o contato, o rival e o chão. Nos ensaios, 58 dos 58 diretos pedidos após o aparo saíram e as raspagens após 90 defesas passaram de 30 para 46.
+
 ## Rodada 281 de 01/01/2027 — CagePulse MMA 4.52.0 (versionCode 315) — Guarda, impacto e luz da arena
 
 Base em `3a1c166`, a 4.51.0. Mantidos o motor de resultados e o formato das carreiras. O [estudo do movimento](MOVIMENTO_452.md) reúne as amostras, os limites e os comandos de reprodução.
