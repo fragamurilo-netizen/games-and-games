@@ -81,6 +81,22 @@ static func clean(kind: String, raw: Variant) -> Dictionary:
 	return book(kind).clean(raw)
 
 
+## Troca o que está no grupo aberto por uma combinação sorteada. Tipo com sorteio próprio combina melhor.
+static func shuffle(kind: String, group: String, rng: RandomNumberGenerator, now: Dictionary) -> Dictionary:
+	var b := book(kind)
+	if b.has_method(&"shuffle"):
+		return b.call(&"shuffle", group, rng, now)
+	return DesignSpec.random(fields(kind).filter(func(f: Dictionary) -> bool: return f.grupo == group), rng, now)
+
+
+static func has_thumb(kind: String) -> bool:
+	return book(kind).has_method(&"thumb")
+
+
+static func thumb(kind: String, data: Dictionary) -> Texture2D:
+	return book(kind).call(&"thumb", data, Vector2i(132, 96))
+
+
 # --- Lista -------------------------------------------------------------------------------------
 
 static func _load() -> void:

@@ -103,3 +103,47 @@ func _kind(kind: String) -> void:
 			await _live(20)
 			await _shot("oficina_%s_campo" % kind)
 			break
+
+
+## A lista com miniaturas, o editor em cada grupo, a camada aberta e as grades dela.
+func _cena_calcao() -> void:
+	UIManager.goto("menu")
+	UIManager.push("workshop", {"kind": "calcao"})
+	await _live(50)
+	await _shot("oficina_calcao_lista")
+	var s: BaseScreen = UIManager.current()
+	var row: Dictionary = Workshop.presets("calcao")[2]
+	s._choose(row.id)
+	s._open_editor(row)
+	await _live(30)
+	await _shot("oficina_calcao_cores")
+	s._turn_to("Desenho")
+	await _live(30)
+	await _shot("oficina_calcao_desenho")
+	s._enter_item(DesignSpec.field(Workshop.fields("calcao"), "camadas"), 1)
+	await _live(40)
+	await _shot("oficina_calcao_camada")
+	for k: String in ["motivo", "perna"]:
+		var f := DesignSpec.field(s._target_fields(), k)
+		if SpecList.wide(f):
+			s._open_page(f)
+			await _live(40)
+			await _shot("oficina_calcao_grade")
+			s.editor_back()
+	s.editor_back()
+	s._go_to(DesignSpec.field(Workshop.fields("calcao"), "camadas"))
+	await _live(10)
+	await _shot("oficina_calcao_nova")
+	s._add_item(DesignSpec.field(Workshop.fields("calcao"), "camadas"), {"tipo": "bandeira"})
+	s._open_page(DesignSpec.field(s._target_fields(), "pais"))
+	await _live(40)
+	await _shot("oficina_calcao_paises")
+	s.editor_back()
+	s.editor_back()
+	for i in 3:
+		s._shuffle()
+	await _live(30)
+	await _shot("oficina_calcao_sorteado")
+	s._turn_to("Corte")
+	await _live(20)
+	await _shot("oficina_calcao_corte")

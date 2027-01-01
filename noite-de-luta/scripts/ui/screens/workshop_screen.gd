@@ -42,6 +42,8 @@ var _from := ""
 var _title := ""
 var _group := ""
 var _open_field := {}
+## Peça aberta de um campo de itens (a camada do calção): [campo, lugar na lista].
+var _item: Array = []
 var _comparing := false
 
 
@@ -106,6 +108,8 @@ func refresh() -> void:
 		_cover(c)
 	elif not _open_field.is_empty():
 		_field_page(c)
+	elif not _item.is_empty():
+		_item_page(c)
 	elif _editing:
 		_list = _fields_page()
 		c.add_child(_list)
@@ -115,6 +119,7 @@ func refresh() -> void:
 	if _list != null:
 		_list.hinted.connect(func(words: String): _hint.text = words)
 	_hint.text = ""
+	_hold_layer()
 	_sync_rail()
 	_sync_bar()
 	_sync_scenes()
@@ -293,20 +298,31 @@ func _process(delta: float) -> void:
 	_wait += delta
 	if _wait < (0.05 if _stage_kind == "" else 0.3) or UIManager.current() != self:
 		return
-	set_process(false)
-	if _home() or _stage_kind == _kind and is_instance_valid(_stage):
-		return
+	if not _home() and (_stage_kind != _kind or not is_instance_valid(_stage)):
+		_set_stage()
+	elif not _minis.is_empty() and not _editing:
+		_fill_minis()
+	else:
+		set_process(false)
+
+
+func _set_stage() -> void:
 	var next := StudioStage.make(_kind)
 	if is_instance_valid(_stage) and _stage.get_script() == next.get_script():
 		next.free()
 	else:
 		_drop_stage()
 		_stage = next
+		if _stage is StudioBody:
+			if params.get("fighter") is Fighter:
+				(_stage as StudioBody).cast(params.get("world"), params.fighter)
+			(_stage as StudioBody).moved.connect(_drag_layer)
 		_seat()
 	_stage_kind = _kind
 	_try(_shown_data())
 	_stage.turn_to(_group)
 	_sync_scenes()
+	_hold_layer()
 
 
 func _seat() -> void:
@@ -350,6 +366,7 @@ func _cover(c: VBoxContainer) -> void:
 
 func _library() -> OptionList:
 	var list := OptionList.new()
+	_minis = []
 	list.add(OptionRow.go(I18n.t("Criar do zero"), func(): _open_editor({"id": "", "nome": Workshop.one(_kind), "origem": "", "dados": {}}))).name = "Criar"
 	list.add(OptionRow.go(I18n.t("Abrir código ou arquivo"), func(): Sheets.bring(self, _kind, _landed))).name = "Abrir"
 	var used := Workshop.current(_kind)
@@ -365,10 +382,24 @@ func _library() -> OptionList:
 	return list
 
 
+## As miniaturas entram depois da tela, algumas por quadro.
+var _minis: Array = []
+
+
+func _fill_minis() -> void:
+	var start := Time.get_ticks_usec()
+	while not _minis.is_empty() and Time.get_ticks_usec() - start < 7000:
+		var it: Array = _minis.pop_front()
+		if is_instance_valid(it[0]):
+			(it[0] as LibraryRow).thumb = Workshop.thumb(_kind, it[1].get("dados", {}))
+
+
 func _row(list: OptionList, row: Dictionary, used: String) -> void:
 	var id := String(row.id)
 	var r := LibraryRow.make(row, I18n.t("Em uso") if Workshop.whole_game(_kind) and id == used else "", _tap.bind(id))
 	r.name = "Criacao" + id.replace(":", "_").replace("/", "_")
+	if Workshop.has_thumb(_kind):
+		_minis.append([r, row])
 	r.selected.connect(func(_r: OptionRow): _choose(id))
 	list.add(r)
 	if id == _pick:
@@ -459,6 +490,7 @@ func _open_editor(row: Dictionary) -> void:
 	_start = _draft.duplicate(true)
 	_past = []
 	_open_field = {}
+	_item = []
 	_from = String(row.id) if row.origem == "meu" else ""
 	_title = String(row.nome) if _from != "" else Workshop.free_name(_kind, String(row.nome))
 	var groups := DesignSpec.groups(Workshop.fields(_kind))
@@ -476,6 +508,7 @@ func _open_editor(row: Dictionary) -> void:
 func _close_editor() -> void:
 	_editing = false
 	_open_field = {}
+	_item = []
 	scroll().scroll_vertical = 0
 	refresh()
 	_try(_shown_data())
@@ -486,23 +519,50 @@ func _close_editor() -> void:
 
 
 func _fields_page() -> OptionList:
-	var list := SpecList.make(Workshop.fields(_kind), _group, _draft)
+	return _wire(SpecList.make(Workshop.fields(_kind), _group, _draft))
+
+
+func _wire(list: SpecList) -> SpecList:
 	list.changed.connect(_change)
 	list.opened.connect(_open_page)
+	list.entered.connect(func(f: Dictionary, i: int): _enter_item(f, i))
+	list.adding.connect(func(f: Dictionary):
+		if (_draft[f.k] as Array).size() >= int(f.max):
+			UIManager.toast(I18n.t("Cabem até %d. Apague uma para criar outra.") % int(f.max))
+			return
+		_go_to(f))
 	return list
 
 
-func _change(k: String, v: Variant) -> void:
+## O que as linhas mudam agora: a ficha ou a peça aberta.
+func _target() -> Dictionary:
+	return _draft if _item.is_empty() else (_draft[_item[0].k] as Array)[_item[1]]
+
+
+func _target_fields() -> Array:
+	return Workshop.fields(_kind) if _item.is_empty() else (_item[0].ficha as Callable).call(_target())
+
+
+func _remember(key: String) -> void:
 	var now := Time.get_ticks_msec()
 	# A mesma régua arrastada conta como uma mudança só.
-	if k != _last_key or now - _last_ms > 700 or _past.is_empty():
+	if key == "" or key != _last_key or now - _last_ms > 700 or _past.is_empty():
 		_past.append(_draft.duplicate(true))
 		if _past.size() > 60:
 			_past.pop_front()
-	_last_key = k
+	_last_key = key
 	_last_ms = now
-	_draft[k] = v
+
+
+func _change(k: String, v: Variant) -> void:
+	_remember("%s/%s" % [_item[1] if not _item.is_empty() else "", k])
+	var t := _target()
+	t[k] = v
 	_try(_draft)
+	if _list is SpecList:
+		(_list as SpecList).sync(t)
+	if is_instance_valid(_stage) and not _item.is_empty() and k in ["x", "perna"] and _stage is StudioBody:
+		(_stage as StudioBody).face_layer(t)
 	_sync_undo()
 
 
@@ -515,19 +575,25 @@ func _undo() -> void:
 
 
 func _shuffle() -> void:
-	_past.append(_draft.duplicate(true))
-	_last_key = ""
+	_remember("")
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
-	var mine := Workshop.fields(_kind).filter(func(f: Dictionary) -> bool: return f.grupo == _group)
-	_draft = DesignSpec.random(mine, rng, _draft)
+	if _item.is_empty():
+		_draft = Workshop.shuffle(_kind, _group, rng, _draft)
+	else:
+		var i: int = _item[1]
+		(_draft[_item[0].k] as Array)[i] = DesignSpec.random(_target_fields(), rng, _target(), ["x", "y", "perna", "txt", "img", "alfa", "giro", "larg", "oculta", "arco", "inclina", "espaco"])
 	_show_draft()
 
 
 func _show_draft() -> void:
 	_try(_draft)
-	if _list is SpecList:
-		(_list as SpecList).show_data(_draft)
+	# A volta pode ter levado embora a peça que estava aberta, ou trazido outra para o lugar dela.
+	if not _item.is_empty() and (_item[1] >= (_draft[_item[0].k] as Array).size() or _target().get("tipo") != _item[2]):
+		_item = []
+		_open_field = {}
+	if _list is SpecList and not (_list as SpecList).holds_items():
+		(_list as SpecList).show_data(_target())
 	else:
 		refresh()
 	_sync_undo()
@@ -596,42 +662,87 @@ func _store(words: String) -> void:
 # --- Campo aberto numa página ------------------------------------------------------------------
 
 func _open_page(f: Dictionary) -> void:
-	if f.tipo == "texto":
-		Sheets.write(f, String(_draft[f.k]), func(words: String):
-			_change(f.k, words)
-			_show_draft())
-		return
+	match String(f.tipo):
+		"texto":
+			Sheets.write(f, String(_target()[f.k]), func(words: String):
+				_change(f.k, words)
+				_show_draft())
+			return
+		"imagem":
+			_bring_image(f.k)
+			return
+	_go_to(f)
+
+
+func _go_to(f: Dictionary) -> void:
 	_open_field = f
 	scroll().scroll_vertical = 0
 	refresh()
 	_first_focus.call_deferred()
 
 
+func _page_head(words: String, tools: Array = []) -> HBoxContainer:
+	var head := UIKit.hbox(4)
+	head.add_child(UIKit.icon_button("back", UIManager.handle_back, I18n.t("Voltar")))
+	var name_ := UIKit.label(words, "H2")
+	name_.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	name_.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_.clip_text = true
+	name_.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	head.add_child(name_)
+	for it: Array in tools:
+		var b := UIKit.icon_button(it[0], it[2], I18n.t(it[1]))
+		b.name = String(it[1]).validate_node_name().replace(" ", "")
+		b.custom_minimum_size = Vector2(52, 56)
+		b.disabled = it.size() > 3 and bool(it[3])
+		head.add_child(b)
+	return head
+
+
 func _field_page(c: VBoxContainer) -> void:
 	var f := _open_field
 	var k := String(f.k)
-	var head := UIKit.hbox(8)
-	head.add_child(UIKit.icon_button("back", UIManager.handle_back, I18n.t("Voltar")))
-	var name_ := UIKit.label(I18n.t(f.nome), "H2")
-	name_.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(name_)
-	c.add_child(head)
+	c.add_child(_page_head(I18n.t("Criar") + ": " + I18n.t(f.nome).to_lower() if f.tipo == "itens" else I18n.t(f.nome)))
 	c.add_child(UIKit.gap(8))
-	if f.tipo == "cor":
-		var used := []
-		for g: Dictionary in Workshop.fields(_kind):
-			if g.tipo == "cor" and not _draft[g.k] in used:
-				used.append(_draft[g.k])
-		c.add_child(TintPad.make(_draft[k], used, _column, func(hex: String): _change(k, hex)))
-		return
+	match String(f.tipo):
+		"cor":
+			c.add_child(TintPad.make(_target()[k], _used_colors(), _column, func(hex: String): _change(k, hex)))
+		"lista":
+			c.add_child(TilePad.make(f, _target()[k], _column, func(v: Variant): _change(k, v)))
+		"itens":
+			_list = OptionList.new()
+			for op: Array in f.novos:
+				_list.add(OptionRow.go(I18n.t(String(op[1])), _add_item.bind(f, op[0]))).name = "Novo" + String(op[1]).validate_node_name().replace(" ", "")
+			c.add_child(_list)
+		_:
+			_list = _several(f)
+			c.add_child(_list)
+
+
+## As cores que a criação já usa, para repetir uma delas num toque.
+func _used_colors() -> Array:
+	var used := []
+	for g: Dictionary in Workshop.fields(_kind):
+		if g.tipo == "cor" and DesignSpec.visible(g, _draft) and not _draft[g.k] in used:
+			used.append(_draft[g.k])
+		elif g.tipo == "itens":
+			for it: Dictionary in _draft[g.k]:
+				for h: Dictionary in (g.ficha as Callable).call(it):
+					if h.tipo == "cor" and not it[h.k] in used:
+						used.append(it[h.k])
+	return used.slice(0, 16)
+
+
+func _several(f: Dictionary) -> OptionList:
+	var k := String(f.k)
 	var list := OptionList.new()
 	for op: Array in f.ops:
-		var on: bool = (_draft[k] as Array).any(func(it: Variant) -> bool: return DesignSpec.same(it, op[0]))
+		var on: bool = (_target()[k] as Array).any(func(it: Variant) -> bool: return DesignSpec.same(it, op[0]))
 		var row: OptionRow
 		row = OptionRow.toggle(I18n.t(String(op[1])), on, func(now: bool):
 			var next := []
 			for other: Array in f.ops:
-				var was: bool = (_draft[k] as Array).any(func(it: Variant) -> bool: return DesignSpec.same(it, other[0]))
+				var was: bool = (_target()[k] as Array).any(func(it: Variant) -> bool: return DesignSpec.same(it, other[0]))
 				if now if other[0] == op[0] else was:
 					next.append(other[0])
 			if next.size() < int(f.menos):
@@ -640,8 +751,101 @@ func _field_page(c: VBoxContainer) -> void:
 				return
 			_change(k, next))
 		list.add(row)
-	_list = list
-	c.add_child(list)
+	return list
+
+
+func _bring_image(k: String) -> void:
+	FilePick.open(self, "Escolher imagem", ["*.png,*.jpg,*.jpeg,*.webp;Imagem"], func(paths: PackedStringArray):
+		var id := WorkshopImages.bring(paths[0]) if not paths.is_empty() else ""
+		if id == "":
+			if not paths.is_empty():
+				UIManager.toast(I18n.t("Não deu para abrir esta imagem."), UIColors.RED)
+			return
+		_change(k, id)
+		_show_draft())
+
+
+# --- Peça de uma lista (a camada do calção) ------------------------------------------------------
+
+func _enter_item(f: Dictionary, i: int) -> void:
+	_item = [f, i, (_draft[f.k] as Array)[i].get("tipo")]
+	scroll().scroll_vertical = 0
+	refresh()
+	if _stage is StudioBody:
+		(_stage as StudioBody).face_layer(_target())
+	_first_focus.call_deferred()
+
+
+func _item_page(c: VBoxContainer) -> void:
+	var f: Dictionary = _item[0]
+	var i: int = _item[1]
+	var size_ := (_draft[f.k] as Array).size()
+	c.add_child(_page_head((f.rotulo as Callable).call(_target()), [["up", "Trazer para a frente", _shift_item.bind(1), i >= size_ - 1],
+		["down", "Levar para trás", _shift_item.bind(-1), i <= 0], ["plus", "Duplicar", _copy_item, size_ >= int(f.max)], ["close", "Apagar", _drop_item]]))
+	c.add_child(UIKit.gap(4))
+	_list = _wire(SpecList.make(_target_fields(), "", _target()))
+	c.add_child(_list)
+
+
+func _add_item(f: Dictionary, seed_data: Dictionary) -> void:
+	_remember("")
+	(_draft[f.k] as Array).append(DesignSpec.piece(f, seed_data))
+	_open_field = {}
+	_try(_draft)
+	_enter_item(f, (_draft[f.k] as Array).size() - 1)
+	if _target().get("img", "-") == "":
+		_bring_image("img")
+
+
+func _shift_item(by: int) -> void:
+	_remember("")
+	var list: Array = _draft[_item[0].k]
+	var it: Dictionary = list.pop_at(_item[1])
+	_item[1] += by
+	list.insert(_item[1], it)
+	_try(_draft)
+	refresh()
+
+
+func _copy_item() -> void:
+	_remember("")
+	var list: Array = _draft[_item[0].k]
+	var it: Dictionary = list[_item[1]].duplicate(true)
+	if it.has("y"):
+		it.y = clampf(float(it.y) + 8.0, 0.0, 100.0)
+	list.insert(_item[1] + 1, it)
+	_item[1] += 1
+	_try(_draft)
+	refresh()
+
+
+func _drop_item() -> void:
+	_remember("")
+	(_draft[_item[0].k] as Array).remove_at(_item[1])
+	_item = []
+	_try(_draft)
+	refresh()
+	_first_focus.call_deferred()
+
+
+## Com a camada aberta, o dedo no corpo leva o desenho.
+func _hold_layer() -> void:
+	if is_instance_valid(_stage) and _stage is StudioBody:
+		(_stage as StudioBody).hold = not _item.is_empty() and _open_field.is_empty() and _target().has("x")
+
+
+func _drag_layer(by: Vector2) -> void:
+	if _item.is_empty() or not _target().has("x"):
+		return
+	var t := _target()
+	var side := -1.0 if t.perna == "direita" else 1.0
+	_remember("%d/arrastar" % _item[1])
+	t.x = clampf(float(t.x) + side * by.x / 5.4 * 100.0, 0.0, 100.0)
+	t.y = clampf(float(t.y) + by.y / 3.9 * 100.0, 0.0, 100.0)
+	_try(_draft)
+	if _list is SpecList:
+		(_list as SpecList).show_data(t)
+	_sync_undo()
 
 
 # --- Foco, teclas e voltar ---------------------------------------------------------------------
@@ -664,10 +868,11 @@ func _turn_to(key: String) -> void:
 	if key == "mods":
 		return
 	if _editing:
-		if key == _group:
+		if key == _group and _open_field.is_empty() and _item.is_empty():
 			return
 		_group = key
 		_open_field = {}
+		_item = []
 		if is_instance_valid(_stage):
 			_stage.turn_to(key)
 	else:
@@ -699,8 +904,11 @@ func _first_focus() -> void:
 
 
 func editor_back() -> bool:
-	if not _open_field.is_empty():
-		_open_field = {}
+	if not _open_field.is_empty() or not _item.is_empty():
+		if not _open_field.is_empty():
+			_open_field = {}
+		else:
+			_item = []
 		refresh()
 		_first_focus.call_deferred()
 		return true

@@ -62,6 +62,8 @@ var tee_cloth := Color("#17181C")
 const KIT_COLORS := ["#16171B", "#F1F0EC", "#1F3A6E", "#B3262E", "#1E6B45", "#D9A521", "#5B2A86", "#D8641F", "#157A7A", "#6B6E78", "#C2417A", "#2B4BA8"]
 ## Corte do calção (medio | curto | sunga), faixa lateral e barra de outra cor.
 var _cut_index := 0
+## Calção desenhado na Oficina (ShortsDesign), inteiro. Vazio para quem usa o conjunto do jogo.
+var kit_own := {}
 var kit_cut := "medio":
 	set(value):
 		_cut_index = maxi(0, Wardrobe.CUT_IDS.find(value))
@@ -503,6 +505,9 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 	r.kit_piping = clampi(int(f.look.get("sh_edge",0)),0,3)
 	r.kit_brands = preload("res://scripts/ui/fight2d/kit_brands.gd").of(w, f)
 	r.glove = r._gear_color(f,"sh_glove",r.glove)
+	r.kit_own = kit.get("own", {})
+	if not r.kit_own.is_empty():
+		ShortsDesign.on_rig(r)
 	r.guard = guard_of(f)
 	# A guarda do atleta por cima da guarda da escola (OwnStyle), também no mundo fictício e na loja.
 	r.capture_style = OwnStyle.guard(f, r.family())
@@ -520,6 +525,8 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 
 
 func piping_color() -> Color:
+	if not kit_own.is_empty():
+		return Color(String(kit_own.linha))
 	match kit_piping:
 		1: return trim
 		2: return Color("#F6ECD6")

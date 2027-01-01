@@ -11,6 +11,11 @@ extends RefCounted
 ##   cor    "#rrggbb"
 ##   chave  verdadeiro ou falso
 ##   texto  max (letras)
+##   imagem o resumo de uma imagem da Oficina (WorkshopImages)
+##   itens  uma lista de peças, cada uma com a ficha que `ficha` (peça -> campos) devolve; `novos` são as que
+##          dá para criar [[peça, nome]], `rotulo` (peça -> texto) é o nome na lista e `max` é quantas cabem
+##
+## `so` = [campo, valores]: a linha só aparece no editor quando o outro campo tem um destes valores.
 
 const Names := preload("res://scripts/systems/career_edit.gd")
 
@@ -37,6 +42,24 @@ static func flag(k: String, title: String, start: bool, group := "", hint := "")
 
 static func words(k: String, title: String, limit: int, group := "", hint := "") -> Dictionary:
 	return {"k": k, "nome": title, "tipo": "texto", "max": limit, "ini": "", "grupo": group, "dica": hint}
+
+
+static func image(k: String, title: String, group := "", hint := "") -> Dictionary:
+	return {"k": k, "nome": title, "tipo": "imagem", "ini": "", "grupo": group, "dica": hint}
+
+
+static func items(k: String, title: String, most: int, fresh: Array, sheet: Callable, label: Callable, group := "", hint := "") -> Dictionary:
+	return {"k": k, "nome": title, "tipo": "itens", "max": most, "novos": fresh, "ficha": sheet, "rotulo": label, "ini": [], "grupo": group, "dica": hint}
+
+
+## O campo `f` só aparece quando `k` vale um de `values`.
+static func when(f: Dictionary, k: String, values: Array) -> Dictionary:
+	f["so"] = [k, values]
+	return f
+
+
+static func visible(f: Dictionary, data: Dictionary) -> bool:
+	return not f.has("so") or (f.so[1] as Array).any(func(v: Variant) -> bool: return same(v, data.get(f.so[0])))
 
 
 static func groups(fields: Array) -> Array[String]:
@@ -85,7 +108,26 @@ static func value(f: Dictionary, v: Variant) -> Variant:
 				return null
 			var s: String = (v as String).strip_edges()
 			return s if s.length() <= int(f.max) and Names._text_ok(s) else null
+		"imagem":
+			return v if v is String and (v == "" or (v as String).length() == 20 and (v as String).is_valid_hex_number()) else null
+		"itens":
+			if not v is Array:
+				return null
+			var list := []
+			for raw: Variant in v:
+				var it := piece(f, raw)
+				if not it.is_empty() and list.size() < int(f.max):
+					list.append(it)
+			return list
 	return null
+
+
+## Uma peça de um campo de itens, inteira e dentro das regras. {} quando não é nada que a ficha conheça.
+static func piece(f: Dictionary, raw: Variant) -> Dictionary:
+	if not raw is Dictionary:
+		return {}
+	var sheet: Array = (f.ficha as Callable).call(raw)
+	return full(sheet, raw) if not sheet.is_empty() else {}
 
 
 static func same(a: Variant, b: Variant) -> bool:
@@ -131,8 +173,10 @@ static func full(fields: Array, raw: Variant) -> Dictionary:
 static func trim(fields: Array, raw: Variant) -> Dictionary:
 	var out := clean(fields, raw)
 	for f: Dictionary in fields:
-		if out.has(f.k) and (out[f.k] == f.ini if out[f.k] is Array else same(out[f.k], f.ini)):
+		if out.has(f.k) and not bool(f.get("fixo", false)) and (out[f.k] == f.ini if out[f.k] is Array else same(out[f.k], f.ini)):
 			out.erase(f.k)
+		elif out.has(f.k) and f.tipo == "itens":
+			out[f.k] = (out[f.k] as Array).map(func(it: Dictionary) -> Dictionary: return trim((f.ficha as Callable).call(it), it))
 	return out
 
 
@@ -141,7 +185,7 @@ static func trim(fields: Array, raw: Variant) -> Dictionary:
 static func random(fields: Array, rng: RandomNumberGenerator, now: Dictionary, keep: Array = []) -> Dictionary:
 	var out := now.duplicate(true)
 	for f: Dictionary in fields:
-		if f.k in keep or bool(f.get("fixo", false)):
+		if f.k in keep or bool(f.get("fixo", false)) or not visible(f, out):
 			continue
 		match String(f.tipo):
 			"num":
@@ -173,6 +217,10 @@ static func shown(f: Dictionary, v: Variant) -> String:
 			return I18n.t("Ligado") if v else I18n.t("Desligado")
 		"texto", "cor":
 			return String(v)
+		"imagem":
+			return I18n.t("Trocar") if String(v) != "" else I18n.t("Escolher")
+		"itens":
+			return "%d/%d" % [(v as Array).size(), int(f.max)]
 		"num":
 			return number(f, float(v))
 	return ""

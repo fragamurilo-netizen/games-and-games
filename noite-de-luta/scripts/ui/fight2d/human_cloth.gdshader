@@ -13,6 +13,8 @@ uniform vec4 thread : source_color, color_conversion_disabled = vec4(.9, .9, .9,
 uniform vec4 top_c : source_color, color_conversion_disabled = vec4(.05, .05, .06, 1.);
 uniform vec4 shoe_c : source_color, color_conversion_disabled = vec4(.012, .012, .014, 1.);
 uniform sampler2D print_map : hint_default_black, filter_linear_mipmap, repeat_disable;
+uniform bool print_color = false; // print_map é o calção aberto inteiro (KitArt), com a cor já multiplicada pela transparência
+uniform bool plain = false; // sem a etiqueta do cós e o escudo da coxa
 uniform sampler2D badge : hint_default_transparent, filter_linear_mipmap, repeat_disable;
 uniform vec4 cut : source_color, color_conversion_disabled = vec4(.72, .30, .0, -.27); // barra na perna, folga, fenda, alto do cós
 uniform vec4 upper : source_color, color_conversion_disabled = vec4(0.); // 0 nada, 1 top, 2 camisa; comprimento da manga; folga; abertura
@@ -173,6 +175,29 @@ vec3 all_over(vec3 col, vec3 p) {
 		col = mix(col, art_b.rgb, smoothstep(aa, -aa, .88 - .12 * dense - fine));
 	}
 	return col;
+}
+
+// O calção aberto numa folha: no meio a costura da frente, nas pontas o meio das costas. O eixo anda do meio do
+// corpo até a coxa, e o desenho passa do quadril para a perna sem degrau. `lean` é o quanto o pano torceu.
+vec4 sheet_at(vec2 mold, float t, float lean) {
+	float leg = smoothstep(-.20, .34, t) * (1.10 + .4775 * max(t, 0.));
+	vec2 q = vec2(mold.x - .17, abs(mold.y) - leg);
+	float front = atan(leg, 1.06);
+	float span = PI + front + atan(leg, .86);
+	float turn = atan(q.y, q.x);
+	if (turn < -1.5708) turn += TAU;
+	float s = clamp((turn + lean + front) / span, 0., 1.);
+	float tall = cut.x * 4.18 - cut.w * 5.4;
+	float v = ((t < 0. ? t * 5.4 : t * 4.18) - cut.w * 5.4) / tall;
+	// A volta do ângulo nas costas não pode entrar na conta do nível: a derivada sai da posição no molde.
+	float near = max(.05, dot(q, q)) * span * 2.;
+	vec2 page = vec2(textureSize(print_map, 0));
+	vec2 dx = vec2((q.x * dFdx(q.y) - q.y * dFdx(q.x)) / near, dFdx(v)) * page;
+	vec2 dy = vec2((q.x * dFdy(q.y) - q.y * dFdy(q.x)) / near, dFdy(v)) * page;
+	float lod = clamp(.5 * log2(max(.0001, max(dot(dx, dx), dot(dy, dy)))) - .35, 0., 4.5);
+	// Cada perna lê só a metade dela: ao longe, a cor de uma não vaza para a outra pela costura.
+	float half_px = .5 * exp2(ceil(lod)) / page.x;
+	return textureLod(print_map, vec2(.5 - sign(mold.y) * clamp(.5 * s, half_px, .5 - half_px), clamp(v, 0., 1.)), lod);
 }
 
 // Uma marca da prancha. `at` vai de -1 a 1 no comprimento e na altura da letra, com o topo dela em +1.
@@ -440,6 +465,7 @@ void fragment() {
 	float transfer = 0.;
 	vec2 yarn = vec2(ang_z * 1.36, t * 5.4);
 	vec2 sewn = vec2(ang_z, t);
+	vec4 painted = vec4(0.);
 	if (part == 3) {
 		// Forro elástico do modelo duplo. A aba exterior levanta e
 		// descobre esta camada, presa à coxa e com bainha própria.
@@ -478,6 +504,10 @@ void fragment() {
 			if (fight_kit) cloth = mix(vec2(ang_z,t),cloth,smoothstep(.5,.996,cc.x));
 			sewn = cloth;
 			if (art > 0) col = all_over(col, pattern_at(cloth.y, UV));
+			if (print_color) {
+				painted = sheet_at(UV, cloth.y, cloth.x - ang_z);
+				col = col * (1. - painted.a) + painted.rgb;
+			}
 			out_a = abs(cloth.x - 1.5708);
 			float lateral = boxing_kit ? .29 + .042 * sin(5. * t) : .16;
 			if (!fight_kit) {
@@ -628,7 +658,7 @@ void fragment() {
 				col = mix(col, b.rgb, b.a);
 				transfer = b.a;
 			}
-			if (fight_kit && cc.w < .0) {
+			if (fight_kit && !plain && cc.w < .0) {
 				vec2 mark = vec2((cloth.x-.063)/.209,(cloth.y-stamp)/.071);
 				if (max(abs(mark.x),abs(mark.y)) < 1.) {
 					vec4 ink = texture(emblem,vec2(.5 + .25*mark.x,.641 + .304*mark.y));
@@ -814,6 +844,10 @@ void fragment() {
 			float width = band_width;
 			float band = join ? 0. : 1. - smoothstep(cut.w + width, cut.w + width + aa, t);
 			col = mix(col, band_c.rgb, band);
+			if (print_color) {
+				painted = sheet_at(UV, t, 0.);
+				col = col * (1. - painted.a) + painted.rgb;
+			}
 			// A sombra da camisa caindo por cima do calção.
 			if (cut.w > -.1 && !join) col *= mix(.45, 1., smoothstep(cut.w, cut.w + .05, t));
 			seam = join ? 0. : 1. - smoothstep(.0, .005, abs(t - cut.w - width - .006));
@@ -904,7 +938,7 @@ void fragment() {
 				rough = mix(rough, boxing_kit ? .48 : .65, band);
 				// A tira passa por cima dos canais de elástico. O nome
 				// do boxeador só aparece se a ficha habilitar a etiqueta.
-				if (UV.x > .47 && q > .0 && q < 1.) {
+				if (!plain && UV.x > .47 && q > .0 && q < 1.) {
 					float width_tag = boxing_kit ? 1.09 : .645;
 					vec2 pos = vec2(-UV.y / width_tag, (q-.5)*2.);
 					float edge_tag = max(abs(pos.x),abs(pos.y));
@@ -957,7 +991,7 @@ void fragment() {
 		float piece = 1.-smoothstep(-.01,.01+rail,side);
 		float seam_side = 1.-smoothstep(.01,.027 + rail,abs(side));
 		float contrast = mix(.0,.85,fabric.z);
-		col = mix(col,trim_c.rgb,piece*contrast);
+		col = mix(col, print_color ? trim_c.rgb * (1. - painted.a) + painted.rgb : trim_c.rgb, piece*contrast);
 		col *= 1. - .19 * seam_side - .077*(1.-fabric.z)*piece;
 		float top = lockstitch(side-.048,t*102.,.015);
 		if (binding || boxing_kit) col = mix(col,piping.rgb, .89*seam_side);
