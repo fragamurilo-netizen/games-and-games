@@ -89,6 +89,11 @@ static func leverage(w: GameWorld, o: Dictionary) -> Dictionary:
 	var rep := (t.reputation if t != null else 30.0) / 400.0
 	if rep >= 0.1:
 		rs.append(["A academia é respeitada", rep])
+	# O empresário do atleta (modo Atleta) senta na mesa por ele.
+	var agent: Array = preload("res://scripts/systems/athlete_manager.gd").table(w)
+	if not agent.is_empty():
+		rs.append(agent)
+		rep += float(agent[1])
 	# A chance de cinturão é o prêmio: quem desafia tem menos força para exigir.
 	var shot := 0.0
 	if (bool(o.get("title", false)) or bool(o.get("interim", false))) and r != 0 and not w.is_interim(f):

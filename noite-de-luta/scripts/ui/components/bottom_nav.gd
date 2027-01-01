@@ -10,7 +10,7 @@ const TABS_BY_ROLE := {
 		["hub", "Início", "home"],
 		["athlete_train", "Treino", "glove"],
 		["rankings", "Ranking", "belt"],
-		["athlete_offers", "Propostas", "mail"],
+		["athlete_offers", "Celular", "mail"],
 		["athlete_history", "Trajetória", "list"],
 	],
 	"empresario": [

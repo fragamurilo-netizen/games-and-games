@@ -49,7 +49,8 @@ static func slots(w: GameWorld, f: Fighter) -> int:
 		return 1
 	if f.condition < 45.0 or not f.injury.is_empty():
 		return 2
-	return SLOTS
+	# Quem tem a chave da academia treina também depois que todo mundo foi embora.
+	return SLOTS + (1 if bool(w.athlete.get("chave", false)) else 0)
 
 
 static func done_this_week(w: GameWorld, id: String) -> bool:

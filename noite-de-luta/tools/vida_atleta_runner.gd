@@ -96,10 +96,89 @@ func _ready() -> void:
 			await _faces()
 		"treino":
 			await _drill(arg("treino", "saco"))
+		"celular":
+			await _phone()
 		"nada":
 			pass
 	print("fotos ", photos, " falhas ", failures)
 	get_tree().quit(1 if failures > 0 else 0)
+
+
+## O celular com gente de verdade dentro: histórias abertas, propostas na mesa e empresário contratado.
+func _phone() -> void:
+	const Story := preload("res://scripts/systems/athlete_story.gd")
+	const Manager := preload("res://scripts/systems/athlete_manager.gd")
+	var w := GameManager.world
+	var f := Mode.selected(w)
+	People.ensure(w, f)
+	Fortuna.earn(w, f, 9000.0)
+	Story.launch(w, f, "almoco")
+	Story.launch(w, f, "luz")
+	Story.launch(w, f, "emprego_amigo")
+	w.week += 1
+	Story.launch(w, f, "jornalista")
+	UIManager.switch_area("athlete_offers")
+	await frames(3)
+	var s := UIManager.current()
+	check(s.screen_name == "athlete_offers" and s.get_script().resource_path.ends_with("athlete_phone_screen.gd"), "Celular aberto")
+	await shot("00-lista")
+	s._open(-1)
+	await frames(3)
+	await shot("01-empresarios")
+	var cards: Array = Manager.candidates(w, f)
+	check(cards.size() >= 1, "Empresários que atendem: %d" % cards.size())
+	var p := Manager.hire(w, f, cards.back())
+	if Mode.offers(w, f).is_empty():
+		for o: Dictionary in Matchmaker._offer_set(w, f):
+			w.offers.append(o)
+	Manager.week(w, f)
+	print("propostas ", Mode.offers(w, f).size())
+	s._open(int(p.id))
+	await frames(3)
+	await shot("02-proposta")
+	s._asking = true
+	s.refresh()
+	await frames(3)
+	await shot("03-pedidos")
+	s._asking = false
+	var mom := People.one(w, "mae")
+	if mom.is_empty():
+		mom = People.one(w, "pai")
+	s._open(int(mom.id))
+	await frames(3)
+	await shot("04-familia")
+	var n: int = Story.options(w, f, mom).size()
+	check(n >= 2, "Respostas para a família: %d" % n)
+	AppSettings.reduce_motion = false
+	s._answer(mom, 0)
+	await frames(2)
+	await shot("05-escrevendo")
+	s._later = 0
+	AppSettings.reduce_motion = true
+	s.refresh()
+	await shot("06-respondido")
+	check(s.find_children("*", "Button", true, false).size() > 3, "Dá para puxar outro assunto")
+	s._open(0)
+	await frames(3)
+	await shot("07-lista")
+	var offers: Array = Mode.offers(w, f)
+	if not offers.is_empty():
+		s._open(int(p.id))
+		s._ask(p, offers[0], "bolsa15")
+		await frames(3)
+		await shot("08-negociou")
+		offers = Mode.offers(w, f)
+		if not offers.is_empty():
+			s._sign(p, offers[0])
+			await frames(4)
+			await shot("09-assinar")
+			for b: Node in get_tree().root.find_children("*", "Button", true, false):
+				if is_instance_valid(b) and (b as Button).text.to_lower() == I18n.t("Assinar").to_lower() and (b as Button).is_visible_in_tree():
+					(b as Button).pressed.emit()
+					break
+			await frames(4)
+			check(f.bout_id >= 0, "Luta assinada pelo celular")
+			await shot("10-assinada")
 
 
 func _pick(key: String) -> void:

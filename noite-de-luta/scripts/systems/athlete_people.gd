@@ -15,6 +15,11 @@ const JOBS := ["enfermagem num hospital público", "aula em escola municipal", "
 const LOG := 12
 
 
+## Pessoa de verdade, com o próprio nome: não se inventa a família dela. No mundo de nomes fictícios todo mundo é personagem.
+static func real(w: GameWorld, f: Fighter) -> bool:
+	return RealWorld.is_real_fighter(f) and not MirrorWorld.is_mirror(w)
+
+
 static func all(w: GameWorld) -> Array:
 	return w.athlete.get("gente", [])
 
@@ -39,6 +44,11 @@ static func bond(w: GameWorld, k: String) -> float:
 
 
 static func role_name(p: Dictionary) -> String:
+	if p.has("papel"):
+		var spec: Array = preload("res://scripts/systems/athlete_story.gd").CAST.get(String(p.papel), ["Contato", "Contato"])
+		return String(spec[1 if int(p.get("fem", 0)) == 1 else 0])
+	if p.has("tipo"):
+		return preload("res://scripts/systems/athlete_manager.gd").role_label(p)
 	return String((ROLES.get(String(p.k), ["Contato", "Contato"]) as Array)[1 if int(p.get("fem", 0)) == 1 else 0])
 
 
@@ -74,7 +84,9 @@ static func kin_bond(w: GameWorld) -> float:
 static func feel(w: GameWorld, p: Dictionary, delta: float, why := "") -> void:
 	if p.is_empty():
 		return
-	p["bond"] = clampf(float(p.bond) + delta, 0.0, 100.0)
+	# Quanto mais perto, menos um gesto acrescenta: confiança de verdade leva tempo.
+	var gain := delta * clampf(1.35 - float(p.bond) / 100.0, 0.18, 1.0) if delta > 0.0 else delta
+	p["bond"] = clampf(float(p.bond) + gain, 0.0, 100.0)
 	p["seen"] = w.week
 	if why != "":
 		var log: Array = p.get("log", [])
@@ -102,7 +114,7 @@ static func ensure(w: GameWorld, f: Fighter) -> void:
 	if not w.athlete.has("gente"):
 		w.athlete["gente"] = []
 		w.athlete["gente_n"] = 0
-		if RealWorld.is_real_fighter(f):
+		if real(w, f):
 			_add(w, {"k": "casa", "name": I18n.t("Família"), "first": I18n.t("Família"), "plain": true, "fem": 0, "bond": 60.0})
 		else:
 			_family(w, f)
@@ -216,7 +228,7 @@ static func leave(w: GameWorld, p: Dictionary, why := "") -> void:
 static func week(w: GameWorld, f: Fighter) -> void:
 	ensure(w, f)
 	# O mundo casou o atleta ou deu um filho a ele: a pessoa passa a existir.
-	if not RealWorld.is_real_fighter(f):
+	if not real(w, f):
 		var partner := one(w, "par")
 		if f.vida.has("wed"):
 			if partner.is_empty():

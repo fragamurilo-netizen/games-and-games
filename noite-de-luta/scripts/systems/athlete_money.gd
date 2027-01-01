@@ -123,6 +123,8 @@ static func tickets(w: GameWorld, b: Bout, f: Fighter) -> float:
 
 
 static func on_bout(w: GameWorld, b: Bout, f: Fighter) -> void:
+	if f.id == int(w.athlete.get("id", -1)):
+		preload("res://scripts/systems/athlete_manager.gd").on_bout(w, b, f)
 	var value := tickets(w, b, f)
 	if value > 0.0:
 		w.user_team().add_money(w.week, "Ingressos vendidos à torcida", value)

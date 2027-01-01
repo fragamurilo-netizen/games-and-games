@@ -4,6 +4,7 @@ extends Node
 
 const SCREENS := {
 	"athlete_office": "res://scripts/ui/screens/athlete_office_screen.gd",
+	"athlete_phone": "res://scripts/ui/screens/athlete_phone_screen.gd",
 	"athlete_select": "res://scripts/ui/screens/athlete_select_screen.gd",
 	"athlete": "res://scripts/ui/screens/athlete_screen.gd",
 	"place": "res://scripts/ui/screens/place_screen.gd",
@@ -107,11 +108,11 @@ var _dark_theme: Theme = null
 const ROLE_SCREENS := {
 	"presidente": {"hub": "org_hub"},
 	"atleta": {"hub": "athlete", "rankings": "athlete", "athlete_train": "athlete",
-		"athlete_offers": "athlete", "athlete_history": "athlete", "inbox": "athlete",
+		"athlete_offers": "athlete_phone", "athlete_history": "athlete", "inbox": "athlete_phone",
 		"team": "athlete", "market": "athlete", "gym": "athlete", "fighter": "athlete",
 		"assistant": "athlete", "business": "athlete_office", "gym_logo": "athlete", "hub_world": "athlete",
 		"talentos": "athlete", "scout": "athlete", "org": "athlete", "book": "athlete", "org_event": "athlete",
-		"offer": "athlete", "offer_set": "athlete", "world_editor": "career_editor"},
+		"offer": "athlete_phone", "offer_set": "athlete_phone", "world_editor": "career_editor"},
 }
 
 var main: Node = null # scripts/ui/main.gd

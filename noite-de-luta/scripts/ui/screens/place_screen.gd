@@ -194,7 +194,7 @@ func _numbers() -> void:
 	_hud.sub = GameWorld.week_text(_w.week)
 	_hud.open_n = Day.left(_w, _f)
 	_hud.total = Day.slots(_w, _f)
-	_hud.unread = Words.unread(_w, _f) + Mode.offers(_w, _f).size()
+	_hud.unread = Mode.pending(_w)
 	if _view != null and _view.place.props.has("relogio"):
 		(_view.place.props.relogio as Label3D).text = _hour()
 
@@ -582,7 +582,7 @@ func _desk(id: String) -> void:
 		"fisio":
 			UIManager.push("athlete_train")
 		"propostas":
-			UIManager.push("athlete_offers")
+			UIManager.push("athlete_phone")
 		"escritorio":
 			UIManager.push("athlete_office")
 		_:
@@ -591,7 +591,7 @@ func _desk(id: String) -> void:
 
 func _phone() -> void:
 	if _mode == "anda":
-		UIManager.push("athlete_offers")
+		UIManager.push("athlete_phone")
 
 
 func _ask_leave() -> void:

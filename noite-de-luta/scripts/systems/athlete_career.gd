@@ -1,6 +1,8 @@
 extends RefCounted
 const Money := preload("res://scripts/systems/athlete_money.gd")
 const People := preload("res://scripts/systems/athlete_people.gd")
+const Story := preload("res://scripts/systems/athlete_story.gd")
+const Manager := preload("res://scripts/systems/athlete_manager.gd")
 ## A ficha e as lutas continuam sendo as do mundo. A equipe pessoal reserva a
 ## parte da bolsa usada em camps, sem aluguel, contratações ou mensalidades.
 const RESERVE := 0.15
@@ -9,6 +11,7 @@ const ACTIVITIES := {
 	"midia": ["Imprensa", "Ganhe 1 de popularidade e gaste 4 de condição."],
 	"aula": ["Seminário", "Receba pelo tempo no tatame e gaste 6 de condição."],
 	"fisio": ["Fisioterapia", "Invista 180 do fundo para recuperar até 9 de condição."],
+	"familia": ["Família", "A folga é de quem você ama. A cabeça descansa junto."],
 }
 
 
@@ -45,12 +48,23 @@ static func begin(w: GameWorld, f: Fighter) -> bool:
 	f.known = 1.0
 	Money.begin(w, f)
 	People.ensure(w, f)
+	Story.hello(w, f)
 	Tutorial.start(w, false)
 	Camp.ensure(w, f)
 	if f.bout_id < 0 and not Leagues.signed(f):
 		Matchmaker.first_offer(w, f)
 		Matchmaker.user_offers(w)
 	return true
+
+
+## Com a semana nova já na mesa (Decisions.week): o empresário liga e a vida manda mensagem.
+static func new_week(w: GameWorld) -> void:
+	var f := selected(w)
+	if f == null or f.retired:
+		return
+	People.ensure(w, f)
+	Manager.week(w, f)
+	Story.week(w, f)
 
 
 static func offers(w: GameWorld, f: Fighter) -> Array:
@@ -62,7 +76,7 @@ static func offers(w: GameWorld, f: Fighter) -> Array:
 
 static func pending(w: GameWorld) -> int:
 	var f := selected(w)
-	return Decisions.of_fighter(w,f.id).size() + offers(w,f).size() if f != null else 0
+	return Decisions.of_fighter(w, f.id).size() + offers(w, f).size() + Story.waiting(w) if f != null else 0
 
 
 static func book(w: GameWorld, offer: Dictionary) -> String:
@@ -115,6 +129,11 @@ static func finish_week(w: GameWorld) -> void:
 		"fisio":
 			delta = 9.0
 			money = -180.0
+		"familia":
+			delta = 2.0
+			Morale.bump(w, f, 2.0, "Folga com a família")
+			for p: Dictionary in People.kin(w):
+				People.feel(w, p, 4.5, "Folga em casa")
 	if owes:
 		delta = -3.0
 		Money.debt(w).left = maxf(10.0, float(Money.debt(w).left) - seminar(f))
