@@ -51,6 +51,32 @@ static func _kick(kind: String, zone: String) -> Dictionary:
 	return LOW if zone == "legs" else (HIGH if zone == "head" else BODY_KICK)
 
 
+## Segundos entre a saída do gesto e o alvo, com o atleta inteiro. A mão reta chega antes do arco e
+## a perna leva o tempo de passar o quadril. O palco toca o golpe neste mesmo tempo.
+const TRAVEL := {"jab":.15, "direto":.19, "uppercut":.19, "overhand":.22, "superman":.24, "cotovelada":.18,
+	"joelhada":.26, "maos":.20, "legs":.26, "body":.29, "head":.32, "giro":.37, "salto":.35, "passo":.03}
+
+
+static func flight(command: String) -> float:
+	var kind := family(command)
+	var spec: Dictionary = FightEngine.STRIKES[kind]
+	var time := float(TRAVEL.maos)
+	if kind in FightEngine.SPINNING:
+		time = TRAVEL.giro
+	elif kind == "joelhada_voadora" or kind.contains("salto") and spec.skill != "maos":
+		time = TRAVEL.salto
+	elif spec.skill == "chutes":
+		time = .23 if kind == "chute_curto" else float(TRAVEL[spec.zone])
+	else:
+		for family_name: String in ["jab", "direto", "uppercut", "overhand", "superman", "cotovelada", "joelhada"]:
+			if kind.begins_with(family_name):
+				time = TRAVEL[family_name]
+				break
+	if kind.contains("passo") or kind.contains("troca") or kind in ["gancho_gazela", "joelhada_entrada"]:
+		time += TRAVEL.passo
+	return time * (float(SPECIAL[command].tempo) if SPECIAL.has(command) else 1.0)
+
+
 ## Válido apenas enquanto o motor resolve o golpe, inclusive na gravação
 ## de uma defesa ou de um nocaute. Não acompanha a próxima ação da fila.
 var variant := ""
@@ -333,7 +359,8 @@ func follow(e: FightEngine, i: int, command: String) -> float:
 
 ## O jab de encontro tem de sair depois que o ombro abre e antes
 ## da extensão final. Sem espaço para esticar o braço não há corte.
-func can_stop(e: FightEngine, i: int, kind: String, incoming: String, left: float) -> bool:
+## `travel` é o voo do golpe do rival: com ele, `left` conta até a luva chegar.
+func can_stop(e: FightEngine, i: int, kind: String, incoming: String, left: float, travel := 0.0) -> bool:
 	if i != e.control_side or e.pos != "solto" or kind not in ["jab", "jab_encontro"]:
 		return false
 	if not e.STRIKES.has(incoming) or e.STRIKES[incoming].zone != "head" or not e.Pilot.Footwork.arc(incoming):
@@ -342,7 +369,20 @@ func can_stop(e: FightEngine, i: int, kind: String, incoming: String, left: floa
 		return false
 	if e._support(i) < 0.70 or passed(e, i, kind) or short_of_target(e, i, kind):
 		return false
+	if travel > 0.0:
+		return left >= EARLY * flight(kind) and left <= travel + 0.16
 	return left >= 0.11 and left <= 0.29
+
+
+## Quem aperta com o golpe do outro já no ar ainda pode chegar antes. Vale a mão ou a perna cujo
+## caminho cabe no tempo que falta: a reta contra o arco, qualquer mão contra o chute e o giro.
+const EARLY := 0.86
+
+
+func beats_to_it(e: FightEngine, i: int, command: String, left: float) -> bool:
+	if e.pos != "solto" or e.s[i].st < 0.18 or e.s[i].rock > 0.24 or e._support(i) < 0.55:
+		return false
+	return left >= EARLY * flight(command) and not short_of_target(e, i, command)
 
 
 func answer(e: FightEngine, i: int, roll: float) -> String:

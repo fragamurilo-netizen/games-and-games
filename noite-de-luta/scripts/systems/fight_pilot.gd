@@ -12,6 +12,8 @@ const REPLY_BUFFER := 0.42
 const LINK_BUFFER := 0.32
 const Rival := preload("res://scripts/systems/direct_rival.gd")
 const OPEN_TIME := 0.60
+## Tempo de a dupla chegar à lona depois de uma queda que entrou.
+const FALL := 1.25
 const REPLIES := ["contra", "pivot", "pull", "weave"]
 const BRACES := ["sprawl", "pesar", "enquadrar"]
 const GUARDS := ["guarda", "guarda_baixa"]
@@ -118,6 +120,13 @@ var _striking := Striking.new()
 var _answering := false
 var _opening := ""
 var _until := 0.0
+## O golpe do rival que já saiu e ainda não chegou. Vazio enquanto ele só arma o gesto.
+var _flight := {}
+var _flights := 0
+## Parte final de `_winds` em que o golpe viaja. Zero no que não é golpe em pé.
+var _travel := 0.0
+## Quem levantava foi devolvido à lona neste comando.
+var fell := false
 
 
 func _init(player: int, current_distance: int) -> void:
@@ -539,17 +548,23 @@ func tick(e: FightEngine, dt: float) -> void:
 	if _queued in BRACES and ready_in() <= 0.0:
 		_brace(e, _queued)
 		_queued = ""
-	_winds = maxf(0.0, _winds - dt)
+	# Preso na troca anterior, o rival fica armado. O gesto só parte quando puder chegar.
+	var armed := minf(_winds, _travel) if _flight.is_empty() and _shared > 0.0 else 0.0
+	_winds = maxf(armed, _winds - dt)
+	if _travel > 0.0 and _flight.is_empty() and not _preparing.is_empty() and _shared <= 0.0 and _winds <= _travel:
+		_launch(e, opponent)
 	if not _preparing.is_empty() and _winds <= 0.0 and _shared <= 0.0:
 		var decision := _preparing
 		var command := _wind_variant if not _wind_variant.is_empty() else decision
+		var flown := _flight
 		# Um golpe já armado antes de um erro não vira contragolpe.
 		if not _answering:
 			_counter[opponent] = 0.0
 		_cancel()
 		if _catch <= 0.0 or not _seize(e, decision):
-			_act(e, opponent, command)
-	if _queued.is_empty() or e.finished:
+			_act(e, opponent, command, flown)
+	_foretell(e)
+	if _queued.is_empty() or e.finished or _waits(e, _queued):
 		return
 	if ready_in() > 0.0 and not _link_ready(e):
 		_buffer_time -= dt
@@ -752,6 +767,79 @@ func _cancel() -> void:
 	_wind_variant = ""
 	_answering = false
 	threat = ""
+	_flight = {}
+	_travel = 0.0
+
+
+## A mão saiu. O golpe já tem alvo e sorteio, e quem defende ainda muda o resultado: a guarda, a
+## esquiva, a canela e a distância valem como estiverem quando a luva chegar.
+func _launch(e: FightEngine, i: int) -> void:
+	var command := _wind_variant if not _wind_variant.is_empty() else _preparing
+	var kind := Striking.family(command)
+	var zone := String(e.STRIKES[kind].zone)
+	if command == kind:
+		zone = e._aim_at(i, kind, zone)
+	if not _answering:
+		# Um golpe já armado antes de um erro não vira contragolpe.
+		_counter[i] = 0.0
+	# O embalo da série e do contragolpe é o da saída, não o da chegada.
+	for clock: Array in [_link, _counter]:
+		if clock[i] > 0.0:
+			clock[i] = maxf(float(clock[i]), _winds + 2.0 * STEP)
+	_flights += 1
+	_flight = {"id": _flights, "command": command, "kind": kind, "zone": zone, "roll": e.rng.randf(), "total": maxf(_winds, STEP),
+		"index": mini(4, int(_combo[i]) + 1) if _link[i] > 0.0 else 0, "counter": _counter[i] > 0.0}
+	var data := {"k": kind, "z": zone, "hit": false, "def": "", "ctr": _flight.counter}
+	_striking.variant = command if Striking.SPECIAL.has(command) else ""
+	e._combo_i = int(_flight.index) if _link[i] > 0.0 else -1
+	_flight["b"] = e._sketch(i, data)
+	e._combo_i = -1
+	_striking.variant = ""
+
+
+## Refaz a previsão com a defesa e a distância deste passo. Só o desenho lê isto.
+func _foretell(e: FightEngine) -> void:
+	if _flight.is_empty():
+		return
+	_striking.variant = _flight.command if Striking.SPECIAL.has(_flight.command) else ""
+	(_flight.b as Dictionary).merge(e._foresee(1 - side, _flight.kind, _flight.zone, _flight.index, _flight.counter, _flight.roll), true)
+	_striking.variant = ""
+
+
+## Tomou uma mão no meio do próprio golpe e não caiu dele: recolhe, arma outra vez e solta.
+func _recoil() -> void:
+	_flight = {}
+	_winds = maxf(_winds, _travel + 0.06)
+
+
+## O que a tela precisa para desenhar o golpe que vem. O tempo já desconta a fração do passo fixo.
+func incoming() -> Dictionary:
+	if _flight.is_empty():
+		return {}
+	return {"id": _flight.id, "side": 1 - side, "left": maxf(0.0, _winds - accumulator), "total": _flight.total, "b": _flight.b}
+
+
+## Com o golpe do outro no ar o corpo está ocupado em recebê-lo. Só passa o que se faz antes de ele
+## chegar: defender, pisar, a mão mais rápida, a entrada por baixo e o abraço por dentro do arco.
+## `ahead` desconta o passo que ainda vai correr, para a dica na tela não prometer o que já não dá.
+func _waits(e: FightEngine, command: String, ahead := 0.0) -> bool:
+	if _flight.is_empty() or command in ["esquiva", "checar", "passo", "arrancada", "agarrar"] or command in BRACES:
+		return false
+	var kind := Striking.family(command)
+	if e.STRIKES.has(kind):
+		var left := _winds - ahead
+		return not (_striking.can_stop(e, side, kind, _preparing, left, _travel) or _striking.beats_to_it(e, side, command, left))
+	if command == "queda":
+		return not _under(e)
+	if command == "clinch":
+		return not (Footwork.arc(_flight.kind) and e.dist > 0 and _winds >= 0.12)
+	return true
+
+
+## Trocar de nível enquanto a mão passa por cima é a entrada mais limpa que existe. Precisa de tempo
+## para baixar a cabeça e não existe contra o que sobe ou já vem por baixo.
+func _under(e: FightEngine) -> bool:
+	return not _flight.is_empty() and e.dist > 0 and _winds >= 0.10 and _flight.zone == "head" and not Footwork.rising(_flight.kind)
 
 
 ## O córner já calcula o risco pelos lances vistos e pelo regulamento.
@@ -844,7 +932,7 @@ func _move(e: FightEngine, dt: float) -> void:
 		goal = clampf(goal + _rival.distance_change, 0.0, 2.0)
 	var chase := clampf((goal - distance) * 1.15, -0.88, 0.88)
 	chase *= clampf(0.65 + e._at(ai, "movimentacao") * 0.005, 0.56, 1.17) * e._support(ai)
-	if _cool[ai] > 0.2:
+	if _cool[ai] > 0.2 or not _flight.is_empty():
 		chase *= 0.55
 	var old_chase := _chase_speed
 	_chase_speed = move_toward(old_chase, chase * _step.reserve(e, ai), dt * 5.5 * _step.brakes(e, ai))
@@ -888,7 +976,7 @@ func _move(e: FightEngine, dt: float) -> void:
 		if e.cage and absf(e.space) <= 0.83:
 			e._count_exchange(ai, "escapes")
 	# Movimento transversal no último apoio alonga o caminho da ponta da luva.
-	var locked := ai if e.STRIKES.has(_preparing) and _winds <= _striking.commit_time(_preparing, e.play_rules) else -1
+	var locked := ai if e.STRIKES.has(_preparing) and _winds <= maxf(_travel, _striking.commit_time(_preparing, e.play_rules)) else -1
 	_step.advance_floor(e, dt, across, _step.metres(distance), locked)
 	e.cage = not e.ring and absf(e.space) > 0.83
 	e.angle_edge = clampf(move_toward(e.angle_edge, 0.0, dt * 0.54) + e._edge(side, 1.06 * (crossed - turned)), -1.0, 1.0)
@@ -969,6 +1057,11 @@ func _prepare(e: FightEngine, i: int) -> void:
 				"soco_bolo": threat = I18n.t("Gira o punho por baixo")
 				"chute_travao": threat = I18n.t("Mostra a sola")
 				"chute_brasileiro": threat = I18n.t("Dobra o joelho por fora")
+		if e.play_rules and e.STRIKES.has(_preparing):
+			# O aviso termina quando o gesto parte. Daí em diante a mão viaja e a defesa ainda vale.
+			_travel = Striking.flight(_wind_variant if not _wind_variant.is_empty() else _preparing)
+			_travel *= clampf(1.16 - e._at(i, "velocidade") * 0.0023, 0.88, 1.19) * (1.0 + 0.14 * float(e.s[i].effort))
+			_winds += _travel
 
 
 func _choose(e: FightEngine, i: int) -> String:
@@ -1084,14 +1177,15 @@ func _choose(e: FightEngine, i: int) -> String:
 	return strike
 
 
-func _act(e: FightEngine, i: int, command: String) -> void:
+func _act(e: FightEngine, i: int, command: String, flown := {}) -> void:
 	var a := Striking.family(command)
 	var opponent := 1 - i
 	var old_pos := e.pos
 	var old_top := e.top
 	var old_hold := e.gpos
 	var close_only := e.POOL[2].has(a) and not e.POOL[1].has(a) and not e.POOL[0].has(a)
-	if e.pos == "solto" and e.dist == 0 and (close_only or a in ["queda", "clinch", "gancho", "uppercut"]):
+	# O golpe que já viajava passa no vazio se o alvo abriu distância. O que nem saiu não sai.
+	if e.pos == "solto" and e.dist == 0 and flown.is_empty() and (close_only or a in ["queda", "clinch", "gancho", "uppercut"]):
 		if i == side:
 			_note(I18n.t("Encurte a distância"))
 		else:
@@ -1119,6 +1213,7 @@ func _act(e: FightEngine, i: int, command: String) -> void:
 		_striking.break_series(i)
 	var duration := 1.25
 	var lock := 0.92
+	fell = false
 	var linked: bool = _link[i] > 0.0 or from_angle
 	_link[i] = 0.0
 	if e.pos == "chao":
@@ -1263,6 +1358,10 @@ func _act(e: FightEngine, i: int, command: String) -> void:
 		if Striking.SPECIAL.has(command):
 			duration = Striking.SPECIAL[command].duration
 			lock = Striking.SPECIAL[command].lock
+		if not flown.is_empty():
+			# O relógio da troca já corre desde que o gesto saiu.
+			duration = maxf(duration - float(flown.total), 0.24)
+			lock = maxf(lock - float(flown.total), 0.10)
 		var counter: bool = _counter[i] > 0.0
 		_counter[i] = 0.0
 		_combo[i] = mini(4, int(_combo[i]) + 1) if linked else 0
@@ -1281,11 +1380,16 @@ func _act(e: FightEngine, i: int, command: String) -> void:
 				duration = 0.67
 		else:
 			var zone := String(e.STRIKES[a].zone) if i == side or command != a else ""
+			if not flown.is_empty():
+				zone = flown.zone
+				e._cast = flown
 			if i != side:
 				_rival.observe(guard, e.t)
 			# A reprise recebe o mesmo gesto e o mesmo instante da resposta.
 			var interrupt := i == side and _opening in ["pull","pivot","weave"] and opening(e,command)>0.0
-			var stop := not interrupt and _striking.can_stop(e, i, a, _preparing, _winds)
+			var stop := not interrupt and _striking.can_stop(e, i, a, _preparing, _winds, _travel)
+			# Chegou antes do golpe que já vinha: pega o outro aberto, no meio do gesto.
+			stop = stop or (not interrupt and i == side and not _flight.is_empty())
 			var level_change := chained and _striking.changing_level(e, i, a)
 			var read := i == side and _striking.anticipated(e, i, a)
 			if interrupt:
@@ -1295,6 +1399,7 @@ func _act(e: FightEngine, i: int, command: String) -> void:
 				e._reply_from = "jab"
 			hit = _striking.strike(e, i, int(_combo[i]), counter or interrupt or stop, a, zone, command)
 			e._reply_from = ""
+			e._cast = {}
 			if i != side and guard=="esquiva":
 				_step.observe(e)
 			landed = hit
@@ -1319,7 +1424,7 @@ func _act(e: FightEngine, i: int, command: String) -> void:
 					_cancel()
 					_decide[opponent] = maxf(float(_decide[opponent]), 0.51)
 					e._count_exchange(i, "intercepts")
-					_note(I18n.t("Jab de encontro"))
+					_note(I18n.t("Jab de encontro") if a.begins_with("jab") else I18n.t("Chegou primeiro"))
 				elif hit and opening(e, command) > 0.0:
 					_note(I18n.t("Contra limpo" if _opening in REPLIES else "Finta e golpe"))
 				elif hit and level_change:
@@ -1367,7 +1472,9 @@ func _act(e: FightEngine, i: int, command: String) -> void:
 				distance = maxf(0.0, distance - push)
 				e.cage = not e.ring and absf(e.space) > 0.83
 				e.dist = roundi(distance)
-			_cool[opponent] = maxf(float(_cool[opponent]), 0.25 + 0.33 * e._contact.z)
+			# O tempo de sentir conta do que a pessoa vê. No golpe que viajou, o contato é agora.
+			var daze := 0.25 if flown.is_empty() else maxf(0.10, 0.25 - float(flown.total))
+			_cool[opponent] = maxf(float(_cool[opponent]), daze + 0.33 * e._contact.z)
 			if i == side and not _preparing.is_empty():
 				if float(e.s[opponent].rock) > 0.32 or e._contact.z > 0.82:
 					_cancel()
@@ -1380,7 +1487,11 @@ func _act(e: FightEngine, i: int, command: String) -> void:
 					_note(I18n.t("Joelhada no meio da entrada"))
 				else:
 					_winds = maxf(_winds, 0.42 * e._contact.z)
+			if i == side and not _flight.is_empty():
+				_recoil()
 		else:
+			if i == side and not _flight.is_empty():
+				_recoil()
 			if not leg_action or e.pos != "solto":
 				_counter[opponent] = 1.05 if e._last_defense in ["slip", "roll", "parry"] else 0.76
 			if i == side and _preparing.is_empty():
@@ -1391,6 +1502,9 @@ func _act(e: FightEngine, i: int, command: String) -> void:
 			duration += 0.25 * float(_combo[i])
 	if a in ["queda", "trip", "corpo", "clinch"]:
 		_shots[i] = minf(1.5, float(_shots[i]) + (0.24 if linked else 0.72))
+		if not _flight.is_empty():
+			# A mão passou por cima da entrada, defendida ou não. O mesmo golpe não volta do nada.
+			_cancel()
 	var fatigue := 0.38 * float(e.s[i].effort) + 0.36 * float(e.s[i].rock) + 0.25 * float(e.s[i].winded)
 	duration *= clampf(1.15 - e._at(i, "velocidade") * 0.0024 + fatigue, 0.88, 2.1)
 	if i == side and a == "finta" and float(e.s[opponent].opening) > 0.0:
@@ -1416,6 +1530,9 @@ func _act(e: FightEngine, i: int, command: String) -> void:
 			# também deixa uma brecha durante a troca de apoio.
 			_counter[opponent] = maxf(lock, duration - .10)
 		_striking.connect_strike(e, i, a, landed, duration, _striking.target[i])
+	if e.play_rules and e.pos == "chao" and (old_pos != "chao" or fell):
+		# A dupla ainda está caindo. Ninguém trabalha no chão antes de chegar a ele.
+		lock = maxf(lock, FALL)
 	_cool[i] = duration
 	_shared = lock
 	if old_pos != e.pos or old_top != e.top or old_hold != e.gpos or e._submission != null:
