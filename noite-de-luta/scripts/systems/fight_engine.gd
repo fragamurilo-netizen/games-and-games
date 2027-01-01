@@ -751,6 +751,9 @@ const GRUDGE_OPEN := [
 ## O piloto só existe durante o controle, sem custo de entrada nas lutas da semana.
 const Pilot := preload("res://scripts/systems/fight_pilot.gd")
 const Level := preload("res://scripts/systems/fight_level.gd")
+const Boxe := preload("res://scripts/systems/boxing_rules.gd")
+## As regras do ringue na luta jogada (`rules.boxing`). Nulo no MMA e em toda luta simulada.
+var boxe: Boxe
 var _pilot: Pilot
 var _paused_pilot: Pilot
 
@@ -1004,6 +1007,7 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	_pilot = null
 	_paused_pilot = null
 	_submission = null
+	boxe = null
 	round_no = 0
 	t = 0.0
 	finished = false
@@ -1160,6 +1164,9 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	ref_stop = rng.randf_range(0.75, 1.3)
 	for i in adjustments.size():
 		adjustments[i].style(_trait[i], _edge(i, _span_edge), _skill(i, "jab"), _at(i, "clinch"), _at(i, "movimentacao"))
+	if bool(rules.get("boxing", false)):
+		boxe = Boxe.new()
+		boxe.setup(self, rules)
 
 
 func ref_label() -> String:
@@ -1284,6 +1291,8 @@ func begin_round() -> Array:
 		st["trend"] = [FightDamage.index_of(st["bleed"])]
 	_reread()
 	_sk = [{}, {}]
+	if boxe != null:
+		boxe.open()
 	_log(-1, "info", "Começa o %dº round." % round_no)
 	if round_no == 1 and grudge >= 0.38 and narrate:
 		var line := String(GRUDGE_OPEN[absi(hash([f[0].id, f[1].id, "luvas"])) % GRUDGE_OPEN.size()])
@@ -1317,12 +1326,17 @@ func _advance_round() -> bool:
 		t += dt
 		if _pilot != null and round_s - t < 0.00000001:
 			t = round_s
+		if boxe != null and boxe.counting():
+			# O gongo não salva: a contagem vai até o fim antes de o round fechar.
+			t = minf(t, round_s - Pilot.STEP * 0.5)
 		# Pico por bloco de meio minuto. A queda entre golpes já está em bleed.
 		var block := mini(9, floori(t / 30.0))
 		for st: Dictionary in s:
 			if st["trend"].size() <= block:
 				st["trend"].append(FightDamage.index_of(st["bleed"]))
 		_drain(dt)
+		if boxe != null:
+			boxe.tick(self, dt)
 		for i in 2:
 			_level_threat[i] = maxf(0.0, float(_level_threat[i]) - dt * 0.032)
 		if pos != "solto":
@@ -1369,16 +1383,19 @@ func _advance_round() -> bool:
 			_lane_speed = 0.0
 		# No controle o passo é menor que uma troca. Chamar o médico a cada
 		# quadro multiplicaria o risco de interrupção pelo FPS do aparelho.
-		if not finished and (_pilot == null or floori(previous / 4.0) != floori(t / 4.0)):
+		if not finished and boxe == null and (_pilot == null or floori(previous / 4.0) != floori(t / 4.0)):
 			_doctor_in_round()
 	if not (t < round_s and not finished):
 		if not finished:
 			t = round_s
-			_score_round()
-			_read_round()
+			if boxe == null:
+				_score_round()
+				_read_round()
+			else:
+				boxe.close(self)
 			if narrate:
 				# Os números do round vão junto para os gráficos do intervalo (UfcTv.round_stats).
-				_beat("fim_round", -1, {"n": round_no, "rs": (round_stats.back() as Array).duplicate(true) if not round_stats.is_empty() else []})
+				_beat("fim_round", -1, {"n": round_no, "rs": ([boxe.summary(0), boxe.summary(1)] if boxe != null else (round_stats.back() as Array).duplicate(true)) if not round_stats.is_empty() else []})
 			_log(-1, "round", "Fim do %dº round." % round_no)
 		round_damage.append(damage_snapshot())
 		_submission = null
@@ -1784,6 +1801,8 @@ func _cal(sim: float, played: float) -> float:
 
 
 func _tank() -> Vector3:
+	if boxe != null:
+		return Boxe.TANK
 	return TANK_PLAYED if _pilot != null else _tank_sim
 
 
@@ -3452,6 +3471,9 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 			if withdrew:
 				data.merge({"step_back": true, "move": movement, "mover": mover, "angle": angle_edge})
 			_beat("golpe", att, data)
+		if boxe != null:
+			boxe.tally(self, att, kind, zone, false, defense, counter)
+			return false
 		# A fita mostra o golpe antes da lesão que pode encerrar a luta.
 		if touched:
 			if skill == "maos":
@@ -3515,6 +3537,9 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	_record_quality(att, quality)
 	rs[att]["dmg"] += dmg
 	s[att]["total"]["dmg"] += dmg
+	if boxe != null:
+		boxe.land(self, att, kind, zone, dmg, quality, counter)
+		return true
 	if kind == "palmada":
 		# A mão aberta empurra: quem levou perde um passo de octógono (o sumotori leva até a grade).
 		space = clampf(space + (1.0 if att == 0 else -1.0) * 0.05 * (1.0 + _tr(att, "cage")), -1.0, 1.0)
@@ -4290,7 +4315,7 @@ func _press_tie(i: int, step: float) -> void:
 
 func _enter_clinch(i: int) -> void:
 	_body_contact(i, 1.55 if pos == "solto" else 0.86)
-	if pos == "solto":
+	if pos == "solto" and boxe == null:
 		incidents.on_clash(self, i)
 	pos = "clinch"
 	dist = 2
