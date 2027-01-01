@@ -619,7 +619,7 @@ void fragment() {
 	// Preservar o plano largo da musculatura quando os sulcos menores
 	// desaparecem na filtragem da câmera de luta.
 	float wide = smoothstep(.022,.078,px) * (1. - smoothstep(.16,.35,px));
-	float carve = mix(.34, 2.10 + .48*wide, amount) * (1. - .74 * padding);
+	float carve = mix(.36, 2.42 + .62*wide, amount) * (1. - .74 * padding);
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 	// O espalhamento subcutâneo suaviza o relevo largo em Forward+.
 	// Devolver o volume no músculo sem realçar as frequências dos poros.
@@ -635,6 +635,8 @@ void fragment() {
 		* spot(vec2(abs(tp.z)-1.09,tp.y-4.25+.08*abs(tp.z)),vec2(.743,.646));
 	float flatten = min(1.,1.56*scapula) * (.54 + .46 * smoothstep(.04,.59,scapular_reach));
 	bump *= 1. - .83*flatten;
+	// Teto na inclinação: o sulco fundo continua sombra, sem virar fio de luz na beira do ombro.
+	bump *= inversesqrt(1. + dot(bump,bump) * .62);
 	float core = torso * spot(vec2(tp.z,tp.y - 2.59), vec2(1.32,1.03));
 	float pec = torso * spot(vec2(abs(tp.z) - .88,tp.y - 3.84),vec2(.751,.601));
 	float shoulder_blade = (1. - COLOR.r) * (1. - smoothstep(-.47,.03,tp.x))
@@ -767,7 +769,7 @@ void fragment() {
 	// Pescoço e clavícula já recebem a sombra do queixo: o sulco da escultura somava com ela, mais ainda nas mulheres.
 	ao = mix(ao, 1., (.30 + .28 * lash_k) * smoothstep(4.85, 5.45, tp.y) * (1. - face));
 	// O sulco entre os músculos fecha mais em quem é definido: é ele que desenha o corpo visto de longe.
-	float groove = (1. - pow(ao, 1. + 1.10 * amount * body_mask)) * mix(1., mix(.45, 1., amount) * (1. - .55 * padding), body_mask);
+	float groove = (1. - pow(ao, 1. + 1.55 * amount * body_mask)) * mix(1., mix(.45, 1., amount) * (1. - .55 * padding), body_mask);
 	groove = max(groove, .62 * smoothstep(.03, .42, tucked) * mix(.35, 1., amount));
 	// Na borda de uma inserção, o horizonte da pele fecha primeiro
 	// embaixo. Separar o plano que avança da cavidade, sem desenhar
@@ -1385,7 +1387,8 @@ void fragment() {
 	float coated = body_mask*(1.-worn)*(1.-groove);
 	rough += coated*(.092*(1.-natural_oil)-.038*high_plane*(.39+.61*pump));
 	rough += body_mask * sheen * (.072-.072*sebum);
-	covered_sky = max(covered_sky, .48*groove*body_mask);
+	// O fundo do sulco não enxerga a treliça: sem isto a prega do ombro virava um fio branco.
+	covered_sky = max(covered_sky, max(.48*groove, .88*smoothstep(.0,.030,-height))*body_mask);
 	float liquid = max(bead, max(blood * wet_blood, .52 * lid_ridge * damp_k));
 	rough = mix(rough, .25, liquid);
 	moisture = max(sheen,liquid) * (1. - max(hair,beard)*.85);
@@ -1465,7 +1468,8 @@ void fragment() {
 		float stands = 1.-smoothstep(.032,.254,abs(rv.y-.23));
 		shine += (.009+.051*oil_map+.091*moisture) * stands * fresnel*fresnel
 			* (.47+.53*panel) * gore * coated;
-		shine *= visibility * (1.-covered_sky);
+		// Pele seca é fosca: só a parte molhada devolve o desenho das lâmpadas.
+		shine *= visibility * (1.-covered_sky) * mix(.22,.78,smoothstep(.12,.75,moisture));
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 		// No GL a emissão entra em sRGB. Aproximar a curva inversa no
 		// intervalo escuro e conter o painel para preservar a exposição.
@@ -1484,7 +1488,7 @@ void light() {
 	// Com o vermelho avançando demais a sombra virava uma faixa laranja de cera: a diferença entre os canais é pequena.
 	// Aproxima o painel largo da arena. A curva quadrática só no
 	// terminador evita a linha dura que atravessava o nariz e os bíceps.
-	vec3 wrap = vec3(.229,.223,.213) * gore + vec3(.131,.067,.042) * scatter + vec3(.042);
+	vec3 wrap = vec3(.205,.196,.186) * gore + vec3(.131,.067,.042) * scatter + vec3(.042);
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 	// No PC a difusão no interior da pele já tem uma passagem própria.
 	wrap *= .78;
@@ -1498,13 +1502,13 @@ void light() {
 	float face_light = clamp(dot(NORMAL, VIEW),0.,1.);
 	float retro = max(0.,dot(LIGHT, VIEW) - face_light * ndl);
 	float diffuse = .823 + .114 * retro * ROUGHNESS * (1. - moisture);
-	DIFFUSE_LIGHT += (soft * diffuse + through * vec3(.41,.112,.062)) * ATTENUATION * LIGHT_COLOR / PI;
+	DIFFUSE_LIGHT += (soft * diffuse + through * vec3(.20,.060,.036)) * ATTENUATION * LIGHT_COLOR / PI;
 	if (LIGHT_IS_DIRECTIONAL) {
 		// A lona clara devolve a luz dos refletores para cima: ela enche por baixo o queixo, o braço e a
 		// coxa com o cinza da própria lona, e a sombra da pele deixa de ser só o vermelho que sobra.
 		float down = clamp(.5 - .5 * dot(NORMAL, normalize((VIEW_MATRIX * vec4(0., 1., 0., 0.)).xyz)), 0., 1.);
 		DIFFUSE_LIGHT += LIGHT_COLOR / PI * vec3(.76, .83, .94) * (.16 + .84 * down * down)
-			* .119 * (1.-.63*covered_sky) * visibility;
+			* .098 * (1.-.63*covered_sky) * visibility;
 		// O ginásio inteiro também se reflete na pele. É um véu fraco e sem cor: sem ele a sombra ficava
 		// só com o vermelho e o amarelo de dentro da pele, laranja como a de um boneco.
 		float graze = pow(1. - max(dot(NORMAL, VIEW), 0.), 4.);
@@ -1537,7 +1541,7 @@ void light() {
 		// A oclusão entre os atletas também modula esse reflexo.
 		float edge = pow(1. - min(nv,1.), 2.28);
 		float away = 1. - smoothstep(-.58,.34,dot(VIEW,LIGHT));
-		float rim = edge * away * (.118 + .084 * oil_map + .119 * moisture) * gore;
+		float rim = edge * away * (.062 + .046 * oil_map + .088 * moisture) * gore;
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 		rim *= 1.32;
 #endif

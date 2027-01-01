@@ -15,6 +15,9 @@ const PRESS := 0.035
 const TRUNK_ROOM := 1.1
 ## Velocidade máxima da correção no corpo a corpo, em U por segundo.
 const EASE := 22.0
+## Aceleração máxima do tronco que se afasta do outro, em U/s².
+const HEAVE := 120.0
+const HEAVE_DEEP := 1400.0
 const ANKLE := 0.95
 ## Quanto a canela pode passar para a frente da linha da coxa (seno do ângulo): o joelho quase não estica além de reto.
 const KNEE_OVER := 0.06
@@ -343,7 +346,8 @@ static func solve(figs: Array, amount: float, trunk: bool, dt: float, tick: int,
 			_surface(pair[i], pair[1 - i])
 		elif works and float(pair[i].f.get("wrap_hip", 0.0)) > 0.0:
 			_grip(pair[i], pair[1 - i])
-		if works:
+		# Na queda e no chão quem manda é o encosto dos dois corpos: o membro freado ficava dentro do peito do outro.
+		if works and (not trunk or bool(pair[i].f.get("tie_feet", false))):
 			_flow(pair[i], trunk, dt, tick)
 		if pair[i].moved:
 			_apply(pair[i])
@@ -525,7 +529,7 @@ static func play(figs: Array, takes: Array) -> int:
 		s.shift = take[0]
 		for n in s.at.size():
 			s.at[n] = s.was[n] + (s.shift if n in ROOTS else take[n + 1])
-		_straight(s)
+		_straight(s, true)
 		_apply(s)
 		moved += 1
 	return moved
@@ -569,16 +573,29 @@ static func _ease(s: Fighter3, amount: float, trunk: bool, dt: float, tick: int)
 	for n in s.at.size():
 		by.append((s.at[n] - s.was[n]) * amount)
 	var left := 0.0
+	var pace := Vector3.ZERO
 	if not last.is_empty():
 		var most := EASE * s.u * dt
 		var had: PackedVector3Array = last.by
 		s.shift = (last.shift as Vector3) + (s.shift - (last.shift as Vector3)).limit_length(most)
+		if trunk and dt > 0.0 and bool(s.f.get("tie_feet", false)):
+			# Agarrados em pé. O tronco tem massa: a separação ganha e perde velocidade aos poucos, e a mão e o joelho vão junto com ele.
+			var before: Vector3 = last.get("pace", Vector3.ZERO)
+			var asked: Vector3 = s.shift
+			pace = (asked - (last.shift as Vector3)) / dt
+			# Encosto de leve entra macio. Corpo que já afundou no outro sai depressa.
+			var lag := asked.distance_to((last.shift as Vector3) + before * dt) / s.u
+			pace = before + (pace - before).limit_length(lerpf(HEAVE, HEAVE_DEEP, smoothstep(0.07, 0.22, lag)) * s.u * dt)
+			s.shift = ((last.shift as Vector3) + pace * dt).limit_length(TRUNK_ROOM * s.u)
+			for n in by.size():
+				if n < 8 or n in [10, 11]:
+					by[n] += s.shift - asked
 		left = s.shift.length()
 		for n in by.size():
 			by[n] = had[n] + (by[n] - had[n]).limit_length(most)
 			left = maxf(left, by[n].length())
 	if amount <= 0.0 and left <= 0.0 and bool(s.f.get("locked", false)):
-		s.f.parting = {"tick": tick, "by": by, "shift": s.shift}
+		s.f.parting = {"tick": tick, "by": by, "shift": s.shift, "pace": pace}
 		s.moved = false
 		return
 	for n in by.size():
@@ -591,7 +608,7 @@ static func _ease(s: Fighter3, amount: float, trunk: bool, dt: float, tick: int)
 	_straight(s)
 	s.moved = true
 	if trunk or left > 0.002 * s.u:
-		s.f.parting = {"tick": tick, "by": by, "shift": s.shift}
+		s.f.parting = {"tick": tick, "by": by, "shift": s.shift, "pace": pace}
 	else:
 		s.f.erase("parting")
 
@@ -838,7 +855,7 @@ static func _bones(s: Fighter3) -> void:
 	_straight(s)
 
 
-static func _straight(s: Fighter3) -> void:
+static func _straight(s: Fighter3, taped := false) -> void:
 	# O eixo dos quadris diz para que lado o joelho dobra.
 	var side := (s.to_world.basis * (s.body._world[Body3D.B_PELVIS] as Transform3D).basis).z.normalized()
 	for part in 4:
@@ -875,7 +892,8 @@ static func _straight(s: Fighter3) -> void:
 				flat = flat.normalized() * sqrt(1.0 - least * least)
 				way = Vector3(flat.x, least, flat.y)
 			s.at[a + 1] = s.at[a] + way * s.lengths[a]
-	if Biomech.on and not bool(s.f.get("locked", false)):
+	# A fita já traz o cotovelo que foi ao ar: conferido de novo, ele saía do lugar na reprise.
+	if not taped and Biomech.on and not bool(s.f.get("locked", false)):
 		_arms(s)
 
 

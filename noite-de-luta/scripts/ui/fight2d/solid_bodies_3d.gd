@@ -232,8 +232,8 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 		a = _whole(a, raw[0], units[0], size[0])
 		b = _whole(b, raw[1], units[1], size[1])
 	# Ceder uma parte de cada vez: o encaixe assenta em vez de tremer.
-	var soft := 1.0 - exp(-dt * 32.0)
-	var firm := 1.0 - exp(-dt * 40.0)
+	var soft := 1.0 - exp(-dt * 42.0)
+	var firm := 1.0 - exp(-dt * 52.0)
 	var ends: Array[PackedVector3Array] = [a, b]
 	if grab >= 0:
 		# Peito colado nas costas: o braço que ficou no meio não descola um tronco do outro.

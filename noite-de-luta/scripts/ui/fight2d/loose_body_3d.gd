@@ -257,7 +257,7 @@ func _tick_out(goal: PackedVector3Array) -> void:
 		v[a] -= pull * (_give[a] / total)
 	# O pescoço só segura um resto: a cabeça atrasa, chicoteia e bate.
 	var stem := points[HEAD] - points[NECK]
-	var nape := (chest.y * stem.length() - stem) * (30.0 * STEP if _kind != 3 else 260.0 * STEP * float(_down < 0.0)) - (v[HEAD] - v[NECK]) * 2.4 * STEP
+	var nape := (chest.y * stem.length() - stem) * (30.0 * STEP * (1.0 - _lax()) if _kind != 3 else 260.0 * STEP * float(_down < 0.0)) - (v[HEAD] - v[NECK]) * 2.4 * STEP
 	v[HEAD] += nape * 0.7
 	v[NECK] -= nape * 0.3
 	if _kind != 3 and age > 0.1:
@@ -308,6 +308,16 @@ func _tick_out(goal: PackedVector3Array) -> void:
 			var slip := (flank * (30.0 if _support_at < 0.0 else 5.0) + Vector3.DOWN * 34.0) * high * _u * STEP
 			_energy += maxf(0.0, slip.dot(v[k] + slip)) / _give[k]
 			v[k] += slip
+	if _down >= 0.0 and absf(chest.y.y) < 0.5:
+		# Ninguém apagado se equilibra em cima de um ombro só: o tronco acaba de rolar para o lado em que já pende.
+		var edge := smoothstep(0.30, 0.55, absf(chest.z.y)) * smoothstep(0.05, 0.2, age - _down) * (1.0 - smoothstep(0.7, 1.0, age - _down))
+		if edge > 0.0:
+			var top := SH if points[SH].y > points[SH + 1].y else SH + 1
+			var over := (points[top] - points[2 * SH + 1 - top]).slide(chest.y).slide(Vector3.UP)
+			var way := over.normalized() if over.length() > 0.05 * _u else (chest.x * (1.0 if _roll_to >= 0.0 else -1.0)).slide(Vector3.UP).normalized()
+			var roll := way * (16.0 * edge * _u * STEP)
+			_energy += maxf(0.0, roll.dot(v[top] + roll)) / _give[top]
+			v[top] += roll
 	if _down >= 0.0:
 		# Carne na lona não desliza nem rola para sempre: passado o baque, o que resta do movimento morre em décimos.
 		var calm := exp(-7.0 * smoothstep(0.35, 1.1, age - _down) * STEP)
@@ -425,7 +435,7 @@ func _spend() -> void:
 		for k in COUNT:
 			var go := points[k] - _was[k]
 			_was[k] = points[k] - go * keep
-			if go.y < 0.0 and points[k].y > (RADIUS[k] + 0.25) * _u:
+			if go.y < 0.0 and points[k].y > (RADIUS[k] + (0.04 if k == HEAD else 0.25)) * _u:
 				# O que ainda está no ar continua caindo: sem isto a perna parava pendurada enquanto o tronco assentava.
 				_was[k].y = points[k].y - go.y
 		moving *= keep * keep
@@ -665,18 +675,25 @@ func _trunk() -> void:
 	points[HP + 1] = base - pelvis.z * _hips
 
 
+## Quanto o pescoço do apagado já soltou depois de o tronco encostar na lona.
+func _lax() -> float:
+	return smoothstep(0.03, 0.35, age - _down) if _down >= 0.0 and _kind in [0, 1, 2] else 0.0
+
+
 func _limits() -> void:
 	var up := points[NECK] - points[HIP]
 	var chest := _basis(up, points[SH] - points[SH + 1])
 	var pelvis := _basis(up, points[HP] - points[HP + 1])
 	# Pescoço: dobra para a frente e para trás, menos para os lados.
 	var stem := chest.transposed() * (points[HEAD] - points[NECK])
-	var tilt := Vector2(stem.x / 0.82, stem.z / 0.60)
+	# Já na lona de lado, o pescoço mole deixa a cabeça pousar em vez de ficar suspensa sobre o ombro.
+	var bend := Vector2(0.82, lerpf(0.60, 0.86, _lax()))
+	var tilt := Vector2(stem.x / bend.x, stem.z / bend.y)
 	var size := stem.length()
 	var most := size * 0.92
 	if tilt.length() > most or stem.y < size * 0.35:
 		tilt = tilt.limit_length(most)
-		var bent := Vector3(tilt.x * 0.82, 0, tilt.y * 0.60)
+		var bent := Vector3(tilt.x * bend.x, 0, tilt.y * bend.y)
 		bent.y = sqrt(maxf(size * size * 0.16, size * size - bent.length_squared()))
 		points[HEAD] = points[NECK] + chest * (bent.normalized() * size)
 	for s in 2:

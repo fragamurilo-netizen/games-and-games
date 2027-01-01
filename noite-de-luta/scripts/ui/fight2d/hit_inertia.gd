@@ -137,6 +137,11 @@ func strike(rigs: Array, cue: Dictionary) -> void:
 		power *= .73
 	if blocked:
 		power *= 0.14 if cue.defense == "parry" else 0.32
+	# Quem bate sente o mesmo tranco de antes: o ganho abaixo é só de quem recebe.
+	var felt := power * (1.0 + 0.25 * r.winded) / clampf(r.inertia, 0.84, 1.22)
+	if not blocked and not glance and String(cue.zone) == "head":
+		# Golpe limpo e forte no rosto se lê de longe: a cabeça leva mais do tranco que no toque.
+		power *= lerpf(1.0, 1.20, smoothstep(.45, 1.0, power))
 	power *= (1.0 + 0.25 * r.winded) / clampf(r.inertia, 0.84, 1.22)
 	var kick := k.begins_with("chute")
 	var round_path := k.begins_with("gancho") or k.begins_with("cruzado") or k.begins_with("cotovelada") or k.begins_with("backfist") or (kick and not FightStage2D._straight_kick(k))
@@ -221,7 +226,7 @@ func strike(rigs: Array, cue: Dictionary) -> void:
 		_late.append([.030*propagation, 1-a, Vector3.ZERO, Vector3.ZERO, 0.0, give*weight*brace*SLUMP*2.55])
 	# Quem bate também sente a parada: o ombro segura o tranco.
 	var recoil := clampf(.55 + 3.*float(cue.get("recoil",.15)),.55,2.)
-	_tv[a] += Vector3(from * foe.dir * 0.05, 0.0, 0.03) * power * TRUNK * recoil
+	_tv[a] += Vector3(from * foe.dir * 0.05, 0.0, 0.03) * felt * TRUNK * recoil
 	if free and blocked:
 		var rebound := Vector3(-from*foe.dir*.18,from*.062,-.116)*TRUNK*recoil*power
 		_late.append([.036*propagation,a,Vector3.ZERO,rebound,0.0])

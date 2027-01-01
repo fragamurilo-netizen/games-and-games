@@ -59,12 +59,12 @@ void fragment() {
 	// de corte em U muda com a dupla, a abertura com a distância focal.
 	float reach = max(focus_room,mix(2.55,1.62,tele));
 	float separation = z - focus - reach;
-	float blur = smoothstep(.22,mix(13.5,8.,tele),separation)
+	float blur = smoothstep(.22,mix(17.,10.5,tele),separation)
 		* (1. - clamp(focus/z,.0,1.));
 	vec3 center = textureLod(stage,SCREEN_UV,0.).rgb;
 	vec3 scene = center;
 	if (blur > .025) {
-		vec2 circle = (blur * aperture * mix(.009,.017,tele)) * vec2(VIEWPORT_SIZE.y/VIEWPORT_SIZE.x,1.);
+		vec2 circle = (blur * aperture * mix(.0055,.0135,tele)) * vec2(VIEWPORT_SIZE.y/VIEWPORT_SIZE.x,1.);
 		// Amostragem do diafragma com o plano em foco protegido pelo
 		// próprio mapa de profundidade. Conservar as luzes pequenas da torcida.
 		vec2 axis = vec2(.951057,.309017);
@@ -91,11 +91,11 @@ void fragment() {
 		// treliça. Em vez de apagar o fundo, reduzir a variação local
 		// entre camisetas claras e áreas escuras sem tocar na dupla.
 		float air = smoothstep(.028,.72,blur) * aperture * (1. - lamps);
-		vec3 mist = vec3(.031,.048,.063);
+		vec3 mist = vec3(.0065,.0070,.0080);
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
-		mist *= vec3(.12,.14,.16);
+		mist *= .14;
 #endif
-		scene = mix(scene,scene * vec3(.41,.48,.55) + mist, air);
+		scene = mix(scene,scene * vec3(.70,.69,.69) + mist, air);
 	} else {
 		float r = max(.077, 3.3 * z / (film*VIEWPORT_SIZE.y));
 		vec2 uv_r = .5 * film * r / z * vec2(VIEWPORT_SIZE.y/VIEWPORT_SIZE.x,1.);

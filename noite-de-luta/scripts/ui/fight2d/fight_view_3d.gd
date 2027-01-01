@@ -55,17 +55,17 @@ var _fill: Array[DirectionalLight3D] = []
 ## Luz da luta: a treliça acende a jaula de cima e o prédio fica no escuro, como na transmissão. O
 ## refletor principal desenha o músculo pela sombra. A luz fria recorta os ombros e as laterais
 ## preenchem as sombras no rosto sem apagar o relevo do corpo.
-const FILL := 0.182
-const KEY := 1.47
-const RIM := 1.14
-const AMBIENT := 0.170
+const FILL := 0.158
+const KEY := 1.54
+const RIM := 0.74
+const AMBIENT := 0.176
 ## Refletores laterais da treliça, durante a luta e na entrada, quando só a jaula fica acesa.
 const LAMPS := 0.62
 const LAMPS_WALK := 1.2
 ## Quanto da luz geral chega às arquibancadas e aos camarotes durante a luta.
-const HOUSE := 0.43
+const HOUSE := 0.37
 ## Com a luta rolando a arquibancada fica no escuro e só a jaula aparece acesa, como na transmissão.
-const HOUSE_SPILL := 0.58
+const HOUSE_SPILL := 0.55
 var _dimmed := -1
 ## Imagem avançada do PC (Forward+): ganhos de luz e refletores com sombra. No GL os ganhos valem 1.
 var _adv := ArenaRender.advanced()
@@ -492,8 +492,8 @@ func _light_rig(rng: RandomNumberGenerator) -> void:
 			var lens_color := Color("#BEDBFF") if k % 4 else Color("#FFE4BD")
 			panels.append([position_lamp, Color("#101420"), face])
 			for j: float in [-1., 1.]:
-				bulbs.append([position_lamp + side*j*.33 - axis*.72, lens_color * .87, face])
-			lenses.append([position_lamp - axis*.89, lens_color * .72, face])
+				bulbs.append([position_lamp + side*j*.33 - axis*.72, lens_color * .46, face])
+			lenses.append([position_lamp - axis*.89, lens_color * .36, face])
 	_cluster(_venue,shell,glow,panels)
 	_cluster(_venue,lamp,glow,bulbs)
 	if not AppSettings.cinema or _quality.level < FightQuality.HIGH:
@@ -601,8 +601,8 @@ func _build_world() -> void:
 	_oct = _bowl.apothem / cos(PI / 8.0)
 	var env := ArenaLight.environment(_quality.level, _house.light, brain._mat_face)
 	env.ambient_light_energy = AMBIENT * _g_amb
-	env.adjustment_contrast = 1.05
-	env.adjustment_saturation = 1.053
+	env.adjustment_contrast = 1.07
+	env.adjustment_saturation = 1.06
 	if AppSettings.cinema and _quality.level >= FightQuality.BALANCED:
 		# A névoa se concentra na arquibancada. Na distância da lona e
 		# dos lutadores não altera as cores dos uniformes.
@@ -613,7 +613,7 @@ func _build_world() -> void:
 		env.fog_depth_curve = 1.64
 		env.fog_density = 0.30
 		env.fog_sky_affect = 0.12
-		env.fog_light_color = Color("#142A47").lerp(_house.seats.darkened(0.7), 0.22)
+		env.fog_light_color = Color("#0B0E14").lerp(_house.seats.darkened(0.7), 0.22)
 	ArenaRender.environment(env, _quality.level, AppSettings.cinema)
 	var we := WorldEnvironment.new()
 	we.environment = env
@@ -626,7 +626,7 @@ func _build_world() -> void:
 	rim.rotation_degrees = Vector3(-28, -157, 0)
 	rim.light_specular = 1.28 if _adv else 1.18
 	rim.light_energy = RIM * _g_rim
-	rim.light_color = Color("#C6DEFF")
+	rim.light_color = Color("#EDF2FF")
 	rim.light_cull_mask = 2
 	rim.shadow_enabled = false
 	_rim = rim
@@ -638,7 +638,7 @@ func _build_world() -> void:
 		var fill := DirectionalLight3D.new()
 		fill.rotation_degrees = Vector3(-23, yaw, 0)
 		fill.light_energy = FILL * _g_fill
-		fill.light_color = Color("#FFF4EB") if yaw < 0.0 else Color("#DAE9FF")
+		fill.light_color = Color("#FFF7F0") if yaw < 0.0 else Color("#EFF4FF")
 		fill.light_specular = 0.30 * (ArenaRender.FILL_SHINE if _adv else 1.0)
 		fill.light_cull_mask = 2
 		fill.shadow_enabled = false

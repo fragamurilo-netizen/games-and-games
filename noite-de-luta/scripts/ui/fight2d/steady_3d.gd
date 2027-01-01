@@ -81,9 +81,9 @@ const BALANCE_HIT := 0.26
 const CHEST_S := 0.045
 ## Ao girar, a cintura começa antes do tórax. O punho e o cotovelo
 ## terminam a volta em tempos próprios, medidos em segundos.
-const HIP_S := 0.024
-const GUARD_S := 0.022
-const ELBOW_S := 0.024
+const HIP_S := 0.033
+const GUARD_S := 0.046
+const ELBOW_S := 0.040
 const LOAD_S := 0.095
 ## Altura em que o joelho e o cotovelo descansam na lona, em cabeças.
 const REST := 0.27

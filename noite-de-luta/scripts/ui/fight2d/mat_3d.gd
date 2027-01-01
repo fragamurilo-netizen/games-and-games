@@ -1459,7 +1459,7 @@ func _hold_hooks(weight: float) -> void:
 			var ankle := top[AN + s]
 			var near := Geometry3D.get_closest_points_between_segments(knee, ankle, bot[target], bot[target + 2])
 			var gap := near[0].distance_to(near[1])
-			var load := minf(0.0, gap - 0.48 * u) if s == high else maxf(0.0, gap - 0.50 * u)
+			var load := minf(0.0, gap - 0.48 * u) + maxf(0.0, gap - 0.70 * u) if s == high else maxf(0.0, gap - 0.50 * u)
 			if absf(load) < 0.001 * u or gap > 1.05 * u:
 				break
 			var push := near[0].direction_to(near[1]) * load * weight

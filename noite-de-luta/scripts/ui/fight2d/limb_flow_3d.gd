@@ -38,13 +38,13 @@ static func step(memo: Dictionary, at: PackedVector3Array, lengths: PackedFloat3
 	var raw := at.duplicate()
 	var changed := 0
 	if not fresh:
-		var trade := 0.0 if motion == null else clampf(maxf(motion.exchange, maxf(motion.block, maxf(motion.contact, motion.travel))), 0.0, 1.0)
+		var trade := 0.0 if motion == null else clampf(maxf(motion.exchange, maxf(motion.block, maxf(motion.recoil, maxf(motion.contact, motion.travel)))), 0.0, 1.0)
 		for part in (4 if legs else 2):
 			var arm := part < 2
 			var b := part * 3 if arm else 6 + (part - 2) * 4
 			if motion != null and motion.strike_side != "":
 				var mine := (motion.strike_side == "n") == (dir > 0.0)
-				if part % 2 == (0 if mine else 1) and arm == (motion.part in ["a", "e"]) and maxf(motion.windup, maxf(motion.travel, motion.contact)) > 0.02:
+				if part % 2 == (0 if mine else 1) and arm == (motion.part in ["a", "e"]) and maxf(maxf(motion.windup, motion.recoil), maxf(motion.travel, motion.contact)) > 0.02:
 					continue
 			var most := (lerpf(HAND, HAND_TRADE, trade) if arm else LEG) * u
 			# A mão é medida a partir do ombro; o pé, a partir da lona.

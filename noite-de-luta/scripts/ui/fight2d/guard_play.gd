@@ -7,7 +7,7 @@ extends RefCounted
 
 enum { NADA, JAB, MAO, DIRETO, NIVEL, CABECA, OMBRO, REAGE }
 ## Um gesto por janela destas, em segundos do relógio do atleta. A janela seguinte só abre depois dele.
-const WINDOW := 1.25
+const WINDOW := 1.15
 ## Duração de cada gesto, em segundos.
 const LASTS := [0.0, 0.50, 0.82, 0.46, 0.72, 0.86, 0.40, 0.46]
 ## Quanto quem viu a ameaça demora a responder.
@@ -168,7 +168,7 @@ func apply(i: int, pose: PackedVector3Array, gesture: Array, C: GDScript) -> Pac
 				return pose
 			# A gravação do soco anda até pouco antes do alvo e recolhe dali.
 			var blow: PackedVector3Array = C.read(c, float(c.hit) - lerpf(15.0, 3.5, smoothstep(0.0, 0.40, p)), false)
-			var arm := w * (0.80 if front else 0.62)
+			var arm := w * (0.88 if front else 0.70)
 			var up: int = C.L_UP if front else C.R_UP
 			var fore: int = C.L_FORE if front else C.R_FORE
 			pose[up] = C._toward(pose[up], blow[up], arm)
@@ -190,8 +190,8 @@ func apply(i: int, pose: PackedVector3Array, gesture: Array, C: GDScript) -> Pac
 			_bend(pose, C, -0.028*shoulder, 0.047*shoulder, 0.32)
 			pose[C.R_FORE] = C._toward(pose[C.R_FORE],Vector3(0.35,0.92,-0.17).normalized(),0.18*shoulder)
 			weight[i] = tap
-			pose[C.L_UP] = C._toward(pose[C.L_UP], blow[C.L_UP], tap * 0.58)
-			pose[C.L_FORE] = C._toward(pose[C.L_FORE], (blow[C.L_FORE] + Vector3(0.0, 0.25, 0.10)).normalized(), tap * 0.62)
+			pose[C.L_UP] = C._toward(pose[C.L_UP], blow[C.L_UP], tap * 0.68)
+			pose[C.L_FORE] = C._toward(pose[C.L_FORE], (blow[C.L_FORE] + Vector3(0.0, 0.25, 0.10)).normalized(), tap * 0.74)
 		NIVEL:
 			# Joelho, quadril e mãos descem juntos para as pernas do outro; o rosto continua nele.
 			_bend(pose, C, 0.0, deg_to_rad(21.0) * w, 0.45)
@@ -202,7 +202,7 @@ func apply(i: int, pose: PackedVector3Array, gesture: Array, C: GDScript) -> Pac
 		CABECA:
 			var side := _swing(gesture) * amount
 			weight[i] = absf(side)
-			_bend(pose, C, deg_to_rad(12.0) * side, deg_to_rad(6.0) * absf(side), 0.8)
+			_bend(pose, C, deg_to_rad(15.0) * side, deg_to_rad(6.0) * absf(side), 0.8)
 		OMBRO:
 			# O ombro da frente dispara e o braço fica.
 			var spin := Basis(Vector3.UP, deg_to_rad(-13.0) * w)

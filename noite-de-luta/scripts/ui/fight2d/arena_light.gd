@@ -37,7 +37,7 @@ static func sky(gallery: Color, canvas: Color, tunnel := false, studio := false)
 					# nos portões laterais da jaula.
 					var grid := smoothstep(.25,.80,cos(az*16.0+.44))
 					var side := exp(-pow((el-.35)/.053,2.0))
-					c += Color(.42,.62,1.) * side * grid * (.38+.87*beam)
+					c += Color(.74,.82,1.) * side * grid * (.20+.46*beam)
 					var bar := exp(-pow((el-.52)/.029,2.0))
 					c += gallery * bar * (.32 + .91*smoothstep(.58,.96,cos(az*16.)))
 				var mid := exp(-pow((el - 1.42) / 0.16, 2.0))
