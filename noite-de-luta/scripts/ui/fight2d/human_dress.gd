@@ -47,8 +47,6 @@ func _init(b: Human3D, rig: Rig2D) -> void:
 	portrait = HumanPortrait.pack(String(r.face.get("portrait_key", ""))) if not staff else {}
 	if portrait.has("mapa"):
 		scan = {"tom": _skin_unlit(portrait.tom), "mapa": portrait.mapa, "pelo": portrait.pelo}
-		if not portrait.has("igual"):
-			portrait["igual"] = _evened(portrait.mapa, portrait.tom, float(portrait.get("barbado", 0.0)), float(portrait.get("careca", 0.0)))
 		for key: String in ["barba", "cabelo"]:
 			if portrait.has(key):
 				scan[key] = fiber_unlit(portrait[key])
@@ -154,49 +152,6 @@ static func fiber_unlit(c: Color) -> Color:
 	return Color(lerpf(y, l.r, k) * 0.86, lerpf(y, l.g, k) * 0.84, lerpf(y, l.b, k) * 0.84).linear_to_srgb()
 
 
-## Ganho largo que iguala a pele do mapa do rosto: a barba feita sai amarela na foto e o reflexo da testa sai cinza,
-## e na luz da arena os dois viravam mancha. Sai a cor larga que foge do tom do atleta; ruga, pinta, lábio, fio e
-## sombra pequena ficam. Metade do ganho em cada célula, para caber no mapa.
-## Em quem tem barba, o dourado e o escuro da mandíbula são fio: ali o mapa fica como a foto mostra.
-## Na cabeça raspada o alto da testa vai quase todo para o tom: o brilho do estúdio ali desenhava um T cinza.
-static func _evened(tex: Texture2D, tone_seen: Color, bearded := 0.0, shaved := 0.0) -> Texture2D:
-	const EW := 40
-	const EH := 56
-	var img := tex.get_image()
-	img.clear_mipmaps()
-	# O fio guardado fora do recorte da pele não entra na média: escurecia a borda e abria uma faixa clara na raiz.
-	img.premultiply_alpha()
-	img.resize(EW, EH, Image.INTERPOLATE_BILINEAR if img.get_width() < EW * 2 else Image.INTERPOLATE_LANCZOS)
-	var goal := Vector3(tone_seen.r, tone_seen.g, tone_seen.b)
-	var tl := maxf(0.03, goal.dot(Vector3(0.3, 0.6, 0.1)))
-	var gain := PackedFloat32Array()
-	gain.resize(EW * EH * 3)
-	gain.fill(0.5)
-	for y in EH:
-		var v := (y + 0.5) / EH
-		for x in EW:
-			var c := img.get_pixel(x, y)
-			if c.a < 0.08:
-				continue
-			var side := absf((x + 0.5) / EW - 0.5)
-			var own := Vector3(maxf(c.r / c.a, 0.02), maxf(c.g / c.a, 0.02), maxf(c.b / c.a, 0.02))
-			var l := own.dot(Vector3(0.3, 0.6, 0.1))
-			var lip := smoothstep(0.075, 0.060, side) * smoothstep(0.685, 0.70, v) * smoothstep(0.795, 0.78, v)
-			var eye := smoothstep(0.38, 0.41, v) * smoothstep(0.53, 0.50, v) * smoothstep(0.02, 0.05, side)
-			# Matiz: para o tom da pele, com a claridade que já estava lá.
-			var fur := bearded * maxf(smoothstep(0.63, 0.69, v), smoothstep(0.52, 0.58, v) * smoothstep(0.07, 0.11, side))
-			var dome := shaved * smoothstep(0.35, 0.28, v)
-			var pull := lerpf(0.72, 0.97, dome) * (1.0 - 0.55 * lip) * (1.0 - 0.7 * eye) * (1.0 - 0.9 * fur) * c.a
-			# Claridade: só o que passa do tom na testa, e um pouco do claro largo no resto.
-			var lift := clampf(tl / l, 0.72, 1.12)
-			lift = lerpf(lift, clampf(tl / l, 0.5, 1.5), dome)
-			var level := lerpf(1.0, lift, (lerpf(0.75, 0.96, dome) if v < 0.38 else 0.35) * (1.0 - lip) * (1.0 - eye) * (1.0 - fur) * c.a)
-			for k in 3:
-				gain[(y * EW + x) * 3 + k] = 0.5 * lerpf(1.0, goal[k] / tl * l / own[k], pull) * level
-	var out := Image.create_from_data(EW, EH, false, Image.FORMAT_RGBF, gain.to_byte_array())
-	return ImageTexture.create_from_image(out)
-
-
 ## Mapa em memória, pela metade da medida nos perfis Desempenho e Equilibrado.
 static func _map(name: String) -> Texture2D:
 	var small := Quality.current() < Quality.HIGH
@@ -230,9 +185,9 @@ func skin() -> ShaderMaterial:
 			m.set_shader_parameter("face_map", scan.mapa)
 			m.set_shader_parameter("scanned", 1.0)
 			m.set_shader_parameter("scan_gain", scan_gain)
-			if portrait.has("igual"):
-				m.set_shader_parameter("face_even", portrait.igual)
-				m.set_shader_parameter("evened", 1.0)
+			if portrait.has("fino"):
+				m.set_shader_parameter("face_fine", portrait.fino)
+				m.set_shader_parameter("crisp", 1.0)
 			if portrait.has("mapa"):
 				m.set_shader_parameter("fine_map", 1.0)
 			else:
