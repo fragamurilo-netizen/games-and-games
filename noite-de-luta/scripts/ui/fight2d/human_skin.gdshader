@@ -88,6 +88,7 @@ varying float displacement;
 varying float response_dm;
 varying float pressure_depth;
 varying vec3 dermis;
+varying float warm_fill; // lábio e base do nariz: carne fina, que não fica preta na sombra
 
 float spot(vec2 q, vec2 radius) {
 	vec2 xy = q / radius;
@@ -708,9 +709,10 @@ void fragment() {
 	vec3 sky = normalize((VIEW_MATRIX * vec4(0., 1., 0., 0.)).xyz);
 	float tucked = dot(NORMAL - n, sky) * body_mask;
 	// A face de cima do lábio de baixo fica na sombra da boca. Sem isto a luz do teto desenhava nela um risco branco.
-	float mouth_in = face * step(1.05, tp.x) * (1. - smoothstep(.22, .30, abs(tp.z))) * smoothstep(6.52, 6.57, tp.y)
-		* (1. - smoothstep(6.63, 6.66, tp.y)) * smoothstep(.30, .70, dot(NORMAL, sky));
-	base *= mix(vec3(1.), vec3(.34, .24, .24), mouth_in);
+	float mouth_in = face * step(1.05, tp.x) * (1. - smoothstep(.22, .30, abs(tp.z))) * smoothstep(6.578, 6.600, tp.y)
+		* (1. - smoothstep(6.63, 6.66, tp.y)) * smoothstep(.45, .85, dot(NORMAL, sky));
+	base *= mix(vec3(1.), vec3(.44, .32, .32), mouth_in);
+	warm_fill = clamp(mouth * (1. - mouth_in) + .62 * face * step(1.3, tp.x) * spot(vec2(tp.y - 6.90, tp.z), vec2(.10, .21)), 0., 1.);
 	// O relevo gira junto com a pele. A derivada em espaço da câmera
 	// preserva o lado iluminado ao trocar a guarda ou esticar o braço.
 	// A altura em dm vem de três geometrias já filtradas em 3D antes
@@ -845,7 +847,7 @@ void fragment() {
 	}
 	// A luz que atravessa o tecido perde azul mais depressa. Reservar
 	// margem nos fototipos claros para reflexo sem descolorir a pele.
-	base *= 1. - vec3(.40,.47,.50) * cervical.y;
+	base *= 1. - vec3(.41,.44,.46) * cervical.y;
 	base *= 1. - vec3(.17,.20,.215) * cavity;
 	// O ponto de branco do estúdio deixa pouca margem no ombro ao
 	// receber a luz lateral. Preservar o cromatismo sob o refletor.
@@ -1448,7 +1450,7 @@ void fragment() {
 	}
 	// Transmissão no pavilhão da orelha e na asa do nariz.
 	// Evitar tingir o restante do crânio ou o cabelo a contraluz.
-	translucency = (.56 * ear + .24 * face * spot(vec2(tp.y-6.95,tp.z),vec2(.14,.165)))
+	translucency = (.36 * ear + .24 * face * spot(vec2(tp.y-6.95,tp.z),vec2(.14,.165)))
 		* (1. - covered_sky) * gore * (.65 + .35*light_skin);
 	// O sangue sob a pele espalha mais vermelho que azul. Cavidades,
 	// cabelo e tecido escuro recebem menos dessa luz de retorno.
@@ -1534,11 +1536,12 @@ void light() {
 		// coxa com o cinza da própria lona, e a sombra da pele deixa de ser só o vermelho que sobra.
 		float down = clamp(.5 - .5 * dot(NORMAL, normalize((VIEW_MATRIX * vec4(0., 1., 0., 0.)).xyz)), 0., 1.);
 		DIFFUSE_LIGHT += LIGHT_COLOR / PI * vec3(.76, .83, .94) * (.16 + .84 * down * down)
-			* .098 * (1.-.63*covered_sky) * visibility;
+			* .190 * (1.-.50*covered_sky) * visibility;
+		DIFFUSE_LIGHT += LIGHT_COLOR / PI * vec3(1., .74, .70) * .115 * warm_fill * (.35 + .65 * down) * visibility;
 		// O ginásio inteiro também se reflete na pele. É um véu fraco e sem cor: sem ele a sombra ficava
 		// só com o vermelho e o amarelo de dentro da pele, laranja como a de um boneco.
 		float graze = pow(1. - max(dot(NORMAL, VIEW), 0.), 4.);
-		SPECULAR_LIGHT += LIGHT_COLOR * vec3(.72, .86, 1.) * (.0010 + .0038 * graze) * (1. - .6 * down) * (1. - covered_sky) * visibility * gore;
+		SPECULAR_LIGHT += LIGHT_COLOR * vec3(.72, .86, 1.) * (.0034 + .0050 * graze) * (1. - .6 * down) * (1. - covered_sky) * visibility * gore;
 	}
 	vec3 lamp = LIGHT;
 	vec2 spill_k = vec2(0.);

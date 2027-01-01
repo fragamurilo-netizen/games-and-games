@@ -87,6 +87,9 @@ const PIGMENT := [Vector3(0.047, 0.575, 0.435), Vector3(0.062, 0.550, 0.398), Ve
 	Vector3(0.260, 0.561, 0.375), Vector3(0.328, 0.615, 0.437), Vector3(0.437, 0.700, 0.550)]
 ## Quanto a cor da ficha cede para a cor medida. O resto é o que separa uma pessoa da outra.
 const PIGMENT_PULL := 0.72
+## Medido com tools/rosto_confere.gd --luz=arena: com a cor medida a pele saía um quarto mais clara que no retrato e
+## amarelada, porque os refletores somam e a curva de tom tira mais vermelho do que verde.
+const UNDER_LIGHTS := Vector3(0.90, 0.805, 0.835)
 
 ## Ganho por canal que leva o tom `l` (linear) à cor de pele medida, com a mesma claridade.
 static func pigment(l: Color) -> Vector3:
@@ -110,7 +113,7 @@ func _skin_unlit(c: Color) -> Color:
 	var l := c.srgb_to_linear()
 	l = Color(l.r * GAIN.x, l.g * GAIN.y, l.b * GAIN.z)
 	var k := pigment(l)
-	var out := Color(l.r * k.x, l.g * k.y, l.b * k.z).linear_to_srgb()
+	var out := lit_down(Color(l.r * k.x, l.g * k.y, l.b * k.z).linear_to_srgb())
 	# No Compatibility o mapa chega ao material em sRGB, sem virar linear. Com o ganho linear a foto escurecia e esverdeava.
 	scan_gain = Vector3(out.r / maxf(c.r, 0.02), out.g / maxf(c.g, 0.02), out.b / maxf(c.b, 0.02))
 	return out
@@ -298,7 +301,11 @@ static func tone(c: Color) -> Color:
 	# Sob refletor a ficha precisa de menos brilho; o matiz vem da cor de pele medida.
 	var l := Color.from_hsv(c.h, c.s, c.v * lerpf(0.96, 0.76, smoothstep(0.50, 0.92, c.v))).srgb_to_linear()
 	var k := pigment(l)
-	return Color(l.r * k.x, l.g * k.y, l.b * k.z).linear_to_srgb()
+	return lit_down(Color(l.r * k.x, l.g * k.y, l.b * k.z).linear_to_srgb())
+
+
+static func lit_down(c: Color) -> Color:
+	return Color(c.r * UNDER_LIGHTS.x, c.g * UNDER_LIGHTS.y, c.b * UNDER_LIGHTS.z, c.a)
 
 
 func head_fields(m: ShaderMaterial) -> void:
@@ -523,6 +530,18 @@ func _pigments(m: ShaderMaterial, beard: bool) -> void:
 		m.set_shader_parameter("tips", Color(dye, 0.95))
 
 
+## Cor do fio solto: a média do cabelo inteiro na foto, puxada para a claridade do fio iluminado. As camadas pediam a cor
+## mais fechada porque uma fazia sombra na outra; aqui a sombra entre os fios já é desenhada.
+static func thread(seen: Color, lit: Color) -> Color:
+	var a := seen.r * 0.3 + seen.g * 0.6 + seen.b * 0.1
+	var b := lit.r * 0.3 + lit.g * 0.6 + lit.b * 0.1
+	# O claro saía rosado: a luz soma vermelho e a lona devolve azul. O preto continua neutro.
+	var c := painted(seen)
+	var fair := Color(seen.r * 0.84, seen.g * 0.80, seen.b * 0.68)
+	c = c.lerp(fair, smoothstep(0.10, 0.26, a))
+	return Color(c * clampf(maxf(a, b) / maxf(a, 0.02), 1.0, 1.35), 1.0)
+
+
 func threaded(beard: bool) -> bool:
 	return HumanStrands.wanted(r, HumanStrands.Kind.BEARD if beard else HumanStrands.Kind.HAIR)
 
@@ -534,6 +553,8 @@ func strands(kind: HumanStrands.Kind) -> ShaderMaterial:
 	head_fields(m)
 	m.set_shader_parameter("root_tone", Color((scan.get("tom", tone(r.skin)) as Color) * FIBER_SHELL, 1.0))
 	_pigments(m, kind == HumanStrands.Kind.BEARD)
+	if kind == HumanStrands.Kind.HAIR and portrait.has("cabelo") and int(r.hair_shape.get("dz", 0)) == 0:
+		m.set_shader_parameter("tint", thread(portrait.cabelo, portrait.get("fio_claro", portrait.cabelo)))
 	if kind == HumanStrands.Kind.BROW:
 		var slit := int(r.face.get("brow_slit", 0))
 		m.set_shader_parameter("brow_style", brow_style(r))
