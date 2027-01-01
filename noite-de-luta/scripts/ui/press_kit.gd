@@ -119,7 +119,8 @@ static func _tone(b: Bout, f: Fighter) -> Color:
 # --- Coletiva ------------------------------------------------------------------------------
 
 ## O bloco da coletiva para o cartaz da noite (vazio quando não há coletiva desta luta).
-static func presser_block(w: GameWorld, b: Bout, on_change: Callable) -> Control:
+## `sheet`: o bloco está numa folha, que fecha antes de a manchete abrir.
+static func presser_block(w: GameWorld, b: Bout, on_change: Callable, sheet := false) -> Control:
 	var me := Press.mine(w, b)
 	if me == null or (not Press.done(b) and not Press.presser_open(w, b)):
 		return null
@@ -140,6 +141,8 @@ static func presser_block(w: GameWorld, b: Bout, on_change: Callable) -> Control
 			GameManager.save_now()
 			if String(oo["key"]) == "provocar":
 				Sfx.play("applause", -8.0)
+			if sheet:
+				UIManager.close_modal()
 			_result_sheet("Coletiva", me, w, String(oo["quote"]), res)
 			on_change.call()))
 	return v

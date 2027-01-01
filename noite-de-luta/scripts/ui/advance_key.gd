@@ -6,6 +6,8 @@ extends Button
 
 const AWAIT := 132.0
 
+## No alto da tela (PC) a fita sobra por baixo da barra; no pé, por cima.
+var hangs := false
 var _step := {}
 var _down := 0.0
 var _tw: Tween
@@ -129,7 +131,8 @@ func _draw() -> void:
 	if size.x < 20.0 or _step.is_empty():
 		return
 	# A fita passa um pouco do alto da barra: está colada por cima dela, não encaixada nela.
-	var r := Rect2(0.0, -7.0 + 3.0 * _down, size.x, size.y + 7.0 - 3.0 * _down)
+	var over := 7.0 - 3.0 * _down
+	var r := Rect2(0.0, 0.0 if hangs else -over, size.x, size.y + over)
 	TapeBox.paint(get_canvas_item(), r, UIColors.L_RED.darkened(0.18 * _down), 9.0)
 	var sub := String(_step.get("sub", ""))
 	var pad := 15.0

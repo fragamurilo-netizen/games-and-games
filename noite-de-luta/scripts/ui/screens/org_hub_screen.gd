@@ -1,30 +1,15 @@
 extends BaseScreen
-const Headlines := preload("res://scripts/ui/components/world_headlines.gd")
-const MenuKit := preload("res://scripts/ui/career_menu.gd")
-const ProjectsPanel := preload("res://scripts/ui/screens/projects_screen.gd")
-const Desk := preload("res://scripts/ui/season_desk.gd")
-var _desk_open := false
-var _desk_goal := ""
-var _desk_event := -1
-const FeaturedArt := preload("res://scripts/ui/components/featured_event_art.gd")
-const Secretary := preload("res://scripts/ui/assistant_link.gd")
-## Início do presidente: o painel da semana. Em cima, a organização (caixa com tendência,
-## prestígio e os números); depois a noite desta semana ou a próxima, o que espera decisão (a
-## caixa de entrada), a agenda, os campeões numa faixa e as notícias. O botão principal leva à
-## noite de luta (se ela é nesta semana) ou fecha a semana.
-
-const HATS := {"carreira":"Perfil da semana", "cinturao": "Cinturão", "resultado": "Resultado", "organizacao": "Sua organização", "aposentadoria": "Aposentadoria",
-	"marco": "Marco", "olheiro": "Olheiros", "mercado": "Mercado", "rivalidade": "Rivalidade", "tv": "Contrato de TV", "premio": "Prêmios",
-	"hall": "Hall da Fama", "categoria": "Categoria", "visual": "Visual", "meta": "Temporada", "apoio": "Sócios", "conquista": "Conquista",
-	"noite": "A noite", "circuito": "Pelo mundo", "anuncio": "Luta marcada", "ranking": "Ranking", "baixa": "Fora da luta", "vida": "Vida", "contrato": "Contrato"}
-
-## Conta as montagens do Início (a parte de baixo que chega depois confere se ainda é a dela).
-var _gen := 0
+## Início do presidente. O cartaz da próxima noite manda na tela; embaixo, o que espera decisão, os campeões e a
+## agenda. Avançar, resolver problemas e ir para a noite moram na tecla vermelha da barra.
 
 
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = "Início"
+
+
+func _max_width() -> float:
+	return 1760.0
 
 
 func on_show() -> void:
@@ -43,197 +28,130 @@ func refresh() -> void:
 	screen_subtitle = GameWorld.week_short(w.week)
 	UIManager.refresh_chrome()
 	var c := reset()
-	c.add_child(Headlines.nav())
-	_gen += 1
-	c.add_theme_constant_override(&"separation", UITokens.S2)
-	var t := w.user_team()
-	var champs := 0
-	for div: String in w.champions:
-		if int(w.champions[div]) >= 0:
-			champs += 1
-	var ups_all := Org.upcoming_events(w)
-	var tv := String({"aberta": "Aberta", "cabo": "Assinatura", "streaming": "Streaming"}.get(String(w.tv.get("partner", "")), "Sem contrato"))
-	# Primeiro o que a semana pede: a noite de hoje (ou a próxima), o passo do guia e o que espera
-	# decisão. A organização, a temporada e o mundo vêm depois.
-	var night := Org.night_this_week(w)
-	var ups := ups_all.filter(func(e: FightEvent) -> bool: return e != night)
-	var featured: FightEvent = night if night != null else (ups[0] if not ups.is_empty() else null)
-	var hero := 1 if featured != null else 0
-	c.add_child(Headlines.new().setup(w,false,featured))
-	var guide := TutorialKit.hub_card(w, refresh)
-	if guide != null:
-		c.add_child(guide)
-	c.add_child(ProjectsPanel.shortcut(w))
-	c.add_child(Desk.shortcut(w, _toggle_desk, _desk_open))
-	if _desk_open:
-		var desk := Desk.new()
-		c.add_child(desk)
-		desk.setup(w, _refresh_desk, _desk_goal, _desk_event)
-	var reserved := 0
+	var nights := Org.upcoming_events(w)
+	var tonight := Org.night_this_week(w)
+	var ev: FightEvent = tonight
+	if ev == null and not nights.is_empty():
+		ev = nights[0]
+	var guide := HubKit.guide(w, refresh)
+	var parts: Array = [
+		[HubKit.LOOK, _bill(w, ev, guide != null)],
+		[HubKit.ACT, guide],
+		[HubKit.ACT, HubKit.pending(w, refresh, 3 if guide != null and not HubKit.wide() else 5)],
+		[HubKit.ACT, _belts(w)],
+		[HubKit.ACT, _agenda(w, nights, ev)],
+		[HubKit.LOOK, HubKit.wall(w, ev)],
+		[HubKit.LOOK, HubKit.clip(w)]]
+	var lines := HubKit.common(w, refresh)
+	var waiting := 0
 	for div: String in Org.Eliminators.entries(w):
 		if Org.Eliminators.priority(w, div) >= 0 and Org.title_booked(w, div) == null:
-			reserved += 1
-	var queue := Fmt.plural(reserved, "desafiante à espera", "desafiantes à espera") if reserved > 0 else "Eliminatórias e títulos"
-	# As pendências mantêm a prioridade da caixa de entrada.
-	c.add_child(InboxKit.todo_block(w, refresh, 3))
-	for div: String in w.champions:
-		if not Promotions.has_division(w, div):
-			continue
-		var vacancy := Org.vacancy(w, div)
-		var holder := w.fighter(int(w.champions[div]))
-		var alert := ""
-		var reason := ""
-		if not vacancy.is_empty() and w.week - int(vacancy.fim_w) <= 4:
-			alert = I18n.t("Cinturão vago")
-			reason = Org.vacancy_text(w, div)
-		elif holder != null and holder.bout_id < 0 and w.week - holder.last_fight_week >= 53:
-			alert = I18n.t("Risco de perder o cinturão")
-			reason = "%s · %s" % [holder.display_name(), I18n.t("Marque uma luta antes de %s") % GameWorld.week_short(holder.last_fight_week + 61)]
-		if alert != "":
-			c.add_child(UIKit.menu_row("belt", "%s · %s" % [Matchmaker.division_short(div), alert], reason, UIManager.push.bind("org", {"div":div})))
-	var links := [["belt", I18n.t("Divisões"), UIManager.push.bind("org", {"tab":"divisoes"}), queue, reserved]]
+			waiting += 1
+	lines.append(ProgrammeLine.make(I18n.t("Divisões"), Fmt.plural(waiting, "desafiante à espera", "desafiantes à espera") if waiting > 0 else "", UIManager.push.bind("org", {"tab": "divisoes"})))
 	if w.plays_ufc():
-		links.append(["users", I18n.t("Elenco UFC"), UIManager.push.bind("ufc_roster", {"career":true})])
+		lines.append(ProgrammeLine.make(I18n.t("Elenco UFC"), "", UIManager.push.bind("ufc_roster", {"career": true})))
 		if Promotions.expanded(w):
-			links.append(["search", I18n.t("Mercado UFC"), UIManager.push.bind("talentos", {"ufc":true})])
-			links.append(["star", I18n.t("Promessas reais"), UIManager.push.bind("talentos", {"view":"ufc", "focus":"real"})])
-			links.append(["medal", I18n.t("Lendas"), UIManager.push.bind("talentos", {"view":"ufc", "focus":"legends"})])
-	links.append(["globe", I18n.t("Circuito mundial"), UIManager.push.bind("circuito")])
-
-	c.add_child(MenuKit.grid(links, content_width()))
-	c.add_child(Secretary.make(w))
-	# 3.35: no celular o que fica abaixo da dobra (cenário, identidade, temporada, agenda, campeões,
-	# notícias) chega no quadro seguinte; o toque que abriu o Início responde com metade da montagem.
-	var lower := _lower.bind(w, t, c, ups_all, ups, hero, night, champs, tv)
-	if UILayout.columns_for(content_width(), 2) <= 1 and int(get_meta(&"scroll_y", 0)) <= 200:
-		_later(c, lower, _gen)
+			lines.append(ProgrammeLine.make(I18n.t("Mercado UFC"), I18n.t("Buscar talentos"), UIManager.push.bind("talentos", {"ufc": true})))
+			lines.append(ProgrammeLine.make(I18n.t("Promessas reais"), "", UIManager.push.bind("talentos", {"view": "ufc", "focus": "real"})))
+			lines.append(ProgrammeLine.make(I18n.t("Lendas"), I18n.t("Conversar sobre retorno"), UIManager.push.bind("talentos", {"view": "ufc", "focus": "legends"})))
+	lines.append(ProgrammeLine.make(I18n.t("Circuito mundial"), "", UIManager.push.bind("circuito")))
+	lines.append(ProgrammeLine.make("CagePulse TV", "", UIManager.push.bind("highlights")))
+	parts.append([HubKit.ACT, HubKit.index(lines)])
+	var extra := UIKit.vbox(UITokens.S1)
+	OrgKit.awards_banner(w, extra)
+	OrgKit.followed_section(w, extra)
+	if extra.get_child_count() > 0:
+		parts.append([HubKit.LOOK, extra])
 	else:
-		lower.call()
-		columnize(c, 0, 2, 2)
+		extra.queue_free()
+	HubKit.arrange(c, parts)
 	SeasonKit.celebrate(w)
 	DashKit.scenario_end(w)
-	var foot := footer()
-	var urgent := FightWeek.pending(w, night) if night != null else []
-	if not urgent.is_empty():
-		var first: Dictionary = urgent[0]
-		foot.add_child(UIKit.button("Resolver problemas (%d)" % urgent.size(), "PrimaryButton", func(): WeekKit.open_incident(w, first, refresh)))
-	elif night != null:
-		var nid := night.id
-		foot.add_child(UIKit.button("Ir para a noite", "PrimaryButton", func(): UIManager.push("night", {"id": nid})))
-	else:
-		var adv := UIKit.button("Avançar semana", "PrimaryButton", func(): DashKit.close_week(self, false), "fast")
-		if guide != null:
-			foot.add_child(adv)
-		else:
-			var arow := UIKit.hbox(UITokens.S2)
-			var skip := UIKit.button("Adiantar", "GhostButton", func(): DashKit.close_week(self, true), "skip")
-			skip.custom_minimum_size.y = 76
-			skip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			skip.size_flags_stretch_ratio = 0.6
-			arow.add_child(skip)
-			adv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			arow.add_child(adv)
-			foot.add_child(arow)
 
 
-
-## A parte de baixo do Início (ver refresh).
-func _lower(w: GameWorld, t: Team, c: VBoxContainer, ups_all: Array, ups: Array, hero: int, night: FightEvent, champs: int, tv: String) -> void:
-	preload("res://scripts/ui/components/spotlight.gd").hub(w,c)
-	var scn := DashKit.scenario_card(w)
-	if scn != null:
-		c.add_child(scn)
-	c.add_child(DashKit.identity(w, t, Org.president(w) + " · " + DataDB.nation_name(t.nation), "Prestígio", [
-		[str(ups_all.size()), "Noites marcadas"], ["%d/%d" % [champs, w.champions.size()], "Campeões"], [tv, "TV"]], intro_pending))
-	var season := SeasonKit.hub_card(w, intro_pending)
-	if season != null:
-		c.add_child(season)
-	var ag := DashKit.agenda(w, _agenda(w, ups, hero == 1 and night == null), 7)
-	if ag != null:
-		c.add_child(ag)
-	c.add_child(_champions_strip(w))
-	OrgKit.awards_banner(w, c)
-	OrgKit.followed_section(w, c)
-	c.add_child(FeaturedArt.heading(DashKit.combate_card(w), I18n.t("Combate")))
-	var nb := UIKit.vbox(UITokens.S1)
-	DashKit.news(w, nb, HATS)
-	c.add_child(FeaturedArt.heading(nb, I18n.t("Notícias")))
+func _bill(w: GameWorld, ev: FightEvent, guided: bool) -> Control:
+	var v := UIKit.vbox(10)
+	if ev == null:
+		v.add_child(HubKit.idle(I18n.t("Nenhuma noite marcada"), "noite"))
+		v.add_child(HubKit.tapes([[I18n.t("Abrir eventos"), "InkButton", UIManager.switch_area.bind("events")]]))
+		return v
+	var card := UIManager.push.bind("org_event", {"id": ev.id})
+	v.add_child(HubKit.poster(w, _main(w, ev), ev, card))
+	var left := ev.week - w.week
+	var when := I18n.t("Hoje") if left <= 0 else I18n.t("Em %s") % Fmt.plural(left, "semana", "semanas")
+	var n := Org.event_bouts(w, ev).size()
+	var size_ := Fmt.plural(n, "luta", "lutas") if n >= ev.slots else I18n.t("%d de %d lutas") % [n, ev.slots]
+	v.add_child(ProgrammeLine.make(when, "%s · %s" % [size_, I18n.t("Hype %d") % roundi(Hype.event_value(w, ev))], card))
+	var exits := [[I18n.t("Abrir card"), "InkButton", card]]
+	if not guided and left > 0:
+		exits.append([I18n.t("Adiantar"), "GhostButton", DashKit.close_week.bind(self, true)])
+	v.add_child(HubKit.tapes(exits))
+	return v
 
 
-func _later(c: Control, build: Callable, gen: int) -> void:
-	await get_tree().process_frame
-	# Outra montagem no meio do caminho (refresh de novo): a parte de baixo antiga não entra.
-	if gen == _gen and is_instance_valid(c) and not c.is_queued_for_deletion():
-		build.call()
+func _main(w: GameWorld, ev: FightEvent) -> Bout:
+	var bouts := Card.bouts(w, ev)
+	for b: Bout in bouts:
+		if b.main_event and b.status != "cancelada":
+			return b
+	return bouts[0] if not bouts.is_empty() else null
 
 
-## As próximas noites (menos a que já está em destaque), a venda de ingressos, o fim do contrato
-## de TV e a virada do ano.
-func _agenda(w: GameWorld, ups: Array, skip_first: bool) -> Array:
-	var items: Array = []
-	var k := 0
-	for ev: FightEvent in ups:
-		var id := ev.id
-		k += 1
-		var lock := ev.week - Venue.LOCK_WEEKS
-		if lock > w.week and k <= 2:
-			items.append({"week": lock, "title": "Ingressos da %s à venda" % RealOrgs.title_of(w, ev), "text": "Sede e arena travam: %s, %s" % [ev.city, Venue.type_name(ev).to_lower()],
-				"cb": func(): UIManager.push("venue", {"id": id})})
-		if skip_first and k == 1:
-			continue
-		if k > 5:
-			continue
-		var n := Org.event_bouts(w, ev).size()
-		var belt := Card.has_belt(w, ev)
-		items.append({"week": ev.week, "title": RealOrgs.title_of(w, ev), "text": "%s · %d de %d lutas%s" % [ev.city, n, ev.slots, " · hype %d" % int(round(Hype.event_value(w, ev))) if n > 0 else ""],
-			"color": UIColors.GOLD if belt else Color(0, 0, 0, 0), "cb": func(): UIManager.push("org_event", {"id": id})})
-	var until := int(w.tv.get("until", 0))
-	if until > w.week and until - w.week <= 16:
-		items.append({"week": until, "title": "Fim do contrato de TV", "text": "%s · as propostas chegam %d semanas antes" % [String(TVDeal.partner_of(w).get("name", "")), TVDeal.NOTICE],
-			"cb": func(): UIManager.push("tv")})
-	var aw := DashKit.awards_week(w)
-	if aw >= 0:
-		items.append({"week": aw, "title": "Noite de gala de %d" % w.year(), "text": "Prêmios do ano, balanço das metas e metas novas", "color": UIColors.GOLD,
-			"cb": func(): UIManager.push("season")})
-	return items
-
-
-## Os campeões da liga, categoria por categoria: quando defendem, quem está fora e o que vagou.
-func _champions_strip(w: GameWorld) -> Control:
-	var tiles: Array = []
+## Os campeões da casa, com o que pede atenção na frente: cinturão vago, defesa atrasada, lesão.
+func _belts(w: GameWorld) -> Control:
+	var rows: Array = []
 	for d: Dictionary in Promotions.divisions(w):
 		var div := String(d["id"])
 		var f := w.fighter(int(w.champions.get(div, -1)))
 		var tag := Matchmaker.division_short(div)
 		if f == null:
 			var tb := Org.title_booked(w, div)
-			tiles.append(DashKit.fighter_tile(w, null, tag, Color(0, 0, 0, 0), "Disputa " + DashKit.short_when(w, tb.week) if tb != null else "Sem disputa",
-				UIColors.TEXT if tb != null else UIColors.RED, func(): UIManager.switch_area("titles")))
+			rows.append([0 if tb == null else 2, null, tag, I18n.t("Vago") if tb == null else I18n.t("Disputa em %d sem.") % maxi(0, tb.week - w.week), UIColors.RED if tb == null else UIColors.TEXT, UIManager.push.bind("org", {"div": div})])
 			continue
-		var fid := f.id
-		var line := "Sem luta"
-		var col := UIColors.MUTED
 		var b := w.bout(f.bout_id)
-		var out := Titles.champion_out(w, div)
-		if b != null and b.status == "marcada" and b.has(fid):
-			var defending := b.title and not b.interim and b.division == div
-			line = I18n.t("Defende %s" if defending else "Luta %s") % I18n.t(DashKit.short_when(w, b.week))
-			col = UIColors.TEXT
-		elif out != "":
-			line = "Fora de combate"
-			col = UIColors.RED
+		var open := UIManager.push.bind("fighter", {"id": f.id})
+		if b != null and b.status == "marcada" and b.has(f.id):
+			rows.append([3, f, tag, (I18n.t("Defende em %d sem.") if b.title and b.division == div else I18n.t("Luta em %d sem.")) % maxi(0, b.week - w.week), UIColors.MUTED, open])
+		elif Titles.champion_out(w, div) != "":
+			rows.append([1, f, tag, I18n.t("Fora de combate"), UIColors.RED, open])
+		elif w.week - f.last_fight_week >= 53:
+			rows.append([0, f, tag, I18n.t("Defesa atrasada"), UIColors.RED, UIManager.push.bind("org", {"div": div})])
 		elif Titles.interim_of(w, div) != null:
-			line = "Falta unificar"
-			col = UIColors.ORANGE
-		tiles.append(FeaturedArt.champion(w, f, tag, line, col, func(): UIManager.push("fighter", {"id": fid})))
-	return FeaturedArt.heading(DashKit.strip("Campeões", tiles, "Cinturões", func(): UIManager.switch_area("titles")), I18n.t("Campeões"))
+			rows.append([1, f, tag, I18n.t("Falta unificar"), UIColors.ORANGE, open])
+		else:
+			rows.append([2, f, tag, I18n.t("Sem luta"), UIColors.MUTED, open])
+	rows.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	var v := UIKit.vbox(4)
+	v.add_child(UIKit.section_header(I18n.t("Campeões"), I18n.t("Cinturões"), UIManager.switch_area.bind("titles")))
+	var strip := HubKit._strip(v)
+	for r: Array in rows:
+		strip.add_child(HubKit.face(w, r[1], String(r[2]), String(r[3]), r[4], r[5]))
+	return v
 
-func _toggle_desk() -> void:
-	_desk_open = not _desk_open
-	refresh()
 
-
-func _refresh_desk(goal: String, event_id: int) -> void:
-	_desk_goal = goal
-	_desk_event = event_id
-	refresh()
+## As próximas datas: noites, ingressos, o contrato de TV e a gala.
+func _agenda(w: GameWorld, nights: Array, shown: FightEvent) -> Control:
+	var items: Array = []
+	var k := 0
+	for ev: FightEvent in nights:
+		k += 1
+		var lock := ev.week - Venue.LOCK_WEEKS
+		if lock > w.week and k <= 2:
+			items.append([lock, I18n.t("Ingressos de %s") % RealOrgs.title_of(w, ev, false).get_slice(" · ", 0), UIManager.push.bind("venue", {"id": ev.id})])
+		if ev != shown and k <= 4:
+			var n := Org.event_bouts(w, ev).size()
+			items.append([ev.week, RealOrgs.title_of(w, ev, false).get_slice(" · ", 0) + ("" if n >= ev.slots else " · %d/%d" % [n, ev.slots]), UIManager.push.bind("org_event", {"id": ev.id})])
+	var until := int(w.tv.get("until", 0))
+	if until > w.week and until - w.week <= 16:
+		items.append([until, I18n.t("Fim do contrato de TV"), UIManager.push.bind("tv")])
+	var gala := DashKit.awards_week(w)
+	if gala >= 0:
+		items.append([gala, I18n.t("Noite de gala de %d") % w.year(), UIManager.push.bind("season")])
+	if items.is_empty():
+		return null
+	items.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	var v := UIKit.vbox(0)
+	v.add_child(UIKit.section_header(I18n.t("Agenda"), I18n.t("Eventos"), UIManager.switch_area.bind("events")))
+	for it: Array in items.slice(0, 5):
+		v.add_child(ProgrammeLine.make(String(it[1]), DashKit.short_date(int(it[0])), it[2]))
+	return v

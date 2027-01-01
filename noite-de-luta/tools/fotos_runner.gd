@@ -81,10 +81,13 @@ func _take(item: String) -> void:
 	if down > 0 and UIManager.current().scroll() != null:
 		UIManager.current().scroll().scroll_vertical = down
 		await _frames(4)
+	# Retrato novo é fotografado num SubViewport: precisa do desenho ligado.
+	RenderingServer.render_loop_enabled = Portraits.pending() > 0
 	var guard := 0
 	while Portraits.pending() > 0 and guard < 1200:
 		await get_tree().process_frame
 		guard += 1
+	RenderingServer.render_loop_enabled = false
 	await _frames(40)
 	RenderingServer.render_loop_enabled = true
 	await _frames(5)

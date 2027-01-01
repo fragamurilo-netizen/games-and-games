@@ -8,8 +8,8 @@ const KAYLA := "kayla-harrison"
 const ILIA := "ilia-topuria"
 const BELTS := "alex-cinturoes"
 const BOXING := "boxe"
-const RED := Color("#EF1934")
-const ACTIVE := Color("#DA0A25")
+const RED := UIColors.L_RED
+const ACTIVE := UIColors.L_RED
 const INK := UIColors.D_BG
 const PANEL := UIColors.D_SURFACE
 const MUTED := UIColors.D_MUTED
@@ -118,9 +118,9 @@ static func button(text: String, cb: Callable, icon: String = "", hot: bool = fa
 	for mode: String in ["normal", "hover", "pressed", "disabled", "focus"]:
 		var color := ACTIVE if hot else PANEL
 		if mode == "hover":
-			color = RED if hot else Color("#353943")
+			color = Color("#E8211B") if hot else UIColors.D_SURFACE_3
 		elif mode == "pressed":
-			color = Color("#A6071B")
+			color = UIColors.L_RED_DARK if hot else UIColors.D_SURFACE_2
 		elif mode == "focus":
 			color = Color.TRANSPARENT
 		elif mode == "disabled":
@@ -281,11 +281,7 @@ static func _commands(title: String, pairs: Array) -> VBoxContainer:
 static func game_theme(source: Theme) -> Theme:
 	var t := source.duplicate() as Theme
 	for entry: Array in [
-			["Card", "panel", Color("#161920")], ["RowPanel", "panel", Color("#191C22")],
-			["BottomBar", "panel", Color("#0D0F13")], ["Segment", "panel", Color("#17191F")],
-			["PrimaryButton", "normal", ACTIVE], ["PrimaryButton", "hover", RED],
-			["GhostButton", "normal", Color("#232731")], ["GhostButton", "hover", Color("#333C49")],
-			["InkButton", "normal", Color("#3D4656")], ["InkButton", "hover", Color("#4A5669")],
+			["BottomBar", "panel", INK],
 			["RowOverlay", "hover", Color("#FFFFFF12")]]:
 		var kind := StringName(entry[0])
 		var state := StringName(entry[1])
