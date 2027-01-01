@@ -129,6 +129,85 @@ Por round, usando golpes certos, knockdown, queda e controle para dizer quem lev
 - **Idade tira mão e queixo.** Dos 27 aos 30 anos: 8,4 golpes por minuto e 5,8% de rounds em que é nocauteado. Depois dos
   36: 7,6 e 9,3%.
 
+## Como o mesmo atleta muda ao longo da carreira
+
+546 atletas com dez lutas ou mais no UFC, comparados com eles mesmos.
+
+| | Quatro primeiras | Meio | Quatro últimas |
+| --- | --- | --- | --- |
+| Idade média | 28,2 | 31,4 | 34,5 |
+| Golpes tentados por min | 8,3 | 8,8 | 7,9 |
+| Golpes levados por min | 3,1 | 3,7 | 4,0 |
+| Defesa | 59% | 56% | 52% |
+| Controle | 23% | 19% | 17% |
+| Vence por nocaute | 23% | 21% | 12% |
+| É nocauteado | 8% | 13% | 21% |
+| Vence | 67% | 60% | 39% |
+
+- **O jeito de lutar quase não muda. O que some é a defesa e o queixo.** A perna sobe só um ponto e a queda tentada cai de
+  4,2 para 3,8 em 15 minutos.
+- **Depois de ser nocauteado o atleta se solta menos.** Nas duas lutas seguintes tenta 0,64 golpe a menos por minuto do que
+  nas duas anteriores (1.283 casos). Depois de perder por decisão, 0,35 a menos.
+
+## Como eles andam
+
+Oito finais de MMA do exército dos EUA (Lacerda Cup de 2024, vídeo de domínio público, [DVIDS 919126](https://www.dvidshub.net/video/919126)),
+filmadas por duas câmeras fixas. A pose de cada um foi lida quadro a quadro e levada para o plano do chão. São 183 segundos
+com os dois em pé, e as duas câmeras concordam. São soldados treinados, não atletas do UFC, e nenhuma fonte confirma o peso
+deles: serve para o jeito de andar, não para comparar categorias. Medidas em alturas de atleta (H, perto de 1,78 m).
+
+| O quê | Medida |
+| --- | --- |
+| Distância entre os dois | mediana 1,0 H; metade do tempo entre 0,7 e 1,3 |
+| Quase parado (menos de 0,12 H/s) | 25% a 40% do tempo |
+| Rápido (0,5 a 0,9 H/s) | 20% do tempo |
+| Arranque (mais de 0,9 H/s) | 3% a 4% do tempo |
+| Para onde anda | 56% para o lado, 27% para a frente, 17% para trás |
+| Giro em volta do outro | mediana 9 graus por segundo, 10% do tempo acima de 36 |
+| Quando um avança | o outro cede de 5% a 30% do avanço |
+| Passos | perto de 36 por minuto em cada pé, de 0,24 H |
+| Base | pés a 0,26 H, virada 38 graus em relação ao rival, quadril a 42% do pé de trás para o da frente |
+| Joelhos | 18 graus na frente, 15 atrás |
+| Tronco | quase reto: entre 7 graus para trás e 5 para a frente em metade do tempo |
+| Sobe e desce do tronco | 41 por minuto (boxeadores olímpicos: 47, número de Davis e outros citado [neste estudo das finais do Mundial feminino de boxe de 2023](https://www.mdpi.com/2411-5142/10/3/350)) |
+| Mãos (0 no ombro, 1 no quadril) | 0,89 longe (mais de 1,1 H), 0,55 perto |
+
+**A guarda desce fora do alcance e sobe quando a distância fecha.** É a diferença mais clara para o jogo, que deixa as mãos
+altas o tempo todo.
+
+## Quantos de cada tipo existem
+
+Atletas do UFC com quatro lutas ou mais, em % do peso.
+
+| | Leves (57 a 66) | Médios (70 a 84) | Pesados (93 a 120) | Mulheres |
+| --- | --- | --- | --- | --- |
+| Completo | 42 | 41 | 44 | 44 |
+| Pressão | 12 | 12 | 8 | 20 |
+| Finalizador | 13 | 11 | 8 | 5 |
+| Pressão com chão | 5 | 8 | 14 | 5 |
+| Nocauteador | 4 | 7 | 11 | 0 |
+| Controle por cima | 5 | 3 | 1 | 8 |
+| Wrestler que boxeia | 6 | 4 | 2 | 1 |
+| Clinch e grade | 1 | 4 | 6 | 7 |
+| Contragolpe, distância, sprawl, brigador | 12 | 10 | 7 | 10 |
+
+O jogo fica no meio do caminho entre isso e uma divisão igual, para o elenco não virar quase metade de completos.
+
+## O ritmo de uma carreira
+
+Réguas em `tools/ritmo_real.json`. Medir o mundo do jogo: `tools/ritmo_mundo_probe.gd` e `tools/ritmo_mundo.py`.
+
+- **Espera entre lutas**: mediana de 168 dias depois de vencer, 196 depois de perder e 204 depois de ser nocauteado. 11% das
+  esperas passam de um ano e só 3% ficam abaixo de 60 dias.
+- **Lutas por ano**: 1,7 para quem luta. Quase metade faz uma só, 41% faz duas, 12% faz três.
+- **Quem sai do UFC**: 10% depois de uma derrota, 32% depois de duas seguidas, 48% depois de três, 57% depois de quatro.
+- **Antes do UFC**: estreia profissional aos 22 anos, dez lutas em cinco anos e a chegada perto dos 28. Um em cada três
+  chega invicto.
+- **Última luta**: aos 32 anos na mediana, depois de seis lutas no UFC.
+- **Ranking**: 78% do top 15 continua lá um ano depois, 63% dois anos depois. O mesmo campeão segue no cinturão em 42% dos
+  casos depois de um ano (histórico do ranking oficial de 2018 a 2026, [martj42/ufc_rankings_history](https://github.com/martj42/ufc_rankings_history)).
+- **Revanche**: 2,5% das lutas. **Troca de peso** na luta seguinte: 13% depois de perder, 6% depois de vencer.
+
 ## Onde a 4.62.0 foge disso
 
 Medido em 3.600 lutas do motor, sem jogador (`tools/comportamento.py`, sementes 11 e 23).

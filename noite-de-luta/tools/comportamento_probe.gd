@@ -5,10 +5,13 @@ extends SceneTree
 ## controle, finalizações, knockdowns e como a luta acaba. Os números reais ficam em
 ## tools/comportamento_real.json (UFCStats, 2014 a 2026) e a leitura em docs/COMPORTAMENTO_REAL.md.
 ## `--parte=k/m` corre uma fatia das categorias. Somar as fatias: tools/comportamento.py.
+## `--real` luta com o elenco do UFC no Mundo real em vez de atletas gerados.
 
 const SUMS := ["sig_att", "sig_land", "head", "body", "legs", "td_att", "td", "sub_att", "ctrl", "kd"]
 
 var acc := {}
+## Elenco do UFC no Mundo real, do melhor para o pior (com `--real`).
+var real := {}
 
 
 func add(group: String, key: String, v: float = 1.0) -> void:
@@ -32,7 +35,18 @@ func _initialize() -> void:
 			parts = int(a.substr(8).get_slice("/", 1))
 		elif a.begins_with("--saida="):
 			out = a.substr(8)
-	var w := GameWorld.new()
+	var w: GameWorld
+	if "--real" in OS.get_cmdline_user_args():
+		# Os atletas do Mundo real contra gente da mesma altura no ranking, no lugar dos inventados.
+		RealWorld.pending = true
+		w = Career.new_career("T", "T", "BRA", "Recife", Color.RED, Color.WHITE, 250000.0, seed_v)
+		for f: Fighter in w.fighters.values():
+			if f.is_pro() and not f.retired and Promotions.on_roster(w, f):
+				(real.get_or_add(f.division, []) as Array).append(f)
+		for div: String in real:
+			(real[div] as Array).sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.rating > b.rating)
+	else:
+		w = GameWorld.new()
 	w.rng.seed = seed_v + part * 101
 	var half := {"gas": 0.5, "cut": 0.5, "tac": 0.5, "men": 0.5}
 	var divs := DataDB.divisions()
@@ -56,6 +70,12 @@ func _fight(w: GameWorld, d: Dictionary, rounds: int, half: Dictionary) -> void:
 	var lvl := w.rng.randf_range(58.0, 84.0)
 	var pair: Array[Fighter] = [FighterGenerator.make(w, div, lvl + w.rng.randf_range(-5.0, 5.0)),
 		FighterGenerator.make(w, div, lvl + w.rng.randf_range(-5.0, 5.0))]
+	if not real.is_empty():
+		var list: Array = real.get(div, [])
+		if list.size() < 8:
+			return
+		var k := w.rng.randi_range(0, list.size() - 1)
+		pair = [list[k], list[posmod(k + w.rng.randi_range(1, 7), list.size())]]
 	var style := [Archetype.of(pair[0]), Archetype.of(pair[1])]
 	var e := FightEngine.new()
 	e.setup(pair[0], pair[1], rounds, false, w.rng, {"narrate": false, "ko": float(d["ko"]), "adjustments": true, "corner": [half, half]})
@@ -123,6 +143,7 @@ func _fight(w: GameWorld, d: Dictionary, rounds: int, half: Dictionary) -> void:
 				add(key, "n%d" % (r + 1))
 				for k: String in ["sig_att", "sig_land", "legs", "td_att", "ctrl", "kd"]:
 					add(key, "%s%d" % [k, r + 1], float(rs[k]))
+	_situations(w, e, pair, res, m, rounds)
 	# Fim por round entre as lutas de três rounds ainda vivas.
 	if rounds == 3:
 		for r in last:
@@ -131,6 +152,45 @@ func _fight(w: GameWorld, d: Dictionary, rounds: int, half: Dictionary) -> void:
 			add("vivas:" + div, "%s%d" % [m, last])
 			if m == "KO" and last == 1 and float(res.time) <= 60.0:
 				add("vivas:" + div, "KO_min1")
+
+
+## Quem está na frente, quem derrubou, quem sofreu knockdown e quem é mais velho: o que cada um faz no round seguinte.
+## Quem levou o round sai da conta de docs/COMPORTAMENTO_REAL.md (golpes certos, knockdown, queda, controle).
+func _situations(w: GameWorld, e: FightEngine, pair: Array[Fighter], res: Dictionary, m: String, rounds: int) -> void:
+	var last := int(res.round)
+	var won := int(res.winner)
+	for side in 2:
+		var ahead := 0
+		var age := w.age_of(pair[side])
+		for r in mini(last, e.round_stats.size()):
+			var me: Dictionary = e.round_stats[r][side]
+			var you: Dictionary = e.round_stats[r][1 - side]
+			var groups := ["idade:%s" % ("ate_27" if age <= 27 else ("28_30" if age <= 30 else ("31_33" if age <= 33 else ("34_36" if age <= 36 else "37_mais"))))]
+			if rounds == 3 and r == 2:
+				groups.append("frente:%d" % ahead)
+			if r in [1, 2]:
+				var old: Dictionary = e.round_stats[r - 1][side]
+				var hit: Dictionary = e.round_stats[r - 1][1 - side]
+				groups.append("kd_sofrido:%s" % ("sim" if int(hit.kd) > 0 else "nao"))
+				groups.append("queda:%s" % ("derrubou" if int(old.td) > 0 else ("errou" if int(old.td_att) > 0 else "nao_tentou")))
+				var body := int(hit.body)
+				groups.append("corpo:%s" % ("0_1" if body <= 1 else ("2_4" if body <= 4 else ("5_8" if body <= 8 else ("9_14" if body <= 14 else "15_mais")))))
+			if not real.is_empty():
+				groups.append("atleta:%s" % pair[side].display_name())
+			if not real.is_empty():
+				add("atleta:%s" % pair[side].display_name(), "r", float(RealRep.of(pair[side]).get("r", 0.0)))
+			for g: String in groups:
+				add(g, "n")
+				add(g, "min", (float(res.time) if r == last - 1 else 300.0) / 60.0)
+				for k: String in ["sig_att", "sig_land", "td_att", "td", "ctrl", "kd"]:
+					add(g, k, float(me[k]))
+				if r == last - 1 and m == "KO":
+					add(g, "ganha_ko" if won == side else "leva_ko")
+				if r == last - 1:
+					add(g, "fim")
+					add(g, "vence", float(won == side))
+			var edge := float(me.sig_land) - float(you.sig_land) + 8.0 * (float(me.kd) - float(you.kd)) + (float(me.ctrl) - float(you.ctrl)) / 8.0 + 2.0 * (float(me.td) - float(you.td))
+			ahead += int(edge > 0.0)
 
 
 static func _family(id: String) -> String:

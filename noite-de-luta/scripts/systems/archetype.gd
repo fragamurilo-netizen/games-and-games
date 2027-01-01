@@ -83,6 +83,9 @@ const LEVEL_SLOPE := {
 }
 
 
+const PLAIN := 30.0
+
+
 static func name_of(id: String) -> String:
 	return String((INFO.get(id, INFO["completo"]) as Dictionary)["name"])
 
@@ -139,6 +142,10 @@ static func of(f: Fighter) -> String:
 	var above := -58.0
 	for k: String in Fighter.ATTRS:
 		above += f.a(k) / float(Fighter.ATTRS.size())
+	# Real com números e sem um jeito que se destaque: no UFC isso é o completo. Cada luta medida dá mais certeza.
+	var rep := RealRep.of(f)
+	if rep.has("r") and not rep.has("treino"):
+		sc["completo"] = float(sc["completo"]) + PLAIN * minf(1.0, float(rep.get("n", 1)) / 5.0)
 	var best := "completo"
 	var bv := -INF
 	for id: String in IDS:
