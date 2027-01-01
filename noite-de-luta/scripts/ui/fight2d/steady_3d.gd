@@ -33,6 +33,8 @@ const SPEED: Array[float] = [30.0, 36.0, 74.0, 74.0, 105.0, 105.0]
 ## Quanto a velocidade da bacia e do peito muda por segundo, em U/s² (6,5 e 10 vezes a gravidade): o que passar disso
 ## sai aos poucos, como sobra de salto.
 const PUSH: Array[float] = [300.0, 460.0]
+## Frear é mais rápido que arrancar: a perna plantada e o atrito da lona seguram o corpo que já vinha andando.
+const BRAKE := 1.4
 ## Acima disto num quadro, em U, é corte de cena: a pose nova vale inteira.
 const CUT := 2.6
 ## Segundos em que a sobra de um salto some.
@@ -301,6 +303,7 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 			var step := raw[n] - was[n]
 			var most := SPEED[k] * u * dt
 			pace[k] = step / dt
+			var push := 0.0 if k > 1 else PUSH[k] * u * dt * dt * (BRAKE if step.length() < had[k].length() * dt else 1.0)
 			if swapped:
 				# Na meia-volta as pernas e os braços trocam de lado: cada ponto segue de onde estava e chega aos poucos.
 				off[k] -= step
@@ -312,9 +315,9 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 				pace[k] = had[k]
 				if k == 0:
 					hip_extra = extra
-			elif k < 2 and Biomech.on and (step - had[k] * dt).length() > PUSH[k] * u * dt * dt:
+			elif k < 2 and Biomech.on and (step - had[k] * dt).length() > push:
 				# Massa não muda de velocidade num quadro: a bacia e o peito aceleram até onde o corpo consegue.
-				var eased := had[k] * dt + (step - had[k] * dt).limit_length(PUSH[k] * u * dt * dt)
+				var eased := had[k] * dt + (step - had[k] * dt).limit_length(push)
 				off[k] += eased - step
 				pace[k] = eased / dt
 			elif k > 0 and hip_extra != Vector3.ZERO and (step - hip_step).length() < 0.6 * hip_step.length():

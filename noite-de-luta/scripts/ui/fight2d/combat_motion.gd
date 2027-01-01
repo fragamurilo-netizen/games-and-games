@@ -62,7 +62,7 @@ var reaction := 0.0
 ## a 60 milésimos na cabeça e anda junto com ela; a luva que saía no quadro seguinte parecia só encostar.
 var through := 0.0
 const THROUGH := Vector2(0.020, 0.052)
-const THROUGH_OUT := 0.060
+const THROUGH_OUT := 0.072
 var glance := 0.0
 var answer := 0.0
 var alignment := 0.0
