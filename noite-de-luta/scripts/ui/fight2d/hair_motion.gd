@@ -10,6 +10,7 @@ extends RefCounted
 const SIDES := [Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN, Vector3.BACK, Vector3.FORWARD]
 const GRAVITY := 45.6 ## 9,8 m/s² em unidades da luta (1 U = 21,5 cm)
 const STEP := 1.0 / 130.0
+const DAMPING := 0.58
 const JUMP := 2.6 ## Passo de cabeça que só existe em corte de câmera.
 
 var mid := PackedVector3Array()
@@ -26,20 +27,24 @@ var _stiff := 0.0
 var _damp := 0.0
 var _tip_stiff := 0.0
 var _tip_damp := 0.0
+## O ar segura a ponta: fio curto não passa de um lado ao outro num quadro só.
+var _pace := 5.0
 var _fresh := true
 var _unit := 1.0
 
 
-## `length` é o comprimento do fio em dm; `hertz`, o ritmo do fio curto. Fio comprido balança devagar e pende.
+## `length` é o comprimento do fio em dm; `hertz`, o ritmo do fio curto. Fio comprido balança devagar e pende. Um fio de
+## 4 cm vibra perto de 11 vezes por segundo, e o ar e os vizinhos seguram quase tudo: ele responde ao soco e para.
 static func make(center: Vector3, radius: float, length: float, hertz: float, unit: float, points: Array = SIDES) -> HairMotion:
 	var h := HairMotion.new()
 	h._unit = unit
 	var f := lerpf(hertz, 2.3, smoothstep(0.25, 2.2, length)) * TAU
 	h._stiff = f * f
-	h._damp = 2.0 * 0.30 * f
-	var g := f * 0.86
+	h._damp = 2.0 * DAMPING * f
+	var g := f * 0.84
 	h._tip_stiff = g * g
-	h._tip_damp = 2.0 * 0.24 * g
+	h._tip_damp = 2.0 * DAMPING * g
+	h._pace = lerpf(4.5, 20.0, smoothstep(0.25, 2.2, length))
 	for p: Vector3 in points:
 		h._at.append(center + p * radius)
 	for list: Array in [h._m, h._t, h._mv, h._tv, h._was]:
@@ -97,9 +102,11 @@ func step(head: Transform3D, dt: float, wet := 0.0) -> void:
 			tv += ((m - t) * (_tip_stiff * heavy) + (mv - tv) * _tip_damp + pull) * h
 			m += mv * h
 			t += tv * h
-		# Ninguém estica o fio.
+		# Ninguém estica o fio, e ele não troca de lado de uma vez.
 		m = a + (m - a).limit_length(0.42)
 		t = m + (t - m).limit_length(0.52)
+		var was := _t[i] - _was[i]
+		t = a + was + ((t - a) - was).limit_length(_pace * dt)
 		whip = maxf(whip, tv.length())
 		_was[i] = goal
 		_m[i] = m

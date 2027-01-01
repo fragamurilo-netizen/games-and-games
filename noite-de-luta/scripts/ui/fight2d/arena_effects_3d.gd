@@ -105,7 +105,7 @@ func setup(parent: Node) -> void:
 	bead.height = 1.0
 	bead.radial_segments = 7
 	bead.rings = 3
-	_level = Quality.current()
+	_level = Quality.of("efeitos")
 	_air.setup(parent, _level)
 	var liquid := ShaderMaterial.new()
 	liquid.shader = preload("res://scripts/ui/fight2d/blood_drop.gdshader")
@@ -134,6 +134,13 @@ func setup(parent: Node) -> void:
 	_gum.mesh = gum
 	_gum.visible = false
 	parent.add_child(_gum)
+
+
+## Troca a quantidade de gotas com a luta aberta.
+func tune(level: int) -> void:
+	if level != _level:
+		_level = level
+		_air.resize(level)
 
 
 static func _bead(batch: MultiMesh, index: int, point: Vector3, tail: Vector3, width: float, ink: Color) -> void:

@@ -15,7 +15,7 @@ const MINE := "meu"
 const PRESETS := [["auto", "Automático"], ["leve", "Desempenho"], ["equilibrado", "Equilibrado"], ["alto", "Alto"],
 	["ultra", "Ultra"], ["maximo", "Máximo"]]
 
-const _STEPS := [[0, "Baixa"], [1, "Média"], [2, "Alta"], [3, "Ultra"]]
+const _STEPS := [[0, "Baixo"], [1, "Normal"], [2, "Alto"], [3, "Ultra"]]
 ## chave: [grupo, título, dica, valores, padrão por nível no celular, padrão por nível no PC, vale com a luta aberta, onde]
 ## onde: 0 nos dois, 1 só no PC.
 const TABLE := {
@@ -23,30 +23,30 @@ const TABLE := {
 		[[0, "Automática"], [50, "50%"], [60, "60%"], [75, "75%"], [85, "85%"], [100, "100%"], [125, "125%"], [150, "150%"], [200, "200%"]],
 		[0, 0, 0, 0], [0, 0, 0, 0], true, 0],
 	"quadros": ["Desempenho", "Quadros por segundo", "30 poupa bateria. Acima de 60 só aparece em tela mais rápida.",
-		[[30, "30"], [60, "60"], [90, "90"], [120, "120"], [0, "Livre"]], [60, 60, 60, 60], [0, 0, 0, 0], true, 0],
+		[[30, "30"], [60, "60"], [90, "90"], [120, "120"], [0, "Sem limite"]], [60, 60, 60, 60], [0, 0, 0, 0], true, 0],
+	"brilho": ["Imagem", "Brilho da luta", "Para tela escura ou com muito sol.",
+		[[80, "80%"], [90, "90%"], [100, "100%"], [110, "110%"], [120, "120%"], [130, "130%"]], [100, 100, 100, 100], [100, 100, 100, 100], true, 0],
 	"suavizacao": ["Imagem", "Suavização das bordas", "Tira o serrilhado do contorno, da grade e dos fios.",
-		[[0, "Desligada"], [1, "Leve"], [2, "2×"], [3, "4×"], [4, "8×"]], [0, 2, 3, 3], [0, 2, 3, 3], true, 0],
+		[[0, "Desligada"], [1, "Suave"], [2, "2×"], [3, "4×"], [4, "8×"]], [0, 2, 3, 3], [0, 2, 3, 3], true, 0],
 	"sombras": ["Imagem", "Sombras", "Do corpo sobre ele mesmo e sobre a lona.",
-		[[0, "Só no pé"], [1, "Baixa"], [2, "Alta"], [3, "Ultra"]], [0, 1, 2, 3], [0, 1, 2, 3], true, 0],
+		[[0, "Só no pé"], [1, "Baixo"], [2, "Alto"], [3, "Ultra"]], [0, 1, 2, 3], [0, 1, 2, 3], true, 0],
+	"oclusao": ["Imagem", "Sombra de contato", "Escurece onde um corpo encosta no outro.",
+		[[0, "Desligada"], [1, "Normal"], [2, "Alto"]], [0, 0, 1, 2], [0, 1, 2, 2], true, 0],
+	"rebatida": ["Imagem", "Luz que volta da lona", "A lona clara ilumina a perna por baixo.",
+		[[0, "Desligada"], [1, "Ligada"]], [0, 0, 0, 0], [0, 0, 1, 1], true, 1],
 	"corpo": ["Atletas", "Corpo e pele", "Triângulos do corpo, poros, veias e suor.", _STEPS, [0, 1, 2, 3], [0, 1, 2, 3], false, 0],
-	"cabelo": ["Atletas", "Cabelo e barba", "A partir de Alta, fio por fio.", _STEPS, [0, 1, 2, 3], [0, 1, 2, 3], false, 0],
+	"cabelo": ["Atletas", "Cabelo e barba", "A partir de Alto, fio por fio.", _STEPS, [0, 1, 2, 3], [0, 1, 2, 3], false, 0],
 	"torcida": ["Arena", "Torcida", "Quantas pessoas e quanto elas se mexem.", _STEPS, [0, 1, 2, 3], [0, 1, 2, 3], false, 0],
 	"luzes": ["Arena", "Refletores e fachos", "Caixas de luz, fachos no ar e flashes.", _STEPS, [0, 1, 2, 3], [0, 1, 2, 3], false, 0],
 	"efeitos": ["Arena", "Efeitos da luta", "Suor, sangue e poeira que voam no golpe.", _STEPS, [0, 1, 2, 3], [0, 1, 2, 3], true, 0],
-	"oclusao": ["Imagem", "Sombra de contato", "Escurece onde um corpo encosta no outro.",
-		[[0, "Desligada"], [1, "Média"], [2, "Alta"]], [0, 0, 0, 0], [0, 1, 2, 2], true, 1],
-	"rebatida": ["Imagem", "Luz que volta da lona", "A lona clara ilumina a perna por baixo.",
-		[[0, "Desligada"], [1, "Ligada"]], [0, 0, 0, 0], [0, 0, 1, 1], true, 1],
-	"foco": ["Câmera", "Desfoque do fundo", "Em Leve, só nos planos fechados, como na transmissão.",
-		[[0, "Desligado"], [1, "Leve"], [2, "Cinema"]], [0, 0, 1, 1], [0, 0, 1, 1], true, 0],
+	"foco": ["Câmera", "Desfoque do fundo", "Em Suave, só nos planos fechados, como na transmissão.",
+		[[0, "Desligado"], [1, "Suave"], [2, "Cinema"]], [0, 0, 1, 1], [0, 0, 1, 1], true, 0],
 	"rastro": ["Câmera", "Borrão de movimento", "Nos golpes rápidos.",
-		[[0, "Desligado"], [1, "Leve"], [2, "Normal"]], [0, 0, 1, 1], [0, 0, 1, 1], true, 0],
+		[[0, "Desligado"], [1, "Suave"], [2, "Normal"]], [0, 0, 1, 1], [0, 0, 1, 1], true, 0],
 	"clarao": ["Câmera", "Brilho das luzes", "O halo em volta dos refletores e do telão.",
-		[[0, "Desligado"], [1, "Leve"], [2, "Normal"]], [0, 1, 1, 1], [0, 1, 1, 1], true, 0],
+		[[0, "Desligado"], [1, "Suave"], [2, "Normal"]], [0, 0, 1, 1], [0, 1, 1, 1], true, 0],
 	"tremor": ["Câmera", "Tremor no impacto", "",
-		[[0, "Desligado"], [1, "Leve"], [2, "Normal"]], [2, 2, 2, 2], [2, 2, 2, 2], true, 0],
-	"brilho": ["Imagem", "Brilho da luta", "Para tela escura ou com muito sol.",
-		[[80, "80%"], [90, "90%"], [100, "100%"], [110, "110%"], [120, "120%"], [130, "130%"]], [100, 100, 100, 100], [100, 100, 100, 100], true, 0],
+		[[0, "Desligado"], [1, "Suave"], [2, "Normal"]], [2, 2, 2, 2], [2, 2, 2, 2], true, 0],
 }
 
 ## Sobe a cada mudança: a luta aberta compara com o que já aplicou.
@@ -170,6 +170,8 @@ static func device_test(host: Node, progress := Callable()) -> Dictionary:
 		bench.connect("progress", progress)
 	# Sem soltar o limite de quadros a medição bate no teto da tela e todo nível parece igual.
 	bench.call("unleash")
+	# O rosto e o cabelo dos dois atletas da medição ficam prontos antes, para não pesarem só no primeiro nível.
+	await bench.call("meet")
 	var got: Dictionary = await bench.call("levels")
 	bench.call("settle")
 	bench.queue_free()

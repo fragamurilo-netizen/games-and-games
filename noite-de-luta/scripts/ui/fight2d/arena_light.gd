@@ -73,8 +73,8 @@ static func environment(level: int, gallery: Color, canvas: Color) -> Environmen
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.12
 	env.adjustment_saturation = 1.04
-	if AppSettings.cinema and level >= Quality.HIGH:
-		env.glow_enabled = true
+	if AppSettings.cinema:
+		env.glow_enabled = level >= Quality.HIGH
 		env.glow_intensity = 0.5
 		env.glow_bloom = 0.02
 		env.glow_hdr_threshold = 1.1

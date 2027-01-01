@@ -9,6 +9,9 @@ uniform float sharp = .30;
 uniform float grade = 1.;
 // 0: imagem limpa de jogo. 1: câmera de TV, com lente, sensor e cantos mais escuros.
 uniform float air = 1.;
+// Ajustes da pessoa (ViewTuning): brilho da luta e, no celular, a suavização leve das bordas.
+uniform float bright = 1.;
+uniform bool soft_edge = false;
 
 float luma(vec3 c) {
 	return dot(c,vec3(.2126,.7152,.0722));
@@ -40,6 +43,21 @@ void fragment() {
 	float low = min(min(luma(n),luma(s)),min(luma(e),luma(w)));
 	float high = max(max(luma(n),luma(s)),max(luma(e),luma(w)));
 	float edge = smoothstep(.09,.42,high-low);
+	if (soft_edge && high-low > max(.045,high*.14)) {
+		// Um degrau de contorno: andar ao longo dele, e não através, apaga a escada sem borrar a textura da pele.
+		float nw = luma(texture(TEXTURE,at-px).rgb);
+		float se = luma(texture(TEXTURE,at+px).rgb);
+		float ne = luma(texture(TEXTURE,at+vec2(px.x,-px.y)).rgb);
+		float sw = luma(texture(TEXTURE,at+vec2(-px.x,px.y)).rgb);
+		vec2 along = vec2(sw+se-nw-ne, nw+sw-ne-se);
+		float cramp = 1./(min(abs(along.x),abs(along.y)) + max((nw+ne+sw+se)*.031,.0078));
+		along = clamp(along*cramp,vec2(-8.),vec2(8.)) * px;
+		vec3 near = .5*(texture(TEXTURE,at-along*.1667).rgb + texture(TEXTURE,at+along*.1667).rgb);
+		vec3 wide = .5*near + .25*(texture(TEXTURE,at-along*.5).rgb + texture(TEXTURE,at+along*.5).rgb);
+		float got = luma(wide);
+		raw = got < min(low,min(min(nw,ne),min(sw,se))) || got > max(high,max(max(nw,ne),max(sw,se))) ? near : wide;
+		y = luma(raw);
+	}
 	// Evitar uma linha clara entre o personagem e as áreas escuras.
 	// Suavizar em particular os pontos de alta frequência no alambrado.
 	float alias = smoothstep(.08,.36,abs(y-luma(mean)));
@@ -59,5 +77,7 @@ void fragment() {
 	c = mix(c,toned,grade*mix(.52,1.,air));
 	vec2 q = (UV - .5) * vec2(1.,.9);
 	float falloff = smoothstep(.31,.745,length(q));
-	COLOR = vec4(max(c,vec3(.0)) * (1. - vignette * mix(.35,1.,air) * falloff),1.);
+	c = max(c,vec3(.0)) * (1. - vignette * mix(.35,1.,air) * falloff);
+	// O preto fica preto e o branco não passa do branco: só o meio do tom sobe ou desce.
+	COLOR = vec4(1. - pow(1. - min(c,vec3(1.)),vec3(bright)),1.);
 }

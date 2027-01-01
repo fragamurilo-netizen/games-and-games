@@ -451,7 +451,7 @@ func _surface(d: HumanData, key: String, p: PackedVector3Array, ns: PackedVector
 	var relief := HumanShape.flexion() if active else PackedFloat32Array()
 	var tags := _tags(d)
 	var shade := PackedFloat32Array()
-	if (active or key == "head" and rig.outfit in ["", "walk"]) and HumanDress.Quality.current() >= HumanDress.Quality.BALANCED:
+	if (active or key == "head" and rig.outfit in ["", "walk"]) and HumanDress.Quality.of("corpo") >= HumanDress.Quality.BALANCED:
 		shade = _folds(d, p, ns, key)
 	for i in n:
 		var q := d.rpos[a + i]
@@ -788,7 +788,7 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 		BoxingKit.lining(self, skin_arrays, true)
 	# A malha do boxe perde faces sob as luvas e as botas. A tabela de
 	# subdivisão só pode ser compartilhada entre corpos de topologia idêntica.
-	elif r.outfit == "" and HumanDress.Quality.current() >= HumanDress.Quality.HIGH:
+	elif r.outfit == "" and HumanDress.Quality.of("corpo") >= HumanDress.Quality.HIGH:
 		Refine.refine(skin_arrays,unit)
 	_layer(m, skin_arrays, [])
 	mesh_i = _instance(m, surface)
@@ -800,7 +800,7 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	var mouth := _bite(d, p)
 	var scalp := _surface(d, "head", mouth, ns)
 	var moods := _shapes(d, "head", ns)
-	if (not staff or r.duty in ["arbitro", "medico"]) and HumanDress.Quality.current() >= HumanDress.Quality.HIGH:
+	if (not staff or r.duty in ["arbitro", "medico"]) and HumanDress.Quality.of("corpo") >= HumanDress.Quality.HIGH:
 		Refine.refine(scalp, unit, "head", moods)
 	_layer(face, scalp, moods, CARE_HEAD)
 	for key: String in ["teeth", "tongue"]:
@@ -810,7 +810,7 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	_teeth_tone = _teeth.albedo_color
 	face.surface_set_material(1, _teeth)
 	face.surface_set_material(2, dress.tongue())
-	if not staff and HumanDress.Quality.current() >= HumanDress.Quality.HIGH:
+	if not staff and HumanDress.Quality.of("corpo") >= HumanDress.Quality.HIGH:
 		# A faixa usa os mesmos pesos e expressões do olho. Manter os
 		# índices da pele, da arcada e da língua nas superfícies anteriores.
 		var lashes := ShaderMaterial.new()
@@ -1366,9 +1366,9 @@ func _start_motion(r: Rig2D) -> void:
 	var hs := r.hair_shape
 	var at := rest_pos[B_HEAD] as Vector3
 	if not r.bald and not hs.is_empty() and not bool(hs.get("buzz", false)):
-		_hair_motion = HairMotion.make(at + Vector3(-0.1, 0.55, 0.0) * unit, 1.0 * unit, 1.15 * float(hs.get("top", 0.1)), 6.4, unit)
+		_hair_motion = HairMotion.make(at + Vector3(-0.1, 0.55, 0.0) * unit, 1.0 * unit, 1.15 * float(hs.get("top", 0.1)), 11.0, unit)
 	if r.beard_length > 0.09:
-		_chin_motion = HairMotion.make(at + Vector3(0.8, -0.9, 0.0) * unit, 0.0, 1.5 * r.beard_length, 7.2, unit, [Vector3.ZERO])
+		_chin_motion = HairMotion.make(at + Vector3(0.8, -0.9, 0.0) * unit, 0.0, 1.5 * r.beard_length, 12.0, unit, [Vector3.ZERO])
 
 
 # --- Marcas da luta ------------------------------------------------------------------------------
@@ -1395,7 +1395,7 @@ func damage(events: Array, index: int) -> void:
 func _wear() -> void:
 	var level := AppSettings.damage_scale()
 	var gore := AppSettings.injuries == 0
-	var most: int = [4, 6, 10, 12][clampi(HumanDress.Quality.current(), 0, 3)]
+	var most: int = [4, 6, 10, 12][clampi(HumanDress.Quality.of("corpo"), 0, 3)]
 	var order := range(rig.wear.welts.size())
 	order.sort_custom(func(a: int, b: int) -> bool: return rig.wear.welts[a].w > rig.wear.welts[b].w)
 	var spots := PackedVector4Array()

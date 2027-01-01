@@ -105,7 +105,7 @@ func _subject() -> Vector3:
 
 func _build() -> void:
 	var bowl := view._bowl
-	var n: int = PER_SIDE[view._quality.level]
+	var n: int = PER_SIDE[view._quality.pick("luzes")]
 	for side in 4:
 		var a := PI * 0.5 * side
 		for k in n:
@@ -127,7 +127,7 @@ func _build() -> void:
 	var glass := ShaderMaterial.new()
 	glass.shader = preload("res://scripts/ui/fight2d/rig_lens.gdshader")
 	_lens = _field(card, glass, true)
-	var volume := view._quality.level >= Quality.HIGH
+	var volume := view._quality.pick("luzes") >= Quality.HIGH
 	_ray_mat = ShaderMaterial.new()
 	if volume:
 		_ray_mat.shader = preload("res://scripts/ui/fight2d/rig_beam.gdshader")
@@ -221,7 +221,7 @@ func _off() -> void:
 func step(dt: float) -> void:
 	var asked := _ask
 	_ask = {}
-	if view._quality.level < Quality.BALANCED or not AppSettings.cinema or AppSettings.reduce_motion or view.brain.in_replay() \
+	if view._quality.pick("luzes") < Quality.BALANCED or not AppSettings.cinema or AppSettings.reduce_motion or view.brain.in_replay() \
 			or (view.brain.production < 1 and asked.is_empty()):
 		_off()
 		return
