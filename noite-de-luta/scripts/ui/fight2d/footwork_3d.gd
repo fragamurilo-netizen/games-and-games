@@ -65,11 +65,13 @@ var _idle := 9.0
 ## Passo puxado na guarda. Quanto o pé pode ficar fora da base antes de sair (parado, depressa), em pernas;
 ## quanto dura o voo (devagar, depressa), em segundos: gente leva de 0,25 a 0,4 s num passo de luta;
 ## a pausa depois do pouso; o desvio que fura a pausa; e até onde o pé pousa à frente do corpo que anda.
-const STEP_OPEN := [0.20, 0.24]
+const STEP_OPEN := [0.29, 0.40]
 const STEP_TIME := [0.36, 0.26]
-const STEP_REST := 0.14
+const STEP_REST := 0.21
 const STEP_URGENT := 0.36
 const STEP_AHEAD := 0.50
+## Quanto a base pode abrir no meio de um deslocamento, em vezes a base do atleta.
+const WIDEST := 1.28
 ## Quanto cada pé está no meio de um passo (0 na lona, 1 no alto): o calcanhar sai primeiro e a ponta vai atrás.
 var lift := [0.0, 0.0]
 ## Altura do passo de quem se desloca na guarda, em pernas: a parte fixa, o quanto cresce com o comprimento do passo,
@@ -159,6 +161,21 @@ func reset() -> void:
 	lift = [0.0, 0.0]
 
 
+## Base que o passo recompõe, em pernas: o pé de trás leva um pouco menos que o da frente, que vai adiante do quadril.
+## Muda aos poucos: quem cansa encurta a base no passo seguinte, não na hora.
+func settle_base(length: float, width: float) -> void:
+	_base = Vector2(length, width)
+	if _stance.size() == 2:
+		_stance = _based()
+
+
+var _base := Vector2.ZERO
+
+
+func _based() -> PackedVector3Array:
+	return PackedVector3Array([Vector3(-0.46 * _base.x, 0.0, 0.5 * _base.y), Vector3(0.54 * _base.x, 0.0, -0.5 * _base.y)])
+
+
 ## Começa dos pés que o desenho tinha: nenhum pé muda de lugar na troca de dono. O que ainda está no
 ## ar, na volta de um chute, já desce para a base.
 func adopt(rear: Vector3, front: Vector3, high: float) -> void:
@@ -180,6 +197,20 @@ func adopt(rear: Vector3, front: Vector3, high: float) -> void:
 
 func live() -> bool:
 	return _live
+
+
+## A linha da luta girou no octógono: o que está na lona continua no mesmo ponto dela, e o corpo ganha a velocidade do giro.
+func follow_mat(from: Vector2, to: Vector2) -> void:
+	if not _live:
+		return
+	if _root.is_finite():
+		_root = FightStage2D.on_mat(_root, from, to)
+	_landing = FightStage2D.on_mat(_landing, from, to)
+	for i in 2:
+		toes[i] = FightStage2D.on_mat(toes[i], from, to)
+		_left[i] = FightStage2D.on_mat(_left[i], from, to)
+		if (_want[i] as Vector3).is_finite():
+			_want[i] = FightStage2D.on_mat(_want[i], from, to)
 
 
 static func _frame_of(name: String, pick: int) -> Dictionary:
@@ -255,6 +286,8 @@ func step(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, stri
 		var foot := (Vector3(-body[6 + i].x, 0.0, -body[6 + i].z) / 0.15).limit_length(1.0)
 		knees.append(spin * (body[8 + i].slide(line.normalized()) + foot * 0.25 + body[1] * 0.35))
 	var hip := body[0]
+	if _stance.is_empty() and _base != Vector2.ZERO:
+		_stance = _based()
 	if _stance.is_empty():
 		for i in 2:
 			var rest := spin.transposed() * ((toes[i] as Vector3) - root) / legs
@@ -341,11 +374,11 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 	# O último terço do voo já tem destino. O pé que recolhe nunca
 	# ultrapassa o de apoio, mesmo quando há uma freada ou um pivô.
 	if _phase < 0.64:
-		var advance := (velocity * (_duration * (1.0 - _phase) + 0.055)).limit_length(STEP_AHEAD)
+		var advance := (velocity * (_duration * (1.0 - _phase) + 0.13)).limit_length(STEP_AHEAD)
 		var goal := root + spin * (_stance[i] + advance) * legs
 		var width := inv * (goal - pivot) / legs
 		var sign_x := 1.0 if i == 1 else -1.0
-		width.x = sign_x * clampf(sign_x * width.x, 0.22, 0.91)
+		width.x = sign_x * clampf(sign_x * width.x, 0.22, 0.91 if _base == Vector2.ZERO else _base.x * WIDEST)
 		width.z = -sign_x * clampf(-sign_x * width.z, 0.18, 0.68)
 		goal = pivot + spin * width * legs
 		_landing = goal if _phase == 0.0 else _landing.move_toward(goal, legs * dt * 1.7)
@@ -365,7 +398,7 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 	# O quadril baixa e fica sobre a perna carregada durante o voo.
 	var load := (inv * (pivot - root) / legs).limit_length(0.42)
 	load.y = -0.12
-	return load * (0.105 * arc * arc)
+	return load * (0.078 * arc * arc)
 
 
 ## Segundos até o pé i pousar na gravação.

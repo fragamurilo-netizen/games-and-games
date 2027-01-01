@@ -329,6 +329,8 @@ func play(sound: String, volume_db: float = 0.0, pitch_var: float = 0.0, beat: D
 	var bus := _ring_bus(sound, beat)
 	p.bus = bus
 	var pitch := 1.0 + (_rng.randf_range(-pitch_var, pitch_var) if pitch_var > 0.0 else 0.0)
+	# Na câmera lenta da reprise o mesmo som desce de tom.
+	pitch *= lerpf(1.0, 0.66, clampf(float(beat.get("slow", 0.0)), 0.0, 1.0))
 	# Lances antigos só trazem o volume calculado pelo palco. Nos novos,
 	# o impulso separa a carga da precisão e o recuo mede o que voltou à luva.
 	var load_ratio := clampf(inverse_lerp(-12.5, -3.0, volume_db), 0.0, 1.0)

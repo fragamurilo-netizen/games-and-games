@@ -23,6 +23,16 @@ func _run() -> void:
 		get_tree().quit(1)
 		return
 	RenderingServer.render_loop_enabled = DisplayServer.get_name() == "headless"
+	# `--passo=N` guarda uma imagem a cada N quadros da reprise, para ver a câmera andar.
+	var step := 0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--passo="):
+			step = int(a.trim_prefix("--passo="))
+	# `--golpes=a,b` escolhe os golpes que enchem o álbum.
+	var moves := ["direto", "chute_corpo", "gancho", "chute_alto"]
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--golpes="):
+			moves = Array(a.trim_prefix("--golpes=").split(","))
 	var by_tap := "--final=FIN" in OS.get_cmdline_user_args()
 	var e := _s._e
 	var mine := e.control_side
@@ -34,7 +44,7 @@ func _run() -> void:
 	for k in 7:
 		_stand()
 		for tries in 6:
-			e.direct_step(DT, Vector2.ZERO, ["direto", "chute_corpo", "gancho", "chute_alto"][k % 4])
+			e.direct_step(DT, Vector2.ZERO, moves[k % moves.size()])
 			if bool(e.beats.back().get("hit", false)):
 				break
 			_stand()
@@ -73,9 +83,11 @@ func _run() -> void:
 		if not seen.has(key):
 			seen[key] = 0
 		seen[key] += 1
-		if age == 45:
+		if step > 0 and age % step == 0:
+			await _photo("%s-%03d" % [key, age])
+		elif step == 0 and age == 45:
 			await _photo(key)
-		if key == "round-3-topo" and age == 60:
+		if key.begins_with("round-") and key.ends_with("-topo") and age == 60:
 			# O corte leva direto ao ao vivo.
 			_key(KEY_J, true)
 			_key(KEY_J, false)
@@ -83,7 +95,7 @@ func _run() -> void:
 	print("Fases: ", states)
 	_check(e.finished, "Luta terminou")
 	_check(seen.keys().any(func(k: String): return k.begins_with("round-1-aberta")), "Replay do fim abre no plano aberto")
-	_check(seen.keys().any(func(k: String): return k.begins_with("round-2-rosto")), "Segunda tomada de perto")
+	_check(seen.keys().any(func(k: String): return k in ["round-2-rosto", "round-2-impacto", "round-2-rasteira", "round-2-solo"]), "Segunda tomada de perto")
 	_check(seen.keys().any(func(k: String): return k.begins_with("recap-1")), "Melhores momentos antes do resultado")
 	_check(_s._state == "done", "Resultado depois da retrospectiva")
 	RenderingServer.render_loop_enabled = true

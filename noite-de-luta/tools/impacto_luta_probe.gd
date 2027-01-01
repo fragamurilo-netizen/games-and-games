@@ -5,6 +5,7 @@ extends SceneTree
 ##            na pose que foi para a tela, a menor entre dois quadros antes e dois depois do contato do palco.
 ##            Positiva é golpe que acerta no ar; muito negativa é golpe que atravessa o corpo.
 ##   resposta quanto a cabeça (ou a bacia, no golpe no corpo e na perna) de quem levou andou nos 0,15 s seguintes.
+##   juntos   quantos quadros seguidos, de 1/60 s, o que bateu continua encostado no alvo depois do contato.
 ## Só mede. Usa a pose já firmada (`steady_3d.gd`) e com os corpos afastados (`apart_3d.gd`).
 
 const LooseBody := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
@@ -191,7 +192,7 @@ func _begin(b: Dictionary, st: FightStage2D, seed_v: int, round_no: int, clock: 
 	var side := clampi(int(b.get("side", 0)), 0, 1)
 	var zone := String(b.get("z", "head"))
 	var row := {"k": k, "tool": tool, "zone": zone, "side": side, "dmg": float(b.get("dmg", 0.0)), "seed": seed_v, "r": round_no, "t": clock, "real": _real,
-		"pos": String(st.st.get("pos", "")), "gap": INF, "frames": 0, "from": PackedVector3Array(), "move": 0.0}
+		"pos": String(st.st.get("pos", "")), "gap": INF, "frames": 0, "from": PackedVector3Array(), "move": 0.0, "stay": 0, "loose": false}
 	for frame: Array in _hist:
 		_measure(row, frame)
 	var last: Array = _hist[-1]
@@ -211,10 +212,20 @@ func _follow(now: Array) -> void:
 		row.frames = int(row.frames) + 1
 		if int(row.frames) > 1 and int(row.frames) <= WINDOW + 1:
 			_measure(row, now)
+		if not bool(row.loose):
+			var us: Array = now[2]
+			var side := int(row.side)
+			if gap(now[side], now[1 - side], float(us[side]), float(us[1 - side]), String(row.tool), String(row.zone)) * CM < 1.5:
+				row.stay = int(row.stay) + 1
+			elif int(row.frames) > 2:
+				row.loose = true
 		var got: PackedVector3Array = now[1 - int(row.side)]
 		var from: PackedVector3Array = row.from
 		var point := HEAD if String(row.zone) == "head" else HIP
 		row.move = maxf(float(row.move), got[point].distance_to(from[point]))
+		if String(row.zone) not in ["head", "body"]:
+			# Na perna o que cede primeiro é o joelho.
+			row.move = maxf(float(row.move), maxf(got[KN].distance_to(from[KN]), got[KN + 1].distance_to(from[KN + 1])))
 		if int(row.frames) > AFTER:
 			row.erase("from")
 			_rows.append(row)
@@ -232,7 +243,7 @@ static func _pct(values: Array, q: float) -> float:
 
 func _report(list: int) -> void:
 	print("\nConexão dos golpes em pé · %d golpes que acertaram em %.1f min de luta" % [_rows.size(), _total / 60.0])
-	print("  %-10s %-6s %6s %9s %9s %9s %8s %8s %10s" % ["o que bate", "alvo", "n", "folga med", "folga p90", "no ar >6", "fura <-12", "resp med", "resp fraca"])
+	print("  %-10s %-6s %6s %9s %9s %9s %8s %8s %10s %7s" % ["o que bate", "alvo", "n", "folga med", "folga p90", "no ar >6", "fura <-12", "resp med", "resp fraca", "juntos"])
 	var names := {"a": "soco", "l": "chute", "k": "joelhada", "e": "cotovelada"}
 	var groups := {}
 	for row: Dictionary in _rows:
@@ -246,12 +257,14 @@ func _report(list: int) -> void:
 		var rows: Array = groups[key]
 		var gaps: Array = []
 		var moves: Array = []
+		var stays: Array = []
 		var air := 0
 		var through := 0
 		var weak := 0
 		for row: Dictionary in rows:
 			var g := float(row.gap) * CM
 			gaps.append(g)
+			stays.append(float(row.stay))
 			moves.append(float(row.move) * CM)
 			if g > 6.0:
 				air += 1
@@ -260,15 +273,15 @@ func _report(list: int) -> void:
 			if float(row.dmg) >= 0.5 and float(row.move) * CM < 3.0:
 				weak += 1
 		var part := key.split("|")
-		print("  %-10s %-6s %6d %9.1f %9.1f %8.0f%% %7.0f%% %8.1f %10d" % [String(names.get(part[0], part[0])), part[1], rows.size(), _pct(gaps, 0.5), _pct(gaps, 0.9),
-			100.0 * air / rows.size(), 100.0 * through / rows.size(), _pct(moves, 0.5), weak])
+		print("  %-10s %-6s %6d %9.1f %9.1f %8.0f%% %7.0f%% %8.1f %10d %7.1f" % [String(names.get(part[0], part[0])), part[1], rows.size(), _pct(gaps, 0.5), _pct(gaps, 0.9),
+			100.0 * air / rows.size(), 100.0 * through / rows.size(), _pct(moves, 0.5), weak, _pct(stays, 0.5)])
 	var worst := _rows.duplicate()
 	worst.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.gap) > float(b.gap))
 	print("\nOs que mais acertam no ar:")
 	for n in mini(list, worst.size()):
 		var row: Dictionary = worst[n]
-		print("  %6.1f cm  s%d r%d %6.2f tela %7.2f  lado %d  %s na %s (%s) dano %.2f resposta %.1f cm" % [float(row.gap) * CM, int(row.seed), int(row.r), float(row.t), float(row.real),
-			int(row.side), String(row.k), String(row.zone), String(row.pos), float(row.dmg), float(row.move) * CM])
+		print("  %6.1f cm  s%d r%d %6.2f tela %7.2f  lado %d  %s na %s (%s) dano %.2f resposta %.1f cm, %d quadros juntos" % [float(row.gap) * CM, int(row.seed), int(row.r), float(row.t), float(row.real),
+			int(row.side), String(row.k), String(row.zone), String(row.pos), float(row.dmg), float(row.move) * CM, int(row.stay)])
 	worst.reverse()
 	print("\nOs que mais atravessam:")
 	for n in mini(list / 2, worst.size()):

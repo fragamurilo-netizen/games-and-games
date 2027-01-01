@@ -34,6 +34,9 @@ const TEXT := {
 	"raspar":"Raspar", "repor":"Repor", "ponte":"Ponte", "soco":"Soco",
 	"apertar":"Apertar", "escapar":"Escapar", "martelo":"Martelo", "pegar_costas":"Costas", "guarda":"Defender", "esquiva":"Esquiva",
 	"sprawl":"Sprawl", "pesar":"Peso", "enquadrar":"Espaço",
+	"muda_aberta":"Abrir guarda", "muda_borboleta":"Borboleta", "muda_em_pe":"Ficar de pé", "muda_norte_sul":"Norte-sul",
+	"muda_joelho":"Joelho", "muda_alta":"Montada alta", "muda_tartaruga":"Virar de 4", "muda_brucos":"Achatar",
+	"muda_ganchos":"Ganchos", "muda_base":"Firmar",
 	"trocar_base":"Base", "more":"Mais", "view":"3D", "pause":"Pausar"
 }
 const RED := Color("#ef3648")
@@ -168,6 +171,10 @@ func _down(first: int, second: int) -> bool:
 	return _keys.has(first) or _keys.has(second)
 
 
+## Nocaute do jogador: até o árbitro chegar, qualquer botão de golpe leva o atleta para cima.
+var finishing := false
+
+
 func take_action() -> String:
 	var action := _queued
 	_queued = ""
@@ -190,7 +197,7 @@ func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float,
 	_chains.clear()
 	if waiting or stopped:
 		_waiting = true
-		_notice = I18n.t("Luta interrompida" if stopped else "Fim da troca")
+		_notice = I18n.t("Bata para continuar" if finishing else ("Luta interrompida" if stopped else "Fim da troca"))
 		_threat = false
 		queue_redraw()
 		return
@@ -216,7 +223,7 @@ func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float,
 	else:
 		_longest = maxf(_longest, _recovery)
 	_waiting = waiting
-	var context := "%s/%s/%d/%d/%s/%d" % [e.pos, e.gpos, e.top, e.tie_owner, e.direct_submission, e.direct_attacker]
+	var context := "%s/%s%s/%d/%d/%s/%d" % [e.pos, e.gpos, FightEngine.Holds.current(e), e.top, e.tie_owner, e.direct_submission, e.direct_attacker]
 	if context != _last_context:
 		_last_context = context
 		_standing = e.pos == "solto"
@@ -254,7 +261,7 @@ func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float,
 		"clinch":
 			_position = I18n.t("Clinch") + ("  ·  " + I18n.t("Controle") if e.tie_owner == _player else "")
 		"chao":
-			_position = I18n.t(FightEngine.GPOS_NAME.get(e.gpos, "Chão")) + "  ·  " + I18n.t("Por cima" if e.top == _player else "Por baixo")
+			_position = place_of(e) + "  ·  " + I18n.t("Por cima" if e.top == _player else "Por baixo")
 	if e.cage:
 		_position += "  ·  " + I18n.t("Grade")
 	if _recovery <= FightEngine.Pilot.BUFFER:
@@ -288,6 +295,12 @@ func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float,
 	else:
 		_notice = ""
 	queue_redraw()
+
+
+## O nome da posição, com a variação quando há uma.
+static func place_of(e: FightEngine) -> String:
+	var held := FightEngine.Holds.current(e)
+	return I18n.t(FightEngine.GPOS_NAME.get(e.gpos, "Chão") if held == "" else FightEngine.Holds.NAMES[held])
 
 
 func header_height() -> float:
@@ -356,6 +369,12 @@ func _layout() -> void:
 func _press(key: String, finger: int) -> void:
 	if key in ["pause", "view"]:
 		command.emit(key)
+		return
+	if finishing and key not in ["more", "guarda"]:
+		_queued = "segue"
+		_flash = key
+		_light = 0.16
+		queue_redraw()
 		return
 	if _waiting or not _cells.has(key):
 		return

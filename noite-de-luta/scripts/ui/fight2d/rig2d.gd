@@ -51,6 +51,14 @@ var has_beard := false
 var bald := false
 ## Chapéu da caminhada (`WalkHat3D`), só com a roupa de entrada.
 var headwear := ""
+## Camiseta de patrocinador por cima do calção, no anúncio do resultado, com a estampa e o boné dele.
+var tee := false
+var tee_cap := Color("#1B1C20")
+var walk_name := "" ## sobrenome nas costas da camisa de entrada
+var tee_cap_brim := Color("#1B1C20")
+var tee_print: Texture2D
+var tee_ink := Color.WHITE
+var tee_cloth := Color("#17181C")
 const KIT_COLORS := ["#16171B", "#F1F0EC", "#1F3A6E", "#B3262E", "#1E6B45", "#D9A521", "#5B2A86", "#D8641F", "#157A7A", "#6B6E78", "#C2417A", "#2B4BA8"]
 ## Corte do calção (medio | curto | sunga), faixa lateral e barra de outra cor.
 var _cut_index := 0
@@ -768,9 +776,9 @@ func dress_staff(job: String) -> void:
 	match job:
 		"arbitro":
 			outfit = "ref"
-			shirt = Color("#21252F")
+			shirt = Color("#2A2D36")
 			shorts = Color("#30333D")
-			hand = Color("#638DB3") if rng.randf() < 0.36 else Color("#323943")
+			hand = Color("#5F7E95") if rng.randf() < 0.36 else Color("#5E7186")
 			trim = Color("#E4E6EF")
 		"medico":
 			outfit = "ref"
@@ -826,6 +834,9 @@ static func ring_girl(rng: RandomNumberGenerator) -> Rig2D:
 	r.face = FaceGen.features(seed_v, eth, age, look)
 	var height := rng.randf_range(165.0, 176.0)
 	r.face["weight_kg"] = height - 107.0 + rng.randf_range(-4.0, 5.0)
+	# Linha do cabelo baixa e cheia: a testa alta do sorteio envelhecia o rosto no plano de perto.
+	r.face["hairline"] = -0.40
+	r.face["recession"] = 0.0
 	r.skin = r.face["skin"]
 	r.hair = r.face.get("hair", Color("#2A1D16"))
 	r.beard = r.hair

@@ -631,6 +631,17 @@ func _initialize() -> void:
 			"an_forearms":0.46, "an_triceps":0.87, "an_cuts":0.67, "an_veins":0.45,
 			"tt":0, "ink":{"delt_r":{"m":"wolf"}, "forearm_r":{"m":"fern"}, "flank_r":{"m":"mountain"},
 				"thigh_r":{"m":"peony"}, "calf_l":{"m":"meander"}, "neck_r":{"m":"leaves"}}}, true)
+	for a in OS.get_cmdline_user_args():
+		# Roupa escolhida, para conferir pano e costura: --veste0=corte,tecido,estampa,cor,detalhe,desenho e --veste1=…
+		if a.begins_with("--veste"):
+			var wearer := fa if a[7] == "0" else fb
+			var bits := a.get_slice("=", 1).split(",")
+			for i in bits.size():
+				wearer.look[["kit_cut", "sh_fabric", "sh_print", "sh_c", "sh_t", "sh_d"][i]] = int(bits[i])
+		elif a.begins_with("--fama="):
+			# Popularidade dos dois: decide quantos patrocinadores vão no calção.
+			fa.popularity = float(a.get_slice("=", 1))
+			fb.popularity = fa.popularity
 	if which == "arena":
 		w.champions[div] = fa.id
 		fa.look.merge({"hs":4, "kit_cut":0, "sh_fabric":1}, true)
@@ -720,6 +731,12 @@ func _initialize() -> void:
 		if a.begins_with("--cam="):
 			for one in a.substr(6).split(";"):
 				free_cam.append(one.split_floats(","))
+	var plans := PackedStringArray()
+	var last_plan := ""
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--plano="):
+			# --plano=baixa,rosto,ombro: prende a câmera da luta em cada plano, um por foto.
+			plans = a.substr(8).split(",")
 	var display: Control = st
 	var view: FightView3D = null
 	if "--3d" in OS.get_cmdline_user_args():
@@ -815,6 +832,10 @@ func _initialize() -> void:
 					keep.append(_b("levanta", 1, "solto"))
 					keep.append({"wait": 0.6})
 		beats = keep
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--festa="):
+			# --festa=rugido,joelhos: prende os atos da comemoração (cage_joy.gd).
+			st.joy.pin = Array(arg.get_slice("=", 1).split(","))
 	var shots: Array = []
 	var frame := 0
 	var after := 0.0
@@ -851,6 +872,17 @@ func _initialize() -> void:
 		var pending := contacts and not bool(st._act.get("hit", false))
 		var p0 := float(st._act.get("p", -1.0)) if String(st._act.get("type", "")) in ptypes else -1.0
 		st._process(1.0 / 60.0)
+		if view != null and "--cortes" in OS.get_cmdline_user_args() and view._shot != last_plan:
+			last_plan = view._shot
+			print("plano ", last_plan, " aos ", snappedf(frame / 60.0, 0.1), " s")
+		if view != null and not movie and not plans.is_empty():
+			var plan := plans[shots.size() % plans.size()]
+			view.plan_lock = plan
+			if view._shot != plan:
+				view._shot = plan
+				view._face_of = shots.size() % 2
+				view._snap = true
+			view._shot_left = 9.0
 		if view != null and not movie:
 			view._process(1.0 / 60.0)
 			# Câmera livre para conferir a arena: --cam=x,y,z,alvo x,y,z,lente (várias, com ";", uma por foto).
@@ -860,10 +892,10 @@ func _initialize() -> void:
 				var eye := Vector3(c[0], c[1], c[2])
 				var goal := Vector3(c[3], c[4], c[5])
 				if c[0] >= 900.0:
-					# 900 ou 901,ângulo (graus, 0 de frente),altura,distância,descida do alvo,0,lente: segue o rosto do lutador.
-					var fig: Dictionary = view._figs[int(c[0]) - 900]
+					# 900, 901 ou 902 (árbitro),ângulo (graus, 0 de frente),altura,distância,descida do alvo,0,lente: segue o rosto do lutador.
+					var fig: Dictionary = view._cast[st.girl] if int(c[0]) == 903 and view._cast.has(st.girl) else view._ref_fig if int(c[0]) >= 902 else view._figs[int(c[0]) - 900]
 					var turn := deg_to_rad(c[1])
-					goal = (fig.frame_head as Vector3) - Vector3.UP * c[4]
+					goal = (fig.root.transform * (fig.body._world[Human3D.B_HEAD] as Transform3D).origin) - Vector3.UP * c[4]
 					eye = goal + Vector3(fig.rig.dir * cos(turn), 0, sin(turn)) * c[3] + Vector3.UP * c[2]
 				view._cam.look_at_from_position(eye, goal)
 				view._hud.visible = false

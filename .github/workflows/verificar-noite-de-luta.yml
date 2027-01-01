@@ -343,6 +343,8 @@ jobs:
           bash tools/ci_run.sh corpo-3d res://tools/corpo_medidas_probe.gd
           bash tools/ci_run.sh rosto-3d res://tools/rosto_medidas_probe.gd
           bash tools/ci_run.sh entradas res://tools/ringside_probe.gd
+          bash tools/ci_run.sh arbitro-passos res://tools/arbitro_passos_probe.gd
+          bash tools/ci_run.sh entrada-passos res://tools/entrada_passos_probe.gd
           bash tools/ci_run.sh parada-e-grade res://tools/parada_probe.gd
       - name: Editor de carreira, finanças, comissão e marcas
         run: |
@@ -469,6 +471,41 @@ jobs:
           bash tools/ci_run.sh loja-presidente res://tools/world_sim.gd -- --weeks=16 --role=presidente
           bash tools/ci_run.sh loja-atleta res://tools/direct_career_test.gd
           bash tools/ci_run.sh loja-boxe res://tools/design_shots.gd -- --runner=boxing_runner
+  # O corpo na luta: biomecânica das 14 situações do pedido de reforma, posturas e variações do chão, nocaute disputado
+  # e quanto custa montar cada quadro.
+  corpo-na-luta:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: noite-de-luta
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache@v5
+        with:
+          path: ~/.local/bin/godot
+          key: godot-4.7.2-linux-x86_64
+      - name: Preparar o Godot
+        run: |
+          bash tools/setup_godot.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Biomecânica nas 14 situações
+        env:
+          CI_TIMEOUT: "1500"
+        run: bash tools/ci_run.sh biomecanica res://tools/biomecanica_probe.gd -- --secs=55 --lutas=jiu_jitsu:kickboxing:54,judo:karate:48,jiu_jitsu:kickboxing:59,boxe:muay_thai:11,judo:boxe:32:M66:M120,wrestling:boxe:29
+      - name: Posturas do chão, nocaute e andada no octógono
+        run: |
+          bash tools/ci_run.sh posturas res://tools/posturas_probe.gd
+          bash tools/ci_run.sh posicoes-chao res://tools/posicoes_chao_probe.gd
+          bash tools/ci_run.sh nocaute-disputado res://tools/nocaute_disputado_probe.gd
+          bash tools/ci_run.sh nocaute-queda res://tools/nocaute_queda_probe.gd -- --sementes=6
+          bash tools/ci_run.sh nocaute-corpo res://tools/nocaute_queda_probe.gd -- --estilos=corpo,perna --sementes=5
+          bash tools/ci_run.sh roda-octogono res://tools/roda_octogono_probe.gd -- --secs=60
+      - name: Custo de cada quadro (só relatório)
+        run: |
+          bash tools/ci_run.sh custo-luta res://tools/luta_custo_probe.gd || true
+          { echo '### Custo da luta por quadro'; echo '```'; tail -8 "$RUNNER_TEMP/ndl-custo-luta.log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
   # Portão de dez anos (tools/decade_gate.gd): o mundo anda dez anos sozinho nos dois papéis e
   # reprova se a população, o mercado de livres, a fama, o nível dos campeões, o jeito como as lutas
   # terminam, o tempo da semana ou o save saírem da régua. Corre ao lado da verificação.

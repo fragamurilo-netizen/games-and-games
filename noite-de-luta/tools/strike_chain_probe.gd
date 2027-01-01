@@ -4,6 +4,9 @@ extends "res://tools/drape_motion_probe.gd"
 const SHOTS := ["jab","direto","gancho","uppercut","chute_corpo","chute_frontal"]
 const EVASIONS := [["gancho","roll"], ["direto","slip"], ["jab","pull"], ["chute_alto","lean"], ["direto","back"], ["gancho","duck"]]
 const Mat := preload("res://scripts/ui/fight2d/mat_motion_2d.gd")
+## Até 1 cm da lona a sola apoia e não pode deslizar. Acima disso o pé está no ar: é o passo que o atleta dá para voltar
+## à base depois do golpe (`biomech_3d.gd`, `Foot`), que sobe de 3 a 7 cm.
+const SOLE := 0.047
 var guard_frames := 0
 var guard_gap := Vector2.ZERO
 var launch_peak := Vector2.ZERO
@@ -43,7 +46,7 @@ func _measure(cue: Dictionary) -> void:
 	var side := 0 if (leg == "nl") == (actor.dir > 0.0) else 1
 	var ball: Vector3 = f.body.skel.get_bone_pose_position(Human3D.B_BALL + side)
 	var pin := Vector2(ball.x, ball.z)
-	var support: bool = arena._capture.resting(0, 1 if leg.begins_with(actor.lead()) else 0) and float(actor.feet_up[leg])<0.003 and float(actor._free_w[leg])<0.006 and ball.y<0.35
+	var support: bool = arena._capture.resting(0, 1 if leg.begins_with(actor.lead()) else 0) and float(actor.feet_up[leg])<0.003 and float(actor._free_w[leg])<0.006 and ball.y<SOLE*unit
 	var room := Vector2((glove2-j.head).length(),glove3.distance_to(head))/unit
 	if phase>=-0.212 and phase<=0.257:
 		var exposure := Vector2(maxf(0.0,room.x-0.79),maxf(0.0,room.y-1.029))

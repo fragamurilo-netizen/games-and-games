@@ -9,6 +9,8 @@ const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 const Positions := preload("res://scripts/ui/fight2d/mat_positions.gd")
 const Fins := preload("res://scripts/ui/fight2d/mat_fins.gd")
 const Solid := preload("res://scripts/ui/fight2d/solid_bodies_3d.gd")
+const Apart := preload("res://scripts/ui/fight2d/apart_3d.gd")
+const Biomech := preload("res://scripts/ui/fight2d/biomech_3d.gd")
 
 const HIP := LooseBody.HIP
 const NECK := LooseBody.NECK
@@ -41,6 +43,15 @@ const HOOK_K := Vector3(0.55, 0.75, 0.3)
 const HOOK_B := Vector3(0.85, 0.40, 0.0)
 const HOOK_L := Vector3(0.45, 0.30, 0.85)
 const SHIFTS: Array[String] = ["passa", "raspa", "repoe"]
+## As posturas de cada variação que o motor conhece (`ground_holds.gd`). A chave vazia é a posição comum. As da grade
+## (`wall`) valem em qualquer uma. Postura de bater da variação: a primeira da lista que tiver `hit`.
+const HOLD_AT := {
+	"guarda": {"": [0, 1, 3], "aberta": [2, 1], "borboleta": [6, 1], "em_pe": [7, 8]},
+	"meia": {"": [0, 1, 2]},
+	"lateral": {"": [0, 1, 2, 3], "norte_sul": [4], "joelho": [5]},
+	"montada": {"": [0, 1, 2, 3], "alta": [4]},
+	"costas": {"": [0, 1, 2], "tartaruga": [3], "brucos": [4]},
+}
 
 
 ## Um corpo no espaço: tronco, cabeça e o que cada mão e cada pé procura.
@@ -110,6 +121,7 @@ class Build extends RefCounted:
 	var hips := 0.48
 	var kneecap := Rig2D.KNEE_R
 	var shoulder: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+	var skin: Human3D = null
 
 
 ## Quanto a pose em volume vale agora (0 a 1) e os pontos de cada um.
@@ -129,6 +141,8 @@ var _now: Array = [null, null]
 var _from: Array = [null, null]
 var _g := ""
 var _top := 0
+## Nome da variação do motor em que a dupla está ("" na posição comum).
+var _hold_name := ""
 var _pick := 0
 var _u := 1.0
 var _rolling := false
@@ -192,6 +206,8 @@ func clear() -> void:
 	_leaving = false
 	_apart.clear()
 	_solid.clear()
+	_elbows = [[0.0, 0.0], [0.0, 0.0]]
+	_sweep = [[Vector3.ZERO, Vector3.ZERO], [Vector3.ZERO, Vector3.ZERO]]
 	_calm = [PackedVector3Array(), PackedVector3Array()]
 	_last = [null, null]
 	_ease = [null, null]
@@ -419,21 +435,35 @@ func _measure(i: int, fig: Dictionary) -> void:
 	# para a pele na flexão profunda e a mistura dos ossos.
 	b.kneecap = (0.568 + 0.055*smoothstep(1.03,1.16,r.inertia)) * body.unit
 	b.shoulder = [body.shoulder_offset(0, b.u), body.shoulder_offset(1, b.u)]
+	if b.skin != body:
+		b.skin = body
+		var vol := Apart.volumes_of(fig)
+		var wide := {}
+		for blob: Array in vol.blobs:
+			wide[blob[0]] = maxf(float(wide.get(blob[0], 0.0)), (blob[2] as Vector3).x / b.u)
+		_solid.fit(i, wide.get(Human3D.B_WAIST, 0.424), wide.get(Body3D.B_PELVIS, 0.463), vol.arm[3] / b.u, vol.leg[3] / b.u)
 
 
 func _begin(brain: FightStage2D, state: Dictionary) -> void:
 	_g = String(state.g)
+	_hold_name = String(state.get("hold", ""))
 	_top = clampi(int(state.top), 0, 1)
 	_yaw = _flat_yaw
 	_at = _flat
 	_salt = brain._act_n
 	# Quem está de lado fica quase sempre do outro lado do corpo, com o rosto para a câmera.
 	_flip = (cos(_yaw) < 0.0) != (brain._hash01(_salt, 5) < 0.2)
-	_pick = _choose(brain, 0)
+	# Toda queda termina com o peso em cima: a primeira postura de cada posição é a de peito com peito. As outras vêm
+	# depois, quando quem está por cima já se ajeitou.
+	_pick = _choose(brain, 0) if pinned >= 0 or _walled or _hold_name != "" else 0
 	_u = 1.0
 	_hold = 0.9
 	_now = [null, null]
 	_act_n = brain._act_n
+
+
+func _entry(type: String) -> String:
+	return "pre" if _fin.has("pre") and type == "fin" else "lock"
 
 
 ## Entra na finalização, passa de uma etapa para a outra, aperta e, na defesa, volta para a posição.
@@ -442,20 +472,34 @@ func _grip(brain: FightStage2D, held: String, type: String, p: float, dt: float)
 		_taut = 0.0
 		_tap = -1.0
 		if _key != "":
+			var legs := _key in LEG_LOCKS
 			_key = ""
 			_fin = {}
 			_leaving = true
 			if not brain._ended:
 				# Quem escapou é quem se mexe primeiro.
-				_go(_choose(brain, -1 if int(brain._act.get("side", _top)) == _top else 1), 0.62, brain)
+				_go(_choose(brain, -1 if int(brain._act.get("side", _top)) == _top else 1, true), 0.88 if legs else 0.78, brain)
+				_from_leg = legs
 		return
 	var span := float(brain._act.get("dur", 1.2)) / maxf(brain.time_scale, 0.2)
 	if held != _key:
 		_key = held
 		_fin = Fins.sheet(held, _g)
 		_prey = 1 - int(brain._sub.a)
-		_stage = "pre" if _fin.has("pre") and type == "fin" else "lock"
-		_go(_pick, clampf(span * (0.42 if _stage == "pre" else 0.58), 0.35, 0.95), brain)
+		_stage = _entry(type)
+		var spec: Dictionary = Positions.V[_g][_pick % (Positions.V[_g] as Array).size()]
+		if spec.has("near") and not brain._ended:
+			# Em pé na guarda, no norte-sul ou de bruços o encaixe fica do outro lado do corpo: antes de atacar os
+			# dois voltam para a postura mais próxima da posição, senão a canela cortava caminho por dentro do peito.
+			_fin = _fin.duplicate()
+			_fin.base = Positions.V[_g][int(spec.near)]
+			_stage = "base"
+			_go(_pick, clampf(span * 0.34, 0.38, 0.6), brain)
+		else:
+			_go(_pick, clampf(span * (0.42 if _stage == "pre" else 0.58), 0.35, 0.95), brain)
+	elif _stage == "base" and _u >= 0.94:
+		_stage = _entry(type)
+		_go(_pick, clampf(span * 0.38, 0.35, 0.8), brain)
 	elif _stage == "pre" and _u >= 0.94:
 		_stage = "lock"
 		_go(_pick, clampf(span * 0.44, 0.35, 0.8), brain)
@@ -514,6 +558,7 @@ static func _plus(at: Variant, add: Vector3) -> Variant:
 func _change(brain: FightStage2D, state: Dictionary, type: String, act: Dictionary) -> void:
 	var g := String(state.get("g", ""))
 	var fresh := brain._act_n != _act_n
+	_hold_name = String(state.get("hold", ""))
 	if String(state.get("pos", "")) == "chao" and (g != _g or int(state.top) != _top) and Positions.V.has(g):
 		var swapped := int(state.top) != _top
 		_g = g
@@ -536,14 +581,17 @@ func _change(brain: FightStage2D, state: Dictionary, type: String, act: Dictiona
 		var action := String(b.get("attempt",""))
 		var pick := _choose(brain, -1)
 		if pinned < 0:
-			if (action == "postura" and b.get("ok",true)) or (action == "prender" and not b.get("partial",false)):
+			if action == "troca":
+				# O motor mudou de variação: o corpo vai para a postura dela, sem pressa de golpe.
+				pick = _choose(brain, 0) if _hold_name == "" else int(HOLD_AT[_g][_hold_name][0])
+			elif (action == "postura" and b.get("ok",true)) or (action == "prender" and not b.get("partial",false)):
 				pick = _striking()
-			elif action in ["prender","postura"]:
+			elif action in ["prender","postura"] and _hold_name == "":
 				pick = 1 if _g in ["montada","costas"] else 0
-			elif action == "ponte" and _g in ["montada","lateral"]:
+			elif action == "ponte" and _g in ["montada","lateral"] and _hold_name == "":
 				pick = 2 if _g == "montada" else 1
 		var span := float(act.get("dur",0.75)) / maxf(brain.time_scale,0.2)
-		_go(pick, clampf(span*0.58,0.32,0.76), brain)
+		_go(pick, clampf(span * 0.94, 0.6, 1.1) if action == "troca" else clampf(span*0.58,0.32,0.76), brain)
 	elif _u >= 1.0 and _hold <= 0.0 and type in ["", "pausa", "estudo", "move"]:
 		var edge := brain._pin_edge
 		var who := 1 if brain._hash01(_beat, 71) < 0.5 + 0.32 * edge else -1
@@ -572,6 +620,7 @@ func _tired(brain: FightStage2D, i: int) -> float:
 func _go(pick: int, span: float, brain: FightStage2D) -> void:
 	_beat += 1
 	_rolling = false
+	_from_leg = false
 	_pick = pick
 	if _now[0] != null:
 		_from = _now.duplicate()
@@ -584,24 +633,39 @@ func _go(pick: int, span: float, brain: FightStage2D) -> void:
 	_hold = minf(_hold, float((Positions.V[_g][_pick] as Dictionary).get("hold", 9.0)))
 
 
+## A postura `n` serve para a variação em que a luta está.
+func _fits(n: int, strikes := false) -> bool:
+	var table: Dictionary = HOLD_AT.get(_g, {})
+	var own: Array = table.get(_hold_name, table.get("", []))
+	if bool((Positions.V[_g][n] as Dictionary).get("wall", false)):
+		return true
+	# A segunda da lista de uma variação é só para bater: fora do golpe o corpo volta para a primeira.
+	return n in own and (strikes or _hold_name == "" or n == own[0])
+
+
 func _striking() -> int:
 	var list: Array = Positions.V[_g]
 	if pinned >= 0:
 		return pinned % list.size()
 	# Quem já está numa postura de bater bate dali, sem trocar de base antes.
 	var now: Dictionary = list[_pick % list.size()]
-	if bool(now.get("hit", false)) and (_walled or not now.get("wall", false)):
+	if bool(now.get("hit", false)) and _fits(_pick % list.size(), true) and (_walled or not now.get("wall", false)):
 		return _pick % list.size()
 	for wall: bool in ([true, false] if _walled and now.get("wall", false) else [false]):
+		var able: Array[int] = []
 		for n in list.size():
 			var spec: Dictionary = list[n]
-			if bool(spec.get("hit", false)) and bool(spec.get("wall", false)) == wall:
-				return n
-	return 0
+			if bool(spec.get("hit", false)) and bool(spec.get("wall", false)) == wall and _fits(n, true):
+				able.append(n)
+		if not able.is_empty():
+			# Montada baixa ou alta, cem quilos ou joelho na barriga: cada sequência abre de um lugar.
+			return able[posmod(_beat * 7 + _salt, able.size())]
+	return int((HOLD_AT[_g] as Dictionary).get(_hold_name, [0])[0])
 
 
-## Uma postura diferente da atual. `who` é quem toma a iniciativa: 1 por cima, -1 por baixo.
-func _choose(brain: FightStage2D, who: int) -> int:
+## Uma postura diferente da atual. `who` é quem toma a iniciativa: 1 por cima, -1 por baixo. `close`: só as que ficam
+## perto do encaixe das finalizações (sem `near`), para quem acabou de escapar de uma.
+func _choose(brain: FightStage2D, who: int, close := false) -> int:
 	var list: Array = Positions.V[_g]
 	if pinned >= 0:
 		return pinned % list.size()
@@ -611,14 +675,16 @@ func _choose(brain: FightStage2D, who: int) -> int:
 	for n in list.size():
 		var spec: Dictionary = list[n]
 		var by := int(spec.get("by", 0))
-		if bool(spec.get("wall", false)) != lean:
+		if bool(spec.get("wall", false)) != lean or close and spec.has("near") or not lean and not _fits(n):
 			continue
 		if n != _pick and (lean or who == 0 or by == 0 or by == who):
 			able.append(n)
 	if able.is_empty():
 		for n in list.size():
-			if n != _pick and (_walled or not (list[n] as Dictionary).get("wall", false)):
+			if n != _pick and (_walled or not (list[n] as Dictionary).get("wall", false)) and not (close and (list[n] as Dictionary).has("near")) and _fits(n):
 				able.append(n)
+	if able.is_empty() and _hold_name != "" and not close:
+		return int((HOLD_AT[_g] as Dictionary).get(_hold_name, [0])[0])
 	return able[int(brain._hash01(_beat + _salt, 13) * able.size()) % able.size()] if not able.is_empty() else 0
 
 
@@ -809,8 +875,12 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 		for i in 2:
 			bodies[i] = (_from[i] as Stance).toward(aim[i], _u, _build[i].u)
 		if _rolling:
-			_roll_through(bodies, _u)
-		_go_round(bodies, aim)
+			_roll_through(bodies, aim, _u)
+		else:
+			_go_round(bodies, aim)
+			_limbs_round(bodies, aim)
+			if _from_leg:
+				_break_off(bodies)
 	if _key == "" and _g != "costas":
 		_rest_head(bodies)
 		if action != "":
@@ -891,8 +961,138 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 	_solid.choke = Vector2i(_top, 0 if _mirror() > 0.0 else 1) if _key == "mata_leao" else Vector2i(-1, -1)
 	_solid.grab = 1 - _top if ride or _key == "mata_leao" else -1
 	_solid.part(shown, PackedFloat32Array([_build[0].u, _build[1].u]), gaze, spine, [(bodies[0] as Stance).kneel, (bodies[1] as Stance).kneel], dt, Vector2i(_quick.x, _quick.y % 2))
+	_shoulders(dt)
 	if not brain.ring:
 		_fit_panels(brain.bounds+0.50,24 if brain._circle else brain.cage_sides)
+
+
+## Quanto cada cotovelo já girou em volta da linha do ombro ao punho para a junta caber, em radianos.
+var _elbows := [[0.0, 0.0], [0.0, 0.0]]
+const ELBOW_V := 6.0
+## Para onde cada cotovelo apontava no quadro anterior, visto da linha do ombro ao punho, e o mais que ele roda em volta
+## dela em um segundo. Sem isso a troca de postura virava o cotovelo para o outro lado do braço de um quadro para o outro.
+var _sweep := [[Vector3.ZERO, Vector3.ZERO], [Vector3.ZERO, Vector3.ZERO]]
+const SWEEP_V := 15.0
+## O último pedido e a resposta de `_shoulders`, para os dois corpos.
+var _bent := []
+
+
+## O ombro e o cotovelo só vão até onde a junta deixa. Aqui os dois corpos estão entrelaçados: o cotovelo procura uma
+## volta que sirva para a junta sem entrar no outro atleta, e fica onde está quando não há nenhuma. As mãos não saem da
+## pegada.
+func _shoulders(dt: float) -> void:
+	if not Biomech.on:
+		return
+	# O mesmo instante pedido de novo devolve a mesma pose.
+	if dt <= 0.0 and _bent.size() == 4 and Solid._same(_bent[0], shown[0]) and Solid._same(_bent[1], shown[1]):
+		shown = [(_bent[2] as PackedVector3Array).duplicate(), (_bent[3] as PackedVector3Array).duplicate()]
+		return
+	_bent = [(shown[0] as PackedVector3Array).duplicate(), (shown[1] as PackedVector3Array).duplicate()]
+	var full: Array = [null, null]
+	for i in 2:
+		var p: PackedVector3Array = shown[i]
+		var u := _build[i].u
+		var inv := LooseBody._basis(spine[i][1], p[SH] - p[SH + 1]).transposed()
+		for s in 2:
+			var side := 1.0 if s == 0 else -1.0
+			var line := p[SH + s].direction_to(p[WR + s])
+			var way := (p[EL + s] - p[SH + s]).slide(line)
+			var high := way.length()
+			var goal := 0.0
+			# No mata-leão o braço que estrangula e as mãos que o seguram têm encaixe próprio: girar o cotovelo soltaria a
+			# pegada. No controle das costas quem está preso só acompanha o antebraço que ele segura (`_follow`).
+			var busy_arm := _quick.x == i and _quick.y % FREE == s or _solid.grab >= 0 and (_key != "" or i == _solid.grab)
+			var over := Biomech.strain(inv, p[SH + s], p[EL + s], p[WR + s], side)
+			if high > 0.08 * u and over > 0.04 and not busy_arm:
+				if full[1 - i] == null:
+					full[1 - i] = Solid._full(shown[1 - i], _build[1 - i].u, gaze[1 - i], spine[1 - i])
+				var foe: PackedVector3Array = full[1 - i]
+				var mid := p[EL + s] - way
+				var uf := _build[1 - i].u
+				# A carne cede um pouco: só o que passa disso pesa contra a volta do cotovelo.
+				var held := maxf(0.12 * u, _sunk(p[SH + s], p[EL + s], p[WR + s], foe, u, uf, _solid.girth[1 - i]))
+				var best := over * 6.0
+				for n in range(-10, 11):
+					if n == 0:
+						continue
+					var angle := float(n) * PI / 11.0
+					var el := mid + way.rotated(line, angle)
+					var cost := Biomech.strain(inv, p[SH + s], el, p[WR + s], side) * 6.0 + absf(angle) * 0.45 + absf(angle - float(_elbows[i][s])) * 0.30
+					if cost >= best or el.y < minf(p[EL + s].y, 0.17 * u):
+						continue
+					cost += maxf(0.0, _sunk(p[SH + s], el, p[WR + s], foe, u, uf, _solid.girth[1 - i]) - held) / u * 60.0
+					if cost < best:
+						best = cost
+						goal = angle
+			_elbows[i][s] = move_toward(float(_elbows[i][s]), goal, ELBOW_V * (2.0 if not _lift.is_empty() else 1.0) * dt)
+			if absf(float(_elbows[i][s])) > 0.002 and high > 0.02 * u:
+				p[EL + s] = p[EL + s] - way + way.rotated(line, _elbows[i][s])
+				way = way.rotated(line, _elbows[i][s])
+			var last: Vector3 = (_sweep[i][s] as Vector3).slide(line)
+			if high > 0.05 * u and last.length_squared() > 0.04 and dt > 0.0:
+				last = last.normalized()
+				var most := SWEEP_V * dt * (1.6 if busy_arm else 1.0)
+				var turn := last.signed_angle_to(way / high, line)
+				if absf(turn) > most:
+					var slow := last.rotated(line, clampf(turn, -most, most)) * high
+					var low := p[EL + s].y - way.y + slow.y
+					# Rodando devagar o cotovelo não pode varrer por dentro da lona: ali ele vai pelo lado de cima.
+					if low < 0.17 * u and p[EL + s].y >= 0.17 * u:
+						slow = last.rotated(line, clampf(-signf(turn) * (TAU - absf(turn)), -most, most)) * high
+					p[EL + s] += slow - way
+					way = slow
+			var least := minf(LooseBody.RADIUS[EL] * u, (_bent[i] as PackedVector3Array)[EL + s].y)
+			if p[EL + s].y < least:
+				# Rodando, o cotovelo passou por baixo da lona: fica no ponto do arco que encosta nela.
+				var got := _bend(p[SH + s], p[WR + s], way, p[SH + s].distance_to(p[EL + s]), p[EL + s].distance_to(p[WR + s]), least)
+				p[EL + s] = got[0]
+				way = (p[EL + s] - p[SH + s]).slide(line)
+				high = way.length()
+			_sweep[i][s] = way / high if high > 0.05 * u else last
+		shown[i] = p
+	if _solid.grab >= 0 and _key == "":
+		_follow(_bent[1 - _solid.grab], shown[1 - _solid.grab], _solid.grab)
+	for i in 2:
+		_bent.append((shown[i] as PackedVector3Array).duplicate())
+
+
+## As mãos do atleta `i` vão junto com o braço que seguram, que girou de `was` para `now`.
+func _follow(was: PackedVector3Array, now: PackedVector3Array, i: int) -> void:
+	var p: PackedVector3Array = shown[i]
+	var m := _build[i]
+	for s in 2:
+		var best := 0.62 * m.u
+		var move := Vector3.ZERO
+		var palm := p[WR + s] + p[EL + s].direction_to(p[WR + s]) * 0.24 * m.u
+		for k in 2:
+			var near := Geometry3D.get_closest_point_to_segment(palm, was[EL + k], was[WR + k])
+			if near.distance_to(palm) < best:
+				best = near.distance_to(palm)
+				var by := was[EL + k].distance_to(near) / maxf(was[EL + k].distance_to(was[WR + k]), 0.001)
+				move = now[EL + k].lerp(now[WR + k], by) - near
+		if move.length_squared() < 0.000001:
+			continue
+		var tip := p[WR + s] + move
+		tip.y = maxf(tip.y, minf(p[WR + s].y, LooseBody.RADIUS[WR] * m.u))
+		var got := _bend(p[SH + s], tip, p[EL + s] - p[SH + s].lerp(p[WR + s], 0.5), m.arm[0], m.arm[1], LooseBody.RADIUS[EL] * m.u)
+		p[EL + s] = got[0]
+		p[WR + s] = got[1]
+	shown[i] = p
+
+
+## Quanto o braço e a mão entram no corpo do outro, no ponto mais fundo.
+static func _sunk(sh: Vector3, el: Vector3, wr: Vector3, foe: PackedVector3Array, u: float, uf: float, skin: Array[Vector2]) -> float:
+	var deep := -INF
+	for bone in 3:
+		var a: Vector3 = [sh.lerp(el, 0.45), el, wr][bone]
+		var b: Vector3 = [el, el.lerp(wr, 0.8), wr + el.direction_to(wr) * 0.26 * u][bone]
+		for n in Solid.PARTS:
+			var c := Solid.CAPS[n]
+			if a.distance_squared_to(foe[c.x]) > 12.0 * u * u:
+				continue
+			var near := Geometry3D.get_closest_points_between_segments(a, b, foe[c.x], foe[c.y])
+			deep = maxf(deep, lerpf(skin[n].x, skin[n].y, Solid._along(near[1], foe[c.x], foe[c.y])) * uf + 0.18 * u - near[0].distance_to(near[1]))
+	return deep
 
 
 ## A panturrilha precisa contornar a lombar inteira. Testar só o
@@ -1313,44 +1513,187 @@ func _go_round(bodies: Array, aim: Array) -> void:
 		bodies[i] = b
 
 
-## Raspagem. Em vez de cruzar as duas bacias na mesma reta, quem
-## estava embaixo faz ponte e gira sobre a escápula. O parceiro tomba
-## para o lado oposto. Só depois entram a palma e o joelho de apoio.
-func _roll_through(bodies: Array, phase: float) -> void:
-	var turn := smoothstep(0.0, 1.0, phase)
-	var arc := sin(PI * turn)
-	if arc <= 0.0:
+## Largando uma chave de perna, quem está por cima recua antes de voltar para a posição e quem está por baixo tira os pés do
+## caminho. Sem esse espaço as pernas, que na chave estão do lado de fora uma da outra, trocavam de lado por dentro da coxa.
+const BACK_OFF := 1.7
+const FEET_UP := 0.7
+
+
+func _break_off(bodies: Array) -> void:
+	var arc := sin(PI * smoothstep(0.0, 1.0, _u))
+	var low := 1 - _top
+	var top: Stance = (bodies[_top] as Stance).mixed(bodies[_top], 1.0)
+	var bot: Stance = (bodies[low] as Stance).mixed(bodies[low], 1.0)
+	var away := (top.hip - bot.hip).slide(Vector3.UP)
+	if arc <= 0.001 or away.length() < 0.05:
 		return
-	var under := 1 - _top
-	var rising: Stance = bodies[_top]
-	var falling: Stance = bodies[under]
-	var u := 0.5 * (_build[_top].u + _build[under].u)
-	var lateral := Basis(Vector3.UP,_yaw).z * _mirror()
-	var line := rising.hip - falling.hip
-	# Manter o sentido de giro com a câmera e o lado da guarda.
-	var initial: Vector3 = _from[_top].hip - _from[under].hip
-	if initial.dot(lateral) < -0.04*u:
-		lateral = -lateral
-	var want := 1.30 * u * arc
-	var correction := maxf(0.0, want - line.dot(lateral)) * smoothstep(0.0,0.18,arc)
-	var bridge := smoothstep(0.0,0.29,phase)*(1.0-smoothstep(0.32,0.78,phase))
-	var brace := smoothstep(0.41,0.67,phase)*(1.0-smoothstep(0.71,1.0,phase))
-	var rise := lateral*correction*0.42 + Vector3.UP*u*0.20*bridge
-	var fall := -lateral*correction*0.58 + Vector3.UP*u*0.12*bridge
-	rising.hip += rise
-	falling.hip += fall
+	var by := away.normalized() * BACK_OFF * _build[_top].u * arc
+	top.hip += by
 	for s in 2:
-		# O pé de impulso fica na lona até o alto da ponte. O outro
-		# persegue a bacia e abre espaço para o joelho pelo lado de fora.
-		var base := (s == 0) == (lateral.dot(Basis(_from[_top].pel).z) > 0.0)
-		rising.foot[s] += rise * (0.15 if base else 0.75)
-		rising.knee[s] += lateral * arc * (0.34 if base else 0.18)
-		falling.foot[s] += fall*0.72 + Vector3.UP*u*arc*(0.36 if base else 0.15)
-		falling.kneel[s] *= 1.0 - arc
-		falling.hand[s] += fall * 0.44
-		rising.hand[s] += rise * 0.36
-		if base:
-			_post(_top,rising,s,brace)
+		top.foot[s] += by
+		top.hand[s] += by * 0.7
+		bot.foot[s] += Vector3.UP * FEET_UP * _build[low].u * arc
+	bodies[_top] = top
+	bodies[low] = bot
+
+
+## Trocando de postura, a mão ou o pé que passa de um lado para o outro do tronco do rival dá a volta por fora dele. Em linha
+## reta ela atravessava o peito: na saída do mata-leão, o braço ia do pescoço para baixo da axila por dentro das costelas.
+func _limbs_round(bodies: Array, aim: Array) -> void:
+	for i in 2:
+		var foe := 1 - i
+		var u := _build[foe].u
+		var was := _barrel(foe, _from[foe])
+		var next := _barrel(foe, aim[foe])
+		var now := _barrel(foe, bodies[foe])
+		var b: Stance = bodies[i]
+		var own: Stance = b.mixed(b, 1.0)
+		for s in (2 if _from_leg or _key in LEG_LOCKS else 4):
+			var leg := s > 1
+			var side := s % 2
+			var late := 0.18 * float(1 - side) if leg else 0.16 * float(side)
+			var h := smoothstep(0.02 + late, 0.74 + late, _u) if leg else smoothstep(0.04 + late, 0.76 + late, _u)
+			var one := was.affine_inverse() * ((_from[i] as Stance).foot[side] if leg else (_from[i] as Stance).hand[side])
+			var two := next.affine_inverse() * ((aim[i] as Stance).foot[side] if leg else (aim[i] as Stance).hand[side])
+			var at := now.affine_inverse() * (b.foot[side] if leg else b.hand[side])
+			var r0 := Vector2(one.x, one.z)
+			var r1 := Vector2(two.x, two.z)
+			var here := Vector2(at.x, at.z)
+			var turn := r0.angle_to(r1)
+			var far := lerpf(r0.length(), r1.length(), h)
+			# Só conta quem está junto do tronco e muda de lado.
+			var need := smoothstep(0.6, 1.2, absf(turn)) * (1.0 - smoothstep(1.8 * u, 2.6 * u, far)) * sin(PI * h)
+			var along := clampf(at.y, -0.2 * u, _build[foe].trunk + 0.3 * u)
+			if need <= 0.0 or absf(along - at.y) > 0.6 * u:
+				continue
+			far = maxf(far, ROUND * u)
+			var arc := r0.normalized().rotated(turn * h) * far
+			var miss := smoothstep(0.0, 0.35 * u, far - here.length())
+			at.x = lerpf(at.x, arc.x, need * miss)
+			at.z = lerpf(at.z, arc.y, need * miss)
+			if leg:
+				own.foot[side] = now * at
+			else:
+				own.hand[side] = now * at
+		bodies[i] = own
+
+
+## Entrando numa chave de perna ou saindo dela, as pernas de um estão presas nas pernas do outro, e não em volta do tronco dele: a volta por
+## fora do tronco passava uma canela por dentro da coxa.
+var _from_leg := false
+const LEG_LOCKS: Array[String] = ["heel_t", "heel_b", "knee_t", "knee_b", "foot_t", "foot_b"]
+
+
+## A que distância do eixo do tronco do rival a mão e o pé dão a volta, em U.
+const ROUND := 0.92
+
+
+## O tronco como um cilindro: origem na bacia, Y até o pescoço e X para a frente do peito.
+func _barrel(i: int, b: Stance) -> Transform3D:
+	var trunk := _trunk(i, b)
+	return Transform3D(_frame(Basis(b.che).x, trunk[NECK] - trunk[HIP]), trunk[HIP])
+
+
+## Raspagem. Os dois rolam juntos, presos um no outro, em volta da linha da cabeça ao quadril: o de baixo sai das costas
+## para o lado, passa por cima e o outro cai de lado e depois de costas. A postura de saída roda para a frente e a de
+## chegada roda para trás, e o corpo passa de uma para a outra no meio do giro, quando as duas estão de lado. Quem decide a
+## altura é a lona: o ponto mais baixo dos dois troncos encosta nela o giro todo, então ninguém voa.
+func _roll_through(bodies: Array, aim: Array, phase: float) -> void:
+	var under := 1 - _top
+	var start: Array = [_from[0], _from[1]]
+	var line := Basis((_from[_top] as Stance).pel).y.slide(Vector3.UP)
+	if line.length_squared() < 0.04:
+		line = Basis(Vector3.UP, _yaw).x
+	line = line.normalized()
+	# O lado do giro é o da guarda, que não muda com a câmera.
+	var lateral := Basis(Vector3.UP, _yaw).z * _mirror()
+	var gap: Vector3 = _from[_top].hip - _from[under].hip
+	if gap.dot(lateral) < -0.04 * _build[_top].u:
+		lateral = -lateral
+	var way := signf(line.dot(Vector3.UP.cross(lateral)))
+	var angle := PI * (0.1 * smoothstep(0.0, 0.3, phase) + 0.9 * smoothstep(0.1, 0.82, phase))
+	var w := smoothstep(0.24, 0.92, phase)
+	var arc := smoothstep(0.0, 0.16, phase) * (1.0 - smoothstep(0.78, 1.0, phase))
+	# Quem estava ereto primeiro perde a postura: o peito desce em cima do outro, e só então os dois viram. Girar com o
+	# tronco em pé punha a cabeça para baixo e o quadril no ar.
+	var fold: Stance = start[under]
+	var spine := Basis(fold.che).y
+	var flat := (spine.slide(Vector3.UP).normalized() + line).normalized()
+	flat = (flat + Vector3.UP * 0.22).normalized()
+	if spine.y > flat.y:
+		var tip := Quaternion.IDENTITY.slerp(Quaternion(spine, flat), smoothstep(0.0, 0.34, phase))
+		var pivot := fold.hip
+		fold = fold.mixed(fold, 1.0)
+		fold.pel = Quaternion.IDENTITY.slerp(tip, 0.7) * fold.pel
+		fold.che = tip * fold.che
+		fold.head = tip * fold.head
+		for s in 2:
+			fold.hand[s] = tip * (fold.hand[s] - pivot) + pivot
+		start[under] = fold
+	var one := _middle([_from[0], _from[1]]).lerp(_middle(start), smoothstep(0.0, 0.34, phase))
+	var two := _middle(aim)
+	var at := one.lerp(two, smoothstep(0.08, 0.86, phase))
+	var ahead := Quaternion(line, angle * way)
+	var back := Quaternion(line, (angle - PI) * way)
+	for i in 2:
+		var a := _turned(start[i], ahead, one, at)
+		bodies[i] = a.mixed(_turned(aim[i], back, two, at), w)
+	# As duas bacias trocam de lado passando uma por fora da outra, nunca por dentro.
+	var apart: Vector3 = bodies[1].hip - bodies[0].hip
+	var room := 1.04 * maxf(_build[0].u, _build[1].u)
+	if apart.length() < room and apart.length_squared() > 0.0001:
+		var push := apart.normalized() * (room - apart.length()) * 0.5 * arc
+		for i in 2:
+			var b: Stance = bodies[i]
+			var side := push if i == 1 else -push
+			b.hip += side
+			for s in 2:
+				b.hand[s] += side
+				b.foot[s] += side
+	# O tronco pousa na lona: sobe quando entraria nela, desce quando sobraria ar embaixo.
+	var low := INF
+	for i in 2:
+		var b: Stance = bodies[i]
+		var u := _build[i].u
+		var pts := _trunk(i, b)
+		var wide := Basis(b.pel).z * 0.3 * u
+		for n: Array in [[pts[HIP] + wide, 0.32], [pts[HIP] - wide, 0.32], [pts[SH], 0.26], [pts[SH + 1], 0.26], [pts[HEAD], 0.36]]:
+			low = minf(low, (n[0] as Vector3).y - float(n[1]) * u)
+	var drop := -low if low < 0.0 else -low * arc
+	for i in 2:
+		var b: Stance = bodies[i]
+		var u := _build[i].u
+		b.hip.y += drop
+		b.kneel[0] *= 1.0 - arc
+		b.kneel[1] *= 1.0 - arc
+		for s in 2:
+			b.hand[s].y = maxf(b.hand[s].y + drop, 0.12 * u)
+			b.foot[s].y = maxf(b.foot[s].y + drop, 0.2 * u)
+	# No fim quem subiu abre a mão e o joelho para não passar direto.
+	_post(_top, bodies[_top], 0 if lateral.dot(Basis(bodies[_top].che).z) > 0.0 else 1, smoothstep(0.55, 0.72, phase) * (1.0 - smoothstep(0.8, 1.0, phase)))
+
+
+## O meio dos dois troncos.
+func _middle(pair: Array) -> Vector3:
+	var a := _trunk(0, pair[0])
+	var b := _trunk(1, pair[1])
+	return (a[HIP] + a[NECK] + b[HIP] + b[NECK]) * 0.25
+
+
+## O corpo inteiro girado em volta de `from` e levado para `to`.
+func _turned(b: Stance, by: Quaternion, from: Vector3, to: Vector3) -> Stance:
+	var out := b.mixed(b, 1.0)
+	out.hip = by * (b.hip - from) + to
+	out.pel = by * b.pel
+	out.che = by * b.che
+	out.head = by * b.head
+	for s in 2:
+		out.hand[s] = by * (b.hand[s] - from) + to
+		out.foot[s] = by * (b.foot[s] - from) + to
+		out.elbow[s] = by * b.elbow[s]
+		out.knee[s] = by * b.knee[s]
+		out.toe[s] = by * b.toe[s]
+	return out
 
 
 func _exchange(bodies: Array, action: String, work: Vector4) -> void:
@@ -1414,7 +1757,7 @@ func _suffer(bodies: Array, t: float) -> void:
 		var n := (1 - s) if _mirror() < 0.0 else s
 		# Nas chaves de perna a âncora F.an0 está nas mãos de quem
 		# finaliza. A perna oposta empurra a lona sem arrastar o pé preso.
-		if n == 0 and _key in ["heel_t","heel_b","knee_t","knee_b","foot_t","foot_b"]:
+		if n == 0 and _key in LEG_LOCKS:
 			continue
 		if legs[n][0] is Vector3:
 			var lift := pow(maxf(0.0, sin(t * 5.3 + 2.6 * float(s))), 2.0)
@@ -1526,6 +1869,10 @@ func _place(sheet: Dictionary, nudge: Array) -> Array:
 		var n: Array = nudge[i]
 		if i == _top and _g == "guarda" and _key == "":
 			b.kneel = Vector2.ONE
+		elif spec.has("lay"):
+			# Quem não pisa de sola segue as regras da perna no chão, de joelho ou esticada.
+			var down: Vector2 = spec.get("kneel", Vector2.ZERO)
+			b.kneel = (down if z > 0.0 else Vector2(down.y, down.x)).max(Vector2.ONE * 0.002)
 		b.hip = _at + way.call((spec.hip as Vector3) * k) + turn * (n[0] as Vector3)
 		b.hip.y = maxf(b.hip.y, LooseBody.RADIUS[HIP] * k)
 		var pel := _frame(way.call(spec.pel[0]), way.call(spec.pel[1]))
@@ -1736,7 +2083,10 @@ func _leg(i: int, s: int, b: Stance, p: PackedVector3Array) -> PackedVector3Arra
 		got = _bend(hip, tip, _knee_way(b, s, tip - hip), m.leg[0], m.leg[1], LooseBody.RADIUS[KN] * m.u)
 	if load > 0.:
 		var knee := _on_mat(hip, hip + b.knee[s], m.leg[0], m.kneecap)
-		var ankle := _on_mat(knee, tip, m.leg[1], 0.105*m.u)
+		# De joelho o peito do pé deita na lona; quem ainda empurra dobra os dedos e o calcanhar fica no alto.
+		var toe := b.toe[s].normalized()
+		var tuck := smoothstep(0.15, 0.5, toe.dot((knee - tip).slide(Vector3.UP).normalized())) * smoothstep(0.35, 0.65, -toe.y)
+		var ankle := _on_mat(knee, tip, m.leg[1], lerpf(0.105, 0.42, tuck) * m.u)
 		if load < 1.:
 			var old_knee: Vector3 = got[0]
 			var old_ankle: Vector3 = got[1]

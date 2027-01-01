@@ -1,0 +1,162 @@
+class_name ReplayCamera
+extends RefCounted
+## As câmeras de detalhe da reprise. Cada uma tem um trabalho, como na transmissão:
+## `impacto` corre de lado, colada no ponto do contato, do lado do membro que bate;
+## `rasteira` fica no chão, na beira da lona, para chute na perna e queda;
+## `giro` dá a volta em torno dos dois com a imagem parada no contato.
+## Quem decide a ordem das tomadas é `replay_plan.gd`.
+
+const SHOTS := ["impacto", "rasteira", "giro"]
+## Abertura da lente, altura do quadro (em alturas de cabeça do corpo, U) e inclinação de cada câmera.
+const LENS := {
+	"impacto": {"fov": 17.0, "tall": 3.7, "pitch": 3.0},
+	"rasteira": {"fov": 25.0, "tall": 4.9, "pitch": 1.0},
+	"giro": {"fov": 30.0, "tall": 8.4, "pitch": 7.0},
+}
+## Volta da câmera com a imagem parada, em radianos.
+const SWEEP := 2.35
+const PARTS := {"frame_head": 0.66, "frame_hip": 0.74, "na_glove": 0.43, "fa_glove": 0.43, "nl_foot": 0.34, "fl_foot": 0.34}
+
+var pos := Vector3.ZERO
+var look := Vector3.ZERO
+var fov := 27.0
+var _shot := ""
+var _yaw := 0.0
+var _dist := 0.0
+
+
+## Devolve se filmou. `figs` são os dois corpos em cena e `ref` onde está o árbitro (ou nulo).
+func aim(figs: Array, stage: FightStage2D, cut: bool, delta: float, aspect: float, ref: Variant) -> bool:
+	var shot := stage.replay_shot()
+	if shot not in SHOTS or figs.size() != 2 or not figs[0].has("frame_head") or not figs[1].has("frame_head"):
+		_shot = ""
+		return false
+	cut = cut or shot != _shot
+	_shot = shot
+	var info := stage.replay_info()
+	var side := int(info.get("side", 0))
+	side = side if side in [0, 1] else 0
+	var hitter: Dictionary = figs[side]
+	var target: Dictionary = figs[1 - side]
+	if cut:
+		_yaw = _choose(hitter, target, String(info.get("code", "")), ref, shot)
+	var lens: Dictionary = LENS[shot]
+	var h := float(target.rig.height_k)
+	var tall := float(lens.tall) * h
+	if shot == "impacto" and String(info.get("z", "head")) == "body":
+		# No corpo entram a cabeça, que mostra a dor, e a linha da cintura.
+		tall *= 1.22
+	var point := _point(hitter, target, info, shot)
+	fov = float(lens.fov)
+	var tv := tan(deg_to_rad(fov * 0.5))
+	var travel := _travel(stage, info)
+	var yaw := _yaw
+	var pitch := deg_to_rad(float(lens.pitch))
+	match shot:
+		"giro":
+			yaw += SWEEP * (travel - 0.5)
+			pitch += deg_to_rad(5.0) * sin(travel * PI)
+			tall *= 1.0 - 0.14 * sin(travel * PI)
+		"impacto":
+			# O operador fecha um pouco enquanto a imagem afunda.
+			yaw += 0.12 * (travel - 0.5)
+			tall *= 1.06 - 0.12 * travel
+		"rasteira":
+			yaw += 0.18 * (travel - 0.5)
+	var axis := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+	var right := Vector3(cos(yaw), 0.0, -sin(yaw))
+	var up := axis.cross(right)
+	var dist := tall / (2.0 * tv)
+	if shot == "giro" or String(info.get("type", "")) in ["queda", "segura_chute"]:
+		dist = maxf(dist, _fit([hitter, target], point, axis, right, up, tv, aspect))
+	else:
+		# Num quadro em pé a largura manda: cabem a cabeça de quem recebe e o ombro de quem bate.
+		dist = maxf(dist, 2.6 * h / (2.0 * tv * aspect))
+	var ease := 1.0 if cut else 1.0 - exp(-(9.0 if shot == "giro" else 5.5) * delta)
+	look = look.lerp(point, ease)
+	_dist = dist if cut or _dist <= 0.0 else lerpf(_dist, dist, ease)
+	pos = look + axis * _dist
+	pos.y = maxf(pos.y, 0.55)
+	return true
+
+
+## O que fica no meio do quadro.
+static func _point(hitter: Dictionary, target: Dictionary, info: Dictionary, shot: String) -> Vector3:
+	var head: Vector3 = target.frame_head
+	var hip: Vector3 = target.frame_hip
+	if shot == "giro":
+		var middle: Vector3 = (hitter.frame_hip + hip) * 0.5
+		middle.y = maxf(1.6, (maxf((hitter.frame_head as Vector3).y, head.y) + 0.6) * 0.5)
+		return middle
+	var own: Vector3 = hitter.frame_head.lerp(hitter.frame_hip, 0.4)
+	if shot == "rasteira":
+		var low: Vector3 = hip.lerp(hitter.frame_hip, 0.42)
+		if String(info.get("type", "")) in ["queda", "segura_chute"]:
+			low.y *= 0.86
+			return low
+		# Chute na perna: do quadril para baixo, com a perna que recebe um pouco fora do centro.
+		low = hip.lerp(hitter.frame_hip, 0.30)
+		low.y *= 0.56 if String((info.get("beat", {}) as Dictionary).get("k", "")).contains("panturrilha") else 0.70
+		return low
+	var spot := head
+	if String(info.get("z", "head")) == "body":
+		spot = hip.lerp(head, 0.46)
+	# Um pouco para o lado de quem bate, para o membro que chega ocupar a outra metade do quadro.
+	var gap := (own - spot) * Vector3(1, 0, 1)
+	return spot + gap.limit_length(0.62) - Vector3(0, 0.18, 0)
+
+
+## Do lado do membro que bate, sem o árbitro no meio e com o rosto de quem recebe virado para a lente.
+func _choose(hitter: Dictionary, target: Dictionary, code: String, ref: Variant, shot: String) -> float:
+	var along: Vector3 = ((target.frame_hip as Vector3) - (hitter.frame_hip as Vector3)) * Vector3(1, 0, 1)
+	along = along.normalized() if along.length() > 0.3 else Vector3(float(hitter.rig.dir), 0, 0)
+	var across := Vector3(-along.z, 0.0, along.x)
+	var near: Vector3 = hitter.nl_foot
+	var far: Vector3 = hitter.fl_foot
+	var lead_near := near.dot(along) > far.dot(along)
+	var uses_near := lead_near == code.begins_with("L")
+	var mine := (near if uses_near else far) - (far if uses_near else near)
+	var best := 0.0
+	var top := -INF
+	var middle: Vector3 = (hitter.frame_hip + target.frame_hip) * 0.5
+	for way: float in [1.0, -1.0]:
+		for tilt: float in [0.38, 0.16, 0.62]:
+			# `tilt` leva a câmera para trás de quem bate: é de lá que se vê o rosto de quem recebe.
+			var axis := (across * way * cos(tilt) - along * sin(tilt)).normalized()
+			var score := -absf(tilt - (0.38 if shot == "impacto" else 0.16))
+			if not code.is_empty():
+				score += 0.55 * signf(mine.dot(across * way))
+			if ref is Vector3:
+				var off: Vector3 = (ref as Vector3 - middle) * Vector3(1, 0, 1)
+				if off.dot(axis) > 0.0:
+					score -= 3.0 * (1.0 - smoothstep(1.2, 3.4, (off - axis * off.dot(axis)).length()))
+				else:
+					# Atrás da dupla ele não tapa, mas rouba o olho do contato.
+					score -= 0.4 * (1.0 - smoothstep(0.8, 2.6, (off - axis * off.dot(axis)).length()))
+			if score > top:
+				top = score
+				best = atan2(axis.x, axis.z)
+	return best
+
+
+## Quanto da tomada já passou. Na volta em torno da imagem parada só conta o tempo da pausa.
+static func _travel(stage: FightStage2D, info: Dictionary) -> float:
+	if AppSettings.reduce_motion:
+		return 0.5
+	var take: Array = stage.replay.win[stage.replay_take()]
+	var still := float(info.get("freeze", 0.0))
+	var gone := float(stage.replay.t) / maxf(0.01, float(take[1]) - float(take[0]))
+	if still <= 0.0:
+		return smoothstep(0.0, 1.0, gone)
+	var t := clampf(float(stage.replay.get("froze", 0.0)) / still, 0.0, 1.0)
+	return smoothstep(0.0, 1.0, t)
+
+
+static func _fit(figs: Array, at: Vector3, axis: Vector3, right: Vector3, up: Vector3, tv: float, aspect: float) -> float:
+	var dist := 0.0
+	for f: Dictionary in figs:
+		for part: String in PARTS:
+			var p: Vector3 = f[part] - at
+			var radius := float(PARTS[part]) * float(f.rig.height_k)
+			dist = maxf(dist, p.dot(axis) + maxf((absf(p.dot(up)) + radius) / 0.92, (absf(p.dot(right)) + radius) / (aspect * 0.92)) / tv)
+	return dist

@@ -69,6 +69,8 @@ func _initialize() -> void:
 				var n := real.find(RealPhotos.slug(f.first, f.last))
 				if n >= 0:
 					pair[n] = f
+	# Só desenha na hora da foto (pede --fixed-fps; tirar daqui se o jogo ganhar partículas de GPU).
+	RenderingServer.render_loop_enabled = false
 	var shots: Array[Image] = []
 	var rows := []
 	for g in names:
@@ -132,6 +134,7 @@ func _initialize() -> void:
 					(node as Node3D).visible = false
 			view._hud.visible = false
 			view._cam.fov = 24.0
+			RenderingServer.render_loop_enabled = true
 			for n: int in cams:
 				var c: Array = [[Vector3(0.0, 2.6, 12.5), Vector3.UP], [Vector3(0.0, 13.0, 0.1), Vector3.FORWARD], [Vector3(9.0, 5.0, -8.0), Vector3.UP], [Vector3(-9.0, 5.0, 6.0), Vector3.UP], [Vector3(-9.0, 5.0, -6.0), Vector3.UP]][n]
 				view._cam.look_at_from_position(mid + (c[0] as Vector3), mid, c[1])
@@ -140,6 +143,7 @@ func _initialize() -> void:
 				var im := root.get_texture().get_image().get_region(Rect2i(0, 0, W, H))
 				im.convert(Image.FORMAT_RGB8)
 				shots.append(im)
+			RenderingServer.render_loop_enabled = false
 		view.queue_free()
 		await process_frame
 	var sheet := Image.create(cols * (W + 4), ceili(shots.size() / float(cols)) * (H + 4), false, Image.FORMAT_RGB8)

@@ -99,6 +99,27 @@ const OWN := {
 	"paddy-pimblett": {"idle": ["firme_b", "solto_b"], "lean": -3.0, "blade": 4.0, "lead": Vector3(0.28, -0.30, 0.04), "rear": Vector3(0.10, -0.10, 0.06), "speed": 1.05},
 }
 
+## Base de cada escola: comprimento (um pé à frente do outro) e largura (para o lado), em pernas; até onde a perna mais
+## esticada estica, no quadrado da fração do osso (0,95 deixa o joelho com uns 25 graus); e a altura mínima da bacia,
+## em pernas. O caratê fica comprido e de lado, o muay thai curto e alto, o wrestler aberto e baixo.
+const BASES := {
+	"mma": Vector4(0.66, 0.25, 0.938, 0.872),
+	"boxe": Vector4(0.64, 0.24, 0.934, 0.868),
+	"thai": Vector4(0.53, 0.27, 0.955, 0.895),
+	"kick": Vector4(0.62, 0.25, 0.944, 0.880),
+	"dutch": Vector4(0.60, 0.26, 0.934, 0.870),
+	"kyokushin": Vector4(0.55, 0.30, 0.938, 0.880),
+	"karate": Vector4(0.82, 0.20, 0.938, 0.860),
+	"tkd": Vector4(0.76, 0.19, 0.950, 0.880),
+	"capoeira": Vector4(0.74, 0.33, 0.920, 0.850),
+	"wrestler": Vector4(0.66, 0.35, 0.890, 0.825),
+	"greco": Vector4(0.56, 0.36, 0.900, 0.835),
+	"judo": Vector4(0.58, 0.34, 0.932, 0.865),
+	"sambo": Vector4(0.65, 0.31, 0.916, 0.850),
+	"sumo": Vector4(0.54, 0.42, 0.870, 0.810),
+	"bjj": Vector4(0.60, 0.28, 0.930, 0.865),
+}
+
 static var _raw := PackedByteArray()
 static var _from := 0
 static var _wide := 73
@@ -278,8 +299,15 @@ static func field(c: Dictionary, t: float, from: int) -> Vector3:
 
 static func advance(c: Dictionary, t: float) -> float:
 	var n := int(c.n)
-	var a := mini(int(fposmod(t, float(n))), n - 1)
-	return float(_raw.decode_s16(_from + (int(c.at) + a) * _wide * 2 + (_wide - 1) * 2)) * _scale
+	t = fposmod(t, float(n))
+	var a := mini(int(t), n - 1)
+	var here := float(_raw.decode_s16(_from + (int(c.at) + a) * _wide * 2 + (_wide - 1) * 2)) * _scale
+	# Entre dois quadros a bacia avança junto com o resto do corpo; o último emenda na passada seguinte.
+	var b := (a + 1) % n
+	var next := float(_raw.decode_s16(_from + (int(c.at) + b) * _wide * 2 + (_wide - 1) * 2)) * _scale
+	if b == 0:
+		next += float(c.get("stride", 0.0))
+	return lerpf(here, next, t - a)
 
 
 static func mix(a: PackedVector3Array, b: PackedVector3Array, w: float) -> PackedVector3Array:
@@ -572,6 +600,17 @@ static func _style_of(r: Rig2D) -> Dictionary:
 	return OWN.get(String(r.face.get("real_key", "")), STYLES.get(r.family(), STYLES.mma))
 
 
+## A base deste atleta: a da escola, com um pouco dele mesmo. Quem tem perna longa para a altura pisa mais aberto e quem
+## cansa deixa a base encurtar.
+static func base_of(r: Rig2D) -> Vector4:
+	var out: Vector4 = BASES.get(r.family(), BASES.mma)
+	var own := sin(float(r.manner.phase) * 7.3)
+	out.x *= 1.0 + 0.05 * own - 0.06 * float(r.winded)
+	out.y *= 1.0 + 0.06 * sin(float(r.manner.phase) * 11.9)
+	out.z += 0.006 * own
+	return out
+
+
 func _sheet(i: int, r: Rig2D, hands: Vector2, name: String, cue: Dictionary, style: Dictionary) -> Dictionary:
 	var shot := kick(i, r, cue, float(_turn[i]))
 	var filmed := String(cue.get("type", "")) == "golpe" and int(cue.get("side", -1)) == i and kick_of(String(cue.k), String(cue.code)) != ""
@@ -663,6 +702,12 @@ static func _seed(i: int, cue: Dictionary) -> int:
 
 
 ## As pernas deste quadro, casadas com o caminho que a luta pede, e a bacia que vem com elas.
+## A lona andou embaixo deles: o pé preso vai com ela.
+func follow_mat(from: Vector2, to: Vector2) -> void:
+	for walk in _walk:
+		walk.follow_mat(from, to)
+
+
 func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dictionary, goal: float, dt: float, turn: float, style: Dictionary, back := -1.0) -> void:
 	_turn[i] = turn
 	var walk := _walk[i]
@@ -701,6 +746,9 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 	# Quando o desenho retoma as pernas (chute, clinch), já no quadro em que uma delas sai, a ponta do pé já é a dele: só o calcanhar e o joelho cedem.
 	var leaving: bool = goal < 0.05 or (back < 0.0 and (bool(r.free.nl) or bool(r.free.fl)))
 	var root := Vector3((j.hip as Vector2).x, 0.0, float(r.pose.get("orbit", 0.0)) + float(r.pose.get("zz", 0.0)))
+	var base := base_of(r)
+	if not r.boxing:
+		walk.settle_base(base.x, base.y)
 	var got := walk.step(root, spin, legs, dt, float(style.speed), blow)
 	if got.is_empty():
 		_firm[i] = 0.0
@@ -747,7 +795,7 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 		feet.append(got.knees[n])
 	_feet[i] = feet
 	var firm := float(_firm[i])
-	var seat := _settle(i, got.hip, got.pelvis_f, got.pelvis_u, dt, not blow.is_empty() or back >= 0.0, float(style.speed))
+	var seat := _settle(i, got.hip, got.pelvis_f, got.pelvis_u, dt, not blow.is_empty() or back >= 0.0, float(style.speed), SETTLE_LOW if r.boxing else base.w)
 	feet[0] = seat[0] + _reel_seat(i, float(r.manner.phase)) + GuardPlay.seat(_gesture[i])
 	if not r.boxing and not leaving and blow.is_empty() and back < 0.0:
 		# A passada gravada pode estar noutro apoio que o desenho.
@@ -761,7 +809,7 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 		var weight := float(_load[i])
 		var axis := spin.transposed() * (feet[5]-feet[2]) / legs
 		axis.y = 0.0
-		var travel := axis.limit_length(0.77) * weight * 0.050
+		var travel := axis.limit_length(0.77) * weight * 0.042
 		travel.y = -absf(weight)*0.014
 		feet[0] += travel
 		feet[0] += _rhythm(i, r, float(style.speed), dt) * firm * (1.0 - float(_busy[i]))
@@ -814,7 +862,7 @@ func _on_the_ball(i: int, r: Rig2D, sole: Vector3, tempo: float) -> Vector3:
 
 ## A bacia da gravação, assentada. Fora do golpe ela fica perto de onde mora na guarda: sai o rebolado de quem
 ## foi gravado quicando e o tremor de cada troca de trecho. No golpe volta inteira, porque ali o quadril é o motor.
-func _settle(i: int, hip: Vector3, front: Vector3, up: Vector3, dt: float, striking: bool, tempo: float) -> Array:
+func _settle(i: int, hip: Vector3, front: Vector3, up: Vector3, dt: float, striking: bool, tempo: float, least := SETTLE_LOW) -> Array:
 	var raw := PackedVector3Array([hip, front, up])
 	if _home[i].size() != 3 or not _walk[i].live() or float(_firm[i]) < 0.02:
 		_home[i] = raw.duplicate()
@@ -839,7 +887,7 @@ func _settle(i: int, hip: Vector3, front: Vector3, up: Vector3, dt: float, strik
 			var bob := lerpf(lerpf(SETTLE_BOB, 0.74, loose), 1.0, busy)
 			var at := _home[i][n] + Vector3(off.x * keep, off.y * bob, off.z * keep)
 			# Quem afunda de propósito (wrestler, entrada de queda) chega pelo `crouch` do lance, não por aqui.
-			var tall := clampf(maxf(_home[i][n].y, SETTLE_LOW) + SETTLE_LIFT, 0.0, maxf(SETTLE_TALL, _home[i][n].y)) + off.y * bob
+			var tall := clampf(maxf(_home[i][n].y, least) + SETTLE_LIFT, 0.0, maxf(SETTLE_TALL, _home[i][n].y)) + off.y * bob
 			at.y = lerpf(at.y, tall, 1.0 - 0.6 * busy)
 			out.append(at)
 		else:
@@ -1245,11 +1293,12 @@ static func torso(r: Rig2D, j: Dictionary, cap: Dictionary) -> void:
 	if ease > 0.0:
 		# Peso no meio da base (`mid`, acima): com o quadril em cima do pé da frente só um joelho trabalhava, dobrado
 		# como num agachamento.
+		var stand := STAND if r.boxing else base_of(r).z
 		var goal := INF
 		var most := INF
 		for foot: Vector2 in [j.nl_an, j.fl_an]:
 			var apart := foot.x - hip.x
-			goal = minf(goal, sqrt(maxf(0.01, legs * legs * STAND - apart * apart)) + (float(j.gy) - foot.y))
+			goal = minf(goal, sqrt(maxf(0.01, legs * legs * stand - apart * apart)) + (float(j.gy) - foot.y))
 			most = minf(most, sqrt(maxf(0.01, legs * legs * STRIDE - apart * apart)) + (float(j.gy) - foot.y))
 		if firm > 0.0:
 			goal = lerpf(goal, minf(goal * 1.14, legs * (cap.feet as PackedVector3Array)[0].y), firm)

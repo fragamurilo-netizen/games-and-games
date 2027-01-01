@@ -190,9 +190,12 @@ static func _grip(r: Rig2D, pair: Dictionary, near: bool, chain: Array, head: Ve
 			# estendida e a empurra de lado. A mão de trás cobre.
 			target = head + (front*1.449 - Vector3.UP*(0.235+0.134*motion.redirect) + flank*(0.358-0.559*motion.redirect))*u
 			bend = Vector3.DOWN + flank*0.392 + front*0.41
-		elif lead and motion.zone == "body":
-			# No bloqueio baixo, encostar o cotovelo no flanco e
-			# manter a outra mão entre a têmpora e o adversário.
+		elif motion.ribs > 0.0 and motion.ribs_arm == side:
+			# No bloqueio baixo o braço dobra inteiro e desce: o cotovelo encosta no osso da bacia, o punho fica
+			# na altura do queixo. A outra mão continua entre a têmpora e o adversário.
+			target = shoulder + (front*0.42 - Vector3.UP*0.30 + flank*0.02)*u
+			bend = Vector3.DOWN + front*0.05 + flank*0.06
+		elif lead and motion.zone == "body" and motion.ribs <= 0.0:
 			target = shoulder + (front*0.736 - Vector3.UP*0.256 - flank*0.231)*u
 			bend = Vector3.DOWN + front*0.168 - flank*0.071
 		target -= front*u*0.113*motion.reaction

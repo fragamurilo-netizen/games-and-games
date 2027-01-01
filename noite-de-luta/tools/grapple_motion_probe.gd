@@ -158,7 +158,7 @@ func _locks(top: int) -> void:
 			var poses := []
 			for i in 2:
 				poses.append(mat._from[i].toward(end[i],t,1.0))
-			mat._roll_through(poses,t)
+			mat._roll_through(poses,end,t)
 			var width: float = poses[0].hip.distance_to(poses[1].hip)
 			if tick in [0,60]:
 				for i in 2:

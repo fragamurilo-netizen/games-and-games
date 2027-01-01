@@ -15,6 +15,7 @@ var _at_bell := false
 var _sounds: Array[Dictionary] = []
 var _heard := 0
 var _bypass := false
+var _recap := false
 
 
 ## Substitui o replay isolado no corner e a montagem antiga sobre os votos.
@@ -81,15 +82,17 @@ func _start(b: Dictionary) -> void:
 	# pega a parte central da transição ou da defesa da finalização.
 	match b.type:
 		"golpe", "gnp", "queda":
-			if b.get("hit", b.get("ok", false)):
+			if b.get("hit", b.get("ok", false)) or float(b.get("chk", 0.0)) > 0.5:
 				_act["capture_at_hit"] = true
+			elif b.type == "queda" and b.has("how"):
+				_mark_play(b, 0.36 * float(_act.dur) / time_scale)
 		"kd", "balanca", "fin", "escapa", "raspa", "passa", "mat_return", "segura_chute":
 			if b.type != "segura_chute" or b.ok:
 				_mark_play(b, 0.0 if b.type in ["kd", "balanca"] else 0.38 * float(_act.dur) / time_scale)
 
 
 func _mark_play(b: Dictionary, offset: float) -> void:
-	var score := Reel._weight(b.type, b)
+	var score := worth(b)
 	var at := _rec_clock + offset
 	# O golpe e o abalo/knockdown que vieram juntos formam um só lance.
 	for previous: Dictionary in _pending:
@@ -181,17 +184,56 @@ func play_round(number: int, speed: int) -> bool:
 		_keep(item, number)
 	clips = picks
 	clips.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at < b.at)
+	_recap = false
+	_roll(speed, rate(speed), 1)
+	return in_replay()
+
+
+## Monta a fita: cada lance com os seus ângulos, na ordem da luta. O maior de todos recebe `top` (o detalhe e, na
+## retrospectiva, a volta em torno da imagem parada). Com a luta acelerada ficam só os ângulos principais.
+func _roll(speed: int, pace: float, top: int) -> void:
+	var best := 0
+	for i in clips.size():
+		if float(clips[i].score) > float(clips[best].score):
+			best = i
 	var frames := []
 	var wins := []
 	var rounds := []
-	for item: Dictionary in clips:
+	for i in clips.size():
+		var item: Dictionary = clips[i]
 		frames.append_array(item.frames)
-		wins.append([item.start, item.finish, rate(speed), item.at])
-		rounds.append(number)
+		var weight := (top if i == best else top - 1) - speed
+		for take: Array in ReplayPlan.angles(item, i, weight, pace, spatial_view):
+			wins.append(take)
+			rounds.append(int(item.get("round", 0)))
 	_heard = 0
 	_start_replay(frames, wins, {"reel": true, "rounds": rounds, "snap": _frame(0.0)})
 	_caption_t = 0.0
-	return in_replay()
+
+
+## Qual lance da montagem está no ar. O mesmo lance passa em mais de uma tomada.
+func clip_index() -> int:
+	return clampi(int(replay_info().get("clip", 0)), 0, maxi(0, clips.size() - 1))
+
+
+## Quanto do lance no ar já passou, somando todos os ângulos dele (0 a 1).
+func clip_progress() -> float:
+	var now := replay_take()
+	var mine := clip_index()
+	var total := 0.0
+	var gone := 0.0
+	var wins: Array = replay.get("win", [])
+	for i in wins.size():
+		var take: Array = wins[i]
+		if int((take[6] as Dictionary).get("clip", 0)) != mine:
+			continue
+		var length := float(take[1]) - float(take[0])
+		total += length
+		if i < now:
+			gone += length
+		elif i == now:
+			gone += clampf(float(replay.t), 0.0, length)
+	return gone / maxf(0.01, total)
 
 
 func _keep(item: Dictionary, number: int) -> void:
@@ -215,19 +257,8 @@ func play_album(number: int, speed: int) -> bool:
 		return false
 	clips = _album.duplicate()
 	clips.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at < b.at)
-	var frames := []
-	var wins := []
-	var rounds := []
-	for k in clips.size():
-		var item: Dictionary = clips[k]
-		var ground: bool = item.beat.type in ["gnp", "fin", "escapa", "raspa", "passa", "mat_return"]
-		var shot: String = ("topo" if ground else ["aberta", "rosto", "oposta", "rosto"][k % 4]) if spatial_view else ("rosto" if k % 2 else "aberta")
-		frames.append_array(item.frames)
-		wins.append([item.start, item.finish, rate(speed) * 0.66, item.at, false, shot])
-		rounds.append(int(item.round))
-	_heard = 0
-	_start_replay(frames, wins, {"reel": true, "rounds": rounds, "snap": _frame(0.0)})
-	_caption_t = 0.0
+	_recap = true
+	_roll(speed, rate(speed) * 0.92, 2)
 	return in_replay()
 
 
@@ -245,16 +276,28 @@ func _sound(sound: String, db: float, chan: String = "fx", gap: float = 0.06, pi
 func _play_replay(delta: float) -> void:
 	var take := replay_take()
 	super._play_replay(delta)
-	if not replay.get("reel", false) or replay.get("pend") == "start":
+	if not in_replay() or replay.get("pend") == "start":
 		return
+	var reel: bool = replay.get("reel", false)
+	if reel and clips.is_empty() or not reel and not replay.get("finish", false):
+		return
+	# O golpe que acabou a luta também se ouve na reprise.
+	var clip: Dictionary = clips[clip_index()] if reel else {"sounds": _sounds}
+	var from := float(replay.win[replay_take()][0])
 	if take != replay_take():
+		# O detalhe entra no meio do lance: o que veio antes dele não toca de novo.
 		_heard = 0
-	var clip: Dictionary = clips[replay_take()]
-	while _heard < clip.sounds.size() and clip.sounds[_heard].at <= clip.start + replay.t:
+		while _heard < clip.sounds.size() and clip.sounds[_heard].at < from:
+			_heard += 1
+	while _heard < clip.sounds.size() and clip.sounds[_heard].at <= from + replay.t:
 		var hit: Dictionary = clip.sounds[_heard]
 		_heard += 1
 		if _audible():
-			Sfx.fight(hit.key, hit.db - 2.0, 0.0, hit.beat)
+			# Quanto mais funda a câmera lenta, mais grave e mais cheio chega o impacto.
+			var deep := 1.0 - smoothstep(0.10, 0.50, float(replay_info().get("floor", 1.0)))
+			var beat: Dictionary = hit.beat.duplicate()
+			beat["slow"] = deep
+			Sfx.fight(hit.key, hit.db - 2.0 + 2.5 * deep, 0.0, beat)
 
 
 static func rate(speed: int) -> float:
@@ -270,18 +313,20 @@ func leave_round() -> void:
 	_sounds.clear()
 
 
+## A retrospectiva da luta inteira, e não a reprise do round.
+func is_recap() -> bool:
+	return _recap
+
+
 static func label_for(b: Dictionary) -> String:
-	match b.type:
-		"golpe":
-			var name_t := String(FightEngine.STRIKE_NAMES.get(b.k, "um golpe")).trim_prefix("uma ").trim_prefix("um ")
-			return name_t.left(1).to_upper() + name_t.substr(1)
-		"gnp": return I18n.t("Golpe no chão")
-		"queda": return I18n.t("Queda")
-		"escapa": return I18n.t("Defesa de finalização")
-		"fin": return I18n.t("Finalização encaixada") if b.lock else I18n.t("Tentativa de finalização")
-		"raspa": return I18n.t("Raspagem")
-		"passa": return I18n.t("Passagem de guarda")
-		"segura_chute": return I18n.t("Chute agarrado")
-		"mat_return": return I18n.t("Volta ao chão")
-		"kd": return I18n.t("Knockdown")
-	return I18n.t("Golpe contundente")
+	return I18n.t(ReplayGraphics.label_for(b))
+
+
+## Quanto o lance vale na montagem. A defesa que machuca quem chuta e a queda parada com autoridade também são lance.
+static func worth(b: Dictionary) -> float:
+	var score := Reel._weight(b.type, b)
+	if b.type == "golpe" and not b.get("hit", false):
+		score += 2.4 * float(b.get("chk", 0.0))
+	elif b.type == "queda" and not b.get("ok", false) and b.has("how"):
+		score += 1.9 if b.how in ["sprawl", "whizzer"] else 1.4
+	return score

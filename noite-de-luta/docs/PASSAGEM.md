@@ -2,6 +2,10 @@
 
 Atualizada em 30/12/2026 (Brasília). Leia este arquivo primeiro. O histórico por versão está no [HANDOFF.md](HANDOFF.md), os rostos novos em [ROSTOS_4_22_0.md](ROSTOS_4_22_0.md) e as regras em [../AGENTS.md](../AGENTS.md).
 
+## Frente do combate (31/12/2026)
+
+Versão **4.47.0, código 310**, ramo `claude/project-thread-ds3ky3`, rodada 276 do [HANDOFF.md](HANDOFF.md). O que mudou, como medir e o que falta: [COMBATE_REALISTA.md](COMBATE_REALISTA.md). Próximo passo: o dono jogar num celular de verdade e dizer como corre, principalmente no clinch.
+
 ## Frente da transmissão (31/12/2026)
 
 Versão **4.46.0, código 309**, sobre a 4.45.0 dos mods, ramo `claude/project-thread-0r1grp`, rodada 275 do [HANDOFF.md](HANDOFF.md). Narrador e comentarista com voz, tela de confronto e placas novas: [TRANSMISSAO.md](TRANSMISSAO.md). Próximo passo desta frente: o dono ouvir as vozes e dizer o que trocar.
@@ -9,7 +13,6 @@ Versão **4.46.0, código 309**, sobre a 4.45.0 dos mods, ramo `claude/project-t
 ## Frente dos mods (31/12/2026)
 
 Versão **4.45.0, código 308**, ramo `claude/project-thread-tdqe1y`, rodada 274 do [HANDOFF.md](HANDOFF.md). O jogador cria pacotes dentro do jogo e instala zip, planilha e fotos soltas. Como funciona: [MODS.md](MODS.md). Próximo passo desta frente: testar o seletor de arquivos num Android e, quando a página do mod.io for aprovada, avaliar a busca de pacotes de lá dentro do jogo (pede chave de API).
-
 ## Frente do perfil: biografia e linha do tempo (31/12/2026)
 
 Versão **4.44.0, código 307**, ramo `claude/project-thread-fff65c`, rodada 273 do [HANDOFF.md](HANDOFF.md). O perfil ganhou as abas Biografia e Linha do tempo e a Ficha foi dividida em blocos. Como funciona, regras e limites: [BIOGRAFIA.md](BIOGRAFIA.md).

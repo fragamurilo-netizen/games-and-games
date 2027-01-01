@@ -123,6 +123,12 @@ static func _word(text: String) -> Image:
 	return out
 
 
+## Uma palavra recortada rente às letras, para quem monta a própria etiqueta.
+static func letters(text: String, face: String, size: int) -> Image:
+	var img := _letters(text, load(face), size)
+	return img.get_region(img.get_used_rect())
+
+
 ## Letras de verdade, desenhadas pela mesma biblioteca de texto do jogo, sem passar pela placa de vídeo.
 static func _letters(text: String, font: Font, size: int) -> Image:
 	var ts := TextServerManager.get_primary_interface()

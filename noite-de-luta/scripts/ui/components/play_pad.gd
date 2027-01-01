@@ -150,6 +150,10 @@ func direction() -> Vector2:
 	return _oriented(_stick(0)).limit_length()
 
 
+## Nocaute do jogador: até o árbitro chegar, qualquer botão de golpe leva o atleta para cima.
+var finishing := false
+
+
 func take_action() -> String:
 	var action := _queued
 	_queued = ""
@@ -263,6 +267,9 @@ func _press(key: String) -> void:
 	if _down.has(key):
 		return
 	_down[key] = true
+	if finishing and key in ["oeste", "norte", "sul", "leste", "r1", "r2", "l1", "l2"]:
+		_queued = "segue"
+		return
 	if _waiting or _e == null:
 		return
 	if _dueling():
@@ -474,7 +481,7 @@ func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float,
 	_ring.sync(e, dt)
 	for i in 2:
 		_gas[i] = float(e.s[i].st)
-	var context := "%s/%s/%d/%d/%s" % [e.pos, e.gpos, e.top, e.tie_owner, _dueling()]
+	var context := "%s/%s%s/%d/%d/%s" % [e.pos, e.gpos, FightEngine.Holds.current(e), e.top, e.tie_owner, _dueling()]
 	if context != _context:
 		_context = context
 		_layout()
@@ -483,7 +490,10 @@ func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float,
 	_hint_left = maxf(0.0, _hint_left - dt)
 	_notice = ""
 	_notice_color = Color.WHITE
-	if stopped:
+	if finishing:
+		_notice = I18n.t("Bata para continuar")
+		_notice_color = GOLD
+	elif stopped:
 		_notice = I18n.t("Luta interrompida")
 	elif _dueling() or _waiting:
 		pass
@@ -545,6 +555,10 @@ func _hint_list() -> Array:
 		out.append(["ld_gira" if pro else "ld_baixo", major])
 	if special != major and special != minor:
 		out.append(["l1," + turn, special])
+	for what: String in ["cima", "baixo"]:
+		var shift := PadMoves.grapple(e, what, false, true)
+		if shift.begins_with(FightEngine.Holds.ORDER):
+			out.append(["l2," + ("ld_gira" if pro else "ld_" + what), shift])
 	var click := PadMoves.right_click(e)
 	if not click.is_empty():
 		out.append(["r3", click])

@@ -3,9 +3,11 @@ extends SceneTree
 ## Imprime também o giro da bacia e do peito de quem bate e quanto cabeça, peito e bacia de quem apanha andam.
 ## xvfb-run -a -s "-screen 0 1400x1000x24" godot --audio-driver Dummy --path . --resolution 420x380 --script res://tools/impacto_sheet.gd -- --out=/tmp/impacto.png [--golpes=jab:head,direto:head] [--semente=5] [--forca=0.8] [--giro=20]
 ## Com `--filme=/tmp/pasta` grava cada golpe quadro a quadro (30 por segundo), para montar o antes e depois.
+## Uma terceira parte no golpe é a defesa: `chute_baixo:leg:check`, `jab:head:parry`.
 ## Sem tela (`--headless`) só mede.
 
 const DT := 1.0 / 60.0
+const PHASES_TD := [-0.30, -0.12, 0.0, 0.15, 0.35, 0.60, 1.0]
 const PHASES := [-0.20, -0.08, 0.0, 0.06, 0.13, 0.25, 0.50]
 
 
@@ -81,8 +83,13 @@ func _run() -> void:
 	for row in list.size():
 		var key := list[row].get_slice(":", 0)
 		var zone := list[row].get_slice(":", 1)
-		st.add_beat({"r": 1, "t": 10.0 + row * 3, "type": "golpe", "side": 0, "k": key, "pos": "solto", "dist": 1, "cage": false, "g": "", "top": -1,
-			"z": zone, "hit": true, "def": "", "quality": 0.85, "dmg": 0.5 * force, "impulse": force, "cadence": 100})
+		var guard := list[row].get_slice(":", 2) if list[row].count(":") > 1 else ""
+		var entry := key == "queda"
+		if entry:
+			st.add_beat({"r": 1, "t": 10.0 + row * 3, "type": "queda", "side": 0, "td": zone, "ok": guard == "", "how": guard, "pos": "solto" if guard != "" else "chao", "dist": 1, "cage": guard == "grade", "g": "" if guard != "" else "guarda", "top": -1 if guard != "" else 0})
+		else:
+			st.add_beat({"r": 1, "t": 10.0 + row * 3, "type": "golpe", "side": 0, "k": key, "pos": "solto", "dist": 1, "cage": false, "g": "", "top": -1,
+			"z": zone, "hit": guard == "", "def": guard, "quality": 0.85, "dmg": 0.5 * force, "impulse": force, "cadence": 100})
 		var calm := _read(view, 1)
 		var since := -INF
 		var col := 0
@@ -97,7 +104,10 @@ func _run() -> void:
 			st._process(DT)
 			view._process(DT)
 			var cue := st.motion_cue()
-			if cue.get("type", "") == "golpe" and String(cue.k) == key and float(cue.p) < float(cue.at):
+			if entry:
+				if String(st._act.get("type", "")) == "queda":
+					since = (float(st._act.p) - 0.30) * float(st._act.dur) / st.time_scale
+			elif cue.get("type", "") == "golpe" and String(cue.k) == key and float(cue.p) < float(cue.at):
 				since = (float(cue.p) - float(cue.at)) * float(cue.get("seconds", 0.42)) / st.time_scale
 			elif since > -INF:
 				since = maxf(0.0, since + DT) if since >= 0.0 else 0.0
@@ -122,7 +132,7 @@ func _run() -> void:
 				for part in 3:
 					peak[part] = maxf(peak[part], (foe[part] as Vector3).distance_to(calm[part]))
 				nod = maxf(nod, rad_to_deg((calm[5] as Basis).get_rotation_quaternion().angle_to((foe[5] as Basis).get_rotation_quaternion())))
-			if col < PHASES.size() and since >= PHASES[col]:
+			if col < PHASES.size() and since >= (PHASES_TD if entry else PHASES)[col]:
 				if draw:
 					await _aim(view, turn)
 					var img := root.get_texture().get_image()
@@ -133,7 +143,7 @@ func _run() -> void:
 			if col == PHASES.size() and reel == "":
 				break
 		print("%-14s bacia %4.0f..%4.0f  peito %4.0f..%4.0f  separação %3.0f | apanha: cabeça %.2f (%3.0f°) peito %.2f bacia %.2f" % [
-			key + ":" + zone, pelvis.x, pelvis.y, chest.x, chest.y, split, peak.x / u, nod, peak.y / u, peak.z / u])
+			list[row], pelvis.x, pelvis.y, chest.x, chest.y, split, peak.x / u, nod, peak.y / u, peak.z / u])
 		for n in 70:
 			st._process(DT)
 			view._process(DT)

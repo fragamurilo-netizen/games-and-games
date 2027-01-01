@@ -26,7 +26,12 @@ if "GodotGooglePlayBilling" not in text:
 P
 mkdir -p "$dir/build"; rm -f "$dir/build/CagePulse-MMA.aab"
 [[ -d "$dir/.godot/imported" ]] || godot --headless --path "$dir" --import
-# MAVEN_ESPELHO: endereço que substitui o Maven Central quando ele recusa conexões (nuvem).
+# MAVEN_ESPELHO: endereço consultado antes do Maven Central, que na nuvem responde "429" às vezes. Ex.:
+# https://maven-central.storage-download.googleapis.com/maven2/ (espelho do Google). Vale com o modelo já instalado:
+# se a primeira tentativa falhar com 429, rode de novo com a variável.
+if [[ -n "${MAVEN_ESPELHO:-}" && -d "$dir/android/build" ]] && ! grep -qF "$MAVEN_ESPELHO" "$dir/android/build/build.gradle"; then
+  sed -i "s#mavenCentral()#maven { url \"$MAVEN_ESPELHO\" }; mavenCentral()#" "$dir/android/build/build.gradle" "$dir/android/build/settings.gradle"
+fi
 [[ -d "$dir/android/build" ]] && tpl=() || tpl=(--install-android-build-template)
 godot --headless --path "$dir" "${tpl[@]}" --export-release Android build/CagePulse-MMA.aab
 [[ -s "$dir/build/CagePulse-MMA.aab" ]] || { echo "O AAB não saiu." >&2; exit 1; }

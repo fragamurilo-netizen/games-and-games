@@ -11,6 +11,10 @@ const STANCE := 0.46
 const SLACK := 0.30
 ## Salto do corpo num quadro que é corte de câmera, não passo.
 const CUT := 1.5
+## Menor distância entre os dois pés, de lado, no eixo do corpo: abaixo dela uma perna passaria na frente da outra.
+const APART := 0.52
+## Andando de lado depressa ninguém arrasta os pés: a bacia vira para o caminho até este ângulo e o rosto fica na luta.
+const COURSE := 1.22
 
 ## Por pé (0 esquerdo, 1 direito): onde está, de onde saiu, para que lado aponta e o andamento do passo (1 = no chão).
 var spot: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
@@ -26,6 +30,10 @@ var _body := Vector3.ZERO
 var _face := 0.0
 var _vel := Vector3.ZERO
 var _set := false
+## Quanto o caminho vira os pés em relação ao peito, em radianos.
+var course := 0.0
+## Para onde a bacia aponta: o meio dos dois pés. É no eixo dela que uma perna cruzaria a outra.
+var pelvis := 0.0
 
 
 func reset() -> void:
@@ -37,9 +45,20 @@ static func _home(body: Vector3, face: float, side: int, u: float) -> Vector3:
 	return body + Basis(Vector3.UP, face) * Vector3(0.10 * flank * u, 0, flank * STANCE * u)
 
 
+## Quanto o pé direito está à direita do esquerdo, no eixo do corpo. Negativo: pernas cruzadas.
+func split(face: float, u: float) -> float:
+	return (spot[1] - spot[0]).dot(Basis(Vector3.UP, face) * Vector3.BACK) / u
+
+
+## O lugar de pousar `to`, afastado do pé que está no chão: de lado o passo junta os pés e abre de novo, não cruza.
+func _clear(to: Vector3, side: int, face: float, u: float) -> Vector3:
+	var axis := Basis(Vector3.UP, face) * Vector3.BACK * (1.0 if side == 1 else -1.0)
+	var room := (to - spot[1 - side]).dot(axis)
+	return to + axis * maxf(0.0, APART * u - room)
+
+
 ## Anda até `body` (no chão), virado para `face` (radianos em volta do eixo vertical, 0 = +x).
 func walk(body: Vector3, face: float, u: float, dt: float) -> void:
-	_face = face
 	if not _set or body.distance_to(_body) > CUT * u:
 		for n in 2:
 			spot[n] = _home(body, face, n, u)
@@ -48,6 +67,9 @@ func walk(body: Vector3, face: float, u: float, dt: float) -> void:
 			pitch[n] = 0.0
 			_t[n] = 1.0
 		_body = body
+		_face = face
+		pelvis = face
+		course = 0.0
 		_vel = Vector3.ZERO
 		speed = 0.0
 		_set = true
@@ -57,6 +79,16 @@ func walk(body: Vector3, face: float, u: float, dt: float) -> void:
 	_vel = _vel.lerp((body - _body) / dt, 1.0 - exp(-32.0 * dt))
 	_body = body
 	speed = _vel.length() / u
+	var bend := 0.0
+	if speed > 0.8:
+		bend = angle_difference(face, atan2(-_vel.z, _vel.x))
+		if absf(bend) > PI * 0.62:
+			# Recuando: os pés seguem de costas, quase na linha do caminho.
+			bend = angle_difference(PI * signf(bend), bend)
+		bend = clampf(bend, -COURSE, COURSE) * smoothstep(1.2, 3.4, speed)
+	course += (bend - course) * (1.0 - exp(-9.0 * dt))
+	face += course
+	_face = face
 	var span := clampf(0.44 - 0.034 * speed, 0.18, 0.44)
 	var busy := -1
 	for n in 2:
@@ -66,24 +98,38 @@ func walk(body: Vector3, face: float, u: float, dt: float) -> void:
 		# Sai o pé mais longe de onde deveria estar; empatados, o que não deu o último passo.
 		var worst := 0.0
 		for n in 2:
-			var gap := spot[n].distance_to(_home(body, face, n, u) + _vel * span * 0.5) / u
+			var want := _home(body, face, n, u) + _vel * span * 0.5
+			var gap := spot[n].distance_to(want) / u
+			# Quem abre o passo de lado é o pé do lado para onde ele vai: o outro teria de cruzar.
+			gap -= want.distance_to(_clear(want, n, lerp_angle(face, float(yaw[1 - n]), 0.5), u)) / u * 1.5
 			gap += absf(angle_difference(float(yaw[n]), face)) * 0.8 + (0.12 if n != _last else 0.0)
 			if gap > worst:
 				worst = gap
 				busy = n
-		if worst < SLACK + 0.12:
+		# Girou ou andou de lado e um pé ficou na frente do outro: descruza já, com o que está do lado errado do corpo.
+		var tight := split(pelvis, u) < APART * 0.6
+		if tight:
+			var side := Basis(Vector3.UP, pelvis) * Vector3.BACK
+			busy = 1 if (spot[1] - body).dot(side) < -(spot[0] - body).dot(side) else 0
+		elif worst < SLACK + 0.12:
 			return
 		_t[busy] = 0.0
 		_from[busy] = spot[busy]
 		_yaw_from[busy] = yaw[busy]
 		_last = busy
-	var t := minf(1.0, float(_t[busy]) + dt / span)
+	# O pé que ficou para trás chama: quanto mais longe ele está, mais depressa este pousa.
+	var late := maxf(0.0, spot[1 - busy].distance_to(body) / u - 1.0)
+	var t := minf(1.0, float(_t[busy]) + dt / span * (1.0 + 1.6 * late))
 	_t[busy] = t
 	# Pousa meio passo à frente do quadril: o corpo passa por cima dele enquanto o outro voa.
-	var to := _home(body, face, busy, u) + _vel * span * (1.0 - t + 0.5)
+	var to := _clear(_home(body, face, busy, u) + _vel * span * (1.0 - t + 0.5), busy, lerp_angle(face, float(yaw[1 - busy]), 0.5), u)
+	# Nem o passo mais largo pousa fora do alcance da perna quando o corpo chegar lá.
+	var under := body + _vel * span * (1.0 - t)
+	to = under + (to - under).limit_length(1.25 * u)
 	var go := smoothstep(0.0, 1.0, t)
 	spot[busy] = _from[busy].lerp(to, go)
 	yaw[busy] = lerp_angle(float(_yaw_from[busy]), face, go)
+	pelvis = lerp_angle(float(yaw[0]), float(yaw[1]), 0.5)
 	var size := clampf(_from[busy].distance_to(to) / u, 0.25, 1.4)
 	lift[busy] = sin(PI * t) * u * (0.12 + 0.16 * size)
 	pitch[busy] = (-0.55 * sin(PI * smoothstep(0.0, 0.5, t)) + 0.28 * sin(PI * smoothstep(0.5, 1.0, t))) * minf(1.0, size)

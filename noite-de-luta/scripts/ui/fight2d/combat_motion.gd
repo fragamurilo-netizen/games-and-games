@@ -11,6 +11,8 @@ var pelvis_turn := 0.0
 var slip := 0.0
 var shift := 0.0
 var turn_head := 0.0
+## Giro, tombo e aceno da cabeça pedidos pela atuação, em radianos.
+var crown := Vector3.ZERO
 var upright := 0.0
 var strike_side := ""
 var technique := ""
@@ -56,6 +58,11 @@ var redirect := 0.0
 ## Desvio local da luva da frente, em alturas de cabeça (avanço, queda, lateral).
 var guard_shift := Vector3.ZERO
 var reaction := 0.0
+## Quanto a mão ou o cotovelo que acertou ainda empurra o alvo depois do contato, de 1 a 0. Um soco de verdade fica de 20
+## a 60 milésimos na cabeça e anda junto com ela; a luva que saía no quadro seguinte parecia só encostar.
+var through := 0.0
+const THROUGH := Vector2(0.020, 0.052)
+const THROUGH_OUT := 0.072
 var glance := 0.0
 var answer := 0.0
 var alignment := 0.0
@@ -77,6 +84,9 @@ var round_arc := 0.0
 var shoulder_turn := 0.0
 var hip_turn := 0.0
 var check_lift := 0.0
+## Defesa no corpo: o braço que cola o cotovelo na costela ("n" ou "f") e o quanto ele já desceu.
+var ribs_arm := ""
+var ribs := 0.0
 ## Vetores em alturas de cabeça, relativos ao olhar. X vai para a
 ## frente, Y para baixo, Z para fora, W pesa o alvo da própria mão.
 var catch_front := Vector4.ZERO
@@ -314,6 +324,9 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 			drive = _pulse(p, at * 0.39, at, at + (0.32 if leg else 0.23)) * on_feet
 			contact = impact * on_feet
 			coming = dt < 0.0
+			if landed and not coming and part in ["a", "e"]:
+				var hold := lerpf(THROUGH.x, THROUGH.y, impulse) * (0.72 if k.begins_with("jab") else 1.0) * (0.45 if grazed else 1.0)
+				through = (1.0 - smoothstep(hold, hold + THROUGH_OUT, dt * seconds)) * on_feet
 			travel = _pulse(p, at * 0.06, at, at + 0.26) * on_feet
 			# A mão acelera por último, freia contra a guarda e volta
 			# antes do corpo. No vazio o cotovelo demora mais a dobrar.
@@ -667,6 +680,18 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 				if defense == "cover":
 					chest += Vector2(0.104,0.081)*evade
 					hip.y += 0.071*evade
+				if zone == "body" and not r.boxing and defense in ["cover","block"]:
+					# O tronco fecha de lado sobre o cotovelo: o ombro desce, a costela some atrás do braço.
+					ribs_arm = String(cue.get("cover_arm",r.lead()))
+					ribs = evade
+					var toward := 1.0 if ribs_arm == "n" else -1.0
+					slip += toward*u*0.27*evade
+					shoulder_turn += toward*0.10*evade
+					chest += Vector2(0.05,0.15)*evade
+					chin += Vector2(0.03,0.09)*evade
+					# O chute empurra o corpo inteiro para o outro lado antes de o apoio segurar.
+					shift -= toward*u*(0.30 if k.begins_with("chute") else 0.13)*give
+					slip -= toward*u*0.16*give
 				if not r.boxing and upright > 0.0 and defense != "check":
 					# Antebraços verticais na linha da cabeça, cotovelos
 					# juntos sobre as costelas. A mão da frente conduz o
@@ -833,7 +858,7 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 				chest += Vector2(0.079,0.202)*stuff
 				pelvis_turn -= turn*0.184*stuff
 	if check_lift > 0.0:
-		hip += Vector2(-0.29,-0.075)*check_lift
+		hip += Vector2(-0.29,-0.19)*check_lift
 		chest += Vector2(-0.398,-0.035)*check_lift
 		chin += Vector2(0.065,0.093)*check_lift
 		cover = maxf(cover,check_lift*0.82)
@@ -940,6 +965,7 @@ func ready(r: Rig2D, other: Rig2D, i: int, cue: Dictionary, j: Dictionary = {}) 
 	var action := Gesture.new()
 	action.sample(r,other,cue,i,beat,read,idle)
 	face = action.expression
+	crown = action.crown
 	if String(cue.type) not in ["","move","pausa","estudo","finta"]:
 		return
 	var scale := Vector2(r.dir,1.0)*u
@@ -971,6 +997,10 @@ func ready(r: Rig2D, other: Rig2D, i: int, cue: Dictionary, j: Dictionary = {}) 
 	front_guard += Vector3(action.front.x,-action.front.y,-action.shell*0.13)
 	back_guard += Vector3(action.rear.x,-action.rear.y,-action.shell*0.12)
 	cover = maxf(cover,action.shell)
+	if action.hand_front.w > catch_front.w:
+		catch_front = action.hand_front
+	if action.hand_rear.w > catch_rear.w:
+		catch_rear = action.hand_rear
 	pelvis_turn += action.transfer*0.11
 	twist += 0.27*action.shoulder.x
 	slip += turn*u*(0.23*action.transfer+action.tilt*0.7)
@@ -1434,6 +1464,7 @@ func planar(r: Rig2D, lens: Vector3, i: int, cue: Dictionary) -> Dictionary:
 ## para o lado da perna levantada e a ponta fica voltada para a lona.
 func shield(r: Rig2D, hip: Vector3, side: String, flat: bool) -> Array:
 	var outside := 0.0 if flat else (0.40 if side=="n" else -0.40)
-	var knee := hip + Vector3(0.89*r.dir,-0.255,outside).normalized()*r.thigh_length*u
-	var ankle := knee + Vector3(-0.315*r.dir,-0.95,-0.28*outside).normalized()*r.shin_length*u
-	return [knee,ankle,ankle+Vector3(0.422*r.dir,-0.906,0.0)*0.55*u]
+	# Coxa na horizontal, canela de frente para o chute e a ponta do pé puxada para cima, longe da lona.
+	var knee := hip + Vector3(0.89*r.dir,0.09,outside*1.3).normalized()*r.thigh_length*u
+	var ankle := knee + Vector3(-0.21*r.dir,-0.95,-0.20*outside).normalized()*r.shin_length*u
+	return [knee,ankle,ankle+Vector3(0.86*r.dir,-0.42,0.30*outside).normalized()*0.55*u]

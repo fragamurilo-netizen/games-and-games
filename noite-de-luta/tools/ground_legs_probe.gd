@@ -1,5 +1,5 @@
 extends SceneTree
-## godot --headless --path . --script res://tools/ground_legs_probe.gd [-- --so=mata_leao --detalhe --rapido --parte=0/4]
+## godot --headless --path . --script res://tools/ground_legs_probe.gd [-- --so=mata_leao --detalhe --rapido --parte=0/4 --fino]
 ## As pernas das finalizações no chão, medidas no encaixe e no aperto: o joelho dobra para trás da coxa
 ## (nunca para a frente, como o do curupira), o pé aponta para a frente da canela e as pernas de um não
 ## atravessam as do outro.
@@ -37,8 +37,8 @@ func _initialize() -> void:
 	w.rng.seed = 5
 	var pairs := [["M57", "M57"], ["M77", "M77"], ["M120", "M120"]]
 	for c: Array in CASES:
-		if only != "" and c[0] != only or CASES.find(c) % part.y != part.x:
-			continue
+		# Os atletas saem na mesma ordem, com `--so` ou sem: a falha da prova inteira se repete sozinha.
+		var skip: bool = only != "" and c[0] != only or CASES.find(c) % part.y != part.x
 		var worst := {}
 		for n in pairs.size() * 2:
 			if quick and n not in [1, 4]:
@@ -46,7 +46,11 @@ func _initialize() -> void:
 			var pr: Array = pairs[n / 2]
 			var a := FighterGenerator.make(w, pr[0], 74.0, 0, false, "BRA")
 			var b := FighterGenerator.make(w, pr[1], 74.0, 0, false, "USA")
+			if skip:
+				continue
 			await _case(w, a, b, c, n, worst, detail)
+		if skip:
+			continue
 		var line := "%-16s %s %-8s" % [c[0] if c[0] != "" else "(controle)", "cima " if c[1] else "baixo", c[2]]
 		for k: String in worst:
 			line += " %s=%.2f" % [k, worst[k]]
@@ -122,7 +126,7 @@ func _case(w: GameWorld, a: Fighter, b: Fighter, c: Array, n: int, worst: Dictio
 				was[i] = now.duplicate()
 		if not sent or clock - landed < next:
 			continue
-		next += 0.4
+		next += 0.05 if "--fino" in OS.get_cmdline_user_args() else 0.4
 		if next > 3.3:
 			break
 		_measure(view._floor, worst, detail, n)
@@ -159,7 +163,7 @@ func _measure(mat: RefCounted, worst: Dictionary, detail: bool, n: int) -> void:
 						var gap := near[0].distance_to(near[1]) / u - need
 						_low(worst, "vao" if mat._key != "" and mat._stage == "lock" and mat._u >= 1.0 or mat._key == "" and mat._u >= 1.0 else "troca", gap)
 						if detail and gap < -0.08:
-							print("    " + mat._key + ":" + mat._stage + (" %.1f" % mat._u) + " atravessa %s%d %s com %s%d %s: %.2f" % [who, side, "coxa" if mine == HP else "canela", "B" if who == "T" else "T", (1 - r) if mat._mirror() < 0.0 else r, "coxa" if his == HP else "canela", gap])
+							print("    " + mat._key + ":" + mat._stage + (" postura %d %.1f" % [mat._pick, mat._u]) + " atravessa %s%d %s com %s%d %s: %.2f" % [who, side, "coxa" if mine == HP else "canela", "B" if who == "T" else "T", (1 - r) if mat._mirror() < 0.0 else r, "coxa" if his == HP else "canela", gap])
 
 
 func _loc(mat: RefCounted, v: Vector3) -> String:

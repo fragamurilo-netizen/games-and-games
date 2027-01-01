@@ -22,6 +22,8 @@ const KNEE_OVER := 0.06
 const FLOOR := [0.0, 0.20, 0.15, 0.0, 0.20, 0.15, 0.0, 0.28, 0.36, 0.12, 0.0, 0.28, 0.36, 0.12]
 
 const LooseBody := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
+const Biomech := preload("res://scripts/ui/fight2d/biomech_3d.gd")
+const Steady := preload("res://scripts/ui/fight2d/steady_3d.gd")
 ## A junta do corpo solto que corresponde a cada junta daqui.
 const WHERE := [3, 5, 7, 4, 6, 8, 9, 11, 13, 15, 10, 12, 14, 16]
 const ROOTS := [0, 3, 6, 10]
@@ -279,17 +281,19 @@ static func solve(figs: Array, amount: float, trunk: bool, dt: float, tick: int,
 		for s in pair:
 			for n in [8, 9, 12, 13]:
 				s.give[n] = smoothstep(0.0, 1.0, (s.give[n] - 0.12) / 0.88)
-	if trunk:
+	# Com a pose do chão inteira a conta não vale nada (`amount` zero): só a correção antiga ainda sai aos poucos.
+	var works := amount > 0.0
+	if trunk and works:
 		for n in 3:
 			if not _trunks(pair[0], pair[1]):
 				break
 	var touches := 0
 	var warm := false
-	if trunk:
+	if trunk and works:
 		for i in 2:
 			warm = _resume(pair[i]) or warm
 	var links: Array[Vector4i] = []
-	for n in PASSES:
+	for n in (PASSES if works else 0):
 		var found := 0
 		if warm and n < PASSES - 3:
 			for i in 2:
@@ -428,6 +432,10 @@ static func _ease(s: Fighter3, amount: float, trunk: bool, dt: float, tick: int)
 		for n in by.size():
 			by[n] = had[n] + (by[n] - had[n]).limit_length(most)
 			left = maxf(left, by[n].length())
+	if amount <= 0.0 and left <= 0.0 and bool(s.f.get("locked", false)):
+		s.f.parting = {"tick": tick, "by": by, "shift": s.shift}
+		s.moved = false
+		return
 	for n in by.size():
 		s.at[n] = s.was[n] + by[n]
 	for part in 4:
@@ -722,6 +730,32 @@ static func _straight(s: Fighter3) -> void:
 				flat = flat.normalized() * sqrt(1.0 - least * least)
 				way = Vector3(flat.x, least, flat.y)
 			s.at[a + 1] = s.at[a] + way * s.lengths[a]
+	if Biomech.on and not bool(s.f.get("locked", false)):
+		_arms(s)
+
+
+## Empurrado pelo corpo do outro, o cotovelo sai para o lado que o ombro deixa, e não para trás das costas. A mão fica
+## onde a separação a pôs.
+static func _arms(s: Fighter3) -> void:
+	var inv := (s.to_world.basis * (s.body._world[Body3D.B_CHEST] as Transform3D).basis).orthonormalized().transposed()
+	var motion: RefCounted = s.f.get("motion")
+	for part in 2:
+		if motion != null and maxf(motion.travel, motion.contact) > 0.5 and motion.part in ["a", "e"] and part == (0 if (motion.strike_side == "n") == (s.body.rig.dir > 0.0) else 1):
+			continue
+		var base := part * 3
+		var sh := s.at[base]
+		var el := s.at[base + 1]
+		var wr := s.at[base + 2]
+		var side := 1.0 if part == 0 else -1.0
+		var over := Biomech.strain(inv, sh, el, wr, side)
+		if over <= 0.0:
+			continue
+		var line := sh.direction_to(wr)
+		var out := (el - sh).slide(line)
+		if out.length() < 0.10 * s.u:
+			continue
+		var way := Biomech.elbow(inv, sh, wr, out.normalized(), s.lengths[base], s.lengths[base + 1], side, Vector3.ZERO, s.low[base + 1])
+		s.at[base + 1] = sh + line * (el - sh).dot(line) + way * out.length()
 
 
 static func _apply(s: Fighter3) -> void:
@@ -748,12 +782,21 @@ static func _apply(s: Fighter3) -> void:
 		var had := (from[base] + from[base + 2]) * 0.5 - from[base + 1]
 		var has := (p[base] + p[base + 2]) * 0.5 - p[base + 1]
 		var turn := (has - had) * (4.0 if arm else -2.5)
+		var ways: Array[Vector3] = [(body._limb[first][2] as Vector3) + turn, (body._limb[first + 1][2] as Vector3) + turn]
+		if not arm and turn.length_squared() > 0.0000001:
+			# A perna que saiu do lugar vira a canela; o pé vai junto até onde o tornozelo deixa.
+			var shin := p[base + 1].direction_to(p[base + 2])
+			var foot := p[base + 3] - p[base + 2]
+			var way := Steady.ankle_way(foot.normalized(), ways[1].slide(shin), p[base].direction_to(p[base + 1]), shin) * foot.length()
+			var toe := p[base + 2] + way
+			# Girando, a ponta não entra na lona.
+			toe.y += maxf(0.0, minf(0.0, (s.to_world * p[base + 3]).y) - (s.to_world * toe).y)
+			p[base + 3] = toe
+			ways = Steady._fronts(ways[0], ways[1], p[base], p[base + 1], p[base + 2], toe)
 		for n in 2:
-			var limb: Array = body._limb[first + n]
-			body.pose_limb(first + n, p[base + n], p[base + n + 1], (limb[2] as Vector3) + turn, limb[3])
+			body.pose_limb(first + n, p[base + n], p[base + n + 1], ways[n], body._limb[first + n][3])
 		if not arm:
-			var foot: Array = body._limb[first + 2]
-			body.pose_limb(first + 2, p[base + 2], p[base + 3], foot[2], foot[3])
+			body.pose_foot(side, p[base + 2], p[base + 3])
 	var kept: Array = s.f.settled
 	body.settle((kept[0] as Vector3) + off if kept[0] != Vector3.INF else kept[0], kept[1])
 	body.bound()

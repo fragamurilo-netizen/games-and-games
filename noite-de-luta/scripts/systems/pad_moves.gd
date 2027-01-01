@@ -125,6 +125,11 @@ static func grapple(e: FightEngine, what: String, technique: bool, low: bool) ->
 				return "dominar" if owner else "esgrima"
 			return "queda" if owner else "dominar"
 	var minor := what in ["cima", "menor", "frente"]
+	if low:
+		# Com o gatilho de baixo o analógico troca de base: joelho na barriga, norte-sul, borboleta, tartaruga.
+		var bases := FightEngine.Holds.options(e, e.control_side)
+		if not bases.is_empty():
+			return FightEngine.Holds.ORDER + bases[0 if minor else bases.size() - 1]
 	if e.control_side == e.top:
 		if e.gpos == "costas":
 			return "dominar"
@@ -154,7 +159,7 @@ static func left_click(e: FightEngine) -> String:
 	match e.pos:
 		"solto": return "arrancada"
 		"clinch": return "soltar"
-	if e.control_side != e.top and e.gpos not in ["guarda", "meia"]:
+	if e.control_side != e.top and e.gpos not in ["guarda", "meia"] and FightEngine.Holds.current(e) != "tartaruga":
 		return "repor"
 	return "levantar"
 

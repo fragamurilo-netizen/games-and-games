@@ -100,6 +100,8 @@ func _run() -> void:
 	# Por atleta e por ponto (6 pontos: joelho, tornozelo e ponta de cada perna): posição e passo anteriores.
 	var was: Array = [[], []]
 	var step: Array = [[], []]
+	# A ponta de cada pé na lona de verdade: o octógono gira embaixo da dupla.
+	var soles: Array = [[Vector3.ZERO, Vector3.ZERO], [Vector3.ZERO, Vector3.ZERO]]
 	# Quadros desde a última inversão de cada ponto: duas inversões em até 3 quadros é tremida (acima de 10 por segundo).
 	var since: Array = [[99, 99, 99, 99, 99, 99], [99, 99, 99, 99, 99, 99]]
 	# Passos: pé no ar (ponta acima de AIR cm), quantos pés saíram da lona e por quantos quadros ficaram no ar.
@@ -163,7 +165,7 @@ func _run() -> void:
 					var up := (now[leg * 3 + 2] as Vector3).y > AIR
 					if not up and (was[i] as Array).size() == 6 and ((was[i] as Array)[leg * 3 + 2] as Vector3).y <= AIR:
 						# Pé na lona que anda: escorregão, em cm por segundo.
-						var slid := ((now[leg * 3 + 2] as Vector3) - ((was[i] as Array)[leg * 3 + 2] as Vector3)) * Vector3(1, 0, 1)
+						var slid := (view.on_canvas(p[TO + leg]) / u * CM - (soles[i][leg] as Vector3)) * Vector3(1, 0, 1)
 						planted += 1
 						if slid.length() / DT > SLIDE:
 							slides += 1
@@ -214,6 +216,7 @@ func _run() -> void:
 					tally[key] = row
 			was[i] = now
 			step[i] = moved
+			soles[i] = [view.on_canvas(p[TO]) / u * CM, view.on_canvas(p[TO + 1]) / u * CM]
 	print("TREMEDEIRA DAS PERNAS · %s x %s · semente %d · %.0f a %.0f s" % [fa.display_name(), fb.display_name(), seed_v, from, real])
 	var guard_s := maxf(float(guard_frames) * DT, 0.001)
 	print("  passos na guarda: %.2f por segundo por atleta, %.2f s no ar em média, %.0f%% com até %d quadros no ar" % [

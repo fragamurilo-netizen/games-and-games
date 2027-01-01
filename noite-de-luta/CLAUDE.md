@@ -80,6 +80,19 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 4.48.0 (código 311)
+
+Rodada 277 do HANDOFF. A dupla circula pelo octógono (`mat_turn` gira a arena embaixo dela), o passo é mais largo e mais
+raro, e quem apaga cai com peso morto desde o golpe (`loose_body_3d.gd`). Medida de pé na tela usa `view.on_canvas`.
+Provas: `roda_octogono_probe` e `nocaute_queda_probe`.
+
+## O que entrou na 4.47.0 (código 310)
+
+Rodada 276 do HANDOFF. Combate refeito: leia `docs/COMBATE_REALISTA.md` antes de mexer em `scripts/ui/fight2d/`. Ordem do
+quadro: chão → clinch → pose → `Steady` → `Apart` → fita. Para ver o esqueleto e os contatos, `-- --raio-x`. Os tetos de
+`biomecanica_probe`, `posturas_probe` e `corpos_probe` só descem. Nocaute abaixo de `OUT_COLD` deixa o atleta zonzo e a luta
+segue.
+
 ## O que entrou na 4.46.0 (código 309)
 
 Rodada 275 do HANDOFF. Narrador e comentarista com voz (`BroadcastBooth`), tela de confronto (`VersusCard`) e placas novas

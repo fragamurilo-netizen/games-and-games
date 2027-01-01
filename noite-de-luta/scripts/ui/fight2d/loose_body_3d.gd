@@ -4,6 +4,11 @@ extends RefCounted
 ## uma de cada vez, o tronco gira para o lado do golpe e tudo para com atrito na lona.
 ## Pontos com massa ligados por ossos rígidos, com limites de pescoço, coluna, quadril, joelho e pé.
 ## Só mexe na malha mostrada. A gravação da luta guarda os pontos, e a reprise repete os mesmos.
+##
+## Quem apagou (`how.kind` >= 0) não segue pose nenhuma: o tônus some no contato e o corpo é só gravidade, articulação e
+## atrito. Medidas de 153 nocautes em vídeo (Huang e outros, 2023): em 88% as duas pernas cedem de uma vez, sem passo, a
+## bacia chega à lona perto de 0,45 s e a cabeça perto de 0,64 s. Dois em cada três que enrijecem ficam com um braço
+## estendido no ar por 2 a 16 s (PMC11421656). O palco só dá o lado da queda e puxa de leve o corpo para onde ele a desenhou.
 
 enum {HIP, NECK, HEAD, SH, EL = 5, WR = 7, HP = 9, KN = 11, AN = 13, TO = 15, COUNT = 17}
 
@@ -11,6 +16,7 @@ const HZ := 120.0
 const STEP := 1.0 / HZ
 const GRAVITY := 45.6 ## U/s², com 1 U = 21,5 cm
 const PASSES := 5
+const HIP_ROLL := 1.10 ## o quanto a coxa solta roda no quadril, em radianos
 ## Altura do ponto quando a parte encosta na lona, em U.
 const RADIUS: Array[float] = [0.40, 0.36, 0.42, 0.27, 0.27, 0.17, 0.17, 0.15, 0.15, 0.40, 0.40, 0.23, 0.23, 0.14, 0.14, 0.07, 0.07]
 ## O quanto cada ponto cede numa correção (o inverso da massa).
@@ -45,12 +51,27 @@ var _wall := 60.0
 var _post := -1
 var _tilt := 0.0
 var _drop_shoulder := -1
+## Apagado: o jeito de cair (-1 segue o palco, 0 de costas, 1 de cara, 2 desaba, 3 duro).
+var _kind := -1
+var _face := Vector3.RIGHT
+var _give := PackedFloat32Array(GIVE)
+## Direção de cada osso no tronco (quatro dos braços, quatro das pernas) no contato, e a que o corpo duro procura.
+var _set := PackedVector3Array()
+var _stiff := PackedVector3Array()
+## Braço da resposta de esgrima (-1 nenhum) e até quando ele fica no ar.
+var _fence := -1
+var _fence_s := 0.0
+## Instante em que o primeiro joelho tocou a lona, e para que lado o tronco ajoelhado tomba.
+var _knelt := -1.0
+var _tip := Vector3.ZERO
+## Energia do passo anterior (altura mais velocidade).
+var _energy := INF
 
 
 ## `shown` e `before`: os pontos na tela nos dois últimos quadros, com `gap` segundos entre eles.
 ## `spin` é o giro que o golpe deu, no sentido do giro da cabeça, e `awake` vale 1 para quem
 ## caiu mas não apagou. `luck` são dois números de 0 a 1 que só dependem da luta.
-func start(shown: PackedVector3Array, before: PackedVector3Array, gap: float, goal: PackedVector3Array, unit: float, spin: float, lateral: float, awake: float, luck: Vector2, clock: float, wall: float) -> void:
+func start(shown: PackedVector3Array, before: PackedVector3Array, gap: float, goal: PackedVector3Array, unit: float, spin: float, lateral: float, awake: float, luck: Vector2, clock: float, wall: float, how := {}) -> void:
 	points = shown.duplicate()
 	_goal = goal.duplicate()
 	_u = unit
@@ -90,6 +111,332 @@ func start(shown: PackedVector3Array, before: PackedVector3Array, gap: float, go
 		_was[SH + s] -= (chest.x * out * spin * 3.4 + side * 1.4) * _u * STEP
 		# Sem músculo o braço sai da guarda para fora, um mais do que o outro.
 		_was[WR + s] -= (chest.z * out * 3.0 * _splay[s] + Vector3.UP * 0.8) * _u * STEP * (1.0 - awake)
+	if int(how.get("kind", -1)) >= 0 and awake <= 0.0:
+		_go_out(shown, before, speed, how, spin, lateral, luck)
+
+
+## Massa de cada ponto de quem apagou: tronco 50%, cabeça 8%, cada perna 16%, cada braço 5%.
+const WEIGHT: Array[float] = [0.34, 0.42, 0.52, 0.48, 0.48, 1.35, 1.35, 2.0, 2.0, 0.40, 0.40, 0.50, 0.50, 0.95, 0.95, 2.6, 2.6]
+## Osso, ponto de onde sai, ponto aonde vai e se é medido no peito (0) ou na bacia (1).
+const LIMBS := [[SH, EL, 0], [SH + 1, EL + 1, 0], [EL, WR, 0], [EL + 1, WR + 1, 0], [HP, KN, 1], [HP + 1, KN + 1, 1], [KN, AN, 1], [KN + 1, AN + 1, 1]]
+
+
+func _go_out(shown: PackedVector3Array, before: PackedVector3Array, speed: float, how: Dictionary, spin: float, lateral: float, luck: Vector2) -> void:
+	_kind = int(how.kind)
+	_face = Vector3(how.get("face", Vector3.RIGHT))
+	_give = PackedFloat32Array(WEIGHT)
+	var ahead := bool(how.get("ahead", _kind == 1))
+	var force := clampf(float(how.get("force", 1.0)), 0.4, 1.8)
+	var side := _face.cross(Vector3.UP)
+	# O corpo entra na queda com a velocidade que tinha, sem o tranco de um quadro só.
+	for k in COUNT:
+		var v := (shown[k] - before[k]) * speed
+		v.y = minf(v.y, 0.4 * _u * STEP)
+		_was[k] = points[k] - v.limit_length(7.0 * _u * STEP)
+	var sole := minf(points[AN].y, points[AN + 1].y)
+	var tall := maxf(0.5, points[NECK].y - sole)
+	var go := Vector3.ZERO
+	var hips := 0.0
+	match _kind:
+		1:
+			# Ia para a frente quando levou: o tronco passa por cima dos joelhos antes de as pernas dobrarem.
+			go = _face * (3.9 + 0.8 * force)
+			hips = 0.25
+		2:
+			go = (_face if ahead else -_face) * (1.3 + 0.5 * force)
+			hips = 0.3
+		3:
+			go = (_face if ahead else -_face) * (6.4 + 2.2 * force)
+			hips = 0.5
+		_:
+			go = -_face * (3.0 + 1.5 * force)
+			hips = 0.42
+	# O gancho e o chute levam o corpo para o lado do golpe; o direto, na linha.
+	go += side * (clampf(lateral, -1.0, 1.0) * 2.6 + (luck.y - 0.5) * 1.8) * (0.55 if _kind == 3 else 1.0)
+	for k in COUNT:
+		if k >= AN:
+			_was[k] = points[k]
+			continue
+		var share := clampf((points[k].y - sole) / tall, 0.0, 1.15)
+		var w := share * hips * 2.0 if share < 0.5 else lerpf(hips, 1.0, share * 2.0 - 1.0)
+		if _kind == 3:
+			w = share
+		_was[k] -= go * w * _u * STEP
+		# O tranco do golpe e a queda são o mesmo impulso: fica o maior dos dois, não a soma.
+		var line := go.normalized()
+		var fast := ((points[k] - _was[k]) / (STEP * _u)).dot(line)
+		_was[k] += line * clampf(fast - go.length() * w * 1.1, 0.0 if _kind != 1 else -9.0, 9.0) * _u * STEP
+	# A cabeça gira antes do tronco, e o tronco torce atrás dela.
+	for s in 2:
+		var out := 1.0 if s == 0 else -1.0
+		_was[SH + s] -= _face * out * spin * 2.6 * _u * STEP
+	_tip = (go.normalized() + side * (luck.x - 0.5) * 1.4).normalized()
+	var chest := chest_of(points)
+	var pelvis := pelvis_of(points)
+	_set.resize(LIMBS.size())
+	for n in LIMBS.size():
+		var l: Array = LIMBS[n]
+		_set[n] = (pelvis if l[2] == 1 else chest).transposed() * (points[l[1]] - points[l[0]]).normalized()
+	_stiff = _set.duplicate()
+	for s in 2:
+		var out := 1.0 if s == 0 else -1.0
+		# Duro: as pernas esticam quase até o fim e o corpo tomba inteiro.
+		_stiff[4 + s] = Vector3(_set[4 + s].x * 0.45 + 0.06, -1.0, 0.14 * out).normalized()
+		_stiff[6 + s] = Vector3(_stiff[4 + s].x - 0.20, -1.0, 0.10 * out).normalized()
+		_stiff[s] = Vector3(0.10, -0.85, 0.42 * out).normalized()
+		_stiff[2 + s] = Vector3(0.78, 0.52, -0.10 * out).normalized()
+	if _kind == 3 or luck.x < 0.30:
+		_fence = 0 if (spin if absf(spin) > 0.08 else luck.y - 0.5) > 0.0 else 1
+		_fence_s = lerpf(2.2, 5.5, luck.y) if _kind == 3 else lerpf(1.3, 2.6, luck.y)
+		var out := 1.0 if _fence == 0 else -1.0
+		_stiff[_fence] = Vector3(0.93, -0.12, 0.30 * out).normalized()
+		_stiff[2 + _fence] = Vector3(0.95, 0.24, 0.02 * out).normalized()
+
+
+## Quanto o músculo ainda segura o membro `n` agora, em rad/s. Zero é peso morto.
+func _hold(n: int) -> float:
+	var arm := n < 4
+	if arm and _fence == n % 2:
+		if _kind != 3:
+			# Solto, o braço só enrijece depois de o corpo chegar à lona.
+			return (11.0 * smoothstep(0.05, 0.35, age - _down) * (1.0 - smoothstep(_fence_s, _fence_s + 1.1, age)) if _down >= 0.0 else 0.0)
+		return 17.0 * smoothstep(0.02, 0.22, age) * (1.0 - smoothstep(_fence_s, _fence_s + 1.1, age))
+	if _kind == 3:
+		if arm:
+			return 13.0 * (1.0 - smoothstep(_fence_s * 0.7, _fence_s, age))
+		var falling := 1.0 if _down < 0.0 else 1.0 - smoothstep(0.0, 0.30, age - _down)
+		return 30.0 * falling * (1.0 - smoothstep(1.0, 1.4, age))
+	if arm:
+		return 15.0 * (1.0 - smoothstep(0.0, 0.14, age))
+	if _kind == 1 and n < 6:
+		# De cara a bacia ainda segue o tronco: os joelhos batem e o corpo passa por cima deles esticado.
+		return 15.0 * (1.0 - smoothstep(0.0, 0.08, age - _knelt) if _knelt >= 0.0 else 1.0) * (1.0 - smoothstep(0.14, 0.26, age))
+	# A perna apaga em centésimos, uma um nada depois da outra. De cara ela ainda empurra o corpo por um instante.
+	var late := 0.03 * (_splay[n % 2] - 0.15) + (0.13 if _kind == 1 else 0.0)
+	return 24.0 * (1.0 - smoothstep(late, late + 0.05, age))
+
+
+func _tick_out(goal: PackedVector3Array) -> void:
+	age += STEP
+	var chest := chest_of(points)
+	var pelvis := pelvis_of(points)
+	var v := PackedVector3Array()
+	v.resize(COUNT)
+	for k in COUNT:
+		v[k] = (points[k] - _was[k]) / STEP
+		v[k].y -= GRAVITY * _u * STEP
+	var free := v.duplicate()
+	for n in LIMBS.size():
+		var w := _hold(n)
+		var l: Array = LIMBS[n]
+		var a: int = l[0]
+		var b: int = l[1]
+		var bone := points[b] - points[a]
+		var rel := v[b] - v[a]
+		var total := _give[a] + _give[b]
+		var pull := Vector3.ZERO
+		if w > 0.01:
+			var dir := _set[n].lerp(_stiff[n], smoothstep(0.02, 0.26, age)) if _kind == 3 or n < 4 and _fence == n % 2 or _kind == 1 and n in [4, 5] else _set[n]
+			var want := (pelvis if l[2] == 1 else chest) * (dir.normalized() * bone.length())
+			pull = (want - bone) * (w * w * STEP) - rel * minf(0.9, 1.6 * w * STEP)
+		# Tecido, tendão e pele freiam o balanço do membro solto, mais ainda deitado.
+		pull -= rel * (1.6 if _down < 0.0 else 5.5) * STEP
+		v[b] += pull * (_give[b] / total)
+		v[a] -= pull * (_give[a] / total)
+	# O pescoço só segura um resto: a cabeça atrasa, chicoteia e bate.
+	var stem := points[HEAD] - points[NECK]
+	var nape := (chest.y * stem.length() - stem) * (30.0 * STEP if _kind != 3 else 260.0 * STEP * float(_down < 0.0)) - (v[HEAD] - v[NECK]) * 2.4 * STEP
+	v[HEAD] += nape * 0.7
+	v[NECK] -= nape * 0.3
+	if _kind != 3 and age > 0.1:
+		# Ninguém segura o joelho: ele abre para fora em vez de fazer ponte com a bacia no ar.
+		for s in 2:
+			var bent := clampf((points[KN + s].y - points[AN + s].y) / (1.4 * _u), 0.0, 1.0)
+			v[KN + s] += pelvis.z * (1.0 if s == 0 else -1.0) * bent * (9.0 + 9.0 * _splay[s]) * _u * STEP
+	_no_spin(v, free)
+	if _knelt < 0.0 and age > 0.05 and minf(points[KN].y, points[KN + 1].y) < RADIUS[KN] * _u * 1.3:
+		_knelt = age
+	if _knelt >= 0.0 and _down < 0.0 or _down >= 0.0 and _kind != 3 and chest.y.y > 0.40:
+		# Ninguém apagado fica ajoelhado: sem músculo na coluna, o tronco passa da bacia e tomba.
+		var lean := points[NECK] - points[HIP]
+		lean.y = 0.0
+		var way := (_tip * 0.5 * _u + lean).normalized()
+		if age > 0.75:
+			# Sentado sobre as pernas dobradas ele ainda ficaria em pé como um tripé: tomba para o lado que tem menos apoio.
+			var base := (points[KN] + points[KN + 1] + points[AN] + points[AN + 1]) * 0.25
+			var off_base := points[NECK] - base
+			off_base.y = 0.0
+			way = way.lerp(off_base.normalized(), smoothstep(0.75, 1.0, age)).normalized()
+		# Só enquanto o tronco está em pé sobre os joelhos; inclinado, o peso faz o resto.
+		var upright := 1.0 - smoothstep(0.25, 0.60, lean.length() / _spine) * (1.0 - smoothstep(0.65, 0.95, age))
+		var topple := way * ((40.0 if _kind == 2 else 24.0) * upright * smoothstep(0.0, 0.12, age - (_knelt if _knelt >= 0.0 else _down)) * _u * STEP)
+		var moved := 0.0
+		for k: int in [NECK, HEAD, SH, SH + 1]:
+			_energy += maxf(0.0, topple.dot(v[k] + topple * 0.5)) / _give[k]
+			v[k] += topple
+			moved += 1.0 / _give[k]
+		# A bacia recua o tanto que o peito avança: dobra no lugar, e não mergulha puxando as pernas.
+		var seat := 1.0 / _give[HIP] + 1.0 / _give[HP] + 1.0 / _give[HP + 1]
+		for k: int in [HIP, HP, HP + 1]:
+			v[k] -= topple * (0.7 * moved / seat)
+	if _down >= 0.0:
+		# Nem de bacia no ar: a perna mole dobrada debaixo dele escapa para um lado e o quadril assenta.
+		var high := smoothstep(0.75, 1.5, points[HIP].y / _u) * smoothstep(0.0, 0.12, age - _down) * (1.0 - smoothstep(0.7, 1.3, age - _down))
+		var flank := Vector3(pelvis.z.x, 0.0, pelvis.z.z).normalized() * (1.0 if _tip.dot(pelvis.z) >= 0.0 else -1.0)
+		for k: int in [HIP, HP, HP + 1]:
+			var slip := (flank * 30.0 + Vector3.DOWN * 34.0) * high * _u * STEP
+			_energy += maxf(0.0, slip.dot(v[k] + slip)) / _give[k]
+			v[k] += slip
+	if _down >= 0.0:
+		# Carne na lona não desliza nem rola para sempre: passado o baque, o que resta do movimento morre em décimos.
+		var calm := exp(-7.0 * smoothstep(0.35, 1.1, age - _down) * STEP)
+		for k in COUNT:
+			if points[k].y < (RADIUS[k] + 0.5) * _u:
+				v[k] *= calm
+	if age > 0.12 and _kind != 3 or _down >= 0.0:
+		# Perna sem músculo não sobe sozinha: o tranco do tronco que bate a balança um pouco e o peso a traz de volta.
+		var sag := 1.0 - exp(-(38.0 if _down >= 0.0 else 9.0) * STEP)
+		for k: int in range(KN, COUNT):
+			if v[k].y > 0.0:
+				v[k].y -= v[k].y * sag
+			if (_down >= 0.0 or _knelt >= 0.0) and k >= AN:
+				v[k] -= Vector3(v[k].x, 0.0, v[k].z) * (1.0 - exp(-5.0 * STEP))
+	if _down >= 0.0 and _kind != 3:
+		# De bruços a canela não fica em pé: ela estica para longe da bacia e desce até a lona.
+		for s in 2:
+			var tall := smoothstep(0.35, 1.0, points[AN + s].y / _u) * smoothstep(0.05, 0.25, age - _down) * (1.0 - smoothstep(0.9, 1.5, age - _down))
+			var long := points[KN + s] - points[HP + s]
+			long.y = 0.0
+			if tall > 0.0 and points[AN + s].y > points[KN + s].y and long.length_squared() > 0.0001:
+				var fold := (long.normalized() * 34.0 + Vector3.DOWN * 22.0) * tall * _u * STEP
+				for k: int in [AN + s, TO + s]:
+					_energy += maxf(0.0, fold.dot(v[k] + fold)) / _give[k]
+					v[k] += fold
+	# Puxão de leve para o lugar onde o palco desenhou a queda: o médico, o árbitro e quem bateu se guiam por ele.
+	var off := (goal[HIP] + goal[NECK] - points[HIP] - points[NECK]) * 0.5
+	var drag := Vector3(off.x, 0.0, off.z).limit_length(1.6 * _u) * ((2.0 if _kind == 1 else 7.0) * smoothstep(0.1, 0.4, age) * (1.0 if _down < 0.0 else 1.0 - smoothstep(0.1, 0.5, age - _down)) * STEP)
+	for k in [HIP, NECK, HEAD, SH, SH + 1, HP, HP + 1]:
+		v[k] += drag
+	for k in COUNT:
+		_was[k] = points[k]
+		points[k] += v[k].limit_length(30.0 * _u) * STEP
+	for n in PASSES:
+		_bones()
+		var loose := points.duplicate()
+		_trunk()
+		_limits()
+		if _down < 0.0:
+			_no_spin(points, loose)
+		_canvas(n == PASSES - 1)
+	if _kind != 3 and _knelt >= 0.0 and age - _knelt > 0.10 or _down >= 0.0 and age - _down > 0.08:
+		for k: int in range(KN, COUNT):
+			points[k].y = minf(points[k].y, _was[k].y + (5.0 if _down < 0.0 else 2.0) * _u * STEP)
+	if _down >= 0.0 and age - _down > 0.5 and chest.y.y < 0.35:
+		# Junta que estava travada e cede de uma vez não chicoteia a perna de quem já está deitado: o membro escorrega.
+		var most := lerpf(lerpf(18.0, 3.0, smoothstep(0.5, 1.1, age - _down)), 0.5, smoothstep(1.2, 1.9, age - _down)) * _u * STEP
+		var done := smoothstep(1.2, 1.9, age - _down)
+		for k in COUNT:
+			# Tronco e pernas param de vez; o braço ainda desce da postura de esgrima.
+			points[k] = _was[k] + (points[k] - _was[k]).limit_length(most if k >= EL and k < HP else most * (1.0 - done))
+	_spend()
+	_head_roll(smoothstep(0.0, 0.5, age - _down) if _down >= 0.0 else 0.0)
+	var fast := 0.0
+	for k in COUNT:
+		fast = maxf(fast, points[k].distance_squared_to(_was[k]))
+	_still = _still + STEP if fast < pow(0.12 * _u * STEP, 2.0) else 0.0
+	resting = age > 1.6 and _still > 0.25 and age > _fence_s + 1.4 or age > 9.0
+
+
+## Peso morto só perde energia: o que a correção de uma junta der a mais sai da velocidade. Sem isto a batida do tronco
+## jogava as pernas para o alto depois de ele já estar na lona.
+func _spend() -> void:
+	var high := 0.0
+	var moving := 0.0
+	for k in COUNT:
+		var m := 1.0 / _give[k]
+		high += m * GRAVITY * _u * points[k].y
+		moving += 0.5 * m * points[k].distance_squared_to(_was[k]) / (STEP * STEP)
+	var over := high + moving - _energy
+	if over > 0.0 and moving > 0.0 and (_down >= 0.0 or _knelt >= 0.0 and _kind != 3):
+		# Antes de o tronco bater na lona ela só freia: zerada, a conta segurava o corpo sentado no ar.
+		var keep := sqrt(clampf(1.0 - over / moving, 0.0 if _down >= 0.0 else 0.87, 1.0))
+		for k in COUNT:
+			var go := points[k] - _was[k]
+			_was[k] = points[k] - go * keep
+			if go.y < 0.0 and points[k].y > (RADIUS[k] + 0.25) * _u:
+				# O que ainda está no ar continua caindo: sem isto a perna parava pendurada enquanto o tronco assentava.
+				_was[k].y = points[k].y - go.y
+		moving *= keep * keep
+	_energy = high + moving
+
+
+## Músculo e articulação são forças de dentro: não empurram nem giram o corpo inteiro. `now` volta com a soma de `before`.
+func _no_spin(now: PackedVector3Array, before: PackedVector3Array) -> void:
+	var mass := 0.0
+	var mid := Vector3.ZERO
+	var push := Vector3.ZERO
+	for k in COUNT:
+		var m := 1.0 / _give[k]
+		mass += m
+		mid += points[k] * m
+		push += (now[k] - before[k]) * m
+	mid /= mass
+	push /= mass
+	var turn := Vector3.ZERO
+	var xx := 0.0
+	var yy := 0.0
+	var zz := 0.0
+	var xy := 0.0
+	var xz := 0.0
+	var yz := 0.0
+	for k in COUNT:
+		var m := 1.0 / _give[k]
+		var r := points[k] - mid
+		turn += r.cross(now[k] - before[k] - push) * m
+		xx += m * (r.y * r.y + r.z * r.z)
+		yy += m * (r.x * r.x + r.z * r.z)
+		zz += m * (r.x * r.x + r.y * r.y)
+		xy -= m * r.x * r.y
+		xz -= m * r.x * r.z
+		yz -= m * r.y * r.z
+	var inertia := Basis(Vector3(xx, xy, xz), Vector3(xy, yy, yz), Vector3(xz, yz, zz))
+	if absf(inertia.determinant()) < 0.001:
+		return
+	var w := inertia.inverse() * turn
+	for k in COUNT:
+		now[k] -= push + w.cross(points[k] - mid)
+
+
+## Atrito de Coulomb na lona: o que escorrega é o que o peso não segura.
+func _canvas(last: bool) -> void:
+	for k in COUNT:
+		var floor_y := RADIUS[k] * _u
+		if points[k].y < floor_y:
+			var deep := floor_y - points[k].y
+			var fall := (_was[k].y - points[k].y) / (STEP * _u)
+			points[k].y = floor_y
+			var slide := Vector3(points[k].x - _was[k].x, 0.0, points[k].z - _was[k].z)
+			var mu := 1.5 if k >= AN else (0.9 if k < EL or k >= HP else 0.6)
+			if _kind >= 0 and _down < 0.0 and k >= KN:
+				# Pernas dobradas que fizeram calço embaixo dele escorregam, e o corpo termina de cair.
+				mu *= 1.0 - 0.9 * smoothstep(0.55, 0.85, age)
+			points[k] -= slide.limit_length(mu * deep)
+			if last:
+				if k in [HIP, NECK, HEAD, SH, SH + 1, HP, HP + 1] and _down < 0.0 and age > 0.1:
+					_down = age
+				if (k == SH or k == SH + 1) and _drop_shoulder < 0 and age > 0.1:
+					_drop_shoulder = k - SH
+					_roll_v += (-1.0 if k == SH else 1.0) * clampf(fall, 0.0, 12.0) * 0.263
+				# A cabeça quica uma vez na lona; o resto assenta.
+				var bounce := (0.24 if k == HEAD else 0.06) * maxf(0.0, _was[k].y - floor_y)
+				_was[k].y = floor_y - bounce
+		var far := Vector2(points[k].x, points[k].z)
+		if far.length() > _wall:
+			for n in 8:
+				var face := Vector2.from_angle(TAU * float(n) / 8.0)
+				var over := far.dot(face) - _wall
+				if over > 0.0:
+					points[k] -= Vector3(face.x, 0, face.y) * over
 
 
 ## Avança até `clock` seguindo `goal`, a pose da queda no plano da transmissão.
@@ -110,7 +457,10 @@ func follow(goal: PackedVector3Array, clock: float) -> void:
 		n += 1
 		var f := clampf(float(n) / float(total), 0.0, 1.0)
 		var slip := 1.0 / (float(total) * STEP)
-		_tick(from, goal, f, slip)
+		if _kind >= 0:
+			_tick_out(goal)
+		else:
+			_tick(from, goal, f, slip)
 
 
 func _tick(from: PackedVector3Array, goal: PackedVector3Array, f: float, slip: float) -> void:
@@ -198,9 +548,9 @@ func _bones() -> void:
 		var b: int = BONES[n][1]
 		var d := points[b] - points[a]
 		var l := maxf(d.length(), 0.0001)
-		var fix := d * ((l - _len[n]) / l / (GIVE[a] + GIVE[b]))
-		points[a] += fix * GIVE[a]
-		points[b] -= fix * GIVE[b]
+		var fix := d * ((l - _len[n]) / l / (_give[a] + _give[b]))
+		points[a] += fix * _give[a]
+		points[b] -= fix * _give[b]
 
 
 ## Coluna, caixa do peito e bacia: rígidas por dentro, com torção limitada entre as duas.
@@ -282,6 +632,11 @@ func _limits() -> void:
 		var bone := (points[KN + s] - hip).normalized()
 		var front := _front(pelvis, bone)
 		var shin := points[AN + s] - points[KN + s]
+		if _kind >= 0:
+			# A coxa mole roda no quadril: sem isto a canela de quem caiu de bruços com a perna aberta ficava em pé no ar.
+			var calf := shin.slide(bone)
+			if calf.length() > 0.12 * _u:
+				front = front.rotated(bone, clampf(front.signed_angle_to(-calf.normalized(), bone), -HIP_ROLL, HIP_ROLL))
 		var ahead := shin.dot(front) - 0.03 * _u
 		if ahead > 0.0:
 			points[AN + s] -= front * ahead * 0.75
@@ -320,9 +675,9 @@ func _keep_apart(a: int, b: int, least: float) -> void:
 	var d := points[b] - points[a]
 	var l := maxf(d.length(), 0.0001)
 	if l < least:
-		var fix := d * ((least - l) / l / (GIVE[a] + GIVE[b]))
-		points[a] -= fix * GIVE[a]
-		points[b] += fix * GIVE[b]
+		var fix := d * ((least - l) / l / (_give[a] + _give[b]))
+		points[a] -= fix * _give[a]
+		points[b] += fix * _give[b]
 
 
 ## Lona e grade, com atrito e um quique curto.

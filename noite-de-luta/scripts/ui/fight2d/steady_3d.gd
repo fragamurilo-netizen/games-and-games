@@ -14,6 +14,7 @@ extends RefCounted
 
 const LooseBody := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
 const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
+const Biomech := preload("res://scripts/ui/fight2d/biomech_3d.gd")
 const HIP := LooseBody.HIP
 const NECK := LooseBody.NECK
 const HEAD := LooseBody.HEAD
@@ -29,6 +30,11 @@ const TO := LooseBody.TO
 const KEYS: Array[int] = [HIP, NECK, WR, WR + 1, AN, AN + 1]
 ## Velocidade máxima de cada um, em U por segundo (1 U = 21,5 cm): bacia a 6,5 m/s, punho e pé a 22 m/s.
 const SPEED: Array[float] = [30.0, 36.0, 74.0, 74.0, 105.0, 105.0]
+## Quanto a velocidade da bacia e do peito muda por segundo, em U/s² (6,5 e 10 vezes a gravidade): o que passar disso
+## sai aos poucos, como sobra de salto.
+const PUSH: Array[float] = [300.0, 460.0]
+## Frear é mais rápido que arrancar: a perna plantada e o atrito da lona seguram o corpo que já vinha andando.
+const BRAKE := 1.4
 ## Acima disto num quadro, em U, é corte de cena: a pose nova vale inteira.
 const CUT := 2.6
 ## Segundos em que a sobra de um salto some.
@@ -46,6 +52,9 @@ const PLAY_SUNK := 0.2
 const TURN_S := 0.45
 ## Quanto o peito pode girar em relação à bacia, em graus. Passou disso a cintura parece quebrada.
 const TWIST := 66.0
+## Em quanto tempo a bacia acompanha o tronco na guarda, em segundos.
+const HIPS_S := 0.24
+const LOOSE_HIPS := 0.5
 ## Giro máximo do joelho e do cotovelo em volta do próprio membro, e do pé, em graus por segundo.
 const POLE := 1500.0
 const FOOT_TURN := 1500.0
@@ -54,19 +63,44 @@ const FOOT_TURN := 1500.0
 ## bate ganha a folga `REACH` para a luva e a canela chegarem ao alvo.
 const STRETCH := 0.10
 const REACH := 0.17
+## O braço não cresce: quando o ombro ficou para trás, a mão chega um pouco menos longe.
+const ARM_STRETCH := 0.003
 ## Até onde o calcanhar sobe para a perna de apoio alcançar, em graus.
 const HEEL := 62.0
 ## Quanto a bacia chega para perto do pé de apoio que a perna não alcança, em cabeças.
 const SINK := 0.45
 ## Quanto a perna de apoio ainda cede depois disso, para o pé não sair de onde pisou.
 const PLANTED := 0.24
+## Quanto o calcanhar levanta no meio do passo, em graus, quanto a bacia anda para o peso cair entre os pés, em U, e em
+## quantos segundos.
+const PEEL := 34.0
+const BALANCE := 0.75
+const BALANCE_S := 0.75
+const BALANCE_HIT := 0.26
+## Inércia do peito na guarda, em segundos.
+const CHEST_S := 0.045
 ## Altura em que o joelho e o cotovelo descansam na lona, em cabeças.
 const REST := 0.27
 ## O pé pode virar até aqui em relação à frente da canela e, em pé, à frente da bacia (graus).
-const ANKLE_TWIST := 100.0
+const ANKLE_TWIST := 38.0
+## Com a perna quase esticada a coxa inteira roda no quadril para acompanhar o pé; dobrada, só a canela gira um pouco.
+const LEG_TWIST := 50.0
+const SHIN_TWIST := 14.0
+## Com o joelho dobrado a canela gira mais sobre a coxa.
+const SHIN_BENT := 34.0
+## Quanto o calcanhar sobe, em U, para o pé de quem está de joelhos caber entre a canela e a lona.
+const HEEL_UP := 0.45
+const HEEL_RISE := 5.0
+const LEG_EASE := 14.0
 ## Quanto o pé passa da linha da canela para o lado da panturrilha (seno do ângulo).
 const PLANTAR := 0.30
-const HIP_TWIST := 105.0
+const HIP_TWIST := 76.0
+## Quanto a ponta do pé vira por segundo em torno do tornozelo, em graus.
+const SOLE_TURN := 1100.0
+## Troca de lado: quantos graus num quadro, e por quanto tempo o pé fica dando a volta.
+const SOLE_FLIP := 60.0
+const SOLE_S := 0.20
+const SOLE_UP := 0.16
 
 ## Ligado por padrão. As provas que comparam o antes e o depois desligam.
 static var on := OS.get_environment("CAGEPULSE_SEM_FIRMAR") == ""
@@ -207,7 +241,8 @@ static func turned(take: PackedVector3Array) -> PackedVector3Array:
 	return out
 
 
-static func settle(f: Dictionary, dt: float, tick: int, cut: bool) -> bool:
+## `held`: os dois se seguram (clinch, queda, chão): o peso de um está no outro e o equilíbrio não é só dele.
+static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false) -> bool:
 	var body: Human3D = f.body
 	var rig: Rig2D = f.rig
 	f.erase("steadied")
@@ -275,6 +310,7 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool) -> bool:
 			var step := raw[n] - was[n]
 			var most := SPEED[k] * u * dt
 			pace[k] = step / dt
+			var push := 0.0 if k > 1 else PUSH[k] * u * dt * dt * (BRAKE if step.length() < had[k].length() * dt else 1.0)
 			if swapped:
 				# Na meia-volta as pernas e os braços trocam de lado: cada ponto segue de onde estava e chega aos poucos.
 				off[k] -= step
@@ -286,6 +322,11 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool) -> bool:
 				pace[k] = had[k]
 				if k == 0:
 					hip_extra = extra
+			elif k < 2 and Biomech.on and (step - had[k] * dt).length() > push:
+				# Massa não muda de velocidade num quadro: a bacia e o peito aceleram até onde o corpo consegue.
+				var eased := had[k] * dt + (step - had[k] * dt).limit_length(push)
+				off[k] += eased - step
+				pace[k] = eased / dt
 			elif k > 0 and hip_extra != Vector3.ZERO and (step - hip_step).length() < 0.6 * hip_step.length():
 				# O corpo inteiro mudou de lugar: quem foi junto com a bacia volta junto com ela.
 				off[k] += hip_extra
@@ -297,9 +338,12 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool) -> bool:
 	var motion: Motion = f.get("motion")
 	var touch := smoothstep(0.0, 1.0, motion.contact) if motion != null else 0.0
 	var hitting := motion != null and motion.contact > 0.02
+	# Quem bate chega ao alvo com o corpo inteiro: o atraso da bacia e do peito se desfaz durante a extensão, e não só na
+	# mão, senão o braço teria de esticar para compensar.
+	var sent := maxf(touch, smoothstep(0.35, 0.95, motion.travel)) if motion != null else 0.0
 	var out := raw.duplicate()
 	for k in KEYS.size():
-		out[KEYS[k]] = raw[KEYS[k]] + off[k] * (1.0 if k < 2 else 1.0 - touch)
+		out[KEYS[k]] = raw[KEYS[k]] + off[k] * (1.0 - (sent if k < 2 else touch))
 	var spine := raw[HIP].distance_to(raw[NECK])
 	if out[NECK].distance_to(out[HIP]) > 0.001:
 		out[NECK] = out[HIP] + out[HIP].direction_to(out[NECK]) * spine
@@ -319,6 +363,9 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool) -> bool:
 		else:
 			turned = true
 	var upright := out[HIP].y > 2.2 * u and out[HIP].direction_to(out[NECK]).y > 0.55
+	if Biomech.on and not turned and upright and not held and (motion == null or maxf(motion.windup, maxf(motion.travel, maxf(motion.contact, motion.recoil))) < 0.02):
+		# O tronco tem inércia: na guarda ele não acompanha cada tranco da gravação.
+		qc_s = (st.qc as Quaternion).slerp(qc_s, 1.0 - exp(-dt / CHEST_S))
 	if upright:
 		# A coluna torce até certo ponto: o que passa, a bacia acompanha e o peito devolve.
 		var low := Basis(qp_s)
@@ -330,15 +377,57 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool) -> bool:
 			if over > 0.0:
 				qp_s = Quaternion(low.y, signf(twist) * over * 0.6) * qp_s
 				qc_s = Quaternion(low.y, -signf(twist) * over * 0.4) * qc_s
+	var qp_keep := qp_s
+	var hips := Quaternion.IDENTITY
+	if upright and Biomech.on:
+		var hit := 0.0 if motion == null else clampf(maxf(motion.windup, maxf(motion.travel, maxf(motion.contact, motion.recoil))) * 1.6, 0.0, 1.0)
+		var fix := Biomech.hips(Basis(qp_s), Basis(qc_s), back.basis * out[HIP].direction_to(out[NECK]), hit).get_rotation_quaternion() * qp_s.inverse()
+		var loose := held and not bool(f.get("locked", false))
+		if loose:
+			# Na queda quem manda na bacia é a separação dos dois corpos: girá-la depois punha o pé dentro do outro.
+			fix = Quaternion.IDENTITY.slerp(fix, LOOSE_HIPS)
+		if not turned and st.has("hips"):
+			# O tronco balança mais que a bacia: na guarda ela o segue com atraso; no golpe e no corpo a corpo, quase junto.
+			fix = (st.hips as Quaternion).slerp(fix, 1.0 - exp(-dt / (0.05 if held else lerpf(HIPS_S, 0.05, hit))))
+		hips = fix
+		qp_s = (fix * qp_s).normalized()
 	var pelvis := to_world.basis * Basis(qp)
 	var chest := to_world.basis * Basis(qc)
+	var soles: Array[Vector3] = [raw[TO] - raw[AN], raw[TO + 1] - raw[AN + 1]]
+	var had_soles: Array = st.get("soles", []) if not (fresh or turned or swapped) else []
+	var flips: Array[float] = [0.0, 0.0]
+	if had_soles.size() == 2:
+		for s in 2:
+			flips[s] = maxf(0.0, float(st.flips[s]) - dt)
+			if flips[s] <= 0.0 and _sole(had_soles[s], soles[s], deg_to_rad(SOLE_FLIP), u).is_equal_approx(soles[s]):
+				continue
+			if flips[s] <= 0.0:
+				# A pose trocou a ponta do pé de lado (quem sai do joelho para o pé): ele sai da lona e dá a volta no ar.
+				flips[s] = SOLE_S
+				if (st.get("pins", []) as Array).size() == 2 and (st.pins[s] as Biomech.Foot).mode == Biomech.Foot.HELD:
+					(st.pins[s] as Biomech.Foot).lift()
+			soles[s] = _sole(had_soles[s], soles[s], deg_to_rad(SOLE_TURN) * dt, u)
+	var kept_soles := soles.duplicate()
+	var pins: Array = []
+	var lean: Vector3 = st.get("lean", Vector3.ZERO) if not fresh else Vector3.ZERO
+	if Biomech.on:
+		pins = _ground(f, st, fresh or turned or swapped, raw, out, soles, qp_s, pelvis, to_world, rig, motion, u, dt)
+		var dizzy := maxf(float(rig.wince), 1.0 if rig.ko else 0.0)
+		lean = _balance(lean, raw, out, pins, upright and not held, 1.0 - dizzy, motion, u, dt)
+		var shift := lean * (1.0 - sent)
+		out[HIP] += shift
+		out[NECK] += shift
+		out[HEAD] += shift
+		for s in 2:
+			var side := "n" if rig.dir * (1.0 if s == 0 else -1.0) > 0.0 else "f"
+			out[WR + s] += shift * (1.0 - (touch if motion != null and motion.strike_side == side else 0.0))
 	if upright:
 		# Perna de apoio que não alcança o pé: antes de o pé sair de onde pisou, o calcanhar sobe e a bacia chega
 		# mais perto dele. O soco que nasce do chão puxava a canela como elástico.
 		var low := to_world.basis * Basis(qp_s)
 		var sink := Vector3.ZERO
 		for s in 2:
-			var foot := raw[TO + s] - raw[AN + s]
+			var foot := soles[s]
 			var toe := out[AN + s] + foot
 			if toe.y > 0.14 * u or foot.length() < 0.2 * u:
 				continue
@@ -351,7 +440,14 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool) -> bool:
 				near = toe + heel.rotated(axis.normalized(), minf(deg_to_rad(HEEL), heel.angle_to(hip - toe)))
 			var gap := hip.distance_to(near) - reach
 			if gap > 0.0:
-				sink += hip.direction_to(near) * gap
+				var chase := hip.direction_to(near) * gap
+				if sent > 0.0 and pins.size() == 2:
+					# Na chegada do golpe quem cede é o pé de trás, que arrasta na bola: puxar a bacia tiraria o punho do alvo.
+					var drag := chase.slide(Vector3.UP) * sent
+					out[AN + s] -= drag
+					(pins[s] as Biomech.Foot).at -= drag
+					chase *= 1.0 - sent
+				sink += chase
 		if sink != Vector3.ZERO:
 			sink = sink.limit_length(SINK * u)
 			out[HIP] += sink
@@ -364,6 +460,9 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool) -> bool:
 	var had_poles: Array = st.get("poles", []) if not fresh else []
 	var had_feet: Array = st.get("feet", []) if not fresh else []
 	var lifted := [false, false]
+	var heels: Array[float] = [0.0, 0.0]
+	var had_heels: Array = st.get("heels", [0.0, 0.0]) if not fresh else []
+	var pulls: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 	for s in 2:
 		var side := "n" if rig.dir * (1.0 if s == 0 else -1.0) > 0.0 else "f"
 		var striking := hitting and motion.strike_side == side
@@ -371,13 +470,40 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool) -> bool:
 		out[HP + s] = out[HIP] + pelvis_s * (pelvis.inverse() * (raw[HP + s] - raw[HIP]))
 		# --- Braço. Nem a mão nem o cotovelo entram na lona.
 		out[WR + s].y = maxf(out[WR + s].y, 0.0)
-		var arm := _limb(raw[SH + s], raw[EL + s], raw[WR + s], out[SH + s], out[WR + s], rig.upper_arm * rig.reach_k * u, rig.forearm * rig.reach_k * u,
-			REACH if striking and motion.part == "a" else STRETCH, had_poles[s] if had_poles.size() == 4 and not turned else Vector3.ZERO, Vector3.ZERO, dt, u, true)
+		var upper := rig.upper_arm * rig.reach_k * u
+		var fore := rig.forearm * rig.reach_k * u
+		var had_pole: Vector3 = had_poles[s] if had_poles.size() == 4 and not turned else Vector3.ZERO
+		var aim := Vector3.ZERO
+		if Biomech.on and not bool(f.get("locked", false)):
+			# O ombro e o cotovelo só vão até onde a junta deixa. A mão fica no alvo.
+			var line := out[SH + s].direction_to(out[WR + s])
+			var drawn := (raw[EL + s] - raw[SH + s]).slide(raw[SH + s].direction_to(raw[WR + s]))
+			if drawn.length() > 0.06 * u and drawn.slide(line).length() > 0.02 * u:
+				var way := drawn.slide(line).normalized()
+				var inv := chest_s.transposed()
+				var out_side := 1.0 if s == 0 else -1.0
+				var mat := minf(maxf(raw[EL + s].y, 0.0), REST * u)
+				# A mão que o ombro não alcança sai de trás do corpo aos poucos; a que bate fica no caminho do golpe.
+				var pull := Vector3.ZERO
+				if not striking:
+					pull = Biomech.hand(inv, out[SH + s], out[WR + s], way, upper, fore, out_side, had_pole, mat, u) - out[WR + s]
+				pulls[s] = (st.pulls[s] as Vector3).lerp(pull, 1.0 - exp(-dt / 0.06)) if not fresh and st.has("pulls") else pull
+				out[WR + s] += pulls[s]
+				line = out[SH + s].direction_to(out[WR + s])
+				way = drawn.slide(line).normalized()
+				aim = Biomech.elbow(inv, out[SH + s], out[WR + s], way, upper, fore, out_side, had_pole, mat)
+				if aim != way and motion != null and motion.strike_side == side:
+					# O caminho do golpe já foi resolvido até o alvo: mexer no cotovelo aqui tiraria o punho dele.
+					aim = way.slerp(aim, 1.0 - sent) if way.dot(aim) > -0.98 else (way if sent > 0.5 else aim)
+				if aim.is_equal_approx(way):
+					aim = Vector3.ZERO
+		var arm := _limb(raw[SH + s], raw[EL + s], raw[WR + s], out[SH + s], out[WR + s], upper, fore,
+			lerpf(ARM_STRETCH, REACH, smoothstep(0.12, 1.0, touch)) if striking and motion.part == "a" else ARM_STRETCH, had_pole, Vector3.ZERO, dt, u, true, aim)
 		out[EL + s] = arm[0]
 		out[WR + s] = arm[1]
 		poles[s] = arm[2]
 		# --- Perna.
-		var foot := raw[TO + s] - raw[AN + s]
+		var foot := soles[s]
 		var thigh_len := rig.thigh_length * u
 		var shin_len := rig.shin_length * u
 		var slack := REACH if striking and motion.part in ["l", "k"] else STRETCH
@@ -417,19 +543,6 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool) -> bool:
 				if beyond < 0.0:
 					way = (way - face.normalized() * beyond).normalized()
 					flat = way.slide(shin)
-			if face.length() > 0.2 and flat.length() > 0.45:
-				# Para trás da canela: volta até o limite do tornozelo, girando em volta dela.
-				var twist := face.normalized().signed_angle_to(flat.normalized(), shin)
-				if absf(twist) > deg_to_rad(ANKLE_TWIST):
-					way = (face.normalized().rotated(shin, signf(twist) * deg_to_rad(ANKLE_TWIST)) * flat.length() + shin * way.dot(shin)).normalized()
-			if upright and out[AN + s].y < 0.45 * u and raw[TO + s].y < 0.30 * u:
-				var ahead := (pelvis_s.x * Vector3(1, 0, 1)).normalized()
-				var level := (way * Vector3(1, 0, 1))
-				if level.length() > 0.3 and ahead.length() > 0.5:
-					var turn := ahead.signed_angle_to(level.normalized(), Vector3.UP)
-					if absf(turn) > deg_to_rad(HIP_TWIST):
-						var fixed := ahead.rotated(Vector3.UP, signf(turn) * deg_to_rad(HIP_TWIST)) * level.length()
-						way = Vector3(fixed.x, way.y, fixed.z).normalized()
 			# Com a ponta do pé na lona o calcanhar gira em volta dela, rápido como for: frear esse giro arrastaria a ponta.
 			if had_feet.size() == 2 and (had_feet[s] as Vector3) != Vector3.ZERO and raw[TO + s].y > 0.03 * u:
 				var before: Vector3 = had_feet[s]
@@ -437,6 +550,22 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool) -> bool:
 				var most := deg_to_rad(FOOT_TURN) * dt
 				if bent > most and bent < deg_to_rad(FLIP):
 					way = before.slerp(way, most / bent).normalized()
+		if length > 0.0001:
+			# Pé de curupira: a ponta não vira mais do que o quadril, o joelho e o tornozelo juntos deixam.
+			var hint: Vector3 = to_world.basis * (body._limb[Body3D.side_bone(s, Body3D.P_SHIN)][2] as Vector3)
+			var held_toe := out[AN + s] + way * length
+			for n in 2:
+				var turned_way := _foot_way(way, hint, raw, out, s, pelvis_s.x, upright and out[AN + s].y < 0.45 * u and raw[TO + s].y < 0.30 * u)
+				if turned_way.is_equal_approx(way):
+					break
+				way = turned_way
+				if not upright or held_toe.y > 0.14 * u:
+					break
+				# A ponta que está na lona não sai do lugar: quem gira em volta dela é o calcanhar, como num pivô.
+				var pivot := _limb(raw[HP + s], raw[KN + s], raw[AN + s], hip, held_toe - way * length, thigh_len, shin_len, slack, leg[2], pelvis_s.z, dt, u, true)
+				out[KN + s] = pivot[0]
+				out[AN + s] = pivot[1]
+				poles[2 + s] = pivot[2]
 		feet[s] = way
 		out[TO + s] = out[AN + s] + way * length
 		if out[TO + s].y < 0.0:
@@ -447,18 +576,55 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool) -> bool:
 			if level.length_squared() < 0.0001:
 				level = Vector3(pelvis_s.x.x, 0.0, pelvis_s.x.z)
 			out[TO + s] = out[AN + s] + level.normalized() * sqrt(maxf(0.0, length * length - drop * drop)) + Vector3.DOWN * drop
+			var shin := out[KN + s].direction_to(out[AN + s])
+			if absf(shin.y) < 0.8:
+				# Com a perna deitada, achatar a ponta pode virar o pé em volta da canela: ele tomba para o lado que o tornozelo deixa.
+				var hint: Vector3 = to_world.basis * (body._limb[Body3D.side_bone(s, Body3D.P_SHIN)][2] as Vector3)
+				var side_way := _laid(way, _front(hint, raw, out, s, shin), out[HP + s].direction_to(out[KN + s]), shin, -maxf(out[AN + s].y, 0.0) / length)
+				if side_way != Vector3.ZERO:
+					out[TO + s] = out[AN + s] + side_way * length
+				elif not upright and way.y < 0.0:
+					# Nenhum giro resolve (de joelhos, com a ponta embaixo): quem sobe é o calcanhar, e os dedos ficam na lona.
+					heels[s] = minf(-way.y * length - maxf(out[AN + s].y, 0.0), HEEL_UP * u)
+					if had_heels.size() == 2:
+						heels[s] = minf(heels[s], float(had_heels[s]) + HEEL_RISE * u * dt)
+					var up_ankle := Vector3(out[AN + s].x, maxf(out[AN + s].y, 0.0) + heels[s], out[AN + s].z)
+					var heeled := _limb(raw[HP + s], raw[KN + s], raw[AN + s], hip, up_ankle, thigh_len, shin_len, slack, poles[2 + s], pelvis_s.z, dt, u, true)
+					out[KN + s] = heeled[0]
+					out[AN + s] = heeled[1]
+					poles[2 + s] = heeled[2]
+					out[TO + s] = out[AN + s] + way * length
+					out[TO + s].y = maxf(out[TO + s].y, 0.0)
 			feet[s] = out[AN + s].direction_to(out[TO + s])
+		if had_feet.size() == 2 and not turned and not swapped and length > 0.0001 and out[HIP].y > 1.3 * u:
+			# As regras acima escolhem um lado do pé; quando elas mudam de ideia, a ponta sai da lona e dá a volta.
+			var kept: Vector3 = (had_feet[s] as Vector3) * u
+			if flips[s] <= 0.0 and not _sole(kept, feet[s] * u, deg_to_rad(SOLE_FLIP), u).is_equal_approx(feet[s] * u):
+				flips[s] = SOLE_S
+			if flips[s] > 0.0:
+				var last := _sole(kept, feet[s] * u, deg_to_rad(SOLE_TURN) * dt, u) / u
+				var high := maxf(out[AN + s].y + last.y * length, SOLE_UP * u * sin(PI * flips[s] / SOLE_S))
+				var rise := clampf((high - out[AN + s].y) / length, -0.95, 0.95)
+				var level := Vector3(last.x, 0.0, last.z).normalized()
+				feet[s] = level * sqrt(1.0 - rise * rise) + Vector3.UP * rise
+				out[TO + s] = out[AN + s] + feet[s] * length
 	var angle := spin * (1.0 - smoothstep(0.0, 1.0, spin_t / TURN_S)) if spin != 0.0 else 0.0
 	if absf(angle) < 0.002:
 		angle = 0.0
 		spin = 0.0
-	f.steady = {"tick": tick, "raw": raw, "pace": pace, "off": off, "qp": qp_s, "qc": qc_s, "poles": poles, "feet": feet, "dir": rig.dir, "spin": spin, "spin_t": spin_t}
+	f.steady = {"tick": tick, "raw": raw, "pace": pace, "off": off, "qp": qp_keep, "hips": hips, "qc": qc_s, "poles": poles, "feet": feet, "heels": heels, "dir": rig.dir, "spin": spin, "spin_t": spin_t, "pins": pins, "soles": kept_soles, "flips": flips, "lean": lean, "pulls": pulls}
 	var moved := angle != 0.0 or qp_s.angle_to(qp) > 0.002 or qc_s.angle_to(qc) > 0.002
 	if not moved:
 		for n in LooseBody.COUNT:
 			if out[n].distance_squared_to(raw[n]) > 0.00001 * u * u:
 				moved = true
 				break
+	for s in 2:
+		if not moved:
+			# Nada saiu do lugar, mas a frente da perna ainda precisa acompanhar o pé.
+			var hint: Vector3 = to_world.basis * (body._limb[Body3D.side_bone(s, Body3D.P_SHIN)][2] as Vector3)
+			var shin := out[KN + s].direction_to(out[AN + s])
+			moved = hint.slide(shin).angle_to(out[AN + s].direction_to(out[TO + s]).slide(shin)) > deg_to_rad(LEG_EASE + 1.0)
 	if not moved:
 		f.shown = out
 		return false
@@ -488,6 +654,176 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool) -> bool:
 	return true
 
 
+## O mesmo limite, só do tornozelo: `front` é a frente da canela já sem a parte ao longo dela.
+static func ankle_way(way: Vector3, front: Vector3, thigh: Vector3, shin: Vector3) -> Vector3:
+	var flat := way.slide(shin)
+	if flat.length() > 0.3 and front.length() > 0.0001:
+		var most := _foot_room(thigh, shin)
+		var off := front.signed_angle_to(flat, shin)
+		if absf(off) > most:
+			return way.rotated(shin, signf(off) * most - off)
+	return way
+
+
+## Para onde o pé pode apontar: até `ANKLE_TWIST` da frente que a canela tem na malha, depois de a perna acompanhar o que
+## consegue (`_fronts`), e até `HIP_TWIST` da frente da bacia no pé de apoio (`planted`).
+static func _foot_way(way: Vector3, hint: Vector3, raw: PackedVector3Array, out: PackedVector3Array, s: int, ahead: Vector3, planted: bool) -> Vector3:
+	var shin := out[KN + s].direction_to(out[AN + s])
+	way = ankle_way(way, _front(hint, raw, out, s, shin), out[HP + s].direction_to(out[KN + s]), shin)
+	if planted:
+		var level := way * Vector3(1, 0, 1)
+		ahead = ahead * Vector3(1, 0, 1)
+		if level.length() > 0.3 and ahead.length() > 0.5:
+			var turn := ahead.signed_angle_to(level, Vector3.UP)
+			if absf(turn) > deg_to_rad(HIP_TWIST):
+				way = way.rotated(Vector3.UP, signf(turn) * deg_to_rad(HIP_TWIST) - turn)
+	return way.normalized()
+
+
+## A frente da canela na malha, sem a parte ao longo dela, depois de o joelho sair do lugar (como em `_apply`).
+static func _front(hint: Vector3, raw: PackedVector3Array, out: PackedVector3Array, s: int, shin: Vector3) -> Vector3:
+	var moved := (out[HP + s] + out[AN + s]) * 0.5 - out[KN + s] - (raw[HP + s] + raw[AN + s]) * 0.5 + raw[KN + s]
+	return (hint - moved * 2.5).slide(shin)
+
+
+## O pé da perna deitada, girado em volta da canela só até a ponta sair da lona (`least` é a descida que ainda cabe).
+## Zero quando nenhum giro que o tornozelo deixa resolve.
+static func _laid(way: Vector3, front: Vector3, thigh: Vector3, shin: Vector3, least: float) -> Vector3:
+	if way.slide(shin).length() < 0.3 or front.length() < 0.0001:
+		return Vector3.ZERO
+	var most := _foot_room(thigh, shin)
+	var off := front.signed_angle_to(way.slide(shin), shin)
+	for n in range(1, 25):
+		for sense: float in [1.0, -1.0]:
+			var turn := sense * deg_to_rad(6.0) * n
+			if absf(off + turn) > most + 0.001 or way.rotated(shin, turn).y < least:
+				continue
+			var short := turn - sense * deg_to_rad(6.0)
+			for m in 5:
+				var half := (short + turn) * 0.5
+				if way.rotated(shin, half).y < least:
+					short = half
+				else:
+					turn = half
+			return way.rotated(shin, turn)
+	return Vector3.ZERO
+
+
+## Os pés na lona (`Biomech.Foot`): tira de `out` o deslize e devolve o estado de cada pé. `soles` ganha o calcanhar que
+## sobe no meio do passo. O pé que chuta e o corpo deitado ficam por conta da pose do lance.
+static func _ground(_f: Dictionary, st: Dictionary, fresh: bool, raw: PackedVector3Array, out: PackedVector3Array, soles: Array[Vector3], qp: Quaternion,
+		pelvis: Basis, to_world: Transform3D, rig: Rig2D, motion: Motion, u: float, dt: float) -> Array:
+	var pins: Array = st.get("pins", [])
+	var began := fresh or pins.size() != 2
+	if began:
+		pins = [Biomech.Foot.new(), Biomech.Foot.new()]
+	var up := out[HIP].y > 1.55 * u and out[HIP].direction_to(out[NECK]).y > -0.15
+	var goals: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+	var down: Array[bool] = [false, false]
+	var tight: Array[bool] = [false, false]
+	var turned := to_world.basis * Basis(qp)
+	var legs := (rig.thigh_length + rig.shin_length) * u
+	var busy := false
+	var firm := false
+	for s in 2:
+		var side := "n" if rig.dir * (1.0 if s == 0 else -1.0) > 0.0 else "f"
+		var kicks := motion != null and motion.strike_side == side and motion.part in ["l", "k"]
+		busy = busy or motion != null and motion.strike_side == side and maxf(motion.windup, maxf(motion.drive, motion.contact)) > 0.05
+		firm = firm or motion != null and motion.strike_side == side and (motion.contact > 0.05 or motion.travel > 0.45)
+		goals[s] = out[AN + s] + soles[s]
+		var ankle := out[AN + s].y
+		down[s] = up and not kicks and goals[s].y < Biomech.GROUNDED * u and ankle > goals[s].y - 0.10 * u and ankle < 0.56 * u and out[HIP].y > ankle + 0.8 * u
+		if began:
+			(pins[s] as Biomech.Foot).start(goals[s], down[s])
+		var hip := out[HIP] + turned * (pelvis.inverse() * (raw[HP + s] - raw[HIP]))
+		tight[s] = hip.distance_to((pins[s] as Biomech.Foot).at - soles[s]) > legs * 1.05
+	if began:
+		return pins
+	var pull: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+	if up and (down[0] or down[1]) and (motion == null or motion.part not in ["l", "k"]):
+		pull = _narrow(goals, pins, down, tight, out[HIP], legs, busy, firm)
+	for s in 2:
+		# Qual pé cede muda de um quadro para o outro, quando um deles toca ou deixa a lona: a correção entra e sai aos poucos.
+		var pin: Biomech.Foot = pins[s]
+		pin.pull = pin.pull.lerp(pull[s], 1.0 - exp(-dt / PULL_S))
+		goals[s] += pin.pull
+	var spots := Biomech.feet(pins, goals, down, tight, busy, firm, dt, u)
+	for s in 2:
+		var pin: Biomech.Foot = pins[s]
+		if pin.peel > 0.0:
+			var sole := soles[s]
+			var flat := Vector3(sole.x, 0.0, sole.z)
+			if flat.length_squared() > 0.0001:
+				var most := deg_to_rad(PEEL) * pin.peel
+				var pitch := asin(clampf(-sole.y / sole.length(), -1.0, 1.0))
+				if pitch < most:
+					soles[s] = (flat.normalized() * cos(most) + Vector3.DOWN * sin(most)) * sole.length()
+		out[AN + s] = spots[s] - soles[s]
+	return pins
+
+
+## Base de gente: o passo que a pose pede mais aberto que isto pousa mais perto da bacia, e a base que ficou aberta demais
+## (o rival que recuou, o soco que foi longe) se recompõe com o pé que está mais longe do peso, quase sempre o de trás.
+static func _narrow(goals: Array[Vector3], pins: Array, down: Array[bool], tight: Array[bool], hip: Vector3, legs: float, busy: bool, firm: bool) -> Array[Vector3]:
+	var pull: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+	var most := legs * float(BASE_MOST[1 if busy else 0])
+	var gap := (goals[1] - goals[0]) * Vector3(1, 0, 1)
+	var wide := gap.length()
+	var under := hip * Vector3(1, 0, 1)
+	if wide > most:
+		var far := [(goals[0] * Vector3(1, 0, 1)).distance_to(under), (goals[1] * Vector3(1, 0, 1)).distance_to(under)]
+		# Cada pé cede na medida do quanto está longe do peso.
+		var share := clampf((float(far[0]) - float(far[1])) / (wide * 0.5) * 0.5 + 0.5, 0.0, 1.0)
+		if down[0] != down[1]:
+			# O pé no ar é que volta para baixo do corpo: pendurado lá atrás ele não sustenta ninguém.
+			share = 0.0 if down[0] else 1.0
+		var line := gap / wide
+		pull[0] = line * (wide - most) * share
+		pull[1] = -line * (wide - most) * (1.0 - share)
+	if firm:
+		return pull
+	var one: Biomech.Foot = pins[0]
+	var two: Biomech.Foot = pins[1]
+	if one.mode == Biomech.Foot.HELD and two.mode == Biomech.Foot.HELD and (two.at - one.at).slide(Vector3.UP).length() > most + legs * BASE_SLACK:
+		tight[0 if one.at.slide(Vector3.UP).distance_to(under) > two.at.slide(Vector3.UP).distance_to(under) else 1] = true
+	return pull
+
+
+## Abertura da base de tornozelo a tornozelo, em pernas: na guarda e no golpe. A folga antes de um passo só para fechá-la.
+const BASE_MOST := [0.80, 0.94]
+const BASE_SLACK := 0.06
+const PULL_S := 0.07
+
+
+## Quanto a bacia anda para o peso cair entre os pés. Entra e sai devagar: é o corpo se ajeitando, não um puxão.
+static func _balance(was: Vector3, raw: PackedVector3Array, out: PackedVector3Array, pins: Array, alone: bool, sober: float, motion: Motion, u: float, dt: float) -> Vector3:
+	var goal := Vector3.ZERO
+	if alone and pins.size() == 2 and sober > 0.0:
+		var one: Biomech.Foot = pins[0]
+		var two: Biomech.Foot = pins[1]
+		if one.mode != Biomech.Foot.FREE and two.mode != Biomech.Foot.FREE:
+			var center := Biomech.mass_center(raw) + out[HIP] - raw[HIP]
+			var hit := 0.0 if motion == null else clampf(maxf(motion.drive, motion.contact), 0.0, 1.0)
+			var a := one.at.lerp(out[AN], 0.5)
+			var b := two.at.lerp(out[AN + 1], 0.5)
+			goal = Biomech.balance(center, a, b, lerpf(0.52, 0.95, hit), 0.38 * u) * sober
+	# Na guarda o corpo se ajeita devagar; no golpe o peso vai junto com ele.
+	var effort := 0.0 if motion == null else clampf(maxf(motion.windup, maxf(motion.travel, maxf(motion.contact, motion.recoil))) * 1.6, 0.0, 1.0)
+	return was.lerp(goal.limit_length(BALANCE * u), 1.0 - exp(-dt / lerpf(BALANCE_S, BALANCE_HIT, effort)))
+
+
+## O pé não troca de lado num quadro: quem sai do joelho para o pé vira a ponta para a frente passando pelo lado.
+static func _sole(was: Vector3, now: Vector3, most: float, u: float) -> Vector3:
+	var a := Vector3(was.x, 0.0, was.z)
+	var b := Vector3(now.x, 0.0, now.z)
+	if a.length() < 0.25 * u or b.length() < 0.25 * u:
+		return now
+	var gap := a.signed_angle_to(b, Vector3.UP)
+	if absf(gap) <= most:
+		return now
+	return now.rotated(Vector3.UP, signf(gap) * most - gap)
+
+
 ## O que o passo guardou do quadro anterior, girado em torno da bacia: é a mesma pose vista depois da meia-volta.
 static func _turned_state(st: Dictionary, to_world: Transform3D, angle: float) -> Dictionary:
 	var out := st.duplicate()
@@ -503,6 +839,8 @@ static func _turned_state(st: Dictionary, to_world: Transform3D, angle: float) -
 	var facing := to_world.basis.get_rotation_quaternion()
 	var yaw := facing.inverse() * Quaternion(Vector3.UP, angle) * facing
 	out.raw = raw
+	if st.has("hips"):
+		out.hips = yaw * (st.hips as Quaternion) * yaw.inverse()
 	out.off = off
 	out.pace = pace
 	out.qp = yaw * (st.qp as Quaternion)
@@ -522,7 +860,7 @@ static func _stands(p: PackedVector3Array, u: float) -> bool:
 
 ## Um membro de dois ossos: da raiz ao fim, com o comprimento do atleta e a dobra para o lado certo.
 ## Devolve [meio, fim, direção da dobra]. `side`: o eixo dos quadris, de onde sai a frente do joelho (zero no braço).
-static func _limb(root0: Vector3, mid0: Vector3, tip0: Vector3, root: Vector3, tip: Vector3, a: float, b: float, slack: float, before: Vector3, side: Vector3, dt: float, u: float, floor := false) -> Array:
+static func _limb(root0: Vector3, mid0: Vector3, tip0: Vector3, root: Vector3, tip: Vector3, a: float, b: float, slack: float, before: Vector3, side: Vector3, dt: float, u: float, floor := false, aim := Vector3.ZERO) -> Array:
 	var la := root0.distance_to(mid0)
 	var lb := mid0.distance_to(tip0)
 	# A folga do golpe é para alcançar: encolher, nem quem bate encolhe.
@@ -560,6 +898,9 @@ static func _limb(root0: Vector3, mid0: Vector3, tip0: Vector3, root: Vector3, t
 	if front == Vector3.ZERO:
 		wrong = false
 	var want := front if wrong else (pole.normalized() if bent else Vector3.ZERO)
+	# A dobra que a junta deixa, quando a da pose não serve.
+	if aim != Vector3.ZERO:
+		want = aim
 	if want != Vector3.ZERO:
 		want = want.slide(line)
 		want = want.normalized() if want.length() > 0.001 else Vector3.ZERO
@@ -573,7 +914,7 @@ static func _limb(root0: Vector3, mid0: Vector3, tip0: Vector3, root: Vector3, t
 				shown = kept
 			else:
 				shown = _swing(kept, want, line, deg_to_rad(POLE) * dt)
-	var same := not (floor and mid0.y < 0.0) and not wrong and shown == want and absf(ta - la) < 0.0005 * u and absf(tb - lb) < 0.0005 * u and root.distance_squared_to(root0) < 0.000001 * u * u and tip.distance_squared_to(tip0) < 0.000001 * u * u
+	var same := aim == Vector3.ZERO and not (floor and mid0.y < 0.0) and not wrong and shown == want and absf(ta - la) < 0.0005 * u and absf(tb - lb) < 0.0005 * u and root.distance_squared_to(root0) < 0.000001 * u * u and tip.distance_squared_to(tip0) < 0.000001 * u * u
 	if same:
 		return [mid0, tip0, shown]
 	if shown == Vector3.ZERO:
@@ -601,6 +942,38 @@ static func _limb(root0: Vector3, mid0: Vector3, tip0: Vector3, root: Vector3, t
 	return [solved[0], solved[1], shown]
 
 
+## Para onde olham a frente da coxa e a da canela na malha, depois de acompanharem o pé: quem vira o pé vira a perna.
+static func _fronts(thigh_front: Vector3, shin_front: Vector3, hip: Vector3, knee: Vector3, ankle: Vector3, toe: Vector3) -> Array[Vector3]:
+	var thigh := hip.direction_to(knee)
+	var shin := knee.direction_to(ankle)
+	var flat := ankle.direction_to(toe).slide(shin)
+	var front := shin_front.slide(shin)
+	# Sem a parte ao longo do osso: a canela da malha ainda muda um pouco de rumo depois (`Human3D.settle`), e uma frente
+	# quase paralela a ela dava meia-volta com essa mudança.
+	if thigh_front.slide(thigh).length() > 0.0001:
+		thigh_front = thigh_front.slide(thigh)
+	if front.length() < 0.0001:
+		return [thigh_front, shin_front]
+	if flat.length() < 0.3:
+		return [thigh_front, front]
+	var off := front.signed_angle_to(flat, shin)
+	var free := _loose_leg(thigh, shin)
+	var give := clampf(absf(off) - deg_to_rad(LEG_EASE), 0.0, deg_to_rad(LEG_TWIST) * free)
+	var rest := clampf(absf(off) - give - deg_to_rad(LEG_EASE), 0.0, deg_to_rad(lerpf(SHIN_BENT, SHIN_TWIST, free)))
+	return [thigh_front.rotated(thigh, signf(off) * give * 0.8), front.rotated(shin, signf(off) * (give + rest))]
+
+
+## Quanto a ponta do pé vira para cada lado da frente do joelho, em radianos: tornozelo, canela e quadril somados.
+static func _foot_room(thigh: Vector3, shin: Vector3) -> float:
+	var free := _loose_leg(thigh, shin)
+	return deg_to_rad(ANKLE_TWIST + lerpf(SHIN_BENT, SHIN_TWIST, free) + LEG_TWIST * free)
+
+
+## 1 com a perna quase esticada, 0 com o joelho dobrado.
+static func _loose_leg(thigh: Vector3, shin: Vector3) -> float:
+	return 1.0 - smoothstep(deg_to_rad(14.0), deg_to_rad(46.0), thigh.angle_to(shin))
+
+
 ## Veste a malha com a pose firmada, como `Apart._apply`: troncos, membros, coluna, mãos e caixa.
 static func _apply(f: Dictionary, body: Human3D, back: Transform3D, raw: PackedVector3Array, out: PackedVector3Array, qp: Quaternion, qc: Quaternion) -> void:
 	var from := PackedVector3Array()
@@ -616,7 +989,12 @@ static func _apply(f: Dictionary, body: Human3D, back: Transform3D, raw: PackedV
 	# A cabeça acompanha o peito quando ele gira muito (a meia-volta): sem isso ela olhava para trás durante o giro.
 	var head_turn := qc * tc.basis.get_rotation_quaternion().inverse()
 	var much := smoothstep(deg_to_rad(15.0), deg_to_rad(40.0), head_turn.get_angle())
-	body.pose_block(Body3D.B_HEAD, p[HEAD], Basis(Quaternion.IDENTITY.slerp(head_turn, much) * th.basis.get_rotation_quaternion()), th.basis.get_scale())
+	var skull := Basis(Quaternion.IDENTITY.slerp(head_turn, much) * th.basis.get_rotation_quaternion())
+	if Biomech.on:
+		skull = Biomech.nape(Basis(qc), skull)
+	body.pose_block(Body3D.B_HEAD, p[HEAD], skull, th.basis.get_scale())
+	if f.has("frame_face"):
+		f.frame_face = skull.x
 	for s in 2:
 		for arm: bool in [true, false]:
 			var first := Body3D.side_bone(s, Body3D.P_UARM if arm else Body3D.P_THIGH)
@@ -629,11 +1007,16 @@ static func _apply(f: Dictionary, body: Human3D, back: Transform3D, raw: PackedV
 			var turn := (has - had) * (4.0 if arm else -2.5)
 			var upper: Array = body._limb[first]
 			var lower: Array = body._limb[first + 1]
-			body.pose_limb(first, p[a], p[m], (upper[2] as Vector3) + turn, upper[3])
-			body.pose_limb(first + 1, p[m], p[e], (lower[2] as Vector3) + turn, lower[3])
+			var one := (upper[2] as Vector3) + turn
+			var two := (lower[2] as Vector3) + turn
 			if not arm:
-				var foot: Array = body._limb[first + 2]
-				body.pose_limb(first + 2, p[e], p[TO + s], foot[2], foot[3])
+				var ways := _fronts(one, two, p[a], p[m], p[e], p[TO + s])
+				one = ways[0]
+				two = ways[1]
+			body.pose_limb(first, p[a], p[m], one, upper[3])
+			body.pose_limb(first + 1, p[m], p[e], two, lower[3])
+			if not arm:
+				body.pose_foot(s, p[e], p[TO + s])
 	var hip_off := p[HIP] - from[HIP]
 	var head_off := p[HEAD] - from[HEAD]
 	var kept: Array = f.get("settled", [Vector3.INF, p[HEAD] + th.basis.x * 30.0])

@@ -1549,8 +1549,11 @@ const CASK_C := Vector3(0.42, 7.50, 0.0)
 ## `p` são os vértices do molde já no tamanho da luta e `origin` o osso da cabeça.
 static func cask(d: HumanData, p: PackedVector3Array, origin: Vector3, unit: float, key: String) -> void:
 	var pk := pack(key)
-	if not pk.has("franja") or not pk.has("cor_fios"):
-		return
+	if pk.has("franja") and pk.has("cor_fios"):
+		pk["casco"] = cask_of(d, p, origin, unit)
+
+
+static func cask_of(d: HumanData, p: PackedVector3Array, origin: Vector3, unit: float) -> Dictionary:
 	var center := Vector3.ZERO
 	var near := INF
 	for q in d.tris["head"]:
@@ -1600,7 +1603,18 @@ static func cask(d: HumanData, p: PackedVector3Array, origin: Vector3, unit: flo
 			grid[j * CASK_A + i] = grid[above * CASK_A + i]
 	# Vértice isolado não faz degrau no cabelo.
 	grid = _smooth_ring(grid)
-	pk["casco"] = {"grade": grid, "centro": center - origin, "osso": origin, "un": unit}
+	return {"grade": grid, "centro": center - origin, "osso": origin, "un": unit}
+
+
+## Cabelo solto de quem não tem retrato: risca de lado, testa aberta e pontas na altura do peito.
+static func styled(d: HumanData, p: PackedVector3Array, origin: Vector3, unit: float, seed_v: int) -> Dictionary:
+	var fringe := PackedFloat32Array()
+	fringe.resize(64)
+	var part := 32.0 + (5.0 if seed_v % 2 == 0 else -5.0)
+	for x in fringe.size():
+		fringe[x] = 8.40 - absf(x + 0.5 - part) * 0.006
+	var low := 4.95 + 0.35 * float(posmod(seed_v, 7)) / 6.0
+	return {"casco": cask_of(d, p, origin, unit), "franja": fringe, "queda": Vector2(low, low)}
 
 
 static func _smooth_ring(g: PackedFloat32Array) -> PackedFloat32Array:

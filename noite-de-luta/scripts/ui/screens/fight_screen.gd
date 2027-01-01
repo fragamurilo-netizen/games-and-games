@@ -1523,6 +1523,7 @@ func _drop_pad() -> void:
 func _sync_pad(delta: float) -> void:
 	if _pad is PlayPad:
 		_pad.replaying = _stage.in_replay()
+	_pad.finishing = _stage.finishing()
 	_pad.sync(_e, _clock_lbl.text, _view3d != null, _handover or not _e.round_live, delta, _stage.direct_stopped())
 
 
@@ -1535,6 +1536,8 @@ func _direct_frame(delta: float) -> void:
 	if _stage.direct_stopped():
 		_pad.clear_input()
 		return
+	if _stage.finishing() and String(_pad.take_action()) == "segue":
+		_stage.pounce()
 	# O motor acumula o passo fixo. Não compense uma suspensão do aparelho.
 	if _e.round_live:
 		_e.direct_aim(_pad.aim())
@@ -2188,9 +2191,9 @@ func _update_recap() -> void:
 	if AppSettings.reduce_motion or not _stage_audible() or not _stage.in_replay():
 		_leave_recap()
 		return
-	var take := _stage.replay_take()
-	if take < 0 or take >= _stage.clips.size():
+	if _stage.replay_take() < 0 or _stage.clips.is_empty():
 		return
+	var take := _stage.clip_index()
 	var clip: Dictionary = _stage.clips[take]
 	if _recap_take != take:
 		_recap_take = take
@@ -2214,7 +2217,7 @@ func _update_recap() -> void:
 		row.add_child(label)
 		_recap_caption.add_child(row)
 		_recap_caption.add_child(UIKit.fit_font(UIKit.label(RoundTV.label_for(beat), "H3"), UITokens.F_META))
-	_recap_marks[take].value = float(_stage.replay.t) / (clip.finish - clip.start)
+	_recap_marks[take].value = _stage.clip_progress()
 
 
 func _leave_recap() -> void:

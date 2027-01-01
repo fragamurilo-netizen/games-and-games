@@ -112,7 +112,7 @@ func _initialize() -> void:
 	stage.setup(world, a, b)
 	stage.intro = false
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 41
+	rng.seed = 42
 	var e := FightEngine.new()
 	e.setup(a, b, 3, false, rng, {"capture": true})
 	e.begin_round()

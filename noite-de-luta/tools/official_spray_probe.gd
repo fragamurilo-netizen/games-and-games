@@ -36,7 +36,7 @@ func spray() -> void:
 	AppSettings.reduce_motion = false
 	arena.setup(parent)
 	arena.frame([sample,sample,sample],[])
-	check(arena._mist.visible_instance_count==64,"Teto do lote")
+	check(arena._mist.visible_instance_count==96,"Teto do lote")
 	arena.frame([],[])
 	check(arena._mist.visible_instance_count==0,"Não persiste ao rebobinar")
 	AppSettings.reduce_motion = true

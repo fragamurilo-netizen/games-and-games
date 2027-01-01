@@ -269,8 +269,11 @@ func skin() -> ShaderMaterial:
 	m.set_shader_parameter("bust_cover", float(r.fem and r.outfit == ""))
 	var gloss: Color = f.get("lip_tint", Color.WHITE)
 	m.set_shader_parameter("lip_look", Color(gloss.lightened(0.35), clampf(float(f.get("lip_tint_k", 0.0)), 0.0, 1.0) * 0.6))
+	if r.outfit == "ring":
+		m.set_shader_parameter("glam", 1.0)
+		m.set_shader_parameter("lip_look", Color(1.0, 0.56, 0.60, 0.78))
 	m.set_shader_parameter("brow_trim", Vector3(0.0, float(slit % 10 > 0), float(slit >= 10)))
-	m.set_shader_parameter("brow_tint", (f.get("brow_col", r.hair) as Color).darkened(0.1))
+	m.set_shader_parameter("brow_tint", (f.get("brow_col", r.hair) as Color).darkened(0.45 if r.outfit == "ring" else 0.1))
 	if not staff and r.outfit == "" and not f.is_empty():
 		var ink := ink_layer(r)
 		if ink != null:
@@ -329,7 +332,7 @@ static func brow_style(r: Rig2D) -> Vector4:
 	return Vector4(clampf(float(f.get("brow_len", 0.46)) * 0.258, 0.093, 0.12),
 		clampf(float(f.get("brow_arch", 0.028)) * 0.429, 0.008, 0.027),
 		clampf(float(f.get("brow_tilt", 0.014)) * 0.33, -0.011, 0.017),
-		clampf(float(f.get("brow_t", 0.062)) * 0.33, 0.016, 0.030) * (0.62 if r.fem else 1.0))
+		clampf(float(f.get("brow_t", 0.062)) * 0.33, 0.016, 0.030) * (0.92 if r.outfit == "ring" else 0.62 if r.fem else 1.0))
 
 
 ## A cor da ficha foi escolhida para o desenho 2D. Sob a luz real a pele precisa de menos brilho.
@@ -354,6 +357,8 @@ func head_fields(m: ShaderMaterial) -> void:
 		# A navalha apaga o fio, não a linha dele: testa e entradas continuam as da ficha.
 		m.set_shader_parameter("hair_d", Vector4(clampf(7.36 - float(f.get("hairline", -0.58)) * 1.15, 7.84, 8.26),
 				clampf(float(f.get("recession", 0.0)) + 0.25, 0.0, 1.0), 0.0, 0.0))
+	if f.has("solto"):
+		m.set_shader_parameter("under_locks", 1.0)
 	_strands(m, hs, g)
 	if not r.bald and not hs.is_empty():
 		var top := float(hs.get("top", 0.1))
@@ -372,6 +377,9 @@ func head_fields(m: ShaderMaterial) -> void:
 			top = minf(top, 0.05)
 			side = minf(side, 0.04)
 		m.set_shader_parameter("hair_a", Vector4(top * k, side * k, float(hs.get("front", 0.1)), float(hs.get("lift", 0.0))))
+		if f.has("solto"):
+			# As mechas soltas já fazem o volume; a raiz da testa sai rente, sem topete.
+			m.set_shader_parameter("hair_a", Vector4(0.05, 0.035, 0.0, 0.0))
 		# Linha da testa, entradas e coroa rala: as mesmas medidas do retrato.
 		m.set_shader_parameter("hair_d", Vector4(clampf(7.36 - float(r.face.get("hairline", -0.58)) * 1.15, 7.84, 8.26),
 			clampf(float(r.face.get("recession", 0.0)), 0.0, 1.0),
@@ -588,8 +596,10 @@ func fibers(head: Array, beard: bool) -> Array:
 	if tri.is_empty():
 		return []
 	var layers: int = LAYERS[Quality.current()]
+	# O árbitro divide o quadro com os lutadores a luta inteira: cabelo e barba dele não são de figurante.
+	var extra := staff and r.duty != "arbitro"
 	if staff:
-		layers = mini(layers, 6)
+		layers = mini(layers, 6 if extra else 12)
 	if not beard and bool(r.hair_shape.get("buzz", false)):
 		layers = mini(layers, 5)
 	if beard and r.beard_length < 0.05:
@@ -653,7 +663,7 @@ func fibers(head: Array, beard: bool) -> Array:
 	# Fitas entre as camadas do topo. Perto do contorno a câmera vê
 	# os intervalos entre as cascas. Usar os mesmos vértices orientados
 	# ao longo da mecha para preencher esses vãos sem duplicar ossos.
-	if not beard and not staff and not bool(r.hair_shape.get("buzz", false)):
+	if not beard and not extra and not bool(r.hair_shape.get("buzz", false)):
 		var tip := (layers - 1) * keep.size()
 		var root := (layers / 5) * keep.size()
 		for i in range(0,tri.size(),6):
@@ -667,7 +677,7 @@ func fibers(head: Array, beard: bool) -> Array:
 	# Fios soltos com dois segmentos, na mesma superfície das camadas.
 	# Herdam o peso ósseo da raiz. A ponta curva e a espessura são
 	# resolvidas pelo material já na pose atual. Sem sorteio na carreira.
-	var loose := not staff and Quality.current() >= Quality.HIGH
+	var loose := not extra and Quality.current() >= Quality.HIGH
 	if beard:
 		loose = loose and r.beard_length > 0.066
 	else:
@@ -933,6 +943,15 @@ func cloth() -> ShaderMaterial:
 			upper = Vector4(2.0, 0.62, 0.16, 0.0)
 			main = Color("#17181C")
 			stripe = 0.0
+			if r.duty == "arbitro":
+				main = Color("#22242B")
+				m.set_shader_parameter("polo", 1.0)
+				m.set_shader_parameter("belted", 1.0)
+				m.set_shader_parameter("band_width", 0.082)
+				m.set_shader_parameter("emblem", KitPrint.emblem(false))
+				m.set_shader_parameter("folds_map", FOLDS)
+				m.set_shader_parameter("folds_shade", FOLDS_SHADE)
+				m.set_shader_parameter("folds_on", 0.62)
 		"suit":
 			cut = Vector4(2.04, 0.20, 0.0, -0.24)
 			upper = Vector4(2.0, 1.93, 0.17, 1.0)
@@ -943,6 +962,10 @@ func cloth() -> ShaderMaterial:
 			upper = Vector4(1.0, 0.0, 0.0, 0.0)
 			main = r.shirt
 			stripe = 0.0
+			m.set_shader_parameter("promo", true)
+			m.set_shader_parameter("belted", 1.0)
+			m.set_shader_parameter("band_width", 0.078)
+			m.set_shader_parameter("emblem", KitPrint.emblem(false))
 		"walk":
 			# Camisa ou moletom por fora do calção, com a barra no quadril.
 			cut = Vector4(maxf(cut.x, 0.76), 0.27, 0.0, -0.04)
@@ -957,8 +980,8 @@ func cloth() -> ShaderMaterial:
 		m.set_shader_parameter("body_blood", BloodMaps.get_all(int(Quality.current() < Quality.BALANCED)).get("body_blood"))
 	m.set_shader_parameter("shoes", staff or (r.outfit == "walk" and not r.boxing))
 	m.set_shader_parameter("main_c", main)
-	m.set_shader_parameter("trim_c", trim if not staff or r.outfit == "ring" else main.lightened(0.06))
-	m.set_shader_parameter("band_c", Color("#0C0C0E") if staff else (main if r.outfit == "walk" else trim if r.kit_band else main.lightened(0.05)))
+	m.set_shader_parameter("trim_c", trim if not staff or r.outfit == "ring" or r.duty == "arbitro" else main.lightened(0.06))
+	m.set_shader_parameter("band_c", Color("#ECEBE6") if r.outfit == "ring" else Color("#0C0C0E") if staff else (main if r.outfit == "walk" else trim if r.kit_band else main.lightened(0.05)))
 	m.set_shader_parameter("top_c", (r.shirt if staff or r.outfit == "walk" else r.shorts.darkened(0.1)))
 	var art := r.kit_pattern - Wardrobe.ALL_OVER + 1 if r.outfit == "" and not r.boxing else 0
 	if art > 0:
@@ -976,10 +999,34 @@ func cloth() -> ShaderMaterial:
 		m.set_shader_parameter("thread", r.kit_thread if r.kit_thread.a > 0.0 else r.trim)
 	if r.outfit == "" and r.kit_label != "":
 		m.set_shader_parameter("badge", KitLabel.texture(r.kit_label, r.kit_nation, KitLabel.ink(r.shorts)))
-	elif r.outfit == "walk" and r.kit_label != "":
-		m.set_shader_parameter("badge", KitLabel.texture(r.kit_label, r.kit_nation, KitLabel.ink(r.shirt)))
+	elif r.outfit == "walk" and (r.walk_name if r.walk_name != "" else r.kit_label) != "":
+		m.set_shader_parameter("badge", KitLabel.texture(r.walk_name if r.walk_name != "" else r.kit_label, r.kit_nation, KitLabel.ink(r.shirt)))
 		m.set_shader_parameter("lettered", true)
+	if r.outfit == "walk" and r.tee_print != null:
+		m.set_shader_parameter("chest_side", 1.0)
+		m.set_shader_parameter("chest_map", r.tee_print)
+		m.set_shader_parameter("chest_on", 1.0)
+		m.set_shader_parameter("chest_ink", Color("#23252B") if r.shirt.get_luminance() > 0.45 else Color("#EDEBE4"))
 	m.set_shader_parameter("fabric", Vector4(rough, shine, stripe, float(print != null)))
+	return m
+
+
+## O pano da camiseta do anúncio: algodão penteado, com a estampa do atleta no peito.
+static func tee(b: Human3D, rig: Rig2D) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = CLOTH
+	m.set_shader_parameter("dm", b.unit)
+	m.set_shader_parameter("only_top", true)
+	m.set_shader_parameter("cut", Vector4(0.9, 0.0, 0.0, 0.10))
+	m.set_shader_parameter("upper", Vector4(2.0, 0.70, 0.27, 0.0))
+	m.set_shader_parameter("main_c", rig.tee_cloth)
+	m.set_shader_parameter("top_c", rig.tee_cloth)
+	m.set_shader_parameter("trim_c", rig.tee_cloth.darkened(0.12))
+	m.set_shader_parameter("fabric", Vector4(0.9, 0.16, 0.0, 0.0))
+	if rig.tee_print != null:
+		m.set_shader_parameter("chest_map", rig.tee_print)
+		m.set_shader_parameter("chest_on", 1.0)
+		m.set_shader_parameter("chest_ink", rig.tee_ink)
 	return m
 
 

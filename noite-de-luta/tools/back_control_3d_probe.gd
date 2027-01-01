@@ -58,8 +58,8 @@ func _contacts(mat: Mat, ride: bool, arm: int) -> void:
 		else:
 			_measure("gancho e canela",hook,0.28,0.61)
 	for points: PackedVector3Array in [top,bot]:
-		for pt: Vector3 in points:
-			_check(pt.is_finite() and pt.y>=0.0,"Articulação fora da lona")
+		for n in points.size():
+			_check(points[n].is_finite() and points[n].y>=0.0,"Articulação fora da lona: ponto %d de quem está %s, %.3f" % [n,"por cima" if points==top else "por baixo",points[n].y])
 	frames += 1
 
 
