@@ -346,8 +346,8 @@ static func solve(figs: Array, amount: float, trunk: bool, dt: float, tick: int,
 			_surface(pair[i], pair[1 - i])
 		elif works and float(pair[i].f.get("wrap_hip", 0.0)) > 0.0:
 			_grip(pair[i], pair[1 - i])
-		# Na queda e no chão quem manda é o encosto dos dois corpos: o membro freado ficava dentro do peito do outro.
-		if works and (not trunk or bool(pair[i].f.get("tie_feet", false))):
+		# Na queda quem manda é o encosto dos dois corpos: o membro freado ficava dentro do peito do outro.
+		if works and (not trunk or bool(pair[i].f.get("locked", false))):
 			_flow(pair[i], trunk, dt, tick)
 		if pair[i].moved:
 			_apply(pair[i])

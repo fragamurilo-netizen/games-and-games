@@ -6,6 +6,16 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 290 de 01/01/2027 — CagePulse MMA 4.61.0 (versionCode 324) — Imagem, movimento e encostos
+
+Base em `849a395`, a 4.60.0. Pedido do dono: a imagem, as animações e a movimentação tinham ficado um pouco piores depois da 4.48.0. A comparação foi feita com a mesma luta, semente e câmera nas duas versões.
+
+- Imagem: saíram a névoa azul, o contorno branco nos corpos e o desfoque do fundo que apagava a arena. A luz principal voltou a modelar o rosto e o tronco (`FILL`, `KEY`, `RIM`, `AMBIENT` e `HOUSE` em `fight_view_3d.gd`), a pele seca brilha menos e a suada mais. `Portraits.VERSION` subiu a 120.
+- Movimento: `limb_flow_3d.gd` é o último passo do braço que não está batendo, em pé, e também da perna no clinch e no chão. Nenhuma mão ou cotovelo acelera além de um teto. A guarda balança como na 4.48.0 com cerca de um terço a menos de tremor. O tronco no clinch ganha e perde velocidade aos poucos (`HEAVE` em `apart_3d.gd`). Durante a queda esses dois limites ficam desligados, porque o membro freado entrava no corpo do outro.
+- Golpe e nocaute: a cabeça responde mais ao golpe limpo e forte. Quem apaga solta o pescoço, a cabeça cai até a lona e ninguém fica equilibrado de lado sobre um ombro.
+- Encostos: os corpos no chão separam mais depressa (`solid_bodies_3d.gd`), o gancho de cima no mata-leão volta a encostar na coxa (`_hold_hooks`) e a fita não corrige de novo o cotovelo que já foi ao ar (`_straight` com `taped`). `corpos_probe` (kimura e quedas) e `back_control_3d_probe`, que falhavam na 4.60.0, passam sem mudança de limite.
+- A simulação não mudou: a impressão de 26 semanas é a mesma.
+
 ## Rodada 289 de 01/01/2027 — CagePulse MMA 4.60.0 (versionCode 323) — Chutes
 
 - [Comandos e resultados](CHUTES_460.md). O modo Jogo mede alcance, apoio, ângulo e tempo para recuperar a base nos 52 chutes. A simulação de 26 semanas manteve a impressão de referência.

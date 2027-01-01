@@ -694,7 +694,7 @@ func _hit_short(blow: Dictionary, bodies: Array) -> Array:
 	if blow.block:
 		# O escudo é o antebraço do mesmo lado do impacto. Sobe à
 		# têmpora ou fecha a costela e amortece a pancada na guarda.
-		var cover := smoothstep(at * 0.08, at * 0.80, p) * (1.0 - smoothstep(at + 0.14, 0.98, p))
+		var cover := smoothstep(at * 0.03, at * 0.64, p) * (1.0 - smoothstep(at + 0.14, 0.98, p))
 		var give := smoothstep(at - 0.02, at + 0.07, p) * (1.0 - smoothstep(at + 0.07, 0.91, p))
 		var guard := 1 - s
 		var body: bool = blow.zone == "body"

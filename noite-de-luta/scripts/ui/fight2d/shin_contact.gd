@@ -277,7 +277,14 @@ static func _fold(r: Rig2D, key: String, p: float, at: float, blocked: bool, lan
 	if key.begins_with("chute_frontal") and not flat and landed:
 		# O alvo do frontal já foi resolvido na bola do pé.
 		active *= 1.-smoothstep(.76,.98,wind)*(1.-smoothstep(.04,.33,release))
-	leg[2] = ankle + old.slerp(instep.normalized(),active).normalized()*.55*u
+	var way := old.slerp(instep.normalized(),active).normalized()
+	if not flat and not linear and not axe:
+		# O tornozelo esticado ainda guarda um ângulo com a canela: reto, o pé batia pela ponta dos dedos.
+		var least := (.50 if key.begins_with("chute_corpo") else .26)*active
+		var away := way.slide(shin)
+		if shin.angle_to(way) < least and away.length_squared() > .00001:
+			way = shin*cos(least) + away.normalized()*sin(least)
+	leg[2] = ankle + way*.55*u
 
 
 static func planar_flight(r: Rig2D, j: Dictionary, cue: Dictionary) -> void:
