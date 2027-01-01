@@ -61,8 +61,22 @@ func _run() -> void:
 		if held >= 120:
 			break
 	print("Cabeça e braço M77 · pico T0 T1 B0 B1 ", peak, " · extensão ≥98% ", stretched, "/", count, " · distância média absoluta da palma (cm) ", gap)
+	# O atleta prensado inicia o single. O atacante passa a conduzir
+	# a pegada sem que os dois precisem atravessar um ao outro.
+	var tie := view._tie
+	var owner := tie._top
+	var old_axis := tie._yaw
+	tie._cage = 1.0
+	var attempt := {"side": 1 - owner, "b": {"td": "single", "how": "whizzer"}}
+	tie._stuffed(st, attempt, 0.15)
+	var axis_ok := (tie._top == 1 - owner and is_zero_approx(tie._cage)
+		and absf(angle_difference(old_axis + PI, tie._yaw)) < 0.001)
+	tie._hold_on(st, owner, "cintura", true, "clinch")
+	axis_ok = axis_ok and tie._top == owner and absf(angle_difference(old_axis, tie._yaw)) < 0.001
+	if not axis_ok:
+		push_error("A inversão da pegada girou os corpos durante a defesa de queda")
 	view.queue_free()
 	await process_frame
 	# A média por mão impede que um único punho solto desapareça na
 	# média do par. A distância inclui também o que entrou na pele.
-	quit(int(count != 360 or stretched > 0 or not peak.is_finite() or not gap.is_finite() or gap[gap.max_axis_index()] > 2.0))
+	quit(int(not axis_ok or count != 360 or stretched > 0 or not peak.is_finite() or not gap.is_finite() or gap[gap.max_axis_index()] > 2.0))

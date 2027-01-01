@@ -71,6 +71,7 @@ var _energy := INF
 var _support_at := -1.0
 var _low_core := INF
 var _rest_side := Vector3.ZERO
+var _rest_line := Vector3.ZERO
 const CORE := [HIP, NECK, SH, SH + 1, HP, HP + 1]
 
 
@@ -228,6 +229,8 @@ func _tick_out(goal: PackedVector3Array) -> void:
 	if _support_at < 0.0 and age > 0.10 and (minf(points[SH].y, points[SH + 1].y) < 0.42 * _u or points[NECK].y < 0.46 * _u):
 		_support_at = age
 		_rest_side = chest.z
+		_rest_line = chest.y.slide(Vector3.UP)
+		_low_core = (points[HIP].y + points[NECK].y) * 0.5
 	var pelvis := pelvis_of(points)
 	var v := PackedVector3Array()
 	v.resize(COUNT)
@@ -308,8 +311,13 @@ func _tick_out(goal: PackedVector3Array) -> void:
 		for k: int in range(KN, COUNT):
 			if v[k].y > 0.0:
 				v[k].y -= v[k].y * sag
-			if (_down >= 0.0 or _knelt >= 0.0) and k >= AN:
-				v[k] -= Vector3(v[k].x, 0.0, v[k].z) * (1.0 - exp(-5.0 * STEP))
+			if k >= AN:
+				# No desabamento os pés que ainda raspam a lona perdem
+				# velocidade antes de o primeiro joelho encostar.
+				var drag_leg := 5.0 if _down >= 0.0 or _knelt >= 0.0 else 0.0
+				if _kind == 2 and _knelt < 0.0:
+					drag_leg += 9.0 * (1.0 - smoothstep(0.13, 0.52, points[k].y / _u))
+				v[k] -= Vector3(v[k].x, 0.0, v[k].z) * (1.0 - exp(-drag_leg * STEP))
 	if _down >= 0.0 and _kind != 3:
 		# De bruços a canela não fica em pé: ela estica para longe da bacia e desce até a lona.
 		for s in 2:
@@ -594,6 +602,19 @@ func _trunk() -> void:
 	points[HIP] += fix
 	points[NECK] -= fix
 	var up := points[NECK] - points[HIP]
+	if _support_at >= 0.0 and _rest_line.length_squared() > 0.16:
+		# Com o ombro apoiado, uma perna presa não arrasta o tronco em
+		# círculo. Limitar só a guinada deixa a bacia terminar de baixar.
+		var line := up.slide(Vector3.UP)
+		if line.length_squared() > 0.01:
+			var yaw := _rest_line.signed_angle_to(line, Vector3.UP)
+			var slip := clampf(yaw, -0.36, 0.36) - yaw
+			if absf(slip) > 0.0001:
+				var pivot := points[NECK].lerp(points[HIP], 0.32)
+				var rotation := Basis(Vector3.UP, slip)
+				for k: int in CORE:
+					points[k] = pivot + rotation * (points[k] - pivot)
+				up = points[NECK] - points[HIP]
 	var chest := _basis(up, points[SH] - points[SH + 1])
 	var pelvis := _basis(up, points[HP] - points[HP + 1])
 	var twist := atan2(pelvis.z.cross(chest.z).dot(chest.y), pelvis.z.dot(chest.z))

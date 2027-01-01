@@ -117,6 +117,7 @@ func _judge(style: String, n: int, g: Dictionary) -> void:
 
 
 func _case(style: String, n: int) -> Dictionary:
+	seed(60 + n)
 	var w := GameWorld.new()
 	w.rng.seed = 60 + n
 	var div: String = ["M77", "M93", "M61", "M120", "F57"][n % 5]
@@ -133,9 +134,10 @@ func _case(style: String, n: int) -> Dictionary:
 	view.setup(st)
 	view.size = Vector2(root.size)
 	root.add_child(view)
-	await process_frame
+	# Nenhum passo de duração variável antes do aquecimento manual.
 	st.set_process(false)
 	view.set_process(false)
+	await process_frame
 	RenderingServer.render_loop_enabled = false
 	for f in 50 + 7 * n:
 		st._process(DT)

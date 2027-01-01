@@ -111,6 +111,17 @@ func _page() -> Dictionary:
 	return Stuff.sheet(_name, t, b) if _shot != "" else Sheets.sheet(_name, t, b)
 
 
+## O eixo da ficha aponta de quem conduz para quem defende. Quando
+## trocam de função, o eixo vira na hora para cada corpo ficar do seu
+## lado. A pressão antiga da grade não pode puxá-los ao painel oposto.
+func _lead_by(i: int) -> void:
+	if _top != i and _now[0] != null:
+		_yaw = wrapf(_yaw + PI, -PI, PI)
+		_flat_yaw = wrapf(_flat_yaw + PI, -PI, PI)
+		_cage = 0.0
+	_top = i
+
+
 ## A queda que não entra, passo a passo: a entrada, a defesa e a saída.
 func _stuffed(brain: FightStage2D, act: Dictionary, p: float) -> void:
 	var data: Dictionary = act.get("b", {})
@@ -125,7 +136,7 @@ func _stuffed(brain: FightStage2D, act: Dictionary, p: float) -> void:
 			_salt = brain._act_n
 			_u = 1.0
 			_now = [null, null]
-		_top = a
+		_lead_by(a)
 		if _now[0] == null:
 			_yaw = _way_to(brain)
 			_flat_yaw = _yaw
@@ -237,7 +248,7 @@ func _hold_on(brain: FightStage2D, owner: int, grip: String, wall: bool, type: S
 			next = able[int(brain._hash01(_beat + _salt, 13) * able.size()) % able.size()]
 		if owner != _top or next != _name or fresh and type == "clinch":
 			_beat += 1
-			_top = owner
+			_lead_by(owner)
 			if next == _name:
 				# Mesma pegada: os braços trocam de lado, o de fora entra.
 				_flip = not _flip
