@@ -4440,7 +4440,7 @@ func _process(delta: float) -> void:
 	_aim(delta)
 	comb_distance()
 	_jumbo.frame(_cam_pos, _scene == "entrada")
-	_effects.frame(brain._fx,brain.stains)
+	_effects.frame(brain._fx, brain.stains, _film_dt)
 	if LabTuning.on:
 		LabTuning.frame(self)
 	if BodyScope.wanted() and _figs.size() == 2:

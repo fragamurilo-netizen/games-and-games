@@ -82,7 +82,7 @@ void vertex() {
 		// Afina até a ponta. A largura some a distância, quando o
 		// fio seria menor que um pixel durante o plano aberto.
 		float depth = max(.001, -(MODELVIEW_MATRIX * vec4(VERTEX,1.)).z);
-		float projected = .5 * VIEWPORT_SIZE.y * dm * PROJECTION_MATRIX[1][1] / depth;
+		float projected = .5 * VIEWPORT_SIZE.y * dm * LENTE / depth;
 		float visible = smoothstep(25., 78., projected) * smoothstep(.045,.116,len);
 		float phase = COLOR.r * 6.283;
 		vec3 fan = cos(phase) * side + sin(phase) * fwd;

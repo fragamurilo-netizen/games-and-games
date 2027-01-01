@@ -254,7 +254,7 @@ void vertex() {
 	strand = normalize(mat3(MODELVIEW_MATRIX) * run);
 	across = normalize(cross(strand, seat));
 	// Um ponto da imagem nesta distância: o fio nunca fica mais fino que isso, e quem some é a quantidade.
-	float dot_size = 2. * -seat.z / (VIEWPORT_SIZE.y * PROJECTION_MATRIX[1][1]);
+	float dot_size = 2. * -seat.z / (VIEWPORT_SIZE.y * LENTE);
 	float wide = max(girth * fine * dm, dot_size * .86) * mix(1., .34, s * s);
 	VERTEX = seat + across * VERTEX.z * wide * born;
 	NORMAL = normalize(mat3(MODELVIEW_MATRIX) * normalize(mix(nn, run, .18)));

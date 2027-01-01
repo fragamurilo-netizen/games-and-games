@@ -168,6 +168,8 @@ static func device_test(host: Node, progress := Callable()) -> Dictionary:
 	host.add_child(bench)
 	if progress.is_valid():
 		bench.connect("progress", progress)
+	# Sem soltar o limite de quadros a medição bate no teto da tela e todo nível parece igual.
+	bench.call("unleash")
 	var got: Dictionary = await bench.call("levels")
 	bench.call("settle")
 	bench.queue_free()

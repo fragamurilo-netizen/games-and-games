@@ -51,7 +51,7 @@ float horizon(vec2 p, vec2 step_uv, vec2 inv_z, float z, float r) {
 void fragment() {
 	vec2 inv_z = vec2(INV_PROJECTION_MATRIX[2].w, INV_PROJECTION_MATRIX[3].w);
 	float z = distance_at(SCREEN_UV,inv_z);
-	float film = PROJECTION_MATRIX[1][1];
+	float film = abs(PROJECTION_MATRIX[1][1]); // no GL vem negativo
 	float tele = smoothstep(3.,9.,film);
 	// A longa distância, a tela e as primeiras fileiras estavam
 	// quase no foco do rosto. A abertura só aumenta atrás do atleta.

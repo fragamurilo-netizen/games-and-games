@@ -36,7 +36,7 @@ void vertex() {
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
 	row = UV2.x;
 	// A lente longa foca a dupla. O plano geral ainda resolve as últimas filas.
-	tele = smoothstep(2.30, 3.95, PROJECTION_MATRIX[1][1]);
+	tele = smoothstep(2.30, 3.95, LENTE);
 	sector = UV2.y;
 	far = COLOR.a;
 	haze = smoothstep(36., 248., length(at.xz));
