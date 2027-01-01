@@ -109,7 +109,7 @@ static func summary(route: Dictionary) -> String:
 	if route.short:
 		parts.append(I18n.t("Última hora"))
 	if route.shift >= 1.0:
-		parts.append(I18n.t("%s h de fuso") % str(route.shift).replace(".", ","))
+		parts.append(I18n.t("%s h de fuso") % str(snappedf(route.shift, 0.5)).trim_suffix(".0").replace(".", ","))
 	if route.elevation >= 950:
 		parts.append(I18n.t("%d m de altitude") % int(route.elevation))
 	if route.early:

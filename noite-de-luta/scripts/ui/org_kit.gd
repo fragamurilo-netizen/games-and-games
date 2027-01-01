@@ -222,6 +222,12 @@ static func shop_lines(card: VBoxContainer, store: Dictionary, projected := fals
 static func money_card(r: Dictionary, title: String, ppv: bool) -> PanelContainer:
 	var card := UIKit.card("Card", UITokens.S1)
 	card.add_child(UIKit.label(title, "Section"))
+	money_rows(card, r, ppv)
+	return UIKit.card_panel(card)
+
+
+## As contas de uma noite, linha por linha, com o resultado no pé.
+static func money_rows(card: Control, r: Dictionary, ppv: bool) -> void:
 	card.add_child(UIKit.kv("Público", "%s de %s lugares" % [Fmt.thousands(int(r.get("crowd", 0))), Fmt.thousands(int(r.get("capacity", 0)))]))
 	if r.has("ticket"):
 		card.add_child(UIKit.kv("Ingresso médio", Fmt.money(float(r["ticket"]))))
@@ -250,7 +256,6 @@ static func money_card(r: Dictionary, title: String, ppv: bool) -> PanelContaine
 	card.add_child(UIKit.separator())
 	var profit := float(r.get("profit", 0.0))
 	card.add_child(UIKit.kv("Resultado", Fmt.money(profit), UIColors.GREEN if profit >= 0.0 else UIColors.RED))
-	return UIKit.card_panel(card)
 
 
 ## "Quem você acompanha": cada lutador seguido com a próxima luta ou o último resultado.

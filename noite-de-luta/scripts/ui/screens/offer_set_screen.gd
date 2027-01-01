@@ -1,10 +1,7 @@
 extends BaseScreen
-const OfferPreview := preload("res://scripts/ui/components/offer_preview.gd")
-
-## Caminhos de luta (empresário): as propostas de um lote lado a lado (OfferRead), cada uma com a
-## chance pelas apostas, onde o lutador fica no ranking se vencer e se perder, a bolsa e o tempo
-## de camp. Aceitar uma recusa as outras; "Negociar" abre a proposta inteira (Negotiation).
-## Nenhuma serve? Dá para recusar todas ou desafiar alguém pelo ranking.
+## Caminhos de luta (empresário): as propostas de um lote, uma embaixo da outra (OfferRead). Cada uma é um ingresso
+## com o adversário, a noite e a bolsa, a chance pelas apostas e para onde o ranking anda. Aceitar uma recusa as
+## outras; tocar no ingresso abre a proposta inteira, com a negociação.
 
 
 func setup(p: Dictionary) -> void:
@@ -24,68 +21,58 @@ func refresh() -> void:
 	if f == null:
 		c.add_child(UIKit.state_block("empty", "Propostas sem atleta disponível"))
 		return
-	screen_subtitle = f.display_name()
-	UIManager.refresh_chrome()
-	var head := UIKit.card("CardHighlight", UITokens.S1)
-	head.add_child(FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": f.id}), "%s · %s" % [Matchmaker.division_short(f.division), f.record_text()]))
-	head.add_child(UIKit.label("Aceitar um caminho recusa os outros. Responder até %s." % w.weeks_from_now(int(lot[0]["expires"])), "Small", true))
-	c.add_child(UIKit.card_panel(head))
+	c.add_theme_constant_override(&"separation", 34)
+	c.add_child(UIKit.label(I18n.t("Escolher um caminho recusa os outros. Responder até %s.") % I18n.t(w.weeks_from_now(int(lot[0]["expires"]))), "Small", true))
 	for o: Dictionary in lot:
-		c.add_child(_path_card(w, o))
-	columnize(c, 1, 3, 1)
-	var foot := footer()
-	var row := UIKit.hbox(UITokens.S1)
-	var no := UIKit.button("Recusar todas", "GhostButton", func():
+		c.add_child(_path(w, o))
+	columnize(c, 1, 3)
+	var list: Array = [[I18n.t("Recusar todas"), "GhostButton", func():
 		# 4.30: recusar não tem volta, então pede um segundo toque, como na proposta e na caixa.
 		UIManager.confirm("Recusar todas as propostas?", f.display_name(), "Recusar todas", func():
 			for o: Dictionary in lot:
 				w.offers.erase(o)
 			GameManager.save_now()
 			UIManager.toast("Propostas recusadas.")
-			UIManager.back(), true))
-	no.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(no)
+			UIManager.back(), true)]]
 	if f.is_pro():
-		var ask := UIKit.button("Pedir outro adversário", "GhostButton", func(): UIManager.push("rankings", {"challenger": f.id, "div": f.division}))
-		ask.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(ask)
-	foot.add_child(row)
+		list.append([I18n.t("Pedir outro"), "GhostButton", func(): UIManager.push("rankings", {"challenger": f.id, "div": f.division})])
+	DuelSheet.answers(footer(), list)
 
 
-func _path_card(w: GameWorld, o: Dictionary) -> PanelContainer:
-	var path := String(o.get("path", ""))
-	var opp := w.fighter(int(o["opp"]))
-	var ev := w.event(int(o["event"]))
-	var card := UIKit.card("Card", UITokens.S1)
-	card.add_child(UIKit.eyebrow(OfferRead.path_name(path), OfferRead.path_color(path)))
+func _path(w: GameWorld, o: Dictionary) -> Control:
+	var v := UIKit.vbox(6)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var head := UIKit.hbox(UITokens.S2)
+	var name_l := PosterLabel.make(I18n.t(OfferRead.path_name(String(o.get("path", "")))), 44, UIColors.TEXT, 100.0)
+	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(name_l)
+	v.add_child(head)
 	var why := Matchmaker.offer_reason(w, o)
-	var hint := UIKit.label(OfferRead.selection_reason(w, o), "Small", true)
-	hint.add_theme_color_override(&"font_color", UIColors.MUTED)
-	card.add_child(hint)
-	if why != "" or opp == null:
-		return UIKit.card_panel(card)
-	var where := "%s, %s" % [ev.name, GameWorld.fight_date_text(ev.week)] if ev != null else ""
-	card.add_child(FightKit.fighter_row(w, opp, func(): UIManager.push("offer", {"id": int(o["id"])}), where))
+	var paper := FightTicket.of_offer(w, o)
+	if paper == null or why != "":
+		v.add_child(DuelSheet.warn(why if why != "" else I18n.t("Proposta indisponível"), UIColors.MUTED))
+		return v
+	v.add_child(paper.open(UIManager.push.bind("offer", {"id": int(o["id"])})))
+	var f := w.fighter(int(o["fighter"]))
+	var opp := w.fighter(int(o["opp"]))
+	var list: Array = [[I18n.t("Chance nas apostas"), Fmt.percent(OfferRead.chance(f, opp))]]
 	for r: Array in OfferRead.rows(w, o):
-		card.add_child(UIKit.kv(String(r[0]), String(r[1]), r[2]))
-	var row := UIKit.hbox(UITokens.S1)
-	OfferPreview.append_to(card, w, o)
-	var neg := UIKit.button("Negociar", "GhostButton", func(): UIManager.push("offer", {"id": int(o["id"])}))
-	neg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(neg)
-	var yes := UIKit.button("Aceitar", "InkButton", func():
-		var f := w.fighter(int(o["fighter"]))
-		var err := Matchmaker.accept_offer(w, o)
-		if err != "":
-			UIManager.toast(err, UIColors.RED)
-			GameManager.save_now()
-			refresh()
-			return
-		Sfx.play("sign", -4.0)
-		UIManager.toast("Luta fechada: %s vs %s." % [f.short_name(), opp.short_name()], UIColors.GREEN)
-		GameManager.save_now()
-		UIManager.back())
-	yes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(yes)
-	card.add_child(row)
-	return UIKit.card_panel(card)
+		if String(r[0]) in ["Se vencer", "Se perder", "Tempo de camp", "Plano de carreira"]:
+			list.append([I18n.t("Preparação") if String(r[0]) == "Tempo de camp" else I18n.t(String(r[0])), I18n.t(String(r[1]).get_slice(" de ", 0) if String(r[0]) == "Tempo de camp" else String(r[1])), r[2]])
+	v.add_child(DuelSheet.facts(list))
+	v.add_child(HubKit.tapes([
+		[I18n.t("Negociar"), "GhostButton", UIManager.push.bind("offer", {"id": int(o["id"])})],
+		[I18n.t("Aceitar"), "InkButton", _accept.bind(w, o, f, opp)]]))
+	return v
+
+
+func _accept(w: GameWorld, o: Dictionary, f: Fighter, opp: Fighter) -> void:
+	var err := Matchmaker.accept_offer(w, o)
+	GameManager.save_now()
+	if err != "":
+		UIManager.toast(err, UIColors.RED)
+		refresh()
+		return
+	Sfx.play("sign", -4.0)
+	UIManager.toast("Luta fechada: %s vs %s." % [f.short_name(), opp.short_name()], UIColors.GREEN)
+	UIManager.back()

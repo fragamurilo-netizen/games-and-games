@@ -348,8 +348,9 @@ func _panels(th: Theme) -> void:
 	nav.border_color = UIColors.LINE
 	nav.border_width_top = 2
 	_panel_var(th, "BottomBar", nav)
-	_panel_var(th, "Sheet", sb(UIColors.SURFACE, 0, clear, 0, 24, 22))
-	_panel_var(th, "Dialog", sb(UIColors.SURFACE, 0, UIColors.LINE, 2, 24, 22))
+	# O que abre por cima da tela é papel rasgado: a folha no alto, o diálogo nas duas pontas.
+	_panel_var(th, "Sheet", TornBox.make(UIColors.SURFACE, 24, 30, 22))
+	_panel_var(th, "Dialog", TornBox.make(UIColors.SURFACE, 26, 32, 32, true))
 	_panel_var(th, "Popover", sb(lv(UIColors.SURFACE, UIColors.SURFACE_2), 0, UIColors.LINE, 2, 18, 14))
 	# Aviso: faixa grafite com régua vermelha à esquerda nos dois modos (aparece por cima de tudo,
 	# até da barra de cima, que é preta: o grafite um tom acima separa o aviso dela).

@@ -23,6 +23,8 @@ var title := ""
 var torn := Vector4(0, 7, 0, 9)
 ## Quanto do cartaz fica para os nomes (1 = o arranjo normal).
 var small := false
+## Quem venceu (0 ou 1), depois da luta: o nome do outro perde tinta.
+var won := -1
 
 var _sheet: Control
 var _back: Control
@@ -32,14 +34,13 @@ var _faces: Array[Portrait] = []
 var _fold := 0.0
 var _unit := 1.0
 var _inks := {}
+## Onde cada nome foi escrito, para a fita de quem está escolhido.
+var _names: Array[Rect2] = []
+var _name_px := 0
 
 
 static func of_bout(w: GameWorld, bout: Bout, ev: FightEvent, compact := false) -> FightPoster:
 	var p := FightPoster.new()
-	p.small = compact
-	if compact:
-		p.torn = Vector4(0, 3, 0, 4)
-	p.world = w
 	if bout != null:
 		p.a = w.fighter(bout.a)
 		p.b = w.fighter(bout.b)
@@ -48,17 +49,41 @@ static func of_bout(w: GameWorld, bout: Bout, ev: FightEvent, compact := false) 
 			var other := p.a
 			p.a = p.b
 			p.b = other
-		var belt := I18n.t("Cinturão") if bout.title else (I18n.t("Cinturão interino") if bout.interim else "")
-		p.foot = " · ".join([belt, Matchmaker.division_short(bout.division)].filter(func(x: String) -> bool: return x != ""))
+		p.foot = _foot(bout.title, bout.interim, bout.division)
+		if bout.status == "feita" and p.a != null and p.b != null:
+			p.won = [p.a.id, p.b.id].find(int(bout.result.get("winner_id", -1)))
+			p.foot = " · ".join([I18n.t("Cinturão") if bout.title else "", RosterKit._middle_text(w, bout, p.a, p.b)].filter(func(x: String) -> bool: return x != ""))
+	return p._print(w, ev, compact)
+
+
+## O cartaz de uma luta que ainda é proposta.
+static func of_offer(w: GameWorld, offer: Dictionary, compact := false) -> FightPoster:
+	var p := FightPoster.new()
+	p.a = w.fighter(int(offer.fighter))
+	p.b = w.fighter(int(offer.opp))
+	p.foot = _foot(bool(offer.get("title", false)), bool(offer.get("interim", false)), p.a.division if p.a != null else "")
+	return p._print(w, w.event(int(offer.event)), compact)
+
+
+static func _foot(belt: bool, interim: bool, division: String) -> String:
+	var prize := I18n.t("Cinturão") if belt else (I18n.t("Cinturão interino") if interim else "")
+	return " · ".join([prize, Matchmaker.division_short(division)].filter(func(x: String) -> bool: return x != ""))
+
+
+func _print(w: GameWorld, ev: FightEvent, compact: bool) -> FightPoster:
+	world = w
+	small = compact
+	if compact:
+		torn = Vector4(0, 3, 0, 4)
 	if ev != null:
-		p.look = OrgLook.of_event(w, ev)
-		p.date = GameWorld.fight_date_text(ev.week, false)
-		p.place = ev.city
-		p.title = RealOrgs.title_of(w, ev, false).get_slice(" · ", 0)
+		look = OrgLook.of_event(w, ev)
+		date = GameWorld.fight_date_text(ev.week, false)
+		place = ev.city
+		title = RealOrgs.title_of(w, ev, false).get_slice(" · ", 0)
 		if compact:
-			p.title = _short(p.title, p.look)
-	p._make()
-	return p
+			title = _short(title, look)
+	_make()
+	return self
 
 
 ## O cartaz inteiro vira botão. `named` é o que o leitor de tela diz.
@@ -73,6 +98,23 @@ func open(go: Callable, named := "") -> FightPoster:
 		Sfx.click()
 		go.call())
 	add_child(tap)
+	return self
+
+
+## Cada metade do cartaz abre a ficha do atleta daquele lado.
+func meet() -> FightPoster:
+	for i in 2:
+		if (a if i == 0 else b) != null:
+			add_child(Half.new().of(self, i))
+	return self
+
+
+## O pé cortado reto: o papel continua no card impresso embaixo (CardBill).
+func cut_low() -> FightPoster:
+	torn.w = 0.0
+	for one: Control in [self, _sheet]:
+		(one.material as ShaderMaterial).set_shader_parameter(&"torn", torn)
+	_place()
 	return self
 
 
@@ -252,17 +294,23 @@ func _draw_type() -> void:
 	var one := a.short_name() if a != null else title
 	var two := b.short_name() if b != null else I18n.t("Card aberto")
 	var y := _fold + 10.0 * u
+	var first := Color(INK, 0.38) if won == 1 else INK
+	var other := Color(INK, 0.38) if won == 0 else INK
 	if _wide():
 		var each := room * 0.455
 		var h := 92.0 * u
-		_line(Rect2(pad, y, each, h), one, 118.0, INK, 112.0)
-		_line(Rect2(size.x - pad - each, y, each, h), two, 118.0, INK, 112.0, HORIZONTAL_ALIGNMENT_RIGHT)
+		_names = [Rect2(pad, y, each, h), Rect2(size.x - pad - each, y, each, h)]
+		_name_px = roundi(118.0 * u)
+		_line(Rect2(pad, y, each, h), one, 118.0, first, 112.0)
+		_line(Rect2(size.x - pad - each, y, each, h), two, 118.0, other, 112.0, HORIZONTAL_ALIGNMENT_RIGHT)
 		_line(Rect2(size.x * 0.5 - room * 0.04, y, room * 0.08, h), "VS", 40.0, second, 90.0, HORIZONTAL_ALIGNMENT_CENTER)
 		y += h
 	else:
 		var h := 82.0 * u
-		_line(Rect2(pad, y, room, h), one, 106.0, INK, 118.0)
-		_line(Rect2(pad, y + h, room, h), two, 106.0, INK, 118.0, HORIZONTAL_ALIGNMENT_RIGHT)
+		_names = [Rect2(pad, y, room, h), Rect2(pad, y + h, room, h)]
+		_name_px = roundi(106.0 * u)
+		_line(Rect2(pad, y, room, h), one, 106.0, first, 118.0)
+		_line(Rect2(pad, y + h, room, h), two, 106.0, other, 118.0, HORIZONTAL_ALIGNMENT_RIGHT)
 		y += h * 2.0
 	# O pé: cartel de cada um na ponta e a categoria no meio, na segunda tinta.
 	var line := Rect2(pad, y + 4.0 * u, room, 30.0 * u)
@@ -275,6 +323,35 @@ func _draw_type() -> void:
 	if b != null:
 		_line(Rect2(Vector2(line.end.x - end.x, line.position.y), end), b.record_text(), 27.0, INK, 74.0, HORIZONTAL_ALIGNMENT_RIGHT)
 	_line(Rect2(line.position.x + end.x, line.position.y, room - end.x * 2.0, line.size.y), foot, 27.0, second, 74.0, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+## Um atleta do cartaz: a fita cobre o nome dele quando é a vez de apertar.
+class Half extends TapedButton:
+	var _poster: FightPoster
+	var _at := 0
+
+	func of(poster: FightPoster, side: int) -> Half:
+		_poster = poster
+		_at = side
+		var f := poster.a if side == 0 else poster.b
+		name = "Tap%d" % side
+		accessibility_name = f.display_name()
+		anchor_left = 0.5 * side
+		anchor_right = 0.5 * (side + 1)
+		anchor_bottom = 1.0
+		pressed.connect(func():
+			Sfx.click()
+			UIManager.push("fighter", {"id": f.id}))
+		return self
+
+	func _draw() -> void:
+		if _stuck() <= 0.0 or _poster._names.size() < 2:
+			return
+		var box: Rect2 = _poster._names[_at]
+		box.position -= position
+		TapeBox.paint(get_canvas_item(), box.grow_individual(10, -2, 10, -2), UIColors.L_RED, 9.0, 0.0, 0.0, true, Vector2.ZERO, _grow)
+		var f := _poster.a if _at == 0 else _poster.b
+		PosterLabel.print_line(self, box, f.short_name().to_upper(), _poster._name_px, Color.WHITE, 118.0, HORIZONTAL_ALIGNMENT_LEFT if _at == 0 else HORIZONTAL_ALIGNMENT_RIGHT)
 
 
 func _line(box: Rect2, words: String, height: float, tint: Color, widest: float, side := HORIZONTAL_ALIGNMENT_LEFT) -> void:

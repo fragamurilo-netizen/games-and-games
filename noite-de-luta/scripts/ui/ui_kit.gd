@@ -522,23 +522,38 @@ static func clear(node: Node) -> void:
 
 ## Linha "rótulo ........ valor".
 static func kv(key: String, value: String, value_color: Color = UIColors.TEXT) -> HBoxContainer:
-	var h := hbox(8)
+	var h := hbox(10)
 	h.custom_minimum_size.y = 44
 	var k := label(key, "Muted")
-	k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(k)
 	# Número curto vai na letra de placar (3.36); frase continua na letra de leitura.
-	var v := label(value, "Value" if value.length() <= 16 else "")
+	var v := label(value, "Value" if value.length() <= 26 else "")
 	v.add_theme_color_override(&"font_color", UIColors.ink(value_color))
-	if value.length() > 22:
+	if value.length() > 26:
 		# Valor longo quebra em linhas à direita em vez de alargar a tela.
-		k.size_flags_horizontal = Control.SIZE_FILL
 		k.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		v.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	else:
+		h.add_child(leader())
 	h.add_child(v)
 	return h
+
+
+## Os pontinhos de programa impresso que levam o olho do nome ao valor.
+static func leader() -> Control:
+	var c := Control.new()
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var tint := Color(UIColors.DIM, 0.5)
+	c.draw.connect(func():
+		var y := roundf(c.size.y * 0.5) + 6.0
+		var x := c.size.x - 2.0
+		while x >= 0.0:
+			c.draw_rect(Rect2(roundf(x), y, 2.0, 2.0), tint)
+			x -= 9.0)
+	return c
 
 
 static func margin(child: Control, l: int, t: int, r: int, b: int) -> MarginContainer:

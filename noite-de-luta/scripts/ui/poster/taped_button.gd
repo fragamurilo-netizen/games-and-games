@@ -31,7 +31,7 @@ func _init() -> void:
 
 
 func _taped() -> bool:
-	return chosen or has_focus() or button_pressed or is_pressed()
+	return chosen or has_focus(true) or button_pressed or is_pressed()
 
 
 func _stick() -> void:

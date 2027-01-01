@@ -41,10 +41,18 @@ static func arrange(c: VBoxContainer, parts: Array) -> void:
 
 
 static func poster(w: GameWorld, b: Bout, ev: FightEvent, go: Callable) -> Control:
-	var p := FightPoster.of_bout(w, b, ev).open(go)
+	return sized(FightPoster.of_bout(w, b, ev).open(go))
+
+
+## A altura do cartaz de abertura: quase meia tela, sem empurrar o que se resolve para fora dela. Deitado e
+## sozinho na coluna (`alone`), ele cresce.
+static func sized(p: FightPoster, alone := false) -> FightPoster:
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var tall := UILayout.viewport.y
-	p.custom_minimum_size.y = clampf(tall * 0.47, 290.0, 520.0) if wide() else clampf(tall * 0.445, 480.0, 590.0)
+	if wide():
+		p.custom_minimum_size.y = clampf(tall * (0.60 if alone else 0.47), 290.0, 640.0 if alone else 520.0)
+	else:
+		p.custom_minimum_size.y = clampf(tall * 0.445, 480.0, 590.0)
 	return p
 
 
@@ -134,16 +142,7 @@ static func _ticket(w: GameWorld, m: Dictionary, refresh: Callable) -> Control:
 	var paper := FightTicket.of_offer(w, offer)
 	if paper == null:
 		return null
-	var tap := Button.new()
-	tap.name = "Tap"
-	tap.theme_type_variation = "RowOverlay"
-	tap.accessibility_name = I18n.t(String(m["t"]))
-	tap.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	tap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	tap.pressed.connect(func():
-		Sfx.click()
-		InboxKit.run(w, m, refresh))
-	paper.add_child(tap)
+	paper.open(InboxKit.run.bind(w, m, refresh))
 	var v := UIKit.vbox(6)
 	v.add_child(paper)
 	var answers := []

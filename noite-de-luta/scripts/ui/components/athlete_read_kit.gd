@@ -78,7 +78,7 @@ static func matchup(w: GameWorld, b: Bout) -> Control:
 	for it: Array in [[a, z], [z, a]]:
 		var col := UIKit.vbox(UITokens.S2)
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		col.add_child(UIKit.label(I18n.t("A favor de %s") % (it[0] as Fighter).short_name(), "Caps", true))
+		col.add_child(UIKit.label(I18n.t("A favor de %s") % (it[0] as Fighter).short_name(), "H3", true))
 		var list: Array = AthleteRead.versus(w, it[0], it[1], b).pros
 		if list.is_empty():
 			col.add_child(UIKit.label("Nada claro", "Meta", true))

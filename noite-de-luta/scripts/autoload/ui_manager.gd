@@ -767,17 +767,7 @@ func show_modal(content: Control, as_sheet: bool = false, dismissable: bool = tr
 	if as_sheet:
 		var inner := MarginContainer.new()
 		inner.add_theme_constant_override(&"margin_bottom", int(safe.size.y))
-		var col := VBoxContainer.new()
-		col.add_theme_constant_override(&"separation", 14)
-		# Alça da folha: o traço no topo que diz "isto desliza e fecha".
-		var grab := ColorRect.new()
-		grab.color = Color(UIColors.TEXT, 0.22)
-		grab.custom_minimum_size = Vector2(64, 6)
-		grab.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		grab.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		col.add_child(grab)
-		col.add_child(body)
-		inner.add_child(col)
+		inner.add_child(body)
 		panel.add_child(inner)
 	else:
 		panel.add_child(body)
@@ -918,7 +908,7 @@ func _focus_modal(layer: Control, content: Control) -> void:
 		return
 	for button: BaseButton in content.find_children("*","BaseButton",true,false):
 		if button.is_visible_in_tree() and not button.disabled and button.get_focus_mode_with_override() == Control.FOCUS_ALL:
-			button.grab_focus()
+			button.grab_focus(not by_keys)
 			return
 	# Texto informativo sem botões também isola o teclado da tela ao fundo.
 	layer.focus_mode = Control.FOCUS_ALL
@@ -1026,7 +1016,16 @@ var _toast_at := 0
 
 
 ## Tocar em qualquer lugar tira o aviso da frente na hora, sem gastar o toque.
+## Quem joga está com o teclado ou o controle na mão? Só então a escolha aparece marcada ao abrir uma folha: no
+## toque e no mouse, a fita é de quem foi apertado.
+var by_keys := false
+
+
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey or event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+		by_keys = true
+	elif event is InputEventMouseButton or event is InputEventScreenTouch:
+		by_keys = false
 	var press: bool = (event is InputEventMouseButton or event is InputEventScreenTouch) and event.pressed
 	if press and is_instance_valid(_toast_live) and Time.get_ticks_msec() - _toast_at > 120:
 		var p := _toast_live

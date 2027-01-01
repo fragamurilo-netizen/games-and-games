@@ -24,6 +24,7 @@ var _scroll_node: ScrollContainer
 var _margin_node: MarginContainer
 var _content_node: VBoxContainer
 var _footer_node: PanelContainer
+var _footer_room: MarginContainer
 var _footer_box: VBoxContainer
 
 ## Largura máxima do conteúdo em telas largas (o resto vira margem, centralizando).
@@ -72,11 +73,16 @@ func _init() -> void:
 	f.visible = false
 	f.theme_type_variation = "BottomBar"
 	body.add_child(f)
+	var fr := MarginContainer.new()
+	fr.name = "FooterRoom"
+	f.add_child(fr)
 	var fb := VBoxContainer.new()
 	fb.name = "FooterBox"
 	fb.add_theme_constant_override(&"separation", UITokens.S2)
-	f.add_child(fb)
+	fb.child_order_changed.connect(_fit_footer.call_deferred)
+	fr.add_child(fb)
 	_footer_node = f
+	_footer_room = fr
 	_footer_box = fb
 	sc.get_v_scroll_bar().value_changed.connect(func(_v: float): _sync_pinned())
 
@@ -100,15 +106,25 @@ func _fit_content_width() -> void:
 	if m.get_theme_constant(&"margin_left") != side:
 		m.add_theme_constant_override(&"margin_left", side)
 		m.add_theme_constant_override(&"margin_right", side)
-	var f: Control = _footer_box
-	if f != null:
-		var fs := maxi(0, int((size.x - max_w) * 0.5))
-		f.custom_minimum_size.x = 0
-		if fs > 0:
-			f.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-			f.custom_minimum_size.x = minf(max_w, size.x)
-		else:
-			f.size_flags_horizontal = Control.SIZE_FILL
+	_fit_footer()
+
+
+## Em pé, o rodapé ocupa a largura do conteúdo. Deitado e no computador, as ações têm o tamanho delas e param no
+## canto direito, como nos menus de console.
+func _fit_footer() -> void:
+	if _footer_box == null or not fit_content:
+		return
+	var side := maxi(0, _margin_node.get_theme_constant(&"margin_left") - UITokens.GUTTER)
+	_footer_room.add_theme_constant_override(&"margin_left", side)
+	_footer_room.add_theme_constant_override(&"margin_right", side)
+	var wide := size.x >= 1000.0 and size.x > size.y * 1.15
+	_footer_box.size_flags_horizontal = Control.SIZE_SHRINK_END if wide else Control.SIZE_FILL
+	_footer_box.custom_minimum_size.x = 0.0
+	if wide:
+		var n := 0
+		for row: Node in _footer_box.get_children():
+			n = maxi(n, 1 if row is BaseButton else row.get_children().filter(func(x: Node) -> bool: return x is BaseButton).size())
+		_footer_box.custom_minimum_size.x = minf(size.x - 2.0 * (side + UITokens.GUTTER), 210.0 + 250.0 * maxi(1, n))
 
 
 ## Largura útil do conteúdo (para decidir quantas colunas cabem).

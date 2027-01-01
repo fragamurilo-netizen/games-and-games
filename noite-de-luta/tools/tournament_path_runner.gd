@@ -124,7 +124,7 @@ func _advance_to(w: GameWorld, target: int) -> void:
 
 
 func _run_live(b: Bout) -> bool:
-	if not await _tap("Preparar a luta") or not await _tap("Entrar no octógono"):
+	if not await _tap("Preparar a luta") or not await _tap("Assistir"):
 		return false
 	var fight := UIManager.current()
 	if not _check(fight.screen_name == "fight" and fight.params.bout == b.id, "A preparação abriu a luta certa"):
