@@ -163,6 +163,7 @@ func _one(what: String, spec: Array, size: Vector2i, grid: Image, row: int) -> i
 			var mid: Vector3 = (view._figs[0].frame_hip + view._figs[1].frame_hip) * 0.5
 			view._cam.fov = 27.0
 			view._cam.look_at_from_position(mid + Vector3(sin(turn) * cos(rise), sin(rise), cos(turn) * cos(rise)) * 17.0, mid + Vector3(0, 0.3, 0))
+			view._vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 			RenderingServer.render_loop_enabled = true
 			await process_frame
 			await process_frame

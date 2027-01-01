@@ -107,7 +107,8 @@ func fit(i: int, waist: float, hips: float, forearm: float, calf: float) -> void
 
 
 ## O quanto do ajuste vale por quadro quando ninguém se mexe.
-const CALM := 0.28
+const CALM := 0.22
+const CALM_BACK := 0.30
 var _was_raw: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 var _stir := 0.0
 
@@ -252,7 +253,8 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 			stir = 100.0
 		_was_raw[i] = raw[i]
 	_stir = maxf(stir, _stir * exp(-dt / 0.12))
-	firm *= lerpf(CALM, 1.0, smoothstep(0.8, 3.5, _stir))
+	# Nas costas a mão de quem se defende anda no braço que aperta: respondendo pouco ela ficava para trás.
+	firm *= lerpf(CALM if grab < 0 else CALM_BACK, 1.0, smoothstep(0.8, 3.5, _stir))
 	var ends: Array[PackedVector3Array] = [a, b]
 	if grab >= 0:
 		# Peito colado nas costas: o braço que ficou no meio não descola um tronco do outro.

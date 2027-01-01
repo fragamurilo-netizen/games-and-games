@@ -36,7 +36,7 @@ const HOME := {
 	"greco": Vector3(0.16, 0.44, 0.40),
 	"sumo": Vector3(0.18, 0.60, 0.58),
 	"sambo": Vector3(0.12, 0.26, 0.12),
-	"judo": Vector3(0.20, 0.24, 0.24),
+	"judo": Vector3(0.42, 0.80, 0.72),
 	"bjj": Vector3(0.18, 0.22, 0.18),
 }
 

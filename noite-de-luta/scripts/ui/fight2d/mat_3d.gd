@@ -158,6 +158,7 @@ var _via_rest := 0.0
 var _leg_n := 0
 ## Da finalização de volta para a posição.
 var _leaving := false
+var _unhook := 0.0
 ## Quanto cada joelho e cada tornozelo está desviado das pernas do outro (dois joelhos e dois tornozelos de cada).
 var _apart := PackedVector3Array()
 var _solid := Solid.new()
@@ -515,6 +516,7 @@ func _grip(brain: FightStage2D, held: String, type: String, p: float, dt: float)
 		_taut = 0.0
 		_tap = -1.0
 		if _key != "":
+			_unhook = UNHOOK if _key == "twister" else 0.0
 			_key = ""
 			_fin = {}
 			_leaving = true
@@ -995,7 +997,7 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 			bodies[i] = (_ease[i] as Stance).mixed(bodies[i], smoothstep(0.0, 1.0, _ease_age / EASE_S))
 	if _leaving and _g == "costas":
 		# Desfeita a trava de pernas, quem está por baixo levanta o quadril e o gancho volta por baixo da coxa dele.
-		(bodies[1 - _top] as Stance).hip.y += UNHOOK * sin(PI * clampf(_u, 0.0, 1.0)) * _build[1 - _top].u
+		(bodies[1 - _top] as Stance).hip.y += _unhook * sin(PI * clampf(_u, 0.0, 1.0)) * _build[1 - _top].u
 	# Barriga e peito grossos ocupam mais espaço: na troca quem está por cima sobe o que falta para o braço e a coxa do
 	# outro passarem, e só assenta depois que eles passaram.
 	_berth = maxf(sin(PI * clampf(_u, 0.0, 1.0)) if _key == "" and type in SHIFTS else 0.0, _berth * exp(-dt / 0.30))

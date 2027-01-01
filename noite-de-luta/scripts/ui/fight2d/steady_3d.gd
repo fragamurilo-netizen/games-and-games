@@ -780,10 +780,12 @@ static func _ground(_f: Dictionary, st: Dictionary, fresh: bool, raw: PackedVect
 	var legs := (rig.thigh_length + rig.shin_length) * u
 	var busy := false
 	var firm := false
+	var landed := false
 	for s in 2:
 		var side := "n" if rig.dir * (1.0 if s == 0 else -1.0) > 0.0 else "f"
 		var kicks := motion != null and motion.strike_side == side and motion.part in ["l", "k"]
 		busy = busy or motion != null and motion.strike_side == side and maxf(motion.windup, maxf(motion.drive, motion.contact)) > 0.05
+		landed = landed or motion != null and motion.strike_side == side and motion.contact > 0.02
 		firm = firm or motion != null and motion.strike_side == side and (motion.contact > 0.05 or motion.travel > 0.45)
 		goals[s] = out[AN + s] + soles[s]
 		var ankle := out[AN + s].y
@@ -794,7 +796,7 @@ static func _ground(_f: Dictionary, st: Dictionary, fresh: bool, raw: PackedVect
 		tight[s] = hip.distance_to((pins[s] as Biomech.Foot).at - soles[s]) > legs * 1.05
 	if began:
 		return pins
-	var spots := Biomech.feet(pins, goals, down, tight, busy, firm, dt, u)
+	var spots := Biomech.feet(pins, goals, down, tight, busy, firm, dt, u, landed)
 	for s in 2:
 		var pin: Biomech.Foot = pins[s]
 		if pin.peel > 0.0:
