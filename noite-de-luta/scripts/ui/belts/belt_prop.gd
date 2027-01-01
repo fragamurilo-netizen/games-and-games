@@ -51,15 +51,29 @@ static func make(parent: Node, p_spec: Dictionary, unit := MM, p_small := false)
 
 ## Começa a ler o desenho fora da linha principal. A cena pede o cinturão minutos depois e ele já está pronto.
 func prepare() -> void:
+	if spec.is_empty():
+		return
 	_style = BeltDesigns.of(spec.get("look", {}), String(spec.get("kind", "")))
+	set_process(true)
 	if _style.id.is_empty() or belt != null or _task >= 0 or BeltForge.ready(_style.id, small):
 		return
 	_task = WorkerThreadPool.add_task(func() -> void: _raw = BeltForge.read(_style.id, small), false, "cinturão")
 
 
+## Monta assim que a leitura acaba: quando a cena pedir, o cinturão já está gravado.
+func _process(_dt: float) -> void:
+	if belt == null and not spec.is_empty():
+		if _task >= 0 and not WorkerThreadPool.is_task_completed(_task):
+			return
+		_build()
+	set_process(false)
+
+
 func _build() -> bool:
 	if belt != null:
 		return true
+	if spec.is_empty():
+		return false
 	if _task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
@@ -69,6 +83,7 @@ func _build() -> bool:
 	if belt == null:
 		return false
 	belt.environment("arena")
+	belt.mat.set_shader_parameter("calma", 1.0)
 	belt.dress(BeltStudio.vacant(_style) if spec.get("vacant", false) else _style)
 	belt.layers = 2
 	add_child(belt)
@@ -80,7 +95,7 @@ func _build() -> bool:
 func engrave(info: Dictionary) -> void:
 	spec.info = info
 	if belt != null:
-		belt.engrave(spec.look, BeltDesigns.inscription(info, _style), 768 if small else 1024)
+		belt.engrave(spec.look, BeltDesigns.inscription(info, _style), 768 if small else (2048 if PcAssets.on() else 1024))
 
 
 ## Luz da cena sobre o metal (1 = ginásio aceso).
@@ -559,7 +574,9 @@ func _measure(body: Human3D) -> void:
 		_girth_r[i] = maxf(r, radius[i] - 2.0 * mm)
 		var out := Vector2.from_angle(TAU * i / RAYS)
 		for over: bool in [false, true]:
-			var at := mid + out * (_girth_r[i] + (16.0 if over else 9.0) * mm)
+			# A placa pesa e fica um dedo à frente da barriga.
+			var front := 6.0 * smoothstep(.45, .9, cos(TAU * i / RAYS))
+			var at := mid + out * (_girth_r[i] + (16.0 + front if over else 9.0) * mm)
 			(_girth_tee if over else _girth).append(Vector3(at.x, level, at.y))
 	_round = 0.0
 	for i in RAYS:
@@ -581,16 +598,21 @@ func _tie(body: Human3D, k: float) -> void:
 		var moved := PackedVector3Array()
 		moved.resize(at.size())
 		var level := LEVEL * body.rig.height_k
+		var tall := float(belt.meta.campos.placa[1]) * .5 + 6.0
 		for i in at.size():
 			if rows[i * 4] > .5:
 				continue
 			var far := (at[i].y - level) / mm
-			var w := 1.0 - smoothstep(62.0, 190.0, far) if far > 0.0 else 1.0 - smoothstep(62.0, 120.0, -far)
+			var flat := Vector2(at[i].x, at[i].z) - _girth_mid
+			# Na frente o pano fica preso até o pé da placa, que é bem mais alta que o couro.
+			var hold := lerpf(62.0, maxf(62.0, tall), 1.0 - smoothstep(.55, .95, absf(flat.angle()) * flat.length() / (wide() * mm)))
+			var w := 1.0 - smoothstep(hold, maxf(190.0, hold + 70.0), far) if far > 0.0 else 1.0 - smoothstep(hold, hold + 58.0, -far)
 			if w <= 0.0:
 				continue
-			var flat := Vector2(at[i].x, at[i].z) - _girth_mid
 			var turn := fposmod(flat.angle() / TAU, 1.0) * RAYS
-			var r := lerpf(_girth_r[int(turn) % RAYS], _girth_r[(int(turn) + 1) % RAYS], fposmod(turn, 1.0)) + 10.0 * mm
+			var r := lerpf(_girth_r[int(turn) % RAYS], _girth_r[(int(turn) + 1) % RAYS], fposmod(turn, 1.0))
+			# Abaixo do couro o pano ainda passa por cima do cós do calção; ali ele se esconde na espessura do couro da placa.
+			r += lerpf(10.0, 22.0, smoothstep(40.0, 95.0, -far)) * mm
 			# O shader ainda afasta o pano da pele na direção da normal: descontar aqui.
 			var ease_ := (.035 + .27 * .85 + .025) * body.unit
 			# Pregas do pano apertado, que somem embaixo do couro.

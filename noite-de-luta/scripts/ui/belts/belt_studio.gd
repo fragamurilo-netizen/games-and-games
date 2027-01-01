@@ -25,6 +25,8 @@ var _task := -1
 var _raw := {}
 var _vp: SubViewport
 var _step := 0
+var _waited := 0
+var _belt: Belt3D
 
 
 ## Sem placa de vídeo (testes, servidor) não há foto: quem pede fica com o desenho simples.
@@ -105,7 +107,10 @@ func _process(_dt: float) -> void:
 		_raw = {}
 		_build()
 		return
-	_step += 1
+	# Dois quadros com a marca já gravada; sem ela (falha da placa de vídeo), o que houver.
+	_waited += 1
+	if _belt.ink.texture != null or _waited > 40:
+		_step += 1
 	if _step >= 3:
 		_develop()
 
@@ -113,6 +118,7 @@ func _process(_dt: float) -> void:
 func _start(job: Dictionary) -> void:
 	_job = job
 	_step = 0
+	_waited = 0
 	var style := BeltDesigns.of(job.look, String(job.want.get("kind", "")))
 	job.style = style
 	# Uma foto pequena não precisa do atlas inteiro.
@@ -138,6 +144,7 @@ func _build() -> void:
 	var want: Dictionary = _job.want
 	var shot := String(want.get("shot", "frente"))
 	var w := _size(int(want.get("px", 640)))
+	_belt = b
 	_vp = SubViewport.new()
 	_vp.size = Vector2i(w, roundi(w * float(ASPECT[shot])))
 	_vp.own_world_3d = true
@@ -215,6 +222,7 @@ func _done(tex: Texture2D) -> void:
 	if _vp != null:
 		_vp.queue_free()
 		_vp = null
+		_belt = null
 	_job = {}
 	developed.emit(key)
 

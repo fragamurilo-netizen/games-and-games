@@ -1,16 +1,29 @@
 class_name BeltEngrave
-extends SubViewport
+extends Node
 ## O que muda de um cinturão para outro do mesmo desenho: a marca da casa, o nome do campeão, a
-## categoria e as bandeiras. Desenha tudo uma vez, no lugar certo do atlas, e o shader levanta a marca
-## do metal pela transparência. Cada item vem de `marcas`, no cabeçalho do desenho (medidas em mm).
-## A metade de cima da imagem guarda o relevo; a de baixo, no mesmo lugar, a cor das bandeiras.
+## categoria e as bandeiras. Cada item vem de `marcas`, no cabeçalho do desenho (medidas em mm), e cai no lugar certo
+## do atlas. A metade de cima da imagem guarda o relevo; a de baixo, no mesmo lugar, a cor das bandeiras.
+##
+## São dois passos numa vez só: o desenho chapado (branco levanta do metal, preto é letra funda) e, a partir dele, a
+## inclinação e a sombra que o metal precisa (`belt_engrave.gdshader`). O resultado ganha versões menores, para a marca
+## não chuviscar de longe, e as duas telas de trabalho são devolvidas.
+
+signal inked(tex: Texture2D)
 
 var meta := {}
 var look := {}
 ## name, division, nation, countries (lista para as bandeiras em volta da placa).
 var info := {}
-var _ink: Ink
+var size := Vector2i.ZERO
+var texture: Texture2D
+var _flat: SubViewport
+var _relief: SubViewport
 var _at := Transform2D.IDENTITY
+## 0 parado, 1 espera o desenho, 2 espera o relevo, 3 espera as versões menores.
+var _step := 0
+var _drawn := false
+var _task := -1
+var _img: Image
 
 
 class Ink:
@@ -32,23 +45,118 @@ static func make(p_meta: Dictionary, p_look: Dictionary, p_info: Dictionary, wid
 	e.look = p_look
 	e.info = p_info
 	e.size = Vector2i(width, width * 4 / 3)
-	e.transparent_bg = true
-	e.disable_3d = true
-	e.gui_disable_input = true
-	e.render_target_update_mode = SubViewport.UPDATE_ONCE
-	e._ink = Ink.new()
-	e._ink.owner_vp = e
-	e._ink.size = e.size
-	e._ink.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	e.add_child(e._ink)
+	e.process_mode = Node.PROCESS_MODE_ALWAYS
 	return e
+
+
+func _ready() -> void:
+	_start()
 
 
 func refresh(p_look: Dictionary, p_info: Dictionary) -> void:
 	look = p_look
 	info = p_info
-	_ink.queue_redraw()
-	render_target_update_mode = SubViewport.UPDATE_ONCE
+	if is_inside_tree():
+		_start()
+
+
+func _start() -> void:
+	_clear()
+	_flat = _screen()
+	var ink := Ink.new()
+	ink.owner_vp = self
+	ink.size = size
+	ink.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_flat.add_child(ink)
+	_wait(1)
+
+
+func _screen() -> SubViewport:
+	var v := SubViewport.new()
+	v.size = size
+	v.transparent_bg = true
+	v.disable_3d = true
+	v.gui_disable_input = true
+	v.render_target_update_mode = SubViewport.UPDATE_ONCE
+	add_child(v)
+	return v
+
+
+func _wait(step: int) -> void:
+	_step = step
+	_drawn = false
+	if not RenderingServer.frame_post_draw.is_connected(_on_drawn):
+		RenderingServer.frame_post_draw.connect(_on_drawn, CONNECT_ONE_SHOT)
+	set_process(true)
+
+
+func _on_drawn() -> void:
+	_drawn = true
+
+
+func _process(_dt: float) -> void:
+	match _step:
+		0:
+			set_process(false)
+		1:
+			if not _drawn:
+				return
+			_relief = _screen()
+			var pane := ColorRect.new()
+			pane.size = size
+			var m := ShaderMaterial.new()
+			m.shader = preload("res://scripts/ui/belts/belt_engrave.gdshader")
+			m.set_shader_parameter("tinta", _flat.get_texture())
+			m.set_shader_parameter("mm", _scale())
+			pane.material = m
+			_relief.add_child(pane)
+			_wait(2)
+		2:
+			if not _drawn:
+				return
+			_img = _relief.get_texture().get_image()
+			_clear()
+			if _img == null or _img.is_empty():
+				_img = null
+				return
+			_step = 3
+			_task = WorkerThreadPool.add_task(_img.generate_mipmaps.bind(false), false, "cinturão: marca")
+		3:
+			if not WorkerThreadPool.is_task_completed(_task):
+				return
+			WorkerThreadPool.wait_for_task_completion(_task)
+			_task = -1
+			_step = 0
+			texture = ImageTexture.create_from_image(_img)
+			_img = null
+			inked.emit(texture)
+
+
+## Quanto vale 1 mm no atlas (x, y), a altura da marca e o boleado da borda.
+func _scale() -> Vector4:
+	var m := {}
+	for it: Dictionary in meta.marcas:
+		if it.que == "marca" and it.peca == "placa":
+			m = it
+	var mm: Array = meta.campos.placa
+	var tile: Array = meta.azulejos.placa
+	return Vector4(float(tile[2]) / float(mm[0]), float(tile[3]) / float(mm[1]), float(m.get("z", 2.0)), float(m.get("b", 1.6)))
+
+
+func _clear() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+	for v: SubViewport in [_flat, _relief]:
+		if v != null:
+			v.queue_free()
+	_flat = null
+	_relief = null
+	_step = 0
+
+
+func _exit_tree() -> void:
+	_clear()
 
 
 func paint(ci: CanvasItem, flag: FlagView) -> void:

@@ -96,51 +96,37 @@ void fragment() {
 			vec3 mt = metal(normalize(t * nx + b * ny + n * sqrt(max(.02, 1. - nx * nx - ny * ny))), v, metal_a.rgb, metal_a.w + .1, ao);
 			cor = mix(mt, c, es);
 		} else {
-			vec4 gr = vec4(0.);
 			float alteado = 0.;
-			if (tem_gravura > .5) {
-				vec2 uvg = local * vec2(1., .75);
-				gr = texture(gravura, uvg);
-				if (es * m2 < .25) {
-					// A marca sobe da placa: a inclinação sai da própria silhueta, lida em dois anéis.
-					// Branco é metal em relevo; preto é letra funda, preenchida de esmalte.
-					vec2 mm = gravura_mm.xy * vec2(1., .75);
-					vec2 inc = vec2(0.); float longe = 0.; float halo = 0.;
-					for (int i = 0; i < 8; i++) {
-						vec2 d = ANEL[i];
-						vec2 e = d * vec2(1., -1.) * mm * gravura_mm.w;
-						float a1 = texture(gravura, uvg + e * .5).a;
-						float a2 = texture(gravura, uvg + e).a;
-						inc += d * (a1 * 1.3 + a2);
-						longe += a2;
-						halo += texture(gravura, uvg + e * 2.6).a;
-					}
-					float k = gr.a;
-					float alto = step(.5, gr.r + 1. - step(.02, k));
-					float fundo = k * (1. - gr.r);
-					inc *= -gravura_mm.z / gravura_mm.w * .20;
-					float nz = sqrt(max(.02, 1. - nx * nx - ny * ny));
-					vec2 sl = vec2(nx, ny) / nz;
-					// Embaixo da marca some a trama da placa.
-					sl = mix(sl, sl * .03, k) + inc * mix(.35, 1., k) * (alto > .5 ? 1. : -.3);
-					// O topo da letra olha um fio para cima e pega a luz do teto: é o que a separa do fundo.
-					sl.y += .17 * k * alto;
-					nz = inversesqrt(1. + dot(sl, sl));
-					nx = sl.x * nz; ny = sl.y * nz;
-					ao = mix(ao * mix((1. - .50 * clamp(longe * .125, 0., 1.)) * (1. - .42 * clamp(halo * .125, 0., 1.)), 1., 1. - alto), max(ao, .96), k);
-					es = mix(es * (1. - k), 1., fundo);
-					fo *= 1. - k;
-					// A marca é sempre do metal principal, mesmo em placa do segundo metal.
-					m2 *= 1. - k * alto;
-					alteado = k * alto;
-				}
+			if (tem_gravura > .5 && es * m2 < .25) {
+				// A marca sobe da placa (ver belt_engrave.gdshader): branco era metal em relevo; preto, letra funda com esmalte.
+				vec4 gr = (texture(gravura, local * vec2(1., .75)) * 255. - 128.) / 127.;
+				float k = min(1., abs(gr.a));
+				float alto = step(0., gr.a);
+				float fundo = k * (1. - alto);
+				float nz = sqrt(max(.02, 1. - nx * nx - ny * ny));
+				vec2 sl = vec2(nx, ny) / nz;
+				// Embaixo da marca some a trama da placa.
+				sl = mix(sl, sl * .03, k) + gr.rg * 2. * mix(.35, 1., k) * (alto > .5 ? 1. : -.3);
+				// O topo da letra olha um fio para cima e pega a luz do teto: é o que a separa do fundo.
+				sl.y += .17 * k * alto;
+				nz = inversesqrt(1. + dot(sl, sl));
+				nx = sl.x * nz; ny = sl.y * nz;
+				ao = mix(ao * mix(gr.b * .49803922 + .50196078, 1., 1. - alto), max(ao, .96), k);
+				es = mix(es * (1. - k), 1., fundo);
+				fo *= 1. - k;
+				// A marca é sempre do metal principal, mesmo em placa do segundo metal.
+				m2 *= 1. - k * alto;
+				alteado = k * alto;
 			}
 			vec3 m = normalize(t * nx + b * ny + n * sqrt(max(.02, 1. - nx * nx - ny * ny)));
 			vec3 ri = texture(riscos, local * 5.3).rgb;
 			float risco = ri.r * (1. - fo) * (1. - es);
 			vec3 mi = normalize(m + (t * .25 + b) * risco * .012);
 			vec4 mt = mix(metal_a, metal_b, m2);
-			float asp = mt.w + .30 * fo + (ri.g - .5) * .10 + risco * .06;
+			// Pequeno na tela, o relevo vira aspereza: o metal não chuvisca quando se mexe.
+			vec2 dx = dFdx(local); vec2 dy = dFdy(local);
+			float miudo = calma * clamp(log2(max(dot(dx, dx), dot(dy, dy)) * 2359296.) * .5, 0., 5.);
+			float asp = mt.w + .30 * fo + (ri.g - .5) * .10 + risco * .06 + .035 * miudo;
 			float velho = smoothstep(.18, .78, ao);
 			vec3 f0 = mix(mt.rgb * mix(patina, vec3(1.), .35), mt.rgb, velho);
 			// Jateado come um pouco da luz; a marca polida fica um tom acima do fundo.

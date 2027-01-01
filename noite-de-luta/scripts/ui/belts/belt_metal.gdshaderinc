@@ -3,7 +3,7 @@
 // e na grade, sem mexer na luz de ninguém. As camadas do atlas são as de tools/cinturoes/assar.py:
 // 0 e 1 = inclinação, 2 = sombra de contato, 3 = segundo metal, 4 = esmalte (ou couro), 5 = jateado (ou linha).
 uniform sampler2DArray atlas : filter_linear_mipmap_anisotropic, repeat_disable;
-uniform sampler2D gravura : filter_linear, repeat_disable; // marca da casa, nomes e bandeiras, no lugar do atlas
+uniform sampler2D gravura : filter_linear_mipmap_anisotropic, repeat_disable; // marca da casa, nomes e bandeiras, no lugar do atlas
 uniform sampler2D amb : filter_linear_mipmap, repeat_enable;
 uniform sampler2D couro : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D riscos : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -19,11 +19,9 @@ uniform vec3 pedra = vec3(.95, .97, 1.);
 uniform vec3 pedra_b = vec3(.80, .02, .05);
 uniform float conquistas = 0.;                   // quantas pedras da placa do nome já trocaram de cor
 uniform float tem_gravura = 0.;
-uniform vec4 gravura_mm = vec4(.000293, .000244, 2.4, 2.); // tamanho de 1 mm no atlas (x, y), altura e boleado da marca
+uniform float calma = 0.;                        // 1 = em cena, visto de longe e em movimento
 uniform vec3 luz = vec3(1.);
 uniform mat3 amb_giro = mat3(1.);
-
-const vec2 ANEL[8] = vec2[8](vec2(1., 0.), vec2(.7071, .7071), vec2(0., 1.), vec2(-.7071, .7071), vec2(-1., 0.), vec2(-.7071, -.7071), vec2(0., -1.), vec2(.7071, -.7071));
 
 vec3 reflete(vec3 d, float asp) {
 	d = amb_giro * d;

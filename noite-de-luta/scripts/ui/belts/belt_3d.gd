@@ -74,20 +74,15 @@ static func _linear(c: Color) -> Vector3:
 	return Vector3(l.r, l.g, l.b)
 
 
-## Grava a marca da casa e os nomes. `info`: name, division, nation, countries e wins (pedras trocadas).
+## Grava a marca da casa e os nomes. `info`: name, division, nation, countries e wins (pedras trocadas). A placa fica lisa
+## por alguns quadros, até a gravação sair (`inked`); trocar os nomes não apaga os de antes.
 func engrave(look: Dictionary, info: Dictionary, width := 1536) -> void:
 	if ink == null:
 		ink = BeltEngrave.make(meta, look, info, width)
+		ink.inked.connect(func(tex: Texture2D) -> void:
+			mat.set_shader_parameter("gravura", tex)
+			mat.set_shader_parameter("tem_gravura", 1.0))
 		add_child(ink)
-		mat.set_shader_parameter("gravura", ink.get_texture())
-		mat.set_shader_parameter("tem_gravura", 1.0)
-		var m: Dictionary = {}
-		for it: Dictionary in meta.marcas:
-			if it.que == "marca" and it.peca == "placa":
-				m = it
-		var mm: Array = meta.campos.placa
-		var tile: Array = meta.azulejos.placa
-		mat.set_shader_parameter("gravura_mm", Vector4(float(tile[2]) / float(mm[0]), float(tile[3]) / float(mm[1]), float(m.get("z", 2.0)), float(m.get("b", 1.6))))
 	else:
 		ink.refresh(look, info)
 	mat.set_shader_parameter("conquistas", float(info.get("wins", 0)))
@@ -148,6 +143,41 @@ func showcase(bend := 640.0, unit := 0.001) -> Line:
 				var s := half * (float(j) + (float(k) + 0.5) / 8.0) / float(mid)
 				var r := lerpf(curve, bend, smoothstep(110.0, 210.0, s))
 				a += ds / r
+				x += cos(a) * ds
+				z -= sin(a) * ds
+	return l
+
+
+## Fechado e em pé, como numa vitrine ou na cintura de alguém: a placa na frente e as pontas uma sobre a outra atrás. O
+## giro em torno da origem é o giro do cinturão.
+func standing(unit := 0.001) -> Line:
+	var l := Line.new()
+	var mid := N / 2
+	# Frente na curva da placa, lados apertados e costas abertas: os raios que fecham a volta.
+	var edge := float(meta.campos.placa[0]) * .5 * .94
+	var a0 := edge / curve
+	const A1 := 2.2
+	var gain := sin(a0) / sin(A1)
+	var shut := half - 42.0
+	var side := (shut - edge - (PI - A1) * curve * gain) / ((A1 - a0) + (PI - A1) * (1.0 - gain))
+	var back := curve * gain + side * (1.0 - gain)
+	var deep := curve * (1.0 - cos(a0)) + side * (cos(a0) - cos(A1)) + back * (cos(A1) + 1.0)
+	for sd: float in [-1.0, 1.0]:
+		var x := 0.0
+		var z := deep * .5
+		var a := 0.0
+		for j in mid + 1:
+			var i := mid + int(sd) * j
+			var out := Vector3(sd * sin(a), 0.0, cos(a))
+			var over := (3.0 if sd > 0.0 else -3.0) * smoothstep(shut - 90.0, shut, half * float(j) / float(mid))
+			l.path[i] = (Vector3(sd * x, 0.0, z) + out * over) * unit
+			l.front[i] = out
+			l.up[i] = Vector3.UP
+			if j == mid:
+				break
+			var ds := half / float(mid) / 8.0
+			for k in 8:
+				a += ds / (curve if a < a0 else (side if a < A1 else back))
 				x += cos(a) * ds
 				z -= sin(a) * ds
 	return l
