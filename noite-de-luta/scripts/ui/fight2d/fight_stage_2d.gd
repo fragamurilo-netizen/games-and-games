@@ -9805,7 +9805,10 @@ func _fence_pose(p: Dictionary, pxs: Array, dirs: Array, t: float) -> void:
 	var grab := smoothstep(-0.12, 0.43, q) * (1.0 - smoothstep(2.35, 2.8, q))
 	var knee := sin(PI * smoothstep(0.06, 1.24, q))
 	pxs[_winner] = lerpf(_cele_origin, _cele_side * (OCT_R - 1.38), run)
-	dirs[_winner] = _cele_side if t >= 0.19 and q < 3.13 else -_cele_side
+	# Na malha o giro é contínuo. A pose de origem mantém a frente até
+	# o corpo inteiro estar no referencial da corrida.
+	var turn_time := .53 if spatial_view else .19
+	dirs[_winner] = _cele_side if t >= turn_time and q < 3.13 else -_cele_side
 	p.merge({"torso": 4.0 + 12.0 * pace + 17.0 * push - 8.0 * hang, "head": -8.0 - 19.0 * hang,
 		"na_s": 15.0 + 32.0 * step * pace + grab * 59.0 + 73.0 * raise, "na_e": 32.0 + 40.0 * pace + 14.0 * grab - 25.0 * raise,
 		"fa_s": 11.0 - 32.0 * step * pace + grab * 68.0, "fa_e": 33.0 + 38.0 * pace + 46.0 * grab,

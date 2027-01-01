@@ -93,6 +93,7 @@ func _film(division: String, viewport: Vector2i, winner: int, sides: int) -> voi
 		var grip := INF
 		var foot := INF
 		var lowest := 100.
+		var radius := INF
 		var wall := Cast.wall(st,view._bowl.apothem)
 		var normal := wall.normalized()
 		var start := st._ann
@@ -114,6 +115,10 @@ func _film(division: String, viewport: Vector2i, winner: int, sides: int) -> voi
 			for j in 2:
 				reach = maxf(reach,p[P.EL+j].distance_to(p[P.WR+j])/(r.forearm*r.height_k*r.reach_k))
 				reach = maxf(reach,p[P.HP+j].distance_to(p[P.KN+j])/(r.thigh_length*r.height_k))
+				if id == M.MESH and st._signature_t() > .16 and st._signature_t() < .53:
+					var buckle := p[P.HIP].lerp(p[P.NECK],.20)
+					var contact := Geometry3D.get_closest_point_to_segment(buckle,p[P.EL+j],p[P.WR+j])
+					radius = minf(radius,contact.distance_to(buckle)/r.height_k)
 				if id == M.MESH and q>1.1 and q<2.:
 					foot = minf(foot,(wall-p[P.TO+j]).dot(normal))
 			if id == M.MESH and q>1.1 and q<2.:
@@ -124,7 +129,8 @@ func _film(division: String, viewport: Vector2i, winner: int, sides: int) -> voi
 		_check(reach < 1.17,"Membro esticado")
 		_check(lowest > -.015,"Abaixo da lona")
 		if id == M.MESH:
-			print("Grade · mão %.3f · pé %.3f" % [grip,foot])
+			print("Grade · mão %.3f · pé %.3f · distância ao centro da cintura %.3f" % [grip,foot,radius])
+			_check(radius > .63,"Antebraço dentro da cintura na virada")
 			_check(grip > .19 and grip < .8 and absf(foot)<.28,"Contato com a grade")
 	_check(w.rng.state == state,"Sorteio da luta afetado pelo gesto")
 	st.ring = true

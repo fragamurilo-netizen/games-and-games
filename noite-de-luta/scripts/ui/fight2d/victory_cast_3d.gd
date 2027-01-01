@@ -49,13 +49,40 @@ static func play(v) -> void:
 		p[i] = start + pose*p[i]
 	# Não encurtar os membros ao sair da pose do árbitro.
 	if w < 1.0:
+		# Fazer a meia-volta pelo mesmo lado com a cintura, as luvas e
+		# os ombros. Interpolar os braços em eixos opostos fazia o punho
+		# atravessar a fivela no meio da virada.
+		var turn := 0.
+		if not flip:
+			var facing := P.chest_of(raw).x.slide(Vector3.UP).normalized()
+			turn = facing.signed_angle_to(forward,Vector3.UP)
+			if absf(turn) > 2.4 and turn * st._cele_side < 0.:
+				turn += TAU * st._cele_side
+		var leaving := Basis(Vector3.UP,w*turn)
+		var arriving := Basis(Vector3.UP,(w-1.)*turn) * pose
 		p[P.HIP] = raw[P.HIP].lerp(p[P.HIP],w)
 		for edge: Array in [[P.HIP,P.NECK],[P.NECK,P.HEAD],[P.NECK,P.SH],[P.NECK,P.SH+1],[P.HIP,P.HP],[P.HIP,P.HP+1],[P.SH,P.EL],[P.SH+1,P.EL+1],[P.EL,P.WR],[P.EL+1,P.WR+1],[P.HP,P.KN],[P.HP+1,P.KN+1],[P.KN,P.AN],[P.KN+1,P.AN+1]]:
 			var a: int = edge[0]
 			var b: int = edge[1]
-			var rest := raw[b]-raw[a]
-			var next := pose*(original[b]-original[a])
+			var rest := leaving*(raw[b]-raw[a])
+			var next := arriving*(original[b]-original[a])
 			p[b] = p[a]+rest.slerp(next,w)
+		if not flip:
+			var belt := p[P.HIP].lerp(p[P.NECK],.20)
+			var torso := P.chest_of(p)
+			var room := smoothstep(.0,.16,w)*(1.-smoothstep(.76,1.,w))
+			for s in 2:
+				var origin := p[P.SH+s]
+				var close := Geometry3D.get_closest_point_to_segment(belt,p[P.EL+s],p[P.WR+s])
+				var shift := maxf(.0,1.09*u-close.distance_to(belt))*room
+				if shift > .0:
+					var out := (close-belt).slide(torso.y) + torso.z*(.16 if s==0 else -.16)*u
+					var axis := (close-origin).cross(out)
+					if axis.length_squared() > .00001:
+						var angle := minf(.28,shift/maxf(u,close.distance_to(origin)))
+						var open := Basis(axis.normalized(),angle)
+						p[P.EL+s] = origin+open*(p[P.EL+s]-origin)
+						p[P.WR+s] = origin+open*(p[P.WR+s]-origin)
 		# Misturar as pernas osso a osso não preserva a sola. Na virada
 		# para a tela os pés apontam em sentidos opostos. Interpolar o
 		# rumo no plano da lona e dobrar o joelho até o apoio.
@@ -67,8 +94,8 @@ static func play(v) -> void:
 			foot.y = maxf(foot.y,lerpf(raw[an].y,original[an].y,w))
 			var pole := p[P.KN+s]-base
 			M._chain(p,P.KN+s,an,base,foot,pole,base.distance_to(p[P.KN+s]),p[P.KN+s].distance_to(p[an]))
-			var before := raw[toe]-raw[an]
-			var after := pose*(original[toe]-original[an])
+			var before := leaving*(raw[toe]-raw[an])
+			var after := arriving*(original[toe]-original[an])
 			var yaw := lerp_angle(atan2(before.z,before.x),atan2(after.z,after.x),w)
 			var drop := maxf(-p[an].y,lerpf(before.y,after.y,w))
 			var length := lerpf(before.length(),after.length(),w)
