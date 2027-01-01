@@ -11,13 +11,16 @@ const EPOCAS := [[1926, "mudo", "NO SOUND"], [1947, "pb", "NO COLOR"], [1968, "c
 const TITULOS := "MIDNIGHT TAXES|LOVE ON HOLD|THE GOOD DENTIST|ZOMBIE PROM NIGHT|MY OTHER HUSBAND|MOON OVER OHIO|THE LONG LUNCH|DEAD SERIOUS|KISS ME, KAREN|THE SEVENTH ALIBI|GHOST ON MUTE|SPACE LAWYERS|A SONG FOR RITA|THE HAUNTED CONDO|RUN, GERALD|NO REFUNDS|THE QUIET TUBA|DRAGON SEASON|LAST BUS TO MARS|HEARTS & PARKING|THE BUTLER DID NOTHING|COLD SOUP|DANCE, MARGARET|THE IRON DUCHESS|TWELVE ANGRY CATS|SHARK WEEKEND|THE OTHER TWIN|SWORDS AT DAWN|GRANDMA IS OUT|THE VAULT|BLUE TANGO|WRONG CASTLE|THE LOST SOCK|ROBOT IN LOVE|PARIS, AGAIN|THE WIDOW'S MAP|NIGHT SHIFT|BAD KNIGHT|SUNDAY VILLAIN|TOO MANY SPIES|THE FOG RETURNS|HONEY, I'M A SPY|LUNAR DINER|THE FINAL FERRY|MISTER THUNDER|SMALL TOWN KAIJU|THE RED TELEGRAM|OOPS, A CURSE|WEDDING CRISIS|THE LAST TYPIST"
 const PLACAS := {"PALÁCIO": "PALACE", "MONTAGEM": "EDITING", "ATELIÊ": "POSTERS", "ESTÚDIO": "STAGE", "ESCRITÓRIO": "OFFICE", "ELENCO": "CASTING", "ROTEIROS": "SCRIPTS", "TALENTOS": "TALENT", "REFLETOR": "SPOTLIGHT", "EM CARTAZ": "NOW SHOWING", "ESTREIA HOJE": "TONIGHT",
 	"PRÊMIOS": "AWARDS", "JORNAIS": "NEWS", "SÉRIES": "SERIES", "ESTATÍSTICAS": "NUMBERS", "VIAGENS": "TRAVEL", "BANCO": "BANK", "EM OBRA": "SOON", "DISPONÍVEL": "FOR SALE", "PRODUÇÃO": "FILMING"}
+static var mudo := false    ## --mudo grava sem as letras, para os cortes verticais
 const ALTO := 20.6          ## unidades do corpo que cabem no quadro, com lugar em cima para o braço erguido
 const TOPO := -4.7
 const CREME := Color("fff4dc")
 const AMARELO := Color("ffc93f")
 
 
-func _cenas() -> Dictionary: return ROTEIRO
+func _cenas() -> Dictionary:
+	mudo = OS.get_cmdline_user_args().has("--mudo")
+	return ROTEIRO
 
 
 func _partida(ano := 2027) -> void:
@@ -123,6 +126,7 @@ static func _larg(txt: String, tam: int, esp: float) -> float:
 
 ## Letra que chega com peso: entra grande, assenta e segue crescendo devagar. s é o tempo desde a entrada.
 static func soco(c: Control, txt: String, s: float, o: Vector2, tam := 190, cor := CREME, sai := 99.0, giro := 0.0) -> void:
+	if mudo: return
 	if s < 0.0 or s > sai: return
 	var u := clampf(s / 0.16, 0.0, 1.0)
 	var e := lerpf(1.55, 1.0, 1.0 - pow(1.0 - u, 3.0)) + s * 0.012
@@ -144,6 +148,7 @@ static func soco(c: Control, txt: String, s: float, o: Vector2, tam := 190, cor 
 
 ## A voz pomposa: letra larga que se afasta, para a piada ter de onde cair.
 static func pompa(c: Control, txt: String, s: float, falta: float, y := 760.0, tam := 124) -> void:
+	if mudo: return
 	if s < 0.0 or falta < 0.0: return
 	frase(c, txt, s, falta, y, tam, CREME)
 
@@ -603,6 +608,7 @@ func _fim() -> void:
 			if t < 0.55: c.draw_rect(Rect2(Vector2.ZERO, BASE), Color(1, 0.96, 0.86, 0.85 * smoothstep(0.55, 0.22, t) * smoothstep(0.1, 0.2, t)))
 			soco(c, "MAKE MOVIES.", t - 1.5, Vector2(440, 700), 130)
 			soco(c, "MAKE MISTAKES.", t - 2.5, Vector2(1130, 700), 130, AMARELO)
+			soco(c, "SOON ON ANDROID  ·  FREE TO START", t - 3.1, Vector2(800, 832), 78)
 			if t > 5.4: c.draw_rect(Rect2(Vector2.ZERO, BASE), Color(0, 0, 0, smoothstep(5.4, 5.9, t)))
 			return
 		if t >= 6.75 and t < 8.55:

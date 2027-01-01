@@ -7,7 +7,7 @@ dir="$HOME/.local/share/godot/export_templates/${VER}.stable"
 if [[ ! -f "$dir/windows_release_x86_64.exe" ]]; then
   mkdir -p "$dir"; tmp="$(mktemp -d)"
   curl -fsSL --retry 3 -o "$tmp/t.tpz" "https://github.com/godotengine/godot/releases/download/${VER}-stable/Godot_v${VER}-stable_export_templates.tpz"
-  unzip -q -j "$tmp/t.tpz" templates/windows_release_x86_64.exe templates/version.txt -d "$dir"
+  unzip -oq -j "$tmp/t.tpz" templates/windows_release_x86_64.exe templates/version.txt -d "$dir"
   rm -rf "$tmp"
 fi
 mkdir -p build/windows

@@ -105,8 +105,10 @@ func _grava(move: Callable, de := 0.0, ate := -1.0) -> void:
 	for i in range(roundi(de * FPS), total):
 		t = i / FPS
 		if passo > 1 and i % passo: 
+			RenderingServer.render_loop_enabled = false   # só com --fixed-fps e sem partículas de GPU
 			if passo < 1000: move.call(t); await jogo.get_tree().process_frame
 			continue
+		RenderingServer.render_loop_enabled = true
 		move.call(t)
 		letreiro.queue_redraw()
 		await RenderingServer.frame_post_draw
