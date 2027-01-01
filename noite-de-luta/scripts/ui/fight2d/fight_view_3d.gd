@@ -1335,6 +1335,10 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	if not walk.is_empty():
 		bc = walk.chest
 		bp = walk.pelvis
+	elif pair.has("joints") and not is_ref and not f.walking and not r.ko:
+		var flow := _spine_flow(brain.rigs.find(r), r.dir, bp, bc)
+		bp = flow[0]
+		bc = flow[1]
 	# A passada gravada pode frear a bacia do atleta mais baixo
 	# no primeiro jab. Medir a distância depois da emenda e do giro
 	# real do ombro, inclusive na profundidade. Conservar o comprimento
@@ -1974,6 +1978,54 @@ func _swing_round(f: Dictionary, r: Rig2D, hip: Vector3, whirl: float) -> Dictio
 	return t
 
 
+## Giro da bacia e do peito, em radianos por segundo: a arrancada mais rápida de quem bate de verdade.
+const SPIN_MAX := [10.0, 15.0]
+## Quanto o peito vira sobre a bacia antes de ela ter de ir junto, em radianos.
+const TWIST_MAX := 0.72
+var _spine := [{}, {}]
+
+
+## Bacia e peito não trocam de rumo de um quadro para o outro. As juntas já tinham a emenda delas
+## (`Capture.join`, `_swing_round`); o giro não, e o quadril estalava no começo do golpe e do clinch.
+## A sobra vai para a fita, e a reprise repete o mesmo quadro.
+func _spine_flow(i: int, dir: float, pelvis: Basis, chest: Basis) -> Array:
+	if i < 0 or i > 1:
+		return [pelvis, chest]
+	var twist := wrapf(atan2(-chest.x.z, chest.x.x) - atan2(-pelvis.x.z, pelvis.x.x), -PI, PI)
+	if pelvis.y.y > 0.6 and chest.y.y > 0.3 and absf(twist) > TWIST_MAX:
+		var over := (absf(twist) - TWIST_MAX) * signf(twist)
+		pelvis = Basis(pelvis.y.normalized(), over * 0.65) * pelvis
+		chest = Basis(chest.y.normalized(), -over * 0.35) * chest
+	var to := [pelvis.get_rotation_quaternion(), chest.get_rotation_quaternion()]
+	if brain.in_replay():
+		if brain.capture_tape.size() == 2 and (brain.capture_tape[i] as Array).size() > 6:
+			var take: Array = brain.capture_tape[i][6]
+			for n in take.size():
+				to[n] = (take[n] as Quaternion) * to[n]
+		return [Basis(to[0]), Basis(to[1])]
+	var t: Dictionary = _spine[i]
+	if int(t.get("tick", -9)) != _tick - 1 or float(t.dir) != dir:
+		_spine[i] = {"tick": _tick, "dir": dir, "at": to, "left": [Quaternion.IDENTITY, Quaternion.IDENTITY]}
+		return [pelvis, chest]
+	var dt := maxf(_dt, _capture.lapse(i))
+	var fade := 1.0 - exp(-dt / 0.06)
+	var at := []
+	var left := []
+	for n in 2:
+		var goal: Quaternion = to[n]
+		var was: Quaternion = t.at[n]
+		var off: Quaternion = (was * goal.inverse()).normalized() if _capture.swapped(i) else t.left[n]
+		var now := (off.slerp(Quaternion.IDENTITY, fade) * goal).normalized()
+		var step := was.angle_to(now)
+		var most: float = SPIN_MAX[n] * dt
+		if step > most:
+			now = was.slerp(now, most / step).normalized()
+		at.append(now)
+		left.append((now * goal.inverse()).normalized())
+	_spine[i] = {"tick": _tick, "dir": dir, "at": at, "left": left}
+	return [Basis(at[0]), Basis(at[1])]
+
+
 ## Quadril, pés, punhos e joelhos sem diferença nenhuma.
 const PARTS := 7
 const LEGS := [1, 2, 5, 6]
@@ -2591,6 +2643,8 @@ func _stage_cast() -> void:
 		brain.capture_tape[i].append(spot)
 		var swing: Dictionary = _figs[i].get("swing", {})
 		brain.capture_tape[i].append(swing.left if bool(swing.get("kept", false)) else PackedVector3Array())
+		var flow: Dictionary = _spine[i]
+		brain.capture_tape[i].append(flow.left if int(flow.get("tick", -9)) == _tick else [])
 	brain.finish_capture()
 	var intro := brain._intro_p()
 	if brain.announcer != null and (brain._loc_on() or (intro >= 0.135 and intro < 0.55) or brain.reading_verdict()):

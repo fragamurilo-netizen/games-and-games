@@ -1,5 +1,7 @@
 # CagePulse MMA — nota de passagem
 
+**Esta branch parou na 4.16.0 e o jogo seguiu até a 4.62.0 (PR #385).** Quadril, corpos e tatuagens: [HANDOFF_QUADRIL_TATUAGENS.md](HANDOFF_QUADRIL_TATUAGENS.md).
+
 ## Rodada 242 de 28/12/2026 — CagePulse MMA 4.16.0 (versionCode 275) — Cabeça 3D feita a partir do retrato
 
 [Onde conferir, funcionamento, testes e limites](ROSTOS_4_16_0.md). Base `9428f98e` da 4.15.0.
