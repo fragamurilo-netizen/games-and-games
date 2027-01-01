@@ -171,6 +171,14 @@ func _add(body: Human3D, kind: Kind, m: ShaderMaterial) -> void:
 	var count := budget(kind)
 	var level := clampi(Quality.of("cabelo"), 0, 3)
 	var curly := kind == Kind.HAIR and bool(body.rig.hair_shape.get("curly", false))
+	var rows: int = 2 if kind == Kind.BROW else (ROWS_CURL if curly else ROWS)[level]
+	if kind != Kind.BROW:
+		# Fio curto quase não faz curva: o que ele economiza em pedaços volta em quantidade, que é o que cobre o couro.
+		var tall := float(body.rig.hair_shape.get("top", 0.1)) if kind == Kind.HAIR else body.rig.beard_length * 1.6
+		if tall < 0.16:
+			var short_rows := 2 if tall < 0.09 and not curly else maxi(2, rows - 1)
+			count = mini(FULL[kind], int(ceilf(count * (rows * 2.0 + 1.0) / (short_rows * 2.0 + 1.0) / CHUNK)) * CHUNK)
+			rows = short_rows
 	m.shader = SHADER
 	m.set_shader_parameter("kind", int(kind))
 	m.set_shader_parameter("roots", _roots[kind])
@@ -181,7 +189,7 @@ func _add(body: Human3D, kind: Kind, m: ShaderMaterial) -> void:
 	m.set_shader_parameter("girth", GIRTH * pow(float(FULL[kind]) / count, 0.6))
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = _mesh(2 if kind == Kind.BROW else (ROWS_CURL if curly else ROWS)[level])
+	mm.mesh = _mesh(rows)
 	mm.instance_count = count / CHUNK
 	mm.custom_aabb = AABB(Vector3.ONE * -40.0, Vector3.ONE * 80.0)
 	for i in mm.instance_count:
@@ -217,11 +225,15 @@ func face(v: Array) -> void:
 			materials[i].set_shader_parameter("mood", Vector3(v[3], v[4], 0.0))
 
 
-## Suor e inércia, no quadro da cabeça.
-func drift(damp: float, crown: Vector3, chin: Vector3) -> void:
+## Suor e inércia (HairMotion).
+func drift(damp: float, hair: HairMotion, chin: HairMotion) -> void:
 	for i in nodes.size():
-		materials[i].set_shader_parameter("damp_k", damp)
-		materials[i].set_shader_parameter("sway", crown if _kinds[i] == Kind.HAIR else chin)
+		var m := materials[i]
+		m.set_shader_parameter("damp_k", damp)
+		var motion := hair if _kinds[i] == Kind.HAIR else (chin if _kinds[i] == Kind.BEARD else null)
+		if motion != null:
+			m.set_shader_parameter("lag_mid", motion.mid)
+			m.set_shader_parameter("lag_tip", motion.tip)
 
 
 ## Parte da lista que vale a pena desenhar nesta distância. `tall` é a altura da cabeça na imagem, em pontos.

@@ -35,13 +35,13 @@ const WEIGHTS_2: Array[float] = [1.55, 0.45]
 ## a altura, e o suor devolve o desenho comprido da lâmpada no ombro e na coxa. A altura é fixa para a
 ## exposição sair igual em toda arena; a treliça desenhada fica acima.
 const BOXES := [
-	[Vector3(0, 30, 8), Vector2(32, 6), 138.0, 30.0, Color("#FFF2E2")],
+	[Vector3(0, 30, 8), Vector2(32, 6), 138.0, 1.25, Color("#FFF2E2")],
 	[Vector3(0, 30, -15), Vector2(32, 6), 190.0, 0.0, Color("#E6EFFF")]]
 
 static var _method := ""
 
 var _spots: Array[SpotLight3D] = []
-var _boxes: Array[AreaLight3D] = []
+var _boxes: Array[Light3D] = []
 var _shine: DirectionalLight3D
 var _level := 0
 
@@ -139,26 +139,38 @@ static func environment(env: Environment, level: int, cinema: bool) -> void:
 		env.ssil_normal_rejection = 1.0
 
 
-## As caixas de luz. No celular entra só a da frente, sem mapa de sombra: o volume do corpo melhora e o
-## custo é o de uma luz a mais por ponto da pele.
+## As caixas de luz. No celular a da frente vira um refletor largo no mesmo lugar: a luz de área do motor lê duas
+## texturas a mais, e a placa de celular, que aguenta 16 por ponto, ficava sem espaço e deixava a pele preta. O desenho
+## comprido da lâmpada no suor sai da conta da própria pele (`light()` em human_skin.gdshader).
 func _softboxes(parent: Node, level: int) -> void:
 	for spec: Array in BOXES:
 		var power: float = spec[2] if full() else spec[3]
 		if power <= 0.0:
 			continue
-		var box := AreaLight3D.new()
-		box.area_size = spec[1]
-		box.area_range = 64.0
+		var box: Light3D
+		if full():
+			var panel := AreaLight3D.new()
+			panel.area_size = spec[1]
+			panel.area_range = 64.0
+			panel.shadow_enabled = true
+			# Só gente faz sombra nestas luzes: treliça, telões e vigas ficam entre a lâmpada e a jaula.
+			panel.shadow_caster_mask = 2
+			panel.shadow_bias = 0.06
+			panel.shadow_normal_bias = 1.7
+			panel.shadow_blur = 1.15 if level == Quality.ULTRA else 1.35
+			box = panel
+		else:
+			var lamp := SpotLight3D.new()
+			lamp.spot_range = 70.0
+			lamp.spot_angle = 64.0
+			lamp.spot_angle_attenuation = 0.5
+			lamp.spot_attenuation = 0.3
+			lamp.shadow_enabled = false
+			box = lamp
 		box.light_energy = power
 		box.set_meta(&"power", power)
 		box.light_color = spec[4]
 		box.light_specular = 1.0
-		box.shadow_enabled = full()
-		# Só gente faz sombra nestas luzes: treliça, telões e vigas ficam entre a lâmpada e a jaula.
-		box.shadow_caster_mask = 2
-		box.shadow_bias = 0.06
-		box.shadow_normal_bias = 1.7
-		box.shadow_blur = 1.15 if level == Quality.ULTRA else 1.35
 		var from: Vector3 = spec[0]
 		box.transform = Transform3D(Basis.looking_at(Vector3(0, 2, 0) - from, Vector3.BACK), from)
 		parent.add_child(box)

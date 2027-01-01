@@ -2302,7 +2302,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		strain *= 0.4
 		resolve = 0.16
 	body.mood(blink,opening,grit,clampf(resolve+0.6*strain+0.55*recoil,0.0,1.0),clampf(resolve*.23+.40*strain+.56*recoil,0.0,1.0),clampf(r.smirk,0.0,1.0))
-	body.hair_move(hf,hu,r)
+	body.hair_move(hf,hu,r,_film_dt)
 	if not is_ref:
 		body.surface.set_shader_parameter("expression",Vector4(strain,recoil,opening,r.winded))
 		var mark := clampf(r.glove_blood,0.0,0.82) if AppSettings.injuries == 0 else 0.0
@@ -4423,6 +4423,7 @@ func _process(delta: float) -> void:
 		_resize_surface()
 	_t += delta
 	_dt = delta
+	_film_dt = _film_step()
 	_fans.set_shader_parameter(&"reaction", brain.audience_cue())
 	_press.set_shader_parameter(&"reaction", brain.audience_cue())
 	_fans.set_shader_parameter(&"boo", _booing(delta))
@@ -4451,6 +4452,24 @@ func _process(delta: float) -> void:
 		if _scope.visible:
 			_scope.frame(delta)
 	_hud.queue_redraw()
+
+
+## Quanto tempo de luta passou neste quadro, para o que tem física própria (cabelo, barba, suor). Na reprise lenta ele
+## anda devagar junto com a imagem, para no quadro congelado e é negativo no corte.
+var _film_dt := 0.0
+var _film_at := -1.0
+
+
+func _film_step() -> float:
+	if not brain.in_replay():
+		var back := _film_at >= 0.0
+		_film_at = -1.0
+		return -1.0 if back or _snap else _dt * clampf(brain.time_scale, 0.1, 3.0)
+	var at := float((brain.replay.win[int(brain.replay.get("take", 0))] as Array)[0]) + float(brain.replay.t)
+	var gone := at - _film_at
+	var cut := _film_at < 0.0 or absf(gone) > 0.25
+	_film_at = at
+	return -1.0 if cut else absf(gone)
 
 
 ## Cabelo e barba com fios de verdade: de longe desenha-se só uma parte deles, mais grossos.

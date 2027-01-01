@@ -14,7 +14,8 @@ uniform float girth = .0030; // grossura do fio, em dm
 uniform float dm = .44;
 uniform mat4 neck_turn = mat4(1.); // o osso do pescoço visto da cabeça
 uniform vec3 mood : source_color, color_conversion_disabled = vec3(0.);
-uniform vec3 sway : source_color, color_conversion_disabled = vec3(0.); // no quadro da cabeça
+uniform vec3 lag_mid[6]; // atraso do meio e da ponta do fio em volta da cabeça (hair_motion.gd): +x -x +y -y +z -z, em dm
+uniform vec3 lag_tip[6];
 uniform float damp_k = 0.;
 uniform float comb = 0.;
 uniform float gather = .5; // quanto a mecha fecha na ponta
@@ -47,8 +48,8 @@ void vertex() {
 	vec4 ra = texelFetch(roots, cell, 0);
 	vec4 rb = texelFetch(roots, cell + ivec2(1, 0), 0);
 	ivec3 f = ivec3(ra.xyz + .5);
-	float low = mod(ra.w, 4096.);
-	vec3 w = vec3(0., (ra.w - low) / 4096., low) / 4095.;
+	float part = mod(ra.w, 4096.);
+	vec3 w = vec3(0., (ra.w - part) / 4096., part) / 4095.;
 	w.x = 1. - w.y - w.z;
 	vec4 m = MIX3(mould, 0);
 	vec3 p = m.xyz;
@@ -84,14 +85,19 @@ void vertex() {
 		len = mix(len, min(len, .105), mustache);
 		float turn = sign(p.z);
 		vec3 dir = normalize(nn * .71 + vec3(0., -mix(.48, 1.85, fall), 0.) + vec3(.097, 0., .71 * mustache * turn - .83 * p.z * fall));
+		// Barba curta deita na pele: desce na bochecha e vem para a frente embaixo da mandíbula. Espetada, vira escova.
+		float low = smoothstep(.25, .90, -nn.y);
+		vec3 flow = vec3(.20 + .80 * low, -1. + .85 * low, .55 * mustache * turn);
+		flow = normalize(flow - nn * dot(flow, nn) + vec3(1e-4));
+		dir = normalize(mix(normalize(nn * .46 + flow * .88), dir, smoothstep(.05, .22, len)));
 		dir.z += (beard_growth.x * .133 + .18 * fork * turn) * fall;
 		// Pelo da barba é grosso e torto: cada um sai um pouco para o seu lado.
 		dir += (luck - .5) * mix(.62, .40, fall) + vec3(0., 0., lock.y - .5) * .30;
 		rise = normalize(dir);
-		lie = vec3(.03, -.34, 0.) * fall + sway * fall;
+		lie = vec3(.03, -.34, 0.) * fall;
 		len *= .62 + .62 * luck.y;
-		// Barba por fazer: toco de um a dois milímetros.
-		if (furred < .5) len *= mix(.42, 1., smoothstep(.0, .04, beard_b.w));
+		// Barba por fazer: toco de um a três milímetros, também quando é a foto que diz onde ela está.
+		len *= mix(.46, 1., smoothstep(.02, .11, beard_b.w));
 		radius = mix(.010, .020, fall) * (.5 + beard_cut.z) * smoothstep(.06, .2, len);
 		turns = len * 3.2;
 		hold *= fall;
@@ -108,9 +114,13 @@ void vertex() {
 		float shade = drawn;
 		if (brow_photo > .5) {
 			// O desenho é o da foto: nasce fio onde ela está mais escura que a testa.
-			float here = dot(textureLod(face_map, face_uv(p), 1.).rgb, vec3(.3, .6, .1));
-			shade = smoothstep(.20, .46, 1. - here / max(.05, photo_skin)) * smoothstep(7.36, 7.43, p.y) * smoothstep(.05, .11, abs(p.z))
-				* smoothstep(7.70, 7.63, p.y + .25 * max(0., abs(p.z) - .42)) * smoothstep(.68, .59, abs(p.z));
+			// O mapa é aberto pelos pontos do rosto, então a sobrancelha cai sempre na mesma faixa: a têmpora escura fica fora.
+			vec2 uv = face_uv(p);
+			float here = dot(textureLod(face_map, uv, 1.).rgb, vec3(.3, .6, .1));
+			float side = abs(uv.x - .5);
+			float v = uv.y - (side < .124 ? mix(.380, .373, clamp((side - .039) / .044, 0., 1.)) : mix(.373, .412, clamp((side - .124) / .056, 0., 1.)));
+			shade = smoothstep(.20, .46, 1. - here / max(.05, photo_skin)) * smoothstep(-.014, -.002, v) * smoothstep(.062, .046, v)
+				* smoothstep(.028, .042, side) * smoothstep(.188, .164, side);
 			d = p.y - 7.50 - .05 * u;
 		}
 		float slit = (p.z > 0. ? brow_trim.x : brow_trim.y) * (1. - smoothstep(.025, .092, abs(u - .45 - 1.35 * d)));
@@ -159,7 +169,6 @@ void vertex() {
 		rise = normalize(mix(nn, vec3(0., 1., 0.), .55 * max(hair_b.z * top, quiff)) + scatter * .5) * mix(1., .90, flat_k);
 		float bangs = smoothstep(.30, .60, hair_a.z) * smoothstep(.75, 1.05, p.x) * top;
 		lie = way * (mix(.55, 1.15, flat_k) * (1. - .55 * quiff) + 1.1 * bangs) + vec3(0., 0., .30 * tuft + .22 * small) * loose + scatter * .55;
-		lie += sway * long_k;
 		// Com a raiz grudada pelo suor o cabelo baixa e as mechas fecham.
 		rise *= 1. - .30 * damp_k * long_k;
 		hold *= mix(.35, 1., long_k) * (1. - hair_b.z);
@@ -180,17 +189,40 @@ void vertex() {
 	float body = smoothstep(.043, .185, len);
 	float born = step(luck.x * .97 + .02, smoothstep(.02, .74, cover)) * step(kind == 2 ? .012 : .016, len);
 
-	// A curva: sobe na raiz, deita na ponta, fecha na mecha e enrola.
+	// Inércia e gravidade: cada lado da cabeça tem o seu atraso, e cada mecha responde um pouco antes ou depois.
+	vec3 lag_a = vec3(0.);
+	vec3 lag_b = vec3(0.);
+	if (kind < 2) {
+		vec3 d = normalize(p - SKULL);
+		vec3 q = kind == 1 ? vec3(0., 1., 0.) : d * d;
+		ivec3 face = kind == 1 ? ivec3(0) : ivec3(d.x < 0. ? 1 : 0, d.y < 0. ? 3 : 2, d.z < 0. ? 5 : 4);
+		lag_a = q.x * lag_mid[face.x] + q.y * lag_mid[face.y] + q.z * lag_mid[face.z];
+		lag_b = q.x * lag_tip[face.x] + q.y * lag_tip[face.y] + q.z * lag_tip[face.z];
+		float free = (kind == 1 ? smoothstep(.08, .60, len) : smoothstep(.05, .48, len)) * (.72 + .56 * lock.x) * (1. - .30 * step(.5, hair_b.z));
+		lag_a = mix(lag_a, lag_b, .30 * (lock.y - .5)) * free;
+		lag_b *= free;
+		// O couro não deixa o fio entrar na cabeça.
+		lag_a -= nn * min(0., dot(lag_a, nn)) * .85;
+		lag_b -= nn * min(0., dot(lag_b, nn)) * .85;
+	}
+
+	// A curva: sobe na raiz, deita na ponta, fecha na mecha e enrola. O balanço vira o fio sem esticar.
 	vec3 e1 = normalize(cross(rise, vec3(.31, .17, .93)));
 	vec3 e2 = cross(normalize(rise), e1);
 	float s = along;
-	float s2 = s + .06;
-	float a1 = curl_a.x + 6.2832 * turns * s;
-	float a2 = curl_a.x + 6.2832 * turns * s2;
-	vec3 c1 = (rise * s * (kind == 1 ? 1. : 1.18 - .18 * s) + lie * s * s) * len + rb.xyz * hold * s * mix(1., s, .4)
-		+ (e1 * (cos(a1) - cos(curl_a.x)) + e2 * (sin(a1) - sin(curl_a.x))) * radius * smoothstep(0., .5, s);
-	vec3 c2 = (rise * s2 * (kind == 1 ? 1. : 1.18 - .18 * s2) + lie * s2 * s2) * len + rb.xyz * hold * s2 * mix(1., s2, .4)
-		+ (e1 * (cos(a2) - cos(curl_a.x)) + e2 * (sin(a2) - sin(curl_a.x))) * radius * smoothstep(0., .5, s2);
+	vec3 c1 = vec3(0.);
+	vec3 c2 = vec3(0.);
+	for (int k = 0; k < 2; k++) {
+		float h = s + .06 * float(k);
+		float a = curl_a.x + 6.2832 * turns * h;
+		vec3 c = (rise * h * (kind == 1 ? 1. : 1.18 - .18 * h) + lie * h * h) * len + rb.xyz * hold * h * mix(1., h, .4)
+			+ (e1 * (cos(a) - cos(curl_a.x)) + e2 * (sin(a) - sin(curl_a.x))) * radius * smoothstep(0., .5, h);
+		float whole = length(c);
+		vec3 moved = c + lag_a * h * (2. - h) * .7 + (lag_b - .7 * lag_a) * h * h;
+		c = moved * (whole / max(length(moved), 1e-4));
+		if (k == 0) c1 = c;
+		else c2 = c;
+	}
 	vec3 run = normalize(c2 - c1 + rise * 1e-5);
 	vec3 seat = (MODELVIEW_MATRIX * vec4(at + c1 * dm * born - nn * .004 * dm, 1.)).xyz;
 	strand = normalize(mat3(MODELVIEW_MATRIX) * run);
