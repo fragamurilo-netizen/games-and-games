@@ -74,8 +74,13 @@ const MOMENT_WAIT_S := 2.6
 var _exhibition: GameWorld
 var _preview_mode := "2d"
 var _view_mode: String:
-	get: return _preview_mode if _exhibition != null else AppSettings.fight_view
+	get:
+		if AppSettings.only_3d():
+			return "octagon3d"
+		return _preview_mode if _exhibition != null else AppSettings.fight_view
 	set(value):
+		if AppSettings.only_3d():
+			return
 		if _exhibition != null:
 			_preview_mode = value
 		else:
@@ -525,7 +530,7 @@ func _theater_buttons() -> void:
 		"round":
 			items = [["pause", "", I18n.t("Continuar") if _desk_paused else I18n.t("Pausar")],
 				["speed", "", "%d×" % int(AppSettings.FIGHT_SPEEDS[clampi(_speed, 0, 2)])],
-				["view", "", "2D" if _view3d != null else "3D"],
+				["view", "", I18n.t("Câmera") if AppSettings.only_3d() else ("2D" if _view3d != null else "3D")],
 				["play", "", I18n.t("Lutar")],
 				["score", "", "Placar"],
 				["skip", "", "Pular"]]
@@ -601,6 +606,9 @@ func _theater_action(command: String) -> void:
 			_set_speed((_speed + 1) % AppSettings.FIGHT_SPEEDS.size())
 			_theater_buttons()
 		"view":
+			if AppSettings.only_3d():
+				AppSettings.set_player_camera(AppSettings.player_camera + 1)
+				return
 			_view_mode = "2d" if _view3d != null else "octagon3d"
 			AppSettings.save_settings()
 			_mount_view()
@@ -661,7 +669,7 @@ func _options_menu() -> void:
 	rows.append(["damage", "heart", I18n.t("Mapa de danos")])
 	rows.append(["skip", "skip", I18n.t("Pular o round")])
 	var sheet := Options.new()
-	sheet.setup({"view": _view_mode if _stage_holder != null else "", "speed": str(_speed),
+	sheet.setup({"view": _view_mode if _stage_holder != null and not AppSettings.only_3d() else "", "speed": str(_speed),
 		"tab": "" if _land else _tab, "tabs": TABS, "rows": rows})
 	var after := {"do": ""}
 	sheet.action.connect(_options_action.bind(after))
@@ -1502,6 +1510,9 @@ func _pad_command(key: String) -> void:
 	if key == "cut":
 		_stage.cut_replay()
 		return
+	if key == "view" and AppSettings.only_3d():
+		AppSettings.set_player_camera(AppSettings.player_camera + 1)
+		return
 	if key == "view":
 		_view_mode = "2d" if _view3d != null else "octagon3d"
 		if _exhibition == null:
@@ -1650,6 +1661,8 @@ func _input(event: InputEvent) -> void:
 			KEY_C: _control_menu()
 			KEY_SPACE: _desk_action("pause")
 			KEY_T: _desk_action("tv")
+			KEY_V when AppSettings.only_3d():
+				AppSettings.set_player_camera(AppSettings.player_camera + 1)
 			KEY_V:
 				var i := AppSettings.FIGHT_VIEWS.find(_view_mode)
 				_desk_action(AppSettings.FIGHT_VIEWS[(i + 1) % AppSettings.FIGHT_VIEWS.size()])

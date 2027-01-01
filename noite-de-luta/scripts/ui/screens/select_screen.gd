@@ -608,7 +608,10 @@ func _cycle(key: String, d: int) -> void:
 					at = i
 			_control = CONTROLS[posmod(at + d, CONTROLS.size())][0]
 		"view":
-			_view = "octagon3d" if _view == "2d" else "2d"
+			if AppSettings.only_3d():
+				AppSettings.set_player_camera(AppSettings.player_camera + d)
+			else:
+				_view = "octagon3d" if _view == "2d" else "2d"
 		"portal":
 			_portal = posmod(_portal + d, SHOWS.size())
 	refresh()
@@ -878,7 +881,7 @@ func refresh() -> void:
 		for c: Array in CONTROLS:
 			if c[0] == _control:
 				_tiles.control.value = I18n.t(c[1])
-		_tiles.view.value = "3D" if _view == "octagon3d" else "2D"
+		_tiles.view.value = I18n.t(AppSettings.PLAYER_CAMERAS[AppSettings.player_camera]) if AppSettings.only_3d() else ("3D" if _view == "octagon3d" else "2D")
 		_tiles.portal.value = I18n.t(SHOWS[_portal])
 	_layout()
 	for i in _sides():
@@ -906,6 +909,14 @@ func _paint(i: int) -> void:
 		for figure: Figure in _figures:
 			figure.rival_cm = tallest
 	_figures[i].show_athlete(w, f, _ready_side[i])
+	if AppSettings.only_3d() and not _ready_side[i]:
+		var list := _wheels[i]._list
+		var near := []
+		for d: int in [1, -1, 2, -2, 3]:
+			if list.size() > absi(d) * 2:
+				var other: Fighter = list[posmod(_wheels[i].index + d, list.size())]
+				near.append([_world_of(other), other])
+		_figures[i].warm(near)
 	_names[i].text = f.display_name().to_upper()
 	_fit_name(i)
 	var tag := Roster.tag(f) if f != _guest[i] else ""

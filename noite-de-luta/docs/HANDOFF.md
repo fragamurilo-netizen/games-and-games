@@ -6,6 +6,19 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 292 de 01/01/2027 — CagePulse MMA 4.62.0 (versionCode 326) — Lutas realistas
+
+Base na 4.61.1 (PR #384, contido aqui). [Prompt para quem seguir](PROXIMO_PASSO_463.md), com o pedido do dono e o que falta.
+
+- Movimento em pé: no passo de luta o pé pousa à frente do corpo, a bacia fica entre os pés e ninguém afunda ao andar. `andar_probe` mede passada, joelho, pé e bacia.
+- Golpes: o dano se acumula antes de derrubar, a sequência repetida perde força e cansa, e o estalo toca só no golpe cheio (`abuso_jogo_probe`, `dano_ritmo_probe`). `toque_probe` mede na luta se o golpe que conta encosta. O corpo deixa de valer como abaixado assim que a esquiva termina.
+- Corpo: suor que encharca, boca aberta sem fôlego, íris inteira sob a sobrancelha, rosto fora da sombra. Cabelo sem falhas, linha da testa medida, barba fechada na mandíbula e pele escura sem manchas nos atletas reais. `Portraits.VERSION` subiu a 121.
+- Início e fim: os dois saem do canto, o resultado sai no meio do octógono com o árbitro no chão, e a comemoração é sempre a do lutador.
+- Chão: entre os golpes, quem apanha se fecha em casulo (`_shell` e `_cower` em `mat_3d.gd`) e quem bate olha para onde bate.
+- Luta rápida: o campo Apresentação escolhe Completa, Só no octógono ou Direto ao sino. O placar ficou maior e com placa escura.
+- Windows: só 3D (`AppSettings.only_3d()`), com as câmeras Transmissão, Perto e Alta (tecla V). A imagem 3D de cada atleta da seleção fica guardada em `user://elenco3d` e abre em cerca de 30 ms na segunda vez. Os vizinhos da roda são preparados antes. `tools/assar_elenco.gd` prepara `data/elenco3d` para ir no pacote, antes de `tools/export_windows.py`. O pacote ainda não foi gerado com ela.
+- Nada foi testado em celular de verdade nem em um PC com placa de vídeo.
+
 ## Rodada 291 de 01/01/2027 — CagePulse MMA 4.61.1 (versionCode 325) — Mão no fim do soco
 
 - Quando um soco acabava e o próximo golpe começava, a mão que voltava passava da guarda e retornava (até 0,53 U em um quadro). `limb_flow_3d.gd` não herda mais a velocidade do golpe e entrega o membro aos poucos quando um golpe começa. `impact_sequence_probe` mostrou o defeito e voltou a 0,09 U, o valor da 4.60.0.

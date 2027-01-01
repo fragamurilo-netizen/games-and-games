@@ -3722,6 +3722,10 @@ func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
 	var act := String(brain._act.get("type", ""))
 	var low: bool = act in ["queda", "mat_return", "kd", "puxa_guarda"] or act == "golpe" and _foot_strike(String(brain._act.get("b", {}).get("k", "")))
 	var crop := 0.0 if low or safe or still or brain.direct_side() >= 0 else float(lens.crop)
+	# "Perto" corta na canela e enche a tela com os dois. Quando o pé sobe ou alguém cai, abre de novo.
+	var close_play := brain.direct_side() >= 0 and AppSettings.player_camera == 1 and not low and not safe and not still and not holding
+	if close_play:
+		crop = 0.62
 	_crop = crop if cut else move_toward(_crop, crop, delta * (4.5 if crop < _crop else 0.7))
 	if _shot == "grua" and not still:
 		var trading: bool = String(brain._act.get("type", "")) in ["golpe", "queda", "kd"]
@@ -3744,6 +3748,9 @@ func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
 		var tie := smoothstep(0.0, 1.0, _tight)
 		pitch = lerpf(pitch, deg_to_rad(16.5), tie)
 		yaw = lerpf(yaw, clampf(_pair_yaw, -0.34, 0.34), tie)
+		if AppSettings.player_camera == 2:
+			# "Alta" mostra a distância e o octógono em volta, para quem joga no passo.
+			pitch += deg_to_rad(8.5) * (1.0 - 0.5 * tie)
 	else:
 		yaw += signf(_live_side) * 0.09 * travel + 0.05 * sin(_t * 0.21)
 		yaw += clampf(brain._pan_lead * 0.062, -0.06, 0.06)

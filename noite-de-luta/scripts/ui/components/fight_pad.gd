@@ -677,7 +677,7 @@ func _draw() -> void:
 		elif key=="finta" and _level:
 			caption = I18n.t("Finta baixa")
 		elif key == "view":
-			caption = "2D" if _view3d else "3D"
+			caption = "CAM" if AppSettings.only_3d() else ("2D" if _view3d else "3D")
 		elif key == "more" and _page > 0:
 			caption = I18n.t("Escola" if _page == 1 and not _school.is_empty() else "Voltar")
 		elif _page == 2 and move:

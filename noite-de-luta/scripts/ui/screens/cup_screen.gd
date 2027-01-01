@@ -339,7 +339,7 @@ func _duel(parent: VBoxContainer) -> void:
 			parent.add_child(UIKit.segment([["0", "Lutar"], ["-1", "Assistir"]], _side, func(key: String):
 				_side = key
 				refresh()))
-		parent.add_child(UIKit.setting(I18n.t("Câmera"), UIKit.segment([["2d", "2D"], ["octagon3d", "3D"]], _view, func(key: String): _view = key)))
+		parent.add_child(UIKit.setting(I18n.t("Câmera"), preload("res://scripts/ui/components/view_choice.gd").segment(_view, func(key: String): _view = key)))
 		parent.add_child(UIKit.button(I18n.t("Simular luta"), "GhostButton", func():
 			_run.simulate(m)
 			_after()

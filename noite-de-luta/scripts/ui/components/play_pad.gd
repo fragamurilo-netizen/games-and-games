@@ -820,7 +820,7 @@ func _draw() -> void:
 			for x: float in [-0.22, 0.22]:
 				draw_line(spot.at + Vector2(x, -0.36) * spot.r, spot.at + Vector2(x, 0.36) * spot.r, Color.WHITE, spot.r * 0.17)
 		else:
-			_text(Fonts.ui(860, 74), "2D" if _view3d else "3D", spot.at, roundi(spot.r * 0.86), Color.WHITE)
+			_text(Fonts.ui(860, 74), "CAM" if AppSettings.only_3d() else ("2D" if _view3d else "3D"), spot.at, roundi(spot.r * (0.62 if AppSettings.only_3d() else 0.86)), Color.WHITE)
 	if _touching():
 		_draw_touch(u)
 	elif not _guide.is_empty():

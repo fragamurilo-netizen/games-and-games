@@ -36,7 +36,7 @@ Ctrl + S                   Revisar alterações ou salvar as notas da ficha
 TRANSMISSÃO
 
 Espaço                     Pausar ou retomar a luta
-V                          Trocar a visão
+V                          Trocar a câmera de quem joga (transmissão, perto ou alta)
 T                          Alternar modo TV
 1 a 3                      Escolher velocidade
 Setas esquerda e direita   Navegar pelo replay

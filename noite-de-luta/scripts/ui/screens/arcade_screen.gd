@@ -197,7 +197,7 @@ func _next(parent: VBoxContainer) -> void:
 		parent.add_child(UIKit.colored(I18n.t(rule[0]), GOLD, "Section"))
 		parent.add_child(UIKit.label(I18n.t(rule[1]), "Small", true))
 	parent.add_child(UIKit.label("%s   ·   %s   ·   %s" % [Show.comp_name(row.show.comp), Show.arena_name(row.show.arena), I18n.t("%d rounds") % int(row.show.rounds) if int(row.show.rounds) > 1 else I18n.t("1 round")], "Meta", true))
-	parent.add_child(UIKit.setting(I18n.t("Câmera"), UIKit.segment([["2d", "2D"], ["octagon3d", "3D"]], _view, func(key: String): _view = key)))
+	parent.add_child(UIKit.setting(I18n.t("Câmera"), preload("res://scripts/ui/components/view_choice.gd").segment(_view, func(key: String): _view = key)))
 	var go := UIKit.button(I18n.t("Lutar"), "PrimaryButton", _enter)
 	go.name = "PCDefault"
 	footer().add_child(go)

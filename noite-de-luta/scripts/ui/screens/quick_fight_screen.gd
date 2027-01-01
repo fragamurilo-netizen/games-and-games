@@ -215,7 +215,7 @@ func refresh() -> void:
 	var profile: Dictionary = Promotions.ELBOW_PROFILES.get(_elbow_profile, {})
 	var caption := String(profile.get("name", "Regra da arena"))
 	right.add_child(UIKit.setting(I18n.t("Cotoveladas"), PickSheet.button(caption, _choose_elbows, not profile.is_empty(), "Cotoveladas")))
-	right.add_child(UIKit.setting(I18n.t("Câmera"), UIKit.segment([["2d","2D"],["octagon3d","3D"]], _view, func(key: String): _view = key)))
+	right.add_child(UIKit.setting(I18n.t("Câmera"), preload("res://scripts/ui/components/view_choice.gd").segment(_view, func(key: String): _view = key)))
 	if wide:
 		right.add_child(Page.heading(I18n.t("Controle")))
 	right.add_child(UIKit.segment([["0","Vermelho"],["1","Azul"],["-1","Assistir"]], str(_side), func(key: String): _side = int(key)))

@@ -627,7 +627,10 @@ func _toggle_walk() -> void:
 
 
 func _toggle_view() -> void:
-	_view = "2d" if _view == "octagon3d" else "octagon3d"
+	if AppSettings.only_3d():
+		AppSettings.set_player_camera(AppSettings.player_camera + 1)
+	else:
+		_view = "2d" if _view == "octagon3d" else "octagon3d"
 	refresh()
 
 
@@ -662,7 +665,7 @@ func _card() -> void:
 	var buttons: BoxContainer = UIKit.hbox(10) if _wide else UIKit.vbox(10)
 	if not AppSettings.no_rigs:
 		var pref := UIKit.hbox(10)
-		pref.add_child(K.action("3D" if _view == "octagon3d" else "2D",_toggle_view,false,54,true))
+		pref.add_child(K.action(I18n.t(AppSettings.PLAYER_CAMERAS[AppSettings.player_camera]) if AppSettings.only_3d() else ("3D" if _view == "octagon3d" else "2D"),_toggle_view,false,54,true))
 		if not AppSettings.reduce_motion:
 			pref.add_child(K.action(I18n.t("Com entrada" if _walk else "Sem entrada"), _toggle_walk,false,54,true))
 		buttons.add_child(pref)

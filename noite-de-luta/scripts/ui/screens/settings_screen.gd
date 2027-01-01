@@ -54,8 +54,9 @@ func refresh() -> void:
 				c.add_child(UIKit.label("Vale para o Editor e para novas carreiras. As carreiras salvas mantêm o próprio mundo.", "Meta", true))
 			c.add_child(UIKit.menu_row("tactics", "Editor", "Atletas, organizações e academias", UIManager.push.bind("world_editor")))
 	if _on("tela"):
-		c.add_child(UIKit.section_header(I18n.t("Retratos")))
-		c.add_child(preload("res://scripts/ui/components/portrait_options.gd").new())
+		if not AppSettings.only_3d():
+			c.add_child(UIKit.section_header(I18n.t("Retratos")))
+			c.add_child(preload("res://scripts/ui/components/portrait_options.gd").new())
 	var pc: Node = UIManager.main.get("desktop") if UIManager.main != null else null
 	if _on("geral"):
 		if pc != null:
@@ -160,14 +161,19 @@ func refresh() -> void:
 		fight.add_child(UIKit.segment(speeds, str(AppSettings.fight_speed), func(k: String):
 			AppSettings.fight_speed = int(k)
 			AppSettings.save_settings()))
-		fight.add_child(UIKit.label("Como assistir", "Muted"))
-		var views: Array = []
-		for i in AppSettings.FIGHT_VIEWS.size():
-			views.append([AppSettings.FIGHT_VIEWS[i], AppSettings.FIGHT_VIEW_NAMES[i]])
-		fight.add_child(UIKit.segment(views, AppSettings.fight_view, func(k: String):
-			AppSettings.fight_view = k
-			AppSettings.save_settings()))
-		fight.add_child(UIKit.label("Você também pode trocar de vista durante a luta.", "Meta", true))
+		if AppSettings.only_3d():
+			fight.add_child(UIKit.label(I18n.t("Câmera de quem joga"), "Muted"))
+			fight.add_child(preload("res://scripts/ui/components/view_choice.gd").segment("octagon3d", Callable()))
+			fight.add_child(UIKit.label(I18n.t("A tecla V também troca a câmera durante a luta."), "Meta", true))
+		else:
+			fight.add_child(UIKit.label("Como assistir", "Muted"))
+			var views: Array = []
+			for i in AppSettings.FIGHT_VIEWS.size():
+				views.append([AppSettings.FIGHT_VIEWS[i], AppSettings.FIGHT_VIEW_NAMES[i]])
+			fight.add_child(UIKit.segment(views, AppSettings.fight_view, func(k: String):
+				AppSettings.fight_view = k
+				AppSettings.save_settings()))
+			fight.add_child(UIKit.label("Você também pode trocar de vista durante a luta.", "Meta", true))
 		fight.add_child(UIKit.label(I18n.t("Imagem da luta 3D"), "Muted"))
 		fight.add_child(UIKit.segment([["0", I18n.t("Automática")], ["1", I18n.t("Limpa")], ["2", I18n.t("Transmissão")]], str(int(AppSettings.fight_image)), func(k: String):
 			AppSettings.fight_image = int(k) as AppSettings.FightImage
@@ -199,7 +205,8 @@ func refresh() -> void:
 				UIManager.restyle.call_deferred()))
 		if not MirrorWorld.is_mirror(world()) and (world() != null or AppSettings.world_real):
 			screen.add_child(preload("res://scripts/ui/components/cover_library.gd").new())
-		screen.add_child(_toggle("Só texto nas lutas", AppSettings.no_rigs, func(on: bool): AppSettings.no_rigs = on))
+		if not AppSettings.only_3d():
+			screen.add_child(_toggle("Só texto nas lutas", AppSettings.no_rigs, func(on: bool): AppSettings.no_rigs = on))
 		screen.add_child(UIKit.label("Menus ficam no retrato ou na foto. A luta corre só em texto, sem montar o palco.", "Meta", true))
 		screen.add_child(_toggle("Menos animação", AppSettings.reduce_motion, func(on: bool): AppSettings.reduce_motion = on))
 		screen.add_child(UIKit.label("Encurta as transições entre as telas e pula a abertura do jogo.", "Meta", true))
