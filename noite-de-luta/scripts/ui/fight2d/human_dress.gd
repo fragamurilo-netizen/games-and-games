@@ -619,7 +619,7 @@ func fibers(head: Array, beard: bool) -> Array:
 		return []
 	var layers: int = LAYERS[Quality.current()]
 	# O árbitro divide o quadro com os lutadores a luta inteira: cabelo e barba dele não são de figurante.
-	var extra := staff and r.duty != "arbitro"
+	var extra := staff and not r.duty in ["arbitro", "medico"]
 	if staff:
 		layers = mini(layers, 6 if extra else 12)
 	if not beard and bool(r.hair_shape.get("buzz", false)):
@@ -965,8 +965,8 @@ func cloth() -> ShaderMaterial:
 			upper = Vector4(2.0, 0.62, 0.16, 0.0)
 			main = Color("#17181C")
 			stripe = 0.0
-			if r.duty == "arbitro":
-				main = Color("#22242B")
+			if r.duty in ["arbitro", "medico"]:
+				main = Color("#22242B") if r.duty == "arbitro" else r.shorts
 				m.set_shader_parameter("polo", 1.0)
 				m.set_shader_parameter("belted", 1.0)
 				m.set_shader_parameter("band_width", 0.082)
@@ -1002,7 +1002,7 @@ func cloth() -> ShaderMaterial:
 		m.set_shader_parameter("body_blood", BloodMaps.get_all(int(Quality.current() < Quality.BALANCED)).get("body_blood"))
 	m.set_shader_parameter("shoes", staff or (r.outfit == "walk" and not r.boxing))
 	m.set_shader_parameter("main_c", main)
-	m.set_shader_parameter("trim_c", trim if not staff or r.outfit == "ring" or r.duty == "arbitro" else main.lightened(0.06))
+	m.set_shader_parameter("trim_c", trim if not staff or r.outfit == "ring" or r.duty in ["arbitro", "medico"] else main.lightened(0.06))
 	m.set_shader_parameter("band_c", Color("#ECEBE6") if r.outfit == "ring" else Color("#0C0C0E") if staff else (main if r.outfit == "walk" else trim if r.kit_band else main.lightened(0.05)))
 	m.set_shader_parameter("top_c", (r.shirt if staff or r.outfit == "walk" else r.shorts.darkened(0.1)))
 	var art := r.kit_pattern - Wardrobe.ALL_OVER + 1 if r.outfit == "" and not r.boxing else 0
@@ -1023,6 +1023,10 @@ func cloth() -> ShaderMaterial:
 		m.set_shader_parameter("badge", KitLabel.texture(r.kit_label, r.kit_nation, KitLabel.ink(r.shorts)))
 	elif r.outfit == "walk" and (r.walk_name if r.walk_name != "" else r.kit_label) != "":
 		m.set_shader_parameter("badge", KitLabel.texture(r.walk_name if r.walk_name != "" else r.kit_label, r.kit_nation, KitLabel.ink(r.shirt)))
+		m.set_shader_parameter("lettered", true)
+	elif r.duty == "medico":
+		# A função nas costas e, menor, no peito: de qualquer câmera se sabe quem entrou.
+		m.set_shader_parameter("badge", KitLabel.texture(MedicKit3D.word_of(), "+", r.trim))
 		m.set_shader_parameter("lettered", true)
 	if r.outfit == "walk" and r.tee_print != null:
 		m.set_shader_parameter("chest_map", r.tee_print)

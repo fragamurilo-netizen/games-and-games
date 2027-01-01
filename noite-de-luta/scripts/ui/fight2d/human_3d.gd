@@ -491,7 +491,7 @@ func _surface(d: HumanData, key: String, p: PackedVector3Array, ns: PackedVector
 	var idx: PackedInt32Array = d.tris[key].duplicate()
 	for i in idx.size():
 		idx[i] -= a
-	if key == "body" and rig.duty == "arbitro" and rig.outfit == "ref":
+	if key == "body" and rig.duty in ["arbitro", "medico"] and rig.outfit == "ref":
 		# O levantar do braço pode expor a pele na junção da manga
 		# com a axila. Omitir só as faces sempre sob o tecido, usando
 		# o molde neutro, longe da gola e da bainha do árbitro.
@@ -775,7 +775,7 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	var dress := HumanDress.new(self, r)
 	mat = StandardMaterial3D.new()
 	surface = dress.skin()
-	if r.duty == "arbitro":
+	if r.duty in ["arbitro", "medico"]:
 		# O punho é medido no molde, antes da deformação dos dedos.
 		var wrist := d.joints[d.joint_id["l-hand"]]
 		var fore := d.joints[d.joint_id["l-elbow"]].direction_to(wrist)
@@ -800,7 +800,7 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	var mouth := _bite(d, p)
 	var scalp := _surface(d, "head", mouth, ns)
 	var moods := _shapes(d, "head", ns)
-	if not staff and HumanDress.Quality.current() >= HumanDress.Quality.HIGH:
+	if (not staff or r.duty in ["arbitro", "medico"]) and HumanDress.Quality.current() >= HumanDress.Quality.HIGH:
 		Refine.refine(scalp, unit, "head", moods)
 	_layer(face, scalp, moods, CARE_HEAD)
 	for key: String in ["teeth", "tongue"]:
@@ -834,10 +834,15 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	_layer(coat, dress.panels(cloth), [], CARE_CLOTH)
 	cloth_mat = dress.cloth()
 	cloth_mesh = _instance(coat, cloth_mat)
-	if r.outfit == "ref" and r.duty == "arbitro":
+	if r.outfit == "ref" and r.duty in ["arbitro", "medico"]:
 		var collar := ArrayMesh.new()
-		_layer(collar, StaffCollar.make(d, loose, _normals_of(d, loose, ["cloth"]), _skin_bones, _skin_weights, unit, r.shirt.darkened(0.12), r.trim), [])
+		var fall := _normals_of(d, loose, ["cloth"])
+		_layer(collar, StaffCollar.make(d, loose, fall, _skin_bones, _skin_weights, unit, r.shirt.darkened(0.12), r.trim), [])
 		_instance(collar, StaffCollar.material())
+		if r.duty == "medico":
+			var tape := ArrayMesh.new()
+			_layer(tape, MedicKit3D.lanyard(d, loose, fall, _skin_bones, _skin_weights, unit, r.trim.lightened(0.06)), [])
+			_instance(tape, MedicKit3D.tape_material())
 	if r.boxing and not staff:
 		glove_mat = BoxingKit.new().fit(self, r)
 	for beard: bool in [false, true]:

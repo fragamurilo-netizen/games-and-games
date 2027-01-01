@@ -866,30 +866,6 @@ func _crowd(rng: RandomNumberGenerator) -> void:
 ## Os dois padrões independem da organização e dos atletas. Trocar de
 ## câmera ou avançar para o duelo seguinte não exige um novo upload.
 static var _chain_map: ImageTexture
-static var _staff_patch: ImageTexture
-
-
-## Distintivo de arbitragem. O mesmo desenho segue visível em espelho.
-static func _staff_insignia() -> ImageTexture:
-	if _staff_patch != null:
-		return _staff_patch
-	var tile := Image.create(48,48,false,Image.FORMAT_RGB8)
-	var thread := Color("#F5E1B1")
-	var base := Color("#161A27")
-	for y in 48:
-		for x in 48:
-			var q := Vector2(absf(x-23.5),absf(y-23.5))
-			var edge := maxf(maxf(q.x,q.y),.707107*(q.x+q.y))
-			var stripe := (q.y<3.5 and q.x<13.5) or (q.y<11.5 and q.x<3.5)
-			var c := base
-			if absf(edge-19.0)<1.61:
-				c = thread
-			elif stripe:
-				c = Color("#EEECE1") if q.y<3.5 else Color("#D13037")
-			tile.set_pixel(x,y,c)
-	tile.generate_mipmaps()
-	_staff_patch = ImageTexture.create_from_image(tile)
-	return _staff_patch
 
 
 func _cover(dye: Color, bands: float, rail := false) -> ShaderMaterial:
@@ -1069,11 +1045,7 @@ func _build_fighter(r: Rig2D) -> Dictionary:
 			pool.setup(_quality.level >= FightQuality.HIGH, _quality.level if rich else -1)
 		_building.add_child(pool)
 		f["pool"] = pool
-	if is_ref:
-		var patch := _mat(Color.WHITE,0.72)
-		patch.albedo_texture = _staff_insignia()
-		f["badge"] = _part(box, patch)
-		f.badge.visible = r.duty == "medico"
+	f["medic"] = MedicKit3D.make(r, f["body"], _building)
 	f["locks"] = HumanLocks.make(r, _building)
 	f["hat"] = WalkHat3D.make(r, f["body"], _building)
 	if not is_ref:
@@ -2181,8 +2153,6 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			f.shadow.modulate.a *= .17
 	var depth := 0.92 * Uh * (0.88 + 0.12 * r.chest_k)
 	var chest_c := neck - up * Uh * 0.6
-	if is_ref:
-		_ell(f["badge"], chest_c + up * Uh * 0.1 + fw * depth * 0.5 + side * sw * 0.5, fw, up, side, Vector3(0.05, Uh * 0.28, Uh * 0.36))
 	if f.has("strap"):
 		var belt := r.belt > 0.05
 		f.strap.visible = belt
@@ -2315,6 +2285,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		f.locks.pose(r, head, hf, hu, hr, neck, waist_pt)
 	if f.hat != null:
 		WalkHat3D.pose(f.hat, body)
+	if f.medic != null:
+		f.medic.pose(body, _film_dt)
 
 
 ## O golpe girado vira o corpo inteiro em volta do próprio eixo. No quadro em que o desenho troca de

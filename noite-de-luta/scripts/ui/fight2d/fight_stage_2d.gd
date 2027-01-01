@@ -5313,7 +5313,7 @@ func _advance_rhythm(dt: float) -> void:
 		var strain := lerpf(float(_strain[i]), target, 1.0 - exp(-rate * dt))
 		_strain[i] = strain
 		var tempo := float(r.manner["tempo"])
-		r.perspire(dt, tired * 0.95 + strain * 0.58 + minf(0.33, 0.008 * _time), _between)
+		r.perspire(dt, tired * 0.95 + strain * 0.48 + minf(0.33, 0.0055 * _time), _between)
 		# O fôlego e o apoio voltam aos poucos mesmo entre dois lances
 		# distantes, sem reiniciar a fase da respiração nem da passada.
 		r.winded *= exp(-dt / 9.0)

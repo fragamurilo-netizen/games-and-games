@@ -46,6 +46,9 @@ static func skin(mat: ShaderMaterial, r: Rig2D) -> void:
 	mat.set_shader_parameter("body_marks",Vector4(r.body_dmg,leg,r.calf_dmg,r.guard_load)*level)
 	var phase := 0.0 if AppSettings.reduce_motion else r.sweat_phase
 	mat.set_shader_parameter("wet",Vector4(r.sheen,phase,r.smear if gore else 0.0,edema(r)))
+	mat.set_shader_parameter("care_cold", r.care_cold)
+	mat.set_shader_parameter("care_gel", r.care_gel)
+	mat.set_shader_parameter("care_press", r.care_press if gore else Vector4.ZERO)
 	mat.set_shader_parameter("pose",Vector4(r.dir,lead,r.flash*level,level))
 	mat.set_shader_parameter("site_side", sides(r))
 	var wounds := Vector4.ZERO

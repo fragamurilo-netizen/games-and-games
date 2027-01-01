@@ -123,8 +123,11 @@ float drape(float t, vec2 dir) {
 	vec2 q = vec2(dir.y * 1.7 + t * .9, dir.x * 1.3 + t * 1.1);
 	float bend = cn(q * 1.4 + 5.);
 	float fall = smoothstep(-.75, -.05, t);
-	float a = 1. - abs(2. * cn(vec2(q.x * 2.3 + bend * 1.6, t * mix(2.6, .9, fall) + dir.x * 1.8)) - 1.);
-	float b = 1. - abs(2. * cn(vec2(dir.y * 4.6 - t * 1.2 + bend, dir.x * 3.6 + t * .8) + 11.) - 1.);
+	// Crista redonda: com o bico do valor absoluto o pano claro mostrava uma linha pontilhada no alto da dobra.
+	float a = 2. * cn(vec2(q.x * 2.3 + bend * 1.6, t * mix(2.6, .9, fall) + dir.x * 1.8)) - 1.;
+	float b = 2. * cn(vec2(dir.y * 4.6 - t * 1.2 + bend, dir.x * 3.6 + t * .8) + 11.) - 1.;
+	a = 1.374 - sqrt(a * a + .14);
+	b = 1.374 - sqrt(b * b + .14);
 	return (a * a * 1.1 + b * b * .55 * (.4 + .6 * fall) - .62) * smoothstep(-1.0, -.55, t);
 }
 
@@ -807,7 +810,8 @@ void fragment() {
 					}
 				}
 				if (t > cut.w - .03) { seam = 1. - smoothstep(.0, .006, abs(t - cut.w + .026)); col *= .82 + .18 * smoothstep(cut.w, cut.w - .008, t); }
-				h = mix(.6, 1.5, smoothstep(-.9, .1, around.x)) * drape(t, vec2(rest_side * sign(around.y) * .6, around.x));
+				// `flanco` cruza o meio do peito e das costas sem salto: o lado sem sinal abria um risco pontilhado ali.
+				h = mix(.6, 1.5, smoothstep(-.9, .1, around.x)) * drape(t, vec2(flanco * .6, around.x));
 			}
 		} else {
 			if (art > 0) col = all_over(col, pattern_at(t, UV));
@@ -1262,7 +1266,8 @@ void fragment() {
 	// No pano claro a costura é um fio de sombra, não um risco preto.
 	col *= 1. - mix(.35, .16, smoothstep(.25, .7, dot(col, vec3(.33)))) * seam;
 	// Onde o ângulo dá a volta no meio de um triângulo a dobra perde o sentido.
-	float whole = smoothstep(.55, .9, length(around)) * (1. - smoothstep(.0, .5, 4. * arm * (1. - arm)));
+	// Na cava, o triângulo que mistura tronco e manga fica liso inteiro: um corte no meio dele vira pontilhado.
+	float whole = smoothstep(.55, .9, length(around)) * (1. - step(2e-4, fwidth(arm)));
 	h *= whole;
 	cr *= whole;
 	if (fight_kit) {

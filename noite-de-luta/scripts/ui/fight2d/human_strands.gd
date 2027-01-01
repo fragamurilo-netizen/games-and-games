@@ -130,7 +130,7 @@ static func _mesh(rows: int) -> ArrayMesh:
 
 ## O corte pede fio solto? Trança rente ao couro e cabeça raspada na zero ficam com a pele e as camadas.
 static func wanted(r: Rig2D, kind: Kind) -> bool:
-	if budget(kind) == 0 or (r.duty != "arbitro" and r.outfit in ["ref", "polo", "suit", "ring"]):
+	if budget(kind) == 0 or (not r.duty in ["arbitro", "medico"] and r.outfit in ["ref", "polo", "suit", "ring"]):
 		return false
 	if kind == Kind.BEARD:
 		return r.beard_kind != HairShape.BD_NONE
