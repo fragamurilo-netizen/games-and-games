@@ -997,6 +997,17 @@ func _prepare_stage(w: GameWorld) -> void:
 		or Card.slot(w, ev0, _b) != "prelim")
 	if not params.get("campaign_walk", true):
 		_stage.intro = false
+	# Luta rápida: a apresentação é escolhida na mesa, sem a caminhada ou direto ao sino.
+	match int(params.get("portal", 2)):
+		0:
+			_stage.intro = false
+			_stage.walkout = false
+		1:
+			_stage.walkout = false
+		2:
+			if params.has("portal"):
+				_stage.walkout = true
+				_stage.production = 2
 	# Placar da transmissão (o palco só desenha nas noites com marca oficial).
 	var fa := w.fighter(_b.a)
 	var fb := w.fighter(_b.b)
@@ -1274,7 +1285,7 @@ func _start_round() -> void:
 	_clock_lbl.text = Fmt.clock(FightEngine.ROUND_S)
 	# Na campanha, o controle começa no sino. Enquanto o portal está
 	# aberto continuam disponíveis o botão de pular e a transmissão.
-	if _play_side >= 0 and _e.round_no == 1 and params.get("campaign_walk", false) and _stage != null and not AppSettings.reduce_motion:
+	if _play_side >= 0 and _e.round_no == 1 and (params.get("campaign_walk", false) or int(params.get("portal", 0)) > 0) and _stage != null and not AppSettings.reduce_motion:
 		_after_walk = _play_side
 	elif _play_side >= 0:
 		_set_control(_play_side)
@@ -2595,10 +2606,10 @@ func _rematch(score: Vector2i) -> void:
 		if not _book.is_empty():
 			Board.new().open(pair,_b.rounds,func(side: int,draft: Dictionary):
 				UIManager.replace("fight", {"exhibition":next,"bout":bout.id,"control":-1,"coach":side,
-					"book":draft,"series":score,"city":params.city,"again":again,"view":_view_mode}),_side,false,_book)
+					"book":draft,"series":score,"city":params.city,"again":again,"view":_view_mode,"portal":params.get("portal", 2)}),_side,false,_book)
 			return
 		UIManager.replace("fight", {"exhibition": next, "bout": bout.id, "control": params.control,
-			"spectator": true, "series": score, "city": params.city, "again": again, "view": _view_mode})
+			"spectator": true, "series": score, "city": params.city, "again": again, "view": _view_mode, "portal": params.get("portal", 0)})
 
 
 func _show_result(fresh: bool = false) -> void:
