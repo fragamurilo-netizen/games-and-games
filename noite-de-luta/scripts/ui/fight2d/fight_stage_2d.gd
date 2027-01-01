@@ -5294,6 +5294,10 @@ func _reset_stride() -> void:
 ## O motor escolhe o lado livre. A câmera acompanha a rotação do par com
 ## atraso e os atletas descrevem dois arcos opostos no chão. Em golpes e
 ## quedas as duas profundidades convergem antes do instante de contato.
+## O mais depressa que a dupla anda junta no controle, em U/s (65 cm/s).
+const WALK_TOP := 3.05
+
+
 func _track_space(dt: float) -> float:
 	var live := _live_cam() and not _walk_on() and not _loc_on()
 	var upright: bool = live and st.pos == "solto"
@@ -5568,7 +5572,7 @@ func _animate(dt: float) -> void:
 		var current := 0.5 * (float(rigs[0].px) + float(rigs[1].px))
 		var pressure := 0.5 * (float(pxs[0]) + float(pxs[1])) - current
 		var clearance := float(pxs[1]) - float(pxs[0]) - footwork_line().x
-		var budget := maxf(0.0, 4.2 - 5.5 * absf(clearance)) / 11.0
+		var budget := maxf(0.0, WALK_TOP - 5.5 * absf(clearance)) / 11.0
 		var shift := clampf(pressure, -budget, budget) - pressure
 		pxs[0] += shift
 		pxs[1] += shift

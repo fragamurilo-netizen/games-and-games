@@ -102,22 +102,23 @@ const OWN := {
 ## Base de cada escola: comprimento (um pé à frente do outro) e largura (para o lado), em pernas; até onde a perna mais
 ## esticada estica, no quadrado da fração do osso (0,95 deixa o joelho com uns 25 graus); e a altura mínima da bacia,
 ## em pernas. O caratê fica comprido e de lado, o muay thai curto e alto, o wrestler aberto e baixo.
+const PUSH_OFF := 1.0 ## quanto o calcanhar sobe no fim do empurrão, em radianos
 const BASES := {
-	"mma": Vector4(0.66, 0.25, 0.938, 0.872),
-	"boxe": Vector4(0.64, 0.24, 0.934, 0.868),
-	"thai": Vector4(0.53, 0.27, 0.955, 0.895),
-	"kick": Vector4(0.62, 0.25, 0.944, 0.880),
-	"dutch": Vector4(0.60, 0.26, 0.934, 0.870),
-	"kyokushin": Vector4(0.55, 0.30, 0.938, 0.880),
-	"karate": Vector4(0.82, 0.20, 0.938, 0.860),
-	"tkd": Vector4(0.76, 0.19, 0.950, 0.880),
-	"capoeira": Vector4(0.74, 0.33, 0.920, 0.850),
-	"wrestler": Vector4(0.66, 0.35, 0.890, 0.825),
-	"greco": Vector4(0.56, 0.36, 0.900, 0.835),
-	"judo": Vector4(0.58, 0.34, 0.932, 0.865),
-	"sambo": Vector4(0.65, 0.31, 0.916, 0.850),
-	"sumo": Vector4(0.54, 0.42, 0.870, 0.810),
-	"bjj": Vector4(0.60, 0.28, 0.930, 0.865),
+	"mma": Vector4(0.66, 0.33, 0.958, 0.896),
+	"boxe": Vector4(0.64, 0.31, 0.954, 0.892),
+	"thai": Vector4(0.53, 0.34, 0.964, 0.919),
+	"kick": Vector4(0.62, 0.32, 0.964, 0.904),
+	"dutch": Vector4(0.60, 0.33, 0.954, 0.894),
+	"kyokushin": Vector4(0.55, 0.36, 0.958, 0.904),
+	"karate": Vector4(0.82, 0.26, 0.958, 0.884),
+	"tkd": Vector4(0.76, 0.25, 0.964, 0.904),
+	"capoeira": Vector4(0.74, 0.38, 0.940, 0.874),
+	"wrestler": Vector4(0.66, 0.42, 0.910, 0.849),
+	"greco": Vector4(0.56, 0.43, 0.920, 0.859),
+	"judo": Vector4(0.58, 0.40, 0.952, 0.889),
+	"sambo": Vector4(0.65, 0.38, 0.936, 0.874),
+	"sumo": Vector4(0.54, 0.47, 0.890, 0.834),
+	"bjj": Vector4(0.60, 0.35, 0.950, 0.889),
 }
 
 static var _raw := PackedByteArray()
@@ -788,6 +789,8 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 				var raised := flat.normalized() * cos(pitch) + Vector3.UP * sin(pitch)
 				if sole.y < raised.y:
 					sole = raised
+		if not leaving and blow.is_empty() and back < 0.0:
+			sole = _push_off(root + spin * Vector3((got.hip as Vector3).x, maxf((got.hip as Vector3).y, base.w), (got.hip as Vector3).z) * legs, toe, sole, legs * sqrt(base.z), u)
 		var ankle := toe + sole * 0.55 * u
 		ankle.y = maxf(ankle.y, 0.0)
 		feet.append(ankle)
@@ -852,6 +855,22 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 			var spot := Vector2(toe.x - flat, toe.z - float(r.pose.get("zz", 0.0)) - (0.12 if sd == "nl" else -0.12) * u)
 			r.tread[sd] = Vector2(float(r.feet[sd]), float(r.feet_depth[sd])).lerp(spot, firm)
 	_plant(r, j, feet, firm)
+
+
+## Quem fica para trás na passada sobe na ponta do pé: o calcanhar levanta até a perna alcançar, em vez de a bacia
+## afundar atrás dele. É assim que a perna empurra o corpo.
+static func _push_off(hip: Vector3, toe: Vector3, sole: Vector3, reach: float, u: float) -> Vector3:
+	var flat := Vector3(sole.x, 0.0, sole.z)
+	if flat.length_squared() < 0.0001 or hip.distance_to(toe + sole * 0.55 * u) <= reach:
+		return sole
+	flat = flat.normalized()
+	var low := asin(clampf(sole.y, 0.0, 1.0))
+	for n in 5:
+		low = minf(low + PUSH_OFF / 5.0, PUSH_OFF)
+		sole = flat * cos(low) + Vector3.UP * sin(low)
+		if hip.distance_to(toe + sole * 0.55 * u) <= reach:
+			break
+	return sole
 
 
 ## O pé de trás apoiado na bola: o calcanhar sobe, e sobe mais quando o joelho cede no balanço. Cansado ou com a
@@ -1041,7 +1060,8 @@ func sample(i: int, r: Rig2D, j: Dictionary, cue: Dictionary, delta: float, faci
 	_reel[i] = hurt if _cold[i] else lerpf(float(_reel[i]), hurt, 1.0 - exp(-maxf(delta, 0.0) * (4.0 if hurt > float(_reel[i]) else 1.6)))
 	_dip[i] = felt if _cold[i] else lerpf(float(_dip[i]), felt, 1.0 - exp(-maxf(delta, 0.0) * (11.0 if felt > float(_dip[i]) else 3.2)))
 	var depth := (float(j.gy) - float(j.hip.y)) / float(j.U)
-	var goal := smoothstep(1.55, 2.75, depth) * (1.0 - smoothstep(0.04, 0.35, float(r.pose.get("fall_mix", 0.0))))
+	# A passada larga abaixa o desenho uns 20 cm: isso não é mergulho, e soltar os pés aí só fazia afundar mais.
+	var goal := smoothstep(1.35, 2.30, depth) * (1.0 - smoothstep(0.04, 0.35, float(r.pose.get("fall_mix", 0.0))))
 	var kind := String(cue.get("type", ""))
 	if cue.is_empty() or r.ko or cue.get("pos", "") != "solto" or kind not in ["", "golpe", "move", "estudo", "finta", "pausa"] or not r.plant:
 		goal = 0.0
