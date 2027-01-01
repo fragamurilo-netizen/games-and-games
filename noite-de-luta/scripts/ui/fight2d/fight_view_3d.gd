@@ -42,6 +42,8 @@ var _fans := ShaderMaterial.new()
 var _press: ShaderMaterial
 var _lamps: Array[SpotLight3D] = []
 var _wire_mat: ShaderMaterial
+var _surface_mat: ShaderMaterial
+var _arena_load := preload("res://scripts/ui/fight2d/arena_load_3d.gd").new()
 var _aisle: WalkSet3D
 ## A chegada ao ringue depois do corredor (escada, cordas ou portão, saudação e canto).
 var _entry: RingEntry3D
@@ -337,6 +339,8 @@ func _canvas(radius: float, segments: int, half: float) -> void:
 				geom.set_uv2(Vector2(ap - float(layer[0]), (1. if id%2 else -1.) * float(layer[0])*tan(half)))
 				geom.add_vertex(point)
 	var canvas := ArenaSet.canvas_material(_quality.level)
+	_surface_mat = canvas
+	_arena_load.setup(0 if brain.ring else segments,ap)
 	canvas.set_shader_parameter("edge_span",ap*tan(half))
 	canvas.set_shader_parameter("ink", _org)
 	canvas.set_shader_parameter("ap",ap)
@@ -1294,10 +1298,22 @@ func _contact_light(paired: bool) -> void:
 		_wire_mat.set_shader_parameter("focus",center)
 	if _quality.level < FightQuality.BALANCED:
 		return
+	# O KO encerra o combate antes de o atleta chegar ao chão. A lona
+	# ainda recebe seu peso. A grade e a luz usam a mesma pose final,
+	# depois da correção dos apoios e da separação dos corpos.
+	var contact := paired or (_figs.size() == 2 and brain._falling() >= 0 and not brain._loc_on())
+	var poses: Array[PackedVector3Array] = []
 	var shapes := PackedVector4Array()
-	if paired:
+	if contact:
 		for fig: Dictionary in _figs:
-			shapes.append_array(fig.get("occluders", PackedVector4Array()))
+			var points := Steady.points(fig)
+			if points.size() != LooseBody.COUNT:
+				break
+			poses.append(points)
+			fig.occluders = _blockers(Transform3D.IDENTITY, points, fig.rig.height_k)
+			shapes.append_array(fig.occluders)
+	if _surface_mat != null:
+		_arena_load.frame(self,_surface_mat,_wire_mat,poses)
 	var ready := shapes.size() == 16
 	if _wire_mat != null:
 		_wire_mat.set_shader_parameter("loaded",ready and not AppSettings.reduce_motion)
@@ -2015,11 +2031,18 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		if motion != null and motion.check_lift > 0.0 and ld.begins_with(r.lead()):
 			var shield := motion.shield(r,h0,ld.left(1),false)
 			var check := motion.check_lift
-			var lift := an.lerp(shield[1],check)
+			# A canela sobe antes de abrir para fora. Na volta, o antepé
+			# já está alinhado sobre a marca quando começa a tocar a lona.
+			var spread_leg := smoothstep(0.31,0.97,check)
+			var lift := an.lerp(shield[1],spread_leg)
+			lift.y = lerpf(an.y,shield[1].y,check)
 			var bent := Motion.solve(h0,kn,lift,kn.lerp(shield[0],check)-(h0+lift)*0.5,r.thigh_length*Uh,r.shin_length*Uh,0.1,1.0)
 			kn = bent[0]
 			an = bent[1]
-			toe = toe.lerp(shield[2],check) + an-lift
+			var height := lerpf(toe.y,shield[2].y,check)
+			toe = toe.lerp(shield[2],spread_leg)
+			toe.y = height
+			toe += an-lift
 		if pair.has("receive") and ld.begins_with(r.lead()):
 			# A coxa que recebe a canela vai do joelho à própria
 			# articulação, não ao centro entre os dois quadris.
@@ -2121,10 +2144,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		f.frame_hip = hip
 	if not swung.is_empty() and loose.is_empty():
 		f.root.transform = swung.root
-	if not is_ref and _quality != null and _quality.level >= FightQuality.BALANCED:
-		f.occluders = _blockers(f.root.transform, loose.get("points", spots), Uh)
-		if _lens != null:
-			f.shutter_pose = loose.get("points",spots)
+	if not is_ref and _quality != null and _quality.level >= FightQuality.BALANCED and _lens != null:
+		f.shutter_pose = loose.get("points",spots)
 	if f.has("pool"):
 		var pool: CanvasShadows = f.pool
 		pool.visible = not f.walking and _scene != "entrada"
@@ -2260,6 +2281,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		var mark := clampf(r.glove_blood,0.0,0.82) if AppSettings.injuries == 0 else 0.0
 		if body.glove_mat != null:
 			body.glove_mat.set_shader_parameter("transfer",mark)
+			if not r.boxing:
+				body.glove_mat.set_shader_parameter("padding",MmaGlove.response(r))
 	if f.locks != null:
 		f.locks_pose = [head, hf, hu, hr, neck, waist_pt]
 		f.locks.pose(r, head, hf, hu, hr, neck, waist_pt)
@@ -4406,6 +4429,8 @@ func _turn_venue() -> void:
 		return
 	_mat_lag += angle_difference(was.x, now.x)
 	_capture.follow_mat(was, now)
+	for feet in _tie._steps:
+		feet.follow_mat(was, now)
 	for f: Dictionary in _figs:
 		for pin: Variant in (f.get("steady", {}) as Dictionary).get("pins", []):
 			pin.follow_mat(was, now)

@@ -10,20 +10,32 @@ render_mode cull_disabled;
 uniform vec4 leather : source_color, color_conversion_disabled = vec4(.02, .02, .025, 1.);
 uniform vec4 strap_c : source_color, color_conversion_disabled = vec4(.6, .05, .08, 1.);
 uniform vec4 mark_c : source_color, color_conversion_disabled = vec4(.85, .85, .82, 1.);
+// XY recebem a pressão nos punhos esquerdo e direito. ZW medem o
+// fechamento dos dedos. O estúdio abre com as duas mãos em descanso.
+uniform vec4 padding = vec4(0.);
 uniform float transfer = 0.;
 uniform float sweat = 0.;
 uniform float dm = .44;
 varying vec3 tp;
 varying float strap;
+varying vec2 grip;
+varying float pad_delta;
 
 void vertex() {
 	tp = CUSTOM0.xyz;
 	strap = CUSTOM0.w + .49;
 	// Bordas mais baixas que o centro da tira, mesmo no punho dobrado.
-	// Nenhum deslocamento nos nós dos dedos que fazem contato.
+	grip = vec2(0.);
+	pad_delta = 0.;
 	if (COLOR.a < .5) {
 		float cuff = smoothstep(-.07, .15, strap) * (1. - smoothstep(.31,.54,strap));
 		VERTEX += NORMAL * dm * (.020 * cuff - .018 * (1. - smoothstep(.0,.09,strap)));
+	} else {
+		// O campo W contém a deformação máxima da espuma em cada
+		// ponto. A pressão de uma mão nunca afeta a outra.
+		grip = mix(padding.xz, padding.yw, COLOR.g);
+		pad_delta = CUSTOM0.w * grip.x;
+		VERTEX += NORMAL * dm * pad_delta;
 	}
 	visibility = contact_visibility((MODEL_MATRIX * vec4(VERTEX,1.)).xyz, normalize(MODEL_NORMAL_MATRIX * NORMAL));
 }
@@ -48,8 +60,10 @@ void fragment() {
 	float near = 1. - smoothstep(.012, .05, px);
 	// O couro tem pequenas ilhas achatadas e sulcos entre elas. Filtrar
 	// cada escala separadamente para preservar o grão no plano médio.
-	float hide = gn(tp * 17.) - .5;
-	float micro = (gn(tp * 58.) - .5) * (1. - smoothstep(.006,.018,px));
+	float hide = 0.;
+	float micro = 0.;
+	if (px < .05) hide = gn(tp * 17.) - .5;
+	if (px < .018) micro = (gn(tp * 58.) - .5) * (1. - smoothstep(.006,.018,px));
 	float grain = .5 + near * (.55 * hide + .45 * micro);
 	float pores = (1. - smoothstep(.0,.11,abs(hide + .31 * micro))) * near * COLOR.a;
 	float relief = (grain - .5) * .0038 - .0009 * pores;
@@ -58,6 +72,7 @@ void fragment() {
 	float spec = .42;
 	float shut = 1.; // luz que chega ao fundo da costura
 	float wrist = 0.;
+	float burnish = 0.;
 	if (COLOR.a > .5) {
 		// Almofada. A largura da linha não passa do pixel, para não piscar de longe.
 		vec2 aa = fwidth(UV);
@@ -72,6 +87,28 @@ void fragment() {
 		float roll = 1. - smoothstep(.003,.024 + aa.y,abs(hinge - .024));
 		col += (leather.rgb * .35 + .062) * thread;
 		relief += (.0018 * thread + .0031 * roll - .004 * (1. - smoothstep(.0, .012, hinge))) * near;
+		// A dobra acompanha o dedo ao fechar a mão. A costura impede
+		// o couro de esticar transversalmente, formando rugas curvas
+		// nas laterais de cada gomo. Todas as marcas ficam no molde.
+		float lane = fract(UV.x * 4.2 - .1) - .5;
+		float fold = hinge + .071 * lane*lane + .009 * hide;
+		float crease_aa = 1. - smoothstep(.008,.032, aa.y + aa.x*.26);
+		float pull = (.29 + .45 * grip.y + .42 * grip.x) * crease_aa;
+		float puckers = (1. - smoothstep(.034,.132,fold)) * pull * COLOR.r;
+		float wave = cos(fold*123. + .82*micro) * puckers;
+		float facing = smoothstep(.40,.59, UV.y) * (1. - smoothstep(.79,.95,UV.y));
+		burnish = facing * (.5 + .5*smoothstep(.16,.38,side)) * COLOR.r;
+		float welt = 1.-smoothstep(.023,.095+aa.x, .5-abs(lane));
+		welt *= smoothstep(.36,.54,UV.y) * smoothstep(.067,.15,side);
+		float grain_cut = (1. - smoothstep(.015,.09,abs(hide + micro*.24))) * near;
+		float pebbles = clamp((hide + .54 * micro)*2.3, -.63,.75);
+		col *= 1. + .105*wave - .17*welt - .061*grain_cut + .093*burnish;
+		relief += .0028 * wave + .0011 * pebbles * near - .0023 * welt * crease_aa;
+		// O ressalto em volta da área comprimida desvia o reflexo
+		// da luminária. A mesma inclinação funciona em malhas reduzidas.
+		relief += .78 * pad_delta;
+		rough += .074 * welt + .084 * grain_cut - .052 * burnish - .056 * grip.x * facing;
+		spec += .035 * burnish;
 		// Marca da casa no dorso: dois ângulos claros impressos no couro.
 		vec2 q = vec2((UV.x - .5) * 2.05, (UV.y - .195) * 2.1);
 		float slash = abs(q.x);
@@ -121,25 +158,35 @@ void fragment() {
 			float lip = 1. - smoothstep(.002,.013 + aa,abs(wrap));
 			float seam = 1. - smoothstep(.001,.012 + aa,abs(wrap + .012));
 			float rim = sewn(edge, -.023, az * 71., aa);
-			float weave = cos(rolled * 286.) * (1. - smoothstep(.003, .010, aa));
+			// A fita de canto tem nervuras finas. Os fios cruzados da
+			// bandagem passam alternadamente por cima e por baixo.
+			float fiber = 1. - smoothstep(.003, .012, aa);
+			float weave = cos(rolled * 286.) * fiber;
+			float bias = az * 89. + strap * 49.;
+			float warp = cos(bias) * (1. - smoothstep(.85,2.95,fwidth(bias)));
+			float basket = .52*warp + .48*weave - .35*warp*weave;
+			float ridges = .5*weave + .26*warp;
+			float tuck = 1. - smoothstep(.003,.024+aa,abs(rolled - .11));
 			float end = abs(az - .32 + .54 * strap) - 1.07;
 			float cut = 1. - smoothstep(.005, .033 + .19 * px, abs(end));
 			float join = smoothstep(-.046,.036,end);
 			vec3 tape = strap_c.rgb * (.84 + .064 * join + .11 * lip - .196 * seam
-				- .25 * cut + .045 * weave + .19 * (grain - .5));
+				- .25 * cut + .091 * ridges - .087 * tuck + .19 * (grain - .5));
 			vec3 cuff = mix(leather.rgb * .78 + .14 * rim, tape, band);
-			cuff = mix(cuff, vec3(.59,.56,.50) * (.83 + .32 * grain + .08 * weave), gauze);
+			cuff = mix(cuff, vec3(.69,.664,.602) * (.83 + .32 * grain + .16 * basket), gauze);
 			col = mix(col, cuff, wrist);
 			relief += wrist * (.005 * band + .002 * rim - .007 * gauze
-				+ band * (.003 * lip - .002 * cut + .00031 * weave));
+				+ .0019 * basket * gauze
+				+ band * (.003 * lip - .002 * cut + .001 * ridges - .0015 * tuck));
 			rough = mix(rough, .49 + .17 * band + .32 * gauze - .09 * lip, wrist);
 			spec = mix(spec, .35 + .054 * band, wrist);
 		}
 	}
 	// A tira de tecido escurece. O couro recebe uma película refletiva,
 	// primeiro nos nós e depois por todo o dorso. Só o sangue muda a cor.
-	float film_sweat = sweat * (.41 + .59*COLOR.a) * (1. - wrist) * shut;
-	rough = mix(rough,.298,film_sweat);
+	float film_sweat = sweat * (.32 + .68*COLOR.a) * (1. - wrist) * shut;
+	film_sweat *= clamp(.65 + .5*burnish + .32*hide, .38, 1.);
+	rough = mix(rough,.31 - .058*burnish,film_sweat);
 	spec += .071*film_sweat;
 	col *= 1. - .17*wrist*sweat;
 	float wet = 0.;
@@ -172,7 +219,7 @@ void fragment() {
 	AO_LIGHT_AFFECT = .6;
 	// Evita pontos intermitentes no reflexo de um soco filmado de longe.
 	vec3 change = fwidth(n);
-	float r = mix(rough, .20, wet * .9);
+	float r = mix(clamp(rough,.24,.92), .20, wet * .9);
 	ROUGHNESS = sqrt(min(1., r*r + min(.13, .29 * dot(change, change))));
 	SPECULAR = mix(spec, .56, wet) * shut * visibility;
 	// Reflexo largo dos painéis da arena no couro curvo. O tecido do
@@ -181,7 +228,8 @@ void fragment() {
 		vec3 rv = mat3(INV_VIEW_MATRIX) * reflect(-VIEW,NORMAL);
 		float rail = 1. - smoothstep(.022,.18,abs(rv.y-.79));
 		float edge = 1. - clamp(dot(NORMAL,VIEW),0.,1.);
-		float gloss = (.019 + .039 * sweat + .035 * wet) * (.46 + edge*edge);
+		float gloss = (.019 + .046 * film_sweat + .035 * wet) * (.46 + edge*edge);
+		gloss *= .91 + .37 * burnish + .29 * grip.x;
 		EMISSION = vec3(.79,.87,1.) * gloss * rail * shut * visibility * visibility;
 	}
 	COR_SAIDA

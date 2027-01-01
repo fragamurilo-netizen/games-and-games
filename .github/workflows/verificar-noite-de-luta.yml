@@ -264,6 +264,7 @@ jobs:
           bash tools/ci_run.sh golpes res://tools/strike_motion_probe.gd
           bash tools/ci_run.sh calcoes res://tools/shorts_probe.gd
           bash tools/ci_run.sh tecido-movimento res://tools/cloth_motion_probe.gd
+          bash tools/ci_run.sh tecido-dinamico res://tools/tecido_dinamico_probe.gd
           python3 tools/medidas_reais.py
       - name: Apoios, músculos e transferência de impacto
         run: |
@@ -272,11 +273,13 @@ jobs:
           bash tools/ci_run.sh musculatura res://tools/muscle_probe.gd
           bash tools/ci_run.sh alcance res://tools/strike_reach_probe.gd
           bash tools/ci_run.sh luvas res://tools/glove_probe.gd
+          bash tools/ci_run.sh couro-impacto res://tools/couro_impacto_probe.gd
           bash tools/ci_run.sh colisao res://tools/collision_probe.gd
           bash tools/ci_run.sh impacto res://tools/impact_probe.gd
           bash tools/ci_run.sh reacao res://tools/hit_reaction_probe.gd
           bash tools/ci_run.sh leitura-guarda res://tools/guard_reaction_probe.gd
           bash tools/ci_run.sh guarda-natural res://tools/guarda_natural_probe.gd
+          bash tools/ci_run.sh transicao-guarda res://tools/guard_flow_probe.gd
           bash tools/ci_run.sh reacao-direcional res://tools/reacao_direcional_probe.gd
       - name: Articulações, quedas, octógono e ferimentos
         run: |
@@ -382,6 +385,7 @@ jobs:
           bash tools/ci_run.sh palco-direto res://tools/direct_stage_probe.gd
           bash tools/ci_run.sh apoio-clinch res://tools/peso_clinch_probe.gd
           bash tools/ci_run.sh queda-na-grade res://tools/wall_grapple_probe.gd
+          bash tools/ci_run.sh pressao-arena res://tools/pressao_arena_probe.gd
           bash tools/ci_run.sh controle-gamepad res://tools/direct_gamepad_test.gd
           bash tools/ci_run.sh cabine res://tools/design_shots.gd -- --runner=live_commentary_runner
           bash tools/ci_run.sh criar-atleta res://tools/design_shots.gd -- --runner=scout_runner

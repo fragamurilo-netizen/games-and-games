@@ -435,6 +435,10 @@ func _wrestle(brain: FightStage2D, act: Dictionary, type: String, p: float, t: f
 	if _solid.knee_in > 0.0:
 		_hips_in(blow)
 	_shoulders(dt)
+	# Primeiro acertar a distância das costas à tela. A correção de
+	# pressão da dupla não pode arrastar as duas solas pela lona.
+	if not brain.ring and _shot.is_empty() and weight > .40:
+		_fit_panels(brain.bounds + .50, 24 if brain._circle else brain.cage_sides)
 	for i in 2:
 		var p_now: PackedVector3Array = shown[i]
 		if _shot.is_empty() and weight > 0.40:

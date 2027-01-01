@@ -12172,7 +12172,11 @@ func _knee_motion(r: Rig2D, pose: Dictionary, k: String, p: float) -> void:
 			var pivot := float(r.feet[support])
 			var span := (r.thigh_length+r.shin_length)*r.height_k
 			var range_u := span*0.57 + r.thigh_length*r.height_k*0.88 + 0.51*foe.height_k
-			_act.tie_step = Vector2(pivot,clampf((rib.x-pivot)*r.dir-range_u,0.0,0.58*r.height_k))
+			# Na base larga perto da grade, limitar a passada pelo
+			# comprimento da perna de apoio. Sem espaço para avançar
+			# esse pé, o quadril afunda ao levar a coxa à costela.
+			var step_limit := minf(0.29*span,0.52*absf(float(r.feet[active])-pivot))
+			_act.tie_step = Vector2(pivot,clampf((rib.x-pivot)*r.dir-range_u,0.0,step_limit))
 		var tap: Vector2 = _act.tie_step
 		if tap.y > 0.06:
 			var load := smoothstep(0.05,at*0.78,p)

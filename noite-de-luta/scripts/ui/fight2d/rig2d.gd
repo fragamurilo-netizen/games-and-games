@@ -1430,10 +1430,10 @@ func secondary(dt: float) -> void:
 	for i in SOFT.size():
 		pose[SOFT[i]] = _flex_q[i]
 	if outfit == "" or outfit == "walk":
-		_fabric_motion.step(dt, pose, mount, Vector2(velocity, rise), Vector2(accel, vertical), _panel_rate,
-			twist, seated, elastic, pattern, cloth, weave, fem, tension, damp)
+		var waist_pull := _fabric_motion.step(dt, pose, mount, Vector2(velocity, rise), Vector2(accel, vertical), _panel_rate,
+			twist, seated, elastic, pattern, cloth, weave, fem, tension, damp, _hip_height / height_k, 0.39 * leg_k)
 		_drape.step(dt,pose,turn,twist,Vector2(velocity,rise),Vector2(accel,vertical),_panel_rate,
-			elastic,maxf(tail_length,crown_flex*0.55),damp,contact,1.0-seated)
+			elastic,maxf(tail_length,crown_flex*0.55),damp,contact,1.0-seated,waist_pull)
 	_travel = velocity
 	_rise = rise
 	_mount = mount

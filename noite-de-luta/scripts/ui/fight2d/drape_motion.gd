@@ -43,7 +43,7 @@ func reset(p: Dictionary, pivot: bool = false) -> void:
 
 
 func step(dt: float, p: Dictionary, turn: float, twist: float, velocity: Vector2, accel: Vector2,
-		legs: Vector2, elastic: float, hair: float, wet: float, pressed: float, standing: float) -> void:
+		legs: Vector2, elastic: float, hair: float, wet: float, pressed: float, standing: float, waist := Vector2.ZERO) -> void:
 	var z := float(p.get("orbit",0.0))
 	var side := clampf((z-_z)/dt,-7.0,7.0)
 	_z = z
@@ -64,9 +64,15 @@ func step(dt: float, p: Dictionary, turn: float, twist: float, velocity: Vector2
 		var change := clampf((legs[i]-_swing[i])/dt,-90.0,90.0)
 		var drag := (0.0077*spin+0.00081*torque)*(1 if i==0 else -1)
 		var slit := float(p.get("vent_nl" if i==0 else "vent_fl",0.0))
-		_goal[i+4] = clampf(0.011*legs[i]+0.00061*change+drag-0.37*slit+0.00062*landing,-0.154,0.154)*cloth_free
+		# O bordo interno acompanha a outra perna pela costura do
+		# entrepernas. A aba externa sobe mais na perna que flexiona.
+		var shear := 0.57 * (waist[i] - waist[1-i])
+		_goal[i+4] = clampf(0.011*legs[i]+0.00061*change+drag-0.37*slit+0.00062*landing+shear,-0.154,0.154)*cloth_free
 	_swing = legs
-	_goal[6] = clampf(-0.006*spin-0.00049*accel.y-0.0004*landing,-0.067,0.067)*cloth_free
+	# Soma das duas trações sobre a cintura. A transmissão é a mesma
+	# na câmera oposta, inclusive ao recolher só uma das pernas.
+	var draw := clampf(-0.37*(waist.x+waist.y),-0.048,0.048)
+	_goal[6] = clampf(-0.006*spin-0.00049*accel.y-0.0004*landing+draw,-0.067,0.067)*cloth_free
 	var n := clampi(ceili(dt*150.0),1,36)
 	var h := dt/n
 	for k in n:

@@ -400,7 +400,9 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 	# O quadril baixa e fica sobre a perna carregada durante o voo.
 	var load := (inv * (pivot - root) / legs).limit_length(0.42)
 	load.y = -0.12
-	return load * (0.078 * arc * arc)
+	# O joelho recebe o passo. A bacia cede mais em altura do que
+	# de lado, sem levar o tronco de um extremo ao outro da base.
+	return load * Vector3(.052, .078, .052) * (arc * arc)
 
 
 ## Segundos até o pé i pousar na gravação.

@@ -272,6 +272,23 @@ static func _sample(r: Rig2D, opponent: Rig2D, lens: Vector3, i: int, cue: Dicti
 	var rear := r.rear()
 	var front_leg := lead + "l"
 	var back_leg := rear + "l"
+	if m.check_lift > 0.0 and opponent_is_attacking and p > at and r.plant:
+		# Ao baixar a canela do bloqueio, trazer o antepé para cima da
+		# marca da passada antes do pouso. A parte final da descida é
+		# vertical. Preservar o arco livre e o contato no alto da defesa.
+		var toes: Vector2 = j[front_leg+"_toe"]
+		var align := 1.0 - smoothstep(0.52,1.43,(lens.y-toes.y)/u)
+		if align > 0.0:
+			var anchor := lens.x + float(r.feet[front_leg])*lens.z + 0.55*r.dir*u
+			var ankle: Vector2 = j[front_leg+"_an"]
+			var knee: Vector2 = j[front_leg+"_kn"]
+			var sole := ankle.direction_to(toes)*0.55*u
+			# Misturar a cadeia inteira para o joelho acompanhar a
+			# transferência da defesa para a base sem mudar de lado.
+			r._support_leg(j,front_leg,Vector2(anchor,toes.y)-sole,u)
+			j[front_leg+"_toe"] = toes.lerp(j[front_leg+"_an"]+sole,align)
+			j[front_leg+"_kn"] = knee.lerp(j[front_leg+"_kn"],align)
+			j[front_leg+"_an"] = ankle.lerp(j[front_leg+"_an"],align)
 	# As duas pernas limitam a altura máxima do quadril. A bacia cede
 	# quando a parte anterior da sola pousa depois do passo.
 	var hip: Vector2 = j.hip

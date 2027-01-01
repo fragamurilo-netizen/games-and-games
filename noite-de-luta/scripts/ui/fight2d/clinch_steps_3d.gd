@@ -18,6 +18,15 @@ func clear() -> void:
 	_step = -1
 
 
+## A transmissão muda de eixo enquanto a dupla gira. O pé fixo
+## continua sobre a mesma fibra da lona, inclusive na origem do passo.
+func follow_mat(before: Vector2, after: Vector2) -> void:
+	for s in _anchors.size():
+		_anchors[s] = FightStage2D.on_mat(_anchors[s], before, after)
+	if _step >= 0:
+		_origin = FightStage2D.on_mat(_origin, before, after)
+
+
 ## Solta só o lado que precisa alcançar mais longe. O outro pé permite
 ## girar o calcanhar sem que a bola do pé deslize junto com o quadril.
 func plant(p: PackedVector3Array, leg: PackedFloat32Array, u: float, dt: float, free: int) -> void:

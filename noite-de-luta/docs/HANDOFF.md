@@ -6,6 +6,14 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 287 de 01/01/2027 — CagePulse MMA 4.58.0 (versionCode 321) — Tecidos, luvas e apoios
+
+- [Materiais e provas](TECIDOS_458.md). As barras reagem ao ar, à coxa e à lona. O cós distribui a tensão entre as pernas. A trama, o pesponto e o brilho úmido variam por material. `Portraits.VERSION` subiu a 118.
+- A espuma da luva de MMA comprime separadamente em cada mão. A grade flexiona entre os postes e a lona mostra o peso nas áreas de apoio. Os efeitos de contato usam as poses finais e respeitam a redução de movimento.
+- A guarda recupera o apoio na descida do bloqueio. O clinch conserva as marcas na lona ao girar a dupla. A joelhada curta em 2D e o giro do quadril no chute ao corpo em 3D acompanham o alcance.
+- Nas quedas de costas, o joelho absorve parte do impacto e as pernas soltas perdem velocidade. A prova de nocaute passou com 32 casos de cabeça e 10 de corpo e perna.
+- A automação ganhou provas de tecido, luvas, pressão da arena e transição de guarda em 2D e 3D.
+
 ## Rodada 286 de 01/01/2027 — CagePulse MMA 4.57.0 (versionCode 320) — Corpos e rostos
 
 - [Físicos e medidas](FISICOS_457.md). A criação em A Chamada e a seção Corpo do editor ganharam seis físicos e o modo Automático. O estúdio deixa girar o atleta, observar o tronco, trocar de opção e cancelar. A escolha acompanha o save em `look.physique`.

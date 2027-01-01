@@ -9,6 +9,9 @@ uniform float detail = 1.;
 uniform float wear = .5;
 uniform float edge_span = 0.;
 uniform bool padded_edge = false;
+uniform bool pressed = false;
+uniform vec4 pressure_map[8];
+uniform vec4 grain_axis[8];
 varying vec3 wp;
 
 float ch(vec2 p) {
@@ -136,6 +139,33 @@ void fragment() {
 	float fold = cn(vec2(p.x * .35 + p.y * .12, p.y * 1.6)) + .6 * cn(vec2(p.y * .3 - 7., p.x * 1.3));
 	h += fold * .021;
 	col *= 1. + (.8 - fold) * (.023 + .038 * sheen);
+	// A pressão altera o relevo óptico da espuma, sem abrir espaço
+	// entre o pé e o chão rígido das juntas. O contorno devolve parte
+	// do volume e estica o fio na direção do apoio. Em dois contatos
+	// coincidentes a mesma fibra só recebe a maior deformação.
+	float dent = 0.;
+	float crest = 0.;
+	float damp = 0.;
+	if (pressed && detail > .5) {
+		for (int i=0; i<8; i++) {
+			vec4 spot = pressure_map[i];
+			vec2 v = p - spot.xy;
+			if (spot.w <= 0. || dot(v,v) >= 4. * spot.z * spot.z) { continue; }
+			vec4 strand = grain_axis[i];
+			float along_axis = dot(v,strand.xy);
+			v -= strand.xy * (along_axis * strand.z / (1. + strand.z));
+			float r2 = dot(v,v)/(spot.z*spot.z);
+			float pad = max(0.,1.-r2);
+			float contact = pad*pad;
+			float rim = max(0.,1. - abs(r2-.70)*2.06);
+			dent = max(dent,spot.w*contact);
+			crest = max(crest,spot.w*rim*rim);
+			damp = max(damp,spot.w*strand.w*pad);
+		}
+		float pull_line = sin(59.*p.x+23.*p.y+14.*mid) * (1.-smoothstep(.024,.068,px));
+		h += -dent + (.21 + .075*pull_line) * crest;
+		col *= 1. - min(.19,2.5*dent + 2.*damp);
+	}
 	vec3 n = NORMAL;
 	vec3 dpx = dFdx(VERTEX);
 	vec3 dpy = dFdy(VERTEX);
@@ -166,7 +196,7 @@ void fragment() {
 	float burnish = worn * smoothstep(.09,.88,sheen) * (1. - scuff);
 	ALBEDO += vec3(.019,.022,.024)*burnish;
 #endif
-	ROUGHNESS = .814 - .11 * wide + .063 * worn - .065 * grip;
-	SPECULAR = .31 + .09 * (1. - worn);
+	ROUGHNESS = clamp(.814 - .11 * wide + .063 * worn - .065 * grip - 2.3*dent - 5.4*damp, .36, .94);
+	SPECULAR = .31 + .09 * (1. - worn) + 2.6*damp;
 	COR_SAIDA
 }

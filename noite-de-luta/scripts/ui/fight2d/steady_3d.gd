@@ -356,6 +356,15 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 	var out := raw.duplicate()
 	for k in KEYS.size():
 		out[KEYS[k]] = raw[KEYS[k]] + off[k] * (1.0 - (sent if k < 2 else touch))
+	# Na saída por dentro, a perna de apoio empurra o quadril na
+	# direção do calcanhar. O pé plantado fica para a solução de apoio.
+	var inside_kick := spin != 0.0 and (spin < 0.0) == rig.southpaw and (turn_phase > 0.0 or bool(st.get("inside_kick", false)))
+	if inside_kick:
+		var heel := AN if out[AN].y > out[AN + 1].y else AN + 1
+		var drive := smoothstep(0.48, 0.72, spin_t / TURN_S) * (1.0 - smoothstep(0.84, 1.0, spin_t / TURN_S))
+		var thrust := (out[heel] - out[HIP]).slide(Vector3.UP).normalized() * (0.15 * u * drive)
+		out[HIP] += thrust
+		out[heel] += thrust
 	var spine := raw[HIP].distance_to(raw[NECK])
 	if out[NECK].distance_to(out[HIP]) > 0.001:
 		out[NECK] = out[HIP] + out[HIP].direction_to(out[NECK]) * spine
@@ -450,6 +459,10 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 		var dizzy := maxf(float(rig.wince), 1.0 if rig.ko else 0.0)
 		lean = _balance(lean, raw, out, pins, upright and not held, 1.0 - dizzy, motion, u, dt)
 		var shift := lean * (1.0 - sent)
+		# Com os dois apoios, a bacia acompanha o soco sem largar o
+		# contrapeso do pé traseiro. O punho no alvo não recebe o recuo.
+		if free and motion != null and motion.part == "a":
+			shift += lean.limit_length(.28 * u) * (.68 * sent)
 		if free:
 			load = _support(st.get("load", Vector3.ZERO), pins, out, dt, u)
 			# A base já vem baixa da captura. Quando o atleta respira
@@ -594,6 +607,18 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 					aim = way.slerp(aim, 1.0 - sent) if way.dot(aim) > -0.98 else (way if sent > 0.5 else aim)
 				if aim.is_equal_approx(unfiltered):
 					aim = Vector3.ZERO
+		elif Biomech.on and not upright:
+			# Na reposição de guarda o tronco ainda gira depois de a
+			# pegada fechar. Rodar o cotovelo em torno do eixo do braço
+			# sem mover a mão se o úmero estiver cruzando o peito.
+			var outward := 1. if s == 0 else -1.
+			var sh := out[SH+s]
+			var wr := out[WR+s]
+			var elbow := raw[EL+s] - raw[SH+s]
+			if elbow.normalized().dot(chest_s.z)*outward < -.67:
+				var pole := elbow.slide(sh.direction_to(wr))
+				if pole.length() > .06*u:
+					aim = Biomech.elbow(chest_s.transposed(),sh,wr,pole.normalized(),upper,fore,outward,had_pole,minf(.17*u,raw[EL+s].y))
 		var arm := _limb(raw[SH + s], raw[EL + s], raw[WR + s], out[SH + s], out[WR + s], upper, fore,
 			lerpf(ARM_STRETCH, REACH, smoothstep(0.12, 1.0, touch)) if striking and motion.part == "a" else ARM_STRETCH, had_pole, Vector3.ZERO, dt, u, true, aim)
 		out[EL + s] = arm[0]
@@ -695,6 +720,17 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 					out[TO + s] = out[AN + s] + way * length
 					out[TO + s].y = maxf(out[TO + s].y, 0.0)
 			feet[s] = out[AN + s].direction_to(out[TO + s])
+		# O limite da flexão plantar pode mudar a direção da sola mesmo
+		# com o antepé travado. Girar o tornozelo sobre o ponto de apoio
+		# e refazer o joelho em vez de arrastar os dedos de lado.
+		if upright and rig.plant and pins.size() == 2 and (pins[s] as Biomech.Foot).mode == Biomech.Foot.HELD and toe.y <= 0.03*u:
+			var slip := (out[TO+s]-toe).slide(Vector3.UP)
+			if slip.length_squared() > 0.00001*u*u:
+				var pivot := _limb(raw[HP+s],raw[KN+s],raw[AN+s],hip,out[AN+s]-slip,thigh_len,shin_len,slack,poles[2+s],pelvis_s.z,dt,u,true)
+				out[TO+s] += pivot[1] - out[AN+s]
+				out[KN+s] = pivot[0]
+				out[AN+s] = pivot[1]
+				poles[2+s] = pivot[2]
 		# Repor o contato depois de erguer o calcanhar. A canela pode
 		# deslizar ao longo da lona, sem encurtar a perna nem afundar o pé.
 		if support[s] < .46 * u and support[s] < out[KN+s].y:
@@ -724,17 +760,20 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 	# Se a perna de trás varre por fora, a meia-volta precisa terminar
 	# junto com a extensão do calcanhar. Pelo lado de dentro o pé já
 	# cruza a linha da guarda antes de o tronco completar o giro.
-	if turn_phase > 0.0 and spin != 0.0 and (spin < 0.0) != rig.southpaw:
-		spin_t = maxf(spin_t, turn_phase * TURN_S)
-	elif spin != 0.0 and turn_phase > 0.0:
-		# Em quadros longos o giro começa mais tarde. Recuperar a fração
-		# perdida durante a extensão, preservando a troca de apoio.
-		spin_t += maxf(0.0, dt - 1.0 / 60.0) * 0.23 * smoothstep(0.32, 0.65, turn_phase)
+	if turn_phase > 0.0 and spin != 0.0:
+		# Por dentro, o calcanhar segue à frente da bacia. Ao estender
+		# a perna ainda faltam cerca de 20 graus de rotação. Medir pela
+		# fase do golpe evita atrasar o pé em passos de tempo diferentes.
+		var outside := (spin < 0.0) != rig.southpaw
+		var travel := 1.0 if outside else 0.78
+		spin_t = maxf(spin_t, turn_phase * travel * TURN_S)
 	var angle := spin * (1.0 - smoothstep(0.0, 1.0, spin_t / TURN_S)) if spin != 0.0 else 0.0
 	if absf(angle) < 0.002:
 		angle = 0.0
 		spin = 0.0
 	f.steady = {"tick": tick, "raw": raw, "pace": pace, "off": off, "qp": qp_keep, "hips": hips, "qc": qc_s, "poles": poles, "feet": feet, "heels": heels, "dir": rig.dir, "spin": spin, "spin_t": spin_t, "pins": pins, "soles": kept_soles, "flips": flips, "lean": lean, "pulls": pulls}
+	if inside_kick:
+		f.steady.inside_kick = true
 	f.steady.hands = hands
 	f.steady.load = load
 	if free:
@@ -996,10 +1035,11 @@ static func _balance(was: Vector3, raw: PackedVector3Array, out: PackedVector3Ar
 			var hit := 0.0 if motion == null else clampf(maxf(motion.drive, motion.contact), 0.0, 1.0)
 			var a := one.at.lerp(out[AN], 0.5)
 			var b := two.at.lerp(out[AN + 1], 0.5)
-			goal = Biomech.balance(center, a, b, lerpf(0.52, 0.95, hit), 0.38 * u) * sober
+			var punch := motion != null and motion.part == "a"
+			goal = Biomech.balance(center, a, b, lerpf(0.52, .80 if punch else .95, hit), (.30 if punch else .38) * u) * sober
 	# Na guarda o corpo se ajeita devagar; no golpe o peso vai junto com ele.
 	var effort := 0.0 if motion == null else clampf(maxf(motion.windup, maxf(motion.travel, maxf(motion.contact, motion.recoil))) * 1.6, 0.0, 1.0)
-	return was.lerp(goal.limit_length(BALANCE * u), 1.0 - exp(-dt / lerpf(BALANCE_S, BALANCE_HIT, effort)))
+	return was.lerp(goal.limit_length(BALANCE * u), 1.0 - exp(-dt / lerpf(BALANCE_S, .104 if motion != null and motion.part == "a" else BALANCE_HIT, effort)))
 
 
 ## O pé não troca de lado num quadro: quem sai do joelho para o pé vira a ponta para a frente passando pelo lado.

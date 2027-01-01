@@ -435,6 +435,8 @@ void fragment() {
 	float tension_h = 0.;
 	float mesh_panel = 0.;
 	float facing_tape = 0.;
+	float tape_relief = 0.;
+	float transfer = 0.;
 	vec2 yarn = vec2(ang_z * 1.36, t * 5.4);
 	vec2 sewn = vec2(ang_z, t);
 	if (part == 3) {
@@ -574,7 +576,8 @@ void fragment() {
 					crease_light += .104 * binding_h - .163 * (1. - smoothstep(.0,.011+aa,edge));
 					// A costura dobra menos que o vão livre do painel.
 					float bound = smoothstep(.014,.090,edge) * smoothstep(.015,.118,abs(out_a-lateral));
-					float drag = (cc.w > 0. ? strip_a.w : strip_b.w);
+					vec4 strips = cc.w > 0. ? strip_a : strip_b;
+					float drag = strips.w;
 					grain *= .58 + .42 * bound;
 					pleats += 1.63 * drag * loose * bound * sin(4. * ang_z + 17. * cloth.y);
 					// Feixe de pregas da virilha. Cada vinco abre na coxa e
@@ -596,6 +599,21 @@ void fragment() {
 					stitch = max(stitch, lockstitch(dart, cloth.y * 111., .018) * side_panel);
 					seam = max(seam,(1. - smoothstep(.022,.046+aa,abs(dart+.033))) * .38 * side_panel);
 					col *= 1. - .087*loose*bound*smoothstep(.0,.06,dart);
+					// A barra dobrada encolhe com a costura. A ondulação curta
+					// sobe pelo painel e muda de viés quando a coxa freia.
+					float diagonal = cloth.x * 14. + 5.6*strips.z + 1.3*grain;
+					float tuck = edge - .052 + (.013 + .11*drag)*sin(diagonal);
+					float pin = 1. - smoothstep(.0,.034+aa,abs(tuck));
+					float turn = smoothstep(.028,.062,edge) * (1.-smoothstep(.065,.21,edge));
+					float snag = turn * loose * sin(diagonal + edge*(12.+32.*motion.y));
+					tape_relief = (.112 * pin + .148 * snag - .085 * hem_line) * smoothstep(.90,.998,cc.x);
+					col *= 1. + .107*snag - .105*pin;
+					// Bainha lateral termo-selada e pontos de parada em cada
+					// abertura. O arremate dá espessura à ponta da fenda.
+					float tab = smoothstep(.09,.26,cut.z) * (1.-smoothstep(.03,.089,out_a));
+					float end_slit = tab * (1. - smoothstep(.003,.015+aa,abs(t-hem+.5*cut.z)));
+					stitch = max(stitch,end_slit);
+					tape_relief += .193 * end_slit;
 				}
 				// A luz atravessa menos pano no fundo da bainha dobrada.
 				col *= 1. - .123 * (1. - smoothstep(.0,.046,edge));
@@ -607,12 +625,14 @@ void fragment() {
 			if (cc.w > 0. && !boxing_kit && abs(bp.x) < 1. && abs(bp.y) < 1.) {
 				vec4 b = texture(badge, vec2(.5 - .5 * bp.x, .5 + .5 * bp.y));
 				col = mix(col, b.rgb, b.a);
+				transfer = b.a;
 			}
 			if (fight_kit && cc.w < .0) {
 				vec2 mark = vec2((cloth.x-.063)/.209,(cloth.y-stamp)/.071);
 				if (max(abs(mark.x),abs(mark.y)) < 1.) {
 					vec4 ink = texture(emblem,vec2(.5 + .25*mark.x,.641 + .304*mark.y));
 					col = mix(col,ink.rgb,ink.a);
+					transfer = ink.a;
 					tension_h += .069 * ink.a;
 				}
 			}
@@ -857,7 +877,13 @@ void fragment() {
 					// O elástico é franzido em grupos irregulares de fibras.
 					float gather_phase = rest_side*51. + gather*1.2 + q*.27;
 					float draw = sin(gather_phase) * (.67+.33*cos(ang_z*33.));
-					float gather_h = (draw*.033 + .038*gather) * band * smoothstep(.0,.20,rest_side);
+					// Entre as fileiras que prendem o elástico, o canal
+					// comprime do lado tracionado e estufa do outro lado.
+					float seat = smoothstep(.06,.30,q) * (1.-smoothstep(.70,.94,q));
+					float strain = clamp(9.*lag,-.68,.68) * around.x;
+					float gather_h = (draw*.058 + .049*gather) * band * smoothstep(.0,.20,rest_side);
+					tape_relief = band * (.064 * elastic + .24*strain*seat - .109*piping_line);
+					col *= 1. + band*(.093 * seat + .108*gather*seat - .07*strain);
 					tension_h += gather_h * (1. - smoothstep(.017,.049,fwidth(rest_side)));
 					// O viés da frente sai sob o elástico e se abre em
 					// direção à costura da coxa. A malha justa estica mais.
@@ -892,6 +918,8 @@ void fragment() {
 					vec3 tab = mix(vec3(.009,.011,.018),main_c.rgb,.087);
 					col = mix(col, mix(tab,mark.rgb,mark.a),coverage);
 					tension_h = mix(tension_h,.133-.17*welt+.047*mark.a,coverage);
+					tape_relief *= 1. - coverage;
+					transfer = coverage * (.44+.56*mark.a);
 					stitch = mix(stitch,welt,coverage);
 					h *= 1.-coverage;
 				}
@@ -985,6 +1013,7 @@ void fragment() {
 		col = mix(col, brand_ink.rgb, mark.x * .96);
 		col = mix(col, side_ink.rgb, mark.y * .96);
 		col = mix(col, band_ink.rgb, mark.z * .94);
+		transfer = max(transfer, max(mark.z,max(mark.x,mark.y)));
 		tension_h += .05 * max(mark.x, mark.y);
 	}
 	// O emblema preso na faixa de sustentação acompanha a respiração.
@@ -993,6 +1022,7 @@ void fragment() {
 		if (max(abs(pos.x),abs(pos.y)) < 1.) {
 			vec4 mark = texture(emblem,vec2(.5-.249*pos.x,.641+.304*pos.y));
 			col = mix(col,mark.rgb,mark.a);
+			transfer = mark.a;
 			tension_h += .081 * mark.a;
 		}
 	}
@@ -1001,7 +1031,9 @@ void fragment() {
 	vec2 drop_slope = vec2(0.);
 	vec4 drop_uv = vec4(0.);
 	float real_fold = 0.;
-	if (folds_on > 0.) {
+	// Forro, top, manga e faixa usam o próprio relevo. Evitar as
+	// quatro leituras do mapa de pregas longe do painel solto.
+	if (folds_on > 0. && part <= 1 && t > cut.w + band_width - .004) {
 		float row = part == 1 ? sewn.y : t;
 		vec2 arm_at = vec2(UV.x, abs(UV.y)) - fold_axis(row);
 		vec2 ax = dFdx(arm_at);
@@ -1046,47 +1078,87 @@ void fragment() {
 	float weave;
 	float gloss = 0.;
 	bool technical = fight_kit && !boxing_kit;
+	bool inner = part == 3 || (part == 0 && t < cut.w);
+	bool compression = inner || cloth_type == 3 || cloth_type == 8;
+	float fiber_bias = 0.;
 	if (fight_kit) {
-		// No quadril as duas metades do molde têm o mesmo espaçamento.
-		if (t > cut.w && t < .143) {
-			vec2 hip = vec2(atan(abs(UV.y),UV.x-.10)*1.42,t*5.04);
-			yarn = mix(hip,yarn,smoothstep(.062,.143,t));
+		// Um só eixo de fio no quadril e na coxa. Passar diretamente
+		// do ângulo da cintura ao da perna comprimia todos os fios em
+		// uma faixa lisa. A emenda do ângulo fica no entrepernas.
+		if (t > cut.w && part <= 1) {
+			vec2 radial = vec2(UV.x,abs(UV.y))-fold_axis(t);
+			float course = 1.5707963 + atan(-radial.x,radial.y);
+			yarn = vec2(.98*course, min(t,0.)*5.40 + max(t,0.)*4.18);
+			yarn += vec2(.84,3.62)*(sewn-vec2(ang_z,t));
 		}
-		// Sarja fina presa ao painel. A distância funde os fios em um
-		// único tom fosco, evitando cintilação no movimento da câmera.
-		float density = max(fwidth(yarn.x),fwidth(yarn.y));
-		float coarse = 1. - smoothstep(.022,.065,density);
-		float fine = 1. - smoothstep(.006,.014,density);
-		float twill = cos(dot(yarn,vec2(154.,114.))) * cos(yarn.y*78.);
-		// O fio se comprime nos elásticos. A sarja corre em diagonal,
-		// a malha do forro e do top conserva as colunas de laçadas.
-		if (technical && (part == 3 || cloth_type == 3 || cloth_type == 8 || t < cut.w)) {
-			twill = cos(yarn.x*181. + 1.2*cos(yarn.y*116.));
-		}
-		float rib = cos(yarn.x*103.) * (1. - smoothstep(.011,.027,density));
-		float spun = mix(.17,.34,float(cloth_type == 5));
-		weave = .5 + .45*(cn(yarn*33.)-.5)*coarse + spun*twill*fine + .23*band_light*rib;
-		// As faixas laterais ventiladas têm ilhoses alternados. Ripstop
-		// recebe reforços cruzados. Jacquard muda a direção da trama.
-		vec2 p = yarn * 14.;
-		float weight = 1.-smoothstep(.013,.045,density);
-		if (weight > .0) {
-			if (cloth_type == 2) {
-				vec2 grid = abs(fract(p)-.5);
-				float line = min(grid.x,grid.y);
-				float cord = 1.-smoothstep(.04,.14,line);
-				float root = 1.-smoothstep(.11,.24,line);
-				weave += weight*(.52*cord - .19*root);
-			} else if (cloth_type == 7) {
-				float twine = abs(fract(p.x*.24)-.5) + p.y*.27;
-				weave += .23*weight*sin(TAU*twine);
+		// O passo é medido no molde já inclinado com a perna. Quando
+		// o fio cai abaixo da resolução, a cor converge para a média.
+		vec2 dx = dFdx(yarn);
+		vec2 dy = dFdy(yarn);
+		vec2 footprint = sqrt(dx*dx + dy*dy);
+		float density = max(footprint.x,footprint.y);
+		float coarse = 1. - smoothstep(.022,.070,density);
+		float fine = 1. - smoothstep(.007,.019,density);
+		weave = .5;
+		float exposed = (1. - .88 * transfer) * (1.-max(band_light,facing_tape));
+		float open = max(mesh_panel, float(cloth_type == 6 && !compression));
+		if (coarse > .0) {
+			float fuzz = cn(yarn*vec2(26.,21.))-.5;
+			weave += (.38 + .24*float(cloth_type == 4)) * fuzz * coarse;
+			if (fine > .0) {
+				// Laçadas verticais no top e no forro. No cetim os
+				// fios correm por cima de várias passagens da trama.
+				float thread_h;
+				if (cloth_type == 8 && !inner) {
+					thread_h = cos(yarn.x*122.) * cos(yarn.y*122.);
+				} else if (compression) {
+					thread_h = cos(yarn.x*174. + 1.23*cos(yarn.y*107.));
+				} else if (cloth_type == 1) {
+					thread_h = cos(yarn.x*198. + .57*cos(yarn.y*65.));
+				} else {
+					thread_h = cos(dot(yarn,vec2(149.,109.))) * cos(yarn.y*76.);
+				}
+				weave += (.25 + .22*float(cloth_type == 5)) * thread_h * fine;
 			}
-			if (cloth_type == 6 || mesh_panel > .0) {
-				p.x += .5*mod(floor(p.y),2.);
-				float pit = 1.-smoothstep(.083,.28,length(fract(p)-.5));
-				weave -= weight * pit * (.41 + .72*mesh_panel) * (t < cut.w ? .72 : 1.);
+			// O elástico canelado cruza os canais da cintura e da
+			// faixa do top. Em cada fileira as laçadas se alternam.
+			float rib = cos(yarn.x*82.) * (1.-smoothstep(.013,.035,footprint.x));
+			weave += .34*band_light*rib;
+			if (open > .0) {
+				// Furos em fileiras deslocadas. A orla rebatida recebe
+				// a luz antes do fundo escuro. O forro fica sempre opaco.
+				vec2 cell = yarn * vec2(9.6,11.1);
+				cell.x += .5 * mod(floor(cell.y),2.);
+				float radius = length(fract(cell)-.5);
+				float pore = 1. - smoothstep(.08,.25 + 1.4*density,radius);
+				float lip = 1. - smoothstep(.0,.09+density,abs(radius-.276));
+				float vent = open*exposed*(1.-smoothstep(.021,.050,density))*(1.-.88*seam);
+				weave += vent*(.32*lip - .95*pore);
+				col *= 1. - .26*vent*pore;
 			}
 		}
+		if (!compression && cloth_type == 2) {
+			// Ripstop com reforços duplos a cada centímetro. A linha
+			// some aos poucos quando fica estreita para um pixel.
+			vec2 grid = abs(fract(yarn*9.)-.5);
+			float d = min(grid.x, grid.y);
+			float resolve = 1.-smoothstep(.028,.064,density);
+			float cord = 1.-smoothstep(.022,.098 + 2.*density,d);
+			float trough = 1.-smoothstep(.097,.224+1.5*density,d);
+			weave += exposed * resolve * (.81*cord - .29*trough);
+		} else if (!compression && cloth_type == 7) {
+			// Jacquard em losangos. No avesso de cada motivo a luz
+			// atravessa a urdidura na direção oposta à da face.
+			vec2 v = yarn*vec2(2.82,2.27);
+			float flip = abs(fract(v.x)-.5)+abs(fract(v.y)-.5);
+			float motif = 1.-2.*smoothstep(.44-density,.56+density,flip);
+			fiber_bias = .78*motif*exposed*(1.-smoothstep(.06,.18,density));
+			weave += .34*fiber_bias;
+		} else if (!compression && cloth_type == 5) {
+			fiber_bias = .44*exposed;
+			weave += .21*coarse*cos(dot(yarn,vec2(51.,39.)));
+		}
+		weave = mix(.5, clamp(weave,-.36,1.30), 1.-.82*transfer);
 	} else {
 		float px = length(fwidth(rest)) / dm;
 		weave = cn(rest.xy / dm * 40.) * .5 + cn(rest.zy / dm * 40.) * .5;
@@ -1141,31 +1213,50 @@ void fragment() {
 		// A urdidura comprida do cetim reflete em faixas. No ripstop,
 		// na malha de compressão e nas bordas, as fibras curtas
 		// interrompem o reflexo antes que o tecido pareça plástico.
-		float smooth_fiber = smoothstep(.28, .84, textile.y);
-		float tight = max(float(part == 3 || t < cut.w),1. - smoothstep(.024,.125,cut.y));
-		gloss = (.064 * textile.y + .94 * smooth_fiber) * (1. - .8 * band_light)
-			* (1. - .72 * tight) * (1. - .74 * mesh_panel) * (1. - .53 * facing_tape);
-		col *= 1. - .109 * mesh_panel + .096 * stitch;
-		rough = clamp(rough + .085 - .30 * gloss + (.5-weave)*.1, mix(.72, .44, gloss), .95);
-		// A malha bebe o suor começando pelo elástico. A mesma coordenada
-		// de repouso percorre os lados da coxa e o quadril, sem degrau
-		// quando a faixa da cintura se dobra para defender uma queda.
+		float smooth_fiber = smoothstep(.22, .82, textile.y);
+		float tight = max(float(compression),1. - smoothstep(.024,.125,cut.y));
+		float sealed = max(max(band_light, facing_tape),transfer);
+		gloss = (.048 * textile.y + .96 * smooth_fiber) * (1. - .79 * tight);
+		// Um short de cetim não transforma o top nem o forro em
+		// cetim. As malhas justas devolvem luz ao esticar no corpo.
+		float flex = smoothstep(.0,.078,abs(cc.w > 0. ? panel_shape.w : top_pull.w));
+		if (!inner) flex = flexion(cc.w > 0. ? axis_a : axis_b);
+		gloss = mix(gloss, .058 + .136*flex, tight);
+		gloss *= (1. - .85*sealed) * (1. - .86*mesh_panel);
+		col *= 1. - .126 * mesh_panel + .13 * stitch;
+		float base_rough = mix(rough+.052,.678,tight);
+		rough = clamp(base_rough - .294 * gloss + (.5-weave)*.153,.405,.938);
+		rough = mix(rough,.83,mesh_panel);
+		rough = mix(rough,.714,band_light);
+		// A umidade sobe pelas fibras em frentes irregulares. As
+		// áreas de transferência térmica não absorvem como o tecido.
 		if (sweat > .04 && part <= 1) {
 			float textile_noise = cn(UV * vec2(3.1, 2.2) + soak.w);
 			float back = 1. - smoothstep(-.78, .58, UV.x);
 			float height = abs(t - cut.w);
-			float depth = sweat * (.12 + .14 * back + .13 * textile_noise);
-			float damp = smoothstep(.04,.70,sweat) * (1. - smoothstep(depth*.38,depth+.052,height));
-			if (part == 0 && t < cut.w && upper.x > .5) {
-				// Tecido do top sob a axila e na linha do elástico.
-				float underarm = smoothstep(.64,1.46,abs(UV.y)) * smoothstep(.25,.53,-t);
-				float band = 1. - smoothstep(.02,.19,abs(t+.49));
-				damp = max(damp, max(underarm,band) * sweat * (.56+.44*textile_noise));
+			float depth = sweat * (.091 + .14 * back + .18 * textile_noise);
+			float wet = smoothstep(.04,.76,sweat);
+			float damp = wet * (1. - smoothstep(depth*.47,depth+.045,height));
+			if (inner && upper.x > .5) {
+				// No top a transpiração parte da axila, do elástico e
+				// da tira nas costas, variando com a ventilação da peça.
+				float underarm = smoothstep(.71,1.46,abs(UV.y)) * (1.-smoothstep(.04,.23,abs(t+.644)));
+				float band = 1. - smoothstep(.006,.12+.056*sweat,abs(t+.493));
+				float spine = back * (1.-smoothstep(.05,.55,abs(UV.y)));
+				damp = max(max(underarm,band),.82*spine) * wet * (.60+.47*textile_noise);
 			}
-			col *= 1. - min(.92,damp) * vec3(.29,.26,.23);
-			rough = mix(rough,.47,damp*.61);
-			gloss = mix(gloss,1.,damp*.42);
+			// O filete acompanha o tecido, inclusive ao girar a câmera.
+			float capillary = .89+.18*weave;
+			damp = clamp(damp * capillary * (1.-.68*transfer) * (1.-.37*mesh_panel),.0,1.);
+			col *= 1. - damp * vec3(.32,.29,.26);
+			rough = mix(rough,.402,damp*.77);
+			gloss = mix(gloss,1.,damp*.52);
 		}
+		// Relevo da tinta prensada e do fio do arremate. A marca
+		// recebe um reflexo próprio e continua legível na dobra.
+		rough = mix(rough,.524,transfer*.86);
+		gloss = mix(gloss,.152,transfer);
+		gloss += .147 * stitch;
 	}
 	// No pano claro a costura é um fio de sombra, não um risco preto.
 	col *= 1. - mix(.35, .16, smoothstep(.25, .7, dot(col, vec3(.33)))) * seam;
@@ -1194,7 +1285,10 @@ void fragment() {
 	col *= 1. + .12 * smoothstep(.0, .6, cr) - .26 * smoothstep(.10, .62, -cr);
 	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
 	float hh2 = h * (boxing_kit ? .065 : .10) + cr * .024 + weave * .006 + .086 * pleats + .035 * grain;
-	if (technical) hh2 = .70 * hh2 + .066*tension_h + .017*crease_light + .003*stitch - .002*weave;
+	if (technical) {
+		hh2 = .70 * hh2 + .069*tension_h + .018*crease_light + .033*tape_relief;
+		hh2 += .0051*stitch + .0024*weave + .0038*transfer;
+	}
 	vec3 dpx = dFdx(VERTEX);
 	vec3 dpy = dFdy(VERTEX);
 	vec3 r1 = cross(dpy, n);
@@ -1219,13 +1313,16 @@ void fragment() {
 	NORMAL = n;
 	// A tangente vem da direção do fio na malha já posada e acompanha
 	// a rotação da perna. Enfraquece nas emendas e na faixa do cós.
-	float grain_line = fight_kit ? t : rest.y;
-	vec3 fiber = (dFdx(grain_line) * r1 + dFdy(grain_line) * r2) * 100.;
+	float grain_line = fight_kit ? yarn.y : rest.y;
+	highp vec3 fiber = (dFdx(grain_line) * r1 + dFdy(grain_line) * r2) * 100.;
 	fiber -= n * dot(fiber, n);
-	warp = fiber * inversesqrt(max(.000001,dot(fiber,fiber)));
+	// Manter a direção estável em closes de alta resolução. A
+	// derivada em tela diminui com o cubo da escala do desenho.
+	fiber += fiber_bias * cross(n,fiber);
+	warp = fiber * inversesqrt(max(1e-14,dot(fiber,fiber)));
 	satin = boxing_kit ? smoothstep(.27,.50,fabric.y) * whole * (1. - .74 * band_light) : gloss;
 	if (!FRONT_FACING) col *= .35;
-	weave_dark = 1. - dot(col, vec3(.28, .60, .12));
+	weave_dark = 1. - clamp(dot(col, vec3(.28, .60, .12)),.0,1.);
 	ALBEDO = col * visibility;
 	ROUGHNESS = rough;
 	SPECULAR = fabric.y;
@@ -1253,20 +1350,25 @@ void light() {
 		float grazing = 1. - view;
 		// O tecido fosco espalha o reflexo nos fios. O cetim concentra
 		// a luz atravessando a dobra, em vez de acender o painel todo.
-		float nap = .0021 + .005 * fabric.y + (.010 + .025 * (1. - ROUGHNESS)) * grazing*grazing*grazing;
+		float polish = 1. - ROUGHNESS;
+		float nap = .00156 + .0064*polish + (.014 + .013 * ROUGHNESS) * grazing*grazing*grazing;
 		vec3 half_dir = normalize(VIEW + LIGHT);
 		float across = dot(cross(NORMAL,warp),half_dir);
-		float nh = max(.0,dot(NORMAL,half_dir));
-		float sheen = exp2(-24.*across*across) * pow(nh,13.) * (.005 + (fight_kit ? .026 : .045)*textile.y);
-		nap += sheen;
-		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * wrap * (1. - .062*nl) / PI;
+		float nh = clamp(dot(NORMAL,half_dir),.0,1.);
+		// Reflexo largo do fio curto, mais estreito na estampa
+		// prensada. A face fosca ainda pega luz em ângulo rasante.
+		float sheen = exp2(-19.*across*across) * pow(nh,10.+14.*polish);
+		nap += sheen * (.004 + polish * (fight_kit ? .044 : .025));
+		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * wrap * (1. - .062*nl - .032*satin) / PI;
 		if (satin > .0 && nl > .0) {
-			// Reflexo largo, quase da cor da luz, que acompanha o fio e abre na lateral da prega.
+			// Reflexo alongado das fibras. Em uma prega o brilho
+			// corre de um lado ao outro sem arrastar o pigmento.
 			float along = dot(warp, half_dir);
-			float silk = .013 * pow(nh, 9.) + .098 * exp2(-6. * along * along - 37. * across * across) * pow(nh, 4.);
-			nap += satin * (silk + .013 * pow(grazing, 2.4)) * (.45 + .55 * weave_dark);
+			float silk = exp2(-4.5*along*along - (28.+63.*polish)*across*across);
+			nap += satin * ((.070+.074*polish)*silk*pow(nh,4.) + .020*grazing*grazing);
 		}
-		SPECULAR_LIGHT += visibility * nap * wrap * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT;
+		vec3 hue = mix(vec3(1.), normalize(ALBEDO + .035)*1.48, .34*satin);
+		SPECULAR_LIGHT += hue * visibility * nap * (.65+.35*weave_dark) * wrap * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT;
 	} else if (nl > .0) {
 		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * nl / PI;
 		vec3 h = normalize(VIEW + LIGHT);

@@ -31,10 +31,14 @@ void fragment() {
 	float bevel = 1. - smoothstep(.0, .015 + pixel, line);
 	float band = 1. - smoothstep(.018, .024 + pixel*.35, seam);
 	float stitch = 1. - smoothstep(.001, .006 + pixel, abs(line - .036));
-	float marks = stitch * step(.45, fract(v.y * 58.)) * (1.-smoothstep(.008, .024, pixel));
+	float stitch_phase = abs(fract(v.y*58.)-.5);
+	float marks = stitch * (1.-smoothstep(.19,.315,stitch_phase)) * (1.-smoothstep(.008, .024, pixel));
+	// Pressão de cada ponto no vinil e pequenos vincos em diagonal na emenda.
+	float pinch = (1.-smoothstep(.0,.074,abs(line-.036))) * (1.-smoothstep(.015,.044,pixel));
+	float wrinkles = sin(v.x*174.+v.y*45.+6.*sin(v.y*19.)) * pinch;
 	float crease = sin(v.y * 48. + sin(v.x * 21.)) * sin(v.y*6.7 + sin(v.x*14.));
 	vec3 base = max(dye.rgb,vec3(.012,.015,.021));
-	vec3 vinyl = base * (.97 + .06 * crease + .2 * grain - .32 * bevel + .56 * marks);
+	vec3 vinyl = base * (.97 + .06 * crease + .2 * grain - .32 * bevel + .56 * marks + .085*wrinkles);
 	ALBEDO = mix(vinyl, vec3(.008,.01,.014), band*.70);
 	// O vinil é comprimido pela cinta e ganha uma dobra de cada lado.
 	float fold = exp(-55.*seam);
@@ -49,9 +53,9 @@ void fragment() {
 	}
 	// O vinil preto reflete os painéis do teto: sem isto o poste virava um buraco no quadro.
 	float graze = 1. - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0., 1.);
-	EMISSION = vec3(.92,.96,1.) * (.006 + .052 * graze * graze * graze) * (rail ? .8 : .45 + .75 * smoothstep(1., .1, UV.y));
-	ROUGHNESS = clamp(.55 + grain*.16 - band*.18 + crease*.047, .26, .81);
+	EMISSION = vec3(.92,.96,1.) * (.006 + .052 * graze * graze * graze) * (rail ? .8 : .45 + .75 * (1.-smoothstep(.1,1.,UV.y)));
+	ROUGHNESS = clamp(.55 + grain*.16 - band*.18 + crease*.047 + .062*wrinkles + .18*marks, .26, .81);
 	SPECULAR = rail ? .47 : .36;
-	NORMAL_MAP = vec3(.5 + grain*.055, .5 + .02 * crease - band * .054, 1.);
+	NORMAL_MAP = vec3(.5 + grain*.055 + .042*wrinkles, .5 + .02*crease - band*.054 + marks*.063, 1.);
 	COR_SAIDA_LUZ
 }

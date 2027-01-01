@@ -317,13 +317,18 @@ func _tick_out(goal: PackedVector3Array) -> void:
 	if age > 0.12 and _kind != 3 or _down >= 0.0:
 		# Perna sem músculo não sobe sozinha: o tranco do tronco que bate a balança um pouco e o peso a traz de volta.
 		var sag := 1.0 - exp(-(38.0 if _down >= 0.0 else 9.0) * STEP)
+		var foot_drag := 5.0 if _down >= 0.0 or _knelt >= 0.0 else 0.0
+		if _kind == 0 and _knelt < 0.0 and _down < 0.0:
+			# Sem o apoio dos dois pés, os tendões freiam a chicotada
+			# das pernas de quem caiu para trás.
+			foot_drag = 7.0 * smoothstep(0.18, 0.55, minf(points[AN].y, points[AN + 1].y) / _u)
 		for k: int in range(KN, COUNT):
 			if v[k].y > 0.0:
 				v[k].y -= v[k].y * sag
 			if k >= AN:
 				# No desabamento os pés que ainda raspam a lona perdem
 				# velocidade antes de o primeiro joelho encostar.
-				var drag_leg := 5.0 if _down >= 0.0 or _knelt >= 0.0 else 0.0
+				var drag_leg := foot_drag
 				if _kind == 2 and _knelt < 0.0:
 					drag_leg += 9.0 * (1.0 - smoothstep(0.13, 0.52, points[k].y / _u))
 				v[k] -= Vector3(v[k].x, 0.0, v[k].z) * (1.0 - exp(-drag_leg * STEP))
@@ -378,6 +383,13 @@ func _tick_out(goal: PackedVector3Array) -> void:
 			var rise := points[k].y - _was[k].y
 			if rise > 0.0:
 				_was[k].y += rise * 0.85
+	elif _kind == 0 and _knelt >= 0.0 and _down < 0.0:
+		# Ao cair de costas, o joelho pode dobrar sob o corpo. O impacto
+		# dissipa a subida do tronco sem travar sua rotação sobre a bacia.
+		var lift := (points[HIP].y - _was[HIP].y + points[NECK].y - _was[NECK].y) * 0.5
+		if lift > 0.0:
+			for k: int in CORE:
+				_was[k].y += lift * 0.80
 	if _kind != 3 and _knelt >= 0.0 and age - _knelt > 0.10 or _down >= 0.0 and age - _down > 0.08:
 		for k: int in range(KN, COUNT):
 			points[k].y = minf(points[k].y, _was[k].y + (5.0 if _down < 0.0 else 2.0) * _u * STEP)
