@@ -6,6 +6,10 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 291 de 01/01/2027 — CagePulse MMA 4.61.1 (versionCode 325) — Mão no fim do soco
+
+- Quando um soco acabava e o próximo golpe começava, a mão que voltava passava da guarda e retornava (até 0,53 U em um quadro). `limb_flow_3d.gd` não herda mais a velocidade do golpe e entrega o membro aos poucos quando um golpe começa. `impact_sequence_probe` mostrou o defeito e voltou a 0,09 U, o valor da 4.60.0.
+
 ## Rodada 290 de 01/01/2027 — CagePulse MMA 4.61.0 (versionCode 324) — Imagem, movimento e encostos
 
 Base em `849a395`, a 4.60.0. Pedido do dono: a imagem, as animações e a movimentação tinham ficado um pouco piores depois da 4.48.0. A comparação foi feita com a mesma luta, semente e câmera nas duas versões.

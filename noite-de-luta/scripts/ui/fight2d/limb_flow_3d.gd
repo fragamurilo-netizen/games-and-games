@@ -11,6 +11,8 @@ const HAND_TRADE := 3200.0
 const LEG := 900.0
 ## Distância máxima, em cabeças, entre o alvo e o que vai para a tela. Passou disso, a pose é outra cena.
 const LOST := 4.2
+## Tempo para o golpe ficar com o membro inteiro, em segundos.
+const HAND_OVER := 0.045
 
 
 ## Um ponto que persegue `want`. `was` e `pace` são a posição e a velocidade do quadro anterior.
@@ -36,7 +38,11 @@ static func step(memo: Dictionary, at: PackedVector3Array, lengths: PackedFloat3
 	var aim: PackedVector3Array = memo.get("aim", PackedVector3Array())
 	fresh = fresh or was.size() != at.size() or was[0].distance_to(at[0]) > 1.5 * u
 	var raw := at.duplicate()
+	var left: PackedVector3Array = memo.get("left", PackedVector3Array())
+	if left.size() != at.size():
+		left.resize(at.size())
 	var changed := 0
+	var struck := 0
 	if not fresh:
 		var trade := 0.0 if motion == null else clampf(maxf(motion.exchange, maxf(motion.block, maxf(motion.recoil, maxf(motion.contact, motion.travel)))), 0.0, 1.0)
 		for part in (4 if legs else 2):
@@ -45,7 +51,14 @@ static func step(memo: Dictionary, at: PackedVector3Array, lengths: PackedFloat3
 			if motion != null and motion.strike_side != "":
 				var mine := (motion.strike_side == "n") == (dir > 0.0)
 				if part % 2 == (0 if mine else 1) and arm == (motion.part in ["a", "e"]) and maxf(maxf(motion.windup, motion.recoil), maxf(motion.travel, motion.contact)) > 0.02:
+					# O golpe assume o membro no meio do caminho: o atraso que sobrou some em poucos quadros, e não de uma vez.
+					if _hand_over(left, at, b, arm, lengths, u, dt, 1.0 - clampf(motion.contact * 2.0, 0.0, 1.0)):
+						changed |= 1 << part
+					struck |= 1 << part
 					continue
+			if int(memo.get("struck", 0)) & (1 << part):
+				# A luva ainda vinha depressa do golpe: herdar essa velocidade fazia a mão passar da guarda e voltar.
+				continue
 			var most := (lerpf(HAND, HAND_TRADE, trade) if arm else LEG) * u
 			# A mão é medida a partir do ombro; o pé, a partir da lona.
 			var hold := at[b] - was[b] if arm else Vector3.ZERO
@@ -77,8 +90,27 @@ static func step(memo: Dictionary, at: PackedVector3Array, lengths: PackedFloat3
 			var b := part * 3 if arm else 6 + (part - 2) * 4
 			for n in range(b, b + (3 if arm else 4)):
 				now[n] = (at[n] - was[n] - (at[b] - was[b] if arm else Vector3.ZERO)) / dt
+	for n in at.size():
+		left[n] = at[n] - raw[n]
+	memo.left = left
+	memo.struck = struck
 	memo.at = at.duplicate()
 	memo.pace = now
 	memo.aim = raw
 	memo.tick = tick
 	return changed
+
+
+static func _hand_over(left: PackedVector3Array, at: PackedVector3Array, b: int, arm: bool, lengths: PackedFloat32Array, u: float, dt: float, room: float) -> bool:
+	var keep := exp(-dt / HAND_OVER) * room
+	var off := left[b + 2] * keep
+	var bend := left[b + 1] * keep
+	if off.length() < 0.004 * u and bend.length() < 0.004 * u:
+		return false
+	var got := Motion.solve(at[b], at[b + 1], at[b + 2] + off, at[b + 1] + bend - (at[b] + at[b + 2] + off) * 0.5, lengths[b], lengths[b + 1], 0.1, 1.0)
+	if not arm:
+		at[b + 3] += (got[1] as Vector3) - at[b + 2]
+		at[b + 3].y = maxf(at[b + 3].y, 0.0)
+	at[b + 1] = got[0]
+	at[b + 2] = got[1]
+	return true
