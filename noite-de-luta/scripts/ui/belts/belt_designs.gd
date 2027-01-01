@@ -144,7 +144,7 @@ const FLAGS := {"legado": ["USA", "BRA", "CAN", "NED", "BLR", "POL", "ENG", "IRL
 ## Nome de cada modelo, para quem escolhe um (ver models).
 const NAMES := {"jaula": "Jaula", "corrente": "Corrente", "brasao": "Brasão", "asas": "Asas", "louro": "Louros", "sol": "Sol", "mundial": "Mundial",
 	"deco": "Art déco", "presa": "Presas", "colmeia": "Colmeia", "cume": "Cume", "xerife": "Estrela", "liga": "Liga", "mare": "Maré", "barra": "Barra",
-	"eclipse": "Eclipse", "bravura": "Bravura", "colar": "Colar", "legado": "Octógono", "pesado": "Peso-pesado", "real": "Coroa"}
+	"eclipse": "Eclipse", "bravura": "Bravura", "colar": "Medalhões", "legado": "Octógono", "pesado": "Peso-pesado", "real": "Coroa"}
 
 static var _cache := {}
 

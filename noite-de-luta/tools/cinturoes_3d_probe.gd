@@ -31,6 +31,15 @@ func _look(org: String) -> Dictionary:
 	return OrgLook.of(Promotions.ident_of_name(null, org + " 1"))
 
 
+## A casa pelo código, com o nome que ela tem no mundo ativo.
+func _house(code: String) -> Dictionary:
+	var orgs: Dictionary = RealOrgs.doc().orgs
+	for nm: String in orgs:
+		if orgs[nm].id == code:
+			return _look(MirrorBrands.name_of(nm) if MirrorWorld.active() else nm)
+	return {}
+
+
 func _style(st: Dictionary, who: String) -> void:
 	check(BeltForge.has(String(st.id)), "%s: desenho %s existe" % [who, st.id])
 	for k: String in ["a", "b"]:
@@ -58,7 +67,7 @@ func _houses() -> void:
 			used[st.id] = int(used.get(st.id, 0)) + 1
 		check(used.size() >= 12, "desenhos diferentes em uso: %d" % used.size())
 		check(int(used.values().max()) <= 6, "nenhum desenho serve a casas demais")
-		var top := _look(MirrorBrands.name_of("UFC") if mirror else "UFC")
+		var top := _house("ufc")
 		var tough := BeltDesigns.of(top, "duro")
 		_style(tough, "o mais duro")
 		check(tough.word == ("BRV" if mirror else "BMF"), "sigla do mais duro: " + String(tough.word))
@@ -138,7 +147,7 @@ func _lines() -> void:
 
 func _sheet() -> void:
 	RealWorld.activate(true, true)
-	var look := _look(MirrorBrands.name_of("PFL")).duplicate(true)
+	var look := _house("pfl").duplicate(true)
 	var before := BeltDesigns.of(look)
 	var sheet: Dictionary = (look.real as Dictionary).duplicate(true)
 	sheet.merge({"cinturao_modelo": "asas", "cinturao": ["#402010", "#C9CCD2", "#1E7BFF", "redonda"], "cinturao_metal2": "#B87333"}, true)
@@ -155,6 +164,6 @@ func _sheet() -> void:
 
 
 func _studio() -> void:
-	var look := _look(MirrorBrands.name_of("UFC"))
+	var look := _house("ufc")
 	check(not BeltStudio.available() and BeltStudio.photo(look) == null and not BeltStudio.busy() and not BeltStudio.coming(look), "sem placa de vídeo ninguém espera foto")
 	check(BeltStudio.key_of(look, {}) != BeltStudio.key_of(look, {"vacant": true}), "vago é outra foto")

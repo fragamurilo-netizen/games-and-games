@@ -16,8 +16,9 @@ ESCALA = 1.0  # o PC assa com mais pontos (assar.py --pc)
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 FONTES_JOGO = os.path.join(AQUI, "..", "..", "assets", "fonts")
-# As letras gravadas usam fontes livres (OFL) que só existem na oficina, não no jogo.
-FONTES_OFICINA = os.environ.get("CINTUROES_FONTES", "/tmp/work/fontes")
+# As letras gravadas usam fontes livres (OFL) que só existem na oficina, não no jogo; os continentes são do
+# Natural Earth 1:110m, de domínio público.
+OFICINA = os.path.join(AQUI, "oficina")
 
 
 # ---------------------------------------------------------------- perfis
@@ -586,7 +587,7 @@ def jateado(c, h=0.05, grao=0.45, semente=5):
 
 # ---------------------------------------------------------------- letras
 def fonte(nome, tam, peso=None, largura=None):
-    for p in (FONTES_OFICINA, FONTES_JOGO):
+    for p in (OFICINA, FONTES_JOGO):
         a = os.path.join(p, nome)
         if os.path.exists(a):
             f = ImageFont.truetype(a, tam)
@@ -658,7 +659,7 @@ def terra():
     global _TERRA
     if _TERRA is None:
         import json
-        j = json.load(open(os.environ.get("CINTUROES_TERRA", "/tmp/work/geo/land.geojson")))
+        j = json.load(open(os.path.join(OFICINA, "land.geojson")))
         W, H = 4096, 2048
         m = np.zeros((H, W), np.uint8)
         for f in j["features"]:

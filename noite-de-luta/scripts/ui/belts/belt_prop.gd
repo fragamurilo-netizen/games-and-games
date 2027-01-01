@@ -29,6 +29,7 @@ var _raw := {}
 var _style := {}
 var _girth := PackedVector3Array()
 var _girth_tee := PackedVector3Array()
+var _girth_loose := PackedVector3Array()
 var _girth_mid := Vector2.ZERO
 var _girth_r := PackedFloat32Array()
 var _round := 0.0
@@ -135,7 +136,15 @@ func waist(body: Human3D, tight := 1.0) -> Line:
 		_measure(body)
 	var dressed := body.tee != null and body.tee.visible
 	_pinch = tight if dressed else 0.0
-	return ring(_girth_tee if dressed else _girth, body.block(Human3D.B_WAIST))
+	var loop := _girth_tee if dressed else _girth
+	if dressed and tight < 1.0 and _build():
+		# O couro corre por fora do pano solto e vem junto com ele quando aperta.
+		if _girth_loose.is_empty():
+			_loosen(body)
+		loop = PackedVector3Array()
+		for i in _girth_tee.size():
+			loop.append(_girth_loose[i].lerp(_girth_tee[i], tight))
+	return ring(loop, body.block(Human3D.B_WAIST))
 
 
 ## Colocar no campeão, de `k` = 0 a 1. Com `from` = 0 quem coloca está na frente: a placa encosta na barriga e as pontas
@@ -550,6 +559,7 @@ func _measure(body: Human3D) -> void:
 			flat.append(Vector2(p.x, p.z))
 	_girth = PackedVector3Array()
 	_girth_tee = PackedVector3Array()
+	_girth_loose = PackedVector3Array()
 	if flat.size() < 8:
 		return
 	var hull := Geometry2D.convex_hull(flat)
@@ -583,6 +593,40 @@ func _measure(body: Human3D) -> void:
 		_round += _girth[i].distance_to(_girth[(i + 1) % RAYS])
 
 
+## Por fora da camiseta solta: o ponto mais saído do pano em cada direção, na faixa que o couro cobre e, na frente, na
+## altura toda da placa.
+func _loosen(body: Human3D) -> void:
+	var arr := (body.tee.mesh as ArrayMesh).surface_get_arrays(0)
+	var at: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var rows: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM0]
+	var level := LEVEL * body.rig.height_k
+	var tall := float(belt.meta.campos.placa[1]) * .5 + 6.0
+	var far := _girth_r.duplicate()
+	for i in at.size():
+		if rows[i * 4] > .5:
+			continue
+		var flat := Vector2(at[i].x, at[i].z) - _girth_mid
+		var front := 1.0 - smoothstep(.55, .95, absf(flat.angle()) * flat.length() / (wide() * mm))
+		if absf(at[i].y - level) > lerpf(62.0, maxf(62.0, tall), front) * mm:
+			continue
+		var turn := roundi(fposmod(flat.angle() / TAU, 1.0) * RAYS)
+		for k in range(-2, 3):
+			var j := posmod(turn + k, RAYS)
+			far[j] = maxf(far[j], flat.length() + _ease(body))
+	for i in RAYS:
+		var r := 0.0
+		for k in range(-2, 3):
+			r += far[posmod(i + k, RAYS)] / 5.0
+		var out := Vector2.from_angle(TAU * i / RAYS)
+		var p := _girth_mid + out * (r + (16.0 + 6.0 * smoothstep(.45, .9, out.x)) * mm)
+		_girth_loose.append(Vector3(p.x, level, p.y))
+
+
+## Quanto o shader da camiseta afasta o pano da pele, na direção da normal.
+static func _ease(body: Human3D) -> float:
+	return (.035 + .27 * .85 + .025) * body.unit
+
+
 ## A camiseta do anúncio é solta e cobriria o cinturão. Aqui a malha dela ganha uma forma a mais, com o pano puxado para
 ## a cintura e franzido logo acima e abaixo do couro. `k` é o quanto apertou.
 func _tie(body: Human3D, k: float) -> void:
@@ -606,15 +650,16 @@ func _tie(body: Human3D, k: float) -> void:
 			var flat := Vector2(at[i].x, at[i].z) - _girth_mid
 			# Na frente o pano fica preso até o pé da placa, que é bem mais alta que o couro.
 			var hold := lerpf(62.0, maxf(62.0, tall), 1.0 - smoothstep(.55, .95, absf(flat.angle()) * flat.length() / (wide() * mm)))
-			var w := 1.0 - smoothstep(hold, maxf(190.0, hold + 70.0), far) if far > 0.0 else 1.0 - smoothstep(hold, hold + 58.0, -far)
+			# Embaixo do couro o pano abre logo: preso mais para baixo, o cós do calção furava a camiseta.
+			var w := 1.0 - smoothstep(hold, maxf(190.0, hold + 70.0), far) if far > 0.0 else 1.0 - smoothstep(hold - 8.0, hold + 20.0, -far)
 			if w <= 0.0:
 				continue
 			var turn := fposmod(flat.angle() / TAU, 1.0) * RAYS
 			var r := lerpf(_girth_r[int(turn) % RAYS], _girth_r[(int(turn) + 1) % RAYS], fposmod(turn, 1.0))
 			# Abaixo do couro o pano ainda passa por cima do cós do calção; ali ele se esconde na espessura do couro da placa.
 			r += lerpf(10.0, 22.0, smoothstep(40.0, 95.0, -far)) * mm
-			# O shader ainda afasta o pano da pele na direção da normal: descontar aqui.
-			var ease_ := (.035 + .27 * .85 + .025) * body.unit
+			# O shader ainda afasta o pano da pele: descontar aqui.
+			var ease_ := _ease(body)
 			# Pregas do pano apertado, que somem embaixo do couro.
 			var fold := (.5 + .5 * sin(flat.angle() * 15.0 + 2.0 * sin(flat.angle() * 4.0))) * 9.0 * mm * (1.0 - w) * w * 4.0
 			var to := _girth_mid + flat.normalized() * minf(flat.length() + ease_, r + fold)

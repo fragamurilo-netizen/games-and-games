@@ -156,4 +156,4 @@ if __name__ == "__main__":
         nv = niveis(f())
         t = [cv2.resize(m, (512, 256), interpolation=cv2.INTER_NEAREST) for m in nv[:6]]
         im = np.vstack([np.hstack(t[:3]), np.hstack(t[3:])])
-        cv2.imwrite(f"/tmp/work/out/luz_{n}.png", (tom(im)[..., ::-1] * 255).astype(np.uint8))
+        cv2.imwrite(f"luz_{n}.png", (tom(im)[..., ::-1] * 255).astype(np.uint8))
