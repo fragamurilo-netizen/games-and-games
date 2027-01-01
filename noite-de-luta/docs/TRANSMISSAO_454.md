@@ -8,7 +8,7 @@ Em um evento com apresentação e caminhada em 3D, acompanhe o atleta que sai do
 
 A ficha do confronto sai antes da encarada. O enquadramento considera a posição das duas cabeças no mundo e a proporção da tela. O plano abre para as luvas se encontrarem. No anúncio do resultado, o limite de cima acompanha a luva erguida. A placa da entrada ocupa menos espaço em tela larga e a legenda da cerimônia fica no alto.
 
-O árbitro olha para cada canto, articula a boca e marca a largada. Ao ver uma desistência, aproxima-se, separa os dois, abre os braços e volta a atenção ao atleta que bateu. A reprise conserva a expressão. Não há gravação de voz nova. A limitação da velocidade vale também na diagonal. O tempo da intervenção visual não decide o resultado esportivo.
+O árbitro olha para cada canto, articula a boca e marca a largada. Ao ver uma desistência, aproxima-se, separa os dois, abre os braços e volta a atenção ao atleta que bateu. A câmera segura o detalhe da chave até a reação e abre para mostrar o sinal acima dos dois lutadores. Um ângulo de arquivo escolhido manualmente tem prioridade. A reprise conserva a expressão. Não há gravação de voz nova. A limitação da velocidade vale também na diagonal. O tempo da intervenção visual não decide o resultado esportivo.
 
 ## O que liga em cada perfil
 
@@ -37,6 +37,12 @@ Em `shaft_volume.gdshader`, a face de saída limita a região desenhada. A inter
 | Pico de velocidade do árbitro 3D na finalização, a 60 Hz | 54,07 U/s | 15,50 U/s |
 
 As três primeiras medidas usam os alvos antes da cinemática inversa. Em cada cenário de encontro, a sonda projeta os centros das duas cabeças durante 302 quadros. A região útil vai de 4,6% a 95,4% na horizontal e de 7,7% a 74,7% na vertical. A margem inferior reserva espaço para a transmissão. A unidade U é a do palco 3D.
+
+Na finalização a 60 Hz, o sinal começou em 0,783 s e terminou em 1,917 s nos dois cantos. A sonda de vídeo acompanha os centros da cabeça e das duas mãos de 0,78 a 1,90 s. Os 204 pontos projetados em 68 quadros ficaram na faixa de 4% a 96% da largura e 16,5% a 94,5% da altura. Para capturar as cinco imagens de conferência, rode com tela.
+
+```bash
+godot --resolution 960x540 --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 --path . --script res://tools/arbitragem_tv_probe.gd -- --out=/tmp/arbitro
+```
 
 A prova óptica isola um facho branco em fundo preto. Uma placa preta opaca passa à frente, pelo meio e atrás dele. A última leitura retira a placa. A luminância foi medida no pixel central da imagem de saída. Compare as colunas da mesma linha, pois as duas saídas têm tratamento de cor diferente.
 

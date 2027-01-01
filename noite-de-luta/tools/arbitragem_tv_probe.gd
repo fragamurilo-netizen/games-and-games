@@ -93,14 +93,26 @@ func _shot(key: String) -> void:
 		return
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
-	_check(root.get_texture().get_image().save_png(out.path_join(key + ".png")) == OK, key)
+	var image := root.get_texture().get_image()
+	var light := 0.
+	var shade := 1.
+	for row in range(1, 16):
+		for column in range(1, 16):
+			var y := image.get_pixel(column * image.get_width() / 16, row * image.get_height() / 16).get_luminance()
+			light = maxf(light, y)
+			shade = minf(shade, y)
+	_check(light - shade > .08, "Imagem vazia em " + key)
+	_check(image.save_png(out.path_join(key + ".png")) == OK, key)
 
 
 func _spatial() -> void:
 	var stage := _open()
 	var view := FightView3D.new()
+	# Ao entrar em view, o palco se ajusta ao pai, ainda sem largura.
+	var extent := stage.size
 	view.setup(stage)
-	view.size = stage.size
+	view.size = extent
+	_check(view.size.x > 0. and view.size.y > 0., "Palco com área de desenho")
 	root.add_child(view)
 	await process_frame
 	view.set_process(false)
@@ -143,6 +155,8 @@ func _spatial() -> void:
 	var fastest := 0.0
 	var last: Vector3 = view._ref_fig.ground
 	var photos := 0
+	var missing := 0
+	var projected := 0
 	for tick in 270:
 		stage._process(dt)
 		view._process(dt)
@@ -157,11 +171,23 @@ func _spatial() -> void:
 		if stage._end_t <= stage._stop_time():
 			depth = absf(last.z)
 			lift = maxf(lift, maxf(view._ref_steps.lift[0], view._ref_steps.lift[1]) * view._ref_foot)
+		if stage._end_t >= .78 and stage._end_t <= 1.90:
+			for key in ["official_head", "na_hand", "fa_hand"]:
+				if not view._ref_fig.has(key):
+					missing += 1
+					continue
+				var point: Vector3 = view._ref_fig.root.transform * Vector3(view._ref_fig[key])
+				var screen := view._cam.unproject_position(point) / Vector2(view._vp.size)
+				projected += 1
+				if view._cam.is_position_behind(point) or not Rect2(.04, .165, .92, .78).has_point(screen):
+					missing += 1
 		if photos < 3 and stage._end_t >= [0.50, 0.95, 1.50][photos]:
 			await _shot("parada%d" % photos)
 			photos += 1
 		if stage._end_t > 1.92:
 			break
+	print("Intervenção · %d pontos · %d fora do quadro" % [projected, missing])
+	_check(projected > 170 and missing == 0, "Cabeça e mãos durante o sinal da finalização")
 	print("Pico da corrida em 3D %.2f U/s" % fastest)
 	_check(fastest <= FightStage2D.REF_SPRINT + 0.01, "Corrida diagonal acima do limite")
 	print("Profundidade na soltura %.2f U · antecipação %.3f U · pé %.2f U" % [depth, early, lift])

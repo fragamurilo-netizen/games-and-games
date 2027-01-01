@@ -1942,6 +1942,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			if r.outfit == "ring" and not near:
 				dorsal = dorsal.lerp(Vector3.FORWARD, float(r.pose.get("show_wave", 0.0)))
 			body.pose_hand(s, dorsal, open)
+			if r.outfit == "ref":
+				f[sd + "_hand"] = wr + gd * .22 * Uh
 		else:
 			var pose := Contact.hand_pose(r, pair, sd, gd, side*zl, fore[0], open, impact)
 			body.pose_hand(s, pose[0], 0.0 if r.boxing else pose[1], pose[2])
@@ -2165,6 +2167,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	# quem está de pé mantém os olhos no oponente enquanto o peito gira.
 	if not is_ref:
 		f.frame_head = head
+	else:
+		f.official_head = head
 	var hfr := _frame(nape,r.dir)
 	var hu: Vector3 = hfr[1]
 	var turn := clampf(phi * 0.13,-0.13,0.13) * (1.0 - held)
@@ -4044,6 +4048,17 @@ func _direct(delta: float) -> void:
 		cut = true
 	_last_take = take
 	var box := _bbox()
+	# O detalhe da chave dura até a reação. Quando o árbitro entra, a
+	# lente abre para a cabeça e as mãos dele. Há espaço para a legenda
+	# acima do sinal. Uma câmera de arquivo escolhida pelo jogador prevalece.
+	if _scene == "luta" and not rep and _archive_camera == 0 and brain._method == "FIN" \
+			and brain._ref_rushes() and brain._end_t >= brain._ref_leaves() and _ref_fig.has("official_head") and _ref_fig.root.visible:
+		var body: Transform3D = _ref_fig.root.transform
+		box = box.expand(body * Vector3(_ref_fig.official_head) + Vector3.UP * 2.44)
+		for wrist: String in ["na_hand", "fa_hand"]:
+			if _ref_fig.has(wrist):
+				var point: Vector3 = body * Vector3(_ref_fig[wrist])
+				box = box.expand(point + Vector3.RIGHT * .47).expand(point - Vector3.RIGHT * .47)
 	var want := _shot
 	if _scene in ["azul","vermelho","vitoria","festa","medico","round","aceno","socorro"]:
 		want = "fechado"
