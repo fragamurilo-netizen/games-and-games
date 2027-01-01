@@ -7,6 +7,7 @@ uniform vec4 dye : source_color, color_conversion_disabled;
 uniform float bands = 3.;
 uniform float length_ratio = 3.;
 uniform bool rail = false;
+uniform vec4 piping_ink : source_color, color_conversion_disabled = vec4(0.);
 
 float speckle(vec2 p) {
 	vec3 a = fract(vec3(p.xyx) * .1031);
@@ -26,7 +27,7 @@ void fragment() {
 	vec2 v = UV * vec2(1., length_ratio);
 	float pixel = max(.0001, length(fwidth(v)));
 	float grain = (leather(v * 145.) - .5) * (1. - smoothstep(.0016,.0062,pixel));
-	float seam = abs(fract(UV.y * bands + .5) - .5);
+	float seam = abs(fract(UV.y * bands + (bands == 2. ? 0. : .5)) - .5);
 	float line = abs(fract(UV.x * 4. + .02) - .5);
 	float bevel = 1. - smoothstep(.0, .015 + pixel, line);
 	float band = 1. - smoothstep(.018, .024 + pixel*.35, seam);
@@ -51,6 +52,18 @@ void fragment() {
 		ALBEDO += piping * (.09+.36*base);
 		ALBEDO += .035 * smoothstep(.86,.99,ribs)*fold;
 	}
+	// Duplo vivo junto às extremidades das capas, sobre faixa de
+	// gorgurão. Poupar o centro liso para a impressão do patrocínio.
+	float cuff = min(UV.y,1.-UV.y);
+	float aa = clamp(.53*fwidth(cuff),.00015,.009);
+	float place = rail ? .097 : .104;
+	float span = rail ? .009 : .018;
+	float tape = 1.-smoothstep(span,span+aa,abs(cuff-place));
+	float keyline = 1.-smoothstep(.0018,.0035+aa,abs(cuff-place+span*1.55));
+	float ink = max(tape,.45*keyline)*piping_ink.a;
+	ALBEDO = mix(ALBEDO,piping_ink.rgb*.78,ink);
+	float reflection = smoothstep(.886,.998,abs(dot(normalize(NORMAL), normalize(vec3(.29,.74,.6)))));
+	ALBEDO += vec3(.043,.048,.058)*reflection*(1.-band);
 	// O vinil preto reflete os painéis do teto: sem isto o poste virava um buraco no quadro.
 	float graze = 1. - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0., 1.);
 	EMISSION = vec3(.92,.96,1.) * (.006 + .052 * graze * graze * graze) * (rail ? .8 : .45 + .75 * (1.-smoothstep(.1,1.,UV.y)));

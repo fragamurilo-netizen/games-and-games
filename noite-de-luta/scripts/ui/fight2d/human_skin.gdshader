@@ -83,7 +83,9 @@ varying float gore;
 varying float moisture;
 varying float oil_map;
 varying float translucency;
+varying float scatter;
 varying float displacement;
+varying float response_dm;
 varying float pressure_depth;
 varying vec3 dermis;
 
@@ -227,25 +229,32 @@ float swell_at(vec3 p) {
 	return s;
 }
 
+// Mesmo campo de esforço na silhueta e no relevo. A luz do refletor
+// não pode mudar de direção em cada aresta do braço que encolhe.
+float relief_at(vec3 rest_at, vec2 weights, float response) {
+	vec2 flex = rest_at.z > 0. ? contraction.xz : contraction.yw;
+	float reach = rest_at.z > 0. ? press.x : press.y;
+	float load = dot(weights,flex) + max(0.,1. - weights.x - weights.y) * reach * (1. - lash_k);
+	float drive = dot(weights, regional.zw) + max(0., 1. - weights.x - weights.y);
+	float recruited = response * load;
+	if (fine_skin && rest_at.y > -6.88 && rest_at.y < 5.84) {
+		recruited += muscle_load(rest_at,weights,flex);
+	}
+	if (fine_skin && coat == 0. && rest_at.y > 1.61 && rest_at.y < 6.10 && abs(rest_at.z) < 1.96) {
+		float raised = rest_at.z > 0. ? shoulder_load.x : shoulder_load.y;
+		float exposed = (1. - weights.x) * (1. - bust_cover * (1. - smoothstep(4.86,5.32,rest_at.y))) * (1. - smoothstep(5.76,6.10,rest_at.y));
+		if (rest_at.y > 2.33) recruited += exposed * girdle(rest_at, raised, reach);
+		if (rest_at.y < 5.42) recruited += exposed * rib_cage(rest_at, reach, raised);
+	}
+	return recruited * (.36 + .64 * body_look.x) * (1. - .72 * padding) * drive;
+}
+
 void vertex() {
 	tp = CUSTOM0.xyz;
 	// CUSTOM0.w guarda a resposta local em decímetros. O deslocamento
 	// acompanha a normal já transformada pelos ossos, inclusive na guarda.
-	vec2 flex = tp.z > 0. ? contraction.xz : contraction.yw;
-	float reach = tp.z > 0. ? press.x : press.y;
-	float load = dot(COLOR.rg,flex) + max(0.,1. - COLOR.r - COLOR.g) * reach * (1. - lash_k);
-	float drive = dot(COLOR.rg, regional.zw) + max(0., 1. - COLOR.r - COLOR.g);
-	float recruited = CUSTOM0.w * load;
-	if (fine_skin && tp.y > -6.88 && tp.y < 5.84) {
-		recruited += muscle_load(tp,COLOR.rg,flex);
-	}
-	if (fine_skin && coat == 0. && tp.y > 1.61 && tp.y < 6.10 && abs(tp.z) < 1.96) {
-		float raised = tp.z > 0. ? shoulder_load.x : shoulder_load.y;
-		float exposed = (1. - COLOR.r) * (1. - bust_cover * (1. - smoothstep(4.86,5.32,tp.y))) * (1. - smoothstep(5.76,6.10,tp.y));
-		if (tp.y > 2.33) recruited += exposed * girdle(tp, raised, reach);
-		if (tp.y < 5.42) recruited += exposed * rib_cage(tp, reach, raised);
-	}
-	displacement = recruited * (.36 + .64 * body_look.x) * (1. - .72 * padding) * drive;
+	response_dm = CUSTOM0.w;
+	displacement = relief_at(tp, COLOR.rg, response_dm);
 	VERTEX += NORMAL * dm * displacement;
 	if (coat > 0. && COLOR.g < .5) {
 		float neck = length(vec2((tp.x - .12) * (tp.x > .12 ? 1. : 1.3), tp.z));
@@ -686,7 +695,15 @@ void fragment() {
 	float height = mask * dot(profiles_dm,relief_weights * vec3(.12,.18,.85)) * (.42 + 1.05 * amount * amount) * (1. - core * max(.33, padding));
 	if (fine_skin && !shoes && tp.y > -7.35 && tp.y < 6.28) {
 		// A inclinação desta superfície também muda quando o volume sobe.
-		height += displacement * (1. - .45*padding) * mask;
+		// No close, diferenciar a curva do músculo em vez da superfície
+		// plana de cada triângulo. Reutilizar o vértice nos planos abertos.
+		float tension = displacement;
+		float resolved_load = 1. - smoothstep(.037,.105,px);
+		if (resolved_load > .0) {
+			float detail_load = relief_at(tp,COLOR.rg,response_dm);
+			tension = mix(displacement, detail_load, resolved_load);
+		}
+		height += tension * (1. - .45*padding) * mask;
 	}
 	height *= 1. - .49 * flatten;
 	if (fine_skin && !shoes && body_mask > .0 && px < .29) {
@@ -1403,6 +1420,10 @@ void fragment() {
 	// Evitar tingir o restante do crânio ou o cabelo a contraluz.
 	translucency = (ear + .24 * face * spot(vec2(tp.y-6.95,tp.z),vec2(.14,.165)))
 		* (1. - covered_sky) * gore * (.65 + .35*light_skin);
+	// O sangue sob a pele espalha mais vermelho que azul. Cavidades,
+	// cabelo e tecido escuro recebem menos dessa luz de retorno.
+	scatter = clamp((.58 + .20*light_skin + .17*perfusion + .14*rosy)
+		* gore * (1.-.65*covered_sky) * (1.-.65*pressed),0.,1.);
 	NORMAL = n;
 	ALBEDO = clamp(base * visibility * (1. - .052 * damp_k), vec3(.003), vec3(.92));
 	ROUGHNESS = rough;
@@ -1431,7 +1452,14 @@ void fragment() {
 		float softbox = 1. - smoothstep(width*.18,width*1.22,abs(rv.y - .808));
 		float lit_film = (.004 + .035*oil_map + .086*moisture) * gore;
 		float fresnel = 1. - clamp(dot(VIEW,n),0.,1.);
-		float shine = lit_film * softbox * (.31 + .69*panel) * (.72 + fresnel*fresnel);
+		float shine = lit_film * softbox * (.17 + .83*panel) * (.76 + fresnel*fresnel);
+		// Bancos de iluminação na borda do octógono. A faixa sob
+		// o painel percorre o ombro durante o giro, fragmentada pelos
+		// poros e pelo suor. Conservar energia ao alargar na distância.
+		float spread = .037 + .048*rough + min(.105,px)*.54;
+		float bank = 1.-smoothstep(.0,spread,abs(rv.y-.574));
+		float coat_glint = (.013 + .030*oil_map + .076*moisture)*(.58+.69*sebum);
+		shine += bank * panel * coat_glint * (.067/spread) * gore * (.44 + fresnel);
 		// Reflexo largo do anel baixo da arquibancada, interrompido pelos
 		// corredores. Só o ângulo rasante o revela no contorno do músculo.
 		float stands = 1.-smoothstep(.032,.254,abs(rv.y-.23));
@@ -1456,7 +1484,7 @@ void light() {
 	// Com o vermelho avançando demais a sombra virava uma faixa laranja de cera: a diferença entre os canais é pequena.
 	// Aproxima o painel largo da arena. A curva quadrática só no
 	// terminador evita a linha dura que atravessava o nariz e os bíceps.
-	vec3 wrap = vec3(.272,.252,.238) * gore + vec3(.047);
+	vec3 wrap = vec3(.229,.223,.213) * gore + vec3(.131,.067,.042) * scatter + vec3(.042);
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 	// No PC a difusão no interior da pele já tem uma passagem própria.
 	wrap *= .78;
@@ -1465,12 +1493,18 @@ void light() {
 	vec3 transition = clamp((transport + wrap) / (2. * wrap), 0., 1.);
 	vec3 soft = wrap * transition * transition + max(vec3(0.), transport - wrap);
 	float through = smoothstep(.16,.91,-deep) * translucency;
-	DIFFUSE_LIGHT += (soft * .845 + through * vec3(.41,.112,.062)) * ATTENUATION * LIGHT_COLOR / PI;
+	// A pele seca espalha luz de volta para a câmera. O filme de
+	// suor reduz essa parcela e concentra o brilho no lóbulo especular.
+	float face_light = clamp(dot(NORMAL, VIEW),0.,1.);
+	float retro = max(0.,dot(LIGHT, VIEW) - face_light * ndl);
+	float diffuse = .823 + .114 * retro * ROUGHNESS * (1. - moisture);
+	DIFFUSE_LIGHT += (soft * diffuse + through * vec3(.41,.112,.062)) * ATTENUATION * LIGHT_COLOR / PI;
 	if (LIGHT_IS_DIRECTIONAL) {
 		// A lona clara devolve a luz dos refletores para cima: ela enche por baixo o queixo, o braço e a
 		// coxa com o cinza da própria lona, e a sombra da pele deixa de ser só o vermelho que sobra.
 		float down = clamp(.5 - .5 * dot(NORMAL, normalize((VIEW_MATRIX * vec4(0., 1., 0., 0.)).xyz)), 0., 1.);
-		DIFFUSE_LIGHT += LIGHT_COLOR / PI * vec3(.68, .79, .91) * (.18 + .82 * down * down) * .100;
+		DIFFUSE_LIGHT += LIGHT_COLOR / PI * vec3(.76, .83, .94) * (.16 + .84 * down * down)
+			* .119 * (1.-.63*covered_sky) * visibility;
 		// O ginásio inteiro também se reflete na pele. É um véu fraco e sem cor: sem ele a sombra ficava
 		// só com o vermelho e o amarelo de dentro da pele, laranja como a de um boneco.
 		float graze = pow(1. - max(dot(NORMAL, VIEW), 0.), 4.);
@@ -1503,7 +1537,7 @@ void light() {
 		// A oclusão entre os atletas também modula esse reflexo.
 		float edge = pow(1. - min(nv,1.), 2.28);
 		float away = 1. - smoothstep(-.58,.34,dot(VIEW,LIGHT));
-		float rim = edge * away * (.102 + .068 * oil_map + .106 * moisture) * gore;
+		float rim = edge * away * (.118 + .084 * oil_map + .119 * moisture) * gore;
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 		rim *= 1.32;
 #endif

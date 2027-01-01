@@ -26,6 +26,11 @@ const STRIKES := {
 		"tecnico": ["chute_alto", "joelhada_curva"], "tecnico_frente": ["chute_giratorio", "joelhada_curva"],
 		"baixo": ["chute_baixo", "joelhada_coxa"], "baixo_frente": ["chute_panturrilha", "joelhada_coxa"], "passo": ["joelhada_voadora", "chute_alto_passo", "joelhada"]},
 }
+## L1 e recuo usam o membro escolhido nos dois cantos. Sem o
+## modificador, o recuo continua dando acesso às mãos ascendentes.
+const RETREAT := {"mao_frente":"jab_chicote", "mao_tras":"soco_bolo",
+	"perna_frente":"chute_travao", "perna_tras":"chute_brasileiro"}
+
 ## Golpes do lado da frente. O resto sai do lado de trás.
 const FRONT := ["jab", "jab_corpo_passo", "jab_finta", "jab_vertical", "jab_ombro", "jab_peito", "jab_angulo", "jab_recuo", "jab_encontro", "jab_plexo", "jab_passo", "jab_ascendente",
 	"gancho_gazela", "uppercut_circular", "direto_troca", "gancho_pivo", "uppercut_curto", "cruzado_finta", "gancho_retorno", "uppercut_costela", "cruzado_salto", "gancho_longo", "overhand_frente",
@@ -62,6 +67,8 @@ static func intent(way: Vector2, technique: bool, low: bool, stepping: bool) -> 
 
 static func strike(e: FightEngine, button: int, way: Vector2, technique: bool, low: bool, stepping: bool) -> String:
 	var part := limb(button, e.direct_stance())
+	if technique and not low and way.x <= -PUSH and absf(way.x) >= absf(way.y):
+		return RETREAT[part]
 	var kind := intent(way, technique, low, stepping)
 	var elbows := bool(e.rules.get("elbows", true))
 	if kind == "tecnico_frente":

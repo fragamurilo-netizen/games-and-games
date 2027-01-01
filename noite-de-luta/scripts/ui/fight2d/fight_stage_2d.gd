@@ -25,6 +25,7 @@ const TeeArt := preload("res://scripts/ui/fight2d/tee_art.gd")
 const MatMotion := preload("res://scripts/ui/fight2d/mat_motion_2d.gd")
 const MatGrade := preload("res://scripts/ui/fight2d/mat_grade_2d.gdshader")
 const CombatMotion := preload("res://scripts/ui/fight2d/combat_motion.gd")
+const Variation := preload("res://scripts/ui/fight2d/strike_variation.gd")
 const VideoMotion := preload("res://scripts/ui/fight2d/video_motion.gd")
 const Capture3D := preload("res://scripts/ui/fight2d/capture_layer.gd")
 const GuardCapture := preload("res://scripts/ui/fight2d/guard_capture.gd")
@@ -2846,6 +2847,10 @@ func _start(b: Dictionary) -> void:
 		count = 10 if type == "fim" else clampi(int(b.get("count", 8)), 8, 9)
 		d = 0.65 + float(count) + 0.43
 	_act = {"type": type, "side": int(b["side"]), "b": b, "p": 0.0, "dur": d, "hit": false}
+	if not boxing and type == "golpe" and st.pos == "solto" and b.has("tecnica"):
+		var variant := String(b.tecnica)
+		if Variation.LOAD.has(variant) and FightEngine.Pilot.Striking.family(variant) == k and b.get("z","head") == ("leg" if variant == "chute_travao" else "head"):
+			_act.tecnica = variant
 	if count > 0:
 		_act["count"] = count
 	if st.pos != "chao":
@@ -2893,6 +2898,11 @@ func _start(b: Dictionary) -> void:
 			_eng_gap = maxf(4.74, idle_gap-pace)
 			_act.dur = maxf(float(_act.dur),0.589+0.071*float(_strain[_eng_side]))
 			_act.measure = true
+		if b.get("hit", false) and _act.get("tecnica","") in ["chute_travao","chute_brasileiro"]:
+			# Aproximar a passada antes de elevar a perna. No brasileiro o
+			# joelho dobra duas vezes. Na contenção é o calcanhar que chega.
+			var leg: Rig2D = rigs[_eng_side]
+			_eng_gap -= (1.13 if _act.tecnica=="chute_travao" else .98)*leg.height_k
 		_eng_gap += _duel.miss_gap
 		_eng_share = 1.0 if _act.get("measure",false) else _duel.entry
 		if spatial_view and not boxing and type == "golpe" and not AppSettings.reduce_motion and not b.get("direct", false):
@@ -4089,6 +4099,8 @@ func motion_cue() -> Dictionary:
 		"seconds":_act.get("dur",0.42), "cadence":b.get("cadence",100), "linked":_act.get("linked",false),
 		"intercept":b.get("intercept",""), "rhythm":Vector2(_rhythm_phase[0],_rhythm_phase[1]),
 		"td":TD_KIND.get(b.get("td",""), ""), "ok":b.get("ok",false)}
+	if _act.has("tecnica"):
+		cue.tecnica = _act.tecnica
 	if cue.type == "queda":
 		cue["takedown"] = String(b.get("td",""))
 	if st.pos=="solto" and not boxing and direct_side()<0:
@@ -11076,8 +11088,8 @@ func _resolve(r: Rig2D, dir: float, over: Dictionary) -> Dictionary:
 
 ## Uma curva por escola, alvo e lado da guarda. As poses de repouso ainda
 ## vêm do corpo atual em _keyed, mesmo quando os quadros são compartilhados.
-func _strike_keys(k: String, r: Rig2D, z: String, dir: float) -> Array:
-	var key := k + "|" + r.family() + "|" + z + ("|n" if (dir > 0.0) != r.southpaw else "|f")
+func _strike_keys(k: String, r: Rig2D, z: String, dir: float, variant := "") -> Array:
+	var key := k + "|" + variant + "|" + r.family() + "|" + z + ("|n" if (dir > 0.0) != r.southpaw else "|f")
 	if not _motion_cache.has(key):
 		var frames := []
 		var code := String(CONTACT[k][0])
@@ -11085,7 +11097,10 @@ func _strike_keys(k: String, r: Rig2D, z: String, dir: float) -> Array:
 		var impact := _contact_time(k)
 		var start := _strike_phases(k, code, active, r.family(), false)
 		var finish := _strike_phases(k, code, active, r.family(), true)
-		for frame: Array in _moves_for(k, r, z):
+		var moves := _moves_for(k, r, z)
+		if variant != "":
+			moves = Variation.frames(moves, variant, impact)
+		for frame: Array in moves:
 			frames.append([frame[0], _resolve(r, dir, frame[1]), start if float(frame[0]) < impact else finish])
 		_motion_cache[key] = frames
 	return _motion_cache[key]
@@ -11610,7 +11625,7 @@ func _overlay(s: Dictionary, out: Array) -> void:
 				# e o retorno à base leva mais tempo, especialmente no fim do round.
 				var carry := sin(PI * recovery)
 				var lag := (0.085 if missed else 0.012) + (0.095 if missed else 0.058) * float(_strain[a])
-				_keyed(pa, ra, float(dirs[a]), _strike_keys(k, ra, String(b.get("z", "head")), float(dirs[a])), p - lag * carry, true)
+				_keyed(pa, ra, float(dirs[a]), _strike_keys(k, ra, String(b.get("z", "head")), float(dirs[a]), _act.get("tecnica","")), p - lag * carry, true)
 				_transfer_weight(pa, ra, k, p, at, float(dirs[a]), bool(b.get("hit", false)))
 				if not spatial_view and not AppSettings.reduce_motion:
 					_add(pa, GuardCapture.punch(ra, k, String(CONTACT[k][0]), String(b.get("z", "head")), p, at, float(_act.dur), 0.55), 1.0)

@@ -487,7 +487,7 @@ var _prev_hits := [0, 0]
 var events: Array = []
 ## Lances para a luta animada (2D/3D): um por ação, com o estado da luta. Só com `narrate`.
 ## {r, t, type, side, pos, g (posição no chão), top, cage, dist, ...dados do lance}
-## Tipos: round, estudo, golpe {k, z, hit, dmg, ctr}, balanca, kd, clinch {plum}, solta, queda {td, ok},
+## Tipos: round, estudo, golpe {k, z, hit, dmg, ctr, tecnica?}, balanca, kd, clinch {plum}, solta, queda {td, ok},
 ## puxa_guarda, segura_chute {ok}, pega_pescoco {sub}, gnp {hit, dmg}, passa, levanta, mat_return,
 ## raspa, repoe, fin {sub, lock}, escapa {sub}, fim {m}, fim_round. Não gasta sorteio: o resultado
 ## é o mesmo com ou sem animação.
@@ -3090,6 +3090,9 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	_last_strike = kind
 	_last_defense = ""
 	var sp: Dictionary = STRIKES[kind]
+	if _pilot != null and not _pilot._striking.variant.is_empty():
+		var spec: Dictionary = Pilot.Striking.SPECIAL[_pilot._striking.variant]
+		sp = {"skill":sp.skill, "zone":sp.zone, "pow":spec.pow, "cost":spec.cost, "acc":spec.acc}
 	var zone: String = sp["zone"]
 	if kind in ["gancho", "direto", "gancho_tras"] and int(plans[att]["alvo"]) == 2 and rng.randf() < 0.45:
 		zone = "body"
@@ -5407,6 +5410,10 @@ func _beat(type: String, side: int, data: Dictionary = {}) -> void:
 			tempo += clampf((float(night_mass[side]) - 77.0) * 0.0013, -0.044, 0.069)
 			if APPROACH.has(action):
 				tempo *= APPROACH[action].z
+			if _pilot != null and type == "golpe" and not _pilot._striking.variant.is_empty():
+				var variant := _pilot._striking.variant
+				data["tecnica"] = variant
+				tempo *= float(Pilot.Striking.SPECIAL[variant].tempo)
 			data["cadence"] = clampi(roundi(100.0 * tempo), 88, 137)
 	if type in ["golpe", "gnp"] and bool(data.get("hit", false)) and data.get("z", "head") == "head":
 		data["contact_site"] = FightDamage.location(String(data.get("k", data.get("gk", ""))), _heads(side))
@@ -5625,6 +5632,8 @@ func _strike_name(kind: String, with_article: bool = false, att: int = -1) -> St
 
 
 func _custom_name(att: int, kind: String) -> String:
+	if _pilot != null and not _pilot._striking.variant.is_empty():
+		return I18n.t(Pilot.Striking.SPECIAL[_pilot._striking.variant].label).to_lower()
 	if att < 0 or att > 1 or prof.size() < 2 or (prof[att] as Dictionary).is_empty():
 		return ""
 	return String((prof[att]["names"] as Dictionary).get(kind, ""))
@@ -5637,7 +5646,7 @@ func _hit_text(att: int, kind: String, zone: String, _dmg: float, counter: bool 
 	var b := f[1 - att].short_name()
 	var t2 := ""
 	var custom := _custom_name(att, kind)
-	if custom != "" and commentary_rng.randf() < 0.6:
+	if custom != "" and ((_pilot != null and not _pilot._striking.variant.is_empty()) or commentary_rng.randf() < 0.6):
 		var where: String = {"head": "na cabeça de", "body": "no corpo de", "legs": "na perna de"}.get(zone, "em")
 		t2 = "%s acerta %s %s %s." % [a, _strike_name(kind, true, att), where, b]
 		return ("No contragolpe: " + t2) if counter else t2

@@ -5,6 +5,7 @@ extends RefCounted
 ## Todas as distâncias estão em unidades da altura da cabeça do atleta.
 const GuardRead := preload("res://scripts/ui/fight2d/guard_read.gd")
 const Gesture := preload("res://scripts/ui/fight2d/stance_actions_2d.gd")
+const Variation := preload("res://scripts/ui/fight2d/strike_variation.gd")
 
 var twist := 0.0
 var pelvis_turn := 0.0
@@ -16,6 +17,9 @@ var crown := Vector3.ZERO
 var upright := 0.0
 var strike_side := ""
 var technique := ""
+var variant := ""
+var wind_line := Vector4.ZERO
+var leg_phase := Vector2.ZERO
 var part := ""
 var zone := ""
 var lead := false
@@ -385,6 +389,10 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 			reaction = _pulse(elapsed,0.0,0.071,0.241)*impulse*on_feet
 		if active:
 			technique = k
+			variant = String(cue.get("tecnica",""))
+			if variant != "":
+				wind_line = Variation.swing(variant,p/at)
+				leg_phase = Vector2(p,at)
 			lead = code.begins_with("L")
 			strike_side = r.lead() if lead else r.rear()
 			part = code.right(1)
@@ -439,6 +447,10 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 			if leg:
 				# Contrapeso do tronco e carga sobre o lado da perna plantada.
 				chest.x -= 0.18 * kick
+				if variant == "chute_travao":
+					# Projetar o quadril por trás do calcanhar enquanto o
+					# tronco fica sobre o pé de apoio.
+					hip.x += .23 * drive
 				shift = -side * 0.16 * load * u
 				slip = side * 0.092 * kick * u
 			else:
@@ -1516,6 +1528,9 @@ func planar(r: Rig2D, lens: Vector3, i: int, cue: Dictionary) -> Dictionary:
 				elif hook:
 					gather_at = j.head + Vector2(1.24*r.dir,0.147 if zone=="head" else 0.98)*u
 				wrist = wrist.lerp(gather_at,setup_arc*(0.37 if lead and not hook else (0.78 if rising else 0.62)))
+			if wind_line.w > 0.0:
+				var line: Vector2 = j.head + Vector2(wind_line.x*r.dir,-wind_line.y)*u
+				wrist = wrist.lerp(line,wind_line.w)
 			if to_guard > 0.0:
 				var back: Vector2 = j.head + Vector2((0.705 if lead else 0.49)*r.dir,0.183)*u
 				wrist = wrist.lerp(back,to_guard*0.655)

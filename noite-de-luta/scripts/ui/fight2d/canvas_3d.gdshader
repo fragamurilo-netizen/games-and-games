@@ -68,8 +68,8 @@ void fragment() {
 	float paint = .71 + .24*wide - .22*grip;
 	float along = abs(UV2.y);
 	float distance_line = abs(rmat-rlogo);
-	float track = 1.-smoothstep(.034,.053+aa,distance_line);
-	float edge_line = 1.-smoothstep(.015,.027+aa,abs(rmat-rlogo-.195));
+	float track = 1.-smoothstep(.061,.071+aa,distance_line);
+	float edge_line = 1.-smoothstep(.019,.034+aa,abs(rmat-rlogo-.251));
 	float halfwidth = edge_span*rlogo/ap;
 	float cap = smoothstep(.62,.85,along/max(.1,halfwidth));
 	float angle_line = abs(UV2.x-4.81);
@@ -77,21 +77,45 @@ void fragment() {
 	vec3 dark_ink = vec3(.032,.046,.073);
 	vec3 brand = mix(ink.rgb, dark_ink,.37);
 	if (padded_edge && panels<=10.) {
-		col = mix(col,dark_ink,paint*(.72*track+.54*edge_line));
-		col = mix(col,brand,paint*cap*(1.-smoothstep(.105,.122+aa,distance_line)));
+		vec3 team = mix(vec3(.065,.242,.58),vec3(.68,.07,.088),step(p.x,0.));
+		float shoulder = smoothstep(.42,.58,along/max(.1,halfwidth));
+		float bold = 1.-smoothstep(.157,.177+aa,distance_line);
+		col = mix(col,dark_ink,paint*max(.92*track+.7*edge_line,bold*shoulder));
+		col = mix(col,brand,paint*cap*bold);
+		// Quatro chapas de tinta, cada uma alinhada à face diagonal.
+		// A inclinação das pontas segue o ângulo do octógono.
+		if (panels == 8.) {
+			float oblique = step(.47*rmat,min(abs(p.x),abs(p.y)));
+			float along_plate = abs(UV2.y + .414*(rmat-.634*ap));
+			float side = along_plate-.167*ap;
+			float depth = abs(rmat-.634*ap)-.046*ap;
+			float body = 1.-smoothstep(.0,aa+.013,max(side,depth));
+			float slash = 1.-smoothstep(.0,aa+.013,max(abs(side-.179)-.072,depth));
+			col = mix(col,dark_ink,oblique*body*(.92+.07*mid));
+			col = mix(col,mix(brand,team,.68),oblique*slash*paint);
+		}
 		col = mix(col,brand,corner*paint*(1.-smoothstep(.079,.112+aa,angle_line)));
 		// As faixas do canto indicam a diagonal da equipe. A tinta é
 		// interrompida nas emendas e absorve a sombra do pé do atleta.
 		float abscissa = along / max(.001, edge_span);
-		float stop = 1. - smoothstep(.44,.52,abscissa);
+		float stop = step(.0,UV2.x)*(1. - smoothstep(.44,.52,abscissa));
 		float cue = 1. - smoothstep(.038,.06+aa,abs(rail-2.07-.81*abscissa));
 		float cut = 1. - smoothstep(.17,.19+aa,abs(rail-1.83-.81*abscissa));
 		vec3 tape = mix(vec3(.026,.121,.38),vec3(.49,.023,.038),step(p.x,0.));
 		float corner_side = smoothstep(.54,.74,abs(p.x)/ap);
 		col = mix(col,mix(dark_ink,tape,corner_side),stop*paint*(cue+.8*cut));
-		float marker = abs(along - halfwidth*.34);
-		float dash = smoothstep(.0,.09,marker) * (1. - smoothstep(.28,.32,marker));
-		col = mix(col,dark_ink,.58*paint*dash*(1.-smoothstep(.019,.035+aa,abs(distance_line-.11))));
+		// Pés de início do combate junto aos dois portões. A moldura
+		// para na face interna, sem se repetir na passarela externa.
+		float mat = step(.0,UV2.x);
+		float team_edge = 1.-smoothstep(.27,.43+aa,abs(rail-1.44));
+		col = mix(col,mix(dark_ink,team,corner_side),mat*paint*.87*team_edge);
+		col *= 1.-.14*(1.-mat);
+		if (panels == 8.) {
+			float notch = abs(abs(UV2.y)-2.2);
+			float door = smoothstep(.73,.89,abs(p.x)/ap);
+			float bar = 1.-smoothstep(.0,.03+aa,max(notch-.15,abs(rail-2.28)-.39));
+			col = mix(col,team,paint*bar*door*mat);
+		}
 	}
 	float h = 0.;
 	if (detail > .5) {
@@ -134,6 +158,20 @@ void fragment() {
 		arc *= smoothstep(.43,.77,mark)*worn*visible*(.25+.75*wide);
 		col *= 1. - .22*arc;
 		h -= .004*arc;
+	}
+	// A passarela é de borracha antiderrapante em placas. A trama
+	// termina no rodapé. Filtrar o relevo antes de virar serrilhado.
+	if (padded_edge && UV2.x < 0.) {
+		vec2 base = vec2(UV2.y,rail);
+		vec2 tiles = vec2(UV2.y*ap/max(.001,rmat),rail)/2.5;
+		vec2 rim = abs(fract(tiles)-.5);
+		float joint = smoothstep(.488-.13*px,.495,max(rim.x,rim.y));
+		float lip = 1.-smoothstep(.031,.042+aa,abs(rail-4.64));
+		float grip_grid = sin(47.*base.x+37.*base.y)*sin(47.*base.x-37.*base.y);
+		grip_grid *= 1.-smoothstep(.023,.066,px);
+		col = vec3(.107,.123,.149)*(.78+.4*wide+.042*grip_grid-.34*joint);
+		col += .079*lip;
+		h = .002*grip_grid-.014*joint;
 	}
 	// Vincos largos do pano esticado.
 	float fold = cn(vec2(p.x * .35 + p.y * .12, p.y * 1.6)) + .6 * cn(vec2(p.y * .3 - 7., p.x * 1.3));

@@ -55,10 +55,10 @@ var _fill: Array[DirectionalLight3D] = []
 ## Luz da luta: a treliça acende a jaula de cima e o prédio fica no escuro, como na transmissão. O
 ## refletor principal desenha o músculo pela sombra. A luz fria recorta os ombros e as laterais
 ## preenchem as sombras no rosto sem apagar o relevo do corpo.
-const FILL := 0.154
-const KEY := 1.51
-const RIM := 1.06
-const AMBIENT := 0.176
+const FILL := 0.182
+const KEY := 1.47
+const RIM := 1.14
+const AMBIENT := 0.170
 ## Refletores laterais da treliça, durante a luta e na entrada, quando só a jaula fica acesa.
 const LAMPS := 0.62
 const LAMPS_WALK := 1.2
@@ -76,6 +76,7 @@ var _g_fill := ArenaRender.FILL if _adv else 1.0
 var _g_amb := ArenaRender.AMBIENT if _adv else 1.0
 var _g_lamps := ArenaRender.LAMPS if _adv else 1.0
 var _grade: ShaderMaterial
+var _color := preload("res://scripts/ui/fight2d/arena_grade.gd").new()
 ## Quanto da imagem é de transmissão (1) ou limpa de jogo (0), e a exposição da câmera neste instante.
 var _air := -1.0
 var _iris := 1.0
@@ -182,6 +183,7 @@ func setup(brain_: FightStage2D, org_color: Color = Color("#C8102E"), logo: Stri
 	if AppSettings.cinema:
 		_grade = ShaderMaterial.new()
 		_grade.shader = preload("res://scripts/ui/fight2d/broadcast_grade.gdshader")
+		_color.bind(_grade)
 		surface.material = _grade
 	add_child(surface)
 	surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -393,8 +395,17 @@ func _canvas(radius: float, segments: int, half: float) -> void:
 	for k in 8:
 		var yaw := PI * 0.25 * k
 		var outward := Vector3(sin(yaw), 0, cos(yaw))
-		var dist := (.517 if k % 2 == 0 else .79) * ap
-		var ad := _print(_branding(k), outward * dist + Vector3.UP * 0.021, ink if k % 2 == 0 else ink.lerp(edge,.48), .345 * ap, .103 * ap)
+		# Os quatro anúncios diagonais cabem entre o selo e a linha de
+		# aviso mesmo na jaula de 25 pés. No octógono há tinta de fundo.
+		var diagonal := k%2 != 0
+		var backed := diagonal and segments == 8
+		var dist := (.634 if diagonal else .508) * ap
+		if brain.ring:
+			dist = (.79 if diagonal else .517) * ap
+		var lettering := Color("#B8C0CB") if backed else ink
+		if brain.ring and diagonal:
+			lettering = ink.lerp(edge,.48)
+		var ad := _print(_branding(k), outward * dist + Vector3.UP * 0.021, lettering, (.285 if backed else .345) * ap, (.078 if backed else .103) * ap)
 		ad.rotation = Vector3(-PI * 0.5, yaw if k < 3 or k > 5 else yaw + PI, 0)
 		ad.shaded = true
 
@@ -612,10 +623,10 @@ func _build_world() -> void:
 	var rim := DirectionalLight3D.new()
 	# A luz de recorte desce por trás dos ombros, abaixo do painel
 	# principal. O reflexo rasante deixa a silhueta legível na grade.
-	rim.rotation_degrees = Vector3(-32, -168, 0)
+	rim.rotation_degrees = Vector3(-28, -157, 0)
 	rim.light_specular = 1.28 if _adv else 1.18
 	rim.light_energy = RIM * _g_rim
-	rim.light_color = Color("#B9D8FF")
+	rim.light_color = Color("#C6DEFF")
 	rim.light_cull_mask = 2
 	rim.shadow_enabled = false
 	_rim = rim
@@ -652,12 +663,12 @@ func _build_world() -> void:
 	# A mesma sombra modela o corpo: queixo no pescoço, peito na barriga, calção na coxa. As duas
 	# faixas de luz largas do chão entram nas projeções da pose final.
 	sun.shadow_opacity = 0.77 if _quality.level >= FightQuality.HIGH else 0.68
-	sun.shadow_blur = [1.0, 1.0, 1.35, 1.6][_quality.level]
+	sun.shadow_blur = [1.0, 1.0, 1.65, 1.88][_quality.level]
 	# No celular o padrão do Godot é a borda dura. A penumbra acompanha o nível escolhido.
 	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW,
 		RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][_quality.level])
 	sun.shadow_bias = 0.03
-	sun.shadow_normal_bias = 1.1
+	sun.shadow_normal_bias = .76 if _quality.level >= FightQuality.HIGH else 1.1
 	_sun = sun
 	ArenaRender.sun(sun, _quality.level)
 	_vp.add_child(sun)
@@ -672,8 +683,12 @@ func _build_world() -> void:
 	var link := _chain_texture() if not ropes else null
 	var trim := preload("res://scripts/ui/fight2d/cage_trim_3d.gd").new()
 	var rail_cover := _cover(Color("#17181C"), 4.0, true)
+	rail_cover.set_shader_parameter("piping_ink", _org)
 	var fence_ink := _wire(link, 2.0 * radius * sin(half)) if not ropes else null
 	var side := 2.0 * radius * sin(half)
+	var sculpt := _quality.level >= FightQuality.HIGH and not brain._circle
+	var pad := trim.pad(side, true, sculpt) if not ropes else null
+	var post := trim.pad(FENCE_H + 0.6, false, sculpt) if not ropes else null
 	for k in segments:
 		var a := 2.0 * half * k
 		if ropes:
@@ -704,10 +719,8 @@ func _build_world() -> void:
 			q.subdivide_depth = 13
 		var p := _add(q, fence_ink, Vector3(sin(a) * apothem, FENCE_H * 0.5, cos(a) * apothem), a)
 		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var pad := _taper(1.0)
 		var pm := _add(pad, rail_cover, Vector3(sin(a) * apothem, FENCE_H + 0.2, cos(a) * apothem), a)
 		pm.rotate_object_local(Vector3.FORWARD, PI * 0.5)
-		pm.scale = Vector3(0.59, side, 0.59)
 		# Rodapé acolchoado com a faixa da liga.
 		var base := BoxMesh.new()
 		base.size = Vector3(side, 0.55, 0.4)
@@ -724,18 +737,14 @@ func _build_world() -> void:
 			trim.install(self,wall,a,apothem,side,gate)
 		var facing := Vector3(sin(a), 0, cos(a))
 		if not brain._circle or k % 2 == 0:
-			var rail := _print(_branding(k), facing * (apothem - 0.32) + Vector3.UP * (FENCE_H + 0.2),
-				Color("#CBCED2"), side * 0.63, 0.42)
+			var rail := _print(_branding(k), facing * (apothem - 0.348) + Vector3.UP * (FENCE_H + 0.2),
+				Color("#D8DADE"), side * 0.63, 0.545)
 			rail.rotation.y = a + PI
 			wall.append(rail)
 		_fence.append([wall, facing * apothem])
 		if brain._circle and k % 2 != 0:
 			continue
 		var va := a + half
-		var post := CylinderMesh.new()
-		post.top_radius = 0.61
-		post.bottom_radius = 0.64
-		post.height = FENCE_H + 0.6
 		# Espuma preta com o nome do patrocinador, como na transmissão. A cor fica só nos dois corners.
 		var pc := Color("#17191E")
 		if k == 3 * segments / 4:
@@ -745,9 +754,11 @@ func _build_world() -> void:
 		elif k % 4 == 2:
 			# Um patrocinador de espuma azul-marinho entre os pretos.
 			pc = Color("#1B2C5E")
-		var pst := _add(post, _cover(pc, 3.0), Vector3(sin(va) * radius, (FENCE_H + 0.6) * 0.5, cos(va) * radius))
+		var jacket := _cover(pc, 2.0)
+		jacket.set_shader_parameter("piping_ink", _org if pc == Color("#17191E") else pc.lightened(.13))
+		var pst := _add(post, jacket, Vector3(sin(va) * radius, (FENCE_H + 0.6) * 0.5, cos(va) * radius),va)
 		var axis := Vector3(sin(va), 0, cos(va))
-		var ad := _print(_branding(k+1), axis * (radius - 0.646) + Vector3.UP * FENCE_H * 0.53, Color("#D1D4D9"), FENCE_H * 0.72, 0.86)
+		var ad := _print(_branding(k+1), axis * (radius - 0.653) + Vector3.UP * (FENCE_H + 0.6) * 0.5, Color("#D5D8DD"), FENCE_H * 0.47, 0.90)
 		ad.rotation.y = va + PI
 		ad.rotate_object_local(Vector3.BACK, PI * 0.5)
 		_fence.append([[pst, ad], axis * radius])
@@ -911,18 +922,21 @@ static func _chain_texture() -> ImageTexture:
 		for x in SIZE:
 			var u := (x+.5)/SIZE
 			var v := (y+.5)/SIZE
-			var a := wrapf(u+v,-.5,.5)
-			var b := wrapf(u-v,-.5,.5)
+			# O gancho de cada elo passa alternadamente sobre e sob o
+			# vizinho. A dobra é periódica até na borda da textura.
+			var bend := .027*sin(TAU*2.*v)
+			var a := wrapf(u+v+bend,-.5,.5)
+			var b := wrapf(u-v-bend,-.5,.5)
 			var top := cos(v*TAU) > 0.0
 			var over := a if top else b
 			var under := b if top else a
-			var front := absf(over) < .061
+			var front := absf(over) < .055
 			var at := over if front else under
-			var alpha := 1.0 - smoothstep(.050,.070,minf(absf(a),absf(b)))
+			var alpha := 1.0 - smoothstep(.045,.061,minf(absf(a),absf(b)))
 			var edge := 1.0 - smoothstep(.0,.028,absf(at+.026))
 			var bounce := .77+.23*sin(v*TAU*2.0)
 			var light := edge*bounce*(1.0 if front else smoothstep(.05,.11,absf(over)))
-			var ink := Color("#050506").lerp(Color("#33373E"),light)
+			var ink := Color("#050508").lerp(Color("#454D58"),light)
 			img.set_pixel(x,y,Color(ink,.92*alpha))
 	img.generate_mipmaps()
 	_chain_map = ImageTexture.create_from_image(img)
@@ -2019,6 +2033,9 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 				stride = Kick.limb(r, shot, pair, ld, h0, stride if ld == shot.leg else planted, Uh)
 				if shot.straight and ld == shot.leg:
 					Kick.sole(r, shot, pair, h0, stride, motion, Uh)
+			if motion.variant != "" and motion.part == "l" and motion.strike_side == ld.left(1):
+				Motion.Variation.chamber(motion.variant, motion.leg_phase.x, motion.leg_phase.y, motion.landed or motion.blocked,
+					r.dir, 1. if near else -1., h0, stride, Uh)
 			if pair.has("aim"):
 				ShinContact.spatial(r,pair,ld.left(1),h0,stride)
 			if float(pair.get("closure",0.0)) > 0.001:
@@ -4526,7 +4543,9 @@ func _develop(delta: float) -> void:
 		if _env.glow_enabled:
 			_env.glow_intensity = lerpf(0.22, 0.5, air)
 	var down := clampf((_cam_pos.y - _cam_look.y) / maxf(1.0, _cam_pos.distance_to(_cam_look)), 0.0, 1.0)
-	var want := lerpf(1.0, 0.89, smoothstep(0.22, 0.85, down))
+	if _grade != null:
+		_color.step(_grade, _scene, brain.on_tape(), down, cut, delta)
+	var want := lerpf(1.0, 0.915, smoothstep(0.22, 0.85, down))
 	if _scene == "entrada":
 		want = 1.0
 	elif _scene == "arena":

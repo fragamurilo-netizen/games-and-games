@@ -166,17 +166,19 @@ func build(parent: Node, level: int, ring: float, rig_y: float, tint: Color, key
 		# Os refletores quase não fazem brilho: com a câmera baixa, os do lado oposto viravam um véu
 		# branco sobre as marcas pintadas na lona. O brilho da pele vem das luzes só de gente.
 		sp.light_specular = 0.2
-		sp.light_size = 0.22
+		# Painel com cerca de 12 cm de raio. A sombra ainda se fecha
+		# perto do pé e se abre quando o corpo se afasta da lona.
+		sp.light_size = 0.56
 		sp.shadow_enabled = true
 		# Só gente (camada 2) faz sombra nestes refletores. A treliça, os telões e as vigas ficam entre a
 		# lâmpada e a jaula e poriam a lona inteira na sombra.
 		sp.shadow_caster_mask = 2
-		# O desvio pela normal é multiplicado pelo tamanho do ponto do mapa de sombra, que aqui é grande
-		# (lâmpada longe e fora do quadro): com 1,0 a sombra só nascia a meio corpo do chão.
-		sp.shadow_bias = 0.03
-		sp.shadow_normal_bias = 0.12
-		sp.shadow_opacity = 0.94
-		sp.shadow_blur = 1.0
+		# Em ângulo rasante a sombra da própria canela cortava a perna
+		# em faixas. O desvio acompanha a normal, sem separar o pé do chão.
+		sp.shadow_bias = 0.045
+		sp.shadow_normal_bias = 0.36
+		sp.shadow_opacity = 0.86
+		sp.shadow_blur = 1.18
 		# A cena é montada antes de entrar na árvore: a posição vai direto na transformação local.
 		var from := Vector3(sin(a) * ring, rig_y, cos(a) * ring)
 		sp.transform = Transform3D(Basis.looking_at(Vector3(-sin(a) * 2.0, 3.0, -cos(a) * 2.0) - from, Vector3.UP), from)

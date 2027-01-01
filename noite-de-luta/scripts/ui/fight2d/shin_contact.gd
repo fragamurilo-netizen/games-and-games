@@ -123,14 +123,48 @@ static func _adjust(r: Rig2D, u: float, foe_u: float, hip: Vector3, leg: Array, 
 	leg[2] = toe.lerp(foot + instep.normalized()*0.55*u,transition)
 
 
+## O travão encosta o calcanhar acima do joelho. Quando há defesa,
+## a canela erguida intercepta a sola. O joelho de ataque se mantém
+## destravado mesmo com a perna quase no limite de extensão.
+static func _heel(r: Rig2D, u: float, foe_u: float, hip: Vector3, leg: Array,
+		surface: Dictionary, checked: bool, weight: float) -> void:
+	if weight < .001:
+		return
+	var knee: Vector3 = leg[0]
+	var ankle: Vector3 = leg[1]
+	var toe: Vector3 = leg[2]
+	var joint: Vector3 = surface.knee
+	var end: Vector3 = surface.ankle if checked else surface.hip
+	var center := joint.lerp(end, .37 if checked else .34)
+	var axis := joint.direction_to(end)
+	var normal := center.direction_to(hip).slide(axis)
+	if normal.length_squared() < .01:
+		normal = Vector3.LEFT*r.dir
+	var up := Vector3.DOWN if surface.has("flat") else Vector3.UP
+	var instep := (up + Vector3.RIGHT*r.dir*.18).normalized()
+	var goal := center + normal.normalized()*((.17 if checked else .185)*foe_u + .101*u) - instep*.075*u
+	var target := ankle + (goal-ankle).limit_length(1.94*u)*weight
+	var pole := (knee-hip).slide(hip.direction_to(ankle))/u
+	var guide := up + Vector3.RIGHT*r.dir*.42
+	var solved := Motion.solve(hip,knee,target,pole.lerp(guide,weight*.73),r.thigh_length*u,r.shin_length*u,.32,1.)
+	leg[0] = solved[0]
+	leg[1] = solved[1]
+	leg[2] = leg[1] + ankle.direction_to(toe).slerp(instep,weight)*.55*u
+
+
 static func spatial(r: Rig2D, pair: Dictionary, side: String, hip: Vector3, leg: Array) -> void:
 	var motion: Motion = pair.motion
-	if motion.part not in ["k","l"] or side != motion.strike_side or not _uses_shin(motion.technique) or r.boxing:
+	if motion.part not in ["k","l"] or side != motion.strike_side or r.boxing:
 		return
 	var surface: Dictionary = pair.aim
 	if not surface.has("knee"):
 		return
 	var weight := smoothstep(0.0,0.92,motion.contact)
+	if motion.variant == "chute_travao":
+		_heel(r,motion.u,pair.foe_u,hip,leg,surface,motion.blocked,weight)
+		return
+	if not _uses_shin(motion.technique):
+		return
 	_adjust(r,motion.u,pair.foe_u,hip,leg,surface,motion.zone,motion.defense if motion.blocked else "",motion.part=="k",weight,motion.travel,1.0 if side == "n" else -1.0)
 
 
@@ -140,7 +174,7 @@ static func _flat(p: Vector2) -> Vector3:
 
 static func planar(r: Rig2D, enemy: Rig2D, j: Dictionary, foe: Dictionary, cue: Dictionary, weight: float) -> void:
 	var key := String(cue.k)
-	if not _uses_shin(key):
+	if not _uses_shin(key) and cue.get("tecnica","") != "chute_travao":
 		return
 	var lead := enemy.lead()
 	var other := lead+"l"
@@ -150,7 +184,10 @@ static func planar(r: Rig2D, enemy: Rig2D, j: Dictionary, foe: Dictionary, cue: 
 	var surface := {"flat":true,"head":_flat(foe.head),"body":_flat(Vector2(foe.neck).lerp(foe.hip,0.45)),
 		"hip":_flat(foe.hip),"knee":_flat(foe[other+"_kn"]),"ankle":_flat(foe[other+"_an"]),
 		"elbow":_flat(foe[arm+"_el"]),"wrist":_flat(foe[arm+"_wr"])}
-	_adjust(r,j.U,foe.U,_flat(j.hip),leg,surface,cue.zone,cue.defense if not cue.hit else "",String(cue.code).ends_with("k"),weight)
+	if cue.get("tecnica","") == "chute_travao":
+		_heel(r,j.U,foe.U,_flat(j.hip),leg,surface,not cue.hit,weight)
+	else:
+		_adjust(r,j.U,foe.U,_flat(j.hip),leg,surface,cue.zone,cue.defense if not cue.hit else "",String(cue.code).ends_with("k"),weight)
 	for k in 3:
 		var label: String = ["_kn","_an","_toe"][k]
 		j[active+label] = Vector2(leg[k].x,leg[k].y)

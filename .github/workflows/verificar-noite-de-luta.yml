@@ -61,6 +61,7 @@ jobs:
           bash tools/ci_run.sh perfis-graficos res://tools/platform_quality_test.gd
           bash tools/ci_run.sh brechas res://tools/direct_openings_probe.gd
           bash tools/ci_run.sh trocacao res://tools/direct_striking_probe.gd
+          bash tools/ci_run.sh tecnicas-jogo res://tools/tecnicas_jogo_probe.gd
           bash tools/ci_run.sh pendulo res://tools/boxe_pendulo_probe.gd
           bash tools/ci_run.sh luta-agarrada res://tools/direct_grapple_probe.gd
           bash tools/ci_run.sh disputa-clinch res://tools/clinch_jogado_probe.gd
@@ -293,6 +294,7 @@ jobs:
           bash tools/ci_run.sh volume-em-movimento res://tools/muscle_light_probe.gd
           bash tools/ci_run.sh luz-da-arena res://tools/arena_depth_probe.gd
           bash tools/ci_run.sh otica-da-arena res://tools/arena_optics_probe.gd
+          bash tools/ci_run.sh cor-transmissao res://tools/cor_transmissao_probe.gd
           bash tools/ci_run.sh luz-da-luta res://tools/fight_light_probe.gd -- --ultra
           bash tools/ci_run.sh contato-3d res://tools/strike_contact_3d_probe.gd
           bash tools/ci_run.sh contato-3d-30 res://tools/strike_contact_3d_probe.gd -- --hz=30
@@ -383,9 +385,11 @@ jobs:
           XDG_DATA_HOME="$RUNNER_TEMP/colecoes" bash tools/ci_run.sh colecoes res://tools/athlete_collections_test.gd
           XDG_DATA_HOME="$RUNNER_TEMP/colecoes-ui" bash tools/ci_run.sh colecoes-ui res://tools/design_shots.gd -- --runner=athlete_collections_runner
           bash tools/ci_run.sh palco-direto res://tools/direct_stage_probe.gd
+          bash tools/ci_run.sh gestos-mma res://tools/gestos_mma_probe.gd
           bash tools/ci_run.sh apoio-clinch res://tools/peso_clinch_probe.gd
           bash tools/ci_run.sh queda-na-grade res://tools/wall_grapple_probe.gd
           bash tools/ci_run.sh pressao-arena res://tools/pressao_arena_probe.gd
+          bash tools/ci_run.sh acabamento-jaula res://tools/acabamento_jaula_probe.gd
           bash tools/ci_run.sh controle-gamepad res://tools/direct_gamepad_test.gd
           bash tools/ci_run.sh cabine res://tools/design_shots.gd -- --runner=live_commentary_runner
           bash tools/ci_run.sh criar-atleta res://tools/design_shots.gd -- --runner=scout_runner

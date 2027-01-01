@@ -7,6 +7,34 @@ var raised := 0.0
 var check_lock := 0.0
 var guarding := false
 
+## O comando escolhe a técnica. A família continua indexando combinações,
+## estatísticas, contato e defesas. Só a luta jogada usa estes perfis.
+## Reach é a diferença de extensão em metros para a família do gesto.
+const SPECIAL := {
+	"jab_chicote": {"base":"jab", "label":"Jab chicote", "cost":.0019, "acc":.54, "pow":.24,
+		"reach":-.048, "duration":.36, "lock":.22, "tempo":.89},
+	"soco_bolo": {"base":"uppercut", "label":"Soco bolo", "cost":.0051, "acc":.30, "pow":1.14,
+		"reach":.058, "duration":.76, "lock":.34, "tempo":1.17},
+	"chute_travao": {"base":"chute_obliquo", "label":"Chute de contenção", "cost":.0038, "acc":.58, "pow":.39,
+		"reach":-.076, "duration":.70, "lock":.32, "tempo":.93},
+	"chute_brasileiro": {"base":"chute_alto", "label":"Chute brasileiro", "cost":.0075, "acc":.25, "pow":1.39,
+		"reach":-.042, "duration":1.03, "lock":.46, "tempo":1.19},
+}
+## Válido apenas enquanto o motor resolve o golpe, inclusive na gravação
+## de uma defesa ou de um nocaute. Não acompanha a próxima ação da fila.
+var variant := ""
+
+
+static func family(command: String) -> String:
+	return SPECIAL[command].base if SPECIAL.has(command) else command
+
+
+func strike(e: FightEngine, i: int, index: int, counter: bool, kind: String, zone: String, command: String) -> bool:
+	variant = command if SPECIAL.has(command) else ""
+	var landed := e._strike(i, index, counter, kind, -1, zone)
+	variant = ""
+	return landed
+
 
 func timed(e: FightEngine, d: int, kind: String, zone: String) -> String:
 	if e.pos != "solto" or d != e.control_side:
@@ -22,7 +50,8 @@ func timed(e: FightEngine, d: int, kind: String, zone: String) -> String:
 ## piso é entre troncos e a extensão inclui o avanço do ombro e o alvo.
 ## A reta aproveita toda a envergadura. No arco, o cotovelo dobrado deixa
 ## menos braço disponível. As referências são as do espaço de jogo.
-func _margin(e: FightEngine, i: int, kind: String, zone: String) -> float:
+func _margin(e: FightEngine, i: int, command: String, zone: String) -> float:
+	var kind := family(command)
 	var gap := e._pilot._step.metres(e.direct_range)
 	var support := e._support(i)
 	var build := clampf((float(e.f[i].height_cm) - 178.0) * 0.003, -0.08, 0.08)
@@ -54,13 +83,17 @@ func _margin(e: FightEngine, i: int, kind: String, zone: String) -> float:
 		else:
 			extension = 1.15 if e.POOL[0].has(kind) else 1.08
 		extension += reach - 0.078 * (1.0 - support)
+	# As pistas da interface podem consultar o alcance antes do golpe.
+	var technique := command if SPECIAL.has(command) else variant
+	if not technique.is_empty() and kind == SPECIAL[technique].base:
+		extension += float(SPECIAL[technique].reach)
 	return extension + extra - gap
 
 
 func short_of_target(e: FightEngine, att: int, kind: String, zone := "") -> bool:
 	if e.pos != "solto":
 		return false
-	return _margin(e, att, kind, zone if zone != "" else e.STRIKES[kind].zone) < 0.0
+	return _margin(e, att, kind, zone if zone != "" else e.STRIKES[family(kind)].zone) < 0.0
 
 
 const CHECK := 0.34
@@ -139,6 +172,16 @@ func adjust(e: FightEngine, i: int, kind: String, zone: String) -> float:
 			gain += exposed * e._support(i) - 0.185 * _read(e, i, pair)
 	# No limite da extensão há menos tempo e área de contato.
 	gain -= 0.10 * (1.0 - smoothstep(0.0, 0.09, _margin(e, i, kind, zone)))
+	# Na curta o bolo alcança por baixo. O brasileiro aproveita
+	# a expectativa de outro chute baixo.
+	match variant:
+		"soco_bolo":
+			gain += .09 if e.direct_range >= 1.34 else -.06
+		"chute_brasileiro":
+			var bait := _low_read if i == e.control_side else _checked
+			gain += .12 * clampf(bait, 0., 1.) * e._support(i)
+		"chute_travao":
+			gain -= .14 * smoothstep(1.24, 1.86, e.direct_range)
 	if i == e.control_side:
 		if zone == "legs":
 			gain -= 0.115 * maxf(0.0,_low_read-0.70) * e._savvy(1-i)
@@ -230,12 +273,13 @@ func anticipated(e: FightEngine, i: int, kind: String) -> bool:
 	return not pair.is_empty() and _read(e, i, pair) >= 0.40
 
 
-func follow(e: FightEngine, i: int, kind: String) -> float:
+func follow(e: FightEngine, i: int, command: String) -> float:
+	var kind := family(command)
 	if e.pos != "solto" or e.t >= _until[i] or not _next[i].has(kind):
 		return 0.0
 	if e.s[i].st < 0.19 or e.s[i].rock > 0.20 or not e.POOL[e.dist].has(kind):
 		return 0.0
-	if short_of_target(e, i, kind):
+	if short_of_target(e, i, command):
 		return 0.0
 	if anticipated(e, i, kind):
 		return 0.0

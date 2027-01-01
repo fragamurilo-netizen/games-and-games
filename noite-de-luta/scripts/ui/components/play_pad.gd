@@ -297,7 +297,7 @@ func _press(key: String) -> void:
 	match key:
 		"r1", "r2":
 			_e.direct_cover_down()
-			if _queued.is_empty() or _e.STRIKES.has(_queued) or _queued in ["guarda", "guarda_baixa"]:
+			if _queued.is_empty() or _e.STRIKES.has(FightEngine.Pilot.Striking.family(_queued)) or _queued in ["guarda", "guarda_baixa"]:
 				_queued = "guarda" if _held("r1") else "guarda_baixa"
 		"l3":
 			_send(PadMoves.left_click(_e))
@@ -576,7 +576,7 @@ static func title_of(e: FightEngine, action: String) -> String:
 		"soltar": return I18n.t("Soltar")
 	if ActionPanel.TEXT.has(action):
 		return I18n.t(ActionPanel.TEXT[action])
-	return I18n.t(e.direct_school_label(action)) if e.STRIKES.has(action) else I18n.t(action.capitalize())
+	return I18n.t(e.direct_school_label(action)) if e.STRIKES.has(FightEngine.Pilot.Striking.family(action)) else I18n.t(action.capitalize())
 
 
 ## O que cada peça faz agora, para quem ainda não decorou.

@@ -45,6 +45,29 @@ func observe_strike(kind: String, now: float) -> void:
 	_strike_at = now
 
 
+## Só escolhe a variação a partir dos últimos gestos já vistos. A
+## preparação fica decidida antes de o jogador começar a defesa.
+func variation(e: FightEngine, i: int, kind: String) -> String:
+	if not e.play_rules or e.pos != "solto" or e.s[i].st < .31 or e.s[i].rock > .16:
+		return ""
+	var defense := _freshness(e.t, _defense_at)
+	var recent := _repeats >= 2 and e.t - _strike_at <= 3.4
+	match kind:
+		"jab":
+			if e.dist == 1 and recent and _pattern == Pattern.SWING:
+				return "jab_chicote"
+		"uppercut":
+			if e.dist == 2 and defense * slips > .65:
+				return "soco_bolo"
+		"chute_obliquo", "chute_baixo":
+			if e.dist <= 1 and recent and _pattern == Pattern.STRAIGHT:
+				return "chute_travao"
+		"chute_alto":
+			if e.dist <= 1 and defense * _low > .65:
+				return "chute_brasileiro"
+	return ""
+
+
 static func _freshness(now: float, at: float) -> float:
 	if at < 0.0 or now < at:
 		return 0.0

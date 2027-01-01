@@ -6,6 +6,13 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 288 de 01/01/2027 — CagePulse MMA 4.59.0 (versionCode 322) — Golpes, octógono e cor
+
+- [Comandos e provas](GOLPES_459.md). Recuo + Técnica + membro no modo Jogo de MMA aciona jab chicote, soco bolo, chute de contenção e chute brasileiro. O rival também usa as variações. A fita registra o campo opcional `tecnica` para as trajetórias em 2D e 3D. A impressão de 26 semanas da simulação continuou igual.
+- A imagem 3D ganhou uma tabela de cor 33³, transição entre entrada, câmera alta e reprise e ajustes de luz, suor e relevo muscular. `Portraits.VERSION` subiu a 119. Lona, postes, ferragens e elos acompanham os diferentes tamanhos de jaula.
+- No controle lateral, mudou a direção do cotovelo de quem está por baixo, mantendo a pegada. O excesso de rotação na troca 2 → 3 caiu de 1,47 para 0,41 rad. O teste de especiais sem janela agora evita gerar retratos durante a inspeção das chaves.
+- A automação ganhou provas dos comandos, das trajetórias, do acabamento da arena e da cor. Os testes locais de 29 posturas e 31 casos de contato M77 passaram. A sobreposição de 11,2 cm na entrada da lateral vista no CI da 4.58 não se repetiu localmente com nenhuma das duas versões. Conferir de novo na automação.
+
 ## Rodada 287 de 01/01/2027 — CagePulse MMA 4.58.0 (versionCode 321) — Tecidos, luvas e apoios
 
 - [Materiais e provas](TECIDOS_458.md). As barras reagem ao ar, à coxa e à lona. O cós distribui a tensão entre as pernas. A trama, o pesponto e o brilho úmido variam por material. `Portraits.VERSION` subiu a 118.

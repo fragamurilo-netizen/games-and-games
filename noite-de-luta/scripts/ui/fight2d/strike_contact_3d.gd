@@ -71,6 +71,8 @@ static func _point(m: Motion, surface: Dictionary, shoulder: Vector3, tip: Vecto
 			outward += flank * 0.705
 	elif m.rising:
 		outward += Vector3.DOWN * 0.726
+		if m.variant == "soco_bolo":
+			outward += flank*.43
 	elif m.hammer:
 		outward += Vector3.UP * 0.357 + flank * 0.18
 	elif high:
@@ -364,7 +366,7 @@ static func path(r: Rig2D, pair: Dictionary, side: String, arm: Array, head: Vec
 	if side != m.strike_side or r.boxing or pair.grapple:
 		return
 	var w := maxf(m.balance,maxf(m.setup_arc,m.to_guard))*(1.0-m._blend)*(1.0-m.through)
-	if w < 0.001:
+	if w < 0.001 and m.wind_line.w == 0.0:
 		return
 	var root: Vector3 = arm[0]
 	var elbow: Vector3 = arm[1]
@@ -411,6 +413,13 @@ static func path(r: Rig2D, pair: Dictionary, side: String, arm: Array, head: Vec
 		return
 	var goal := wrist.lerp(target,w)
 	var hinge := pole.lerp(bend,w)
+	if m.wind_line.w > 0.:
+		# Preservar o arco também quando o trecho de captura substitui o braço.
+		var line := m.wind_line
+		var weight := line.w*(1.0-m._blend)*(1.0-m.through)
+		var guide := head + (front*line.x + Vector3.UP*line.y + flank*line.z)*u
+		goal = goal.lerp(guide,weight)
+		hinge = hinge.lerp(Vector3.DOWN + flank*(.89 if m.rising else .46),weight)
 	var lock := Motion.solve(root,elbow,goal,hinge,r.upper_arm*r.reach_k*u,r.forearm*r.reach_k*u,0.16,1.0)
 	arm[1] = lock[0]
 	arm[2] = lock[1]

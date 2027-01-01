@@ -191,6 +191,12 @@ static func pose(r: Rig2D, opponent: Rig2D, lens: Vector3, i: int, cue: Dictiona
 	if cue.get("type")=="golpe" and int(cue.side)==i and cue.pos=="solto" and not r.boxing and not r.ko:
 		if String(cue.code).ends_with("l") and cue.k in ["chute_alto","chute_corpo","chute_baixo","chute_costela","chute_medio_saida","chute_alto_frente","chute_baixo_frente"]:
 			_roundhouse(r,frame,cue)
+		if cue.has("tecnica") and String(cue.code).ends_with("l"):
+			var active := (r.lead() if String(cue.code).begins_with("L") else r.rear())+"l"
+			var leg := [ShinContact._flat(frame[active+"_kn"]),ShinContact._flat(frame[active+"_an"]),ShinContact._flat(frame[active+"_toe"])]
+			CombatMotion.Variation.chamber(cue.tecnica, cue.p, cue.at, cue.hit or cue.defense=="check", r.dir, 0., ShinContact._flat(frame.hip),leg,frame.U)
+			for n in 3:
+				frame[active+["_kn","_an","_toe"][n]] = Vector2(leg[n].x,leg[n].y)
 	return frame
 
 

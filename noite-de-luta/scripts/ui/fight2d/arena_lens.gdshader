@@ -90,12 +90,12 @@ void fragment() {
 		// A parte escura das arquibancadas recebe a luz dispersa da
 		// treliça. Em vez de apagar o fundo, reduzir a variação local
 		// entre camisetas claras e áreas escuras sem tocar na dupla.
-		float air = smoothstep(.04,.83,blur) * aperture * (1. - lamps);
-		vec3 mist = vec3(.026,.042,.067);
+		float air = smoothstep(.028,.72,blur) * aperture * (1. - lamps);
+		vec3 mist = vec3(.031,.048,.063);
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 		mist *= vec3(.12,.14,.16);
 #endif
-		scene = mix(scene,scene * vec3(.48,.57,.67) + mist, air);
+		scene = mix(scene,scene * vec3(.41,.48,.55) + mist, air);
 	} else {
 		float r = max(.077, 3.3 * z / (film*VIEWPORT_SIZE.y));
 		vec2 uv_r = .5 * film * r / z * vec2(VIEWPORT_SIZE.y/VIEWPORT_SIZE.x,1.);

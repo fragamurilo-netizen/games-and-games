@@ -66,6 +66,9 @@ class TargetChart:
 
 
 static func action(beat: Dictionary) -> String:
+	var technique := String(beat.get("tecnica", ""))
+	if FightEngine.Pilot.Striking.SPECIAL.has(technique):
+		return FightEngine.Pilot.Striking.SPECIAL[technique].label
 	var key := String(beat.get("k", beat.get("gk", beat.get("td", beat.get("sub", beat.type)))))
 	return String(FightEngine.STRIKE_NAMES.get(key, key)).trim_prefix("um ").trim_prefix("uma ").replace("_", " ").capitalize()
 
