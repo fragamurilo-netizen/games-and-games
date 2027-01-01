@@ -52,3 +52,54 @@ func _cena_comunidade() -> void:
 	ModioHub.rows = []
 	UIManager.current().refresh()
 	await _shot("comunidade_sem_rede")
+
+
+## Quadros com a luta do palco desenhando: o palco entra alguns quadros depois da tela.
+func _live(n := 40) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+
+func _cena_entrada() -> void:
+	UIManager.goto("menu")
+	UIManager.push("workshop")
+	await _live(30)
+	await _shot("oficina_entrada")
+
+
+func _cena_filtro() -> void:
+	await _kind("filtro")
+
+
+func _cena_camera() -> void:
+	await _kind("camera")
+
+
+## A lista, uma pronta escolhida, o editor numa aba do meio e a página de um campo.
+func _kind(kind: String) -> void:
+	UIManager.goto("menu")
+	UIManager.push("workshop", {"kind": kind})
+	await _live(60)
+	await _shot("oficina_%s_lista" % kind)
+	var s: BaseScreen = UIManager.current()
+	var preset: Dictionary = Workshop.presets(kind)[mini(2, Workshop.presets(kind).size() - 1)]
+	s._choose(preset.id)
+	s._list.current = null
+	s.refresh()
+	await _live(40)
+	await _shot("oficina_%s_escolha" % kind)
+	s._open_editor(preset)
+	await _live(30)
+	await _shot("oficina_%s_editor" % kind)
+	var groups := DesignSpec.groups(Workshop.fields(kind))
+	if groups.size() > 1:
+		s._turn_to(groups[1])
+		await _live(30)
+		await _shot("oficina_%s_editor2" % kind)
+	for f: Dictionary in Workshop.fields(kind):
+		if f.tipo in ["cor", "varios"]:
+			s._turn_to(f.grupo)
+			s._open_page(f)
+			await _live(20)
+			await _shot("oficina_%s_campo" % kind)
+			break

@@ -21,11 +21,11 @@ const MAX_CODE := 12000
 const KINDS := {
 	"calcao": ["Calção", "Calções", false],
 	"rosto": ["Rosto", "Rostos", false],
-	"movimento": ["Movimentação", "Movimentações", false],
-	"golpes": ["Jogo de golpes", "Jogos de golpes", false],
-	"noite": ["Noite de luta", "Noites de luta", false],
+	"movimento": ["Movimentação", "Movimentação", false],
+	"golpes": ["Jogo de golpes", "Golpes", false],
+	"noite": ["Noite de luta", "Noite de luta", false],
 	"competicao": ["Competição", "Competições", false],
-	"transmissao": ["Transmissão", "Transmissões", true],
+	"transmissao": ["Transmissão", "Transmissão", true],
 	"filtro": ["Filtro", "Filtros", true],
 	"camera": ["Câmera", "Câmeras", true],
 }
@@ -125,6 +125,16 @@ static func _open(raw: Variant) -> Dictionary:
 	if name == "" or not raw.get("dados") is Dictionary:
 		return {}
 	return {"tipo": raw.tipo, "nome": name, "autor": ModPacks._text(raw.get("autor"), 40), "dados": clean(raw.tipo, raw.dados)}
+
+
+## Uma criação de um arquivo solto, já limpa. {} quando o arquivo é outra coisa.
+static func read_file(path: String) -> Dictionary:
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null or f.get_length() > MAX_BYTES:
+		return {}
+	var text := f.get_as_text()
+	var got := _open(JSON.parse_string(text)) if text.strip_edges().begins_with("{") else {}
+	return got if not got.is_empty() else read_code(text)
 
 
 static func reset() -> void:
