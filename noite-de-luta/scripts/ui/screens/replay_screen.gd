@@ -388,7 +388,6 @@ func _connections(c: VBoxContainer, w: GameWorld, ev: FightEvent) -> void:
 		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(name_l)
-		row.add_child(UIKit.icon_rect("forward", 18, UIColors.D_MUTED))
 		var tile := UIKit.tap_row(row, TV.browse.bind({"athlete": fid}))
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		faces.add_child(tile)

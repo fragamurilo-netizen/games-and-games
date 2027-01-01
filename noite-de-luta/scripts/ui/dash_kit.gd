@@ -141,10 +141,6 @@ static func agenda(w: GameWorld, items: Array, limit: int = 6) -> Control:
 		tv.add_child(xl)
 		h.add_child(tv)
 		var cb: Callable = it.get("cb", Callable())
-		if cb.is_valid():
-			var ic := UIKit.icon_rect("forward", 20, UIColors.DIM)
-			ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			h.add_child(ic)
 		var row := UIKit.tap_row(h, cb)
 		row.custom_minimum_size.y = UITokens.H_ROW - 8
 		rows.append(row)
@@ -410,9 +406,14 @@ static func close_week(screen: BaseScreen, many: bool = false) -> void:
 	free_year_notice(w)
 	if not is_instance_valid(screen) or UIManager.current() != screen:
 		return
-	screen.intro_pending = true
-	screen.refresh()
-	screen.play_intro()
+	if screen.screen_name != "hub":
+		# A semana virou de outra área (a tecla da barra): o que mudou está no Início.
+		UIManager.switch_area("hub")
+		screen = UIManager.current()
+	else:
+		screen.intro_pending = true
+		screen.refresh()
+		screen.play_intro()
 	screen.scroll_to_top()
 	SeasonKit.after_week(w, screen.refresh)
 	if many and not snap.is_empty():
@@ -562,9 +563,6 @@ static func world_row(w: GameWorld, cb: Callable) -> PanelContainer:
 	sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(sub)
 	h.add_child(v)
-	var go := UIKit.icon_rect("forward", 20, UIColors.DIM)
-	go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(go)
 	return UIKit.tap_row(h, cb, "Card")
 
 

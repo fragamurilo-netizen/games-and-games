@@ -113,6 +113,8 @@ static func set_player_camera(i: int) -> void:
 
 
 static func frame_limit(handheld: bool, automatic_pc: int = 0) -> int:
+	if GraphicsOptions.picked("quadros", handheld):
+		return GraphicsOptions.value("quadros", handheld)
 	match graphics_profile(handheld):
 		GraphicsProfile.MAXIMUM:
 			return 60
@@ -192,6 +194,7 @@ static func _read(path: String = PATH) -> void:
 	pc_profile = _read_profile(cfg, "perfil_pc")
 	mobile_profile = _read_profile(cfg, "perfil_celular")
 	fight_quality = clampi(int(cfg.get_value("jogo", "qualidade_lutas", -1)), -1, 3)
+	GraphicsOptions.read(cfg)
 	cover_filter = clampi(int(cfg.get_value("jogo", "filtro_capa", 1)), 0, 2)
 	cinema = bool(cfg.get_value("jogo", "cinema", cinema))
 	mat_shadows = bool(cfg.get_value("jogo", "sombras_lona", mat_shadows))
@@ -256,6 +259,7 @@ static func save_settings(path: String = PATH) -> void:
 	cfg.set_value("jogo", "perfil_pc", pc_profile)
 	cfg.set_value("jogo", "perfil_celular", mobile_profile)
 	cfg.set_value("jogo", "qualidade_lutas", fight_quality)
+	GraphicsOptions.write(cfg)
 	cfg.set_value("jogo", "filtro_capa", cover_filter)
 	cfg.set_value("jogo", "last_slot", last_slot)
 	cfg.set_value("jogo", "appearance", appearance)

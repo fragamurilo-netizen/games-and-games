@@ -320,7 +320,6 @@ static func event_summary(w: GameWorld, m: Dictionary, go: Callable) -> Control:
 		details.add_child(UIKit.label(I18n.t("Sede fixa em %d sem.") % lock if lock > 0 else I18n.t("Sede definida"), "H3"))
 		details.add_child(UIKit.label("%s  ·  %s" % [ev.city, Venue.type_name(ev)], "Small", true))
 	row.add_child(details)
-	row.add_child(UIKit.icon_rect("forward", 20, UIColors.MUTED))
 	var panel := UIKit.tap_row(row, go)
 	var tap := panel.find_child("Tap", true, false) as Button
 	tap.accessibility_name = String(m.t)
@@ -349,10 +348,6 @@ static func row(w: GameWorld, m: Dictionary, on_change: Callable, cb: Callable =
 	x.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(x)
 	h.add_child(v)
-	if Inbox.is_open(m) or String(m["act"]) != "none":
-		var ic := UIKit.icon_rect("forward", 20, UIColors.DIM)
-		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(ic)
 	return UIKit.tap_row(h, go if String(m["act"]) != "none" or cb.is_valid() else Callable())
 
 

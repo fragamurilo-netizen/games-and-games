@@ -593,7 +593,6 @@ func _next_event(w: GameWorld, c: VBoxContainer, ev: FightEvent, lk: Dictionary)
 	if matchup != "":
 		copy.add_child(_line(matchup, Color("#E5E6EA"), 22))
 	row.add_child(copy)
-	row.add_child(UIKit.icon_rect("forward", 26, Color.WHITE))
 	var next := _tap(UIKit.margin(row, 18, 14, 16, 14), UIManager.push.bind("event", {"id":ev.id}), lk.panel)
 	var style := next.get_theme_stylebox(&"panel") as StyleBoxFlat
 	style.border_width_left = 5
@@ -631,7 +630,6 @@ func _challengers(w: GameWorld, c: VBoxContainer, lead: FightEvent, holder: Figh
 		details.add_child(_line(f.display_name(), Color.WHITE, 26))
 		details.add_child(_line("%s  ·  %s" % [f.record_text(), info], Color("#D7D0C8"), 20, 550))
 		row.add_child(details)
-		row.add_child(UIKit.icon_rect("forward", 24, GOLD))
 		list.add_child(_tap(UIKit.margin(row, 16, 0, 16, 0), link, Color("#231D16") if title else Color("#181818")))
 		if title and w.event(bout.event_id) != null and w.event(bout.event_id) != lead:
 			var clash := w.event(bout.event_id)

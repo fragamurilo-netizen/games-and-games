@@ -341,7 +341,7 @@ func _run() -> void:
 		await _shot("6-anel-toque")
 		e._submission = null
 		_stand()
-		_s._control_menu()
+		_s._pause_menu()
 		await _frames(3)
 		await _shot("7-pausa")
 		ControlGuide.open()

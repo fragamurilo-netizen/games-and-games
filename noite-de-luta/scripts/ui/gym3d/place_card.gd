@@ -11,7 +11,7 @@ var open_n := -1 ## caixinhas cheias; -1 não desenha
 var total := 0
 var news := 0
 var photo: Texture2D
-var _bold := UfcTv.heavy()
+var _bold := Fonts.cut(900.0, 68.0)
 var _mid := Fonts.ui(600, 88)
 
 

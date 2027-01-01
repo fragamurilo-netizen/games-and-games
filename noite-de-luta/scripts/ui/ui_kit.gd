@@ -476,11 +476,9 @@ static func bar(value: float, max_value: float, color: Color, h: int = 10) -> Pr
 	return pb
 
 
-## Título de seção dentro de cartões: rótulo pequeno em caixa alta.
+## Título de grupo dentro de um bloco.
 static func section(text: String) -> Label:
-	var l := label(text, "Eyebrow")
-	l.uppercase = true
-	return l
+	return label(text, "H3")
 
 
 static func separator() -> HSeparator:
@@ -658,51 +656,34 @@ static func trait_pill(key: String, font_size: int = 18) -> PanelContainer:
 static var _pill_boxes: Dictionary = {}
 
 
-## Etiqueta de estado ("Disponível", "Lesionado", o humor): cápsula com o fundo tingido pela cor
-## do estado e o texto na mesma cor. Para estado, não para qualquer palavra.
+## Estado escrito na cor dele ("Disponível", "Lesionado", o humor). Sem cápsula tingida atrás: a cor já
+## diz o estado e o fundo só somava mais uma caixa na linha.
 static func pill(text: String, color: Color, font_size: int = 18) -> PanelContainer:
 	var p := PanelContainer.new()
-	var key := color.to_html(false) + ("L" if UIColors.light else "D")
-	if not _pill_boxes.has(key):
-		var box := StyleBoxFlat.new()
-		box.bg_color = Color(color, 0.14 if UIColors.light else 0.2)
-		box.content_margin_left = 10
-		box.content_margin_right = 10
-		box.content_margin_top = 1
-		box.content_margin_bottom = 1
-		box.anti_aliasing = true
-		_pill_boxes[key] = box
-	p.add_theme_stylebox_override(&"panel", _pill_boxes[key])
+	if not _pill_boxes.has("nu"):
+		_pill_boxes["nu"] = StyleBoxEmpty.new()
+	p.add_theme_stylebox_override(&"panel", _pill_boxes["nu"])
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var l := label(text, "Chip")
-	l.uppercase = true
 	l.add_theme_color_override(&"font_color", UIColors.readable_on(color, [UIColors.SURFACE_2], 4.5))
-	l.add_theme_font_size_override(&"font_size", maxi(font_size, 17))
+	l.add_theme_font_size_override(&"font_size", maxi(font_size, 18))
 	p.add_child(l)
 	return p
 
 
-## Selo de "agora" (Hoje, Ao vivo) no jeito do site do UFC: bloco vermelho chapado, canto reto e
-## letra branca condensada. Sem tinta clara nem transparência (3.44: o selo tingido parecia de IA).
-static func live_tag(text: String, font_size: int = 15) -> PanelContainer:
+## "Agora" (Hoje, Ao vivo): um pedaço da fita vermelha, a mesma que marca onde a pessoa está no menu.
+static func live_tag(text: String, font_size: int = 17) -> PanelContainer:
 	var p := PanelContainer.new()
-	var box := StyleBoxFlat.new()
-	box.bg_color = UIColors.L_RED
-	box.content_margin_left = 8
-	box.content_margin_right = 8
-	box.content_margin_top = 2
-	box.content_margin_bottom = 2
-	p.add_theme_stylebox_override(&"panel", box)
+	p.add_theme_stylebox_override(&"panel", TapeBox.make(UIColors.L_RED, 11, 2, 4.0))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.size_flags_horizontal = Control.SIZE_SHRINK_END
 	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var l := label(text, "Caps")
-	l.uppercase = true
 	l.add_theme_color_override(&"font_color", Color.WHITE)
-	l.add_theme_font_size_override(&"font_size", font_size)
-	l.add_theme_font_override(&"font", Fonts.ui(700, 75))
+	l.add_theme_font_size_override(&"font_size", maxi(font_size, 17))
+	l.add_theme_font_override(&"font", Fonts.cut(760, 84))
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(l)
 	return p
@@ -751,22 +732,29 @@ static func flow(sep: int = 8) -> HFlowContainer:
 
 # --- Sistema de design: componentes compostos -------------------------------------------
 
-## Rótulo pequeno em caixa alta acima de títulos ("Próxima luta"), em cor secundária.
+## Linha de apoio acima de um título ("Próxima luta"). 4.63: letra normal e neutra. O rótulo miúdo em
+## caixa alta, espaçado e vermelho saiu do jogo inteiro: era o sinal mais claro de tela de modelo pronto.
 static func eyebrow(text: String, color: Color = Color(0, 0, 0, 0)) -> Label:
-	var l := label(text, "Eyebrow")
-	l.uppercase = true
-	if color.a > 0.0:
-		l.add_theme_color_override(&"font_color", color)
-	return l
+	return _support(text, "Eyebrow", color)
 
 
-## Rótulo miúdo em caixa alta e espaçada, na cor de destaque (acima de um título de cartaz).
 static func kicker(text: String, color: Color = Color(0, 0, 0, 0)) -> Label:
-	var l := label(text, "Kicker")
-	l.uppercase = true
-	if color.a > 0.0:
+	return _support(text, "Kicker", color)
+
+
+static func _support(text: String, variation: String, color: Color) -> Label:
+	var l := label(text, variation)
+	if color.a > 0.0 and not is_house_red(color):
 		l.add_theme_color_override(&"font_color", color)
 	return l
+
+
+## O vermelho da casa é da fita: marca a ação e onde a pessoa está. Num texto ele só vale como perda.
+static func is_house_red(c: Color) -> bool:
+	for r: Color in [UIColors.ACCENT, UIColors.INK_ACCENT, UIColors.L_RED, UIColors.D_ACCENT]:
+		if Color(c, 1.0).is_equal_approx(r):
+			return true
+	return false
 
 
 ## Cabeçalho de seção com título e ação opcional à direita.
@@ -840,11 +828,6 @@ static func segment(items: Array, selected: String, cb: Callable) -> PanelContai
 		var b := Button.new()
 		b.theme_type_variation = "SegmentButton"
 		b.text = I18n.t(String(it[1])).to_upper()
-		b.add_theme_font_override(&"font", Fonts.condensed(600))
-		b.add_theme_font_size_override(&"font_size", 22)
-		b.draw.connect(func():
-			if b.button_pressed and not b.has_meta(&"streak"):
-				b.draw_rect(Rect2(b.size.x * 0.35, b.size.y - 4, b.size.x * 0.3, 4), UIColors.L_RED))
 		b.toggle_mode = true
 		b.button_group = g
 		b.button_pressed = String(it[0]) == selected
@@ -887,16 +870,14 @@ static func segment_height() -> int:
 	return 48 if UILayout.is_short() or OS.has_feature("cage_pc") else 58
 
 
-## Linha de menu: ícone na cor de ação, título (e subtítulo) à esquerda e uma seta.
-## Sem ladrilho atrás do ícone: a lista fica no jeito do menu do site.
-static func menu_row(icon_name: String, title: String, subtitle: String, cb: Callable, trailing: Control = null) -> PanelContainer:
+## Linha de menu: o nome em letra de cartaz e, embaixo, o que está valendo. A linha inteira é o toque,
+## então não leva seta; o ícone só fica onde ele diz algo que o nome não diz (`icon_name` vazio = sem ícone).
+static func menu_row(_icon_name: String, title: String, subtitle: String, cb: Callable, trailing: Control = null) -> PanelContainer:
 	var h := hbox(16)
-	if icon_name != "":
-		h.add_child(icon_tile(icon_name))
 	var tv := vbox(0)
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var t := label(title, "H3")
+	var t := label(title, "H2")
 	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	tv.add_child(t)
 	if subtitle != "":
@@ -907,7 +888,6 @@ static func menu_row(icon_name: String, title: String, subtitle: String, cb: Cal
 	if trailing != null:
 		trailing.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(trailing)
-	h.add_child(icon_rect("forward", 20, UIColors.DIM))
 	var row := tap_row(h, cb)
 	row.custom_minimum_size.y = UITokens.H_ROW
 	var tap := row.find_child("Tap", true, false) as Button
@@ -917,15 +897,10 @@ static func menu_row(icon_name: String, title: String, subtitle: String, cb: Cal
 	return row
 
 
-## Atalho em ladrilho (3.42): ícone em cima, título e uma linha de apoio. Vai em `shortcut_grid`,
-## dois por linha, no lugar de uma fila de linhas de menu iguais.
-static func shortcut_tile(icon_name: String, title: String, subtitle: String, cb: Callable) -> PanelContainer:
+## Atalho de duas colunas: o nome em letra de cartaz e uma linha de apoio, sob o fio grosso do programa.
+static func shortcut_tile(_icon_name: String, title: String, subtitle: String, cb: Callable) -> PanelContainer:
 	var v := vbox(2)
-	var ic := icon_tile(icon_name, 40)
-	ic.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	v.add_child(ic)
-	v.add_child(gap(6))
-	var t := label(title, "H3")
+	var t := label(title, "H2")
 	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(t)
 	var s := label(subtitle if subtitle != "" else " ", "Meta")
@@ -1063,7 +1038,7 @@ static func date_block(week: int, on_ink: bool = false, accent: Color = Color(0,
 	p.add_theme_stylebox_override(&"panel", sb)
 	var v := vbox(-6)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var day_ink := UIColors.INK_ACCENT if accent.a <= 0.0 else accent
+	var day_ink := (UIColors.ON_INK if on_ink or UIColors.light else UIColors.TEXT) if accent.a <= 0.0 or is_house_red(accent) else accent
 	var day := label(str(int(d["day"])), "Section")
 	day.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	day.add_theme_color_override(&"font_color", day_ink)
@@ -1103,7 +1078,6 @@ static func agenda_row(week: int, title: String, subtitle: String, cb: Callable,
 		s.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		tv.add_child(s)
 	h.add_child(tv)
-	h.add_child(icon_rect("forward", 20, UIColors.DIM))
 	var row := tap_row(h, cb)
 	row.custom_minimum_size.y = 84
 	var tap := row.find_child("Tap", true, false) as Button
@@ -1228,15 +1202,10 @@ static func stat_grid(tiles: Array, width: float) -> GridContainer:
 	return g
 
 
-## Ladrilho de ação (menus em grade): ícone no alto, título e uma linha de apoio.
-static func action_tile(icon_name: String, title: String, subtitle: String, cb: Callable, highlight: bool = false) -> PanelContainer:
-	var v := vbox(8)
-	var tile := PanelContainer.new()
-	tile.theme_type_variation = "IconTile"
-	tile.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	tile.add_child(icon_rect(icon_name, 28, UIColors.ACCENT))
-	v.add_child(tile)
-	var t := label(title, "H3")
+## Ação com uma linha de explicação. A escolhida ou recomendada ganha o fio cheio (`highlight`).
+static func action_tile(_icon_name: String, title: String, subtitle: String, cb: Callable, highlight: bool = false) -> PanelContainer:
+	var v := vbox(6)
+	var t := label(title, "H2")
 	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(t)
 	if subtitle != "":
@@ -1244,7 +1213,7 @@ static func action_tile(icon_name: String, title: String, subtitle: String, cb: 
 		v.add_child(s)
 	var row := tap_row(v, cb, "CardHighlight" if highlight else "Card")
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.custom_minimum_size.y = 150
+	row.custom_minimum_size.y = 112
 	return row
 
 
@@ -1291,11 +1260,11 @@ static func tile_grid(tiles: Array, cols: int = 2) -> GridContainer:
 	return g
 
 
-## Grade de opções escolhíveis (foco de treino, setor de captação...): cada opção é um ladrilho
-## com ícone, nome e uma linha de efeito; a escolhida fica destacada. Substitui fileiras de chips
+## Grade de opções escolhíveis (foco de treino, setor de captação...): o nome e uma linha de efeito;
+## a escolhida leva a fita. Substitui fileiras de chips
 ## quando a escolha merece explicação. `items` = [[chave, título, subtítulo, ícone], ...].
 ## help_on_pick: a explicação só aparece na opção escolhida (listas longas ficam enxutas).
-static func option_grid(items: Array, selected: String, cb: Callable, cols: int = 2, check: bool = true, help_on_pick: bool = false) -> GridContainer:
+static func option_grid(items: Array, selected: String, cb: Callable, cols: int = 2, _check: bool = true, help_on_pick: bool = false) -> GridContainer:
 	var grid := GridContainer.new()
 	grid.columns = cols
 	grid.add_theme_constant_override(&"h_separation", UITokens.S3)
@@ -1305,19 +1274,15 @@ static func option_grid(items: Array, selected: String, cb: Callable, cols: int 
 		var on := key == selected
 		var v := vbox(2)
 		var head := hbox(10)
-		if it.size() > 3 and String(it[3]) != "":
-			head.add_child(icon_rect(String(it[3]), 24, UIColors.ACCENT if on else UIColors.MUTED))
 		var t := label(String(it[1]), "H3")
 		t.clip_text = true
 		t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		head.add_child(t)
 		if on:
-			if check:
-				head.add_child(icon_rect("check", 22, UIColors.ACCENT))
-			else:
-				# Nas opções estreitas do Scout o título indica a escolha.
-				t.add_theme_color_override(&"font_color", UIColors.ACCENT)
+			# A escolhida leva a fita branca sob o nome, como em qualquer seletor do jogo.
+			t.add_theme_stylebox_override(&"normal", TapeBox.make(UIColors.TEXT, 12, 3, 5.0))
+			t.add_theme_color_override(&"font_color", UIColors.BG)
+		head.add_child(t)
 		v.add_child(head)
 		if it.size() > 2 and String(it[2]) != "" and (on or not help_on_pick):
 			var s := label(String(it[2]), "Small", true)

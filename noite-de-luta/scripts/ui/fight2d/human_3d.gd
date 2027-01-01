@@ -70,6 +70,7 @@ var _flinch := Vector2.ZERO
 var cloth_mat: ShaderMaterial
 var glove_mat: ShaderMaterial
 var hair_mats: Array[ShaderMaterial] = []
+var strands: HumanStrands
 var cloth_mesh: MeshInstance3D
 var _skin_res: Skin
 var _limb := {}
@@ -137,6 +138,8 @@ func _make(r: Rig2D, parent: Node) -> void:
 		HumanFrame.fit(r, d, p, j)
 		if shown.has("pescoco"):
 			HumanPortrait.fit_neck(d, p, j, String(r.face.portrait_key), HumanPortrait.spans(d, p).y)
+	if shown.has("pontos"):
+		HumanPortrait.align(d, p, j, shown, 0.0 if r.bald else (0.03 if bool(r.hair_shape.get("buzz", false)) else float(r.hair_shape.get("top", 0.1)) * 1.1))
 	_place(r, d, p, j)
 	shape_pos = p
 	if not shown.is_empty() and float(r.hair_shape.get("back", 0.0)) >= 0.2:
@@ -846,6 +849,11 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 		var hmat := dress.hair(beard)
 		hair_mats.append(hmat)
 		_instance(hm, hmat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	strands = HumanStrands.make(self, dress, d, scalp)
+	if strands != null:
+		for i in strands.materials.size():
+			if strands._kinds[i] != HumanStrands.Kind.BROW:
+				hair_mats.append(strands.materials[i])
 	if not staff and r.outfit != "walk" and not r.boxing:
 		var arr := dress.mitts(_surface(d, "body", p, ns), d)
 		var gm := ArrayMesh.new()
@@ -938,6 +946,10 @@ func at(bone: int, point: Vector3) -> Vector3:
 	return _world[bone] * (_inv[bone] * point)
 
 
+func head_at() -> Vector3:
+	return (_world[B_HEAD] as Transform3D).origin
+
+
 ## Leva um ponto da malha em repouso para a pose atual de um osso (peças rígidas presas nele).
 func block(bone: int) -> Transform3D:
 	return _world[bone] * _inv[bone]
@@ -1014,6 +1026,8 @@ func settle(waist: Vector3, aim: Vector3) -> void:
 	var cervical := Cervical.settle(qc,qh,at(B_CHEST,pivot),at(B_HEAD,pivot),link)
 	_world[B_NECK] = cervical
 	_bone(B_NECK,cervical.origin,cervical.basis)
+	if strands != null:
+		strands.seat(block(B_HEAD), block(B_NECK))
 	var looking := (qc.inverse() * qh) * Vector3.RIGHT
 	surface.set_shader_parameter("neck_pose",Vector2(looking.z,-looking.y))
 	var bend := Vector4.ZERO
@@ -1301,23 +1315,52 @@ func mood(blink: float, open: float, grit: float, frown: float, slit: float, smi
 	v[4] = slit * (1. - .86 * smoothstep(.49, .98, minf(lids.x, lids.y)))
 	surface.set_shader_parameter("lids", lids)
 	eye_mat.set_shader_parameter("lids", lids)
+	if strands != null:
+		strands.face(v)
 	for i in v.size():
 		var lid := i == 0 or i == 6
 		head_mesh.set_blend_shape_value(i, clampf(float(v[i]) - (follow * (1.0 - float(v[i])) if lid else 0.0), -0.45 if lid else 0.0, 1.0))
 
 
-## Cabelo solto responde à inércia da cabeça.
-func hair_move(fw: Vector3, up: Vector3, r: Rig2D) -> void:
-	var bend := float(r.pose.get("crown_lag", 0.0))
-	var lift := float(r.pose.get("crown_lift", 0.0))
-	var chin := float(r.pose.get("beard_swing", 0.0))
+## Cabelo e barba respondem à inércia da cabeça. `dt` é o tempo de luta deste quadro; negativo é corte de câmera.
+func hair_move(fw: Vector3, up: Vector3, r: Rig2D, dt := 0.0) -> void:
 	surface.set_shader_parameter("face_dir", fw)
+	var damp := clampf(r.sheen, 0.0, 1.0) * 0.8
+	if _hair_motion == null and _chin_motion == null and not hair_mats.is_empty():
+		_start_motion(r)
+	var pose := block(B_HEAD)
+	for motion: HairMotion in [_hair_motion, _chin_motion]:
+		if motion != null:
+			motion.step(pose, 0.0 if AppSettings.reduce_motion else dt, damp)
+	var turn := pose.basis.orthonormalized()
 	for m in hair_mats:
+		if m.shader == HumanStrands.SHADER:
+			continue
 		m.set_shader_parameter("up", up)
 		m.set_shader_parameter("fwd", fw)
-		m.set_shader_parameter("damp_k", clampf(r.sheen, 0.0, 1.0) * 0.8)
-		var beard: bool = m.get_shader_parameter("beard") == true
-		m.set_shader_parameter("sway", fw * chin * 1.5 if beard else (fw * bend * 0.8 + up * lift * 0.6) * float(not r.hair_shape.get("buzz", false)))
+		m.set_shader_parameter("damp_k", damp)
+		var motion := _chin_motion if m.get_shader_parameter("beard") == true else _hair_motion
+		if motion != null:
+			# A camada anda junto com a média dos pontos, em comprimentos de fio.
+			var sum := Vector3.ZERO
+			for v in motion.tip:
+				sum += v
+			m.set_shader_parameter("sway", turn * (sum / (motion.tip.size() * 0.55)).limit_length(0.8))
+	if strands != null:
+		strands.drift(damp, _hair_motion, _chin_motion)
+
+
+var _hair_motion: HairMotion
+var _chin_motion: HairMotion
+
+
+func _start_motion(r: Rig2D) -> void:
+	var hs := r.hair_shape
+	var at := rest_pos[B_HEAD] as Vector3
+	if not r.bald and not hs.is_empty() and not bool(hs.get("buzz", false)):
+		_hair_motion = HairMotion.make(at + Vector3(-0.1, 0.55, 0.0) * unit, 1.0 * unit, 1.15 * float(hs.get("top", 0.1)), 6.4, unit)
+	if r.beard_length > 0.09:
+		_chin_motion = HairMotion.make(at + Vector3(0.8, -0.9, 0.0) * unit, 0.0, 1.5 * r.beard_length, 7.2, unit, [Vector3.ZERO])
 
 
 # --- Marcas da luta ------------------------------------------------------------------------------

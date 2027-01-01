@@ -18,8 +18,8 @@ uniform float scanned = 0.;
 uniform vec2 neck_pose = vec2(0.); // giro lateral e flexão em relação ao tórax
 uniform vec3 scan_gain : source_color, color_conversion_disabled = vec3(1.);
 uniform float fine_map = 0.; // mapa na nitidez da foto: já traz fio e poro
-uniform sampler2D face_even : hint_default_white, filter_linear, repeat_disable; // ganho largo que iguala a pele da foto, pela metade
-uniform float evened = 0.;
+uniform sampler2D face_fine : hint_default_white, filter_linear_mipmap_anisotropic, repeat_disable; // poro, sarda, ruga e fio curto da foto, de frente, pela metade
+uniform float crisp = 0.;
 uniform vec4 tone : source_color, color_conversion_disabled = vec4(.75, .55, .43, 1.);
 uniform vec2 complexion = vec2(1., .72);
 uniform vec4 hair_tint : source_color, color_conversion_disabled = vec4(.1, .07, .05, 1.);
@@ -543,6 +543,11 @@ void fragment() {
 	vec2 fuv = face_uv(tp);
 	vec2 fuv_x = dFdx(fuv);
 	vec2 fuv_y = dFdy(fuv);
+	// O mapa fino é a foto de frente. Cada ponto guarda quanto é mais claro ou escuro que a pele em volta dele.
+	vec2 front_uv = vec2(.5 - tp.z / 1.72, (8.26 - tp.y) / 2.24);
+	vec2 front_x = dFdx(front_uv);
+	vec2 front_y = dFdy(front_uv);
+	float tooth_l = 1.;
 	float beard = beard_cover(tp, ear);
 	if (scanned > .0 && tp.y > 5.9 && tp.x > .3) {
 		vec4 map = textureGrad(face_map, fuv, fuv_x, fuv_y);
@@ -572,7 +577,7 @@ void fragment() {
 		}
 		// A correção de matiz é da pele. No lábio e no fio ela puxava para o lilás.
 		float flat_gain = dot(scan_gain, vec3(.3, .6, .1));
-		map.rgb *= mix(scan_gain, flat_gain * vec3(1.02, .97, .94), .85 * mouth) * mix(vec3(1.), textureLod(face_even, face_uv(tp), 0.).rgb * 2., evened);
+		map.rgb *= mix(scan_gain, flat_gain * vec3(1.02, .97, .94), .85 * mouth);
 		// O contraluz do estúdio deixa a maçã e a têmpora cinza na pele negra e morena. A claridade fica, a cor é a do atleta.
 		float map_l = dot(map.rgb, vec3(.3, .6, .1));
 		vec3 own = tone.rgb * map_l / max(lum, .01);
@@ -618,6 +623,11 @@ void fragment() {
 		rooted_c = mix(rooted_c, root_c * (.72 + .45 * hn(tp * vec3(70., 30., 90.))), .75 * inside);
 		map.rgb = mix(map.rgb, rooted_c, max(inside, smoothstep(.12, .45, fur.g) * mix(smoothstep(.20, .65, dark), 1., smoothstep(.75, .97, fur.g))) * step(.001, photo_hair));
 		scan = max(scan, photo_hair);
+		if (crisp > .0) {
+			vec3 tooth = mix(vec3(1.), textureGrad(face_fine, front_uv, front_x, front_y).rgb * 2.008, scan * crisp * (1. - lid_skin) * (1. - photo_hair));
+			tooth_l = dot(tooth, vec3(.3, .6, .1));
+			map.rgb *= tooth;
+		}
 		base = mix(base, map.rgb, scan);
 	}
 
@@ -774,7 +784,7 @@ void fragment() {
 	dermis = normalize(mix(n, NORMAL, (.10 + .16 * padding + .22 * face) * (1. - pressed)));
 	if (fine_skin && near > .01) {
 		// A veia do antebraço e do bíceps tem volume: sobe da pele e pega a luz de lado.
-		float h = fibers * fine_k * .34 * mix(1., 1.18 - .48 * lash_k, face) + hn(tp * 24.) * .24 + vein * .78;
+		float h = fibers * fine_k * .34 * mix(1., 1.18 - .48 * lash_k, face) + hn(tp * 24.) * .24 + vein * .78 + 1.9 * (tooth_l - 1.);
 		vec3 g = (p2 * dFdx(h) + p1 * dFdy(h)) / max(abs(dot(dpx, p2)), 1e-9);
 		n = normalize(n - g * mix(.0065, .0036, face) * dm * near * sign(dot(dpx, p2)));
 	}
@@ -1120,17 +1130,17 @@ void fragment() {
 			bool both = abs(dot(site_side, vec4(1.))) < 3.9;
 			vec2 uv_a = both || site_side.x > 0. ? uv_r : uv_l;
 			float lod = max(0., map_lod - .4);
-			vec4 marks4 = textureLod(bruise_map, uv_a, max(0., map_lod - 1.));
-			vec4 up4 = textureLod(blood_run, uv_a, lod);
-			vec4 back4 = textureLod(blood_lie, uv_a, lod);
+			vec4 marks4 = textureLod(blood_maps, vec3(uv_a, BRUISE), map_lod);
+			vec4 up4 = textureLod(blood_maps, vec3(uv_a, BLOOD_RUN), lod);
+			vec4 back4 = textureLod(blood_maps, vec3(uv_a, BLOOD_LIE), lod);
 			if (both) {
-				marks4 = mix(textureLod(bruise_map, uv_l, max(0., map_lod - 1.)), marks4, right);
-				up4 = mix(textureLod(blood_run, uv_l, lod), up4, right);
-				back4 = mix(textureLod(blood_lie, uv_l, lod), back4, right);
+				marks4 = mix(textureLod(blood_maps, vec3(uv_l, BRUISE), map_lod), marks4, right);
+				up4 = mix(textureLod(blood_maps, vec3(uv_l, BLOOD_RUN), lod), up4, right);
+				back4 = mix(textureLod(blood_maps, vec3(uv_l, BLOOD_LIE), lod), back4, right);
 			}
 			float here = dot(zone, site_side) > 0. ? 1. : 0.;
-			vec4 cutm = textureLod(wound_map, here > .5 ? uv_r : uv_l, lod);
-			vec2 scr = textureLod(scrape_map, uv_r, lod).rg;
+			vec4 cutm = textureLod(blood_maps, vec3(here > .5 ? uv_r : uv_l, WOUND), lod);
+			vec2 scr = textureLod(blood_maps, vec3(uv_r, SCRAPE), lod).rg;
 
 			// Hematoma: a densidade vem do mapa, a força e a idade vêm da luta.
 			vec4 force = face_marks + vec4(.62 * wet.w, 0., 0., 0.);
@@ -1451,12 +1461,15 @@ void fragment() {
 	AO = mix(1., ao, .85);
 	AO_LIGHT_AFFECT = .5;
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
-	// No PC a luz entra na pele e sai ao lado: a borda da sombra fica quente e macia, sem cara de massa.
-	// A boca por dentro e a pele coberta de sangue não espalham.
-	// Na cartilagem o vermelho atravessa mais. Nas regiões cobertas o
-	// espalhamento não deve lavar o cabelo, ferimentos ou pigmentos.
-	float thin_skin = clamp(.35*face + ear,0.,1.);
-	SSS_STRENGTH = mix(.10,.24,thin_skin) * (1. - mouth_in) * gore;
+	// As caixas de luz compridas são sombreadas pelo motor, fora da light() daqui: é SPECULAR que diz quanto
+	// do desenho delas a pele devolve. Seca, um véu largo no ombro; molhada, a faixa da lâmpada inteira.
+	// SSS_STRENGTH fica de fora de propósito: com ele, o MSAA e a lente (textura da tela) juntos, o motor
+	// perde TODO o brilho da cena. O espalhamento da pele é o da light().
+	SPECULAR = (.27 + .17*oil_map + .36*moisture) * (1. - .9*mouth_in) * (1. - .8*max(hair,beard)) * (1. - .55*covered_sky);
+	// No contorno a reflexão chega perto de um: sem isto o corpo inteiro ganhava um fio branco em volta.
+	SPECULAR *= mix(1., .40, pow(1. - clamp(dot(n, VIEW), 0., 1.), 2.5));
+	// A luz branca de cima tira cor da pele; o espalhamento por dentro punha laranja demais na sombra.
+	ALBEDO = mix(vec3(dot(ALBEDO, vec3(.299,.587,.114))), ALBEDO, .90);
 #endif
 	if (fine_skin && !shoes) {
 		// Reflexo dos módulos brancos da treliça na película oleosa.
@@ -1506,10 +1519,6 @@ void light() {
 	// Aproxima o painel largo da arena. A curva quadrática só no
 	// terminador evita a linha dura que atravessava o nariz e os bíceps.
 	vec3 wrap = vec3(.205,.196,.186) * gore + vec3(.131,.067,.042) * scatter + vec3(.042);
-#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
-	// No PC a difusão no interior da pele já tem uma passagem própria.
-	wrap *= .78;
-#endif
 	vec3 transport = mix(vec3(ndl),vec3(deep),vec3(.68,.63,.59) * gore);
 	vec3 transition = clamp((transport + wrap) / (2. * wrap), 0., 1.);
 	vec3 soft = wrap * transition * transition + max(vec3(0.), transport - wrap);
@@ -1531,9 +1540,24 @@ void light() {
 		float graze = pow(1. - max(dot(NORMAL, VIEW), 0.), 4.);
 		SPECULAR_LIGHT += LIGHT_COLOR * vec3(.72, .86, 1.) * (.0010 + .0038 * graze) * (1. - .6 * down) * (1. - covered_sky) * visibility * gore;
 	}
-	float nl = clamp(ndl, 0., 1.);
+	vec3 lamp = LIGHT;
+	vec2 spill_k = vec2(0.);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	if (!LIGHT_IS_DIRECTIONAL) {
+		// A caixa de luz da treliça é comprida: o reflexo sai do ponto dela mais perto do espelho da pele, e o suor
+		// devolve uma faixa no ombro e na coxa em vez de um ponto. No PC a luz de área do motor faz isso.
+		vec3 up = VIEW_MATRIX[1].xyz;
+		vec3 mirror = reflect(-VIEW, NORMAL);
+		vec2 from = vec2(dot(LIGHT, VIEW_MATRIX[0].xyz), dot(LIGHT, VIEW_MATRIX[2].xyz)) / max(dot(LIGHT, up), .2);
+		vec2 seen_at = vec2(dot(mirror, VIEW_MATRIX[0].xyz), dot(mirror, VIEW_MATRIX[2].xyz)) / max(dot(mirror, up), .05);
+		from += clamp(seen_at - from, vec2(-.53, -.10), vec2(.53, .10));
+		lamp = normalize(VIEW_MATRIX[0].xyz * from.x + up + VIEW_MATRIX[2].xyz * from.y);
+		spill_k = vec2(.26, .05);
+	}
+#endif
+	float nl = clamp(dot(NORMAL, lamp), 0., 1.);
 	if (nl > 0.) {
-		vec3 h = normalize(VIEW + LIGHT);
+		vec3 h = normalize(VIEW + lamp);
 		float nh = clamp(dot(NORMAL, h), 0., 1.);
 		float vh = clamp(dot(VIEW, h), 0., 1.);
 		float nv = max(dot(NORMAL, VIEW), .06);
@@ -1552,6 +1576,8 @@ void light() {
 			float D = a2 / (PI * d * d);
 			float k = a * .5;
 			float G = 1. / ((nv * (1. - k) + k) * (nl * (1. - k) + k) * 4.);
+			// Lâmpada larga espalha a mesma energia por mais pele.
+			D *= a2 / ((a + spill_k.x) * (a + spill_k.y));
 			spec += D * G * (i == 0 ? .73 - .16 * moisture : .155 * oil_map + .52 * moisture);
 		}
 		// A luz que vem por trás recorta a silhueta só no lado exposto.
@@ -1560,7 +1586,7 @@ void light() {
 		float away = 1. - smoothstep(-.58,.34,dot(VIEW,LIGHT));
 		float rim = edge * away * (.062 + .046 * oil_map + .088 * moisture) * gore;
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
-		rim *= 1.32;
+		rim *= .55;
 #endif
 		// Comprime picos isolados no reflexo em vez de estourar um
 		// canal inteiro. Gotas preservam o reflexo mais intenso.

@@ -15,7 +15,7 @@ var pad := false
 var _t := 0.0
 var _go := Rect2()
 var _down := false
-var _bold := UfcTv.heavy()
+var _bold := Fonts.cut(900.0, 68.0)
 var _mid := Fonts.ui(700, 80)
 var _text := Fonts.ui(600, 88)
 

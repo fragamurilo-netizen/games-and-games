@@ -214,7 +214,7 @@ func _manager() -> void:
 		await _open("emp", "event", {"id": next.id})
 	for s: String in ["inbox", "secoes", "season", "titles", "results", "legacy", "combate", "competicao", "circuito", "history",
 			"records", "academias", "talentos", "ufc_roster", "elencos", "business", "assistant", "gym_logo", "scout", "highlights",
-			"tv_specials", "hub_world", "projects", "settings", "career_editor", "gala"]:
+			"tv_specials", "hub_world", "projects", "settings", "career_editor", "gala", "menu"]:
 		await _open("emp", s)
 	# Telas que só abrem com um alvo: o desafio a um ranqueado da categoria e os caminhos de luta.
 	var rival: Fighter = null
