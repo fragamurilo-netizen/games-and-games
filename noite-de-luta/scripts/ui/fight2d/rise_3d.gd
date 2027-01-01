@@ -35,6 +35,11 @@ func start(shown: PackedVector3Array) -> void:
 		_ahead = Vector2(line.x, line.z)
 
 
+## Já sentado, com o outro nas costas: não há de onde rolar.
+func sat() -> bool:
+	return _seated
+
+
 ## `goal` é a pose desenhada deste instante. O quadril para em pé em `to`, de frente para `dir`; `spin` é a
 ## parte do lance em que ele se vira.
 func pose(goal: PackedVector3Array, r: Rig2D, body: Human3D, p: float, to: Vector3, dir: float, u: float, spin := Vector2(0.12, 0.58)) -> Dictionary:
@@ -98,6 +103,103 @@ func pose(goal: PackedVector3Array, r: Rig2D, body: Human3D, p: float, to: Vecto
 		out[LooseBody.TO + s] = toe
 	var w := smoothstep(0.0, 0.17, p) * (1.0 - smoothstep(0.80, 1.0, p))
 	return {"points": LooseBody.blend(goal, out, w), "roll": 0.0, "gaze": gaze * w}
+
+
+## A levantada explosiva: recolhe as pernas, rola para trás na lombar, joga os pés embaixo do corpo e salta para a base
+## sem apoiar a mão. É de quem tem perna e fôlego para isso. Cada linha é [fase, avanço da bacia em relação aos pés,
+## altura da bacia, inclinação do tronco (0 deitado para trás, 90 em pé, mais que isso curvado para a frente), curva da
+## coluna, avanço e altura dos pés em relação à bacia (só enquanto estão no ar), avanço e altura das mãos em relação ao ombro].
+const BURST: Array[Array] = [
+	[0.00, -2.00, 0.50, 6.0, 0.0, 1.70, 0.30, 0.70, 0.30],
+	[0.20, -1.70, 0.62, 14.0, 26.0, 0.55, 1.35, 1.10, 0.75],
+	[0.34, -1.35, 0.52, 44.0, 34.0, 1.05, 0.35, 1.35, 0.20],
+	[0.46, -0.82, 0.78, 88.0, 30.0, 0.0, 0.0, 1.45, -0.10],
+	[0.56, -0.38, 1.22, 116.0, 20.0, 0.0, 0.0, 1.30, -0.25],
+	[0.70, -0.12, 2.20, 112.0, 14.0, 0.0, 0.0, 0.95, -0.05],
+	[0.84, 0.0, 2.86, 98.0, 8.0, 0.0, 0.0, 0.70, 0.10],
+	[1.00, 0.0, 2.95, 95.0, 6.0, 0.0, 0.0, 0.66, 0.12]]
+## A fase em que os pés batem na lona, já no lugar da base.
+const LANDED := Vector2(0.30, 0.42)
+
+
+func burst(goal: PackedVector3Array, r: Rig2D, body: Human3D, p: float, to: Vector3, dir: float, u: float) -> Dictionary:
+	var k := PackedFloat32Array()
+	for n in range(1, BURST.size()):
+		if p <= BURST[n][0] or n == BURST.size() - 1:
+			var a: Array = BURST[n - 1]
+			var b: Array = BURST[n]
+			var before: Array = BURST[maxi(0, n - 2)]
+			var after: Array = BURST[mini(BURST.size() - 1, n + 1)]
+			var h := clampf(inverse_lerp(a[0], b[0], p), 0.0, 1.0)
+			for m in a.size():
+				# Passa pelas marcas sem parar em nenhuma: a velocidade de uma continua na outra.
+				var into: float = (b[m] - before[m]) / maxf(0.01, b[0] - before[0]) * (b[0] - a[0])
+				var away: float = (after[m] - a[m]) / maxf(0.01, after[0] - a[0]) * (b[0] - a[0])
+				if n == 1:
+					into = 0.0
+				k.append(_through(a[m], b[m], into, away, h))
+			break
+	# Ele gira de frente para o outro ainda com as costas na lona.
+	var turn := Vector2(dir, 0.0).angle_to(_ahead) * (1.0 - smoothstep(0.02, 0.36, p))
+	var ahead := Vector3(dir, 0.0, 0.0).rotated(Vector3.UP, -turn)
+	var lead := 0 if (r.lead() == "n") == (dir > 0.0) else 1
+	var across := ahead.cross(Vector3.UP)
+	var mid := (Vector3(_hip.x, 0.0, _hip.z) + ahead * 2.0 * u).lerp(Vector3(to.x, 0.0, to.z), smoothstep(0.0, 0.40, p))
+	var hip := mid + ahead * k[1] * u + Vector3.UP * k[2] * u
+	hip.y = maxf(hip.y, LooseBody.RADIUS[LooseBody.HIP] * u)
+	var low := deg_to_rad(k[3] - k[4] * 0.5)
+	var high := deg_to_rad(k[3] + k[4] * 0.5)
+	var low_up := -ahead * cos(low) + Vector3.UP * sin(low)
+	var high_up := -ahead * cos(high) + Vector3.UP * sin(high)
+	var pelvis := Capture.frame(low_up.rotated(across, -PI * 0.5), low_up)
+	var chest := Capture.frame(high_up.rotated(across, -PI * 0.5), high_up)
+	var out := PackedVector3Array()
+	out.resize(LooseBody.COUNT)
+	var line := (low_up + high_up).normalized()
+	var neck := hip + line * goal[LooseBody.HIP].distance_to(goal[LooseBody.NECK])
+	neck.y = maxf(neck.y, LooseBody.RADIUS[LooseBody.NECK] * u)
+	out[LooseBody.HIP] = hip
+	out[LooseBody.NECK] = neck
+	# O queixo fica no peito enquanto rola; em pé o olhar é do adversário.
+	var gaze := (ahead + Vector3.UP * 0.25 * (1.0 - smoothstep(0.3, 0.6, p))).normalized()
+	var crown := (chest.y + chest.x * lerpf(0.75, 0.10, smoothstep(0.35, 0.80, p)) + Vector3.UP * 0.35).normalized()
+	out[LooseBody.HEAD] = neck + crown * goal[LooseBody.NECK].distance_to(goal[LooseBody.HEAD])
+	var half := goal[LooseBody.HP].distance_to(goal[LooseBody.HP + 1]) * 0.5
+	var land := smoothstep(LANDED.x, LANDED.y, p)
+	for s in 2:
+		var side := 1.0 if s == 0 else -1.0
+		var s0: Vector3 = neck + chest * body.shoulder_offset(s, u)
+		var arm := [r.upper_arm * r.reach_k * u, r.forearm * r.reach_k * u]
+		var wr := s0 + ahead * (k[7] + (0.10 if s == lead else -0.10)) * u + Vector3.UP * k[8] * u - chest.z * side * 0.18 * u
+		wr.y = maxf(wr.y, LooseBody.RADIUS[LooseBody.WR] * u)
+		var bent := Motion.solve(s0, s0.lerp(wr, 0.5), wr, Vector3.DOWN + pelvis.z * side * 0.55, arm[0], arm[1], 0.1, 1.0)
+		out[LooseBody.SH + s] = s0
+		out[LooseBody.EL + s] = bent[0]
+		out[LooseBody.WR + s] = bent[1]
+		var h0 := hip + pelvis.z * half * side
+		var flying := hip + ahead * k[5] * u + Vector3.UP * k[6] * u + pelvis.z * side * 0.30 * u
+		var planted := Vector3(to.x, 0.0, to.z) + ahead * (0.85 if s == lead else -0.85) * u + pelvis.z * side * 0.40 * u
+		planted.y = LooseBody.RADIUS[LooseBody.AN] * u
+		var an := flying.lerp(planted, land)
+		an.y = maxf(an.y, LooseBody.RADIUS[LooseBody.AN] * u)
+		var leg := [r.thigh_length * u, r.shin_length * u]
+		var step := Motion.solve(h0, h0.lerp(an, 0.5), an, ahead + Vector3.UP * (1.0 - land) * 0.6 + pelvis.z * side * 0.35, leg[0], leg[1], 0.1, 1.0)
+		var way := (Vector3.UP + ahead * 0.35).normalized().slerp((ahead + pelvis.z * side * 0.25).normalized(), land)
+		var toe: Vector3 = step[1] + way * 0.55 * u
+		toe.y = maxf(toe.y, LooseBody.RADIUS[LooseBody.TO] * u)
+		out[LooseBody.HP + s] = h0
+		out[LooseBody.KN + s] = step[0]
+		out[LooseBody.AN + s] = step[1]
+		out[LooseBody.TO + s] = toe
+	var w := smoothstep(0.0, 0.17, p) * (1.0 - smoothstep(0.82, 1.0, p))
+	return {"points": LooseBody.blend(goal, out, w), "roll": 0.0, "gaze": gaze * w}
+
+
+## De `a` a `b` com a velocidade de entrada e a de saída (cúbica de Hermite).
+static func _through(a: float, b: float, into: float, away: float, h: float) -> float:
+	var h2 := h * h
+	var h3 := h2 * h
+	return a * (2.0 * h3 - 3.0 * h2 + 1.0) + into * (h3 - 2.0 * h2 + h) + b * (3.0 * h2 - 2.0 * h3) + away * (h3 - h2)
 
 
 func _frame(p: float) -> float:

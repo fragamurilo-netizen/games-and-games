@@ -107,7 +107,7 @@ func fit(i: int, waist: float, hips: float, forearm: float, calf: float) -> void
 
 
 ## O quanto do ajuste vale por quadro quando ninguém se mexe.
-const CALM := 0.22
+const CALM := 0.28
 var _was_raw: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 var _stir := 0.0
 

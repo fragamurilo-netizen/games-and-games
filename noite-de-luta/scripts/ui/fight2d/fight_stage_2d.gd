@@ -44,6 +44,7 @@ const DUR := {"finta": 0.46, "medico": 1.8, "falta": 0.05, "lesao": 0.05, "golpe
 	"disputa": 0.76, "mat_return": 1.0, "raspa": 1.0, "repoe": 0.7, "fin": 1.5, "escapa": 0.7, "fim": 2.2, "round": 1.1, "fim_round": 0.6, "aperta": 0.85}
 ## Levantar das costas no 3D segue uma gravação, que não cabe no tempo do desenho.
 const RISE_S := 1.9
+const BURST_S := 1.25
 ## No 3D a queda leva o tempo de uma queda de verdade: baixar, entrar, carregar e cair.
 const FALL_S := 1.75
 ## No 3D o golpe no chão sobe com o tronco inteiro e desce com o peso dele: um braço de verdade leva este tempo.
@@ -2692,10 +2693,13 @@ func _start(b: Dictionary) -> void:
 		d = (0.94 if b.get("sub", "") in FightEngine.CHOKES else 0.66) - 0.082 * float(b.get("leverage", 0.0))
 	elif type == "disputa":
 		d = 0.93 if b.attempt == "sobe" and b.get("partial",false) else (0.61 if b.attempt == "trava" else (1.05 if b.attempt == "troca" else 0.74))
+	elif type == "solta" and spatial_view and not boxing and not AppSettings.reduce_motion:
+		# Em volume a separação tem corpo: a mão chega ao peito, empurra e só então os pés saem.
+		d = 0.95 if b.get("exit", "") == "giro" else 0.74
 	elif type == "solta" and b.get("exit", "") == "giro":
 		d = 0.74
 	elif type == "levanta" and spatial_view and not boxing and _prev.pos == "chao" and st.pos == "solto" and not AppSettings.reduce_motion:
-		d = RISE_S
+		d = BURST_S if b.get("rise", "") == "explosiva" else RISE_S
 	elif type == "queda" and spatial_view and not boxing and not AppSettings.reduce_motion:
 		d = FALL_S
 	elif type == "gnp" and spatial_view and not boxing and not AppSettings.reduce_motion:
@@ -7478,6 +7482,9 @@ func _rise_motion(out: Array) -> void:
 	var gap := 0.5 * (float(out[1][1]) - float(out[1][0]))
 	var edge := maxf(0.0, bounds - 1.58 - absf(gap))
 	var center := clampf(0.5 * (float(out[1][0]) + float(out[1][1])), origin - 0.84, origin + 0.84)
+	if _act.b.get("rise", "") == "explosiva":
+		# Ele se levanta perto de onde estava deitado; quem recua para dar espaço é o de cima, que já está de joelhos.
+		center += clampf(float(_act.from_rise[top][1]) - float(_act.from_rise[1 - top][1]), -1.0, 1.0) * 1.0
 	center = clampf(center, -edge, edge)
 	out[1] = [center - gap, center + gap]
 	_act.rise_to = [(out[1] as Array).duplicate(), (out[2] as Array).duplicate()]

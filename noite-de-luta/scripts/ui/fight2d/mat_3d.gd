@@ -34,7 +34,8 @@ const BLOW_V := 62.0
 const ARM_SWING := 13.0
 const LEG_SWING := 13.0
 ## Grossura do tronco (em U) até onde a ficha já deixa espaço, e quanto do que passa disso vira altura no meio da troca.
-const THIN := 0.55
+const UNHOOK := 0.35
+const THIN := 0.48
 const ROOM := 0.7
 var _berth := 0.0
 const BEND_V := 11.0
@@ -89,7 +90,8 @@ class Stance extends RefCounted:
 			var one := toe[s].normalized()
 			var two := to.toe[s].normalized()
 			var flip := smoothstep(0.1, -0.7, one.dot(two))
-			out.foot[s] = foot[s].lerp(to.foot[s], f) + Vector3.UP * sin(PI * f) * maxf(minf(0.35 * unit, stride * 0.16), 0.62 * unit * flip)
+			# Sobe antes de andar e para antes de pousar.
+			out.foot[s] = foot[s].lerp(to.foot[s], smoothstep(0.05, 0.92, f)) + Vector3.UP * sin(PI * f) * maxf(minf(0.35 * unit, stride * 0.16), 0.62 * unit * flip)
 			out.kneel[s] = lerpf(kneel[s], to.kneel[s], f)
 			out.knee[s] = knee[s].lerp(to.knee[s], f)
 			var mid := (one + two) * 0.5 + Vector3.DOWN * flip
@@ -341,7 +343,7 @@ var _keeps := false
 ## Nenhuma mão nem pé troca de lugar num quadro, e o cotovelo não vira para o outro lado de repente.
 ## `was` são os pontos do quadro anterior e `quick` a mão que está batendo (-1 sem golpe).
 ## `slack` afrouxa todos os limites: a segunda passada, depois da separação dos corpos, só segura o que ela fez saltar.
-static func brake(was: PackedVector3Array, now: PackedVector3Array, dt: float, u: float, quick: int, slack := 1.0) -> PackedVector3Array:
+static func brake(was: PackedVector3Array, now: PackedVector3Array, dt: float, u: float, quick: int, slack := 1.0, legs_free := false) -> PackedVector3Array:
 	if was.size() != now.size() or dt <= 0.0 or was[HIP].distance_to(now[HIP]) > 1.2 * u:
 		return now
 	now = now.duplicate()
@@ -418,7 +420,8 @@ static func brake(was: PackedVector3Array, now: PackedVector3Array, dt: float, u
 			if got[0].y < min_y-0.0001:
 				got[0] = _on_mat(now[a],got[0],one,min_y)
 				got[1] = _on_mat(got[0],got[1],two,got[1].y)
-		if limb != quick:
+		# Na entrada da finalização as pernas têm caminho próprio em volta das do outro: segurá-las fazia uma cortar a outra.
+		if limb != quick and not (leg and legs_free):
 			var swing := (LEG_SWING if leg else ARM_SWING) * dt
 			# O braço inteiro gira no ombro até um tanto por quadro: varrendo de um lado para o outro ele cortava o peito
 			# do adversário antes que a separação abrisse caminho.
@@ -990,6 +993,9 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 	if _ease[0] != null and _ease_age < EASE_S:
 		for i in 2:
 			bodies[i] = (_ease[i] as Stance).mixed(bodies[i], smoothstep(0.0, 1.0, _ease_age / EASE_S))
+	if _leaving and _g == "costas":
+		# Desfeita a trava de pernas, quem está por baixo levanta o quadril e o gancho volta por baixo da coxa dele.
+		(bodies[1 - _top] as Stance).hip.y += UNHOOK * sin(PI * clampf(_u, 0.0, 1.0)) * _build[1 - _top].u
 	# Barriga e peito grossos ocupam mais espaço: na troca quem está por cima sobe o que falta para o braço e a coxa do
 	# outro passarem, e só assenta depois que eles passaram.
 	_berth = maxf(sin(PI * clampf(_u, 0.0, 1.0)) if _key == "" and type in SHIFTS else 0.0, _berth * exp(-dt / 0.30))
@@ -997,7 +1003,8 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 		var thick := 0.0
 		for i in 2:
 			thick += maxf(0.0, _solid.girth[i][0].y - THIN) * _build[i].u
-		(bodies[_top] as Stance).hip.y += thick * ROOM * _berth
+		var above: Stance = bodies[_top]
+		above.hip.y += thick * ROOM * _berth
 	if _key == "" and type in SHIFTS:
 		# A cabeça acompanha primeiro a rotação do peito. No meio da
 		# raspagem, quem troca de lado ainda não está inteiramente por cima.
@@ -1032,7 +1039,7 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 		_clear_heads()
 	# O freio vem antes da separação: freada depois, a perna cortava caminho por dentro do outro.
 	for i in 2:
-		_calm[i] = brake(_calm[i], shown[i], dt, _build[i].u, quick(i))
+		_calm[i] = brake(_calm[i], shown[i], dt, _build[i].u, quick(i), 1.0, _key != "")
 		shown[i] = (_calm[i] as PackedVector3Array).duplicate()
 	_solid.choke = Vector2i(_top, 0 if _mirror() > 0.0 else 1) if _key == "mata_leao" else Vector2i(-1, -1)
 	_solid.grab = 1 - _top if ride or _key == "mata_leao" else -1
@@ -1040,7 +1047,7 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 	_shoulders(dt)
 	for i in 2:
 		if dt > 0.0:
-			_last_shown[i] = brake(_last_shown[i], shown[i], dt, _build[i].u, quick(i), 1.4)
+			_last_shown[i] = brake(_last_shown[i], shown[i], dt, _build[i].u, quick(i), 1.4, _key != "")
 			_last_ask[i] = shown[i]
 			shown[i] = (_last_shown[i] as PackedVector3Array).duplicate()
 		elif Solid._same(_last_ask[i], shown[i]):

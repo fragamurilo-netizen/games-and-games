@@ -8,7 +8,8 @@ const Corpos := preload("res://tools/corpos.gd")
 const LooseBody := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
 const DT := 1.0 / 60.0
 const DUPLAS := [["M77", 180, 180], ["M57", 165, 172], ["F57", 165, 168], ["M120", 193, 185]]
-const TODAS := "passa:guarda:meia,passa:meia:lateral,passa:lateral:montada,passa:lateral:costas,passa:montada:costas,raspa:guarda:meia,raspa:meia:guarda,repoe:lateral:meia,repoe:montada:meia,repoe:costas:lateral,troca:guarda:borboleta,troca:guarda:em_pe,troca:lateral:joelho,troca:lateral:norte_sul,troca:montada:alta,troca:costas:brucos,troca:costas:tartaruga,levanta:guarda:1,levanta:meia:1,levanta:guarda:0"
+const PEGADA := {"dividida": "braco", "cintura": "cintura", "cabeca_braco": "cintura", "nuca": "nuca", "colar": "braco", "grade_dupla": "grade", "grade_cabeca": "grade"}
+const TODAS := "passa:guarda:meia,passa:meia:lateral,passa:lateral:montada,passa:lateral:costas,passa:montada:costas,raspa:guarda:meia,raspa:meia:guarda,repoe:lateral:meia,repoe:montada:meia,repoe:costas:lateral,troca:guarda:borboleta,troca:guarda:em_pe,troca:lateral:joelho,troca:lateral:norte_sul,troca:montada:alta,troca:costas:brucos,troca:costas:tartaruga,levanta:guarda:1,levanta:meia:1,levanta:guarda:0,explode:guarda:1,explode:guarda:0"
 const COLS := 7
 ## O mais que passa em cada medida. Só pode descer.
 const TETO := {"corpo": 14.0, "salto": 30.0, "tremor": 0.6}
@@ -49,6 +50,9 @@ func _run() -> void:
 
 func _one(what: String, spec: Array, size: Vector2i, grid: Image, row: int) -> int:
 	var kind := what.get_slice(":", 0)
+	var burst := kind == "explode"
+	if burst:
+		kind = "levanta"
 	var from := what.get_slice(":", 1)
 	var to := what.get_slice(":", 2)
 	var w := GameWorld.new()
@@ -74,8 +78,12 @@ func _one(what: String, spec: Array, size: Vector2i, grid: Image, row: int) -> i
 		st._process(DT)
 		view._process(DT)
 	var base := {"r": 1, "t": 5.0, "side": 0, "dist": 1, "cage": false, "pos": "chao", "top": 0, "g": from}
-	st.add_beat(base.merged({"type": "queda", "td": "duas_pernas", "ok": true}))
-	for i in 170:
+	if kind in ["solta", "dono"]:
+		# `solta:PEGADA:SAIDA:QUEM`: a separação do clinch em pé, a partir da pegada pedida. `dono:PEGADA`: o outro toma o controle.
+		base = {"r": 1, "t": 5.0, "side": 0, "dist": 2, "cage": from.begins_with("grade"), "pos": "clinch", "top": -1, "g": "", "grip": PEGADA[from], "control": 0, "space": 0.9 if from.begins_with("grade") else 0.0}
+		view._tie.pin = from
+	st.add_beat(base.merged({"type": "clinch"} if kind in ["solta", "dono"] else {"type": "queda", "td": "duas_pernas", "ok": true}))
+	for i in 480 if from.begins_with("grade") else 170:
 		st._process(DT)
 		view._process(DT)
 	var act := base.duplicate()
@@ -83,12 +91,20 @@ func _one(what: String, spec: Array, size: Vector2i, grid: Image, row: int) -> i
 	match kind:
 		"passa", "mat_return":
 			act.g = to
+		"dono":
+			act.merge({"type": "clinch", "side": 1, "control": 1, "switch": true}, true)
+		"solta":
+			act.merge({"pos": "solto", "dist": 1, "side": maxi(0, int(what.get_slice(":", 3))) if what.count(":") > 2 else 1, "exit": to, "cage": from.begins_with("grade") and to != "giro", "space": 0.0 if not from.begins_with("grade") else 0.5 if to == "giro" else 0.84}, true)
+			if to == "arbitro":
+				act.referee = true
 		"repoe":
 			act.merge({"g": to, "side": 1, "from": from}, true)
 		"raspa":
 			act.merge({"g": to, "side": 1, "top": 1}, true)
 		"levanta":
 			act.merge({"g": "", "pos": "solto", "top": -1, "side": int(to)}, true)
+			if burst:
+				act.rise = "explosiva"
 		"troca":
 			act.merge({"type": "disputa", "attempt": "troca", "to": to, "gv": to, "by": 0, "partial": true, "side": 1, "hips": 0.3}, true)
 	st.add_beat(act)
@@ -100,7 +116,7 @@ func _one(what: String, spec: Array, size: Vector2i, grid: Image, row: int) -> i
 		var none := PackedFloat32Array()
 		none.resize(LooseBody.COUNT)
 		shake.append(none)
-	var ticks := roundi((FightStage2D.RISE_S + 0.4 if kind == "levanta" else 1.05 if kind == "troca" else float(FightStage2D.DUR[kind])) * 60.0 / st.time_scale) + 30
+	var ticks := roundi((FightStage2D.BURST_S + 0.2 if burst else FightStage2D.RISE_S + 0.4 if kind == "levanta" else 1.05 if kind == "troca" else 1.4 if kind == "dono" else 1.0 if kind == "solta" else float(FightStage2D.DUR[kind])) * 60.0 / st.time_scale) + 30
 	var turn := deg_to_rad(float(_arg("giro", "20")))
 	var rise := deg_to_rad(float(_arg("alto", "20")))
 	for tick in ticks:
@@ -125,7 +141,7 @@ func _one(what: String, spec: Array, size: Vector2i, grid: Image, row: int) -> i
 				var now_pace := PackedVector3Array()
 				for k in p.size():
 					now_pace.append(p[k] - was[i][k])
-				if pace[i] != null and tick >= ticks - CALMA and kind != "levanta":
+				if pace[i] != null and tick >= ticks - CALMA and kind not in ["levanta", "solta", "dono"]:
 					# Tremor: a junta anda para um lado num quadro e volta no outro.
 					for k in range(LooseBody.HEAD, p.size()):
 						if now_pace[k].dot(pace[i][k]) < 0.0:

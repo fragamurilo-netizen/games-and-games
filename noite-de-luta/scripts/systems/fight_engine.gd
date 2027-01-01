@@ -4429,6 +4429,7 @@ func _break_posture(bt: int) -> bool:
 ## Somente depois de vencer a disputa e soltar a cintura. Mat return
 ## e subida ainda presa no clinch continuam exatamente junto à grade.
 func _free_stand(i: int) -> void:
+	var burst := i != top and _bursts(i)
 	pos = "solto"
 	dist = 1
 	if not adjustments.is_empty() and cage:
@@ -4437,7 +4438,16 @@ func _free_stand(i: int) -> void:
 		cage = absf(space) > 0.83
 		lane = _edge(i, step if _stance(i) == 1 else -step)
 		angle_edge = _edge(i, step * 0.6)
-	_beat("levanta", i)
+	_beat("levanta", i, {"rise": "explosiva"} if burst else {})
+
+
+## Rolar para trás e saltar para a base pede quadril livre, espaço atrás, perna e fôlego. Quem não tem isso sobe pela
+## técnica, com a mão na lona. Muda só o jeito de subir: a chance de subir já foi decidida e nenhum sorteio é gasto aqui.
+func _bursts(i: int) -> bool:
+	if gpos != "guarda" or cage or float(s[i].st) < 0.42 or float(s[i].rock) > 0.2 or float(s[i].winded) > 0.35:
+		return false
+	var spring := 0.5 * (_at(i, "velocidade") + _at(i, "forca")) + 14.0 * _tr(i, "scramble") + 16.0 * (float(s[i].st) - 0.7)
+	return float(absi(hash([f[i].id, round_no, roundi(t), "salto"])) % 100) < clampf((spring - 62.0) * 3.2, 0.0, 78.0)
 
 
 func _stand_from_top(tp: int) -> void:
@@ -4682,8 +4692,9 @@ func _get_up(bt: int) -> void:
 			_beat("levanta", bt)
 			_log(bt, "info", "%s levanta pela grade, ainda preso no clinch." % f[bt].short_name())
 		else:
+			var burst := _bursts(bt)
 			_free_stand(bt)
-			_log(bt, "info", "%s consegue se levantar." % f[bt].short_name())
+			_log(bt, "info", ("%s rola para trás e salta de pé!" if burst else "%s consegue se levantar.") % f[bt].short_name())
 	else:
 		_observe(tp, 3, true)
 		_contest_ground(bt, "sobe", roll - p < (0.34 if cage and not ring else 0.22))

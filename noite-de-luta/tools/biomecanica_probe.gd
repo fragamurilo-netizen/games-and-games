@@ -34,6 +34,8 @@ const TETO := {}
 
 var _data := {}
 var _worst: Array = []
+## Em que lance o pé apoiado escorrega, e por quantos quadros.
+var _slip := {}
 var _csv: FileAccess = null
 
 
@@ -312,6 +314,8 @@ func _measure(st: FightStage2D, view: FightView3D, i: int, ctx: String, p: Packe
 				var v := ((p[TO + s] - b[TO + s]) * Vector3(1, 0, 1)).length() * 0.215 / DT
 				_add(ctx, "desliza", v)
 				_add(ctx, "desliza_q", 100.0 if v > 0.25 else 0.0)
+				if v > 0.25:
+					_slip["%s %s %s" % [ctx, act, "AB"[i]]] = float(_slip.get("%s %s %s" % [ctx, act, "AB"[i]], 0.0)) + 1.0
 	if _csv != null:
 		var line := "%.3f,%d,%s" % [real, i, ctx]
 		for n in 17:
@@ -341,6 +345,9 @@ func _report() -> void:
 				line += "  %s %.2f/%.2f/%.2f/%.2f" % [c, o[int(n * 0.1)], o[n >> 1], o[mini(n - 1, int(n * 0.9))], o[n - 1]]
 		print(line)
 	_worst.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) > float(b[0]))
+	var acts := _slip.keys()
+	acts.sort_custom(func(a: String, b: String) -> bool: return float(_slip[a]) > float(_slip[b]))
+	print("ESCORREGA (quadros) ", "  ".join(acts.slice(0, 14).map(func(k: String) -> String: return "%s %d" % [k, _slip[k]])))
 	var most := int(_arg("lista", "12"))
 	var shown := {}
 	print("PIORES")

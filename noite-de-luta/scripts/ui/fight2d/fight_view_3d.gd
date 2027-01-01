@@ -2186,7 +2186,7 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 			var held: Array = _floor.spine[i]
 			var seen: Array = f.get("asked", [])
 			if _floor.weight < 1.0 and seen.size() == 2 and int(seen[1]) == _tick - 1:
-				goal = Mat.brake(seen[0], goal, _dt, u, _floor.quick(i))
+				goal = Mat.brake(seen[0], goal, _dt, u, _floor.quick(i), 1.0, _floor._key != "")
 			out = {"points": goal, "roll": 0.0, "gaze": _floor.gaze[i] * w, "spine": [(line[0] as Vector3).lerp(held[0], w), (line[1] as Vector3).lerp(held[1], w)],
 				"palms": Vector3(_floor.open[i].x, _floor.open[i].y, w), "touch": _floor.touch(i)}
 			if tied and _floor.weight <= 0.0:
@@ -2242,6 +2242,8 @@ func _get_up(f: Dictionary, r: Rig2D, i: int, goal: PackedVector3Array, plain: P
 		_rising[i] = known
 	if known[1] == null:
 		return {}
+	if String((act.get("b", {}) as Dictionary).get("rise", "")) == "explosiva" and not (known[1] as Rise).sat():
+		return (known[1] as Rise).burst(goal, r, f.body, clampf(float(act.p), 0.0, 1.0), Vector3(float(act.rise_to[0][i]), 0.0, goal[LooseBody.HIP].z), float(act.rise_to[1][i]), u)
 	return (known[1] as Rise).pose(goal, r, f.body, clampf(float(act.p), 0.0, 1.0), Vector3(float(act.rise_to[0][i]), 0.0, goal[LooseBody.HIP].z), float(act.rise_to[1][i]), u)
 
 

@@ -12,6 +12,8 @@ const Stuff := preload("res://scripts/ui/fight2d/stuff_positions.gd")
 ## A defesa de queda começa quando quem entra já alcança o outro, e larga a tempo de os dois voltarem para a base.
 const SHOT_IN := 0.13
 const SHOT_OUT := 0.88
+## Até que fração da separação a ficha manda; daí em diante cada um volta à própria base.
+const EXIT_OUT := 0.66
 ## Lances em que os dois continuam agarrados.
 const TIED: Array[String] = ["", "clinch", "golpe", "pausa", "move", "estudo", "finta"]
 const IN_S := 0.34
@@ -97,10 +99,12 @@ func _page() -> Dictionary:
 ## A queda que não entra, passo a passo: a entrada, a defesa e a saída.
 func _stuffed(brain: FightStage2D, act: Dictionary, p: float) -> void:
 	var data: Dictionary = act.get("b", {})
-	var a := int(act.side)
+	var exit := String(act.type) == "solta"
+	# Na separação quem tem a ficha de baixo é quem sai.
+	var a := 1 - int(act.side) if exit else int(act.side)
 	var fence := _cage > 0.0 or bool(brain.st.get("cage", false)) and not brain.ring
 	if _shot == "" or brain._act_n != _act_n:
-		_shot = Stuff.plan(String(data.get("how", "")), String(FightStage2D.TD_KIND.get(String(data.get("td", "")), "")), fence and (brain._cage_side > 0.0) == (a == 0))
+		_shot = "sai_arbitro" if exit and bool(data.get("referee", false)) else "sai_%s" % {"giro": "giro", "quadro": "quadro"}.get(String(data.get("exit", "")), "passo") if exit else Stuff.plan(String(data.get("how", "")), String(FightStage2D.TD_KIND.get(String(data.get("td", "")), "")), fence and (brain._cage_side > 0.0) == (a == 0))
 		if _name == "":
 			# A perna atacada é a da frente de quem defende.
 			_flip = (brain.rigs[1 - a] as Rig2D).southpaw
@@ -108,7 +112,7 @@ func _stuffed(brain: FightStage2D, act: Dictionary, p: float) -> void:
 			_salt = brain._act_n
 			_u = 1.0
 			_now = [null, null]
-		_top = a
+		_take(a)
 		if _now[0] == null:
 			_yaw = _way_to(brain)
 			_flat_yaw = _yaw
@@ -139,9 +143,13 @@ func step(brain: FightStage2D, figs: Array) -> void:
 	var tied := String(state.get("pos", "solto")) == "clinch"
 	var want := tied and type in TIED and not brain._ended and not brain._between and not brain.boxing and not AppSettings.reduce_motion
 	var shot := type == "queda" and not bool((act.get("b", {}) as Dictionary).get("ok", false)) and int(act.get("side", -1)) in [0, 1]
+	var out := type == "solta" and int(act.get("side", -1)) in [0, 1]
 	if shot and not brain._ended and not brain._between and not brain.boxing and not AppSettings.reduce_motion:
 		# Vinda da pegada a defesa emenda; de longe ela espera o passo de entrada fechar a distância.
 		want = p < SHOT_OUT and (_name != "" or p > SHOT_IN)
+	elif out:
+		# A separação continua a pegada em que estavam: sem pegada na tela não há do que sair.
+		want = p < EXIT_OUT and _name != "" and not brain._ended and not brain._between and not brain.boxing and not AppSettings.reduce_motion
 	elif _shot != "" and not (tied and want):
 		want = false
 	if want and not shot and _name == "" and pin == "" and type in ["clinch", ""]:
@@ -166,7 +174,12 @@ func step(brain: FightStage2D, figs: Array) -> void:
 	var me: Rig2D = brain.rigs[owner]
 	# Na grade quem está de costas para a tela é o preso, mande quem mandar.
 	var wall := 0.0
-	if shot:
+	if out:
+		me = brain.rigs[1 - int(act.side)]
+		foe = brain.rigs[int(act.side)]
+		if _cage > 0.0:
+			wall = brain._wall_load(foe)
+	elif shot:
 		me = brain.rigs[int(act.side)]
 		foe = brain.rigs[1 - int(act.side)]
 		if bool(state.get("cage", false)) and not brain.ring and (brain._cage_side > 0.0) == (int(act.side) == 0):
@@ -179,7 +192,7 @@ func step(brain: FightStage2D, figs: Array) -> void:
 			me = brain.rigs[owner]
 			foe = brain.rigs[1 - owner]
 	_cage = move_toward(_cage, 1.0 if wall > 0.35 else 0.0, dt * 2.2)
-	if want and shot:
+	if want and (shot or out):
 		_stuffed(brain, act, p)
 	elif want:
 		_hold_on(brain, owner, grip, wall > 0.35, type)
@@ -218,7 +231,7 @@ func _hold_on(brain: FightStage2D, owner: int, grip: String, wall: bool, type: S
 			next = able[int(brain._hash01(_beat + _salt, 13) * able.size()) % able.size()]
 		if owner != _top or next != _name or fresh and type == "clinch":
 			_beat += 1
-			_top = owner
+			_take(owner)
 			if next == _name:
 				# Mesma pegada: os braços trocam de lado, o de fora entra.
 				_flip = not _flip
@@ -229,6 +242,15 @@ func _hold_on(brain: FightStage2D, owner: int, grip: String, wall: bool, type: S
 			_span = lerpf(0.42, 0.72, brain._hash01(_beat + _salt, 23)) * (1.0 + 0.4 * _tired(brain, owner))
 		_hold = lerpf(1.7, 4.2, brain._hash01(_beat + _salt, 37))
 	_act_n = brain._act_n
+
+
+## O controle muda de mão sem ninguém mudar de lugar: a ficha é lida do outro lado. Sem isso a dupla rodava meia volta e um
+## atravessava o outro.
+func _take(who: int) -> void:
+	if who != _top and _now[0] != null:
+		_yaw = wrapf(_yaw + PI, -PI, PI)
+		_flat_yaw = _yaw
+	_top = who
 
 
 func _way_to(brain: FightStage2D) -> float:
@@ -528,12 +550,12 @@ func _hit_short(blow: Dictionary, bodies: Array) -> Array:
 	if blow.leg:
 		var goal := spot - line * (girth + KNEE * ma.u)
 		# A coxa sobe de trás para a frente; nos golpes de fora ela abre antes e entra de lado.
-		var rest := mine[HP + s] + (Vector3.DOWN * 1.0 - ahead * 0.62 + out * (0.30 if blow.wide else 0.05)).normalized() * ma.leg[0]
+		var rest := mine[HP + s] + (Vector3.DOWN * 1.0 - ahead * 0.15 + out * (0.30 if blow.wide else 0.05)).normalized() * ma.leg[0]
 		var high := mine[HP + s] + ((goal - o).normalized() + (out * 0.55 if blow.wide else Vector3.ZERO) * (1.0 - drive)).normalized() * ma.leg[0]
 		blow.bend = o + (rest - o).normalized().slerp((high - o).normalized(), smoothstep(0.0, 1.0, clampf((p - at * 0.34) / (at * 0.66), 0.0, 1.0))) * ma.leg[0] if p < at else high
-		blow.bend_w = smoothstep(at * 0.10, at * 0.42, p) * (1.0 - smoothstep(at + 0.10, 0.90, p))
+		blow.bend_w = smoothstep(0.0, at * 0.50, p) * (1.0 - smoothstep(at + 0.10, 0.94, p))
 		# A canela dobra colada na coxa e só desce depois do impacto.
-		blow.trail = (Vector3.DOWN * 0.90 - ahead * lerpf(0.80, 0.30, drive) + out * (0.55 * (1.0 - drive) if blow.wide else 0.05)).normalized()
+		blow.trail = (Vector3.DOWN * lerpf(0.25, 0.90, drive) - ahead * lerpf(1.0, 0.30, drive) + out * (0.55 * (1.0 - drive) if blow.wide else 0.05)).normalized()
 		# O pé de apoio sobe na bola e fica embaixo do quadril.
 		var brace := 1 - s
 		me.toe[brace] = (me.toe[brace].normalized() + Vector3.DOWN * 0.42 * drive + out * -0.25 * drive).normalized()
