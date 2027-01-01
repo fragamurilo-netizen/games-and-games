@@ -42,6 +42,7 @@ jobs:
           bash tools/ci_run.sh controle res://tools/direct_engine_test.gd
           bash tools/ci_run.sh resposta-jogo res://tools/resposta_jogo_probe.gd
           bash tools/ci_run.sh rival-adaptacao res://tools/rival_adaptacao_probe.gd
+          bash tools/ci_run.sh rival-ritmo res://tools/rival_ritmo_probe.gd -- --teto
           bash tools/ci_run.sh contato-real res://tools/contato_real_probe.gd
           bash tools/ci_run.sh golpe-no-ar res://tools/golpe_no_ar_probe.gd
           bash tools/ci_run.sh grappling-real res://tools/grappling_real_probe.gd
@@ -71,6 +72,7 @@ jobs:
           bash tools/ci_run.sh tecnicas-jogo res://tools/tecnicas_jogo_probe.gd
           bash tools/ci_run.sh chutes-jogo res://tools/chutes_jogo_probe.gd
           bash tools/ci_run.sh pendulo res://tools/boxe_pendulo_probe.gd
+          bash tools/ci_run.sh boxe-jogo res://tools/boxe_jogo_probe.gd
           bash tools/ci_run.sh luta-agarrada res://tools/direct_grapple_probe.gd
           bash tools/ci_run.sh disputa-clinch res://tools/clinch_jogado_probe.gd
           bash tools/ci_run.sh tatica-direta res://tools/direct_tactics_test.gd

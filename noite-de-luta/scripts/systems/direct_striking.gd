@@ -24,14 +24,15 @@ const SPECIAL := {
 ## desdobrar a perna, reach é o alcance e width a saída lateral que
 ## tira o alvo da trajetória. Cycle mede o retorno em segundos. Brake
 ## é o esforço para frear o gesto sem encontrar resistência.
+## A perna alcança um palmo além da mão: é dela a primeira distância de quem chega da zona de fora.
 const SHORT := {"room":.57, "reach":1.04, "width":.38, "cycle":.64, "brake":.09}
-const LOW := {"room":.74, "reach":1.27, "width":.40, "cycle":.78, "brake":.16}
-const BODY_KICK := {"room":.80, "reach":1.24, "width":.43, "cycle":.86, "brake":.20}
-const HIGH := {"room":.86, "reach":1.19, "width":.36, "cycle":.95, "brake":.24}
-const PUSH := {"room":.87, "reach":1.31, "width":.22, "cycle":.81, "brake":.11}
-const SIDE := {"room":.91, "reach":1.35, "width":.24, "cycle":.89, "brake":.16}
-const SPIN := {"room":.94, "reach":1.25, "width":.38, "cycle":1.04, "brake":.31}
-const JUMP := {"room":.96, "reach":1.22, "width":.25, "cycle":1.10, "brake":.33}
+const LOW := {"room":.74, "reach":1.38, "width":.40, "cycle":.78, "brake":.16}
+const BODY_KICK := {"room":.80, "reach":1.36, "width":.43, "cycle":.86, "brake":.20}
+const HIGH := {"room":.86, "reach":1.31, "width":.36, "cycle":.95, "brake":.24}
+const PUSH := {"room":.87, "reach":1.44, "width":.22, "cycle":.81, "brake":.11}
+const SIDE := {"room":.91, "reach":1.47, "width":.24, "cycle":.89, "brake":.16}
+const SPIN := {"room":.94, "reach":1.37, "width":.38, "cycle":1.04, "brake":.31}
+const JUMP := {"room":.96, "reach":1.36, "width":.25, "cycle":1.10, "brake":.33}
 
 
 static func _kick(kind: String, zone: String) -> Dictionary:

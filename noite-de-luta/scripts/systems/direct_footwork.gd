@@ -281,32 +281,58 @@ static func wall(p: Vector2, square: bool) -> float:
 	return maxf(0.0, FENCE - peak)
 
 
-## Um passo de quem avança em cima de quem recua cobre mais lona do que a distância entre os dois mostra.
-const STRIDE := 1.82
+## Até onde os dois se afastam, na régua da distância (0 é o fim do alcance, 2 é colado). Em luta real a
+## mediana é um corpo de distância: quase metade do tempo ninguém alcança ninguém.
+const FAR := -3.0
+## Fora do alcance a pessoa anda. Dentro dele mede, com passos curtos.
+const WALKING := 2.4
 var _bound := FENCE
+
+
+static func gait(closeness: float) -> float:
+	return lerpf(WALKING, 1.0, smoothstep(-0.9, 0.6, closeness))
+
+
+## Andar depressa, em metros por segundo. Daí para cima é arrancada, e arrancada dura um passo.
+const STRIDE := 0.66
+
+
+## O mesmo limite na régua da distância por segundo, para o passo deste trecho.
+static func top(pace: float) -> float:
+	return STRIDE / (0.34 * pace)
 
 
 ## Cada um anda com as próprias pernas: quem está plantado fica no lugar enquanto o outro entra, sai ou
 ## marca o compasso. Antes a dupla inteira escorregava e o passo do rival empurrava o jogador parado.
 ## `mine` e `his` são os passos para a frente de cada um e `closed` o que a distância de fato mudou.
+## Dois que andam para o mesmo lado atravessam a lona no passo de gente, não no de quem mede.
 func walk(e: FightEngine, side: int, mine: float, his: float, closed: float) -> void:
 	var a := mine
 	var b := his
-	if absf(a + b - closed) > 0.00001:
-		if a * b >= 0.0:
+	var over := a + b - closed
+	if absf(over) > 0.00001:
+		if a * over > 0.0 and b * over > 0.0:
 			# Os dois contra o mesmo limite: ninguém atravessa nem empurra.
 			a *= closed / (a + b)
 			b = closed - a
-		elif (absf(a) > absf(b)) == (a < 0.0):
-			# Já estão longe e um continua saindo: o outro vai atrás no mesmo passo.
-			b = closed - a
-		else:
+		elif a * over > 0.0 and (e.play_rules or over > 0.0):
 			a = closed - b
+		else:
+			# Sem a zona de fora a régua acaba no fim do alcance: quem sai leva o outro atrás no mesmo passo.
+			b = closed - a
 	var together := minf(absf(a), absf(b)) * signf(a) if a * b < 0.0 else 0.0
-	var was := metres(e._pilot.distance - closed)
 	var gap := metres(e._pilot.distance)
-	var center := e.space * (_bound - 0.5 * was) + e._edge(side, (0.5 * (a - b) + STRIDE * together) * (metres(0.0) - metres(1.0)))
+	var was := metres(e._pilot.distance - closed)
+	var stride := WALKING / (gait(e._pilot.distance) if e.play_rules else 1.0) - 1.0
+	var center := e.space * (_bound - 0.5 * was) + e._edge(side, (0.5 * (a - b) + stride * together) * (metres(0.0) - metres(1.0)))
 	e.space = clampf(center / (_bound - 0.5 * gap), -1.0, 1.0)
+
+
+## Passo para trás mais largo que ainda cabe antes das costas encostarem na tela, na régua da distância
+## por segundo. Quem recua freia no último meio metro, não desliza até ela.
+func brink(e: FightEngine, i: int, closeness: float, pace: float) -> float:
+	var room := maxf(0.0, 1.0 + e._edge(i, e.space)) * (_bound - 0.5 * metres(closeness))
+	return 4.0 * room / ((metres(0.0) - metres(1.0)) * pace)
 
 
 ## A mira da mão reta não acompanha o alvo depois do último apoio.

@@ -2551,7 +2551,7 @@ func coming_out() -> bool:
 
 ## Ninguém começa o round já ao alcance do outro: cada um sai do seu lado e anda até o meio.
 func _set_out(room: float) -> void:
-	_away = room
+	_away = _way_in(room)
 	_away_v = 0.0
 	for i in 2:
 		var r: Rig2D = rigs[i]
@@ -2559,6 +2559,13 @@ func _set_out(room: float) -> void:
 		r.pose = r.stance()
 		r.reset_feet()
 		_pv[i] = {}
+
+
+## No controle os dois se encontram fora do alcance: do canto até lá o caminho é mais curto.
+func _way_in(room: float) -> float:
+	if direct_side() < 0 or boxing:
+		return room
+	return maxf(0.0, room - 0.5 * (_range_gap(float(_direct.get("range", 1.0))) - GAP[1]))
 
 
 func _advance_out(dt: float) -> void:
@@ -2571,7 +2578,9 @@ func _advance_out(dt: float) -> void:
 	if _act.get("type", "") == "round":
 		return
 	# Um lance na fila apressa a chegada, sem salto.
-	var pace := minf(WALK_IN * (1.0 if _queue.is_empty() else 1.7), 0.35 + sqrt(2.0 * 5.0 * _away))
+	# No controle o caminho é mais curto e eles vêm medindo, no passo da guarda.
+	var top := WALK_TOP if direct_side() >= 0 and not boxing else WALK_IN
+	var pace := minf(top * (1.0 if _queue.is_empty() else 1.7), 0.35 + sqrt(2.0 * 5.0 * _away))
 	_away_v = move_toward(_away_v, pace, 9.0 * dt)
 	_away = maxf(0.0, _away - _away_v * dt)
 
@@ -3427,7 +3436,7 @@ func _process(delta: float) -> void:
 					var down: Rig2D = rigs[1 - int(_act.side)]
 					_cx = clampf(down.px + down.dir * 0.8, -bounds + 4.0, bounds - 4.0)
 			if bool(_act.get("intro", false)):
-				_away = OUT_INTRO if spatial_view and not boxing else 0.0
+				_away = _way_in(OUT_INTRO) if spatial_view and not boxing else 0.0
 				_away_v = 0.0
 				_say("ROUND 1", 1.2)
 				_sound("sino_round", -6.0, "sino", 0.5)
@@ -4228,6 +4237,7 @@ func _leave_guard(dt: float, phase: float = -1.0) -> void:
 
 func _own_defense(cue: Dictionary) -> void:
 	cue.player = direct_side()
+	cue.tell = Vector3.ZERO
 	cue.protect = _direct_guard
 	cue.low_guard = _low_guard
 	cue.slip_side = _slip_side
@@ -5692,9 +5702,7 @@ func _animate(dt: float) -> void:
 		var plane: Vector2 = _direct.floor_turn
 		var lag := clampf(angle_difference(mat_turn.x, -plane.x), -0.42, 0.42)
 		var freedom := 1.0 - smoothstep(0.0, 0.80, _eng)
-		var reach := clampf(_direct.range, 0.0, 2.0)
-		var span := lerpf(_idle_gap(floori(reach)), _idle_gap(ceili(reach)), reach - floorf(reach))
-		orbit = sin(lag) * 0.5 * span * freedom
+		orbit = sin(lag) * 0.5 * _range_gap(float(_direct.range)) * freedom
 		var side := clampf(plane.y * ARENA / 3.55, -CIRCLE_SIDE, CIRCLE_SIDE)
 		var shift := clampf(cos(lag) * side - mat_turn.y - sin(lag) * _cx, -1.12, 1.12)
 		_pair_depth = _glide_base(_pair_depth, shift * freedom, 4.0, dt)
@@ -8528,10 +8536,7 @@ func _base(s: Dictionary) -> Array:
 	var gap := _idle_gap(int(s["dist"]))
 	var manual: bool = direct_side() >= 0 and _direct.pos == pos
 	if manual and pos == "solto":
-		# A distância do controle é contínua, sem um salto ao cruzar
-		# a fronteira entre dois alcances. Quem fecha é o próprio atleta.
-		var reach := clampf(float(_direct.range), 0.0, 2.0)
-		gap = lerpf(_idle_gap(floori(reach)), _idle_gap(ceili(reach)), reach - floorf(reach))
+		gap = _range_gap(float(_direct.range))
 	if pos == "solto" and _fgt.size() == 2:
 		var span := float(_fgt[0].reach_cm + _fgt[1].reach_cm) * 0.5
 		gap += clampf((span - 181.0) * 0.016, -0.33, 0.40)
@@ -8984,6 +8989,13 @@ static func _hash01(k: int, i: int) -> float:
 
 ## Distância entre as cinturas fora da troca. Na luta 3D os dois se medem de mais longe, com espaço
 ## para entrar e sair: sem a vista lateral, a distância curta do desenho lia como abraço.
+## A distância do controle é contínua, sem um salto ao cruzar a fronteira entre dois alcances. Quem
+## fecha é o próprio atleta. Abaixo de zero ninguém alcança ninguém: é a zona de fora.
+func _range_gap(closeness: float) -> float:
+	var reach := clampf(closeness, 0.0, 2.0)
+	return lerpf(_idle_gap(floori(reach)), _idle_gap(ceili(reach)), reach - floorf(reach)) + 1.30 * maxf(0.0, -closeness)
+
+
 func _idle_gap(dist: int) -> float:
 	var step := clampi(dist, 0, 2)
 	var gap: float = GAP[step]

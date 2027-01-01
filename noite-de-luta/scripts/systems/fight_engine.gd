@@ -816,6 +816,8 @@ func set_control(side: int) -> void:
 		_paused_pilot = null
 	if _pilot == null:
 		_pilot = Pilot.new(side, dist)
+		if play_rules and t <= 0.0 and pos == "solto":
+			_pilot.come_out(self)
 	else:
 		_pilot.switch_to(side)
 
@@ -1255,6 +1257,8 @@ func begin_round() -> Array:
 	dist = 1
 	space = 0.0
 	lane = 0.0
+	if _pilot != null and play_rules:
+		_pilot.come_out(self)
 	angle_edge = 0.0
 	_lane_goal = 0.0
 	_lane_speed = 0.0
@@ -3980,6 +3984,9 @@ func _takedown(i: int, from_clinch: bool, depth: int = 0, linked := false, force
 				p -= 0.32 * _support(o) * room * (1.0 if depth == 0 else 0.38)
 	if _pilot != null and depth == 0:
 		p -= 0.19 * _pilot.shot_read(self, i, linked)
+		if play_rules and not from_clinch:
+			# Mergulhar de longe dá tempo de o outro jogar o quadril para trás.
+			p -= 0.15 * smoothstep(0.55, -0.45, _pilot.distance)
 	if play_rules and _pilot != null:
 		p += _pilot.spin * (0.15 if i == control_side else -0.17)
 		if i == control_side and depth == 0 and _pilot._under(self):

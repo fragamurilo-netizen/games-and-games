@@ -51,7 +51,8 @@ func _bands(side: int) -> void:
 			best = maxf(best,q)
 		_check(best > .99, "Sem faixa plena " + kind)
 	_check(count >= 50, "Repertório incompleto")
-	p.distance = 0.
+	# Da zona de fora: a perna alcança mais que a mão, e daqui só com o passo.
+	p.distance = -.35
 	e.dist = 0
 	_check(s.short_of_target(e,side,"chute_alto") and not s.short_of_target(e,side,"chute_alto_passo"), "O passo não completou o alcance")
 	_check(s.short_of_target(e,side,"chute_curto") and not s.short_of_target(e,side,"chute_lateral"), "Projeção da perna")
@@ -60,7 +61,7 @@ func _bands(side: int) -> void:
 	var short_kick := s.quality_limit(e,side,"chute_curto","legs")
 	var spinning := s.quality_limit(e,side,"chute_rodado","head")
 	_check(short_kick > .95 and spinning < .25, "Espaço para o giro")
-	p.distance = .45
+	p.distance = .10
 	e.dist = 0
 	var stable := s.quality_limit(e,side,"chute_alto","head")
 	e._unstable[side] = 1.

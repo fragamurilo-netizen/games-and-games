@@ -1913,6 +1913,9 @@ func _process(delta: float) -> void:
 	if _pad != null:
 		if not held and not UIManager.has_modal():
 			_direct_frame(delta)
+		elif held and _stage != null:
+			# Os dois já saem do canto para o ponto em que o motor os espera.
+			_stage.set_direct_state(_e.direct_state())
 	else:
 		if not held:
 			var pace: float = AppSettings.FIGHT_SPEEDS[clampi(_speed, 0, AppSettings.FIGHT_SPEEDS.size() - 1)]
