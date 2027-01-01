@@ -138,6 +138,8 @@ func _make(r: Rig2D, parent: Node) -> void:
 		HumanFrame.fit(r, d, p, j)
 		if shown.has("pescoco"):
 			HumanPortrait.fit_neck(d, p, j, String(r.face.portrait_key), HumanPortrait.spans(d, p).y)
+	if shown.has("pontos"):
+		HumanPortrait.align(d, p, j, shown, 0.0 if r.bald else (0.03 if bool(r.hair_shape.get("buzz", false)) else float(r.hair_shape.get("top", 0.1)) * 1.1))
 	_place(r, d, p, j)
 	shape_pos = p
 	if not shown.is_empty() and float(r.hair_shape.get("back", 0.0)) >= 0.2:
@@ -848,6 +850,10 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 		hair_mats.append(hmat)
 		_instance(hm, hmat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	strands = HumanStrands.make(self, dress, d, scalp)
+	if strands != null:
+		for i in strands.materials.size():
+			if strands._kinds[i] != HumanStrands.Kind.BROW:
+				hair_mats.append(strands.materials[i])
 	if not staff and r.outfit != "walk" and not r.boxing:
 		var arr := dress.mitts(_surface(d, "body", p, ns), d)
 		var gm := ArrayMesh.new()
@@ -1328,6 +1334,8 @@ func hair_move(fw: Vector3, up: Vector3, r: Rig2D, dt := 0.0) -> void:
 			motion.step(pose, 0.0 if AppSettings.reduce_motion else dt, damp)
 	var turn := pose.basis.orthonormalized()
 	for m in hair_mats:
+		if m.shader == HumanStrands.SHADER:
+			continue
 		m.set_shader_parameter("up", up)
 		m.set_shader_parameter("fwd", fw)
 		m.set_shader_parameter("damp_k", damp)

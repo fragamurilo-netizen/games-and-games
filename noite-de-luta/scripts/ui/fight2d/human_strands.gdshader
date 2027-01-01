@@ -48,8 +48,8 @@ void vertex() {
 	vec4 ra = texelFetch(roots, cell, 0);
 	vec4 rb = texelFetch(roots, cell + ivec2(1, 0), 0);
 	ivec3 f = ivec3(ra.xyz + .5);
-	float low = mod(ra.w, 4096.);
-	vec3 w = vec3(0., (ra.w - low) / 4096., low) / 4095.;
+	float part = mod(ra.w, 4096.);
+	vec3 w = vec3(0., (ra.w - part) / 4096., part) / 4095.;
 	w.x = 1. - w.y - w.z;
 	vec4 m = MIX3(mould, 0);
 	vec3 p = m.xyz;
@@ -85,14 +85,19 @@ void vertex() {
 		len = mix(len, min(len, .105), mustache);
 		float turn = sign(p.z);
 		vec3 dir = normalize(nn * .71 + vec3(0., -mix(.48, 1.85, fall), 0.) + vec3(.097, 0., .71 * mustache * turn - .83 * p.z * fall));
+		// Barba curta deita na pele: desce na bochecha e vem para a frente embaixo da mandíbula. Espetada, vira escova.
+		float low = smoothstep(.25, .90, -nn.y);
+		vec3 flow = vec3(.20 + .80 * low, -1. + .85 * low, .55 * mustache * turn);
+		flow = normalize(flow - nn * dot(flow, nn) + vec3(1e-4));
+		dir = normalize(mix(normalize(nn * .46 + flow * .88), dir, smoothstep(.05, .22, len)));
 		dir.z += (beard_growth.x * .133 + .18 * fork * turn) * fall;
 		// Pelo da barba é grosso e torto: cada um sai um pouco para o seu lado.
 		dir += (luck - .5) * mix(.62, .40, fall) + vec3(0., 0., lock.y - .5) * .30;
 		rise = normalize(dir);
 		lie = vec3(.03, -.34, 0.) * fall;
 		len *= .62 + .62 * luck.y;
-		// Barba por fazer: toco de um a dois milímetros.
-		if (furred < .5) len *= mix(.42, 1., smoothstep(.0, .04, beard_b.w));
+		// Barba por fazer: toco de um a três milímetros, também quando é a foto que diz onde ela está.
+		len *= mix(.46, 1., smoothstep(.02, .11, beard_b.w));
 		radius = mix(.010, .020, fall) * (.5 + beard_cut.z) * smoothstep(.06, .2, len);
 		turns = len * 3.2;
 		hold *= fall;
@@ -109,9 +114,13 @@ void vertex() {
 		float shade = drawn;
 		if (brow_photo > .5) {
 			// O desenho é o da foto: nasce fio onde ela está mais escura que a testa.
-			float here = dot(textureLod(face_map, face_uv(p), 1.).rgb, vec3(.3, .6, .1));
-			shade = smoothstep(.20, .46, 1. - here / max(.05, photo_skin)) * smoothstep(7.36, 7.43, p.y) * smoothstep(.05, .11, abs(p.z))
-				* smoothstep(7.70, 7.63, p.y + .25 * max(0., abs(p.z) - .42)) * smoothstep(.68, .59, abs(p.z));
+			// O mapa é aberto pelos pontos do rosto, então a sobrancelha cai sempre na mesma faixa: a têmpora escura fica fora.
+			vec2 uv = face_uv(p);
+			float here = dot(textureLod(face_map, uv, 1.).rgb, vec3(.3, .6, .1));
+			float side = abs(uv.x - .5);
+			float v = uv.y - (side < .124 ? mix(.380, .373, clamp((side - .039) / .044, 0., 1.)) : mix(.373, .412, clamp((side - .124) / .056, 0., 1.)));
+			shade = smoothstep(.20, .46, 1. - here / max(.05, photo_skin)) * smoothstep(-.014, -.002, v) * smoothstep(.062, .046, v)
+				* smoothstep(.028, .042, side) * smoothstep(.188, .164, side);
 			d = p.y - 7.50 - .05 * u;
 		}
 		float slit = (p.z > 0. ? brow_trim.x : brow_trim.y) * (1. - smoothstep(.025, .092, abs(u - .45 - 1.35 * d)));

@@ -263,6 +263,9 @@ func skin() -> ShaderMaterial:
 	if not staff and r.outfit in ["", "walk"]:
 		m.set_shader_parameter("trunks", lining_limits(shorts_cut()))
 	head_fields(m)
+	if threaded(false):
+		# A franja é de fio: a da foto, pintada na testa, apareceria duas vezes.
+		m.set_shader_parameter("photo_root", 0.0)
 	var slit := int(f.get("brow_slit", 0))
 	m.set_shader_parameter("brow_style", brow_style(r))
 	m.set_shader_parameter("lash_k", 1.0 if r.fem else 0.0)
@@ -544,8 +547,6 @@ func hair(beard: bool) -> ShaderMaterial:
 	m.shader = HAIR
 	head_fields(m)
 	m.set_shader_parameter("beard", beard)
-	# Com os fios de verdade por cima, as camadas são só o miolo do cabelo.
-	m.set_shader_parameter("under", float(threaded(beard)))
 	m.set_shader_parameter("detail_fibers", Quality.current() >= Quality.HIGH)
 	m.set_shader_parameter("root_tone", Color((scan.get("tom", tone(r.skin)) as Color) * FIBER_SHELL, 1.0))
 	_pigments(m, beard)
@@ -596,6 +597,9 @@ func strands(kind: HumanStrands.Kind) -> ShaderMaterial:
 
 ## Camadas do cabelo ou da barba, só com os triângulos da região. Vazio quando não há fio com volume.
 func fibers(head: Array, beard: bool) -> Array:
+	if threaded(beard):
+		# Com fio de verdade a camada só fazia touca: quem cobre o couro entre os fios é a raiz pintada na pele.
+		return []
 	var seen := not body.crown.is_empty()
 	if beard:
 		if r.beard_kind == HairShape.BD_NONE or r.beard_kind == HairShape.BD_STUBBLE:
@@ -642,9 +646,6 @@ func fibers(head: Array, beard: bool) -> Array:
 		layers = mini(layers, 5)
 	if beard and r.beard_length < 0.05:
 		layers = mini(layers, 7)
-	var threads := threaded(beard)
-	if threads:
-		layers = mini(layers, 6)
 	var v0: PackedVector3Array = head[Mesh.ARRAY_VERTEX]
 	var n0: PackedVector3Array = head[Mesh.ARRAY_NORMAL]
 	var b0: PackedInt32Array = head[Mesh.ARRAY_BONES]
@@ -691,7 +692,7 @@ func fibers(head: Array, beard: bool) -> Array:
 	# A silhueta da barba vista de perfil expõe o vão entre as camadas.
 	# Fitas da raiz à ponta cobrem o queixo usando só índices da malha
 	# existente. O mesmo recorte do fio serve nos dois lados da fita.
-	if beard and r.beard_length > 0.092 and not threads:
+	if beard and r.beard_length > 0.092:
 		var tip := (layers - 1) * keep.size()
 		var root := (layers / 4) * keep.size()
 		for i in range(0, tri.size(), 6):
@@ -704,7 +705,7 @@ func fibers(head: Array, beard: bool) -> Array:
 	# Fitas entre as camadas do topo. Perto do contorno a câmera vê
 	# os intervalos entre as cascas. Usar os mesmos vértices orientados
 	# ao longo da mecha para preencher esses vãos sem duplicar ossos.
-	if not beard and not extra and not threads and not bool(r.hair_shape.get("buzz", false)):
+	if not beard and not extra and not bool(r.hair_shape.get("buzz", false)):
 		var tip := (layers - 1) * keep.size()
 		var root := (layers / 5) * keep.size()
 		for i in range(0,tri.size(),6):
@@ -718,7 +719,7 @@ func fibers(head: Array, beard: bool) -> Array:
 	# Fios soltos com dois segmentos, na mesma superfície das camadas.
 	# Herdam o peso ósseo da raiz. A ponta curva e a espessura são
 	# resolvidas pelo material já na pose atual. Sem sorteio na carreira.
-	var loose := not extra and not threads and Quality.current() >= Quality.HIGH
+	var loose := not extra and Quality.current() >= Quality.HIGH
 	if beard:
 		loose = loose and r.beard_length > 0.066
 	else:
