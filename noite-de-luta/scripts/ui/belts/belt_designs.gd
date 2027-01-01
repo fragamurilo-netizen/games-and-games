@@ -141,7 +141,32 @@ const BY_PLATE := {"redonda": ["louro", "sol", "mundial"], "octogono": ["jaula",
 ## Bandeiras em volta da placa. As oito do UFC são os países dos primeiros campeões da marca.
 const FLAGS := {"legado": ["USA", "BRA", "CAN", "NED", "BLR", "POL", "ENG", "IRL"], "mundial": ["USA", "BRA", "ENG", "JPN", "RUS", "MEX", "NGA", "AUS", "KOR", "POL"]}
 
+## Nome de cada modelo, para quem escolhe um (ver models).
+const NAMES := {"jaula": "Jaula", "corrente": "Corrente", "brasao": "Brasão", "asas": "Asas", "louro": "Louros", "sol": "Sol", "mundial": "Mundial",
+	"deco": "Art déco", "presa": "Presas", "colmeia": "Colmeia", "cume": "Cume", "xerife": "Estrela", "liga": "Liga", "mare": "Maré", "barra": "Barra",
+	"eclipse": "Eclipse", "bravura": "Bravura", "colar": "Colar", "legado": "Octógono", "pesado": "Peso-pesado", "real": "Coroa"}
+
 static var _cache := {}
+
+
+## Os modelos que existem nesta edição: [{id, name}]. Três só vão na edição pessoal.
+static func models() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for id: String in NAMES:
+		if BeltForge.has(id):
+			out.append({"id": id, "name": NAMES[id]})
+	return out
+
+
+## O que foi mudado no cinturão pela ficha da casa. Com `cinturao_modelo` (um id de models) a ficha manda em tudo: o
+## couro, o metal e a pedra saem de `cinturao`, e `cinturao_metal2` e `cinturao_esmalte` são opcionais.
+static func edits(look: Dictionary) -> Dictionary:
+	var sheet: Dictionary = look.get("real", {})
+	var out := {}
+	for k: String in ["cinturao_modelo", "cinturao_metal2", "cinturao_esmalte"]:
+		if not String(sheet.get(k, "")).is_empty():
+			out[k] = String(sheet[k])
+	return out
 
 
 ## O cinturão da casa: {id, a, b, enamel, stone, strap, thread, flags}. `kind` "duro" é o desafio BMF; "boxe0" a
@@ -149,7 +174,8 @@ static var _cache := {}
 static func of(look: Dictionary, kind := "") -> Dictionary:
 	var belt: Dictionary = look.get("belt", {})
 	var mirror := MirrorWorld.active()
-	var key := "%s|%s|%s|%s|%s" % [look.get("key", ""), look.get("name", ""), kind, mirror, str(belt)]
+	var own := edits(look) if kind.is_empty() else {}
+	var key := "%s|%s|%s|%s|%s|%s" % [look.get("key", ""), look.get("name", ""), kind, mirror, str(belt), str(own)]
 	if _cache.has(key):
 		return _cache[key]
 	var row := _row(look, kind, mirror)
@@ -170,8 +196,27 @@ static func of(look: Dictionary, kind := "") -> Dictionary:
 			out.id = String(belt[k])
 		elif METALS.has(belt[k]):
 			out["a" if k == "metal_a" else "b"] = METALS[belt[k]]
+	if own.has("cinturao_modelo"):
+		if BeltForge.has(own.cinturao_modelo):
+			out.id = own.cinturao_modelo
+			out.flags = FLAGS.get(out.id, [])
+		var gem: Color = belt.get("gem", out.stone)
+		out.a = metal(belt.get("metal", Color("#D4B15A")))
+		out.stone = gem
+		out.enamel = _deep(Color(String(own.cinturao_esmalte)) if own.has("cinturao_esmalte") else enamel(gem))
+	if own.has("cinturao_metal2"):
+		out.b = metal(Color(String(own.cinturao_metal2)))
 	_cache[key] = out
 	return out
+
+
+## Uma cor qualquer como metal polido: a luz que ele devolve em cada canal. O claro reflete quase tudo; o escuro
+## continua escuro, mas ainda brilha.
+static func metal(c: Color) -> Vector4:
+	var l := c.srgb_to_linear()
+	var top := maxf(.001, maxf(l.r, maxf(l.g, l.b)))
+	var k := clampf(top * 1.55, .11, 1.0) / top
+	return Vector4(l.r * k, l.g * k, l.b * k, lerpf(.20, .155, smoothstep(.1, .8, top)))
 
 
 ## O esmalte colorido perde luz dentro do verniz: sobe o tom sem clarear os pretos.
@@ -185,6 +230,19 @@ static func boxing(k: int) -> Dictionary:
 	var c := Color("#" + String(body[2]))
 	return {"key": "boxe", "name": String(body[1]), "word": String(body[0]), "c1": c, "accent": c, "ident": {},
 		"belt": {"strap": Color.from_hsv(c.h, minf(1.0, c.s * 1.1), .30) if k > 0 else Color("#0D3A1C"), "metal": Color("#D4B15A"), "gem": c, "plate": "redonda"}}
+
+
+## O cinturão que o atleta tem: {look, kind, info}, ou vazio. O dono do desafio do mais duro da casa leva o dele.
+static func held(w: GameWorld, f: Fighter) -> Dictionary:
+	if w == null or f == null:
+		return {}
+	var champ := w.rank_of(f) == 0
+	if not champ and Bmf.holder(w) != f:
+		return {}
+	var info := {"name": f.last if not f.last.is_empty() else f.first, "nation": f.nation}
+	if champ:
+		info.merge({"division": Matchmaker.division_name(f.division), "wins": f.title_defenses})
+	return {"look": OrgLook.top(w), "kind": "" if champ else "duro", "info": info}
 
 
 ## Completa o que vai gravado: as bandeiras em volta da placa e a sigla de quem não tem emblema.

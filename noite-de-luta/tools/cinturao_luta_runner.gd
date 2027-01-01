@@ -2,6 +2,7 @@ extends Node
 ## O cinturão na luta 3D: a entrega e quem venceu com ele, de perto.
 ## xvfb-run -a -s "-screen 0 1400x1000x24" godot --audio-driver Dummy --path . --resolution 900x900
 ##   --script res://tools/design_shots.gd -- --runner=cinturao_luta_runner --out=DIR [--org=UFC] [--loja] [--t=1.6,2.2,2.8,3.6,5.2] [--longe] [--jeito=maos|ombro|mao]
+##   [--2d]: a mesma entrega na transmissão 2D
 const Live := preload("res://scripts/ui/fight2d/round_broadcast.gd")
 var out_dir := "user://cinturao"
 
@@ -43,6 +44,9 @@ func _ready() -> void:
 	st.set_scorebug({"a": "ANTUNES", "b": "KERR", "rounds": 5, "title": "LUTA PRINCIPAL"})
 	st.theme = load("res://assets/theme/main_theme.tres")
 	st.custom_minimum_size = Vector2.ZERO
+	if "--2d" in OS.get_cmdline_user_args():
+		await _flat(st, org, mirror, times)
+		return
 	var view := FightView3D.new()
 	view.setup(st, st._org, st.logo)
 	view.size = get_window().size
@@ -104,3 +108,29 @@ func _hold(view: FightView3D, f: Dictionary, way: String) -> void:
 			prop.put(prop.shoulder(b, 0))
 		"mao":
 			prop.put(prop.dangle(neck - side * 1.9 + fw * .5 + Vector3.UP * .4, fw))
+
+
+func _flat(st: FightStage2D, org: String, mirror: bool, times: Array) -> void:
+	st.size = get_window().size
+	add_child(st)
+	await get_tree().process_frame
+	st._start({"r": 1, "n": 1, "t": 0.0, "type": "round", "side": -1, "pos": "solto", "g": "", "top": -1, "cage": false, "dist": 1})
+	st.set_process(false)
+	for i in 6:
+		st._process(1.0 / 30.0)
+	st.decision(0)
+	st.result_info = {"side": 0, "method": "DEC", "name": "César Antunes", "cards": [["P. Souza", 50, 45]]}
+	st.announce(true, "E O NOVO CAMPEÃO!")
+	for t: float in times:
+		while st._ann < t:
+			st._process(1.0 / 30.0)
+		st.queue_redraw()
+		# A foto do cinturão sai alguns quadros depois de pedida.
+		for i in 30:
+			await get_tree().process_frame
+		st.queue_redraw()
+		for i in 3:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(out_dir.path_join("luta2d_%s%s_%.1f.png" % [org.to_snake_case(), "_loja" if mirror else "", t]))
+	get_tree().quit()

@@ -44,6 +44,28 @@ static func make(p_look: Dictionary, height: float, p_want: Dictionary = {}) -> 
 	return s
 
 
+## Troca o cinturão da vitrine sem mexer no giro (o editor chama a cada cor escolhida).
+func change(p_look: Dictionary, p_want: Dictionary = {}) -> void:
+	look = p_look
+	want = p_want
+	var was := String(_style.get("id", ""))
+	_style = BeltDesigns.of(look, String(want.get("kind", "")))
+	if _flat:
+		queue_redraw()
+	elif was == String(_style.id) and _belt != null:
+		_dress()
+	else:
+		if _task >= 0:
+			WorkerThreadPool.wait_for_task_completion(_task)
+			_task = -1
+			_raw = {}
+		if _vp != null:
+			_vp.queue_free()
+			_vp = null
+			_belt = null
+		_load()
+
+
 func _ready() -> void:
 	_style = BeltDesigns.of(look, String(want.get("kind", "")))
 	_flat = not BeltStudio.available() or String(_style.id).is_empty()
@@ -57,8 +79,18 @@ func _ready() -> void:
 	accessibility_name = I18n.t("Cinturão em 3D")
 	tooltip_text = I18n.t("Arraste para girar. Toque para ver de perto.")
 	resized.connect(_fit)
+	_load()
+
+
+func _load() -> void:
 	if not BeltForge.ready(_style.id):
 		_task = WorkerThreadPool.add_task(func() -> void: _raw = BeltForge.read(_style.id), false, "cinturão")
+
+
+func _dress() -> void:
+	_belt.dress(BeltStudio.vacant(_style) if want.get("vacant", false) else _style)
+	_belt.engrave(look, BeltDesigns.inscription(want.get("info", {}), _style), 2048 if PcAssets.on() else 1536)
+	_shown = Vector2.INF
 
 
 func _draw() -> void:
@@ -91,10 +123,9 @@ func _build() -> void:
 	_cam.keep_aspect = Camera3D.KEEP_HEIGHT
 	_vp.add_child(_cam)
 	_vp.add_child(_belt)
-	_belt.dress(BeltStudio.vacant(_style) if want.get("vacant", false) else _style)
 	_belt.pose(_belt.standing())
 	_belt.mat.set_shader_parameter("luz", Vector3.ONE * 1.28)
-	_belt.engrave(look, BeltDesigns.inscription(want.get("info", {}), _style), 2048 if PcAssets.on() else 1536)
+	_dress()
 	_belt.ink.inked.connect(func(_t: Texture2D) -> void:
 		_shown = Vector2.INF
 		if Anim.on() and modulate.a > .99 and _age < .1:

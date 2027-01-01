@@ -7,25 +7,45 @@ extends Control
 
 var look: Dictionary = {}
 var vacant := false
+## "duro" ou "boxe0" a "boxe3" (ver BeltDesigns.of).
+var kind := ""
+## Só a placa do meio, sem o couro.
+var only_plate := false
 
 
-static func make(p_look: Dictionary, width: float = 150.0, p_vacant: bool = false) -> BeltArt:
+static func make(p_look: Dictionary, width: float = 150.0, p_vacant: bool = false, p_kind := "") -> BeltArt:
 	var b := BeltArt.new()
 	b.look = p_look
 	b.vacant = p_vacant
+	b.kind = p_kind
 	b.custom_minimum_size = Vector2(width, width * 0.36)
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return b
+
+
+static func plate(p_look: Dictionary, width: float, p_kind := "") -> BeltArt:
+	var b := make(p_look, width, false, p_kind)
+	b.only_plate = true
+	b.custom_minimum_size = Vector2(width, width * .9)
 	return b
 
 
 func _draw() -> void:
 	if look.is_empty():
 		return
-	draw_belt(self, Rect2(Vector2.ZERO, size), look, vacant)
+	if only_plate and BeltStudio.available():
+		var w := minf(size.x, size.y / .9)
+		var photo := BeltStudio.photo(look, {"shot": "placa", "px": roundi(w * _dense(self)), "kind": kind, "vacant": vacant})
+		if photo == null:
+			BeltStudio.wait(self)
+		else:
+			draw_texture_rect(photo, Rect2((size - Vector2(w, w * .9)) * .5, Vector2(w, w * .9)), false)
+		return
+	draw_belt(self, Rect2(Vector2.ZERO, size), look, vacant, kind)
 
 
 ## O cinturão dentro de `r` (a largura manda; a altura usa 0,36 da largura).
-static func draw_belt(ci: CanvasItem, r: Rect2, lk: Dictionary, vacant: bool = false) -> void:
+static func draw_belt(ci: CanvasItem, r: Rect2, lk: Dictionary, vacant: bool = false, kind := "") -> void:
 	var bt: Dictionary = lk.get("belt", {})
 	var strap: Color = bt.get("strap", Color("#141416"))
 	var metal: Color = bt.get("metal", Color("#D4B15A"))
@@ -38,7 +58,7 @@ static func draw_belt(ci: CanvasItem, r: Rect2, lk: Dictionary, vacant: bool = f
 	var h := w * 0.36
 	var c := r.get_center()
 	var sh := h * 0.42
-	var photo := BeltStudio.photo(lk, {"px": roundi(w * _dense(ci)), "vacant": vacant})
+	var photo := BeltStudio.photo(lk, {"px": roundi(w * _dense(ci)), "vacant": vacant, "kind": kind})
 	if photo != null:
 		ci.draw_texture_rect(photo, Rect2(c - Vector2(w, h) * 0.5, Vector2(w, h)), false)
 		return

@@ -1,6 +1,7 @@
 extends Node
 ## Foto grande de um cinturão, do jeito que o estúdio tira para os menus.
 ##   --runner=cinturao_prova_runner --out=DIR --org="UFC" [--loja] [--jeito=frente|placa|ombro] [--larg=1800] [--tipo=duro|boxe0] [--vago] [--pc]
+##   [--modelo=asas --cores=#402010,#C9CCD2,#1E7BFF [--esmalte=#101828] [--metal2=#B87333]]: o cinturão editado na ficha da casa
 
 var out_dir := "user://cinturoes"
 
@@ -24,9 +25,27 @@ func _ready() -> void:
 		elif a.begins_with("--tipo="):
 			want.kind = a.substr(7)
 	want.px = wide
+	var sheet := {}
+	var dye: PackedStringArray = []
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--modelo="):
+			sheet.cinturao_modelo = a.substr(9)
+		elif a.begins_with("--esmalte="):
+			sheet.cinturao_esmalte = a.substr(10)
+		elif a.begins_with("--metal2="):
+			sheet.cinturao_metal2 = a.substr(9)
+		elif a.begins_with("--cores="):
+			dye = a.substr(8).split(",")
 	RealWorld.activate(true, mirror)
 	for org: String in orgs:
-		var look := OrgLook.of(Promotions.ident_of_name(null, org + " 1"))
+		var look := OrgLook.of(Promotions.ident_of_name(null, org + " 1")).duplicate(true)
+		if not sheet.is_empty():
+			# A ficha editada passa pelo mesmo caminho do jogo (RealOrgs.look).
+			var e: Dictionary = (look.get("real", {}) as Dictionary).duplicate(true)
+			e.merge(sheet, true)
+			if dye.size() == 3:
+				e.cinturao = [dye[0], dye[1], dye[2], "redonda"]
+			RealOrgs.look(look, e)
 		var t0 := Time.get_ticks_msec()
 		var tex := BeltStudio.photo(look, want)
 		while tex == null and Time.get_ticks_msec() - t0 < 30000:

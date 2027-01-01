@@ -148,9 +148,9 @@ func showcase(bend := 640.0, unit := 0.001) -> Line:
 	return l
 
 
-## Fechado e em pé, como numa vitrine ou na cintura de alguém: a placa na frente e as pontas uma sobre a outra atrás. O
-## giro em torno da origem é o giro do cinturão.
-func standing(unit := 0.001) -> Line:
+## Fechado e em pé, como numa vitrine: a placa na frente e as pontas uma sobre a outra atrás. O giro em torno da origem
+## é o giro do cinturão. `waist` aperta a volta para a medida de uma cintura, em mm.
+func standing(unit := 0.001, waist := 0.0) -> Line:
 	var l := Line.new()
 	var mid := N / 2
 	# Frente na curva da placa, lados apertados e costas abertas: os raios que fecham a volta.
@@ -158,7 +158,7 @@ func standing(unit := 0.001) -> Line:
 	var a0 := edge / curve
 	const A1 := 2.2
 	var gain := sin(a0) / sin(A1)
-	var shut := half - 42.0
+	var shut := half - 42.0 if waist <= 0.0 else waist * .5
 	var side := (shut - edge - (PI - A1) * curve * gain) / ((A1 - a0) + (PI - A1) * (1.0 - gain))
 	var back := curve * gain + side * (1.0 - gain)
 	var deep := curve * (1.0 - cos(a0)) + side * (cos(a0) - cos(A1)) + back * (cos(A1) + 1.0)

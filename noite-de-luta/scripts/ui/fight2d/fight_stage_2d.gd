@@ -1689,6 +1689,7 @@ var _iv_cam := false
 var _iv_pick := {}
 var _ann_on := false
 var _ann_belt := false
+var _belt_shots := {}
 var _ann_caption := ""
 var _ann_from := [0.0, 0.0]
 var _ann_c := 0.0
@@ -2082,8 +2083,6 @@ func apply_identity(ident: Dictionary) -> void:
 	_league_art = OrgMarks.league(ident)
 	_select_venue()
 	_circle = _league_art == "one" and not ring
-	for rig: Rig2D in rigs:
-		rig.league_belt = _league_art
 	_venue_colors(ident)
 	_look = OrgLook.of(ident)
 	_broadcast.configure(_look)
@@ -9395,6 +9394,7 @@ func announce(belt: bool, caption: String = "") -> void:
 		return
 	_ann_on = true
 	_ann_belt = belt
+	_belt_shots.clear()
 	_ann_caption = caption
 	if spatial_view and not boxing:
 		for i in 2:
@@ -9631,6 +9631,8 @@ func _tick_announce(dt: float) -> void:
 		_crowd_react("grito", -7.0 if _ann_belt else -10.0)
 	if _ann_belt and _ann >= 3.0:
 		(rigs[_winner] as Rig2D).belt = minf(1.0, (_ann - 3.0) * 2.5)
+	if _ann_belt and _winner >= 0 and not spatial_view:
+		(rigs[_winner] as Rig2D).belt_photo = _belt_photo((rigs[_winner] as Rig2D).dir)
 	_victory_sound(before)
 	if _iv == null and _ann >= maxf(CageInterview.T0, _victory_end) and _iv_ok():
 		if _signature == 1:
@@ -14085,6 +14087,8 @@ func _build_layers() -> void:
 	_lay_actors = _add_layer(PaintLayer.new())
 	(_lay_actors as PaintLayer).paint = _paint_actors
 	_lay_actors.material = StageFX.actors()
+	# O atlas dos corpos não tem versões menores e não muda; a foto do cinturão tem, e sai sem serrilhado.
+	_lay_actors.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	for i in rigs.size():
 		var r: Rig2D = rigs[i]
 		r.sculpt = true
@@ -14155,45 +14159,36 @@ func _paint_back(ci: CanvasItem) -> void:
 		m.set_shader_parameter("y_top", (_vo.y + _proj(0.0, FENCE_H + 0.3, OCT_R).y * _vzd) / h)
 
 
-## A faixa acompanha as mãos até aparecer presa à cintura do campeão.
+## O cinturão vem nas mãos do dirigente até aparecer preso à cintura do campeão. Ele é desenhado antes de quem o
+## segura: as mãos ficam por cima do couro.
 func _draw_presentation(ox: float) -> void:
 	var u := _U * 0.94
 	var x := ox + promoter.px * (_U - u)
 	var floor_y := _ground - _U * 0.27
 	promoter.view = Transform2D(0.0, Vector2(_vzd, _vzd), 0.0, _vo)
 	promoter.rim_light = RIM_LIGHT
-	promoter.draw(_ci, x, floor_y, u)
-	var opacity := 1.0 - clampf((rigs[_winner] as Rig2D).belt, 0.0, 1.0)
-	if opacity <= 0:
-		return
-	var joints := promoter.joints(x, floor_y, u)
-	var middle: Vector2 = (joints.na_wr + joints.fa_wr) * 0.5 + Vector2(promoter.dir * 0.22, 0.04) * u
 	var champ: Rig2D = rigs[_winner]
-	var j := champ.joints(ox, _ground, _U)
-	var buckle: Vector2 = j.hip + Vector2(champ.dir * 0.25, -0.48) * _U
-	var fit := smoothstep(2.36, 3.22, _ann)
-	middle = middle.lerp(buckle, fit)
-	# As pontas pendem durante o percurso e fecham atrás do quadril.
-	var band := PackedVector2Array()
-	var sag := (0.22 + 0.048 * sin(promoter.px * 2.4)) * (1.0 - fit)
-	for i in 13:
-		var side := (i - 6.0) / 6.0
-		band.append(middle + Vector2(side * lerpf(0.94, 0.49, fit), side * side * sag) * u)
-	_ci.draw_polyline(band, Color("#161213", opacity), u * 0.39, true)
-	for edge in [-1.0, 1.0]:
-		var seam := PackedVector2Array()
-		for point in band:
-			seam.append(point + Vector2(0, edge * u * 0.146))
-		_ci.draw_polyline(seam, Color("#BB9154", opacity), maxf(0.7, u * 0.023), true)
-	for i in [1, 2, 10, 11]:
-		_ci.draw_circle(band[i], u * 0.056, Color("#E7BB62", opacity))
-	if _league_art != "":
-		var plate := BeltArt.league_plate(_league_art)
-		_ci.draw_set_transform_matrix(promoter.view * Transform2D(0.04 * sin(promoter.px * 2.4) * (1.0 - fit), middle))
-		OrgMarks.draw_centered(_ci, plate, Vector2.ZERO, u * 0.8, Color(1,1,1,opacity))
-		_view()
-	elif opacity > 0.38:
-		ChampBelt.draw_plate(_ci, middle, u * 0.36, 0.04 * sin(promoter.px * 2.4) * (1.0 - fit), _mark, _org, promoter.view)
+	var opacity := 1.0 - clampf(champ.belt, 0.0, 1.0)
+	promoter.belt_photo = _belt_photo(promoter.dir)
+	if opacity > 0.0 and promoter.belt_photo != null:
+		var joints := promoter.joints(x, floor_y, u)
+		var hands: Vector2 = (joints.na_wr + joints.fa_wr) * 0.5 + Vector2(promoter.dir * 0.34, 0.06) * u
+		var j := champ.joints(ox, _ground, _U)
+		var fit := smoothstep(2.36, 3.22, _ann)
+		var middle := hands.lerp(j.hip + Vector2(champ.dir * 0.05, -0.48) * _U, fit)
+		var tilt := (0.05 + 0.04 * sin(promoter.px * 2.4)) * (1.0 - fit) * promoter.dir
+		Rig2D.draw_belt(_ci, promoter.belt_photo, promoter.belt_frame(middle, Vector2(0.50 * u, 0.0).rotated(tilt)), Color(Color.WHITE, opacity))
+	promoter.draw(_ci, x, floor_y, u)
+
+
+## A foto do cinturão em jogo na cintura de quem olha para `side` (1 direita, -1 esquerda da tela).
+func _belt_photo(side: float) -> Texture2D:
+	var shot := "cintura" if side > 0.0 else "cintura_esq"
+	if _belt_shots.get(shot) == null:
+		var want := belt_spec(_winner)
+		want.merge({"shot": shot, "px": 640})
+		_belt_shots[shot] = BeltStudio.photo(want.look, want)
+	return _belt_shots[shot]
 
 
 ## A luz da entrada reencontra o atleta quando o locutor o apresenta e

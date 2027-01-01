@@ -5,14 +5,21 @@ extends Node
 ## vez: o arquivo é lido fora da linha principal, a cena vive dois quadros e a imagem fica guardada.
 ##
 ## Jeitos: "frente" (o cinturão aberto, 1 x 0,36), "placa" (só a peça do meio, 1 x 0,9), "ombro" e "ombro_dir" (em
-## pé, da dobra do ombro até o pé da placa, 1 x 1,25) e "pendurado" (em pé e inteiro, 1 x 2,6).
+## pé, da dobra do ombro até o pé da placa, 1 x 1,25), "pendurado" (em pé e inteiro, 1 x 2,6) e "cintura" e
+## "cintura_esq" (fechado, visto de lado, com a placa virada para a direita ou a esquerda de quem olha) e
+## "cintura_meio" (fechado, de frente), os três 1 x 0,8.
 
 signal developed(key: String)
 
 const KEEP := 40
 ## Largura da foto para cada largura pedida: poucas medidas, para a mesma foto servir a muita gente.
 const SIZES := [320, 640, 1100, 1800]
-const ASPECT := {"frente": .36, "placa": .90, "ombro": 1.25, "ombro_dir": 1.25, "pendurado": 2.6}
+const ASPECT := {"frente": .36, "placa": .90, "ombro": 1.25, "ombro_dir": 1.25, "pendurado": 2.6, "cintura": .8, "cintura_esq": .8, "cintura_meio": .8}
+## Volta da cintura (mm) nos jeitos "cintura": o giro da placa, a largura que a foto cobre (m) e o passo para o lado.
+const WAIST := 840.0
+const WAIST_SHOTS := {"cintura": [.68, .345, .012], "cintura_esq": [-.68, .345, -.012], "cintura_meio": [0.0, .38, 0.0]}
+## Quanto da largura de "cintura_meio" é corpo.
+const WAIST_SPAN := .863
 
 static var _me: BeltStudio
 static var _photos := {}
@@ -57,7 +64,7 @@ static func photo(look: Dictionary, want: Dictionary = {}) -> Texture2D:
 
 static func key_of(look: Dictionary, want: Dictionary) -> String:
 	var info: Dictionary = want.get("info", {})
-	return "%s|%s|%s|%s|%s|%d|%s|%s|%s" % [look.get("key", ""), look.get("name", ""), look.get("belt", {}), MirrorWorld.active(), want.get("shot", "frente"),
+	return "%s|%s|%s%s|%s|%s|%d|%s|%s|%s" % [look.get("key", ""), look.get("name", ""), look.get("belt", {}), BeltDesigns.edits(look), MirrorWorld.active(), want.get("shot", "frente"),
 		_size(int(want.get("px", 640))), want.get("kind", ""), want.get("vacant", false), info]
 
 
@@ -68,11 +75,12 @@ static func _size(px: int) -> int:
 	return SIZES.back()
 
 
-## Avisa `who` (redesenha) quando a foto pedida ficar pronta.
-static func wait(who: CanvasItem) -> void:
+## Avisa `who` (redesenha, ou chama `then`) quando a próxima foto ficar pronta.
+static func wait(who: CanvasItem, then := Callable()) -> void:
 	_open()
-	if _me != null and not _me.developed.is_connected(who.queue_redraw.unbind(1)):
-		_me.developed.connect(who.queue_redraw.unbind(1), CONNECT_ONE_SHOT)
+	var call_ := (then if then.is_valid() else who.queue_redraw).unbind(1)
+	if _me != null and not _me.developed.is_connected(call_):
+		_me.developed.connect(call_, CONNECT_ONE_SHOT)
 
 
 static func forget() -> void:
@@ -184,10 +192,20 @@ static func aim(b: Belt3D, cam: Camera3D, shot: String) -> void:
 			b.pose(b.hanging())
 			cam.position = Vector3(0, -.20, .17 / tan(deg_to_rad(3.5)))
 			cam.look_at(Vector3(0, -.20, 0))
+		"cintura", "cintura_esq", "cintura_meio":
+			var turn: Array = WAIST_SHOTS[shot]
+			cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+			b.pose(b.standing(.001, WAIST))
+			b.rotation.y = turn[0]
+			cam.size = turn[1]
+			cam.position = Vector3(turn[2], .05, 2.0)
+			cam.rotation.x = -atan(.05 / 2.0)
 		_:
 			cam.fov = 17.0
 			b.pose(b.showcase())
-			cam.position = Vector3(0, .16, 2.55)
+			# A placa alta (com um dedo de couro em volta) afasta a câmera em vez de sair cortada.
+			var tall := (float(b.meta.campos.placa[1]) + 24.0) * .001 * 1.05 / float(ASPECT.frente)
+			cam.position = Vector3(0, .16, 2.55 * maxf(1.0, tall / .762))
 			cam.look_at(Vector3(0, -.004, 0))
 
 

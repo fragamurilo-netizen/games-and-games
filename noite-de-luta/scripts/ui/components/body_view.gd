@@ -48,6 +48,8 @@ var belt := false:
 		queue_redraw()
 var belt_logo: Texture2D = null
 var belt_gem := Color("#C8102E")
+## O cinturão que o atleta tem (BeltDesigns.held); vazio mostra o da liga do topo.
+var _held := {}
 
 ## Verdadeiro (o padrão: editor de visual e folhas de teste): a cabeça é refeita na hora a cada
 ## mudança. Falso (a ficha do lutador, por `FightKit.body`): a cabeça é montada em outra thread e
@@ -196,6 +198,7 @@ static func _gain(c: Color) -> Color:
 
 
 func set_fighter(w: GameWorld, f: Fighter) -> void:
+	_held = BeltDesigns.held(w, f)
 	var model := RealPhotos.model_look(f, w)
 	face_seed = int(model.get("semente", f.face_seed))
 	eth = int(model.get("base_visual", f.eth))
@@ -587,6 +590,15 @@ func _draw() -> void:
 ## O cinturão de frente, na cintura: a tira dá a volta no corpo (afina nas pontas, que fogem para
 ## trás), as duas placas laterais e a placa grande no meio, com a marca.
 func _waist_belt(cx: float, y: float, hw: float, U: float) -> void:
+	if BeltStudio.available():
+		var wide := hw * 2.0 / BeltStudio.WAIST_SPAN
+		var want := {"shot": "cintura_meio", "px": 640, "kind": _held.get("kind", ""), "info": _held.get("info", {})}
+		var photo := BeltStudio.photo(_held.get("look", OrgLook.top(Autoloads.world())), want)
+		if photo != null:
+			draw_texture_rect(photo, Rect2(cx - wide * 0.5, y - wide * 0.4, wide, wide * 0.8), false)
+		else:
+			BeltStudio.wait(self)
+		return
 	var s := U * 2.2
 	for sx: float in [-1.0, 1.0]:
 		ChampBelt.draw_strap(self, Vector2(cx, y), Vector2(cx + sx * hw * 1.03, y + U * 0.02), U * 0.12, s)
