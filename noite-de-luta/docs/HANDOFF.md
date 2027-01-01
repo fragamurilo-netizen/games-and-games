@@ -6,6 +6,15 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 284 de 01/01/2027 — CagePulse MMA 4.55.0 (versionCode 318) — A Chamada
+
+Base em `0e30796`, a 4.54.0. O [guia da campanha](CAMPANHA_455.md) descreve as escolhas, a retomada e as provas.
+
+- Campanha aparece no menu de celular e PC. Há oito capítulos, dois finais, seis cenários 3D e cenas com respostas na coletiva ou na balança.
+- O atleta carrega o treino, o desgaste e o cartel. A escolha de proposta controla a semana, a arena, a bolsa e o confronto. O circuito regional e a seletiva têm produção menor.
+- A entrada espera o sino para passar o controle ao jogador. O resultado atualiza a campanha antes da reprise, em arquivo separado das carreiras e com cópia recuperável.
+- A fila de retratos invalida a imagem mesmo quando o menu já fechou. A automação inclui provas do motor e da tela da campanha com perfis isolados.
+
 ## Rodada 283 de 01/01/2027 — CagePulse MMA 4.54.0 (versionCode 317) — Entrada, câmera, árbitro e luz
 
 Base em `7a03df6`, a 4.53.0. O [guia da transmissão](TRANSMISSAO_454.md) descreve os perfis, as capturas e as medições antes e depois.

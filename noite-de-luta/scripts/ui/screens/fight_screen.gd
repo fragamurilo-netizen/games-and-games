@@ -83,6 +83,7 @@ var _view_mode: String:
 ## O painel de ações ou o controle de jogo. Os dois falam a mesma língua com a tela.
 var _pad: Control
 var _play_side := -1
+var _after_walk := -1
 var _handover := false
 var _e: FightEngine
 var _b: Bout
@@ -960,12 +961,15 @@ func _prepare_stage(w: GameWorld) -> void:
 	_stage.set_event(w, ev0)
 	# A atração principal da exibição recebe o portal completo.
 	# Não muda o nível de evento usado por contrato, bolsa ou regras.
-	if _exhibition != null and _b.main_event:
+	# A campanha conserva a produção menor até sair da seletiva.
+	if _exhibition != null and _b.main_event and not w.has_meta(&"campanha"):
 		_stage.production = 2
 	# 1.73: a caminhada até o octógono nas lutas que merecem: card principal, cinturão e a luta de
 	# quem joga (nas preliminares dos outros ela cansaria).
 	_stage.walkout = (_b.title or _b.interim or _b.belt != "" or not _spectator
 		or Card.slot(w, ev0, _b) != "prelim")
+	if not params.get("campaign_walk", true):
+		_stage.intro = false
 	# Placar da transmissão (o palco só desenha nas noites com marca oficial).
 	var fa := w.fighter(_b.a)
 	var fb := w.fighter(_b.b)
@@ -1241,7 +1245,11 @@ func _start_round() -> void:
 	_sync_cinema()
 	_size_stage(true)
 	_clock_lbl.text = Fmt.clock(FightEngine.ROUND_S)
-	if _play_side >= 0:
+	# Na campanha, o controle começa no sino. Enquanto o portal está
+	# aberto continuam disponíveis o botão de pular e a transmissão.
+	if _play_side >= 0 and _e.round_no == 1 and params.get("campaign_walk", false) and _stage != null and not AppSettings.reduce_motion:
+		_after_walk = _play_side
+	elif _play_side >= 0:
 		_set_control(_play_side)
 	_feed_stage()
 	set_process(true)
@@ -1404,6 +1412,8 @@ func _control_menu() -> void:
 	# Confirmar a pausa com Enter ou A retoma o mesmo atleta, inclusive no azul.
 	var preferred := _play_side if _play_side >= 0 else _side
 	for i: int in ([1, 0] if preferred == 1 else [0, 1]):
+		if i == 1 and params.has("campaign_result"):
+			continue
 		var name_txt := _e.f[i].short_name()
 		var who := I18n.t("Continuar com %s") if i == _play_side else I18n.t("Lutar com %s")
 		var line := UIKit.hbox(UITokens.S1)
@@ -1465,10 +1475,13 @@ func _pad_command(key: String) -> void:
 
 
 func _set_control(side: int) -> void:
+	if side == 1 and params.has("campaign_result"):
+		return
 	if _stage_holder == null or not _e.round_live:
 		return
 	if UIManager.main != null:
 		UIManager.main.controller.release()
+	_after_walk = -1
 	_play_side = side
 	if side < 0:
 		_drop_pad()
@@ -1837,6 +1850,8 @@ func _process(delta: float) -> void:
 		return
 	# Na apresentação dos lutadores (round 1, vista 2D) o relógio espera; "Pular" passa por cima.
 	var held := _stage != null and _stage_holder.visible and _stage.holding() and _clock < 9000.0
+	if not held and _after_walk >= 0:
+		_set_control(_after_walk)
 	if held != _held:
 		_held = held
 		if _pad == null:
@@ -1853,7 +1868,7 @@ func _process(delta: float) -> void:
 			# O motor já parou no lance. A imagem alcança, termina o golpe e a folha abre.
 			_clock = minf(_clock, _moment_at)
 		var guard := 0
-		while _moment.is_empty() and _e.round_live and _e.t <= _clock and guard < 400:
+		while _after_walk < 0 and _moment.is_empty() and _e.round_live and _e.t <= _clock and guard < 400:
 			_step()
 			guard += 1
 	var last: Dictionary = {}
@@ -2108,6 +2123,9 @@ func _end_round() -> void:
 	# decisão. Uma avaliação médica na fila do palco tem prioridade.
 	# No último, a janela mostra os melhores momentos da luta inteira antes do resultado.
 	var last := _e.finished or _e.round_no >= _e.rounds
+	# A reprise pode ser interrompida pelo Voltar ou pelo fechamento do jogo.
+	if last and params.has("campaign_result"):
+		_settle_result()
 	if _stage_audible() and (_stage.play_album(_e.round_no, _speed) if last else _stage.play_round(_e.round_no, _speed)):
 		_begin_recap()
 		return
@@ -2457,9 +2475,9 @@ func _read_for(rs: Array, i: int) -> String:
 
 # --- Fim --------------------------------------------------------------------------------
 
-func _finish() -> void:
-	_state = "done"
-	show_money = true
+func _settle_result() -> Dictionary:
+	if _exhibition != null and _b.status == "feita":
+		return _b.result
 	var res := _e.finalize()
 	if _side >= 0:
 		if not _decided.is_empty():
@@ -2474,8 +2492,19 @@ func _finish() -> void:
 		GameManager.save_now()
 	else:
 		Exhibition.settle(w, _b, _e, res)
+		var campaign: Callable = params.get("campaign_result", Callable())
+		if campaign.is_valid():
+			campaign.call(w)
 		if not _debrief.is_empty() and params.get("night",false):
 			_b.result["board"] = {"side":_side,"rows":_debrief.duplicate(true)}
+	return res
+
+
+func _finish() -> void:
+	_state = "done"
+	show_money = true
+	var res := _settle_result()
+	var w := world()
 	if _stage != null and String(res.get("method", "")) in ["DEC", "EMP"]:
 		var dw := int(_b.result.get("winner_id", -1))
 		_stage.decision(-1 if dw < 0 else (0 if dw == _b.a else 1))

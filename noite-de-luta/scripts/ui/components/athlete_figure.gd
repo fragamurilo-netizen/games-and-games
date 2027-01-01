@@ -146,17 +146,23 @@ func _draw() -> void:
 	draw_texture_rect(_tex, Rect2((size.x - w) * 0.5, size.y - h, w, h), false)
 
 
+# O retrato pode terminar depois da troca de tela. A função estática
+# invalida o cache mesmo quando o controle original já saiu da árvore.
+static func _face_ready(ref: WeakRef, key: String) -> void:
+	_cache.erase(key)
+	var figure = ref.get_ref()
+	if figure != null and figure._key == key and figure.is_inside_tree():
+		figure._wait = 0.0
+		figure.set_process(true)
+
+
 func _render(key: String) -> void:
 	_busy = true
 	var w := _w
 	var f := _f
 	var guard := _guard
 	# O rosto lido da foto chega depois, em segundo plano. Quando chega, o corpo é refeito.
-	HumanPortrait.ensure(f, w, func():
-		_cache.erase(key)
-		if is_instance_valid(self) and _key == key and is_inside_tree():
-			_wait = 0.0
-			set_process(true))
+	HumanPortrait.ensure(f, w, _face_ready.bind(weakref(self), key))
 	var level := Quality.current()
 	var vp := SubViewport.new()
 	vp.own_world_3d = true

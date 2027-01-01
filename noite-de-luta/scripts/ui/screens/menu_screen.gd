@@ -138,6 +138,7 @@ func refresh() -> void:
 		items.push_front(items.pop_at(3))
 	else:
 		items.push_front([3,"Luta rápida",UIManager.push.bind("quick_fight")])
+	items.insert(1, [7,"Campanha",UIManager.push.bind("campaign")])
 	var height := 116 if short else clampi(roundi(UILayout.viewport.y * 0.224), 118, 272)
 	if vertical:
 		height = clampi(roundi(UILayout.viewport.y * 0.34 / ceili(items.size() * 0.5)), 82, 154)

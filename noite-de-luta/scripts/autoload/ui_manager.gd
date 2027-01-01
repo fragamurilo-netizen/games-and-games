@@ -11,6 +11,7 @@ const SCREENS := {
 	"quick_fight": "res://scripts/ui/screens/select_screen.gd",
 	"fighter_pick": "res://scripts/ui/screens/select_screen.gd",
 	"cup": "res://scripts/ui/screens/cup_screen.gd",
+	"campaign": "res://scripts/ui/screens/campaign_screen.gd",
 	"arcade": "res://scripts/ui/screens/arcade_screen.gd",
 	"card_builder": "res://scripts/ui/screens/card_builder_screen.gd",
 	"free_fight": "res://scripts/ui/screens/quick_fight_screen.gd",
@@ -93,7 +94,7 @@ const TABS_BY_ROLE := {
 }
 ## Telas de noite: ficam no escuro (paleta e tema escuros) enquanto os menus são claros. A noite do
 ## presidente ("night") saiu daqui na 3.44 (pedido do dono): segue a Aparência, branca no modo claro.
-const DARK_SCREENS := ["laboratorio", "tecnicas", "talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "fight_night", "quick_fight", "free_fight", "fighter_pick", "cup", "arcade", "card_builder", "boxing", "boxing_fight"]
+const DARK_SCREENS := ["laboratorio", "tecnicas", "talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "fight_night", "quick_fight", "free_fight", "fighter_pick", "cup", "campaign", "arcade", "card_builder", "boxing", "boxing_fight"]
 const DARK_THEME := "res://assets/theme/dark_theme.tres"
 const WARMUP := "res://scripts/ui/screen_warmup.gd"
 ## 0: o aquecimento ainda não começou; 1: compilando em segundo plano; 2: pronto.
@@ -205,7 +206,7 @@ func _resolve(name: String, params: Dictionary) -> Array:
 # ---------------------------------------------------------------------------
 
 ## Telas que montam a luta 3D: corpos, arena e shaders levam alguns segundos na primeira vez.
-const HEAVY_SCREENS := ["fight", "boxing_fight", "replay"]
+const HEAVY_SCREENS := ["campaign", "fight", "boxing_fight", "replay"]
 ## Uma tela está abrindo atrás do aviso: outro toque não abre a segunda.
 var _opening := false
 var _heavy_seen := false
@@ -230,6 +231,8 @@ func _must_wait(name: String, params: Dictionary) -> bool:
 func _heavy(real: String, params: Dictionary) -> bool:
 	if real not in HEAVY_SCREENS or AppSettings.no_rigs:
 		return false
+	if real == "campaign":
+		return true
 	# Luta já simulada (só o resultado) ou vista em 2D abre na hora.
 	if bool(params.get("fresh", false)):
 		return false

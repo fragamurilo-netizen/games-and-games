@@ -33,6 +33,7 @@ func refresh() -> void:
 	if not save.is_empty():
 		_add_mode(4, I18n.t("Continuar"), String(save.get("team","")) + "   /   " + GameWorld.week_short(int(save.get("week",0))), _open_slot.bind(GameManager.slot))
 	_add_mode(3, I18n.t("Luta rápida"), I18n.t("Escolha os atletas, as regras e o seu córner."), UIManager.push.bind("quick_fight"))
+	_add_mode(7, I18n.t("Campanha"), I18n.t("A Chamada · Do circuito regional à defesa do cinturão."), UIManager.push.bind("campaign"))
 	_add_mode(5, I18n.t("Modo Competição"), I18n.t("Grand Prix ou temporada. Uma chave, um cinturão."), UIManager.push.bind("cup"))
 	_add_mode(1, I18n.t("Modo Noite"), I18n.t("Monte o card e lute a noite inteira."), UIManager.push.bind("fight_night"))
 	_add_mode(6, I18n.t("Arcade"), I18n.t("Suba a torre, um rival por andar, até o campeão."), UIManager.push.bind("arcade"))
@@ -84,7 +85,7 @@ func refresh() -> void:
 		if not is_instance_valid(choices):
 			return
 		var w := minf(stage.size.x * .371, stage.size.y * .81)
-		var h := clampf((stage.size.y * .88 - 100.) / _entries.size(), 55., 122.)
+		var h := clampf((stage.size.y * .88 - 100.) / _entries.size(), 45., 122.)
 		for b: Button in _entries:
 			b.custom_minimum_size.y = floorf(h)
 		choices.size = Vector2(w, choices.get_combined_minimum_size().y)
