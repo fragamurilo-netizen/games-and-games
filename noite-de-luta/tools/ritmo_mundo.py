@@ -43,6 +43,85 @@ def rank_report(runs):
     print("QUEM CONTINUA NO RANKING (% jogo / UFC)\n  " + "\n  ".join(parts))
 
 
+def match_report(runs):
+    """Como as lutas foram casadas, quem sai por idade e quem luta em casa."""
+    r = REAL["casamento"]
+    rows, champ_gap, cont_gap = [], [], []
+    home = defaultdict(lambda: [0, 0])
+    nights = Counter()
+    ages = REAL["sai_por_idade"]["faixas"]
+    out = {"D": [[0, 0] for _ in ages[1:]], "V": [[0, 0] for _ in ages[1:]]}
+    up = down = back = 0
+    for d in runs:
+        start, last, n = set(d["start"]), {}, Counter()
+        gone, seen_ev, by = defaultdict(list), set(), defaultdict(list)
+        was = {}
+        for m in d["moves"]:
+            if m[1] == "sai":
+                gone[m[2]].append(m[0])
+            elif m[1] == "peso":
+                order = ["M57", "M61", "M66", "M70", "M77", "M84", "M93", "M120", "F52", "F57", "F61", "F66"]
+                up += int(order.index(m[4]) > order.index(m[3]))
+                down += int(order.index(m[4]) < order.index(m[3]))
+                back += int(was.get(m[2]) == m[4])
+                was[m[2]] = m[3]
+        for f in d["fights"]:
+            ra, rb = [99 if x < 0 else x for x in (f[8][2], f[9][2])]
+            new = [n[f[2 + i]] == 0 and f[2 + i] not in start for i in (0, 1)]
+            rows.append((f[0], ra, rb, f[8][1], f[9][1], f[6], new, (n[f[2]], n[f[3]]), (f[2] in start, f[3] in start)))
+            if f[6] and min(ra, rb) == 0:
+                c, x = (f[2], f[3]) if ra == 0 else (f[3], f[2])
+                if c in last:
+                    champ_gap.append(7 * (f[0] - last[c]))
+                if x in last:
+                    cont_gap.append(7 * (f[0] - last[x]))
+            for i in (0, 1):
+                last[f[2 + i]] = f[0]
+                n[f[2 + i]] += 1
+                by[f[2 + i]].append((f, i))
+            if len(f) > 12:
+                home[f[12]][0] += int(f[13] == f[12]) + int(f[14] == f[12])
+                home[f[12]][1] += 2
+                if (f[0], f[1]) not in seen_ev:
+                    seen_ev.add((f[0], f[1]))
+                    nights[f[12]] += 1
+        end = max(f[0] for f in d["fights"])
+        for who, mine in by.items():
+            for k, (f, i) in enumerate(mine):
+                more = k + 1 < len(mine)
+                left = not more and any(x >= f[0] for x in gone[who])
+                if more or left or f[0] < end - 78:
+                    a = next((j for j in range(len(ages) - 1) if ages[j] <= f[8 + i][0] < ages[j + 1]), None)
+                    if a is not None:
+                        cell = out["V" if f[4] == who else "D"][a]
+                        cell[0] += 1
+                        cell[1] += int(left)
+    share = lambda part, whole: 100 * part / max(1, whole)
+    plain = [x for x in rows if not x[5] and x[0] > 26]
+    both = [x for x in plain if max(x[1], x[2]) <= 15]
+    one = [x for x in plain if min(x[1], x[2]) <= 15 < max(x[1], x[2])]
+    print("COMO AS LUTAS SÃO CASADAS (jogo / UFC), sem cinturão, depois do primeiro meio ano")
+    print("  dois no top 15 %.1f/%.1f%%  um %.1f/%.1f%%  nenhum %.1f/%.1f%%   posições entre os dois %s/%s (25, 50, 75, 90%%)" % (share(len(both), len(plain)), r["dois_no_top15"], share(len(one), len(plain)), r["um_no_top15"], share(len(plain) - len(both) - len(one), len(plain)), r["nenhum"], pct([abs(x[1] - x[2]) for x in both], 25, 50, 75, 90), r["diferenca_de_posicoes"]))
+    print("  contra gente de fora do ranking: " + "  ".join("%s %.0f/%d%%" % (k, share(sum(max(x[1], x[2]) > 15 for x in plain if int(k.split()[0]) <= min(x[1], x[2]) <= int(k.split()[2])), sum(int(k.split()[0]) <= min(x[1], x[2]) <= int(k.split()[2]) for x in plain)), v) for k, v in r["contra_gente_de_fora"].items()))
+    title = [x for x in rows if x[5] and min(x[1], x[2]) == 0 and x[0] > 26]
+    who = Counter(str(max(x[1], x[2])) if max(x[1], x[2]) <= 15 else "fora" for x in title)
+    sour = sum((x[4] if x[1] == 0 else x[3]) < 0 for x in title)
+    print("  desafiante: " + "  ".join("%s %.0f/%d%%" % (k, share(who[k], len(title)), v) for k, v in r["desafiante"].items()) + "  vem de derrota %.0f/%d%%" % (share(sour, len(title)), r["desafiante_vem_de_derrota"]))
+    print("  espera do campeão %s/%s  do desafiante %s/%s dias" % (pct(champ_gap, 25, 50, 75), r["espera_do_campeao"], pct(cont_gap, 25, 50, 75), r["espera_do_desafiante"]))
+    sign = lambda v: "V" if v > 0 else ("D" if v < 0 else "E")
+    form = Counter("".join(sorted((sign(x[3]), sign(x[4])), reverse=True)) for x in plain if not any(x[6]))
+    print("  momento: " + "  ".join("%s %.1f/%.1f%%" % (k, share(form[k], sum(form.values())), v) for k, v in r["momento"].items()), end="")
+    new = [x for x in plain if any(x[6])]
+    print("   estreante em %.0f/%d%% das lutas, os dois %.0f/%d%%" % (share(len(new), len(plain)), r["estreante_nas_lutas"], share(sum(all(x[6]) for x in new), len(new)), r["dois_estreantes"]))
+    print("  sai por idade depois de derrota: " + "  ".join("%d+ %.0f/%s%%" % (ages[j], share(c[1], c[0]), REAL["sai_por_idade"]["depois_de_derrota"][j]) for j, c in enumerate(out["D"])))
+    print("                    de vitória: " + "  ".join("%d+ %.0f/%s%%" % (ages[j], share(c[1], c[0]), REAL["sai_por_idade"]["depois_de_vitoria"][j] or "?") for j, c in enumerate(out["V"])))
+    print("  troca de peso: sobe %.0f/%d%%  volta à de antes %.0f/%d%%" % (share(up, up + down), REAL["troca_de_peso"]["sobe"], share(back, up + down), REAL["troca_de_peso"]["volta_a_anterior"]))
+    if home:
+        total = sum(nights.values())
+        print("  da casa no card: " + "  ".join("%s %.0f/%s%%" % (k, share(*v), REAL["em_casa"].get(k, "?")) for k, v in sorted(home.items(), key=lambda kv: -kv[1][1])))
+        print("  noites por país: " + "  ".join("%s %.1f/%s%%" % (k, share(v, total), REAL["cidades"].get(k, "?")) for k, v in nights.most_common()))
+
+
 def main():
     wait = defaultdict(list)
     per_year = Counter()
@@ -124,7 +203,9 @@ def main():
             age_mean.append(sum(a) / max(1, len(a)))
             over35.append(100 * sum(x >= 35 for x in a) / max(1, len(a)))
             over40.append(100 * sum(x >= 40 for x in a) / max(1, len(a)))
-    rank_report([json.loads(Path(p).read_text()) for p in sys.argv[1:]])
+    runs = [json.loads(Path(p).read_text()) for p in sys.argv[1:]]
+    rank_report(runs)
+    match_report(runs)
     r = REAL
     print("RITMO DO MUNDO (jogo / UFC), %d anos somados" % years)
     for k, name in (("vitoria", "espera depois de vencer"), ("derrota", "espera depois de perder"), ("derrota_nocaute", "espera depois de ser nocauteado")):

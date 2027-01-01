@@ -227,3 +227,54 @@ Medido em 3.600 lutas do motor, sem jogador (`tools/comportamento.py`, sementes 
 | Controle por cima: golpes por min | 4,7 | 7,1 | em pé ele some |
 | Clinch e grade: golpes no clinch | 44% | 19% | mora no clinch |
 | Sprawl and brawl: quedas tentadas em 15 min | 0,5 | 1,3 | ninguém muda de nível fora do estilo |
+
+## O que a 4.63.0 fez com isso
+
+### A luta simulada
+
+Os números novos valem só para a luta sem jogador. `FightEngine._cal(simulada, jogada)` guarda os dois valores lado a lado, e a
+luta jogada fica com os da jogabilidade.
+
+- **Cada atleta luta pelo próprio perfil.** `Conduta` (`scripts/systems/conduta.gd`) lê os hábitos de 645 atletas do UFC
+  (`data/world/repertorio_real.json`, chave `k`): volume, onde bate, queda, finalização, controle, clinch, chão, ritmo do primeiro e
+  do último round, se avança ou recua, e de quanto em quanto tempo luta. Atleta gerado ganha os mesmos hábitos pelo tipo, pelo peso e
+  pela cabeça dele. O editor pode trocar qualquer hábito em `vida.conduta`, dentro de `Conduta.LIMITES`.
+- **Uma régua para cada elenco.** Atleta de verdade tem a mão medida nas lutas dele, mais forte que a sorteada. Por isso há o fator
+  de golpe por peso `REAL_HIT` e o de finalização `REAL_SUB`.
+
+@@TABELA_LUTA@@
+
+### A semana da luta
+
+`SemanaLuta` (`scripts/systems/semana_luta.gd`, textos em `data/world/semana_luta.json`) leva cada luta do anúncio à encarada: redes,
+bastidores, treino aberto, coletiva e pesagem. Cada atleta age pela voz e pelo temperamento dele, e o que um diz mexe no outro. O
+resultado soma no máximo 12 ao interesse pela luta e 0,6 na cabeça de cada lado. Briga na encarada é rara: 3 em 155 lutas. No
+empresário e no presidente a pessoa pede o tom (vender ou manter a calma) e o assistente sugere. Modo atleta usa a mesma regra.
+
+### O que cada atleta decide
+
+`Ritmo` (`scripts/systems/ritmo.gd`) responde quatro perguntas, e o resto do jogo consulta:
+
+1. **Quando ele quer lutar de novo** (`volta`). Uma parte para por uma temporada (`pausa`) e diz por quê: corpo, contrato, equipe,
+   peso, grappling ou um nome grande.
+2. **Se aceita o adversário** (`recusa`). Quem tem lugar a perder escolhe mais. A recusa vira notícia e rivalidade.
+3. **Se espera um card em casa** (`chamado`). O calendário do ano já se conhece (`Calendar.noite`).
+4. **O que o tempo parado tira** (`mods`): nada até 36 semanas, tudo depois de 82.
+
+O casamento das lutas (`Matchmaker._fill_top`), o sim ou não no papel de presidente (`Org.acceptance`) e as sugestões do assistente
+(`MatchIdeas`) usam as mesmas respostas. Depois de cada luta ele também pode trocar de categoria (`Development._peso_depois_da_luta`).
+
+@@TABELA_MUNDO@@
+
+### A turnê
+
+`Calendar.noite(w, semana)` diz a cidade de cada noite do UFC, com as praças nos meses em que o UFC costuma ir: Londres em março,
+Abu Dhabi em julho e outubro, Paris em setembro, Rio em outubro. Sete noites em cada dez ficam nos Estados Unidos e 45% em Las Vegas
+(UFC de 2023 a 2026: 71% e 44%). Antes, 42% eram nos Estados Unidos e o Brasil recebia cinco noites por ano.
+
+### Medir de novo
+
+```bash
+godot --headless --path . --script res://tools/ritmo_mundo_probe.gd -- --anos=3 --semente=7 --arq=/tmp/m7.json   # uns 15 minutos
+python3 tools/ritmo_mundo.py /tmp/m7.json          # jogo e UFC lado a lado; aceita vários arquivos
+```

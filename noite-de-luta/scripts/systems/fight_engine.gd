@@ -578,7 +578,7 @@ var _form := [0.0, 0.0]
 var _swing := [0.0, 0.0]
 ## O elenco de verdade traz a mão e as marcas medidas nas lutas dele, mais fortes que as sorteadas. Com a mesma conta ele
 ## ia à decisão em uma luta de cada quatro, e no UFC é quase metade. Golpe por peso e tentativa de finalização da dupla.
-const REAL_HIT := {"M57": 0.89, "M61": 0.87, "M66": 0.84, "M70": 0.85, "M77": 0.81, "M84": 0.85, "M93": 0.83, "M120": 0.81, "F52": 0.94, "F57": 0.91, "F61": 0.88, "F66": 0.88}
+const REAL_HIT := {"M57": 0.903, "M61": 0.882, "M66": 0.856, "M70": 0.867, "M77": 0.834, "M84": 0.863, "M93": 0.847, "M120": 0.827, "F52": 0.967, "F57": 0.953, "F61": 0.939, "F66": 0.929}
 const REAL_SUB := 0.60
 var _hit_sim := 1.0
 var _mass_recovery := 0.0
@@ -588,7 +588,7 @@ var _mass_recovery := 0.0
 ## tools/sim_realism_probe.gd.
 const KO_TUNE := {"M93": 1.03, "F57": 0.93, "F61": 0.96, "F66": 0.93}
 ## O que a luta simulada muda por cima disso, peso a peso.
-const KO_SIM := {"M57": 1.07, "M61": 1.08, "M66": 1.05, "M70": 1.03, "M77": 1.03, "M84": 1.00, "M93": 0.99, "M120": 1.00, "F52": 1.09, "F57": 1.12, "F61": 1.11, "F66": 1.13}
+const KO_SIM := {"M57": 1.055, "M61": 1.065, "M66": 1.03, "M70": 1.01, "M77": 1.00, "M84": 0.985, "M93": 0.97, "M120": 0.98, "F52": 1.06, "F57": 1.07, "F61": 1.04, "F66": 1.07}
 ## Volume de quedas pela massa da dupla: no UFC o peso-mosca tenta 7,5 quedas por luta e o pesado
 ## 3,7 (cada mergulho custa mais caro em quem carrega 110 kg). Sem isso o pesado tentava tanto
 ## quanto o mosca e todo mundo tentava o dobro do MMA de verdade.

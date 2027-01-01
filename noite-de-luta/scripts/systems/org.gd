@@ -279,6 +279,12 @@ static func acceptance(w: GameWorld, ev: FightEvent, f: Fighter, opp: Fighter, t
 		p -= 0.22 if notice == 2 else 0.4
 		if why == "":
 			why = "Aviso curto demais: a equipe de %s não tem tempo de preparar o camp." % f.short_name()
+	# Ele já tem uma data na cabeça (Ritmo). Cinturão faz voltar antes.
+	var early := Ritmo.volta(w, f) - ev.week
+	if early > 4:
+		p -= minf(0.5, (early - 4) * 0.03) * (0.45 if title else 1.0)
+		if why == "":
+			why = Ritmo.frase(w, f)
 	if f.condition < 85.0:
 		p -= 0.2
 		if why == "":

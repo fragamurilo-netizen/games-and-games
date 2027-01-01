@@ -158,6 +158,8 @@ static func rate(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter, allow_t
 	var need := 0.0
 	for f: Fighter in [fa, fb]:
 		need += clampf((_idle(w, f) - 16.0) / 4.0, 0.0, 4.0)
+		# Quem ainda quer descansar costuma dizer não.
+		need -= clampf((Ritmo.volta(w, f) - ev.week - 2.0) * 0.5, 0.0, 9.0) if not title else 0.0
 	s += need
 	# O que atrapalha.
 	if not title:

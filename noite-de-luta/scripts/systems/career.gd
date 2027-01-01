@@ -221,10 +221,13 @@ static func fight_mods(w: GameWorld, b: Bout) -> Array:
 	var mods: Array = []
 	var pm := Press.fight_mods(w, b)
 	var promo := SemanaLuta.mods(w, b)
+	var rust := Ritmo.mods(w, b)
 	for i in 2:
 		var m: Dictionary = ((wi.get("mods", [{}, {}]) as Array)[i] as Dictionary).duplicate()
 		for k: String in promo[i]:
 			m[k] = float(m.get(k, 0.0)) + float(promo[i][k])
+		for k: String in rust[i]:
+			m[k] = float(m.get(k, 0.0)) + float(rust[i][k])
 		for k: String in pm[i]:
 			m[k] = float(m.get(k, 0.0)) + float(pm[i][k])
 		var interview := ScaleDesk.fight_adjustment(b, b.a if i == 0 else b.b)
@@ -690,6 +693,7 @@ static func _check_injuries(w: GameWorld) -> void:
 ## Fecha a semana. As lutas do jogador desta semana já têm de estar feitas (ou são simuladas
 ## aqui, se `auto` = true).
 static func advance_week(w: GameWorld, auto: bool = false) -> void:
+	Ritmo.vira(w)
 	var watched := MarketWatch.snapshot(w)
 	# Também cobre uma partida antiga aberta diretamente na semana da luta.
 	_check_injuries(w)
@@ -867,6 +871,8 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 	t = _lap("cenário", t)
 	# Anúncio, redes, bastidores, treino aberto e coletiva das lutas marcadas: cada atleta do seu jeito.
 	SemanaLuta.week(w)
+	# Quem para por uma temporada avisa, e quem volta vira assunto.
+	Ritmo.week(w)
 	t = _lap("semana da luta", t)
 	# O que os atletas postaram na semana (Social).
 	Social.week(w)

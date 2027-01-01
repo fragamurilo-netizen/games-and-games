@@ -1166,6 +1166,10 @@ func _carreira(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	if activity.count > 0:
 		var duration := I18n.t("%s min") % str(activity.minutes).replace(".", ",")
 		sum.add_child(UIKit.kv(I18n.t("Últimas 26 semanas"), Fmt.plural(activity.count, "luta", "lutas") + " · " + duration))
+	# Quando ele quer lutar de novo, e por que parou se parou (Ritmo).
+	var plan := Ritmo.frase(w, f) if Promotions.on_roster(w, f) and not w.is_user_fighter(f) else ""
+	if plan != "":
+		sum.add_child(UIKit.label(plan, "Small", true))
 	if f.last_fight_week > -900 and w.week - f.last_fight_week >= 35 and not f.retired:
 		sum.add_child(UIKit.colored(I18n.t("%d semanas sem lutar. Pode levar um round para recuperar o ritmo.") % (w.week - f.last_fight_week), UIColors.ORANGE, "Small", true))
 	if not RealWorld.is_real_fighter(f):

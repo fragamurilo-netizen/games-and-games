@@ -52,7 +52,8 @@ func _initialize() -> void:
 			if b.status != "feita":
 				moves.append([w.week - 1, "caiu", b.a, b.b, b.status])
 				continue
-			fights.append([w.week - 1, (row[1] as FightEvent).id, b.a, b.b, int(b.result.get("winner_id", -1)), String(b.result.get("method", "")), int(b.title), b.division, row[2], row[3], b.short_notice, b.rounds])
+			fights.append([w.week - 1, (row[1] as FightEvent).id, b.a, b.b, int(b.result.get("winner_id", -1)), String(b.result.get("method", "")), int(b.title), b.division, row[2], row[3], b.short_notice, b.rounds,
+				(row[1] as FightEvent).nation, w.fighter(b.a).nation, w.fighter(b.b).nation, int((row[1] as FightEvent).ppv)])
 		var now := _inside(w)
 		for id: int in now:
 			if not inside.has(id):

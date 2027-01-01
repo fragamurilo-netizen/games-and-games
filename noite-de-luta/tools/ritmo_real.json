@@ -133,5 +133,140 @@
   "campeoes_novos_por_categoria_ano": 0.74,
   "entram_no_top15_por_categoria_ano": 6.8,
   "posicoes_mudadas_em_um_ano": 2.3
+ },
+ "casamento": {
+  "_": "Lutas do UFC de junho de 2018 a dezembro de 2026 (4.277 com ranking). Posição no ranking oficial seis semanas antes da luta, 0 é o campeão. Parte em porcentagem.",
+  "dois_no_top15": 18.6,
+  "um_no_top15": 10.7,
+  "nenhum": 70.7,
+  "diferenca_de_posicoes": [
+   2,
+   3,
+   4,
+   6
+  ],
+  "contra_gente_de_fora": {
+   "1 a 5": 10,
+   "6 a 10": 26,
+   "11 a 15": 73
+  },
+  "desafiante": {
+   "1": 41,
+   "2": 20,
+   "3": 9,
+   "4": 12,
+   "5": 3,
+   "fora": 9
+  },
+  "desafiante_vem_de_derrota": 15,
+  "espera_do_campeao": [
+   154,
+   203,
+   273
+  ],
+  "espera_do_desafiante": [
+   154,
+   213,
+   322
+  ],
+  "momento": {
+   "VV": 36.2,
+   "VD": 33.5,
+   "DD": 26.7
+  },
+  "estreante_nas_lutas": 21,
+  "dois_estreantes": 13,
+  "adversario_do_estreante": {
+   "1 a 3": 47,
+   "4 a 8": 27,
+   "9 ou mais": 13
+  }
+ },
+ "sai_por_idade": {
+  "_": "Parte que não volta a lutar no UFC depois da luta, por idade naquela noite (2016 a 2025).",
+  "faixas": [
+   18,
+   25,
+   28,
+   31,
+   34,
+   36,
+   38,
+   40,
+   50
+  ],
+  "depois_de_derrota": [
+   11.6,
+   16.6,
+   17.7,
+   21.0,
+   21.6,
+   24.7,
+   30.9,
+   34.2
+  ],
+  "depois_de_vitoria": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   5.9,
+   9.4,
+   null
+  ]
+ },
+ "troca_de_peso": {
+  "_": "Da luta para a seguinte. Metade sobe e metade desce; 29% das trocas são volta à categoria de antes. Vitórias na primeira luta na categoria nova.",
+  "estreia_derrota": 18.9,
+  "estreia_vitoria": 9.2,
+  "sobe": 50,
+  "volta_a_anterior": 29,
+  "vence_ao_subir": 51.3,
+  "vence_ao_descer": 48.3
+ },
+ "parado": {
+  "_": "Vitórias a mais ou a menos do que o esperado pela força dos dois (Elo), contra adversário com parada normal (2012 a 2026).",
+  "dias": [
+   120,
+   200,
+   300,
+   365,
+   500,
+   730
+  ],
+  "pontos": [
+   2.0,
+   null,
+   -4.0,
+   -7.5,
+   -13.9
+  ]
+ },
+ "em_casa": {
+  "_": "Parte dos lutadores do card que é do país da noite, desde 2021.",
+  "BRA": 59,
+  "MEX": 43,
+  "AUS": 39,
+  "CAN": 36,
+  "FRA": 33,
+  "CHN": 16,
+  "USA": 43,
+  "ENG": 33,
+  "UAE": 0
+ },
+ "cidades": {
+  "_": "170 noites de 2023 a 2026, 53 numeradas. Parte por país.",
+  "USA": 70.6,
+  "CAN": 4.1,
+  "AUS": 4.1,
+  "FRA": 2.4,
+  "CHN": 2.4,
+  "BRA": 2.4,
+  "MEX": 1.8,
+  "las_vegas": 44,
+  "ENG": 2.9,
+  "UAE": 4.1,
+  "KSA": 1.8
  }
 }
