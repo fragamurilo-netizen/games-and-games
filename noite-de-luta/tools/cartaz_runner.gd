@@ -44,13 +44,23 @@ func _run() -> void:
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--modo="): mode = a.substr(7)
 	var vp := get_viewport().get_visible_rect().size
-	var cell := Vector2(556, 520) if mode == "hero" else (Vector2(1000, 470) if mode == "wide" else Vector2(190, 250))
+	var cell := Vector2(556, 520) if mode in ["hero", "atleta"] else (Vector2(1000, 470) if mode == "wide" else Vector2(190, 250))
 	var cols := maxi(1, int((vp.x - 10) / (cell.x + 14)))
 	var rows := maxi(1, int((vp.y - 10) / (cell.y + 14)))
 	var skip := 0
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--pular="): skip = int(a.substr(8))
 	list = list.slice(skip)
+	if mode == "atleta":
+		var crew := w.user_fighters()
+		var champs: Array = w.champions.values().map(func(id: Variant) -> Fighter: return w.fighter(int(id))).filter(func(f: Variant) -> bool: return f != null)
+		var some: Array = crew.slice(0, 2) + champs.slice(0, 2) + w.fighters.values().filter(func(f: Fighter) -> bool: return f.team_id != w.user_team_id and not Promotions.on_roster(w, f)).slice(40, 44)
+		for i in some.size() + 1:
+			var p := AthletePoster.of_team(w, w.user_team(), crew) if i == 0 else AthletePoster.of_athlete(w, some[i - 1])
+			p.position = Vector2(10 + (i % cols) * (cell.x + 14), 10 + (i / cols) * (cell.y + 14))
+			p.size = cell
+			layer.add_child(p)
+		list.clear()
 	for i in mini(list.size(), cols * rows):
 		var p := FightPoster.of_bout(w, list[i][0], list[i][1], mode == "mini")
 		p.position = Vector2(10 + (i % cols) * (cell.x + 14), 10 + (i / cols) * (cell.y + 14))

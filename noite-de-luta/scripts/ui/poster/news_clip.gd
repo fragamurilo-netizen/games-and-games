@@ -7,7 +7,15 @@ var _paper: ShaderMaterial
 
 static func of_story(w: GameWorld, story: Dictionary, go: Callable) -> NewsClip:
 	var c := NewsClip.new()
-	c._build(w, story, go)
+	var people: Array[Fighter] = preload("res://scripts/ui/components/combate_photo.gd").subjects(w, story)
+	c._build(w, String(story.get("t", "")), "", people[0] if not people.is_empty() else null, go)
+	return c
+
+
+## Recorte de uma reportagem sobre alguém: a manchete, o começo do texto e a foto.
+static func of_words(w: GameWorld, f: Fighter, headline: String, lead: String, go: Callable) -> NewsClip:
+	var c := NewsClip.new()
+	c._build(w, headline, lead, f, go)
 	return c
 
 
@@ -20,7 +28,7 @@ func _init() -> void:
 	add_theme_stylebox_override(&"panel", bare)
 
 
-func _build(w: GameWorld, story: Dictionary, go: Callable) -> void:
+func _build(w: GameWorld, headline: String, lead: String, who: Fighter, go: Callable) -> void:
 	var sheet := Control.new()
 	sheet.material = _paper
 	sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -29,15 +37,11 @@ func _build(w: GameWorld, story: Dictionary, go: Callable) -> void:
 		_paper.set_shader_parameter(&"extent", sheet.size)
 		sheet.queue_redraw())
 	add_child(sheet)
-	var people: Array[Fighter] = preload("res://scripts/ui/components/combate_photo.gd").subjects(w, story)
 	var h := UIKit.hbox(8)
 	var texts := UIKit.vbox(4)
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	texts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var kind := UIKit.label(Combate.kind_name(String(story.get("k", ""))), "Small")
-	kind.add_theme_color_override(&"font_color", Color("#5A5750"))
-	texts.add_child(kind)
-	var head := UIKit.label(String(story.get("t", "")), "", true)
+	var head := UIKit.label(headline, "", true)
 	head.add_theme_font_override(&"font", Fonts.cut(880.0, 72.0))
 	head.add_theme_font_size_override(&"font_size", 29)
 	head.add_theme_constant_override(&"line_spacing", -3)
@@ -45,14 +49,20 @@ func _build(w: GameWorld, story: Dictionary, go: Callable) -> void:
 	head.max_lines_visible = 4
 	head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	texts.add_child(head)
+	if lead != "":
+		var body := UIKit.label(lead, "Small", true)
+		body.add_theme_color_override(&"font_color", Color("#3F3C37"))
+		body.max_lines_visible = 3
+		body.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
+		texts.add_child(body)
 	var column := UIKit.margin(texts, 22, 16, 0, 18)
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(column)
-	if not people.is_empty():
+	if who != null:
 		var face := Portrait.new()
 		face.cutout = true
 		face.inked = true
-		face.setup(Portraits.spec_of(w, people[0]), 150)
+		face.setup(Portraits.spec_of(w, who), 150)
 		face.custom_minimum_size = Vector2(150, 150)
 		face.size_flags_vertical = Control.SIZE_SHRINK_END
 		var photo := UIKit.margin(face, 0, 10, 14, 7)
@@ -64,7 +74,7 @@ func _build(w: GameWorld, story: Dictionary, go: Callable) -> void:
 	var tap := Button.new()
 	tap.theme_type_variation = "RowOverlay"
 	tap.name = "Tap"
-	tap.accessibility_name = I18n.t(String(story.get("t", "")))
+	tap.accessibility_name = I18n.t(headline)
 	tap.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	tap.pressed.connect(func():
 		Sfx.click()

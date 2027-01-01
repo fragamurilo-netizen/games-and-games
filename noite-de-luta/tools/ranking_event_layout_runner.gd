@@ -40,7 +40,7 @@ func _capture(label: String) -> void:
 func _tap(text: String) -> void:
 	var scope: Node = UIManager.current() if UIManager._modals.is_empty() else UIManager._modals.back()
 	for b: Button in scope.find_children("*", "Button", true, false):
-		if b.is_visible_in_tree() and (b.text.to_lower() == text.to_lower() or b.accessibility_name == text):
+		if b.is_visible_in_tree() and (b.text.to_lower() == text.to_lower() or b.accessibility_name == text or (b is ProgrammeLine and (b as ProgrammeLine).title == text)):
 			_check(b.size.y >= 44, "Toque muito baixo em " + text)
 			b.pressed.emit()
 			await _frames(4)

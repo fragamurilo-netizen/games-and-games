@@ -1,7 +1,7 @@
 extends VBoxContainer
 ## A barra do alto no PC: as áreas pelo nome, como na barra do celular, depois o que o jogador confere a
-## toda hora (data, caixa, mensagens) e, na ponta, a tecla vermelha do tempo. Numa tela de dentro, a linha de
-## baixo traz o voltar e o nome da tela. Os controles são mantidos entre atualizações de caixa, semana e
+## toda hora (data, caixa, mensagens) e, na ponta, a tecla vermelha do tempo. Numa tela de dentro, o voltar toma o
+## canto do alto e a linha de baixo traz o nome da tela (menos quando a página já o traz impresso). Os controles são mantidos entre atualizações de caixa, semana e
 ## pendências para que o foco do teclado não se perca.
 
 const HIGH := 76.0
@@ -20,6 +20,7 @@ var _date: Label
 var _mail: Button
 var _title: Label
 var _sub: Label
+var _named: Control
 
 
 func _init() -> void:
@@ -59,6 +60,7 @@ func sync(screen: BaseScreen, back: bool) -> void:
 	if is_instance_valid(_title):
 		_title.text = I18n.t(screen.screen_title).to_upper()
 		_sub.text = I18n.t(screen.screen_subtitle)
+		_named.visible = not career or not is_instance_valid(screen.big_title)
 
 
 func _build(role: String, career: bool, back: bool) -> void:
@@ -67,13 +69,11 @@ func _build(role: String, career: bool, back: bool) -> void:
 	_words.clear()
 	_small.clear()
 	if career:
-		add_child(_band(_career_row(role), HIGH))
+		add_child(_band(_career_row(role, back), HIGH))
 	if back or not career:
 		var info := UIKit.hbox(14)
-		if back:
-			var go := UIKit.icon_button("back", UIManager.handle_back, I18n.t("Voltar") + "   [Esc]")
-			go.custom_minimum_size = Vector2(54, 54)
-			info.add_child(go)
+		if back and not career:
+			info.add_child(_go_back())
 		_title = Label.new()
 		_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_title.add_theme_font_override(&"font", Fonts.cut(900.0, 66.0))
@@ -85,7 +85,15 @@ func _build(role: String, career: bool, back: bool) -> void:
 		_sub.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		info.add_child(_sub)
-		add_child(_band(info, 62.0 if career else HIGH))
+		_named = _band(info, 58.0 if career else HIGH)
+		add_child(_named)
+
+
+func _go_back() -> Button:
+	var go := UIKit.icon_button("back", UIManager.handle_back, I18n.t("Voltar") + "   [Esc]")
+	go.custom_minimum_size = Vector2(54, 54)
+	go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return go
 
 
 func _dim() -> Label:
@@ -109,17 +117,20 @@ func _band(row: Control, high: float) -> PanelContainer:
 	return p
 
 
-func _career_row(role: String) -> HBoxContainer:
+func _career_row(role: String, back: bool) -> HBoxContainer:
 	var row := UIKit.hbox(0)
-	var logo := TextureRect.new()
-	logo.texture = BrandLogo.EMBLEM
-	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	logo.custom_minimum_size = Vector2(44, 44)
-	logo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(logo)
-	row.add_child(UIKit.gap(10))
+	if back:
+		row.add_child(_go_back())
+	else:
+		var logo := TextureRect.new()
+		logo.texture = BrandLogo.EMBLEM
+		logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		logo.custom_minimum_size = Vector2(44, 44)
+		logo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(logo)
+		row.add_child(UIKit.gap(10))
 	var tabs: Array = BottomNav.TABS_BY_ROLE[role]
 	for i in tabs.size():
 		var area: String = tabs[i][0]

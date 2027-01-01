@@ -1,6 +1,6 @@
 class_name BiographyKit
 extends RefCounted
-## A tela da Biografia: a abertura na faixa preta, os capítulos e as seções (lutas marcantes, momentos
+## A tela da Biografia: a abertura, os capítulos e as seções (lutas marcantes, momentos
 ## especiais, quando parecia que ia ser grande, decepções, voltas por cima, rivais, vida e legado).
 ## O texto vem pronto de `Biography`; aqui só se monta. O texto corrido nasce em português.
 
@@ -41,70 +41,53 @@ static func build(w: GameWorld, f: Fighter, c: Container, open: Dictionary, redr
 	return made
 
 
-## O convite na Ficha: o título, o começo da história e o toque para ler tudo.
-static func teaser(w: GameWorld, f: Fighter, go: Callable) -> Control:
-	var bio := Biography.of(w, f)
-	return UIKit.ink_card(func(v: VBoxContainer) -> void:
-		v.name = "BiographyTeaser"
-		v.add_child(UIKit.kicker("Biografia", UIColors.ACCENT))
-		v.add_child(prose(String(bio.title), "H2"))
-		v.add_child(prose(String(bio.lead)))
-		var b := UIKit.button("Ler a biografia completa", "GhostButton", go)
-		b.name = "OpenBiography"
-		v.add_child(b), UITokens.S2)
-
-
 # --- Partes ----------------------------------------------------------------------------------
 
 static func _cover(w: GameWorld, f: Fighter, bio: Dictionary, order: Array, made: Dictionary, jump: Callable) -> Control:
 	var log := CareerLog.of(w, f)
-	var card := UIKit.ink_card(func(v: VBoxContainer) -> void:
-		v.add_child(UIKit.kicker("Biografia", UIColors.ACCENT))
-		v.add_child(prose(String(bio.title), "Big"))
-		v.add_child(prose(String(bio.lead)))
-		var rows: Array = log.rows
-		if not rows.is_empty():
-			var facts := UIKit.flow(UITokens.S4)
-			var a := int((rows[0] as Dictionary).date.year)
-			var b := int((rows.back() as Dictionary).date.year)
-			for it: Array in [[str(rows.size()), "luta" if rows.size() == 1 else "lutas"], [str(a) if a == b else "%d a %d" % [a, b], "na jaula"],
-					[str(int(log.best_run)), "maior sequência"], [str(int(log.conquests)), "cinturão" if int(log.conquests) == 1 else "cinturões"]]:
-				if String(it[0]) in ["0", "1"] and it[1] != "luta" and it[1] != "cinturão":
-					continue
-				if it[1] == "cinturões" and String(it[0]) == "0":
-					continue
-				var one := UIKit.vbox(0)
-				one.add_child(prose(String(it[0]), "H2", false))
-				one.add_child(UIKit.label(String(it[1]), "Caps"))
-				facts.add_child(one)
-			v.add_child(facts)
-		if order.size() < 3:
-			return
-		var index := UIKit.flow(8)
-		index.name = "BiographyIndex"
-		for it: Array in order.slice(1):
-			var node: Control = made[it[0]]
-			index.add_child(UIKit.button(String(it[1]), "ChipButton", func() -> void: jump.call(node)))
-		v.add_child(index), UITokens.S2)
-	card.name = "BiographyCover"
-	return card
+	var v := UIKit.vbox(UITokens.S3)
+	v.name = "BiographyCover"
+	var head := prose(String(bio.title), "Big")
+	head.add_theme_font_override(&"font", Fonts.cut(880.0, 72.0))
+	head.add_theme_constant_override(&"line_spacing", -10)
+	v.add_child(head)
+	v.add_child(prose(String(bio.lead)))
+	var rows: Array = log.rows
+	if not rows.is_empty():
+		var a := int((rows[0] as Dictionary).date.year)
+		var b := int((rows.back() as Dictionary).date.year)
+		var facts: Array = [["Lutas", str(rows.size())], ["Na jaula", str(a) if a == b else I18n.t("%d a %d") % [a, b]]]
+		if int(log.best_run) > 1:
+			facts.append(["Maior sequência", Fmt.plural(int(log.best_run), "vitória", "vitórias")])
+		if int(log.conquests) > 0:
+			facts.append(["Cinturões", str(int(log.conquests)), ChampBelt.GOLD])
+		v.add_child(DuelSheet.facts(facts))
+	if order.size() < 3:
+		return v
+	# O índice, como o de uma revista: os assuntos um ao lado do outro, sublinhados.
+	var index := UIKit.flow(22)
+	index.name = "BiographyIndex"
+	for it: Array in order.slice(1):
+		var node: Control = made[it[0]]
+		var go := UIKit.button(String(it[1]), "TextButton", func() -> void: jump.call(node))
+		go.custom_minimum_size.y = 46
+		index.add_child(go)
+	v.add_child(index)
+	return v
 
 
 static func _chapters(bio: Dictionary) -> Control:
 	var card := UIKit.card("Card", UITokens.S4)
 	for ch: Dictionary in bio.chapters:
-		var box := UIKit.vbox(UITokens.S2)
-		var top := UIKit.hbox(UITokens.S2)
-		var years := prose(String(ch.years), "Caps", false)
-		years.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		top.add_child(years)
-		if String(ch.rec) != "" and ch.kind != "origem":
-			top.add_child(prose(String(ch.rec), "Caps", false))
-		box.add_child(top)
+		var box := UIKit.vbox(UITokens.S1)
 		box.add_child(prose(String(ch.title), "H2"))
+		var when := String(ch.years)
+		if String(ch.rec) != "" and ch.kind != "origem":
+			when += " · " + String(ch.rec)
+		box.add_child(prose(when, "Small", false))
 		for t: String in ch.text:
 			box.add_child(prose(t))
-		card.add_child(barred(box, String(ch.tone)))
+		card.add_child(box)
 	return UIKit.card_panel(card)
 
 
@@ -112,7 +95,7 @@ static func _fights(w: GameWorld, f: Fighter, bio: Dictionary, open: Dictionary,
 	var lst: Array = bio.fights
 	if lst.is_empty():
 		return null
-	var card := _section("Lutas marcantes", "Toque numa luta para abrir o adversário.")
+	var card := _section("Lutas marcantes", "")
 	var all := bool(open.get("lutas", false))
 	for i in lst.size() if all else mini(FIRST, lst.size()):
 		var it: Dictionary = lst[i]
@@ -172,7 +155,7 @@ static func _legacy(bio: Dictionary, f: Fighter) -> Control:
 		box.add_child(prose(String(it.title), "H3"))
 		if String(it.text) != "":
 			box.add_child(prose(String(it.text)))
-		card.add_child(barred(box, String(it.get("tone", ""))))
+		card.add_child(box)
 	return UIKit.card_panel(card)
 
 
@@ -191,6 +174,7 @@ static func stamp(it: Dictionary) -> String:
 	return Fmt.month_year(int(d.month), int(d.year))
 
 
+## Ouro para cinturão; verde e vermelho só no que foi bom ou ruim de verdade.
 static func tone_color(tone: String) -> Color:
 	match tone:
 		"gold":
@@ -199,20 +183,7 @@ static func tone_color(tone: String) -> Color:
 			return UIColors.GREEN
 		"bad":
 			return UIColors.RED
-	return UIColors.DIM
-
-
-## O filete colorido à esquerda do conteúdo: ouro, vitória, derrota ou neutro.
-static func barred(box: Control, tone: String) -> Control:
-	var h := UIKit.hbox(14)
-	var mark := ColorRect.new()
-	mark.color = tone_color(tone) if tone != "" else UIColors.LINE
-	mark.custom_minimum_size.x = 4
-	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(mark)
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(box)
-	return h
+	return UIColors.TEXT
 
 
 ## Uma luta contada: o resultado, o que ela foi, o adversário, o dia e a frase.
@@ -222,15 +193,9 @@ static func fight_row(w: GameWorld, f: Fighter, r: Dictionary, tag: String, text
 	top.add_child(AthleteKit.result_square(String(r.res), 44))
 	var head := UIKit.vbox(0)
 	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var kick := prose(tag, "Caps", true)
-	kick.uppercase = true
-	kick.add_theme_color_override(&"font_color", UIColors.ACCENT)
-	head.add_child(kick)
-	head.add_child(prose(String(r.name), "H3"))
+	head.add_child(NamePlate.of(String(r.name), 28, 92.0))
+	head.add_child(prose("%s · %s" % [tag, stamp(r)] if tag != "" else stamp(r), "Small", true))
 	top.add_child(head)
-	var when := prose(stamp(r), "Caps", false)
-	when.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	top.add_child(when)
 	v.add_child(top)
 	v.add_child(prose(text))
 	return tap(w, f, r, v)
@@ -239,25 +204,25 @@ static func fight_row(w: GameWorld, f: Fighter, r: Dictionary, tag: String, text
 ## Um acontecimento: a data, o título, o texto, o veredito de uma promessa e o que veio depois.
 static func event_row(w: GameWorld, f: Fighter, it: Dictionary) -> Control:
 	var v := UIKit.vbox(2)
-	var top := UIKit.hbox(UITokens.S2)
-	var when := prose(stamp(it), "Caps", false)
-	when.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	when.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(when)
+	var title := prose(String(it.title), "H3")
+	if String(it.get("tone", "")) == "gold":
+		title.add_theme_color_override(&"font_color", ChampBelt.GOLD)
+	v.add_child(title)
+	var when := UIKit.hbox(8)
+	when.add_child(prose(stamp(it), "Small", false))
 	if String(it.get("verdict", "")) != "":
-		top.add_child(UIKit.state_pill(String(it.verdict), {"good": UIColors.GREEN, "gold": UIColors.GREEN, "bad": UIColors.RED}.get(String(it.get("tone", "")), UIColors.MUTED), 16))
-	v.add_child(top)
-	v.add_child(prose(String(it.title), "H3"))
+		var tone := String(it.get("tone", ""))
+		when.add_child(UIKit.colored(String(it.verdict), tone_color(tone) if tone in ["good", "bad"] else UIColors.TEXT, "Small"))
+	v.add_child(when)
 	if String(it.text) != "":
 		v.add_child(prose(String(it.text)))
 	if String(it.get("after", "")) != "":
 		v.add_child(prose(String(it.after), "Small"))
 	var row: Dictionary = it.get("row", {})
-	var bar := barred(v, String(it.get("tone", "")))
-	return still(bar) if row.is_empty() else tap(w, f, row, bar)
+	return still(v) if row.is_empty() else tap(w, f, row, v)
 
 
-## A linha que não abre nada, com o mesmo recuo e o mesmo filete das que abrem.
+## A linha que não abre nada, com o mesmo recuo das que abrem.
 static func still(inner: Control) -> Control:
 	var p := PanelContainer.new()
 	p.theme_type_variation = "RowPanel"

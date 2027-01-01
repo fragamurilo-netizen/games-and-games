@@ -53,6 +53,11 @@ func _draw() -> void:
 		print_line(self, Rect2(Vector2.ZERO, size), text.to_upper(), px, color, most, align)
 
 
+## Quanto a linha ocupa quando escrita em `room` px.
+static func span(words: String, height: int, room: float, widest := 125.0) -> float:
+	return minf(room, Fonts.poster(words, height, room, widest).get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, height).x)
+
+
 ## Escreve a linha dentro de `box`, centrada na altura pela maiúscula. Devolve a largura ocupada.
 static func print_line(ci: CanvasItem, box: Rect2, words: String, height: int, tint: Color, widest := 125.0, side := HORIZONTAL_ALIGNMENT_LEFT) -> float:
 	if box.size.x < 4.0 or words == "":

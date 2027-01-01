@@ -476,6 +476,19 @@ static func bar(value: float, max_value: float, color: Color, h: int = 10) -> Pr
 	return pb
 
 
+## Uma nota de 0 a 100, impressa: o trilho cinza e a parte cheia na cor do texto.
+static func meter(v: float, h: int = 10) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(40, h)
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func():
+		c.draw_rect(Rect2(Vector2.ZERO, c.size), UIColors.LINE)
+		c.draw_rect(Rect2(0, 0, roundf(c.size.x * clampf(v / 100.0, 0.0, 1.0)), c.size.y), UIColors.TEXT))
+	return c
+
+
 ## Título de grupo dentro de um bloco.
 static func section(text: String) -> Label:
 	return label(text, "H3")
@@ -892,8 +905,7 @@ static func menu_row(_icon_name: String, title: String, subtitle: String, cb: Ca
 	var tv := vbox(0)
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var t := label(title, "H2")
-	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var t := NamePlate.of(I18n.t(title), 25 if AppSettings.only_3d() else 28, 92.0)
 	tv.add_child(t)
 	if subtitle != "":
 		var s := label(subtitle, "Meta")
@@ -906,6 +918,7 @@ static func menu_row(_icon_name: String, title: String, subtitle: String, cb: Ca
 	var row := tap_row(h, cb)
 	row.custom_minimum_size.y = UITokens.H_ROW
 	var tap := row.find_child("Tap", true, false) as Button
+	t.watch(tap)
 	tap.accessibility_name = I18n.t(title)
 	if subtitle != "":
 		tap.accessibility_description = I18n.t(subtitle)
@@ -1275,38 +1288,47 @@ static func tile_grid(tiles: Array, cols: int = 2) -> GridContainer:
 	return g
 
 
-## Grade de opções escolhíveis (foco de treino, setor de captação...): o nome e uma linha de efeito;
-## a escolhida leva a fita. Substitui fileiras de chips
-## quando a escolha merece explicação. `items` = [[chave, título, subtítulo, ícone], ...].
+## Opções que merecem explicação (foco de treino, setor de captação...): uma linha para cada, com o nome e o que
+## ela faz; a escolhida leva a fita. `items` = [[chave, título, subtítulo], ...].
 ## help_on_pick: a explicação só aparece na opção escolhida (listas longas ficam enxutas).
 static func option_grid(items: Array, selected: String, cb: Callable, cols: int = 2, _check: bool = true, help_on_pick: bool = false) -> GridContainer:
 	var grid := GridContainer.new()
 	grid.columns = cols
-	grid.add_theme_constant_override(&"h_separation", UITokens.S3)
-	grid.add_theme_constant_override(&"v_separation", UITokens.S3)
+	grid.add_theme_constant_override(&"h_separation", UITokens.S4)
+	grid.add_theme_constant_override(&"v_separation", 0)
 	for it: Array in items:
 		var key := String(it[0])
 		var on := key == selected
 		var v := vbox(2)
-		var head := hbox(10)
 		var t := label(String(it[1]), "H3")
-		t.clip_text = true
 		t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if on:
 			# A escolhida leva a fita branca sob o nome, como em qualquer seletor do jogo.
+			t.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			t.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 			t.add_theme_stylebox_override(&"normal", TapeBox.make(UIColors.TEXT, 12, 3, 5.0))
 			t.add_theme_color_override(&"font_color", UIColors.BG)
-		head.add_child(t)
-		v.add_child(head)
+		v.add_child(t)
 		if it.size() > 2 and String(it[2]) != "" and (on or not help_on_pick):
-			var s := label(String(it[2]), "Small", true)
-			s.max_lines_visible = 2
-			v.add_child(s)
-		var tile := tap_row(v, func(): cb.call(key), "CardHighlight" if on else "CardFlat")
+			v.add_child(label(String(it[2]), "Small", true))
+		var tile := tap_row(v, func(): cb.call(key), "CardFlat")
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		(tile.find_child("Tap", true, false) as Button).accessibility_name = I18n.t(String(it[1]))
 		grid.add_child(tile)
 	return grid
+
+
+## Um bloco pronto vira folha: sai o fio de cima e o título cresce.
+static func as_sheet(panel: Control) -> Control:
+	var first := panel if panel is PanelContainer or panel.get_child_count() == 0 else panel.get_child(0) as Control
+	if first is PanelContainer:
+		first.add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
+	for l: Label in panel.find_children("*", "Label", true, false):
+		if l.theme_type_variation == &"Section":
+			l.theme_type_variation = &"Title"
+			break
+	panel.custom_minimum_size.x = maxf(panel.custom_minimum_size.x, 560.0)
+	return panel
 
 
 ## Linha de comparação entre dois lados (estatísticas de jogo): valores nas pontas, o nome no

@@ -645,6 +645,12 @@ func refresh_chrome() -> void:
 		_apply_chrome(cur)
 
 
+## A tela rolou: a barra do alto mostra ou esconde o nome (ver `BaseScreen.big_title`).
+func hush_title(screen: BaseScreen) -> void:
+	if current() == screen and main != null and main.desktop == null:
+		main.top_bar.hush(screen.title_on_page())
+
+
 func _redraw_tree(n: Node) -> void:
 	if n is CanvasItem:
 		(n as CanvasItem).queue_redraw()
@@ -742,8 +748,12 @@ func show_modal(content: Control, as_sheet: bool = false, dismissable: bool = tr
 		cap = 1080.0
 	if vw > cap + 2.0 * side:
 		side = int((vw - cap) / 2.0)
-	holder.add_theme_constant_override(&"margin_left", side)
-	holder.add_theme_constant_override(&"margin_right", side)
+	var right := side
+	if as_sheet and side > 0 and vw >= 1000.0 and vw > layer.get_viewport_rect().size.y * 1.15:
+		# Deitado e no computador, a folha abre sobre a coluna da direita: o cartaz da esquerda continua à vista.
+		right = UITokens.GUTTER + int(safe.size.x)
+	holder.add_theme_constant_override(&"margin_left", side * 2 - right)
+	holder.add_theme_constant_override(&"margin_right", right)
 	holder.add_theme_constant_override(&"margin_top", int(safe.position.y) + 60)
 	holder.add_theme_constant_override(&"margin_bottom", 0 if as_sheet else int(safe.size.y) + 60)
 	dim.add_child(holder)
@@ -789,6 +799,13 @@ func show_modal(content: Control, as_sheet: bool = false, dismissable: bool = tr
 	tw.tween_property(dim, "modulate:a", 1.0, 0.09)
 	tw.tween_property(holder, "position:y", 0.0, 0.15).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	return dim
+
+
+## Abre um assunto numa folha. `build` devolve o bloco pronto; nulo não abre nada.
+func open_sheet(build: Callable) -> void:
+	var panel: Control = build.call()
+	if panel != null:
+		show_modal(UIKit.as_sheet(panel), true)
 
 
 ## Cobre a tela inteira com um conteúdo próprio (a pausa da luta, a medição do aparelho). Entra na mesma pilha

@@ -13,6 +13,12 @@ var show_nav: bool = true
 ## O caixa na barra de cima. A luta esconde até o resultado sair.
 var show_money: bool = true
 
+## A peça da página que já traz o nome impresso (o cartaz do atleta, o do evento). Enquanto ela aparece, a barra do
+## alto não repete o nome; quando a rolagem passa por ela, o nome volta para a barra.
+var big_title: Control
+## Trocar de seção leva as abas para o alto (o cartaz sai da frente do assunto). A primeira seção fica onde está.
+var strip_leads := false
+
 ## Entrada animada dos cartões: vale na primeira vez que a tela aparece e sempre que alguém
 ## religar (o Início, depois de avançar a semana). `play_intro` consome.
 var intro_pending := true
@@ -84,7 +90,10 @@ func _init() -> void:
 	_footer_node = f
 	_footer_room = fr
 	_footer_box = fb
-	sc.get_v_scroll_bar().value_changed.connect(func(_v: float): _sync_pinned())
+	sc.get_v_scroll_bar().value_changed.connect(func(_v: float):
+		_sync_pinned()
+		if is_instance_valid(big_title):
+			UIManager.hush_title(self))
 
 
 func _notification(what: int) -> void:
@@ -183,6 +192,7 @@ func reset() -> VBoxContainer:
 	var c := content()
 	UIKit.clear(c)
 	_section_strip = null
+	big_title = null
 	_drop_pinned.call_deferred()
 	if _footer_box != null:
 		UIKit.clear(_footer_box)
@@ -283,15 +293,39 @@ func pick_section(key: String) -> void:
 		await get_tree().process_frame
 		if not is_instance_valid(self) or not is_instance_valid(_section_strip):
 			return
-	_scroll_node.scroll_vertical = int(_strip_top()) if pinned else y
+	if not pinned and strip_leads and _section_index(key) > 0 and _strip_alone():
+		await lead_to_sections(Anim.on())
+	else:
+		_scroll_node.scroll_vertical = int(_strip_top()) if pinned else y
 	_sync_pinned()
+
+
+## Rola até as abas encostarem no alto.
+func lead_to_sections(slide: bool) -> void:
+	if not is_instance_valid(_section_strip) or not _section_strip.is_inside_tree():
+		return
+	if not slide:
+		_scroll_node.scroll_vertical = int(_strip_top())
+		return
+	var tw := _scroll_node.create_tween()
+	tw.tween_property(_scroll_node, "scroll_vertical", int(_strip_top()), 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	await tw.finished
+
+
+## O nome da tela já está à vista na página.
+func title_on_page() -> bool:
+	if not is_instance_valid(big_title) or not big_title.is_inside_tree():
+		return false
+	# Pela rolagem, e não pela posição na tela: o sinal da barra chega antes de o conteúdo andar.
+	var foot := big_title.global_position.y - _margin_node.global_position.y + big_title.size.y
+	return _scroll_node.scroll_vertical <= 0 or foot > _scroll_node.scroll_vertical + 40.0
 
 
 ## O que vem depois de `mark` no conteúdo chega do lado para onde se andou.
 func enter_from(mark: Control, dir: int) -> void:
-	if not Anim.on() or not is_instance_valid(mark) or mark.get_parent() != content():
+	if not Anim.on() or not is_instance_valid(mark) or mark.get_parent() == null:
 		return
-	var moving: Array = content().get_children().slice(mark.get_index() + 1).filter(func(n: Node) -> bool: return n is Control and n.visible).slice(0, 12)
+	var moving: Array = mark.get_parent().get_children().slice(mark.get_index() + 1).filter(func(n: Node) -> bool: return n is Control and n.visible).slice(0, 12)
 	for n: Control in moving:
 		n.modulate.a = 0.0
 	await get_tree().process_frame
@@ -354,7 +388,7 @@ func _build_pinned() -> void:
 	_pinned.z_index = 6
 	var paper := StyleBoxFlat.new()
 	paper.bg_color = UIColors.BG
-	var side := _margin_node.get_theme_constant(&"margin_left")
+	var side := _margin_node.get_theme_constant(&"margin_left") if _strip_alone() else 0
 	paper.content_margin_left = side
 	paper.content_margin_right = side
 	_pinned.add_theme_stylebox_override(&"panel", paper)
@@ -371,6 +405,15 @@ func _pinned_sig() -> String:
 func _place_pinned() -> void:
 	_pinned.position = _scroll_node.global_position - global_position
 	_pinned.size = Vector2(_scroll_node.size.x, 0)
+	if not _strip_alone():
+		# As abas moram numa coluna (o cartaz fica parado ao lado): a cópia ocupa só a coluna delas.
+		_pinned.position.x = _section_strip.global_position.x - global_position.x
+		_pinned.size.x = _section_strip.size.x
+
+
+## As abas ocupam a largura da tela (o caso comum), sem outra coluna ao lado.
+func _strip_alone() -> bool:
+	return _section_strip.get_parent() == content()
 
 
 func _sync_pinned() -> void:

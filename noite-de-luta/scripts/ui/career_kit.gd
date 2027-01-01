@@ -5,14 +5,50 @@ extends RefCounted
 ## rivalidades encerradas, passagens por equipes, ex-atletas e a comissão técnica.
 
 
+## O título da folha e, na ponta, a situação em uma palavra (em cor só quando a cor avisa alguma coisa).
 static func _head(card: VBoxContainer, title: String, tag: String = "", tag_color: Color = UIColors.MUTED, state: int = 0) -> void:
-	var h := UIKit.hbox(8)
-	var t := UIKit.label(title, "Section")
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(t)
+	card.add_child(UIKit.label(title, "Section", true))
 	if tag != "":
-		h.add_child(UIKit.status_pill(tag, state > 0, 17) if state != 0 else UIKit.pill(tag, tag_color, 17))
-	card.add_child(h)
+		card.add_child(UIKit.colored(tag, tag_color if state < 0 or tag_color == UIColors.GOLD else UIColors.TEXT, "H3", true))
+
+
+## A saúde em uma palavra: [texto, cor], ou vazio quando não há o que contar (as mesmas contas do cartão).
+static func health_word(w: GameWorld, f: Fighter) -> Array:
+	if not f.injury.is_empty():
+		return [I18n.t("Fora por %s") % Fmt.plural(int(f.injury.get("weeks", 1)), "semana", "semanas"), UIColors.RED]
+	if int(f.dope.get("left", 0)) > 0 or f.suspension > 0:
+		return ["Suspensa" if f.is_female() else "Suspenso", UIColors.ORANGE]
+	if Health.relapse_text(w, f) != "" or Doping.status_text(w, f) != "":
+		return [I18n.t("Exige cuidado"), UIColors.ORANGE]
+	var kos := Health.recent_kos(w, f)
+	if kos > 0:
+		return [I18n.t("%s em 18 meses") % Fmt.plural(kos, "nocaute", "nocautes"), UIColors.ORANGE if kos >= 2 else Color(0, 0, 0, 0)]
+	if f.sequelae.is_empty() and f.inj_log.is_empty():
+		return []
+	return [I18n.t("Com sequelas") if not f.sequelae.is_empty() else I18n.t("Inteira" if f.is_female() else "Inteiro"), Color(0, 0, 0, 0)]
+
+
+## Com quem ele tem contrato, em poucas palavras.
+static func deal_word(w: GameWorld, f: Fighter) -> String:
+	var org := ""
+	var left := -1
+	if Leagues.signed(f) and f.is_pro():
+		org = Leagues.name_of(Leagues.org_of(f))
+		left = int(f.league.get("n", 0))
+	elif Rival.signed(f) and not w.rival.is_empty():
+		org = Rival.name(w)
+	elif Reality.busy(f):
+		org = Reality.SHOW
+	elif Promotions.ready(w) and Promotions.on_roster(w, f):
+		org = Promotions.top_name()
+		left = int(f.promo.get("n", 0))
+	elif Houses.of(w, f) != "":
+		org = Houses.name_of(Houses.of(w, f))
+		left = Houses.contract_left(f)
+	if org == "":
+		var wait := int(w.sign_block.get(f.id, 0))
+		return I18n.t("Livre no mercado") if w.is_president() or wait <= w.week else I18n.t("Ouve proposta em %s") % GameWorld.week_short(wait)
+	return org if left < 0 else "%s, %s" % [org, Fmt.plural(maxi(0, left), "luta", "lutas")]
 
 
 # --- Saúde -----------------------------------------------------------------------------------
@@ -71,23 +107,13 @@ static func health_card(w: GameWorld, f: Fighter) -> Control:
 
 static func repute_card(w: GameWorld, f: Fighter) -> Control:
 	Repute.ensure(f)
-	var card := UIKit.card("Card", UITokens.S1)
+	var card := UIKit.card("Card", UITokens.S2)
 	_head(card, "Reputação")
-	var row := UIKit.hbox(8)
-	var l1 := UIKit.label("Com o público", "Caps")
-	l1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(l1)
-	row.add_child(UIKit.colored(Repute.image_label(f), Repute.image_color(f), "H3"))
-	card.add_child(row)
-	card.add_child(UIKit.bar(f.image + 100.0, 200.0, Repute.image_color(f), 8))
-	var row2 := UIKit.hbox(8)
-	var l2 := UIKit.label("No meio da luta", "Caps")
-	l2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row2.add_child(l2)
-	var rc := UIColors.GREEN if f.respect >= 60.0 else (UIColors.GOLD if f.respect >= 38.0 else UIColors.ORANGE)
-	row2.add_child(UIKit.colored(Repute.respect_label(f), rc, "H3"))
-	card.add_child(row2)
-	card.add_child(UIKit.bar(f.respect, 100.0, rc, 8))
+	for it: Array in [["Com o público", Repute.image_label(f), (f.image + 100.0) * 0.5], ["No meio da luta", Repute.respect_label(f), f.respect]]:
+		var v := UIKit.vbox(6)
+		v.add_child(UIKit.kv(String(it[0]), String(it[1])))
+		v.add_child(UIKit.meter(float(it[2])))
+		card.add_child(v)
 	var sk := Repute.sponsor_k(f)
 	if absf(sk - 1.0) >= 0.05:
 		card.add_child(UIKit.kv("Patrocínio", "%+d%%" % int(round((sk - 1.0) * 100.0)), UIColors.GREEN if sk > 1.0 else UIColors.RED))

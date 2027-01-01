@@ -79,6 +79,19 @@ static func open(title: String, items: Array, selected: String, cb: Callable) ->
 	UIManager.show_modal(v, true)
 
 
+## Escolha em que cada opção diz o que faz: `items` = [[chave, título, explicação], ...]. `foot` entra embaixo.
+static func explain(title: String, items: Array, selected: String, cb: Callable, foot: Control = null) -> void:
+	var v := UIKit.vbox(UITokens.S2)
+	v.custom_minimum_size.x = 560
+	v.add_child(UIKit.label(title, "Title", true))
+	v.add_child(UIKit.option_grid(items, selected, func(key: String):
+		UIManager.close_modal()
+		cb.call(key), 1))
+	if foot != null:
+		v.add_child(foot)
+	UIManager.show_modal(v, true)
+
+
 static func _columns() -> int:
 	return 3 if UILayout.is_landscape() else 2
 
