@@ -1253,6 +1253,7 @@ const LooseBody := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
 const Apart := preload("res://scripts/ui/fight2d/apart_3d.gd")
 const Rise := preload("res://scripts/ui/fight2d/rise_3d.gd")
 const Mat := preload("res://scripts/ui/fight2d/mat_3d.gd")
+const MatFlow := preload("res://scripts/ui/fight2d/mat_flow_3d.gd")
 ## O mais que o punho fecha para a palma deitar nas costas do outro, em radianos.
 const WRIST_CURL := 0.95
 const Clinch := preload("res://scripts/ui/fight2d/clinch_3d.gd")
@@ -3441,7 +3442,7 @@ const WINNER_RISE_S := 1.9
 ## Onde e para que lado ficou quem foi finalizado: [quadril, rumo dos pés], ou vazio.
 var _rest: Array = [[], []]
 var _free: Array = [{}, {}]
-var _floor := Mat.new()
+var _floor := MatFlow.new()
 var _tie := Clinch.new()
 var _twirl: Array = [Vector2.ZERO, Vector2.ZERO]
 var _tick := 0

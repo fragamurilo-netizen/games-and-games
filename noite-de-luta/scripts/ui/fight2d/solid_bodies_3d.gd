@@ -49,7 +49,12 @@ const GRASP := 0.03
 const SNUG := 0.6
 const HOOK := 0.74
 const PINNED := 0.15
+## Quanto disso vale agora: na gravação o braço está ali de propósito, e quem abre o espaço é o peito.
+var pinned := PINNED
 const HUG := 0.14
+## Quanto o tronco cede no aperto. No movimento gravado as pernas já estão onde deviam, e quem abre lugar para o corpo
+## mais largo é o tronco.
+var yielding := 1.0
 const TURNS := 10
 const SCAN := 4 ## De quantas em quantas voltas todos os pares são olhados; no meio, só os que estão se tocando.
 const PULL := 4.0 ## O desvio que não faz mais falta some nesse ritmo (1/s).
@@ -77,6 +82,8 @@ var _roll := Vector3.ZERO
 ## Pegada fechada: quem estrangula e com qual braço, e quem segura o braço do outro. Ali a carne cede mais,
 ## senão o antebraço sai do pescoço e a mão solta o punho que ela defende.
 var choke := Vector2i(-1, -1)
+## Enquanto os dois se movem por um caminho gravado o desvio acompanha de perto; parados, ele assenta devagar.
+var brisk := 1.0
 var grab := -1
 ## A joelhada: quem bate, com qual perna, e quanto ela já entrou (0 a 1). A perna afunda no alvo em vez de abrir espaço.
 var knee := Vector2i(-1, -1)
@@ -88,6 +95,10 @@ var _asked: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Arra
 var _given: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 var _held := Vector2.ZERO ## Quanto a pegada de cada atleta no braço do outro já fechou.
 var _stuck := {} ## Há quanto tempo cada par não consegue se soltar.
+## Os dois corpos como foram gravados, antes de ganharem o tamanho destes atletas. Ali quase nada se atravessa: é por eles
+## que se sabe de que lado do outro cada parte passa. Vazio quando a pose vem de ficha.
+var guide: Array[PackedVector3Array] = []
+const SURE := 0.3 ## A partir de que fração da folga necessária a gravação diz o lado sem dúvida.
 
 
 ## Ajusta os raios ao corpo medido na malha (`apart_3d.gd`). Só o que engorda ou afina de um atleta para outro.
@@ -133,6 +144,11 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 	var a := _full(shown[0], units[0], gaze[0], spine[0])
 	var b := _full(shown[1], units[1], gaze[1], spine[1])
 	var raw: Array[PackedVector3Array] = [a.duplicate(), b.duplicate()]
+	var sides := raw
+	var sure := 0.9
+	if guide.size() == 2:
+		sides = [_full(guide[0], units[0], gaze[0], spine[0]), _full(guide[1], units[1], gaze[1], spine[1])]
+		sure = SURE
 	var size: Array[PackedFloat32Array] = [_lengths(a), _lengths(b)]
 	var keep := exp(-dt * PULL)
 	for i in 2:
@@ -142,7 +158,8 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 	# A conta parte do desvio de antes um pouco menor: o que não faz mais falta vai sumindo.
 	a = _turned(raw[0], 0, units[0], keep)
 	b = _turned(raw[1], 1, units[1], keep)
-	_unstick(dt)
+	if guide.is_empty():
+		_unstick(dt)
 	# Nas costas com os ganchos o peito fica colado (`HUG`) e a carne dos dois achata: o que sobra de barriga não abre
 	# espaço ali, só empurrava os ganchos para dentro das coxas de quem está preso.
 	var ga: Array[Vector2] = girth[0] if grab < 0 else GIRTH
@@ -152,9 +169,9 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 	for at in pairs:
 		var ca := CAPS[at / PARTS]
 		var cb := CAPS[at % PARTS]
-		var near := Geometry3D.get_closest_points_between_segments(raw[0][ca.x], raw[0][ca.y], raw[1][cb.x], raw[1][cb.y])
+		var near := Geometry3D.get_closest_points_between_segments(sides[0][ca.x], sides[0][ca.y], sides[1][cb.x], sides[1][cb.y])
 		first[at] = near[0] - near[1]
-	var rolling := _orbit(raw, units, dt)
+	var rolling := _orbit(sides, units, dt)
 	var busy := pairs
 	for turn in TURNS:
 		var clear_now := true
@@ -185,7 +202,7 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 				elif apart > 0.05 * need and away.dot(plain) < 0.85 * gap * apart:
 					dir = plain / apart
 					gap = away.dot(dir)
-			elif apart > 0.9 * need and away.dot(plain) < 0.0:
+			elif apart > sure * need and away.dot(plain) < 0.0:
 				# O membro ficou do lado errado do outro corpo: volta para onde a ficha o quer.
 				dir = plain / apart
 				gap = away.dot(dir)
@@ -206,17 +223,17 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 			if turn == TURNS - 1 and need - gap > 0.28 * need:
 				_stuck[at] = float(_stuck.get(at, 0.0)) + dt
 			clear_now = false
-			var wa0 := _weight(ca.x, held[0])
-			var wa1 := _weight(ca.y, held[0])
-			var wb0 := _weight(cb.x, held[1])
-			var wb1 := _weight(cb.y, held[1])
+			var wa0 := _weight(ca.x, held[0]) * (yielding if GIVE[ca.x] == 0.0 else 1.0)
+			var wa1 := _weight(ca.y, held[0]) * (yielding if GIVE[ca.y] == 0.0 else 1.0)
+			var wb0 := _weight(cb.x, held[1]) * (yielding if GIVE[cb.x] == 0.0 else 1.0)
+			var wb1 := _weight(cb.y, held[1]) * (yielding if GIVE[cb.y] == 0.0 else 1.0)
 			# O braço preso entre os dois troncos cede; ele não abre espaço empurrando o peito.
 			if m >= 10 and m <= 15 and GIVE[cb.x] == 0.0:
-				wb0 *= PINNED
-				wb1 *= PINNED
+				wb0 *= pinned
+				wb1 *= pinned
 			elif n >= 10 and n <= 15 and GIVE[ca.x] == 0.0:
-				wa0 *= PINNED
-				wa1 *= PINNED
+				wa0 *= pinned
+				wa1 *= pinned
 			var all := wa0 * (1.0 - s) * (1.0 - s) + wa1 * s * s + wb0 * (1.0 - t) * (1.0 - t) + wb1 * t * t
 			if all < 0.01:
 				continue
@@ -232,8 +249,8 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 		a = _whole(a, raw[0], units[0], size[0])
 		b = _whole(b, raw[1], units[1], size[1])
 	# Ceder uma parte de cada vez: o encaixe assenta em vez de tremer.
-	var soft := 1.0 - exp(-dt * 42.0)
-	var firm := 1.0 - exp(-dt * 52.0)
+	var soft := 1.0 - exp(-dt * 42.0 * brisk)
+	var firm := 1.0 - exp(-dt * 52.0 * brisk)
 	var ends: Array[PackedVector3Array] = [a, b]
 	if grab >= 0:
 		# Peito colado nas costas: o braço que ficou no meio não descola um tronco do outro.
@@ -254,7 +271,7 @@ func part(shown: Array, units: PackedFloat32Array, gaze: Array[Vector3], spine: 
 			var goal := to[bone.x].direction_to(to[bone.y])
 			var angle := now.angle_to(goal)
 			if angle < PI - 0.02 and not plain.is_zero_approx() and not goal.is_zero_approx():
-				now = now.slerp(goal, minf(firm, SWING * dt / maxf(angle, 0.0001))).normalized()
+				now = now.slerp(goal, minf(firm, SWING * brisk * dt / maxf(angle, 0.0001))).normalized()
 			if _seen[i].size() > BONES.size() and not (quick.x == i and n >= 6 and n % 2 == quick.y):
 				var before := _seen[i][n].angle_to(now)
 				var most := (LEG_V if n < 6 else ARM_V) * dt
@@ -480,6 +497,15 @@ static func _move(p: PackedVector3Array, n: int, by: Vector3) -> void:
 
 
 static func _full(p: PackedVector3Array, u: float, look: Vector3, spine: Array) -> PackedVector3Array:
+	var out := barrel(p, u, spine)
+	_ends(out, u)
+	out[SKULL] = p[HEAD] + (look * 0.12 - p[NECK].direction_to(p[HEAD]) * 0.08) * u
+	out[NAPE] = p[HEAD] - look * 0.17 * u
+	return out
+
+
+## Só os pontos do tronco.
+static func barrel(p: PackedVector3Array, u: float, spine: Array) -> PackedVector3Array:
 	var out := p.duplicate()
 	out.resize(COUNT)
 	var up := (p[NECK] - p[HIP]).normalized()
@@ -494,10 +520,7 @@ static func _full(p: PackedVector3Array, u: float, look: Vector3, spine: Array) 
 		out[LOW + s] = p[HIP] + hips * side
 		out[HIGH + s] = top + chest * side
 		out[WAIST + s] = waist + chest * side
-	_ends(out, u)
 	out[CORE] = waist
-	out[SKULL] = p[HEAD] + (look * 0.12 - p[NECK].direction_to(p[HEAD]) * 0.08) * u
-	out[NAPE] = p[HEAD] - look * 0.17 * u
 	return out
 
 
