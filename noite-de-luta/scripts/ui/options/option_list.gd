@@ -19,6 +19,13 @@ func add(row: OptionRow) -> OptionRow:
 	return row
 
 
+## Uma linha fora da ordem de criação: `at` conta os filhos da página.
+func insert(row: OptionRow, at: int) -> OptionRow:
+	add(row)
+	move_child(row, at)
+	return row
+
+
 ## O assunto das linhas seguintes.
 func head(words: String) -> void:
 	if get_child_count() > 0:

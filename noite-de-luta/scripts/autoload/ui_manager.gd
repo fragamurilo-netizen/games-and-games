@@ -94,7 +94,7 @@ const TABS_BY_ROLE := {
 }
 ## Telas de noite: ficam no escuro (paleta e tema escuros) enquanto os menus são claros. A noite do
 ## presidente ("night") saiu daqui na 3.44 (pedido do dono): segue a Aparência, branca no modo claro.
-const DARK_SCREENS := ["laboratorio", "tecnicas", "talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "fight_night", "quick_fight", "free_fight", "fighter_pick", "cup", "campaign", "arcade", "card_builder", "boxing", "boxing_fight"]
+const DARK_SCREENS := ["laboratorio", "tecnicas", "talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "fight_night", "quick_fight", "free_fight", "fighter_pick", "cup", "campaign", "arcade", "card_builder", "boxing", "boxing_fight", "settings"]
 const DARK_THEME := "res://assets/theme/dark_theme.tres"
 const WARMUP := "res://scripts/ui/screen_warmup.gd"
 ## 0: o aquecimento ainda não começou; 1: compilando em segundo plano; 2: pronto.
@@ -324,7 +324,7 @@ func _instance(name: String, params: Dictionary) -> BaseScreen:
 	if not _script_cache.has(path):
 		# Já compilada pelo aquecimento (ou compila agora; se o aquecimento estiver nela, espera ele).
 		_script_cache[path] = load(path)
-	var dark := real in DARK_SCREENS or AppSettings.dark_ui() or (dedicated and real != "settings")
+	var dark := real in DARK_SCREENS or AppSettings.dark_ui() or dedicated
 	_set_palette(dark)
 	var node: BaseScreen = _script_cache[path].new()
 	node.screen_name = name
@@ -627,7 +627,7 @@ func restyle() -> void:
 		goto(a if a in tabs() else "hub")
 	else:
 		goto("menu")
-	push("settings", {"tab": "tela"})
+	push("settings", {"tab": "jogo"})
 
 
 func _apply_chrome(screen: BaseScreen) -> void:

@@ -25,7 +25,7 @@ func _init() -> void:
 	clip_contents = true
 
 
-func paste(tex: Texture2D, at := Vector2(-1, -1), animate := true) -> void:
+func paste(tex: Texture2D, at := Vector2(-1, -1), animate := true, zoom := 1.0) -> void:
 	if tex == null:
 		return
 	if not _plates.is_empty() and _plates[-1].get_meta(&"tex") == tex:
@@ -35,7 +35,7 @@ func paste(tex: Texture2D, at := Vector2(-1, -1), animate := true) -> void:
 	plate.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	plate.set_meta(&"tex", tex)
 	plate.set_meta(&"focus", focus if at.x < 0.0 else at)
-	plate.set_meta(&"zoom", 1.0)
+	plate.set_meta(&"zoom", zoom)
 	var mat := ShaderMaterial.new()
 	mat.shader = INK
 	plate.material = mat
@@ -56,7 +56,16 @@ func paste(tex: Texture2D, at := Vector2(-1, -1), animate := true) -> void:
 		var slow := plate.create_tween()
 		slow.tween_method(func(v: float):
 			plate.set_meta(&"zoom", v)
-			plate.queue_redraw(), 1.0, 1.055, 16.0)
+			plate.queue_redraw(), zoom, zoom * 1.055, 16.0)
+
+
+## Reenquadra a foto que já está na tela.
+func frame(at: Vector2, zoom: float) -> void:
+	if _plates.is_empty():
+		return
+	_plates[-1].set_meta(&"focus", at)
+	_plates[-1].set_meta(&"zoom", zoom)
+	_plates[-1].queue_redraw()
 
 
 func _drop_old() -> void:

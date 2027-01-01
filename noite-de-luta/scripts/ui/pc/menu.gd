@@ -63,7 +63,7 @@ func _pick(i: int) -> void:
 	_selected = i
 	for k in _entries.size():
 		(_entries[k] as PosterButton).chosen = k == i
-	_show_art(String(_entries[i].get_meta(&"art")))
+	_show_art(MenuShots.OWN if i == 0 and MenuShots.own() else String(_entries[i].get_meta(&"art")))
 	if _note != null and is_instance_valid(_note):
 		_note.text = String(_entries[i].get_meta(&"note"))
 		_note.resized.emit()

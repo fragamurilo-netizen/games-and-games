@@ -59,14 +59,14 @@ static func _report(fa: Fighter, fb: Fighter, rounds: Array, live: bool, seconds
 
 ## O mapa sem a folha em volta, para a pausa da luta.
 static func panel(w: GameWorld, bout: Bout, rounds: Array, live: bool) -> Control:
-	return _panel(w.fighter(bout.a), w.fighter(bout.b), rounds, live, 300)
+	return _panel(w.fighter(bout.a), w.fighter(bout.b), rounds, live, 300, true)
 
 
 static func boxing_panel(fa: Fighter, fb: Fighter, rounds: Array, live: bool, seconds: int) -> Control:
-	return _panel(fa, fb, rounds, live, seconds)
+	return _panel(fa, fb, rounds, live, seconds, true)
 
 
-static func _panel(fa: Fighter, fb: Fighter, rounds: Array, live: bool, seconds: int) -> VBoxContainer:
+static func _panel(fa: Fighter, fb: Fighter, rounds: Array, live: bool, seconds: int, bare := false) -> VBoxContainer:
 	var box := UIKit.vbox(UITokens.S2)
 	var panel := DamageMap.new()
 	panel._round_seconds = seconds
@@ -93,7 +93,9 @@ static func _panel(fa: Fighter, fb: Fighter, rounds: Array, live: bool, seconds:
 		if live and r == rounds.size() - 1:
 			text += " •"
 		items.append([str(r), text])
-	if items.size() <= 5:
+	if items.size() == 1:
+		pass
+	elif items.size() <= 5:
 		box.add_child(UIKit.segment(items, str(items.size() - 1), set_round))
 	else:
 		# Doze rounds continuam legíveis nos aparelhos estreitos.
@@ -109,7 +111,7 @@ static func _panel(fa: Fighter, fb: Fighter, rounds: Array, live: bool, seconds:
 			button.button_pressed = item == items.back()
 			selector.add_child(button)
 		box.add_child(selector)
-	box.add_child(UIKit.ink_card(func(card: VBoxContainer):
+	var fill := func(card: VBoxContainer):
 		var names := UIKit.hbox(16)
 		var marks := UIKit.hbox(16)
 		for i in 2:
@@ -135,7 +137,14 @@ static func _panel(fa: Fighter, fb: Fighter, rounds: Array, live: bool, seconds:
 			card.add_child(UIKit.kicker(I18n.t("Sangramento  /  pico a cada 30 s"), UIColors.ON_INK_MUTED))
 		panel._history.custom_minimum_size.y = 104
 		panel._history.draw.connect(panel._draw_history)
-		card.add_child(panel._history), UITokens.S1))
+		card.add_child(panel._history)
+	if bare:
+		# Na pausa o fundo já é preto: o mapa vai direto na página.
+		var flat := UIKit.vbox(UITokens.S1)
+		fill.call(flat)
+		box.add_child(flat)
+	else:
+		box.add_child(UIKit.ink_card(fill, UITokens.S1))
 	set_round.call(str(items.size() - 1))
 	return box
 

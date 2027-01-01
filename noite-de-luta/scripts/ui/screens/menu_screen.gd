@@ -257,6 +257,9 @@ func _fine(it: Dictionary) -> Button:
 
 ## No toque não há linha escolhida: a foto muda a cada visita. Com teclado, controle ou ponteiro, é a da linha.
 func _first_art(it: Dictionary) -> void:
+	if MenuShots.own():
+		_show_art(MenuShots.OWN)
+		return
 	if _desktop:
 		_show_art(String(it.art))
 		return
@@ -267,7 +270,7 @@ func _first_art(it: Dictionary) -> void:
 
 func _show_art(key: String) -> void:
 	if _photo != null and key != "":
-		_photo.paste(MenuShots.photo(key), MenuShots.focus(key))
+		_photo.paste(MenuShots.photo(key), MenuShots.focus(key), true, MenuShots.zoom(key))
 
 
 func _track(b: Button) -> void:

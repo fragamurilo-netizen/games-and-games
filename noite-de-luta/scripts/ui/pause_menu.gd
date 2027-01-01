@@ -129,7 +129,12 @@ func step_back() -> bool:
 
 
 func _input(event: InputEvent) -> void:
-	if _done or UIManager.top_modal() != get_parent() or not event is InputEventJoypadButton or not event.pressed:
+	if _done or UIManager.top_modal() != get_parent():
+		return
+	if event is InputEventKey and event.pressed and event.keycode in [KEY_UP, KEY_DOWN] and _nudge_text(1 if event.keycode == KEY_DOWN else -1):
+		get_viewport().set_input_as_handled()
+		return
+	if not event is InputEventJoypadButton or not event.pressed:
 		return
 	match event.button_index:
 		JOY_BUTTON_START:
@@ -147,6 +152,19 @@ func _input(event: InputEvent) -> void:
 		_:
 			return
 	get_viewport().set_input_as_handled()
+
+
+## Página de leitura (golpes, números): cima e baixo rolam o texto, no teclado e no controle.
+func _nudge_text(dir: int) -> bool:
+	var back := get_viewport().gui_get_focus_owner()
+	if back == null or back.name != &"Voltar" or not _path.back().has("page"):
+		return false
+	for sc: Node in _board.find_children("*", "ScrollContainer", true, false):
+		if (sc as ScrollContainer).vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED and sc.get_child(0).size.y > (sc as Control).size.y + 2.0:
+			var was := (sc as ScrollContainer).scroll_vertical
+			(sc as ScrollContainer).scroll_vertical += dir * 90
+			return (sc as ScrollContainer).scroll_vertical != was
+	return false
 
 
 # --- Quadro ------------------------------------------------------------------------------------
@@ -273,9 +291,11 @@ func _press(line: Dictionary, i: int) -> void:
 # --- Páginas -----------------------------------------------------------------------------------
 
 func _title(words: String) -> Control:
-	var row := UIKit.hbox(6)
-	row.add_child(UIKit.icon_button("back", step_back, I18n.t("Voltar")))
-	row.get_child(0).name = "Voltar"
+	var row := UIKit.hbox(14)
+	var back := UIKit.icon_button("back", step_back, I18n.t("Voltar"))
+	back.name = "Voltar"
+	back.add_theme_stylebox_override(&"focus", TapeBox.make(UIColors.L_RED, 0, 0, 5.0))
+	row.add_child(back)
 	var t := PosterLabel.make(words, 44 if size.y > 620.0 else 38, UIColors.D_TEXT, 92.0)
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(t)

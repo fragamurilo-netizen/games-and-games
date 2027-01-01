@@ -11,6 +11,24 @@ func _freeze(f: FightScreen) -> void:
 	if f._stage:
 		f._stage.set_process(false)
 
+## A linha "Vista" da pausa: Opções, aba Luta.
+func _view_row() -> OptionRow:
+	var menu := UIManager.top_modal().get_child(0) as PauseMenu
+	if menu == null:
+		return null
+	if menu._path.size() == 1:
+		for b: PosterButton in menu._buttons:
+			if b.title == I18n.t("Opções"):
+				b.pressed.emit()
+				break
+		await _frames(2)
+		menu._turn_to("luta")
+		await _frames(2)
+	for row: Node in menu.find_children("*","OptionRow",true,false):
+		if not row.is_queued_for_deletion() and (row as OptionRow).title == I18n.t("Vista"):
+			return row
+	return null
+
 func _step(f: FightScreen, dt: float) -> void:
 	# Deixa correr os momentos decisivos: a paridade compara a mesma luta em três vistas.
 	if is_instance_valid(f._moment_card):
@@ -93,12 +111,22 @@ func _pass(fixture: String, org: bool, mode: String) -> void:
 					_check(f._stage.is_processing() and f._view3d.is_processing() and f._side_col.visible, "Retoma a transmissão")
 					_freeze(f)
 				var before := [f._e.get_instance_id(),f._e.t,f._e.round_no,f._bi,f._cue_i,f._clock,f._clock_lbl.text,f._e.beats.size(),w.rng.state]
-				# No celular a vista mora nos ajustes; no computador, na barra de cima.
+				# No celular a vista mora nas opções da pausa; no computador, na barra de cima.
 				var sheet := _action("3D") == null
 				if sheet:
-					f._options_menu()
+					f._pause_menu()
 					await _frames(3)
 				for name_tag: String in ["TEXTO","2D","3D"]:
+					if sheet:
+						var row := await _view_row()
+						if not _check(row!=null,"Seletor real visível: "+name_tag):
+							return
+						for step in row.values.size():
+							if row.value_name().to_upper() != name_tag:
+								row.nudge(1)
+						_check(row.value_name().to_upper() == name_tag,"Vista escolhida na pausa: "+name_tag)
+						_freeze(f)
+						continue
 					var btn := _action(name_tag)
 					if not _check(btn!=null,"Seletor real visível: "+name_tag):
 						return

@@ -672,7 +672,7 @@ func _pause_menu(jump := "") -> void:
 		_pause_recap()
 	_gfx_rev = GraphicsOptions.rev
 	PauseMenu.open({"stage": _fight_picture, "head": "%s  %s" % [I18n.t("%dº round") % _e.round_no, _clock_lbl.text],
-		"lines": _pause_lines(), "jump": jump, "hide": [_pad, _theater, _cue_host], "closed": _unpause})
+		"lines": _pause_lines(), "jump": jump, "hide": [_pad, _theater, _cue_host, _caption], "closed": _unpause})
 
 
 func _fight_picture() -> Control:
@@ -743,12 +743,11 @@ func _speed_line() -> String:
 
 ## Quem dá para controlar. Na carreira, só o atleta da casa; na exibição e para quem só assiste, os dois.
 func _side_lines() -> Array:
-	var both := _exhibition != null or _side < 0
 	var out: Array = []
 	# O primeiro é quem já está na mão (ou o da casa): confirmar com Enter ou A segue com ele.
 	var preferred := _play_side if _play_side >= 0 else _side
 	for i: int in ([1, 0] if preferred == 1 else [0, 1]):
-		if (i == 1 and params.has("campaign_result")) or not (both or i == _side):
+		if i == 1 and params.has("campaign_result"):
 			continue
 		out.append({"title": _e.f[i].short_name(), "tint": FightHud.corner_color(i), "go": _set_control.bind(i)})
 	if _pad != null:
