@@ -1,5 +1,6 @@
 extends RefCounted
 const Money := preload("res://scripts/systems/athlete_money.gd")
+const People := preload("res://scripts/systems/athlete_people.gd")
 ## A ficha e as lutas continuam sendo as do mundo. A equipe pessoal reserva a
 ## parte da bolsa usada em camps, sem aluguel, contratações ou mensalidades.
 const RESERVE := 0.15
@@ -43,6 +44,7 @@ static func begin(w: GameWorld, f: Fighter) -> bool:
 	f.contract = {"cut": RESERVE}
 	f.known = 1.0
 	Money.begin(w, f)
+	People.ensure(w, f)
 	Tutorial.start(w, false)
 	Camp.ensure(w, f)
 	if f.bout_id < 0 and not Leagues.signed(f):
@@ -129,3 +131,4 @@ static func finish_week(w: GameWorld) -> void:
 		diary.pop_front()
 	preload("res://scripts/systems/athlete_program.gd").weekly(w,f,key)
 	Money.week(w, f)
+	People.week(w, f)

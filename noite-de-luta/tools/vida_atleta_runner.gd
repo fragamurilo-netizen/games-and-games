@@ -1,0 +1,248 @@
+extends Node
+## O modo Atleta vivido por dentro, numa carreira de verdade: entra na academia, conversa, treina e fecha a semana.
+## godot --script res://tools/design_shots.gd -- --runner=vida_atleta_runner --out=DIR [--pc] [--real] [--cena=academia] [--tier=0..2]
+## Somente em perfil de teste. Com uma carreira já salva no perfil, continua dela (mais rápido).
+const Mode := preload("res://scripts/systems/athlete_career.gd")
+const Day := preload("res://scripts/systems/gym_day.gd")
+const People := preload("res://scripts/systems/athlete_people.gd")
+const Creation := preload("res://scripts/ui/screens/new_career_screen.gd")
+const M := 4.08
+var out_dir := "user://vida"
+var failures := 0
+var photos := 0
+
+
+func arg(name: String, fallback: String) -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--" + name + "="):
+			return a.substr(name.length() + 3)
+	return fallback
+
+
+func check(ok: bool, label: String) -> bool:
+	print("ok    " if ok else "FALHA ", label)
+	if not ok:
+		failures += 1
+	return ok
+
+
+func frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+
+## Foto do jogo como ele está. Sem tela (headless) só deixa passar os quadros.
+func shot(label: String) -> void:
+	await frames(3)
+	var only := arg("so", "")
+	if DisplayServer.get_name() == "headless" or only != "" and not Array(only.split(",")).any(func(k: String) -> bool: return label.begins_with(k)):
+		return
+	RenderingServer.render_loop_enabled = true
+	await frames(2)
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(out_dir.path_join(label + ".png"))
+	RenderingServer.render_loop_enabled = false
+	photos += 1
+
+
+## Deixa o lugar andar sem desenhar: o relógio do jogo corre, a placa de vídeo descansa.
+func run(seconds: float, until := Callable()) -> void:
+	var screen := UIManager.current()
+	var t := 0.0
+	while t < seconds and is_instance_valid(screen):
+		t += 0.034
+		screen._process(0.034)
+		if screen._view != null:
+			screen._view._process(0.034)
+		if screen._talk.visible:
+			screen._talk._process(0.034)
+		if until.is_valid() and bool(until.call()):
+			break
+	await get_tree().process_frame
+
+
+func _ready() -> void:
+	# Só desenha na hora da foto: sem placa de vídeo, quase todo o tempo ia em quadros que ninguém vê.
+	RenderingServer.render_loop_enabled = false
+	AppSettings.fight_quality = int(arg("quality", "2"))
+	AppSettings.reduce_motion = true
+	AppSettings.world_real = "--real" in OS.get_cmdline_user_args()
+	var main: Node = load("res://scenes/main.tscn").instantiate()
+	get_tree().root.add_child(main)
+	await frames(6)
+	await UIManager.screens_ready()
+	if GameManager.slot_used(2):
+		GameManager.use_slot(2)
+		GameManager.load_save()
+	else:
+		var w := Creation._make_world({"role": "atleta", "real": AppSettings.world_real, "seed": 409})
+		var f: Fighter = null
+		for c: Fighter in w.fighters.values():
+			if c.division == "M70" and Mode.eligible(c) and Matchmaker.bookable(w, c) and not Leagues.signed(c) and w.age_of(c) <= 25 and c.fights() >= 3 and c.team_id >= 0:
+				if f == null or c.level() > f.level():
+					f = c
+		check(f != null and Mode.begin(w, f), "Carreira de atleta")
+		GameManager.use_slot(2)
+		GameManager.start_career(w)
+		GameManager.flush()
+	UIManager.restart_career()
+	await frames(4)
+	var w := GameManager.world
+	print("atleta ", Mode.selected(w).display_name(), " semana ", w.week, " academia ", Day.gym_name(w), " tier ", Day.tier(w))
+	match arg("cena", "academia"):
+		"academia":
+			await _gym()
+		"fala":
+			await _faces()
+		"nada":
+			pass
+	print("fotos ", photos, " falhas ", failures)
+	get_tree().quit(1 if failures > 0 else 0)
+
+
+func _pick(key: String) -> void:
+	var talk: Control = UIManager.current()._talk
+	var opts: Array = talk._scene.get("options", [])
+	for i in opts.size():
+		if String(opts[i].k) == key:
+			talk._choose(i)
+			return
+	check(false, "opção %s na conversa" % key)
+
+
+func _say_all() -> void:
+	var talk: Control = UIManager.current()._talk
+	for i in 8:
+		if talk._asking or not talk.visible:
+			break
+		talk._born = 0
+		talk.advance()
+	await frames(2)
+
+
+func _gym() -> void:
+	var w := GameManager.world
+	var f := Mode.selected(w)
+	var tier := arg("tier", "")
+	if tier != "":
+		Day.home(w).reputation = [20.0, 50.0, 80.0][int(tier)]
+	await shot("00-inicio")
+	var start := Time.get_ticks_msec()
+	UIManager.push("place")
+	var s := UIManager.current()
+	check(s.screen_name == "place" and s._view != null, "Academia aberta em %d ms" % (Time.get_ticks_msec() - start))
+	await run(0.5)
+	await shot("01-chegada")
+	await run(3.0)
+	check(s._view.people.size() >= 2, "Gente na academia: %d" % s._view.people.size())
+	await shot("02-salao")
+	# Anda até o técnico e conversa.
+	var coach: RefCounted = s._view.person("tecnico")
+	check(coach != null, "Técnico no lugar")
+	s._view.go_to(coach.at / M, {"who": coach, "name": coach.label})
+	await run(14.0, func() -> bool: return s._mode == "conversa")
+	check(s._mode == "conversa" and s._talk.visible, "Conversa com o técnico")
+	await run(1.4)
+	await shot("03-tecnico")
+	print("fala: ", s._talk._text)
+	await _say_all()
+	await shot("04-opcoes")
+	for o: Dictionary in s._talk._scene.options:
+		print("   - ", o.t)
+	_pick("dica")
+	await run(0.6)
+	print("dica: ", s._talk._text, "  ", Day.state(w).tip)
+	await _say_all()
+	_pick("")
+	await frames(2)
+	check(s._mode == "anda", "Fim da conversa")
+	# Treino no saco, jogado até o fim.
+	var bag: Dictionary = s._spot("saco")
+	s._view.go_to(bag.at, bag)
+	await run(14.0, func() -> bool: return s._mode == "treino")
+	check(s._mode == "treino", "Treino no saco")
+	if s._mode == "treino":
+		await _play(s, "05-saco")
+	check(s._mode == "nota", "Nota do treino")
+	await run(1.2)
+	await shot("06-nota")
+	if s._result != null:
+		s._result.closed.emit()
+	await run(0.6)
+	await shot("07-depois")
+	# Um colega, se houver.
+	for b: RefCounted in s._view.people:
+		if b.role == "colega":
+			s._view.go_to(b.at / M, {"who": b, "name": b.label})
+			await run(14.0, func() -> bool: return s._mode == "conversa")
+			if check(s._mode == "conversa", "Conversa com colega"):
+				await run(1.2)
+				print("colega: ", b.label, " fala ", s._talk._text)
+				await shot("08-colega")
+				await _say_all()
+				for o: Dictionary in s._talk._scene.options:
+					print("   - ", o.t)
+				_pick("")
+			break
+	# Porta: fecha a semana e volta ao mesmo salão.
+	var before := w.week
+	s._ask_leave()
+	await frames(2)
+	await _say_all()
+	await shot("09-porta")
+	_pick("semana")
+	# A virada roda em outra thread: espera pelo relógio, não por quadros.
+	var clock := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - clock < 40000:
+		await get_tree().create_timer(0.1).timeout
+		if w.week > before and not GameManager.turning and UIManager.current() != s:
+			break
+	check(w.week == before + 1, "Semana fechada pela porta")
+	check(UIManager.current().screen_name == "place", "Semana nova na academia")
+	await run(3.0)
+	await shot("10-semana-nova")
+
+
+## Cara a cara com o técnico e com cada colega: confere o enquadramento.
+func _faces() -> void:
+	UIManager.push("place")
+	var s := UIManager.current()
+	await run(3.0)
+	for b: RefCounted in s._view.people.duplicate():
+		s._view.go_to(b.at / M, {"who": b, "name": b.label})
+		await run(14.0, func() -> bool: return s._mode == "conversa")
+		await run(1.0)
+		var hero: RefCounted = s._view.hero
+		var cam: Camera3D = s._view.cam
+		var eye := Vector2(cam.global_position.x, cam.global_position.z)
+		print(b.role, " distancia ", snappedf(hero.at.distance_to(b.at) / M, 0.01), " camera-atleta ", snappedf(eye.distance_to(hero.at) / M, 0.01), " camera-outro ", snappedf(eye.distance_to(b.at) / M, 0.01), " rumo atleta ", snappedf(hero.yaw, 0.01), " rumo outro ", snappedf(b.yaw, 0.01), " linha ", snappedf((b.at - hero.at).angle(), 0.01), " cabeca ", s._view.on_screen(hero.head), " ", s._view.on_screen(b.head), " tela ", s._view.size)
+		await shot("fala-" + b.role + str(b.fid))
+		await _say_all()
+		await run(0.3)
+		await shot("opcoes-" + b.role + str(b.fid))
+		_pick("")
+		await run(0.5)
+
+
+## Joga o treino aberto do jeito mais simples que pontua, para percorrer a tela inteira.
+func _play(s: Control, label: String) -> void:
+	var d: Control = s._drill
+	var press := 0.0
+	var clock := 0.0
+	var taken := 0
+	while s._mode == "treino" and clock < 70.0:
+		clock += 0.034
+		press -= 0.034
+		if d.on and not d.over and d.has_method("bot"):
+			d.bot(clock)
+		elif d.on and not d.over and "combo" in d and press <= 0.0 and d.rest <= 0.0 and d.step_i < d.combo.size():
+			d._down(String(d.combo[d.step_i]))
+			press = 0.34
+		s._process(0.034)
+		s._view._process(0.034)
+		if taken < 2 and clock > 3.0 + taken * 7.0:
+			taken += 1
+			await shot("%s-%d" % [label, taken])
+		if not is_instance_valid(d):
+			break
+	await frames(2)

@@ -6,6 +6,7 @@ const SCREENS := {
 	"athlete_office": "res://scripts/ui/screens/athlete_office_screen.gd",
 	"athlete_select": "res://scripts/ui/screens/athlete_select_screen.gd",
 	"athlete": "res://scripts/ui/screens/athlete_screen.gd",
+	"place": "res://scripts/ui/screens/place_screen.gd",
 	"menu": "res://scripts/ui/screens/menu_screen.gd",
 	"fight_night": "res://scripts/ui/screens/fight_night_screen.gd",
 	"quick_fight": "res://scripts/ui/screens/select_screen.gd",
@@ -94,7 +95,7 @@ const TABS_BY_ROLE := {
 }
 ## Telas de noite: ficam no escuro (paleta e tema escuros) enquanto os menus são claros. A noite do
 ## presidente ("night") saiu daqui na 3.44 (pedido do dono): segue a Aparência, branca no modo claro.
-const DARK_SCREENS := ["laboratorio", "tecnicas", "talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "fight_night", "quick_fight", "free_fight", "fighter_pick", "cup", "campaign", "arcade", "card_builder", "boxing", "boxing_fight"]
+const DARK_SCREENS := ["place", "laboratorio", "tecnicas", "talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "fight_night", "quick_fight", "free_fight", "fighter_pick", "cup", "campaign", "arcade", "card_builder", "boxing", "boxing_fight"]
 const DARK_THEME := "res://assets/theme/dark_theme.tres"
 const WARMUP := "res://scripts/ui/screen_warmup.gd"
 ## 0: o aquecimento ainda não começou; 1: compilando em segundo plano; 2: pronto.
@@ -206,7 +207,7 @@ func _resolve(name: String, params: Dictionary) -> Array:
 # ---------------------------------------------------------------------------
 
 ## Telas que montam a luta 3D: corpos, arena e shaders levam alguns segundos na primeira vez.
-const HEAVY_SCREENS := ["campaign", "fight", "boxing_fight", "replay"]
+const HEAVY_SCREENS := ["campaign", "place", "fight", "boxing_fight", "replay"]
 ## Uma tela está abrindo atrás do aviso: outro toque não abre a segunda.
 var _opening := false
 var _heavy_seen := false
@@ -231,7 +232,7 @@ func _must_wait(name: String, params: Dictionary) -> bool:
 func _heavy(real: String, params: Dictionary) -> bool:
 	if real not in HEAVY_SCREENS or AppSettings.no_rigs:
 		return false
-	if real == "campaign":
+	if real in ["campaign", "place"]:
 		return true
 	# Luta já simulada (só o resultado) ou vista em 2D abre na hora.
 	if bool(params.get("fresh", false)):
@@ -243,7 +244,9 @@ func _open_later(name: String, params: Dictionary, open: Callable) -> void:
 	_opening = true
 	var heavy := _heavy(String(_resolve(name, params)[0]), params)
 	var veil: Control = null
-	if heavy:
+	if name == "place":
+		veil = _veil(I18n.t("Abrindo a porta…"), "")
+	elif heavy:
 		veil = _veil(I18n.t("Preparando o ringue…" if name == "boxing_fight" else "Preparando o octógono…"),
 			"" if _heavy_seen else I18n.t("A primeira luta depois de abrir o jogo demora um pouco mais."))
 		_heavy_seen = true

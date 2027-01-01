@@ -1,0 +1,482 @@
+extends RefCounted
+## Poses de quem treina e vive fora da luta, no mesmo formato da caminhada (`Gait.solve`). O que existe gravado sai da
+## captura; levantar peso, sentar e cair no sprawl são montados por cima do esqueleto, com os pés no lugar.
+## `n` é o lado direito (+Z) e `f` o esquerdo; quem é canhoto recebe o espelho.
+const Capture := preload("res://scripts/ui/fight2d/capture_layer.gd")
+const Gait := preload("res://scripts/ui/fight2d/gait_3d.gd")
+const ANKLES := [Capture.HIP, Capture.R_ANKLE, Capture.L_ANKLE]
+## Base da guarda: onde pisam o pé da frente (esquerdo) e o de trás, em pernas.
+const LEAD := Vector3(0.33, 0.0, -0.13)
+const REAR := Vector3(-0.33, 0.0, 0.15)
+## Golpe do treino: trecho gravado, mão que bate (0 direita, 1 esquerda), altura e lado do alvo no saco, peso do impacto.
+const STRIKES := {
+	"jab": {"clip": "jab", "hand": 1, "y": 0.0, "z": -0.10, "power": 0.55, "lead_in": 13.0},
+	"direto": {"clip": "direto", "hand": 0, "y": -0.05, "z": 0.12, "power": 0.9, "lead_in": 15.0},
+	"gancho": {"clip": "gancho", "hand": 1, "y": 0.0, "z": -0.62, "power": 0.95, "lead_in": 15.0},
+	"gancho_tras": {"clip": "gancho_tras", "hand": 0, "y": 0.0, "z": 0.62, "power": 1.0, "lead_in": 15.0},
+	"upper": {"clip": "uppercut_tras", "hand": 0, "y": -0.72, "z": 0.10, "power": 0.9, "lead_in": 14.0},
+	"corpo": {"clip": "gancho_corpo", "hand": 1, "y": -1.55, "z": -0.55, "power": 0.95, "lead_in": 15.0},
+	"chute": {"clip": "circular", "hand": -1, "y": -1.5, "z": 0.3, "power": 1.5, "lead_in": 20.0},
+	"frontal": {"clip": "frontal", "hand": -1, "y": -1.6, "z": 0.0, "power": 1.3, "lead_in": 19.0},
+}
+const GUARDS := ["boxe_a", "boxe_c", "solto_b", "boxe_b"]
+
+
+static func seconds_to_hit(name: String) -> float:
+	return float((STRIKES[name] as Dictionary).lead_in) / 60.0
+
+
+static func pose(w: RefCounted) -> Dictionary:
+	var r: Rig2D = w.rig
+	var u: float = w.u
+	var d: Dictionary = w.act_data
+	var t: float = w.act_t
+	match String(w.act):
+		"guarda":
+			return _flip(_guard(r, u, w.clock), r)
+		"golpe":
+			return _flip(_strike(w, r, u, String(d.k), t, d), r)
+		"esquiva":
+			return _flip(_slip(r, u, w.clock, t, float(d.get("side", 1.0))), r)
+		"sombra":
+			return Cena3D.pose(r, u, String(d.get("clip", "sombra_a")), w.clock)
+		"aquece":
+			return Cena3D.pose(r, u, String(d.get("clip", "aquece_ombros")), w.clock)
+		"corre":
+			return _run(r, u, w.clock, float(d.get("rate", 1.5)))
+		"corda":
+			return _rope(r, u, w.clock)
+		"manopla":
+			return _pads(r, u, w.clock, d)
+		"agacha":
+			return _squat(r, u, float(d.get("k", 0.0)), float(d.get("effort", 0.0)))
+		"rosca":
+			return _curl(r, u, w.clock, float(d.get("k", 0.5 - 0.5 * cos(w.clock * 2.4))))
+		"supino":
+			return _bench(r, u, float(d.get("k", 0.0)), d)
+		"senta":
+			return _sit(r, u, w.clock, d)
+		"sprawl":
+			return _sprawl(r, u, float(d.get("k", 0.0)), w.clock)
+		"cruza":
+			return _folded(r, u, w.clock, w.wait)
+		"cintura":
+			return _akimbo(r, u, w.clock, w.wait)
+		"fala":
+			return _speech(r, u, w.clock, w.wait, float(w.talk))
+		"celular":
+			return _phone(r, u, w.clock, w.wait)
+	return Cena3D.stand(r, u, w.clock, w.wait)
+
+
+# --- Andar ------------------------------------------------------------------------------------
+
+## Passada gravada de cada jeito de andar. `apressado` é o passo largo de quem atravessa o salão.
+const GAITS := {"passeio": "confiante", "apressado": "largo", "equipe": "comum_firme", "concentrado": "confiante", "calmo": "calmo_firme"}
+
+
+static func pace(r: Rig2D, u: float, entry: String) -> float:
+	var c := Capture.clip(String(GAITS.get(entry, "comum_firme")))
+	return Gait.legs(r, u) * float(c.stride) * 60.0 / float(c.n)
+
+
+## Corpo inteiro depois de `moved` unidades andadas. O avanço da bacia é o da gravação: o pé de apoio não escorrega
+## em nenhuma velocidade. `still` leva a pose para a espera quando ele para.
+static func walk(r: Rig2D, u: float, entry: String, moved: float, still: float, clock: float, wait: int) -> Dictionary:
+	var name := String(GAITS.get(entry, "comum_firme"))
+	var c := Capture.clip(name)
+	var leg := Gait.legs(r, u)
+	var stride := float(c.stride) * leg
+	var cycle := fposmod(moved / stride + float(r.manner.get("phase", 0.0)) * 0.61, 1.0)
+	var t := cycle * float(c.n)
+	var f := Capture.read(c, t, true, 20)
+	var lead := Capture.advance(c, t) * leg - stride * cycle
+	var sole := 0.12 * u
+	var root := Vector3(lead, 0, 0)
+	var out := Cena3D._body(f, r)
+	var calm := float(Gait.SWAY.get(name, 0.22))
+	out.pelvis = Capture.frame(f[Capture.HIP_F].lerp(Vector3.RIGHT, calm), f[Capture.HIP_U].lerp(Vector3.UP, calm))
+	out.look = f[Capture.HEAD_F].lerp(Vector3.RIGHT, 0.45).normalized()
+	out.crown = f[Capture.HEAD_U].lerp(Vector3.UP, 0.5).normalized()
+	out.hip = root + Vector3(0, sole + (f[Capture.HIP].y - 0.165) * leg, f[Capture.HIP].z * leg * 0.8)
+	var centre := root - Vector3(f[Capture.HIP].x * leg, 0, 0)
+	for near: bool in [true, false]:
+		var ank := f[Capture.R_ANKLE if near else Capture.L_ANKLE]
+		var spot := centre + Vector3(ank.x * leg, sole + maxf(0.0, ank.y - 0.052) * leg, ank.z * leg + (0.10 if near else -0.10) * u)
+		var tip := spot + f[Capture.R_FOOT if near else Capture.L_FOOT].normalized() * 0.55 * u
+		tip.y = maxf(tip.y, 0.02 * u)
+		out["nl" if near else "fl"] = [f[Capture.R_THIGH if near else Capture.L_THIGH].normalized(), spot, tip]
+	if still > 0.0:
+		return Cena3D.step(out, Cena3D.stand(r, u, clock, wait), still, u)
+	return out
+
+
+# --- Ferramentas -----------------------------------------------------------------------------
+
+static func _mix(a: PackedVector3Array, b: PackedVector3Array, w: float) -> PackedVector3Array:
+	if w <= 0.0005:
+		return a
+	var out := PackedVector3Array()
+	out.resize(a.size())
+	for i in a.size():
+		out[i] = a[i].lerp(b[i], w) if i in ANKLES else Capture._toward(a[i], b[i], w)
+	return out
+
+
+## Da gravação para a pose, com a bacia e os pés no palco. `shift` anda com o corpo todo (em pernas).
+static func _from_fields(f: PackedVector3Array, r: Rig2D, u: float, shift := Vector3.ZERO, heel := 0.11) -> Dictionary:
+	var leg := Gait.legs(r, u)
+	var sole := 0.12 * u
+	var out := Cena3D._body(f, r)
+	out.hip = Vector3((f[Capture.HIP].x + shift.x) * leg, sole + (f[Capture.HIP].y - 0.185) * leg, (f[Capture.HIP].z + shift.z) * leg)
+	for near: bool in [true, false]:
+		var ank := f[Capture.R_ANKLE if near else Capture.L_ANKLE]
+		var spot := Vector3((ank.x + shift.x) * leg, sole + maxf(0.0, ank.y - heel) * leg, (ank.z + shift.z) * leg)
+		var tip := spot + f[Capture.R_FOOT if near else Capture.L_FOOT].normalized() * 0.55 * u
+		tip.y = maxf(tip.y, 0.02 * u)
+		out["nl" if near else "fl"] = [f[Capture.R_THIGH if near else Capture.L_THIGH].normalized(), spot, tip]
+	return out
+
+
+## Canhoto: a mesma cena no espelho.
+static func _flip(p: Dictionary, r: Rig2D) -> Dictionary:
+	if r.lead() == "f":
+		return p
+	return mirror(p)
+
+
+static func mirror(p: Dictionary) -> Dictionary:
+	var v := func(a: Vector3) -> Vector3: return Vector3(a.x, a.y, -a.z)
+	var out := p.duplicate()
+	for key: String in ["hip", "spine", "look", "crown"]:
+		out[key] = v.call(p[key])
+	for key: String in ["chest", "pelvis"]:
+		var b: Basis = p[key]
+		out[key] = Capture.frame(v.call(b.x), v.call(b.y))
+	for pair: Array in [["nl", "fl"], ["fl", "nl"], ["na", "fa"], ["fa", "na"]]:
+		var bones: Array = []
+		for one: Vector3 in p[pair[1]]:
+			bones.append(v.call(one))
+		out[pair[0]] = bones
+	if p.has("aims"):
+		var aims: Array = [null, null]
+		for s in 2:
+			var mark: Variant = p.aims[1 - s]
+			if mark != null:
+				var copy: Array = (mark as Array).duplicate()
+				copy[0] = v.call(copy[0])
+				if copy.size() > 2:
+					copy[2] = v.call(copy[2])
+				aims[s] = copy
+		out.aims = aims
+	if p.has("open"):
+		out.open = [p.open[1], p.open[0]]
+	if p.has("dorsal"):
+		var grip: Array = [null, null]
+		for s in 2:
+			if p.dorsal[1 - s] != null:
+				grip[s] = v.call(p.dorsal[1 - s])
+		out.dorsal = grip
+	return out
+
+
+## Uma pose parada montada na mão: bacia, inclinação e pés. Os braços entram por `aims`.
+static func _base(r: Rig2D, u: float, hip: Vector3, lean: float, feet: Array, turn := 0.0) -> Dictionary:
+	var tilt := Basis(Vector3.UP, turn) * Basis(Vector3.BACK, -lean)
+	var legs := {}
+	for s in 2:
+		var spot: Vector3 = feet[s]
+		var flank := 1.0 if s == 0 else -1.0
+		var out := 0.20 * flank
+		var aim := (spot - hip).normalized()
+		legs["n" if s == 0 else "f"] = [(aim + Vector3(0.55, 0.0, 0.12 * flank)).normalized(), spot, spot + Vector3(0.53, -0.10, out) * u]
+	return {"hip": hip, "spine": tilt.y, "chest": tilt, "pelvis": Basis(Vector3.UP, turn * 0.6) * Basis(Vector3.BACK, -lean * 0.55),
+		"look": Vector3.RIGHT, "crown": Vector3.UP.lerp(tilt.y, 0.5), "nl": legs.n, "fl": legs.f,
+		"na": [Vector3(0.15, -1.0, 0.12).normalized(), Vector3(0.45, -0.9, 0.0).normalized()],
+		"fa": [Vector3(0.15, -1.0, -0.12).normalized(), Vector3(0.45, -0.9, 0.0).normalized()], "open": [0.2, 0.2]}
+
+
+static func _stand_feet(r: Rig2D, u: float, wide := 0.20, ahead := 0.0) -> Array:
+	var leg := Gait.legs(r, u)
+	return [Vector3(ahead * leg, 0.12 * u, wide * leg), Vector3(-ahead * leg, 0.12 * u, -wide * leg)]
+
+
+# --- Em pé, socos e chutes -------------------------------------------------------------------
+
+static func _guard_fields(r: Rig2D, clock: float) -> PackedVector3Array:
+	var own := float(r.manner.get("phase", 0.0))
+	var name: String = GUARDS[absi(int(own * 10.0)) % GUARDS.size()]
+	var c := Capture.clip(name)
+	var f := Capture._level(c, Capture.read(c, clock * 60.0 + own * 37.0, true, 20))
+	# O pé fica onde pisou: a gravação dá só o vaivém do calcanhar e o balanço do corpo por cima.
+	var mid := (f[Capture.R_ANKLE] + f[Capture.L_ANKLE]) * 0.5
+	f[Capture.HIP] = Vector3((f[Capture.HIP].x - mid.x) * 0.45, lerpf(f[Capture.HIP].y, 1.09, 0.4), (f[Capture.HIP].z - mid.z) * 0.45)
+	f[Capture.R_ANKLE] = REAR + Vector3(0, lerpf(0.15, f[Capture.R_ANKLE].y, 0.45), 0)
+	f[Capture.L_ANKLE] = LEAD + Vector3(0, lerpf(0.11, f[Capture.L_ANKLE].y, 0.25), 0)
+	f[Capture.R_FOOT] = Vector3(0.66, -0.52, 0.50).normalized()
+	f[Capture.L_FOOT] = Vector3(0.93, -0.24, 0.10).normalized()
+	return f
+
+
+static func _guard(r: Rig2D, u: float, clock: float) -> Dictionary:
+	var out := _from_fields(_guard_fields(r, clock), r, u)
+	out.open = [0.02, 0.02]
+	return out
+
+
+static func _strike(w: RefCounted, r: Rig2D, u: float, k: String, t: float, d: Dictionary) -> Dictionary:
+	var s: Dictionary = STRIKES[k]
+	var c := Capture.clip(String(s.clip), int(d.get("pick", 0)))
+	var base := _guard_fields(r, w.clock)
+	var hit := float(c.hit)
+	var lead_in := float(s.lead_in)
+	var step := t * 60.0
+	var frame := hit - lead_in + step
+	var past := (step - lead_in) / 60.0
+	var kick := int(s.hand) < 0
+	# A luva para no saco: a gravação é de golpe no ar, então depois do contato ela volta mais devagar.
+	if past > 0.0 and not kick:
+		frame = hit + past * 60.0 * 0.72
+	var out_at := 0.42 if kick else 0.20
+	var weight := smoothstep(0.0, lead_in * 0.55 / 60.0, t) * (1.0 - smoothstep(out_at * 0.35, out_at + 0.16, past))
+	var f := Capture.read(c, frame, false, 20)
+	var mixed: PackedVector3Array
+	if kick:
+		# O pé de apoio é a âncora: o corpo passa por cima dele.
+		var drift := LEAD - Vector3(f[Capture.L_ANKLE].x, 0, f[Capture.L_ANKLE].z)
+		for n: int in [Capture.HIP, Capture.R_ANKLE, Capture.L_ANKLE]:
+			f[n] += drift
+		mixed = _mix(base, f, weight)
+	else:
+		var feet := [base[Capture.R_ANKLE], base[Capture.L_ANKLE], base[Capture.R_FOOT], base[Capture.L_FOOT]]
+		var mid := (f[Capture.R_ANKLE] + f[Capture.L_ANKLE]) * 0.5
+		f[Capture.HIP] = Vector3((f[Capture.HIP].x - mid.x) * 0.9 + 0.05, lerpf(f[Capture.HIP].y, 1.08, 0.5), (f[Capture.HIP].z - mid.z) * 0.8)
+		mixed = _mix(base, f, weight)
+		mixed[Capture.R_ANKLE] = feet[0]
+		mixed[Capture.L_ANKLE] = feet[1]
+		mixed[Capture.R_FOOT] = feet[2]
+		mixed[Capture.L_FOOT] = feet[3]
+		if int(s.hand) == 0:
+			# O pé de trás gira na ponta com a mão de trás.
+			mixed[Capture.R_ANKLE].y += 0.085 * weight
+			mixed[Capture.R_FOOT] = Capture._toward(mixed[Capture.R_FOOT], Vector3(0.72, -0.68, 0.05), weight)
+	var out := _from_fields(mixed, r, u)
+	out.open = [0.0, 0.0]
+	out.strain = weight * 0.55
+	if d.has("target") and not kick:
+		# O alvo vem no mundo; o canhoto resolve no espelho.
+		var local: Vector3 = (w.root as Node3D).global_transform.affine_inverse() * (d.target as Vector3)
+		if r.lead() != "f":
+			local.z = -local.z
+		var press := smoothstep(-0.10, 0.0, past) * (1.0 - smoothstep(0.03, 0.16, past))
+		var aims: Array = [null, null]
+		aims[int(s.hand)] = [local, press]
+		out.aims = aims
+	return out
+
+
+## Sai da linha do golpe: dobra os joelhos, a cabeça passa por fora e volta com a guarda alta.
+static func _slip(r: Rig2D, u: float, clock: float, t: float, side: float) -> Dictionary:
+	var p := _guard(r, u, clock)
+	var w := smoothstep(0.0, 0.13, t) * (1.0 - smoothstep(0.26, 0.52, t))
+	var lean := Basis(Vector3.RIGHT, 0.52 * side * w) * Basis(Vector3.BACK, -0.24 * w)
+	p.hip = (p.hip as Vector3) + Vector3(-0.05, -0.34, -0.20 * side) * u * w
+	p.spine = (lean * (p.spine as Vector3)).normalized()
+	p.chest = lean * (p.chest as Basis)
+	p.look = (p.look as Vector3).lerp(Vector3.RIGHT, w).normalized()
+	p.crown = (p.crown as Vector3).lerp((lean * Vector3.UP).lerp(Vector3.UP, 0.4), w).normalized()
+	for key: String in ["na", "fa"]:
+		var bones: Array = p[key]
+		p[key] = [(lean * (bones[0] as Vector3)).normalized(), (lean * (bones[1] as Vector3)).normalized()]
+	return p
+
+
+static func _run(r: Rig2D, u: float, clock: float, rate: float) -> Dictionary:
+	return Cena3D.pose(r, u, "aquece_corre", clock * rate)
+
+
+## Pulando corda: pulinho curto, mãos na cintura girando.
+static func _rope(r: Rig2D, u: float, clock: float) -> Dictionary:
+	var beat := fposmod(clock * 2.15, 1.0)
+	var hop := maxf(0.0, sin(beat * PI * 2.0 - 0.6)) * 0.30 * u
+	var leg := Gait.legs(r, u)
+	var give := (1.0 - clampf(hop / (0.30 * u), 0.0, 1.0)) * 0.035 * leg
+	var hip := Vector3(0.05 * u, 0.12 * u + leg * 0.965 - give + hop, 0)
+	var feet := _stand_feet(r, u, 0.085)
+	for s in 2:
+		feet[s].y += hop + 0.10 * u
+	var p := _base(r, u, hip, 0.05, feet)
+	for key: String in ["nl", "fl"]:
+		var step: Array = p[key]
+		step[2] = (step[1] as Vector3) + Vector3(0.45, -0.28, 0.04) * u
+		step[2].y = maxf(step[2].y, 0.02 * u + hop)
+	var spin := clock * 2.15 * TAU
+	p.aims = [[hip + Vector3(0.42 + 0.10 * cos(spin), 0.72 + 0.10 * sin(spin), 1.62) * u, 1.0], [hip + Vector3(0.42 + 0.10 * cos(spin), 0.72 + 0.10 * sin(spin), -1.62) * u, 1.0]]
+	p.open = [0.05, 0.05]
+	return p
+
+
+## Segurando as manoplas: joelhos soltos, palmas para quem bate. `aims_at` [direita, esquerda] no mundo desloca cada uma.
+static func _pads(r: Rig2D, u: float, clock: float, d: Dictionary) -> Dictionary:
+	var leg := Gait.legs(r, u)
+	var sway := sin(clock * 2.1) * 0.05
+	var feet := _stand_feet(r, u, 0.17, -0.20)
+	var give := float(d.get("give", 0.0))
+	var hip := Vector3((-0.05 - 0.20 * give) * u, 0.12 * u + leg * 0.935, sway * u)
+	var p := _base(r, u, hip, 0.03 - 0.16 * give, feet)
+	var neck := hip + (p.spine as Vector3) * r.torso_length * u
+	var rest := [Vector3(1.55, -0.10, 0.62), Vector3(1.55, -0.10, -0.62)]
+	var marks: Array = d.get("marks", [null, null])
+	var aims: Array = [null, null]
+	for s in 2:
+		var spot: Vector3 = neck + (marks[s] if marks[s] != null else rest[s]) * u
+		spot.x -= 0.35 * give * u
+		aims[s] = [spot, 1.0]
+	p.aims = aims
+	p.open = [0.8, 0.8]
+	p.dorsal = [Vector3.LEFT, Vector3.LEFT]
+	return p
+
+
+# --- Força ------------------------------------------------------------------------------------
+
+## Agachamento com a barra nas costas. `k` 0 em pé, 1 lá embaixo.
+static func _squat(r: Rig2D, u: float, k: float, effort: float) -> Dictionary:
+	var leg := Gait.legs(r, u)
+	var feet := _stand_feet(r, u, 0.21)
+	var hip := Vector3(lerpf(0.0, -0.95, k) * u, 0.12 * u + leg * lerpf(0.985, 0.53, k), 0)
+	var p := _base(r, u, hip, lerpf(0.06, 0.58, k), feet)
+	for s in 2:
+		var flank := 1.0 if s == 0 else -1.0
+		var key := "nl" if s == 0 else "fl"
+		p[key] = [Vector3(lerpf(0.10, 1.0, k), lerpf(-1.0, -0.22, k), 0.30 * flank * k).normalized(), feet[s], (feet[s] as Vector3) + Vector3(0.50, -0.10, 0.24 * flank) * u]
+	var neck := hip + (p.spine as Vector3) * r.torso_length * u
+	var bar := neck + (p.chest as Basis) * Vector3(-0.42, 0.02, 0.0) * u
+	p.bar = bar
+	p.aims = [[bar + Vector3(0.10, 0.02, 1.95) * u, 1.0, Vector3(-0.5, -0.9, 0.35)], [bar + Vector3(0.10, 0.02, -1.95) * u, 1.0, Vector3(-0.5, -0.9, -0.35)]]
+	p.open = [0.02, 0.02]
+	p.look = Vector3(1.0, 0.10, 0.0).normalized()
+	p.crown = Vector3.UP
+	p.strain = effort
+	return p
+
+
+static func _curl(r: Rig2D, u: float, clock: float, k: float) -> Dictionary:
+	var leg := Gait.legs(r, u)
+	var hip := Vector3(0, 0.12 * u + leg * 0.97, 0)
+	var p := _base(r, u, hip, -0.03 + 0.03 * k, _stand_feet(r, u, 0.13))
+	for s in 2:
+		var flank := 1.0 if s == 0 else -1.0
+		var own := k if s == 0 else 1.0 - k
+		p["na" if s == 0 else "fa"] = [Vector3(0.10 + 0.12 * own, -1.0, 0.13 * flank).normalized(), Vector3(lerpf(0.30, 0.55, own), lerpf(-0.95, 0.85, own), 0.05 * flank).normalized()]
+	p.open = [0.02, 0.02]
+	p.strain = 0.35
+	return p
+
+
+## Supino: deitado no banco, cabeça para trás. `k` 0 braço esticado, 1 barra no peito.
+static func _bench(r: Rig2D, u: float, k: float, d: Dictionary) -> Dictionary:
+	var leg := Gait.legs(r, u)
+	var tall := float(d.get("bench", 1.95)) * u
+	var hip := Vector3(0.55 * u, tall + 0.42 * u, 0)
+	var flat := Capture.frame(Vector3(0.12, 1.0, 0), Vector3(-1.0, 0.10, 0))
+	var feet := [Vector3(1.95 * u, 0.12 * u, 0.30 * leg), Vector3(1.95 * u, 0.12 * u, -0.30 * leg)]
+	var p := {"hip": hip, "spine": Vector3(-1.0, 0.06, 0).normalized(), "chest": flat, "pelvis": flat, "look": Vector3(-0.1, 1.0, 0), "crown": Vector3(-1, 0.1, 0)}
+	for s in 2:
+		var flank := 1.0 if s == 0 else -1.0
+		p["nl" if s == 0 else "fl"] = [Vector3(0.9, 0.05, 0.45 * flank).normalized(), feet[s], (feet[s] as Vector3) + Vector3(0.52, -0.10, 0.12 * flank) * u]
+		p["na" if s == 0 else "fa"] = [Vector3(0.1, 0.2, flank).normalized(), Vector3(0, 1, 0)]
+	var neck: Vector3 = hip + (p.spine as Vector3) * r.torso_length * u
+	var bar := neck + Vector3(0.50, lerpf(2.62, 0.78, k), 0.0) * u
+	p.bar = bar
+	p.aims = [[bar + Vector3(0, 0, 1.55) * u, 1.0, Vector3(0.25, -0.5, 1.0)], [bar + Vector3(0, 0, -1.55) * u, 1.0, Vector3(0.25, -0.5, -1.0)]]
+	p.open = [0.02, 0.02]
+	p.strain = float(d.get("effort", 0.0))
+	p.flat = true
+	return p
+
+
+# --- Conversa e descanso ----------------------------------------------------------------------
+
+static func _sit(r: Rig2D, u: float, clock: float, d: Dictionary) -> Dictionary:
+	var leg := Gait.legs(r, u)
+	var seat := float(d.get("seat", 1.85)) * u
+	var breath := sin(clock * 1.7) * 0.02
+	var hip := Vector3(0, seat + 0.38 * u, 0)
+	var ahead := r.thigh_length * u * 0.96
+	var feet := [Vector3(ahead + 0.10 * u, 0.12 * u, 0.15 * leg), Vector3(ahead - 0.14 * u, 0.12 * u, -0.15 * leg)]
+	var lean := float(d.get("lean", 0.12)) + breath
+	var p := _base(r, u, hip, lean, feet)
+	for s in 2:
+		var flank := 1.0 if s == 0 else -1.0
+		p["nl" if s == 0 else "fl"] = [Vector3(1.0, 0.02, 0.16 * flank).normalized(), feet[s], (feet[s] as Vector3) + Vector3(0.53, -0.10, 0.10 * flank) * u]
+	var lap := [Vector3(ahead * 0.72, seat + 0.66 * u, 0.62 * u), Vector3(ahead * 0.72, seat + 0.66 * u, -0.62 * u)]
+	if d.get("phone", false):
+		lap[0] = Vector3(ahead * 0.62, seat + 1.72 * u, 0.18 * u)
+		p.look = Vector3(1.0, -0.55, 0.05).normalized()
+	p.aims = [[lap[0], 1.0], [lap[1], 1.0]]
+	p.open = [0.45, 0.5]
+	return p
+
+
+static func _sprawl(r: Rig2D, u: float, k: float, clock: float) -> Dictionary:
+	# k: 0 guarda, 0,5 mãos no chão e pernas lançadas, 1 de volta em pé.
+	var leg := Gait.legs(r, u)
+	var up := _flip(_guard(r, u, clock), r)
+	var d := smoothstep(0.0, 0.34, k) * (1.0 - smoothstep(0.62, 1.0, k))
+	if d <= 0.001:
+		return up
+	var hip := Vector3(-1.05 * u, 0.62 * u, 0)
+	var spine := Vector3(1.0, 0.42, 0).normalized()
+	var chest := Capture.frame(Vector3(0.42, -1.0, 0), spine)
+	var feet := [Vector3(-1.05 * u - leg * 0.93, 0.30 * u, 0.20 * leg), Vector3(-1.05 * u - leg * 0.93, 0.30 * u, -0.20 * leg)]
+	var low := {"hip": hip, "spine": spine, "chest": chest, "pelvis": Capture.frame(Vector3(0.15, -1.0, 0), Vector3(1.0, 0.15, 0)), "look": Vector3(1.0, 0.25, 0).normalized(), "crown": Vector3(0.15, 1.0, 0).normalized()}
+	for s in 2:
+		var flank := 1.0 if s == 0 else -1.0
+		low["nl" if s == 0 else "fl"] = [Vector3(-1.0, -0.08, 0.16 * flank).normalized(), feet[s], (feet[s] as Vector3) + Vector3(-0.10, -0.26, 0.05 * flank) * u]
+		low["na" if s == 0 else "fa"] = [Vector3(0.35, -1.0, 0.45 * flank).normalized(), Vector3(0.25, -1.0, 0.05 * flank).normalized()]
+	var p := Cena3D.step(up, low, d, u)
+	var neck: Vector3 = (p.hip as Vector3) + (p.spine as Vector3) * r.torso_length * u
+	p.aims = [[Vector3(neck.x + 0.55 * u, 0.20 * u, 0.95 * u), smoothstep(0.45, 0.9, d)], [Vector3(neck.x + 0.55 * u, 0.20 * u, -0.95 * u), smoothstep(0.45, 0.9, d)]]
+	p.open = [lerpf(0.05, 0.9, d), lerpf(0.05, 0.9, d)]
+	p.strain = d * 0.6
+	return p
+
+
+static func _folded(r: Rig2D, u: float, clock: float, pick: int) -> Dictionary:
+	var p := Cena3D.stand(r, u, clock, pick)
+	var neck: Vector3 = (p.hip as Vector3) + (p.spine as Vector3) * r.torso_length * u
+	var b: Basis = p.chest
+	p.aims = [[neck + b * (Vector3(0.98, -1.02, -0.62) * u), 1.0, Vector3(0.3, -0.7, 0.8)], [neck + b * (Vector3(1.08, -0.86, 0.66) * u), 1.0, Vector3(0.3, -0.7, -0.8)]]
+	p.open = [0.35, 0.35]
+	return p
+
+
+static func _akimbo(r: Rig2D, u: float, clock: float, pick: int) -> Dictionary:
+	var p := Cena3D.stand(r, u, clock, pick)
+	var hip: Vector3 = p.hip
+	var b: Basis = p.pelvis
+	p.aims = [[hip + b * (Vector3(0.34, 0.62, 0.98) * u), 1.0, Vector3(-0.35, 0.1, 1.0)], [hip + b * (Vector3(0.34, 0.62, -0.98) * u), 1.0, Vector3(-0.35, 0.1, -1.0)]]
+	p.open = [0.4, 0.4]
+	return p
+
+
+static func _speech(r: Rig2D, u: float, clock: float, pick: int, talk: float) -> Dictionary:
+	var p := Cena3D.stand(r, u, clock, pick)
+	var neck: Vector3 = (p.hip as Vector3) + (p.spine as Vector3) * r.torso_length * u
+	var b: Basis = p.chest
+	var wave := smoothstep(-0.2, 0.7, sin(clock * 1.15)) * talk
+	var beat := sin(clock * 5.1) * 0.10 * talk
+	p.aims = [[neck + b * (Vector3(1.38, -1.35 + 0.42 * wave + beat, 0.55 + 0.18 * sin(clock * 2.3)) * u), 0.9 * wave], [neck + b * (Vector3(1.15, -1.55 + beat, -0.62) * u), 0.55 * wave]]
+	p.open = [lerpf(0.5, 0.78, wave), 0.55]
+	return p
+
+
+static func _phone(r: Rig2D, u: float, clock: float, pick: int) -> Dictionary:
+	var p := Cena3D.stand(r, u, clock, pick)
+	var neck: Vector3 = (p.hip as Vector3) + (p.spine as Vector3) * r.torso_length * u
+	var b: Basis = p.chest
+	p.aims = [[neck + b * (Vector3(1.22, -0.92, 0.10) * u), 1.0], null]
+	p.look = (b.x + Vector3(0, -0.85, 0)).normalized()
+	p.open = [0.30, 0.5]
+	return p
