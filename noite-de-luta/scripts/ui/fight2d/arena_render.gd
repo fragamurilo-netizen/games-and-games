@@ -22,7 +22,7 @@ const SHINE_ENERGY := 0.10
 const SHINE := 19.0
 const RIM := 1.7
 const FILL := 0.95
-const AMBIENT := 3.48
+const AMBIENT := 3.05
 const LAMPS := 1.0
 ## Refletores da treliça: quantos por nível (Alto e Ultra), energia de cada um e a altura em U.
 const SPOTS := [0, 0, 3, 4]
@@ -102,7 +102,7 @@ static func environment(env: Environment, level: int, cinema: bool) -> void:
 	# sombra entra depois do tom): a pintura da lona e o músculo perdiam recorte. O contraste devolve.
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.12
-	env.adjustment_saturation = 1.12
+	env.adjustment_saturation = 1.065
 	if cinema and level >= Quality.BALANCED:
 		env.glow_enabled = true
 		env.glow_intensity = 0.4
@@ -116,11 +116,11 @@ static func environment(env: Environment, level: int, cinema: bool) -> void:
 	# A escala ao redor do rosto é bem menor que a distância entre
 	# os dois corpos. Evitar o halo escuro que atravessava o nariz.
 	env.ssao_radius = 1.62
-	env.ssao_intensity = 2.55
+	env.ssao_intensity = 2.04
 	env.ssao_power = 1.5
-	env.ssao_detail = 0.78
+	env.ssao_detail = 0.60
 	env.ssao_horizon = 0.06
-	env.ssao_sharpness = 0.98
+	env.ssao_sharpness = 0.87
 	env.ssao_light_affect = 0.30
 	if level >= Quality.HIGH:
 		# A lona clara devolve luz para a perna e o calção; o calção devolve cor para a coxa.

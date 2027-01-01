@@ -6,6 +6,17 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 280 de 01/01/2027 — CagePulse MMA 4.51.0 (versionCode 314) — Corpos, materiais e apresentação
+
+Base em `4350611`, a 4.50.0. Sem mudança de formato dos saves. O [estudo dos atletas](ATLETAS_451.md) traz os enquadramentos, a comparação e os comandos para repetir as provas.
+
+- **Corpo.** O peitoral agora encontra o esterno e o braço sem dobrar a malha sobre ela mesma na amostra. Em 16 atletas de oito categorias, repouso, guarda e extensão, 731 dobras acima de 90° caíram para zero. O perfil do atleta controla também a transição do pescoço ao ombro, o dorso, o tríceps e o contorno da perna.
+- **Pele.** A sombra debaixo da escápula se desfaz ao levar o braço à frente. A textura de pigmento, a rugosidade, o brilho do suor, a luz nas orelhas e as linhas do abdome acompanham a pose. Em close, o olho reflete a luz através da abertura da pálpebra. A expressão do retrato cede ao gesto de luta. A trança acompanha o plano das costas.
+- **Equipamento.** Os tecidos têm tramas e reflexos distintos. As luvas variam o acabamento entre couro, reforço, velcro, gaze e fita. A prova isolada de material manteve a contagem de chamadas de desenho e de primitivas em dez quadros M77 e dez F57.
+- **Cenas.** Na seleção, a guarda libera os olhos e a cor de cada canto fica no contorno. Na apresentação, a lente longa se aproxima quando o locutor chama o atleta. A placa com o cartel entra e sai junto com o nome. No PC avançado, a lente preserva o atleta em foco e reduz a luz das arquibancadas.
+- **Movimento.** Corrigidas as falhas de `striking_arc_probe` e `quadril_probe` da 4.50. A trajetória de volta do reto solta a luva antes da guarda, e a inércia adicional da passada fica na vertical. Mantidos os limites de contato, fluidez e postura.
+- **Limites.** Na sequência de 32 quedas, a rotação máxima após o primeiro apoio foi de 37,65° e o rebote de 2,53 cm. Em desaba 1 a cabeça tocou a lona em 1,40 s e a perna se afastou 5,05 U. A amostra passou com essa exceção. Validado em Linux com renderização por software. Os testes em hardware Android e Windows seguem em aberto. O APK para testes atualiza a instalação separada da 4.50.
+
 ## Rodada 279 de 01/01/2027 — CagePulse MMA 4.50.0 (versionCode 313) — Movimento, arena e edição de PC
 
 A 4.48.0 já está na main em `b7c009f`. A 4.49.0 está preservada em `ff83f0a`. Mudanças desta rodada sobre a 4.49.0, sem alterar o formato dos saves ou a simulação de carreira.

@@ -94,22 +94,32 @@ static func athlete(stage: FightStage2D, ci: CanvasItem, w: float, h: float, i: 
 	var row := 18.0 * k
 	var wide := minf(w * 0.92, 420.0 * k)
 	var at := Vector2((w - wide) * 0.5, h - tall - row * 2.0 - 14.0 * k)
-	var open := wide * smoothstep(0.0, 0.7, show)
-	var ink := smoothstep(0.55, 1.0, show)
+	# A barra inteira acompanha o nome. Com duas curvas de saída, a
+	# faixa ficava alguns quadros vazia bem na hora do gesto do atleta.
+	var ink := smoothstep(0.13, 0.86, show)
+	if ink < .005:
+		return
+	var corner := _side(i)
 	var acc := _accent(stage)
 	var logo := stage._tv_mark()
 	var side := tall * 1.5 if logo != null else 0.0
-	var clear := Color(PANEL, 0.0)
-	var solid := Color(PANEL, 0.96)
-	# A faixa some para a direita, como metal que apaga na imagem.
-	for band: Array in [[0.0, tall, Color(PANEL.lerp(stage._org, 0.3), 0.97)], [tall, row * 2.0, solid]]:
-		var y: float = at.y + float(band[0])
-		var c: Color = band[2]
-		var stop := at.x + open * 0.72
-		ci.draw_rect(Rect2(at.x, y, open * 0.72, band[1]), c)
-		ci.draw_polygon([Vector2(stop, y), Vector2(at.x + open, y), Vector2(at.x + open, y + band[1]), Vector2(stop, y + band[1])], [c, clear, clear, c])
-	ci.draw_polygon([at, at + Vector2(open, 0), at + Vector2(open, 2.0 * k), at + Vector2(0, 2.0 * k)], [acc, Color(acc, 0), Color(acc, 0), acc])
-	ci.draw_rect(Rect2(at, Vector2(4.0 * k, tall + row * 2.0)), _side(i))
+	var full := tall + row * 2.0
+	if not AppSettings.reduce_motion:
+		at.x -= (1.0 - ink) * 16.0 * k
+	# O nome recebe a cor da fita da luva. A parte inferior é
+	# neutra para preservar o contraste sobre uma lona clara.
+	var bevel := 0.27 * tall
+	var title_l := Color(PANEL.lerp(corner, .49), ink * .98)
+	var title_r := Color(PANEL.lerp(corner, .16), ink * .98)
+	var base := Color(PANEL, ink * .95)
+	var end_top := at + Vector2(wide, 0)
+	var end_row := at + Vector2(wide - bevel, tall)
+	ci.draw_polygon([at, end_top, end_row, at + Vector2(0, tall)],
+		[title_l, title_r, title_r, title_l])
+	ci.draw_colored_polygon([at + Vector2(0, tall), end_row,
+		at + Vector2(wide - bevel, full), at + Vector2(0, full)], base)
+	ci.draw_rect(Rect2(at, Vector2(wide - bevel, k)), Color(corner.lightened(.36), ink))
+	ci.draw_rect(Rect2(at, Vector2(4.0 * k, full)), Color(corner, ink))
 	if logo != null and ink > 0.5:
 		Ink.mark(ci, Rect2(at + Vector2(10.0 * k, tall * 0.16), Vector2(side, tall * 0.68)), logo)
 	var x := at.x + side + 18.0 * k
@@ -127,7 +137,7 @@ static func athlete(stage: FightStage2D, ci: CanvasItem, w: float, h: float, i: 
 		from.append(["EQUIPE", team])
 	for n in 2:
 		var pen := x
-		if n == 1 and stage._nat(i) != "" and ink > 0.5:
+		if n == 1 and stage._nat(i) != "":
 			UfcTv.flag(ci, stage._flagp, stage._nat(i), Rect2(at.x + 10.0 * k + maxf(0.0, side - row * 1.2) * 0.5, at.y + tall + row * 1.12, row * 1.05, row * 0.7), ink)
 			if logo == null:
 				pen += row * 1.0

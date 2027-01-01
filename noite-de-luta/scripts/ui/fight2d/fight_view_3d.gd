@@ -53,9 +53,9 @@ var _fill: Array[DirectionalLight3D] = []
 ## Luz da luta: a treliça acende a jaula de cima e o prédio fica no escuro, como na transmissão. O
 ## refletor principal desenha o músculo pela sombra; o contraluz é neutro e fraco, e os de
 ## preenchimento só abrem o rosto de quem olha para longe. Com enchimento alto o corpo fica chapado.
-const FILL := 0.173
+const FILL := 0.181
 const KEY := 1.44
-const RIM := 0.72
+const RIM := 0.79
 const AMBIENT := 0.19
 ## Refletores laterais da treliça, durante a luta e na entrada, quando só a jaula fica acesa.
 const LAMPS := 0.62
@@ -584,7 +584,7 @@ func _build_world() -> void:
 	var env := ArenaLight.environment(_quality.level, _house.light, brain._mat_face)
 	env.ambient_light_energy = AMBIENT * _g_amb
 	env.adjustment_contrast = 1.05
-	env.adjustment_saturation = 1.10
+	env.adjustment_saturation = 1.053
 	if AppSettings.cinema and _quality.level >= FightQuality.BALANCED:
 		# A névoa se concentra na arquibancada. Na distância da lona e
 		# dos lutadores não altera as cores dos uniformes.
@@ -605,9 +605,9 @@ func _build_world() -> void:
 	# A grade de luz fica acima e um pouco atrás da câmera. O contraluz vem da treliça oposta e só
 	# separa ombro, cabeça e suor do fundo escuro. Azul e forte ele contornava o corpo inteiro.
 	var rim := DirectionalLight3D.new()
-	rim.rotation_degrees = Vector3(-32, -155, 0)
+	rim.rotation_degrees = Vector3(-23, -162, 0)
 	rim.light_energy = RIM * _g_rim
-	rim.light_color = Color("#CCE1FF")
+	rim.light_color = Color("#C5DCFF")
 	rim.light_cull_mask = 2
 	rim.shadow_enabled = false
 	_rim = rim
@@ -617,10 +617,10 @@ func _build_world() -> void:
 	# Uma de cada lado, para que os dois rostos apareçam quando um encara o outro.
 	for yaw: float in [-72.0, 72.0]:
 		var fill := DirectionalLight3D.new()
-		fill.rotation_degrees = Vector3(-24, yaw, 0)
+		fill.rotation_degrees = Vector3(-14, yaw, 0)
 		fill.light_energy = FILL * _g_fill
 		fill.light_color = Color("#FFF4EB") if yaw < 0.0 else Color("#DAE9FF")
-		fill.light_specular = 0.38 * (ArenaRender.FILL_SHINE if _adv else 1.0)
+		fill.light_specular = 0.30 * (ArenaRender.FILL_SHINE if _adv else 1.0)
 		fill.light_cull_mask = 2
 		fill.shadow_enabled = false
 		_fill.append(fill)
@@ -4042,6 +4042,8 @@ func _direct(delta: float) -> void:
 	# O locutor, a entrada e o anúncio de cada canto têm planos separados.
 	# Afastar na passagem do nome para a ficha mostra a arena antes do toque.
 	var portrait := _scene in ["azul","vermelho","locutor","vitoria","festa"]
+	var corner_intro := _scene in ["azul", "vermelho"]
+	var narrow := maxf(0.0, 1.0 - smoothstep(.62, 1.25, float(_vp.size.x) / maxf(1.0, _vp.size.y)))
 	var framed_height := 0.0
 	if portrait:
 		var star: Dictionary = _subjects[0]
@@ -4066,8 +4068,14 @@ func _direct(delta: float) -> void:
 			yaw = r.dir * (1.12 - 0.16 * movement)
 			framed_height = (11.2 - 2.4 * movement) * r.height_k
 		else:
-			yaw = r.dir * (0.83+0.16*movement)
-			framed_height = (6.8-1.6*movement) * r.height_k
+			# Após a revista, voltar pela lente longa no momento em
+			# que o locutor chama o nome. O eixo segue a cabeça da
+			# malha, inclusive durante os pulos e a sombra no canto.
+			var called := fposmod(brain._intro_p(), 0.22) / 0.22
+			var push := 0.0 if AppSettings.reduce_motion else smoothstep(.52, .94, called)
+			yaw = r.dir * (0.86 + 0.19*push)
+			framed_height = (5.76 + .76*narrow - (1.81 - .56*narrow)*push) * r.height_k
+			hp = star.frame_head
 		pitch = 0.012
 		var headroom := 0.105 if _scene == "vitoria" else 0.207
 		if _scene == "locutor":
@@ -4077,6 +4085,13 @@ func _direct(delta: float) -> void:
 		if _scene == "vitoria" and brain._ann_belt:
 			headroom = 0.152
 		c = hp + Vector3(0.12*r.dir,-framed_height*headroom,0.0)
+		if corner_intro:
+			# Espaço no sentido do olhar, reservado em coordenadas
+			# da tela. A coluna do canto não corta a orelha de perfil.
+			var across := Vector3(cos(yaw), 0., -sin(yaw))
+			c = hp + across * r.dir * framed_height * lerpf(.104, .022, narrow)
+			c.y -= framed_height * .182
+			pitch = -.032
 	elif _scene == "round":
 		# A placa acompanha o eixo das palmas. A câmera respeita o topo
 		# real do objeto e abre espaço para os pés sem afastar o elenco.
@@ -4132,7 +4147,7 @@ func _direct(delta: float) -> void:
 	if _live_distance > 0.0:
 		var ratio := tan(deg_to_rad(_cam.fov * 0.5)) / tan(deg_to_rad(16.0))
 		_cam_pos = _cam_look.lerp(_cam_pos, ratio)
-	_cam.fov = 32.0
+	_cam.fov = 20.0 if corner_intro else 32.0
 	_live_distance = 0.0
 	var tv := tan(deg_to_rad(_cam.fov * 0.5))
 	var dirv := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))

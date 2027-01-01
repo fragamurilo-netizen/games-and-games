@@ -70,12 +70,20 @@ void vertex() {
 	vec3 wash = mix(vec3(.16,.44,.95),vec3(.83,.37,.18),smoothstep(.64,.98,sector));
 	ambient += wash * house * (.066 + .132*fall + .045*wave);
 	tint += COLOR.rgb * wash * (.15 + .27*pool) * house;
-	blur = 1. + (.43 + 1.65 * tele) * smoothstep(22.,57.,distance(seat, CAMERA_POSITION_WORLD));
+	// As primeiras fileiras ficam abaixo do facho. Manter a
+	// reação do público sem deixar as camisetas competir com a pele.
+	float crowd = 1. - turn;
+	float spilloff = mix(.64, .87, fall) + .10*wave;
+	tint *= mix(1.,spilloff,crowd);
+	ambient = mix(ambient,ambient * vec3(.73,.83,.98) + vec3(.008,.014,.024),crowd);
+	float depth = distance(seat,CAMERA_POSITION_WORLD);
+	blur = 1. + (.68 + 2.14 * tele) * smoothstep(16.,49.,depth);
+	blur += crowd * (.44+.62*tele) * smoothstep(14.,33.,depth);
 	if (star.w > 0.) tint += COLOR.rgb * star_tint * exp(-pow(distance(seat.xz, star.xz) / star.w, 2.));
 	lit = up;
 	// Queda com o quadrado da distância até a beira da plataforma.
 	float away = max(0., distance_to_cage - 24.) / 27.;
-	cage = spill / (1. + away * away);
+	cage = spill * (1. - .49 * crowd) / (1. + away * away);
 	if (gap > 0. && seat.x < -17. && abs(seat.z) < gap) VERTEX = vec3(0., -400., 0.);
 	if (turn > .5) {
 		vec3 to = CAMERA_POSITION_WORLD - seat;

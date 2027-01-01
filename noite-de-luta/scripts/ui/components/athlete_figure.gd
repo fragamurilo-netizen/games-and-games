@@ -175,17 +175,22 @@ func _render(key: String) -> void:
 	# Na pesagem os dois olham para a frente, um pouco para dentro. Na guarda, para o rival.
 	var turn := 0.62 if guard else 0.24
 	if faceoff:
-		turn = 1.10 if guard else 0.60
+		turn = 0.96 if guard else 0.67
 	Studio.frame(cam, actor, d * turn)
 	var env := ArenaLight.environment(level, Color("#8FB4E8"), Color("#C8CCD2"))
-	env.ambient_light_energy = 0.19 if faceoff else 0.23
+	env.ambient_light_energy = 0.16 if faceoff else 0.23
 	env.tonemap_exposure = 1.08
 	env.glow_enabled = false
 	cam.environment = env
-	Studio.key_light(_light(vp, Vector3(3.2, 3.4, 0.9 * d), Color("#FFF3E8"), 1.5), level, cam.position.length())
-	_light(vp, Vector3(2.0, 0.6, -2.6 * d), Color("#D1E7FF"), 0.42)
-	_light(vp, Vector3(-3.0, 1.7, 2.2 * d), Color("#FF6C5E") if side == 0 else Color("#61A4FF"), 2.5 if faceoff else 2.0)
-	_light(vp, Vector3(-3.0, 1.9, -2.2 * d), Color("#FFFFFF"), 0.9)
+	# A luz do canto vem de trás do ombro. O rosto e a parte de
+	# dentro dos braços recebem branco, mesmo na guarda confirmada.
+	var key_dir := Vector3(3.6, 2.9, -0.38 * d)
+	Studio.key_light(_light(vp, key_dir, Color("#FFF3E8"), 1.68), level, cam.position.length())
+	var fill := _light(vp, Vector3(0.3, 0.8, 3.0 * d), Color("#DBEAFF"), 0.49)
+	fill.light_specular = 0.28
+	var corner := Color("#FF795F") if side == 0 else Color("#70ADFF")
+	_light(vp, Vector3(-3.4, 1.2, -0.58 * d), corner, 1.78 if faceoff else 1.54)
+	_light(vp, Vector3(-1.5, 2.7, -3.1 * d), Color("#F1F5FF"), 1.12)
 	await RenderingServer.frame_post_draw
 	_busy = false
 	if not is_instance_valid(self) or not is_instance_valid(vp):

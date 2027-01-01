@@ -52,11 +52,15 @@ void fragment() {
 	float z = distance_at(SCREEN_UV,inv_z);
 	float film = PROJECTION_MATRIX[1][1];
 	float tele = smoothstep(3.,9.,film);
-	float blur = smoothstep(4.2,23.,z-focus) * (1. - clamp(focus/z,.0,1.));
+	// A longa distância, a tela e as primeiras fileiras estavam
+	// quase no foco do rosto. A abertura só aumenta atrás do atleta.
+	float separation = z - focus;
+	float blur = smoothstep(mix(4.2,2.7,tele),mix(21.,14.,tele),separation)
+		* (1. - clamp(focus/z,.0,1.));
 	vec3 center = textureLod(stage,SCREEN_UV,0.).rgb;
 	vec3 scene = center;
 	if (blur > .025) {
-		vec2 circle = (blur * aperture * mix(.005,.013,tele)) * vec2(VIEWPORT_SIZE.y/VIEWPORT_SIZE.x,1.);
+		vec2 circle = (blur * aperture * mix(.0065,.014,tele)) * vec2(VIEWPORT_SIZE.y/VIEWPORT_SIZE.x,1.);
 		// Amostragem do diafragma com o plano em foco protegido pelo
 		// próprio mapa de profundidade. Conservar as luzes pequenas da torcida.
 		vec2 axis = vec2(.951057,.309017);
@@ -79,6 +83,10 @@ void fragment() {
 			axis = turn * axis;
 		}
 		scene /= total;
+		// Proteger a luz dos painéis e baixar a luminância da
+		// arquibancada no contracampo sem mudar o tom da pele.
+		float lamps = smoothstep(.36,.88,max(max(scene.r,scene.g),scene.b));
+		scene *= 1. - vec3(.31,.233,.164) * blur * (1. - lamps) * aperture;
 	} else {
 		float r = max(.085, 3.3 * z / (film*VIEWPORT_SIZE.y));
 		vec2 uv_r = .5 * film * r / z * vec2(VIEWPORT_SIZE.y/VIEWPORT_SIZE.x,1.);

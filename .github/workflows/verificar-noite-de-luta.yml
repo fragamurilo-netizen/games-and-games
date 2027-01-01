@@ -287,6 +287,8 @@ jobs:
           bash tools/ci_run.sh captura-video res://tools/video_motion_probe.gd
           bash tools/ci_run.sh pesagem-frontal res://tools/lineup_pose_probe.gd
           bash tools/ci_run.sh encarada-3d res://tools/faceoff_pose_probe.gd
+          bash tools/ci_run.sh apresentacao-3d res://tools/apresentacao_3d_probe.gd
+          bash tools/ci_run.sh torax-3d res://tools/torax_3d_probe.gd
           bash tools/ci_run.sh costas-3d res://tools/back_control_3d_probe.gd
           bash tools/ci_run.sh proporcoes-foto res://tools/photo_calibration_probe.gd
           bash tools/ci_run.sh medidas-automaticas res://tools/body_capture_probe.gd
