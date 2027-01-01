@@ -86,7 +86,9 @@ func _initialize() -> void:
 					quit()
 					return
 				elif p[0] == "shader":
-					_reload()
+					_reload(p.slice(1))
+				elif p[0] == "roda":
+					await _roda(p[1])
 				elif p[0] == "set":
 					for v in views.values():
 						for fig in v[0]._figs:
@@ -108,8 +110,22 @@ func _initialize() -> void:
 		OS.delay_msec(100)
 		await process_frame
 	quit()
-func _reload() -> void:
-	for path: String in ["res://scripts/ui/fight2d/human_head.gdshaderinc", SKIN]:
+## Roda um trecho de GDScript com a luta aberta: `static func run(views: Dictionary, tree: SceneTree)`. Serve para
+## experimentar luz, câmera e material sem descer a bancada.
+func _roda(path: String) -> void:
+	var script := GDScript.new()
+	script.source_code = FileAccess.get_file_as_string(path)
+	if script.reload() == OK:
+		await script.call("run", views, self)
+
+
+func _reload(names: PackedStringArray) -> void:
+	var list := ["res://scripts/ui/fight2d/human_head.gdshaderinc", SKIN]
+	if not names.is_empty():
+		list = []
+		for n in names:
+			list.append("res://scripts/ui/fight2d/" + n)
+	for path: String in list:
 		var code := FileAccess.get_file_as_string(path)
 		var res: Resource = load(path)
 		if res is ShaderInclude:
@@ -192,6 +208,7 @@ func _cap(out: String, who: String, cams: PackedStringArray, size: Vector2i) -> 
 				cam.look_at_from_position(hands + ahead * 6.0 + Vector3(0, 2.2, 8.0), hands)
 		if view._lens != null:
 			view._lens.set_shader_parameter(&"focus_point", hip if name in ["inteiro", "tv"] else head)
+		view.comb_distance()
 		for i in 3:
 			await process_frame
 		var img := root.get_texture().get_image()

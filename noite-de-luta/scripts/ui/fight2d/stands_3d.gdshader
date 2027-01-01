@@ -17,6 +17,10 @@ uniform float fine = 1.; // contraluz na cabeça e nos ombros
 varying flat float cage;
 const vec2 SHEET = vec2(24., 5.);
 uniform float boo = 0.; // quanto do público vaia agora
+// Fachos da treliça passando pela plateia (`cue_lights.gd`): lugar e raio, cor e força.
+uniform float sweep_on = 0.;
+uniform vec4 sweep[4];
+uniform vec4 sweep_ink[4];
 varying flat float wear;
 varying flat vec2 cell;
 varying flat vec3 tint;
@@ -54,7 +58,7 @@ void vertex() {
 	if (fract(INSTANCE_CUSTOM.y * 13.7) > .5) VERTEX.x *= -1.;
 	vec3 seat = MODEL_MATRIX[3].xyz;
 	float distance_to_cage = length(seat.xz);
-	float tele = smoothstep(2.30,5.50, PROJECTION_MATRIX[1][1]) * (1. - turn);
+	float tele = smoothstep(2.30,5.50, LENTE) * (1. - turn);
 	float pool = .5 + .5 * sin(seat.x * .17 + seat.z * .09);
 	float fall = smoothstep(30., 52., distance_to_cage);
 	vec3 cloth = mix(vec3(.84,.92,1.), vec3(1.,.92,.86), INSTANCE_CUSTOM.y);
@@ -82,6 +86,12 @@ void vertex() {
 	float depth = distance(seat,CAMERA_POSITION_WORLD);
 	blur = 1. + (.68 + 2.14 * tele) * smoothstep(16.,49.,depth);
 	blur += crowd * (.44+.62*tele) * smoothstep(14.,33.,depth);
+	if (sweep_on > 0.) {
+		for (int i = 0; i < 4; i++) {
+			vec3 gap_to = (seat - sweep[i].xyz) / max(sweep[i].w, .1);
+			tint += COLOR.rgb * sweep_ink[i].rgb * exp(-dot(gap_to, gap_to) * 1.6);
+		}
+	}
 	if (star.w > 0.) tint += COLOR.rgb * star_tint * exp(-pow(distance(seat.xz, star.xz) / star.w, 2.));
 	lit = up;
 	// Queda com o quadrado da distância até a beira da plataforma.

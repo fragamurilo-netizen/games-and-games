@@ -111,12 +111,13 @@ static func wear(v, fig: Dictionary, p: PackedVector3Array, eyes: Vector3, crown
 		v._pose_belt(fig, p[P.HIP] + chest.y * 0.52 * u, chest.x, chest.y, u)
 	if fig.get("hat") != null:
 		Hat.pose(fig.hat, body)
+	# O cabelo balança com a cabeça desta cena, e não com a pose do palco que ela cobre (`worn_at`).
+	var step: float = v._film_dt if absf(v._t - float(fig.get("worn_at", -9.0))) < 0.12 else -1.0
+	fig.worn_at = v._t
+	body.hair_move(ahead, up, r, step)
 	if fig.get("medic") != null:
 		# Óculos e credencial do médico seguem o corpo solto.
-		fig.medic.pose(body, v._dt)
-	if fig.has("badge"):
-		# O distintivo é uma placa presa à pose do palco: solta, ela ficava no ar.
-		fig.badge.visible = false
+		fig.medic.pose(body, step)
 
 
 ## Cabeça da gravação no mundo: [para onde olha, alto da cabeça].

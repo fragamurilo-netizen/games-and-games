@@ -58,6 +58,8 @@ var _words: Array[Label3D] = []
 var _cut := -1
 var _jog := false
 var _x := 0.0
+## Força dos fachos na névoa: a câmera dentro deles pede menos.
+var haze := 1.0
 
 
 func setup(host: FightView3D, pace: float) -> void:
@@ -527,7 +529,7 @@ func _sweep(clock: float, beat: float, champion: bool) -> void:
 	var still := AppSettings.reduce_motion
 	var lift := smoothstep(.22, 1.68, clock)
 	var wave := .0 if still else sin(clock * .84)
-	_beam_mat.set_shader_parameter(&"power", (.88 + .077*beat) if _volume else .31)
+	_beam_mat.set_shader_parameter(&"power", ((.88 + .077*beat) if _volume else .31) * haze)
 	if _volume:
 		_beam_mat.set_shader_parameter(&"clock", clock)
 		_edge_mat.set_shader_parameter(&"clock", clock)

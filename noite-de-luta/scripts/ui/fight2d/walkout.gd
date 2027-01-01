@@ -149,7 +149,7 @@ func on_tv() -> bool:
 
 const REVEAL := 3.8
 ## No MMA a camisa sai depois do abraço no técnico, no corte para o cutman.
-const STRIP := 2.55
+const STRIP_AT := 13.0
 
 
 func reveal_at() -> float:
@@ -211,7 +211,7 @@ func tick(dt: float) -> void:
 	if seg == 1:
 		# Quem entrou primeiro já espera no canto, de roupa de luta.
 		_undress(int(order[0]))
-	if arrive_t() >= (STRIP if on_tv() else 0.0) and not st.boxing:
+	if arrive_t() >= 0.0 and (lt >= STRIP_AT or not on_tv()) and not st.boxing:
 		# No MMA a camisa fica com o córner antes da escada; o pugilista sobe de roupão.
 		_undress(i)
 	_arrive_cues(seg, i)
@@ -233,7 +233,7 @@ func tick(dt: float) -> void:
 	if not _said[seg] and lt > 0.3:
 		_said[seg] = true
 		st._say(String(c["line"]), 2.3)
-	if not _cheer[seg] and lt > 0.45 + reveal_at():
+	if not _cheer[seg] and lt > (reveal_at() + 0.05 if on_tv() else 0.45):
 		_cheer[seg] = true
 		st._crowd_react(String(c["crowd"]), -5.0 if String(c["crowd"]) != "aplauso" else -7.0)
 	# Vinheta da casa cobrindo o corte para o próximo (e para o locutor, no fim).

@@ -11,8 +11,8 @@ const KitBrands := preload("res://scripts/ui/fight2d/kit_brands.gd")
 
 ## Cada plano e quando começa, em segundos de quem está na vez. Da volta em diante o ringue soma o que as cordas demoram a
 ## mais que o portão.
-const PLANS := [["rosto", 0.0], ["bastidor", 1.6], ["boca", 3.8], ["frente", 5.9], ["costas", 8.2], ["abraco", 10.4],
-	["cutman", 13.0], ["luvas", 15.0], ["fora", 17.0], ["escada", 18.3], ["volta", 22.75], ["gesto", 24.7], ["canto", 27.8]]
+const PLANS := [["rosto", 0.0], ["bastidor", 1.6], ["boca", Walkout.REVEAL], ["frente", 5.9], ["costas", 8.2], ["abraco", 10.4],
+	["cutman", Walkout.STRIP_AT], ["luvas", 15.0], ["fora", 17.0], ["escada", 18.3], ["volta", 22.75], ["gesto", 24.7], ["canto", 27.8]]
 const ROOM := ["rosto", "bastidor"]
 const STREET := ["bastidor", "boca", "frente", "costas"]
 ## Onde cada um da equipe anda em volta dele, em unidades do palco: [à frente, para o lado da câmera].
@@ -142,6 +142,43 @@ func _official() -> Rig2D:
 	return _judge
 
 
+# --- Som ------------------------------------------------------------------------------------
+
+## Nos bastidores a música e a casa chegam abafadas pela parede. Na boca do túnel o som abre junto com a luz.
+const MUFFLED := [&"Musica", &"Torcida"]
+var _wall := {}
+
+
+func _hear(open: float) -> void:
+	if open >= 1.0:
+		_open_wall()
+		return
+	if _wall.is_empty() and not v.tree_exiting.is_connected(_open_wall):
+		# Quem sai da luta no meio do corredor não leva o som abafado para o menu.
+		v.tree_exiting.connect(_open_wall)
+	for bus_name: StringName in MUFFLED:
+		var bus := AudioServer.get_bus_index(bus_name)
+		if bus < 0:
+			continue
+		if not _wall.has(bus_name):
+			var filter := AudioEffectLowPassFilter.new()
+			filter.resonance = 0.35
+			filter.db = AudioEffectFilter.FILTER_12DB
+			AudioServer.add_bus_effect(bus, filter)
+			_wall[bus_name] = filter
+		# De 380 Hz a 20 kHz em oitavas iguais, como uma porta que se abre.
+		(_wall[bus_name] as AudioEffectLowPassFilter).cutoff_hz = 380.0 * pow(54.0, open)
+
+
+func _open_wall() -> void:
+	for bus_name: StringName in _wall:
+		var bus := AudioServer.get_bus_index(bus_name)
+		for i in range(AudioServer.get_bus_effect_count(bus) - 1, -1, -1):
+			if AudioServer.get_bus_effect(bus, i) == _wall[bus_name]:
+				AudioServer.remove_bus_effect(bus, i)
+	_wall.clear()
+
+
 # --- Quadro ---------------------------------------------------------------------------------
 
 func _begin(data: Dictionary, who: int) -> void:
@@ -170,6 +207,7 @@ func leave() -> void:
 	if _who < 0:
 		return
 	_who = -1
+	_open_wall()
 	put_away()
 	_lap = []
 	if _room != null:
@@ -194,6 +232,7 @@ func stage(data: Dictionary, who: int, lt: float) -> void:
 		v._entry.setup(v)
 	put_away()
 	floor_y = 0.0
+	_hear(smoothstep(starts("boca") - 0.30, starts("boca") + 0.12, lt))
 	_room.visible = indoors()
 	var hero: Dictionary = v._figs[who]
 	hero.root.visible = true
@@ -217,6 +256,13 @@ func stage(data: Dictionary, who: int, lt: float) -> void:
 			_play_post(hero)
 		_:
 			_play_street(hero)
+	# Com a câmera dentro do facho a névoa lavava a camisa preta: ela rareia nos planos fechados da passarela.
+	v._aisle.haze = 0.34 if _now in ["frente", "abraco", "cutman", "luvas"] else 1.0
+	# Os projetores da casa: contraluz na boca do túnel e canhão nele, com o nome na lona, lá dentro.
+	if _now == "boca":
+		v.cues.tunnel(1.0, 1.0 - smoothstep(0.5, 1.6, _t))
+	elif _now in ["volta", "gesto", "canto"]:
+		v.cues.follow(1.0, _who)
 
 
 ## O corpo com a roupa do momento, antes de a cena pôr a pose.
@@ -286,7 +332,7 @@ func _play_face(hero: Dictionary) -> void:
 	wear(hero, look)
 	var coach := _mate("coach")
 	if not coach.is_empty():
-		_hands_on(coach, look, r, at + Vector3(-1.75, 0, -0.55 * _side) * u, 0.9)
+		_hands_on(coach, look, r, at + Vector3(-2.35, 0, -0.62 * _side) * u, 1.9)
 	var aide := _mate("aide")
 	if not aide.is_empty():
 		wear(aide, _stand(aide, at + Vector3(-5.6, 0, 2.3 * _side) * u, at, "fala_outro", 1.0))
@@ -309,9 +355,10 @@ func _hands_on(fig: Dictionary, star: Look, sr: Rig2D, at: Vector3, near: float)
 	var c := P.chest_of(star.p)
 	for s in 2:
 		var z := 1.0 if s == 0 else -1.0
-		var hold := star.p[P.SH + s].lerp(star.p[P.NECK], 0.42) + (Vector3.UP * (0.24 + 0.03 * sin(clock * 5.0 + s)) - c.x * 0.16) * sr.height_k
-		Actor.reach(look.p, r, s, hold, c.z * z - Vector3.UP * 0.5)
-	look.palms = Vector2(0.75, 0.75)
+		# A mão agarra o ombro por trás e aperta; o cotovelo fica baixo, escondido pelas costas dele.
+		var hold := star.p[P.SH + s] + (c.z * z * 0.16 + Vector3.UP * (-0.02 + 0.03 * sin(clock * 5.0 + s)) - c.x * 0.62) * sr.height_k
+		Actor.reach(look.p, r, s, hold, c.z * z * 0.7 - Vector3.UP)
+	look.palms = Vector2(0.55, 0.55)
 	watch(look, star.p[P.HEAD], 0.8)
 	look.mood = _mood(URGE, _talk())
 	wear(fig, look)
@@ -329,18 +376,22 @@ func _play_street(hero: Dictionary) -> void:
 	var star := _seen(hero)
 	var head := star.p[P.HEAD]
 	if not coach.is_empty() and _now in ["bastidor", "frente"]:
-		# A mão do técnico no ombro dele, e a boca perto do ouvido.
+		# A mão do técnico nas costas dele, e a boca perto do ouvido.
 		var look := _seen(coach)
 		var s := 1 if _side < 0.0 else 0
 		var w := 1.0 if _now == "bastidor" else 0.0
 		if w > 0.0:
-			var hold := star.p[P.SH + 1 - s] + (Vector3.UP * 0.26 - Vector3.RIGHT * 0.14) * (hero.rig as Rig2D).height_k
+			var c := P.chest_of(star.p)
+			var hold := star.p[P.NECK] + (c.z * (0.42 if s == 1 else -0.42) - c.x * 0.86 - c.y * 0.42) * (hero.rig as Rig2D).height_k
 			Actor.reach(look.p, coach.rig, s, look.p[P.WR + s].lerp(hold, w), Vector3(0, -0.8, 0.5 * (1.0 if s == 0 else -1.0)))
 			watch(look, head, 0.6)
+			look.palms = Vector2(0.8, 0.35) if s == 0 else Vector2(0.35, 0.8)
 			look.mood = _mood(URGE, _talk())
 			_put_on(coach, look)
 	if _now == "frente":
 		_slap(hero, star)
+	if String(_data.ent) == "oracao":
+		_devout(hero, star)
 	match _now:
 		"bastidor":
 			_rig(head, 0.60 * _side, 5.0, 5.4, 2.4)
@@ -354,7 +405,28 @@ func _play_street(hero: Dictionary) -> void:
 		"costas":
 			# Por trás o recorte vem da jaula: a luz principal fica do lado dela e as costas dele recebem só um sopro.
 			_rig(head, PI - 0.55 * _side, 6.0, 5.0, 3.0)
-			_house(0.46 * smoothstep(0.0, 1.4, _t) + 0.18)
+			_house(lerpf(0.45, 0.90, smoothstep(0.0, 1.4, _t)))
+
+
+## Vem rezando: as mãos juntas na frente do peito, a cabeça baixa. Perto da jaula, uma mão aponta para o alto.
+func _devout(hero: Dictionary, star: Look) -> void:
+	var r: Rig2D = hero.rig
+	var u := r.height_k
+	var c := P.chest_of(star.p)
+	var up := smoothstep(0.5, 1.0, _t) * (1.0 - smoothstep(1.7, 2.1, _t)) if _now == "frente" else 0.0
+	var joined := star.p[P.NECK] + (c.x * 0.80 - c.y * 0.62) * u
+	for s in 2:
+		var z := 1.0 if s == 0 else -1.0
+		var goal := joined + c.z * z * 0.38 * u
+		if s == 0:
+			goal = goal.lerp(star.p[P.SH] + (Vector3.UP * 2.5 + c.x * 0.7) * u, up)
+		Actor.reach(star.p, r, s, goal, c.z * z * 0.75 - Vector3.UP)
+	star.palms = Vector2(0.85 - 0.5 * up, 0.85)
+	var low := (c.x - Vector3.UP * lerpf(0.42, -0.55, up)).normalized()
+	star.eyes = turn(star.eyes, low, 0.9)
+	star.crown = turn(star.crown, (Vector3.UP + c.x * lerpf(0.4, -0.5, up)).normalized(), 0.9)
+	star.mood = _mood(FOCUS, 0.05 + 0.10 * absf(sin(clock * 6.0)), 0.75 * (1.0 - up))
+	_put_on(hero, star)
 
 
 ## Quem gosta de torcida passa a mão nas mãos da primeira fila.
@@ -484,7 +556,7 @@ func _play_cutman(hero: Dictionary) -> void:
 	if cuts != null:
 		var fig := _ready(v._guest(cuts, -1.0))
 		var cu := cuts.height_k
-		var at := mid + Vector3(1.55, 0, 1.65 * _side) * u
+		var at := mid + Vector3(1.05, 0, 1.95 * _side) * u
 		var who := idle(fig, at, rad_to_deg(Actor.yaw_of((look.p[P.HEAD] - at) * FLAT)), "fala_calma", clock, 0.5, 0.1, false)
 		lean(who.p, P.chest_of(who.p).z, -0.10)
 		var path: Array[Vector2] = [Vector2(-0.52, 0.48), Vector2(0.52, 0.48), Vector2(0.0, 0.06), Vector2(-0.66, -0.10), Vector2(0.66, -0.10)]
@@ -497,7 +569,7 @@ func _play_cutman(hero: Dictionary) -> void:
 		var s := 0 if _side < 0.0 else 1
 		var z := 1.0 if s == 0 else -1.0
 		var point := on_face(look, r, spot)
-		var off := (Vector3.RIGHT * 0.9 + Vector3(0, -0.35, _side * 0.55)).normalized()
+		var off := (Vector3.RIGHT * 0.62 + Vector3(0, -0.45, _side * 0.85)).normalized()
 		Actor.reach(who.p, cuts, s, point + off * 0.42 * cu, c.z * z * 0.6 - Vector3.UP)
 		var o := 1 - s
 		var nape := look.p[P.HEAD] + (Vector3.RIGHT * -0.15 + Vector3(0, -0.10, _side * 0.62)) * u
@@ -506,8 +578,9 @@ func _play_cutman(hero: Dictionary) -> void:
 		watch(who, point, 1.0)
 		who.mood = _mood(WORK, -1.0, _blink(1.3))
 		wear(fig, who)
+		v._subjects.append(fig)
 	_crowd_around(mid)
-	_rig(_head(hero), -0.50 * _side, 7.4, 6.2, 3.6)
+	_rig(_head(hero), -0.50 * _side, 7.4, 6.2, 3.2)
 	_house(0.16)
 
 
@@ -564,6 +637,7 @@ func _play_gloves(hero: Dictionary) -> void:
 	look.mood = _mood(FOCUS, 0.04, _blink(2.0))
 	wear(hero, look)
 	wear(fig, who)
+	v._subjects.append(fig)
 	_crowd_around(mid)
 	_rig(_head(hero), 0.75 * _side, 7.2, 6.0, 3.6)
 	_house(0.18)
@@ -753,18 +827,23 @@ func _rig(star: Vector3, yaw: float, key: float, rim: float, fill: float) -> voi
 	var lamp := star + front * (7.0 if indoors() else 10.5) + Vector3.UP * (3.2 if indoors() else 9.0)
 	a._spot.transform = Transform3D(Basis.looking_at(star - Vector3.UP * 1.2 - lamp), lamp - base)
 	a._spot.light_energy = key
-	a._back.position = star - front * 3.6 + Vector3.UP * (2.2 if indoors() else 3.4) - base
-	a._back.light_energy = rim
-	a._fill.position = star + eye(yaw - 1.1 * _side, 0.0) * 6.0 + Vector3.UP * 0.6 - base
+	# Recorte e preenchimento ficam longe: colados, estouravam a camisa preta de quem anda ao lado.
+	a._back.position = star - front * 6.2 + Vector3.UP * (2.6 if indoors() else 5.2) - base
+	a._back.light_energy = rim * 1.5
+	a._fill.position = star + eye(yaw - 1.1 * _side, 0.0) * (6.0 if indoors() else 9.5) + Vector3.UP * 0.6 - base
 	a._fill.light_energy = fill
 
 
 ## O quanto a jaula está acesa, de 0 (só o corredor) a 1 (luz de luta).
 func _house(k: float) -> void:
+	k = clampf(k, 0.0, 1.0)
 	var low := 0.16 if v._quality.level > FightView3D.FightQuality.PERFORMANCE else 0.6
-	v._sun.light_energy = lerpf(low, 1.0, clampf(k, 0.0, 1.0)) * FightView3D.KEY * v._g_key if k > 0.0 else low * v._g_key
+	v._sun.light_energy = lerpf(low, FightView3D.KEY, k) * v._g_key
+	v._rim.light_energy = lerpf(0.25, FightView3D.RIM, k) * v._g_rim
+	for lamp in v._fill:
+		lamp.light_energy = lerpf(0.10, FightView3D.FILL, k) * v._g_fill
 	if v._pc != null:
-		v._pc.dim(k < 0.5)
+		v._pc.gain(lerpf(0.12, 1.0, k))
 
 
 # --- Câmera ---------------------------------------------------------------------------------
@@ -799,7 +878,7 @@ func lens(dt: float, cut: bool) -> void:
 			# Parada no meio da pista, baixa: os telões, a fumaça e ele saindo da luz.
 			v._cam.fov = 41.0 if not narrow else 52.0
 			var near := smoothstep(0.0, 2.1, _t)
-			var spot := Vector3(v._aisle.portal + lerpf(27.0, 23.5, near), base + lerpf(2.6, 3.3, near), lerpf(4.2, 2.6, near) * _side)
+			var spot := Vector3(v._aisle.portal + lerpf(26.0, 19.0, near), base + lerpf(2.4, 3.3, near), lerpf(4.2, 2.3, near) * _side)
 			place(spot + sway(v._t), Vector3(lerpf(v._aisle.portal, mid.x, 0.5), base + lerpf(6.6, 6.0, near), 0), 12.0, dt, cut)
 		"frente":
 			v._cam.fov = 31.0
@@ -809,30 +888,35 @@ func lens(dt: float, cut: bool) -> void:
 				list.append_array(PackedVector3Array([p[P.WR], p[P.WR + 1]]))
 			shoot(list, mid + Vector3.UP * 5.3 * u, eye(_yaw, 0.03), 0.4 * u, 15.0, dt, cut, 9.0, 1.4)
 		"costas":
-			# No ombro dele: o nome nas costas embaixo, a escada e a jaula acesa no alto do quadro.
-			v._cam.fov = 41.0
+			# Por cima do ombro: o nome nas costas embaixo, a escada e a jaula acesa no alto do quadro.
+			v._cam.fov = 41.0 if not narrow else 50.0
 			var near := smoothstep(0.0, 2.2, _t)
-			var spot := mid + Vector3(-lerpf(9.6, 8.0, near), lerpf(6.0, 7.2, near) * u, lerpf(2.7, 1.5, near) * _side)
-			place(spot + sway(v._t) * 1.3, mid + Vector3(9.0, 5.6 * u, 0), 15.0, dt, cut)
+			var spot := mid + Vector3(-lerpf(11.4, 10.2, near), lerpf(7.4, 8.9, near) * u, (lerpf(3.2, 2.0, near) if not narrow else 1.1) * _side)
+			place(spot + sway(v._t) * 1.3, Vector3(mid.x * 0.34, lerpf(0.8, 0.2, near), 0), 15.0, dt, cut)
 		"abraco":
-			v._cam.fov = 23.0
 			_yaw = (0.30 - 0.05 * _t) * -_side
 			var q := _mark() + Vector3.UP * base
-			var list := PackedVector3Array([head + Vector3.UP * 0.7 * u, q + Vector3.UP * 4.3 * u, q + Vector3(0, 5.6 * u, 1.9 * u), q + Vector3(0, 5.6 * u, -1.9 * u)])
-			if narrow:
-				list = PackedVector3Array([head + Vector3.UP * 0.7 * u, q + Vector3.UP * 3.9 * u, q + Vector3(0, 5.6 * u, 1.3 * u), q + Vector3(0, 5.6 * u, -1.3 * u)])
-			shoot(list, q + Vector3.UP * 5.85 * u, eye(_yaw, 0.02), 0.15 * u, 4.0, dt, cut, 7.5)
+			var half := 1.9 if not narrow else 1.45
+			var list := PackedVector3Array([head + Vector3.UP * 0.7 * u, q + Vector3.UP * 4.3 * u, q + Vector3(0, 5.6, half) * u, q + Vector3(0, 5.6, -half) * u])
+			var aim := q + Vector3.UP * 5.85 * u
+			_frame(list, aim, eye(_yaw, 0.02), 0.15 * u, 23.0, 11.6)
+			shoot(list, aim, eye(_yaw, 0.02), 0.15 * u, 4.0, dt, cut, 7.5)
 		"cutman":
-			v._cam.fov = 18.0
-			_yaw = (-0.42 + 0.05 * _t) * _side
-			var list := PackedVector3Array([head + Vector3.UP * 0.62 * u, p[P.NECK] - Vector3.UP * 0.45 * u, head + Vector3(0, 0, 1.0 * u), head - Vector3(0, 0, 1.0 * u)])
-			shoot(list, head - Vector3.UP * 0.14 * u, eye(_yaw, -0.03), 0.1 * u, 5.0, dt, cut, 7.0)
+			_yaw = (-0.26 + 0.05 * _t) * _side
+			var far := 2.35 if not narrow else 1.5
+			var list := PackedVector3Array([head + Vector3.UP * 0.70 * u, _top(1, head) + Vector3.UP * 0.5 * u, p[P.NECK] - Vector3.UP * 0.55 * u, head + Vector3(0.6, 0, far * _side) * u, head - Vector3(0, 0, 0.9 * _side) * u])
+			var aim := head + Vector3(0, -0.10, (far - 0.9) * 0.5 * _side) * u
+			_frame(list, aim, eye(_yaw, -0.02), 0.1 * u, 21.0, 11.4)
+			shoot(list, aim, eye(_yaw, -0.02), 0.1 * u, 5.0, dt, cut, 7.0)
 		"luvas":
-			v._cam.fov = 27.0
-			_yaw = (0.92 - 0.10 * _t) * _side
-			var hands := (p[P.WR] + p[P.WR + 1]) * 0.5
-			var list := PackedVector3Array([head + Vector3.UP * 0.7 * u, mid + Vector3.UP * 3.5 * u, mid + Vector3(3.6 if not narrow else 2.4, 5.4, 0) * u, mid + Vector3(-1.0, 5.4, 0) * u, hands])
-			shoot(list, mid + Vector3(1.35, 5.35, 0) * u, eye(_yaw, 0.04), 0.2 * u, 4.0, dt, cut, 8.0)
+			# De lado, com os dois de perfil e as luvas no meio do quadro. Perto, porque logo atrás começa a fila do público.
+			_yaw = (1.34 - 0.07 * _t) * _side
+			var top := maxf(head.y, _top(1, head).y) + 0.72 * u
+			var left := 2.4 if not narrow else 2.0
+			var list := PackedVector3Array([Vector3(head.x, top, head.z), mid + Vector3.UP * 3.9 * u, mid + Vector3(1.7 + left * 0.85, 5.4, 0) * u, mid + Vector3(1.7 - left, 5.4, 0) * u])
+			var aim := Vector3(mid.x + 1.7 * u, (top + base + 3.9 * u) * 0.5, mid.z)
+			_frame(list, aim, eye(_yaw, 0.01), 0.1 * u, 37.0, 8.6)
+			shoot(list, aim, eye(_yaw, 0.01), 0.1 * u, 4.0, dt, cut, 6.4)
 		"fora":
 			if _rival_waits():
 				var c: Dictionary = v._tv.corner.corner(1 - _who)
@@ -841,10 +925,11 @@ func lens(dt: float, cut: bool) -> void:
 				var list := PackedVector3Array([head + Vector3.UP * 0.8 * u, mid + Vector3.UP * 2.9 * u, p[P.EL], p[P.EL + 1]])
 				shoot(list, mid + Vector3.UP * 5.3 * u, eye(_yaw, 0.0), 0.5 * u, 4.5, dt, cut, 9.0)
 			else:
-				v._cam.fov = 42.0
-				var glide := _t / 1.3
-				var spot := Vector3(lerpf(-4.0, -8.0, glide), v._aisle.ground + 23.0, lerpf(40.0, 37.0, glide) * _side)
-				place(spot, Vector3(-22.0, v._aisle.ground + 5.2, 0), 9.0, dt, cut)
+				# A grua sobe por trás dele: a escada, a jaula acesa e a casa em volta.
+				v._cam.fov = 44.0 if not narrow else 56.0
+				var glide := smoothstep(-0.3, 1.5, _t)
+				var spot := Vector3(-float(v._entry.site.foot) - lerpf(13.5, 16.5, glide), v._aisle.ground + lerpf(8.5, 15.0, glide), (lerpf(5.0, 6.4, glide) if not narrow else 2.2) * _side)
+				place(spot, Vector3(-10.0, 0.6 if not narrow else -1.2, 0), 9.0, dt, cut)
 		"escada":
 			_lens_stairs(p, u, dt, cut, narrow)
 		"volta":
@@ -874,6 +959,21 @@ func lens(dt: float, cut: bool) -> void:
 			v._cam.fov = 26.0
 			var list := PackedVector3Array([head + Vector3.UP * 0.9 * u, mid + Vector3.UP * 3.0 * u, p[P.EL], p[P.EL + 1]])
 			shoot(list, mid + Vector3.UP * 5.4 * u, eye(_yaw, 0.02), 0.7 * u, 4.6, dt, cut, 10.0)
+
+
+## Lente `fov`, mas a câmera não passa de `most` de distância: na tela em pé quem abre é a lente, e não o recuo para dentro
+## da escada ou da plateia.
+func _frame(list: PackedVector3Array, look: Vector3, from: Vector3, margin: float, fov: float, most: float) -> void:
+	v._cam.fov = fov
+	for i in 20:
+		if fit(list, look, from, margin) <= most or v._cam.fov > 84.0:
+			return
+		v._cam.fov *= 1.06
+
+
+## A cabeça de outra pessoa do plano, para a lente não cortar quem é mais alto.
+func _top(i: int, other: Vector3) -> Vector3:
+	return _head(v._subjects[i]) if v._subjects.size() > i else other
 
 
 ## De dentro da jaula, pelo portão aberto: ele aparece embaixo, sobe de frente para a lente e a câmera recua até ele pisar

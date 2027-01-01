@@ -113,6 +113,8 @@ var _board: CeremonyProps
 var _last_scene := ""
 var _scene := ""
 var _show_lights := preload("res://scripts/ui/fight2d/show_lights.gd").new()
+## Projetores da arena e as deixas de luz de quem dirige cenas próprias (`cue_lights.gd`).
+var cues := CueLights.new(self)
 var _snap := true
 
 
@@ -624,7 +626,7 @@ func _build_world() -> void:
 	# A luz de recorte desce por trás dos ombros, abaixo do painel
 	# principal. O reflexo rasante deixa a silhueta legível na grade.
 	rim.rotation_degrees = Vector3(-28, -157, 0)
-	rim.light_specular = 1.28 if _adv else 1.18
+	rim.light_specular = 0.9 if _adv else 1.18
 	rim.light_energy = RIM * _g_rim
 	rim.light_color = Color("#EDF2FF")
 	rim.light_cull_mask = 2
@@ -667,8 +669,10 @@ func _build_world() -> void:
 	# No celular o padrão do Godot é a borda dura. A penumbra acompanha o nível escolhido.
 	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW,
 		RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][_quality.level])
-	sun.shadow_bias = 0.03
-	sun.shadow_normal_bias = .76 if _quality.level >= FightQuality.HIGH else 1.1
+	# No celular o mapa de sombra tem 16 bits e quatro amostras: com o desvio do PC a cabeça raspada, o
+	# ombro e o antebraço saíam listrados pela própria sombra.
+	sun.shadow_bias = 0.03 if _adv else 0.055
+	sun.shadow_normal_bias = .76 if _adv and _quality.level >= FightQuality.HIGH else (1.9 if not _adv else 1.1)
 	_sun = sun
 	ArenaRender.sun(sun, _quality.level)
 	_vp.add_child(sun)
@@ -782,7 +786,8 @@ func _build_world() -> void:
 		_lamps.append(sp)
 		_vp.add_child(sp)
 		sp.look_at_from_position(sp.position, Vector3(-4.2+8.4*k, 0.0, 0.0))
-	if _adv and _quality.level >= FightQuality.HIGH:
+	ArenaRender.matte.call_deferred(_venue)
+	if _quality.level >= FightQuality.HIGH:
 		_pc = ArenaRender.new()
 		_pc.build(_vp, _quality.level, _bowl.rig_half * 0.62, _bowl.rig_y - 2.5, _house.light, _sun.basis.z)
 	_cam = Camera3D.new()
@@ -863,30 +868,6 @@ func _crowd(rng: RandomNumberGenerator) -> void:
 ## Os dois padrões independem da organização e dos atletas. Trocar de
 ## câmera ou avançar para o duelo seguinte não exige um novo upload.
 static var _chain_map: ImageTexture
-static var _staff_patch: ImageTexture
-
-
-## Distintivo de arbitragem. O mesmo desenho segue visível em espelho.
-static func _staff_insignia() -> ImageTexture:
-	if _staff_patch != null:
-		return _staff_patch
-	var tile := Image.create(48,48,false,Image.FORMAT_RGB8)
-	var thread := Color("#F5E1B1")
-	var base := Color("#161A27")
-	for y in 48:
-		for x in 48:
-			var q := Vector2(absf(x-23.5),absf(y-23.5))
-			var edge := maxf(maxf(q.x,q.y),.707107*(q.x+q.y))
-			var stripe := (q.y<3.5 and q.x<13.5) or (q.y<11.5 and q.x<3.5)
-			var c := base
-			if absf(edge-19.0)<1.61:
-				c = thread
-			elif stripe:
-				c = Color("#EEECE1") if q.y<3.5 else Color("#D13037")
-			tile.set_pixel(x,y,c)
-	tile.generate_mipmaps()
-	_staff_patch = ImageTexture.create_from_image(tile)
-	return _staff_patch
 
 
 func _cover(dye: Color, bands: float, rail := false) -> ShaderMaterial:
@@ -1026,7 +1007,7 @@ func _contact(node: Sprite3D, pos: Vector3, scale_x: float, scale_z: float, dens
 	if node.visible:
 		node.position = Vector3(pos.x,0.048,pos.z)
 		# A oclusão do PC já reforça o contato. Aplicar a atenuação ao atualizar o alfa.
-		node.modulate.a = density * (0.45 if _pc != null else 1.0)
+		node.modulate.a = density * (0.45 if _adv and _pc != null else 1.0)
 		node.scale = Vector3(scale_x,scale_z,1.0)
 
 
@@ -1052,21 +1033,21 @@ func _build_fighter(r: Rig2D) -> Dictionary:
 	if not is_ref and not f.walking:
 		for point in SUPPORT_POINTS:
 			f.support.append(_shadow())
-	# No PC com imagem avançada cada refletor da treliça faz a sombra de verdade: as projeções
-	# desenhadas na lona dobrariam a sombra.
+	# No PC com imagem avançada cada refletor da treliça faz a sombra de verdade: das projeções desenhadas
+	# na lona fica só a do contato.
 	# Com as sombras da lona ligadas (Opções), o nível Desempenho também ganha a sombra do corpo e os
 	# outros cruzam as sombras das lâmpadas laterais. Desligadas, vale o desenho de antes.
 	var rich := AppSettings.mat_shadows
-	if _quality != null and (_quality.level >= FightQuality.BALANCED or rich) and not is_ref and _pc == null:
+	if _quality != null and (_quality.level >= FightQuality.BALANCED or rich) and not is_ref:
 		var pool := CanvasShadows.new()
-		pool.setup(_quality.level >= FightQuality.HIGH, _quality.level if rich else -1)
+		if _adv and _quality.level >= FightQuality.HIGH:
+			# Só o contato: é ele que assenta a sola na lona, embaixo das sombras abertas das caixas de luz.
+			pool.setup(false)
+		else:
+			pool.setup(_quality.level >= FightQuality.HIGH, _quality.level if rich else -1)
 		_building.add_child(pool)
 		f["pool"] = pool
-	if is_ref:
-		var patch := _mat(Color.WHITE,0.72)
-		patch.albedo_texture = _staff_insignia()
-		f["badge"] = _part(box, patch)
-		f.badge.visible = r.duty == "medico"
+	f["medic"] = MedicKit3D.make(r, f["body"], _building)
 	f["locks"] = HumanLocks.make(r, _building)
 	f["hat"] = WalkHat3D.make(r, f["body"], _building)
 	if not is_ref:
@@ -2175,9 +2156,6 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			f.shadow.modulate.a *= .17
 	var depth := 0.92 * Uh * (0.88 + 0.12 * r.chest_k)
 	var chest_c := neck - up * Uh * 0.6
-	if is_ref:
-		_ell(f["badge"], chest_c + up * Uh * 0.1 + fw * depth * 0.5 + side * sw * 0.5, fw, up, side, Vector3(0.05, Uh * 0.28, Uh * 0.36))
-		f.badge.visible = r.duty == "medico"
 	if f.has("strap"):
 		var belt := r.belt > 0.05
 		f.strap.visible = belt
@@ -2297,7 +2275,9 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		strain *= 0.4
 		resolve = 0.16
 	body.mood(blink,opening,grit,clampf(resolve+0.6*strain+0.55*recoil,0.0,1.0),clampf(resolve*.23+.40*strain+.56*recoil,0.0,1.0),clampf(r.smirk,0.0,1.0))
-	body.hair_move(hf,hu,r)
+	if absf(_t - float(f.get("worn_at", -9.0))) > 0.12:
+		# Numa cena de gente gravada quem balança o cabelo é `Actor.wear`, com a cabeça no lugar final.
+		body.hair_move(hf,hu,r,_film_dt)
 	if not is_ref:
 		body.surface.set_shader_parameter("expression",Vector4(strain,recoil,opening,r.winded))
 		var mark := clampf(r.glove_blood,0.0,0.82) if AppSettings.injuries == 0 else 0.0
@@ -2310,6 +2290,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		f.locks.pose(r, head, hf, hu, hr, neck, waist_pt)
 	if f.hat != null:
 		WalkHat3D.pose(f.hat, body)
+	if f.medic != null:
+		f.medic.pose(body, _film_dt)
 
 
 ## O golpe girado vira o corpo inteiro em volta do próprio eixo. No quadro em que o desenho troca de
@@ -2675,7 +2657,7 @@ func _walk_pose(fig: Dictionary, gait: Dictionary, lt: float, entry: String) -> 
 	var arm := float(gait.sty.arm)
 	var plain := {"na_s": 4.0 - arm * s, "fa_s": 4.0 + arm * s}
 	if gait.has("role"):
-		brain._wk._team_pose(r.pose, gait.role, act, team.pole)
+		brain._wk._team_pose(r.pose, gait.role, act, team.pole and not (tv and _tv.walk.indoors()))
 	r.dir = 1.0
 	r.plant = false
 	var spot: Array = _tv.walk.formation(gait.get("role", "")) if tv else CREW.get(gait.get("role", ""), [0.0, 0.0])
@@ -4460,6 +4442,7 @@ func _process(delta: float) -> void:
 		_resize_surface()
 	_t += delta
 	_dt = delta
+	_film_dt = _film_step()
 	_fans.set_shader_parameter(&"reaction", brain.audience_cue())
 	_press.set_shader_parameter(&"reaction", brain.audience_cue())
 	_fans.set_shader_parameter(&"boo", _booing(delta))
@@ -4471,11 +4454,13 @@ func _process(delta: float) -> void:
 	_turn_venue()
 	_stage_cast()
 	_show_lights.step(self, delta)
+	cues.step(delta)
 	for board in _screens:
 		board.update_feed(brain.bug, _scene == "luta" and not brain._ended, brain.in_replay())
 	_aim(delta)
+	comb_distance()
 	_jumbo.frame(_cam_pos, _scene == "entrada")
-	_effects.frame(brain._fx,brain.stains)
+	_effects.frame(brain._fx, brain.stains, _film_dt)
 	if LabTuning.on:
 		LabTuning.frame(self)
 	if BodyScope.wanted() and _figs.size() == 2:
@@ -4487,6 +4472,34 @@ func _process(delta: float) -> void:
 		if _scope.visible:
 			_scope.frame(delta)
 	_hud.queue_redraw()
+
+
+## Quanto tempo de luta passou neste quadro, para o que tem física própria (cabelo, barba, suor). Na reprise lenta ele
+## anda devagar junto com a imagem, para no quadro congelado e é negativo no corte.
+var _film_dt := 0.0
+var _film_at := -1.0
+
+
+func _film_step() -> float:
+	if not brain.in_replay():
+		var back := _film_at >= 0.0
+		_film_at = -1.0
+		return -1.0 if back or _snap else _dt * clampf(brain.time_scale, 0.1, 3.0)
+	var at := float((brain.replay.win[int(brain.replay.get("take", 0))] as Array)[0]) + float(brain.replay.t)
+	var gone := at - _film_at
+	var cut := _film_at < 0.0 or absf(gone) > 0.25
+	_film_at = at
+	return -1.0 if cut else absf(gone)
+
+
+## Cabelo e barba com fios de verdade: de longe desenha-se só uma parte deles, mais grossos.
+func comb_distance() -> void:
+	var zoom := float(_vp.size.y) * 0.5 / tan(deg_to_rad(_cam.fov * 0.5))
+	for f: Dictionary in _figs:
+		var body := f.body as Human3D
+		if body != null and body.strands != null:
+			var away := maxf(1.0, _cam.global_position.distance_to(body.skel.global_transform * body.head_at()))
+			body.strands.reach(2.4 * body.unit * zoom / away)
 
 
 ## O octógono gira embaixo da dupla (`FightStage2D.mat_turn`): arena, lona e grade num nó só. O que está pisado vai junto.

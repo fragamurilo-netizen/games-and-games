@@ -8,7 +8,7 @@ varying float cover;
 void vertex() {
 	vec3 view = (MODELVIEW_MATRIX * vec4(0., 0., 0., 1.)).xyz;
 	float width = max(length(MODEL_MATRIX[0].xyz), .0001);
-	float pixel = 2. * abs(view.z) / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y);
+	float pixel = 2. * abs(view.z) / (LENTE * VIEWPORT_SIZE.y);
 	float grow = max(1., 1.35 * pixel / width);
 	VERTEX.xz *= grow;
 	cover = COLOR.a / grow;

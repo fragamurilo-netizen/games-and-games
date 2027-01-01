@@ -82,7 +82,7 @@ void vertex() {
 		// Afina até a ponta. A largura some a distância, quando o
 		// fio seria menor que um pixel durante o plano aberto.
 		float depth = max(.001, -(MODELVIEW_MATRIX * vec4(VERTEX,1.)).z);
-		float projected = .5 * VIEWPORT_SIZE.y * dm * PROJECTION_MATRIX[1][1] / depth;
+		float projected = .5 * VIEWPORT_SIZE.y * dm * LENTE / depth;
 		float visible = smoothstep(25., 78., projected) * smoothstep(.045,.116,len);
 		float phase = COLOR.r * 6.283;
 		vec3 fan = cos(phase) * side + sin(phase) * fwd;
@@ -197,6 +197,11 @@ void fragment() {
 	jitter = (s.r - .5) * close_k + .63 * ridge;
 	ROUGHNESS = mix(.62, .34, damp_k);
 	SPECULAR = .3;
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	// O motor sombreia a caixa de luz como se o cabelo fosse uma bola lisa: o preto virava cinza. O brilho
+	// do fio é o da light(), que corre ao longo dele.
+	SPECULAR = .06;
+#endif
 	AO = mix(mix(1., .62, body * (1. - rare)), 1., mix(s.g, layer, .5));
 	AO_LIGHT_AFFECT = .4;
 	COR_SAIDA

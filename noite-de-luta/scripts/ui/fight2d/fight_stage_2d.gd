@@ -70,7 +70,7 @@ const MEET_TO := 0.68
 ## Quanto o quadril pode avançar sobre os pés plantados num golpe; o resto vira passo (U).
 const STEP_FREE := 0.32
 ## Quanto cada efeito fica na tela, em segundos.
-const FX_LIFE := {"hit": 0.18, "blood": 1.35, "sweat": 1.05, "mouth": 1.75, "drip": 1.05}
+const FX_LIFE := {"hit": 0.18, "blood": 1.35, "sweat": 1.25, "mouth": 1.75, "drip": 1.05}
 ## Em que ponto do lance o corpo já vai para a posição nova (quedas, raspagens).
 const SWITCH := {"queda": 0.5, "puxa_guarda": 0.35, "segura_chute": 0.6, "raspa": 0.5, "levanta": 0.35, "mat_return": 0.55, "passa": 0.3, "pega_pescoco": 0.5}
 const THROWS := ["suplex", "uchi_mata", "seoi", "harai", "quadril", "corpo", "levantamento", "pegada_cinto"]
@@ -1375,6 +1375,7 @@ var _greet := GloveTouch.new()
 ## Na vista 3D, quem desenha diz onde o golpe encostou de verdade: (lado, golpe, zona) -> [ponto na pele, eixo do alvo].
 var seen_hit := Callable()
 var _seen_shift := Vector3.INF
+var _seen_core := Vector3.INF ## centro da cabeça ou do tronco atingido, no mesmo quadro
 var _eng_gap := 4.05
 var _eng_share := 0.8
 var _eng_side := 0
@@ -3544,6 +3545,8 @@ func _liquid_origin(r: Rig2D, fx: Dictionary) -> void:
 		fx["x"] = _seen_shift.x
 		fx["y"] = maxf(0.01, _seen_shift.y)
 		fx["depth"] = -_seen_shift.z
+		if _seen_core.is_finite():
+			fx["core"] = _seen_core
 		fx["yaw"] = 0.0 if AppSettings.reduce_motion or ring else _azimuth
 		return
 	# O desenho do atleta tem ainda um deslocamento no chão no grappling.
@@ -5329,7 +5332,7 @@ func _advance_rhythm(dt: float) -> void:
 		var strain := lerpf(float(_strain[i]), target, 1.0 - exp(-rate * dt))
 		_strain[i] = strain
 		var tempo := float(r.manner["tempo"])
-		r.perspire(dt, tired * 0.95 + strain * 0.58 + minf(0.33, 0.008 * _time), _between)
+		r.perspire(dt, tired * 0.95 + strain * 0.48 + minf(0.33, 0.0055 * _time), _between)
 		# O fôlego e o apoio voltam aos poucos mesmo entre dois lances
 		# distantes, sem reiniciar a fase da respiração nem da passada.
 		r.winded *= exp(-dt / 9.0)
@@ -13706,6 +13709,7 @@ func _impact() -> void:
 	var target_motion := pt - Vector2(_act.get("last_target", pt))
 	var motion := _impact_direction(away, travel, target_motion)
 	_seen_shift = Vector3.INF
+	_seen_core = Vector3.INF
 	if spatial_view and seen_hit.is_valid():
 		var seen: Array = seen_hit.call(1 - d, String(b.get("k", b.get("gk", ""))), z)
 		if seen.size() == 2:
@@ -13725,6 +13729,7 @@ func _impact() -> void:
 				var a2: Vector2 = j[rd.lead() + "l_kn"]
 				tip = a2.lerp(j[rd.lead() + "l_an"] if low else j.hip, 0.42) + Vector2(-away * 0.2, 0.0)
 			_seen_shift = seen[0]
+			_seen_core = seen[1]
 	# A canela gira em torno do joelho. A compressão de um chute baixo
 	# acompanha o segmento realmente atingido durante a retirada do pé.
 	var surface := z
@@ -17538,7 +17543,7 @@ func _mat_spray(d: int, x: float, load: float) -> void:
 	var r: Rig2D = rigs[d]
 	if r.sheen <= 0.18:
 		return
-	var f := {"kind": "sweat", "t": 0.0, "mat": true, "x": x, "y": 0.049, "v": -r.dir,
+	var f := {"kind": "sweat", "t": 0.0, "mat": true, "side": d, "z": "mat", "x": x, "y": 0.049, "v": -r.dir,
 		"seed": _act_n % 1000, "water": r.sheen * 0.59, "pw": 0.52 * load}
 	_liquid_origin(r, f)
 	_fx.append(f)
@@ -17623,11 +17628,20 @@ static func _burst(energy: float) -> float:
 ## A saliva sai da boca aberta pelo choque, em fio curto, e some antes da lona.
 func _spit(d: int, mouth: Vector2, energy: float, slope: float, sd: int) -> void:
 	var r: Rig2D = rigs[d]
-	var f := {"kind": "sweat", "x": mouth.x, "y": -mouth.y, "t": 0.0, "seed": sd % 1000, "v": -r.dir, "spit": true,
+	var f := {"kind": "sweat", "x": mouth.x, "y": -mouth.y, "t": 0.0, "seed": sd % 1000, "v": -r.dir, "spit": true, "side": d, "z": "head",
 		"water": 0.24 + 0.30 * _burst(energy), "angle": clampf(asin(clampf(slope, -0.95, 0.95)), -0.7, 0.7) + 0.12, "pw": 0.62 * _ejection_speed(d, energy),
 		"block": false, "twist": Vector2(_act.get("head_axis", Vector2.ZERO)).y * 1.4, "heft": _burst(energy), "drift": clampf(float(_vel[d]) * 0.71, -1.9, 1.9)}
 	_liquid_origin(r, f)
 	_fx.append(f)
+
+
+## Quanto cabelo há para jogar água: nada na cabeça raspada, tudo no cabelo comprido ou preso.
+static func _mane(r: Rig2D) -> float:
+	if r.bald or r.hair_shape.is_empty():
+		return 0.0
+	if r.tie > 0 or float(r.hair_shape.get("back", 0.0)) >= 0.5 or int(r.hair_shape.get("bun", 0)) != 0:
+		return 1.0
+	return clampf(float(r.hair_shape.get("top", 0.1)) * 2.4, 0.08, 0.7)
 
 
 func _emit_sweat(d: int, source: Vector2, zone: String, energy: float, slope: float, wet: float, sd: int, blocked: bool) -> void:
@@ -17648,11 +17662,13 @@ func _emit_sweat(d: int, source: Vector2, zone: String, energy: float, slope: fl
 		angle = lerpf(angle, 0.85, 0.69)
 	elif kind.begins_with("jab") or kind.begins_with("direto"):
 		angle = clampf(angle, -0.28, 0.28)
-	var f := {"kind": "sweat", "x": source.x, "y": -source.y, "t": 0.0, "seed": sd, "v": -r.dir,
+	var f := {"kind": "sweat", "side": d, "z": zone, "x": source.x, "y": -source.y, "t": 0.0, "seed": sd, "v": -r.dir,
 		"water": water, "angle": angle, "pw": _ejection_speed(d, energy), "block": blocked,
 		"twist": Vector2(_act.get("head_axis", Vector2.ZERO)).y if zone == "head" and not blocked else 0.0,
 		"heft": 0.0 if blocked else _burst(energy) * (1.0 if zone != "leg" else 0.4),
 		"drift": clampf(float(_vel[d]) * 0.71, -1.9, 1.9)}
+	if zone == "head" and not blocked:
+		f["mane"] = _mane(r)
 	_liquid_origin(r, f)
 	_fx.append(f)
 	r.sheen = maxf(0.0, r.sheen - water * 0.089)
