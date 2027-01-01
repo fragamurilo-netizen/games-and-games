@@ -36,6 +36,9 @@ var _data := {}
 var _worst: Array = []
 ## Em que lance o pé apoiado escorrega, e por quantos quadros.
 var _slip := {}
+var _shut := [false, false]
+var _blinks := [0, 0]
+var _seen := [0.0, 0.0]
 var _csv: FileAccess = null
 
 
@@ -60,6 +63,11 @@ func _initialize() -> void:
 	if _csv != null:
 		_csv.close()
 	quit(0)
+
+
+## A prova que herda desta pode pôr a luta em outro lugar do octógono.
+func _place(_e: FightEngine) -> void:
+	pass
 
 
 func _add(ctx: String, what: String, v: float) -> void:
@@ -157,7 +165,7 @@ func _fight(ba: String, bb: String, seed_v: int, secs: float) -> void:
 	var e := FightEngine.new()
 	var r := RandomNumberGenerator.new()
 	r.seed = seed_v
-	e.setup(fa, fb, 3, false, r, {"narrate": true})
+	e.setup(fa, fb, 3, false, r, {"narrate": true, "adjustments": true})
 	var st := FightStage2D.new()
 	st.setup(w, fa, fb)
 	st.time_scale = AppSettings.FIGHT_MOTION[0]
@@ -182,6 +190,7 @@ func _fight(ba: String, bb: String, seed_v: int, secs: float) -> void:
 			if not st.holding():
 				clock += DT
 			while e.round_live and e.t <= clock:
+				_place(e)
 				e.step_round()
 			while bi < e.beats.size() and float((e.beats[bi] as Dictionary)["t"]) <= clock:
 				st.add_beat(e.beats[bi])
@@ -279,6 +288,15 @@ func _measure(st: FightStage2D, view: FightView3D, i: int, ctx: String, p: Packe
 	var to_foe := p[HEAD].direction_to(q[HEAD])
 	if ctx in ["guarda", "bate", "recebe"]:
 		_add(ctx, "olhar", rad_to_deg(face.angle_to(to_foe)))
+		var eye: Vector3 = (at.basis * body.skel.get_bone_global_pose(Human3D.B_EYE).basis).orthonormalized().x
+		_add(ctx, "mira", rad_to_deg(eye.angle_to(to_foe)))
+	# Piscada: pálpebra que fecha quase toda e abre de novo.
+	var lid: Vector2 = body.surface.get_shader_parameter("lids")
+	var shut := minf(lid.x, lid.y) > 0.72
+	if shut and not _shut[i]:
+		_blinks[i] = int(_blinks[i]) + 1
+	_shut[i] = shut
+	_seen[i] = float(_seen[i]) + DT
 	var neck_turn := rad_to_deg(absf(chest.x.slide(chest.y).normalized().signed_angle_to(face.slide(chest.y).normalized(), chest.y)))
 	_add(ctx, "pescoco", neck_turn)
 	if neck_turn > 88.0:
@@ -325,8 +343,9 @@ func _measure(st: FightStage2D, view: FightView3D, i: int, ctx: String, p: Packe
 
 func _report() -> void:
 	var ctxs := ["guarda", "bate", "recebe", "clinch", "queda", "chao", "levantada", "nocaute"]
-	var whats := ["base", "quadril", "peso", "fora", "tomba", "joelho_max", "joelho_min", "tronco", "tombo_lado", "ponta_do_pe", "olhar", "pescoco", "cotovelo", "ombro", "mao", "mao_solta", "mao_enterrada", "ac_bacia", "ac_peito", "ac_cabeca", "desliza", "desliza_q"]
+	var whats := ["base", "quadril", "peso", "fora", "tomba", "joelho_max", "joelho_min", "tronco", "tombo_lado", "ponta_do_pe", "olhar", "mira", "pescoco", "cotovelo", "ombro", "mao", "mao_solta", "mao_enterrada", "ac_bacia", "ac_peito", "ac_cabeca", "desliza", "desliza_q"]
 	print("BIOMECÂNICA (p10 / mediana / p90 / pior; medidas em %% de quadros: média)")
+	print("  piscadas por minuto %.0f e %.0f" % [60.0 * int(_blinks[0]) / maxf(1.0, _seen[0]), 60.0 * int(_blinks[1]) / maxf(1.0, _seen[1])])
 	for what: String in whats:
 		var line := "  %-13s" % what
 		for c: String in ctxs:

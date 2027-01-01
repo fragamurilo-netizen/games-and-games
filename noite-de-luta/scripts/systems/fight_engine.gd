@@ -637,6 +637,9 @@ var angle_edge := 0.0
 var _lane_goal := 0.0
 var _lane_speed := 0.0
 var _next_pivot := 0.0
+## Segundos seguidos em pé de costas para a grade e o que falta do passo que tira o atleta de lá.
+var _wall_t := 0.0
+var _wall_out := 0.0
 var _rust := [0.0, 0.0]
 var _thin_air := [0.0, 0.0]
 var mover := 0
@@ -1115,6 +1118,8 @@ func begin_round() -> Array:
 	_lane_goal = 0.0
 	_lane_speed = 0.0
 	_next_pivot = 0.0
+	_wall_t = 0.0
+	_wall_out = 0.0
 	movement = "circular"
 	mover = 0
 	ground_idle = 0.0
@@ -1704,12 +1709,37 @@ func _footwork(dt: float) -> void:
 			var free := mover if turned else d
 			var support_step := _support(free) * (1.0 - 0.37 * float(s[free].sting))
 			space = move_toward(space, 0.0, minf(0.30, dt * (0.087 if turned else 0.043) * support_step))
+	if not ring and not adjustments.is_empty():
+		_leave_fence(dt)
 	if pivot and trapped > 0.45:
 		_observe(mover, 1, won)
 	if won and trapped > 0.45:
 		space = move_toward(space, 0.0, 0.28 + 0.15 * maxf(0.0, edge))
 		round_stats.back()[d]["escapes"] += 1
 		s[d].total.escapes += 1
+
+
+## Ninguém fica minutos de costas para a grade esperando: quem está preso lê a falta de espaço, aguenta um tanto
+## conforme a cabeça e as pernas que tem e sai de lado. Balançado ou sem apoio, não sai. Não usa o sorteio da luta.
+func _leave_fence(dt: float) -> void:
+	var near := absf(space) > 0.72
+	_wall_t = _wall_t + dt if near else maxf(0.0, _wall_t - 2.0 * dt)
+	if _wall_out > 0.0:
+		_wall_out = maxf(0.0, _wall_out - dt)
+		space = move_toward(space, 0.0, dt * 0.15)
+		return
+	if not near:
+		return
+	var i := 1 if space > 0.0 else 0
+	var rival := 1 - i
+	var wit := clampf((0.60 * _at(i, "movimentacao") + 0.40 * _at(i, "qi")) / 100.0, 0.0, 1.0)
+	var patience := lerpf(30.0, 9.0, wit) * (1.0 + 0.35 * _tr(rival, "cage") + 0.45 * float(s[i].effort) + 0.5 * float(s[i].legs))
+	if _wall_t < patience or float(s[i].rock) > 0.35 or _support(i) < 0.30:
+		return
+	_wall_out = 3.0
+	_wall_t = 0.0
+	round_stats.back()[i]["escapes"] += 1
+	s[i].total.escapes += 1
 
 
 ## Evita mergulhar a seco a cada lance. Uma entrada preparada pelas mãos

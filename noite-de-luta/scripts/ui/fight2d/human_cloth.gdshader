@@ -684,7 +684,7 @@ void fragment() {
 				if (lettered) {
 					float across = rest.z / dm;
 					bool back = around.x < 0.;
-					vec2 bp = back ? vec2(across / 1.20, (y - .72) / .09) : vec2((-.72 - across) / .46, (y - .72) / .035);
+					vec2 bp = back ? vec2(across / 1.42, (y - .715) / .1065) : vec2((-.70 - across) / .52, (y - .72) / .0396);
 					if (abs(bp.x) < 1. && abs(bp.y) < 1.) {
 						vec4 b = texture(badge, vec2(.5 + .5 * bp.x, .5 - .5 * bp.y));
 						col = mix(col, b.rgb, b.a);

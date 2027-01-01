@@ -1424,6 +1424,9 @@ var _angle_advantage := 0.0
 var _escape_side := 0.0
 var _escape_rate := 0.0
 var _center_mix := 0.02
+var _center_dt := 1.0 / 60.0
+## Passo da dupla em pé pelo octógono, em U por segundo (0,65 m/s).
+const CROSS_PACE := 3.0
 ## 3.47: a dupla anda pelo octógono (quem pressiona leva o outro para trás,
 ## quem recua sai pelo lado e volta ao centro). Só o palco, em U.
 var _roam := 0.0
@@ -5168,6 +5171,7 @@ func _animate(dt: float) -> void:
 	_duel.tick(dt, standing)
 	if direct_side() < 0:
 		_advance_roam(dt, standing)
+	_center_dt = dt
 	_center_mix = 1.0 - exp(-(9.0 if direct_side() >= 0 else 1.21) * dt)
 	_range_beat = Vector2.ZERO if direct_side() >= 0 else _measure_range()
 	_advance_dart(dt, measuring)
@@ -5535,6 +5539,9 @@ func _advance_base(i: int, r: Rig2D, target: float, dt: float) -> float:
 	var stopping := reversing or velocity * velocity > 2.0 * brake * absf(gap)
 	var cap := (6.6 if gap * r.dir > 0.0 else 5.8) * pace.y * sqrt(power)
 	cap *= _response.cadence[i]
+	if spatial_view and not ring and direct_side() < 0 and gap * r.dir > 0.0:
+		# Ninguém anda para dentro do outro: perto demais, quem avança espera o rival abrir.
+		cap *= smoothstep(1.7, 2.9, ((rigs[1 - i] as Rig2D).px - r.px) * r.dir / r.height_k)
 	var lateral := clampf(absf(float(_side_speed[i])) / 4.2, 0.0, 0.9)
 	cap *= sqrt(1.0 - lateral * lateral)
 	# O calcanhar precisa de espaço para terminar a passada antes do
@@ -8061,7 +8068,14 @@ func _base(s: Dictionary) -> Array:
 	if pos == "solto" and s.has("space") and _act.get("type") == "golpe":
 		var contact_at := _contact_time(String(_act.b.get("k", "")))
 		target_cx = lerpf(_cx, target_cx, smoothstep(contact_at, contact_at + 0.23, float(_act.p)))
-	_cx = lerpf(_cx, target_cx, _center_mix)
+	var centre := lerpf(_cx, target_cx, _center_mix)
+	if pos == "solto" and spatial_view and not ring and not manual and not AppSettings.reduce_motion:
+		# A dupla atravessa o octógono andando. Mais rápido que isso quem avança encostava em quem recua.
+		# Saindo do clinch o centro pedido pode estar longe: conta a partir de onde os dois estão.
+		var middle := 0.5 * (float(rigs[0].px) + float(rigs[1].px))
+		var held := clampf(_cx, middle - 2.4, middle + 2.4)
+		centre = clampf(centre, held - CROSS_PACE * _center_dt, held + CROSS_PACE * _center_dt)
+	_cx = centre
 	pxs = [_cx - gap * 0.5, _cx + gap * 0.5]
 	if pos == "solto":
 		# 1.52.0: passos de quem mede a distância (cada um no seu tempo, entrando e saindo) e a

@@ -2,7 +2,7 @@ extends SceneTree
 ## Folha de quadros da entrada em 3D, com o tempo da caminhada marcado à mão.
 ## xvfb-run -a godot --audio-driver Dummy --path . --script res://tools/walkout_sheet.gd -- --out=X.png
 ## --filme=de,até grava esse trecho da caminhada com --write-movie X.avi --fixed-fps 30, sem montar a folha.
-##   [--at=0.6,2.4,4.5,7.2,9.8] [--w=390 --h=560] [--cols=3] [--q=2] [--quem=0,1] [--seed=5] [--real=alex-pereira,jon-jones] [--org=ufc] [--fem]
+##   [--at=0.6,2.4,4.5,7.2,9.8] [--w=390 --h=560] [--cols=3] [--q=2] [--quem=0,1] [--seed=5] [--real=alex-pereira,jon-jones] [--org=ufc] [--fem] [--nome]
 
 
 func _arg(k: String, d: String) -> String:
@@ -38,6 +38,9 @@ func _run() -> void:
 				var key := RealPhotos.slug(f.first, f.last)
 				if key == _arg("real", "").get_slice(",", 0): fa = f
 				elif key == _arg("real", "").get_slice(",", 1): fb = f
+	if "--nome" in OS.get_cmdline_user_args():
+		for f: Fighter in [fa, fb]:
+			f.look["sh_patch"] = 1
 	if _arg("ent", "") != "":
 		fa.look["entrance"] = _arg("ent", "")
 	var st := FightStage2D.new()

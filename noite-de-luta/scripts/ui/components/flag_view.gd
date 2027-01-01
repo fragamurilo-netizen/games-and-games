@@ -36,7 +36,8 @@ func _draw() -> void:
 ## Desenha a bandeira de `nat` no CanvasItem `ci`, no retângulo `r` (3:2), para quem desenha
 ## direto no próprio canvas (os gráficos de TV do palco da luta).
 func paint_on(ci: CanvasItem, nat: String, r: Rect2) -> void:
-	if code != nat:
+	# O país inicial já é o Brasil: sem ler a ficha aqui, a primeira bandeira brasileira saía só como "BRA".
+	if code != nat or _spec.is_empty():
 		code = nat
 	_on = ci
 	_paint(r)

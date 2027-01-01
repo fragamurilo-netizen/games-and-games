@@ -1,5 +1,5 @@
 extends SceneTree
-## godot --headless --path . --script res://tools/ground_legs_probe.gd [-- --so=mata_leao --detalhe --rapido --parte=0/4]
+## godot --headless --path . --script res://tools/ground_legs_probe.gd [-- --so=mata_leao --detalhe --rapido --parte=0/4 --semente=5]
 ## As pernas das finalizações no chão, medidas no encaixe e no aperto: o joelho dobra para trás da coxa
 ## (nunca para a frente, como o do curupira), o pé aponta para a frente da canela e as pernas de um não
 ## atravessam as do outro.
@@ -26,20 +26,24 @@ func _initialize() -> void:
 	var part := Vector2i(0, 1)
 	var detail := false
 	var quick := false
+	var seed_v := 5
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--so="):
 			only = a.get_slice("=", 1)
 		elif a.begins_with("--parte="):
 			part = Vector2i(int(a.get_slice("=", 1).get_slice("/", 0)), int(a.get_slice("/", 1)))
+		elif a.begins_with("--semente="):
+			seed_v = int(a.get_slice("=", 1))
 		quick = quick or a == "--rapido"
 		detail = detail or a == "--detalhe"
 	var w := GameWorld.new()
-	w.rng.seed = 5
 	var pairs := [["M57", "M57"], ["M77", "M77"], ["M120", "M120"]]
 	for c: Array in CASES:
 		if only != "" and c[0] != only or CASES.find(c) % part.y != part.x:
 			continue
 		var worst := {}
+		# Os corpos de cada caso não dependem dos casos de antes: `--so` e `--parte` repetem a lista inteira.
+		w.rng.seed = seed_v + 1000 * CASES.find(c)
 		for n in pairs.size() * 2:
 			if quick and n not in [1, 4]:
 				continue

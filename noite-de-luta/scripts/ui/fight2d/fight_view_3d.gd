@@ -1999,6 +1999,14 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		var chest := LooseBody.chest_of(loose.points)
 		hu = nape
 		hf = Basis(hu, float(loose.roll)) * (chest.x - hu * hu.dot(chest.x)).normalized()
+	if not is_ref and not f.walking and loose.is_empty():
+		# No golpe girado a cabeça vira primeiro, mas só até onde o pescoço deixa. Depois o rosto vai com o peito.
+		var breast: Vector3 = (body._world[Body3D.B_CHEST] as Transform3D).basis.x
+		var ahead := (breast - hu * hu.dot(breast)).normalized()
+		var wring := ahead.signed_angle_to(hf, hu)
+		if absf(wring) > NECK_EASE:
+			var held_back := signf(wring) * (NECK_EASE + (NECK_MAX - NECK_EASE) * (1.0 - exp(-(absf(wring) - NECK_EASE) / (NECK_MAX - NECK_EASE))))
+			hf = Basis(hu, held_back - wring) * hf
 	var lateral := hf.cross(hu).normalized() * r.dir
 	var head_scale := AthleteAnatomy.cranial_scale(r.face)
 	var hr := Uh * head_scale
@@ -2870,6 +2878,10 @@ func _stage_cast() -> void:
 		_scene = "medico"
 		_subjects = [_figs[brain._medical_side], _guest(brain.doctor, -0.6)]
 
+
+## Giro da cabeça sobre o peito: livre até o primeiro, nunca além do segundo.
+const NECK_EASE := 1.05
+const NECK_MAX := 1.38
 
 ## Desligado só pelas provas que comparam o antes e o depois.
 var apart := true
