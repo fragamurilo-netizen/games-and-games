@@ -307,7 +307,7 @@ func tick(e: Variant, dt: float) -> void:
 		if not (lift[i] as Dictionary).is_empty() and e.t >= float(lift_until[i]):
 			lift[i] = under[i]
 			under[i] = {}
-			lift_until[i] = FightEngine.ROUND_S
+			lift_until[i] = e.round_s
 			changed = true
 		if changed:
 			rebuild(i)
@@ -329,7 +329,7 @@ func rest() -> void:
 ## Soma da ordem do córner por `secs` segundos deste round (o fim do round apaga). O que foi dito no
 ## intervalo continua valendo junto; outra ordem curta toma o lugar da anterior.
 func push(e: Variant, i: int, add: Dictionary, secs: float) -> void:
-	if (under[i] as Dictionary).is_empty() and float(lift_until[i]) >= FightEngine.ROUND_S:
+	if (under[i] as Dictionary).is_empty() and float(lift_until[i]) >= e.round_s:
 		under[i] = lift[i]
 	var out: Dictionary = (under[i] as Dictionary).duplicate()
 	for k: String in add:

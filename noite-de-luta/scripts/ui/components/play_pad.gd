@@ -116,7 +116,7 @@ func setup(e: FightEngine, spatial: bool) -> void:
 	_ring.setup(e)
 	_light_up()
 	_layout()
-	sync(e, Fmt.clock(FightEngine.ROUND_S - e.t), spatial, false, 0.0)
+	sync(e, Fmt.clock(e.round_s - e.t), spatial, false, 0.0)
 
 
 ## DualSense e DualShock acendem na cor do canto.

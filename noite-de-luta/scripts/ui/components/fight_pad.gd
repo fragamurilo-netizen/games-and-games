@@ -128,7 +128,7 @@ func setup(e: FightEngine, spatial: bool) -> void:
 	_ring.setup(e)
 	_page = 0
 	clear_input()
-	sync(e, Fmt.clock(FightEngine.ROUND_S - e.t), spatial, false, 0.0)
+	sync(e, Fmt.clock(e.round_s - e.t), spatial, false, 0.0)
 
 
 func clear_input() -> void:

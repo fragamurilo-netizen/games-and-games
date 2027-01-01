@@ -1237,7 +1237,7 @@ func _choose(e: FightEngine, i: int) -> String:
 	var roll := e.rng.randf()
 	if e.pos == "chao":
 		# Preparar a entrada e apertar pela primeira vez leva cerca de 1,5 s.
-		var time_left := e.ROUND_S - e.t
+		var time_left := e.round_s - e.t
 		var frames := maxf(0.0, float(_frames[side]) - 0.60) * e._savvy(i)
 		var holds := maxf(0.0, float(_holds[side]) - 0.55) * e._savvy(i)
 		if i == e.top:
