@@ -55,10 +55,15 @@ func _tile(op: Array, drawn: bool, named: bool, wide: float) -> void:
 	if drawn:
 		b.expand_icon = true
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP if named else VERTICAL_ALIGNMENT_CENTER
 		b.custom_minimum_size = Vector2(0, roundf(wide * (0.86 if named else 0.92)))
-		for state: StringName in [&"icon_normal_color", &"icon_hover_color", &"icon_pressed_color", &"icon_focus_color", &"icon_hover_pressed_color"]:
+		b.add_theme_constant_override(&"icon_max_width", roundi(wide * (0.5 if named else 0.74)))
+		# O desenho claro escurece na opção escolhida, que é papel; a bandeira fica com as cores dela.
+		var on := Color.WHITE if named else Color("#17181c")
+		for state: StringName in [&"icon_normal_color", &"icon_hover_color", &"icon_focus_color"]:
 			b.add_theme_color_override(state, Color.WHITE)
+		for state: StringName in [&"icon_pressed_color", &"icon_hover_pressed_color"]:
+			b.add_theme_color_override(state, on)
 		if named:
 			b.add_theme_font_size_override(&"font_size", 17)
 		_queue.append([b, op[0]])

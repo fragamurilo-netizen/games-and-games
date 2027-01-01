@@ -84,7 +84,7 @@ func _athlete() -> Fighter:
 	f.first = "Davi"
 	f.last = "Silva"
 	f.nation = "BRA"
-	f.sex = "F" if "--mulher" in OS.get_cmdline_user_args() else "M"
+	f.sex = "f" if "--mulher" in OS.get_cmdline_user_args() else "m"
 	f.face_seed = 77123
 	f.height_cm = 178
 	f.reach_cm = 182

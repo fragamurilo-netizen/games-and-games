@@ -267,6 +267,16 @@ static func free_name(kind: String, wish: String) -> String:
 # --- Em uso ------------------------------------------------------------------------------------
 
 ## O id da criação em uso; "" é o padrão do jogo.
+## A criação que a lista abre escolhida: a que está em uso ou, nos tipos que se aplicam em alguém, a primeira.
+static func first(kind: String) -> String:
+	if whole_game(kind):
+		return current(kind)
+	for list: Array in [mine(kind), packed(kind), presets(kind)]:
+		if not list.is_empty():
+			return list[0].id
+	return ""
+
+
 static func current(kind: String) -> String:
 	_load()
 	var id := String(_use.get(kind, ""))

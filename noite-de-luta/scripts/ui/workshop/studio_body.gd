@@ -7,7 +7,7 @@ extends StudioStage
 signal moved(by: Vector2)
 
 const Studio := preload("res://scripts/ui/fight2d/athlete_studio_3d.gd")
-const MODELS := [["M", "Homem"], ["F", "Mulher"]]
+const MODELS := [["m", "Homem"], ["f", "Mulher"]]
 ## Onde a câmera olha e quantos decímetros cabem na altura do quadro.
 const FRAMES := {"corpo": [9.0, 19.5], "calcao": [9.6, 9.2], "perto": [8.6, 6.4], "rosto": [15.9, 4.2], "busto": [14.6, 7.0]}
 
@@ -45,7 +45,7 @@ func _init() -> void:
 	super()
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_DRAG
-	scene = "M"
+	scene = "m"
 	angle = 0.42
 
 
@@ -86,15 +86,15 @@ func _ready() -> void:
 
 static func sample(sex: String) -> Fighter:
 	var f := Fighter.new()
-	f.id = 3 if sex == "M" else 4
-	f.first = "Davi" if sex == "M" else "Lia"
+	f.id = 3 if sex == "m" else 4
+	f.first = "Davi" if sex == "m" else "Lia"
 	f.last = "Silva"
 	f.nation = "BRA"
 	f.sex = sex
-	f.face_seed = 77123 if sex == "M" else 40211
-	f.height_cm = 178 if sex == "M" else 168
-	f.reach_cm = 182 if sex == "M" else 170
-	f.natural_kg = 80.0 if sex == "M" else 61.0
+	f.face_seed = 77123 if sex == "m" else 40211
+	f.height_cm = 178 if sex == "m" else 168
+	f.reach_cm = 182 if sex == "m" else 170
+	f.natural_kg = 80.0 if sex == "m" else 61.0
 	f.base = "muay_thai"
 	f.birth_year = 2026 - 27
 	return f
@@ -211,7 +211,7 @@ func _look() -> void:
 		_now = _aim.duplicate()
 	_lamps.rotation.y = -angle
 	var view := _view.size
-	var k := _model.scale.y
+	var k := _scale()
 	var tall := float(_now[1]) * k / zoom
 	# No quadro em pé e estreito, a largura manda: os dois lados do calção cabem.
 	tall = maxf(tall, float(_now[1]) * k * 0.62 / zoom * view.y / maxf(1.0, view.x))
@@ -221,6 +221,11 @@ func _look() -> void:
 	_cam.current = true
 	_cam.look_at_from_position(target + Vector3(cos(angle), 0.06, sin(angle)).normalized() * (tall * 0.5 / tan(deg_to_rad(_cam.fov) * 0.5)), target)
 	_shoot()
+
+
+## Quanto vale um decímetro do molde no estúdio.
+func _scale() -> float:
+	return _model.scale.y * (_model.get_meta("body") as Human3D).unit
 
 
 func _shoot() -> void:

@@ -58,7 +58,7 @@ func setup(p: Dictionary) -> void:
 	if _kind != "" and not Workshop.KINDS.has(_kind):
 		_kind = ""
 	if _kind != "":
-		_pick = Workshop.current(_kind)
+		_pick = Workshop.first(_kind)
 	if bool(p.get("create", false)):
 		_open_editor({"id": "", "nome": Workshop.one(_kind), "origem": "", "dados": {}})
 
@@ -96,7 +96,7 @@ func refresh() -> void:
 	if _home() and _wide():
 		# Deitado não existe a folha de entrada: a coluna dos tipos já é ela.
 		_kind = KINDS[0]
-		_pick = Workshop.current(_kind)
+		_pick = Workshop.first(_kind)
 	var shape := "%s|%s|%s" % [UILayout.viewport, _editing, _home()]
 	if _shape != shape or not is_instance_valid(_frame):
 		_shape = shape
@@ -688,12 +688,13 @@ func _page_head(words: String, tools: Array = []) -> HBoxContainer:
 	name_.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	name_.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_.clip_text = true
+	name_.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	head.add_child(name_)
 	for it: Array in tools:
 		var b := UIKit.icon_button(it[0], it[2], I18n.t(it[1]))
 		b.name = String(it[1]).validate_node_name().replace(" ", "")
-		b.custom_minimum_size = Vector2(52, 56)
+		b.custom_minimum_size = Vector2(42 if AppSettings.only_3d() else 52, 56)
 		b.disabled = it.size() > 3 and bool(it[3])
 		head.add_child(b)
 	return head
@@ -881,7 +882,7 @@ func _turn_to(key: String) -> void:
 		if _kind != "":
 			Workshop.stop_trial(_kind)
 		_kind = key
-		_pick = Workshop.current(key)
+		_pick = Workshop.first(key)
 		_tapped = ""
 	scroll().scroll_vertical = 0
 	refresh()

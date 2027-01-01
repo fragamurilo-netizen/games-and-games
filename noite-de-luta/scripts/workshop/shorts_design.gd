@@ -65,11 +65,11 @@ static func _fresh() -> Array:
 static func _spot(x: float, y: float, size: float, side := "esquerda") -> Array:
 	return [
 		Spec.pick("perna", "Perna", SIDES, side),
-		Spec.num("x", "Da frente para trás", 0.0, 100.0, x),
-		Spec.num("y", "Do cós para a barra", 0.0, 100.0, y),
-		Spec.num("tam", "Tamanho", 0.2, 6.0, size),
+		Spec.measured(Spec.num("x", "Da frente para trás", 0.0, 100.0, x)),
+		Spec.measured(Spec.num("y", "Do cós para a barra", 0.0, 100.0, y)),
+		Spec.measured(Spec.num("tam", "Tamanho", 0.2, 6.0, size), " cm", 10.0),
 		Spec.num("larg", "Largura", 0.3, 2.5, 1.0),
-		Spec.num("giro", "Giro", -180.0, 180.0, 0.0),
+		Spec.measured(Spec.num("giro", "Giro", -180.0, 180.0, 0.0), "°"),
 		Spec.num("alfa", "Opacidade", 0.05, 1.0, 1.0),
 	]
 
@@ -88,7 +88,7 @@ static func layer_fields(l: Dictionary) -> Array:
 	match kind:
 		"texto":
 			out = [Spec.words("txt", "Texto", 18, "", "Vazio, sai o sobrenome do atleta."), Spec.pick("letra", "Letra", _faces(), "cartaz"), ink] + _spot(50.0, 62.0, 0.9) + [
-				Spec.num("espaco", "Espaço entre letras", -0.15, 0.6, 0.0), Spec.num("inclina", "Inclinar", -30.0, 30.0, 0.0), Spec.num("arco", "Curvar", -160.0, 160.0, 0.0), edge, ink2]
+				Spec.num("espaco", "Espaço entre letras", -0.15, 0.6, 0.0), Spec.measured(Spec.num("inclina", "Inclinar", -30.0, 30.0, 0.0), "°"), Spec.num("arco", "Curvar", -160.0, 160.0, 0.0), edge, ink2]
 		"simbolo":
 			out = [Spec.pick("simbolo", "Símbolo", GymLogo.ICONS.map(func(k: String) -> Array: return [k, GymLogo.ICON_NAMES[k]]), "lobo"),
 				Spec.pick("estilo", "Estilo", [["cores", "Colorido"], ["chapado", "Uma cor"]], "chapado"), ink, ink2] + _spot(30.0, 64.0, 2.0) + [edge]
@@ -98,15 +98,15 @@ static func layer_fields(l: Dictionary) -> Array:
 			out = [Spec.pick("forma", "Forma", KitArt.SHAPES.keys().map(func(k: String) -> Array: return [k, KitArt.SHAPES[k][0]]), "raio"), ink] + _spot(50.0, 55.0, 1.6, "duas") + [edge, ink2]
 		"faixa":
 			out = [ink] + _spot(50.0, 80.0, 0.4, "duas").filter(func(f: Dictionary) -> bool: return f.k != "larg") + [
-				Spec.num("quantas", "Quantas", 1.0, 6.0, 1.0, "", "", 1.0), Spec.num("vao", "Espaço entre elas", 0.1, 3.0, 0.8),
+				Spec.measured(Spec.num("quantas", "Quantas", 1.0, 6.0, 1.0, "", "", 1.0)), Spec.num("vao", "Espaço entre elas", 0.1, 3.0, 0.8),
 				Spec.pick("ponta", "Borda", KitArt.BORDERS, "reta"), edge, ink2]
 		"malha":
 			out = [Spec.pick("malha", "Malha", KitArt.MESHES, "bolinhas"), ink, ink2, Spec.pick("perna", "Perna", SIDES, "duas"),
-				Spec.num("tam", "Tamanho", 0.35, 3.0, 0.7), Spec.num("giro", "Giro", -180.0, 180.0, 0.0), Spec.num("alfa", "Opacidade", 0.05, 1.0, 1.0),
-				Spec.num("de", "Começa em", 0.0, 100.0, 0.0), Spec.num("ate", "Vai até", 0.0, 100.0, 100.0), Spec.num("esfuma", "Sumir aos poucos", 0.0, 100.0, 0.0)]
+				Spec.measured(Spec.num("tam", "Tamanho", 0.35, 3.0, 0.7), " cm", 10.0), Spec.measured(Spec.num("giro", "Giro", -180.0, 180.0, 0.0), "°"), Spec.num("alfa", "Opacidade", 0.05, 1.0, 1.0),
+				Spec.measured(Spec.num("de", "Começa em", 0.0, 100.0, 0.0)), Spec.measured(Spec.num("ate", "Vai até", 0.0, 100.0, 100.0)), Spec.measured(Spec.num("esfuma", "Sumir aos poucos", 0.0, 100.0, 0.0))]
 		"degrade":
 			out = [ink, Spec.pick("de", "Sai de", KitArt.FADES, "barra"), Spec.pick("perna", "Perna", SIDES, "duas"),
-				Spec.num("ate", "Alcance", 5.0, 100.0, 60.0), Spec.num("alfa", "Opacidade", 0.05, 1.0, 1.0)]
+				Spec.measured(Spec.num("ate", "Alcance", 5.0, 100.0, 60.0)), Spec.num("alfa", "Opacidade", 0.05, 1.0, 1.0)]
 		"bandeira":
 			out = [Spec.pick("pais", "País", _nations(), ""), Spec.pick("recorte", "Recorte", [["inteira", "Inteira"], ["circulo", "Círculo"], ["escudo", "Escudo"], ["rasgada", "Rasgada"]], "inteira")] + _spot(26.0, 70.0, 0.9) + [edge, ink2]
 		"academia":
@@ -178,12 +178,11 @@ static func layer_tile(l: Dictionary, d: Dictionary) -> Texture2D:
 	else:
 		var flat := l.duplicate()
 		flat["larg"] = 1.0
-		var tall := float(flat.tam)
 		if flat.tipo == "texto":
-			flat["tam"] = 0.5
-			tall = 0.5
-			if KitArt.letters(String(flat.txt) if String(flat.txt) != "" else "SILVA", flat.letra).largura * 0.25 > 124.0:
-				flat["tam"] = 0.3
+			var words := String(flat.txt) if String(flat.txt) != "" else "SILVA"
+			var wide: float = KitArt.letters(words, flat.letra).largura / 200.0 / 0.72 * (1.0 + float(flat.espaco) * 1.6)
+			flat["tam"] = minf(0.5, 1.16 / maxf(0.1, wide))
+			flat["arco"] = 0.0
 		else:
 			flat["tam"] = 0.86
 		body += '<g transform="translate(66 48) rotate(%.1f)">%s</g>' % [float(l.get("giro", 0.0)), KitArt.piece(flat, 0, {"nome": "SILVA", "pais": "BRA", "casa": ["lobo", "brasao", "#16171b", "#d20a0a"]})]

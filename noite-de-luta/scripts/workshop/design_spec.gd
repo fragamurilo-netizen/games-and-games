@@ -44,6 +44,13 @@ static func words(k: String, title: String, limit: int, group := "", hint := "")
 	return {"k": k, "nome": title, "tipo": "texto", "max": limit, "ini": "", "grupo": group, "dica": hint}
 
 
+## O número da régua sai na medida de verdade (18 cm, 45°) em vez de contar a partir do padrão.
+static func measured(f: Dictionary, unit := "", times := 1.0) -> Dictionary:
+	f["unidade"] = unit
+	f["vezes"] = times
+	return f
+
+
 static func image(k: String, title: String, group := "", hint := "") -> Dictionary:
 	return {"k": k, "nome": title, "tipo": "imagem", "ini": "", "grupo": group, "dica": hint}
 
@@ -229,7 +236,8 @@ static func shown(f: Dictionary, v: Variant) -> String:
 ## Sem unidade para decorar: o meio da régua é o padrão do jogo, e o número diz quanto se andou dele.
 static func number(f: Dictionary, v: float) -> String:
 	if f.has("unidade"):
-		return ("%d%s" if is_equal_approx(v, roundf(v)) else "%.1f%s") % [v, f.unidade]
+		var real := v * float(f.get("vezes", 1.0))
+		return "%d%s" % [roundi(real), f.unidade]
 	var k := 0.0
 	if v > float(f.ini):
 		k = (v - float(f.ini)) / maxf(0.0001, float(f.max) - float(f.ini))
