@@ -120,11 +120,13 @@ func _draw() -> void:
 	_marks(s, rise)
 	# Sair e nome do lugar.
 	_back = Rect2(side - 6 * s, top, 44 * s, 44 * s)
-	var c := _back.get_center()
-	draw_polyline(PackedVector2Array([c + Vector2(6, -11) * s, c + Vector2(-5, 0) * s, c + Vector2(6, 11) * s]), Color.WHITE, 3.4 * s, true)
 	var at := Vector2(_back.end.x + 6 * s, top + 27 * s)
 	var room := size.x - at.x - 190 * s
 	var px := UfcTv.fit(_bold, title.to_upper(), roundi(29 * s), room)
+	var plate := maxf(_bold.get_string_size(title.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x, _text.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(17 * s)).x)
+	draw_rect(Rect2(_back.position - Vector2(0, 2 * s), Vector2(_back.size.x + (plate + 24 * s) * rise, 60 * s)), Color(INK, 0.86))
+	var c := _back.get_center() + Vector2(0, 4 * s)
+	draw_polyline(PackedVector2Array([c + Vector2(6, -11) * s, c + Vector2(-5, 0) * s, c + Vector2(6, 11) * s]), Color.WHITE, 3.4 * s, true)
 	_label(_bold, at, title.to_upper(), px, Color(1, 1, 1, rise))
 	_label(_text, at + Vector2(0, 22 * s), sub, roundi(17 * s), Color(1, 1, 1, 0.84 * rise), room)
 	# Celular e sessões que restam.

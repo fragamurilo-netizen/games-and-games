@@ -98,6 +98,8 @@ func _ready() -> void:
 			await _drill(arg("treino", "saco"))
 		"celular":
 			await _phone()
+		"camp":
+			await _camp()
 		"nada":
 			pass
 	print("fotos ", photos, " falhas ", failures)
@@ -179,6 +181,73 @@ func _phone() -> void:
 			await frames(4)
 			check(f.bout_id >= 0, "Luta assinada pelo celular")
 			await shot("10-assinada")
+
+
+## O quadro do técnico: sem luta, no meio do camp, trocando uma sessão e com o corpo cobrando.
+func _camp() -> void:
+	const Rt := preload("res://scripts/systems/athlete_camp.gd")
+	var w := GameManager.world
+	var f := Mode.selected(w)
+	if f.bout_id >= 0:
+		w.bouts.erase(f.bout_id)
+		f.bout_id = -1
+	UIManager.switch_area("athlete_train")
+	await frames(4)
+	await shot("00-sem-luta")
+	var opp: Fighter = null
+	for o: Fighter in w.in_division(f.division):
+		if o.id != f.id and not o.retired and o.bout_id < 0 and not Leagues.signed(o) and (opp == null or absi(o.level() - f.level()) < absi(opp.level() - f.level())):
+			opp = o
+	var b := Bout.new()
+	b.id = w.new_id()
+	b.a = f.id
+	b.b = opp.id
+	b.division = f.division
+	b.rounds = 3
+	b.week = w.week + 7
+	b.status = "marcada"
+	w.bouts[b.id] = b
+	f.bout_id = b.id
+	w.user_team().balance = 20000.0
+	Camp.ensure(w, f)
+	Rt.reset_plan(w, f)
+	for i in 3:
+		Rt.close_week(w, f)
+		w.week += 1
+	Rt.sync(w, f)
+	var s := UIManager.current()
+	check(s.get_script().resource_path.ends_with("athlete_camp_screen.gd"), "Quadro do camp aberto")
+	s.refresh()
+	await frames(4)
+	await shot("01-camp")
+	if s._scroll_node.get_v_scroll_bar().max_value > s._scroll_node.size.y + 4.0:
+		s._scroll_node.scroll_vertical = 99999
+		await frames(2)
+		await shot("02-camp-baixo")
+		s._scroll_node.scroll_vertical = 0
+	s._open_pick(1, 0)
+	await frames(4)
+	s._try("off")
+	await frames(3)
+	await shot("03-trocar")
+	var was := float(Rt.night(w, f).form)
+	s._take("off")
+	await frames(3)
+	check(String(Rt.plan(w, f)[1][0]) == "off" and absf(float(Rt.night(w, f).form) - was) > 0.0005, "A troca muda a noite")
+	Rt.played(w, f, "saco", 0.9)
+	Rt.state(w, f)["sore"] = 2
+	s.refresh()
+	await frames(3)
+	await shot("04-marcas")
+	s._open_pick(6, 0)
+	await frames(3)
+	await shot("05-domingo")
+	s._take_sunday("familia")
+	w.week = b.week
+	Rt.state(w, f)["kg"] = Rt.limit(w, f) * 1.075
+	s.refresh()
+	await frames(3)
+	await shot("06-semana-da-luta")
 
 
 func _pick(key: String) -> void:

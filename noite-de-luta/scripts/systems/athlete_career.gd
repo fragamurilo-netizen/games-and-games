@@ -3,6 +3,7 @@ const Money := preload("res://scripts/systems/athlete_money.gd")
 const People := preload("res://scripts/systems/athlete_people.gd")
 const Story := preload("res://scripts/systems/athlete_story.gd")
 const Manager := preload("res://scripts/systems/athlete_manager.gd")
+const Rt := preload("res://scripts/systems/athlete_camp.gd")
 ## A ficha e as lutas continuam sendo as do mundo. A equipe pessoal reserva a
 ## parte da bolsa usada em camps, sem aluguel, contratações ou mensalidades.
 const RESERVE := 0.15
@@ -51,6 +52,10 @@ static func begin(w: GameWorld, f: Fighter) -> bool:
 	Story.hello(w, f)
 	Tutorial.start(w, false)
 	Camp.ensure(w, f)
+	# As outras ligas montam o elenco antes da primeira proposta: no primeiro "avançar" elas levavam o adversário
+	# que o atleta tinha acabado de aceitar.
+	Leagues.ensure(w)
+	Career.open_houses(w)
 	if f.bout_id < 0 and not Leagues.signed(f):
 		Matchmaker.first_offer(w, f)
 		Matchmaker.user_offers(w)
@@ -63,6 +68,7 @@ static func new_week(w: GameWorld) -> void:
 	if f == null or f.retired:
 		return
 	People.ensure(w, f)
+	Rt.sync(w, f)
 	Manager.week(w, f)
 	Story.week(w, f)
 
@@ -86,6 +92,7 @@ static func book(w: GameWorld, offer: Dictionary) -> String:
 	var reason := Matchmaker.accept_offer(w, offer)
 	if reason.is_empty():
 		Camp.ensure(w, f)
+		Rt.reset_plan(w, f)
 	return reason
 
 
@@ -109,6 +116,7 @@ static func finish_week(w: GameWorld) -> void:
 	var f := selected(w)
 	if f == null or f.retired:
 		return
+	Rt.close_week(w, f)
 	var key := String(w.athlete.get("activity", "livre"))
 	var why := unavailable(w, f, key)
 	if not why.is_empty() or not ACTIVITIES.has(key):

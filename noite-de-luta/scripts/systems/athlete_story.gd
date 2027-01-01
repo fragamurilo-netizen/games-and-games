@@ -8,6 +8,8 @@ extends RefCounted
 ## Sorteio próprio: nada aqui usa `w.rng`.
 const People := preload("res://scripts/systems/athlete_people.gd")
 const Book := preload("res://scripts/systems/athlete_story_book.gd")
+const CampBook := preload("res://scripts/systems/athlete_camp_book.gd")
+const Rt := preload("res://scripts/systems/athlete_camp.gd")
 const Day := preload("res://scripts/systems/gym_day.gd")
 const Program := preload("res://scripts/systems/athlete_program.gd")
 const Talk := preload("res://scripts/systems/athlete_talk.gd")
@@ -100,6 +102,9 @@ static func _args(w: GameWorld, f: Fighter, p: Dictionary, raw: String, more: Di
 		out["tec"] = People.first(People.one(w, "tecnico"))
 	if raw.contains("#emp"):
 		out["emp"] = People.first(People.one(w, "empresario"))
+	if raw.contains("#spa"):
+		var sp := Rt.partner(w, f)
+		out["spa"] = sp.short_name() if sp != null else I18n.t("o colega")
 	if raw.contains("#par"):
 		out["par"] = People.first(People.one(w, "par"))
 	if raw.contains("#eu"):
@@ -405,6 +410,20 @@ static func holds(w: GameWorld, f: Fighter, key: String) -> bool:
 			return not Manager.short_slot(w, f).is_empty()
 		"rival":
 			return not _rival_row(w, f).is_empty()
+		"spar_semana":
+			return Rt.spars(w, f) >= 1 and Camp.contact_ok(f)
+		"tem_spar":
+			return Rt.partner(w, f) != null
+		"rt_pesado":
+			return b != null and left >= 2 and Rt.strain(Rt.state(w, f)) >= 1.22
+		"rt_peso":
+			return b != null and left <= Camp.WEEKS and float(Rt.state(w, f).kg) > Rt.target(w, f, w.week) * 1.012
+		"rt_guerra":
+			return int(Rt.state(w, f).war) >= 3
+		"trocou":
+			return b != null and bool(w.athlete.get("trocou", false))
+		"caiu":
+			return b == null and bool(w.athlete.get("caiu", false))
 	return true
 
 
@@ -533,7 +552,39 @@ static func _ignored(w: GameWorld, f: Fighter, fio: Dictionary) -> void:
 	_end(w, fio)
 
 
+## Imprevisto de camp: sorteio próprio, para não disputar vaga com a vida fora do tatame.
+static func _trouble(w: GameWorld, f: Fighter) -> bool:
+	var b := Camp.bout_of(w, f)
+	var pool := {}
+	var cast := {}
+	for id: String in CampBook.STORIES:
+		var st: Dictionary = CampBook.STORIES[id]
+		var p := _fits(w, f, id, st)
+		if p.is_empty():
+			continue
+		if bool(st.get("forte", false)):
+			launch(w, f, id, {id: p})
+			w.athlete.erase("trocou")
+			w.athlete.erase("caiu")
+			return true
+		cast[id] = p
+		pool[id] = float(st.get("w", 1.0))
+	w.athlete.erase("trocou")
+	w.athlete.erase("caiu")
+	if b == null or b.week - w.week > Camp.WEEKS or b.week <= w.week or pool.is_empty():
+		return false
+	var heavy := Rt.strain(Rt.state(w, f))
+	if _roll(w, "imprevisto") > 0.15 + 0.22 * smoothstep(1.0, 1.6, heavy):
+		return false
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([w.seed, w.week, f.id, "imprevisto"])
+	launch(w, f, String(RngUtil.weighted_key(r, pool)), cast)
+	return true
+
+
 static func _start(w: GameWorld, f: Fighter) -> void:
+	if _trouble(w, f):
+		return
 	var waiting := threads(w).filter(func(fio: Dictionary) -> bool: return int(fio.get("ask", -1)) >= 0).size()
 	var age := w.week - int(w.athlete.get("start", 0))
 	if waiting >= 2 or (age > 3 and _roll(w, "fio") > (0.66 if waiting == 0 else 0.3)):
@@ -556,7 +607,7 @@ static func _start(w: GameWorld, f: Fighter) -> void:
 
 ## Abre uma história agora. As ferramentas de teste também entram por aqui.
 static func launch(w: GameWorld, f: Fighter, id: String, cast := {}) -> Dictionary:
-	var st: Dictionary = Book.STORIES.get(id, {})
+	var st := tale(id)
 	if st.is_empty():
 		return {}
 	var p: Dictionary = cast.get(id, {})
@@ -576,8 +627,12 @@ static func launch(w: GameWorld, f: Fighter, id: String, cast := {}) -> Dictiona
 	return fio
 
 
+static func tale(id: String) -> Dictionary:
+	return Book.STORIES.get(id, CampBook.STORIES.get(id, {}))
+
+
 static func _step_of(fio: Dictionary) -> Dictionary:
-	return ((Book.STORIES.get(String(fio.id), {}) as Dictionary).get("s", {}) as Dictionary).get(String(fio.s), {})
+	return (tale(String(fio.id)).get("s", {}) as Dictionary).get(String(fio.s), {})
 
 
 static func _step(w: GameWorld, f: Fighter, fio: Dictionary, key: String) -> void:
@@ -688,9 +743,28 @@ static func _apply(w: GameWorld, f: Fighter, p: Dictionary, fio: Dictionary, fx:
 				Repute.add(w, f, 0.0, float(v), "Vida")
 			"camp":
 				if Camp.bout_of(w, f) != null:
-					var c2 := Camp.ensure(w, f)
-					if not c2.is_empty():
-						c2["pts"] = clampf(float(c2.get("pts", 0.0)) + float(v), 0.0, 100.0)
+					Rt.nudge(w, f, {"sharp": float(v) * 0.5, "read": float(v) * 0.5} if float(v) > 0.0 else {"sore": ceili(-float(v) / 3.0), "sharp": float(v) * 0.4})
+			"rt":
+				Rt.nudge(w, f, v)
+			"sem_spar":
+				Rt.state(w, f)["nospar"] = w.week + int(v)
+				Rt.reset_plan(w, f)
+			"spar_novo":
+				var out_id := int(Rt.state(w, f).partner)
+				var rows := Rt.partners(w, f).filter(func(q: Dictionary) -> bool: return (q.f as Fighter).id != out_id and (float(q.cost) > 0.0) == (String(v) == "fora"))
+				Rt.set_partner(w, f, (rows[0].f as Fighter).id if not rows.is_empty() else -1, String(v) == "fora" and not rows.is_empty())
+				if not rows.is_empty() and String(v) == "fora":
+					f.camp["spar"] = false
+			"machuca_ja":
+				Health.injure(w, f, String(v), I18n.t("no camp"))
+			"trocou":
+				_swapped(w, f, fio, String(v))
+			"curta_ou":
+				if Manager.short_notice(w, f):
+					fio["go"] = "b"
+				else:
+					fio["go"] = String(v)
+				fio["at"] = w.week + 1
 			"em":
 				fio["go"] = String((v as Array)[0])
 				fio["at"] = w.week + int((v as Array)[1])
@@ -771,6 +845,25 @@ static func _apply(w: GameWorld, f: Fighter, p: Dictionary, fio: Dictionary, fx:
 			"fim":
 				p["gone"] = true
 				p["left"] = w.week
+
+
+## O rival mudou: aceita, pede mais ou tira o nome.
+static func _swapped(w: GameWorld, f: Fighter, fio: Dictionary, how: String) -> void:
+	var b := Camp.bout_of(w, f)
+	if b == null:
+		return
+	match how:
+		"pede":
+			fio["at"] = w.week + 1
+			if _roll(w, [fio.n, "troca"]) < 0.35 + 0.3 * float(not People.one(w, "empresario").is_empty()):
+				var deal := b.purse_of(f.id)
+				deal["show"] = snappedf(float(deal["show"]) * 1.2, 50.0)
+				deal["win"] = snappedf(float(deal["win"]) * 1.2, 50.0)
+				fio["go"] = "mais"
+			else:
+				fio["go"] = "igual"
+		"nao":
+			Career.cancel_bout(w, b, I18n.t("%s não aceitou a troca de adversário") % f.display_name())
 
 
 ## O motivo que fica guardado na memória da pessoa.

@@ -104,7 +104,15 @@ func _build() -> void:
 	hero.athlete(_view.room, _f, "treino", Color("#16181D"), c1, data.short)
 	var door := _spot("saida")
 	var into := ((door.at as Vector2) - (door.mark as Vector2)).normalized()
-	_view.put_hero(hero, (door.at as Vector2) + into * 1.9, into.angle())
+	var wish := String(params.get("go", ""))
+	var goal_ := _spot(wish)
+	if goal_.is_empty() and wish != "":
+		goal_ = _spot("tatame")
+	if goal_.is_empty():
+		_view.put_hero(hero, (door.at as Vector2) + into * 1.9, into.angle())
+	else:
+		# Veio do quadro com a sessão escolhida: já entra na frente do aparelho.
+		_view.put_hero(hero, goal_.at, ((goal_.mark as Vector2) - (goal_.at as Vector2)).angle())
 	_view.near_changed.connect(_near)
 	_view.arrived.connect(func(goal: Dictionary) -> void:
 		if not goal.is_empty() and _mode == "anda":
@@ -480,6 +488,7 @@ func _talk_to(b: RefCounted) -> void:
 	_speaker = null
 	_listener = b
 	_lens = []
+	_view.near_ok = []
 	var scene := Words.open(_w, _f, key)
 	_over(hero, b, true)
 	_talk.open(scene, func(k: String) -> Dictionary: return _answer(key, k), func() -> void: _end_talk(b))
@@ -500,6 +509,7 @@ func _end_talk(b: RefCounted) -> void:
 	_speaker = null
 	_listener = null
 	_lens = []
+	_view.near_ok = []
 	b.talk = 0.0
 	var hero := _view.hero
 	hero.talk = 0.0
@@ -525,6 +535,7 @@ var _lens_t := 0.0
 
 
 func _over(from: RefCounted, to: RefCounted, cut := false) -> void:
+	_view.near_ok = [from, to]
 	_lens = [from, to, Vector3.INF, Vector3.INF]
 	_lens_t = 0.0
 	_follow(0.0, cut)

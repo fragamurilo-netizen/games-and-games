@@ -383,6 +383,7 @@ func _process(delta: float) -> void:
 	_step(step)
 	_crowd(step)
 	_camera(step)
+	_clear_lens()
 	_notice()
 	frame(step)
 	_view.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -415,6 +416,17 @@ func _crowd(delta: float) -> void:
 		if not b.act_data.get("blind", false):
 			b.gaze = hero.head if gap < 2.6 else Vector3.INF
 		b.tick(owed)
+
+
+## Quem pode ficar colado na lente (os dois de uma conversa).
+var near_ok: Array = []
+
+
+## Ninguém tapa a câmera com a nuca.
+func _clear_lens() -> void:
+	for b in people:
+		if b.root != null:
+			b.root.visible = near_ok.has(b) or cam.position.distance_to(b.head) > 1.25 * M
 
 
 ## O que está ao alcance: gente primeiro, depois aparelho.

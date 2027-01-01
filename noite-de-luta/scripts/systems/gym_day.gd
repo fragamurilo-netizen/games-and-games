@@ -132,7 +132,8 @@ static func finish(w: GameWorld, f: Fighter, id: String, score: float, extra := 
 	if log.size() > LOG:
 		log = log.slice(log.size() - LOG)
 	s["log"] = log
-	# No camp, a sessão conta também para a luta.
+	# A sessão feita na mão vale pela do quadro da semana.
+	out["session"] = load("res://scripts/systems/athlete_camp.gd").played(w, f, id, score)
 	if Camp.in_window(w, f):
 		var c := Camp.ensure(w, f)
 		var plus := lerpf(0.4, 2.0, clampf(score, 0.0, 1.0)) * (1.35 if id in ["video", "sparring", "manopla"] else 1.0)
