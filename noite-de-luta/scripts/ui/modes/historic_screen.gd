@@ -127,7 +127,11 @@ func _filters(parent: VBoxContainer) -> void:
 	var title := Kit.fitted((I18n.t("As maiores noites") if _era == TOP else String(periods[int(_era)].nome)).to_upper(), 32)
 	title.add_theme_font_override(&"font", Fonts.display())
 	head.add_child(title)
-	head.add_child(Kit.line("%d/%d" % [got.x, got.y], 26, GOLD if got.x > 0 else UIColors.D_DIM))
+	# O número conta objetivos, não lutas. A marca é a mesma da lista e da página da luta.
+	var aims := UIKit.hbox(UITokens.S1)
+	aims.add_child(Art.mark(got.x > 0, 20.0))
+	aims.add_child(Kit.line("%d/%d" % [got.x, got.y], 26, GOLD if got.x > 0 else UIColors.D_DIM))
+	head.add_child(aims)
 	parent.add_child(head)
 
 

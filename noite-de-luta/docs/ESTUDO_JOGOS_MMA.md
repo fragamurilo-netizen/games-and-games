@@ -4,12 +4,12 @@ Estudo de 1/1/2027 para o Cage Pulse. Base lida: críticas da imprensa, notas de
 
 ## Placar
 
-| Jogo | Imprensa | Jogadores (Metacritic) |
+| Jogo | Imprensa (Metacritic) | Jogadores (Metacritic) |
 |---|---|---|
-| UFC Undisputed 3 (2012) | 86 (X360) / 85 (PS3) | 7,8 em 138 notas |
-| EA Sports UFC 4 (2020) | | 2,6 em 717 notas |
-| EA Sports UFC 5 (2023) | | 4,0 em 380 notas |
-| EA Sports UFC 6 (19/6/2026) | 81 no OpenCritic | 3,6 em 139 notas, 60% negativas |
+| [UFC Undisputed 3](https://www.metacritic.com/game/ufc-undisputed-3/) (2012) | 85 no Xbox 360, 86 no PS3 | 7,8 em 138 notas |
+| [EA Sports UFC 4](https://www.metacritic.com/game/ea-sports-ufc-4/) (2020) | 78 no PS4, 82 no Xbox One | 2,6 em 717 notas |
+| [EA Sports UFC 5](https://www.metacritic.com/game/ea-sports-ufc-5/) (2023) | 78 no PS5, 80 no Xbox Series X | 4,0 em 380 notas |
+| [EA Sports UFC 6](https://www.metacritic.com/game/ea-sports-ufc-6/user-reviews/) (19/6/2026) | 79 no PS5, 80 no Xbox Series X | 3,6 em 139 notas, 60% negativas |
 
 A distância entre imprensa e jogador na EA é o dado mais útil: a luta impressiona na primeira noite e cansa na trigésima. As queixas caem em três lugares: fôlego sem custo, rival igual com outro rosto e carreira sem consequência.
 
