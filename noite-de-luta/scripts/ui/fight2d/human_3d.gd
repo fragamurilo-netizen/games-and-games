@@ -65,6 +65,8 @@ var surface: ShaderMaterial
 var eye_mat: ShaderMaterial
 ## Quanto o olhar sobe em relação à cabeça, em radianos.
 var _sight := 0.0
+## Resposta de cada lado do rosto ao último contato, na ordem anatômica.
+var _flinch := Vector2.ZERO
 var cloth_mat: ShaderMaterial
 var glove_mat: ShaderMaterial
 var hair_mats: Array[ShaderMaterial] = []
@@ -962,6 +964,16 @@ func pose_hand(side: int, knuckle: Vector3, open: float, bend := 0.0) -> void:
 	_hand[side] = [knuckle, clampf(open, 0.0, 1.0), bend]
 
 
+## A cabeça assume o restante do giro perto do limite ocular. Preservar
+## a mira no centro e fazer a velocidade cair gradualmente na periferia.
+static func _eye_angle(rad: float, limit: float) -> float:
+	var edge := .71 * limit
+	if absf(rad) <= edge:
+		return rad
+	var k := (absf(rad) - edge) / (limit - edge)
+	return signf(rad) * (edge + (limit - edge) * k / (1. + k))
+
+
 ## Completa coluna, clavícula, torções, mãos, antepé e olhos.
 func settle(waist: Vector3, aim: Vector3) -> void:
 	var tp: Transform3D = _world[B_PELVIS]
@@ -1019,7 +1031,7 @@ func settle(waist: Vector3, aim: Vector3) -> void:
 	var eyes_mid := at(B_HEAD, (rest_pos[B_EYE] as Vector3).lerp(rest_pos[B_EYE + 1], .5))
 	var focus := ocular * (aim - eyes_mid)
 	focus.x = maxf(focus.x, 3.0 * unit)
-	_sight = clampf(atan2(focus.y, Vector2(focus.x, focus.z).length()), -.28, .28)
+	_sight = _eye_angle(atan2(focus.y, Vector2(focus.x, focus.z).length()), .28)
 	for s in 2:
 		_settle_arm(s, qc)
 		_settle_foot(s)
@@ -1055,8 +1067,13 @@ func settle(waist: Vector3, aim: Vector3) -> void:
 		var eb: int = B_EYE + s
 		var eye: Vector3 = th * (_inv[B_HEAD] * rest_pos[eb])
 		var look := focus - ocular * (eye - eyes_mid)
-		var yaw := clampf(atan2(-look.z, look.x), -.42, .42)
+		var yaw := _eye_angle(atan2(-look.z, look.x), .42)
 		skel.set_bone_pose_rotation(eb, Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.BACK, _sight))
+	# Deslocamento das costelas em relação à cintura. A escala do peito
+	# já anima o tronco. A pele recebe só o esforço de cada flanco.
+	var air := clampf(float(rig.pose.get("rib", 0.)), -1., 1.) * stamina
+	var side_bend := clampf(chest.y.dot(pelvis.z) * 2.4, -1., 1.)
+	surface.set_shader_parameter("rib_motion", Vector2(air, side_bend * stamina))
 	surface.set_shader_parameter("shoulder_load", shoulder_load)
 	surface.set_shader_parameter("contraction", bend)
 	surface.set_shader_parameter("press", press)
@@ -1241,6 +1258,14 @@ func mood(blink: float, open: float, grit: float, frown: float, slit: float, smi
 		var lid := 0.13 * (1.0 - clampf(maxf(maxf(open, grit), blink), 0.0, 1.0)) + 0.10 * smile
 		blink = maxf(blink, lid)
 		injured = maxf(injured, lid)
+	# Abertura e careta erguem o lábio no mesmo molde. Somar os dois
+	# pesos inteiros deixa o maxilar escancarado quando o atleta trava
+	# a mordida. A fala, a provocação e o relaxamento no nocaute ficam livres.
+	var bite := 0. if rig.ko else smoothstep(.04, .76, grit) * (1. - clampf(rig.talk, 0., 1.))
+	open *= 1. - .58 * bite
+	grit *= 1. - .45 * open
+	var tight := clampf(.56 * frown + .52 * grit, 0., 1.)
+	surface.set_shader_parameter("mien", Vector4(_flinch.x, _flinch.y, bite, tight))
 	if _teeth != null:
 		# Com a boca quase fechada não chega luz ao protetor: sem isto ele é um risco claro entre os lábios.
 		var gap := smoothstep(0.12, 0.55, maxf(open, grit))
@@ -1252,7 +1277,22 @@ func mood(blink: float, open: float, grit: float, frown: float, slit: float, smi
 	# A pálpebra de cima anda junto com o globo. Sem isso, de queixo baixo e olhando para cima, a íris sumia
 	# atrás dela e só sobrava o branco.
 	var follow := _sight * 1.43
-	var lids := Vector2(float(v[0]), float(v[6]))
+	var lids := Vector2.ZERO
+	for side in 2:
+		var index := 0 if side == 0 else 6
+		# A piscada dos dois olhos é consensual. No lado do golpe,
+		# a contração local demora mais alguns quadros a soltar.
+		var close := lerpf(float(v[index]), 1., .54 * _flinch[side])
+		v[index] = close
+		var seal := clampf(close + .41 * slit + .15 * grit, 0., 1.)
+		lids[side] = seal
+		# Quando as três expressões se encontram, a pálpebra de cima
+		# atravessava a córnea. O globo acompanha o reflexo de retração.
+		var eye := B_EYE + side
+		var center := skel.get_bone_rest(eye).origin
+		skel.set_bone_pose_position(eye, center - Vector3.RIGHT * unit * .028 * smoothstep(.32, .94, seal))
+	# Não espremer uma pálpebra que já terminou de fechar.
+	v[4] = slit * (1. - .86 * smoothstep(.49, .98, minf(lids.x, lids.y)))
 	surface.set_shader_parameter("lids", lids)
 	eye_mat.set_shader_parameter("lids", lids)
 	for i in v.size():
@@ -1355,6 +1395,7 @@ func _press_point(events: Array, index: int) -> Vector4:
 	_wave = Vector4.ZERO
 	_stroke = Vector4.ZERO
 	_deep_wave = Vector4.ZERO
+	_flinch = Vector2.ZERO
 	if index < 0 or AppSettings.reduce_motion:
 		return Vector4.ZERO
 	var d := HumanData.get_one()
@@ -1396,6 +1437,14 @@ func _press_point(events: Array, index: int) -> Vector4:
 		pulse.y /= stamp.w*stamp.w
 		pulse.w *= stamp.w
 		_wave = pulse
+		if zone == "head" and not rig.ko:
+			# O contato mecânico vem primeiro. A contração da bochecha
+			# cresce depois e se desfaz na janela gravada pelo lance.
+			var age := float(hit.t)
+			var load := smoothstep(.09, .94, float(hit.pw) * stamp.x)
+			var reflex := smoothstep(.012, .062, age) * (1. - smoothstep(.074, .18, age)) * load
+			var lateral := clampf(spot.z * 1.76, -1., 1.) * .42
+			_flinch = Vector2(.58 + lateral, .58 - lateral) * reflex
 		var loaded := _brace[(0 if spot.z > 0. else 1) + (0 if zone == "body" else 2)]
 		_deep_wave = Tissue.deep_pulse(zone,hit.t,hit.pw*stamp.x,_padding,
 			float(rig.face.get("muscle",.5)),loaded)

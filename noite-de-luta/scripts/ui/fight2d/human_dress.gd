@@ -472,7 +472,7 @@ func _strands(m: ShaderMaterial, hs: Dictionary, g: Vector4) -> void:
 	# O fio do mapa tem perto de 4 cm. Cabelo curto repete mais vezes, e o fio aparece no tamanho dele.
 	var run := func(length: float) -> float: return clampf(0.20 / maxf(0.04, length * 1.15), 1.0, 2.6)
 	m.set_shader_parameter("strand_map", STRANDS)
-	m.set_shader_parameter("strand_run", Vector3(run.call(float(hs.get("top", 0.1))), run.call(float(hs.get("side", 0.06))), 6.0))
+	m.set_shader_parameter("strand_run", Vector3(run.call(float(hs.get("top", 0.1))), run.call(float(hs.get("side", 0.06))), 9.0 if Quality.current() >= Quality.HIGH else 6.0))
 
 
 static func hair_tone(c: Color) -> Color:

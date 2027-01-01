@@ -138,7 +138,7 @@ float locks_far(vec3 p) {
 	vec2 at = vec2(cos(w.x), sin(w.x)) * w.z;
 	float wide = hn(vec3(at * 7., w.y * 1.8) + scalp_growth.z * 19.) - .5;
 	float thin = hn(vec3(at * 21., w.y * 3.6) + scalp_growth.w * 23.) - .5;
-	return clamp(1. + 1.1 * wide + 1.5 * thin, .42, 1.6);
+	return clamp(1. + .79 * wide + 1.27 * thin, .54, 1.44);
 }
 
 // A raiz determina a pigmentação da mecha inteira. Preservar a média

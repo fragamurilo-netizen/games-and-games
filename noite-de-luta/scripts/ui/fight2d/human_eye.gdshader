@@ -57,7 +57,7 @@ void fragment() {
 	c = mix(vec3(.014, .012, .016), c, smoothstep(pupil - aa, pupil + aa, r));
 	// Sombra da pálpebra acompanha a piscada e o lado ferido.
 	float closed = clamp(s > 0. ? lids.x : lids.y, 0., 1.);
-	float lid_shadow = smoothstep(-.011, .060, d.y + d.z*d.z*1.38 + .074 * closed);
+	float lid_shadow = smoothstep(-.011, .060, d.y + d.z*d.z*1.38 + .083 * closed);
 	// O carúnculo aparece só no canto medial. A película lacrimal
 	// segue a curva da pálpebra inferior, afinando nos cantos.
 	float canthus = smoothstep(.092,.143,-d.z*s);
@@ -87,11 +87,11 @@ void fragment() {
 	panel *= (1. - .73 * lid_shadow) * (1. - smoothstep(.34,.64,r));
 	// A pálpebra edemaciada intercepta o painel antes de cobrir
 	// totalmente a íris. Não deixar um risco luminoso no olho fechado.
-	float shade = max(smoothstep(.63,.983,hurt), smoothstep(.43,.98,closed));
+	float shade = max(smoothstep(.63,.983,hurt), smoothstep(.48,.90,closed));
 	vec3 wet = vec3(.89,.95,1.) * 1.51 * panel + vec3(.055,.061,.070)*film;
 	// A arcada tapa o refletor de cima. A esclera devolve o que entra pelos lados, e o olhar continua legível.
 	EMISSION = (wet + c * mix(.32,.24,smoothstep(.38,.52,r)) * (1. - .58 * corner)) * (1.-.97*shade);
-	ALBEDO = c*(1.-.63*shade);
+	ALBEDO = c*(1.-.88*shade);
 	ROUGHNESS = .46 + .36*shade;
 	SPECULAR = 0.;
 	COR_SAIDA_LUZ

@@ -47,6 +47,8 @@ uniform vec4 flesh : source_color, color_conversion_disabled = vec4(0.); // somb
 uniform vec4 lip_look : source_color, color_conversion_disabled = vec4(1., 1., 1., 0.); // batom ou lábio da ficha e a força
 
 uniform vec2 press; // avanço do úmero, por lado
+uniform vec2 rib_motion = vec2(0.); // expansão e inclinação lateral da caixa torácica
+uniform vec4 mien : source_color, color_conversion_disabled = vec4(0.); // reflexo por lado, mordida e tensão da face
 uniform vec2 shoulder_load = vec2(0.); // elevação de cada braço na caixa torácica
 uniform vec4 contraction : source_color, color_conversion_disabled = vec4(0.); // flexão dos cotovelos (xy) e joelhos (zw)
 uniform vec3 face_dir : source_color, color_conversion_disabled = vec3(0.); // para onde o rosto aponta, no espaço da malha
@@ -153,6 +155,49 @@ float girdle(vec3 p, float raised, float reach) {
 		+ .069*back*ridge*(raised - .63*reach));
 }
 
+// A caixa torácica se abre pelos lados. Quando o tronco inclina,
+// as últimas costelas se aproximam da bacia no lado encurtado.
+// A borda do peitoral sobe com o braço. O esterno fica ancorado.
+float rib_cage(vec3 p, float reach, float raised) {
+	float z = abs(p.z);
+	float air = rib_motion.x;
+	float short_side = max(0.,sign(p.z)*rib_motion.y);
+	float front = smoothstep(.04,.73,p.x);
+	float push = reach * (.38 + .62 * raised);
+	float side = z - 1.22 - .215 * (p.y - 3.14);
+	float cage = spot(vec2(side,p.y-3.315),vec2(.46,.715));
+	float flank = spot(vec2(side,p.y-2.47+.19*side),vec2(.38,.409));
+	float fold = spot(vec2(side,p.y-2.754-.29*side),vec2(.46,.165));
+	float edge = p.y - 4.012 - .295*z - .145*push;
+	float fan = spot(vec2(z-.93,edge),vec2(.637,.433));
+	float root = spot(vec2(z-1.389,edge-.26),vec2(.261,.409));
+	float ribs = (.061*air - .037*short_side)*cage
+		+ short_side*(.048*flank - .032*fold);
+	float chest = push*(.069*fan - .051*root) + .023*air*fan;
+	float gate = smoothstep(.13,.37,z) * (1.-smoothstep(1.43,1.81,z))
+		* smoothstep(1.61,2.22,p.y) * (1.-smoothstep(4.89,5.42,p.y));
+	return gate * ((.76 + .24*front)*ribs + front * chest * (1. - lash_k));
+}
+
+// O músculo da mandíbula se contrai ao apertar a mordida. A almofada
+// malar se ergue sob a órbita. A borda da boca e os cílios pertencem
+// apenas às expressões articuladas do rosto.
+float cheek_load(vec3 p) {
+	float z = abs(p.z);
+	float hit = p.z > 0. ? mien.x : mien.y;
+	float chew = spot(vec2(z-.548,p.y-6.647),vec2(.175,.267))
+		* spot(vec2(p.x-.856,0.),vec2(.33,1.));
+	float lift = spot(vec2(z-.449,p.y-7.02-.28*(z-.46)),vec2(.209,.122));
+	float hollow = spot(vec2(z-.452,p.y-6.82-.47*(z-.48)),vec2(.152,.147));
+	float clench = max(mien.z,expression.x * (1.-.63*expression.z));
+	float weight = clamp(.63*mien.w + .75*hit + .23*expression.y,0.,1.);
+	float flare = spot(vec2(z-.139,p.y-6.93),vec2(.087,.063)) * smoothstep(1.28,1.52,p.x);
+	float cheek = weight * (.029 * lift - .015 * hollow) * smoothstep(.78,1.14,p.x);
+	float guard = smoothstep(6.25,6.49,p.y) * (1.-smoothstep(7.115,7.188,p.y));
+	return guard * (cheek + (.034*clench + .016*hit)*chew
+		+ .020 * flare * max(expression.z,expression.w)) * smoothstep(.42,.64,p.x);
+}
+
 // Altura do inchaço, em decímetros. Pálpebra que fecha, galo na sobrancelha, maçã alta, ponte do
 // nariz larga e lábio grosso. A mesma conta levanta a malha e inclina a luz no pixel.
 float swell_at(vec3 p) {
@@ -194,10 +239,11 @@ void vertex() {
 	if (fine_skin && tp.y > -6.88 && tp.y < 5.84) {
 		recruited += muscle_load(tp,COLOR.rg,flex);
 	}
-	if (fine_skin && coat == 0. && tp.y > 2.33 && tp.y < 6.10 && abs(tp.z) < 1.96) {
+	if (fine_skin && coat == 0. && tp.y > 1.61 && tp.y < 6.10 && abs(tp.z) < 1.96) {
 		float raised = tp.z > 0. ? shoulder_load.x : shoulder_load.y;
 		float exposed = (1. - COLOR.r) * (1. - bust_cover * (1. - smoothstep(4.86,5.32,tp.y))) * (1. - smoothstep(5.76,6.10,tp.y));
-		recruited += exposed * girdle(tp, raised, reach);
+		if (tp.y > 2.33) recruited += exposed * girdle(tp, raised, reach);
+		if (tp.y < 5.42) recruited += exposed * rib_cage(tp, reach, raised);
 	}
 	displacement = recruited * (.36 + .64 * body_look.x) * (1. - .72 * padding) * drive;
 	VERTEX += NORMAL * dm * displacement;
@@ -234,16 +280,18 @@ void vertex() {
 		if (dot(face_dir, face_dir) > .5) way = normalize(mix(NORMAL, face_dir, clamp(1.35 * spot(vec2(tp.z * site_side.x - .31, tp.y - 7.285), vec2(.23, .11)), 0., 1.)));
 		VERTEX += way * swell_at(tp) * dm;
 	}
-	// Contração curta do masseter e dilatação das narinas ao soltar o
-	// ar. Mantém intacta a borda da boca articulada e os cílios.
-	if (tp.y > 6.24 && tp.y < 7.19 && tp.x > .45 && fine_skin) {
-		vec2 side = vec2(abs(tp.z),tp.y);
-		float jaw = spot(side-vec2(.548,6.647),vec2(.175,.267))
-			* spot(vec2(tp.x-.856,0.),vec2(.33,1.));
-		float nostril = spot(side-vec2(.139,6.93),vec2(.087,.063)) * smoothstep(1.28,1.52,tp.x);
-		float clench = max(expression.y,expression.x * (1.-.63*expression.z));
-		VERTEX += NORMAL * dm * (.024 * jaw * clench
-			+ .015 * nostril * max(expression.z,expression.w));
+	if (fine_skin && tp.y > 6.24 && tp.y < 7.19 && tp.x > .42) {
+		VERTEX += NORMAL * dm * cheek_load(tp);
+	}
+	// A borda interna da pálpebra aponta para dentro da órbita em repouso.
+	// Ao descer ela acompanha a curvatura da córnea. Sem a rotação das
+	// normais, os triângulos da dobra devolviam um risco de luz branca.
+	if (tp.x > .9 && tp.y > 7.08 && tp.y < 7.54) {
+		vec2 lid = vec2((abs(tp.z)-.308)/.198, (tp.y-7.309)/.118);
+		float fold = 1. - smoothstep(.42, 1.56, dot(lid,lid));
+		float closed = smoothstep(.09,.79,tp.z > 0. ? lids.x : lids.y);
+		vec3 front = dot(face_dir,face_dir) > .5 ? face_dir : vec3(1.,0.,0.);
+		NORMAL = normalize(mix(NORMAL, front, .89 * fold * closed));
 	}
 	visibility = contact_visibility((MODEL_MATRIX * vec4(VERTEX,1.)).xyz, normalize(MODEL_NORMAL_MATRIX * NORMAL));
 }
@@ -564,6 +612,11 @@ void fragment() {
 	// O inchaço também vira a normal: sem isso o galo cresce e continua com luz de rosto liso.
 	float swollen = tp.y > 6.3 && tp.x > .62 && COLOR.r < .5 ? swell_at(tp) : 0.;
 	height += swollen;
+	// A maçã muda o ângulo do reflexo durante a contração. A silhueta
+	// já veio do vértice, aqui entra só a inclinação na luz.
+	if (fine_skin && tp.y > 6.24 && tp.y < 7.19 && tp.x > .42) {
+		height += .79 * cheek_load(tp);
+	}
 	// A pálpebra estica como uma bolha cheia: redonda no meio, com pregas finas atravessadas.
 	if (lid_skin > .001) {
 		vec2 dome = vec2((abs(tp.z) - .305) / .19, (tp.y - 7.285) / .095);
@@ -701,6 +754,16 @@ void fragment() {
 	float rooted = mix(hair, smoothstep(stroke - .22, stroke + .22, hair * 1.10), .55 * mix(dots, near, smoothstep(.05, .16, hair_a.y)));
 	// As camadas de fio se fazem sombra e aparecem mais escuras: a raiz pintada acompanha, senão o degradê vira um corte.
 	base = mix(base, hair_root * (.40 + .46 * scalp.r), clamp(rooted * mix(.74, .95, smoothstep(.02, .10, hair_a.x)), 0., 1.) * (1. - photo_hair));
+	// A raiz continua sobre a testa até o primeiro fio. Nessa faixa,
+	// as mechas bloqueiam a luz do teto e a película que reflete o suor.
+	float hair_shadow = 0.;
+	if (tp.y > 7.58 && tp.x > .55 && hair_a.x > .052) {
+		float crown = smoothstep(7.58,7.81,tp.y) * smoothstep(.55,.93,tp.x);
+		float roots = max(hair,.59 * photo_hair);
+		hair_shadow = crown * smoothstep(.0,.83,roots);
+		base *= 1. - .17 * hair_shadow;
+		covered_sky = max(covered_sky,.66 * hair_shadow);
+	}
 	// A beira da barba rareia fio a fio; só a barba comprida fecha.
 	float thick = mix(mix(.61, .88, whole_fur), .91, smoothstep(.01, .09, beard_b.w));
 	float grown = mix(clamp(beard * thick, 0., 1.), smoothstep(grit * .55, grit * .55 + .50, beard) * thick, .75 * dots);
@@ -812,7 +875,8 @@ void fragment() {
 	// Não há relógio do shader. A pausa congela as expressões no replay.
 	float wrinkle = expression_fold;
 	if (face > .01 && tp.y > 6.26) {
-		float effort = clamp(.6 * expression.x + .85 * expression.y, 0., 1.);
+		float hit = tp.z > .0 ? mien.x : mien.y;
+		float effort = clamp(.32*expression.x + .54*expression.y + .54*mien.w + .34*hit, 0., 1.);
 		float maturity = smoothstep(21., 46., body_look.w);
 		float temple = abs(tp.z);
 		float pinched = abs(temple - .085 - .17 * (tp.y - 7.53));
@@ -827,10 +891,17 @@ void fragment() {
 		float edge = spot(vec2(temple - fold_x - .043, tp.y - 6.78), vec2(.053, .22));
 		float lips = spot(vec2(tp.z, tp.y - 6.607 - .014 * cos(tp.z * 22.)), vec2(.223, .017));
 		float dimple = spot(vec2(temple - .235, tp.y - 6.592), vec2(.039, .037));
-		float wear = (pinch * .21 + crease * .086) * (.27 * maturity + effort) * near;
+		// O orbicular aperta o canto externo do olho no lado atingido.
+		// A luz dissolve o vinco quando volta a mirar o adversário.
+		float orbit_load = clamp(.41*mien.w + hit,0.,1.);
+		float ray = eye.y + .045 + .33*(eye.x-.18);
+		float outer_lid = spot(vec2(eye.x-.223,ray),vec2(.077,.017+.28*px));
+		float wear = (pinch * .31 + crease * .105) * (.27 * maturity + effort) * near;
+		wear += near * orbit_load * (.25*outer_lid + .13*orbit);
+		wrinkle += near * face * orbit_load * (.72 * outer_lid + .62 * orbit);
 		wear += (fold * .14 - edge * .042) * (.33 + maturity + .48 * expression.z + .61 * effort);
 		wear += .09 * lid + orbit * (.030 + .10 * maturity + .084 * expression.w);
-		wear += .31 * lips * (1. - expression.z) + .22 * dimple;
+		wear += .31 * lips * (1. - expression.z) + (.17 + .17*mien.z)*dimple;
 		// A mesma contração altera também a normal. A sombra da
 		// dobra acompanha o giro da cabeça em relação à fonte.
 		wrinkle += face * near * (1. - beard) * (1. - .71 * scan) * (
@@ -1192,7 +1263,9 @@ void fragment() {
 	// Evita pontos acesos e apagados na borda da dobra do cotovelo.
 	vec3 dn = fwidth(smooth_n);
 	rough = sqrt(min(1., rough * rough + min(.104, .39 * dot(dn,dn))));
-	rough = mix(rough, .7, max(hair, beard) * .8);
+	rough = mix(rough, .7, max(max(hair, beard),hair_shadow) * .8);
+	moisture *= 1. - .92 * hair_shadow;
+	oil_map *= 1. - .90 * hair_shadow;
 	gore = 1. - max(max(hair, beard) * .85, blood * .80);
 	if (shoes) gore = 1.;
 	// Luva de exame do árbitro. Os dedos continuam articulados e o

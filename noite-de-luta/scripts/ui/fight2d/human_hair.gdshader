@@ -59,10 +59,10 @@ void vertex() {
 		// vira touca mesmo de longe, quando o fio fino some.
 		vec3 w = strand_path(tp, strand_from);
 		vec3 cell = vec3(cos(w.x) * w.z * 5.2, sin(w.x) * w.z * 5.2, w.y * 2.1);
-		float tuft = hn(cell + scalp_growth.z * 19.) - .5;
+		float tuft = hn(cell * vec3(1.23,1.23,1.) + scalp_growth.z * 19.) - .5;
 		float small = hn(cell * 2.3 + scalp_growth.w * 31.) - .5;
 		float loose = long_k * (1. - tie.w) * (1. - step(.5, hair_c.y)) * (1. - hair_b.z);
-		len *= 1. + (.62 * tuft + .34 * small) * loose;
+		len *= 1. + (.40 * tuft + .26 * small) * loose;
 		if (hair_c.x > .5) {
 			// Cacho e crespo crescem para fora, em tufos redondos.
 			run = normalize(run + side * tuft + up * small) * .30;
@@ -132,6 +132,10 @@ void fragment() {
 	}
 	// Cabelo na máquina é um tapete quase liso; a mecha só aparece quando o fio tem comprimento.
 	float body = smoothstep(.043, .185, len);
+	// O fio que nasce sob as mechas do topo recebe só a luz que
+	// passa por elas. O degradê e a barba conservam a cor da raiz.
+	float crown = beard ? 0. : smoothstep(.041,.168,len) * smoothstep(7.57,8.05,tp.y);
+	float occluded = crown * (1. - smoothstep(.06,.81,layer));
 	float height = mix(.86, .46, body) + mix(.16, .58, body) * s.g;
 	if (fly < .5) {
 		if (layer > height * (.35 + .75 * cover)) discard;
@@ -152,8 +156,8 @@ void fragment() {
 		vec2 uv = face_uv(tp);
 		vec3 fur = textureLod(fur_map, uv, 0.).rgb;
 		float seen_k = photo_reach(tp, fur) * smoothstep(.35, .70, fur.g);
-		float own = dot(texture(face_map, uv).rgb, vec3(.3, .6, .1)) / photo_lit;
-		tone_k = mix(tone_k, mix(tone_k, 1., .5) * clamp(own, .25, 2.2), .85 * seen_k);
+		float own = dot(texture(face_map, uv).rgb, vec3(.3, .6, .1)) / max(.001,photo_lit);
+		tone_k = mix(tone_k, mix(tone_k, 1., .5) * clamp(own, .32, 1.46), .85 * seen_k);
 	}
 	// O pigmento dourado da ficha já inclui o reflexo quente do
 	// estúdio. Na arena a luz incidente colore a cutícula de novo.
@@ -177,7 +181,7 @@ void fragment() {
 	// do fio, sem outra textura e sem ampliar o número de camadas.
 	float ridge = close_k * ((s.g - .5)*.84 + (s.b - .5)*.48);
 	if (detail_fibers) {
-		c *= 1. + ridge * (.45 + .49 * body);
+		c *= 1. + ridge * (.45 + .29 * body);
 		c = mix(c,root_tone.rgb,(beard ? .034 : .114) * (1. - body) * rare);
 	}
 	// Na barba escura o pigmento quase preto pode perder todo o
@@ -187,8 +191,9 @@ void fragment() {
 		c += dark * vec3(.055,.037,.031) * (.46 + .71 * s.r + .23 * layer);
 	}
 	if (!FRONT_FACING) NORMAL = -NORMAL;
-	ALBEDO = c * (1. - .35 * damp_k);
+	ALBEDO = c * (1. - .35 * damp_k) * (1. - .29 * occluded);
 	gloss = mix(.55, .30 + .85 * s.r, close_k) * mix(.55, 1., mix(s.g, layer, .5)) * mix(.45, 1., body);
+	gloss *= (1. - .63 * occluded) * (1. - .21 * crown);
 	jitter = (s.r - .5) * close_k + .63 * ridge;
 	ROUGHNESS = mix(.62, .34, damp_k);
 	SPECULAR = .3;
