@@ -155,6 +155,8 @@ medidas, em nenhuma situação (pior: 41°). O teto `curupira` entrou na prova.
    no limite da prova `pernas-no-chao`, mas continua sendo a saída mais apertada do chão.
 3. Pés deslizam em 14 a 18% dos quadros de chute e combinação (eram 28 a 44% na 4.43.0).
 4. Clinch: `cabeca_braco` ainda tem braços muito esticados.
+5. `corpos_probe --dupla=2` (F57, fora da verificação): no gancho ao corpo a própria mão entra 6,0 cm no peito de quem bate
+   (teto 5,0).
 
 ## Como medir
 
