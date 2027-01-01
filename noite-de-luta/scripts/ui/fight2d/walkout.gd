@@ -140,6 +140,11 @@ func who() -> int:
 	return int(order[clampi(int(t / seg_s), 0, 1)])
 
 
+## Quando o nome de quem entra vai ao ar (a tela limpa mostra por poucos segundos).
+func name_at() -> float:
+	return 0.9
+
+
 func local_t() -> float:
 	return t - float(clampi(int(t / seg_s), 0, 1)) * seg_s
 

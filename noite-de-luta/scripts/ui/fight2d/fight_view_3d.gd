@@ -3781,7 +3781,7 @@ func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
 	var lower_third := AppSettings.desktop_build and brain.direct_side() >= 0 and aspect >= 1.32 and not still
 	if lower_third:
 		aim.y -= (crown - floor_y) * .037
-	if brain._score_visible() and not brain.theater:
+	if brain._score_visible() and brain._low_bug():
 		aim.y -= (crown - floor_y) * 0.028
 	if not still:
 		aim.x += brain._pan_lead * 0.69
@@ -4388,7 +4388,7 @@ func _direct(delta: float) -> void:
 					dist = maxf(dist, _safe_distance(fist - c, .55 * float(champ.rig.height_k), dirv, right, tv, aspect))
 	elif _scene == "round":
 		dist *= 1.0 + 0.11 * (1.0-smoothstep(0.2,1.58,_shot_age))
-	elif brain._score_visible() and not brain.theater:
+	elif brain._score_visible() and brain._low_bug():
 		# A dupla fica acima do relógio, mesmo no chão.
 		c.y -= minf(0.54,box.size.y * 0.041)
 		dist *= 1.025

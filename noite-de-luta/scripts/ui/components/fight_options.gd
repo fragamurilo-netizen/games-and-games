@@ -25,6 +25,7 @@ func setup(state: Dictionary) -> void:
 		add_child(UIKit.setting(I18n.t("Velocidade"), UIKit.segment(speeds, String(state.speed), func(k: String): action.emit("speed", k))))
 	if state.get("tab", "") != "":
 		add_child(UIKit.setting(I18n.t("Painel"), UIKit.segment(state.tabs, String(state.tab), func(k: String): action.emit("tab", k))))
+	add_child(UIKit.setting(I18n.t("Gráficos da TV"), UIKit.segment(graphics(), str(AppSettings.tv_graphics()), func(k: String): action.emit("graphics", k))))
 	add_child(UIKit.setting(I18n.t("Narração"), UIKit.segment(BroadcastBooth.modes(), str(AppSettings.booth), BroadcastBooth.pick)))
 	var rows: Array = state.get("rows", [])
 	if not rows.is_empty():
@@ -33,3 +34,7 @@ func setup(state: Dictionary) -> void:
 			made.append(UIKit.menu_row(String(r[1]), String(r[2]), "", func(): action.emit(String(r[0]), "")))
 		add_child(UIKit.menu_group(made))
 	add_child(UIKit.button(I18n.t("Voltar à luta"), "PrimaryButton", UIManager.close_modal))
+
+
+static func graphics() -> Array:
+	return [["0", I18n.t("Enxutos")], ["1", I18n.t("Completos")], ["2", I18n.t("Nenhum")]]

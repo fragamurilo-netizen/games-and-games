@@ -1662,6 +1662,9 @@ var _step := [0.0, 0.0]
 var _vel := [0.0, 0.0]
 var _cap_age := 0.0
 var _cap_big := false
+var _cap_rule := false
+## Segundos desde que o placar entrou no ar, para ele chegar e não piscar.
+var score_age := 0.0
 ## Relógio de tela (não para na pausa de impacto) e o dos flashes da torcida.
 var _rt := 0.0
 ## Apresentação do round 1 com as placas de nome (a tela desliga na vista 3D e no modo texto).
@@ -1727,6 +1730,7 @@ const LOC_S := 3.78
 const TitlesTV := preload("res://scripts/ui/fight2d/arena_titles.gd")
 const RingVoice := preload("res://scripts/ui/fight2d/ring_voice.gd")
 const BoothGfx := preload("res://scripts/ui/fight2d/booth_graphics.gd")
+const EssentialTV := preload("res://scripts/ui/fight2d/essential_tv.gd")
 var ring_voice := RingVoice.new()
 var _loc_t := 0.0
 var _loc_said := 0
@@ -2604,6 +2608,13 @@ func _say(text: String, t: float, big: bool = false) -> void:
 	_caption_t = t
 	_cap_age = 0.0
 	_cap_big = big
+	_cap_rule = false
+
+
+## Decisão de quem manda na luta (árbitro, médico): a transmissão enxuta também mostra.
+func _say_rule(text: String, t: float, big: bool = false) -> void:
+	_say(text, t, big)
+	_cap_rule = true
 
 
 # --- Fila e estado -------------------------------------------------------------------------
@@ -2998,9 +3009,9 @@ func _start(b: Dictionary) -> void:
 		"medico":
 			_medical_side = int(b["side"])
 			if bool(b.get("eye", false)):
-				_say("O olho fechou. O médico interrompe a luta." if b.get("stop", false) else "O médico examina o olho inchado e libera.", 2.0)
+				_say_rule("O olho fechou. O médico interrompe a luta." if b.get("stop", false) else "O médico examina o olho inchado e libera.", 2.0)
 			else:
-				_say("O médico interrompe a luta." if b.get("stop", false) else "O médico libera a volta.", 2.0)
+				_say_rule("O médico interrompe a luta." if b.get("stop", false) else "O médico libera a volta.", 2.0)
 		"falta":
 			_say_foul(b)
 			if _foul_stops(b):
@@ -3013,7 +3024,7 @@ func _start(b: Dictionary) -> void:
 			_say("O árbitro pede ação no chão.", 1.3)
 		"levanta":
 			if b.get("referee", false):
-				_say("Sem ação no chão, o árbitro manda os dois levantarem.", 1.8)
+				_say_rule("Sem ação no chão, o árbitro manda os dois levantarem.", 1.8)
 		"kd":
 			# O knockdown conserva a reação defensiva. Os olhos e a
 			# postura não devem permanecer apagados até a volta à guarda.
@@ -3101,7 +3112,7 @@ func _start(b: Dictionary) -> void:
 			_hype = maxf(_hype, 0.75 + 0.1 * float(b.get("n", 1)))
 		"solta":
 			if bool(b.get("referee", false)):
-				_say("Pouca ação no clinch, o árbitro separa os dois.", 1.8)
+				_say_rule("Pouca ação no clinch, o árbitro separa os dois.", 1.8)
 		"clinch":
 			if bool(b.get("switch", false)):
 				_say("INVERSÃO NA GRADE" if _grip == "grade" else "TROCOU A PEGADA", 0.8)
@@ -3124,7 +3135,7 @@ func _begin_sub(b: Dictionary) -> void:
 
 func _caption_for(b: Dictionary) -> void:
 	if b.get("medical", false):
-		_say("O médico interrompe a luta." if _medical_side >= 0 else "FIM DE LUTA", 99.0)
+		_say_rule("O médico interrompe a luta." if _medical_side >= 0 else "FIM DE LUTA", 99.0)
 		return
 	var m := String(b.get("m", ""))
 	if m == "FIN" and String(b.get("how", "")) == "sleep":
@@ -3151,6 +3162,7 @@ func _process(delta: float) -> void:
 	var dt := delta * (0.35 if _slowmo > 0.0 and not manual else 1.0)
 	_slowmo -= delta
 	_cap_age += delta
+	score_age = score_age + delta if _score_visible() else 0.0
 	_rt += delta
 	_tick_versus(delta)
 	if not _stab.is_empty():
@@ -9399,7 +9411,7 @@ func _say_foul(b: Dictionary) -> void:
 	var call: String = {"olho": "DEDO NO OLHO", "baixa": "GOLPE BAIXO", "grade": "SEGUROU A GRADE", "nuca": "GOLPE NA NUCA",
 		"ilegal": "JOELHADA ILEGAL", "cabeca": "CHOQUE DE CABEÇAS"}.get(String(b.get("k", "")), "FALTA")
 	var taken := int(b.get("pts", 0))
-	_say(call if taken == 0 else "%s  −%d" % [I18n.t(call), taken], 2.6 if _foul_stops(b) else 1.6, taken > 0)
+	_say_rule(call if taken == 0 else "%s  −%d" % [I18n.t(call), taken], 2.6 if _foul_stops(b) else 1.6, taken > 0)
 
 
 static func _runs_on(b: Dictionary) -> bool:
@@ -9617,6 +9629,17 @@ func _tick_announce(dt: float) -> void:
 		_iv_cut = true
 	if _iv != null:
 		_iv.tick(dt)
+
+
+## A TV já mostrou tudo o que vem depois da luta. Daqui em diante a tela pode oferecer o resultado.
+func show_over() -> bool:
+	if not _ended or not _ann_on or not replay.is_empty():
+		return false
+	if _winner < 0:
+		return _method != "EMP" or _ann > 6.0
+	if _iv_ok():
+		return _iv != null and _iv.over()
+	return _ann > maxf(CageInterview.T0, _victory_end)
 
 
 ## A entrevista acontece onde há transmissão (produção 1 ou mais) e alguém venceu.
@@ -14837,7 +14860,8 @@ func draw_broadcast(target: CanvasItem, frame: Vector2, interval := -1.0) -> voi
 	_ci = target
 	_U = minf(frame.y / 9.6, frame.x / 12.5)
 	_draw_graphics(frame.x, frame.y, interval)
-	BoothGfx.draw(self, _ci, frame.x, frame.y)
+	if AppSettings.tv_full:
+		BoothGfx.draw(self, _ci, frame.x, frame.y)
 	_U = unit
 	_ci = previous
 
@@ -14845,6 +14869,9 @@ func draw_broadcast(target: CanvasItem, frame: Vector2, interval := -1.0) -> voi
 func _draw_graphics(w: float, h: float, _interval: float) -> void:
 	if _wipe > 0.0:
 		_draw_wipe(w, h)
+		return
+	if not AppSettings.tv_full:
+		EssentialTV.draw(self, _ci, w, h)
 		return
 	if on_tape():
 		if not theater:
@@ -15003,18 +15030,23 @@ var theater := false
 var theater_score := true
 ## Bordas reservadas pelo sistema (esquerda, topo): o placar fica para dentro delas.
 var theater_inset := Vector2.ZERO
+## Altura já ocupada no pé da tela (barra de gestos, gritos do córner). Os gráficos sobem por cima dela.
+var theater_foot := 0.0
+## Fôlego no placar: é de quem luta ou dirige o córner. Quem só assiste lê o cansaço no corpo.
+var theater_gas := true
 
 
-func set_theater(on: bool, score: bool = true, inset: Vector2 = Vector2.ZERO) -> void:
+func set_theater(on: bool, score: bool = true, inset: Vector2 = Vector2.ZERO, foot: float = 0.0) -> void:
 	theater = on
 	theater_score = score
 	theater_inset = inset
+	theater_foot = foot
 	queue_redraw()
 
 
-## O placar largo ocupa o rodapé e a câmera abre espaço para ele. Na tela cheia não há rodapé.
+## O placar largo ocupa o rodapé e a câmera abre espaço para ele. O enxuto cabe numa linha e não pede nada.
 func _low_bug() -> bool:
-	return not bug.is_empty() and not theater
+	return not bug.is_empty() and not theater and AppSettings.tv_full
 
 
 ## Nomes, relógio e fôlego em duas linhas, no alto à esquerda.
