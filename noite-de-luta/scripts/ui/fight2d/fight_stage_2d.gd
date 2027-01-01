@@ -3086,12 +3086,14 @@ func _start(b: Dictionary) -> void:
 						_act["dur"] = float(_act["dur"]) + _pounce_at()
 				if not boxing:
 					# A transmissão fica ao vivo até o árbitro separar e quem venceu sair comemorando.
-					_act["dur"] = maxf(float(_act["dur"]), _stop_time() + (LIVE_AID if CageAid.called(_method, _ko_kind, _fin_how) else LIVE_AFTER))
+					_act["dur"] = maxf(float(_act["dur"]), _stop_time() + _live_after())
 				if not boxing or not _fall.is_empty():
 					# A queda ao vivo anda quase no tempo real (a câmera lenta fica para o replay): só o
 					# instante do golpe desacelera.
 					_slowmo = FALL_HOLD if spatial_view and not boxing else 0.35
 			elif _method == "FIN":
+				if tv_scenes():
+					_act["dur"] = maxf(float(_act["dur"]), 1.6 + LIVE_TV)
 				_crowd_react("explode", -3.0)
 				if _fin_how in ["", "tap"]:
 					_sound_later(0.14, "bate", -9.0, "bate")
@@ -4077,6 +4079,9 @@ func _near_contact() -> bool:
 
 func _record(dt: float) -> void:
 	_rec_clock += dt
+	if spatial_view and _ended and (_method in ["KO", "TKO"] and _end_t > maxf(3.4, _stop_time() + 1.2) or _method == "FIN" and _end_t > 2.3):
+		# A reprise mostra o golpe, a queda e a parada. A festa que vem depois não empurra o começo do lance para fora da fita.
+		return
 	var fr := _frame(dt)
 	_hist.append(fr)
 	if spatial_view:
@@ -4847,7 +4852,7 @@ func pounce() -> bool:
 	var b: Dictionary = _act.get("b", {})
 	b["follow"] = _follow
 	b["walk"] = false
-	_act["dur"] = maxf(float(_act["dur"]), _stop_time() + (LIVE_AID if CageAid.called(_method, _ko_kind, _fin_how) else LIVE_AFTER))
+	_act["dur"] = maxf(float(_act["dur"]), _stop_time() + _live_after())
 	return true
 
 
@@ -10067,8 +10072,22 @@ func _celebration_time() -> float:
 const LIVE_AFTER := 5.4
 ## Com o médico dentro, a imagem espera ele chegar e o atleta responder.
 const LIVE_AID := 7.8
+## Com as cenas gravadas (`tv_scenes_3d.gd`) a festa é uma sequência de planos: corrida, grito, abraço da equipe, socorro
+## e a grade. O replay espera por ela.
+const LIVE_TV := 12.6
 ## Segundos entre a separação e a chegada na grade de quem sai correndo para comemorar.
 const RUN_OFF := 1.75
+
+
+## A transmissão em 3D passa as cenas com gente gravada. Fora dela valem as poses do palco.
+func tv_scenes() -> bool:
+	return spatial_view and not boxing and production >= 1 and AppSettings.cinema and not AppSettings.reduce_motion and time_scale < 2.0
+
+
+func _live_after() -> float:
+	if tv_scenes():
+		return LIVE_TV
+	return LIVE_AID if CageAid.called(_method, _ko_kind, _fin_how) else LIVE_AFTER
 
 
 ## Quando a corrida (ou a saída andando) acaba e o primeiro ato começa.

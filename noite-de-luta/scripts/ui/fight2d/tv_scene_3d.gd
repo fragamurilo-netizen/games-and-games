@@ -1,0 +1,338 @@
+extends RefCounted
+## O que toda cena de gente gravada usa (4.63): as tomadas emendadas no tempo, o caminho livre na lona, o contato entre
+## dois corpos e a câmera de quem filma com a mão. Cada cena da noite herda daqui; quem escolhe a cena no ar é
+## `tv_scenes_3d.gd`. Nada aqui entra na reprise nem gasta sorteio da luta.
+const Tape := preload("res://scripts/ui/fight2d/tv_tape.gd")
+const Actor := preload("res://scripts/ui/fight2d/tv_actor_3d.gd")
+const Capture := preload("res://scripts/ui/fight2d/capture_layer.gd")
+const Steady := preload("res://scripts/ui/fight2d/steady_3d.gd")
+const Gait := preload("res://scripts/ui/fight2d/gait_3d.gd")
+const P := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
+const FLAT := Vector3(1, 0, 1)
+
+
+## Uma tomada no tempo da cena.
+class Take extends RefCounted:
+	var clip := ""
+	var at := 0.0
+	var span := 0.0
+	var from := 0.0
+	var rate := 1.0
+	var flip := false
+	var fade := 0.3
+	var where := Transform3D.IDENTITY
+
+	func _init(name := "", start := 0.0, a := 0.0, b := 0.0) -> void:
+		clip = name
+		at = start
+		from = a
+		span = b - a
+
+	func frame(t: float) -> PackedVector3Array:
+		var f := Tape.read(clip, from + clampf(t - at, 0.0, span) * rate)
+		return Tape.mirror(f) if flip else f
+
+
+## A pose de alguém: os pontos do corpo, para onde olha, o alto da cabeça e quanto cada mão está aberta.
+class Look extends RefCounted:
+	var p := PackedVector3Array()
+	var eyes := Vector3.RIGHT
+	var crown := Vector3.UP
+	var palms := Vector2(0.3, 0.3)
+	## Rosto: olho fechado, boca aberta, dente cerrado, testa franzida, olho apertado, sorriso. Vazio fica o do palco.
+	var mood := PackedFloat32Array()
+
+	func _init(points := PackedVector3Array(), ahead := Vector3.RIGHT, up := Vector3.UP, hands := Vector2(0.3, 0.3)) -> void:
+		p = points
+		eyes = ahead
+		crown = up
+		palms = hands
+
+
+var v: FightView3D
+## O relógio da cena, em segundos.
+var clock := 0.0
+var _yaw := 0.0
+
+
+func _init(view: FightView3D) -> void:
+	v = view
+
+
+# --- Tomadas --------------------------------------------------------------------------------
+
+## Para onde a tomada anda; parada, para onde o peito olha.
+static func way(k: Take) -> Vector3:
+	var a := k.frame(k.at)[Capture.HIP]
+	var b := k.frame(k.at + k.span)[Capture.HIP]
+	var d := (b - a) * FLAT
+	return d.normalized() if d.length() > 1.0 else mean_chest(k)
+
+
+static func mean_chest(k: Take) -> Vector3:
+	var sum := Vector3.ZERO
+	for i in 7:
+		sum += k.frame(k.at + k.span * i / 6.0)[Capture.CHEST_F] * FLAT
+	return sum.normalized() if sum.length() > 0.5 else k.frame(k.at)[Capture.CHEST_F]
+
+
+## Põe a tomada com o quadril do primeiro quadro em `at`, virada para `yaw` (pelo rumo em que anda, ou pelo peito).
+static func lay(k: Take, r: Rig2D, at: Vector3, yaw: float, by_chest := false) -> Take:
+	var turn := yaw - Actor.yaw_of(mean_chest(k) if by_chest else way(k))
+	var basis := Basis(Vector3.UP, -turn)
+	k.where = Transform3D(basis, at * FLAT - basis * (k.frame(k.at)[Capture.HIP] * FLAT) * Gait.legs(r, r.height_k))
+	return k
+
+
+## Onde o quadril está no instante `t` da tomada, no chão.
+static func foot(k: Take, r: Rig2D, t: float) -> Vector3:
+	return k.where * (k.frame(t)[Capture.HIP] * FLAT * Gait.legs(r, r.height_k))
+
+
+static func index(list: Array[Take], t: float) -> int:
+	var n := 0
+	for i in list.size():
+		if t >= list[i].at:
+			n = i
+	return n
+
+
+## Quem veste uma fila de tomadas no instante `t`. A emenda gira o corpo em volta do próprio eixo.
+static func pose(r: Rig2D, body: Human3D, list: Array[Take], t: float) -> Look:
+	var n := index(list, t)
+	var k := list[n]
+	var f := k.frame(t)
+	var out := Look.new(Actor.points(r, body, f, k.where))
+	var see := Actor.gaze(f, k.where)
+	out.eyes = see[0]
+	out.crown = see[1]
+	var w := smoothstep(0.0, k.fade, t - k.at) if n > 0 and k.fade > 0.0 else 1.0
+	if w < 1.0:
+		var was := list[n - 1]
+		var g := was.frame(t)
+		var old := Actor.gaze(g, was.where)
+		out = mix(Look.new(Actor.points(r, body, g, was.where), old[0], old[1]), out, w)
+	return out
+
+
+static func mix(a: Look, b: Look, w: float) -> Look:
+	if w <= 0.0:
+		return a
+	if w >= 1.0:
+		return b
+	var out := Look.new(Actor.blend(a.p, b.p, w), turn(a.eyes, b.eyes, w), turn(a.crown, b.crown, w), a.palms.lerp(b.palms, w))
+	out.mood = b.mood if w > 0.5 else a.mood
+	return out
+
+
+## Gira um olhar para outro sem passar por cima da cabeça quando os dois são opostos.
+static func turn(a: Vector3, b: Vector3, w: float) -> Vector3:
+	var x := a.normalized()
+	var y := b.normalized()
+	if x.dot(y) < -0.96:
+		y = (y + Vector3.UP.cross(x) * 0.3).normalized()
+	return x.slerp(y, clampf(w, 0.0, 1.0))
+
+
+func wear(fig: Dictionary, look: Look) -> void:
+	Actor.wear(v, fig, look.p, look.eyes, look.crown, look.palms)
+	if look.mood.size() == 6:
+		var m := look.mood
+		(fig.body as Human3D).mood(m[0], m[1], m[2], m[3], m[4], m[5])
+
+
+## Olha para um ponto sem quebrar o pescoço: o olhar não passa de uns 65 graus do peito.
+static func watch(look: Look, target: Vector3, w := 1.0) -> void:
+	var chest := P.chest_of(look.p)
+	var want := (target - look.p[P.HEAD]).normalized()
+	var front := (chest.x + chest.y * 0.1).normalized()
+	var off := front.angle_to(want)
+	if off > 1.15:
+		want = front.slerp(want, 1.15 / off)
+	look.eyes = turn(look.eyes, want, w)
+	look.crown = turn(look.crown, (chest.y + Vector3.UP * 0.6).slide(want).normalized(), w)
+
+
+## Os dois braços de quem mostra o muque, cotovelos na altura do ombro e punhos perto da cabeça.
+static func flex(look: Look, r: Rig2D, w: float, t: float) -> void:
+	if w <= 0.0:
+		return
+	var c := P.chest_of(look.p)
+	var u := r.height_k
+	var squeeze := 0.06 * sin(t * 5.2)
+	for s in 2:
+		var z := 1.0 if s == 0 else -1.0
+		var el := look.p[P.SH + s] + (c.z * z * 0.92 + c.y * (0.30 + squeeze) + c.x * 0.16).normalized() * r.upper_arm * u
+		var wr := el + (c.y * 0.84 - c.z * z * (0.52 + squeeze) + c.x * 0.14).normalized() * r.forearm * u
+		look.p[P.EL + s] = look.p[P.SH + s] + (look.p[P.EL + s] - look.p[P.SH + s]).slerp(el - look.p[P.SH + s], w)
+		look.p[P.WR + s] = look.p[P.EL + s] + (look.p[P.WR + s] - look.p[P.EL + s]).slerp(wr - el, w)
+
+
+# --- Lugar na lona --------------------------------------------------------------------------
+
+## Quanto um caminho atrapalha: pisar em alguém (`bodies`: x, z e raio em w) ou sair do octógono.
+func trouble(path: PackedVector3Array, rot: Basis, at: Vector3, bodies: PackedVector4Array) -> float:
+	var cost := 0.0
+	var wall := v._bowl.apothem - 1.25
+	for i in path.size():
+		var q := at + rot * path[i]
+		var late := 1.0 if i > 2 else 0.25
+		cost += maxf(0.0, Vector2(q.x, q.z).length() - wall) * 6.0
+		for b in bodies:
+			cost += maxf(0.0, b.w - Vector2(q.x - b.x, q.z - b.z).length()) * 9.0 * late
+	return cost
+
+
+## O caminho do quadril numa tomada, a partir da origem e andando para +X.
+static func steps(r: Rig2D, k: Take) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var leg := Gait.legs(r, r.height_k)
+	var base := Basis(Vector3.UP, Actor.yaw_of(way(k)))
+	var first := k.frame(k.at)[Capture.HIP] * FLAT
+	for i in 15:
+		out.append(base * ((k.frame(k.at + k.span * i / 14.0)[Capture.HIP] * FLAT - first) * leg))
+	return out
+
+
+## Lugares em que não se pisa: o corpo de quem caiu e o árbitro.
+func bodies(hero: int) -> PackedVector4Array:
+	var out := PackedVector4Array()
+	var down := Steady.points(v._figs[1 - hero])
+	if down.size() == P.COUNT:
+		for n: int in [P.HEAD, P.HIP, P.KN, P.KN + 1, P.AN, P.AN + 1]:
+			out.append(Vector4(down[n].x, 0, down[n].z, 2.1))
+	out.append(Vector4(v.brain.ref.px, 0, -v._ref_back, 1.9))
+	return out
+
+
+## Quanta gente fica entre a lente e quem está sendo filmado.
+static func hidden(spot: Vector3, yaw: float, far: float, around: PackedVector4Array) -> float:
+	var out := 0.0
+	var ahead := eye(yaw, 0.0)
+	for b in around:
+		var at := Vector3(b.x, 0, b.z)
+		out += maxf(0.0, b.w - Geometry3D.get_closest_point_to_segment(at, spot + ahead * 1.5, spot + ahead * far).distance_to(at))
+	return out
+
+
+## Num corte a câmera pode reencontrar a pessoa noutro ponto: o mais perto de `at` que tem lona livre em volta e
+## ninguém na frente da lente, que fica no meio do octógono.
+func clearing(at: Vector3, around: PackedVector4Array, room := 5.4, rim := 8.4) -> Vector3:
+	var best := INF
+	var out := at
+	for i in 24:
+		for far: float in [rim - 2.6, rim - 1.2, rim]:
+			var q := eye(TAU * i / 24.0, 0.0) * far
+			var cost := q.distance_to(at) * 0.16 + absf(far - rim) * 0.2 + hidden(q, Actor.yaw_of(-q), 16.0, around) * 1.5
+			for b in around:
+				cost += maxf(0.0, room - Vector2(q.x - b.x, q.z - b.z).length()) * 1.2
+			if cost < best:
+				best = cost
+				out = q
+	return out
+
+
+# --- Corpo ----------------------------------------------------------------------------------
+
+static func move(p: PackedVector3Array, by: Vector3) -> void:
+	for i in p.size():
+		p[i] += by
+
+
+## Corpo de pé, pés plantados na largura do quadril. `chest` diz para onde o tronco vai.
+static func upright(r: Rig2D, body: Human3D, hip: Vector3, chest: Basis, wide := 0.62) -> PackedVector3Array:
+	var u := r.height_k
+	var p := PackedVector3Array()
+	p.resize(P.COUNT)
+	var ahead := chest.x.slide(Vector3.UP).normalized()
+	var across := ahead.cross(Vector3.UP)
+	p[P.HIP] = hip
+	p[P.NECK] = hip + chest.y * r.torso_length * u
+	p[P.HEAD] = p[P.NECK] + chest.y * (r.neck_length + Rig2D.R_HEAD) * u
+	var off := body.shoulder_offset(0, u)
+	for s in 2:
+		var z := 1.0 if s == 0 else -1.0
+		p[P.HP + s] = hip + across * body.hw * z
+		p[P.SH + s] = p[P.NECK] + chest * Vector3(off.x, off.y, absf(off.z) * z)
+		var ground := Vector3(hip.x, 0.12 * u, hip.z) + across * wide * u * z + ahead * (0.34 if s == 0 else -0.30) * u
+		Actor.step(p, r, s, ground, ahead + across * 0.22 * z)
+		p[P.TO + s] = p[P.AN + s] + (ahead + across * 0.28 * z).normalized() * 0.55 * u
+		p[P.TO + s].y = 0.05 * u
+		p[P.EL + s] = p[P.SH + s] - chest.y * r.upper_arm * u
+		p[P.WR + s] = p[P.EL + s] - chest.y * r.forearm * u
+	return p
+
+
+## O tronco inteiro (da bacia para cima) inclina em volta do quadril; as pernas ficam.
+static func lean(p: PackedVector3Array, axis: Vector3, angle: float) -> void:
+	var rot := Basis(axis.normalized(), angle)
+	for i: int in [P.NECK, P.HEAD, P.SH, P.SH + 1, P.EL, P.EL + 1, P.WR, P.WR + 1]:
+		p[i] = p[P.HIP] + rot * (p[i] - p[P.HIP])
+
+
+## Os dois braços de `p` em volta do tronco de `q`: um passa por cima do ombro, o outro por baixo do braço, com a mão
+## espalmada nas costas. `over`: o braço de cima (0 direito, 1 esquerdo). `pat` abre a mão de baixo para o tapinha.
+static func embrace(p: PackedVector3Array, r: Rig2D, q: PackedVector3Array, other: Rig2D, w: float, over := 0, pat := 0.0) -> void:
+	if w <= 0.0:
+		return
+	var c := P.chest_of(q)
+	var u := other.height_k
+	var thick := 0.62 * other.chest_k * u
+	var mine := P.chest_of(p)
+	for s in 2:
+		var z := 1.0 if s == 0 else -1.0
+		var goal: Vector3
+		var pole: Vector3
+		if s == over:
+			# Por cima do ombro: a mão chega na omoplata, o cotovelo fica alto e para fora.
+			goal = q[P.NECK] - c.y * 0.62 * u - c.x * (thick + 0.10 * u) - mine.z * z * 0.10 * u
+			pole = mine.z * z + Vector3.UP * 0.9 - mine.x * 0.2
+		else:
+			goal = q[P.HIP].lerp(q[P.NECK], 0.52) - c.x * (thick + (0.10 + 0.34 * pat) * u) - mine.z * z * 0.16 * u
+			pole = mine.z * z - Vector3.UP * 0.55
+		Actor.reach(p, r, s, p[P.WR + s].lerp(goal, w), pole)
+
+
+# --- Câmera ---------------------------------------------------------------------------------
+
+func aspect() -> float:
+	return maxf(0.36, float(v._vp.size.x) / maxf(1.0, float(v._vp.size.y)))
+
+
+## Distância para tudo caber na lente, com folga.
+func fit(list: PackedVector3Array, look: Vector3, eye: Vector3, margin: float) -> float:
+	var tv := tan(deg_to_rad(v._cam.fov * 0.5))
+	var wide := aspect()
+	var right := Vector3.UP.cross(eye).normalized()
+	var up := eye.cross(right)
+	var far := 4.0
+	for q in list:
+		var e := q - look
+		far = maxf(far, e.dot(eye) + maxf((absf(e.dot(right)) + margin) / (tv * wide), (absf(e.dot(up)) + margin) / tv))
+	return far
+
+
+## De onde se olha: `yaw` na mesma conta dos corpos (0 = a câmera está para o lado +X), `pitch` positivo olha de cima.
+static func eye(yaw: float, pitch: float) -> Vector3:
+	return Vector3(cos(yaw) * cos(pitch), sin(pitch), sin(yaw) * cos(pitch))
+
+
+## Quem carrega a câmera respira e anda: dois balanços lentos, menores que um palmo.
+static func sway(t: float) -> Vector3:
+	return Vector3(sin(t * 1.31) + 0.5 * sin(t * 2.87 + 1.0), 0.7 * sin(t * 1.73 + 2.0) + 0.4 * sin(t * 3.9), sin(t * 1.13 + 4.0)) * 0.055
+
+
+## Leva a câmera: `list` cabe na lente em volta de `look`, de onde `from` diz. `follow`: o quanto ela acompanha por segundo.
+func shoot(list: PackedVector3Array, look: Vector3, from: Vector3, margin: float, follow: float, dt: float, cut: bool, near := 8.0, hand := 1.0) -> void:
+	var spot := look + from * maxf(near, fit(list, look, from, margin)) + sway(v._t) * hand
+	spot.y = maxf(spot.y, 0.7)
+	place(spot, look, follow, dt, cut)
+
+
+func place(spot: Vector3, look: Vector3, follow: float, dt: float, cut: bool) -> void:
+	spot = v._above_crowd(spot)
+	var k := 1.0 if cut else 1.0 - exp(-follow * dt)
+	v._cam_pos = v._cam_pos.lerp(spot, k)
+	v._cam_look = v._cam_look.lerp(look, k)
+	v._live_distance = 0.0
+	v._shot_age = 0.0 if cut else v._shot_age + dt
