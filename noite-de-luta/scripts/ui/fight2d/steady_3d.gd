@@ -84,7 +84,7 @@ const CHEST_S := 0.045
 const HIP_S := 0.033
 const GUARD_S := 0.050
 const ELBOW_S := 0.042
-const LOAD_S := 0.065
+const LOAD_S := 0.095
 ## Altura em que o joelho e o cotovelo descansam na lona, em cabeças.
 const REST := 0.27
 ## O pé pode virar até aqui em relação à frente da canela e, em pé, à frente da bacia (graus).
@@ -433,8 +433,8 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 	var pins: Array = []
 	var lean: Vector3 = st.get("lean", Vector3.ZERO) if not fresh else Vector3.ZERO
 	var load := Vector3.ZERO
-	var carried := Vector3.ZERO
-	var speed := Vector3.ZERO
+	var carried := 0.0
+	var speed := 0.0
 	if Biomech.on:
 		pins = _ground(f, st, fresh or turned or swapped, raw, out, soles, qp_s, pelvis, to_world, rig, motion, u, dt)
 		var dizzy := maxf(float(rig.wince), 1.0 if rig.ko else 0.0)
@@ -442,19 +442,21 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 		var shift := lean * (1.0 - sent)
 		if free:
 			load = _support(st.get("load", Vector3.ZERO), pins, out, dt, u)
-			shift += load * calm * (1.0 - sent)
-			# Na troca de apoio, a flexão das pernas amortece a mudança de
-			# velocidade. A carga conserva parte do impulso da passada,
-			# com um atraso máximo de pouco mais de 2 cm.
-			carried = out[HIP] + shift
+			# A base já vem baixa da captura. Quando o atleta respira
+			# na guarda, deixar o joelho de apoio destravar alguns graus.
+			var ease := 1.0 if motion == null else 1.0 - maxf(motion.windup, maxf(motion.drive, motion.recoil))
+			shift += (load + Vector3.UP * (0.042 * u * ease)) * calm * (1.0 - sent)
+			# Só a altura é amortecida. No plano da lona a captura já
+			# transporta a bacia entre os pés durante a passada.
+			carried = (out[HIP] + shift).y
 			if st.has("carried"):
-				var last: Vector3 = st.carried
+				var last: float = st.carried
 				var wanted := (carried - last) / dt
-				var momentum: Vector3 = st.speed
-				var spring := (momentum * 0.28 - wanted) * dt * exp(-dt / 0.038)
-				spring = spring.limit_length(0.105 * u) * calm * (1.0 - sent)
+				var momentum: float = st.speed
+				var spring := (momentum - wanted) * dt * exp(-dt / 0.022)
+				spring = clampf(spring, -0.092 * u, 0.092 * u) * calm * (1.0 - sent)
 				carried += spring
-				shift += spring
+				shift.y += spring
 				speed = (carried - last) / dt
 		out[HIP] += shift
 		out[NECK] += shift
@@ -522,7 +524,11 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 		if motion != null:
 			guard *= 1.0 - maxf(motion.block, motion.check_lift)
 			if motion.strike_side == side:
+				# O bíceps recolhe a mão ativamente no rebote. A luva só
+				# volta a pesar quando o cotovelo já fechou na guarda.
 				guard *= 1.0 - smoothstep(0.08, 0.68, motion.travel)
+				if motion.part == "a" and not (motion.hook or motion.rising or motion.hammer):
+					guard *= 1.0 - 0.83 * smoothstep(0.0, 0.56, motion.return_arc)
 		if guard > 0.0 and before_hands.size() == 2:
 			var behind := out[NECK] + Vector3(before_hands[s]) - out[WR + s]
 			out[WR + s] += behind.limit_length(0.65 * u) * guard * exp(-dt / GUARD_S)
@@ -876,7 +882,7 @@ static func _support(was: Vector3, pins: Array, out: PackedVector3Array, dt: flo
 		var rise := smoothstep(0.01, 0.23, other.at.y / u)
 		var support := foot.at.lerp(out[AN + s], 0.55)
 		var over := (support - out[HIP]).slide(Vector3.UP).limit_length(1.6 * u)
-		aim = (over * 0.083 + Vector3.DOWN * 0.052 * u) * rise
+		aim = (over * 0.017 + Vector3.DOWN * 0.022 * u) * rise
 	return was.lerp(aim, 1.0 - exp(-dt / LOAD_S))
 
 
