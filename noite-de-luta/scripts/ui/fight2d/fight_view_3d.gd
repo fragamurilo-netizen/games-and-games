@@ -2355,7 +2355,8 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 			if absf(spin) < 0.12:
 				spin = (luck.x - 0.5) * 0.7
 			var pounce := brain._ended and brain._follow > 0
-			body.start(now, before, maxf(_dt, 0.008), goal, u, spin * (0.2 if pounce else 0.62), clampf(_twirl[i].y * 1.6, -1.0, 1.0), 0.0 if r.ko else 1.0, luck, clock, brain.bounds + 0.35)
+			body.start(now, before, maxf(_dt, 0.008), goal, u, spin * (0.2 if pounce else 0.62), clampf(_twirl[i].y * 1.6, -1.0, 1.0), 0.0 if r.ko else 1.0, luck, clock, brain.bounds + 0.35,
+				brain.fall_manner(i, r) if r.ko else {})
 			_loose[i] = body
 		body.follow(goal, clock)
 		out = {"points": LooseBody.blend(goal, body.points, smoothstep(0.0, 0.92, fall)), "roll": body.roll * fall}
@@ -2918,6 +2919,11 @@ func _stage_cast() -> void:
 					var center := .5*(float(brain.rigs[0].px)+float(brain.rigs[1].px))
 					var cross := 1.-smoothstep(1.2,4.,absf(brain.ref.px-center))
 					back -= press*(1.92 if back<8. else 3.2)*(1.-.42*cross)
+			var yields := live and brain._ended and brain.aid.on
+			if yields:
+				# O médico assume quem caiu: o árbitro dá dois passos para trás e deixa o lugar livre.
+				back = 4.8
+				loose = true
 			if check >= 0:
 				back = 0.15
 				loose = false
@@ -2931,7 +2937,7 @@ func _stage_cast() -> void:
 			_ref_apart = apart if _snap else move_toward(_ref_apart, apart, _dt * 4.0)
 			# Na parada, no anúncio e na revista quem manda nos pés é o palco.
 			_ref_cross = brain.ref_cross() if live else Vector2.ZERO
-			var stepping := check < 0 and (not down and (not brain._ended or brain.in_replay()) or _ref_cross.x > 0.0)
+			var stepping := check < 0 and (not down and (not brain._ended or brain.in_replay()) or _ref_cross.x > 0.0 or yields)
 			_ref_foot = (1.0 if stepping else 0.0) if _snap else move_toward(_ref_foot, 1.0 if stepping else 0.0, _dt * 5.0)
 			if _snap or _ref_foot <= 0.0:
 				_ref_steps.reset()

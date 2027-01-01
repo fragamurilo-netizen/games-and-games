@@ -2903,7 +2903,8 @@ func _start(b: Dictionary) -> void:
 			_say("KNOCKDOWN!", 1.6, true)
 			_highlight(10.0)
 			_shake = 1.0
-			_slowmo = 0.9
+			# Ao vivo a queda anda no tempo dela: câmera lenta em cima do golpe deixava o corpo de pé depois de apagado.
+			_slowmo = FALL_HOLD if spatial_view and not boxing else 0.9
 			_hype = 1.0
 			if not press_preview:
 				Sfx.vibrate(40)
@@ -2959,7 +2960,7 @@ func _start(b: Dictionary) -> void:
 				if not boxing or not _fall.is_empty():
 					# A queda ao vivo anda quase no tempo real (a câmera lenta fica para o replay): só o
 					# instante do golpe desacelera.
-					_slowmo = 0.35
+					_slowmo = FALL_HOLD if spatial_view and not boxing else 0.35
 			elif _method == "FIN":
 				_crowd_react("explode", -3.0)
 				if _fin_how in ["", "tap"]:
@@ -3162,9 +3163,9 @@ func _process(delta: float) -> void:
 		var drop := false
 		if not posed_at_contact and _act.type == "golpe" and _act.hit and _act.b.get("hit", false) and st.pos == "solto" and not _queue.is_empty():
 			var next: Dictionary = _queue[0]
-			var ko: bool = next.type == "fim" and next.get("m", "") in ["KO", "TKO"] and next.get("ko", "") not in ["em_pe", "corpo", "perna", "chao"] and not next.get("medical", false)
+			var ko: bool = next.type == "fim" and next.get("m", "") in ["KO", "TKO"] and next.get("ko", "") not in (["em_pe", "chao"] if spatial_view and not boxing else ["em_pe", "corpo", "perna", "chao"]) and not next.get("medical", false)
 			var elapsed := (float(_act.p) - _contact_time(String(_act.b.get("k", "")))) * float(_act.dur)
-			drop = int(next.side) == int(_act.side) and (ko or next.type == "kd") and elapsed >= 0.071
+			drop = int(next.side) == int(_act.side) and (ko or next.type == "kd") and elapsed >= (0.033 if ko and spatial_view and not boxing else 0.071)
 		if float(_act["p"]) >= 1.0 or chain or interrupt or drop:
 			if interrupt:
 				outgoing = (rigs[int(_queue[0].side)] as Rig2D).pose.duplicate()
@@ -9630,7 +9631,7 @@ func _celebrate(s: Dictionary) -> Array:
 			var watch := _relaxed(wr)
 			watch.merge({"torso": 9.0, "head": 11.0, "na_s": 34.0, "na_e": 95.0, "fa_s": 26.0,
 				"fa_e": 101.0, "crouch": 0.12, "nl_h": 19.0, "fl_h": -14.0, "tw": 15.0}, true)
-			if _method in ["KO", "TKO"] and not _walk and _follow == 0 and _hunt == 0 and not boxing:
+			if _method in ["KO", "TKO"] and _ko_kind != 5 and not _walk and _follow == 0 and _hunt == 0 and not boxing:
 				# Vai para cima para bater mais, de braço armado, até o árbitro pôr o corpo na frente e empurrá-lo.
 				var charge := smoothstep(0.12, _stop_time() - 0.10, _end_t) * (1.0 - smoothstep(_stop_time() - 0.02, _stop_time() + 0.26, _end_t))
 				_mix(watch, {"torso": 24.0, "crouch": 0.30, "head": 14.0, "na_s": 58.0, "na_e": 74.0, "fa_s": 22.0, "fa_e": 128.0, "tw": -20.0, "nl_h": 34.0, "fl_h": -24.0}, charge)
@@ -9660,13 +9661,12 @@ func _celebrate(s: Dictionary) -> Array:
 					away = 3.4
 				5:
 					# Golpe no fígado: ajoelhado, curvado, o braço de trás apertando a costela.
-					poses[l] = {"crouch": 1.0, "torso": 62.0, "head": 34.0, "na_s": 30.0, "na_e": 120.0, "fa_s": 14.0, "fa_e": 135.0,
-						"nl_h": 34.0, "nl_k": 70.0, "fl_h": -24.0, "fl_k": 96.0, "x": 0.0, "y": 0.0, "rot": 0.0, "sit": 0.0}
-					away = 4.0
+					poses[l] = LIVER_DOWN.merged({"x": 0.0, "y": 0.0, "rot": 0.0, "sit": 0.0})
+					(rigs[l] as Rig2D).wince = maxf((rigs[l] as Rig2D).wince, 0.95 - 0.5 * aid.wake)
+					away = 6.0
 				6:
 					# A perna não aguentou: sentado na lona, segurando a canela.
-					poses[l] = {"x": 0.0, "y": 0.0, "crouch": 0.0, "sit": 1.0, "rot": 10.0, "torso": 40.0, "head": 30.0, "na_s": 64.0, "na_e": 30.0, "fa_s": 56.0, "fa_e": 44.0,
-						"nl_h": 86.0, "nl_k": 70.0, "fl_h": 40.0, "fl_k": 8.0, "lz": 0.0, "az": 0.0, "zz": 0.0, "tw": 0.0}
+					poses[l] = LEG_DOWN.merged({"x": 0.0, "y": 0.0, "sit": 1.0, "lz": 0.0, "az": 0.0, "zz": 0.0, "tw": 0.0})
 					away = 4.0
 				7:
 					# Sentado contra a grade, largado, a cabeça no peito.
@@ -9694,7 +9694,7 @@ func _celebrate(s: Dictionary) -> Array:
 			if _falling() == l:
 				poses[l] = _fall_pose(poses[l])
 				if _fall.has("body") and _fall.body.forward:
-					away = maxf(away, 6.4)
+					away = maxf(away, 7.4)
 				elif _ko_kind in [0, 2, 3]:
 					# Deitado ao comprido: quem venceu fica perto dos pés dele, não do outro lado da lona.
 					away = minf(away, 3.4) if _celebration_time() <= 0.0 else maxf(away, 3.4)
@@ -9846,27 +9846,38 @@ const FALL_DRIVEN := ["rot", "sit", "crouch", "torso", "spine", "tw", "x", "y"]
 const FALL_LEGS := ["nl_h", "nl_k", "fl_h", "fl_k"]
 
 
+## Ajoelhado e dobrado sobre a costela, com a testa perto da lona.
+const LIVER_DOWN := {"crouch": 1.0, "torso": 92.0, "spine": 10.0, "head": 26.0, "na_s": 24.0, "na_e": 126.0, "fa_s": 2.0, "fa_e": 138.0,
+	"nl_h": 52.0, "nl_k": 124.0, "fl_h": 46.0, "fl_k": 128.0}
+
+## Sentado na lona, a perna machucada dobrada com as mãos na canela e a outra esticada.
+const LEG_DOWN := {"rot": 0.0, "crouch": 0.0, "torso": 26.0, "spine": 14.0, "head": 26.0, "na_s": 62.0, "na_e": 34.0, "fa_s": 54.0, "fa_e": 46.0,
+	"nl_h": 136.0, "nl_k": 94.0, "fl_h": 88.0, "fl_k": 4.0}
+
+
 ## TKO localizado. O lutador consciente ainda protege a região atingida.
 static func _fall_script(kind: int) -> Array:
 	match kind:
 		5:
-			# Fígado: o corpo demora um instante, curva e o braço de trás aperta a costela; depois
-			# os joelhos vão à lona.
+			# Fígado: não é queda livre. Em vídeo ele leva de 2 a 3 s para descer, sem perder o equilíbrio e de careta: o
+			# corpo demora um instante, curva e o braço aperta a costela; um joelho vai à lona, depois o outro, e ele
+			# acaba dobrado com a testa perto do chão.
 			return [
-				{"dur": 0.22, "ease": "s", "pivot": "pes", "to": {"rot": 0.0, "crouch": 0.15, "torso": 34.0, "spine": 18.0, "tw": 0.0, "head": 26.0,
-					"na_s": 30.0, "na_e": 110.0, "fa_s": 14.0, "fa_e": 135.0, "nl_h": 14.0, "nl_k": 30.0, "fl_h": -8.0, "fl_k": 28.0, "sit": 0.0}},
-				{"dur": 0.16, "ease": "s", "pivot": "pes", "to": {"crouch": 0.3, "torso": 42.0, "head": 30.0, "nl_k": 44.0, "fl_k": 40.0}},
-				{"dur": 0.24, "ease": "in", "pivot": "pes", "to": {"crouch": 1.0, "torso": 62.0, "spine": 0.0, "head": 34.0, "na_s": 30.0, "na_e": 120.0, "fa_s": 14.0, "fa_e": 135.0,
+				{"dur": 0.26, "ease": "s", "pivot": "pes", "to": {"rot": 0.0, "crouch": 0.16, "torso": 26.0, "spine": 12.0, "tw": 0.0, "head": 20.0,
+					"na_s": 26.0, "na_e": 128.0, "fa_s": 2.0, "fa_e": 128.0, "nl_h": 14.0, "nl_k": 30.0, "fl_h": -8.0, "fl_k": 28.0, "sit": 0.0}},
+				{"dur": 0.44, "ease": "s", "pivot": "pes", "to": {"crouch": 0.42, "torso": 50.0, "spine": 20.0, "head": 32.0, "na_s": 30.0, "na_e": 134.0, "fa_s": 4.0, "fa_e": 134.0, "nl_k": 48.0, "fl_k": 46.0}},
+				{"dur": 0.34, "ease": "in", "pivot": "pes", "to": {"crouch": 1.0, "torso": 58.0, "spine": 14.0, "head": 34.0, "na_s": 30.0, "na_e": 130.0, "fa_s": 6.0, "fa_e": 138.0,
 					"nl_h": 34.0, "nl_k": 70.0, "fl_h": -24.0, "fl_k": 96.0},
-					"imp": {"s": "queda_lona", "db": -9.0, "shake": 0.3, "y": 0.04, "jolt": {"head": 140.0}}},
+					"imp": {"s": "queda_lona", "db": -12.0, "shake": 0.22, "y": 0.0, "jolt": {"head": 90.0}}},
+				{"dur": 0.72, "ease": "s", "pivot": "joelhos", "to": LIVER_DOWN,
+					"imp": {"s": "queda_lona", "db": -14.0, "shake": 0.15, "y": 0.0}},
 			]
 		6:
 			# A perna não aguentou: dobra a da frente e ele senta na lona.
 			return [
-				{"dur": 0.1, "ease": "s", "pivot": "pes", "to": {"rot": 0.0, "crouch": 0.15, "torso": 16.0, "spine": 0.0, "tw": 0.0, "head": 12.0,
+				{"dur": 0.15, "ease": "s", "pivot": "pes", "to": {"rot": 0.0, "crouch": 0.15, "torso": 16.0, "spine": 0.0, "tw": 0.0, "head": 12.0,
 					"na_s": 34.0, "na_e": 40.0, "fa_s": 24.0, "fa_e": 50.0, "nl_h": 30.0, "nl_k": 72.0, "fl_h": -6.0, "fl_k": 14.0, "sit": 0.0}},
-				{"dur": 0.3, "ease": "in", "pivot": "pes", "to": {"rot": 10.0, "crouch": 0.0, "torso": 40.0, "head": 30.0, "na_s": 64.0, "na_e": 30.0, "fa_s": 56.0, "fa_e": 44.0,
-					"nl_h": 86.0, "nl_k": 70.0, "fl_h": 40.0, "fl_k": 8.0, "sit": 1.0},
+				{"dur": 0.42, "ease": "in", "pivot": "pes", "to": LEG_DOWN.merged({"sit": 1.0}),
 					"imp": {"s": "queda_lona", "db": -7.0, "shake": 0.35, "y": 0.05, "jolt": {"head": 160.0}}},
 			]
 	return []
@@ -9895,6 +9906,15 @@ func _loose_body(i: int, kind: int) -> Dictionary:
 	return {"body":body, "i":i, "px":r.px, "done":-1, "hip":r.px, "end":eta, "land":-1.0, "bounce":0.0}
 
 
+## O jeito de cair de quem apagou, para o corpo solto da vista 3D. Vazio quando ele ainda está acordado.
+func fall_manner(i: int, r: Rig2D) -> Dictionary:
+	if not _ended or not _fall.has("body") or int(_fall.i) != i:
+		return {}
+	var body: Ragdoll = _fall.body
+	var kind := 1 if body.forward and _ko_kind != 2 else (3 if body.rigid else (2 if _ko_kind == 2 else 0))
+	return {"kind": kind, "ahead": body.forward, "face": Vector3(r.dir, 0.0, 0.0), "force": 0.6 + 0.5 * body.energy}
+
+
 func _fall_contacts(data: Dictionary, t: float) -> void:
 	var body: Ragdoll = data.body
 	var r: Rig2D = rigs[data.i]
@@ -9910,6 +9930,10 @@ func _fall_contacts(data: Dictionary, t: float) -> void:
 		r.secondary_impact(force * (-1.0 if hit.fence else 1.0), "mat")
 		var sound := "grade" if hit.fence else ("queda_ko" if force > 0.56 else "queda_lona")
 		_sound(sound, -12.0 + 9.0 * force, "lona", 0.2, 0.04)
+
+
+## Segundos de câmera lenta no contato que derruba, na vista 3D.
+const FALL_HOLD := 0.08
 
 
 func _fall_begin(i: int) -> void:
