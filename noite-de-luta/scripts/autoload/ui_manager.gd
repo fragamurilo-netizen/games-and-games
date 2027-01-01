@@ -672,6 +672,14 @@ func handle_back() -> void:
 	# nova leria o mundo no meio da conta.
 	if GameManager.turning or is_instance_valid(_busy) or _opening:
 		return
+	# Uma capa (a pausa da luta) volta uma página por vez antes de fechar. Com `hold`, nem isso.
+	var top := top_modal()
+	if top != null:
+		if top.get_meta(&"hold", false):
+			return
+		var cover: Control = top.get_child(0) if top.get_meta(&"cover", false) and top.get_child_count() > 0 else null
+		if cover != null and cover.has_method(&"step_back") and cover.call(&"step_back"):
+			return
 	var editor := current()
 	if not has_modal() and editor != null and editor.has_method(&"editor_back") and editor.call(&"editor_back"):
 		return
@@ -791,6 +799,21 @@ func show_modal(content: Control, as_sheet: bool = false, dismissable: bool = tr
 	tw.tween_property(dim, "modulate:a", 1.0, 0.09)
 	tw.tween_property(holder, "position:y", 0.0, 0.15).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	return dim
+
+
+## Cobre a tela inteira com um conteúdo próprio (a pausa da luta, a medição do aparelho). Entra na mesma pilha
+## dos diálogos: prende o foco e fecha com `close_modal`. Se tiver `step_back`, o voltar pergunta a ele primeiro.
+func show_cover(content: Control) -> Control:
+	var layer := Control.new()
+	layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.set_meta(&"cover", true)
+	layer.theme = dark_theme()
+	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(content)
+	main.modal_host.add_child(layer)
+	_claim_modal(layer, content)
+	return layer
 
 
 ## Limita a altura do conteúdo do modal ao espaço da tela. Se o conteúdo já é uma rolagem
@@ -940,7 +963,7 @@ func close_modal() -> void:
 	var holder := m.get_child(0) as Control
 	var tw := m.create_tween().set_parallel()
 	tw.tween_property(m, "modulate:a", 0.0, 0.08)
-	if holder != null:
+	if holder != null and not m.get_meta(&"cover", false):
 		tw.tween_property(holder, "position:y", holder.position.y + 20.0, 0.08).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tw.chain().tween_callback(m.queue_free)
 

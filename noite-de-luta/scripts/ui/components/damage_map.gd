@@ -45,6 +45,29 @@ static func show_boxing(fa: Fighter, fb: Fighter, rounds: Array, live: bool, sec
 
 static func _report(fa: Fighter, fb: Fighter, rounds: Array, live: bool, seconds: int, medical: Array) -> Control:
 	var box := UIKit.vbox(UITokens.S2)
+	box.add_child(UIKit.label(I18n.t("Mapa de danos"), "Title"))
+	box.add_child(_panel(fa, fb, rounds, live, seconds))
+	box.add_child(UIKit.label(I18n.t("Índice de 0 a 100. Dano acumulado até o fim do round ou o momento da pausa."), "Small", true))
+	if medical.size() == 2 and maxi(medical[0], medical[1]) > 0:
+		box.add_child(UIKit.section_header(I18n.t("Suspensão médica após a luta")))
+		for i in 2:
+			if int(medical[i]) > 0:
+				box.add_child(UIKit.kv((fa if i == 0 else fb).short_name(), Health.weeks_text(int(medical[i]))))
+	box.add_child(UIKit.button(I18n.t("Retomar luta") if live else I18n.t("Voltar"), "InkButton", UIManager.close_modal))
+	return UIManager.show_modal(box, true)
+
+
+## O mapa sem a folha em volta, para a pausa da luta.
+static func panel(w: GameWorld, bout: Bout, rounds: Array, live: bool) -> Control:
+	return _panel(w.fighter(bout.a), w.fighter(bout.b), rounds, live, 300)
+
+
+static func boxing_panel(fa: Fighter, fb: Fighter, rounds: Array, live: bool, seconds: int) -> Control:
+	return _panel(fa, fb, rounds, live, seconds)
+
+
+static func _panel(fa: Fighter, fb: Fighter, rounds: Array, live: bool, seconds: int) -> VBoxContainer:
+	var box := UIKit.vbox(UITokens.S2)
 	var panel := DamageMap.new()
 	panel._round_seconds = seconds
 	var status := [UIKit.label("", "Small", true), UIKit.label("", "Small", true)]
@@ -70,7 +93,6 @@ static func _report(fa: Fighter, fb: Fighter, rounds: Array, live: bool, seconds
 		if live and r == rounds.size() - 1:
 			text += " •"
 		items.append([str(r), text])
-	box.add_child(UIKit.label(I18n.t("Mapa de danos"), "Title"))
 	if items.size() <= 5:
 		box.add_child(UIKit.segment(items, str(items.size() - 1), set_round))
 	else:
@@ -115,14 +137,7 @@ static func _report(fa: Fighter, fb: Fighter, rounds: Array, live: bool, seconds
 		panel._history.draw.connect(panel._draw_history)
 		card.add_child(panel._history), UITokens.S1))
 	set_round.call(str(items.size() - 1))
-	box.add_child(UIKit.label(I18n.t("Índice de 0 a 100. Dano acumulado até o fim do round ou o momento da pausa."), "Small", true))
-	if medical.size() == 2 and maxi(medical[0], medical[1]) > 0:
-		box.add_child(UIKit.section_header(I18n.t("Suspensão médica após a luta")))
-		for i in 2:
-			if int(medical[i]) > 0:
-				box.add_child(UIKit.kv((fa if i == 0 else fb).short_name(), Health.weeks_text(int(medical[i]))))
-	box.add_child(UIKit.button(I18n.t("Retomar luta") if live else I18n.t("Voltar"), "InkButton", UIManager.close_modal))
-	return UIManager.show_modal(box, true)
+	return box
 
 
 static func _heat(v: int) -> Color:

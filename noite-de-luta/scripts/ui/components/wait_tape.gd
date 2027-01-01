@@ -4,6 +4,8 @@ extends Control
 ## da última vez neste aparelho. Perto do fim ela desacelera e só completa quando acaba.
 
 var expect := 900.0
+## De 0 a 1 quando quem espera sabe o quanto já andou; negativo segue o relógio.
+var fixed := -1.0
 var _t0 := Time.get_ticks_msec()
 
 
@@ -26,6 +28,8 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	var k := float(Time.get_ticks_msec() - _t0) / expect
 	var p := k * 0.86 if k < 1.0 else 0.86 + 0.12 * (1.0 - exp(-(k - 1.0) * 1.2))
+	if fixed >= 0.0:
+		p = clampf(fixed, 0.0, 1.0)
 	draw_rect(Rect2(0, size.y - 3, size.x, 3), Color(UIColors.TEXT, 0.16))
 	TapeBox.paint(get_canvas_item(), Rect2(Vector2.ZERO, Vector2(maxf(14.0, size.x * p), size.y)), UIColors.L_RED, 5.0, 0.0, 0.0, false)
 
