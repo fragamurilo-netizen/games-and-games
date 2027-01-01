@@ -25,6 +25,8 @@ const PAGES := [
 		["r1", "Bloqueio alto. No tempo certo, apara o soco"],
 		["r2", "Bloqueio baixo: protege corpo e pernas, deixa a cabeça"],
 		["r1,le_frente", "Pêndulo por baixo do gancho. Cuidado com uppercuts e joelhos."],
+		["r1,le_gira", "Gire sem soltar para emendar esquivas. Parar segura a cabeça fora da linha"],
+		["r1,r2,le_frente", "Incline o tronco com os pés parados. Solte a mão do lado para onde inclinou"],
 		["le_tras,norte", "Na saída do pêndulo, responda com uppercut"],
 		["l2,oeste", "Alterne com o soco no corpo para quebrar a leitura do rival"],
 		["oeste|norte", "Use o jab quando o rival abre o ombro para cortar o golpe largo"],
@@ -33,8 +35,23 @@ const PAGES := [
 		["ld_tras", "Segure para trancar queda, clinch e transição"],
 		["ld_baixo", "Checar o chute baixo"],
 		["ld_cima", "Agarrar o golpe alto na hora em que ele vem"]]],
+	["Socar com o analógico", [
+		["", "Escolha Socar nas opções abaixo. Em pé, o analógico direito vira as duas mãos. No clinch e no chão ele continua agarrando."],
+		["ld_no|ld_ne", "Jab e direto. A metade esquerda é a mão esquerda. Reto para cima, as mãos se alternam"],
+		["ld_tras|ld_frente", "Ganchos"],
+		["ld_so|ld_se", "Uppercuts"],
+		["l2,ld_frente", "O mesmo soco no corpo"],
+		["l1,ld_frente", "O mesmo soco com mais força. Colado, sai cotovelo"],
+		["le_frente,ld_no", "Os pés mudam o soco: entrando, saindo ou circulando"],
+		["oeste", "Clinch. Com L1, empurra para abrir espaço"],
+		["norte", "Queda. Se o rival vier nas suas pernas, defende"],
+		["r2,sul", "Checar o chute baixo"],
+		["r1,leste", "Agarrar o golpe alto"],
+		["l2,r2", "Segure para trancar a base"],
+		["r1,r2,ld_ne", "Finta de soco"]]],
 	["Quedas e clinch", [
 		["ld_frente", "Clinch"],
+		["l1,ld_frente", "Empurrar quem colou, para abrir espaço"],
 		["l2,ld_frente", "Queda"],
 		["ld_gira", "Defendeu a queda? Gire e insista"],
 		["oeste|norte", "Cotovelos na curta distância"],
@@ -132,6 +149,10 @@ static func options(changed: Callable = Callable()) -> VBoxContainer:
 	v.add_child(UIKit.label(I18n.t("Comandos da luta"), "Muted"))
 	v.add_child(UIKit.segment([["jogo", I18n.t("Jogo")], ["painel", I18n.t("Painel de ações")]], AppSettings.fight_controls, func(k: String):
 		AppSettings.fight_controls = k
+		save.call()))
+	v.add_child(UIKit.label(I18n.t("Analógico direito em pé"), "Muted"))
+	v.add_child(UIKit.segment([["agarrar", I18n.t("Agarrar")], ["socar", I18n.t("Socar")]], AppSettings.pad_right, func(k: String):
+		AppSettings.pad_right = k
 		save.call()))
 	v.add_child(UIKit.label(I18n.t("Transições no analógico direito"), "Muted"))
 	v.add_child(UIKit.segment([["amador", I18n.t("Amador: empurrar")], ["pro", I18n.t("Pro: quarto de volta")]], AppSettings.pad_level, func(k: String):

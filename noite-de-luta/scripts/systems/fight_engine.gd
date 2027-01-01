@@ -675,6 +675,7 @@ const GRUDGE_OPEN := [
 ## O relógio, os eventos e as regras pertencem a este motor nos três modos.
 ## O piloto só existe durante o controle, sem custo de entrada nas lutas da semana.
 const Pilot := preload("res://scripts/systems/fight_pilot.gd")
+const Level := preload("res://scripts/systems/fight_level.gd")
 var _pilot: Pilot
 var _paused_pilot: Pilot
 
@@ -700,6 +701,8 @@ var _submission: Submission
 ## Regras de jogo de luta, que só a tela da luta jogada liga: anel da finalização, golpe por
 ## lado do corpo, passo, arrancada, bloqueio baixo e segunda investida na queda.
 var play_rules := false
+## Nível do rival de quem está jogando (`fight_level.gd`). A simulação não consulta.
+var level := Level.NORMAL
 var direct_duel: SubDuel:
 	get: return _submission.duel if _submission != null else null
 var direct_submission: String:
@@ -791,6 +794,7 @@ func direct_state() -> Dictionary:
 	if _pilot == null:
 		return {}
 	return {"preparing": _pilot._preparing, "winds": _pilot._winds, "incoming": _pilot.incoming(), "weave": _pilot._step.weave(self),
+		"lean": _pilot._step.posture(self),
 		"floor_turn": _pilot._step.floor_turn, "floor_a": _pilot._step.athlete[0], "floor_b": _pilot._step.athlete[1],
 		"velocity_a": _pilot._step.floor_speed[0], "velocity_b": _pilot._step.floor_speed[1],
 		"facing": _pilot._step.facing, "fence_gap": _pilot._step.fence_gap, "cut": _pilot._step.cut,
@@ -817,6 +821,22 @@ func direct_hold(on: bool) -> void:
 func direct_spin(turns: float) -> void:
 	if _pilot != null and is_finite(turns):
 		_pilot.spin = clampf(_pilot.spin + absf(turns) * 0.55, 0.0, 1.0)
+
+
+## Cabeça segurada fora da linha com os pés plantados. Mesmo eixo de `direct_step`. Zero devolve a postura.
+func direct_lean(v: Vector2) -> void:
+	if _pilot != null:
+		_pilot.lean = v.limit_length() if v.is_finite() else Vector2.ZERO
+
+
+## O rival já baixou a base para entrar nas pernas ou fechar o clinch?
+func direct_shot_coming() -> bool:
+	return _pilot != null and pos == "solto" and _pilot._preparing in ["queda", "finta_queda"]
+
+
+## Nível do rival na luta jogada, de 0 (Fácil) a 4 (Lenda). Não toca em atributo, dano nem fôlego.
+func set_level(n: int) -> void:
+	level = Level.clean(n)
 
 
 ## Uma queda defendida ainda pode ser disputada por um instante.
@@ -1560,7 +1580,10 @@ func _killer(i: int) -> float:
 ## Leitura de sobrevivência (0,2 a 1): QI e sangue-frio. O veterano balançado amarra, segura a
 ## perna ou cai para a guarda; o novato troca de olho fechado.
 func _savvy(i: int) -> float:
-	return clampf(0.1 + _at(i, "qi") / 160.0 + 0.3 * float(pers[i].get("composure", 0.5)), 0.2, 1.0)
+	var read := clampf(0.1 + _at(i, "qi") / 160.0 + 0.3 * float(pers[i].get("composure", 0.5)), 0.2, 1.0)
+	if _pilot != null and i != control_side:
+		read = clampf(read * float(Level.READ[level]), 0.1, 1.0)
+	return read
 
 
 ## Nos dois minutos finais o córner reavalia o caminho para vencer. Estar
@@ -5500,6 +5523,11 @@ func _dress(type: String, side: int, data: Dictionary) -> void:
 	if _pilot != null:
 		data["direct"] = true
 		data["stances"] = [_stance(0), _stance(1)]
+		if type == "golpe" and side == control_side:
+			var from: float = _pilot._step.leaning(self)
+			if from != 0.0:
+				# Saiu da esquiva: 1 com o peso na esquerda do próprio corpo, -1 na direita.
+				data["lean_from"] = int(from)
 	if type in ["golpe", "gnp", "kd", "balanca", "clinch", "queda", "mat_return"]:
 		data["impulse"] = _contact.x
 		data["recoil"] = _contact.y

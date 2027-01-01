@@ -1608,6 +1608,7 @@ func _direct_frame(delta: float) -> void:
 	if _e.round_live:
 		_e.direct_aim(_pad.aim())
 		_e.direct_hold(_pad.anchored())
+		_e.direct_lean(_pad.lean())
 		_e.direct_spin(_pad.spin())
 		_e.direct_step(minf(delta, 0.2), axis, action)
 	_clock = _e.t
