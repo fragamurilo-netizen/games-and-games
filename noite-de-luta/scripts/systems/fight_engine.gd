@@ -4604,6 +4604,12 @@ func _pass_chance(i: int, base: float) -> float:
 	return clampf(base + comfort + style - freed * (0.17 + 0.25 * frames), 0.03, 0.69)
 
 
+## Quantos golpes quem bate por cima solta agora na luta simulada: uns descem a mão sem parar, outros seguram e escolhem.
+func _ground_blows(i: int) -> int:
+	var n := 1.3 * float(_habit[i]["chao"])
+	return int(n) + int(rng.randf() < n - floorf(n))
+
+
 func _tick_ground(dt: float) -> void:
 	var start_pos := gpos
 	var tp := top
@@ -4626,7 +4632,7 @@ func _tick_ground(dt: float) -> void:
 				if gpos in ["costas", "montada"] and rng.randf() < ((0.2 if gpos == "costas" else 0.07) + 0.05 * (_tr(tp, "ride") + _tr(tp, "back"))) * _cal(_sub_volume, 0.52) * _sub_bias(tp):
 					_sub_attempt(tp, _pick_sub(tp, true))
 					return
-				for _k in rng.randi_range(1, 3) if _pilot != null else (2 if rng.randf() < 0.3 else 1):
+				for _k in rng.randi_range(1, 3) if _pilot != null else _ground_blows(tp):
 					_gnp(tp)
 					if finished or _break_posture(bt):
 						return
@@ -4650,7 +4656,7 @@ func _tick_ground(dt: float) -> void:
 					_sub_attempt(tp, _pick_sub(tp, true))
 				elif rng.randf() < _pass_chance(tp, _cal(0.34, 0.40)):
 					_advance(tp)
-				elif rng.randf() < _cal(0.55, 0.35) + _cal(0.40, 0.53) * maxf(0.0, _late_risk[tp]):
+				elif rng.randf() < _cal(0.55 * float(_habit[tp].get("chao", 1.0)), 0.35) + _cal(0.40, 0.53) * maxf(0.0, _late_risk[tp]):
 					_gnp(tp)
 			3:
 				_stand_from_top(tp)

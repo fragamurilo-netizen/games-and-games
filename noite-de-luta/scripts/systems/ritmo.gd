@@ -16,7 +16,7 @@ extends RefCounted
 ## igual. Não usa o gerador do mundo.
 
 ## Semanas até a próxima luta, no meio do caminho. A fila do card e o calendário somam o resto.
-const BASE := {"V": 19.5, "D": 19.0, "KO": 20.5, "E": 19.5}
+const BASE := {"V": 19.0, "D": 17.5, "KO": 19.0, "E": 19.0}
 const CAMPEAO := 30.0
 ## O cinturão não espera mais do que isto: com sessenta semanas parado, a liga tira.
 const CAMPEAO_MAX := 46.0
@@ -28,6 +28,12 @@ const FERRUGEM := Vector2(36.0, 82.0)
 ## O que a falta de ritmo inteira tira na noite da luta: o tempo do golpe, o passo, a reação e o fôlego. Medido em 900 lutas de
 ## dupla equilibrada, o parado vence 40% (tools/ritmo_real.json, "parado").
 const SEM_RITMO := {"maos": -9.0, "movimentacao": -10.0, "defesa": -11.0, "def_queda": -9.0, "queda": -6.0, "velocidade": -7.0, "cardio": -11.0, "qi": -9.0}
+## O que entrar em cima da hora tira: o camp que não houve. No UFC o substituto vence de 33 a 37 em cada 100.
+const EM_CIMA := {"cardio": -9.0, "qi": -6.0, "defesa": -5.0, "def_queda": -5.0, "movimentacao": -4.0, "velocidade": -3.0}
+## Chance de um atleta sair da luta marcada, por semana, fora as lesões de treino (Health.training_injury).
+const SAIDA := 0.016
+## Por que sai, com o peso de cada motivo na auditoria de 2022 (docs/COMPORTAMENTO_REAL.md).
+const SAIDA_MOTIVOS := {"lesao": 80.0, "pessoal": 38.0, "visto": 12.0, "doenca": 21.0, "peso": 7.0}
 ## Quanto tempo antes de um card em casa o atleta prefere esperar por ele.
 const ESPERA_CASA := 11
 const MOTIVOS := {
@@ -241,7 +247,7 @@ static func anota_recusa(w: GameWorld, f: Fighter, o: Fighter, why: String) -> v
 			I18n.t("%s está na lista que ninguém quer abrir: %s recusou a luta."),
 			I18n.t("O nome de %s voltou da mesa de %s sem assinatura.")]
 	else:
-		lines = [I18n.t("%s foi oferecido, e %s disse não: só aceita alguém do top ") + "%d." % top,
+		lines = [I18n.t("A liga ofereceu %s, e %s disse não: só aceita alguém do top ") + "%d." % top,
 			I18n.t("Nada de %s por enquanto. %s quer um nome acima no ranking."),
 			I18n.t("A liga sugeriu %s. %s pediu outro nome.")]
 	w.add_news("rivalidade", String(lines[i]) % [o.display_name(), f.display_name()], [f.id, o.id], w.is_user_fighter(f) or w.is_user_fighter(o))
@@ -262,15 +268,84 @@ static func ferrugem(f: Fighter, wk: int) -> float:
 	return smoothstep(FERRUGEM.x, FERRUGEM.y, float(wk - f.last_fight_week))
 
 
-## O que o tempo parado tira de cada lado, no formato de Press.fight_mods.
+## O que o tempo parado e a falta de camp tiram de cada lado, no formato de Press.fight_mods.
 static func mods(w: GameWorld, b: Bout) -> Array:
 	var out: Array = [{}, {}]
 	for i in 2:
-		var k := ferrugem(w.fighter(b.a if i == 0 else b.b), b.week)
+		var fid := b.a if i == 0 else b.b
+		var k := ferrugem(w.fighter(fid), b.week)
 		if k > 0.02:
 			for key: String in SEM_RITMO:
 				out[i][key] = snappedf(float(SEM_RITMO[key]) * k, 0.01)
+		if b.short_notice == fid:
+			for key: String in EM_CIMA:
+				out[i][key] = snappedf(float(out[i].get(key, 0.0)) + float(EM_CIMA[key]), 0.01)
 	return out
+
+
+# --- Sair da luta -----------------------------------------------------------------------------
+
+## Lutas marcadas caem: lesão no camp, doença, visto, problema em casa, a balança. Quase três em cada dez lutas anunciadas pelo
+## UFC mudam antes da noite. A liga procura um substituto (Promotions.replace) e, se não acha, tira a luta. Fica de fora quem é da
+## equipe do jogador e quem luta contra ela; no papel de presidente as baixas são imprevistos da noite (FightWeek).
+static func saidas(w: GameWorld) -> void:
+	if w.is_president():
+		return
+	for wk in range(w.week, w.week + 9):
+		for ev: FightEvent in Calendar.events_in_week(w, wk):
+			if ev.tier != 2 or ev.done or ev.closed:
+				continue
+			for bid: int in ev.bouts.duplicate():
+				var b := w.bout(bid)
+				if b == null or b.status != "marcada" or b.short_notice >= 0:
+					continue
+				var fa := w.fighter(b.a)
+				var fb := w.fighter(b.b)
+				if fa == null or fb == null or w.is_user_fighter(fa) or w.is_user_fighter(fb) or Reality.busy(fa) or Reality.busy(fb):
+					continue
+				for f: Fighter in [fa, fb]:
+					if _sai(w, ev, b, f):
+						break
+
+
+static func _sai(w: GameWorld, ev: FightEvent, b: Bout, f: Fighter) -> bool:
+	if not f.injury.is_empty():
+		return false # A lesão que já existe decide sozinha se ele chega à noite (Career._check_injuries).
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([w.seed, b.id, f.id, w.week, "sai da luta"])
+	var cut := WeightPlan.cut_for(f, b.division)
+	var p := SAIDA * clampf(1.0 + 0.03 * float(w.age_of(f) - 30), 0.75, 1.5) * (0.5 if b.title else 1.0)
+	if r.randf() >= p:
+		return false
+	var left := ev.week - w.week
+	var ws: Array = []
+	for k: String in SAIDA_MOTIVOS:
+		var v := float(SAIDA_MOTIVOS[k])
+		if k == "visto" and (f.nation == ev.nation or left < 1):
+			v = 0.0
+		elif k == "peso":
+			v *= 6.0 if left == 0 and cut >= 0.10 else 0.0
+		elif k == "doenca" and left > 2:
+			v *= 0.3
+		ws.append(v)
+	match String(SAIDA_MOTIVOS.keys()[maxi(0, RngUtil.weighted_index(r, ws))]):
+		"lesao":
+			var pool: Array = ["costela", "mao", "ombro", "joelho_leve", "tornozelo", "corte"] if left <= 3 else ["ombro", "joelho", "mao", "hernia", "costela"]
+			Health.injure(w, f, String(pool[r.randi_range(0, pool.size() - 1)]), "no camp")
+			return f.bout_id != b.id
+		"visto":
+			f.rest_until = maxi(f.rest_until, ev.week + r.randi_range(1, 5))
+			Career.cancel_bout(w, b, I18n.t("%s saiu por problema de visto") % f.display_name(), f.id)
+		"doenca":
+			f.rest_until = maxi(f.rest_until, w.week + r.randi_range(3, 6))
+			Career.cancel_bout(w, b, I18n.t("%s saiu por doença") % f.display_name(), f.id)
+		"peso":
+			f.rest_until = maxi(f.rest_until, w.week + r.randi_range(4, 8))
+			Career.cancel_bout(w, b, I18n.t("%s parou o corte de peso por ordem médica") % f.display_name(), f.id)
+		_:
+			f.rest_until = maxi(f.rest_until, w.week + r.randi_range(5, 14))
+			Career.cancel_bout(w, b, I18n.t("%s saiu por motivo pessoal") % f.display_name(), f.id)
+	return true
 
 
 static func _conhecido(w: GameWorld, f: Fighter) -> bool:
@@ -280,6 +355,7 @@ static func _conhecido(w: GameWorld, f: Fighter) -> bool:
 
 ## Três semanas depois da luta o atleta conta que vai parar; duas semanas antes da volta, a história é a volta.
 static func week(w: GameWorld) -> void:
+	saidas(w)
 	var said := 0
 	for ev: FightEvent in Calendar.events_in_week(w, w.week - 3):
 		if ev.tier != 2 or not ev.done:

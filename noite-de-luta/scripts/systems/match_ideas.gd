@@ -158,8 +158,12 @@ static func rate(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter, allow_t
 	var need := 0.0
 	for f: Fighter in [fa, fb]:
 		need += clampf((_idle(w, f) - 16.0) / 4.0, 0.0, 4.0)
-		# Quem ainda quer descansar costuma dizer não.
-		need -= clampf((Ritmo.volta(w, f) - ev.week - 2.0) * 0.5, 0.0, 9.0) if not title else 0.0
+		# Quem ainda quer descansar costuma dizer não, e o assistente avisa (Ritmo).
+		var early := Ritmo.volta(w, f) - ev.week
+		if not title and early > 2:
+			need -= clampf((early - 2) * 0.5, 0.0, 9.0)
+			if early > 6:
+				tags.append([I18n.t("%s só quer voltar %s") % [f.short_name(), Ritmo.quando(w, Ritmo.volta(w, f))], RISK, 11.0])
 	s += need
 	# O que atrapalha.
 	if not title:
@@ -388,6 +392,8 @@ static func board(w: GameWorld, ev: FightEvent, limit: int = 10, div: String = "
 ## Uma linha curta sobre o momento do lutador (para escolher quem entra no card): [texto, cor].
 static func moment(w: GameWorld, f: Fighter) -> Array:
 	var idle := _idle(w, f)
+	if Ritmo.pausa(w, f) != "":
+		return [I18n.t("Só volta %s") % Ritmo.quando(w, Ritmo.volta(w, f)), UIColors.ORANGE]
 	if f.streak >= 3:
 		return ["%d vitórias seguidas" % f.streak, UIColors.GREEN]
 	if idle >= 30:

@@ -128,6 +128,8 @@ static func selection_reason(w: GameWorld, o: Dictionary) -> String:
 	var lead := "%s até a data" % Fmt.plural(night.week-w.week,"semana","semanas")
 	if bool(o.get("title", false)) or bool(o.get("interim", false)):
 		return "%s · %s · disputa de %s no card." % [standing, lead, "cinturão interino" if bool(o.get("interim", false)) else "cinturão"]
+	if bool(o.get("substituto", false)):
+		return I18n.t("%s · substituto em cima da hora, %s. Sem camp inteiro: fôlego, defesa e leitura chegam abaixo.") % [standing, lead]
 	if bool(o.get("dwcs", false)):
 		return "Convite do Contender Series · %s. Uma luta não garante contrato." % lead
 	if String(o.get("belt", "")) != "":

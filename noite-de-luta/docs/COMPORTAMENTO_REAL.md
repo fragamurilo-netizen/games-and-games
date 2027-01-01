@@ -207,6 +207,9 @@ Réguas em `tools/ritmo_real.json`. Medir o mundo do jogo: `tools/ritmo_mundo_pr
 - **Ranking**: 78% do top 15 continua lá um ano depois, 63% dois anos depois. O mesmo campeão segue no cinturão em 42% dos
   casos depois de um ano (histórico do ranking oficial de 2018 a 2026, [martj42/ufc_rankings_history](https://github.com/martj42/ufc_rankings_history)).
 - **Revanche**: 2,5% das lutas. **Troca de peso** na luta seguinte: 13% depois de perder, 6% depois de vencer.
+- **Lutas que mudam antes da noite**: em 2022, 214 dos 725 pares anunciados. 77 lutas aconteceram com um substituto, que venceu 25
+  ([auditoria do MMASucka](https://mmasucka.com/2022/12/26/every-ufc-fight-change-and-cancellation-of-2022/)). Lesão responde por 80
+  das 214 mudanças.
 
 ## Onde a 4.62.0 foge disso
 
@@ -253,13 +256,17 @@ empresário e no presidente a pessoa pede o tom (vender ou manter a calma) e o a
 
 ### O que cada atleta decide
 
-`Ritmo` (`scripts/systems/ritmo.gd`) responde quatro perguntas, e o resto do jogo consulta:
+`Ritmo` (`scripts/systems/ritmo.gd`) responde a quatro perguntas, e o resto do jogo consulta:
 
 1. **Quando ele quer lutar de novo** (`volta`). Uma parte para por uma temporada (`pausa`) e diz por quê: corpo, contrato, equipe,
    peso, grappling ou um nome grande.
 2. **Se aceita o adversário** (`recusa`). Quem tem lugar a perder escolhe mais. A recusa vira notícia e rivalidade.
 3. **Se espera um card em casa** (`chamado`). O calendário do ano já se conhece (`Calendar.noite`).
 4. **O que o tempo parado tira** (`mods`): nada até 36 semanas, tudo depois de 82.
+
+Ele também pode sair de uma luta marcada (`saidas`): lesão no camp, doença, visto, problema em casa ou a balança. A liga procura um
+substituto (`Promotions.replace`), que entra sem camp (`EM_CIMA`), ou a luta cai. Lutas do jogador ficam de fora dessa regra, e no papel
+de presidente as baixas são os imprevistos da noite (`FightWeek`).
 
 O casamento das lutas (`Matchmaker._fill_top`), o sim ou não no papel de presidente (`Org.acceptance`) e as sugestões do assistente
 (`MatchIdeas`) usam as mesmas respostas. Depois de cada luta ele também pode trocar de categoria (`Development._peso_depois_da_luta`).
@@ -270,7 +277,7 @@ O casamento das lutas (`Matchmaker._fill_top`), o sim ou não no papel de presid
 
 `Calendar.noite(w, semana)` diz a cidade de cada noite do UFC, com as praças nos meses em que o UFC costuma ir: Londres em março,
 Abu Dhabi em julho e outubro, Paris em setembro, Rio em outubro. Sete noites em cada dez ficam nos Estados Unidos e 45% em Las Vegas
-(UFC de 2023 a 2026: 71% e 44%). Antes, 42% eram nos Estados Unidos e o Brasil recebia cinco noites por ano.
+(UFC de 2023 a 2026: 71% e 44%). Antes, 42% eram nos Estados Unidos e uma em cada cinco no Brasil.
 
 ### Medir de novo
 

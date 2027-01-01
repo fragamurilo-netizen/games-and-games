@@ -504,10 +504,11 @@ static func _peso_depois_da_luta(w: GameWorld, f: Fighter, age: int, idx: int, d
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([w.seed, f.id, f.last_fight_week, "peso"])
 	var lost := f.streak < 0
-	var p := (0.10 if lost else 0.05) * (1.5 if Ritmo.experiencia(w, f) <= 1 else 1.0)
+	var p := (0.115 if lost else 0.055) * (1.5 if Ritmo.experiencia(w, f) <= 1 else 1.0)
+	# A vaga no ranking prende: no UFC, 5 em cada 100 atletas do top 15 trocam de peso em um ano.
 	var rank := w.rank_of(f)
-	if rank >= 1 and rank <= 5:
-		p *= 0.5
+	if rank >= 1 and rank <= 15:
+		p *= 0.35
 	if r.randf() >= p:
 		return []
 	if not cats.is_empty() and r.randf() < 0.8:

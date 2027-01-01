@@ -1,6 +1,7 @@
 extends Node
 
 ## A semana da luta na tela (SemanaKit): o cartaz da noite no Início, a folha da luta e, com --presidente, a folha do card.
+## Com --ficha, o perfil de um atleta que parou por uma temporada (Ritmo).
 ## Roda pelo design_shots.gd com --runner=semana_shots_runner.
 
 var out_dir := "user://shots"
@@ -55,6 +56,14 @@ func _run() -> void:
 	GameManager.start_career(w)
 	w.tut = {"on": false, "skipped": true, "tips_on": false}
 	w.pops.clear()
+	if "--ficha" in OS.get_cmdline_user_args():
+		var stopped: Array = Promotions.roster(w, "M70").filter(func(f: Fighter) -> bool: return Ritmo.pausa(w, f) != "")
+		UIManager.goto("fighter", {"id": (stopped[0] if not stopped.is_empty() else Promotions.roster(w, "M70")[0]).id, "tab": "carreira"})
+		await _frames(12)
+		await _shot("ritmo_ficha")
+		GameManager.delete_save()
+		get_tree().quit()
+		return
 	var b: Bout = null
 	for i in 30:
 		if not boss:

@@ -226,22 +226,21 @@
   "vence_ao_descer": 48.3
  },
  "parado": {
-  "_": "Vitórias a mais ou a menos do que o esperado pela força dos dois (Elo), contra adversário com parada normal (2012 a 2026).",
-  "dias": [
-   120,
-   200,
-   300,
-   365,
-   500,
-   730
-  ],
-  "pontos": [
-   2.0,
-   null,
-   -4.0,
-   -7.5,
-   -13.9
-  ]
+  "_": "Quantas vence quem volta depois de tantos dias, contra adversário com parada normal (60 a 270 dias), de 2012 a 2026. `esperado` é a força dos dois (Elo).",
+  "venceu": {
+   "120 a 200": 51.9,
+   "200 a 300": 49.4,
+   "300 a 365": 45.3,
+   "365 a 500": 41.6,
+   "500 a 730": 34.5
+  },
+  "esperado": {
+   "120 a 200": 49.9,
+   "200 a 300": 50.2,
+   "300 a 365": 49.3,
+   "365 a 500": 49.1,
+   "500 a 730": 48.4
+  }
  },
  "em_casa": {
   "_": "Parte dos lutadores do card que é do país da noite, desde 2021.",
@@ -268,5 +267,12 @@
   "ENG": 2.9,
   "UAE": 4.1,
   "KSA": 1.8
+ },
+ "mudancas": {
+  "_": "Lutas anunciadas que mudaram antes da noite em 2022: 214 de 725 pares, 77 das 511 lutas com substituto (25 vitórias, 51 derrotas, 1 empate) e 84 sem ninguém para entrar (mmasucka.com, Every UFC Fight Change and Cancellation of 2022).",
+  "pares_que_mudam": 29.5,
+  "lutas_com_substituto": 15.1,
+  "substituto_vence": 33,
+  "sem_substituto": 11.6
  }
 }

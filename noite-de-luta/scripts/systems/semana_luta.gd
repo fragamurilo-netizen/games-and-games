@@ -272,6 +272,21 @@ static func aplica(w: GameWorld, b: Bout, f: Fighter, passo: String, k: String, 
 	return out
 
 
+## Um saiu e entrou outro em cima da hora. O que os dois disseram era para a outra luta; fica o tom que a equipe pediu e um pouco
+## do interesse que a noite já tinha.
+static func troca(b: Bout, entrou: int) -> void:
+	var keep := {}
+	for k: String in ["o", "as"]:
+		if b.promo.has(k):
+			keep[k] = b.promo[k]
+	if float(b.promo.get("h", 0.0)) > 0.0:
+		keep["h"] = snappedf(float(b.promo["h"]) * 0.35, 0.01)
+	b.promo = keep
+	b.press = {}
+	b.weigh = {}
+	b.short_notice = entrou
+
+
 static func _guarda(_w: GameWorld, b: Bout, side: int, out: Dictionary, mine: float, theirs: float) -> void:
 	# Cada cena soma menos que a anterior: dois meses de postagem não valem por uma grande rivalidade.
 	var had := float(b.promo.get("h", 0.0))

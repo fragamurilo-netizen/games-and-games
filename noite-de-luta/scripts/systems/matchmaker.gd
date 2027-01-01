@@ -294,7 +294,7 @@ static func book_cpu(w: GameWorld) -> void:
 			var loc := {}
 			while ev.bouts.size() < cap and guard < 40:
 				guard += 1
-				if not (_fill_top(w, ev, view, pools, homes) if tier == 2 else _fill_one(w, ev, tier, view, pools, loc)):
+				if not (_fill_top(w, ev, view, pools, homes, loc) if tier == 2 else _fill_one(w, ev, tier, view, pools, loc)):
 					break
 	Rival.book(w)
 
@@ -522,19 +522,20 @@ static func _degrau(r: int) -> float:
 ## Uma luta da noite da liga principal (4.63.0). Chama quem quer lutar agora (Ritmo.volta) e, fora dos Estados Unidos, quem é
 ## da casa; escolhe o adversário pela distância no ranking, pelo momento e pela experiência; e pergunta aos dois. Quem recusa
 ## fica anotado, e a liga passa ao nome seguinte. Réguas em tools/ritmo_real.json ("casamento").
-static func _fill_top(w: GameWorld, ev: FightEvent, pools: Dictionary, master: Dictionary, homes: Dictionary) -> bool:
+static func _fill_top(w: GameWorld, ev: FightEvent, pools: Dictionary, master: Dictionary, homes: Dictionary, fila: Dictionary) -> bool:
 	var abroad := ev.nation != "USA"
 	var late := ev.week - w.week <= 4
 	var keys: Array = []
 	var weights: Array = []
-	var fila := {}
 	for key: String in pools:
 		if not key.begins_with("2|"):
 			continue
 		var n := 0.0
 		for f: Fighter in pools[key]:
-			var k := float(Ritmo.falta(w, f, ev.week)) - Ritmo.chamado(f, ev, homes)
-			fila[f.id] = k
+			# A vontade de cada um nesta noite não muda enquanto o card se completa.
+			if not fila.has(f.id):
+				fila[f.id] = float(Ritmo.falta(w, f, ev.week)) - Ritmo.chamado(f, ev, homes)
+			var k: float = fila[f.id]
 			n += 1.0 if k <= 2.0 else (0.25 if k <= 8.0 else 0.0)
 			if abroad and f.nation == ev.nation:
 				n += 4.0
@@ -594,12 +595,15 @@ static func _fill_top(w: GameWorld, ev: FightEvent, pools: Dictionary, master: D
 		d += _momento(fa, fb)
 		var xb := Ritmo.experiencia(w, fb)
 		if xa == 0 and xb == 0:
-			d += 1.1
+			d += 0.5
 		elif mini(xa, xb) == 0:
 			d += -0.9 if maxi(xa, xb) <= 3 else (1.2 if maxi(xa, xb) >= 9 else 0.0)
 		var met := Rivalry.meetings(fa, fb.id)
-		if met > 0 and Rivalry.heat(w, fa, fb) < Rivalry.REMATCH_HEAT:
-			d += 4.5 * met
+		if met > 0:
+			if not _de_novo(w, fa, fb):
+				continue
+			if Rivalry.heat(w, fa, fb) < Rivalry.REMATCH_HEAT:
+				d += 4.5 * met
 		if abroad and fa.nation == ev.nation and fb.nation == ev.nation:
 			d += 2.0
 		d -= Rivalry.pull(w, fa, fb) + style_pull(fa, fb) + Fase.pull(w, fa, fb, ra, rb)
@@ -625,6 +629,13 @@ static func _fill_top(w: GameWorld, ev: FightEvent, pools: Dictionary, master: D
 	# Sem par para esta noite: fica na fila para a próxima.
 	pool.erase(fa)
 	return true
+
+
+## Podem se enfrentar de novo agora? Quem acabou de lutar um contra o outro só repete uma vez em cada dez.
+static func _de_novo(w: GameWorld, a: Fighter, b: Fighter) -> bool:
+	if a.history.is_empty() or b.history.is_empty() or int(a.history.back().get("opp", -1)) != b.id or int(b.history.back().get("opp", -1)) != a.id:
+		return true
+	return absi(hash([w.seed, mini(a.id, b.id), maxi(a.id, b.id), a.last_fight_week, "de novo"])) % 100 < 10
 
 
 ## Quem vem de vitória pega quem vem de vitória em 36% das lutas do UFC, derrota com derrota em 27% e um de cada em 34%.
@@ -687,6 +698,7 @@ static func ufc_pair(ra: int, rb: int) -> bool:
 
 ## A rivalidade mais quente com os dois lados nesta fila e prontos para a noite ([a, b] ou []).
 static func _hot_pair(w: GameWorld, ev: FightEvent, pool: Array) -> Array:
+	# A revanche já na luta seguinte, sem cinturão, é rara no UFC: a rivalidade espera os dois lutarem com outros.
 	if w.rivalries.is_empty() or pool.size() < 2:
 		return []
 	var ids := {}
@@ -702,6 +714,8 @@ static func _hot_pair(w: GameWorld, ev: FightEvent, pool: Array) -> Array:
 		if fa == null or fb == null or not can_face(w, fa, fb):
 			continue
 		if ev.tier == 2 and Calendar.ufc_calendar(w) and not ufc_pair(w.rank_of(fa), w.rank_of(fb)):
+			continue
+		if ev.tier == 2 and not _de_novo(w, fa, fb):
 			continue
 		if not can_fight_on(w, fa, ev.week) or not can_fight_on(w, fb, ev.week):
 			continue

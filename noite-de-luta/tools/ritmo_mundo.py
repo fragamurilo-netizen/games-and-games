@@ -116,6 +116,27 @@ def match_report(runs):
     print("  sai por idade depois de derrota: " + "  ".join("%d+ %.0f/%s%%" % (ages[j], share(c[1], c[0]), REAL["sai_por_idade"]["depois_de_derrota"][j]) for j, c in enumerate(out["D"])))
     print("                    de vitória: " + "  ".join("%d+ %.0f/%s%%" % (ages[j], share(c[1], c[0]), REAL["sai_por_idade"]["depois_de_vitoria"][j] or "?") for j, c in enumerate(out["V"])))
     print("  troca de peso: sobe %.0f/%d%%  volta à de antes %.0f/%d%%" % (share(up, up + down), REAL["troca_de_peso"]["sobe"], share(back, up + down), REAL["troca_de_peso"]["volta_a_anterior"]))
+    r = REAL["mudancas"]
+    late = [f for d in runs for f in d["fights"] if f[10] >= 0]
+    told = sum(d.get("announced", 0) for d in runs)
+    if told:
+        kinds = Counter(c[1] for d in runs for c in d["changes"])
+        pairs = told + kinds["troca"]
+        print("  mudam antes da noite %.1f/%.1f%% dos pares anunciados (%.1f/%.1f%% sem substituto)   lutas com substituto %.1f/%.1f%%   ele vence %.0f/%d%% (n %d)" % (share(kinds["troca"] + kinds["cai"], pairs), r["pares_que_mudam"], share(kinds["cai"], pairs), r["sem_substituto"], share(len(late), sum(len(d["fights"]) for d in runs)), r["lutas_com_substituto"], share(sum(f[4] == f[10] for f in late), sum(f[4] >= 0 for f in late)), r["substituto_vence"], len(late)))
+    idle = defaultdict(lambda: [0, 0])
+    for d in runs:
+        last = {}
+        for f in d["fights"]:
+            gap = [7 * (f[0] - last[f[2 + i]]) if f[2 + i] in last else None for i in (0, 1)]
+            for i in (0, 1):
+                last[f[2 + i]] = f[0]
+                if gap[i] is None or gap[1 - i] is None or not 60 < gap[1 - i] < 270 or f[4] < 0:
+                    continue
+                for k in REAL["parado"]["venceu"]:
+                    if int(k.split()[0]) < gap[i] <= int(k.split()[2]):
+                        idle[k][0] += int(f[4] == f[2 + i])
+                        idle[k][1] += 1
+    print("  vence na volta, por dias parado: " + "  ".join("%s %.0f/%.0f%% (n %d)" % (k, share(*idle[k]), v, idle[k][1]) for k, v in REAL["parado"]["venceu"].items()))
     if home:
         total = sum(nights.values())
         print("  da casa no card: " + "  ".join("%s %.0f/%s%%" % (k, share(*v), REAL["em_casa"].get(k, "?")) for k, v in sorted(home.items(), key=lambda kv: -kv[1][1])))

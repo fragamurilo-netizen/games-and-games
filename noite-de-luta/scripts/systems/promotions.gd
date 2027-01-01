@@ -1176,6 +1176,8 @@ static func replace(w: GameWorld, b: Bout, out_id: int) -> bool:
 		return false
 	var best: Fighter = null
 	var best_d := 9999.0
+	# Um em cada três substitutos é estreante: alguém do circuito que topa a chance da vida com poucos dias de aviso.
+	var novato := expanded(w) and not b.main_event and w.rank_of(stay) > 15 and absi(hash([w.seed, b.id, out_id, "novato"])) % 100 < 45
 	for f: Fighter in w.in_division(b.division):
 		if expanded(w) and (f.id == out_id or Leagues.signed(f) or Rival.signed(f) or Reality.busy(f)):
 			continue
@@ -1186,7 +1188,10 @@ static func replace(w: GameWorld, b: Bout, out_id: int) -> bool:
 		var r := w.rank_of(f)
 		if r < 0 or r == 0:
 			continue
-		var d := absf(f.level() - stay.level()) + (0.0 if on_roster(w, f) else 3.0)
+		# Quem aceita em poucas semanas quase nunca é o melhor nome livre, e quem ainda quer descansar diz não.
+		var d := absf(f.level() - (stay.level() - 3.0)) + (5.0 if on_roster(w, f) == novato else 0.0)
+		if not w.is_user_fighter(f):
+			d += clampf(Ritmo.falta(w, f, ev.week) * 0.5, 0.0, 6.0)
 		if expanded(w):
 			if not f.injury.is_empty() or w.is_interim(f):
 				continue
@@ -1207,14 +1212,12 @@ static func replace(w: GameWorld, b: Bout, out_id: int) -> bool:
 			"show": float(p["show"]), "win": float(p["win"]), "expires": w.week + 1, "kind": "proposta", "substituto": true})
 		return false
 	b.status = "marcada"
-	b.weigh = {}
-	b.press = {}
 	if b.a == out_id:
 		b.a = best.id
 	else:
 		b.b = best.id
 	best.bout_id = b.id
-	b.short_notice = best.id
+	SemanaLuta.troca(b, best.id)
 	b.purse_a = Matchmaker.purse(w, w.fighter(b.a), 2, false)
 	b.purse_b = Matchmaker.purse(w, w.fighter(b.b), 2, false)
 	var mine := w.is_user_fighter(stay)
@@ -1585,7 +1588,7 @@ static func contract_review(w: GameWorld, f: Fighter, form: Dictionary) -> Dicti
 		risk += (30 if expired else 26) + clampi(roundi((w.age_of(f) - 34) * 1.2), -8, 8)
 	# No UFC, duas derrotas seguidas tiram um em cada três, três tiram metade e cinco, seis em cada dez: quem topa luta em cima
 	# da hora, vende ingresso ou briga bem fica. A conta acima tirava metade na segunda.
-	risk -= 15 if losses == 2 else (18 if losses == 3 else 0)
+	risk -= 15 if losses == 2 else (22 if losses == 3 else (6 if losses == 4 else 0))
 	# Uma sequência muito longa pesa mesmo com adversários de ponta.
 	# Um bom retrospecto recente, por outro lado, evita perder o contrato
 	# só por duas derrotas no fim de uma passagem vitoriosa.
