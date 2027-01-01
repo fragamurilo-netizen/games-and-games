@@ -261,9 +261,10 @@ func _shoot(view: FightView3D, n: int) -> void:
 	if String(_opt.cam).begins_with("rosto"):
 		# rosto, rosto_lado, rosto_tres: do peito para cima.
 		var face: Vector3 = Steady.points(view._figs[who])[LooseBody.HEAD]
-		var turn: float = {"rosto": 0.25, "rosto_lado": 1.5, "rosto_tres": 0.8}[_opt.cam]
-		view._cam.fov = 20.0
-		view._cam.look_at_from_position(face + fw.rotated(Vector3.UP, turn) * 13.0 + Vector3.UP * 0.3, face + Vector3.DOWN * 0.45)
+		var turn: float = {"rosto": 0.25, "rosto_lado": 1.5, "rosto_tres": 0.8, "rosto_perto": 0.45}[_opt.cam]
+		var near := String(_opt.cam) == "rosto_perto"
+		view._cam.fov = 8.0 if near else 20.0
+		view._cam.look_at_from_position(face + fw.rotated(Vector3.UP, turn) * 13.0 + Vector3.UP * 0.3, face + Vector3.DOWN * (0.0 if near else 0.45))
 	else:
 		_frame(view, who, spot, off)
 	RenderingServer.render_loop_enabled = true

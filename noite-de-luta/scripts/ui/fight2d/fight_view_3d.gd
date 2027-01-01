@@ -55,10 +55,10 @@ var _fill: Array[DirectionalLight3D] = []
 ## Luz da luta: a treliça acende a jaula de cima e o prédio fica no escuro, como na transmissão. O
 ## refletor principal desenha o músculo pela sombra. A luz fria recorta os ombros e as laterais
 ## preenchem as sombras no rosto sem apagar o relevo do corpo.
-const FILL := 0.158
+const FILL := 0.27
 const KEY := 1.54
 const RIM := 0.74
-const AMBIENT := 0.176
+const AMBIENT := 0.235
 ## Refletores laterais da treliça, durante a luta e na entrada, quando só a jaula fica acesa.
 const LAMPS := 0.62
 const LAMPS_WALK := 1.2
