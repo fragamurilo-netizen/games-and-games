@@ -44,7 +44,7 @@ void vertex() {
 	float k = length(MODEL_MATRIX[1].xyz);
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(normalize(cross(vec3(0., 1., 0.), dir)) * k, 0.), vec4(0., k, 0., 0.), vec4(dir * k, 0.), vec4(spot, 1.));
 	// A luz deles é a que vaza da jaula: cai com a distância até a grade.
-	float tele = smoothstep(2.3, 5.5, PROJECTION_MATRIX[1][1]);
+	float tele = smoothstep(2.3, 5.5, LENTE);
 	tint = COLOR.rgb * mix(.34, 1., house) * (1. - .16 * tele);
 	who = vec4(col, lower, lamp, 1. + .9 * tele);
 }

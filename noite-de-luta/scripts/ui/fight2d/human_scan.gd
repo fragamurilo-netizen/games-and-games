@@ -13,6 +13,10 @@ const PASSES := 5
 const EYE_L := [362, 385, 387, 263, 373, 380]
 const EYE_R := [33, 160, 158, 133, 153, 144]
 
+## A linha da boca de um canto ao outro: o lábio de cima e, na mesma ordem, o ponto de baixo que encosta nele.
+const LIP_UP := [78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308]
+const LIP_LOW := [78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308]
+
 static var _lock := Mutex.new()
 static var _mesh := {}
 static var _faces := {}
@@ -139,6 +143,8 @@ static func apply(d: HumanData, p: PackedVector3Array, j: PackedVector3Array, of
 	want.resize(n)
 	var cw := Vector3.ZERO
 	var cn := Vector3.ZERO
+	off = off.duplicate()
+	seal(off)
 	for i in n:
 		want[i] = at[i] + Vector3(off[i].x * DEPTH, off[i].y, off[i].z)
 		cw += want[i]
@@ -155,7 +161,28 @@ static func apply(d: HumanData, p: PackedVector3Array, j: PackedVector3Array, of
 	left.resize(n)
 	for i in n:
 		left[i] = cn + (want[i] - cw) * s - now[i]
-	# Primeiro o conjunto da cabeça, com poucos pontos espalhados; depois o detalhe.
+	pull(d, p, j, now, left)
+
+
+## Os dois lábios andam juntos na linha da boca: no molde eles se encostam, e puxar cada um pelo seu ponto abria uma fresta
+## ou cruzava as duas bordas. Quem abre a boca é a expressão.
+static func seal(move: PackedVector3Array) -> void:
+	var line := PackedVector3Array()
+	for k in LIP_UP.size():
+		line.append((move[LIP_UP[k]] + move[LIP_LOW[k]]) * 0.5)
+	for k in LIP_UP.size():
+		var v := line[k]
+		if k > 0 and k < LIP_UP.size() - 1:
+			v = v * 0.5 + (line[k - 1] + line[k + 1]) * 0.25
+		move[LIP_UP[k]] = v
+		move[LIP_LOW[k]] = v
+
+
+## Puxa a malha até que cada ponto de `now` ande `left`. Primeiro o conjunto da cabeça, com poucos pontos espalhados;
+## depois o detalhe.
+static func pull(d: HumanData, p: PackedVector3Array, j: PackedVector3Array, now: PackedVector3Array, left: PackedVector3Array) -> void:
+	var m := _load_mesh()
+	var n: int = m.n
 	var pick: PackedInt32Array = m.pick
 	var wide := PackedVector3Array()
 	wide.resize(pick.size())
@@ -201,6 +228,60 @@ static func apply(d: HumanData, p: PackedVector3Array, j: PackedVector3Array, of
 	var bite := (left[13] + left[14] + left[61] + left[291]) * 0.25
 	for part: String in ["teeth", "tongue"]:
 		_shift(d, p, part, bite, 0.0)
+
+
+static var _mouth := {}
+
+
+## Em volta da boca o que a malha andou é igualado entre os vizinhos do molde, dos dois lados da fresta: a linha dos
+## lábios continua encostada e sem serrilha, e a forma deles segue a da foto.
+static func calm_lips(d: HumanData, p: PackedVector3Array) -> void:
+	_lock.lock()
+	if _mouth.is_empty():
+		var ids := PackedInt32Array()
+		var seen := {}
+		for q in d.tris["head"]:
+			var v: int = d.rpos[q]
+			if seen.has(v):
+				continue
+			seen[v] = true
+			var a := d.pos[v]
+			if a.x > 1.05 and absf(a.z) < 0.40 and a.y > 6.36 and a.y < 6.90:
+				ids.append(v)
+		var near: Array[PackedInt32Array] = []
+		var wt: Array[PackedFloat32Array] = []
+		for v in ids:
+			var a := d.pos[v]
+			var mine := PackedInt32Array()
+			var w := PackedFloat32Array()
+			for k in ids.size():
+				# Para dentro da boca a distância conta menos: o avesso do lábio anda com a frente dele.
+				var gap := (d.pos[ids[k]] - a) * Vector3(0.5, 1.0, 0.8)
+				var far := gap.length_squared() / (2.0 * 0.034 * 0.034)
+				if far < 4.5:
+					mine.append(k)
+					w.append(exp(-far))
+			near.append(mine)
+			wt.append(w)
+		_mouth = {"ids": ids, "near": near, "wt": wt}
+	_lock.unlock()
+	var ids: PackedInt32Array = _mouth.ids
+	var moved := PackedVector3Array()
+	for v in ids:
+		moved.append(p[v] - d.pos[v])
+	for k in ids.size():
+		var a := d.pos[ids[k]]
+		var mask := smoothstep(0.40, 0.31, absf(a.z)) * smoothstep(6.36, 6.46, a.y) * smoothstep(6.90, 6.79, a.y)
+		if mask <= 0.0:
+			continue
+		var sum := Vector3.ZERO
+		var tot := 0.0
+		var near: PackedInt32Array = _mouth.near[k]
+		var wt: PackedFloat32Array = _mouth.wt[k]
+		for q in near.size():
+			sum += moved[near[q]] * wt[q]
+			tot += wt[q]
+		p[ids[k]] = d.pos[ids[k]] + moved[k].lerp(sum / tot, mask)
 
 
 ## Pele e cílio em volta de um olho e a distância deles até o centro do globo.

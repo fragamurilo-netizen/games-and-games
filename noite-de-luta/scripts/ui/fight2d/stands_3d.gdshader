@@ -54,7 +54,7 @@ void vertex() {
 	if (fract(INSTANCE_CUSTOM.y * 13.7) > .5) VERTEX.x *= -1.;
 	vec3 seat = MODEL_MATRIX[3].xyz;
 	float distance_to_cage = length(seat.xz);
-	float tele = smoothstep(2.30,5.50, PROJECTION_MATRIX[1][1]) * (1. - turn);
+	float tele = smoothstep(2.30,5.50, LENTE) * (1. - turn);
 	float pool = .5 + .5 * sin(seat.x * .17 + seat.z * .09);
 	float fall = smoothstep(30., 52., distance_to_cage);
 	vec3 cloth = mix(vec3(.84,.92,1.), vec3(1.,.92,.86), INSTANCE_CUSTOM.y);

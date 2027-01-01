@@ -4,9 +4,9 @@ extends RefCounted
 
 const PATH := "res://data/corpo3d/sangue.bin"
 const FORMATS := {2: Image.FORMAT_RG8, 4: Image.FORMAT_RGBA8}
-## Nome no arquivo e nome no shader da pele.
-const SLOTS := {"correr": "blood_run", "deitado": "blood_lie", "ferida": "wound_map",
-	"roxo": "bruise_map", "raspado": "scrape_map", "tronco": "body_blood"}
+## Mapas do rosto, na ordem das camadas de `blood_maps` no shader da pele. Juntos gastam uma leitura só: a pele inteira
+## precisa caber em 12 texturas, porque a placa de celular tem 16 e o motor usa o resto (tools/unidades_gl).
+const FACE := ["correr", "deitado", "ferida", "roxo", "raspado"]
 
 static var _maps := {}
 static var _lock := Mutex.new()
@@ -31,6 +31,8 @@ static func _load(skip: int) -> Dictionary:
 		return out
 	var head := raw.decode_u32(4)
 	var toc: Dictionary = JSON.parse_string(raw.slice(8, 8 + head).get_string_from_utf8())
+	var face := {}
+	var size_px := Vector2i.ZERO
 	for key: String in toc:
 		var at: Array = toc[key]
 		var w := int(at[0])
@@ -44,5 +46,22 @@ static func _load(skip: int) -> Dictionary:
 			w >>= 1
 			h >>= 1
 		var img := Image.create_from_data(w, h, true, FORMATS[parts], raw.slice(from, from + size))
-		out[SLOTS[key]] = ImageTexture.create_from_image(img)
+		if key == "tronco":
+			out["body_blood"] = ImageTexture.create_from_image(img)
+			continue
+		img.convert(Image.FORMAT_RGBA8)
+		face[key] = img
+		size_px = size_px.max(img.get_size())
+	var layers: Array[Image] = []
+	for key: String in FACE:
+		var img: Image = face[key]
+		if img.get_size() != size_px:
+			# O roxo é assado pela metade: as reduções dele continuam as mesmas, só ganha o degrau de cima.
+			var top := Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, img.get_data().slice(0, img.get_width() * img.get_height() * 4))
+			top.resize(size_px.x, size_px.y, Image.INTERPOLATE_BILINEAR)
+			img = Image.create_from_data(size_px.x, size_px.y, true, Image.FORMAT_RGBA8, top.get_data() + img.get_data())
+		layers.append(img)
+	var pile := Texture2DArray.new()
+	pile.create_from_images(layers)
+	out["blood_maps"] = pile
 	return out

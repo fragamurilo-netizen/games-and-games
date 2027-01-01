@@ -127,6 +127,11 @@ static func texture(text: String, nation: String, tint: Color) -> Texture2D:
 		var box := Rect2i(Vector2i(FLAG_BOX.position * Vector2(SIZE)) + Vector2i(0, 6), Vector2i(FLAG_BOX.size * Vector2(SIZE)) - Vector2i(0, 6))
 		flag.resize(box.size.x, box.size.y, Image.INTERPOLATE_LANCZOS)
 		img.blit_rect(flag, Rect2i(Vector2i.ZERO, box.size), box.position)
+	elif nation == "+":
+		# Posto médico: cruz na cor do nome, no lugar da bandeira.
+		var mid := Vector2i((FLAG_BOX.get_center() * Vector2(SIZE)).round()) + Vector2i(0, 3)
+		img.fill_rect(Rect2i(mid - Vector2i(17, 50), Vector2i(34, 100)), tint)
+		img.fill_rect(Rect2i(mid - Vector2i(50, 17), Vector2i(100, 34)), tint)
 	if text != "":
 		# Letra de verdade, inteira: em traço fino o nome serrilhava e tremia na dobra do pano.
 		var word := KitBrands.letters(text, KitBrands.FACES[1], 128)
