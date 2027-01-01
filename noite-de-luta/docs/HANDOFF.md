@@ -6,6 +6,18 @@
 
 [Como funciona cada modo](MODOS_DE_JOGO.md). Entra depois da 4.23.0 e junto dos controles novos. A versão ainda não subiu.
 
+## Rodada 277 de 01/01/2027 — CagePulse MMA 4.48.0 (versionCode 311) — Pés, octógono e nocaute como na vida real
+
+Pedidos do dono: "melhore de forma substancial o movimento de pés, resolva de uma vez por todas a questão dos pés e da movimentação em octogono" e "Animação e nocautes mais realistas veja como são na vida real". Como funciona e armadilhas: [COMBATE_REALISTA.md](COMBATE_REALISTA.md).
+
+- **Octógono:** a dupla anda em círculo e troca de lado; a câmera, o árbitro, o sangue na lona e a reprise acompanham. Encostada na grade, ela fica de frente para o painel.
+- **Pés:** base mais curta, passo mais largo e mais raro, pé de trás que volta para baixo do corpo, peso sobre os apoios. O pé não troca de lado nem de lugar num quadro só, inclusive em quem se levanta.
+- **Nocaute:** quem apaga perde a força das duas pernas no golpe e cai em cerca de um segundo, de costas, de cara, desabando ou duro, às vezes com o braço de esgrima. Golpe no fígado e na perna derrubam de outro jeito, com ele consciente.
+- **Depois da queda:** quem venceu bate na cabeça onde ela parou, e o árbitro fica atrás dos corpos.
+- **Provas novas na verificação:** `nocaute-queda`, `nocaute-corpo` e `roda-octogono`.
+- **Não mudou a simulação:** resultado de luta e save são os mesmos.
+- **Não testado:** celular de verdade.
+
 ## Rodada 276 de 31/12/2026 — CagePulse MMA 4.47.0 (versionCode 310) — O combate refeito: corpo, impacto, chão, nocaute e entrada
 
 Pedido do dono: "A questão da luta, do realismo, da simulação e da jogabilidade tem que dar um salto geracional". Estado, medidas e armadilhas: [COMBATE_REALISTA.md](COMBATE_REALISTA.md); o pedido inteiro: [COMBATE_REALISTA_PEDIDO.md](COMBATE_REALISTA_PEDIDO.md).

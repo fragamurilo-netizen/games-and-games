@@ -76,6 +76,7 @@ const PLANTED := 0.24
 const PEEL := 34.0
 const BALANCE := 0.75
 const BALANCE_S := 0.75
+const BALANCE_HIT := 0.26
 ## Inércia do peito na guarda, em segundos.
 const CHEST_S := 0.045
 ## Altura em que o joelho e o cotovelo descansam na lona, em cabeças.
@@ -595,7 +596,7 @@ static func settle(f: Dictionary, dt: float, tick: int, cut: bool, held := false
 					out[TO + s] = out[AN + s] + way * length
 					out[TO + s].y = maxf(out[TO + s].y, 0.0)
 			feet[s] = out[AN + s].direction_to(out[TO + s])
-		if had_feet.size() == 2 and not turned and not swapped and length > 0.0001:
+		if had_feet.size() == 2 and not turned and not swapped and length > 0.0001 and out[HIP].y > 1.3 * u:
 			# As regras acima escolhem um lado do pé; quando elas mudam de ideia, a ponta sai da lona e dá a volta.
 			var kept: Vector3 = (had_feet[s] as Vector3) * u
 			if flips[s] <= 0.0 and not _sole(kept, feet[s] * u, deg_to_rad(SOLE_FLIP), u).is_equal_approx(feet[s] * u):
@@ -806,7 +807,9 @@ static func _balance(was: Vector3, raw: PackedVector3Array, out: PackedVector3Ar
 			var a := one.at.lerp(out[AN], 0.5)
 			var b := two.at.lerp(out[AN + 1], 0.5)
 			goal = Biomech.balance(center, a, b, lerpf(0.52, 0.95, hit), 0.38 * u) * sober
-	return was.lerp(goal.limit_length(BALANCE * u), 1.0 - exp(-dt / BALANCE_S))
+	# Na guarda o corpo se ajeita devagar; no golpe o peso vai junto com ele.
+	var effort := 0.0 if motion == null else clampf(maxf(motion.windup, maxf(motion.travel, maxf(motion.contact, motion.recoil))) * 1.6, 0.0, 1.0)
+	return was.lerp(goal.limit_length(BALANCE * u), 1.0 - exp(-dt / lerpf(BALANCE_S, BALANCE_HIT, effort)))
 
 
 ## O pé não troca de lado num quadro: quem sai do joelho para o pé vira a ponta para a frente passando pelo lado.

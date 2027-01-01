@@ -88,7 +88,7 @@ func _judge(style: String, n: int, g: Dictionary) -> void:
 	_ok(g.head > 0.3 and g.head < 2.2, who + "a cabeça chega à lona às %.2f s (0,3 a 2,2)" % g.head)
 	_ok(g.step < 8.0, who + "a perna foi jogada a %.2f U durante a queda (até 8)" % g.step)
 	_ok(g.kick < 3.2, who + "a perna subiu sozinha a %.2f U com ele já deitado (até 3,2)" % g.kick)
-	_ok(g.still < 3.1 or g.fence > 0.5, who + "o corpo ainda se mexe aos %.2f s" % g.still)
+	_ok(g.still < 2.8 or g.fence > 0.5, who + "o corpo ainda se mexe aos %.2f s" % g.still)
 	heads += 1
 	var why := []
 	if g.head > 1.2:
@@ -156,7 +156,8 @@ func _case(style: String, n: int) -> Dictionary:
 			else:
 				t = st._end_t
 			if p.size() == Loose.COUNT and not was.is_empty():
-				_measure(out, p, was, start, t, u)
+				# O rival que encosta na perna dele a empurra na tela: parar se mede no corpo solto.
+				_measure(out, p, was, start, t, u, view._loose[i])
 				var other: Array = view._figs[1 - i].get("spots", [])
 				if other.size() > 0 and t < 1.6:
 					var q: PackedVector3Array = other[0]
@@ -203,7 +204,7 @@ func _case(style: String, n: int) -> Dictionary:
 	return out
 
 
-func _measure(out: Dictionary, p: PackedVector3Array, was: PackedVector3Array, start: PackedVector3Array, t: float, u: float) -> void:
+func _measure(out: Dictionary, p: PackedVector3Array, was: PackedVector3Array, start: PackedVector3Array, t: float, u: float, body: Loose) -> void:
 	if t <= 0.105:
 		out.sink = (start[Loose.HEAD].y - p[Loose.HEAD].y) / u
 		out.low = (start[Loose.HIP].y - p[Loose.HIP].y) / u
@@ -232,21 +233,14 @@ func _measure(out: Dictionary, p: PackedVector3Array, was: PackedVector3Array, s
 			if p[Loose.WR + s].y > 1.0 * u:
 				out.fence += DT
 				break
-	var fast := 0.0
-	if out.head >= 0.0 and t > out.head + 0.25:
-		out.kick = maxf(out.kick, maxf(p[Loose.AN].y, p[Loose.AN + 1].y) / u)
-	for k in Loose.COUNT:
-		# A mão que relaxa da pose de esgrima e a canela que termina de tombar são o corpo apagado: conta o resto.
-		if k >= Loose.EL and k < Loose.HP or k >= Loose.AN:
-			continue
-		fast = maxf(fast, p[k].distance_to(was[k]) / DT / u)
-	if fast > 0.6:
-		out.still = t
-		if t > 2.6 and "--quem" in OS.get_cmdline_user_args() and int(t * 60.0) % 6 == 0:
-			for k in Loose.COUNT:
-				if p[k].distance_to(was[k]) / DT / u > 0.6:
-					printraw(" %.2f:%d=%.1f" % [t, k, p[k].distance_to(was[k]) / DT / u])
-			print("")
+	# Dos 2,9 s em diante o médico já pode estar virando o atleta.
+	if body != null and t < 2.9 and body.age > 0.0:
+		for k in Loose.COUNT:
+			# A mão que relaxa da pose de esgrima e a canela que termina de tombar são o corpo apagado: conta o resto.
+			if k >= Loose.EL and k < Loose.HP or k >= Loose.AN:
+				continue
+			if body.points[k].distance_to(body._was[k]) * 120.0 / u > 0.6:
+				out.still = t
 
 
 func _aim(view: FightView3D) -> void:

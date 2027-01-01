@@ -256,17 +256,23 @@ func _tick_out(goal: PackedVector3Array) -> void:
 	_no_spin(v, free)
 	if _knelt < 0.0 and age > 0.05 and minf(points[KN].y, points[KN + 1].y) < RADIUS[KN] * _u * 1.3:
 		_knelt = age
-	if _knelt >= 0.0 and _down < 0.0:
+	if _knelt >= 0.0 and _down < 0.0 or _down >= 0.0 and _kind != 3 and chest.y.y > 0.40:
 		# Ninguém apagado fica ajoelhado: sem músculo na coluna, o tronco passa da bacia e tomba.
 		var lean := points[NECK] - points[HIP]
 		lean.y = 0.0
 		var way := (_tip * 0.5 * _u + lean).normalized()
+		if age > 0.75:
+			# Sentado sobre as pernas dobradas ele ainda ficaria em pé como um tripé: tomba para o lado que tem menos apoio.
+			var base := (points[KN] + points[KN + 1] + points[AN] + points[AN + 1]) * 0.25
+			var off_base := points[NECK] - base
+			off_base.y = 0.0
+			way = way.lerp(off_base.normalized(), smoothstep(0.75, 1.0, age)).normalized()
 		# Só enquanto o tronco está em pé sobre os joelhos; inclinado, o peso faz o resto.
-		var upright := 1.0 - smoothstep(0.25, 0.60, lean.length() / _spine)
-		var topple := way * ((40.0 if _kind == 2 else 24.0) * upright * smoothstep(0.0, 0.12, age - _knelt) * _u * STEP)
+		var upright := 1.0 - smoothstep(0.25, 0.60, lean.length() / _spine) * (1.0 - smoothstep(0.65, 0.95, age))
+		var topple := way * ((40.0 if _kind == 2 else 24.0) * upright * smoothstep(0.0, 0.12, age - (_knelt if _knelt >= 0.0 else _down)) * _u * STEP)
 		var moved := 0.0
 		for k: int in [NECK, HEAD, SH, SH + 1]:
-			_energy += maxf(0.0, topple.dot(v[k])) / _give[k]
+			_energy += maxf(0.0, topple.dot(v[k] + topple * 0.5)) / _give[k]
 			v[k] += topple
 			moved += 1.0 / _give[k]
 		# A bacia recua o tanto que o peito avança: dobra no lugar, e não mergulha puxando as pernas.
@@ -322,11 +328,16 @@ func _tick_out(goal: PackedVector3Array) -> void:
 		if _down < 0.0:
 			_no_spin(points, loose)
 		_canvas(n == PASSES - 1)
-	if _down >= 0.0 and age - _down > 0.5:
+	if _kind != 3 and _knelt >= 0.0 and age - _knelt > 0.10 or _down >= 0.0 and age - _down > 0.08:
+		for k: int in range(KN, COUNT):
+			points[k].y = minf(points[k].y, _was[k].y + (5.0 if _down < 0.0 else 2.0) * _u * STEP)
+	if _down >= 0.0 and age - _down > 0.5 and chest.y.y < 0.35:
 		# Junta que estava travada e cede de uma vez não chicoteia a perna de quem já está deitado: o membro escorrega.
 		var most := lerpf(lerpf(18.0, 3.0, smoothstep(0.5, 1.1, age - _down)), 0.5, smoothstep(1.2, 1.9, age - _down)) * _u * STEP
+		var done := smoothstep(1.2, 1.9, age - _down)
 		for k in COUNT:
-			points[k] = _was[k] + (points[k] - _was[k]).limit_length(most)
+			# Tronco e pernas param de vez; o braço ainda desce da postura de esgrima.
+			points[k] = _was[k] + (points[k] - _was[k]).limit_length(most if k >= EL and k < HP else most * (1.0 - done))
 	_spend()
 	_head_roll(smoothstep(0.0, 0.5, age - _down) if _down >= 0.0 else 0.0)
 	var fast := 0.0
@@ -347,11 +358,12 @@ func _spend() -> void:
 		moving += 0.5 * m * points[k].distance_squared_to(_was[k]) / (STEP * STEP)
 	var over := high + moving - _energy
 	if over > 0.0 and moving > 0.0 and (_down >= 0.0 or _knelt >= 0.0 and _kind != 3):
-		var keep := sqrt(clampf(1.0 - over / moving, 0.0, 1.0))
+		# Antes de o tronco bater na lona ela só freia: zerada, a conta segurava o corpo sentado no ar.
+		var keep := sqrt(clampf(1.0 - over / moving, 0.0 if _down >= 0.0 else 0.87, 1.0))
 		for k in COUNT:
 			var go := points[k] - _was[k]
 			_was[k] = points[k] - go * keep
-			if _down >= 0.0 and go.y < 0.0 and points[k].y > (RADIUS[k] + 0.25) * _u:
+			if go.y < 0.0 and points[k].y > (RADIUS[k] + 0.25) * _u:
 				# O que ainda está no ar continua caindo: sem isto a perna parava pendurada enquanto o tronco assentava.
 				_was[k].y = points[k].y - go.y
 		moving *= keep * keep
@@ -405,6 +417,9 @@ func _canvas(last: bool) -> void:
 			points[k].y = floor_y
 			var slide := Vector3(points[k].x - _was[k].x, 0.0, points[k].z - _was[k].z)
 			var mu := 1.5 if k >= AN else (0.9 if k < EL or k >= HP else 0.6)
+			if _kind >= 0 and _down < 0.0 and k >= KN:
+				# Pernas dobradas que fizeram calço embaixo dele escorregam, e o corpo termina de cair.
+				mu *= 1.0 - 0.9 * smoothstep(0.55, 0.85, age)
 			points[k] -= slide.limit_length(mu * deep)
 			if last:
 				if k in [HIP, NECK, HEAD, SH, SH + 1, HP, HP + 1] and _down < 0.0 and age > 0.1:

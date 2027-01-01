@@ -1,12 +1,12 @@
 # Reforma do combate (sobre a 4.43.0) — nota de passagem
 
-Atualizada em 31/12/2026, 21h (Brasília). **Quem vai continuar esta frente começa por aqui.** O pedido do dono, na
+Atualizada em 01/01/2027 (Brasília). **Quem vai continuar esta frente começa por aqui.** O pedido do dono, na
 íntegra, está em [COMBATE_REALISTA_PEDIDO.md](COMBATE_REALISTA_PEDIDO.md).
 
 | Item | Valor |
 |---|---|
 | Ramo | `claude/project-thread-ds3ky3`, com a `main` 4.46.0 e a entrada nova (`claude/project-thread-0r1grp`) já juntas |
-| Versão | **4.47.0, código 310** |
+| Versão | **4.48.0, código 311** |
 | Situação | entregue em PR para a `main`, à espera da palavra do dono. Nunca testado em celular de verdade |
 
 Regras do dono que valem sempre: português do Brasil; corpo em proporção real em cada categoria (nada de braço enorme
@@ -147,6 +147,27 @@ medidas, em nenhuma situação (pior: 41°). O teto `curupira` entrou na prova.
   medida; `posturas`; `posicoes-chao`; `nocaute-disputado`; e o custo por quadro, só como relatório.
 - **Custo por quadro no processador** (`luta_custo_probe.gd`, sem desenhar, na máquina de teste): em pé 5,3 ms contra 4,8 da
   4.46.0; chão perto de 6,8 contra 7,8; clinch 8,4 contra 6,2, porque agora ele é montado em volume.
+
+## Pés, octógono e nocaute como na vida real (4.48.0)
+
+**Octógono.** O palco continua resolvendo a luta numa linha. Quem dá a volta é a arena: `FightStage2D.mat_turn` (giro e
+deslocamento de lado) roda a lona, a grade e o público embaixo da dupla, e a câmera segue com atraso. Pé preso, árbitro,
+sangue e marca de suor andam com a lona (`on_mat`, `follow_mat`). Medida de pé escorregando só vale na lona:
+`FightView3D.on_canvas`. O giro para quando alguém está caído ou se levantando (`mat_busy`) e zera no intervalo.
+
+**Passo.** `_narrow` (`steady_3d.gd`) fecha a base aberta demais e entra aos poucos (`PULL_S`): ligada de uma vez, jogava o
+pé um passo inteiro num quadro. Pé que troca de lado (`SOLE_FLIP`) sai da lona e dá a volta no ar.
+
+**Nocaute.** Medidas de vídeo real: [Huang e outros, 2023](https://esmed.org/MRA/mra/article/view/4007) viram 153 nocautes
+(124 no MMA). Em 87,6% o corpo cai em queda livre: as duas pernas perdem a força juntas, sem passo, bacia na lona em 0,45 s
+e cabeça em 0,64 s, em média. Golpe no corpo leva de 2 a 3 s, com equilíbrio e careta. A postura de esgrima, um braço
+esticado no ar, apareceu em dois terços de [35 casos filmados](https://pmc.ncbi.nlm.nih.gov/articles/PMC11421656).
+`loose_body_3d.gd` (`_go_out`, `_tick_out`) parte da pose e da velocidade do golpe e só usa peso, juntas e atrito. Fígado e
+perna são `_fall_script` 5 e 6, no palco. O corpo caído fica onde a física o deixou: quem precisa dele lê `laid_head` e
+`laid_hip`, não o desenho 2D.
+
+**Armadilha da física.** `_spend` tira a energia que as juntas criam. Ela não pode frear o que ainda está caindo, senão a
+perna para no ar. A coxa solta roda no quadril (`HIP_ROLL`), senão a canela de quem caiu de bruços fica em pé.
 
 ## Falta
 
