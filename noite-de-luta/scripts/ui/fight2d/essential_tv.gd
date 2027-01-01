@@ -341,6 +341,62 @@ static func replay(stage: FightStage2D, ci: CanvasItem, w: float, h: float, inse
 	lower(ci, w, h, k, corner(side), stage.replay_name(side).to_upper(), what, false, stage.theater_foot)
 
 
+# --- Vinheta --------------------------------------------------------------------------------
+
+## A lâmina que cobre um corte: entra pela esquerda, fecha a tela no meio do tempo (é aí que a imagem troca) e sai pela
+## direita. Fundo quase preto, a cor da casa só no fio das bordas e a marca parada no centro. `k` vai de 0 a 1.
+static func wipe(stage: FightStage2D, ci: CanvasItem, w: float, h: float, k: float) -> void:
+	var slant := h * 0.20
+	var far := w + slant * 2.0
+	var lead := lerpf(-slant - w * 0.08, far, smoothstep(0.0, 1.0, clampf(k / 0.47, 0.0, 1.0)))
+	var tail := lerpf(-slant - w * 0.08, far, smoothstep(0.0, 1.0, clampf((k - 0.53) / 0.47, 0.0, 1.0)))
+	if lead <= tail:
+		return
+	var tint: Color = stage._org if stage._ufc() else stage._broadcast.stripe
+	_blade(ci, tail, lead, slant, h, Color(NIGHT, 1.0))
+	# Três chapas mais claras correm por dentro, cada uma no seu passo: dá metal à lâmina sem foto nem brilho.
+	for i in 3:
+		var at := lerpf(tail, lead, fposmod(0.18 + 0.31 * i + k * (0.20 + 0.07 * i), 1.0))
+		_blade(ci, maxf(tail, at), minf(lead, at + w * (0.10 + 0.05 * i)), slant, h, Color(1, 1, 1, 0.030 + 0.012 * i))
+	var thick := maxf(5.0, w * 0.014)
+	for edge: Array in [[lead, -1.0], [tail, 1.0]]:
+		var x: float = edge[0]
+		var inward: float = edge[1]
+		_blade(ci, minf(x, x + inward * thick), maxf(x, x + inward * thick), slant, h, tint)
+		var fine := x + inward * thick * 1.9
+		_blade(ci, minf(fine, fine + inward * thick * 0.28), maxf(fine, fine + inward * thick * 0.28), slant, h, Color(SNOW, 0.85))
+	# A marca só aparece com a chapa inteira atrás dela.
+	var mid := Vector2(w, h) * 0.5
+	var tex := stage._package_logo()
+	var high := minf(h * 0.19, w * 0.26)
+	var wide := high * (OrgMarks.aspect(tex) if tex != null else 3.0)
+	if wide > w * 0.62:
+		high *= w * 0.62 / wide
+		wide = w * 0.62
+	var half := wide * 0.5 + slant * 0.25
+	var show := smoothstep(mid.x + half, mid.x + half + w * 0.16, lead) * (1.0 - smoothstep(mid.x - half - w * 0.16, mid.x - half, tail))
+	if show <= 0.0:
+		return
+	var size := lerpf(1.10, 1.0, smoothstep(0.30, 0.62, k))
+	var box := Rect2(mid - Vector2(wide, high) * 0.5 * size, Vector2(wide, high) * size)
+	var words := stage.wipe_text
+	if tex != null:
+		ci.draw_texture_rect(tex, box, false, Color(1, 1, 1, show))
+	else:
+		var px := UfcTv.fit(UfcTv.heavy(), stage.logo.to_upper(), roundi(high * 0.62), w * 0.62)
+		_mid(ci, UfcTv.heavy(), box, stage.logo.to_upper(), px, Color(SNOW, show))
+	if words != "":
+		var u := unit(w, h)
+		var px := roundi(19.0 * u)
+		_mid(ci, UfcTv.heavy(), Rect2(0, box.end.y + 8.0 * u, w, px * 1.4), I18n.t(words).to_upper(), px, Color(tint.lightened(0.35), show))
+
+
+static func _blade(ci: CanvasItem, from: float, to: float, slant: float, h: float, ink: Color) -> void:
+	if to - from < 0.5:
+		return
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(from + slant * 0.5, 0), Vector2(to + slant * 0.5, 0), Vector2(to - slant * 0.5, h), Vector2(from - slant * 0.5, h)]), ink)
+
+
 # --- Quem está no ar ------------------------------------------------------------------------
 
 static func _window(t: float, from: float, to: float, ease_s: float = 0.32) -> float:
@@ -508,9 +564,9 @@ static func _over(stage: FightStage2D, ci: CanvasItem, w: float, h: float, lift:
 		String(info.get("name", "")).to_upper(), line, side == 1, lift, title)
 
 
-## Locutor sem gravação, técnico no córner e entrevista. Avisos de lance ficam com a narração.
+## Locutor sem gravação, técnico no córner e entrevista. Avisos de lance e a caminhada ficam com a narração.
 static func _speech(stage: FightStage2D, ci: CanvasItem, w: float, h: float, lift: float) -> void:
-	if stage._caption_t <= 0.0:
+	if stage._caption_t <= 0.0 or stage._walk_on():
 		return
 	var said := speech(stage._caption)
 	var k := clampf(stage._caption_t * 3.0, 0.0, 1.0) * (1.0 if AppSettings.reduce_motion else smoothstep(0.0, 0.14, stage._cap_age))

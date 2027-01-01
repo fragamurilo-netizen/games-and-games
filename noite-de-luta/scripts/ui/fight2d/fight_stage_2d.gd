@@ -15006,6 +15006,9 @@ func _draw_boxing_count(w: float) -> void:
 ## vivo), como a vinheta de replay da TV.
 func _draw_wipe(w: float, h: float) -> void:
 	var k := 1.0 - _wipe / WIPE_S
+	if not AppSettings.tv_full:
+		EssentialTV.wipe(self, _ci, w, h, k)
+		return
 	var e := lerpf(k, k * k * (3.0 - 2.0 * k), 0.5)
 	var slant := h * (0.22 if _ufc() else float({"reta": 0.0, "inclinada": 0.31, "ponta": -0.18, "chanfro": 0.12}.get(_broadcast.cut, 0.18)))
 	# Larga o bastante para cobrir a tela inteira no meio da passagem (é ali que o corte acontece).

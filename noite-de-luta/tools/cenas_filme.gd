@@ -5,8 +5,8 @@ extends SceneTree
 ##   [--de=0 --ate=12 --cada=0.25] [--parte=0/3] [--w=640 --h=360] [--q=2] [--semente=5] [--fem] [--jeito=show] [--vitoria=8]
 ##   [--cinturao] [--tv] [--div=M77] [--forward: abra com --rendering-method forward_plus]
 ## Casos: ko_costas ko_cara ko_desaba ko_apaga ko_corpo ko_perna ko_em_pe ko_segue ko_saida fin decisao empate intervalo canto
-## medica entrada. Na `entrada` o tempo é o da caminhada inteira (o azul primeiro) e `--ent=festa,capuz` diz como entram o
-## vermelho e o azul.
+## medica entrada cerimonia. Na `entrada` o tempo é o da caminhada inteira (o azul primeiro) e `--ent=festa,capuz` diz como
+## entram o vermelho e o azul. Na `cerimonia` ele começa no locutor e vai até depois do gongo; `--rito=grito,ajoelha`.
 ## `--parte=i/n` divide os quadros entre n processos: rode todos ao mesmo tempo na mesma pasta.
 
 var _next := 0
@@ -81,6 +81,35 @@ func _walk(dir: String, st: FightStage2D, view: FightView3D, from: float, to: fl
 			n += 1
 	print("quadros ", n - a)
 	quit()
+
+
+## O locutor, a apresentação de cada um, a encarada e o gongo, sem a caminhada antes.
+func _ceremony(dir: String, st: FightStage2D, view: FightView3D, from: float, to: float, every: float, part: PackedStringArray) -> void:
+	st.add_beat(_b("round", -1, "solto", {"n": 1}))
+	var all := int((to - from) / every) + 1
+	var a := all * int(part[0]) / int(part[1])
+	var b := all * (int(part[0]) + 1) / int(part[1])
+	var dt := 1.0 / 60.0
+	while st._act.is_empty():
+		st._process(dt)
+	var clock := 0.0
+	var n := a
+	while n < b:
+		st._process(dt)
+		view._process(dt)
+		if _has("diario") and roundi(clock * 60.0) % 15 == 0:
+			print("%5.2f loc=%.2f p=%.3f cena=%s on=%s %s" % [clock, st._loc_t, st._intro_p(), view._scene, view._tv.on, _caption(st)])
+		if clock >= from + n * every - 0.0001:
+			if not _has("diario"):
+				await _keep(dir, view, n, clock, "%s_p%.2f" % [view._scene, st._intro_p()])
+			n += 1
+		clock += dt
+	print("quadros ", n - a)
+	quit()
+
+
+static func _caption(st: FightStage2D) -> String:
+	return st._caption if st._caption_t > 0.0 else ""
 
 
 func _keep(dir: String, view: FightView3D, n: int, t: float, word: String) -> void:
@@ -172,8 +201,8 @@ func _initialize() -> void:
 		for r: Rig2D in st.rigs:
 			r.manner["cele"] = _arg("jeito", "")
 	# Direto para a luta: a apresentação tem o seu próprio filme (`noite_filme.gd`).
-	st.intro = caso == "entrada"
-	st.walkout = st.intro
+	st.intro = caso in ["entrada", "cerimonia"]
+	st.walkout = caso == "entrada"
 	var host := Control.new()
 	root.add_child(host)
 	var view := FightView3D.new()
@@ -187,6 +216,9 @@ func _initialize() -> void:
 	RenderingServer.render_loop_enabled = false
 	if caso == "entrada":
 		await _walk(dir, st, view, from, to, every, part)
+		return
+	if caso == "cerimonia":
+		await _ceremony(dir, st, view, from, to, every, part)
 		return
 	var list := beats(caso)
 	st.add_beat(_b("round", -1, "solto"))
