@@ -255,10 +255,11 @@ func _build_people() -> void:
 	# rebatida pelo corredor e pela jaula, com o rosto mais escuro.
 	_fans.set_shader_parameter("house", .55)
 	_fans.set_shader_parameter("spill", .43)
-	_fans.set_shader_parameter("fine", float(level >= FightQuality.HIGH))
+	var crowd: int = view._quality.pick("torcida")
+	_fans.set_shader_parameter("fine", float(crowd >= FightQuality.HIGH))
 	var r := RandomNumberGenerator.new()
 	r.seed = 902
-	var rows := [2, 3, 4, 5][clampi(level, 0, 3)] as int
+	var rows := [2, 3, 4, 5][crowd] as int
 	var spots := []
 	var phones := []
 	for sd: float in [-1.0, 1.0]:
@@ -379,7 +380,7 @@ func _build_lights() -> void:
 	var lamp := QuadMesh.new()
 	lamp.size = Vector2(0.24,0.24)
 	view._cluster(self,lamp,bright,cores)
-	_volume = level >= FightQuality.HIGH and AppSettings.cinema
+	_volume = view._quality.pick("luzes") >= FightQuality.HIGH and AppSettings.cinema
 	var spread := Vector2(.28, 3.65)
 	_beam_mat = ArenaSet.beam_material(Color.WHITE, spread, _volume)
 	var cone := ArenaSet.beam_mesh(spread, _volume)

@@ -157,7 +157,7 @@ static func fiber_unlit(c: Color) -> Color:
 
 ## Mapa em memória, pela metade da medida nos perfis Desempenho e Equilibrado.
 static func _map(name: String) -> Texture2D:
-	var small := Quality.current() < Quality.HIGH
+	var small := Quality.of("corpo") < Quality.HIGH
 	var key := name + ("-m" if small else "")
 	if not _maps.has(key):
 		var tex: Texture2D = load("res://assets/corpo3d/%s.png" % name)
@@ -211,13 +211,13 @@ func skin() -> ShaderMaterial:
 	m.set_shader_parameter("body_look", Vector4(cut, veins, clampf(r.body_hair, 0., 1.), float(f.get("age", 28))))
 	m.set_shader_parameter("skin_phase", float(int(f.get("texture_seed", 0)) % 89) / 89.0)
 	m.set_shader_parameter("flesh", _flesh(hair_tone(r.hair)))
-	var fine := Quality.current() >= Quality.BALANCED
+	var fine := Quality.of("corpo") >= Quality.BALANCED
 	m.set_shader_parameter("fine_skin", fine)
 	if fine:
 		# Gotas e caminhos do suor. A folha do computador tem o dobro da medida.
 		m.set_shader_parameter("water_map", PcAssets.take("imagem/suor.webp", "res://assets/corpo3d/suor.webp"))
 	if not staff and r.outfit in ["", "walk"]:
-		var maps := BloodMaps.get_all(int(Quality.current() < Quality.BALANCED))
+		var maps := BloodMaps.get_all(int(Quality.of("corpo") < Quality.BALANCED))
 		for key: String in maps:
 			m.set_shader_parameter(key, maps[key])
 	m.set_shader_parameter("shoes", staff)
@@ -314,7 +314,7 @@ static func lit_down(c: Color) -> Color:
 
 func head_fields(m: ShaderMaterial) -> void:
 	var hs := HumanLocks.shape(r)
-	m.set_shader_parameter("ultra_groom", not staff and Quality.current() == Quality.ULTRA)
+	m.set_shader_parameter("ultra_groom", not staff and Quality.of("corpo") == Quality.ULTRA)
 	var f := r.face
 	var g := HairShape.growth(int(f.get("hair_seed", 0)))
 	var gray := float(f.get("gray", 0.0))
@@ -442,7 +442,7 @@ func _strands(m: ShaderMaterial, hs: Dictionary, g: Vector4) -> void:
 	# O fio do mapa tem perto de 4 cm. Cabelo curto repete mais vezes, e o fio aparece no tamanho dele.
 	var run := func(length: float) -> float: return clampf(0.20 / maxf(0.04, length * 1.15), 1.0, 2.6)
 	m.set_shader_parameter("strand_map", STRANDS)
-	m.set_shader_parameter("strand_run", Vector3(run.call(float(hs.get("top", 0.1))), run.call(float(hs.get("side", 0.06))), 9.0 if Quality.current() >= Quality.HIGH else 6.0))
+	m.set_shader_parameter("strand_run", Vector3(run.call(float(hs.get("top", 0.1))), run.call(float(hs.get("side", 0.06))), 9.0 if Quality.of("corpo") >= Quality.HIGH else 6.0))
 
 
 static func hair_tone(c: Color) -> Color:
@@ -513,7 +513,7 @@ func hair(beard: bool) -> ShaderMaterial:
 	m.shader = HAIR
 	head_fields(m)
 	m.set_shader_parameter("beard", beard)
-	m.set_shader_parameter("detail_fibers", Quality.current() >= Quality.HIGH)
+	m.set_shader_parameter("detail_fibers", Quality.of("corpo") >= Quality.HIGH)
 	m.set_shader_parameter("root_tone", Color((scan.get("tom", tone(r.skin)) as Color) * FIBER_SHELL, 1.0))
 	_pigments(m, beard)
 	return m
@@ -617,7 +617,7 @@ func fibers(head: Array, beard: bool) -> Array:
 				tri.append(map[q])
 	if tri.is_empty():
 		return []
-	var layers: int = LAYERS[Quality.current()]
+	var layers: int = LAYERS[Quality.of("corpo")]
 	# O árbitro divide o quadro com os lutadores a luta inteira: cabelo e barba dele não são de figurante.
 	var extra := staff and not r.duty in ["arbitro", "medico"]
 	if staff:
@@ -699,13 +699,13 @@ func fibers(head: Array, beard: bool) -> Array:
 	# Fios soltos com dois segmentos, na mesma superfície das camadas.
 	# Herdam o peso ósseo da raiz. A ponta curva e a espessura são
 	# resolvidas pelo material já na pose atual. Sem sorteio na carreira.
-	var loose := not extra and Quality.current() >= Quality.HIGH
+	var loose := not extra and Quality.of("corpo") >= Quality.HIGH
 	if beard:
 		loose = loose and r.beard_length > 0.066
 	else:
 		loose = loose and not bool(r.hair_shape.get("buzz", false)) and int(r.hair_shape.get("rows", 0)) == 0 and r.tie == 0
 	if loose:
-		var ultra := Quality.current() == Quality.ULTRA
+		var ultra := Quality.of("corpo") == Quality.ULTRA
 		var budget := 1040 if ultra else 640
 		var seed_value := int(r.face.get("beard_seed" if beard else "hair_seed", 0))
 		var roots := PackedInt32Array()
@@ -999,7 +999,7 @@ func cloth() -> ShaderMaterial:
 	m.set_shader_parameter("cut", cut)
 	m.set_shader_parameter("upper", upper)
 	if r.outfit == "" and upper.x > 0.5:
-		m.set_shader_parameter("body_blood", BloodMaps.get_all(int(Quality.current() < Quality.BALANCED)).get("body_blood"))
+		m.set_shader_parameter("body_blood", BloodMaps.get_all(int(Quality.of("corpo") < Quality.BALANCED)).get("body_blood"))
 	m.set_shader_parameter("shoes", staff or (r.outfit == "walk" and not r.boxing))
 	m.set_shader_parameter("main_c", main)
 	m.set_shader_parameter("trim_c", trim if not staff or r.outfit == "ring" or r.duty in ["arbitro", "medico"] else main.lightened(0.06))
@@ -1200,10 +1200,10 @@ static func ink_layer(rig: Rig2D) -> Texture2D:
 	var pieces := RigInk.for_face(rig.face)
 	if pieces.is_empty():
 		return null
-	var key := hash([pieces, rig.fem, int(rig.face.get("skin_i", 3)), Quality.current() >= Quality.HIGH])
+	var key := hash([pieces, rig.fem, int(rig.face.get("skin_i", 3)), Quality.of("corpo") >= Quality.HIGH])
 	if _ink_cache.has(key):
 		return _ink_cache[key]
-	var fine := Quality.current() >= Quality.HIGH
+	var fine := Quality.of("corpo") >= Quality.HIGH
 	var image := Image.create(1024 if fine else 512, 2048 if fine else 1024, false, Image.FORMAT_RGBA8)
 	image.fill(Color.WHITE)
 	if not Body3D.paint_ink(image, rig, pieces):

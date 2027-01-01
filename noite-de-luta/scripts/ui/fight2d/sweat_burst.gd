@@ -47,19 +47,25 @@ static func _mesh(n: Vector3i) -> ArrayMesh:
 
 
 func setup(parent: Node, level: int) -> void:
-	_count = (DESK if PcAssets.on() else PHONE)[clampi(level, 0, 3)]
 	for i in SLOTS:
 		var m := ShaderMaterial.new()
 		m.shader = CODE
-		m.set_shader_parameter(&"burst_drops", float(_count.x))
-		m.set_shader_parameter(&"burst_threads", float(_count.y))
 		var inst := MeshInstance3D.new()
-		inst.mesh = _mesh(_count)
 		inst.material_override = m
 		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		inst.visible = false
 		parent.add_child(inst)
 		_slots.append(inst)
+	resize(level)
+
+
+func resize(level: int) -> void:
+	_count = (DESK if PcAssets.on() else PHONE)[clampi(level, 0, 3)]
+	for inst in _slots:
+		inst.mesh = _mesh(_count)
+		var m := inst.material_override as ShaderMaterial
+		m.set_shader_parameter(&"burst_drops", float(_count.x))
+		m.set_shader_parameter(&"burst_threads", float(_count.y))
 
 
 ## `dt` é o tempo de luta deste quadro: na reprise lenta a exposição encolhe junto e a gota aparece redonda, parada no ar.

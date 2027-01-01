@@ -116,6 +116,17 @@ var _show_lights := preload("res://scripts/ui/fight2d/show_lights.gd").new()
 ## Projetores da arena e as deixas de luz de quem dirige cenas próprias (`cue_lights.gd`).
 var cues := CueLights.new(self)
 var _snap := true
+## Os ajustes de imagem desta luta, item por item (`view_tuning.gd`).
+var tune := ViewTuning.new(self)
+var _surface: TextureRect
+var _lens_pane: MeshInstance3D
+
+
+## Relê os ajustes de imagem com a luta aberta, inclusive parada na pausa. Devolve verdadeiro quando algum deles
+## só vale com a cena remontada (corpo, cabelo, torcida e refletores).
+func retune() -> bool:
+	tune.apply()
+	return tune.stale()
 
 
 func _ready() -> void:
@@ -165,7 +176,6 @@ func setup(brain_: FightStage2D, org_color: Color = Color("#C8102E"), logo: Stri
 	# Uma textura independente permite usar os pixels físicos da tela
 	# sem redimensionar o placar, as legendas e a área de toque.
 	_vp = SubViewport.new()
-	_vp.msaa_3d = FightQuality.MSAA[_quality.level]
 	_vp.mesh_lod_threshold = FightQuality.MESH_ERROR[_quality.level]
 	ArenaRender.viewport(_vp, _quality.level)
 	if _adv and _quality.level < FightQuality.HIGH:
@@ -177,6 +187,7 @@ func setup(brain_: FightStage2D, org_color: Color = Color("#C8102E"), logo: Stri
 	_vp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	add_child(_vp)
 	var surface := TextureRect.new()
+	_surface = surface
 	surface.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	surface.stretch_mode = TextureRect.STRETCH_SCALE
 	surface.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -196,6 +207,7 @@ func setup(brain_: FightStage2D, org_color: Color = Color("#C8102E"), logo: Stri
 	if brain.ref != null:
 		_ref_fig = _build_fighter(brain.ref)
 	_effects.setup(_vp)
+	tune.apply()
 	_hud = Control.new()
 	_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -441,7 +453,7 @@ func _lit(tint: Color) -> StandardMaterial3D:
 
 func _light_rig(rng: RandomNumberGenerator) -> void:
 	var spots := []
-	for i in roundi(FightQuality.PHONES[_quality.level] * minf(_house.depth, 1.0)):
+	for i in roundi(FightQuality.PHONES[_quality.pick("torcida")] * minf(_house.depth, 1.0)):
 		var a := rng.randf() * TAU
 		var seat := rng.randi_range(0, _bowl.lower - 1)
 		var spot := _bowl.ring_point(a, seat * ArenaBowl.ROW_D + 1.0, _bowl.deck_y(0, seat) + 5.0)
@@ -462,7 +474,7 @@ func _light_rig(rng: RandomNumberGenerator) -> void:
 	var panels := []
 	var bulbs := []
 	var lenses := []
-	var banks: int = FightQuality.BANKS[_quality.level]
+	var banks: int = FightQuality.BANKS[_quality.pick("luzes")]
 	for k in banks:
 		var angle := TAU * (k+0.5) / banks
 		var radial := Vector3(sin(angle),0,cos(angle))
@@ -480,7 +492,7 @@ func _light_rig(rng: RandomNumberGenerator) -> void:
 				var lens := point + tangent*(n-2)*0.62 + Vector3.UP*(row-0.5)*0.58 - radial*0.65
 				bulbs.append([lens,color.lightened(0.36),inward])
 		lenses.append([point-radial*0.8,color,inward])
-	if AppSettings.cinema and _quality.level >= FightQuality.HIGH and not _quality.mobile:
+	if AppSettings.cinema and _quality.pick("luzes") >= FightQuality.HIGH and not _quality.mobile:
 		# Pares de refletores no corredor intermediário. Reutilizam os
 		# três lotes da galeria, sem criar luzes ou mapas de sombra.
 		var rail := _bowl.aisle_rail()
@@ -498,7 +510,7 @@ func _light_rig(rng: RandomNumberGenerator) -> void:
 			lenses.append([position_lamp - axis*.89, lens_color * .36, face])
 	_cluster(_venue,shell,glow,panels)
 	_cluster(_venue,lamp,glow,bulbs)
-	if not AppSettings.cinema or _quality.level < FightQuality.HIGH:
+	if not AppSettings.cinema or _quality.pick("luzes") < FightQuality.HIGH:
 		return
 	var haze := _lit(Color.WHITE)
 	haze.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -562,7 +574,7 @@ func _dim_house(on: bool) -> void:
 	if _dimmed == int(on):
 		return
 	_dimmed = int(on)
-	_sun.light_energy = ((0.16 if _quality.level > FightQuality.PERFORMANCE else 0.6) if on else KEY) * _g_key
+	_sun.light_energy = ((0.16 if not _adv or _quality.level > FightQuality.PERFORMANCE else 0.6) if on else KEY) * _g_key
 	_rim.light_energy = (0.25 if on else RIM) * _g_rim
 	for fill in _fill:
 		fill.light_energy = (0.10 if on else FILL) * _g_fill
@@ -651,30 +663,10 @@ func _build_world() -> void:
 	sun.light_energy = KEY * _g_key
 	sun.light_color = Color("#FFF7EE")
 	sun.light_angular_distance = 2.6
-	sun.shadow_enabled = _quality.level >= FightQuality.BALANCED
-	# Nos aparelhos mais simples ficam as sombras de contato dos pés,
-	# do corpo e do árbitro. O sol mantém a iluminação sobre a lona.
-	if _quality.level == FightQuality.BALANCED:
-		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	elif _quality.level == FightQuality.HIGH:
-		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	else:
-		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-		sun.directional_shadow_blend_splits = _quality.level == FightQuality.ULTRA
 	sun.directional_shadow_max_distance = 46.0
-	# A mesma sombra modela o corpo: queixo no pescoço, peito na barriga, calção na coxa. As duas
-	# faixas de luz largas do chão entram nas projeções da pose final.
-	sun.shadow_opacity = 0.77 if _quality.level >= FightQuality.HIGH else 0.68
-	sun.shadow_blur = [1.0, 1.0, 1.65, 1.88][_quality.level]
-	# No celular o padrão do Godot é a borda dura. A penumbra acompanha o nível escolhido.
-	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW,
-		RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][_quality.level])
-	# No celular o mapa de sombra tem 16 bits e quatro amostras: com o desvio do PC a cabeça raspada, o
-	# ombro e o antebraço saíam listrados pela própria sombra.
-	sun.shadow_bias = 0.03 if _adv else 0.055
-	sun.shadow_normal_bias = .76 if _adv and _quality.level >= FightQuality.HIGH else (1.9 if not _adv else 1.1)
+	# A mesma sombra modela o corpo: queixo no pescoço, peito na barriga, calção na coxa. Nos aparelhos mais simples ficam
+	# só as sombras de contato dos pés, do corpo e do árbitro. Tamanho, penumbra e força: `ViewTuning`.
 	_sun = sun
-	ArenaRender.sun(sun, _quality.level)
 	_vp.add_child(sun)
 	# A distância até a grade fica constante para todas as geometrias.
 	var ropes := brain.ring
@@ -786,7 +778,7 @@ func _build_world() -> void:
 		_lamps.append(sp)
 		_vp.add_child(sp)
 		sp.look_at_from_position(sp.position, Vector3(-4.2+8.4*k, 0.0, 0.0))
-	ArenaRender.matte.call_deferred(_venue)
+	_flat_ink.call_deferred()
 	if _quality.level >= FightQuality.HIGH:
 		_pc = ArenaRender.new()
 		_pc.build(_vp, _quality.level, _bowl.rig_half * 0.62, _bowl.rig_y - 2.5, _house.light, _sun.basis.z)
@@ -796,22 +788,10 @@ func _build_world() -> void:
 	_cam.far = 640.0
 	_cam.current = true
 	_vp.add_child(_cam)
-	if AppSettings.cinema and _quality.level >= FightQuality.HIGH:
-		# A leitura da profundidade precisa da cópia da imagem de cor
-		# no GL Compatibility. A lente acompanha o nível escolhido no aparelho.
-		_lens = ShaderMaterial.new()
-		_lens.shader = preload("res://scripts/ui/fight2d/arena_lens.gdshader")
-		_lens.render_priority = -127
-		_lens.set_shader_parameter(&"fine_lens", _quality.level == FightQuality.ULTRA)
-		_lens.set_shader_parameter(&"aperture", 1.0 if _quality.level == FightQuality.ULTRA else .82)
-		var pane := MeshInstance3D.new()
-		var screen := QuadMesh.new()
-		screen.size = Vector2(2.,2.)
-		pane.mesh = screen
-		pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		pane.material_override = _lens
-		pane.extra_cull_margin = 200.0
-		_cam.add_child(pane)
+
+## Da própria vista, e não solto: a luta que fecha no mesmo quadro leva o pedido junto.
+func _flat_ink() -> void:
+	ArenaRender.matte(_venue)
 
 
 ## Público em volta do octógono: uma única malha de placas com as pessoas fotografadas do corpo do
@@ -820,11 +800,11 @@ func _crowd(rng: RandomNumberGenerator) -> void:
 	_fans.shader = preload("res://scripts/ui/fight2d/stands_3d.gdshader")
 	_fans.set_shader_parameter("people", preload("res://assets/corpo3d/torcida.png"))
 	_fans.set_shader_parameter("still", float(AppSettings.reduce_motion))
-	_fans.set_shader_parameter("fine", 1.0 if _quality.level >= FightQuality.HIGH else 0.0)
+	_fans.set_shader_parameter("fine", 1.0 if _quality.pick("torcida") >= FightQuality.HIGH else 0.0)
 	var seat_rng := RandomNumberGenerator.new()
 	seat_rng.seed = hash([_house.key, "arquibancada"])
 	var spots: Array = []
-	var rows := mini(FightQuality.CROWD_ROWS[_quality.level] / 2 + 1, 5)
+	var rows := mini(FightQuality.CROWD_ROWS[_quality.pick("torcida")] / 2 + 1, 5)
 	var first := _bowl.apothem + _bowl.walkway + 9.0
 	for row in rows:
 		var r := first + row * 4.3
@@ -4440,6 +4420,7 @@ func _process(delta: float) -> void:
 		return
 	if (_quality.mobile or get_window().has_focus()) and _quality.sample(delta, _target_fps):
 		_resize_surface()
+	tune.follow()
 	_t += delta
 	_dt = delta
 	_film_dt = _film_step()
@@ -4588,7 +4569,7 @@ func _expose(delta: float) -> void:
 		fig.get("shutter_pose",PackedVector3Array()),fig.root.transform,fig.rig.height_k,delta)
 	var moving := _shutter.displacement.length_squared() > .00008
 	if moving or _exposed:
-		_lens.set_shader_parameter(&"exposure",_shutter.displacement if moving else Vector3.ZERO)
+		_lens.set_shader_parameter(&"exposure",_shutter.displacement * tune.trail if moving else Vector3.ZERO)
 	if moving:
 		_lens.set_shader_parameter(&"tip", _shutter.tip)
 		_lens.set_shader_parameter(&"hinge", _shutter.hinge)
@@ -4618,9 +4599,9 @@ func _develop(delta: float) -> void:
 		if _grade != null:
 			_grade.set_shader_parameter(&"air", air)
 		if _lens != null:
-			_lens.set_shader_parameter(&"aperture", (1.0 if _quality.level == FightQuality.ULTRA else 0.82) * lerpf(0.30, 1.0, air))
+			_lens.set_shader_parameter(&"aperture", tune.aperture(air))
 		if _env.glow_enabled:
-			_env.glow_intensity = lerpf(0.22, 0.5, air)
+			_env.glow_intensity = tune.glow(air)
 	var down := clampf((_cam_pos.y - _cam_look.y) / maxf(1.0, _cam_pos.distance_to(_cam_look)), 0.0, 1.0)
 	if _grade != null:
 		_color.step(_grade, _scene, brain.on_tape(), down, cut, delta)
@@ -4676,6 +4657,7 @@ func _aim(delta: float) -> void:
 		var kick := brain._kick
 		shake = Vector3(kick*.43, -.091*brain._punch, .037*absf(kick))
 		shake += Vector3(sin(_t*33.),cos(_t*27.),0.) * brain._shake * .072
+		shake *= tune.shake
 	var sway := _hand_sway()
 	# O operador não gira colado na dupla: o giro aparece primeiro neles, e a câmera vai atrás.
 	var most := 0.0 if AppSettings.reduce_motion or brain.in_replay() or _scene != "luta" or brain._ended else (0.16 if brain.direct_side() >= 0 else 0.30)
