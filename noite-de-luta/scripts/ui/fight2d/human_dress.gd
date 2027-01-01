@@ -211,7 +211,11 @@ func skin() -> ShaderMaterial:
 	m.set_shader_parameter("body_look", Vector4(cut, veins, clampf(r.body_hair, 0., 1.), float(f.get("age", 28))))
 	m.set_shader_parameter("skin_phase", float(int(f.get("texture_seed", 0)) % 89) / 89.0)
 	m.set_shader_parameter("flesh", _flesh(hair_tone(r.hair)))
-	m.set_shader_parameter("fine_skin", Quality.current() >= Quality.BALANCED)
+	var fine := Quality.current() >= Quality.BALANCED
+	m.set_shader_parameter("fine_skin", fine)
+	if fine:
+		# Gotas e caminhos do suor. A folha do computador tem o dobro da medida.
+		m.set_shader_parameter("water_map", PcAssets.take("imagem/suor.webp", "res://assets/corpo3d/suor.webp"))
 	if not staff and r.outfit in ["", "walk"]:
 		var maps := BloodMaps.get_all(int(Quality.current() < Quality.BALANCED))
 		for key: String in maps:
