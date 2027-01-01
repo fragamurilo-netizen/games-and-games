@@ -40,6 +40,7 @@ var _plan := [Vector2.ZERO, Vector2.ZERO]
 var _think := [0.0, 0.0]
 var _side_pick := [1.0, 1.0]
 var _switch_done := false
+var _settle := 0.0
 
 
 ## `edge` junta técnica, posição, fôlego e abalo, de -1 (o defensor manda) a 1.
@@ -71,6 +72,7 @@ static func overlap(a: float, wide_a: float, b: float, wide_b: float) -> float:
 ## `aim` traz os analógicos em direção de tela. Vector2.INF deixa a barra com a máquina.
 func step(dt: float, aim: Array, r: RandomNumberGenerator) -> void:
 	age += dt
+	_settle = maxf(0.0, _settle - dt)
 	switch_left = maxf(0.0, switch_left - dt)
 	# A pegada cansa. No começo quase não se percebe, no fim sobra um pedaço da barra.
 	var tired := smoothstep(1.0, LIMIT, age)
@@ -92,7 +94,7 @@ func step(dt: float, aim: Array, r: RandomNumberGenerator) -> void:
 	meter += dt * (RISE * cover * cover - FALL * (1.0 - cover) * (1.0 + 0.75 * tired))
 	meter = clampf(meter, 0.0, 1.0)
 	best = maxf(best, meter)
-	if may_switch and not _switch_done and age > 1.6 and cover < 0.15 and meter < SWITCH_AT:
+	if may_switch and not _switch_done and _settle <= 0.0 and age > 1.6 and cover < 0.15 and meter < SWITCH_AT:
 		_switch_done = true
 		switch_left = SWITCH_WINDOW
 
@@ -116,12 +118,21 @@ func can_switch() -> bool:
 
 ## Trocar de chave no meio do caminho renova a pegada, menos do que da primeira vez.
 func change_hold() -> void:
+	if not can_switch() or switches >= 2:
+		return
 	switches += 1
 	switch_left = 0.0
+	# Trocar a pegada exige recolher os braços. A defesa continua
+	# andando e o atacante não pode encadear duas chaves no mesmo gesto.
+	_settle = 0.72
+	vel[0] *= 0.45
+	spent[0] = minf(1.0, float(spent[0]) + 0.09)
 	age = minf(age, 6.0)
 	_full *= 0.94
 	meter = maxf(meter, 0.36)
 	at[0] = fposmod(lerpf(0.0, gap(at[0], at[1]), 0.55) + float(at[0]), 1.0)
+	span[0] = _full * lerpf(1.0, 0.40, smoothstep(1.0, LIMIT, age))
+	cover = overlap(at[0], span[0], at[1], span[1])
 	_switch_done = switches >= 2
 
 

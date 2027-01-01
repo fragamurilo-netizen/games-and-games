@@ -84,3 +84,32 @@ func setup_attack(e: FightEngine, i: int, roll: float) -> String:
 	if not just_feinted and e._late_risk[i] < 0.5 and roll < bait:
 		return "finta"
 	return ""
+
+
+## Ler apenas os passos visíveis ao rever a distância. Quem pressiona
+## não persegue a cabeça, desloca o pé para o corredor já ocupado.
+func cut_lane(e: FightEngine, i: int, drift: float) -> float:
+	if absf(drift) < 0.16 or float(e.s[i].st) < 0.26 or e._edge(i, e.space) < -0.30:
+		return 0.0
+	var pressure := maxf(e._tr(i, "cage"), e._tr(i, "chain"))
+	if e.plans[i].jogo == 2:
+		pressure = maxf(pressure, 0.80)
+	if pressure < 0.20 and e._edge(i, e.space) < 0.55:
+		return 0.0
+	return clampf(drift, -0.95, 0.95) * (0.44 + 0.44 * pressure) * e._savvy(i)
+
+
+func punish(e: FightEngine, i: int, roll: float, drift: float) -> String:
+	if float(e.s[i].st) < 0.28 or float(e.s[i].rock) > 0.18:
+		return ""
+	var drive := e._savvy(i) * e._support(i)
+	if e.dist > 0 and e.plans[i].jogo == 2 and float(e._unstable[1 - i]) > 0.19:
+		if roll < 0.54 * drive:
+			return "queda"
+	if e.dist > 0 and absf(drift) > 0.28 and roll < drive * 0.40:
+		if e.dist == 2 and e._tr(i, "plum") > 0.45:
+			return "clinch"
+		return "gancho" if (drift > 0.0) == ((e._stance(i) == 1) == (i == 1)) else "gancho_tras"
+	if e.dist == 0 and e.f[i].base == "boxe" and roll < 0.34 * drive:
+		return "jab_passo" if e.direct_range < 0.25 else "jab"
+	return ""

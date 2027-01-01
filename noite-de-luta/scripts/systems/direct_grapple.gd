@@ -36,22 +36,88 @@ func opening(e: FightEngine, i: int, action: String) -> float:
 		return 0.0
 	var own := i == owner
 	var allowed := false
-	if e.pos == "clinch" and setup == "esgrima":
-		allowed = (action in TRIPS or action in ["dominar", "soltar"]) if own else action == "esgrima"
+	if e.pos == "clinch" and setup in ["esgrima", "testa"]:
+		allowed = (action in TRIPS or action == "soltar" or action == "dominar" and setup == "esgrima") if own else action == "esgrima"
 	elif e.pos == "chao":
 		match setup:
 			"postura": allowed = action in STRIKES if own else action in EXITS or action in ["ponte", "prender"]
 			"prender": allowed = (action in EXITS or action == "finalizar") if own else action in ["dominar", "passar"]
 			"ponte": allowed = own and action in EXITS
-			"pressao": allowed = own and action in ["passar", "pegar_costas", "finalizar"]
+			"grade": allowed = action in ["levantar", "repor"] if own else action in ["dominar", "passar"]
+			"pressao": allowed = own and action in ["passar", "pegar_costas", "finalizar", "postura"]
 	return clampf((until - e.t) / 1.1, 0.0, 1.0) if allowed else 0.0
 
 
 ## Perder a base ou insistir na mesma entrada reduz a vantagem disponível.
 func bonus(e: FightEngine, i: int, action: String) -> float:
+	# Colar o peito deixa o cotovelo curto. Uma alavanca conquistada
+	# com as costas na tela deixa de servir se o rival tira a base dali.
+	if e.control_side >= 0 and e.pos == "chao":
+		if ready(e, i, "pressao") and action == "bater":
+			return -0.52
+		if ready(e, 1 - i, "pressao") and action in EXITS:
+			return -0.52 * e._support(1 - i)
+		if ready(e, i, "grade") and action == "levantar":
+			return 1.45 * leg_drive(e, i) if wall(e) else 0.0
 	if opening(e, i, action) <= 0.0:
 		return 0.0
+	if e.pos == "clinch" and setup == "testa" and owner == i:
+		return 0.78 * leg_drive(e, i)
 	return e._support(i) * (1.0 - 0.56 * habit(e, i))
+
+
+## Desgaste do round, pernas atingidas e base atual. O mesmo impulso
+## serve para andar na grade e para inverter a posição do clinch.
+func leg_drive(e: FightEngine, i: int) -> float:
+	return e._support(i) * lerpf(0.48, 1.0, float(e.s[i].st)) * (1.0 - 0.45 * minf(1.0, float(e.s[i].legs)))
+
+
+func wall(e: FightEngine) -> bool:
+	return e.pos == "chao" and not e.ring and e.cage and e._edge(e.top, e.space) > 0.83
+
+
+## A ponte abre o quadril. Perto da grade o atleta pode sentar e
+## firmar as costas. Precisa de outra ação para levantar ou repor.
+func bridge(e: FightEngine, i: int) -> void:
+	var drive := leg_drive(e, i)
+	var reach := e._edge(e.top, e.space)
+	_load(e, i, "ponte")
+	if e.gpos in ["guarda", "meia"] and not e.ring and reach > 0.50:
+		var push := drive * (0.26 + 0.18 * e._hip_space) * (1.0 - 0.55 * maxf(0.0, e.pin_edge))
+		e.space = e._edge(e.top, minf(1.0, reach + push))
+		e.cage = absf(e.space) > 0.83
+		if wall(e):
+			# Uma mão posta na lona e a outra em apoio deixam o pescoço livre.
+			e._hip_space = minf(1.0, e._hip_space + 0.46 * drive)
+			e.pin_edge = maxf(-1.0, e.pin_edge - 0.13 * drive)
+			e._beat("disputa", i, {"attempt":"sobe", "partial":true, "hips":e._hip_space, "wall":true})
+			give(e, i, "grade")
+			return
+	give(e, i, "ponte")
+	e._contest_ground(i, "ponte", true)
+
+
+## O botão livre e o golpe escolhido pela máquina obedecem à mesma
+## base. A mão que vem de longe não alcança com o peito colado.
+func strikes(e: FightEngine, i: int) -> Array[String]:
+	var list: Array[String] = ["soco"]
+	var held := FightEngine.Holds.current(e)
+	if not ready(e, i, "pressao") and held != "norte_sul":
+		list.append("martelo")
+	if held != "em_pe" and bool(e.rules.get("elbows", true)):
+		list.append("cotovelada")
+	if (e.gpos in ["lateral", "meia"] and held != "joelho") or held == "tartaruga":
+		list.append("joelhada")
+	return list
+
+
+## Abrir para bater libera o quadril por um instante, mesmo quando a
+## guarda segura o golpe. A defesa pode aproveitar isso antes do próximo.
+func follow_strike(e: FightEngine, i: int, opened: bool) -> void:
+	reset()
+	if not opened or e.finished or e.pos != "chao" or i != e.top:
+		return
+	e._hip_space = minf(1.0, e._hip_space + 0.15 * e._support(1 - i))
 
 
 func habit(e: FightEngine, i: int) -> float:
@@ -75,6 +141,10 @@ func pummel(e: FightEngine, i: int) -> bool:
 	var edge := (e._skill(i, "grade") - e._skill(o, "grade")) / 160.0
 	edge += 0.10 * (e.tie_edge if e.tie_owner == i else -e.tie_edge)
 	var chance := 0.82 + edge - 0.24 * habit(e, i) - 0.14 * float(e._grip_load[i])
+	if e.control_side >= 0:
+		chance += 0.16 * (leg_drive(e, i) - leg_drive(e, o))
+		if ready(e, o, "testa"):
+			chance -= 0.20 * leg_drive(e, o)
 	if ready(e, o, "esgrima"):
 		chance -= 0.18
 	var won := e.rng.randf() < clampf(chance, 0.15, 0.94)
@@ -122,20 +192,24 @@ func choice(e: FightEngine, i: int, roll: float, grip: float) -> String:
 	var fresh := float(e.s[i].st) > 0.22 and float(e.s[i].rock) < 0.42
 	var read := e._savvy(i) * (1.0 + 0.32 * habit(e, o))
 	if e.pos == "clinch":
+		if ready(e, i, "testa") and fresh:
+			return "joelhada_puxada" if e._tr(i, "plum") > 0.55 else "corpo"
 		if ready(e, i, "esgrima"):
 			if i != e.tie_owner:
 				return "soltar" if p.jogo == 0 else "dominar"
 			if p.jogo > 0 and fresh:
 				return "trip" if e._tr(i, "throws") >= 0.5 else "corpo"
 			return "soltar" if p.distancia < 2 else "joelhada_puxada"
-		if ready(e, o, "esgrima") and roll < read * 0.70:
+		if (ready(e, o, "esgrima") or ready(e, o, "testa")) and roll < read * 0.70:
 			return "esgrima"
 		var need := 0.26 if i != e.tie_owner else 0.17 * maxf(e._tr(i, "chain"), e._tr(i, "throws"))
 		if fresh and room > 2.2 and roll < need and habit(e, i) < 0.50:
 			return "esgrima"
 	elif i == e.top:
+		if ready(e, o, "grade") and roll < read:
+			return "dominar" if roll < read * 0.6 else "passar"
 		if ready(e, i, "postura"):
-			return "martelo" if e._tr(i, "gnp") > 0.40 else "bater"
+			return "martelo" if e._tr(i, "gnp") > 0.40 and "martelo" in strikes(e, i) else "bater"
 		if ready(e, i, "pressao"):
 			if grip >= 1.0 and e._can_sub_from_top() and (p.por_cima == 1 or e.gpos == "costas"):
 				return "finalizar"
@@ -148,6 +222,12 @@ func choice(e: FightEngine, i: int, roll: float, grip: float) -> String:
 			if roll > 0.84 - 0.22 * e._tr(i, "gnp"):
 				return "postura"
 	else:
+		if ready(e, i, "grade"):
+			return "levantar"
+		if FightEngine.Holds.current(e) == "em_pe":
+			return "raspar" if fresh and roll < 0.56 else "levantar"
+		if fresh and e.gpos in ["guarda", "meia"] and not e.ring and e._edge(e.top, e.space) > 0.58 and e._hip_space < 0.35 and roll < 0.22 and habit(e, i) < 0.50:
+			return "ponte"
 		if ready(e, i, "prender") and grip >= 1.0 and p.por_baixo == 2 and room > 1.55:
 			return "finalizar"
 		if ready(e, o, "postura") and e.gpos in ["guarda", "meia"] and roll < 0.52 * read:

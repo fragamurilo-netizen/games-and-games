@@ -8395,6 +8395,19 @@ func _advance_circle(dt: float, standing: bool) -> void:
 	if not spatial_view or ring or boxing or _ended or _between or dt <= 0.0 or not _live_cam():
 		_circle_v = Vector2.ZERO
 		return
+	# No controle o motor já conhece o plano da luta. A câmera acompanha
+	# o eixo entre atletas sem acrescentar uma segunda órbita aleatória.
+	if direct_side() >= 0 and _direct.has("floor_turn"):
+		if not standing or mat_busy or _direct.pos != "solto" or AppSettings.reduce_motion:
+			return
+		var plane: Vector2 = _direct.floor_turn
+		var previous := mat_turn
+		var swing_step := clampf(angle_difference(previous.x, -plane.x), -1.65 * dt, 1.65 * dt)
+		var sidestep := clampf(plane.y * ARENA / 3.55, -CIRCLE_SIDE, CIRCLE_SIDE)
+		mat_turn = Vector2(wrapf(previous.x + swing_step, -PI, PI), move_toward(previous.y, sidestep, 4.2 * dt))
+		if mat_turn != previous:
+			_stains_follow(previous, mat_turn)
+		return
 	var open := standing and not mat_busy and not AppSettings.reduce_motion and String(_act.get("type", "")) in ["", "move", "estudo", "pausa", "golpe", "finta"]
 	var free := (1.0 - smoothstep(0.05, 0.75, _eng)) * (1.0 - smoothstep(0.15, 0.5, maxf(float(rock[0]), float(rock[1]))))
 	var wall := 1.0 if bool(st.cage) else smoothstep(0.50, 0.80, absf(float(st.get("space", 0.0))))

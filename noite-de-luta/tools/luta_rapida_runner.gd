@@ -39,6 +39,16 @@ func _run() -> void:
 	_check(s._pick[0] != null and s._pick[1] != null and s._pick[0] != s._pick[1], "Dois atletas diferentes")
 	_check(s._pick[0].division == "M70" and s._org == ["ufc", "ufc"], "Abre no Leve com a maior liga")
 	_fits(s)
+	s._boxing_wrestling()
+	await _frames(3)
+	var duel := s._match()
+	var test_bout: Bout = duel.bouts.values()[0]
+	var red := duel.fighter(test_bout.a)
+	var blue := duel.fighter(test_bout.b)
+	_check(red.division == "M77" and blue.division == "M77" and red.base == "boxe" and blue.base == "wrestling", "Boxe e wrestling entram na exibição")
+	_check(red.height_cm == 187 and red.reach_cm == 195 and blue.height_cm == 174 and blue.reach_cm == 178, "A exibição preservou os dois biotipos")
+	s._change_weight("M70")
+	await _frames(3)
 	# Lutador: um passo do direcional troca só o lado em foco.
 	s._wheels[0].grab_focus()
 	await _pad(JOY_BUTTON_DPAD_DOWN)

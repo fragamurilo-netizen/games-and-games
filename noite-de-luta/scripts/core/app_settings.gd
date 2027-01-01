@@ -37,6 +37,8 @@ const FIGHT_CONTROLS := ["jogo", "painel"]
 static var pad_level: String = "amador"
 const PAD_LEVELS := ["amador", "pro"]
 static var pad_hints: bool = true
+static var pad_size := 1
+static var pad_position := 1
 ## Só apresentação: médico, estatísticas e resultado não dependem desta preferência.
 static var injuries: int = 0 # normal, reduzido, desligado
 
@@ -149,6 +151,8 @@ static func _read(path: String = PATH) -> void:
 	if pad_level not in PAD_LEVELS:
 		pad_level = "amador"
 	pad_hints = bool(cfg.get_value("jogo", "controles_dicas", pad_hints))
+	pad_size = clampi(int(cfg.get_value("jogo", "toque_tamanho", 1)), 0, 2)
+	pad_position = clampi(int(cfg.get_value("jogo", "toque_posicao", 1)), 0, 2)
 	fight_view = String(cfg.get_value("jogo", "fight_view", fight_view))
 	if fight_view not in FIGHT_VIEWS:
 		fight_view = "2d"
@@ -212,6 +216,8 @@ static func save_settings(path: String = PATH) -> void:
 	cfg.set_value("jogo", "controles_luta", fight_controls)
 	cfg.set_value("jogo", "controles_nivel", pad_level)
 	cfg.set_value("jogo", "controles_dicas", pad_hints)
+	cfg.set_value("jogo", "toque_tamanho", pad_size)
+	cfg.set_value("jogo", "toque_posicao", pad_position)
 	cfg.set_value("jogo", "fight_view", fight_view)
 	cfg.set_value("jogo", "lang", lang)
 	cfg.set_value("jogo", "mundo_real", world_real)

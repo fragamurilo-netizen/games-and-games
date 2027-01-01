@@ -492,6 +492,35 @@ func _use_model(i: int, p: Dictionary) -> bool:
 	return true
 
 
+## Atalho da exibição. Um mundo privado mantém a dupla reproduzível e
+## deixa intactos o elenco, a carreira e o sorteio do próximo confronto.
+func _boxing_wrestling() -> void:
+	if not _loaded or not _is_quick() or _solo:
+		return
+	var seed_world := GameWorld.new()
+	seed_world.rng.seed = 18
+	var pair := [
+		FighterGenerator.make(seed_world, "M77", 74.0, 25, false, "BRA", "boxe"),
+		FighterGenerator.make(seed_world, "M77", 74.0, 25, false, "USA", "wrestling")
+	]
+	_change_weight("M77")
+	for i in 2:
+		var f: Fighter = pair[i]
+		Edit._apply_athlete(seed_world, f, {"height_cm": 187 if i == 0 else 174, "reach_cm": 195 if i == 0 else 178})
+		f.look.body_h = f.height_cm
+		_seat(i, f)
+		_ready_side[i] = false
+		_fill(i)
+		_wheels[i].go(0)
+		_take(i, 0)
+	if _control not in ["0", "1"]:
+		_control = "0"
+	if not AppSettings.no_rigs:
+		_view = "octagon3d"
+	_wheels[0].grab_focus.call_deferred()
+	refresh()
+
+
 func _open_more() -> void:
 	if not _loaded:
 		return
@@ -510,6 +539,9 @@ func _open_more() -> void:
 		act.call("Canto vermelho", "user", _sheet.bind(0))
 		act.call("Canto azul", "user", _sheet.bind(1))
 	if _is_quick():
+		if not _solo:
+			var match_name := "%s × %s · 77 kg" % [I18n.t("Boxe"), I18n.t("Wrestling")]
+			act.call(match_name, "glove", _boxing_wrestling)
 		var profile: Dictionary = Promotions.ELBOW_PROFILES.get(_elbows, {})
 		v.add_child(UIKit.setting(I18n.t("Cotoveladas"), PickSheet.button(String(profile.get("name", "Regra da competição")), _open_elbows, _elbows != "", "Cotoveladas")))
 		act.call("Duelo de estilos", "glove", UIManager.push.bind("free_fight"))

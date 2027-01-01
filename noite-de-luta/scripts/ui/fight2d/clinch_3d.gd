@@ -215,6 +215,8 @@ func _hold_on(brain: FightStage2D, owner: int, grip: String, wall: bool, type: S
 	_shot = ""
 	var rig: Rig2D = brain.rigs[owner]
 	var list: Array = Sheets.options(grip, wall, rig.family(), (brain.rigs[1 - owner] as Rig2D).family())
+	if type == "clinch" and bool((brain._act.get("b", {}) as Dictionary).get("head_inside", false)):
+		list = ["grade_cabeca" if wall else "cintura"]
 	if pin != "":
 		list = [pin]
 	if _name == "":
@@ -312,6 +314,21 @@ func _work(brain: FightStage2D, t: float, dt: float) -> Array:
 		var head := Vector3(_wave(t * 1.1, s + 1.0) * 0.09, 0.0, _wave(t * 1.2, s + 4.0) * 0.07 + 0.78 * (heave.y - heave.x))
 		# A mão solta e pega de novo de vez em quando, nunca as duas juntas.
 		var regrip := Vector2(_shove(t, 3.1, s), _shove(t, 4.3, s + 0.41)) * fresh * (0.55 if above else 0.85)
+		# O rival começa pelo apoio e pela testa. A mão vem por dentro
+		# antes de saber se o jogador vai defender ou se a queda entra.
+		if brain.direct_side() == 1 - i and brain._direct.get("pos") == "clinch" and brain._act.is_empty() and brain._queue.is_empty() and not brain.in_replay():
+			var intent := String(brain._direct.get("preparing", ""))
+			var load := 1.0 - smoothstep(0.04, 0.52, float(brain._direct.get("winds", 0.0)))
+			if intent in ["trip", "queda", "corpo"]:
+				hip += Vector3(ahead * 0.09, -0.29, 0.08 * _mirror()) * u * load
+				sway.z -= 0.12 * load
+			elif intent in ["esgrima", "dominar"]:
+				head.x += _mirror() * 0.21 * load
+				sway.x += _mirror() * 0.12 * load
+				regrip.x = maxf(regrip.x, load)
+			elif intent == "soltar":
+				hip.x -= ahead * 0.17 * u * load
+				sway.z += 0.08 * load
 		regrip.y *= 1.0 - smoothstep(0.0, 0.3, regrip.x)
 		out[i] = [hip + turn.transposed() * _room[i], sway, head, regrip]
 	return out

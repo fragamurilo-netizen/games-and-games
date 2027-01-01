@@ -581,7 +581,13 @@ func _change(brain: FightStage2D, state: Dictionary, type: String, act: Dictiona
 		var action := String(b.get("attempt",""))
 		var pick := _choose(brain, -1)
 		if pinned < 0:
-			if action == "troca":
+			if action == "sobe" and b.get("wall", false) and _walled:
+				# Para chegar à tela, primeiro senta a bacia e põe uma mão na lona.
+				for n in (Positions.V[_g] as Array).size():
+					if bool((Positions.V[_g][n] as Dictionary).get("wall", false)):
+						pick = n
+						break
+			elif action == "troca":
 				# O motor mudou de variação: o corpo vai para a postura dela, sem pressa de golpe.
 				pick = _choose(brain, 0) if _hold_name == "" else int(HOLD_AT[_g][_hold_name][0])
 			elif (action == "postura" and b.get("ok",true)) or (action == "prender" and not b.get("partial",false)):
@@ -864,6 +870,24 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 		work = _contest(nudge, action, p, b)
 		if action == "postura" and not b.get("ok", true):
 			action = "prender"
+	elif _key == "" and type == "" and brain.direct_side() >= 0 and not brain.in_replay() and brain._queue.is_empty():
+		var state := brain._direct
+		if state.get("pos") == "chao" and int(state.get("top", -1)) == _top and state.get("gpos") == _g:
+			# A intenção vem do relógio do motor antes do sorteio. Só
+			# carregar o apoio, sem entregar o resultado nem virar o par.
+			var prep := String(state.get("preparing", ""))
+			match prep:
+				"levantar": action = "sobe" if brain.direct_side() == _top else "postura"
+				"prender", "postura", "ponte": action = prep
+				"raspar", "muda_tartaruga", "muda_borboleta": action = "ponte"
+				"repor", "muda_aberta": action = "repoe"
+				"passar", "pegar_costas", "montar", "muda_joelho", "muda_alta", "muda_norte_sul": action = "passa"
+				"dominar", "muda_base", "muda_ganchos", "muda_brucos": action = "trava"
+				"finalizar": action = "prender" if brain.direct_side() == _top else "trava"
+				"bater", "soco", "martelo", "cotovelada", "muda_em_pe": action = "postura"
+			if action != "":
+				var take := 1.0 - smoothstep(0.02, 0.56, float(state.get("winds", 0.0)))
+				work = _contest(nudge, action, 0.32 * take, {})
 	var aim := _place(sheet, nudge)
 	if _key == "mata_leao":
 		# As pernas do defensor se mexem antes da colocação dos ganchos.

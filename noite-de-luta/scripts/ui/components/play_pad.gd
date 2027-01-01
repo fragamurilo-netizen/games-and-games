@@ -109,6 +109,8 @@ func _light_up() -> void:
 
 
 func clear_input() -> void:
+	if _e != null:
+		_e.direct_release()
 	_down.clear()
 	_sticks = [Vector2.ZERO, Vector2.ZERO]
 	_left.clear()
@@ -144,8 +146,9 @@ func direction() -> Vector2:
 		return _lean
 	if _e != null and _e.direct_duel != null:
 		return Vector2.ZERO
-	# Com o bloqueio alto erguido o analógico balança o tronco, não anda.
-	if _held("r1") and _e != null and _e.pos == "solto":
+	# A borda do analógico aciona a esquiva. Segurar o direcional depois
+	# permite andar protegido, com o custo e o limite de velocidade da guarda.
+	if _held("r1") and _e != null and _e.pos == "solto" and _e.direct_guard == "esquiva":
 		return Vector2.ZERO
 	return _oriented(_stick(0)).limit_length()
 
@@ -246,8 +249,11 @@ func _right_gesture(kind: String, what: String) -> void:
 
 
 func _send(action: String) -> void:
-	if not action.is_empty():
+	# O retorno do analógico no mesmo quadro gera um passo. Não apague
+	# um golpe que o polegar direito já pediu.
+	if not action.is_empty() and (action != "passo" or _queued.is_empty()):
 		_queued = action
+		queue_redraw()
 
 
 func _press(key: String) -> void:
@@ -461,6 +467,20 @@ func _touch(id: int, at: Vector2, pressed: bool) -> void:
 
 func _drag(id: int, at: Vector2) -> void:
 	var role: String = _touches.get(id, "")
+	if role in ["r1", "r2", "l1", "l2"] and not _dueling():
+		# O dedo da esquerda continua no analógico. Deslizar da defesa
+		# ao membro solta a guarda e dispara uma única resposta. Para a
+		# técnica ou o nível baixo, o modificador vale até entrar o golpe.
+		for key: String in LIMBS:
+			if _spots.has(key) and at.distance_to(_spots[key].at) <= float(_spots[key].r):
+				_touches[id] = key
+				if role.begins_with("r"):
+					_release(role)
+				_press(key)
+				if role.begins_with("l"):
+					_release(role)
+				return
+		return
 	if role not in ["le", "ld"]:
 		return
 	var i := 0 if role == "le" else 1
@@ -473,6 +493,8 @@ func _drag(id: int, at: Vector2) -> void:
 func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float, stopped: bool = false) -> void:
 	_e = e
 	_view3d = spatial
+	if (waiting or stopped) and not _waiting:
+		clear_input()
 	_waiting = waiting or stopped
 	_stopped = stopped
 	_clock = time
@@ -482,7 +504,10 @@ func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float,
 	for i in 2:
 		_gas[i] = float(e.s[i].st)
 	var context := "%s/%s%s/%d/%d/%s" % [e.pos, e.gpos, FightEngine.Holds.current(e), e.top, e.tie_owner, _dueling()]
+	context += "/%d/%d" % [AppSettings.pad_size, AppSettings.pad_position]
 	if context != _context:
+		_queued = ""
+		_stepping = 0.0
 		_context = context
 		_layout()
 		_hint_left = 5.0
@@ -598,10 +623,10 @@ func header_height() -> float:
 	return 0.0
 
 
-## Onde começa a legenda da narração: embaixo do selo do relógio quando ele fica no alto.
+## Reserve espaço abaixo do relógio e do último comando aceito.
 func caption_top() -> float:
 	var wide := size.x > size.y
-	return 120.0 * (size.y if wide else size.x) / 720.0 if _touching() or not wide else 10.0
+	return 148.0 * (size.y if wide else size.x) / 720.0 if _touching() or not wide else 10.0
 
 
 func tray_height() -> float:
@@ -658,6 +683,19 @@ func _layout() -> void:
 				keep.l3 = {"at": stick.at - lift, "r": 54 * u}
 				keep.r3 = {"at": diamond - lift, "r": 54 * u}
 			_spots = keep
+		# Um só cálculo tanto para desenho quanto para colisão do toque.
+		var factor := float([0.85, 1.0, 1.05][AppSettings.pad_size])
+		var offset := (AppSettings.pad_position - 1) * (23.0 if wide else 10.0) * u
+		var fit := minf(1.0, w / (960.0 * u)) if wide else 1.0
+		for key: String in _spots:
+			if key in ["start", "select"]:
+				continue
+			var spot: Dictionary = _spots[key]
+			var point: Vector2 = spot.at
+			var anchor := Vector2(0.0 if key in ["le", "l1", "l2", "l3"] else w, h)
+			point = anchor.lerp(point, fit)
+			spot.r = float(spot.r) * factor * fit
+			spot.at = Vector2(point.x, clampf(point.y + offset, float(spot.r), h - float(spot.r)))
 	queue_redraw()
 
 
@@ -672,6 +710,11 @@ func _draw() -> void:
 	if tray_height() > 0.0:
 		draw_rect(Rect2(0, size.y - tray_height(), size.x, tray_height()), INK)
 	_draw_seal(u, wide)
+	if _e != null and not _e.direct_command.is_empty() and not _waiting and not _dueling():
+		var top := _touching() or not wide
+		var label := title_of(_e, _e.direct_command).to_upper()
+		var at_cmd := Vector2(160 * u, 128 * u if top else size.y - 148 * u)
+		_text(Fonts.ui(860, 74), label, at_cmd, maxi(12, roundi(19 * u)), OPEN, true)
 	for key: String in ["start", "select"]:
 		var spot: Dictionary = _spots[key]
 		draw_circle(spot.at, spot.r, Color(INK, 0.55), true, -1.0, true)
@@ -735,6 +778,13 @@ func _draw_seal(u: float, wide: bool) -> void:
 		draw_rect(bar.grow(1.5 * u), Color(INK, 0.80))
 		bar.size.x *= clampf(_gas[i], 0.0, 1.0)
 		draw_rect(bar, GOLD if _gas[i] < 0.3 else color)
+		# Filete de explosão para distinguir o descanso curto da reserva do round.
+		if _e != null:
+			var burst := 1.0 - clampf(float(_e.s[i].effort), 0.0, 1.0)
+			var strip := Rect2(x, y + 14 * u, long, maxf(1.0, 2.5 * u))
+			draw_rect(strip, Color(INK, 0.76))
+			strip.size.x *= burst
+			draw_rect(strip, GOLD if burst < 0.32 else Color(OPEN, 0.90))
 
 
 func _draw_touch(u: float) -> void:

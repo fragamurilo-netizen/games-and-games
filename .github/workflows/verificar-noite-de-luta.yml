@@ -40,6 +40,10 @@ jobs:
       - name: Controle direto, tática e resultado da carreira
         run: |
           bash tools/ci_run.sh controle res://tools/direct_engine_test.gd
+          bash tools/ci_run.sh angulos-luta res://tools/angulos_luta_probe.gd
+          bash tools/ci_run.sh solo-grade res://tools/solo_grade_probe.gd
+          bash tools/ci_run.sh cabeca-braco res://tools/cabeca_braco_probe.gd
+          bash tools/ci_run.sh gancho-corpo res://tools/corpos_probe.gd -- --so=golpes --golpe=gancho:body
           bash tools/ci_run.sh defesa res://tools/grapple_control_test.gd
           bash tools/ci_run.sh anel-finalizacao res://tools/sub_duel_probe.gd
           bash tools/ci_run.sh pernas-no-chao res://tools/ground_legs_probe.gd -- --rapido
@@ -499,7 +503,7 @@ jobs:
           bash tools/ci_run.sh posturas res://tools/posturas_probe.gd
           bash tools/ci_run.sh posicoes-chao res://tools/posicoes_chao_probe.gd
           bash tools/ci_run.sh nocaute-disputado res://tools/nocaute_disputado_probe.gd
-          bash tools/ci_run.sh nocaute-queda res://tools/nocaute_queda_probe.gd -- --sementes=6
+          bash tools/ci_run.sh nocaute-queda res://tools/nocaute_queda_probe.gd -- --sementes=8
           bash tools/ci_run.sh nocaute-corpo res://tools/nocaute_queda_probe.gd -- --estilos=corpo,perna --sementes=5
           bash tools/ci_run.sh roda-octogono res://tools/roda_octogono_probe.gd -- --secs=60
       - name: Custo de cada quadro (só relatório)

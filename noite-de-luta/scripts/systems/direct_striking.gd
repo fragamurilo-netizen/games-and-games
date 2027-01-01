@@ -29,7 +29,9 @@ func short_of_target(e: FightEngine, att: int, kind: String) -> bool:
 		return false
 	if kind.begins_with("jab"):
 		limit -= 0.07
-	return e.direct_range < limit - 0.10 * reach
+	var span := clampf((float(e.f[att].reach_cm) - 181.0) * 0.006, -0.12, 0.12)
+	var reach_loss := 0.23 * (1.0 - e._support(att))
+	return e.direct_range < limit - 0.10 * reach - span + reach_loss
 
 
 const CHECK := 0.34
@@ -169,3 +171,53 @@ func answer(e: FightEngine, i: int, roll: float) -> String:
 			best = value
 			choice = kind
 	return choice
+
+
+## Tempo em que a cadeia pé-quadril-ombro já comprometeu a direção.
+func commit_time(kind: String) -> float:
+	if kind.begins_with("jab"):
+		return 0.13
+	if kind.begins_with("direto"):
+		return 0.21
+	return 0.29 if kind.begins_with("chute") else 0.24
+
+
+func passed(e: FightEngine, i: int, kind: String) -> bool:
+	if e.pos != "solto" or not (kind.begins_with("jab") or kind.begins_with("direto")):
+		return false
+	var step := e._pilot._step
+	var offset := step.off_axis(i) * step.metres(e.direct_range)
+	return offset > (0.20 if kind.contains("passo") else 0.145)
+
+
+func angle_bonus(e: FightEngine, i: int, kind: String) -> float:
+	var step := e._pilot._step
+	var curve := kind.begins_with("gancho") or kind.begins_with("cruzado")
+	var edge := step.cut[i]
+	if curve:
+		return 0.14 * edge + 0.035 * minf(1.0, absf(step.drift[1 - i]))
+	return 0.04 * edge - 0.23 * minf(0.65, step.off_axis(i))
+
+
+## Potência transferida após a troca de apoio. Os dois cantos utilizam
+## a mesma escala para punir um giro no vazio e premiar a base recomposta.
+func transfer(e: FightEngine, i: int, kind: String) -> float:
+	var step := e._pilot._step
+	var unstable := 1.0 - e._support(i)
+	var moving := minf(absf(step.drift[i]), 1.0)
+	var planted := 1.0 - moving * (1.0 - step.cut[i])
+	var weight := 0.40 if kind.begins_with("jab") else 1.0
+	var loss := weight * (0.28 * unstable + 0.14 * (1.0 - planted))
+	return 1.0 - loss - 0.10 * (1.0 - smoothstep(0.10, 0.54, float(e.s[i].st)))
+
+
+func recover(e: FightEngine, i: int, kind: String, hit: bool) -> float:
+	var load := 1.0 - smoothstep(0.12, 0.46, float(e.s[i].st))
+	var delay := 0.16 * load + 0.08 * float(e.s[i].winded)
+	if hit or e._last_defense not in ["slip", "roll", "lean", "back", "legback"]:
+		return delay
+	var heavy := kind.begins_with("chute") or kind in e.SPINNING
+	var effort := 0.22 if heavy else (0.04 if kind.begins_with("jab") else 0.16)
+	e._unstable[i] = minf(1.0, float(e._unstable[i]) + effort)
+	e._spend(i, effort * 0.008)
+	return delay + effort * (1.2 - e._support(i) * 0.55)

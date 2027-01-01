@@ -716,6 +716,8 @@ var direct_feedback: String:
 	get: return _pilot.feedback if _pilot != null else ""
 var direct_feedback_time: float:
 	get: return _pilot.feedback_time if _pilot != null else 0.0
+var direct_command: String:
+	get: return _pilot.accepted if _pilot != null else ""
 var direct_threat: String:
 	get: return _pilot.threat if _pilot != null else ""
 
@@ -738,6 +740,11 @@ func set_control(side: int) -> void:
 		_pilot = Pilot.new(side, dist)
 	else:
 		_pilot.switch_to(side)
+
+
+func direct_release() -> void:
+	if _pilot != null:
+		_pilot.release_controls()
 
 
 func direct_stance() -> int:
@@ -770,6 +777,9 @@ func direct_state() -> Dictionary:
 	if _pilot == null:
 		return {}
 	return {"preparing": _pilot._preparing, "winds": _pilot._winds,
+		"floor_turn": _pilot._step.floor_turn, "floor_a": _pilot._step.athlete[0], "floor_b": _pilot._step.athlete[1],
+		"velocity_a": _pilot._step.floor_speed[0], "velocity_b": _pilot._step.floor_speed[1],
+		"facing": _pilot._step.facing, "fence_gap": _pilot._step.fence_gap, "cut": _pilot._step.cut,
 		"entry": _pilot._preparing in ["queda", "trip", "corpo", "clinch", "finta_queda"], "brace": _pilot.brace_left,
 		"pressure": direct_control_edge(), "top": top, "tie_owner": tie_owner,
 		"side": control_side, "pos": pos, "gpos": gpos, "dist": dist, "space": space,
@@ -3151,11 +3161,12 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	acc = clampf(acc, 0.05, 0.9)
 	# O mesmo alcance rege acerto, estatística, desgaste e animação.
 	# Sair da distância vale antes de qualquer resposta com contato.
+	var passed := _pilot != null and _pilot._striking.passed(self, att, kind)
 	var missed_range := _pilot != null and _pilot._striking.short_of_target(self, att, kind)
 	if _pilot == null and pos == "solto":
 		_window_m = _strike_window(att, kind, skill, zone, dist if zone_dist < 0 else zone_dist, idx, counter)
 		missed_range = _window_m.x < _window_m.y
-	if missed_range:
+	if missed_range or passed:
 		acc = 0.0
 	var roll := rng.randf()
 	if not adjustments.is_empty() and pos == "solto":
@@ -3172,6 +3183,8 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 		# A defesa da escola (vale com e sem animação: a canela que apara machuca quem chutou e a
 		# esquiva do boxeador abre o contragolpe).
 		var defense := "back" if missed_range else _defense_for(d, kind, zone, (roll - acc) / (1.0 - acc))
+		if passed and not missed_range:
+			defense = "slip"
 		_last_defense = defense
 		if not adjustments.is_empty() and pos == "solto":
 			adjustments[d].defend(defense)
@@ -3257,6 +3270,8 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	elif pos == "solto" and not POOL[dist if zone_dist < 0 else zone_dist].has(kind):
 		quality *= 0.88
 	dmg *= _transfer(att, kind, counter)
+	if _pilot != null and pos == "solto":
+		dmg *= _pilot._striking.transfer(self, att, kind)
 	dmg *= 1.0 - 0.14 * float(s[att]["effort"])
 	# Mão pesada do nocauteador. O volume troca força por quantidade.
 	dmg *= 1.0 + 0.12 * _tr(att, "power") - 0.06 * _tr(att, "volume")

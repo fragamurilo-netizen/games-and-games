@@ -5856,5 +5856,18 @@
 	"DE": "来自",
 	"EQUIPE": "队伍",
 	"%d ROUNDS DE 5 MINUTOS": "%d 回合，每回合 5 分钟",
-	"%d ROUNDS DE 3 MINUTOS": "%d 回合，每回合 3 分钟"
+	"%d ROUNDS DE 3 MINUTOS": "%d 回合，每回合 3 分钟",
+	"Botões de toque": "触控按键",
+	"Altura dos controles": "按键高度",
+	"Acima": "上移",
+	"Abaixo": "下移",
+	"Arraste do bloqueio ao golpe para responder com o mesmo polegar.": "拇指从格挡键滑向攻击键即可反击。",
+	"Inversão na grade": "笼边反转",
+	"Cabeça por dentro": "头在内侧",
+	"Sobe pela grade": "借笼网起身",
+	"Apoio na grade": "借笼网支撑",
+	"Gira o quadril": "转髋",
+	"Apoia a mão": "撑手",
+	"Avança o joelho": "膝盖前移",
+	"Controle do clinch": "缠抱控制"
 }

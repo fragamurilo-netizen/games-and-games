@@ -122,6 +122,15 @@ static func options(changed: Callable = Callable()) -> VBoxContainer:
 	v.add_child(UIKit.segment([["amador", I18n.t("Amador: empurrar")], ["pro", I18n.t("Pro: quarto de volta")]], AppSettings.pad_level, func(k: String):
 		AppSettings.pad_level = k
 		save.call()))
+	v.add_child(UIKit.label(I18n.t("Botões de toque"), "Muted"))
+	v.add_child(UIKit.segment([["0", "85%"], ["1", "100%"], ["2", "105%"]], str(AppSettings.pad_size), func(k: String):
+		AppSettings.pad_size = int(k)
+		save.call()))
+	v.add_child(UIKit.label(I18n.t("Altura dos controles"), "Muted"))
+	v.add_child(UIKit.segment([["0", I18n.t("Acima")], ["1", I18n.t("Padrão")], ["2", I18n.t("Abaixo")]], str(AppSettings.pad_position), func(k: String):
+		AppSettings.pad_position = int(k)
+		save.call()))
+	v.add_child(UIKit.label(I18n.t("Arraste do bloqueio ao golpe para responder com o mesmo polegar."), "Small", true))
 	return v
 
 
