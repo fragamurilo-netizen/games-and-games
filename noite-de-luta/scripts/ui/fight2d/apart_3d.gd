@@ -260,7 +260,9 @@ class Fighter3:
 ## `fence` é a distância do centro até a tela e o número de painéis; zero sem grade.
 static func solve(figs: Array, amount: float, trunk: bool, dt: float, tick: int, fence := Vector2.ZERO) -> int:
 	var owed := false
+	var saved := []
 	for f: Dictionary in figs:
+		saved.append(f.get("parted") if int(f.get("parted_tick", -2)) == tick - 1 else null)
 		f.erase("parted")
 		var last: Dictionary = f.get("parting", {})
 		if not last.is_empty() and int(last.tick) != tick - 1:
@@ -294,6 +296,22 @@ static func solve(figs: Array, amount: float, trunk: bool, dt: float, tick: int,
 	if trunk and works:
 		for i in 2:
 			warm = _resume(pair[i]) or warm
+	elif works and dt > 0.0 and dt < 0.10:
+		var keep := exp(-dt / 0.041)
+		# Uma canela pode passar de um lado para o outro do cotovelo
+		# na pose de origem. Começar pela defesa já encostada à canela,
+		# deixando o novo contato e o comprimento do braço decidirem o fim.
+		for i in 2:
+			var hit: Motion = pair[1 - i].f.get("motion")
+			if saved[i] == null or hit == null or hit.part not in ["l", "k"] or hit.zone != "body":
+				continue
+			var was: PackedVector3Array = saved[i]
+			if was.size() < 7:
+				continue
+			for n: int in [1, 2, 4, 5]:
+				pair[i].at[n] += was[n + 1] * keep
+			pair[i].moved = true
+			_straight(pair[i])
 	var links: Array[Vector4i] = []
 	for n in (PASSES if works else 0):
 		var found := 0
@@ -326,6 +344,7 @@ static func solve(figs: Array, amount: float, trunk: bool, dt: float, tick: int,
 			_grip(pair[i], pair[1 - i])
 		if pair[i].moved:
 			_apply(pair[i])
+			pair[i].f.parted_tick = tick
 			touches += 1
 	return touches
 

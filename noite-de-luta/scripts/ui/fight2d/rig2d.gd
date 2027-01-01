@@ -899,6 +899,16 @@ func rear() -> String:
 	return "f" if lead() == "n" else "n"
 
 
+## A caixa torácica da malha acompanha a mesma inspiração que levanta
+## os ombros, inclusive na reprise. Fora da luta vale a respiração de cena.
+func chest_breath(clock: float, phase: float) -> float:
+	if outfit != "" or not plant or ko or not pose.has("rib"):
+		return 1.0 + (0.012 + winded * 0.02) * sin(clock * (2.6 + winded * 1.3) + phase)
+	# O golpe já tem expiração própria. Limitar a contração adicional da
+	# pose quando o atleta dobra o tronco para proteger a costela.
+	return 1.0 + clampf(float(pose.rib) * (0.028 + 0.012 * winded), -0.028, 0.036)
+
+
 ## Guarda de base de cada escola.
 func stance() -> Dictionary:
 	var p := _stance_raw()

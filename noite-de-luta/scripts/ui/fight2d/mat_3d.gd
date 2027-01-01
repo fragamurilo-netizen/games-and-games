@@ -985,6 +985,8 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 	_solid.choke = Vector2i(_top, 0 if _mirror() > 0.0 else 1) if _key == "mata_leao" else Vector2i(-1, -1)
 	_solid.grab = 1 - _top if ride or _key == "mata_leao" else -1
 	_solid.part(shown, PackedFloat32Array([_build[0].u, _build[1].u]), gaze, spine, [(bodies[0] as Stance).kneel, (bodies[1] as Stance).kneel], dt, Vector2i(_quick.x, _quick.y % 2))
+	if ride or _key == "mata_leao":
+		_hold_hooks(smoothstep(0.74, 1.0, _u))
 	_shoulders(dt)
 	if not brain.ring:
 		_fit_panels(brain.bounds+0.50,24 if brain._circle else brain.cage_sides)
@@ -1414,6 +1416,44 @@ func _hooks(top: Stance, bot: Stance, pt: PackedVector3Array, pb: PackedVector3A
 	top.foot[low] = shin+(across*HOOK_B.y-face*HOOK_B.z)*u
 	top.knee[low] = spine*HOOK_L.x+across*HOOK_L.y+face*HOOK_L.z
 	top.toe[low] = face*0.8-spine*0.4-across*0.3
+
+
+## A separação dos corpos pode abrir a pegada que foi pedida em _hooks.
+## O gancho de baixo acompanha a canela do rival. O de cima cede quando
+## comprime demais a coxa. Corrigir pelas duas articulações da perna,
+## respeitando o comprimento dos ossos e a altura da lona.
+func _hold_hooks(weight: float) -> void:
+	if weight <= 0.0:
+		return
+	var top: PackedVector3Array = shown[_top]
+	var bot: PackedVector3Array = shown[1 - _top]
+	var scale := _build[_top].u
+	var u := 0.5 * (_build[0].u + _build[1].u)
+	var high := 0 if _mirror() > 0.0 else 1
+	for s in 2:
+		var target := (HP if s == high else KN) + s
+		for n in 3:
+			var knee := top[KN + s]
+			var ankle := top[AN + s]
+			var near := Geometry3D.get_closest_points_between_segments(knee, ankle, bot[target], bot[target + 2])
+			var gap := near[0].distance_to(near[1])
+			var load := minf(0.0, gap - 0.48 * u) if s == high else maxf(0.0, gap - 0.50 * u)
+			if absf(load) < 0.001 * u or gap > 1.05 * u:
+				break
+			var push := near[0].direction_to(near[1]) * load * weight
+			var thigh := knee - top[HP + s]
+			var shin := ankle - knee
+			var t := Solid._along(near[0], knee, ankle)
+			var step := push.slide(thigh.normalized())
+			var turn := push.slide(shin.normalized()) * t
+			var gain := minf(1.0, 0.90 * push.length_squared() / maxf(0.000001, push.dot(step + t * turn)))
+			var bent := (thigh + step * gain).normalized() * thigh.length()
+			var tail := (shin + turn * gain).normalized() * shin.length()
+			var toe := top[TO + s]
+			top[KN + s] = Solid._above(top[HP + s], top[HP + s] + bent, minf(knee.y, LooseBody.RADIUS[KN] * scale))
+			top[AN + s] = Solid._above(top[KN + s], top[KN + s] + tail, minf(ankle.y, LooseBody.RADIUS[AN] * scale))
+			top[TO + s] = Solid._above(top[AN + s], top[AN + s] + (toe - ankle), minf(toe.y, LooseBody.RADIUS[TO] * scale))
+	shown[_top] = top
 
 
 ## Um mesmo impulso liga os corpos. O quadril começa, o ombro

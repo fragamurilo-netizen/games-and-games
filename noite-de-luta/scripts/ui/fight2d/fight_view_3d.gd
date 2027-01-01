@@ -51,12 +51,12 @@ var _sun: DirectionalLight3D
 var _rim: DirectionalLight3D
 var _fill: Array[DirectionalLight3D] = []
 ## Luz da luta: a treliça acende a jaula de cima e o prédio fica no escuro, como na transmissão. O
-## refletor principal desenha o músculo pela sombra; o contraluz é neutro e fraco, e os de
-## preenchimento só abrem o rosto de quem olha para longe. Com enchimento alto o corpo fica chapado.
-const FILL := 0.181
-const KEY := 1.44
-const RIM := 0.79
-const AMBIENT := 0.19
+## refletor principal desenha o músculo pela sombra. A luz fria recorta os ombros e as laterais
+## preenchem as sombras no rosto sem apagar o relevo do corpo.
+const FILL := 0.154
+const KEY := 1.51
+const RIM := 1.06
+const AMBIENT := 0.176
 ## Refletores laterais da treliça, durante a luta e na entrada, quando só a jaula fica acesa.
 const LAMPS := 0.62
 const LAMPS_WALK := 1.2
@@ -372,22 +372,24 @@ func _canvas(radius: float, segments: int, half: float) -> void:
 			var seal := Sprite3D.new()
 			seal.texture = preload("res://assets/brand/icone_mono_432.png")
 			seal.modulate = Color(mono,.91)
-			seal.pixel_size = 4.36 / seal.texture.get_height()
+			# A marca de centro cabe inteira entre as faixas mesmo na
+			# arena menor. A inscrição fica abaixo do símbolo da liga.
+			seal.pixel_size = ap * .39 / seal.texture.get_height()
 			seal.shaded = true
-			seal.position = Vector3(-4.47,.023,0)
+			seal.position = Vector3(0,.023,-.046*ap)
 			seal.rotation.x = -PI * .5
 			seal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_venue.add_child(seal)
-			center.x = 1.38
-		var word := _print(league.to_upper(), center, Color(mono,.92), 8.76 if _logo.is_empty() else 10.5, 3.4)
+			center.z = ap * .115
+		var word := _print(league.to_upper(), center, Color(mono,.92), ap * .379 if _logo.is_empty() else 10.5, 3.4)
 		word.rotation.x = -PI * 0.5
 		word.shaded = true
 	var ink := Color("#242B38") if base.get_luminance() > 0.19 else Color("#EFEFE6")
 	for k in 8:
 		var yaw := PI * 0.25 * k
 		var outward := Vector3(sin(yaw), 0, cos(yaw))
-		var dist := (7.7 if k % 2 == 0 else 12.3) * _oct / 16.8
-		var ad := _print(_branding(k), outward * dist + Vector3.UP * 0.021, ink if k % 2 == 0 else edge, 5.6 * _oct / 16.8, 1.75 * _oct / 16.8)
+		var dist := (.517 if k % 2 == 0 else .79) * ap
+		var ad := _print(_branding(k), outward * dist + Vector3.UP * 0.021, ink if k % 2 == 0 else ink.lerp(edge,.48), .345 * ap, .103 * ap)
 		ad.rotation = Vector3(-PI * 0.5, yaw if k < 3 or k > 5 else yaw + PI, 0)
 		ad.shaded = true
 
@@ -602,12 +604,13 @@ func _build_world() -> void:
 	_env = env
 	_vp.add_child(we)
 	_bowl.build(self)
-	# A grade de luz fica acima e um pouco atrás da câmera. O contraluz vem da treliça oposta e só
-	# separa ombro, cabeça e suor do fundo escuro. Azul e forte ele contornava o corpo inteiro.
 	var rim := DirectionalLight3D.new()
-	rim.rotation_degrees = Vector3(-23, -162, 0)
+	# A luz de recorte desce por trás dos ombros, abaixo do painel
+	# principal. O reflexo rasante deixa a silhueta legível na grade.
+	rim.rotation_degrees = Vector3(-32, -168, 0)
+	rim.light_specular = 1.28 if _adv else 1.18
 	rim.light_energy = RIM * _g_rim
-	rim.light_color = Color("#C5DCFF")
+	rim.light_color = Color("#B9D8FF")
 	rim.light_cull_mask = 2
 	rim.shadow_enabled = false
 	_rim = rim
@@ -617,7 +620,7 @@ func _build_world() -> void:
 	# Uma de cada lado, para que os dois rostos apareçam quando um encara o outro.
 	for yaw: float in [-72.0, 72.0]:
 		var fill := DirectionalLight3D.new()
-		fill.rotation_degrees = Vector3(-14, yaw, 0)
+		fill.rotation_degrees = Vector3(-23, yaw, 0)
 		fill.light_energy = FILL * _g_fill
 		fill.light_color = Color("#FFF4EB") if yaw < 0.0 else Color("#DAE9FF")
 		fill.light_specular = 0.30 * (ArenaRender.FILL_SHINE if _adv else 1.0)
@@ -628,7 +631,7 @@ func _build_world() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = CanvasShadows.KEY_ANGLES
 	sun.light_energy = KEY * _g_key
-	sun.light_color = Color("#FFF6E9")
+	sun.light_color = Color("#FFF7EE")
 	sun.light_angular_distance = 2.6
 	sun.shadow_enabled = _quality.level >= FightQuality.BALANCED
 	# Nos aparelhos mais simples ficam as sombras de contato dos pés,
@@ -643,7 +646,7 @@ func _build_world() -> void:
 	sun.directional_shadow_max_distance = 46.0
 	# A mesma sombra modela o corpo: queixo no pescoço, peito na barriga, calção na coxa. As duas
 	# faixas de luz largas do chão entram nas projeções da pose final.
-	sun.shadow_opacity = 0.66 if _quality.level >= FightQuality.HIGH else 0.60
+	sun.shadow_opacity = 0.77 if _quality.level >= FightQuality.HIGH else 0.68
 	sun.shadow_blur = [1.0, 1.0, 1.35, 1.6][_quality.level]
 	# No celular o padrão do Godot é a borda dura. A penumbra acompanha o nível escolhido.
 	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW,
@@ -717,7 +720,7 @@ func _build_world() -> void:
 		var facing := Vector3(sin(a), 0, cos(a))
 		if not brain._circle or k % 2 == 0:
 			var rail := _print(_branding(k), facing * (apothem - 0.32) + Vector3.UP * (FENCE_H + 0.2),
-				Color("#E8E7E2"), side * 0.63, 0.44)
+				Color("#CBCED2"), side * 0.63, 0.42)
 			rail.rotation.y = a + PI
 			wall.append(rail)
 		_fence.append([wall, facing * apothem])
@@ -739,7 +742,7 @@ func _build_world() -> void:
 			pc = Color("#1B2C5E")
 		var pst := _add(post, _cover(pc, 3.0), Vector3(sin(va) * radius, (FENCE_H + 0.6) * 0.5, cos(va) * radius))
 		var axis := Vector3(sin(va), 0, cos(va))
-		var ad := _print(_branding(k+1), axis * (radius - 0.646) + Vector3.UP * FENCE_H * 0.53, Color.WHITE, FENCE_H * 0.74, 0.91)
+		var ad := _print(_branding(k+1), axis * (radius - 0.646) + Vector3.UP * FENCE_H * 0.53, Color("#D1D4D9"), FENCE_H * 0.72, 0.86)
 		ad.rotation.y = va + PI
 		ad.rotate_object_local(Vector3.BACK, PI * 0.5)
 		_fence.append([[pst, ad], axis * radius])
@@ -1539,7 +1542,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	var effort := motion.grip if motion!=null else 0.0
 	var exhale := motion.release_air if motion!=null else 0.0
 	var breath_clock := float(pair.get("breath_clock",_t))
-	var breath := 1.0 + (0.012 + r.winded * 0.02) * sin(breath_clock * (2.6 + r.winded * 1.3) + float(f["phase"]))
+	var breath := r.chest_breath(breath_clock, float(f["phase"]))
 	breath += effort*0.021 - exhale*0.029
 	body.pose_block(Body3D.B_PELVIS, hip, bp)
 	body.pose_block(Body3D.B_CHEST, neck, bc, Vector3(breath, 1.0, breath))
@@ -3201,7 +3204,12 @@ func _steady_bodies(corner: bool) -> void:
 			if not Steady.play(f, take[8] if take.size() > 8 else PackedVector3Array()):
 				Steady.settle(f, _dt, _tick, true, held)
 		else:
-			Steady.settle(f, _dt, _tick, cut, held)
+			var turn_phase := 0.0
+			if cue.get("k") == "chute_giratorio" and cue.get("side") == i and cue.get("zone") == "body" and cue.get("hit"):
+				# Só a entrada. A volta à base segue o ritmo normal.
+				if float(cue.p) <= float(cue.at):
+					turn_phase = inverse_lerp(FightStage2D.SPIN_TURN.x, float(cue.at), float(cue.p))
+			Steady.settle(f, _dt, _tick, cut, held, turn_phase)
 	if not brain.in_replay():
 		brain.mat_busy = _rising[0] != null or _rising[1] != null or _loose[0] != null or _loose[1] != null
 		brain.laid_head = Vector3.INF
@@ -3573,6 +3581,11 @@ func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
 	var travel := 0.0 if still else smoothstep(0.15, 4.6, _shot_age)
 	var safe: bool = brain._rt < brain._wide_until or brain.st.pos == "chao" or _last_kd
 	_cam.fov = float(lens.fov)
+	# Na transmissão horizontal o operador fica na plataforma externa.
+	# Com uma lente mais longa, o atleta mais próximo não encobre o outro
+	# quando os dois avançam na diagonal. No controle direto o eixo é fixo.
+	if _shot == "aberto" and brain.direct_side() < 0 and not still and AppSettings.cinema:
+		_cam.fov = lerpf(_cam.fov, 23.5, smoothstep(1.0, 1.55, aspect))
 	if cut:
 		_live_side = _pick_side(_shot)
 		_pair_yaw = _across()
@@ -4353,11 +4366,41 @@ func _develop(delta: float) -> void:
 	_env.tonemap_exposure = _iris
 
 
+## Fundo da faixa nítida, em U, a partir do ponto de mira da câmera.
+## A luva e a cabeça mais distantes precisam continuar em foco mesmo
+## no contracampo. Uma mudança de direção não deve fazer a lente pulsar.
+var _focus_room := 0.0
+
+
+static func focus_room(figs: Array, look: Vector3, forward: Vector3) -> float:
+	var room := 0.0
+	for f: Dictionary in figs:
+		for key: String in FRAME_RADII:
+			if not f.has(key):
+				continue
+			var edge := (Vector3(f[key]) - look).dot(forward) + float(FRAME_RADII[key]) * float(f.rig.height_k)
+			room = maxf(room, edge)
+	return room
+
+
+func _pull_focus(delta: float) -> void:
+	var pair := _scene == "luta" and _shot not in ["rosto", "grua"] and not brain._ended
+	var forward := -_cam.basis.z
+	var room := focus_room(_figs, _cam_look, forward) if pair else 0.0
+	# Abrir no mesmo instante para proteger o alvo. Fechar aos poucos
+	# depois da esquiva. Cortes e saltos de reprise não herdam o plano.
+	if _shot_age <= 0.0 or not pair or brain.in_replay() or AppSettings.reduce_motion:
+		_focus_room = room
+	else:
+		_focus_room = maxf(room, lerpf(_focus_room, room, 1.0 - exp(-delta * 4.6)))
+	_lens.set_shader_parameter(&"focus_point", _cam_look)
+	_lens.set_shader_parameter(&"focus_room", _focus_room)
+
+
 func _aim(delta: float) -> void:
 	_direct(delta)
 	_develop(delta)
 	if _lens != null:
-		_lens.set_shader_parameter(&"focus_point",_cam_look)
 		_expose(delta)
 	# A mola de impacto do palco já traz o sentido do golpe. Um operador
 	# absorve o primeiro recuo e estabiliza a câmera na volta à guarda.
@@ -4372,6 +4415,8 @@ func _aim(delta: float) -> void:
 	_mat_lag = 0.0 if _shot_age <= 0.0 else clampf(_mat_lag * exp(-1.1 * delta), -most, most)
 	var eye := _cam_look + (_cam_pos - _cam_look).rotated(Vector3.UP, -_mat_lag)
 	_cam.look_at_from_position(eye + shake + sway, _cam_look + shake * 0.5 + sway * 2.0)
+	if _lens != null:
+		_pull_focus(delta)
 	var cflat := on_canvas(Vector3(eye.x, 0, eye.z))
 	var lflat := on_canvas(Vector3(_cam_look.x, 0, _cam_look.z))
 	var outside := cflat.length() > _oct * 0.8

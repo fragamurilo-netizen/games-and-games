@@ -66,14 +66,16 @@ vec4 person(float id, float local, float v, vec2 dx, vec2 dy, out float who) {
 	float mood = hash(id * 2.71 + row * 13.7);
 	float pace = hash(id * .77 + row * 31.1);
 	if (mood > .967) return vec4(0.);
-	float up = step(.20 + mood * .62 + far * .08, reaction.y);
+	float start = .13 + mood * .62 + far * .08;
+	float rise = smoothstep(start, start+.15, reaction.y);
+	float up = step(.55,rise);
 	float beat = sin(reaction.x * (4.3 + 3.8 * pace) + who * 6.283) * (1. - still);
 	float pose = up > .5 ? (pace < .62 ? 2. : 3.) : (mood < .55 ? 0. : 1.);
 	if (boo > .01 && hash(id * 4.1 + row * 3.3) < boo) pose = 4.;
-	float lean = .15 * (pace - .5) + .06 * beat * up;
+	float lean = .15 * (pace - .5) + .06 * beat * rise;
 	float u = (local + lean * v) / (2.17 + .40 * mood) + .5;
 	if (hash(id + row) > .5) u = 1. - u;
-	float y = 1. - v * (.889 + .202 * pace) + max(0., beat) * .05 * up;
+	float y = 1. - v * (.889 + .202 * pace) + max(0., beat) * .044 * rise + (rise-up)*.052*(1.-still);
 	if (u < .02 || u > .98 || y < .012 || y > .988) return vec4(0.);
 	vec2 cell = vec2(floor(who * 23.999), pose);
 	return textureGrad(people, (cell + vec2(u, y)) / SHEET, dx, dy);
@@ -124,12 +126,15 @@ void fragment() {
 	// Luz fria da treliça de trás rebatendo em ombros e cabelos.
 	col += pigment * light * cage * .085 * chest * (.35 + pool);
 	// O celular ilumina o rosto por um instante. Cada tela tem seu próprio ciclo.
-	float phone = step(.944 - .06 * reaction.y, hash(seat * 5.1 + row * 3.7));
+	float phone = step(.939 - .06 * reaction.y, hash(seat * 5.1 + row * 3.7));
 	if (phone > .5) {
 		float phase = who * 6.283 + reaction.x * (1. - still) * (.41 + shirt);
 		float pulse = .27 + .73 * smoothstep(.34,.94,sin(phase));
 		vec2 q = vec2(UV.x - seat - .51, (UV.y - .52 - who * .086) * 2.7);
-		col += vec3(.51,.74,1.) * pulse * (.055 + .95 * exp(-dot(q,q) * 67.)) * (.93 - .4 * far);
+		// O brilho da tela é localizado. A bochecha recebe uma
+		// fração, sem acender a camisa toda de azul.
+		float cold = exp(-dot(q,q) * 38.);
+		col += vec3(.64,.81,1.) * pulse * (.038 + 1.22*cold*cold + .29*cold) * (.93 - .4 * far);
 	}
 	if (reaction.y > .45 && still < .5) {
 		float tick = reaction.x * 5. + hash(seat * 1.9 + row) * 7.;

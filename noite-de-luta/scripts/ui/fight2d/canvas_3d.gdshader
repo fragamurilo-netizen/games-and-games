@@ -62,7 +62,7 @@ void fragment() {
 	float rmat = ap - UV2.x;
 	float rlogo = min(5.4, ap*.284);
 	float aa = clamp(px*.43,.007,.19);
-	float paint = .69 + .26*wide - .22*grip;
+	float paint = .71 + .24*wide - .22*grip;
 	float along = abs(UV2.y);
 	float distance_line = abs(rmat-rlogo);
 	float track = 1.-smoothstep(.034,.053+aa,distance_line);
@@ -77,6 +77,18 @@ void fragment() {
 		col = mix(col,dark_ink,paint*(.72*track+.54*edge_line));
 		col = mix(col,brand,paint*cap*(1.-smoothstep(.105,.122+aa,distance_line)));
 		col = mix(col,brand,corner*paint*(1.-smoothstep(.079,.112+aa,angle_line)));
+		// As faixas do canto indicam a diagonal da equipe. A tinta é
+		// interrompida nas emendas e absorve a sombra do pé do atleta.
+		float abscissa = along / max(.001, edge_span);
+		float stop = 1. - smoothstep(.44,.52,abscissa);
+		float cue = 1. - smoothstep(.038,.06+aa,abs(rail-2.07-.81*abscissa));
+		float cut = 1. - smoothstep(.17,.19+aa,abs(rail-1.83-.81*abscissa));
+		vec3 tape = mix(vec3(.026,.121,.38),vec3(.49,.023,.038),step(p.x,0.));
+		float corner_side = smoothstep(.54,.74,abs(p.x)/ap);
+		col = mix(col,mix(dark_ink,tape,corner_side),stop*paint*(cue+.8*cut));
+		float marker = abs(along - halfwidth*.34);
+		float dash = smoothstep(.0,.09,marker) * (1. - smoothstep(.28,.32,marker));
+		col = mix(col,dark_ink,.58*paint*dash*(1.-smoothstep(.019,.035+aa,abs(distance_line-.11))));
 	}
 	float h = 0.;
 	if (detail > .5) {
@@ -84,10 +96,12 @@ void fragment() {
 		vec2 yarn = (p + .032 * warp + .025 * mid) * vec2(92.,107.);
 		vec2 keep = vec2(1.) - smoothstep(vec2(1.14),vec2(3.1),fwidth(yarn));
 		vec2 fiber = sin(yarn) * keep;
-		float grain = ch(floor(p * 36.)) - .5;
+		// Filtrar os dois lados da trama antes da minificação. A
+		// mancha permanece presa à lona durante a órbita da câmera.
+		float grain = cn(p * 29.) - .5;
 		float weave = fiber.x * fiber.y * .38 + dot(fiber,vec2(.24,.16));
 		weave += grain * (1. - smoothstep(.014,.052,px));
-		col *= 1. + .08 * weave;
+		col *= 1. + .095 * weave;
 		h += weave * .0022;
 		// O pano sob tensão forma pregas finas perto das amarras.
 		float r = length(p);
@@ -120,7 +134,7 @@ void fragment() {
 	}
 	// Vincos largos do pano esticado.
 	float fold = cn(vec2(p.x * .35 + p.y * .12, p.y * 1.6)) + .6 * cn(vec2(p.y * .3 - 7., p.x * 1.3));
-	h += fold * .039;
+	h += fold * .021;
 	col *= 1. + (.8 - fold) * (.023 + .038 * sheen);
 	vec3 n = NORMAL;
 	vec3 dpx = dFdx(VERTEX);
@@ -133,10 +147,17 @@ void fragment() {
 	// O conjunto principal de refletores cobre o centro do combate.
 	// A lona perde luz ao se aproximar da grade. A refletância
 	// depende do desgaste da trama e dos refletores laterais.
-	float pool = smoothstep(3.5,ap*.91,length(p));
+	// Duas áreas de luz se cruzam no centro. O feixe chega de lado
+	// à plataforma, de modo que seu contorno no tecido é elíptico.
+	vec2 projected = mat2(vec2(.866,.5),vec2(-.5,.866)) * p / ap;
+	vec2 spread = vec2(.91,1.15);
+	float key = length((projected - vec2(.19,.07)) * spread);
+	float fill = length((projected + vec2(.23,.08)) * spread.yx);
+	float crosslight = .62*smoothstep(.28,.88,key) + .38*smoothstep(.27,.95,fill);
+	float pool = mix(smoothstep(3.5,ap*.91,length(p)),crosslight,.63);
 	float mat_edge = smoothstep(.34,.87,length(p)/ap);
-	col *= mix(vec3(.99,1.,1.016),vec3(.85,.927,1.03),mat_edge);
-	ALBEDO = col * mix(vec3(1.02), vec3(.49,.52,.56),pool);
+	col *= mix(vec3(.944,.985,1.025),vec3(.69,.82,1.04),mat_edge);
+	ALBEDO = col * mix(vec3(1.02), vec3(.41,.46,.53),pool);
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 	// No PC os refletores somam luz de verdade: a lona clara estourava antes de a pele ficar exposta.
 	ALBEDO *= .945;

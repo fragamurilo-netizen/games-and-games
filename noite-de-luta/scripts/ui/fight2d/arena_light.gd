@@ -32,7 +32,12 @@ static func sky(gallery: Color, canvas: Color, tunnel := false, studio := false)
 					# de retorno. A alta faixa dinâmica aparece na luva e na pele.
 					var beam := smoothstep(.12,.78,cos(az*24.))
 					var bank := exp(-pow((el-.96)/.063,2.0))
-					panel *= .88 + .92*beam*bank
+					panel *= .89 + 1.28*beam*bank
+					# Reflexos frios das duas fileiras baixas, interrompidos
+					# nos portões laterais da jaula.
+					var grid := smoothstep(.25,.80,cos(az*16.0+.44))
+					var side := exp(-pow((el-.35)/.053,2.0))
+					c += Color(.42,.62,1.) * side * grid * (.38+.87*beam)
 					var bar := exp(-pow((el-.52)/.029,2.0))
 					c += gallery * bar * (.32 + .91*smoothstep(.58,.96,cos(az*16.)))
 				var mid := exp(-pow((el - 1.42) / 0.16, 2.0))

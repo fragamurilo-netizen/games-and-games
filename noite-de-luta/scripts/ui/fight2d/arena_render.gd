@@ -19,10 +19,10 @@ const FILL_SHINE := 2.6
 ## Luz só de reflexo, na direção do painel e só para gente: devolve o brilho do suor que define o
 ## músculo. Energia baixa para quase não somar luz, reflexo alto. Nas marcas da lona ela não bate.
 const SHINE_ENERGY := 0.10
-const SHINE := 19.0
-const RIM := 1.7
+const SHINE := 20.5
+const RIM := 1.53
 const FILL := 0.95
-const AMBIENT := 3.05
+const AMBIENT := 2.84
 const LAMPS := 1.0
 ## Refletores da treliça: quantos por nível (Alto e Ultra), energia de cada um e a altura em U.
 const SPOTS := [0, 0, 3, 4]
@@ -102,7 +102,7 @@ static func environment(env: Environment, level: int, cinema: bool) -> void:
 	# sombra entra depois do tom): a pintura da lona e o músculo perdiam recorte. O contraste devolve.
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.12
-	env.adjustment_saturation = 1.065
+	env.adjustment_saturation = 1.045
 	if cinema and level >= Quality.BALANCED:
 		env.glow_enabled = true
 		env.glow_intensity = 0.4
