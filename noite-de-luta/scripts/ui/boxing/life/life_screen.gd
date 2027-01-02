@@ -499,8 +499,8 @@ func _extras(id: int, deal: Dictionary) -> void:
 	UIManager.show_modal(v, true)
 
 
-func _pay_extra(_id: int, cost: int) -> void:
-	l.pay(-cost, "vida")
+func _pay_extra(id: int, cost: int) -> void:
+	l.pay(-cost, "camp", l.last_of(id) if id != l.player or l.mode == "empresario" else "")
 
 
 ## O que as semanas trouxeram.
@@ -777,10 +777,10 @@ func _past_table(id: int, count: int) -> Control:
 	for b: Dictionary in l.past(id, count):
 		var res := I18n.t("Venceu") if int(b.res) > 0 else (I18n.t("Perdeu") if int(b.res) < 0 else I18n.t("Empatou"))
 		var how := String(Life.METHODS.keys()[int(b.method)])
-		rows.append([l.name_of(int(b.foe)), res, "%s %d" % [how, int(b.round)] if how in ["KO", "TKO"] else I18n.t("pontos"), GameWorld.week_short(int(b.week))])
+		rows.append([l.last_of(int(b.foe)), "%s, %s" % [res, "%s %d" % [how, int(b.round)] if how in ["KO", "TKO"] else I18n.t("pontos")], GameWorld.week_short(int(b.week))])
 	if rows.is_empty():
 		return null
-	return PaperSheet.of(PaperTable.make(I18n.t("Últimas lutas"), ["", "", ""], rows).versus())
+	return PaperSheet.of(PaperTable.make(I18n.t("Últimas lutas"), ["", ""], rows).versus())
 
 
 func _person_facts(id: int) -> Array:
@@ -948,4 +948,46 @@ func _hall_page(c: VBoxContainer) -> void:
 		c.add_child(Kit.plain(I18n.t("Ninguém entrou ainda."), "Section"))
 	else:
 		c.add_child(PaperSheet.of(PaperTable.make("", [""], rows)))
+	_foot([[I18n.t("Voltar"), "PrimaryButton", close_page]])
+
+
+# ---------------------------------------------------------------- caixa e diário
+
+func _ledger_facts() -> Array:
+	return [[I18n.t("Em caixa"), BoxKit.cash(l.balance), UIColors.RED if l.balance < 0 else UIColors.TEXT]]
+
+
+func _ledger() -> void:
+	var v := UIKit.vbox(UITokens.S3)
+	v.custom_minimum_size.x = 600
+	v.add_child(UIKit.label(I18n.t("Livro-caixa"), "Title"))
+	v.add_child(DuelSheet.facts(_ledger_facts()))
+	var rows: Array = []
+	for x: Array in l.ledger.slice(0, 24):
+		rows.append([ledger_words(x), BoxKit.cash(int(x[1])), GameWorld.week_short(int(x[0]))])
+	if not rows.is_empty():
+		v.add_child(PaperSheet.of(PaperTable.make("", ["", ""], rows).versus()))
+	UIManager.show_modal(v, true)
+
+
+static func ledger_words(x: Array) -> String:
+	var words := I18n.t(String(Kit.LEDGER.get(x[2], "Vida")))
+	var extra := String(x[3])
+	if extra == "":
+		return words
+	return "%s, %s" % [words, I18n.t(Kit.THINGS[extra]).to_lower() if Kit.THINGS.has(extra) else extra]
+
+
+func _diary(c: VBoxContainer, count: int) -> void:
+	var v := UIKit.vbox(0)
+	for row: Array in l.diary.slice(0, count):
+		var words := Kit.diary_line(row)
+		if words != "":
+			v.add_child(ProgrammeLine.say(words, GameWorld.week_short(int(row[0])), Callable()))
+	c.add_child(v)
+
+
+func _diary_page(c: VBoxContainer) -> void:
+	c.add_child(PosterLabel.make(I18n.t("Diário"), 46, UIColors.TEXT, 104.0))
+	_diary(c, 80)
 	_foot([[I18n.t("Voltar"), "PrimaryButton", close_page]])

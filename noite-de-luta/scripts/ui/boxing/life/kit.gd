@@ -41,7 +41,7 @@ const SLIP := {"bolsa": "Bolsa", "vitoria": "Bônus de vitória", "ingressos": "
 	"cutman": "Cutman", "entidade": "Taxa da entidade", "exames": "Exames e licença", "camp": "Camp", "imposto": "Imposto"}
 const LEDGER := {"luta": "Bolsa da luta", "luvas": "Luvas de contrato", "comissoes": "Comissões", "comissao": "Comissão", "multa_contrato": "Multa de contrato", "premio": "Prêmio de torneio",
 	"vida": "Vida", "compra": "Compra", "acordo": "Acordo", "bolsas": "Bolsas da sua noite", "bilheteria": "Bilheteria", "salao": "Aluguel do salão", "garimpo": "Procura de talentos",
-	"mudanca": "Mudança", "venda": "Venda de contrato"}
+	"mudanca": "Mudança", "venda": "Venda de contrato", "camp": "Reforços do camp"}
 const PLACE := {"sobrancelha": "Corte no supercílio", "palpebra": "Corte na pálpebra", "olheira": "Corte embaixo do olho", "maca": "Corte na maçã do rosto", "mandibula": "Corte na mandíbula",
 	"testa": "Corte na testa", "nariz_corte": "Corte no nariz", "boca": "Corte na boca", "queixo": "Corte no queixo", "nariz": "Nariz quebrado", "mao": "Mão quebrada",
 	"costela": "Costela trincada", "olho": "Retina", "olho_fechado": "Olho fechado"}
@@ -199,6 +199,7 @@ static func guard(l: Life, p: Pug) -> String:
 
 static func duel(l: Life, o: Dictionary, see := Callable(), upright := 0.43, tabs := true, share := 1.0) -> MatchPoster:
 	var p := BoxKit.duel(l.w, l.figure(int(o.a)), l.figure(int(o.b)), see, upright, tabs, share)
+	p.tag = "Da casa" if l.mode == "empresario" else "Você"
 	p.mine = 0
 	dress(p, l, o)
 	return p
@@ -220,7 +221,8 @@ static func person(who: Dictionary, upright := 0.34, tabs := true) -> AthletePos
 	p.people = [who.fighter] if who.get("fighter") != null else [who.sheet]
 	p.look = BoxKit.look()
 	p.headline = String(who.name)
-	p.high = [String(who.get("role", "")), ""]
+	# O espaço do outro lado segura o papel da pessoa na ponta, longe do cabelo.
+	p.high = [String(who.get("role", "")), " "]
 	p.foot = [String(who.get("low", "")), "", String(who.get("far", ""))]
 	BoxKit.tall(p, upright, tabs, 0.92)
 	p._make()

@@ -116,3 +116,101 @@ func _walk(g: Variant, kind: String) -> void:
 		"ano": g.open_year()
 		"propostas": g.accept(g.offers[0])
 		"livre", "livre_amador", "camp": g.advance(true)
+
+
+func _empresario() -> void:
+	_options()
+	var g: Variant = _world(Office)
+	g.begin({"first": "Lia", "last": "Monteiro", "nation": "BRA", "city": "Santos", "origin": "ginasio", "fem": true, "seed": 41})
+	g.balance += 30000
+	UIManager.goto("menu")
+	await _frames(2)
+	UIManager.push("box_office", {"league": g, "path": "user://foto-empresario.cpb"})
+	var s: Variant = UIManager.current()
+	var done := {}
+	var left := (_stops.size() if not _stops.is_empty() else 99)
+	for page: Array in [["garimpo", "garimpo"], ["casa", "casa"], ["sala", "sala"]]:
+		if _want(page[1]):
+			if page[0] == "garimpo":
+				g.time_left = 9
+				g.scout("amador")
+				g.scout("noitada")
+			s._home(page[0])
+			await _frames(5)
+			await _snap("vida-chefe-" + page[1])
+			left -= 1
+	if _want("achado") and not g.board.is_empty():
+		s._home("garimpo")
+		s.open_page("achado", {"id": int(g.board[0].id)})
+		await _frames(5)
+		await _snap("vida-chefe-achado")
+		left -= 1
+	if _want("contrato") and not g.board.is_empty():
+		s._open_contract(int(g.board[0].id), false)
+		await _frames(5)
+		await _snap("vida-chefe-contrato")
+		left -= 1
+	g.room = 2
+	for page: Array in [["atleta", {"id": int(g.stable[0])}], ["equipe", {}], ["endereco", {}], ["promotoras", {}], ["noite", {}], ["treinadores", {"id": int(g.stable[0])}]]:
+		if _want(page[0]):
+			s._home()
+			s.open_page(page[0], page[1])
+			await _frames(5)
+			await _snap("vida-chefe-" + page[0])
+			left -= 1
+	for i in 1200:
+		if left <= 0:
+			break
+		var at: Dictionary = {"kind": "depois"} if g.flags.get("depois", false) else g.stop()
+		var kind := String(at.kind)
+		if kind == "mesa" and not g.offers.is_empty():
+			kind = "mesa_cheia"
+		if not done.has(kind):
+			done[kind] = true
+			if _want(kind):
+				s._home()
+				await _frames(4)
+				await _snap("vida-chefe-" + kind)
+				left -= 1
+				if kind == "mesa_cheia":
+					s.open_page("proposta", {"deal": g.offers[0]})
+					await _frames(4)
+					await _snap("vida-chefe-proposta")
+		_run_house(g, at)
+
+
+## A semana de um empresário que aceita tudo, só para o tempo andar.
+func _run_house(g: Variant, at: Dictionary) -> void:
+	match String(at.kind):
+		"depois": g.flags.erase("depois")
+		"evento":
+			var sc: Dictionary = g.scene(at)
+			var told := false
+			for i in (sc.get("opts", []) as Array).size():
+				if sc.opts[i].on:
+					g.answer(at, i)
+					told = true
+					break
+			if not told:
+				g.desk.erase(at)
+		"ano", "noite": g.desk.erase(at)
+		"assedio": g.answer_poach(at, "conversar")
+		"renovacao":
+			var want: Dictionary = g.asks(int(at.id))
+			if g.renew(int(at.id), {"cut": want.cut, "bonus": mini(int(want.bonus), maxi(0, g.balance)), "allow": want.allow, "years": 3, "promise": ""}) != "sim":
+				g.let_run(int(at.id))
+		"luta": g.stage(at.deal)
+		"ringue":
+			var out: Array = g.play_out(g.pending)
+			g.finish(out[0], out[1])
+		_:
+			if not g.offers.is_empty():
+				g.accept(g.offers[0])
+				return
+			for id: int in g.stable:
+				if g.bout_of(id).is_empty():
+					g.pitch(id, "casa")
+			if g.room > 0 and g.show.is_empty() and g.w.week % 40 == 0:
+				g.plan_show(0, g.stable.slice(0, 3))
+			if g.offers.is_empty():
+				g.advance()

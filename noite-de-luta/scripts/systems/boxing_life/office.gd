@@ -370,7 +370,7 @@ func _join(p: Pug, t: Dictionary, trust: float) -> void:
 	if not pugs.has(p.id):
 		kids.erase(p)
 		_enter(p)
-		p.debut = w.week
+		p.debut = maxi(1, w.week)
 		p.last_week = w.week
 	for e: Dictionary in board.duplicate():
 		if int(e.id) == p.id:
@@ -450,9 +450,7 @@ func renew(id: int, t: Dictionary) -> String:
 	if p == null or c.is_empty() or balance < int(t.bonus):
 		return "nao"
 	var d: Dictionary = c.deal
-	if not d.has("bar"):
-		d.bar = w.rng.randf_range(0.8, 1.0) + p.fame * 0.002 + (p.temper[2] - 50) * 0.002
-		d.tries = 3
+	open_renew(id)
 	var v := loyalty(id, t) + w.rng.randf_range(-0.03, 0.05)
 	if v < float(d.bar):
 		d.tries = int(d.tries) - 1
@@ -474,6 +472,23 @@ func renew(id: int, t: Dictionary) -> String:
 	_desk_out("renovacao", id)
 	note("renovou", {"nome": p.name()}, 1)
 	return "sim"
+
+
+## Abre a mesa da renovação: o quanto ele exige fica decidido antes da primeira proposta.
+func open_renew(id: int) -> void:
+	var p := pug(id)
+	var c := card(id)
+	if p == null or c.is_empty() or c.deal.has("bar"):
+		return
+	c.deal.bar = w.rng.randf_range(0.8, 1.0) + p.fame * 0.002 + (p.temper[2] - 50) * 0.002
+	c.deal.tries = 3
+
+
+## A cara de quem ouve a proposta: 0 cruza os braços, 3 já procura a caneta.
+func mood(id: int, t: Dictionary, again := false) -> int:
+	var bar := float(card(id).deal.get("bar", 0.9)) if again else float(_entry(id).get("bar", 0.7))
+	var gap := (loyalty(id, t) if again else interest(id, t)) - bar
+	return 3 if gap > 0.04 else (2 if gap > -0.05 else (1 if gap > -0.17 else 0))
 
 
 ## Deixa o contrato correr até o fim: ele sai quando acabar.

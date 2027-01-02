@@ -354,7 +354,7 @@ func _turn_pro() -> void:
 	var p := me()
 	phase = "pro"
 	cup = {}
-	p.debut = w.week
+	p.debut = maxi(1, w.week)
 	p.ready = w.week + 2
 	call_at = w.week + 1
 	# A turma do amador vira profissional junto: é com ela que ele vai se medir.
