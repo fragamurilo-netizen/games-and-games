@@ -1,6 +1,9 @@
 // O GL Compatibility recebe ALBEDO e EMISSION em sRGB e converte para linear sozinho, e nele o
 // `source_color` não converte nada. Os outros renderizadores (o do PC) esperam cor linear. Por isso
 // os shaders da luta fazem a conta inteira em sRGB, com `source_color, color_conversion_disabled` nos vetores, e terminam com COR_SAIDA.
+// Aproximação da lente (1 / tangente da meia abertura). O GL desenha a cena de cabeça para baixo e lá este número vem
+// negativo: usado sem o valor absoluto, tudo o que dependia da lente ou do tamanho do ponto morria no celular.
+#define LENTE abs(PROJECTION_MATRIX[1][1])
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 #define COR_SAIDA
 #define COR_SAIDA_LUZ

@@ -60,9 +60,9 @@ func _process(delta: float) -> void:
 	if _bench.view == null:
 		return
 	if _rev != GraphicsOptions.rev:
-		if _bench.view.has_method(&"retune"):
-			_bench.view.call(&"retune")
+		if not _bench.view.retune():
 			_rev = GraphicsOptions.rev
+			_wait = 0.0
 		else:
 			# Espera a mão parar: percorrer uma lista de valores não remonta a cena a cada passo.
 			_wait += delta

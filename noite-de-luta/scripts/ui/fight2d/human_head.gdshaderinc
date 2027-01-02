@@ -179,7 +179,17 @@ float hair_edge(vec3 p) {
 	float front = hair_d.x - hair_a.z * .10 + mix(.06 + .26 * hair_d.y, -.10, soft_line) * smoothstep(.14, .48, z);
 	front += sign(p.z) * whorl.z * smoothstep(.09, .49, z);
 	front -= .048 * scalp_growth.x * (1. - smoothstep(.02, .28, abs(p.z + .08 * scalp_growth.y)));
-	float line = p.y - front - .06 * (hn(p * 6. + scalp_growth.z) - .5) - .03 * (hn(p * 21. + scalp_growth.w) - .5);
+	// Cabelo solto não termina em linha reta: cada mecha da testa acaba numa altura.
+	float jag = 0.;
+	if (hair_a.x > .07 && hair_c.x + hair_c.y + soft_line + tie.w < .5 && p.x > .5) {
+		jag = (.24 * (hn(vec3(p.z * 8.5 + scalp_growth.z * 7., p.y * 1.6, 3.)) - .5) + .10 * (hn(vec3(p.z * 23., p.y * 3., scalp_growth.w * 5.)) - .5))
+			* smoothstep(.62, 1., p.x) * smoothstep(7.5, 7.75, p.y);
+		// Fio curto não faz mecha: a beira anda milímetros, não um dente de serra.
+		jag *= mix(.22, 1., smoothstep(.12, .40, hair_a.x));
+	}
+	// Nela e no cabelo preso a beira é fina: pontas de um milímetro, não mechas.
+	jag += .085 * max(soft_line, tie.w) * (hn(vec3(p.z * 19. + scalp_growth.z * 5., p.y * 2., 9.)) - .5) * smoothstep(.55, .9, p.x);
+	float line = p.y - front - jag - .06 * (hn(p * 6. + scalp_growth.z) - .5) - .03 * (hn(p * 21. + scalp_growth.w) - .5);
 	float side = mix(mix(.84, .72, soft_line), .98, smoothstep(7.36, mix(7.62, 7.72, soft_line), p.y)) + mix(.20, .26, soft_line) * smoothstep(7.70, 8.08, p.y);
 	// União suave da testa com a lateral: a têmpora faz curva, não bico.
 	float rim = -smin(-(line + .01), -(side - p.x), mix(.16, .30, soft_line));
@@ -187,7 +197,7 @@ float hair_edge(vec3 p) {
 		vec2 uv = face_uv(p);
 		// De frente a foto espreme a lateral da cabeça: passada a quina da testa quem desenha a têmpora é o corte.
 		float mine = 1. - smoothstep(.115, .20, abs(uv.x - .5));
-		if (mine > .0) rim = mix(rim, max((textureLod(fur_map, uv, 1.6).g - .5) * mix(.30, .40, rimmed), (p.y - 8.10) * .8) + .04 * (hn(p * 21.) - .5), mine * furred);
+		if (mine > .0) rim = mix(rim, max((textureLod(fur_map, uv, 1.6).g - .5) * mix(.30, .40, rimmed), (p.y - 8.10) * .8) + .04 * (hn(p * 21.) - .5) - .7 * jag, mine * furred);
 	}
 	float nape = mix(6.50, 6.98, smoothstep(-.15, .62, p.x));
 	return smin(rim, p.y - nape, .08);

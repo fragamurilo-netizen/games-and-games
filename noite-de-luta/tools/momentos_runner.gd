@@ -70,6 +70,7 @@ func _ready() -> void:
 	_role = _arg("papel", "empresario")
 	AppSettings.fight_view = _arg("vista", "2d")
 	AppSettings.fight_theater = "--cheia" in OS.get_cmdline_user_args()
+	AppSettings.fight_panels = not AppSettings.fight_theater
 	GameManager.delete_save()
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child(main)

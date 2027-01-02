@@ -101,7 +101,7 @@ static func apply(e: FightEngine, i: int, picks: Array) -> void:
 	if not up.is_empty():
 		# A conversa dura o round: `begin_round` zera o relógio antes de valer.
 		e.incidents.lift[i] = up
-		e.incidents.lift_until[i] = FightEngine.ROUND_S
+		e.incidents.lift_until[i] = e.round_s
 	e.incidents.rebuild(i)
 
 

@@ -21,7 +21,7 @@ static var music_volume: int = 60
 ## Trecho oficial da música de cada atleta na entrada, pela internet.
 static var real_music: bool = true
 ## Narração da luta: 0 desligada, 1 só voz, 2 voz e legenda.
-static var booth: int = 2
+static var booth: int = 1
 static var booth_volume: int = 100
 ## Rosto na tela de confronto: 0 automático, 1 modelo 3D, 2 foto ou retrato.
 static var versus_face: int = 0
@@ -36,12 +36,19 @@ static var player_camera := 0
 ## Luta em tela cheia (a escolha fica para as próximas) e o placar pequeno por cima dela.
 static var fight_theater: bool = false
 static var theater_score: bool = true
+## A luta abre com a imagem inteira. Ligado, abre na mesa com painéis, lances e números em volta.
+static var fight_panels: bool = false
+## Gráficos da transmissão: enxutos (placar e um aviso por vez) ou o pacote completo, com placas e abas de números.
+static var tv_full: bool = false
 ## Luta jogada: "jogo" (cada botão é um membro, como nos consoles) ou "painel" (botões com nome).
 static var fight_controls: String = "jogo"
 const FIGHT_CONTROLS := ["jogo", "painel"]
 ## Transições no analógico direito: "amador" empurra, "pro" faz o quarto de volta.
 static var pad_level: String = "amador"
 const PAD_LEVELS := ["amador", "pro"]
+## Em pé, o analógico direito agarra (clinch e queda) ou soca, com o ângulo escolhendo o golpe.
+static var pad_right: String = "agarrar"
+const PAD_RIGHTS := ["agarrar", "socar"]
 static var pad_hints: bool = true
 static var pad_size := 1
 static var pad_position := 1
@@ -100,6 +107,18 @@ static var _loaded := false
 
 static func graphics_profile(handheld: bool = OS.has_feature("mobile")) -> GraphicsProfile:
 	return mobile_profile if handheld else pc_profile
+
+
+## Gráficos da TV: 0 enxutos, 1 pacote completo, 2 nenhum.
+static func tv_graphics() -> int:
+	return 2 if not theater_score else int(tv_full)
+
+
+static func set_tv_graphics(k: int) -> void:
+	theater_score = k != 2
+	if k < 2:
+		tv_full = k == 1
+	save_settings()
 
 
 ## A edição de computador é só em 3D: sem o desenho 2D, sem luta em texto e sem retrato desenhado.
@@ -162,12 +181,20 @@ static func _read(path: String = PATH) -> void:
 	reduce_motion = bool(cfg.get_value("jogo", "reduce_motion", reduce_motion))
 	fight_theater = bool(cfg.get_value("jogo", "luta_tela_cheia", fight_theater))
 	theater_score = bool(cfg.get_value("jogo", "placar_tela_cheia", theater_score))
+	fight_panels = bool(cfg.get_value("jogo", "luta_paineis", fight_panels))
+	tv_full = bool(cfg.get_value("jogo", "graficos_tv_completos", tv_full))
+	if not bool(cfg.get_value("jogo", "tela_limpa_463", false)) and booth == 2:
+		# A legenda era o padrão. Com a tela limpa ela passa a ser escolha: a voz já conta a luta.
+		booth = 1
 	fight_controls = String(cfg.get_value("jogo", "controles_luta", fight_controls))
 	if fight_controls not in FIGHT_CONTROLS:
 		fight_controls = "jogo"
 	pad_level = String(cfg.get_value("jogo", "controles_nivel", pad_level))
 	if pad_level not in PAD_LEVELS:
 		pad_level = "amador"
+	pad_right = String(cfg.get_value("jogo", "controles_direito", pad_right))
+	if pad_right not in PAD_RIGHTS:
+		pad_right = "agarrar"
 	pad_hints = bool(cfg.get_value("jogo", "controles_dicas", pad_hints))
 	pad_size = clampi(int(cfg.get_value("jogo", "toque_tamanho", 1)), 0, 2)
 	pad_position = clampi(int(cfg.get_value("jogo", "toque_posicao", 1)), 0, 2)
@@ -238,8 +265,12 @@ static func save_settings(path: String = PATH) -> void:
 	cfg.set_value("jogo", "reduce_motion", reduce_motion)
 	cfg.set_value("jogo", "luta_tela_cheia", fight_theater)
 	cfg.set_value("jogo", "placar_tela_cheia", theater_score)
+	cfg.set_value("jogo", "luta_paineis", fight_panels)
+	cfg.set_value("jogo", "graficos_tv_completos", tv_full)
+	cfg.set_value("jogo", "tela_limpa_463", true)
 	cfg.set_value("jogo", "controles_luta", fight_controls)
 	cfg.set_value("jogo", "controles_nivel", pad_level)
+	cfg.set_value("jogo", "controles_direito", pad_right)
 	cfg.set_value("jogo", "controles_dicas", pad_hints)
 	cfg.set_value("jogo", "toque_tamanho", pad_size)
 	cfg.set_value("jogo", "toque_posicao", pad_position)

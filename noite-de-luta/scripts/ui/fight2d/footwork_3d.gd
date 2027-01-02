@@ -87,6 +87,8 @@ const STEP_AHEAD := 0.50
 const WIDEST := 1.34
 ## Quanto cada pé está no meio de um passo (0 na lona, 1 no alto): o calcanhar sai primeiro e a ponta vai atrás.
 var lift := [0.0, 0.0]
+## Desequilíbrio de quem levou uma pancada: com ele o passo sai com menos folga e mais depressa.
+var urge := 0.0
 ## Altura do passo de quem se desloca na guarda, em pernas: a parte fixa, o quanto cresce com o comprimento do passo,
 ## o mínimo e o máximo. Com 2 cm o pé parecia escorregar na lona; quem luta tira o pé uns 4 a 7 cm.
 const STEP_RISE := [0.030, 0.150, 0.038, 0.095]
@@ -353,6 +355,7 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 		_idle += dt
 		if _idle < lerpf(STEP_REST, STEP_REST_FAST, smoothstep(0.50, 0.95, speed)):
 			best = maxf(best, STEP_URGENT)
+		best = lerpf(best, 0.115, urge)
 		var behind := [0.0, 0.0]
 		for i in 2:
 			behind[i] = (_stance[i] - inv * ((toes[i] as Vector3) - root) / legs).dot(velocity.normalized())
@@ -383,7 +386,9 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 				_swing = i
 				best = score
 		if _hurry >= 0:
-			_swing = _hurry
+			# Com os dois longe sai primeiro o mais fora do lugar. Sem isso o da frente pisava sem parar,
+			# barrado pelo de trás, e o de trás nunca saía: o corpo recuava sentado no ar.
+			_swing = _hurry if float(behind[_hurry]) >= float(behind[1 - _hurry]) else 1 - _hurry
 			_hurry = -1
 		if _swing < 0 or (toes[1 - _swing] as Vector3).y > 0.001:
 			_swing = -1
@@ -392,7 +397,7 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 		_duration = lerpf(float(STEP_TIME[0]), float(STEP_TIME[1]), smoothstep(0.12, 0.95, speed)) / clampf(tempo, 0.92, 1.08)
 		# Ninguém pisa em compasso: na gravação o passo curto e o longo se alternam sem ordem.
 		_beat += 1
-		_duration *= 1.0 + 0.20 * sin(float(_beat) * 2.399)
+		_duration *= (1.0 + 0.20 * sin(float(_beat) * 2.399)) * (1.0 - 0.30 * urge)
 		_phase = 0.0
 		_held[_swing] = false
 		_left[_swing] = toes[_swing]

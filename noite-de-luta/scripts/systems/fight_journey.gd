@@ -8,7 +8,8 @@ const CITY := {
 	"Houston": -6, "Dallas": -6, "Chicago": -6, "Austin": -6, "Miami": -5, "Toronto": -5,
 	"Nova York": -5, "Montreal": -5, "Boston": -5, "Manaus": -4, "Cuiabá": -4,
 	"Moscou": 3, "Makhachkala": 3, "Vladivostok": 10, "Perth": 8, "Sydney": 10,
-	"Adelaide": 9.5, "Tijuana": -8, "Cidade do México": -6, "Toluca": -6, "Cancún": -5,
+	"Adelaide": 9.5, "Tijuana": -8, "Cidade do México": -6, "Toluca": -6, "Cancún": -5, "Nashville": -6, "Kansas City": -6, "San Antonio": -6, "Oklahoma City": -6,
+	"Sacramento": -8, "Winnipeg": -6,
 }
 const ZONE := {
 	"USA": -5, "BRA": -3, "RUS": 3, "MEX": -6, "ENG": 0, "POL": 1, "CHN": 8, "CAN": -5,
@@ -20,7 +21,7 @@ const ZONE := {
 	"WAL": 0, "ROU": 2, "MAR": 1, "MDA": 2, "LTU": 2, "BUL": 2, "SUI": 1, "NOR": 1,
 	"DEN": 1, "AUT": 1, "FIN": 2, "DOM": -4, "PUR": -4, "JAM": -5, "AFG": 4.5, "EGY": 2,
 	"ALG": 1, "SEN": 0, "COD": 1, "IND": 5.5, "HUN": 1, "BIH": 1, "ALB": 1, "ANG": 1,
-	"GHA": 0, "TPE": 8, "VIE": 7, "ISL": 0, "UAE": 4, "KSA": 3,
+	"GHA": 0, "TPE": 8, "VIE": 7, "ISL": 0, "UAE": 4, "KSA": 3, "QAT": 3, "SGP": 8,
 }
 const ELEVATION := {"Cidade do México": 2240, "Toluca": 2660, "Denver": 1609, "Salt Lake City": 1288,
 	"Bogotá": 2640, "Quito": 2850, "La Paz": 3640, "Joanesburgo": 1753, "Brasília": 1172,

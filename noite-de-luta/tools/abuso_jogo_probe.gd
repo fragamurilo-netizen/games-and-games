@@ -34,8 +34,8 @@ func _play(mode: String, seed: int, tally: Dictionary, n: int) -> void:
 	var e := FightEngine.new()
 	e.setup(FighterGenerator.make(w, "M77", 70.0), FighterGenerator.make(w, "M77", 70.0), 3, false, w.rng, {"narrate": true})
 	e.begin_round()
-	e.set_control(0)
 	e.play_rules = true
+	e.set_control(0)
 	var wait := 0.0
 	var idx := 0
 	var dt := 1.0 / 30.0
@@ -51,11 +51,12 @@ func _play(mode: String, seed: int, tally: Dictionary, n: int) -> void:
 				act = SPAM[idx % SPAM.size()]
 				idx += 1
 			elif mode == "escolhe":
-				axis = Vector2.RIGHT if e.dist == 0 else Vector2.ZERO
+				# As mesmas mãos de quem martela, duas por entrada, com o rosto coberto entre uma e outra.
+				axis = Vector2.RIGHT if e.direct_range < 0.6 else Vector2.ZERO
 				if wait <= 0.0 and e.dist > 0:
-					act = ["jab", "direto", "gancho", "chute_baixo"][idx % 4]
+					act = SPAM[idx % SPAM.size()]
 					idx += 1
-					wait = 0.42 if idx % 3 else 2.3
+					wait = 0.42 if idx % 2 else 2.2
 				elif wait > 0.9:
 					act = "guarda"
 			else:

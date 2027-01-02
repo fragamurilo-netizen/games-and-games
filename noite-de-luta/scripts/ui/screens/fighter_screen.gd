@@ -1000,6 +1000,13 @@ func _record_card(w: GameWorld, f: Fighter) -> Control:
 	var journey := Evidence.journey(Evidence.summary(w, f))
 	if journey != "":
 		v.add_child(UIKit.label(journey, "Small", true))
+	var lately := FightJourney.recent(f, w.week + 1)
+	if lately.count > 0:
+		v.add_child(UIKit.kv(I18n.t("Últimas 26 semanas"), I18n.t("%s, %s min") % [Fmt.plural(lately.count, "luta", "lutas"), str(lately.minutes).replace(".", ",")]))
+	# Quando ele quer lutar de novo, e por que parou se parou (Ritmo).
+	var plan := Ritmo.frase(w, f) if Promotions.on_roster(w, f) and not w.is_user_fighter(f) else ""
+	if plan != "":
+		v.add_child(UIKit.label(plan, "Small", true))
 	if f.last_fight_week > -900 and w.week - f.last_fight_week >= 35 and not f.retired:
 		v.add_child(UIKit.colored(I18n.t("%d semanas sem lutar. Pode levar um round para recuperar o ritmo.") % (w.week - f.last_fight_week), UIColors.ORANGE, "Small", true))
 	return v

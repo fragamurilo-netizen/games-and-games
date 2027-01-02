@@ -233,6 +233,9 @@ static func controls(live := {}) -> OptionList:
 	list.add(OptionRow.pick(I18n.t("Comandos"), [["jogo", I18n.t("Jogo de luta")], ["painel", I18n.t("Painel de golpes")]], AppSettings.fight_controls, func(k: String):
 		AppSettings.fight_controls = k
 		done.call("comandos"), I18n.t("Jogo de luta: cada botão é um braço ou uma perna. Painel: os golpes aparecem por nome.")))
+	list.add(OptionRow.pick(I18n.t("Analógico direito em pé"), [["agarrar", I18n.t("Agarrar")], ["socar", I18n.t("Socar")]], AppSettings.pad_right, func(k: String):
+		AppSettings.pad_right = k
+		done.call("direito"), I18n.t("Agarrar: clinch e queda. Socar: cada direção é um soco.")))
 	list.add(OptionRow.pick(I18n.t("Transição no chão"), [["amador", I18n.t("Empurrar")], ["pro", I18n.t("Quarto de volta")]], AppSettings.pad_level, func(k: String):
 		AppSettings.pad_level = k
 		done.call("transicao"), I18n.t("O movimento do analógico direito para trocar de posição.")))
@@ -253,6 +256,21 @@ static func controls(live := {}) -> OptionList:
 
 
 # --- Luta ------------------------------------------------------------------------------------
+
+## A imagem inteira, a imagem inteira com o celular sempre deitado, ou a mesa com lances e números em volta.
+static func _watch_modes() -> Array:
+	var out: Array = [["imagem", I18n.t("Só a imagem")]]
+	if not AppSettings.only_3d():
+		out.append(["deitada", I18n.t("Sempre deitada")])
+	out.append(["paineis", I18n.t("Com números ao lado")])
+	return out
+
+
+static func _watch_now() -> String:
+	if AppSettings.fight_theater and not AppSettings.only_3d():
+		return "deitada"
+	return "paineis" if AppSettings.fight_panels else "imagem"
+
 
 static func fight(live := {}) -> OptionList:
 	var list := OptionList.new()
@@ -281,13 +299,14 @@ static func fight(live := {}) -> OptionList:
 			AppSettings.fight_speed = i
 			save())
 		list.add(OptionRow.pick(I18n.t("Velocidade"), speeds, int(live.get("speed", AppSettings.fight_speed)), pace, I18n.t("Só nas lutas que você assiste ou comanda do córner.")))
-		list.add(OptionRow.toggle(I18n.t("Assistir em tela cheia"), bool(live.get("cinema", AppSettings.fight_theater)), live.get("set_cinema", func(on: bool):
-			AppSettings.fight_theater = on
-			save())))
-		list.add(OptionRow.toggle(I18n.t("Placar na tela cheia"), AppSettings.theater_score, func(on: bool):
-			AppSettings.theater_score = on
+		list.add(OptionRow.pick(I18n.t("Ao assistir"), _watch_modes(), _watch_now(), func(k: String):
+			AppSettings.fight_theater = k == "deitada"
+			AppSettings.fight_panels = k == "paineis"
 			save()
-			_tell(live, "placar")))
+			_tell(live, "assistir")))
+		list.add(OptionRow.pick(I18n.t("Gráficos da TV"), [[0, I18n.t("Enxutos")], [1, I18n.t("Completos")], [2, I18n.t("Nenhum")]], AppSettings.tv_graphics(), func(k: int):
+			AppSettings.set_tv_graphics(k)
+			_tell(live, "placar"), I18n.t("Enxutos: o placar e um aviso por vez. Completos: placas e números da transmissão.")))
 	list.add(OptionRow.pick(I18n.t("Ferimentos"), [[0, I18n.t("Normal")], [1, I18n.t("Reduzido")], [2, I18n.t("Desligado")]], AppSettings.injuries, func(v: int):
 		AppSettings.injuries = v
 		save(), I18n.t("Cortes, inchaços e sangue.")))

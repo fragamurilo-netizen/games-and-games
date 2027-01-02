@@ -14,10 +14,13 @@ var extra: HBoxContainer
 var cue: HBoxContainer
 ## Recado que fica à vista mesmo com a bandeja escondida (o que o atleta fez com o grito).
 var note: HBoxContainer
+## Fila no pé da tela para quem dirige o córner com o aparelho em pé: ali sobra altura embaixo da luta.
+var calls: HBoxContainer
 
 var _panel: Control
 var _row: HBoxContainer
 var _pad: MarginContainer
+var _gap: Control
 var _buttons := {}
 var _left := HOLD_S
 var _pinned := false
@@ -89,6 +92,25 @@ func _init() -> void:
 	v.add_child(extra)
 	_row = UIKit.hbox(UITokens.S1)
 	v.add_child(_row)
+	_gap = Control.new()
+	_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_gap.visible = false
+	col.add_child(_gap)
+	calls = UIKit.hbox(0)
+	calls.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	calls.visible = false
+	col.add_child(calls)
+
+
+## Altura livre entre os comandos e o pé da tela: ali fica o placar da transmissão.
+func clear_foot(px: float) -> void:
+	_gap.visible = px > 0.0
+	_gap.custom_minimum_size.y = maxf(0.0, px - 2.0 * UITokens.S2)
+
+
+## Quanto a fila do córner ocupa no pé da tela.
+func calls_height() -> float:
+	return calls.get_combined_minimum_size().y + UITokens.S2 if calls.visible else 0.0
 
 
 ## `items`: [comando, ícone ou "", texto]. Sem texto o botão é só o ícone.
@@ -136,10 +158,12 @@ func press(key: String) -> void:
 	action.emit(key)
 
 
-## Com a luta parada os comandos ficam na tela.
+## Com a luta parada os comandos ficam na tela. Soltar o que já estava solto não acende a bandeja: a troca de
+## momento (sino, intervalo, reprise) não põe botão por cima da imagem.
 func pin(on: bool) -> void:
+	if on or _pinned:
+		wake()
 	_pinned = on
-	wake()
 
 
 func wake() -> void:

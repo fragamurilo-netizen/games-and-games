@@ -42,7 +42,9 @@ jobs:
           bash tools/ci_run.sh controle res://tools/direct_engine_test.gd
           bash tools/ci_run.sh resposta-jogo res://tools/resposta_jogo_probe.gd
           bash tools/ci_run.sh rival-adaptacao res://tools/rival_adaptacao_probe.gd
+          bash tools/ci_run.sh rival-ritmo res://tools/rival_ritmo_probe.gd -- --teto
           bash tools/ci_run.sh contato-real res://tools/contato_real_probe.gd
+          bash tools/ci_run.sh golpe-no-ar res://tools/golpe_no_ar_probe.gd
           bash tools/ci_run.sh grappling-real res://tools/grappling_real_probe.gd
           bash tools/ci_run.sh angulos-luta res://tools/angulos_luta_probe.gd
           bash tools/ci_run.sh passos-palco res://tools/passos_palco_probe.gd
@@ -70,6 +72,7 @@ jobs:
           bash tools/ci_run.sh tecnicas-jogo res://tools/tecnicas_jogo_probe.gd
           bash tools/ci_run.sh chutes-jogo res://tools/chutes_jogo_probe.gd
           bash tools/ci_run.sh pendulo res://tools/boxe_pendulo_probe.gd
+          bash tools/ci_run.sh boxe-jogo res://tools/boxe_jogo_probe.gd
           bash tools/ci_run.sh luta-agarrada res://tools/direct_grapple_probe.gd
           bash tools/ci_run.sh disputa-clinch res://tools/clinch_jogado_probe.gd
           bash tools/ci_run.sh tatica-direta res://tools/direct_tactics_test.gd
@@ -388,6 +391,10 @@ jobs:
           bash tools/ci_run.sh direcao-cenas res://tools/direcao_cenas_probe.gd
           bash tools/ci_run.sh arbitragem-tv res://tools/arbitragem_tv_probe.gd
           bash tools/ci_run.sh luz-palco res://tools/luz_palco_probe.gd
+          bash tools/ci_run.sh ajustes-imagem res://tools/ajustes_imagem_probe.gd
+          bash tools/ci_run.sh unidades-textura res://tools/texture_units_test.gd
+          bash tools/ci_run.sh torcida-viva res://tools/torcida_viva_probe.gd
+          bash tools/ci_run.sh fios-3d res://tools/groom_3d_probe.gd
           bash tools/ci_run.sh parada-e-grade res://tools/parada_probe.gd
       - name: Editor de carreira, finanças, comissão e marcas
         run: |
@@ -439,6 +446,10 @@ jobs:
           XDG_DATA_HOME="$RUNNER_TEMP/campanha-tela" bash tools/ci_run.sh campanha-tela res://tools/design_shots.gd -- --runner=campanha_runner
           XDG_DATA_HOME="$RUNNER_TEMP/modos" bash tools/ci_run.sh modos res://tools/design_shots.gd -- --runner=modos_runner
           XDG_DATA_HOME="$RUNNER_TEMP/modos-ficticio" bash tools/ci_run.sh modos-ficticio res://tools/design_shots.gd -- --runner=modos_runner --ficticio
+          XDG_DATA_HOME="$RUNNER_TEMP/historicos-motor" bash tools/ci_run.sh historicos-motor res://tools/modos_historicos_probe.gd
+          XDG_DATA_HOME="$RUNNER_TEMP/historicos-motor" bash tools/ci_run.sh historicos-motor-ficticio res://tools/modos_historicos_probe.gd -- --ficticio
+          XDG_DATA_HOME="$RUNNER_TEMP/historicos" bash tools/ci_run.sh historicos res://tools/design_shots.gd -- --runner=modos_historicos_runner
+          XDG_DATA_HOME="$RUNNER_TEMP/historicos-ficticio" bash tools/ci_run.sh historicos-ficticio res://tools/design_shots.gd -- --runner=modos_historicos_runner --ficticio
           XDG_DATA_HOME="$RUNNER_TEMP/corner-atleta" bash tools/ci_run.sh atleta-abertura res://tools/design_shots.gd -- --runner=athlete_corner_runner
           bash tools/ci_run.sh mercado-divisoes res://tools/division_market_test.gd
           XDG_DATA_HOME="$RUNNER_TEMP/direto" bash tools/ci_run.sh luta-direta res://tools/design_shots.gd -- --runner=direct_fight_runner

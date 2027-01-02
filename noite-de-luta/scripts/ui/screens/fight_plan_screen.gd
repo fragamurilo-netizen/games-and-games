@@ -43,6 +43,8 @@ func refresh() -> void:
 			_keep()
 			refresh())))
 	lines.append(ProgrammeLine.make(I18n.t("Pesagem"), I18n.t("Falar na encarada") if ScaleKit.Desk.eligible(w, b) else "", ScaleKit.show.bind(w, b, refresh)))
+	if SemanaKit.tem(w, b):
+		lines.append(SemanaKit.line(w, b, refresh))
 	lines.append(ProgrammeLine.make(I18n.t("Como os dois chegam"), "", _arrival.bind(w, b, me, opp)))
 	lines.append(DuelSheet.compare_line(w, me, opp, b))
 	lines.append(ProgrammeLine.make(I18n.t("Salvar o cartaz"), "", func():

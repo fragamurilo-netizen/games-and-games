@@ -75,8 +75,8 @@ func lines(save: Dictionary) -> Array[Dictionary]:
 	# Modos que outras partes do jogo oferecem (lutas históricas, defesas de cinturão).
 	if ResourceLoader.exists(ModesPath):
 		for m: Dictionary in load(ModesPath).call("cards"):
-			out.append({"key": String(m.key), "title": I18n.t(String(m.title)), "art": String(m.get("art", "luta")), "rank": Rank.CARD,
-				"go": m.open, "note": I18n.t(String(m.get("sub", "")))})
+			var going := String(m.get("resume", ""))
+			add.call(String(m.key), String(m.title), String(m.key), Rank.CARD, m.open, going if going != "" else String(m.get("sub", "")))
 	var print_ := func(key: String, title: String, go: Callable):
 		out.append({"key": key, "title": I18n.t(title), "art": "", "rank": Rank.PRINT, "go": go, "note": ""})
 	print_.call("opcoes", "Opções", UIManager.push.bind("settings"))

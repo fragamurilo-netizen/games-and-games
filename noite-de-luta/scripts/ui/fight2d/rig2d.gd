@@ -202,17 +202,38 @@ var talk := 0.0
 ## Suor na pele (0 seco, 1 encharcado): brilho na testa, no ombro e no peito.
 var sheen := 0.0
 var sweat_phase := 0.0
+## Tratamento do corner visto no rosto, de 0 a 1 por lesão, na ordem de `sites` (sobrancelha, olho e maçã, nariz, boca):
+## gelo (pele fria e molhada), vaselina (camada brilhante) e cotonete ou gaze (sangue limpo, corte apertado). Quem trata
+## escreve; depois o gelo derrete, a vaselina sai com as pancadas e o corte volta a abrir. Só imagem.
+var care_cold := Vector4.ZERO
+var care_gel := Vector4.ZERO
+var care_press := Vector4.ZERO
+
+
+func wear_off(dt: float) -> void:
+	care_cold = (care_cold - Vector4.ONE * dt / 22.0).max(Vector4.ZERO)
+	care_gel = (care_gel - Vector4.ONE * dt / 210.0).max(Vector4.ZERO)
+	care_press = (care_press - Vector4.ONE * dt / 75.0).max(Vector4.ZERO)
+
+
 ## Hemácias aderidas à pele. O que já secou fica no curso antigo
 ## quando o fluxo livre muda de direção com a inclinação da cabeça.
 var traces := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 
 
 
+## Suor com que o atleta chegou ao banco.
+var _soaked := 0.0
+
+
 ## As glândulas continuam ativas depois de uma troca. Uma pausa reduz
 ## primeiro o brilho superficial e o corner seca o rosto entre rounds.
 func perspire(dt: float, exertion: float, corner: bool) -> void:
+	wear_off(dt)
 	var effort_k := clampf(exertion, 0.0, 1.0)
-	var goal := 0.115 if corner else clampf(0.16 + 1.04 * effort_k, 0.0, 1.0)
+	# A toalha tira a maior parte, mas quem está encharcado volta do banco ainda úmido.
+	_soaked = _soaked if corner else sheen
+	var goal := 0.115 + 0.30 * _soaked if corner else clampf(0.16 + 1.04 * effort_k, 0.0, 1.0)
 	var rate := 0.72 if corner else (0.39 if goal > sheen else 0.048)
 	sheen = lerpf(sheen, goal, 1.0 - exp(-rate * dt))
 	sweat_phase = fposmod(sweat_phase + dt * (0.083 + 0.32 * sheen), 1.0)
@@ -308,6 +329,8 @@ var view := Transform2D.IDENTITY
 var manner := {"tempo": 1.0, "bounce": 1.0, "sway": 1.0, "hands": 0.0, "habit": "", "every": 6.0, "phase": 0.0, "show": 0.0, "press": 0.0, "cele": ""}
 ## Guarda gravada própria deste atleta na luta 3D (vazio: a da escola). Ver `capture_layer.gd`.
 var capture_style := {}
+## Qual gravação este atleta usa em cada golpe (`StrikeFlow.options`). Sem a chave do golpe a escolha é pelo corpo dele.
+var strike_takes := {}
 ## Pé que só encosta na ponta ou bate no chão no ritmo (a perna da frente do tailandês, o pulinho do caratê).
 var feet_tap := {"nl": 0.0, "fl": 0.0}
 var plant := false
@@ -788,10 +811,12 @@ func dress_staff(job: String) -> void:
 			trim = Color("#E4E6EF")
 		"medico":
 			outfit = "ref"
-			shirt = Color("#347680")
-			shorts = Color("#214950")
-			hand = Color("#89C9DC")
-			trim = Color("#B3DDDB")
+			# Polo azul-gelo com vivo marinho, calça marinho e luva de nitrila: é a única
+			# camisa clara em volta da jaula, e ele se distingue do árbitro de longe.
+			shirt = Color("#70828F")
+			shorts = Color("#1B2433")
+			hand = Color("#4C88C4")
+			trim = Color("#18253C")
 		"tecnico", "auxiliar", "seguranca":
 			outfit = "polo"
 		"locutor", "reporter", "promotor":

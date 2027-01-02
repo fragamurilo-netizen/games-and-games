@@ -1,7 +1,7 @@
 extends SceneTree
 ## O rosto 3D por cima do retrato da mesma pessoa, no mesmo enquadramento e com a mesma luz de estúdio. Linhas: retrato,
 ## 3D e os dois misturados. Imprime quanto cada parte do rosto erra, em milímetros, pelos 468 pontos que os dois têm.
-## xvfb-run -a -s "-screen 0 1400x1400x24" godot --audio-driver Dummy --path . --resolution 640x640 --script res://tools/rosto_confere.gd -- --out=/tmp/rostos.png [--n=4] [--semente=7] [--div=M77] [--so=0,2] [--qualidade=3] [--luz=estudio|frente|arena] [--suor=0]
+## xvfb-run -a -s "-screen 0 1400x1400x24" godot --audio-driver Dummy --path . --resolution 640x640 --script res://tools/rosto_confere.gd -- --out=/tmp/rostos.png [--n=4] [--semente=7] [--div=M77] [--so=0,2] [--qualidade=3] [--luz=estudio|frente|arena] [--suor=0] [--giro=graus]
 const Studio := preload("res://scripts/ui/fight2d/athlete_studio_3d.gd")
 const LANDS := ["BRA", "USA", "IRL", "NGA", "JPN", "RUS", "MEX", "SWE", "FRA", "KOR"]
 const SIDE := 640
@@ -50,10 +50,36 @@ func _initialize() -> void:
 	while Time.get_ticks_msec() - since < 90000 and not people.all(func(f: Fighter) -> bool: return not HumanPortrait.pack(HumanPortrait.key_of(f, w)).is_empty()):
 		await process_frame
 	var studio: Script = load("res://scripts/generation/studio_portrait.gd")
-	_lights(_arg("luz", "estudio"))
-	var cam := Camera3D.new()
+	var stage: Node = root
+	var cam: Camera3D
+	if _arg("luz", "estudio") == "arena":
+		# A luz da jaula de verdade, sem ninguém nela: é aqui que se acerta a cor da pele e do fio contra o retrato.
+		var st := FightStage2D.new()
+		st.setup(w, people[0], people[1 % people.size()])
+		st.size = Vector2.ONE * SIDE
+		st.intro = false
+		var view := FightView3D.new()
+		view.setup(st)
+		view.size = Vector2.ONE * SIDE
+		root.add_child(view)
+		await process_frame
+		st.set_process(false)
+		view.set_process(false)
+		st._process(1.0 / 60.0)
+		view._process(1.0 / 60.0)
+		view._hud.visible = false
+		for fig: Dictionary in view._figs + [view._ref_fig]:
+			if fig.has("root"):
+				fig.root.visible = false
+		if view._lens != null:
+			view._lens.set_shader_parameter(&"focus_point", Vector3(0, 8, 0))
+		stage = view._vp
+		cam = view._cam
+	else:
+		_lights(_arg("luz", "estudio"))
+		cam = Camera3D.new()
+		root.add_child(cam)
 	cam.keep_aspect = Camera3D.KEEP_HEIGHT
-	root.add_child(cam)
 	var d := HumanData.get_one()
 	var sheet := Image.create(SIDE * people.size(), SIDE * 3, false, Image.FORMAT_RGB8)
 	for i in people.size():
@@ -71,7 +97,9 @@ func _initialize() -> void:
 		var rig := Studio._studio_rig(w, f, 0)
 		rig.sheen = float(_arg("suor", "0"))
 		var holder := Node3D.new()
-		root.add_child(holder)
+		stage.add_child(holder)
+		if stage != root:
+			holder.rotation.y = -PI * 0.5 + 0.35
 		var body := Human3D.make(rig, holder)
 		Studio._stand(body, rig, HumanLocks.make(rig, holder))
 		body.damage([], 0)
@@ -96,7 +124,7 @@ func _initialize() -> void:
 		var mid: Vector3 = at.call(eye * body.unit)
 		var ray: Vector3 = (pose.basis * (back * Vector3.RIGHT)).normalized()
 		cam.look_at_from_position(mid + ray * HumanPortrait.CAMERA * body.unit, mid, pose.basis * (back * Vector3.UP))
-		cam.set_frustum(near * SIDE / focal, Vector2(SIDE * 0.5 - want.x, want.y - SIDE * 0.5) * near / focal, near, 60.0)
+		cam.set_frustum(near * SIDE / focal, Vector2(SIDE * 0.5 - want.x, want.y - SIDE * 0.5) * near / focal, near, 60.0 if stage == root else 500.0)
 		RenderingServer.render_loop_enabled = true
 		for k in 3:
 			await RenderingServer.frame_post_draw
@@ -107,7 +135,21 @@ func _initialize() -> void:
 		seen.convert(Image.FORMAT_RGB8)
 		sheet.blit_rect(seen, Rect2i(0, 0, SIDE, SIDE), Vector2i(SIDE * i, 0))
 		sheet.blit_rect(img, Rect2i(0, 0, SIDE, SIDE), Vector2i(SIDE * i, SIDE))
-		sheet.blit_rect(_mix(seen, img), Rect2i(0, 0, SIDE, SIDE), Vector2i(SIDE * i, SIDE * 2))
+		var third := _mix(seen, img)
+		var around := deg_to_rad(float(_arg("giro", "0")))
+		if around != 0.0:
+			# Em vez da mistura, a mesma cabeça vista de lado: é onde o cabelo e a orelha se entregam.
+			var core: Vector3 = at.call(Vector3(0.45, 7.35, 0.0) * body.unit)
+			var up_axis: Vector3 = (pose.basis * Vector3.UP).normalized()
+			cam.look_at_from_position(core + ray.rotated(up_axis, around) * HumanPortrait.CAMERA * body.unit, core, up_axis)
+			cam.set_perspective(rad_to_deg(2.0 * atan(SIDE * 0.5 / focal)), near, 60.0 if stage == root else 500.0)
+			RenderingServer.render_loop_enabled = true
+			for k in 2:
+				await RenderingServer.frame_post_draw
+			third = root.get_texture().get_image()
+			RenderingServer.render_loop_enabled = false
+			third.convert(Image.FORMAT_RGB8)
+		sheet.blit_rect(third, Rect2i(0, 0, SIDE, SIDE), Vector2i(SIDE * i, SIDE * 2))
 		# Os mesmos pontos nos dois: o do retrato está no desenho, o do 3D sai da malha já na forma do atleta.
 		var to_mm := 100.0 * HumanPortrait.CAMERA / v[3]
 		var text := "%d %s | giro %.0f %.0f %.0f |" % [i, f.display_name(), rad_to_deg(v[0]), rad_to_deg(v[1]), rad_to_deg(v[2])]

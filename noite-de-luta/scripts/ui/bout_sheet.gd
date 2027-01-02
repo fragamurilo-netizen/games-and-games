@@ -57,6 +57,8 @@ static func lines(w: GameWorld, ev: FightEvent, b: Bout, again := Callable()) ->
 		out.append(DuelSheet.compare_line(w, fa, fb, b))
 	if b.weigh.get("kg", []).size() == 2 or (b.week == w.week and b.status == "marcada" and not FightWeek.has_incident(w, b.id)):
 		out.append(ProgrammeLine.make(I18n.t("Pesagem"), I18n.t("Falar na encarada") if ScaleKit.Desk.eligible(w, b) else "", ScaleKit.show.bind(w, b, again)))
+	if SemanaKit.tem(w, b):
+		out.append(SemanaKit.line(w, b, again))
 	if b.result.has("damage"):
 		out.append(ProgrammeLine.make(I18n.t("Mapa de danos"), "", func(): DamageMap.show_report(w, b, b.result["damage"])))
 	for f: Fighter in [fa, fb]:

@@ -50,7 +50,7 @@ void vertex() {
 
 void fragment() {
 	float behind = max(0., -VERTEX.z - focal_depth);
-	float lens = smoothstep(2.9,7.3,PROJECTION_MATRIX[1][1]);
+	float lens = smoothstep(2.9,7.3,LENTE);
 	float blur = cinema ? smoothstep(1.8,15.,behind) * (.42 + .58*lens) : 0.;
 	// O arame entre a lente e a dupla sai de foco e quase some, como na câmera colada na grade.
 	// Meio nítido, ele riscava a pele de quem luta com listras verticais.

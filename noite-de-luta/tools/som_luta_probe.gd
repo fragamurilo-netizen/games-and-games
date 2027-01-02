@@ -152,6 +152,37 @@ func _venue_checks(am: Node) -> void:
 	am.crowd_stop(0.0)
 
 
+## Atleta da pessoa sacudido: a arena abafa, o coração toca e tudo volta. A mesma pancada não repete em seguida.
+func _daze_checks(am: Node) -> void:
+	for pair: Array in [["golpe_jab", 12], ["golpe_forte", 12], ["golpe_corpo", 10], ["gnp", 10], ["chute_perna", 10], ["defesa_luva", 10]]:
+		_check(am._variants(pair[0]).size() >= pair[1], "tomadas de " + String(pair[0]))
+	var effects := AudioServer.get_bus_index(&"SFX")
+	var people := AudioServer.get_bus_index(&"Torcida")
+	am.daze(1.0)
+	am._process(0.1)
+	_check(not AudioServer.is_bus_effect_enabled(effects, 0), "fora da luta nada abafa")
+	am.crowd_start(1.0)
+	am._process(0.3)
+	var open_db: float = am._crowd_calm.volume_db
+	for i in 20:
+		am.daze(1.0)
+		am._process(0.02)
+	_check(AudioServer.is_bus_effect_enabled(effects, 0) and AudioServer.is_bus_effect_enabled(people, 0) and am._muffle[0].cutoff_hz < 700.0, "arena abafada")
+	_check(am._heart.playing and am._ear.playing and am._ear.bus == &"Cabeca", "coração e zunido")
+	_check(am._crowd_calm.volume_db < open_db - 2.0, "torcida mais longe")
+	_check(AudioServer.get_bus_send(AudioServer.get_bus_index(&"Locucao")) == &"Master", "narração fica limpa")
+	for i in 20:
+		am._process(0.05)
+	_check(am._daze > 0.3 and am._daze < 0.9, "volta aos poucos")
+	for i in 40:
+		am._process(0.05)
+	_check(not AudioServer.is_bus_effect_enabled(effects, 0) and not AudioServer.is_bus_effect_enabled(people, 0) and am._daze == 0.0, "som inteiro de novo")
+	am.daze(1.0)
+	am._process(0.2)
+	am.crowd_stop(0.0)
+	_check(not AudioServer.is_bus_effect_enabled(effects, 0) and not am._heart.playing, "abafado vazou para o menu")
+
+
 ## A arquibancada da 4.25: terceiro laço, impacto grave, gente solta, suspense, fotógrafos e a
 ## fila de faixas dos menus.
 func _stand_checks(am: Node) -> void:
@@ -350,6 +381,7 @@ func _go() -> void:
 		_mix_checks(am)
 		_venue_checks(am)
 		_stand_checks(am)
+		_daze_checks(am)
 		_projection_checks(s, am)
 		am.screen_changed("replay")
 		_check(am._want == "", "replay sem trilha dos menus")

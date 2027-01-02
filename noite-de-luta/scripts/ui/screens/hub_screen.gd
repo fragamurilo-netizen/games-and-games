@@ -74,6 +74,8 @@ func _bill(w: GameWorld, b: Bout, ev: FightEvent, today: bool, guided: bool) -> 
 	var plan := UIManager.push.bind("fight_plan", {"bout": b.id})
 	var camp := UIManager.push.bind("fighter", {"id": who.id, "tab": "treino"})
 	v.add_child(HubKit.poster(w, b, ev, plan if today else camp))
+	if SemanaKit.tem(w, b):
+		v.add_child(SemanaKit.line(w, b, refresh))
 	if today:
 		var exits := []
 		if Press.presser_open(w, b) and not Press.done(b):

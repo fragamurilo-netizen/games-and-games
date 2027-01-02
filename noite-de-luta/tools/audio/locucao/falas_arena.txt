@@ -1,0 +1,62 @@
+# Falas do locutor da arena, em inglês em todos os idiomas, como nos eventos de verdade.
+# "chave energia texto". energia: 0 lê, 1 projeta, 2 grita. As notas, os rounds e o cartel saem de `arena.py`.
+# As dez primeiras chaves são as chamadas curtas de sempre (`RingVoice.LEVEL`).
+tres 1 Three rounds!
+cinco 1 Five rounds!
+titulo 1 For the title!
+noite 2 It's fight night!
+ouvir 2 Let me hear you!
+barulho 2 Make some noise!
+azul 1 In the blue corner!
+vermelho 1 In the red corner!
+unanime 1 By unanimous decision!
+defesa 2 And still, the champion!
+
+# Abertura
+a_principal 1 Ladies and gentlemen, this is the main event of the evening!
+a_coprincipal 1 Ladies and gentlemen, this is the co-main event of the evening!
+a_luta 1 Ladies and gentlemen, this is your next contest!
+a_cinturao 2 And it is for the championship of the world!
+a_interino 2 And it is for the interim championship!
+a_torneio 1 And it is a tournament fight!
+a_azul 1 Introducing first, fighting out of the blue corner.
+a_vermelho 1 And now, the opponent, fighting out of the red corner.
+a_cartel 0 With a professional record of
+a_amador 0 With an amateur record of
+a_invicto 1 Still undefeated!
+a_estreia 1 Making the professional debut!
+a_campeao 2 The reigning, defending, champion of the world!
+a_campeao_interino 2 The interim champion of the world!
+a_ex_campeao 1 The former champion of the world!
+a_desafiante 1 The challenger!
+a_casa 2 From right here, in this city!
+
+# Resultado
+r_senhoras 1 Ladies and gentlemen,
+r_papeletas 0 we go to the scorecards.
+r_juiz1 0 The first judge scores it,
+r_juiz2 0 The second judge,
+r_juiz3 0 And the third judge,
+r_todos 0 All three judges score it,
+r_para_azul 1 for the blue corner.
+r_para_vermelho 1 for the red corner.
+r_empatada 1 a draw.
+r_unanime 1 For your winner, by unanimous decision!
+r_dividida 1 For your winner, by split decision!
+r_majoritaria 1 For your winner, by majority decision!
+r_tecnica 1 Your winner, by technical decision!
+r_ko 1 Your winner, by knockout!
+r_tko 1 Your winner, by technical knockout!
+r_fin 1 Your winner, by submission!
+r_medico 1 The doctor has stopped this contest. Your winner, by technical knockout!
+r_canto 1 The corner has stopped this contest. Your winner, by technical knockout!
+r_dq 1 Your winner, by disqualification!
+r_ainda 2 And still!
+r_novo 2 And the new!
+r_mundo 2 Champion of the world!
+r_interino 2 Interim champion of the world!
+r_empate 1 This contest is a draw!
+r_empate_maj 1 This contest is a majority draw!
+r_empate_div 1 This contest is a split draw!
+r_sem 1 This contest has been ruled a no contest.
+r_palmas 1 Give it up for both of these fighters!
