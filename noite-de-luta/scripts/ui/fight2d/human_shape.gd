@@ -216,7 +216,9 @@ static func sculpt(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 		"girdle": tone * (0.66 + 0.53 * trap + 0.19 * float(porte.lean_mass)),
 		"spine": tone * float(porte.back),
 		"arm": tone * float(porte.arms),
-		"shin": tone * float(porte.legs),
+		# Nelas a panturrilha é mais baixa em relevo: com o desenho inteiro a barriga da perna abria para fora.
+		"shin": tone * float(porte.legs) * (0.42 if r.fem else 1.0),
+		"shank": 1.0 if r.fem else 0.68,
 	}
 	for field: String in _fields:
 		var k := float(effect[field])
@@ -345,7 +347,7 @@ static func _build_fields(d: HumanData) -> Dictionary:
 	for draw_id: int in d.tris.body:
 		skin[d.rpos[draw_id]] = 1
 	for name: String in ["tips", "slope", "waist", "upper", "lower", "soft_chest", "plate",
-			"dorsal", "quadriceps", "girdle", "spine", "arm", "shin", "oblique", "posterior", "pelvis"]:
+			"dorsal", "quadriceps", "girdle", "spine", "arm", "shin", "shank", "oblique", "posterior", "pelvis"]:
 		fields[name] = [PackedInt32Array(), PackedVector3Array()]
 	var sh := d.joints[d.joint_id["l-shoulder"]]
 	var el := d.joints[d.joint_id["l-elbow"]]
@@ -522,6 +524,9 @@ static func _shin_planes(fields: Dictionary, i: int, u: float, v: Vector3, side:
 	depth -= back * (0.067 * medial + 0.053 * lateral - 0.043 * taper)
 	var width := 0.042 * lateral - 0.049 * medial + 0.038 * taper * (inside - outside)
 	_add(fields, "shin", i, Vector3(depth, 0.0, side * width))
+	# A linha do joelho ao tornozelo passa pelo meio da perna, e no molde a barriga da perna ficava 1 cm para fora dela:
+	# de frente a canela abria como um parêntese. Na perna de verdade o lado de dentro é o que mais aparece.
+	_add(fields, "shank", i, Vector3(0.0, 0.0, -side * 0.108 * smoothstep(0.01, 0.23, u) * (1.0 - smoothstep(0.45, 0.94, u))))
 
 
 ## Quanto cada ponto da pele sobe ao contrair, relativo ao eixo do osso no molde. A barriga do bíceps sobe

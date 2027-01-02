@@ -864,7 +864,9 @@ func shorts_cut() -> Vector4:
 	# quadril mesmo com o joelho alto. O modelo duplo só curva a barra.
 	var slit := minf(kit.y * length, (hem - 0.26) / 0.85) if kit.y > 0.1 else kit.y
 	# O cós assenta na crista do quadril, abaixo do umbigo, como em quem luta de bermuda. Em cima do umbigo ele encurtava o tronco.
-	return Vector4(hem, kit.x * ease, slit, -0.235 if r.fem else (-0.20 if r.kit_cut == "thai" else -0.18))
+	# Nelas a bermuda solta cai mais rente: com a folga deles, a perna do short virava uma saia.
+	var loose := kit.x * ease * (0.72 if r.fem and kit.x > 0.1 else 1.0)
+	return Vector4(hem, loose, slit, -0.235 if r.fem else (-0.20 if r.kit_cut == "thai" else -0.18))
 
 
 ## Altura no molde neutro, em dm. O recuo começa sob o elástico e
