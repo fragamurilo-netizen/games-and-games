@@ -173,7 +173,7 @@ for f in sorted((src / "data/i18n").glob("*.json")):
                 mold(f.name, v, v2)
 
 faces = json.loads((out / "data/edicao_loja.json").read_text("utf8")).get("rostos", False)
-for f in ("rostos3d", "peles3d", "moldes_rosto"):
+for f in ("rostos3d", "peles3d", "moldes_rosto", "semelhanca3d"):
     f = out / f"data/world/{f}.bin"
     if f.exists() and not faces:
         found["arquivo", f.name].add(str(f.relative_to(out)))

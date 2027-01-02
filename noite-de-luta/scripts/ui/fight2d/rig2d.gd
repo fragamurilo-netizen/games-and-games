@@ -455,7 +455,9 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 		var label := PhotoHair.cut(f)
 		r.tie = PhotoHair.tied(label, f.is_female(), int(r.face.ink_seed))
 		r.hair_shape = PhotoHair.gathered(r.hair_shape, label) if r.tie > 0 else PhotoHair.fit(r.hair_shape, label, r.face, HumanPortrait.pack(shown), PhotoHair.seen_size(f))
-	if r.tie == 0:
+	if r.face.has("real_key") and HumanPortrait.allowed(f, w) and HumanLikeness.has(r.face.real_key):
+		HumanLikeness.groom(r, r.face.real_key, f.is_female())
+	elif r.tie == 0:
 		r.tie = tie_of(int(r.face.ink_seed), f.is_female(), r.hair_shape)
 	r.surface_row = physique_row(r.face)
 	r.fem = f.is_female()

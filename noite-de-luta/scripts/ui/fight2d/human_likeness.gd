@@ -21,6 +21,17 @@ const GAP := 24
 ## Diferença média (0 a 255) entre a foto do aparelho e a medida: acima disso é outra foto, e vale a leitura antiga.
 const SAME := 7.0
 
+const PhotoHair := preload("res://scripts/ui/fight2d/photo_hair.gd")
+## Corte de cada atleta real, conferido foto por foto, no nome que `PhotoHair` usa. Na ordem do bloco `corte`.
+const CUTS := ["careca", "raspado", "curto", "social", "topete", "franja", "crespo", "afro", "cacho", "tranca", "dread", "moicano", "longo", "preso", "mullet"]
+## Íris, da preta à azul, na ordem do bloco `iris`.
+const IRIS := [Color("#1B120D"), Color("#2E1C12"), Color("#4A2E1A"), Color("#7A5A2E"), Color("#66603F"), Color("#5E7D93"), Color("#68757C")]
+## Barba, na ordem do bloco `barba_tipo`: tipo, bigode, mosca, queixo, mandíbula e comprimento. Onde ela nasce sai do mapa.
+const BEARDS := [
+	[HairShape.BD_NONE, 0, 0.0, 0.0, 0.0, 0.0], [HairShape.BD_STUBBLE, 1, 1.0, 1.0, 1.0, 0.0], [HairShape.BD_MUSTACHE, 3, 0.0, 0.0, 0.0, 0.04],
+	[HairShape.BD_GOATEE, 1, 1.0, 1.0, 0.0, 0.06], [HairShape.BD_SHORT, 1, 1.0, 1.0, 1.0, 0.06], [HairShape.BD_MEDIUM, 1, 1.0, 1.0, 1.0, 0.13],
+	[HairShape.BD_LONG, 1, 1.0, 1.0, 1.0, 0.34], [HairShape.BD_MEDIUM, 0, 0.0, 1.0, 1.0, 0.12]]
+
 static var _lock := Mutex.new()
 static var _book := {}
 static var _fan := PackedInt32Array()
@@ -148,6 +159,64 @@ static func _unfold() -> void:
 	_lock.unlock()
 
 
+## O corte, a barba e os olhos que se veem na foto oficial entram no lugar dos da ficha. Chamado depois de `_read_face`.
+static func groom(r: Rig2D, slug: String, female: bool) -> void:
+	var row: int = _open().id[slug]
+	var label: String = CUTS[_bytes("corte", row)[0]]
+	var cm := _bytes("cabelo_cm", row)
+	var size := [cm[0] / 30.0 / 11.5, cm[1] / 30.0 / 11.5, cm[2] / 200.0]
+	r.eye_col = IRIS[_bytes("iris", row)[0]]
+	r.face["gray"] = 0.0
+	var base := r.hair_shape.duplicate()
+	base.merge({"bald": false, "buzz": false, "ridge": false, "strands": false, "flat": false, "bun": HairShape.BUN_NONE, "rows": 0, "part": 0, "back": 0.0,
+		"front": 0.0, "lift": 0.0, "flow": -1, "curly": false, "fiber": 0, "fd": 0, "op": 1.0, "dz": 0, "streak": 0.0}, true)
+	base.erase("plaits")
+	r.tie = 0
+	# A ficha pode trazer trança no nome do penteado; o desenho preso sai só da foto.
+	r.face["style"] = 1
+	var own := {"texture": 3 if label in ["crespo", "afro", "tranca", "dread"] else 0, "fem": female, "hair_volume": r.face.get("hair_volume", 1.0)}
+	match label:
+		"careca":
+			base.merge({"bald": true, "top": 0.0, "side": 0.0}, true)
+		"raspado":
+			base.merge(PhotoHair.CUTS.raspado, true)
+			base.merge({"top": clampf(size[0], 0.022, 0.05), "side": clampf(size[1], 0.012, 0.035), "fd": int(cm[1] < 7)}, true)
+		"moicano":
+			base.merge({"ridge": true, "top": maxf(size[0], 0.12), "side": 0.012, "lift": 0.4}, true)
+		"dread":
+			base.merge({"strands": true, "curly": true, "fiber": 3, "top": 0.16, "side": 0.14, "back": 0.38}, true)
+		"longo", "preso", "tranca", "cacho", "afro":
+			r.tie = PhotoHair.tied("cacho_medio" if label == "cacho" and female and size[1] > 0.11 else label, female, int(r.face.get("ink_seed", 0))) if label != "longo" or female else 0
+			if label == "preso" and not female:
+				r.tie = 3
+			if r.tie > 0:
+				base = PhotoHair.gathered(base, label)
+			elif label == "longo":
+				# Solto na luta: o casco do crânio dele, com a franja e a altura da queda medidas na foto.
+				base.merge({"top": maxf(size[0], 0.10), "side": maxf(size[1], 0.12), "back": 0.88, "curly": cm[1] > 84}, true)
+			else:
+				base = PhotoHair.fit(base, label, own, {}, size if label != "tranca" else [])
+		"mullet":
+			base = PhotoHair.fit(base, "franja" if size[2] > 0.45 else "curto", own, {}, [size[0], minf(size[1], 0.08), size[2]])
+			base["back"] = 0.6
+		_:
+			base = PhotoHair.fit(base, label, own, {}, size)
+			if label == "social":
+				base.merge({"flow": 0, "part": 1, "lift": 0.25}, true)
+	if not bool(base.get("buzz", false)) and not bool(base.bald) and r.tie == 0 and label in ["curto", "topete", "social", "franja", "crespo", "cacho"]:
+		base["top"] = maxf(float(base.top), 0.045)
+	r.hair_shape = base
+	r.bald = bool(base.bald)
+	r.crown_flex = 0.0 if r.bald or bool(base.buzz) else smoothstep(0.04, 0.51, float(base.top))
+	r.tail_length = clampf(float(base.back) * 0.73, 0.0, 1.0)
+	var bd: Array = BEARDS[0 if female else _bytes("barba_tipo", row)[0]]
+	r.beard_kind = bd[0]
+	r.has_beard = r.beard_kind >= HairShape.BD_GOATEE
+	r.beard_recipe = {} if r.beard_kind == HairShape.BD_NONE else {"ch": 0.2, "sd": bd[4], "jw": bd[4], "cn": bd[3], "mu": bd[1], "so": bd[2], "nk": 0.15, "ln": bd[5],
+		"op": 0.5 if r.beard_kind == HairShape.BD_STUBBLE else 0.96, "sh": 0.15, "pt": 0.0, "tx": int(r.beard_kind != HairShape.BD_STUBBLE)}
+	r.beard_length = clampf(float(bd[5]) * 1.09, 0.0, 0.51) if r.has_beard else 0.0
+
+
 ## Os 478 pontos do atleta, na régua das pupilas, e as pupilas na foto oficial.
 static func points(slug: String) -> PackedVector2Array:
 	var row: int = _open().id[slug]
@@ -228,7 +297,8 @@ static func lay(photo: Image, slug: String) -> Dictionary:
 	wide.convert(Image.FORMAT_RGBH)
 	var hair := _hair_mask(row)
 	hair.resize(PHOTO / 2, PHOTO / 2, Image.INTERPOLATE_CUBIC)
-	return {"malha": mesh, "foto": img, "larga": wide, "fio": hair, "tom": _tone(row), "brilho": _bytes("brilho", row)[0] / 60.0}
+	img.generate_mipmaps()
+	return {"malha": mesh, "foto": img, "larga": wide, "fio": hair, "barba": _beard(row), "tom": _tone(row), "brilho": _bytes("brilho", row)[0] / 60.0}
 
 
 ## Tom da pele do atleta, linear.
@@ -253,7 +323,7 @@ static func draw(sheet: Dictionary, then: Callable) -> void:
 	(Engine.get_main_loop() as SceneTree).root.add_child(vp)
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sheet.malha)
-	var wear := {"photo": sheet.foto, "wide": sheet.larga, "locks": sheet.fio}
+	var wear := {"photo": sheet.foto, "wide": sheet.larga, "locks": sheet.fio, "beard": sheet.barba}
 	for name: String in wear:
 		wear[name] = ImageTexture.create_from_image(wear[name])
 	for half in 2:
@@ -354,15 +424,20 @@ static func _plain(row: int, tone: Vector3) -> Image:
 	return out
 
 
-## Barba (r), inteira até a orelha, e cabelo (g) no mapa do rosto, pela metade da medida.
-static func _fur(row: int, hair: Image) -> Image:
+## Onde o atleta tem barba, aberta em volta do rosto inteiro.
+static func _beard(row: int) -> Image:
 	var side := _mix("barba", row)
 	var grid := PackedFloat32Array()
 	grid.resize(BEARD.x * BEARD.y)
 	for y in BEARD.y:
 		for x in BEARD.x:
 			grid[y * BEARD.x + x] = clampf(side[y * (BEARD.x / 2) + mini(x, BEARD.x - 1 - x)], 0.0, 1.0)
-	var beard := _unpack(grid, BEARD, 1)
+	return _unpack(grid, BEARD, 1)
+
+
+## Barba (r), inteira até a orelha, e cabelo (g) no mapa do rosto, pela metade da medida.
+static func _fur(row: int, hair: Image) -> Image:
+	var beard := _beard(row)
 	beard.resize(W / 2, H / 2, Image.INTERPOLATE_CUBIC)
 	beard.convert(Image.FORMAT_R8)
 	var a := beard.get_data()

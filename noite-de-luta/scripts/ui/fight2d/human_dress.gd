@@ -46,7 +46,7 @@ func _init(b: Human3D, rig: Rig2D) -> void:
 	staff = r.outfit in ["ref", "polo", "suit", "ring"]
 	portrait = HumanPortrait.pack(String(r.face.get("portrait_key", ""))) if not staff else {}
 	if portrait.has("mapa"):
-		scan = {"tom": _skin_unlit(portrait.tom), "mapa": portrait.mapa, "pelo": portrait.pelo}
+		scan = {"tom": _skin_seen(portrait.tom) if portrait.has("puro") else _skin_unlit(portrait.tom), "mapa": portrait.mapa, "pelo": portrait.pelo}
 		for key: String in ["barba", "cabelo"]:
 			if portrait.has(key):
 				scan[key] = fiber_unlit(portrait[key])
@@ -115,6 +115,29 @@ func _skin_unlit(c: Color) -> Color:
 	var k := pigment(l)
 	var out := lit_down(Color(l.r * k.x, l.g * k.y, l.b * k.z).linear_to_srgb())
 	# No Compatibility o mapa chega ao material em sRGB, sem virar linear. Com o ganho linear a foto escurecia e esverdeava.
+	scan_gain = Vector3(out.r / maxf(c.r, 0.02), out.g / maxf(c.g, 0.02), out.b / maxf(c.b, 0.02))
+	return out
+
+
+## Como a jaula devolve o tom do material, canal por canal: `teto * (1 - exp(-(força * tom ^ curva + sobra)))`.
+## Medido com tools/semelhanca_sheet.gd --tons: erro médio de 5 em 255 no vermelho e no verde e 8 no azul.
+const SEEN_TOP := Vector3(0.978, 0.876, 0.793)
+const SEEN_FORCE := Vector3(5.660, 5.820, 7.055)
+const SEEN_CURVE := Vector3(1.726, 1.633, 1.528)
+const SEEN_REST := Vector3(0.247, 0.250, 0.250)
+
+
+## O tom de material que aparece na luta com a cor `c`, a da pele na foto oficial. A televisão mostra a pele um pouco
+## mais escura e menos viva que o estúdio.
+func _skin_seen(c: Color) -> Color:
+	var y := c.r * 0.3 + c.g * 0.6 + c.b * 0.1
+	var out := Color.BLACK
+	for i in 3:
+		var want: float = (y + (c[i] - y) * 0.95) * 0.94
+		out[i] = pow(maxf(-log(maxf(1.0 - want / SEEN_TOP[i], 0.02)) - SEEN_REST[i], 0.0001) / SEEN_FORCE[i], 1.0 / SEEN_CURVE[i])
+	# Na pele mais escura a conta deixaria o azul perto de zero, e a sombra viraria laranja.
+	out.g = maxf(out.g, out.r * 0.52)
+	out.b = maxf(out.b, out.r * 0.36)
 	scan_gain = Vector3(out.r / maxf(c.r, 0.02), out.g / maxf(c.g, 0.02), out.b / maxf(c.b, 0.02))
 	return out
 
@@ -397,7 +420,7 @@ func head_fields(m: ShaderMaterial) -> void:
 		# O retrato mostra fio onde a ficha dizia só sombra de máquina. Na navalha a cabeça fica como a foto: quase lisa.
 		var c: Vector4 = m.get_shader_parameter("hair_c")
 		m.set_shader_parameter("hair_c", Vector4(c.x, c.y, maxf(c.z, 0.92) if c.z > 0.5 else c.z, c.w))
-	if portrait.has("fio_claro") and m.get_shader_parameter("fur_map") != null and not bound:
+	if portrait.has("fio_claro") and not portrait.has("puro") and m.get_shader_parameter("fur_map") != null and not bound:
 		# O cabelo visto na foto vale fio por fio na testa e na têmpora, na pele e nas camadas.
 		var lit: Color = portrait.fio_foto
 		var true_c: Color = portrait.fio_claro
