@@ -73,6 +73,7 @@ jobs:
           bash tools/ci_run.sh chutes-jogo res://tools/chutes_jogo_probe.gd
           bash tools/ci_run.sh pendulo res://tools/boxe_pendulo_probe.gd
           bash tools/ci_run.sh boxe-jogo res://tools/boxe_jogo_probe.gd
+          bash tools/ci_run.sh esquiva-boxe res://tools/esquiva_boxe_probe.gd
           bash tools/ci_run.sh canto-jogado res://tools/cutman_probe.gd
           bash tools/ci_run.sh medico-jogado res://tools/doctor_probe.gd
           bash tools/ci_run.sh feridas res://tools/wounds_probe.gd

@@ -211,6 +211,9 @@ func setup_attack(e: FightEngine, i: int, roll: float) -> String:
 	if e.play_rules:
 		# Aqui a finta abre a série inteira, não mais um golpe em cada dois.
 		bait *= 1.9
+	if e.ducking():
+		# Quem foi pego na volta mostra a mão antes de dar a mão.
+		bait += 0.34 * float(e._pilot._heads.wary[i])
 	if not just_feinted and e._late_risk[i] < 0.5 and roll < bait:
 		return "finta"
 	return ""

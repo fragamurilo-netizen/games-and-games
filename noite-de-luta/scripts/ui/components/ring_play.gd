@@ -314,7 +314,7 @@ func pause_menu() -> void:
 	if _phase != "" and _hands == null:
 		v.add_child(UIKit.button(I18n.t("Assistir o resto do round"), "InkButton", _give.bind(true)))
 		v.add_child(UIKit.button(I18n.t("Simular o resto do round"), "GhostButton", _give.bind(false)))
-	v.add_child(UIKit.button(I18n.t("Ver comandos"), "GhostButton", ControlGuide.open))
+	v.add_child(UIKit.button(I18n.t("Ver comandos"), "GhostButton", ControlGuide.open.bind("Boxe")))
 	v.add_child(ControlGuide.options(_swap_pad))
 	UIManager.show_modal(v, true).tree_exited.connect(func():
 		if is_inside_tree() and _held:

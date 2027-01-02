@@ -344,7 +344,7 @@ func _read_feint(r: Rig2D, opponent: Rig2D, cue: Dictionary, p: float, near: flo
 ## O desvio lateral visto de perfil precisa abrir espaço sob o braço.
 ## Começa nos joelhos e termina com a cabeça de volta ao eixo da base.
 func _evade(school: String, cue: Dictionary, p: float, wrestler: bool) -> void:
-	if cue.get("defense","") not in ["slip","roll","duck","esquiva"] or not String(cue.code).ends_with("a"):
+	if cue.get("defense","") not in ["slip","roll","duck","esquiva"] or not String(cue.code).ends_with("a") or cue.has("heads"):
 		return
 	var at := float(cue.at)
 	var sink := _pulse(p,maxf(0.0,at-0.269),at-0.027,minf(1.0,at+0.251))

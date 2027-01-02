@@ -81,6 +81,26 @@ const PAGES := [
 		["", "A vantagem na posição, a técnica e o fôlego aumentam a barra de quem ataca."],
 		["r3", "Trocar de chave quando o botão aparecer no meio do anel"],
 		["l3", "Largar a chave e manter a posição"]]],
+	["Boxe", [
+		["oeste|norte", "Jab e direto: a mão esquerda e a direita"],
+		["sul|leste", "Ganchos. Com o esquerdo para trás, uppercuts"],
+		["ld_gira", "As duas mãos no analógico direito: reto, arco e de baixo para cima"],
+		["l2,oeste", "O mesmo soco no corpo"],
+		["l1,norte", "O mesmo soco com mais força"],
+		["l2,le_gira", "Cabeça solta, com os pés plantados. Para o lado sai da reta, por baixo passa do gancho, para trás foge do uppercut"],
+		["r1,le_frente", "Esquiva curta: sai e volta sozinha. Gire sem soltar para levar a cabeça com a guarda no alto"],
+		["", "No toque, segure Guarda e mova o direcional. A cabeça vai junto com o polegar."],
+		["", "Espere o soco sair. Cabeça parada fora do lugar é achada do mesmo jeito, e balanço sempre igual o rival decora."],
+		["", "Quem passa no vazio tomba para a frente. Responda com a mão do lado para onde você saiu: ela está carregada."],
+		["r1|r2", "Guarda alta ou baixa. No tempo certo, apara"],
+		["r1,r2,oeste", "Finta. Quem cai nela tira a cabeça antes da hora"],
+		["l2,r2", "Firmar os pés"],
+		["r3", "Amarrar. Com Força, empurra para abrir espaço"]]],
+	["Corner do boxe", [
+		["le_gira", "Levar a ferramenta até o rosto"],
+		["r2", "Apertar. Sangue pede pressão parada, inchaço pede o ferro gelado"],
+		["l1|r1", "Trocar de ferramenta"],
+		["norte", "Voltar para a luta"]]],
 ]
 
 
@@ -170,9 +190,15 @@ static func options(changed: Callable = Callable()) -> VBoxContainer:
 	return v
 
 
-static func pages(gamepad: bool) -> VBoxContainer:
+## Com `first` a folha mostra só os capítulos daquele assunto: quem está no ringue não precisa do chão.
+static func pages(gamepad: bool, first := "") -> VBoxContainer:
 	var v := UIKit.vbox(UITokens.S1)
-	for page: Array in PAGES:
+	var order: Array = PAGES.filter(func(p: Array) -> bool: return p[0] == first)
+	if order.is_empty():
+		order = PAGES
+	else:
+		order.append_array(PAGES.filter(func(p: Array) -> bool: return String(p[0]).contains(first.to_lower())))
+	for page: Array in order:
 		v.add_child(UIKit.section_header(I18n.t(page[0])))
 		for row: Array in page[1]:
 			var line := UIKit.hbox(UITokens.S2)
@@ -186,7 +212,7 @@ static func pages(gamepad: bool) -> VBoxContainer:
 	return v
 
 
-static func open() -> Control:
+static func open(first := "") -> Control:
 	var col := UIKit.vbox(UITokens.S2)
 	col.custom_minimum_size.x = minf(600.0, UILayout.viewport.x - 112.0)
 	col.add_child(UIKit.label(I18n.t("Comandos da luta"), "H2"))
@@ -196,6 +222,6 @@ static func open() -> Control:
 	device.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	col.add_child(device)
 	# No celular sem controle os desenhos ainda servem: a ordem dos botões na tela é a mesma.
-	col.add_child(pages(not ids.is_empty() or DisplayServer.is_touchscreen_available()))
+	col.add_child(pages(not ids.is_empty() or DisplayServer.is_touchscreen_available(), first))
 	col.add_child(UIKit.button(I18n.t("Fechar"), "PrimaryButton", UIManager.close_modal))
 	return UIManager.show_modal(col)
