@@ -7,6 +7,7 @@ const Model := preload("res://scripts/systems/athlete_preset.gd")
 const Presets := preload("res://scripts/ui/components/athlete_preset_sheet.gd")
 const Edit := preload("res://scripts/systems/career_edit.gd")
 const Compare := preload("res://scripts/ui/components/athlete_compare.gd")
+const Sparring := preload("res://scripts/ui/screens/sparring_screen.gd")
 const CLASSICS := [["boxe", "wrestling"], ["muay_thai", "bjj"], ["karate", "kickboxing"], ["wrestling", "bjj"], ["judo", "sambo"], ["boxe", "muay_thai"]]
 
 var _pool := GameWorld.new()
@@ -100,7 +101,9 @@ func refresh() -> void:
 		_side = key
 		_print()))
 	rows.add(ModeKit.camera(_view, func(key: String): _view = key))
+	rows.add(GameOptions.rival_level())
 	HubKit.arrange(c, [[HubKit.LOOK, _poster], [HubKit.ACT, rows], [HubKit.ACT, HubKit.index([
+		ProgrammeLine.make(I18n.t("Sparring"), I18n.t("Treinar com o outro"), _spar),
 		ProgrammeLine.make(I18n.t("Duelos clássicos"), str(CLASSICS.size()), _styles),
 		ProgrammeLine.make(I18n.t("Comparar"), I18n.t("Atributos"), comparison),
 		ProgrammeLine.make(I18n.t("Lutador vermelho"), I18n.t("Editar"), _select.bind(0)),
@@ -172,6 +175,14 @@ func _use_model(i: int, p: Dictionary) -> bool:
 
 func comparison() -> void:
 	Compare.open(_pair)
+
+
+# --- O treino ------------------------------------------------------------------------------------
+
+## Os dois do cartaz na academia.
+func _spar() -> void:
+	var me := 1 if _side == "1" else 0
+	Sparring.choose(_pair[me], _pair[1 - me])
 
 
 # --- A luta -------------------------------------------------------------------------------------

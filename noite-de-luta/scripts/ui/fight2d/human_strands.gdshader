@@ -337,5 +337,9 @@ void light() {
 	float shine = pow(max(0., 1. - a1 * a1), mix(64., 130., damp_k));
 	float glow = pow(max(0., 1. - a2 * a2), mix(13., 24., damp_k));
 	float lit = smoothstep(-.10, .45, dot(NORMAL, LIGHT)) * wet_shine * (kind == 1 ? .55 : (kind == 2 ? .22 : 1.)) * (.8 + 1.3 * damp_k);
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	// No PC são vários refletores somados: o brilho branco de cada um deixava o cabelo preto grisalho.
+	lit *= mix(.36, 1., pale);
+#endif
 	SPECULAR_LIGHT += ((ALBEDO * .14 + .0050) * shine + ALBEDO * .17 * glow) * lit * ATTENUATION * LIGHT_COLOR;
 }

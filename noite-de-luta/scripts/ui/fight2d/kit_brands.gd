@@ -29,6 +29,11 @@ static func of(w: GameWorld, f: Fighter) -> Dictionary:
 		return {}
 	var pick := absi(hash([f.id, f.root_name()[0], f.root_name()[1], "patrocinio"]))
 	var names: Array = []
+	# O atleta do jogador veste o que ele vendeu, no lugar em que vendeu (athlete_brands.gd), e mais nada.
+	if w != null and w.role == "atleta" and int(w.athlete.get("id", -1)) == f.id:
+		var sold: Dictionary = preload("res://scripts/systems/athlete_brands.gd").marks(w)
+		if not sold.is_empty() or not w.athlete.has("sponsor"):
+			return sold if not Promotions.on_roster(w, f) else {}
 	if w != null:
 		var own := _signed(w, f)
 		if own != "":
@@ -77,6 +82,8 @@ static func sheet(names: Array) -> Dictionary:
 	var img := Image.create(WIDE, TALL * 3, false, Image.FORMAT_L8)
 	var size := Vector3.ZERO
 	for i in mini(3, names.size()):
+		if String(names[i]) == "":
+			continue
 		var word := _word(String(names[i]))
 		if word == null:
 			continue

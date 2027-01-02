@@ -1106,10 +1106,11 @@ func cloth() -> ShaderMaterial:
 			stripe = 0.0
 			if r.duty in WalkHat3D.CREW:
 				# A camiseta da equipe é a do atleta: por fora da calça, com a barra no quadril.
-				cut.w = -0.03
+				# Com a de pano por cima, o cós volta para a cintura: a barra sobe quando ele ergue o braço.
+				cut.w = -0.03 if r.tee_look.is_empty() else -0.30
 				upper.z = 0.18
 			if r.duty in ["arbitro", "medico"]:
-				main = Color("#22242B") if r.duty == "arbitro" else r.shorts
+				main = Color("#121317") if r.duty == "arbitro" else r.shorts
 				m.set_shader_parameter("polo", 1.0)
 				m.set_shader_parameter("belted", 1.0)
 				m.set_shader_parameter("band_width", 0.082)

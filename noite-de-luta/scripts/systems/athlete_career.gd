@@ -9,6 +9,7 @@ const Feed := preload("res://scripts/systems/athlete_feed.gd")
 const Crew := preload("res://scripts/systems/athlete_crew.gd")
 const Am := preload("res://scripts/systems/amateur_circuit.gd")
 const Arms := preload("res://scripts/systems/athlete_arsenal.gd")
+const Brands := preload("res://scripts/systems/athlete_brands.gd")
 const Contender := preload("res://scripts/systems/athlete_contender.gd")
 const Path := preload("res://scripts/systems/athlete_path.gd")
 ## Semanas entre um retrato dos atributos e o outro.
@@ -181,6 +182,7 @@ static func finish_week(w: GameWorld) -> void:
 	if diary.size() > 52:
 		diary.pop_front()
 	preload("res://scripts/systems/athlete_program.gd").weekly(w,f,key)
+	Brands.week(w, f, key)
 	Money.week(w, f)
 	People.week(w, f)
 

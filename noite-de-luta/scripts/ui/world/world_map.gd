@@ -429,7 +429,8 @@ class Marks extends Control:
 		return true
 
 	func _draw() -> void:
-		if map.world == null or size.x < 8.0:
+		# A primeira medida da coluna pode ser uma tirinha, menor que a beira rasgada.
+		if map.world == null or minf(size.x, size.y) < 24.0:
 			return
 		for t: Array in map.ties:
 			_tie(t[0], t[1], float(t[2]) if t.size() > 2 else 1.0)

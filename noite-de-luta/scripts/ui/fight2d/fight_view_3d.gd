@@ -829,7 +829,8 @@ func _crowd(rng: RandomNumberGenerator) -> void:
 	seat_rng.seed = hash([_house.key, "arquibancada"])
 	var spots: Array = []
 	var lively: int = _quality.pick("torcida")
-	var rows := mini(FightQuality.CROWD_ROWS[lively] / 2 + 1, 5)
+	var gym := CanvasArt.alone(brain._ads)
+	var rows := 0 if gym else mini(FightQuality.CROWD_ROWS[lively] / 2 + 1, 5)
 	# As filas mais perto são gente em 3D (CrowdPeople); as de trás continuam figuras.
 	var near: int = 0 if CrowdPeople.pack(_adv).is_empty() else FightQuality.CROWD_BODIES[lively]
 	var bodies: Array = []
@@ -849,7 +850,7 @@ func _crowd(rng: RandomNumberGenerator) -> void:
 					lerpf(0.72, 0.30, pow(far, 0.7)) * seat_rng.randf_range(0.80, 1.12), CrowdPeople.Place.SEAT, row / 2])
 				continue
 			spots.append([Vector3(sin(a) * r, floor_y + rng.randf_range(-0.5, 0.2), cos(a) * r), a + rng.randf_range(-0.2, 0.2), rng.randf_range(ArenaBowl.CROWD.x, ArenaBowl.CROWD.y), far])
-	for place: Array in ArenaSet.ringside(self, _bowl.edge() + 3.4, _org, _quality.level, floor_y):
+	for place: Array in ([] if gym else ArenaSet.ringside(self, _bowl.edge() + 3.4, _org, _quality.level, floor_y)):
 		if near > 0:
 			bodies.append([place[0], float(place[1]) + PI, float(place[2]), 0.72 * seat_rng.randf_range(0.85, 1.08), CrowdPeople.Place.DESK, 0])
 		else:
@@ -1058,9 +1059,9 @@ func _build_fighter(r: Rig2D) -> Dictionary:
 	# Com as sombras da lona ligadas (Opções), o nível Desempenho também ganha a sombra do corpo e os
 	# outros cruzam as sombras das lâmpadas laterais. Desligadas, vale o desenho de antes.
 	var rich := AppSettings.mat_shadows
-	if _quality != null and (_quality.level >= FightQuality.BALANCED or rich) and not is_ref:
+	if _quality != null and (_quality.level >= FightQuality.BALANCED or rich):
 		var pool := CanvasShadows.new()
-		if _adv and _quality.level >= FightQuality.HIGH:
+		if is_ref or _adv and _quality.level >= FightQuality.HIGH:
 			# Só o contato: é ele que assenta a sola na lona, embaixo das sombras abertas das caixas de luz.
 			pool.setup(false)
 		else:
@@ -3495,7 +3496,7 @@ func _stage_cast() -> void:
 		brain.capture_tape[i].append(_felt.slump[i])
 		brain.capture_tape[i].append(Apart.tape(_figs[i]) if (paired or mounted) and apart and not staged else PackedVector3Array())
 		brain.capture_tape[i].append(Steady.tape(_figs[i]))
-		brain.capture_tape[i].append(_aimed[i] if paired and _reel.busy(i) else PackedVector3Array())
+		brain.capture_tape[i].append(_aimed[i] if paired and _aimed[i] != PackedVector3Array(STILL) else PackedVector3Array())
 		brain.capture_tape[i].append(_hushed[i])
 	brain.finish_capture()
 	var intro := brain._intro_p()
@@ -3900,6 +3901,8 @@ const PunchFlow := preload("res://scripts/ui/fight2d/punch_flow_3d.gd")
 var _fist := PunchFlow.new()
 ## O corpo de quem leva o golpe (`reel_3d.gd`).
 var _reel := Reel.new()
+## O quadro em que a reação acaba porque ele já bate ainda foi mirado com a sobra dela: é a sobra que vai para a fita.
+const STILL := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
 var _aimed: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 ## O tranco das molas antigas, que ainda vale no chão e no clinch, já com o que cabe a cada uma das duas.
 var _felt := HitInertia.new()

@@ -4,7 +4,7 @@ extends Node
 ## aparelho, sem ninguém precisar ligar painel nenhum.
 
 const KEEP := 1200
-const FIGHTS := ["fight", "boxing_fight"]
+const FIGHTS := ["fight", "sparring", "boxing_fight"]
 
 static var _ms := PackedFloat32Array()
 static var _at := 0

@@ -114,8 +114,10 @@ func _ready() -> void:
 	print("Camp terá ",b.week-w.week," semanas")
 	if DisplayServer.get_name() != "headless":
 		await get_tree().create_timer(2.6).timeout
-	UIManager.push("athlete_office",{"tab":"brands"})
+	UIManager.push("athlete_brands")
 	await shot("08-marcas")
+	UIManager.back()
+	UIManager.push("athlete_office")
 	var rng_before := w.rng.state
 	var deal := Program.quote(w,"midia",false)
 	var upfront := Program.quote(w,"midia",true)
@@ -153,8 +155,6 @@ func _ready() -> void:
 	check(w.rng.state == rng_before,"Agenda e contratos não alteram o sorteio")
 	UIManager.current().refresh()
 	await shot("08-aulas")
-	UIManager.current().call("_change","social")
-	await shot("08-rede")
 	var posts := Social.pitches(w,f)
 	for pitch: Dictionary in posts:
 		if pitch.k == "desafio":

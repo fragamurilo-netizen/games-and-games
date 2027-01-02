@@ -421,6 +421,7 @@ void vertex() {
 	// Por baixo da camiseta o calção assenta bem fundo (a pele da coxa também recua) e volta a abrir depois da barra dela, que
 	// cai a dois quintos da coxa. No calção curto, abre o bastante para a própria barra ficar por fora da pele.
 	if (under_robe) push = -.11;
+	else if (under_shirt && cut.x > 1.5) push = min(push, mix(.02, push, smoothstep(.10, .60, cc.y))); // calça comprida: por fora da pele inteira
 	else if (under_shirt) push = cc.x > .5 && cc.x < 2.5 ? mix(-.11, push, max(smoothstep(.46, .74, cc.y), .65 * smoothstep(cut.x - .40, cut.x - .05, cc.y))) : min(push, -.05);
 	VERTEX += NORMAL * push * dm;
 	visibility = contact_visibility((MODEL_MATRIX * vec4(VERTEX,1.)).xyz, normalize(MODEL_NORMAL_MATRIX * NORMAL));
