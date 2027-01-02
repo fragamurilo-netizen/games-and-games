@@ -13,8 +13,7 @@ const DONE := 4.68
 ## cards: [segundo em que cada nota entra], shots: [[segundo, plano]]}
 static func write(st: FightStage2D) -> Dictionary:
 	var info: Dictionary = st.result_info
-	var bout: Dictionary = st.bout_info
-	var full := bool(bout.get("title", false)) or String(bout.get("slot", "")) in ["", "Luta principal", "Co-principal"]
+	var full := st.marquee()
 	var out := {"say": [], "cards": [], "shots": [], "belt": -1.0}
 	var winner := st._winner
 	var t := 0.45

@@ -38,7 +38,7 @@ static func make(d: HumanData, p: PackedVector3Array, ns: PackedVector3Array, bo
 		var a: Vector3 = foot[0] - out * 0.02 * unit
 		var top: Vector3 = foot[0] + (Vector3.UP * high - out * 0.10 * (1.0 - front)) * unit
 		var roll: Vector3 = top + (out * 0.09 - Vector3.UP * 0.02) * unit
-		var over: Vector3 = (mid[0] as Vector3) + ((mid[1] as Vector3) * 0.21 + Vector3.UP * 0.03) * unit
+		var over: Vector3 = (mid[0] as Vector3) + ((mid[1] as Vector3) * 0.25 + Vector3.UP * 0.03) * unit
 		var low: Vector3 = (far[0] as Vector3) + (far[1] as Vector3) * 0.175 * unit
 		var trim_at: Vector3 = over.lerp(low, 0.80)
 		var under: Vector3 = (far[0] as Vector3) + (far[1] as Vector3) * 0.10 * unit

@@ -87,15 +87,15 @@ func _run() -> void:
 			await _photo("%s-%03d" % [key, age])
 		elif step == 0 and age == 45:
 			await _photo(key)
-		if key.begins_with("round-") and key.ends_with("-topo") and age == 60:
-			# O corte leva direto ao ao vivo.
+		if key.begins_with("round-3-") and age == 30:
+			# Da terceira tomada, que muda de luta para luta, o corte leva direto ao ao vivo.
 			_key(KEY_J, true)
 			_key(KEY_J, false)
 	print("Tomadas: ", seen)
 	print("Fases: ", states)
 	_check(e.finished, "Luta terminou")
-	_check(seen.keys().any(func(k: String): return k.begins_with("round-1-aberta")), "Replay do fim abre no plano aberto")
-	_check(seen.keys().any(func(k: String): return k in ["round-2-rosto", "round-2-impacto", "round-2-rasteira", "round-2-solo"]), "Segunda tomada de perto")
+	_check(seen.keys().any(func(k: String): return k in ["round-1-aberta", "round-1-alta"]), "Replay do fim abre no plano aberto")
+	_check(seen.keys().any(func(k: String): return k in ["round-2-batida", "round-2-rosto", "round-2-impacto", "round-2-rasteira", "round-2-solo"]), "Segunda tomada de perto")
 	_check(seen.keys().any(func(k: String): return k.begins_with("recap-1")), "Melhores momentos antes do resultado")
 	_check(_s._state == "done", "Resultado depois da retrospectiva")
 	RenderingServer.render_loop_enabled = true

@@ -56,6 +56,8 @@ var tee := false
 var tee_cap := Color("#1B1C20")
 var walk_name := "" ## sobrenome nas costas da camisa de entrada
 var tee_cap_brim := Color("#1B1C20")
+## Marca bordada no boné da equipe (a da noite). Sem ela vale o escudo do fabricante.
+var tee_cap_mark: Texture2D
 var tee_print: Texture2D
 var tee_ink := Color.WHITE
 var tee_cloth := Color("#17181C")
