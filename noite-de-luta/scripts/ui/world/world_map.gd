@@ -134,7 +134,7 @@ static func cover(w: GameWorld, tall: float) -> WorldMap:
 	m.open_on(WorldPlaces.first(all))
 	var tap := Button.new()
 	tap.name = "Tap"
-	tap.theme_type_variation = "RowOverlay"
+	tap.theme_type_variation = "CoverOverlay"
 	tap.accessibility_name = I18n.t("Mapa do mundo")
 	tap.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	tap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

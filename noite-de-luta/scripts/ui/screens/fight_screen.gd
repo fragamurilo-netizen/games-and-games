@@ -1060,7 +1060,7 @@ func _build_board(w: GameWorld) -> void:
 				row.add_child(cap)
 		bars.add_child(row)
 	var tap := Button.new()
-	tap.theme_type_variation = "RowOverlay"
+	tap.theme_type_variation = "CoverOverlay"
 	tap.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	tap.tooltip_text = I18n.t("Mapa de danos")
 	var track := PanelContainer.new()

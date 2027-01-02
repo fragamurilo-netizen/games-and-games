@@ -544,6 +544,8 @@ jobs:
           bash tools/ci_run.sh toques res://tools/design_shots.gd -- --runner=tap_count_runner
           bash tools/ci_run.sh menus-navegacao res://tools/design_shots.gd -- --runner=menus_navegacao_runner
           XDG_DATA_HOME="$RUNNER_TEMP/interface-426" XDG_CONFIG_HOME="$RUNNER_TEMP/interface-426" bash tools/ci_run.sh interface-426 res://tools/design_shots.gd -- --runner=interface_426_runner
+          # Duas por vez: as quatro juntas não cabem na memória.
+          printf '%s\n' menus presidente empresario atleta | xargs -P 2 -I{} env XDG_DATA_HOME="$RUNNER_TEMP/mouse-{}" bash tools/ci_run.sh mouse-{} res://tools/design_shots.gd -- --runner=mouse_por_cima_runner --pc --papel={}
           bash tools/ci_run.sh fighter-stats res://tools/design_shots.gd -- --runner=fighter_stats_runner
           bash tools/ci_run.sh biografia res://tools/biografia_test.gd
           bash tools/ci_run.sh biografia-en res://tools/biografia_test.gd -- --lang=en

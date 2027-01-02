@@ -292,7 +292,7 @@ func _buttons(th: Theme) -> void:
 		sb(UIColors.SURFACE_3, 0, clear, 0, 14, 10),
 		sb(UIColors.SURFACE, 0, clear, 0, 14, 10))
 	_button_colors(th, "RowButton", UIColors.TEXT, UIColors.TEXT)
-	# Camada clicável transparente sobre linhas (ver UIKit.tap_row)
+	# Camada clicável ATRÁS do conteúdo da linha (ver UIKit.attach_row_overlay): a fita é cheia.
 	th.add_type("RowOverlay")
 	th.set_type_variation("RowOverlay", "Button")
 	var held := TapeBox.make(Color("#232325") if not UIColors.light else Color("#E7E4DC"), 0, 0, 7.0)
@@ -303,6 +303,14 @@ func _buttons(th: Theme) -> void:
 	# Na linha, o foco é a fita cinza inteira; o nome do atleta ganha a vermelha (NamePlate).
 	th.set_stylebox(&"focus", "RowOverlay", held)
 	_button_colors(th, "RowOverlay", UIColors.TEXT, UIColors.TEXT)
+	# Camada clicável POR CIMA do desenho (cartaz, ingresso, recorte de jornal): só um véu. O cinza do meio
+	# escurece o papel claro e clareia a foto escura.
+	th.add_type("CoverOverlay")
+	th.set_type_variation("CoverOverlay", "Button")
+	_button_states(th, "CoverOverlay", empty, sb(Color(0.5, 0.5, 0.5, 0.14), 0, clear, 0, 0, 0), sb(Color(0.5, 0.5, 0.5, 0.28), 0, clear, 0, 0, 0), empty)
+	var frame := sb(clear, 0, UIColors.L_RED, 4, 0, 0)
+	frame.draw_center = false
+	th.set_stylebox(&"focus", "CoverOverlay", frame)
 	# Ícone (barra superior)
 	th.add_type("IconButton")
 	th.set_type_variation("IconButton", "Button")
