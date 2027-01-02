@@ -281,8 +281,8 @@ func _place() -> void:
 	_unit = size.y / 470.0 if wide else size.x / 556.0
 	var low := (150.0 if wide else (236.0 if small else 224.0)) * _unit
 	_fold = roundf(size.y - low)
-	# As cabeças chegam até a linha da edição; deitado, cada um fica numa ponta e o meio é da liga.
-	var side := minf(size.x * (0.44 if wide else 0.66), (_fold - (26.0 if wide else 44.0) * _unit) / 0.915)
+	# As cabeças param embaixo da edição, da data e da cidade; deitado, cada um fica numa ponta e o meio é da liga.
+	var side := minf(size.x * (0.44 if wide else 0.66), (_fold - (26.0 if wide else 60.0) * _unit) / 0.915)
 	if small:
 		side = minf(size.x * 0.86, (_fold - 76.0 * _unit) / 0.915)
 	for i in _faces.size():
@@ -350,8 +350,8 @@ func _draw_type() -> void:
 		var mid := size.x * 0.30
 		var at := Rect2((size.x - mid) * 0.5, 18.0 * u, mid, 44.0 * u)
 		_line(at, title, 56.0, on, 100.0, HORIZONTAL_ALIGNMENT_CENTER)
-		_line(Rect2(at.position.x, _fold - 62.0 * u, mid, 24.0 * u), date, 27.0, on, 80.0, HORIZONTAL_ALIGNMENT_CENTER)
-		_line(Rect2(at.position.x, _fold - 36.0 * u, mid, 24.0 * u), place, 27.0, on, 80.0, HORIZONTAL_ALIGNMENT_CENTER)
+		_line(Rect2(at.position.x, 68.0 * u, mid, 24.0 * u), date, 27.0, on, 80.0, HORIZONTAL_ALIGNMENT_CENTER)
+		_line(Rect2(at.position.x, 94.0 * u, mid, 24.0 * u), place, 27.0, on, 80.0, HORIZONTAL_ALIGNMENT_CENTER)
 	else:
 		# A edição manda no alto; a data e a cidade ficam na outra ponta, em duas linhas.
 		var side := room * 0.32
