@@ -44,8 +44,11 @@ dano, peso perdido e ponto descontado pesam contra.
 - **Depois do sim** (`sign`, `estreia`): a estreia fica combinada para quando ele quer voltar e, se houver noite, perto de casa.
   `Ritmo` respeita a data.
 - **Depois do não** (`volta`): quem perdeu ou ficou no quase guarda o motivo, e pode ser chamado um ano depois.
-- **O promotor regional protege a promessa** (`Matchmaker.promessa_cost`): invicto com uma a sete vitórias pega adversário um pouco
-  abaixo dele, e dois invictos quase nunca se cruzam antes da hora. É por isso que metade dos chamados chega invicta.
+- **O promotor regional protege a promessa** (`Matchmaker.promessa_cost`, `Houses`): invicto com uma a sete vitórias luta mais vezes e
+  pega adversário um pouco abaixo dele, e dois invictos quase nunca se cruzam antes da hora.
+- **Os olheiros** (`_olheiros`, `Development.achado`): se a noite ficaria com menos da metade de invictos, um deles traz um nome que o
+  mundo ainda não conhecia, de 20 a 30 anos, pronto para lutar, no lugar de quem tem mais derrotas. Ele já chega numa academia e fica
+  no mundo depois, com contrato ou sem.
 
 ## Quem joga
 
@@ -69,7 +72,23 @@ godot --headless --path . --script res://tools/contender_probe.gd -- --anos=1 --
 `--mundo` guarda o mundo pronto em maio e aproveita na próxima vez. Uma temporada tem cinquenta lutas: os números balançam de um mundo
 para outro, e a folga de cada um está em `REAL`.
 
-@@MEDIDA@@
+Medida de 02/01/2027, uma temporada em três mundos (148 lutas). A estreia e quem volta vêm de duas temporadas nos mesmos mundos, antes
+do último acerto dos nocautes:
+
+| | Jogo | Real |
+|---|---|---|
+| Nocaute, finalização, decisão | 53%, 16%, 30% | 53%, 15%, 32% |
+| Fins no 1º, 2º e 3º round | 57%, 25%, 17% | 64%, 25%, 12% |
+| Contratos por temporada | 45, 45 e 44 | 42, 46 e 46 |
+| Quem acaba a luta assina | 102 de 103 | 99 de 101 |
+| Quem vence por decisão assina | 62% (270 decisões) | 60% |
+| Quem perde por decisão assina | 12% (270 decisões) | 12,5% |
+| Invictos entre os chamados | 52% | 50% |
+| Substituto em cima da hora | 9% | 10% |
+| Idade no meio da lista | 26 | 26 |
+| Quem volta, na segunda temporada | 9% a 11% | 15% |
+| Estreia no UFC, em dias | 147, 161 e 203 | 172 e 190 |
+| Quem ganha a estreia | 67% | 69% |
 
 ## Fontes
 

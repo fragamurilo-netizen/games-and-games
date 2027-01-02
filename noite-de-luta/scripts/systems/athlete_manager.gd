@@ -190,6 +190,9 @@ static func week(w: GameWorld, f: Fighter) -> void:
 
 
 static func _hunt(w: GameWorld, f: Fighter, rumo: String) -> Array:
+	# Com a estreia combinada não há o que caçar: a noite já tem data.
+	if Matchmaker.debut_week(w, f) >= 0:
+		return []
 	var got: Array = Matchmaker._offer_set(w, f)
 	if got.is_empty():
 		return []

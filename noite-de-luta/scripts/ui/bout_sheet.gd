@@ -21,6 +21,9 @@ static func open(w: GameWorld, ev: FightEvent, b: Bout, told: Array = [], steps:
 	if b.status == "feita" and (b.result.has("post_fight") or b.result.has("career_impact")):
 		v.add_child(preload("res://scripts/ui/post_fight_kit.gd").build(w, b))
 	if b.status == "marcada":
+		var last := LastTime.sheet(w, w.fighter(b.a), w.fighter(b.b))
+		if last != null:
+			v.add_child(last)
 		v.add_child(DuelSheet.facts(told if not told.is_empty() else facts(w, ev, b)))
 		EventKit.add_journeys(v, w, b)
 		v.add_child(ReadKit.matchup(w, b))

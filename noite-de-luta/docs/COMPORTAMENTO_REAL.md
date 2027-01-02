@@ -382,6 +382,9 @@ Onde ainda não bate: o atleta luta em casa menos do que na vida real no México
 Abu Dhabi em julho e outubro, Paris em setembro, Rio em outubro. Sete noites em cada dez ficam nos Estados Unidos e 45% em Las Vegas
 (UFC de 2023 a 2026: 71% e 44%). Antes, 42% eram nos Estados Unidos e uma em cada cinco no Brasil.
 
+O caminho para o UFC tem documento próprio: [Contender Series](CONTENDER_SERIES.md). O mapa, a viagem da semana e o que o mundo lembra da
+casa estão em [Mundo imersivo](MUNDO_IMERSIVO.md).
+
 ### Medir de novo
 
 ```bash

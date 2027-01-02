@@ -21,6 +21,11 @@ varying vec3 wp;
 varying vec2 sheet;
 const float SHEET = 33.;
 
+varying float gloss;
+// Quanto da sombra da treliça a lona mostra. São dezenas de refletores em volta: de um só deles a sombra do corpo inteiro
+// fica fraca, e quem prende o atleta no chão é a mancha curta debaixo do pé (canvas_shadows.gd).
+uniform float cast = .46;
+
 void vertex() {
 	wp = VERTEX;
 	sheet = mat2(vec2(marks_at.x, marks_at.y), vec2(-marks_at.y, marks_at.x)) * VERTEX.xz / SHEET + .5;
@@ -115,14 +120,39 @@ void fragment() {
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 	// No PC os refletores e as caixas de luz somam luz de verdade: a lona clara estourava antes de a pele ficar exposta.
 	ALBEDO *= lona;
+	// A tinta preta também recebe todos eles, e virava chumbo.
+	ALBEDO *= mix(.56, 1., smoothstep(.06, .34, dot(ALBEDO, vec3(.3, .6, .1))));
 	// A lona comprimida perto do centro reflete a treliça em ângulo rasante. Não encobrir logotipos com o reflexo.
-	ALBEDO += vec3(.019, .022, .024) * worn * smoothstep(.09, .88, sheen) * .6;
+	ALBEDO += vec3(.019, .022, .024) * worn * smoothstep(.09, .88, sheen) * .2;
 #endif
 	ROUGHNESS = clamp(.814 - .11 * wide + .063 * worn - 2.3 * dent - 5.4 * damp, .36, .94);
 	SPECULAR = .31 + .09 * (1. - worn) + 2.6 * damp;
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 	// O reflexo das caixas de luz compridas lavava a tinta dos patrocinadores.
-	SPECULAR *= .42;
+	SPECULAR *= mix(.16, .30, smoothstep(.06, .34, dot(ALBEDO, vec3(.3, .6, .1))));
 #endif
+	gloss = .16 * SPECULAR * SPECULAR;
 	COR_SAIDA
+}
+
+void light() {
+	float nl = clamp(dot(NORMAL, LIGHT), 0., 1.);
+	float nv = max(dot(NORMAL, VIEW), 1e-4);
+	float fall = LIGHT_IS_DIRECTIONAL ? mix(1., ATTENUATION, cast) : ATTENUATION;
+	vec3 h = normalize(VIEW + LIGHT);
+	float lh = clamp(dot(LIGHT, h), 0., 1.);
+	float nh = clamp(dot(NORMAL, h), 0., 1.);
+	vec3 lit = LIGHT_COLOR * fall * nl;
+	float lift = 2. * lh * lh * ROUGHNESS - .5;
+	float graze_l = 1. - nl;
+	float graze_v = 1. - nv;
+	graze_l *= graze_l * graze_l * graze_l * graze_l;
+	graze_v *= graze_v * graze_v * graze_v * graze_v;
+	DIFFUSE_LIGHT += lit * (1. + lift * graze_l) * (1. + lift * graze_v) / PI;
+	float a = ROUGHNESS * ROUGHNESS;
+	float k = nh * nh * (a * a - 1.) + 1.;
+	float glare = 1. - lh;
+	glare *= glare * glare * glare * glare;
+	float front = gloss + (clamp(50. * gloss, 0., 1.) - gloss) * glare;
+	SPECULAR_LIGHT += lit * front * SPECULAR_AMOUNT * (a * a / (PI * k * k)) * .5 / mix(2. * nl * nv, nl + nv, a);
 }

@@ -89,6 +89,10 @@ static func leverage(w: GameWorld, o: Dictionary) -> Dictionary:
 	var rep := (t.reputation if t != null else 30.0) / 400.0
 	if rep >= 0.1:
 		rs.append(["A academia é respeitada", rep])
+	var trust := Memoria.mesa(w, ev)
+	if not trust.is_empty():
+		rs.append(trust)
+		rep += float(trust[1])
 	# O empresário do atleta (modo Atleta) senta na mesa por ele.
 	var agent: Array = preload("res://scripts/systems/athlete_manager.gd").table(w)
 	if not agent.is_empty():

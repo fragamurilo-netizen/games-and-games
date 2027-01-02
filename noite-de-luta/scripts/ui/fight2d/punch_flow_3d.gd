@@ -622,12 +622,13 @@ func _begin(b: Punch, i: int, brain: FightStage2D, r: Rig2D, f: Dictionary, goal
 	b.extra = _beyond(b, m) * 0.7
 	_solve(b, m, r, foe, 1.0)
 	_plan_feet(b, m)
-	# A emenda: a diferença entre a tela e a gravação neste instante, e a diferença de velocidade.
+	# A emenda: a diferença entre a tela e a gravação no quadro anterior, e a diferença de velocidade. Este já é o primeiro quadro do
+	# soco: contada a partir dele, a sobra andava e a gravação não, e o corpo dava um pulo de um palmo.
 	b.join = clampf(due * 0.80, JOIN.x, JOIN.y)
 	b.off.resize(LooseBody.COUNT + 2)
 	b.vel.resize(LooseBody.COUNT + 2)
-	var here := _ideal(b, m, goal, tau)
-	var next := _ideal(b, m, goal, tau + dt * b.rate)
+	var here := _ideal(b, m, goal, tau - dt * b.rate)
+	var next := _ideal(b, m, goal, tau)
 	for n in LooseBody.COUNT:
 		b.off[n] = _far(n, here.at, now)
 		b.vel[n] = (_far(n, was, now) - _far(n, here.at, next.at)) / dt
@@ -695,7 +696,7 @@ static func _posed(b: Punch, frame: float) -> PackedVector3Array:
 	var s := (frame - float(b.take.hit)) / FPS
 	var turn := b.twist * smoothstep(-0.17, 0.0, s) * (1.0 - smoothstep(0.06, 0.34, s))
 	var over := b.loose * smoothstep(-0.05, 0.10, s) * (1.0 - smoothstep(0.14, 0.46, s))
-	if absf(turn) + over < 0.001 and b.name != "overhand":
+	if absf(turn) + over < 0.001 and not ELBOW.has(b.name):
 		return p
 	var hand := 1.0 if b.arm == 0 else -1.0
 	var bent := _curved(b.name)
@@ -708,6 +709,8 @@ static func _posed(b: Punch, frame: float) -> PackedVector3Array:
 	p[Takes.PEL_U] = under * p[Takes.PEL_U]
 	if b.name == "overhand":
 		_arch(b, p, s, hand)
+	if ELBOW.has(b.name):
+		_fold(p, Takes.ARM_R if b.arm == 0 else Takes.ARM_L, deg_to_rad(float(ELBOW[b.name])) + 0.5 * over)
 	# O braço da guarda vem com o peito. O que bate de fora também; o reto continua na linha dele.
 	var swing := Basis(Vector3.UP, (turn * 0.85 if bent else 0.0) + hand * over * (1.05 if bent else 0.12))
 	for side in 2:
@@ -720,6 +723,32 @@ static func _posed(b: Punch, frame: float) -> PackedVector3Array:
 			p[n] = lean * p[n]
 		p[Takes.BASE] += Vector3(0.05, -0.02, 0.0) * over
 	return p
+
+
+## Até quanto o cotovelo abre no soco que vem por fora, em graus. Mais aberto que isso a mão chega por fora, sem o peso do corpo.
+const ELBOW := {"gancho": 108.0, "gancho_tras": 114.0, "gancho_corpo": 108.0, "gancho_corpo_tras": 112.0, "overhand": 138.0}
+
+
+## Fecha o cotovelo do braço `a` até `most` radianos, na direção em que a mão já estava: quem bate chega mais perto em vez de esticar.
+static func _fold(p: PackedVector3Array, a: int, most: float) -> void:
+	var up := p[a + 1]
+	var fore := p[a + 2]
+	var open := PI - up.angle_to(fore)
+	var over := open - most + 0.20
+	if over <= 0.0:
+		return
+	# Um teto sem quina: começa a fechar onze graus antes dele.
+	var shut := over * over / 0.8 if over < 0.4 else over - 0.2
+	var axis := up.cross(fore)
+	if axis.length() < 0.02 * up.length() * fore.length():
+		axis = up.cross(Vector3.DOWN)
+	axis = axis.normalized()
+	var chord := (up + fore).normalized()
+	fore = fore.rotated(axis, shut)
+	var back := Quaternion((up + fore).normalized(), chord)
+	p[a + 1] = back * up
+	p[a + 2] = back * fore
+	p[a + 3] = back * p[a + 3].rotated(axis, shut)
 
 
 ## O overhand: a mão sobe por fora, passa por cima da guarda do outro e desce no alvo com o cotovelo alto, enquanto o tronco cai
@@ -913,7 +942,7 @@ func _solve(b: Punch, m: Flow.Build, r: Rig2D, foe: Dictionary, keen: float) -> 
 		b.line = along
 		turn = _azimuth(along) - azimuth
 		var ahead := clampf(0.10 + 1.15 * time, 0.16, 0.50) * m.leg + maxf(0.0, b.run.dot(along)) * time * 0.75
-		var want := d - flat_tip.length()
+		var want := d - flat_tip.length() + _tilt(b, m, target.y)
 		# O braço ainda cede um pouco antes de a bacia ir além disso. Quando o golpe entra de longe demais quem corre é ela.
 		if want > ahead:
 			want = ahead + maxf(0.0, want - ahead - 0.18 * m.u) * (0.35 if b.wide else 1.0)
@@ -939,13 +968,28 @@ func _solve(b: Punch, m: Flow.Build, r: Rig2D, foe: Dictionary, keen: float) -> 
 	var spin := Basis(Vector3.UP, turn)
 	var miss := target - (plant + spin * b.tip)
 	# Alvo mais baixo dobra mais o joelho. Mais alto, o braço sobe.
-	var dip := clampf(miss.y * 0.45, -0.15 * m.leg, 0.03 * m.leg)
+	var dip := _dip(b, m, miss.y)
 	b.dip = dip if not b.solved else lerpf(b.dip, dip, keen)
 	miss.y -= b.dip
 	miss = miss.limit_length(1.6 * m.u)
 	b.miss = miss if not b.solved else b.miss.lerp(miss, keen)
 	b.way = ((spin * b.go).normalized() + (target - plant - spin * b.root).normalized() * 0.6).normalized()
 	b.solved = true
+
+
+## Quanto a bacia desce (ou sobe) por um alvo `gap` acima do gravado.
+static func _dip(b: Punch, m: Flow.Build, gap: float) -> float:
+	return clampf(gap * 0.45, -0.15 * m.leg, (0.07 if b.name == "overhand" else 0.03) * m.leg)
+
+
+## Quanto o corpo chega mais perto porque o braço aponta mais para cima ou mais para baixo que o gravado. Sem isso ele esticava o
+## cotovelo para alcançar.
+static func _tilt(b: Punch, m: Flow.Build, high: float) -> float:
+	var arm := b.tip - b.root
+	var rise := high - b.tip.y
+	rise += arm.y - _dip(b, m, rise)
+	var size := arm.length_squared()
+	return _flat(arm).length() - sqrt(maxf(size - rise * rise, 0.36 * size))
 
 
 ## Os passos do soco. O pé da frente entra com o golpe quando o alvo está longe; o de trás se junta depois, ou vem arrastando
@@ -1050,12 +1094,34 @@ func _ideal(b: Punch, m: Flow.Build, goal: PackedVector3Array, tau: float) -> Fl
 	var hip := b.plant + spin * _flat(p[Takes.BASE] - b.hit[Takes.BASE]) * m.leg
 	hip.y = p[Takes.BASE].y * m.leg + b.dip * (smoothstep(0.0, 0.9, gone) if tau < 0.0 else gone)
 	var body := Flow.stack(p, m, -1, hip, spin)
+	if tau < 0.0:
+		_short_load(b, m, body.at, spin.x)
 	if b.tuck != 0.0:
 		for n: int in [EL + b.arm, WR + b.arm]:
 			body.at[n] = body.at[SH + b.arm] + (body.at[n] - body.at[SH + b.arm]).rotated(Vector3.UP, b.tuck * smoothstep(0.0, 1.0, gone))
 	Flow._guard_hand(null, m, goal, body.at, 1 - b.arm, 0.62)
 	_hold_chin(b, m, body.at, smoothstep(0.1, 0.9, gone))
 	return body
+
+
+## Até onde a mão vai buscar o soco, em U a partir do próprio ombro: para trás e para baixo. Nos exercícios gravados ela sai da
+## cintura e de trás do corpo; numa luta isso avisa o outro e abre o queixo.
+const LOAD := {"jab": Vector2(0.55, -0.55), "jab_longo": Vector2(0.50, -0.60), "jab_corpo": Vector2(0.45, -0.95), "direto": Vector2(0.20, -0.60),
+	"direto_corpo": Vector2(0.20, -0.95), "gancho": Vector2(0.05, -0.75), "gancho_tras": Vector2(-0.05, -0.75), "overhand": Vector2(0.0, -0.70)}
+static func _short_load(b: Punch, m: Flow.Build, at: PackedVector3Array, front: Vector3) -> void:
+	var least: Vector2 = LOAD.get(b.name, Vector2(0.10, -1.30))
+	var a := at[SH + b.arm]
+	var rel := (at[WR + b.arm] - a) / m.u
+	var deep := rel.dot(front)
+	# Um mínimo sem quina.
+	var ahead := least.x + 0.16 * log(1.0 + exp((deep - least.x) / 0.16)) - deep
+	var up := least.y + 0.16 * log(1.0 + exp((rel.y - least.y) / 0.16)) - rel.y
+	if ahead + up < 0.005:
+		return
+	var hand := a + (rel + front * ahead + Vector3.UP * up) * m.u
+	var arm := Motion.solve(a, at[EL + b.arm], hand, at[EL + b.arm] - (a + at[WR + b.arm]) * 0.5, m.upper, m.fore, 0.1, 1.0)
+	at[EL + b.arm] = arm[0]
+	at[WR + b.arm] = arm[1]
 
 
 ## Leva a luva ao alvo. O que falta a ela cresce com o avanço do próprio soco: a mão continua com uma velocidade só. `sunk` é o

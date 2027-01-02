@@ -39,6 +39,8 @@ func _run() -> void:
 			Career.advance_week(w, true)
 		if path != "":
 			FileAccess.open(path, FileAccess.WRITE).store_string(JSON.stringify(w.to_dict()))
+	w.teams.erase(w.user_team_id)
+	w.user_team_id = -1
 	w.role = "atleta"
 	var f: Fighter = null
 	for c: Fighter in w.fighters.values():

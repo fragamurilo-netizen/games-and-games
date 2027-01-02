@@ -107,6 +107,19 @@ static func of_crew(w: GameWorld, club: Team) -> AthletePoster:
 	return p
 
 
+## Uma pessoa da comissão (a ficha do StaffMarket). `role` vai no alto e `low`, no pé do papel.
+static func of_staff(w: GameWorld, club: Team, s: Dictionary, role: String, low: Array) -> AthletePoster:
+	var p := AthletePoster.new()
+	p.world = w
+	p.people = [s]
+	p.look = {"stripe": club.color1, "c1": club.color1, "c2": club.color2}
+	p.headline = String(s["name"])
+	p.high = [role, ""]
+	p.foot = low
+	p._make()
+	return p
+
+
 ## Cinturão sem dono: a peça apagada no lugar do rosto.
 static func of_vacant(w: GameWorld, belt_look: Dictionary, tag: String, why: String) -> AthletePoster:
 	var p := AthletePoster.new()
@@ -120,6 +133,18 @@ static func of_vacant(w: GameWorld, belt_look: Dictionary, tag: String, why: Str
 	p.emblem = BeltArt.make(belt_look, 240.0, true)
 	p._make()
 	return p
+
+
+## O nome da tira muda sem refazer o cartaz (o editor, enquanto se escreve).
+func name_it(f: Fighter) -> void:
+	var first := f.last if f.family_first else f.first
+	var last := f.first if f.family_first else f.last
+	if last.strip_edges() == "":
+		last = first
+		first = ""
+	headline = last
+	over = [first, "“%s”" % f.nickname if f.nickname != "" else ""]
+	_place()
 
 
 func open(go: Callable, named := "") -> AthletePoster:
@@ -164,6 +189,8 @@ func _make() -> void:
 		else:
 			face = FightKit.staff_portrait(people[i], px, look["c1"])
 			face.cutout = true
+			# Sozinho e em cores, o retrato pintado da comissão destoa do papel: sai impresso em preto.
+			face.inked = people.size() == 1
 		face.name = "AthleteHeroPortrait" if people.size() == 1 else "Crew%d" % i
 		face.bust = people.size() == 1
 		if people.size() == 1 and face.belt:

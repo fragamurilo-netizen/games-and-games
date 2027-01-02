@@ -1847,11 +1847,11 @@ void fragment() {
 	// do desenho delas a pele devolve. Seca, um véu largo no ombro; molhada, a faixa da lâmpada inteira.
 	// SSS_STRENGTH fica de fora de propósito: com ele, o MSAA e a lente (textura da tela) juntos, o motor
 	// perde TODO o brilho da cena. O espalhamento da pele é o da light().
-	SPECULAR = (.27 + .17*oil_map + .25*moisture) * (1. - .9*mouth_in) * (1. - .8*max(hair,beard)) * (1. - .55*covered_sky);
+	SPECULAR = (.15 + .11*oil_map + .34*moisture) * (1. - .9*mouth_in) * (1. - .8*max(hair,beard)) * (1. - .55*covered_sky);
 	// No contorno a reflexão chega perto de um: sem isto o corpo inteiro ganhava um fio branco em volta.
 	SPECULAR *= mix(1., .40, pow(1. - clamp(dot(n, VIEW), 0., 1.), 2.5));
-	// A luz branca de cima tira cor da pele; o espalhamento por dentro punha laranja demais na sombra.
-	ALBEDO = mix(vec3(dot(ALBEDO, vec3(.299,.587,.114))), ALBEDO, .90);
+	// As caixas de luz brancas lavam a pele: a cor volta um ponto acima para sair igual à da transmissão (S de .50 a .62).
+	ALBEDO = max(mix(vec3(dot(ALBEDO, vec3(.299,.587,.114))), ALBEDO, 1.05), vec3(.003));
 #endif
 	if (fine_skin && !shoes) {
 		// Reflexo dos módulos brancos da treliça na película oleosa.
@@ -1989,6 +1989,9 @@ void light() {
 		rim *= mix(.45, 1., film);
 		// O brilho da pele seca sai de dentro dela, com a cor dela. Só a água devolve a lâmpada branca.
 		shine *= mix(mix(vec3(1.), ALBEDO / max(max(ALBEDO.r, ALBEDO.g), .02), .55), vec3(1.), film);
+#else
+		float film = smoothstep(.10, .80, max(moisture, gleam));
+		shine *= mix(.58, 1., film) * mix(mix(vec3(1.), ALBEDO / max(max(ALBEDO.r, ALBEDO.g), .01), .50), vec3(1.), film);
 #endif
 		SPECULAR_LIGHT += visibility * (1. - covered_sky) * (shine + rim * sqrt(nl)) * (1. - .94 * thin) * ATTENUATION * LIGHT_COLOR * SPECULAR_AMOUNT;
 	}
