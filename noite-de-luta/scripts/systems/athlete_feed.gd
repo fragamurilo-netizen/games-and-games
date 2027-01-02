@@ -9,10 +9,11 @@ extends RefCounted
 const Book := preload("res://scripts/systems/athlete_feed_book.gd")
 const People := preload("res://scripts/systems/athlete_people.gd")
 const Promo := preload("res://scripts/systems/athlete_promo.gd")
+const Am := preload("res://scripts/systems/amateur_circuit.gd")
 const KEEP := 12
-const NAMES := {"treino": "Treino", "fas": "Torcida", "humor": "Graça", "provocar": "Provocação", "casa": "Em casa", "marca": "Publicidade", "silencio": "Silêncio"}
+const NAMES := {"treino": "Treino", "fas": "Torcida", "humor": "Graça", "provocar": "Provocação", "casa": "Em casa", "marca": "Publicidade", "podio": "Pódio", "silencio": "Silêncio"}
 ## Como cada assunto entra no feed do mundo.
-const WORLD := {"treino": "treino", "fas": "torcida", "humor": "vida", "provocar": "desafio", "casa": "vida", "marca": "publi"}
+const WORLD := {"treino": "treino", "fas": "torcida", "humor": "vida", "provocar": "desafio", "casa": "vida", "marca": "publi", "podio": "luta"}
 
 
 static func state(w: GameWorld, f: Fighter) -> Dictionary:
@@ -57,11 +58,25 @@ static func phase(w: GameWorld, f: Fighter) -> String:
 		return "machucado"
 	if Camp.bout_of(w, f) != null:
 		return "luta"
+	if Am.on(w):
+		var c := _cup(w)
+		if not c.is_empty() and w.week - int(c.w) <= 2:
+			return "medalha" if int(c.place) <= 3 else "sem"
+		return "inscrito" if not Am.entry(w).is_empty() else "livre"
 	if not f.history.is_empty():
 		var h: Dictionary = f.history.back()
 		if w.week - int(h.get("week", -99)) <= 3:
 			return {"V": "venceu", "D": "perdeu"}.get(String(h.get("res", "")), "livre")
 	return "livre"
+
+
+## O último campeonato amador dele, sem contar luta casada.
+static func _cup(w: GameWorld) -> Dictionary:
+	var log: Array = Am.state(w).get("log", [])
+	for i in range(log.size() - 1, -1, -1):
+		if String(log[i].k) != "inter":
+			return log[i]
+	return {}
 
 
 ## A provocação do adversário que ele ainda não respondeu, se as redes desta luta estão abertas.
@@ -72,6 +87,12 @@ static func jab(w: GameWorld, f: Fighter) -> Dictionary:
 
 static func _has(w: GameWorld, f: Fighter, k: String) -> bool:
 	match k:
+		"podio":
+			# Uma foto por medalha, enquanto ela ainda é notícia.
+			var c := _cup(w)
+			if c.is_empty() or int(c.place) > 3 or w.week - int(c.w) > 2:
+				return false
+			return not (state(w, f).log as Array).any(func(p: Dictionary) -> bool: return String(p.k) == "podio" and int(p.w) >= int(c.w))
 		"provocar":
 			var o := target(w, f)
 			return o != null and (Camp.bout_of(w, f) != null or Rivalry.act_wait(w, f, o) == 0)
@@ -88,6 +109,8 @@ static func _has(w: GameWorld, f: Fighter, k: String) -> bool:
 
 ## O que a torcida quer ver nesta semana.
 static func want(w: GameWorld, f: Fighter) -> String:
+	if _has(w, f, "podio"):
+		return "podio"
 	var bag: Array = ["treino", "fas", "humor"]
 	var b := Camp.bout_of(w, f)
 	if _has(w, f, "provocar"):
@@ -112,7 +135,9 @@ static func choices(w: GameWorld, f: Fighter) -> Array:
 		out.append({"k": "silencio", "t": "Deixar falando sozinho", "contra": true})
 		return out
 	var when := phase(w, f)
-	for k: String in ["treino", "fas", "humor"]:
+	if _has(w, f, "podio"):
+		out.append({"k": "podio", "t": _caption(w, f, "podio", str(int(_cup(w).place)))})
+	for k: String in ["treino", "fas", "humor"] if out.is_empty() else ["treino", "fas"]:
 		out.append({"k": k, "t": _caption(w, f, k, when)})
 	var extra := ["marca", "provocar", "casa"].filter(func(k: String) -> bool: return _has(w, f, k))
 	if not extra.is_empty():
@@ -189,6 +214,8 @@ static func publish(w: GameWorld, f: Fighter, i: int, photo := 0.0, path := "") 
 	var row := {"w": w.week, "k": k, "t": String(c.t), "g": g, "cm": [], "lk": 0}
 	if o != null:
 		row["o"] = o.id
+	if k == "podio":
+		row["pl"] = int(_cup(w).place)
 	if k == "marca":
 		row["brand"] = String((w.athlete.get("sponsor", {}) as Dictionary).get("brand", ""))
 	if path != "":
@@ -400,6 +427,16 @@ static func keep_photo(w: GameWorld, f: Fighter, img: Image, score: float) -> vo
 	_write(img, path)
 
 
+## A foto do pódio, tirada no ginásio. Fica num arquivo só dela: o treino da semana não passa por cima.
+static func keep_medal(w: GameWorld, f: Fighter, img: Image) -> void:
+	if img == null or img.is_empty():
+		return
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(Promo.FOLDER))
+	var path := Promo.file(w, "podio")
+	state(w, f)["medalha"] = {"w": w.week, "p": path}
+	_write(img, path)
+
+
 ## A foto de quando ele saiu da academia pela última vez: é ela que abre a tela inicial do celular.
 static func keep_home(w: GameWorld, f: Fighter, img: Image, flat := false) -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(Promo.FOLDER))
@@ -441,6 +478,10 @@ static func photo(w: GameWorld, f: Fighter, k: String) -> Dictionary:
 		var t: Dictionary = state(w, f).get("foto", {})
 		if w.week - int(t.get("w", -9)) <= 1 and FileAccess.file_exists(String(t.get("p", ""))):
 			return {"p": String(t.p), "s": float(t.s)}
+	if k == "podio":
+		var m: Dictionary = state(w, f).get("medalha", {})
+		if w.week - int(m.get("w", -9)) <= 2 and FileAccess.file_exists(String(m.get("p", ""))):
+			return {"p": String(m.p), "s": 1.0}
 	if k == "fas":
 		var b := Camp.bout_of(w, f)
 		var row: Dictionary = Promo.poster_of(w, b) if b != null else {}

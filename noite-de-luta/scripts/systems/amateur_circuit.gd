@@ -388,6 +388,8 @@ static func enter(w: GameWorld, f: Fighter, ev: Dictionary) -> bool:
 	var s := state(w)
 	_pay(w, f, "Inscrição e viagem", price(ev))
 	s["entry"] = ev.duplicate(true)
+	var late: Array = (s.get("vem", {}) as Dictionary).get("prox", [])
+	s["vem"] = {str(int(ev.id)): late} if not late.is_empty() else {}
 	if String(ev.k) == "inter":
 		# O interclubes casa a luta antes: dá para saber quem vem.
 		var row := _pick(w, f, "est", 1, hash([w.seed, ev.id, "casada"]))
@@ -552,8 +554,28 @@ static func _nerve(_w: GameWorld, f: Fighter, e: Dictionary) -> float:
 ## Quem da casa dele aparece: perto de casa vem quem gosta dele; longe, só em campeonato grande e com vínculo forte.
 static func stands(w: GameWorld, f: Fighter, e: Dictionary) -> Array:
 	var near: bool = String(e.k) in ["inter", "copa", "est"]
-	return People.kin(w).filter(func(p: Dictionary) -> bool:
-		return float(p.get("bond", 50.0)) >= (46.0 if near else 74.0) and People.age(w, p) >= 16).slice(0, 3)
+	var asked: Array = state(w).get("vem", {}).get(str(int(e.id)), [])
+	var rows := People.all(w).filter(func(p: Dictionary) -> bool:
+		return asked.has(int(p.id)) and not bool(p.get("gone", false)) and People.age(w, p) >= 16)
+	for p: Dictionary in People.kin(w):
+		if not asked.has(int(p.id)) and float(p.get("bond", 50.0)) >= (52.0 if near else 78.0) and People.age(w, p) >= 16:
+			rows.append(p)
+	return rows.slice(0, 3)
+
+
+## Alguém prometeu aparecer: no campeonato inscrito ou, sem inscrição, no próximo em que ele entrar.
+static func invite(w: GameWorld, id: int) -> void:
+	var s := state(w)
+	if s.is_empty():
+		return
+	var e := entry(w)
+	var key := str(int(e.id)) if not e.is_empty() else "prox"
+	var all: Dictionary = s.get("vem", {})
+	var rows: Array = all.get(key, [])
+	if not rows.has(id):
+		rows.append(id)
+	all[key] = rows
+	s["vem"] = all
 
 
 ## [a, b, vencedor (0 ou 1), método, round, segundos] da luta do atleta nesta rodada.
@@ -1216,6 +1238,8 @@ static func finish(w: GameWorld, f: Fighter) -> Dictionary:
 	_news(w, f, c, place, miss)
 	c["over"] = true
 	c["out"] = out
+	s["vem"] = {}
+	load("res://scripts/systems/athlete_story.gd").after_cup(w, f, out)
 	return out
 
 

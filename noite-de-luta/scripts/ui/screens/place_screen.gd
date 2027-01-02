@@ -468,18 +468,25 @@ func _drill_done(id: String, score: float, parts: Array, home: Array, used: Arra
 
 ## O último quadro do treino vira a foto que ele pode postar na semana.
 func _snap(score: float) -> void:
-	if score < 0.25 or DisplayServer.get_name() == "headless":
-		return
+	var cut := _frame() if score >= 0.25 else null
+	if cut != null:
+		Feed.keep_photo(_w, _f, cut, score)
+
+
+## O quadro de agora, recortado no formato do post.
+func _frame() -> Image:
+	if DisplayServer.get_name() == "headless":
+		return null
 	var img := _view._view.get_texture().get_image()
 	if img == null or img.is_empty():
-		return
+		return null
 	var wide := mini(img.get_width(), roundi(img.get_height() * 1.34))
 	var tall := mini(img.get_height(), roundi(img.get_width() * 1.0))
 	var cut := img.get_region(Rect2i((img.get_width() - wide) >> 1, (img.get_height() - tall) >> 1, wide, tall))
 	cut.convert(Image.FORMAT_RGB8)
 	if cut.get_width() > 800:
 		cut.resize(800, roundi(800.0 * cut.get_height() / cut.get_width()), Image.INTERPOLATE_BILINEAR)
-	Feed.keep_photo(_w, _f, cut, score)
+	return cut
 
 
 func _coach_home(b: RefCounted) -> void:

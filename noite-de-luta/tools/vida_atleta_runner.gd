@@ -110,6 +110,8 @@ func _ready() -> void:
 			await _drill(arg("treino", "saco"))
 		"celular":
 			await _phone()
+		"celular_am":
+			await _phone_novice()
 		"redes":
 			await _social()
 		"semana":
@@ -996,6 +998,68 @@ func _social() -> void:
 	check(Crew.filming(w, f) == "cena" or not Crew.Promo.open(w, f, b, "bastidores"), "Treino que vem é filmado")
 	await shot("09-combinado")
 	print("quer ", wants)
+
+
+## O celular do amador: inscrição feita, chefe, mãe e rival escrevendo, e a medalha virando mensagem e post.
+## --lugar=1|2|3|9 força o resultado; --historias=am_rifa,am_turno escolhe quem escreve.
+func _phone_novice() -> void:
+	const Story := preload("res://scripts/systems/athlete_story.gd")
+	const Feed := preload("res://scripts/systems/athlete_feed.gd")
+	const Novice := preload("res://scripts/systems/athlete_amateur_stories.gd")
+	var got := _novice()
+	if got.is_empty():
+		return
+	var w: GameWorld = got[0]
+	var f: Fighter = got[1]
+	People.ensure(w, f)
+	_cup_today(w, f)
+	var ids := arg("historias", "am_medo,am_turno,am_rifa,am_rival").split(",")
+	for id: String in ids:
+		check(not Story.launch(w, f, id).is_empty(), "História " + id)
+	UIManager.switch_area("athlete_offers")
+	await frames(3)
+	var s := UIManager.current()
+	s._open(0)
+	await frames(3)
+	await shot("00-lista")
+	for fio: Dictionary in Story.threads(w).duplicate():
+		var p := People.by_id(w, int(fio.get("quem", fio.p)))
+		s._open(int(p.id))
+		await frames(3)
+		await shot("10-" + String(fio.id))
+		Story.answer(w, f, p, 0)
+	# O resultado do dia, sem passar pelo ginásio.
+	var c := Am.open_cup(w, f)
+	c["phase"] = "podio"
+	c["place"] = int(arg("lugar", "1"))
+	while (c.fights as Array).size() < 2:
+		c.fights.append({"opp": -1, "name": "Rival", "nat": f.nation, "won": true, "m": "DEC", "r": 3, "t": 180, "al": 0, "ok": true})
+	(c.fights as Array).back()["won"] = int(c.place) == 1
+	var out := Am.finish(w, f)
+	check(not out.is_empty(), "Campeonato fechado: " + Novice.mood(out))
+	Am.close(w)
+	s._open(0)
+	await frames(3)
+	await shot("20-depois")
+	var mom := People.one(w, "mae")
+	s._open(int(mom.id))
+	await frames(3)
+	await shot("21-mae")
+	s._open(-2)
+	await frames(3)
+	await shot("22-perfil")
+	check(Feed.want(w, f) == ("podio" if int(c.place) <= 3 else Feed.want(w, f)), "A torcida pede a medalha")
+	s._post(0)
+	await frames(2)
+	for i in 60:
+		for p: Node in s.find_children("*", "PanelContainer", true, false):
+			if "shot" in p:
+				p._process(0.08)
+		for t: Node in s.find_children("*", "Control", true, false):
+			if "aim" in t and "value" in t:
+				t._process(0.08)
+	await frames(3)
+	await shot("23-post")
 
 
 ## O celular com gente de verdade dentro: histórias abertas, propostas na mesa e empresário contratado.

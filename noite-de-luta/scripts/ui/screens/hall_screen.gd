@@ -1439,7 +1439,7 @@ func _flashes(shot: Array) -> void:
 		_view.pop(0.8)
 		if i == 1 and not shot[0]:
 			shot[0] = true
-			_snap(1.0)
+			Feed.keep_medal(_w, _f, _frame())
 
 
 func _down_podium() -> void:
