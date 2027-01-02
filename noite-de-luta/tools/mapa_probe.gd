@@ -18,6 +18,7 @@ func _run() -> void:
 	# Marcos conhecidos: se a projeção ou a tabela saírem do lugar, estes acusam.
 	_ok("Nova York fica a leste de Las Vegas", Atlas.graus("Nova York", "USA").x > Atlas.graus("Las Vegas", "USA").x + 30.0)
 	_ok("São Paulo a Las Vegas dá uns 9.700 km", absf(Atlas.km(Atlas.graus("São Paulo", "BRA"), Atlas.graus("Las Vegas", "USA")) - 9700.0) < 400.0, "%d" % int(Atlas.km(Atlas.graus("São Paulo", "BRA"), Atlas.graus("Las Vegas", "USA"))))
+	_ok("o nome em português acha a cidade", Atlas.conhece("Joanesburgo", "RSA") and Atlas.graus("Joanesburgo", "RSA") == Atlas.graus("Johannesburg", "RSA"))
 	_ok("o sul fica embaixo", Atlas.lugar("Sydney", "AUS").y > Atlas.lugar("London", "ENG").y)
 	for path: String in _worlds():
 		var w: GameWorld

@@ -747,6 +747,8 @@ jobs:
           bash tools/ci_run.sh cartel-circuito-ficticio res://tools/design_shots.gd -- --runner=cartel_circuito_test --ficticio
           bash tools/ci_run.sh estilos res://tools/style_match_probe.gd -- --seed=270 --n=20
       - name: Contato, movimento, transmissão, som e geração de atletas
+        env:
+          CAGEPULSE_ATLETAS: referencia
         run: |
           for prova in style_motion style_scout ink_reference photo_reference strike_path movement fabric_dynamics hair_motion portrait_detail skin_light profile_geometry regional_impact nomes_mma som_luta broadcast sole_contact; do
             bash tools/ci_run.sh "$prova" "res://tools/${prova}_probe.gd"
