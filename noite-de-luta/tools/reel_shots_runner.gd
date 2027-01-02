@@ -223,8 +223,8 @@ func _tv(w: GameWorld, b: Bout) -> void:
 	player.refresh()
 	_check(player._stage == stage and player._pause and not stage.is_processing(), "Remontagem com pausa")
 	for btn: Button in player.find_children("*", "Button", true, false):
-		if btn.tooltip_text == I18n.t("Adicionar à minha lista"):
-			btn.button_pressed = true
+		if btn is ProgrammeLine and (btn as ProgrammeLine).title == I18n.t("Minha lista"):
+			btn.pressed.emit()
 			break
 	_check(TV.saved(w, b), "Salvar pela transmissão")
 	TV._owner = ""
