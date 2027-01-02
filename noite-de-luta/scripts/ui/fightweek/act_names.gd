@@ -269,6 +269,12 @@ func _next_name() -> void:
 	boss.talk = 0.0
 	var mine := id == f.id
 	var c: RefCounted = me if mine else others.get(id)
+	# Quem ainda comemorava volta a esperar: braço aberto do lado entra na frente do rosto do próximo.
+	for o: int in others:
+		if o != id:
+			others[o].perform("calmo", {"blind": true})
+	if _n > 0 and not mine and _said.has(f.id):
+		me.perform("calmo", {})
 	if c != null:
 		c.perform("baixa" if mine else "calmo", {}, true)
 		_on(c, true, 1.0, 0.16 if mine else 0.08)
