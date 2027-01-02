@@ -547,6 +547,28 @@ static func _promessa(f: Fighter, rec: Dictionary, level: float, age: int) -> bo
 	return true
 
 
+## Quem os olheiros acham num ginásio pequeno já chega com cartel: quatro a oito lutas e, em sete de cada dez casos, nenhuma derrota.
+## O mundo do jogo mostra dois mil atletas, e o de verdade tem dezenas de milhares: é desse resto que sai metade do Contender Series.
+static func do_interior(f: Fighter, age: int, clean := false) -> void:
+	var h := absi(hash([f.face_seed, "interior"]))
+	var n := 4 + h % 5 + int(clean and h % 3 == 0) * 2
+	var lost := int((h / 7) % 10 >= 7 and not clean)
+	var stop := clampf(float(DataDB.division(f.division).get("ko", 1.0)) * 0.50, 0.24, 0.66)
+	var before := int(f.record.w) - int(f.record.l)
+	for k: String in f.record:
+		f.record[k] = 0
+	for i in n:
+		var luck := float(absi(hash([f.face_seed, i, "interior"])) % 1000) / 1000.0
+		var how := "ko" if luck < stop else ("sub" if luck < stop + 0.25 else "dec")
+		var side := "l" if lost == 1 and i == h % 3 else "w"
+		f.record[side] = int(f.record[side]) + 1
+		f.record[how + "_" + side] = int(f.record.get(how + "_" + side, 0)) + 1
+	f.streak = n if lost == 0 else n - 1 - h % 3
+	f.vida["estreia_mma"] = maxi(18, mini(int(f.vida.get("estreia_mma", age)), age - ceili(n / 2.6)))
+	f.rating += 2.0 * (int(f.record.w) - int(f.record.l) - before)
+	f.popularity = clampf(f.popularity + 0.6 * n, 1.0, 90.0)
+
+
 ## Cartel amador: quem veio da luta olímpica, do judô ou do muay thai de estádio quase não fez
 ## MMA amador (já chegou pronto); o garoto de academia fez de 3 a 10 lutas.
 static func _amateur_record(f: Fighter, rng: RandomNumberGenerator) -> Dictionary:

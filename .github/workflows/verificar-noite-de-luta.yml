@@ -111,6 +111,8 @@ jobs:
       - name: Hábitos, semana da luta, idade e movimento de cada atleta
         run: |
           bash tools/ci_run.sh atletas-vivos res://tools/atletas_vivos_probe.gd
+          bash tools/ci_run.sh mapa res://tools/mapa_probe.gd
+          bash tools/ci_run.sh memoria res://tools/memoria_probe.gd
           bash tools/ci_run.sh movimento res://tools/movimento_probe.gd
       - name: Pés no chão nas animações
         run: |
