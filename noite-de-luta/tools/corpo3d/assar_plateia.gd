@@ -23,9 +23,10 @@ const CAST := [["M77", "BRA", 31, -1], ["F57", "USA", 27, 339], ["M93", "NGA", 3
 	["M120", "GBR", 46, 17], ["M70", "MEX", 22, 19], ["F66", "BRA", 35, 341], ["M84", "USA", 58, 21],
 	["M66", "KOR", 29, 8], ["F57", "NGA", 30, 411], ["M105", "USA", 41, 5], ["F61", "FRA", 52, 340],
 	["M77", "RUS", 34, 2], ["M70", "IND", 26, 1], ["F57", "SWE", 21, 365], ["M93", "ARG", 49, 19]]
-## Roupa: [traje, manga (0,62 curta, 1,9 comprida), comprimento da calça]. Quase todo mundo vai de calça.
-const WEAR := [["ref", 0.62], ["suit", 1.9], ["ref", 0.62], ["ref", 0.62], ["suit", 1.9], ["walk", 0.62], ["suit", 1.9], ["ref", 0.62],
-	["ref", 0.62], ["suit", 1.9], ["suit", 1.9], ["ref", 0.62], ["suit", 1.9], ["walk", 0.62], ["ref", 0.62], ["ref", 0.62]]
+## Roupa: [traje, manga (0,62 curta, 1,9 comprida)]. Todo mundo de camisa e calça: o traje `walk` virou camiseta solta do corpo
+## (`Shirt3D`) e saía na foto sem camisa nenhuma.
+const WEAR := [["ref", 0.62], ["suit", 1.9], ["ref", 0.62], ["ref", 0.62], ["suit", 1.9], ["ref", 0.62], ["suit", 1.9], ["ref", 0.62],
+	["ref", 0.62], ["suit", 1.9], ["suit", 1.9], ["ref", 0.62], ["suit", 1.9], ["ref", 0.62], ["ref", 0.62], ["ref", 0.62]]
 
 ## Quem veste paletó com gravata.
 const SUIT := [4, 10]
