@@ -8,10 +8,15 @@ extends "res://scripts/ui/fight2d/tv_scene_3d.gd"
 const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 ## Quanto ele leva para se levantar depois que a pegada solta, em segundos.
 const SPAN := 2.1
-## De cima de quem apagou ele sai mais depressa: não há pegada a desfazer e o árbitro empurra.
-const SPAN_OUT := 1.75
+## De cima de quem apagou não há pegada a desfazer, mas ele está cansado: apoia, levanta e só então se solta.
+const SPAN_OUT := 2.55
 ## Quanto ele espera em cima pelas mãos do árbitro, no máximo.
-const PATIENCE := 0.7
+const PATIENCE := 1.4
+## De pé, ele ainda toma fôlego antes de sair comemorando.
+const BREATH := 0.65
+## O árbitro dobra os joelhos neste tempo, e as mãos chegam no fim da descida.
+const KNEEL := 0.95
+const HANDS := 0.62
 
 ## Trechos do corpo e a grossura de cada um, em alturas de cabeça.
 const THICK := [[P.HIP, P.NECK, 0.5], [P.NECK, P.HEAD, 0.4], [P.HP, P.KN, 0.3], [P.HP + 1, P.KN + 1, 0.3], [P.KN, P.AN, 0.2], [P.KN + 1, P.AN + 1, 0.2],
@@ -52,7 +57,7 @@ func wanted() -> bool:
 
 
 func done() -> bool:
-	return _free_at >= 0.0 and v.brain._end_t - _free_at >= _span()
+	return _free_at >= 0.0 and v.brain._end_t - _free_at >= _span() + (BREATH if v.brain.top_stop() else 0.0)
 
 
 func _span() -> float:
@@ -89,7 +94,7 @@ func play() -> void:
 		if st.top_stop():
 			# O último golpe termina; daí em diante ele fica em cima até sentir as mãos do árbitro.
 			busy = clock < st._stop_time()
-			if not busy and (_there < 0.0 or clock - _there < 0.16) and clock < st._stop_time() + PATIENCE:
+			if not busy and (_there < 0.0 or clock - _there < HANDS) and clock < st._stop_time() + PATIENCE:
 				_hold()
 				_play_ref(-1.0)
 				return
@@ -553,7 +558,8 @@ func _play_ref(free: float) -> void:
 		_there = clock
 		var won_at := Steady.points(v._figs[st._winner])
 		_near = 0 if won_at[P.SH].distance_to(was.p[P.NECK]) < won_at[P.SH + 1].distance_to(was.p[P.NECK]) else 1
-	var down := smoothstep(0.0, 0.40, clock - _there) * (1.0 - smoothstep(0.32, 1.18, free))
+	var calm := st.top_stop()
+	var down := smoothstep(0.0, KNEEL if calm else 0.60, clock - _there) * (1.0 - smoothstep(0.55 if calm else 0.32, 1.95 if calm else 1.30, free))
 	if down <= 0.0:
 		return
 	var won: Rig2D = st.rigs[st._winner]
@@ -567,7 +573,7 @@ func _play_ref(free: float) -> void:
 	bow_head(look, r, body[P.HEAD], 0.3)
 	watch(look, body[P.HEAD])
 	# Uma mão no ombro e a outra no braço que aperta, do lado de cá. Solta quando ele começa a subir.
-	var grab := smoothstep(0.10, 0.42, clock - _there) * (1.0 - smoothstep(0.06, 0.72, free))
+	var grab := smoothstep(0.25, 0.85, clock - _there) * (1.0 - smoothstep(0.30, 1.25, free)) if calm else smoothstep(0.10, 0.52, clock - _there) * (1.0 - smoothstep(0.06, 0.80, free))
 	var near := _near
 	var frame := P.chest_of(body)
 	var out := (look.p[P.NECK] - body[P.NECK]).normalized()

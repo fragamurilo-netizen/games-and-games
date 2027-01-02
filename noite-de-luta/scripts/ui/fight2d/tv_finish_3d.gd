@@ -46,6 +46,11 @@ const NO_ALTO := {"guerra": ["festa_bracos", 4.4], "show": ["festa_plateia", 2.6
 const START := 0.40
 ## O plano aberto segura o X do árbitro inteiro; o de frente não passa disto sem virar repetição.
 const WIDE := 2.9
+## Depois de sair de cima de quem apagou ele parte parado e cansado: a tomada pega o ritmo aos poucos, e quem corre corre
+## sem pressa. Salto e estrela ficam no tempo da gravação: no ar não dá para ir devagar.
+const WARM := 1.1
+const TIRED := 0.80
+const AIRBORNE := ["festa_salta", "festa_pula", "festa_mortal", "festa_estrela", "festa_lateral"]
 const FRONT := 5.4
 ## Acima deste peso, em kg, ninguém sobe na grade.
 const HEAVY := 99.0
@@ -68,6 +73,8 @@ var _spot := Vector3.ZERO
 ## O árbitro no fim do sinal.
 var _ref_was := PackedVector3Array()
 var _kneel := Vector3.INF
+## Como ele estava quando a festa começou.
+var _stood := Look.new()
 var _perch := {}
 var _aid := {}
 
@@ -84,6 +91,10 @@ func begin(hero: int, mode := "vivo") -> void:
 	_ref_was = PackedVector3Array()
 	_kneel = Vector3.INF
 	clock = _time()
+	_stood = Look.new(Steady.points(v._figs[_hero]).duplicate(), v._figs[_hero].get("frame_face", Vector3.RIGHT))
+	if _stood.p.size() == P.COUNT:
+		_stood.crown = (_stood.p[P.HEAD] - _stood.p[P.NECK]).normalized()
+	_stood.mood = face_of(ROAR)
 	_plan()
 
 
@@ -182,6 +193,8 @@ func _plan() -> void:
 	var t := 0.0
 	if open:
 		var span := minf(float(list[0][2]) - float(list[0][1]), WIDE)
+		if _slow():
+			span = minf((float(list[0][2]) - float(list[0][1])) / _pace(list[0][0]) + WARM * 0.375, WIDE + 0.9)
 		_wide = _plan_wide(r, list[0], span, around)
 		if _wide != null:
 			_shots.append([0.0, "aberta"])
@@ -228,6 +241,9 @@ func _plan_wide(r: Rig2D, clip: Array, span: float, around: PackedVector4Array) 
 	var out: Take
 	for side: bool in [false, true]:
 		var k := Take.new(clip[0], 0.0, float(clip[1]), float(clip[1]) + span)
+		if _slow():
+			k.warm = WARM
+			k.rate = _pace(clip[0])
 		k.flip = side
 		if k.frame(0.0).size() != Tape.COUNT:
 			return null
@@ -236,7 +252,7 @@ func _plan_wide(r: Rig2D, clip: Array, span: float, around: PackedVector4Array) 
 		for i in 32:
 			var yaw := TAU * i / 32.0
 			var rot := Basis(Vector3.UP, -yaw)
-			var cost := trouble(path, rot, at, around) + absf(angle_difference(yaw, facing)) * 0.5
+			var cost := trouble(path, rot, at, around) + absf(angle_difference(yaw, facing)) * (1.1 if _slow() else 0.5)
 			var end := at + rot * path[-1]
 			cost += absf(Vector2(end.x, end.z).length() - 8.0) * 0.10
 			if _mode == "vivo":
@@ -259,8 +275,18 @@ func _plan_wide(r: Rig2D, clip: Array, span: float, around: PackedVector4Array) 
 				k.where = k.where
 				out = Take.new(k.clip, 0.0, k.from, k.from + k.span)
 				out.flip = side
+				out.warm = k.warm
+				out.rate = k.rate
 				out.where = k.where
 	return out
+
+
+func _slow() -> bool:
+	return _mode == "vivo" and v.brain.top_stop()
+
+
+func _pace(clip: String) -> float:
+	return 1.0 if clip in AIRBORNE else TIRED
 
 
 ## O segundo do córner: o auxiliar que veio na entrada, ou um de camisa igual quando não houve entrada.
@@ -356,6 +382,8 @@ func _play_take(k: Take) -> Look:
 	var open := 0.62 if k.clip in ["festa_plateia", "festa_danca", "festa_chora"] else 0.22
 	look.palms = Vector2(open, open)
 	look.mood = _mood(fig.rig, clock)
+	if _slow() and clock < 0.9 and _stood.p.size() == P.COUNT:
+		look = mix(_stood, look, smoothstep(0.0, 0.9, clock))
 	wear(fig, look)
 	return look
 

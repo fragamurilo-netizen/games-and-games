@@ -28,6 +28,8 @@ class Take extends RefCounted:
 	var span := 0.0
 	var from := 0.0
 	var rate := 1.0
+	## Segundos que a tomada leva para pegar o ritmo dela quando o corpo parte parado. 0 já começa no ritmo.
+	var warm := 0.0
 	var flip := false
 	var fade := 0.3
 	var where := Transform3D.IDENTITY
@@ -39,8 +41,14 @@ class Take extends RefCounted:
 		span = b - a
 
 	func frame(t: float) -> PackedVector3Array:
-		var f := Tape.read(clip, from + clampf(t - at, 0.0, span) * rate)
+		var f := Tape.read(clip, from + _run(clampf(t - at, 0.0, span)) * rate)
 		return Tape.mirror(f) if flip else f
+
+	func _run(t: float) -> float:
+		if warm <= 0.0:
+			return t
+		var on := minf(t, warm)
+		return 0.25 * on + 0.375 * on * on / warm + maxf(0.0, t - warm)
 
 
 ## A pose de alguém: os pontos do corpo, para onde olha, o alto da cabeça e quanto cada mão está aberta.
@@ -151,7 +159,11 @@ static func mix(a: Look, b: Look, w: float) -> Look:
 		return b
 	var out := Look.new(Actor.blend(a.p, b.p, w), turn(a.eyes, b.eyes, w), turn(a.crown, b.crown, w), a.palms.lerp(b.palms, w))
 	out.mood = b.mood if w > 0.5 else a.mood
-	out.rests = b.rests if w > 0.5 else a.rests
+	# A mão pousada entra e sai aos poucos: trocar a lista inteira no meio da mistura fazia a mão dar um salto.
+	for e: Dictionary in (b.rests if w > 0.5 else a.rests):
+		var soft := e.duplicate()
+		soft.w = float(e.w) * absf(2.0 * w - 1.0)
+		out.rests.append(soft)
 	return out
 
 

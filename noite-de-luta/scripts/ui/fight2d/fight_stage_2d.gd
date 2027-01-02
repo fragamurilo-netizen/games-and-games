@@ -5519,11 +5519,13 @@ func fin_clock() -> float:
 ## Quando o árbitro dispara. Com golpes ainda entrando ele chega junto com o último, nem antes
 ## (ficaria parado olhando) nem muito depois.
 func _ref_leaves() -> float:
-	return maxf(REF_REACTS, _stop_time() - 0.95) if _follow > 0 or _hunt > 0 else REF_REACTS
+	return maxf(REF_REACTS, _stop_time() - (1.25 if top_stop() else 0.95)) if _follow > 0 or _hunt > 0 else REF_REACTS
 
 
 ## O X do árbitro: segundos desde que ele tomou o lugar entre os dois. Negativo enquanto ainda separa.
 const CROSS_END := 2.4
+## Nas cenas de TV os braços sobem, abrem e cruzam no ritmo de gente.
+const CROSS_CALM := 0.80
 var _cross_t := -1.0
 
 
@@ -5594,6 +5596,9 @@ func _ref_stops(dt: float) -> Dictionary:
 		# Quem venceu nem encostou no outro: não há quem separar, ele vai direto ao caído.
 		hold = beside
 		grab *= 0.35
+	if top_stop():
+		# As mãos são as da cena (`tv_release_3d.gd`), que só as leva quando ele já está descendo.
+		grab = 0.0
 	var out := {"x": lerpf(hold, beside, split), "face": toward}
 	if ref_mark.is_finite():
 		# Em volume, com os dois na lona, ele trabalha de uma marca só, ao lado deles.
@@ -5613,8 +5618,8 @@ func _ref_stops(dt: float) -> Dictionary:
 		"fa_s": 76.0, "fa_e": 20.0, "tw": 8.0}, true), grab)
 	# Os dois braços no alto, cruzados em X e abertos: acabou.
 	if _cross_t >= 0.0:
-		_cross_t += dt
-	elif _end_t > stop + (1.05 if ref_mark.is_finite() else 0.34) and absf(ref.px - float(out.x)) < 1.5:
+		_cross_t += dt * (CROSS_CALM if tv_scenes() else 1.0)
+	elif _end_t > stop + (2.55 if top_stop() else (1.05 if ref_mark.is_finite() else 0.34)) and absf(ref.px - float(out.x)) < 1.5:
 		_cross_t = 0.0
 	var cross := ref_cross()
 	if standing:
@@ -5627,7 +5632,7 @@ func _ref_stops(dt: float) -> Dictionary:
 			"na_s": 84.0 - 22.0 * low, "na_e": 60.0, "fa_s": 96.0, "fa_e": 66.0}, true), hug)
 	else:
 		if absf(ref.px - beside) < 1.1 and _cross_t >= CROSS_END - 0.1:
-			_ref_kneel = minf(1.0, _ref_kneel + dt * 3.0)
+			_ref_kneel = minf(1.0, _ref_kneel + dt * (1.0 if tv_scenes() else 3.0))
 		p = Rig2D.blend(p, REF_KNEEL, smoothstep(0.0, 1.0, _ref_kneel))
 	_signal_stop(p, cross)
 	out.pose = p
@@ -5771,7 +5776,7 @@ func _animate_ref(dt: float) -> void:
 				tx = ref_mark.x
 			if _cross_t >= 0.0:
 				# Com as cenas de TV o sinal tem o tempo dele; sem elas, acaba antes da reprise.
-				_cross_t += dt * (1.0 if tv_scenes() else 1.76)
+				_cross_t += dt * (CROSS_CALM if tv_scenes() else 1.76)
 			elif clock >= (1.62 if tv_scenes() and ref_mark.is_finite() else 0.69) and absf(ref.px - tx) < 1.65:
 				# Nas cenas de TV ele antes ajoelha, tira a pegada com as mãos e se levanta (`tv_release_3d.gd`).
 				_cross_t = 0.0
@@ -10968,7 +10973,7 @@ const LIVE_AID := 7.8
 const LIVE_TV := 8.9
 const LIVE_HURT := 4.4
 ## O que sair de cima de quem apagou leva, antes da festa.
-const RISES := 1.6
+const RISES := 3.9
 ## Segundos entre a separação e a chegada na grade de quem sai correndo para comemorar.
 const RUN_OFF := 1.75
 
