@@ -39,7 +39,7 @@ Sobre a `claude/project-thread-v58a7x`. A versão e o código do APK não subira
 - Explora o vício de cada um, arma iscas, larga o que não rende e aperta no fim de round parelho. Variar desfaz a leitura.
 - O canto avisa quando você foi lido, e o próximo rival da carreira estuda a fita (`vida.fita`).
 - Luta simulada e assistida não mudaram. Prova: `rival_mente_probe`.
-- `rival_ritmo_probe` roda com 8 lutas por linha no CI, com os mesmos limites: com 4 a distância do lutador de chão oscilava em cima do limite.
+- Para repetir as provas do CI fora dele, use `CAGEPULSE_ATLETAS=referencia`. Sem ela, várias provas de corpo e passo falham à toa.
 
 ### Modo atleta (frente 9)
 

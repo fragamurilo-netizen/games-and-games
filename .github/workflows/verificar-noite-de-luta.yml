@@ -45,7 +45,7 @@ jobs:
           bash tools/ci_run.sh controle res://tools/direct_engine_test.gd
           bash tools/ci_run.sh resposta-jogo res://tools/resposta_jogo_probe.gd
           bash tools/ci_run.sh rival-adaptacao res://tools/rival_adaptacao_probe.gd
-          bash tools/ci_run.sh rival-ritmo res://tools/rival_ritmo_probe.gd -- --n=8 --teto
+          bash tools/ci_run.sh rival-ritmo res://tools/rival_ritmo_probe.gd -- --teto
           bash tools/ci_run.sh rival-mente res://tools/rival_mente_probe.gd -- --teto
           bash tools/ci_run.sh contato-real res://tools/contato_real_probe.gd
           bash tools/ci_run.sh golpe-no-ar res://tools/golpe_no_ar_probe.gd
