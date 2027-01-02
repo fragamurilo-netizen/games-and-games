@@ -111,9 +111,9 @@ func _lights() -> void:
 	_env.adjustment_saturation = 1.05
 	_env.glow_enabled = AppSettings.cinema and quality.level >= Quality.HIGH
 	cam.environment = _env
-	_sun = _lamp(Vector3(2.6, 6.2, 3.4), Color("#FFEAD2"), 1.18)
+	_sun = _lamp(Vector3(2.6, 5.4, 3.8), Color("#FFF0DE"), 1.50)
 	Studio.key_light(_sun, quality.level, 60.0)
-	_fill = _lamp(Vector3(-3.4, 2.2, 2.0), Color("#C4D3EA"), 0.44)
+	_fill = _lamp(Vector3(-3.4, 2.2, 2.4), Color("#D3DEEF"), 0.56)
 	_rims = [_lamp(Vector3(-1.2, 3.4, -4.2), Color("#D9E6F8"), 0.95)]
 
 
@@ -147,7 +147,7 @@ func mood(kind: String, left := Color.WHITE, right := Color.WHITE) -> void:
 			# Sol alto pelo basculante e lâmpada de ginásio: claro, com um lado do corpo mais quente.
 			_env.ambient_light_energy = 0.27
 			_sun.light_color = left
-			_aim(_sun, Vector3(-2.2, 5.0, 3.2), 1.16)
+			_aim(_sun, Vector3(-2.2, 4.8, 3.6), 1.40)
 			_fill.light_color = Color("#BFD0E4")
 			_aim(_fill, Vector3(3.2, 2.0, 1.6), 0.26)
 			_rims[0].light_color = right
@@ -157,7 +157,7 @@ func mood(kind: String, left := Color.WHITE, right := Color.WHITE) -> void:
 			# Quem anda fora da jaula recebe a sobra da luz dela: topo duro, frente baixa e recorte frio.
 			_env.ambient_light_energy = 0.17
 			_sun.light_color = Color("#FFF6EA")
-			_aim(_sun, Vector3(1.2, 6.4, 1.9), 1.20)
+			_aim(_sun, Vector3(1.2, 6.0, 2.4), 1.38)
 			_fill.light_color = Color("#9FB6DC")
 			_aim(_fill, Vector3(-3.0, 1.6, 3.0), 0.28)
 			_rims[0].light_color = left.lerp(Color.WHITE, 0.5)
@@ -167,7 +167,7 @@ func mood(kind: String, left := Color.WHITE, right := Color.WHITE) -> void:
 		"quarto":
 			_env.ambient_light_energy = 0.20
 			_sun.light_color = Color("#FFE3BE")
-			_aim(_sun, Vector3(2.4, 4.2, 1.6), 1.12)
+			_aim(_sun, Vector3(2.4, 4.0, 1.9), 1.28)
 			_fill.light_color = Color("#B9C8DA")
 			_aim(_fill, Vector3(-2.4, 1.5, 2.6), 0.24)
 			_rims[0].light_color = Color("#CFE0EA")

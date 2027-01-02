@@ -7,6 +7,8 @@ const SHEET := preload("res://scripts/ui/poster/cartaz.gdshader")
 const Flag := preload("res://scripts/ui/components/nation_flag.gd")
 const Z := preload("res://scripts/ui/create/sheet_size.gd")
 const Art := preload("res://scripts/ui/amateur/medal_art.gd")
+const Am := preload("res://scripts/systems/amateur_circuit.gd")
+const Book := preload("res://scripts/systems/amateur_book.gd")
 const PAPER := Color("#E0D8C6")
 const INK := Color("#121110")
 const PEN := Color("#1F3C8A")
@@ -23,6 +25,93 @@ const LOOKS := {
 	"cont": ["#D9C27C", "#15130F", "#E3C15A"],
 	"mun": ["#F4F2EC", "#101012", "#FFFFFF"],
 }
+
+
+## O cartaz pronto de uma competição, com quem sai na foto dele. `table` é o ranking sem o atleta.
+static func event(w: GameWorld, f: Fighter, ev: Dictionary, table: Array, mine: bool) -> EventSheet:
+	var s := EventSheet.new()
+	s.set_meta(&"ev", ev)
+	s.dress(String(ev.k), int(ev.get("v", 0)))
+	s.top = _top(ev)
+	s.big = _big(ev)
+	s.day = GameWorld.week_short(int(ev.week))
+	s.facts = _facts(ev)
+	s.price = Fmt.money(Am.price(ev))
+	s.signed = mine
+	s.accessibility_name = "%s. %s. %s" % [Am.title(ev), s.day, s.price]
+	s.cast(w, _faces_of(w, f, ev, table, mine))
+	return s
+
+
+static func _top(ev: Dictionary) -> String:
+	match String(ev.k):
+		"inter":
+			return I18n.t("Academias da cidade")
+		"nac", "est":
+			return I18n.t("Federação de MMA Amador")
+	return I18n.t("MMA amador")
+
+
+static func _big(ev: Dictionary) -> String:
+	var city := I18n.t(String(ev.get("city", "")))
+	match String(ev.k):
+		"inter":
+			return I18n.t("Interclubes") + "\n" + city
+		"copa":
+			return (I18n.t(String(Book.CUPS[int(ev.get("v", 0))])) % "").strip_edges() + "\n" + city
+		"est":
+			var reg := String(ev.get("reg", ""))
+			return I18n.t("Regional") + ("\n" + I18n.t(reg) if reg != "" else "\n" + city)
+		"nac":
+			return I18n.t("Nacional") + "\n" + city
+		"cont":
+			return Am.title(ev).replace(" ", "\n")
+	return I18n.t("Mundial") + "\n" + city
+
+
+static func _facts(ev: Dictionary) -> Array:
+	var k := String(ev.k)
+	if k == "inter":
+		return [I18n.t("Luta casada")]
+	var plan: Array = Am.KINDS[k].plan
+	var out := [I18n.t("%d na chave") % int(ev.n)]
+	var many := Am.days(ev)
+	out.append(I18n.t("%d lutas num dia") % plan.size() if many == 1 else I18n.t("%d lutas em %d dias") % [plan.size(), many])
+	return out
+
+
+## Quem sai na foto do cartaz: no interclubes, gente das academias da cidade (e os dois da luta, depois da inscrição);
+## no Nacional e no Mundial, os dois primeiros do ranking; nos outros, dois dos favoritos.
+static func _faces_of(_w: GameWorld, _f: Fighter, ev: Dictionary, table: Array, mine: bool) -> Array:
+	var k := String(ev.k)
+	var out: Array = []
+	if k == "inter" and mine:
+		out.append(_f)
+		var o := Am.who(_w, _f, int(Am.entry(_w).get("opp", -1)))
+		if o != null:
+			out.append(o)
+		return out
+	if _f.vida.get("medalhas", []).any(func(r: Array) -> bool: return String(r[1]) == k and int(r[2]) == 1):
+		# Campeão da última edição: o rosto é o seu.
+		return [_f]
+	if table.size() < 2:
+		return out
+	var h := absi(hash([_w.seed, int(ev.id), "foto"]))
+	var from := 0
+	var span := 2
+	match k:
+		"inter":
+			from = mini(5, table.size() - 2)
+			span = table.size() - from
+		"copa", "est", "cont":
+			span = mini(6, table.size())
+	var a := 0 if span < 3 else h % span
+	var b := 1 if span < 3 else (a + 1 + (h >> 5) % (span - 1)) % span
+	for i: int in [a, b]:
+		var c := Am.who(_w, _f, int(table[from + i].id))
+		if c != null:
+			out.append(c)
+	return out
 
 
 ## Uma folha presa no mural: papel atrás, tachinha na frente.

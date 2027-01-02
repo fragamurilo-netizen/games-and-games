@@ -294,7 +294,7 @@ func _process(delta: float) -> void:
 	if not _jobs.is_empty():
 		_veil_t += delta
 		# Uma peça por quadro, com a cartela já pintada.
-		if _veil_t > 0.06:
+		if _veil_t > 0.06 and (_veil_t > 2.2 or _jobs.size() > 1 or (Body.studied(_f) and Body.studied(_w.fighter(_b.other(_f.id))))):
 			var job: Callable = _jobs.pop_front()
 			job.call()
 		_veil.queue_redraw()

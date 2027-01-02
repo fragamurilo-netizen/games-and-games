@@ -300,7 +300,6 @@ static func save_settings(path: String = PATH) -> void:
 	cfg.set_value("jogo", "perfil_celular", mobile_profile)
 	cfg.set_value("jogo", "qualidade_lutas", fight_quality)
 	GraphicsOptions.write(cfg)
-	cfg.set_value("jogo", "filtro_capa", cover_filter)
 	cfg.set_value("jogo", "edicao_em_todas", edit_everywhere)
 	cfg.set_value("jogo", "last_slot", last_slot)
 	cfg.set_value("jogo", "appearance", appearance)
