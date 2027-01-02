@@ -1344,10 +1344,10 @@ func mood(blink: float, open: float, grit: float, frown: float, slit: float, smi
 	# A inclinação do canto da boca já está na forma do retrato.
 	# A contração de guarda desfaz só o sorriso residual da foto.
 	# A provocação comandada pelo atleta continua com o peso original.
+	var focus := smoothstep(.04, .59, maxf(frown, slit))
 	if rig.fem:
 		# A mesma testa franzida pesa o dobro num rosto de arcada lisa.
 		frown *= .5
-	var focus := smoothstep(.04, .59, maxf(frown, slit))
 	slit = maxf(slit, calm.x * rest)
 	frown = maxf(frown, calm.y * rest)
 	smile = maxf(smile, calm.z * rest * .52 * (1. - focus))
