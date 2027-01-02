@@ -1,7 +1,7 @@
 extends "res://scripts/ui/fight2d/tv_scene_3d.gd"
 ## A placa do round na TV (4.63): ela anda com o passo gravado de quem desfila, por fora da grade no MMA e por dentro das
-## cordas no boxe, com as duas mãos na placa acima da cabeça. No plano de perto ela gira a placa para um lado e para o outro. A
-## câmera acompanha do chão da arena, com o córner trabalhando lá atrás.
+## cordas no boxe, com a placa acima da cabeça, as mãos nas bordas da metade de baixo e os braços quase esticados. No plano de
+## perto ela gira a placa para um lado e para o outro. De vez em quando leva a placa numa mão só e acena com a outra. A câmera acompanha do chão da arena, com o córner trabalhando lá atrás.
 
 const CLIP := "passarela"
 ## A gravação é de desfile, a quase 2 m/s. Com a placa no alto ela anda sem pressa.
@@ -9,10 +9,9 @@ const PACE := 0.72
 ## Quando troca do plano aberto para o de perto e quando ela começa a girar a placa para a arquibancada.
 const CLOSER := 2.75
 const WAVE := 3.2
-## A placa (`ceremony_props_3d.gd`), em alturas de cabeça: meia altura, o fundo dela e a que distância do meio cada mão segura.
-const BOTTOM := 0.882
-const BACK := 0.014
-const HOLD := 0.64
+## Onde cada mão segura a placa (`ceremony_props_3d.gd`), a partir do meio dela: na borda inclinada, perto do canto de lado,
+## com os dedos na frente e o polegar atrás.
+const GRIP := Vector3(1.0, 0.54, -0.068)
 
 var _head := Vector3.ZERO
 var _foot := Vector3.ZERO
@@ -105,19 +104,23 @@ func cast() -> void:
 	var tilt := (c.y.dot(right)) * 0.55 + 0.045 * sin(t * 3.9 * PACE)
 	var up := (Vector3.UP + right * tilt - face * 0.04).normalized()
 	right = up.cross(face).normalized()
-	var mid := look.p[P.NECK] + Vector3.UP * (2.72 + 0.05 * sin(t * 7.8 * PACE)) * u + face * 0.30 * u
+	var mid := look.p[P.NECK] + Vector3.UP * (3.45 + 0.05 * sin(t * 7.8 * PACE)) * u + face * 0.30 * u
 	# As duas mãos na borda de baixo, na mesma altura: dedos esticados atrás, polegar na frente.
 	var body: Human3D = fig.body
 	var wrists: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+	var free := _free(right, c, number if since >= 0.0 else st._girl_n)
 	for s in 2:
 		var edge := 1.0 if c.z.dot(right) * (1.0 if s == 0 else -1.0) > 0.0 else -1.0
+		body.waves[s] = s == free
 		body.clasp[s] = _palm(up, right, face, edge)
-		wrists[s] = mid + (right * edge * HOLD - up * BOTTOM - face * BACK) * u - (body.clasp[s] as Basis) * Human3D.PINCH_AT * u
+		wrists[s] = mid + (right * edge * GRIP.x - up * GRIP.y + face * GRIP.z) * u - (body.clasp[s] as Basis) * Human3D.PINCH_AT * u
 	# Baixa a placa até os dois braços alcançarem sem esticar de todo: cotovelo travado não é de quem anda.
-	var most := (r.upper_arm + r.forearm) * u * 0.955
+	var most := (r.upper_arm + r.forearm) * u * 0.965
 	for n in 24:
 		var short := 0.0
 		for s in 2:
+			if s == free:
+				continue
 			short = maxf(short, look.p[P.SH + s].distance_to(wrists[s]) - most)
 		if short <= 0.0:
 			break
@@ -127,6 +130,18 @@ func cast() -> void:
 		wrists[1] += by
 	for s in 2:
 		var z := 1.0 if s == 0 else -1.0
+		if s == free:
+			# O aceno: cotovelo aberto na altura do ombro, a palma para o público e o antebraço indo e voltando.
+			var away := c.z * z
+			var sway := sin(t * 5.2) * 0.20
+			var elbow := look.p[P.SH + s] + (away * 0.92 + Vector3.UP * 0.20 + face * 0.32).normalized() * r.upper_arm * u
+			var along := (Vector3.UP + away * (0.26 + sway) + face * 0.18).normalized()
+			wrists[s] = elbow + along * r.forearm * u * 0.97
+			var hand := (along + away * sway * 0.5).normalized()
+			var back := (-face).slide(hand).normalized()
+			body.clasp[s] = Basis(back, hand, back.cross(hand))
+			Actor.reach(look.p, r, s, wrists[s], elbow - (look.p[P.SH + s] + wrists[s]) * 0.5)
+			continue
 		Actor.reach(look.p, r, s, wrists[s], c.z * z * 0.9 + c.x * 0.45 - Vector3.UP * 0.1)
 	look.palms = Vector2(0.3, 0.3)
 	var glance := (_out * 1.1 + _ahead * lerpf(0.95, 0.30, smoothstep(CLOSER - 0.3, CLOSER + 0.5, t)) + Vector3.UP * 0.05).normalized()
@@ -144,28 +159,47 @@ func cast() -> void:
 func _sign(fig: Dictionary, mid: Vector3, turn_to: Basis, u: float) -> void:
 	v._round_sign(fig, number if since >= 0.0 else 0)
 	v._board.transform = Transform3D(turn_to.scaled(Vector3.ONE * u), mid)
-	v._board._frame.scale.x = 1.0
 
 
-## A mão por trás da placa, dedos para cima e um pouco para dentro, a palma nas costas dela.
+## A mão que acena (0 ou 1), ou -1 com as duas na placa. Muda de um round para o outro, sempre igual na mesma noite.
+func _free(right: Vector3, c: Basis, n: int) -> int:
+	if oneh >= 0:
+		return oneh - 1
+	if n % 3 != 0:
+		return -1
+	return 0 if c.z.dot(right) > 0.0 else 1
+
+
+## Para as ferramentas: 0 com as duas mãos, 1 ou 2 com uma livre. -1 deixa o round decidir.
+var oneh := -1
+
+
+## A mão pela frente da placa, a palma contra ela, os dedos para cima e para dentro.
 static func _palm(up: Vector3, right: Vector3, face: Vector3, edge: float) -> Basis:
-	var y := (up - right * edge * 0.16).normalized()
-	return Basis(-face, y, (-face).cross(y)).orthonormalized()
+	var y := (up - right * edge * 0.80).normalized()
+	return Basis(face, y, face.cross(y)).orthonormalized()
 
 
 func _settle_sign(fig: Dictionary, turn_to: Basis, u: float) -> void:
 	var body: Human3D = fig.body
 	var spots: Array[Vector3] = []
+	var held: Array[int] = []
 	for s in 2:
 		if body.clasp[s] == null:
 			return
-		spots.append((body._world[Human3D.B_HAND + s] as Transform3D).origin + (body.clasp[s] as Basis) * Human3D.PINCH_AT * u)
-	# A borda de baixo passa pelas duas mãos, sempre.
+		if not body.waves[s]:
+			held.append(s)
+			spots.append((body._world[Human3D.B_HAND + s] as Transform3D).origin + (body.clasp[s] as Basis) * Human3D.PINCH_AT * u)
+	if held.size() == 1:
+		var edge := signf((spots[0] - v._board.global_position).dot(turn_to.x))
+		v._board.transform = Transform3D(turn_to.scaled(Vector3.ONE * u), spots[0] - turn_to * Vector3(GRIP.x * edge, -GRIP.y, GRIP.z) * u)
+		return
+	# As bordas passam pelas duas mãos, sempre.
 	var x := (spots[1] - spots[0]).normalized()
 	x *= signf(x.dot(turn_to.x))
 	var z := x.cross(turn_to.y).normalized()
 	var fixed := Basis(x, z.cross(x), z)
-	v._board.transform = Transform3D(fixed.scaled(Vector3.ONE * u), (spots[0] + spots[1]) * 0.5 + fixed.y * BOTTOM * u + z * BACK * u)
+	v._board.transform = Transform3D(fixed.scaled(Vector3.ONE * u), (spots[0] + spots[1]) * 0.5 - fixed * Vector3(0.0, -GRIP.y, GRIP.z) * u)
 
 
 ## O tronco gira em volta da espinha; as pernas continuam no passo.

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Folha de perto de quem leva a placa do round: o corpo, a placa com as duas mãos e cada mão em close, para conferir a pega.
-## xvfb-run -a godot --audio-driver Dummy --path . --script res://tools/placa_sheet.gd -- --out=/tmp/p.png [--de=0 --ate=19] [--t=2.0,4.2] [--q=2]
+## xvfb-run -a godot --audio-driver Dummy --path . --script res://tools/placa_sheet.gd -- --out=/tmp/p.png [--de=0 --ate=19] [--t=2.0,4.2] [--q=2] [--mao=1]
 ## Com `--medir` não desenha: escreve a distância de cada punho ao lugar da borda em todo o trajeto. Roda com `--headless`.
 const Card := preload("res://scripts/ui/fight2d/tv_card_3d.gd")
 const RingCast := preload("res://scripts/ui/fight2d/ring_cast.gd")
@@ -66,7 +66,8 @@ func _run() -> void:
 		rig.shorts = st._org
 		var card := Card.new(view)
 		card.who = rig
-		card.number = 2
+		card.number = int(_arg("numero", "2"))
+		card.oneh = int(_arg("mao", "0"))
 		var far := 0.0
 		for n in (360 if dry else times.size()):
 			var t: float = n / 60.0 if dry else times[n]
@@ -82,12 +83,13 @@ func _run() -> void:
 			var turn := view._board.global_basis.orthonormalized()
 			var spots: Array[Vector3] = []
 			for s in 2:
+				if body.waves[s]:
+					spots.append((body._world[Human3D.B_HAND + s] as Transform3D).origin)
+					continue
 				var at: Vector3 = (body._world[Human3D.B_HAND + s] as Transform3D).origin + (body.clasp[s] as Basis) * Human3D.PINCH_AT * u
 				spots.append(at)
 				var on := turn.transposed() * (at - view._board.global_position) / u
-				far = maxf(far, maxf(absf(on.y + Card.BOTTOM), absf(on.z + Card.BACK)))
-				if absf(on.x) > 0.84:
-					far = maxf(far, 1.0)
+				far = maxf(far, maxf(absf(on.y + Card.GRIP.y), maxf(absf(on.z - Card.GRIP.z), absf(absf(on.x) - Card.GRIP.x) - 0.04)))
 			if dry:
 				continue
 			var mid := view._board.global_position
