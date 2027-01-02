@@ -2,10 +2,10 @@ extends SceneTree
 ## Folha de mulheres em pé, com o corpo e a roupa da luta: lutadoras de cada categoria ou ring girls.
 ## Uma linha por pessoa, uma coluna por vista, sempre a mesma lente e a mesma luz. Altura de verdade entre elas.
 ## xvfb-run -a godot --path . --resolution 800x600 --script res://tools/mulheres_sheet.gd -- --out=/tmp/m.png
-##   [--divs=F52,F57,F61,F66] [--n=1] [--semente=11] [--vistas=retrato,frente,tres,lado,costas,busto,rosto,rosto3,perfil] [--ring=12] [--q=2] [--corte=vale] [--desenho=1] [--largura=300] [--altura=620]
+##   [--divs=F52,F57,F61,F66] [--n=1] [--semente=11] [--vistas=retrato,frente,tres,lado,costas,busto,dorso,ombro,rosto,rosto3,perfil] [--ring=12] [--q=2] [--corte=vale] [--desenho=1] [--largura=300] [--altura=620]
 const Studio := preload("res://scripts/ui/fight2d/athlete_studio_3d.gd")
 const LANDS := ["BRA", "USA", "RUS", "NGA", "CHN", "MEX", "POL", "JPN", "AUS", "CUB"]
-const ANGLES := {"frente": 0.0, "tres": -42.0, "lado": -90.0, "costas": 180.0, "busto": -14.0, "rosto": 0.0, "rosto3": -40.0, "perfil": -82.0}
+const ANGLES := {"frente": 0.0, "tres": -42.0, "lado": -90.0, "costas": 180.0, "busto": -14.0, "dorso": 180.0, "ombro": -50.0, "rosto": 0.0, "rosto3": -40.0, "perfil": -82.0}
 
 
 static func _arg(k: String, base: String) -> String:
@@ -45,10 +45,22 @@ func _portrait(f: Fighter, w: GameWorld, cell: Vector2i) -> Image:
 func _people() -> Array:
 	var out := []
 	var many := int(_arg("ring", "0"))
-	for i in range(int(_arg("de", "0")), many):
+	var cast := preload("res://scripts/ui/fight2d/ring_cast.gd")
+	var all: Array = cast.everyone()
+	var home := GameWorld.new()
+	for i in range(int(_arg("de", "0")), mini(many, all.size())):
+		var who: Dictionary = all[i]
+		if _arg("desenho", "0") != "1":
+			cast.ensure(who, home)
+			var t0 := Time.get_ticks_msec()
+			while HumanPortrait.pack(HumanPortrait.key_of(cast.card(who, home), home)).is_empty() and Time.get_ticks_msec() - t0 < 12000:
+				await process_frame
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash([int(_arg("semente", "1")), i, "ring_girl"])
-		out.append(["ring %d" % i, Rig2D.ring_girl(rng)])
+		var g := Rig2D.ring_girl(rng, home, who)
+		g.shorts = Color("#1D1F25")
+		g.shirt = g.shorts
+		out.append([who.nome, g, cast.card(who, home), home])
 	if many > 0:
 		return out
 	var w := GameWorld.new()
@@ -133,7 +145,7 @@ func _run() -> void:
 				# O corpo em pé cai um pouco para o lado: a lente segue o rosto.
 				target = turn.global_transform * body.at(Body3D.B_HEAD, body.rest_pos[Human3D.B_EYE].lerp(body.rest_pos[Human3D.B_EYE + 1], 0.5)) + Vector3(0, -0.10, 0)
 				high = 1.45
-			elif name == "busto":
+			elif name in ["busto", "dorso", "ombro"]:
 				target = Vector3(0.0, eye.y - 0.55, 0.0)
 				high = 2.15 * float(cell.y) / float(cell.x)
 			cam.fov = 12.0

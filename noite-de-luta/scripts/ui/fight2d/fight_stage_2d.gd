@@ -20,6 +20,7 @@ signal event_shown(beat: Dictionary)
 ## O contato foi desenhado. Um golpe no ar não envia vibração.
 signal impact_shown(beat: Dictionary, blocked: bool)
 
+const RingCast := preload("res://scripts/ui/fight2d/ring_cast.gd")
 const LineUp := preload("res://scripts/ui/fight2d/cage_lineup.gd")
 const TeamKit := preload("res://scripts/ui/fight2d/team_kit.gd")
 const MatMotion := preload("res://scripts/ui/fight2d/mat_motion_2d.gd")
@@ -2060,21 +2061,43 @@ func style_name(i: int) -> String:
 func _present_round(n: int) -> void:
 	_girl_n = n
 	program.next_round(n)
-	girl = card_girl(n)
-	girl.px = -(bounds + 9.0)
-	girl.reset_feet()
-	_girl_live = false
-	_tint_girl()
+	_seat_girl(n)
+	_ask_girl(n)
+
+
+## Semente da equipe de placa desta noite: o mesmo evento traz sempre as mesmas quatro mulheres, uma de cada turma.
+func _girl_night() -> int:
+	return hash([str(_ev.id) if _ev != null else str([_fgt[0].id, _fgt[1].id]), _org_key, "placa"])
 
 
 ## Quem leva a placa do round `n` nesta noite.
 func card_girl(n: int) -> Rig2D:
 	var gr := RandomNumberGenerator.new()
-	var event_seed := str(_ev.id) if _ev != null else str([_fgt[0].id, _fgt[1].id])
-	gr.seed = hash([event_seed, _org_key, "placa", posmod(n - 2, 4)])
-	var g := Rig2D.ring_girl(gr)
+	var night := _girl_night()
+	gr.seed = hash([night, posmod(n - 2, 4)])
+	var g := Rig2D.ring_girl(gr, _wld, RingCast.pick(night, posmod(n - 2, 4)))
 	g.plant = true
 	return g
+
+
+## Pede o retrato dela com antecedência: quando a leitura chega fora de cena, o boneco nasce de novo já com o rosto certo.
+func _ask_girl(n: int) -> void:
+	if _fgt.size() == 2:
+		RingCast.ensure(RingCast.pick(_girl_night(), posmod(n - 2, 4)), _wld, _girl_read.bind(n))
+
+
+func _girl_read(n: int) -> void:
+	if not is_inside_tree() or n != _girl_n or _girl_live or girl == null:
+		return
+	_seat_girl(n)
+
+
+func _seat_girl(n: int) -> void:
+	girl = card_girl(n)
+	girl.px = -(bounds + 9.0)
+	girl.reset_feet()
+	_girl_live = false
+	_tint_girl()
 
 
 ## Produção visual acompanha a organização; nenhuma escolha consome RNG da carreira.
@@ -2099,6 +2122,7 @@ func set_event(w: GameWorld, ev: FightEvent) -> void:
 		program.configure(key, ev.id, ev.nation, ev.ppv, [_fgt[0].id, _fgt[1].id], real, ref.fem)
 		_dress_announcer()
 		_present_round(_girl_n)
+		_ask_girl(1)
 	var shape := String(RealOrgs.of(ident).get("regras", {}).get("palco", ""))
 	cage_sides = 6 if shape == "hexagono" else (10 if shape == "decagono" else 8)
 	# Mundo real: gaiola circular quando o regulamento da casa pede (3.13.0).

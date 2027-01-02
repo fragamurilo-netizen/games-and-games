@@ -723,7 +723,7 @@ void fragment() {
 					col *= 1. - .30 * step(y, .552) * step(.500, y) * step(wave, .546);
 					vec2 mark = vec2((.62 + flanco) / .34, (y - .690) / .034);
 					if (around.x > 0. && max(abs(mark.x), abs(mark.y)) < 1.) {
-						vec4 ink = texture(emblem, vec2(.5 + .5 * mark.x * .92, .160 - .130 * mark.y));
+						vec4 ink = texture(emblem, vec2(.5 - .5 * mark.x * .92, .160 - .130 * mark.y));
 						col = mix(col, trim_c.rgb, ink.a);
 					}
 					col = mix(trim_c.rgb, col, smoothstep(.011, .014 + aa * .6, abs(rim)));
@@ -816,7 +816,7 @@ void fragment() {
 					// Escudo bordado no peito.
 					vec2 mark = vec2((.74 + flanco) / .20, (y - .672) / .040);
 					if (around.x > 0. && max(abs(mark.x), abs(mark.y)) < 1.) {
-						vec4 ink = texture(emblem, vec2(.5 + .25 * mark.x, .641 - .304 * mark.y));
+						vec4 ink = texture(emblem, vec2(.5 - .25 * mark.x, .641 - .304 * mark.y));
 						col = mix(col, ink.rgb, ink.a);
 					}
 				}

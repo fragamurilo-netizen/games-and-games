@@ -2271,7 +2271,9 @@ static func barbered(d: HumanData, p: PackedVector3Array, origin: Vector3, unit:
 			fringe[x] = clampf(lerpf(8.30, maxf(7.50, tip), smoothstep(-0.20, 0.16, u)), 7.50, 8.30)
 		else:
 			fringe[x] = 8.40 - absf(u - float(cut.risca)) * 0.4
-	return {"casco": cask_of(d, p, origin, unit), "franja": fringe, "queda": Vector2.ONE * cut_low(cut, 1.57), "corte": cut}
+	var skull := cask_of(d, p, origin, unit)
+	return {"casco": skull, "franja": fringe, "queda": Vector2.ONE * cut_low(cut, 1.57), "corte": cut,
+		"tronco": preload("res://scripts/ui/fight2d/hair_fall.gd").drape(d, p, skull.centro + origin, unit)}
 
 
 ## Altura (dm do molde) em que a mecha acaba naquele azimute.
