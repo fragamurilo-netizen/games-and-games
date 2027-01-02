@@ -15,7 +15,17 @@ const CREW := ["tecnico", "auxiliar", "cutman"]
 static func uniform(r: Rig2D, name: String, nation: String, who: int) -> void:
 	r.walk_name = name
 	r.kit_nation = nation
-	# Cabelo grisalho de perto vira chiado na imagem: esse vai sempre de boné.
+	# O fio grisalho é sorteado um a um, e no corte baixo da equipe isso virava um quadriculado claro e escuro. Aqui o
+	# cabelo e a barba ficam de um cinza só.
+	var gray := clampf(float(r.face.get("gray", 0.0)), 0.0, 1.0)
+	if gray > 0.0:
+		r.face = r.face.duplicate()
+		r.face["gray"] = 0.0
+		r.hair = r.hair.lerp(Color("#77746F"), 0.75 * gray)
+		r.beard = r.beard.lerp(Color("#6E6B67"), 0.75 * gray)
+	if float(r._hair_style.get("wing", 0.0)) > 0.0:
+		r._hair_style = r._hair_style.duplicate()
+		r._hair_style["wing"] = 0.0
 	var habit := 0 if r.hair.get_luminance() > 0.30 and not r.bald else absi(who) % 7
 	r.headwear = "" if habit >= 5 else ("bone_tras" if habit == 4 else "bone")
 	r.tee_cap = Color("#15171B")
@@ -25,6 +35,7 @@ static func uniform(r: Rig2D, name: String, nation: String, who: int) -> void:
 static func make(r: Rig2D, body: Human3D, parent: Node3D) -> MeshInstance3D:
 	if (r.tee or r.outfit == "walk" or r.duty in CREW) and r.headwear.begins_with("bone"):
 		return _cap(r, body, parent)
+	_press(body, false)
 	if r.outfit != "walk" or not r.headwear in ["papakha", "tymaq"]:
 		return null
 	var mi := MeshInstance3D.new()
@@ -42,47 +53,121 @@ static func make(r: Rig2D, body: Human3D, parent: Node3D) -> MeshInstance3D:
 	return mi
 
 
+## Cabelo achatado pelo boné, e de volta ao corte dele quando o boné sai.
+static func _press(body: Human3D, on: bool) -> void:
+	for m: ShaderMaterial in body.hair_mats:
+		if on and not m.has_meta("solto"):
+			var was: Variant = m.get_shader_parameter("hair_a")
+			if was is Vector4:
+				m.set_meta("solto", was)
+				m.set_shader_parameter("hair_a", Vector4(minf(was.x, 0.03), minf(was.y, 0.03), 0.0, 0.0))
+		elif not on and m.has_meta("solto"):
+			m.set_shader_parameter("hair_a", m.get_meta("solto"))
+			m.remove_meta("solto")
+
+
+const COLS := 60
+const TURNS := 24
+const TILTS := 10
+const TILT_LOW := -0.62
+
+
+## Distância do crânio até `c` em cada direção (volta × inclinação), lida na malha da própria cabeça, sem as orelhas.
+static func _skull(body: Human3D, c: Vector3) -> PackedFloat32Array:
+	var d := HumanData.get_one()
+	var sum := PackedFloat32Array()
+	var many := PackedFloat32Array()
+	sum.resize(TURNS * TILTS)
+	many.resize(TURNS * TILTS)
+	for q in d.tris["head"]:
+		var v: int = d.rpos[q]
+		var a := d.pos[v]
+		if a.y < 7.45 and (a.x > -0.15 or a.y < 6.9):
+			continue
+		var p := body.shape_pos[v] - c
+		var far := p.length()
+		var i := posmod(roundi(atan2(p.z, p.x) / TAU * TURNS), TURNS)
+		var k := clampi(roundi((asin(clampf(p.y / maxf(far, 0.001), -1.0, 1.0)) - TILT_LOW) / (PI * 0.5 - TILT_LOW) * (TILTS - 1)), 0, TILTS - 1)
+		sum[k * TURNS + i] += far
+		many[k * TURNS + i] += 1.0
+	var out := PackedFloat32Array()
+	out.resize(TURNS * TILTS)
+	# Buraco da malha leva a média de quem está em volta; duas passadas deixam o pano sem calombo.
+	for turn in 3:
+		for k in TILTS:
+			for i in TURNS:
+				var total := 0.0
+				var weight := 0.0
+				for dk in range(-1 - int(turn == 0), 2 + int(turn == 0)):
+					for di in range(-1 - int(turn == 0), 2 + int(turn == 0)):
+						var n := clampi(k + dk, 0, TILTS - 1) * TURNS + posmod(i + di, TURNS)
+						var near := 1.0 / (1.0 + 3.0 * (dk * dk + di * di))
+						if turn == 0:
+							if many[n] > 0.0:
+								total += near * sum[n] / many[n]
+								weight += near
+						else:
+							total += near * sum[n]
+							weight += near
+				out[k * TURNS + i] = total / weight if weight > 0.0 else 0.0
+		sum = out.duplicate()
+	return out
+
+
+static func _reach(skull: PackedFloat32Array, a: float, tilt: float) -> float:
+	var x := fposmod(a / TAU * TURNS, float(TURNS))
+	var y := clampf((tilt - TILT_LOW) / (PI * 0.5 - TILT_LOW) * (TILTS - 1), 0.0, TILTS - 1.001)
+	var i := int(x)
+	var k := int(y)
+	var j := (i + 1) % TURNS
+	var i0 := i % TURNS
+	return lerpf(lerpf(skull[k * TURNS + i0], skull[k * TURNS + j], x - i), lerpf(skull[(k + 1) * TURNS + i0], skull[(k + 1) * TURNS + j], x - i), y - k)
+
+
+## Um ponto do pano: `a` em volta da cabeça, `h` da borda (0) ao botão (1). O boné segue o crânio com a folga da carneira,
+## e a frente, armada, fica um pouco mais de pé.
+static func _on_cap(skull: PackedFloat32Array, c: Vector3, u: float, a: float, h: float, nose: float) -> Vector3:
+	var low := _rim(cos(a), nose < 0.0) * u
+	var base := asin(clampf(low / maxf(0.01, _reach(skull, a, 0.0)), -0.6, 0.6))
+	var tilt := lerpf(base, PI * 0.5, h)
+	var front := smoothstep(0.20, 0.85, cos(a) * nose)
+	var gap := 0.050 + 0.075 * smoothstep(0.0, 0.34, h) + 0.055 * front * smoothstep(0.0, 0.34, h) * (1.0 - smoothstep(0.42, 1.0, h)) - 0.007 * pow(absf(cos(a * 3.0)), 30.0) * smoothstep(0.02, 0.15, h)
+	return c + Vector3(cos(a) * cos(tilt), sin(tilt), sin(a) * cos(tilt)) * (_reach(skull, a, tilt) + gap * u)
+
+
 ## Boné de aba curva: seis gomos, pesponto, botão no alto e a marca na frente. "bone_tras" vai virado.
 static func _cap(r: Rig2D, body: Human3D, parent: Node3D) -> MeshInstance3D:
+	_press(body, true)
 	var at := _measure(body)
 	var u := body.unit
-	var c: Vector3 = at.c
-	var hair := 0.0 if r.bald else clampf(float(r.hair_shape.get("side", 0.05)), 0.0, 0.16)
-	var rx: float = at.half.x + (0.14 + hair * 1.25) * u
-	var rz: float = at.half.z + (0.16 + hair * 1.25) * u
-	var base: float = at.brow + 0.10 * u
-	var top: float = at.top + (0.28 + hair) * u
+	var c := Vector3(at.c.x, at.brow, at.c.z)
+	var skull := _skull(body, c)
 	var back := r.headwear == "bone_tras"
+	var nose := -1.0 if back else 1.0
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const ROWS := 11
+	const ROWS := 13
 	for k in ROWS + 1:
 		var h := float(k) / ROWS
-		# Sobe quase reto até a metade e fecha redondo.
-		var wide := pow(maxf(0.0, 1.0 - pow(h, 2.9)), 0.47)
-		for i in SIDES + 1:
-			var a := TAU * i / SIDES
-			var gore := 1.0 - 0.012 * pow(absf(cos(a * 3.0)), 18.0)
-			var tilt := _rim(cos(a)) * (1.0 - h) * u
-			var shade := r.tee_cap.darkened(0.20 if k == 0 else 0.0)
-			if absf(cos(a * 3.0)) > 0.995 and k > 0:
-				shade = shade.lightened(0.20) if r.duty in CREW else shade.darkened(0.16)
+		for i in COLS + 1:
+			var a := TAU * i / COLS
+			var shade := r.tee_cap.darkened(0.16 if k == 0 else 0.0)
+			if i % (COLS / 6) == 0 and k > 0:
+				shade = shade.lightened(0.035) if r.duty in CREW else shade.darkened(0.10)
 			elif r.duty in CREW:
 				# Os gomos da frente são lisos; do meio para trás o pano é mais claro, como o boné de duas cores da equipe.
-				shade = shade.lightened(0.07 * smoothstep(0.35, -0.35, cos(a)))
+				shade = shade.lightened(0.05 * smoothstep(0.35, -0.35, cos(a) * nose))
 			st.set_color(shade)
-			st.set_uv(Vector2(float(i) / SIDES, h))
-			# A borda abraça a cabeça: um pouco mais fechada que o corpo do boné.
-			var hug := 0.955 + 0.045 * smoothstep(0.0, 0.22, h)
-			st.add_vertex(Vector3(c.x + cos(a) * rx * wide * gore * hug, lerpf(base, top, h) + tilt, c.z + sin(a) * rz * wide * gore * hug))
+			st.set_uv(Vector2(float(i) / COLS, h))
+			st.add_vertex(_on_cap(skull, c, u, a, h, nose))
 	for k in ROWS:
-		for i in SIDES:
-			var p := k * (SIDES + 1) + i
-			var q := p + SIDES + 1
+		for i in COLS:
+			var p := k * (COLS + 1) + i
+			var q := p + COLS + 1
 			for v: int in [p, q, p + 1, p + 1, q, q + 1]:
 				st.add_index(v)
-	# Aba: nasce na borda do boné, na testa ou na nuca, avança e cai dos lados.
-	var first := (ROWS + 1) * (SIDES + 1)
+	# Aba: nasce na borda do boné, na testa ou na nuca, avança sete centímetros e cai dos lados.
+	var first := (ROWS + 1) * (COLS + 1)
 	const ACROSS := 18
 	const OUT := 7
 	for face in 2:
@@ -90,20 +175,23 @@ static func _cap(r: Rig2D, body: Human3D, parent: Node3D) -> MeshInstance3D:
 			var reach := float(j) / OUT
 			for i in ACROSS + 1:
 				var s := float(i) / ACROSS * 2.0 - 1.0
-				var a := s * 1.12
-				var root := Vector3(cos(a) * rx * 0.985, 0.0, sin(a) * rz * 0.95)
-				var length := 0.94 * u * pow(maxf(0.0, 1.0 - pow(absf(s), 2.6)), 0.5)
-				var y := base + (_rim(-cos(a) if back else cos(a)) + 0.02 - 0.05 * face * (1.0 - 0.4 * reach)) * u - (0.24 if back else 0.10) * u * reach - 0.19 * s * s * u * reach
-				var x := cos(a) * rx * 0.95 + length * reach
-				st.set_color((r.tee_cap_brim if face == 0 else r.tee_cap_brim.darkened(0.35)).darkened(0.12 if j == OUT else 0.0))
+				var a := s * 1.08 + (PI if back else 0.0)
+				var root := _on_cap(skull, c, u, a, 0.012, nose)
+				var wide := pow(maxf(0.0, 1.0 - pow(absf(s), 2.5)), 0.5)
+				var length := 0.69 * u * wide
+				# A queda acompanha o comprimento: na ponta de cada lado a aba morre na borda, sem quina.
+				var fall := reach * wide
+				var tone: Color = r.tee_cap_brim if face == 0 else r.tee_cap_brim.darkened(0.35)
+				st.set_color(tone.darkened(0.12) if j == OUT else tone.lightened(0.035 * float(j % 2)))
 				st.set_uv(Vector2.ZERO)
-				st.add_vertex(Vector3(c.x + x * (-1.0 if back else 1.0), y, c.z + root.z * (1.0 - 0.10 * reach)))
+				st.add_vertex(Vector3(root.x + nose * (length * reach - 0.02 * u), root.y - (0.03 * face * (1.0 - 0.4 * reach) + fall * ((0.30 if back else 0.13) + 0.06 * reach) + 0.34 * s * s * fall) * u,
+					c.z + (root.z - c.z) * (1.0 - 0.10 * reach)))
 	for face in 2:
 		for j in OUT:
 			for i in ACROSS:
 				var p := first + face * (OUT + 1) * (ACROSS + 1) + j * (ACROSS + 1) + i
 				var q := p + ACROSS + 1
-				var quad := [p, p + 1, q, p + 1, q + 1, q] if (face == 0) != back else [p, q, p + 1, p + 1, q, q + 1]
+				var quad := [p, p + 1, q, p + 1, q + 1, q] if (face == 0) else [p, q, p + 1, p + 1, q, q + 1]
 				for v: int in quad:
 					st.add_index(v)
 	st.generate_normals()
@@ -118,19 +206,38 @@ static func _cap(r: Rig2D, body: Human3D, parent: Node3D) -> MeshInstance3D:
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = m
 	parent.add_child(mi)
+	var button := MeshInstance3D.new()
+	var bead := SphereMesh.new()
+	bead.radius = 0.055 * u
+	bead.height = 0.055 * u
+	bead.radial_segments = 12
+	bead.rings = 5
+	button.mesh = bead
+	button.layers = 2
+	var felt := StandardMaterial3D.new()
+	felt.albedo_color = r.tee_cap_brim
+	felt.roughness = 0.88
+	felt.metallic_specular = 0.2
+	button.material_override = felt
+	button.position = _on_cap(skull, c, u, 0.0, 1.0, nose) + Vector3.UP * 0.012 * u
+	mi.add_child(button)
 	var house := r.tee_cap_mark
 	# Equipe: a marca da noite na frente, pequena dos dois lados e na nuca. De cima e de trás também se sabe de quem é.
-	var spots: Array = [[0.0, 0.42, 0.30], [1.55, 0.40, 0.17], [-1.55, 0.40, 0.17], [PI, 0.44, 0.18]] if r.duty in CREW else [[0.0, 0.42, 0.37]]
+	var spots: Array = [[0.0, 0.38, 0.30], [1.55, 0.42, 0.17], [-1.55, 0.42, 0.17], [PI, 0.46, 0.18]] if r.duty in CREW else [[0.0, 0.38, 0.34]]
 	var ratio := clampf(OrgMarks.aspect(house), 0.6, 4.0) if house != null else 1.0
 	for one: Array in spots:
 		var a := float(one[0])
 		if back and absf(a) < 0.1:
 			continue
 		var high: float = float(one[2]) * u * (minf(1.0, 2.2 / ratio) if house != null else 1.0)
-		var wide := pow(maxf(0.0, 1.0 - pow(clampf(float(one[1]) * u / (top - base), 0.0, 1.0), 2.9)), 0.47)
+		var foot := _on_cap(skull, c, u, a, 0.0, nose)
+		var h := 0.05
+		while h < 0.9 and _on_cap(skull, c, u, a, h, nose).y < foot.y + float(one[1]) * u:
+			h += 0.02
+		var here := _on_cap(skull, c, u, a, h, nose)
+		var rise := _on_cap(skull, c, u, a, h + 0.08, nose) - _on_cap(skull, c, u, a, h - 0.05, nose)
 		var out := Vector3(cos(a), 0.0, sin(a))
-		var at_cloth := Vector3(c.x + cos(a) * rx * wide, base + _rim(cos(a)) * u * 0.6 + float(one[1]) * u, c.z + sin(a) * rz * wide)
-		_patch(mi, house if house != null else _emblem(r.kit_title), Vector2(high * ratio, high), at_cloth + out * 0.014 * u, out)
+		_patch(mi, house if house != null else _emblem(r.kit_title), Vector2(high * ratio, high), here, out, clampf(-rise.dot(out) / maxf(0.001, rise.y), 0.0, 1.4), 0.016 * u)
 	return mi
 
 
@@ -153,8 +260,8 @@ static func _emblem(gold: bool) -> Texture2D:
 static var _marks := {}
 
 
-## Um bordado deitado no pano, virado para `out`.
-static func _patch(on: Node3D, tex: Texture2D, size: Vector2, at: Vector3, out: Vector3) -> MeshInstance3D:
+## Um bordado deitado no pano, virado para `out`. `slope` é o quanto o pano já inclina para dentro ali.
+static func _patch(on: Node3D, tex: Texture2D, size: Vector2, at: Vector3, out: Vector3, slope: float, off: float) -> MeshInstance3D:
 	var logo := MeshInstance3D.new()
 	var plate := QuadMesh.new()
 	plate.size = size
@@ -166,17 +273,17 @@ static func _patch(on: Node3D, tex: Texture2D, size: Vector2, at: Vector3, out: 
 	ink.alpha_scissor_threshold = 0.45
 	ink.roughness = 0.8
 	logo.material_override = ink
-	var n := (out + Vector3.UP * 0.22).normalized()
-	var up := (Vector3.UP - out * 0.22).normalized()
-	logo.transform = Transform3D(Basis(up.cross(n), up, n), at)
+	var n := (out + Vector3.UP * slope).normalized()
+	var up := (Vector3.UP - out * slope).normalized()
+	logo.transform = Transform3D(Basis(up.cross(n), up, n), at + n * off)
 	on.add_child(logo)
 	return logo
 
 
-## Altura da borda em volta da cabeça: na testa fica acima da sobrancelha; na orelha e na nuca ela desce, senão o boné parece
-## pousado no alto da cabeça. `ahead`: 1 na testa, -1 na nuca.
-static func _rim(ahead: float) -> float:
-	return 0.05 - 0.52 * pow(0.5 - 0.5 * ahead, 1.25)
+## Altura da borda em volta da cabeça, da sobrancelha para cima, em decímetros: dois dedos acima dela na testa, rente à orelha
+## do lado e cobrindo o osso da nuca atrás. `ahead`: 1 na testa, -1 na nuca. Virado para trás ele sobe um pouco na nuca.
+static func _rim(ahead: float, turned := false) -> float:
+	return 0.17 - (0.56 if turned else 0.68) * pow(0.5 - 0.5 * ahead, 1.15)
 
 
 static func pose(mi: MeshInstance3D, body: Human3D) -> void:

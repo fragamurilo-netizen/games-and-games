@@ -63,8 +63,8 @@ static func of_set(w: GameWorld, sid: int) -> Array:
 
 
 ## Chance de vencer pelo que as apostas enxergam (Combate.odds).
-static func chance(f: Fighter, opp: Fighter) -> float:
-	return Combate.odds(f, opp)
+static func chance(f: Fighter, opp: Fighter, w: GameWorld = null) -> float:
+	return Combate.odds(f, opp, w)
 
 
 ## Lugar previsto no ranking depois da luta: 0 = campeão, -1 = fora do ranking (amador). 3.31: a
@@ -109,7 +109,7 @@ static func read(w: GameWorld, o: Dictionary) -> Dictionary:
 	if f == null or opp == null:
 		return {}
 	var title := bool(o.get("title", false))
-	return {"chance": chance(f, opp), "now": w.rank_of(f),
+	return {"chance": chance(f, opp, w), "now": w.rank_of(f),
 		"win_rank": rank_after(w, f, opp, true, title), "loss_rank": rank_after(w, f, opp, false, title),
 		"camp": clampi(int(o["week"]) - w.week, 0, Camp.WEEKS), "show": float(o["show"]), "win": float(o["win"])}
 

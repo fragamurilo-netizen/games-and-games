@@ -537,6 +537,12 @@ static func _give_back(f: Fighter) -> void:
 		else:
 			f.look.erase(k)
 	VisualIdentity.sync(f)
+	calm(f)
+
+
+## Sem mais nada do jogador no visual, a cópia de quando ele era como nasceu sai do save.
+static func calm(f: Fighter) -> void:
+	var was := f.look0
 	if was.is_empty():
 		return
 	var plain := was.duplicate(true)

@@ -30,6 +30,13 @@ const FERRUGEM := Vector2(36.0, 82.0)
 const SEM_RITMO := {"maos": -9.0, "movimentacao": -10.0, "defesa": -11.0, "def_queda": -9.0, "queda": -6.0, "velocidade": -7.0, "cardio": -11.0, "qi": -9.0}
 ## O que entrar em cima da hora tira: o camp que não houve. No UFC o substituto vence de 33 a 37 em cada 100.
 const EM_CIMA := {"cardio": -9.0, "qi": -6.0, "defesa": -5.0, "def_queda": -5.0, "movimentacao": -4.0, "velocidade": -3.0}
+## O que os anos tiram na noite da luta, do primeiro ao último destes dois. No UFC, com três anos ou mais entre os dois, o mais
+## novo vence 58% quando o outro tem 32, 63% quando tem 36 e 65% dos 38 em diante. O nível da ficha ainda é o que ele foi, e sem
+## isto o veterano vencia quase metade.
+const IDADE := Vector2(32.0, 36.5)
+const COM_IDADE := {"velocidade": -12.0, "movimentacao": -12.0, "defesa": -12.0, "cardio": -10.0, "def_queda": -8.0, "maos": -6.0, "queda": -6.0, "forca": -3.0}
+## O mesmo peso nas cotações, em pontos de Elo.
+const IDADE_ELO := 73.0
 ## Chance de um atleta sair da luta marcada, por semana, fora as lesões de treino (Health.training_injury).
 const SAIDA := 0.016
 ## Por que sai, com o peso de cada motivo na auditoria de 2022 (docs/COMPORTAMENTO_REAL.md).
@@ -268,19 +275,30 @@ static func ferrugem(f: Fighter, wk: int) -> float:
 	return smoothstep(FERRUGEM.x, FERRUGEM.y, float(wk - f.last_fight_week))
 
 
-## O que o tempo parado e a falta de camp tiram de cada lado, no formato de Press.fight_mods.
+## 0 até os 32, 1 dos 37 em diante: quanto da conta da idade ele já paga.
+static func anos(age: int) -> float:
+	return clampf((age - IDADE.x) / (IDADE.y - IDADE.x), 0.0, 1.0)
+
+
+## O que o tempo parado, a falta de camp, a idade e os nocautes sofridos tiram de cada lado, no formato de Press.fight_mods.
 static func mods(w: GameWorld, b: Bout) -> Array:
 	var out: Array = [{}, {}]
 	for i in 2:
-		var fid := b.a if i == 0 else b.b
-		var k := ferrugem(w.fighter(fid), b.week)
-		if k > 0.02:
-			for key: String in SEM_RITMO:
-				out[i][key] = snappedf(float(SEM_RITMO[key]) * k, 0.01)
-		if b.short_notice == fid:
-			for key: String in EM_CIMA:
-				out[i][key] = snappedf(float(out[i].get(key, 0.0)) + float(EM_CIMA[key]), 0.01)
+		var f := w.fighter(b.a if i == 0 else b.b)
+		if f == null:
+			continue
+		var age := w.age_of(f)
+		_tira(out[i], SEM_RITMO, ferrugem(f, b.week))
+		_tira(out[i], EM_CIMA, 1.0 if b.short_notice == f.id else 0.0)
+		_tira(out[i], COM_IDADE, anos(age))
+		_tira(out[i], {"queixo": -1.0}, Health.road(f, age))
 	return out
+
+
+static func _tira(m: Dictionary, table: Dictionary, k: float) -> void:
+	if absf(k) > 0.02:
+		for key: String in table:
+			m[key] = snappedf(float(m.get(key, 0.0)) + float(table[key]) * k, 0.01)
 
 
 # --- Sair da luta -----------------------------------------------------------------------------
@@ -355,6 +373,7 @@ static func _conhecido(w: GameWorld, f: Fighter) -> bool:
 
 ## Três semanas depois da luta o atleta conta que vai parar; duas semanas antes da volta, a história é a volta.
 static func week(w: GameWorld) -> void:
+	Health.old_wear(w)
 	saidas(w)
 	var said := 0
 	for ev: FightEvent in Calendar.events_in_week(w, w.week - 3):

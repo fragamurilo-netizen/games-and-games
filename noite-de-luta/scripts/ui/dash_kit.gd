@@ -1,6 +1,5 @@
 class_name DashKit
 extends RefCounted
-const UfcArt := preload("res://scripts/ui/brand/ufc_art.gd")
 ## Peças do painel inicial dos dois papéis: o cartão da casa (identidade, caixa com tendência e
 ## números), a agenda das próximas semanas e as faixas que rolam para o lado (equipe, campeões).
 

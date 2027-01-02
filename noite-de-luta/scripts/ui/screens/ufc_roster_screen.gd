@@ -5,7 +5,6 @@ const Routes := preload("res://scripts/ui/components/archive_routes.gd")
 ## usa id da carreira. O retorno de uma ficha preserva filtros e posição de leitura.
 const PublicPortrait := preload("res://scripts/ui/components/public_portrait.gd")
 const PhotoCrop := preload("res://scripts/ui/components/photo_crop.gd")
-const UfcArt := preload("res://scripts/ui/brand/ufc_art.gd")
 const Directory := preload("res://scripts/systems/ufc_directory.gd")
 const Progressive := preload("res://scripts/ui/components/progressive_roster.gd")
 const GOLD := Color("#E7BF70")

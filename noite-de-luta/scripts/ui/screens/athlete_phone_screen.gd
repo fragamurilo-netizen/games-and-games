@@ -8,6 +8,7 @@ const Story := preload("res://scripts/systems/athlete_story.gd")
 const Manager := preload("res://scripts/systems/athlete_manager.gd")
 const Program := preload("res://scripts/systems/athlete_program.gd")
 const Parts := preload("res://scripts/ui/phone/phone_parts.gd")
+const Names := preload("res://scripts/ui/phone/phone_list.gd")
 const Feed := preload("res://scripts/systems/athlete_feed.gd")
 const Promo := preload("res://scripts/systems/athlete_promo.gd")
 const Crew := preload("res://scripts/systems/athlete_crew.gd")
@@ -15,9 +16,9 @@ const Posts := preload("res://scripts/ui/phone/post_parts.gd")
 ## Páginas que não são pessoa: a lista, a procura por empresário, o perfil dele nas redes e a produção do evento. Decisão
 ## usa o número dela, negativo.
 const LIST := 0
-const AGENTS := -1
-const SOCIAL := -2
-const CREW := -3
+const AGENTS := Names.AGENTS
+const SOCIAL := Names.SOCIAL
+const CREW := Names.CREW
 
 var _w: GameWorld
 var _f: Fighter
@@ -175,64 +176,11 @@ static func _scroller() -> ScrollContainer:
 func _fill_list() -> void:
 	if _list == null:
 		return
-	for d: Dictionary in Decisions.of_fighter(_w, _f.id):
-		var id := -100 - int(d.id)
-		var who := I18n.t(Decisions.sender(_w, d))
-		_row(id, who, I18n.t(String(d.t)), GameWorld.week_short(int(d.due)), 1, _letter(who, Parts.RED))
-	if not _f.retired:
-		var news := Crew.last(_w, _f)
-		if news != "":
-			_row(CREW, I18n.t("Produção do evento"), news, "", 1 if Crew.waits(_w, _f) != "" else 0, _letter("P", Parts.RED))
-		var talkers := Feed.buzz(_w, _f)
-		_row(SOCIAL, Social.handle(_f), Feed.words(_w, _f, String(talkers[0][1])), "", Feed.unread(_w, _f), _me(64))
-	if Manager.of(_w).is_empty():
-		_row(AGENTS, I18n.t("Procurar empresário"), I18n.t("Hoje você negocia sem ninguém"), "", 0, _letter("$", Parts.PLATE))
-	for p: Dictionary in Story.inbox(_w):
-		var chat: Array = p.get("chat", [])
-		var last: Dictionary = chat.back() if not chat.is_empty() else {}
-		var line := People.role_name(p)
-		if not last.is_empty():
-			line = Story.words(_f, p, last)
-			if last.has("m"):
-				line = I18n.t("Você: %s") % line
-		var r := _row(int(p.id), String(p.name), line, ago(int(last.w)) if not last.is_empty() else "", int(p.get("new", 0)), face(p))
-		r.gone = bool(p.get("gone", false))
-
-
-func _row(id: int, title: String, line: String, when: String, unread: int, tile: Control) -> Parts.Row:
-	var r := Parts.Row.make(title, line, when, unread, tile, _open.bind(id))
-	r.chosen = _wide and id == _who
-	_list.add_child(r)
-	return r
-
-
-func ago(week: int) -> String:
-	var n := _w.week - week
-	return I18n.t("hoje") if n <= 0 else (I18n.t("semana passada") if n == 1 else I18n.t("há %d semanas") % n)
-
-
-static func _letter(words: String, plate: Color) -> Control:
-	var l := Parts.Letter.new()
-	l.words = words.left(1)
-	l.plate = plate
-	return l
-
-
-## Rosto de quem conversa. Criança fica só com a inicial.
-func face(p: Dictionary) -> Control:
-	if People.age(_w, p) < 16:
-		return _letter(String(p.name), Color("#3E5A4E"))
-	var fighter := _w.fighter(int(p.get("fid", -1)))
-	if fighter != null:
-		var v := FightKit.portrait(_w, fighter, 64)
-		v.custom_minimum_size = Vector2.ZERO
-		return v
-	var job: String = {"tecnico": "striking", "fisio": "fisio", "empresario": "promotor", "contato": "promotor"}.get(String(p.k), "fisico")
-	var cloth: Array = [Color("#3F4A3C"), Color("#5A3A33"), Color("#33475A"), Color("#4B3F5C"), Color("#5B4E36"), Color("#2F4F4F")]
-	var s := {"role": job, "fem": int(p.get("fem", 0)) == 1, "face": int(p.get("face", 1)), "eth": int(p.get("eth", 1)), "age": People.age(_w, p)}
-	var out := FightKit.staff_portrait(s, 64, cloth[absi(hash(String(p.name))) % cloth.size()])
-	out.custom_minimum_size = Vector2.ZERO
-	return out
+	for e: Dictionary in Names.entries(_w, _f):
+		var r := Parts.Row.make(String(e.t), String(e.l), String(e.at), int(e.n), Names.tile(_w, _f, e), _open.bind(int(e.id)))
+		r.chosen = _wide and int(e.id) == _who
+		r.gone = bool(e.get("gone", false))
+		_list.add_child(r)
 
 
 func _open(id: int) -> void:
@@ -267,7 +215,7 @@ func _fill_chat() -> void:
 	var p := _person()
 	if p.is_empty():
 		return
-	_title(String(p.name), People.role_name(p) + "  ·  " + closeness(p), face(p))
+	_title(String(p.name), People.role_name(p) + "  ·  " + closeness(p), Names.face(_w, p))
 	var fresh := int(p.get("new", 0))
 	Story.read(p)
 	if fresh > 0:
@@ -280,7 +228,7 @@ func _fill_chat() -> void:
 		var row: Dictionary = shown[i]
 		if int(row.w) != week:
 			week = int(row.w)
-			_stamp_line(ago(week))
+			_stamp_line(Names.ago(_w, week))
 		var me := row.has("m")
 		_chat.add_child(Parts.Note.make(Story.words(_f, p, row), me, i > 0 and me == mine and int((shown[i - 1] as Dictionary).w) == week))
 		mine = me
@@ -648,7 +596,7 @@ func _choice(d: Dictionary) -> void:
 		refresh.call_deferred()
 		return
 	var who := I18n.t(Decisions.sender(_w, d))
-	_title(who, I18n.t("Responder até %s") % GameWorld.week_short(int(d.due)), _letter(who, Parts.RED))
+	_title(who, I18n.t("Responder até %s") % GameWorld.week_short(int(d.due)), Names.letter(who, Parts.RED))
 	_chat.add_child(Parts.Note.make(I18n.t(String(d.t)), false, false))
 	_chat.add_child(Parts.Note.make(I18n.t(String(d.x)), false, true))
 	for i in (d.o as Array).size():
@@ -669,7 +617,7 @@ func _decide(id: int, i: int) -> void:
 # --- Quem pode trabalhar com ele ---------------------------------------------------------------
 
 func _agents() -> void:
-	_title(I18n.t("Empresários"), I18n.t("Quem atendeu o telefone neste trimestre"), _letter("$", Parts.PLATE))
+	_title(I18n.t("Empresários"), I18n.t("Quem atendeu o telefone neste trimestre"), Names.letter("$", Parts.PLATE))
 	var grid := GridContainer.new()
 	grid.columns = 2 if size.x * (0.64 if _wide else 1.0) > 860.0 else 1
 	grid.add_theme_constant_override(&"h_separation", 22)
@@ -723,12 +671,6 @@ func _hire(c: Dictionary) -> void:
 
 # --- O perfil dele nas redes -------------------------------------------------------------------
 
-func _me(px: int) -> Control:
-	var v := FightKit.portrait(_w, _f, px)
-	v.custom_minimum_size = Vector2.ZERO
-	return v
-
-
 func _profile() -> void:
 	var live := not _fresh.is_empty()
 	var now := Social.followers(_f)
@@ -739,7 +681,7 @@ func _profile() -> void:
 	var ads := Social.publi(_f)
 	if ads > 0.0 and (_wide or facts.is_empty()):
 		facts.append(I18n.t("%s por semana") % Fmt.money(ads))
-	var line := _title(Social.handle(_f), "  ·  ".join(facts), _me(64))
+	var line := _title(Social.handle(_f), "  ·  ".join(facts), Names.me(_w, _f, 64))
 	var col := UIKit.vbox(-4)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	line.add_child(col)
@@ -765,7 +707,7 @@ func _profile() -> void:
 		var row: Dictionary = log[log.size() - 1 - i]
 		var first := i == 0
 		if i == 1 or first and int(row.w) < _w.week:
-			_stamp_line(ago(int(row.w)))
+			_stamp_line(Names.ago(_w, int(row.w)))
 		var says: Array = (asked if first and not open.is_empty() else (row.cm as Array)).map(func(c: Array) -> Array: return [c[0], Feed.words(_w, _f, String(c[1]), row)])
 		if row.has("re") and not (first and not open.is_empty()):
 			says.append([Social.handle(_w.fighter(int(row.o))) if _w.fighter(int(row.o)) != null else "", String(row.re), 1])
@@ -859,7 +801,7 @@ func _crew() -> void:
 		return
 	var b := Camp.bout_of(_w, _f)
 	var ev := _w.event(b.event_id)
-	_title(I18n.t("Produção do evento"), "%s  ·  %s" % [ev.name, GameWorld.fight_date_text(b.week)] if ev != null else GameWorld.fight_date_text(b.week), _letter("P", Parts.RED))
+	_title(I18n.t("Produção do evento"), "%s  ·  %s" % [ev.name, GameWorld.fight_date_text(b.week)] if ev != null else GameWorld.fight_date_text(b.week), Names.letter("P", Parts.RED))
 	for i in rows.size():
 		if bool(rows[i][2]):
 			var print_ := Posts.Poster.stored(Promo.poster_of(_w, b))
@@ -875,21 +817,21 @@ func _crew() -> void:
 		_chat.add_child(Parts.Note.make(Pedidos.gender(_f, I18n.t(String(rows[i][1]))), bool(rows[i][0]), i > 0 and bool(rows[i][0]) == bool(rows[i - 1][0])))
 	match Crew.waits(_w, _f):
 		"":
-			if Crew.filming(_w, _f) != "":
+			if Crew.filming(_w, _f) != "" and not AppSettings.no_rigs:
 				_reply(I18n.t("Ir para a academia"), "", UIManager.push.bind("place", {"id": "academia"}), false, true)
 		"bastidores":
 			for k: String in Crew.FILM:
 				var r := Parts.Reply.make(Pedidos.gender(_f, I18n.t(String(Crew.FILM[k][0]))), "", _film.bind(k))
 				(_answers if not _wide else _pair()).add_child(r)
 		"anuncio":
-			_reply(I18n.t("Estou indo."), I18n.t("Ensaio do cartaz"), UIManager.push.bind("promo", {"step": "anuncio"}), false, true)
+			_reply(I18n.t("Estou indo."), I18n.t("Ensaio do cartaz"), Turn.to_step.bind(_w, _f, "anuncio"), false, true)
 			_reply(I18n.t("Usa uma foto antiga."), "", func() -> void:
 				Sfx.click()
 				Promo.skip(_w, _f, "anuncio")
 				GameManager.save_now()
 				refresh())
 		var step:
-			_reply(I18n.t("Estou indo."), Promo.name_of(step), UIManager.push.bind("promo", {"step": step}), false, true)
+			_reply(I18n.t("Estou indo."), Promo.name_of(step), Turn.to_step.bind(_w, _f, step), false, true)
 	_to_end()
 
 

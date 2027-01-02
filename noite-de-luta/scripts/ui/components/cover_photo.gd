@@ -1,61 +1,27 @@
 extends RefCounted
-## Fotografias de acervo. O menu controla a janela de enquadramento e os
-## degradês. Os JPEG de origem não foram retocados. Créditos em FONTES.md.
-
-const ROOT := "res://assets/ui/menu/"
-const ART := ["charles-oliveira", "islam-makhachev", "valentina-shevchenko"]
-const KEYS := ["alex-pereira", "kayla-harrison", "ilia-topuria", "alex-cinturoes"] + ART
-## A foto que o jogador põe na tela inicial: só existe se ele escolher uma.
+## A foto que o jogador escolhe para abrir o menu. Fica só neste aparelho, em user://capas/, com o
+## enquadramento dela. Sem foto escolhida, o menu usa as do próprio jogo (`MenuShots`).
 const MENU := "menu"
-const COVERS := [
-	["charles-oliveira", "CHARLES OLIVEIRA", "BRA", "PESO-LEVE"],
-	["islam-makhachev", "ISLAM MAKHACHEV", "RUS", "PESO-MEIO-MÉDIO"],
-	["valentina-shevchenko", "VALENTINA SHEVCHENKO", "KGZ", "PESO-MOSCA FEMININO"],
-	["alex-pereira", "ALEX PEREIRA", "BRA", "PESO-PESADO"],
-	["kayla-harrison", "KAYLA HARRISON", "USA", "PESO-GALO FEMININO"],
-	["ilia-topuria", "ILIA TOPURIA", "GEO", "PESO-LEVE"],
-	["alex-cinturoes", "ALEX PEREIRA", "BRA", "PESO-PESADO"],
-]
-const INK := Color("#06080B")
-const CLEAR := Color(0.0235, 0.0314, 0.0431, 0.0)
-static var _images := {}
-static var _framing := {}
 const PATH := "user://capas/"
 const CONFIG := PATH + "enquadramento.cfg"
-
-
-static func slot(key: String) -> bool:
-	return key == MENU or key in KEYS
+static var _images := {}
+static var _framing := {}
 
 
 static func custom(key: String) -> bool:
-	return slot(key) and FileAccess.file_exists(PATH + key + ".png")
+	return key == MENU and FileAccess.file_exists(PATH + key + ".png")
 
 
 static func photo(key: String) -> Texture2D:
-	if not slot(key):
-		return null
-	if not _images.has(key):
-		if custom(key):
-			var img := Image.load_from_file(PATH + key + ".png")
-			if img != null and not img.is_empty():
-				_images[key] = ImageTexture.create_from_image(img)
-		if not _images.has(key) and key == MENU:
-			return null
-		if not _images.has(key):
-			var poster := AtlasTexture.new()
-			var first := key in ART
-			poster.atlas = load(ROOT + ("estrelas.png" if first else "campeoes.png"))
-			var width := poster.atlas.get_width() / (3.0 if first else 4.0)
-			var slot := ART.find(key) if first else KEYS.find(key)
-			poster.region = Rect2(width * slot + 2, 0, width - 4, poster.atlas.get_height())
-			poster.filter_clip = true
-			_images[key] = poster
-	return _images[key]
+	if not _images.has(key) and custom(key):
+		var img := Image.load_from_file(PATH + key + ".png")
+		if img != null and not img.is_empty():
+			_images[key] = ImageTexture.create_from_image(img)
+	return _images.get(key)
 
 
 static func install(key: String, path: String) -> Error:
-	if not slot(key):
+	if key != MENU:
 		return ERR_INVALID_PARAMETER
 	var file := FileAccess.open(path, FileAccess.READ)
 	if not file or file.get_length() > 32 * 1024 * 1024:
@@ -104,53 +70,3 @@ static func set_frame(key: String, frame: Vector3) -> void:
 	cfg.set_value("capas", key, frame)
 	cfg.save(CONFIG)
 
-
-
-static func apply_filter(panel: Control) -> void:
-	if AppSettings.cover_filter == 0:
-		panel.material = null
-		return
-	var material := ShaderMaterial.new()
-	material.shader = preload("res://scripts/ui/components/cover_film.gdshader")
-	material.set_shader_parameter("monochrome", AppSettings.cover_filter == 2)
-	panel.material = material
-
-
-static func _gradient(panel: Control, rect: Rect2, left: Color, right: Color, vertical: bool = false) -> void:
-	var p := rect.position
-	var q := rect.end
-	panel.draw_polygon(PackedVector2Array([p, Vector2(q.x, p.y), q, Vector2(p.x, q.y)]),
-		PackedColorArray([left, left if vertical else right, right, right if vertical else left]))
-
-
-static func draw(panel: Control, key: String, mobile := false) -> void:
-	var s := panel.size
-	if minf(s.x, s.y) < 2:
-		return
-	panel.draw_rect(Rect2(Vector2.ZERO, s), INK)
-	if key not in KEYS:
-		return
-	var picture := photo(key)
-	if picture == null:
-		return
-	var ts := picture.get_size()
-	var k := maxf(s.y / ts.y, s.x * (1.0 if mobile else 0.56) / ts.x)
-	var extent := ts * k
-	var x := (s.x - extent.x) * 0.5 if mobile else s.x - extent.x
-	var y := clampf(s.y * 0.37 - extent.y * 0.34, s.y - extent.y, 0.0)
-	if custom(key):
-		var frame := framing(key)
-		extent = ts * maxf(s.y / ts.y, s.x * (1.0 if mobile else .58) / ts.x) * frame.z
-		k = extent.x / ts.x
-		x = (s.x - extent.x) * frame.x if mobile else s.x - extent.x + maxf(0, extent.x - s.x * .58) * (1.0 - frame.x)
-		y = (s.y - extent.y) * frame.y
-	var rect := Rect2(Vector2(x, y), extent)
-	var window := rect.intersection(Rect2(Vector2.ZERO, s))
-	panel.draw_texture_rect_region(picture, window, Rect2((window.position - rect.position) / k, window.size / k))
-	if not mobile:
-		var start := maxf(0.0, x)
-		_gradient(panel, Rect2(start, 0, s.x * 0.62 - start, s.y), INK, CLEAR)
-		_gradient(panel, Rect2(0, 0, s.x * 0.68, s.y), INK, CLEAR)
-		_gradient(panel, Rect2(0, s.y * 0.57, s.x, s.y * 0.43), CLEAR, INK, true)
-	else:
-		_gradient(panel, Rect2(0, 0, s.x, s.y * 0.25), Color(INK, 0.76), CLEAR, true)

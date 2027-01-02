@@ -134,7 +134,7 @@ static func risks(w: GameWorld, f: Fighter, k: float) -> Array:
 	var out: Array = []
 	var age := w.age_of(f)
 	var kos := _ko_losses(f)
-	if kos >= 3 or (k >= 0.5 and f.wear >= 4.0):
+	if kos >= 3 or (k >= 0.5 and f.wear >= 2.2):
 		out.append([I18n.t("Queixo já sentiu: %s") % Fmt.plural(kos, "derrota por nocaute", "derrotas por nocaute") if kos > 0 else I18n.t("Muito dano acumulado na cabeça"), 3.0])
 	elif kos == 2:
 		out.append([I18n.t("Duas derrotas por nocaute no cartel"), 1.5])

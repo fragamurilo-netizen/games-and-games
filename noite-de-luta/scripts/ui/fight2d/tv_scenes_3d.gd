@@ -13,6 +13,7 @@ const Way := preload("res://scripts/ui/fight2d/tv_walk_3d.gd")
 const Opening := preload("res://scripts/ui/fight2d/tv_intro_3d.gd")
 const Verdict := preload("res://scripts/ui/fight2d/tv_verdict_3d.gd")
 const Contact := preload("res://scripts/ui/fight2d/tv_contact_3d.gd")
+const Release := preload("res://scripts/ui/fight2d/tv_release_3d.gd")
 const TvScene := preload("res://scripts/ui/fight2d/tv_scene_3d.gd")
 
 var v: FightView3D
@@ -25,6 +26,7 @@ var corner: Bench
 var walk: Way
 var opening: Opening
 var verdict: Verdict
+var release: Release
 var contact: Contact
 ## Força da luz de câmera que a cena pediu neste quadro (`TvScene.lamp`).
 var lamp := 0.0
@@ -42,6 +44,7 @@ func _init(view: FightView3D) -> void:
 	walk = Way.new(view)
 	opening = Opening.new(view)
 	verdict = Verdict.new(view)
+	release = Release.new(view)
 	contact = Contact.new(view)
 
 
@@ -85,7 +88,9 @@ func _wanted() -> String:
 	if st._iv != null and st._iv.active() and st.replay.is_empty():
 		return "entrevista"
 	if st._ref_rushes() and not st._act.is_empty():
-		if on == "festa" or st._celebration_time() >= Finish.START and standing(st._winner):
+		if release.wanted():
+			return "separa"
+		if on == "festa" or on == "separa" or st._celebration_time() >= Finish.START and standing(st._winner):
 			return "festa"
 		if st._celebration_time() > 0.3:
 			# Ainda em cima de quem apagou: a imagem espera no plano aberto, com o árbitro.
@@ -102,8 +107,13 @@ func keeps_fence() -> bool:
 func stage() -> void:
 	walk.leave()
 	lamp = 0.0
+	if _bulb != null:
+		_bulb.visible = false
 	var want := _wanted()
 	if want != on:
+		if on == "separa" and want == "festa":
+			# A festa começa de onde ele ficou de pé.
+			release.play()
 		on = want
 		match on:
 			"festa", "festa_final", "equipe":
@@ -118,6 +128,8 @@ func stage() -> void:
 				opening.begin()
 			"veredito":
 				verdict.begin()
+			"separa":
+				release.begin()
 	match on:
 		"festa", "festa_final", "equipe":
 			finish.play()
@@ -131,6 +143,8 @@ func stage() -> void:
 			opening.play()
 		"veredito":
 			verdict.play()
+		"separa":
+			release.play()
 
 
 ## A cena e quem aparece nela, depois dos convidados do palco.
@@ -148,6 +162,8 @@ func cast() -> void:
 			opening.cast()
 		"veredito":
 			verdict.cast()
+		"separa":
+			release.cast()
 		"espera":
 			v._scene = "luta"
 			v._subjects = [v._figs[0], v._figs[1]]
@@ -184,6 +200,8 @@ func playing() -> TvScene:
 			return opening
 		"veredito":
 			return verdict
+		"separa":
+			return release
 	return null
 
 
@@ -205,6 +223,8 @@ func lens(dt: float, cut: bool) -> void:
 			opening.lens(dt, cut)
 		"veredito":
 			verdict.lens(dt, cut)
+		"separa":
+			release.lens(dt, cut)
 	_shine()
 
 
@@ -239,6 +259,7 @@ func extra(side: int) -> Rig2D:
 		WalkHat3D.uniform(r, coach.walk_name, coach.kit_nation, hash([v.brain._fgt[side].id, "bone"]))
 		r.shirt = coach.shirt
 		r.trim = coach.trim
+		r.tee_look = coach.tee_look
 		r.shorts = Color("#1E2027")
 		r.hand = r.skin
 		_extras[side] = r

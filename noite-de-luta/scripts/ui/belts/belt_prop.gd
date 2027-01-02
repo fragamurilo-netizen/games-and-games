@@ -110,7 +110,7 @@ func put(l: Line) -> void:
 	if visible:
 		belt.pose(l, mm)
 	# Fora da cintura a camiseta volta a cair solta.
-	if _girth_of != null and _girth_of.tee != null:
+	if _girth_of != null and _girth_of.shirt != null:
 		_tie(_girth_of, _pinch)
 	_pinch = 0.0
 
@@ -593,86 +593,48 @@ func _measure(body: Human3D) -> void:
 		_round += _girth[i].distance_to(_girth[(i + 1) % RAYS])
 
 
-## Por fora da camiseta solta: o ponto mais saído do pano em cada direção, na faixa que o couro cobre e, na frente, na
-## altura toda da placa.
+## Até onde o couro cobre o pano acima e abaixo do meio dele, em mm, na direção `turn`: a placa da frente é bem mais alta.
+func _cover(flat: Vector2) -> float:
+	var tall := float(belt.meta.campos.placa[1]) * .5 - 14.0
+	return lerpf(48.0, maxf(48.0, tall), 1.0 - smoothstep(.55, .95, absf(flat.angle()) * flat.length() / (wide() * mm)))
+
+
+## Por fora da camiseta solta: o ponto mais saído do pano em cada direção, na faixa que o couro cobre.
 func _loosen(body: Human3D) -> void:
-	var arr := (body.tee.mesh as ArrayMesh).surface_get_arrays(0)
-	var at: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-	var rows: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM0]
 	var level := LEVEL * body.rig.height_k
-	var tall := float(belt.meta.campos.placa[1]) * .5 + 6.0
 	var far := _girth_r.duplicate()
-	for i in at.size():
-		if rows[i * 4] > .5:
-			continue
-		var flat := Vector2(at[i].x, at[i].z) - _girth_mid
-		var front := 1.0 - smoothstep(.55, .95, absf(flat.angle()) * flat.length() / (wide() * mm))
-		if absf(at[i].y - level) > lerpf(62.0, maxf(62.0, tall), front) * mm:
+	for p: Vector3 in body.shirt.trunk():
+		var flat := Vector2(p.x, p.z) - _girth_mid
+		if absf(p.y - level) > (_cover(flat) + 40.0) * mm:
 			continue
 		var turn := roundi(fposmod(flat.angle() / TAU, 1.0) * RAYS)
-		for k in range(-2, 3):
+		for k in range(-3, 4):
 			var j := posmod(turn + k, RAYS)
-			far[j] = maxf(far[j], flat.length() + _ease(body))
+			far[j] = maxf(far[j], flat.length())
 	for i in RAYS:
 		var r := 0.0
 		for k in range(-2, 3):
 			r += far[posmod(i + k, RAYS)] / 5.0
 		var out := Vector2.from_angle(TAU * i / RAYS)
-		var p := _girth_mid + out * (r + (16.0 + 6.0 * smoothstep(.45, .9, out.x)) * mm)
+		var p := _girth_mid + out * (r + (10.0 + 6.0 * smoothstep(.45, .9, out.x)) * mm)
 		_girth_loose.append(Vector3(p.x, level, p.y))
 
 
-## Quanto o shader da camiseta afasta o pano da pele, na direção da normal.
-static func _ease(body: Human3D) -> float:
-	return (.035 + .27 * .85 + .025) * body.unit
-
-
-## A camiseta do anúncio é solta e cobriria o cinturão. Aqui a malha dela ganha uma forma a mais, com o pano puxado para
-## a cintura e franzido logo acima e abaixo do couro. `k` é o quanto apertou.
+## A camiseta do anúncio é solta e cobriria o cinturão. Os pontos do pano que ficam embaixo do couro são levados à cintura
+## e presos nela; o resto continua caindo, e o que sobra em cima e embaixo franze sozinho. `k` é o quanto apertou.
 func _tie(body: Human3D, k: float) -> void:
-	var tee := body.tee
-	if k <= 0.0 and tee.mesh.get_blend_shape_count() == 0:
-		return
-	if tee.mesh.get_blend_shape_count() == 0:
-		var old := tee.mesh as ArrayMesh
-		var arr := old.surface_get_arrays(0)
-		var at: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-		var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-		var rows: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM0]
-		var moved := PackedVector3Array()
-		moved.resize(at.size())
+	var ids := PackedInt32Array()
+	var to := PackedVector3Array()
+	if k > 0.0:
 		var level := LEVEL * body.rig.height_k
-		var tall := float(belt.meta.campos.placa[1]) * .5 + 6.0
-		for i in at.size():
-			if rows[i * 4] > .5:
-				continue
-			var far := (at[i].y - level) / mm
-			var flat := Vector2(at[i].x, at[i].z) - _girth_mid
-			# Na frente o pano fica preso até o pé da placa, que é bem mais alta que o couro.
-			var hold := lerpf(62.0, maxf(62.0, tall), 1.0 - smoothstep(.55, .95, absf(flat.angle()) * flat.length() / (wide() * mm)))
-			# Embaixo do couro o pano abre logo: preso mais para baixo, o cós do calção furava a camiseta.
-			var w := 1.0 - smoothstep(hold, maxf(190.0, hold + 70.0), far) if far > 0.0 else 1.0 - smoothstep(hold - 8.0, hold + 20.0, -far)
-			if w <= 0.0:
+		var trunk: PackedVector3Array = body.shirt.trunk()
+		for i in trunk.size():
+			var flat := Vector2(trunk[i].x, trunk[i].z) - _girth_mid
+			if absf(trunk[i].y - level) > _cover(flat) * mm:
 				continue
 			var turn := fposmod(flat.angle() / TAU, 1.0) * RAYS
 			var r := lerpf(_girth_r[int(turn) % RAYS], _girth_r[(int(turn) + 1) % RAYS], fposmod(turn, 1.0))
-			# Abaixo do couro o pano ainda passa por cima do cós do calção; ali ele se esconde na espessura do couro da placa.
-			r += lerpf(10.0, 22.0, smoothstep(40.0, 95.0, -far)) * mm
-			# O shader ainda afasta o pano da pele: descontar aqui.
-			var ease_ := _ease(body)
-			# Pregas do pano apertado, que somem embaixo do couro.
-			var fold := (.5 + .5 * sin(flat.angle() * 15.0 + 2.0 * sin(flat.angle() * 4.0))) * 9.0 * mm * (1.0 - w) * w * 4.0
-			var to := _girth_mid + flat.normalized() * minf(flat.length() + ease_, r + fold)
-			var goal := Vector3(to.x, at[i].y, to.y) - ns[i] * ease_
-			moved[i] = (goal - at[i]) * w
-		var shape := []
-		shape.resize(3)
-		shape[0] = moved
-		shape[1] = ns
-		var m := ArrayMesh.new()
-		m.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE
-		m.add_blend_shape("cinto")
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [shape], {}, Human3D.FMT)
-		m.custom_aabb = old.custom_aabb
-		tee.mesh = m
-	tee.set_blend_shape_value(0, k)
+			var out := _girth_mid + flat.normalized() * minf(flat.length(), r + 5.0 * mm)
+			ids.append(i)
+			to.append(Vector3(out.x, trunk[i].y, out.y) / preload("res://scripts/ui/fight2d/shirt_3d.gd").M)
+	body.shirt.cinch(k, ids, to)

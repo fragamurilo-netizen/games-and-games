@@ -3,12 +3,14 @@ extends RefCounted
 ## Uma família só na interface: a Archivo, com a largura como recurso. Pesada e estreita nos nomes e
 ## nos títulos, normal na leitura. É o princípio do cartaz de luta impresso em tipos de madeira:
 ## nome comprido aperta, nome curto alarga, e os dois enchem a linha (`poster` e PosterLabel).
-## A marca usa a Saira; a transmissão da luta usa a Barlow direto dos arquivos.
+## A marca usa a Saira; a transmissão da luta usa a Barlow direto dos arquivos; o jornal do jogo tem a letra dele (`news`).
 
 const ARCHIVO := "res://assets/fonts/Archivo-Jogo.ttf"
 const CYRILLIC := "res://assets/fonts/NotoSans-Cyrillic.ttf"
 const CHINESE := "res://assets/fonts/NotoSansSC-Jogo.ttf"
 const SAIRA := "res://assets/fonts/Saira-Variable.ttf"
+## O texto corrido do jornal (Combate).
+const NEWS := ["res://assets/fonts/Jornal-Regular.ttf", "res://assets/fonts/Jornal-Bold.ttf"]
 ## A largura da Archivo, em % (62 é a extra condensada, 125 a expandida).
 const NARROW := 62.0
 const WIDE := 125.0
@@ -72,6 +74,16 @@ static func poster(text: String, px: int, room: float, most: float = WIDE) -> Fo
 		else:
 			high = mid - 1
 	return cut(900.0, NARROW + low * STEP)
+
+
+## A letra com serifa do Combate: só no texto impresso do jornal, nunca em menu.
+static func news(bold := false) -> FontVariation:
+	var key := "jornal|%s" % bold
+	if not _cuts.has(key):
+		var f := FontVariation.new()
+		f.base_font = load(NEWS[int(bold)])
+		_cuts[key] = add_fallbacks(f, 700.0 if bold else 450.0, 100.0)
+	return _cuts[key]
 
 
 ## A Saira da marca, com peso e largura (o "CAGEPULSE", as siglas e os letreiros das ligas).

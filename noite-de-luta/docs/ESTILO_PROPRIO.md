@@ -30,6 +30,8 @@ Três camadas, da mais fraca para a mais forte:
 - `Archetype.profile` chama `OwnStyle.blend`: combinações, quedas, finalizações e marcas entram no perfil que o motor já lia.
 - `Persona.strike_k` multiplica por `OwnStyle.strike_k`: é o único ponto em que o motor pergunta golpe por golpe, com o nome da variação.
 - `Rig2D.from_fighter` põe `OwnStyle.guard` em `capture_style`, o ponto que a frente da luta reservou para a guarda por atleta. `fight_engine.gd`, `capture_layer.gd`, `fight_view_3d.gd` e `steady_3d.gd` não foram tocados.
+- Desde a 4.63 a guarda passa também por `Movimento.guarda`: mãos, perfil, tronco, base, altura, quique, fintas, para que lado roda e troca
+  de base vêm do perfil de movimento de cada lutador real (`docs/MOVIMENTO_REAL.md`). Para quem é gerado continua valendo a guarda daqui.
 - Ficha do atleta, cartão "Como luta": "Em pé", "Na agarrada", os golpes marcantes e, com os detalhes abertos, a frase e as duas combinações.
 
 O peso das armas (`RANK_W`) é o lugar que cada uma passa a ocupar no repertório geral. Golpe arriscado (giro, salto, chute na cabeça) fica com 40% disso (`RISKY`). Como quase metade dos golpes sai de séries treinadas, as duas primeiras armas ganham também séries curtas (`LEAD_W`): a arma sozinha e o jab seguido dela. A emenda de queda de quem derruba pesa mais que as outras (`ENTRY_W`), para o lutador de chão não trocar a queda por golpes em pé.

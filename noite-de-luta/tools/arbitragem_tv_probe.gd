@@ -1,4 +1,5 @@
 extends SceneTree
+const Steady := preload("res://scripts/ui/fight2d/steady_3d.gd")
 ## godot --headless --path . --script res://tools/arbitragem_tv_probe.gd
 ## Com tela a 960x540, acrescente -- --out=/tmp/arbitro para registrar as instruções e a parada.
 var checks := 0
@@ -169,7 +170,11 @@ func _spatial() -> void:
 		if stage._end_t < stage._ref_leaves():
 			early = maxf(early, absf(was_back - view._ref_back))
 		if stage._end_t <= stage._stop_time():
-			depth = absf(last.z)
+			# Ele trabalha ao lado dos dois onde quer que a queda os tenha deixado: mede até o corpo mais perto.
+			depth = INF
+			for fig: Dictionary in view._figs:
+				for bone: Vector3 in Steady.points(fig):
+					depth = minf(depth, (bone * Vector3(1, 0, 1)).distance_to(last * Vector3(1, 0, 1)))
 			lift = maxf(lift, maxf(view._ref_steps.lift[0], view._ref_steps.lift[1]) * view._ref_foot)
 		if stage._end_t >= .78 and stage._end_t <= 1.90:
 			for key in ["official_head", "na_hand", "fa_hand"]:
@@ -190,7 +195,7 @@ func _spatial() -> void:
 	_check(projected > 170 and missing == 0, "Cabeça e mãos durante o sinal da finalização")
 	print("Pico da corrida em 3D %.2f U/s" % fastest)
 	_check(fastest <= FightStage2D.REF_SPRINT + 0.01, "Corrida diagonal acima do limite")
-	print("Profundidade na soltura %.2f U · antecipação %.3f U · pé %.2f U" % [depth, early, lift])
+	print("Distância dos corpos na soltura %.2f U · antecipação %.3f U · pé %.2f U" % [depth, early, lift])
 	_check(early < 0.05 and depth < 2.1 and lift > 0.12, "Chegada com passos depois da reação")
 	view.queue_free()
 	await process_frame

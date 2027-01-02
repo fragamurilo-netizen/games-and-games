@@ -10,6 +10,7 @@ const Gym := preload("res://scripts/ui/gym3d/place_gym.gd")
 const Life := preload("res://scripts/ui/gym3d/gym_life.gd")
 const Body := preload("res://scripts/ui/gym3d/walk_body.gd")
 const Day := preload("res://scripts/systems/gym_day.gd")
+const Rt := preload("res://scripts/systems/athlete_camp.gd")
 const Mode := preload("res://scripts/systems/athlete_career.gd")
 const Words := preload("res://scripts/systems/athlete_talk.gd")
 const Turn := preload("res://scripts/ui/athlete_week.gd")
@@ -18,6 +19,9 @@ const Crew := preload("res://scripts/systems/athlete_crew.gd")
 const Rec := preload("res://scripts/ui/gym3d/rec_frame.gd")
 const Poster := preload("res://scripts/ui/fightweek/shoot_poster.gd")
 const M := ArenaBowl.METER
+const Lens := preload("res://scripts/ui/gym3d/place_lens.gd")
+## Largura por altura do alto da tela inicial no celular.
+const HOME_SHAPE := 1.37
 const DRILLS := {
 	"saco": "res://scripts/ui/gym3d/drill_bag.gd",
 	"pera": "res://scripts/ui/gym3d/drill_pear.gd",
@@ -54,6 +58,8 @@ var _speaker: RefCounted
 var _listener: RefCounted
 var _shade: ColorRect
 var _holding := false
+## Quanto ainda espera no escuro pela leitura do rosto dele.
+var _face_t := 1.8
 var _tier := 1
 
 
@@ -238,7 +244,9 @@ func _process(delta: float) -> void:
 	if _view == null or not is_visible_in_tree():
 		return
 	var step := minf(delta, 0.1)
-	if _shade.color.a > 0.0 and not _holding:
+	if _face_t > 0.0:
+		_face_t = 0.0 if Body.studied(_f) else _face_t - step
+	if _shade.color.a > 0.0 and not _holding and _face_t <= 0.0:
 		_shade.color.a = maxf(0.0, _shade.color.a - step * 1.9)
 	if not _queue.is_empty():
 		_queue_t -= step
@@ -382,7 +390,8 @@ func _refuse(why: String) -> void:
 
 
 func _try_drill(id: String, spot: Dictionary) -> void:
-	if id == "video" and Camp.bout_of(_w, _f) == null:
+	var opp := Rt.rival(_w, _f, Rt.bout(_w, _f))
+	if id == "video" and opp == null:
 		_refuse(I18n.t("Sem luta marcada, não há adversário para estudar."))
 		return
 	var why := Day.blocked(_w, _f, id)
@@ -392,10 +401,6 @@ func _try_drill(id: String, spot: Dictionary) -> void:
 	_mode = "treino"
 	var d: Control = (load(DRILLS[id]) as GDScript).new()
 	_drill = d
-	var opp: Fighter = null
-	var b := Camp.bout_of(_w, _f)
-	if b != null:
-		opp = _w.fighter(b.other(_f.id))
 	var coach: RefCounted = _view.person("tecnico")
 	var mates := _view.people.filter(func(p: RefCounted) -> bool: return p.role == "colega")
 	var used: Array = []
@@ -463,18 +468,25 @@ func _drill_done(id: String, score: float, parts: Array, home: Array, used: Arra
 
 ## O último quadro do treino vira a foto que ele pode postar na semana.
 func _snap(score: float) -> void:
-	if score < 0.25 or DisplayServer.get_name() == "headless":
-		return
+	var cut := _frame() if score >= 0.25 else null
+	if cut != null:
+		Feed.keep_photo(_w, _f, cut, score)
+
+
+## O quadro de agora, recortado no formato do post.
+func _frame() -> Image:
+	if DisplayServer.get_name() == "headless":
+		return null
 	var img := _view._view.get_texture().get_image()
 	if img == null or img.is_empty():
-		return
+		return null
 	var wide := mini(img.get_width(), roundi(img.get_height() * 1.34))
 	var tall := mini(img.get_height(), roundi(img.get_width() * 1.0))
 	var cut := img.get_region(Rect2i((img.get_width() - wide) >> 1, (img.get_height() - tall) >> 1, wide, tall))
 	cut.convert(Image.FORMAT_RGB8)
 	if cut.get_width() > 800:
 		cut.resize(800, roundi(800.0 * cut.get_height() / cut.get_width()), Image.INTERPOLATE_BILINEAR)
-	Feed.keep_photo(_w, _f, cut, score)
+	return cut
 
 
 func _coach_home(b: RefCounted) -> void:
@@ -713,8 +725,45 @@ func _door(key: String) -> void:
 
 
 func _exit() -> void:
+	_shade.color.a = 1.0
+	await _souvenir()
 	if not UIManager.back():
 		UIManager.goto("hub")
+
+
+## A última coisa antes de sair, com a tela já no escuro: a foto dele na academia que abre a tela inicial do celular. No
+## computador a academia fica viva lá atrás e não precisa dela.
+func _souvenir() -> void:
+	if AppSettings.only_3d() or _f.retired or _view == null or _view.hero == null or DisplayServer.get_name() == "headless" or not RenderingServer.render_loop_enabled:
+		return
+	const Stage := preload("res://scripts/ui/home/home_stage.gd")
+	var b := Rt.bout(_w, _f)
+	var now := Stage.state_of(_w, _f, b != null and b.week - _w.week <= 1)
+	var at: Vector2 = Stage.SPOTS[clampi(Day.tier(_w), 0, 2)][0]
+	var hero := _view.hero
+	_view.halt()
+	hero.place(at * M, PI * 0.5 - 0.32)
+	hero.tired = float(now[3])
+	hero.perform(String(now[1]), (now[2] as Dictionary).merged({"home": hero.yaw}))
+	var box := Vector2(_view._view.size)
+	# Em pé, a faixa do meio na proporção do alto da tela inicial, com ele do lado direito. Deitado, a tela inteira, com
+	# ele entre o menu e o cartaz.
+	var flat := box.x > box.y
+	var wide := 1.0 if flat else minf(1.0, box.y * HOME_SHAPE / box.x)
+	var band := 1.0 if flat else minf(1.0, box.x / HOME_SHAPE / box.y)
+	var spot := Rect2(0.36, 0.03, 0.34, 0.95) if flat else Rect2(0.5, 0.5 - band * 0.5, wide * 0.5, band)
+	var shot := Lens.eye(box, Vector3(at.x, 1.18, at.y), Vector2(0.95, 1.36), Vector3(0.16, 0.03, 1.0), 34.0, spot, 3.9)
+	_view.shot(shot[0], shot[1], shot[2], true)
+	for i in 9:
+		_view._process(0.08)
+	await RenderingServer.frame_post_draw
+	var img := _view._view.get_texture().get_image()
+	if img == null or img.is_empty():
+		return
+	var cut := Vector2i(roundi(box.x * wide), roundi(box.y * band))
+	img = img.get_region(Rect2i((Vector2i(box) - cut) / 2, cut))
+	img.convert(Image.FORMAT_RGB8)
+	Feed.keep_home(_w, _f, img, flat)
 
 
 func _close_week() -> void:
@@ -727,6 +776,7 @@ func _close_week() -> void:
 		await tw.finished
 	else:
 		_shade.color.a = 1.0
+	await _souvenir()
 	var gone: bool = await Turn.advance(_w, _f)
 	_shade.mouse_filter = MOUSE_FILTER_IGNORE
 	_holding = false

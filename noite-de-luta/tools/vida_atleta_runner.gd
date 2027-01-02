@@ -8,6 +8,7 @@ const People := preload("res://scripts/systems/athlete_people.gd")
 const Creation := preload("res://scripts/ui/screens/new_career_screen.gd")
 const Am := preload("res://scripts/systems/amateur_circuit.gd")
 const Origin := preload("res://scripts/systems/athlete_origin.gd")
+const Turn := preload("res://scripts/ui/athlete_week.gd")
 const M := ArenaBowl.METER
 var out_dir := "user://vida"
 var failures := 0
@@ -63,6 +64,11 @@ func run(seconds: float, until := Callable()) -> void:
 	await get_tree().process_frame
 
 
+## Espera de relógio, para tela sem lugar em 3D.
+func rest(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
+
+
 func _ready() -> void:
 	# Só desenha na hora da foto: sem placa de vídeo, quase todo o tempo ia em quadros que ninguém vê.
 	RenderingServer.render_loop_enabled = false
@@ -104,6 +110,8 @@ func _ready() -> void:
 			await _drill(arg("treino", "saco"))
 		"celular":
 			await _phone()
+		"celular_am":
+			await _phone_novice()
 		"redes":
 			await _social()
 		"semana":
@@ -118,8 +126,18 @@ func _ready() -> void:
 			await _mural()
 		"ginasio":
 			await _hall()
+		"mesa":
+			await _table()
+		"camp_amador":
+			await _novice_camp()
 		"profissional":
 			await _pro()
+		"casa":
+			await _home()
+		"fotos_casa":
+			await _stills()
+		"saida":
+			await _leave()
 		"nada":
 			pass
 	await _bye()
@@ -157,6 +175,251 @@ func _novice() -> Array:
 		Am.week(w, me)
 		w.week += 1
 	return [w, me]
+
+
+## Um campeonato marcado para hoje, do tipo pedido em --tipo, com o peso de --peso.
+func _cup_today(w: GameWorld, f: Fighter) -> void:
+	var kind := arg("tipo", "copa")
+	var s0 := Am.state(w)
+	if (s0.cup as Dictionary).is_empty():
+		f.suspension = 0
+		f.injury = {}
+		f.condition = 96.0
+		for ev: Dictionary in Am.calendar(w, f, w.week, w.week + 60):
+			if String(ev.k) == kind:
+				ev["week"] = w.week
+				s0["entry"] = ev
+				break
+	load("res://scripts/systems/athlete_camp.gd").state(w, f)["kg"] = Am.limit(f) + float(arg("peso", "-0.3"))
+	check(Am.today(w), "Campeonato hoje: " + Am.title(Am.entry(w)))
+
+
+## O quadro do técnico para quem treina para um campeonato amador: semanas antes, na semana e depois dele.
+func _novice_camp() -> void:
+	var got := _novice()
+	if got.is_empty():
+		return
+	var w: GameWorld = got[0]
+	var f: Fighter = got[1]
+	const Rt := preload("res://scripts/systems/athlete_camp.gd")
+	Am.state(w)["entry"] = {}
+	f.suspension = 0
+	f.injury = {}
+	f.condition = 92.0
+	for ev: Dictionary in Am.calendar(w, f, w.week + 2, w.week + 30):
+		if String(ev.k) == arg("tipo", "inter") and Am.gate(w, f, ev) == "":
+			Am.enter(w, f, ev)
+			break
+	check(not Am.entry(w).is_empty(), "Inscrito: " + str(Am.entry(w)))
+	var b := Rt.bout(w, f)
+	print("rival ", Rt.rival(w, f, b), " sessões ", Day.left(w, f))
+	UIManager.switch_area("athlete_train")
+	await frames(8)
+	await faces()
+	await shot("01_camp")
+	w.week = b.week
+	Rt.reset_plan(w, f)
+	UIManager.current().refresh()
+	await frames(8)
+	await shot("02_semana")
+	print("sessões na semana ", Day.left(w, f), " trava ", Day.blocked(w, f, "chao"))
+	Am.auto(w, f)
+	Am.close(w)
+	print("depois: sessões ", Day.left(w, f), " trava ", Day.blocked(w, f, "saco"))
+	UIManager.current().refresh()
+	await frames(8)
+	await shot("03_depois")
+
+
+## Sai da academia de verdade e volta para a tela inicial com a foto tirada na porta.
+func _leave() -> void:
+	const Feed := preload("res://scripts/systems/athlete_feed.gd")
+	var w := GameManager.world
+	var f := Mode.selected(w)
+	f.condition = float(arg("condicao", "88"))
+	if arg("luta", "") != "":
+		_book_fight()
+	UIManager.goto("hub")
+	await frames(6)
+	UIManager.push("place")
+	await frames(20)
+	var s := UIManager.current()
+	check(s.screen_name == "place", "Na academia")
+	await run(1.5)
+	RenderingServer.render_loop_enabled = true
+	s._door("menu")
+	for i in 30:
+		await get_tree().process_frame
+	RenderingServer.render_loop_enabled = false
+	check(UIManager.current().screen_name == "hub", "De volta à tela inicial")
+	check(Feed.home(w, f) != null, "Foto da saída guardada: %s" % (Feed.home(w, f).get_size() if Feed.home(w, f) != null else Vector2.ZERO))
+	UIManager.current().refresh()
+	await faces()
+	await shot("01_casa_com_foto")
+	if Feed.home_shot != null:
+		Feed.home_shot.get_image().save_png(out_dir.path_join("02_foto.png"))
+
+
+## As fotos da academia vazia de dono que vão no pacote (assets/ui/atleta/academia_N.webp), do mesmo lugar da câmera da tela inicial.
+func _stills() -> void:
+	var w := GameManager.world
+	var f := Mode.selected(w)
+	for tier in 3:
+		var s: Control = load("res://scripts/ui/home/home_stage.gd").new()
+		get_tree().root.add_child(s)
+		s.size = Vector2(1600, 900)
+		s.area = Rect2(0.347, 0.035, 0.387, 0.90)
+		s.build(w, f, tier, true)
+		s._queue.pop_front()
+		await frames(3)
+		s._view.hero.root.visible = false
+		for i in 200:
+			s._process(0.034)
+			s._view._process(0.034)
+			if i % 20 == 0:
+				await get_tree().process_frame
+		RenderingServer.render_loop_enabled = true
+		for i in 4:
+			s._view._process(0.05)
+			await RenderingServer.frame_post_draw
+		var img: Image = s._view._view.get_texture().get_image()
+		RenderingServer.render_loop_enabled = false
+		img.convert(Image.FORMAT_RGB8)
+		img.save_png(out_dir.path_join("academia_%d.png" % tier))
+		photos += 1
+		print("academia ", tier, " ", img.get_size())
+		s.queue_free()
+		await frames(3)
+
+
+## A tela inicial em cada momento da carreira. --estados=livre,inscrito,luta,semana,lesao,venceu,perdeu,cansado,fim
+func _home() -> void:
+	const Rt := preload("res://scripts/systems/athlete_camp.gd")
+	var w := GameManager.world
+	var f := Mode.selected(w)
+	if Am.on(w):
+		_novice()
+	var n := 0
+	for k: String in arg("estados", "livre,inscrito" if Am.on(w) else "livre,luta,semana,lesao").split(","):
+		f.injury = {}
+		f.suspension = 0
+		f.condition = 88.0
+		f.retired = false
+		f.last_fight_week = w.week - 9
+		if f.bout_id >= 0:
+			w.bouts.erase(f.bout_id)
+			f.bout_id = -1
+		match k:
+			"inscrito":
+				Am.state(w)["entry"] = {}
+				for ev: Dictionary in Am.calendar(w, f, w.week + 1, w.week + 30):
+					if Am.gate(w, f, ev) == "" and String(ev.k) != "inter":
+						Am.enter(w, f, ev)
+						break
+			"luta", "semana":
+				var b := _book_fight()
+				b.week = w.week + (5 if k == "luta" else 0)
+				var ev := w.event(b.event_id)
+				if ev != null:
+					ev.week = b.week
+				Rt.reset_plan(w, f)
+			"lesao":
+				f.injury = {"name": "Lesão no joelho", "weeks": 6}
+			"venceu", "perdeu":
+				f.last_fight_week = w.week
+				f.history.append({"week": w.week, "opp": -1, "opp_name": "Rival", "res": "V" if k == "venceu" else "D", "method": "ko", "round": 2, "time": 120.0, "event": "", "title": false, "tier": 0, "bout": -1})
+			"cansado":
+				f.condition = 44.0
+			"fim":
+				f.retired = true
+		GameManager.rev += 1
+		UIManager.goto("hub")
+		await frames(10)
+		var s := UIManager.current()
+		check(s.get_script().resource_path.ends_with("athlete_home_screen.gd"), "Tela inicial: " + k)
+		if n == 0:
+			print("tela ", s.size, " logo ao abrir, cena ", s._stage != null)
+			await shot("%02d_%s_foto" % [n, k])
+		var t0 := Time.get_ticks_msec()
+		if s._live():
+			while s._stage == null or s._stage._view == null or s._stage._view.hero == null:
+				await get_tree().process_frame
+			print("cena montada em ", Time.get_ticks_msec() - t0, " ms")
+			await frames(4)
+			# A casa chega aos poucos; depois o lugar anda um pouco antes da foto.
+			for i in 160:
+				s._stage._process(0.034)
+				s._stage._view._process(0.034)
+				if i % 20 == 0:
+					await get_tree().process_frame
+			print("gente ", s._stage._view.people.size())
+		await faces()
+		await shot("%02d_%s" % [n, k])
+		if s.scroll() != null and s.scroll().is_visible_in_tree() and s.scroll().get_v_scroll_bar().max_value > s.scroll().size.y + 10.0:
+			s.scroll().scroll_vertical = 100000
+			await frames(4)
+			await shot("%02d_%s_baixo" % [n, k])
+		if k in ["venceu", "perdeu"]:
+			f.history.pop_back()
+		n += 1
+
+
+## O mesmo dia de campeonato no quadro de papel, para aparelho sem bonecos: do peso à súmula.
+func _table() -> void:
+	var got := _novice()
+	if got.is_empty():
+		return
+	var w: GameWorld = got[0]
+	var f: Fighter = got[1]
+	_cup_today(w, f)
+	AppSettings.no_rigs = not "--com-bonecos" in OS.get_cmdline_user_args()
+	AppSettings.reduce_motion = "--parado" in OS.get_cmdline_user_args()
+	if AppSettings.no_rigs:
+		check(Turn.to_hall(w, f), "Tecla do campeonato abre o quadro")
+	else:
+		UIManager.push("amateur_table")
+	await frames(20)
+	var s: BaseScreen = UIManager.current()
+	if not check(s != null and s.screen_name == "amateur_table", "Quadro aberto: %s, tela %s" % [s.screen_name if s != null else "-", s.size if s != null else Vector2.ZERO]):
+		return
+	await shot("01_peso")
+	var c: Dictionary = s._c
+	var n := 1
+	for guard in 40:
+		if UIManager.current() != s:
+			break
+		if s._folio != null:
+			await rest(4.0)
+			n += 1
+			await shot("%02d_folha" % n)
+			s._folio.turn()
+			await rest(0.3)
+			if is_instance_valid(s) and s._folio != null:
+				s._folio.turn()
+			await rest(0.3)
+			continue
+		match String(c.phase):
+			"espera":
+				if int(c.left) > 0:
+					var k := Am.advice(w, f)
+					for a: Control in s._acts:
+						if a.id == k:
+							a.pressed.emit()
+					await rest(0.6)
+					if int(c.left) == 1 or int(c.r) == 0:
+						n += 1
+						await faces()
+						await shot("%02d_espera_%s" % [n, k])
+				else:
+					s._fight("ja")
+					await rest(0.4)
+			_:
+				s._go.pressed.emit()
+				await rest(2.9)
+				if String(c.phase) in ["peso", "noite", "podio"] and s._folio == null and UIManager.current() == s:
+					n += 1
+					await shot("%02d_%s" % [n, String(c.phase)])
+	check(UIManager.current() != s, "Voltou para casa: " + Am.record_text(f))
 
 
 ## O mural da academia: cartazes, inscrição, ranking e a ficha de um rival.
@@ -383,10 +646,10 @@ func _hall() -> void:
 		await shot("06-sorteio")
 		await run_folio(s, 3.0)
 		await shot("07-sorteado")
-		s._turn_page()
+		s._folio.turn()
 		await run(0.3)
 		if s._folio != null:
-			s._turn_page()
+			s._folio.turn()
 			await run(0.3)
 		check(String(c.phase) == "espera" and s._mode == "anda", "Sorteio visto")
 	await run(0.8)
@@ -440,10 +703,10 @@ func _hall() -> void:
 			await shot("30-rodada")
 		await run_folio(s, 6.0)
 		await shot("31-chave-%d" % c.fights.size())
-		s._turn_page()
+		s._folio.turn()
 		await run(0.5)
 		if s._folio != null:
-			s._turn_page()
+			s._folio.turn()
 			await run(0.4)
 		print("luta ", c.fights.size(), ": ", c.fights.back().won, " ", c.fights.back().m, " fase ", c.phase, " corpo ", c.body)
 		await shot("32-depois-%d" % c.fights.size())
@@ -482,7 +745,7 @@ func _hall() -> void:
 	await shot("50-sumula")
 	await run_folio(s, 5.0)
 	await shot("51-sumula")
-	s._turn_page()
+	s._folio.turn()
 	await frames(6)
 	check((Am.state(w).cup as Dictionary).is_empty() and UIManager.current() != s, "De volta para casa")
 
@@ -735,6 +998,68 @@ func _social() -> void:
 	check(Crew.filming(w, f) == "cena" or not Crew.Promo.open(w, f, b, "bastidores"), "Treino que vem é filmado")
 	await shot("09-combinado")
 	print("quer ", wants)
+
+
+## O celular do amador: inscrição feita, chefe, mãe e rival escrevendo, e a medalha virando mensagem e post.
+## --lugar=1|2|3|9 força o resultado; --historias=am_rifa,am_turno escolhe quem escreve.
+func _phone_novice() -> void:
+	const Story := preload("res://scripts/systems/athlete_story.gd")
+	const Feed := preload("res://scripts/systems/athlete_feed.gd")
+	const Novice := preload("res://scripts/systems/athlete_amateur_stories.gd")
+	var got := _novice()
+	if got.is_empty():
+		return
+	var w: GameWorld = got[0]
+	var f: Fighter = got[1]
+	People.ensure(w, f)
+	_cup_today(w, f)
+	var ids := arg("historias", "am_medo,am_turno,am_rifa,am_rival").split(",")
+	for id: String in ids:
+		check(not Story.launch(w, f, id).is_empty(), "História " + id)
+	UIManager.switch_area("athlete_offers")
+	await frames(3)
+	var s := UIManager.current()
+	s._open(0)
+	await frames(3)
+	await shot("00-lista")
+	for fio: Dictionary in Story.threads(w).duplicate():
+		var p := People.by_id(w, int(fio.get("quem", fio.p)))
+		s._open(int(p.id))
+		await frames(3)
+		await shot("10-" + String(fio.id))
+		Story.answer(w, f, p, 0)
+	# O resultado do dia, sem passar pelo ginásio.
+	var c := Am.open_cup(w, f)
+	c["phase"] = "podio"
+	c["place"] = int(arg("lugar", "1"))
+	while (c.fights as Array).size() < 2:
+		c.fights.append({"opp": -1, "name": "Rival", "nat": f.nation, "won": true, "m": "DEC", "r": 3, "t": 180, "al": 0, "ok": true})
+	(c.fights as Array).back()["won"] = int(c.place) == 1
+	var out := Am.finish(w, f)
+	check(not out.is_empty(), "Campeonato fechado: " + Novice.mood(out))
+	Am.close(w)
+	s._open(0)
+	await frames(3)
+	await shot("20-depois")
+	var mom := People.one(w, "mae")
+	s._open(int(mom.id))
+	await frames(3)
+	await shot("21-mae")
+	s._open(-2)
+	await frames(3)
+	await shot("22-perfil")
+	check(Feed.want(w, f) == ("podio" if int(c.place) <= 3 else Feed.want(w, f)), "A torcida pede a medalha")
+	s._post(0)
+	await frames(2)
+	for i in 60:
+		for p: Node in s.find_children("*", "PanelContainer", true, false):
+			if "shot" in p:
+				p._process(0.08)
+		for t: Node in s.find_children("*", "Control", true, false):
+			if "aim" in t and "value" in t:
+				t._process(0.08)
+	await frames(3)
+	await shot("23-post")
 
 
 ## O celular com gente de verdade dentro: histórias abertas, propostas na mesa e empresário contratado.

@@ -1133,7 +1133,7 @@ static func _offer_set(w: GameWorld, f: Fighter) -> Array:
 			for c: Array in _cands(w, f, e, int(pair[1]), 6.0):
 				var o: Fighter = c[1]
 				if not pool.has(o.id):
-					pool[o.id] = {"f": o, "evs": [], "odds": OfferRead.chance(f, o), "hype": float(Hype.pair(w, f, o, false, false, e.nation)["value"]) - c[0] * 0.3}
+					pool[o.id] = {"f": o, "evs": [], "odds": OfferRead.chance(f, o, w), "hype": float(Hype.pair(w, f, o, false, false, e.nation)["value"]) - c[0] * 0.3}
 				(pool[o.id]["evs"] as Array).append(e)
 	if pool.is_empty():
 		return []

@@ -22,7 +22,7 @@ static func block(w: GameWorld, f: Fighter) -> String:
 		return I18n.t("Acabei de parar. Podemos falar de novo em %s.") % Fmt.plural(12 - w.week + f.retired_week, "semana", "semanas")
 	if not f.injury.is_empty() or f.suspension > 0 or Doping.suspended(f) or f.conc_until > w.week:
 		return I18n.t("Sem liberação para negociar o retorno.")
-	if f.wear >= 12.0 or f.sequelae.size() >= 3 or f.streak <= -4:
+	if f.wear >= 3.5 or f.sequelae.size() >= 3 or f.streak <= -4:
 		return I18n.t("O desgaste pesou na minha decisão. Vou ficar fora do octógono.")
 	if f.bout_id >= 0 or Rival.signed(f) or Leagues.signed(f) or Reality.busy(f) or f.promo.get("org") == "ufc":
 		return I18n.t("Há outro compromisso em vigor.")
@@ -51,7 +51,7 @@ static func terms(w: GameWorld, f: Fighter, div: String, fights: int) -> Diction
 		return {"reason":I18n.t("Essa proposta não está disponível.")}
 	var age := w.age_of(f)
 	var idle := w.week - (f.last_fight_week if f.last_fight_week > -900 else f.retired_week)
-	var burden := maxi(0, age - 34) + int(idle / 52.0) + int(f.wear * 0.6) + f.sequelae.size() + maxi(0, -f.streak)
+	var burden := maxi(0, age - 34) + int(idle / 52.0) + int(f.wear * 2.0) + f.sequelae.size() + maxi(0, -f.streak)
 	var drive := int(Persona.has(f, "guerreiro")) + int(f.streak >= 2)
 	if burden - drive >= 13:
 		return {"reason":I18n.t("Gosto da ideia, mas não aguentaria outra preparação. Vou manter minha decisão.")}

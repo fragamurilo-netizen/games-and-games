@@ -65,6 +65,8 @@ var _wide: Take
 var _front: Take
 ## Onde a equipe se encontra com ele.
 var _spot := Vector3.ZERO
+## O árbitro no fim do sinal.
+var _ref_was := PackedVector3Array()
 var _perch := {}
 var _aid := {}
 
@@ -78,6 +80,7 @@ func begin(hero: int, mode := "vivo") -> void:
 	_told = 0
 	if mode != "equipe":
 		_aid = {}
+	_ref_was = PackedVector3Array()
 	clock = _time()
 	_plan()
 
@@ -663,18 +666,25 @@ func _stopped() -> void:
 	var h := Steady.points(hurt)
 	if h.size() != P.COUNT:
 		return
+	if st._method == "FIN":
+		v._tv.release.beaten()
 	var u: float = hurt.rig.height_k
 	if st._method == "KO" and st._ko_kind in [0, 1, 2] and st._end_t > st._stop_time() + 0.2:
 		var body := seen(hurt)
 		limp(body.p, hurt.rig, smoothstep(0.0, 0.5, clock))
 		wear(hurt, body)
 		h = body.p
-	if v._ref_fig.is_empty() or not v._ref_fig.root.visible or st._cross_t < st.CROSS_END - 0.2 or st._method == "TKO" and st._ko_kind == 4:
+	if v._ref_fig.is_empty() or not v._ref_fig.root.visible or st._method == "TKO" and st._ko_kind == 4:
 		return
 	var ref: Rig2D = st.ref
 	var was := Steady.points(v._ref_fig)
 	if was.size() != P.COUNT:
 		return
+	if st._cross_t < st.CROSS_END - 0.12 or _ref_was.size() != P.COUNT:
+		_ref_was = was
+		return
+	# Daqui em diante ele sai da última pose do sinal: a do palco vira de lado de um quadro para o outro.
+	was = _ref_was
 	var own := smoothstep(st.CROSS_END - 0.1, st.CROSS_END + 1.0, st._cross_t)
 	var here := was[P.HIP] * FLAT
 	var middle := h[P.NECK].lerp(h[P.HIP], 0.4) * FLAT
@@ -815,9 +825,13 @@ func _lens_run(p: PackedVector3Array, u: float, dt: float, cut: bool, narrow: bo
 	if cut:
 		_yaw = Actor.yaw_of(-foot(_wide, v._figs[_hero].rig, _wide.at)) + 0.25 * _side
 	v._cam.fov = 34.0
+	# A lente anda na frente de quem corre: senão o rosto encosta na borda.
+	var r: Rig2D = v._figs[_hero].rig
+	var lead := foot(_wide, r, minf(clock + 0.24, _wide.at + _wide.span)) - foot(_wide, r, clock)
 	var list := p.duplicate()
 	list.append(p[P.HEAD] + Vector3.UP * 0.9 * u)
-	shoot(list, mid + Vector3.UP * (4.0 if not narrow else 4.3) * u, eye(_yaw, 0.0), 0.5 * u, 6.0, dt, cut, 11.0)
+	list.append(p[P.HEAD] + Vector3.UP * 0.9 * u + lead)
+	shoot(list, mid + lead * 0.85 + Vector3.UP * (4.0 if not narrow else 4.3) * u, eye(_yaw, 0.0), 0.5 * u, 6.0, dt, cut, 11.0)
 
 
 ## Câmera na mão, dentro da jaula, a dois metros dele: da cintura para cima, com a casa acesa atrás.

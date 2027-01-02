@@ -183,7 +183,9 @@ float hair_edge(vec3 p) {
 	// Nela e no cabelo preso a beira é fina: pontas de um milímetro, não mechas.
 	jag += .085 * max(soft_line, tie.w) * (hn(vec3(p.z * 19. + scalp_growth.z * 5., p.y * 2., 9.)) - .5) * smoothstep(.55, .9, p.x);
 	float line = p.y - front - jag - .06 * (hn(p * 6. + scalp_growth.z) - .5) - .03 * (hn(p * 21. + scalp_growth.w) - .5);
-	float side = mix(mix(.84, .72, soft_line), .98, smoothstep(7.36, mix(7.62, 7.72, soft_line), p.y)) + mix(.20, .26, soft_line) * smoothstep(7.70, 8.08, p.y);
+	// Nela a têmpora é coberta: o cabelo desce quatro centímetros atrás do canto do olho e acaba numa costeleta fina na
+	// frente da orelha. Com a linha dos homens o rosto ficava nu até a orelha, e o cabelo preso virava touca.
+	float side = mix(mix(.84, .90, soft_line), mix(.98, 1.09, soft_line), smoothstep(mix(7.36, 7.22, soft_line), mix(7.62, 7.66, soft_line), p.y)) + mix(.20, .17, soft_line) * smoothstep(7.70, 8.08, p.y);
 	// União suave da testa com a lateral: a têmpora faz curva, não bico.
 	float rim = -smin(-(line + .01), -(side - p.x), mix(.16, .30, soft_line));
 	if (furred > .0 && p.x > .5 && p.y > 7.3) {
@@ -239,7 +241,7 @@ float hair_cover_at(vec3 p, float ear, float edge_at) {
 		// Fios curtos puxados para as tranças cobrem o couro entre elas.
 		float root = .57 + .43 * (1.-smoothstep(.312,.481,abs(fract(lane)-.5)));
 		k *= mix(.93,root,smoothstep(7.47,7.96,p.y));
-		k *= 1. - .62 * soft_line * smoothstep(.48,.68,abs(p.z)) * (1.-smoothstep(7.34,7.77,p.y));
+		k *= 1. - .30 * soft_line * smoothstep(.48,.68,abs(p.z)) * (1.-smoothstep(7.34,7.77,p.y));
 	}
 	return k * hair_c.z;
 }

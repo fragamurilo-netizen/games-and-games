@@ -191,7 +191,7 @@ func _priority(o: Dictionary, key: String) -> float:
 		"t2_fights":
 			weight += float(_w.event(o.event).tier) * 0.4
 		"wins", "pos", "fin", "streak":
-			weight += OfferRead.chance(_w.fighter(o.fighter), _w.fighter(o.opp)) * 0.9
+			weight += OfferRead.chance(_w.fighter(o.fighter), _w.fighter(o.opp), _w) * 0.9
 	return weight
 
 

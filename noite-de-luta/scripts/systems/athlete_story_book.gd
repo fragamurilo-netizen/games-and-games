@@ -109,7 +109,7 @@ const STORIES := {
 		"a": {"t": ["Está sentad{o|a}?", "Senta.", "Vamos ser um a mais aqui em casa."], "o": [
 			["Repete. Devagar.", {"v": 10, "moral": 10, "em": ["barriga", 14]}, "UM. A. MAIS."],
 			["E a minha carreira?", {"v": -12, "moral": 3, "em": ["barriga", 14]}, "Ela vai ter plateia. Foi isso que você ouviu?"]]},
-		"barriga": {"t": ["Chuta toda vez que a sua luta passa na televisão.", "Acho que já tem lado favorito."], "fx": {"moral": 3, "v": 2, "em": ["nasce", 16]}},
+		"barriga": {"t": ["Chuta toda vez que eu ponho vídeo de luta sua.", "Acho que já tem lado favorito."], "fx": {"moral": 3, "v": 2, "em": ["nasce", 16]}},
 		"nasce": {"t": ["Nasceu.", "Mão fechada, cara de brav[o|a]. Não sei de quem puxou."], "fx": {"bebe": true, "v": 8, "moral": 14, "kin": 5}}}},
 	"ausente": {"who": "par", "when": [], "b": [0, 32], "min": 15, "cool": 30, "w": 3.0, "s": {
 		"a": {"t": ["Não é a luta.", "É que mesmo quando você está, você não está."], "o": [
@@ -124,7 +124,7 @@ const STORIES := {
 			["Vai. Eu te levo na rodoviária.", {"v": 7, "moral": -3, "em": ["longe", 8]}, "Você falou rápido demais. Obrigad[o|a]."],
 			["Fica. Eu pago as contas.", {"v": -5, "cash": -800, "em": ["ficou", 10]}, "Não era das contas que eu estava falando."],
 			["E eu vou com você. Treino lá.", {"v": 12, "tec": -8, "moral": 2, "em": ["volta", 6]}, "Seu técnico vai me odiar."]]},
-		"longe": {"t": ["Aqui o sinal é ruim, mas o bar da esquina passa as suas lutas.", "Já tem três pessoas torcendo por minha causa."], "fx": {"v": 4, "moral": 2, "em": ["volta", 14]}},
+		"longe": {"t": ["Aqui o sinal é ruim, mas eu mostrei a sua luta no bar da esquina.", "Já tem três pessoas torcendo por minha causa."], "fx": {"v": 4, "moral": 2, "em": ["volta", 14]}},
 		"ficou": {"t": ["A moça que ficou com a minha vaga postou foto do crachá.", "Curti. Fechei. Chorei um pouco. Passou."], "o": [
 			["A próxima prova você faz, e eu vou junto.", {"v": 10, "moral": 2}, "Vou imprimir essa mensagem."],
 			["Você escolheu ficar.", {"v": -12}, "Não. Eu escolhi você. É diferente."]]},
