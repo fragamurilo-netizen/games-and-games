@@ -3584,6 +3584,8 @@ func _part_bodies(mounted := false) -> void:
 		amount = maxf(amount, smoothstep(0.0, 1.0, _landed))
 	var fence := Vector2.ZERO if brain.ring else Vector2(brain.bounds + 0.50, 24.0 if brain._circle else float(brain.cage_sides))
 	var taped := brain.in_replay() and brain.capture_tape.size() == 2 and (brain.capture_tape[0] as Array).size() > 7
+	for i in _figs.size():
+		_figs[i].firm = _fist.firm(i) if i < 2 and not brain.in_replay() else 0.0
 	if (Apart.play(_figs, [brain.capture_tape[0][7], brain.capture_tape[1][7]]) if taped else Apart.solve(_figs, amount, close, _dt, _tick, fence)) == 0:
 		return
 	for f: Dictionary in _figs:

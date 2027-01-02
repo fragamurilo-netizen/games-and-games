@@ -48,9 +48,9 @@ const LUNGE := 0.62
 const TWIST := {"jab": 42.0, "jab_longo": 48.0, "jab_corpo": 30.0, "direto": 37.0, "direto_corpo": 28.0, "gancho": 62.0, "gancho_tras": 44.0, "overhand": 46.0, "uppercut": 54.0, "uppercut_tras": 30.0,
 	"gancho_corpo": 46.0, "gancho_corpo_tras": 30.0}
 const TWIST_MAX := 34.0
-## Em quantos segundos a mão do soco reto está no meio do caminho de volta, e quanto mais depressa que a gravação voltam os outros.
-## Quem treinava no ar recolhia sem pressa.
-const HALF_BACK := {"jab": 0.044, "jab_longo": 0.052, "jab_corpo": 0.062, "direto": 0.088, "direto_corpo": 0.105}
+## Em quantos segundos a mão volta do alvo para a guarda, e quanto mais depressa que a gravação o resto do corpo volta. Quem
+## treinava no ar recolhia sem pressa.
+const RECOIL := {"jab": 0.13, "jab_longo": 0.155, "jab_corpo": 0.19, "direto": 0.18, "direto_corpo": 0.20, "gancho": 0.23, "gancho_tras": 0.24}
 const SNATCH := 1.28
 
 static var _book := Takes.new(PATH)
@@ -174,13 +174,10 @@ class Punch extends RefCounted:
 	## O que a luta ainda precisa andar para ficar debaixo deste corpo.
 	var owe := 0.0
 	var ghost := {}
-	## Onde a luva parou na pele e o que falta para ela entrar no caminho de volta, com a velocidade.
+	## Onde a luva parou na pele.
 	var skin := Vector3.INF
-	var spent := Vector3.INF
 	## Segundos de verdade desde o contato.
 	var since := 0.0
-	var spare := PackedVector3Array([Vector3.ZERO])
-	var spare_v := PackedVector3Array([Vector3.ZERO])
 	var last := PackedVector3Array()
 	## Por que lado o braço passa da cabeça que saiu da frente, escolhido uma vez só, e quanto ele se afasta dela agora.
 	var aside := Vector3.ZERO
@@ -276,6 +273,15 @@ func grip(i: int) -> float:
 	return smoothstep(-0.20, -0.05, b.t) if b != null and b.leave < 0.0 and not b.met else 0.0
 
 
+## Quanto a mão que bate manda no próprio caminho contra a separação dos dois corpos, de 0 a 1. Ela larga esse mando aos poucos
+## enquanto volta: de uma vez, o braço que passou do outro pulava um palmo para fora dele.
+func firm(i: int) -> float:
+	var b := _now[i]
+	if b == null:
+		return 0.0
+	return smoothstep(-0.25, -0.10, b.t) if not b.met else 1.0 - smoothstep(0.05, 0.36, b.since)
+
+
 ## O soco nasceu neste quadro?
 func began(i: int) -> bool:
 	return _now[i] != null and _now[i].fresh
@@ -315,8 +321,6 @@ func follow_mat(from: Vector2, to: Vector2) -> void:
 		b.way = b.way.rotated(Vector3.UP, spin)
 		b.stance = b.stance.rotated(Vector3.UP, spin)
 		b.aside = b.aside.rotated(Vector3.UP, spin)
-		b.spare[0] = b.spare[0].rotated(Vector3.UP, spin)
-		b.spare_v[0] = b.spare_v[0].rotated(Vector3.UP, spin)
 		if b.skin.is_finite():
 			b.skin = FightStage2D.on_mat(b.skin, from, to)
 		for s in 2:
@@ -598,7 +602,7 @@ func _begin(b: Punch, i: int, brain: FightStage2D, r: Rig2D, f: Dictionary, goal
 	b.born = b.t
 	b.pace = _pace_of(r, b.name)
 	b.rate = clampf(-float(take.arma) / FPS / maxf(due, 0.03), b.pace, b.pace * SQUEEZE)
-	b.back = b.pace * SNATCH
+	b.back = b.pace * (SNATCH if _curved(b.name) else 1.5)
 	b.turn = 0.0 if r.dir > 0.0 else PI
 	var now := seen if not seen.is_empty() else goal
 	var was := prior if not prior.is_empty() else now
@@ -616,8 +620,6 @@ func _begin(b: Punch, i: int, brain: FightStage2D, r: Rig2D, f: Dictionary, goal
 	b.hand0 = _hand(b, m, first)
 	b.chord = _hand(b, m, b.hit) - b.hand0
 	b.extra = _beyond(b, m) * 0.7
-	if HALF_BACK.has(b.name):
-		b.back = clampf((_halfway(b, m) - b.extra) / (float(HALF_BACK[b.name]) + 0.05 * (1.0 - b.pace)), b.pace, 2.7)
 	_solve(b, m, r, foe, 1.0)
 	_plan_feet(b, m)
 	# A emenda: a diferença entre a tela e a gravação neste instante, e a diferença de velocidade.
@@ -761,15 +763,6 @@ static func _beyond(b: Punch, m: Flow.Build) -> float:
 		if (_hand(b, m, p) - b.hand0).dot(b.chord) <= full:
 			return float(f) / FPS
 	return 0.10
-
-
-## Em quantos segundos de gravação a mão volta metade do que andou.
-static func _halfway(b: Punch, m: Flow.Build) -> float:
-	var full := b.chord.length_squared()
-	for f in range(3, 30):
-		if (_hand(b, m, _posed(b, float(b.take.hit) + f)) - b.hand0).dot(b.chord) <= 0.5 * full:
-			return float(f) / FPS
-	return 0.25
 
 
 ## Quanto a mão já andou da guarda ao alvo, de 0 a 1. É o que reparte a correção: ela cresce com o próprio soco.
@@ -1119,30 +1112,21 @@ func _stopped(b: Punch, m: Flow.Build, r: Rig2D, foe: Dictionary, at: PackedVect
 			return want
 		var flank := Vector3.BACK if (b.arm == 0) == (r.dir > 0.0) else Vector3.FORWARD
 		b.skin = Strike._point(b.form, surface, at[SH + b.arm], tip, flank, float((foe.joints as Dictionary).U), r.boxing)
-		b.spent = Vector3.INF
 		return b.skin
 	if not b.skin.is_finite():
 		return want
-	# A mão volta para a frente do queixo, e a do soco reto volta mais depressa do que a de quem treinava no ar.
-	var rest := at[HEAD] + Basis(Vector3.UP, b.turn) * Vector3(0.95 * m.u, -0.42 * m.u, (0.40 if b.arm == 0 else -0.40) * m.u)
-	var out := want.lerp(rest, smoothstep(0.0, 0.21 if not HALF_BACK.has(b.name) else 0.15 if b.lead else 0.19, b.since))
-	out -= b.way * maxf(0.0, (out - b.skin).dot(b.way))
+	# Ela volta do ponto do contato para a guarda deste atleta, com uma partida só: não para na pele nem passa pela guarda de quem foi
+	# gravado, que treinava com a mão baixa.
+	var home := b.last_goal[WR + b.arm] - b.last_goal[HEAD]
+	home.y = clampf(home.y, -0.95 * m.u, -0.20 * m.u)
+	var rest := at[HEAD] + home
 	# Uma mão não entra no próprio ombro.
-	var room := at[SH + b.arm].distance_to(out)
-	if room < 1.15 * m.u:
-		out = at[SH + b.arm] + at[SH + b.arm].direction_to(out) * lerpf(room, 1.15 * m.u, 0.85)
-	if not b.spent.is_finite():
-		# Um palmo por segundo de empurrão, que é o que sobra da mão depois da batida.
-		b.spare = PackedVector3Array([b.skin - out + b.way * 0.9 / 0.215 * m.u * dt])
-		b.spare_v = PackedVector3Array([b.way * 0.9 / 0.215 * m.u])
-		b.spent = out
-		return out + b.spare[0]
-	if b.spare_v[0].is_finite() and b.spare[0] != Vector3.ZERO:
-		if b.spent != Vector3.ZERO:
-			b.spare_v[0] -= (out - b.spent) / dt
-			b.spent = Vector3.ZERO
-		_fade(b.spare, b.spare_v, 0, ((0.045 if b.lead else 0.065) if HALF_BACK.has(b.name) else 0.11) - b.since + dt, dt)
-	return out + b.spare[0]
+	var post := at[SH + b.arm]
+	if post.distance_to(rest) < 1.12 * m.u:
+		rest = post + post.direction_to(rest) * 1.12 * m.u
+	var out := b.skin.lerp(rest, smoothstep(0.0, float(RECOIL.get(b.name, 0.22)) / b.pace, b.since))
+	out -= b.way * maxf(0.0, (out - b.skin).dot(b.way))
+	return out
 
 
 ## Um passo da emenda: `x` e a velocidade `v` chegam juntos a zero daqui a `left` segundos.
