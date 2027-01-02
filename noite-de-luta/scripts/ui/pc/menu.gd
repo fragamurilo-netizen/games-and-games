@@ -3,6 +3,7 @@ extends "res://scripts/ui/screens/menu_screen.gd"
 ## controle usam o mesmo foco, e a volta de uma luta cai na linha de onde se saiu. Parado por um tempo, o jogo
 ## põe uma luta para rodar, como os de fliperama.
 
+const TV := preload("res://scripts/ui/components/menu_tv.gd")
 const IDLE_S := 75.0
 
 var _note: Label
@@ -13,8 +14,7 @@ var _idle := 0.0
 
 func refresh() -> void:
 	super.refresh()
-	set_process(not params.get("tv", false))
-	if params.get("tv", false) or _entries.is_empty():
+	if _entries.is_empty():
 		return
 	_selected = clampi(_selected, 0, _entries.size() - 1)
 	_entries[_selected].name = "PCDefault"

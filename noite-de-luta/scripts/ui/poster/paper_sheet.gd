@@ -10,14 +10,14 @@ var _rows: VBoxContainer
 
 
 ## `content` entra com `side` px de margem dos lados.
-static func of(content: Control, side := 18) -> PaperSheet:
+static func of(content: Control, side := 18, paper := FightPoster.PAPER) -> PaperSheet:
 	var p := PaperSheet.new()
-	p._lay(side)
+	p._lay(side, paper)
 	p._rows.add_child(content)
 	return p
 
 
-func _lay(side := 0) -> void:
+func _lay(side := 0, paper := FightPoster.PAPER) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
@@ -25,7 +25,7 @@ func _lay(side := 0) -> void:
 	_paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var m := ShaderMaterial.new()
 	m.shader = FightPoster.SHEET
-	m.set_shader_parameter(&"paper", FightPoster.PAPER)
+	m.set_shader_parameter(&"paper", paper)
 	m.set_shader_parameter(&"torn", torn)
 	_paper.material = m
 	_paper.draw.connect(func():

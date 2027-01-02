@@ -9,7 +9,7 @@ Os quatro JPEG vêm do Wikimedia Commons. As páginas abaixo identificam as foto
 | `kayla-harrison.jpg` | [Kayla Harrison após o UFC 316](https://commons.wikimedia.org/wiki/File:President_Donald_Trump_congratulates_Kayla_Harrison_after_her_victory_during_UFC_316_%2854577590491%29_%28cropped%29.jpg) | Daniel Torok, White House |
 | `alex-cinturoes.jpg` | [Alex Pereira com os cinturões](https://commons.wikimedia.org/wiki/File:Freedom_250_press_conference_at_the_Lincoln_Memorial_on_June_12%2C_2026_-_26%28cropped%29.jpg) | U.S. Department of the Interior |
 
-Os JPEG preservam os recortes publicados no Commons e servem só aos testes de retratos e de foto do menu. A foto que o jogador escolher para abrir o menu fica em `user://capas/`, neste aparelho. Voltar às fotos do jogo apaga essa cópia.
+Os JPEG preservam os recortes publicados no Commons e servem só aos testes de retratos e de foto do menu: nenhuma tela os mostra e eles não entram no APK nem no Windows (`exclude_filter`). A foto que o jogador escolher para abrir o menu fica em `user://capas/`, neste aparelho. Voltar às fotos do jogo apaga essa cópia.
 
 ## Fotos do próprio jogo
 

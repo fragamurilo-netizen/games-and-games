@@ -160,7 +160,7 @@ func _menu() -> void:
 	UIManager.goto("menu")
 	await _shot("menu_menu")
 	_log.append("menu_menu\tok")
-	await _open("menu", "menu", {"tv": true}, "cagepulse_tv")
+	await _open("menu", "assistir", {}, "cagepulse_tv")
 	for s: String in ["quick_fight", "fight_night", "cup", "arcade", "card_builder", "free_fight", "boxing", "new_career",
 			"settings", "mods", "credits", "licenses", "world_editor", "real_catalog", "laboratorio", "full_career", "perfis_mma", "tecnicas"]:
 		await _open("menu", s)

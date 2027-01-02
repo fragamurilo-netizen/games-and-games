@@ -66,6 +66,10 @@ func refresh() -> void:
 | Filtro com muitas opções | `PickSheet.open`, vários juntos em `PickSheet.filters` |
 | Lista comprida | `UIKit.fill_rows(caixa, quantos, monta, primeiros, de_cada_vez)` |
 | A arena por dentro | `SeatPoster` |
+| Uma notícia, uma fala, uma foto de alguém | `Newspaper.lead / story / aside / quote / picture` dentro de `Newspaper.sheet` |
+
+O jornal (`Newspaper`) é o único lugar com papel cinza, foto em retícula e letra com serifa (`Fonts.news`), e só no texto
+corrido. A manchete é `Newspaper.Banner`: cada linha alarga ou aperta até encher a medida.
 
 Folha por cima: `UIManager.open_sheet(func() -> Control: ...)`. Ela já sai em papel rasgado.
 
