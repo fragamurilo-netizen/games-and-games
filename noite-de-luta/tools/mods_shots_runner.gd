@@ -88,6 +88,7 @@ func _editor() -> void:
 	UIManager.goto("fighter", {"id": star.id})
 	await _shot("editor_ficha")
 	await _tap("Editar")
+	await _tap("Visual e luta")
 	await _tap("Levar ao meu pacote")
 	await _frames(8)
 	_check(UIManager.current().screen_name == "mod_editor" and not UIManager._modals.is_empty(), "da ficha do atleta para o pacote")
