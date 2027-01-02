@@ -38,6 +38,8 @@ const DEAD := 0.16
 const PRESS := 0.68
 ## O dedo trabalha abaixo da ferida, para não escondê-la.
 const THUMB := 74.0
+## Até onde a mão sobe: a testa, antes do cabelo.
+const HIGH := 0.84
 const ENTER_S := 0.75
 const LEAVE_S := 1.55
 
@@ -77,6 +79,9 @@ var _plan: Button
 var _tipped := {}
 var _soak := 0.0
 var _voice := "sopro_m"
+## O rosto que o round deixou, ponto por ponto, e quanto falta para a tela mostrar o cuidado de novo.
+var _hurt: Rig2D.Wounds
+var _shown_at := 0.0
 
 
 func _init() -> void:
@@ -123,7 +128,15 @@ func open_alone(w: GameWorld, a: Fighter, b: Fighter, kind: String, boxers: Arra
 	_ready_up(boxers[who])
 
 
+## Com as feridas do boxeador vai o rosto inteiro; só com os números da simulação, o palco escolhe o lugar de cada uma.
 static func _dress(r: Rig2D, boxer: RefCounted) -> void:
+	if boxer.wounds != null:
+		r.harm = boxer.wounds.twin()
+	else:
+		r.harm = Rig2D.Wounds.new("boxe", hash([boxer.who, "canto"]))
+		r.harm.skin_of(boxer.who, boxer.miles)
+		r.harm.adopt({"sites": boxer.sites, "flows": boxer.flows, "marks": boxer.marked, "swell": boxer.swell}, 0)
+	r.wear.sides = r.harm.old_sides()
 	r.cut = boxer.cut
 	r.swelling = clampf(float(boxer.swell) / 1.5, 0.0, 1.0)
 	r.face_marks = Vector4(boxer.marked[0], boxer.marked[1], boxer.marked[2], boxer.marked[3])
@@ -136,8 +149,11 @@ static func _dress(r: Rig2D, boxer: RefCounted) -> void:
 
 func _ready_up(boxer: RefCounted) -> void:
 	cut = Cutman.new()
-	cut.setup(boxer.swell, boxer.marked, boxer.sites, boxer.flows, boxer.stamina, boxer.body)
+	# A mão trabalha no rosto que está na tela.
+	_hurt = boxer.wounds.twin() if boxer.wounds != null else (_rig.harm.twin() if _rig.harm != null else null)
+	cut.setup(boxer.swell, boxer.marked, boxer.sites, boxer.flows, boxer.stamina, boxer.body, _hurt)
 	_base = {"swell": float(boxer.swell), "marks": boxer.marked.duplicate()}
+	_shown_at = 0.0
 	_phase = "entra"
 	_t = 0.0
 	_force = 0.0
@@ -164,13 +180,18 @@ func _aim_first() -> void:
 		var w := cut.weight(cut.tool, i)
 		if w > best:
 			best = w
-			_at = cut.spots[i] * Vector2(0.55, 0.55)
+			_at = cut.place(cut.tool, i) * Vector2(0.55, 0.55)
 
 
+## Sem as feridas ponto por ponto, o lado de cada lesão vem do corpo do atleta.
 func _sides() -> void:
+	if _hurt != null:
+		return
 	var s := view.corner_sides(side)
 	for i in [0, 1, 3]:
 		cut.spots[i].x = absf(cut.spots[i].x) * s[i]
+		if i < 2:
+			cut.lumps[i] = cut.spots[i]
 
 
 func _buttons() -> void:
@@ -264,6 +285,7 @@ func _process(dt: float) -> void:
 				view.corner_tool("")
 				done.emit(cut.care(), _bye)
 				return
+	_heal(dt)
 	_show_face()
 	_ink.queue_redraw()
 
@@ -279,7 +301,7 @@ func _move(dt: float) -> void:
 		k = minf(1.0, (k - DEAD) / (1.0 - DEAD))
 		var slow := lerpf(1.0, SETTLE, cut.fit)
 		_at += Vector2(v.x, -v.y).normalized() * pow(k, 1.5) * REACH * slow * dt
-	_at = Vector2(clampf(_at.x, -0.95, 0.95), clampf(_at.y, -0.95, 0.75))
+	_at = Vector2(clampf(_at.x, -0.95, 0.95), clampf(_at.y, -0.95, HIGH))
 
 
 func _keys() -> Vector2:
@@ -305,7 +327,7 @@ func _face_from(px: Vector2) -> Vector2:
 		if absf(det) < 1.0:
 			return _at
 		q += Vector2(miss.x * dy.y - miss.y * dy.x, dx.x * miss.y - dx.y * miss.x) / det
-		q = Vector2(clampf(q.x, -0.95, 0.95), clampf(q.y, -0.95, 0.75))
+		q = Vector2(clampf(q.x, -0.95, 0.95), clampf(q.y, -0.95, HIGH))
 	return q
 
 
@@ -333,6 +355,23 @@ func _show_face() -> void:
 		_rig.care_cold[i] = maxf(_rig.care_cold[i], maxf(chill, touch[i] * cut.cold if iron else 0.0))
 		_rig.care_press[i] = maxf(cut.clot[i], touch[i] * 0.7 if swab else 0.0)
 		_rig.care_gel[i] = maxf(_rig.care_gel[i], cut.gel[i])
+
+
+## O corte e o olho de verdade respondem ao cuidado, com a mesma conta que a luta usa no round seguinte. Enquanto a mão trabalha
+## a toalha limpa e o sangue continua correndo por baixo. Refazer dez vezes por segundo basta para o olho.
+func _heal(dt: float) -> void:
+	if _hurt == null:
+		return
+	_hurt.step(dt, 0.25, false, true)
+	_hurt.mop(1.0 - exp(-dt * Rig2D.Wounds.MOP))
+	_shown_at -= dt
+	if _shown_at > 0.0:
+		return
+	_shown_at = 0.10
+	var now: Rig2D.Wounds = _hurt.twin()
+	now.tend(cut.care())
+	_rig.harm = now
+	_rig.wear.sides = now.old_sides()
 
 
 func _hear() -> void:
@@ -650,7 +689,7 @@ func _draw_clock(u: float, k: float) -> void:
 
 
 func _spot(site: int) -> Vector2:
-	return view.corner_point(cut.spots[site])
+	return view.corner_point(cut.place(cut.tool, site))
 
 
 ## Um anel em cada ferida que pede a ferramenta da mão: vazio, enchendo, fechado.

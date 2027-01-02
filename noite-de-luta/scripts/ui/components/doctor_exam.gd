@@ -195,6 +195,8 @@ func _after_look() -> void:
 
 ## O inchaço está do lado em que o rosto foi machucado: o olho direito dele é a direita da tela.
 func _lid_side() -> float:
+	if found.chart.has("eye"):
+		return float(found.chart.eye)
 	if _flat:
 		return 1.0 if absi(hash([side, "olho"])) % 2 == 0 else -1.0
 	return 1.0 if view.corner_sides(side).x < 0.0 else -1.0

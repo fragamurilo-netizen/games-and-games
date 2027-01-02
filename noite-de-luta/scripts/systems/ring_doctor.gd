@@ -18,8 +18,9 @@ const BONE := {"mma": 0.95, "boxe": 0.62}
 const PLACE: Array[float] = [1.0, 0.80, 0.74, 0.62]
 ## Inchaço em que o olho começa a fechar e em que fecha de vez, já com o gelo do intervalo.
 const LID := {"mma": Vector2(0.60, 1.24), "boxe": Vector2(0.44, 1.04)}
-## Daqui ele quer ver de perto; daqui ele avisa; daqui ele para. Quem já foi avisado tem menos folga.
-const SEE := 0.50
+## Daqui ele quer ver de perto; daqui ele avisa; daqui ele para. Quem já foi avisado tem menos folga. No MMA quase toda luta
+## tem sangue: ele só entra pelo que preocupa.
+const SEE := {"mma": 0.59, "boxe": 0.50}
 const WARN := 0.72
 const LIMIT := 1.0
 const WARNED := 0.91
@@ -100,15 +101,27 @@ static func athlete(e: FightEngine, i: int, bell := Vector2.ZERO) -> Dictionary:
 	# O curativo do canto fecha parte do corte sem apagar o lugar dele.
 	var held := lerpf(1.0, clampf(float(s.cut) / total, 0.3, 1.0), 0.6) if total > 0.01 else 1.0
 	var sites: Array = s.sites.map(func(v: float) -> float: return v * held)
-	return chart(which, sites, s.flows, float(s.swell) + float(s.edema) * 0.5, s.marks, float(s.head) / 2.8, bell)
+	var c := chart(which, sites, s.flows, float(s.swell) + float(s.edema) * 0.5, s.marks, float(s.head) / 2.8, bell)
+	return skin(c, e.hurt.skin[i]) if e.hurt != null else c
 
 
 ## O boxeador do circuito como ele volta do banco (`BoxingMatch.Boxer.mended`).
 static func boxer(face: Dictionary, bell := Vector2.ZERO) -> Dictionary:
-	return chart("boxe", face.sites, face.flows, face.swell, face.marked, face.head, bell)
+	var c := chart("boxe", face.sites, face.flows, face.swell, face.marked, face.head, bell)
+	return skin(c, face.wounds) if face.has("wounds") else c
 
 
-## Onde o corte foi abrir, igual a luta inteira: longe de tudo, descendo para a pálpebra ou em cima de um nervo.
+## Na luta jogada ele olha a ferida de verdade (`fight_wounds.gd`): onde ela está, quanto sangue já entrou no olho e qual
+## dos dois olhos está fechando (1 a direita do atleta, -1 a esquerda).
+static func skin(c: Dictionary, wounds: RefCounted) -> Dictionary:
+	c["spots"] = wounds.spots()
+	c.wet[0] = maxf(c.wet[0], wounds.wettest().y)
+	c["eye"] = 1 if wounds.lids.x >= wounds.lids.y else -1
+	return c
+
+
+## Onde o corte foi abrir quando só se tem os números: longe de tudo, descendo para a pálpebra ou em cima de um nervo. Igual a
+## luta inteira.
 func spot(i: int, site: int) -> String:
 	var roll := absi(hash([_seed, i, site, "lugar"])) % 100
 	match site:
@@ -124,7 +137,7 @@ func find(i: int, c: Dictionary) -> Dictionary:
 		var deep := float(c.deep[site])
 		if deep <= 0.02:
 			continue
-		var at := spot(i, site)
+		var at: String = c.spots[site] if c.has("spots") else spot(i, site)
 		var risk := deep * PLACE[site] * (1.16 if at == "palpebra" else (1.10 if at == "nervo" else 0.92))
 		# Sangue que o canto não segurou pesa mais perto do olho.
 		risk += float(c.wet[site]) * (0.34 if site == 0 else 0.18) * minf(1.0, deep * 1.6)
@@ -156,7 +169,7 @@ func find(i: int, c: Dictionary) -> Dictionary:
 ## Vale a pena subir no ringue? O aviso dado antes faz ele voltar; o mesmo machucado de sempre, não.
 func wants(f: Dictionary) -> bool:
 	var i: int = f.side
-	return float(f.risk) >= SEE and (float(f.risk) >= _seen[i] + WORSE or _told[i] and float(f.risk) >= WARN)
+	return float(f.risk) >= float(SEE[sport]) and (float(f.risk) >= _seen[i] + WORSE or _told[i] and float(f.risk) >= WARN)
 
 
 # --- A resposta ---------------------------------------------------------------------------
@@ -228,14 +241,14 @@ func patrol(e: FightEngine, dt: float) -> void:
 		return
 	for i in 2:
 		var s: Dictionary = e.s[i]
-		var eye := float(s.flows[0]) * 1.15 + float(s.flows[1]) * 0.25
+		var eye: float = 1.20 * e.hurt.skin[i].wettest().y if e.hurt != null else float(s.flows[0]) * 1.15 + float(s.flows[1]) * 0.25
 		_wet[i] = _wet[i] + dt if eye > 0.52 else maxf(0.0, _wet[i] - dt * 2.0)
 		if _stopped_at == e.round_no or _wet[i] < 5.0 or e.round_s - e.t < 25.0 or e.pos != "solto":
 			continue
 		if maxf(float(e.s[0].rock), float(e.s[1].rock)) > 0.22 or not e._pilot.at_ease() or float(s.sites[0]) < _opened[i] + 0.10:
 			continue
 		var f := find(i, athlete(e, i))
-		if f.kind != "corte" or float(f.risk) < SEE:
+		if f.kind != "corte" or float(f.risk) < float(SEE[sport]):
 			continue
 		_stopped_at = e.round_no
 		_opened[i] = float(s.sites[0])
@@ -261,7 +274,7 @@ class Light extends RefCounted:
 	var at := Vector2.ZERO
 	var gaze := Vector2.ZERO
 	var daze := 0.0
-	## Lado do olho fechado (-1 a direita do atleta, que na vista dele é a direita da tela) e o quanto fechou.
+	## O quanto o olho fechou e de que lado, na vista do próprio atleta: 1 é o direito dele, à direita da tela.
 	var lid := 0.0
 	var lid_side := 0.0
 	var _way := Vector2.ONE

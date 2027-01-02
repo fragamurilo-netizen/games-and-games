@@ -159,14 +159,12 @@ func _run() -> void:
 		screen._process(1.0 / 30.0)
 	_check(absf(e.t - start - 0.5) < 0.035, "Relógio volta a tempo real")
 	# Sangue no olho: o árbitro para o relógio, o médico olha e o comando volta para a mão.
-	var hurt: Dictionary = e.s[mine]
-	hurt.sites = [0.66, 0.0, 0.0, 0.0]
-	hurt.cut = 0.66
+	var hurt: RefCounted = e.hurt.skin[mine]
+	hurt.strike("cotovelada", 0.7, 1.0, -1.0, false, 0.0, 0.70, -1, Vector2(0.36, 0.31))
 	for i in 1500:
 		if screen._exam != null or e.finished:
 			break
-		hurt.flows = [0.95, 0.0, 0.0, 0.0]
-		hurt.bleed = 0.95
+		hurt.eyes.x = 0.95
 		screen._process(1.0 / 30.0)
 		screen._stage._process(1.0 / 30.0)
 	_check(screen._exam != null and screen._exam.live and not screen._pad.visible, "Corte que cega chama o médico no meio do round")
@@ -176,8 +174,7 @@ func _run() -> void:
 		var answer := _follow(screen)
 		_check(answer.get("answer", -1) in [0, 1] and answer.get("kind") == "corte", "Quem enxerga segue: %s" % [answer])
 		_check(screen._state == "round" and e.t == stopped and screen._pad != null and screen._pad.visible and not e.examining(), "O round volta do mesmo ponto, com o comando na mão")
-		hurt.flows = [0.0, 0.0, 0.0, 0.0]
-		hurt.bleed = 0.0
+		hurt.clear()
 	AppSettings.reduce_motion = true
 	screen._control_menu()
 	await _frames(2)

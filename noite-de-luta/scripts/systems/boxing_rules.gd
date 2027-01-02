@@ -318,6 +318,11 @@ func land(e: FightEngine, att: int, kind: String, zone: String, dmg: float, qual
 		foe.body = minf(1.0, float(foe.body) + 0.021 * hit)
 		foe.st = maxf(0.05, float(foe.st) - 0.011 * hit)
 		foe.effort = minf(1.0, float(foe.effort) + 0.17 * impulse)
+		if e.hurt != null:
+			e.hurt.low(e, att, zone, kind, impulse, quality)
+	elif e.hurt != null:
+		foe.head = minf(2.5, float(foe.head) + hit * 0.0117 * 2.5 * (1.0 - 0.17 * chin(e, d)))
+		e.hurt.head(e, att, kind, impulse, quality, false)
 	else:
 		var site := FightDamage.location(kind, e._heads(att))
 		foe.head = minf(2.5, float(foe.head) + hit * 0.0117 * 2.5 * (1.0 - 0.17 * chin(e, d)))
@@ -335,6 +340,8 @@ func land(e: FightEngine, att: int, kind: String, zone: String, dmg: float, qual
 			foe.peak = maxf(float(foe.peak), float(foe.bleed))
 	if e.narrate or e.reel != null:
 		e._beat("golpe", att, {"k": kind, "z": zone, "hit": true, "dmg": impulse, "quality": quality, "ctr": counter})
+	if e.hurt != null:
+		e.hurt.tell(e, att)
 	_shake(e, att, kind, body, impulse, counter)
 
 
