@@ -46,6 +46,9 @@ const FIGHT_CONTROLS := ["jogo", "painel"]
 ## Transições no analógico direito: "amador" empurra, "pro" faz o quarto de volta.
 static var pad_level: String = "amador"
 const PAD_LEVELS := ["amador", "pro"]
+## Em pé, o analógico direito agarra (clinch e queda) ou soca, com o ângulo escolhendo o golpe.
+static var pad_right: String = "agarrar"
+const PAD_RIGHTS := ["agarrar", "socar"]
 static var pad_hints: bool = true
 static var pad_size := 1
 static var pad_position := 1
@@ -189,6 +192,9 @@ static func _read(path: String = PATH) -> void:
 	pad_level = String(cfg.get_value("jogo", "controles_nivel", pad_level))
 	if pad_level not in PAD_LEVELS:
 		pad_level = "amador"
+	pad_right = String(cfg.get_value("jogo", "controles_direito", pad_right))
+	if pad_right not in PAD_RIGHTS:
+		pad_right = "agarrar"
 	pad_hints = bool(cfg.get_value("jogo", "controles_dicas", pad_hints))
 	pad_size = clampi(int(cfg.get_value("jogo", "toque_tamanho", 1)), 0, 2)
 	pad_position = clampi(int(cfg.get_value("jogo", "toque_posicao", 1)), 0, 2)
@@ -264,6 +270,7 @@ static func save_settings(path: String = PATH) -> void:
 	cfg.set_value("jogo", "tela_limpa_463", true)
 	cfg.set_value("jogo", "controles_luta", fight_controls)
 	cfg.set_value("jogo", "controles_nivel", pad_level)
+	cfg.set_value("jogo", "controles_direito", pad_right)
 	cfg.set_value("jogo", "controles_dicas", pad_hints)
 	cfg.set_value("jogo", "toque_tamanho", pad_size)
 	cfg.set_value("jogo", "toque_posicao", pad_position)

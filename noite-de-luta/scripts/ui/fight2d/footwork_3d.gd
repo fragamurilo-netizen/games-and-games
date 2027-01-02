@@ -383,7 +383,9 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 				_swing = i
 				best = score
 		if _hurry >= 0:
-			_swing = _hurry
+			# Com os dois longe sai primeiro o mais fora do lugar. Sem isso o da frente pisava sem parar,
+			# barrado pelo de trás, e o de trás nunca saía: o corpo recuava sentado no ar.
+			_swing = _hurry if float(behind[_hurry]) >= float(behind[1 - _hurry]) else 1 - _hurry
 			_hurry = -1
 		if _swing < 0 or (toes[1 - _swing] as Vector3).y > 0.001:
 			_swing = -1

@@ -1013,6 +1013,11 @@ func _broadcast_strip(w: GameWorld) -> Control:
 	return h
 
 
+## Quanto dura o round que está na tela (o treino pode pedir 3 minutos).
+func _round_s() -> float:
+	return _e.round_s if _e != null else FightEngine.ROUND_S
+
+
 ## Luta que já acabou sem passar na tela (simulada): o placar mostra onde ela terminou, sem as
 ## barras de fôlego e dano de uma luta que ninguém viu.
 func _board_done() -> void:
@@ -1353,7 +1358,7 @@ func _start_round() -> void:
 	_controls()
 	_sync_cinema()
 	_size_stage(true)
-	_clock_lbl.text = Fmt.clock(FightEngine.ROUND_S)
+	_clock_lbl.text = Fmt.clock(_round_s())
 	# Na campanha, o controle começa no sino. Enquanto o portal está
 	# aberto continuam disponíveis o botão de pular e a transmissão.
 	if _play_side >= 0 and _e.round_no == 1 and (params.get("campaign_walk", false) or int(params.get("portal", 0)) > 0) and _stage != null and not AppSettings.reduce_motion:
@@ -1677,6 +1682,7 @@ func _direct_frame(delta: float) -> void:
 	if _e.round_live:
 		_e.direct_aim(_pad.aim())
 		_e.direct_hold(_pad.anchored())
+		_e.direct_lean(_pad.lean())
 		_e.direct_spin(_pad.spin())
 		_e.direct_step(minf(delta, 0.2), axis, action)
 	_clock = _e.t
@@ -1819,7 +1825,7 @@ func _shout(sh: Array) -> void:
 ## automático ou responde atravessado. A faixa diz qual dos três foi, e por quê. Com `key`, ela
 ## volta em alguns segundos contando o que a ordem mudou.
 func _heard(text: String, key: String = "") -> bool:
-	var now := minf(_clock, FightEngine.ROUND_S)
+	var now := minf(_clock, _round_s())
 	var got := Corner.hears(_e, _side, _calls, now - _last_call)
 	_calls += 1
 	_last_call = now
@@ -1850,7 +1856,7 @@ func _say(tag: String, text: String, tone: int, stay := EchoStrip.STAY) -> void:
 func _follow_order() -> void:
 	if _order.is_empty():
 		return
-	var now := minf(_clock, FightEngine.ROUND_S)
+	var now := minf(_clock, _round_s())
 	var over := now >= float(_order.from) + float(_order.secs)
 	var closing := not _e.round_live and _shown >= _events.size()
 	if closing and now - float(_order.from) < CornerEcho.MIN_S:
@@ -1987,6 +1993,9 @@ func _process(delta: float) -> void:
 	if _pad != null:
 		if not held and not UIManager.has_modal():
 			_direct_frame(delta)
+		elif held and _stage != null:
+			# Os dois já saem do canto para o ponto em que o motor os espera.
+			_stage.set_direct_state(_e.direct_state())
 	else:
 		if not held:
 			var pace: float = AppSettings.FIGHT_SPEEDS[clampi(_speed, 0, AppSettings.FIGHT_SPEEDS.size() - 1)]
@@ -2016,23 +2025,23 @@ func _process(delta: float) -> void:
 		_moment_wait += delta
 		if _stage == null or not _stage_holder.visible or _stage.idle() or _moment_wait > MOMENT_WAIT_S:
 			_open_moment()
-	var shown_clock := minf(_clock, FightEngine.ROUND_S)
+	var shown_clock := minf(_clock, _round_s())
 	# No intervalo entre ações, o último texto não determina o relógio da luta.
 	if _e.finished and _shown > 0 and _shown >= _events.size():
 		shown_clock = float((_events.back() as Dictionary)["t"])
-	_clock_lbl.text = Fmt.clock(FightEngine.ROUND_S - shown_clock)
+	_clock_lbl.text = Fmt.clock(_round_s() - shown_clock)
 	if _pad != null:
 		_sync_pad(delta)
 	if _desk != null:
 		_desk.update_clock(_e.round_no, _clock_lbl.text, _pos_lbl.text)
-	var closing := FightEngine.ROUND_S - shown_clock <= 10.0
+	var closing := _round_s() - shown_clock <= 10.0
 	if closing != _clock_lbl.has_theme_color_override(&"font_color"):
 		if closing:
 			_clock_lbl.add_theme_color_override(&"font_color", UIColors.INK_LOSS)
 		else:
 			_clock_lbl.remove_theme_color_override(&"font_color")
 	# Batida de madeira dos 10 segundos finais (como na transmissão).
-	if not _clap_done and previous < FightEngine.ROUND_S - 10.0 and closing and shown_clock < FightEngine.ROUND_S and not _e.finished:
+	if not _clap_done and previous < _round_s() - 10.0 and closing and shown_clock < _round_s() and not _e.finished:
 		_clap_done = true
 		Sfx.play("batida_10s", -5.0)
 	_sync_caption(held)
@@ -2041,7 +2050,7 @@ func _process(delta: float) -> void:
 	if _stage != null:
 		_stage.set_clock(_e.round_no, _clock_lbl.text)
 	var stage_busy := _stage != null and _stage_holder.visible and not _stage.idle()
-	if not _e.round_live and _shown >= _events.size() and (_clock >= FightEngine.ROUND_S or _e.finished) and not stage_busy:
+	if not _e.round_live and _shown >= _events.size() and (_clock >= _round_s() or _e.finished) and not stage_busy:
 		set_process(false)
 		_end_round()
 
@@ -2071,7 +2080,7 @@ func _close_trail() -> void:
 	var got := Moments.outcome(_e, _side, _trail)
 	_plan = (_e.plans[_side] as Dictionary).duplicate()
 	_decided.append([int(_trail.r), roundi(float(_trail.t)), String(_trail.moment), String(_trail.pick), int(got[0]), String(got[1]), String(_trail.text)])
-	_notes.append({"t": minf(_e.t, FightEngine.ROUND_S), "tag": String(_trail.text), "text": String(got[1]), "tone": int(got[0])})
+	_notes.append({"t": minf(_e.t, _round_s()), "tag": String(_trail.text), "text": String(got[1]), "tone": int(got[0])})
 	_trail = {}
 	_fill_shouts()
 
@@ -2086,7 +2095,7 @@ func _open_moment() -> void:
 	var leave := "" if _table else (I18n.t("Seguir o plano") if world().role == "atleta" and _exhibition == null else I18n.t("Deixar com o atleta"))
 	if not _table and _exhibition == null and world().role != "atleta" and _e.f[_side].is_female():
 		leave = I18n.t("Deixar com a atleta")
-	_moment_card.setup(_moment, "R%d · %s" % [_e.round_no, Fmt.clock(FightEngine.ROUND_S - _moment_at)], leave,
+	_moment_card.setup(_moment, "R%d · %s" % [_e.round_no, Fmt.clock(_round_s() - _moment_at)], leave,
 		FightHud.corner_color(_side) if _side >= 0 else UIColors.GOLD)
 	_moment_card.chosen.connect(_decide)
 	add_child(_moment_card)
@@ -2178,7 +2187,7 @@ func _add_line(ev: Dictionary) -> void:
 	var kind := String(ev.get("kind", "info"))
 	var side := int(ev.get("side", -1))
 	var h := UIKit.hbox(8)
-	var t := UIKit.label(Fmt.clock(FightEngine.ROUND_S - float(ev["t"])), "Meta")
+	var t := UIKit.label(Fmt.clock(_round_s() - float(ev["t"])), "Meta")
 	t.custom_minimum_size.x = 52
 	t.add_theme_font_override(&"font", DataTable.tabular_font())
 	h.add_child(t)
@@ -2207,7 +2216,7 @@ func _add_line(ev: Dictionary) -> void:
 	var ls: Array = ev.get("ls", [])
 	if ls.size() == 2:
 		_live = ls
-	if not _skip and _clock <= FightEngine.ROUND_S:
+	if not _skip and _clock <= _round_s():
 		var line := _booth.receive(ev, _base)
 		if not line.is_empty():
 			if not slim:
@@ -2356,7 +2365,7 @@ func _update_recap() -> void:
 		for i in _recap_marks.size():
 			_recap_marks[i].value = 1.0 if i < take else 0.0
 		var beat: Dictionary = clip.beat
-		_clock_lbl.text = Fmt.clock(FightEngine.ROUND_S - beat.t)
+		_clock_lbl.text = Fmt.clock(_round_s() - beat.t)
 		_clock_lbl.remove_theme_color_override(&"font_color")
 		UIKit.clear(_recap_caption)
 		var row := UIKit.hbox(UITokens.S2)
@@ -2389,7 +2398,7 @@ func _leave_recap() -> void:
 	_recap_pause = false
 	_recap_pause_button = null
 	_recap_caption = null
-	_clock_lbl.text = Fmt.clock(FightEngine.ROUND_S - _e.t if _e.finished else 0.0)
+	_clock_lbl.text = Fmt.clock(_round_s() - _e.t if _e.finished else 0.0)
 	_tv_tag.text = I18n.t("AO VIVO")
 	_bars_box.visible = true
 	_after_round()
@@ -2433,7 +2442,7 @@ func _corner_evidence(card: Container, side: int, advice: Dictionary) -> void:
 	card.add_child(row)
 	for j: int in ids:
 		var d: Dictionary = _e.beats[j]
-		var button := UIKit.button(Fmt.clock(FightEngine.ROUND_S - d.t), "GhostButton", _corner_clip.bind(j), "play")
+		var button := UIKit.button(Fmt.clock(_round_s() - d.t), "GhostButton", _corner_clip.bind(j), "play")
 		button.tooltip_text = Review.action(d)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(button)

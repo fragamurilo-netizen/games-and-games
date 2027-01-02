@@ -138,7 +138,7 @@ func _run(hz: int, side: int) -> Vector3:
 		if t >= 5.0 and t < 7.0:
 			var span := float(_a.reach_cm + _b.reach_cm) * 0.5
 			var reach := e.direct_range
-			var aim := lerpf(st._idle_gap(floori(reach)), st._idle_gap(ceili(reach)), reach - floorf(reach))
+			var aim := st._range_gap(reach)
 			aim += clampf((span - 181.0) * 0.016, -0.33, 0.40)
 			axial_error += absf(line.length() - aim)
 			axial_n += 1

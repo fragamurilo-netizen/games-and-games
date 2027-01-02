@@ -49,8 +49,8 @@ func _initialize() -> void:
 	e.begin_round()
 	var manual := String(_opt.modo) != "auto"
 	if manual:
-		e.set_control(0)
 		e.play_rules = true
+		e.set_control(0)
 		e._pilot._decide[1] = 9999.0
 		e._pilot._read_at = 9999.0
 	var st := FightStage2D.new()
@@ -81,7 +81,9 @@ func _initialize() -> void:
 	while real < float(_opt.s) and e.round_live:
 		if manual:
 			e._pilot._decide[1] = 9999.0
-			e.direct_step(DT, AXES[_opt.modo], "")
+			# A tela da luta também espera os dois saírem do canto antes de o comando valer.
+			if not st.holding():
+				e.direct_step(DT, AXES[_opt.modo], "")
 			st.set_direct_state(e.direct_state())
 			while bi < e.beats.size():
 				st.add_beat(e.beats[bi])
