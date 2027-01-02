@@ -9197,6 +9197,12 @@ func _base(s: Dictionary) -> Array:
 	# região da lona. A dupla retoma a circulação após o contato.
 	if pos == "solto" and s.has("space") and _act.get("type") == "golpe":
 		var contact_at := _contact_time(String(_act.b.get("k", "")))
+		if spatial_view and not boxing and replay.is_empty() and not AppSettings.reduce_motion and not _act.has("rooted"):
+			# Quem vinha atravessando a lona para no lugar quando o golpe sai. A dupla ainda devia o resto do caminho, e os
+			# dois andavam um metro com a perna no ar.
+			_act.rooted = true
+			var owed := (float(rigs[0].px) + float(rigs[1].px)) * 0.5 - _cx
+			_cx += owed - clampf(owed, -0.8, 0.8)
 		target_cx = lerpf(_cx, target_cx, smoothstep(contact_at, contact_at + 0.23, float(_act.p)))
 	_cx = lerpf(_cx, target_cx, _center_mix)
 	pxs = [_cx - gap * 0.5, _cx + gap * 0.5]

@@ -228,9 +228,9 @@ static func hips(low: Basis, chest: Basis, trunk: Vector3, hit: float) -> Basis:
 
 ## A cintura de quem está no chão ou caindo. A gravação diz onde estão quadris e ombros, mas com o corpo enrolado as
 ## marcas somam na cintura uma volta que é do quadril e das escápulas: o que passa do que ela deixa se divide entre os dois.
-const LOIN_FLEX := [9.0, 21.0]
-const LOIN_SIDE := [2.0, 6.0]
-const LOIN_TWIST := [5.0, 11.0]
+const LOIN_FLEX := [6.0, 13.0]
+const LOIN_SIDE := [1.5, 5.0]
+const LOIN_TWIST := [4.0, 9.0]
 
 
 static func loin(low: Basis, chest: Basis) -> Array[Basis]:
@@ -265,9 +265,7 @@ static func loin(low: Basis, chest: Basis) -> Array[Basis]:
 ## junto em vez de o deixar olhando por cima do ombro. As duas bases têm a frente em X e o alto em Y.
 static func nape(chest: Basis, skull: Basis) -> Basis:
 	var ahead := chest.x.slide(skull.y)
-	if ahead.length_squared() < 0.04:
-		return skull
-	var turn := ahead.normalized().signed_angle_to(skull.x, skull.y)
+	var turn := ahead.normalized().signed_angle_to(skull.x, skull.y) if ahead.length_squared() > 0.04 else 0.0
 	var easy := deg_to_rad(NECK_EASY)
 	var room := deg_to_rad(NECK_MOST - NECK_EASY)
 	var out := skull

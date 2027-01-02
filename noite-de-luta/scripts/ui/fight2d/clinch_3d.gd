@@ -433,6 +433,18 @@ func _wrestle(brain: FightStage2D, act: Dictionary, type: String, p: float, t: f
 		_room[i] = (_room[i] + _solid._shift[i].slide(Vector3.UP) * minf(1.0, FIT * dt)).limit_length(0.35 * _build[i].u)
 	if not brain.ring:
 		_fit_panels(brain.bounds + 0.50, 24 if brain._circle else brain.cage_sides)
+	# Quem segura alguém não trava o cotovelo: no fim do alcance a mão cede meio dedo.
+	for i in 2:
+		var p_now: PackedVector3Array = shown[i]
+		for s in 2:
+			var upper := p_now[SH + s].distance_to(p_now[EL + s])
+			var fore := p_now[EL + s].distance_to(p_now[WR + s])
+			var far := p_now[WR + s] - p_now[SH + s]
+			var ratio := far.length() / maxf(0.001, upper + fore)
+			if ratio > 0.95 and not (i == int(blow.get("side", -1)) and s == int(blow.get("limb", -1)) % 2 and not bool(blow.get("leg", false))):
+				var got := _bend(p_now[SH + s], p_now[SH + s] + far * (0.95 + 0.025 * (1.0 - exp((0.95 - ratio) / 0.025))) / ratio, p_now[EL + s] - p_now[SH + s], upper, fore, minf(LooseBody.RADIUS[EL] * _build[i].u, p_now[EL + s].y))
+				p_now[EL + s] = got[0]
+				p_now[WR + s] = got[1]
 
 
 ## O outro braço conserva o contato. Retira o cotovelo, passa a palma

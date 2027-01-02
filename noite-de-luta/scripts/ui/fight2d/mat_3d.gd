@@ -190,7 +190,10 @@ var _prey := 0
 var _stage := "lock"
 var _taut := 0.0
 var _limp := 0.0
-var _tap := -1.0
+var _tap := -1.0:
+	set(at):
+		_tap = at
+		_tap_on = smoothstep(0.0, 0.12, at) if at >= 0.0 else 0.0
 ## A mão que bate volta devagar para a pegada quando o árbitro chega.
 var _tap_on := 0.0
 
@@ -557,7 +560,8 @@ func _tighten(brain: FightStage2D, type: String, p: float, dt: float, locked: bo
 	_limp = smoothstep(0.1, 0.8, brain._end_t) if slept else 0.0
 	_tap = brain._end_t if brain._ended and brain._fin_how in ["", "tap"] and brain.fin_clock() < 0.7 else -1.0
 	# A mão chega à batida e sai dela aos poucos.
-	_tap_on = smoothstep(0.0, 0.12, _tap) * (1.0 - smoothstep(0.52, 0.70, brain.fin_clock())) if _tap >= 0.0 else 0.0
+	if _tap >= 0.0:
+		_tap_on *= 1.0 - smoothstep(0.52, 0.70, brain.fin_clock())
 
 
 ## A ficha com o aperto somado e, na hora de bater, com a mão de quem está preso no lugar da batida.
@@ -1137,7 +1141,8 @@ func _shoulders(dt: float) -> void:
 			var angle_now := move_toward(float(_elbows[i][s]), goal, step)
 			if goal != 0.0 and not is_equal_approx(angle_now, goal):
 				var trial := p[EL + s] - way + way.rotated(line, angle_now)
-				if Biomech.strain(inv, p[SH + s], trial, p[WR + s], side) > over + 0.04:
+				# Presa num lugar ruim, ela pode piorar um instante no caminho do bom.
+				if Biomech.strain(inv, p[SH + s], trial, p[WR + s], side) > maxf(over + 0.04, 1.5 * smoothstep(0.5, 0.8, over)):
 					angle_now = move_toward(float(_elbows[i][s]), 0.0, step)
 			_elbows[i][s] = angle_now
 			if absf(float(_elbows[i][s])) > 0.002 and high > 0.02 * u:

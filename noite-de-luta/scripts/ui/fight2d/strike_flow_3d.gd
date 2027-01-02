@@ -636,7 +636,7 @@ func _advance(b: Blow, brain: FightStage2D, cue: Dictionary, dt: float) -> void:
 	var through := b.wide or b.kind == "giratorio" and b.met
 	b.loose = move_toward(b.loose, 1.0 if through else 0.0, dt / (0.07 if b.wide else 0.13))
 	if b.leave < 0.0:
-		b.w = smoothstep(0.0, 1.0, clampf((b.t - b.born) / clampf(-0.45 * b.born, 0.06, 0.15), 0.0, 1.0))
+		b.w = smoothstep(0.0, 1.0, clampf((b.t - b.born) / clampf(-0.62 * b.born, 0.07, 0.19), 0.0, 1.0))
 		if _tape_time(b, b.t) >= b.lands():
 			b.leave = 0.0
 			# O pé de apoio muito aberto leva mais tempo para voltar à guarda, e o tronco muito caído também.
