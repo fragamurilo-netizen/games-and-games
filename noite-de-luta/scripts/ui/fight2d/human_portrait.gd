@@ -180,7 +180,7 @@ static func _task(work: Callable, label: String) -> void:
 ## Espera o que ainda está sendo montado em outra thread. Chamado ao fechar o jogo (`Portraits._exit_tree`).
 static func drain() -> void:
 	for tid: int in _tasks:
-		WorkerThreadPool.wait_for_task_completion(tid)
+		preload("res://scripts/core/back_tasks.gd").settle(tid)
 	_tasks.clear()
 
 

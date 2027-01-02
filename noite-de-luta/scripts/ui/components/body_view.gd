@@ -671,7 +671,7 @@ static func _warm_done(id: int, hk: int, pairs: Array, pvs: Array, task: Array) 
 ## verificação automática ficava presa até o tempo acabar).
 static func drain() -> void:
 	for tid: int in _tasks:
-		WorkerThreadPool.wait_for_task_completion(tid)
+		preload("res://scripts/core/back_tasks.gd").settle(tid)
 	_tasks.clear()
 
 
