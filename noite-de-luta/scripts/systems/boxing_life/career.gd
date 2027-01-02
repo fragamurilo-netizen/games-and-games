@@ -554,16 +554,20 @@ func marks_for(p: Pug, q: Pug, deal: Dictionary) -> Dictionary:
 func open_match(row: Dictionary):
 	var engine := Match.new()
 	engine.setup(Fighter.from_dict(row.red.duplicate(true)), Fighter.from_dict(row.blue.duplicate(true)), row.rounds, row.seed,
-		{"corner": true, "pro": bool(row.get("pro", true)), "home": int(row.get("home", 0)), "risk": float(row.get("risk", 1.0)),
+		{"corner": true, "pro": bool(row.get("pro", true)), "home": int(row.get("home", 0)), "risk": float(row.get("risk", 1.0)), "played": row.get("played", []),
 			"gloves": 12 if not bool(row.get("pro", true)) else (10 if int(row.div) in [3, 4, 5, 16, 17, 18] else 8)})
 	_ring = engine
 	return engine
 
 
-## A luta inteira sem passar pelo ringue: o canto segue o plano combinado com o treinador.
+## A luta inteira sem passar pelo ringue: o canto segue o plano combinado com o treinador. Os rounds que já foram
+## lutados continuam como foram.
 func play_out(row: Dictionary) -> Array:
 	var engine = open_match(row)
 	var plans: Array = []
+	for pair: Array in row.plans:
+		if engine.result.is_empty():
+			plans.append(engine.run_round(pair[0], pair[1]).plans)
 	while engine.result.is_empty():
 		plans.append(engine.run_round(Camp.next_order(row.prep, engine), "").plans)
 	return [engine.result, plans]

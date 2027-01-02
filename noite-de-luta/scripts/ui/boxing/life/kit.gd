@@ -63,12 +63,12 @@ const GOALS := {"primeiro": "Assinar o primeiro contrato", "vitoria": "Primeira 
 	"indiscutivel": "Os quatro cinturões", "tres_campeoes": "Três cinturões na casa ao mesmo tempo", "agencia": "Agência própria", "lotada": "Casa lotada", "salao": "Salão da Fama"}
 const JOBS := {"": "Só o boxe", "entregas": "Entregas de moto", "obra": "Obra", "cozinha": "Cozinha", "aulas": "Aulas particulares", "academia": "Turma da academia", "seguranca": "Segurança"}
 const LIVING := ["Quarto na academia", "Quarto e cozinha", "Apartamento simples", "Bairro bom", "Vida de estrela", "Vida de luxo"]
-const THINGS := {"moto": "Moto", "carro": "Carro", "apartamento": "Apartamento", "casa_mae": "Casa para a família", "relogio": "Relógio", "academia": "Academia própria", "casa": "Casa",
+const THINGS := {"moto": "Moto", "carro": "Carro", "apartamento": "Apartamento", "casa_mae": "Casa para a família", "relogio": "Relógio de ouro", "academia": "Academia própria", "casa": "Casa própria",
 	"predio": "Prédio de aluguel", "mansao": "Mansão"}
 const CUPS := {"bairros": "Torneio dos Bairros", "estadual": "Estadual", "nacional": "Nacional", "continental": "Continental", "mundial": "Mundial Amador", "jogos": "Grandes Jogos"}
 const MEDALS := ["", "Ouro", "Prata", "Bronze"]
 const KIN := {"mae": "Mãe", "pai": "Pai", "avo": "Avó", "irmao": "Irmão", "irma": "Irmã"}
-const BOND := {"treinador": "Treinador", "empresario": "Empresário", "familia": "Família", "par": "Casa", "amigo": "Amizade", "torcida": "Torcida", "promotora": "Promotora"}
+const BOND := {"treinador": "Treinador", "empresario": "Empresário", "familia": "Família", "par": "Em casa", "amigo": "Amizade", "torcida": "Torcida", "promotora": "Promotora"}
 const AGENT := {"parente": ["Alguém da família", "Cobra pouco e defende você com unhas e dentes. Não conhece ninguém."], "local": ["Empresário do bairro", "Tem os telefones da cidade e da região."],
 	"veterano": ["Veterano do boxe", "Anda no meio faz trinta anos. Devagar e certo."], "advogada": ["Advogada", "Lê cada linha do contrato. Negocia melhor do que qualquer um."],
 	"figurao": ["Figurão", "Abre qualquer porta do mundo. Confira os recibos."]}
@@ -85,11 +85,17 @@ static func belts(list: Array) -> String:
 	return Life.belt_names(list)
 
 
+## Em inglês o nome da região continua com maiúscula no meio da frase.
+static func _region(ix: int) -> String:
+	var words := I18n.t(Atlas.REGIONS[ix])
+	return words if I18n.lang == "en" else words.to_lower()
+
+
 static func minor_name(key: String) -> String:
 	var what := key.get_slice(":", 2)
 	match key.get_slice(":", 1):
 		"n": return I18n.t("Título nacional")
-		"c": return I18n.t("Título %s") % I18n.t(Atlas.REGIONS[int(what)]).to_lower()
+		"c": return I18n.t("Título %s") % _region(int(what))
 	return I18n.t("Título internacional %s") % Life.BODIES[int(what)][0]
 
 

@@ -116,7 +116,7 @@ func _voice() -> Dictionary:
 		"chefe", "promotora": return Kit.boss(g._boss())
 		"familia": return _kin()
 		"amigo": return _someone(g.people.amigo, "Amizade")
-		"par": return _someone(g.people.par, "Casa") if not g.people.par.is_empty() else Kit.boxer(l, g.player)
+		"par": return _someone(g.people.par, "Em casa") if not g.people.par.is_empty() else Kit.boxer(l, g.player)
 		"novo": return _someone(g.people.get("novo", {}), "") if g.people.has("novo") else Kit.boxer(l, g.player)
 		"rival":
 			if g.pug(int(g.people.rival)) != null:
@@ -632,7 +632,7 @@ func _circle() -> Array:
 			out.append([Kit.boss(int(g.people.promotora.house)), I18n.t("%s, até %s") % [Kit.house(int(g.people.promotora.house)), GameWorld.week_short(int(g.people.promotora.until))], g.rel.promotora, Callable()])
 	out.append([_kin(), g.me().last, g.rel.familia, Callable()])
 	if not g.people.par.is_empty():
-		out.append([_someone(g.people.par, "Casa"), I18n.t("Em casa"), g.rel.par, Callable()])
+		out.append([_someone(g.people.par, "Em casa"), I18n.t("Em casa"), g.rel.par, Callable()])
 	out.append([_someone(g.people.amigo, "Amizade"), I18n.t("Amigo de infância"), g.rel.amigo, Callable()])
 	return out
 

@@ -690,6 +690,8 @@ func _fight() -> void:
 		UIManager.push("boxing_fight", {"league": l, "row": row, "mode": "career", "path": path})
 		return
 	# Luta amadora: sem bolsa e sem ranking mundial, a tela do ringue devolve o resultado para a carreira fechar.
+	# Quem sai no meio dela recomeça do primeiro round.
+	row.erase("played")
 	row.cup = "final" if _cup_final() else "fase"
 	row.title = _cup_final()
 	UIManager.push("boxing_fight", {"league": l, "row": row, "mode": "friendly", "path": path, "done": func(result: Dictionary):

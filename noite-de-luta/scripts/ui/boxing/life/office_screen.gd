@@ -378,7 +378,7 @@ func _house_tab(c: VBoxContainer) -> void:
 		sheet.add_child(r)
 	var left := g.slots() - g.stable.size()
 	var lines: Array = [ProgrammeLine.make(I18n.t("Procurar boxeador"), Fmt.plural(left, "vaga", "vagas") if left > 0 else I18n.t("Casa cheia"), func(): _home("garimpo")),
-		ProgrammeLine.make(I18n.t("A sua noite"), I18n.t("Montar") if g.show.is_empty() else Kit.in_weeks(int(g.show.week) - g.w.week), func(): open_page("noite"))]
+		ProgrammeLine.make(I18n.t("A sua noite"), I18n.t("Montar um card") if g.show.is_empty() else Kit.in_weeks(int(g.show.week) - g.w.week), func(): open_page("noite"))]
 	HubKit.arrange(c, [[HubKit.LOOK, PaperSheet.of(sheet, 12)], [HubKit.ACT, HubKit.index(lines)], [HubKit.ACT, DuelSheet.facts(_house_facts())]])
 
 
@@ -924,7 +924,7 @@ func _room_tab(c: VBoxContainer) -> void:
 	var next := g.room + 1
 	var lines: Array = [ProgrammeLine.make(I18n.t("Endereço"), I18n.t(ROOMS[g.room]), func(): open_page("endereco"), UIColors.GREEN if next < ROOMS.size() and g.balance >= int(Office.ROOMS[next][3]) * 2 else Color(0, 0, 0, 0)),
 		ProgrammeLine.make(I18n.t("Equipe"), I18n.t("%d de %d") % [g.staff.size(), g.room * 2], func(): open_page("equipe")),
-		ProgrammeLine.make(I18n.t("A sua noite"), I18n.t("Montar") if g.show.is_empty() else Kit.in_weeks(int(g.show.week) - g.w.week), func(): open_page("noite")),
+		ProgrammeLine.make(I18n.t("A sua noite"), I18n.t("Montar um card") if g.show.is_empty() else Kit.in_weeks(int(g.show.week) - g.w.week), func(): open_page("noite")),
 		ProgrammeLine.make(I18n.t("Promotoras"), "", func(): open_page("promotoras")),
 		ProgrammeLine.make(I18n.t("Metas"), I18n.t("%d de %d") % [g.goals.size(), Office.GOALS.size()], _goals),
 		ProgrammeLine.make(I18n.t("Livro-caixa"), BoxKit.cash(g.balance), _ledger, UIColors.RED if g.balance < 0 else Color(0, 0, 0, 0)),
