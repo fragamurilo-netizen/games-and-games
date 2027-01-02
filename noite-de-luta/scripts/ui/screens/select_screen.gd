@@ -16,6 +16,7 @@ const Edit := preload("res://scripts/systems/career_edit.gd")
 const Presets := preload("res://scripts/ui/components/athlete_preset_sheet.gd")
 const Board := preload("res://scripts/ui/components/corner_board.gd")
 const Compare := preload("res://scripts/ui/components/athlete_compare.gd")
+const Sparring := preload("res://scripts/ui/screens/sparring_screen.gd")
 const PREFS := "user://luta_rapida.cfg"
 ## Quanto da apresentação passa antes do sino: a noite inteira, só a parte dentro do octógono ou nada.
 const SHOWS := ["Direto ao sino", "Só no octógono", "Completa"]
@@ -592,6 +593,12 @@ func _open_night() -> void:
 	else:
 		list.add(OptionRow.pick(I18n.t("Câmera"), [["octagon3d", "3D"], ["2d", "2D"]], _view, func(key: String): _view = key))
 	_sheet_rows["portal"] = list.add(OptionRow.pick(I18n.t("Entrada"), [[2, I18n.t(SHOWS[2])], [1, I18n.t(SHOWS[1])], [0, I18n.t(SHOWS[0])]], _portal, func(k: int): _portal = k))
+	list.add(GameOptions.rival_level())
+	if _is_quick() and not _solo and _pick[0] != null and _pick[1] != null:
+		list.add(OptionRow.go(I18n.t("Sparring"), func():
+			UIManager.close_modal()
+			var me := 1 if _control == "1" else 0
+			Sparring.choose(_pick[me], _pick[1 - me])))
 	list.add(OptionRow.go(I18n.t("Duelo de estilos"), func():
 		UIManager.close_modal()
 		UIManager.push("free_fight")))

@@ -195,3 +195,40 @@ Prova: `tools/doctor_probe.gd`.
 ## O minuto do corner
 
 `cutman.gd` é a conta e `ui/components/corner_hands.gd` a tela. Cada ferramenta age onde encosta: o ferro gelado baixa o inchaço e perde o frio, o cotonete segura o corte enquanto a pressão não sai do lugar, a vaselina só pega em pele seca e faz a luva escorregar depois, a água entra no intervalo da respiração. O lugar de cada corte é o do rosto, da testa ao queixo. O cuidado vai para o registro do round.
+
+## Sparring
+
+O treino jogado usa o motor, os comandos e a imagem da luta. `fight_training.gd` fica preso em `FightEngine.spar` e diz o que muda: o peso do golpe, o que o parceiro faz, onde recomeçam e o que vale ponto. Fora do treino `spar` é nulo e nada disso roda.
+
+Para abrir:
+
+```gdscript
+const Training := preload("res://scripts/systems/fight_training.gd")
+Training.open(atleta, parceiro, {"behavior": "jab", "intensity": 0.4, "rounds": 3, "done": func(resumo): ...})
+```
+
+| Opção | Valor | Padrão |
+|---|---|---|
+| `behavior` | `parado`, `defende`, `jab`, `boxe`, `chutes`, `quedas`, `clinch`, `por_cima`, `por_baixo`, `livre` | `livre` |
+| `round_s`, `rounds` | 30 a 600 s, 1 a 12 | 180, 3 |
+| `intensity` | 0 a 1. Abaixo de 0,70 ninguém cai nem se corta | 0,5 |
+| `level`, `adapt` | nível do parceiro (`fight_level.gd`) e se ele sobe ou desce um ponto no round | 2, falso |
+| `goals` | `[{"k": "jab", "n": 20}]`, com as chaves de `GOALS` | nenhuma |
+| `start` | `{"st": [fôlego de quem joga, do parceiro]}` | inteiros |
+| `gym` | `tier` (0 garagem, 1 academia, 2 centro), `name`, `c1`, `c2`, `wins`, `seed` | academia comum |
+| `scenery` | `Callable(raiz: Node3D)` no lugar do salão padrão | `spar_hall.gd` |
+| `done` | recebe `report()` uma vez, também quando a pessoa sai no meio (`finished` falso) | |
+
+Os dois entram como cópia. A ficha não muda: quem chama decide o que fazer com o resumo.
+
+O técnico (`spar_coach.gd`) pede um golpe, uma sequência ou uma defesa por vez, olhando a guarda do parceiro, o que está entrando e o que a pessoa ainda não usou. Pedido cumprido vale 300 pontos, e a sequência de cumpridos chega a dobrar. Quem bate recomeça em um segundo. O recorde de cada treino fica em `user://sparring.cfg`.
+
+`vida.fio` (`{golpe: 0 a 1}`, do arsenal do modo atleta) dá até 3 pontos de precisão e 4% de peso ao golpe, só na luta jogada.
+
+O octógono é da casa: `CanvasArt.gyms[NOME] = [cor, cor]` e `_ads` só com esse nome tiram patrocinador, painel, prédio e torcida.
+
+Provas: `sparring_probe`, `design_shots --runner=sparring_runner`.
+
+## Nível do rival
+
+`AppSettings.fight_level`, de 0 (Fácil) a 4 (Lenda), nas opções de luta, na pausa e na folha da luta rápida. Muda aviso, pausa dentro da série, leitura e ritmo. Atributo, dano e fôlego são os do atleta em qualquer nível. O Arcade passou a usar o nível no lugar de mexer nos atributos do rival, e o chefe vem um ponto acima.

@@ -117,6 +117,8 @@ func build(host: FightView3D) -> void:
 	view = host
 	_floor()
 	_platform()
+	if Art.alone(view.brain._ads):
+		return # Octógono de academia: o salão em volta é de quem chamou (`spar_hall.gd`).
 	_tiers()
 	_suites()
 	_grid()
@@ -156,14 +158,14 @@ func _platform() -> void:
 		var dir := Vector3(sin(a), 0, cos(a))
 		_put(ArenaSet._box(width, -ground, 0.25), skirt, dir * out + Vector3.UP * ground * 0.5, a, true)
 		_put(ArenaSet._box(width, 0.28, 0.42), lip, dir * out + Vector3.UP * -0.115, a, true)
-		if sides <= 8:
+		if sides <= 8 and not Art.alone(view.brain._ads):
 			var tall := -ground - 1.24
 			var panel := QuadMesh.new()
 			panel.size = Vector2(width * 0.96, tall)
 			_put(panel, show, dir * (out + 0.15) + Vector3.UP * (ground * 0.5 - 0.08), a, true)
 			var word := view._print(view._branding(k) if k % 2 == 1 else view._logo.to_upper(), dir * (out + 0.20) + Vector3.UP * (ground * 0.5 - 0.08), Color.WHITE, width * 0.6, tall * 0.63)
 			word.rotation.y = a
-	if sides <= 8 and not view.brain.ring:
+	if sides <= 8 and not view.brain.ring and not Art.alone(view.brain._ads):
 		_boards(sides, half, out)
 	# Portões opostos: o do corredor da entrada e o do outro canto, com escada de cinco degraus. No ringue só
 	# o lado do corredor tem escada: é por ela que o pugilista sobe para passar pelas cordas (`RingEntry`).
