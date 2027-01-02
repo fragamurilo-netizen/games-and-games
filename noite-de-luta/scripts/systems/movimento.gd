@@ -54,9 +54,9 @@ const PERFIL := [[0.0, -2.0], [0.5, 5.0], [1.0, 12.0], [1.5, 19.0], [2.0, 27.0],
 const GIRO := {"boxe_a": 19.0, "boxe_b": 8.9, "boxe_c": 20.8, "solto_a": 6.9, "solto_b": -11.4, "firme_a": 25.8, "firme_b": 37.8, "baixo_a": 11.3, "baixo_b": -2.9}
 const TRONCO := [[0.0, -6.0], [0.5, -4.0], [1.0, -1.0], [1.5, 1.5], [2.0, 3.0], [2.5, 5.0], [3.0, 7.0]]
 ## Base em pernas (comprimento), largura pelo perfil e altura do quadril, como em `BASES` de capture_layer.gd.
-const COMPRIDA := [[0.0, 0.55], [1.0, 0.66], [2.0, 0.83]]
+const COMPRIDA := [[0.0, 0.45], [1.0, 0.55], [2.0, 0.72]]
 const LARGA := [[0.0, 0.38], [1.0, 0.34], [2.0, 0.30], [3.0, 0.25]]
-const QUADRIL := [[0.0, 0.858], [1.0, 0.890], [2.0, 0.914]]
+const QUADRIL := [[0.0, 0.866], [1.0, 0.912], [2.0, 0.952]]
 
 ## Só para comparar o antes e o depois nas sondas e nos filmes (NDL_SEM_MOVIMENTO=1).
 static var off := OS.get_environment("NDL_SEM_MOVIMENTO") == "1"
@@ -197,7 +197,7 @@ static func guarda(f: Fighter, family: String, school: Dictionary, tables: Dicti
 	var full := lerpf(0.35, 1.0, k)
 	out["length"] = clampf(lerpf(1.0, _curve(COMPRIDA, m.base) / base.x, full), 0.80, 1.30)
 	out["width"] = clampf(lerpf(1.0, _curve(LARGA, m.perfil) / base.y, full), 0.80, 1.20)
-	out["height"] = clampf(lerpf(1.0, _curve(QUADRIL, m.altura) / base.w, full), 0.95, 1.03)
+	out["height"] = clampf(lerpf(1.0, _curve(QUADRIL, m.altura) / base.w, full), 0.92, 1.06)
 	out["bounce"] = clampf(0.10 + 0.92 * float(m.quica), 0.20, 1.90)
 	# A mão desce longe do outro; a guarda alta quase não solta, e a que já é baixa não tem para onde descer.
 	out["loose"] = clampf(1.22 - 0.20 * (float(m.mao_f) + float(m.mao_t) - 2.0), 0.42, 1.05)
@@ -323,3 +323,14 @@ static func ida_e_volta(a: Rig2D, b: Rig2D, who: int, base: Vector4) -> Vector4:
 	if int(m.fonte) > 0:
 		out.w = clampf(0.05 + 0.55 * float((m.fintas as Dictionary).get("niv", 0.0)) + 0.15 * float((m.entra as Dictionary).get("niv", 0.0)), 0.05, 0.75)
 	return out
+
+
+## Segundos até ele trocar de base. Quem alterna sempre passa quase o mesmo tempo de cada lado; quem troca de vez em quando
+## volta logo para a base dele. Quem quase nunca troca não troca.
+static func ate_trocar(r: Rig2D, trocado: bool, luck: float) -> float:
+	var m: Dictionary = r.manner.get("mov", {})
+	var rate := trocas_por_minuto(m)
+	if rate < 0.35:
+		return INF
+	var natural := lerpf(0.88, 0.56, clampf(float(m.troca) * 0.5, 0.0, 1.0))
+	return maxf(3.5, 120.0 / rate * (1.0 - natural if trocado else natural) * (0.5 + luck))

@@ -58,6 +58,9 @@ const BOOK_AHEAD := 9
 static func bookable(w: GameWorld, f: Fighter) -> bool:
 	if f == null or f.retired or f.bout_id >= 0 or Reality.busy(f):
 		return false
+	if w.role == "atleta" and f.id == int(w.athlete.get("id", -1)) and int((w.athlete.get("am", {"pro": 0}) as Dictionary).get("pro", -1)) < 0:
+		# Ainda está no circuito amador: proposta de profissional só depois de assinar.
+		return false
 	if not f.injury.is_empty() and int(f.injury.get("weeks", 0)) > 2:
 		return false
 	return free_from(w, f) <= w.week + BOOK_AHEAD
@@ -97,7 +100,8 @@ static func purse(w: GameWorld, f: Fighter, tier: int, title: bool) -> Dictionar
 	if title:
 		mult *= 1.6
 	if not f.is_pro():
-		mult *= 0.6
+		# Estreia paga pouco, a não ser para quem os olheiros já viram ganhar medalha.
+		mult *= 0.6 + 1.1 * float(f.vida.get("vitrine", 0.0))
 	# Contrato renovado com aumento (ver Promotions).
 	if tier == 2:
 		mult *= float(f.promo.get("k", 1.0))

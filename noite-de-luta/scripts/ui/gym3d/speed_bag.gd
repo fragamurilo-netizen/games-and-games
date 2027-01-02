@@ -1,7 +1,7 @@
 extends Node3D
 ## Pera: a prancha redonda presa na parede, o girador e a bexiga de couro que bate nela e volta. Depois do soco ela
 ## bate três vezes na prancha antes de ficar no ponto de novo.
-const M := 4.08
+const M := ArenaBowl.METER
 const SWING := 1.18
 const HANG := 0.30 * M
 

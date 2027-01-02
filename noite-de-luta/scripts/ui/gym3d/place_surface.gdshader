@@ -8,7 +8,7 @@ uniform bool sheet = false;
 uniform int kind = 0;
 uniform vec4 tint : source_color, color_conversion_disabled = vec4(1.);
 uniform vec4 second : source_color, color_conversion_disabled = vec4(.5);
-uniform float unit = 4.08; // unidades do palco por metro
+uniform float unit = 3.85; // unidades do palco por metro
 uniform float fine = 1.;   // 0 no celular mais simples
 uniform float lift = 1.;   // quanto da luz assada aparece
 uniform float sun = .30;   // quanto das luzes do motor cai no cenário (em quem anda elas caem inteiras)
@@ -160,6 +160,19 @@ void fragment() {
 		col = mix(second.rgb, col * (.95 + .08 * ch(floor(q))), h);
 		rough = .16 + .05 * broad;
 		spec = .75;
+	} else if (m == 14) { // quadra: ripa fina de madeira envernizada
+		vec2 q = vec2(p.y / .062, p.x);
+		float row = floor(q.x);
+		float shift = ch(vec2(row, 7.)) * 5.;
+		float board = floor(q.y / 1.15 + shift);
+		float tone = ch(vec2(row, board));
+		float seen = 1. - smoothstep(.010, .045, px);
+		float grain = cn(vec2(q.x * 3. + tone * 31., q.y * 2.3)) * seen;
+		float gap = min(fract(q.x), 1. - fract(q.x)) * .062;
+		h = mix(1., smoothstep(0., .0014 + px * .7, gap), .55 * seen);
+		col *= mix(1., .82 + .30 * tone, mix(.45, 1., seen)) * (.93 + .12 * grain) * (.94 + .10 * broad);
+		rough = .20 + .10 * broad;
+		spec = .62;
 	} else {
 		col *= .96 + .07 * broad;
 	}

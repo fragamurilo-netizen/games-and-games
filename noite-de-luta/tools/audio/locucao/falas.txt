@@ -667,3 +667,249 @@ ficha N 0
 pt: Olho na ficha dos dois.|Vamos comparar os números.|Lado a lado, as medidas desta luta.
 en: Here is the tale of the tape.|Let us compare the numbers.|Side by side, the measurements for this fight.
 es: Vamos con la ficha de la pelea.|Comparemos los números.|Lado a lado, las medidas de esta pelea.
+
+# A história de cada um, contada enquanto caminha (`booth_story.gd`). Sem nome: o narrador acabou de dizer quem é.
+conta_peso C 0
+pt: Não bateu o peso na balança. Vamos ver como o corpo responde.|Passou do peso ontem, e isso pegou mal. Hoje precisa dar resposta.
+en: Missed weight at the scale. Let us see how the body responds.|Came in heavy yesterday, and people noticed. Tonight calls for an answer.
+es: No dio el peso en la báscula. Vamos a ver cómo responde el cuerpo.|Se pasó de peso ayer, y cayó mal. Hoy tiene que dar una respuesta.
+
+conta_hora C 0
+pt: Aceitou essa luta em cima da hora. Coragem não falta.|Entrou no card de última hora, quase sem tempo de preparação.
+en: Took this fight on short notice. You have to respect the courage.|A late replacement, with almost no time to prepare.
+es: Aceptó esta pelea a última hora. Coraje no le falta.|Entró en la cartelera a último momento, casi sin tiempo de preparación.
+
+conta_defesa1 C 0
+pt: É a primeira defesa de cinturão. Ganhar é uma coisa, manter é outra.
+en: This is the first title defense. Winning it is one thing, keeping it is another.
+es: Es la primera defensa del título. Ganarlo es una cosa, mantenerlo es otra.
+
+conta_defesa2 C 0
+pt: Vai para a segunda defesa de cinturão. Agora todo mundo estuda o seu jogo.
+en: Going for a second title defense. Everybody studies your game now.
+es: Va por la segunda defensa del título. Ahora todos estudian su juego.
+
+conta_defesa3 C 0
+pt: Terceira defesa de cinturão. Já começa a falar em reinado.
+en: A third title defense. People are starting to talk about a reign.
+es: Tercera defensa del título. Ya se empieza a hablar de reinado.
+
+conta_defesa4 C 0
+pt: Quarta defesa de cinturão. A categoria inteira corre atrás.
+en: A fourth title defense. The whole division is chasing.
+es: Cuarta defensa del título. Toda la categoría viene detrás.
+
+conta_defesa5 C 0
+pt: Quinta defesa de cinturão. Isso já é coisa de lenda.
+en: A fifth title defense. That is legendary territory.
+es: Quinta defensa del título. Eso ya es cosa de leyenda.
+
+conta_defesa6 C 0
+pt: Já perdi a conta de quantas vezes esse cinturão foi defendido.
+en: I have lost count of how many times that belt has been defended.
+es: Ya perdí la cuenta de cuántas veces se defendió ese cinturón.
+
+conta_ex C 0
+pt: Já teve um cinturão na cintura, e quer sentir aquilo outra vez.
+en: There has been a belt around this waist before. Tonight is about getting that feeling back.
+es: Ya tuvo un cinturón en la cintura, y quiere sentir eso otra vez.
+
+conta_desafia C 0
+pt: É a primeira disputa de cinturão da carreira. Esperou a vida inteira por essa noite.
+en: This is the first title shot of this career. A whole life waiting for this night.
+es: Es su primera pelea por el título. Esperó toda la vida esta noche.
+
+conta_invicto C 0
+pt: Nunca perdeu na carreira. Hoje tem gente querendo mudar isso.|Carreira perfeita até aqui, nenhuma derrota.
+en: Never lost as a professional. Somebody wants to change that tonight.|A perfect record so far, not a single loss.
+es: Nunca perdió en su carrera. Hoy alguien quiere cambiar eso.|Carrera perfecta hasta aquí, ninguna derrota.
+
+conta_seq3 C 0
+pt: Vem de três vitórias seguidas. Chega no melhor momento.|Três vitórias em sequência. A confiança está lá em cima.
+en: That is three wins in a row. What a time to be on a roll.|Three straight victories. The confidence is sky high.
+es: Viene de tres victorias seguidas. Llega en su mejor momento.|Tres victorias al hilo. La confianza está por las nubes.
+
+conta_seq4 C 0
+pt: São quatro vitórias seguidas. Está difícil de parar.
+en: Four wins in a row now. Getting hard to stop.
+es: Son cuatro victorias seguidas. Está difícil de frenar.
+
+conta_seq5 C 0
+pt: Cinco vitórias seguidas. Isso não é sorte, é trabalho.
+en: Five straight wins. That is not luck, that is work.
+es: Cinco victorias seguidas. Eso no es suerte, es trabajo.
+
+conta_seq6 C 0
+pt: Seis vitórias seguidas. Quem consegue segurar?
+en: Six in a row. Who is going to stop that?
+es: Seis victorias seguidas. ¿Quién puede frenar eso?
+
+conta_seq7 C 0
+pt: Sete vitórias seguidas. É uma das melhores fases do esporte.
+en: Seven straight wins. One of the best runs in the sport.
+es: Siete victorias seguidas. Una de las mejores rachas del deporte.
+
+conta_seq8 C 0
+pt: Oito vitórias seguidas. A última derrota já ficou longe.
+en: Eight in a row. That last loss feels like a long time ago.
+es: Ocho victorias seguidas. La última derrota ya quedó lejos.
+
+conta_seq9 C 0
+pt: Nove vitórias seguidas. Mais uma e são dez.
+en: Nine straight. One more makes ten.
+es: Nueve victorias seguidas. Una más y son diez.
+
+conta_seq10 C 0
+pt: Uma sequência de dois dígitos. Pouca gente na história fez isso.
+en: A double digit win streak. Very few in history have done that.
+es: Una racha de dos dígitos. Muy pocos en la historia lo lograron.
+
+conta_perde2 C 0
+pt: São duas derrotas seguidas. Hoje a pressão é enorme.|Vem de duas derrotas. Precisa demais dessa vitória.
+en: Two losses in a row. The pressure is enormous tonight.|Coming off back to back losses. This is a must win.
+es: Son dos derrotas seguidas. Hoy la presión es enorme.|Viene de dos derrotas. Necesita muchísimo esta victoria.
+
+conta_perde3 C 0
+pt: Faz tempo que não vence. Pode ser a última chance na casa.
+en: It has been a long time since the last win. This could be the last chance here.
+es: Hace mucho que no gana. Puede ser la última oportunidad aquí.
+
+conta_volta C 0
+pt: Faz mais de um ano que não luta. A grande pergunta é o ritmo.
+en: More than a year away from competition. The big question is the timing.
+es: Hace más de un año que no pelea. La gran pregunta es el ritmo.
+
+conta_casa C 0
+pt: Luta em casa hoje! Olha o barulho dessa arena!
+en: Fighting at home tonight! Listen to the noise in here!
+es: ¡Hoy pelea en casa! ¡Escuchen el ruido de esta arena!
+
+conta_ko C 0
+pt: Quase todas as vitórias vieram por nocaute. Tem dinamite nas mãos.|Quando a mão entra, a luta acaba. Os números mostram isso.
+en: Almost every win has come by knockout. There is dynamite in those hands.|When that hand lands, the night is over. The numbers prove it.
+es: Casi todas las victorias fueron por nocaut. Tiene dinamita en las manos.|Cuando entra esa mano, se acaba la pelea. Los números lo dicen.
+
+conta_fin C 0
+pt: A maioria das vitórias veio por finalização. No chão, o perigo é constante.|Se a luta for para o chão, todo cuidado é pouco.
+en: Most of those wins came by submission. On the mat, the danger never stops.|If this goes to the ground, there is danger everywhere.
+es: La mayoría de las victorias fue por sumisión. En el suelo, el peligro es constante.|Si la pelea va al suelo, todo cuidado es poco.
+
+conta_topo C 0
+pt: Está entre os primeiros do ranking. Uma vitória aqui deixa o cinturão bem perto.
+en: Right near the top of the rankings. A win here puts the title within reach.
+es: Está entre los primeros del ranking. Una victoria aquí deja el título muy cerca.
+
+conta_quarenta C 0
+pt: Perto dos quarenta, e ainda neste nível. É de se admirar.
+en: Close to forty, and still at this level. You have to admire that.
+es: Cerca de los cuarenta, y todavía a este nivel. Es de admirar.
+
+conta_garoto C 0
+pt: Tem pouca idade e muito futuro. Hoje é prova de gente grande.
+en: So young, with so much ahead. Tonight is a grown up test.
+es: Tiene poca edad y mucho futuro. Hoy es prueba de grandes.
+
+conta_veterano C 0
+pt: São mais de trinta lutas na carreira. Já viu de tudo aqui dentro.
+en: More than thirty professional fights. Has seen everything in there.
+es: Son más de treinta peleas en la carrera. Ya vio de todo ahí adentro.
+
+conta_queixo C 0
+pt: O queixo já falhou mais de uma vez. Cada troca é um risco.
+en: That chin has been cracked more than once. Every exchange is a risk.
+es: La mandíbula ya falló más de una vez. Cada intercambio es un riesgo.
+
+conta_dec C 0
+pt: Costuma levar a luta até o fim. Fôlego não vai faltar.
+en: Used to going the distance. The gas tank will not be a problem.
+es: Suele llevar la pelea hasta el final. Aire no le va a faltar.
+
+abre_farpas C 0
+pt: A semana foi quente. Teve provocação na coletiva, e o clima não melhorou.|Falaram muito durante a semana. Agora é hora de provar.
+en: It has been a heated week. Words at the press conference, and it never cooled down.|There was a lot of talking this week. Now it is time to prove it.
+es: La semana fue caliente. Hubo provocación en la conferencia, y el clima no mejoró.|Hablaron mucho durante la semana. Ahora hay que demostrarlo.
+
+abre_ranking C 0
+pt: É luta de topo de ranking. Quem vencer dá um salto na fila do cinturão.
+en: This is a top of the rankings fight. The winner takes a big step towards the title.
+es: Es una pelea de lo más alto del ranking. Quien gane da un salto en la fila por el título.
+
+abre_idade C 0
+pt: É experiência contra juventude. São muitos anos de diferença.
+en: Experience against youth. There are a lot of years between these two.
+es: Es experiencia contra juventud. Hay muchos años de diferencia.
+
+abre_altura C 0
+pt: Olha a diferença de altura. Entrar nessa distância vai ser um problema.
+en: Look at the height difference. Getting inside is going to be a problem.
+es: Mira la diferencia de altura. Entrar en esa distancia va a ser un problema.
+
+abre_guarda C 0
+pt: Guarda destra contra guarda canhota. A briga começa pelo pé de fora.
+en: Orthodox against southpaw. It all starts with the battle for the outside foot.
+es: Guardia diestra contra guardia zurda. Todo empieza por ganar el pie de afuera.
+
+abre_nocaute C 0
+pt: Pouca coisa aqui chega até os juízes. Melhor não piscar.
+en: Not many of their fights reach the judges. Do not blink.
+es: Pocas de sus peleas llegan a los jueces. Mejor no parpadear.
+
+s_kd C 0
+pt: Aquela queda na lona pesa muito na conta dos juízes.
+en: That knockdown weighs a lot on the scorecards.
+es: Esa caída pesa mucho en las tarjetas.
+
+s_precisa C 1
+pt: @ precisa acabar com a luta. Nos pontos, não dá mais.
+en: @ needs a finish now. It will not come on points.
+es: @ necesita terminar la pelea. Por puntos ya no alcanza.
+
+s_cansados C 0
+pt: O ritmo caiu dos dois lados. Agora é coração.
+en: The pace has dropped on both sides. Now it is all heart.
+es: Bajó el ritmo de los dos lados. Ahora es puro corazón.
+
+s_campeao C 0
+pt: Esse cinturão está correndo perigo hoje.
+en: That belt is in real danger tonight.
+es: Ese cinturón está en peligro esta noche.
+
+minuto_final N 2
+pt: Último minuto da luta! Levanta, arena!
+en: Final minute of the fight! Listen to this place!
+es: ¡Último minuto de la pelea! ¡Se levanta la arena!
+
+fim_seq C 1
+pt: E a sequência continua! Isso já é conversa de cinturão.
+en: And the streak goes on! This is title talk now.
+es: ¡Y la racha sigue! Esto ya es tema de título.
+
+fim_cai C 1
+pt: Caiu a invencibilidade! Que noite!
+en: The undefeated record is gone! What a night!
+es: ¡Se acabó el invicto! ¡Qué noche!
+
+fim_segue C 1
+pt: Segue sem conhecer a derrota! Impressionante!
+en: Still undefeated! Impressive!
+es: ¡Sigue sin conocer la derrota! ¡Impresionante!
+
+fim_jejum C 1
+pt: Que alívio! Precisava demais dessa vitória.
+en: What a relief! That win was badly needed.
+es: ¡Qué alivio! Necesitaba mucho esta victoria.
+
+fim_hora C 1
+pt: E aceitou a luta em cima da hora! Que história!
+en: And on short notice! What a story!
+es: ¡Y aceptó la pelea a última hora! ¡Qué historia!
+
+fim_casa C 1
+pt: Em casa, com essa torcida! Não tem noite melhor!
+en: At home, in front of this crowd! It does not get better!
+es: ¡En casa, con esta gente! ¡No hay noche mejor!
+
+fim_topo C 1
+pt: Agora não tem como negar. O próximo passo é o cinturão.
+en: There is no denying it now. The title has to be next.
+es: Ya no se puede negar. El próximo paso es el título.

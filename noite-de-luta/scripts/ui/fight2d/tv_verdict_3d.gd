@@ -63,6 +63,10 @@ func _up(delay := 0.0, span := 0.45) -> float:
 	return smoothstep(_call + delay, _call + delay + span, _t)
 
 
+func cue() -> String:
+	return _shot
+
+
 func play() -> void:
 	_read()
 	var looks: Array[Look] = [null, null]

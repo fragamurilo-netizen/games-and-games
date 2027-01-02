@@ -1,9 +1,10 @@
 class_name PerfPanel
 extends CanvasLayer
-## Painel de medição (Opções › Tela): uma faixa pequena no alto da tela com quadros por
+## Painel de medição (Opções › Jogo): uma faixa pequena no alto da tela com quadros por
 ## segundo, memória e quanto demoraram a última virada de semana, a última gravação do save,
 ## a abertura da carreira e a montagem da última tela. Serve para medir o jogo num celular de
 ## verdade. Um toque copia os números (com o modelo do aparelho) para colar numa conversa.
+## Com `AppSettings.fps_counter` e sem o painel, fica só o número de quadros, sem caixa e sem toque.
 ##
 ## Texto técnico, sempre em português e sem tradução: é ferramenta de quem testa, não do jogo.
 
@@ -16,17 +17,28 @@ var _acc := 0.0
 
 ## Liga ou desliga o painel conforme a opção salva. Chamado na abertura e pela tela de Opções.
 static func sync(host: Node) -> void:
-	if AppSettings.perf_panel and not is_instance_valid(_inst):
-		_inst = PerfPanel.new()
-		host.get_tree().root.add_child.call_deferred(_inst)
-	elif not AppSettings.perf_panel and is_instance_valid(_inst):
+	if is_instance_valid(_inst):
 		_inst.queue_free()
 		_inst = null
+	if AppSettings.perf_panel or AppSettings.fps_counter:
+		_inst = PerfPanel.new()
+		host.get_tree().root.add_child.call_deferred(_inst)
 
 
 func _ready() -> void:
 	layer = LAYER
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if not AppSettings.perf_panel:
+		_label = UIKit.label("", "Section")
+		_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		_label.add_theme_color_override(&"font_color", Color.WHITE)
+		_label.add_theme_constant_override(&"outline_size", 7)
+		_label.add_theme_color_override(&"font_outline_color", Color("#0A0A0B"))
+		var safe: Rect2 = UIManager.main.safe_margins() if UIManager.main != null else Rect2()
+		_label.position = Vector2(10 + safe.position.x, 4 + safe.position.y)
+		add_child(_label)
+		_refresh()
+		return
 	var panel := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0, 0, 0, 0.72)
@@ -55,7 +67,7 @@ func _process(delta: float) -> void:
 
 
 func _refresh() -> void:
-	_label.text = text()
+	_label.text = text() if AppSettings.perf_panel else "%d" % Engine.get_frames_per_second()
 
 
 ## As duas linhas do painel.

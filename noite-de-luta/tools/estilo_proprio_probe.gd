@@ -20,6 +20,18 @@ func _sign(c: Dictionary, with_guard: bool) -> String:
 	return s
 
 
+## Correlação dos pares: 1 quando quem está mais de lado numa conta também está na outra.
+func _together(pairs: Array[Vector2]) -> float:
+	var mid := Vector2.ZERO
+	for p in pairs:
+		mid += p / pairs.size()
+	var sum := Vector3.ZERO
+	for p in pairs:
+		var d := p - mid
+		sum += Vector3(d.x * d.y, d.x * d.x, d.y * d.y)
+	return sum.x / maxf(0.0001, sqrt(sum.y * sum.z))
+
+
 func _show(f: Fighter) -> void:
 	var c := OwnStyle.card(f)
 	print("%s (%s%s) [%s] %s" % [f.display_name(), f.base, "/" + f.base2 if f.base2 != "" else "", Archetype.of(f), "à mão" if c.mao else ""])
@@ -125,7 +137,8 @@ func _initialize() -> void:
 		guards["%.2f %.2f %s" % [float(g.lean), float(g.blade), str(g.lead)]] = true
 	# A guarda de quem está em Capture.OWN foi copiada para a ficha (é ela que chega à loja): as duas têm de bater.
 	var own_guards: Dictionary = (load(OwnStyle.CAPTURE) as GDScript).get_script_constant_map()["OWN"]
-	var apart := {"n": 0, "lean": 0.0, "blade": 0.0}
+	var apart := {"n": 0, "lean": 0.0, "hand": 0.0, "seen": 0.0}
+	var sides: Array[Vector2] = []
 	for key: String in own_guards:
 		var hand: Dictionary = (rows.get(key, {}) as Dictionary).get("guarda", {})
 		var same := hand.has_all(["idle", "lean", "blade", "lead", "rear", "speed"])
@@ -145,10 +158,15 @@ func _initialize() -> void:
 			check(g.get("idle") == own_guards[key].idle and int(m.fonte) == 2 and is_equal_approx(float(g.lean), Movimento._curve(Movimento.TRONCO, m.tronco)) \
 				and absf(float(g.blade) - clampf(Movimento._curve(Movimento.PERFIL, m.perfil) - Movimento.giro(g.idle), -24.0, 30.0)) < 0.01, key + ": guarda própria não aplicada")
 			apart.lean += absf(float(g.lean) - float(own_guards[key].lean))
-			apart.blade += absf(float(g.blade) - float(own_guards[key].blade))
+			# O acerto à mão somava o perfil ao giro que cada gravação já traz. O que se compara é o ombro que aparece.
+			apart.hand += float(own_guards[key].blade) + Movimento.giro(g.idle)
+			apart.seen += float(g.blade) + Movimento.giro(g.idle)
+			sides.append(Vector2(float(own_guards[key].blade), m.perfil))
 			apart.n += 1
-	print("guardas conhecidas: %d; a do perfil fica a %.1f grau de inclinação e %.1f de perfil da acertada à mão" % [apart.n, apart.lean / maxf(1.0, apart.n), apart.blade / maxf(1.0, apart.n)])
-	check(apart.n >= 36 and apart.lean <= 1.5 * apart.n and apart.blade <= 5.0 * apart.n, "o perfil de movimento fugiu das guardas acertadas à mão")
+	var n := maxf(1.0, apart.n)
+	var order := _together(sides)
+	print("guardas conhecidas: %d; inclinação a %.1f grau da acertada à mão; ombro de lado %.1f graus em média (à mão %.1f); mesma ordem %.2f" % [apart.n, apart.lean / n, apart.seen / n, apart.hand / n, order])
+	check(apart.n >= 36 and apart.lean <= 1.5 * n and absf(apart.seen - apart.hand) <= 5.0 * n and order >= 0.75, "o perfil de movimento fugiu das guardas acertadas à mão")
 	print("guardas diferentes em 300 atletas: %d" % guards.size())
 	check(guards.size() >= 280, "guardas repetidas")
 	# Mundo fictício do app pessoal: o personagem luta como o atleta de origem.

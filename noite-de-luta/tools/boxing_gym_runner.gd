@@ -4,6 +4,7 @@ var out_dir := "user://academia"
 var failures := 0
 var checks := 0
 var headless := DisplayServer.get_name() == "headless"
+const Tela := preload("res://tools/tela.gd")
 
 
 func _check(ok: bool, label: String) -> void:
@@ -14,13 +15,10 @@ func _check(ok: bool, label: String) -> void:
 
 
 func _tap(label: String) -> void:
-	var scope: Node = UIManager._modals.back() if UIManager.has_modal() else UIManager.current()
-	for b: Button in scope.find_children("*","Button",true,false):
-		if b.is_visible_in_tree() and not b.disabled and (b.text.to_lower().begins_with(label.to_lower()) or b.accessibility_name == label):
-			b.pressed.emit()
-			for i in 3:
-				await get_tree().process_frame
-			return
+	if Tela.tap(UIManager._modals.back() if UIManager.has_modal() else UIManager.current(), label):
+		for i in 3:
+			await get_tree().process_frame
+		return
 	_check(false,"Controle indisponível • " + label)
 
 

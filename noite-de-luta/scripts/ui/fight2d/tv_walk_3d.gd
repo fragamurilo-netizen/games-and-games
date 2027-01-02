@@ -212,7 +212,37 @@ func leave() -> void:
 
 ## De longe, com a jaula inteira no quadro, a tela de cá fica: some só quando a lente chega nela.
 func wide() -> bool:
-	return _who >= 0 and _now in ["costas", "fora"]
+	return _now == "casa" or (_who >= 0 and _now in ["costas", "fora"])
+
+
+## A casa por cima, antes do primeiro atleta: a jaula acesa e vazia no meio da plateia, e a grua que desce até ela.
+func _stage_house(who: int) -> void:
+	_now = "casa"
+	_t = v.brain._wk.house
+	v._scene = "entrada"
+	for fig: Dictionary in v._figs:
+		fig.root.visible = false
+	if not v._ref_fig.is_empty():
+		v._ref_fig.root.visible = false
+	put_away()
+	floor_y = 0.0
+	_hear(1.0)
+	_room.visible = false
+	v._aisle.haze = 1.0
+	v._subjects = [v._figs[who]]
+	_house(1.0)
+	v.cues.celebrate(1.0, Vector3.ZERO, 0.8)
+
+
+## A grua começa no alto da arquibancada, do lado da passarela, e desce. A jaula fica na metade de cima do quadro: embaixo,
+## na plateia escura, entra o título da luta.
+func _lens_house(dt: float, cut: bool) -> void:
+	var tall := aspect() < 0.8
+	var from := Vector3(-46.0, 38.0, 58.0) if not tall else Vector3(-26.0, 58.0, 74.0)
+	var to := Vector3(-26.0, 28.0, 48.0) if not tall else Vector3(-15.0, 48.0, 64.0)
+	var k := clampf(_t / v.brain._wk.house_s, 0.0, 1.0)
+	v._cam.fov = 48.0 if not tall else 58.0
+	place(from.lerp(to, k * (1.6 - 0.6 * k)), Vector3(0.0, -8.0, 0.0), 40.0, dt, cut)
 
 
 func stage(data: Dictionary, who: int, lt: float) -> void:
@@ -220,6 +250,9 @@ func stage(data: Dictionary, who: int, lt: float) -> void:
 		_begin(data, who)
 	_data = data
 	clock = lt
+	if v.brain._wk.opening():
+		_stage_house(who)
+		return
 	_now = shot_at(lt)
 	_t = lt - starts(_now)
 	v._scene = "entrada" if lt < Walkout.WALK_S else "chegada"
@@ -263,6 +296,7 @@ func stage(data: Dictionary, who: int, lt: float) -> void:
 		v.cues.tunnel(1.0, 1.0 - smoothstep(0.5, 1.6, _t))
 	elif _now in ["volta", "gesto", "canto"]:
 		v.cues.follow(1.0, _who)
+	v._tv.contact.settle(v._dt, "%d:%s" % [_who, _now])
 
 
 ## O corpo com a roupa do momento, antes de a cena pôr a pose.
@@ -431,14 +465,9 @@ func _play_hug(hero: Dictionary) -> void:
 	if mate.is_empty():
 		wear(hero, stand(hero, mid, mid + Vector3.RIGHT, "fala_calma", 0.0))
 	else:
-		var looks := _hug(hero, mate, mid, ahead, _t)
-		var w := smoothstep(1.25, 1.75, _t)
-		if w > 0.0:
-			var near := _face_to_face(hero, mate, mid, ahead)
-			for i in 2:
-				looks[i] = mix(looks[i], near[i], w)
-		(looks[0] as Look).mood = face_of(FOCUS, 0.05, maxf(wink(0.4), 1.0 - smoothstep(1.05, 1.35, _t)))
-		(looks[1] as Look).mood = face_of(URGE, chatter())
+		var looks := hug(hero, mate, mid, ahead, _t, smoothstep(1.25, 1.95, _t), 0.0, pats(_t + 0.3))
+		looks[0].mood = face_of(FOCUS, 0.05, maxf(wink(0.4), 1.0 - smoothstep(1.05, 1.35, _t)))
+		looks[1].mood = face_of(URGE, chatter())
 		wear(hero, looks[0])
 		wear(mate, looks[1])
 	var aide := _mate("aide")
@@ -449,64 +478,6 @@ func _play_hug(hero: Dictionary) -> void:
 		wear(guard, stand(guard, mid + Vector3(-5.6, 0, -4.0 * _side), mid + Vector3(-9.0, 0, -14.0 * _side), "fala_calma", 2.0))
 	_rig(mid + Vector3.UP * (floor_y + 6.6 * r.height_k), 0.5 * _side, 7.0, 6.4, 3.4)
 	_house(0.16)
-
-
-## Os dois abraçados em volta de `mid`: `ahead` é para onde o primeiro olha.
-func _hug(a: Dictionary, b: Dictionary, mid: Vector3, ahead: Vector3, t: float) -> Array:
-	var ra: Rig2D = a.rig
-	var rb: Rig2D = b.rig
-	var u := (ra.height_k + rb.height_k) * 0.5
-	var gap := 0.60 * u * (0.5 * (ra.chest_k + rb.chest_k))
-	var out := []
-	for i in 2:
-		var fig := a if i == 0 else b
-		var r: Rig2D = fig.rig
-		var face := ahead if i == 0 else -ahead
-		var right := face.cross(Vector3.UP)
-		var sway := 0.035 * sin(t * 1.9 + i * 0.6)
-		var chest := Basis(right, -(0.07 + sway)) * Basis(face, Vector3.UP, right)
-		var hip := mid - face * (gap + 0.14 * u) + right * (0.27 + sway) * u + Vector3.UP * (Gait.legs(r, r.height_k) * 0.985 + 0.12 * r.height_k)
-		out.append(Look.new(upright(r, fig.body, hip, chest), (face - right * 0.45 - Vector3.UP * 0.22).normalized(), Vector3.UP, Vector2(0.55, 0.55)))
-	var pat := maxf(0.0, sin(t * 11.5)) * smoothstep(0.1, 0.3, t)
-	embrace((out[0] as Look).p, ra, (out[1] as Look).p, rb, 1.0, 0, 0.0)
-	embrace((out[1] as Look).p, rb, (out[0] as Look).p, ra, 1.0, 0, pat)
-	for i in 2:
-		var look: Look = out[i]
-		var face := ahead if i == 0 else -ahead
-		var right := face.cross(Vector3.UP)
-		look.p[P.HEAD] = look.p[P.NECK] + (Vector3.UP * 0.90 + right * 0.40 + face * 0.34).normalized() * look.p[P.HEAD].distance_to(look.p[P.NECK])
-	return out
-
-
-## Testa quase com testa: o técnico segura o pescoço dele com as duas mãos, ele confirma com a cabeça.
-func _face_to_face(a: Dictionary, b: Dictionary, mid: Vector3, ahead: Vector3) -> Array:
-	var out := []
-	for i in 2:
-		var fig := a if i == 0 else b
-		var r: Rig2D = fig.rig
-		var face := ahead if i == 0 else -ahead
-		var right := face.cross(Vector3.UP)
-		var chest := Basis(right, -0.07) * Basis(face, Vector3.UP, right)
-		var hip := mid - face * 1.18 * r.height_k + right * 0.12 * r.height_k + Vector3.UP * (Gait.legs(r, r.height_k) * 0.985 + 0.12 * r.height_k)
-		out.append(Look.new(upright(r, fig.body, hip, chest), face, Vector3.UP, Vector2(0.7, 0.7)))
-	var la: Look = out[0]
-	var lb: Look = out[1]
-	var ra: Rig2D = a.rig
-	var rb: Rig2D = b.rig
-	var c := P.chest_of(la.p)
-	for s in 2:
-		var z := 1.0 if s == 0 else -1.0
-		# A mão direita dele cai no lado esquerdo do pescoço do atleta.
-		var neck := la.p[P.NECK] + (c.z * -z * 0.48 + Vector3.UP * 0.34 + c.x * 0.12) * ra.height_k
-		Actor.reach(lb.p, rb, s, neck, -c.z * z - Vector3.UP * 0.9)
-	for s in 2:
-		var z := 1.0 if s == 0 else -1.0
-		Actor.reach(la.p, ra, s, lb.p[P.EL + 1 - s] - Vector3.UP * 0.16 * rb.height_k, c.z * z * 0.6 - Vector3.UP)
-	watch(la, lb.p[P.HEAD], 1.0)
-	watch(lb, la.p[P.HEAD], 1.0)
-	var nod := sin(clampf((_t - 1.75) * 7.0, 0.0, PI * 3.0)) * 0.16
-	la.eyes = (la.eyes - Vector3.UP * nod).normalized()
-	return out
 
 
 ## Sem camisa e de frente para a jaula: o cutman passa a vaselina na testa, no nariz e nos ossos do rosto.
@@ -796,6 +767,9 @@ func lens(dt: float, cut: bool) -> void:
 	if _now != _last:
 		_last = _now
 		cut = true
+	if _now == "casa":
+		_lens_house(dt, cut)
+		return
 	var hero: Dictionary = v._subjects[0]
 	var p := Steady.points(hero)
 	if p.size() != P.COUNT:

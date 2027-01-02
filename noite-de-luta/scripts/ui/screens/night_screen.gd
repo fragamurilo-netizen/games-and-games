@@ -1,117 +1,69 @@
 extends BaseScreen
+## A noite de luta da organização, ao lado do octógono. O cartaz é o da próxima luta; o card impresso, na ordem em que
+## a noite acontece, vai recebendo os resultados. Assistir e simular moram no rodapé. No fim, o presidente escolhe os
+## bônus e vê as contas.
 
-const Index := preload("res://scripts/ui/components/league_index.gd")
-const PostReport := preload("res://scripts/systems/post_fight_report.gd")
-const Cycle := preload("res://scripts/ui/career_cycle_kit.gd")
 const Diary := preload("res://scripts/ui/card_diary_kit.gd")
-## A noite de luta da organização, ao lado do octógono: o card na ordem em que as lutas
-## acontecem (das preliminares à principal). Cada luta dá para assistir na transmissão ou
-## simular. No fim, o presidente escolhe os bônus da noite e vê as contas.
+const Circuit := preload("res://scripts/systems/circuit.gd")
+
+## Os bônus escolhidos para a noite: {"fotn": luta, "potn": [atleta, atleta]}.
+var _prize := {}
 
 
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	show_nav = false
+	max_content_width = 1500.0
 
 
 func refresh() -> void:
 	var w := world()
 	var ev := w.event(int(params["id"]))
 	var c := reset()
+	c.add_theme_constant_override(&"separation", UITokens.S3)
 	if ev == null:
-		c.add_child(UIKit.state_block("empty", "Evento não encontrado"))
+		c.add_child(HubKit.idle(I18n.t("Evento não encontrado"), "noite"))
 		return
-	screen_title = RealOrgs.title_of(w, ev)
-	screen_subtitle = "%s · %s" % [ev.city, Broadcast.night_kind(w, ev)]
+	screen_title = RealOrgs.title_of(w, ev, false).get_slice(" · ", 0)
+	screen_subtitle = ev.city
 	UIManager.refresh_chrome()
-	var lst := Org.event_bouts(w, ev)
-	var journal := Diary.section(w,ev,bool(params.get("diary",false)),func():
-		params["diary"] = not bool(params.get("diary",false))
-		refresh(), false)
-	if journal != null:
-		c.add_child(journal)
-	var foot := footer()
-	UIKit.clear(foot)
+	var fights := Org.event_bouts(w, ev)
 	if ev.closed:
-		_report(w, ev, c)
-		foot.add_child(UIKit.button("Voltar ao início", "PrimaryButton", func(): UIManager.goto("hub")))
+		_report(w, ev, fights)
+		DuelSheet.answers(footer(), [[I18n.t("Voltar ao início"), "PrimaryButton", UIManager.goto.bind("hub")]])
 		return
-	if lst.is_empty():
-		c.add_child(UIKit.state_block("empty", "Nenhuma luta no card", "Sem lutas, a noite é cancelada e a organização perde prestígio.", "Cancelar a noite", func():
-			Org.close_event(w, ev, {})
-			GameManager.save_now()
-			refresh()))
+	if fights.is_empty():
+		c.add_child(HubKit.idle(I18n.t("Nenhuma luta no card"), "noite"))
+		c.add_child(UIKit.label("Sem lutas, a noite é cancelada e a organização perde prestígio.", "", true))
+		DuelSheet.answers(footer(), [[I18n.t("Cancelar a noite"), "PrimaryButton", _close.bind(w, ev, {})]])
 		return
-	if WeekKit.incidents_section(w, c, ev, refresh) > 0:
-		c.add_child(UIKit.label("Resolva os problemas da semana antes de começar a noite.", "Muted", true))
-		foot.add_child(UIKit.button("Resolver", "PrimaryButton", func(): WeekKit.open_incident(w, FightWeek.pending(w, ev)[0], refresh)))
-		return
-	var pending := simulation_queue(w, ev)
-	var crew := RealOrgs.crew(w, ev)
-	var total := lst.size()
-	var done := total - pending.size()
-	var status := UIKit.hbox(5)
-	var counter := Index.line(I18n.t("CARD") + "  %02d / %02d" % [done, total], 24, UIColors.TEXT, "headline")
-	counter.custom_minimum_size.x = 146
-	status.add_child(counter)
-	for b: Bout in lst:
-		var mark := ColorRect.new()
-		mark.color = UIColors.RED if b.status == "feita" else (UIColors.GOLD if b.main_event else UIColors.LINE)
-		mark.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		mark.custom_minimum_size.y = 9
-		status.add_child(mark)
-	var fighters := []
-	for b: Bout in lst:
-		fighters.append(w.fighter(b.a))
-		fighters.append(w.fighter(b.b))
-	Portrait.add_group_button(status, w, fighters)
-	c.add_child(status)
-	if crew != "":
-		c.add_child(UIKit.label(crew, "Small", true))
-	if not pending.is_empty():
-		c.add_child(_simulation_bar(w, ev, pending))
-	var focus := int(params.get("bout", -1))
-	# Mostra o resultado recém-obtido sem alterar a ordem oficial do card.
-	var latest := w.bout(focus)
-	if latest != null and latest.event_id == ev.id and latest.status == "feita" and latest in lst:
-		c.add_child(_result(w, ev, latest))
-
-	for i in lst.size():
-		var b: Bout = lst[i]
-		if b.status == "feita":
-			if b != latest:
-				c.add_child(_result(w, ev, b))
-			continue
-		if not pending.is_empty() and b == pending[0]:
-			continue # O destaque e os dois botões fixos já cobrem essa luta.
-		var box := UIKit.vbox(UITokens.S1)
-		var label := "Luta principal" if b.main_event else ("Co-principal" if i == lst.size() - 2 else "Luta %d" % (i + 1))
-		box.add_child(UIKit.label(label, "Caps"))
-		box.add_child(OrgKit.bout_row(w,b,Callable(),false,-1.0,false))
-		if b.status == "marcada":
-			var row := UIKit.hbox(UITokens.S2)
-			var bid := b.id
-			var watch := UIKit.button("Assistir", "GhostButton", func(): UIManager.push("fight", {"bout": bid, "spectator": true, "return_to_card":true}))
-			watch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			var sim := UIKit.button("Simular", "InkButton", _simulate.bind(w, ev, [b]))
-			sim.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			row.add_child(watch)
-			row.add_child(sim)
-			box.add_child(row)
-		c.add_child(box)
-	if not pending.is_empty():
-		var next: Bout = pending[0]
-		var nid := next.id
-		var row2 := UIKit.hbox(UITokens.S2)
-		var sim_card := UIKit.button(I18n.t("Simular próxima"), "PrimaryButton", _simulate.bind(w, ev, [next]))
-		var go := UIKit.button("Assistir", "GhostButton", func(): UIManager.push("fight", {"bout": nid, "spectator": true, "return_to_card":true}))
-		for action: Button in [go, sim_card]:
-			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			row2.add_child(action)
-		foot.add_child(row2)
+	var queue := simulation_queue(w, ev)
+	var trouble := FightWeek.pending(w, ev)
+	var next: Bout = queue[0] if not queue.is_empty() else null
+	var shown: Bout = next if next != null else fights.back()
+	var page := beside(_ringside(w, ev, shown, queue, fights.size()), 1.05)
+	if not trouble.is_empty():
+		WeekKit.incidents_section(w, page, ev, refresh)
+		DuelSheet.answers(footer(), [[I18n.t("Resolver"), "PrimaryButton", WeekKit.open_incident.bind(w, trouble[0], refresh)]])
+	elif next != null:
+		DuelSheet.answers(footer(), [[I18n.t("Assistir"), "GhostButton", _watch.bind(next)], [I18n.t("Simular próxima"), "PrimaryButton", _simulate.bind(w, ev, [next])]])
 	else:
-		foot.add_child(UIKit.button("Fechar a noite", "PrimaryButton", func(): _bonus_sheet(w, ev)))
+		page.add_child(_bonus(w, ev, fights))
+		DuelSheet.answers(footer(), [[I18n.t("Fechar a noite"), "PrimaryButton", func(): _close(w, ev, _prize)]])
+	var bill := CardBill.of_event(w, ev, null, func(b: Bout): _fight_sheet(w, ev, b), true)
+	if bill != null:
+		bill.mark(next)
+		page.add_child(bill)
+	var tail: Array = [Diary.line(w, ev, false)]
+	var crew := RealOrgs.announcer(w, ev)
+	if crew != "":
+		tail.append(ProgrammeLine.make(I18n.t("No microfone"), crew, Callable()))
+		var desk := RealOrgs.analyst(w, ev)
+		if desk != "":
+			tail.append(ProgrammeLine.make(I18n.t("Comentários"), desk, Callable()))
+	tail = tail.filter(func(l: Variant) -> bool: return l != null)
+	if not tail.is_empty():
+		page.add_child(HubKit.index(tail))
 	TutorialKit.tip(self, "night")
 
 
@@ -129,202 +81,155 @@ static func simulation_queue(w: GameWorld, ev: FightEvent, stop_before_main := f
 	return queue
 
 
-func _duel(w: GameWorld, b: Bout, result := false, compact := false) -> Control:
-	var row := UIKit.hbox(2)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	ArenaArt.mount(row, ArenaArt.fight(b))
-	ArenaArt.shade(row, 0.06, 0.42, true)
-	var side := 106 if compact else 148
-	var middle := UIKit.vbox(0)
-	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	middle.alignment = BoxContainer.ALIGNMENT_CENTER
-	var a := w.fighter(b.a)
-	var z := w.fighter(b.b)
-	var winner := int(b.result.get("winner_id",-1)) if result and not PostReport.voided(b) else -1
-	var title := I18n.t("Principal" if b.main_event else "A seguir")
-	if result:
-		title = I18n.t("Resultado")
-	elif b.title or b.interim or b.bmf:
-		title = I18n.t("Cinturão")
-	var label := Index.line(title.to_upper(), 19, Color("#FFCF7C"), "headline")
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	middle.add_child(label)
-	for f: Fighter in [a, z]:
-		var name_line := UIKit.hbox(6)
-		var flag := UIKit.flag(f.nation, 26)
-		flag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var corner := ColorRect.new()
-		corner.custom_minimum_size = Vector2(5, 22)
-		corner.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		corner.color = UIColors.CORNER_RED if f == a else UIColors.CORNER_BLUE
-		name_line.add_child(corner)
-		name_line.add_child(flag)
-		var line := Index.line(f.short_name().to_upper(), 28 if compact else 33, Color("#7AF2AE") if f.id == winner else Color.WHITE, "poster")
-		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		line.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		name_line.add_child(line)
-		middle.add_child(name_line)
-	var foot := Matchmaker.division_short(b.division) + " · %d R" % b.rounds
-	if result:
-		foot = "R%d · %s" % [int(b.result.get("round", b.rounds)), b.result.get("method","")]
-	var detail := Index.line(foot.to_upper(), 19, Color("#ECEEF2"), "headline")
-	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	middle.add_child(detail)
-	var left := FightKit.cutout(w, a, side)
-	var right := FightKit.cutout(w, z, side, true)
-	# A caixa de progresso usa o modo compacto sem resultado.
-	if result or not compact:
-		FightKit.profile_target(left,a)
-		FightKit.profile_target(right,z)
-	row.add_child(left)
-	row.add_child(middle)
-	row.add_child(right)
-	ArenaArt.rail(row, UIColors.CORNER_RED, UIColors.CORNER_BLUE)
-	return row
-
-
-func _simulation_bar(w: GameWorld, ev: FightEvent, queue: Array) -> Control:
-	var panel := UIKit.card("Card", UITokens.S1)
-	panel.name = "NightQueue"
-	var next: Bout = queue[0]
-	panel.add_child(_duel(w, next))
-	var before_main := simulation_queue(w, ev, true)
+## A luta da vez, o que acabou de acontecer e o atalho para quem não quer ver luta por luta.
+func _ringside(w: GameWorld, ev: FightEvent, shown: Bout, queue: Array, total: int) -> Control:
+	var v := UIKit.vbox(10)
+	v.name = "NightQueue"
+	var poster := HubKit.poster(w, shown, ev, _fight_sheet.bind(w, ev, shown))
+	v.add_child(poster)
+	var extra := 0.0
+	if not queue.is_empty():
+		v.add_child(DuelSheet.facts([[I18n.t("A seguir"), I18n.t("Luta %d de %d") % [total - queue.size() + 1, total]]]))
+		extra += 52.0
+	var last := w.bout(int(params.get("bout", -1)))
+	if last != null and last.event_id == ev.id and last.status == "feita" and last != shown:
+		var ticket := FightTicket.of_bout(w, last, _how(w, last))
+		if ticket != null:
+			ticket.name = "Result%d" % last.id
+			v.add_child(ticket.open(_fight_sheet.bind(w, ev, last)))
+			extra += 150.0
 	if queue.size() > 1:
-		var choices := UIKit.hbox(8)
-		if before_main.size() > 1 and before_main.size() < queue.size():
-			var stop := UIKit.button(I18n.t("Antes da principal · %d") % before_main.size(), "GhostButton", _simulate.bind(w, ev, before_main))
-			stop.tooltip_text = I18n.t("Parar antes da luta principal")
-			stop.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			UIKit.shrink_button(stop)
-			choices.add_child(stop)
-		var finish := UIKit.button(I18n.t("Até o fim · %d") % queue.size(), "InkButton", _simulate.bind(w, ev, queue))
-		finish.accessibility_name = I18n.t("Simular até o fim · %d") % queue.size()
-		finish.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		UIKit.shrink_button(finish)
-		choices.add_child(finish)
-		panel.add_child(choices)
-	return UIKit.card_panel(panel)
+		var before := simulation_queue(w, ev, true)
+		var jumps: Array = []
+		if before.size() > 1 and before.size() < queue.size():
+			jumps.append([I18n.t("Simular até a principal"), "GhostButton", _simulate.bind(w, ev, before)])
+		jumps.append([I18n.t("Simular até o fim"), "GhostButton", _simulate.bind(w, ev, queue)])
+		v.add_child(HubKit.tapes(jumps))
+		extra += 74.0
+	if UILayout.side_by_side():
+		poster.custom_minimum_size.y = maxf(210.0, HubKit.free_height() - extra)
+	return v
 
 
-func _result(w: GameWorld, ev: FightEvent, b: Bout) -> Control:
-	var panel := UIKit.card("Card", 6)
-	panel.name = "Result%d" % b.id
-	panel.add_child(_duel(w, b, true, true))
-	panel.add_child(UIKit.label(Cycle.result_line(w, b), "Section", true))
-	panel.add_child(UIKit.label(AthleteKit.rtm_line(b.result, b.rounds), "Small", true))
-	if b.result.get("method", "") == "DEC" or b.result.has("ballots") or (int(b.result.get("winner_id", -1)) < 0 and not b.result.get("cards", []).is_empty()):
-		panel.add_child(UIKit.label(I18n.t("Juízes · %s") % FightKit.cards_text(b), "Small", true))
-	if Cycle.Impact.applies(w, ev, b):
-		panel.add_child(Cycle.impact_rows(w, b))
-		Cycle._next_defense(w, b, panel)
-		panel.add_child(UIKit.button(I18n.t("Detalhes"), "TextButton", Cycle.show.bind(w, ev, b)))
-	return UIKit.card_panel(panel)
+## "Miller venceu: TKO R2".
+static func _how(w: GameWorld, b: Bout) -> String:
+	return I18n.t("Resultado anulado") if bool(b.result.get("overturned", false)) else Circuit.result_line(w, b).replace("  ·  ", ": ")
+
+
+func _watch(b: Bout) -> void:
+	UIManager.push("fight", {"bout": b.id, "spectator": true, "return_to_card": true})
+
+
+## A folha de uma luta do card: assistir ou simular só ela, antes; depois, o que ela deixou.
+func _fight_sheet(w: GameWorld, ev: FightEvent, b: Bout) -> void:
+	var lines := BoutSheet.lines(w, ev, b, refresh)
+	if b in simulation_queue(w, ev):
+		lines.push_front(ProgrammeLine.make(I18n.t("Simular esta luta"), "", func():
+			UIManager.close_modal()
+			_simulate(w, ev, [b])))
+		lines.push_front(ProgrammeLine.make(I18n.t("Assistir"), "", func():
+			UIManager.close_modal()
+			_watch(b)))
+	BoutSheet.open(w, ev, b, [], lines)
 
 
 func _simulate(w: GameWorld, ev: FightEvent, queue: Array) -> void:
-	var progress := UIKit.vbox(UITokens.S2)
-	progress.custom_minimum_size.x = 480
-	var count := UIKit.label("Simular", "Section", true)
-	var pair := UIKit.vbox(0)
-	var meter := UIKit.bar(0, maxi(queue.size(),1), UIColors.RED, 9)
-	progress.add_child(count)
-	progress.add_child(pair)
-	progress.add_child(meter)
+	var v := UIKit.vbox(UITokens.S2)
+	v.custom_minimum_size.x = 480
+	var count := UIKit.label("", "Small")
+	var red := PosterLabel.make("", 76, UIColors.TEXT, 112.0)
+	var blue := PosterLabel.make("", 76, UIColors.TEXT, 112.0)
+	var meter := UIKit.meter(0.0, 9)
+	for n: Control in [count, red, blue, meter]:
+		v.add_child(n)
 	if queue.size() > 1:
-		progress.add_child(UIKit.button("Parar simulação", "GhostButton", UIManager.close_modal))
-	UIManager.show_modal(progress, false, false)
-	var done := []
+		v.add_child(UIKit.button(I18n.t("Parar"), "GhostButton", UIManager.close_modal))
+	UIManager.show_modal(v, false, false)
+	var done := 0
 	for b: Bout in queue:
 		if b not in simulation_queue(w, ev):
 			continue
-		count.text = "Simulando luta %d de %d" % [done.size() + 1, queue.size()]
-		UIKit.clear(pair)
-		pair.add_child(_duel(w, b, false, true))
-		meter.value = done.size() + 1
+		count.text = I18n.t("Luta %d de %d") % [done + 1, queue.size()]
+		red.text = w.fighter(b.a).short_name()
+		blue.text = w.fighter(b.b).short_name()
+		meter.value = 100.0 * (done + 1) / queue.size()
 		await get_tree().process_frame
 		# Voltar no Android equivale a parar entre lutas.
 		if not UIManager.has_modal():
 			break
-		if b.status == "marcada":
-			Career.simulate(w, b)
-			if b.status == "feita":
-				done.append(b)
+		Career.simulate(w, b)
+		if b.status == "feita":
+			done += 1
+			params["bout"] = b.id
 	if UIManager.has_modal():
 		UIManager.close_modal()
-	if not done.is_empty():
-		params["bout"] = done.back().id
+	if done > 0:
 		GameManager.save_now()
 	refresh()
 	scroll_to_top()
 
 
-## Bônus da noite: a luta da noite (os dois lutadores ganham) e duas performances. Vem com a
-## sugestão do matchmaker; o presidente troca se quiser.
-func _bonus_sheet(w: GameWorld, ev: FightEvent) -> void:
-	var sug := Org.auto_bonuses(w, ev)
-	var state := {"fotn": int(sug["fotn"]), "potn": (sug["potn"] as Array).duplicate()}
-	var v := UIKit.vbox(UITokens.S2)
-	v.custom_minimum_size.x = 560
-	v.add_child(UIKit.label("Bônus da noite", "Section"))
-	if Org.real_presidency(w):
-		v.add_child(UIKit.kicker(Org.president(w)))
-	v.add_child(UIKit.label("US$ %s mil para cada. Bônus dá fama a quem recebe e mostra que a organização paga bem." % str(int(Org.BONUS / 1000.0)), "Small", true))
-	v.add_child(UIKit.label("Luta da noite", "Caps"))
-	var g := ButtonGroup.new()
-	var fl := UIKit.flow(8)
-	for b: Bout in Org.event_bouts(w, ev):
-		var bid := b.id
-		fl.add_child(UIKit.chip("%s vs %s" % [w.fighter(b.a).short_name(), w.fighter(b.b).short_name()], bid == int(state["fotn"]), g, func(): state["fotn"] = bid))
-	v.add_child(fl)
-	v.add_child(UIKit.label("Performance da noite (até duas)", "Caps"))
-	var fl2 := UIKit.flow(8)
-	for b: Bout in Org.event_bouts(w, ev):
-		var wid := int(b.result.get("winner_id", -1))
-		if wid < 0:
+## Os bônus da noite: a luta (os dois ganham) e até duas performances. Vem com a sugestão do matchmaker.
+func _bonus(w: GameWorld, ev: FightEvent, fights: Array) -> Control:
+	if _prize.is_empty():
+		var idea := Org.auto_bonuses(w, ev)
+		_prize = {"fotn": int(idea["fotn"]), "potn": (idea["potn"] as Array).duplicate()}
+	var nights: Array = [[-1, I18n.t("Nenhuma")]]
+	var people: Array = [[-1, I18n.t("Ninguém")]]
+	for b: Bout in fights:
+		if b.status != "feita":
 			continue
-		var f := w.fighter(wid)
-		var ch := UIKit.chip(f.short_name(), (state["potn"] as Array).has(wid), null, func(): pass)
-		ch.toggled.connect(func(on: bool):
-			var lst: Array = state["potn"]
-			if on and not lst.has(wid):
-				if lst.size() >= 2:
-					ch.set_pressed_no_signal(false)
-					UIManager.toast("São duas performances por noite.")
-					return
-				lst.append(wid)
-			elif not on:
-				lst.erase(wid))
-		fl2.add_child(ch)
-	v.add_child(fl2)
-	v.add_child(UIKit.button("Pagar e fechar a noite", "PrimaryButton", func():
-		Org.close_event(w, ev, state)
-		GameManager.save_now()
-		UIManager.close_modal()
+		nights.append([b.id, "%s vs %s" % [w.fighter(b.a).short_name(), w.fighter(b.b).short_name()]])
+		var f := w.fighter(int(b.result.get("winner_id", -1)))
+		if f != null:
+			people.append([f.id, f.short_name()])
+	var v := OptionList.new()
+	v.name = "Bonus"
+	v.head(I18n.t("Bônus da noite: %s para cada") % Fmt.money(Org.BONUS))
+	v.add(OptionRow.pick(I18n.t("Luta da noite"), nights, int(_prize["fotn"]), func(id: int): _prize["fotn"] = id))
+	var rows: Array[OptionRow] = []
+	var choose := func(_id: int) -> void:
+		var picked: Array = []
+		for r: OptionRow in rows:
+			if int(r.value()) >= 0 and int(r.value()) not in picked:
+				picked.append(int(r.value()))
+		_prize["potn"] = picked
+	for i in 2:
+		var now: int = int(_prize["potn"][i]) if i < _prize["potn"].size() else -1
+		rows.append(OptionRow.pick(I18n.t("Performance da noite"), people, now, choose))
+		v.add(rows[i])
+	return v
+
+
+func _close(w: GameWorld, ev: FightEvent, bonuses: Dictionary) -> void:
+	Org.close_event(w, ev, bonuses)
+	GameManager.save_now()
+	if not Org.event_bouts(w, ev).is_empty():
 		Sfx.play("cash", -6.0)
-		refresh()
-		SeasonKit.celebrate_later(0.8)))
-	UIManager.show_modal(v, true)
+		SeasonKit.celebrate_later(0.8)
+	refresh()
+	scroll_to_top()
 
 
-func _report(w: GameWorld, ev: FightEvent, c: VBoxContainer) -> void:
+func _report(w: GameWorld, ev: FightEvent, fights: Array) -> void:
+	var main: Bout = fights.back() if not fights.is_empty() else null
+	var poster := HubKit.sized(FightPoster.of_bout(w, main, ev), UILayout.side_by_side())
+	if main != null:
+		poster.open(_fight_sheet.bind(w, ev, main))
+	var page := beside(poster, 1.05)
+	page.add_child(OrgKit.accounts(w, ev, ev.report, I18n.t("Contas da noite")))
 	var r := ev.report
-	c.add_child(OrgKit.money_card(r, "Contas da noite", ev.ppv))
-	var bonus := UIKit.card("Card", UITokens.S1)
-	bonus.add_child(UIKit.label("Bônus", "Section"))
+	var won: Array = []
 	var fb := w.bout(int(r.get("fotn", -1)))
 	if fb != null:
-		bonus.add_child(UIKit.kv("Luta da noite", "%s vs %s" % [w.fighter(fb.a).short_name(), w.fighter(fb.b).short_name()]))
-	for fid in r.get("potn", []):
+		won.append([I18n.t("Luta da noite"), "%s vs %s" % [w.fighter(fb.a).short_name(), w.fighter(fb.b).short_name()]])
+	for fid: Variant in r.get("potn", []):
 		var f := w.fighter(int(fid))
 		if f != null:
-			bonus.add_child(UIKit.kv("Performance da noite", f.display_name()))
-	if fb == null and (r.get("potn", []) as Array).is_empty():
-		bonus.add_child(UIKit.label("Nenhum bônus pago.", "Muted"))
-	c.add_child(UIKit.card_panel(bonus))
-	WeekKit.presser_section(w, ev, c, refresh)
-	c.add_child(UIKit.section_header("Resultados"))
-	var ids: Array = Org.event_bouts(w, ev).map(func(b: Bout) -> int: return b.id)
-	ids.reverse()
-	for bid: int in ids:
-		c.add_child(OrgKit.bout_row(w, w.bout(bid)))
-	columnize(c, 0, 2, 0)
+			won.append([I18n.t("Performance da noite"), f.short_name()])
+	if not won.is_empty():
+		page.add_child(DuelSheet.facts(won))
+	WeekKit.presser_section(w, ev, page, refresh)
+	var bill := CardBill.of_event(w, ev, null, func(b: Bout): _fight_sheet(w, ev, b), true)
+	if bill != null:
+		page.add_child(bill)

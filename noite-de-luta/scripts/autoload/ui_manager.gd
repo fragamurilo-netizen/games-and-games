@@ -10,6 +10,9 @@ const SCREENS := {
 	"athlete": "res://scripts/ui/screens/athlete_screen.gd",
 	"place": "res://scripts/ui/screens/place_screen.gd",
 	"promo": "res://scripts/ui/screens/promo_screen.gd",
+	"athlete_create": "res://scripts/ui/screens/athlete_create_screen.gd",
+	"amateur": "res://scripts/ui/screens/amateur_screen.gd",
+	"amateur_hall": "res://scripts/ui/screens/hall_screen.gd",
 	"menu": "res://scripts/ui/screens/menu_screen.gd",
 	"fight_night": "res://scripts/ui/screens/fight_night_screen.gd",
 	"quick_fight": "res://scripts/ui/screens/select_screen.gd",
@@ -101,7 +104,7 @@ const TABS_BY_ROLE := {
 }
 ## Telas de noite: ficam no escuro (paleta e tema escuros) enquanto os menus são claros. A noite do
 ## presidente ("night") saiu daqui na 3.44 (pedido do dono): segue a Aparência, branca no modo claro.
-const DARK_SCREENS := ["laboratorio", "tecnicas", "talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "fight_night", "quick_fight", "free_fight", "fighter_pick", "cup", "campaign", "arcade", "historic", "reign", "card_builder", "boxing", "boxing_fight", "settings", "workshop", "place", "promo"]
+const DARK_SCREENS := ["laboratorio", "tecnicas", "talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "fight_night", "quick_fight", "free_fight", "fighter_pick", "cup", "campaign", "arcade", "historic", "reign", "card_builder", "boxing", "boxing_fight", "settings", "workshop", "place", "promo", "athlete_create", "amateur", "amateur_hall"]
 const DARK_THEME := "res://assets/theme/dark_theme.tres"
 const WARMUP := "res://scripts/ui/screen_warmup.gd"
 ## 0: o aquecimento ainda não começou; 1: compilando em segundo plano; 2: pronto.
@@ -221,7 +224,7 @@ func _resolve(name: String, params: Dictionary) -> Array:
 # ---------------------------------------------------------------------------
 
 ## Telas que montam a luta 3D: corpos, arena e shaders levam alguns segundos na primeira vez.
-const HEAVY_SCREENS := ["campaign", "place", "fight", "boxing_fight", "replay"]
+const HEAVY_SCREENS := ["campaign", "place", "athlete_create", "amateur_hall", "fight", "boxing_fight", "replay"]
 ## Uma tela está abrindo atrás do aviso: outro toque não abre a segunda.
 var _opening := false
 
@@ -245,7 +248,7 @@ func _must_wait(name: String, params: Dictionary) -> bool:
 func _heavy(real: String, params: Dictionary) -> bool:
 	if real not in HEAVY_SCREENS or AppSettings.no_rigs:
 		return false
-	if real in ["campaign", "place"]:
+	if real in ["campaign", "place", "athlete_create", "amateur_hall"]:
 		return true
 	# Luta já simulada (só o resultado) ou vista em 2D abre na hora.
 	if bool(params.get("fresh", false)):
@@ -292,7 +295,7 @@ func _veil(name: String, params: Dictionary) -> Control:
 	var names := _corner_names(params)
 	var px := clampi(roundi(minf(width * 0.25, view.y * 0.20)), 60, 210)
 	if names.is_empty():
-		v.add_child(PosterLabel.make(I18n.t("Abrindo a porta" if name == "place" else ("Preparando o ringue" if name == "boxing_fight" else "Preparando o octógono")), px / 2, UIColors.D_TEXT, 104.0))
+		v.add_child(PosterLabel.make(I18n.t("Abrindo a porta" if name in ["place", "athlete_create", "amateur_hall"] else ("Preparando o ringue" if name == "boxing_fight" else "Preparando o octógono")), px / 2, UIColors.D_TEXT, 104.0))
 	else:
 		v.add_child(PosterLabel.make(names[0], px, UIColors.D_TEXT))
 		var mid := UIKit.hbox(18)
@@ -742,6 +745,10 @@ func handle_back() -> void:
 # Modais
 # ---------------------------------------------------------------------------
 
+## Folga de cada lado da rolagem de uma folha, para a fita não sair cortada.
+const SHEET_SPILL := 14
+
+
 ## Mostra um conteúdo como modal centralizado (dialog) ou folha inferior (sheet).
 func show_modal(content: Control, as_sheet: bool = false, dismissable: bool = true) -> Control:
 	var layer: Control = main.modal_host
@@ -789,13 +796,16 @@ func show_modal(content: Control, as_sheet: bool = false, dismissable: bool = tr
 	# Conteúdo maior que a tela rola dentro do modal em vez de vazar para fora dela.
 	var reserved := safe.position.y + 60.0 + (safe.size.y if as_sheet else safe.size.y + 60.0)
 	var body := _fit_to_screen(content, layer, panel, reserved)
+	var inner := MarginContainer.new()
+	if body != content:
+		# A fita passa dos lados da linha: a rolagem abre a mesma folga, sem mexer no alinhamento do texto.
+		inner.add_theme_constant_override(&"margin_left", -SHEET_SPILL)
+		inner.add_theme_constant_override(&"margin_right", -SHEET_SPILL)
+	inner.add_child(body)
+	panel.add_child(inner)
 	if as_sheet:
-		var inner := MarginContainer.new()
 		inner.add_theme_constant_override(&"margin_bottom", int(safe.size.y))
-		inner.add_child(body)
-		panel.add_child(inner)
 	else:
-		panel.add_child(body)
 		var bottom_spacer := Control.new()
 		bottom_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		bottom_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -866,6 +876,10 @@ func _fit_to_screen(content: Control, layer: Control, panel: PanelContainer, res
 	# Não segue o foco: no toque, a folha rolava sob o dedo (main.gd rola no teclado).
 	sc.follow_focus = false
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var air := StyleBoxEmpty.new()
+	air.content_margin_left = SHEET_SPILL
+	air.content_margin_right = SHEET_SPILL
+	sc.add_theme_stylebox_override(&"panel", air)
 	sc.add_child(content)
 	var fit := func() -> void:
 		if is_instance_valid(sc) and is_instance_valid(content):
@@ -956,7 +970,8 @@ func _release_modal(layer: Control) -> void:
 	if ref_id != 0 and is_instance_id_valid(ref_id):
 		var prior := instance_from_id(ref_id) as Control
 		if is_instance_valid(prior) and prior.is_visible_in_tree() and prior.get_focus_mode_with_override() != Control.FOCUS_NONE:
-			prior.grab_focus()
+			# Com o dedo, a linha que abriu a folha não fica pintada depois que ela fecha.
+			prior.grab_focus(not by_keys)
 
 ## O diálogo que está por cima, para quem precisa saber quando ele fecha.
 ## A janela ainda está aberta (fechar tira da lista na hora; o nó some depois da animação).

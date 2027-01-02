@@ -56,6 +56,8 @@ var tee := false
 var tee_cap := Color("#1B1C20")
 var walk_name := "" ## sobrenome nas costas da camisa de entrada
 var tee_cap_brim := Color("#1B1C20")
+## Marca bordada no boné da equipe (a da noite). Sem ela vale o escudo do fabricante.
+var tee_cap_mark: Texture2D
 var tee_print: Texture2D
 var tee_ink := Color.WHITE
 var tee_cloth := Color("#17181C")
@@ -1856,11 +1858,14 @@ func step_feet(dt: float) -> void:
 		if not (_fstep[sd] as Dictionary).is_empty():
 			busy = maxf(busy, _swing_foot(sd, dt, home, alone))
 		# Só há derrapagem se a base for de fato arrancada do alcance
-		# anatômico (empurrão forte ou salto de posição).
-		var span := (0.852 if (base - float(feet[sd])) * dir > 0 else 0.805) * leg_span
+		# anatômico (empurrão forte ou salto de posição). Com o quadril na altura do golpe a perna de trás alcança sete
+		# décimos dela: além disso o pé desenhado era arrastado num quadro e a marca dele ficava para trás.
+		var span := (0.70 if (base - float(feet[sd])) * dir > 0 else 0.805) * leg_span
 		if lunge > 0.0:
 			span = lerpf(span, (0.59 if sd == rear() + "l" else 0.46) * leg_span, lunge)
-		feet[sd] = clampf(float(feet[sd]), base - span, base + span)
+		# O quadril que vai ser desenhado é o deste quadro: o passo do pé é calculado antes da pose dele.
+		var next := base + vel * dt
+		feet[sd] = clampf(float(feet[sd]), next - span, next + span)
 	# O novo passo só começa quando o outro pé recebeu o peso.
 	# Na entrada do soco o pé da frente sai mesmo com o de trás ainda pousando.
 	var burst := lunge > 0.25 and (_fstep[lead() + "l"] as Dictionary).is_empty()
