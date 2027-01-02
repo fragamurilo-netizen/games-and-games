@@ -3421,9 +3421,16 @@ func _begin_sub(b: Dictionary) -> void:
 	_sub = {"key": key, "technique": String(b.get("sub", "")), "a": a, "lock": bool(b.get("lock", false)), "s": st.duplicate(), "sprawl": _headlock}
 
 
+## Quem jogou o exame já leu a resposta do médico na tela (`doctor_exam.gd`).
+var exam_told := false
+
+
 func _caption_for(b: Dictionary) -> void:
 	if b.get("medical", false):
-		_say_rule("O médico interrompe a luta." if _medical_side >= 0 else "FIM DE LUTA", 99.0)
+		# A linha sai antes de o nome do vencedor entrar no mesmo lugar.
+		if not exam_told:
+			_say_rule("O médico interrompe a luta." if _medical_side >= 0 else "FIM DE LUTA", 4.5)
+		exam_told = false
 		return
 	var m := String(b.get("m", ""))
 	if m == "FIN" and String(b.get("how", "")) == "sleep":

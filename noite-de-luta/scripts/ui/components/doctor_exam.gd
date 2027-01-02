@@ -125,6 +125,7 @@ func close() -> void:
 	if int(answer.get("answer", Doctor.GO)) == Doctor.STOP:
 		# Daqui o palco leva a cena até o anúncio.
 		_stage._medical_side = side
+		_stage.exam_told = true
 	if not _flat:
 		view.exam_close()
 		view._hud.visible = true

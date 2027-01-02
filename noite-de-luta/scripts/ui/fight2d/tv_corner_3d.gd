@@ -121,6 +121,7 @@ func relief(i: int) -> Touch:
 func exam_open(side: int, on_feet: bool) -> void:
 	exam_side = side
 	exam_up = on_feet
+	_ending = false
 	exam_clock = 0.0
 	exam_stop = false
 	inside = false
@@ -129,12 +130,25 @@ func exam_open(side: int, on_feet: bool) -> void:
 	_shot = ""
 
 
-## Parou: o palco assume a cena do ponto em que ela está (`_medical_side`). Liberou: a câmera volta para onde estava.
+## Parou: a cena fica no ar e anda sozinha até o palco dar a luta por encerrada, e dali ele assume sem voltar ao começo
+## do exame. Liberou: a câmera volta para onde estava.
 func exam_close() -> void:
-	exam_side = -1
 	inside = false
-	if not exam_stop:
+	_ending = exam_stop
+	if not _ending:
+		exam_side = -1
 		_shot = ""
+
+
+## O médico parou a luta e o encerramento do palco ainda não chegou.
+var _ending := false
+
+
+func _hand_over() -> void:
+	var st := v.brain
+	if st._medical_side < 0 or st._ended and st._method == "medical":
+		_ending = false
+		exam_side = -1
 
 
 ## Quanto a cabeça vira de uma ponta à outra da luz, em radianos. Em pé, na tela estreita, a lanterna passa mais perto.
@@ -226,8 +240,10 @@ func play() -> void:
 	var st := v.brain
 	clock += v._dt
 	_since += v._dt
+	if _ending:
+		_hand_over()
 	# No meio do round a parada é curta: o mesmo exame, mais apressado.
-	if exam_side >= 0:
+	if exam_side >= 0 and not _ending:
 		_exam = exam_clock
 	else:
 		_exam = _exam + v._dt * (1.75 if standing() else 1.0) if medical() else 0.0

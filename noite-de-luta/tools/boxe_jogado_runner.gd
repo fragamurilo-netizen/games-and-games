@@ -119,6 +119,20 @@ func _roll(ring: Node, hands: Control) -> void:
 		hands.view._process(DT)
 
 
+## O médico chamou: o robô segue a luz com o analógico, ou olha para o outro lado (`follows`). Devolve a resposta.
+func _doctor(live: Control, follows := true) -> Dictionary:
+	var exam: Control = live._exam
+	for i in int(20.0 / DT):
+		if exam.light != null and exam._phase == "luz":
+			var at: Vector2 = exam.light.at / exam.FULL if follows else Vector2.ZERO
+			_stick(live, at.x, -at.y)
+		exam._process(DT)
+		live.stage._process(DT)
+		if live._exam != exam:
+			break
+	return exam.answer
+
+
 ## Roda a tela até `stop` ou até acabar o tempo. Devolve se chegou lá.
 func _run(ring: Node, seconds: float, stop: Callable, stands := true) -> bool:
 	for i in int(seconds / DT):
@@ -142,10 +156,17 @@ func _open(home: Node, row: Dictionary, mode: String) -> Node:
 	return ring
 
 
-## Entra no round e corta a entrada.
+## Entra no round e corta a entrada. Quem volta machucado passa antes pelo médico, que é devolvido em `examined`.
+var examined := {}
+
+
 func _bell(ring: Node) -> void:
 	ring._fight_round()
 	_check(ring._live != null and ring._state == "live", "Lutar abre o ringue")
+	examined = {}
+	if ring._live.examining():
+		_check(ring._live.pad == null and ring._live._exam.mine, "O médico examina antes do gongo")
+		examined = _doctor(ring._live)
 	if ring._live._phase == "abre":
 		_check(ring._stage.boxing and ring._live.pad == null, "Na entrada o palco conduz e o controle espera")
 		ring._stage.skip_ceremony()
@@ -170,10 +191,12 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--parte="):
 			part = a.get_slice("=", 1)
-	if part != "carreira":
+	if part in ["", "exibicao"]:
 		await _friendly(home)
-	if part != "exibicao":
+	if part in ["", "carreira"]:
 		await _career(home)
+	if part in ["", "medico"]:
+		await _medic(home)
 	print("Boxe jogado • %d verificações, %d falhas" % [checks, failures])
 	UIManager.goto("menu")
 	for frame in 12:
@@ -272,9 +295,11 @@ func _friendly(home: Node) -> void:
 	_check(not care.is_empty() and care[2] > 0.9 and maxf(care[0], care[1]) > 0.5, "Corte fechado e olho gelado: %s" % [care])
 	# Do painel volta a lutar, e cai contado até dez.
 	_bell(ring)
+	_check(examined.get("answer", -1) in [0, 1], "O rosto machucado chama o médico, e quem segue a luz volta a lutar: %s" % [examined])
 	live = ring._live
 	e = live.e
 	_check(e == ring._duel and e.round_no == 3, "O mesmo motor leva a luta inteira")
+	_check(e.doctor.told(0) == (examined.get("answer") == 1), "O aviso do médico fica anotado para o próximo round")
 	_check(ring._engine.boxer(0).flows[0] < 0.08 and ring._engine.boxer(0).swell < 0.75, "O round começa com o corte seco (%.2f) e menos inchaço (%.2f)" % [ring._engine.boxer(0).flows[0], ring._engine.boxer(0).swell])
 	_run(ring, 8.0, func() -> bool: return e.t > 3.0 and e.pos == "solto")
 	e.boxe._down(e, 1, "gancho", false, 2.6)
@@ -286,6 +311,63 @@ func _friendly(home: Node) -> void:
 	_run(ring, 30.0, func() -> bool: return ring._state == "ceremony" or ring._state == "done", false)
 	ring._skip()
 	_check(ring._state == "done" and ring._live == null, "O veredito abre")
+	UIManager.back()
+	await get_tree().process_frame
+
+
+## O médico nas duas horas dele: no meio do round, com o relógio parado, e antes do gongo, quando ele não deixa voltar.
+func _medic(home: Node) -> void:
+	var row := _exhibition(home, 2, 9, 6, 83)
+	var ring = _open(home, row, "friendly")
+	_bell(ring)
+	var live = ring._live
+	var e: FightEngine = live.e
+	_run(ring, 12.0, func() -> bool: return e.t > 6.0 and e.pos == "solto")
+	# Corte no supercílio jogando sangue no olho.
+	var st: Dictionary = e.s[0]
+	st.sites = [0.44, 0.0, 0.0, 0.0]
+	st.cut = 0.44
+	_check(_run(ring, 40.0, func() -> bool:
+		if not live.examining():
+			st.flows = [0.95, 0.0, 0.0, 0.0]
+			st.bleed = 0.95
+		return live.examining()), "Sangue no olho chama o médico no meio do round")
+	if not live.examining():
+		return
+	var stamp := e.t
+	_check(not live.pad.visible and live._exam.live, "O comando sai da mão enquanto ele olha")
+	var first := _doctor(live)
+	_check(first.get("answer", -1) != 2 and first.kind == "corte", "O corte deixa seguir: %s" % [first])
+	_check(e.t == stamp and live.pad.visible and not e.examining(), "O relógio ficou parado e o comando voltou")
+	_check(absf(e.direct_range - (-1.8)) < 0.4, "Os dois recomeçam de longe: %.2f" % e.direct_range)
+	_check(_run(ring, 6.0, func() -> bool: return e.t > stamp + 3.0), "O round segue do mesmo ponto")
+	# Gongo. O minuto passa sem cuidado e o rosto volta pior: quem não acompanha a luz fica no banco.
+	_run(ring, 20.0, func() -> bool: return e.pos == "solto" and not e.boxe.counting())
+	e.t = maxf(e.t, e.round_s - 1.0)
+	_check(_run(ring, 12.0, func() -> bool: return not live.playing()), "O gongo fecha o round")
+	_minute(ring, false)
+	var hurt = ring._engine.boxer(0)
+	hurt.swell = 1.25
+	hurt.marked = [0.9, 0.8, 0.2, 0.1]
+	ring._play_on()
+	_check(live.examining() and ring._engine.round_no == 1, "O olho fechado chama o médico antes do gongo")
+	if not live.examining():
+		return
+	var last := _doctor(live, false)
+	_check(last.get("answer", -1) == 2, "Sem ver a luz, ele para a luta: %s" % [last])
+	var result: Dictionary = ring._engine.result
+	_check(result.get("method") == "TKO" and bool(result.get("medical")) and int(result.winner) == 1 and int(result.round) == 1, "Interrupção médica na papeleta: %s" % [result])
+	_check(live._foot != null and live._foot.get_child_count() == 1 and live.pad == null, "Ver o resultado à mão")
+	_run(ring, 30.0, func() -> bool: return ring._state == "ceremony" or ring._state == "done")
+	ring._skip()
+	_check(ring._state == "done", "O veredito abre")
+	# O arquivo guarda a parada: a mesma luta relida acaba do mesmo jeito.
+	var copy: Dictionary = bytes_to_var(var_to_bytes(row))
+	copy.played = bytes_to_var(var_to_bytes(ring._engine.played))
+	UIManager.back()
+	ring = _open(home, copy, "replay")
+	ring._resolve()
+	_check(ring._engine.result == result, "A reprise para no mesmo lugar: %s" % [ring._engine.result])
 	UIManager.back()
 	await get_tree().process_frame
 
