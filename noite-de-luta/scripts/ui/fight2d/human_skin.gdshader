@@ -91,6 +91,7 @@ varying float gleam; // água com volume: gota e fio, que refletem a lâmpada co
 varying float coat_k; // película contínua do corpo encharcado
 varying float oil_map;
 varying float translucency;
+varying float ear_edge; // orelha inteira, com as dobras de dentro
 varying float scatter;
 varying float displacement;
 varying float response_dm;
@@ -1239,7 +1240,10 @@ void fragment() {
 			float calf = spot(vec2(tp.x + .1, tp.y + 5.3), vec2(.7, .95));
 			float outer = smoothstep(-.2, .5, (abs(tp.z) - 1.5));
 			bruise = lead * (thigh * body_marks.y + calf * body_marks.z) * (.45 + .55 * outer);
-			ripe = .55;
+			// Chute repetido não pinta a perna por igual: o vermelho falha e o meio das manchas fica roxo.
+			float patchy = smoothstep(.28, .74, .64 * hn(tp * vec3(2.3, 1.5, 2.3) + skin_phase * 31.) + .36 * hn(tp * 7.3));
+			bruise *= .58 + .66 * patchy;
+			ripe = .26 + .62 * patchy * smoothstep(.35, .95, max(thigh * body_marks.y, calf * body_marks.z));
 		} else if (COLOR.r > .5) {
 			// Guarda marcada: manchas onde o golpe bateu no osso, nunca o antebraço inteiro de uma cor só.
 			float hits = hn(tp * vec3(2.6, 3.4, 2.6) + skin_phase * 23.);
@@ -1248,7 +1252,9 @@ void fragment() {
 		} else {
 			float x = tp.z * site_side.y;
 			bruise = body_marks.x * spot(vec2(x - .95, tp.y - 2.75 + .3 * x), vec2(.75, .62)) * smoothstep(-.4, .5, tp.x);
-			ripe = .5;
+			float patchy = smoothstep(.28, .74, .64 * hn(tp * vec3(2.4, 2.0, 2.4) + skin_phase * 29.) + .36 * hn(tp * 7.1));
+			ripe = .24 + .56 * patchy * smoothstep(.35, .95, bruise);
+			bruise *= .60 + .62 * patchy;
 		}
 	}
 	// Vergões: a faixa inclinada do punho ou da canela, vermelha no começo e funda depois.
@@ -1540,6 +1546,7 @@ void fragment() {
 	}
 	// Transmissão no pavilhão da orelha e na asa do nariz.
 	// Evitar tingir o restante do crânio ou o cabelo a contraluz.
+	ear_edge = ear;
 	translucency = (.36 * ear + .24 * face * spot(vec2(tp.y-6.95,tp.z),vec2(.14,.165)))
 		* (1. - covered_sky) * gore * (.65 + .35*light_skin);
 	// O sangue sob a pele espalha mais vermelho que azul. Cavidades,
@@ -1624,7 +1631,8 @@ void light() {
 	float diffuse = .823 + .114 * retro * ROUGHNESS * (1. - moisture);
 	// Beira da orelha: é a única parte que escapa da sombra da própria cabeça, e virava um risco branco de um pixel.
 	// A cartilagem é fina e deixa a luz passar, avermelhada, em vez de devolver tudo.
-	vec3 brim = mix(vec3(1.), vec3(.15, .07, .05), smoothstep(.10, .30, translucency) * (1. - smoothstep(.40, .92, dot(VIEW, LIGHT))));
+	float thin = max(smoothstep(.10, .30, translucency), smoothstep(.2, .6, ear_edge)) * (1. - smoothstep(.40, .92, dot(VIEW, LIGHT)));
+	vec3 brim = mix(vec3(1.), vec3(.15, .07, .05), thin);
 	DIFFUSE_LIGHT += (soft * diffuse * brim + through * vec3(.20,.060,.036)) * ATTENUATION * LIGHT_COLOR / PI;
 	if (LIGHT_IS_DIRECTIONAL) {
 		// A lona clara devolve a luz dos refletores para cima: ela enche por baixo o queixo, o braço e a
@@ -1690,6 +1698,6 @@ void light() {
 		// canal inteiro. Gotas preservam o reflexo mais intenso.
 		vec3 shine = spec * f0 * nl;
 		shine /= 1. + shine * mix(mix(6.7, 4.57, moisture), 2.3, max(gleam, .75 * coat_k));
-		SPECULAR_LIGHT += visibility * (1. - covered_sky) * (shine + rim * sqrt(nl)) * ATTENUATION * LIGHT_COLOR * SPECULAR_AMOUNT;
+		SPECULAR_LIGHT += visibility * (1. - covered_sky) * (shine + rim * sqrt(nl)) * (1. - .94 * thin) * ATTENUATION * LIGHT_COLOR * SPECULAR_AMOUNT;
 	}
 }

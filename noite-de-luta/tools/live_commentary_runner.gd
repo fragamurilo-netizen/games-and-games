@@ -70,6 +70,9 @@ func _run() -> void:
 	_check(w.rng.state == seed0, "Preserva sorteios da carreira")
 	UIManager.goto("menu")
 	await _frames(4)
+	# A legenda é escolha de quem joga desde a tela limpa (4.63): o padrão é só a voz.
+	_check(AppSettings.booth == 1, "Padrão sem legenda")
+	AppSettings.booth = 2
 	UIManager.push("fight", {"exhibition": w, "bout":b.id, "spectator":true, "view":"2d", "control":0})
 	var screen := UIManager.current() as FightScreen
 	screen.set_process(false)
@@ -91,6 +94,10 @@ func _run() -> void:
 		screen._set_control(-1)
 		screen._sync_caption(false)
 		_check(not label.visible or screen._cinema, "Painel de lances substitui a legenda")
+		AppSettings.booth = 1
+		screen._sync_caption(false)
+		_check(not label.visible, "Só voz não escreve na imagem")
+		AppSettings.booth = 2
 		var prev_score := AppSettings.theater_score
 		screen._cinema_want = true
 		AppSettings.theater_score = true

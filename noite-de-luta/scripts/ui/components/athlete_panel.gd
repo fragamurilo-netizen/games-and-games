@@ -18,7 +18,7 @@ static func identity(w: GameWorld, f: Fighter) -> Control:
 	var bg := Control.new()
 	bg.clip_contents = true
 	bg.custom_minimum_size.y = 252 if Desk.wide() else 224
-	ArenaArt.mount(bg, ArenaArt.profile(w, f))
+	ArenaArt.mount(bg, ArenaArt.profile(w, f), 1.0, -1.0, f)
 	ArenaArt.shade(bg, 0.94, 0.18)
 	bg.draw.connect(func():
 		bg.draw_rect(Rect2(0,0,7,bg.size.y), Desk.RED))

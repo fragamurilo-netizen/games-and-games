@@ -45,8 +45,15 @@ static func person(f: Fighter) -> Dictionary:
 	return Cast.People.people[id] if Cast.People.has(id, f.is_female()) else {}
 
 
+## O corte que se vê na foto. `corte` é o que foi pedido ao gerar a pessoa; `visto`, o que a foto mostra quando não obedeceu.
 static func cut(f: Fighter) -> String:
-	return String(person(f).get("corte", ""))
+	var who := person(f)
+	return String(who.get("visto", who.get("corte", "")))
+
+
+## Alto, lado e franja medidos na foto (`tools/retratos_hd/22_cabelo.py`), em raios da cabeça. Vazio: não há medida.
+static func seen_size(f: Fighter) -> Array:
+	return person(f).get("pelo", [])
 
 
 ## Quanto fio branco a pessoa da foto tem. A ficha sorteia a idade do cabelo sem saber quem é a pessoa, e o moreno do
@@ -86,7 +93,7 @@ static func gathered(shape: Dictionary, label: String) -> Dictionary:
 
 ## `shape` é a silhueta da ficha. Quando a pessoa do retrato tem corte curto, ele vale também para a nuca: a ficha de
 ## cabelo comprido punha uma franja de tigela em quem aparecia de cabelo curto. Moicano e cabeça raspada ficam.
-static func fit(shape: Dictionary, label: String, face: Dictionary, seen: Dictionary) -> Dictionary:
+static func fit(shape: Dictionary, label: String, face: Dictionary, seen: Dictionary, size := []) -> Dictionary:
 	if label == "tranca" and not shape.is_empty() and not bool(face.get("fem", false)):
 		# Trança rente deles: carreiras na cabeça toda, sem coque nem mecha caindo, como no retrato.
 		var rows := shape.duplicate()
@@ -103,6 +110,14 @@ static func fit(shape: Dictionary, label: String, face: Dictionary, seen: Dictio
 		var coil := int(face.get("texture", 0)) >= 3
 		out.curly = coil
 		out.fiber = 3 if coil else mini(int(shape.get("fiber", 0)), 1)
+	if size.size() == 3:
+		# Medido nesta pessoa: a altura, o volume dos lados e a franja são os da foto, não os de um corte médio.
+		out.top = float(size[0]) / maxf(0.5, float(face.get("hair_volume", 1.0)) if not bool(out.buzz) else 1.0)
+		out.side = float(size[1]) / maxf(0.5, float(face.get("hair_volume", 1.0)) if not bool(out.buzz) else 1.0)
+		out.front = float(size[2]) * 0.8
+		# Lado rente é degradê alto; lado cheio não tem degradê nenhum.
+		out.fd = 2 if float(size[1]) < 0.022 else (1 if float(size[1]) < 0.045 else 0)
+		return out
 	if not bool(out.buzz):
 		# Mais alto ou mais baixo que o comum do corte, como na foto.
 		var reach: PackedFloat32Array = seen.get("raio", PackedFloat32Array())

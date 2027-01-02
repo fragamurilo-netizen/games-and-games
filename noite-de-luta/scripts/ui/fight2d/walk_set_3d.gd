@@ -39,6 +39,7 @@ var _spot: SpotLight3D
 var _back: OmniLight3D
 var _fill: OmniLight3D
 var _fans := ShaderMaterial.new()
+var _people: CrowdPeople
 var _flashes: ShaderMaterial
 # Instâncias por válvula. A mesma qualidade usa o mesmo orçamento
 # nos dois renderizadores, sem depender de memória ou sistema operacional.
@@ -58,6 +59,8 @@ var _words: Array[Label3D] = []
 var _cut := -1
 var _jog := false
 var _x := 0.0
+## Força dos fachos na névoa: a câmera dentro deles pede menos.
+var haze := 1.0
 
 
 func setup(host: FightView3D, pace: float) -> void:
@@ -260,15 +263,27 @@ func _build_people() -> void:
 	var rows := [2, 3, 4, 5][crowd] as int
 	var spots := []
 	var phones := []
+	# Na grade fica gente em 3D, que estica a mão, filma e acompanha o atleta; atrás, as figuras.
+	var near: int = 0 if CrowdPeople.pack(view._adv).is_empty() else [0, 1, 2, 5][crowd]
+	var bodies := []
 	for sd: float in [-1.0, 1.0]:
-		for row in rows:
+		for row in near:
+			var x := portal + 2.0 + row * 1.1
+			while x < arrive - 2.0:
+				bodies.append([Vector3(x + r.randf_range(-0.25, 0.25), -0.1, sd * (LANE + 1.5 + row * 1.9 + r.randf_range(-0.12, 0.2))), (0.0 if sd < 0.0 else PI) + r.randf_range(-0.12, 0.12),
+					r.randf_range(0.88, 0.97), lerpf(0.62, 0.34, row / 6.0 * 1.5) * r.randf_range(0.80, 1.12), CrowdPeople.Place.RAIL, row / 2])
+				if row < 2 and r.randf() < 0.22:
+					phones.append([Vector3(x + 0.35, 6.6 + r.randf() * 0.6, sd * (LANE + 0.5 + row * 1.9)), Color("#CFE2FF") * r.randf_range(0.7, 1.3), 0.0 if sd < 0.0 else PI])
+				x += 2.25
+		for row in range(near, rows):
 			var x := portal + 2.0 + row * 0.5
 			while x < arrive - 2.0:
-				var at := Vector3(x + r.randf_range(-0.2, 0.2), -0.1 + row * 0.16 + r.randf_range(-0.12, 0.25), sd * (LANE + 1.3 + row * 1.35))
+				var at := Vector3(x + r.randf_range(-0.2, 0.2), -0.1 + row * 0.16 + r.randf_range(-0.12, 0.25), sd * (LANE + 1.3 + row * 1.35 + near * 0.55))
 				spots.append([at, 0.0 if sd < 0.0 else PI, r.randf_range(0.70, 0.80), row / 6.0])
 				if row < 3 and r.randf() < 0.30:
 					phones.append([at + Vector3(0.35, 5.6 + r.randf() * 0.5, -sd * 0.2), Color("#CFE2FF") * r.randf_range(0.7, 1.3), 0.0 if sd < 0.0 else PI])
 				x += 1.45
+	_people = CrowdPeople.make(self, bodies, _fans, view._adv, Color.WHITE, r)
 	spots.sort_custom(func(a: Array, b: Array) -> bool: return absf(a[0].z) > absf(b[0].z))
 	var quad := QuadMesh.new()
 	quad.size = Vector2(9.0 * 112.0 / 152.0, 9.0)
@@ -453,6 +468,8 @@ func dress(who: int, data: Dictionary) -> void:
 
 ## Onde está o quadril de quem entra, sem o balanço do passo.
 func track(lt: float, pace: float, _entry: String = "") -> float:
+	if view._tv.walks():
+		return view._tv.walk.track(lt, pace)
 	var n := 0
 	for k in CUTS.size():
 		if lt >= float(CUTS[k]) and not AppSettings.reduce_motion:
@@ -465,7 +482,9 @@ func frame(lt: float, pace: float, beat: float, cue: Vector2, champion: bool, en
 	_x = track(lt, pace, entry)
 	_jog = false
 	var still := AppSettings.reduce_motion
-	var clock := 0.0 if still else lt
+	# Fogo e vapor esperam a boca do túnel aparecer.
+	lt -= maxf(0.0, view.brain._wk.reveal_at() - 0.35)
+	var clock := 0.0 if still else maxf(0.0, lt)
 	if still:
 		beat = 0.0
 	if lt > 2.5 and _screen.render_target_update_mode == SubViewport.UPDATE_ALWAYS:
@@ -499,6 +518,9 @@ func frame(lt: float, pace: float, beat: float, cue: Vector2, champion: bool, en
 	_fans.set_shader_parameter("reaction", Vector2(cue.x, maxf(cue.y, 0.78)))
 	_fans.set_shader_parameter("star", Vector4(_x, 0, 0, 9.5))
 	_fans.set_shader_parameter("star_tint", color.lerp(Color.WHITE, 0.65) * (0.43 + 0.09 * beat))
+	if _people != null:
+		_people.follow()
+		_people.mat.set_shader_parameter(&"aim", Vector3(_x, 5.0, 0.0))
 	if _mist != null:
 		_mist.set_shader_parameter("clock", clock)
 	if _vapor != null:
@@ -524,7 +546,7 @@ func _sweep(clock: float, beat: float, champion: bool) -> void:
 	var still := AppSettings.reduce_motion
 	var lift := smoothstep(.22, 1.68, clock)
 	var wave := .0 if still else sin(clock * .84)
-	_beam_mat.set_shader_parameter(&"power", (.88 + .077*beat) if _volume else .31)
+	_beam_mat.set_shader_parameter(&"power", ((.88 + .077*beat) if _volume else .31) * haze)
 	if _volume:
 		_beam_mat.set_shader_parameter(&"clock", clock)
 		_edge_mat.set_shader_parameter(&"clock", clock)

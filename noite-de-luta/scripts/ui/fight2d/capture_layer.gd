@@ -609,7 +609,9 @@ static func base_of(r: Rig2D) -> Vector4:
 	out.x *= 1.0 + 0.05 * own - 0.06 * float(r.winded)
 	out.y *= 1.0 + 0.06 * sin(float(r.manner.phase) * 11.9)
 	out.z += 0.006 * own
-	return out
+	# A base que o jogador desenhou na Oficina.
+	var tall := float(r.capture_style.get("height", 1.0))
+	return out * Vector4(float(r.capture_style.get("length", 1.0)), float(r.capture_style.get("width", 1.0)), tall, tall)
 
 
 func _sheet(i: int, r: Rig2D, hands: Vector2, name: String, cue: Dictionary, style: Dictionary) -> Dictionary:
@@ -746,7 +748,9 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 		walk.adopt(drawn[0], drawn[1], 0.45 * u)
 	# Quando o desenho retoma as pernas (chute, clinch), já no quadro em que uma delas sai, a ponta do pé já é a dele: só o calcanhar e o joelho cedem.
 	var leaving: bool = goal < 0.05 or (back < 0.0 and (bool(r.free.nl) or bool(r.free.fl)))
-	var root := Vector3((j.hip as Vector2).x, 0.0, float(r.pose.get("orbit", 0.0)) + float(r.pose.get("zz", 0.0)))
+	# A pancada levou o corpo: a passada procura o chão debaixo dele, e com pressa.
+	var root := Vector3((j.hip as Vector2).x, 0.0, float(r.pose.get("orbit", 0.0)) + float(r.pose.get("zz", 0.0))) + sway[i] * u
+	walk.urge = urge[i]
 	var base := base_of(r)
 	if not r.boxing:
 		walk.settle_base(base.x, base.y)
@@ -798,7 +802,7 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 		feet.append(got.knees[n])
 	_feet[i] = feet
 	var firm := float(_firm[i])
-	var seat := _settle(i, got.hip, got.pelvis_f, got.pelvis_u, dt, not blow.is_empty() or back >= 0.0, float(style.speed), SETTLE_LOW if r.boxing else base.w)
+	var seat := _settle(i, (got.hip as Vector3) * Vector3(1.0, float(r.capture_style.get("height", 1.0)), 1.0), got.pelvis_f, got.pelvis_u, dt, not blow.is_empty() or back >= 0.0, float(style.speed), SETTLE_LOW if r.boxing else base.w)
 	feet[0] = seat[0] + _reel_seat(i, float(r.manner.phase)) + GuardPlay.seat(_gesture[i])
 	if not r.boxing and not leaving and blow.is_empty() and back < 0.0:
 		# A passada gravada pode estar noutro apoio que o desenho.
@@ -934,7 +938,7 @@ func _rhythm(i: int, r: Rig2D, tempo: float, dt: float) -> Vector3:
 	# apoio leva a bacia. O pulso independente continua no tronco,
 	# sem somar uma segunda passada à que o atleta já está dando.
 	var loaded := smoothstep(0.02, 0.72, absf(float(_load[i])))
-	var dip := (0.5 - 0.5 * cos(t)) * RHYTHM_DIP * mood * fresh * heavy * (1.0 - 0.34 * loaded)
+	var dip := (0.5 - 0.5 * cos(t)) * RHYTHM_DIP * mood * fresh * heavy * (1.0 - 0.34 * loaded) * float(r.capture_style.get("bounce", 1.0))
 	var shift := sin(t * 0.5 + own) * 0.6 + sin(t * 0.193 + own * 2.0) * 0.4
 	var side := sin(t * 0.37 + own * 4.0) * 0.6 + sin(t * 0.151 + own) * 0.4
 	_lean[i] = Vector2(shift * 0.035, side * RHYTHM_LEAN) * mood * (0.6 + 0.4 * fresh)
@@ -1019,6 +1023,17 @@ static func _plant(r: Rig2D, j: Dictionary, feet: PackedVector3Array, firm: floa
 		var toe := feet[2 + n * 3]
 		j[sd + "_an"] = (j[sd + "_an"] as Vector2).lerp(Vector2(ankle.x, float(j.gy) - ankle.y), firm)
 		j[sd + "_toe"] = (j[sd + "_toe"] as Vector2).lerp(Vector2(toe.x, float(j.gy) - toe.y), firm)
+
+
+## Quanto o golpe levou cada corpo do lugar, em U, e a pressa do passo que o recompõe (`reel_3d.gd`).
+var sway: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var urge: Array[float] = [0.0, 0.0]
+
+
+## Outra camada pisou com este atleta: a passada assume a partir destes pés (pontas de trás e da frente).
+func stand_at(i: int, rear: Vector3, front: Vector3, u: float) -> void:
+	if _walk[i].live():
+		_walk[i].adopt(rear, front, 0.45 * u)
 
 
 func clear() -> void:

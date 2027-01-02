@@ -89,7 +89,7 @@ const PIGMENT := [Vector3(0.047, 0.575, 0.435), Vector3(0.062, 0.550, 0.398), Ve
 const PIGMENT_PULL := 0.72
 ## Medido com tools/rosto_confere.gd --luz=arena: com a cor medida a pele saía um quarto mais clara que no retrato e
 ## amarelada, porque os refletores somam e a curva de tom tira mais vermelho do que verde.
-const UNDER_LIGHTS := Vector3(0.90, 0.805, 0.835)
+const UNDER_LIGHTS := Vector3(0.90, 0.805, 0.790)
 
 ## Ganho por canal que leva o tom `l` (linear) à cor de pele medida, com a mesma claridade.
 static func pigment(l: Color) -> Vector3:
@@ -410,7 +410,7 @@ func head_fields(m: ShaderMaterial) -> void:
 		m.set_shader_parameter("root_scale", Vector3(true_c.r / maxf(lit.r, 0.02), true_c.g / maxf(lit.g, 0.02), true_c.b / maxf(lit.b, 0.02)))
 		var root_lift := fiber_lift(true_c)
 		m.set_shader_parameter("root_c", Vector3(true_c.r + root_lift.x, true_c.g + root_lift.y, true_c.b + root_lift.z) * FIBER_PAINT)
-	m.set_shader_parameter("hair_tint", scan.get("cabelo", hair_tone(r.hair)))
+	m.set_shader_parameter("hair_tint", cooled(scan.get("cabelo", hair_tone(r.hair))))
 	m.set_shader_parameter("beard_tint", painted(portrait.barba_clara) if portrait.has("barba_clara") else scan.get("barba", hair_tone(r.beard)))
 
 
@@ -543,8 +543,16 @@ static func thread(seen: Color, lit: Color) -> Color:
 	# O claro saía rosado: a luz soma vermelho e a lona devolve azul. O preto continua neutro.
 	var c := painted(seen)
 	var fair := Color(seen.r * 0.84, seen.g * 0.80, seen.b * 0.68)
-	c = c.lerp(fair, smoothstep(0.10, 0.26, a))
+	c = cooled(c.lerp(fair, smoothstep(0.10, 0.26, a)))
 	return Color(c * clampf(maxf(a, b) / maxf(a, 0.02), 1.0, 1.35), 1.0)
+
+
+## Castanho de pouca cor: o refletor e a luz que atravessa o fio somam vermelho, e o moreno da foto saía quase ruivo.
+## O preto, o loiro e o ruivo de verdade ficam como estão.
+static func cooled(c: Color) -> Color:
+	var a := c.r * 0.3 + c.g * 0.6 + c.b * 0.1
+	var k := smoothstep(0.09, 0.15, a) * (1.0 - smoothstep(0.25, 0.34, a)) * (1.0 - smoothstep(1.42, 1.54, c.r / maxf(c.g, 0.01)))
+	return Color(c.r * (1.0 - 0.09 * k), c.g * (1.0 + 0.05 * k), c.b * (1.0 + 0.10 * k), c.a)
 
 
 func threaded(beard: bool) -> bool:

@@ -31,6 +31,7 @@ func _run() -> void:
 	OS.low_processor_usage_mode = false
 	AppSettings.reduce_motion = true
 	AppSettings.fight_theater = false
+	AppSettings.fight_panels = true
 	AppSettings.fight_view = "2d"
 	AppSettings.music = false
 	AppSettings.sound = false

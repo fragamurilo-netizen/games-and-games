@@ -39,6 +39,13 @@ func _finger(id: int, at: Vector2, down: bool) -> void:
 	get_viewport().push_input(ev, true)
 
 
+## Só a captura desenha. Sem placa de vídeo, desenhar a espera tomava quase todo o tempo da prova.
+func _shot(name: String) -> void:
+	RenderingServer.render_loop_enabled = true
+	await super._shot(name)
+	RenderingServer.render_loop_enabled = DisplayServer.get_name() == "headless"
+
+
 ## Anda a tela e o palco no mesmo relógio, sem depender da máquina.
 func _run_for(secs: float) -> void:
 	for i in roundi(secs / DT):
@@ -120,6 +127,7 @@ func _enter() -> bool:
 	AppSettings.no_rigs = false
 	AppSettings.fight_speed = 0
 	AppSettings.reduce_motion = _still
+	RenderingServer.render_loop_enabled = DisplayServer.get_name() == "headless"
 	if GameManager.has_save():
 		printerr("Use uma pasta de dados vazia para o ensaio.")
 		return false

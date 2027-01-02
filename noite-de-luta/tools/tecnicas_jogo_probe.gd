@@ -32,7 +32,7 @@ func _bout(side: int, number: int, range_u := 1.0) -> FightEngine:
 	e.begin_round()
 	e.set_control(side)
 	e.play_rules = true
-	e.dist = roundi(range_u)
+	e.dist = clampi(roundi(range_u), 0, 2)
 	e._pilot.distance = range_u
 	e._pilot._decide[1-side] = 10.0
 	return e
@@ -174,13 +174,25 @@ func _limits() -> void:
 		e.direct_step(STEP,Vector2.ZERO,id)
 		_check(e.s[0].total.sig_att==0,"Golpe de pé sobreviveu ao clinch")
 	for id: String in ["jab_chicote","soco_bolo","chute_brasileiro"]:
-		var e := _bout(0, 218,0.)
+		# Da zona de fora, a mais de um passo: ninguém é alcançado.
+		var e := _bout(0, 218, -2.0)
 		e.direct_step(STEP,Vector2.ZERO,id)
 		var beat := _last(e)
 		if id=="soco_bolo":
 			_check(beat.is_empty() and e.direct_feedback==I18n.t("Encurte a distância"),"Bolo na longa")
 		else:
 			_check(beat.get("def","")=="back" and e.s[0].total.sig_land==0,"Contato fantasma " + id)
+	# A um passo do alcance o pé entra antes da mão: o golpe sai, e sai de perto.
+	for id: String in ["jab_chicote","soco_bolo","chute_brasileiro"]:
+		var e := _bout(0, 218, 0.15 if id == "soco_bolo" else -0.15)
+		var from := e._pilot.distance
+		e.direct_step(STEP,Vector2.ZERO,id)
+		var wait := 0
+		while _last(e).is_empty() and wait < 24:
+			wait += 1
+			e.direct_step(STEP,Vector2.ZERO)
+		_check(e.s[0].total.sig_att == 1 and String(_last(e).get("k", "")) == FAMILY[MOVES.find(id)],"O passo de entrada engoliu o golpe " + id)
+		_check(wait > 0 and e._pilot.distance > from + 0.15,"O golpe saiu sem o pé " + id)
 
 
 func _rival() -> void:

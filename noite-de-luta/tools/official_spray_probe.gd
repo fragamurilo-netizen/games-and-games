@@ -35,13 +35,20 @@ func spray() -> void:
 	AppSettings.fight_quality = 2
 	AppSettings.reduce_motion = false
 	arena.setup(parent)
+	# A névoa é calculada na placa: cada pancada ocupa uma vaga, e a conta de vagas é o teto.
+	var lit := func() -> int: return arena._air._slots.filter(func(slot: MeshInstance3D) -> bool: return slot.visible).size()
 	arena.frame([sample,sample,sample],[])
-	check(arena._mist.visible_instance_count==96,"Teto do lote")
+	check(lit.call()==3,"Uma vaga por pancada")
+	var many: Array = []
+	for i in 12:
+		many.append(sample)
+	arena.frame(many,[])
+	check(lit.call()==arena._air.SLOTS,"Teto do lote")
 	arena.frame([],[])
-	check(arena._mist.visible_instance_count==0,"Não persiste ao rebobinar")
+	check(lit.call()==0,"Não persiste ao rebobinar")
 	AppSettings.reduce_motion = true
 	arena.frame([sample],[])
-	check(arena._mist.visible_instance_count==0 and arena._water.visible_instance_count==0,"Movimento reduzido")
+	check(lit.call()==0,"Movimento reduzido")
 	check(original==sample,"Evento inalterado")
 	AppSettings.fight_quality = quality
 	AppSettings.reduce_motion = reduced

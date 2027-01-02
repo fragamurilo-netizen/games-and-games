@@ -128,7 +128,7 @@ func setup(e: FightEngine, spatial: bool) -> void:
 	_ring.setup(e)
 	_page = 0
 	clear_input()
-	sync(e, Fmt.clock(FightEngine.ROUND_S - e.t), spatial, false, 0.0)
+	sync(e, Fmt.clock(e.round_s - e.t), spatial, false, 0.0)
 
 
 func clear_input() -> void:
@@ -145,6 +145,14 @@ func clear_input() -> void:
 
 
 func direction() -> Vector2:
+	# O canto azul fica à direita, virado para a esquerda. O motor conta a frente e o lado a partir do
+	# corpo: inverter só a frente levaria o atleta para cima quando o dedo aponta para baixo.
+	var v := aim()
+	return -v if _player == 1 else v
+
+
+## Direção de tela, também para o anel da finalização.
+func aim() -> Vector2:
 	var v := Vector2(float(_down(KEY_D, KEY_RIGHT)) - float(_down(KEY_A, KEY_LEFT)),
 		float(_down(KEY_S, KEY_DOWN)) - float(_down(KEY_W, KEY_UP)))
 	if v == Vector2.ZERO:
@@ -154,14 +162,12 @@ func direction() -> Vector2:
 			int(_buttons.has(JOY_BUTTON_DPAD_DOWN)) - int(_buttons.has(JOY_BUTTON_DPAD_UP)))
 	if v == Vector2.ZERO and _stick_axis.length() > DEAD_ZONE:
 		v = _stick_axis.normalized() * inverse_lerp(DEAD_ZONE, 1.0, _stick_axis.length())
-	# O canto azul fica à direita. Esquerda avança em direção ao adversário.
-	return Vector2(-v.x if _player == 1 else v.x, v.y).limit_length()
+	return v.limit_length()
 
 
-## Direção de tela para o anel da finalização.
-func aim() -> Vector2:
-	var v := direction()
-	return Vector2(-v.x if _player == 1 else v.x, v.y)
+## O painel não segura a cabeça fora da linha: a esquiva dele é o botão.
+func lean() -> Vector2:
+	return Vector2.ZERO
 
 
 func anchored() -> bool:
@@ -184,7 +190,7 @@ func take_action() -> String:
 	var action := _queued
 	_queued = ""
 	if action == "guarda" or (action.is_empty() and _blocking()):
-		if _engine != null and _engine.pos == "clinch" and direction().y > 0.50:
+		if _engine != null and _engine.pos == "clinch" and aim().y > 0.50:
 			return "guarda_baixa"
 		return "guarda"
 	return action
@@ -738,10 +744,9 @@ func _draw() -> void:
 		var p := c + v * radius * 0.85
 		draw_polyline(PackedVector2Array([p - v * 7 + v.orthogonal() * 7, p, p - v * 7 - v.orthogonal() * 7]), MUTED, 3.0, true)
 	if _standing and not _waiting and _step_route!=Vector2.ZERO:
-		var way := Vector2(-_step_route.x if _player == 1 else _step_route.x,_step_route.y)
+		var way := -_step_route if _player == 1 else _step_route
 		draw_arc(c, radius+3.0, way.angle()-.55, way.angle()+.55, 16, GOLD if _step_risk else CHAIN, 4.0, true)
-	var d := direction()
-	d.x *= -1 if _player == 1 else 1
+	var d := aim()
 	draw_circle(c + d * radius * 0.6, radius * 0.44, Color("#505967") if d == Vector2.ZERO else Color.WHITE)
 	if _device != Device.TOUCH and d == Vector2.ZERO:
 		_label(_stick, "L" if uses_gamepad() else "WASD", 15)
