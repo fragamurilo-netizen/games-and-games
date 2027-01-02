@@ -3,9 +3,10 @@ extends SceneTree
 ## Uma linha por queda gravada (`grapple_clips.gd`), do primeiro passo à acomodação, com câmera solta ao lado da dupla.
 ## `--cols=` quantas fotos por queda, `--passo=` segundos entre elas, `--cam=0` de lado, 1 de três quartos, 2 do outro lado,
 ## 3 de cima, `--g=lateral` a posição em que o motor para, `--td=` a técnica, `--real=a,b` atletas, `--dur=` a duração do
-## lance, `--longe=` a distância entre os dois no começo. `--segue=passa:montada,raspa:guarda:1,gnp,quieto:3` põe lances
-## depois da queda (tipo:posição:quem; `fin:guarda:0:triangulo:1` é a finalização de quem está por baixo; `quieto:3` deixa
-## três segundos livres) e fotografa a sequência inteira.
+## lance, `nega:sprawl:duas_pernas` no lugar do nome é a queda defendida, `--longe=` a distância entre os dois no começo. `--segue=passa:montada,raspa:guarda:1,gnp,quieto:3` põe lances
+## depois da queda (tipo:posição:quem; `levanta::1` é quem estava por baixo ficando em pé, `clinch::0` e `solta::1:empurra`; `fin:guarda:0:triangulo:1` é a finalização de quem está por baixo; `quieto:3` deixa
+## três segundos livres) e fotografa a sequência inteira. `--salta=` começa as fotos depois destes segundos, e
+## `--golpe=2` no começo do segundo golpe por cima.
 
 const W := 300
 const H := 250
@@ -24,6 +25,8 @@ func _initialize() -> void:
 	var far := 0.0
 	var seed_v := 5
 	var then := PackedStringArray()
+	var late := 0.0
+	var pound := 0
 	for a in OS.get_cmdline_user_args():
 		var v := a.get_slice("=", 1)
 		if a.begins_with("--quedas="):
@@ -48,6 +51,10 @@ func _initialize() -> void:
 			far = float(v)
 		elif a.begins_with("--segue="):
 			then = v.split(",")
+		elif a.begins_with("--golpe="):
+			pound = int(a.get_slice("=", 1))
+		elif a.begins_with("--salta="):
+			late = float(v)
 		elif a.begins_with("--semente="):
 			seed_v = int(v)
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
@@ -93,6 +100,10 @@ func _initialize() -> void:
 			st._process(1.0 / 60.0)
 			view._process(1.0 / 60.0)
 		var beat := {"r": 1, "t": 1.0, "type": "queda", "side": 0, "pos": "chao", "g": g, "top": 0, "cage": false, "dist": 1, "td": td, "ok": true}
+		if names[row].begins_with("nega:"):
+			# nega:defesa:técnica é a queda defendida; com `:grade`, de costas na tela.
+			beat.merge({"pos": "solto", "g": "", "top": -1, "ok": false, "how": names[row].get_slice(":", 1), "td": names[row].get_slice(":", 2),
+				"cage": names[row].ends_with(":grade")}, true)
 		st.add_beat(beat)
 		var clock := 0.0
 		var next := 0
@@ -101,6 +112,7 @@ func _initialize() -> void:
 		var rest := 0.0
 		var top := 0
 		var where := g
+		var pounds := 0
 		while next < cols:
 			st._process(1.0 / 60.0)
 			view._process(1.0 / 60.0)
@@ -121,17 +133,29 @@ func _initialize() -> void:
 						top = 1 - top
 					var data := {"r": 1, "t": 1.0, "type": kind, "side": top, "pos": "chao", "g": where, "top": top, "cage": false, "dist": 1, "ok": true}
 					if kind == "gnp":
-						data.merge({"gk": "soco", "hit": true, "dmg": 0.6, "z": "head", "k": "gnp"})
+						# gnp:posição:quem:soco|martelo|cotovelada|joelhada:postura
+						var gk := item.get_slice(":", 3) if item.get_slice_count(":") > 3 else "soco"
+						data.merge({"gk": gk, "hit": true, "dmg": 0.6, "z": "body" if gk == "joelhada" else "head", "k": "gnp",
+							"posture": float(item.get_slice(":", 4)) if item.get_slice_count(":") > 4 else 0.5})
+						pounds += 1
 					elif kind == "fin":
 						# fin:posição:quem está por cima:golpe:quem ataca
 						data.merge({"sub": item.get_slice(":", 3), "lock": true})
 						data.side = int(item.get_slice(":", 4))
+					elif kind in ["levanta", "clinch", "solta"]:
+						# levanta::quem; clinch::quem; solta::quem:empurra
+						data.merge({"pos": "clinch" if kind == "clinch" else "solto", "g": "", "top": -1, "push": item.ends_with("empurra"), "force": 0.7}, true)
+						where = ""
 					st.add_beat(data)
 					rest = 0.35
 			rest -= 1.0 / 60.0
 			if info == "" and view._floor.playing():
 				info = "%s ritmo %.2f espera %.2f lona %.2f dura %.2f" % [view._floor._take.name, view._floor._rate, view._floor._lead, view._floor._take.mat, view._floor._take.length()]
-			if clock < every * float(next):
+			if pound > 0 and next == 0:
+				if pounds < pound or st._act.get("type", "") != "gnp":
+					continue
+				late = clock
+			if clock < late + every * float(next):
 				continue
 			var mid := Vector3.ZERO
 			for who: Dictionary in view._figs:
@@ -143,9 +167,9 @@ func _initialize() -> void:
 				if view._ref_fig.values().has(node):
 					(node as Node3D).visible = false
 			view._hud.visible = false
-			view._cam.fov = 26.0
+			view._cam.fov = 44.0
 			var c: Vector3 = [Vector3(0.0, 2.2, 19.0), Vector3(8.5, 4.5, 16.5), Vector3(-9.0, 5.0, -16.0), Vector3(0.0, 21.0, 0.1)][cam]
-			view._cam.look_at_from_position(mid + c, mid, Vector3.UP if cam != 3 else Vector3.FORWARD)
+			view._cam.look_at_from_position(mid + c * 0.58, mid, Vector3.UP if cam != 3 else Vector3.FORWARD)
 			RenderingServer.render_loop_enabled = true
 			await process_frame
 			await process_frame

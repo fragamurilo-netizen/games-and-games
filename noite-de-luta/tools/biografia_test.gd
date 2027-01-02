@@ -2,10 +2,13 @@ extends SceneTree
 ## A biografia e a linha do tempo de todo mundo, num mundo fictício e no real, com lutas do jogo no meio.
 ## Procura molde sem preencher, luta que sumiu da história, cartel que não bate, passado inventado de
 ## atleta real e consulta que mexe no mundo.
-## godot --headless --path . --script res://tools/biografia_test.gd [-- --real] [--save=arq.json]
+## godot --headless --path . --script res://tools/biografia_test.gd [-- --real] [--save=arq.json] [--lang=en|es]
+## Com --lang, também procura frase que ficou em português no mundo da loja.
 var _bad := 0
 var _checks := 0
+var _lang := ""
 const BROKEN := ["%s", "%d", "<null>", "Null", "  ", " .", " ,", ",,", "..", "()", "[]", "{", "}", " 1 vitórias", "uma vitórias", "uma derrotas", "nenhuma derrotas", "zero", "-1º", "99999"]
+const LEFT := [" não ", " uma ", " foi ", " também ", " dele ", " dela ", " até ", "ação ", " lutas ", " cinturão"]
 
 
 func check(ok: bool, what: String) -> void:
@@ -22,6 +25,8 @@ func _initialize() -> void:
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--save="):
 			save = a.substr(7)
+		if a.begins_with("--lang="):
+			_lang = a.substr(7)
 	var w: GameWorld
 	if save != "":
 		w = GameWorld.from_dict(JSON.parse_string(FileAccess.get_file_as_string(save)))
@@ -30,6 +35,9 @@ func _initialize() -> void:
 		w = Career.new_career("Equipe Teste", "TST", "BRA", "Recife", Color("#B3262E"), Color("#F1F0EC"), 500000.0, 2027)
 		for i in 8:
 			Career.advance_week(w, true)
+	if _lang != "":
+		I18n.apply(_lang)
+		check(BioProse.told(), "a biografia não sai em %s" % _lang)
 	var state := w.rng.state
 	var t0 := Time.get_ticks_msec()
 	var n := 0
@@ -83,6 +91,10 @@ func _plain(v: Variant) -> Array:
 func _read(w: GameWorld, f: Fighter, bio: Dictionary) -> void:
 	var who := f.display_name()
 	for t: String in _plain(bio):
+		# No Mundo real há história escrita só em português: a cobrança é a do mundo da loja.
+		if _lang != "" and not bool(CareerLog.of(w, f).real) and not OS.get_cmdline_user_args().has("--real"):
+			for b: String in LEFT:
+				check(not t.contains(b), "%s: ficou em português: %s" % [who, t.substr(0, 220)])
 		for b: String in BROKEN:
 			check(not t.contains(b), "%s: \"%s\" em: %s" % [who, b, t.substr(0, 220)])
 	check(String(bio.title) != "" and String(bio.lead) != "", "%s sem abertura" % who)

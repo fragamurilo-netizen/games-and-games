@@ -85,7 +85,7 @@ func _picture(frame: Control, run: Variant) -> void:
 	tap.name = "Picture"
 	tap.theme_type_variation = "RowOverlay"
 	tap.focus_mode = Control.FOCUS_NONE
-	tap.accessibility_name = I18n.t("Avançar")
+	tap.accessibility_name = I18n.tc("campanha", "Avançar")
 	for state: StringName in [&"normal", &"hover", &"pressed", &"focus", &"disabled", &"hover_pressed"]:
 		tap.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	tap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -172,7 +172,7 @@ func _dialogue() -> void:
 	said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	said.add_child(_speaker)
 	said.add_child(_speech)
-	_more = UIKit.button(I18n.t("Avançar"), "PrimaryButton", _next)
+	_more = UIKit.button(I18n.tc("campanha", "Avançar"), "PrimaryButton", _next)
 	_more.name = "PCDefault"
 	var row: BoxContainer = UIKit.vbox(12) if _upright else UIKit.hbox(48)
 	row.add_child(said)
@@ -208,7 +208,7 @@ func _show_line(line: Dictionary) -> void:
 	_speaker.text = String(line.name)
 	_speech.say(line.text)
 	_last = _line == _scene.lines.size() - 1
-	_more.text = I18n.t(("Responder" if not _replies.is_empty() else "Continuar") if _last else "Avançar").to_upper()
+	_more.text = I18n.tc("campanha", ("Responder" if not _replies.is_empty() else "Continuar") if _last else "Avançar").to_upper()
 	_more.accessibility_name = _more.text
 	_steps.queue_redraw()
 	if _stage != null:

@@ -286,7 +286,7 @@ func _position(rank: int) -> String:
 static func _how(row: Dictionary) -> String:
 	if row.result in ["draw", "nc"]:
 		return I18n.t(RESULTS[row.result])
-	return "%s R%d" % [I18n.t({"FIN": "Finalização", "KO": "Nocaute", "TKO": "Nocaute técnico"}[row.method]), row.round] if row.method in ["FIN", "KO", "TKO"] else I18n.t("Decisão")
+	return "%s R%d" % [I18n.tc("campanha", {"FIN": "Finalização", "KO": "Nocaute", "TKO": "Nocaute técnico"}[row.method]), row.round] if row.method in ["FIN", "KO", "TKO"] else I18n.t("Decisão")
 
 
 static func _tone(row: Dictionary) -> Color:
@@ -535,7 +535,7 @@ func _proposals(c: VBoxContainer) -> void:
 func _fill_terms(info: Dictionary) -> void:
 	UIKit.clear(_terms)
 	_terms.add_child(UIKit.label(info.desc, "", true))
-	_terms.add_child(DuelSheet.facts([[I18n.t("Se vencer"), "+ " + Fmt.money(info.pay)], [I18n.t("Público"), Fmt.thousands(info.fans)]]))
+	_terms.add_child(DuelSheet.facts([[I18n.tc("campanha", "Se vencer"), "+ " + Fmt.money(info.pay)], [I18n.t("Público"), Fmt.thousands(info.fans)]]))
 
 
 func _take(i: int) -> void:

@@ -2430,11 +2430,14 @@ func _strike(blow: Dictionary, bodies: Array) -> Array:
 		carry *= (0.42+0.58*posture)*(1.0-0.49*float(blow.frame))
 		me.knee[1-s] -= che.z*zl*(0.20*drop+0.23*load+0.19*carry)
 		if _g != "costas":
+			# Quem tem espaço ergue o peito para armar e cai inteiro atrás da mão: o ombro
+			# passa por cima do punho e o quadril acompanha.
+			var heft := posture*(1.0-0.55*float(blow.frame))*(1.0 if blow.hit else 0.72)
 			var drive := (Basis(me.pel).x + che.x).slide(Vector3.UP).normalized()
 			var approach := Vector3.UP.cross(drive)
 			if approach.length_squared()>0.01:
-				che = Basis(approach.normalized(),0.181*carry)*che
-				me.hip += (drive*0.089 + Vector3.DOWN*0.063)*ma.u*carry
+				che = Basis(approach.normalized(),(0.181+0.24*heft)*carry-0.16*heft*load)*che
+				me.hip += (drive*(0.089+0.10*heft) + Vector3.DOWN*0.063)*ma.u*carry
 				me.hip.y = maxf(LooseBody.RADIUS[HIP]*ma.u,me.hip.y)
 	me.che = che.get_rotation_quaternion()
 	me.pel = (Basis(Basis(me.pel).y, swing * 0.35) * Basis(me.pel)).get_rotation_quaternion()
@@ -2530,6 +2533,13 @@ func _strike(blow: Dictionary, bodies: Array) -> Array:
 	var twist := (0.21*knock - 0.27*guard*cover)*zl
 	foe.che = (Basis(Basis(foe.che).y,twist)*Basis(foe.che)).get_rotation_quaternion()
 	foe.knee[s] += (Vector3.UP*0.45 - che.z*zl*0.27)*recoil
+	if blow.hit:
+		# A pancada atravessa o corpo de baixo: o peito afunda, escorrega um palmo na lona e a
+		# outra perna salta um instante depois.
+		var jolt := smoothstep(at-0.01,at+0.07,p)*(1.0-smoothstep(at+0.10,at+0.40,p))*(0.45+0.55*float(blow.dmg))
+		var late := smoothstep(at+0.05,at+0.17,p)*(1.0-smoothstep(at+0.18,0.96,p))*(0.45+0.55*float(blow.dmg))
+		foe.hip += (line*Vector3(1,0,1))*0.12*md.u*jolt
+		foe.knee[1-s] += (Vector3.UP*0.34 + che.z*zl*0.20)*late
 	var brace_down := Vector3.ZERO
 	if a==_top and not blow.leg and _g in ["guarda","meia","montada","lateral"]:
 		brace_down = FightStage2D._floor_response(p,at,blow.hit,blow.pin,blow.frame)

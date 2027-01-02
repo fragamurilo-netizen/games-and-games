@@ -1021,7 +1021,8 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 			evade_front = held[14]
 			evade_rear = held[15]
 		grip = maxf(grip, held[13] * stay)
-	if cue.has("heads") and upright > 0.0:
+	# Na vista 3D quem leva o corpo atrás da cabeça é `slip_3d.gd`, depois da captura.
+	if cue.has("heads") and upright > 0.0 and not cue.get("slip3d", false):
 		# Na luta de boxe jogada o lugar de cada cabeça vem do motor, em metros de um corpo de 1,78 m: x para a frente, y para
 		# a própria esquerda e z para baixo. Os joelhos cedem, o tronco tomba a partir da bacia e os pés ficam.
 		var place: Vector3 = cue.heads[i] / 0.215 * upright

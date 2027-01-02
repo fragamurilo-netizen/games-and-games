@@ -343,7 +343,7 @@ func _trunk(b: Body, k: String, kick: bool, way: Vector3, back: Vector3, at: Vec
 	var wait := 0.13 if kick else 0.03
 	b.ask(TRUNK, Vector3.UP.cross(front) * 0.13 * hold, wait)
 	b.ask(RIBS, fold * 0.20 * hold + Vector3.UP.cross(front) * 0.16 * hold, wait)
-	b.ask(HIPS, Vector3.DOWN * (0.74 if kick else 0.37) * hold + level * 0.10 * hold, wait)
+	b.ask(HIPS, Vector3.DOWN * (0.88 if kick else 0.37) * hold + level * 0.10 * hold, wait)
 	for s in 2:
 		var out := (p[SH + s] - p[SH + 1 - s]).normalized()
 		# O lado atingido: é o cotovelo dele que desce para a costela.
