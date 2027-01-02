@@ -5,6 +5,7 @@ const HERO := Vector2(0.62, -2.35)
 const COACH := Vector2(-0.52, -2.18)
 const WALL := -3.80
 const SIGN := 0.27
+const Medal := preload("res://scripts/ui/amateur/medal_art.gd")
 
 var _town: Label3D
 var _flag: MeshInstance3D
@@ -42,10 +43,31 @@ func build(place: Place, data: Dictionary) -> void:
 	var rows := ["SEG  BOXE  19H", "TER  JIU-JITSU  20H", "QUA  MUAY THAI  19H", "QUI  WRESTLING  20H", "SEX  SPARRING  18H"]
 	for i in rows.size():
 		s.words(Vector3(2.95, 2.02 - 0.19 * i, WALL + 0.055), rows[i], 0.072, Color(0.92, 0.92, 0.88, 0.9), 0.0, true)
+	_medals(data.get("medals", []))
 	# A placa em cima da régua: bandeira e cidade.
 	_town = s.words(Vector3(HERO.x, 2.60, WALL + 0.03), "", SIGN, WHITE, 0.0)
 	_flag = s.slice(Vector3(HERO.x, 2.60, WALL + 0.03), Vector2(0.42, 0.28), FLAGS.FLAGS, Rect2(0, 0, 0.1, 0.1), 0.0, Color(0.88, 0.88, 0.88))
 	place.flush()
+
+
+## Medalhas penduradas na régua de madeira, ao lado de quem conversa. Cada uma é [lugar, cor da fita].
+func _medals(rows: Array) -> void:
+	if rows.is_empty():
+		return
+	var n := mini(rows.size(), 7)
+	var step := 0.19
+	var from := -0.62 - step * (n - 1) * 0.5
+	s.box(Vector3(-0.62, 2.12, WALL + 0.03), Vector3(step * n + 0.14, 0.07, 0.035), Color("#6E4A2C"), Place.WOOD)
+	for i in n:
+		var x := from + step * i
+		var row: Array = rows[i]
+		var band: Color = row[1]
+		s.tube(Vector3(x, 2.12, WALL + 0.045), Vector3(x, 2.13, WALL + 0.105), 0.008, CHROME, Place.METAL)
+		for side: float in [-1.0, 1.0]:
+			s.box(Vector3(x + side * 0.011, 1.965, WALL + (0.088 if side < 0.0 else 0.082)), Vector3(0.030, 0.33, 0.004), band if side < 0.0 else band.darkened(0.30), Place.CLOTH)
+		var tone: Color = Medal.METAL[clampi(int(row[0]) - 1, 0, 2)]
+		s.ball(Vector3(x, 1.752, WALL + 0.088), Vector3(0.092, 0.092, 0.018), tone.darkened(0.18), Place.METAL)
+		s.ball(Vector3(x, 1.752, WALL + 0.092), Vector3(0.068, 0.068, 0.018), tone, Place.METAL)
 
 
 ## A régua de altura: uma faixa caiada com um risco a cada cinco centímetros.

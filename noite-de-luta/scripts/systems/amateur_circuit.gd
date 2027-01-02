@@ -1387,6 +1387,18 @@ static func signed_pen(w: GameWorld) -> Array:
 	return state(w).get("sign", [])
 
 
+## Quanto pagariam pela primeira luta dele, com o que os olheiros já viram.
+static func debut_purse(w: GameWorld, f: Fighter) -> Dictionary:
+	var was: Variant = f.vida.get("vitrine")
+	f.vida["vitrine"] = snappedf(float(state(w).scout) / 100.0, 0.01)
+	var p := Matchmaker.purse(w, f, 0, false)
+	if was == null:
+		f.vida.erase("vitrine")
+	else:
+		f.vida["vitrine"] = was
+	return p
+
+
 ## Assina como profissional. O cartel amador fica na história e os olheiros que já viram pagam melhor a estreia.
 static func turn_pro(w: GameWorld, f: Fighter) -> void:
 	if not on(w):
