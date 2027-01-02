@@ -415,42 +415,6 @@ static func bodies(w: GameWorld, fa: Fighter, fb: Fighter, h: int) -> HBoxContai
 	return row
 
 
-## Como o corpo dele aparece em palavras (pela ficha do físico).
-static func physique_text(f: Fighter, age: int = 27) -> String:
-	var lk := f.look
-	var parts: Array = []
-	var ms := float(lk.get("ms", 0.5))
-	var bf := float(lk.get("bf", 0.15))
-	var fem := f.is_female()
-	if bf >= 0.32:
-		parts.append("corpo cheio" if fem else "corpo pesado, de barriga")
-	elif bf <= 0.12 and ms >= 0.55:
-		parts.append("seca e definida" if fem else "seco e definido")
-	elif bf <= 0.12:
-		parts.append("magra" if fem else "magro")
-	if ms >= 0.8:
-		parts.append("muito forte")
-	elif ms >= 0.6:
-		parts.append("forte")
-	elif ms < 0.35:
-		parts.append("pouco músculo")
-	if float(lk.get("tr", 0.0)) >= 0.6:
-		parts.append("pescoço e trapézio de quem vive no clinch")
-	var tt := int(lk.get("tt", 0))
-	if tt > 0 or lk.has("ink"):
-		var pcs := RigInk.for_face(FaceGen.features(f.face_seed, f.eth, age, lk))
-		if pcs.size() > 0:
-			parts.append(Fmt.plural(pcs.size(), "tatuagem", "tatuagens"))
-	if lk.has("er"):
-		parts.append("orelha de couve-flor")
-	if lk.has("ns"):
-		parts.append("nariz quebrado")
-	if parts.is_empty():
-		return "Físico comum para a categoria."
-	var t := ", ".join(parts)
-	return t.substr(0, 1).to_upper() + t.substr(1) + "."
-
-
 ## Encarada com a arte da disputa e retratos ancorados na base do cartaz.
 static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corners: bool = true, links: bool = false, belt := false, studio := false, pose := -1) -> VBoxContainer:
 	var condensed := pose >= 0 and (not UILayout.is_landscape() or UILayout.viewport.y < 800)
@@ -576,14 +540,6 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 			names.add_child(v)
 	box.add_child(names)
 	return box
-
-
-static func link_portraits(row: Control, athletes: Array) -> void:
-	var photos := row.find_children("*", "Portrait", true, false)
-	if photos.size() != athletes.size():
-		return
-	for i in photos.size():
-		profile_target(photos[i], athletes[i])
 
 
 ## A foto recebe seu próprio alvo depois de UIKit.tap_row preparar o restante

@@ -19,4 +19,4 @@ A prancha `estrelas.png` reúne três ilustrações estáticas de Charles Olivei
 
 Em 3.59, `campeoes.png` substitui os quatro fundos fotográficos padrão por ilustrações estáticas de Alex Pereira, Kayla Harrison e Ilia Topuria, incluindo uma segunda composição de Pereira com cinturão. Prancha original criada por geração de imagens, sem endosso dos atletas. Os JPEG de acervo permanecem disponíveis para os testes de retratos.
 
-Na 4.0.3, `disputa.png` e `modalidades.png` são artes originais estáticas criadas por geração de imagens para a capa e os atalhos de modalidades. Retratam atletas fictícios adultos e uma arena. O cartaz interno de exibição e os quadros do combate vêm do próprio jogo.
+`disputa.png` e `modalidades.png`, geradas para a 4.0.3, saíram do jogo na 4.63.0. A capa e os modos usam fotos tiradas do próprio jogo em 3D (`fotos/`, feitas por `tools/capas_menu.gd`), impressas em duas tintas.

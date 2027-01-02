@@ -127,6 +127,16 @@ class Row extends TapedButton:
 		return _dress(w, two, big)
 
 
+	## O que vende a luta, embaixo dos nomes (uma ideia que ainda não foi marcada). `ends` toma o lugar dos cartéis.
+	func about(words: String, ends := ["", ""]) -> Row:
+		_under = words
+		for i in 2:
+			if ends[i] != "":
+				_small[i] = ends[i]
+		accessibility_description = words
+		return self
+
+
 	func _dress(w: GameWorld, two: Array, big: bool) -> Row:
 		custom_minimum_size.y = 92 if big else 54
 		accessibility_name = "%s vs %s" % [two[0].display_name(), two[1].display_name()]
@@ -167,6 +177,7 @@ class Row extends TapedButton:
 		var half := (size.x - pad * 2.0 - gap) * 0.5
 		var tall := 40 if big else 30
 		var y := size.y * (0.40 if big else 0.5)
+		var ends := 0.0
 		for i in 2:
 			var ink := Color.WHITE if on else FightPoster.INK
 			if _won >= 0 and _won != i:
@@ -177,9 +188,11 @@ class Row extends TapedButton:
 			if i == _mine and not on:
 				TapeBox.paint(get_canvas_item(), Rect2(x if i == 0 else x + half - wide, y + tall * 0.40, wide, 5.0), UIColors.L_RED, 2.0, 0.0, 0.0, false)
 			if big:
-				write(_small[i], Rect2(x, size.y * 0.66, half, 20.0), 18, 640.0, Color(ink, 0.75), side, 90.0)
+				ends = maxf(ends, write(_small[i], Rect2(x, size.y * 0.66, half, 20.0), 18, 640.0, Color(ink, 0.75), side, 90.0))
 		var tone := Color.WHITE if on else _tint
 		var middle := Rect2(size.x * 0.5 - gap * 0.5 + 3.0, y - 16.0, gap - 6.0, 32.0)
 		PosterLabel.print_line(self, middle, _mid.to_upper(), mid_px, tone, 92.0, HORIZONTAL_ALIGNMENT_CENTER)
 		if big:
-			write(_under, Rect2(size.x * 0.5 - 75.0, size.y * 0.66, 150.0, 20.0), 17, 700.0, Color(tone, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 86.0)
+			# O meio usa o que os cartéis deixaram livre dos dois lados.
+			var room := maxf(150.0, size.x - (pad + ends + 12.0) * 2.0)
+			write(_under, Rect2((size.x - room) * 0.5, size.y * 0.66, room, 20.0), 17, 700.0, Color(tone, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 86.0)

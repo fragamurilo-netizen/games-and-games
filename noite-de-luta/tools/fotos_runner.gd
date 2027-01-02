@@ -162,6 +162,27 @@ func _value(v: String) -> Variant:
 				if not e.done and (next == null or e.week < next.week):
 					next = e
 			return next.id if next != null else -1
+		"@vaga", "@livre":
+			# Uma noite com lugar no card e, em @livre, um lutador dela que ainda não tem luta.
+			for e: FightEvent in Org.upcoming_events(w):
+				if e.week < w.week + 5:
+					continue
+				for b: Bout in Org.event_bouts(w, e).slice(0, 4):
+					if Org.event_bouts(w, e).size() > e.slots - 4:
+						Org.cancel(w, b)
+				if v == "@vaga":
+					return e.id
+				for d: Dictionary in Promotions.divisions(w):
+					for f: Fighter in Org.roster(w, String(d.id)):
+						if w.rank_of(f) in range(1, 16) and not Org.suggestions(w, e, f, 3).is_empty():
+							return f.id
+			return -1
+		"@estadio", "@ginasio":
+			# A mesma noite numa casa grande demais (e cara) ou pequena demais.
+			var house := w.event(int(_value("@vaga")))
+			Venue.set_type(w, house, v.substr(1))
+			Venue.set_ticket(w, house, 3 if v == "@estadio" else 0)
+			return house.id
 		"@noite", "@bonus", "@fechada":
 			# A noite de luta: o mundo anda até a semana do card. Em @bonus as lutas já aconteceram; em @fechada, as contas.
 			var ev := w.event(int(_value("@event")))
