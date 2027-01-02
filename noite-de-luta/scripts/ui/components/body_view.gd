@@ -15,6 +15,7 @@ var eth: int = 1
 var age: int = 26
 var look: Dictionary = {}
 var height_cm: int = 178
+var _cm := 1.0  # pixels por centímetro do atleta
 var _lead := 1.0
 var _spread := 0.0
 var _flex := 0.0
@@ -299,6 +300,7 @@ func _draw() -> void:
 	var hips_k: float = float(f.get("hips", 0.5))
 	# Escala física: de 7 a 7,5 cabeças, sem alongar um segmento isolado.
 	var fig_h := size.y * 0.97 * clampf(float(height_cm) / float(maxi(ref_cm, 140)), 0.5, 1.0)
+	_cm = fig_h / float(maxi(height_cm, 140))
 	var skeleton := AthleteAnatomy.measure(f,height_cm,reach_cm)
 	var volumes: Dictionary = skeleton.volumes
 	_contour = AthleteAnatomy.Contour.new(f, height_cm)
@@ -2406,6 +2408,9 @@ func _neck_ink(inks: Array, cx: float, nw: float, chin: float, ys: float, U: flo
 func _ink_draw(pc: Dictionary, h: float, asp: float, place: Callable) -> void:
 	if h * 2.0 < 5.0:
 		return
+	if pc.has("cm"):
+		_ink_plate(pc, h, place)
+		return
 	var piece := pc.duplicate()
 	if asp > 0.0:
 		piece["asp"] = clampf(asp, 0.4, 8.0)
@@ -2475,6 +2480,38 @@ func _ink_draw(pc: Dictionary, h: float, asp: float, place: Callable) -> void:
 					wide[i] = wide[i] * 2.2 + 1.2
 				_ink_ribbon(pts, wide, cols, (0.09 + 0.10 * fade) * strength)
 				_ink_ribbon(pts, ws, cols, 0.83 * strength)
+
+
+## Peça do catálogo: a própria gravura, no tamanho dela em centímetros, numa grade que acompanha a curva do corpo.
+func _ink_plate(pc: Dictionary, h: float, place: Callable) -> void:
+	var sheet := InkPlate.texture(InkPlate.plate_of(pc))
+	if sheet == null:
+		return
+	var art := sheet.get_size()
+	var size := art * float(pc.cm) / maxf(art.x, art.y)
+	if InkPlate.wraps(pc):
+		size = Vector2(Body3D.INK_GIRTH.get(pc.z, 32.0), art.y * float(pc.cm) / art.x)
+	var unit := _cm / h
+	var dark := clampf(float(_f.get("skin_i", 3.0)) / 9.0, 0.0, 1.0)
+	var ink := InkPlate.ink_of(pc, dark, true)
+	const N := 12
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var uvs := PackedVector2Array()
+	var idx := PackedInt32Array()
+	for j in N + 1:
+		for i in N + 1:
+			var at := Vector2(float(i) / N, float(j) / N)
+			var v := ((at - Vector2(0.5, 0.5)) * size).rotated(float(pc.angle)) + Vector2(float(pc.x), float(pc.y))
+			var m: Array = place.call(v * unit)
+			var sk := _skin_light(_skin, Vector3(float(m[2]) * 0.85, -0.12, sqrt(maxf(0.08, 1.0 - float(m[2]) * float(m[2]) * 0.76))).normalized())
+			pts.append(m[0])
+			uvs.append(Vector2(1.0 - at.x if pc.flip else at.x, at.y))
+			cols.append(Color(sk.r * ink.x / 255.0, sk.g * ink.y / 255.0, sk.b * ink.z / 255.0, clampf(float(m[1]), 0.0, 1.0) * 0.94))
+			if i < N and j < N:
+				var k := j * (N + 1) + i
+				idx.append_array([k, k + 1, k + N + 1, k + 1, k + N + 2, k + N + 1])
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, cols, uvs, PackedInt32Array(), PackedFloat32Array(), sheet.get_rid())
 
 
 ## Traço de largura variável como faixa de triângulos com 0,8 px de borda suave. Abaixo de 0,8 px

@@ -12,7 +12,7 @@ const Bodies := preload("res://scripts/generation/body_bank.gd")
 const HeadShader := preload("res://assets/portrait/studio/cabeca_estudio.gdshader")
 const BeltShader := preload("res://assets/portrait/studio/cinturao.gdshader")
 ## Região das tatuagens no corpo inteiro, em alturas de cabeça.
-const INK_AREA := Rect2(-1.25, -0.02, 2.5, 2.35)
+const INK_AREA := Rect2(-1.25, -0.16, 2.5, 2.49)
 ## Preparos prontos guardados: abrir de novo o mesmo atleta não refaz nada.
 const KEEP := 3
 

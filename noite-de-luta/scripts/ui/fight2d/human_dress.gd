@@ -285,11 +285,13 @@ func skin() -> ShaderMaterial:
 		m.set_shader_parameter("lip_look", Color(1.0, 0.56, 0.60, 0.78))
 	m.set_shader_parameter("brow_trim", Vector3(0.0, float(slit % 10 > 0), float(slit >= 10)))
 	m.set_shader_parameter("brow_tint", (f.get("brow_col", r.hair) as Color).darkened(0.45 if r.outfit == "ring" else 0.1))
-	if not staff and r.outfit == "" and not f.is_empty():
+	if not staff and r.outfit in ["", "walk", "suit"] and not f.is_empty():
 		var ink := ink_layer(r)
 		if ink != null:
 			m.set_shader_parameter("ink_map", ink)
 			m.set_shader_parameter("inked", true)
+			# Folha de dois para um: só as faixas do corpo. Mais alta que isso, com a parte de baixo.
+			m.set_shader_parameter("ink_fit", InkSkin.BODY if ink.has_meta("more") else 1.0)
 	return m
 
 
@@ -358,6 +360,11 @@ static func lit_down(c: Color) -> Color:
 	return Color(c.r * UNDER_LIGHTS.x, c.g * UNDER_LIGHTS.y, c.b * UNDER_LIGHTS.z, c.a)
 
 
+## As mechas soltas cobrem a cabeça toda? No mullet e no penteado para trás o alto continua a ser o fio curto.
+static func _veiled(face: Dictionary) -> bool:
+	return face.has("solto") and float((face.solto.get("corte", {}) as Dictionary).get("de", 0.0)) == 0.0
+
+
 func head_fields(m: ShaderMaterial) -> void:
 	var hs := HumanLocks.shape(r)
 	m.set_shader_parameter("ultra_groom", not staff and Quality.of("corpo") == Quality.ULTRA)
@@ -372,7 +379,7 @@ func head_fields(m: ShaderMaterial) -> void:
 		# A navalha apaga o fio, não a linha dele: testa e entradas continuam as da ficha.
 		m.set_shader_parameter("hair_d", Vector4(clampf(7.36 - float(f.get("hairline", -0.58)) * 1.15, 7.84, 8.26),
 				clampf(float(f.get("recession", 0.0)) + 0.25, 0.0, 1.0), 0.0, 0.0))
-	if f.has("solto"):
+	if _veiled(f):
 		m.set_shader_parameter("under_locks", 1.0)
 	_strands(m, hs, g)
 	if not r.bald and not hs.is_empty():
@@ -392,7 +399,7 @@ func head_fields(m: ShaderMaterial) -> void:
 			top = minf(top, 0.05)
 			side = minf(side, 0.04)
 		m.set_shader_parameter("hair_a", Vector4(top * k, side * k, float(hs.get("front", 0.1)), float(hs.get("lift", 0.0))))
-		if f.has("solto"):
+		if _veiled(f):
 			# As mechas soltas já fazem o volume; a raiz da testa sai rente, sem topete.
 			m.set_shader_parameter("hair_a", Vector4(0.05, 0.035, 0.0, 0.0))
 		# Linha da testa, entradas e coroa rala: as mesmas medidas do retrato.
@@ -413,7 +420,9 @@ func head_fields(m: ShaderMaterial) -> void:
 	var p := r.beard_recipe
 	if r.beard_kind != HairShape.BD_NONE and not p.is_empty():
 		m.set_shader_parameter("beard_a", Vector4(float(p.get("ch", 0.2)), float(p.get("sd", 0.0)), float(p.get("jw", 0.0)), float(p.get("cn", 0.0))))
-		m.set_shader_parameter("beard_b", Vector4(float(p.get("mu", 0)), float(p.get("so", 0.0)), float(p.get("nk", 0.0)), float(p.get("ln", 0.0))))
+		# No shader, bigode acima de 2 desce pelos cantos da boca: só a ferradura e o fu manchu fazem isso.
+		var lip_hair := int(p.get("mu", 0))
+		m.set_shader_parameter("beard_b", Vector4(float(lip_hair if lip_hair in [3, 7] else mini(lip_hair, 2)), float(p.get("so", 0.0)), float(p.get("nk", 0.0)), float(p.get("ln", 0.0))))
 		m.set_shader_parameter("beard_c", Vector4(float(p.get("op", 0.9)), float(p.get("pt", 0.0)), float(p.get("sh", 0.0)), 0.0))
 		m.set_shader_parameter("beard_cut", Vector4(float(p.get("fd", 0.0)), float(p.get("bend", 0.0)), float(p.get("wave", 0.0)), float(p.get("cleft", 0.0))))
 		m.set_shader_parameter("beard_growth", Vector4(float(f.get("beard_flow", 0.0)), float(f.get("beard_grain", 1.0)),
@@ -1287,22 +1296,29 @@ func mitts(src: Array, d: HumanData) -> Array:
 	return out
 
 
-## Tatuagens da ficha abertas em faixas (tronco, braço e perna), as mesmas da vista 2D.
+## Tatuagens da ficha abertas em faixas (tronco, braço e perna), as mesmas da vista 2D. Com peça na cabeça, na nuca, na mão ou
+## no pé a folha ganha a parte de baixo (`InkSkin`) e fica mais densa, porque o rosto é visto de perto.
 static func ink_layer(rig: Rig2D) -> Texture2D:
 	var pieces := RigInk.for_face(rig.face)
 	if pieces.is_empty():
 		return null
-	var key := hash([pieces, rig.fem, int(rig.face.get("skin_i", 3)), Quality.of("corpo") >= Quality.HIGH])
+	var level := int(Quality.of("corpo"))
+	var key := hash([pieces, rig.fem, int(rig.face.get("skin_i", 3)), level >= Quality.HIGH])
 	if _ink_cache.has(key):
 		return _ink_cache[key]
-	var fine := Quality.of("corpo") >= Quality.HIGH
-	var image := Image.create(1024 if fine else 512, 2048 if fine else 1024, false, Image.FORMAT_RGBA8)
+	var fine := level >= Quality.HIGH
+	var more := pieces.any(func(pc: Dictionary) -> bool: return String(pc.z) in InkSkin.EXTRA)
+	var wide := 1024 if fine or more else 512
+	var tall := 2048 if fine else 1024
+	var image := Image.create(wide, roundi(tall / InkSkin.BODY) if more else tall, false, Image.FORMAT_RGBA8)
 	image.fill(Color.WHITE)
-	if not Body3D.paint_ink(image, rig, pieces):
+	if not Body3D.paint_ink(image, rig, pieces, InkSkin.BODY if more else 1.0):
 		return null
 	image.convert(Image.FORMAT_RGB8)
 	image.generate_mipmaps()
 	if _ink_cache.size() > 8:
 		_ink_cache.clear()
 	_ink_cache[key] = ImageTexture.create_from_image(image)
+	if more:
+		_ink_cache[key].set_meta("more", true)
 	return _ink_cache[key]
