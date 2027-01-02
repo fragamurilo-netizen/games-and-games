@@ -599,7 +599,8 @@ func _plain() -> Dictionary:
 
 ## Uma criação veio de fora (código ou arquivo): entra na lista, já escolhida.
 func _landed(kind: String, id: String) -> void:
-	if _borrowing and kind != _kind:
+	# Corpo e tatuagens se escolhem no criador, em cima do atleta.
+	if kind != _kind and (_borrowing or kind not in KINDS):
 		UIManager.toast(I18n.t("Guardada em %s.") % Workshop.many(kind))
 		return
 	_kind = kind
@@ -1192,6 +1193,12 @@ func _first_focus() -> void:
 	if _editing and _list != null and _list.first() != null:
 		_list.first().grab_focus()
 		_sync_rail()
+		return
+	if _editing:
+		# Página de uma grade: o foco vai para a opção escolhida, e não para a coluna, que a fecharia.
+		for it in content().get_children():
+			if it is TilePad and (it as TilePad).first() != null:
+				(it as TilePad).first().grab_focus()
 		return
 	var i := _rail_keys.find(_kind)
 	if i >= 0:

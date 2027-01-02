@@ -510,6 +510,96 @@ func _cena_criador() -> void:
 	print("criador: ", f.display_name(), " ", f.look.get("regua_corpo", {}).size(), " réguas de corpo")
 
 
+## Tatuagens: a escolha com filtros, cada lugar da pele de perto, o toque no corpo e o arrasto.
+## --sexo=m|f  --lugares=back,forearm
+func _cena_tinta() -> void:
+	AppSettings.portrait_style = "realista"
+	var f := _career()
+	var w := GameManager.world
+	var fem := _arg("sexo", "m") == "f"
+	if fem:
+		f = Workshop.sample("f")
+		f.id = 90001
+		w.fighters[f.id] = f
+	UIManager.goto("menu")
+	UIManager.push("look", {"id": f.id, "tab": "tinta"})
+	var s := UIManager.current()
+	await _stage_up(s)
+	await _shot("tinta_aba")
+	var field := DesignSpec.field(Workshop.fields("tinta"), "pecas")
+	s._go_to(field)
+	await _stage_rest(s)
+	await _shot("tinta_escolher")
+	var pad: InkPad = s.content().find_children("*", "InkPad", true, false)[0]
+	pad._zone = "neck"
+	pad._span = "p"
+	pad._sync_bar()
+	pad._sift()
+	await _frames(20)
+	await _shot("tinta_escolher_pescoco")
+	s.editor_back()
+	var zones := ["back", "chest", "belly", "flank", "delt", "sleeve", "forearm", "mao", "neck", "nuca", "rosto", "cabeca", "clav", "thigh", "calf", "pe"]
+	if _arg("lugares", "") != "":
+		zones = _arg("lugares", "").split(",")
+	for z: String in zones:
+		if fem and z in InkDesign.COVERED:
+			continue
+		var some := InkCatalog.for_zone(z)
+		s._add_item(field, InkDesign.fresh(some[3 % some.size()].id, z, -1 if z in ["forearm", "calf", "mao"] else 1))
+		await _stage_rest(s)
+		await _shot("tinta_" + z)
+		var it: Dictionary = s._target()
+		var st: StudioAthlete = s._stage
+		var at := st._skin.find(it)
+		_check(not at.is_empty(), z + ": a peça tem lugar na pele")
+		if at.is_empty():
+			continue
+		var body: Human3D = st._model.get_meta("body")
+		var on := st._cam.unproject_position(body.skel.global_transform * (at[0] as Vector3)) * st._box.size / Vector2(st._view.size)
+		# Um ponto a 1 cm dali, que o toque tem de ler igual.
+		var own := Vector2(it.x, it.y)
+		for p: Array in at[2]:
+			if (p[0] as Vector3).is_equal_approx(at[0]):
+				own = p[1]
+		var side: Array = at[2].duplicate()
+		side.sort_custom(func(p: Array, q: Array) -> bool: return absf((p[1] as Vector2).distance_to(own) - 1.1) < absf((q[1] as Vector2).distance_to(own) - 1.1))
+		var want: Vector2 = side[0][1]
+		var spot := st._cam.unproject_position(body.skel.global_transform * (side[0][0] as Vector3)) * st._box.size / Vector2(st._view.size)
+		var along := st._along(spot - on)
+		_check(along.distance_to(want - own) < (1.4 if z == "flank" else 0.55) # na lateral a volta do tronco muda de passo de um centímetro ao outro
+			, "%s: o arrasto segue a pele (pediu %s, leu %s)" % [z, want - own, along])
+		var got := []
+		var hear := func(place: Dictionary) -> void: got.append(place)
+		st.skin_touched.disconnect(s._touch_skin)
+		st.skin_touched.connect(hear)
+		st._tap(spot)
+		st.skin_touched.disconnect(hear)
+		st.skin_touched.connect(s._touch_skin)
+		var near: bool = got.size() == 1 and (got[0].z != z or got[0].s == it.s and Vector2(got[0].x, got[0].y).distance_to(want) < 0.6)
+		_check(near, "%s: o toque acha o lugar (%s, pediu %s)" % [z, got, want])
+	# O dedo leva a peça.
+	var t: Dictionary = s._target()
+	var from := Vector2(t.x, t.y)
+	s._drag_layer(Vector2(0.1, 0.2))
+	s._pinch_ink(1.2, 20.0)
+	_check(is_equal_approx(s._target().y, from.y + 2.0) and int(s._target().g) == 20, "arrastar e girar com os dedos")
+	await _stage_rest(s)
+	await _shot("tinta_arrastada")
+	s._item = []
+	s.refresh()
+	await _stage_rest(s)
+	await _shot("tinta_lista")
+	s._borrow()
+	await _stage_rest(s)
+	await _shot("tinta_prontas")
+	s._bring_in("")
+	await _stage_rest(s)
+	await _shot("tinta_trazida")
+	s._save()
+	await _frames(6)
+	_check(UIManager.current() != s and not (f.look.tinta as Array).is_empty() and InkDesign.has_own(f) and not FaceDesign.touched(f), "Pronto leva as tatuagens ao atleta")
+
+
 func _stage_up(s: BaseScreen) -> void:
 	# A leitura do rosto espera quadros desenhados (`frame_post_draw`).
 	RenderingServer.render_loop_enabled = true

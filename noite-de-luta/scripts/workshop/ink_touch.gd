@@ -193,7 +193,7 @@ func hit(from: Vector3, dir: Vector3) -> Dictionary:
 	return place(out.p, out.part) if not out.is_empty() else {}
 
 
-## Onde a peça está no corpo do palco: [ponto, direção para fora]. [] quando a pele dela não está à vista.
+## Onde a peça está no corpo do palco: [ponto, direção para fora, [[ponto, centímetros], ...] em volta]. [] quando a pele dela não está à vista.
 func find(it: Dictionary) -> Array:
 	var z := String(it.z)
 	var side := -1.0 if float(it.get("s", 1)) > 0.0 else 1.0
@@ -201,6 +201,7 @@ func find(it: Dictionary) -> Array:
 	var part := 1 if z in ARM or z == "mao" else (2 if z in LEG or z == "pe" else 0)
 	var best := -1
 	var least := INF
+	var around := []
 	for i in _mold.size():
 		if _part[i] != part or z not in InkCatalog.CENTRAL and _mold[i].z * side < 0.0:
 			continue
@@ -208,6 +209,8 @@ func find(it: Dictionary) -> Array:
 		if at == Vector2.INF or part == 0 and z not in _near(_mold[i], 0):
 			continue
 		var far := at.distance_squared_to(goal)
+		if far < 16.0:
+			around.append([_at[i], at, far])
 		if far < least:
 			least = far
 			best = i
@@ -219,4 +222,35 @@ func find(it: Dictionary) -> Array:
 		var a := _at[_tri[i]]
 		if a.distance_squared_to(spot) < 0.25 and _part[_tri[i]] == part:
 			out += (_at[_tri[i + 2]] - a).cross(_at[_tri[i + 1]] - a)
-	return [spot, out.normalized()]
+	# As mais perto: em volta do pescoço e das costelas a pele vira depressa.
+	around.sort_custom(func(a: Array, b: Array) -> bool: return a[2] < b[2])
+	return [spot, out.normalized(), around.slice(0, 24)]
+
+
+## Quantos centímetros de pele valem um ponto da tela, aqui: [por ponto para a direita, por ponto para baixo]. O braço e a
+## perna ficam inclinados, e o "para baixo" da peça não é o da tela. `seen`: [[lugar na tela, centímetros], ...].
+static func slope(seen: Array) -> Array:
+	if seen.size() < 4:
+		return []
+	var p := Vector2.ZERO
+	var c := Vector2.ZERO
+	for it: Array in seen:
+		p += it[0]
+		c += it[1]
+	p /= seen.size()
+	c /= seen.size()
+	var xx := 0.0
+	var xy := 0.0
+	var yy := 0.0
+	var right := Vector2.ZERO
+	var down := Vector2.ZERO
+	for it: Array in seen:
+		var d: Vector2 = it[0] - p
+		var e: Vector2 = it[1] - c
+		xx += d.x * d.x
+		xy += d.x * d.y
+		yy += d.y * d.y
+		right += e * d.x
+		down += e * d.y
+	var det := xx * yy - xy * xy
+	return [(right * yy - down * xy) / det, (down * xx - right * xy) / det] if det > 1.0 else []

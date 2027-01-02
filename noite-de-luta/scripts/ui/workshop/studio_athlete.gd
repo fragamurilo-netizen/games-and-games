@@ -238,6 +238,25 @@ func face_piece(it: Dictionary) -> void:
 
 
 var _piece_at := []
+var _near := []
+
+
+## O quanto a peça anda na pele quando o dedo anda `by` na tela, em centímetros.
+func _along(by: Vector2) -> Vector2:
+	var body: Human3D = _model.get_meta("body")
+	var at := body.skel.global_transform
+	var k := _box.size / Vector2(_view.size)
+	var way := InkTouch.slope(_near.map(func(it: Array) -> Array: return [_cam.unproject_position(at * (it[0] as Vector3)) * k, it[1]]))
+	return way[0] * by.x + way[1] * by.y if not way.is_empty() else by * float(_now[1]) / zoom / maxf(1.0, size.y) * 10.0
+
+
+## A tatuagem da mão aparece inteira: aqui o atleta fica sem luva.
+func _bare_hands() -> void:
+	var body: Human3D = _model.get_meta("body")
+	if body.glove_mat != null:
+		for mi: MeshInstance3D in body._skinned:
+			if mi.material_override == body.glove_mat:
+				mi.visible = _kind != "tinta"
 
 
 func _pump_ink() -> void:
@@ -302,6 +321,7 @@ func _press_ink(sheet: Texture2D) -> void:
 
 ## De frente para a peça, com ela ocupando metade do quadro.
 func _fly(where: Array) -> void:
+	_near = where[2]
 	# Com o dedo levando a peça, a câmera espera.
 	if _drag:
 		return
@@ -497,6 +517,7 @@ func _put() -> void:
 	_on_stage = _job.f
 	_skin = null
 	_ink_wait = _kind == "tinta"
+	_bare_hands()
 	_job = {}
 	if _kind == "calcao":
 		_raise_hands(body)
@@ -580,6 +601,8 @@ func visit(kind: String, group: String) -> void:
 		_rec = {}
 		_live = {}
 		_ask(_actor)
+	if is_instance_valid(_model):
+		_bare_hands()
 	set_process(true)
 
 
@@ -750,4 +773,8 @@ func _gui_input(event: InputEvent) -> void:
 		elif not _piece.is_empty():
 			_ink_wait = true
 			set_process(true)
+	elif _kind == "tinta" and event is InputEventMouseMotion and _drag and hold and is_instance_valid(_model):
+		moved.emit(_along(event.relative) * 0.1)
+		accept_event()
+		return
 	super(event)

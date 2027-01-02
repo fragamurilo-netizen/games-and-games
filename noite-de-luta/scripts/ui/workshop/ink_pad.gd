@@ -11,6 +11,8 @@ var _span := ""
 var _theme := ""
 var _closed: Array = []
 var _bar: VBoxContainer
+var _tools: HBoxContainer
+var _line: LineEdit
 var _none: Label
 var _scroll: ScrollContainer
 var _cards := {}
@@ -57,9 +59,21 @@ func _tile(op: Array, drawn: bool, named: bool, wide: float) -> void:
 		b.add_theme_color_override(state, Color("#17181c"))
 
 
+## A busca divide a linha com os tamanhos: no celular cada linha a menos é uma fileira de desenhos a mais.
+func _search() -> void:
+	super()
+	_line = get_child(get_child_count() - 1)
+	remove_child(_line)
+	_line.custom_minimum_size = Vector2(120, 46)
+	_line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+
 func _families(_ops: Array) -> void:
 	_bar = UIKit.vbox(8)
 	add_child(_bar)
+	_tools = UIKit.hbox(8)
+	_tools.add_child(_line)
+	add_child(_tools)
 	_sync_bar()
 
 
@@ -70,9 +84,11 @@ func _sync_bar() -> void:
 		_zone = z
 		_sync_bar()
 		_sift()))
-	var row := HFlowContainer.new()
-	row.add_theme_constant_override(&"h_separation", 8)
-	row.add_theme_constant_override(&"v_separation", 8)
+	for old in _tools.get_children():
+		if old != _line:
+			_tools.remove_child(old)
+			old.queue_free()
+	var row := _tools
 	for s: Array in SIZES:
 		row.add_child(_chip(I18n.t(s[1]), _span == s[0], func():
 			_span = s[0] if _span != s[0] else ""))
@@ -89,7 +105,6 @@ func _sync_bar() -> void:
 			_theme = key
 			_sync_bar()
 			_sift())))
-	_bar.add_child(row)
 
 
 func _chip(words: String, on: bool, go: Callable) -> Button:
