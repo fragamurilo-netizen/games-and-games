@@ -12,7 +12,7 @@ const Parts := preload("res://scripts/ui/create/sheet_parts.gd")
 const Pen := preload("res://scripts/ui/create/sign_pad.gd")
 const Z := preload("res://scripts/ui/create/sheet_size.gd")
 const Origin := preload("res://scripts/systems/athlete_origin.gd")
-const M := 4.08
+const M := ArenaBowl.METER
 ## Onde o treinador espera enquanto a ficha não é com ele.
 const AWAY := Vector2(-2.9, -1.9)
 ## E de onde ele vê o atleta assinar.

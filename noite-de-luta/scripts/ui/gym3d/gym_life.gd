@@ -2,7 +2,7 @@ extends RefCounted
 ## A academia viva: cada colega tem um posto e treina nele. Um bate no saco, dois trocam leve na grade, outro pula
 ## corda ou descansa no banco. Quem conversa com o jogador para e depois volta para o que fazia.
 const Moves := preload("res://scripts/ui/gym3d/walk_moves.gd")
-const M := 4.08
+const M := ArenaBowl.METER
 const FLOW := ["jab", "direto", "gancho", "jab", "upper", "corpo", "chute"]
 
 var view: Control

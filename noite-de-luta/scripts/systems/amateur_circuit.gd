@@ -633,6 +633,7 @@ static func _wait(w: GameWorld, f: Fighter) -> void:
 	c["warm"] = 0.0
 	c["full"] = 0.0
 	c["goal"] = _goal(w, f)
+	c.erase("spoke")
 
 
 static func can(w: GameWorld, f: Fighter, k: String) -> bool:
@@ -696,6 +697,38 @@ static func act(w: GameWorld, f: Fighter, k: String, score := 0.55) -> Dictionar
 	(c.acts as Array).append(k)
 	c["left"] = int(c.left) - 1
 	return {"k": k, "was": was, "t": String(r[absi(hash([w.seed, c.ev.id, c.r, c.acts.size(), k])) % r.size()])}
+
+
+## O que o técnico mandaria fazer agora: o pior do corpo primeiro, vídeo de quem ainda não foi visto, e o último tempo
+## sempre para aquecer.
+static func advice(w: GameWorld, f: Fighter) -> String:
+	var c := cup(w)
+	if c.is_empty() or int(c.get("left", 0)) <= 0:
+		return ""
+	var b: Dictionary = c.body
+	if int(c.left) == 1 and can(w, f, "aquece"):
+		return "aquece"
+	var need := {"gelo": maxf(float(b.legs) / 1.1, float(b.calf) / 1.1), "deita": float(b.gas) / 0.55, "fisio": maxf(float(b.cut) / 0.7, float(b.body) / 1.1),
+		"familia": (float(c.nerve) - 0.30) * 1.9, "video": 0.34 if foe(w, f) != null and not (c.read as Dictionary).has(str(foe(w, f).id)) else 0.0,
+		"come": 0.30 if float(c.full) <= 0.0 and int(c.left) >= 2 and float(b.gas) > 0.12 else 0.0}
+	var best := ""
+	for k: String in need:
+		if can(w, f, k) and (best == "" or float(need[k]) > float(need[best])):
+			best = k
+	return best
+
+
+## Conversa com o próximo adversário: o respeito acalma; a provocação esquenta a luta dos dois.
+static func speak(w: GameWorld, k: String) -> void:
+	var c := cup(w)
+	if c.is_empty() or c.has("spoke"):
+		return
+	c["spoke"] = k
+	match k:
+		"paz":
+			c["nerve"] = maxf(0.0, float(c.nerve) - 0.05)
+		"fogo":
+			c["nerve"] = minf(1.0, float(c.nerve) + 0.04)
 
 
 ## Corpo inteiro, no formato que o motor recebe e devolve (Night.body_of).
@@ -873,7 +906,7 @@ static func bout_world(w: GameWorld, f: Fighter) -> GameWorld:
 	var top := limit(f)
 	b.weigh = {"kg": [minf(float(c.kg), top), snappedf(top - 0.1, 0.1)], "limit": top}
 	aw.set_meta(&"campanha", ticket(w))
-	aw.set_meta(Night.START, {"regras": RULES, "corpo": [_worn(c.body), _tired(w, c, o)], "kg": [minf(float(c.kg), top) + 1.0, top + 0.9]})
+	aw.set_meta(Night.START, {"regras": RULES, "corpo": [_worn(c.body), _tired(w, c, o)], "kg": [minf(float(c.kg), top) + 1.0, top + 0.9], "rixa": 0.65 if String(c.get("spoke", "")) == "fogo" else 0.0})
 	return aw
 
 

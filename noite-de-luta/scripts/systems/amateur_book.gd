@@ -64,3 +64,39 @@ const READY := {
 }
 ## Quem assina, perde o direito de voltar: a frase é dita olho no olho.
 const NO_RETURN := "Assinou a primeira bolsa, acabou o amador. Não tem volta."
+
+## Conselho do técnico entre uma luta e outra: o que o corpo está pedindo agora.
+const ADVICE := {
+	"gelo": ["Essa canela está do tamanho de uma garrafa. Gelo.", "Gelo na perna agora, antes de esfriar torta."],
+	"deita": ["Você ainda está puxando ar pela boca. Deita.", "Chão, toalha no rosto, sete minutos. Vai."],
+	"come": ["Come agora, que dá tempo de assentar. Depois não.", "Arroz e banana. Nada de salgado da cantina."],
+	"video": ["Vem ver o próximo. Filmei a luta dele inteira.", "Dois minutos de vídeo valem mais que vinte de corda."],
+	"fisio": ["Deixa a moça olhar esse corte.", "Maca. Quero essa costela enfaixada."],
+	"familia": ["Você está com a mão gelada. Sobe lá e fala com a sua gente.", "Vai dar um oi na arquibancada. Ordem minha."],
+	"aquece": ["Último tempo é para aquecer. Mão fria não luta.", "Bota a luva. Quero você suad{o|a} antes de chamarem."],
+}
+const COACH_SCALE := ["Balança primeiro. Depois a gente conversa.", "Tira o tênis e vai. Oito horas em ponto."]
+const COACH_HEAVY := ["Passou #kg. Agasalho, corda, e volta aqui em uma hora.", "#kg a mais. Dá para tirar. Corre."]
+const COACH_LAST := "Ainda #kg. É a última chance: depois dessa a planilha fecha."
+const COACH_MISS := "Fecharam a planilha. Vamos embora, e no carro a gente conversa."
+const COACH_NIGHT := ["Janta leve. Amanhã tem balança às oito.", "Dorme cedo. O corpo de amanhã se faz hoje."]
+const COACH_CALL := ["É a gente. Respira pelo nariz.", "Chamaram. Lembra do que eu te pedi.", "Vamos. Uma luta de cada vez."]
+const COACH_STAR := "Fez o que eu pedi. Estrela."
+
+const DESK := ["Balança até as nove. Depois disso a planilha fecha.", "Caneleira, coquilha e protetor. Sem isso não entra.", "Sua luta é às #hora. Fica perto da jaula.", "Quem for chamado três vezes e não aparecer perde por ausência."]
+
+## O próximo adversário, no meio do ginásio. novo: nunca lutaram; venceu: o atleta ganhou a última; perdeu: perdeu.
+const RIVAL := {
+	"novo": ["Você é o da outra ponta, né? Boa luta.", "Primeira vez que a gente se cruza. Não vai ser a última.", "Ginásio bom. Pena que um de nós vai embora cedo."],
+	"venceu": ["Da última vez deu você. Eu assisti àquilo umas trinta vezes.", "Hoje não tem repeteco."],
+	"perdeu": ["De novo você? Achei que tinha mudado de peso.", "Sem ressentimento. Só quero ganhar de novo."],
+	"empate": ["A conta está empatada. Hoje desempata.", "A gente se conhece bem demais para conversar."],
+}
+## O que responder: [o atleta diz, [respostas]].
+const RIVAL_SAY := {
+	"paz": ["Boa luta para nós dois.", ["Boa luta.", "É assim que se fala."]],
+	"fogo": ["Guarda o fôlego. Você vai precisar.", ["Fala isso lá dentro.", "O sorriso some. O alongamento também."]],
+	"sai": ["Acenar e sair andando.", []],
+}
+const FAMILY := ["Comeu direito? Não me mente.", "A gente está aqui. Grita se precisar.", "Trouxe a buzina. O segurança já me olhou feio.", "Seu primo filmou tudo de cabeça para baixo, mas filmou.", "Não olha para mim lá de dentro. Eu não aguento."]
+

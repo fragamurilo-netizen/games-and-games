@@ -8,7 +8,7 @@ const Place := preload("res://scripts/ui/gym3d/place_set.gd")
 const Body := preload("res://scripts/ui/gym3d/walk_body.gd")
 const Quality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 const Studio := preload("res://scripts/ui/fight2d/athlete_studio_3d.gd")
-const M := 4.08
+const M := ArenaBowl.METER
 ## Passo de passeio e passo de quem tem pressa, em metros por segundo.
 const STROLL := 1.30
 const BRISK := 2.35

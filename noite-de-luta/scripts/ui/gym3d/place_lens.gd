@@ -1,6 +1,6 @@
 extends RefCounted
 ## Onde pôr a câmera para um assunto caber na parte livre da tela, com botões e papel ocupando o resto.
-const M := 4.08
+const M := ArenaBowl.METER
 
 
 ## `at` (metros) com a largura e a altura de `span` dentro de `area` (fração da tela). `dir` aponta do assunto para a câmera.

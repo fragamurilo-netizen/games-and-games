@@ -6,7 +6,7 @@ const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 const Studio := preload("res://scripts/ui/fight2d/athlete_studio_3d.gd")
 const Moves := preload("res://scripts/ui/gym3d/walk_moves.gd")
 ## Unidades do corpo por metro.
-const M := 4.08
+const M := ArenaBowl.METER
 ## Qual das esperas gravadas (Cena3D.WAITS) é a quieta.
 const CALM := 3
 
