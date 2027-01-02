@@ -486,6 +486,11 @@ func _flags(from: Vector3, step: Vector3, turn: float, tall := 0.62) -> void:
 ## Cartaz de uma noite em que alguém da casa lutou: {"a","b","when"}.
 func _poster(at: Vector3, turn: float, tall: float, card: Dictionary, pick: int) -> void:
 	var out := Vector3(sin(turn), 0, cos(turn))
+	if card.get("tex") is Texture2D:
+		# O cartaz que ele mesmo fez no estúdio, do jeito que saiu.
+		s.box(at, Vector3(tall * 0.667 + 0.05, tall + 0.05, 0.02), BLACK, Place.PAINT, turn)
+		s.picture(at + out * 0.014, Vector2(tall * 0.667, tall), card.tex, turn, Color(0.86, 0.86, 0.86))
+		return
 	var wide := tall * 0.70
 	s.box(at, Vector3(wide + 0.05, tall + 0.05, 0.02), BLACK, Place.PAINT, turn)
 	var art: Texture2D = load(ART[pick % 2])

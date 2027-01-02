@@ -16,6 +16,7 @@ const NAMES := {"anuncio": "Ensaio do cartaz", "redes": "Redes", "bastidores": "
 ## Quem deixa a equipe resolver aparece, mas sem brilho.
 const ALONE := 0.34
 const POSTERS := 24
+const FOLDER := "user://cartazes"
 
 
 static func state(w: GameWorld) -> Dictionary:
@@ -157,7 +158,7 @@ static func skip_all(w: GameWorld, f: Fighter) -> void:
 
 ## Fecha uma cena jogada. `score` de 0 a 1 é o capricho; `mark` é a marca da cena (pontos, segundos), para o recorde.
 ## Devolve o que o cartão mostra: {"text", "rows": [[nome, valor, bom?]], "record": bool, "before": marca antiga, "fx": efeito}.
-static func finish(w: GameWorld, f: Fighter, k: String, opt: String, score: float, mark := 0.0) -> Dictionary:
+static func finish(w: GameWorld, f: Fighter, k: String, opt: String, score: float, mark := 0.0, contra := false) -> Dictionary:
 	var b := Camp.bout_of(w, f)
 	var out := {"text": "", "rows": [], "record": false, "before": 0.0, "fx": {}}
 	if b == null or not open(w, f, b, k):
@@ -168,7 +169,7 @@ static func finish(w: GameWorld, f: Fighter, k: String, opt: String, score: floa
 	var hype := SemanaLuta.estado(w, b)
 	var fx := {}
 	if k != "corte":
-		fx = SemanaLuta.aplica(w, b, f, k, opt, score)
+		fx = SemanaLuta.aplica(w, b, f, k, opt, score, contra)
 		out["text"] = String(fx.get("texto", ""))
 	did(w, b)[k] = {"k": opt, "s": snappedf(score, 0.01)}
 	out["fx"] = fx
@@ -213,6 +214,37 @@ static func learn(w: GameWorld, id: String) -> bool:
 		return false
 	book.append(id)
 	return true
+
+
+## Arquivo de foto desta carreira. O número do mundo no nome separa uma carreira da outra no mesmo espaço.
+static func file(w: GameWorld, tag: String) -> String:
+	return "%s%s.webp" % [_stem(w), tag]
+
+
+static func _stem(w: GameWorld) -> String:
+	return "%s/%d_%x_" % [FOLDER, _slot(), absi(w.seed) & 0xffffff]
+
+
+## O espaço da carreira aberta. As regras carregam antes dos autoloads, então ele é lido na hora.
+static func _slot() -> int:
+	var tree := Engine.get_main_loop() as SceneTree
+	var keeper := tree.root.get_node_or_null(^"GameManager") if tree != null else null
+	return maxi(0, int((keeper.get_script() as GDScript).get(&"slot"))) if keeper != null else 1
+
+
+## Apaga as fotos da carreira que ocupava este espaço antes. Roda uma vez por carreira.
+static func tidy(w: GameWorld) -> void:
+	var s := state(w)
+	if bool(s.get("tidy", false)):
+		return
+	s["tidy"] = true
+	var dir := DirAccess.open(FOLDER)
+	if dir == null:
+		return
+	var mine := _stem(w).get_file()
+	for name_: String in dir.get_files():
+		if name_.begins_with("%d_" % _slot()) and not name_.begins_with(mine):
+			dir.remove(name_)
 
 
 static func keep_poster(w: GameWorld, row: Dictionary) -> void:

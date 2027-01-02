@@ -4,6 +4,9 @@ const People := preload("res://scripts/systems/athlete_people.gd")
 const Story := preload("res://scripts/systems/athlete_story.gd")
 const Manager := preload("res://scripts/systems/athlete_manager.gd")
 const Rt := preload("res://scripts/systems/athlete_camp.gd")
+const Promo := preload("res://scripts/systems/athlete_promo.gd")
+const Feed := preload("res://scripts/systems/athlete_feed.gd")
+const Crew := preload("res://scripts/systems/athlete_crew.gd")
 ## A ficha e as lutas continuam sendo as do mundo. A equipe pessoal reserva a
 ## parte da bolsa usada em camps, sem aluguel, contratações ou mensalidades.
 const RESERVE := 0.15
@@ -82,7 +85,7 @@ static func offers(w: GameWorld, f: Fighter) -> Array:
 
 static func pending(w: GameWorld) -> int:
 	var f := selected(w)
-	return Decisions.of_fighter(w, f.id).size() + offers(w, f).size() + Story.waiting(w) if f != null else 0
+	return Decisions.of_fighter(w, f.id).size() + offers(w, f).size() + Story.waiting(w) + int(Crew.waits(w, f) != "") if f != null else 0
 
 
 static func book(w: GameWorld, offer: Dictionary) -> String:
@@ -117,6 +120,9 @@ static func finish_week(w: GameWorld) -> void:
 	if f == null or f.retired:
 		return
 	Rt.close_week(w, f)
+	Promo.tidy(w)
+	Feed.week(w, f)
+	Crew.week(w, f)
 	var key := String(w.athlete.get("activity", "livre"))
 	var why := unavailable(w, f, key)
 	if not why.is_empty() or not ACTIVITIES.has(key):

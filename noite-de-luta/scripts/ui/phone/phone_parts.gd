@@ -91,6 +91,8 @@ class Reply extends TapedButton:
 	var words := ""
 	var note := ""
 	var strong := false
+	## A foto que vai junto, na ponta direita.
+	var thumb: Texture2D
 	var _lines: PackedStringArray = []
 
 	static func make(text_: String, sub: String, go: Callable, first := false) -> Reply:
@@ -116,7 +118,7 @@ class Reply extends TapedButton:
 	func _wrap() -> void:
 		if size.x < 40.0:
 			return
-		var room := size.x - 36.0
+		var room := size.x - 36.0 - (74.0 if thumb != null else 0.0)
 		_lines.clear()
 		var row := ""
 		for word: String in words.split(" "):
@@ -146,6 +148,11 @@ class Reply extends TapedButton:
 		for row: String in _lines:
 			draw_string(_font(), Vector2(18, roundf(y)), row, HORIZONTAL_ALIGNMENT_LEFT, -1, px, tint)
 			y += px * 1.24
+		if thumb != null:
+			var t := thumb.get_size()
+			var side := minf(size.y - 12.0, 74.0)
+			var cut := minf(t.x, t.y)
+			draw_texture_rect_region(thumb, Rect2(size.x - side - 8.0, (size.y - side) * 0.5, side, side), Rect2((t.x - cut) * 0.5, (t.y - cut) * (0.5 if t.x > t.y else 0.14), cut, cut))
 		if note != "":
 			write(note, Rect2(18, y - px * 0.86, size.x - 36, px), px - 4, 520.0, Color("#FF9D7A") if disabled else Color(1, 1, 1, 0.72), HORIZONTAL_ALIGNMENT_LEFT, 92.0)
 

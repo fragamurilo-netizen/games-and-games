@@ -6,7 +6,6 @@ const NightPoster := preload("res://scripts/ui/night_art/night_poster.gd")
 const Type := preload("res://scripts/ui/night_art/night_type.gd")
 const GRADE := preload("res://scripts/ui/night_art/night_figure.gdshader")
 const Editorial := preload("res://scripts/ui/event_type_kit.gd")
-const FOLDER := "user://cartazes"
 ## Largura sobre altura.
 const SHAPE := 0.667
 const INK := Color("#0D0D0F")
@@ -156,7 +155,7 @@ func _draw_foot() -> void:
 
 
 ## Guarda o cartaz pronto num arquivo. Devolve o caminho, ou "" quando não deu para desenhar.
-static func bake(host: Node, w: GameWorld, b: Bout, f: Fighter, mine: Dictionary, his: Dictionary, tag: String, fine: bool) -> String:
+static func bake(host: Node, w: GameWorld, b: Bout, f: Fighter, mine: Dictionary, his: Dictionary, path: String, fine: bool) -> String:
 	var tall := 960 if fine else 720
 	var vp := SubViewport.new()
 	vp.size = Vector2i(roundi(tall * SHAPE), tall)
@@ -176,8 +175,7 @@ static func bake(host: Node, w: GameWorld, b: Bout, f: Fighter, mine: Dictionary
 	vp.queue_free()
 	if img == null or img.is_empty():
 		return ""
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(FOLDER))
-	var path := "%s/%s.webp" % [FOLDER, tag]
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
 	return path if img.save_webp(path, true, 0.86) == OK else ""
 
 

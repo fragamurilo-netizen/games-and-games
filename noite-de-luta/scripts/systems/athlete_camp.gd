@@ -731,6 +731,8 @@ static func eye(w: GameWorld, f: Fighter) -> String:
 	if not f.injury.is_empty():
 		return I18n.t("Primeiro o corpo. O resto espera.")
 	if left == 0:
+		if not b.weigh.is_empty():
+			return I18n.t("Passou pela balança. Agora come, bebe e dorme.") if not (b.weigh.get("missed", []) as Array).has(f.id) else I18n.t("O peso ficou para trás. Ganha a luta e a gente conversa.")
 		if need(w, f) > ENTRY * 1.25:
 			return I18n.t("Tem água demais para sair até sexta. Ninguém solta a sua mão agora.")
 		return I18n.t("O trabalho está feito. Agora é guardar a mão e bater o peso.")

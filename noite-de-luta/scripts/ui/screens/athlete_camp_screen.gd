@@ -2,11 +2,14 @@ extends BaseScreen
 ## O quadro do técnico. De segunda a sábado, duas sessões por dia, e o domingo de folga. Mexer numa fita mostra na hora
 ## onde a forma cai na noite da luta, o que o corpo ganha e o que a balança faz. Quem não mexe segue o que ele escreveu.
 const Mode := preload("res://scripts/systems/athlete_career.gd")
+const Turn := preload("res://scripts/ui/athlete_week.gd")
 const Rt := preload("res://scripts/systems/athlete_camp.gd")
 const Day := preload("res://scripts/systems/gym_day.gd")
 const Parts := preload("res://scripts/ui/camp/camp_parts.gd")
 const Phone := preload("res://scripts/ui/phone/phone_parts.gd")
 const Corner := preload("res://scripts/systems/athlete_corner.gd")
+const Promo := preload("res://scripts/systems/athlete_promo.gd")
+const Crew := preload("res://scripts/systems/athlete_crew.gd")
 const SUNDAY := 6
 const LONG_DAYS := ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"]
 
@@ -37,6 +40,10 @@ func editor_back() -> bool:
 		_close_pick()
 		return true
 	return false
+
+
+func key() -> Dictionary:
+	return Turn.key(world(), Mode.selected(world())) if world() != null else {}
 
 
 func refresh() -> void:
@@ -114,7 +121,8 @@ func _head() -> Control:
 	var left := _bout.week - _w.week if _bout != null else -1
 	var words := I18n.t("Sem luta")
 	if left == 0:
-		words = I18n.t("Semana da luta")
+		var night := _w.event(_bout.event_id)
+		words = night.name.get_slice(":", 0) if night != null else I18n.t("Semana da luta")
 	elif left == 1:
 		words = I18n.t("1 semana")
 	elif left > 1:
@@ -169,17 +177,12 @@ func _board() -> Control:
 		box.add_child(day)
 		if fight and d >= 4 and d < SUNDAY:
 			# Sexta tem a balança e sábado tem a luta: não há treino para trocar.
-			var big := Parts.Strip.make("off", 0.0, Callable())
-			big.words = I18n.t("Pesagem") if d == 4 else I18n.t("Luta")
-			big.accessibility_name = big.words
-			big.off = false
-			big.load_ = 6.0
-			big.chosen = d == 5
-			big.focus_mode = Control.FOCUS_NONE
-			big.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			big.custom_minimum_size.y = tall * 2 + 5 if _wide else tall
-			box.add_child(big)
-			_cells.append([big, big])
+			var steps: Array = Promo.road(_w, _f, _bout).filter(func(k: String) -> bool: return int(Promo.DAY[k]) == d) if d == 4 else ["luta"]
+			for k: String in steps:
+				var one := _errand(k)
+				one.custom_minimum_size.y = (tall * 2 + 5 - 5 * (steps.size() - 1)) / float(steps.size()) if _wide else float(tall)
+				box.add_child(one)
+			_cells.append([])
 			continue
 		if d == SUNDAY:
 			_free = Parts.Strip.make("off", 0.0, _open_pick.bind(SUNDAY, 0))
@@ -196,9 +199,34 @@ func _board() -> Control:
 			s.accessibility_description = I18n.t(LONG_DAYS[d])
 			box.add_child(s)
 			pair.append(s)
+		if fight:
+			for k: String in Promo.road(_w, _f, _bout):
+				if int(Promo.DAY[k]) == d:
+					var one := _errand(k)
+					one.custom_minimum_size.y = tall
+					box.add_child(one)
 		_cells.append(pair)
 	_marks()
 	return v
+
+
+## Compromisso da semana da luta: vermelho é o de agora, papel é o que vem e o visto é o que já foi.
+func _errand(k: String) -> Parts.Strip:
+	var log := Promo.did(_w, _bout)
+	var now := Promo.next(_w, _f)
+	var s := Parts.Strip.make("off", 0.0, Turn.to_night.bind(_w, _f))
+	s.words = I18n.t("Luta") if k == "luta" else Promo.name_of(k)
+	s.accessibility_name = s.words
+	s.off = false
+	s.load_ = 6.0
+	s.chosen = k == now or k == "luta" and now == ""
+	if log.has(k):
+		s.done = clampf(float(log[k].s), 0.0, 1.0)
+	if not s.chosen:
+		s.focus_mode = Control.FOCUS_NONE
+		s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		s.modulate.a = 0.55 if log.has(k) else 1.0
+	return s
 
 
 ## Título em letra de cartaz com a ação na outra ponta.
@@ -221,7 +249,7 @@ func _marks() -> void:
 	for kind: String in play:
 		for d in rows.size():
 			var i: int = (rows[d] as Array).find(kind)
-			if i >= 0:
+			if i >= 0 and i < (_cells[d] as Array).size():
 				_cells[d][i].done = float(play[kind])
 				_cells[d][i].queue_redraw()
 				break
@@ -325,6 +353,9 @@ func _lines() -> Control:
 		var c := Camp.ensure(_w, _f)
 		if not c.is_empty():
 			v.add_child(ProgrammeLine.make(I18n.t("Onde treinar"), I18n.t(Camp.place_name(Camp.place_of(c))), _choose_place.bind(c)))
+	var asked := Crew.waits(_w, _f)
+	if asked in ["anuncio", "bastidores"]:
+		v.add_child(ProgrammeLine.make(Promo.name_of(asked), "", UIManager.push.bind("promo", {"step": asked}) if asked == "anuncio" else UIManager.push.bind("athlete_offers", {"who": -3})))
 	var gym := Day.left(_w, _f)
 	if not _from_gym():
 		v.add_child(ProgrammeLine.make(I18n.t("Ir para a academia"), Fmt.plural(gym, "treino", "treinos") if gym > 0 else "", UIManager.push.bind("place", {"id": "academia"})))
@@ -382,7 +413,7 @@ func _open_pick(day: int, slot: int) -> void:
 	var keep := _pick == Vector2i(day, slot) and _tray != null and _tray.visible
 	_pick = Vector2i(day, slot)
 	for d in _cells.size():
-		for i in 2:
+		for i in (_cells[d] as Array).size():
 			_cells[d][i].chosen = d == day and i == slot
 	_free.chosen = day == SUNDAY
 	if keep:
@@ -484,7 +515,7 @@ func _back_to(at: Vector2i, save := true) -> void:
 	if save:
 		GameManager.save_now()
 	refresh()
-	var cell: Control = _free if at.x == SUNDAY else (_cells[at.x][at.y] if at.x >= 0 and at.x < _cells.size() else null)
+	var cell: Control = _free if at.x == SUNDAY else (_cells[at.x][at.y] if at.x >= 0 and at.x < _cells.size() and at.y < (_cells[at.x] as Array).size() else null)
 	if cell != null:
 		cell.grab_focus()
 

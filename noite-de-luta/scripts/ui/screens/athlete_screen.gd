@@ -106,9 +106,11 @@ func _actions() -> void:
 
 
 func _fight() -> void:
-	if _bout != null and _bout.week == _w.week and _bout.status == "marcada":
-		GameManager.flush()
-		UIManager.push("fight_plan",{"bout":_bout.id})
+	Turn.to_night(_w,_f)
+
+
+func key() -> Dictionary:
+	return Turn.key(_w,_f)
 
 
 func _advance() -> void:

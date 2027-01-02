@@ -13,6 +13,10 @@ const Day := preload("res://scripts/systems/gym_day.gd")
 const Mode := preload("res://scripts/systems/athlete_career.gd")
 const Words := preload("res://scripts/systems/athlete_talk.gd")
 const Turn := preload("res://scripts/ui/athlete_week.gd")
+const Feed := preload("res://scripts/systems/athlete_feed.gd")
+const Crew := preload("res://scripts/systems/athlete_crew.gd")
+const Rec := preload("res://scripts/ui/gym3d/rec_frame.gd")
+const Poster := preload("res://scripts/ui/fightweek/shoot_poster.gd")
 const M := 4.08
 const DRILLS := {
 	"saco": "res://scripts/ui/gym3d/drill_bag.gd",
@@ -38,6 +42,9 @@ var _talk: Talk
 var _gym: Gym
 var _life: Life
 var _drill: Control
+## O quadro da câmera quando a produção está filmando, e o que ela achou no fim.
+var _rec: Control
+var _crew_said := ""
 var _word := "" ## recado para quando a cartela de chegada sair
 var _result: Result
 var _mode := "anda"
@@ -94,7 +101,7 @@ func _build() -> void:
 	add_child(_view)
 	_gym = Gym.new()
 	var data := {"tier": _tier, "name": Day.gym_name(_w), "short": t.short if t != null else "", "c1": c1, "c2": c2,
-		"seed": t.id if t != null else 1, "wins": int(_f.record.w), "flags": Day.wall_flags(_w, _f), "posters": Day.wall_posters(_w, _f), "clock": _hour()}
+		"seed": t.id if t != null else 1, "wins": int(_f.record.w), "flags": Day.wall_flags(_w, _f), "posters": _wall(), "clock": _hour()}
 	if t != null:
 		data["logo"] = GymLogo.texture(t, 256)
 	_view.build(func(place: Node3D) -> void: _gym.build(place, data))
@@ -338,6 +345,17 @@ func _menu(name: String, rows: Array, spot: Dictionary) -> void:
 				_try_drill(picked[0], spot))
 
 
+## Os cartazes da parede: os três últimos que ele fez no estúdio vêm na frente dos da casa.
+func _wall() -> Array:
+	var out := Day.wall_posters(_w, _f)
+	var own: Array = Crew.Promo.state(_w).posters
+	for row: Dictionary in own.slice(maxi(0, own.size() - 3)):
+		var tex := Poster.stored(row)
+		if tex != null:
+			out.push_front({"tex": tex})
+	return out
+
+
 # --- Treinos ---------------------------------------------------------------------------------
 
 func _refuse(why: String) -> void:
@@ -389,6 +407,10 @@ func _try_drill(id: String, spot: Dictionary) -> void:
 	add_child(d)
 	move_child(_shade, -1)
 	d.begin(_view, _view.hero, skill / (SKILL[id] as Array).size(), hash([_w.seed, _w.week, id, (Day.state(_w).done as Array).size()]))
+	if Crew.filming(_w, _f) != "":
+		_rec = Rec.new()
+		add_child(_rec)
+		move_child(_shade, -1)
 	var home := [spot.at, ((spot.mark as Vector2) - (spot.at as Vector2)).angle()]
 	d.finished.connect(func(score: float, parts: Array) -> void: _drill_done(id, score, parts, home, used))
 
@@ -401,6 +423,11 @@ func _drill_done(id: String, score: float, parts: Array, home: Array, used: Arra
 		extra["points"] = int(_drill.total())
 	var won: Array = (_drill.get("goals") as Array) if _drill.get("goals") is Array else []
 	var got := Day.finish(_w, _f, id, score, extra)
+	_snap(score)
+	_crew_said = Crew.filmed(_w, _f, score)
+	if _rec != null:
+		_rec.queue_free()
+		_rec = null
 	_drill.queue_free()
 	_drill = null
 	_view.hero.root.position.y = 0.0
@@ -414,6 +441,22 @@ func _drill_done(id: String, score: float, parts: Array, home: Array, used: Arra
 		else:
 			_life.back_to_work(p)
 	_show_result(id, got, parts, won)
+
+
+## O último quadro do treino vira a foto que ele pode postar na semana.
+func _snap(score: float) -> void:
+	if score < 0.25 or DisplayServer.get_name() == "headless":
+		return
+	var img := _view._view.get_texture().get_image()
+	if img == null or img.is_empty():
+		return
+	var wide := mini(img.get_width(), roundi(img.get_height() * 1.34))
+	var tall := mini(img.get_height(), roundi(img.get_width() * 1.0))
+	var cut := img.get_region(Rect2i((img.get_width() - wide) >> 1, (img.get_height() - tall) >> 1, wide, tall))
+	cut.convert(Image.FORMAT_RGB8)
+	if cut.get_width() > 800:
+		cut.resize(800, roundi(800.0 * cut.get_height() / cut.get_width()), Image.INTERPOLATE_BILINEAR)
+	Feed.keep_photo(_w, _f, cut, score)
 
 
 func _coach_home(b: RefCounted) -> void:
@@ -452,6 +495,9 @@ func _show_result(id: String, got: Dictionary, parts: Array, goals: Array = []) 
 		_mode = "anda"
 		_numbers()
 		var line := Words.after_session(_w, _f, id, float(got.score))
+		if _crew_said != "":
+			line = I18n.t("Produção: %s") % _crew_said
+			_crew_said = ""
 		if line != "":
 			_hud.say(line, 4.2))
 

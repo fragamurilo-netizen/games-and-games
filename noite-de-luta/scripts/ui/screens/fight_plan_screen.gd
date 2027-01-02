@@ -226,9 +226,16 @@ func _foot(w: GameWorld, b: Bout) -> void:
 		play.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		play.size_flags_stretch_ratio = 0.53
 		row.add_child(play)
-	var go := UIKit.button("Entrar no octógono", "PrimaryButton", func():
+		if w.role == "atleta":
+			# Quem vive a carreira entra para lutar; assistir do córner é a outra porta.
+			play.theme_type_variation = "PrimaryButton"
+			play.size_flags_stretch_ratio = 1.0
+	var go := UIKit.button("Entrar no octógono" if w.role != "atleta" else "Assistir", "PrimaryButton" if w.role != "atleta" or AppSettings.no_rigs else "InkButton", func():
 		plans[_plan_key] = _plan.duplicate()
 		UIManager.replace("fight", {"bout": b.id, "plan": _plan.duplicate(), "return_to_card":bool(params.get("return_to_card",false))}))
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(go)
+	if w.role == "atleta" and not AppSettings.no_rigs:
+		go.size_flags_stretch_ratio = 0.6
+		row.move_child(go, 1)
 	foot.add_child(row)

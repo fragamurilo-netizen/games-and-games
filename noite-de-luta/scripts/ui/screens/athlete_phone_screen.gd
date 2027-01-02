@@ -2,14 +2,22 @@ extends BaseScreen
 ## O celular do atleta: a família, o amigo, o técnico, o empresário e quem mais escrever. Tudo o que pede resposta mora
 ## aqui, inclusive a proposta de luta, que chega como ingresso na conversa de quem negocia por ele.
 const Mode := preload("res://scripts/systems/athlete_career.gd")
+const Turn := preload("res://scripts/ui/athlete_week.gd")
 const People := preload("res://scripts/systems/athlete_people.gd")
 const Story := preload("res://scripts/systems/athlete_story.gd")
 const Manager := preload("res://scripts/systems/athlete_manager.gd")
 const Program := preload("res://scripts/systems/athlete_program.gd")
 const Parts := preload("res://scripts/ui/phone/phone_parts.gd")
-## Páginas que não são pessoa: a lista e a procura por empresário. Decisão usa o número dela, negativo.
+const Feed := preload("res://scripts/systems/athlete_feed.gd")
+const Promo := preload("res://scripts/systems/athlete_promo.gd")
+const Crew := preload("res://scripts/systems/athlete_crew.gd")
+const Posts := preload("res://scripts/ui/phone/post_parts.gd")
+## Páginas que não são pessoa: a lista, a procura por empresário, o perfil dele nas redes e a produção do evento. Decisão
+## usa o número dela, negativo.
 const LIST := 0
 const AGENTS := -1
+const SOCIAL := -2
+const CREW := -3
 
 var _w: GameWorld
 var _f: Fighter
@@ -29,6 +37,9 @@ var _later := 0
 var _typing: Control
 var _clock := 0.0
 var _built := ""
+## O post que acabou de sair e quantos seguidores ele tinha antes: a página mostra a chegada uma vez.
+var _fresh := {}
+var _fans := 0
 
 
 func _init() -> void:
@@ -57,6 +68,10 @@ func editor_back() -> bool:
 		_open(LIST)
 		return true
 	return false
+
+
+func key() -> Dictionary:
+	return Turn.key(world(), Mode.selected(world())) if world() != null else {}
 
 
 func refresh() -> void:
@@ -164,6 +179,12 @@ func _fill_list() -> void:
 		var id := -100 - int(d.id)
 		var who := I18n.t(Decisions.sender(_w, d))
 		_row(id, who, I18n.t(String(d.t)), GameWorld.week_short(int(d.due)), 1, _letter(who, Parts.RED))
+	if not _f.retired:
+		var news := Crew.last(_w, _f)
+		if news != "":
+			_row(CREW, I18n.t("Produção do evento"), news, "", 1 if Crew.waits(_w, _f) != "" else 0, _letter("P", Parts.RED))
+		var talkers := Feed.buzz(_w, _f)
+		_row(SOCIAL, Social.handle(_f), Feed.words(_w, _f, String(talkers[0][1])), "", Feed.unread(_w, _f), _me(64))
 	if Manager.of(_w).is_empty():
 		_row(AGENTS, I18n.t("Procurar empresário"), I18n.t("Hoje você negocia sem ninguém"), "", 0, _letter("$", Parts.PLATE))
 	for p: Dictionary in Story.inbox(_w):
@@ -234,6 +255,12 @@ func _fill_chat() -> void:
 	if _who == AGENTS:
 		_agents()
 		return
+	if _who == SOCIAL:
+		_profile()
+		return
+	if _who == CREW:
+		_crew()
+		return
 	if _who <= -100:
 		_choice(Decisions.by_id(_w, -100 - _who))
 		return
@@ -281,7 +308,7 @@ static func closeness(p: Dictionary) -> String:
 	return I18n.t("Distante") if b >= 20.0 else I18n.t("Por um fio")
 
 
-func _title(words: String, sub: String, tile: Control) -> void:
+func _title(words: String, sub: String, tile: Control) -> HBoxContainer:
 	var line := UIKit.hbox(14)
 	if not _wide:
 		var back := PosterButton.make("‹", 44, _open.bind(LIST))
@@ -309,6 +336,7 @@ func _title(words: String, sub: String, tile: Control) -> void:
 	rule.color = Color(UIColors.TEXT, 0.9)
 	rule.custom_minimum_size.y = 3
 	_head.add_child(_spaced(rule, 8, 0))
+	return line
 
 
 static func _spaced(c: Control, top: int, bottom: int) -> Control:
@@ -691,3 +719,182 @@ func _hire(c: Dictionary) -> void:
 		GameManager.save_now()
 		Sfx.play("notify_good")
 		_open(int(p.id)))
+
+
+# --- O perfil dele nas redes -------------------------------------------------------------------
+
+func _me(px: int) -> Control:
+	var v := FightKit.portrait(_w, _f, px)
+	v.custom_minimum_size = Vector2.ZERO
+	return v
+
+
+func _profile() -> void:
+	var live := not _fresh.is_empty()
+	var now := Social.followers(_f)
+	var facts := PackedStringArray()
+	var run := int(Feed.state(_w, _f).st)
+	if run >= 2:
+		facts.append(Fmt.plural(run, "semana seguida", "semanas seguidas"))
+	var ads := Social.publi(_f)
+	if ads > 0.0 and (_wide or facts.is_empty()):
+		facts.append(I18n.t("%s por semana") % Fmt.money(ads))
+	var line := _title(Social.handle(_f), "  ·  ".join(facts), _me(64))
+	var col := UIKit.vbox(-4)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	line.add_child(col)
+	var fans := Posts.Tally.make(float(_fans if live else now), 44 if Parts.pc() else 50, UIColors.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+	fans.custom_minimum_size.x = 150.0 if Parts.pc() else 170.0
+	col.add_child(fans)
+	var l := UIKit.label(I18n.t("seguidores"), "Small")
+	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	col.add_child(l)
+	Feed.read(_w, _f)
+	var log: Array = Feed.state(_w, _f).log
+	var open := Feed.choices(_w, _f)
+	var poke := Feed.jab(_w, _f)
+	if not poke.is_empty() and not open.is_empty():
+		_chat.add_child(_spaced(Posts.Jab.make(_w, _w.fighter(Camp.bout_of(_w, _f).other(_f.id)), String(poke.texto)), 6, 10))
+	var asked := Feed.buzz(_w, _f)
+	if log.is_empty():
+		for i in asked.size():
+			_chat.add_child(Parts.Note.make("%s:  %s" % [asked[i][0], Feed.words(_w, _f, String(asked[i][1]))], false, i > 0))
+	var shape := _chat_scroll.size.x if _chat_scroll.size.x > 10.0 else size.x * (0.6 if _wide else 0.94)
+	for i in mini(log.size(), 5 if Parts.pc() else 4):
+		var row: Dictionary = log[log.size() - 1 - i]
+		var first := i == 0
+		if i == 1 or first and int(row.w) < _w.week:
+			_stamp_line(ago(int(row.w)))
+		var says: Array = (asked if first and not open.is_empty() else (row.cm as Array)).map(func(c: Array) -> Array: return [c[0], Feed.words(_w, _f, String(c[1]), row)])
+		if row.has("re") and not (first and not open.is_empty()):
+			says.append([Social.handle(_w.fighter(int(row.o))) if _w.fighter(int(row.o)) != null else "", String(row.re), 1])
+		var post := Posts.Post.make(_w, _f, row, says, shape > 700.0, first and live)
+		if int(row.g) == 2 and (first or i < 3):
+			post.stamp(I18n.t("Recorde") if first and bool(_fresh.get("record", false)) else I18n.t("Pegou fogo"))
+		_chat.add_child(_spaced(post, 4 if first else 10, 4))
+		if first:
+			if live:
+				fans.run_to(float(now), 2.2)
+				var rows: Array = (_fresh.get("rows", []) as Array).filter(func(r: Array) -> bool: return String(r[0]) != I18n.t("Seguidores"))
+				if not rows.is_empty():
+					_stamp_line("   ·   ".join(rows.map(func(r: Array) -> String: return "%s  %s" % [r[0], r[1]])))
+			_passer_by()
+	_fresh = {}
+	for i in open.size():
+		var c: Dictionary = open[i]
+		var silent := String(c.k) == "silencio"
+		var r := Parts.Reply.make(I18n.t(String(c.t)) if silent else Feed.words(_w, _f, String(c.t)), "" if silent else I18n.t(String(Feed.NAMES[c.k])), _post.bind(i))
+		var pic := Feed.photo(_w, _f, String(c.k))
+		if not pic.is_empty():
+			r.thumb = Posts.Poster.stored(pic)
+		(_answers if not _wide else _pair()).add_child(r)
+	_top()
+
+
+## A grade das respostas desta página (a mesma para as quatro legendas).
+func _pair() -> GridContainer:
+	for c: Node in _answers.get_children():
+		if c is GridContainer:
+			return c
+	return _grid()
+
+
+func _top() -> void:
+	await get_tree().process_frame
+	if is_instance_valid(_chat_scroll):
+		_chat_scroll.scroll_vertical = 0
+
+
+## Alguém que apareceu nos comentários e espera resposta dele.
+func _passer_by() -> void:
+	var t := Feed.talk(_w, _f)
+	if t.is_empty():
+		return
+	_stamp_line(String(t.who))
+	_chat.add_child(Parts.Note.make(Feed.words(_w, _f, String(t.t), t), false, true))
+	if int(t.said) >= 0:
+		var said: Array = t.a[int(t.said)]
+		_chat.add_child(Parts.Note.make(Feed.words(_w, _f, String(said[0]), t), true, false))
+		_chat.add_child(Parts.Note.make(Feed.words(_w, _f, String(said[2]), t), false, false))
+		if int(t.n) > 0:
+			_stamp_line(I18n.t("+%s seguidores") % Fmt.thousands(int(t.n)))
+		return
+	var g := GridContainer.new()
+	g.columns = 2 if _wide else 1
+	g.add_theme_constant_override(&"h_separation", 6)
+	g.add_theme_constant_override(&"v_separation", 6)
+	_chat.add_child(_spaced(g, 10, 6))
+	for i in (t.a as Array).size():
+		var cash := float((t.a[i][1] as Dictionary).get("cash", 0.0))
+		g.add_child(Parts.Reply.make(Feed.words(_w, _f, String(t.a[i][0]), t), Fmt.money(absf(cash)) if cash < 0.0 else "", func() -> void:
+			Sfx.click()
+			_fans = Social.followers(_f)
+			Feed.answer(_w, _f, i)
+			GameManager.save_now()
+			refresh()))
+
+
+func _post(i: int) -> void:
+	Sfx.click()
+	var all := Feed.choices(_w, _f)
+	if i >= all.size():
+		return
+	var pic := Feed.photo(_w, _f, String(all[i].k))
+	_fans = Social.followers(_f)
+	_fresh = Feed.publish(_w, _f, i, float(pic.get("s", 0.0)), Feed.freeze(_w, String(pic.get("p", ""))))
+	if String(_fresh.get("k", "")) == "silencio":
+		_fresh = {}
+	GameManager.save_now()
+	refresh()
+
+
+# --- A produção do evento ----------------------------------------------------------------------
+
+func _crew() -> void:
+	var rows := Crew.chat(_w, _f)
+	if rows.is_empty():
+		_who = LIST
+		refresh.call_deferred()
+		return
+	var b := Camp.bout_of(_w, _f)
+	var ev := _w.event(b.event_id)
+	_title(I18n.t("Produção do evento"), "%s  ·  %s" % [ev.name, GameWorld.fight_date_text(b.week)] if ev != null else GameWorld.fight_date_text(b.week), _letter("P", Parts.RED))
+	for i in rows.size():
+		if bool(rows[i][2]):
+			var print_ := Posts.Poster.stored(Promo.poster_of(_w, b))
+			if print_ != null:
+				var pic := TextureRect.new()
+				pic.texture = print_
+				pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+				pic.custom_minimum_size = Vector2(0, 380)
+				pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				_chat.add_child(_spaced(pic, 12, 0))
+			continue
+		_chat.add_child(Parts.Note.make(Pedidos.gender(_f, I18n.t(String(rows[i][1]))), bool(rows[i][0]), i > 0 and bool(rows[i][0]) == bool(rows[i - 1][0])))
+	match Crew.waits(_w, _f):
+		"":
+			if Crew.filming(_w, _f) != "":
+				_reply(I18n.t("Ir para a academia"), "", UIManager.push.bind("place", {"id": "academia"}), false, true)
+		"bastidores":
+			for k: String in Crew.FILM:
+				var r := Parts.Reply.make(Pedidos.gender(_f, I18n.t(String(Crew.FILM[k][0]))), "", _film.bind(k))
+				(_answers if not _wide else _pair()).add_child(r)
+		"anuncio":
+			_reply(I18n.t("Estou indo."), I18n.t("Ensaio do cartaz"), UIManager.push.bind("promo", {"step": "anuncio"}), false, true)
+			_reply(I18n.t("Usa uma foto antiga."), "", func() -> void:
+				Sfx.click()
+				Promo.skip(_w, _f, "anuncio")
+				GameManager.save_now()
+				refresh())
+		var step:
+			_reply(I18n.t("Estou indo."), Promo.name_of(step), UIManager.push.bind("promo", {"step": step}), false, true)
+	_to_end()
+
+
+func _film(k: String) -> void:
+	Sfx.click()
+	Crew.film(_w, _f, k)
+	GameManager.save_now()
+	refresh()

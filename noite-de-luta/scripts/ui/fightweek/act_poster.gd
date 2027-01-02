@@ -302,7 +302,7 @@ func _reveal() -> void:
 
 func _keep(mine: Dictionary) -> void:
 	drawing += 1
-	var path: String = await Poster.bake(self, w, b, f, mine, _his, "%d_%d" % [GameManager.slot, b.id], view.quality.level >= 2)
+	var path: String = await Poster.bake(self, w, b, f, mine, _his, Promo.file(w, "cartaz_%d" % b.id), view.quality.level >= 2)
 	drawing -= 1
 	if path != "":
 		Promo.keep_poster(w, {"b": b.id, "p": path, "w": ev.week, "o": o.id, "n": o.short_name(), "t": RealOrgs.title_of(w, ev, false)})

@@ -98,6 +98,10 @@ func _ready() -> void:
 			await _drill(arg("treino", "saco"))
 		"celular":
 			await _phone()
+		"redes":
+			await _social()
+		"semana":
+			await _week()
 		"camp":
 			await _camp()
 		"promo":
@@ -108,6 +112,155 @@ func _ready() -> void:
 			pass
 	print("fotos ", photos, " falhas ", failures)
 	get_tree().quit(1 if failures > 0 else 0)
+
+
+## A semana da luta ligada de ponta a ponta: o quadro do camp, a tecla vermelha, cada compromisso pulado e o plano de luta.
+func _week() -> void:
+	const Promo := preload("res://scripts/systems/athlete_promo.gd")
+	const Poster := preload("res://scripts/ui/fightweek/shoot_poster.gd")
+	const Turn := preload("res://scripts/ui/athlete_week.gd")
+	var w := GameManager.world
+	var f := Mode.selected(w)
+	People.ensure(w, f)
+	f.popularity = maxf(f.popularity, 46.0)
+	if Camp.bout_of(w, f) == null:
+		for o: Dictionary in Matchmaker._offer_set(w, f):
+			w.offers.append(o)
+		for o: Dictionary in Mode.offers(w, f):
+			if Mode.book(w, o) == "":
+				break
+	var b := Camp.bout_of(w, f)
+	if not check(b != null, "Luta marcada"):
+		return
+	# Um cartaz de mentira no arquivo, para a parede e a conversa terem o que mostrar.
+	var img := Image.create(160, 240, false, Image.FORMAT_RGB8)
+	img.fill(Color("#7A1010"))
+	var path := Promo.file(w, "cartaz_%d" % b.id)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(Promo.FOLDER))
+	img.save_webp(path)
+	check(Poster.stored({"p": path}) != null, "Cartaz guardado abre: " + path)
+	var before := float(b.promo.get("v", 0.0))
+	w.week = b.week
+	UIManager.switch_area("athlete_train")
+	await frames(4)
+	var s := UIManager.current()
+	await shot("00-quadro")
+	var steps := Promo.road(w, f, b)
+	print("semana ", steps, " palco ", Promo.size_of(w, b))
+	var key: Dictionary = AdvanceKey.next(w, s)
+	check(String(key.get("id", "")) == "promo_" + String(steps[0]), "Tecla vermelha: " + String(key.get("full", "")))
+	(key.go as Callable).call()
+	await frames(3)
+	var p := UIManager.current()
+	if not check(p.screen_name == "promo", "A tecla abre a cena"):
+		return
+	for k: String in steps:
+		for i in 90:
+			await frames(1)
+			if p._act != null and String(p._step) == k and p._jobs.is_empty():
+				break
+		check(String(p._step) == k and p._act != null, "Cena aberta: " + k)
+		Promo.skip(w, f, k)
+		p._after(true)
+		await frames(2)
+	await frames(4)
+	check(UIManager.current().screen_name == "athlete_train", "Com tudo feito, volta ao quadro")
+	UIManager.current().refresh()
+	await frames(3)
+	await shot("01-quadro-feito")
+	check(not b.weigh.is_empty(), "A balança foi registrada")
+	check(Turn.key(w, f).is_empty() and float(b.promo.get("v", 0.0)) > before, "Nada mais na agenda e a divulgação vendeu")
+	UIManager.switch_area("athlete_offers")
+	await frames(2)
+	UIManager.current()._open(-3)
+	await frames(3)
+	await shot("02-producao")
+	Turn.to_night(w, f)
+	await frames(4)
+	check(UIManager.current().screen_name == "fight_plan", "Depois da semana vem o plano de luta")
+	await shot("03-plano")
+	print("ingressos ", Promo.bonus(b, f), " promo ", b.promo)
+
+
+## O perfil nas redes: antes do post, a chegada, a conversa de quem passou e a semana em que o adversário cutucou.
+func _social() -> void:
+	const Feed := preload("res://scripts/systems/athlete_feed.gd")
+	const Crew := preload("res://scripts/systems/athlete_crew.gd")
+	var w := GameManager.world
+	var f := Mode.selected(w)
+	People.ensure(w, f)
+	if Camp.bout_of(w, f) == null:
+		for o: Dictionary in Matchmaker._offer_set(w, f):
+			w.offers.append(o)
+		for o: Dictionary in Mode.offers(w, f):
+			if Mode.book(w, o) == "":
+				break
+	var b := Camp.bout_of(w, f)
+	check(b != null, "Luta marcada")
+	UIManager.switch_area("athlete_offers")
+	await frames(3)
+	var s := UIManager.current()
+	s._open(0)
+	await frames(3)
+	await shot("00-lista")
+	s._open(-2)
+	await frames(3)
+	await shot("01-antes")
+	check(Feed.choices(w, f).size() >= 3, "Legendas: %d" % Feed.choices(w, f).size())
+	AppSettings.reduce_motion = false
+	# Cada assunto numa semana: a página mostra a chegada do primeiro e a pilha dos outros.
+	var wants := PackedStringArray()
+	for n in 5:
+		var all := Feed.choices(w, f)
+		var k := Feed.want(w, f)
+		wants.append(k)
+		var at := 0
+		for i in all.size():
+			if String(all[i].k) == (k if n % 2 == 0 else "humor"):
+				at = i
+		s._post(at)
+		await frames(2)
+		if n == 0:
+			await shot("02-saiu")
+		for i in 60:
+			for p: Node in s.find_children("*", "PanelContainer", true, false):
+				if "shot" in p:
+					p._process(0.08)
+			for t: Node in s.find_children("*", "Control", true, false):
+				if "aim" in t and "value" in t:
+					t._process(0.08)
+		await frames(2)
+		if n in [0, 4]:
+			await shot("0%d-chegou" % (3 + n / 4))
+		var row: Dictionary = Feed.last(w, f)
+		print("post ", n, " quer ", k, " foi ", row.k, " nota ", row.g, " curtidas ", row.lk, " ganhou ", row.n, " seguidores ", Social.followers(f))
+		if n < 4:
+			w.week += 1
+			b.week += 1
+			w.event(b.event_id).week += 1
+			if n == 2:
+				SemanaLuta.aplica(w, b, w.fighter(b.other(f.id)), "redes", "provocar", 0.7)
+			s._who = -2
+			s.refresh()
+			await frames(3)
+			if n == 2:
+				await shot("05-cutucada")
+			if n == 3:
+				await shot("06-conversa")
+	AppSettings.reduce_motion = true
+	s._open(-3)
+	await frames(3)
+	await shot("07-producao")
+	check(Crew.chat(w, f).size() > 0, "Produção escreveu")
+	Crew.Promo.skip(w, f, "anuncio")
+	s.refresh()
+	await frames(3)
+	await shot("08-filmagem")
+	s._film("cena")
+	await frames(3)
+	check(Crew.filming(w, f) == "cena" or not Crew.Promo.open(w, f, b, "bastidores"), "Treino que vem é filmado")
+	await shot("09-combinado")
+	print("quer ", wants)
 
 
 ## O celular com gente de verdade dentro: histórias abertas, propostas na mesa e empresário contratado.

@@ -2,6 +2,32 @@ extends RefCounted
 ## Virar a semana do atleta, de qualquer tela: as mesmas perguntas (decisão ou proposta vencendo, luta marcada) e a
 ## mesma conta em segundo plano.
 const Mode := preload("res://scripts/systems/athlete_career.gd")
+const Promo := preload("res://scripts/systems/athlete_promo.gd")
+const SHORT := {"treino_aberto": "Treino aberto", "coletiva": "Coletiva", "corte": "Corte", "pesagem": "Balança", "encarada": "Encarada"}
+
+
+## O passo da semana da luta na tecla vermelha das telas do atleta. Vazio: vale o de sempre.
+static func key(w: GameWorld, f: Fighter) -> Dictionary:
+	if w == null or f == null or f.retired:
+		return {}
+	var k := Promo.next(w, f)
+	if k == "":
+		return {}
+	return {"id": "promo_" + k, "text": I18n.t(String(SHORT[k])), "full": Promo.name_of(k), "sub": I18n.t(String(Promo.DAYS[int(Promo.DAY[k])])), "go": to_night.bind(w, f)}
+
+
+## O caminho até o cage: o próximo compromisso da semana ou, com tudo feito, o plano de luta. Devolve falso sem luta hoje.
+static func to_night(w: GameWorld, f: Fighter) -> bool:
+	var b := Camp.bout_of(w, f)
+	if b == null or b.week != w.week:
+		return false
+	GameManager.flush()
+	var k := Promo.next(w, f)
+	if k != "":
+		UIManager.push("promo", {"step": k})
+	else:
+		UIManager.push("fight_plan", {"bout": b.id})
+	return true
 
 
 ## Há alguma coisa que vence hoje? [título, texto] ou vazio.
@@ -23,8 +49,7 @@ static func advance(w: GameWorld, f: Fighter) -> bool:
 		UIManager.push("full_career")
 		return false
 	if not Career.pending_user_bouts(w).is_empty():
-		GameManager.flush()
-		UIManager.push("fight_plan", {"bout": Career.pending_user_bouts(w)[0].id})
+		to_night(w, f)
 		return false
 	var hold := due(w, f)
 	if not hold.is_empty():
