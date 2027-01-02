@@ -21,6 +21,7 @@ const GAP := 24
 ## Diferença média (0 a 255) entre a foto do aparelho e a medida: acima disso é outra foto, e vale a leitura antiga.
 const SAME := 7.0
 
+const Cast := preload("res://scripts/generation/person_cast.gd")
 const PhotoHair := preload("res://scripts/ui/fight2d/photo_hair.gd")
 ## Corte de cada atleta real, conferido foto por foto, no nome que `PhotoHair` usa. Na ordem do bloco `corte`.
 const CUTS := ["careca", "raspado", "curto", "social", "topete", "franja", "crespo", "afro", "cacho", "tranca", "dread", "moicano", "longo", "preso", "mullet"]
@@ -224,6 +225,36 @@ static func groom(r: Rig2D, slug: String, female: bool) -> void:
 	r.beard_recipe = {} if r.beard_kind == HairShape.BD_NONE else {"ch": 0.2, "sd": bd[4], "jw": bd[4], "cn": bd[3], "mu": bd[1], "so": bd[2], "nk": 0.15, "ln": bd[5],
 		"op": 0.5 if r.beard_kind == HairShape.BD_STUBBLE else 0.96, "sh": 0.15, "pt": 0.0, "tx": int(r.beard_kind != HairShape.BD_STUBBLE)}
 	r.beard_length = clampf(float(bd[5]) * 1.09, 0.0, 0.51) if r.has_beard else 0.0
+
+
+## O corte, a barba e a cor de cabelo da foto nos índices do editor, para o personagem do mundo fictício. `look` traz o que
+## a ficha já diz e continua valendo quando é do mesmo tipo.
+static func catalogue(slug: String, female: bool, look: Dictionary) -> Dictionary:
+	if not has(slug):
+		return {}
+	var row: int = _open().id[slug]
+	var out := {}
+	var cut: String = {"dread": "locs"}.get(CUTS[_bytes("corte", row)[0]], CUTS[_bytes("corte", row)[0]])
+	if female and cut in ["topete", "social", "franja", "curto"] and _bytes("cabelo_cm", row)[0] / 30.0 / 11.5 > 0.10:
+		cut = "preso"
+	var kind := Cast.cut_kind(int(look.hs)) if look.has("hs") else ""
+	if kind != cut and not (cut == "cacho" and kind.begins_with("cacho")) and not (cut == "dread" and kind == "twists") and not (cut == "curto" and kind in ["social", "topete"]):
+		var list: Array = Cast.STYLE_FOR_WOMAN.get(cut, Cast.STYLE_FOR[cut]) if female else Cast.STYLE_FOR[cut]
+		out["hs"] = int(list[posmod(hash([slug, "corte"]), list.size())])
+	if not female:
+		var beard: String = ["limpo", "sombra", "bigode", "cavanhaque", "curta", "cheia", "longa", "sem_bigode"][_bytes("barba_tipo", row)[0]]
+		if not look.has("bd") or Cast.beard_kind(int(look.bd)) != beard:
+			out["bd"] = int(Cast.BEARD_FOR[beard])
+	var tone: Color = colors(row).get("cabelo", Color.TRANSPARENT)
+	if tone.a > 0.0:
+		var best := INF
+		for i in FaceGen.HAIR_COLORS.size():
+			var c := FaceGen.HAIR_COLORS[i]
+			var far := pow(sqrt(c.r) - sqrt(tone.r), 2) + pow(sqrt(c.g) - sqrt(tone.g), 2) + pow(sqrt(c.b) - sqrt(tone.b), 2)
+			if far < best:
+				best = far
+				out["hc"] = i
+	return out
 
 
 ## Os 478 pontos do atleta, na régua das pupilas, e as pupilas na foto oficial.

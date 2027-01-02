@@ -52,4 +52,4 @@ const OWN := {
 static func of(f: Fighter) -> Dictionary:
 	if f == null:
 		return {}
-	return NightDesign.over(OWN.get(RealPhotos.slug_of(f), {}) if RealWorld.is_real_fighter(f) else {}, f)
+	return NightDesign.over(OWN.get(OwnStyle.key(f), {}) if RealWorld.is_real_fighter(f) else {}, f)
