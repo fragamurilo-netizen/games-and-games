@@ -189,8 +189,15 @@ func _build_frame() -> void:
 	_photo.paste(MenuShots.photo(ART[_kind]), MenuShots.focus(ART[_kind]))
 	if is_instance_valid(_stage):
 		_seat()
-	if _editing:
-		_holder.add_child(_hold_button())
+	_full = false
+	_full_b = null
+	if not _home():
+		# Deitado os dois botões ficam no canto do palco. Em pé, na linha do título: a imagem é pequena demais para eles.
+		_full_b = _full_button()
+		var home: Node = _holder if _wide() else _head
+		home.add_child(_full_b)
+		if _editing:
+			home.add_child(_hold_button())
 
 
 func _margins(side: int) -> void:
@@ -292,6 +299,7 @@ func _heading(px: int) -> Control:
 	var t := PosterLabel.make(words, px, UIColors.D_TEXT, 92.0)
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(t)
+	_head = row
 	return row
 
 
@@ -312,10 +320,13 @@ func _sync_rail() -> void:
 
 func _sync_scenes() -> void:
 	UIKit.clear(_scene_box)
+	if is_instance_valid(_full_b):
+		_full_b.visible = Workshop.whole_game(_kind)
 	if not is_instance_valid(_stage) or _stage.scenes().size() < 2:
 		return
 	var seg := UIKit.segment(_stage.scenes(), _stage.scene, func(key: String): _stage.show_scene(key))
 	seg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UIKit.fit_row(seg.get_child(0) as BoxContainer, 15)
 	_scene_box.add_child(seg)
 
 
@@ -729,7 +740,10 @@ func _change(k: String, v: Variant) -> void:
 ## O palco repete o que está sendo mexido: o golpe, a combinação, o gesto.
 func _show_field(k: String) -> void:
 	if is_instance_valid(_stage) and _stage_kind == _kind:
+		var was := _stage.scene
 		_stage.point(k, _item[1] if not _item.is_empty() else -1)
+		if _stage.scene != was:
+			_sync_scenes()
 
 
 func _undo() -> void:
@@ -803,6 +817,67 @@ func _hold_button() -> Button:
 	b.offset_right = -16
 	b.offset_top = 16
 	return b
+
+
+## O palco na tela toda, sem nada por cima: é assim que a imagem, a câmera e a transmissão vão aparecer na luta. Um
+## toque em qualquer lugar volta.
+var _full := false
+var _full_from: Control
+var _full_b: Button
+var _head: BoxContainer
+
+
+func _full_button() -> Button:
+	var b := UIKit.icon_button("tela_cheia", func(): _spread(not _full), I18n.t("Ver na tela toda"))
+	b.name = "TelaToda"
+	b.visible = Workshop.whole_game(_kind)
+	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	b.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	b.offset_right = -16 - (104 if _editing else 0)
+	b.offset_top = 16
+	return b
+
+
+## O quadro do palco solta do lugar dele e cobre a tela, sem montar a luta de novo.
+func _spread(on: bool) -> void:
+	if on == _full or not is_instance_valid(_holder):
+		return
+	_full = on
+	if on:
+		_full_from = get_viewport().gui_get_focus_owner()
+	for part in _frame.get_children():
+		if part != _holder:
+			(part as Control).visible = not on
+	for part: Node in _holder.get_children():
+		if part is Button or part == _scene_box:
+			(part as Control).visible = not on
+	_holder.top_level = on
+	_photo.torn = Vector4.ZERO if on else (Vector4(42, 0, 0, 0) if _wide() else Vector4(0, 0, 0, 30))
+	if is_instance_valid(_stage):
+		_stage.torn = _photo.torn
+	if on:
+		_holder.position = Vector2.ZERO
+		_holder.size = get_viewport_rect().size
+		var leave := Button.new()
+		leave.name = "SairDaTelaToda"
+		leave.flat = true
+		leave.tooltip_text = I18n.t("Voltar")
+		for look: StringName in [&"normal", &"hover", &"pressed", &"focus"]:
+			leave.add_theme_stylebox_override(look, StyleBoxEmpty.new())
+		leave.pressed.connect(_spread.bind(false))
+		_holder.add_child(leave)
+		leave.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		leave.grab_focus()
+		UIManager.toast(I18n.t("Toque na tela para voltar") if not _desk() else I18n.t("Clique ou aperte Voltar para sair"))
+	else:
+		var leave := _holder.get_node_or_null(^"SairDaTelaToda")
+		if leave != null:
+			_holder.remove_child(leave)
+			leave.queue_free()
+		(_holder.get_parent() as Container).queue_sort()
+		_sync_scenes()
+		if is_instance_valid(_full_from) and _full_from.is_visible_in_tree():
+			_full_from.grab_focus()
 
 
 func _compare(on: bool) -> void:
@@ -1098,6 +1173,9 @@ func _first_focus() -> void:
 
 
 func editor_back() -> bool:
+	if _full:
+		_spread(false)
+		return true
 	if not _open_field.is_empty() or not _item.is_empty():
 		if not _open_field.is_empty():
 			_open_field = {}

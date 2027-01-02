@@ -2125,6 +2125,7 @@ func apply_identity(ident: Dictionary) -> void:
 	_venue_colors(ident)
 	_look = OrgLook.of(ident)
 	_broadcast.configure(_look)
+	EssentialTV.tune(self)
 	_brand = null
 	_brand_w = null
 	_brand_tv = null
@@ -15356,8 +15357,9 @@ func draw_broadcast(target: CanvasItem, frame: Vector2, interval := -1.0) -> voi
 	_air = target
 	_ci = target
 	_U = minf(frame.y / 9.6, frame.x / 12.5)
+	EssentialTV.tune(self)
 	_draw_graphics(frame.x, frame.y, interval)
-	if AppSettings.tv_full:
+	if TvSkin.complete():
 		BoothGfx.draw(self, _ci, frame.x, frame.y)
 	_U = unit
 	_ci = previous
@@ -15367,7 +15369,7 @@ func _draw_graphics(w: float, h: float, _interval: float) -> void:
 	if _wipe > 0.0:
 		_draw_wipe(w, h)
 		return
-	if not AppSettings.tv_full:
+	if not TvSkin.complete():
 		EssentialTV.draw(self, _ci, w, h)
 		return
 	if on_tape():
@@ -15433,7 +15435,7 @@ func _draw_boxing_count(w: float) -> void:
 ## vivo), como a vinheta de replay da TV.
 func _draw_wipe(w: float, h: float) -> void:
 	var k := clampf(1.0 - _wipe / wipe_s(), 0.0, 1.0)
-	if not AppSettings.tv_full or TvPackage.skin(_look.get("real", {})).own:
+	if not TvSkin.complete():
 		EssentialTV.wipe(self, _ci, w, h, k)
 		return
 	var e := lerpf(k, k * k * (3.0 - 2.0 * k), 0.5)
@@ -15549,7 +15551,7 @@ func set_theater(on: bool, score: bool = true, inset: Vector2 = Vector2.ZERO, fo
 
 ## O placar largo ocupa o rodapé e a câmera abre espaço para ele. O enxuto cabe numa linha e não pede nada.
 func _low_bug() -> bool:
-	return not bug.is_empty() and not theater and AppSettings.tv_full
+	return not bug.is_empty() and not theater and TvSkin.complete()
 
 
 ## Nomes, relógio e fôlego em duas linhas, no alto à esquerda.

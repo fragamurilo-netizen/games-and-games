@@ -105,6 +105,42 @@ func _kind(kind: String) -> void:
 			break
 
 
+## O pacote de transmissão: a lista com a amostra inteira, cada grupo na cena dele, as grades e a tela toda.
+func _cena_transmissao() -> void:
+	UIManager.goto("menu")
+	UIManager.push("workshop", {"kind": "transmissao"})
+	await _live(150)
+	await _shot("oficina_tv_lista")
+	var s: BaseScreen = UIManager.current()
+	var row: Dictionary = Workshop.find("transmissao", "jogo:" + _arg("pacote", "sabado"))
+	s._choose(row.id)
+	s._open_editor(row)
+	var only := _arg("grupos", "")
+	for group: String in DesignSpec.groups(Workshop.fields("transmissao"), s._draft):
+		if only != "" and group not in only.split("/"):
+			continue
+		s._turn_to(group)
+		await _live(100 if group != "Confronto" else 130)
+		await _shot("oficina_tv_%s" % group.to_lower().validate_filename())
+	for k: String in ["placar", "letra"]:
+		if only != "" and k not in only.split("/"):
+			continue
+		var f := DesignSpec.field(Workshop.fields("transmissao"), k)
+		s._turn_to(f.grupo)
+		s._open_page(f)
+		await _live(60)
+		await _shot("oficina_tv_grade_%s" % k)
+		s.editor_back()
+	s._turn_to("Placar")
+	s._spread(true)
+	await _live(100)
+	await _shot("oficina_tv_toda")
+	_check(s._holder.size == s.get_viewport_rect().size, "o palco cobre a tela")
+	s.editor_back()
+	await _live(4)
+	_check(not s._full and s._holder.size.x < s.get_viewport_rect().size.x + 1.0, "voltar devolve o palco ao lugar")
+
+
 ## A lista com miniaturas, o editor em cada grupo, a camada aberta e as grades dela.
 func _cena_calcao() -> void:
 	UIManager.goto("menu")

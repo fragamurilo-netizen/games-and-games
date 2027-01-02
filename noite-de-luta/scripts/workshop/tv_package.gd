@@ -2,8 +2,8 @@ class_name TvPackage
 extends RefCounted
 ## O pacote de uma transmissão: o placar, o selo do canal, as cores, a letra, as placas de nome, as vinhetas e os
 ## números do intervalo. Vale no jogo inteiro; uma competição pode ter o seu (LeagueSheet), e o do jogador vence.
-## Quem desenha é TvBoards, com a cara resolvida por TvSkin, chamado por EssentialTV; o pacote completo (Opções) herda
-## cores, canal, corte e família do placar.
+## Quem desenha é TvBoards, com a cara resolvida por TvSkin, chamado por EssentialTV. Com um pacote no ar os gráficos completos
+## do jogo (Opções) saem de cena: o que se vê na luta é o que se montou aqui.
 
 const KIND := "transmissao"
 const Boards := preload("res://scripts/ui/fight2d/tv_boards.gd")
@@ -41,7 +41,7 @@ static func fields() -> Array:
 			_drawn(D.pick("acabamento", "Acabamento", [["luz", "Com luz"], ["brilho", "Brilhante"], ["chapado", "Chapado"]], "luz", "Placar")),
 			D.when(D.num("vidro", "Opacidade", 0.2, 1.0, 0.88, "Placar"), "placar", ["barra", "andares", "pontas", "medalha", "retratos", "relogio"]),
 			D.when(D.pick("nomes", "Nomes", [["sobrenome", "Sobrenome"], ["inteiro", "Nome inteiro"], ["sigla", "Três letras"]], "sobrenome", "Placar"), "placar", named),
-			D.when(D.pick("bandeira", "Bandeira", [["volta", "No começo do round"], ["sempre", "Sempre"], ["nunca", "Nunca"]], "volta", "Placar"), "placar", named),
+			D.when(D.pick("bandeira", "Bandeira", [["volta", "No começo"], ["sempre", "Sempre"], ["nunca", "Nunca"]], "volta", "Placar"), "placar", named),
 			D.when(D.flag("posicao", "Posição no ranking", false, "Placar"), "placar", named),
 			D.pick("round", "Round", [["curto", "R2"], ["inteiro", "Round 2"], ["conta", "2/5"], ["tracos", "Traços"]], "curto", "Placar"),
 			D.pick("relogio", "Relógio", [["desce", "Para trás"], ["sobe", "Para a frente"]], "desce", "Placar"),
@@ -51,7 +51,7 @@ static func fields() -> Array:
 			D.pick("selo", "Selo", [["marca", "Marca da casa"], ["canal", "Nome do canal"], ["imagem", "Imagem"], ["nada", "Nenhum"]], "marca", "Canal"),
 			D.words("canal", "Nome do canal", 22, "Canal", "Vazio usa o da competição."),
 			D.when(D.image("imagem", "Imagem", "Canal"), "selo", ["imagem"]),
-			D.when(D.pick("quando", "Aparece", [["volta", "No começo do round"], ["sempre", "Sempre"]], "volta", "Canal"), "selo", ["marca", "canal", "imagem"]),
+			D.when(D.pick("quando", "Aparece", [["volta", "No começo"], ["sempre", "Sempre"]], "volta", "Canal"), "selo", ["marca", "canal", "imagem"]),
 			D.when(D.pick("canto", "Canto", [["alto_d", "Alto, à direita"], ["alto_e", "Alto, à esquerda"], ["baixo_d", "Embaixo, à direita"], ["baixo_e", "Embaixo, à esquerda"]], "alto_d", "Canal"), "selo", ["marca", "canal", "imagem"]),
 			D.when(D.num("selo_tam", "Tamanho", 0.6, 2.2, 1.0, "Canal"), "selo", ["marca", "canal", "imagem"]),
 			D.when(D.num("selo_forca", "Opacidade", 0.2, 1.0, 0.62, "Canal"), "selo", ["marca", "canal", "imagem"]),
@@ -195,23 +195,6 @@ static func seal(s: TvSkin) -> Texture2D:
 	return _seals[id]
 
 
-## O pacote completo da TV (Opções, Imagem) com as cores, o canal e a família deste.
-static func dress(tv: RefCounted, s: TvSkin) -> void:
-	if not s.own:
-		return
-	tv.panel = s.night.lerp(s.plate, 0.5)
-	if s.has_house:
-		tv.stripe = s.house
-		tv.accent = s.house
-	tv.cut = {"reto": "reta", "inclinado": "inclinada", "chanfro": "chanfro", "redondo": "ponta"}[s.cut]
-	tv.style = {"barra": 4, "andares": 2, "pontas": 3, "blocos": 1, "retratos": 0, "medalha": 5, "fio": 6, "relogio": 6}[s.board]
-	tv.title_font = s.font(TvSkin.HEAVY)
-	tv.small = s.font(TvSkin.MID)
-	tv.number = s.font(TvSkin.NUM)
-	if String(s.pick("canal", "")) != "":
-		tv.channel = s.say(String(s.d.canal))
-
-
 # --- Miniaturas ----------------------------------------------------------------------------------
 
 const SAMPLE := {"a": "SILVA", "b": "ROCHA", "r": 2, "clock": "3:07", "rounds": 3, "dur": 300, "accent": Color("#D20A0A"), "na": "BRA", "nb": "USA", "ranks": ["C", "3"],
@@ -268,11 +251,13 @@ static func tile(v: Variant, k: String) -> Texture2D:
 			_ground(pen, view)
 			_board(pen, view, TvSkin.of({"placar": v, "fundo": "#0e1014"}), 0.9)
 		"corte":
+			pen.draw_rect(Rect2(Vector2.ZERO, view), Color("#23262c"))
 			var s := TvSkin.of({"corte": v, "fundo": "#0e1014"})
 			var whole := Rect2(24, 44, 152, 40)
 			s.slice(pen, whole, Rect2(24, 44, 76, 40), 1.1, Color("#f1f0ec"))
 			s.slice(pen, whole, Rect2(100, 44, 76, 40), 1.1, Color("#8b8f99"))
 		"acabamento":
+			pen.draw_rect(Rect2(Vector2.ZERO, view), Color("#23262c"))
 			var s := TvSkin.of({"acabamento": v, "fundo": "#0e1014"})
 			s.slice(pen, Rect2(24, 34, 152, 60), Rect2(24, 34, 152, 60), 1.4, Color("#c23b36"))
 		"numeros_estilo":
@@ -281,6 +266,7 @@ static func tile(v: Variant, k: String) -> Texture2D:
 			var s := TvSkin.of({"numeros_estilo": v, "fundo": "#0e1014"})
 			Boards.stats(pen, view.x, view.y, ["SILVA", "ROCHA"], [["GOLPES", "23", "14", 23, 14], ["QUEDAS", "1", "0", 1, 0], ["CONTROLE", "1:12", "0:20", 72, 20]], "ROUND 1", Vector2(1, 0), 0.0, [], s, 1.2 if v != "faixa" else 0.78)
 		"letra", "numero":
+			pen.draw_rect(Rect2(Vector2.ZERO, view), Color("#23262c"))
 			var s := TvSkin.of({"letra": "jogo" if v == "igual" else v, "fundo": "#0e1014"})
 			if k == "letra":
 				s.centre(pen, TvSkin.HEAVY, Rect2(0, 0, 200, 128), "ABC", 92, Color("#f1f0ec"))

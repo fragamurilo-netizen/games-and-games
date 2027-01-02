@@ -82,6 +82,11 @@ static func base() -> TvSkin:
 	return _base
 
 
+## O pacote completo do jogo (Opções, Gráficos da TV) vale quando não há um da Oficina no ar: quem escolheu um vê o dele.
+static func complete() -> bool:
+	return AppSettings.tv_full and not now().own
+
+
 ## `raw`: só o que o pacote muda.
 static func of(raw: Dictionary) -> TvSkin:
 	if raw.is_empty():
@@ -200,6 +205,8 @@ func wide(role: int, words: String, px: int, gap := 0.0) -> float:
 
 ## O maior tamanho até `px` que cabe em `room`.
 func fit(role: int, words: String, px: int, room: float, gap := 0.0) -> int:
+	if not own:
+		return Ink.fit(font(role), words, px, room, gap)
 	var w := wide(role, words, px, gap)
 	return px if w <= room or w <= 0.0 else maxi(7, int(floor(float(px) * room / w)))
 

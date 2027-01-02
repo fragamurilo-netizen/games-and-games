@@ -70,6 +70,8 @@ var replaying := false:
 var _view3d := false
 ## Luta de cinturão: o placar leva o filete dourado.
 var belt_fight := false
+## O que só um pacote de transmissão mostra (nome inteiro, posição, bandeira, rosto). Quem abre a luta responde.
+var tv_card := Callable()
 var _clock := ""
 var _round := 1
 var _names := ["", ""]
@@ -861,8 +863,8 @@ func header_height() -> float:
 ## Reserve espaço abaixo do relógio e do último comando aceito.
 func caption_top() -> float:
 	var wide := size.x > size.y
-	if not AppSettings.tv_full:
-		return 10.0 if _strip_low() else Essential.head(size.x, size.y)
+	if not TvSkin.complete():
+		return 10.0 if _strip_low() and not TvSkin.now().high_up else Essential.head(size.x, size.y)
 	return 148.0 * (size.y if wide else size.x) / 720.0 if _touching() or not wide else 10.0
 
 
@@ -963,7 +965,7 @@ func _draw() -> void:
 	if counting() and int(_e.boxe.count.side) == _player:
 		# Na lona a tela é só a contagem e o equilíbrio.
 		pass
-	elif not AppSettings.tv_full:
+	elif not TvSkin.complete():
 		_draw_strip()
 	elif _broadcast():
 		_draw_broadcast(u)
@@ -1019,7 +1021,7 @@ func _broadcast() -> bool:
 
 ## O placar está no pé da tela e os avisos sobem para não cair em cima dele.
 func _strip_low() -> bool:
-	return _broadcast() if AppSettings.tv_full else not _touching() and size.x > size.y
+	return _broadcast() if TvSkin.complete() else not _touching() and size.x > size.y
 
 
 ## O mesmo placar de quem assiste, com o fôlego de cada um. No toque ele fica no alto: o pé da tela é dos dedos.
@@ -1029,8 +1031,12 @@ func _draw_strip() -> void:
 	var burst := [1.0, 1.0]
 	for i in 2:
 		burst[i] = 1.0 - clampf(float(_e.s[i].effort), 0.0, 1.0)
-	Essential.score(self, size.x, size.y, {"a": _names[0], "b": _names[1], "r": _round, "clock": _clock, "title": belt_fight,
-		"accent": Essential.corner(_player), "gas": _gas, "burst": burst, "mine": _player}, 1.0, not _strip_low())
+	var card := {"a": _names[0], "b": _names[1], "r": _round, "clock": _clock, "title": belt_fight,
+		"accent": Essential.corner(_player), "gas": _gas, "burst": burst, "mine": _player}
+	if TvSkin.now().own and tv_card.is_valid():
+		card.merge(tv_card.call(), true)
+	# Um placar que mora no alto fica no meio: os cantos de cima são da câmera e da pausa.
+	Essential.score(self, size.x, size.y, card, 1.0, not _strip_low() or TvSkin.now().high_up)
 
 
 func _draw_broadcast(u: float) -> void:
