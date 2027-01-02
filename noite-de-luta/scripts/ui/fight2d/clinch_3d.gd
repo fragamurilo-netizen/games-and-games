@@ -419,6 +419,7 @@ func _wrestle(brain: FightStage2D, act: Dictionary, type: String, p: float, t: f
 	for i in 2:
 		_calm[i] = brake(_calm[i], shown[i], dt, _build[i].u, quick(i))
 		shown[i] = (_calm[i] as PackedVector3Array).duplicate()
+	_solid.hauled = not _shot.is_empty()
 	_solid.knee = Vector2i(int(blow.get("side", -1)), int(blow.get("limb", 0)))
 	_solid.knee_in = float(blow.get("bend_w", 0.0)) if bool(blow.get("leg", false)) and bool(blow.get("hit", false)) else 0.0
 	_solid.part(shown, PackedFloat32Array([_build[0].u, _build[1].u]), gaze, spine, [Vector2.ZERO, Vector2.ZERO], dt, Vector2i(_quick.x, _quick.y % 2))

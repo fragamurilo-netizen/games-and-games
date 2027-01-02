@@ -1072,6 +1072,7 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 	_solid.yielding = move_toward(_solid.yielding, 2.5 if flowing() else 1.0, dt * 6.0)
 	_solid.choke = Vector2i(_top, 0 if _mirror() > 0.0 else 1) if hugged else _choking()
 	_solid.grab = 1 - _top if ride or hugged else -1
+	_solid.hauled = type == "queda" and not _lift.is_empty()
 	_solid.part(shown, PackedFloat32Array([_build[0].u, _build[1].u]), gaze, spine, [(bodies[0] as Stance).kneel, (bodies[1] as Stance).kneel], dt, Vector2i(_quick.x, _quick.y % 2))
 	if not _lift.is_empty() and type == "queda":
 		_brace_landing(bodies[_top], p)
