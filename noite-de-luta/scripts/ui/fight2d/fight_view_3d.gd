@@ -2423,6 +2423,8 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 					out.stem = take[LooseBody.COUNT + 8]
 		f.erase("spots")
 		_free[i] = out
+		f.real = float(out.get("w", 0.0))
+		f.ram = Vector2(-1, 0)
 		return out
 	if not brain._ended or brain._method != "FIN" or _floor.live:
 		_rest[i] = []
@@ -2496,6 +2498,17 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 	var last: Array = f.get("spots", [])
 	f.spots = [shown, last[0] if last.size() == 3 and int(last[2]) == _tick - 1 else shown, _tick]
 	return out
+
+
+## Quanto a cabeça, o peito e a bacia do atleta estavam fora da pose quando o outro mirou nele. Na reprise, o que a fita guardou.
+func _reeled(i: int) -> PackedVector3Array:
+	if not brain.in_replay():
+		_aimed[i] = PackedVector3Array([_reel.moved(i, 0), _reel.moved(i, 1), _reel.moved(i, 2)])
+	elif brain.capture_tape.size() == 2 and (brain.capture_tape[i] as Array).size() > 9 and (brain.capture_tape[i][9] as PackedVector3Array).size() == 3:
+		return brain.capture_tape[i][9]
+	else:
+		return PackedVector3Array([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
+	return _aimed[i]
 
 
 ## Os dois atletas em cena, na luta.
@@ -2924,12 +2937,12 @@ func _pair_targets() -> Array:
 			for key: String in ["nl_kn", "fl_kn"]:
 				j[key] = (j[key] as Vector2) + away * 0.5
 			heads[i] = heads[i] + Vector3(away.x, -sink, 0.0)
-	if not brain.in_replay():
-		for i in 2:
-			# Quem mira acerta o corpo onde a pancada anterior o deixou.
-			heads[i] = heads[i] + _reel.moved(i, 0)
-			targets[i].own = (targets[i].own as Vector3) + _reel.moved(i, 1)
-			targets[i].pelvis = (targets[i].pelvis as Vector3) + _reel.moved(i, 2)
+	for i in 2:
+		# Quem mira acerta o corpo onde a pancada anterior o deixou.
+		var moved := _reeled(i)
+		heads[i] = heads[i] + moved[0]
+		targets[i].own = (targets[i].own as Vector3) + moved[1]
+		targets[i].pelvis = (targets[i].pelvis as Vector3) + moved[2]
 	var gap: Vector3 = heads[0]-heads[1]
 	var radius := 0.419*(float(targets[0].joints.U)+float(targets[1].joints.U))
 	var delta := sqrt(maxf(0.0,radius*radius-gap.x*gap.x-gap.y*gap.y))
@@ -3256,6 +3269,7 @@ func _stage_cast() -> void:
 		brain.capture_tape[i].append(_felt.slump[i])
 		brain.capture_tape[i].append(Apart.tape(_figs[i]) if (paired or mounted) and apart and not staged else PackedVector3Array())
 		brain.capture_tape[i].append(Steady.tape(_figs[i]))
+		brain.capture_tape[i].append(_aimed[i] if paired and _reel.busy(i) else PackedVector3Array())
 	brain.finish_capture()
 	var intro := brain._intro_p()
 	if brain.announcer != null and (brain._loc_on() or (intro >= 0.135 and intro < 0.55) or brain.reading_verdict()):
@@ -3543,6 +3557,7 @@ const StrikeFlow := preload("res://scripts/ui/fight2d/strike_flow_3d.gd")
 var _blow := StrikeFlow.new()
 ## O corpo de quem leva o golpe (`reel_3d.gd`).
 var _reel := Reel.new()
+var _aimed: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 ## O tranco das molas antigas, que ainda vale no chão e no clinch, já com o que cabe a cada uma das duas.
 var _felt := HitInertia.new()
 var _twirl: Array = [Vector2.ZERO, Vector2.ZERO]

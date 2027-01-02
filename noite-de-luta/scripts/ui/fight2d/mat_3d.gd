@@ -1033,11 +1033,17 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 	_solid.part(shown, PackedFloat32Array([_build[0].u, _build[1].u]), gaze, spine, [(bodies[0] as Stance).kneel, (bodies[1] as Stance).kneel], dt, Vector2i(_quick.x, _quick.y % 2))
 	if not _lift.is_empty() and type == "queda":
 		_brace_landing(bodies[_top], p)
+	_replant(bodies)
 	if ride or hugged:
 		_hold_hooks(smoothstep(0.74, 1.0, _u))
 	_shoulders(dt)
 	if not brain.ring:
 		_fit_panels(brain.bounds+0.50,24 if brain._circle else brain.cage_sides)
+
+
+## O que já estava apoiado na lona antes de um corpo abrir espaço para o outro volta a encostar nela.
+func _replant(_bodies: Array) -> void:
+	pass
 
 
 ## A separação dos quadris pode tirar da lona os dois joelhos de

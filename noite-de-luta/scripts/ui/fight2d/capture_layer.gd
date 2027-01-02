@@ -511,6 +511,9 @@ static func between(a: Array, b: Array, f: float) -> Array:
 		out.append(_parted(a[7], b[7], f))
 		if a.size() > 8 and b.size() > 8:
 			out.append(Steady.between(a[8], b[8], f))
+			if a.size() > 9 and b.size() > 9:
+				# Onde o outro mirou: o quanto a pancada anterior tinha levado o corpo.
+				out.append(_parted(a[9], b[9], f))
 	return out
 
 
@@ -551,6 +554,8 @@ static func turned(take: Array) -> Array:
 		out.append(PackedVector3Array(Array(take[7]).map(func(v: Vector3) -> Vector3: return v * Vector3(-1, 1, -1))))
 		if take.size() > 8:
 			out.append(Steady.turned(take[8]))
+			if take.size() > 9:
+				out.append(PackedVector3Array(Array(take[9]).map(func(v: Vector3) -> Vector3: return v * Vector3(-1, 1, -1))))
 	return out
 
 

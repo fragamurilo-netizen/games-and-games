@@ -304,8 +304,13 @@ class Blow extends RefCounted:
 	var way := Vector3.ZERO
 	## Defesa em vez de golpe: "checa", "tampa" ou "apara". Nas duas últimas nenhum pé sai da lona e `stand` é -1.
 	var guard := ""
+	## Quanto do contrapeso do braço é o do muay thai; o resto é o do karatê gravado.
+	var school := 1.0
 	var zero := PackedVector3Array()
 	var hold_now: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+	## Quanto o pé de apoio está aberto para fora da linha do alvo, em radianos, e o tempo do quadro.
+	var open := INF
+	var dt := 0.0
 
 	func lift_off() -> float:
 		if guard != "":
@@ -470,6 +475,7 @@ func _begin(i: int, brain: FightStage2D, cue: Dictionary, r: Rig2D, goal: Packed
 	b.stand = 1 - b.swing
 	b.lead = lead
 	b.flip = b.swing == 1
+	b.school = {"karate": 0.5, "tkd": 0.5, "kyokushin": 0.8, "capoeira": 0.7}.get(r.style_motion.primary, 1.0)
 	var salt := int(r.face.get("texture_seed", 7))
 	var pick := int(brain._hash01(brain._act_n, 83) * 64.0)
 	var first := "baixo" if b.kind == "circular" else b.kind
@@ -575,6 +581,7 @@ static func _left_ahead(c: Dictionary) -> bool:
 
 
 func _advance(b: Blow, brain: FightStage2D, cue: Dictionary, dt: float) -> void:
+	b.dt = dt
 	var same: bool = b.act == brain._act_n and String(cue.get("type", "")) == "golpe"
 	if not b.met and same and float(cue.p) < float(cue.at):
 		b.t = clampf(-_due(brain, cue), b.t, b.t + dt * 3.0)
@@ -598,7 +605,8 @@ func _advance(b: Blow, brain: FightStage2D, cue: Dictionary, dt: float) -> void:
 		b.w = smoothstep(0.0, 1.0, clampf((b.t - b.born) / clampf(-0.45 * b.born, 0.06, 0.15), 0.0, 1.0))
 		if _tape_time(b, b.t) >= b.lands():
 			b.leave = 0.0
-			b.left = 0.20 if b.stand >= 0 else 0.30
+			# O pé de apoio muito aberto leva mais tempo para voltar à guarda.
+			b.left = maxf(0.20, (b.open - 0.35) / TURN_MAX * 1.15 if is_finite(b.open) else 0.0) if b.stand >= 0 else 0.30
 	else:
 		b.leave += dt
 		b.w = minf(b.w, 1.0 - smoothstep(0.0, 1.0, b.leave / b.left))
@@ -961,6 +969,7 @@ func _shape(i: int, b: Blow, m: Build, goal: PackedVector3Array, line: Array, fo
 	var fix := Quaternion.IDENTITY.slerp(b.aim, smoothstep(-0.20, 0.0, tau) * (1.0 - smoothstep(0.05, 0.28, tau)))
 	for n: int in [KN, AN, TO]:
 		at[n + other] = at[HP + other] + fix * (at[n + other] - at[HP + other])
+	_recoil(b, at, spin, land)
 	# Antes de sair o pé que chuta é da lona, e na volta ele pisa onde a perna gravada o deixa.
 	var rise := b.lift_off() - 0.03 if b.guard == "" else b.born
 	var off := smoothstep(rise, rise + 0.12, tau)
@@ -980,9 +989,11 @@ func _shape(i: int, b: Blow, m: Build, goal: PackedVector3Array, line: Array, fo
 		for n in 2:
 			toes[n] = goal[TO + n].lerp(toes[n], b.w)
 			soles[n] = (goal[AN + n] - goal[TO + n]).normalized().slerp(soles[n], b.w)
+	soles[b.stand] = _pivot(b, soles[b.stand], spin, tau)
 	_sink(out, toes, soles, m, b.stand)
 	for n in 2:
 		_stand_on(out, n, toes[n], soles[n], m)
+	_arms(b, m, goal, out, spin, tau)
 	if b.leave < 0.0:
 		_stop_at_skin(i, b, m, out)
 	b.hold_now = [out[TO], out[TO + 1]]
@@ -991,6 +1002,79 @@ func _shape(i: int, b: Blow, m: Build, goal: PackedVector3Array, line: Array, fo
 	if spots.size() == 3 and b.kind != "giratorio":
 		sight = out[HEAD].direction_to(spots[0][HEAD])
 	return {"points": out, "roll": 0.0, "gaze": sight * b.w, "spine": [hip_up, chest_up], "palms": Vector3(0.06, 0.06, b.w), "w": b.w, "air": float(line[2])}
+
+
+## O pé de apoio gira na bola do pé. No contato do chute rodado o calcanhar já está virado para o alvo, que é o que solta o
+## quadril, sem passar do que um quadril aguenta nem girar mais depressa do que um pé gira na lona.
+const TURN_MAX := deg_to_rad(930.0)
+static func _pivot(b: Blow, sole: Vector3, spin: Basis, tau: float) -> Vector3:
+	var ahead := -_flat(sole)
+	if b.kind == "giratorio" or ahead.length() < 0.03:
+		return sole
+	var side := -1.0 if b.stand == 0 else 1.0
+	var was := spin.x.signed_angle_to(ahead, Vector3.UP) * side
+	var want := was
+	if b.kind == "circular":
+		want = clampf(was, deg_to_rad(84.0) * smoothstep(-0.20, -0.02, tau) * (1.0 - smoothstep(0.12, 0.44, tau)) - PI * (1.0 - b.w), deg_to_rad(130.0))
+	b.open = move_toward(b.open, want, TURN_MAX * b.dt) if is_finite(b.open) else was
+	return sole.rotated(Vector3.UP, (b.open - was) * side)
+
+
+## Num corpo a canela bate e volta: o joelho dobra já no ricochete e o pé desce antes do joelho. No treino, contra o escudo, a
+## perna ficava esticada e dava para segurar.
+static func _recoil(b: Blow, at: PackedVector3Array, spin: Basis, land: float) -> void:
+	if b.guard != "" or b.kind == "giratorio" or b.t <= 0.0:
+		return
+	# Quando não acha nada ela ainda passa um instante, e aí o joelho dobra para o corpo acabar o giro.
+	var k := smoothstep(0.005 + 0.02 * b.loose, 0.105, b.t) * (1.0 - smoothstep(0.20, maxf(0.30, land), b.t)) * (1.0 - 0.12 * b.loose)
+	if k <= 0.001:
+		return
+	var knee := at[KN + b.swing]
+	var shin := at[AN + b.swing] - knee
+	var fold := (Vector3.DOWN - spin.x * 0.30).normalized()
+	var turn := Quaternion.IDENTITY.slerp(_swing_to(shin, fold, 1.75), 0.80 * k)
+	for n: int in [AN, TO]:
+		at[n + b.swing] = knee + turn * (at[n + b.swing] - knee)
+
+
+## Os braços do chute. A mão do apoio cuida do queixo enquanto a outra desce e vai para trás, no contrapeso da perna; no chute de
+## frente as duas ficam na guarda. Quem vem do karatê e do taekwondo guarda mais do gesto gravado.
+func _arms(b: Blow, m: Build, goal: PackedVector3Array, p: PackedVector3Array, spin: Basis, tau: float) -> void:
+	_guard_hand(b, m, goal, p, b.stand, {"frontal": 0.92, "giratorio": 0.55}.get(b.kind, 0.80) * b.w)
+	if b.kind == "frontal":
+		_guard_hand(b, m, goal, p, b.swing, 0.85 * b.w)
+		return
+	if b.kind != "circular":
+		return
+	var s := b.swing
+	var k := smoothstep(-0.24, -0.02, tau) * (1.0 - smoothstep(0.10, 0.36, tau)) * b.w * b.school
+	# Fora do balanço a mão volta para a guarda da luta, e não para a do treino.
+	_guard_hand(b, m, goal, p, s, 0.85 * b.w * smoothstep(0.10, 0.36, tau))
+	if k <= 0.001:
+		return
+	var out := spin.z * (1.0 if s == 0 else -1.0)
+	var hang := (Vector3.DOWN * 0.80 - spin.x * 0.52 + out * 0.34).normalized()
+	var upper := p[SH + s].distance_to(p[EL + s])
+	var fore := p[EL + s].distance_to(p[WR + s])
+	var hand := p[SH + s] + (p[WR + s] - p[SH + s]).lerp(hang * 0.93 * (upper + fore), k)
+	var bend := (p[EL + s] - (p[SH + s] + p[WR + s]) * 0.5).lerp(-spin.x * 0.4 * m.u + out * 0.3 * m.u, k)
+	var arm := Motion.solve(p[SH + s], (p[SH + s] + hand) * 0.5 + bend, hand, bend, upper, fore, 0.1, 1.0)
+	p[EL + s] = arm[0]
+	p[WR + s] = arm[1]
+
+
+## Leva a mão `s` para onde ela guarda o rosto na guarda deste atleta, com peso `keep`.
+static func _guard_hand(_b: Blow, m: Build, goal: PackedVector3Array, p: PackedVector3Array, s: int, keep: float) -> void:
+	if keep <= 0.001:
+		return
+	var rest := goal[WR + s] - goal[HEAD]
+	rest.y = clampf(rest.y, -0.44 * m.u, 0.10 * m.u)
+	var hand := p[WR + s].lerp(p[HEAD] + rest, keep)
+	var mid := (p[SH + s] + hand) * 0.5
+	var bend := (p[EL + s] - (p[SH + s] + p[WR + s]) * 0.5).lerp(goal[EL + s] - (goal[SH + s] + goal[WR + s]) * 0.5 + Vector3.DOWN * 0.25 * m.u, keep)
+	var arm := Motion.solve(p[SH + s], mid + bend, hand, bend, p[SH + s].distance_to(p[EL + s]), p[EL + s].distance_to(p[WR + s]), 0.1, 1.0)
+	p[EL + s] = arm[0]
+	p[WR + s] = arm[1]
 
 
 ## No treino o escudo anda para trás com a canela. Num corpo ela para na pele: a perna abre no quadril, ou dobra no joelho no

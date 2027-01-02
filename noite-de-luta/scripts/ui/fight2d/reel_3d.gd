@@ -257,7 +257,10 @@ func _head(b: Body, k: String, kick: bool, way: Vector3, back: Vector3, at: Vect
 	if rising:
 		# Queixo para o teto, e o corpo sobe um dedo com ele.
 		b.push(SKULL, front.cross(Vector3.UP) * 12.0 * gain)
-		b.push(HIPS, Vector3.UP * 1.3 * power)
+		# O soco sobe, mas a cabeça só tem para onde ir: para trás, com o peito abrindo.
+		b.push(NAPE, Vector3.UP.cross(back) * 10.5 * gain)
+		b.push(TRUNK, Vector3.UP.cross(back) * 3.4 * gain)
+		b.push(HIPS, Vector3.UP * 0.9 * power)
 	elif way.y < -0.3:
 		b.push(HIPS, Vector3.DOWN * 1.5 * power)
 	b.push(TRUNK, Vector3.UP.cross(level) * 3.2 * gain + Vector3.UP * twist.y * 5.2 * gain)
@@ -267,6 +270,8 @@ func _head(b: Body, k: String, kick: bool, way: Vector3, back: Vector3, at: Vect
 	for s in 2:
 		var out := (p[SH + s] - p[SH + 1 - s]).normalized()
 		b.push(HAND + s, (Vector3.DOWN * 2.6 + level * 1.6 + out * 1.5) * gain)
+	# O joelho cede um instante depois da cabeça: é a perna que perde o chão numa pancada de verdade.
+	b.ask(HIPS, Vector3.DOWN * (0.76 if rising else 0.30) * clampf(power - 0.35, 0.0, 1.0), 0.04 if rising else 0.02)
 	# Depois do estalo ele esconde o queixo e ergue as luvas.
 	b.ask(NAPE, Vector3.UP.cross(front) * 0.13 * minf(power, 1.2))
 	b.ask(RIBS, Vector3.UP.cross(front) * 0.10 * minf(power, 1.2))
