@@ -107,6 +107,9 @@ func _ready() -> void:
 	g.sel = 0
 	await tap(JOY_BUTTON_A)
 	ok("a escolha da prova abre a montagem", g.state == "partida")
+	ok("a montagem abre com o foco no botão de entrar", g.sel == g.partida.linhas(g).size())
+	await tap(JOY_BUTTON_DPAD_DOWN)
+	ok("do botão, o direcional vai para a primeira opção", g.sel == 0)
 	await tap(JOY_BUTTON_DPAD_RIGHT)
 	ok("direcional troca de seleção", str(Save.d["opcoes"].get("pais_livre", "")) != "")
 	await tap(JOY_BUTTON_X)

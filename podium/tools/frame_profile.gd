@@ -1,6 +1,7 @@
 extends Node
 ## Mede a partida real, separando criação dos atletas, aquecimento e quadros.
 ## --tool=frame_profile --ev=tenis_m --q=2 --start=8 --frames=120 --warm=12
+## --hz=120 mede a conta por quadro de quem joga a 120 quadros por segundo.
 ## Sem tela só mede simulação e animação, sem tempos do dispositivo.
 
 func quantile(xs: Array, p: float) -> float:
@@ -17,6 +18,7 @@ func _ready() -> void:
 			opt[arg.get_slice("=", 0).trim_prefix("--")] = arg.get_slice("=", 1)
 	var ev := Roster.event(str(opt.get("ev", "tenis_m")))
 	var samples := clampi(int(opt.get("frames", 120)), 2, 3600)
+	var hz := clampf(float(opt.get("hz", 60.0)), 24.0, 480.0)
 	var warm := clampi(int(opt.get("warm", 12)), 2, 600)
 	var start := clampf(float(opt.get("start", 8.0)), 0.0, 120.0)
 	var draw := DisplayServer.get_name() != "headless"
@@ -42,8 +44,8 @@ func _ready() -> void:
 	var build := Time.get_ticks_msec() - begin
 	Ctl.clear()
 	Ctl.bot_on = true
-	const DT := 1.0 / 60.0
-	for i in roundi(start * 60.0):
+	var DT := 1.0 / hz
+	for i in roundi(start * hz):
 		Ctl.poll()
 		sport.step(DT)
 		hud._process(DT)
@@ -57,6 +59,9 @@ func _ready() -> void:
 	var video := []
 	var peak := 0
 	for i in warm + samples:
+		if not draw:
+			# a distância até a câmera é guardada por quadro do motor: sem virar o quadro ela ficaria parada
+			await get_tree().process_frame
 		var t0 := Time.get_ticks_usec()
 		Ctl.poll()
 		sport.step(DT)

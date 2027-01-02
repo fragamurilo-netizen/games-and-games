@@ -60,6 +60,8 @@ func _run(id: String, a: Dictionary) -> void:
 	var posses: Array[float] = []
 	var seq: Array[int] = []
 	var saltos := 0
+	var trombadas := 0
+	var colados := {}
 	var fim_posse := {"finalizou": 0, "perdeu": 0, "parou": 0}
 	var chutou := false
 	var onde := {}                    # fase e causa de cada posse perdida
@@ -115,6 +117,20 @@ func _run(id: String, a: Dictionary) -> void:
 						print("   salto t=%.2f st=%s/%.2f tipo=%s jogador %d.%d %.1f m, de %s para %s" % [tt, s.st, s.st_t, str(s.kick.get("tipo", "-")), m.data["s"], m.data["i"], pulo, ant[m], m.p])
 					pior = maxf(pior, pulo)
 			ant[m] = m.p
+		if s.st == "jogo":
+			for i in s.all.size():
+				for j in range(i + 1, s.all.size()):
+					var o1: Mover = s.all[i]
+					var o2: Mover = s.all[j]
+					var par := i * 100 + j
+					var v12 := (o2.p - o1.p).slide(Vector3.UP)
+					if v12.length() < 0.62:
+						# trombada: os corpos se encostam com pressa. Contada uma vez por encontro
+						if not colados.has(par) and o1 != s.own and o2 != s.own and (o1.v - o2.v).dot(v12.normalized()) > 1.6:
+							trombadas += 1
+						colados[par] = true
+					elif v12.length() > 0.9:
+						colados.erase(par)
 		if s.st != st_ant:
 			if a.has("saidas") and s.st == "parada" and s.kick.has("tipo") and str(s.kick["tipo"]) == "lateral":
 				print("   lateral t=%.1f fase %s  quem levava %s em (%.1f, %.1f) v %.1f  bola (%.1f, %.1f)  passe? %s  último solto %s" % [tt, fase_ant, "-" if dono == null else "%d.%d" % [dono.data["s"], dono.data["i"]], 0.0 if dono == null else dono.p.x, 0.0 if dono == null else dono.p.z, 0.0 if dono == null else dono.v.length(), s.kick["pos"].x, s.kick["pos"].z, passou, "-" if ultimo_solto == null else str(ultimo_solto.data["i"])])
@@ -222,6 +238,8 @@ func _run(id: String, a: Dictionary) -> void:
 	_linha("posse (s)", _media(posses), R["posse"])
 	_linha("passes por posse", _media(seq), R["seguidos"])
 	_linha("gente a 5 m da bola", enx / maxf(nq, 1), R["enxame"])
+	print("      trombadas sem bola/min      %8.1f" % (trombadas / maxf(vivo / 60.0, 0.1)))
+	print("      bola que escapou do pé      %8d" % (int((s.stats.get("escapadas", [0, 0]) as Array)[0]) + int((s.stats.get("escapadas", [0, 0]) as Array)[1])))
 	_linha("comprimento do time (m)", comp / maxf(nq, 1), R["comp"])
 	_linha("largura do time (m)", larg / maxf(nq, 1), R["larg"])
 	_linha("parado ou andando %", 100.0 * (vel[0] + vel[1]) / tv, R["anda"])

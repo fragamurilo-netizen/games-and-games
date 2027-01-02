@@ -125,7 +125,7 @@ func arc(p: Vector3, s: int) -> float:
 func _venue() -> void:
 	hud.pop_y = 0.20
 	if half:
-		Stage.sky(self, "dia", 35.0)
+		Stage.sky(self, Lugares.ceu(ev, "dia"), 35.0)
 		QuadraBasquete.rua(self, HW, HL)
 		var x := HW + 3.4
 		Stage.stand(self, Vector3(x + 1, 0, -HL - 3.6), Vector3(-x - 1, 0, -HL - 3.6), 14, {"seed": 4})
@@ -137,11 +137,11 @@ func _venue() -> void:
 		Entorno.cidade(self, Rect2(-34, -44, 68, 74), {"sd": 11, "y": -0.06})
 		preload("res://scripts/venue/perimeter.gd").back(self,x,9.0,9)
 	else:
-		Stage.sky(self, "interno", 40.0)
-		Stage.arena(self, HW + 4.0, HL + 4.0, 16, {"seat": Color("#7a3fd0"), "seat2": Color("#ff5a4e")})
+		var ar_livre := Lugares.monta(self, HW + 4.0, HL + 4.0, 16, {"seat": Color("#7a3fd0"), "seat2": Color("#ff5a4e")})
 		QuadraBasquete.arena(self, HW, HL)
 		mascotes_em(Vector3(HW + 2.6, 0, -HL - 1.8), Vector3(0, 0, -4))
-		_luz_da_quadra.call_deferred()
+		if not ar_livre:
+			_luz_da_quadra.call_deferred()
 		preload("res://scripts/venue/perimeter.gd").court(self, HW+4.0, HL+4.0)
 	var it: Array = [["r", -HW, -HL, HW, 0.0 if half else HL]]
 	for s: float in ([-1.0] if half else [-1.0, 1.0]):
@@ -318,7 +318,7 @@ func gain(m: Mover) -> void:
 		_stat("rebotes", s)
 		_stat("ofensivos", s)
 		# rebote de ataque: o relógio de posse volta a 14 (no 3x3, a 12)
-		poss[s] = 0.0 if half else possession_limit()*10.0/24.0
+		poss[s] = 0.0 if half else possession_limit() * (1.0 - float(Regulamento.r("basquete", "reb", 14.0)) / 24.0)
 	if other:
 		play = [{}, {}]
 		called = [false, false]
@@ -532,45 +532,6 @@ func _place_ball(dt: float) -> void:
 	var next := _gather_ball(bp, target, m, dt)
 	m.data["carry_v"] = ((next - bp) / maxf(0.0001, dt)).limit_length(16.0)
 	bp = next
-
-
-## A mão dita a saída. Fora do alcance dela, a bola conserva o impulso
-## mesmo que o atleta gire. Resolve o choque no instante em que a esfera
-## toca a madeira e devolve o controle gradualmente na subida.
-func _floor_dribble(m: Mover, origin: Vector3, target: Vector3, dt: float) -> Vector3:
-	if dt <= 0.0:
-		return origin
-	var r := float(C.R)
-	var flight: Dictionary = m.data.get("court_flight", {})
-	if flight.is_empty():
-		var impulse := (target - origin) / dt
-		if impulse.y > -1.3 or target.y > r + 0.41 or origin.y < r + 0.025:
-			return target
-		var v := impulse.slide(Vector3.UP).limit_length(10.0)
-		v.y = maxf(-7.5, impulse.y)
-		flight = {"p": origin, "v": v, "age": 0.0, "hit": false}
-		m.data.court_flight = flight
-	var pos: Vector3 = flight.p
-	var vel: Vector3 = flight.v
-	var stride := dt
-	flight.age += dt
-	if not flight.hit and pos.y + vel.y * dt - 4.9 * dt * dt <= r:
-		var impact := sqrt(vel.y * vel.y + 19.6 * maxf(0.0, pos.y - r))
-		var fall := clampf((vel.y + impact) / 9.8, 0.0, dt)
-		pos += vel * fall
-		pos.y = r
-		vel *= 0.94
-		vel.y = 0.79 * impact
-		stride -= fall
-		flight.hit = true
-	pos += vel * stride + Vector3.DOWN * 4.9 * stride * stride
-	vel.y -= 9.8 * stride
-	flight.p = pos
-	flight.v = vel
-	var pickup := maxf(smoothstep(0.18, 0.28, flight.age), smoothstep(0.13, 0.44, pos.y - r) if flight.hit else 0.0)
-	if pickup >= 1.0:
-		m.data.erase("court_flight")
-	return pos.lerp(target, pickup)
 
 
 ## Mesma velocidade de domínio com ou sem o esqueleto desenhado.
@@ -1703,6 +1664,10 @@ func _ai_shape(dt: float) -> void:
 	if half:
 		for m: Mover in all:
 			m.goal.z = minf(m.goal.z, -0.4)
+	if own != null and st == "jogo":
+		for m: Mover in all:
+			if m != own and not (m == ctl and int(m.data["s"]) == 0) and not m.busy() and float(m.data["scr"]) <= 0.0 and float(m.data.get("vem", -1.0)) <= t:
+				m.goal = _contorna(m, m.goal, dt)
 
 
 ## Arremesso no ar: a defesa bloqueia o caminho do rebote e os altos de quem ataca entram no garrafão.

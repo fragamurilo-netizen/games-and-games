@@ -101,11 +101,11 @@ func _feet(s: TeamSport, m: Mover) -> int:
 				m.step(dt,true)
 				s._place_ball(dt)
 				a.advance(dt)
-			if s.own != m or m.data.has("coast"):
+			if s.own != m:
 				bad += 1
 			# Na transição de uma condução viva para o gesto, testar também
 			# o cancelamento da rolagem antes do próximo contato.
-			m.data["coast"] = TeamSport.FootballTouch.start_roll(s.bp,Vector3.FORWARD*6.0,0.42)
+			m.data["leva"] = Conducao.rolando(Vector3.FORWARD*6.0,0.42)
 			s._release(m,Vector3.FORWARD*12.0,kind,func(): pass)
 			while float(s.pend.t) > dt:
 				s.pend.t -= dt
@@ -113,7 +113,7 @@ func _feet(s: TeamSport, m: Mover) -> int:
 				s._place_ball(dt)
 				a.advance(dt)
 				s._after_pose(dt)
-				if m.data.has("coast") or s.own != m:
+				if m.data.has("leva") or s.own != m:
 					bad += 1
 			var toe := a.bone_pos(Athlete.Bn.DEDOS_PE_E if left else Athlete.Bn.DEDOS_PE_D)
 			var heel := a.bone_pos(Athlete.Bn.PE_E if left else Athlete.Bn.PE_D)
@@ -126,7 +126,7 @@ func _feet(s: TeamSport, m: Mover) -> int:
 	s.pend = {}
 	m.release()
 	s.hud = Hud.new()
-	m.data["coast"] = TeamSport.FootballTouch.start_roll(s.bp,Vector3.FORWARD*6.0,0.42)
+	m.data["leva"] = Conducao.rolando(Vector3.FORWARD*6.0,0.42)
 	s._cut(m,Vector3.FORWARD)
 	if not m.data.cut.get("pedal",false):
 		return bad + 1
@@ -138,7 +138,7 @@ func _feet(s: TeamSport, m: Mover) -> int:
 		s._place_ball(dt)
 		a.advance(dt)
 		s._after_pose(dt)
-		if i == 0 and (m.data.has("coast") or s.own != m):
+		if i == 0 and (m.data.has("leva") or s.own != m):
 			bad += 1
 		if m.data.has("cut") and not m.data.cut.has("push"):
 			var toe := Athlete.Bn.DEDOS_PE_E if m.data.cut.side > 0 else Athlete.Bn.DEDOS_PE_D
@@ -157,7 +157,7 @@ func _feet(s: TeamSport, m: Mover) -> int:
 ## quadro de início do chute. Nunca pode reaproveitar a trajetória do jogo.
 func _penalty(s: TeamSport,m: Mover) -> int:
 	var dt := 1.0 / 60.0
-	m.data["coast"] = TeamSport.FootballTouch.start_roll(s.bp,Vector3.FORWARD*6.0,0.42)
+	m.data["leva"] = Conducao.rolando(Vector3.FORWARD*6.0,0.42)
 	m.release()
 	s.st = "pen"
 	s.pend = {}
@@ -174,6 +174,6 @@ func _penalty(s: TeamSport,m: Mover) -> int:
 	s._pen_tick(dt)
 	m.step(dt,true)
 	s._place_ball(dt)
-	var ok: bool = s.own == m and s.pen.fase == "chute" and s.pend.has("bola") and not m.data.has("coast") and s.bp.distance_to(start) < 0.001
+	var ok: bool = s.own == m and s.pen.fase == "chute" and s.pend.has("bola") and not m.data.has("leva") and s.bp.distance_to(start) < 0.001
 	print("Pênalti após condução, bola na marca e posse do cobrador ",ok)
 	return int(not ok)
