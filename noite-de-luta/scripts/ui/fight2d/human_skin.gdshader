@@ -1247,6 +1247,8 @@ void fragment() {
 		// A borda da sobrancelha do retrato saía laranja: escura, ela guarda só a claridade, num castanho neutro.
 		float seen = dot(base, vec3(.3, .6, .1));
 		float dark = (1. - smoothstep(.72, 1.10, seen / max(lum, .01))) * smoothstep(7.28, 7.40, tp.y) * (1. - smoothstep(7.74, 7.86, tp.y)) * smoothstep(.07, .14, abs(tp.z)) * (1. - smoothstep(.76, .90, abs(tp.z)));
+		// De maquiagem o arco é macio: o preto cheio pesava o olhar, ainda mais na loira.
+		seen = mix(seen, lum * .58, .38);
 		base = mix(base, seen * vec3(1.20, .95, .80), .80 * dark * scan * glam);
 	}
 	// Pelos e detalhes da pele no mesmo referencial dos marcos de HumanFit.
