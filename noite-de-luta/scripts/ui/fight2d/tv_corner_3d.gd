@@ -671,6 +671,23 @@ func _lamp(n: Node3D) -> void:
 
 # --- Câmera ---------------------------------------------------------------------------------
 
+## O plano que o canto pede agora.
+func _wants() -> String:
+	if on_card():
+		return "placa"
+	if treat >= 0:
+		return "rosto"
+	if medical():
+		return "exame" if _exam < FINGER else "veredito"
+	if _cares(_who) and _since > 1.3 or _seen[_who] % 2 == 1 and _hurt(_who) and _since > 1.3 and _since < 1.9:
+		return "rosto"
+	return "alto" if _seen[_who] % 2 == 1 else "canto"
+
+
+func cue() -> String:
+	return "%d:%s" % [_who, _wants()]
+
+
 func lens(dt: float, cut: bool) -> void:
 	if on_card():
 		_card.lens(dt, cut or _shot != "placa")
@@ -683,15 +700,7 @@ func lens(dt: float, cut: bool) -> void:
 	var u: float = fig.rig.height_k
 	var p: PackedVector3Array = fig.spots[0]
 	var seat: Vector3 = c.seat
-	var want := "canto"
-	if treat >= 0:
-		want = "rosto"
-	elif medical():
-		want = "exame" if _exam < FINGER else "veredito"
-	elif _cares(_who) and _since > 1.3 or _seen[_who] % 2 == 1 and _hurt(_who) and _since > 1.3 and _since < 1.9:
-		want = "rosto"
-	elif _seen[_who] % 2 == 1:
-		want = "alto"
+	var want := _wants()
 	if want != _shot:
 		_shot = want
 		cut = true

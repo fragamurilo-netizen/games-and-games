@@ -291,6 +291,7 @@ func stage(data: Dictionary, who: int, lt: float) -> void:
 		v.cues.tunnel(1.0, 1.0 - smoothstep(0.5, 1.6, _t))
 	elif _now in ["volta", "gesto", "canto"]:
 		v.cues.follow(1.0, _who)
+	v._tv.contact.settle(v._dt, "%d:%s" % [_who, _now])
 
 
 ## O corpo com a roupa do momento, antes de a cena pôr a pose.

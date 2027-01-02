@@ -12,6 +12,8 @@ const Bench := preload("res://scripts/ui/fight2d/tv_corner_3d.gd")
 const Way := preload("res://scripts/ui/fight2d/tv_walk_3d.gd")
 const Opening := preload("res://scripts/ui/fight2d/tv_intro_3d.gd")
 const Verdict := preload("res://scripts/ui/fight2d/tv_verdict_3d.gd")
+const Contact := preload("res://scripts/ui/fight2d/tv_contact_3d.gd")
+const TvScene := preload("res://scripts/ui/fight2d/tv_scene_3d.gd")
 
 var v: FightView3D
 ## A cena no ar ("" = nenhuma).
@@ -23,6 +25,7 @@ var corner: Bench
 var walk: Way
 var opening: Opening
 var verdict: Verdict
+var contact: Contact
 var _extras := [null, null]
 var _cuts: Rig2D
 
@@ -36,6 +39,7 @@ func _init(view: FightView3D) -> void:
 	walk = Way.new(view)
 	opening = Opening.new(view)
 	verdict = Verdict.new(view)
+	contact = Contact.new(view)
 
 
 ## A entrada com cortes de TV está no ar: dos bastidores ao canto dele.
@@ -143,6 +147,34 @@ func cast() -> void:
 			v._subjects = [v._figs[0], v._figs[1]]
 			if not v._ref_fig.is_empty():
 				v._subjects.append(v._ref_fig)
+	_finish_pose()
+
+
+## Com todo mundo na pose da cena: ninguém atravessa ninguém e nada troca de lugar num quadro só.
+func _finish_pose() -> void:
+	var scene := playing()
+	if scene != null:
+		contact.settle(v._dt, on + ":" + scene.cue())
+	elif v.brain._ended or v.brain._between:
+		contact.watch(v._dt)
+
+
+## A cena que está no ar, ou nada.
+func playing() -> TvScene:
+	match on:
+		"festa", "festa_final":
+			return finish
+		"depois":
+			return after
+		"entrevista":
+			return talk
+		"canto":
+			return corner
+		"abertura":
+			return opening
+		"veredito":
+			return verdict
+	return null
 
 
 func lens(dt: float, cut: bool) -> void:

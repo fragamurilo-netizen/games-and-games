@@ -113,6 +113,9 @@ static func wear(v, fig: Dictionary, p: PackedVector3Array, eyes: Vector3, crown
 		Hat.pose(fig.hat, body)
 	# O cabelo balança com a cabeça desta cena, e não com a pose do palco que ela cobre (`worn_at`).
 	var step: float = v._film_dt if absf(v._t - float(fig.get("worn_at", -9.0))) < 0.12 else -1.0
+	if float(fig.get("worn_at", -9.0)) == v._t:
+		# Segunda vez no mesmo quadro (`tv_contact_3d.gd`): o cabelo já andou.
+		step = 0.0
 	fig.worn_at = v._t
 	body.hair_move(ahead, up, r, step)
 	if fig.get("medic") != null:

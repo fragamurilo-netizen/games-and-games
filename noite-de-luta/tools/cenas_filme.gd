@@ -11,8 +11,17 @@ extends SceneTree
 ## No caso `fin`, `--sub=mata_leao --guarda=costas` escolhe a finalização.
 ## `--foto` na `cerimonia` abre a ficha dos dois com a foto ou o retrato, e não com o modelo 3D.
 ## `--parte=i/n` divide os quadros entre n processos: rode todos ao mesmo tempo na mesma pasta.
+## `--raio` não filma: mede cada quadro do trecho com `raio_x.gd` e escreve a lista de defeitos. Roda com `--headless`.
 
 var _next := 0
+var _ray: RefCounted
+
+
+## Um quadro medido, no lugar do quadro filmado.
+func _measure(view: FightView3D, t: float) -> void:
+	if _ray == null:
+		_ray = preload("res://tools/raio_x.gd").new()
+	_ray.step(view, t, 1.0 / 60.0)
 
 
 func _arg(k: String, d: String) -> String:
@@ -90,10 +99,14 @@ func _walk(dir: String, st: FightStage2D, view: FightView3D, from: float, to: fl
 			break
 		if _has("diario"):
 			print("%5.2f %s" % [st._wk.t, view._tv.walk._now])
+		if _has("raio") and st._wk.t >= from:
+			_measure(view, st._wk.t)
 		if st._wk.t >= from + n * every - 0.0001:
-			if not _has("diario"):
+			if not _has("diario") and not _has("raio"):
 				await _keep(dir, view, n, st._wk.t, view._tv.walk._now if view._tv.walks() else view._scene)
 			n += 1
+	if _ray != null:
+		_ray.report(" ".join(OS.get_cmdline_user_args()))
 	print("quadros ", n - a)
 	quit()
 
@@ -117,11 +130,15 @@ func _ceremony(dir: String, st: FightStage2D, view: FightView3D, from: float, to
 		if _has("diario") and roundi(clock * 60.0) % 15 == 0:
 			print("%5.2f loc=%.2f p=%.3f cena=%s on=%s plano=%s clima=%s luva=%d/%d %s" % [clock, st._loc_t, st._intro_p(), view._scene, view._tv.on,
 				view._tv.opening._shot, view._tv.opening._stare, st._greet.mode, st._greet.rusher, _caption(st)])
+		if _has("raio") and clock >= from:
+			_measure(view, clock)
 		if clock >= from + n * every - 0.0001:
-			if not _has("diario"):
+			if not _has("diario") and not _has("raio"):
 				await _keep(dir, view, n, clock, "%s_p%.2f" % [view._scene, st._intro_p()])
 			n += 1
 		clock += dt
+	if _ray != null:
+		_ray.report(" ".join(OS.get_cmdline_user_args()))
 	print("quadros ", n - a)
 	quit()
 
@@ -164,11 +181,15 @@ func _verdict(dir: String, st: FightStage2D, view: FightView3D, from: float, to:
 			view._process(dt)
 		if _has("diario") and roundi(clock * 60.0) % 15 == 0:
 			print("%5.2f ann=%.2f t=%.2f on=%s plano=%s placar=%s" % [clock, st._ann, st.verdict_time(), view._tv.on, view._tv.verdict._shot, st._verdict.get("cards", [])])
+		if _has("raio") and clock >= from:
+			_measure(view, clock)
 		if clock >= from + n * every - 0.0001:
-			if not _has("diario"):
+			if not _has("diario") and not _has("raio"):
 				await _keep(dir, view, n, clock, "%s_%.1f" % [view._tv.verdict._shot if view._tv.on == "veredito" else view._tv.on, st.verdict_time()])
 			n += 1
 		clock += dt
+	if _ray != null:
+		_ray.report(" ".join(OS.get_cmdline_user_args()))
 	print("quadros ", n - a)
 	quit()
 
@@ -367,7 +388,9 @@ func _initialize() -> void:
 			print("%5.2f ato=%s %.2f cena=%s fita=%d/%s visivel=%s ann=%.2f replay=%d" % [clock, st._act.get("type", "-"), float(st._act.get("p", 0.0)), view._scene, st._hist.size(), st._replayed, st.is_visible_in_tree(), st._ann, st.replay.size()], " dist=%.1f fov=%.0f on=%s plano=%s" % [view._cam_pos.distance_to(view._cam_look), view._cam.fov, view._tv.on, view._tv.finish.shot()])
 		if clock < 0.0:
 			continue
-		if _has("diario"):
+		if _has("raio") and clock >= from:
+			_measure(view, clock)
+		if _has("diario") or _has("raio"):
 			clock += dt
 			if clock > to:
 				break
@@ -387,5 +410,7 @@ func _initialize() -> void:
 			if from + _next * every > to:
 				break
 		clock += dt
+	if _ray != null:
+		_ray.report(" ".join(OS.get_cmdline_user_args()))
 	print("quadros ", shots)
 	quit()

@@ -24,6 +24,10 @@ func shot() -> String:
 	return "respeito" if v.brain._after < FightStage2D.AFTER_RESPECT else "locutor"
 
 
+func cue() -> String:
+	return shot()
+
+
 func play() -> void:
 	clock = v.brain._after
 	if shot() == "respeito":

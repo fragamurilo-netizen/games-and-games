@@ -85,6 +85,10 @@ func shot() -> String:
 	return _shots[_shot_index()][1] if not _shots.is_empty() else ""
 
 
+func cue() -> String:
+	return shot()
+
+
 func _shot_index() -> int:
 	var n := 0
 	for i in _shots.size():
