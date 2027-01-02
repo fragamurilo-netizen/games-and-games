@@ -175,6 +175,8 @@ static func mark(look: Dictionary, px: int, mono: bool = false) -> Texture2D:
 		var t: Team = w.user_team() if w != null else null
 		if t == null:
 			return null
+		if not t.logo_art.is_empty():
+			return LogoArt.texture(t.logo_art, LogoArt.who(t).merged({"c1": c1, "c2": c2}, true), px, LogoArt.level(px * 0.6), false, mono)
 		return OrgEmblems.mark_texture(t.short.to_upper(), GymLogo.league_frame(GymLogo.style_of(t)), c1, c2, px, mono)
 	if key == "reality":
 		return OrgEmblems.mark_texture("CASA", "octogono", c1, c2, px, mono, "grade")

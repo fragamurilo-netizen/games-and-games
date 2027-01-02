@@ -32,6 +32,8 @@ static func make(kind: String) -> StudioStage:
 			return StudioSpar.new()
 		"noite":
 			return StudioNight.new()
+		"logo":
+			return StudioLogo.new()
 		"competicao":
 			return StudioLeague.new()
 	return StudioFight.new()

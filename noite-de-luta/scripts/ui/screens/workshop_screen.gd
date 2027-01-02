@@ -10,8 +10,8 @@ extends BaseScreen
 ## `accept` editam um atleta: o editor já abre com o que ele faz hoje e Aplicar entrega o resultado a `accept`.
 ## Com `accept` e `data`, edita uma ficha solta (a de um pacote) do mesmo jeito.
 
-const KINDS := ["calcao", "rosto", "golpes", "movimento", "noite", "competicao", "transmissao", "filtro", "camera"]
-const ART := {"": "luta", "calcao": "boxe", "rosto": "campanha", "corpo": "boxe", "tinta": "boxe", "golpes": "luta", "movimento": "arcade", "noite": "noite",
+const KINDS := ["calcao", "rosto", "golpes", "movimento", "noite", "logo", "competicao", "transmissao", "filtro", "camera"]
+const ART := {"": "luta", "calcao": "boxe", "rosto": "campanha", "corpo": "boxe", "tinta": "boxe", "golpes": "luta", "movimento": "arcade", "noite": "noite", "logo": "torneio",
 	"competicao": "torneio", "transmissao": "noite", "filtro": "luta", "camera": "campanha"}
 const Sheets := preload("res://scripts/ui/workshop/library_sheets.gd")
 const WhoSheet := preload("res://scripts/ui/workshop/who_sheet.gd")
@@ -66,6 +66,7 @@ func setup(p: Dictionary) -> void:
 func _begin(p: Dictionary) -> void:
 	screen_title = I18n.t("Oficina")
 	_kind = String(p.get("kind", ""))
+	LogoDesign.house = p.get("casa", LogoDesign.SAMPLE)
 	if _kind != "" and not Workshop.KINDS.has(_kind):
 		_kind = ""
 	if _kind != "":
@@ -392,6 +393,8 @@ func _drop_stage() -> void:
 
 
 func _try(data: Dictionary) -> void:
+	if _kind == "logo":
+		LogoDesign.now = data
 	if is_instance_valid(_stage) and _stage_kind == _kind:
 		_stage.wear(_kind, data)
 

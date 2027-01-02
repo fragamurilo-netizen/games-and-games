@@ -13,6 +13,9 @@ static func open(kind: String, row: Dictionary) -> void:
 	if kind == "competicao":
 		_leagues(row)
 		return
+	if kind == "logo":
+		_logo(row)
+		return
 	var sex := String(FaceDesign.full(row.dados).sexo) if kind == "rosto" else ""
 	var places := [["novas", "Novas carreiras"], ["pacote", "Pacote"]]
 	if w != null:
@@ -70,6 +73,18 @@ static func _wear(kind: String, w: GameWorld, f: Fighter, data: Dictionary) -> v
 		w.remove_meta(&"visual_index")
 	GameManager.rev += 1
 	GameManager.save_now()
+
+
+# --- Logo --------------------------------------------------------------------------------------
+
+## O logo vai para a casa da carreira aberta: a tela do logo abre com ele, e é lá que se confirma.
+static func _logo(row: Dictionary) -> void:
+	var w := GameManager.world
+	var t := w.user_team() if w != null and w.role != "atleta" else null
+	if t == null or t.is_ufc or GameManager.turning:
+		UIManager.toast(I18n.t("Abra uma carreira de empresário ou de presidente para usar o logo nela."))
+		return
+	UIManager.push("gym_logo", {"art": LogoDesign.clean(row.dados)})
 
 
 # --- Ligas ------------------------------------------------------------------------------------
