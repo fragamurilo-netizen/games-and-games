@@ -83,7 +83,8 @@ static func make(l, p: Pug, q: Pug, kind: String, lead: int, more: Dictionary = 
 	elif kind == "cinturao":
 		rounds = 10
 	elif kind in ["estrada", "revanche", "rival"]:
-		rounds = maxi(rounds, mini(10, rounds_for(q, fem)))
+		# Fora de casa a luta cresce no máximo um degrau: ninguém pula de 4 para 10 rounds.
+		rounds = maxi(rounds, mini(rounds + 2, rounds_for(q, fem)))
 	var away := kind == "estrada"
 	var house := p.house
 	if away or house < 0:

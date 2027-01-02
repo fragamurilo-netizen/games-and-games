@@ -1,6 +1,6 @@
 extends "res://tools/modos_cenas_runner.gd"
 ## Fotos das duas carreiras de boxe: a criação e cada parada da semana, jogando no automático até chegar nela.
-## --runner=boxe_vida_runner --out=DIR [--so=criar,boxeador,empresario] [--paradas=camp,ringue,…] [--semente=7]
+## --runner=boxe_vida_runner --out=DIR [--so=porta,criar,boxeador,empresario,luta] [--paradas=camp,ringue,…] [--semente=7] [--lingua=en]
 const Boxer := preload("res://scripts/systems/boxing_life/boxer.gd")
 const Office := preload("res://scripts/systems/boxing_life/office.gd")
 const Deal := preload("res://scripts/systems/boxing_life/deal.gd")
@@ -15,6 +15,8 @@ func _options() -> void:
 			_seed = int(a.substr(10))
 		elif a.begins_with("--paradas="):
 			_stops = a.substr(10).split(",")
+		elif a.begins_with("--lingua="):
+			I18n.apply(a.substr(9))
 
 
 func _criar() -> void:
@@ -138,7 +140,9 @@ func _boxeador() -> void:
 	for page: Array in [["mundo", "ranking"], ["ficha", "ficha"], ["vida", "vida"]]:
 		if _want(page[1]):
 			s._home(page[0])
-			await _frames(6)
+			RenderingServer.render_loop_enabled = true
+			await _frames(40 if page[1] == "ficha" else 6)
+			RenderingServer.render_loop_enabled = false
 			await _snap("vida-" + page[1])
 
 
@@ -264,3 +268,32 @@ func _run_house(g: Variant, at: Dictionary) -> void:
 				g.plan_show(0, g.stable.slice(0, 3))
 			if g.offers.is_empty():
 				g.advance()
+
+
+## A noite da luta de uma carreira no ringue em 3D: a luta que corre sozinha, em três momentos do primeiro round.
+func _luta() -> void:
+	_options()
+	var g: Variant = _world(Boxer)
+	g.begin({"first": "Caio", "last": "Bittencourt", "nick": "Trovão", "nation": "BRA", "city": "Santos", "div": 1, "origin": "selecao", "talent": "fenomeno", "amateur": false, "hero": {}})
+	for i in 400:
+		var kind := "depois" if g.flags.get("depois", false) else String(g.stop().kind)
+		if kind == "ringue":
+			break
+		_walk(g, kind)
+	AppSettings.fight_view = "octagon3d"
+	AppSettings.fight_theater = true
+	AppSettings.fight_quality = 3
+	UIManager.goto("menu")
+	await _frames(2)
+	UIManager.push("box_life", {"league": g, "path": "user://foto-luta.cpb"})
+	UIManager.current()._fight()
+	var ring: Variant = UIManager.current()
+	ring._start_round()
+	ring._stage.intro = false
+	for k in 3:
+		await _frames(170)
+		RenderingServer.render_loop_enabled = true
+		await _frames(3)
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/luta-%d.png" % [out_dir, k])
+		RenderingServer.render_loop_enabled = false

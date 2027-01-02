@@ -93,7 +93,7 @@ func _boxer_face(l: Boxer) -> Dictionary:
 
 func _boss_face(l: Office) -> Dictionary:
 	var chief: Dictionary = l.chief
-	return {"name": "%s %s" % [chief.first, chief.last], "role": I18n.t("Empresária") if bool(chief.fem) else I18n.t("Empresário"),
+	return {"name": "%s %s" % [chief.first, chief.last], "role": I18n.t("Empresária de boxe") if bool(chief.fem) else I18n.t("Empresário de boxe"),
 		"sheet": Kit.sheet(int(chief.seed), String(chief.nation), bool(chief.fem), 46 + (l.w.week - int(chief.since)) / 52),
 		"low": Fmt.plural(l.stable.size(), "boxeador", "boxeadores"), "far": BoxKit.cash(l.balance)}
 

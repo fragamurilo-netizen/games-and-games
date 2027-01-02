@@ -730,7 +730,7 @@ func _after_page(c: VBoxContainer, go: Callable) -> void:
 		facts.append([I18n.t("Juízes"), ", ".join((x.cards as Array).map(func(pair: Array) -> String: return "%d a %d" % [int(pair[0]), int(pair[1])]))])
 	facts.append([I18n.t("Ranking"), _rank_move(x.rank), _rank_tone(x.rank)])
 	var rest := int(x.health.rest)
-	facts.append([I18n.t("Sem luvas"), Fmt.plural(rest, "semana", "semanas"), UIColors.ORANGE if rest > 6 else UIColors.TEXT])
+	facts.append([I18n.t("Descanso médico"), Fmt.plural(rest, "semana", "semanas"), UIColors.ORANGE if rest > 6 else UIColors.TEXT])
 	parts.append([HubKit.ACT, DuelSheet.facts(facts)])
 	parts.append([HubKit.ACT, _slip_of(x)])
 	var found: Array = x.health.found

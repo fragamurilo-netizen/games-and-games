@@ -170,7 +170,7 @@ func _free_page(c: VBoxContainer) -> void:
 		facts.append([I18n.t("Quando"), Kit.in_weeks(int(g.cup.week) - g.w.week)])
 		facts.append([I18n.t("Onde"), Kit.city(int(g.cup.city))])
 	elif p.ready > g.w.week:
-		facts.append([I18n.t("Sem luvas"), Fmt.plural(p.ready - g.w.week, "semana", "semanas"), UIColors.ORANGE])
+		facts.append([I18n.t("Descanso médico"), Fmt.plural(p.ready - g.w.week, "semana", "semanas"), UIColors.ORANGE])
 	else:
 		facts.append([I18n.t("Próxima luta"), I18n.t("O telefone ainda não tocou")])
 	facts.append_array(_shape(k))
@@ -193,7 +193,7 @@ static func _tone(v: float, fine: float, bad: float) -> Color:
 func _routine() -> Control:
 	var k := g.my_card()
 	var rows := OptionList.new()
-	rows.add(OptionRow.pick(I18n.t("Trabalhar"), Kit.FOCUS.keys().map(func(it: String) -> Array: return [it, I18n.t(Kit.FOCUS[it])]), String(k.get("drill", "jab")), func(it: String):
+	rows.add(OptionRow.pick(I18n.t("Foco do treino"), Kit.FOCUS.keys().map(func(it: String) -> Array: return [it, I18n.t(Kit.FOCUS[it])]), String(k.get("drill", "jab")), func(it: String):
 		k.drill = it
 		_save()))
 	var at := 0
@@ -610,7 +610,7 @@ func _life_tab(c: VBoxContainer) -> void:
 		g.life.level = i
 		_save()
 		refresh(), I18n.t("Custa %s por semana.") % BoxKit.cash(roundi(Boxer.LIVING[int(g.life.level)] * rate))))
-	rows.add(OptionRow.go(I18n.t("Comprar"), _shop, "", Fmt.plural((g.life.things as Array).size(), "coisa", "coisas")))
+	rows.add(OptionRow.go(I18n.t("Compras"), _shop, "", Fmt.plural((g.life.things as Array).size(), "coisa", "coisas")))
 	var lines: Array = [ProgrammeLine.make(I18n.t("Sonhos"), I18n.t("%d de %d") % [g.dreams.size(), Boxer.DREAMS.size()], _dreams),
 		ProgrammeLine.make(I18n.t("Livro-caixa"), BoxKit.cash(g.balance), _ledger, UIColors.RED if g.balance < 0 else Color(0, 0, 0, 0)),
 		ProgrammeLine.make(I18n.t("Diário"), "", func(): open_page("diario"))]
@@ -640,7 +640,7 @@ func _circle() -> Array:
 func _shop() -> void:
 	var v := UIKit.vbox(0)
 	v.custom_minimum_size.x = 560
-	v.add_child(UIKit.label(I18n.t("Comprar"), "Title"))
+	v.add_child(UIKit.label(I18n.t("Compras"), "Title"))
 	v.add_child(Kit.plain(I18n.t("Em caixa: %s") % BoxKit.cash(g.balance), "Section"))
 	for key: String in Boxer.THINGS:
 		var cost := int(Boxer.THINGS[key][0])

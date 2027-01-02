@@ -112,7 +112,7 @@ func _other_face(name_: String) -> Dictionary:
 		if r[0] == name_:
 			land = r[1]
 	return {"name": name_, "role": "", "sheet": Kit.sheet(hash(name_) & 0x7FFFFFFF, land, name_ in Office.LADIES, 51),
-		"low": I18n.t("Empresária") if name_ in Office.LADIES else I18n.t("Empresário"), "far": Kit.nation(land)}
+		"low": I18n.t("Empresária de boxe") if name_ in Office.LADIES else I18n.t("Empresário de boxe"), "far": Kit.nation(land)}
 
 
 func _named() -> String:
@@ -199,7 +199,10 @@ func _desk(c: VBoxContainer) -> void:
 		parts.append([HubKit.ACT, _told()])
 	if not g.offers.is_empty():
 		var sheet := UIKit.vbox(0)
-		for o: Dictionary in g.offers:
+		# As propostas do mesmo boxeador ficam juntas, da maior bolsa para a menor.
+		var queue: Array = g.offers.duplicate()
+		queue.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return [g.stable.find(int(x.a)), -int(x.purse)] < [g.stable.find(int(y.a)), -int(y.purse)])
+		for o: Dictionary in queue:
 			sheet.add_child(_call_row(o))
 		var box := UIKit.vbox(4)
 		box.add_child(UIKit.section_header(I18n.t("Propostas na mesa")))
@@ -461,7 +464,7 @@ func _shape(k: Dictionary) -> Array:
 
 func _routine(k: Dictionary) -> Control:
 	var rows := OptionList.new()
-	rows.add(OptionRow.pick(I18n.t("Trabalhar"), Kit.FOCUS.keys().map(func(it: String) -> Array: return [it, I18n.t(Kit.FOCUS[it])]), String(k.get("drill", "jab")), func(it: String):
+	rows.add(OptionRow.pick(I18n.t("Foco do treino"), Kit.FOCUS.keys().map(func(it: String) -> Array: return [it, I18n.t(Kit.FOCUS[it])]), String(k.get("drill", "jab")), func(it: String):
 		k.drill = it
 		_save()))
 	var steps := [[0.2, "Leve"], [0.55, "Normal"], [0.85, "Forte"]]
@@ -727,7 +730,7 @@ func _contract_page(c: VBoxContainer, d: Dictionary) -> void:
 	rows.add(OptionRow.pick(I18n.t("Luvas"), _money_steps(int(want.bonus), int(t.bonus), 1000, 100), int(t.bonus), func(n: int): redo.call("bonus", n), I18n.t("Pediram %s para assinar.") % BoxKit.cash(int(want.bonus)) if int(want.bonus) > 0 else I18n.t("Não pediram dinheiro para assinar.")))
 	rows.add(OptionRow.pick(I18n.t("Ajuda por mês"), _money_steps(int(want.allow), int(t.allow), 200, 50), int(t.allow), func(n: int): redo.call("allow", n), I18n.t("Precisam de %s por mês para viver de treino.") % BoxKit.cash(int(want.allow))))
 	rows.add(OptionRow.pick(I18n.t("Duração"), range(1, 6).map(func(n: int) -> Array: return [n, Fmt.plural(n, "ano", "anos")]), int(t.years), func(n: int): redo.call("years", n), I18n.t("Contrato curto assusta menos.")))
-	rows.add(OptionRow.pick(I18n.t("Promessa"), Office.PROMISES.map(func(k: String) -> Array: return [k, I18n.t(PROMISE[k])]), String(t.promise), func(k: String): redo.call("promise", k), I18n.t("Promessa quebrada custa a confiança de quem assinou.")))
+	rows.add(OptionRow.pick(I18n.t("O que você promete"), Office.PROMISES.map(func(k: String) -> Array: return [k, I18n.t(PROMISE[k])]), String(t.promise), func(k: String): redo.call("promise", k), I18n.t("Promessa quebrada custa a confiança de quem assinou.")))
 	var total := int(t.bonus) + int(t.allow) * 12 * int(t.years)
 	var facts: Array = [[I18n.t("Sai do seu caixa hoje"), BoxKit.cash(int(t.bonus)), UIColors.RED if int(t.bonus) > g.balance else UIColors.TEXT], [I18n.t("Até o fim do contrato"), BoxKit.cash(total)]]
 	if renew:
