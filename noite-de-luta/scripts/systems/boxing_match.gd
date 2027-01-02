@@ -522,6 +522,9 @@ func play_round(pair: Array, rec: Dictionary, reel: Array = []) -> Dictionary:
 	_time = clampf(float(rec.t), 0.0, limit)
 	_rng.seed = hash([seed_value, round_no, rec.t, rec.b, [int(rec.s[0].landed), int(rec.s[1].landed)]])
 	_beats.append_array(reel)
+	# Quem entregou o round no meio deixa o resto com o atleta, do ponto em que os dois estavam.
+	while _time < limit and _stop.is_empty():
+		_exchange()
 	return close_round(pair)
 
 
