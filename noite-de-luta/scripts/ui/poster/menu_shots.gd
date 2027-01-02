@@ -5,11 +5,11 @@ extends RefCounted
 
 const PHONE := "res://assets/ui/capas/%s.webp"
 const COMPUTER := "menus/%s.webp"
-const KEYS := ["luta", "carreira", "campanha", "torneio", "noite", "arcade", "boxe", "historicas", "reinado"]
+const KEYS := ["luta", "carreira", "campanha", "torneio", "noite", "arcade", "boxe", "historicas", "reinado", "corner"]
 ## Onde está o assunto em cada foto, para o corte quando o quadro tem outra proporção.
 const FOCUS := {
 	"luta": Vector2(0.62, 0.34), "carreira": Vector2(0.55, 0.5), "campanha": Vector2(0.55, 0.3), "torneio": Vector2(0.52, 0.42),
-	"noite": Vector2(0.5, 0.55), "arcade": Vector2(0.6, 0.4), "boxe": Vector2(0.62, 0.36)}
+	"noite": Vector2(0.5, 0.55), "arcade": Vector2(0.6, 0.4), "boxe": Vector2(0.62, 0.36), "corner": Vector2(0.5, 0.46)}
 const FOCUS_PC := Vector2(1.0, 0.42)
 ## A vaga da foto que o jogador escolheu para abrir o menu (Opções, Jogo, Foto do menu).
 const OWN := "menu"
