@@ -938,6 +938,12 @@ func _bone(i: int, origin: Vector3, basis: Basis) -> void:
 	skel.set_bone_pose(i, Transform3D(basis, origin))
 
 
+## Da rótula à junta do tornozelo desta malha. `Rig2D.shin_length` vai até a sola. As poses paradas apoiam a perna no
+## tornozelo; com a canela inteira a perna saía 7 cm comprida na pesagem, na encarada e na ficha.
+func shank(side: int) -> float:
+	return float(rest_len[side_bone(side, P_SHIN)])
+
+
 func pose_limb(bone: int, a: Vector3, b: Vector3, front: Vector3, thick: float = 1.0) -> void:
 	var l := a.distance_to(b)
 	if l < 0.0001:

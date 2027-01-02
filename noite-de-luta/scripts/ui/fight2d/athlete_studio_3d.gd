@@ -91,7 +91,8 @@ static func _stand(b: Human3D, r: Rig2D, locks: HumanLocks = null) -> float:
 	var hip := Vector3(.016, INF, .165 * support)
 	var feet: Array[Vector3] = []
 	var axes: Array[Vector3] = []
-	var length := r.thigh_length + r.shin_length
+	var shank := b.shank(0)
+	var length := r.thigh_length + shank
 	for s in 2:
 		var side := 1.0 if s == 0 else -1.0
 		var foot := Body3D.side_bone(s, Body3D.P_FOOT)
@@ -124,7 +125,7 @@ static func _stand(b: Human3D, r: Rig2D, locks: HumanLocks = null) -> float:
 		var span := feet[s] - origin
 		var axis := span.normalized()
 		var normal := (axes[s] - axis * axis.dot(axes[s])).normalized()
-		var k := (span.length_squared() + r.thigh_length*r.thigh_length - r.shin_length*r.shin_length) / (2. * span.length())
+		var k := (span.length_squared() + r.thigh_length*r.thigh_length - shank*shank) / (2. * span.length())
 		var knee := origin + axis*k + normal*sqrt(maxf(0.,r.thigh_length*r.thigh_length-k*k))
 		b.pose_limb(Body3D.side_bone(s,2),origin,knee,axes[s])
 		b.pose_limb(Body3D.side_bone(s,3),knee,feet[s],axes[s])
