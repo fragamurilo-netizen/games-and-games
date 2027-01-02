@@ -267,6 +267,66 @@ func _career() -> Fighter:
 	return w.fighter((w.bouts.values()[0] as Bout).a)
 
 
+## A edição rápida: escrever o nome, trocar a foto, mexer nas abas, passar para o próximo e desfazer.
+func _cena_editar() -> void:
+	var f := _career()
+	UIManager.goto("menu")
+	UIManager.push("fighter", {"id": f.id})
+	await _frames(20)
+	(UIManager.current().find_child("EditAthlete", true, false) as Button).pressed.emit()
+	await _frames(20)
+	var s: BaseScreen = UIManager.current()
+	_check(s.screen_name == "athlete_edit", "Editar abre a edição rápida")
+	await _shot("editar_ficha")
+	var was := f.display_name()
+	s._name.text = "Zeca Trovoada"
+	s._name.text_submitted.emit(s._name.text)
+	await _frames(4)
+	_check(f.display_name() == "Zeca Trovoada" and UIManager.get_viewport().gui_get_focus_owner() == s._nick, "Enter no nome vale e passa ao apelido: " + f.display_name())
+	s._nick.text = "Martelo"
+	var img := Image.create(800, 1000, false, Image.FORMAT_RGB8)
+	img.fill(Color("#6d7f93"))
+	img.fill_rect(Rect2i(280, 200, 240, 320), Color("#b98662"))
+	_check(s._use_photo(img) and s._edit.has_photo(), "foto trocada")
+	await _frames(20)
+	_check(s._commit() and f.nickname == "Martelo", "apelido escrito")
+	await _shot("editar_foto")
+	# O teclado do celular sobe: o campo continua à vista, e volta ao lugar quando ele fecha.
+	var page: Control = UIManager.main
+	page.keyboard_px = int(DisplayServer.window_get_size().y * 0.5)
+	s._nick.grab_focus()
+	await _frames(4)
+	var low: float = s._nick.get_global_rect().end.y
+	_check(low < UILayout.viewport.y * 0.5 and s._nick.get_global_rect().position.y > 0.0, "o campo fica acima do teclado (%d)" % low)
+	page.keyboard_px = -1
+	await _frames(4)
+	_check(is_zero_approx(page.position.y), "a tela desce quando o teclado fecha")
+	for tab: String in ["atributos", "visual"]:
+		s.pick_section(tab)
+		await _frames(6)
+		await _shot("editar_" + tab)
+	s.pick_section("ficha")
+	s._rows.get_node("Row_height_cm").nudge(1)
+	s._choose("nation")
+	await _frames(8)
+	await _shot("editar_pais")
+	UIManager.close_all_modals()
+	if s._list.size() > 1:
+		s._step(1)
+		await _frames(8)
+		_check(s._f != f, "a seta passa para o próximo")
+		await _shot("editar_proximo")
+	var left := 12
+	while not s._trail.is_empty() and left > 0:
+		s._step_back()
+		left -= 1
+		await _frames(2)
+	_check(f.display_name() == was and not s._edit.has_photo() and s._f == f, "Desfazer volta tudo e ao mesmo atleta: " + f.display_name())
+	UIManager.handle_back()
+	await _frames(10)
+	_check(UIManager.current().screen_name == "fighter", "Pronto volta para a página do atleta")
+
+
 ## Os editores abertos num atleta da carreira, a volta para a ficha e para onde vai uma criação.
 func _cena_atleta() -> void:
 	var f := _career()
@@ -274,9 +334,6 @@ func _cena_atleta() -> void:
 	UIManager.goto("menu")
 	UIManager.push("fighter", {"id": f.id})
 	await _frames(20)
-	UIManager.current()._edit_menu(w, f)
-	await _shot("atleta_editar")
-	UIManager.close_all_modals()
 	for kind: String in ["calcao", "golpes", "noite", "rosto"]:
 		WhoSheet.edit(kind, f, w)
 		await _live(70)
@@ -297,7 +354,7 @@ func _cena_atleta() -> void:
 		await _frames(20)
 		_check(Workshop.has_own(kind, f), "%s aplicado no atleta" % kind)
 	_check(UIManager.current().screen_name == "fighter", "Aplicar volta para a página do atleta")
-	UIManager.push("look", {"id": f.id, "tab": "calcao"})
+	UIManager.push("wardrobe", {"id": f.id, "tab": "calcao"})
 	await _frames(20)
 	await _shot("visual_calcao_da_oficina")
 	var look := UIManager.current()
@@ -441,3 +498,241 @@ func _cena_rosto() -> void:
 		print("  FALHOU: a cabeça da luta não saiu do retrato montado")
 	await _live(50)
 	await _shot("rosto_luta")
+
+
+## O criador de personagem: cada aba, uma régua andando, a volta pelo Desfazer e o que fica no atleta ao sair.
+## --sexo=m|f  --abas=rosto,corpo
+func _cena_criador() -> void:
+	AppSettings.portrait_style = "realista"
+	var seed_ := _career()
+	var w := GameManager.world
+	var fem := _arg("sexo", "m") == "f"
+	var f := seed_
+	if fem:
+		f = Workshop.sample("f")
+		f.id = 90001
+		w.fighters[f.id] = f
+	var was := f.to_dict().duplicate(true)
+	UIManager.goto("menu")
+	UIManager.push("look", {"id": f.id})
+	var s := UIManager.current()
+	await _stage_up(s)
+	await _shot("criador_abrindo")
+	if "--so-abrir" in OS.get_cmdline_user_args():
+		var k := HumanPortrait.key_of(s._actor, w)
+		print("leitura: pode %s · guardada %s · fila %d · bd %s · sementes %s" % [HumanPortrait.usable(s._actor, w), not HumanPortrait.pack(k).is_empty(), HumanPortrait._queue.size(), s._sheet("rosto").bd, HumanPortrait.pack(k).keys()])
+		return
+	var tabs := _arg("abas", "")
+	for it: Array in s._tabs():
+		if tabs != "" and not it[0] in tabs.split(","):
+			continue
+		s._open_tab(it[0])
+		for part: Array in s._parts(it[0]):
+			s._turn_to(s._part_key(part))
+			await _stage_rest(s)
+			await _shot("criador_%s_%s" % [it[0], String(part[1]).to_lower().replace(" ", "_")])
+	s._open_tab("corpo")
+	s._turn_to("corpo/Ombros e peito")
+	for i in 12:
+		s._change("c_ombros", i / 12.0)
+		await get_tree().process_frame
+	await _stage_rest(s)
+	await _shot("criador_ombros")
+	s._open_tab("rosto")
+	s._turn_to("rosto/Queixo")
+	s._change("r_maxilar", 0.9)
+	await _stage_rest(s)
+	await _shot("criador_maxilar")
+	_check(s._dirty() and f.to_dict().hash() == was.hash(), "nada vai ao atleta antes de Pronto")
+	s._compare(true)
+	await _stage_rest(s)
+	await _shot("criador_antes")
+	s._compare(false)
+	var steps: int = s._past.size()
+	while not s._past.is_empty():
+		s._undo()
+	_check(not s._dirty() and steps >= 2, "desfazer volta ao começo (%d passos)" % steps)
+	_check(Workshop.double_of(s._actor).look == Workshop.double_of(f).look, "o atleta do palco volta a ser o da carreira")
+	s._open_tab("corpo")
+	s._borrow()
+	await _stage_rest(s)
+	await _shot("criador_trazer_corpo")
+	s._bring_in("")
+	await _stage_rest(s)
+	_check(s._dirty() and int(s._draft.altura) == f.height_cm, "corpo trazido, altura dele")
+	await _shot("criador_corpo_trazido")
+	s._save()
+	await _frames(6)
+	_check(UIManager.current() != s and BodyDesign.has_own(f) and not FaceDesign.touched(f), "Pronto leva o corpo ao atleta e deixa o rosto")
+	print("criador: ", f.display_name(), " ", f.look.get("regua_corpo", {}).size(), " réguas de corpo")
+
+
+## Tatuagens: a escolha com filtros, cada lugar da pele de perto, o toque no corpo e o arrasto.
+## --sexo=m|f  --lugares=back,forearm
+func _cena_tinta() -> void:
+	AppSettings.portrait_style = "realista"
+	var f := _career()
+	var w := GameManager.world
+	var fem := _arg("sexo", "m") == "f"
+	if fem:
+		f = Workshop.sample("f")
+		f.id = 90001
+		w.fighters[f.id] = f
+	UIManager.goto("menu")
+	UIManager.push("look", {"id": f.id, "tab": "tinta"})
+	var s := UIManager.current()
+	await _stage_up(s)
+	await _shot("tinta_aba")
+	var field := DesignSpec.field(Workshop.fields("tinta"), "pecas")
+	s._go_to(field)
+	await _stage_rest(s)
+	await _shot("tinta_escolher")
+	var pad: InkPad = s.content().find_children("*", "InkPad", true, false)[0]
+	pad._zone = "neck"
+	pad._span = "p"
+	pad._sync_bar()
+	pad._sift()
+	await _frames(20)
+	await _shot("tinta_escolher_pescoco")
+	s.editor_back()
+	var zones := ["back", "chest", "belly", "flank", "delt", "sleeve", "forearm", "mao", "neck", "nuca", "rosto", "cabeca", "clav", "thigh", "calf", "pe"]
+	if _arg("lugares", "") != "":
+		zones = _arg("lugares", "").split(",")
+	for z: String in zones:
+		if fem and z in InkDesign.COVERED:
+			continue
+		var some := InkCatalog.for_zone(z)
+		s._add_item(field, InkDesign.fresh(some[3 % some.size()].id, z, -1 if z in ["forearm", "calf", "mao"] else 1))
+		await _stage_rest(s)
+		await _shot("tinta_" + z)
+		var it: Dictionary = s._target()
+		var st: StudioAthlete = s._stage
+		var at := st._skin.find(it)
+		_check(not at.is_empty(), z + ": a peça tem lugar na pele")
+		if at.is_empty():
+			continue
+		var body: Human3D = st._model.get_meta("body")
+		var on := st._cam.unproject_position(body.skel.global_transform * (at[0] as Vector3)) * st._box.size / Vector2(st._view.size)
+		# Um ponto a 1 cm dali, que o toque tem de ler igual.
+		var own := Vector2(it.x, it.y)
+		for p: Array in at[2]:
+			if (p[0] as Vector3).is_equal_approx(at[0]):
+				own = p[1]
+		var side: Array = at[2].duplicate()
+		side.sort_custom(func(p: Array, q: Array) -> bool: return absf((p[1] as Vector2).distance_to(own) - 1.1) < absf((q[1] as Vector2).distance_to(own) - 1.1))
+		var want: Vector2 = side[0][1]
+		var spot := st._cam.unproject_position(body.skel.global_transform * (side[0][0] as Vector3)) * st._box.size / Vector2(st._view.size)
+		var along := st._along(spot - on)
+		_check(along.distance_to(want - own) < (1.4 if z == "flank" else 0.55) # na lateral a volta do tronco muda de passo de um centímetro ao outro
+			, "%s: o arrasto segue a pele (pediu %s, leu %s)" % [z, want - own, along])
+		var got := []
+		var hear := func(place: Dictionary) -> void: got.append(place)
+		st.skin_touched.disconnect(s._touch_skin)
+		st.skin_touched.connect(hear)
+		st._tap(spot)
+		st.skin_touched.disconnect(hear)
+		st.skin_touched.connect(s._touch_skin)
+		var near: bool = got.size() == 1 and (got[0].z != z or got[0].s == it.s and Vector2(got[0].x, got[0].y).distance_to(want) < 0.6)
+		_check(near, "%s: o toque acha o lugar (%s, pediu %s)" % [z, got, want])
+	# O dedo leva a peça.
+	var t: Dictionary = s._target()
+	var from := Vector2(t.x, t.y)
+	s._drag_layer(Vector2(0.1, 0.2))
+	s._pinch_ink(1.2, 20.0)
+	_check(is_equal_approx(s._target().y, from.y + 2.0) and int(s._target().g) == 20, "arrastar e girar com os dedos")
+	await _stage_rest(s)
+	await _shot("tinta_arrastada")
+	s._item = []
+	s.refresh()
+	await _stage_rest(s)
+	await _shot("tinta_lista")
+	s._borrow()
+	await _stage_rest(s)
+	await _shot("tinta_prontas")
+	s._bring_in("")
+	await _stage_rest(s)
+	await _shot("tinta_trazida")
+	s._save()
+	await _frames(6)
+	_check(UIManager.current() != s and not (f.look.tinta as Array).is_empty() and InkDesign.has_own(f) and not FaceDesign.touched(f), "Pronto leva as tatuagens ao atleta")
+
+
+## A grade de cabelos e a de barbas no rosto do atleta. --sexo=m|f  --real: um atleta com rosto medido.
+func _cena_cortes() -> void:
+	AppSettings.portrait_style = "realista"
+	var f := _career()
+	var w := GameManager.world
+	var fem := _arg("sexo", "m") == "f"
+	if fem:
+		f = Workshop.sample("f")
+		f.id = 90001
+		w.fighters[f.id] = f
+	var desk: GameWorld = w
+	if "--real" in OS.get_cmdline_user_args():
+		desk = WorldEditorBase.build_now()
+		for other: Fighter in desk.fighters.values():
+			if other.is_female() == fem and PortraitLikeness.key_for(other, desk) != "":
+				f = other
+				break
+	UIManager.goto("menu")
+	UIManager.push("look", {"sample": f, "desk": desk, "tab": "cabelo", "accept": func(_f: Fighter): pass})
+	var s := UIManager.current()
+	await _stage_up(s)
+	for k: String in ["hs"] if fem else ["hs", "bd"]:
+		s._open_tab("cabelo" if k == "hs" else "barba")
+		var t := Time.get_ticks_msec()
+		s._go_to(DesignSpec.field(Workshop.fields("rosto"), k))
+		print("grade ", k, ": ", Time.get_ticks_msec() - t, " ms")
+		var pad: CutPad = s.content().find_children("*", "CutPad", true, false)[0]
+		await _faces(pad)
+		await _shot("cortes_" + k)
+		pad._today = true
+		pad._size = "longo" if fem else ("medio" if k == "hs" else "longa")
+		pad._sync_bar()
+		pad._sift()
+		await _faces(pad)
+		await _shot("cortes_%s_filtro" % k)
+		var id: int = pad._shown[2].id
+		pad._choose(null, id)
+		await _stage_rest(s)
+		_check(int(s._draft[k]) == id and int(RealPhotos.portrait_look(s._actor, desk).get(k, -1)) == id, "o corte escolhido vai ao atleta (%s)" % k)
+		await _shot("cortes_%s_escolhido" % k)
+		pad._today = false
+		pad._size = ""
+		pad._want = "zzz"
+		pad._sift()
+		_check(pad._none.visible and pad._tiles.is_empty(), "busca sem resultado avisa")
+
+
+## Até os retratos à vista da grade chegarem.
+func _faces(pad: CutPad) -> void:
+	RenderingServer.render_loop_enabled = true
+	for i in 900:
+		await get_tree().process_frame
+		var made := pad.find_children("*", "Portrait", true, false)
+		if i > 10 and not pad._stale and not made.is_empty() and made.all(func(p: Portrait) -> bool: return p._real):
+			return
+	_check(false, "os retratos da grade chegaram")
+
+
+func _stage_up(s: BaseScreen) -> void:
+	# A leitura do rosto espera quadros desenhados (`frame_post_draw`).
+	RenderingServer.render_loop_enabled = true
+	for i in 900:
+		await get_tree().process_frame
+		if is_instance_valid(s._stage) and is_instance_valid(s._stage._model):
+			break
+	_check(is_instance_valid(s._stage) and is_instance_valid(s._stage._model), "o corpo chegou ao palco")
+	await _stage_rest(s)
+
+
+## Até o palco parar de montar e a câmera chegar.
+func _stage_rest(s: BaseScreen) -> void:
+	var calm := 0
+	for i in 600:
+		RenderingServer.render_loop_enabled = not HumanPortrait._queue.is_empty() or HumanPortrait._running
+		await get_tree().process_frame
+		var st: Variant = s._stage
+		calm = calm + 1 if is_instance_valid(st) and st._task < 0 and st._next.is_empty() and st._rest < 0.0 else 0
+		if calm > 40 and not RenderingServer.render_loop_enabled:
+			return

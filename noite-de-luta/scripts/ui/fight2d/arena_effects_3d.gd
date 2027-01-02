@@ -34,15 +34,10 @@ static func skin(mat: ShaderMaterial, r: Rig2D) -> void:
 	var level := AppSettings.damage_scale()
 	var gore := AppSettings.injuries == 0
 	var wear := r.wear
-	var marks := r.face_marks
-	if marks.x < 0.0:
-		marks = Vector4(0.8,0.71,0.39,0.26)*r.bruise
 	var leg := r.thigh_dmg if r.calf_dmg+r.thigh_dmg > 0.0 else r.leg_dmg
 	var lead := r.dir if r.lead() == "n" else -r.dir
 	mat.set_shader_parameter("swipe", wear.swipe if gore else Vector4.ZERO)
 	mat.set_shader_parameter("swipe_age", wear.swipe_age)
-	mat.set_shader_parameter("face_marks",marks*level)
-	mat.set_shader_parameter("mature", wear.mature.min(marks) * level)
 	mat.set_shader_parameter("body_marks",Vector4(r.body_dmg,leg,r.calf_dmg,r.guard_load)*level)
 	var phase := 0.0 if AppSettings.reduce_motion else r.sweat_phase
 	mat.set_shader_parameter("wet",Vector4(r.sheen,phase,r.smear if gore else 0.0,edema(r)))
@@ -51,27 +46,177 @@ static func skin(mat: ShaderMaterial, r: Rig2D) -> void:
 	mat.set_shader_parameter("care_press", r.care_press if gore else Vector4.ZERO)
 	mat.set_shader_parameter("pose",Vector4(r.dir,lead,r.flash*level,level))
 	mat.set_shader_parameter("site_side", sides(r))
-	var wounds := Vector4.ZERO
-	var up := Vector4.ZERO
-	var back := Vector4.ZERO
-	var live := Vector4.ZERO
-	if r.cut > 0.0 and gore:
-		var site := maxi(0, FightDamage.SITES.find(r.wound))
-		for i in 4:
-			var stream := r.local_flow(i) if not r.sites.is_empty() else (r.bleed if site == i else 0.0)
-			wounds[i] = float(r.sites[i]) if i < r.sites.size() else (r.cut if site == i else 0.0)
-			# Reprise antiga não guardou o caminho: a frente sai da posição gravada.
-			var reach := 0.0 if r.sites.is_empty() and i > 0 else maxf(r.tracks[i].length(), r.traces[i].length()) / 1.16
-			if wounds[i] <= 0.0:
-				continue
-			up[i] = clampf(maxf(wear.film_up[i], reach if wear.film_back[i] <= 0.0 else 0.0), 0.0, 0.97)
-			back[i] = clampf(wear.film_back[i], 0.0, 0.97)
-			live[i] = maxf(smoothstep(0.012, 0.16, stream), 1.0 - smoothstep(6.0, 70.0, wear.film_age[i])) if wear.film_age[i] > 0.0 or stream > 0.012 else 0.0
-	mat.set_shader_parameter("sites",wounds)
-	mat.set_shader_parameter("run_up",up)
-	mat.set_shader_parameter("run_back",back)
-	mat.set_shader_parameter("run_live",live)
 	mat.set_shader_parameter("rubbed",(wear.rubbed + Vector2(0.10, 0.06) * r.smear).min(Vector2(0.92, 0.92)) if gore else Vector2.ZERO)
+	_harm(mat, r, level, gore)
+
+
+## Caminho assado de cada ponto do rosto, na ordem de `Wounds`: sobrancelha, embaixo do olho, maçã, mandíbula, testa, nariz,
+## boca e queixo. O corte sem caminho próprio usa o do vizinho, puxado até ele (`face_harm.gdshaderinc`).
+const PATHS: Array[int] = [0, 1, 1, 1, 0, 2, 3, 3]
+## Onde cada caminho nasce no molde: lado, altura e quanto a pele avança ali.
+const SPRING: Array[Vector3] = [Vector3(.40, 7.50, 1.38), Vector3(.46, 7.09, 1.36), Vector3(.072, 6.965, 1.50), Vector3(.17, 6.55, 1.45)]
+
+
+## O rosto que a pele desenha. Na luta é o do motor; no retrato antigo e nas folhas de prova ele sai dos quatro números de sempre.
+static func face_of(r: Rig2D) -> Rig2D.Wounds:
+	# Cena e folha de prova que só escrevem os números antigos deixam o rosto ponto por ponto limpo: aí valem os números.
+	if r.harm != null and not (r.cut + maxf(0.0, r.swelling) > 0.02 and r.harm.clean()):
+		return r.harm
+	var marks := r.face_marks
+	if marks.x < 0.0:
+		marks = Vector4(0.8,0.71,0.39,0.26)*r.bruise
+	if r.cut <= 0.0 and r.swelling <= 0.0 and marks == Vector4.ZERO and r.sites.is_empty():
+		return null
+	var key := [r.cut, r.bleed, r.wound, r.sites, r.flows, marks, r.swelling, r.wear.film_up, r.wear.film_back, r.wear.mature, sides(r)]
+	if r.has_meta("old_face") and (r.get_meta("old_face") as Array)[0] == key:
+		return r.get_meta("old_face")[1]
+	var w := Rig2D.Wounds.new("boxe" if r.boxing else "mma", 7)
+	var site := maxi(0, FightDamage.SITES.find(r.wound))
+	var deep := [0.0, 0.0, 0.0, 0.0]
+	var flow := [0.0, 0.0, 0.0, 0.0]
+	for i in 4:
+		deep[i] = float(r.sites[i]) if i < r.sites.size() else (r.cut if site == i else 0.0)
+		flow[i] = float(r.flows[i]) if i < r.flows.size() else (r.bleed if site == i else 0.0)
+	# Sem marca perto do olho o inchaço é do nariz ou da boca: a pálpebra não fecha.
+	var near_eye := 1.0 - (1.0 - marks.x) * (1.0 - 0.39 * marks.y)
+	w.adopt({"sites": deep, "flows": flow, "marks": [marks.x, marks.y, marks.z, marks.w], "swell": r.swelling * smoothstep(0.0, 0.30, near_eye)}, 0)
+	var own := sides(r)
+	for row: PackedVector4Array in [w.swell, w.bruise]:
+		for k in 3:
+			var keep := 0 if own[0 if k < 2 or row == w.swell else 1] > 0.0 else 1
+			row[keep][k] = maxf(row[0][k], row[1][k])
+			row[1 - keep][k] = 0.0
+	for k in 3:
+		var part := [marks.x, marks.x, marks.y][k] as float
+		var aged := minf(1.0, [r.wear.mature.x, r.wear.mature.x, r.wear.mature.y][k] / maxf(0.02, part))
+		w.ripe[0][k] = aged
+		w.ripe[1][k] = aged
+	w.ripe[2].y = minf(1.0, r.wear.mature.z / maxf(0.02, marks.z))
+	w.ripe[2].z = minf(1.0, r.wear.mature.w / maxf(0.02, marks.w))
+	for i in Rig2D.Wounds.CUTS:
+		if w.has_cut(i):
+			var k := Rig2D.Wounds.OLD[int(w.cut_body[i].z)]
+			w.cut_past[i].x = 1.0 - exp(-2.2 * maxf(r.wear.film_up[k], r.wear.film_back[k]))
+			w.cut_past[i].y = 0.0 if flow[k] > 0.0 else 1.0
+			w.cut_now[i].z = flow[k]
+			w.cut_at[i].x = absf(w.cut_at[i].x) * (sides(r)[k])
+	w.nose_past = Vector4(r.wear.film_up[2] if sides(r).z > 0.0 else 0.0, r.wear.film_up[2] if sides(r).z < 0.0 else 0.0, r.wear.film_up[3], 0.0 if r.bleed > 0.0 else 1.0)
+	r.set_meta("old_face", [key, w])
+	return w
+
+
+## Quanto do caminho o sangue já fez: a primeira gota desce depressa, o filete comprido leva minutos.
+static func _reach(spent: float) -> float:
+	return minf(0.97, 1.05 * pow(clampf(spent, 0.0, 1.0), 0.58))
+
+
+static func _harm(mat: ShaderMaterial, r: Rig2D, level: float, gore: bool) -> void:
+	var w := face_of(r)
+	var mark: Array = [-1, -1, level, gore] if w == null else [w.get_instance_id(), w.rev, level, gore]
+	if level <= 0.0 and not gore or w != null and w.clean() and r.body_dmg + r.leg_dmg + r.guard_load <= 0.0:
+		mark = [-1, -1, level, gore]
+	# A ferida muda devagar: entre um golpe e outro basta acertar a pele a cada poucos quadros.
+	if mat.has_meta("harm"):
+		var last: Array = mat.get_meta("harm")
+		if last == mark:
+			return
+		if mark[0] != -1 and last[0] == mark[0] and last[2] == level and last[3] == gore and last[5] == w.news and absi(int(mark[1]) - int(last[1])) < 6:
+			return
+	mark.append(0)
+	mark.append(w.news if w != null else -1)
+	mat.set_meta("harm", mark)
+	if mark[0] == -1:
+		mat.set_shader_parameter("harmed", 0.0)
+		mat.set_shader_parameter("cut_count", 0)
+		mat.set_shader_parameter("eye_puff", Vector2.ZERO)
+		var none := PackedVector4Array([Vector4.ZERO, Vector4.ZERO, Vector4.ZERO])
+		for key: StringName in [&"puffs", &"bruises", &"ripes", &"raws"]:
+			mat.set_shader_parameter(key, none)
+		mat.set_shader_parameter("nose_now", Vector4.ZERO)
+		mat.set_shader_parameter("nose_run", Vector4.ZERO)
+		mat.set_shader_parameter("limbs", none)
+		return
+	var at := PackedVector4Array()
+	var now := PackedVector4Array()
+	var run := PackedVector4Array()
+	var warp := PackedVector4Array()
+	if gore:
+		for i in Rig2D.Wounds.CUTS:
+			if not w.has_cut(i):
+				continue
+			var c := w.cut_at[i]
+			var n := w.cut_now[i]
+			var p := w.cut_past[i]
+			var part := int(w.cut_body[i].z)
+			var k := PATHS[part]
+			var spot := Vector2(c.x / 1.10, 7.21 + c.y / 1.07)
+			at.append(Vector4(spot.x, spot.y, c.z, c.w * 0.5))
+			var kind := int(w.cut_kind[i])
+			now.append(Vector4((0.030 + 0.42 * n.y * sqrt(n.x)) * (0.8 if kind == 1 else 1.0), n.x, float(kind), p.z))
+			var lying := 0.0
+			var old: int = Rig2D.Wounds.OLD[part]
+			var both := r.wear.film_up[old] + r.wear.film_back[old]
+			if both > 0.0:
+				lying = r.wear.film_back[old] / both
+			var full := _reach(p.x)
+			var left := full * (1.0 - 0.94 * p.z)
+			run.append(Vector4(left * minf(1.0, 2.0 * (1.0 - lying)), left * minf(1.0, 2.0 * lying), maxf(smoothstep(0.01, 0.15, n.z), 1.0 - p.y), full))
+			# Ângulo do corte em volta do eixo da cabeça; a pele recua para os lados.
+			var turn := atan2(absf(spot.x), 1.47 - 0.42 * spot.x * spot.x - 0.45)
+			var spring := SPRING[k]
+			var pull := Vector2(-(atan2(spring.x, spring.z - 0.45) - turn) / 3.5, -(spring.y - spot.y) / 2.5)
+			warp.append(Vector4(pull.x, pull.y, turn, float(k)))
+	var count := at.size()
+	for list: PackedVector4Array in [at, now, run, warp]:
+		list.resize(Rig2D.Wounds.CUTS)
+	mat.set_shader_parameter("cut_count", count)
+	mat.set_shader_parameter("cut_at", at)
+	mat.set_shader_parameter("cut_now", now)
+	mat.set_shader_parameter("cut_run", run)
+	mat.set_shader_parameter("cut_warp", warp)
+	var puffs := w.swell.duplicate()
+	var bruises := w.bruise.duplicate()
+	var raws := w.raw.duplicate()
+	for i in 3:
+		puffs[i] *= level
+		bruises[i] *= level
+		raws[i] *= level
+	mat.set_shader_parameter("puffs", puffs)
+	mat.set_shader_parameter("bruises", bruises)
+	mat.set_shader_parameter("ripes", w.ripe)
+	mat.set_shader_parameter("raws", raws)
+	mat.set_shader_parameter("eye_puff", puffed(r))
+	mat.set_shader_parameter("nose_now", Vector4(w.nose.x * level, w.nose.y * level, w.mouth.y if gore else 0.0, w.mouth.x if gore else 0.0))
+	var spilt := w.nose_past if gore else Vector4.ZERO
+	var laid := r.wear.film_up.z + r.wear.film_back.z
+	mat.set_shader_parameter("nose_run", Vector4(_reach(spilt.x), _reach(spilt.y), _reach(spilt.z), r.wear.film_back.z / laid if laid > 0.0 else 0.0))
+	mat.set_shader_parameter("nose_live", maxf(smoothstep(0.01, 0.15, w.nose.z + w.nose.w), 1.0 - spilt.w))
+	var legs := PackedVector4Array([w.limbs[0] * level, w.limbs[1] * level])
+	# Na folha de prova sem rosto próprio a perna da frente leva tudo.
+	if r.harm == null:
+		var front := 0 if (r.dir if r.lead() == "n" else -r.dir) > 0.0 else 1
+		legs[front] = Vector4(r.thigh_dmg if r.calf_dmg + r.thigh_dmg > 0.0 else r.leg_dmg, r.calf_dmg, r.body_dmg, r.guard_load) * level
+	mat.set_shader_parameter("limbs", legs)
+	mat.set_shader_parameter("harmed", 1.0)
+
+
+## Volume em volta de cada olho, direito e esquerdo, de 0 a 1.
+static func puffed(r: Rig2D) -> Vector2:
+	var level := AppSettings.damage_scale()
+	var w := face_of(r)
+	if w == null:
+		return Vector2.ZERO
+	return Vector2(smoothstep(0.06, 0.80, w.bulk(0)), smoothstep(0.06, 0.80, w.bulk(1))) * level
+
+
+## Quanto cada pálpebra já não abre.
+static func lids(r: Rig2D) -> Vector2:
+	var w := face_of(r)
+	if w == null:
+		return Vector2.ZERO
+	var level := AppSettings.damage_scale()
+	var e := puffed(r)
+	return Vector2(clampf((0.12 * e.x + w.shut(0) * level) * level, 0.0, 1.0), clampf((0.12 * e.y + w.shut(1) * level) * level, 0.0, 1.0))
 
 
 ## Lado do rosto de cada lesão. Sem registro, vale o lado voltado para a câmera, como na luta 2D.

@@ -189,9 +189,9 @@ en: What a shot! @|Caught flush! @|That one landed clean! @|Oh, what a blow! @
 es: ¡Qué golpazo! @|¡Le pegó de lleno! @|¡Entró limpio! @|¡Uf, qué golpe! @
 
 contra N 2
-pt: No contragolpe! @|Esperou e respondeu na hora! @
-en: On the counter! @|Waited for it and countered! @
-es: ¡Al contragolpe! @|¡Esperó y respondió al instante! @
+pt: No contragolpe! @|Esperou e respondeu na hora! @|Deixou passar e devolveu! @
+en: On the counter! @|Waited for it and countered! @|Made them miss and made them pay! @
+es: ¡Al contragolpe! @|¡Esperó y respondió al instante! @|¡Lo dejó pasar y devolvió! @
 
 serie N 2
 pt: Que sequência! @|Soltou as mãos! @|Um golpe atrás do outro! @
@@ -212,6 +212,11 @@ travou N 1
 pt: Travou o chute na canela!|Defendeu com a canela!
 en: The kick is checked!|Good check on that kick!
 es: ¡Bloqueó la patada con la tibia!|¡Buena defensa de pierna!
+
+aparou N 1
+pt: Desviou com a mão, na hora certa! @|Tirou o golpe da frente! @|Leu o golpe e afastou com a luva! @
+en: Perfect timing on the parry! @|Slapped that punch away! @|Read it and parried it! @
+es: ¡Lo desvió con la mano, justo a tiempo! @|¡Apartó el golpe! @|¡Lo leyó y lo desvió con el guante! @
 
 bloqueou N 1
 pt: Parou na guarda.|Boa defesa!
@@ -477,6 +482,11 @@ s_cansado C 0
 pt: @ já respira pela boca. O gás está acabando.|Olha as mãos baixando. É cansaço.
 en: @ is breathing heavy. The gas tank is running low.|Look at those hands dropping. That is fatigue.
 es: @ ya respira por la boca. Se le acaba el aire.|Mira cómo bajan las manos. Es cansancio.
+
+s_guarda C 0
+pt: @ bloqueia tudo, mas os braços estão pesando.|Essa guarda está cedendo. Uma hora passa.
+en: @ is blocking everything, but those arms are getting heavy.|That guard is starting to give. Sooner or later one gets through.
+es: @ bloquea todo, pero le pesan los brazos.|Esa guardia está cediendo. Tarde o temprano entra uno.
 
 s_corte C 0
 pt: Tem corte no rosto. O canto vai ter que trabalhar.

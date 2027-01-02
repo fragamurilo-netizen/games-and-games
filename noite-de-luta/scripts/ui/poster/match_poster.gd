@@ -27,6 +27,8 @@ var mine := -1:
 		mine = v
 		if _type != null:
 			_type.queue_redraw()
+## O que vai escrito nessa tira.
+var tag := "Você"
 ## [[nome, 0 a 100], ...] do atleta sozinho.
 var marks: Array = []
 ## O que vai em letra de cartaz no lugar do nome de cada um (a escola dele); o nome desce para o pé, no lugar do cartel.
@@ -156,6 +158,9 @@ func _place() -> void:
 	if title != "" and 20.0 * _unit + PosterLabel.span(title.to_upper(), roundi(42.0 * _unit), _title_room(), 96.0) > head:
 		h = (_fold - 54.0 * _unit) / (CUT - CROWN)
 		apart = clampf(h * 0.205, size.x * 0.19, size.x * 0.27)
+	# Sozinho e com as marcas do lado, a luva da frente para antes da primeira letra.
+	if alone and not marks.is_empty():
+		h = minf(h, size.x * ((0.60 if _wide() else 0.57) - 0.30) / 0.192)
 	var w := h * Figure.ASPECT
 	for i in _bodies.size():
 		var mid := size.x * (0.30 if alone else 0.5) + (0.0 if alone else (apart if i == 1 else -apart))
@@ -246,7 +251,7 @@ func _draw_type() -> void:
 ## A tira branca de esparadrapo, colada acima do nome de quem o jogador comanda.
 func _you(i: int) -> void:
 	var u := _unit
-	var words := I18n.t("Você").to_upper()
+	var words := I18n.t(tag).to_upper()
 	var px := roundi(23.0 * u)
 	var font := Fonts.cut(880.0, 90.0)
 	var w := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x

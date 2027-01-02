@@ -116,6 +116,8 @@ func open(go: Callable, named := "") -> FightPoster:
 	var tap := Button.new()
 	tap.name = "Tap"
 	tap.theme_type_variation = "RowOverlay"
+	# A chapa de foco do tema cobriria o cartaz: quem marca o escolhido no controle é a moldura do ControllerNav.
+	tap.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
 	tap.accessibility_name = named if named != "" else _spoken()
 	tap.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	tap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -147,6 +149,14 @@ func cut_low() -> FightPoster:
 		(one.material as ShaderMaterial).set_shader_parameter(&"torn", torn)
 	_place()
 	return self
+
+
+## O resultado chegou com o cartaz na tela: quem perdeu gasta a tinta (`won` já diz quem venceu).
+func fade_loser() -> void:
+	for i in _faces.size():
+		if won >= 0 and _sides[i] != won:
+			_faces[i].modulate.a = 0.42
+	_type.queue_redraw()
 
 
 func _spoken() -> String:

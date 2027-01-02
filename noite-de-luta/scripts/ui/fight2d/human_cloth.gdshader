@@ -64,6 +64,7 @@ uniform vec4 side_ink : source_color, color_conversion_disabled = vec4(.95, .95,
 uniform vec4 band_ink : source_color, color_conversion_disabled = vec4(.95, .95, .95, 1.);
 uniform int brand_slots = 0; // 1 lateral dos dois lados, 2 coxa, 4 quadril, 8 traseira, 16 cós
 uniform bool under_shirt = false; // a camiseta de pano (shirt_3d.gd) cai por cima: o calção assenta na coxa até a barra dela
+uniform bool under_robe = false; // o roupão passa da barra do calção: ele assenta na coxa inteira
 uniform sampler2D chest_map : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float chest_on = 0.; // estampa da frente da camiseta
 uniform vec4 chest_ink : source_color, color_conversion_disabled = vec4(1.);
@@ -379,7 +380,7 @@ void vertex() {
 			// inclusive na rotação do braço em guarda, sem levantar a alça.
 			float cup = smoothstep(.457,.571,-cc.y) * (1. - smoothstep(.725,.82,-cc.y))
 				* smoothstep(.04,.72,around.x);
-			if (fight_kit && !boxing_kit) {
+			if (fight_kit) {
 				// A malha comprime o tórax e encontra a pele no ombro.
 				// A alça assenta no trapézio. Reduzir o afastamento
 				// junto à nuca impede que a costura flutue no perfil.
@@ -419,7 +420,8 @@ void vertex() {
 	}
 	// Por baixo da camiseta o calção assenta bem fundo (a pele da coxa também recua) e volta a abrir depois da barra dela, que
 	// cai a dois quintos da coxa. No calção curto, abre o bastante para a própria barra ficar por fora da pele.
-	if (under_shirt) push = cc.x > .5 && cc.x < 2.5 ? mix(-.11, push, max(smoothstep(.46, .74, cc.y), .65 * smoothstep(cut.x - .40, cut.x - .05, cc.y))) : min(push, -.05);
+	if (under_robe) push = -.11;
+	else if (under_shirt) push = cc.x > .5 && cc.x < 2.5 ? mix(-.11, push, max(smoothstep(.46, .74, cc.y), .65 * smoothstep(cut.x - .40, cut.x - .05, cc.y))) : min(push, -.05);
 	VERTEX += NORMAL * push * dm;
 	visibility = contact_visibility((MODEL_MATRIX * vec4(VERTEX,1.)).xyz, normalize(MODEL_NORMAL_MATRIX * NORMAL));
 }
@@ -664,7 +666,7 @@ void fragment() {
 			float y = -t;
 			if (upper.x < 1.5) {
 				// Top de luta: faixa no peito e alças largas até o ombro.
-				bool sport = (fight_kit && !boxing_kit) || promo;
+				bool sport = fight_kit || promo;
 				float z = rest_side;
 				float rim = 0.;
 				float neckline = .74 + .06 * smoothstep(.2, .7, z);
@@ -730,7 +732,7 @@ void fragment() {
 				}
 				if (fight_kit) {
 					float bra = min(abs(y - .518), abs(y - neckline + .02) * (1. + 18. * strap));
-					if (!boxing_kit) {
+					{
 						// O painel sob o braço é de malha respirável. A alça
 						// e a faixa de compressão têm o próprio sentido de fio.
 						yarn.x = atan(abs(UV.y),UV.x-.10) * 1.46;
@@ -749,7 +751,7 @@ void fragment() {
 					col = mix(col, binding ? piping.rgb : trim_c.rgb, .89 * piping_edge);
 					seam = max(seam, 1. - smoothstep(.0, .006 + aa, abs(y - .535)));
 				}
-				h = (fight_kit && !boxing_kit ? .078 : .25) * sin(ang_z * 9. + t * 30.);
+				h = (fight_kit ? .078 : .25) * sin(ang_z * 9. + t * 30.);
 			} else {
 				float gola = .86;
 				if (COLOR.b < gola) discard;

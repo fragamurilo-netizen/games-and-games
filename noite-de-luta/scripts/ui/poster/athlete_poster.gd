@@ -135,11 +135,23 @@ static func of_vacant(w: GameWorld, belt_look: Dictionary, tag: String, why: Str
 	return p
 
 
+## O nome da tira muda sem refazer o cartaz (o editor, enquanto se escreve).
+func name_it(f: Fighter) -> void:
+	var first := f.last if f.family_first else f.first
+	var last := f.first if f.family_first else f.last
+	if last.strip_edges() == "":
+		last = first
+		first = ""
+	headline = last
+	over = [first, "“%s”" % f.nickname if f.nickname != "" else ""]
+	_place()
+
+
 func open(go: Callable, named := "") -> AthletePoster:
 	var tap := Button.new()
 	tap.name = "Tap"
 	tap.theme_type_variation = "RowOverlay"
-	for state: StringName in [&"hover", &"pressed", &"hover_pressed"]:
+	for state: StringName in [&"hover", &"pressed", &"hover_pressed", &"focus"]:
 		tap.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	tap.accessibility_name = named if named != "" else headline
 	tap.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND

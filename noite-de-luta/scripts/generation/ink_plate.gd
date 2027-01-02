@@ -19,6 +19,8 @@ const BOX := {"delt": Vector2(13.5, 15.0), "sleeve": Vector2(15.0, 21.0), "forea
 ## Peito inteiro: asas, águia e painéis fechados vão de ombro a ombro.
 const PANEL := Vector2(41.0, 21.0)
 
+const THUMB := 128.0
+
 static var _lock := Mutex.new()
 static var _toc := {}
 static var _blob := PackedByteArray()
@@ -104,6 +106,35 @@ static func texture(name: String) -> ImageTexture:
 			_sheets.clear()
 		_sheets[name] = ImageTexture.create_from_image(copy)
 	return _sheets[name]
+
+
+static var _small := {}
+
+
+## O desenho pequeno, só a parte que tem tinta, para listas e grades.
+static func thumb(name: String) -> ImageTexture:
+	if not _small.has(name):
+		_lock.lock()
+		_open()
+		var row: Array = (_toc.get(name, [[]]) as Array)[0]
+		_lock.unlock()
+		var art := Image.new()
+		if row.is_empty() or art.load_webp_from_buffer(_blob.slice(int(row[0]), int(row[0]) + int(row[1]))) != OK:
+			return null
+		art.convert(Image.FORMAT_RGBA8)
+		var part := art.get_used_rect()
+		var spot: Variant = InkCatalog.find(name).get("foco")
+		if spot is Array:
+			var full := Vector2(art.get_size())
+			part = Rect2i(Rect2(Vector2(spot[0], spot[1]) * full, Vector2(spot[2] - spot[0], spot[3] - spot[1]) * full)).intersection(part)
+		if part.has_area():
+			art = art.get_region(part)
+		var k := THUMB / float(maxi(art.get_width(), art.get_height()))
+		if k < 1.0:
+			art.resize(maxi(1, roundi(art.get_width() * k)), maxi(1, roundi(art.get_height() * k)), Image.INTERPOLATE_LANCZOS)
+		art.convert(Image.FORMAT_LA8)
+		_small[name] = ImageTexture.create_from_image(art)
+	return _small[name]
 
 
 ## Centímetros que a peça ocupa na pele, sem deformar a gravura.

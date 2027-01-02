@@ -162,6 +162,14 @@ var outfit := ""
 ## Na roupa da caminhada: 1 camiseta, 2 moletom (capuz caído nas costas), 3 moletom com o capuz na
 ## cabeça.
 var walk_top := 0
+
+
+
+## A peça de pano que a entrada pede em cima do calção (`shirt_3d.gd`): camiseta, moletom ou, no boxe, o roupão.
+func cloth_piece() -> String:
+	return "roupao" if boxing else ("moletom" if walk_top >= 2 else "")
+
+
 ## Passada: 1 é a base de luta (passos curtos e rápidos); maior dá o passo largo e calmo de quem
 ## anda (a ring girl desfilando).
 var step_k := 1.0
@@ -438,7 +446,7 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 	var seen_eye: Variant = HumanPortrait.pack(shown).get("iris")
 	if seen_eye is Color:
 		r.face["eye"] = HumanPortrait.iris_of(seen_eye, r.face.get("eye", seen_eye))
-	if RealPhotos.likeness_key(f, w) != "" and (f.look0.get("portrait_keys", []) as Array).is_empty():
+	if RealPhotos.likeness_key(f, w) != "" and (f.look0.get("portrait_keys", []) as Array).all(func(k: String) -> bool: return k in FaceDesign.GROOMED):
 		# Rosto medido na foto (só números): `HumanScan` leva a cabeça 3D até ele. Quem o jogador editou fica como está.
 		r.face["real_key"] = RealPhotos.slug_of(f)
 		var leg := preload("res://scripts/systems/athlete_book.gd").leg_ratio(r.face.real_key)
@@ -594,6 +602,15 @@ var glove_oz := 10
 var glove_strap := false
 var glove_panel := Color.TRANSPARENT
 var glove_trim := Color.TRANSPARENT
+## Capacete do amador e do sparring.
+var headgear := false
+## Coquilha por cima do calção, só no treino e no sparring.
+var guard_out := false
+
+
+## Quanto cabelo sobra embaixo do capacete, de 0 a 1.
+func hair_bulk_under_gear() -> float:
+	return 0.0 if bald else clampf(float(hair_shape.get("top", 0.05)) * 4.0, 0.0, 1.0)
 
 
 ## `bout`: "pro" (cadarço e fita, 8 onças até 66,7 kg e 10 acima), "amador" (tira, 10 ou 12) ou "treino" (tira, 14 ou 16).
@@ -608,6 +625,8 @@ func equip_boxer(f: Fighter, blue: bool, bout := "pro") -> void:
 	glove = _gear_color(f,"sh_glove",Color("#2E63CD") if blue else Color("#E6293B"))
 	var kg := float(DataDB.division(f.division).get("limit_kg", 70.0))
 	glove_strap = bout != "pro"
+	headgear = bout != "pro"
+	guard_out = bout == "treino"
 	match bout:
 		"amador": glove_oz = 10 if kg <= 64.0 else 12
 		"treino": glove_oz = 14 if kg <= 70.0 else 16
@@ -628,6 +647,9 @@ func equip_boxer(f: Fighter, blue: bool, bout := "pro") -> void:
 		kit_stripe = true
 	if not f.look.has("sh_thread"):
 		kit_width = 1.22
+	# Calção de boxe é liso, com faixa de lado e cós largo. Desenho na coxa só se a pessoa escolheu.
+	if not f.look.has("sh_print"):
+		kit_pattern = 0
 
 
 ## Família da guarda pela escola. Quem foi formado direto no MMA luta com a postura da segunda

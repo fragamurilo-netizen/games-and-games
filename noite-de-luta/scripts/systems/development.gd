@@ -298,7 +298,8 @@ static func month(w: GameWorld) -> void:
 		# pesa: quem fez fortuna para mais cedo, quem está quebrado segue lutando.
 		if f.is_pro() and age >= 25:
 			var rk := w.rank_of(f)
-			var elite := rk >= 0 and rk <= 15
+			# Quem está em alta não larga a luta do nada: top 15, dono de cinturão de liga ou quatro vitórias seguidas.
+			var elite := (rk >= 0 and rk <= 15) or f.streak >= 4 or Promotions._holds_cont_belt(w, f)
 			if not elite:
 				var losing := int(f.record.get("l", 0)) > int(f.record.get("w", 0))
 				p += 0.002 + (0.006 if losing else 0.0) + (0.006 if f.streak <= -2 else 0.0) + (0.004 if f.level() < 52 and age >= 28 else 0.0)
@@ -364,8 +365,15 @@ static func month(w: GameWorld) -> void:
 			var experience := clampf(float(age0 - 20) * 2.0, 0.0, 14.0)
 			# Uma pequena parte da safra já vem de um circuito amador forte.
 			var lv0 := w.rng.randf_range(37.0, 60.0) + experience
+			# Um em cada doze já vem com nome feito num circuito menor (FighterGenerator.do_interior).
+			var known := Promotions.expanded(w) and w.rng.randf() < 0.08
+			if known:
+				age0 = clampi(roundi(w.rng.randfn(23.8, 1.8)), 20, 27)
+				lv0 = clampf(w.rng.randfn(61.0, 3.6), 54.0, 69.0)
 			# Aos 25 ninguém chega ao circuito ainda no amador: já traz as lutas da idade.
-			var f := FighterGenerator.make(w, div, lv0, age0, age0 < 25, nat)
+			var f := FighterGenerator.make(w, div, lv0, age0, age0 < 25 and not known, nat)
+			if known:
+				FighterGenerator.do_interior(f, age0)
 			w.fighters[f.id] = f
 			if nat != "":
 				f.vida["cena"] = 1
@@ -376,6 +384,22 @@ static func month(w: GameWorld) -> void:
 					Alumni.joined(w, f)
 					f.contract = {"cut": 0.2, "fights": 4}
 			Vida.on_new_fighter(w, f)
+
+
+## Um invicto que o mundo ainda não conhecia: os olheiros do Contender Series acham num circuito menor e ele estreia direto lá.
+static func achado(w: GameWorld, div: String, level: float) -> Fighter:
+	var age := clampi(roundi(w.rng.randfn(25.6, 2.0)), 20, 30)
+	var f := FighterGenerator.make(w, div, clampf(level, 57.0, 72.0), age, false, "")
+	FighterGenerator.do_interior(f, age, true)
+	f.last_fight_week = w.week - w.rng.randi_range(9, 24)
+	w.fighters[f.id] = f
+	var t := WorldGenerator.team_for(w, f, w.rng)
+	if t != null:
+		f.team_id = t.id
+		Alumni.joined(w, f)
+		f.contract = {"cut": 0.2, "fights": 4}
+	Vida.on_new_fighter(w, f)
+	return f
 
 
 ## Parte da safra nova que nasce no país da academia do jogador (o resto vem do mundo todo).

@@ -11,7 +11,7 @@ const FRAMES := {"hs": [1.32, 0.5, 0.36], "bd": [2.0, 0.5, 0.47], "fs": [1.62, 0
 const SPOTS := {"es": [468, 473], "bw": [105, 334, 468, 473], "ns": [4, 168], "mt": [13, 14], "cn": [152, 17], "er": [234, 127], "bd": [0, 152], "ex": [4]}
 ## Escolher um destes troca o outro: a grade mostra o rosto já sem o que veio de foto.
 const UNDOES := {"hs": "rosto_corte", "bd": "rosto_pelos"}
-const NAME_H := 44.0
+const NAME_H := 50.0
 
 var _spec := {}
 var _key := ""

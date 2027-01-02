@@ -196,6 +196,10 @@ func _ready() -> void:
 	if part in ["", "carreira"]:
 		await _career(home)
 	if part in ["", "medico"]:
+		# A parte da carreira fecha e reabre a tela do boxe.
+		if not is_instance_valid(home) or home != UIManager.current():
+			UIManager.push("boxing", {"path": path, "seed": 78})
+			home = UIManager.current()
 		await _medic(home)
 	print("Boxe jogado • %d verificações, %d falhas" % [checks, failures])
 	UIManager.goto("menu")
