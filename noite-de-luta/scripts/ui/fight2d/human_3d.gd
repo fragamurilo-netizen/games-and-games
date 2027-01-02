@@ -741,6 +741,11 @@ func _instance(m: ArrayMesh, material: Material) -> MeshInstance3D:
 	return mi
 
 
+## O criador de personagem guarda o que cada malha recebeu, para o corpo passar de uma medida à outra sem salto
+## (`StudioMorph`).
+static var keep := false
+var kept: Array = []
+
 ## Só a luta 3D pede versões mais leves de cada malha. Retratos e estúdio usam sempre a inteira.
 static var reduce := false
 const CARE_CLOTH := 4.0
@@ -753,6 +758,8 @@ const CARE_HAIR := 2.5
 ## olha a forma: gola, barra e linha do cabelo são pintadas nos vértices e quebravam antes da silhueta.
 ## `care` conta o desvio dessas malhas como maior, e a troca acontece mais longe.
 func _layer(m: ArrayMesh, arrays: Array, shapes: Array, care := 1.0) -> void:
+	if keep:
+		kept.append([m, arrays, shapes])
 	var lods := _lighter(arrays, care) if reduce and arrays[Mesh.ARRAY_INDEX] != null else {}
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, shapes, lods, FMT)
 

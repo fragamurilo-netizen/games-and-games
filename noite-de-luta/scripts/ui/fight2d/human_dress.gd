@@ -232,7 +232,7 @@ func skin() -> ShaderMaterial:
 		if scan.has("mapa"):
 			m.set_shader_parameter("face_map", scan.mapa)
 			m.set_shader_parameter("scanned", 1.0)
-			m.set_shader_parameter("scan_gain", scan_gain)
+			m.set_shader_parameter("scan_gain", scan_gain * (portrait.get("ganho", Vector3.ONE) as Vector3))
 			if portrait.has("fino"):
 				m.set_shader_parameter("face_fine", portrait.fino)
 				m.set_shader_parameter("crisp", 1.0)

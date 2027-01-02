@@ -39,6 +39,8 @@ var materials: Array[ShaderMaterial] = []
 var _kinds: Array[int] = []
 var _counts: Array[int] = []
 var _form: ImageTexture
+## A cabeça deste atleta, guardada quando o criador de personagem pede (`Human3D.keep`).
+var page := PackedByteArray()
 var _share := 1.0
 
 
@@ -165,6 +167,8 @@ static func make(body: Human3D, dress: HumanDress, d: HumanData, scalp: Array) -
 	v.resize(WIDE * _rows)
 	nn.resize(WIDE * _rows)
 	v.append_array(nn)
+	if Human3D.keep:
+		h.page = v.to_byte_array()
 	h._form = ImageTexture.create_from_image(Image.create_from_data(WIDE, _rows * 2, false, Image.FORMAT_RGBF, v.to_byte_array()))
 	for kind: Kind in kinds:
 		h._add(body, kind, dress.strands(kind))
@@ -213,6 +217,21 @@ func _add(body: Human3D, kind: Kind, m: ShaderMaterial) -> void:
 	materials.append(m)
 	_kinds.append(kind)
 	_counts.append(mm.instance_count)
+
+
+## No criador de personagem os fios nascem entre a cabeça de antes (`page` dela) e a deste atleta.
+func remember(before: PackedByteArray) -> void:
+	if page.is_empty() or before.size() != page.size():
+		return
+	_form = ImageTexture.create_from_image(Image.create_from_data(WIDE, _rows * 4, false, Image.FORMAT_RGBF, page + before))
+	for m in materials:
+		m.set_shader_parameter("form", _form)
+
+
+func blend(before: float) -> void:
+	if _form != null and _form.get_height() == _rows * 4:
+		for m in materials:
+			m.set_shader_parameter("was", before)
 
 
 ## Os fios seguem o osso da cabeça; a nuca, o do pescoço.

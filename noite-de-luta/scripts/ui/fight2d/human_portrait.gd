@@ -97,7 +97,7 @@ static func ensure(f: Fighter, w: GameWorld, then := Callable()) -> bool:
 	if DisplayServer.get_name() == "headless" or not usable(f, w):
 		return false
 	var key := key_of(f, w)
-	if not pack(key).is_empty() and not _stale(pack(key), f, w):
+	if not pack(key).is_empty() and not pack(key).has(SKETCH) and not _stale(pack(key), f, w):
 		return true
 	var kept := _open_file(key, f, w)
 	if not kept.is_empty():
@@ -125,6 +125,43 @@ static func ensure(f: Fighter, w: GameWorld, then := Callable()) -> bool:
 	_queue.append(job)
 	_next()
 	return false
+
+
+# --- Esboço ----------------------------------------------------------------------------------------
+
+## No criador de personagem a régua anda mais rápido que a leitura do retrato. O pacote já lido serve de molde: a pele é a
+## mesma, e a forma, o tom e o fio acompanham a ficha nova. Fica só na memória, um por vez, até a leitura de verdade.
+const SKETCH := "esboco"
+## O que a leitura diz do cabelo e da barba. Trocado o corte, vale o da ficha enquanto o retrato novo não chega.
+const OF_HAIR := ["camadas", "fio_claro", "fio_foto", "cor_fios", "cabelo", "casco", "franja"]
+const OF_BEARD := ["camadas", "barba", "barba_clara", "barba_queda", "barba_vista", "dourada"]
+static var _sketched := ""
+
+
+## `from` é um pacote lido; `tone`, quanto o tom novo da pele é do antigo. Pode rodar fora da linha principal.
+static func sketch(key: String, from: Dictionary, spec: Dictionary, tone := Vector3.ONE, cut := false, shave := false) -> void:
+	if from.is_empty():
+		return
+	var p := from.duplicate()
+	var studio: Script = load("res://scripts/generation/studio_portrait.gd")
+	var recipe: Dictionary = studio.recipe(spec)
+	if not recipe.is_empty():
+		var still := recipe.duplicate()
+		still["pose"] = Vector2.ZERO
+		p["forma"] = shape_of(still)
+		p["pontos"] = ruled(studio.ruler_mesh(recipe, studio.mesh_of(recipe)))
+	if tone != Vector3.ONE and p.get("tom") is Color:
+		p["tom"] = Color(p.tom.r * tone.x, p.tom.g * tone.y, p.tom.b * tone.z)
+		p["ganho"] = tone * (p.get("ganho", Vector3.ONE) as Vector3)
+	for k: String in (OF_HAIR if cut else []) + (OF_BEARD if shave else []):
+		p.erase(k)
+	p[SKETCH] = true
+	_lock.lock()
+	if _sketched != key and (_packs.get(_sketched, {}) as Dictionary).has(SKETCH):
+		_packs.erase(_sketched)
+	_sketched = key
+	_packs[key] = p
+	_lock.unlock()
 
 
 ## Números das tarefas no WorkerThreadPool. Toda tarefa precisa ser recolhida: as que ficavam soltas
@@ -2085,7 +2122,7 @@ static func key_of(f: Fighter, w: GameWorld) -> String:
 	# O estúdio troca o porte em sequência. Reaproveitar somente o mapa
 	# da cabeça. A malha e o enquadramento continuam usando o visual todo.
 	var face_look := f.look
-	for key: String in ["physique", Sculpt.BODY]:
+	for key: String in ["physique", "calcao", Sculpt.BODY]:
 		if face_look.has(key):
 			if is_same(face_look, f.look):
 				face_look = face_look.duplicate()
