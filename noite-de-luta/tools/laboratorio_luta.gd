@@ -292,9 +292,11 @@ func _shoot(view: FightView3D, path: String, cam: String, n: int) -> void:
 
 
 func _save(view: FightView3D, path: String, n: int) -> void:
+	# A tela 3D só se redesenha depois de ter aparecido num quadro; como aqui o desenho fica parado entre as fotos, ela é
+	# mandada desenhar sempre, e a primeira foto espera o material e a luz entrarem.
+	view._vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	RenderingServer.render_loop_enabled = true
-	await RenderingServer.frame_post_draw
-	if n == 0:
+	for k in 4 if n == 0 else 1:
 		await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png(path)
+	view._vp.get_texture().get_image().save_png(path)
 	RenderingServer.render_loop_enabled = false
