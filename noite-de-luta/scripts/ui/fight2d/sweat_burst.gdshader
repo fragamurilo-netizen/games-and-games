@@ -214,7 +214,7 @@ void vertex() {
 	tone = vec3(.90, .955, 1.) * clamp(light_k, .35, 2.6) * burst_glow;
 	float red_k = step(fract(a.z * 13.7 + c.x), burst_red);
 	// Sangue de verdade é escuro: só a borda fina contra a luz fica vermelha viva.
-	tone = mix(tone, vec3(.42, .022, .026) * (.50 + .42 * min(light_k, 1.7)), red_k);
+	tone = mix(tone, vec3(.33, .017, .021) * (.50 + .42 * min(light_k, 1.7)), red_k);
 	// Da lona sobe pó com a água: mais quente e menos brilhante do que a névoa.
 	tone = mix(tone, vec3(.80, .76, .69) * (.55 + .45 * light_k), burst_flat * step(1.5, sort) * (1. - red_k));
 

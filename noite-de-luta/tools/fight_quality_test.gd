@@ -97,8 +97,15 @@ func _bench(level: int) -> void:
 			fans = count
 			sections += 1
 	check(sections == 1, "torcida em um lote")
+	# As filas mais perto são gente em 3D: uma malha por pessoa do elenco, com a quantidade do nível.
+	var bodies := 0
+	if v._people != null:
+		for node in v._people.nodes:
+			check(node.multimesh.use_custom_data and node.multimesh.mesh is ArrayMesh, "gente em 3D")
+			bodies += node.multimesh.instance_count
+	check((bodies > 0) == (Quality.CROWD_BODIES[level] > 0), "gente em 3D no nível certo")
 	# No piso ficam as cadeiras perto do octógono; a arquibancada é outro lote, em volta delas.
-	check(fans > 250, "público")
+	check(fans + bodies > 250, "público")
 	var stands := 0
 	for node in v._venue.find_children("*", "GeometryInstance3D", true, false):
 		var paint := (node as GeometryInstance3D).material_override as ShaderMaterial
@@ -127,7 +134,7 @@ func _bench(level: int) -> void:
 		tri = int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
 		check(tri > 0, "geometria enviada")
 	var pixels := v._vp.size
-	print("Perfil %d · %s · %d lugares · cópias 2D %d · %d primitivas · montagem %.1f ms" % [level, pixels, fans, copies, tri, build_us/1000.0])
+	print("Perfil %d · %s · %d figuras e %d pessoas em 3D · cópias 2D %d · %d primitivas · montagem %.1f ms" % [level, pixels, fans, bodies, copies, tri, build_us/1000.0])
 	var other := v.release()
 	root.remove_child(v)
 	v.free()

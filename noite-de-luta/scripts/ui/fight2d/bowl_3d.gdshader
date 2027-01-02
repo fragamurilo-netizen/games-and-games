@@ -29,6 +29,7 @@ varying float pool;
 varying vec3 bounce;
 varying float haze;
 varying flat float tele;
+varying float behind;
 
 float hash(float n) {
 	vec3 p = fract(vec3(n) * vec3(.1031, .1030, .0973));
@@ -44,6 +45,8 @@ void vertex() {
 	sector = UV2.y;
 	far = COLOR.a;
 	haze = smoothstep(36., 248., length(at.xz));
+	// Vista por trás (câmera no meio do público) a figura é só um vulto: a foto dela é de frente.
+	behind = smoothstep(.12, -.22, dot(normalize(-at.xz), normalize(CAMERA_POSITION_WORLD.xz - at.xz)));
 	// Aberturas no banho de luz onde os refletores alcançam as fileiras.
 	float a = atan(at.z,at.x);
 	pool = .51 + .30 * cos(a * 9. - at.y * .033) + .19 * sin(a * 14. + .78);
@@ -135,6 +138,7 @@ void fragment() {
 	col += pigment * vec3(1., .98, .94) * (.70 + .45 * shirt) * cage * mix(.16, .52, chest) / (1. + gone * gone);
 	// Luz fria da treliça de trás rebatendo em ombros e cabelos.
 	col += pigment * light * cage * .085 * chest * (.35 + pool);
+	col *= 1. - .88 * behind;
 	// O celular ilumina o rosto por um instante. Cada tela tem seu próprio ciclo.
 	float phone = step(.939 - .06 * reaction.y, hash(seat * 5.1 + row * 3.7));
 	if (phone > .5) {
