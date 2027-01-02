@@ -139,6 +139,9 @@ static func bounds(d: Dictionary, detail: int) -> Rect2:
 static func svg(data: Dictionary, house: Dictionary, detail := 2, square := true) -> String:
 	var d := LogoDesign.full(data)
 	var c := colors(d, house)
+	if square and detail == 1 and String(d.montagem) in ["letreiro", "embaixo", "lado"]:
+		# Numa folha quadrada pequena o nome comprido não se lê: fica só o símbolo, grande.
+		detail = 0
 	var r := bounds(d, detail)
 	if square and not is_equal_approx(r.size.x, r.size.y):
 		var side := maxf(r.size.x, r.size.y)
@@ -430,6 +433,8 @@ static func _plan(d: Dictionary, house: Dictionary, c: Dictionary, detail: int) 
 		"selo":
 			return back + _seal(d, house, c, frame, words, second, detail) + _free(d, house, c) + front
 		"dentro":
+			if has_mark and String(d.moldura) == "ponta_baixo":
+				return back + frame + _name_on_top(d, c, b, words, second, detail) + _free(d, house, c) + front
 			var high := b.size.y * (0.26 if second == "" else 0.22)
 			var box := Rect2(b.position.x, b.end.y - high - (b.size.y * 0.13 if second != "" else 0.0), b.size.x, high)
 			var room := box.position.y - b.position.y
@@ -483,6 +488,18 @@ static func _plan(d: Dictionary, house: Dictionary, c: Dictionary, detail: int) 
 	var write := tape.grow_individual(-27, -9, -27, -9)
 	out += _line(words, d, write, _letter(c, c.fita, [c.campo]), c, 1.0, false, false, HORIZONTAL_ALIGNMENT_CENTER, String(d.fita) == "curva")
 	return out + _free(d, house, c) + front
+
+
+## Moldura que afina para baixo: o nome vai na parte larga, e o símbolo embaixo, do tamanho que o bico deixa.
+static func _name_on_top(d: Dictionary, c: Dictionary, b: Rect2, words: String, second: String, detail: int) -> String:
+	var line := Rect2(-100, b.position.y + 4.0, 200, 32)
+	var out := _line(words, d, _inside(d, line), _letter(c, c.campo, [c.borda, c.marca]), c, 1.0)
+	var y := line.end.y + 3.0
+	if second != "":
+		out += _line(second, d, _inside(d, Rect2(-100, y, 200, 10)), _letter(c, c.campo, [c.borda]), c, 0.0, true)
+		y += 12.0
+	var side := 96.0 if second == "" else 84.0
+	return _mark(d, c, Vector2(b.get_center().x, y + side * 0.5), side, detail) + out
 
 
 ## O nome em volta, entre a borda e um disco no meio.

@@ -293,6 +293,10 @@ func _card(name: String, id := -1) -> void:
 		if store.call():
 			_pick_image(part, name, id), "camera")
 	pictures.add_child(pick)
+	if part != "atletas":
+		pictures.add_child(UIKit.button("Mudar escudo" if row.has("desenho") else "Criar escudo", "InkButton", func():
+			if store.call():
+				_make_logo(part, name, id, ModBuilder.house_of(part, name, values), row.get("desenho", {})), "palette"))
 	if row.has(image):
 		pictures.add_child(UIKit.button("Tirar imagem", "GhostButton", func():
 			if store.call():
@@ -358,6 +362,19 @@ func _again(name: String, id: int) -> void:
 	UIManager.close_modal()
 	refresh()
 	_card(name, id)
+
+
+## O editor de logo da Oficina, com o nome e as cores desta linha. Aplicar grava o escudo no pacote.
+func _make_logo(part: String, name: String, id: int, house: Dictionary, was: Dictionary) -> void:
+	UIManager.close_all_modals()
+	UIManager.push("workshop", {"kind": "logo", "casa": house, "title": house.nome, "data": was if not was.is_empty() else LogoDesign.suggest(house, 1, 0)[0],
+		"accept": func(art: Dictionary):
+			var fail := ModBuilder.set_logo(_id, part, name, art, house)
+			if fail != "":
+				UIManager.toast(fail, UIColors.RED)
+			else:
+				# A ficha desta linha abre de novo na volta.
+				params.merge({"name": name, "fighter": id}, true)})
 
 
 func _pick_image(part: String, name: String, id: int) -> void:

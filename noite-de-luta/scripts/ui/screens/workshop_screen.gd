@@ -972,6 +972,9 @@ func _open_page(f: Dictionary) -> void:
 		"imagem":
 			_bring_image(f.k)
 			return
+		"pronto":
+			_make_inside(f)
+			return
 		"musica":
 			SongPicker.ask(_target()[f.k], func(song: Array):
 				_change(f.k, song)
@@ -979,6 +982,22 @@ func _open_page(f: Dictionary) -> void:
 			return
 	_go_to(f)
 	_show_field(f.k)
+
+
+## A criação que mora dentro desta (o logo da liga) abre no editor dela, por cima deste. Já tendo uma, dá para tirar.
+func _make_inside(f: Dictionary) -> void:
+	var was: Dictionary = _target()[f.k]
+	var done := func(data: Dictionary) -> void:
+		_change(f.k, data)
+		_show_draft()
+	var go := func() -> void:
+		var casa := LeagueSheet.who(LeagueSheet.rehearse(_draft, String(params.get("house", "")), bool(params.get("fict", true))).sheet)
+		var start: Dictionary = was if not was.is_empty() else LogoDesign.suggest(casa, 1, 0)[0]
+		UIManager.push("workshop", {"kind": f.criar, "data": start, "casa": casa, "title": casa.nome, "accept": done})
+	if was.is_empty():
+		go.call()
+		return
+	PickSheet.open(f.nome, [["editar", I18n.t("Editar")], ["tirar", I18n.t("Tirar")]], "", func(key: String): go.call() if key == "editar" else done.call({}))
 
 
 func _go_to(f: Dictionary) -> void:

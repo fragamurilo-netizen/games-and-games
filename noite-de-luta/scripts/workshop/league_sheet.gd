@@ -44,7 +44,8 @@ static func fields() -> Array:
 			D.words("nome", "Nome da liga", 40, "Marca"),
 			D.words("sigla", "Sigla", 10, "Marca"),
 			D.words("lema", "Lema", 60, "Marca"),
-			D.image("escudo", "Escudo", "Marca"),
+			D.made("logo", "Logo montado", "logo", "Marca"),
+			D.seen(D.image("escudo", "Escudo em imagem", "Marca"), func(d: Dictionary) -> bool: return (d.get("logo", {}) as Dictionary).is_empty()),
 			D.tint("painel", "Cor escura", "#101216", "Marca"),
 			D.tint("destaque", "Cor principal", "#D20A0A", "Marca"),
 			D.tint("listra", "Segunda cor", "#D4B15A", "Marca"),
@@ -224,6 +225,8 @@ static func dress(e: Dictionary, data: Dictionary) -> Dictionary:
 	for k: String in ["lema", "canal", "patrocinio", "evento", "corte", "textura", "tv", "transmissao", "filtro", "camera", "escudo", "sigla"]:
 		if data.has(k) and (String(data[k]) != "" or k in ["lema", "patrocinio"]):
 			out[k] = data[k]
+	if data.get("logo") is Dictionary and not (data.logo as Dictionary).is_empty():
+		out["logo_art"] = data.logo
 	if String(data.get("nome", "")) != "":
 		out["completo"] = data.nome
 	var c: Dictionary = out.get_or_add("cores", {})
@@ -319,8 +322,18 @@ static func paint(out: Dictionary, e: Dictionary) -> void:
 				out.erase(it[0])
 
 
+## A casa de uma liga, para o desenho do logo montado (LogoArt).
+static func who(e: Dictionary) -> Dictionary:
+	var c: Dictionary = e.get("cores", {})
+	var towns_: Array = e.get("cidades", [])
+	return {"nome": String(e.get("completo", "")), "sigla": String(e.get("sigla", "")), "cidade": String(towns_[0][0]) if not towns_.is_empty() else String(e.get("cidade", "")),
+		"c1": Color(String(c.get("painel", "#101216"))), "c2": Color(String(c.get("destaque", "#D20A0A")))}
+
+
 ## O escudo que o jogador pôs, ou nulo. `white`: a versão de uma cor só, para a lona e a marca-d'água.
 static func crest(e: Dictionary, white := false) -> Texture2D:
+	if e.get("logo_art") is Dictionary and not (e.logo_art as Dictionary).is_empty():
+		return LogoArt.texture(e.logo_art, who(e), 512, 2, false, white)
 	var image := String(e.get("escudo", ""))
 	if image == "":
 		return null
