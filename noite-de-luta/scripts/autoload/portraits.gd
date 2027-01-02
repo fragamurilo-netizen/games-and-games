@@ -455,7 +455,23 @@ func _release_pages(job: Job) -> void:
 
 ## Monta o retrato num PortraitView solto (fora da árvore, nesta thread) e assa os comandos em
 ## listas de triângulos: o desenho na thread principal passa de ~1500 chamadas para ~25.
+## Os primeiros desenhos da sessão saem um de cada vez, pelo mesmo motivo de Career._warm_fights.
+var _build_turn := Mutex.new()
+var _built := 0
+const WARM_BUILDS := 16
+
+
 func _build(job: Job) -> Array:
+	if _built >= WARM_BUILDS:
+		return _draw_layers(job)
+	_build_turn.lock()
+	var out := _draw_layers(job)
+	_built += 1
+	_build_turn.unlock()
+	return out
+
+
+func _draw_layers(job: Job) -> Array:
 	var pv := _view(job.spec, int(SIZES[job.bucket][0]))
 	var layers := pv.build_layers()
 	pv.free()

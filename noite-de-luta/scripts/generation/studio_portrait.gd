@@ -485,7 +485,21 @@ static func _expression(values: Dictionary, mood: int) -> void:
 
 
 ## Só números e cores. Executado no mesmo trabalhador da montagem clássica.
+## Uma linha por vez em cada conta. Na primeira passada por uma soma sem tipo, o motor grava no próprio script os tipos
+## que viu e só depois a função que resolve: outra linha que chegue no meio chama um endereço errado e o jogo fecha.
+static var _turn := Mutex.new()
+static var _mesh_turn := Mutex.new()
+static var _ink_turn := Mutex.new()
+
+
 static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
+	_turn.lock()
+	var out := _recipe(spec, current)
+	_turn.unlock()
+	return out
+
+
+static func _recipe(spec: Dictionary, current: Dictionary) -> Dictionary:
 	Bank.ready()
 	var look: Dictionary = spec.look
 	# As réguas do criador entram no fim, por cima da cabeça pronta. Contadas também nos traços, valeriam em dobro.
@@ -807,14 +821,20 @@ static func load_pages(_fem: bool, params: Dictionary = {}, px := 512) -> Dictio
 
 
 static func ink_for(params: Dictionary) -> Image:
-	return Bodies.ink(params)
+	_ink_turn.lock()
+	var out := Bodies.ink(params)
+	_ink_turn.unlock()
+	return out
 
 
 ## Tatuagens do rosto e da cabeça na cabeça média, para os shaders do rosto.
 static func face_ink_for(params: Dictionary) -> Image:
 	if (params.ink.get("ink_free", []) as Array).is_empty():
 		return null
-	return InkSkin.face_sheet(RigInk.for_face(params.ink), clampf(float(params.ink.get("skin_i", 3.0)) / 9.0, 0.0, 1.0))
+	_ink_turn.lock()
+	var out := InkSkin.face_sheet(RigInk.for_face(params.ink), clampf(float(params.ink.get("skin_i", 3.0)) / 9.0, 0.0, 1.0))
+	_ink_turn.unlock()
+	return out
 
 
 ## Malha e materiais do retrato, para um SubViewport de `px` pixels.
@@ -830,4 +850,7 @@ static func draw_at(px: int, params: Dictionary, pages: Dictionary) -> Control:
 
 
 static func mesh_of(params: Dictionary) -> PackedVector2Array:
-	return People.mesh_of(params) if params.has("pessoa") else Bank.mesh_of(params)
+	_mesh_turn.lock()
+	var out: PackedVector2Array = People.mesh_of(params) if params.has("pessoa") else Bank.mesh_of(params)
+	_mesh_turn.unlock()
+	return out

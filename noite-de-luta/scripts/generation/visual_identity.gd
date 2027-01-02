@@ -355,8 +355,16 @@ static func _build_index(w: GameWorld) -> Dictionary:
 		var o: Fighter = list[i]
 		(out[i] as Dictionary)["s"] = signature(FaceGen.features(o.face_seed, o.eth, ages[i], o.look))
 	if list.size() >= 64 and Career.parallel_fights:
-		# O primeiro na thread principal enche os caches preguiçosos do FaceGen antes das outras.
-		job.call(0)
+		# Os primeiros, homens e mulheres, na thread principal: enchem os caches preguiçosos do FaceGen e fixam os
+		# tipos de cada conta antes das outras (ver Career._warm_fights).
+		var left := {false: 12, true: 12}
+		for i in list.size():
+			var fem: bool = (list[i] as Fighter).is_female()
+			if int(left[fem]) > 0:
+				left[fem] = int(left[fem]) - 1
+				job.call(i)
+			elif left[false] + left[true] == 0:
+				break
 		var gid := WorkerThreadPool.add_group_task(job, list.size(), -1, true, "índice visual")
 		WorkerThreadPool.wait_for_group_task_completion(gid)
 	else:
