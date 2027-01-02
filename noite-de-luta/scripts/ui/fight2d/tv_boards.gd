@@ -271,12 +271,13 @@ static func score(ci: Object, w: float, h: float, d: Dictionary, s: TvSkin, u: f
 	# Com os dedos na tela os cantos do alto são dos botões: o placar de ponta a ponta fecha no meio.
 	if top and board == "pontas":
 		board = "barra"
-	# O que não cabe na largura encolhe inteiro.
+	# O que não cabe na largura encolhe inteiro. Encostado num lado, a margem desse lado também conta.
+	var room := w * (0.96 if top or s.side == "meio" or board == "pontas" else 1.0 - EDGE * 2.0)
 	for _n in 2:
 		var wide := _width(board, d, s, u, w)
-		if wide <= w * 0.96:
+		if wide <= room:
 			break
-		u *= w * 0.955 / wide
+		u *= room * 0.995 / wide
 	var box := _model(board, ci, w, h, d, s, u, 0.0, top, inset)
 	if k <= 0.0:
 		return box

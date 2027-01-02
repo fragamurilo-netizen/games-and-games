@@ -131,15 +131,15 @@ static func presets() -> Array:
 			"numeros": ["golpes", "precisao", "cabeca", "corpo", "pernas", "quedas", "controle"], "numeros_tempo": 6.0}],
 		["tempo", "Só o tempo", {"placar": "relogio", "altura": "alto", "lado": "direita", "corte": "redondo", "selo": "nada", "round": "tracos", "placa_nome": "limpo", "numeros": [], "vinheta": "seco"}],
 		["praia", "Verão", {"corte": "redondo", "letra": "aberta", "caixa": "normal", "fundo": "#0b4f5c", "placa": "#0f6f7d", "texto": "#fff8ea", "destaque": "#ffd25a", "assina": "propria", "casa": "#ff9a3c", "vermelho": "#f2545b", "azul": "#2b6fd6",
-			"vidro": 0.92, "placa_nome": "caixa", "vinheta": "iris", "vinheta_cor": "casa", "bandeira": "sempre", "nome_mostra": ["apelido", "cidade"]}],
+			"vidro": 0.92, "placa_nome": "caixa", "vinheta": "iris", "vinheta_cor": "casa", "bandeira": "sempre", "nome_mostra": ["cidade", "apelido"]}],
 		["fita", "Fita de locadora", {"placar": "andares", "altura": "baixo", "lado": "esquerda", "letra": "tecnica", "espaco": 0.06, "fundo": "#0a0a0a", "placa": "#141414", "texto": "#e9f2c8", "destaque": "#f0d44a", "vidro": 0.55,
 			"relogio": "sobe", "placa_nome": "contorno", "vinheta": "persiana", "replay": "DE NOVO", "selo": "canal", "canal": "FITA 04", "quando": "sempre", "ao_vivo": true, "acabamento": "chapado", "entra": "direto", "numeros_estilo": "limpo"}],
 		["ginasio", "Ginásio", {"placar": "andares", "altura": "alto", "lado": "direita", "letra": "aberta", "caixa": "normal", "fundo": "#f2f2ee", "placa": "#ffffff", "texto": "#17202c", "vidro": 1.0, "assina": "propria", "casa": "#1f8a4c",
-			"destaque": "#a87a12", "alerta": "#c22f2f", "placa_nome": "papel", "vinheta": "cortina", "vinheta_cor": "casa", "round": "conta", "nome_mostra": ["equipe", "cidade"], "selo": "nada", "papeleta": "lista", "entra": "desliza"}],
+			"destaque": "#a87a12", "alerta": "#c22f2f", "placa_nome": "papel", "vinheta": "cortina", "vinheta_cor": "casa", "round": "conta", "nome_mostra": ["cidade", "equipe"], "selo": "nada", "papeleta": "lista", "entra": "desliza"}],
 		["telao", "Telão", {"placar": "pontas", "altura": "alto", "tamanho": 1.42, "letra": "cartaz", "placa_nome": "cartaz", "nome_lado": "meio", "vinheta": "blocos", "vinheta_cor": "casa", "assina": "propria", "casa": "#e2231a",
 			"numeros_estilo": "tabela", "legenda_tam": 1.35, "legenda_caixa": true, "replay_estilo": "tarja"}],
 		["samba", "Festa", {"placar": "blocos", "corte": "inclinado", "letra": "cartaz", "inclina": 0.1, "fundo": "#0c3b22", "placa": "#14532d", "texto": "#fdf6d8", "destaque": "#ffd000", "assina": "propria", "casa": "#ffd000", "vermelho": "#d7263d", "azul": "#1b4de4",
-			"acabamento": "brilho", "placa_nome": "fita", "nome_mostra": ["apelido", "cartel"], "vinheta": "riscos", "vinheta_cor": "casa", "replay": "OLHA AÍ", "replay_estilo": "moldura"}],
+			"acabamento": "brilho", "placa_nome": "fita", "nome_mostra": ["cartel", "apelido"], "vinheta": "riscos", "vinheta_cor": "casa", "replay": "OLHA AÍ", "replay_estilo": "moldura"}],
 	]
 
 

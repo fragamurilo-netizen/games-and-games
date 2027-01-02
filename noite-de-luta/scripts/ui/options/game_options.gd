@@ -316,4 +316,5 @@ static func fight(live := {}) -> OptionList:
 	if not open:
 		list.add(OptionRow.pick(I18n.t("Atletas no confronto"), _typed(VersusCard.faces()), AppSettings.versus_face, func(v: int): VersusCard.pick(str(v)),
 			I18n.t("A tela dos dois, antes da entrada.")))
+	StudioRows.add(list, open, func(): _tell(live, "placar"))
 	return list

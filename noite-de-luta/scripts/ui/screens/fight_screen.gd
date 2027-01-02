@@ -825,6 +825,8 @@ func _live_options() -> Dictionary:
 func _option_changed(what: String) -> void:
 	match what:
 		"placar":
+			if _stage != null:
+				EssentialTV.tune(_stage)
 			_sync_cinema()
 		"assistir":
 			_cinema_want = _opens_clean()
