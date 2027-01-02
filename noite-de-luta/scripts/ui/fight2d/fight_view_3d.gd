@@ -2838,6 +2838,8 @@ func _guest(rig: Rig2D, depth: float, walking := false) -> Dictionary:
 		_cast[rig] = _build_fighter(rig)
 	var fig: Dictionary = _cast[rig]
 	fig.root.visible = true
+	if fig.body is Human3D:
+		(fig.body as Human3D).clasp = [null, null]
 	if not walking:
 		_pose_fighter(fig, depth)
 	return fig
@@ -5045,6 +5047,11 @@ func _process(delta: float) -> void:
 	# Lente longa e plano fechado tiram a torcida de foco; no plano aberto ela volta a ficar nítida.
 	var reach := _cam_pos.distance_to(_cam_look)
 	_bowl.tick(_t, brain.audience_cue(), 1.0 + 3.4 * smoothstep(34.0, 14.0, reach) if AppSettings.cinema else 1.0)
+	if _tv.on != "" and not brain.replay.is_empty() and not brain.on_tape():
+		# A vinheta está entrando: a cena que estava no ar fica como estava até ela cobrir a tela. Antes a imagem voltava
+		# um instante para o plano aberto, com o árbitro noutro lugar.
+		_hud.queue_redraw()
+		return
 	_turn_venue()
 	_stage_cast()
 	_show_lights.step(self, delta)

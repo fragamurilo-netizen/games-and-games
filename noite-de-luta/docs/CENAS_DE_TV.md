@@ -36,6 +36,10 @@ Pedidos do dono (01/01/2027): "Melhorar apresentação do jogo, transmissão, en
 - O árbitro some do replay quando ficaria entre a lente e a dupla (`_replay_lane`).
 - Os planos usam nomes de `LIVE`; nome que não existe cai em "aberto" (`_pick_side`), nunca derruba a tela.
 - Sorriso com a boca quase fechada: abertura abaixo de 0,1.
+- **Nocaute com golpes por cima** (`tv_release_3d.gd`, `FightStage2D.top_stop`): quem bate só sai com as mãos do árbitro nele, um apoio de cada vez, e a festa começa de pé. A câmera da luta segue no ar. O árbitro escolhe a marca fora da frente da lente (`_mark_ref`).
+- **Entrada da reprise**: enquanto a vinheta não cobre a tela (`on_tape()` falso) a cena no ar fica parada. A fita do nocaute acaba no último golpe, porque a saída com o árbitro não está gravada nela.
+- **Cinturão** (`tv_verdict_3d.gd`): quem entrega fica atrás, as mãos correm pelo couro até as costas e ele sai para o lado. O quadro vai do cinturão ao alto da cabeça. A camiseta é presa embaixo do couro e um pouco além dele (`BeltProp.GATHER`).
+- **Placa do round** (`tv_card_3d.gd`): as duas mãos na borda de baixo, na mesma altura, dedos esticados atrás e polegar na frente (`Human3D.clasp`). A placa sai do lugar das mãos, e não o contrário. Folha de perto das 19: `tools/placa_sheet.gd`; `--medir` confere o trajeto inteiro sem desenhar.
 
 ## Filmes da semana da luta
 

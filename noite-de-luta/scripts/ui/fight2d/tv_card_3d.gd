@@ -9,6 +9,10 @@ const PACE := 0.72
 ## Quando troca do plano aberto para o de perto e quando ela começa a girar a placa para a arquibancada.
 const CLOSER := 2.75
 const WAVE := 3.2
+## A placa (`ceremony_props_3d.gd`), em alturas de cabeça: meia altura, o fundo dela e a que distância do meio cada mão segura.
+const BOTTOM := 0.882
+const BACK := 0.014
+const HOLD := 0.64
 
 var _head := Vector3.ZERO
 var _foot := Vector3.ZERO
@@ -87,31 +91,52 @@ func cast() -> void:
 		f = Tape.mirror(f)
 	var where := Actor.spot(at, Actor.yaw_of(_ahead))
 	var look := Look.new(Actor.points(r, fig.body, f, where))
-	# O peito abre um pouco para quem está na arquibancada; a bacia segue o passo.
-	var open := _ahead.slerp(_out, 0.34)
+	# O passo é o da gravação. O tronco abre para a arquibancada e, no plano de perto, abre mais: ela mostra a placa para
+	# um lado e para o outro com o corpo, e não só com os braços.
+	var wave := smoothstep(WAVE, WAVE + 0.9, t)
+	var show := 0.36 + wave * (0.10 + 0.12 * sin((t - WAVE) * 1.25))
 	var c := P.chest_of(look.p)
-	_twist(look.p, signf(c.x.cross(open).y) * minf(c.x.slide(Vector3.UP).angle_to(open), 0.52))
+	var open := _ahead.slerp(_out, show)
+	_twist(look.p, signf(c.x.cross(open).y) * minf(c.x.slide(Vector3.UP).angle_to(open), 0.78))
 	c = P.chest_of(look.p)
-	var wave := smoothstep(WAVE, WAVE + 0.55, t)
-	# A placa vai no alto, de frente para o público, e balança com os ombros.
-	var face := _ahead.slerp(_out, 0.80).normalized().rotated(Vector3.UP, wave * 0.24 * sin((t - WAVE) * 1.5))
+	# A placa vai no alto, de frente para o peito dela, um pouco mais virada para o público, e balança com os ombros.
+	var face := (c.x * FLAT).normalized().slerp(_out, 0.30).normalized()
 	var right := Vector3.UP.cross(face).normalized()
-	var tilt := (c.y.dot(right)) * 0.55 + 0.05 * sin(t * 3.9 * PACE)
-	var up := (Vector3.UP + right * tilt).normalized()
+	var tilt := (c.y.dot(right)) * 0.55 + 0.045 * sin(t * 3.9 * PACE)
+	var up := (Vector3.UP + right * tilt - face * 0.04).normalized()
 	right = up.cross(face).normalized()
-	var mid := look.p[P.NECK] + Vector3.UP * (2.60 + 0.06 * sin(t * 7.8 * PACE)) * u + _ahead * 0.10 * u
+	var mid := look.p[P.NECK] + Vector3.UP * (2.72 + 0.05 * sin(t * 7.8 * PACE)) * u + face * 0.30 * u
+	# As duas mãos na borda de baixo, na mesma altura: dedos esticados atrás, polegar na frente.
+	var body: Human3D = fig.body
+	var wrists: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+	for s in 2:
+		var edge := 1.0 if c.z.dot(right) * (1.0 if s == 0 else -1.0) > 0.0 else -1.0
+		body.clasp[s] = _palm(up, right, face, edge)
+		wrists[s] = mid + (right * edge * HOLD - up * BOTTOM - face * BACK) * u - (body.clasp[s] as Basis) * Human3D.PINCH_AT * u
+	# Baixa a placa até os dois braços alcançarem sem esticar de todo: cotovelo travado não é de quem anda.
+	var most := (r.upper_arm + r.forearm) * u * 0.955
+	for n in 24:
+		var short := 0.0
+		for s in 2:
+			short = maxf(short, look.p[P.SH + s].distance_to(wrists[s]) - most)
+		if short <= 0.0:
+			break
+		var by := Vector3.DOWN * maxf(short * 0.6, 0.01 * u)
+		mid += by
+		wrists[0] += by
+		wrists[1] += by
 	for s in 2:
 		var z := 1.0 if s == 0 else -1.0
-		var edge := 1.0 if c.z.dot(right) * z > 0.0 else -1.0
-		var hold := mid + right * edge * 0.99 * u - up * 0.56 * u - face * 0.05 * u
-		Actor.reach(look.p, r, s, hold, c.z * z * 0.9 + Vector3.UP * 0.25 - c.x * 0.35)
-	look.palms = Vector2(0.22, 0.22)
+		Actor.reach(look.p, r, s, wrists[s], c.z * z * 0.9 + c.x * 0.45 - Vector3.UP * 0.1)
+	look.palms = Vector2(0.3, 0.3)
 	var glance := (_out * 1.1 + _ahead * lerpf(0.95, 0.30, smoothstep(CLOSER - 0.3, CLOSER + 0.5, t)) + Vector3.UP * 0.05).normalized()
 	watch(look, look.p[P.HEAD] + glance * 20.0, 0.9)
 	look.mood = PackedFloat32Array([0.05, 0.02 + 0.04 * wave, 0.0, 0.0, 0.0, 0.62 + 0.12 * wave])
 	wear(fig, look)
 	_head = look.p[P.HEAD]
 	_sign(fig, mid, Basis(right, up, face), u)
+	# A placa fica onde as mãos ficaram: se o passe de contato mexer nela, a placa vai junto.
+	v._tv.contact.late(func() -> void: _settle_sign(fig, Basis(right, up, face), u))
 	if st._girl_cam or since >= 0.0:
 		v._subjects = [fig]
 
@@ -120,6 +145,27 @@ func _sign(fig: Dictionary, mid: Vector3, turn_to: Basis, u: float) -> void:
 	v._round_sign(fig, number if since >= 0.0 else 0)
 	v._board.transform = Transform3D(turn_to.scaled(Vector3.ONE * u), mid)
 	v._board._frame.scale.x = 1.0
+
+
+## A mão por trás da placa, dedos para cima e um pouco para dentro, a palma nas costas dela.
+static func _palm(up: Vector3, right: Vector3, face: Vector3, edge: float) -> Basis:
+	var y := (up - right * edge * 0.16).normalized()
+	return Basis(-face, y, (-face).cross(y)).orthonormalized()
+
+
+func _settle_sign(fig: Dictionary, turn_to: Basis, u: float) -> void:
+	var body: Human3D = fig.body
+	var spots: Array[Vector3] = []
+	for s in 2:
+		if body.clasp[s] == null:
+			return
+		spots.append((body._world[Human3D.B_HAND + s] as Transform3D).origin + (body.clasp[s] as Basis) * Human3D.PINCH_AT * u)
+	# A borda de baixo passa pelas duas mãos, sempre.
+	var x := (spots[1] - spots[0]).normalized()
+	x *= signf(x.dot(turn_to.x))
+	var z := x.cross(turn_to.y).normalized()
+	var fixed := Basis(x, z.cross(x), z)
+	v._board.transform = Transform3D(fixed.scaled(Vector3.ONE * u), (spots[0] + spots[1]) * 0.5 + fixed.y * BOTTOM * u + z * BACK * u)
 
 
 ## O tronco gira em volta da espinha; as pernas continuam no passo.

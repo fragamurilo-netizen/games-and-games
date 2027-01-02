@@ -232,7 +232,14 @@ func _plan() -> void:
 			if to.length() > v._bowl.apothem - 2.6:
 				continue
 			# Folga para os braços do árbitro, que sobem no sinal, e ninguém na frente do rosto dele.
-			var cost := ring * 0.25 + maxf(0.0, 2.9 * u - to.distance_to(mark)) * 2.0 + 1.5 * maxf(0.0, 1.0 - _beside(mark, to) / u)
+			var cost := ring * 0.25 + maxf(0.0, 2.9 * u - to.distance_to(mark)) * 2.0
+			if st.top_stop():
+				# A câmera da luta ainda gira em volta deles enquanto ele se levanta: o lugar vale para todo esse arco.
+				for turn: float in [-0.5, -0.25, 0.0, 0.25, 0.5]:
+					cost += 1.3 * maxf(0.0, 1.7 - _beside(mark, to, turn) / u)
+				cost += 1.2 * maxf(0.0, (to - at).normalized().dot((mark - at).normalized()) + 0.1)
+			else:
+				cost += 1.5 * maxf(0.0, 1.0 - _beside(mark, to) / u)
 			cost += 2.2 * maxf(0.0, 1.35 - minf(_gap(to, foe), _gap(to, laid)) / u) + 0.5 * maxf(0.0, 0.5 - _gap(at.lerp(to, 0.6), foe) / u)
 			# Na frente da lente ele taparia quem ficou na lona.
 			cost += 1.6 * maxf(0.0, (to - foe[P.HIP] * FLAT).normalized().dot(lens_at.normalized()) - 0.35)
@@ -264,9 +271,10 @@ func _plan() -> void:
 	_over[1 - _first] = maxf(_hurdle(from[P.AN + 1 - _first], _spot, foe, u), _hurdle(from[P.AN + 1 - _first], _spot, laid, u))
 
 
-## A que distância `who` passa da linha entre a câmera e `to`. INF quando está atrás dele.
-func _beside(who: Vector3, to: Vector3) -> float:
-	var cam := v._cam_pos * FLAT
+## A que distância `who` passa da linha entre a câmera (girada de `turn`) e `to`. INF quando está atrás dele.
+func _beside(who: Vector3, to: Vector3, turn := 0.0) -> float:
+	var mid := v._cam_look * FLAT
+	var cam := mid + (v._cam_pos * FLAT - mid).rotated(Vector3.UP, turn)
 	var line := to - cam
 	var along := (who - cam).dot(line.normalized())
 	return INF if along > line.length() else (who - cam - line.normalized() * along).length()
