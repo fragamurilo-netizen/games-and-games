@@ -554,6 +554,8 @@ func _drop() -> void:
 	var at := _skinned()
 	for i in at.size():
 		PhysicsServer3D.soft_body_move_point(_cloth, i, at[i])
+	# Com o cinturão fechado, a volta do pano continua presa embaixo do couro.
+	_cinched(at)
 	for s: Array in _solids:
 		s[2] = _bone(s[0])
 		PhysicsServer3D.body_set_state(s[1], PhysicsServer3D.BODY_STATE_TRANSFORM, s[2])
@@ -741,9 +743,9 @@ func cinch(k: float, ids := PackedInt32Array(), to := PackedVector3Array()) -> v
 		_held = ids
 		_held_to = to
 		_held_from = PackedVector3Array()
-		var home := _skin_bone(Human3D.B_WAIST).affine_inverse()
 		for i in ids:
-			_held_from.append(home * PhysicsServer3D.soft_body_get_point_global_position(_cloth, i))
+			# Do caimento assentado: lido do pano em movimento, o ponto preso carregava a dobra daquele instante para a frente.
+			_held_from.append(rest[i] + _sag[i])
 			PhysicsServer3D.soft_body_pin_point(_cloth, i, true)
 	_tight = k
 

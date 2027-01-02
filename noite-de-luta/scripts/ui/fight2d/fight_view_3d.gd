@@ -1246,6 +1246,7 @@ const HitInertia := preload("res://scripts/ui/fight2d/hit_inertia.gd")
 const Reel := preload("res://scripts/ui/fight2d/reel_3d.gd")
 const Capture := preload("res://scripts/ui/fight2d/capture_layer.gd")
 const Shove := preload("res://scripts/ui/fight2d/shove_3d.gd")
+const Pounce := preload("res://scripts/ui/fight2d/pounce_3d.gd")
 const Slip := preload("res://scripts/ui/fight2d/slip_3d.gd")
 const LooseBody := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
 const Apart := preload("res://scripts/ui/fight2d/apart_3d.gd")
@@ -2558,6 +2559,8 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: 
 		_reel.drop(i)
 	elif _shove.busy() and not r.ko and paired_now():
 		out = _shove.over(i, r, out, goal, [line[2], line[3], line[4]], _shown(1 - i), u)
+	if brain._ended and i == brain._winner and not AppSettings.reduce_motion:
+		out = _pounced(i, r, f, out, goal, u)
 	_free[i] = out
 	f.ups = out.spine if out.has("spine") else [line[2], line[3]]
 	f.real = float(out.get("w", 0.0))
@@ -2604,6 +2607,27 @@ func _slipped(i: int, r: Rig2D, goal: PackedVector3Array, line: Array, u: float)
 
 ## O empurrão que abre espaço na saída da pegada.
 var _shove := Shove.new()
+var _pounce := Pounce.new()
+var _leaps := 0
+
+
+## Os golpes por cima de quem apagou (`pounce_3d.gd`): a sequência inteira é do corpo em volume, do arranque até levantar.
+func _pounced(i: int, r: Rig2D, f: Dictionary, out: Dictionary, goal: PackedVector3Array, u: float) -> Dictionary:
+	var plan := brain.pounce_plan()
+	if plan.is_empty():
+		_pounce.clear()
+		brain.laid_side = Vector3.INF
+		return out
+	var seen: Array = f.get("spots", [])
+	var now: PackedVector3Array = seen[0] if seen.size() == 3 and int(seen[2]) == _tick - 1 else goal
+	var got := _pounce.over(plan, brain._end_t, now, out.points if out.has("points") else goal, _shown(1 - i), r, f.body, u, _dt, brain.bounds)
+	brain.laid_side = _pounce.seat() if _pounce.busy() else Vector3.INF
+	if got.is_empty():
+		return out
+	var down: LooseBody = _loose[1 - i]
+	if _pounce.landed(plan, brain._end_t) > 0 and down != null:
+		down.knock(LooseBody.HEAD, (_pounce.line() * 7.0 + Vector3.UP * 2.2) * u)
+	return got
 
 
 func _shown(i: int) -> PackedVector3Array:
@@ -2838,6 +2862,8 @@ func _guest(rig: Rig2D, depth: float, walking := false) -> Dictionary:
 		_cast[rig] = _build_fighter(rig)
 	var fig: Dictionary = _cast[rig]
 	fig.root.visible = true
+	if fig.body is Human3D:
+		(fig.body as Human3D).clasp = [null, null]
 	if not walking:
 		_pose_fighter(fig, depth)
 	return fig
@@ -3210,11 +3236,17 @@ func _ref_watch(loose: bool) -> void:
 ## Onde o árbitro trabalha na finalização e na parada por golpes no chão: fora dos dois corpos, ao alcance do ombro de quem aperta e do lado de onde ele
 ## vem.
 func _mark_ref(live: bool) -> void:
-	if not brain._ended or not live or brain._method != "FIN" and not brain.mat_stop() or brain._winner not in [0, 1]:
+	if not brain._ended or not live or brain._method != "FIN" and not brain.mat_stop() and not brain.top_stop() or brain._winner not in [0, 1]:
 		if not brain._ended:
 			brain.ref_mark = Vector2.INF
 		return
-	if not brain.mat_spot.is_finite() or AppSettings.reduce_motion or not _ref_fig.has("ground") or _floor.weight < 0.9 and _tv.on != "separa" or _tv.release.arrived():
+	if AppSettings.reduce_motion or not _ref_fig.has("ground") or _tv.release.arrived() or _tv.on == "festa":
+		return
+	if brain.top_stop():
+		# Nocaute com golpes por cima: a marca só existe depois que ele monta em quem apagou.
+		if brain._end_t < brain._pounce_at() + 0.3:
+			return
+	elif not brain.mat_spot.is_finite() or _floor.weight < 0.9 and _tv.on != "separa":
 		return
 	var bodies: Array[PackedVector3Array] = []
 	for f: Dictionary in _figs:
@@ -3229,6 +3261,7 @@ func _mark_ref(live: bool) -> void:
 	var was := Vector3(brain.ref_mark.x, 0.0, brain.ref_mark.y) if brain.ref_mark.is_finite() else here
 	# De frente para quem está sentado em cima, a cabeça dele e a do árbitro ocupam o mesmo lugar: ele chega de lado.
 	var ahead := LooseBody.chest_of(won).x * Vector3(1, 0, 1)
+	var lens := ((_cam_pos - chest) * Vector3(1, 0, 1)).normalized()
 	var best := INF
 	var spot := was
 	for n in 24:
@@ -3238,6 +3271,9 @@ func _mark_ref(live: bool) -> void:
 				continue
 			var cost := at.distance_to(here) * 0.25 + at.distance_to(was) * 0.5 + absf(at.distance_to(chest) - 2.3 * u) * 1.2
 			cost += 1.6 * maxf(0.0, ahead.dot((at - chest).normalized()) - 0.30)
+			if brain.top_stop():
+				# A câmera da luta segue no ar: na frente da lente ele taparia os dois.
+				cost += 5.0 * maxf(0.0, lens.dot((at - chest).normalized()) + 0.20) + at.distance_to(here) * 0.45
 			# Ajoelhado ali, os joelhos dele ficam um palmo antes do corpo.
 			var knees := at + (chest - at).normalized() * 1.45 * u
 			for body: PackedVector3Array in bodies:
@@ -3469,6 +3505,17 @@ func _stage_cast() -> void:
 	else:
 		_inertia.step([_figs[0].rig, _figs[1].rig], brain.motion_cue(), _dt, not live)
 		_share_jolt()
+	if _leaps != brain.leaps:
+		# Pularam um pedaço da luta: a câmera corta e os dois já aparecem no lugar novo.
+		_leaps = brain.leaps
+		_capture.clear()
+		_inertia.clear()
+		_floor.clear()
+		_tie.clear()
+		for f: Dictionary in _figs:
+			f.erase("spots")
+		_floor.cut = true
+		_snap = true
 	# Na finalização a pegada fica até o árbitro separar, com a luta já encerrada.
 	if live and (paired or _floor.weight > 0.0 and _figs.size() == 2 and not brain._loc_on() and not corner):
 		_floor.step(brain, _figs)
@@ -5035,6 +5082,11 @@ func _process(delta: float) -> void:
 	# Lente longa e plano fechado tiram a torcida de foco; no plano aberto ela volta a ficar nítida.
 	var reach := _cam_pos.distance_to(_cam_look)
 	_bowl.tick(_t, brain.audience_cue(), 1.0 + 3.4 * smoothstep(34.0, 14.0, reach) if AppSettings.cinema else 1.0)
+	if _tv.on != "" and not brain.replay.is_empty() and not brain.on_tape():
+		# A vinheta está entrando: a cena que estava no ar fica como estava até ela cobrir a tela. Antes a imagem voltava
+		# um instante para o plano aberto, com o árbitro noutro lugar.
+		_hud.queue_redraw()
+		return
 	_turn_venue()
 	_stage_cast()
 	_show_lights.step(self, delta)

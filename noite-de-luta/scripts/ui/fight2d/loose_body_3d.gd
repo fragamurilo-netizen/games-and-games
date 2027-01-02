@@ -171,7 +171,8 @@ func _go_out(shown: PackedVector3Array, before: PackedVector3Array, speed: float
 	# O corpo entra na queda com a velocidade que tinha, sem o tranco de um quadro só.
 	for k in COUNT:
 		var v := (shown[k] - before[k]) * speed
-		v.y = minf(v.y, 0.4 * _u * STEP)
+		# Quem apagou não empurra mais o chão: o que subia para de subir.
+		v.y = minf(v.y, (0.4 if k > NECK and k < HP else 0.0) * _u * STEP)
 		_was[k] = points[k] - v.limit_length(7.0 * _u * STEP)
 	var sole := minf(points[AN].y, points[AN + 1].y)
 	var tall := maxf(0.5, points[NECK].y - sole)
@@ -476,6 +477,10 @@ func _tick_out(goal: PackedVector3Array) -> void:
 		if _down < 0.0:
 			_no_spin(points, loose)
 		_canvas(n == PASSES - 1)
+	if _knelt < 0.0 and _down < 0.0 and age <= 0.14:
+		# O pé que estava no nível da lona é erguido até a espessura dele. Esse ajuste não pode virar um pulo.
+		for k: int in [HIP, HP, HP + 1, KN, KN + 1, AN, AN + 1, TO, TO + 1]:
+			_was[k].y += maxf(0.0, points[k].y - _was[k].y) * 0.85
 	if _support_at >= 0.0:
 		var mid_y := (points[HIP].y + points[NECK].y) * 0.5
 		_low_core = minf(_low_core, mid_y)
@@ -636,6 +641,15 @@ func follow(goal: PackedVector3Array, clock: float) -> void:
 			_tick_out(goal)
 		else:
 			_tick(from, goal, f, slip)
+
+
+## Uma pancada em quem já está na lona: o ponto `n` sai com esta velocidade (U/s), e o resto do corpo responde pelos ossos.
+func knock(n: int, push: Vector3) -> void:
+	if points.size() != COUNT:
+		return
+	resting = false
+	_still = 0.0
+	_was[n] -= push * STEP
 
 
 func _tick(from: PackedVector3Array, goal: PackedVector3Array, f: float, slip: float) -> void:

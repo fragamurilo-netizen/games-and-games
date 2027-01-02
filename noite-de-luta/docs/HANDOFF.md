@@ -9,6 +9,7 @@ Doze frentes juntas na `claude/project-thread-v58a7x` (PR #388). Base na 4.62.0.
 | Frente | Guia |
 | --- | --- |
 | Imagem, sangue, luz, torcida, som, opções gráficas | [IMAGEM_PC.md](IMAGEM_PC.md), [AUDIO.md](AUDIO.md) |
+| Animação, golpes, chão, clinch, pés e quadril | [ANIMACAO_463.md](ANIMACAO_463.md) |
 | Jogabilidade e motor | [JOGABILIDADE_463.md](JOGABILIDADE_463.md) |
 | Como os lutadores de verdade se comportam, semana da luta, memória do mundo | [COMPORTAMENTO_REAL.md](COMPORTAMENTO_REAL.md), [CONTENDER_SERIES.md](CONTENDER_SERIES.md) |
 | Transmissão, entrada, árbitro e cabine | [TRANSMISSAO.md](TRANSMISSAO.md), [CENAS_DE_TV.md](CENAS_DE_TV.md) |
@@ -19,6 +20,8 @@ Doze frentes juntas na `claude/project-thread-v58a7x` (PR #388). Base na 4.62.0.
 | Lutas históricas, Reinado e Grand Prix | [MODOS_DE_JOGO.md](MODOS_DE_JOGO.md) |
 | Carreira de boxe | [CARREIRA_BOXE.md](CARREIRA_BOXE.md) |
 
+- Dirigente, locutor e entrevistador vestem paletó de pano: molde do moletom em `shirt_3d.gd`, desenho `piece == 3` em `shirt.gdshader`. As moças da placa usam `glam` em `human_skin.gdshader`.
+- `tools/cenas_filme.gd` espera a leitura dos retratos antes de filmar.
 - O material pesado do PC mora em `pc/` e não vai no APK nem no AAB.
 - Nada foi testado em celular de verdade nem em um PC com placa de vídeo. O aparelho do dono é um Galaxy A56.
 - O sangue ficou realista. O questionário de classificação da Play Store precisa ser respondido de novo marcando sangue realista antes de mandar esta versão. A faixa de 16 anos no Brasil comporta isso.

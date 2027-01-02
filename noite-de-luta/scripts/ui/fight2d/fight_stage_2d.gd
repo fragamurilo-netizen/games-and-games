@@ -1456,6 +1456,8 @@ var mat_cuts := 0
 ## O que a vista 3D sabe e o palco não: onde parou a cabeça de quem apagou, e se alguém ainda está se levantando da lona.
 var laid_head := Vector3.INF
 var laid_hip := Vector3.INF
+## Onde quem venceu se ajoelha ao lado dele (`pounce_3d.gd`).
+var laid_side := Vector3.INF
 var mat_busy := false
 var _circle_v := Vector2.ZERO
 var _circle_goal := Vector2.ZERO
@@ -2492,6 +2494,9 @@ func add_beat(b: Dictionary) -> void:
 	if _queue.size() > 14:
 		_drop_flights()
 	while _queue.size() > 14:
+		if _queue.size() < 24 and _moves_house(_queue[0]):
+			# A queda e o levantar não somem da tela: a fila corre de novo depois deles.
+			break
 		_settle_strike()
 		_apply_state(_queue.pop_front(), true)
 
@@ -2620,6 +2625,7 @@ func skip() -> void:
 			_apply_frame(replay.get("back", replay["frames"][-1]))
 	_settle_strike()
 	_drop_flights()
+	leaps += int(_queue.any(_moves_house))
 	var last_big: Dictionary = {}
 	while _queue.size() > 0:
 		var b: Dictionary = _queue.pop_front()
@@ -3188,7 +3194,7 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 	_duel.plan(b, rigs, stamina, rock)
 	if silent or not pending:
 		_damage_state(b)
-	if type not in ["golpe", "gnp"]:
+	if type not in ["golpe", "gnp"] and not b.has("bridge"):
 		event_shown.emit(b)
 	if bool(st["cage"]) and (not was_cage or b.get("switch", false)) and side >= 0:
 		# Quem leva para a grade empurra o outro: a grade fica atrás de quem é empurrado.
@@ -3200,7 +3206,7 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 		_record_strike(side, b)
 	if side >= 0 and type == "kd":
 		_stat[side]["kd"] = int(_stat[side].get("kd", 0)) + 1
-	if side >= 0 and type in ["queda", "mat_return"]:
+	if side >= 0 and type in ["queda", "mat_return"] and not b.has("bridge"):
 		_stat[side]["qa"] = int(_stat[side].get("qa", 0)) + 1
 		if type == "mat_return" or bool(b.get("ok", false)):
 			_stat[side]["q"] = int(_stat[side]["q"]) + 1
@@ -3287,7 +3293,42 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 		_caption_for(b)
 
 
+## O lance leva a dupla da luta em pé para a lona, ou de volta.
+func _moves_house(b: Dictionary) -> bool:
+	return spatial_view and not boxing and (String(b.get("pos", "")) == "chao") != (String(st.get("pos", "")) == "chao")
+
+
+## O tipo do último lance que entrou na tela.
+var _last_type := ""
+## Cada salto em que o que veio antes não foi mostrado: a vista 3D corta a imagem, em vez de deslizar os dois até lá.
+var leaps := 0
+## Lances que já explicam, sozinhos, como a dupla trocou de altura.
+const CARRIES := ["queda", "puxa_guarda", "mat_return", "kd", "pega_pescoco", "segura_chute", "levanta", "round", "fim_round", "fim", "falta", "medico"]
+
+
+## A passagem que falta quando o lance já começa no chão e a tela ainda está em pé (ou o contrário): uma queda, ou o levantar. Não
+## conta no placar nem na narração. Vazio quando o próprio lance, ou o de antes, mostra como eles chegaram lá.
+func _bridge(b: Dictionary) -> Dictionary:
+	if archive_clip or _ended or _between or AppSettings.reduce_motion or _last_type in ["", "round", "kd", "fim"] \
+			or String(b.get("type", "")) in CARRIES or not _moves_house(b):
+		return {}
+	var out := b.duplicate()
+	for key: String in ["hit", "dmg", "cut", "head", "k", "gk", "z", "def", "quality", "sub", "stage", "rock", "attempt", "partial", "due", "hand"]:
+		out.erase(key)
+	out.bridge = true
+	if String(b.pos) == "chao":
+		out.merge({"type": "queda", "side": clampi(int(b.top), 0, 1), "ok": true, "td": "duas_pernas"}, true)
+	else:
+		out.merge({"type": "levanta", "side": 1 - clampi(int(st.get("top", 0)), 0, 1)}, true)
+	return out
+
+
 func _start(b: Dictionary) -> void:
+	var bridge := _bridge(b)
+	if not bridge.is_empty():
+		_queue.push_front(b)
+		b = bridge
+	_last_type = String(b["type"])
 	_prev = st.duplicate()
 	_apply_state(b, false)
 	var type := String(b["type"])
@@ -5458,6 +5499,12 @@ const MAT_BLOWS := [0.08, 0.56]
 
 func mat_stop() -> bool:
 	return _ended and _method == "TKO" and _ko_kind != 4 and _fall.is_empty() and String(st.get("pos", "")) == "chao" and tv_scenes()
+
+
+## Nocaute com golpes depois do apagão, com as cenas de TV: quem bate por cima só sai com as mãos do árbitro nele, um apoio
+## de cada vez, e a comemoração começa de pé (`tv_release_3d.gd`).
+func top_stop() -> bool:
+	return _ended and _method == "KO" and _follow > 0 and _winner >= 0 and spatial_view and tv_scenes()
 
 
 ## O relógio da finalização. Com as cenas de TV ela tem o tempo de gente: quem bateu segue batendo enquanto o árbitro corre,
@@ -10920,6 +10967,8 @@ const LIVE_AID := 7.8
 ## mais o atendimento. O replay espera por eles; a equipe só entra depois (`TEAM_S`).
 const LIVE_TV := 8.9
 const LIVE_HURT := 4.4
+## O que sair de cima de quem apagou leva, antes da festa.
+const RISES := 1.6
 ## Segundos entre a separação e a chegada na grade de quem sai correndo para comemorar.
 const RUN_OFF := 1.75
 
@@ -10943,7 +10992,7 @@ func _live_after() -> float:
 	var hurt := CageAid.called(_method, _ko_kind, _fin_how)
 	if tv_scenes():
 		# O lance corre na velocidade da luta; as cenas, no tempo de verdade.
-		return (LIVE_TV + (LIVE_HURT if hurt else 0.0)) * minf(1.0, time_scale)
+		return (LIVE_TV + (LIVE_HURT if hurt else 0.0) + (RISES if top_stop() else 0.0)) * minf(1.0, time_scale)
 	return LIVE_AID if hurt else LIVE_AFTER
 
 
@@ -11177,6 +11226,10 @@ func _celebrate(s: Dictionary) -> Array:
 			(poses[w] as Dictionary)["zz"] = laid_head.z
 		var hs := signf((rigs[w] as Rig2D).px - hx + 0.001)
 		pxs[w] = hx + hs * 2.2
+		if spatial_view and laid_side.is_finite():
+			pxs[w] = laid_side.x
+			(poses[w] as Dictionary)["zz"] = laid_side.z
+			hs = signf(laid_side.x - hx + 0.001)
 		dirs[w] = -hs
 	elif _method == "KO" and _follow > 0 and _end_t < _pounce_at():
 		# Vai cair em cima: espera o corpo bater na lona onde está, sem pisar em quem está caindo.
@@ -11188,7 +11241,7 @@ func _celebrate(s: Dictionary) -> Array:
 
 
 ## Chegar em cima leva o tempo de um passo largo. Depois é um golpe atrás do outro, sem pausa.
-const POUNCE_LEAD := 0.46
+const POUNCE_LEAD := 0.62
 const POUNCE_STEP := 0.33
 
 
@@ -11200,7 +11253,23 @@ func _follow_end() -> float:
 ## Quem venceu está em cima de quem apagou, ou acabou de ser tirado dali.
 func on_top_of_out() -> bool:
 	return _ended and _method == "KO" and _follow > 0 and _winner >= 0 and _ann <= 0.0 and replay.is_empty() \
-		and _end_t > _pounce_at() - 0.1 and _end_t < _follow_end() + 0.9
+		and _end_t > _pounce_from() and _end_t < _follow_end() + 0.9
+
+
+## Quando ele arranca: enquanto o outro ainda está caindo, para chegar junto com o corpo na lona. Quem joga arranca no toque.
+func _pounce_from() -> float:
+	return _leap if not _blows.is_empty() else maxf(0.28, _pounce_at() - 0.42)
+
+
+## Os tempos da sequência por cima de quem apagou, no relógio do fim da luta: a arrancada, o joelho na lona, cada contato e a hora
+## em que o árbitro o tira. Vazio quando não há sequência.
+func pounce_plan() -> Dictionary:
+	if not _ended or _method != "KO" or _follow <= 0 or _winner < 0 or boxing or _ann > 0.0 or not replay.is_empty():
+		return {}
+	var hits := PackedFloat32Array()
+	for i in _follow:
+		hits.append(_blow_at(i) + POUNCE_STEP * 0.57)
+	return {"start": _pounce_from(), "land": _blow_at(0), "hits": hits, "end": _follow_end() - 0.10}
 
 
 ## O golpe por cima de quem apagou: x, quanto quem venceu já está montado; y, o braço (0 perto, 1 longe); z, o andamento

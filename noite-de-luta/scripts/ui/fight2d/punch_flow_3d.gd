@@ -534,11 +534,16 @@ func _chosen(i: int, brain: FightStage2D, cue: Dictionary, number: int, r: Rig2D
 		var chained := minf(since.x, since.y) < 0.60
 		var again := since.x < since.y
 		var more := _more(brain, i, 1 if cue.has("due") else 0)
+		var usual := 0.0
+		for c: Dictionary in list:
+			usual -= float(c.arma) / FPS / list.size()
 		var best := -INF
 		for n in list.size():
 			var c: Dictionary = list[n]
 			var score := brain._hash01(number * 31 + n, 83) + 0.7 * brain._hash01(salt % 977 + String(c.quem).hash() % 991, 41)
 			var prep := -float(c.arma) / FPS
+			# Mão pesada carrega o golpe e quem vive do jab solta a mão seca: cada um fica com as gravações que têm a cara dele.
+			score += (0.0 if name == "jab" else 0.55) * float(r.manner.get("load", 0.0)) * clampf((prep - usual) / 0.12, -1.0, 1.0)
 			score -= 5.0 * maxf(0.0, prep / SQUEEZE / _pace_of(r, name) - due)
 			score -= 0.8 if String(c.de) == _used[i] else 0.0
 			if c.has("antes"):
@@ -778,7 +783,7 @@ static func _arch(b: Punch, p: PackedVector3Array, s: float, hand: float) -> voi
 	var high := p[a + 1].length()
 	p[a + 1] = p[a + 1].lerp(Vector3(0.45, 0.28, 0.86 * hand) * high, lift).normalized() * high
 	high = p[a + 2].length()
-	p[a + 2] = p[a + 2].lerp(Vector3(0.65, 0.72, -0.29 * hand) * high, lift).normalized() * high
+	p[a + 2] = p[a + 2].lerp(Vector3(0.62, 0.80, -0.29 * hand) * high, lift).normalized() * high
 	var lean := Basis(Vector3.RIGHT, -hand * 0.24 * flare) * Basis(Vector3.BACK, -0.10 * flare)
 	for n: int in [Takes.LINE, Takes.CHE_F, Takes.CHE_U]:
 		p[n] = lean * p[n]
