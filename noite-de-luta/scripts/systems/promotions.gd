@@ -1176,7 +1176,7 @@ static func replace(w: GameWorld, b: Bout, out_id: int) -> bool:
 		return false
 	var best: Fighter = null
 	var best_d := 9999.0
-	# Um em cada três substitutos é estreante: alguém do circuito que topa a chance da vida com poucos dias de aviso.
+	# Parte dos substitutos é estreante: alguém do circuito que topa a chance da vida com poucos dias de aviso.
 	var novato := expanded(w) and not b.main_event and w.rank_of(stay) > 15 and absi(hash([w.seed, b.id, out_id, "novato"])) % 100 < 45
 	for f: Fighter in w.in_division(b.division):
 		if expanded(w) and (f.id == out_id or Leagues.signed(f) or Rival.signed(f) or Reality.busy(f)):
