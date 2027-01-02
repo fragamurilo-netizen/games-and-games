@@ -405,12 +405,12 @@ func _cena_rosto() -> void:
 	s.editor_back()
 	s._change("tipo", "montagem")
 	await _live(60)
-	if s._rail_items().size() != 6:
+	if s._rail_items().size() != 10:
 		fails += 1
 		print("  FALHOU: a montagem abre os outros grupos ", s._rail_items())
 	await _shot("rosto_montagem")
-	s._turn_to("Cabelo e barba")
 	for k: String in ["corte_de", "barba_de"]:
+		s._turn_to({"corte_de": "Cabelo", "barba_de": "Barba"}[k])
 		s._open_page(DesignSpec.field(FaceDesign.fields(), k))
 		await _live(70)
 		await _shot("rosto_" + k)
@@ -418,7 +418,7 @@ func _cena_rosto() -> void:
 		s.editor_back()
 	await _live(80)
 	await _shot("rosto_cabelo")
-	for it: Array in [["Cabelo e barba", "hs"], ["Cabelo e barba", "bd"], ["Nariz e boca", "ns"], ["Nariz e boca", "mt"], ["Olhos", "es"], ["Formato", "fs"]]:
+	for it: Array in [["Cabelo", "hs"], ["Barba", "bd"], ["Nariz", "ns"], ["Boca", "mt"], ["Olhos", "es"], ["Formato", "fs"]]:
 		s._turn_to(it[0])
 		s._open_page(DesignSpec.field(FaceDesign.fields(), it[1]))
 		for i in 200:
