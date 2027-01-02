@@ -2611,7 +2611,7 @@ func skip() -> void:
 			_apply_frame(snap)
 		else:
 			# O último quadro ao vivo inteiro (a tomada espelhada não pode ficar na tela).
-			_apply_frame(replay["frames"][-1])
+			_apply_frame(replay.get("back", replay["frames"][-1]))
 	_settle_strike()
 	_drop_flights()
 	var last_big: Dictionary = {}
@@ -4889,7 +4889,8 @@ func _start_replay(frames: Array, wins: Array, extra: Dictionary = {}) -> void:
 				wn[6] if wn.size() > 6 else {}])
 	if ws.is_empty():
 		return
-	replay = {"frames": frames, "t": 0.0, "take": 0, "win": ws}
+	# A fita para de gravar antes do replay entrar, e o caído já pode ter começado a acordar: a volta é ao quadro ao vivo de agora.
+	replay = {"frames": frames, "t": 0.0, "take": 0, "win": ws, "back": _frame(0.0)}
 	replay.merge(extra)
 	if not AppSettings.reduce_motion:
 		# A faixa entra por cima do ao vivo; o replay começa quando ela cobre a tela.
@@ -5274,6 +5275,7 @@ func _replay_wide() -> bool:
 func _end_replay() -> void:
 	var snap: Dictionary = replay.get("snap", {})
 	var frames: Array = replay.get("frames", [])
+	var back: Dictionary = replay.get("back", {})
 	replay = {}
 	_fx = []
 	_trail = []
@@ -5284,7 +5286,7 @@ func _end_replay() -> void:
 	else:
 		# Volta ao último quadro ao vivo, do lado de sempre (a segunda tomada pode ter sido espelhada).
 		if not frames.is_empty():
-			_apply_frame(frames[-1])
+			_apply_frame(frames[-1] if back.is_empty() else back)
 			_fx = []
 			_trail = []
 		_caption_t = 99.0
