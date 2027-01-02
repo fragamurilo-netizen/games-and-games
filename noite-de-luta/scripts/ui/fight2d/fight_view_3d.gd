@@ -3790,6 +3790,7 @@ func _part_bodies(mounted := false) -> void:
 	var taped := brain.in_replay() and brain.capture_tape.size() == 2 and (brain.capture_tape[0] as Array).size() > 7
 	for i in _figs.size():
 		_figs[i].firm = _fist.firm(i) if i < 2 and not brain.in_replay() else 0.0
+		_figs[i].lands = act != "queda" and not mounted and String(brain.st.get("pos", "solto")) == "chao"
 	if (Apart.play(_figs, [brain.capture_tape[0][7], brain.capture_tape[1][7]]) if taped else Apart.solve(_figs, amount, close, _dt, _tick, fence)) == 0:
 		return
 	for f: Dictionary in _figs:
