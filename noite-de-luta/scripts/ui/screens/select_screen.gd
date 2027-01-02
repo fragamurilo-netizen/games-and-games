@@ -74,12 +74,14 @@ func setup(p: Dictionary) -> void:
 	scroll().hide()
 	_recall()
 	_build()
+	Portraits.hurry = _root
 
 
 func on_show() -> void:
 	_ready_side = [false, false]
 	_turn = 0
 	UIManager.nav_frame = Engine.get_process_frames()
+	Portraits.hurry = _root
 	if not _loaded:
 		_load.call_deferred()
 		return
@@ -107,6 +109,7 @@ func _load() -> void:
 	refresh()
 	for i in _sides():
 		_fill(i, _wanted[i])
+	_next_weights()
 	if params.get("duelo77", false):
 		_boxing_wrestling()
 	if not _tall:
@@ -140,6 +143,26 @@ func _recall() -> void:
 		_division = params.division
 	if params.has("show"):
 		_show = params.show.duplicate()
+
+
+## Com o menu na frente, monta sem pressa os rostos da mesa que a Luta rápida vai abrir.
+static func foresee(tree: SceneTree) -> void:
+	if not Roster.ready() or DisplayServer.get_name() == "headless":
+		return
+	var cfg := ConfigFile.new()
+	cfg.load(PREFS)
+	var div := String(cfg.get_value("mesa", "peso", "M70"))
+	var seen := []
+	for i in 2:
+		var code := String(cfg.get_value("mesa", "org%d" % i, "ufc"))
+		if code in seen:
+			continue
+		seen.append(code)
+		for f: Fighter in Roster.fighters(code, div).slice(0, 20):
+			await tree.process_frame
+			if not Roster.ready():
+				return
+			Portraits.want(Portraits.spec_of(Roster.world(), f), 62 if AppSettings.only_3d() else 110)
 
 
 func _remember() -> void:
@@ -281,8 +304,24 @@ func _change_weight(div: String) -> void:
 	for i in _sides():
 		_find_org(i)
 		_fill(i)
+	_next_weights()
 	_follow()
 	refresh()
+
+
+## Os rostos do peso de cima e do de baixo ficam prontos enquanto o jogador olha este.
+func _next_weights() -> void:
+	var all := _weights()
+	for d: int in [1, -1]:
+		var div: String = all[posmod(all.find(_division) + d, all.size())]
+		var have := Roster.orgs(div)
+		var seen := []
+		for i in _sides():
+			var code: String = _org[i] if _org[i] in have else (have[0] if not have.is_empty() else "")
+			if code == "" or code in seen:
+				continue
+			seen.append(code)
+			_wheels[i].prepare(Roster.fighters(code, div).slice(0, _wheels[i]._faces.size()).map(func(f: Fighter) -> Array: return [Roster.world(), f]))
 
 
 func _weights() -> Array:
@@ -874,10 +913,10 @@ func _paint(i: int) -> void:
 	if _solo:
 		_poster.marks = Compare.STATS.map(func(row: Array) -> Array: return [row[0], f.avg(row[1])])
 	_poster.seat(i, _world_of(f), f, _ready_side[i])
-	if AppSettings.only_3d() and not _ready_side[i]:
+	if not _ready_side[i]:
 		var list := _wheels[i]._list
 		var near := []
-		for d: int in [1, -1, 2, -2, 3]:
+		for d: int in ([1, -1, 2, -2, 3] if AppSettings.only_3d() else [1, -1]):
 			if list.size() > absi(d) * 2:
 				var other: Fighter = list[posmod(_wheels[i].index + d, list.size())]
 				near.append([_world_of(other), other])

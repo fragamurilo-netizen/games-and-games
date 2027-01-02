@@ -12,6 +12,13 @@ uniform float middle = 0.38;
 uniform float lift = 0.03;
 uniform float grain = 0.05;
 
+// A opacidade do nó chega pelo vértice. Sem ela o corpo de quem saiu ficava na tela, com o nome de quem entrou.
+varying float shown;
+
+void vertex() {
+	shown = COLOR.a;
+}
+
 void fragment() {
 	vec4 photo = texture(TEXTURE, UV);
 	vec3 c = photo.rgb;
@@ -23,5 +30,5 @@ void fragment() {
 	vec3 skin = mix(vec3(dot(c, vec3(0.45, 0.42, 0.13))), c, smoothstep(0.66, 0.78, sat));
 	vec3 print = print_inks(skin, paper, red_ink, contrast, middle, lift, grain, FRAGCOORD.xy);
 	vec3 tinted = mix(blue_ink * clamp(0.26 + 1.04 * c.b, 0.0, 1.0), paper, smoothstep(0.55, 0.95, low) * 0.5);
-	COLOR = vec4(mix(print, tinted, blue), photo.a);
+	COLOR = vec4(mix(print, tinted, blue), photo.a * shown);
 }

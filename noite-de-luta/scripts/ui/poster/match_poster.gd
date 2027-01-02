@@ -34,6 +34,9 @@ var marks: Array = []
 ## O que vai em letra de cartaz no lugar do nome de cada um (a escola dele); o nome desce para o pé, no lugar do cartel.
 var titles: Array = []
 var _bodies: Array[Figure] = []
+## O rosto de cada um, que aparece na hora e fica até o corpo dele sair da montagem.
+var _busts: Array[Portrait] = []
+const BUST := 150
 ## Os corpos são mais altos que o cartaz: o que passa da folha dos nomes fica cortado aqui.
 var _stage: Control
 var _taps: Array[Button] = []
@@ -71,7 +74,15 @@ func _cast() -> void:
 	if not Figure.solid():
 		return
 	for i in (1 if alone else 2):
+		var face := Portrait.new()
+		face.cutout = true
+		face.inked = true
+		face.flip = i == 1
+		face.hide()
+		_busts.append(face)
+		_stage.add_child(face)
 		var g := Figure.new(i)
+		g.waiting.connect(_stand_in.bind(i))
 		g.faceoff = true
 		g.printed = true
 		var m := ShaderMaterial.new()
@@ -79,6 +90,21 @@ func _cast() -> void:
 		g.material = m
 		_bodies.append(g)
 		_stage.add_child(g)
+
+
+func _stand_in(on: bool, i: int) -> void:
+	var face := _busts[i]
+	if face.has_meta(&"saida"):
+		(face.get_meta(&"saida") as Tween).kill()
+		face.remove_meta(&"saida")
+	if on or not face.visible or not Anim.on() or not is_inside_tree():
+		face.modulate.a = 1.0
+		face.visible = on
+		return
+	var leave := create_tween()
+	leave.tween_property(face, ^"modulate:a", 0.0, 0.14)
+	leave.tween_callback(face.hide)
+	face.set_meta(&"saida", leave)
 
 
 ## Põe o atleta no lado dele. `guard` é a escolha confirmada: ele vira de perfil para o rival.
@@ -102,13 +128,17 @@ func seat(i: int, w: GameWorld, f: Fighter, guard := false) -> void:
 		var tall := maxi(a.height_cm if a != null else 0, b.height_cm if b != null else 0)
 		for g in _bodies:
 			g.rival_cm = tall
+		_busts[i].setup(Portraits.spec_of(w, f), BUST)
+		_busts[i].custom_minimum_size = Vector2.ZERO
 		_bodies[i].show_athlete(w, f, guard)
 	_place()
 
 
-## Os próximos da lista, para o computador deixar os corpos prontos.
+## Os próximos da lista, para os corpos ficarem prontos antes da escolha.
 func warm(i: int, people: Array) -> void:
 	if i < _bodies.size():
+		for one: Array in people:
+			Portraits.want(Portraits.spec_of(one[0], one[1]), BUST)
 		_bodies[i].warm(people)
 
 
@@ -166,12 +196,12 @@ func _place() -> void:
 		var mid := size.x * (0.30 if alone else 0.5) + (0.0 if alone else (apart if i == 1 else -apart))
 		_bodies[i].size = Vector2(w, h).round()
 		_bodies[i].position = Vector2(mid - w * 0.5, _fold - h * CUT).round()
-	if not _faces.is_empty():
-		var side := minf(size.x * 0.60, (_fold - 30.0 * _unit) / 0.915)
-		for i in _faces.size():
+	var side := minf(size.x * 0.60, (_fold - 30.0 * _unit) / 0.915)
+	for faces: Array[Portrait] in [_faces, _busts]:
+		for i in faces.size():
 			var mid := size.x * 0.30 if alone else size.x * 0.5 + side * (0.36 if i == 1 else -0.36)
-			_faces[i].size = Vector2(side, side).round()
-			_faces[i].position = Vector2(mid - side * 0.5, _fold - side * 0.915).round()
+			faces[i].size = Vector2(side, side).round()
+			faces[i].position = Vector2(mid - side * 0.5, _fold - side * 0.915).round()
 	_back.queue_redraw()
 	_type.queue_redraw()
 

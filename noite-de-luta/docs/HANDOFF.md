@@ -30,6 +30,17 @@ Doze frentes juntas na `claude/project-thread-v58a7x` (PR #388). Base na 4.62.0.
 - O retrato lido ainda não entra numa luta que começa antes de ele ficar pronto: nela o corpo segue a ficha (`FightStage2D.setup`), e o cabelo pode mudar na luta seguinte. As telas de antes da luta já pedem a leitura.
 - Elencos prontos em `data/world/elencos_*.bin`: mudou o gerador ou o elenco, rode `tools/elencos.gd -- --gravar`. Os corpos do PC (`data/elenco3d`, fora do git) saem de `tools/assar_elenco.gd`.
 
+### Seleção de lutador mais rápida
+
+Branch `claude/project-thread-p09umv`. A versão e o código do APK não subiram.
+
+- **Cartaz.** O rosto do atleta entra na hora e fica até o corpo 3D chegar. O corpo é montado fora da linha principal (`athlete_figure.gd`), um por vez para o jogo todo (`_gate` em `Human3D.make`), e espera a leitura do retrato em vez de ser montado duas vezes.
+- **Conserto.** `corpo.gdshader` ignorava a opacidade: o corpo de quem saiu ficava na tela com o nome de quem entrou.
+- **Celular.** A imagem de cada atleta agora fica guardada no aparelho, como já era no PC: na pasta de cache do sistema, até 260.
+- **Lista.** Três rostos são preparados ao mesmo tempo (`_list_slot` em `portraits.gd`) e a conta de `portrait_traits.gd` caiu de 127 para 19 ms. Os próximos da lista e os pesos vizinhos saem aos poucos, e o menu já deixa prontos os da última mesa (`select_screen.foresee`).
+- **Medição**: `tools/selecao_tempo_runner.gd`. No servidor, sem placa de vídeo: rostos ao abrir, de 10,9 para 1,8 s; ao mudar para o peso vizinho, de 8,2 para 0,1 s; maior travada ao trocar de atleta, de 1,1 para 0,4 s. O corpo 3D que nunca foi aberto ainda leva perto de 1,3 s.
+- Nada foi testado em celular de verdade nem em um PC com placa de vídeo.
+
 ### Modo atleta (frente 9)
 
 - Carreira de atleta refeita por dentro: academia 3D, sparring jogado, campeonato amador, família, empresário, patrocínio costurado no corpo, promoção da luta, Contender Series, viradas e despedida. [Guia](MODO_ATLETA.md).

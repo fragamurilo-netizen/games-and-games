@@ -12,6 +12,7 @@ signal stepped(direction: int)
 
 const Roster := preload("res://scripts/systems/exhibition_roster.gd")
 const FACE_TEXT := 25.0
+const Figure := preload("res://scripts/ui/components/athlete_figure.gd")
 
 ## 1 é a lista; mais que isso, a parede de rostos.
 var cols := 1:
@@ -39,6 +40,9 @@ var _goal := -1.0
 var _speed := 0.0
 var _faces: Array[Portrait] = []
 var _held := PackedInt32Array()
+## Rostos que ainda não estão à vista e podem ser os próximos: [mundo, atleta, lado]. Saem aos poucos,
+## com a lista parada: quem foi escolhido e quem está à vista passam na frente.
+var _ahead: Array = []
 var _press := Vector2(-1, -1)
 var _from := 0.0
 var _moved := false
@@ -76,6 +80,21 @@ func fill(list: Array, at: int, world_of: Callable) -> void:
 	_off = _shown(index, _off if cols > 1 else 0.0)
 	_place()
 	_tell()
+	_ahead.clear()
+	var seen_to := (int(_off / _cell().y) * cols + _faces.size()) if size.y > 8.0 else 0
+	var pair := func(f: Fighter) -> Array: return [world_of.call(f), f]
+	if cols == 1:
+		# Na lista o rosto é menor que o do cartaz, que precisa do dele pronto para trocar na hora.
+		prepare(list.slice(maxi(0, seen_to - _faces.size()), seen_to).map(pair), MatchPoster.BUST)
+	prepare(list.slice(seen_to, seen_to + _faces.size()).map(pair), int(_face_side()))
+
+
+## Pede estes rostos, [mundo, atleta], depois dos que estão à vista.
+func prepare(people: Array, px := 0) -> void:
+	for one: Array in people:
+		_ahead.append([one[0], one[1], px if px > 0 else int(_face_side())])
+	if not _ahead.is_empty():
+		set_process(true)
 
 
 func go(at: int) -> void:
@@ -203,7 +222,12 @@ func _process(delta: float) -> void:
 		_speed = 0.0 if _off <= 0.0 or _off >= _most() else _speed * exp(-delta * 4.0)
 	else:
 		_speed = 0.0
-		set_process(false)
+		if not _ahead.is_empty() and Portraits.pending() < (1 if Figure.busy() else 4):
+			var next: Array = _ahead.pop_front()
+			Portraits.want(Portraits.spec_of(next[0], next[1]), int(next[2]))
+		if _ahead.is_empty():
+			set_process(false)
+		return
 	_place()
 
 

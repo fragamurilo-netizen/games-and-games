@@ -44,6 +44,8 @@ const SLOW_FRAME := 0.03
 const MAX_SKIP := 3
 ## Retratos lidos do disco que viram textura num quadro (o resto fica para o seguinte).
 const LOADS_PER_FRAME := 12
+## Com a tela em `hurry` aberta, quantos retratos novos saem por quadro.
+const RENDERS_IN_HURRY := 2
 
 class Job:
 	var key := 0
@@ -72,6 +74,8 @@ class Job:
 # As imagens de um retrato realista só existem até a foto. Uma pessoa por
 # vez com as referências abertas evita que uma lista inteira as retenha.
 var _page_slot := Semaphore.new()
+# No tamanho das listas cada pessoa ocupa poucos megabytes: uma por thread e mais uma esperando a foto.
+var _list_slot := Semaphore.new()
 
 var _mem: Dictionary = {} # chave -> [textura, bytes]
 var _order: Array = [] # chaves, da menos para a mais recente
@@ -89,6 +93,9 @@ var _skipped := 0
 ## O último quadro passou do tempo: as threads esperam um pouco antes de montar o próximo.
 var _slow := false
 var _seq := 0
+## A tela em que o retrato é o conteúdo (a seleção de lutador). Com ela à vista ninguém espera por um quadro mais folgado:
+## a 30 quadros por segundo todo quadro parecia lento, e cada rosto perdia mais 150 ms.
+var hurry: Control
 var _rendering := 0
 var _disk_ok := false
 ## Contadores para as sondas de desempenho.
@@ -114,6 +121,8 @@ func _ready() -> void:
 		var t := Thread.new()
 		t.start(_worker)
 		_threads.append(t)
+	for i in n + 1:
+		_list_slot.post()
 	if _disk_ok:
 		_trim_task = WorkerThreadPool.add_task(_trim_disk, false, "retratos: limpar cache")
 
@@ -136,6 +145,7 @@ func _exit_tree() -> void:
 	for t: Thread in _threads:
 		_sem.post()
 		_page_slot.post()
+		_list_slot.post()
 	for t: Thread in _threads:
 		# Abrir uma textura fora da linha principal espera resposta do vídeo: atende a fila até a thread acabar.
 		while t.is_alive():
@@ -431,7 +441,7 @@ func _worker() -> void:
 					job.studio["ink_mask"] = Studio.ink_for(job.studio)
 					job.studio["ink_face"] = Studio.face_ink_for(job.studio)
 					job.studio["mesh"] = Studio.mesh_of(job.studio)
-					_page_slot.wait()
+					_slot_of(job).wait()
 					if _exit:
 						return
 					job.holds_slot = true
@@ -446,11 +456,15 @@ func _worker() -> void:
 		_lock.unlock()
 
 
+func _slot_of(job: Job) -> Semaphore:
+	return _list_slot if job.bucket <= 1 else _page_slot
+
+
 func _release_pages(job: Job) -> void:
 	if job.holds_slot:
 		job.pages = {}
 		job.holds_slot = false
-		_page_slot.post()
+		_slot_of(job).post()
 
 
 ## Monta o retrato num PortraitView solto (fora da árvore, nesta thread) e assa os comandos em
@@ -585,7 +599,7 @@ func _process(delta: float) -> void:
 		_slow = false
 		set_process(false)
 		return
-	_slow = delta > SLOW_FRAME
+	_slow = delta > SLOW_FRAME and not _hurrying()
 	var t0 := Time.get_ticks_usec()
 	_step()
 	var ms := float(Time.get_ticks_usec() - t0) / 1000.0
@@ -593,10 +607,14 @@ func _process(delta: float) -> void:
 	main_worst_ms = maxf(main_worst_ms, ms)
 
 
+func _hurrying() -> bool:
+	return is_instance_valid(hurry) and hurry.is_visible_in_tree()
+
+
 func _step() -> void:
 	# Fotografar agora? Não logo depois de trocar de tela nem com o quadro anterior lento (a
 	# não ser que já tenha esperado `MAX_SKIP` quadros).
-	var room := RENDERS_PER_FRAME - _rendering
+	var room := (RENDERS_IN_HURRY if _hurrying() else RENDERS_PER_FRAME) - _rendering
 	if room > 0:
 		var quiet := Engine.get_process_frames() - UIManager.nav_frame < NAV_QUIET
 		if (quiet or _slow) and _skipped < MAX_SKIP:

@@ -96,13 +96,9 @@ static func _stale(p: Dictionary, f: Fighter, w: GameWorld) -> bool:
 static func ensure(f: Fighter, w: GameWorld, then := Callable()) -> bool:
 	if DisplayServer.get_name() == "headless" or not usable(f, w):
 		return false
+	if at_hand(f, w):
+		return true
 	var key := key_of(f, w)
-	if not pack(key).is_empty() and not pack(key).has(SKETCH) and not _stale(pack(key), f, w):
-		return true
-	var kept := _open_file(key, f, w)
-	if not kept.is_empty():
-		store(key, kept)
-		return true
 	if _missed.has(key):
 		return false
 	for job in _queue:
@@ -125,6 +121,23 @@ static func ensure(f: Fighter, w: GameWorld, then := Callable()) -> bool:
 	_queue.append(job)
 	_next()
 	return false
+
+
+## Já lido, na memória ou no aparelho? Não põe ninguém na fila.
+static func at_hand(f: Fighter, w: GameWorld) -> bool:
+	var key := key_of(f, w)
+	if not pack(key).is_empty() and not pack(key).has(SKETCH) and not _stale(pack(key), f, w):
+		return true
+	var kept := _open_file(key, f, w)
+	if kept.is_empty():
+		return false
+	store(key, kept)
+	return true
+
+
+## A leitura desta chave está na fila ou andando.
+static func reading(key: String) -> bool:
+	return _queue.any(func(job: Dictionary) -> bool: return job.key == key)
 
 
 # --- Esboço ----------------------------------------------------------------------------------------
