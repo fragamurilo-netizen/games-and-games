@@ -120,6 +120,9 @@ var _live: RingPlay
 var _duel: FightEngine
 var _orders_open: Array = []
 var _reels := {}
+## Fita do replay da pausa, e a luta a que ela pertence.
+var _tape: FightTape
+var _tape_of: RefCounted
 ## O gelo e o cotonete na mão de quem só assiste, aberto pelo painel.
 var _hands: CornerHands
 ## De quem o médico já cuidou neste intervalo: [round, lados].
@@ -943,6 +946,12 @@ func _show_ring(c: VBoxContainer) -> void:
 	# Luta com cinturão de entidade em jogo veste o ringue como noite de título.
 	var staked := _mode != "friendly" and not (_row.get("belts",[]) as Array).is_empty()
 	_stage.setup_boxing(_world,_f[0],_f[1],"title" if staked else String(_row.get("stage","title" if _row.title else "ranked")))
+	# O palco é novo a cada round, a fita é a da luta inteira.
+	if not is_same(_tape_of,_engine):
+		_tape_of = _engine
+		_tape = _stage.tape
+		_tape.bell = func() -> Array: return [_engine.round_no,Fmt.clock(maxf(0,_engine.limit - _clock))]
+	_stage.tape = _tape
 	_stage.boxing_card(_row,_champion(),_holders())
 	_stage.event_shown.connect(_on_event_shown)
 	BroadcastBooth.attach(_stage, [_f[0].short_name(), _f[1].short_name()], _f[0].is_female(),
@@ -1118,6 +1127,7 @@ func _pause_menu() -> void:
 	if not _paused:
 		_pause()
 	var lines: Array = [{"title": I18n.t("Continuar")}]
+	lines.append_array(ReplayDeck.lines(_stage, func() -> Control: return _display))
 	if _state == "live":
 		lines.append({"title": _speed_line(), "stay": func() -> String:
 			_set_speed((_speed + 1) % SPEED.size())
